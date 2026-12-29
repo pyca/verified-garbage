@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.X86
 public import VerifiedGarbage.Impl.Ecdsa.Verify.P384.X86
 public import VerifiedGarbage.Impl.Ecdsa.P384.X86Comb
 public import VerifiedGarbage.Impl.Ecdsa.X86.VerifyHash
@@ -25,13 +26,16 @@ namespace VG.Impl.Ecdsa.X86.Fn
 
 open VG.X86
 
-/-- `vg_ecdsa_p384_verify`, as emitted. -/
-def verifyP384 : Prog isa :=
+/-- `verifyP384` without its frame record. -/
+def verifyP384Body : Prog isa :=
   Impl.Scrub.X86.scrubAll 32 132
     (Impl.Ecdsa.X86.VerifyHash.verifyHash Spec.Ecdsa.P384.inst.curve.len false (Impl.Ecdsa.Verify.X86.verifyP384))
 
-/-- `vg_ecdsa_p384_sign`, as emitted, with `f` the functions its table's calls may reach. -/
-def signP384 (f : Impl.Ecdsa.Rfc6979.X86.Fns) : Prog isa :=
+/-- `vg_ecdsa_p384_verify`, as emitted. -/
+def verifyP384 : Prog isa := Impl.Frame.X86.framedWiped 5 verifyP384Body
+
+/-- `signP384` without its frame record. -/
+def signP384Body (f : Impl.Ecdsa.Rfc6979.X86.Fns) : Prog isa :=
   Impl.Scrub.X86.scrubAll 32 612 (Impl.Ecdsa.Rfc6979.X86.signCode {
     f := f
     w := 2 * Impl.Ecdsa.X86.p384Comb.n - (if Impl.Ecdsa.X86.p384Comb.C.len = 28 then 1 else 0)
@@ -42,5 +46,8 @@ def signP384 (f : Impl.Ecdsa.Rfc6979.X86.Fns) : Prog isa :=
     tries := Spec.Ecdsa.Rfc6979.Curves.p384.tries
     coreN := "vg_ecdsa_p384_sign_k"
     coreC := Impl.Ecdsa.X86.signP384Comb })
+
+/-- `vg_ecdsa_p384_sign`, as emitted, with `f` the functions its table's calls may reach. -/
+def signP384 (f : Impl.Ecdsa.Rfc6979.X86.Fns) : Prog isa := Impl.Frame.X86.framedWiped 6 (signP384Body f)
 
 end VG.Impl.Ecdsa.X86.Fn

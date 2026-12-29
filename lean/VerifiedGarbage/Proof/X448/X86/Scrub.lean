@@ -1,5 +1,8 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
+public import VerifiedGarbage.Proof.X448.Local
+meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 public import VerifiedGarbage.Spec.X448.Contract
 public import VerifiedGarbage.Proof.Framework.X86.ScrubProved
 public import VerifiedGarbage.Impl.X448.X86.Base
@@ -93,19 +96,21 @@ theorem exchangeOut (stack : Nat) :
 
 /-- `vg_x448_exchange`. -/
 theorem exchange_scrubbed :
-    VerifiedScrubbed target Impl.X448.X86.Fn.exchange (Spec.X448.exchangeContract X86.abi 40) 32 :=
-  verifiedScrubbedAll (api := Spec.X448.exchangeApi)
-    { code := Impl.Xdh.X86.exchange "vg_x448" Impl.X448.X86.x448 56
-      verified := Proof.X448.X86.Exchange.exchange_verified }
-    (exchangeOut _)
+    VerifiedScrubbed target Impl.X448.X86.Fn.exchange (Spec.X448.exchangeContract X86.abi (40 + 32)) 32 :=
+  framedOf (Proof.X448.exchange_local _) (by x86_frame_sat) <|
+    verifiedScrubbedAll (api := Spec.X448.exchangeApi)
+      { code := Impl.Xdh.X86.exchange "vg_x448" Impl.X448.X86.x448 56
+        verified := Proof.X448.X86.Exchange.exchange_verified }
+      (exchangeOut _)
 
 /-- `vg_x448_base`. -/
 theorem base_scrubbed :
     VerifiedScrubbed target Impl.X448.X86.Fn.base
-      (Spec.X448.x448BaseContract (X86.abi.withConsts Impl.Ed448.X86.combConsts) 20) 0 :=
-  verifiedScrubbedAll (api := Spec.X448.x448BaseApi)
-    { code := Impl.X448.X86.x448Base
-      verified := Proof.X448.X86.x448Base_verified Proof.Ed448.HComb53.hcomb53UOk }
-    (baseOut Impl.Ed448.X86.combConsts 20)
+      (Spec.X448.x448BaseContract (X86.abi.withConsts Impl.Ed448.X86.combConsts) (20 + 32)) 0 :=
+  framedOf (Proof.X448.x448Base_local _) (by x86_frame_sat) <|
+    verifiedScrubbedAll (api := Spec.X448.x448BaseApi)
+      { code := Impl.X448.X86.x448Base
+        verified := Proof.X448.X86.x448Base_verified Proof.Ed448.HComb53.hcomb53UOk }
+      (baseOut Impl.Ed448.X86.combConsts 20)
 
 end VG.Proof.X448.X86.Scrub

@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.X86
 public import VerifiedGarbage.Impl.Ecdsa.Verify.BrainpoolP384r1.X86
 public import VerifiedGarbage.Impl.Ecdsa.BrainpoolP384r1.X86Comb
 public import VerifiedGarbage.Impl.Ecdsa.X86.VerifyHash
@@ -25,13 +26,16 @@ namespace VG.Impl.Ecdsa.X86.Fn
 
 open VG.X86
 
-/-- `vg_ecdsa_brainpoolp384r1_verify`, as emitted. -/
-def verifyBrainpoolP384r1 : Prog isa :=
+/-- `verifyBrainpoolP384r1` without its frame record. -/
+def verifyBrainpoolP384r1Body : Prog isa :=
   Impl.Scrub.X86.scrubAll 32 136
     (Impl.Ecdsa.X86.VerifyHash.verifyHash Spec.Ecdsa.BrainpoolP384r1.inst.curve.len false (Impl.Ecdsa.Verify.X86.verifyBrainpoolP384r1))
 
-/-- `vg_ecdsa_brainpoolp384r1_sign`, as emitted, with `f` the functions its table's calls may reach. -/
-def signBrainpoolP384r1 (f : Impl.Ecdsa.Rfc6979.X86.Fns) : Prog isa :=
+/-- `vg_ecdsa_brainpoolp384r1_verify`, as emitted. -/
+def verifyBrainpoolP384r1 : Prog isa := Impl.Frame.X86.framedWiped 5 verifyBrainpoolP384r1Body
+
+/-- `signBrainpoolP384r1` without its frame record. -/
+def signBrainpoolP384r1Body (f : Impl.Ecdsa.Rfc6979.X86.Fns) : Prog isa :=
   Impl.Scrub.X86.scrubAll 32 612 (Impl.Ecdsa.Rfc6979.X86.signCode {
     f := f
     w := 2 * Impl.Ecdsa.X86.brainpoolp384r1Comb.n - (if Impl.Ecdsa.X86.brainpoolp384r1Comb.C.len = 28 then 1 else 0)
@@ -42,5 +46,8 @@ def signBrainpoolP384r1 (f : Impl.Ecdsa.Rfc6979.X86.Fns) : Prog isa :=
     tries := Spec.Ecdsa.Rfc6979.Curves.brainpoolp384r1.tries
     coreN := "vg_ecdsa_brainpoolp384r1_sign_k"
     coreC := Impl.Ecdsa.X86.signBrainpoolP384r1Comb })
+
+/-- `vg_ecdsa_brainpoolp384r1_sign`, as emitted, with `f` the functions its table's calls may reach. -/
+def signBrainpoolP384r1 (f : Impl.Ecdsa.Rfc6979.X86.Fns) : Prog isa := Impl.Frame.X86.framedWiped 6 (signBrainpoolP384r1Body f)
 
 end VG.Impl.Ecdsa.X86.Fn

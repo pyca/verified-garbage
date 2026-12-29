@@ -1,5 +1,8 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
+public import VerifiedGarbage.Proof.Ed25519.Local
+meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 public import VerifiedGarbage.Impl.Ed25519.X86.Fn
 public import VerifiedGarbage.Impl.Ed25519.X86.KeyPair
 public import VerifiedGarbage.Proof.Ed25519.X86.PublicKey.Verified
@@ -935,29 +938,33 @@ theorem verifyOut :
 /-- `vg_ed25519_key_pair`. -/
 theorem keyPair_scrubbed :
     VerifiedScrubbed target Impl.Ed25519.X86.Fn.keyPair
-      Proof.Ed25519.X86.KeyPair.spec 0 :=
-  verifiedScrubbedAll (api := Spec.Ed25519.keyPairApi)
-    { code := Impl.Ed25519.X86.KeyPair.keyPair (Spec.Sha512.digest512Api.name ++ "_core")
-        KeyPair.dgCode "vg_ed25519_public_key_expanded" Impl.Ed25519.X86.PublicKey.publicKeyExpanded
-      verified := KeyPair.verified }
-    (keyPairOut Impl.Ed25519.X86.combConsts 628)
+      (Spec.Ed25519.keyPairContract (X86.abi.withConsts Impl.Ed25519.X86.combConsts) (628 + 32)) 0 :=
+  framedWipedOf (Proof.Ed25519.keyPair_local _) (by x86_frame_sat) <|
+    verifiedScrubbedAll (api := Spec.Ed25519.keyPairApi)
+      { code := Impl.Ed25519.X86.KeyPair.keyPair (Spec.Sha512.digest512Api.name ++ "_core")
+          KeyPair.dgCode "vg_ed25519_public_key_expanded" Impl.Ed25519.X86.PublicKey.publicKeyExpanded
+        verified := KeyPair.verified }
+      (keyPairOut Impl.Ed25519.X86.combConsts 628)
 
 /-- `vg_ed25519_sign_expanded`. -/
 theorem signExpanded_scrubbed :
     VerifiedScrubbed target Impl.Ed25519.X86.Fn.signExpanded
-      (Spec.Ed25519.signExpandedContract (X86.abi.withConsts Impl.Ed25519.X86.combConsts) 280) 0 :=
-  verifiedScrubbedAll (api := Spec.Ed25519.signExpandedApi)
-    { code := Impl.Ed25519.X86.SignCached.codeExpanded
-      verified := SignCached.signExpanded_verified }
-    (signExpandedOut Impl.Ed25519.X86.combConsts 280)
+      (Spec.Ed25519.signExpandedContract (X86.abi.withConsts Impl.Ed25519.X86.combConsts) (280 + 32)) 0 :=
+  framedWipedOf (Proof.Ed25519.signExpanded_local _)
+    ⟨_, SignCached.satE (.inr rfl)⟩ <|
+    verifiedScrubbedAll (api := Spec.Ed25519.signExpandedApi)
+      { code := Impl.Ed25519.X86.SignCached.codeExpanded
+        verified := SignCached.signExpanded_verified }
+      (signExpandedOut Impl.Ed25519.X86.combConsts 280)
 
 /-- `vg_ed25519_verify`. -/
 theorem verify_scrubbed :
     VerifiedScrubbed target Impl.Ed25519.X86.Fn.verify
-      (Spec.Ed25519.verifyContract (X86.abi.withConsts Impl.Ed25519.X86.bConsts) 280) 32 :=
-  verifiedScrubbedAll (api := Spec.Ed25519.verifyApi)
-    { code := Impl.Ed25519.X86.VerifyMessage.code
-      verified := VerifyMessage.verifyMessage_verified }
-    (verifyOut Impl.Ed25519.X86.bConsts 280)
+      (Spec.Ed25519.verifyContract (X86.abi.withConsts Impl.Ed25519.X86.bConsts) (280 + 32)) 32 :=
+  framedWipedOf (Proof.Ed25519.verify_local _) (by x86_frame_sat) <|
+    verifiedScrubbedAll (api := Spec.Ed25519.verifyApi)
+      { code := Impl.Ed25519.X86.VerifyMessage.code
+        verified := VerifyMessage.verifyMessage_verified }
+      (verifyOut Impl.Ed25519.X86.bConsts 280)
 
 end VG.Proof.Ed25519.X86.Scrub

@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.X86
 public import VerifiedGarbage.Impl.EcKey.X86
 public import VerifiedGarbage.Impl.Ecdsa.P384.X86Comb
 public import VerifiedGarbage.Impl.EcKey.Compressed.X86
@@ -30,13 +31,22 @@ namespace VG.Impl.EcKey.X86.Fn
 
 open VG.X86
 
+/-- `publicKeyP384` without its frame record. -/
+def publicKeyP384Body : Prog isa := Impl.Scrub.X86.scrubAll 32 24 Impl.EcKey.X86.publicKeyP384
+
 /-- `vg_ec_p384_public_key`, as emitted. -/
-def publicKeyP384 : Prog isa := Impl.Scrub.X86.scrubAll 32 24 Impl.EcKey.X86.publicKeyP384
+def publicKeyP384 : Prog isa := Impl.Frame.X86.framedWiped 3 publicKeyP384Body
+
+/-- `compressP384` without its frame record. -/
+def compressP384Body : Prog isa := Impl.Scrub.X86.scrubAll 32 28 (Impl.EcKey.Compressed.X86.compress Impl.Ecdsa.X86.p384)
 
 /-- `vg_ec_p384_compress_public_key`, as emitted. -/
-def compressP384 : Prog isa := Impl.Scrub.X86.scrubAll 32 28 (Impl.EcKey.Compressed.X86.compress Impl.Ecdsa.X86.p384)
+def compressP384 : Prog isa := Impl.Frame.X86.framedWiped 3 compressP384Body
+
+/-- `decompressP384` without its frame record. -/
+def decompressP384Body : Prog isa := Impl.Scrub.X86.scrubAll 32 28 (Impl.EcKey.Compressed.X86.decompress Impl.Ecdsa.X86.p384)
 
 /-- `vg_ec_p384_decompress_public_key`, as emitted. -/
-def decompressP384 : Prog isa := Impl.Scrub.X86.scrubAll 32 28 (Impl.EcKey.Compressed.X86.decompress Impl.Ecdsa.X86.p384)
+def decompressP384 : Prog isa := Impl.Frame.X86.framedWiped 3 decompressP384Body
 
 end VG.Impl.EcKey.X86.Fn

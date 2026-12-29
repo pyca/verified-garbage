@@ -5,6 +5,20 @@
 // gives.
 
 vg_ecdsa_p256_verify:
+	push ebp
+	mov ebp, esp
+	lea esp, [esp-28]
+	test byte ptr [esp], 0
+	mov eax, DWORD PTR [esp+36]
+	mov DWORD PTR [esp+4], eax
+	mov eax, DWORD PTR [esp+40]
+	mov DWORD PTR [esp+8], eax
+	mov eax, DWORD PTR [esp+44]
+	mov DWORD PTR [esp+12], eax
+	mov eax, DWORD PTR [esp+48]
+	mov DWORD PTR [esp+16], eax
+	mov eax, DWORD PTR [esp+52]
+	mov DWORD PTR [esp+20], eax
 	lea esp, [esp-108]
 	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+112]
@@ -5216,10 +5230,33 @@ vg_ecdsa_p256_verify:
 	pxor xmm5, xmm5
 	pxor xmm6, xmm6
 	pxor xmm7, xmm7
+	mov DWORD PTR [esp+4], ecx
+	mov DWORD PTR [esp+8], ecx
+	mov DWORD PTR [esp+12], ecx
+	mov DWORD PTR [esp+16], ecx
+	mov DWORD PTR [esp+20], ecx
+	lea esp, [esp+28]
+	pop ebp
 	ret
 	.p2align 6
 
 vg_ecdsa_p256_sign:
+	push ebp
+	mov ebp, esp
+	lea esp, [esp-28]
+	test byte ptr [esp], 0
+	mov eax, DWORD PTR [esp+36]
+	mov DWORD PTR [esp+4], eax
+	mov eax, DWORD PTR [esp+40]
+	mov DWORD PTR [esp+8], eax
+	mov eax, DWORD PTR [esp+44]
+	mov DWORD PTR [esp+12], eax
+	mov eax, DWORD PTR [esp+48]
+	mov DWORD PTR [esp+16], eax
+	mov eax, DWORD PTR [esp+52]
+	mov DWORD PTR [esp+20], eax
+	mov eax, DWORD PTR [esp+56]
+	mov DWORD PTR [esp+24], eax
 	lea esp, [esp-512]
 	test byte ptr [esp], 0
 	mov DWORD PTR [esp+128], ebx
@@ -6322,5 +6359,13 @@ vg_ecdsa_p256_sign:
 	pxor xmm5, xmm5
 	pxor xmm6, xmm6
 	pxor xmm7, xmm7
+	mov DWORD PTR [esp+4], ecx
+	mov DWORD PTR [esp+8], ecx
+	mov DWORD PTR [esp+12], ecx
+	mov DWORD PTR [esp+16], ecx
+	mov DWORD PTR [esp+20], ecx
+	mov DWORD PTR [esp+24], ecx
+	lea esp, [esp+28]
+	pop ebp
 	ret
 	.p2align 6

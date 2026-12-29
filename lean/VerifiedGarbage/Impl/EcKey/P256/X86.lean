@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.X86
 public import VerifiedGarbage.Impl.EcKey.X86
 public import VerifiedGarbage.Impl.Ecdsa.P256.X86
 public import VerifiedGarbage.Impl.EcKey.Compressed.X86
@@ -31,13 +32,22 @@ namespace VG.Impl.EcKey.X86.Fn
 
 open VG.X86
 
+/-- `publicKeyP256` without its frame record. -/
+def publicKeyP256Body : Prog isa := Impl.Scrub.X86.scrubAll 32 24 (Impl.EcKey.X86.Cfg.publicKeyComb Impl.Ecdsa.X86.p256Comb)
+
 /-- `vg_ec_p256_public_key`, as emitted. -/
-def publicKeyP256 : Prog isa := Impl.Scrub.X86.scrubAll 32 24 (Impl.EcKey.X86.Cfg.publicKeyComb Impl.Ecdsa.X86.p256Comb)
+def publicKeyP256 : Prog isa := Impl.Frame.X86.framedWiped 3 publicKeyP256Body
+
+/-- `compressP256` without its frame record. -/
+def compressP256Body : Prog isa := Impl.Scrub.X86.scrubAll 32 28 (Impl.EcKey.Compressed.X86.compress Impl.Ecdsa.X86.p256)
 
 /-- `vg_ec_p256_compress_public_key`, as emitted. -/
-def compressP256 : Prog isa := Impl.Scrub.X86.scrubAll 32 28 (Impl.EcKey.Compressed.X86.compress Impl.Ecdsa.X86.p256)
+def compressP256 : Prog isa := Impl.Frame.X86.framedWiped 3 compressP256Body
+
+/-- `decompressP256` without its frame record. -/
+def decompressP256Body : Prog isa := Impl.Scrub.X86.scrubAll 32 28 (Impl.EcKey.Compressed.X86.decompress Impl.Ecdsa.X86.p256)
 
 /-- `vg_ec_p256_decompress_public_key`, as emitted. -/
-def decompressP256 : Prog isa := Impl.Scrub.X86.scrubAll 32 28 (Impl.EcKey.Compressed.X86.decompress Impl.Ecdsa.X86.p256)
+def decompressP256 : Prog isa := Impl.Frame.X86.framedWiped 3 decompressP256Body
 
 end VG.Impl.EcKey.X86.Fn

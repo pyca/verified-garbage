@@ -1,5 +1,8 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
+public import VerifiedGarbage.Proof.EcKey.Local
+meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 public import VerifiedGarbage.Proof.Ecdsa.X86.Scrub
 public import VerifiedGarbage.Proof.Ecdsa.Rfc6979.X86.P192
 public import VerifiedGarbage.Proof.Ecdsa.Verify.X86.P192.Verified
@@ -43,23 +46,26 @@ abbrev vs : List HmacTable.X86.HVar :=
   vars VG.Proof.Variants.Sha1.X86.variants VG.Proof.Variants.Sha256.X86.variants
 
 instance : SpSafeCode Impl.Ecdsa.X86.Fn.verifyP192 :=
-  ⟨scrubAll_spSafe (verifyHash_all Proof.Ecdsa.Verify.X86.P192.verify_sp.1)⟩
+  spSafe_framedWiped ⟨scrubAll_spSafe (verifyHash_all Proof.Ecdsa.Verify.X86.P192.verify_sp.1)⟩
 
 instance : SpSafeCode (Impl.Ecdsa.X86.Fn.signP192 (HmacTable.X86.fnsOf vs)) :=
-  ⟨scrubAll_spSafe (signCode_all (coreN := "vg_ecdsa_p192_sign_k") (coreC := Impl.Ecdsa.X86.signP192Comb) (tries := Spec.Ecdsa.Rfc6979.Curves.p192.tries) (vs := vs)
+  spSafe_framedWiped ⟨scrubAll_spSafe (signCode_all (coreN := "vg_ecdsa_p192_sign_k") (coreC := Impl.Ecdsa.X86.signP192Comb) (tries := Spec.Ecdsa.Rfc6979.Curves.p192.tries) (vs := vs)
     Proof.Ecdsa.Rfc6979.X86.p192_blk Proof.Ecdsa.X86.P192.signComb_sp.1)⟩
 
 /-- `vg_ecdsa_p192_verify`. -/
 theorem verify_scrubbed (hL : Weierstrass.Law Spec.P192.curve) :
     VerifiedScrubbed target Impl.Ecdsa.X86.Fn.verifyP192
       (Spec.Ecdsa.P192.inst.verifyHashContract (X86.abi.withConsts Impl.Ecdsa.X86.p192Comb.combConsts)
-        (24 + Impl.Ecdsa.X86.VerifyHash.frameBytes)) 32 :=
-  verifiedScrubbedAll (api := Spec.Ecdsa.P192.verifyHashApi)
-    { code := Impl.Ecdsa.X86.VerifyHash.verifyHash Spec.Ecdsa.P192.inst.curve.len false
-        Impl.Ecdsa.Verify.X86.verifyP192
-      verified := Proof.Ecdsa.Verify.X86.P192.verifyHash_verified hL
-      spSafe := verifyHash_all Proof.Ecdsa.Verify.X86.P192.verify_sp.1 }
-    (verifyHashOut Spec.Ecdsa.P192.inst Impl.Ecdsa.X86.p192Comb.combConsts _)
+        (24 + Impl.Ecdsa.X86.VerifyHash.frameBytes + 32)) 32 :=
+  framedWipedOf (K := fun n => Spec.Ecdsa.P192.inst.verifyHashContract (X86.abi.withConsts Impl.Ecdsa.X86.p192Comb.combConsts) n)
+    (Proof.EcKey.verifyHash_local _ _ _) (by x86_frame_sat)
+    (hN := rfl) <|
+    verifiedScrubbedAll (api := Spec.Ecdsa.P192.verifyHashApi)
+      { code := Impl.Ecdsa.X86.VerifyHash.verifyHash Spec.Ecdsa.P192.inst.curve.len false
+          Impl.Ecdsa.Verify.X86.verifyP192
+        verified := Proof.Ecdsa.Verify.X86.P192.verifyHash_verified hL
+        spSafe := verifyHash_all Proof.Ecdsa.Verify.X86.P192.verify_sp.1 }
+      (verifyHashOut Spec.Ecdsa.P192.inst Impl.Ecdsa.X86.p192Comb.combConsts _)
 
 /-- What the cleanup needs of `vg_ecdsa_p192_sign`'s code, evaluated once. -/
 theorem signSide :
@@ -71,13 +77,16 @@ theorem signSide :
 /-- `vg_ecdsa_p192_sign`, with the HMAC implementations of `vs` in its table. -/
 theorem sign_scrubbed (hL : Weierstrass.Law Spec.P192.curve) (hv : OK vs ∧ "VG_P192_COMB" ∉ names vs) :
     VerifiedScrubbed target (Impl.Ecdsa.X86.Fn.signP192 (HmacTable.X86.fnsOf vs))
-      (Rfc6979.X86.specK Spec.Ecdsa.Rfc6979.Curves.p192 Impl.Ecdsa.X86.p192Comb.combConsts vs) 32 :=
-  verifiedScrubbedAll (api := Spec.Ecdsa.Rfc6979.Curves.p192SignApi)
-    { tables := [("hmac", tables vs)]
-      code := signCodeT (p192 hL) Spec.Ecdsa.Rfc6979.Curves.p192.tries vs
-      verified := p192T_verified hL vs hv
-      spSafe := signCode_sp _ _ _ }
-    (signOut Spec.Ecdsa.Rfc6979.Curves.p192 Impl.Ecdsa.X86.p192Comb.combConsts vs)
-    (hs := signSide_of (R := p192 hL) signSide)
+      (Rfc6979.X86.specK Spec.Ecdsa.Rfc6979.Curves.p192 Impl.Ecdsa.X86.p192Comb.combConsts vs (Rfc6979.X86.stackT + 32)) 32 :=
+  framedWipedOf (Proof.EcKey.sign_local Spec.Ecdsa.Rfc6979.Curves.p192 _) (Rfc6979.X86.p192T_sat vs hv (.inr rfl))
+    (hA := .tables (.consts _ _) _ (Proof.HmacTable.X86.tables_fit _ rfl))
+    (hc := (Frameable.of_scrub (signSide_of (R := p192 hL) signSide) (signCode_sp _ _ _)).scrubAll _) <|
+    verifiedScrubbedAll (api := Spec.Ecdsa.Rfc6979.Curves.p192SignApi)
+      { tables := [("hmac", tables vs)]
+        code := signCodeT (p192 hL) Spec.Ecdsa.Rfc6979.Curves.p192.tries vs
+        verified := p192T_verified hL vs hv
+        spSafe := signCode_sp _ _ _ }
+      (signOut Spec.Ecdsa.Rfc6979.Curves.p192 Impl.Ecdsa.X86.p192Comb.combConsts vs)
+      (hs := signSide_of (R := p192 hL) signSide)
 
 end VG.Proof.Ecdsa.X86.P192.Scrub

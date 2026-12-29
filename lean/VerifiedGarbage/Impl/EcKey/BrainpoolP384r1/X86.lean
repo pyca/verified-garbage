@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.X86
 public import VerifiedGarbage.Impl.EcKey.X86
 public import VerifiedGarbage.Impl.Ecdsa.BrainpoolP384r1.X86Comb
 public import VerifiedGarbage.Impl.EcKey.Compressed.X86
@@ -30,13 +31,22 @@ namespace VG.Impl.EcKey.X86.Fn
 
 open VG.X86
 
+/-- `publicKeyBrainpoolP384r1` without its frame record. -/
+def publicKeyBrainpoolP384r1Body : Prog isa := Impl.Scrub.X86.scrubAll 32 28 Impl.EcKey.X86.publicKeyBrainpoolP384r1
+
 /-- `vg_ec_brainpoolp384r1_public_key`, as emitted. -/
-def publicKeyBrainpoolP384r1 : Prog isa := Impl.Scrub.X86.scrubAll 32 28 Impl.EcKey.X86.publicKeyBrainpoolP384r1
+def publicKeyBrainpoolP384r1 : Prog isa := Impl.Frame.X86.framedWiped 3 publicKeyBrainpoolP384r1Body
+
+/-- `compressBrainpoolP384r1` without its frame record. -/
+def compressBrainpoolP384r1Body : Prog isa := Impl.Scrub.X86.scrubAll 32 32 (Impl.EcKey.Compressed.X86.compress Impl.Ecdsa.X86.brainpoolp384r1)
 
 /-- `vg_ec_brainpoolp384r1_compress_public_key`, as emitted. -/
-def compressBrainpoolP384r1 : Prog isa := Impl.Scrub.X86.scrubAll 32 32 (Impl.EcKey.Compressed.X86.compress Impl.Ecdsa.X86.brainpoolp384r1)
+def compressBrainpoolP384r1 : Prog isa := Impl.Frame.X86.framedWiped 3 compressBrainpoolP384r1Body
+
+/-- `decompressBrainpoolP384r1` without its frame record. -/
+def decompressBrainpoolP384r1Body : Prog isa := Impl.Scrub.X86.scrubAll 32 32 (Impl.EcKey.Compressed.X86.decompress Impl.Ecdsa.X86.brainpoolp384r1)
 
 /-- `vg_ec_brainpoolp384r1_decompress_public_key`, as emitted. -/
-def decompressBrainpoolP384r1 : Prog isa := Impl.Scrub.X86.scrubAll 32 32 (Impl.EcKey.Compressed.X86.decompress Impl.Ecdsa.X86.brainpoolp384r1)
+def decompressBrainpoolP384r1 : Prog isa := Impl.Frame.X86.framedWiped 3 decompressBrainpoolP384r1Body
 
 end VG.Impl.EcKey.X86.Fn

@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.X86
 public import VerifiedGarbage.Impl.Ecdh.X86
 public import VerifiedGarbage.Impl.Ecdsa.BrainpoolP384r1.X86
 public import VerifiedGarbage.Impl.Scrub.X86
@@ -28,7 +29,10 @@ namespace VG.Impl.Ecdh.X86.Fn
 
 open VG.X86
 
+/-- `exchangeBrainpoolP384r1` without its frame record. -/
+def exchangeBrainpoolP384r1Body : Prog isa := Impl.Scrub.X86.scrubAll 32 32 Impl.Ecdh.X86.exchangeBrainpoolP384r1
+
 /-- `vg_ecdh_brainpoolp384r1`, as emitted. -/
-def exchangeBrainpoolP384r1 : Prog isa := Impl.Scrub.X86.scrubAll 32 32 Impl.Ecdh.X86.exchangeBrainpoolP384r1
+def exchangeBrainpoolP384r1 : Prog isa := Impl.Frame.X86.framedWiped 4 exchangeBrainpoolP384r1Body
 
 end VG.Impl.Ecdh.X86.Fn

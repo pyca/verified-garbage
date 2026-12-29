@@ -72,15 +72,19 @@ def p192 (hL : Weierstrass.Law Spec.P192.curve) : RfcCurve where
   coreStack := Proof.Ecdsa.X86.P192.signComb_sp.2
   blk := p192_blk
 
+/-- A state meeting `vg_ecdsa_p192_sign`'s contract, on either stack of `sat_one`. -/
+theorem p192T_sat (vs : List Proof.HmacTable.X86.HVar)
+    (h : OK vs ∧ "VG_P192_COMB" ∉ Proof.HmacTable.X86.names vs) {S : Nat} (hS : S = stackT ∨ S = stackT + 32) :
+    ∃ s, (specK Spec.Ecdsa.Rfc6979.Curves.p192 Impl.Ecdsa.X86.p192Comb.combConsts vs S).pre s := by
+  rw [show Impl.Ecdsa.X86.p192Comb.combConsts = [("VG_P192_COMB", Proof.Ecdsa.X86.P192.p192W)] from Proof.Ecdsa.X86.P192.p192Comb_consts]
+  exact sat_one (T := Spec.Ecdsa.Rfc6979.Curves.p192) h.1 (constMem 0x100000 Proof.Ecdsa.X86.P192.p192W) h.2
+    (by rw [Proof.Ecdsa.X86.P192.p192W_length]; decide)
+    (constMem_held 0x100000 Proof.Ecdsa.X86.P192.p192W (by rw [Proof.Ecdsa.X86.P192.p192W_length]; decide)) (by decide) rfl hS
+
 /-- `vg_ecdsa_p192_sign`, with the tables of `vs`. -/
 theorem p192T_verified (hL : Weierstrass.Law Spec.P192.curve) (vs : List Proof.HmacTable.X86.HVar) (h : OK vs ∧ "VG_P192_COMB" ∉ Proof.HmacTable.X86.names vs) :
     Verified X86.target (signCodeT (p192 hL) Spec.Ecdsa.Rfc6979.Curves.p192.tries vs)
-      (specK Spec.Ecdsa.Rfc6979.Curves.p192 Impl.Ecdsa.X86.p192Comb.combConsts vs) := by
-  have hsat := sat_one (T := Spec.Ecdsa.Rfc6979.Curves.p192) h.1 (constMem 0x100000 Proof.Ecdsa.X86.P192.p192W) h.2
-    (by rw [Proof.Ecdsa.X86.P192.p192W_length]; decide)
-    (constMem_held 0x100000 Proof.Ecdsa.X86.P192.p192W (by rw [Proof.Ecdsa.X86.P192.p192W_length]; decide)) (by decide) rfl
-  rw [show Impl.Ecdsa.X86.p192Comb.combConsts = [("VG_P192_COMB", Proof.Ecdsa.X86.P192.p192W)] from Proof.Ecdsa.X86.P192.p192Comb_consts]
-  exact signT_verified (R := p192 hL) ⟨rfl, by decide, by decide⟩ rfl h.1
-    (by rw [show (p192 hL).E.combConsts = [("VG_P192_COMB", Proof.Ecdsa.X86.P192.p192W)] from Proof.Ecdsa.X86.P192.p192Comb_consts]; exact hsat)
+      (specK Spec.Ecdsa.Rfc6979.Curves.p192 Impl.Ecdsa.X86.p192Comb.combConsts vs) :=
+  signT_verified (R := p192 hL) ⟨rfl, by decide, by decide⟩ rfl h.1 (p192T_sat vs h (.inl rfl))
 
 end VG.Proof.Ecdsa.Rfc6979.X86

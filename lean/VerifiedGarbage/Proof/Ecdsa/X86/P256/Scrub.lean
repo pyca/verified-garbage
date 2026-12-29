@@ -1,5 +1,8 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
+public import VerifiedGarbage.Proof.EcKey.Local
+meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 public import VerifiedGarbage.Proof.Ecdsa.X86.Scrub
 public import VerifiedGarbage.Proof.Ecdsa.Rfc6979.X86.P256
 public import VerifiedGarbage.Proof.Ecdsa.Verify.X86.CombVerified
@@ -45,23 +48,26 @@ abbrev vs : List HmacTable.X86.HVar :=
   vars VG.Proof.Variants.Sha1.X86.variants VG.Proof.Variants.Sha256.X86.variants
 
 instance : SpSafeCode Impl.Ecdsa.X86.Fn.verifyP256 :=
-  ⟨scrubAll_spSafe (verifyHash_all Proof.Ecdsa.Verify.X86.vComb_sp.1)⟩
+  spSafe_framedWiped ⟨scrubAll_spSafe (verifyHash_all Proof.Ecdsa.Verify.X86.vComb_sp.1)⟩
 
 instance : SpSafeCode (Impl.Ecdsa.X86.Fn.signP256 (HmacTable.X86.fnsOf vs)) :=
-  ⟨scrubAll_spSafe (signCode_all (coreN := "vg_ecdsa_p256_sign_k") (coreC := Impl.Ecdsa.X86.signP256Comb) (tries := Spec.Ecdsa.Rfc6979.Curves.p256.tries) (vs := vs)
+  spSafe_framedWiped ⟨scrubAll_spSafe (signCode_all (coreN := "vg_ecdsa_p256_sign_k") (coreC := Impl.Ecdsa.X86.signP256Comb) (tries := Spec.Ecdsa.Rfc6979.Curves.p256.tries) (vs := vs)
     Proof.Ecdsa.Rfc6979.X86.p256_blk Proof.Ecdsa.X86.signComb_sp.1)⟩
 
 /-- `vg_ecdsa_p256_verify`. -/
 theorem verify_scrubbed (hL : Weierstrass.Law Spec.P256.curve) (hI : Weierstrass.X86.Inv.InvSounds) :
     VerifiedScrubbed target Impl.Ecdsa.X86.Fn.verifyP256
       (Spec.Ecdsa.P256.inst.verifyHashContract (X86.abi.withConsts Impl.Ecdsa.X86.p256Comb.combConsts)
-        (24 + Impl.Ecdsa.X86.VerifyHash.frameBytes)) 32 :=
-  verifiedScrubbedAll (api := Spec.Ecdsa.P256.verifyHashApi)
-    { code := Impl.Ecdsa.X86.VerifyHash.verifyHash Spec.Ecdsa.P256.inst.curve.len false
-        Proof.Ecdsa.Verify.X86.vCombCode
-      verified := Proof.Ecdsa.Verify.X86.vCombHash_verified hL hI
-      spSafe := verifyHash_all Proof.Ecdsa.Verify.X86.vComb_sp.1 }
-    (verifyHashOut Spec.Ecdsa.P256.inst Impl.Ecdsa.X86.p256Comb.combConsts _)
+        (24 + Impl.Ecdsa.X86.VerifyHash.frameBytes + 32)) 32 :=
+  framedWipedOf (K := fun n => Spec.Ecdsa.P256.inst.verifyHashContract (X86.abi.withConsts Impl.Ecdsa.X86.p256Comb.combConsts) n)
+    (Proof.EcKey.verifyHash_local _ _ _) (by x86_frame_sat)
+    (hN := rfl) <|
+    verifiedScrubbedAll (api := Spec.Ecdsa.P256.verifyHashApi)
+      { code := Impl.Ecdsa.X86.VerifyHash.verifyHash Spec.Ecdsa.P256.inst.curve.len false
+          Proof.Ecdsa.Verify.X86.vCombCode
+        verified := Proof.Ecdsa.Verify.X86.vCombHash_verified hL hI
+        spSafe := verifyHash_all Proof.Ecdsa.Verify.X86.vComb_sp.1 }
+      (verifyHashOut Spec.Ecdsa.P256.inst Impl.Ecdsa.X86.p256Comb.combConsts _)
 
 /-- What the cleanup needs of `vg_ecdsa_p256_sign`'s code, evaluated once. -/
 theorem signSide :
@@ -73,13 +79,16 @@ theorem signSide :
 /-- `vg_ecdsa_p256_sign`, with the HMAC implementations of `vs` in its table. -/
 theorem sign_scrubbed (hL : Weierstrass.Law Spec.P256.curve) (hI : Weierstrass.X86.Inv.InvSounds) (hv : OK vs ∧ "VG_P256_COMB" ∉ names vs) :
     VerifiedScrubbed target (Impl.Ecdsa.X86.Fn.signP256 (HmacTable.X86.fnsOf vs))
-      (Rfc6979.X86.specK Spec.Ecdsa.Rfc6979.Curves.p256 Impl.Ecdsa.X86.p256Comb.combConsts vs) 32 :=
-  verifiedScrubbedAll (api := Spec.Ecdsa.Rfc6979.Curves.p256SignApi)
-    { tables := [("hmac", tables vs)]
-      code := signCodeT (p256 hL hI) Spec.Ecdsa.Rfc6979.Curves.p256.tries vs
-      verified := p256T_verified hL hI vs hv
-      spSafe := signCode_sp _ _ _ }
-    (signOut Spec.Ecdsa.Rfc6979.Curves.p256 Impl.Ecdsa.X86.p256Comb.combConsts vs)
-    (hs := signSide_of (R := p256 hL hI) signSide)
+      (Rfc6979.X86.specK Spec.Ecdsa.Rfc6979.Curves.p256 Impl.Ecdsa.X86.p256Comb.combConsts vs (Rfc6979.X86.stackT + 32)) 32 :=
+  framedWipedOf (Proof.EcKey.sign_local Spec.Ecdsa.Rfc6979.Curves.p256 _) (Rfc6979.X86.p256T_sat vs hv (.inr rfl))
+    (hA := .tables (.consts _ _) _ (Proof.HmacTable.X86.tables_fit _ rfl))
+    (hc := (Frameable.of_scrub (signSide_of (R := p256 hL hI) signSide) (signCode_sp _ _ _)).scrubAll _) <|
+    verifiedScrubbedAll (api := Spec.Ecdsa.Rfc6979.Curves.p256SignApi)
+      { tables := [("hmac", tables vs)]
+        code := signCodeT (p256 hL hI) Spec.Ecdsa.Rfc6979.Curves.p256.tries vs
+        verified := p256T_verified hL hI vs hv
+        spSafe := signCode_sp _ _ _ }
+      (signOut Spec.Ecdsa.Rfc6979.Curves.p256 Impl.Ecdsa.X86.p256Comb.combConsts vs)
+      (hs := signSide_of (R := p256 hL hI) signSide)
 
 end VG.Proof.Ecdsa.X86.P256.Scrub

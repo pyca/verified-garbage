@@ -1,5 +1,8 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
+public import VerifiedGarbage.Proof.X25519.Local
+meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 public import VerifiedGarbage.Spec.X25519.Contract
 public import VerifiedGarbage.Proof.Framework.X86.ScrubProved
 public import VerifiedGarbage.Impl.X25519.X86.Base
@@ -95,19 +98,21 @@ theorem exchangeOut (stack : Nat) :
 
 /-- `vg_x25519_exchange`. -/
 theorem exchange_scrubbed :
-    VerifiedScrubbed target Impl.X25519.X86.Fn.exchange (Spec.X25519.exchangeContract X86.abi 28) 32 :=
-  verifiedScrubbedAll (api := Spec.X25519.exchangeApi)
-    { code := Impl.Xdh.X86.exchange "vg_x25519" Impl.X25519.X86.x25519 32
-      verified := Proof.X25519.X86.Exchange.exchange_verified }
-    (exchangeOut _)
+    VerifiedScrubbed target Impl.X25519.X86.Fn.exchange (Spec.X25519.exchangeContract X86.abi (28 + 32)) 32 :=
+  framedOf (Proof.X25519.exchange_local _) (by x86_frame_sat) <|
+    verifiedScrubbedAll (api := Spec.X25519.exchangeApi)
+      { code := Impl.Xdh.X86.exchange "vg_x25519" Impl.X25519.X86.x25519 32
+        verified := Proof.X25519.X86.Exchange.exchange_verified }
+      (exchangeOut _)
 
 /-- `vg_x25519_base`. -/
 theorem base_scrubbed :
     VerifiedScrubbed target Impl.X25519.X86.Fn.base
-      (Spec.X25519.x25519BaseContract (X86.abi.withConsts Impl.Ed25519.X86.combConsts) 8) 0 :=
-  verifiedScrubbedAll (api := Spec.X25519.x25519BaseApi)
-    { code := Impl.X25519.X86.Base.x25519Base
-      verified := Proof.X25519.X86.Base.x25519Base_verified }
-    (baseOut Impl.Ed25519.X86.combConsts _)
+      (Spec.X25519.x25519BaseContract (X86.abi.withConsts Impl.Ed25519.X86.combConsts) (8 + 32)) 0 :=
+  framedOf (Proof.X25519.x25519Base_local _) (by x86_frame_sat) <|
+    verifiedScrubbedAll (api := Spec.X25519.x25519BaseApi)
+      { code := Impl.X25519.X86.Base.x25519Base
+        verified := Proof.X25519.X86.Base.x25519Base_verified }
+      (baseOut Impl.Ed25519.X86.combConsts _)
 
 end VG.Proof.X25519.X86.Scrub

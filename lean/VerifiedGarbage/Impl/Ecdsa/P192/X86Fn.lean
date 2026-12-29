@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.X86
 public import VerifiedGarbage.Impl.Ecdsa.Verify.P192.X86
 public import VerifiedGarbage.Impl.Ecdsa.P192.X86Comb
 public import VerifiedGarbage.Impl.Ecdsa.X86.VerifyHash
@@ -25,13 +26,16 @@ namespace VG.Impl.Ecdsa.X86.Fn
 
 open VG.X86
 
-/-- `vg_ecdsa_p192_verify`, as emitted. -/
-def verifyP192 : Prog isa :=
+/-- `verifyP192` without its frame record. -/
+def verifyP192Body : Prog isa :=
   Impl.Scrub.X86.scrubAll 32 132
     (Impl.Ecdsa.X86.VerifyHash.verifyHash Spec.Ecdsa.P192.inst.curve.len false (Impl.Ecdsa.Verify.X86.verifyP192))
 
-/-- `vg_ecdsa_p192_sign`, as emitted, with `f` the functions its table's calls may reach. -/
-def signP192 (f : Impl.Ecdsa.Rfc6979.X86.Fns) : Prog isa :=
+/-- `vg_ecdsa_p192_verify`, as emitted. -/
+def verifyP192 : Prog isa := Impl.Frame.X86.framedWiped 5 verifyP192Body
+
+/-- `signP192` without its frame record. -/
+def signP192Body (f : Impl.Ecdsa.Rfc6979.X86.Fns) : Prog isa :=
   Impl.Scrub.X86.scrubAll 32 612 (Impl.Ecdsa.Rfc6979.X86.signCode {
     f := f
     w := 2 * Impl.Ecdsa.X86.p192Comb.n - (if Impl.Ecdsa.X86.p192Comb.C.len = 28 then 1 else 0)
@@ -42,5 +46,8 @@ def signP192 (f : Impl.Ecdsa.Rfc6979.X86.Fns) : Prog isa :=
     tries := Spec.Ecdsa.Rfc6979.Curves.p192.tries
     coreN := "vg_ecdsa_p192_sign_k"
     coreC := Impl.Ecdsa.X86.signP192Comb })
+
+/-- `vg_ecdsa_p192_sign`, as emitted, with `f` the functions its table's calls may reach. -/
+def signP192 (f : Impl.Ecdsa.Rfc6979.X86.Fns) : Prog isa := Impl.Frame.X86.framedWiped 6 (signP192Body f)
 
 end VG.Impl.Ecdsa.X86.Fn

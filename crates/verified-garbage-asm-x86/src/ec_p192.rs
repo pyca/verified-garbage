@@ -18,11 +18,12 @@
 /// * `scratch` must be valid for reads and writes of 8192 bytes.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `out` and `scratch` must not overlap each other or `d` (distinct Rust objects never do).
-/// * None of `out`, `d` and `scratch` may overlap the arguments on the stack, overlap the return address on the stack or the 24 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `d` and `scratch` may overlap the arguments on the stack, overlap the return address on the stack or the 56 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ec_p192_public_key(out: *mut [u8; 49], d: *const [u8; 24], scratch: *mut [u64; 1024]) -> u32 {
     core::arch::naked_asm!(
-        r#"call 2f
+        r#".base64 "VYnljWQk5PYEJACLRCQkiUQkBItEJCiJRCQIi0QkLIlEJAw="
+call 2f
 2:
 mov eax, DWORD PTR [esp]
 .byte 0x81, 192
@@ -54,7 +55,7 @@ call {vg_p192_mul_mod_p}
 call {vg_p192_mul_mod_p}
 .base64 "WFhYWA=="
 call {vg_ec3_check_d}
-.base64 "i5fAAQAAC5fEAQAAC5fIAQAAC5fMAQAAC5fQAQAAC5fUAQAAuQAAAAAp0RnSi4dgBAAAIdCJh2AEAACLj2AEAACLXCQEuAQAAAAhyIgDi4eIAwAAIcgPyIlDFYuHjAMAACHID8iJQxGLh5ADAAAhyA/IiUMNi4eUAwAAIcgPyIlDCYuHmAMAACHID8iJQwWLh5wDAAAhyA/IiUMBi4dIBAAAIcgPyIlDLYuHTAQAACHID8iJQymLh1AEAAAhyA/IiUMli4dUBAAAIcgPyIlDIYuHWAQAACHID8iJQx2Lh1wEAAAhyA/IiUMZiciD4AGJ+osai3IEi3oIZg/vwLkAAAAAjWQk6PYEJADzD38EJIlMJBCJTCQUjWQkGLoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
+.base64 "i5fAAQAAC5fEAQAAC5fIAQAAC5fMAQAAC5fQAQAAC5fUAQAAuQAAAAAp0RnSi4dgBAAAIdCJh2AEAACLj2AEAACLXCQEuAQAAAAhyIgDi4eIAwAAIcgPyIlDFYuHjAMAACHID8iJQxGLh5ADAAAhyA/IiUMNi4eUAwAAIcgPyIlDCYuHmAMAACHID8iJQwWLh5wDAAAhyA/IiUMBi4dIBAAAIcgPyIlDLYuHTAQAACHID8iJQymLh1AEAAAhyA/IiUMli4dUBAAAIcgPyIlDIYuHWAQAACHID8iJQx2Lh1wEAAAhyA/IiUMZiciD4AGJ+osai3IEi3oIZg/vwLkAAAAAjWQk6PYEJADzD38EJIlMJBCJTCQUjWQkGLoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/4lMJASJTCQIiUwkDI1kJBxdww=="
 .p2align 6"#,
         vg_p192_comb = sym super::ec_p192::vg_p192_comb::vg_p192_comb,
         vg_p192_mul_mod_p = sym super::ec_p192::vg_p192_mul_mod_p::vg_p192_mul_mod_p,

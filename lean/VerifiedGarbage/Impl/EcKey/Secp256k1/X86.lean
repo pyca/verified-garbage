@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.X86
 public import VerifiedGarbage.Impl.EcKey.X86
 public import VerifiedGarbage.Impl.Ecdsa.Secp256k1.X86Comb
 public import VerifiedGarbage.Impl.EcKey.Compressed.X86
@@ -30,13 +31,22 @@ namespace VG.Impl.EcKey.X86.Fn
 
 open VG.X86
 
+/-- `publicKeySecp256k1` without its frame record. -/
+def publicKeySecp256k1Body : Prog isa := Impl.Scrub.X86.scrubAll 32 24 Impl.EcKey.X86.publicKeySecp256k1
+
 /-- `vg_ec_secp256k1_public_key`, as emitted. -/
-def publicKeySecp256k1 : Prog isa := Impl.Scrub.X86.scrubAll 32 24 Impl.EcKey.X86.publicKeySecp256k1
+def publicKeySecp256k1 : Prog isa := Impl.Frame.X86.framedWiped 3 publicKeySecp256k1Body
+
+/-- `compressSecp256k1` without its frame record. -/
+def compressSecp256k1Body : Prog isa := Impl.Scrub.X86.scrubAll 32 28 (Impl.EcKey.Compressed.X86.compress Impl.Ecdsa.X86.secp256k1)
 
 /-- `vg_ec_secp256k1_compress_public_key`, as emitted. -/
-def compressSecp256k1 : Prog isa := Impl.Scrub.X86.scrubAll 32 28 (Impl.EcKey.Compressed.X86.compress Impl.Ecdsa.X86.secp256k1)
+def compressSecp256k1 : Prog isa := Impl.Frame.X86.framedWiped 3 compressSecp256k1Body
+
+/-- `decompressSecp256k1` without its frame record. -/
+def decompressSecp256k1Body : Prog isa := Impl.Scrub.X86.scrubAll 32 28 (Impl.EcKey.Compressed.X86.decompress Impl.Ecdsa.X86.secp256k1)
 
 /-- `vg_ec_secp256k1_decompress_public_key`, as emitted. -/
-def decompressSecp256k1 : Prog isa := Impl.Scrub.X86.scrubAll 32 28 (Impl.EcKey.Compressed.X86.decompress Impl.Ecdsa.X86.secp256k1)
+def decompressSecp256k1 : Prog isa := Impl.Frame.X86.framedWiped 3 decompressSecp256k1Body
 
 end VG.Impl.EcKey.X86.Fn

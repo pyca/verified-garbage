@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.X86
 public import VerifiedGarbage.Impl.Ecdsa.Verify.Secp256k1.X86
 public import VerifiedGarbage.Impl.Ecdsa.Secp256k1.X86Comb
 public import VerifiedGarbage.Impl.Ecdsa.X86.VerifyHash
@@ -25,13 +26,16 @@ namespace VG.Impl.Ecdsa.X86.Fn
 
 open VG.X86
 
-/-- `vg_ecdsa_secp256k1_verify`, as emitted. -/
-def verifySecp256k1 : Prog isa :=
+/-- `verifySecp256k1` without its frame record. -/
+def verifySecp256k1Body : Prog isa :=
   Impl.Scrub.X86.scrubAll 32 132
     (Impl.Ecdsa.X86.VerifyHash.verifyHash Spec.Ecdsa.Secp256k1.inst.curve.len false (Impl.Ecdsa.Verify.X86.verifySecp256k1))
 
-/-- `vg_ecdsa_secp256k1_sign`, as emitted, with `f` the functions its table's calls may reach. -/
-def signSecp256k1 (f : Impl.Ecdsa.Rfc6979.X86.Fns) : Prog isa :=
+/-- `vg_ecdsa_secp256k1_verify`, as emitted. -/
+def verifySecp256k1 : Prog isa := Impl.Frame.X86.framedWiped 5 verifySecp256k1Body
+
+/-- `signSecp256k1` without its frame record. -/
+def signSecp256k1Body (f : Impl.Ecdsa.Rfc6979.X86.Fns) : Prog isa :=
   Impl.Scrub.X86.scrubAll 32 612 (Impl.Ecdsa.Rfc6979.X86.signCode {
     f := f
     w := 2 * Impl.Ecdsa.X86.secp256k1Comb.n - (if Impl.Ecdsa.X86.secp256k1Comb.C.len = 28 then 1 else 0)
@@ -42,5 +46,8 @@ def signSecp256k1 (f : Impl.Ecdsa.Rfc6979.X86.Fns) : Prog isa :=
     tries := Spec.Ecdsa.Rfc6979.Curves.secp256k1.tries
     coreN := "vg_ecdsa_secp256k1_sign_k"
     coreC := Impl.Ecdsa.X86.signSecp256k1Comb })
+
+/-- `vg_ecdsa_secp256k1_sign`, as emitted, with `f` the functions its table's calls may reach. -/
+def signSecp256k1 (f : Impl.Ecdsa.Rfc6979.X86.Fns) : Prog isa := Impl.Frame.X86.framedWiped 6 (signSecp256k1Body f)
 
 end VG.Impl.Ecdsa.X86.Fn

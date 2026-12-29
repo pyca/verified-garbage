@@ -111,17 +111,20 @@ def p256 (hL : Weierstrass.Law Spec.P256.curve) (hI : Weierstrass.X86.Inv.InvSou
   coreStack := by exact signComb_sp.2
   blk := p256_blk
 
+/-- A state meeting `vg_ecdsa_p256_sign`'s contract, on either stack of `sat_one`. -/
+theorem p256T_sat (vs : List Proof.HmacTable.X86.HVar)
+    (h : OK vs ∧ "VG_P256_COMB" ∉ Proof.HmacTable.X86.names vs) {S : Nat} (hS : S = stackT ∨ S = stackT + 32) :
+    ∃ s, (specK Spec.Ecdsa.Rfc6979.Curves.p256 Impl.Ecdsa.X86.p256Comb.combConsts vs S).pre s := by
+  rw [show Impl.Ecdsa.X86.p256Comb.combConsts = [("VG_P256_COMB", Proof.Ecdsa.X86.p256W)] from
+    Proof.Ecdsa.X86.p256Comb_consts]
+  exact sat_one (T := Spec.Ecdsa.Rfc6979.Curves.p256) h.1 Proof.Ecdsa.X86.combSatMem h.2
+    (by rw [Proof.Ecdsa.X86.p256W_length]; decide) Proof.Ecdsa.X86.combSatMem_held (by decide) rfl hS
+
 /-- `vg_ecdsa_p256_sign`, with the tables of `vs`. -/
 theorem p256T_verified (hL : Weierstrass.Law Spec.P256.curve) (hI : Weierstrass.X86.Inv.InvSounds)
     (vs : List Proof.HmacTable.X86.HVar) (h : OK vs ∧ "VG_P256_COMB" ∉ Proof.HmacTable.X86.names vs) :
     Verified X86.target (signCodeT (p256 hL hI) Spec.Ecdsa.Rfc6979.Curves.p256.tries vs)
-      (specK Spec.Ecdsa.Rfc6979.Curves.p256 Impl.Ecdsa.X86.p256Comb.combConsts vs) := by
-  have hsat := sat_one (T := Spec.Ecdsa.Rfc6979.Curves.p256) h.1 Proof.Ecdsa.X86.combSatMem h.2
-    (by rw [Proof.Ecdsa.X86.p256W_length]; decide) Proof.Ecdsa.X86.combSatMem_held (by decide) rfl
-  rw [show Impl.Ecdsa.X86.p256Comb.combConsts = [("VG_P256_COMB", Proof.Ecdsa.X86.p256W)] from
-    Proof.Ecdsa.X86.p256Comb_consts]
-  exact signT_verified (R := p256 hL hI) ⟨rfl, by decide, by decide⟩ rfl h.1
-    (by rw [show (p256 hL hI).E.combConsts = [("VG_P256_COMB", Proof.Ecdsa.X86.p256W)] from
-      Proof.Ecdsa.X86.p256Comb_consts]; exact hsat)
+      (specK Spec.Ecdsa.Rfc6979.Curves.p256 Impl.Ecdsa.X86.p256Comb.combConsts vs) :=
+  signT_verified (R := p256 hL hI) ⟨rfl, by decide, by decide⟩ rfl h.1 (p256T_sat vs h (.inl rfl))
 
 end VG.Proof.Ecdsa.Rfc6979.X86

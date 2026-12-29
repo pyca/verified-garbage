@@ -1211,10 +1211,10 @@ theorem preW_of {w : HVar} (hv : w ∈ vs) (hc : Coh vs) (hw : WOk w) {s : State
   exact ⟨⟨e612, e28, hrd, hwr, od, og, oc, dc, gc, oa.symm, ca.symm, ro, rc, ko, kd, kg, kc, no, nd, ng, nc, ht,
     nt, ot.symm, ct.symm, ta, rt.symm, kt.symm, tabOK_of hc hpw hv, hh.1, hh.2.2.1, hh.2.2.2⟩, hh.2.1⟩
 
-/-- The contract on the arguments, with the tables of `vs`. -/
-abbrev specK (T : Spec.Ecdsa.Rfc6979.TableInstance) (cs : List (String × List (BitVec 64))) (vs : List HVar) :
-    Contract isa :=
-  T.signContract ((X86.abi.withConsts cs).withTables T.signSig [("hmac", tables vs)]) stackT
+/-- The contract on the arguments, with the tables of `vs` and `S` bytes of stack. -/
+abbrev specK (T : Spec.Ecdsa.Rfc6979.TableInstance) (cs : List (String × List (BitVec 64))) (vs : List HVar)
+    (S : Nat := stackT) : Contract isa :=
+  T.signContract ((X86.abi.withConsts cs).withTables T.signSig [("hmac", tables vs)]) S
 
 /-- What the precondition says: the table is of one of `vs`, and with any
 of them it holds, the contract the proof is written against. -/
@@ -1581,7 +1581,8 @@ macro "sat_close" : tactic => `(tactic| first
 theorem sat_one {T : Spec.Ecdsa.Rfc6979.TableInstance} {vs : List HVar} (hO : OK vs) {n : String}
     {W : List (BitVec 64)} (m₀ : Mem) (hna : n ∉ names vs) (hW : 8 * W.length ≤ 0x100000)
     (hm : ∀ i < W.length, m₀.readW (0x100000 + BitVec.ofNat 64 (8 * i)) 64 = W.getD i 0)
-    (hQ : T.ecdsa.curve.len ≤ 66) (hsw : T.scratchWords = 1024) : ∃ s, (specK T [(n, W)] vs).pre s := by
+    (hQ : T.ecdsa.curve.len ≤ 66) (hsw : T.scratchWords = 1024) {S : Nat} (hS : S = stackT ∨ S = stackT + 32) :
+    ∃ s, (specK T [(n, W)] vs S).pre s := by
   obtain ⟨w, hv⟩ := List.exists_mem_of_ne_nil vs hO.2.2.1
   have hw := hO.2.2.2 w hv
   refine ⟨satT vs w m₀ T.ecdsa.curve.len [⟨0x100000, 8 * W.length⟩], ?_⟩
@@ -1617,26 +1618,28 @@ theorem sat_one {T : Spec.Ecdsa.Rfc6979.TableInstance} {vs : List HVar} (hO : OK
   have hsym : (symT vs n).setWidth 64 = 0x100000 := by simp only [symT, hna, ite_false]; rfl
   generalize satT vs w m₀ T.ecdsa.curve.len [⟨0x100000, 8 * W.length⟩] = s
     at a0 a1 a2 a3 a4 a5 e hG hheld hc hrd hwr hesp hsy ⊢
-  spec_pre_goal
-  simp only [a0, a1, a2, a3, a4, a5, e, hrd, hwr, hesp, hsy, hsw] at hG hheld ⊢
-  sig_and_intros
-  all_goals try (intro c hc'; simp only [List.mem_singleton] at hc'; subst hc')
-  all_goals try (intro t ht; rw [constRegions_symT vs n W hna, List.mem_singleton] at ht; subst ht)
-  all_goals first
-    | sat_close
-    | exact ⟨tableOf w, List.mem_map_of_mem hv, hheld⟩
-    | (rw [List.append_eq, List.append_nil]; exact symT_distinct hO.2.1)
-    | (intro H hH
-       obtain rfl := Option.some.inj (hH.symm.trans hG)
-       exact ⟨by rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hD]), w.glen], by rw [hw.hmac]; rfl⟩)
-    | (rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hD])]; rfl)
-    | exact (constRegions_symT vs n W hna).symm
-    | (intro i hi; dsimp only at hi ⊢; rw [hsym]; exact hc i hi)
-    | (refine ⟨by bv_omega, ?_, ?_, ?_⟩ <;> first
-        | (intro r hr; simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-           rcases hr with rfl | rfl | rfl <;> exact Region.disjoint_of_sep (by
-             simp only [Region.sep, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq]; bv_omega))
-        | exact Region.disjoint_of_sep (by
-            simp only [Region.sep, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq]; bv_omega))
+  rcases hS with rfl | rfl
+  all_goals
+    spec_pre_goal
+    simp only [a0, a1, a2, a3, a4, a5, e, hrd, hwr, hesp, hsy, hsw] at hG hheld ⊢
+    sig_and_intros
+    all_goals try (intro c hc'; simp only [List.mem_singleton] at hc'; subst hc')
+    all_goals try (intro t ht; rw [constRegions_symT vs n W hna, List.mem_singleton] at ht; subst ht)
+    all_goals first
+      | sat_close
+      | exact ⟨tableOf w, List.mem_map_of_mem hv, hheld⟩
+      | (rw [List.append_eq, List.append_nil]; exact symT_distinct hO.2.1)
+      | (intro H hH
+         obtain rfl := Option.some.inj (hH.symm.trans hG)
+         exact ⟨by rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hD]), w.glen], by rw [hw.hmac]; rfl⟩)
+      | (rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hD])]; rfl)
+      | exact (constRegions_symT vs n W hna).symm
+      | (intro i hi; dsimp only at hi ⊢; rw [hsym]; exact hc i hi)
+      | (refine ⟨by bv_omega, ?_, ?_, ?_⟩ <;> first
+          | (intro r hr; simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+             rcases hr with rfl | rfl | rfl <;> exact Region.disjoint_of_sep (by
+               simp only [Region.sep, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq]; bv_omega))
+          | exact Region.disjoint_of_sep (by
+              simp only [Region.sep, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq]; bv_omega))
 
 end VG.Proof.Ecdsa.Rfc6979.X86

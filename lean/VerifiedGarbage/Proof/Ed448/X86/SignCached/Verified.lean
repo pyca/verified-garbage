@@ -1077,7 +1077,9 @@ theorem sat_pk : Spec.Ed448.bytesAt (satMemWith satMem) ((0x3000 : BitVec 32).se
   have h3 : ∀ i < 57, 8 * 3 * 224 ≤ ((0x3000 : Addr) + BitVec.ofNat 64 i - 0x100000).toNat := by decide
   exact (satWith_bytes h3).trans (sat_pk'.trans (congrArg Spec.Ed448.publicKey (satWith_bytes h2).symm))
 
-theorem sat : (Spec.Ed448.signCachedContract (X86.abi.withConsts combConsts) 280).pre satState := by
+/-- `satState` satisfies the contract, also with the stack of a frame record. -/
+theorem sat {W : Nat} (hW : W = 280 ∨ W = 328) :
+    (Spec.Ed448.signCachedContract (X86.abi.withConsts combConsts) W).pre satState := by
   have hl := combWords_length
   have a0 : arg satState 0 = 0x1000 := (sat_arg 0 (by decide)).trans (by decide)
   have a1 : arg satState 1 = 0x2000 := (sat_arg 1 (by decide)).trans (by decide)
@@ -1090,23 +1092,25 @@ theorem sat : (Spec.Ed448.signCachedContract (X86.abi.withConsts combConsts) 280
   have held : TblWords ((satState.syms combSym).setWidth 64) satState.mem := satMemWith_held satMem
   have key : Spec.Ed448.bytesAt satState.mem ((0x3000 : BitVec 32).setWidth 64) 57 =
     Spec.Ed448.publicKey (Spec.Ed448.bytesAt satState.mem ((0x2000 : BitVec 32).setWidth 64) 57) := sat_pk
-  generalize e : satState = s
-  sig_pre [Spec.Ed448.signCachedContract, Spec.Ed448.signCachedSig,
-    Spec.Ed448.scratchWords, X86.abi, X86.argSlots, X86.argVal, X86.argBytes, combConsts_eq,
-    Abi.withConsts, Abi.constRegions, Abi.constsHeld, stackBelow]
-  subst s
-  refine ⟨by decide, by decide, by rw [hl]; rfl, held, by rw [hl]; decide, ?_, ?_, ?_, by decide, ?_⟩
-  · rw [hl]
-    intro r hr
-    change r ∈ [⟨0x1000, 114⟩, ⟨0x10000, 8192⟩, ⟨0x9004, 32⟩] at hr
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl <;> exact Region.disjoint_of_sep (by decide)
-  · rw [hl]; exact Region.disjoint_of_sep (by decide)
-  · rw [hl]; exact Region.disjoint_of_sep (by decide)
-  · rw [a0, a1, a2, a3, a4, a5, a6, a7]
-    refine ⟨rfl, rfl, ?_⟩
-    repeat' apply And.intro
-    all_goals first | exact Region.disjoint_of_sep (by decide) | exact key | decide
+  rcases hW with rfl | rfl
+  all_goals
+    generalize e : satState = s
+    sig_pre [Spec.Ed448.signCachedContract, Spec.Ed448.signCachedSig,
+      Spec.Ed448.scratchWords, X86.abi, X86.argSlots, X86.argVal, X86.argBytes, combConsts_eq,
+      Abi.withConsts, Abi.constRegions, Abi.constsHeld, stackBelow]
+    subst s
+    refine ⟨by decide, by decide, by rw [hl]; rfl, held, by rw [hl]; decide, ?_, ?_, ?_, by decide, ?_⟩
+    · rw [hl]
+      intro r hr
+      change r ∈ [⟨0x1000, 114⟩, ⟨0x10000, 8192⟩, ⟨0x9004, 32⟩] at hr
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl | rfl <;> exact Region.disjoint_of_sep (by decide)
+    · rw [hl]; exact Region.disjoint_of_sep (by decide)
+    · rw [hl]; exact Region.disjoint_of_sep (by decide)
+    · rw [a0, a1, a2, a3, a4, a5, a6, a7]
+      refine ⟨rfl, rfl, ?_⟩
+      repeat' apply And.intro
+      all_goals first | exact Region.disjoint_of_sep (by decide) | exact key | decide
 
 theorem scWide_implies : scWide.Implies (Spec.Ed448.signCachedContract (X86.abi.withConsts combConsts) 280) where
   pre s h := by
@@ -1134,7 +1138,7 @@ theorem scWide_implies : scWide.Implies (Spec.Ed448.signCachedContract (X86.abi.
       X86.argVal, X86.argBytes, combConsts_eq, Abi.withConsts] at h
     obtain ⟨hsp, hsy, h0, h1, h2, h3, h4, h5, h6, h7⟩ := h
     exact ⟨hsp, h0, h1, h2, h3, h4, h5, h6, h7, hsy⟩
-  sat := ⟨satState, sat⟩
+  sat := ⟨satState, sat (.inl rfl)⟩
 
 theorem signCached_verified {base' : Prog isa} (hB : CalleeOk scalarBaseLocal base') :
     Verified X86.target (code base') (Spec.Ed448.signCachedContract (X86.abi.withConsts combConsts) 280) := by

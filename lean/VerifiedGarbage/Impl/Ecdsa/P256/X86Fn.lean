@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.X86
 public import VerifiedGarbage.Impl.Ecdsa.Verify.X86
 public import VerifiedGarbage.Impl.Ecdsa.P256.X86Comb
 public import VerifiedGarbage.Impl.Ecdsa.X86.VerifyHash
@@ -25,13 +26,16 @@ namespace VG.Impl.Ecdsa.X86.Fn
 
 open VG.X86
 
-/-- `vg_ecdsa_p256_verify`, as emitted. -/
-def verifyP256 : Prog isa :=
+/-- `verifyP256` without its frame record. -/
+def verifyP256Body : Prog isa :=
   Impl.Scrub.X86.scrubAll 32 132
     (Impl.Ecdsa.X86.VerifyHash.verifyHash Spec.Ecdsa.P256.inst.curve.len false (Impl.Ecdsa.Verify.X86.Cfg.verifyComb Impl.Ecdsa.X86.p256Comb))
 
-/-- `vg_ecdsa_p256_sign`, as emitted, with `f` the functions its table's calls may reach. -/
-def signP256 (f : Impl.Ecdsa.Rfc6979.X86.Fns) : Prog isa :=
+/-- `vg_ecdsa_p256_verify`, as emitted. -/
+def verifyP256 : Prog isa := Impl.Frame.X86.framedWiped 5 verifyP256Body
+
+/-- `signP256` without its frame record. -/
+def signP256Body (f : Impl.Ecdsa.Rfc6979.X86.Fns) : Prog isa :=
   Impl.Scrub.X86.scrubAll 32 612 (Impl.Ecdsa.Rfc6979.X86.signCode {
     f := f
     w := 2 * Impl.Ecdsa.X86.p256Comb.n - (if Impl.Ecdsa.X86.p256Comb.C.len = 28 then 1 else 0)
@@ -42,5 +46,8 @@ def signP256 (f : Impl.Ecdsa.Rfc6979.X86.Fns) : Prog isa :=
     tries := Spec.Ecdsa.Rfc6979.Curves.p256.tries
     coreN := "vg_ecdsa_p256_sign_k"
     coreC := Impl.Ecdsa.X86.signP256Comb })
+
+/-- `vg_ecdsa_p256_sign`, as emitted, with `f` the functions its table's calls may reach. -/
+def signP256 (f : Impl.Ecdsa.Rfc6979.X86.Fns) : Prog isa := Impl.Frame.X86.framedWiped 6 (signP256Body f)
 
 end VG.Impl.Ecdsa.X86.Fn

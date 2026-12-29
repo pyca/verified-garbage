@@ -1,5 +1,8 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
+meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
+public import VerifiedGarbage.Proof.EcKey.Local
 public import VerifiedGarbage.Proof.EcKey.X86.Scrub
 public import VerifiedGarbage.Proof.Ecdh.X86.P384.Verified
 public import VerifiedGarbage.Proof.Framework.X86.ScrubProved
@@ -25,15 +28,18 @@ namespace VG.Proof.Ecdh.X86.P384.Scrub
 
 open VG.X86 VG.X86.Scrub VG.Proof.EcKey.X86.Scrub
 
-instance : SpSafeCode Impl.Ecdh.X86.Fn.exchangeP384 := spSafe_scrubAll Proof.Ecdh.X86.P384.ecdh_sp.1
+instance : SpSafeCode Impl.Ecdh.X86.Fn.exchangeP384 :=
+  spSafe_framedWiped (spSafe_scrubAll Proof.Ecdh.X86.P384.ecdh_sp.1)
 
 /-- `vg_ecdh_p384`. -/
 theorem exchange_scrubbed (hL : Weierstrass.Law Spec.P384.curve) (hI : Weierstrass.X86.Inv.InvSounds) :
-    VerifiedScrubbed target Impl.Ecdh.X86.Fn.exchangeP384 (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P384.inst X86.abi 28) 32 :=
-  verifiedScrubbedAll (api := Spec.Ecdh.P384.exchangeApi)
-    { code := Impl.Ecdh.X86.exchangeP384
-      verified := Proof.Ecdh.X86.P384.ecdh_verified hL hI
-      spSafe := writesSp_of_noSp Proof.Ecdh.X86.P384.ecdh_sp.1 }
-    (exchangeOut _ _ [])
+    VerifiedScrubbed target Impl.Ecdh.X86.Fn.exchangeP384 (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P384.inst X86.abi (28 + 32)) 32 :=
+  framedWipedOf (K := fun n => Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P384.inst X86.abi n)
+    (Proof.EcKey.exchange_local _ _ _) (by x86_frame_sat) <|
+    verifiedScrubbedAll (api := Spec.Ecdh.P384.exchangeApi)
+      { code := Impl.Ecdh.X86.exchangeP384
+        verified := Proof.Ecdh.X86.P384.ecdh_verified hL hI
+        spSafe := writesSp_of_noSp Proof.Ecdh.X86.P384.ecdh_sp.1 }
+      (exchangeOut _ _ [])
 
 end VG.Proof.Ecdh.X86.P384.Scrub

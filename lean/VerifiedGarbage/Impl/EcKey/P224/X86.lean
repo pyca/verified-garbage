@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.X86
 public import VerifiedGarbage.Impl.EcKey.X86
 public import VerifiedGarbage.Impl.Ecdsa.P224.X86Comb
 public import VerifiedGarbage.Impl.EcKey.Compressed.X86
@@ -30,13 +31,22 @@ namespace VG.Impl.EcKey.X86.Fn
 
 open VG.X86
 
+/-- `publicKeyP224` without its frame record. -/
+def publicKeyP224Body : Prog isa := Impl.Scrub.X86.scrubAll 32 24 Impl.EcKey.X86.publicKeyP224
+
 /-- `vg_ec_p224_public_key`, as emitted. -/
-def publicKeyP224 : Prog isa := Impl.Scrub.X86.scrubAll 32 24 Impl.EcKey.X86.publicKeyP224
+def publicKeyP224 : Prog isa := Impl.Frame.X86.framedWiped 3 publicKeyP224Body
+
+/-- `compressP224` without its frame record. -/
+def compressP224Body : Prog isa := Impl.Scrub.X86.scrubAll 32 28 (Impl.EcKey.Compressed.X86.compress Impl.Ecdsa.X86.p224)
 
 /-- `vg_ec_p224_compress_public_key`, as emitted. -/
-def compressP224 : Prog isa := Impl.Scrub.X86.scrubAll 32 28 (Impl.EcKey.Compressed.X86.compress Impl.Ecdsa.X86.p224)
+def compressP224 : Prog isa := Impl.Frame.X86.framedWiped 3 compressP224Body
+
+/-- `decompressP224` without its frame record. -/
+def decompressP224Body : Prog isa := Impl.Scrub.X86.scrubAll 32 28 (Impl.EcKey.Compressed.X86.decompress Impl.Ecdsa.X86.p224)
 
 /-- `vg_ec_p224_decompress_public_key`, as emitted. -/
-def decompressP224 : Prog isa := Impl.Scrub.X86.scrubAll 32 28 (Impl.EcKey.Compressed.X86.decompress Impl.Ecdsa.X86.p224)
+def decompressP224 : Prog isa := Impl.Frame.X86.framedWiped 3 decompressP224Body
 
 end VG.Impl.EcKey.X86.Fn

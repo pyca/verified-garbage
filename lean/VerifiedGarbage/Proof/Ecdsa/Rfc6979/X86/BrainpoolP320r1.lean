@@ -2,6 +2,8 @@ module
 
 import VerifiedGarbage.Proof.Framework.ConstMem
 meta import VerifiedGarbage.Proof.Framework.ConstMem
+public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
+public import VerifiedGarbage.Proof.EcKey.Local
 public import VerifiedGarbage.Proof.Ecdsa.Rfc6979.X86.Curve
 public import VerifiedGarbage.Proof.Ecdsa.Rfc6979.X86.TableSat
 public import VerifiedGarbage.Proof.Ecdsa.X86.Scrub
@@ -84,16 +86,20 @@ def brainpoolp320r1 (hL : Weierstrass.Law Spec.BrainpoolP320r1.curve) : RfcCurve
   coreStack := Proof.Ecdsa.X86.BrainpoolP320r1.signComb_sp.2
   blk := brainpoolp320r1_blk
 
+/-- A state meeting `vg_ecdsa_brainpoolp320r1_sign`'s contract, on either stack of `sat_one`. -/
+theorem brainpoolp320r1T_sat (vs : List Proof.HmacTable.X86.HVar)
+    (h : OK vs ∧ "VG_BRAINPOOLP320R1_COMB" ∉ Proof.HmacTable.X86.names vs) {S : Nat} (hS : S = stackT ∨ S = stackT + 32) :
+    ∃ s, (specK Spec.Ecdsa.Rfc6979.Curves.brainpoolp320r1 Impl.Ecdsa.X86.brainpoolp320r1Comb.combConsts vs S).pre s := by
+  rw [show Impl.Ecdsa.X86.brainpoolp320r1Comb.combConsts = [("VG_BRAINPOOLP320R1_COMB", Proof.Ecdsa.X86.BrainpoolP320r1.brainpoolp320r1W)] from Proof.Ecdsa.X86.BrainpoolP320r1.brainpoolp320r1Comb_consts]
+  exact sat_one (T := Spec.Ecdsa.Rfc6979.Curves.brainpoolp320r1) h.1 (constMem 0x100000 Proof.Ecdsa.X86.BrainpoolP320r1.brainpoolp320r1W) h.2
+    (by rw [Proof.Ecdsa.X86.BrainpoolP320r1.brainpoolp320r1W_length]; decide)
+    (constMem_held 0x100000 Proof.Ecdsa.X86.BrainpoolP320r1.brainpoolp320r1W (by rw [Proof.Ecdsa.X86.BrainpoolP320r1.brainpoolp320r1W_length]; decide)) (by decide) rfl hS
+
 /-- `vg_ecdsa_brainpoolp320r1_sign`, with the tables of `vs`. -/
 theorem brainpoolp320r1T_verified (hL : Weierstrass.Law Spec.BrainpoolP320r1.curve) (vs : List Proof.HmacTable.X86.HVar) (h : OK vs ∧ "VG_BRAINPOOLP320R1_COMB" ∉ Proof.HmacTable.X86.names vs) :
     Verified X86.target (signCodeT (brainpoolp320r1 hL) Spec.Ecdsa.Rfc6979.Curves.brainpoolp320r1.tries vs)
-      (specK Spec.Ecdsa.Rfc6979.Curves.brainpoolp320r1 Impl.Ecdsa.X86.brainpoolp320r1Comb.combConsts vs) := by
-  have hsat := sat_one (T := Spec.Ecdsa.Rfc6979.Curves.brainpoolp320r1) h.1 (constMem 0x100000 Proof.Ecdsa.X86.BrainpoolP320r1.brainpoolp320r1W) h.2
-    (by rw [Proof.Ecdsa.X86.BrainpoolP320r1.brainpoolp320r1W_length]; decide)
-    (constMem_held 0x100000 Proof.Ecdsa.X86.BrainpoolP320r1.brainpoolp320r1W (by rw [Proof.Ecdsa.X86.BrainpoolP320r1.brainpoolp320r1W_length]; decide)) (by decide) rfl
-  rw [show Impl.Ecdsa.X86.brainpoolp320r1Comb.combConsts = [("VG_BRAINPOOLP320R1_COMB", Proof.Ecdsa.X86.BrainpoolP320r1.brainpoolp320r1W)] from Proof.Ecdsa.X86.BrainpoolP320r1.brainpoolp320r1Comb_consts]
-  exact signT_verified (R := brainpoolp320r1 hL) ⟨rfl, by decide, by decide⟩ rfl h.1
-    (by rw [show (brainpoolp320r1 hL).E.combConsts = [("VG_BRAINPOOLP320R1_COMB", Proof.Ecdsa.X86.BrainpoolP320r1.brainpoolp320r1W)] from Proof.Ecdsa.X86.BrainpoolP320r1.brainpoolp320r1Comb_consts]; exact hsat)
+      (specK Spec.Ecdsa.Rfc6979.Curves.brainpoolp320r1 Impl.Ecdsa.X86.brainpoolp320r1Comb.combConsts vs) :=
+  signT_verified (R := brainpoolp320r1 hL) ⟨rfl, by decide, by decide⟩ rfl h.1 (brainpoolp320r1T_sat vs h (.inl rfl))
 
 /-- What the cleanup needs of `vg_ecdsa_brainpoolp320r1_sign`'s code with the
 tables of every HMAC implementation (`X86.Scrub.scrubFSide`), evaluated once
@@ -123,22 +129,25 @@ theorem brainpoolp320r1Sign_scrubbed (hL : Weierstrass.Law Spec.BrainpoolP320r1.
     VerifiedScrubbed X86.target
       (Impl.Ecdsa.X86.Fn.signBrainpoolP320r1 (Proof.HmacTable.X86.fnsOf (Proof.HmacTable.X86.vars Proof.Variants.Sha1.X86.variants Proof.Variants.Sha256.X86.variants)))
       (specK Spec.Ecdsa.Rfc6979.Curves.brainpoolp320r1 Impl.Ecdsa.X86.brainpoolp320r1Comb.combConsts
-        (Proof.HmacTable.X86.vars Proof.Variants.Sha1.X86.variants Proof.Variants.Sha256.X86.variants)) 32 :=
-  X86.Scrub.verifiedScrubbedAll (api := Spec.Ecdsa.Rfc6979.Curves.brainpoolp320r1SignApi)
-    { tables := [("hmac", Proof.HmacTable.X86.tables
-        (Proof.HmacTable.X86.vars Proof.Variants.Sha1.X86.variants Proof.Variants.Sha256.X86.variants))]
-      code := signCodeT (brainpoolp320r1 hL) Spec.Ecdsa.Rfc6979.Curves.brainpoolp320r1.tries
-        (Proof.HmacTable.X86.vars Proof.Variants.Sha1.X86.variants Proof.Variants.Sha256.X86.variants)
-      verified := brainpoolp320r1T_verified hL
-        (Proof.HmacTable.X86.vars Proof.Variants.Sha1.X86.variants Proof.Variants.Sha256.X86.variants) hv
-      spSafe := signCode_sp _ _ _ }
-    (Proof.Ecdsa.Rfc6979.X86.Scrub.signOut Spec.Ecdsa.Rfc6979.Curves.brainpoolp320r1
-      Impl.Ecdsa.X86.brainpoolp320r1Comb.combConsts _)
-    (hs := brainpoolp320r1T_scrub hL)
+        (Proof.HmacTable.X86.vars Proof.Variants.Sha1.X86.variants Proof.Variants.Sha256.X86.variants) (stackT + 32)) 32 :=
+  X86.Scrub.framedWipedOf (Proof.EcKey.sign_local Spec.Ecdsa.Rfc6979.Curves.brainpoolp320r1 _) (brainpoolp320r1T_sat _ hv (.inr rfl))
+    (hA := .tables (.consts _ _) _ (Proof.HmacTable.X86.tables_fit _ rfl))
+    (hc := (X86.Scrub.Frameable.of_scrub (brainpoolp320r1T_scrub hL) (signCode_sp _ _ _)).scrubAll _) <|
+    X86.Scrub.verifiedScrubbedAll (api := Spec.Ecdsa.Rfc6979.Curves.brainpoolp320r1SignApi)
+      { tables := [("hmac", Proof.HmacTable.X86.tables
+          (Proof.HmacTable.X86.vars Proof.Variants.Sha1.X86.variants Proof.Variants.Sha256.X86.variants))]
+        code := signCodeT (brainpoolp320r1 hL) Spec.Ecdsa.Rfc6979.Curves.brainpoolp320r1.tries
+          (Proof.HmacTable.X86.vars Proof.Variants.Sha1.X86.variants Proof.Variants.Sha256.X86.variants)
+        verified := brainpoolp320r1T_verified hL
+          (Proof.HmacTable.X86.vars Proof.Variants.Sha1.X86.variants Proof.Variants.Sha256.X86.variants) hv
+        spSafe := signCode_sp _ _ _ }
+      (Proof.Ecdsa.Rfc6979.X86.Scrub.signOut Spec.Ecdsa.Rfc6979.Curves.brainpoolp320r1
+        Impl.Ecdsa.X86.brainpoolp320r1Comb.combConsts _)
+      (hs := brainpoolp320r1T_scrub hL)
 
 instance : SpSafeCode (Impl.Ecdsa.X86.Fn.signBrainpoolP320r1 (Proof.HmacTable.X86.fnsOf
     (Proof.HmacTable.X86.vars Proof.Variants.Sha1.X86.variants Proof.Variants.Sha256.X86.variants))) :=
-  ⟨X86.Scrub.scrubAll_spSafe (Proof.Ecdsa.X86.Scrub.signCode_all (coreN := "vg_ecdsa_brainpoolp320r1_sign_k")
+  X86.Scrub.spSafe_framedWiped ⟨X86.Scrub.scrubAll_spSafe (Proof.Ecdsa.X86.Scrub.signCode_all (coreN := "vg_ecdsa_brainpoolp320r1_sign_k")
     (coreC := Impl.Ecdsa.X86.signBrainpoolP320r1Comb) (tries := Spec.Ecdsa.Rfc6979.Curves.brainpoolp320r1.tries)
     (vs := Proof.HmacTable.X86.vs) brainpoolp320r1_blk Proof.Ecdsa.X86.BrainpoolP320r1.signComb_sp.1)⟩
 

@@ -18,11 +18,12 @@
 /// * `scratch` must be valid for reads and writes of 8192 bytes.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `out` and `scratch` must not overlap each other or `d` (distinct Rust objects never do).
-/// * None of `out`, `d` and `scratch` may overlap the arguments on the stack, overlap the return address on the stack or the 24 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `d` and `scratch` may overlap the arguments on the stack, overlap the return address on the stack or the 56 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ec_brainpoolp320r1_public_key(out: *mut [u8; 81], d: *const [u8; 40], scratch: *mut [u64; 1024]) -> u32 {
     core::arch::naked_asm!(
-        r#"call 2f
+        r#".base64 "VYnljWQk5PYEJACLRCQkiUQkBItEJCiJRCQIi0QkLIlEJAw="
+call 2f
 2:
 mov eax, DWORD PTR [esp]
 .byte 0x81, 192
@@ -54,7 +55,7 @@ call {vg_brainpoolp320r1_mul_mod_p}
 call {vg_brainpoolp320r1_mul_mod_p}
 .base64 "WFhYWA=="
 call {vg_ec5_check_d}
-.base64 "i5fAAgAAC5fEAgAAC5fIAgAAC5fMAgAAC5fQAgAAC5fUAgAAC5fYAgAAC5fcAgAAC5fgAgAAC5fkAgAAuQAAAAAp0RnSi4cgBwAAIdCJhyAHAACLjyAHAACLXCQEuAQAAAAhyIgDi4e4BQAAIcgPyIlDJYuHvAUAACHID8iJQyGLh8AFAAAhyA/IiUMdi4fEBQAAIcgPyIlDGYuHyAUAACHID8iJQxWLh8wFAAAhyA/IiUMRi4fQBQAAIcgPyIlDDYuH1AUAACHID8iJQwmLh9gFAAAhyA/IiUMFi4fcBQAAIcgPyIlDAYuH+AYAACHID8iJQ02Lh/wGAAAhyA/IiUNJi4cABwAAIcgPyIlDRYuHBAcAACHID8iJQ0GLhwgHAAAhyA/IiUM9i4cMBwAAIcgPyIlDOYuHEAcAACHID8iJQzWLhxQHAAAhyA/IiUMxi4cYBwAAIcgPyIlDLYuHHAcAACHID8iJQymJyIPgAYn6ixqLcgSLeghmD+/AuQAAAACNZCTo9gQkAPMPfwQkiUwkEIlMJBSNZCQYugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
+.base64 "i5fAAgAAC5fEAgAAC5fIAgAAC5fMAgAAC5fQAgAAC5fUAgAAC5fYAgAAC5fcAgAAC5fgAgAAC5fkAgAAuQAAAAAp0RnSi4cgBwAAIdCJhyAHAACLjyAHAACLXCQEuAQAAAAhyIgDi4e4BQAAIcgPyIlDJYuHvAUAACHID8iJQyGLh8AFAAAhyA/IiUMdi4fEBQAAIcgPyIlDGYuHyAUAACHID8iJQxWLh8wFAAAhyA/IiUMRi4fQBQAAIcgPyIlDDYuH1AUAACHID8iJQwmLh9gFAAAhyA/IiUMFi4fcBQAAIcgPyIlDAYuH+AYAACHID8iJQ02Lh/wGAAAhyA/IiUNJi4cABwAAIcgPyIlDRYuHBAcAACHID8iJQ0GLhwgHAAAhyA/IiUM9i4cMBwAAIcgPyIlDOYuHEAcAACHID8iJQzWLhxQHAAAhyA/IiUMxi4cYBwAAIcgPyIlDLYuHHAcAACHID8iJQymJyIPgAYn6ixqLcgSLeghmD+/AuQAAAACNZCTo9gQkAPMPfwQkiUwkEIlMJBSNZCQYugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//iUwkBIlMJAiJTCQMjWQkHF3D"
 .p2align 6"#,
         vg_brainpoolp320r1_comb = sym super::ec_brainpoolp320r1::vg_brainpoolp320r1_comb::vg_brainpoolp320r1_comb,
         vg_brainpoolp320r1_mul_mod_p = sym super::ec_brainpoolp320r1::vg_brainpoolp320r1_mul_mod_p::vg_brainpoolp320r1_mul_mod_p,

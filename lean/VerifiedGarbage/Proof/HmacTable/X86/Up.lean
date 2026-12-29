@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.TableRegion
 public import VerifiedGarbage.Proof.HmacTable.X86
 public import VerifiedGarbage.Proof.Variants.Sha1.X86
 public import VerifiedGarbage.Proof.Variants.Sha256.X86
@@ -57,5 +58,12 @@ theorem mem_tableFns {vs : List HVar} {f : String} (h : f ∈ names vs) :
   simp only [names, List.mem_flatten, List.mem_map] at h
   obtain ⟨_, ⟨t, ht, rfl⟩, hf⟩ := h
   exact ⟨t, ht, hf⟩
+
+/-- The tables of `vs` have the six words of the parameter `hmac`. -/
+theorem tables_fit (vs : List HVar) {ps : List (String × Param)} {x : String}
+    (h : ps.find? (·.1 = "hmac") = some (x, Spec.HmacTable.param)) : tablesFit ps [("hmac", tables vs)] = true := by
+  simp only [tablesFit, List.all_cons, List.all_nil, Bool.and_true, h, Spec.HmacTable.param, tables, List.all_map, List.all_eq_true]
+  intro w _
+  rfl
 
 end VG.Proof.HmacTable.X86

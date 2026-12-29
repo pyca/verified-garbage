@@ -72,15 +72,19 @@ def secp256k1 (hL : Weierstrass.Law Spec.Secp256k1.curve) (hI : Proof.Weierstras
   coreStack := Proof.Ecdsa.X86.Secp256k1.signComb_sp.2
   blk := secp256k1_blk
 
+/-- A state meeting `vg_ecdsa_secp256k1_sign`'s contract, on either stack of `sat_one`. -/
+theorem secp256k1T_sat (vs : List Proof.HmacTable.X86.HVar)
+    (h : OK vs ∧ "VG_SECP256K1_COMB" ∉ Proof.HmacTable.X86.names vs) {S : Nat} (hS : S = stackT ∨ S = stackT + 32) :
+    ∃ s, (specK Spec.Ecdsa.Rfc6979.Curves.secp256k1 Impl.Ecdsa.X86.secp256k1Comb.combConsts vs S).pre s := by
+  rw [show Impl.Ecdsa.X86.secp256k1Comb.combConsts = [("VG_SECP256K1_COMB", Proof.Ecdsa.X86.Secp256k1.secp256k1W)] from Proof.Ecdsa.X86.Secp256k1.secp256k1Comb_consts]
+  exact sat_one (T := Spec.Ecdsa.Rfc6979.Curves.secp256k1) h.1 (constMem 0x100000 Proof.Ecdsa.X86.Secp256k1.secp256k1W) h.2
+    (by rw [Proof.Ecdsa.X86.Secp256k1.secp256k1W_length]; decide)
+    (constMem_held 0x100000 Proof.Ecdsa.X86.Secp256k1.secp256k1W (by rw [Proof.Ecdsa.X86.Secp256k1.secp256k1W_length]; decide)) (by decide) rfl hS
+
 /-- `vg_ecdsa_secp256k1_sign`, with the tables of `vs`. -/
 theorem secp256k1T_verified (hL : Weierstrass.Law Spec.Secp256k1.curve) (hI : Proof.Weierstrass.X86.Inv.InvSounds) (vs : List Proof.HmacTable.X86.HVar) (h : OK vs ∧ "VG_SECP256K1_COMB" ∉ Proof.HmacTable.X86.names vs) :
     Verified X86.target (signCodeT (secp256k1 hL hI) Spec.Ecdsa.Rfc6979.Curves.secp256k1.tries vs)
-      (specK Spec.Ecdsa.Rfc6979.Curves.secp256k1 Impl.Ecdsa.X86.secp256k1Comb.combConsts vs) := by
-  have hsat := sat_one (T := Spec.Ecdsa.Rfc6979.Curves.secp256k1) h.1 (constMem 0x100000 Proof.Ecdsa.X86.Secp256k1.secp256k1W) h.2
-    (by rw [Proof.Ecdsa.X86.Secp256k1.secp256k1W_length]; decide)
-    (constMem_held 0x100000 Proof.Ecdsa.X86.Secp256k1.secp256k1W (by rw [Proof.Ecdsa.X86.Secp256k1.secp256k1W_length]; decide)) (by decide) rfl
-  rw [show Impl.Ecdsa.X86.secp256k1Comb.combConsts = [("VG_SECP256K1_COMB", Proof.Ecdsa.X86.Secp256k1.secp256k1W)] from Proof.Ecdsa.X86.Secp256k1.secp256k1Comb_consts]
-  exact signT_verified (R := secp256k1 hL hI) ⟨rfl, by decide, by decide⟩ rfl h.1
-    (by rw [show (secp256k1 hL hI).E.combConsts = [("VG_SECP256K1_COMB", Proof.Ecdsa.X86.Secp256k1.secp256k1W)] from Proof.Ecdsa.X86.Secp256k1.secp256k1Comb_consts]; exact hsat)
+      (specK Spec.Ecdsa.Rfc6979.Curves.secp256k1 Impl.Ecdsa.X86.secp256k1Comb.combConsts vs) :=
+  signT_verified (R := secp256k1 hL hI) ⟨rfl, by decide, by decide⟩ rfl h.1 (secp256k1T_sat vs h (.inl rfl))
 
 end VG.Proof.Ecdsa.Rfc6979.X86

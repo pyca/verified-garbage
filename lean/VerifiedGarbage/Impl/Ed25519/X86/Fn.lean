@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.X86
 public import VerifiedGarbage.Impl.Ed25519.X86.KeyPair
 public import VerifiedGarbage.Impl.Ed25519.X86.PublicKey
 public import VerifiedGarbage.Impl.Ed25519.X86.SignCached
@@ -32,16 +33,25 @@ def sha512Digest : Prog isa :=
     Impl.Sha512.X86.Stream.init Spec.Sha512.H0_512, "vg_sha512_update_scratch",
     Impl.Sha512.X86.Stream.update, "vg_sha512_finalize_scratch", Impl.Sha512.X86.Stream.finalize⟩
 
-/-- `vg_ed25519_key_pair`, as emitted. -/
-def keyPair : Prog isa :=
+/-- `keyPair` without its frame record. -/
+def keyPairBody : Prog isa :=
   Impl.Scrub.X86.scrubAll 0 628
     (Impl.Ed25519.X86.KeyPair.keyPair (Spec.Sha512.digest512Api.name ++ "_core") sha512Digest
       "vg_ed25519_public_key_expanded" Impl.Ed25519.X86.PublicKey.publicKeyExpanded)
 
+/-- `vg_ed25519_key_pair`, as emitted. -/
+def keyPair : Prog isa := Impl.Frame.X86.framedWiped 4 keyPairBody
+
+/-- `signExpanded` without its frame record. -/
+def signExpandedBody : Prog isa := Impl.Scrub.X86.scrubAll 0 280 Impl.Ed25519.X86.SignCached.codeExpanded
+
 /-- `vg_ed25519_sign_expanded`, as emitted. -/
-def signExpanded : Prog isa := Impl.Scrub.X86.scrubAll 0 280 Impl.Ed25519.X86.SignCached.codeExpanded
+def signExpanded : Prog isa := Impl.Frame.X86.framedWiped 6 signExpandedBody
+
+/-- `verify` without its frame record. -/
+def verifyBody : Prog isa := Impl.Scrub.X86.scrubAll 32 280 Impl.Ed25519.X86.VerifyMessage.code
 
 /-- `vg_ed25519_verify`, as emitted. -/
-def verify : Prog isa := Impl.Scrub.X86.scrubAll 32 280 Impl.Ed25519.X86.VerifyMessage.code
+def verify : Prog isa := Impl.Frame.X86.framedWiped 5 verifyBody
 
 end VG.Impl.Ed25519.X86.Fn

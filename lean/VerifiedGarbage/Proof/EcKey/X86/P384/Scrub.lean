@@ -1,5 +1,8 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
+public import VerifiedGarbage.Proof.EcKey.Local
+meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 public import VerifiedGarbage.Proof.EcKey.X86.Scrub
 public import VerifiedGarbage.Proof.EcKey.X86.P384.Verified
 public import VerifiedGarbage.Proof.EcKey.Compressed.X86.P384
@@ -28,36 +31,45 @@ namespace VG.Proof.EcKey.X86.P384.Scrub
 
 open VG.X86 VG.X86.Scrub VG.Proof.EcKey.X86.Scrub
 
-instance : SpSafeCode Impl.EcKey.X86.Fn.publicKeyP384 := spSafe_scrubAll Proof.EcKey.X86.P384.pk_sp.1
-instance : SpSafeCode Impl.EcKey.X86.Fn.compressP384 := spSafe_scrubAll Proof.EcKey.Compressed.X86.P384.sp.1
+instance : SpSafeCode Impl.EcKey.X86.Fn.publicKeyP384 :=
+  spSafe_framedWiped (spSafe_scrubAll Proof.EcKey.X86.P384.pk_sp.1)
+instance : SpSafeCode Impl.EcKey.X86.Fn.compressP384 :=
+  spSafe_framedWiped (spSafe_scrubAll Proof.EcKey.Compressed.X86.P384.sp.1)
 instance : SpSafeCode Impl.EcKey.X86.Fn.decompressP384 :=
-  spSafe_scrubAll Proof.EcKey.Compressed.X86.P384Decompress.sp.1
+  spSafe_framedWiped (spSafe_scrubAll Proof.EcKey.Compressed.X86.P384Decompress.sp.1)
 
 /-- `vg_ec_p384_public_key`. -/
 theorem publicKey_scrubbed (hL : Weierstrass.Law Spec.P384.curve) (hI : Weierstrass.X86.Inv.InvSounds) :
-    VerifiedScrubbed target Impl.EcKey.X86.Fn.publicKeyP384 Proof.EcKey.X86.P384.pkSpec 32 :=
-  verifiedScrubbedAll (api := Spec.EcKey.P384.publicKeyApi)
-    { code := Impl.EcKey.X86.publicKeyP384
-      verified := Proof.EcKey.X86.P384.pk_verified hL hI
-      spSafe := writesSp_of_noSp Proof.EcKey.X86.P384.pk_sp.1 }
-    (publicKeyOut Spec.EcKey.P384.inst 24 Impl.Ecdsa.X86.p384Comb.combConsts)
+    VerifiedScrubbed target Impl.EcKey.X86.Fn.publicKeyP384
+      (Spec.EcKey.P384.inst.publicKeyContract (X86.abi.withConsts Impl.Ecdsa.X86.p384Comb.combConsts) (24 + 32)) 32 :=
+  framedWipedOf (K := fun n => Spec.EcKey.P384.inst.publicKeyContract (X86.abi.withConsts Impl.Ecdsa.X86.p384Comb.combConsts) n)
+    (Proof.EcKey.publicKey_local _ _) (by x86_frame_sat) <|
+    verifiedScrubbedAll (api := Spec.EcKey.P384.publicKeyApi)
+      { code := Impl.EcKey.X86.publicKeyP384
+        verified := Proof.EcKey.X86.P384.pk_verified hL hI
+        spSafe := writesSp_of_noSp Proof.EcKey.X86.P384.pk_sp.1 }
+      (publicKeyOut Spec.EcKey.P384.inst 24 Impl.Ecdsa.X86.p384Comb.combConsts)
 
 /-- `vg_ec_p384_compress_public_key`. -/
 theorem compress_scrubbed (hI : Weierstrass.X86.Inv.InvSounds) :
-    VerifiedScrubbed target Impl.EcKey.X86.Fn.compressP384 (Spec.EcKey.P384.inst.compressPublicKeyContract X86.abi 28) 32 :=
-  verifiedScrubbedAll (api := Spec.EcKey.P384.inst.compressPublicKeyApi)
-    { code := Proof.EcKey.Compressed.X86.P384.code
-      verified := Proof.EcKey.Compressed.X86.P384.verified hI
-      spSafe := writesSp_of_noSp Proof.EcKey.Compressed.X86.P384.sp.1 }
-    (compressOut _ _ [])
+    VerifiedScrubbed target Impl.EcKey.X86.Fn.compressP384 (Spec.EcKey.P384.inst.compressPublicKeyContract X86.abi (28 + 32)) 32 :=
+  framedWipedOf (K := fun n => Spec.EcKey.P384.inst.compressPublicKeyContract X86.abi n)
+    (Proof.EcKey.compress_local _ _) (by x86_frame_sat) <|
+    verifiedScrubbedAll (api := Spec.EcKey.P384.inst.compressPublicKeyApi)
+      { code := Proof.EcKey.Compressed.X86.P384.code
+        verified := Proof.EcKey.Compressed.X86.P384.verified hI
+        spSafe := writesSp_of_noSp Proof.EcKey.Compressed.X86.P384.sp.1 }
+      (compressOut _ _ [])
 
 /-- `vg_ec_p384_decompress_public_key`. -/
 theorem decompress_scrubbed (hL : Weierstrass.Law Spec.P384.curve) (hI : Weierstrass.X86.Inv.InvSounds) :
-    VerifiedScrubbed target Impl.EcKey.X86.Fn.decompressP384 (Spec.EcKey.P384.inst.decompressPublicKeyContract X86.abi 28) 32 :=
-  verifiedScrubbedAll (api := Spec.EcKey.P384.inst.decompressPublicKeyApi)
-    { code := Proof.EcKey.Compressed.X86.P384Decompress.code
-      verified := Proof.EcKey.Compressed.X86.P384Decompress.verified hL hI
-      spSafe := writesSp_of_noSp Proof.EcKey.Compressed.X86.P384Decompress.sp.1 }
-    (decompressOut _ _ [])
+    VerifiedScrubbed target Impl.EcKey.X86.Fn.decompressP384 (Spec.EcKey.P384.inst.decompressPublicKeyContract X86.abi (28 + 32)) 32 :=
+  framedWipedOf (K := fun n => Spec.EcKey.P384.inst.decompressPublicKeyContract X86.abi n)
+    (Proof.EcKey.decompress_local _ _) (by x86_frame_sat) <|
+    verifiedScrubbedAll (api := Spec.EcKey.P384.inst.decompressPublicKeyApi)
+      { code := Proof.EcKey.Compressed.X86.P384Decompress.code
+        verified := Proof.EcKey.Compressed.X86.P384Decompress.verified hL hI
+        spSafe := writesSp_of_noSp Proof.EcKey.Compressed.X86.P384Decompress.sp.1 }
+      (decompressOut _ _ [])
 
 end VG.Proof.EcKey.X86.P384.Scrub

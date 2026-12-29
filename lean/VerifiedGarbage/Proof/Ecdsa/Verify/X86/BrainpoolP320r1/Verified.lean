@@ -1,5 +1,8 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
+public import VerifiedGarbage.Proof.EcKey.Local
+meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 public import VerifiedGarbage.Proof.Ecdsa.Verify.X86.CombCT
 public import VerifiedGarbage.Proof.Ecdsa.X86.BrainpoolP320r1.Comb
@@ -390,12 +393,15 @@ its contract in constant time and returns without secret residue (`X86.Scrub.ver
 theorem verify_scrubbed (hL : Weierstrass.Law Spec.BrainpoolP320r1.curve) :
     VerifiedScrubbed X86.target Impl.Ecdsa.X86.Fn.verifyBrainpoolP320r1
       (Spec.Ecdsa.BrainpoolP320r1.inst.verifyHashContract (X86.abi.withConsts brainpoolp320r1Comb.combConsts)
-        (24 + Impl.Ecdsa.X86.VerifyHash.frameBytes)) 32 :=
-  X86.Scrub.verifiedScrubbedAll (api := Spec.Ecdsa.BrainpoolP320r1.verifyHashApi)
-    { code := Impl.Ecdsa.X86.VerifyHash.verifyHash Spec.Ecdsa.BrainpoolP320r1.inst.curve.len false
-        verifyBrainpoolP320r1
-      verified := verifyHash_verified hL }
-    (Proof.EcKey.X86.Scrub.verifyHashOut (24 + Impl.Ecdsa.X86.VerifyHash.frameBytes)
-      brainpoolp320r1Comb.combConsts Spec.Ecdsa.BrainpoolP320r1.inst)
+        (24 + Impl.Ecdsa.X86.VerifyHash.frameBytes + 32)) 32 :=
+  X86.Scrub.framedWipedOf (K := fun n => Spec.Ecdsa.BrainpoolP320r1.inst.verifyHashContract (X86.abi.withConsts brainpoolp320r1Comb.combConsts) n)
+    (Proof.EcKey.verifyHash_local _ _ _) (by x86_frame_sat)
+    (hN := rfl) <|
+    X86.Scrub.verifiedScrubbedAll (api := Spec.Ecdsa.BrainpoolP320r1.verifyHashApi)
+      { code := Impl.Ecdsa.X86.VerifyHash.verifyHash Spec.Ecdsa.BrainpoolP320r1.inst.curve.len false
+          verifyBrainpoolP320r1
+        verified := verifyHash_verified hL }
+      (Proof.EcKey.X86.Scrub.verifyHashOut (24 + Impl.Ecdsa.X86.VerifyHash.frameBytes)
+        brainpoolp320r1Comb.combConsts Spec.Ecdsa.BrainpoolP320r1.inst)
 
 end VG.Proof.Ecdsa.Verify.X86.BrainpoolP320r1

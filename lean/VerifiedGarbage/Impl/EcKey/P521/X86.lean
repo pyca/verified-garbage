@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.X86
 public import VerifiedGarbage.Impl.EcKey.X86
 public import VerifiedGarbage.Impl.Ecdsa.P521.X86Comb
 public import VerifiedGarbage.Impl.EcKey.Compressed.X86
@@ -30,13 +31,22 @@ namespace VG.Impl.EcKey.X86.Fn
 
 open VG.X86
 
+/-- `publicKeyP521` without its frame record. -/
+def publicKeyP521Body : Prog isa := Impl.Scrub.X86.scrubAll 32 24 Impl.EcKey.X86.publicKeyP521
+
 /-- `vg_ec_p521_public_key`, as emitted. -/
-def publicKeyP521 : Prog isa := Impl.Scrub.X86.scrubAll 32 24 Impl.EcKey.X86.publicKeyP521
+def publicKeyP521 : Prog isa := Impl.Frame.X86.framedWiped 3 publicKeyP521Body
+
+/-- `compressP521` without its frame record. -/
+def compressP521Body : Prog isa := Impl.Scrub.X86.scrubAll 32 28 (Impl.EcKey.Compressed.X86.compress Impl.Ecdsa.X86.p521)
 
 /-- `vg_ec_p521_compress_public_key`, as emitted. -/
-def compressP521 : Prog isa := Impl.Scrub.X86.scrubAll 32 28 (Impl.EcKey.Compressed.X86.compress Impl.Ecdsa.X86.p521)
+def compressP521 : Prog isa := Impl.Frame.X86.framedWiped 3 compressP521Body
+
+/-- `decompressP521` without its frame record. -/
+def decompressP521Body : Prog isa := Impl.Scrub.X86.scrubAll 32 28 (Impl.EcKey.Compressed.X86.decompress Impl.Ecdsa.X86.p521)
 
 /-- `vg_ec_p521_decompress_public_key`, as emitted. -/
-def decompressP521 : Prog isa := Impl.Scrub.X86.scrubAll 32 28 (Impl.EcKey.Compressed.X86.decompress Impl.Ecdsa.X86.p521)
+def decompressP521 : Prog isa := Impl.Frame.X86.framedWiped 3 decompressP521Body
 
 end VG.Impl.EcKey.X86.Fn

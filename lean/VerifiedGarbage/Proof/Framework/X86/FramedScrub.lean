@@ -323,6 +323,10 @@ theorem framedWiped_spSafe {m : Nat} (h : c.all (fun i => !isa.writesSp i) = tru
     simp only [overwriteArgs, List.all_map]; exact List.all_eq_true.mpr fun _ _ => rfl
   simp only [framedWiped, framedThen, Code.all, copyArgs_all, hw, h]; rfl
 
+/-- `framedWiped_spSafe`, for `sp_safe`. -/
+theorem spSafe_framedWiped {m : Nat} {c : Prog isa} (h : SpSafeCode c) : SpSafeCode (framedWiped m c) :=
+  ⟨framedWiped_spSafe h.all⟩
+
 end
 
 end VG.X86.Scrub

@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.X86
 public import VerifiedGarbage.Impl.Ecdh.X86
 public import VerifiedGarbage.Impl.Ecdsa.P192.X86
 public import VerifiedGarbage.Impl.Scrub.X86
@@ -28,7 +29,10 @@ namespace VG.Impl.Ecdh.X86.Fn
 
 open VG.X86
 
+/-- `exchangeP192` without its frame record. -/
+def exchangeP192Body : Prog isa := Impl.Scrub.X86.scrubAll 32 28 Impl.Ecdh.X86.exchangeP192
+
 /-- `vg_ecdh_p192`, as emitted. -/
-def exchangeP192 : Prog isa := Impl.Scrub.X86.scrubAll 32 28 Impl.Ecdh.X86.exchangeP192
+def exchangeP192 : Prog isa := Impl.Frame.X86.framedWiped 4 exchangeP192Body
 
 end VG.Impl.Ecdh.X86.Fn

@@ -101,13 +101,6 @@ theorem expandOut (vs : List HVar) : PostOut (specExpand vs) (Spec.Hkdf.expandSi
 
 /-! ## The functions as emitted -/
 
-/-- The tables of `vs` have the six words of the parameter `hmac`. -/
-theorem tables_fit (vs : List HVar) {ps : List (String × Param)} {x : String}
-    (h : ps.find? (·.1 = "hmac") = some (x, Spec.HmacTable.param)) : tablesFit ps [("hmac", tables vs)] = true := by
-  simp only [tablesFit, List.all_cons, List.all_nil, Bool.and_true, h, Spec.HmacTable.param, tables, List.all_map, List.all_eq_true]
-  intro w _
-  rfl
-
 section
 variable {vs : List HVar}
 
@@ -124,7 +117,7 @@ theorem key_scrubbed (hO : OK vs) (hS : Streams vs)
     (hv : ∀ w ∈ vs, HmacUp w) :
     VerifiedScrubbed target (Impl.Hkdf.X86.Fn.key (fnsOf vs)) (specKey vs (kStack + 32)) 0 :=
   framedWipedOf (Proof.Hkdf.key_local _) (key_sat hO hS (.inr rfl))
-    (hA := .tables (.plain _) _ (tables_fit vs rfl))
+    (hA := .tables (.plain _) _ (HmacTable.X86.tables_fit vs rfl))
     (hc := (Frameable.of_scrub ((key_tfill hv).ok (fun _ h => mem_tableFns h) (by kernel_rfl))
       (frame_sp (keyBody_okP vs))).scrubAll _) <|
     verifiedScrubbedAll (api := Spec.Hkdf.keyApi)
@@ -145,7 +138,7 @@ theorem extract_scrubbed (hO : OK vs)
     (hv : ∀ w ∈ vs, HmacUp w) :
     VerifiedScrubbed target (Impl.Hkdf.X86.Fn.extract (fnsOf vs)) (specExtract vs (xStack + 48)) 0 :=
   framedWipedOf (Proof.Hkdf.extract_local _) (extract_sat hO (.inr rfl))
-    (hA := .tables (.plain _) _ (tables_fit vs rfl))
+    (hA := .tables (.plain _) _ (HmacTable.X86.tables_fit vs rfl))
     (hc := (Frameable.of_scrub ((extract_tfill hv).ok (fun _ h => mem_tableFns h) (by kernel_rfl))
       (frame_sp (extractBody_okP vs))).scrubAll _) <|
     verifiedScrubbedAll (api := Spec.Hkdf.extractApi)
@@ -166,7 +159,7 @@ theorem expand_scrubbed (hO : OK vs) (hS : Streams vs)
     (hv : ∀ w ∈ vs, HmacUp w) :
     VerifiedScrubbed target (Impl.Hkdf.X86.Fn.expand (fnsOf vs)) (specExpand vs (eStack + 32)) 0 :=
   framedWipedOf (Proof.Hkdf.expand_local _) (expand_sat hO (.inr rfl))
-    (hA := .tables (.plain _) _ (tables_fit vs rfl))
+    (hA := .tables (.plain _) _ (HmacTable.X86.tables_fit vs rfl))
     (hc := (Frameable.of_scrub ((expand_tfill hv).ok (fun _ h => mem_tableFns h) (by kernel_rfl))
       (frame_sp (expandBody_okP vs))).scrubAll _) <|
     verifiedScrubbedAll (api := Spec.Hkdf.expandApi)

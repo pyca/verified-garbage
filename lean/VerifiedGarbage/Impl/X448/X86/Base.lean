@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.X86
 public import VerifiedGarbage.Impl.Ed448.X86.ScalarBase
 public import VerifiedGarbage.Impl.X448.X86
 public import VerifiedGarbage.Impl.Xdh.X86
@@ -63,11 +64,17 @@ namespace VG.Impl.X448.X86.Fn
 
 open VG.X86
 
-/-- `vg_x448_exchange`, as emitted. -/
-def exchange : Prog isa :=
+/-- `exchange` without its frame record. -/
+def exchangeBody : Prog isa :=
   Impl.Scrub.X86.scrubAll 32 40 (Impl.Xdh.X86.exchange "vg_x448" Impl.X448.X86.x448 56)
 
+/-- `vg_x448_exchange`, as emitted. -/
+def exchange : Prog isa := Impl.Frame.X86.framed 4 exchangeBody
+
+/-- `base` without its frame record. -/
+def baseBody : Prog isa := Impl.Scrub.X86.scrubAll 0 20 Impl.X448.X86.x448Base
+
 /-- `vg_x448_base`, as emitted. -/
-def base : Prog isa := Impl.Scrub.X86.scrubAll 0 20 Impl.X448.X86.x448Base
+def base : Prog isa := Impl.Frame.X86.framed 3 baseBody
 
 end VG.Impl.X448.X86.Fn

@@ -1,5 +1,8 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
+public import VerifiedGarbage.Proof.Ed448.Local
+meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 public import VerifiedGarbage.Proof.Ed448.X86.ScalarBaseOk
 public import VerifiedGarbage.Proof.Ed448.X86.VerifyEquationOk
 public import VerifiedGarbage.Proof.Ed448.X86.PublicKey.Verified
@@ -86,28 +89,32 @@ theorem verifyOut (cs : List (String × List (BitVec 64))) :
 /-- `vg_ed448_public_key`. -/
 theorem publicKey_scrubbed :
     VerifiedScrubbed target Impl.Ed448.X86.Fn.publicKey
-      (Spec.Ed448.publicKeyContract (X86.abi.withConsts Impl.Ed448.X86.combConsts) 280) 0 :=
-  verifiedScrubbedAll (api := Spec.Ed448.publicKeyApi)
-    { code := Impl.Ed448.X86.PublicKey.code Impl.Ed448.X86.scalarBase
-      verified := PublicKey.publicKey_verified scalarBase_calleeOk }
-    (publicKeyOut 280 Impl.Ed448.X86.combConsts)
+      (Spec.Ed448.publicKeyContract (X86.abi.withConsts Impl.Ed448.X86.combConsts) (280 + 32)) 0 :=
+  framedWipedOf (Proof.Ed448.publicKey_local _) (by x86_frame_sat) <|
+    verifiedScrubbedAll (api := Spec.Ed448.publicKeyApi)
+      { code := Impl.Ed448.X86.PublicKey.code Impl.Ed448.X86.scalarBase
+        verified := PublicKey.publicKey_verified scalarBase_calleeOk }
+      (publicKeyOut 280 Impl.Ed448.X86.combConsts)
 
 /-- `vg_ed448_sign_cached`. -/
 theorem signCached_scrubbed :
     VerifiedScrubbed target Impl.Ed448.X86.Fn.signCached
-      (Spec.Ed448.signCachedContract (X86.abi.withConsts Impl.Ed448.X86.combConsts) 280) 0 :=
-  verifiedScrubbedAll (api := Spec.Ed448.signCachedApi)
-    { code := Impl.Ed448.X86.SignCached.code Impl.Ed448.X86.scalarBase
-      verified := SignCached.signCached_verified scalarBase_calleeOk }
-    (signCachedOut 280 Impl.Ed448.X86.combConsts)
+      (Spec.Ed448.signCachedContract (X86.abi.withConsts Impl.Ed448.X86.combConsts) (280 + 48)) 0 :=
+  framedWipedOf (Proof.Ed448.signCached_local _)
+    ⟨_, SignCached.sat (.inr rfl)⟩ <|
+    verifiedScrubbedAll (api := Spec.Ed448.signCachedApi)
+      { code := Impl.Ed448.X86.SignCached.code Impl.Ed448.X86.scalarBase
+        verified := SignCached.signCached_verified scalarBase_calleeOk }
+      (signCachedOut 280 Impl.Ed448.X86.combConsts)
 
 /-- `vg_ed448_verify`. -/
 theorem verify_scrubbed :
     VerifiedScrubbed target Impl.Ed448.X86.Fn.verify
-      (Spec.Ed448.verifyContract (X86.abi.withConsts Impl.Ed448.X86.bConsts) 280) 32 :=
-  verifiedScrubbedAll (api := Spec.Ed448.verifyApi)
-    { code := Impl.Ed448.X86.Verify.code Impl.Ed448.X86.verifyEquation
-      verified := Verify.verify_verified verifyEquation_calleeOk }
-    (verifyOut 280 Impl.Ed448.X86.bConsts)
+      (Spec.Ed448.verifyContract (X86.abi.withConsts Impl.Ed448.X86.bConsts) (280 + 48)) 32 :=
+  framedWipedOf (Proof.Ed448.verify_local _) (by x86_frame_sat) <|
+    verifiedScrubbedAll (api := Spec.Ed448.verifyApi)
+      { code := Impl.Ed448.X86.Verify.code Impl.Ed448.X86.verifyEquation
+        verified := Verify.verify_verified verifyEquation_calleeOk }
+      (verifyOut 280 Impl.Ed448.X86.bConsts)
 
 end VG.Proof.Ed448.X86.Scrub
