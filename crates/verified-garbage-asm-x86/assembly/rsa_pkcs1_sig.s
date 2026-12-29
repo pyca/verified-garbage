@@ -6,7 +6,7 @@
 
 vg_rsa_pkcs1_verify_precomputed:
 	push ebx
-	push ebp
+	push ebx
 	push esi
 	push edi
 	lea esp, [esp-2112]
@@ -79,7 +79,6 @@ vg_rsa_pkcs1_verify_precomputed:
 21:
 	lea esp, [esp+2112]
 	mov edi, DWORD PTR [esp]
-	mov ebp, DWORD PTR [esp+8]
 	mov esi, DWORD PTR [esp+4]
 	pop ebx
 	pop ebx
@@ -120,7 +119,7 @@ vg_rsa_pkcs1_verify_precomputed:
 
 vg_rsa_pkcs1_recover_precomputed:
 	push ebx
-	push ebp
+	push ebx
 	push esi
 	push edi
 	lea esp, [esp-2112]
@@ -231,7 +230,6 @@ vg_rsa_pkcs1_recover_precomputed:
 21:
 	lea esp, [esp+2112]
 	mov edi, DWORD PTR [esp]
-	mov ebp, DWORD PTR [esp+8]
 	mov esi, DWORD PTR [esp+4]
 	pop ebx
 	pop ebx
@@ -272,7 +270,7 @@ vg_rsa_pkcs1_recover_precomputed:
 
 vg_rsa_pkcs1_sign_precomputed:
 	push ebx
-	push ebp
+	push ebx
 	push esi
 	push edi
 	lea esp, [esp-1120]
@@ -356,7 +354,6 @@ vg_rsa_pkcs1_sign_precomputed:
 21:
 	lea esp, [esp+1120]
 	mov edi, DWORD PTR [esp]
-	mov ebp, DWORD PTR [esp+8]
 	mov esi, DWORD PTR [esp+4]
 	pop ebx
 	pop ebx

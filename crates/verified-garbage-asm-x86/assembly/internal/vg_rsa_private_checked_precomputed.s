@@ -6,7 +6,7 @@
 
 vg_rsa_private_checked_precomputed:
 	push ebx
-	push ebp
+	push ebx
 	push esi
 	push edi
 	lea esp, [esp-3328]
@@ -160,7 +160,6 @@ vg_rsa_private_checked_precomputed:
 	mov eax, ebx
 	lea esp, [esp+3328]
 	mov edi, DWORD PTR [esp]
-	mov ebp, DWORD PTR [esp+8]
 	mov esi, DWORD PTR [esp+4]
 	pop ebx
 	pop ebx

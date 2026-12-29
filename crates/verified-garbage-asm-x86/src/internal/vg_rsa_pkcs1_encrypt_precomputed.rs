@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_pkcs1_encrypt_precomputed() {
     core::arch::naked_asm!(
-        r#".base64 "U1VWV42kJND7///2BCQAieeDxzCLtCRkBAAAi4wkaAQAALgAAAAAiAe4AgAAAIhHAYPHArsAAAAA"
+        r#".base64 "U1NWV42kJND7///2BCQAieeDxzCLtCRkBAAAi4wkaAQAALgAAAAAiAe4AgAAAIhHAYPHArsAAAAA"
 20:
 .base64 "D7YGiAeD6AEZwAnDg8YBg8cBg+kB"
 jne 20b
@@ -31,7 +31,7 @@ jne 23b
 24:
 .base64 "iAaDxgGD6QE="
 jne 24b
-.base64 "ifiNpCQwBAAAizwki3QkBItsJAhbW1tbww=="
+.base64 "ifiNpCQwBAAAizwki3QkBFtbW1vD"
 .p2align 6"#,
         vg_rsa_public_precomputed_checked = sym crate::rsa::vg_rsa_public_precomputed_checked::vg_rsa_public_precomputed_checked,
     )

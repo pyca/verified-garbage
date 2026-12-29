@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Proof.Framework.Mem
 public import VerifiedGarbage.Proof.Rsa.Contract
@@ -449,6 +450,8 @@ structure PublicImpl where
   verified : Verified target code (Proof.Rsa.publicPrecomputedCheckedContract abi 96)
   stack : stackUse code ≤ 96
   noSp : NoSp code
+  /-- It leaves `ebp` alone, so its callers need not save it. -/
+  fp : noFp code = true
 
 theorem publicCovers {g : Geometry} {bs : Fin 5 → List Byte} {s : State} (h : Context g bs s) :
     Covers (publicRd g ++ publicWr g) (s.rd ++ s.wr) ∧ Covers (publicWr g) s.wr := by

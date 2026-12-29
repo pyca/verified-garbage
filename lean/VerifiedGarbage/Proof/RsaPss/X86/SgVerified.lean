@@ -74,6 +74,32 @@ theorem ctHashT_noSp {sj : Nat} (hk : SjCerts h.H sj) {f : MdFns} (hi : ∀ q �
     | with_reducible assumption
     | exact NoSp.of_all (by decide +kernel))
 
+theorem tcallR_fp {r : Reg} {j : Nat} {ts : List (String × Prog isa)} {rs : List Reg} (hr : r ≠ .ebp)
+    (h : ∀ q ∈ ts, noFp q.2 = true) : noFp (tcallR r j ts rs) = true :=
+  noFp_seq (by cases r <;> first | rfl | exact absurd rfl hr) (noFp_frame rfl (Proof.RsaOaep.X86.icalls_fp rfl h) rfl)
+
+/-- The blocks whose length depends on the hash function's block size. -/
+theorem shl_fp (r : Reg) (hr : r ≠ .ebp) (k : Nat) : (shl r k).all (fun i => !Taint.clobbers i .ebp) = true := by
+  simp [shl, Taint.clobbers, Taint.dst, hr]
+
+theorem ctHashT_fp (H : Impl.Pbkdf2.Md.X86.Hash) {sj : Nat} {f : MdFns} (hi : ∀ q ∈ f.init, noFp q.2 = true) (hc : ∀ q ∈ f.comp, noFp q.2 = true) (hd : ∀ q ∈ f.dig, noFp q.2 = true) {j : Nat} :
+    noFp (ctHashT f H sj j) = true := by
+  have ti : noFp (tcallR .esi 0 f.init [.ebx]) = true := tcallR_fp (by decide) hi
+  have tc : noFp (tcallR .edx 3 f.comp [.esi, .ecx, .eax, .ebx]) = true := tcallR_fp (by decide) hc
+  have td : noFp (tcallR .esi 4 f.dig [.ebx]) = true := tcallR_fp (by decide) hd
+  have k1 : noFp (.block (lenSet H) : Prog isa) = true := by
+    simp only [lenSet, Impl.MdStream.X86.len64Of]; cases H.be <;> rfl
+  have k2 : noFp (.block (padArgs H sj) : Prog isa) = true := by
+    simp only [noFp, Code.all, padArgs, List.all_append, shl_fp .ebx (by decide)]; rfl
+  have k3 : noFp (.block (blkSet H sj) : Prog isa) = true := by
+    simp only [noFp, Code.all, blkSet, List.all_append, shl_fp .esi (by decide)]; rfl
+  simp only [ctHashT, initPartT, lenPart, padPart, compLoopT, compBodyT, cmpT, outPartT, countLoop, seqs]
+  repeat' (first
+    | with_reducible apply noFp_seq | with_reducible apply noFp_ite | with_reducible apply noFp_loop
+    | with_reducible apply noFp_call
+    | with_reducible assumption
+    | exact rfl)
+
 end VG.Proof.RsaPss.X86
 
 end
@@ -725,6 +751,32 @@ theorem body_noSp {f : MdFns} {fG : Fns} (hf : FnsSp f fG) (hall : ∀ i ∈ idx
   rw [tail_eq h' hs]
   exact tail_noSp h' hf.hi hf.hc hf.hd hf.gi hf.gu hf.gf v
 
+/-- `vs`' and `gs`' functions leave `ebp` alone. -/
+structure FnsFp (f : MdFns) (fG : Fns) : Prop where
+  hi : ∀ q ∈ f.init, noFp q.2 = true
+  hc : ∀ q ∈ f.comp, noFp q.2 = true
+  hd : ∀ q ∈ f.dig, noFp q.2 = true
+  gi : ∀ q ∈ fG.init, noFp q.2 = true
+  gu : ∀ q ∈ fG.upd, noFp q.2 = true
+  gf : ∀ q ∈ fG.fin, noFp q.2 = true
+
+theorem tail_fp (H : Impl.Pbkdf2.Md.X86.Hash) {f : MdFns} {fG : Fns} (hf : FnsFp f fG) {name : String} {c : Prog isa}
+    (hp : noFp c = true) {args : List Instr} (ha : noFp (.block args : Prog isa) = true) :
+    noFp (signTail f H fG name c args) = true := by
+  obtain hct := ctHashT_fp H hf.hi hf.hc hf.hd (sj := 20) (j := 22)
+  obtain hm := Proof.RsaOaep.X86.mgfX_fp hf.gi hf.gu hf.gf (sj := 20) (j := 23)
+  simp only [signTail, signEncT, yDig, signFail, seqs]
+  repeat' (first
+    | with_reducible apply noFp_seq | with_reducible apply noFp_ite | with_reducible apply noFp_loop
+    | with_reducible apply noFp_call
+    | with_reducible assumption
+    | exact rfl)
+
+theorem body_fp {f : MdFns} {fG : Fns} (hf : FnsFp f fG) {name : String} {c : Prog isa}
+    (hp : noFp c = true) {args : List Instr} (ha : noFp (.block args : Prog isa) = true) :
+    noFp (signBodyT f fG name c args) = true :=
+  noFp_seq rfl (noFp_seq (by decide +kernel) (Proof.RsaOaep.X86.byLen_fp fun _ _ => tail_fp _ hf hp ha))
+
 /-! ## The entry -/
 
 /-- What the registration checks of the variants `vs` of the tables of
@@ -755,6 +807,13 @@ theorem fnsSp (vs : List MVar) (gs : List TVar) :
   refine ⟨?_, ?_, ?_, gi, gu, gf⟩ <;> simp only [Proof.MdHashTable.X86.fnsOf, List.mem_map] <;>
     rintro _ ⟨w, -, rfl⟩
   exacts [w.h.ok.hH.initSp, w.h.ok.comp.nosp, w.h.certs.digSp]
+
+theorem fnsFp (vs : List MVar) (gs : List TVar) :
+    FnsFp (Proof.MdHashTable.X86.fnsOf vs) (Proof.HashTable.X86.fnsOf gs) := by
+  obtain ⟨gi, gu, gf⟩ := Proof.HashTable.X86.fnsOf_fp gs
+  refine ⟨?_, ?_, ?_, gi, gu, gf⟩ <;> simp only [Proof.MdHashTable.X86.fnsOf, List.mem_map] <;>
+    rintro _ ⟨w, -, rfl⟩
+  exacts [w.h.ok.hH.initFp, w.h.ok.comp.fp, w.h.ok.outFp]
 
 theorem hall_of (hok : OK vs gs) : ∀ i ∈ idxs, ∃ h : PssHash, sizes h.H = sizesOf i := fun i hi => by
   obtain ⟨w, hw, rfl⟩ := hok.2.2.2.1 i hi
@@ -853,7 +912,8 @@ theorem code_ok (hok : OK vs gs) (v : CrtImpl) {s : State} (hs : (sspec vs gs).p
   obtain hb := (body_vp w.h (epw vs gs s s w wg) (hok.2.1 w hw).1 (hok.2.1 w hw).2 (fun _ x => x) fneH wg.g
     (fun _ x => x) fne v).wp _ _ he
   obtain hD := dlen_of hs hhH
-  refine WP.mono (wrap_ok (F := frameBytes) (by decide) (body_noSp (fnsSp vs gs) (hall_of hok) v) hsp hfit4
+  refine WP.mono (wrap_ok (F := frameBytes) (by decide) (body_noSp (fnsSp vs gs) (hall_of hok) v)
+    (body_fp (fnsFp vs gs) (Proof.Rsa.X86.PrivChecked.privateCode_fp v) (by decide +kernel)) hsp hfit4
     (W := ((epw vs gs s s w wg).lay w.h.D).W)
     (Q := fun r m => Res w.h wg.g.G (epw vs gs s s w wg) (entered frameBytes s) m r) (fun r hr => ?_)
     (WP.mono hb fun u hu => ⟨hu.1.2.frame, hu.2⟩) (fun r m m' fl hres => ?_)) fun t ⟨abi, res⟩ => ⟨abi, ?_⟩

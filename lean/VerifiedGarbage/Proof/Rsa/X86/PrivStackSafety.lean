@@ -24,6 +24,8 @@ theorem privateCode_noSp (v : CrtImpl) : NoSp (privCode v) := by
     simpa only [instrs, List.mem_cons, List.mem_append, List.not_mem_nil, or_false] using hi
   · rfl
 
+theorem privateCode_fp (v : CrtImpl) : noFp (privCode v) = true := noFp_frame rfl (privateInner_fp v) rfl
+
 theorem noSp_allStack {c : Prog isa} (h : NoSp c) : c.all (fun i => !isa.writesSp i) = true := by
   apply Code.all_of_allInstrs
   rw [Code.allInstrs_eq, List.all_eq_true]

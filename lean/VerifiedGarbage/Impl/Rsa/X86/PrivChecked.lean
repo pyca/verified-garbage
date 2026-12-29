@@ -104,11 +104,11 @@ def body (crtName : String) (crt : Prog isa) (preName : String) (pre : Prog isa)
   .seq (.block crtArgs) (.seq (.call crtName crt) (check preName pre publicName publicCode))
 
 def restore : List Instr :=
-  [.mov .edi (.mem (stackAt 0)), .mov .ebp (.mem (stackAt 8)), .mov .esi (.mem (stackAt 4))]
+  [.mov .edi (.mem (stackAt 0)), .mov .esi (.mem (stackAt 4))]
 
 def code (crtName : String) (crt : Prog isa) (preName : String) (pre : Prog isa)
     (publicName : String) (publicCode : Prog isa) : Prog isa :=
-  .frame (.push [.ebx, .ebp, .esi, .edi])
+  .frame (.push [.ebx, .ebx, .esi, .edi])
     (.seq (.frame (.alloc frameBytes) (body crtName crt preName pre publicName publicCode) (.free frameBytes))
       (.block restore)) (.pop .ebx 4)
 
@@ -133,7 +133,7 @@ def bodyP (crtName : String) (crt : Prog isa) (preName : String) (pre : Prog isa
 
 def codeP (crtName : String) (crt : Prog isa) (preName : String) (pre : Prog isa)
     (publicName : String) (publicCode : Prog isa) : Prog isa :=
-  .frame (.push [.ebx, .ebp, .esi, .edi])
+  .frame (.push [.ebx, .ebx, .esi, .edi])
     (.seq (.frame (.alloc frameBytes) (bodyP crtName crt preName pre publicName publicCode) (.free frameBytes))
       (.block restore)) (.pop .ebx 4)
 

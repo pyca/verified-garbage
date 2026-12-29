@@ -300,7 +300,8 @@ theorem code_okP (hok : OK vs gs) (c : CrtImpl) (cw : CrtPImpl) {s : State} (hs 
   have hb := (body_vpP w.h (epw vs gs s s w wg) (arg s 24) (arg s 25).toNat (hok.2.1 w hw).1 (hok.2.1 w hw).2
     (fun _ x => x) fneH wg.g (fun _ x => x) fne c cw).wp _ _ he
   have hD := dlen_ofP hs hhH
-  refine WP.mono (wrap_ok (F := frameBytes) (by decide) (body_noSpP (fnsSp vs gs) (hall_of hok) c cw) hsp
+  refine WP.mono (wrap_ok (F := frameBytes) (by decide) (body_noSpP (fnsSp vs gs) (hall_of hok) c cw)
+    (body_fp (fnsFp vs gs) (Proof.Rsa.X86.PrivChecked.privateCodeP_fp c cw) (by decide +kernel)) hsp
     (by omega_using [hfit4]) (W := ((epw vs gs s s w wg).lay w.h.D).W)
     (Q := fun r m => Res w.h wg.g.G (epw vs gs s s w wg) (entered frameBytes s) m r) (fun r hr => ?_)
     (WP.mono hb fun u hu => ⟨hu.1.1.2.frame, hu.1.2⟩) (fun r m m' fl hres => ?_)) fun t ⟨abi, res⟩ => ⟨abi, ?_⟩

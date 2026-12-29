@@ -6,7 +6,7 @@
 
 vg_rsa_pkcs1_encrypt_precomputed:
 	push ebx
-	push ebp
+	push ebx
 	push esi
 	push edi
 	lea esp, [esp-1072]
@@ -97,7 +97,6 @@ vg_rsa_pkcs1_encrypt_precomputed:
 	lea esp, [esp+1072]
 	mov edi, DWORD PTR [esp]
 	mov esi, DWORD PTR [esp+4]
-	mov ebp, DWORD PTR [esp+8]
 	pop ebx
 	pop ebx
 	pop ebx

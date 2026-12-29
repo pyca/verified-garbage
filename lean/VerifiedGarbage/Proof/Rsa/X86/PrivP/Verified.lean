@@ -356,6 +356,7 @@ def crtPBaseline : CrtPImpl where
   verified := Bignum.X86.CrtRt.verifiedP
   stack := by rw [RtShape.privateCrtP_stack]
   noSp := allStack_noSp RtShape.privateCrtP_spSafe
+  fp := by lit_decide
 
 theorem privateCodeP_noSp (v : CrtImpl) (w : CrtPImpl) : NoSp (privCodeP v w) := by
   intro i hi

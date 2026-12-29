@@ -32,7 +32,7 @@ open VG.X86 hiding frameBytes
 open VG.Impl.RsaPss.X86 (frameBytes)
 open VG.Proof.Rsa.X86.PrivChecked (CrtImpl CrtPImpl privCodeP)
 open VG.Proof.HashTable.X86 (TVar tables tableOf fnsOf names Coh held_tableOf hashAt_tableOf tabFacts_entered
-  fnsOf_noSp)
+  fnsOf_noSp fnsOf_fp)
 
 variable {ai au af : BitVec 32} {T : State → Prop} {aiL auL afL : BitVec 32} {TL : State → Prop}
 
@@ -300,9 +300,10 @@ theorem code_okP (hc : Coh vs) (c : CrtImpl) (cw : CrtPImpl) {s : State} (hs : (
   obtain ⟨hsp0, hfit4⟩ := spec_spP hs
   have hsp : 16 + frameBytes ≤ (s.gpr .esp).toNat := by simp only [stackBytes, frameBytes] at hsp0 ⊢; omega_using [hsp0]
   obtain ⟨ni, nu, nf⟩ := fnsOf_noSp vs
+  obtain ⟨fi, fu, ff⟩ := fnsOf_fp vs
   have hb := (body_vpP w₁.g (epw (vs := vs) s w w₁) (arg s 25) (arg s 26).toNat w.g (fun _ x => x) (fun _ x => x)
     (fne_of hw) c cw).wp _ _ he
-  refine WP.mono (wrap_ok (F := frameBytes) (by decide) (body_noSpP ni nu nf c cw) hsp (by omega_using [hfit4])
+  refine WP.mono (wrap_ok (F := frameBytes) (by decide) (body_noSpP ni nu nf c cw) (body_fpP fi fu ff c cw) hsp (by omega_using [hfit4])
     (W := (epw (vs := vs) s w w₁).lay.W)
     (Q := fun r m => Res w₁.g.G w.g.G (epw (vs := vs) s w w₁) (entered frameBytes s) m r) (fun r hr => ?_)
     (WP.mono hb fun u hu => ⟨hu.1.1.2.frame, hu.1.2⟩) (fun r m m' fl hres => ?_)) fun t ⟨abi, res⟩ => ⟨abi, ?_⟩

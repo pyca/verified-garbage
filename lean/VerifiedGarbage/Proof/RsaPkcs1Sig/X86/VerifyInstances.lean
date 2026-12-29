@@ -18,5 +18,6 @@ def baseline : PublicImpl where
   verified := VG.Proof.Bignum.X86.PrecomputedRt.verified
   stack := by rw [VG.Proof.Rsa.X86.RtShape.precomputed_stack]
   noSp := VG.Proof.Rsa.X86.PrivChecked.allStack_noSp VG.Proof.Rsa.X86.RtShape.precomputed_spSafe
+  fp := VG.Proof.Rsa.X86.PrivChecked.baseline.pdFp
 
 end VG.Proof.RsaPkcs1Sig.X86.Ver
