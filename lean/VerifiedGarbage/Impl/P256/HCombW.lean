@@ -53,7 +53,7 @@ def mixed : List Instr := Forward.optimize (fprog K.M (maddZIP K.S K.A K.E K.zzz
 def madd : Prog isa := K.maddCallW "vg_p256_comb_madd" mixed
 
 /-- The comb: the body of `vg_p256_comb`, `[k]G` for the scalar at `K`'s slot. -/
-def combBody : Prog isa := CombLW.comb combCfg 6 11 4 5 madd program
+def combBody : Prog isa := CombLW.comb combCfg K 6 11 4 5 madd program
 
 /-- `[k]G`, by a call of `vg_p256_comb`, which keeps its return address in lane 1 of `v29`. -/
 def comb : Prog isa := combCall "vg_p256_comb" (.lane .v29) combBody
