@@ -4,6 +4,7 @@ public import VerifiedGarbage.Proof.Fe48.X86_64.FldMv
 public import VerifiedGarbage.Proof.Fe48.X86_64.LimbLoopN
 public import VerifiedGarbage.Impl.Fe48.X86_64.P384LanesK
 public import VerifiedGarbage.Proof.Weierstrass.Unch
+import VerifiedGarbage.Proof.Framework.Lit
 
 /-!
 # Programs of blocks with loops over limbs and products through slots
@@ -745,6 +746,8 @@ it looks at one. -/
 noncomputable def runB (P : Par) (n : Nat) (Ys Y Yl : Int) (X : Nat) (zs : List (Nat × Nat)) (K' : List EntS) (l : List BlkL) :
     List EntS → Bool :=
   List.rec (motive := fun _ => List EntS → Bool) (fun K => decide (LeKS K K')) (fun b _ ih K => b.okF P n Ys Y Yl X zs K ih) l
+
+kernel_fn runB
 
 theorem runB_iff {P : Par} {n : Nat} {Ys Y Yl : Int} {X : Nat} {zs : List (Nat × Nat)} {K' : List EntS} : ∀ {l : List BlkL} {K : List EntS},
     runB P n Ys Y Yl X zs K' l K = true ↔ RunL P n Ys Y Yl X zs K l K'
