@@ -447,7 +447,7 @@ include module name h3
 theorem keyGen : VerifiedScrubbed Arm.target (Impl.MlDsa.Arm.Fn.keyGen p) (keyGenContract p Arm.abi (40 + 8)) 32 :=
   framedAll (api := keyGenApi p module name)
     { code := Impl.MlDsa.Arm.KeyGen.keyGen Impl.MlDsa.Arm.KeyGen.prims p
-      verified := KeyGen.keyGen_verified KeyGen.prims_ok p h3 }
+      verified := KeyGen.keyGen_verified KeyGen.prims_ok p h3 (by rcases h3 with rfl | rfl | rfl <;> lit_decide) }
     (keyGenOut p _) (scrubSideF_of (keyGen_code h3) frameOk_40 _)
     (keyGen_local _ p)
     (by rcases h3 with rfl | rfl | rfl <;> arm_frame_sat)

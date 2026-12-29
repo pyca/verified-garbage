@@ -34,7 +34,7 @@ specification's last layer and its multiplication by 3303 (`lastInv_val`).
 `table` stores a table of 128 `u32`s (`table_ok`), `tableZ` the zetas with
 their quotients (`tableZ_ok`, `unpack`), and the tables of the code are
 those of the standard (`zetaTable_eq`, `gammaTable_eq`); `saveRegs` and
-`restoreRegs` keep our caller's `r4`–`r11` in memory.
+`restoreRegs` keep our caller's `r4`–`r10` in memory.
 -/
 
 @[expose] public section
@@ -728,14 +728,14 @@ theorem fit_le {a : BitVec 32} {k L : Nat} (hk : k ≤ L) (h : a.toNat + L ≤ 2
 
 /-! ## Saved registers -/
 
-theorem savedRegs_nodup : ∀ i < 8, ∀ j < 8, savedRegs.getD i .r4 = savedRegs.getD j .r4 → i = j := by
+theorem savedRegs_nodup : ∀ i < 7, ∀ j < 7, savedRegs.getD i .r4 = savedRegs.getD j .r4 → i = j := by
   decide
 
-theorem savedRegs_mem : ∀ i < 8, savedRegs.getD i .r4 ∈ savedRegs := by decide
+theorem savedRegs_mem : ∀ i < 7, savedRegs.getD i .r4 ∈ savedRegs := by decide
 
 /-- The registers `g` saved at `A`. -/
 def Saved (m : Mem) (A : Addr) (g : Reg → BitVec 32) : Prop :=
-  ∀ i < 8, m.readW (A + BitVec.ofNat 64 (4 * i)) 32 = g (savedRegs.getD i .r4)
+  ∀ i < 7, m.readW (A + BitVec.ofNat 64 (4 * i)) 32 = g (savedRegs.getD i .r4)
 
 /-- After saving the first `k` registers at `A = b + off`. -/
 structure SaveInv (b : Reg) (off : Nat) (s₀ : State) (k : Nat) (s : State) : Prop where
@@ -749,9 +749,9 @@ structure SaveInv (b : Reg) (off : Nat) (s₀ : State) (k : Nat) (s : State) : P
 
 theorem saveRegs_ok (b : Reg) {off : Nat} (ho : off + 28 < 4096) {s₀ : State}
     (hfit : (s₀.gpr b).toNat + (off + 32) ≤ 2 ^ 32)
-    (hwr : ∀ i < 8, InRegions s₀.wr (State.addr (s₀.gpr b) + BitVec.ofNat 64 off + BitVec.ofNat 64 (4 * i)) 4) :
-    WP isa (.block (saveRegs b off)) s₀ (SaveInv b off s₀ 8) := by
-  refine wp_range_flatMap (M := isa) (SaveInv b off s₀) (fun k s hk h => ?_) 8 (Nat.le_refl _) s₀
+    (hwr : ∀ i < 7, InRegions s₀.wr (State.addr (s₀.gpr b) + BitVec.ofNat 64 off + BitVec.ofNat 64 (4 * i)) 4) :
+    WP isa (.block (saveRegs b off)) s₀ (SaveInv b off s₀ 7) := by
+  refine wp_range_flatMap (M := isa) (SaveInv b off s₀) (fun k s hk h => ?_) 7 (Nat.le_refl _) s₀
     ⟨rfl, rfl, rfl, rfl, Frame.refl _ _, fun j hj => absurd hj (Nat.not_lt_zero j)⟩
   have ea : State.addr (s.gpr b + BitVec.ofNat 32 (off + 4 * k)) =
       State.addr (s₀.gpr b) + BitVec.ofNat 64 off + BitVec.ofNat 64 (4 * k) := by
@@ -780,10 +780,10 @@ structure RestoreInv (g : Reg → BitVec 32) (s₀ : State) (k : Nat) (s : State
 theorem restoreRegs_ok (b : Reg) (hb : b ∉ savedRegs) {off : Nat} (ho : off + 28 < 4096) {s₀ : State}
     (hfit : (s₀.gpr b).toNat + (off + 32) ≤ 2 ^ 32) {g : Reg → BitVec 32}
     (hs : Saved s₀.mem (State.addr (s₀.gpr b) + BitVec.ofNat 64 off) g)
-    (hrd : ∀ i < 8, InRegions (s₀.rd ++ s₀.wr)
+    (hrd : ∀ i < 7, InRegions (s₀.rd ++ s₀.wr)
       (State.addr (s₀.gpr b) + BitVec.ofNat 64 off + BitVec.ofNat 64 (4 * i)) 4) :
-    WP isa (.block (restoreRegs b off)) s₀ (RestoreInv g s₀ 8) := by
-  refine wp_range_flatMap (M := isa) (RestoreInv g s₀) (fun k s hk h => ?_) 8 (Nat.le_refl _) s₀
+    WP isa (.block (restoreRegs b off)) s₀ (RestoreInv g s₀ 7) := by
+  refine wp_range_flatMap (M := isa) (RestoreInv g s₀) (fun k s hk h => ?_) 7 (Nat.le_refl _) s₀
     ⟨rfl, rfl, rfl, rfl, fun _ _ => rfl, fun j hj => absurd hj (Nat.not_lt_zero j)⟩
   have ea : State.addr (s.gpr b + BitVec.ofNat 32 (off + 4 * k)) =
       State.addr (s₀.gpr b) + BitVec.ofNat 64 off + BitVec.ofNat 64 (4 * k) := by
@@ -802,12 +802,12 @@ theorem restoreRegs_ok (b : Reg) (hb : b ∉ savedRegs) {off : Nat} (ho : off + 
     · rw [ite_eq_right (fun e' => e (savedRegs_nodup j (by omega_using [hk, hj]) k hk e'))]
       exact h.loaded j (by omega_using [hj, e])
 
-/-- The callee-saved registers, restored. -/
-theorem preserved_of_restore {g : Reg → BitVec 32} {s₀ s : State} (h : RestoreInv g s₀ 8 s)
-    (hlr : s₀.gpr .lr = g .lr) : ∀ r ∈ preserved, s.gpr r = g r := by
-  have : ∀ r ∈ preserved, r = .lr ∨ ∃ i < 8, savedRegs.getD i .r4 = r := by decide
-  intro r hr
-  rcases this r hr with rfl | ⟨i, hi, rfl⟩
+/-- The callee-saved registers but `r11`, restored. -/
+theorem preserved_of_restore {g : Reg → BitVec 32} {s₀ s : State} (h : RestoreInv g s₀ 7 s)
+    (hlr : s₀.gpr .lr = g .lr) : ∀ r ∈ preserved, r ≠ .r11 → s.gpr r = g r := by
+  have : ∀ r ∈ preserved, r ≠ .r11 → r = .lr ∨ ∃ i < 7, savedRegs.getD i .r4 = r := by decide
+  intro r hr hf
+  rcases this r hr hf with rfl | ⟨i, hi, rfl⟩
   · rw [h.other .lr (by decide), hlr]
   · exact h.loaded i hi
 

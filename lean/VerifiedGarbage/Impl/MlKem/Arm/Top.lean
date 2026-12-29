@@ -17,13 +17,13 @@ throughout, and `r4`, `r5`, `r6` and `r8` the other buffers; `r9` and `r10`
 count loops. The return value, 1, or 0 once a `SampleNTT` has not finished
 within 280 iterations, is in `r5` from the first of them on (key generation
 keeps `ek` in `r8`; `encrypt` is done with `m` by then). They save our
-caller's `r4`–`r11` and `lr` in `scratch`, so the only stack they use is that
+caller's `r4`–`r10` and `lr` in `scratch`, so the only stack they use is that
 of their calls' frames (8 bytes).
 
 `scratch` holds, at these offsets:
 
 * `0`: the Keccak state; `200`: the working space of the sponge functions;
-* `840`: our caller's `r4`–`r11` and `lr`; `876`: the pointer `key` of
+* `840`: our caller's `r4`–`r10` and `lr`; `876`: the pointer `key` of
   decapsulation;
 * `888`: the 64 bytes of `G`, `ρ ‖ σ` or `K ‖ r` (each hash has one output,
   squeezed at once), so `σ` (or `r`) is at `920`, the seed of `PRF`, followed

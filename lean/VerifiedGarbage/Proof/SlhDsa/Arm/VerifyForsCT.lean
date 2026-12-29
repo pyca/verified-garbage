@@ -2,6 +2,8 @@ module
 
 -- separate module: forsPk's assembled theorems, which verification's top level uses apart from xmssPk's
 
+public import VerifiedGarbage.Proof.Framework.Arm.CodeFp
+meta import VerifiedGarbage.Proof.Framework.Arm.CodeFp
 public import VerifiedGarbage.Proof.SlhDsa.Arm.VerifyForsMain
 public import VerifiedGarbage.Proof.SlhDsa.Arm.VerifyForsTaint
 public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
@@ -312,6 +314,11 @@ theorem forsPk_noFrames (p : Params) (f : Impl.SlhDsa.Arm.Shake.Fns) (h : f.t4.n
     (Impl.SlhDsa.Arm.Verify.forsPk p f).noFrames = true := by
   simp [Impl.SlhDsa.Arm.Verify.forsPk, Impl.SlhDsa.Arm.Verify.forsTree, Impl.SlhDsa.Arm.Verify.forsLeaf,
     Impl.SlhDsa.Arm.Verify.forsUp, Impl.SlhDsa.Arm.Fors.pkFors, Impl.SlhDsa.Arm.Fors.indices, thashCall, Code.noFrames, h]
+
+/-- `forsPk` writes `r11` only if `thash4` does. -/
+theorem forsPk_fp (p : Params) (f : Impl.SlhDsa.Arm.Shake.Fns) (h : noFp f.t4 = true) :
+    noFp (Impl.SlhDsa.Arm.Verify.forsPk p f) = true := by
+  code_fp
 
 /-- What the cleanup of its callers needs of `forsPk`: no frame and no
 indirect call, given the same of `thash4`. -/

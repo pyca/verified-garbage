@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.Arm.SavedFp
 public import VerifiedGarbage.Proof.MlDsa.Arm.Verify.Top
 public import VerifiedGarbage.Proof.MlDsa.Arm.Verify.Inst
 public import VerifiedGarbage.Proof.Framework.Arm.CallF
@@ -359,6 +360,9 @@ end
 /-- One of the parameter sets of Table 1. -/
 abbrev Ok3 (p : Params) : Prop := p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87
 
+theorem withCache_fp {p : Params} (h3 : Ok3 p) : noFp (withCache prims p) = true := by
+  rcases h3 with rfl | rfl | rfl <;> lit_decide
+
 theorem withCache_stack {p : Params} (h3 : Ok3 p) : FrameStack.armStack (withCache prims p) ≤ kernStack := by
   rcases h3 with rfl | rfl | rfl <;> decide +kernel
 
@@ -414,7 +418,7 @@ theorem callCache_ok {p : Params} (h3 : Ok3 p) {kf : KeyForm} {σ s : State} (hp
   have hc : 0 < p.k := by have := hF.k; omega_using [this]
   have cov := kE_covers hpre hm hc
   refine Argon2.Arm.frameCall_ok (rs := [.r12, .lr]) (t := .r12) (by decide) (by decide) (by decide)
-    (withCache_correct prims_ok hF (STK := kernStack) (by decide)) (K := 44) (by
+    (withCache_correct prims_ok hF (STK := kernStack) (by decide) (withCache_fp h3)) (K := 44) (by
       have := withCache_stack h3; simp only [List.length_cons, List.length_nil, kernStack] at this ⊢; omega_using [this])
     (by rw [hm.sp, FrameStack.sub_toNat' (by omega_using [h16])]; simp only [entryStack] at hσ; omega_arith)
     (kE_pre hpre hm hc hz) cov.1 cov.2 fun s₂ _ _ _ hA hpost => ⟨hA, ?_⟩
@@ -532,7 +536,7 @@ theorem callCache_tr {p : Params} (h3 : Ok3 p) {kf : KeyForm} {σ₁ σ₂ : Sta
   have hF := vfacts (kf := kf) h3
   have hc : 0 < p.k := by have := hF.k; omega_using [this]
   refine Argon2.Arm.frameCall_rel (rs := [.r12, .lr]) (t := .r12) (by decide)
-    (withCache_correct prims_ok hF (STK := kernStack) (by decide)) (withCache_ct prims_ok hF (by decide))
+    (withCache_correct prims_ok hF (STK := kernStack) (by decide) (withCache_fp h3)) (withCache_ct prims_ok hF (by decide))
     (kRd p kf σ₁) σ₁.wr fun x y ⟨⟨h₁, h₂, hp⟩, m₁, m₂⟩ => ?_
   have hp0 := hp
   obtain ⟨psp, p0, p1, p2, p3, -, -, -, -⟩ := hp0

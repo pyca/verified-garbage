@@ -341,7 +341,7 @@ theorem pro_ok {p : Params} (hF : PFacts p) {STK : Nat} (hSTK : 8 ≤ STK) {σ :
   have o1 : Impl.MlKem.Arm.oSave + 32 < 4096 := by decide
   have e1 : encodable (1 : BitVec 32) = true := by decide
   run_block [i872, o1, e1]
-  have ne1 : ∀ i < 8, ∀ (m : Mem) (v : BitVec 32), (m.writeW ((lay p STK σ).A 0 872) v).readW
+  have ne1 : ∀ i < 7, ∀ (m : Mem) (v : BitVec 32), (m.writeW ((lay p STK σ).A 0 872) v).readW
       ((lay p STK σ).A 0 840 + BitVec.ofNat 64 (4 * i)) 32 = m.readW ((lay p STK σ).A 0 840 + BitVec.ofNat 64 (4 * i)) 32 :=
     fun i hi m v => Mem.readW_writeW_sep (fun x h1 h2 => by rw [eA] at h1 h2; bv_omega_arith) (by decide)
   have fr : Frame [(lay p STK σ).R 0 840 36] σ.mem (s₁.mem.writeW ((lay p STK σ).A 0 872) (s₁.gpr .lr)) := by

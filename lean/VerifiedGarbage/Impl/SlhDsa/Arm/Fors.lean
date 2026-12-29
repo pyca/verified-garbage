@@ -52,7 +52,7 @@ variable (L : Layout) (a k : Nat) (t4name levelsName : String) (t4 : Prog isa)
 def s : Nat := min a 9
 
 /-- The registers saved in frame 2. -/
-def saved : List Reg := [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .lr]
+def saved : List Reg := [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .lr]
 
 def pro : List Instr := saveRegs 2 .r0 saved ++ [mov .r4 .r0, mov .r8 .r1, mov .r5 .r2]
 

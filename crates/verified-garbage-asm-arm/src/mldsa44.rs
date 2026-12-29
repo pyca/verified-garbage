@@ -31,7 +31,6 @@ str r7, [r3, #852]
 str r8, [r3, #856]
 str r9, [r3, #860]
 str r10, [r3, #864]
-str r11, [r3, #868]
 str lr, [r3, #872]
 mov r4, r0
 mov r5, r1
@@ -1446,7 +1445,6 @@ ldr r7, [r3, #852]
 ldr r8, [r3, #856]
 ldr r9, [r3, #860]
 ldr r10, [r3, #864]
-ldr r11, [r3, #868]
 ldr lr, [r3, #872]
 sub sp, sp, #40
 ldr r12, [sp]
@@ -1514,7 +1512,6 @@ str r7, [r2, #852]
 str r8, [r2, #856]
 str r9, [r2, #860]
 str r10, [r2, #864]
-str r11, [r2, #868]
 str lr, [r2, #872]
 mov r4, r0
 mov r5, r0
@@ -1606,7 +1603,6 @@ ldr r7, [r3, #852]
 ldr r8, [r3, #856]
 ldr r9, [r3, #860]
 ldr r10, [r3, #864]
-ldr r11, [r3, #868]
 ldr lr, [r3, #872]
 sub sp, sp, #8
 ldr r12, [sp]

@@ -119,7 +119,7 @@ end Fors
 section Xmss
 
 /-- The registers saved in frame 1. -/
-def xsaved : List Reg := [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .lr]
+def xsaved : List Reg := [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .lr]
 
 def xpro : List Instr := saveRegs 1 .r0 xsaved ++ [mov .r4 .r0, mov .r5 .r1, mov .r6 .r2]
 

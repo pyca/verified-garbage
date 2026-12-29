@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.Arm.SavedFp
 public import VerifiedGarbage.Impl.MlDsa.Arm.PkTr
 public import VerifiedGarbage.Spec.MlDsa.PkTr
 public import VerifiedGarbage.Proof.MlDsa.Arm.KeyGen.Piece
@@ -192,7 +193,7 @@ theorem pro_ok {p : Params} (hC : Chk p) {σ : State} (hp : Pre p σ) :
     rw [e872, h₁.wr]; exact wS (by decide)
   have o1 : Impl.MlKem.Arm.oSave + 32 < 4096 := by decide
   run_block [i872, o1]
-  have ne1 : ∀ i < 8, ∀ (m : Mem) (v : BitVec 32), (m.writeW ((lay p σ).A 0 872) v).readW
+  have ne1 : ∀ i < 7, ∀ (m : Mem) (v : BitVec 32), (m.writeW ((lay p σ).A 0 872) v).readW
       ((lay p σ).A 0 840 + BitVec.ofNat 64 (4 * i)) 32 = m.readW ((lay p σ).A 0 840 + BitVec.ofNat 64 (4 * i)) 32 :=
     fun i hi m v => Mem.readW_writeW_sep (fun x h1 h2 => by rw [eA] at h1 h2; bv_omega_arith) (by decide)
   have fr : Frame [(lay p σ).R 0 840 36] σ.mem (s₁.mem.writeW ((lay p σ).A 0 872) (s₁.gpr .lr)) := by
@@ -321,7 +322,7 @@ theorem hash_piece {p : Params} (hC : Chk p) : Piece (Pre p) Pub (KC p) (KFin p)
 
 theorem epi_ok {p : Params} {σ s : State} (h : KFin p σ s) :
     WP isa (.block (topEnd .r9)) s fun s' =>
-      Arm.target.abiPreserved σ s' ∧ (Spec.MlDsa.pkTrContract p Arm.abi 8).post σ s' := by
+      restPreserved σ s' ∧ (Spec.MlDsa.pkTrContract p Arm.abi 8).post σ s' := by
   obtain ⟨h, htr⟩ := h
   have hs := h.site
   have e0 : ∀ o, (hashLay (lay p σ) s K).A 0 o = (lay p σ).A 0 o := fun o => by
@@ -340,7 +341,7 @@ theorem epi_tr (p : Params) (σ : State) : RelCT isa (Two (lay p σ) Wb 8) (.blo
 
 theorem epi_piece {p : Params} :
     Piece (Pre p) Pub (KFin p)
-      (fun σ s => Arm.target.abiPreserved σ s ∧ (Spec.MlDsa.pkTrContract p Arm.abi 8).post σ s)
+      (fun σ s => restPreserved σ s ∧ (Spec.MlDsa.pkTrContract p Arm.abi 8).post σ s)
       (.block (topEnd .r9)) :=
   ⟨fun _ _ _ h => epi_ok h, rel_of (RelCT.exists_ (epi_tr p))
     fun _ _ _ _ _ _ pub h₁ h₂ => two_of pub h₁.1 h₂.1⟩
@@ -349,7 +350,7 @@ theorem epi_piece {p : Params} :
 
 theorem pkTr_piece {p : Params} (hC : Chk p) :
     Piece (Pre p) Pub (fun σ s => s = σ)
-      (fun σ s => Arm.target.abiPreserved σ s ∧ (Spec.MlDsa.pkTrContract p Arm.abi 8).post σ s)
+      (fun σ s => restPreserved σ s ∧ (Spec.MlDsa.pkTrContract p Arm.abi 8).post σ s)
       (pkTr p) :=
   (pro_piece hC).seq ((hash_piece hC).seq epi_piece)
 
@@ -369,7 +370,7 @@ def pkTrSat (p : Params) : State where
 theorem pkTr_verified (p : Params) (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
     Verified Arm.target (pkTr p) (Spec.MlDsa.pkTrContract p Arm.abi 8) := by
   have hk := pkTr_piece (chk hp)
-  refine ⟨fun s hs => hk.ok s s (pre_of hs) rfl, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂ => ?_, ?_⟩
+  refine ⟨fun s hs => WP.abi_fp (by rcases hp with rfl | rfl | rfl <;> lit_decide) (hk.ok s s (pre_of hs) rfl), fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂ => ?_, ?_⟩
   · sig_pub [Spec.MlDsa.pkTrContract, Spec.MlDsa.pkTrSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
       Arm.Loc.val] at hpub
     exact relStart hk.tr s₁ s₂ t₁ t₂ s₁' s₂' (pre_of h₁) (pre_of h₂) hpub e₁ e₂

@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.Arm.SavedFp
 public import VerifiedGarbage.Proof.MlDsa.Arm.Sign.Inst
 public import VerifiedGarbage.Proof.MlDsa.Arm.Sign.Top
 public import VerifiedGarbage.Impl.MlDsa.Arm.Sign.Entry
@@ -256,6 +257,9 @@ end
 
 /-! ## The function -/
 
+theorem core_fp {p : Params} (h3 : Ok3 p) : noFp (core prims p) = true := by
+  rcases h3 with rfl | rfl | rfl <;> lit_decide
+
 theorem core_stack {p : Params} (h3 : Ok3 p) : FrameStack.armStack (core prims p) ≤ coreStack := by
   rcases h3 with rfl | rfl | rfl <;> decide +kernel
 
@@ -303,8 +307,8 @@ theorem coreCall_correct {p : Params} (h3 : Ok3 p) (σ : State) (hpre : (signK p
   refine WP.seq (WP.mono (blockA_ok hpre) fun s₁ hm => ?_)
   obtain cov := kE_covers hpre hm
   refine WP.seq (Argon2.Arm.frameCall_ok (rs := [.r12, .lr]) (t := .r12) (by decide) (by decide) (by decide)
-    (sign_correct prims_ok h3) (K := 36) (by have := core_stack h3; simp only [List.length_cons,
-      List.length_nil, coreStack] at this ⊢; omega_using [this])
+    (sign_correct prims_ok h3 (core_fp h3)) (K := 36)
+    (by have := core_stack h3; simp only [List.length_cons, List.length_nil, coreStack] at this ⊢; omega_using [this])
     (by rw [hm.sp, FrameStack.sub_toNat' (by omega_using [h16])]; simp only [entryStack] at hσ; omega_arith)
     (kE_pre hpre hm) cov.1 cov.2 fun s₂ mL uL hfl hA hpost => ?_)
   refine VG.Proof.MdStream.Arm.wp_mov (VG.Proof.MdStream.Arm.op2_reg _ _) fun σ₄ u₄ => WP.block_nil ?_
@@ -388,7 +392,7 @@ theorem coreCall_ct {p : Params} (h3 : Ok3 p) :
     fun a b ⟨h, ha, hb⟩ => ⟨ha ▸ WP.mono (blockA_ok h.1) fun _ e => ⟨h, e⟩,
       hb ▸ blockA_ok h.2.1⟩) ?_
   refine RelCT.seq (Argon2.Arm.frameCall_rel (rs := [.r12, .lr]) (t := .r12) (by decide)
-    (sign_correct prims_ok h3) (sign_ct prims_ok h3) (kRd p σ₁) σ₁.wr
+    (sign_correct prims_ok h3 (core_fp h3)) (sign_ct prims_ok h3) (kRd p σ₁) σ₁.wr
     fun x y ⟨_, ⟨⟨h₁, h₂, hp⟩, m₁⟩, m₂⟩ => ?_)
     (block_nomem_tr fun i hi s => by simp only [List.mem_singleton] at hi; subst hi; rfl)
   obtain ⟨p0, p1, p2, p3, pa, psp, pl, pf⟩ := hp

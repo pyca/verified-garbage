@@ -200,7 +200,7 @@ structure Base (hE : Entry p σ S AU c h z₀ pkSeed a16) (s : State) : Prop whe
   wr : s.wr = σ.wr
   sp : s.sp = σ.sp
   r4 : s.gpr .r4 = S
-  saved : ∀ i < 9, s.mem.readW (at' S (Layout.oSave 3 i)) 32 = σ.gpr (Tree.saved.getD i .r4)
+  saved : ∀ i < 8, s.mem.readW (at' S (Layout.oSave 3 i)) 32 = σ.gpr (Tree.saved.getD i .r4)
   vars : ∀ i < 5, s.mem.readW (at' S (Layout.oVar 3 i)) 32 = σ.mem.readW (at' S (Layout.oVar 3 i)) 32
   frame : Frame (lch p S AU c h) σ.mem s.mem
 
@@ -386,10 +386,10 @@ theorem pro_ok (hE : Entry p σ S AU c h z₀ pkSeed a16) : WP isa (.block Tree.
   have hfit := hE.scr_fit
   rw [pro_eq]
   refine WP.block_append (WP.mono (saveRegsAt_ok (s := σ) (b := .r0) (o := 1216) (rs := Tree.saved)
-    (by decide) (by rw [hE.r0]; show S.toNat + 1216 + 36 ≤ _; omega_using [hfit])
+    (by decide) (by rw [hE.r0]; show S.toNat + 1216 + 32 ≤ _; omega_using [hfit])
     (by rw [hE.r0]; exact hE.inScr rfl (by decide))) fun t sv => ?_)
   rw [hE.r0] at sv
-  have hlen : Tree.saved.length = 9 := rfl
+  have hlen : Tree.saved.length = 8 := rfl
   refine wp_movr fun t₁ u₁ => ?_
   have h4 : t₁.gpr .r4 = S := by rw [u₁.gpr, sv.gpr, hE.r0]
   refine wp_movr fun t₃ u₃ => wp_movr fun t₄ u₄ => wp_movr fun t₅ u₅ => ?_
@@ -426,7 +426,7 @@ theorem pro_ok (hE : Entry p σ S AU c h z₀ pkSeed a16) : WP isa (.block Tree.
     ((frame_writeW32 _ _ _).sub fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
       exact ⟨_, List.mem_singleton_self _, Offset.sub _ (by omega_using []) (by omega_using [])⟩)
-  have hsaved : ∀ i < 9, t₁₀.mem.readW (at' S (Layout.oSave 3 i)) 32 = σ.gpr (Tree.saved.getD i .r4) := by
+  have hsaved : ∀ i < 8, t₁₀.mem.readW (at' S (Layout.oSave 3 i)) 32 = σ.gpr (Tree.saved.getD i .r4) := by
     intro i hi
     rw [hb₁₀, Mem.readW_writeW_sep (Offset.sep _ (Or.inl (by rw [oSave3_eq]; omega_using [hi]))
       (by rw [oSave3_eq]; omega_using [hi]) (by omega_using [])) (by decide)]

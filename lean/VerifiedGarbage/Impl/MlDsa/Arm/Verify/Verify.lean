@@ -13,7 +13,7 @@ public import VerifiedGarbage.Spec.MlDsa
 representative `μ` given (`verifyMu`), for the parameter set `p`, as calls of
 the primitives `P` and of the sponge functions (`KeyGen/Frag.lean`). It keeps
 `pk` in `r4` (and `r10`), `mu` in `r5`, `sig` in `r6`, `scratch` in `r7`, and its
-result so far in `r9`; it saves our caller's `r4`–`r11` and `lr` in `scratch`.
+result so far in `r9`; it saves our caller's `r4`–`r10` and `lr` in `scratch`.
 
 The layout of `scratch` (in bytes): the Keccak state at 0 (200 bytes) and
 the sponge functions' working space at 200 (640 bytes); our caller's

@@ -704,7 +704,7 @@ theorem keysIn_ok {p : Params} (hn : NOk p.n) {c : Nat} (hc : c ≤ 4) {src : Re
 
 /-! ## The caller's registers at `oTop` -/
 
-theorem topSaved_length : Shake.topSaved.length = 9 := rfl
+theorem topSaved_length : Shake.topSaved.length = 8 := rfl
 
 /-- The caller's registers (`σ`'s), saved at `oTop` of `scratch` `S`. -/
 def TopSaved (m : Mem) (S : BitVec 32) (σ : State) : Prop :=
@@ -713,9 +713,9 @@ def TopSaved (m : Mem) (S : BitVec 32) (σ : State) : Prop :=
 
 /-- The saved registers, outside what a frame changes. -/
 theorem TopSaved.frame {m m' : Mem} {S : BitVec 32} {σ : State} (h : TopSaved m S σ) {rs : List Region}
-    (hf : Frame rs m m') (hd : ∀ r ∈ rs, Region.Disjoint ⟨at' S Layout.oTop, 36⟩ r) : TopSaved m' S σ := by
+    (hf : Frame rs m m') (hd : ∀ r ∈ rs, Region.Disjoint ⟨at' S Layout.oTop, 32⟩ r) : TopSaved m' S σ := by
   intro i hi
-  rw [hf.readW (r := ⟨at' S Layout.oTop, 36⟩) (Offset.contains_base _ (by rw [topSaved_length] at hi; omega_using [hi])
+  rw [hf.readW (r := ⟨at' S Layout.oTop, 32⟩) (Offset.contains_base _ (by rw [topSaved_length] at hi; omega_using [hi])
     (by rw [topSaved_length] at hi; omega_using [hi])) hd (by decide)]
   exact h i hi
 
@@ -723,7 +723,7 @@ theorem TopSaved.frame {m m' : Mem} {S : BitVec 32} {σ : State} (h : TopSaved m
 theorem saveTop_ok {b : Reg} {s : State} {S : BitVec 32} (hb : s.gpr b = S)
     (hw : (⟨State.addr S, scratchLen⟩ : Region) ∈ s.wr) (hf : S.toNat + scratchLen ≤ 2 ^ 32) :
     WP isa (.block (saveRegsAt Layout.oTop b Shake.topSaved)) s (fun s' =>
-      s'.gpr = s.gpr ∧ Keep s s' ∧ TopSaved s'.mem S s ∧ Frame [⟨at' S Layout.oTop, 36⟩] s.mem s'.mem) := by
+      s'.gpr = s.gpr ∧ Keep s s' ∧ TopSaved s'.mem S s ∧ Frame [⟨at' S Layout.oTop, 32⟩] s.mem s'.mem) := by
   rw [scratchLen_eq] at hf
   have hs : Scr { s with gpr := fun r => if r = .r4 then S else s.gpr r } S := ⟨by simp, hw, by rw [scratchLen_eq]; exact hf⟩
   refine WP.mono (saveRegsAt_ok (b := b) (o := Layout.oTop) (rs := Shake.topSaved) (by decide)
@@ -732,10 +732,10 @@ theorem saveTop_ok {b : Reg} {s : State} {S : BitVec 32} (hb : s.gpr b = S)
   rw [hb] at h
   exact ⟨h.gpr, h.keep, h.words, h.frame⟩
 
-/-- `restoreRegsAt oTop topSaved`: the caller's registers back. -/
+/-- `restoreRegsAt oTop topSaved`: the caller's registers back, but `r11`. -/
 theorem restoreTop_ok {s σ : State} {S : BitVec 32} (hs : Scr s S) (hsv : TopSaved s.mem S σ) :
     WP isa (.block (restoreRegsAt Layout.oTop Shake.topSaved)) s (fun s' =>
-      (∀ r ∈ preserved, s'.gpr r = σ.gpr r) ∧ (∀ r, r ∉ Shake.topSaved → s'.gpr r = s.gpr r) ∧
+      (∀ r ∈ preserved, r ≠ .r11 → s'.gpr r = σ.gpr r) ∧ (∀ r, r ∉ Shake.topSaved → s'.gpr r = s.gpr r) ∧
         s'.mem = s.mem ∧ Keep s s') := by
   have hf := hs.fit
   rw [scratchLen_eq] at hf
@@ -743,8 +743,8 @@ theorem restoreTop_ok {s σ : State} {S : BitVec 32} (hs : Scr s S) (hsv : TopSa
     (by rw [hs.r4, topSaved_length, oTop_eq]; omega_using [hf])
     (by rw [hs.r4, topSaved_length]; exact hs.rdIn (by rw [oTop_eq]; omega_using []))) fun s' h => ?_
   rw [hs.r4] at h
-  refine ⟨fun r hr => ?_, h.other, h.mem, h.keep⟩
-  obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem (show r ∈ Shake.topSaved from hr)
+  refine ⟨fun r hr h11 => ?_, h.other, h.mem, h.keep⟩
+  obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem (show r ∈ Shake.topSaved by revert r; decide)
   rw [h.regs i hi, hsv i hi]
 
 end VG.Proof.SlhDsa.Arm.Top

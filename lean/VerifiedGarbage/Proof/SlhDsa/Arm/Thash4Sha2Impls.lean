@@ -262,6 +262,7 @@ def sha2Impl : Thash4Impl .sha2 16 where
   code := thash4
   verified := thash4Sha2_verified
   noFrames := by lit_decide
+  fp := by lit_decide
   codeOk := by lit_decide
 
 end VG.Proof.SlhDsa.Arm.Thash4Sha2

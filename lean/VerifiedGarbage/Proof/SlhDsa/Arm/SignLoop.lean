@@ -2,6 +2,7 @@ module
 
 -- separate module: the hypertree's layers, rebuilt only when xmssTree's contract or the lanes' blocks change
 
+import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 public import VerifiedGarbage.Proof.SlhDsa.Arm.SignCalls
 public import VerifiedGarbage.Proof.SlhDsa.Arm.SignIdx
 public import VerifiedGarbage.Proof.SlhDsa.SignTopSpec
@@ -298,10 +299,11 @@ theorem loop_ok (hP : LP p) (hd : encodable (BitVec.ofNat 32 p.d) = true) {f : I
 theorem epi_ok (hK : SG p σ) (hc : Ctx p σ t) :
     WP isa (.block (Impl.SlhDsa.Arm.restoreRegsAt Layout.oTop Impl.SlhDsa.Arm.Shake.topSaved ++
       ([.mov .r0 (.imm 1)] : List Instr))) t fun w => abiPreserved σ w ∧ w.gpr .r0 = 1 ∧ w.mem = t.mem := by
-  refine wp_app (restoreTop_ok (hc.scr hK) hc.saved) fun u ⟨cs, _, hm, kk⟩ => ?_
-  refine wp_mov (eval_imm (by decide)) fun w uw => WP.block_nil ⟨⟨fun r hr => ?_, by rw [uw.sp, kk.sp, hc.sp]⟩,
+  refine wp_app (restoreTop_ok (hc.scr hK) hc.saved) fun u ⟨cs, other, hm, kk⟩ => ?_
+  refine wp_mov (eval_imm (by decide)) fun w uw => WP.block_nil ⟨⟨regs_fp (fun r hr h11 => ?_) ?_, by rw [uw.sp, kk.sp, hc.sp]⟩,
     uw.gpr, by rw [uw.mem, hm]⟩
-  rw [uw.other r (by rintro rfl; revert hr; decide), cs r hr]
+  · rw [uw.other r (by rintro rfl; revert hr; decide), cs r hr h11]
+  · rw [uw.other _ (by decide), other _ (by decide), hc.r11]
 
 end
 

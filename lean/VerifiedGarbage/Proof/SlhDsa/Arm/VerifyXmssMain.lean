@@ -2,6 +2,9 @@ module
 
 -- separate module: a stage of xmssPk's proof, rebuilt only when it changes
 
+public import VerifiedGarbage.Proof.Framework.Arm.SavedFp
+public import VerifiedGarbage.Proof.Framework.Arm.CodeFp
+meta import VerifiedGarbage.Proof.Framework.Arm.CodeFp
 public import VerifiedGarbage.Proof.SlhDsa.Arm.VerifyXmssPath
 import VerifiedGarbage.Proof.SlhDsa.Lemmas
 import VerifiedGarbage.Proof.SlhDsa.VerifySpec
@@ -152,7 +155,7 @@ theorem XB.monoMsg (hP : VP p) {σ u u' : State} {pk a : List Byte} (h : XB p σ
       (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))), sub_scr _ (Nat.le_refl _) (by omega)⟩
   refine ⟨by rw [g4, h.r4], by rw [g5, h.r5], by rw [g6, h.r6], by rw [hsp, h.sp], by rw [hrd, h.rd],
     by rw [hwr, h.wr], env_changes hP h.env fc, fun i hi => ?_, fun i hi => ?_, h.frame.trans fc⟩
-  · have hi9 : i < 9 := hi
+  · have hi8 : i < 8 := hi
     rw [readW_keep hf fun r hr => by
       rw [List.mem_singleton.mp hr, ← at'_add]
       exact disj_scr _ (.inl (by xlay)) (by xlay) (by xlay)]
@@ -165,7 +168,7 @@ theorem XB.monoMsg (hP : VP p) {σ u u' : State} {pk a : List Byte} (h : XB p σ
 
 /-- What `xmssPk` leaves. -/
 structure XPost (p : Params) (σ : State) (pk a : List Byte) (s : State) : Prop where
-  abi : abiPreserved σ s
+  abi : restPreserved σ s
   env : Env p s.mem (σ.gpr .r0) pk a
   frame : Frame (changes p (σ.gpr .r0)) σ.mem s.mem
   msg : bytesAt s.mem (at' (σ.gpr .r0) Layout.oMsg) p.n = pnode p σ pk a p.hp
@@ -189,14 +192,12 @@ theorem fin_ok (hP : VP p) {σ : State} (c : Ctx p σ) {pk a : List Byte} {t : S
   have hm₁ : bytesAt t₁.mem (at' (σ.gpr .r0) Layout.oMsg) p.n = pnode p σ pk a p.hp := by
     rw [bytesAt_ext h₁.bytes, ht.nd]
   have hwt₁ : (⟨State.addr (σ.gpr .r0), 65536⟩ : Region) ∈ t₁.wr := by rw [xb₁.wr]; exact c.scr
-  have hlen : xsaved.length = 9 := rfl
+  have hlen : xsaved.length = 8 := rfl
   refine WP.mono (restoreRegsAt_ok (s := t₁) (o := Layout.oSave 1 0) (rs := xsaved) (by decide) (by decide)
     (by rw [xb₁.r4, hlen]; xlay) (by rw [xb₁.r4, hlen]; exact in_scr' hwt₁ (by xlay))) fun t' rp => ?_
-  refine ⟨⟨fun r hr => ?_, by rw [rp.keep.sp, xb₁.sp]⟩, by rw [rp.mem]; exact xb₁.env, by rw [rp.mem]; exact xb₁.frame,
+  refine ⟨⟨fun r hr h11 => ?_, by rw [rp.keep.sp, xb₁.sp]⟩, by rw [rp.mem]; exact xb₁.env, by rw [rp.mem]; exact xb₁.frame,
     by rw [rp.mem]; exact hm₁⟩
-  have hr' : r ∈ xsaved := by
-    simp only [preserved, List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
+  have hr' : r ∈ xsaved := by revert r; decide
   obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hr'
   rw [rp.regs i hi, xb₁.r4]
   exact xb₁.saved i hi
@@ -221,6 +222,11 @@ theorem xmssPk_wp (hP : VP p) {σ : State} (c : Ctx p σ) {pk a : List Byte} (hE
 
 /-! ## Correctness -/
 
+/-- `xmssPk` does not write `r11`, given that `thash4` does not. -/
+theorem xmssPk_fp (p : Params) (f : Impl.SlhDsa.Arm.Shake.Fns) (h : noFp f.t4 = true) :
+    noFp (Impl.SlhDsa.Arm.Verify.xmssPk p f) = true := by
+  code_fp
+
 theorem xmssPk_correct (hP : VP p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.Arm.Shake.Fns}
     (ht4 : f.t4 = T.code) :
     ∀ s, (xmssPkContract p).pre s → ∃ t s', Exec isa (Impl.SlhDsa.Arm.Verify.xmssPk p f) s t s' ∧
@@ -228,7 +234,7 @@ theorem xmssPk_correct (hP : VP p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDs
   intro s ⟨R, ⟨pk, a, hE⟩, hidx⟩
   have c : Ctx p s := ⟨R, hidx⟩
   obtain ⟨t, s', he, q⟩ := xmssPk_wp hP c hE T ht4
-  refine ⟨t, s', he, q.abi, fun pk' a' hE' => ?_⟩
+  refine ⟨t, s', he, q.abi.abi (Exec.fp (xmssPk_fp p f (by rw [ht4]; exact T.fp)) he), fun pk' a' hE' => ?_⟩
   obtain ⟨e₁, e₂⟩ := env_unique hE hE'
   subst e₁ e₂
   refine ⟨q.env, ?_, q.frame⟩

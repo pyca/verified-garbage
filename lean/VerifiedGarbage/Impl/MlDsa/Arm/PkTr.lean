@@ -8,7 +8,7 @@ public import VerifiedGarbage.Spec.MlDsa
 
 `pkTr p (pk = r0, tr = r1, scratch = r2)`: `tr = H(pk, 64)` (FIPS 204
 Algorithm 8, line 6) of the parameter set `p`, as key generation computes
-it (`KeyGen.trHash`): it saves our caller's `r4`–`r11` and `lr` in
+it (`KeyGen.trHash`): it saves our caller's `r4`–`r10` and `lr` in
 `scratch` at 840 (as ML-KEM's top-level functions), keeps `pk` in `r5` (and
 `r4`, the register of key generation's read-only argument), `tr` in `r6`
 and `scratch` in `r7`, and calls the sponge functions, with the Keccak

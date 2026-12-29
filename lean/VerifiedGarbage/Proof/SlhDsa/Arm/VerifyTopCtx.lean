@@ -192,7 +192,7 @@ theorem pro_ok {p : Params} (hn : NOk p.n) {σ s : State} (hK : VG p σ) (hs : O
   have hm₆ : s₆.mem = s₂.mem := by rw [u₆.mem, u₅.mem, u₄.mem, u₃.mem]
   have k₆ : Keep s s₆ := (upd_keep u₁).trans (k₂.trans ((upd_keep u₃).trans ((upd_keep u₄).trans
     ((upd_keep u₅).trans (upd_keep u₆)))))
-  have hf₂ : Frame [⟨at' S Layout.oTop, 36⟩] σ.mem s₆.mem := by rw [hm₆, ← hm, ← u₁.mem]; exact f₂
+  have hf₂ : Frame [⟨at' S Layout.oTop, 32⟩] σ.mem s₆.mem := by rw [hm₆, ← hm, ← u₁.mem]; exact f₂
   have rarg : ∀ {i : Nat}, i < 4 → s₆.mem.readW (stackArgAddr σ i) 32 = stackArg σ i := fun hi =>
     arg_frame hK hf₂ (dA (by rw [oTop_eq]; omega_using [])) hi
   refine Sign.wp_ldrSp (a := stackArgAddr σ 0) (by decide) (by rw [k₆.sp, hs.sp]; rfl)

@@ -18,7 +18,6 @@ str r7, [r1, #524]
 str r8, [r1, #528]
 str r9, [r1, #532]
 str r10, [r1, #536]
-str r11, [r1, #540]
 movw r12, #19
 movt r12, #1
 str r12, [r1, #0]
@@ -873,7 +872,6 @@ ldr r7, [r1, #520]
 ldr r8, [r1, #524]
 ldr r9, [r1, #528]
 ldr r10, [r1, #532]
-ldr r11, [r1, #536]
 bx lr
 .p2align 6",
     )

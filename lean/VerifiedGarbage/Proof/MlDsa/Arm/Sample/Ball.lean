@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.Arm.SavedFp
 import VerifiedGarbage.Proof.MlDsa.Arm.Sample.Pro
 import VerifiedGarbage.Proof.Framework.Arm.Contract
 import VerifiedGarbage.Proof.Framework.Contract
@@ -560,7 +561,7 @@ theorem end_ok {σ : State} (hp : SpOk (spOf σ) σ) {s : State} (h : BAt σ 264
       s'.gpr .r0 = (if (ballFold (tau σ) (X σ)).2 = 256 then 1 else 0) ∧
       ((ballFold (tau σ) (X σ)).2 = 256 →
         PolyIs s'.mem (State.addr (σ.gpr .r3)) (toRq (ballFold (tau σ) (X σ)).1)) ∧
-      abiPreserved σ s' :=
+      restPreserved σ s' :=
   WP.mono (retEpi_ok hp h.env h.r2 (St_le _ _)) fun s' ⟨h0, hm, ha⟩ => ⟨by rw [h0, St_all], fun _ => by
     rw [hm]
     have hst := h.st
@@ -576,6 +577,12 @@ theorem correct {σ : State} (hp : Pre σ) : WP isa Impl.MlDsa.Arm.Sample.sample
         PolyIs s'.mem (State.addr (σ.gpr .r3)) (toRq (ballFold (tau σ) (X σ)).1)) ∧
       abiPreserved σ s' := by
   have hτ : tau σ ≤ 256 := by have := hp.tau_le; omega_using [this]
+  suffices h : WP isa Impl.MlDsa.Arm.Sample.sampleInBall σ fun s' =>
+      s'.gpr .r0 = (if (ballFold (tau σ) (X σ)).2 = 256 then 1 else 0) ∧
+        ((ballFold (tau σ) (X σ)).2 = 256 →
+          PolyIs s'.mem (State.addr (σ.gpr .r3)) (toRq (ballFold (tau σ) (X σ)).1)) ∧
+        restPreserved σ s' from
+    WP.of_fp (by lit_decide) (WP.mono h fun _ h e => ⟨h.1, h.2.1, h.2.2.abi e⟩)
   exact WP.seq (WP.mono (pro_ball hp.ok rfl (by simp) rfl rfl rfl hp.arg) fun _ h1 =>
     WP.seq (WP.mono (sponge_ok hp.ok (rate := 136) (outlen := 272) (by decide) (by decide) (by decide) (by decide) h1)
       fun _ h2 => WP.seq (WP.mono (zero_ok hp.ok h2) fun _ h3 => WP.seq (WP.mono (loop_ok hp.ok hτ h3)

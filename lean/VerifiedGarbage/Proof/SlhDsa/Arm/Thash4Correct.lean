@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.Arm.SavedFp
 public import VerifiedGarbage.Proof.SlhDsa.Arm.Thash4Lane
 import VerifiedGarbage.Proof.Sha3.Arm.Permute
 public import VerifiedGarbage.Proof.Sha3.Arm.Out
@@ -14,6 +15,8 @@ import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.Block
 import VerifiedGarbage.Proof.Sha3.Arith
+import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.Framework.Lit
 
 -- separate module: it builds in parallel with the constant-time check (`Thash4CT`).
 
@@ -314,7 +317,7 @@ theorem next_ok (hp : Thash4Pre shakeFam n σ) (hn4 : n % 4 = 0) (hn8 : n % 8 = 
   · rw [hm]
     refine Spill.Saved.frame hb.saved slots_ok f₁ fun r hr => ?_
     rw [List.mem_singleton] at hr; subst hr
-    exact (out_work hp hk4 (d := 712) (w := 32) (by decide)).symm
+    exact (out_work hp hk4 (d := 712) (w := 28) (by decide)).symm
   · rw [hm]
     by_cases e : j = k
     · subst e
@@ -587,7 +590,7 @@ theorem loop_ok (hp : Thash4Pre shakeFam n σ) (hn : n = 16 ∨ n = 24 ∨ n = 3
 
 theorem restore_eq : restore = slots.map (fun p => Instr.ldr p.1 .r4 p.2) := rfl
 
-theorem restored : ∀ r ∈ preserved, r ≠ .r4 → r ∈ slots.map Prod.fst := by decide
+theorem restored : ∀ r ∈ preserved, r ≠ .r4 → r ≠ .r11 → r ∈ slots.map Prod.fst := by decide
 
 /-- `thash4` for outputs of `n` bytes meets its contract, and keeps the
 callee-saved registers and `sp`. -/
@@ -595,6 +598,7 @@ theorem correct (hp : Thash4Pre shakeFam n σ) (hn : n = 16 ∨ n = 24 ∨ n = 3
     WP isa (thash4 n) σ fun s' => abiPreserved σ s' ∧ (thash4Contract shakeFam n).post σ s' := by
   have hW := wfit hp
   have hc := hp.count_le
+  refine WP.abi_fp (by rcases hn with rfl | rfl | rfl <;> lit_decide) ?_
   unfold thash4
   refine WP.seq (WP.mono (pro_ok hp) fun s₀ h₀ => ?_)
   refine WP.seq (WP.mono (loop_ok hp hn h₀) fun s₁ h₁ => ?_)
@@ -602,10 +606,10 @@ theorem correct (hp : Thash4Pre shakeFam n σ) (hn : n = 16 ∨ n = 24 ∨ n = 3
   refine (Spill.restore_block_ok (g := σ.gpr) slots_ok (by decide) (by rw [h₁.r4]; omega_using [hW])
     (fun d _ hd => by rw [h₁.r4]; exact rw_of (in_work hp h₁.wr (by omega_using [hd])))
     (by rw [h₁.r4]; exact h₁.saved)).mono fun s' ⟨hg, ho, hm, _, _, hsp⟩ => ?_
-  refine ⟨⟨fun r hr => ?_, by rw [hsp, h₁.sp]⟩, fun _ k hk => ?_, ?_⟩
+  refine ⟨⟨fun r hr h11 => ?_, by rw [hsp, h₁.sp]⟩, fun _ k hk => ?_, ?_⟩
   · by_cases h4 : r = .r4
     · subst h4; rw [ho _ (by decide), h₁.r4]
-    · exact Spill.restored_reg hg (restored r hr h4)
+    · exact Spill.restored_reg hg (restored r hr h4 h11)
   · rw [hm]; exact h₁.outs k hk
   · rw [hm]
     refine h₁.frame.mono fun r hr => ?_

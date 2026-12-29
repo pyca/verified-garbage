@@ -1,5 +1,7 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.Arm.CodeFp
+meta import VerifiedGarbage.Proof.Framework.Arm.CodeFp
 public import VerifiedGarbage.Proof.SlhDsa.Arm.XmssMain
 public import VerifiedGarbage.Proof.SlhDsa.Arm.XmssTaint
 public import VerifiedGarbage.Proof.Framework.Arm.RelCT
@@ -255,6 +257,12 @@ theorem xmss_noFrames (L : Impl.SlhDsa.Arm.Layout) (hp : Nat) (t4name wn ln : St
     (h : t4.noFrames = true) : (Impl.SlhDsa.Arm.Xmss.xmssTree L hp t4name wn ln t4).noFrames = true := by
   simp only [Impl.SlhDsa.Arm.Xmss.xmssTree, Impl.SlhDsa.Arm.Xmss.leafBody, Impl.SlhDsa.Arm.Xmss.heights,
     Impl.SlhDsa.Arm.Xmss.digits, Impl.Words.Arm.zeroLoop, Code.noFrames, Wots4.wots4_noFrames L t4name h, Levels.levels_noFrames L t4name h, Bool.and_self]
+
+/-- `xmssTree` writes `r11` only if `thash4` does. -/
+theorem xmss_fp (L : Impl.SlhDsa.Arm.Layout) (hp : Nat) (t4name wn ln : String) {t4 : Prog isa}
+    (h : noFp t4 = true) : noFp (Impl.SlhDsa.Arm.Xmss.xmssTree L hp t4name wn ln t4) = true := by
+  have hl := Levels.levels_fp L t4name h
+  code_fp
 
 /-- What the cleanup of its callers needs of `xmssTree`: no frame and no
 indirect call, given the same of `thash4`. -/

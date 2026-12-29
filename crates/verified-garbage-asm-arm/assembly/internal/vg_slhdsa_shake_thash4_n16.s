@@ -11,8 +11,7 @@ vg_slhdsa_shake_thash4_n16:
 	str r8, [r4, #724]
 	str r9, [r4, #728]
 	str r10, [r4, #732]
-	str r11, [r4, #736]
-	str lr, [r4, #740]
+	str lr, [r4, #736]
 	mov r5, r0
 	mov r6, r1
 	mov r7, r2
@@ -467,7 +466,6 @@ vg_slhdsa_shake_thash4_n16:
 	ldr r8, [r4, #724]
 	ldr r9, [r4, #728]
 	ldr r10, [r4, #732]
-	ldr r11, [r4, #736]
-	ldr lr, [r4, #740]
+	ldr lr, [r4, #736]
 	bx lr
 	.p2align 6

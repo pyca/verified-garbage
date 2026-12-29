@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.Arm.SavedFp
 import VerifiedGarbage.Proof.MlDsa.Arm.Sample.Pro
 import VerifiedGarbage.Proof.Framework.NativeTaintCore
 import VerifiedGarbage.Proof.Framework.Contract
@@ -377,7 +378,7 @@ theorem retry_ok {s : State} (h : Tst σ s) :
 theorem end_ok {s : State} (h : Done σ s) :
     WP isa (.block (retJ ++ epi)) s fun s' => s'.gpr .r0 = (if (rnFold [] (X σ)).length = 256 then 1 else 0) ∧
       ((rnFold [] (X σ)).length = 256 → PolyIs s'.mem (State.addr (σ.gpr .r1)) (toPoly (rnFold [] (X σ)))) ∧
-      abiPreserved σ s' :=
+      restPreserved σ s' :=
   WP.mono (retEpi_ok hp h.env h.r2 (Lt_length_le _ _)) fun s' ⟨h0, hm, ha⟩ =>
     ⟨by rw [h0, Lt_all], fun hf => by rw [hm]; exact Lt_all ▸ stored_polyIs h.st (by rw [Lt_all]; exact hf),
       ha⟩
@@ -386,8 +387,13 @@ theorem end_ok {s : State} (h : Done σ s) :
 theorem correct : WP isa Impl.MlDsa.Arm.Sample.rejNTT σ fun s' =>
     s'.gpr .r0 = (if (rnFold [] (X σ)).length = 256 then 1 else 0) ∧
       ((rnFold [] (X σ)).length = 256 → PolyIs s'.mem (State.addr (σ.gpr .r1)) (toPoly (rnFold [] (X σ)))) ∧
-      abiPreserved σ s' :=
-  WP.seq (WP.mono (pro_rn hp rfl rfl rfl rfl rfl) fun _ h1 =>
+      abiPreserved σ s' := by
+  suffices h : WP isa Impl.MlDsa.Arm.Sample.rejNTT σ fun s' =>
+      s'.gpr .r0 = (if (rnFold [] (X σ)).length = 256 then 1 else 0) ∧
+        ((rnFold [] (X σ)).length = 256 → PolyIs s'.mem (State.addr (σ.gpr .r1)) (toPoly (rnFold [] (X σ)))) ∧
+        restPreserved σ s' from
+    WP.of_fp (by lit_decide) (WP.mono h fun _ h e => ⟨h.1, h.2.1, h.2.2.abi e⟩)
+  exact WP.seq (WP.mono (pro_rn hp rfl rfl rfl rfl rfl) fun _ h1 =>
     WP.seq (WP.mono (pass_ok hp (.inl rfl) h1) fun _ h2 =>
       WP.seq (WP.mono (test_ok h2) fun _ h3 =>
         WP.seq (WP.mono (retry_ok hp h3) fun _ h4 => end_ok hp h4))))

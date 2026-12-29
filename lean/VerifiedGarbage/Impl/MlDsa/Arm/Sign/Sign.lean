@@ -14,7 +14,7 @@ representative `μ` given (`Spec.MlDsa.signMu`) and `sk` a matrix key
 as calls of the primitives `P` and the sponge functions (`Frag.lean`), as
 on x86-64. It keeps `scratch` in `r7`, `sk` in `r4`, `mu` in `r5`, `rnd` in
 `r6` and `sig` in `r8`, the AND of the results so far in `r9`, and saves
-its caller's `r4`–`r11` and `lr` in `scratch`.
+its caller's `r4`–`r10` and `lr` in `scratch`.
 
 1. The flag of the matrix key to `r9`. If it is 0, an entry of `Â` could not
    be sampled, and it returns 0 at once. Otherwise `t̂₀` and `Â` are the rows

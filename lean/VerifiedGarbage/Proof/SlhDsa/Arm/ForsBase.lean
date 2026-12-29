@@ -319,7 +319,7 @@ structure Base (hE : Entry p σ S SG KP pk a16 sk) (u : State) : Prop where
   r5 : u.gpr .r5 = BitVec.ofNat 32 KP
   env : Env p u.mem S pk a16
   sk : bytesAt u.mem (at' S Layout.oSkSeed) p.n = sk
-  saved : ∀ i < 9, u.mem.readW (at' S (1152 + 4 * i)) 32 = σ.gpr (saved.getD i .r4)
+  saved : ∀ i < 8, u.mem.readW (at' S (1152 + 4 * i)) 32 = σ.gpr (saved.getD i .r4)
   fidx : ∀ i < p.k, u.mem.readW (at' S (1728 + 4 * i)) 32 = BitVec.ofNat 32 (Ix p σ.mem S i)
   frame : Frame (fch p S SG) σ.mem u.mem
 
@@ -410,7 +410,7 @@ theorem front_ok (hP : FP p) (hE : Entry p σ S SG KP pk a16 sk) :
   refine WP.seq ?_
   unfold Impl.SlhDsa.Arm.Fors.pro Impl.SlhDsa.Arm.saveRegs
   refine WP.block_append (WP.mono (saveRegsAt_ok (b := .r0) (o := Layout.oSave 2 0) (rs := saved) (by decide)
-    (by rw [show saved.length = 9 from rfl, hE.r0]; simp only [Layout.oSave, Layout.oFrame, Layout.oVars,
+    (by rw [show saved.length = 8 from rfl, hE.r0]; simp only [Layout.oSave, Layout.oFrame, Layout.oVars,
         Layout.frameLen]; omega)
     (by rw [hE.r0]; exact in_scr (hE.scr_mem rfl) (by decide))) fun s₀ h₀ => ?_)
   rw [hE.r0] at h₀
@@ -423,7 +423,7 @@ theorem front_ok (hP : FP p) (hE : Entry p σ S SG KP pk a16 sk) :
   have r5 : s₃.gpr .r5 = BitVec.ofNat 32 KP := by
     rw [u₃.gpr, u₂.other _ (by decide), u₁.other _ (by decide), h₀.gpr, hE.r2]
   have r8 : s₃.gpr .r8 = SG := by rw [u₃.other _ (by decide), u₂.gpr, u₁.other _ (by decide), h₀.gpr, hE.r1]
-  have f0 : Frame [⟨at' S 1152, 36⟩] σ.mem s₃.mem := by rw [m3]; exact h₀.frame
+  have f0 : Frame [⟨at' S 1152, 32⟩] σ.mem s₃.mem := by rw [m3]; exact h₀.frame
   have hdg : ∀ j < 64, s₃.mem (at' S (Layout.oDigest + j)) = σ.mem (at' S (Layout.oDigest + j)) := fun j hj =>
     frame_byte f0 fun r hr => by
       rw [List.mem_singleton.mp hr]; exact disj_scr _ (.inr (by flay)) (by flay) (by decide)
@@ -438,7 +438,7 @@ theorem front_ok (hP : FP p) (hE : Entry p σ S SG KP pk a16 sk) :
     fun r h7 h0 h1 h2 h3 h12 => by rw [v₂.other _ h7, hu.gpr _ h0 h1 h2 h3 h12]
   have f1 : Frame [⟨at' S Layout.oFidx, 160⟩] s₃.mem u₂.mem := by
     rw [m2]; exact hu.frame
-  have W : ∀ r ∈ [(⟨at' S 1152, 36⟩ : Region), ⟨at' S Layout.oFidx, 160⟩],
+  have W : ∀ r ∈ [(⟨at' S 1152, 32⟩ : Region), ⟨at' S Layout.oFidx, 160⟩],
       ∃ R ∈ fch p S SG, Region.Sub r R := by
     intro r hr
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -449,7 +449,7 @@ theorem front_ok (hP : FP p) (hE : Entry p σ S SG KP pk a16 sk) :
     · exact ⟨⟨at' S Layout.oFidx, 160⟩, List.mem_append_left _ (List.mem_append_right _ (List.mem_cons_of_mem _
         (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))))),
         sub_scr S (Nat.le_refl _) (by omega)⟩
-  have fr : Frame [(⟨at' S 1152, 36⟩ : Region), ⟨at' S Layout.oFidx, 160⟩] σ.mem u₂.mem :=
+  have fr : Frame [(⟨at' S 1152, 32⟩ : Region), ⟨at' S Layout.oFidx, 160⟩] σ.mem u₂.mem :=
     (f0.mono fun r hr => by rw [List.mem_singleton.mp hr]; exact List.mem_cons_self).trans
       (f1.mono fun r hr => by rw [List.mem_singleton.mp hr]; exact List.mem_cons_of_mem _ List.mem_cons_self)
   have kp : ∀ {o l : Nat}, (o + l ≤ 1152 ∨ 1188 ≤ o) → (o + l ≤ 1728 ∨ 1888 ≤ o) → o + l ≤ 65536 →

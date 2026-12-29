@@ -2,6 +2,8 @@ module
 
 -- separate module: the correctness of the whole function, which builds in parallel with the taint analysis (`ForsTaint`) that `ForsCT` also needs.
 
+public import VerifiedGarbage.Proof.Framework.Arm.CodeFp
+meta import VerifiedGarbage.Proof.Framework.Arm.CodeFp
 public import VerifiedGarbage.Proof.SlhDsa.Arm.ForsTree
 import VerifiedGarbage.Proof.SlhDsa.Lemmas
 import VerifiedGarbage.Proof.Framework.Arm.Exec
@@ -213,13 +215,13 @@ theorem pk_ok (hP : FP p) (hE : Entry p σ S SG KP pk a16 sk) (T : Thash4Impl p.
 /-! ## The restores -/
 
 theorem restore_ok (hE : Entry p σ S SG KP pk a16 sk) {t : State} (hb : Base hE t) {Q : State → Prop}
-    (k : ∀ t', t'.mem = t.mem → t'.sp = t.sp → (∀ r ∈ preserved, t'.gpr r = σ.gpr r) → Q t') :
+    (k : ∀ t', t'.mem = t.mem → t'.sp = t.sp → (∀ r ∈ preserved, r ≠ .r11 → t'.gpr r = σ.gpr r) → Q t') :
     WP isa (.block (Impl.SlhDsa.Arm.restoreRegs 2 Impl.SlhDsa.Arm.Fors.saved)) t Q := by
   have hf := hE.scr_fit
   refine WP.mono (restoreRegsAt_ok (s := t) (o := Layout.oSave 2 0) (rs := saved) (by decide) (by decide)
     (by rw [hb.r4]; simp only [oSave2_eq, saved, Impl.SlhDsa.Arm.Fors.saved, List.length_cons, List.length_nil]
         omega_using [hf])
-    (by rw [hb.r4]; exact in_scr' (hE.scr_mem hb.wr) (by decide))) fun t' rp => k t' rp.mem rp.keep.sp fun r hr => ?_
+    (by rw [hb.r4]; exact in_scr' (hE.scr_mem hb.wr) (by decide))) fun t' rp => k t' rp.mem rp.keep.sp fun r hr h11 => ?_
   rw [hb.r4] at rp
   have H : ∀ i (h : i < saved.length), t'.gpr (saved[i]'h) = σ.gpr (saved.getD i .r4) := fun i h => by
     rw [rp.regs i h, ← at'_add, oSave2_eq, Nat.mul_zero, Nat.add_zero]
@@ -233,8 +235,8 @@ theorem restore_ok (hE : Entry p σ S SG KP pk a16 sk) {t : State} (hb : Base hE
   · exact H 4 (by decide)
   · exact H 5 (by decide)
   · exact H 6 (by decide)
+  · exact absurd rfl h11
   · exact H 7 (by decide)
-  · exact H 8 (by decide)
 
 /-! ## The signature -/
 
@@ -264,7 +266,7 @@ theorem sig_eq {m : Mem} {md : List Byte} {kp : Nat} {ix : Nat → Nat}
 
 /-- What `forsSign` does, from the entry state `σ`. -/
 structure FinPost (hE : Entry p σ S SG KP pk a16 sk) (s' : State) : Prop where
-  cs : ∀ r ∈ preserved, s'.gpr r = σ.gpr r
+  cs : ∀ r ∈ preserved, r ≠ .r11 → s'.gpr r = σ.gpr r
   sp : s'.sp = σ.sp
   frame : Frame (fch p S SG) σ.mem s'.mem
   env : Env p s'.mem S pk a16
@@ -297,6 +299,12 @@ theorem entry_of {s : State} (h : (forsContract p).pre s) :
   obtain ⟨hreg, ⟨pk, a16, henv⟩⟩ := h
   exact ⟨pk, a16, rfl, rfl, by rw [BitVec.ofNat_toNat, BitVec.setWidth_eq], (s.gpr .r2).isLt, hreg, henv, rfl⟩
 
+/-- `forsSign` writes `r11` only if `thash4` does. -/
+theorem forsSign_fp (L : Layout) (a k : Nat) (t4name ln : String) {t4 : Prog isa} (h : noFp t4 = true) :
+    noFp (Impl.SlhDsa.Arm.Fors.forsSign L a k t4name ln t4) = true := by
+  have hl := Levels.levels_fp L t4name h
+  code_fp
+
 /-- The first part of `Verified`: from every state of the precondition,
 `forsSign` returns, keeping what the calling convention keeps, in a state of
 the postcondition. -/
@@ -306,7 +314,7 @@ theorem fors_correct (hP : FP p) (T : Thash4Impl p.family p.n) (t4name ln : Stri
   intro s hpre
   obtain ⟨pk, a16, hE⟩ := entry_of hpre
   obtain ⟨t, s', he, q⟩ := fors_wp hP hE T t4name ln
-  refine ⟨t, s', he, ⟨q.cs, q.sp⟩, ?_⟩
+  refine ⟨t, s', he, ⟨regs_fp q.cs (Exec.fp (forsSign_fp _ _ _ t4name ln T.fp) he), q.sp⟩, ?_⟩
   intro pk' a16' sk' henv' hsk'
   have henv := hE.env
   obtain ⟨rfl, rfl⟩ := env_unique henv henv'

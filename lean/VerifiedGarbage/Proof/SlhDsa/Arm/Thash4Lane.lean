@@ -62,9 +62,9 @@ end
 
 /-- Where the caller's registers are saved. -/
 def slots : List (Reg × Nat) :=
-  [(.r5, 712), (.r6, 716), (.r7, 720), (.r8, 724), (.r9, 728), (.r10, 732), (.r11, 736), (.lr, 740)]
+  [(.r5, 712), (.r6, 716), (.r7, 720), (.r8, 724), (.r9, 728), (.r10, 732), (.lr, 736)]
 
-theorem slots_ok : Spill.Slots 712 744 slots := by decide
+theorem slots_ok : Spill.Slots 712 740 slots := by decide
 
 variable {n : Nat} {σ : State}
 

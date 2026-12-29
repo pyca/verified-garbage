@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.Arm.SavedFp
 public import VerifiedGarbage.Proof.MlDsa.Arm.Sample.Sponge
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Arm.Contract
@@ -8,7 +9,7 @@ import VerifiedGarbage.Proof.Framework.Contract
 /-!
 # ML-DSA on 32-bit ARM: the sampling functions' prologue and epilogue
 
-The prologue (`pro`) saves our caller's `r4`–`r11` and `lr` in the working
+The prologue (`pro`) saves our caller's `r4`–`r10` and `lr` in the working
 space and sets up the layout: from what it leaves, `J0` holds (`pro_ok`, for
 any registers, and `pro_rn`, `pro_rb`, `pro_ball` for the three ways the
 functions call it). The epilogue (`epi`) restores them: with `Env`, the
@@ -33,7 +34,7 @@ open VG.Proof.MlDsa.Sample (coeffAddr coeff_contains Stored stored_snoc zw)
 
 /-! ## The prologue -/
 
-theorem savedRegs_preserved : ∀ i < 8, savedRegs.getD i .r4 ∈ preserved := by decide
+theorem savedRegs_preserved : ∀ i < 7, savedRegs.getD i .r4 ∈ preserved := by decide
 
 section
 variable {P : Sp} {σ : State} (hp : SpOk P σ)
@@ -140,16 +141,16 @@ end
 
 /-! ## The epilogue -/
 
-theorem preserved_saved : ∀ r ∈ preserved, r ≠ .lr → ∃ i < 8, savedRegs.getD i .r4 = r := by decide
+theorem preserved_saved : ∀ r ∈ preserved, r ≠ .lr → r ≠ .r11 → ∃ i < 7, savedRegs.getD i .r4 = r := by decide
 
 section
 variable {P : Sp} {σ : State} (hp : SpOk P σ)
 include hp
 
-/-- The epilogue: our caller's registers restored, `r0` and the memory
+/-- The epilogue: our caller's registers but `r11` restored, `r0` and the memory
 unchanged. -/
 theorem epi_ok {s : State} (he : Env P σ s) :
-    WP isa (.block epi) s fun s' => abiPreserved σ s' ∧ s'.mem = s.mem ∧ s'.gpr .r0 = s.gpr .r0 := by
+    WP isa (.block epi) s fun s' => restPreserved σ s' ∧ s'.mem = s.mem ∧ s'.gpr .r0 = s.gpr .r0 := by
   have fs := hp.fscr
   unfold epi
   rw [List.append_assoc, WP.block_append_iff]
@@ -172,18 +173,18 @@ theorem epi_ok {s : State} (he : Env P σ s) :
       runStep_some, runBlock_nil, ea]
     exact ⟨_, rfl, rfl⟩) fun s3 e3' => ?_
   subst e3'
-  refine ⟨⟨fun r hr => ?_, by rw [sp_setReg, h2.sp]; exact he.sp⟩, by rw [mem_setReg, h2.mem]; rfl, ?_⟩
+  refine ⟨⟨fun r hr hf => ?_, by rw [sp_setReg, h2.sp]; exact he.sp⟩, by rw [mem_setReg, h2.mem]; rfl, ?_⟩
   · by_cases e : r = .lr
     · subst e
       rw [gpr_setReg_self, h2.mem]; exact he.savlr
-    · obtain ⟨i, hi, rfl⟩ := preserved_saved r hr e
+    · obtain ⟨i, hi, rfl⟩ := preserved_saved r hr e hf
       rw [gpr_setReg_of_ne _ _ e]; exact h2.loaded i hi
   · rw [gpr_setReg_of_ne _ _ (by decide), h2.other .r0 (by decide), gpr_setReg_of_ne _ _ (by decide)]
 
 /-- The end of a sampling function that returns whether `j` (in `r2`) is 256. -/
 theorem retEpi_ok {s : State} (he : Env P σ s) {j : Nat} (hj : s.gpr .r2 = BitVec.ofNat 32 j) (hj' : j ≤ 256) :
     WP isa (.block (retJ ++ epi)) s fun s' =>
-      s'.gpr .r0 = (if j = 256 then 1 else 0) ∧ s'.mem = s.mem ∧ abiPreserved σ s' := by
+      s'.gpr .r0 = (if j = 256 then 1 else 0) ∧ s'.mem = s.mem ∧ restPreserved σ s' := by
   rw [WP.block_append_iff]
   refine WP.mono (Q := fun s1 => s1 = s.setReg .r0 (s.gpr .r2 >>> 8)) (by
     apply WP.of_runBlock
@@ -198,7 +199,7 @@ theorem retEpi_ok {s : State} (he : Env P σ s) {j : Nat} (hj : s.gpr .r2 = BitV
 
 /-- The end of a sampling function that returns nothing. -/
 theorem epi_ok' {s : State} (he : Env P σ s) :
-    WP isa (.block epi) s fun s' => s'.mem = s.mem ∧ abiPreserved σ s' :=
+    WP isa (.block epi) s fun s' => s'.mem = s.mem ∧ restPreserved σ s' :=
   WP.mono (epi_ok hp he) fun _ h => ⟨h.2.1, h.1⟩
 
 end

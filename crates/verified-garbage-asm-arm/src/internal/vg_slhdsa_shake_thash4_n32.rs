@@ -17,8 +17,7 @@ str r7, [r4, #720]
 str r8, [r4, #724]
 str r9, [r4, #728]
 str r10, [r4, #732]
-str r11, [r4, #736]
-str lr, [r4, #740]
+str lr, [r4, #736]
 mov r5, r0
 mov r6, r1
 mov r7, r2
@@ -461,8 +460,7 @@ ldr r7, [r4, #720]
 ldr r8, [r4, #724]
 ldr r9, [r4, #728]
 ldr r10, [r4, #732]
-ldr r11, [r4, #736]
-ldr lr, [r4, #740]
+ldr lr, [r4, #736]
 bx lr
 .p2align 6",
         vg_keccak_f1600 = sym crate::ed448::vg_keccak_f1600::vg_keccak_f1600,

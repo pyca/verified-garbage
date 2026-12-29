@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.Arm.SavedFp
 public import VerifiedGarbage.Proof.MlKem.Arm.Keccak
 public import VerifiedGarbage.Proof.MlKem.KPke
 public import VerifiedGarbage.Proof.MlKem.Arm.Reduce
@@ -808,7 +809,7 @@ theorem ret_val {n : Nat} (h : n ≤ 256) :
     omega_arith
 
 theorem end_ok {N : Nat} {s₀ s : State} (hp : Pre s₀) (h : LS N s₀ (Ls s₀ 280) s) :
-    WP isa (.block sampleEnd) s fun s' => (∀ r ∈ preserved, s'.gpr r = s₀.gpr r) ∧ s'.sp = s₀.sp ∧
+    WP isa (.block sampleEnd) s fun s' => (∀ r ∈ preserved, r ≠ .r11 → s'.gpr r = s₀.gpr r) ∧ s'.sp = s₀.sp ∧
       s'.gpr .r0 = (if (Ls s₀ 280).length = 256 then 1 else 0) ∧
       ∀ k < (Ls s₀ 280).length, coeffAt s'.mem (A s₀) k = BitVec.ofNat 32 ((Ls s₀ 280).getD k 0).val := by
   have fs := hp.fs
@@ -839,12 +840,12 @@ theorem end_ok {N : Nat} {s₀ s : State} (hp : Pre s₀) (h : LS N s₀ (Ls s�
       (∀ r, r ≠ .lr → s'.gpr r = s₂.gpr r) ∧ s'.mem = s₂.mem ∧ s'.sp = s₂.sp := by
     run_block [i12, ho, and_self, and_true]
     exact ⟨trivial, fun r hr => by simp [hr]⟩
-  refine WP.mono hl fun s' ⟨lr, rr, m, sp⟩ => ⟨fun r hr => ?_, ?_, ?_, fun k hk => ?_⟩
+  refine WP.mono hl fun s' ⟨lr, rr, m, sp⟩ => ⟨fun r hr hf => ?_, ?_, ?_, fun k hk => ?_⟩
   · by_cases e : r = .lr
     · subst e
       rw [lr, g3, hS hp (by decide), h₂.mem]; exact h₁.savlr
-    · have hs : ∀ r ∈ preserved, r ≠ .lr → ∃ i < 8, savedRegs.getD i .r4 = r := by decide
-      obtain ⟨i, hi, rfl⟩ := hs r hr e
+    · have hs : ∀ r ∈ preserved, r ≠ .lr → r ≠ .r11 → ∃ i < 7, savedRegs.getD i .r4 = r := by decide
+      obtain ⟨i, hi, rfl⟩ := hs r hr e hf
       rw [rr _ e]; exact h₂.loaded i hi
   · rw [sp, h₂.sp, h₁.sp]
   · rw [rr .r0 (by decide), h₂.other .r0 (by decide), r0, ret_val h.len]
@@ -884,6 +885,7 @@ theorem correct {s₀ : State} (hp : Pre s₀) :
     WP isa sampleNTT s₀ fun s => (∀ r ∈ preserved, s.gpr r = s₀.gpr r) ∧ s.sp = s₀.sp ∧
       s.gpr .r0 = (if (Ls s₀ 280).length = 256 then 1 else 0) ∧
       ∀ k < (Ls s₀ 280).length, coeffAt s.mem (A s₀) k = BitVec.ofNat 32 ((Ls s₀ 280).getD k 0).val := by
+  refine WP.preserved_fp (show noFp sampleNTT = true by lit_decide) ?_
   refine WP.seq (WP.mono (save_ok hp) fun s₁ h₁ => WP.seq ?_)
   refine WP.mono (try_ok hp (N := 168) (.inl rfl) h₁) fun s₂ h₂ => WP.seq ?_
   refine WP.mono (test_ok h₂) fun s₃ ⟨h₃, z⟩ => WP.seq ?_

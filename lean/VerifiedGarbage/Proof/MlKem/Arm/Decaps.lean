@@ -305,7 +305,7 @@ theorem setup_ok {K : KemLay} {s₀ : State} (hp : Pre K s₀) :
   obtain o1 : oSave + 32 < 4096 := by decide
   obtain o2 : oExtra < 4096 := by decide
   run_block [i872, i876, o1, o2]
-  obtain ne1 : ∀ i < 8, ∀ (m : Mem) (v : BitVec 32), (m.writeW ((lay s₀ K).A 0 872) v).readW
+  obtain ne1 : ∀ i < 7, ∀ (m : Mem) (v : BitVec 32), (m.writeW ((lay s₀ K).A 0 872) v).readW
       ((lay s₀ K).A 0 840 + BitVec.ofNat 64 (4 * i)) 32 = m.readW ((lay s₀ K).A 0 840 + BitVec.ofNat 64 (4 * i)) 32 :=
     fun i hi m v => Mem.readW_writeW_sep
       (by rw [Offset.add_ofNat_add_ofNat]; exact Offset.sep _ (by omega_using [hi]) (by omega_using [hi]) (by omega_using [])) (by ddecide)
@@ -1081,7 +1081,7 @@ theorem dd_of {K : KemLay} {s₀ s₂ s₃ : State} (hp : Pre K s₀) (h₂ : DE
     by rw [h₃.2.1, h₂.ctx.r7], by rw [h₃.2.2]; exact c₂⟩
 
 theorem correct {K : KemLay} {s₀ : State} (hp : Pre K s₀) :
-    WP isa K.decaps s₀ fun s => (∀ r ∈ preserved, s.gpr r = s₀.gpr r) ∧ s.sp = s₀.sp ∧
+    WP isa K.decaps s₀ fun s => (∀ r ∈ preserved, r ≠ .r11 → s.gpr r = s₀.gpr r) ∧ s.sp = s₀.sp ∧
       s.gpr .r0 = (if okEnc K.k (ρD K s₀) K.k then 1 else 0) ∧
       bytesAt s.mem (State.addr (pKey s₀)) 32 = if CT K s₀ = C2 K s₀ then K1 K s₀ else KB K s₀ := by
   obtain hL := lay_ok hp

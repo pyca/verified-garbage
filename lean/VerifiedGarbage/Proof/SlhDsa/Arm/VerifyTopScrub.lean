@@ -3,6 +3,8 @@ module
 -- separate module: SHAKE verification verified and as emitted, which only its registration files use
 
 public import VerifiedGarbage.Proof.Framework.MatchLen
+public import VerifiedGarbage.Proof.Framework.Arm.CodeFp
+meta import VerifiedGarbage.Proof.Framework.Arm.CodeFp
 public import VerifiedGarbage.Impl.SlhDsa.Arm.Fn
 public import VerifiedGarbage.Proof.Framework.Arm.FramedFlat
 public import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
@@ -53,12 +55,18 @@ open VG.Proof.SlhDsa.Arm.TopTaint (Set4)
 
 /-! ## SHAKE's body -/
 
+/-- The digest's hash does not write `r11`. -/
+theorem hashD_fp (p : Params) : noFp (Impl.SlhDsa.Arm.Shake.hashM' p
+    [.reg .r10, .scr Layout.oPkSeed, .scr Layout.oPkRoot] (.scr Layout.oDigest) p.m) = true := by
+  have : noFp Impl.MlKem.Arm.absorbCall = true := by lit_decide
+  code_fp
+
 /-- The body of `verify` (SHAKE). -/
 theorem body_ok {p : Params} (hp : VS p) (hd : encodable (BitVec.ofNat 32 p.d) = true) (hsh : p.family = .shake)
     {f : Impl.SlhDsa.Arm.Shake.Fns} (g : Impl.SlhDsa.Arm.Verify.VFns) (hF : VFnsOk p f)
     {σ s : State} (hK : VG p σ) (hsl : sigL σ = p.sigLen) (hs : Only12 σ s) :
     WP isa (Impl.SlhDsa.Arm.Verify.verifyBody p f g) s (BodyPost p σ) :=
-  bodyWith_ok hp hd g hF hK hsl hs fun _ c r => WP.mono (hash_ok hp.nv hsh hp.vp.m64 hK hsl c r)
+  bodyWith_ok hp hd g hF hK hsl hs (hashD_fp p) fun _ c r => WP.mono (hash_ok hp.nv hsh hp.vp.m64 hK hsl c r)
     fun _ ⟨a, b, d⟩ => ⟨a, b, d, by show (famOf p).Mid _ _; rw [famOf_shake hsh]; trivial⟩
 
 /-- `verify` (SHAKE) meets `vgK`. -/
