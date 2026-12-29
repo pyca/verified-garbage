@@ -440,7 +440,7 @@ def LI (p : Params) (stack : Nat) (σ : State) (S sig : Addr) (pk a sk M : List 
 
 /-- A pass of the leaves' loop. -/
 theorem leaves_step (hz : Wots4.Sz p) (T : Thash4Impl p.family p.n) {wc : Prog isa} (W : Wots4.WotsFn p T wc) (wn : String) {stack : Nat}
-    (hst : T.stack + 24 ≤ stack) (hs63 : stack < 2 ^ 63) (hhp : 2 ≤ p.hp) (hhp9 : p.hp ≤ 9)
+    (hst : T.stack + 24 ≤ stack) (hs63 : stack < 2 ^ 63) (hhp : 3 ≤ p.hp) (hhp9 : p.hp ≤ 9)
     {σ : State} {S sig : Addr} {pk a sk M : List Byte}
     (hR : Regions stack σ S [] ⟨sig, p.xmssSigLen⟩) (hidx : (σ.gpr .rsi).toNat < 2 ^ 32) :
     ∀ m s, LI p stack σ S sig pk a sk M m s →
@@ -461,7 +461,7 @@ theorem leaves_step (hz : Wots4.Sz p) (T : Thash4Impl p.family p.n) {wc : Prog i
 
 /-- The leaves' loop: `2^h′ / 4` groups of four. -/
 theorem leaves_ok (hz : Wots4.Sz p) (T : Thash4Impl p.family p.n) {wc : Prog isa} (W : Wots4.WotsFn p T wc) (wn : String) {stack : Nat}
-    (hst : T.stack + 24 ≤ stack) (hs63 : stack < 2 ^ 63) (hhp : 2 ≤ p.hp) (hhp9 : p.hp ≤ 9)
+    (hst : T.stack + 24 ≤ stack) (hs63 : stack < 2 ^ 63) (hhp : 3 ≤ p.hp) (hhp9 : p.hp ≤ 9)
     {σ : State} {S sig : Addr} {pk a sk M : List Byte}
     (hR : Regions stack σ S [] ⟨sig, p.xmssSigLen⟩) (hidx : (σ.gpr .rsi).toNat < 2 ^ 32)
     {u : State} (h0 : LInv p stack σ S sig pk a sk M 0 u) :

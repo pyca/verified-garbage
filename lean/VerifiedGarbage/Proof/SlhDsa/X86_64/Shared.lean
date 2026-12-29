@@ -4,7 +4,7 @@ public import VerifiedGarbage.Impl.SlhDsa.X86_64.Shared
 public import VerifiedGarbage.Proof.SlhDsa.X86_64.ScrubKeyGen
 public import VerifiedGarbage.Proof.Framework.X86_64.ForwardRegs
 public import VerifiedGarbage.Proof.Framework.X86_64.SlotCalls
-public import VerifiedGarbage.Proof.Framework.X86_64.FramedScrub
+public import VerifiedGarbage.Proof.Framework.X86_64.ScrubVclear
 import VerifiedGarbage.Proof.SlhDsa.X86_64.ScrubKeyGenLit
 import VerifiedGarbage.Proof.Framework.Lit
 meta import VerifiedGarbage.Proof.SlhDsa.X86_64.ScrubKeyGenLit
@@ -19,7 +19,7 @@ meta import VerifiedGarbage.Proof.Framework.X86_64.ScrubCall
 above the stack pointer on entry to the shared code (`slotC_slotted`), so
 what is verified of `c`, which calls `t` by name, is verified of the entry
 that calls the shared code with `t`'s address in its frame
-(`verifiedScrubbedSlottedR`).
+(`goVerifiedScrubbedSlottedRCall`).
 -/
 
 @[expose] public section
@@ -125,43 +125,6 @@ theorem frameCall_side {k n N b : Nat} {l : List Instr} {name : String} {body : 
 abbrev fnsOf {p : Params} (V : ShakeImpl p) (set : String) : Impl.SlhDsa.X86_64.Shake.Fns :=
   fnsShared p (t4Name p.n V.T.sfx) V.T.code V.wotsName V.wots set
 
-/-- `Abi.withFns` changes only what is public, which a frame record keeps. -/
-theorem frameAbi_fns (x : String) (xs : List String) : FrameAbi (abi.withFns (x :: xs)) :=
-  { scrubAbi_fns x xs with
-    wfIn := FrameAbi.plain.wfIn
-    pubIn := fun s₁ s₂ h => ⟨FrameAbi.plain.pubIn _ _ h.1, fun f hf => by
-      show (VG.X86_64.Framed.inner s₁).syms f = (VG.X86_64.Framed.inner s₂).syms f
-      rw [VG.X86_64.Framed.inner_syms, VG.X86_64.Framed.inner_syms]; exact h.2 f hf⟩
-    rdIn := FrameAbi.plain.rdIn
-    mono := FrameAbi.plain.mono }
-
-/-- `verifiedScrubbedSlottedR`'s function in a frame with a record. -/
-theorem framedSlottedR {lm : Nat} {sig : Sig} {pre : Curry (sig.words abi.ptrBits) (Mem → Prop)}
-    {post : sig.Post abi.ptrBits} {wa : Bool} {leak : Option (Curry (sig.words abi.ptrBits) (Mem → List Nat))}
-    {c c' : Prog isa} {name x : String} {xs : List String} {v : VecLevel} {rb k stack bytes j : Nat}
-    (hb : VerifiedScrubbed target
-      (Impl.Scrub.X86_64.scrubAll v rb (stack + bytes + 8) (Impl.ForwardCall.X86_64.forwardAt bytes j (x :: xs) name c') (lm := lm))
-      (sig.contract (abi.withFns (x :: xs)) pre post wa (stack + bytes + 8) leak) rb)
-    (hc : Slotted (slotOffs j (x :: xs)) 0 c c') (hsp : c'.all (fun i => !isa.writesSp i) = true)
-    (hside : calleeSide c k stack = true)
-    (hpost : PostOut (sig.contract (abi.withFns (x :: xs)) pre post wa (stack + bytes + 8) leak) rb)
-    (hsat : ∃ s, (sig.contract abi pre post wa (stack + bytes + 8 + 16) leak).pre s)
-    (hk : (sig.words abi.ptrBits).length ≤ 6) (h64 : stack + bytes + 8 + 24 ≤ 2 ^ 64) :
-    VerifiedScrubbed target
-      (Impl.Frame.X86_64.framed (Impl.Scrub.X86_64.scrubAll v rb (stack + bytes + 8)
-        (Impl.ForwardCall.X86_64.forwardAt bytes j (x :: xs) name c') (lm := lm)))
-      (sig.contract (abi.withFns (x :: xs)) pre post wa (stack + bytes + 8 + 16) leak) rb := by
-  simp only [calleeSide_eq, lvAll_eq, Bool.and_eq_true, decide_eq_true_eq, List.isEmpty_iff] at hside
-  obtain ⟨⟨hd, -⟩, hn⟩ := hside
-  refine framed_scrubKsS (A := abi.withFns (x :: xs)) hb hpost (forwardAt_spSafe hsp) ?_ (Nat.le_refl _) ?_
-    rfl rfl rfl (frameAbi_fns x xs) hsat hk h64
-  · simp only [Impl.ForwardCall.X86_64.forwardAt, Code.x86_64Depth, hc.depth, Instr.frameBytes]
-    exact Nat.le_trans (Nat.add_le_add_right (Nat.max_le.mpr ⟨Nat.zero_le _, Nat.add_le_add_right hd 8⟩) bytes)
-      (Nat.le_of_eq (Nat.add_right_comm stack 8 bytes))
-  · intro _ _ hp f hf
-    have := hc.inames hn f (by simpa [Impl.ForwardCall.X86_64.forwardAt, UpperLock.inames] using hf)
-    exact (show _ ∧ ∀ g ∈ x :: xs, _ from hp).2 f (by simpa [slotOffs, List.mem_map, Function.comp_def] using this)
-
 theorem keyGen_side {p : Params} (V : ShakeImpl p) (set : String) {a : Prog isa}
     (ha : stubCallee a VecLevel.sse.level ShakeImpl.room 48 = true)
     (hf : Fill V.T.level.level ShakeImpl.room a (Impl.SlhDsa.X86_64.Shake.keyGen p (fnsOf V set))) :
@@ -170,9 +133,9 @@ theorem keyGen_side {p : Params} (V : ShakeImpl p) (set : String) {a : Prog isa}
 
 theorem keyGen_scrubbed_of {p : Params} (hp : KeyGen.Shake6 p) (V : ShakeImpl p) (module name set : String)
     (hside : calleeSide (Impl.SlhDsa.X86_64.Shake.keyGen p (fnsOf V set)) V.T.level.level 48 = true) :
-    VerifiedScrubbed target (Impl.SlhDsa.X86_64.Shared.keyGen.body V.T.level p (fnsOf V set) set)
-      ((keyGenApi p module name).contract (X86_64.abi.withFns (shakeNames (fnsOf V set))) 184) 0 :=
-  verifiedScrubbedSlottedR (sig := keyGenSig p) (stack := 48) (bytes := 128) (j := 14) V.T.level
+    VerifiedScrubbed target (Impl.SlhDsa.X86_64.Shared.keyGen V.T.level p (fnsOf V set) set)
+      ((keyGenApi p module name).contract (X86_64.abi.withFns (shakeNames (fnsOf V set))) (184 + 16)) 0 :=
+  goVerifiedScrubbedSlottedRCall (sig := keyGenSig p) (stack := 48) (bytes := 128) (j := 14) V.T.level
     (KeyGen.keyGen_verified hp V.T rfl V.W (by have := V.T.stack_le; omega) (by decide))
     (slotShake_slotted _ 14 [] _) (KeyGen.spSafe_of_nosp (KeyGen.keyGen_nosp hp.sz V.T rfl V.W)) hside
     (by show 4 ≤ 6; decide) rfl (by simp only [List.length_cons, List.length_nil]; decide) (by decide)
@@ -197,7 +160,7 @@ theorem keyGen_scrubbed_of {p : Params} (hp : KeyGen.Shake6 p) (V : ShakeImpl p)
         show (Spec.Sha3.bytesAt m₂ sk p.skLen, Spec.Sha3.bytesAt m₂ pk p.pkLen) = _
         rw [KeyGen.bytesAt_of (Nat.le_refl _) hb.2.1, KeyGen.bytesAt_of (Nat.le_refl _) hb.2.2.1]
         exact h)
-    (KeyGen.keyGen_verified hp V.T (f := fnsOf V set) rfl V.W (stack := 184) (by have := V.T.stack_le; omega) (by decide)).2.2
+    (KeyGen.keyGen_verified hp V.T (f := fnsOf V set) rfl V.W (stack := 200) (by have := V.T.stack_le; omega) (by decide)).2.2
     (fun f hf vs m₁ m₂ hl _ hb _ => by
       obtain rfl := Option.some.inj hf
       match vs, hl with
@@ -222,42 +185,15 @@ theorem keyGen_sideAll {p : Params} (hp : KeyGen.Shake6 p) (V : ShakeImpl p) (se
   · exact keyGen_side V set (a := KeyGen.stub256s) (by lit_decide) (by fill_calls)
   · exact keyGen_side V set (a := KeyGen.stub256f) (by lit_decide) (by fill_calls)
 
-/-- Key generation's postcondition reads the memory on return only within the
-key buffers. -/
-theorem keyGen_postOut (p : Params) (x : String) (xs : List String) (stack : Nat) :
-    PostOut (keyGenContract p (abi.withFns (x :: xs)) stack) 0 := by
-  unfold keyGenContract
-  exact
-  PostOut.withFns (postOut_of_local_pre ScrubAbi.plain (fun vs m m₁ m₂ r hl _ hb h => by
-      match vs, hl with
-      | [seeds, sk, pk, sc], _ =>
-        simp only [keyGenSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
-          forall_eq, Elem.size, Nat.mul_one] at hb
-        show (Spec.Sha3.bytesAt m₂ sk p.skLen, Spec.Sha3.bytesAt m₂ pk p.pkLen) = _
-        rw [KeyGen.bytesAt_of (Nat.le_refl _) hb.2.1, KeyGen.bytesAt_of (Nat.le_refl _) hb.2.2.1]
-        exact h))
-
 theorem keyGen_scrubbed {p : Params} (hp : KeyGen.Shake6 p) (V : ShakeImpl p) (module name set : String) :
     VerifiedScrubbed target (Impl.SlhDsa.X86_64.Shared.keyGen V.T.level p (fnsOf V set) set)
-      ((keyGenApi p module name).contract (X86_64.abi.withFns (shakeNames (fnsOf V set))) (184 + 16)) 0 := by
-  have hb : VerifiedScrubbed target (Impl.SlhDsa.X86_64.Shared.keyGen.body V.T.level p (fnsOf V set) set)
-      (keyGenContract p (X86_64.abi.withFns (shakeNames (fnsOf V set))) 184) 0 :=
-    keyGen_scrubbed_of hp V module name set (keyGen_sideAll hp V set)
-  have ho := keyGen_postOut p (t4Name p.n V.T.sfx) [wotsSlotted V.wotsName] 184
-  have hs := (KeyGen.keyGen_verified hp V.T (f := fnsOf V set) rfl V.W (stack := 200) (by have := V.T.stack_le; omega)
-    (by decide)).2.2
-  show VerifiedScrubbed target _ (keyGenContract p (X86_64.abi.withFns (shakeNames (fnsOf V set))) (184 + 16)) 0
-  unfold keyGenContract at hb ho hs ⊢
-  unfold Impl.SlhDsa.X86_64.Shared.keyGen.body at hb
-  unfold Impl.SlhDsa.X86_64.Shared.keyGen
-  exact framedSlottedR (stack := 48) (bytes := 128) hb (slotShake_slotted _ 14 [] _)
-    ((slotShake_slotted _ 14 [] _).all (fun _ => rfl) (KeyGen.spSafe_of_nosp (KeyGen.keyGen_nosp hp.sz V.T rfl V.W)))
-    (keyGen_sideAll hp V set) ho hs (by show 4 ≤ 6; decide) (by decide)
+      ((keyGenApi p module name).contract (X86_64.abi.withFns (shakeNames (fnsOf V set))) (184 + 16)) 0 :=
+  keyGen_scrubbed_of hp V module name set (keyGen_sideAll hp V set)
 
 theorem keyGen_spSafe {p : Params} (hp : KeyGen.Shake6 p) (V : ShakeImpl p) (set : String) :
     (Impl.SlhDsa.X86_64.Shared.keyGen V.T.level p (fnsOf V set) set).all (fun i => !isa.writesSp i) = true := by
   unfold Impl.SlhDsa.X86_64.Shared.keyGen
-  exact VG.X86_64.Scrub.framed_spSafe (scrubKs_spSafe (forwardAt_spSafe ((slotShake_slotted _ 14 [] _).all (fun _ => rfl)
+  exact goFramed_spSafe (scrubKsCall_spSafe (forwardAt_spSafe ((slotShake_slotted _ 14 [] _).all (fun _ => rfl)
     (KeyGen.spSafe_of_nosp (KeyGen.keyGen_nosp hp.sz V.T rfl V.W)))))
 
 theorem keyGen128s_scrubbed (V : ShakeImpl shake_128s) :

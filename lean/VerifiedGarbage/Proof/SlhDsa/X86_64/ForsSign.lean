@@ -4,6 +4,7 @@ module
 
 public import VerifiedGarbage.Proof.SlhDsa.X86_64.ForsFront
 public import VerifiedGarbage.Proof.SlhDsa.X86_64.ForsMain
+import VerifiedGarbage.Proof.SlhDsa.X86_64.ZeroLoop
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
@@ -250,6 +251,9 @@ theorem FSet.facts {p : Params} (h : FSet p) :
   obtain ⟨h₁, h₂, h₃⟩ | ⟨h₁, h₂, h₃⟩ | ⟨h₁, h₂, h₃⟩ | ⟨h₁, h₂, h₃⟩ | ⟨h₁, h₂, h₃⟩ | ⟨h₁, h₂, h₃⟩ := h <;>
     (rw [h₁, h₂, h₃]; decide)
 
+theorem FSet.aT {p : Params} (h : FSet p) : p.a ≤ 9 ∨ 12 ≤ p.a := by
+  obtain ⟨-, ⟨-, h, -⟩ | ⟨-, h, -⟩ | ⟨-, h, -⟩ | ⟨-, h, -⟩ | ⟨-, h, -⟩ | ⟨-, h, -⟩⟩ := h <;> (rw [h]; decide)
+
 /-- What the prologue and the indices leave for the rest. -/
 structure Front (p : Params) (stack : Nat) (σ : State) (S SG : Addr) (t₀ : State) : Prop where
   M : MC p stack S SG t₀
@@ -306,7 +310,7 @@ theorem front_ok {p : Params} (hp : FSet p) {stack : Nat} {σ : State} {S SG : A
       · exact dS S (.inl (by omega_using [h'])) (by omega_using [hq]) (by omega_using [eF])
       · exact dS S (by omega_using [eV, h]) (by omega_using [hq]) (by omega_using [eV])
   have gx : ∀ g', g' ≠ .rax → g' ≠ .rcx → g' ≠ .rdx → g' ≠ .rsi → g' ≠ .r8 → u.gpr g' = t.gpr g' := g
-  refine ⟨⟨⟨hf, hn, ha6, ha14, hk1, hk35, by rw [gx _ (by decide) (by decide) (by decide) (by decide) (by decide), hbx],
+  refine ⟨⟨⟨hf, hn, ha6, ha14, hp.aT, hk1, hk35, by rw [gx _ (by decide) (by decide) (by decide) (by decide) (by decide), hbx],
     by rw [gx _ (by decide) (by decide) (by decide) (by decide) (by decide), P.r12]; exact hkp, by rw [w, P.wr]; exact hwS,
     by rw [w, P.wr, R.wr_eq, ← hL]; simp, by have := R.out_fit; rw [← hL]; exact this,
     by rw [← hsc]; exact R.scr_fit, by rw [gx _ (by decide) (by decide) (by decide) (by decide) (by decide), P.sp, ← hsc]; exact R.stk_scr,
@@ -577,14 +581,14 @@ theorem top_nosp : NoSp (topHeights L a name ln t4) := by
   refine Levels.nosp_seq ?_ (Levels.nosp_block ?_)
   · split
     · exact Levels.nosp_seq (Levels.nosp_block (by
-        simp [var, copyWords, Impl.SlhDsa.X86_64.Tree.setParams, List.all_flatMap, reduceClobbers, reduceDstOf]))
+        simp [var, Impl.SlhDsa.X86_64.Tree.setParams, reduceClobbers, reduceDstOf]))
         fun i hi => hL i hi
     · exact Levels.nosp_block rfl
   · rcases mulN_eq L.n with h | h <;> simp [h, var, copyWords, List.all_flatMap, reduceClobbers, reduceDstOf]
 
 theorem tree_nosp : NoSp (treeBody L a k name ln t4) := by
-  unfold treeBody
-  refine Levels.nosp_seq (Levels.nosp_block ?_) (Levels.nosp_seq (nosp_loop (sub_nosp L a name ln hT hL))
+  unfold treeBody treeHead
+  refine Levels.nosp_seq (Levels.nosp_seq (Levels.nosp_block ?_) (Levels.zeroLoop_nosp _)) (Levels.nosp_seq (nosp_loop (sub_nosp L a name ln hT hL))
     (Levels.nosp_seq (top_nosp L a name ln hL) (Levels.nosp_block ?_)))
   · simp [var, fidx, fidxR, reduceClobbers, reduceDstOf]
   · simp [var, reduceClobbers, reduceDstOf]
@@ -605,8 +609,9 @@ theorem fors_depth (L : Impl.SlhDsa.X86_64.Layout) (a k : Nat) (name ln : String
     (Impl.SlhDsa.X86_64.Fors.forsSign L a k name ln t4).depth = t4.depth + 2 := by
   have h₂ := Levels.levels_depth L name t4
   have h₃ : (Impl.SlhDsa.X86_64.Fors.front a k : Prog isa).depth = 0 := front_depth a k
-  unfold Impl.SlhDsa.X86_64.Fors.forsSign treeBody subtreeBody leafBody subtreeHeights topHeights pkFors
-  split <;> simp only [Impl.SlhDsa.X86_64.thashCall, Code.depth, h₂, h₃, Nat.zero_max, Nat.max_zero, Nat.max_self,
+  have h₄ : (Impl.SlhDsa.X86_64.zeroLoop .rsi ((a + 1) * L.n / 8) : Prog isa).depth = 0 := Levels.zeroLoop_depth _ _
+  unfold Impl.SlhDsa.X86_64.Fors.forsSign treeBody treeHead subtreeBody leafBody subtreeHeights topHeights pkFors
+  split <;> simp only [Impl.SlhDsa.X86_64.thashCall, Code.depth, h₂, h₃, h₄, Nat.zero_max, Nat.max_zero, Nat.max_self,
     Nat.max_eq_right (Nat.le_succ (t4.depth + 1)), Nat.max_eq_left (Nat.le_succ (t4.depth + 1))]
 
 /-- `forsSign`, from its precondition: an execution to its postcondition that

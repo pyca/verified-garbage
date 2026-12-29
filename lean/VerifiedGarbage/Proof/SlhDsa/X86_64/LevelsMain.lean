@@ -151,9 +151,9 @@ theorem levels_wp (T : Thash4Impl p.family p.n) (name : String) (hn : p.n = 16 �
   have hcap : no + (2 ^ h + 8) * p.n ≤ Layout.oSigTmp := by
     rcases hno' with rfl | rfl
     · have := hcN hno; rw [hcnt] at this; omega
-    · have := hcR hno; rw [hcnt] at this; omega
-  have hP3 : (2 ^ h + 3) * p.n ≤ (2 ^ h + 8) * p.n := Nat.mul_le_mul_right _ (by omega)
-  have hnoR : ∀ l ≤ (2 ^ h + 3) * p.n, Region.Sub ⟨at' S no, l⟩ ⟨at' S Layout.oN, 32 * Layout.nodeSlots⟩ ∨
+    · have := hcR hno; rw [hcnt] at this; rw [Nat.add_mul]; omega
+  have hP3 : 2 ^ h * p.n ≤ (2 ^ h + 8) * p.n := Nat.mul_le_mul_right _ (by omega)
+  have hnoR : ∀ l ≤ 2 ^ h * p.n, Region.Sub ⟨at' S no, l⟩ ⟨at' S Layout.oN, 32 * Layout.nodeSlots⟩ ∨
       Region.Sub ⟨at' S no, l⟩ ⟨at' S Layout.oRoots, 1024⟩ := fun l hl => by
     rcases hno' with rfl | rfl
     · have := hcN hno; rw [hcnt] at this
@@ -230,7 +230,7 @@ theorem levels_wp (T : Thash4Impl p.family p.n) (name : String) (hn : p.n = 16 �
     · have hsc : Region.Sub ⟨S, Layout.oSigTmp⟩ ⟨S, scratchLen⟩ := by
         have hs := Offset.sub_base S (d := 0) (n := Layout.oSigTmp) (k := scratchLen) (by rw [eT]; decide)
         rwa [← scr0 S] at hs
-      exact hR.ret_scr.sub_right fun x h' => hsc x (levelsChanges_low hn32 S hcap r hr x h')
+      exact hR.ret_scr.sub_right fun x h' => hsc x (levelsChanges_low hn32 S (Nat.le_trans (Nat.add_le_add_left hP3 _) hcap) r hr x h')
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl
       · exact hR.ret_out

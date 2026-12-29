@@ -87,7 +87,7 @@ theorem call_after {p : Params} (hz : Wots4.Sz p) (hh : XmssTree.Hps p.hp) (T : 
     {wc : Prog isa} (W : Wots4.WotsFn p T wc) (t4name wn ln xn : String) {stack : Nat} (hst : T.stack + 32 ≤ stack) (hs63 : stack < 2 ^ 63)
     {σ : State} {S X : Addr} (hK : KG p stack σ) (hS : σ.gpr .rcx = S) {u : State} (hu : KPro p σ S X u) :
     WP isa (.call xn (Impl.SlhDsa.X86_64.Xmss.xmssTree (Wots4.L p) p.hp t4name wn ln wc T.code)) u (After σ S) := by
-  have hhp : 2 ≤ p.hp := by rcases hh with h | h | h | h <;> omega
+  have hhp : 3 ≤ p.hp := by rcases hh with h | h | h | h <;> omega
   have hhp9 : p.hp ≤ 9 := by rcases hh with h | h | h | h <;> omega
   obtain ⟨hpre, hc, hw⟩ := call_pre hz hh (by omega) hs63 hK hS hu
   exact XmssTree.xmsscall_ok hz T W t4name wn ln xn (stack := stack - 8) (by omega) (by omega) hhp hhp9 hpre hc hw

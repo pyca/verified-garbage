@@ -368,7 +368,7 @@ theorem subH_call (T : Thash4Impl p.family p.n) (name ln : String) (hn : p.n = 1
     (hf : FamOk p) {stack : Nat} (hst : T.stack + 24 ≤ stack) (hs63 : stack < 2 ^ 63)
     {S SG AU sp : Addr} {L dA U2 V4 idx : Nat} {pkSeed a16 : List Byte} {u u₁ : State}
     (H : SubHH p stack S SG AU sp L dA U2 V4 idx pkSeed a16 u)
-    (B : LB p.n S u u₁ (2 ^ s p.a) 0 (AU + BitVec.ofNat 64 p.n) (BitVec.ofNat 64 U2) (BitVec.ofNat 64 (V4 + U2))
+    (B : LB Layout.oN S u u₁ (2 ^ s p.a) 0 (AU + BitVec.ofNat 64 p.n) (BitVec.ofNat 64 U2) (BitVec.ofNat 64 (V4 + U2))
       (BitVec.ofNat 64 3) (u.gpr .r12)) :
     (levelsContract p (stack - 8)).pre
         (u₁.callEntry.withRegions [] [⟨S, scratchLen⟩, ⟨AU + BitVec.ofNat 64 p.n, s p.a * p.n⟩]) ∧
@@ -414,11 +414,11 @@ theorem subH_call (T : Thash4Impl p.family p.n) (name ln : String) (hn : p.n = 1
   have hAs : Region.Disjoint ⟨AU + BitVec.ofNat 64 p.n, s p.a * p.n⟩ (below (u₁.gpr .rsp) stack) := by
     rw [hsp₁]; exact H.Gs.sub_left hsubA
   obtain ⟨hpre, hc, hw⟩ := lcall_pre T hn hst hs63 (h := s p.a) (z₀ := 0) (L := L) (d := dA + p.n)
-    B.rdi B.rsi B.rdx B.rcx B.r8 hr9 (by omega_using [hs6]) (by omega_using [hs9]) hcnt
+    B.rdi B.rsi B.rdx B.rcx B.r8 hr9 (by omega_using [hs6]) (by omega_using [hs9]) (.inl ⟨rfl, hcnt⟩)
     (by rw [B.wr]; exact H.w) (by rw [B.wr]; exact H.wG) hAU' (by omega_using [H.hdA]) H.fit hstk₁ hAf
     (H.Gd.sub_left hsubA) hAs hE₁ hvA
   refine ⟨hpre, hc, hw, lcall_ok T name ln hn hf hst hs63 (h := s p.a) (z₀ := 0) (L := L) (d := dA + p.n)
-    B.rdi B.rsi B.rdx B.rcx B.r8 hr9 (by omega_using [hs6]) (by omega_using [hs9]) hcnt
+    B.rdi B.rsi B.rdx B.rcx B.r8 hr9 (by omega_using [hs6]) (by omega_using [hs9]) (.inl ⟨rfl, hcnt⟩)
     (by rw [B.wr]; exact H.w) (by rw [B.wr]; exact H.wG) hAU' (by omega_using [H.hdA]) H.fit hstk₁ hAf
     (H.Gd.sub_left hsubA) hAs hE₁ hvA fun v' fx _ _ _ fr => ⟨?_, ?_, ?_⟩⟩
   · rw [fx.cs _ (by simp [calleeSaved]), B.gpr _ (by decide) (by decide) (by decide) (by decide) (by decide)
@@ -437,7 +437,7 @@ theorem subH_call (T : Thash4Impl p.family p.n) (name ln : String) (hn : p.n = 1
       · exact dS S (.inr (by omega_using [])) (by omega_using [hj]) (by decide)
       · exact dS S (.inl (by rw [show Layout.oFrame 4 = 2912 from rfl]; omega_using [hj])) (by omega_using [hj]) (by decide)
       · exact dS S (.inl (by rw [show Layout.oN = 12640 from rfl]; omega_using [hj])) (by omega_using [hj])
-          (by rw [show Layout.oN = 12640 from rfl]; rw [show Layout.nodeSlots = 520 from rfl] at hcnt; omega_using [hcnt])
+          (by rw [show Layout.oN = 12640 from rfl]; rw [show Layout.nodeSlots = 520 from rfl, Nat.add_mul] at hcnt; omega_using [hcnt])
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl
       · exact dqlow (H.Gd.sub_left hsubA) (by omega_using [hj])
@@ -450,7 +450,7 @@ theorem subH_ct (hp : FSet p) (T : Thash4Impl p.family p.n) (name ln : String) {
   obtain ⟨hf, hn, -, -, -, -, -, -⟩ := hp.facts
   have hp6 : P6 p := hp.2
   let B : Nat → List Byte → List Byte → State → Prop := fun idx pk a y => ∃ x, SubHH p stack S SG AU sp L dA U2 V4 idx pk a x ∧
-    LB p.n S x y (2 ^ s p.a) 0 (AU + BitVec.ofNat 64 p.n) (BitVec.ofNat 64 U2) (BitVec.ofNat 64 (V4 + U2))
+    LB Layout.oN S x y (2 ^ s p.a) 0 (AU + BitVec.ofNat 64 p.n) (BitVec.ofNat 64 U2) (BitVec.ofNat 64 (V4 + U2))
       (BitVec.ofNat 64 3) (x.gpr .r12)
   have sB : ∀ {idx pk a} (x : State), SubHH p stack S SG AU sp L dA U2 V4 idx pk a x →
       WP isa (.block (([.mov .r10 (.mem (var 1)), .alu .add .r10 (.imm (BitVec.ofNat 32 (⟨p.n, p.len⟩ : Layout).n)),
@@ -633,7 +633,7 @@ abbrev topW (p : Params) (S AU : Addr) : List Region :=
 structure TopMid (p : Params) (stack : Nat) (T : Thash4Impl p.family p.n) (name ln : String) (S AU sp : Addr) (tt : Nat)
     (u : State) : Prop where
   rdi : u.gpr .rdi = S
-  rsi : u.gpr .rsi = at' S Layout.oN
+  rsi : u.gpr .rsi = at' S Layout.oRoots
   rdx : u.gpr .rdx = BitVec.ofNat 64 (2 ^ (p.a - s p.a))
   rcx : u.gpr .rcx = BitVec.ofNat 64 (s p.a)
   r8 : u.gpr .r8 = AU + BitVec.ofNat 64 (p.n + s p.a * p.n)
@@ -649,12 +649,10 @@ theorem top_mid (T : Thash4Impl p.family p.n) (name ln : String) {stack : Nat} (
     (C : SC p stack S SG AU L dA tt idx t₀) (hc : s p.a < p.a) {t : State}
     (hI : ST p stack S AU pkSeed a16 skSeed (t₀.gpr .r12).toNat tt idx t₀ (2 ^ (p.a - s p.a)) t)
     (h0 : t.mem.readW (at' S (Layout.oVar 2 0)) 64 = BitVec.ofNat 64 tt) :
-    WP isa (.block (copyWords .rbx Layout.oN .rbx Layout.oRoots
-        (2 ^ (p.a - s p.a) * (⟨p.n, p.len⟩ : Layout).n / 8) ++
-      ([.mov .r10 (.mem (var 1)), .alu .add .r10 (.imm (BitVec.ofNat 32 ((⟨p.n, p.len⟩ : Layout).n +
+    WP isa (.block (([.mov .r10 (.mem (var 1)), .alu .add .r10 (.imm (BitVec.ofNat 32 ((⟨p.n, p.len⟩ : Layout).n +
         s p.a * (⟨p.n, p.len⟩ : Layout).n)))] : List Instr) ++
       Impl.SlhDsa.X86_64.Tree.setParams (.imm 0) (.mem (var 4)) (.imm 3) (.reg .r12) ++
-      ([.mov .rdi (.reg .rbx), .mov .rsi (.reg .rbx), .alu .add .rsi (.imm (BitVec.ofNat 32 Layout.oN)),
+      ([.mov .rdi (.reg .rbx), .mov .rsi (.reg .rbx), .alu .add .rsi (.imm (BitVec.ofNat 32 Layout.oRoots)),
         .mov32 .rdx (.imm (BitVec.ofNat 32 (2 ^ (p.a - s p.a)))), .mov32 .rcx (.imm (BitVec.ofNat 32 (s p.a))),
         .mov .r8 (.reg .r10), .mov .r9 (.reg .r13)] : List Instr))) t (TopMid p stack T name ln S AU (t₀.gpr .rsp) tt) := by
   have hn := C.hn
@@ -670,39 +668,19 @@ theorem top_mid (T : Thash4Impl p.family p.n) (name ln : String) {stack : Nat} (
     calc 2 ^ (p.a - s p.a) ≤ 2 ^ 5 := Nat.pow_le_pow_right (by decide) has
       _ = 32 := rfl
   have hUn : 2 ^ (p.a - s p.a) * p.n ≤ 1024 := by have := Nat.mul_le_mul h2U hn32; omega_using [this]
-  have h8 : 8 ∣ p.n := by omega_using [hn]
-  have e8 : 8 * (2 ^ (p.a - s p.a) * p.n / 8) = 2 ^ (p.a - s p.a) * p.n :=
-    Nat.mul_div_cancel' (Nat.dvd_mul_left_of_dvd h8 _)
-  have eN : Layout.oN = 12640 := rfl
   have eR : Layout.oRoots = 29280 := rfl
-  refine WP.block_append (WP.block_append (WP.block_append
-    (WP.mono_mx (by simpa [Code.allInstrs_eq, instrs] using
-        (copyWords_nm .rbx Layout.oN .rbx Layout.oRoots (2 ^ (p.a - s p.a) * p.n / 8)))
-      (Levels.copy_ok (S := S) (a := 0) (b := 0) (d₁ := Layout.oRoots) (d₂ := Layout.oN) (by decide) (by decide)
-        (2 ^ (p.a - s p.a) * p.n / 8) t (by rw [hbx]; exact Levels.scr0 S) (by rw [hbx]; exact Levels.scr0 S) hw
-        (by rw [e8, eR]; omega_using [hUn]) (by rw [e8, eN]; omega_using [hUn]) (by rw [e8, eN, eR]; omega_using [hUn]))
-      fun u₁ ⟨g₁, _, w₁, _, f₁⟩ _ => ?_)))
-  rw [e8, Nat.zero_add] at f₁
-  have kc : ∀ q, q < 2 ^ 16 → (q < Layout.oN ∨ Layout.oN + 2 ^ (p.a - s p.a) * p.n ≤ q) →
-      u₁.mem (at' S q) = t.mem (at' S q) := fun q hq h => keepS f₁ fun r hr => by
-    simp only [List.mem_singleton] at hr; subst hr
-    exact dS S (by omega_using [h]) (by omega_using [hq]) (by rw [eN]; omega_using [hUn])
-  have kcw : ∀ i, i < 9 → u₁.mem.readW (at' S (Layout.oVar 2 i)) 64 = t.mem.readW (at' S (Layout.oVar 2 i)) 64 :=
-    fun i hi => Mem.readW_congr fun j hj => by
-      rw [Levels.add_add, oVar2]; exact kc _ (by omega_using [hi, hj]) (.inl (by rw [eN]; omega_using [hi, hj]))
-  have hbx₁ : u₁.gpr .rbx = S := by rw [g₁ _ (by decide), hbx]
-  have hw₁ : (⟨S, 2 ^ 16⟩ : Region) ∈ u₁.wr := by rw [w₁]; exact hw
-  refine WP.block_append_iff.mp (WP.block_append_iff.mp (WP.mono (topB_ok hn C.a14 (V4 := tt * 2 ^ p.a) (AU := AU)
-    hbx₁ hw₁ (by rw [kcw 1 (by decide), hI.v1]) (by rw [kcw 4 (by decide), hI.v4])) fun u₂ B => ?_))
+  have hc3 : 3 ≤ p.a - s p.a := by
+    have := C.aT; have h9 : s p.a ≤ 9 := Nat.min_le_right _ _; have h' : p.a ≤ 9 → s p.a = p.a := Nat.min_eq_left
+    omega_using [hc, h9, h', this]
+  refine (WP.mono (topB_ok hn C.a14 (V4 := tt * 2 ^ p.a) (AU := AU)
+    hbx hw hI.v1 hI.v4) fun u₂ B => ?_)
   have hsp₂ : u₂.gpr .rsp = t₀.gpr .rsp := by
-    rw [B.gpr _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide),
-      g₁ _ (by decide), hsp]
-  have kB : ∀ q, q < 2 ^ 16 → (q < 3000 ∨ 3032 ≤ q) → u₂.mem (at' S q) = u₁.mem (at' S q) := fun q hq h =>
+    rw [B.gpr _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hsp]
+  have kB : ∀ q, q < 2 ^ 16 → (q < 3000 ∨ 3032 ≤ q) → u₂.mem (at' S q) = t.mem (at' S q) := fun q hq h =>
     keepS B.frame fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
       exact dS S (by rw [oVar4]; omega_using [h]) (by omega_using [hq]) (by rw [oVar4]; omega_using [])
-  have hE₂ : Env p u₂.mem S pkSeed a16 := env_bytes hn32 (env_bytes hn32 hI.env fun q hq => kc q
-    (by simp only [EnvB] at hq; omega_using [hq]) (.inl (by simp only [EnvB] at hq; rw [eN]; omega_using [hq])))
+  have hE₂ : Env p u₂.mem S pkSeed a16 := env_bytes hn32 hI.env
     fun q hq => kB q (by simp only [EnvB] at hq; omega_using [hq]) (by simp only [EnvB] at hq; omega_using [hq])
   have has1 : (p.a - s p.a) * p.n + s p.a * p.n = p.a * p.n := by rw [← Nat.add_mul, Nat.sub_add_cancel hsa]
   have hAU' : AU + BitVec.ofNat 64 (p.n + s p.a * p.n) = SG + BitVec.ofNat 64 (dA + (p.n + s p.a * p.n)) := by
@@ -716,14 +694,10 @@ theorem top_mid (T : Thash4Impl p.family p.n) (name ln : String) {stack : Nat} (
   have h2a : 2 ^ p.a ≤ 2 ^ 14 := Nat.pow_le_pow_right (by decide) C.a14
   have hpos : 1 ≤ (p.a - s p.a) * p.n := Nat.mul_pos (by omega_using [hc]) (by omega_using [hn])
   have hr9 : (u₂.gpr .r9).toNat < 2 ^ 32 := by
-    rw [B.r9, g₁ _ (by decide), hI.fix.cs _ (by simp [calleeSaved]), C.r13, ht idx (by omega_using [C.idx, h2a])]
+    rw [B.r9, hI.fix.cs _ (by simp [calleeSaved]), C.r13, ht idx (by omega_using [C.idx, h2a])]
     omega_using [C.idx, h2a]
-  have hcnt : (2 ^ (p.a - s p.a) + 8) * p.n ≤ 32 * Layout.nodeSlots := by
-    rw [show Layout.nodeSlots = 520 from rfl]
-    have := Nat.mul_le_mul (show 2 ^ (p.a - s p.a) + 8 ≤ 40 by omega_using [h2U]) hn32
-    omega_using [this]
-  have hwS : (⟨S, 2 ^ 16⟩ : Region) ∈ u₂.wr := by rw [B.wr, w₁, hI.fix.wr]; exact C.w
-  have hwG : (⟨SG, L⟩ : Region) ∈ u₂.wr := by rw [B.wr, w₁, hI.fix.wr]; exact C.wG
+  have hwS : (⟨S, 2 ^ 16⟩ : Region) ∈ u₂.wr := by rw [B.wr, hI.fix.wr]; exact C.w
+  have hwG : (⟨SG, L⟩ : Region) ∈ u₂.wr := by rw [B.wr, hI.fix.wr]; exact C.wG
   have hstk₂ : (below (u₂.gpr .rsp) stack).Disjoint ⟨S, 2 ^ 16⟩ := by rw [hsp₂]; exact C.stk
   have hAf : (AU + BitVec.ofNat 64 (p.n + s p.a * p.n)).toNat + (p.a - s p.a) * p.n ≤ 2 ^ 64 := by
     rw [hAU', Levels.toNat_at (by have := C.Gf; omega_using [this, hdAn, han, has1, hpos])]
@@ -736,20 +710,18 @@ theorem top_mid (T : Thash4Impl p.family p.n) (name ln : String) {stack : Nat} (
     · rw [B.v5]; decide
     · rw [B.v6, ht _ hV4]; exact hV4
     · rw [B.v7]; decide
-    · rw [B.v8, g₁ _ (by decide), hI.fix.cs _ (by simp [calleeSaved])]; exact C.kp
+    · rw [B.v8, hI.fix.cs _ (by simp [calleeSaved])]; exact C.kp
   obtain ⟨hpre, hc₁, hc₂⟩ := lcall_pre T hn hst hs63 (h := p.a - s p.a) (z₀ := s p.a) (L := L)
-    (d := dA + (p.n + s p.a * p.n)) B.rdi B.rsi B.rdx B.rcx B.r8 hr9 (by omega_using [hc]) (by omega_using [hsa, C.a14])
-    hcnt hwS hwG hAU' (by omega_using [hdAn, han, has1]) C.fit hstk₂ hAf (C.Gd.sub_left hsubA) hAs hE₂ hvA
+    (d := dA + (p.n + s p.a * p.n)) B.rdi B.rsi B.rdx B.rcx B.r8 hr9 hc3 (by omega_using [hsa, C.a14])
+    (.inr ⟨rfl, hUn⟩) hwS hwG hAU' (by omega_using [hdAn, han, has1]) C.fit hstk₂ hAf (C.Gd.sub_left hsubA) hAs hE₂ hvA
   refine ⟨B.rdi, B.rsi, B.rdx, B.rcx, B.r8, hsp₂, hpre, hc₁, hc₂,
     lcall_ok T name ln hn C.hf hst hs63 (h := p.a - s p.a) (z₀ := s p.a) (L := L)
-    (d := dA + (p.n + s p.a * p.n)) B.rdi B.rsi B.rdx B.rcx B.r8 hr9 (by omega_using [hc]) (by omega_using [hsa, C.a14])
-    hcnt hwS hwG hAU' (by omega_using [hdAn, han, has1]) C.fit hstk₂ hAf (C.Gd.sub_left hsubA) hAs hE₂ hvA
+    (d := dA + (p.n + s p.a * p.n)) B.rdi B.rsi B.rdx B.rcx B.r8 hr9 hc3 (by omega_using [hsa, C.a14])
+    (.inr ⟨rfl, hUn⟩) hwS hwG hAU' (by omega_using [hdAn, han, has1]) C.fit hstk₂ hAf (C.Gd.sub_left hsubA) hAs hE₂ hvA
     fun v' fx _ _ _ fr => ⟨?_, by rw [fx.wr]; exact hwS, ?_⟩⟩
   · rw [fx.cs _ (by simp [calleeSaved]), B.gpr _ (by decide) (by decide) (by decide) (by decide) (by decide)
-      (by decide) (by decide) (by decide), hbx₁]
-  · have hcnt' : Layout.oN + (2 ^ (p.a - s p.a) + 8) * p.n ≤ 31648 := by
-      rw [show Layout.nodeSlots = 520 from rfl] at hcnt; rw [eN]; omega_using [hcnt]
-    rw [← h0, ← kcw 0 (by decide), oVar2]
+      (by decide) (by decide) (by decide), hbx]
+  · rw [← h0, oVar2]
     refine Mem.readW_congr fun j hj => ?_
     rw [Levels.add_add, ← kB (2704 + 8 * 0 + j) (by omega_using [hj]) (by omega_using [hj])]
     refine keepS fr fun r hr => ?_
@@ -761,7 +733,7 @@ theorem top_mid (T : Thash4Impl p.family p.n) (name ln : String) {stack : Nat} (
       · exact Offset.disjoint_base S (by omega_using []) (by omega_using [hj])
       · exact dS S (.inr (by omega_using [])) (by omega_using [hj]) (by decide)
       · exact dS S (.inl (by rw [show Layout.oFrame 4 = 2912 from rfl]; omega_using [hj])) (by omega_using [hj]) (by decide)
-      · exact dS S (.inl (by rw [eN]; omega_using [hj])) (by omega_using [hj]) (by omega_using [hcnt'])
+      · exact dS S (.inl (by rw [eR]; omega_using [hj])) (by omega_using [hj]) (by rw [eR]; omega_using [hUn])
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl
       · exact dqlow (C.Gd.sub_left hsubA) (by omega_using [hj])
@@ -857,9 +829,7 @@ theorem b1_ct (hp : P6 p) {S AU : Addr} {tt : Nat} (htt : tt < 40) {A₁ A₂ : 
       a.mem.readW (at' S (Layout.oVar 2 0)) 64 = BitVec.ofNat 64 tt ∧ a.mem.readW (at' S (Layout.oVar 2 1)) 64 = AU)
     (h₂ : ∀ a, A₂ a → a.gpr .rbx = S ∧ (⟨S, 2 ^ 16⟩ : Region) ∈ a.wr ∧
       a.mem.readW (at' S (Layout.oVar 2 0)) 64 = BitVec.ofNat 64 tt ∧ a.mem.readW (at' S (Layout.oVar 2 1)) 64 = AU) :
-    RelCT isa (fun a b => A₁ a ∧ A₂ b) (.block (([.mov .rax (.mem (var 0)), .mov .r13 (.mem fidx), .mov .rsi (.mem (var 1)),
-      .mov32 .rax (.imm 0)] : List Instr) ++ (List.range ((p.a + 1) * (⟨p.n, p.len⟩ : Layout).n / 8)).map
-        (fun w => .store (Impl.Sha3.X86_64.at_ .rsi (8 * w)) .rax) ++ ([.store (var 2) .rax] : List Instr)))
+    RelCT isa (fun a b => A₁ a ∧ A₂ b) (treeHead ⟨p.n, p.len⟩ p.a)
       fun _ _ => True := by
   let B : State → Prop := fun x => x.gpr .rbx = S ∧ (⟨S, 2 ^ 16⟩ : Region) ∈ x.wr ∧ x.gpr .rax = BitVec.ofNat 64 tt ∧
     x.mem.readW (at' S (Layout.oVar 2 1)) 64 = AU
@@ -871,21 +841,33 @@ theorem b1_ct (hp : P6 p) {S AU : Addr} {tt : Nat} (htt : tt < 40) {A₁ A₂ : 
         ⟨by rw [e.other _ (by decide), (h a ha).1], by rw [e.wr]; exact (h a ha).2.1, by rw [e.gpr, (h a ha).2.2.1],
           by rw [e.mem]; exact (h a ha).2.2.2⟩
   have w₂ : ∀ x, B x → WP isa (.block [.mov .r13 (.mem fidx), .mov .rsi (.mem (var 1))]) x
-      fun y => y.gpr .rbx = S ∧ y.gpr .rsi = AU := fun x ⟨hb, hw, ha, hv⟩ =>
+      fun y => y.gpr .rbx = S ∧ (⟨S, 2 ^ 16⟩ : Region) ∈ y.wr ∧ y.gpr .rsi = AU := fun x ⟨hb, hw, ha, hv⟩ =>
     Proof.Sha3.X86_64.wp_movm (a := at' S (Layout.oFidx + 8 * tt)) (ea_fidx x hb ha)
       (Levels.in_scr' hw (by rw [show Layout.oFidx = 31328 from rfl]; omega_using [htt])) fun y e =>
     Proof.Sha3.X86_64.wp_movm (a := at' S (Layout.oVar 2 1)) (by rw [var, Proof.Sha3.X86_64.ea_at, e.other _ (by decide), hb])
       (by rw [e.rd, e.wr]; exact Levels.in_scr' hw (by rw [oVar2]; omega_using [])) fun z e' => WP.block_nil
-        ⟨by rw [e'.other _ (by decide), e.other _ (by decide), hb], by rw [e'.gpr, e.mem, hv]⟩
+        ⟨by rw [e'.other _ (by decide), e.other _ (by decide), hb], by rw [e'.wr, e.wr]; exact hw, by rw [e'.gpr, e.mem, hv]⟩
+  have w₃ : ∀ y : State, y.gpr .rbx = S ∧ (⟨S, 2 ^ 16⟩ : Region) ∈ y.wr ∧ y.gpr .rsi = AU →
+      WP isa (.block [.mov32 .rax (.imm 0), .store (var 2) .rax]) y fun z => z.gpr .rsi = AU := fun y ⟨hb, hw, hs⟩ =>
+    Proof.Sha3.X86_64.wp_mov32i fun z e =>
+    Proof.Sha3.X86_64.wp_store (a := at' S (Layout.oVar 2 2)) (by rw [var, Proof.Sha3.X86_64.ea_at, e.other _ (by decide), hb])
+      (by rw [e.wr]; exact Levels.in_scr hw (by rw [oVar2]; omega_using [])) fun v g _ _ _ => WP.block_nil
+        (by rw [g, e.other _ (by decide), hs])
+  have wh : ∀ (A : State → Prop), (∀ a, A a → a.gpr .rbx = S ∧ (⟨S, 2 ^ 16⟩ : Region) ∈ a.wr ∧
+      a.mem.readW (at' S (Layout.oVar 2 0)) 64 = BitVec.ofNat 64 tt ∧ a.mem.readW (at' S (Layout.oVar 2 1)) 64 = AU) →
+      ∀ a, A a → WP isa (.block (([.mov .rax (.mem (var 0))] : List Instr) ++ (([.mov .r13 (.mem fidx),
+        .mov .rsi (.mem (var 1))] : List Instr) ++ ([.mov32 .rax (.imm 0), .store (var 2) .rax] : List Instr)))) a
+        fun z => z.gpr .rsi = AU := fun A h a ha =>
+    WP.block_append (WP.mono (w₁ A h a ha) fun x hx => WP.block_append (WP.mono (w₂ x hx) w₃))
+  unfold treeHead
+  refine Levels.relSeq ?_ (wh A₁ h₁) (wh A₂ h₂) (ct_zeroSig hp fun x y ⟨hx, hy⟩ r hr => by
+    simp only [List.mem_singleton] at hr; subst hr; rw [hx, hy])
   refine RelCT.block_append (l₁ := ([.mov .rax (.mem (var 0))] : List Instr)) (Levels.relSeq (B₁ := B) (B₂ := B)
     (ct_load .rax 0 fun x y ⟨hx, hy⟩ r hr => by
       simp only [List.mem_singleton] at hr; subst hr; rw [(h₁ x hx).1, (h₂ y hy).1]) (w₁ A₁ h₁) (w₁ A₂ h₂) ?_)
   refine RelCT.block_append (l₁ := ([.mov .r13 (.mem fidx), .mov .rsi (.mem (var 1))] : List Instr)) (Levels.relSeq
-    (ct_fidx fun x y ⟨hx, hy⟩ r hr => ?_) w₂ w₂ (ct_zeroSig hp fun x y ⟨hx, hy⟩ r hr => ?_))
-  · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl
-    · rw [hx.1, hy.1]
-    · rw [hx.2, hy.2]
+    (ct_fidx fun x y ⟨hx, hy⟩ r hr => ?_) w₂ w₂ (ct_zero2 fun x y ⟨hx, hy⟩ r hr => by
+      simp only [List.mem_singleton] at hr; subst hr; rw [hx.1, hy.1]))
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl
     · rw [hx.1, hy.1]
@@ -905,9 +887,7 @@ structure TreeA (p : Params) (stack : Nat) (S SG : Addr) (pkSeed a16 skSeed : Li
 theorem tree_s1 {stack : Nat} {S SG : Addr} {pkSeed a16 skSeed : List Byte} {ix : Nat → Nat} {t₀ : State}
     (M : MC p stack S SG t₀) (hix : ∀ i < p.k, ix i < 2 ^ p.a) {tt : Nat} (htt : tt < p.k) {t : State}
     (hI : TL p stack S SG pkSeed a16 skSeed ix t₀ tt t) :
-    WP isa (.block (([.mov .rax (.mem (var 0)), .mov .r13 (.mem fidx), .mov .rsi (.mem (var 1)), .mov32 .rax (.imm 0)] :
-        List Instr) ++ (List.range ((p.a + 1) * (⟨p.n, p.len⟩ : Layout).n / 8)).map
-          (fun w => .store (Impl.Sha3.X86_64.at_ .rsi (8 * w)) .rax) ++ ([.store (var 2) .rax] : List Instr))) t
+    WP isa (treeHead ⟨p.n, p.len⟩ p.a) t
       (TreeA p stack S SG pkSeed a16 skSeed ix t₀ tt t) := by
   have hn := M.hn
   have hn32 : p.n ≤ 32 := by omega_using [hn]
@@ -921,7 +901,7 @@ theorem tree_s1 {stack : Nat} {S SG : Addr} {pkSeed a16 skSeed : List Byte} {ix 
   have htt2 : (tt + 1) * 2 ^ p.a < 2 ^ 32 := by
     have := Nat.mul_le_mul (show tt + 1 ≤ 35 by omega_using [htt, M.k35]) h2a; omega_using [this]
   refine WP.mono (treeA_ok (p := p) (S := S) (SG := SG) (L := p.k * ((p.a + 1) * p.n))
-    (dA := tt * ((p.a + 1) * p.n)) (tt := tt) (idx := ix tt) hbx hw hwG rfl (by omega_using [hkt, hkt']) M.Gf hn8 hI.v0
+    (dA := tt * ((p.a + 1) * p.n)) (tt := tt) (idx := ix tt) hbx hw hwG rfl (by omega_using [hkt, hkt']) M.Gf hn M.a14 hI.v0
     (by omega_using [htt, M.k35]) hI.v1 (hI.fidx tt htt) M.Gd) fun t₁ ⟨g₁, r13₁, r₁, w₁, mx₁, z₁, v2₁, f₁⟩ => ?_
   have hsubA : Region.Sub ⟨SG + BitVec.ofNat 64 (tt * ((p.a + 1) * p.n)), (p.a + 1) * p.n⟩
       ⟨SG, p.k * ((p.a + 1) * p.n)⟩ := Offset.sub_base SG (by omega_using [hkt, hkt'])
@@ -936,8 +916,8 @@ theorem tree_s1 {stack : Nat} {S SG : Addr} {pkSeed a16 skSeed : List Byte} {ix 
     fun i hi h2 => Mem.readW_congr fun j hj => by
       rw [Levels.add_add, oVar2]; exact kA _ (by omega_using [hi, hj]) (by omega_using [hi, hj, h2])
   have hcs₁ : ∀ r ∈ calleeSaved, r ≠ .r13 → t₁.gpr r = t₀.gpr r := fun r hr h13 => by
-    obtain ⟨h0, _, _, h3, _⟩ := mem_cs hr
-    rw [g₁ _ h0 h13 h3, hI.cs r hr h13]
+    obtain ⟨h0, h1, _, h3, _⟩ := mem_cs hr
+    rw [g₁ _ h0 h13 h3 h1, hI.cs r hr h13]
   have hE₁ : Env p t₁.mem S pkSeed a16 := env_bytes hn32 hI.env fun q hq => kA q
     (by simp only [EnvB] at hq; omega_using [hq]) (by simp only [EnvB] at hq; omega_using [hq])
   have hsk₁ : SkAt p t₁.mem S skSeed := sk_bytes hI.sk fun q h₁ h₂ => kA q (by omega_using [h₂, hn32]) (.inr (by omega_using [h₁]))
@@ -945,7 +925,7 @@ theorem tree_s1 {stack : Nat} {S SG : Addr} {pkSeed a16 skSeed : List Byte} {ix 
       bytesAt t₁.mem (SG + BitVec.ofNat 64 (tt * ((p.a + 1) * p.n)) + BitVec.ofNat 64 o) p.n = toByte 0 p.n := fun o ho =>
     bytesAt_eq_of (by simp [toByte]) fun i hi => by
       rw [Levels.add_add, z₁ _ (by omega_using [ho, hi]), toByte_zero]; simp [hi]
-  refine ⟨⟨M.hf, hn, M.a6, M.a14, by rw [hcs₁ _ (by simp [calleeSaved]) (by decide), M.bx],
+  refine ⟨⟨M.hf, hn, M.a6, M.a14, M.aT, by rw [hcs₁ _ (by simp [calleeSaved]) (by decide), M.bx],
       by rw [hcs₁ _ (by simp [calleeSaved]) (by decide)]; exact M.kp, r13₁, hix tt htt,
       by rw [w₁]; exact hw, by rw [w₁]; exact hwG, rfl, by omega_using [hkt, hkt'], M.Gf, M.fit,
       by rw [hcs₁ _ (by simp [calleeSaved]) (by decide)]; exact M.stk, M.Gd,

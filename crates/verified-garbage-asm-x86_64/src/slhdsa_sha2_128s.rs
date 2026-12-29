@@ -4,7 +4,7 @@
 #![allow(dead_code)]
 
 /// The CPU features `vg_slhdsa_sha2_128s_keygen_avx512_shani` requires (`Artifact.features`).
-pub const VG_SLHDSA_SHA2_128S_KEYGEN_AVX512_SHANI_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::SSSE3 | verified_garbage_cpu::feature::SHA);
+pub const VG_SLHDSA_SHA2_128S_KEYGEN_AVX512_SHANI_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::SSSE3 | verified_garbage_cpu::feature::SHA | verified_garbage_cpu::feature::AVX512F);
 
 /// SLH-DSA-SHA2-128s key generation from seeds, `slh_keygen_internal(SK.seed, SK.prf, PK.seed)` (FIPS 205 Algorithm 18): with `SK.seed ‖ SK.prf ‖ PK.seed` at `seeds`, writes the private key to `*sk` and the public key to `*pk`.
 ///
@@ -22,11 +22,11 @@ pub const VG_SLHDSA_SHA2_128S_KEYGEN_AVX512_SHANI_FEATURES: verified_garbage_cpu
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 205 §3.1).
 /// * `sk`, `pk` and `scratch` must not overlap each other or `seeds` (distinct Rust objects never do).
 /// * None of `seeds`, `sk`, `pk` and `scratch` may overlap the return address on the stack or the 208 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
-/// * The CPU must support the `avx`, `avx512f`, `ssse3` and `sha` target features.
+/// * The CPU must support the `avx`, `ssse3`, `sha` and `avx512f` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_slhdsa_sha2_128s_keygen_avx512_shani(seeds: *const [u8; 48], sk: *mut [u8; 64], pk: *mut [u8; 32], scratch: *mut [u64; 8192]) {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5VNIgeyIAAAA9gQkAA=="
+        r#".base64 "VUiJ5UiD7Aj2BCQASIHsiAAAAPYEJAA="
 lea rax, [rip + {vg_slhdsa_sha2_thash4_n16_shani}]
 .base64 "SIlEJHA="
 lea rax, [rip + {vg_slhdsa_sha2_wots4_n16_avx512_s136}]
@@ -34,9 +34,12 @@ lea rax, [rip + {vg_slhdsa_sha2_wots4_n16_avx512_s136}]
 lea rax, [rip + {vg_sha256_compress_shani}]
 .base64 "SImEJIAAAAA="
 call {vg_slhdsa_sha2_128s_keygen_shared}
-.base64 "SIHEiAAAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiB7LgAAAD2BCQAxf5/hCSYAAAAxf5/RCR4xf5/RCRYxf5/RCQ4xf5/RCQY8w9/RCQITIkcJEiBxLgAAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0ltdww=="
+.base64 "SIHEiAAAAA=="
+call {vg_clear_vector_evex}
+.base64 "RTHbSIPsCPYEJABMiRwkSIHsuAAAAPYEJADF/n+EJJgAAADF/n9EJHjF/n9EJFjF/n9EJDjF/n9EJBjzD39EJAhMiRwkSIHEuAAAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSSIPECF3D"
 .p2align 6"#,
         vg_slhdsa_sha2_128s_keygen_shared = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_keygen_shared::vg_slhdsa_sha2_128s_keygen_shared,
+        vg_clear_vector_evex = sym super::mldsa44::vg_clear_vector_evex::vg_clear_vector_evex,
         vg_slhdsa_sha2_thash4_n16_shani = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16_shani::vg_slhdsa_sha2_thash4_n16_shani,
         vg_slhdsa_sha2_wots4_n16_avx512_s136 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_wots4_n16_avx512_s136::vg_slhdsa_sha2_wots4_n16_avx512_s136,
         vg_sha256_compress_shani = sym super::sha256::vg_sha256_compress_shani::vg_sha256_compress_shani,
@@ -44,7 +47,7 @@ call {vg_slhdsa_sha2_128s_keygen_shared}
 }
 
 /// The CPU features `vg_slhdsa_sha2_128s_sign_avx512_shani` requires (`Artifact.features`).
-pub const VG_SLHDSA_SHA2_128S_SIGN_AVX512_SHANI_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::SSSE3 | verified_garbage_cpu::feature::SHA);
+pub const VG_SLHDSA_SHA2_128S_SIGN_AVX512_SHANI_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::SSSE3 | verified_garbage_cpu::feature::SHA | verified_garbage_cpu::feature::AVX512F);
 
 /// SLH-DSA-SHA2-128s signing, `slh_sign(M, ctx, SK)` (FIPS 205 Algorithm 22) on the randomness `*addrnd` (line 4): with the private key `*sk`, the `msg_len` bytes of the message at `msg` and the `ctx_len` bytes of the context string at `ctx`, writes the signature of the formatted message `M′ = 0 ‖ ctx_len ‖ ctx ‖ M` (line 8), `slh_sign_internal(M′, SK, addrnd)` (Algorithm 19), to `*sig`, and returns 1. Returns 2 if `ctx_len` is greater than 255 (FIPS 205 returns the error indication `⊥`): `*sig` is then unchanged.
 ///
@@ -65,7 +68,7 @@ pub const VG_SLHDSA_SHA2_128S_SIGN_AVX512_SHANI_FEATURES: verified_garbage_cpu::
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 205 §3.1).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx`, `addrnd` or the arguments on the stack (distinct Rust objects never do).
 /// * None of `sk`, `msg`, `ctx`, `addrnd`, `sig` and `scratch` may overlap the return address on the stack or the 224 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
-/// * The CPU must support the `avx`, `avx512f`, `ssse3` and `sha` target features.
+/// * The CPU must support the `avx`, `ssse3`, `sha` and `avx512f` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_slhdsa_sha2_128s_sign_avx512_shani(sk: *const [u8; 64], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, addrnd: *const [u8; 16], sig: *mut [u8; 7856], scratch: *mut [u64; 8192]) -> u32 {
     core::arch::naked_asm!(
@@ -81,9 +84,12 @@ lea rax, [rip + {vg_sha256_update_scratch_shani}]
 lea rax, [rip + {vg_sha256_finalize_scratch_shani}]
 .base64 "SIlEJDA="
 call {vg_slhdsa_sha2_128s_sign_shared}
-.base64 "SIPEOMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiB7MgAAAD2BCQAxf5/hCSoAAAAxf5/hCSIAAAAxf5/RCRoxf5/RCRIxf5/RCQoxf5/RCQITIkcJEiBxMgAAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
+.base64 "SIPEOA=="
+call {vg_clear_vector_evex}
+.base64 "RTHbSIPsCPYEJABMiRwkSIHsyAAAAPYEJADF/n+EJKgAAADF/n+EJIgAAADF/n9EJGjF/n9EJEjF/n9EJCjF/n9EJAhMiRwkSIHEyAAAAEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSSIPECF3D"
 .p2align 6"#,
         vg_slhdsa_sha2_128s_sign_shared = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_sign_shared::vg_slhdsa_sha2_128s_sign_shared,
+        vg_clear_vector_evex = sym super::mldsa44::vg_clear_vector_evex::vg_clear_vector_evex,
         vg_slhdsa_sha2_thash4_n16_shani = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16_shani::vg_slhdsa_sha2_thash4_n16_shani,
         vg_slhdsa_sha2_wots4_n16_avx512_s136 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_wots4_n16_avx512_s136::vg_slhdsa_sha2_wots4_n16_avx512_s136,
         vg_sha256_compress_shani = sym super::sha256::vg_sha256_compress_shani::vg_sha256_compress_shani,
@@ -93,7 +99,7 @@ call {vg_slhdsa_sha2_128s_sign_shared}
 }
 
 /// The CPU features `vg_slhdsa_sha2_128s_sign_deterministic_avx512_shani` requires (`Artifact.features`).
-pub const VG_SLHDSA_SHA2_128S_SIGN_DETERMINISTIC_AVX512_SHANI_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::SSSE3 | verified_garbage_cpu::feature::SHA);
+pub const VG_SLHDSA_SHA2_128S_SIGN_DETERMINISTIC_AVX512_SHANI_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::SSSE3 | verified_garbage_cpu::feature::SHA | verified_garbage_cpu::feature::AVX512F);
 
 /// SLH-DSA-SHA2-128s deterministic signing, the deterministic variant of `slh_sign(M, ctx, SK)` (FIPS 205 Algorithm 22, lines 4–7 skipped): with the private key `*sk`, the `msg_len` bytes of the message at `msg` and the `ctx_len` bytes of the context string at `ctx`, writes the signature of the formatted message `M′ = 0 ‖ ctx_len ‖ ctx ‖ M` (line 8), `slh_sign_internal(M′, SK)` (Algorithm 19) with `opt_rand ← PK.seed` (line 2; `PK.seed` is bytes `2n` to `3n - 1` of `*sk`), to `*sig`, and returns 1: what `vg_slhdsa_sha2_128s_sign` writes with `addrnd` pointing at `PK.seed`. Returns 2 if `ctx_len` is greater than 255 (FIPS 205 returns the error indication `⊥`): `*sig` is then unchanged.
 ///
@@ -112,7 +118,7 @@ pub const VG_SLHDSA_SHA2_128S_SIGN_DETERMINISTIC_AVX512_SHANI_FEATURES: verified
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 205 §3.1).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx` or the arguments on the stack (distinct Rust objects never do).
 /// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the return address on the stack or the 224 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
-/// * The CPU must support the `avx`, `avx512f`, `ssse3` and `sha` target features.
+/// * The CPU must support the `avx`, `ssse3`, `sha` and `avx512f` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_slhdsa_sha2_128s_sign_deterministic_avx512_shani(sk: *const [u8; 64], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 7856], scratch: *mut [u64; 8192]) -> u32 {
     core::arch::naked_asm!(
@@ -130,9 +136,12 @@ lea rax, [rip + {vg_sha256_update_scratch_shani}]
 lea rax, [rip + {vg_sha256_finalize_scratch_shani}]
 .base64 "SIlEJDA="
 call {vg_slhdsa_sha2_128s_sign_deterministic_shared}
-.base64 "SIPEOMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiB7MgAAAD2BCQAxf5/hCSoAAAAxf5/hCSIAAAAxf5/RCRoxf5/RCRIxf5/RCQoxf5/RCQITIkcJEiBxMgAAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
+.base64 "SIPEOA=="
+call {vg_clear_vector_evex}
+.base64 "RTHbSIPsCPYEJABMiRwkSIHsyAAAAPYEJADF/n+EJKgAAADF/n+EJIgAAADF/n9EJGjF/n9EJEjF/n9EJCjF/n9EJAhMiRwkSIHEyAAAAEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSSIPECF3D"
 .p2align 6"#,
         vg_slhdsa_sha2_128s_sign_deterministic_shared = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_sign_deterministic_shared::vg_slhdsa_sha2_128s_sign_deterministic_shared,
+        vg_clear_vector_evex = sym super::mldsa44::vg_clear_vector_evex::vg_clear_vector_evex,
         vg_slhdsa_sha2_128s_sign_body_s48 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_sign_body_s48::vg_slhdsa_sha2_128s_sign_body_s48,
         vg_slhdsa_sha2_thash4_n16_shani = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16_shani::vg_slhdsa_sha2_thash4_n16_shani,
         vg_slhdsa_sha2_wots4_n16_avx512_s136 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_wots4_n16_avx512_s136::vg_slhdsa_sha2_wots4_n16_avx512_s136,
@@ -214,7 +223,7 @@ pub const VG_SLHDSA_SHA2_128S_KEYGEN_AVX512_FEATURES: verified_garbage_cpu::Feat
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_slhdsa_sha2_128s_keygen_avx512(seeds: *const [u8; 48], sk: *mut [u8; 64], pk: *mut [u8; 32], scratch: *mut [u64; 8192]) {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5VNIgeyIAAAA9gQkAA=="
+        r#".base64 "VUiJ5UiD7Aj2BCQASIHsiAAAAPYEJAA="
 lea rax, [rip + {vg_slhdsa_sha2_thash4_n16}]
 .base64 "SIlEJHA="
 lea rax, [rip + {vg_slhdsa_sha2_wots4_n16_avx512_s136}]
@@ -222,9 +231,12 @@ lea rax, [rip + {vg_slhdsa_sha2_wots4_n16_avx512_s136}]
 lea rax, [rip + {vg_sha256_compress}]
 .base64 "SImEJIAAAAA="
 call {vg_slhdsa_sha2_128s_keygen_shared}
-.base64 "SIHEiAAAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiB7LgAAAD2BCQAxf5/hCSYAAAAxf5/RCR4xf5/RCRYxf5/RCQ4xf5/RCQY8w9/RCQITIkcJEiBxLgAAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0ltdww=="
+.base64 "SIHEiAAAAA=="
+call {vg_clear_vector_evex}
+.base64 "RTHbSIPsCPYEJABMiRwkSIHsuAAAAPYEJADF/n+EJJgAAADF/n9EJHjF/n9EJFjF/n9EJDjF/n9EJBjzD39EJAhMiRwkSIHEuAAAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSSIPECF3D"
 .p2align 6"#,
         vg_slhdsa_sha2_128s_keygen_shared = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_keygen_shared::vg_slhdsa_sha2_128s_keygen_shared,
+        vg_clear_vector_evex = sym super::mldsa44::vg_clear_vector_evex::vg_clear_vector_evex,
         vg_slhdsa_sha2_thash4_n16 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16::vg_slhdsa_sha2_thash4_n16,
         vg_slhdsa_sha2_wots4_n16_avx512_s136 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_wots4_n16_avx512_s136::vg_slhdsa_sha2_wots4_n16_avx512_s136,
         vg_sha256_compress = sym super::sha256::vg_sha256_compress::vg_sha256_compress,
@@ -269,9 +281,12 @@ lea rax, [rip + {vg_sha256_update_scratch}]
 lea rax, [rip + {vg_sha256_finalize_scratch}]
 .base64 "SIlEJDA="
 call {vg_slhdsa_sha2_128s_sign_shared}
-.base64 "SIPEOMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiB7MgAAAD2BCQAxf5/hCSoAAAAxf5/hCSIAAAAxf5/RCRoxf5/RCRIxf5/RCQoxf5/RCQITIkcJEiBxMgAAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
+.base64 "SIPEOA=="
+call {vg_clear_vector_evex}
+.base64 "RTHbSIPsCPYEJABMiRwkSIHsyAAAAPYEJADF/n+EJKgAAADF/n+EJIgAAADF/n9EJGjF/n9EJEjF/n9EJCjF/n9EJAhMiRwkSIHEyAAAAEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSSIPECF3D"
 .p2align 6"#,
         vg_slhdsa_sha2_128s_sign_shared = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_sign_shared::vg_slhdsa_sha2_128s_sign_shared,
+        vg_clear_vector_evex = sym super::mldsa44::vg_clear_vector_evex::vg_clear_vector_evex,
         vg_slhdsa_sha2_thash4_n16 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16::vg_slhdsa_sha2_thash4_n16,
         vg_slhdsa_sha2_wots4_n16_avx512_s136 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_wots4_n16_avx512_s136::vg_slhdsa_sha2_wots4_n16_avx512_s136,
         vg_sha256_compress = sym super::sha256::vg_sha256_compress::vg_sha256_compress,
@@ -318,9 +333,12 @@ lea rax, [rip + {vg_sha256_update_scratch}]
 lea rax, [rip + {vg_sha256_finalize_scratch}]
 .base64 "SIlEJDA="
 call {vg_slhdsa_sha2_128s_sign_deterministic_shared}
-.base64 "SIPEOMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiB7MgAAAD2BCQAxf5/hCSoAAAAxf5/hCSIAAAAxf5/RCRoxf5/RCRIxf5/RCQoxf5/RCQITIkcJEiBxMgAAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
+.base64 "SIPEOA=="
+call {vg_clear_vector_evex}
+.base64 "RTHbSIPsCPYEJABMiRwkSIHsyAAAAPYEJADF/n+EJKgAAADF/n+EJIgAAADF/n9EJGjF/n9EJEjF/n9EJCjF/n9EJAhMiRwkSIHEyAAAAEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSSIPECF3D"
 .p2align 6"#,
         vg_slhdsa_sha2_128s_sign_deterministic_shared = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_sign_deterministic_shared::vg_slhdsa_sha2_128s_sign_deterministic_shared,
+        vg_clear_vector_evex = sym super::mldsa44::vg_clear_vector_evex::vg_clear_vector_evex,
         vg_slhdsa_sha2_128s_sign_body_s48 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_sign_body_s48::vg_slhdsa_sha2_128s_sign_body_s48,
         vg_slhdsa_sha2_thash4_n16 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16::vg_slhdsa_sha2_thash4_n16,
         vg_slhdsa_sha2_wots4_n16_avx512_s136 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_wots4_n16_avx512_s136::vg_slhdsa_sha2_wots4_n16_avx512_s136,
@@ -402,7 +420,7 @@ pub const VG_SLHDSA_SHA2_128S_KEYGEN_SHANI_FEATURES: verified_garbage_cpu::Featu
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_slhdsa_sha2_128s_keygen_shani(seeds: *const [u8; 48], sk: *mut [u8; 64], pk: *mut [u8; 32], scratch: *mut [u64; 8192]) {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5VNIgeyIAAAA9gQkAA=="
+        r#".base64 "VUiJ5UiD7Aj2BCQASIHsiAAAAPYEJAA="
 lea rax, [rip + {vg_slhdsa_sha2_thash4_n16_shani}]
 .base64 "SIlEJHA="
 lea rax, [rip + {vg_slhdsa_sha2_wots4_n16_s136}]
@@ -410,9 +428,12 @@ lea rax, [rip + {vg_slhdsa_sha2_wots4_n16_s136}]
 lea rax, [rip + {vg_sha256_compress_shani}]
 .base64 "SImEJIAAAAA="
 call {vg_slhdsa_sha2_128s_keygen_shared}
-.base64 "SIHEiAAAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7LgAAAD2BCQA8w9/hCSoAAAA8w9/hCSYAAAA8w9/hCSIAAAA8w9/RCR48w9/RCRo8w9/RCRY8w9/RCRI8w9/RCQ48w9/RCQo8w9/RCQY8w9/RCQITIkcJEiBxLgAAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0ltdww=="
+.base64 "SIHEiAAAAA=="
+call {vg_clear_vector_sse}
+.base64 "RTHbSIPsCPYEJABMiRwkSIHsuAAAAPYEJADzD3+EJKgAAADzD3+EJJgAAADzD3+EJIgAAADzD39EJHjzD39EJGjzD39EJFjzD39EJEjzD39EJDjzD39EJCjzD39EJBjzD39EJAhMiRwkSIHEuAAAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSSIPECF3D"
 .p2align 6"#,
         vg_slhdsa_sha2_128s_keygen_shared = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_keygen_shared::vg_slhdsa_sha2_128s_keygen_shared,
+        vg_clear_vector_sse = sym super::mldsa44::vg_clear_vector_sse::vg_clear_vector_sse,
         vg_slhdsa_sha2_thash4_n16_shani = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16_shani::vg_slhdsa_sha2_thash4_n16_shani,
         vg_slhdsa_sha2_wots4_n16_s136 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_wots4_n16_s136::vg_slhdsa_sha2_wots4_n16_s136,
         vg_sha256_compress_shani = sym super::sha256::vg_sha256_compress_shani::vg_sha256_compress_shani,
@@ -457,9 +478,12 @@ lea rax, [rip + {vg_sha256_update_scratch_shani}]
 lea rax, [rip + {vg_sha256_finalize_scratch_shani}]
 .base64 "SIlEJDA="
 call {vg_slhdsa_sha2_128s_sign_shared}
-.base64 "SIPEOGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7MgAAAD2BCQA8w9/hCS4AAAA8w9/hCSoAAAA8w9/hCSYAAAA8w9/hCSIAAAA8w9/RCR48w9/RCRo8w9/RCRY8w9/RCRI8w9/RCQ48w9/RCQo8w9/RCQY8w9/RCQITIkcJEiBxMgAAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
+.base64 "SIPEOA=="
+call {vg_clear_vector_sse}
+.base64 "RTHbSIPsCPYEJABMiRwkSIHsyAAAAPYEJADzD3+EJLgAAADzD3+EJKgAAADzD3+EJJgAAADzD3+EJIgAAADzD39EJHjzD39EJGjzD39EJFjzD39EJEjzD39EJDjzD39EJCjzD39EJBjzD39EJAhMiRwkSIHEyAAAAEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSSIPECF3D"
 .p2align 6"#,
         vg_slhdsa_sha2_128s_sign_shared = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_sign_shared::vg_slhdsa_sha2_128s_sign_shared,
+        vg_clear_vector_sse = sym super::mldsa44::vg_clear_vector_sse::vg_clear_vector_sse,
         vg_slhdsa_sha2_thash4_n16_shani = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16_shani::vg_slhdsa_sha2_thash4_n16_shani,
         vg_slhdsa_sha2_wots4_n16_s136 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_wots4_n16_s136::vg_slhdsa_sha2_wots4_n16_s136,
         vg_sha256_compress_shani = sym super::sha256::vg_sha256_compress_shani::vg_sha256_compress_shani,
@@ -506,9 +530,12 @@ lea rax, [rip + {vg_sha256_update_scratch_shani}]
 lea rax, [rip + {vg_sha256_finalize_scratch_shani}]
 .base64 "SIlEJDA="
 call {vg_slhdsa_sha2_128s_sign_deterministic_shared}
-.base64 "SIPEOGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7MgAAAD2BCQA8w9/hCS4AAAA8w9/hCSoAAAA8w9/hCSYAAAA8w9/hCSIAAAA8w9/RCR48w9/RCRo8w9/RCRY8w9/RCRI8w9/RCQ48w9/RCQo8w9/RCQY8w9/RCQITIkcJEiBxMgAAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
+.base64 "SIPEOA=="
+call {vg_clear_vector_sse}
+.base64 "RTHbSIPsCPYEJABMiRwkSIHsyAAAAPYEJADzD3+EJLgAAADzD3+EJKgAAADzD3+EJJgAAADzD3+EJIgAAADzD39EJHjzD39EJGjzD39EJFjzD39EJEjzD39EJDjzD39EJCjzD39EJBjzD39EJAhMiRwkSIHEyAAAAEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSSIPECF3D"
 .p2align 6"#,
         vg_slhdsa_sha2_128s_sign_deterministic_shared = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_sign_deterministic_shared::vg_slhdsa_sha2_128s_sign_deterministic_shared,
+        vg_clear_vector_sse = sym super::mldsa44::vg_clear_vector_sse::vg_clear_vector_sse,
         vg_slhdsa_sha2_128s_sign_body_s48 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_sign_body_s48::vg_slhdsa_sha2_128s_sign_body_s48,
         vg_slhdsa_sha2_thash4_n16_shani = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16_shani::vg_slhdsa_sha2_thash4_n16_shani,
         vg_slhdsa_sha2_wots4_n16_s136 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_wots4_n16_s136::vg_slhdsa_sha2_wots4_n16_s136,
@@ -590,7 +617,7 @@ pub const VG_SLHDSA_SHA2_128S_KEYGEN_AVX2_FEATURES: verified_garbage_cpu::Featur
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_slhdsa_sha2_128s_keygen_avx2(seeds: *const [u8; 48], sk: *mut [u8; 64], pk: *mut [u8; 32], scratch: *mut [u64; 8192]) {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5VNIgeyIAAAA9gQkAA=="
+        r#".base64 "VUiJ5UiD7Aj2BCQASIHsiAAAAPYEJAA="
 lea rax, [rip + {vg_slhdsa_sha2_thash4_n16}]
 .base64 "SIlEJHA="
 lea rax, [rip + {vg_slhdsa_sha2_wots4_n16_avx2_s136}]
@@ -598,9 +625,12 @@ lea rax, [rip + {vg_slhdsa_sha2_wots4_n16_avx2_s136}]
 lea rax, [rip + {vg_sha256_compress}]
 .base64 "SImEJIAAAAA="
 call {vg_slhdsa_sha2_128s_keygen_shared}
-.base64 "SIHEiAAAAMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiB7LgAAAD2BCQAxf5/hCSYAAAAxf5/RCR4xf5/RCRYxf5/RCQ4xf5/RCQY8w9/RCQITIkcJEiBxLgAAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0ltdww=="
+.base64 "SIHEiAAAAA=="
+call {vg_clear_vector_avx}
+.base64 "RTHbSIPsCPYEJABMiRwkSIHsuAAAAPYEJADF/n+EJJgAAADF/n9EJHjF/n9EJFjF/n9EJDjF/n9EJBjzD39EJAhMiRwkSIHEuAAAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSSIPECF3D"
 .p2align 6"#,
         vg_slhdsa_sha2_128s_keygen_shared = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_keygen_shared::vg_slhdsa_sha2_128s_keygen_shared,
+        vg_clear_vector_avx = sym super::mldsa44::vg_clear_vector_avx::vg_clear_vector_avx,
         vg_slhdsa_sha2_thash4_n16 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16::vg_slhdsa_sha2_thash4_n16,
         vg_slhdsa_sha2_wots4_n16_avx2_s136 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_wots4_n16_avx2_s136::vg_slhdsa_sha2_wots4_n16_avx2_s136,
         vg_sha256_compress = sym super::sha256::vg_sha256_compress::vg_sha256_compress,
@@ -645,9 +675,12 @@ lea rax, [rip + {vg_sha256_update_scratch}]
 lea rax, [rip + {vg_sha256_finalize_scratch}]
 .base64 "SIlEJDA="
 call {vg_slhdsa_sha2_128s_sign_shared}
-.base64 "SIPEOMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiB7MgAAAD2BCQAxf5/hCSoAAAAxf5/hCSIAAAAxf5/RCRoxf5/RCRIxf5/RCQoxf5/RCQITIkcJEiBxMgAAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
+.base64 "SIPEOA=="
+call {vg_clear_vector_avx}
+.base64 "RTHbSIPsCPYEJABMiRwkSIHsyAAAAPYEJADF/n+EJKgAAADF/n+EJIgAAADF/n9EJGjF/n9EJEjF/n9EJCjF/n9EJAhMiRwkSIHEyAAAAEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSSIPECF3D"
 .p2align 6"#,
         vg_slhdsa_sha2_128s_sign_shared = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_sign_shared::vg_slhdsa_sha2_128s_sign_shared,
+        vg_clear_vector_avx = sym super::mldsa44::vg_clear_vector_avx::vg_clear_vector_avx,
         vg_slhdsa_sha2_thash4_n16 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16::vg_slhdsa_sha2_thash4_n16,
         vg_slhdsa_sha2_wots4_n16_avx2_s136 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_wots4_n16_avx2_s136::vg_slhdsa_sha2_wots4_n16_avx2_s136,
         vg_sha256_compress = sym super::sha256::vg_sha256_compress::vg_sha256_compress,
@@ -694,9 +727,12 @@ lea rax, [rip + {vg_sha256_update_scratch}]
 lea rax, [rip + {vg_sha256_finalize_scratch}]
 .base64 "SIlEJDA="
 call {vg_slhdsa_sha2_128s_sign_deterministic_shared}
-.base64 "SIPEOMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiB7MgAAAD2BCQAxf5/hCSoAAAAxf5/hCSIAAAAxf5/RCRoxf5/RCRIxf5/RCQoxf5/RCQITIkcJEiBxMgAAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
+.base64 "SIPEOA=="
+call {vg_clear_vector_avx}
+.base64 "RTHbSIPsCPYEJABMiRwkSIHsyAAAAPYEJADF/n+EJKgAAADF/n+EJIgAAADF/n9EJGjF/n9EJEjF/n9EJCjF/n9EJAhMiRwkSIHEyAAAAEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSSIPECF3D"
 .p2align 6"#,
         vg_slhdsa_sha2_128s_sign_deterministic_shared = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_sign_deterministic_shared::vg_slhdsa_sha2_128s_sign_deterministic_shared,
+        vg_clear_vector_avx = sym super::mldsa44::vg_clear_vector_avx::vg_clear_vector_avx,
         vg_slhdsa_sha2_128s_sign_body_s48 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_sign_body_s48::vg_slhdsa_sha2_128s_sign_body_s48,
         vg_slhdsa_sha2_thash4_n16 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16::vg_slhdsa_sha2_thash4_n16,
         vg_slhdsa_sha2_wots4_n16_avx2_s136 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_wots4_n16_avx2_s136::vg_slhdsa_sha2_wots4_n16_avx2_s136,
@@ -774,7 +810,7 @@ call {vg_slhdsa_sha2_128s_verify_shared}
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_slhdsa_sha2_128s_keygen(seeds: *const [u8; 48], sk: *mut [u8; 64], pk: *mut [u8; 32], scratch: *mut [u64; 8192]) {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5VNIgeyIAAAA9gQkAA=="
+        r#".base64 "VUiJ5UiD7Aj2BCQASIHsiAAAAPYEJAA="
 lea rax, [rip + {vg_slhdsa_sha2_thash4_n16}]
 .base64 "SIlEJHA="
 lea rax, [rip + {vg_slhdsa_sha2_wots4_n16_s136}]
@@ -782,9 +818,12 @@ lea rax, [rip + {vg_slhdsa_sha2_wots4_n16_s136}]
 lea rax, [rip + {vg_sha256_compress}]
 .base64 "SImEJIAAAAA="
 call {vg_slhdsa_sha2_128s_keygen_shared}
-.base64 "SIHEiAAAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7LgAAAD2BCQA8w9/hCSoAAAA8w9/hCSYAAAA8w9/hCSIAAAA8w9/RCR48w9/RCRo8w9/RCRY8w9/RCRI8w9/RCQ48w9/RCQo8w9/RCQY8w9/RCQITIkcJEiBxLgAAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0ltdww=="
+.base64 "SIHEiAAAAA=="
+call {vg_clear_vector_sse}
+.base64 "RTHbSIPsCPYEJABMiRwkSIHsuAAAAPYEJADzD3+EJKgAAADzD3+EJJgAAADzD3+EJIgAAADzD39EJHjzD39EJGjzD39EJFjzD39EJEjzD39EJDjzD39EJCjzD39EJBjzD39EJAhMiRwkSIHEuAAAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSSIPECF3D"
 .p2align 6"#,
         vg_slhdsa_sha2_128s_keygen_shared = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_keygen_shared::vg_slhdsa_sha2_128s_keygen_shared,
+        vg_clear_vector_sse = sym super::mldsa44::vg_clear_vector_sse::vg_clear_vector_sse,
         vg_slhdsa_sha2_thash4_n16 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16::vg_slhdsa_sha2_thash4_n16,
         vg_slhdsa_sha2_wots4_n16_s136 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_wots4_n16_s136::vg_slhdsa_sha2_wots4_n16_s136,
         vg_sha256_compress = sym super::sha256::vg_sha256_compress::vg_sha256_compress,
@@ -825,9 +864,12 @@ lea rax, [rip + {vg_sha256_update_scratch}]
 lea rax, [rip + {vg_sha256_finalize_scratch}]
 .base64 "SIlEJDA="
 call {vg_slhdsa_sha2_128s_sign_shared}
-.base64 "SIPEOGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7MgAAAD2BCQA8w9/hCS4AAAA8w9/hCSoAAAA8w9/hCSYAAAA8w9/hCSIAAAA8w9/RCR48w9/RCRo8w9/RCRY8w9/RCRI8w9/RCQ48w9/RCQo8w9/RCQY8w9/RCQITIkcJEiBxMgAAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
+.base64 "SIPEOA=="
+call {vg_clear_vector_sse}
+.base64 "RTHbSIPsCPYEJABMiRwkSIHsyAAAAPYEJADzD3+EJLgAAADzD3+EJKgAAADzD3+EJJgAAADzD3+EJIgAAADzD39EJHjzD39EJGjzD39EJFjzD39EJEjzD39EJDjzD39EJCjzD39EJBjzD39EJAhMiRwkSIHEyAAAAEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSSIPECF3D"
 .p2align 6"#,
         vg_slhdsa_sha2_128s_sign_shared = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_sign_shared::vg_slhdsa_sha2_128s_sign_shared,
+        vg_clear_vector_sse = sym super::mldsa44::vg_clear_vector_sse::vg_clear_vector_sse,
         vg_slhdsa_sha2_thash4_n16 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16::vg_slhdsa_sha2_thash4_n16,
         vg_slhdsa_sha2_wots4_n16_s136 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_wots4_n16_s136::vg_slhdsa_sha2_wots4_n16_s136,
         vg_sha256_compress = sym super::sha256::vg_sha256_compress::vg_sha256_compress,
@@ -870,9 +912,12 @@ lea rax, [rip + {vg_sha256_update_scratch}]
 lea rax, [rip + {vg_sha256_finalize_scratch}]
 .base64 "SIlEJDA="
 call {vg_slhdsa_sha2_128s_sign_deterministic_shared}
-.base64 "SIPEOGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7MgAAAD2BCQA8w9/hCS4AAAA8w9/hCSoAAAA8w9/hCSYAAAA8w9/hCSIAAAA8w9/RCR48w9/RCRo8w9/RCRY8w9/RCRI8w9/RCQ48w9/RCQo8w9/RCQY8w9/RCQITIkcJEiBxMgAAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
+.base64 "SIPEOA=="
+call {vg_clear_vector_sse}
+.base64 "RTHbSIPsCPYEJABMiRwkSIHsyAAAAPYEJADzD3+EJLgAAADzD3+EJKgAAADzD3+EJJgAAADzD3+EJIgAAADzD39EJHjzD39EJGjzD39EJFjzD39EJEjzD39EJDjzD39EJCjzD39EJBjzD39EJAhMiRwkSIHEyAAAAEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSSIPECF3D"
 .p2align 6"#,
         vg_slhdsa_sha2_128s_sign_deterministic_shared = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_sign_deterministic_shared::vg_slhdsa_sha2_128s_sign_deterministic_shared,
+        vg_clear_vector_sse = sym super::mldsa44::vg_clear_vector_sse::vg_clear_vector_sse,
         vg_slhdsa_sha2_128s_sign_body_s48 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_sign_body_s48::vg_slhdsa_sha2_128s_sign_body_s48,
         vg_slhdsa_sha2_thash4_n16 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16::vg_slhdsa_sha2_thash4_n16,
         vg_slhdsa_sha2_wots4_n16_s136 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_wots4_n16_s136::vg_slhdsa_sha2_wots4_n16_s136,

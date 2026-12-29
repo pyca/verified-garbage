@@ -117,6 +117,12 @@ def setFieldR (b : Reg) (d : Nat) (r : Reg) : List Instr :=
 def copyWords (t : Reg) (d₂ : Nat) (s : Reg) (d₁ w : Nat) : List Instr :=
   (List.range w).flatMap fun i => [.mov .rax (.mem (at_ s (d₁ + 8 * i))), .store (at_ t (d₂ + 8 * i)) .rax]
 
+/-- The `w > 0` 8-byte words from `[b]` set to `rax`, which holds zero, from
+the last to the first, counting the bytes left in `rcx`. -/
+def zeroLoop (b : Reg) (w : Nat) : Prog isa :=
+  .seq (.block [.mov32 .rcx (.imm (BitVec.ofNat 32 (8 * w)))])
+    (.loop (.block [.alu .sub .rcx (.imm 8), .store { base := b, index := some .rcx, scale := 1, disp := 0 } .rax]) .ne)
+
 /-- The arguments of `thash4` on the lanes at `rbx + o`, of `stride` bytes,
 for messages of `len` bytes, each output written over the message from
 `msgOff` on, with `work` at `rbx`. -/

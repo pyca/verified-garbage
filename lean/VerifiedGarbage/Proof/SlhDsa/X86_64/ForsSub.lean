@@ -130,6 +130,7 @@ structure SC (p : Params) (stack : Nat) (S SG AU : Addr) (L dA tt idx : Nat) (t�
   hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32
   a6 : 6 ≤ p.a
   a14 : p.a ≤ 14
+  aT : p.a ≤ 9 ∨ 12 ≤ p.a
   bx : t₀.gpr .rbx = S
   kp : (t₀.gpr .r12).toNat < 2 ^ 32
   r13 : t₀.gpr .r13 = BitVec.ofNat 64 idx
@@ -192,8 +193,8 @@ theorem sub_ok {p : Params} (T : Thash4Impl p.family p.n) (name ln : String) {st
       _ ≤ 2 ^ s p.a := Nat.pow_le_pow_right (by decide) hs6
   have han : (p.a + 1) * p.n = p.n + p.a * p.n := by rw [Nat.add_mul, Nat.one_mul, Nat.add_comm]
   have hsn : s p.a * p.n ≤ p.a * p.n := Nat.mul_le_mul_right _ hsa
-  have hc520 : (2 ^ s p.a + 8) * p.n ≤ 16640 := by
-    have := Nat.mul_le_mul (show 2 ^ s p.a + 8 ≤ 520 by omega_using [h2s]) hn32; omega_using [this]
+  have hc520 : 2 ^ s p.a * p.n ≤ 16640 := by
+    have := Nat.mul_le_mul h2s hn32; omega_using [this]
   have hAN : (p.a + 1) * p.n ≤ 15 * 32 := Nat.mul_le_mul (by omega_using [C.a14]) hn32
   -- the tree's signature, against the regions the parts change
   have dXs : ∀ {o l : Nat}, o + l ≤ (p.a + 1) * p.n → ∀ {R : Region}, Region.Sub R ⟨S, Layout.oSigTmp⟩ →
@@ -259,8 +260,8 @@ theorem sub_ok {p : Params} (T : Thash4Impl p.family p.n) (name ln : String) {st
       rw [hr12₂, L₂.nodes i hi, leafv_node h16 C.kp]) fun t₃ H => ?_)
   have hfix₃ : Fix t₀ t₃ := hfix₂.trans H.fix
   have hbx₃ : t₃.gpr .rbx = S := by rw [hfix₃.cs _ (by simp [calleeSaved]), C.bx]
-  have hcnt : Layout.oN + (2 ^ s p.a + 8) * p.n ≤ 31648 := by
-    have := Nat.mul_le_mul (show 2 ^ s p.a + 8 ≤ 520 by omega_using [h2s]) hn32
+  have hcnt : Layout.oN + 2 ^ s p.a * p.n ≤ 31648 := by
+    have := Nat.mul_le_mul h2s hn32
     rw [show Layout.oN = 12640 from rfl]; omega_using [this]
   have hslot : Layout.oRoots + u * 2 ^ s p.a / 2 ^ s p.a * p.n + p.n ≤ 30304 := by
     rw [hR, show Layout.oRoots = 29280 from rfl]
@@ -269,7 +270,7 @@ theorem sub_ok {p : Params} (T : Thash4Impl p.family p.n) (name ln : String) {st
   -- the bytes of `scratch` the heights leave
   have kH : ∀ q, q < 31648 → 1600 ≤ q → (q < 2368 ∨ 2400 ≤ q) → (q < 2912 ∨ 3040 ≤ q) →
       (∀ k < 4, q < Layout.laneA k + p.n + 16 ∨ Layout.laneA k + p.n + 16 + (16 + 2 * p.n) ≤ q) →
-      (q < Layout.oN ∨ Layout.oN + (2 ^ s p.a + 8) * p.n ≤ q) →
+      (q < Layout.oN ∨ Layout.oN + 2 ^ s p.a * p.n ≤ q) →
       (q < Layout.oRoots + u * 2 ^ s p.a / 2 ^ s p.a * p.n ∨ Layout.oRoots + u * 2 ^ s p.a / 2 ^ s p.a * p.n + p.n ≤ q) →
       t₃.mem (at' S q) = t₂.mem (at' S q) := fun q hq h₀ h₁ h₂ h₃ h₄ h₅ => keepS H.frame fun r hr => by
     rcases List.mem_append.mp hr with hr | hr
@@ -307,7 +308,7 @@ theorem sub_ok {p : Params} (T : Thash4Impl p.family p.n) (name ln : String) {st
   -- `scratch` from `t₂` to `t₄`
   have k24 : ∀ q, q < 31648 → 1600 ≤ q → (q < 2368 ∨ 2400 ≤ q) → (q < 2720 ∨ 2728 ≤ q) → (q < 2912 ∨ 3040 ≤ q) →
       (∀ k < 4, q < Layout.laneA k + p.n + 16 ∨ Layout.laneA k + p.n + 16 + (16 + 2 * p.n) ≤ q) →
-      (q < Layout.oN ∨ Layout.oN + (2 ^ s p.a + 8) * p.n ≤ q) →
+      (q < Layout.oN ∨ Layout.oN + 2 ^ s p.a * p.n ≤ q) →
       (q < Layout.oRoots + u * 2 ^ s p.a / 2 ^ s p.a * p.n ∨ Layout.oRoots + u * 2 ^ s p.a / 2 ^ s p.a * p.n + p.n ≤ q) →
       t₄.mem (at' S q) = t₂.mem (at' S q) := fun q hq h₀ h₁ h₁' h₂ h₃ h₄ h₅ => by
     rw [k₄ q hq h₁', kH q hq h₀ h₁ h₂ h₃ h₄ h₅]
