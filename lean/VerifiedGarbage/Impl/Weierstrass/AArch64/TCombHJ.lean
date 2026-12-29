@@ -48,12 +48,4 @@ def topCfg (s t : Nat) : TCombCfg :=
 rows of `2^(w - 1)`. -/
 def topRow (s t : Nat) : Nat := K.J / s * 2 ^ (K.w - t)
 
-/-- The top comb's entry of round `i`, negated if its top tooth is clear, in `E`: its digit
-and sign from its bits (`x19 = 0`), its entry from row `topRow` (`x19`). -/
-def topEntry (s t i : Nat) : Prog isa :=
-  .seq (.block ([.movz .x .x19 0 0] ++ (K.topCfg s t).hdigit s i ++
-    [.movz .x .x19 (BitVec.ofNat 16 (K.topRow s t)) 0])) <|
-  .seq (K.topCfg s t).selectL <|
-  .block ([.movz .x .x19 0 0] ++ (K.topCfg s t).hnegY s i)
-
 end VG.Impl.Weierstrass.AArch64.TCombCfg

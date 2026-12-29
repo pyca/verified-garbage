@@ -831,26 +831,6 @@ theorem hentryBy_ok {K : TCombCfg} {C : Curve} {base : Addr} {size B nc st i c :
   · show toM _ _ _ = 1
     rw [vz, ez₂]; exact hV.one
 
-/-- `hentryBy_ok` for the digit and sign of round `i` in the code (`hdigit`, `hsignMask`). -/
-theorem hentry_ok {K : TCombCfg} {C : Curve} {base : Addr} {size B nc st i c : Nat} {T : Addr}
-    {P : Point C} {tbl : List (List (Nat × Nat))} (hO : HOk K C size nc st) {sel : Prog isa} (hsel : TSelOk K sel)
-    (hV : HVals K C P nc st tbl) {s : State} (hs : Scr s base size)
-    (hM : ModOkA K.M size C.p s.mem base) (hi : i < st) (hc : c < nc) (hx : s.gpr .x19 = BitVec.ofNat 64 c)
-    (hbits : ∀ q < K.w * K.J, s.mem (off base (K.bits + q)) = if B.testBit q then 1 else 0)
-    (hz : wordsVal s.mem base K.zero K.M.n = 0) (hT : s.syms K.tsym = T)
-    (hTM : TblMem s T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl))
-    (hout : ∀ i < (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl).length, ∀ b < 8,
-      size ≤ ofs base (T + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)) :
-    WP isa (.block (K.hdigit st i)) s fun s₁ => WP isa sel s₁ fun s₂ =>
-      WP isa (.block (K.hnegY st i)) s₂ fun s' => HEntryPost K C base size (zmul (hDig B K.w st c i) P) s s' ∧
-        tmv C K.M.n base s' K.E.z = 1 := by
-  obtain ⟨hwi, hst4, hNb⟩ := hO.bits hc
-  have hw := hO.lay.w
-  refine WP.mono (hentryBy_ok hO hsel hV hs hM
-    (hdigit_ok K hs (by omega_using [hw]) hw.2 hO.ws hi hwi hNb hst4 hx hbits)
-    (fun hs' hx' _ hb' => hsignMask_ok K hs' (by omega_using [hw]) hO.ws hi hwi hNb hst4 hx' hb')
-    hc hx hbits hz hT hTM hout) fun _ h => WP.mono h fun _ h => WP.mono h fun _ h => ⟨h.1, h.2.1⟩
-
 /-! ## Hamburg's signed comb: the loop -/
 
 /-- `a ≠ b` (or a conjunction of such, or `a ∉ [b, …]`) from `h`, the conjunction of `¬ x = y`
