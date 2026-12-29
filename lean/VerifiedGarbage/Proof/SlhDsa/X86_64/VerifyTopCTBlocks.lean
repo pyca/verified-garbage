@@ -127,7 +127,7 @@ theorem ct_args (as : List Impl.SlhDsa.X86_64.Shake.Arg)
 
 theorem ct_b2 (h : ∀ x y, P x y → ∀ r ∈ [Reg.rsp, .rbx], x.gpr r = y.gpr r) :
     RelCT isa P (.seq (.block (Impl.SlhDsa.X86_64.Verify.vParseIdx p ++
-        [.mov32 .r10 (.imm 0), .mov .r9 (.mem (Impl.SlhDsa.X86_64.Verify.vvar 0))]))
+        ([.mov32 .r10 (.imm 0), .mov .r9 (.mem (Impl.SlhDsa.X86_64.Verify.vvar 0))] : List Instr)))
         (.seq (Impl.SlhDsa.X86_64.Shake.treeCall p) (.block [.mov .rdi (.reg .rbx),
           .mov .rsi (.mem (Impl.SlhDsa.X86_64.Shake.stk Impl.SlhDsa.X86_64.Verify.fVSig)),
           .alu .add .rsi (.imm (BitVec.ofNat 32 p.n)), .mov .rdx (.mem (Impl.SlhDsa.X86_64.Verify.vvar 1))])))

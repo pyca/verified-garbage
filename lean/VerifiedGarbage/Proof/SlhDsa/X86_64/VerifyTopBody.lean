@@ -107,7 +107,7 @@ theorem B2Post.patch {p : Params} (hp : VPar p) (hL : L.Ok) {t₀ b : State} (h 
 
 /-- The indices, layer 0's addresses, and `forsPk`'s arguments. -/
 theorem b2_ok {p : Params} (hp : VPar p) (hL : L.Ok) (hn : L.n = p.n) {t : State} (hc : Ctx L g m₀ t) :
-    WP isa (.seq (.block (vParseIdx p ++ [.mov32 .r10 (.imm 0), .mov .r9 (.mem (vvar 0))]))
+    WP isa (.seq (.block (vParseIdx p ++ ([.mov32 .r10 (.imm 0), .mov .r9 (.mem (vvar 0))] : List Instr)))
         (.seq (treeCall p) (.block [.mov .rdi (.reg .rbx), .mov .rsi (.mem (stk fVSig)),
           .alu .add .rsi (.imm (BitVec.ofNat 32 p.n)), .mov .rdx (.mem (vvar 1))]))) t
       (B2Post p L g m₀ t) := by
@@ -151,7 +151,7 @@ theorem fors_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Impl 
     (hp : VPar p) (hmx : (forsPk p f).allInstrs (fun i => !loadsMxcsr i) = true) (hsp : NoSp (forsPk p f))
     (hst : T.stack + 16 ≤ L.st) (hL : L.Ok) (hn : L.n = p.n) (hfam : L.fam = p.family) (hsl : p.n + p.forsSigLen ≤ L.sigL) (name : String)
     {t : State} (hc : Ctx L g m₀ t) :
-    WP isa (.seq (.seq (.block (vParseIdx p ++ [.mov32 .r10 (.imm 0), .mov .r9 (.mem (vvar 0))]))
+    WP isa (.seq (.seq (.block (vParseIdx p ++ ([.mov32 .r10 (.imm 0), .mov .r9 (.mem (vvar 0))] : List Instr)))
         (.seq (treeCall p) (.block [.mov .rdi (.reg .rbx), .mov .rsi (.mem (stk fVSig)),
           .alu .add .rsi (.imm (BitVec.ofNat 32 p.n)), .mov .rdx (.mem (vvar 1))])))
       (.call name (forsPk p f))) t fun t' => Ctx L g m₀ t' ∧
