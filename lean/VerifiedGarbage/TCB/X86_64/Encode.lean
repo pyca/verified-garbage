@@ -999,8 +999,8 @@ def Instr.encode : Instr → Option (List (List Nat))
   | .ldmxcsr m => (legacy [] false [0x0F, 0xAE] 2 (.mem m)).map ([·])
   | .lfence => some [[0x0F, 0xAE, 0xE8]]
   -- "MUL" (`REX.W F7 /4`), "IMUL" (`REX.W 0F AF /r`; `REX.W 6B /r ib`, `REX.W
-  -- 69 /r id`), "SHLD" (`REX.W 0F A4 /r ib`, the destination in `r/m`),
-  -- "BTR" (`REX.W 0F BA /6 ib`).
+  -- 69 /r id`; the 32-bit forms without `REX.W`), "SHLD" (`REX.W 0F A4 /r ib`,
+  -- the destination in `r/m`), "BTR" (`REX.W 0F BA /6 ib`).
   | .mul r => (legacy [] true [0xF7] 4 (.reg (reg r))).map ([·])
   -- "CALL—Call Procedure": `FF /2`, "CALL r/m64", whose operand size is 64
   -- bits in 64-bit mode without `REX.W`.
@@ -1011,6 +1011,9 @@ def Instr.encode : Instr → Option (List (List Nat))
   | .imul3 d r v =>
     if fitsI8 v.toInt then (legacy [] true [0x6B] (reg d) (.reg (reg r)) [i8 v.toInt]).map ([·])
     else (legacy [] true [0x69] (reg d) (.reg (reg r)) (le 4 v.toNat)).map ([·])
+  | .imul32Imm d r v =>
+    if fitsI8 v.toInt then (legacy [] false [0x6B] (reg d) (.reg (reg r)) [i8 v.toInt]).map ([·])
+    else (legacy [] false [0x69] (reg d) (.reg (reg r)) (le 4 v.toNat)).map ([·])
   | .shld d r n => do return [← legacy [] true [0x0F, 0xA4] (reg r) (.reg (reg d)) (← ib n)]
   -- "POPCNT" (`F3 REX.W 0F B8 /r`).
   | .popcnt d r => (legacy [0xF3] true [0x0F, 0xB8] (reg d) (.reg (reg r))).map ([·])

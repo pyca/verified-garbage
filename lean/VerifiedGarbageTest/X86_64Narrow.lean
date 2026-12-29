@@ -12,9 +12,9 @@ Each expected value was measured on an x86-64 CPU (an Intel Xeon, family 6,
 model 106, stepping 6), by running the instruction's machine code on the same
 inputs and reading the general-purpose and `ymm` registers, RFLAGS (with
 `pushfq`) and memory after it, and is compared with the model's result (from
-`popcnt` of 32 bits to `pmaddubsw`, on an AMD Ryzen 5 5600X instead). Only
-the `?`s are not measured: the flags that the SDM leaves undefined, and the
-model too.
+`popcnt` of 32 bits to `pmaddubsw`, on an AMD Ryzen 5 5600X instead, and for
+`imul r32, r32, imm32`, on an Intel Xeon 6975P-C). Only the `?`s are not
+measured: the flags that the SDM leaves undefined, and the model too.
 -/
 
 namespace VG.Test.X86_64Narrow
@@ -179,13 +179,24 @@ def code (i : Instr) (t : String) (b : List Nat) : Bool :=
 #guard run "0101" [(.r9, 0xffffffffffffffff)] (.neg .r9) == "1000 r9=1"
 #guard run "0101" [(.r9, 0x100000000)] (.neg .r9) == "1010 r9=ffffffff00000000"
 
-/-! ## `imul r32, r32`, `bt r32, n`, `bts r32, r32` -/
+/-! ## `imul r32, r32`, `imul r32, r32, imm32`, `bt r32, n`, `bts r32, r32` -/
 
 #guard run "0011" [(.rdx, 0x7), (.rcx, 0xffffffff00000006)] (.imul32 .rdx .rcx) == "0??0 rdx=2a"
 #guard run "0011" [(.rdx, 0x10000), (.rcx, 0x8000)] (.imul32 .rdx .rcx) == "1??1 rdx=80000000"
 #guard run "0011" [(.rdx, 0xffffffff), (.rcx, 0x80000000)] (.imul32 .rdx .rcx) == "1??1 rdx=80000000"
 #guard run "0011" [(.rdx, 0xfffffffe), (.rcx, 0x3)] (.imul32 .rdx .rcx) == "0??0 rdx=fffffffa"
 #guard run "0011" [(.rdx, 0x12345678), (.rcx, 0x9abcdef0)] (.imul32 .rdx .rcx) == "1??1 rdx=242d2080"
+#guard run "0011" [(.r11, 0xb5931e22f467f7c1)] (.imul32Imm .r11 .r11 0xebb92ccc) == "1??1 r11=d6e799cc"
+#guard run "0001" [(.r8, 0xc03277ee00006e71), (.r10, 0x1)] (.imul32Imm .r10 .r8 0x80) == "0??0 r10=373880"
+#guard run "1001" [(.rdx, 0x94f2d7b40000aba0)] (.imul32Imm .rdx .rdx 0x80) == "0??0 rdx=55d000"
+#guard run "1000" [(.rcx, 0x80000000), (.r12, 0x1b1395210000e87c)] (.imul32Imm .rcx .r12 0xffffffff) == "0??0 rcx=ffff1784"
+#guard run "1100" [(.rcx, 0xf66828c6f93de0a), (.rbx, 0xffffffffffffa6ae)] (.imul32Imm .rcx .rbx 0xffffff7f) == "0??0 rcx=2d0252"
+#guard run "0000" [(.rax, 0x61962bfa3b12928b), (.rcx, 0xafecd17300002ff7)] (.imul32Imm .rax .rcx 0x80000000) == "1??1 rax=80000000"
+#guard run "0100" [(.rdx, 0x789058db00010c26), (.rbx, 0x7fffffff)] (.imul32Imm .rbx .rdx 0x85ebca77) == "1??1 rbx=b8f4a1aa"
+#guard run "0011" [(.r10, 0x9d874789dd3aaa13), (.r14, 0x571791e4c6093b15)] (.imul32Imm .r10 .r14 0x9e3779b1) == "1??1 r10=f0d1c685"
+#guard run "0000" [(.r8, 0xef2d3c99000028c0), (.r14, 0x25cd8b789a5d950)] (.imul32Imm .r14 .r8 0xc2b2ae3d) == "1??1 r14=f13c35c0"
+#guard run "0010" [(.rcx, 0x7fffffff), (.rbp, 0xf125a350b618283a)] (.imul32Imm .rcx .rbp 0x165667b1) == "1??1 rcx=1e5f261a"
+#guard run "0000" [(.rbx, 0xffffffffffff1e72), (.rsi, 0xec642a5d4bd6da63)] (.imul32Imm .rsi .rbx 0x27d4eb2f) == "1??1 rsi=c5313cee"
 #guard run "0101" [(.rsi, 0x1)] (.bt32 .rsi 0) == "11??"
 #guard run "1010" [(.rsi, 0x1)] (.bt32 .rsi 0) == "10??"
 #guard run "0101" [(.rsi, 0x80000000)] (.bt32 .rsi 31) == "11??"
@@ -571,6 +582,13 @@ The bytes LLVM 19's assembler gives for the printed text. -/
 #guard code (.neg .r12) "neg r12" [0x49, 0xf7, 0xdc]
 #guard code (.movdqaStore { base := .rsp, disp := 16 } .xmm9) "movdqa XMMWORD PTR [rsp+16], xmm9" [0x66, 0x44, 0x0f, 0x7f, 0x4c, 0x24, 0x10]
 #guard code (.imul32 .r8 .rax) "imul r8d, eax" [0x44, 0x0f, 0xaf, 0xc0]
+#guard code (.imul32Imm .rax .rax 0x85ebca77) "imul eax, eax, -2048144777" [0x69, 0xc0, 0x77, 0xca, 0xeb, 0x85]
+#guard code (.imul32Imm .rdx .r11 0x9e3779b1) "imul edx, r11d, -1640531535" [0x41, 0x69, 0xd3, 0xb1, 0x79, 0x37, 0x9e]
+#guard code (.imul32Imm .r10 .rbx 0x9e3779b1) "imul r10d, ebx, -1640531535" [0x44, 0x69, 0xd3, 0xb1, 0x79, 0x37, 0x9e]
+#guard code (.imul32Imm .rax .rcx 127) "imul eax, ecx, 127" [0x6b, 0xc1, 0x7f]
+#guard code (.imul32Imm .rax .rcx 128) "imul eax, ecx, 128" [0x69, 0xc1, 0x80, 0x00, 0x00, 0x00]
+#guard code (.imul32Imm .r15 .r8 0xffffff80) "imul r15d, r8d, -128" [0x45, 0x6b, 0xf8, 0x80]
+#guard code (.imul32Imm .rax .rcx 0xffffff7f) "imul eax, ecx, -129" [0x69, 0xc1, 0x7f, 0xff, 0xff, 0xff]
 #guard code (.bt32 .rcx 31) "bt ecx, 31" [0x0f, 0xba, 0xe1, 0x1f]
 #guard code (.bts32 .rax .r9) "bts eax, r9d" [0x44, 0x0f, 0xab, 0xc8]
 #guard code (.cmov32 .l .rax .r9) "cmovl eax, r9d" [0x41, 0x0f, 0x4c, 0xc1]
@@ -753,6 +771,11 @@ def pub (rs : List Reg) (i : Instr) : Option (Bool × Bool) :=
   pub [.rax, .rdx] i == none
 #guard [Instr.movzx8r .rdx .rcx, .lea32 .rdx m, .bts32 .rdx .rcx, .imul32 .rdx .rcx].all fun i =>
   pub [.rax, .rdx] i == some (false, false)
+
+-- `imul` by an immediate is as public as its source, whatever its destination was, and leaks nothing.
+#guard [[Reg.rcx], [.rdx]].map (pub · (.imul32Imm .rdx .rcx 19)) == [some (true, true), some (false, false)]
+#guard addrs (.imul32Imm .rdx .rcx 19) (st "0000" [] []) == [] && isa.requires (.imul32Imm .rdx .rcx 19) == []
+#guard isa.writesSp (.imul32Imm .rsp .rcx 19) && !isa.writesSp (.imul32Imm .rcx .rsp 19)
 
 -- `bzhi` and `bextr` are refused unless both sources are public.
 #guard [Instr.bzhi .rdx .rsi .rcx, .bextr .rdx .rsi .rcx].all fun i =>

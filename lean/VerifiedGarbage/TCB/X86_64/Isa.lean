@@ -44,13 +44,13 @@ Modelling choices:
   each with opcode `0xd3`), BMI2's `shlx` and `shrx` (`SHLX` and `SHRX`; it
   does not list `SARX`, which the model leaves out), `cmovcc` (`CMOVcc`),
   `imul` (`IMUL`, whose opcodes it lists include `0xaf`, the two-operand
-  form, and `0x69`, the three-operand form with a 32-bit immediate), `shld`
-  (`SHLD`, opcode `0xa4`, by an immediate), `btr` (`BTR`, opcode `0xba`, by
-  an immediate), `lea` (`LEA`, opcode `0x8d`), `inc` and `dec` (`INC` and
-  `DEC`, each with opcode `0xff`), the store of an immediate (`MOV`, opcode
-  `0xc7`) and of a byte (`0xc6`), the loads of a register's low byte and word
-  (`MOV`, `0x8a` and `0x8b`), `movzx` between registers (`MOVZX`, `0xfb6` and
-  `0xfb7`), `cmp` whose first operand is in memory or is a byte register
+  form, and `0x69` and `0x6b`, the three-operand forms with a 32-bit and an
+  8-bit immediate), `shld` (`SHLD`, opcode `0xa4`, by an immediate), `btr`
+  (`BTR`, opcode `0xba`, by an immediate), `lea` (`LEA`, opcode `0x8d`),
+  `inc` and `dec` (`INC` and `DEC`, each with opcode `0xff`), the store of an
+  immediate (`MOV`, opcode `0xc7`) and of a byte (`0xc6`), the loads of a
+  register's low byte and word (`MOV`, `0x8a` and `0x8b`), `movzx` between
+  registers (`MOVZX`, `0xfb6` and `0xfb7`), `cmp` whose first operand is in memory or is a byte register
   (`CMP`, `0x38` and `0x39`), `neg` (`NEG`, `0xf7`), `bt` by an immediate
   (`BT`, `0xfba`) and `bts` by a register (`BTS`, `0xfab`), `rol` and `sar`
   by an immediate (`ROL` and `SAR`, `0xc1` and `0xd1`), `shl` of a byte
@@ -715,6 +715,10 @@ inductive Instr
   low 64 bits of the product `dst := src * imm`, the immediate sign-extended
   to 64 bits, the same for signed and unsigned operands. -/
   | imul3 (dst src : Reg) (imm : BitVec 32)
+  /-- `imul r32, r32, imm32` (`69 /r id`) with a register source: the low 32
+  bits of the product `dst := src * imm`, the same for signed and unsigned
+  operands, zero-extended into the 64-bit register. -/
+  | imul32Imm (dst src : Reg) (imm : BitVec 32)
   /-- `shld r64, r64, imm8` (`REX.W 0F A4 /r ib`) with a register
   destination: `dst` shifted left by `n`, the top `n` bits of `src` shifted
   in. -/
@@ -1693,6 +1697,7 @@ def exec : Instr → State → Option State
   | .imul d r, s => some (execImul d r s)
   | .imul32 d r, s => some (execImul32 d r s)
   | .imul3 d r v, s => some (execImul3 d r v s)
+  | .imul32Imm d r v, s => some (execImul32Imm d r v s)
   | .shld d r n, s => execShld d r n s
   | .btr d n, s => execBtr d n s
   | .bt32 r n, s => execBt32 r n s
@@ -1884,7 +1889,7 @@ def addrs : Instr → State → List Addr
   | .ldmxcsr m, s => [s.ea m]
   | .lfence, _ => []
   | .mul _, _ => []
-  | .imul .., _ | .imul32 .., _ | .imul3 .., _ | .shld .., _ | .btr .., _ | .bt32 .., _ | .bts32 .., _
+  | .imul .., _ | .imul32 .., _ | .imul3 .., _ | .imul32Imm .., _ | .shld .., _ | .btr .., _ | .bt32 .., _ | .bts32 .., _
   | .cmov32 .., _ => []
   | .mulx _ _ src, s => srcAddrs s src
   | .adcx _ src, s => srcAddrs s src
@@ -2113,7 +2118,7 @@ def Instr.dst : Instr → Option Reg
   | .cmov _ d _ | .pop d _ | .vpmovmskb _ d _ | .movqR d _ | .pmovmskb d _ | .imul d _
   | .imul3 d .. | .shld d .. | .btr d _ | .popcnt d _ | .bitScan _ d _ | .vpcmpltuw d .. | .evCmpUq _ d .. | .kmovwR d _
   | .movLow8 d _ | .movLow16 d _ | .movzx8r d _ | .movzx16r d _ | .movzx16rq d _ | .shl8 d _ | .lea32 d _
-  | .inc32 d | .dec32 d | .neg d | .imul32 d _ | .bts32 d _ | .cmov32 _ d _
+  | .inc32 d | .dec32 d | .neg d | .imul32 d _ | .imul32Imm d .. | .bts32 d _ | .cmov32 _ d _
   | .bzhi d .. | .bextr d .. | .bts d _ | .rolCl d | .movzxAh d | .movsx16 d _ | .setcc _ d
   | .popcnt32 d _ | .bzhi32 d .. | .not32 d | .addLoad16 d _ | .movzxBh d | .vmovdR d _ | .vmovqR d _ | .pdep d ..
   | .kmovqR d _ | .evmovqR d _ | .neg32 d =>

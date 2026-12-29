@@ -574,7 +574,7 @@ theorem step_mono (h : Le τ σ) (i : Instr) {τ' : T} (hs : step τ i = some τ
     have hp : (pub τ d && pub τ r) = true → (pub σ d && pub σ r) = true := fun hp => by
       simp only [Bool.and_eq_true] at hp ⊢; exact ⟨hw.pubM hp.1, hw.pubM hp.2⟩
     exact ⟨_, rfl, h.upd (set_mono hw d hp) hp (h.killM d) empty_subset'⟩
-  | imul3 d r _ =>
+  | imul3 d r _ | imul32Imm d r _ =>
     simp only [reduceStep, Option.some.injEq] at hs ⊢
     cases hs
     have hp : pub τ r = true → pub σ r = true := hw.pubM

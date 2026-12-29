@@ -415,7 +415,7 @@ def step (τ : T) : Instr → Option T
     let p := pub τ d && pub τ r
     some { τ with regs := set τ d p, flags := p, bases := kill τ d, lo := .empty }
   -- So does `imul d, r, imm`, from `r` alone.
-  | .imul3 d r _ =>
+  | .imul3 d r _ | .imul32Imm d r _ =>
     let p := pub τ r
     some { τ with regs := set τ d p, flags := p, bases := kill τ d, lo := .empty }
   -- `shld d, r, n`: the result and every flag it defines are functions of
@@ -1050,7 +1050,7 @@ def keepsSp : Instr → Bool
   | .cmov _ d _ | .pop d _ | .vpmovmskb _ d _ | .movqR d _ | .pmovmskb d _ | .imul d _
   | .imul3 d .. | .shld d .. | .btr d _ | .popcnt d _ | .bitScan _ d _ | .vpcmpltuw d .. | .evCmpUq _ d .. | .kmovwR d _
   | .movLow8 d _ | .movLow16 d _ | .movzx8r d _ | .movzx16r d _ | .movzx16rq d _ | .shl8 d _ | .lea32 d _
-  | .inc32 d | .dec32 d | .neg d | .imul32 d _ | .bts32 d _ | .cmov32 _ d _
+  | .inc32 d | .dec32 d | .neg d | .imul32 d _ | .imul32Imm d .. | .bts32 d _ | .cmov32 _ d _
   | .bzhi d .. | .bextr d .. | .bts d _ | .rolCl d | .movzxAh d | .movsx16 d _ | .setcc _ d
   | .popcnt32 d _ | .bzhi32 d .. | .not32 d | .addLoad16 d _ | .movzxBh d | .vmovdR d _ | .vmovqR d _ | .pdep d ..
   | .kmovqR d _ | .evmovqR d _ | .neg32 d =>
@@ -1472,7 +1472,7 @@ theorem exec_nonstore_k {i : Instr} {d : Reg} (hd : dstOf i = some d) {s s' : St
   case movImm64 v =>
     simp only [reduceExec, Option.some.injEq] at h
     subst h; exact ⟨rfl, rfl, rfl, rfl, fun r h => setReg_ne h, fun _ => rfl⟩
-  case leaSym name | lea m | inc | dec | lea32 | inc32 | dec32 | neg | movzx8r | movzx16r | movzx16rq | imul32 | bts32 | bts | rolCl | bzhi | bextr
+  case leaSym name | lea m | inc | dec | lea32 | inc32 | dec32 | neg | movzx8r | movzx16r | movzx16rq | imul32 | imul32Imm | bts32 | bts | rolCl | bzhi | bextr
     | popcnt32 | bzhi32 | not32 | vmovdR | vmovqR | pdep | kmovqR | evmovqR | neg32 | pmovmskb =>
     simp only [reduceExec, Option.some.injEq] at h
     subst h; exact ⟨rfl, rfl, rfl, rfl, fun r h => setReg_ne h, fun _ => rfl⟩
@@ -2388,6 +2388,15 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
       simp only [Bool.and_eq_true] at hp; exact ⟨ha.reg hp.1, ha.reg hp.2⟩
     refine ⟨regs_set (fun r hr => ha.rf.1 r hr) fun hp => by rw [(hv hp).1, (hv hp).2], fun hp => ?_⟩
     simp only [State.setReg, (hv hp).1, (hv hp).2, State.setFlags, and_self]
+  | imul32Imm d r v =>
+    simp only [reduceStep, Option.some.injEq] at hs
+    subst hs
+    refine ⟨rfl, ha.write rfl e₁ e₂ ?_ rfl rfl (fun _ h => h) rfl⟩
+    simp only [reduceExec, execImul32Imm, State.setReg32, Option.some.injEq] at e₁ e₂
+    subst e₁ e₂
+    have hv : pub τ r = true → s₁.gpr r = s₂.gpr r := fun hp => ha.reg hp
+    refine ⟨regs_set (fun r hr => ha.rf.1 r hr) fun hp => by rw [hv hp], fun hp => ?_⟩
+    simp only [State.setReg, hv hp, State.setFlags, and_self]
   | popcnt d r | popcnt32 d r =>
     simp only [reduceStep] at hs
     split at hs <;> [rename_i hp; cases hs]
@@ -3366,7 +3375,7 @@ def stepK (τ : T) : Instr → Option T
   | .imul d r | .imul32 d r =>
     let p := pub τ d && pub τ r
     some { τ with regs := setK τ d p, flags := p, bases := killK τ d, lo := .empty }
-  | .imul3 d r _ =>
+  | .imul3 d r _ | .imul32Imm d r _ =>
     let p := pub τ r
     some { τ with regs := setK τ d p, flags := p, bases := killK τ d, lo := .empty }
   | .shld d r _ =>
@@ -3708,7 +3717,7 @@ def stepKDFn : Instr → Step
     | ⟨_, _, l, _, sl, _, x, kr⟩ =>
       let p := pub τ d && pub τ r
       some ⟨setK τ d p, p, l, killK τ d, sl, .empty, x, kr⟩⟩
-  | .imul3 d r _ => ⟨fun τ =>
+  | .imul3 d r _ | .imul32Imm d r _ => ⟨fun τ =>
     match τ with
     | ⟨_, _, l, _, sl, _, x, kr⟩ =>
       let p := pub τ r
@@ -4114,7 +4123,7 @@ def stepKeepFn : Instr → Step
     | ⟨_, _, l, b, sl, _, x, kr⟩ =>
       let p := pub τ d && pub τ r
       keepKill τ b d fun b' => ⟨setK τ d p, p, l, b', sl, .empty, x, kr⟩⟩
-  | .imul3 d r _ => ⟨fun τ =>
+  | .imul3 d r _ | .imul32Imm d r _ => ⟨fun τ =>
     match τ with
     | ⟨_, _, l, b, sl, _, x, kr⟩ =>
       let p := pub τ r

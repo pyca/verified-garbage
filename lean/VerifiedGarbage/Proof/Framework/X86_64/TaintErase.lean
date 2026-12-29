@@ -211,7 +211,7 @@ theorem stepKD_nil (h : τ.bases = []) {i : Instr} {τ' : T} (hs : stepKD τ i =
   | movImm64 d _ => cases hs; exact k d
   | leaSym d _ => cases hs; exact k d
   | lea d _ => cases hs; exact k d
-  | inc d | dec d | shl8 d _ | inc32 d | dec32 d | neg d | lea32 d _ | imul32 d _ | bts32 d _ | cmov32 _ d _
+  | inc d | dec d | shl8 d _ | inc32 d | dec32 d | neg d | lea32 d _ | imul32 d _ | imul32Imm d _ _ | bts32 d _ | cmov32 _ d _
   | movzx8r d _ | movzx16r d _ | movzx16rq d _
   | bts d _ | rolCl d | movzxAh d | setcc _ d | not32 d | movzxBh d | vmovdR d _ | vmovqR d _
   | kmovqR d _ | evmovqR d _ | neg32 d => cases hs; exact k d

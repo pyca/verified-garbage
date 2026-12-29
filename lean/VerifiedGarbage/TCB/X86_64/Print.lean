@@ -643,6 +643,7 @@ def Instr.ins : Instr → List Ins
   | .imul d r => [.gp 64 "imul" [r64 d, r64 r]]
   | .imul32 d r => [.gp 32 "imul" [r32 d, r32 r]]
   | .imul3 d r v => [.gp 64 "imul" [r64 d, r64 r, .imm v.toInt]]
+  | .imul32Imm d r v => [.gp 32 "imul" [r32 d, r32 r, .imm v.toInt]]
   | .shld d r n => [.gp 64 "shld" [r64 d, r64 r, .imm n]]
   | .popcnt d r => [.gp 64 "popcnt" [r64 d, r64 r]]
   | .bitScan .bsf d r => [.gp 64 "bsf" [r64 d, r64 r]]
@@ -744,7 +745,7 @@ def Instr.memOps : Instr → List MemOp
   | .kop _ | .kmovqR .. | .kortestq .. | .ekop .. | .evmovqR .. | .neg32 _
   | .lfence | .mul _ | .imul .. | .imul3 .. | .shld .. | .btr .. | .popcnt .. | .bitScan ..
   | .movzx8r .. | .movzx16r .. | .movzx16rq .. | .cmp8 .. | .shl8 .. | .inc32 _ | .dec32 _ | .neg _
-  | .imul32 .. | .bt32 .. | .bts32 .. | .cmov32 ..
+  | .imul32 .. | .imul32Imm .. | .bt32 .. | .bts32 .. | .cmov32 ..
   | .bts .. | .bzhi .. | .bextr .. | .rolCl _ | .movzxAh _ | .cmpImm16 .. | .setcc ..
   | .popcnt32 .. | .bzhi32 .. | .test8 .. | .not32 _ | .movzxBh _ | .vmovdR .. | .vmovqR ..
   | .push _ | .pop .. | .subRsp _ | .addRsp _ | .allocDyn .. | .freeDyn | .callr _ => []

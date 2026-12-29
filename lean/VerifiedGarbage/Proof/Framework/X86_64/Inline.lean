@@ -336,7 +336,7 @@ theorem exec_widen (hc : Covers (s.rd ++ s.wr) (rd ++ wr)) (hw : Covers s.wr wr)
   | leaSym d name => simp only [reduceExec, Option.some.injEq] at h ⊢; subst h; rfl
   | lea d m => simp only [reduceExec, Option.some.injEq] at h ⊢; subst h; rfl
   | inc d | dec d | lea32 d m | inc32 d | dec32 d | neg d | movzx8r d r | movzx16r d r | movzx16rq d r | cmp8 a b
-  | imul32 d r | bts32 d r | bts d r | rolCl d | bzhi d r i | bextr d r i | cmpImm16 a v
+  | imul32 d r | imul32Imm d r v | bts32 d r | bts d r | rolCl d | bzhi d r i | bextr d r i | cmpImm16 a v
   | popcnt32 d r | bzhi32 d r i | test8 a v | not32 d | vmovdR d r | vmovqR d r | pdep d r i | neg32 d => simp only [reduceExec, Option.some.injEq] at h ⊢; subst h; rfl
   | epub op d =>
     rw [exec_epub_congr (·.withRegions rd wr) (fun r i => vz_withRegions s rd wr r i) rfl

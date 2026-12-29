@@ -519,6 +519,15 @@ def execImul3 (dst src : Reg) (imm : BitVec 32) (s : State) : State :=
   let o := r.toInt != t
   (s.setFlags (some o) (some o) none none).setReg dst r
 
+/-- The 32-bit form of `execImul3`, `IMUL r32, r/m32, imm32` (`69 /r id`) with a
+register source: the immediate has the operands' size, so nothing extends it.
+The result is zero-extended (SDM Vol. 1 §3.4.1.1). -/
+def execImul32Imm (dst src : Reg) (imm : BitVec 32) (s : State) : State :=
+  let t := ((s.gpr src).setWidth 32).toInt * imm.toInt
+  let r : BitVec 32 := BitVec.ofInt 32 t
+  let o := r.toInt != t
+  (s.setFlags (some o) (some o) none none).setReg32 dst r
+
 /-- SDM Vol. 2, "SHLD—Double Precision Shift Left", the form `SHLD r/m64,
 r64, imm8` (`REX.W + 0F A4 /r ib`) with a register destination, for a count
 `n` with `1 ≤ n ≤ 63` (`COUNT := COUNT MOD 64` in 64-bit mode with REX.W, so

@@ -66,6 +66,7 @@ def go (i : Instr) : List String := (X86_64Go.Instr.goCode i).map X86_64Go.arch.
 #guard go (.neg .r9) = ["NEGQ R9"]
 #guard go (.movdqaStore { base := .rsp } .xmm3) = ["MOVO X3, (SP)"]
 #guard go (.imul32 .rdx .rcx) = ["IMULL CX, DX"]
+#guard go (.imul32Imm .rax .rbx 0x9e3779b1) = ["IMUL3L $-1640531535, BX, AX"]
 #guard go (.bt32 .rsi 31) = ["BTL $31, SI"]
 #guard go (.bts32 .rdx .rcx) = ["BTSL CX, DX"]
 #guard [Cond.l, .ge, .le, .g].map (fun c => go (.cmov32 c .rdx .rcx)) =
