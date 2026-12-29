@@ -38,10 +38,6 @@ such store, so a constant-time analysis keeps track of them. The only
 branches are on `rcx` and on the bytes left, and every address is a pointer
 plus an offset that depends only on them, so only the pointers and `len`
 can affect timing.
-
-`thash4With zero perm` is the code with the states zeroed by `zero` and
-permuted by `perm`, so that implementations without AVX2 share the rest
-(`Impl/SlhDsa/X86_64/Thash4Base.lean`).
 -/
 
 @[expose] public section
@@ -74,10 +70,10 @@ def rowLane (k : Nat) : MemOp := { base := .r8, index := some .rcx, scale := 1, 
 /-- The states zeroed with AVX2. -/
 def zeroV : List Instr := vb .vpxor .xmm0 .xmm0 .xmm0 :: (List.range 25).map (fun i => st .r8 i .xmm0)
 
-/-- Zero the states (`zero`), set the lanes' addresses, and start at
+/-- Zero the states, set the lanes' addresses, and start at
 position 0 and row 0. -/
-def pro (zero : List Instr) : List Instr :=
-  zero ++ [.mov .r9 (.reg .rdi), .alu .add .r9 (.reg .rsi), .mov .r10 (.reg .r9), .alu .add .r10 (.reg .rsi),
+def pro : List Instr :=
+  zeroV ++ [.mov .r9 (.reg .rdi), .alu .add .r9 (.reg .rsi), .mov .r10 (.reg .r9), .alu .add .r10 (.reg .rsi),
     .mov .r11 (.reg .r10), .alu .add .r11 (.reg .rsi), .mov32 .rsi (.imm 0), .mov32 .rcx (.imm 0)]
 
 /-- The next word of message `k` XORed into lane `k` of the row. -/
@@ -133,17 +129,16 @@ def step (perm : Prog isa) : Prog isa :=
     (.seq (.ite .ne (.block row) (.block padDone))
       (.seq (.ite .ne (.block []) (permuteKeep perm)) (.block [.alu .cmp .rdx (.imm 0xffffffff)])))
 
-/-- `thash4` for outputs of `n` bytes, with the states zeroed by `zero` and
-permuted by `perm`, and `tail` after the outputs. -/
-def thash4With (zero : List Instr) (perm : Prog isa) (n : Nat) (tail : List Instr) : Prog isa :=
-  .seq (.block (pro zero)) (.seq (.loop (step perm) .ne) (.block (extract n ++ tail)))
+/-- `thash4` for outputs of `n` bytes, with the states permuted by `perm`. -/
+def thash4With (perm : Prog isa) (n : Nat) : Prog isa :=
+  .seq (.block pro) (.seq (.loop (step perm) .ne) (.block (extract n ++ [.vop .vzeroupper])))
 
 /-- `thash4` for outputs of `n` bytes, with AVX2 (or, with `fast`, AVX-512VL). -/
 def thash4 (n : Nat) (fast : Bool := false) : Prog isa :=
-  thash4With zeroV (permute4C fast) n [.vop .vzeroupper]
+  thash4With (permute4C fast) n
 
 /-- `thash4` with the permutation inlined, which its proofs are about. -/
 def thash4I (n : Nat) (fast : Bool := false) : Prog isa :=
-  thash4With zeroV (permute4 fast) n [.vop .vzeroupper]
+  thash4With (permute4 fast) n
 
 end VG.Impl.SlhDsa.X86_64.Thash4
