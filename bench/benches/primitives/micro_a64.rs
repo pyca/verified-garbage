@@ -6215,7 +6215,8 @@ fn mb_two8(f: *mut u64, t: *const u64, n: u64);
 fn mb_mul2lat_8(f: *mut u64, t: *const u64, n: u64);
 }
 type Fun = unsafe extern "C" fn(*mut u64, *const u64, u64);
-pub fn run() {
+pub fn run(c: &mut criterion::Criterion) {
+    let mut g = c.benchmark_group("ec_brainpoolp256r1_micro");
     let mut t = vec![0u64; 8192];
     let mut s = 0x9e3779b97f4a7c15u64;
     for x in &mut t { s ^= s << 13; s ^= s >> 7; s ^= s << 17; *x = s >> 1; }
@@ -6227,13 +6228,12 @@ pub fn run() {
         if *n == 4 { fr.0[8..12].copy_from_slice(&p4) } else { fr.0[8..16].copy_from_slice(&p8) }
         unsafe { f(fr.0.as_mut_ptr(), t.as_ptr(), 3) };
         let h = fr.0[..300].iter().fold(0u64, |a, x| a.rotate_left(5) ^ x);
-        let k: u64 = 40000;
-        let mut best = f64::MAX;
-        for _ in 0..25 {
-            let i = std::time::Instant::now();
-            unsafe { f(fr.0.as_mut_ptr(), t.as_ptr(), k) };
-            best = best.min(i.elapsed().as_nanos() as f64 / k as f64);
-        }
-        println!("MICRO {name:24} {best:9.2} ns  {h:016x}");
+        let k: u64 = 100;
+        let i = fs.iter().position(|x| x.0 == *name).unwrap();
+        std::hint::black_box(h);
+        g.bench_function(criterion::BenchmarkId::new(crate::VG, i), |b| {
+            b.iter(|| unsafe { f(fr.0.as_mut_ptr(), t.as_ptr(), k) })
+        });
     }
+    g.finish();
 }

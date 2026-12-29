@@ -44,7 +44,7 @@ pub fn bench(c: &mut Criterion) {
     use crate::{BenchDyn, OPENSSL, VG};
 
     #[cfg(target_arch = "aarch64")]
-    micro::run();
+    micro::run(c);
 
     let d = [0x42; 32];
     hash::<Sha256>(c, "sha256", MessageDigest::sha256(), &d);
