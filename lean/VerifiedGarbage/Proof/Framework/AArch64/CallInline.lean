@@ -1114,9 +1114,11 @@ theorem defs_none (i : Instr) {k : Nat} (hg : ∀ r : Reg, (gb r).testBit k = fa
     (defs i).testBit k = false := by
   have hl : ∀ a b : Nat, a.testBit k = false → b.testBit k = false → (Nat.lor a b).testBit k = false := fun a b ha hb => by
     rw [show Nat.lor a b = a ||| b from rfl, Nat.testBit_or, ha, hb]; rfl
+  have hg1 (r : Reg) : (g1 r).testBit k = false := hg r
+  have hg2 (a b : Reg) : (g2 a b).testBit k = false := hl _ _ (hg a) (hg b)
   unfold defs
-  split <;> first
-    | exact hg _ | exact Nat.zero_testBit _ | exact hf | exact hl _ _ hf (hg _) | exact hl _ _ (hg _) (hg _)
+  split <;> with_reducible first
+    | exact hg1 _ | exact Nat.zero_testBit _ | exact hf | exact hl _ _ hf (hg _) | exact hg2 _ _
 
 theorem defs_v (i : Instr) (k l : Nat) : (defs i).testBit (32 + 2 * k + l) = false :=
   defs_none i (fun r => by

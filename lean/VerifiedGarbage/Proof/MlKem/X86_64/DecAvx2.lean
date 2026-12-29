@@ -7,6 +7,7 @@ import VerifiedGarbage.Proof.MlKem.Mem
 import VerifiedGarbage.Proof.Framework.X86_64.Avx
 import VerifiedGarbage.Proof.Framework.X86_64.Words
 import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.Lit
 
 /-!
 # ML-KEM on x86-64: K-PKE decryption with AVX2
@@ -126,7 +127,7 @@ def uOps (d : Nat) : List VOp :=
   [.vbin .vpmullw .l256 .xmm0 .xmm0 .xmm4, .vshift .psrlw .l256 .xmm0 .xmm0 1, .vbin .vpand .l256 .xmm0 .xmm0 .xmm3]
 
 theorem u_bits : words (trace (uCs 10) (ini32 .xmm0) (uOps 10).reverse) .xmm0 (fun _ => 0) (fun e => 10 * e) 10 5 = true ∧
-    words (trace (uCs 11) (ini32 .xmm0) (uOps 11).reverse) .xmm0 (fun _ => 0) (fun e => 11 * e) 11 4 = true := by decide +kernel
+    words (trace (uCs 11) (ini32 .xmm0) (uOps 11).reverse) .xmm0 (fun _ => 0) (fun e => 11 * e) 11 4 = true := by lit_decide
 
 /-- The constants of `sLd`, and its operations between the load and the subtraction of `q`. -/
 abbrev sCs : List (XReg × Nat) := [(.xmm5, 199), (.xmm6, 200)]
@@ -135,7 +136,7 @@ def sOps (o : BitVec 8) : List VOp :=
     .vbin .vpand .l256 .xmm0 .xmm0 .xmm6]
 
 theorem s_bits : words (trace sCs (ini32 .xmm0) (sOps 0x94).reverse) .xmm0 (fun _ => 0) (fun e => 12 * e) 12 0 = true ∧
-    words (trace sCs (ini32 .xmm0) (sOps 0xE9).reverse) .xmm0 (fun _ => 0) (fun e => 64 + 12 * e) 12 0 = true := by decide +kernel
+    words (trace sCs (ini32 .xmm0) (sOps 0xE9).reverse) .xmm0 (fun _ => 0) (fun e => 64 + 12 * e) 12 0 = true := by lit_decide
 
 /-- The constants of `mBits`, and its first operations. -/
 def mCs (d : Nat) : List (XReg × Nat) :=
@@ -148,7 +149,7 @@ theorem m_bits : (words (trace (mCs 4) (ini16 .xmm0) (vOps .xmm0).reverse) .xmm0
     words (trace (mCs 4) (ini16 .xmm1) (.vshift .psrldq .l256 .xmm1 .xmm1 8 :: vOps .xmm1).reverse) .xmm1 (fun _ => 0) (fun e => 64 + 4 * e) 4 11 = true) ∧
     words (trace (mCs 5) (ini16 .xmm0) (vOps .xmm0).reverse) .xmm0 (fun _ => 0) (fun e => 5 * e) 5 10 = true ∧
     words (trace (mCs 5) (ini16 .xmm1) (.vshift .psrldq .l256 .xmm1 .xmm1 6 :: vOps .xmm1).reverse) .xmm1 (fun _ => 0) (fun e => 48 + 5 * e) 5 10 = true := by
-  decide +kernel
+  lit_decide
 
 /-- A load and the operations that spread its fields. -/
 theorem flds_ok {w : Nat} {X : BitVec w} {ld : List Instr} {I : Bits} {C : List (XReg × Nat)} {x : XReg} {ops : List VOp} {ds : List XReg}

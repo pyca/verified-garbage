@@ -130,7 +130,8 @@ theorem exec_flags {i : Instr} {s s' : State} (hi : setsFlags i = false) (he : e
   all_goals unfold_step exec State.store
   all_goals ends
   all_goals first
-    | exact ⟨rfl, rfl, rfl, rfl⟩
+    | with_reducible assumption
+    | with_reducible exact ⟨rfl, rfl, rfl, rfl⟩
     | (rename_i h; exact h)
     | (rename_i h _; exact h)
 

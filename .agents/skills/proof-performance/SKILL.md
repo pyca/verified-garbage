@@ -70,6 +70,8 @@ profile blames: the kernel ("What the kernel evaluates") or elaboration
   prove its taint once as a summary (`taint_summary`, `taint_decide_sum`), with
   the smallest taint its callers need. Within one `taint_decide`, identical code
   from the same taint is already analysed once, so splitting it is slower.
+  Where the taints differ (a field product with its operands' offsets in
+  registers), `taint_decide_shared` finds one that serves every site.
 * **Families of checks:** the kernel forgets what it evaluated at the end of a
   declaration. When functions share code that is not a literal, or run the same
   code from the same taint (a cipher's modes), prove their checks together in

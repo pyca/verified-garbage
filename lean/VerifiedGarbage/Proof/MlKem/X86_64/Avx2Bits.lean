@@ -4,6 +4,7 @@ public import VerifiedGarbage.Proof.MlKem.X86_64.Avx2
 import VerifiedGarbage.Proof.Framework.X86_64.Avx
 import VerifiedGarbage.Proof.Framework.X86_64.Words
 import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.MlKem.X86_64.NttR.Top
 
 /-!
@@ -603,6 +604,8 @@ def fld (k o d lo b : Nat) : Val := bif Nat.ble lo b && Nat.blt b (lo + d) then 
 /-- Every word `e` of `r` is `d` bits, from `lo`, of a value: those from `o e` on of value `k e`. -/
 def words (B : Bits) (r : XReg) (k o : Nat → Nat) (d lo : Nat) : Bool :=
   (List.range 16).all fun e => (List.range 16).all fun b => B r (e / 8) (16 * (e % 8) + b) == fld (k e) (o e) d lo b
+
+kernel_fn trace, words
 
 theorem fld_toNat {w : Nat} {X : Nat → BitVec w} {x : BitVec 16} {k o d lo : Nat} (hd : lo + d ≤ 16)
     (h : ∀ b < 16, (fld k o d lo b).Ok X (x.getLsbD b)) : x.toNat = 2 ^ lo * ((X k).toNat / 2 ^ o % 2 ^ d) := by

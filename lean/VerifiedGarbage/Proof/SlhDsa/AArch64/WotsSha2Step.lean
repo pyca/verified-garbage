@@ -117,9 +117,24 @@ theorem tb_V (hP : P.length = 40) (hV : V.length = 16) {q : Nat} (h : q < 16) :
     tb (msg P i j V) (22 + q) = V.getD q 0 := by
   rw [tb, ite_eq_right (by omega), msg_len hP hV, ite_eq_left (by omega), show 26 + (22 + q) = 48 + q by omega, msg_V hP]
 
+/-- `tv`'s two words apart. -/
+theorem tv_or (i j : Nat) : tv i j = tv i 0 ||| tv 0 j := by
+  have h (x y : BitVec 32) : ofVWords x y 0 0 = ofVWords x 0 0 0 ||| ofVWords 0 y 0 0 := by
+    rw [ofVWords, ofVWords, ofVWords, BitVec.or_append, BitVec.or_append, BitVec.or_append]
+    exact congr (congrArg _ (congrArg _ BitVec.zero_or.symm)) BitVec.or_zero.symm
+  rw [tv, h]; simp only [tv, Nat.zero_mul]; rfl
+
+theorem tv_byte₁ : ∀ i < 64, ∀ b < 16, vbyte (tv i 0) b = if b = 2 then (toByte i 4).getD 3 0 else 0 := by decide +kernel
+theorem tv_byte₂ : ∀ j < 16, ∀ b < 16, vbyte (tv 0 j) b = if b = 6 then (toByte j 4).getD 3 0 else 0 := by decide +kernel
+
 /-- The bytes of `tv` that are not zero are the last of the addresses. -/
-theorem tv_byte : ∀ i < 64, ∀ j < 16, ∀ b < 16, vbyte (tv i j) b =
-    if b = 2 then (toByte i 4).getD 3 0 else if b = 6 then (toByte j 4).getD 3 0 else 0 := by decide +kernel
+theorem tv_byte (i : Nat) (hi : i < 64) (j : Nat) (hj : j < 16) (b : Nat) (hb : b < 16) : vbyte (tv i j) b =
+    if b = 2 then (toByte i 4).getD 3 0 else if b = 6 then (toByte j 4).getD 3 0 else 0 := by
+  rw [tv_or, show vbyte (tv i 0 ||| tv 0 j) b = vbyte (tv i 0) b ||| vbyte (tv 0 j) b from BitVec.extractLsb'_or ..,
+    tv_byte₁ i hi b hb, tv_byte₂ j hj b hb]
+  by_cases h : b = 2
+  · subst h; exact BitVec.or_zero
+  · rw [ite_eq_right h, ite_eq_right h]; exact BitVec.zero_or
 
 theorem small_byte : ∀ i < 64, ∀ q < 3, (toByte i 4).getD q 0 = 0 := by decide +kernel
 
