@@ -900,11 +900,11 @@ theorem «open» [VG.Proof.Gcm.Arm.GhashLaw] : VerifiedScrubbed target Impl.AesG
     (Scrub.openOut _) (scrubSideF_of Scrub.open_code Scrub.frameOk_2608 _) (AesGcm.open_local Arm.abi)
 
 /-- `vg_aes_gcm_seal_gather`. -/
-theorem sealGather [VG.Proof.Gcm.Arm.GhashLaw] : VerifiedScrubbed target Impl.AesGcm.Arm.Fn.sealGather (Spec.Gcm.sealGatherContract abi 2640) 0 :=
-  verifiedScrubbedAll (api := Spec.Gcm.sealGatherApi)
+theorem sealGather [VG.Proof.Gcm.Arm.GhashLaw] : VerifiedScrubbed target Impl.AesGcm.Arm.Fn.sealGather (Spec.Gcm.sealGatherContract abi (2640 + 40)) 0 :=
+  framedAll (api := Spec.Gcm.sealGatherApi)
     { code := Impl.AesGcm.Arm.DirectGather.sealGather
       verified := Proof.AesGcm.sealGather_keyed DirectGather.Local.verified }
-    (Scrub.sealGatherOut _) (scrubSideF_of Scrub.sealGather_code Scrub.frameOk_2640 _)
+    (Scrub.sealGatherOut _) (scrubSideF_of Scrub.sealGather_code Scrub.frameOk_2640 _) (AesGcm.sealGather_local Arm.abi)
 
 /-- `vg_aes_gcm_open_to`. -/
 theorem openTo [VG.Proof.Gcm.Arm.GhashLaw] : VerifiedScrubbed target Impl.AesGcm.Arm.Fn.openTo (Spec.Gcm.openToContract abi (2624 + 40)) 32 :=
