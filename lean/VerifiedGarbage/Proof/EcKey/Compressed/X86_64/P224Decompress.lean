@@ -1035,7 +1035,7 @@ theorem verified (hL : Law Spec.P224.curve) (hI : InvSounds) (adx : Bool) :
     cases adx <;> decide +kernel
   obtain hf := VG.Proof.P224.rootFacts hL
   obtain himp := decompress_implies16 Spec.EcKey.P224.inst _ hf sat
-  refine Verified.outlined_inline (inlineOk adx) (inlineOkS adx) (Proof.P224.X86_64.Shared.same (code adx))
+  refine Verified.outlined_inline (inlineOk adx) (inlineOkS adx) (Proof.P224.X86_64.Shared.same (code adx) Proof.P224.X86_64.Shared.fns_ok)
     (by
       cases adx
       · exact decompress_correct _ hc _ (candidateTonelli_correct hc hp hn9 hq hodd) (inlineOk false) (hmx false) (hfp false) (tailX false)

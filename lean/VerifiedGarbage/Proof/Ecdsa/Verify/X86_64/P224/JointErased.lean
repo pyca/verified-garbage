@@ -63,7 +63,7 @@ theorem jointVerifyP224_inlineAll : jointVerifyP224.inlineAll = jointVerifyP224F
 
 /-- With its calls inlined, `jointVerifyP224S` runs as the code its proofs run. -/
 theorem jointVerifyP224_same : SameRuns jointVerifyP224F.inline jointVerifyP224S.inlineAll :=
-  jointVerifyP224_inlineAll ▸ Proof.P224.X86_64.Shared.same jointVerifyP224
+  jointVerifyP224_inlineAll ▸ Proof.P224.X86_64.Shared.same jointVerifyP224 (fun _ h => absurd h List.not_mem_nil)
 
 theorem jointVerifyP224_rspMxcsr :
     jointVerifyP224S.allInstrs (fun i => !Taint.clobbers i .rsp && !Taint.clobbers i .rbp && !loadsMxcsr i) = true :=

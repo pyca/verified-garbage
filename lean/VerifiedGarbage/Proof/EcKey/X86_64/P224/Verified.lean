@@ -324,7 +324,7 @@ theorem pk_verified (hL : Weierstrass.Law Spec.P224.curve)
     (hI : Weierstrass.X86_64.InvSounds) :
     Verified X86_64.target publicKeyP224S
       (Spec.EcKey.P224.inst.publicKeyContract (X86_64.abi.withConsts p224.combConsts) 24) :=
-  Verified.outlined (Code.OkN_succ pk_inlineOk) pkS_inlineOk (Proof.P224.X86_64.Shared.same publicKeyP224) (by decide)
+  Verified.outlined (Code.OkN_succ pk_inlineOk) pkS_inlineOk (Proof.P224.X86_64.Shared.same publicKeyP224 Proof.P224.X86_64.Shared.fns_ok) (by decide)
     (pk_x86 hL hI) pk_ct implies24 (fun _ h => Sig.clearN_of_pre_consts (d := 2) h) pk_patch
     fun s₁ s₂ h₁ h₂ hp => (implies.pub s₁ s₂ (Sig.pre_stack0_le h₁) (Sig.pre_stack0_le h₂) hp).1
 

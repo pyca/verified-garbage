@@ -10,30 +10,15 @@ vg_p224_jac_double:
 	movq xmm11, r14
 	movq xmm12, r15
 	call {vg_p224_jac_double_core}
-	mov rax, QWORD PTR [rdi+608]
-	mov QWORD PTR [rdi+512], rax
-	mov rax, QWORD PTR [rdi+616]
-	mov QWORD PTR [rdi+520], rax
-	mov rax, QWORD PTR [rdi+624]
-	mov QWORD PTR [rdi+528], rax
-	mov rax, QWORD PTR [rdi+632]
-	mov QWORD PTR [rdi+536], rax
-	mov rax, QWORD PTR [rdi+640]
-	mov QWORD PTR [rdi+544], rax
-	mov rax, QWORD PTR [rdi+648]
-	mov QWORD PTR [rdi+552], rax
-	mov rax, QWORD PTR [rdi+656]
-	mov QWORD PTR [rdi+560], rax
-	mov rax, QWORD PTR [rdi+664]
-	mov QWORD PTR [rdi+568], rax
-	mov rax, QWORD PTR [rdi+672]
-	mov QWORD PTR [rdi+576], rax
-	mov rax, QWORD PTR [rdi+680]
-	mov QWORD PTR [rdi+584], rax
-	mov rax, QWORD PTR [rdi+688]
-	mov QWORD PTR [rdi+592], rax
-	mov rax, QWORD PTR [rdi+696]
-	mov QWORD PTR [rdi+600], rax
+	mov r14d, 512
+	mov r15d, 608
+	call {vg_p224_copy}
+	mov r14d, 544
+	mov r15d, 640
+	call {vg_p224_copy}
+	mov r14d, 576
+	mov r15d, 672
+	call {vg_p224_copy}
 	movq r12, xmm9
 	movq r13, xmm10
 	movq r14, xmm11

@@ -47,6 +47,7 @@ def fnsOf (n : String) : List X86_64.Shared := if n ∈ unshared then [] else fn
 
 end VG.Impl.P224.X86_64.Shared
 
-/-- `c` with P-224's repeated code as calls of shared functions. -/
-abbrev VG.Code.shareP224 (c : Prog VG.X86_64.isa) : Prog VG.X86_64.isa :=
-  c.outline VG.Impl.P224.X86_64.Shared.fnsOf (fun _ => false) VG.Impl.P224.X86_64.Shared.fns
+/-- `c` with P-224's repeated code as calls of shared functions, of `fs` where `c` itself has it. -/
+abbrev VG.Code.shareP224 (c : Prog VG.X86_64.isa) (fs : List VG.X86_64.Shared := VG.Impl.P224.X86_64.Shared.fns) :
+    Prog VG.X86_64.isa :=
+  c.outline VG.Impl.P224.X86_64.Shared.fnsOf (fun _ => false) fs

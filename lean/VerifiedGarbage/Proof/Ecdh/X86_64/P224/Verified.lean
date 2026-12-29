@@ -248,7 +248,7 @@ theorem ecdhS_inlineOk : exchangeP224S.InlineOkN 2 = true := Code.inlineOkN_of_B
 
 theorem ecdh_verified (hL : Weierstrass.Law Spec.P224.curve) (hI : Weierstrass.X86_64.InvSounds) :
     Verified X86_64.target exchangeP224S (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P224.inst X86_64.abi 16) :=
-  Verified.outlined_inline ecdh_inlineOk ecdhS_inlineOk (Proof.P224.X86_64.Shared.same exchangeP224) (ecdh_x86 hL hI) ecdh_ct implies16
+  Verified.outlined_inline ecdh_inlineOk ecdhS_inlineOk (Proof.P224.X86_64.Shared.same exchangeP224 Proof.P224.X86_64.Shared.fns_ok) (ecdh_x86 hL hI) ecdh_ct implies16
     (fun _ h => Sig.clearN_of_pre (d := 1) h) ecdh_patch fun _ _ _ _ h => Sig.rsp_of_pub h
 
 /-! ## Without secret residue -/
