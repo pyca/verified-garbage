@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.X86
 public import VerifiedGarbage.Impl.Camellia.X86.AesNiWide
 public import VerifiedGarbage.Impl.Modes.X86.Ecb
 public import VerifiedGarbage.Impl.StackScratch.X86
@@ -40,13 +41,19 @@ core calls the block function, the header of their working space's frame, and th
 which nothing writes. -/
 def ecbWords : List Nat := [0, 1, 2, 3, 4, 5, 6, 221]
 
-/-- `Spec.Camellia.ecbEncryptApi`'s function as emitted. -/
-def ecbEncrypt : Prog isa :=
+/-- `ecbEncrypt` without its frame record. -/
+def ecbEncryptBody : Prog isa :=
   Impl.Scrub.X86.scrubSel 0 888 ecbWords (Impl.StackScratch.X86.withStackScratchWiped 884 4 214 (ecb .encrypt))
 
-/-- `Spec.Camellia.ecbDecryptApi`'s function as emitted. -/
-def ecbDecrypt : Prog isa :=
+/-- `Spec.Camellia.ecbEncryptApi`'s function as emitted. -/
+def ecbEncrypt : Prog isa := Impl.Frame.X86.framed 4 ecbEncryptBody
+
+/-- `ecbDecrypt` without its frame record. -/
+def ecbDecryptBody : Prog isa :=
   Impl.Scrub.X86.scrubSel 0 888 ecbWords (Impl.StackScratch.X86.withStackScratchWiped 884 4 214 (ecb .decrypt))
+
+/-- `Spec.Camellia.ecbDecryptApi`'s function as emitted. -/
+def ecbDecrypt : Prog isa := Impl.Frame.X86.framed 4 ecbDecryptBody
 
 end Fn
 

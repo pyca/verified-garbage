@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.X86
 public import VerifiedGarbage.TCB.X86.Isa
 public import VerifiedGarbage.Impl.Scrub.X86
 public import VerifiedGarbage.Impl.Scrub.X86.Sel
@@ -188,9 +189,12 @@ open VG.X86
 analysis finds the function may leave different in two runs: none. -/
 def noWords : List Nat := []
 
+/-- `expandKey` without its frame record. -/
+def expandKeyBody : Prog isa := Impl.Scrub.X86.scrubSel 0 4 noWords Impl.Sm4.X86.AesNiKey.expandKey
+
 /-- `Spec.Sm4.expandKeyApi`'s function as emitted: the code, then its
 cleanup (`Impl.Scrub.X86.scrubSel`), which clears the registers a callee
 may change, so that it returns without secret residue. -/
-def expandKey : Prog isa := Impl.Scrub.X86.scrubSel 0 4 noWords Impl.Sm4.X86.AesNiKey.expandKey
+def expandKey : Prog isa := Impl.Frame.X86.framed 2 expandKeyBody
 
 end VG.Impl.Sm4.X86.AesNiKey.Fn

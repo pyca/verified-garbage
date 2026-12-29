@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.X86
 public import VerifiedGarbage.Impl.Blowfish.X86
 public import VerifiedGarbage.Impl.Blowfish.X86.Modes
 public import VerifiedGarbage.Impl.Blowfish.X86.FbFinal
@@ -29,56 +30,89 @@ open VG.X86
 the block function's return address, and the header of the working space's frame. -/
 def modeWords : List Nat := [0, 1, 2, 3, 4, 5, 6]
 
-/-- `Spec.Blowfish.expandKeyApi`'s function as emitted. -/
-def expandKey : Prog isa :=
+/-- `expandKey` without its frame record. -/
+def expandKeyBody : Prog isa :=
   Impl.Scrub.X86.scrubAll 0 88 (Impl.StackScratch.X86.withStackScratchWiped 84 3 10 Impl.Blowfish.X86.expandKey)
 
-/-- `Spec.Blowfish.ecbEncryptApi`'s function as emitted. -/
-def ecbEncrypt : Prog isa :=
+/-- `Spec.Blowfish.expandKeyApi`'s function as emitted. -/
+def expandKey : Prog isa := Impl.Frame.X86.framed 3 expandKeyBody
+
+/-- `ecbEncrypt` without its frame record. -/
+def ecbEncryptBody : Prog isa :=
   Impl.Scrub.X86.scrubAll 0 280 (Impl.StackScratch.X86.withStackScratchWiped 276 3 10 Impl.Blowfish.X86.encrypt)
 
-/-- `Spec.Blowfish.ecbDecryptApi`'s function as emitted. -/
-def ecbDecrypt : Prog isa :=
+/-- `Spec.Blowfish.ecbEncryptApi`'s function as emitted. -/
+def ecbEncrypt : Prog isa := Impl.Frame.X86.framedWiped 3 ecbEncryptBody
+
+/-- `ecbDecrypt` without its frame record. -/
+def ecbDecryptBody : Prog isa :=
   Impl.Scrub.X86.scrubAll 0 280 (Impl.StackScratch.X86.withStackScratchWiped 276 3 10 Impl.Blowfish.X86.decrypt)
 
-/-- `Spec.Blowfish.cbcEncryptChainedApi`'s function as emitted. -/
-def cbcEncryptChained : Prog isa :=
+/-- `Spec.Blowfish.ecbDecryptApi`'s function as emitted. -/
+def ecbDecrypt : Prog isa := Impl.Frame.X86.framedWiped 3 ecbDecryptBody
+
+/-- `cbcEncryptChained` without its frame record. -/
+def cbcEncryptChainedBody : Prog isa :=
   Impl.Scrub.X86.scrubSel 0 116 modeWords
     (Impl.StackScratch.X86.withStackScratchWiped 112 4 22 Impl.Blowfish.X86.cbcEncryptChained)
 
-/-- `Spec.Blowfish.cbcDecryptChainedApi`'s function as emitted. -/
-def cbcDecryptChained : Prog isa :=
+/-- `Spec.Blowfish.cbcEncryptChainedApi`'s function as emitted. -/
+def cbcEncryptChained : Prog isa := Impl.Frame.X86.framedWiped 4 cbcEncryptChainedBody
+
+/-- `cbcDecryptChained` without its frame record. -/
+def cbcDecryptChainedBody : Prog isa :=
   Impl.Scrub.X86.scrubSel 0 116 modeWords
     (Impl.StackScratch.X86.withStackScratchWiped 112 4 22 Impl.Blowfish.X86.cbcDecryptChained)
 
-/-- `Spec.Blowfish.cfbEncryptApi`'s function as emitted. -/
-def cfbEncrypt : Prog isa :=
+/-- `Spec.Blowfish.cbcDecryptChainedApi`'s function as emitted. -/
+def cbcDecryptChained : Prog isa := Impl.Frame.X86.framedWiped 4 cbcDecryptChainedBody
+
+/-- `cfbEncrypt` without its frame record. -/
+def cfbEncryptBody : Prog isa :=
   Impl.Scrub.X86.scrubSel 0 116 modeWords
     (Impl.StackScratch.X86.withStackScratchWiped 112 4 22 Impl.Blowfish.X86.cfbEncrypt)
 
-/-- `Spec.Blowfish.cfbDecryptApi`'s function as emitted. -/
-def cfbDecrypt : Prog isa :=
+/-- `Spec.Blowfish.cfbEncryptApi`'s function as emitted. -/
+def cfbEncrypt : Prog isa := Impl.Frame.X86.framedWiped 4 cfbEncryptBody
+
+/-- `cfbDecrypt` without its frame record. -/
+def cfbDecryptBody : Prog isa :=
   Impl.Scrub.X86.scrubSel 0 116 modeWords
     (Impl.StackScratch.X86.withStackScratchWiped 112 4 22 Impl.Blowfish.X86.cfbDecrypt)
 
-/-- `Spec.Blowfish.cfbEncryptFinalApi`'s function as emitted. -/
-def cfbEncryptFinal : Prog isa :=
+/-- `Spec.Blowfish.cfbDecryptApi`'s function as emitted. -/
+def cfbDecrypt : Prog isa := Impl.Frame.X86.framedWiped 4 cfbDecryptBody
+
+/-- `cfbEncryptFinal` without its frame record. -/
+def cfbEncryptFinalBody : Prog isa :=
   Impl.Scrub.X86.scrubSel 0 116 modeWords
     (Impl.StackScratch.X86.withStackScratchWiped 112 4 22 Impl.Blowfish.X86.cfbEncryptFinal)
 
-/-- `Spec.Blowfish.cfbDecryptFinalApi`'s function as emitted. -/
-def cfbDecryptFinal : Prog isa :=
+/-- `Spec.Blowfish.cfbEncryptFinalApi`'s function as emitted. -/
+def cfbEncryptFinal : Prog isa := Impl.Frame.X86.framedWiped 4 cfbEncryptFinalBody
+
+/-- `cfbDecryptFinal` without its frame record. -/
+def cfbDecryptFinalBody : Prog isa :=
   Impl.Scrub.X86.scrubSel 0 116 modeWords
     (Impl.StackScratch.X86.withStackScratchWiped 112 4 22 Impl.Blowfish.X86.cfbDecryptFinal)
 
-/-- `Spec.Blowfish.ofbApi`'s function as emitted. -/
-def ofb : Prog isa :=
+/-- `Spec.Blowfish.cfbDecryptFinalApi`'s function as emitted. -/
+def cfbDecryptFinal : Prog isa := Impl.Frame.X86.framedWiped 4 cfbDecryptFinalBody
+
+/-- `ofb` without its frame record. -/
+def ofbBody : Prog isa :=
   Impl.Scrub.X86.scrubSel 0 116 modeWords
     (Impl.StackScratch.X86.withStackScratchWiped 112 4 22 Impl.Blowfish.X86.ofb)
 
-/-- `Spec.Blowfish.ofbFinalApi`'s function as emitted. -/
-def ofbFinal : Prog isa :=
+/-- `Spec.Blowfish.ofbApi`'s function as emitted. -/
+def ofb : Prog isa := Impl.Frame.X86.framedWiped 4 ofbBody
+
+/-- `ofbFinal` without its frame record. -/
+def ofbFinalBody : Prog isa :=
   Impl.Scrub.X86.scrubSel 0 116 modeWords
     (Impl.StackScratch.X86.withStackScratchWiped 112 4 22 Impl.Blowfish.X86.ofbFinal)
+
+/-- `Spec.Blowfish.ofbFinalApi`'s function as emitted. -/
+def ofbFinal : Prog isa := Impl.Frame.X86.framedWiped 4 ofbFinalBody
 
 end VG.Impl.Blowfish.X86.Fn

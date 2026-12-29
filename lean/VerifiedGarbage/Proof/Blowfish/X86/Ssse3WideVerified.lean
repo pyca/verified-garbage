@@ -1,5 +1,8 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
+public import VerifiedGarbage.Proof.Blowfish.X86.Local
+meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 public import VerifiedGarbage.Proof.Blowfish.X86.Ssse3WideCore
 public import VerifiedGarbage.Proof.Blowfish.X86.Ssse3Verified
 public import VerifiedGarbage.Proof.Blowfish.X86.CbcVerified
@@ -168,11 +171,12 @@ theorem cbcDecryptChained_framed :
 /-- `Spec.Blowfish.cbcDecryptChainedApi` as emitted (`Impl.Blowfish.X86.Ssse3.Wide.Fn.cbcDecryptChained`) meets its contract in constant
 time and returns without secret residue. -/
 theorem cbcDecryptChained_scrubbed :
-    VerifiedScrubbed X86.target Fn.cbcDecryptChained (Spec.Blowfish.cbcDecryptChainedContract X86.abi 924) 0 :=
-  verifiedScrubbedSel (api := Spec.Blowfish.cbcDecryptChainedApi) (W := 924)
-    { code := Impl.StackScratch.X86.withStackScratchWiped 916 4 222 cbcDecryptChained
-      verified := cbcDecryptChained_framed }
-    Fn.words (Scrub.cbcDecryptOut _) (by decide) ⟨_, by taint_decide_ct⟩
+    VerifiedScrubbed X86.target Fn.cbcDecryptChained (Spec.Blowfish.cbcDecryptChainedContract X86.abi (924 + 32)) 0 :=
+  framedWipedOf cbcDecryptChained_local (by x86_frame_sat) <|
+    verifiedScrubbedSel (api := Spec.Blowfish.cbcDecryptChainedApi) (W := 924)
+      { code := Impl.StackScratch.X86.withStackScratchWiped 916 4 222 cbcDecryptChained
+        verified := cbcDecryptChained_framed }
+      Fn.words (Scrub.cbcDecryptOut _) (by decide) ⟨_, by taint_decide_ct⟩
 
 /-! ## `cfbDecrypt` -/
 
@@ -223,11 +227,12 @@ theorem cfbDecrypt_framed :
 /-- `Spec.Blowfish.cfbDecryptApi` as emitted (`Impl.Blowfish.X86.Ssse3.Wide.Fn.cfbDecrypt`) meets its contract in constant
 time and returns without secret residue. -/
 theorem cfbDecrypt_scrubbed :
-    VerifiedScrubbed X86.target Fn.cfbDecrypt (Spec.Blowfish.cfbDecryptContract X86.abi 924) 0 :=
-  verifiedScrubbedSel (api := Spec.Blowfish.cfbDecryptApi) (W := 924)
-    { code := Impl.StackScratch.X86.withStackScratchWiped 916 4 222 cfbDecrypt
-      verified := cfbDecrypt_framed }
-    Fn.words (Scrub.cfbDecryptOut _) (by decide) ⟨_, by taint_decide_ct⟩
+    VerifiedScrubbed X86.target Fn.cfbDecrypt (Spec.Blowfish.cfbDecryptContract X86.abi (924 + 32)) 0 :=
+  framedWipedOf cfbDecrypt_local (by x86_frame_sat) <|
+    verifiedScrubbedSel (api := Spec.Blowfish.cfbDecryptApi) (W := 924)
+      { code := Impl.StackScratch.X86.withStackScratchWiped 916 4 222 cfbDecrypt
+        verified := cfbDecrypt_framed }
+      Fn.words (Scrub.cfbDecryptOut _) (by decide) ⟨_, by taint_decide_ct⟩
 
 /-! ## ECB -/
 
@@ -539,20 +544,22 @@ theorem ecb_framed (up : Bool) :
 /-- `Spec.Blowfish.ecbEncryptApi` as emitted (`Impl.Blowfish.X86.Ssse3.Wide.Fn.ecbEncrypt`) meets its contract in
 constant time and returns without secret residue. -/
 theorem ecbEncrypt_scrubbed :
-    VerifiedScrubbed X86.target Fn.ecbEncrypt (Spec.Blowfish.ecbContract X86.abi (dir true) 920) 0 :=
-  verifiedScrubbedSel (api := Spec.Blowfish.ecbEncryptApi) (W := 920)
-    { code := Impl.StackScratch.X86.withStackScratchWiped 912 3 222 (ecb true)
-      verified := ecb_framed true }
-    Fn.ecbWords (Scrub.ecbOut _ _) (by decide) ⟨_, by taint_decide_ct⟩
+    VerifiedScrubbed X86.target Fn.ecbEncrypt (Spec.Blowfish.ecbContract X86.abi (dir true) (920 + 32)) 0 :=
+  framedWipedOf ecb_local (by x86_frame_sat) <|
+    verifiedScrubbedSel (api := Spec.Blowfish.ecbEncryptApi) (W := 920)
+      { code := Impl.StackScratch.X86.withStackScratchWiped 912 3 222 (ecb true)
+        verified := ecb_framed true }
+      Fn.ecbWords (Scrub.ecbOut _ _) (by decide) ⟨_, by taint_decide_ct⟩
 
 /-- `Spec.Blowfish.ecbDecryptApi` as emitted (`Impl.Blowfish.X86.Ssse3.Wide.Fn.ecbDecrypt`) meets its contract in
 constant time and returns without secret residue. -/
 theorem ecbDecrypt_scrubbed :
-    VerifiedScrubbed X86.target Fn.ecbDecrypt (Spec.Blowfish.ecbContract X86.abi (dir false) 920) 0 :=
-  verifiedScrubbedSel (api := Spec.Blowfish.ecbDecryptApi) (W := 920)
-    { code := Impl.StackScratch.X86.withStackScratchWiped 912 3 222 (ecb false)
-      verified := ecb_framed false }
-    Fn.ecbWords (Scrub.ecbOut _ _) (by decide) ⟨_, by taint_decide_ct⟩
+    VerifiedScrubbed X86.target Fn.ecbDecrypt (Spec.Blowfish.ecbContract X86.abi (dir false) (920 + 32)) 0 :=
+  framedWipedOf ecb_local (by x86_frame_sat) <|
+    verifiedScrubbedSel (api := Spec.Blowfish.ecbDecryptApi) (W := 920)
+      { code := Impl.StackScratch.X86.withStackScratchWiped 912 3 222 (ecb false)
+        verified := ecb_framed false }
+      Fn.ecbWords (Scrub.ecbOut _ _) (by decide) ⟨_, by taint_decide_ct⟩
 
 end Ecb
 

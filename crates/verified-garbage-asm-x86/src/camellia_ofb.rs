@@ -21,12 +21,12 @@ pub const VG_CAMELLIA_OFB_AESNI_FEATURES: verified_garbage_cpu::Features = verif
 /// * `data` must be valid for reads and writes of `16 * n` bytes.
 /// * `rounds` must be 18 (for a key of 16 bytes) or 24 (for one of 24 or 32).
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the arguments on the stack, overlap the return address on the stack or the 580 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the arguments on the stack, overlap the return address on the stack or the 612 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `ssse3` and `aes` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_camellia_ofb_aesni(schedule: *const [u8; 272], rounds: usize, iv: *mut [u8; 16], data: *mut [u8; 16], n: usize) {
     core::arch::naked_asm!(
-        r#".base64 "jaQkwP3///YEJACLhCREAgAAiUQkBIuEJEgCAACJRCQIi4QkTAIAAIlEJAyLhCRQAgAAiUQkEIuEJFQCAACJRCQUieCDwByJRCQYi0QkGImY+AEAAImw/AEAAIm4AAIAAInHi3QkDIsGiYcQAgAAi0YEiYcUAgAAi0YIiYcYAgAAi0YMiYccAgAA"
+        r#".base64 "VYnljWQk5PYEJACLRCQkiUQkBItEJCiJRCQIi0QkLIlEJAyLRCQwiUQkEItEJDSJRCQUjaQkwP3///YEJACLhCREAgAAiUQkBIuEJEgCAACJRCQIi4QkTAIAAIlEJAyLhCRQAgAAiUQkEIuEJFQCAACJRCQUieCDwByJRCQYi0QkGImY+AEAAImw/AEAAIm4AAIAAInHi3QkDIsGiYcQAgAAi0YEiYcUAgAAi0YIiYcYAgAAi0YMiYccAgAA"
 call 2f
 2:
 mov eax, DWORD PTR [esp]
@@ -52,7 +52,7 @@ jne 24b
 .base64 "Zg9w0E5mD+/QZg9w2U5mD+/ZZg9s02YPb9pmD9vfZg9y0gRmD9vX8w9vs4AAAABmDzgA8/MPb2MwZg/b3GYP2+LzD2+rkAAAAGYPOADqZg/v9fMPb6ugAAAAZg84AOtmD+/18w9vq7AAAABmDzgA7GYP7/XzD29rIGYPOAD18w9vbkBmD+/18w9/dwiLtwgCAACLlwwCAACLRwiJhxACAACLRwyJhxQCAACLRxCJhxgCAACLRxSJhxwCAACLBjNHCIkGi0YEM0cMiUYEi0YIM0cQiUYIi0YMM0cUiUYMg8YQg+oBibcIAgAAiZcMAgAA"
 jne 23b
 22:
-.base64 "i3QkDIuHEAIAAIkGi4cUAgAAiUYEi4cYAgAAiUYIi4ccAgAAiUYMi5/4AQAAi7f8AQAAi78AAgAAZg/vwLkAAAAA8w9/RCQc8w9/RCQs8w9/RCQ88w9/RCRM8w9/RCRc8w9/RCRs8w9/RCR88w9/hCSMAAAA8w9/hCScAAAA8w9/hCSsAAAA8w9/hCS8AAAA8w9/hCTMAAAA8w9/hCTcAAAA8w9/hCTsAAAA8w9/hCT8AAAA8w9/hCQMAQAA8w9/hCQcAQAA8w9/hCQsAQAA8w9/hCQ8AQAA8w9/hCRMAQAA8w9/hCRcAQAA8w9/hCRsAQAA8w9/hCR8AQAA8w9/hCSMAQAA8w9/hCScAQAA8w9/hCSsAQAA8w9/hCS8AQAA8w9/hCTMAQAA8w9/hCTcAQAA8w9/hCTsAQAA8w9/hCT8AQAA8w9/hCQMAgAA8w9/hCQcAgAA8w9/hCQsAgAAjaQkQAIAAI2kJLz9///2BCQAuQAAAACJTCQEiUwkCIlMJAyJTCQQiUwkFIlMJBiJTCQciYwkQAIAAI2kJEQCAAC4AAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
+.base64 "i3QkDIuHEAIAAIkGi4cUAgAAiUYEi4cYAgAAiUYIi4ccAgAAiUYMi5/4AQAAi7f8AQAAi78AAgAAZg/vwLkAAAAA8w9/RCQc8w9/RCQs8w9/RCQ88w9/RCRM8w9/RCRc8w9/RCRs8w9/RCR88w9/hCSMAAAA8w9/hCScAAAA8w9/hCSsAAAA8w9/hCS8AAAA8w9/hCTMAAAA8w9/hCTcAAAA8w9/hCTsAAAA8w9/hCT8AAAA8w9/hCQMAQAA8w9/hCQcAQAA8w9/hCQsAQAA8w9/hCQ8AQAA8w9/hCRMAQAA8w9/hCRcAQAA8w9/hCRsAQAA8w9/hCR8AQAA8w9/hCSMAQAA8w9/hCScAQAA8w9/hCSsAQAA8w9/hCS8AQAA8w9/hCTMAQAA8w9/hCTcAQAA8w9/hCTsAQAA8w9/hCT8AQAA8w9/hCQMAgAA8w9/hCQcAgAA8w9/hCQsAgAAjaQkQAIAAI2kJLz9///2BCQAuQAAAACJTCQEiUwkCIlMJAyJTCQQiUwkFIlMJBiJTCQciYwkQAIAAI2kJEQCAAC4AAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/4lMJASJTCQIiUwkDIlMJBCJTCQUjWQkHF3D"
 .p2align 6"#,
         VG_CAMELLIA_AESNI = sym super::consts::VG_CAMELLIA_AESNI,
     )
@@ -73,11 +73,11 @@ jne 23b
 /// * `data` must be valid for reads and writes of `16 * n` bytes.
 /// * `rounds` must be 18 (for a key of 16 bytes) or 24 (for one of 24 or 32).
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the arguments on the stack, overlap the return address on the stack or the 1580 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the arguments on the stack, overlap the return address on the stack or the 1612 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_camellia_ofb(schedule: *const [u8; 272], rounds: usize, iv: *mut [u8; 16], data: *mut [u8; 16], n: usize) {
     core::arch::naked_asm!(
-        r#".base64 "jaQk2Pn///YEJACLhCQsBgAAiUQkBIuEJDAGAACJRCQIi4QkNAYAAIlEJAyLhCQ4BgAAiUQkEIuEJDwGAACJRCQUieCDwByJRCQYi0QkGImY4AUAAImw5AUAAIm46AUAAInHi3QkDIsGiYf4BQAAi0YEiYf8BQAAi0YIiYcABgAAi0YMiYcEBgAA"
+        r#".base64 "VYnljWQk5PYEJACLRCQkiUQkBItEJCiJRCQIi0QkLIlEJAyLRCQwiUQkEItEJDSJRCQUjaQk2Pn///YEJACLhCQsBgAAiUQkBIuEJDAGAACJRCQIi4QkNAYAAIlEJAyLhCQ4BgAAiUQkEIuEJDwGAACJRCQUieCDwByJRCQYi0QkGImY4AUAAImw5AUAAIm46AUAAInHi3QkDIsGiYf4BQAAi0YEiYf8BQAAi0YIiYcABgAAi0YMiYcEBgAA"
 call 2f
 2:
 mov eax, DWORD PTR [esp]
@@ -105,7 +105,7 @@ jne 24b
 25:
 .base64 "g+lA8w9/QRzzD39BLPMPf0E88w9/QUw54Q=="
 jne 25b
-.base64 "uQAAAACNpCQoBgAAjaQk1Pn///YEJAC5AAAAAIkMJIlMJASJTCQIiUwkDIlMJBCJTCQUiUwkGIlMJByJjCQoBgAAjaQkLAYAALgAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
+.base64 "uQAAAACNpCQoBgAAjaQk1Pn///YEJAC5AAAAAIkMJIlMJASJTCQIiUwkDIlMJBCJTCQUiUwkGIlMJByJjCQoBgAAjaQkLAYAALgAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//iUwkBIlMJAiJTCQMiUwkEIlMJBSNZCQcXcM="
 .p2align 6"#,
         vg_camellia_crypt16_sse2 = sym super::camellia::vg_camellia_crypt16_sse2::vg_camellia_crypt16_sse2,
         VG_CAMELLIA_SSE2 = sym super::consts::VG_CAMELLIA_SSE2,
@@ -130,12 +130,12 @@ pub const VG_CAMELLIA_OFB_FINAL_AESNI_FEATURES: verified_garbage_cpu::Features =
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `rounds` must be 18 (for a key of 16 bytes) or 24 (for one of 24 or 32).
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the arguments on the stack, overlap the return address on the stack or the 580 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the arguments on the stack, overlap the return address on the stack or the 612 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `ssse3` and `aes` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_camellia_ofb_final_aesni(schedule: *const [u8; 272], rounds: usize, iv: *mut [u8; 16], data: *mut u8, len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "jaQkwP3///YEJACLhCREAgAAiUQkBIuEJEgCAACJRCQIi4QkTAIAAIlEJAyLhCRQAgAAiUQkEIuEJFQCAACJRCQUieCDwByJRCQYi0QkGImY+AEAAImw/AEAAIm4AAIAAInHi3QkDIsGiYcQAgAAi0YEiYcUAgAAi0YIiYcYAgAAi0YMiYccAgAA"
+        r#".base64 "VYnljWQk5PYEJACLRCQkiUQkBItEJCiJRCQIi0QkLIlEJAyLRCQwiUQkEItEJDSJRCQUjaQkwP3///YEJACLhCREAgAAiUQkBIuEJEgCAACJRCQIi4QkTAIAAIlEJAyLhCRQAgAAiUQkEIuEJFQCAACJRCQUieCDwByJRCQYi0QkGImY+AEAAImw/AEAAIm4AAIAAInHi3QkDIsGiYcQAgAAi0YEiYcUAgAAi0YIiYcYAgAAi0YMiYccAgAA"
 call 2f
 2:
 mov eax, DWORD PTR [esp]
@@ -171,7 +171,7 @@ jne 28b
 27:
 jne 23b
 22:
-.base64 "i3QkDIuHEAIAAIkGi4cUAgAAiUYEi4cYAgAAiUYIi4ccAgAAiUYMi5/4AQAAi7f8AQAAi78AAgAAZg/vwLkAAAAA8w9/RCQc8w9/RCQs8w9/RCQ88w9/RCRM8w9/RCRc8w9/RCRs8w9/RCR88w9/hCSMAAAA8w9/hCScAAAA8w9/hCSsAAAA8w9/hCS8AAAA8w9/hCTMAAAA8w9/hCTcAAAA8w9/hCTsAAAA8w9/hCT8AAAA8w9/hCQMAQAA8w9/hCQcAQAA8w9/hCQsAQAA8w9/hCQ8AQAA8w9/hCRMAQAA8w9/hCRcAQAA8w9/hCRsAQAA8w9/hCR8AQAA8w9/hCSMAQAA8w9/hCScAQAA8w9/hCSsAQAA8w9/hCS8AQAA8w9/hCTMAQAA8w9/hCTcAQAA8w9/hCTsAQAA8w9/hCT8AQAA8w9/hCQMAgAA8w9/hCQcAgAA8w9/hCQsAgAAjaQkQAIAAI2kJLz9///2BCQAuQAAAACJTCQEiUwkCIlMJAyJTCQQiUwkFIlMJBiJTCQciYwkQAIAAI2kJEQCAAC4AAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
+.base64 "i3QkDIuHEAIAAIkGi4cUAgAAiUYEi4cYAgAAiUYIi4ccAgAAiUYMi5/4AQAAi7f8AQAAi78AAgAAZg/vwLkAAAAA8w9/RCQc8w9/RCQs8w9/RCQ88w9/RCRM8w9/RCRc8w9/RCRs8w9/RCR88w9/hCSMAAAA8w9/hCScAAAA8w9/hCSsAAAA8w9/hCS8AAAA8w9/hCTMAAAA8w9/hCTcAAAA8w9/hCTsAAAA8w9/hCT8AAAA8w9/hCQMAQAA8w9/hCQcAQAA8w9/hCQsAQAA8w9/hCQ8AQAA8w9/hCRMAQAA8w9/hCRcAQAA8w9/hCRsAQAA8w9/hCR8AQAA8w9/hCSMAQAA8w9/hCScAQAA8w9/hCSsAQAA8w9/hCS8AQAA8w9/hCTMAQAA8w9/hCTcAQAA8w9/hCTsAQAA8w9/hCT8AQAA8w9/hCQMAgAA8w9/hCQcAgAA8w9/hCQsAgAAjaQkQAIAAI2kJLz9///2BCQAuQAAAACJTCQEiUwkCIlMJAyJTCQQiUwkFIlMJBiJTCQciYwkQAIAAI2kJEQCAAC4AAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/4lMJASJTCQIiUwkDIlMJBCJTCQUjWQkHF3D"
 .p2align 6"#,
         VG_CAMELLIA_AESNI = sym super::consts::VG_CAMELLIA_AESNI,
     )
@@ -192,11 +192,11 @@ jne 23b
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `rounds` must be 18 (for a key of 16 bytes) or 24 (for one of 24 or 32).
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the arguments on the stack, overlap the return address on the stack or the 1580 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the arguments on the stack, overlap the return address on the stack or the 1612 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_camellia_ofb_final(schedule: *const [u8; 272], rounds: usize, iv: *mut [u8; 16], data: *mut u8, len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "jaQk2Pn///YEJACLhCQsBgAAiUQkBIuEJDAGAACJRCQIi4QkNAYAAIlEJAyLhCQ4BgAAiUQkEIuEJDwGAACJRCQUieCDwByJRCQYi0QkGImY4AUAAImw5AUAAIm46AUAAInHi3QkDIsGiYf4BQAAi0YEiYf8BQAAi0YIiYcABgAAi0YMiYcEBgAA"
+        r#".base64 "VYnljWQk5PYEJACLRCQkiUQkBItEJCiJRCQIi0QkLIlEJAyLRCQwiUQkEItEJDSJRCQUjaQk2Pn///YEJACLhCQsBgAAiUQkBIuEJDAGAACJRCQIi4QkNAYAAIlEJAyLhCQ4BgAAiUQkEIuEJDwGAACJRCQUieCDwByJRCQYi0QkGImY4AUAAImw5AUAAIm46AUAAInHi3QkDIsGiYf4BQAAi0YEiYf8BQAAi0YIiYcABgAAi0YMiYcEBgAA"
 call 2f
 2:
 mov eax, DWORD PTR [esp]
@@ -234,7 +234,7 @@ jne 24b
 28:
 .base64 "g+lA8w9/QRzzD39BLPMPf0E88w9/QUw54Q=="
 jne 28b
-.base64 "uQAAAACNpCQoBgAAjaQk1Pn///YEJAC5AAAAAIkMJIlMJASJTCQIiUwkDIlMJBCJTCQUiUwkGIlMJByJjCQoBgAAjaQkLAYAALgAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
+.base64 "uQAAAACNpCQoBgAAjaQk1Pn///YEJAC5AAAAAIkMJIlMJASJTCQIiUwkDIlMJBCJTCQUiUwkGIlMJByJjCQoBgAAjaQkLAYAALgAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//iUwkBIlMJAiJTCQMiUwkEIlMJBSNZCQcXcM="
 .p2align 6"#,
         vg_camellia_crypt16_sse2 = sym super::camellia::vg_camellia_crypt16_sse2::vg_camellia_crypt16_sse2,
         VG_CAMELLIA_SSE2 = sym super::consts::VG_CAMELLIA_SSE2,

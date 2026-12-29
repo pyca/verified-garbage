@@ -20,12 +20,12 @@ pub const VG_BLOWFISH_OFB_SSSE3_FEATURES: verified_garbage_cpu::Features = verif
 /// * `iv` must be valid for reads and writes of 8 bytes.
 /// * `data` must be valid for reads and writes of `8 * n` bytes.
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the arguments on the stack, overlap the return address on the stack or the 460 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the arguments on the stack, overlap the return address on the stack or the 492 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `ssse3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_blowfish_ofb_ssse3(schedule: *const [u8; 4168], iv: *mut [u8; 8], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
-        r#".base64 "jaQkPP7///YEJACLhCTIAQAAiUQkBIuEJMwBAACJRCQIi4Qk0AEAAIlEJAyLhCTUAQAAiUQkEIngg8AYiUQkFItEJBSJmIABAACJsIQBAACJuIgBAACJx4t0JAiLBomHmAEAAItGBImHnAEAAItEJAyJh5ABAACLRCQQiYeUAQAAhcA="
+        r#".base64 "VYnljWQk5PYEJACLRCQkiUQkBItEJCiJRCQIi0QkLIlEJAyLRCQwiUQkEI2kJDz+///2BCQAi4QkyAEAAIlEJASLhCTMAQAAiUQkCIuEJNABAACJRCQMi4Qk1AEAAIlEJBCJ4IPAGIlEJBSLRCQUiZiAAQAAibCEAQAAibiIAQAAiceLdCQIiwaJh5gBAACLRgSJh5wBAACLRCQMiYeQAQAAi0QkEImHlAEAAIXA"
 je 20f
 21:
 .base64 "i7eQAQAAi5eUAQAAi4eYAQAAiUcQi4ecAQAAiUcUi3QkBItXEA/Ki18UD8s="
@@ -33,7 +33,7 @@ call {vg_blowfish_encrypt_block_ssse3}
 .base64 "D8kPyolPEIlXFIu3kAEAAIuXlAEAAItHEImHmAEAAItHFImHnAEAAIsGM0cQiQaLRgQzRxSJRgSDxgiD6gGJt5ABAACJl5QBAAA="
 jne 21b
 20:
-.base64 "i3QkCIuHmAEAAIkGi4ecAQAAiUYEi5+AAQAAi7eEAQAAi7+IAQAAZg/vwLkAAAAA8w9/RCQY8w9/RCQo8w9/RCQ48w9/RCRI8w9/RCRY8w9/RCRo8w9/RCR48w9/hCSIAAAA8w9/hCSYAAAA8w9/hCSoAAAA8w9/hCS4AAAA8w9/hCTIAAAA8w9/hCTYAAAA8w9/hCToAAAA8w9/hCT4AAAA8w9/hCQIAQAA8w9/hCQYAQAA8w9/hCQoAQAA8w9/hCQ4AQAA8w9/hCRIAQAA8w9/hCRYAQAA8w9/hCRoAQAA8w9/hCR4AQAA8w9/hCSIAQAA8w9/hCSYAQAA8w9/hCSoAQAAiYwkuAEAAImMJLwBAACNpCTEAQAAjaQkNP7///YEJAC5AAAAAIlMJASJTCQIiUwkDIlMJBCJTCQUiUwkGIlMJByJjCTIAQAAjaQkzAEAALgAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
+.base64 "i3QkCIuHmAEAAIkGi4ecAQAAiUYEi5+AAQAAi7eEAQAAi7+IAQAAZg/vwLkAAAAA8w9/RCQY8w9/RCQo8w9/RCQ48w9/RCRI8w9/RCRY8w9/RCRo8w9/RCR48w9/hCSIAAAA8w9/hCSYAAAA8w9/hCSoAAAA8w9/hCS4AAAA8w9/hCTIAAAA8w9/hCTYAAAA8w9/hCToAAAA8w9/hCT4AAAA8w9/hCQIAQAA8w9/hCQYAQAA8w9/hCQoAQAA8w9/hCQ4AQAA8w9/hCRIAQAA8w9/hCRYAQAA8w9/hCRoAQAA8w9/hCR4AQAA8w9/hCSIAQAA8w9/hCSYAQAA8w9/hCSoAQAAiYwkuAEAAImMJLwBAACNpCTEAQAAjaQkNP7///YEJAC5AAAAAIlMJASJTCQIiUwkDIlMJBCJTCQUiUwkGIlMJByJjCTIAQAAjaQkzAEAALgAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//iUwkBIlMJAiJTCQMiUwkEI1kJBxdww=="
 .p2align 6"#,
         vg_blowfish_encrypt_block_ssse3 = sym super::blowfish::vg_blowfish_encrypt_block_ssse3::vg_blowfish_encrypt_block_ssse3,
     )
@@ -53,11 +53,11 @@ jne 21b
 /// * `iv` must be valid for reads and writes of 8 bytes.
 /// * `data` must be valid for reads and writes of `8 * n` bytes.
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the arguments on the stack, overlap the return address on the stack or the 116 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the arguments on the stack, overlap the return address on the stack or the 148 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_blowfish_ofb(schedule: *const [u8; 4168], iv: *mut [u8; 8], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
-        r#".base64 "jWQkkPYEJACLRCR0iUQkBItEJHiJRCQIi0QkfIlEJAyLhCSAAAAAiUQkEIngg8AYiUQkFItEJBSJWDCJcDSJeDiJx4t0JAiLBolHSItGBIlHTItEJAyJR0CLRCQQiUdEhcA="
+        r#".base64 "VYnljWQk5PYEJACLRCQkiUQkBItEJCiJRCQIi0QkLIlEJAyLRCQwiUQkEI1kJJD2BCQAi0QkdIlEJASLRCR4iUQkCItEJHyJRCQMi4QkgAAAAIlEJBCJ4IPAGIlEJBSLRCQUiVgwiXA0iXg4iceLdCQIiwaJR0iLRgSJR0yLRCQMiUdAi0QkEIlHRIXA"
 je 20f
 21:
 .base64 "i3dAi1dEi0dIiUcoi0dMiUcsifiJw4PDKIlYIItYIIsLD8mJSBCLSwQPyYlIFA=="
@@ -65,7 +65,7 @@ call {vg_blowfish_encrypt_block}
 .base64 "i0gQD8mJSCiLSBQPyYlILInHi3dAi1dEi0coiUdIi0csiUdMiwYzRyiJBotGBDNHLIlGBIPGCIPqAYl3QIlXRA=="
 jne 21b
 20:
-.base64 "i3QkCItHSIkGi0dMiUYEi18wi3c0i384Zg/vwLkAAAAA8w9/RCQY8w9/RCQo8w9/RCQ48w9/RCRI8w9/RCRYiUwkaIlMJGyNZCRwjWQkjPYEJAC5AAAAAIkMJIlMJASJTCQIiUwkDIlMJBCJTCQUiUwkGI1kJHS4AAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
+.base64 "i3QkCItHSIkGi0dMiUYEi18wi3c0i384Zg/vwLkAAAAA8w9/RCQY8w9/RCQo8w9/RCQ48w9/RCRI8w9/RCRYiUwkaIlMJGyNZCRwjWQkjPYEJAC5AAAAAIkMJIlMJASJTCQIiUwkDIlMJBCJTCQUiUwkGI1kJHS4AAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/4lMJASJTCQIiUwkDIlMJBCNZCQcXcM="
 .p2align 6"#,
         vg_blowfish_encrypt_block = sym super::blowfish::vg_blowfish_encrypt_block::vg_blowfish_encrypt_block,
     )
@@ -88,12 +88,12 @@ pub const VG_BLOWFISH_OFB_FINAL_SSSE3_FEATURES: verified_garbage_cpu::Features =
 /// * `iv` must be valid for reads and writes of 8 bytes.
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the arguments on the stack, overlap the return address on the stack or the 460 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the arguments on the stack, overlap the return address on the stack or the 492 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `ssse3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_blowfish_ofb_final_ssse3(schedule: *const [u8; 4168], iv: *mut [u8; 8], data: *mut u8, len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "jaQkPP7///YEJACLhCTIAQAAiUQkBIuEJMwBAACJRCQIi4Qk0AEAAIlEJAyLhCTUAQAAiUQkEIngg8AYiUQkFItEJBSJmIABAACJsIQBAACJuIgBAACJx4t0JAiLBomHmAEAAItGBImHnAEAAItEJAyJh5ABAACLRCQQiYeUAQAAhcA="
+        r#".base64 "VYnljWQk5PYEJACLRCQkiUQkBItEJCiJRCQIi0QkLIlEJAyLRCQwiUQkEI2kJDz+///2BCQAi4QkyAEAAIlEJASLhCTMAQAAiUQkCIuEJNABAACJRCQMi4Qk1AEAAIlEJBCJ4IPAGIlEJBSLRCQUiZiAAQAAibCEAQAAibiIAQAAiceLdCQIiwaJh5gBAACLRgSJh5wBAACLRCQMiYeQAQAAi0QkEImHlAEAAIXA"
 je 20f
 21:
 .base64 "i7eQAQAAi5eUAQAAi4eYAQAAiUcQi4ecAQAAiUcUi3QkBItXEA/Ki18UD8s="
@@ -111,7 +111,7 @@ jne 24b
 23:
 jne 21b
 20:
-.base64 "i3QkCIuHmAEAAIkGi4ecAQAAiUYEi5+AAQAAi7eEAQAAi7+IAQAAZg/vwLkAAAAA8w9/RCQY8w9/RCQo8w9/RCQ48w9/RCRI8w9/RCRY8w9/RCRo8w9/RCR48w9/hCSIAAAA8w9/hCSYAAAA8w9/hCSoAAAA8w9/hCS4AAAA8w9/hCTIAAAA8w9/hCTYAAAA8w9/hCToAAAA8w9/hCT4AAAA8w9/hCQIAQAA8w9/hCQYAQAA8w9/hCQoAQAA8w9/hCQ4AQAA8w9/hCRIAQAA8w9/hCRYAQAA8w9/hCRoAQAA8w9/hCR4AQAA8w9/hCSIAQAA8w9/hCSYAQAA8w9/hCSoAQAAiYwkuAEAAImMJLwBAACNpCTEAQAAjaQkNP7///YEJAC5AAAAAIlMJASJTCQIiUwkDIlMJBCJTCQUiUwkGIlMJByJjCTIAQAAjaQkzAEAALgAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
+.base64 "i3QkCIuHmAEAAIkGi4ecAQAAiUYEi5+AAQAAi7eEAQAAi7+IAQAAZg/vwLkAAAAA8w9/RCQY8w9/RCQo8w9/RCQ48w9/RCRI8w9/RCRY8w9/RCRo8w9/RCR48w9/hCSIAAAA8w9/hCSYAAAA8w9/hCSoAAAA8w9/hCS4AAAA8w9/hCTIAAAA8w9/hCTYAAAA8w9/hCToAAAA8w9/hCT4AAAA8w9/hCQIAQAA8w9/hCQYAQAA8w9/hCQoAQAA8w9/hCQ4AQAA8w9/hCRIAQAA8w9/hCRYAQAA8w9/hCRoAQAA8w9/hCR4AQAA8w9/hCSIAQAA8w9/hCSYAQAA8w9/hCSoAQAAiYwkuAEAAImMJLwBAACNpCTEAQAAjaQkNP7///YEJAC5AAAAAIlMJASJTCQIiUwkDIlMJBCJTCQUiUwkGIlMJByJjCTIAQAAjaQkzAEAALgAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//iUwkBIlMJAiJTCQMiUwkEI1kJBxdww=="
 .p2align 6"#,
         vg_blowfish_encrypt_block_ssse3 = sym super::blowfish::vg_blowfish_encrypt_block_ssse3::vg_blowfish_encrypt_block_ssse3,
     )
@@ -131,11 +131,11 @@ jne 21b
 /// * `iv` must be valid for reads and writes of 8 bytes.
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the arguments on the stack, overlap the return address on the stack or the 116 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the arguments on the stack, overlap the return address on the stack or the 148 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_blowfish_ofb_final(schedule: *const [u8; 4168], iv: *mut [u8; 8], data: *mut u8, len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "jWQkkPYEJACLRCR0iUQkBItEJHiJRCQIi0QkfIlEJAyLhCSAAAAAiUQkEIngg8AYiUQkFItEJBSJWDCJcDSJeDiJx4t0JAiLBolHSItGBIlHTItEJAyJR0CLRCQQiUdEhcA="
+        r#".base64 "VYnljWQk5PYEJACLRCQkiUQkBItEJCiJRCQIi0QkLIlEJAyLRCQwiUQkEI1kJJD2BCQAi0QkdIlEJASLRCR4iUQkCItEJHyJRCQMi4QkgAAAAIlEJBCJ4IPAGIlEJBSLRCQUiVgwiXA0iXg4iceLdCQIiwaJR0iLRgSJR0yLRCQMiUdAi0QkEIlHRIXA"
 je 20f
 21:
 .base64 "i3dAi1dEi0dIiUcoi0dMiUcsifiJw4PDKIlYIItYIIsLD8mJSBCLSwQPyYlIFA=="
@@ -153,7 +153,7 @@ jne 24b
 23:
 jne 21b
 20:
-.base64 "i3QkCItHSIkGi0dMiUYEi18wi3c0i384Zg/vwLkAAAAA8w9/RCQY8w9/RCQo8w9/RCQ48w9/RCRI8w9/RCRYiUwkaIlMJGyNZCRwjWQkjPYEJAC5AAAAAIkMJIlMJASJTCQIiUwkDIlMJBCJTCQUiUwkGI1kJHS4AAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
+.base64 "i3QkCItHSIkGi0dMiUYEi18wi3c0i384Zg/vwLkAAAAA8w9/RCQY8w9/RCQo8w9/RCQ48w9/RCRI8w9/RCRYiUwkaIlMJGyNZCRwjWQkjPYEJAC5AAAAAIkMJIlMJASJTCQIiUwkDIlMJBCJTCQUiUwkGI1kJHS4AAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/4lMJASJTCQIiUwkDIlMJBCNZCQcXcM="
 .p2align 6"#,
         vg_blowfish_encrypt_block = sym super::blowfish::vg_blowfish_encrypt_block::vg_blowfish_encrypt_block,
     )

@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.X86
 public import VerifiedGarbage.Impl.Camellia.X86.CtrFinal
 public import VerifiedGarbage.Impl.Scrub.X86.Sel
 
@@ -18,12 +19,15 @@ namespace VG.Impl.Camellia.X86.Fn
 
 open VG.X86
 
+/-- `ctrFinal` without its frame record. -/
+def ctrFinalBody (name : String) (core : Prog isa) (ws : List Nat) : Prog isa :=
+  Impl.Scrub.X86.scrubSel 0 1696 ws
+    (Impl.StackScratch.X86.withStackScratchWiped 60 5 8 (Impl.Camellia.X86.ctrFinal name core))
+
 /-- `Spec.Camellia.ctrFinalApi`'s function as emitted, calling the
 implementation `core` of `vg_camellia_ctr`'s code as `name`, and zeroing the
 doublewords `ws` that the residue analysis finds it may leave different with
 it. -/
-def ctrFinal (name : String) (core : Prog isa) (ws : List Nat) : Prog isa :=
-  Impl.Scrub.X86.scrubSel 0 1664 ws
-    (Impl.StackScratch.X86.withStackScratchWiped 60 5 8 (Impl.Camellia.X86.ctrFinal name core))
+def ctrFinal (name : String) (core : Prog isa) (ws : List Nat) : Prog isa := Impl.Frame.X86.framedWiped 5 (ctrFinalBody name core ws)
 
 end VG.Impl.Camellia.X86.Fn

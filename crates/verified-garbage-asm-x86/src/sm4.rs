@@ -17,12 +17,13 @@ pub const VG_SM4_EXPAND_KEY_AESNI_FEATURES: verified_garbage_cpu::Features = ver
 /// * `key` must be valid for reads of 16 bytes.
 /// * `schedule` must be valid for reads and writes of 128 bytes.
 /// * `schedule` must not overlap `key` or the arguments on the stack (distinct Rust objects never do).
-/// * Neither `key` nor `schedule` may overlap the return address on the stack or the 4 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `key` nor `schedule` may overlap the return address on the stack or the 20 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `ssse3` and `aes` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sm4_expand_key_aesni(key: *const [u8; 16], schedule: *mut [u8; 128]) {
     core::arch::naked_asm!(
-        r#"call 2f
+        r#".base64 "VYnljWQk9PYEJACLRCQUiUQkBItEJBiJRCQI"
+call 2f
 2:
 mov eax, DWORD PTR [esp]
 .byte 0x81, 192
@@ -31,7 +32,7 @@ mov eax, DWORD PTR [esp]
 20:
 .base64 "8w9vImYP7+FmD+/iZg/v4/MPb7DwAAAAZg84AOZmDzjd52YPb+xmD3LVBGYP2+9mD9vn8w9vcGBmDzgA9GYP78bzD29wcGYPOAD1Zg/vxmYPcOQ5Zg9w7TnzD2+wgAAAAGYPOAD0Zg/vxvMPb7CQAAAAZg84APVmD+/GZg9w5DlmD3DtOfMPb7CgAAAAZg84APRmD+/G8w9vsLAAAABmDzgA9WYP78ZmD3DkOWYPcO058w9vsMAAAABmDzgA9GYP78bzD2+w0AAAAGYPOAD1Zg/vxvMPbyJmD3DkAWYP7+JmD+/jZg/v4PMPb7DwAAAAZg84AOZmDzjd52YPb+xmD3LVBGYP2+9mD9vn8w9vcGBmDzgA9GYP787zD29wcGYPOAD1Zg/vzmYPcOQ5Zg9w7TnzD2+wgAAAAGYPOAD0Zg/vzvMPb7CQAAAAZg84APVmD+/OZg9w5DlmD3DtOfMPb7CgAAAAZg84APRmD+/O8w9vsLAAAABmDzgA9WYP785mD3DkOWYPcO058w9vsMAAAABmDzgA9GYP787zD2+w0AAAAGYPOAD1Zg/vzvMPbyJmD3DkAmYP7+NmD+/gZg/v4fMPb7DwAAAAZg84AOZmDzjd52YPb+xmD3LVBGYP2+9mD9vn8w9vcGBmDzgA9GYP79bzD29wcGYPOAD1Zg/v1mYPcOQ5Zg9w7TnzD2+wgAAAAGYPOAD0Zg/v1vMPb7CQAAAAZg84APVmD+/WZg9w5DlmD3DtOfMPb7CgAAAAZg84APRmD+/W8w9vsLAAAABmDzgA9WYP79ZmD3DkOWYPcO058w9vsMAAAABmDzgA9GYP79bzD2+w0AAAAGYPOAD1Zg/v1vMPbyJmD3DkA2YP7+BmD+/hZg/v4vMPb7DwAAAAZg84AOZmDzjd52YPb+xmD3LVBGYP2+9mD9vn8w9vcGBmDzgA9GYP797zD29wcGYPOAD1Zg/v3mYPcOQ5Zg9w7TnzD2+wgAAAAGYPOAD0Zg/v3vMPb7CQAAAAZg84APVmD+/eZg9w5DlmD3DtOfMPb7CgAAAAZg84APRmD+/e8w9vsLAAAABmDzgA9WYP795mD3DkOWYPcO058w9vsMAAAABmDzgA9GYP797zD2+w0AAAAGYPOAD1Zg/v3mYPb/BmD2zxZg9w9ohmD2/qZg9s62YPcO2IZg9s9WYPb+5mD3LVBGYP2+9mD9v38w9vYDBmDzgA5vMPb3BAZg84APVmD+/m8w9vcFBmDzgA5vMPfyKDwhCD6QE="
 jne 20b
-.base64 "uAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
+.base64 "uAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/+NZCQMXcM="
 .p2align 6"#,
         VG_SM4_KEY_AESNI = sym super::consts::VG_SM4_KEY_AESNI,
     )
@@ -48,13 +49,13 @@ jne 20b
 /// * `key` must be valid for reads of 16 bytes.
 /// * `schedule` must be valid for reads and writes of 128 bytes.
 /// * `schedule` must not overlap `key` or the arguments on the stack (distinct Rust objects never do).
-/// * Neither `key` nor `schedule` may overlap the return address on the stack or the 1452 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `key` nor `schedule` may overlap the return address on the stack or the 1468 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sm4_expand_key(key: *const [u8; 16], schedule: *mut [u8; 128]) {
     core::arch::naked_asm!(
-        r#".base64 "jaQkXPr///YEJACLhCSoBQAAiQQki4QkrAUAAIlEJASJ4IPADIlEJAg="
+        r#".base64 "VYnljWQk9PYEJACLRCQUiUQkBItEJBiJRCQIjaQkXPr///YEJACLhCSoBQAAiQQki4QkrAUAAIlEJASJ4IPADIlEJAg="
 call {vg_sm4_expand_key_shared}
-.base64 "Zg/vwLkAAAAA8w9/RCQM8w9/RCQc8w9/RCQs8w9/RCQ88w9/RCRM8w9/RCRc8w9/RCRs8w9/RCR88w9/hCSMAAAA8w9/hCScAAAA8w9/hCSsAAAA8w9/hCS8AAAA8w9/hCTMAAAA8w9/hCTcAAAA8w9/hCTsAAAA8w9/hCT8AAAA8w9/hCQMAQAA8w9/hCQcAQAA8w9/hCQsAQAA8w9/hCQ8AQAA8w9/hCRMAQAA8w9/hCRcAQAA8w9/hCRsAQAA8w9/hCR8AQAA8w9/hCSMAQAA8w9/hCScAQAA8w9/hCSsAQAA8w9/hCS8AQAA8w9/hCTMAQAA8w9/hCTcAQAA8w9/hCTsAQAA8w9/hCT8AQAA8w9/hCQMAgAA8w9/hCQcAgAA8w9/hCQsAgAA8w9/hCQ8AgAA8w9/hCRMAgAA8w9/hCRcAgAA8w9/hCRsAgAA8w9/hCR8AgAA8w9/hCSMAgAA8w9/hCScAgAA8w9/hCSsAgAA8w9/hCS8AgAA8w9/hCTMAgAA8w9/hCTcAgAA8w9/hCTsAgAA8w9/hCT8AgAA8w9/hCQMAwAA8w9/hCQcAwAA8w9/hCQsAwAA8w9/hCQ8AwAA8w9/hCRMAwAA8w9/hCRcAwAA8w9/hCRsAwAA8w9/hCR8AwAA8w9/hCSMAwAA8w9/hCScAwAA8w9/hCSsAwAA8w9/hCS8AwAA8w9/hCTMAwAA8w9/hCTcAwAA8w9/hCTsAwAA8w9/hCT8AwAA8w9/hCQMBAAA8w9/hCQcBAAA8w9/hCQsBAAA8w9/hCQ8BAAA8w9/hCRMBAAA8w9/hCRcBAAA8w9/hCRsBAAA8w9/hCR8BAAA8w9/hCSMBAAA8w9/hCScBAAA8w9/hCSsBAAA8w9/hCS8BAAA8w9/hCTMBAAA8w9/hCTcBAAA8w9/hCTsBAAA8w9/hCT8BAAA8w9/hCQMBQAA8w9/hCQcBQAA8w9/hCQsBQAA8w9/hCQ8BQAA8w9/hCRMBQAA8w9/hCRcBQAA8w9/hCRsBQAA8w9/hCR8BQAA8w9/hCSMBQAAiYwknAUAAImMJKAFAACNpCSkBQAAjaQkWPr///YEJADzD38EJI2kJKgFAACNpCRU+v//9gQkALkAAAAAiQwkjaQkrAUAALgAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
+.base64 "Zg/vwLkAAAAA8w9/RCQM8w9/RCQc8w9/RCQs8w9/RCQ88w9/RCRM8w9/RCRc8w9/RCRs8w9/RCR88w9/hCSMAAAA8w9/hCScAAAA8w9/hCSsAAAA8w9/hCS8AAAA8w9/hCTMAAAA8w9/hCTcAAAA8w9/hCTsAAAA8w9/hCT8AAAA8w9/hCQMAQAA8w9/hCQcAQAA8w9/hCQsAQAA8w9/hCQ8AQAA8w9/hCRMAQAA8w9/hCRcAQAA8w9/hCRsAQAA8w9/hCR8AQAA8w9/hCSMAQAA8w9/hCScAQAA8w9/hCSsAQAA8w9/hCS8AQAA8w9/hCTMAQAA8w9/hCTcAQAA8w9/hCTsAQAA8w9/hCT8AQAA8w9/hCQMAgAA8w9/hCQcAgAA8w9/hCQsAgAA8w9/hCQ8AgAA8w9/hCRMAgAA8w9/hCRcAgAA8w9/hCRsAgAA8w9/hCR8AgAA8w9/hCSMAgAA8w9/hCScAgAA8w9/hCSsAgAA8w9/hCS8AgAA8w9/hCTMAgAA8w9/hCTcAgAA8w9/hCTsAgAA8w9/hCT8AgAA8w9/hCQMAwAA8w9/hCQcAwAA8w9/hCQsAwAA8w9/hCQ8AwAA8w9/hCRMAwAA8w9/hCRcAwAA8w9/hCRsAwAA8w9/hCR8AwAA8w9/hCSMAwAA8w9/hCScAwAA8w9/hCSsAwAA8w9/hCS8AwAA8w9/hCTMAwAA8w9/hCTcAwAA8w9/hCTsAwAA8w9/hCT8AwAA8w9/hCQMBAAA8w9/hCQcBAAA8w9/hCQsBAAA8w9/hCQ8BAAA8w9/hCRMBAAA8w9/hCRcBAAA8w9/hCRsBAAA8w9/hCR8BAAA8w9/hCSMBAAA8w9/hCScBAAA8w9/hCSsBAAA8w9/hCS8BAAA8w9/hCTMBAAA8w9/hCTcBAAA8w9/hCTsBAAA8w9/hCT8BAAA8w9/hCQMBQAA8w9/hCQcBQAA8w9/hCQsBQAA8w9/hCQ8BQAA8w9/hCRMBQAA8w9/hCRcBQAA8w9/hCRsBQAA8w9/hCR8BQAA8w9/hCSMBQAAiYwknAUAAImMJKAFAACNpCSkBQAAjaQkWPr///YEJADzD38EJI2kJKgFAACNpCRU+v//9gQkALkAAAAAiQwkjaQkrAUAALgAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//jWQkDF3D"
 .p2align 6"#,
         vg_sm4_expand_key_shared = sym super::sm4::vg_sm4_expand_key_shared::vg_sm4_expand_key_shared,
     )
@@ -76,12 +77,12 @@ pub const VG_SM4_ECB_ENCRYPT_AESNI_FEATURES: verified_garbage_cpu::Features = ve
 /// * `schedule` must be valid for reads of 128 bytes.
 /// * `data` must be valid for reads and writes of `16 * n` bytes.
 /// * `data` must not overlap `schedule` (distinct Rust objects never do).
-/// * Neither `schedule` nor `data` may overlap the arguments on the stack, overlap the return address on the stack or the 756 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `schedule` nor `data` may overlap the arguments on the stack, overlap the return address on the stack or the 788 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `ssse3` and `aes` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sm4_ecb_encrypt_aesni(schedule: *const [u8; 128], data: *mut [u8; 16], n: usize) {
     core::arch::naked_asm!(
-        r#".base64 "jaQkEP3///YEJACLhCT0AgAAiUQkBIuEJPgCAACJRCQIi4Qk/AIAAIlEJAyJ4IPAFIlEJBCLRCQQiZiwAgAAibC0AgAAibi4AgAAicc="
+        r#".base64 "VYnljWQk5PYEJACLRCQkiUQkBItEJCiJRCQIi0QkLIlEJAyNpCQQ/f//9gQkAIuEJPQCAACJRCQEi4Qk+AIAAIlEJAiLhCT8AgAAiUQkDIngg8AUiUQkEItEJBCJmLACAACJsLQCAACJuLgCAACJxw=="
 call 2f
 2:
 mov eax, DWORD PTR [esp]
@@ -115,7 +116,7 @@ call {vg_sm4_crypt4_aesni}
 .base64 "i7fAAgAAi5fEAgAAi4dwAgAAiQaLh3QCAACJRgSLh3gCAACJRgiLh3wCAACJRgyDxhCD6gGJt8ACAACJl8QCAAA="
 jne 26b
 25:
-.base64 "i5+wAgAAi7e0AgAAi7+4AgAAZg/vwLkAAAAA8w9/RCQU8w9/RCQk8w9/RCQ08w9/RCRE8w9/RCRU8w9/RCRk8w9/RCR08w9/hCSEAAAA8w9/hCSUAAAA8w9/hCSkAAAA8w9/hCS0AAAA8w9/hCTEAAAA8w9/hCTUAAAA8w9/hCTkAAAA8w9/hCT0AAAA8w9/hCQEAQAA8w9/hCQUAQAA8w9/hCQkAQAA8w9/hCQ0AQAA8w9/hCREAQAA8w9/hCRUAQAA8w9/hCRkAQAA8w9/hCR0AQAA8w9/hCSEAQAA8w9/hCSUAQAA8w9/hCSkAQAA8w9/hCS0AQAA8w9/hCTEAQAA8w9/hCTUAQAA8w9/hCTkAQAA8w9/hCT0AQAA8w9/hCQEAgAA8w9/hCQUAgAA8w9/hCQkAgAA8w9/hCQ0AgAA8w9/hCREAgAA8w9/hCRUAgAA8w9/hCRkAgAA8w9/hCR0AgAA8w9/hCSEAgAA8w9/hCSUAgAA8w9/hCSkAgAA8w9/hCS0AgAA8w9/hCTEAgAA8w9/hCTUAgAAiYwk5AIAAImMJOgCAACNpCTwAgAAjaQkDP3///YEJAC5AAAAAIkMJIlMJASJTCQIiUwkDIlMJBCJTCQUiYwk8AIAAI2kJPQCAAC4AAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
+.base64 "i5+wAgAAi7e0AgAAi7+4AgAAZg/vwLkAAAAA8w9/RCQU8w9/RCQk8w9/RCQ08w9/RCRE8w9/RCRU8w9/RCRk8w9/RCR08w9/hCSEAAAA8w9/hCSUAAAA8w9/hCSkAAAA8w9/hCS0AAAA8w9/hCTEAAAA8w9/hCTUAAAA8w9/hCTkAAAA8w9/hCT0AAAA8w9/hCQEAQAA8w9/hCQUAQAA8w9/hCQkAQAA8w9/hCQ0AQAA8w9/hCREAQAA8w9/hCRUAQAA8w9/hCRkAQAA8w9/hCR0AQAA8w9/hCSEAQAA8w9/hCSUAQAA8w9/hCSkAQAA8w9/hCS0AQAA8w9/hCTEAQAA8w9/hCTUAQAA8w9/hCTkAQAA8w9/hCT0AQAA8w9/hCQEAgAA8w9/hCQUAgAA8w9/hCQkAgAA8w9/hCQ0AgAA8w9/hCREAgAA8w9/hCRUAgAA8w9/hCRkAgAA8w9/hCR0AgAA8w9/hCSEAgAA8w9/hCSUAgAA8w9/hCSkAgAA8w9/hCS0AgAA8w9/hCTEAgAA8w9/hCTUAgAAiYwk5AIAAImMJOgCAACNpCTwAgAAjaQkDP3///YEJAC5AAAAAIkMJIlMJASJTCQIiUwkDIlMJBCJTCQUiYwk8AIAAI2kJPQCAAC4AAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/4lMJASJTCQIiUwkDI1kJBxdww=="
 .p2align 6"#,
         vg_sm4_crypt4_aesni = sym super::sm4::vg_sm4_crypt4_aesni::vg_sm4_crypt4_aesni,
         VG_SM4_AESNI_WIDE = sym super::consts::VG_SM4_AESNI_WIDE,
@@ -135,11 +136,11 @@ jne 26b
 /// * `schedule` must be valid for reads of 128 bytes.
 /// * `data` must be valid for reads and writes of `16 * n` bytes.
 /// * `data` must not overlap `schedule` (distinct Rust objects never do).
-/// * Neither `schedule` nor `data` may overlap the arguments on the stack, overlap the return address on the stack or the 1512 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `schedule` nor `data` may overlap the arguments on the stack, overlap the return address on the stack or the 1544 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sm4_ecb_encrypt(schedule: *const [u8; 128], data: *mut [u8; 16], n: usize) {
     core::arch::naked_asm!(
-        r#".base64 "jaQkLPr///YEJACLhCTYBQAAiUQkBIuEJNwFAACJRCQIi4Qk4AUAAIlEJAyJ4IPAFIlEJBCLRCQQiZiYBQAAibCcBQAAibigBQAAiceLTCQEif6BxoABAAC4IAAAAA=="
+        r#".base64 "VYnljWQk5PYEJACLRCQkiUQkBItEJCiJRCQIi0QkLIlEJAyNpCQs+v//9gQkAIuEJNgFAACJRCQEi4Qk3AUAAIlEJAiLhCTgBQAAiUQkDIngg8AUiUQkEItEJBCJmJgFAACJsJwFAACJuKAFAACJx4tMJASJ/oHGgAEAALggAAAA"
 20:
 .base64 "ixkPy4kfix+B4wEBAQGJ2sHKHzHTidrByh4x04nawcocMdOJHosf0euB4wEBAQGJ2sHKHzHTidrByh4x04nawcocMdOJXgSLH8HrAoHjAQEBAYnawcofMdOJ2sHKHjHTidrByhwx04leCIsfwesDgeMBAQEBidrByh8x04nawcoeMdOJ2sHKHDHTiV4Mix/B6wSB4wEBAQGJ2sHKHzHTidrByh4x04nawcocMdOJXhCLH8HrBYHjAQEBAYnawcofMdOJ2sHKHjHTidrByhwx04leFIsfwesGgeMBAQEBidrByh8x04nawcoeMdOJ2sHKHDHTiV4Yix/B6weB4wEBAQGJ2sHKHzHTidrByh4x04nawcocMdOJXhyDwQSDxiCD6AE="
 jne 20b
@@ -175,7 +176,7 @@ jne 22b
 28:
 .base64 "g+lA8w9/QRTzD39BJPMPf0E08w9/QUQ54Q=="
 jne 28b
-.base64 "uQAAAACNpCTUBQAAjaQkGPr///YEJAC5AAAAAIkMJIlMJASJTCQIiUwkDIlMJBCJTCQUiUwkGIlMJByJTCQgiUwkJI2kJOgFAAC4AAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
+.base64 "uQAAAACNpCTUBQAAjaQkGPr///YEJAC5AAAAAIkMJIlMJASJTCQIiUwkDIlMJBCJTCQUiUwkGIlMJByJTCQgiUwkJI2kJOgFAAC4AAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/4lMJASJTCQIiUwkDI1kJBxdww=="
 .p2align 6"#,
         vg_sm4_crypt_prepared = sym super::sm4::vg_sm4_crypt_prepared::vg_sm4_crypt_prepared,
     )
@@ -197,12 +198,12 @@ pub const VG_SM4_ECB_DECRYPT_AESNI_FEATURES: verified_garbage_cpu::Features = ve
 /// * `schedule` must be valid for reads of 128 bytes.
 /// * `data` must be valid for reads and writes of `16 * n` bytes.
 /// * `data` must not overlap `schedule` (distinct Rust objects never do).
-/// * Neither `schedule` nor `data` may overlap the arguments on the stack, overlap the return address on the stack or the 756 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `schedule` nor `data` may overlap the arguments on the stack, overlap the return address on the stack or the 788 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `ssse3` and `aes` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sm4_ecb_decrypt_aesni(schedule: *const [u8; 128], data: *mut [u8; 16], n: usize) {
     core::arch::naked_asm!(
-        r#".base64 "jaQkEP3///YEJACLhCT0AgAAiUQkBIuEJPgCAACJRCQIi4Qk/AIAAIlEJAyJ4IPAFIlEJBCLRCQQiZiwAgAAibC0AgAAibi4AgAAicc="
+        r#".base64 "VYnljWQk5PYEJACLRCQkiUQkBItEJCiJRCQIi0QkLIlEJAyNpCQQ/f//9gQkAIuEJPQCAACJRCQEi4Qk+AIAAIlEJAiLhCT8AgAAiUQkDIngg8AUiUQkEItEJBCJmLACAACJsLQCAACJuLgCAACJxw=="
 call 2f
 2:
 mov eax, DWORD PTR [esp]
@@ -236,7 +237,7 @@ call {vg_sm4_crypt4_aesni}
 .base64 "i7fAAgAAi5fEAgAAi4dwAgAAiQaLh3QCAACJRgSLh3gCAACJRgiLh3wCAACJRgyDxhCD6gGJt8ACAACJl8QCAAA="
 jne 26b
 25:
-.base64 "i5+wAgAAi7e0AgAAi7+4AgAAZg/vwLkAAAAA8w9/RCQU8w9/RCQk8w9/RCQ08w9/RCRE8w9/RCRU8w9/RCRk8w9/RCR08w9/hCSEAAAA8w9/hCSUAAAA8w9/hCSkAAAA8w9/hCS0AAAA8w9/hCTEAAAA8w9/hCTUAAAA8w9/hCTkAAAA8w9/hCT0AAAA8w9/hCQEAQAA8w9/hCQUAQAA8w9/hCQkAQAA8w9/hCQ0AQAA8w9/hCREAQAA8w9/hCRUAQAA8w9/hCRkAQAA8w9/hCR0AQAA8w9/hCSEAQAA8w9/hCSUAQAA8w9/hCSkAQAA8w9/hCS0AQAA8w9/hCTEAQAA8w9/hCTUAQAA8w9/hCTkAQAA8w9/hCT0AQAA8w9/hCQEAgAA8w9/hCQUAgAA8w9/hCQkAgAA8w9/hCQ0AgAA8w9/hCREAgAA8w9/hCRUAgAA8w9/hCRkAgAA8w9/hCR0AgAA8w9/hCSEAgAA8w9/hCSUAgAA8w9/hCSkAgAA8w9/hCS0AgAA8w9/hCTEAgAA8w9/hCTUAgAAiYwk5AIAAImMJOgCAACNpCTwAgAAjaQkDP3///YEJAC5AAAAAIkMJIlMJASJTCQIiUwkDIlMJBCJTCQUiYwk8AIAAI2kJPQCAAC4AAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
+.base64 "i5+wAgAAi7e0AgAAi7+4AgAAZg/vwLkAAAAA8w9/RCQU8w9/RCQk8w9/RCQ08w9/RCRE8w9/RCRU8w9/RCRk8w9/RCR08w9/hCSEAAAA8w9/hCSUAAAA8w9/hCSkAAAA8w9/hCS0AAAA8w9/hCTEAAAA8w9/hCTUAAAA8w9/hCTkAAAA8w9/hCT0AAAA8w9/hCQEAQAA8w9/hCQUAQAA8w9/hCQkAQAA8w9/hCQ0AQAA8w9/hCREAQAA8w9/hCRUAQAA8w9/hCRkAQAA8w9/hCR0AQAA8w9/hCSEAQAA8w9/hCSUAQAA8w9/hCSkAQAA8w9/hCS0AQAA8w9/hCTEAQAA8w9/hCTUAQAA8w9/hCTkAQAA8w9/hCT0AQAA8w9/hCQEAgAA8w9/hCQUAgAA8w9/hCQkAgAA8w9/hCQ0AgAA8w9/hCREAgAA8w9/hCRUAgAA8w9/hCRkAgAA8w9/hCR0AgAA8w9/hCSEAgAA8w9/hCSUAgAA8w9/hCSkAgAA8w9/hCS0AgAA8w9/hCTEAgAA8w9/hCTUAgAAiYwk5AIAAImMJOgCAACNpCTwAgAAjaQkDP3///YEJAC5AAAAAIkMJIlMJASJTCQIiUwkDIlMJBCJTCQUiYwk8AIAAI2kJPQCAAC4AAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/4lMJASJTCQIiUwkDI1kJBxdww=="
 .p2align 6"#,
         vg_sm4_crypt4_aesni = sym super::sm4::vg_sm4_crypt4_aesni::vg_sm4_crypt4_aesni,
         VG_SM4_AESNI_WIDE = sym super::consts::VG_SM4_AESNI_WIDE,
@@ -256,11 +257,11 @@ jne 26b
 /// * `schedule` must be valid for reads of 128 bytes.
 /// * `data` must be valid for reads and writes of `16 * n` bytes.
 /// * `data` must not overlap `schedule` (distinct Rust objects never do).
-/// * Neither `schedule` nor `data` may overlap the arguments on the stack, overlap the return address on the stack or the 1512 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `schedule` nor `data` may overlap the arguments on the stack, overlap the return address on the stack or the 1544 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sm4_ecb_decrypt(schedule: *const [u8; 128], data: *mut [u8; 16], n: usize) {
     core::arch::naked_asm!(
-        r#".base64 "jaQkLPr///YEJACLhCTYBQAAiUQkBIuEJNwFAACJRCQIi4Qk4AUAAIlEJAyJ4IPAFIlEJBCLRCQQiZiYBQAAibCcBQAAibigBQAAiceLTCQEif6BxmAFAAC4IAAAAA=="
+        r#".base64 "VYnljWQk5PYEJACLRCQkiUQkBItEJCiJRCQIi0QkLIlEJAyNpCQs+v//9gQkAIuEJNgFAACJRCQEi4Qk3AUAAIlEJAiLhCTgBQAAiUQkDIngg8AUiUQkEItEJBCJmJgFAACJsJwFAACJuKAFAACJx4tMJASJ/oHGYAUAALggAAAA"
 20:
 .base64 "ixkPy4kfix+B4wEBAQGJ2sHKHzHTidrByh4x04nawcocMdOJHosf0euB4wEBAQGJ2sHKHzHTidrByh4x04nawcocMdOJXgSLH8HrAoHjAQEBAYnawcofMdOJ2sHKHjHTidrByhwx04leCIsfwesDgeMBAQEBidrByh8x04nawcoeMdOJ2sHKHDHTiV4Mix/B6wSB4wEBAQGJ2sHKHzHTidrByh4x04nawcocMdOJXhCLH8HrBYHjAQEBAYnawcofMdOJ2sHKHjHTidrByhwx04leFIsfwesGgeMBAQEBidrByh8x04nawcoeMdOJ2sHKHDHTiV4Yix/B6weB4wEBAQGJ2sHKHzHTidrByh4x04nawcocMdOJXhyDwQSD7iCD6AE="
 jne 20b
@@ -296,7 +297,7 @@ jne 22b
 28:
 .base64 "g+lA8w9/QRTzD39BJPMPf0E08w9/QUQ54Q=="
 jne 28b
-.base64 "uQAAAACNpCTUBQAAjaQkGPr///YEJAC5AAAAAIkMJIlMJASJTCQIiUwkDIlMJBCJTCQUiUwkGIlMJByJTCQgiUwkJI2kJOgFAAC4AAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
+.base64 "uQAAAACNpCTUBQAAjaQkGPr///YEJAC5AAAAAIkMJIlMJASJTCQIiUwkDIlMJBCJTCQUiUwkGIlMJByJTCQgiUwkJI2kJOgFAAC4AAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/4lMJASJTCQIiUwkDI1kJBxdww=="
 .p2align 6"#,
         vg_sm4_crypt_prepared = sym super::sm4::vg_sm4_crypt_prepared::vg_sm4_crypt_prepared,
     )

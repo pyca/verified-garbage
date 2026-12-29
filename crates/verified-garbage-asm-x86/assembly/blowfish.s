@@ -5,6 +5,16 @@
 // gives.
 
 vg_blowfish_expand_key_ssse3:
+	push ebp
+	mov ebp, esp
+	lea esp, [esp-28]
+	test byte ptr [esp], 0
+	mov eax, DWORD PTR [esp+36]
+	mov DWORD PTR [esp+4], eax
+	mov eax, DWORD PTR [esp+40]
+	mov DWORD PTR [esp+8], eax
+	mov eax, DWORD PTR [esp+44]
+	mov DWORD PTR [esp+12], eax
 	lea esp, [esp-416]
 	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+420]
@@ -2297,10 +2307,22 @@ vg_blowfish_expand_key_ssse3:
 	pxor xmm5, xmm5
 	pxor xmm6, xmm6
 	pxor xmm7, xmm7
+	lea esp, [esp+28]
+	pop ebp
 	ret
 	.p2align 6
 
 vg_blowfish_expand_key:
+	push ebp
+	mov ebp, esp
+	lea esp, [esp-28]
+	test byte ptr [esp], 0
+	mov eax, DWORD PTR [esp+36]
+	mov DWORD PTR [esp+4], eax
+	mov eax, DWORD PTR [esp+40]
+	mov DWORD PTR [esp+8], eax
+	mov eax, DWORD PTR [esp+44]
+	mov DWORD PTR [esp+12], eax
 	lea esp, [esp-84]
 	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+88]
@@ -4558,10 +4580,22 @@ vg_blowfish_expand_key:
 	pxor xmm5, xmm5
 	pxor xmm6, xmm6
 	pxor xmm7, xmm7
+	lea esp, [esp+28]
+	pop ebp
 	ret
 	.p2align 6
 
 vg_blowfish_ecb_encrypt_ssse3:
+	push ebp
+	mov ebp, esp
+	lea esp, [esp-28]
+	test byte ptr [esp], 0
+	mov eax, DWORD PTR [esp+36]
+	mov DWORD PTR [esp+4], eax
+	mov eax, DWORD PTR [esp+40]
+	mov DWORD PTR [esp+8], eax
+	mov eax, DWORD PTR [esp+44]
+	mov DWORD PTR [esp+12], eax
 	lea esp, [esp-912]
 	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+916]
@@ -5009,10 +5043,25 @@ vg_blowfish_ecb_encrypt_ssse3:
 	pxor xmm5, xmm5
 	pxor xmm6, xmm6
 	pxor xmm7, xmm7
+	mov DWORD PTR [esp+4], ecx
+	mov DWORD PTR [esp+8], ecx
+	mov DWORD PTR [esp+12], ecx
+	lea esp, [esp+28]
+	pop ebp
 	ret
 	.p2align 6
 
 vg_blowfish_ecb_encrypt:
+	push ebp
+	mov ebp, esp
+	lea esp, [esp-28]
+	test byte ptr [esp], 0
+	mov eax, DWORD PTR [esp+36]
+	mov DWORD PTR [esp+4], eax
+	mov eax, DWORD PTR [esp+40]
+	mov DWORD PTR [esp+8], eax
+	mov eax, DWORD PTR [esp+44]
+	mov DWORD PTR [esp+12], eax
 	lea esp, [esp-276]
 	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+280]
@@ -5102,10 +5151,25 @@ vg_blowfish_ecb_encrypt:
 	pxor xmm5, xmm5
 	pxor xmm6, xmm6
 	pxor xmm7, xmm7
+	mov DWORD PTR [esp+4], ecx
+	mov DWORD PTR [esp+8], ecx
+	mov DWORD PTR [esp+12], ecx
+	lea esp, [esp+28]
+	pop ebp
 	ret
 	.p2align 6
 
 vg_blowfish_ecb_decrypt_ssse3:
+	push ebp
+	mov ebp, esp
+	lea esp, [esp-28]
+	test byte ptr [esp], 0
+	mov eax, DWORD PTR [esp+36]
+	mov DWORD PTR [esp+4], eax
+	mov eax, DWORD PTR [esp+40]
+	mov DWORD PTR [esp+8], eax
+	mov eax, DWORD PTR [esp+44]
+	mov DWORD PTR [esp+12], eax
 	lea esp, [esp-912]
 	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+916]
@@ -5733,10 +5797,25 @@ vg_blowfish_ecb_decrypt_ssse3:
 	pxor xmm5, xmm5
 	pxor xmm6, xmm6
 	pxor xmm7, xmm7
+	mov DWORD PTR [esp+4], ecx
+	mov DWORD PTR [esp+8], ecx
+	mov DWORD PTR [esp+12], ecx
+	lea esp, [esp+28]
+	pop ebp
 	ret
 	.p2align 6
 
 vg_blowfish_ecb_decrypt:
+	push ebp
+	mov ebp, esp
+	lea esp, [esp-28]
+	test byte ptr [esp], 0
+	mov eax, DWORD PTR [esp+36]
+	mov DWORD PTR [esp+4], eax
+	mov eax, DWORD PTR [esp+40]
+	mov DWORD PTR [esp+8], eax
+	mov eax, DWORD PTR [esp+44]
+	mov DWORD PTR [esp+12], eax
 	lea esp, [esp-276]
 	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+280]
@@ -5826,5 +5905,10 @@ vg_blowfish_ecb_decrypt:
 	pxor xmm5, xmm5
 	pxor xmm6, xmm6
 	pxor xmm7, xmm7
+	mov DWORD PTR [esp+4], ecx
+	mov DWORD PTR [esp+8], ecx
+	mov DWORD PTR [esp+12], ecx
+	lea esp, [esp+28]
+	pop ebp
 	ret
 	.p2align 6

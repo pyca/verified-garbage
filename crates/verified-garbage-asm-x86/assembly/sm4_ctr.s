@@ -5,6 +5,18 @@
 // gives.
 
 vg_sm4_ctr_aesni:
+	push ebp
+	mov ebp, esp
+	lea esp, [esp-28]
+	test byte ptr [esp], 0
+	mov eax, DWORD PTR [esp+36]
+	mov DWORD PTR [esp+4], eax
+	mov eax, DWORD PTR [esp+40]
+	mov DWORD PTR [esp+8], eax
+	mov eax, DWORD PTR [esp+44]
+	mov DWORD PTR [esp+12], eax
+	mov eax, DWORD PTR [esp+48]
+	mov DWORD PTR [esp+16], eax
 	lea esp, [esp-756]
 	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+760]
@@ -487,10 +499,28 @@ vg_sm4_ctr_aesni:
 	pxor xmm5, xmm5
 	pxor xmm6, xmm6
 	pxor xmm7, xmm7
+	mov DWORD PTR [esp+4], ecx
+	mov DWORD PTR [esp+8], ecx
+	mov DWORD PTR [esp+12], ecx
+	mov DWORD PTR [esp+16], ecx
+	lea esp, [esp+28]
+	pop ebp
 	ret
 	.p2align 6
 
 vg_sm4_ctr:
+	push ebp
+	mov ebp, esp
+	lea esp, [esp-28]
+	test byte ptr [esp], 0
+	mov eax, DWORD PTR [esp+36]
+	mov DWORD PTR [esp+4], eax
+	mov eax, DWORD PTR [esp+40]
+	mov DWORD PTR [esp+8], eax
+	mov eax, DWORD PTR [esp+44]
+	mov DWORD PTR [esp+12], eax
+	mov eax, DWORD PTR [esp+48]
+	mov DWORD PTR [esp+16], eax
 	lea esp, [esp-1496]
 	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+1500]
@@ -1287,236 +1317,129 @@ vg_sm4_ctr:
 	pxor xmm5, xmm5
 	pxor xmm6, xmm6
 	pxor xmm7, xmm7
-	ret
-	.p2align 6
-
-vg_sm4_ctr_final_aesni:
-	lea esp, [esp-56]
-	test byte ptr [esp], 0
-	mov eax, DWORD PTR [esp+60]
-	mov DWORD PTR [esp+4], eax
-	mov eax, DWORD PTR [esp+64]
-	mov DWORD PTR [esp+8], eax
-	mov eax, DWORD PTR [esp+68]
-	mov DWORD PTR [esp+12], eax
-	mov eax, DWORD PTR [esp+72]
-	mov DWORD PTR [esp+16], eax
-	mov eax, esp
-	add eax, 24
-	mov DWORD PTR [esp+20], eax
-	mov eax, DWORD PTR [esp+20]
-	mov DWORD PTR [eax], ebx
-	mov DWORD PTR [eax+4], esi
-	mov DWORD PTR [eax+8], edi
-	mov eax, DWORD PTR [esp+4]
-	mov edx, DWORD PTR [esp+8]
-	mov ebx, DWORD PTR [esp+12]
-	mov esi, DWORD PTR [esp+16]
-	shr esi, 4
-	push esi
-	push ebx
-	push edx
-	push eax
-	call {vg_sm4_ctr_aesni}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, DWORD PTR [esp+16]
-	and eax, 15
-	test eax, eax
-	je 20f
-	mov eax, DWORD PTR [esp+20]
-	mov ecx, 0
-	mov DWORD PTR [eax+16], ecx
-	mov DWORD PTR [eax+20], ecx
-	mov DWORD PTR [eax+24], ecx
-	mov DWORD PTR [eax+28], ecx
-	mov ebx, eax
-	add ebx, 16
-	mov eax, DWORD PTR [esp+4]
-	mov edx, DWORD PTR [esp+8]
-	mov esi, 1
-	push esi
-	push ebx
-	push edx
-	push eax
-	call {vg_sm4_ctr_aesni}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov ebx, DWORD PTR [esp+20]
-	add ebx, 16
-	mov esi, DWORD PTR [esp+12]
-	mov edx, DWORD PTR [esp+16]
-	mov eax, edx
-	and edx, 15
-	sub eax, edx
-	add esi, eax
-21:
-	movzx eax, BYTE PTR [ebx]
-	movzx ecx, BYTE PTR [esi]
-	xor ecx, eax
-	mov BYTE PTR [esi], cl
-	add ebx, 1
-	add esi, 1
-	sub edx, 1
-	jne 21b
-20:
-	mov eax, DWORD PTR [esp+20]
-	mov ebx, DWORD PTR [eax]
-	mov esi, DWORD PTR [eax+4]
-	mov edi, DWORD PTR [eax+8]
-	pxor xmm0, xmm0
-	mov ecx, 0
-	movdqu XMMWORD PTR [esp+24], xmm0
-	movdqu XMMWORD PTR [esp+40], xmm0
-	lea esp, [esp+56]
-	lea esp, [esp-1592]
-	test byte ptr [esp], 0
-	mov ecx, 0
-	mov DWORD PTR [esp+764], ecx
-	mov DWORD PTR [esp+768], ecx
-	mov DWORD PTR [esp+772], ecx
-	mov DWORD PTR [esp+776], ecx
-	mov DWORD PTR [esp+780], ecx
-	mov DWORD PTR [esp+784], ecx
-	mov DWORD PTR [esp+1516], ecx
-	mov DWORD PTR [esp+1520], ecx
-	mov DWORD PTR [esp+1524], ecx
-	mov DWORD PTR [esp+1528], ecx
-	mov DWORD PTR [esp+1532], ecx
-	mov DWORD PTR [esp+1536], ecx
-	mov DWORD PTR [esp+1540], ecx
-	mov DWORD PTR [esp+1544], ecx
-	mov DWORD PTR [esp+1548], ecx
-	mov DWORD PTR [esp+1552], ecx
-	mov DWORD PTR [esp+1556], ecx
-	lea esp, [esp+1592]
-	mov eax, 0
-	mov edx, 0
-	xor ecx, ecx
-	pxor xmm0, xmm0
-	pxor xmm1, xmm1
-	pxor xmm2, xmm2
-	pxor xmm3, xmm3
-	pxor xmm4, xmm4
-	pxor xmm5, xmm5
-	pxor xmm6, xmm6
-	pxor xmm7, xmm7
-	ret
-	.p2align 6
-
-vg_sm4_ctr_final:
-	lea esp, [esp-56]
-	test byte ptr [esp], 0
-	mov eax, DWORD PTR [esp+60]
-	mov DWORD PTR [esp+4], eax
-	mov eax, DWORD PTR [esp+64]
-	mov DWORD PTR [esp+8], eax
-	mov eax, DWORD PTR [esp+68]
-	mov DWORD PTR [esp+12], eax
-	mov eax, DWORD PTR [esp+72]
-	mov DWORD PTR [esp+16], eax
-	mov eax, esp
-	add eax, 24
-	mov DWORD PTR [esp+20], eax
-	mov eax, DWORD PTR [esp+20]
-	mov DWORD PTR [eax], ebx
-	mov DWORD PTR [eax+4], esi
-	mov DWORD PTR [eax+8], edi
-	mov eax, DWORD PTR [esp+4]
-	mov edx, DWORD PTR [esp+8]
-	mov ebx, DWORD PTR [esp+12]
-	mov esi, DWORD PTR [esp+16]
-	shr esi, 4
-	push esi
-	push ebx
-	push edx
-	push eax
-	call {vg_sm4_ctr}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov eax, DWORD PTR [esp+16]
-	and eax, 15
-	test eax, eax
-	je 20f
-	mov eax, DWORD PTR [esp+20]
-	mov ecx, 0
-	mov DWORD PTR [eax+16], ecx
-	mov DWORD PTR [eax+20], ecx
-	mov DWORD PTR [eax+24], ecx
-	mov DWORD PTR [eax+28], ecx
-	mov ebx, eax
-	add ebx, 16
-	mov eax, DWORD PTR [esp+4]
-	mov edx, DWORD PTR [esp+8]
-	mov esi, 1
-	push esi
-	push ebx
-	push edx
-	push eax
-	call {vg_sm4_ctr}
-	pop eax
-	pop eax
-	pop eax
-	pop eax
-	mov ebx, DWORD PTR [esp+20]
-	add ebx, 16
-	mov esi, DWORD PTR [esp+12]
-	mov edx, DWORD PTR [esp+16]
-	mov eax, edx
-	and edx, 15
-	sub eax, edx
-	add esi, eax
-21:
-	movzx eax, BYTE PTR [ebx]
-	movzx ecx, BYTE PTR [esi]
-	xor ecx, eax
-	mov BYTE PTR [esi], cl
-	add ebx, 1
-	add esi, 1
-	sub edx, 1
-	jne 21b
-20:
-	mov eax, DWORD PTR [esp+20]
-	mov ebx, DWORD PTR [eax]
-	mov esi, DWORD PTR [eax+4]
-	mov edi, DWORD PTR [eax+8]
-	pxor xmm0, xmm0
-	mov ecx, 0
-	movdqu XMMWORD PTR [esp+24], xmm0
-	movdqu XMMWORD PTR [esp+40], xmm0
-	lea esp, [esp+56]
-	lea esp, [esp-1592]
-	test byte ptr [esp], 0
-	mov ecx, 0
-	mov DWORD PTR [esp], ecx
 	mov DWORD PTR [esp+4], ecx
 	mov DWORD PTR [esp+8], ecx
 	mov DWORD PTR [esp+12], ecx
 	mov DWORD PTR [esp+16], ecx
-	mov DWORD PTR [esp+20], ecx
-	mov DWORD PTR [esp+24], ecx
-	mov DWORD PTR [esp+28], ecx
-	mov DWORD PTR [esp+32], ecx
-	mov DWORD PTR [esp+36], ecx
-	mov DWORD PTR [esp+40], ecx
+	lea esp, [esp+28]
+	pop ebp
+	ret
+	.p2align 6
+
+vg_sm4_ctr_final_aesni:
+	push ebp
+	mov ebp, esp
+	lea esp, [esp-28]
+	test byte ptr [esp], 0
+	mov eax, DWORD PTR [esp+36]
+	mov DWORD PTR [esp+4], eax
+	mov eax, DWORD PTR [esp+40]
+	mov DWORD PTR [esp+8], eax
+	mov eax, DWORD PTR [esp+44]
+	mov DWORD PTR [esp+12], eax
+	mov eax, DWORD PTR [esp+48]
+	mov DWORD PTR [esp+16], eax
+	lea esp, [esp-56]
+	test byte ptr [esp], 0
+	mov eax, DWORD PTR [esp+60]
+	mov DWORD PTR [esp+4], eax
+	mov eax, DWORD PTR [esp+64]
+	mov DWORD PTR [esp+8], eax
+	mov eax, DWORD PTR [esp+68]
+	mov DWORD PTR [esp+12], eax
+	mov eax, DWORD PTR [esp+72]
+	mov DWORD PTR [esp+16], eax
+	mov eax, esp
+	add eax, 24
+	mov DWORD PTR [esp+20], eax
+	mov eax, DWORD PTR [esp+20]
+	mov DWORD PTR [eax], ebx
+	mov DWORD PTR [eax+4], esi
+	mov DWORD PTR [eax+8], edi
+	mov eax, DWORD PTR [esp+4]
+	mov edx, DWORD PTR [esp+8]
+	mov ebx, DWORD PTR [esp+12]
+	mov esi, DWORD PTR [esp+16]
+	shr esi, 4
+	push esi
+	push ebx
+	push edx
+	push eax
+	call {vg_sm4_ctr_aesni}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, DWORD PTR [esp+16]
+	and eax, 15
+	test eax, eax
+	je 20f
+	mov eax, DWORD PTR [esp+20]
+	mov ecx, 0
+	mov DWORD PTR [eax+16], ecx
+	mov DWORD PTR [eax+20], ecx
+	mov DWORD PTR [eax+24], ecx
+	mov DWORD PTR [eax+28], ecx
+	mov ebx, eax
+	add ebx, 16
+	mov eax, DWORD PTR [esp+4]
+	mov edx, DWORD PTR [esp+8]
+	mov esi, 1
+	push esi
+	push ebx
+	push edx
+	push eax
+	call {vg_sm4_ctr_aesni}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov ebx, DWORD PTR [esp+20]
+	add ebx, 16
+	mov esi, DWORD PTR [esp+12]
+	mov edx, DWORD PTR [esp+16]
+	mov eax, edx
+	and edx, 15
+	sub eax, edx
+	add esi, eax
+21:
+	movzx eax, BYTE PTR [ebx]
+	movzx ecx, BYTE PTR [esi]
+	xor ecx, eax
+	mov BYTE PTR [esi], cl
+	add ebx, 1
+	add esi, 1
+	sub edx, 1
+	jne 21b
+20:
+	mov eax, DWORD PTR [esp+20]
+	mov ebx, DWORD PTR [eax]
+	mov esi, DWORD PTR [eax+4]
+	mov edi, DWORD PTR [eax+8]
+	pxor xmm0, xmm0
+	mov ecx, 0
+	movdqu XMMWORD PTR [esp+24], xmm0
+	movdqu XMMWORD PTR [esp+40], xmm0
+	lea esp, [esp+56]
+	lea esp, [esp-1624]
+	test byte ptr [esp], 0
+	mov ecx, 0
 	mov DWORD PTR [esp+1516], ecx
-	mov DWORD PTR [esp+1520], ecx
-	mov DWORD PTR [esp+1524], ecx
-	mov DWORD PTR [esp+1528], ecx
-	mov DWORD PTR [esp+1532], ecx
 	mov DWORD PTR [esp+1536], ecx
 	mov DWORD PTR [esp+1540], ecx
 	mov DWORD PTR [esp+1544], ecx
 	mov DWORD PTR [esp+1548], ecx
 	mov DWORD PTR [esp+1552], ecx
 	mov DWORD PTR [esp+1556], ecx
-	lea esp, [esp+1592]
+	mov DWORD PTR [esp+1560], ecx
+	mov DWORD PTR [esp+1564], ecx
+	mov DWORD PTR [esp+1568], ecx
+	mov DWORD PTR [esp+1572], ecx
+	mov DWORD PTR [esp+1576], ecx
+	mov DWORD PTR [esp+1580], ecx
+	mov DWORD PTR [esp+1584], ecx
+	mov DWORD PTR [esp+1588], ecx
+	lea esp, [esp+1624]
 	mov eax, 0
 	mov edx, 0
 	xor ecx, ecx
@@ -1528,5 +1451,145 @@ vg_sm4_ctr_final:
 	pxor xmm5, xmm5
 	pxor xmm6, xmm6
 	pxor xmm7, xmm7
+	mov DWORD PTR [esp+4], ecx
+	mov DWORD PTR [esp+8], ecx
+	mov DWORD PTR [esp+12], ecx
+	mov DWORD PTR [esp+16], ecx
+	lea esp, [esp+28]
+	pop ebp
+	ret
+	.p2align 6
+
+vg_sm4_ctr_final:
+	push ebp
+	mov ebp, esp
+	lea esp, [esp-28]
+	test byte ptr [esp], 0
+	mov eax, DWORD PTR [esp+36]
+	mov DWORD PTR [esp+4], eax
+	mov eax, DWORD PTR [esp+40]
+	mov DWORD PTR [esp+8], eax
+	mov eax, DWORD PTR [esp+44]
+	mov DWORD PTR [esp+12], eax
+	mov eax, DWORD PTR [esp+48]
+	mov DWORD PTR [esp+16], eax
+	lea esp, [esp-56]
+	test byte ptr [esp], 0
+	mov eax, DWORD PTR [esp+60]
+	mov DWORD PTR [esp+4], eax
+	mov eax, DWORD PTR [esp+64]
+	mov DWORD PTR [esp+8], eax
+	mov eax, DWORD PTR [esp+68]
+	mov DWORD PTR [esp+12], eax
+	mov eax, DWORD PTR [esp+72]
+	mov DWORD PTR [esp+16], eax
+	mov eax, esp
+	add eax, 24
+	mov DWORD PTR [esp+20], eax
+	mov eax, DWORD PTR [esp+20]
+	mov DWORD PTR [eax], ebx
+	mov DWORD PTR [eax+4], esi
+	mov DWORD PTR [eax+8], edi
+	mov eax, DWORD PTR [esp+4]
+	mov edx, DWORD PTR [esp+8]
+	mov ebx, DWORD PTR [esp+12]
+	mov esi, DWORD PTR [esp+16]
+	shr esi, 4
+	push esi
+	push ebx
+	push edx
+	push eax
+	call {vg_sm4_ctr}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov eax, DWORD PTR [esp+16]
+	and eax, 15
+	test eax, eax
+	je 20f
+	mov eax, DWORD PTR [esp+20]
+	mov ecx, 0
+	mov DWORD PTR [eax+16], ecx
+	mov DWORD PTR [eax+20], ecx
+	mov DWORD PTR [eax+24], ecx
+	mov DWORD PTR [eax+28], ecx
+	mov ebx, eax
+	add ebx, 16
+	mov eax, DWORD PTR [esp+4]
+	mov edx, DWORD PTR [esp+8]
+	mov esi, 1
+	push esi
+	push ebx
+	push edx
+	push eax
+	call {vg_sm4_ctr}
+	pop eax
+	pop eax
+	pop eax
+	pop eax
+	mov ebx, DWORD PTR [esp+20]
+	add ebx, 16
+	mov esi, DWORD PTR [esp+12]
+	mov edx, DWORD PTR [esp+16]
+	mov eax, edx
+	and edx, 15
+	sub eax, edx
+	add esi, eax
+21:
+	movzx eax, BYTE PTR [ebx]
+	movzx ecx, BYTE PTR [esi]
+	xor ecx, eax
+	mov BYTE PTR [esi], cl
+	add ebx, 1
+	add esi, 1
+	sub edx, 1
+	jne 21b
+20:
+	mov eax, DWORD PTR [esp+20]
+	mov ebx, DWORD PTR [eax]
+	mov esi, DWORD PTR [eax+4]
+	mov edi, DWORD PTR [eax+8]
+	pxor xmm0, xmm0
+	mov ecx, 0
+	movdqu XMMWORD PTR [esp+24], xmm0
+	movdqu XMMWORD PTR [esp+40], xmm0
+	lea esp, [esp+56]
+	lea esp, [esp-1624]
+	test byte ptr [esp], 0
+	mov ecx, 0
+	mov DWORD PTR [esp+1516], ecx
+	mov DWORD PTR [esp+1536], ecx
+	mov DWORD PTR [esp+1540], ecx
+	mov DWORD PTR [esp+1544], ecx
+	mov DWORD PTR [esp+1548], ecx
+	mov DWORD PTR [esp+1552], ecx
+	mov DWORD PTR [esp+1556], ecx
+	mov DWORD PTR [esp+1560], ecx
+	mov DWORD PTR [esp+1564], ecx
+	mov DWORD PTR [esp+1568], ecx
+	mov DWORD PTR [esp+1572], ecx
+	mov DWORD PTR [esp+1576], ecx
+	mov DWORD PTR [esp+1580], ecx
+	mov DWORD PTR [esp+1584], ecx
+	mov DWORD PTR [esp+1588], ecx
+	lea esp, [esp+1624]
+	mov eax, 0
+	mov edx, 0
+	xor ecx, ecx
+	pxor xmm0, xmm0
+	pxor xmm1, xmm1
+	pxor xmm2, xmm2
+	pxor xmm3, xmm3
+	pxor xmm4, xmm4
+	pxor xmm5, xmm5
+	pxor xmm6, xmm6
+	pxor xmm7, xmm7
+	mov DWORD PTR [esp+4], ecx
+	mov DWORD PTR [esp+8], ecx
+	mov DWORD PTR [esp+12], ecx
+	mov DWORD PTR [esp+16], ecx
+	lea esp, [esp+28]
+	pop ebp
 	ret
 	.p2align 6

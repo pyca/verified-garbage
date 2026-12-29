@@ -70,11 +70,11 @@ jmp 29f
 /// * `schedule` must be valid for reads of 384 bytes.
 /// * `data` must be valid for reads and writes of `8 * n` bytes.
 /// * `data` must not overlap `schedule` (distinct Rust objects never do).
-/// * Neither `schedule` nor `data` may overlap the arguments on the stack, overlap the return address on the stack or the 1060 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `schedule` nor `data` may overlap the arguments on the stack, overlap the return address on the stack or the 1092 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_triple_des_ecb_encrypt(schedule: *const [u8; 384], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
-        r#".base64 "jaQk7Pv///YEJACLhCQYBAAAiUQkBIuEJBwEAACJRCQIi4QkIAQAAIlEJAyJ4IPAFIlEJBCLRCQQiZgAAgAAibAEAgAAibgIAgAAi1wkBIt0JAiLfCQMg/8A"
+        r#".base64 "VYnljWQk5PYEJACLRCQkiUQkBItEJCiJRCQIi0QkLIlEJAyNpCTs+///9gQkAIuEJBgEAACJRCQEi4QkHAQAAIlEJAiLhCQgBAAAiUQkDIngg8AUiUQkEItEJBCJmAACAACJsAQCAACJuAgCAACLXCQEi3QkCIt8JAyD/wA="
 je 20f
 21:
 .base64 "ifmD/yA="
@@ -110,7 +110,7 @@ jne 21b
 28:
 .base64 "g+lA8w9/QRTzD39BJPMPf0E08w9/QUQ54Q=="
 jne 28b
-.base64 "uQAAAACNpCQUBAAAjaQk3Pv///YEJAC5AAAAAIkMJIlMJASJTCQIiUwkDIlMJBCJTCQUiUwkGIlMJByJTCQgjaQkJAQAALgAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
+.base64 "uQAAAACNpCQUBAAAjaQk3Pv///YEJAC5AAAAAIkMJIlMJASJTCQIiUwkDIlMJBCJTCQUiUwkGIlMJByJTCQgjaQkJAQAALgAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//iUwkBIlMJAiJTCQMjWQkHF3D"
 .p2align 6"#,
         vg_triple_des_encrypt_batch = sym super::triple_des::vg_triple_des_encrypt_batch::vg_triple_des_encrypt_batch,
     )
@@ -129,11 +129,11 @@ jne 28b
 /// * `schedule` must be valid for reads of 384 bytes.
 /// * `data` must be valid for reads and writes of `8 * n` bytes.
 /// * `data` must not overlap `schedule` (distinct Rust objects never do).
-/// * Neither `schedule` nor `data` may overlap the arguments on the stack, overlap the return address on the stack or the 1060 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `schedule` nor `data` may overlap the arguments on the stack, overlap the return address on the stack or the 1092 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_triple_des_ecb_decrypt(schedule: *const [u8; 384], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
-        r#".base64 "jaQk7Pv///YEJACLhCQYBAAAiUQkBIuEJBwEAACJRCQIi4QkIAQAAIlEJAyJ4IPAFIlEJBCLRCQQiZgAAgAAibAEAgAAibgIAgAAi1wkBIt0JAiLfCQMg/8A"
+        r#".base64 "VYnljWQk5PYEJACLRCQkiUQkBItEJCiJRCQIi0QkLIlEJAyNpCTs+///9gQkAIuEJBgEAACJRCQEi4QkHAQAAIlEJAiLhCQgBAAAiUQkDIngg8AUiUQkEItEJBCJmAACAACJsAQCAACJuAgCAACLXCQEi3QkCIt8JAyD/wA="
 je 20f
 21:
 .base64 "ifmD/yA="
@@ -169,7 +169,7 @@ jne 21b
 28:
 .base64 "g+lA8w9/QRTzD39BJPMPf0E08w9/QUQ54Q=="
 jne 28b
-.base64 "uQAAAACNpCQUBAAAjaQk3Pv///YEJAC5AAAAAIkMJIlMJASJTCQIiUwkDIlMJBCJTCQUiUwkGIlMJByJTCQgjaQkJAQAALgAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
+.base64 "uQAAAACNpCQUBAAAjaQk3Pv///YEJAC5AAAAAIkMJIlMJASJTCQIiUwkDIlMJBCJTCQUiUwkGIlMJByJTCQgjaQkJAQAALgAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//iUwkBIlMJAiJTCQMjWQkHF3D"
 .p2align 6"#,
         vg_triple_des_decrypt_batch = sym super::triple_des::vg_triple_des_decrypt_batch::vg_triple_des_decrypt_batch,
     )

@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.X86
 public import VerifiedGarbage.Impl.Seed.X86.AesNiWide
 public import VerifiedGarbage.Impl.StackScratch.X86
 public import VerifiedGarbage.Impl.Scrub.X86
@@ -32,14 +33,20 @@ core calls the block function, the header of its working space's frame, and the 
 nothing writes. -/
 def modeWords : List Nat := [0, 1, 2, 3, 4, 5, 6, 185]
 
-/-- `Spec.Seed.cbcDecryptChainedApi`'s function as emitted. -/
-def cbcDecryptChained : Prog isa :=
+/-- `cbcDecryptChained` without its frame record. -/
+def cbcDecryptChainedBody : Prog isa :=
   Impl.Scrub.X86.scrubSel 0 744 modeWords
     (Impl.StackScratch.X86.withStackScratchWiped 740 4 178 Impl.Seed.X86.AesNiWide.cbcDecryptChained)
 
-/-- `Spec.Seed.cfbDecryptApi`'s function as emitted. -/
-def cfbDecrypt : Prog isa :=
+/-- `Spec.Seed.cbcDecryptChainedApi`'s function as emitted. -/
+def cbcDecryptChained : Prog isa := Impl.Frame.X86.framedWiped 4 cbcDecryptChainedBody
+
+/-- `cfbDecrypt` without its frame record. -/
+def cfbDecryptBody : Prog isa :=
   Impl.Scrub.X86.scrubSel 0 744 modeWords
     (Impl.StackScratch.X86.withStackScratchWiped 740 4 178 Impl.Seed.X86.AesNiWide.cfbDecrypt)
+
+/-- `Spec.Seed.cfbDecryptApi`'s function as emitted. -/
+def cfbDecrypt : Prog isa := Impl.Frame.X86.framedWiped 4 cfbDecryptBody
 
 end VG.Impl.Seed.X86.AesNiWide.Fn

@@ -35,8 +35,8 @@ def variant : Proof.Sm4.X86.CtrFinal.CtrImpl where
   ct := Proof.Sm4.X86.AesNiWide.Scrub.ctr_fnK.2.1
   nosp := NoSp.of_all (by unfold Impl.Sm4.X86.AesNiWide.Fn.ctr; lit_decide)
   stack := by unfold Impl.Sm4.X86.AesNiWide.Fn.ctr; lit_decide
+  direct := by unfold Impl.Sm4.X86.AesNiWide.Fn.ctr; lit_decide
   spSafe := Code.all_of_spTest (by unfold Impl.Sm4.X86.AesNiWide.Fn.ctr; lit_decide)
-  fp := by unfold Impl.Sm4.X86.AesNiWide.Fn.ctr; lit_decide
   suffix := "_aesni"
   features := ["aes", "ssse3"]
   words := Impl.Sm4.X86.AesNiWide.Fn.ctrFinalWords

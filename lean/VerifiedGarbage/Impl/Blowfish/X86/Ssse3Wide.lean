@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.X86
 public import VerifiedGarbage.Impl.Blowfish.X86.Ssse3
 public import VerifiedGarbage.Impl.Modes.X86.Wide
 public import VerifiedGarbage.Impl.Modes.X86.Ecb
@@ -214,21 +215,33 @@ def ecbWords : List Nat := [1, 2, 3, 4, 5, 6, 229]
 /-- Those of the 924 bytes of CBC and CFB64 decryption. -/
 def words : List Nat := [1, 2, 3, 4, 5, 6, 7, 230]
 
-/-- `Spec.Blowfish.ecbEncryptApi`'s function as emitted. -/
-def ecbEncrypt : Prog isa :=
+/-- `ecbEncrypt` without its frame record. -/
+def ecbEncryptBody : Prog isa :=
   Impl.Scrub.X86.scrubSel 0 920 ecbWords (Impl.StackScratch.X86.withStackScratchWiped 912 3 222 (ecb true))
 
-/-- `Spec.Blowfish.ecbDecryptApi`'s function as emitted. -/
-def ecbDecrypt : Prog isa :=
+/-- `Spec.Blowfish.ecbEncryptApi`'s function as emitted. -/
+def ecbEncrypt : Prog isa := Impl.Frame.X86.framedWiped 3 ecbEncryptBody
+
+/-- `ecbDecrypt` without its frame record. -/
+def ecbDecryptBody : Prog isa :=
   Impl.Scrub.X86.scrubSel 0 920 ecbWords (Impl.StackScratch.X86.withStackScratchWiped 912 3 222 (ecb false))
 
-/-- `Spec.Blowfish.cbcDecryptChainedApi`'s function as emitted. -/
-def cbcDecryptChained : Prog isa :=
+/-- `Spec.Blowfish.ecbDecryptApi`'s function as emitted. -/
+def ecbDecrypt : Prog isa := Impl.Frame.X86.framedWiped 3 ecbDecryptBody
+
+/-- `cbcDecryptChained` without its frame record. -/
+def cbcDecryptChainedBody : Prog isa :=
   Impl.Scrub.X86.scrubSel 0 924 words (Impl.StackScratch.X86.withStackScratchWiped 916 4 222 Wide.cbcDecryptChained)
 
-/-- `Spec.Blowfish.cfbDecryptApi`'s function as emitted. -/
-def cfbDecrypt : Prog isa :=
+/-- `Spec.Blowfish.cbcDecryptChainedApi`'s function as emitted. -/
+def cbcDecryptChained : Prog isa := Impl.Frame.X86.framedWiped 4 cbcDecryptChainedBody
+
+/-- `cfbDecrypt` without its frame record. -/
+def cfbDecryptBody : Prog isa :=
   Impl.Scrub.X86.scrubSel 0 924 words (Impl.StackScratch.X86.withStackScratchWiped 916 4 222 Wide.cfbDecrypt)
+
+/-- `Spec.Blowfish.cfbDecryptApi`'s function as emitted. -/
+def cfbDecrypt : Prog isa := Impl.Frame.X86.framedWiped 4 cfbDecryptBody
 
 end Fn
 

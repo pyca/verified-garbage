@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.X86
 public import VerifiedGarbage.Impl.Modes.X86.SeqFinal
 public import VerifiedGarbage.Impl.Modes.CbcChained
 public import VerifiedGarbage.Impl.StackScratch.X86
@@ -318,38 +319,62 @@ its working space's frame, and the frame's last three doublewords, which
 nothing writes. -/
 def words : List Nat := [4, 5, 6, 7, 8, 9, 246, 247, 248]
 
-/-- `Spec.TripleDes.cbcEncryptChainedApi`'s function as emitted. -/
-def cbcEncryptChained : Prog isa :=
+/-- `cbcEncryptChained` without its frame record. -/
+def cbcEncryptChainedBody : Prog isa :=
   Impl.Scrub.X86.scrubSel 0 996 words
     (Impl.StackScratch.X86.withStackScratchWiped 980 4 236 Ssse3.cbcEncryptChained)
 
-/-- `Spec.TripleDes.ofbApi`'s function as emitted. -/
-def ofb : Prog isa :=
+/-- `Spec.TripleDes.cbcEncryptChainedApi`'s function as emitted. -/
+def cbcEncryptChained : Prog isa := Impl.Frame.X86.framedWiped 4 cbcEncryptChainedBody
+
+/-- `ofb` without its frame record. -/
+def ofbBody : Prog isa :=
   Impl.Scrub.X86.scrubSel 0 996 words (Impl.StackScratch.X86.withStackScratchWiped 980 4 236 Ssse3.ofb)
 
-/-- `Spec.TripleDes.cfbEncryptApi`'s function as emitted. -/
-def cfbEncrypt : Prog isa :=
+/-- `Spec.TripleDes.ofbApi`'s function as emitted. -/
+def ofb : Prog isa := Impl.Frame.X86.framedWiped 4 ofbBody
+
+/-- `cfbEncrypt` without its frame record. -/
+def cfbEncryptBody : Prog isa :=
   Impl.Scrub.X86.scrubSel 0 996 words (Impl.StackScratch.X86.withStackScratchWiped 980 4 236 Ssse3.cfbEncrypt)
 
-/-- `Spec.TripleDes.cfb8EncryptApi`'s function as emitted. -/
-def cfb8Encrypt : Prog isa :=
+/-- `Spec.TripleDes.cfbEncryptApi`'s function as emitted. -/
+def cfbEncrypt : Prog isa := Impl.Frame.X86.framedWiped 4 cfbEncryptBody
+
+/-- `cfb8Encrypt` without its frame record. -/
+def cfb8EncryptBody : Prog isa :=
   Impl.Scrub.X86.scrubSel 0 996 words (Impl.StackScratch.X86.withStackScratchWiped 980 4 236 Ssse3.cfb8Encrypt)
 
-/-- `Spec.TripleDes.cfb8DecryptApi`'s function as emitted. -/
-def cfb8Decrypt : Prog isa :=
+/-- `Spec.TripleDes.cfb8EncryptApi`'s function as emitted. -/
+def cfb8Encrypt : Prog isa := Impl.Frame.X86.framedWiped 4 cfb8EncryptBody
+
+/-- `cfb8Decrypt` without its frame record. -/
+def cfb8DecryptBody : Prog isa :=
   Impl.Scrub.X86.scrubSel 0 996 words (Impl.StackScratch.X86.withStackScratchWiped 980 4 236 Ssse3.cfb8Decrypt)
 
-/-- `Spec.TripleDes.cfbEncryptFinalApi`'s function as emitted. -/
-def cfbEncryptFinal : Prog isa :=
+/-- `Spec.TripleDes.cfb8DecryptApi`'s function as emitted. -/
+def cfb8Decrypt : Prog isa := Impl.Frame.X86.framedWiped 4 cfb8DecryptBody
+
+/-- `cfbEncryptFinal` without its frame record. -/
+def cfbEncryptFinalBody : Prog isa :=
   Impl.Scrub.X86.scrubSel 0 996 words (Impl.StackScratch.X86.withStackScratchWiped 980 4 236 Ssse3.cfbEncryptFinal)
 
-/-- `Spec.TripleDes.cfbDecryptFinalApi`'s function as emitted. -/
-def cfbDecryptFinal : Prog isa :=
+/-- `Spec.TripleDes.cfbEncryptFinalApi`'s function as emitted. -/
+def cfbEncryptFinal : Prog isa := Impl.Frame.X86.framedWiped 4 cfbEncryptFinalBody
+
+/-- `cfbDecryptFinal` without its frame record. -/
+def cfbDecryptFinalBody : Prog isa :=
   Impl.Scrub.X86.scrubSel 0 996 words (Impl.StackScratch.X86.withStackScratchWiped 980 4 236 Ssse3.cfbDecryptFinal)
 
-/-- `Spec.TripleDes.ofbFinalApi`'s function as emitted. -/
-def ofbFinal : Prog isa :=
+/-- `Spec.TripleDes.cfbDecryptFinalApi`'s function as emitted. -/
+def cfbDecryptFinal : Prog isa := Impl.Frame.X86.framedWiped 4 cfbDecryptFinalBody
+
+/-- `ofbFinal` without its frame record. -/
+def ofbFinalBody : Prog isa :=
   Impl.Scrub.X86.scrubSel 0 996 words (Impl.StackScratch.X86.withStackScratchWiped 980 4 236 Ssse3.ofbFinal)
+
+/-- `Spec.TripleDes.ofbFinalApi`'s function as emitted. -/
+def ofbFinal : Prog isa := Impl.Frame.X86.framedWiped 4 ofbFinalBody
 
 end Fn
 

@@ -5,6 +5,14 @@
 // gives.
 
 vg_sm4_expand_key_aesni:
+	push ebp
+	mov ebp, esp
+	lea esp, [esp-12]
+	test byte ptr [esp], 0
+	mov eax, DWORD PTR [esp+20]
+	mov DWORD PTR [esp+4], eax
+	mov eax, DWORD PTR [esp+24]
+	mov DWORD PTR [esp+8], eax
 	call 2f
 2:
 	mov eax, DWORD PTR [esp]
@@ -248,10 +256,20 @@ vg_sm4_expand_key_aesni:
 	pxor xmm5, xmm5
 	pxor xmm6, xmm6
 	pxor xmm7, xmm7
+	lea esp, [esp+12]
+	pop ebp
 	ret
 	.p2align 6
 
 vg_sm4_expand_key:
+	push ebp
+	mov ebp, esp
+	lea esp, [esp-12]
+	test byte ptr [esp], 0
+	mov eax, DWORD PTR [esp+20]
+	mov DWORD PTR [esp+4], eax
+	mov eax, DWORD PTR [esp+24]
+	mov DWORD PTR [esp+8], eax
 	lea esp, [esp-1444]
 	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+1448]
@@ -376,10 +394,22 @@ vg_sm4_expand_key:
 	pxor xmm5, xmm5
 	pxor xmm6, xmm6
 	pxor xmm7, xmm7
+	lea esp, [esp+12]
+	pop ebp
 	ret
 	.p2align 6
 
 vg_sm4_ecb_encrypt_aesni:
+	push ebp
+	mov ebp, esp
+	lea esp, [esp-28]
+	test byte ptr [esp], 0
+	mov eax, DWORD PTR [esp+36]
+	mov DWORD PTR [esp+4], eax
+	mov eax, DWORD PTR [esp+40]
+	mov DWORD PTR [esp+8], eax
+	mov eax, DWORD PTR [esp+44]
+	mov DWORD PTR [esp+12], eax
 	lea esp, [esp-752]
 	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+756]
@@ -672,10 +702,25 @@ vg_sm4_ecb_encrypt_aesni:
 	pxor xmm5, xmm5
 	pxor xmm6, xmm6
 	pxor xmm7, xmm7
+	mov DWORD PTR [esp+4], ecx
+	mov DWORD PTR [esp+8], ecx
+	mov DWORD PTR [esp+12], ecx
+	lea esp, [esp+28]
+	pop ebp
 	ret
 	.p2align 6
 
 vg_sm4_ecb_encrypt:
+	push ebp
+	mov ebp, esp
+	lea esp, [esp-28]
+	test byte ptr [esp], 0
+	mov eax, DWORD PTR [esp+36]
+	mov DWORD PTR [esp+4], eax
+	mov eax, DWORD PTR [esp+40]
+	mov DWORD PTR [esp+8], eax
+	mov eax, DWORD PTR [esp+44]
+	mov DWORD PTR [esp+12], eax
 	lea esp, [esp-1492]
 	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+1496]
@@ -928,10 +973,25 @@ vg_sm4_ecb_encrypt:
 	pxor xmm5, xmm5
 	pxor xmm6, xmm6
 	pxor xmm7, xmm7
+	mov DWORD PTR [esp+4], ecx
+	mov DWORD PTR [esp+8], ecx
+	mov DWORD PTR [esp+12], ecx
+	lea esp, [esp+28]
+	pop ebp
 	ret
 	.p2align 6
 
 vg_sm4_ecb_decrypt_aesni:
+	push ebp
+	mov ebp, esp
+	lea esp, [esp-28]
+	test byte ptr [esp], 0
+	mov eax, DWORD PTR [esp+36]
+	mov DWORD PTR [esp+4], eax
+	mov eax, DWORD PTR [esp+40]
+	mov DWORD PTR [esp+8], eax
+	mov eax, DWORD PTR [esp+44]
+	mov DWORD PTR [esp+12], eax
 	lea esp, [esp-752]
 	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+756]
@@ -1224,10 +1284,25 @@ vg_sm4_ecb_decrypt_aesni:
 	pxor xmm5, xmm5
 	pxor xmm6, xmm6
 	pxor xmm7, xmm7
+	mov DWORD PTR [esp+4], ecx
+	mov DWORD PTR [esp+8], ecx
+	mov DWORD PTR [esp+12], ecx
+	lea esp, [esp+28]
+	pop ebp
 	ret
 	.p2align 6
 
 vg_sm4_ecb_decrypt:
+	push ebp
+	mov ebp, esp
+	lea esp, [esp-28]
+	test byte ptr [esp], 0
+	mov eax, DWORD PTR [esp+36]
+	mov DWORD PTR [esp+4], eax
+	mov eax, DWORD PTR [esp+40]
+	mov DWORD PTR [esp+8], eax
+	mov eax, DWORD PTR [esp+44]
+	mov DWORD PTR [esp+12], eax
 	lea esp, [esp-1492]
 	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+1496]
@@ -1480,5 +1555,10 @@ vg_sm4_ecb_decrypt:
 	pxor xmm5, xmm5
 	pxor xmm6, xmm6
 	pxor xmm7, xmm7
+	mov DWORD PTR [esp+4], ecx
+	mov DWORD PTR [esp+8], ecx
+	mov DWORD PTR [esp+12], ecx
+	lea esp, [esp+28]
+	pop ebp
 	ret
 	.p2align 6

@@ -500,26 +500,32 @@ theorem framed_noResidue (h : MoveAbi A sig j) (hloc : EntryLocal A.ptrBits sig 
   · exact ⟨by rw [d₁.cf]; exact hF.1, by rw [d₁.zf]; exact hF.2.1, by rw [d₁.sf]; exact hF.2.2.1,
       by rw [d₁.of]; exact hF.2.2.2⟩
 
-/-- Code that meets a contract, without residue, meets it in a frame that holds its frame record and copies of
-its arguments, with `argDrop (slots sig)` bytes of stack more. -/
+/-- Code that meets a contract meets it in a frame that holds its frame record and copies of its arguments,
+with `argDrop (slots sig)` bytes of stack more. -/
+theorem _root_.VG.Verified.framedX86 (h : MoveAbi A sig j) (hloc : EntryLocal A.ptrBits sig pre post leak)
+    {c : Prog isa} (hv : Verified target c (K n)) (hns : NoSp c) (hd : stackUse c ≤ n)
+    (hM : argFrame (slots sig) ≤ frameMax) (hsat : ∃ s, (K (n + argDrop (slots sig))).pre s) :
+    Verified target (framedThen (slots sig) (afterOf wa (slots sig)) c) (K (n + argDrop (slots sig))) := by
+  refine ⟨fun s hs => ?_, fun s₁ s₂ T₁ T₂ v₁ v₂ hs₁ hs₂ hpub x₁ x₂ => ?_, hsat⟩
+  · obtain ⟨t, σ', u, -, -, hu, -, ha, hq⟩ := framed_runs h hloc hv hns hd hM hs
+    exact ⟨_, u, hu, ha, hq⟩
+  · obtain ⟨h1, -, -, h4⟩ := argFrame_ok (slots sig)
+    obtain ⟨t₁, σ₁, u₁, e₁, p₁, y₁, -⟩ := framed_runs h hloc hv hns hd hM hs₁
+    obtain ⟨t₂, σ₂, u₂, e₂, p₂, y₂, -⟩ := framed_runs h hloc hv hns hd hM hs₂
+    have hpub' := contract_pub_moved h hloc (by omega_using [h1, h4]) hs₁ hs₂ (movedTo_st _ rfl hs₁ h).st
+      (movedTo_st _ rfl hs₂ h).st hpub
+    rw [(Exec.det x₁ y₁).1, (Exec.det x₂ y₂).1, hv.2.1 _ _ _ _ _ _ p₁ p₂ hpub' e₁ e₂,
+      h.scr.pub _ _ (h.pub_iff.mp hpub).1.1]
+
+/-- `Verified.framedX86`, without secret residue. -/
 theorem _root_.VG.VerifiedScrubbed.framedX86 (h : MoveAbi A sig j) (hloc : EntryLocal A.ptrBits sig pre post leak)
     {c : Prog isa} {rb : Nat} (hv : VerifiedScrubbed target c (K n) rb) (hns : NoSp c) (hd : stackUse c ≤ n)
     (hM : argFrame (slots sig) ≤ frameMax)
     (hni : ∀ s₁ s₂, A.pub s₁ s₂ → ∀ n ∈ inames c, isa.fnAddr s₁ n = isa.fnAddr s₂ n) (hp : argsPublic sig = true)
     (hsat : ∃ s, (K (n + argDrop (slots sig))).pre s) :
-    VerifiedScrubbed target (framedThen (slots sig) (afterOf wa (slots sig)) c) (K (n + argDrop (slots sig))) rb := by
-  refine ⟨⟨fun s hs => ?_, fun s₁ s₂ T₁ T₂ v₁ v₂ hs₁ hs₂ hpub x₁ x₂ => ?_, hsat⟩,
-    framed_noResidue h hloc hv.verified hv.noResidue hns hd hM hni hp, (fun ty _ h => by cases ty <;> cases h),
-    Code.fpSafe_of_forall (fun _ => rfl) _⟩
-  · obtain ⟨t, σ', u, -, -, hu, -, ha, hq⟩ := framed_runs h hloc hv.verified hns hd hM hs
-    exact ⟨_, u, hu, ha, hq⟩
-  · obtain ⟨h1, -, -, h4⟩ := argFrame_ok (slots sig)
-    obtain ⟨t₁, σ₁, u₁, e₁, p₁, y₁, -⟩ := framed_runs h hloc hv.verified hns hd hM hs₁
-    obtain ⟨t₂, σ₂, u₂, e₂, p₂, y₂, -⟩ := framed_runs h hloc hv.verified hns hd hM hs₂
-    have hpub' := contract_pub_moved h hloc (by omega_using [h1, h4]) hs₁ hs₂ (movedTo_st _ rfl hs₁ h).st
-      (movedTo_st _ rfl hs₂ h).st hpub
-    rw [(Exec.det x₁ y₁).1, (Exec.det x₂ y₂).1, hv.verified.2.1 _ _ _ _ _ _ p₁ p₂ hpub' e₁ e₂,
-      h.scr.pub _ _ (h.pub_iff.mp hpub).1.1]
+    VerifiedScrubbed target (framedThen (slots sig) (afterOf wa (slots sig)) c) (K (n + argDrop (slots sig))) rb :=
+  ⟨hv.verified.framedX86 h hloc hns hd hM hsat, framed_noResidue h hloc hv.verified hv.noResidue hns hd hM hni hp,
+    (fun ty _ h => by cases ty <;> cases h), Code.fpSafe_of_forall (fun _ => rfl) _⟩
 
 end
 

@@ -1,5 +1,8 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
+public import VerifiedGarbage.Proof.Sm4.X86.Local
+meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 public import VerifiedGarbage.Impl.Sm4.X86.AesNiKey
 public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Proof.Framework.Registration
@@ -1214,11 +1217,12 @@ theorem expandKeyOut (stack : Nat) :
 constant time and returns without secret residue: the residue analysis (`X86.rtaint`) finds no
 doubleword of the stack to zero, and the cleanup clears the registers. -/
 theorem expandKey_scrubbed :
-    VerifiedScrubbed X86.target Impl.Sm4.X86.AesNiKey.Fn.expandKey (Spec.Sm4.expandKeyContract X86.abi 4) 0 :=
-  verifiedScrubbedSel (api := Spec.Sm4.expandKeyApi) (W := 4)
-    { code := Impl.Sm4.X86.AesNiKey.expandKey
-      verified := expandKey_verified }
-    Impl.Sm4.X86.AesNiKey.Fn.noWords (expandKeyOut _) (by decide) ⟨_, by taint_decide_ct⟩
+    VerifiedScrubbed X86.target Impl.Sm4.X86.AesNiKey.Fn.expandKey (Spec.Sm4.expandKeyContract X86.abi (4 + 16)) 0 :=
+  framedOf expandKey_local (by x86_frame_sat) <|
+    verifiedScrubbedSel (api := Spec.Sm4.expandKeyApi) (W := 4)
+      { code := Impl.Sm4.X86.AesNiKey.expandKey
+        verified := expandKey_verified }
+      Impl.Sm4.X86.AesNiKey.Fn.noWords (expandKeyOut _) (by decide) ⟨_, by taint_decide_ct⟩
 
 end
 

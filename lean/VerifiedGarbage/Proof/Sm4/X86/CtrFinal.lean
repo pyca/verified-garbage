@@ -9,6 +9,7 @@ public import VerifiedGarbage.Proof.Framework.Scratch
 public import VerifiedGarbage.Proof.Framework.X86.Spill
 public import VerifiedGarbage.Proof.Framework.X86.CallWith
 public import VerifiedGarbage.Proof.Framework.X86.ArgTaint
+public import VerifiedGarbage.Proof.Framework.X86.FpKept
 public import VerifiedGarbage.Proof.Framework.X86.ScrubSel
 import VerifiedGarbage.Proof.Sm4.X86.CtrLit
 import VerifiedGarbage.Proof.Sm4.CtrCipher
@@ -87,8 +88,8 @@ stack arguments (`argTaint`), the calls by the callee's constant time
 (`RelCT.callWith`), whose public arguments, the pointers and the number of
 blocks, agree in both runs. `ctrFinal_framed` runs the code with `save` in a
 frame of 56 bytes (`Verified.stackScratchWiped`), zeroed on return, the
-block included; with the 1536 bytes its calls use below it (the callee's
-four arguments, its return address and its 1516 bytes), 1592 in all.
+block included; with the 1568 bytes its calls use below it (the callee's
+four arguments, its return address and its 1548 bytes), 1624 in all.
 -/
 
 @[expose] public section
@@ -111,7 +112,7 @@ def ctrFinalX86 : Contract isa where
     let sv : Region := ⟨(arg s 4).setWidth 64, 32⟩
     let args : Region := ⟨argAddr s 0, 20⟩
     let ret : Region := ⟨(s.gpr .esp).setWidth 64, 4⟩
-    let stack : Region := ⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 1536, 1536⟩
+    let stack : Region := ⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 1568, 1568⟩
     s.rd = [sched, args] ∧ s.wr = [ctr, data, sv] ∧
       sched.Disjoint ctr ∧ sched.Disjoint data ∧ sched.Disjoint sv ∧
       ctr.Disjoint data ∧ ctr.Disjoint sv ∧ ctr.Disjoint args ∧
@@ -120,7 +121,7 @@ def ctrFinalX86 : Contract isa where
       stack.Disjoint sched ∧ stack.Disjoint ctr ∧ stack.Disjoint data ∧ stack.Disjoint sv ∧
       (arg s 0).toNat + 128 ≤ 2 ^ 32 ∧ (arg s 1).toNat + 16 ≤ 2 ^ 32 ∧
       (arg s 2).toNat + (arg s 3).toNat ≤ 2 ^ 32 ∧ (arg s 4).toNat + 32 ≤ 2 ^ 32 ∧
-      1536 ≤ (s.gpr .esp).toNat ∧ (s.gpr .esp).toNat + 24 ≤ 2 ^ 32
+      1568 ≤ (s.gpr .esp).toNat ∧ (s.gpr .esp).toNat + 24 ≤ 2 ^ 32
   post s s' :=
     Spec.Ctr.CryptFinal (Spec.Sm4.cipher (Spec.Sm4.scheduleAt s.mem ((arg s 0).setWidth 64)))
       s.mem s'.mem ((arg s 1).setWidth 64) ((arg s 2).setWidth 64) (arg s 3).toNat
@@ -137,7 +138,7 @@ def wideX86 : Contract isa :=
       let sv : Region := ⟨(arg s 4).setWidth 64, 32⟩
       let args : Region := ⟨argAddr s 0, 20⟩
       let ret : Region := ⟨(s.gpr .esp).setWidth 64, 4⟩
-      let stack : Region := ⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 1536, 1536⟩
+      let stack : Region := ⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 1568, 1568⟩
       s.rd = [sched] ∧ s.wr = [ctr, data, sv, args] ∧
         sched.Disjoint ctr ∧ sched.Disjoint data ∧ sched.Disjoint sv ∧
         ctr.Disjoint data ∧ ctr.Disjoint sv ∧ ctr.Disjoint args ∧
@@ -146,14 +147,14 @@ def wideX86 : Contract isa :=
         stack.Disjoint sched ∧ stack.Disjoint ctr ∧ stack.Disjoint data ∧ stack.Disjoint sv ∧
         (arg s 0).toNat + 128 ≤ 2 ^ 32 ∧ (arg s 1).toNat + 16 ≤ 2 ^ 32 ∧
         (arg s 2).toNat + (arg s 3).toNat ≤ 2 ^ 32 ∧ (arg s 4).toNat + 32 ≤ 2 ^ 32 ∧
-        1536 ≤ (s.gpr .esp).toNat ∧ (s.gpr .esp).toNat + 24 ≤ 2 ^ 32 }
+        1568 ≤ (s.gpr .esp).toNat ∧ (s.gpr .esp).toNat + 24 ≤ 2 ^ 32 }
 
 /-- The contract the frame needs: the shared one, with `save`, 32 bytes, as
-a fifth argument, and 1536 bytes of stack (the callee's four arguments, its
-return address and its own 1516 bytes). -/
+a fifth argument, and 1568 bytes of stack (the callee's four arguments, its
+return address and its own 1548 bytes). -/
 abbrev finalScratchContract : Contract isa :=
   Sig.scratchContract X86.abi Spec.Sm4.ctrFinalSig "save" .u64 4 (Curry.const (fun _ => True) _)
-    (Proof.Sm4.ctrFinalPost X86.abi.ptrBits) true 1536
+    (Proof.Sm4.ctrFinalPost X86.abi.ptrBits) true 1568
 
 /-- A state satisfying the precondition: the schedule at `0x1000`, the
 counter block at `0x2000`, no data at `0x3000` and `save` at `0x4000`, as
@@ -225,7 +226,7 @@ open VG.Impl.Sm4.X86 (ctrCall ctrFinalSave ctrFinalArgs ctrFinalTest ctrFinalTai
   ctrFinalRestore ctrFinalTail ctrFinal)
 
 /-- The contract `vg_sm4_ctr` is called by. -/
-abbrev calleeK : Contract isa := Spec.Sm4.ctrContract X86.abi 1516
+abbrev calleeK : Contract isa := Spec.Sm4.ctrContract X86.abi 1548
 
 abbrev ctrRegs : List Reg := [.esi, .ebx, .edx, .eax]
 
@@ -243,25 +244,25 @@ structure CtrImpl where
   /-- It is constant time. -/
   ct : ConstantTime isa calleeK.pre calleeK.pub code
   /-- It never writes the stack pointer, and its calls and frames use at most
-  the 1516 bytes of stack its contract reserves. -/
+  the 1548 bytes of stack its contract reserves. -/
   nosp : NoSp code
-  stack : stackUse code ≤ 1516
+  stack : stackUse code ≤ 1548
   spSafe : code.all (fun i => !isa.writesSp i) = true
-  /-- It never writes `ebp`. -/
-  fp : noFp code = true
+  /-- It makes no call by address. -/
+  direct : inames code = []
   /-- What the name of `vg_sm4_ctr_final`'s instance that calls it ends with
   (nothing for the baseline implementation). -/
   suffix : String
   /-- The CPU features its code requires, which its callers require too. -/
   features : List String
-  /-- The doublewords of the 1592 bytes of stack below `esp` that
+  /-- The doublewords of the 1624 bytes of stack below `esp` that
   `vg_sm4_ctr_final` zeroes before it returns when it calls this
   implementation: those that the residue analysis of its code with this
   implementation's (`X86.rtaint`) finds it may leave different in two runs,
   which then ends without secret residue. -/
   words : List Nat
-  wordsOk : X86.Scrub.selSide 1592 words 1592 = true
-  residue : ∃ hc, (rtaint.check (RTaint.init 1592 0) (Impl.Scrub.X86.scrubSel 0 1592 words
+  wordsOk : X86.Scrub.selSide 1624 words 1624 = true
+  residue : ∃ hc, (rtaint.check (RTaint.init 1624 0) (Impl.Scrub.X86.scrubSel 0 1624 words
     (Impl.StackScratch.X86.withStackScratchWiped 56 4 8 (ctrFinal name code))) hc).any (RTaint.done 0) = true
 
 variable {ci : CtrImpl}
@@ -289,20 +290,20 @@ theorem one_disj {k : Region} {p : Addr} {n : Nat} (h : k.Disjoint ⟨p, n⟩) :
   intro r hr; simp only [List.mem_singleton] at hr; subst hr; exact h.symm
 
 /-- What a call of `vg_sm4_ctr` needs: the schedule at `W`, the counter
-block at `C` and `n` blocks at `D`, and 1536 bytes of stack for the
+block at `C` and `n` blocks at `D`, and 1568 bytes of stack for the
 arguments, the return address and the callee's frames. -/
 structure CCall (s : State) (W C D : BitVec 32) (n : Nat) : Prop where
   eax : s.gpr .eax = W
   edx : s.gpr .edx = C
   ebx : s.gpr .ebx = D
   esi : s.gpr .esi = BitVec.ofNat 32 n
-  esp : 1536 ≤ (s.gpr .esp).toNat
+  esp : 1568 ≤ (s.gpr .esp).toNat
   wc : (⟨W.setWidth 64, 128⟩ : Region).Disjoint ⟨C.setWidth 64, 16⟩
   wd : (⟨W.setWidth 64, 128⟩ : Region).Disjoint ⟨D.setWidth 64, 16 * n⟩
   cd : (⟨C.setWidth 64, 16⟩ : Region).Disjoint ⟨D.setWidth 64, 16 * n⟩
-  bw : (below (s.gpr .esp) 1536).Disjoint ⟨W.setWidth 64, 128⟩
-  bc : (below (s.gpr .esp) 1536).Disjoint ⟨C.setWidth 64, 16⟩
-  bd : (below (s.gpr .esp) 1536).Disjoint ⟨D.setWidth 64, 16 * n⟩
+  bw : (below (s.gpr .esp) 1568).Disjoint ⟨W.setWidth 64, 128⟩
+  bc : (below (s.gpr .esp) 1568).Disjoint ⟨C.setWidth 64, 16⟩
+  bd : (below (s.gpr .esp) 1568).Disjoint ⟨D.setWidth 64, 16 * n⟩
   fW : W.toNat + 128 ≤ 2 ^ 32
   fC : C.toNat + 16 ≤ 2 ^ 32
   fD : D.toNat + 16 * n ≤ 2 ^ 32
@@ -314,7 +315,7 @@ structure CPost (s : State) (W C D : BitVec 32) (n : Nat) (s' : State) : Prop wh
   rd : s'.rd = s.rd
   wr : s'.wr = s.wr
   saved : ∀ r ∈ calleeSaved, s'.gpr r = s.gpr r
-  frame : Frame [⟨C.setWidth 64, 16⟩, ⟨D.setWidth 64, 16 * n⟩, below (s.gpr .esp) 1536] s.mem s'.mem
+  frame : Frame [⟨C.setWidth 64, 16⟩, ⟨D.setWidth 64, 16 * n⟩, below (s.gpr .esp) 1568] s.mem s'.mem
   out : Spec.Cbc.blocksAt s'.mem (D.setWidth 64) n =
     Spec.Ctr.crypt (Spec.Sm4.cipher (Spec.Sm4.scheduleAt s.mem (W.setWidth 64)))
       (bytesAt s.mem (C.setWidth 64) 16) (Spec.Cbc.blocksAt s.mem (D.setWidth 64) n)
@@ -343,25 +344,25 @@ theorem callPre : CallPre calleeK ctrRegs (calleeRd W) (calleeWr (s.gpr .esp) C 
   obtain hn : (BitVec.ofNat 32 n).toNat = n := by rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt h.n_lt]
   have hE := h.esp
   have := (s.gpr .esp).isLt
-  obtain eA : argAddr (pushed ctrRegs s).callEntry 0 = (below (s.gpr .esp) 1536).base + BitVec.ofNat 64 1520 := by
+  obtain eA : argAddr (pushed ctrRegs s).callEntry 0 = (below (s.gpr .esp) 1568).base + BitVec.ofNat 64 1552 := by
     rw [callEntry_argAddr0]; exact below_off (by omega_using [hE]) (by decide) rfl
-  obtain eB : (below (s.gpr .esp) 16) = ⟨(below (s.gpr .esp) 1536).base + BitVec.ofNat 64 1520, 16⟩ :=
+  obtain eB : (below (s.gpr .esp) 16) = ⟨(below (s.gpr .esp) 1568).base + BitVec.ofNat 64 1552, 16⟩ :=
     congrArg (fun x => (⟨x, 16⟩ : Region)) (below_off (by omega_using [hE]) (by decide) rfl)
   obtain e5 : s.gpr .esp - 4 - 4 - 4 - 4 - 4 = s.gpr .esp - BitVec.ofNat 32 20 := by
     simp only [BitVec.sub_sub]; rfl
   obtain eR : (s.gpr .esp - BitVec.ofNat 32 20).setWidth 64 =
-      (below (s.gpr .esp) 1536).base + BitVec.ofNat 64 1516 :=
+      (below (s.gpr .esp) 1568).base + BitVec.ofNat 64 1548 :=
     below_off (by omega_using [hE]) (by decide) rfl
-  obtain eS : (below (s.gpr .esp) 1536).base + BitVec.ofNat 64 1516 - 1516#64 = (below (s.gpr .esp) 1536).base :=
+  obtain eS : (below (s.gpr .esp) 1568).base + BitVec.ofNat 64 1548 - 1548#64 = (below (s.gpr .esp) 1568).base :=
     BitVec.add_sub_cancel _ _
   obtain eN : (s.gpr .esp - BitVec.ofNat 32 20).toNat = (s.gpr .esp).toNat - 20 := sub_toNat (by omega_using [hE])
-  let B := (below (s.gpr .esp) 1536).base
-  try rewrite [show (below (s.gpr .esp) 1536).base = B from rfl] at *
-  have hb : below (s.gpr .esp) 1536 = ⟨B, 1536⟩ := rfl
-  have sb {d k : Nat} (hd : d + k ≤ 1536) {r : Region} (hr : (below (s.gpr .esp) 1536).Disjoint r) :
+  let B := (below (s.gpr .esp) 1568).base
+  try rewrite [show (below (s.gpr .esp) 1568).base = B from rfl] at *
+  have hb : below (s.gpr .esp) 1568 = ⟨B, 1568⟩ := rfl
+  have sb {d k : Nat} (hd : d + k ≤ 1568) {r : Region} (hr : (below (s.gpr .esp) 1568).Disjoint r) :
       (⟨B + BitVec.ofNat 64 d, k⟩ : Region).Disjoint r := by
     rw [hb] at hr; exact hr.sub_left (Offset.sub_base _ hd)
-  have sb0 {r : Region} (hr : (below (s.gpr .esp) 1536).Disjoint r) : (⟨B, 1516⟩ : Region).Disjoint r := by
+  have sb0 {r : Region} (hr : (below (s.gpr .esp) 1568).Disjoint r) : (⟨B, 1548⟩ : Region).Disjoint r := by
     rw [hb] at hr; exact hr.sub_left (Region.sub_prefix (by decide))
   have hwd := h.wd
   have hcd := h.cd
@@ -372,9 +373,9 @@ theorem callPre : CallPre calleeK ctrRegs (calleeRd W) (calleeWr (s.gpr .esp) C 
   · sig_pre [calleeK, Spec.Sm4.ctrContract, Spec.Sm4.ctrSig, X86.abi, argVal, ↓reduceIte, Nat.reduceEqDiff,
       argBytes, Nat.reduceDiv, List.sum_cons, List.sum_nil, Nat.reduceAdd, Nat.reduceMul, sw32, toNat_sw]
     simp only [arg_withRegions, argAddr_withRegions, a0, a1, a2, a3, hn, eA, e5, eN, eR, eS]
-    obtain r1 : (⟨B + BitVec.ofNat 64 1516, 4⟩ : Region).Disjoint ⟨B + BitVec.ofNat 64 1520, 16⟩ :=
+    obtain r1 : (⟨B + BitVec.ofNat 64 1548, 4⟩ : Region).Disjoint ⟨B + BitVec.ofNat 64 1552, 16⟩ :=
       Offset.disjoint B (.inl (by decide)) (by omega_using []) (by omega_using [])
-    obtain r2 : (⟨B, 1516⟩ : Region).Disjoint ⟨B + BitVec.ofNat 64 1520, 16⟩ :=
+    obtain r2 : (⟨B, 1548⟩ : Region).Disjoint ⟨B + BitVec.ofNat 64 1552, 16⟩ :=
       Offset.base_disjoint B (by decide) (by omega_using [])
     exact ⟨by omega_using [hE], by omega_using [], trivial, by rw [calleeWr, eB], h.wc, hwd, (sb (by decide) h.bw).symm, hcd,
       (sb (by decide) h.bc).symm, (sb (by decide) hbd).symm, sb (by decide) h.bw, sb (by decide) h.bc,
@@ -430,13 +431,13 @@ theorem ctr_call {s : State} {W C D : BitVec 32} {n : Nat} (h : CCall s W C D n)
   obtain ⟨a0, a1, a2, a3⟩ := h.args
   obtain fE := callEntry_frame h.fit ctrRegs_esp
   rw [show 4 * ctrRegs.length + 4 = 20 from rfl] at fE
-  obtain fE' : Frame [below (s.gpr .esp) 1536] s.mem (pushed ctrRegs s).callEntry.mem :=
+  obtain fE' : Frame [below (s.gpr .esp) 1568] s.mem (pushed ctrRegs s).callEntry.mem :=
     fE.sub fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
       exact ⟨_, List.mem_singleton_self _, VG.X86.below_sub (by decide) h.esp⟩
   obtain ⟨hdata, hctr⟩ := calleeK_post post
   simp only [arg_withRegions, State.withRegions_mem, a0, a1, a2, a3, hn] at hdata hctr
-  obtain m₂ : Frame [below (s.gpr .esp) 1536] s₂.mem s'.mem :=
+  obtain m₂ : Frame [below (s.gpr .esp) 1568] s₂.mem s'.mem :=
     m₂.sub fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
       exact ⟨_, List.mem_singleton_self _,
@@ -452,8 +453,8 @@ theorem ctr_call {s : State} {W C D : BitVec 32} {n : Nat} (h : CCall s W C D n)
   rcases hr with rfl | rfl | rfl | rfl
   · exact ⟨_, by simp, fun _ h => h⟩
   · exact ⟨⟨D.setWidth 64, 16 * n⟩, by simp, by rw [Nat.mul_comm]; exact fun _ h => h⟩
-  · exact ⟨below (s.gpr .esp) 1536, by simp, VG.X86.below_sub (by decide) h.esp⟩
-  · exact ⟨below (s.gpr .esp) 1536, by simp, VG.X86.below_sub (by omega_using [hst, hlen]) h.esp⟩
+  · exact ⟨below (s.gpr .esp) 1568, by simp, VG.X86.below_sub (by decide) h.esp⟩
+  · exact ⟨below (s.gpr .esp) 1568, by simp, VG.X86.below_sub (by omega_using [hst, hlen]) h.esp⟩
 
 /-- Calls of `vg_sm4_ctr` with the same arguments and stack pointer in both
 runs are constant time. -/
@@ -516,7 +517,7 @@ abbrev cBk : BitVec 32 := fV s₀ + BitVec.ofNat 32 16
 abbrev cBlk : Region := ⟨(fV s₀).setWidth 64 + BitVec.ofNat 64 16, 16⟩
 abbrev fArgs : Region := ⟨argAddr s₀ 0, 20⟩
 abbrev fRet : Region := ⟨(fE s₀).setWidth 64, 4⟩
-abbrev fStk : Region := below (fE s₀) 1536
+abbrev fStk : Region := below (fE s₀) 1568
 /-- The cipher, the counter block and the whole blocks on entry. -/
 abbrev fCiph : Spec.Cbc.Cipher := Spec.Sm4.cipher (Spec.Sm4.scheduleAt s₀.mem ((fW s₀).setWidth 64))
 abbrev fIv0 : List Byte := bytesAt s₀.mem ((fIv s₀).setWidth 64) 16
@@ -558,12 +559,12 @@ structure CPre (s₀ : State) : Prop where
   iv_fit : (fIv s₀).toNat + 16 ≤ 2 ^ 32
   data_fit : (fD s₀).toNat + fL s₀ ≤ 2 ^ 32
   sv_fit : (fV s₀).toNat + 32 ≤ 2 ^ 32
-  espB : 1536 ≤ (fE s₀).toNat
+  espB : 1568 ≤ (fE s₀).toNat
   esp_fit : (fE s₀).toNat + 24 ≤ 2 ^ 32
 
-theorem stk_eq {s₀ : State} (h : 1536 ≤ (fE s₀).toNat) :
-    fStk s₀ = ⟨(fE s₀).setWidth 64 - BitVec.ofNat 64 1536, 1536⟩ := by
-  show (⟨(fE s₀ - BitVec.ofNat 32 1536).setWidth 64, 1536⟩ : Region) = _
+theorem stk_eq {s₀ : State} (h : 1568 ≤ (fE s₀).toNat) :
+    fStk s₀ = ⟨(fE s₀).setWidth 64 - BitVec.ofNat 64 1568, 1568⟩ := by
+  show (⟨(fE s₀ - BitVec.ofNat 32 1568).setWidth 64, 1568⟩ : Region) = _
   rw [Taint.sub_setWidth h]
 
 theorem CPre.of {s₀ : State} (h : ctrFinalX86.pre s₀) : CPre s₀ := by
@@ -618,7 +619,7 @@ theorem CPre.args_stk : (fArgs s₀).Disjoint (fStk s₀) := by
 
 theorem CPre.ret_stk : (fRet s₀).Disjoint (fStk s₀) := by
   rw [stk_eq hp.espB]
-  have := Offset.disjoint_below_above ((fE s₀).setWidth 64) (m := 1536) (a := 0) (l := 4) (by decide)
+  have := Offset.disjoint_below_above ((fE s₀).setWidth 64) (m := 1568) (a := 0) (l := 4) (by decide)
   rw [BitVec.add_zero] at this
   exact this.symm
 
@@ -1142,17 +1143,24 @@ theorem xor_wp {s₀ : State} (hp : CPre s₀) {s : State} (h : XArgs s₀ s) (h
       simp only [List.mem_singleton] at hr; subst hr; exact hp.iv_data.sub_right (tail_sub s₀))
       (by decide), hc.ctr, ← Proof.AesCtr.next_add]
 
+theorem call_fp {s : State} {W C D : BitVec 32} {n : Nat} (h : CCall s W C D n) :
+    WP isa (ctrCall ci.name ci.code) s fun s' => s'.gpr .ebp = s.gpr .ebp :=
+  WP.mono (ctr_call h) fun _ c => c.saved .ebp (by simp [calleeSaved])
+
 theorem mid_wp {s₀ : State} (hp : CPre s₀) {s : State} (h : Whole s₀ s) (hz : s.zf = some (decide (fU s₀ = 0))) :
-    WP isa (.ite .e (.block []) (ctrFinalTail ci.name ci.code)) s (Done s₀) := by
+    WP isa (.ite .e (.block []) (ctrFinalTail ci.name ci.code)) s
+      fun s' => Done s₀ s' ∧ s'.gpr .ebp = s.gpr .ebp := by
   obtain ev : isa.eval .e s = some (decide (fU s₀ = 0)) := by
     show VG.X86.eval .e s = _; rw [VG.Proof.MdStream.X86.eval_e, hz]
   by_cases hu : fU s₀ = 0
-  · exact WP.ite true (by rw [ev, decide_eq_true hu]) (fun _ => WP.block_nil (done_of_zero h hu))
+  · exact WP.ite true (by rw [ev, decide_eq_true hu]) (fun _ => WP.block_nil ⟨done_of_zero h hu, rfl⟩)
       (fun h => by cases h)
   · refine WP.ite false (by rw [ev, decide_eq_false hu]) (fun h => by cases h) fun _ => ?_
-    exact WP.seq (WP.mono (tail_args_wp hp h) fun _ h₁ =>
-      WP.seq (WP.mono (tail_call_wp hp h₁) fun _ h₂ =>
-        WP.seq (WP.mono (xorArgs_wp hp h₂) fun _ h₃ => xor_wp hp h₃ hu)))
+    exact WP.seq (WP.mono (WP.fp_kept (by decide) (tail_args_wp hp h)) fun _ ⟨h₁, e₁⟩ =>
+      WP.seq (WP.mono (WP.and (tail_call_wp hp h₁) (call_fp (h₁.call hp))) fun _ ⟨h₂, e₂⟩ =>
+        WP.seq (WP.mono (WP.fp_kept (by decide) (xorArgs_wp hp h₂)) fun _ ⟨h₃, e₃⟩ =>
+          WP.mono (WP.fp_kept (by decide) (xor_wp hp h₃ hu)) fun _ ⟨h₄, e₄⟩ =>
+            ⟨h₄, by rw [e₄, e₃, e₂, e₁]⟩)))
 
 /-! ## Restoring the registers -/
 
@@ -1188,24 +1196,14 @@ theorem end_wp {s₀ : State} (hp : CPre s₀) {s : State} (h : Done s₀ s) :
 
 /-! ## The whole function -/
 
-/-- No instruction of the function, or of the implementation it calls, writes `ebp`. -/
-theorem ctrFinal_fp (ci : CtrImpl) : noFp (ctrFinal ci.name ci.code) = true := by
-  obtain hc := ci.fp
-  simp only [noFp, Taint.clobbers, Taint.dst] at hc
-  simp only [noFp, Code.all, Impl.Sm4.X86.ctrFinalSave, Impl.Sm4.X86.ctrFinalArgs, Impl.Sm4.X86.ctrCall, Impl.Sm4.X86.ctrFinalTest, Impl.Sm4.X86.ctrFinalTailArgs, Impl.Sm4.X86.ctrFinalXorArgs, Impl.Sm4.X86.ctrFinalRestore, Impl.Sm4.X86.ctrFinalTail, Impl.Sm4.X86.ctrFinal, Impl.AesCfb.X86.finalSaved,
-    Impl.AesCtr.X86.zeroSlots, Impl.Modes.X86.tailByte, List.all_append, List.all_cons, List.all_nil,
-    List.map_cons, List.map_nil, Bool.and_true]
-  simp only [Taint.clobbers, Taint.dst, hc, Bool.and_true]
-  decide
-
 theorem final_wp {s₀ : State} (hp : CPre s₀) :
     WP isa (ctrFinal ci.name ci.code) s₀ fun s' => abiPreserved s₀ s' ∧ ∃ s₁, Done s₀ s₁ ∧ s'.mem = s₁.mem := by
-  refine WP.of_fp (ctrFinal_fp ci) ?_
-  refine WP.seq (WP.mono (setup_wp hp) fun s₁ h₁ => ?_)
-  refine WP.seq (WP.mono (whole_wp hp h₁) fun s₂ h₂ => ?_)
-  refine WP.seq (WP.mono (test_wp hp h₂) fun s₃ ⟨h₃, z₃⟩ => ?_)
-  refine WP.seq (WP.mono (mid_wp hp h₃ z₃) fun s₄ h₄ => ?_)
-  exact WP.mono (end_wp hp h₄) fun _ ⟨g, m⟩ hbp => ⟨g hbp, s₄, h₄, m⟩
+  refine WP.seq (WP.mono (WP.fp_kept (by decide) (setup_wp hp)) fun s₁ ⟨h₁, e₁⟩ => ?_)
+  refine WP.seq (WP.mono (WP.and (whole_wp hp h₁) (call_fp (h₁.call hp))) fun s₂ ⟨h₂, e₂⟩ => ?_)
+  refine WP.seq (WP.mono (WP.fp_kept (by decide) (test_wp hp h₂)) fun s₃ ⟨⟨h₃, z₃⟩, e₃⟩ => ?_)
+  refine WP.seq (WP.mono (mid_wp hp h₃ z₃) fun s₄ ⟨h₄, e₄⟩ => ?_)
+  exact WP.mono (WP.fp_kept (by decide) (end_wp hp h₄)) fun _ ⟨⟨g, m⟩, e₅⟩ =>
+    ⟨g (by rw [e₅, e₄, e₃, e₂, e₁]), s₄, h₄, m⟩
 
 /-- `Spec.Ctr.CryptFinal`, from what the function leaves. -/
 theorem final_post {s₀ s₁ s' : State} (h : Done s₀ s₁) (hm : s'.mem = s₁.mem) : ctrFinalX86.post s₀ s' := by
@@ -1364,7 +1362,7 @@ theorem ctrFinal_noSp (ci : CtrImpl) :
   simp only [ctrFinal, ctrCall, ctrFinalTail, Code.allInstrs, AesCfb.X86.all_of_noSp ci.nosp]
   decide
 
-theorem ctrFinal_stack (ci : CtrImpl) : stackUse (ctrFinal ci.name ci.code) ≤ 1536 := by
+theorem ctrFinal_stack (ci : CtrImpl) : stackUse (ctrFinal ci.name ci.code) ≤ 1568 := by
   have hc := ci.stack
   have hp : X86.frameBytes (Instr.push [Reg.esi, Reg.ebx, Reg.edx, Reg.eax]) = 16 := rfl
   simp only [ctrFinal, ctrCall, ctrFinalTail, stackUse, Nat.max_le]
@@ -1385,18 +1383,18 @@ it runs its code in a frame of 56 bytes (`withStackScratchWiped 56 4 8`): the
 word standing for the return address, a copy of the four arguments, `save`'s
 address, and `save`'s 32 bytes (the registers, then the block that held the
 last output block), which it zeroes before returning. The code's calls use
-1536 bytes below it, so 1592 in all. -/
+1568 bytes below it, so 1624 in all. -/
 
-theorem frameSat_pre : ∃ s, (Spec.Sm4.ctrFinalContract X86.abi 1592).pre s := by
+theorem frameSat_pre : ∃ s, (Spec.Sm4.ctrFinalContract X86.abi 1624).pre s := by
   implies_sat [Spec.Sm4.ctrFinalContract, Spec.Sm4.ctrFinalSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
     [Fb.frameSat, X86.arg, X86.argAddr, Mem.readW, Mem.read] using Fb.frameSat
 
 theorem ctrFinal_framed (ci : CtrImpl) :
     Verified X86.target (Impl.StackScratch.X86.withStackScratchWiped 56 4 8 (ctrFinal ci.name ci.code))
-      (Spec.Sm4.ctrFinalContract X86.abi 1592) :=
+      (Spec.Sm4.ctrFinalContract X86.abi 1624) :=
   X86.Verified.stackScratchWiped (sig := Spec.Sm4.ctrFinalSig) (nm := "save") (e := .u64) (n := 4)
     (pre := Curry.const (fun _ => True) _) (post := Proof.Sm4.ctrFinalPost X86.abi.ptrBits)
-    (wa := true) (stack := 1536) (bytes := 56) (words := 8) (ctrFinal_verified ci) (by decide) (ctrFinal_noSp ci)
+    (wa := true) (stack := 1568) (bytes := 56) (words := 8) (ctrFinal_verified ci) (by decide) (ctrFinal_noSp ci)
     (ctrFinal_stack ci) (by decide) (fun _ _ _ _ _ _ => by rw [Curry.apply_const]; trivial) (ctrFinalPost_local _)
     (Proof.Sm4.ctrFinalPostOut_local _) frameSat_pre
 

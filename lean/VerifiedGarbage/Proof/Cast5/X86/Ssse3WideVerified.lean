@@ -1,5 +1,8 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
+public import VerifiedGarbage.Proof.Cast5.X86.Local
+meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 public import VerifiedGarbage.Proof.Cast5.X86.Ssse3WideCore
 public import VerifiedGarbage.Proof.Cast5.X86.Ssse3Verified
 public import VerifiedGarbage.Proof.Cast5.X86.ModesVerified
@@ -392,11 +395,12 @@ theorem cbcDecryptChainedOut (stack : Nat) :
 /-- `Spec.Cast5.cbcDecryptChainedApi` as emitted (`Impl.Cast5.X86.Ssse3.Wide.Fn.cbcDecryptChained`) meets its contract in
 constant time and returns without secret residue. -/
 theorem cbcDecryptChained_scrubbed :
-    VerifiedScrubbed X86.target Fn.cbcDecryptChained (Spec.Cast5.cbcDecryptChainedContract X86.abi 928) 0 :=
-  verifiedScrubbedSel (api := Spec.Cast5.cbcDecryptChainedApi) (W := 928)
-    { code := Impl.StackScratch.X86.withStackScratchWiped 920 5 222 cbcDecryptChained
-      verified := Proof.Cast5.cbcDecryptChained_keyed cbcDecryptChained_framed }
-    Fn.words (cbcDecryptChainedOut _) (by decide) ⟨_, by taint_decide_ct⟩
+    VerifiedScrubbed X86.target Fn.cbcDecryptChained (Spec.Cast5.cbcDecryptChainedContract X86.abi (928 + 32)) 0 :=
+  framedWipedOf (cbcDecryptChained_local (cs := [])) (by x86_frame_sat) <|
+    verifiedScrubbedSel (api := Spec.Cast5.cbcDecryptChainedApi) (W := 928)
+      { code := Impl.StackScratch.X86.withStackScratchWiped 920 5 222 cbcDecryptChained
+        verified := Proof.Cast5.cbcDecryptChained_keyed cbcDecryptChained_framed }
+      Fn.words (cbcDecryptChainedOut _) (by decide) ⟨_, by taint_decide_ct⟩
 
 /-! ## `cfbDecrypt` -/
 
@@ -433,11 +437,12 @@ theorem cfbDecryptOut (stack : Nat) :
 /-- `Spec.Cast5.cfbDecryptApi` as emitted (`Impl.Cast5.X86.Ssse3.Wide.Fn.cfbDecrypt`) meets its contract in
 constant time and returns without secret residue. -/
 theorem cfbDecrypt_scrubbed :
-    VerifiedScrubbed X86.target Fn.cfbDecrypt (Spec.Cast5.cfbDecryptContract X86.abi 928) 0 :=
-  verifiedScrubbedSel (api := Spec.Cast5.cfbDecryptApi) (W := 928)
-    { code := Impl.StackScratch.X86.withStackScratchWiped 920 5 222 cfbDecrypt
-      verified := Proof.Cast5.cfbDecrypt_keyed cfbDecrypt_framed }
-    Fn.words (cfbDecryptOut _) (by decide) ⟨_, by taint_decide_ct⟩
+    VerifiedScrubbed X86.target Fn.cfbDecrypt (Spec.Cast5.cfbDecryptContract X86.abi (928 + 32)) 0 :=
+  framedWipedOf (cfbDecrypt_local (cs := [])) (by x86_frame_sat) <|
+    verifiedScrubbedSel (api := Spec.Cast5.cfbDecryptApi) (W := 928)
+      { code := Impl.StackScratch.X86.withStackScratchWiped 920 5 222 cfbDecrypt
+        verified := Proof.Cast5.cfbDecrypt_keyed cfbDecrypt_framed }
+      Fn.words (cfbDecryptOut _) (by decide) ⟨_, by taint_decide_ct⟩
 
 /-! ## ECB -/
 
@@ -852,20 +857,24 @@ theorem ecbOut (d : Spec.Cast5.Direction) (stack : Nat) :
 /-- `Spec.Cast5.ecbEncryptApi` as emitted (`Impl.Cast5.X86.Ssse3.Wide.Fn.ecbEncrypt`) meets its contract in
 constant time and returns without secret residue. -/
 theorem ecbEncrypt_scrubbed :
-    VerifiedScrubbed X86.target Fn.ecbEncrypt (Spec.Cast5.ecbEncryptContract X86.abi 924) 0 :=
-  verifiedScrubbedSel (api := Spec.Cast5.ecbEncryptApi) (W := 924)
-    { code := Impl.StackScratch.X86.withStackScratchWiped 916 4 222 (ecb true)
-      verified := Proof.Cast5.ecbEncrypt_keyed (ecb_rounds true) }
-    Fn.ecbWords (ecbOut .encrypt _) (by decide) ⟨_, by taint_decide_ct⟩
+    VerifiedScrubbed X86.target Fn.ecbEncrypt (Spec.Cast5.ecbEncryptContract X86.abi (924 + 32)) 0 :=
+  framedOf (ecbEncrypt_local (cs := [])) (by x86_frame_sat)
+    (hK := ⟨Spec.Cast5.ecbPre _, Spec.Cast5.ecbPost .encrypt _, none, rfl⟩) <|
+    verifiedScrubbedSel (api := Spec.Cast5.ecbEncryptApi) (W := 924)
+      { code := Impl.StackScratch.X86.withStackScratchWiped 916 4 222 (ecb true)
+        verified := Proof.Cast5.ecbEncrypt_keyed (ecb_rounds true) }
+      Fn.ecbWords (ecbOut .encrypt _) (by decide) ⟨_, by taint_decide_ct⟩
 
 /-- `Spec.Cast5.ecbDecryptApi` as emitted (`Impl.Cast5.X86.Ssse3.Wide.Fn.ecbDecrypt`) meets its contract in
 constant time and returns without secret residue. -/
 theorem ecbDecrypt_scrubbed :
-    VerifiedScrubbed X86.target Fn.ecbDecrypt (Spec.Cast5.ecbDecryptContract X86.abi 924) 0 :=
-  verifiedScrubbedSel (api := Spec.Cast5.ecbDecryptApi) (W := 924)
-    { code := Impl.StackScratch.X86.withStackScratchWiped 916 4 222 (ecb false)
-      verified := Proof.Cast5.ecbDecrypt_keyed (ecb_rounds false) }
-    Fn.ecbWords (ecbOut .decrypt _) (by decide) ⟨_, by taint_decide_ct⟩
+    VerifiedScrubbed X86.target Fn.ecbDecrypt (Spec.Cast5.ecbDecryptContract X86.abi (924 + 32)) 0 :=
+  framedOf (ecbDecrypt_local (cs := [])) (by x86_frame_sat)
+    (hK := ⟨Spec.Cast5.ecbPre _, Spec.Cast5.ecbPost .decrypt _, none, rfl⟩) <|
+    verifiedScrubbedSel (api := Spec.Cast5.ecbDecryptApi) (W := 924)
+      { code := Impl.StackScratch.X86.withStackScratchWiped 916 4 222 (ecb false)
+        verified := Proof.Cast5.ecbDecrypt_keyed (ecb_rounds false) }
+      Fn.ecbWords (ecbOut .decrypt _) (by decide) ⟨_, by taint_decide_ct⟩
 
 end Ecb
 

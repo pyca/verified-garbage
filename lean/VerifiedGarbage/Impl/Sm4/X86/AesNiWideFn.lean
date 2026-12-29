@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.X86
 public import VerifiedGarbage.Impl.Sm4.X86.AesNiWide
 public import VerifiedGarbage.Impl.StackScratch.X86
 public import VerifiedGarbage.Impl.Scrub.X86
@@ -38,25 +39,34 @@ core calls the block function, the header of its working space's frame, and the 
 nothing writes. -/
 def modeWords : List Nat := [0, 1, 2, 3, 4, 5, 6, 189]
 
-/-- And of the 1592 bytes of `vg_sm4_ctr_final` calling `Fn.ctr`: the
+/-- And of the 1624 bytes of `vg_sm4_ctr_final` calling `Fn.ctr`: the
 header of that call's frame, and what the baseline's leaves of its own. -/
 def ctrFinalWords : List Nat :=
-  [191, 192, 193, 194, 195, 196, 379, 380, 381, 382, 383, 384, 385, 386, 387, 388, 389]
+  [379, 384, 385, 386, 387, 388, 389, 390, 391, 392, 393, 394, 395, 396, 397]
 
-/-- `Spec.Sm4.cbcDecryptChainedApi`'s function as emitted. -/
-def cbcDecryptChained : Prog isa :=
+/-- `cbcDecryptChained` without its frame record. -/
+def cbcDecryptChainedBody : Prog isa :=
   Impl.Scrub.X86.scrubSel 0 760 modeWords
     (Impl.StackScratch.X86.withStackScratchWiped 756 4 182 Impl.Sm4.X86.AesNiWide.cbcDecryptChained)
 
-/-- `Spec.Sm4.cfbDecryptApi`'s function as emitted. -/
-def cfbDecrypt : Prog isa :=
+/-- `Spec.Sm4.cbcDecryptChainedApi`'s function as emitted. -/
+def cbcDecryptChained : Prog isa := Impl.Frame.X86.framedWiped 4 cbcDecryptChainedBody
+
+/-- `cfbDecrypt` without its frame record. -/
+def cfbDecryptBody : Prog isa :=
   Impl.Scrub.X86.scrubSel 0 760 modeWords
     (Impl.StackScratch.X86.withStackScratchWiped 756 4 182 Impl.Sm4.X86.AesNiWide.cfbDecrypt)
 
-/-- `Spec.Sm4.ctrApi`'s function as emitted. -/
-def ctr : Prog isa :=
+/-- `Spec.Sm4.cfbDecryptApi`'s function as emitted. -/
+def cfbDecrypt : Prog isa := Impl.Frame.X86.framedWiped 4 cfbDecryptBody
+
+/-- `ctr` without its frame record. -/
+def ctrBody : Prog isa :=
   Impl.Scrub.X86.scrubSel 0 760 modeWords
     (Impl.StackScratch.X86.withStackScratchWiped 756 4 182 Impl.Sm4.X86.AesNiWide.ctr)
+
+/-- `Spec.Sm4.ctrApi`'s function as emitted. -/
+def ctr : Prog isa := Impl.Frame.X86.framedWiped 4 ctrBody
 
 end Fn
 

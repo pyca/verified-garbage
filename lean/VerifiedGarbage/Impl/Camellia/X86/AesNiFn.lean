@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.X86
 public import VerifiedGarbage.Impl.Camellia.X86.AesNiModes
 public import VerifiedGarbage.Impl.StackScratch.X86
 public import VerifiedGarbage.Impl.Scrub.X86
@@ -34,34 +35,52 @@ of its working space's frame, and the frame's last doubleword, which
 nothing writes. -/
 def modeWords : List Nat := [1, 2, 3, 4, 5, 6, 7, 144]
 
-/-- `Spec.Camellia.cbcEncryptChainedApi`'s function as emitted. -/
-def cbcEncryptChained : Prog isa :=
+/-- `cbcEncryptChained` without its frame record. -/
+def cbcEncryptChainedBody : Prog isa :=
   Impl.Scrub.X86.scrubSel 0 580 modeWords
     (Impl.StackScratch.X86.withStackScratchWiped 576 5 136 Impl.Camellia.X86.AesNi.cbcEncryptChained)
 
-/-- `Spec.Camellia.ofbApi`'s function as emitted. -/
-def ofb : Prog isa :=
+/-- `Spec.Camellia.cbcEncryptChainedApi`'s function as emitted. -/
+def cbcEncryptChained : Prog isa := Impl.Frame.X86.framedWiped 5 cbcEncryptChainedBody
+
+/-- `ofb` without its frame record. -/
+def ofbBody : Prog isa :=
   Impl.Scrub.X86.scrubSel 0 580 modeWords
     (Impl.StackScratch.X86.withStackScratchWiped 576 5 136 Impl.Camellia.X86.AesNi.ofb)
 
-/-- `Spec.Camellia.ofbFinalApi`'s function as emitted. -/
-def ofbFinal : Prog isa :=
+/-- `Spec.Camellia.ofbApi`'s function as emitted. -/
+def ofb : Prog isa := Impl.Frame.X86.framedWiped 5 ofbBody
+
+/-- `ofbFinal` without its frame record. -/
+def ofbFinalBody : Prog isa :=
   Impl.Scrub.X86.scrubSel 0 580 modeWords
     (Impl.StackScratch.X86.withStackScratchWiped 576 5 136 Impl.Camellia.X86.AesNi.ofbFinal)
 
-/-- `Spec.Camellia.cfbEncryptApi`'s function as emitted. -/
-def cfbEncrypt : Prog isa :=
+/-- `Spec.Camellia.ofbFinalApi`'s function as emitted. -/
+def ofbFinal : Prog isa := Impl.Frame.X86.framedWiped 5 ofbFinalBody
+
+/-- `cfbEncrypt` without its frame record. -/
+def cfbEncryptBody : Prog isa :=
   Impl.Scrub.X86.scrubSel 0 580 modeWords
     (Impl.StackScratch.X86.withStackScratchWiped 576 5 136 Impl.Camellia.X86.AesNi.cfbEncrypt)
 
-/-- `Spec.Camellia.cfbEncryptFinalApi`'s function as emitted. -/
-def cfbEncryptFinal : Prog isa :=
+/-- `Spec.Camellia.cfbEncryptApi`'s function as emitted. -/
+def cfbEncrypt : Prog isa := Impl.Frame.X86.framedWiped 5 cfbEncryptBody
+
+/-- `cfbEncryptFinal` without its frame record. -/
+def cfbEncryptFinalBody : Prog isa :=
   Impl.Scrub.X86.scrubSel 0 580 modeWords
     (Impl.StackScratch.X86.withStackScratchWiped 576 5 136 Impl.Camellia.X86.AesNi.cfbEncryptFinal)
 
-/-- `Spec.Camellia.cfbDecryptFinalApi`'s function as emitted. -/
-def cfbDecryptFinal : Prog isa :=
+/-- `Spec.Camellia.cfbEncryptFinalApi`'s function as emitted. -/
+def cfbEncryptFinal : Prog isa := Impl.Frame.X86.framedWiped 5 cfbEncryptFinalBody
+
+/-- `cfbDecryptFinal` without its frame record. -/
+def cfbDecryptFinalBody : Prog isa :=
   Impl.Scrub.X86.scrubSel 0 580 modeWords
     (Impl.StackScratch.X86.withStackScratchWiped 576 5 136 Impl.Camellia.X86.AesNi.cfbDecryptFinal)
+
+/-- `Spec.Camellia.cfbDecryptFinalApi`'s function as emitted. -/
+def cfbDecryptFinal : Prog isa := Impl.Frame.X86.framedWiped 5 cfbDecryptFinalBody
 
 end VG.Impl.Camellia.X86.AesNi.Fn
