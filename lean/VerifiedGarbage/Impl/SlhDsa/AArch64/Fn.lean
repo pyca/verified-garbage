@@ -5,7 +5,7 @@ public import VerifiedGarbage.Impl.Sha3.AArch64.EntryS
 public import VerifiedGarbage.Impl.SlhDsa.AArch64.Shake
 public import VerifiedGarbage.Impl.SlhDsa.AArch64.Verify
 public import VerifiedGarbage.Impl.SlhDsa.AArch64.Sha2
-public import VerifiedGarbage.Impl.Scrub.AArch64.Scrub
+public import VerifiedGarbage.Impl.Scrub.AArch64.Called
 public import VerifiedGarbage.Impl.Scrub.AArch64.Writes
 
 /-! # SLH-DSA on AArch64: the functions as emitted
@@ -77,22 +77,28 @@ def atDepth (inner : Option String) (c : Prog isa) : Prog isa :=
   | none => c
   | some name => Impl.Frame.AArch64.framed (.call name c)
 
-def shared (W rb : Nat) (L : List String) (name : String) (c : Prog isa) : Prog isa :=
-  Impl.Frame.AArch64.framed <| Impl.Scrub.AArch64.scrubAllC W rb Clear.all (entryS L [] name (viaSAt L 0 c))
+/-- The bytes below its frame record that every entry zeroes: as many as the one
+that uses the most, so that they share the code that does. -/
+abbrev wiped : Nat := 208
+
+/-- The entry of `c`, named `name`, which calls the functions `L` through their
+addresses in the entry's frame, then its cleanup. -/
+def shared (rb : Nat) (L : List String) (name : String) (c : Prog isa) : Prog isa :=
+  Impl.Frame.AArch64.framed <| Impl.Scrub.AArch64.scrubAllS wiped rb Clear.all (entryS L [] name (viaSAt L 0 c))
 
 def keyGenShared (p : Spec.SlhDsa.Params) (f : Shake.Fns) (set : String) : Prog isa :=
-  shared 160 0 [f.t4name] s!"vg_slhdsa_shake_{set}_keygen_entry"
+  shared 0 [f.t4name] s!"vg_slhdsa_shake_{set}_keygen_entry"
     (atDepth (some s!"vg_slhdsa_shake_{set}_keygen_body") (recorded (Shake.keyGen p f)))
 
 def signShared (p : Spec.SlhDsa.Params) (f : Shake.Fns) (set : String) : Prog isa :=
-  shared 192 32 (targets f) s!"vg_slhdsa_shake_{set}_sign_entry"
+  shared 32 (targets f) s!"vg_slhdsa_shake_{set}_sign_entry"
     (atDepth (some s!"vg_slhdsa_shake_{set}_sign_body") (recorded (Shake.sign p f)))
 
 def verifyShared (p : Spec.SlhDsa.Params) (f : Shake.Fns) (g : Verify.VFns) (set : String) : Prog isa :=
-  shared 192 32 (f.t1name :: targets f) s!"vg_slhdsa_shake_{set}_verify_body" (recorded (Verify.verify p f g))
+  shared 32 (f.t1name :: targets f) s!"vg_slhdsa_shake_{set}_verify_body" (recorded (Verify.verify p f g))
 
 def detShared (p : Spec.SlhDsa.Params) (f : Shake.Fns) (set : String) : Prog isa :=
-  shared 192 32 (targets f) s!"vg_slhdsa_shake_{set}_det_body"
+  shared 32 (targets f) s!"vg_slhdsa_shake_{set}_det_body"
     (signDetBody p s!"vg_slhdsa_shake_{set}_sign_body" (recorded (Shake.sign p f)))
 
 /-! ## Shared SHA2 callers
@@ -115,18 +121,18 @@ def verifyTargetsSha2 (f : Sha2.Fns) (cname : String) : List String :=
   [f.t1name, f.t4name, cname, f.hs.updN, f.hs.finN]
 
 def keyGenSha2Shared (p : Spec.SlhDsa.Params) (f : Sha2.Fns) (cname set : String) : Prog isa :=
-  shared 176 0 (keyGenTargetsSha2 f cname) s!"vg_slhdsa_sha2_{set}_keygen_entry"
+  shared 0 (keyGenTargetsSha2 f cname) s!"vg_slhdsa_sha2_{set}_keygen_entry"
     (atDepth (some s!"vg_slhdsa_sha2_{set}_keygen_body") (recorded (Shake.keyGen p f.toFns)))
 
 def signSha2Shared (p : Spec.SlhDsa.Params) (f : Sha2.Fns) (cname set : String) : Prog isa :=
-  shared 208 32 (signTargetsSha2 f cname) s!"vg_slhdsa_sha2_{set}_sign_entry"
+  shared 32 (signTargetsSha2 f cname) s!"vg_slhdsa_sha2_{set}_sign_entry"
     (atDepth (some s!"vg_slhdsa_sha2_{set}_sign_body") (recorded (Sha2.sign p f)))
 
 def verifySha2Shared (p : Spec.SlhDsa.Params) (f : Sha2.Fns) (g : Verify.VFns) (cname set : String) : Prog isa :=
-  shared 192 32 (verifyTargetsSha2 f cname) s!"vg_slhdsa_sha2_{set}_verify_body" (recorded (Sha2.verify p f g))
+  shared 32 (verifyTargetsSha2 f cname) s!"vg_slhdsa_sha2_{set}_verify_body" (recorded (Sha2.verify p f g))
 
 def detSha2Shared (p : Spec.SlhDsa.Params) (f : Sha2.Fns) (cname set : String) : Prog isa :=
-  shared 208 32 (signTargetsSha2 f cname) s!"vg_slhdsa_sha2_{set}_det_body"
+  shared 32 (signTargetsSha2 f cname) s!"vg_slhdsa_sha2_{set}_det_body"
     (signDetBody p s!"vg_slhdsa_sha2_{set}_sign_body" (recorded (Sha2.sign p f)))
 
 end VG.Impl.SlhDsa.AArch64.Fn
