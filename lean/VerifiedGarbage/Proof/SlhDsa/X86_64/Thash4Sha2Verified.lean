@@ -11,9 +11,8 @@ import VerifiedGarbage.Proof.Framework.Offset
 /-!
 # SLH-DSA on x86-64: SHA2's `thash4`, what `Verified` needs of it
 
-For a step meeting `StepOk`: the facts of the calling convention
-(`verified_of`, from `correct`: the return address is outside the regions
-the code changes), the agreement of two runs from public arguments in the
+That the return address is outside the regions the code changes
+(`ret_changes`), the agreement of two runs from public arguments in the
 taint `Thash4Avx.τ₀` (`agree₀`), from which each implementation's constant
 time follows by the taint analysis, and a state satisfying the
 precondition (`sat_pre`), whose `work` holds the hash value after the block
@@ -45,18 +44,6 @@ theorem ret_changes {σ : State} (hp : Thash4Pre sha2Fam 16 stk σ) (hk : stk + 
   · exact hp.ret_work.sub_right (Region.sub_prefix (by decide))
   · exact hp.ret_work.sub_right (Offset.sub_base _ (by decide))
   · exact ret_below _ hk
-
-/-- The first part of `Verified`, for `thash4 step` with a step that meets
-`StepOk` and code that never loads MXCSR. -/
-theorem hv_of {step : Prog isa} (hk : stk + 8 ≤ 2 ^ 64)
-    (hst : ∀ σ, Thash4Pre sha2Fam 16 stk σ → StepOk σ step stk)
-    (hmx : (thash4 step).allInstrs (fun i => !loadsMxcsr i) = true) :
-    ∀ s, (thash4Contract sha2Fam 16 stk).pre s →
-      ∃ t s', Exec isa (thash4 step) s t s' ∧ abiPreserved s s' ∧ (thash4Contract sha2Fam 16 stk).post s s' := by
-  intro s hs
-  obtain ⟨t, s', he, h1, h2, h3⟩ := correct hs (hst s hs)
-  refine ⟨t, s', he, abiPreserved_of_exec hmx he ⟨h3, ?_⟩, h1, h2⟩
-  exact h2.readW (r := retR s) (by simp [Region.Contains]) (ret_changes hs hk) (by decide)
 
 /-! ## Constant time -/
 
@@ -122,13 +109,5 @@ theorem sat_pre : Thash4Pre sha2Fam 16 8 sat where
   out_fit := by show 16 + 32 + 16 ≤ (128 : BitVec 64).toNat; decide
   rc := ⟨_, sha2Fam.sat_tab 16 satW⟩
   len_ok := by show 16 + 40 ≤ (64 : BitVec 64).toNat ∧ (64 : BitVec 64).toNat ≤ 16 + 592; decide
-
-/-! ## `Verified` -/
-
-theorem verified_of {step : Prog isa} (hst : ∀ σ, Thash4Pre sha2Fam 16 8 σ → StepOk σ step 8)
-    (hmx : (thash4 step).allInstrs (fun i => !loadsMxcsr i) = true)
-    (hct : ConstantTime isa (thash4Contract sha2Fam 16 8).pre (thash4Contract sha2Fam 16 8).pub (thash4 step)) :
-    Verified X86_64.target (thash4 step) (thash4Contract sha2Fam 16 8) :=
-  ⟨hv_of (by decide) hst hmx, hct, ⟨_, sat_pre⟩⟩
 
 end VG.Proof.SlhDsa.X86_64.Thash4Sha2
