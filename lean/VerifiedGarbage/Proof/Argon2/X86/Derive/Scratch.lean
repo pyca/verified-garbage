@@ -454,11 +454,11 @@ end
 /-!
 # Argon2 on x86 (32-bit): the derivation's frames
 
-`vg_argon2` pushes `ebp`, `edi`, `esi` and `ebx` in frames of their own and
+`vg_argon2` pushes `ebx`, `edi`, `esi` and `ebx` in frames of their own and
 then a frame of 144 bytes for the locals (`Impl.Argon2.X86.Derive.frames`).
 `entry s₀` is the state its body starts in; `frames_ok` gives the
 callee-saved registers and the return address back, from a body that keeps
-`esp`, the saved words and the return address (`BodyDone`).
+`esp`, `ebp`, the saved words and the return address (`BodyDone`).
 -/
 
 namespace VG.Proof.Argon2.X86.Derive
@@ -468,7 +468,7 @@ open VG.Impl.Argon2.X86.Derive (frames saved body derive locals)
 
 /-- The pushes of the saved registers and the locals. -/
 def entry (s₀ : State) : State :=
-  pushed (List.replicate 36 .eax) (pushed [.ebx] (pushed [.esi] (pushed [.edi] (pushed [.ebp] s₀))))
+  pushed (List.replicate 36 .eax) (pushed [.ebx] (pushed [.esi] (pushed [.edi] (pushed [.ebx] s₀))))
 
 /-- The stack pointer of the body: below the four saved registers and the locals. -/
 abbrev E (s₀ : State) : BitVec 32 := E0 s₀ - BitVec.ofNat 32 160
@@ -478,7 +478,7 @@ def savedVal (s₀ : State) : Nat → BitVec 32
   | 0 => s₀.gpr .ebx
   | 1 => s₀.gpr .esi
   | 2 => s₀.gpr .edi
-  | _ => s₀.gpr .ebp
+  | _ => s₀.gpr .ebx
 
 /-- The word `j` above the locals, where register `savedVal j` is. -/
 abbrev slot (s₀ : State) (j : Nat) : Addr := (E s₀ + BitVec.ofNat 32 (144 + 4 * j)).setWidth 64
@@ -486,6 +486,7 @@ abbrev slot (s₀ : State) (j : Nat) : Addr := (E s₀ + BitVec.ofNat 32 (144 + 
 /-- What the body must keep for the frames to restore the caller's state. -/
 structure BodyDone (s₀ t : State) : Prop where
   esp : t.gpr .esp = E s₀
+  ebp : t.gpr .ebp = s₀.gpr .ebp
   saved : ∀ j < 4, t.mem.readW (slot s₀ j) 32 = savedVal s₀ j
   ret : t.mem.readW ((E0 s₀).setWidth 64) 32 = s₀.mem.readW ((E0 s₀).setWidth 64) 32
 
@@ -573,23 +574,23 @@ theorem frames_ok {Q : State → Prop} (hsp : NoSp body)
     · rfl
     · exact hb i hi
     · simp [Taint.clobbers, Taint.dst, hr]
-  obtain e1 : ((pushed [.ebp] s₀).gpr .esp).toNat = (E0 s₀).toNat - 4 := by
+  obtain e1 : ((pushed [.ebx] s₀).gpr .esp).toNat = (E0 s₀).toNat - 4 := by
     rw [pushed_esp, sub_toNat (by simp only [List.length_singleton]; omega_arith)]; rfl
-  obtain e2 : ((pushed [.edi] (pushed [.ebp] s₀)).gpr .esp).toNat = (E0 s₀).toNat - 8 := by
+  obtain e2 : ((pushed [.edi] (pushed [.ebx] s₀)).gpr .esp).toNat = (E0 s₀).toNat - 8 := by
     rw [pushed_esp, sub_toNat (by simp only [List.length_singleton]; omega_arith), e1]; rfl
-  obtain e3 : ((pushed [.esi] (pushed [.edi] (pushed [.ebp] s₀))).gpr .esp).toNat = (E0 s₀).toNat - 12 := by
+  obtain e3 : ((pushed [.esi] (pushed [.edi] (pushed [.ebx] s₀))).gpr .esp).toNat = (E0 s₀).toNat - 12 := by
     rw [pushed_esp, sub_toNat (by simp only [List.length_singleton]; omega_arith), e2]; rfl
-  obtain e4 : ((pushed [.ebx] (pushed [.esi] (pushed [.edi] (pushed [.ebp] s₀)))).gpr .esp).toNat =
+  obtain e4 : ((pushed [.ebx] (pushed [.esi] (pushed [.edi] (pushed [.ebx] s₀)))).gpr .esp).toNat =
       (E0 s₀).toNat - 16 := by
     rw [pushed_esp, sub_toNat (by simp only [List.length_singleton]; omega_arith), e3]; rfl
-  obtain x4 : (pushed [.ebx] (pushed [.esi] (pushed [.edi] (pushed [.ebp] s₀)))).gpr .esp =
+  obtain x4 : (pushed [.ebx] (pushed [.esi] (pushed [.edi] (pushed [.ebx] s₀)))).gpr .esp =
       E s₀ + BitVec.ofNat 32 144 := by
     apply BitVec.eq_of_toNat_eq; rw [e4, E_sub hlo 144 (by decide), sub_toNat (by omega_arith)]
-  obtain x3 : (pushed [.esi] (pushed [.edi] (pushed [.ebp] s₀))).gpr .esp = E s₀ + BitVec.ofNat 32 148 := by
+  obtain x3 : (pushed [.esi] (pushed [.edi] (pushed [.ebx] s₀))).gpr .esp = E s₀ + BitVec.ofNat 32 148 := by
     apply BitVec.eq_of_toNat_eq; rw [e3, E_sub hlo 148 (by decide), sub_toNat (by omega_arith)]
-  obtain x2 : (pushed [.edi] (pushed [.ebp] s₀)).gpr .esp = E s₀ + BitVec.ofNat 32 152 := by
+  obtain x2 : (pushed [.edi] (pushed [.ebx] s₀)).gpr .esp = E s₀ + BitVec.ofNat 32 152 := by
     apply BitVec.eq_of_toNat_eq; rw [e2, E_sub hlo 152 (by decide), sub_toNat (by omega_arith)]
-  obtain x1 : (pushed [.ebp] s₀).gpr .esp = E s₀ + BitVec.ofNat 32 156 := by
+  obtain x1 : (pushed [.ebx] s₀).gpr .esp = E s₀ + BitVec.ofNat 32 156 := by
     apply BitVec.eq_of_toNat_eq; rw [e1, E_sub hlo 156 (by decide), sub_toNat (by omega_arith)]
   obtain x0 : s₀.gpr .esp = E s₀ + BitVec.ofNat 32 160 := by
     rw [E_sub hlo 160 (by decide)]; simp
@@ -634,10 +635,6 @@ theorem frames_ok {Q : State → Prop} (hsp : NoSp body)
   obtain sp₄ : t₄.gpr .esp = E s₀ + BitVec.ofNat 32 156 := by
     show (popped .edi [Reg.edi].length t₃).gpr .esp = _
     rw [popped_esp, sp₃]; exact add4 152
-  obtain b₂ : t₂.gpr .ebx = s₀.gpr .ebx := by
-    show (popped .ebx 1 t₁).gpr .ebx = _
-    rw [popped_one_self _ _ (by decide), sp₁]
-    exact (keep_slot hlo F₁ (j := 0) (by decide) (by decide)).trans (d.saved 0 (by decide))
   obtain b₃ : t₃.gpr .esi = s₀.gpr .esi := by
     show (popped .esi 1 t₂).gpr .esi = _
     rw [popped_one_self _ _ (by decide), sp₂]
@@ -646,29 +643,31 @@ theorem frames_ok {Q : State → Prop} (hsp : NoSp body)
     show (popped .edi 1 t₃).gpr .edi = _
     rw [popped_one_self _ _ (by decide), sp₃]
     exact (keep_slot hlo F₃ (j := 2) (by decide) (by decide)).trans (d.saved 2 (by decide))
-  obtain b₅ : (popped .ebp [Reg.ebp].length t₄).gpr .ebp = s₀.gpr .ebp := by
-    show (popped .ebp 1 t₄).gpr .ebp = _
+  obtain b₅ : (popped .ebx [Reg.ebx].length t₄).gpr .ebx = s₀.gpr .ebx := by
+    show (popped .ebx 1 t₄).gpr .ebx = _
     rw [popped_one_self _ _ (by decide), sp₄]
     exact (keep_slot hlo F₄ (j := 3) (by decide) (by decide)).trans (d.saved 3 (by decide))
-  obtain spu : (popped .ebp [Reg.ebp].length t₄).gpr .esp = E0 s₀ := by
+  obtain spu : (popped .ebx [Reg.ebx].length t₄).gpr .esp = E0 s₀ := by
     rw [popped_esp, sp₄, List.length_singleton, add4 156, E_sub hlo 160 (by decide)]; simp
   refine ⟨⟨fun r hr => ?_, (keep_ret hlo F₅).trans d.ret⟩, hQ t _ q F₅⟩
-  show (popped .ebp [Reg.ebp].length t₄).gpr r = s₀.gpr r
+  show (popped .ebx [Reg.ebx].length t₄).gpr r = s₀.gpr r
   simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl | rfl
-  · rw [popped_gpr _ _ _ (by decide) (by decide)]
-    show (popped .edi [Reg.edi].length t₃).gpr .ebx = _
-    rw [popped_gpr _ _ _ (by decide) (by decide)]
-    show (popped .esi [Reg.esi].length t₂).gpr .ebx = _
-    rw [popped_gpr _ _ _ (by decide) (by decide)]
-    exact b₂
+  · exact b₅
   · rw [popped_gpr _ _ _ (by decide) (by decide)]
     show (popped .edi [Reg.edi].length t₃).gpr .esi = _
     rw [popped_gpr _ _ _ (by decide) (by decide)]
     exact b₃
   · rw [popped_gpr _ _ _ (by decide) (by decide)]
     exact b₄
-  · exact b₅
+  · have keep : ∀ (r : Reg) (k : Nat) (s : State) (m : Mem) (v : Nat → BitVec 32), r ≠ .ebp →
+        ({ popped r k s with mem := m, unknowns := v } : State).gpr .ebp = s.gpr .ebp :=
+      fun r k s _ _ h => popped_gpr r k s (by decide) h.symm
+    have g : t₄.gpr .ebp = t.gpr .ebp :=
+      (keep .edi _ t₃ m₄ v₄ (by decide)).trans ((keep .esi _ t₂ m₃ v₃ (by decide)).trans
+        ((keep .ebx _ t₁ m₂ v₂ (by decide)).trans (keep .eax _ t m₁ v₁ (by decide))))
+    rw [popped_gpr _ _ _ (by decide) (by decide), g]
+    exact d.ebp
   · exact spu
 
 end
@@ -737,14 +736,14 @@ theorem entry_frame : Frame [below (E0 s₀) 160] s₀.mem (entry s₀).mem := b
       · rw [sub_nat hn, sub_nat (by omega_arith)]; omega_arith
       · rw [sub_nat hn, sub_nat (by omega_arith)]; omega_arith
   -- The stack pointer after each push.
-  obtain n₁ : ((pushed [.ebp] s₀).gpr .esp).toNat = (s₀.gpr .esp).toNat - 4 :=
+  obtain n₁ : ((pushed [.ebx] s₀).gpr .esp).toNat = (s₀.gpr .esp).toNat - 4 :=
     pushed_esp_nat (by simp only [List.length_singleton]; omega_using [hlo])
-  obtain n₂ : ((pushed [.edi] (pushed [.ebp] s₀)).gpr .esp).toNat = (s₀.gpr .esp).toNat - 8 := by
+  obtain n₂ : ((pushed [.edi] (pushed [.ebx] s₀)).gpr .esp).toNat = (s₀.gpr .esp).toNat - 8 := by
     rw [pushed_esp_nat (by simp only [List.length_singleton]; omega_using [hlo, n₁]), n₁]; rfl
-  obtain n₃ : ((pushed [.esi] (pushed [.edi] (pushed [.ebp] s₀))).gpr .esp).toNat =
+  obtain n₃ : ((pushed [.esi] (pushed [.edi] (pushed [.ebx] s₀))).gpr .esp).toNat =
       (s₀.gpr .esp).toNat - 12 := by
     rw [pushed_esp_nat (by simp only [List.length_singleton]; omega_using [hlo, n₂]), n₂]; rfl
-  obtain n₄ : ((pushed [.ebx] (pushed [.esi] (pushed [.edi] (pushed [.ebp] s₀)))).gpr .esp).toNat =
+  obtain n₄ : ((pushed [.ebx] (pushed [.esi] (pushed [.edi] (pushed [.ebx] s₀)))).gpr .esp).toNat =
       (s₀.gpr .esp).toNat - 16 := by
     rw [pushed_esp_nat (by simp only [List.length_singleton]; omega_using [hlo, n₃]), n₃]; rfl
   exact ((((step (by decide) (by rw [List.length_singleton]; omega_using [hlo])
@@ -789,21 +788,21 @@ theorem entry_saved {j : Nat} (hj : j < 4) : (entry s₀).mem.readW (slot s₀ j
   have hlo : 244 ≤ (s₀.gpr .esp).toNat := hp.esp_lo
   have hi : (s₀.gpr .esp).toNat + 76 ≤ 2 ^ 32 := hp.esp_hi
   -- The stack pointer after each push, and the facts the pushes need, once.
-  obtain n₁ : ((pushed [.ebp] s₀).gpr .esp).toNat = (s₀.gpr .esp).toNat - 4 :=
+  obtain n₁ : ((pushed [.ebx] s₀).gpr .esp).toNat = (s₀.gpr .esp).toNat - 4 :=
     pushed_esp_nat (by simp only [List.length_singleton]; omega_using [hlo])
-  obtain n₂ : ((pushed [.edi] (pushed [.ebp] s₀)).gpr .esp).toNat = (s₀.gpr .esp).toNat - 8 := by
+  obtain n₂ : ((pushed [.edi] (pushed [.ebx] s₀)).gpr .esp).toNat = (s₀.gpr .esp).toNat - 8 := by
     rw [pushed_esp_nat (by simp only [List.length_singleton]; omega_using [hlo, n₁]), n₁]; rfl
-  obtain n₃ : ((pushed [.esi] (pushed [.edi] (pushed [.ebp] s₀))).gpr .esp).toNat =
+  obtain n₃ : ((pushed [.esi] (pushed [.edi] (pushed [.ebx] s₀))).gpr .esp).toNat =
       (s₀.gpr .esp).toNat - 12 := by
     rw [pushed_esp_nat (by simp only [List.length_singleton]; omega_using [hlo, n₂]), n₂]; rfl
-  obtain n₄ : ((pushed [.ebx] (pushed [.esi] (pushed [.edi] (pushed [.ebp] s₀)))).gpr .esp).toNat =
+  obtain n₄ : ((pushed [.ebx] (pushed [.esi] (pushed [.edi] (pushed [.ebx] s₀)))).gpr .esp).toNat =
       (s₀.gpr .esp).toNat - 16 := by
     rw [pushed_esp_nat (by simp only [List.length_singleton]; omega_using [hlo, n₃]), n₃]; rfl
-  obtain k₁ : 4 * [Reg.ebx].length ≤ ((pushed [.esi] (pushed [.edi] (pushed [.ebp] s₀))).gpr .esp).toNat := by
+  obtain k₁ : 4 * [Reg.ebx].length ≤ ((pushed [.esi] (pushed [.edi] (pushed [.ebx] s₀))).gpr .esp).toNat := by
     rw [List.length_singleton, n₃]; omega_using [hlo]
-  obtain k₂ : 4 * [Reg.esi].length ≤ ((pushed [.edi] (pushed [.ebp] s₀)).gpr .esp).toNat := by
+  obtain k₂ : 4 * [Reg.esi].length ≤ ((pushed [.edi] (pushed [.ebx] s₀)).gpr .esp).toNat := by
     rw [List.length_singleton, n₂]; omega_using [hlo]
-  obtain k₃ : 4 * [Reg.edi].length ≤ ((pushed [.ebp] s₀).gpr .esp).toNat := by
+  obtain k₃ : 4 * [Reg.edi].length ≤ ((pushed [.ebx] s₀).gpr .esp).toNat := by
     rw [List.length_singleton, n₁]; omega_using [hlo]
   obtain sl : (E s₀ + BitVec.ofNat 32 (144 + 4 * j)).toNat = (s₀.gpr .esp).toNat - 16 + 4 * j := by
     have := (s₀.gpr .esp).isLt
@@ -813,11 +812,11 @@ theorem entry_saved {j : Nat} (hj : j < 4) : (entry s₀).mem.readW (slot s₀ j
       sub_nat (by omega_using [hlo'])]
     omega_using [hlo', hE0]
   obtain ha : (E s₀ + BitVec.ofNat 32 (144 + 4 * j)).toNat + 4 ≤ 2 ^ 32 := by rw [sl]; omega_using [hlo, hi, hj]
-  obtain p₃ : 1 ≤ j → ((pushed [.esi] (pushed [.edi] (pushed [.ebp] s₀))).gpr .esp).toNat ≤
+  obtain p₃ : 1 ≤ j → ((pushed [.esi] (pushed [.edi] (pushed [.ebx] s₀))).gpr .esp).toNat ≤
       (E s₀ + BitVec.ofNat 32 (144 + 4 * j)).toNat := fun h => by rw [n₃, sl]; omega_using [hlo, h]
-  obtain p₂ : 2 ≤ j → ((pushed [.edi] (pushed [.ebp] s₀)).gpr .esp).toNat ≤
+  obtain p₂ : 2 ≤ j → ((pushed [.edi] (pushed [.ebx] s₀)).gpr .esp).toNat ≤
       (E s₀ + BitVec.ofNat 32 (144 + 4 * j)).toNat := fun h => by rw [n₂, sl]; omega_using [hlo, h]
-  obtain p₁ : 3 ≤ j → ((pushed [.ebp] s₀).gpr .esp).toNat ≤
+  obtain p₁ : 3 ≤ j → ((pushed [.ebx] s₀).gpr .esp).toNat ≤
       (E s₀ + BitVec.ofNat 32 (144 + 4 * j)).toNat := fun h => by rw [n₁, sl]; omega_using [hlo, h]
   -- The slot is the word the push of `savedVal j` wrote.
   obtain w : ∀ (s : State), (s.gpr .esp).toNat = (s₀.gpr .esp).toNat - 12 + 4 * j →
@@ -828,13 +827,13 @@ theorem entry_saved {j : Nat} (hj : j < 4) : (entry s₀).mem.readW (slot s₀ j
   rw [push_keep (by decide) (by simp only [List.length_replicate]; omega_using [hlo, n₄])
     (by rw [n₄, sl]; omega_using [hlo]) ha]
   rcases (by omega_arith : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3) with rfl | rfl | rfl | rfl
-  · have ⟨h₁, h₂⟩ := w (pushed [.esi] (pushed [.edi] (pushed [.ebp] s₀))) (by rw [n₃]; omega_using [hlo])
+  · have ⟨h₁, h₂⟩ := w (pushed [.esi] (pushed [.edi] (pushed [.ebx] s₀))) (by rw [n₃]; omega_using [hlo])
     rw [push_word (by decide) h₁ h₂, pushed_gpr _ _ (by decide), pushed_gpr _ _ (by decide),
       pushed_gpr _ _ (by decide)]; rfl
-  · have ⟨h₁, h₂⟩ := w (pushed [.edi] (pushed [.ebp] s₀)) (by rw [n₂]; omega_using [hlo])
+  · have ⟨h₁, h₂⟩ := w (pushed [.edi] (pushed [.ebx] s₀)) (by rw [n₂]; omega_using [hlo])
     rw [push_keep (by decide) k₁ (p₃ (by decide)) ha, push_word (by decide) h₁ h₂, pushed_gpr _ _ (by decide),
       pushed_gpr _ _ (by decide)]; rfl
-  · have ⟨h₁, h₂⟩ := w (pushed [.ebp] s₀) (by rw [n₁]; omega_using [hlo])
+  · have ⟨h₁, h₂⟩ := w (pushed [.ebx] s₀) (by rw [n₁]; omega_using [hlo])
     rw [push_keep (by decide) k₁ (p₃ (by decide)) ha, push_keep (by decide) k₂ (p₂ (by decide)) ha,
       push_word (by decide) h₁ h₂, pushed_gpr _ _ (by decide)]
     rfl
@@ -948,7 +947,10 @@ theorem Inv.done {s : State} (h : Inv s₀ s) : BodyDone s₀ s := by
   have := hp.esp_lo; have := hp.esp_hi; have : (E0 s₀).toNat = (s₀.gpr .esp).toNat := rfl
   obtain hE := E_nat hp
   obtain hE' : (E0 s₀ - BitVec.ofNat 32 160).toNat = (E0 s₀).toNat - 160 := sub_nat (by omega_arith)
-  refine ⟨h.esp, fun j hj => ?_, ?_⟩
+  refine ⟨h.esp, h.ebp.trans (by
+    unfold entry
+    rw [pushed_gpr _ _ (by decide), pushed_gpr _ _ (by decide), pushed_gpr _ _ (by decide),
+      pushed_gpr _ _ (by decide), pushed_gpr _ _ (by decide)]), fun j hj => ?_, ?_⟩
   · have sl : (E s₀ + BitVec.ofNat 32 (144 + 4 * j)).toNat = (E s₀).toNat + (144 + 4 * j) :=
       add_nat (by have := E_hi hp; omega_arith)
     obtain st := frame_stk hp (d := 144 + 4 * j) (n := 4) (by omega_arith)

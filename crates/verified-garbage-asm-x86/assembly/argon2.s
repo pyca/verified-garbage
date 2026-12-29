@@ -5,7 +5,7 @@
 // gives.
 
 vg_argon2:
-	push ebp
+	push ebx
 	push edi
 	push esi
 	push ebx
@@ -1899,7 +1899,7 @@ vg_argon2:
 	pop ebx
 	pop esi
 	pop edi
-	pop ebp
+	pop ebx
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-244]
