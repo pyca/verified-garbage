@@ -35,9 +35,12 @@ open VG VG.AArch64 VG.Impl.Ecdsa.AArch64
 open VG.Proof.Weierstrass VG.Proof.Weierstrass.AArch64 Spec.Weierstrass
 open VG.Impl.P256.HCombW (combCfg)
 
-/-- The comb's field programs, whose products are calls. -/
+/-- The comb's field programs, from the forwarded ones' certificates. -/
 theorem arP256_correct : FieldCompilerCorrect Impl.P256.HCombW.arP256 (size combCfg) :=
-  fun _ _ _ _ _ hL hAl hm ops _ _ _ hI hS hLo hR => fprogL_ok (by decide) hL hAl hm ops hI hS hLo hR
+  fun _ _ _ _ _ hL hAl hm ops _ _ _ hI hS hLo hR =>
+    Forward.HCombW.field_ok (fun
+      | .madd => Forward.HCombWMadd.caseProof
+      | .dbl => Forward.HCombWDbl.caseProof) hL hAl hm (by decide) ops hI hS hLo hR
 
 /-- The comb's facts: its table checked by `Proof.P256.hcombSOk`, and every addition by
 `Proof.P256.hcombSSafe`. -/
