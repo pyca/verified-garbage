@@ -965,7 +965,7 @@ theorem sealBody_codeOk (umaal : Bool) : CodeOk (sealBody umaal) 8 ∧ CodeOk (o
   obtain ⟨hb1, hb2⟩ := chachaBlock_codeOk
   obtain ⟨hx1, hx2⟩ := chachaXor_codeOk
   rw [Nat.le_zero] at hb1 hx1
-  simp only [CodeOk, sealBody, openBody, sealMain, openMain, openEnd, openTail, zeroData, keyGen,
+  simp only [CodeOk, sealBody, openBody, sealMain, sealCrypt, sealMac, openMain, openEnd, openTail, zeroData, keyGen,
     crypt, polyInit, macPad, padTail, copyLoop, absorb, lengths, finalize, Impl.Poly1305.Arm.init,
     Impl.Poly1305.Arm.blocks, Impl.Poly1305.Arm.body, Impl.Poly1305.Arm.finalize,
     Impl.Poly1305.Arm.padBuf, armStack, noIcall, hb1, hb2, hx1, hx2, List.length_cons,
