@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.Arm
 public import VerifiedGarbage.Impl.Aes.Arm.ExpandKey
 public import VerifiedGarbage.Impl.AesEcb.Arm
 public import VerifiedGarbage.Impl.AesCbc.Arm.Wiped
@@ -26,63 +27,65 @@ The `_final` functions of CTR, CFB128 and OFB call the code of the
 whole-block ones without the cleanup, under names of their own
 (`vg_aes_ctr_entry`, …), which the emitter writes as internal functions:
 their own cleanup covers the frames of that call.
+Each that makes a call runs in a frame that holds its frame record and copies of its stack
+arguments (`Impl.Frame.Arm.framed`).
 -/
 
 @[expose] public section
 
 namespace VG.Impl.Aes.Arm.Fn
 
-open VG.Arm VG.Impl.Scrub.Arm VG.Impl.StackScratch.Arm
+open VG.Arm VG.Impl.Frame.Arm VG.Impl.Scrub.Arm VG.Impl.StackScratch.Arm
 
 /-- `vg_aes_expand_key`. -/
 def expandKey : Prog isa := scrubAll 0 512 (withRegScratch 512 .r3 Impl.Aes.Arm.expandKey)
 
 /-- `vg_aes_ecb_encrypt`. -/
-def ecbEncrypt : Prog isa := scrubAll 0 24 Impl.AesEcb.Arm.encrypt
+def ecbEncrypt : Prog isa := framed 1 (scrubAll 0 24 Impl.AesEcb.Arm.encrypt)
 
 /-- `vg_aes_ecb_decrypt`. -/
-def ecbDecrypt : Prog isa := scrubAll 0 24 Impl.AesEcb.Arm.decrypt
+def ecbDecrypt : Prog isa := framed 1 (scrubAll 0 24 Impl.AesEcb.Arm.decrypt)
 
 /-- `vg_aes_cbc_encrypt`. -/
-def cbcEncrypt : Prog isa := scrubAll 0 32 Impl.AesCbc.Arm.Wiped.encrypt
+def cbcEncrypt : Prog isa := framed 2 (scrubAll 0 32 Impl.AesCbc.Arm.Wiped.encrypt)
 
 /-- `vg_aes_cbc_decrypt`. -/
-def cbcDecrypt : Prog isa := scrubAll 0 32 Impl.AesCbc.Arm.Wiped.decrypt
+def cbcDecrypt : Prog isa := framed 2 (scrubAll 0 32 Impl.AesCbc.Arm.Wiped.decrypt)
 
 /-- `vg_aes_ctr`. -/
-def ctr : Prog isa := scrubAll 0 8 Impl.AesCtr.Arm.crypt
+def ctr : Prog isa := framed 2 (scrubAll 0 8 Impl.AesCtr.Arm.crypt)
 
 /-- `vg_aes_ctr_final`. -/
-def ctrFinal : Prog isa := scrubAll 0 88 (withStackScratch 72 2 Impl.AesCtr.Arm.cryptFinal)
+def ctrFinal : Prog isa := framed 2 (scrubAll 0 88 (withStackScratch 72 2 Impl.AesCtr.Arm.cryptFinal))
 
 /-- `vg_aes_cfb128_encrypt`. -/
-def cfbEncrypt : Prog isa := scrubAll 0 8 Impl.AesCfb.Arm.encrypt
+def cfbEncrypt : Prog isa := framed 2 (scrubAll 0 8 Impl.AesCfb.Arm.encrypt)
 
 /-- `vg_aes_cfb128_decrypt`. -/
-def cfbDecrypt : Prog isa := scrubAll 0 8 Impl.AesCfb.Arm.decrypt
+def cfbDecrypt : Prog isa := framed 2 (scrubAll 0 8 Impl.AesCfb.Arm.decrypt)
 
 /-- `vg_aes_cfb128_encrypt_final`. -/
-def cfbEncryptFinal : Prog isa := scrubAll 0 72 (withStackScratch 56 2 Impl.AesCfb.Arm.encryptFinal)
+def cfbEncryptFinal : Prog isa := framed 2 (scrubAll 0 72 (withStackScratch 56 2 Impl.AesCfb.Arm.encryptFinal))
 
 /-- `vg_aes_cfb128_decrypt_final`. -/
-def cfbDecryptFinal : Prog isa := scrubAll 0 72 (withStackScratch 56 2 Impl.AesCfb.Arm.decryptFinal)
+def cfbDecryptFinal : Prog isa := framed 2 (scrubAll 0 72 (withStackScratch 56 2 Impl.AesCfb.Arm.decryptFinal))
 
 /-- `vg_aes_cfb8_encrypt`. -/
-def cfb8Encrypt : Prog isa := scrubAll 0 8 Impl.AesCfb8.Arm.encrypt
+def cfb8Encrypt : Prog isa := framed 2 (scrubAll 0 8 Impl.AesCfb8.Arm.encrypt)
 
 /-- `vg_aes_cfb8_decrypt`. -/
-def cfb8Decrypt : Prog isa := scrubAll 0 8 Impl.AesCfb8.Arm.decrypt
+def cfb8Decrypt : Prog isa := framed 2 (scrubAll 0 8 Impl.AesCfb8.Arm.decrypt)
 
 /-- `vg_aes_ofb`. -/
-def ofb : Prog isa := scrubAll 0 8 Impl.AesOfb.Arm.crypt
+def ofb : Prog isa := framed 2 (scrubAll 0 8 Impl.AesOfb.Arm.crypt)
 
 /-- `vg_aes_ofb_final`. -/
-def ofbFinal : Prog isa := scrubAll 0 72 (withStackScratch 56 2 Impl.AesOfb.Arm.cryptFinal)
+def ofbFinal : Prog isa := framed 2 (scrubAll 0 72 (withStackScratch 56 2 Impl.AesOfb.Arm.cryptFinal))
 
 /-- `vg_aes_xts_encrypt_unit`. -/
-def xtsEncrypt : Prog isa := scrubAll 0 16 Impl.AesXts.ArmUnit.encrypt
+def xtsEncrypt : Prog isa := framed 3 (scrubAll 0 16 Impl.AesXts.ArmUnit.encrypt)
 
 /-- `vg_aes_xts_decrypt_unit`. -/
-def xtsDecrypt : Prog isa := scrubAll 0 16 Impl.AesXts.ArmUnit.decrypt
+def xtsDecrypt : Prog isa := framed 3 (scrubAll 0 16 Impl.AesXts.ArmUnit.decrypt)
 
 end VG.Impl.Aes.Arm.Fn

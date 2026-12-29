@@ -20,11 +20,30 @@
 /// * `tag_len` must be 4, 6, 8, 10, 12, 14 or 16, and `nonce_len` from 7 to 13 (Appendix A.1).
 /// * `len` must be less than `2^(8 * (15 - nonce_len))` (Appendix A.1).
 /// * `data` and `tag` must not overlap each other, `schedule`, `nonce`, `aad` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `schedule`, `nonce`, `aad`, `data` and `tag` may overlap the 2608 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `nonce`, `aad`, `data` and `tag` may overlap the 2640 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_ccm_seal(schedule: *const [u8; 240], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *mut u8, tag_len: usize) {
     core::arch::naked_asm!(
-        r"sub sp, sp, #2592
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #24
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #32]
+str lr, [r12, #0]
+ldr lr, [sp, #36]
+str lr, [r12, #4]
+ldr lr, [sp, #40]
+str lr, [r12, #8]
+ldr lr, [sp, #44]
+str lr, [r12, #12]
+ldr lr, [sp, #48]
+str lr, [r12, #16]
+ldr lr, [sp, #52]
+str lr, [r12, #20]
+ldr lr, [sp, #28]
+sub sp, sp, #2592
 ldr r12, [sp]
 mov r12, #0
 add r12, sp, #0
@@ -392,6 +411,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #24
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_cmac_aes_update = sym super::cmac_aes::vg_cmac_aes_update::vg_cmac_aes_update,
@@ -416,11 +437,30 @@ bx lr
 /// * `tag_len` must be 4, 6, 8, 10, 12, 14 or 16, and `nonce_len` from 7 to 13 (Appendix A.1).
 /// * `len` must be less than `2^(8 * (15 - nonce_len))` (Appendix A.1).
 /// * `data` must not overlap `schedule`, `nonce`, `aad`, `tag` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `schedule`, `nonce`, `aad`, `data` and `tag` may overlap the 2608 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `nonce`, `aad`, `data` and `tag` may overlap the 2640 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_ccm_open(schedule: *const [u8; 240], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *const u8, tag_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r"sub sp, sp, #2592
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #24
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #32]
+str lr, [r12, #0]
+ldr lr, [sp, #36]
+str lr, [r12, #4]
+ldr lr, [sp, #40]
+str lr, [r12, #8]
+ldr lr, [sp, #44]
+str lr, [r12, #12]
+ldr lr, [sp, #48]
+str lr, [r12, #16]
+ldr lr, [sp, #52]
+str lr, [r12, #20]
+ldr lr, [sp, #28]
+sub sp, sp, #2592
 ldr r12, [sp]
 mov r12, #0
 add r12, sp, #0
@@ -845,6 +885,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #24
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_aes_ctr32 = sym super::aes::vg_aes_ctr32::vg_aes_ctr32,

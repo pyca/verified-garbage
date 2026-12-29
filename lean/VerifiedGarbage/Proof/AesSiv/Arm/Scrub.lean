@@ -7,15 +7,18 @@ public import VerifiedGarbage.Impl.StackScratch.Arm
 public import VerifiedGarbage.Proof.AesSiv.Arm.Verified
 public import VerifiedGarbage.Proof.AesSiv.Scratch
 public import VerifiedGarbage.Proof.Framework.Arm.Contract
+public import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
 public import VerifiedGarbage.Proof.Framework.Lit
 public import VerifiedGarbage.Proof.Framework.Registration
+public import VerifiedGarbage.Proof.Modes.Local
 public import VerifiedGarbage.Spec.Siv.Contract
 public import VerifiedGarbage.TCB.Arm.Target
 import VerifiedGarbage.Proof.Framework.Arm.StackScratch
 meta import VerifiedGarbage.Impl.AesSiv.Arm.Fn
 meta import VerifiedGarbage.Proof.AesSiv.Arm.Verified
 meta import VerifiedGarbage.Proof.AesSiv.Scratch
+meta import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 meta import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
 meta import VerifiedGarbage.Proof.Framework.Lit
 meta import VerifiedGarbage.Proof.Framework.Registration
@@ -172,28 +175,28 @@ end VG.Proof.AesSiv.Arm.Scrub
 
 namespace VG.Proof.AesSiv.Arm.Fn
 
-open VG VG.Arm VG.Arm.Scrub VG.Arm.FrameStack VG.Impl.AesSiv.Arm
+open VG VG.Arm VG.Arm.Scrub VG.Arm.FrameStack VG.Impl.AesSiv.Arm VG.Arm.Rec
 
 /-- `vg_aes_siv_init`. -/
-theorem init : VerifiedScrubbed target Impl.AesSiv.Arm.Fn.init (Spec.Siv.initContract abi 2576) 0 :=
-  verifiedScrubbedAll (api := Spec.Siv.initApi)
+theorem init : VerifiedScrubbed target Impl.AesSiv.Arm.Fn.init (Spec.Siv.initContract abi (2576 + 8)) 0 :=
+  framedAll (api := Spec.Siv.initApi)
     { code := Impl.StackScratch.Arm.withRegScratch 2560 .r3 Impl.AesSiv.Arm.init
       verified := (Verified.stack_le (by decide) Proof.AesSiv.Arm.init_framed Scrub.initSat :
         Verified Arm.target _ (Spec.Siv.initContract Arm.abi 2576)) }
-    (Scrub.initOut _) (scrubSideF_of Scrub.init_code Scrub.frameOk_2576 _)
+    (Scrub.initOut _) (scrubSideF_of Scrub.init_code Scrub.frameOk_2576 _) (Modes.sivInit_local Arm.abi)
 
 /-- `vg_aes_siv_encrypt`. -/
-theorem encrypt : VerifiedScrubbed target Impl.AesSiv.Arm.Fn.encrypt (Spec.Siv.encryptContract abi 2624) 0 :=
-  verifiedScrubbedAll (api := Spec.Siv.encryptApi)
+theorem encrypt : VerifiedScrubbed target Impl.AesSiv.Arm.Fn.encrypt (Spec.Siv.encryptContract abi (2624 + 24)) 0 :=
+  framedAll (api := Spec.Siv.encryptApi)
     { code := Impl.StackScratch.Arm.withStackScratch 2608 3 Impl.AesSiv.Arm.encrypt
       verified := Proof.AesSiv.encrypt_keyed Proof.AesSiv.Arm.encrypt_framed }
-    (Scrub.encryptOut _) (scrubSideF_of Scrub.encrypt_code Scrub.frameOk_2624 _)
+    (Scrub.encryptOut _) (scrubSideF_of Scrub.encrypt_code Scrub.frameOk_2624 _) (Modes.sivEncrypt_local Arm.abi)
 
 /-- `vg_aes_siv_decrypt`. -/
-theorem decrypt : VerifiedScrubbed target Impl.AesSiv.Arm.Fn.decrypt (Spec.Siv.decryptContract abi 2624) 32 :=
-  verifiedScrubbedAll (api := Spec.Siv.decryptApi)
+theorem decrypt : VerifiedScrubbed target Impl.AesSiv.Arm.Fn.decrypt (Spec.Siv.decryptContract abi (2624 + 24)) 32 :=
+  framedAll (api := Spec.Siv.decryptApi)
     { code := Impl.StackScratch.Arm.withStackScratch 2608 3 Impl.AesSiv.Arm.decrypt
       verified := Proof.AesSiv.decrypt_keyed Proof.AesSiv.Arm.decrypt_framed }
-    (Scrub.decryptOut _) (scrubSideF_of Scrub.decrypt_code Scrub.frameOk_2624 _)
+    (Scrub.decryptOut _) (scrubSideF_of Scrub.decrypt_code Scrub.frameOk_2624 _) (Modes.sivDecrypt_local Arm.abi)
 
 end VG.Proof.AesSiv.Arm.Fn
