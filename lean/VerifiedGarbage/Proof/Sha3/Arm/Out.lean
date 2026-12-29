@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 public import VerifiedGarbage.Proof.Sha3.Arm.Permute
 public import VerifiedGarbage.Impl.Sha3.Arm.Out
 import VerifiedGarbage.Proof.Sha3.Arm.OutCheck
@@ -294,6 +295,7 @@ theorem out_correct {k : Nat} (hk : k = 2 ∨ k = 3 ∨ k = 4) {s₀ : State} (h
       (RCs (scp s₀) s₀.mem → RCs (scp s₀) s'.mem) := by
   have fC := hp.fitC
   have fS := hp.fitS
+  refine WP.of_fp (by rcases hk with rfl | rfl | rfl <;> lit_decide) ?_
   unfold permOut
   refine WP.seq ?_
   rw [← List.append_nil (saved.map _)]
@@ -338,10 +340,12 @@ theorem out_correct {k : Nat} (hk : k = 2 ∨ k = 3 ∨ k = 4) {s₀ : State} (h
   -- the registers
   rw [show restore = saved.map (fun p => Instr.ldr p.1 .r1 p.2) ++ [] by rw [List.append_nil]; rfl]
   refine restoreA_ok saved s₄ _ (by decide) (fun p hp' => ⟨(saved_ok p hp').1, (saved_ok p hp').2.1, ?_⟩)
-    fun s' ho _ hm => WP.block_nil ⟨fun r hr => ?_, fun K hK ha j hj => ?_, fun ha => ?_⟩
+    fun s' ho _ hm => WP.block_nil fun fp => ⟨fun r hr => ?_, fun K hK ha j hj => ?_, fun ha => ?_⟩
   · rw [rd₄, wr₄, h₃.rd, h₃.wr, rd₁, wr₁, r1₄]
     exact mem_rd (hp.scr_in (by have := saved_ok p hp'; omega))
-  · obtain ⟨p, hp', rfl⟩ := preserved_saved r hr
+  · obtain ⟨p, hp', rfl⟩ | rfl := preserved_saved r hr
+    rotate_left
+    · exact fp
     obtain ⟨-, -, a, b⟩ := saved_ok p hp'
     rw [ho p hp', r1₄, k₄ _ (by omega_arith), h₃.kept _ a b, m₁]
     exact saveMemA_saved _ fC _ p hp'

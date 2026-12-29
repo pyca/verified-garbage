@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 public import VerifiedGarbage.Proof.Sha3.Arm.Round
 public import VerifiedGarbage.Proof.Sha3.Lanes
 public import VerifiedGarbage.Proof.Sha512.Arm.Rounds
@@ -738,7 +739,7 @@ theorem saveMemA_saved (m : Mem) {b : BitVec 32} (hfit : b.toNat + 512 ≤ 2 ^ 3
     ∀ p ∈ saved, (saveMemA m b g saved).readW (A b p.2) 32 = g p.1 := by
   intro p hp
   simp only [saved, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
   simp (disch := omega_arith) only [saved, saveMemA, Mem.readW_writeW_self32, readW_writeW_A (hfit := hfit)]
 
 theorem enter_lr : ∀ i ∈ instrs (.block enter : Prog isa), clobbers i .lr = false := by
@@ -967,13 +968,14 @@ theorem restoreA_ok {bR : Reg} {rest : List Instr} (l : List (Reg × Nat)) :
     · simp only [List.map_cons, List.mem_cons, not_or] at hr
       rw [ho r hr.2, u₁.other r hr.1]
 
-theorem preserved_saved : ∀ r ∈ preserved, ∃ p ∈ saved, p.1 = r := by decide
+theorem preserved_saved : ∀ r ∈ preserved, (∃ p ∈ saved, p.1 = r) ∨ r = .r11 := by decide
 
 theorem correct {s₀ : State} (hp : Pre s₀) :
     WP isa permute s₀ fun s' =>
       (∀ r ∈ preserved, s'.gpr r = s₀.gpr r) ∧ Proof.Sha3.permuteArm.post s₀ s' := by
   have fC := hp.fitC
   have fS := hp.fitS
+  refine WP.of_fp (by lit_decide) ?_
   unfold permute
   refine WP.seq ?_
   rw [← List.append_nil (saved.map _)]
@@ -998,10 +1000,12 @@ theorem correct {s₀ : State} (hp : Pre s₀) :
     fun s₄ rd₄ wr₄ sp₄ r0₄ r1₄ f₄ hst₄ => ?_)
   rw [show restore = saved.map (fun p => Instr.ldr p.1 .r1 p.2) ++ [] by rw [List.append_nil]; rfl]
   refine restoreA_ok saved s₄ _ (by decide) (fun p hp' => ⟨(saved_ok p hp').1, (saved_ok p hp').2.1, ?_⟩)
-    fun s' ho _ hm => WP.block_nil ⟨fun r hr => ?_, ?_⟩
+    fun s' ho _ hm => WP.block_nil fun fp => ⟨fun r hr => ?_, ?_⟩
   · rw [rd₄, wr₄, rd₃, wr₃, rd₂, wr₂, rd₁, wr₁, r1₄]
     exact mem_rd (hp.scr_in (by have := saved_ok p hp'; omega))
-  · obtain ⟨p, hp', rfl⟩ := preserved_saved r hr
+  · obtain ⟨p, hp', rfl⟩ | rfl := preserved_saved r hr
+    rotate_left
+    · exact fp
     obtain ⟨-, -, a, b⟩ := saved_ok p hp'
     rw [ho p hp', r1₄, f₄.readW (Region.contains_self _ _)
       (by simpa using hp.off_st (d := p.2) (n := 4) (by omega_arith) (by decide)) (by decide), k₃ _ a b,
@@ -1176,9 +1180,10 @@ theorem SSaved.frame {st scr : BitVec 32} (fC : scr.toNat + 640 ≤ 2 ^ 32)
 theorem restore_eq :
     Impl.Sha3.Arm.Stream.restore = Impl.Sha3.Arm.Stream.saved.map (fun p => Instr.ldr p.1 .r1 p.2) := rfl
 
-/-- Every callee-saved register is saved, or one of `r8`–`r11`. -/
+/-- Every callee-saved register is saved, or one of `r8`–`r10`, or `r11`, which
+nothing writes. -/
 theorem preserved_cases : ∀ r ∈ preserved,
-    (∃ p ∈ Impl.Sha3.Arm.Stream.saved, p.1 = r) ∨ r ∈ [Reg.r8, .r9, .r10, .r11] := by decide
+    (∃ p ∈ Impl.Sha3.Arm.Stream.saved, p.1 = r) ∨ r ∈ [Reg.r8, .r9, .r10] ∨ r = .r11 := by decide
 
 /-! ## Arithmetic on 32-bit values -/
 
@@ -1321,7 +1326,7 @@ theorem RCs.keep {scr : BitVec 32} {m m' : Mem} (h : RCs scr m)
 
 theorem savedHi_ok : ∀ p ∈ savedHi, p.1 ≠ .r1 ∧ p.2 < 4096 ∧ 544 ≤ p.2 ∧ p.2 + 4 ≤ 560 := by decide
 
-theorem savedHi_regs : ∀ p ∈ savedHi, p.1 ∈ [Reg.r8, .r9, .r10, .r11] := by decide
+theorem savedHi_regs : ∀ p ∈ savedHi, p.1 ∈ [Reg.r8, .r9, .r10] := by decide
 
 /-- Writes to the first `k` bytes of the scratch space keep its words after
 them. -/
@@ -1406,7 +1411,7 @@ theorem bulkSave_eq : bulkSave = saveL.map (fun p => Instr.str p.1 .r1 p.2) ++ [
 theorem saveL_ok : ∀ p ∈ saveL, p.2 < 4096 ∧ 532 ≤ p.2 ∧ p.2 + 4 ≤ 560 := by decide
 
 set_option simprocs false in
-/-- `bulkSave`: our caller's `r8`–`r11` and the variables, after the saved
+/-- `bulkSave`: our caller's `r8`–`r10` and the variables, after the saved
 registers `g₀`. -/
 theorem saveMemA_hi {m : Mem} {b : BitVec 32} (hfit : b.toNat + 640 ≤ 2 ^ 32) {g₀ : Reg → BitVec 32}
     (h : SSaved b g₀ m) (g : Reg → BitVec 32) (hg : ∀ p ∈ savedHi, g p.1 = g₀ p.1) :
@@ -1417,7 +1422,7 @@ theorem saveMemA_hi {m : Mem} {b : BitVec 32} (hfit : b.toNat + 640 ≤ 2 ^ 32) 
   refine ⟨h.keep fun d _ h₂ => lo d h₂, fun p hp => ?_, ?_, ?_, ?_⟩
   · rw [← hg p hp]
     simp only [savedHi, List.mem_cons, List.not_mem_nil, or_false] at hp
-    rcases hp with rfl | rfl | rfl | rfl <;>
+    rcases hp with rfl | rfl | rfl <;>
     simp (disch := omega_arith) only [saveL, savedHi, vRate, vPtr, vLeft, List.cons_append,
       List.nil_append, saveMemA, Mem.readW_writeW_self32, readW_writeW_A (hfit := hfit)]
   all_goals
@@ -1491,15 +1496,15 @@ theorem bulkStore_ok
 end
 
 theorem bulkRestore_eq : bulkRestore = [.ldr .r4 .r1 vRate, .ldr .r6 .r1 vPtr, .ldr .r7 .r1 vLeft,
-    .mov .r5 (.imm 0), .ldr .r8 .r1 544, .ldr .r9 .r1 548, .ldr .r10 .r1 552, .ldr .r11 .r1 556] := rfl
+    .mov .r5 (.imm 0), .ldr .r8 .r1 544, .ldr .r9 .r1 548, .ldr .r10 .r1 552] := rfl
 
 /-- `bulkRestore`: the variables in their registers, the position 0, and
-our caller's `r8`–`r11`. -/
+our caller's `r8`–`r10`. -/
 theorem bulkRestore_ok {s : State} {scr : BitVec 32} {g : Reg → BitVec 32} {r p l : BitVec 32}
     (h1 : s.gpr .r1 = scr) (hin : ∀ d, d + 4 ≤ 640 → InRegions s.wr (A scr d) 4)
     (hH : Hi scr g r p l s.mem) {Q : State → Prop}
     (k : ∀ s', s'.gpr .r4 = r → s'.gpr .r5 = 0 → s'.gpr .r6 = p → s'.gpr .r7 = l →
-      (∀ q ∈ [Reg.r8, .r9, .r10, .r11], s'.gpr q = g q) → s'.gpr .r0 = s.gpr .r0 → s'.gpr .r1 = scr →
+      (∀ q ∈ [Reg.r8, .r9, .r10], s'.gpr q = g q) → s'.gpr .r0 = s.gpr .r0 → s'.gpr .r1 = scr →
       s'.mem = s.mem → s'.rd = s.rd → s'.wr = s.wr → s'.sp = s.sp → Q s') :
     WP isa (.block bulkRestore) s Q := by
   rw [bulkRestore_eq]
@@ -1522,37 +1527,32 @@ theorem bulkRestore_ok {s : State} {scr : BitVec 32} {g : Reg → BitVec 32} {r 
     (by rw [u₅.rd, u₅.wr, erd, ewr]; exact mem_rd (hin _ (by decide))) fun s₆ u₆ => ?_
   refine wp_ldr (a := A scr 552) (by decide)
     (by rw [u₆.other .r1 (by decide), u₅.other .r1 (by decide), e1])
-    (by rw [u₆.rd, u₆.wr, u₅.rd, u₅.wr, erd, ewr]; exact mem_rd (hin _ (by decide))) fun s₇ u₇ => ?_
-  refine wp_ldr (a := A scr 556) (by decide)
-    (by rw [u₇.other .r1 (by decide), u₆.other .r1 (by decide), u₅.other .r1 (by decide), e1])
-    (by rw [u₇.rd, u₇.wr, u₆.rd, u₆.wr, u₅.rd, u₅.wr, erd, ewr]; exact mem_rd (hin _ (by decide)))
-    fun s₈ u₈ => WP.block_nil ?_
-  have lo : ∀ q, q ∉ [Reg.r8, .r9, .r10, .r11] → s₈.gpr q = s₄.gpr q := fun q hq => by
+    (by rw [u₆.rd, u₆.wr, u₅.rd, u₅.wr, erd, ewr]; exact mem_rd (hin _ (by decide)))
+    fun s₇ u₇ => WP.block_nil ?_
+  have lo : ∀ q, q ∉ [Reg.r8, .r9, .r10] → s₇.gpr q = s₄.gpr q := fun q hq => by
     simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hq
-    rw [u₈.other q hq.2.2.2, u₇.other q hq.2.2.1, u₆.other q hq.2.1, u₅.other q hq.1]
-  refine k s₈ ?_ ?_ ?_ ?_ (fun q hq => ?_) ?_ ?_ ?_ ?_ ?_ ?_
+    rw [u₇.other q hq.2.2, u₆.other q hq.2.1, u₅.other q hq.1]
+  refine k s₇ ?_ ?_ ?_ ?_ (fun q hq => ?_) ?_ ?_ ?_ ?_ ?_ ?_
   · rw [lo _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide),
       u₁.gpr, hH.rate]
   · rw [lo _ (by decide), u₄.gpr]
   · rw [lo _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), u₂.gpr, u₁.mem, hH.ptr]
   · rw [lo _ (by decide), u₄.other _ (by decide), u₃.gpr, u₂.mem, u₁.mem, hH.left]
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-    rcases hq with rfl | rfl | rfl | rfl
-    · rw [u₈.other _ (by decide), u₇.other _ (by decide), u₆.other _ (by decide), u₅.gpr, em]
+    rcases hq with rfl | rfl | rfl
+    · rw [u₇.other _ (by decide), u₆.other _ (by decide), u₅.gpr, em]
       exact hH.hi (.r8, 544) (by decide)
-    · rw [u₈.other _ (by decide), u₇.other _ (by decide), u₆.gpr, u₅.mem, em]
+    · rw [u₇.other _ (by decide), u₆.gpr, u₅.mem, em]
       exact hH.hi (.r9, 548) (by decide)
-    · rw [u₈.other _ (by decide), u₇.gpr, u₆.mem, u₅.mem, em]
+    · rw [u₇.gpr, u₆.mem, u₅.mem, em]
       exact hH.hi (.r10, 552) (by decide)
-    · rw [u₈.gpr, u₇.mem, u₆.mem, u₅.mem, em]
-      exact hH.hi (.r11, 556) (by decide)
   · rw [lo _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide),
       u₁.other _ (by decide)]
   · rw [lo _ (by decide), e1]
-  · rw [u₈.mem, u₇.mem, u₆.mem, u₅.mem, em]
-  · rw [u₈.rd, u₇.rd, u₆.rd, u₅.rd, erd]
-  · rw [u₈.wr, u₇.wr, u₆.wr, u₅.wr, ewr]
-  · rw [u₈.sp, u₇.sp, u₆.sp, u₅.sp, u₄.sp, u₃.sp, u₂.sp, u₁.sp]
+  · rw [u₇.mem, u₆.mem, u₅.mem, em]
+  · rw [u₇.rd, u₆.rd, u₅.rd, erd]
+  · rw [u₇.wr, u₆.wr, u₅.wr, ewr]
+  · rw [u₇.sp, u₆.sp, u₅.sp, u₄.sp, u₃.sp, u₂.sp, u₁.sp]
 
 /-! ### Lanes in memory -/
 

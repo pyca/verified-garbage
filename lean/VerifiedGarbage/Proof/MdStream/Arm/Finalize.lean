@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 public import VerifiedGarbage.Proof.MdStream.Arm.Common
 import VerifiedGarbage.Proof.Sha256.Stream
 import VerifiedGarbage.Proof.Framework.Offset
@@ -583,7 +584,7 @@ theorem prologue_ok (hd : Dims P) {s₀ : State} (hp : PreD P D s₀) :
         u₃.other _ (by decide), g₂, u₁.other _ (by decide)]
     · rw [hm₇, m₂, u₁.mem, h12, saveMem_saved hd _ _ _ p hp', u₁.other _ (Ne.symm ?_)]
       simp only [saved, List.mem_cons, List.not_mem_nil, or_false] at hp'
-      rcases hp' with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> dsimp only <;> decide
+      rcases hp' with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> dsimp only <;> decide
   obtain hr7 : s₇.gpr .r7 = BitVec.ofNat 32 (cnt s₀ % P.B) := by
     rw [u₇.gpr, u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide), u₃.gpr, g₂,
       u₁.other _ (by decide), andB hd, cnt_mod hd]
@@ -666,7 +667,7 @@ theorem epilogue_ok (hd : Dims P) (hDN : D ≤ P.N) {s₀ : State} (hp : PreD P 
     (hrd : s.rd = s₀.rd) (hwr : s.wr = s₀.wr) (hkeep : ∀ r, r ≠ .r9 → r ≠ .r12 → s.gpr r = sD.gpr r)
     (hsp : s.sp = sD.sp)
     (hm : s.mem = writeBytes sD.mem (outA s₀) ((H.digest (H.stateAt sD.mem (stA s₀))).take D)) :
-    WP isa (.block (restore P)) s (Post P H D s₀) := by
+    WP isa (.block (restore P)) s fun s' => s'.gpr .r11 = s₀.gpr .r11 → Post P H D s₀ s' := by
   obtain hd_N := hd.N; have hd_so := hd.so
   have hC := hD.1
   obtain hdl : ((H.digest (H.stateAt sD.mem (stA s₀))).take D).length = D := by
@@ -678,7 +679,7 @@ theorem epilogue_ok (hd : Dims P) (hDN : D ≤ P.N) {s₀ : State} (hp : PreD P 
       exact contains_offset (by omega_arith) (by omega_arith))
   refine restore_ok hd (scr := scr s₀) (by rw [hkeep _ (by decide) (by decide), hC.r3]) hp.scr_fit
     (fun d hd₁ hd₂ => ⟨scR P s₀, by simp [hrd, hwr, hp.wr], contains_offset (by omega_using [hd₂]) (by omega_arith)⟩) s₀.gpr
-    (fun p hp' => ?_) fun s' hs _ hmem _ _ hsp' => ⟨⟨preserved_of hs, by rw [hsp', hsp, hC.sp]⟩, ?_⟩
+    (fun p hp' => ?_) fun s' hs _ hmem _ _ hsp' => fun fp => ⟨⟨preserved_of hs fp, by rw [hsp', hsp, hC.sp]⟩, ?_⟩
   · rw [hm, ← hC.saved p hp']
     refine hfo.readW (r := ⟨scA s₀ + BitVec.ofNat 64 p.2, 4⟩) (Region.contains_self _ _) ?_ (by decide)
     intro r' hr'
@@ -692,7 +693,9 @@ theorem epilogue_ok (hd : Dims P) (hDN : D ≤ P.N) {s₀ : State} (hp : PreD P 
     rw [hmem, hm, e, (hD.2 iv m ⟨hr, hc⟩ hok)]
 
 theorem correctD (hd : Dims P) (hs : ShapeD H D) {name : String} {code : Prog isa} (hf : CalleeOk H code)
-    {s₀ : State} (hp : PreD P D s₀) : WP isa (finalize P name code) s₀ (Post P H D s₀) := by
+    (hfp : noFp (finalize P name code) = true) {s₀ : State} (hp : PreD P D s₀) :
+    WP isa (finalize P name code) s₀ (Post P H D s₀) := by
+  refine WP.of_fp hfp ?_
   obtain hd_N := hd.N; have hDN := hs.le
   rw [finalize_eq]
   refine WP.seq (WP.mono (prologue_ok (H := H) hd hp) fun s₁ ⟨k, hL⟩ => ?_)
@@ -822,12 +825,13 @@ def sat (P : Params) : State :=
 analysis proves of each hash function's code). -/
 theorem verifiedD {P : Params} {H : Md P.B P.N P.L} {D : Nat} (hd : Dims P) (hs : ShapeD H D) {name : String}
     {code : Prog isa} (hf : CalleeOk H code)
-    (hct : ConstantTime isa (finKD H D).pre (finKD H D).pub (finalize P name code)) :
+    (hct : ConstantTime isa (finKD H D).pre (finKD H D).pub (finalize P name code))
+    (hfp : noFp (finalize P name code) = true := by lit_decide) :
     Verified Arm.target (finalize P name code) (finKD H D) := by
   obtain hBle := hd.le; have := hs.le
   obtain hd_N := hd.N; have hd_so := hd.so
   refine ⟨fun s hs' => ?_, hct, ?_⟩
-  · obtain ⟨t, s', he, h⟩ := correctD hd hs hf (pre_ofD hs')
+  · obtain ⟨t, s', he, h⟩ := correctD hd hs hf hfp (pre_ofD hs')
     exact ⟨t, s', he, h⟩
   · have e0 : stackArg (satD P D) 0 = 0x2000 := by show stackArg satBase 0 = _; decide
     obtain e1 : stackArg (satD P D) 1 = 0x3000 := by show stackArg satBase 1 = _; decide
@@ -843,9 +847,10 @@ theorem verifiedD {P : Params} {H : Md P.B P.N P.L} {D : Nat} (hd : Dims P) (hs 
 analysis proves of each hash function's code). -/
 theorem verified {P : Params} {H : Md P.B P.N P.L} (hd : Dims P) (hs : Shape H) {name : String}
     {code : Prog isa} (hf : CalleeOk H code)
-    (hct : ConstantTime isa (finK H).pre (finK H).pub (finalize P name code)) :
+    (hct : ConstantTime isa (finK H).pre (finK H).pub (finalize P name code))
+    (hfp : noFp (finalize P name code) = true := by lit_decide) :
     Verified Arm.target (finalize P name code) (finK H) :=
-  have h := verifiedD hd hs.toD hf hct
+  have h := verifiedD hd hs.toD hf hct hfp
   h.of_implies ⟨fun _ h => h, fun _ _ _ h iv m hr hl hc =>
     (h iv m hr hl hc).trans (List.take_of_length_le (by rw [Md.hash, H.digest_length])),
     fun _ _ _ _ h => h, h.2.2⟩

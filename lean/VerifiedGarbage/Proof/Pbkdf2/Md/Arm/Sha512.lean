@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 public import VerifiedGarbage.Proof.Pbkdf2.Md.Arm.Words
 public import VerifiedGarbage.Proof.Sha512.Md
 import VerifiedGarbage.Proof.Sha512.Arm.Stream.Finalize
@@ -44,7 +45,7 @@ open VG VG.Arm
 open VG.Impl.Pbkdf2.Md.Arm (Hash copyW padFrom constW xorW lenWords)
 open VG.Proof.Pbkdf2.Md.Arm
 open VG.Proof.MdStream (Md)
-open VG.Proof.Pbkdf2.Stream.Arm (iterG below SavedRegs saveR savedRegs preserved_saved)
+open VG.Proof.Pbkdf2.Stream.Arm (iterG below SavedRegs saveR savedRegs preserved_fp)
 open VG.Proof.MdStream.Arm (Upd Fupd wp_mov wp_ldrSp wp_cmp wp_subs op2_imm op2_reg eval_eq eval_ne
   ofNat_beq_zero sub_ofNat)
 open VG.Spec.Sha256 (bytesAt)
@@ -703,7 +704,7 @@ theorem setup_ok {rest : List Instr} {Q : State → Prop} (k : ∀ s, Setup H s�
       rw [hm]
       exact sv₂.of_eq H.st fun r hr => u₁.other r (by
         simp only [savedRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
-        rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide) }
+        rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide) }
 
 /-- Writing `U`, the padding and the length field into the block. -/
 theorem fill_ok {md : Md H.B H.N H.L}
@@ -818,11 +819,12 @@ theorem prologue_ok {md : Md H.B H.N H.L}
 
 theorem epilogue_ok {md : Md H.B H.N H.L} {S : Spec.Hmac.StreamingHash} {iv : md.HV} (hl : md.Link S iv H.D)
     {s : State} (h : Inv H sc md s₀ 0 s) :
-    WP isa (.block H.st.restore) s fun s' => abiPreserved s₀ s' ∧ (iterG S sc).post s₀ s' := by
+    WP isa (.block H.st.restore) s fun s' => s'.gpr .r11 = s₀.gpr .r11 →
+      abiPreserved s₀ s' ∧ (iterG S sc).post s₀ s' := by
   obtain hf := hp.fits; have hz_W := hz.W; rw [buf_eq H] at hf
   refine WP.mono (Pbkdf2.Stream.Arm.restore_ok H.st h.r10 hz.W h.saved (by rw [h.wr, hp.wr]; simp) (L := 8 * sc)
-    (by omega_using [hf]) hp.ns) fun s' ⟨hm, _, _, hsp, hg, _⟩ =>
-      ⟨⟨fun r hr => hg r (preserved_saved r hr), by rw [hsp, h.sp]⟩, fun k0 hk hi ho => ?_⟩
+    (by omega_using [hf]) hp.ns) fun s' ⟨hm, _, _, hsp, hg, _⟩ fp =>
+      ⟨⟨preserved_fp hg fp, by rw [hsp, h.sp]⟩, fun k0 hk hi ho => ?_⟩
   have hT := h.val
   simp only [Spec.Pbkdf2.iterate] at hT
   rw [hl.hS] at ho
@@ -833,8 +835,10 @@ end
 
 /-! ## Correctness -/
 
-theorem correct {H : Hash} (hH : HashOK H) {sc : Nat} {s₀ : State} (hp : Pre H sc s₀) :
+theorem correct {H : Hash} (hH : HashOK H) {sc : Nat} {s₀ : State} (hp : Pre H sc s₀)
+    (hfp : noFp H.iterate = true) :
     WP isa H.iterate s₀ fun s' => abiPreserved s₀ s' ∧ (iterG hH.SH sc).post s₀ s' := by
+  refine WP.of_fp hfp ?_
   unfold Hash.iterate
   refine WP.seq (WP.mono (prologue_ok hH.sizes hp hH.len) fun s₁ ⟨h₁, z₁⟩ => ?_)
   exact WP.seq (WP.mono (loop_ok hH.sizes hp hH.out hH.reloc hH.comp h₁ z₁) fun s₂ h₂ =>
@@ -1103,9 +1107,10 @@ theorem pubEq_of {S : Spec.Hmac.StreamingHash} {W : Nat} {s₁ s₂ : State} (h 
 supports (`HashOK`), whose pieces of code the taint analysis accepts
 (`Checks`). -/
 theorem verified {H : Hash} (hH : HashOK H) (hc : Checks H) {sc : Nat} (hfit : H.st.buf + H.N + H.B ≤ 8 * sc)
-    (hsat : ∃ s, (iterG hH.SH sc).pre s) :
+    (hsat : ∃ s, (iterG hH.SH sc).pre s)
+    (hfp : noFp H.iterate = true := by lit_decide) :
     Verified Arm.target H.iterate (iterG hH.SH sc) := by
-  refine ⟨fun s hs => correct hH (pre_of hH hs hfit), fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂ => ?_, hsat⟩
+  refine ⟨fun s hs => correct hH (pre_of hH hs hfit) hfp, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂ => ?_, hsat⟩
   exact (iterate_rel hH hc (pre_of hH h₁ hfit) (pre_of hH h₂ hfit) (pubEq_of hpub) _ _ _ _ _ _ ⟨rfl, rfl⟩ e₁ e₂).1
 
 end VG.Proof.Pbkdf2.Md.Arm.Iterate

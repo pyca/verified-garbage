@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 public import VerifiedGarbage.Impl.MdStream.Arm.Digest
 public import VerifiedGarbage.Proof.Pbkdf2.Stream.Arm.Hash
 public import VerifiedGarbage.Proof.Framework.Scratch
@@ -336,7 +337,7 @@ theorem prologue_ok : WP isa (.block (prologue H)) s₀ (K4 H s₀) := by
   · rw [u₇.mem, u₆.mem, u₅.mem, u₄.mem, u₃.mem]
     exact SavedRegs.of_eq H sv₂ fun r hr => u₁.other r (by
       simp only [savedRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
+      rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
   · rw [u₇.mem, u₆.mem, u₅.mem, u₄.mem, u₃.mem, ← u₁.mem]
     exact f₂.sub fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact ⟨scR H s₀, by simp, sv_sub hz⟩
@@ -537,7 +538,8 @@ theorem fin2_ok {s : State} (hk : KU hH s₀ s) (h0 : s.gpr .r0 = dO s₀ (stO H
 /-- The digest copied to `out`, and our caller's registers loaded back. -/
 theorem tail_ok {s : State} (hk : KF hH s₀ s) :
     WP isa (.seq (copy .r10 (dgO H) .r5 0 H.D) (.block H.restore)) s fun t =>
-      abiPreserved s₀ t ∧ bytesAt t.mem (State.addr (op s₀)) H.D = hH.SH.H.hash (M s₀) := by
+      t.gpr .r11 = s₀.gpr .r11 →
+        abiPreserved s₀ t ∧ bytesAt t.mem (State.addr (op s₀)) H.D = hH.SH.H.hash (M s₀) := by
   have hg := dgO_F hz; have hD := hz.D; have hb := hz.buf; have hr := hz.reach; have := hz.W; have := hz.S
   have := hz.fit
   have k := hk.1
@@ -563,13 +565,14 @@ theorem tail_ok {s : State} (hk : KF hH s₀ s) :
       simp only [List.mem_singleton] at hr; subst hr; exact (hp.o_s.sub_right (sv_sub hz)).symm
   have e11 : t.gpr .r10 = scr s₀ := by rw [c.other _ (by decide), k.r10]
   refine WP.mono (Pbkdf2.Stream.Arm.restore_ok H e11 hz.W sv (by rw [c.wr, k.wr]; exact sc_mem hp) (by omega_arith) hp.nsc)
-    fun t' ⟨hm, _, _, hsp, hgs, _⟩ => ⟨⟨fun r hr => hgs r (Pbkdf2.Stream.Arm.preserved_saved r hr), by
+    fun t' ⟨hm, _, _, hsp, hgs, _⟩ fp => ⟨⟨Pbkdf2.Stream.Arm.preserved_fp hgs fp, by
       rw [hsp, c.sp, k.sp]⟩, by rw [hm]; exact ht⟩
 
 /-! ## The function -/
 
-theorem correct :
+theorem correct (hfp : noFp (digestMain H) = true) :
     WP isa (digestMain H) s₀ fun s' => abiPreserved s₀ s' ∧ (digestScratch H.D hH.SH.H.hash (nw H)).post s₀ s' := by
+  refine WP.of_fp hfp ?_
   have hg := dgO_F hz; have hb := hz.buf; have hr := hz.reach; have := hz.W; have := hz.S
   unfold digestMain Hash.callInit Hash.callFin
   refine WP.seq (WP.mono (prologue_ok hp hz) fun s₁ k₁ => ?_)
@@ -579,7 +582,8 @@ theorem correct :
   refine WP.seq (WP.mono (upd2_ok hp hz hH k₄ a₀ a₁ a₇ a₁₀ c₄) fun s₅ k₅ => ?_)
   refine WP.seq (WP.seq (WP.mono (fin1_ok hH k₅ (by simp only [dgO]; omega_arith))
     fun s₆ ⟨k₆, a₀', a₁', a₁₂, c₆⟩ => fin2_ok hp hz hH k₆ a₀' a₁' a₁₂ c₆) |>.mono fun s₇ k₇ => ?_)
-  refine WP.mono (tail_ok hp hz hH k₇) fun s' ⟨ha, hd⟩ => ⟨ha, ?_⟩
+  refine WP.mono (tail_ok hp hz hH k₇) fun s' h fp => ⟨(h fp).1, ?_⟩
+  have hd := (h fp).2
   sig_post [digestScratch, Sig.scratchContract, Sig.withScratch, Curry.withScratch, digestSig, digestPost,
     Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val]
   exact hd
@@ -735,9 +739,10 @@ theorem pub_of {D : Nat} {hash : List Byte → List Byte} {n : Nat} {s₁ s₂ :
 
 /-- `digestMain` is verified against `digestScratch`, given the taint checks
 and a state satisfying it. -/
-theorem verified (hH : HashOK H) (hc : Checks H) (hsat : ∃ s, (digestScratch H.D hH.SH.H.hash (nw H)).pre s) :
+theorem verified (hH : HashOK H) (hc : Checks H) (hsat : ∃ s, (digestScratch H.D hH.SH.H.hash (nw H)).pre s)
+    (hfp : noFp (digestMain H) = true := by lit_decide) :
     Verified Arm.target (digestMain H) (digestScratch H.D hH.SH.H.hash (nw H)) :=
-  ⟨fun _ hs => correct (pre_of hs) (lay hH) hH,
+  ⟨fun _ hs => correct (pre_of hs) (lay hH) hH hfp,
     fun _ _ _ _ _ _ h₁ h₂ hpub e₁ e₂ =>
       (ct (pre_of h₁) (pre_of h₂) (lay hH) hH (pub_of hpub) hc _ _ _ _ _ _ ⟨rfl, rfl⟩ e₁ e₂).1, hsat⟩
 

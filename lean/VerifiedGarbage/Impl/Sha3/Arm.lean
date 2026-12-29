@@ -26,7 +26,7 @@ second operand by the difference of the two counts.
   and end here;
 * `[200, 392)`: the 24 round constants, interleaved, stored by the prologue;
 * `[392, 396)`: a pointer to the next round's constant;
-* `[396, 432)`: the saved `r4`–`r11` and `lr`;
+* `[396, 432)`: the saved `r4`–`r10` and `lr` (nothing writes `r11`);
 * `[432, 436)`: the return address of the rounds (`rounds`).
 
 `r0` (`state`) and `r1` (`scratch`) are never written. `enter` interleaves
@@ -272,8 +272,7 @@ def copySeg (a b : Nat) : List Instr := (List.range (b - a)).flatMap fun i => of
 
 /-- The callee-saved registers we use (and `lr`), and where they are saved. -/
 def saved : List (Reg × Nat) :=
-  [(.r4, 396), (.r5, 400), (.r6, 404), (.r7, 408), (.r8, 412), (.r9, 416), (.r10, 420),
-    (.r11, 424), (.lr, 428)]
+  [(.r4, 396), (.r5, 400), (.r6, 404), (.r7, 408), (.r8, 412), (.r9, 416), (.r10, 420), (.lr, 428)]
 
 /-- Round constant `k`, interleaved, built in `T` and stored at `scratch + 200 + 8k`. -/
 def rcStore (k : Nat) : List Instr :=

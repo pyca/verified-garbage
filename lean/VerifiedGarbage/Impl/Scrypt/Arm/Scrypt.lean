@@ -20,7 +20,7 @@ blen, v, vlen, scratch, slen, out, out_len)`, the last nine on the stack
 3. `PBKDF2-HMAC-SHA256 (P, B, 1, out_len)` into `out`, by another call.
 
 Both calls of PBKDF2 use the start of `scratch` (1600 bytes) as its working
-space. The function has no stack frame of its own: our caller's `r4`–`r11`
+space. The function has no stack frame of its own: our caller's `r4`–`r10`
 and our return address are saved in the last of the `r + 16` chunks of
 `scratch`, which neither callee touches (`r` is positive, so it starts at
 `128 (r + 15) ≥ max (1600, 128 (r + 2))`); our return address goes through
@@ -50,11 +50,11 @@ open VG.Arm
 def save1 : List Instr := [.ldrSp .r12 20, .str .lr .r12 0]
 
 /-- The save area, `scratch + 128 (r + 15)`, into `r12`, and our caller's
-`r4`–`r11` into it. -/
+`r4`–`r10` into it. -/
 def save2 : List Instr :=
   [.ldrSp .lr 0, .dp .add .r12 .r12 (.shifted .lr .lsl 7), .dp .add .r12 .r12 (.imm 1920),
     .str .r4 .r12 0, .str .r5 .r12 4, .str .r6 .r12 8, .str .r7 .r12 12, .str .r8 .r12 16,
-    .str .r9 .r12 20, .str .r10 .r12 24, .str .r11 .r12 28]
+    .str .r9 .r12 20, .str .r10 .r12 24]
 
 /-- Our return address, from the first word of `scratch`, into the save area. -/
 def save3 : List Instr := [.ldrSp .lr 20, .ldr .lr .lr 0, .str .lr .r12 32]
@@ -86,7 +86,7 @@ def pbk2Args : List Instr :=
 def restore : List Instr :=
   [.dp .add .r12 .r7 (.shifted .r6 .lsl 7), .dp .add .r12 .r12 (.imm 1920), .ldr .r4 .r12 0,
     .ldr .r5 .r12 4, .ldr .r6 .r12 8, .ldr .r7 .r12 12, .ldr .r8 .r12 16, .ldr .r9 .r12 20,
-    .ldr .r10 .r12 24, .ldr .r11 .r12 28, .ldr .lr .r12 32]
+    .ldr .r10 .r12 24, .ldr .lr .r12 32]
 
 /-- A call of the implementation `pbk` of PBKDF2-HMAC-SHA256, named
 `pbkName`, with its stack arguments `r5`, `r10`, `r12` and `lr`. -/

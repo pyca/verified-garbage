@@ -73,10 +73,10 @@ variable (H : Hash)
 
 /-- Where our caller's registers and our return address are saved in
 `scratch`: after the working space of the functions we call (`r10`, which
-holds `scratch`, last). -/
+holds `scratch`, last). Nothing writes `r11`. -/
 def saved : List (Reg × Nat) :=
   [(.r4, 8 * H.W), (.r5, 8 * H.W + 4), (.r6, 8 * H.W + 8), (.r7, 8 * H.W + 12), (.r8, 8 * H.W + 16),
-    (.r9, 8 * H.W + 20), (.r11, 8 * H.W + 24), (.lr, 8 * H.W + 28), (.r10, 8 * H.W + 32)]
+    (.r9, 8 * H.W + 20), (.lr, 8 * H.W + 28), (.r10, 8 * H.W + 32)]
 
 /-- Where our buffers start in `scratch`. -/
 def buf : Nat := 8 * H.W + 36

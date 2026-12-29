@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 public import VerifiedGarbage.Proof.Pbkdf2.Whole.Arm.Upd
 import VerifiedGarbage.Proof.Framework.Arm.Exec
 import VerifiedGarbage.Proof.Hmac.Generic.Common
@@ -604,7 +605,7 @@ theorem prologue_ok : WP isa (.block F.prologue) s₀ (KK F s₀) := by
   · rw [u₇.mem, u₆.mem, u₅.mem, u₄.mem, u₃.mem]
     exact sv₂.of_eq F.L fun r hr => u₁.other r (by
       simp only [savedRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
+      rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
   · rw [u₇.mem, u₆.mem, u₅.mem, u₄.mem, u₃.mem, ← u₁.mem]
     exact f₂.sub fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact ⟨scR s₀ F, by simp, sv_sub hz⟩
@@ -1860,7 +1861,7 @@ theorem restore_ok (H : Hash) {s : State} {scr : BitVec 32} {L : Nat} (h11 : s.g
   · have := saved_mem H (saved8_sub H hp)
     refine ⟨?_, by omega_using [hW, this], by rw [h11]; omega_using [hL, hfit, this], by rw [h11]; exact io rfl rfl (by omega_using [hL, this])⟩
     simp only [saved8, List.mem_cons, List.not_mem_nil, or_false] at hp
-    rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> (dsimp only; decide)
+    rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> (dsimp only; decide)
   obtain e11 : s₁.gpr .r10 = scr := by
     rw [ho _ (by rw [saved8_fst]; decide), h11]
   refine wp_ldr (by omega_using [hW]) (addr_add (by rw [e11]; omega_using [hL, hfit])) (by rw [e11]; exact io hrd hwr (by omega_using [hL]))
@@ -1869,17 +1870,16 @@ theorem restore_ok (H : Hash) {s : State} {scr : BitVec 32} {L : Nat} (h11 : s.g
   obtain hv : ∀ p ∈ saved8 H, s₂.gpr p.1 = s₀.gpr p.1 := fun p hp => by
     obtain h1 : p.1 ≠ .r10 := by
       simp only [saved8, List.mem_cons, List.not_mem_nil, or_false] at hp
-      rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> (dsimp only; decide)
+      rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> (dsimp only; decide)
     rw [u.other _ h1, hl p hp, h11, hs p (saved8_sub H hp)]
   simp only [savedRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · exact hv (.r4, 8 * H.W) (by simp [saved8])
   · exact hv (.r5, 8 * H.W + 4) (by simp [saved8])
   · exact hv (.r6, 8 * H.W + 8) (by simp [saved8])
   · exact hv (.r7, 8 * H.W + 12) (by simp [saved8])
   · exact hv (.r8, 8 * H.W + 16) (by simp [saved8])
   · exact hv (.r9, 8 * H.W + 20) (by simp [saved8])
-  · exact hv (.r11, 8 * H.W + 24) (by simp [saved8])
   · exact hv (.lr, 8 * H.W + 28) (by simp [saved8])
   · rw [u.gpr, e11, hm, hs (.r10, 8 * H.W + 32) (by simp [Hash.saved])]
 
@@ -2224,9 +2224,10 @@ theorem loop_ok {s : State} (h : Inv hF s₀ 0 s) (hz' : s.z = decide (ol s₀ =
       ⟨i, by rw [z]; exact decide_eq_decide.2 (by omega_using [hk])⟩) h
 
 /-- What `pbkdf2` leaves: our caller's registers, and the derived key in `out`. -/
-theorem correct : WP isa F.pbkdf2 s₀ fun s' => abiPreserved s₀ s' ∧
+theorem correct (hfp : noFp F.pbkdf2 = true) : WP isa F.pbkdf2 s₀ fun s' => abiPreserved s₀ s' ∧
     Spec.Pbkdf2.pbkdf2Hmac hF.hH.SH (bytesAt s₀.mem (State.addr (pw s₀)) (pwl s₀)) (saltB s₀) (cc s₀) (ol s₀) =
       some (bytesAt s'.mem (State.addr (out s₀)) (ol s₀)) := by
+  refine WP.of_fp hfp ?_
   have hD := hz.D
   unfold Fns.pbkdf2
   refine WP.seq (WP.mono (prologue_ok hp hz) fun s₁ k₁ => ?_)
@@ -2238,7 +2239,7 @@ theorem correct : WP isa F.pbkdf2 s₀ fun s' => abiPreserved s₀ s' ∧
   obtain hr := hz.reach; have := end_le hz; have := layout (F := F)
   refine WP.mono (restore_ok F.L k₅.r10 (by simp only [Fns.L]; omega_arith) k₅.saved (by rw [k₅.wr]; exact sc_mem hp)
     (show 8 * F.W + 36 ≤ F.L8 by omega_arith) hp.nsc)
-    fun s' ⟨hm, _, _, hsp, hg⟩ => ⟨⟨fun r hr => hg r (Pbkdf2.Stream.Arm.preserved_saved r hr), by rw [hsp, k₅.sp]⟩, ?_⟩
+    fun s' ⟨hm, _, _, hsp, hg⟩ fp => ⟨⟨Pbkdf2.Stream.Arm.preserved_fp hg fp, by rw [hsp, k₅.sp]⟩, ?_⟩
   have ob := h₅.outB
   obtain e : dn F s₀ (nbk F s₀) = ol s₀ := Whole.done_nb hD.1
   rw [e] at ob

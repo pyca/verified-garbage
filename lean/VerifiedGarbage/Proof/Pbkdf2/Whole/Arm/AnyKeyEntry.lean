@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 import VerifiedGarbage.Proof.Framework.EntryBranch
 public import VerifiedGarbage.Impl.Hmac.Stream.Arm
 public import VerifiedGarbage.Impl.Pbkdf2.Md.AnyKey.Arm
@@ -347,7 +348,7 @@ theorem prologue_ok : WP isa (.block F.anyPrologue) s₀ (KK F s₀) := by
   · rw [u₇.mem, u₆.mem, u₅.mem, u₄.mem, u₃.mem]
     exact sv₂.of_eq F.L fun r hr => u₁.other r (by
       simp only [savedRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
+      rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
   · rw [u₇.mem, u₆.mem, u₅.mem, u₄.mem, u₃.mem, ← u₁.mem]
     exact f₂.sub fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact ⟨scR F s₀, by simp, sv_sub hz⟩
@@ -824,8 +825,9 @@ theorem call_ok {s : State} (h : Keyed hF s₀ s) (h0 : s.gpr .r0 = inn s₀) (h
 
 /-! ## The function -/
 
-theorem correct : WP isa F.hmacInitAny s₀ fun s' =>
+theorem correct (hfp : noFp F.hmacInitAny = true) : WP isa F.hmacInitAny s₀ fun s' =>
     abiPreserved s₀ s' ∧ (anyScratchContract hF.hH.SH (F.W + F.H.S)).post s₀ s' := by
+  refine WP.of_fp hfp ?_
   unfold Fns.hmacInitAny
   refine WP.seq (WP.mono (prologue_ok hp hz) fun s₁ k₁ => ?_)
   refine WP.seq (WP.mono (keyed_ok hp hz hF k₁) fun s₂ h₂ => ?_)
@@ -834,7 +836,7 @@ theorem correct : WP isa F.hmacInitAny s₀ fun s' =>
   have hr := hz.reach; have := end_le hz; have := layout (F := F)
   refine WP.mono (restore_ok F.L k₄.r10 (by simp only [Fns.L]; omega_arith) k₄.saved
     (by rw [k₄.wr]; exact sc_mem hp) (show 8 * F.W + 36 ≤ F.L8 by omega_arith) hp.nsc)
-    fun s' ⟨hm, _, _, hsp, hg⟩ => ⟨⟨fun r hr => hg r (Pbkdf2.Stream.Arm.preserved_saved r hr), by rw [hsp, k₄.sp]⟩,
+    fun s' ⟨hm, _, _, hsp, hg⟩ fp => ⟨⟨Pbkdf2.Stream.Arm.preserved_fp hg fp, by rw [hsp, k₄.sp]⟩,
       ?_⟩
   sig_post [anyScratchContract, Proof.Hmac.initScratchSig, Spec.Hmac.initPost, Arm.abi, Arm.argRegs,
     Arm.reduceClassify, Arm.Loc.val]
@@ -1173,10 +1175,11 @@ theorem pub_of {S : Spec.Hmac.StreamingHash} {W : Nat} {s₁ s₂ : State}
 /-- `initAny` is verified against `anyScratchContract`, given the taint
 checks and a state satisfying it. -/
 theorem verified (hF : FnsOK F) (hc : AnyChecks F) {S : Spec.Hmac.StreamingHash} {W : Nat} (hS : hF.hH.SH = S)
-    (hW : F.W + F.H.S = W) (hsat : ∃ s, (anyScratchContract S W).pre s) :
+    (hW : F.W + F.H.S = W) (hsat : ∃ s, (anyScratchContract S W).pre s)
+    (hfp : noFp F.hmacInitAny = true := by lit_decide) :
     Verified Arm.target F.hmacInitAny (anyScratchContract S W) := by
   subst hS hW
-  exact ⟨fun s hs => correct (pre_of hF hs) hF.sizes hF,
+  exact ⟨fun s hs => correct (pre_of hF hs) hF.sizes hF hfp,
     fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂ =>
       (ct (hF := hF) (pre_of hF h₁) (pre_of hF h₂) (pub_of hpub) hc _ _ _ _ _ _ ⟨rfl, rfl⟩ e₁ e₂).1, hsat⟩
 

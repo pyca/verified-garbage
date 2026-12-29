@@ -108,11 +108,11 @@ def vRate : Nat := 532
 def vPtr : Nat := 536
 def vLeft : Nat := 540
 
-/-- Our caller's `r8`–`r11`, which `enter` and the rounds change, and where
+/-- Our caller's `r8`–`r10`, which `enter` and the rounds change, and where
 they are saved in `scratch`. -/
-def savedHi : List (Reg × Nat) := [(.r8, 544), (.r9, 548), (.r10, 552), (.r11, 556)]
+def savedHi : List (Reg × Nat) := [(.r8, 544), (.r9, 548), (.r10, 552)]
 
-/-- Before `enter`: save `r8`–`r11` and the variables. -/
+/-- Before `enter`: save `r8`–`r10` and the variables. -/
 def bulkSave : List Instr :=
   savedHi.map (fun (r, d) => .str r .r1 d) ++ [.str .r4 .r1 vRate, .str .r6 .r1 vPtr, .str .r7 .r1 vLeft]
 
@@ -126,7 +126,7 @@ def bulkStore : List Instr :=
   [.dp .sub .lr .lr (.reg .r10), .str .r9 .r1 vPtr, .str .r10 .r1 vRate, .str .lr .r1 vLeft]
 
 /-- After `leave`: the variables in their registers, at the start of a
-block, and our caller's `r8`–`r11`. -/
+block, and our caller's `r8`–`r10`. -/
 def bulkRestore : List Instr :=
   ([.ldr .r4 .r1 vRate, .ldr .r6 .r1 vPtr, .ldr .r7 .r1 vLeft, .mov .r5 (.imm 0)] : List Instr) ++
     savedHi.map fun (r, d) => .ldr r .r1 d

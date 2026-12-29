@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 public import VerifiedGarbage.Proof.MdStream.Arm.Common
 import all Init.Data.Nat.Bitwise.Basic
 import VerifiedGarbage.Proof.Sha256.Stream
@@ -788,7 +789,7 @@ theorem prologue_ok (hd : Dims P) {s₀ : State} (hp : Pre P s₀) :
   · intro p hp'
     rw [mm, m₂, u₁.mem, h12, saveMem_saved hd _ _ _ p hp', u₁.other _ (Ne.symm ?_)]
     simp only [saved, List.mem_cons, List.not_mem_nil, or_false] at hp'
-    rcases hp' with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> dsimp only <;> decide
+    rcases hp' with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> dsimp only <;> decide
   · rw [f₇.gpr, u₆.other _ (by decide), u₅.other _ (by decide), u₄.gpr, u₃.other _ (by decide), g₂,
       u₁.other _ (by decide), andB hd, Nat.add_zero, cnt_mod hd]
   · intro iv m hm
@@ -800,17 +801,19 @@ theorem prologue_ok (hd : Dims P) {s₀ : State} (hp : Pre P s₀) :
     simpa using this
 
 theorem epilogue_ok (hd : Dims P) {s₀ : State} (hp : Pre P s₀) {s : State} (hI : Inv H s₀ (len s₀) s) :
-    WP isa (.block (restore P)) s fun s' => abiPreserved s₀ s' ∧ (updK H).post s₀ s' := by
+    WP isa (.block (restore P)) s fun s' => s'.gpr .r11 = s₀.gpr .r11 →
+      abiPreserved s₀ s' ∧ (updK H).post s₀ s' := by
   have hd_so := hd.so
   refine restore_ok hd hI.r3 hp.scr_fit
     (fun d hd₁ hd₂ => ⟨scR P s₀, by simp [hI.rd, hI.wr, hp.wr], contains_offset (by omega_using [hd₂]) (by omega_using [hd_so, hd₂])⟩) s₀.gpr
-    hI.saved fun s' hs _ hmem _ _ hsp => ⟨⟨preserved_of hs, by rw [hsp, hI.sp]⟩, fun iv m hr hc => ?_⟩
+    hI.saved fun s' hs _ hmem _ _ hsp => fun fp => ⟨⟨preserved_of hs fp, by rw [hsp, hI.sp]⟩, fun iv m hr hc => ?_⟩
   have := hI.repr iv m ⟨hr, hc⟩
   rwa [List.take_of_length_le (Nat.le_of_eq (D_length _)), ← hmem] at this
 
-theorem correct (hd : Dims P) {name : String} {code : Prog isa} (hf : CalleeOk H code) {s₀ : State}
-    (hp : Pre P s₀) :
+theorem correct (hd : Dims P) {name : String} {code : Prog isa} (hf : CalleeOk H code)
+    (hfp : noFp (update P name code) = true) {s₀ : State} (hp : Pre P s₀) :
     WP isa (update P name code) s₀ fun s' => abiPreserved s₀ s' ∧ (updK H).post s₀ s' := by
+  refine WP.of_fp hfp ?_
   obtain hlen := len_lt s₀
   rw [update_eq]
   refine WP.seq (WP.mono (prologue_ok (H := H) hd hp) fun s₁ ⟨hI, hz⟩ => ?_)
@@ -901,12 +904,13 @@ def sat (P : Params) : State where
 /-- `update` is verified, given that it is constant time (which the taint
 analysis proves of each hash function's code). -/
 theorem verified {P : Params} {H : Md P.B P.N P.L} (hd : Dims P) {name : String} {code : Prog isa}
-    (hf : CalleeOk H code) (hct : ConstantTime isa (updK H).pre (updK H).pub (update P name code)) :
+    (hf : CalleeOk H code) (hct : ConstantTime isa (updK H).pre (updK H).pub (update P name code))
+    (hfp : noFp (update P name code) = true := by lit_decide) :
     Verified Arm.target (update P name code) (updK H) := by
   have hBle := hd.le
   obtain hd_N := hd.N; have hd_so := hd.so
   refine ⟨fun s hs => ?_, hct, ?_⟩
-  · obtain ⟨t, s', he, h⟩ := correct hd hf (pre_of hs)
+  · obtain ⟨t, s', he, h⟩ := correct hd hf hfp (pre_of hs)
     exact ⟨t, s', he, h⟩
   · have e : ∀ k, stackArg (sat P) k = 0 := fun k => by
       simp [stackArg, sat, Mem.readW, Mem.read]

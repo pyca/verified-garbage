@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 public import VerifiedGarbage.Proof.Pbkdf2.Md.Arm.Hash
 import VerifiedGarbage.Proof.Pbkdf2.MdKeys
 public import VerifiedGarbage.Proof.Pbkdf2.Stream.Arm.Common
@@ -39,7 +40,7 @@ open VG.Impl.Pbkdf2.Md.Arm (Hash copyW padFrom constW lenWords)
 open VG.Impl.Pbkdf2.Stream.Arm (scrAt)
 open VG.Proof.Pbkdf2.Md.Arm
 open VG.Proof.MdStream (Md)
-open VG.Proof.Pbkdf2.Stream.Arm (finG below count SavedRegs saveR savedRegs preserved_saved FinArgs fin_frame
+open VG.Proof.Pbkdf2.Stream.Arm (finG below count SavedRegs saveR savedRegs preserved_fp FinArgs fin_frame
   After below_eq)
 open VG.Proof.MdStream.Arm (Upd wp_mov wp_ldrSp op2_reg)
 open VG.Spec.Sha256 (bytesAt)
@@ -271,7 +272,7 @@ theorem pro_ok : WP isa (.block H.finPrologue) s₀ fun s => KR H sc s₀ s ∧ 
     by rw [u₅.gpr, u₄.other _ (by decide), u₃.other _ (by decide), g₂, u₁.gpr]; rfl,
     hm ▸ sv₂.of_eq H.st fun r hr => u₁.other r (by
       simp only [savedRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide),
+      rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide),
     hm ▸ f₂'.sub fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
       exact ⟨scR sc s₀, by simp, save_sub hp⟩⟩,
@@ -572,7 +573,7 @@ theorem cmp_ok {md : Md H.B H.N H.L} (hf : CompOk md H.so H.compC) {s : State} (
 
 /-- The MAC to `out`, and our caller's registers back. -/
 theorem out_ok {md : Md H.B H.N H.L} (ho : OutOk md H.out) {s : State} (h : KR' H sc s₀ s) :
-    WP isa (.block H.finOut) s fun s' => abiPreserved s₀ s' ∧
+    WP isa (.block H.finOut) s fun s' => s'.gpr .r11 = s₀.gpr .r11 → abiPreserved s₀ s' ∧
       bytesAt s'.mem (State.addr (op s₀)) H.D = (md.digest (md.stateAt s.mem (hvA H s₀))).take H.D := by
   obtain hz_N64 := hz.N64; have hp_fits := hp.fits; have hz_DN := hz.DN; have hz_D4 := hz.D4; have hz_W := hz.W; have hp_nw := hp.nw; have hp_np := hp.np
   have hB := hz.B_range
@@ -586,13 +587,13 @@ theorem out_ok {md : Md H.B H.N H.L} (ho : OutOk md H.out) {s : State} (h : KR' 
   obtain fin : ∀ s₁ : State, s₁.gpr .r10 = scr s₀ → s₁.rd = s.rd → s₁.wr = s.wr → s₁.sp = s.sp →
       SavedRegs H.st (scr s₀) s₀ s₁.mem →
       bytesAt s₁.mem (State.addr (op s₀)) H.D = (md.digest (md.stateAt s.mem (hvA H s₀))).take H.D →
-      WP isa (.block H.st.restore) s₁ fun s' => abiPreserved s₀ s' ∧
+      WP isa (.block H.st.restore) s₁ fun s' => s'.gpr .r11 = s₀.gpr .r11 → abiPreserved s₀ s' ∧
         bytesAt s'.mem (State.addr (op s₀)) H.D = (md.digest (md.stateAt s.mem (hvA H s₀))).take H.D := by
     intro s₁ h11 hrd hwr hsp hsv hb
     obtain hfi := hp.fits; rw [buf_eq H] at hfi
     exact WP.mono (Pbkdf2.Stream.Arm.restore_ok H.st h11 hz.W hsv (by rw [hwr, h.wr, hp.wr]; simp) (L := 8 * sc)
-      (by omega_using [hfi]) hp.nw) fun s' ⟨hm, _, _, hsp', hg, _⟩ =>
-        ⟨⟨fun r hr => hg r (preserved_saved r hr), by rw [hsp', hsp, h.sp]⟩, by rw [hm]; exact hb⟩
+      (by omega_using [hfi]) hp.nw) fun s' ⟨hm, _, _, hsp', hg, _⟩ fp =>
+        ⟨⟨preserved_fp hg fp, by rw [hsp', hsp, h.sp]⟩, by rw [hm]; exact hb⟩
   obtain sdisj : ∀ {R : Region}, R ∈ [opR H s₀, ⟨blkA H s₀, H.N⟩] → (saveR H.st (scr s₀)).Disjoint R := by
     intro R hR
     obtain sd := save_disj hz hp
@@ -660,8 +661,10 @@ end
 
 /-! ## Correctness -/
 
-theorem correct {H : Hash} (hH : HashOK H) {sc : Nat} {s₀ : State} (hp : Pre H sc s₀) :
+theorem correct {H : Hash} (hH : HashOK H) {sc : Nat} {s₀ : State} (hp : Pre H sc s₀)
+    (hfp : noFp H.hmacFin = true) :
     WP isa H.hmacFin s₀ fun s' => abiPreserved s₀ s' ∧ (finG hH.SH sc).post s₀ s' := by
+  refine WP.of_fp hfp ?_
   have hz := hH.sizes
   obtain hz_N64 := hz.N64; have hz_DN := hz.DN; have hz_NL := hz.NL; have hp_fits := hp.fits
   have hB := hz.B_range
@@ -671,7 +674,8 @@ theorem correct {H : Hash} (hH : HashOK H) {sc : Nat} {s₀ : State} (hp : Pre H
     finCall_ok hH hp kt₁ a₁ fun s₂ k₂ _ d₂ => ?_))
   refine WP.seq (WP.mono (mid_ok hz hp hH.reloc hH.len k₂) fun s₃ ⟨k₃, _, st₃, b₃, p₃⟩ => ?_)
   refine WP.seq (cmp_ok hz hp hH.comp k₃ fun s₄ k₄ _ e₄ => ?_)
-  refine WP.mono (out_ok hz hp hH.out k₄) fun s' ⟨habi, hout⟩ => ⟨habi, ?_⟩
+  refine WP.mono (out_ok hz hp hH.out k₄) fun s' h fp => ⟨(h fp).1, ?_⟩
+  have hout := (h fp).2
   intro k0 text hk0 hlen hrI hcnt hrO
   obtain hk0' : k0.length = H.B := by rw [hk0, hH.hB]
   obtain hl0 : (xorPad k0 ipad ++ text).length = H.B + text.length := by
@@ -852,9 +856,10 @@ theorem pubEq_of {S : Spec.Hmac.StreamingHash} {W : Nat} {s₁ s₂ : State} (h 
 proof supports (`HashOK`), whose pieces of code the taint analysis accepts
 (`Checks`). -/
 theorem verified {H : Hash} (hH : HashOK H) (hc : Checks H) {sc : Nat} (hfit : H.st.buf + H.N + H.B ≤ 8 * sc)
-    (hsat : ∃ s, (finG hH.SH sc).pre s) :
+    (hsat : ∃ s, (finG hH.SH sc).pre s)
+    (hfp : noFp H.hmacFin = true := by lit_decide) :
     Verified Arm.target H.hmacFin (finG hH.SH sc) := by
-  refine ⟨fun s hs => correct hH (pre_of hH hs hfit), fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂ => ?_, hsat⟩
+  refine ⟨fun s hs => correct hH (pre_of hH hs hfit) hfp, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂ => ?_, hsat⟩
   exact (fin_ct hH hc (pre_of hH h₁ hfit) (pre_of hH h₂ hfit) (pubEq_of hpub) _ _ _ _ _ _ ⟨rfl, rfl⟩ e₁ e₂).1
 
 end VG.Proof.Pbkdf2.Md.Arm.Fin
@@ -1054,7 +1059,7 @@ open VG VG.Arm
 open VG.Impl.Pbkdf2.Md.Arm (Hash)
 open VG.Proof.Pbkdf2.Md.Arm
 open VG.Proof.MdStream (Md)
-open VG.Proof.Pbkdf2.Stream.Arm (initG below SavedRegs saveR savedRegs preserved_saved After below_eq covers_one
+open VG.Proof.Pbkdf2.Stream.Arm (initG below SavedRegs saveR savedRegs preserved_fp After below_eq covers_one
   init_call save_ok restore_ok)
 open VG.Proof.MdStream.Arm (Upd Fupd wp_mov wp_add wp_cmp wp_ldrSp op2_imm op2_reg cmp0)
 open VG.Proof.Hmac.Common (bytesAt_length xorPad_length)
@@ -1245,7 +1250,7 @@ theorem pro_ok : WP isa (.block H.initPrologue) s₀ fun s => KR H sc s₀ s ∧
       g₂, u₁.gpr]; rfl,
     hm ▸ sv₂.of_eq H.st fun r hr => u₁.other r (by
       simp only [savedRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide),
+      rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide),
     hm ▸ f₂'.sub fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
       exact ⟨scR sc s₀, by simp, save_sub hz hp⟩⟩,
@@ -1527,8 +1532,9 @@ theorem keep_repr {rs : List Region} {m m' : Mem} (hf : Frame rs m m') {p : Addr
   hH.md.repr_congr (by have hH_B_ge := hH.B_ge; omega_arith) (fun i hi => hf.bytes (R := ⟨p, H.N + H.B⟩) hd
     (by have hH_B_le := hH.B_le; have := hH.sizes.N64; show H.N + H.B ≤ 2 ^ 64; omega_arith) hi) hr
 
-theorem correct :
+theorem correct (hfp : noFp H.hmacInit = true) :
     WP isa H.hmacInit s₀ fun s' => abiPreserved s₀ s' ∧ (initG hH.SH sc).post s₀ s' := by
+  refine WP.of_fp hfp ?_
   have hz := hH.sizes
   obtain ⟨hb, hf, nw, hso, hW, hN, hN4, hB4, hB64, hB, ni, no, nk, hkl⟩ := bounds hz hp
   have hl := hH.link
@@ -1621,8 +1627,8 @@ theorem correct :
     (by rw [xorPad_length, ← xorPad_length _ ipad, hKl]) bO₈ (by rw [e₉, vO₈])
   -- The end.
   obtain hsc : ⟨State.addr (scr s₀), 8 * sc⟩ ∈ s₉.wr := by rw [k₉.wr, hp.wr]; simp
-  refine WP.mono (restore_ok H.st k₉.r10 hW k₉.saved hsc (by omega_arith) nw) fun s' ⟨hm, _, _, hsp, hg, _⟩ => ?_
-  refine ⟨⟨fun r hr => hg r (preserved_saved r hr), by rw [hsp, k₉.sp]⟩, ?_⟩
+  refine WP.mono (restore_ok H.st k₉.r10 hW k₉.saved hsc (by omega_arith) nw) fun s' ⟨hm, _, _, hsp, hg, _⟩ fp => ?_
+  refine ⟨⟨preserved_fp hg fp, by rw [hsp, k₉.sp]⟩, ?_⟩
   show hH.SH.Repr s'.mem (State.addr (inn s₀)) _ ∧ hH.SH.Repr s'.mem (State.addr (out s₀)) _
   rw [hm]
   exact ⟨hH.back _ _ _ rI₉, hH.back _ _ _ rO₉⟩
@@ -1825,9 +1831,10 @@ theorem pubEq_of {S : Spec.Hmac.StreamingHash} {W : Nat} {s₁ s₂ : State} (h 
 proof supports (`HashOK`), whose pieces of code the taint analysis accepts
 (`Checks`). -/
 theorem verified {H : Hash} (hH : HashOK H) (hc : Checks H) {sc : Nat} (hfit : H.st.buf ≤ 8 * sc)
-    (hsat : ∃ s, (initG hH.SH sc).pre s) :
+    (hsat : ∃ s, (initG hH.SH sc).pre s)
+    (hfp : noFp H.hmacInit = true := by lit_decide) :
     Verified Arm.target H.hmacInit (initG hH.SH sc) := by
-  refine ⟨fun s hs => correct hH (pre_of hH hs hfit), fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂ => ?_, hsat⟩
+  refine ⟨fun s hs => correct hH (pre_of hH hs hfit) hfp, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂ => ?_, hsat⟩
   exact (ct hH (pre_of hH h₁ hfit) (pre_of hH h₂ hfit) (pubEq_of hpub) hc _ _ _ _ _ _ ⟨rfl, rfl⟩ e₁ e₂).1
 
 end VG.Proof.Pbkdf2.Md.Arm.HmacInit

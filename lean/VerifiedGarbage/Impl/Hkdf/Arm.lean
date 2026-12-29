@@ -164,7 +164,7 @@ def extract (f : Fns) : Prog isa := .frame (.alloc xFr) (extractMain f) (.free x
 /-- Our caller's registers `expand` uses, and our return address, and where
 in its frame. -/
 def eSaved : List (Reg × Nat) :=
-  [(.r4, 0), (.r5, 4), (.r6, 8), (.r7, 12), (.r8, 16), (.r9, 20), (.r10, 24), (.r11, 28), (.lr, 32)]
+  [(.r4, 0), (.r5, 4), (.r6, 8), (.r7, 12), (.r8, 16), (.r9, 20), (.r10, 24), (.lr, 32)]
 
 /-! Where things are in `expand`'s frame: the saved registers, the counter
 `i` (a word, whose low byte `update` reads), the length of `T(i - 1)`,

@@ -178,9 +178,16 @@ open VG.Proof.Hmac.Generic.Common (InRegions.right' add_ofNat_add)
 variable (H : Hash)
 
 /-- The registers saved, in the order of their slots. -/
-abbrev savedRegs : List Reg := [.r4, .r5, .r6, .r7, .r8, .r9, .r11, .lr, .r10]
+abbrev savedRegs : List Reg := [.r4, .r5, .r6, .r7, .r8, .r9, .lr, .r10]
 
-theorem preserved_saved : ∀ r ∈ preserved, r ∈ savedRegs := by decide
+theorem preserved_saved : ∀ r ∈ preserved, r ∈ savedRegs ∨ r = .r11 := by decide
+
+/-- What a restore of `savedRegs` shows of the callee-saved registers, and
+`r11`, which nothing writes. -/
+theorem preserved_fp {f g : Reg → BitVec 32} (h : ∀ r ∈ savedRegs, f r = g r) (hfp : f .r11 = g .r11) :
+    ∀ r ∈ preserved, f r = g r := fun r hr => by
+  rcases preserved_saved r hr with hr | rfl
+  exacts [h r hr, hfp]
 
 /-- Where the registers are saved. -/
 abbrev saveR (scr : BitVec 32) : Region := ⟨State.addr scr + BitVec.ofNat 64 (8 * H.W), 36⟩
@@ -191,7 +198,7 @@ def SavedRegs (scr : BitVec 32) (s₀ : State) (m : Mem) : Prop :=
 
 theorem saved_mem {p : Reg × Nat} (hp : p ∈ H.saved) : 8 * H.W ≤ p.2 ∧ p.2 + 4 ≤ 8 * H.W + 36 := by
   simp only [Hash.saved, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp only <;> omega_nat
+  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp only <;> omega_nat
 
 theorem saved_pairwise : H.saved.Pairwise (fun p q => p.2 + 4 ≤ q.2 ∨ q.2 + 4 ≤ p.2) := by
   simp [Hash.saved]
@@ -290,16 +297,16 @@ theorem restoreList_ok {b : Reg} {rest : List Instr} (l : List (Reg × Nat)) :
 /-- The slots loaded before `r10`. -/
 def saved8 : List (Reg × Nat) :=
   [(.r4, 8 * H.W), (.r5, 8 * H.W + 4), (.r6, 8 * H.W + 8), (.r7, 8 * H.W + 12), (.r8, 8 * H.W + 16),
-    (.r9, 8 * H.W + 20), (.r11, 8 * H.W + 24), (.lr, 8 * H.W + 28)]
+    (.r9, 8 * H.W + 20), (.lr, 8 * H.W + 28)]
 
 theorem restore_eq :
     H.restore = (saved8 H).map (fun p => Instr.ldr p.1 .r10 p.2) ++ ([.ldr .r10 .r10 (8 * H.W + 32)] : List Instr) := rfl
 
-theorem saved8_fst : (saved8 H).map Prod.fst = [.r4, .r5, .r6, .r7, .r8, .r9, .r11, .lr] := rfl
+theorem saved8_fst : (saved8 H).map Prod.fst = [.r4, .r5, .r6, .r7, .r8, .r9, .lr] := rfl
 
 theorem saved8_sub {p : Reg × Nat} (hp : p ∈ saved8 H) : p ∈ H.saved := by
   simp only [saved8, Hash.saved, List.mem_cons, List.not_mem_nil, or_false] at hp ⊢
-  rcases hp with h | h | h | h | h | h | h | h <;> simp [h]
+  rcases hp with h | h | h | h | h | h | h <;> simp [h]
 
 /-- Loading them back, with `scratch` in `r10` (loaded last). -/
 theorem restore_ok {s : State} {scr : BitVec 32} {L : Nat} (h11 : s.gpr .r10 = scr) (hW : H.W ≤ 64)
@@ -317,7 +324,7 @@ theorem restore_ok {s : State} {scr : BitVec 32} {L : Nat} (h11 : s.gpr .r10 = s
   · have := saved_mem H (saved8_sub H hp)
     refine ⟨?_, by omega_nat, by rw [h11]; omega_nat, by rw [h11]; exact io rfl rfl (by omega_nat)⟩
     simp only [saved8, List.mem_cons, List.not_mem_nil, or_false] at hp
-    rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> (dsimp only; decide)
+    rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> (dsimp only; decide)
   have e11 : s₁.gpr .r10 = scr := by
     rw [ho _ (by rw [saved8_fst]; decide), h11]
   refine wp_ldr (by omega_nat) (addr_add (by rw [e11]; omega_nat)) (by rw [e11]; exact io hrd hwr (by omega_nat))
@@ -326,24 +333,23 @@ theorem restore_ok {s : State} {scr : BitVec 32} {L : Nat} (h11 : s.gpr .r10 = s
   · have hv : ∀ p ∈ saved8 H, s₂.gpr p.1 = s₀.gpr p.1 := fun p hp => by
       have h1 : p.1 ≠ .r10 := by
         simp only [saved8, List.mem_cons, List.not_mem_nil, or_false] at hp
-        rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> (dsimp only; decide)
+        rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> (dsimp only; decide)
       rw [u.other _ h1, hl p hp, h11, hs p (saved8_sub H hp)]
     simp only [savedRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact hv (.r4, 8 * H.W) (by simp [saved8])
     · exact hv (.r5, 8 * H.W + 4) (by simp [saved8])
     · exact hv (.r6, 8 * H.W + 8) (by simp [saved8])
     · exact hv (.r7, 8 * H.W + 12) (by simp [saved8])
     · exact hv (.r8, 8 * H.W + 16) (by simp [saved8])
     · exact hv (.r9, 8 * H.W + 20) (by simp [saved8])
-    · exact hv (.r11, 8 * H.W + 24) (by simp [saved8])
     · exact hv (.lr, 8 * H.W + 28) (by simp [saved8])
     · rw [u.gpr, e11, hm, hs (.r10, 8 * H.W + 32) (by simp [Hash.saved])]
   · simp only [savedRegs, List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-    rw [u.other r hr.2.2.2.2.2.2.2.2, ho r (by
+    rw [u.other r hr.2.2.2.2.2.2.2, ho r (by
       rw [saved8_fst]
       simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]; exact ⟨hr.1, hr.2.1, hr.2.2.1,
-        hr.2.2.2.1, hr.2.2.2.2.1, hr.2.2.2.2.2.1, hr.2.2.2.2.2.2.1, hr.2.2.2.2.2.2.2.1⟩)]
+        hr.2.2.2.1, hr.2.2.2.2.1, hr.2.2.2.2.2.1, hr.2.2.2.2.2.2.1⟩)]
 
 /-- The registers saved from a state that agrees on them. -/
 theorem SavedRegs.of_eq {scr : BitVec 32} {s₀ s₁ : State} {m : Mem} (h : SavedRegs H scr s₁ m)
@@ -351,7 +357,7 @@ theorem SavedRegs.of_eq {scr : BitVec 32} {s₀ s₁ : State} {m : Mem} (h : Sav
   rw [h p hp]
   refine he _ ?_
   simp only [Hash.saved, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp
+  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp
 
 /-! ## Odds and ends -/
 

@@ -365,16 +365,16 @@ theorem saved_bound (hd : Dims P) : ∀ p ∈ saved P, P.so ≤ p.2 ∧ p.2 + 4 
   have := hd.so
   intro p hp
   simp only [saved, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> dsimp only <;> omega_using []
+  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> dsimp only <;> omega_using []
 
 theorem saved_nodup (P : Params) : ((saved P).map Prod.fst).Nodup := by
   simp only [saved, List.map_cons, List.map_nil]; decide
 
 theorem saved_ne_r3 {p : Reg × Nat} (hp : p ∈ saved P) : p.1 ≠ .r3 := by
   simp only [saved, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> dsimp only <;> decide
+  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> dsimp only <;> decide
 
-/-- Saving `r4`–`r11` and `lr` with the scratch pointer in `b`. -/
+/-- Saving `r4`–`r10` and `lr` with the scratch pointer in `b`. -/
 theorem save_ok (hd : Dims P) {b : Reg} {rest : List Instr} {s : State} {Q : State → Prop}
     (hfit : (s.gpr b).toNat + (P.so + 48) ≤ 2 ^ 32)
     (hin : ∀ d, P.so ≤ d → d + 4 ≤ P.so + 36 → InRegions s.wr (State.addr (s.gpr b) + BitVec.ofNat 64 d) 4)
@@ -392,11 +392,11 @@ theorem saveMem_saved (hd : Dims P) (m : Mem) (B : Addr) (g : Reg → BitVec 32)
   have := hd.so
   intro p hp
   simp only [saved, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
   simp (disch := decide) only [saved, saveMem, Mem.readW_writeW_self32,
     readW_writeW_save_so this.2, readW_writeW_save_so_l this.2]
 
-/-- Restoring `r4`–`r11` and `lr` from the save area at `scratch`. -/
+/-- Restoring `r4`–`r10` and `lr` from the save area at `scratch`. -/
 theorem restore_ok (hd : Dims P) {s : State} {scr : BitVec 32} (h3 : s.gpr .r3 = scr)
     (hfit : scr.toNat + (P.so + 48) ≤ 2 ^ 32)
     (hin : ∀ d, P.so ≤ d → d + 4 ≤ P.so + 36 → InRegions (s.rd ++ s.wr) (State.addr scr + BitVec.ofNat 64 d) 4)
@@ -414,9 +414,10 @@ theorem restore_ok (hd : Dims P) {s : State} {scr : BitVec 32} (h3 : s.gpr .r3 =
     exact ⟨saved_ne_r3 hp, by omega_arith, by omega_using [hfit, this], hin _ this.1 this.2⟩
   · rw [ho p hp, h3, hsv p hp]
 
-/-- The callee-saved registers are the caller's again once `restore` has run. -/
-theorem preserved_of {s₀ s' : State} (hsv : ∀ p ∈ saved P, s'.gpr p.1 = s₀.gpr p.1) :
-    ∀ r ∈ preserved, s'.gpr r = s₀.gpr r := by
+/-- The callee-saved registers are the caller's again once `restore` has run, if
+nothing wrote `r11`. -/
+theorem preserved_of {s₀ s' : State} (hsv : ∀ p ∈ saved P, s'.gpr p.1 = s₀.gpr p.1)
+    (hfp : s'.gpr .r11 = s₀.gpr .r11) : ∀ r ∈ preserved, s'.gpr r = s₀.gpr r := by
   intro r hr
   simp only [preserved, List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -427,7 +428,7 @@ theorem preserved_of {s₀ s' : State} (hsv : ∀ p ∈ saved P, s'.gpr p.1 = s�
   · exact hsv (.r8, P.so + 16) (by simp [saved])
   · exact hsv (.r9, P.so + 20) (by simp [saved])
   · exact hsv (.r10, P.so + 24) (by simp [saved])
-  · exact hsv (.r11, P.so + 28) (by simp [saved])
+  · exact hfp
   · exact hsv (.lr, P.so + 32) (by simp [saved])
 
 end
