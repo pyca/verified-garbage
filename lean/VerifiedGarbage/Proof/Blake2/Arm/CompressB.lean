@@ -670,20 +670,12 @@ theorem common_zero {s₀ : State} (hp : Pre s₀) {s₁ : State} (hm : s₁.mem
     rcases hp' with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
     simp (config := {decide := true}) only [setupMem, setupWrites, List.foldl, Mem.readW_writeW_self32,
       readW_writeW_SA hp]
-  · simp (config := {decide := true}) only [setupMem, setupWrites, List.foldl, Mem.readW_writeW_self32,
+  all_goals simp (config := {decide := true}) only [setupMem, setupWrites, List.foldl, Mem.readW_writeW_self32,
       readW_writeW_SA hp]
-    show tArm s₀ = _
+  · show tArm s₀ = _
     rw [Nat.add_zero, BitVec.ofNat_toNat, BitVec.setWidth_eq]
-  · simp (config := {decide := true}) only [setupMem, setupWrites, List.foldl, Mem.readW_writeW_self32,
-      readW_writeW_SA hp]
-    rw [Nat.zero_mul, Nat.add_zero, Nat.div_eq_of_lt ht]; rfl
-  · simp (config := {decide := true}) only [setupMem, setupWrites, List.foldl, Mem.readW_writeW_self32,
-      readW_writeW_SA hp]
-  · simp (config := {decide := true}) only [setupMem, setupWrites, List.foldl, Mem.readW_writeW_self32,
-      readW_writeW_SA hp]
-    exact flag_eq _
-  · simp (config := {decide := true}) only [setupMem, setupWrites, List.foldl, Mem.readW_writeW_self32,
-      readW_writeW_SA hp]
+  · rw [Nat.zero_mul, Nat.add_zero, Nat.div_eq_of_lt ht]; rfl
+  · exact flag_eq _
 
 theorem cnt_zero {s₀ : State} (hp : Pre s₀) :
     (setupMem s₀).readW (A (scp s₀) cntOff) 32 = s₀.gpr .r2 := by
