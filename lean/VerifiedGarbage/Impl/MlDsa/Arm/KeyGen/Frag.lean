@@ -11,7 +11,7 @@ functions, on buffers in their working space `scratch` and their arguments.
 Like ML-KEM's top-level functions (`Impl/MlKem/Arm/Top.lean`, whose sponge
 routine `hash` and byte copy `copy` they use), they keep `scratch` in `r7`
 and their other arguments in `r4`, `r5` and `r6`, the AND of the results so
-far in `r9`, and save our caller's `r4`–`r11` and `lr` in `scratch` (at
+far in `r9`, and save our caller's `r4`–`r10` and `lr` in `scratch` (at
 840, `oSave`): all callee-saved registers, which the functions they call
 preserve.
 
@@ -93,7 +93,7 @@ def sampled (call : Prog isa) (a : Ptr) : Prog isa :=
 
 /-! ## Entry and exit -/
 
-/-- Our caller's `r4`–`r11` and `lr` saved in `scratch` (in `r3`), the
+/-- Our caller's `r4`–`r10` and `lr` saved in `scratch` (in `r3`), the
 arguments moved to `r4`–`r7`, and `r9 ← 1`. -/
 def pro : List Instr :=
   Impl.MlKem.Arm.saveRegs .r3 Impl.MlKem.Arm.oSave ++

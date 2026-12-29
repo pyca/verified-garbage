@@ -12,7 +12,6 @@ vg_mlkem1024_keygen_body:
 	str r8, [r3, #856]
 	str r9, [r3, #860]
 	str r10, [r3, #864]
-	str r11, [r3, #868]
 	str lr, [r3, #872]
 	mov r4, r0
 	mov r8, r1
@@ -263,7 +262,6 @@ vg_mlkem1024_keygen_body:
 	ldr r8, [r3, #856]
 	ldr r9, [r3, #860]
 	ldr r10, [r3, #864]
-	ldr r11, [r3, #868]
 	ldr lr, [r3, #872]
 	bx lr
 	.p2align 6

@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.Arm.SavedFp
 public import VerifiedGarbage.Proof.MlKem.Arm.Sample
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.Arm.Contract
@@ -381,7 +382,7 @@ theorem setup_ok {s₀ : State} (hp : Pre s₀) :
 
 theorem restore_ok {s₀ : State} (hp : Pre s₀) {m₁ : Mem} (hm : Setup s₀ m₁) {s : State}
     (h : Inv s₀ m₁ 128 s) :
-    WP isa (.block (restoreRegs .r3 0 ++ ([.ldr .lr .r3 32] : List Instr))) s fun s' => (∀ r ∈ preserved, s'.gpr r = s₀.gpr r) ∧
+    WP isa (.block (restoreRegs .r3 0 ++ ([.ldr .lr .r3 32] : List Instr))) s fun s' => (∀ r ∈ preserved, r ≠ .r11 → s'.gpr r = s₀.gpr r) ∧
       s'.sp = s₀.sp ∧ PolyIs s'.mem (H s₀) (Spec.MlKem.add (ap s₀) (multiplyNTTs (fp s₀) (gp s₀))) := by
   have fS := hp.fitS
   obtain hS : (S s₀).toNat + 1024 ≤ 2 ^ 64 := addr_fit _ (by decide)
@@ -419,10 +420,10 @@ theorem restore_ok {s₀ : State} (hp : Pre s₀) {m₁ : Mem} (hm : Setup s₀ 
       runStep_some, runBlock_nil, ea, vlr]
     exact ⟨_, rfl, rfl⟩) fun s' e' => ?_
   subst e'
-  refine ⟨fun r hr => ?_, h₂.sp.trans h.sp, ?_⟩
+  refine ⟨fun r hr hf => ?_, h₂.sp.trans h.sp, ?_⟩
   · by_cases e : r = .lr
     · subst e; exact VG.Arm.RegUpd.gpr_setReg_self _ _ _
-    · obtain ⟨i, hi, rfl⟩ := (by decide : ∀ r ∈ preserved, r ≠ .lr → ∃ i < 8, savedRegs.getD i .r4 = r) r hr e
+    · obtain ⟨i, hi, rfl⟩ := (by decide : ∀ r ∈ preserved, r ≠ .lr → r ≠ .r11 → ∃ i < 7, savedRegs.getD i .r4 = r) r hr e hf
       exact (ite_eq_right e).trans (h₂.loaded i hi)
   show PolyIs s₂.mem _ _; rw [h₂.mem]
   exact polyIs_of_coeffAt fun j hj => by
@@ -431,6 +432,7 @@ theorem restore_ok {s₀ : State} (hp : Pre s₀) {m₁ : Mem} (hm : Setup s₀ 
 theorem correct {s₀ : State} (hp : Pre s₀) :
     WP isa multiplyAddNTTs s₀ fun s => (∀ r ∈ preserved, s.gpr r = s₀.gpr r) ∧ s.sp = s₀.sp ∧
       PolyIs s.mem (H s₀) (Spec.MlKem.add (ap s₀) (Spec.MlKem.multiplyNTTs (fp s₀) (gp s₀))) := by
+  refine WP.preserved_fp (show noFp multiplyAddNTTs = true by lit_decide) ?_
   refine WP.seq (WP.mono (setup_ok hp) fun s₁ ⟨hm, h₁⟩ => WP.seq ?_)
   exact wp_loop_ne (Inv s₀ s₁.mem) (N := 128) (by decide) (fun i hi s h => step hp hm hi h)
     (fun s h => restore_ok hp hm h) h₁

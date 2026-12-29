@@ -544,7 +544,7 @@ shared contract implies), the layout of the function's buffers (`sk`, `mu`,
 `rnd` read, in `r4`, `r5`, `r6`; `scratch` and `sig` written, in `r7` and
 `r8`), what holds of the state throughout (`Top`: the permissions and the
 stack pointer of entry, the pointers in their registers, and the caller's
-`r4`–`r11` and `lr` saved in `scratch`), the prologue (`pro_ok`), the return
+`r4`–`r10` and `lr` saved in `scratch`), the prologue (`pro_ok`), the return
 (`topEnd_ok`), branches on `r9` (`ifOkElse_ok`, `ifOkElse_tr`) and sequences
 of pieces indexed by a number (`seqR_ok`, `seqR_tr`).
 -/
@@ -749,7 +749,7 @@ theorem pro_ok {p : Params} {D : Nat} {σ : State} (hp : (signK p D).pre σ) :
   have o1 : oSV + 32 < 4096 := by decide
   run_block [i872, o1]
   have g : ∀ r, r ≠ .r12 → s₂.gpr r = σ.gpr r := fun r hr' => by rw [h₂.gpr, hr r hr']
-  have hne : ∀ i < 8, Impl.MlKem.Arm.savedRegs.getD i Reg.r4 ≠ Reg.r12 := by decide
+  have hne : ∀ i < 7, Impl.MlKem.Arm.savedRegs.getD i Reg.r4 ≠ Reg.r12 := by decide
   rw [e872]
   refine ⟨⟨by simp [h₂.rd, hrd₁], by simp [h₂.wr, hwr₁], by simp [h₂.sp, hsp₁], fun r hr => ?_, fun i hi => ?_, ?_⟩,
     ?_⟩
@@ -776,7 +776,7 @@ theorem pro_ok {p : Params} {D : Nat} {σ : State} (hp : (signK p D).pre σ) :
 theorem topEnd_ok {σ s : State} (h : Top σ s) (hin : InRegions (s.rd ++ s.wr) (pa s (sc oSV)) 36)
     (hfit : (s.gpr .r7).toNat + 876 ≤ 2 ^ 32) :
     WP isa (.block (Impl.MlKem.Arm.topEnd .r9)) s fun s' => s'.gpr .r0 = s.gpr .r9 ∧
-      (∀ r ∈ preserved, s'.gpr r = σ.gpr r) ∧ s'.mem = s.mem ∧ s'.sp = s.sp := by
+      (∀ r ∈ preserved, r ≠ .r11 → s'.gpr r = σ.gpr r) ∧ s'.mem = s.mem ∧ s'.sp = s.sp := by
   rw [Impl.MlKem.Arm.topEnd, List.append_assoc, WP.block_append_iff]
   have hk : WP isa (.block [.mov .r0 (.reg .r9), .mov .r3 (.reg .r7)]) s fun s' =>
       s'.gpr .r0 = s.gpr .r9 ∧ s'.gpr .r3 = s.gpr .r7 ∧ s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
@@ -803,13 +803,13 @@ theorem topEnd_ok {σ s : State} (h : Top σ s) (hin : InRegions (s.rd ++ s.wr) 
       (∀ r, r ≠ .lr → s'.gpr r = s₂.gpr r) ∧ s'.mem = s₂.mem ∧ s'.sp = s₂.sp := by
     run_block [i12, ho, and_self, and_true]
     exact ⟨trivial, fun r hr => by simp [hr]⟩
-  refine WP.mono hl fun s' ⟨lr, rr, m, sp⟩ => ⟨?_, fun r hr => ?_, ?_, ?_⟩
+  refine WP.mono hl fun s' ⟨lr, rr, m, sp⟩ => ⟨?_, fun r hr hf => ?_, ?_, ?_⟩
   · rw [rr .r0 (by decide), h₂.other .r0 (by decide), r0]
   · by_cases e : r = .lr
     · subst e
       rw [lr, e872, h₂.mem, m₁]; exact h.savlr
-    · have hs : ∀ r ∈ preserved, r ≠ .lr → ∃ i < 8, Impl.MlKem.Arm.savedRegs.getD i .r4 = r := by decide
-      obtain ⟨i, hi, rfl⟩ := hs r hr e
+    · have hs : ∀ r ∈ preserved, r ≠ .lr → r ≠ .r11 → ∃ i < 7, Impl.MlKem.Arm.savedRegs.getD i .r4 = r := by decide
+      obtain ⟨i, hi, rfl⟩ := hs r hr e hf
       rw [rr _ e]; exact h₂.loaded i hi
   · rw [m, h₂.mem, m₁]
   · rw [sp, h₂.sp, sp₁]

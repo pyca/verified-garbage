@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.Arm.SavedFp
 public import VerifiedGarbage.Proof.MlDsa.Arm.Sign.PhaseDCT
 import VerifiedGarbage.Proof.MlDsa.Arm.Sign.PhaseCCT
 public import VerifiedGarbage.Proof.MlDsa.Arm.Sign.PhaseKCT
@@ -993,8 +994,8 @@ theorem entry_st {p : Params} {D : Nat} (h3 : Ok3 p) {σ s : State}
     entry_bytes hf d4 (by omega_using []) (ht.regs .r5 (by decide)),
     entry_bytes hf d6 (by omega_using []) (ht.regs .r6 (by decide))⟩
 
-theorem sign_correct {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params} (h3 : Ok3 p) (σ : State)
-    (hpre : (signK p D).pre σ) :
+theorem sign_correct {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params} (h3 : Ok3 p)
+    (hfp : noFp (Impl.MlDsa.Arm.Sign.core P p) = true) (σ : State) (hpre : (signK p D).pre σ) :
     ∃ t s', Exec isa (Impl.MlDsa.Arm.Sign.core P p) σ t s' ∧ abiPreserved σ s' ∧ (signK p D).post σ s' := by
   have hc := allChk_ok h3
   simp only [allChk, Bool.and_eq_true] at hc
@@ -1004,6 +1005,7 @@ theorem sign_correct {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params} (h3 :
   obtain ⟨⟨⟨⟨⟨⟨st0, -⟩, -⟩, -⟩, -⟩, hsv⟩, hsz⟩ := hf'
   have main : WP isa (Impl.MlDsa.Arm.Sign.core P p) σ fun s₅ => (∀ r ∈ preserved, s₅.gpr r = σ.gpr r) ∧
       s₅.sp = σ.sp ∧ ∃ s₄, FS p D σ s₄ ∧ s₅.gpr .r0 = s₄.gpr .r9 ∧ s₅.mem = s₄.mem := by
+    refine WP.preserved_fp hfp ?_
     unfold Impl.MlDsa.Arm.Sign.core
     refine WP.seq (WP.block_append_iff.mpr (WP.mono (pro_ok hpre) fun s₁ ⟨h₁, hf₁⟩ =>
       WP.mono (flag_ok hpre (entry_st h3 hpre h₁ hf₁) st0) fun s₂ h₂ => ?_))

@@ -328,7 +328,7 @@ theorem verifySha2_verified {f : Impl.SlhDsa.Arm.Shake.Fns} (g : Impl.SlhDsa.Arm
         (fun _ _ hK hsl e c r => hashDMid_ok hK hsl (e ▸ h4) c r) (hashD2_ct hK₁ hK₂ hS.pub hS.sl h4))
     (VerifyTop.vg_implies set4)
   obtain ⟨t, s', e, hq⟩ := VerifyTop.verifyWith_wp hp.vp (fun σ s hK h4 hsl hs =>
-    VerifyTop.bodyWith_ok hp hd g hF hK hsl hs fun _ c r => hashDMid_ok hK hsl h4 c r) h
+    VerifyTop.bodyWith_ok hp hd g hF hK hsl hs (by lit_decide) fun _ c r => hashDMid_ok hK hsl h4 c r) h
   exact ⟨t, s', e, hq.1, hq.2⟩
 
 /-! ## The frames -/

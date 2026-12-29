@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.Arm.SavedFp
 public import VerifiedGarbage.Impl.MlDsa.Arm.KeyGen.Inst
 public import VerifiedGarbage.Proof.MlDsa.Arm.KeyGen.Samp
 import VerifiedGarbage.Proof.MlDsa.Arm.Sample.RejNttCT
@@ -454,8 +455,9 @@ sampled 256 coefficients, and those stored. -/
 theorem correct {σ : State} (hp : SpOk (spOf σ) σ) (hη : etaOf σ = 2 ∨ etaOf σ = 4) :
     WP isa rejBounded σ fun s' => abiPreserved σ s' ∧
       s'.gpr .r0 = (if (Lf (etaOf σ) (X σ) 544).length = 256 then 1 else 0) ∧
-      Stored s'.mem (spOf σ).A (Lf (etaOf σ) (X σ) 544) :=
-  WP.seq (WP.mono (pro_ok hp) fun _ h1 =>
+      Stored s'.mem (spOf σ).A (Lf (etaOf σ) (X σ) 544) := by
+  refine WP.abi_fp (show noFp rejBounded = true by lit_decide) ?_
+  exact WP.seq (WP.mono (pro_ok hp) fun _ h1 =>
     WP.seq (WP.mono (pass_ok hp hη (.inl rfl) h1) fun _ h2 =>
       WP.seq (WP.mono (test_ok h2) fun _ h3 =>
         WP.seq (WP.mono (retry_ok hp hη h3) fun _ h4 =>
@@ -986,7 +988,7 @@ theorem trHash_piece {p : Params} (hF : PFacts p) {STK : Nat} :
 
 theorem epi_ok {p : Params} (hF : PFacts p) {STK : Nat} {σ s : State} (h : KFin p STK σ s) :
     WP isa (.block (topEnd .r9)) s fun s' =>
-      Arm.target.abiPreserved σ s' ∧ (Spec.MlDsa.keyGenContract p Arm.abi STK).post σ s' := by
+      restPreserved σ s' ∧ (Spec.MlDsa.keyGenContract p Arm.abi STK).post σ s' := by
   obtain ⟨A, S, R, h, htr⟩ := h
   have hs := h.kc.site
   have e0 : ∀ o, (hashLay (lay p STK σ) s fun _ => true).A 0 o = (lay p STK σ).A 0 o := fun o => by
@@ -1009,7 +1011,7 @@ theorem ktaint7 {p : Params} {STK : Nat} {c : Prog isa} {hc : VG.Taint.Hint VG.A
 
 theorem epi_piece {p : Params} (hF : PFacts p) {STK : Nat} :
     KPiece p STK (KFin p STK)
-      (fun σ s => Arm.target.abiPreserved σ s ∧ (Spec.MlDsa.keyGenContract p Arm.abi STK).post σ s)
+      (fun σ s => restPreserved σ s ∧ (Spec.MlDsa.keyGenContract p Arm.abi STK).post σ s)
       (.block (topEnd .r9)) :=
   ⟨fun _ _ _ h => epi_ok hF h, rel_of (ktaint7 (by native_taint_decide))
     fun _ _ _ _ _ _ pub ⟨_, _, _, h₁, _⟩ ⟨_, _, _, h₂, _⟩ => kc_two pub h₁.kc h₂.kc⟩
@@ -1038,7 +1040,7 @@ theorem rest_piece :
 
 theorem keyGen_piece :
     KPiece p STK (fun σ s => s = σ)
-      (fun σ s => Arm.target.abiPreserved σ s ∧ (Spec.MlDsa.keyGenContract p Arm.abi STK).post σ s)
+      (fun σ s => restPreserved σ s ∧ (Spec.MlDsa.keyGenContract p Arm.abi STK).post σ s)
       (keyGen P p) :=
   (pro_piece hF (by omega_arith)).seq ((seeds_piece hF).seq ((sampS_piece hP hF hS).seq
     ((rest_piece hP hF hS).seq (epi_piece hF))))
@@ -1069,13 +1071,14 @@ open VG.Impl.MlDsa.Arm.KeyGen (Prims keyGen)
 40 bytes of stack (a frame size of the model, which a function that returns
 without secret residue wipes: `Impl.Scrub.Arm.scrubAll`), for any verified
 implementations `P` of the primitives it calls with at most 28 bytes of
-stack. -/
+stack that leave `r11` alone. -/
 theorem keyGen_verified {P : Prims} (hP : PrimsOk P 28) (p : Spec.MlDsa.Params)
-    (hp : p = Spec.MlDsa.mlDsa44 ∨ p = Spec.MlDsa.mlDsa65 ∨ p = Spec.MlDsa.mlDsa87) :
+    (hp : p = Spec.MlDsa.mlDsa44 ∨ p = Spec.MlDsa.mlDsa65 ∨ p = Spec.MlDsa.mlDsa87)
+    (hfp : noFp (keyGen P p) = true) :
     Verified Arm.target (keyGen P p) (Spec.MlDsa.keyGenContract p Arm.abi 40) := by
   have hF := pfacts hp
   have hk := keyGen_piece hP hF (STK := 40) (by decide)
-  refine ⟨fun s hs => hk.ok s s (pre_of (n := 39) hs) rfl, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂ => ?_, ?_⟩
+  refine ⟨fun s hs => WP.abi_fp hfp (hk.ok s s (pre_of (n := 39) hs) rfl), fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂ => ?_, ?_⟩
   · sig_pub [Spec.MlDsa.keyGenContract, Spec.MlDsa.keyGenSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
       Arm.Loc.val] at hpub
     obtain ⟨hsp, hl, h0, h1, h2, h3⟩ := hpub

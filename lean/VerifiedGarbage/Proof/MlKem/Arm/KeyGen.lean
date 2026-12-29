@@ -199,7 +199,7 @@ theorem setup_ok {K : KemLay} {s₀ : State} (hp : Pre K s₀) :
   obtain e3 : encodable (BitVec.ofNat 32 K.k) = true := by kenc
   run_block [i872, i1152, o1, o2, e3]
   have eS : (lay s₀ K).A 0 840 = State.addr (s₀.gpr .r3) + BitVec.ofNat 64 840 := rfl
-  obtain ne1 : ∀ i < 8, ∀ (m : Mem) (v : BitVec 32), (m.writeW ((lay s₀ K).A 0 872) v).readW
+  obtain ne1 : ∀ i < 7, ∀ (m : Mem) (v : BitVec 32), (m.writeW ((lay s₀ K).A 0 872) v).readW
       ((lay s₀ K).A 0 840 + BitVec.ofNat 64 (4 * i)) 32 = m.readW ((lay s₀ K).A 0 840 + BitVec.ofNat 64 (4 * i)) 32 :=
     fun i hi m v => Mem.readW_writeW_sep
       (by rw [Offset.add_ofNat_add_ofNat]; exact Offset.sep _ (by omega_using [hi]) (by omega_using [hi]) (by omega_using [])) (by decide)
@@ -778,7 +778,7 @@ theorem tail_ok {K : KemLay} {s₀ s : State} (hp : Pre K s₀) (h : KS K s₀ K
     WP isa (.seq (copy .r7 oSeed .r8 (384 * K.k) 32) <| .seq (copy .r8 0 .r6 (384 * K.k) K.ekLen) <|
       .seq (hash 136 0x06 [⟨.r8, 0, K.ekLen⟩] [⟨.r6, 768 * K.k + 32, 32⟩]) <|
       .seq (copy .r4 32 .r6 (768 * K.k + 64) 32) (.block (topEnd .r5))) s
-      fun s' => (∀ r ∈ preserved, s'.gpr r = s₀.gpr r) ∧ s'.sp = s₀.sp ∧
+      fun s' => (∀ r ∈ preserved, r ≠ .r11 → s'.gpr r = s₀.gpr r) ∧ s'.sp = s₀.sp ∧
         s'.gpr .r0 = (if okK K s₀ K.k then 1 else 0) ∧ bytesAt s'.mem (State.addr (pEk s₀)) K.ekLen = EK K s₀ ∧
         bytesAt s'.mem (State.addr (pDk s₀)) K.dkLen = DK K s₀ := by
   obtain hL := lay_ok hp
@@ -850,7 +850,7 @@ theorem tail_ok {K : KemLay} {s₀ s : State} (hp : Pre K s₀) (h : KS K s₀ K
 /-! ## The whole function -/
 
 theorem correct {K : KemLay} {s₀ : State} (hp : Pre K s₀) :
-    WP isa K.keygen s₀ fun s => (∀ r ∈ preserved, s.gpr r = s₀.gpr r) ∧ s.sp = s₀.sp ∧
+    WP isa K.keygen s₀ fun s => (∀ r ∈ preserved, r ≠ .r11 → s.gpr r = s₀.gpr r) ∧ s.sp = s₀.sp ∧
       s.gpr .r0 = (if okK K s₀ K.k then 1 else 0) ∧ bytesAt s.mem (State.addr (pEk s₀)) K.ekLen = EK K s₀ ∧
       bytesAt s.mem (State.addr (pDk s₀)) K.dkLen = DK K s₀ := by
   have hK := hp.wf

@@ -255,12 +255,12 @@ theorem setup_ok {K : KemLay} {s₀ s₁ : State} (hp : Pre K s₀) (h12 : s₁.
     rw [e872, h₂.wr]; exact wS (by omega_using [scr])
   obtain o1 : oSave + 32 < 4096 := by decide
   run_block [i872, o1]
-  obtain ne1 : ∀ i < 8, ∀ (m : Mem) (v : BitVec 32), (m.writeW ((lay s₀ K).A 0 872) v).readW
+  obtain ne1 : ∀ i < 7, ∀ (m : Mem) (v : BitVec 32), (m.writeW ((lay s₀ K).A 0 872) v).readW
       ((lay s₀ K).A 0 840 + BitVec.ofNat 64 (4 * i)) 32 = m.readW ((lay s₀ K).A 0 840 + BitVec.ofNat 64 (4 * i)) 32 :=
     fun i hi m v => Mem.readW_writeW_sep
       (by rw [Offset.add_ofNat_add_ofNat]; exact Offset.sep _ (by omega_using [hi]) (by omega_using [hi]) (by omega_using [])) (by decide)
   obtain g : ∀ r, r ≠ .r12 → s₂.gpr r = s₀.gpr r := fun r hr' => by rw [h₂.gpr, hr r hr']
-  obtain hne : ∀ i < 8, savedRegs.getD i Reg.r4 ≠ Reg.r12 := by decide
+  obtain hne : ∀ i < 7, savedRegs.getD i Reg.r4 ≠ Reg.r12 := by decide
   obtain fr₀ : Frame ((lay s₀ K).RL [(0, 840, 36)]) s₀.mem s₂.mem := by
     rw [← hm]
     refine h₂.frame.sub fun r hr' => ⟨Lay.R (lay s₀ K) 0 840 36, by simp, ?_⟩
@@ -527,7 +527,7 @@ abbrev tail (K : KemLay) : Prog isa :=
 
 /-- What the function ensures, of the arguments of `s₀`. -/
 abbrev Post (K : KemLay) (s₀ s : State) : Prop :=
-  (∀ r ∈ preserved, s.gpr r = s₀.gpr r) ∧ s.sp = s₀.sp ∧
+  (∀ r ∈ preserved, r ≠ .r11 → s.gpr r = s₀.gpr r) ∧ s.sp = s₀.sp ∧
     s.gpr .r0 = (if okEnc K.k (ekRho K.p (EK K s₀)) K.k then 1 else 0) ∧
     bytesAt s.mem (State.addr (pKey s₀)) 32 = KK K s₀ ∧
     bytesAt s.mem (State.addr (pCt s₀)) K.ctLen =
@@ -660,13 +660,13 @@ theorem setupH_ok {s₁ : State} (h12 : s₁.gpr .r12 = pScr (args e)) (hr : ∀
   run_block [i872, o1]
   refine ⟨h₂.sp.trans hsp, ?_⟩
   run_block [iCt, o0]
-  obtain ne1 : ∀ i < 8, ∀ (m : Mem) (v : BitVec 32), (m.writeW ((lay (args e) K).A 0 872) v).readW
+  obtain ne1 : ∀ i < 7, ∀ (m : Mem) (v : BitVec 32), (m.writeW ((lay (args e) K).A 0 872) v).readW
       ((lay (args e) K).A 0 840 + BitVec.ofNat 64 (4 * i)) 32 =
         m.readW ((lay (args e) K).A 0 840 + BitVec.ofNat 64 (4 * i)) 32 :=
     fun i hi m v => Mem.readW_writeW_sep
       (by rw [Offset.add_ofNat_add_ofNat]; exact Offset.sep _ (by omega_using [hi]) (by omega_using [hi]) (by omega_using [])) (by decide)
   obtain g : ∀ r, r ≠ .r12 → s₂.gpr r = e.gpr r := fun r hr' => by rw [h₂.gpr, hr r hr']
-  obtain hne : ∀ i < 8, savedRegs.getD i Reg.r4 ≠ Reg.r12 ∧ savedRegs.getD i Reg.r4 ≠ Reg.r1 ∧
+  obtain hne : ∀ i < 7, savedRegs.getD i Reg.r4 ≠ Reg.r12 ∧ savedRegs.getD i Reg.r4 ≠ Reg.r1 ∧
       savedRegs.getD i Reg.r4 ≠ Reg.r2 ∧ savedRegs.getD i Reg.r4 ≠ Reg.r3 := by decide
   obtain fr₀ : Frame ((lay (args e) K).RL [(0, 840, 36)]) e.mem s₂.mem := by
     rw [← hm]

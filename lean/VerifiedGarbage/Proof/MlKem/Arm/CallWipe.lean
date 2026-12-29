@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.Arm.SavedFp
 public import VerifiedGarbage.Impl.MlKem.Arm.Wipe
 public import VerifiedGarbage.Impl.MlKem1024.Arm.Top
 public import VerifiedGarbage.Proof.Framework.Arm.CallWipe
@@ -443,8 +444,8 @@ def satState : State where
 
 theorem verified : Verified Arm.target Impl.MlKem.Arm.decaps (Proof.MlKem.Scrubbed.decapsBodyContract Arm.abi 8) := by
   refine ⟨fun s hs => ?_, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂ => ?_, ?_⟩
-  · obtain ⟨t, s', he, hpres, hsp, h0, hkey⟩ := correct (pre_of hs)
-    exact ⟨t, s', he, ⟨hpres, hsp⟩, post_of h0 hkey⟩
+  · obtain ⟨t, s', he, h11, hpres, hsp, h0, hkey⟩ := WP.and_fp (by lit_decide) (correct (pre_of hs))
+    exact ⟨t, s', he, ⟨regs_fp hpres h11, hsp⟩, post_of h0 hkey⟩
   · sig_pub [Proof.MlKem.Scrubbed.decapsBodyContract, Proof.MlKem.decapsSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
       Arm.Loc.val] at hpub
     obtain ⟨hsp, hl, h0, h1, h2, h3⟩ := hpub
@@ -733,8 +734,8 @@ def satState : State where
 
 theorem verified : Verified Arm.target Impl.MlKem.Arm.keygen (Proof.MlKem.Scrubbed.keyGenBodyContract Arm.abi 8) := by
   refine ⟨fun s hs => ?_, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂ => ?_, ?_⟩
-  · obtain ⟨t, s', he, hpres, hsp, h0, hek, hdk⟩ := correct (pre_of hs)
-    exact ⟨t, s', he, ⟨hpres, hsp⟩, post_of h0 hek hdk⟩
+  · obtain ⟨t, s', he, h11, hpres, hsp, h0, hek, hdk⟩ := WP.and_fp (by lit_decide) (correct (pre_of hs))
+    exact ⟨t, s', he, ⟨regs_fp hpres h11, hsp⟩, post_of h0 hek hdk⟩
   · sig_pub [Proof.MlKem.Scrubbed.keyGenBodyContract, Proof.MlKem.keyGenSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
       Arm.Loc.val] at hpub
     obtain ⟨hsp, hl, h0, h1, h2, h3⟩ := hpub
@@ -1019,8 +1020,8 @@ def satState : State where
 
 theorem verified : Verified Arm.target Impl.MlKem.Arm.encaps (Proof.MlKem.Scrubbed.encapsBodyContract Arm.abi 8) := by
   refine ⟨fun s hs => ?_, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂ => ?_, ?_⟩
-  · obtain ⟨t, s', he, hpres, hsp, h0, hkey, hct⟩ := entry_correct (pre_of hs).1 (pre_of hs).2
-    exact ⟨t, s', he, ⟨preserved_withR12 hpres, hsp⟩, post_of h0 hkey hct⟩
+  · obtain ⟨t, s', he, h11, hpres, hsp, h0, hkey, hct⟩ := WP.and_fp (by lit_decide) (entry_correct (pre_of hs).1 (pre_of hs).2)
+    exact ⟨t, s', he, ⟨preserved_withR12 (regs_fp hpres h11), hsp⟩, post_of h0 hkey hct⟩
   · sig_pub [Proof.MlKem.Scrubbed.encapsBodyContract, Spec.MlKem.encapsSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
       Arm.Loc.val] at hpub
     obtain ⟨hsp, hl, h0, h1, h2, h3, hs⟩ := hpub
@@ -1192,8 +1193,8 @@ theorem satStateH_mem {ekLen ctLen scr : Nat} :
 
 theorem verifiedH : Verified Arm.target Impl.MlKem.Arm.encapsH (Proof.MlKem.Scrubbed.encapsHBodyContract Arm.abi 8) := by
   refine ⟨fun s hs => ?_, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂ => ?_, ?_⟩
-  · obtain ⟨t, s', he, hpres, hsp, h0, hkey, hct⟩ := entryH_correct (pre_ofH hs)
-    exact ⟨t, s', he, ⟨fun r hr => (hpres r hr).trans (args_preserved s r hr), hsp⟩, post_ofH h0 hkey hct⟩
+  · obtain ⟨t, s', he, h11, hpres, hsp, h0, hkey, hct⟩ := WP.and_fp (by lit_decide) (entryH_correct (pre_ofH hs))
+    exact ⟨t, s', he, ⟨fun r hr => (regs_fp hpres h11 r hr).trans (args_preserved s r hr), hsp⟩, post_ofH h0 hkey hct⟩
   · sig_pub [Proof.MlKem.Scrubbed.encapsHBodyContract, Spec.MlKem.encapsHSig, Spec.MlKem.encapsHSigOf, Arm.abi, Arm.argRegs,
       Arm.reduceClassify, Arm.Loc.val] at hpub
     obtain ⟨hsp, hl, g0, g1, g2, g3, gc, gs⟩ := hpub
@@ -1280,8 +1281,8 @@ def satState : State where
 theorem verified :
     Verified Arm.target Impl.MlKem1024.Arm.keygen1024 (Proof.MlKem.Scrubbed.keyGen1024BodyContract Arm.abi 8) := by
   refine ⟨fun s hs => ?_, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂ => ?_, ?_⟩
-  · obtain ⟨t, s', he, hpres, hsp, h0, hek, hdk⟩ := correct (pre_of hs)
-    exact ⟨t, s', he, ⟨hpres, hsp⟩, post_of h0 hek hdk⟩
+  · obtain ⟨t, s', he, h11, hpres, hsp, h0, hek, hdk⟩ := WP.and_fp (by lit_decide) (correct (pre_of hs))
+    exact ⟨t, s', he, ⟨regs_fp hpres h11, hsp⟩, post_of h0 hek hdk⟩
   · sig_pub [Proof.MlKem.Scrubbed.keyGen1024BodyContract, Proof.MlKem1024.keyGenSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
       Arm.Loc.val] at hpub
     obtain ⟨hsp, hl, h0, h1, h2, h3⟩ := hpub
@@ -1363,8 +1364,8 @@ def satState : State where
 theorem verified :
     Verified Arm.target Impl.MlKem1024.Arm.encaps1024 (Proof.MlKem.Scrubbed.encaps1024BodyContract Arm.abi 8) := by
   refine ⟨fun s hs => ?_, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂ => ?_, ?_⟩
-  · obtain ⟨t, s', he, hpres, hsp, h0, hkey, hct⟩ := entry_correct (pre_of hs).1 (pre_of hs).2
-    exact ⟨t, s', he, ⟨preserved_withR12 hpres, hsp⟩, post_of h0 hkey hct⟩
+  · obtain ⟨t, s', he, h11, hpres, hsp, h0, hkey, hct⟩ := WP.and_fp (by lit_decide) (entry_correct (pre_of hs).1 (pre_of hs).2)
+    exact ⟨t, s', he, ⟨preserved_withR12 (regs_fp hpres h11), hsp⟩, post_of h0 hkey hct⟩
   · sig_pub [Proof.MlKem.Scrubbed.encaps1024BodyContract, Spec.MlKem1024.encapsSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
       Arm.Loc.val] at hpub
     obtain ⟨hsp, hl, h0, h1, h2, h3, hs⟩ := hpub
@@ -1420,8 +1421,8 @@ theorem post_ofH {s₀ s : State}
 
 theorem verifiedH : Verified Arm.target Impl.MlKem1024.Arm.encapsH1024 (Proof.MlKem.Scrubbed.encapsH1024BodyContract Arm.abi 8) := by
   refine ⟨fun s hs => ?_, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂ => ?_, ?_⟩
-  · obtain ⟨t, s', he, hpres, hsp, h0, hkey, hct⟩ := entryH_correct (pre_ofH hs)
-    exact ⟨t, s', he, ⟨fun r hr => (hpres r hr).trans (args_preserved s r hr), hsp⟩, post_ofH h0 hkey hct⟩
+  · obtain ⟨t, s', he, h11, hpres, hsp, h0, hkey, hct⟩ := WP.and_fp (by lit_decide) (entryH_correct (pre_ofH hs))
+    exact ⟨t, s', he, ⟨fun r hr => (regs_fp hpres h11 r hr).trans (args_preserved s r hr), hsp⟩, post_ofH h0 hkey hct⟩
   · sig_pub [Proof.MlKem.Scrubbed.encapsH1024BodyContract, Spec.MlKem1024.encapsHSig, Spec.MlKem.encapsHSigOf, Arm.abi, Arm.argRegs,
       Arm.reduceClassify, Arm.Loc.val] at hpub
     obtain ⟨hsp, hl, g0, g1, g2, g3, gc, gs⟩ := hpub
@@ -1507,8 +1508,8 @@ def satState : State where
 theorem verified :
     Verified Arm.target Impl.MlKem1024.Arm.decaps1024 (Proof.MlKem.Scrubbed.decaps1024BodyContract Arm.abi 8) := by
   refine ⟨fun s hs => ?_, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂ => ?_, ?_⟩
-  · obtain ⟨t, s', he, hpres, hsp, h0, hkey⟩ := correct (pre_of hs)
-    exact ⟨t, s', he, ⟨hpres, hsp⟩, post_of h0 hkey⟩
+  · obtain ⟨t, s', he, h11, hpres, hsp, h0, hkey⟩ := WP.and_fp (by lit_decide) (correct (pre_of hs))
+    exact ⟨t, s', he, ⟨regs_fp hpres h11, hsp⟩, post_of h0 hkey⟩
   · sig_pub [Proof.MlKem.Scrubbed.decaps1024BodyContract, Proof.MlKem1024.decapsSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
       Arm.Loc.val] at hpub
     obtain ⟨hsp, hl, h0, h1, h2, h3⟩ := hpub

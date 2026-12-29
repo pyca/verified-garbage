@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.Arm.SavedFp
 public import VerifiedGarbage.Proof.MlDsa.Arm.Verify.Compute
 import VerifiedGarbage.Proof.Framework.Arm.NativeHintData
 import VerifiedGarbage.Proof.Framework.Contract
@@ -619,7 +620,7 @@ end
 /-! ## The return -/
 
 theorem vepi_ok {p : Params} {STK : Nat} {σ s : State} (h : VFin p kf STK σ s) :
-    WP isa (.block (topEnd .r9)) s fun s' => Arm.target.abiPreserved σ s' ∧ VOut p σ (s'.gpr .r0) := by
+    WP isa (.block (topEnd .r9)) s fun s' => restPreserved σ s' ∧ VOut p σ (s'.gpr .r0) := by
   obtain ⟨vc, hr⟩ := h
   have hs := vc.site
   have e0 : ∀ o, (hashLay (vlay p kf STK σ) s Kmu).A 0 o = (vlay p kf STK σ).A 0 o := fun o => by
@@ -630,7 +631,7 @@ theorem vepi_ok {p : Params} {STK : Nat} {σ s : State} (h : VFin p kf STK σ s)
   exact hr
 
 theorem vepi_piece {p : Params} {STK : Nat} :
-    VPiece p kf STK (VFin p kf STK) (fun σ s => Arm.target.abiPreserved σ s ∧ VOut p σ (s.gpr .r0)) (.block (topEnd .r9)) :=
+    VPiece p kf STK (VFin p kf STK) (fun σ s => restPreserved σ s ∧ VOut p σ (s.gpr .r0)) (.block (topEnd .r9)) :=
   ⟨fun _ _ _ h => vepi_ok h, vrel7 (fun _ _ h => h.1) (by native_taint_decide)⟩
 
 /-! ## The kernel -/
@@ -644,14 +645,14 @@ def verifyK (p : Params) (kf : KeyForm) (STK : Nat) : Contract isa where
 
 theorem withCache_piece {P : Prims} {S : Nat} (hP : VPrimsOk P S) {p : Params} (hF : VFacts p kf) {STK : Nat}
     (hS : S + 8 ≤ STK) :
-    VPiece p kf STK (fun σ s => s = σ) (fun σ s => Arm.target.abiPreserved σ s ∧ VOut p σ (s.gpr .r0))
+    VPiece p kf STK (fun σ s => s = σ) (fun σ s => restPreserved σ s ∧ VOut p σ (s.gpr .r0))
       (withCache P p) :=
   (vpro_piece hF (by omega_using [hS])).seq ((body_piece hP hF hS).seq vepi_piece)
 
 theorem withCache_correct {P : Prims} {S : Nat} (hP : VPrimsOk P S) {p : Params} (hF : VFacts p kf) {STK : Nat}
-    (hS : S + 8 ≤ STK) (σ : State) (hp : (verifyK p kf STK).pre σ) :
+    (hS : S + 8 ≤ STK) (hfp : noFp (withCache P p) = true) (σ : State) (hp : (verifyK p kf STK).pre σ) :
     ∃ t s', Exec isa (withCache P p) σ t s' ∧ abiPreserved σ s' ∧ (verifyK p kf STK).post σ s' := by
-  obtain ⟨t, s', e, a, q⟩ := (withCache_piece hP hF hS).ok σ σ hp rfl
+  obtain ⟨t, s', e, a, q⟩ := WP.abi_fp hfp ((withCache_piece hP hF hS).ok σ σ hp rfl)
   exact ⟨t, s', e, a, q⟩
 
 theorem withCache_ct {P : Prims} {S : Nat} (hP : VPrimsOk P S) {p : Params} (hF : VFacts p kf) {STK : Nat}

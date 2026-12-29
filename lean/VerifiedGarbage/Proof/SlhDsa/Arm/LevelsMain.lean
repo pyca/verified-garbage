@@ -1,5 +1,7 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.Arm.CodeFp
+meta import VerifiedGarbage.Proof.Framework.Arm.CodeFp
 public import VerifiedGarbage.Proof.SlhDsa.Arm.LevelsHeight
 import VerifiedGarbage.Proof.Framework.Arm.Exec
 import VerifiedGarbage.Proof.Framework.Offset
@@ -58,14 +60,14 @@ theorem heights_ok (hE : Entry p σ S AU c h z₀ pkSeed a16) (hz : NFam p) (T :
 /-! ## The epilogue -/
 
 theorem restore_ok (hE : Entry p σ S AU c h z₀ pkSeed a16) {t : State} (hb : Base hE t) {Q : State → Prop}
-    (k : ∀ t', t'.mem = t.mem → t'.sp = t.sp → (∀ r ∈ preserved, t'.gpr r = σ.gpr r) → Q t') :
+    (k : ∀ t', t'.mem = t.mem → t'.sp = t.sp → (∀ r ∈ preserved, r ≠ .r11 → t'.gpr r = σ.gpr r) → Q t') :
     WP isa (.block (restoreRegs 3 Tree.saved)) t Q := by
   have hfit := hE.scr_fit
-  have hlen : Tree.saved.length = 9 := rfl
+  have hlen : Tree.saved.length = 8 := rfl
   refine WP.mono (restoreRegsAt_ok (s := t) (o := 1216) (rs := Tree.saved) (by decide) (by decide)
     (by rw [hb.r4, hlen]; omega_using [hfit]) (by rw [hb.r4, hb.rd, hb.wr, hlen]; exact hE.inScr' rfl (by decide)))
-    fun t' rp => k t' rp.mem rp.keep.sp fun r hr => ?_
-  obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem (show r ∈ Tree.saved from hr)
+    fun t' rp => k t' rp.mem rp.keep.sp fun r hr h11 => ?_
+  obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem (show r ∈ Tree.saved by revert r; decide)
   rw [rp.regs i hi, hb.r4, ← at'_add, show 1216 + 4 * i = Layout.oSave 3 i from (oSave3_eq i).symm,
     hb.saved i (by rw [hlen] at hi; exact hi), saved_getD hi]
 
@@ -95,7 +97,7 @@ theorem hi0 (hE : Entry p σ S AU c h z₀ pkSeed a16) (hz : NFam p) {u : State}
 
 /-- What `levels` does, from the entry state `σ`. -/
 structure LevelsPost (hE : Entry p σ S AU c h z₀ pkSeed a16) (t : State) : Prop where
-  cs : ∀ r ∈ preserved, t.gpr r = σ.gpr r
+  cs : ∀ r ∈ preserved, r ≠ .r11 → t.gpr r = σ.gpr r
   sp : t.sp = σ.sp
   frame : Frame (lch p S AU c h) σ.mem t.mem
   env : Env p t.mem S pkSeed a16
@@ -122,6 +124,11 @@ theorem entry_of {s : State} (h : (levelsContract p).pre s) :
   exact ⟨pkSeed, a16, rfl, by rw [BitVec.ofNat_toNat, BitVec.setWidth_eq], by rw [BitVec.ofNat_toNat, BitVec.setWidth_eq],
     rfl, hreg, henv, h1, hle, hcnt, hcap, v0, v1, v4⟩
 
+/-- `levels` writes `r11` only if `thash4` does. -/
+theorem levels_fp (L : Layout) (name : String) {t4 : Prog isa} (h : noFp t4 = true) :
+    noFp (Tree.levels L name t4) = true := by
+  code_fp
+
 /-- The first part of `Verified`: from every state of the precondition,
 `levels` returns, keeping what the calling convention keeps, in a state of
 the postcondition. -/
@@ -131,7 +138,7 @@ theorem levels_correct (hz : NFam p) (T : Thash4Impl p.family p.n) (name : Strin
   intro s hpre
   obtain ⟨pkSeed, a16, hE⟩ := entry_of hpre
   obtain ⟨t, s', he, q⟩ := levels_wp hE hz T name
-  refine ⟨t, s', he, ⟨q.cs, q.sp⟩, ?_⟩
+  refine ⟨t, s', he, ⟨regs_fp q.cs (Exec.fp (levels_fp _ name T.fp) he), q.sp⟩, ?_⟩
   intro pkSeed' a16' henv'
   have e₁ : pkSeed' = pkSeed := by rw [← henv'.seedA 0 (by decide), hE.env.seedA 0 (by decide)]
   have e₂ : a16' = a16 := by rw [← henv'.adrsA 0 (by decide), hE.env.adrsA 0 (by decide)]

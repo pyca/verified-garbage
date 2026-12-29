@@ -35,11 +35,14 @@ theorem vfns128s : VerifyTop.VFnsOk shake_128s (Impl.SlhDsa.Arm.Shake.Fns.ofSet 
   forsN := VerifyFors.forsPk_noFrames _ _ (shakeImpl 16 (.inl rfl)).noFrames
   xmss := VerifyXmss.xmssPk_verified (.inl rfl) (shakeImpl 16 (.inl rfl)) rfl
   xmssN := VerifyXmss.xmssPk_noFrames _ _ (shakeImpl 16 (.inl rfl)).noFrames
+  forsF := VerifyFors.forsPk_fp _ _ (shakeImpl 16 (.inl rfl)).fp
+  xmssF := VerifyXmss.xmssPk_fp _ _ (shakeImpl 16 (.inl rfl)).fp
 
 theorem keyGen128s : VerifiedScrubbed Arm.target (Impl.SlhDsa.Arm.Fn.keyGen shake_128s (Impl.SlhDsa.Arm.Shake.Fns.ofSet shake_128s "128s"))
     (keyGenShake_128sApi.contract Arm.abi (0 + 8)) 0 :=
   KeyGen.keyGen128s_scrubbed xmss128s xmss128s_noFrames
     (Xmss.xmss_codeOk _ _ _ _ _ (shakeImpl 16 (.inl rfl)).codeOk).2
+    (Xmss.xmss_fp _ _ _ _ _ (shakeImpl 16 (.inl rfl)).fp)
 
 theorem verify128s : VerifiedScrubbed Arm.target
     (Impl.SlhDsa.Arm.Fn.verify shake_128s (Impl.SlhDsa.Arm.Shake.Fns.ofSet shake_128s "128s") (Impl.SlhDsa.Arm.Verify.VFns.ofSet "128s"))
@@ -60,11 +63,14 @@ theorem vfns128f : VerifyTop.VFnsOk shake_128f (Impl.SlhDsa.Arm.Shake.Fns.ofSet 
   forsN := VerifyFors.forsPk_noFrames _ _ (shakeImpl 16 (.inl rfl)).noFrames
   xmss := VerifyXmss.xmssPk_verified (.inr (.inl rfl)) (shakeImpl 16 (.inl rfl)) rfl
   xmssN := VerifyXmss.xmssPk_noFrames _ _ (shakeImpl 16 (.inl rfl)).noFrames
+  forsF := VerifyFors.forsPk_fp _ _ (shakeImpl 16 (.inl rfl)).fp
+  xmssF := VerifyXmss.xmssPk_fp _ _ (shakeImpl 16 (.inl rfl)).fp
 
 theorem keyGen128f : VerifiedScrubbed Arm.target (Impl.SlhDsa.Arm.Fn.keyGen shake_128f (Impl.SlhDsa.Arm.Shake.Fns.ofSet shake_128f "128f"))
     (keyGenShake_128fApi.contract Arm.abi (0 + 8)) 0 :=
   KeyGen.keyGen128f_scrubbed xmss128f xmss128f_noFrames
     (Xmss.xmss_codeOk _ _ _ _ _ (shakeImpl 16 (.inl rfl)).codeOk).2
+    (Xmss.xmss_fp _ _ _ _ _ (shakeImpl 16 (.inl rfl)).fp)
 
 theorem verify128f : VerifiedScrubbed Arm.target
     (Impl.SlhDsa.Arm.Fn.verify shake_128f (Impl.SlhDsa.Arm.Shake.Fns.ofSet shake_128f "128f") (Impl.SlhDsa.Arm.Verify.VFns.ofSet "128f"))
@@ -85,11 +91,14 @@ theorem vfns256s : VerifyTop.VFnsOk shake_256s (Impl.SlhDsa.Arm.Shake.Fns.ofSet 
   forsN := VerifyFors.forsPk_noFrames _ _ (shakeImpl 32 (.inr (.inr rfl))).noFrames
   xmss := VerifyXmss.xmssPk_verified (.inr (.inr (.inl rfl))) (shakeImpl 32 (.inr (.inr rfl))) rfl
   xmssN := VerifyXmss.xmssPk_noFrames _ _ (shakeImpl 32 (.inr (.inr rfl))).noFrames
+  forsF := VerifyFors.forsPk_fp _ _ (shakeImpl 32 (.inr (.inr rfl))).fp
+  xmssF := VerifyXmss.xmssPk_fp _ _ (shakeImpl 32 (.inr (.inr rfl))).fp
 
 theorem keyGen256s : VerifiedScrubbed Arm.target (Impl.SlhDsa.Arm.Fn.keyGen shake_256s (Impl.SlhDsa.Arm.Shake.Fns.ofSet shake_256s "256s"))
     (keyGenShake_256sApi.contract Arm.abi (0 + 8)) 0 :=
   KeyGen.keyGen256s_scrubbed xmss256s xmss256s_noFrames
     (Xmss.xmss_codeOk _ _ _ _ _ (shakeImpl 32 (.inr (.inr rfl))).codeOk).2
+    (Xmss.xmss_fp _ _ _ _ _ (shakeImpl 32 (.inr (.inr rfl))).fp)
 
 theorem verify256s : VerifiedScrubbed Arm.target
     (Impl.SlhDsa.Arm.Fn.verify shake_256s (Impl.SlhDsa.Arm.Shake.Fns.ofSet shake_256s "256s") (Impl.SlhDsa.Arm.Verify.VFns.ofSet "256s"))

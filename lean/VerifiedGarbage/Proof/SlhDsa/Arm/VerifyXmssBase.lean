@@ -139,7 +139,7 @@ theorem XB.mono (hP : VP p) {σ u u' : State} {pk a : List Byte} (h : XB p σ pk
   have fc := frame_ch hf hin
   refine ⟨by rw [g4, h.r4], by rw [g5, h.r5], by rw [g6, h.r6], by rw [hsp, h.sp], by rw [hrd, h.rd],
     by rw [hwr, h.wr], env_changes hP h.env fc, fun i hi => ?_, fun i hi => ?_, h.frame.trans fc⟩
-  · have hi9 : i < 9 := hi
+  · have hi8 : i < 8 := hi
     rw [readW_keep hf fun r hr => (hd r hr).sub_left (by
       rw [← at'_add]; exact low_sub _ (by simp only [Layout.oSave, Layout.oFrame, Layout.oVars]; omega)
         (by simp only [Layout.oSave, Layout.oFrame, Layout.oVars, Layout.frameLen]; omega))]
@@ -192,7 +192,7 @@ theorem entry_ok (hP : VP p) {σ : State} (c : Ctx p σ) {pk a : List Byte} (hE 
   rw [show Impl.SlhDsa.Arm.Shake.layout p = ⟨p.n, p.len⟩ from rfl]
   refine WP.seq ?_
   refine WP.block_append (WP.mono (saveRegsAt_ok (b := .r0) (o := Layout.oSave 1 0) (rs := xsaved) (by decide)
-    (by rw [show xsaved.length = 9 from rfl]; simp only [Layout.oSave, Layout.oFrame, Layout.oVars, Layout.frameLen]
+    (by rw [show xsaved.length = 8 from rfl]; simp only [Layout.oSave, Layout.oFrame, Layout.oVars, Layout.frameLen]
         omega)
     (in_scr c.scr (by decide))) fun s₀ h₀ => ?_)
   refine wp_movr fun s₁ u₁ => wp_movr fun s₂ u₂ => wp_movr fun s₃ u₃ => WP.block_nil ?_
@@ -202,7 +202,7 @@ theorem entry_ok (hP : VP p) {σ : State} (c : Ctx p σ) {pk a : List Byte} (hE 
     rw [u₃.other _ (by decide), u₂.other _ (by decide), u₁.gpr, h₀.gpr]
   have r5 : s₃.gpr .r5 = σ.gpr .r1 := by rw [u₃.other _ (by decide), u₂.gpr, u₁.other _ (by decide), h₀.gpr]
   have r6 : s₃.gpr .r6 = σ.gpr .r2 := by rw [u₃.gpr, u₂.other _ (by decide), u₁.other _ (by decide), h₀.gpr]
-  have fs : Frame [⟨at' (σ.gpr .r0) (Layout.oSave 1 0), 36⟩] σ.mem s₃.mem := by
+  have fs : Frame [⟨at' (σ.gpr .r0) (Layout.oSave 1 0), 32⟩] σ.mem s₃.mem := by
     rw [m3]; exact h₀.frame
   have hmsg : bytesAt s₃.mem (at' (σ.gpr .r0) Layout.oMsg) p.n = Msg p σ :=
     keepB fs (by xlay) (by xlay) (by xlay)
@@ -229,7 +229,7 @@ theorem entry_ok (hP : VP p) {σ : State} (c : Ctx p σ) {pk a : List Byte} (hE 
     by rw [g6 _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), r6],
     k6.sp, k6.rd, k6.wr, env_changes hP hE fr, fun i hi => ?_, fun i hi => by rw [m6]; exact hd₄ i hi, fr⟩,
     Nat.zero_le _, by rw [u₆.other _ (by decide), u₅.gpr]; rfl, ?_, fun _ h => absurd h (Nat.not_lt_zero _)⟩
-  · have hi9 : i < 9 := hi
+  · have hi8 : i < 8 := hi
     have hd : ∀ r ∈ [(⟨at' (σ.gpr .r0) Layout.oDigits, p.len⟩ : Region)],
         Region.Disjoint ⟨at' (σ.gpr .r0) (Layout.oSave 1 0) + BitVec.ofNat 64 (4 * i), 4⟩ r := fun r hr => by
       rw [List.mem_singleton.mp hr, ← at'_add]

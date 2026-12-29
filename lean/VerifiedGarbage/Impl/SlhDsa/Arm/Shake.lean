@@ -127,7 +127,7 @@ def treeLanes (layer hi lo : Reg) : Prog isa :=
       (adrsLoop (Layout.laneB 0 + (layout p).adrsOff) Layout.strideB))
 
 /-- The registers the functions the Rust code calls save at `oTop`. -/
-def topSaved : List Reg := [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .lr]
+def topSaved : List Reg := [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .lr]
 
 /-- The private key's `c` pieces of `n` bytes from `src`, to `oKeys`. -/
 def keysIn (c : Nat) (src : Reg) : List Instr :=

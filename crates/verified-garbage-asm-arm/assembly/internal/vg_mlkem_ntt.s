@@ -12,7 +12,6 @@ vg_mlkem_ntt:
 	str r8, [r1, #528]
 	str r9, [r1, #532]
 	str r10, [r1, #536]
-	str r11, [r1, #540]
 	movw r12, #19
 	movt r12, #1
 	str r12, [r1, #0]
@@ -802,6 +801,5 @@ vg_mlkem_ntt:
 	ldr r8, [r1, #16]
 	ldr r9, [r1, #20]
 	ldr r10, [r1, #24]
-	ldr r11, [r1, #28]
 	bx lr
 	.p2align 6

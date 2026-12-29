@@ -11,7 +11,7 @@ public import VerifiedGarbage.Spec.MlDsa
 `p`, with `ξ` at `seed`, as calls of the primitives `P` and of the SHA-3
 sponge functions. It keeps `seed` in `r4`, `pk` in `r5`, `sk` in `r6`,
 `scratch` in `r7` and the AND of the results of the samplers in `r9`, and
-saves our caller's `r4`–`r11` and `lr` in `scratch` (`Frag.lean`).
+saves our caller's `r4`–`r10` and `lr` in `scratch` (`Frag.lean`).
 
 The layout of `scratch` (in bytes): the Keccak state at 0 and the sponge
 functions' working space at 200, the saved registers at 840 (as ML-KEM's);

@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.Arm.SavedFp
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.Arm.Contract
 import VerifiedGarbage.Proof.Framework.Offset
@@ -649,7 +650,7 @@ theorem restore_ok {s₀ : State} (hp : Pre s₀) {m₁ : Mem} (hm : Setup s₀ 
     (h1 : s.gpr .r1 = ps s₀ + BitVec.ofNat 32 512) (hlr : s.gpr .lr = s₀.gpr .lr) (hrd : s.rd = s₀.rd)
     (hwr : s.wr = s₀.wr) (hsp : s.sp = s₀.sp) (hf : Frame [polyRegion (F s₀)] m₁ s.mem) {f : Poly}
     (hP : PolyIs s.mem (F s₀) f) :
-    WP isa (.block (restoreRegs .r1 0)) s fun s' => (∀ r ∈ preserved, s'.gpr r = s₀.gpr r) ∧
+    WP isa (.block (restoreRegs .r1 0)) s fun s' => (∀ r ∈ preserved, r ≠ .r11 → s'.gpr r = s₀.gpr r) ∧
       s'.sp = s₀.sp ∧ PolyIs s'.mem (F s₀) f := by
   have fS := hp.fitS
   have hS : (S s₀).toNat + 1024 ≤ 2 ^ 64 := addr_fit _ (by decide)
@@ -676,6 +677,7 @@ theorem restore_ok {s₀ : State} (hp : Pre s₀) {m₁ : Mem} (hm : Setup s₀ 
 theorem correct {s₀ : State} (hp : Pre s₀) :
     WP isa ntt s₀ fun s => (∀ r ∈ preserved, s.gpr r = s₀.gpr r) ∧ s.sp = s₀.sp ∧
       PolyIs s.mem (F s₀) (Spec.MlKem.ntt (P s₀)) := by
+  refine WP.preserved_fp (show noFp ntt = true by lit_decide) ?_
   refine WP.seq (WP.mono (setup_ok hp) fun s₁ ⟨hm, hI⟩ => ?_)
   refine WP.seq (WP.mono (lays_ok hp hm (fun len => nttBlkL (Impl.MlKem.Arm.bfly len) len .add)
     [128, 64, 32, 16, 8] _ 1 s₁ (fun len hl => ?_) (by simp only [Chain]; decide) hI) fun s₂ hI₂ => ?_)
@@ -910,7 +912,7 @@ theorem restore_ok {s₀ : State} (hp : Pre s₀) {m₁ : Mem} (hm : Setup s₀ 
     (h1 : s.gpr .r1 = ps s₀ + BitVec.ofNat 32 4) (hlr : s.gpr .lr = s₀.gpr .lr)
     (hrd : s.rd = s₀.rd) (hwr : s.wr = s₀.wr) (hsp : s.sp = s₀.sp) (hf : Frame [polyRegion (F s₀)] m₁ s.mem)
     {f : Poly} (hP : PolyIs s.mem (F s₀) f) :
-    WP isa (.block (restoreRegs .r1 508)) s fun s' => (∀ r ∈ preserved, s'.gpr r = s₀.gpr r) ∧
+    WP isa (.block (restoreRegs .r1 508)) s fun s' => (∀ r ∈ preserved, r ≠ .r11 → s'.gpr r = s₀.gpr r) ∧
       s'.sp = s₀.sp ∧ PolyIs s'.mem (F s₀) f := by
   have fS := hp.fitS
   have hS : (S s₀).toNat + 1024 ≤ 2 ^ 64 := addr_fit _ (by decide)
@@ -937,6 +939,7 @@ theorem restore_ok {s₀ : State} (hp : Pre s₀) {m₁ : Mem} (hm : Setup s₀ 
 theorem correct {s₀ : State} (hp : Pre s₀) :
     WP isa nttInv s₀ fun s => (∀ r ∈ preserved, s.gpr r = s₀.gpr r) ∧ s.sp = s₀.sp ∧
       PolyIs s.mem (F s₀) (Spec.MlKem.nttInv (P s₀)) := by
+  refine WP.preserved_fp (show noFp nttInv = true by lit_decide) ?_
   refine WP.seq (WP.mono (setup_ok hp) fun s₁ ⟨hm, hI⟩ => ?_)
   refine WP.seq (WP.mono (lays_ok hp hm (fun len => nttBlkS (ibfly len) len .sub)
     [2, 4] _ 127 s₁ (fun len hl => ?_) (by simp only [ChainInv]; decide) hI) fun s₂ hI₂ => ?_)

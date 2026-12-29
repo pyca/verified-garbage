@@ -12,8 +12,7 @@ vg_slhdsa_shake_levels_n16:
 	str r8, [r0, #1232]
 	str r9, [r0, #1236]
 	str r10, [r0, #1240]
-	str r11, [r0, #1244]
-	str lr, [r0, #1248]
+	str lr, [r0, #1244]
 	mov r4, r0
 	mov r8, r1
 	mov r7, r2
@@ -158,8 +157,7 @@ vg_slhdsa_shake_levels_n16:
 	ldr r8, [r4, #1232]
 	ldr r9, [r4, #1236]
 	ldr r10, [r4, #1240]
-	ldr r11, [r4, #1244]
-	ldr lr, [r4, #1248]
+	ldr lr, [r4, #1244]
 	ldr r4, [r4, #1216]
 	bx lr
 	.p2align 6

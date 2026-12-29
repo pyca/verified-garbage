@@ -56,7 +56,7 @@ back.
   leaves a value less than `2q` congruent to `x` (`barrett`, with `161270`
   in `r8`), and a conditional subtraction of `q` (`csubN`).
 
-The functions use `r4`–`r11`, which they save in `scratch[512..544)` and
+The functions use `r4`–`r10`, which they save in `scratch[512..540)` and
 restore (`saveRegs`, `restoreRegs`), and `lr` at `scratch[544..548)` where
 they write it (`multiplyAddNTTs`); they make no calls and use no stack. A butterfly stores `f[j + len]` before
 `f[j]`, and an inverse butterfly `f[j]` before `f[j + len]`, the order in
@@ -143,15 +143,15 @@ def zetaLoad : List Instr :=
 def constsN : List Instr := [.movw .r8 0xF2FF, .movt .r8 0xFFFF, .movw .r12 3329]
 
 /-- The callee-saved registers we use. -/
-def savedRegs : List Reg := [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11]
+def savedRegs : List Reg := [.r4, .r5, .r6, .r7, .r8, .r9, .r10]
 
-/-- Our caller's `r4`–`r11` stored at `[b, #off]`. -/
+/-- Our caller's `r4`–`r10` stored at `[b, #off]`. -/
 def saveRegs (b : Reg) (off : Nat) : List Instr :=
-  (List.range 8).flatMap fun i => [.str (savedRegs.getD i .r4) b (off + 4 * i)]
+  (List.range 7).flatMap fun i => [.str (savedRegs.getD i .r4) b (off + 4 * i)]
 
-/-- Our caller's `r4`–`r11` loaded from `[b, #off]`. -/
+/-- Our caller's `r4`–`r10` loaded from `[b, #off]`. -/
 def restoreRegs (b : Reg) (off : Nat) : List Instr :=
-  (List.range 8).flatMap fun i => [.ldr (savedRegs.getD i .r4) b (off + 4 * i)]
+  (List.range 7).flatMap fun i => [.ldr (savedRegs.getD i .r4) b (off + 4 * i)]
 
 /-! ## Blocks and layers -/
 

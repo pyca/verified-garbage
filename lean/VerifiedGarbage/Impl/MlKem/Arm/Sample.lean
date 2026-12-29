@@ -17,7 +17,7 @@ call uses 8 bytes of stack below the stack pointer.
 `vg_mlkem_sample_ntt(seed = r0, a = r1, scratch = r2) -> r0`: the 2048
 bytes of `scratch` hold the Keccak state (`[0, 200)`), the working space of
 the sponge functions (`[200, 840)`), the 840 bytes of XOF output
-(`[840, 1680)`), and our caller's `r4`–`r11` and `lr` (`[1680, 1716)`).
+(`[840, 1680)`), and our caller's `r4`–`r10` and `lr` (`[1680, 1716)`).
 `r4`, `r5` and `r6` keep `seed`, `a` and `scratch` across the calls (the
 callees preserve them). The state is zeroed (the empty message), the 34
 bytes of the seed absorbed with rate 168, the SHAKE padding (`0x1f`)

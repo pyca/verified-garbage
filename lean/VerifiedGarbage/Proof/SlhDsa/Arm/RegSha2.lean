@@ -38,11 +38,14 @@ theorem vfns : VerifyTop.VFnsOk sha2_128s (Impl.SlhDsa.Arm.Shake.Fns.ofSha2 sha2
   forsN := VerifyFors.forsPk_noFrames _ _ Thash4Sha2.sha2Impl.noFrames
   xmss := VerifyXmss.xmssPk_verified (.inr (.inr (.inr rfl))) Thash4Sha2.sha2Impl rfl
   xmssN := VerifyXmss.xmssPk_noFrames _ _ Thash4Sha2.sha2Impl.noFrames
+  forsF := VerifyFors.forsPk_fp _ _ Thash4Sha2.sha2Impl.fp
+  xmssF := VerifyXmss.xmssPk_fp _ _ Thash4Sha2.sha2Impl.fp
 
 theorem keyGen128s : VerifiedScrubbed Arm.target (Impl.SlhDsa.Arm.Fn.keyGenSha2 sha2_128s (Impl.SlhDsa.Arm.Shake.Fns.ofSha2 sha2_128s Impl.SlhDsa.Arm.Thash4Sha2.thash4 "128s"))
     (keyGenSha2_128sApi.contract Arm.abi (0 + 8)) 0 :=
   KeyGen.keyGenSha2_128s_scrubbed xmss xmss_noFrames
     (Xmss.xmss_codeOk _ _ _ _ _ Thash4Sha2.sha2Impl.codeOk).2
+    (Xmss.xmss_fp _ _ _ _ _ Thash4Sha2.sha2Impl.fp)
 
 theorem sign128s : VerifiedScrubbed Arm.target (Impl.SlhDsa.Arm.Fn.signSha2 sha2_128s (Impl.SlhDsa.Arm.Shake.Fns.ofSha2 sha2_128s Impl.SlhDsa.Arm.Thash4Sha2.thash4 "128s"))
     (signSha2_128sApi.contract Arm.abi (16 + 24)) 32 :=

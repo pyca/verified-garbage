@@ -667,7 +667,7 @@ theorem mem_rd_wr' {s : State} {a : Addr} {n : Nat} (h : InRegions s.wr a n) : I
 
 theorem topEnd_ok {r : Reg} {L : Lay} {SZ : Nat} {s₀ s : State} (hc : Ctx L s SZ) (hsav : Saved s.mem (L.A 0 840) s₀.gpr)
     (hlr : s.mem.readW (L.A 0 872) 32 = s₀.gpr .lr) :
-    WP isa (.block (topEnd r)) s fun s' => (∀ r ∈ preserved, s'.gpr r = s₀.gpr r) ∧ s'.gpr .r0 = s.gpr r ∧
+    WP isa (.block (topEnd r)) s fun s' => (∀ r ∈ preserved, r ≠ .r11 → s'.gpr r = s₀.gpr r) ∧ s'.gpr .r0 = s.gpr r ∧
       s'.mem = s.mem ∧ s'.sp = s.sp := by
   have fs := hc.fit
   rw [topEnd, List.append_assoc, WP.block_append_iff]
@@ -699,12 +699,12 @@ theorem topEnd_ok {r : Reg} {L : Lay} {SZ : Nat} {s₀ s : State} (hc : Ctx L s 
       (∀ r, r ≠ .lr → s'.gpr r = s₂.gpr r) ∧ s'.mem = s₂.mem ∧ s'.sp = s₂.sp := by
     run_block [i12, ho, and_self, and_true]
     exact ⟨trivial, fun r hr => by simp [hr]⟩
-  refine WP.mono hl fun s' ⟨lr, rr, m, sp⟩ => ⟨fun r hr => ?_, ?_, ?_, ?_⟩
+  refine WP.mono hl fun s' ⟨lr, rr, m, sp⟩ => ⟨fun r hr hf => ?_, ?_, ?_, ?_⟩
   · by_cases e : r = .lr
     · subst e
       rw [lr, e872, h₂.mem, m₁]; exact hlr
-    · have hs : ∀ r ∈ preserved, r ≠ .lr → ∃ i < 8, savedRegs.getD i .r4 = r := by decide
-      obtain ⟨i, hi, rfl⟩ := hs r hr e
+    · have hs : ∀ r ∈ preserved, r ≠ .lr → r ≠ .r11 → ∃ i < 7, savedRegs.getD i .r4 = r := by decide
+      obtain ⟨i, hi, rfl⟩ := hs r hr e hf
       rw [rr _ e]; exact h₂.loaded i hi
   · rw [rr .r0 (by decide), h₂.other .r0 (by decide), r0]
   · rw [m, h₂.mem, m₁]

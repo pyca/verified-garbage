@@ -9,7 +9,7 @@ The sampling functions `vg_mldsa_rej_ntt_poly`, `vg_mldsa_rej_bounded_poly`,
 `vg_mldsa_expand_mask_poly` and `vg_mldsa_sample_in_ball` share a layout and
 a prologue, and call the SHA-3 sponge functions as `vg_mlkem_sample_ntt`
 does (`Impl.MlKem.Arm.absorbCall`, `padCall`, `squeezeCall`, whose frames
-use 8 bytes of stack). Each saves its caller's `r4`–`r11` and `lr` in
+use 8 bytes of stack). Each saves its caller's `r4`–`r10` and `lr` in
 `scratch[2012..2048)` (`pro`) and restores them at the end (`epi`); from the
 prologue on, `r5` is its output polynomial, `r6` its working space
 `scratch` (2048 bytes), `r7` its parameter (`eta`, `gamma1` or `tau`), `r8`
@@ -36,7 +36,7 @@ open VG.Impl.MlKem.Arm (saveRegs restoreRegs zeroState absorbCall padCall squeez
 /-- Where our caller's registers are saved in `scratch`. -/
 abbrev saveOff : Nat := 2012
 
-/-- Save `r4`–`r11` and `lr` at `scr + 2012`, and set up the layout: `r5` =
+/-- Save `r4`–`r10` and `lr` at `scr + 2012`, and set up the layout: `r5` =
 `a`, `r6` = `scr`, `r7` = the parameter, `r8` = the message (from `msg`)
 and `r9` = its length. `scr`, `a` and `msg` are not among `r4`–`r9`. -/
 def pro (scr a : Reg) (prm len : Op2) (msg : Reg) : List Instr :=
@@ -70,7 +70,7 @@ def sponge (rate outlen : Nat) : Prog isa :=
         (.seq padCall
           (.seq (.block (sqzArgs rate outlen)) squeezeCall))))
 
-/-- Our caller's `r4`–`r11` and `lr` restored, through `r3`. -/
+/-- Our caller's `r4`–`r10` and `lr` restored, through `r3`. -/
 def epi : List Instr := ([.mov .r3 (.reg .r6)] : List Instr) ++ restoreRegs .r3 saveOff ++ ([.ldr .lr .r3 (saveOff + 32)] : List Instr)
 
 /-- `r0 ← r2 >> 8`: 1 if `r2` = 256, 0 if it is less. -/

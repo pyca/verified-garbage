@@ -51,7 +51,7 @@ variable (L : Layout) (t4name : String) (t4 : Prog isa)
 def var (i : Nat) : Nat := Layout.oVar 3 i
 
 /-- The registers saved in frame 3. -/
-def saved : List Reg := [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .lr]
+def saved : List Reg := [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .lr]
 
 def pro : List Instr :=
   saveRegs 3 .r0 saved ++ [mov .r4 .r0] ++

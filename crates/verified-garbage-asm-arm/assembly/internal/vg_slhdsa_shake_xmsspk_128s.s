@@ -12,8 +12,7 @@ vg_slhdsa_shake_xmsspk_128s:
 	str r8, [r0, #1104]
 	str r9, [r0, #1108]
 	str r10, [r0, #1112]
-	str r11, [r0, #1116]
-	str lr, [r0, #1120]
+	str lr, [r0, #1116]
 	mov r4, r0
 	mov r5, r1
 	mov r6, r2
@@ -184,8 +183,7 @@ vg_slhdsa_shake_xmsspk_128s:
 	ldr r8, [r4, #1104]
 	ldr r9, [r4, #1108]
 	ldr r10, [r4, #1112]
-	ldr r11, [r4, #1116]
-	ldr lr, [r4, #1120]
+	ldr lr, [r4, #1116]
 	ldr r4, [r4, #1088]
 	bx lr
 	.p2align 6

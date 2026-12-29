@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.Arm.SavedFp
 public import VerifiedGarbage.Proof.MlDsa.Arm.Sample.RejNttCT
 public import VerifiedGarbage.Proof.MlDsa.Arm.Pack.Unpack
 public import VerifiedGarbage.Proof.MlDsa.Arm.Sample.BallCT
@@ -216,8 +217,11 @@ end
 
 /-- The function, from an entry state whose regions are those of a call. -/
 theorem correct {σ : State} (hp : Pre σ) : WP isa Impl.MlDsa.Arm.Sample.expandMask σ fun s' =>
-    PolyIs s'.mem (State.addr (σ.gpr .r2)) (Out σ) ∧ abiPreserved σ s' :=
-  WP.seq (WP.mono (pro_rb hp.ok rfl rfl rfl rfl rfl) fun _ h1 =>
+    PolyIs s'.mem (State.addr (σ.gpr .r2)) (Out σ) ∧ abiPreserved σ s' := by
+  suffices h : WP isa Impl.MlDsa.Arm.Sample.expandMask σ fun s' =>
+      PolyIs s'.mem (State.addr (σ.gpr .r2)) (Out σ) ∧ restPreserved σ s' from
+    WP.of_fp (by lit_decide) (WP.mono h fun _ h e => ⟨h.1, h.2.abi e⟩)
+  exact WP.seq (WP.mono (pro_rb hp.ok rfl rfl rfl rfl rfl) fun _ h1 =>
     WP.seq (WP.mono (sponge_ok hp.ok (rate := 136) (outlen := 640) (by decide) (by decide) (by decide) (by decide) h1)
       fun _ h2 => WP.seq (WP.mono (tail_ok hp.ok hp.g h2) fun _ h3 =>
         WP.mono (epi_ok' hp.ok h3.env) fun _ ⟨hm, ha⟩ => ⟨by rw [hm]; exact h3.out, ha⟩)))

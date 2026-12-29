@@ -57,7 +57,7 @@ structure Prims where
 /-! ## The layout of the working space (in bytes)
 
 The Keccak state at 0 (200 bytes) and the sponge functions' working space
-at 200 (640 bytes); the caller's `r4`–`r11` and `lr` at 840 (36 bytes);
+at 200 (640 bytes); the caller's `r4`–`r10` and `lr` at 840 (36 bytes);
 the iterations left (`CNT`), the counter `κ` (`KAP`) and the number of 1s
 of the hint (`ONES`) at 888, 896 and 904 (4 bytes each); the seed of
 `RejNTTPoly` (`RS`, 34 bytes), which only the preparations of keys use, at 912; the seed of `ExpandMask` (`MS`,
@@ -254,7 +254,7 @@ def seqOk (f : Nat → Prog isa) (a : Nat) : Nat → Prog isa
   | n + 1 => .seq (f a) (ifOk (seqOk f (a + 1) n))
 
 /-- Load `scratch` (the fifth argument, on the stack) into `r12`, save the
-caller's `r4`–`r11` and `lr` at `scratch + 840`, and keep `scratch` in `r7` and
+caller's `r4`–`r10` and `lr` at `scratch + 840`, and keep `scratch` in `r7` and
 the pointers in `r4`, `r5`, `r6` and `r8` (from `r0`–`r3`). -/
 def pro : List Instr :=
   ([.ldrSp .r12 0] : List Instr) ++ saveRegs .r12 oSV ++

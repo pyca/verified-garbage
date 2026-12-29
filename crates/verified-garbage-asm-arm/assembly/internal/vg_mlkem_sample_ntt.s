@@ -12,7 +12,6 @@ vg_mlkem_sample_ntt:
 	str r8, [r2, #1696]
 	str r9, [r2, #1700]
 	str r10, [r2, #1704]
-	str r11, [r2, #1708]
 	str lr, [r2, #1712]
 	mov r4, r0
 	mov r5, r1
@@ -185,7 +184,6 @@ vg_mlkem_sample_ntt:
 	ldr r8, [r3, #1696]
 	ldr r9, [r3, #1700]
 	ldr r10, [r3, #1704]
-	ldr r11, [r3, #1708]
 	ldr lr, [r3, #1712]
 	bx lr
 	.p2align 6

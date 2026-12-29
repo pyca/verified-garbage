@@ -31,8 +31,7 @@ str r7, [r3, #1292]
 str r8, [r3, #1296]
 str r9, [r3, #1300]
 str r10, [r3, #1304]
-str r11, [r3, #1308]
-str lr, [r3, #1312]
+str lr, [r3, #1308]
 mov r4, r3
 mov r5, r1
 mov r6, r2
@@ -177,8 +176,7 @@ ldr r7, [r4, #1292]
 ldr r8, [r4, #1296]
 ldr r9, [r4, #1300]
 ldr r10, [r4, #1304]
-ldr r11, [r4, #1308]
-ldr lr, [r4, #1312]
+ldr lr, [r4, #1308]
 ldr r4, [r4, #1280]
 mov r0, #0
 mov r1, #0
@@ -242,8 +240,7 @@ str r7, [r12, #1292]
 str r8, [r12, #1296]
 str r9, [r12, #1300]
 str r10, [r12, #1304]
-str r11, [r12, #1308]
-str lr, [r12, #1312]
+str lr, [r12, #1308]
 mov r4, r12
 mov r5, r1
 mov r6, r2
@@ -567,8 +564,7 @@ ldr r7, [r4, #1292]
 ldr r8, [r4, #1296]
 ldr r9, [r4, #1300]
 ldr r10, [r4, #1304]
-ldr r11, [r4, #1308]
-ldr lr, [r4, #1312]
+ldr lr, [r4, #1308]
 ldr r4, [r4, #1280]
 mov r0, #1
 b 21f
@@ -734,8 +730,7 @@ str r7, [r12, #1292]
 str r8, [r12, #1296]
 str r9, [r12, #1300]
 str r10, [r12, #1304]
-str r11, [r12, #1308]
-str lr, [r12, #1312]
+str lr, [r12, #1308]
 mov r4, r12
 mov r5, r1
 mov r6, r2
@@ -984,8 +979,7 @@ ldr r7, [r4, #1292]
 ldr r8, [r4, #1296]
 ldr r9, [r4, #1300]
 ldr r10, [r4, #1304]
-ldr r11, [r4, #1308]
-ldr lr, [r4, #1312]
+ldr lr, [r4, #1308]
 ldr r4, [r4, #1280]
 mov r0, r1
 b 23f

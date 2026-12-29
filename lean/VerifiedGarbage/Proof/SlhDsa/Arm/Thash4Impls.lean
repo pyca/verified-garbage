@@ -65,6 +65,7 @@ def shakeImpl (n : Nat) (hn : n = 16 ∨ n = 24 ∨ n = 32) : Thash4Impl .shake 
   code := Impl.SlhDsa.Arm.Thash4.thash4 n
   verified := thash4_verified n hn
   noFrames := thash4_noFrames n hn
+  fp := by rcases hn with rfl | rfl | rfl <;> lit_decide
   codeOk := thash4_codeOk n hn
 
 end VG.Proof.SlhDsa.Arm

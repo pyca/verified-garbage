@@ -46,7 +46,7 @@ which stores the same constants there, writes. Both keep `r4`–`r11`, which
 hold the code's variables: `r4` = `work`, `r5` = the lane's address, `r6` =
 `stride`, `r7` = `len`, `r8` = the lanes left, `r9` = the position in the
 message, `r10` = the bytes left; `lr` = the row's address (`work + 8j`).
-The caller's values of `r5`–`r11`, and the return address, which each call
+The caller's values of `r5`–`r10`, and the return address, which each call
 replaces, are saved in `work[712..744)` and restored at the end.
 
 The absorption of a short message uses `r0`, `r1`, `r9` and `r10` for the
@@ -72,7 +72,7 @@ def oPs : Nat := 200
 def oSave : Nat := 712
 
 /-- The registers saved in `work[SAVE]`. -/
-def saved : List Reg := [.r5, .r6, .r7, .r8, .r9, .r10, .r11, .lr]
+def saved : List Reg := [.r5, .r6, .r7, .r8, .r9, .r10, .lr]
 
 /-- Save them, keep the arguments, and store the round constants in the
 permutation's scratch space. -/

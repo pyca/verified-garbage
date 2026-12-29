@@ -2,6 +2,9 @@ module
 
 -- separate module: key generation, which only its registration files use
 
+public import VerifiedGarbage.Proof.Framework.Arm.CodeFp
+meta import VerifiedGarbage.Proof.Framework.Arm.CodeFp
+import VerifiedGarbage.Proof.Framework.Arm.SavedFp
 public import VerifiedGarbage.Impl.SlhDsa.Arm.Fn
 public import VerifiedGarbage.Proof.Framework.Arm.Call
 public import VerifiedGarbage.Proof.Framework.Arm.FramedFlat
@@ -190,6 +193,7 @@ structure MidOk (p : Params) (m : Prog isa) : Prop where
     RelCT isa (fun a b => KPro1 p σ₁ (σ₁.gpr .r3) (σ₁.gpr .r0) a ∧ KPro1 p σ₂ (σ₂.gpr .r3) (σ₂.gpr .r0) b) m
       fun _ _ => True
   noFrames : m.noFrames = true
+  fp : noFp m = true
 
 /-- After the prologue, from the entry `σ` with `scratch = S` and `seeds = X`. -/
 structure KPro (p : Params) (σ : State) (S X : BitVec 32) (s : State) : Prop where
@@ -240,14 +244,14 @@ theorem pro1_ok {p : Params} (hz : KSz p) {σ : State} (hK : KG p σ) :
   -- the seeds, as on entry
   have hX₀ : ∀ c < 3, bytesAt s₄.mem (at' X (p.n * c)) p.n = bytesAt σ.mem (at' X (p.n * c)) p.n := fun c hc => by
     have h3 : p.n * c + p.n ≤ 3 * p.n := by have := mul_le_of_lt (n := p.n) hc; rw [Nat.mul_comm 3]; exact this
-    have dX : Region.Disjoint ⟨at' X (p.n * c), p.n⟩ ⟨at' S Layout.oTop, 36⟩ :=
+    have dX : Region.Disjoint ⟨at' X (p.n * c), p.n⟩ ⟨at' S Layout.oTop, 32⟩ :=
       (hdis.sub_left (Offset.sub_base _ h3)).sub_right (Scr.sub S (by rw [oTop_eq]; omega_using []))
     rw [hm₄, bytesAt_frame f₁ (disj_one dX) (by omega_using [hn32])]
   have k₅ : Keep σ s₅ := k₄.trans i₅.keep
   refine ⟨by rw [i₅.gpr _ (by decide), h4₄], ?_, ?_, k₅.sp, k₅.rd, k₅.wr, ?_, fun c hc => ?_⟩
   · rw [i₅.gpr _ (by decide), u₄.other _ (by decide), u₃.gpr, u₂.other _ (by decide), g₁]
   · rw [i₅.gpr _ (by decide), u₄.gpr, u₃.other _ (by decide), u₂.other _ (by decide), g₁]
-  · have dTK : Region.Disjoint ⟨at' S Layout.oTop, 36⟩ ⟨at' S Layout.oKeys, 32 * 3⟩ :=
+  · have dTK : Region.Disjoint ⟨at' S Layout.oTop, 32⟩ ⟨at' S Layout.oKeys, 32 * 3⟩ :=
       Offset.disjoint _ (by rw [oTop_eq, oKeys_eq]; omega_using []) (by rw [oTop_eq]; omega_using [])
         (by rw [oKeys_eq]; omega_using [])
     exact sv₁.frame (by rw [← hm₄]; exact i₅.frame) (disj_one dTK)
@@ -462,7 +466,7 @@ theorem copyOut_ok {n : Nat} (hn : NOk n) {C : Nat} (hC : C ≤ 4) {dst : Reg} (
 /-- After the tail, from the state `w` after the call. -/
 structure KTail (p : Params) (σ w : State) (S SK PK : BitVec 32) (t : State) : Prop where
   sp : t.sp = w.sp
-  cs : ∀ r ∈ preserved, t.gpr r = σ.gpr r
+  cs : ∀ r ∈ preserved, r ≠ .r11 → t.gpr r = σ.gpr r
   sk : bytesAt t.mem (State.addr SK) (4 * p.n) = bytesAt w.mem (at' S (Layout.oKeys + 32 * 0)) p.n ++
     bytesAt w.mem (at' S (Layout.oKeys + 32 * 1)) p.n ++ bytesAt w.mem (at' S (Layout.oKeys + 32 * 2)) p.n ++
     bytesAt w.mem (at' S Layout.oMsg) p.n
@@ -514,7 +518,7 @@ theorem tail_ok {p : Params} (hn : NOk p.n) {σ w : State} {S SK PK : BitVec 32}
   have hs₃ : Scr w₃ S := hs₂.keep (o₃.gpr _ (by decide)) o₃.keep
   -- the saved registers are kept
   have hT : ∀ r ∈ [(⟨at' S Layout.oPkRoot, 4 * (p.n / 4)⟩ : Region)],
-      Region.Disjoint ⟨at' S Layout.oTop, 36⟩ r := by
+      Region.Disjoint ⟨at' S Layout.oTop, 32⟩ r := by
     rw [h4]; exact disj_one (Offset.disjoint _ (by rw [oTop_eq, oPkRoot_eq]; omega_using [])
       (by rw [oTop_eq]; omega_using []) (by rw [oPkRoot_eq]; omega_using [hn32]))
   have hsv₃ : TopSaved w₃.mem S σ :=
@@ -564,15 +568,23 @@ theorem root_adrs (p : Params) (skSeed pkSeed : List Byte) :
   · simp [treeAdrs, Proof.SlhDsa.layerTree, setLayerAddress, setBytes, adrsZero, Proof.SlhDsa.toByte_zero,
       Proof.SlhDsa.toByte_length]
 
+/-- Key generation writes `r11` only if `xmssTree` or `m` does. -/
+theorem keyGenWith_fp (p : Params) {f : Impl.SlhDsa.Arm.Shake.Fns} {m : Prog isa}
+    (hx : noFp (Impl.SlhDsa.Arm.Shake.xmssCode p f) = true) (hm : noFp m = true) :
+    noFp (Impl.SlhDsa.Arm.Shake.keyGenWith p f m) = true := by
+  code_fp
+
 /-- `Impl.SlhDsa.Arm.Shake.keyGenWith` from `kgK`'s precondition: its
 postcondition and the calling convention, for any `xmssTree` verified
 against its contract and any `m` that leaves what `thash4` needs at
 `oMid` (`MidOk`). -/
 theorem keyGen_wp {p : Params} (hz : KSz p) {f : Impl.SlhDsa.Arm.Shake.Fns} {m : Prog isa} (hm : MidOk p m)
     (hx : Verified Arm.target (Impl.SlhDsa.Arm.Shake.xmssCode p f) (xmssContract p))
-    (hxn : (Impl.SlhDsa.Arm.Shake.xmssCode p f).noFrames = true) {σ : State} (hK : KG p σ) :
+    (hxn : (Impl.SlhDsa.Arm.Shake.xmssCode p f).noFrames = true) (hxf : noFp (Impl.SlhDsa.Arm.Shake.xmssCode p f) = true)
+    {σ : State} (hK : KG p σ) :
     WP isa (Impl.SlhDsa.Arm.Shake.keyGenWith p f m) σ fun s' => abiPreserved σ s' ∧ (kgK p).post σ s' := by
   have hn := hz.nv
+  refine WP.abi_fp (keyGenWith_fp p hxf hm.fp) ?_
   rw [keyGenWith_eq]
   refine WP.seq (WP.mono (pro1_ok hz hK) fun u₀ h₀ => WP.seq (WP.mono (hm.ok σ u₀ hK h₀) fun u₁ h₁ =>
     WP.seq (WP.mono (pro2_ok hz hK h₁) fun u hu => WP.seq (WP.mono (call_ok hz hx hxn hK rfl hu) fun w hw => ?_))))
@@ -717,10 +729,10 @@ theorem kg_implies {p : Params} (hz : KSz p) : (kgK p).Implies (Spec.SlhDsa.keyG
 contract (and without frames), meets `keyGenContract` in constant time. -/
 theorem keyGen_verified {p : Params} (hp : Set4 p) {f : Impl.SlhDsa.Arm.Shake.Fns} {m : Prog isa} (hm : MidOk p m)
     (hx : Verified Arm.target (Impl.SlhDsa.Arm.Shake.xmssCode p f) (xmssContract p))
-    (hxn : (Impl.SlhDsa.Arm.Shake.xmssCode p f).noFrames = true) :
+    (hxn : (Impl.SlhDsa.Arm.Shake.xmssCode p f).noFrames = true) (hxf : noFp (Impl.SlhDsa.Arm.Shake.xmssCode p f) = true) :
     Verified Arm.target (Impl.SlhDsa.Arm.Shake.keyGenWith p f m) (Spec.SlhDsa.keyGenContract p Arm.abi 0) :=
   Verified.of_correct (k := kgK p) (fun _ h => by
-    obtain ⟨t, s', e, ha, hq⟩ := keyGen_wp hp.sz hm hx hxn h
+    obtain ⟨t, s', e, ha, hq⟩ := keyGen_wp hp.sz hm hx hxn hxf h
     exact ⟨t, s', e, ha, hq⟩) (keyGen_ct hp hm hx hxn) (kg_implies hp.sz)
 
 /-! ## What `thash4` needs at `oMid` -/
@@ -733,6 +745,7 @@ theorem midOk_shake {p : Params} (hp : p.family = .shake) : MidOk p (.block []) 
   ok _ _ _ h := WP.block_nil ⟨h, by rw [famOf_shake hp]; trivial⟩
   ct _ _ _ _ _ := ct_nil
   noFrames := rfl
+  fp := rfl
 
 /-- SHA2's: the hash value after `PK.seed`'s block (`Thash4Sha2.midInit`). -/
 theorem midOk_sha2 : MidOk sha2_128s Impl.SlhDsa.Arm.Thash4Sha2.midInit where
@@ -751,6 +764,7 @@ theorem midOk_sha2 : MidOk sha2_128s Impl.SlhDsa.Arm.Thash4Sha2.midInit where
     (fun a ha => ⟨ha.r4, by rw [ha.wr, hK₁.wr]; simp, hK₁.f_scr⟩)
     (fun b hb => ⟨by rw [hb.r4, e], by rw [hb.wr, hK₂.wr, e]; simp, by rw [e]; exact hK₂.f_scr⟩)
   noFrames := Sha2Mid.midInit_noFrames
+  fp := by lit_decide
 
 /-! ## Without secret residue -/
 
@@ -770,38 +784,42 @@ frame record), over any
 theorem keyGen128s_scrubbed {f : Impl.SlhDsa.Arm.Shake.Fns}
     (hx : Verified Arm.target (Impl.SlhDsa.Arm.Shake.xmssCode shake_128s f) (xmssContract shake_128s))
     (hxn : (Impl.SlhDsa.Arm.Shake.xmssCode shake_128s f).noFrames = true)
-    (hxi : VG.Arm.noIcall (Impl.SlhDsa.Arm.Shake.xmssCode shake_128s f) = true) :
+    (hxi : VG.Arm.noIcall (Impl.SlhDsa.Arm.Shake.xmssCode shake_128s f) = true)
+    (hxf : noFp (Impl.SlhDsa.Arm.Shake.xmssCode shake_128s f) = true) :
     VerifiedScrubbed Arm.target (Impl.SlhDsa.Arm.Fn.keyGen shake_128s f) (keyGenShake_128sApi.contract Arm.abi (0 + 8)) 0 :=
   Rec.framedFlat (api := keyGenShake_128sApi)
-    { code := Impl.SlhDsa.Arm.Shake.keyGen shake_128s f, verified := keyGen_verified (.inl rfl) (midOk_shake rfl) hx hxn }
+    { code := Impl.SlhDsa.Arm.Shake.keyGen shake_128s f, verified := keyGen_verified (.inl rfl) (midOk_shake rfl) hx hxn hxf }
     (keyGen_flat _ rfl (by rw [Rec.flat_eq, hxn, hxi]; rfl)) (Proof.SlhDsa.keyGen_local _ _)
 
 theorem keyGen128f_scrubbed {f : Impl.SlhDsa.Arm.Shake.Fns}
     (hx : Verified Arm.target (Impl.SlhDsa.Arm.Shake.xmssCode shake_128f f) (xmssContract shake_128f))
     (hxn : (Impl.SlhDsa.Arm.Shake.xmssCode shake_128f f).noFrames = true)
-    (hxi : VG.Arm.noIcall (Impl.SlhDsa.Arm.Shake.xmssCode shake_128f f) = true) :
+    (hxi : VG.Arm.noIcall (Impl.SlhDsa.Arm.Shake.xmssCode shake_128f f) = true)
+    (hxf : noFp (Impl.SlhDsa.Arm.Shake.xmssCode shake_128f f) = true) :
     VerifiedScrubbed Arm.target (Impl.SlhDsa.Arm.Fn.keyGen shake_128f f) (keyGenShake_128fApi.contract Arm.abi (0 + 8)) 0 :=
   Rec.framedFlat (api := keyGenShake_128fApi)
-    { code := Impl.SlhDsa.Arm.Shake.keyGen shake_128f f, verified := keyGen_verified (.inr (.inl rfl)) (midOk_shake rfl) hx hxn }
+    { code := Impl.SlhDsa.Arm.Shake.keyGen shake_128f f, verified := keyGen_verified (.inr (.inl rfl)) (midOk_shake rfl) hx hxn hxf }
     (keyGen_flat _ rfl (by rw [Rec.flat_eq, hxn, hxi]; rfl)) (Proof.SlhDsa.keyGen_local _ _)
 
 theorem keyGen256s_scrubbed {f : Impl.SlhDsa.Arm.Shake.Fns}
     (hx : Verified Arm.target (Impl.SlhDsa.Arm.Shake.xmssCode shake_256s f) (xmssContract shake_256s))
     (hxn : (Impl.SlhDsa.Arm.Shake.xmssCode shake_256s f).noFrames = true)
-    (hxi : VG.Arm.noIcall (Impl.SlhDsa.Arm.Shake.xmssCode shake_256s f) = true) :
+    (hxi : VG.Arm.noIcall (Impl.SlhDsa.Arm.Shake.xmssCode shake_256s f) = true)
+    (hxf : noFp (Impl.SlhDsa.Arm.Shake.xmssCode shake_256s f) = true) :
     VerifiedScrubbed Arm.target (Impl.SlhDsa.Arm.Fn.keyGen shake_256s f) (keyGenShake_256sApi.contract Arm.abi (0 + 8)) 0 :=
   Rec.framedFlat (api := keyGenShake_256sApi)
-    { code := Impl.SlhDsa.Arm.Shake.keyGen shake_256s f, verified := keyGen_verified (.inr (.inr (.inl rfl))) (midOk_shake rfl) hx hxn }
+    { code := Impl.SlhDsa.Arm.Shake.keyGen shake_256s f, verified := keyGen_verified (.inr (.inr (.inl rfl))) (midOk_shake rfl) hx hxn hxf }
     (keyGen_flat _ rfl (by rw [Rec.flat_eq, hxn, hxi]; rfl)) (Proof.SlhDsa.keyGen_local _ _)
 
 theorem keyGenSha2_128s_scrubbed {f : Impl.SlhDsa.Arm.Shake.Fns}
     (hx : Verified Arm.target (Impl.SlhDsa.Arm.Shake.xmssCode sha2_128s f) (xmssContract sha2_128s))
     (hxn : (Impl.SlhDsa.Arm.Shake.xmssCode sha2_128s f).noFrames = true)
-    (hxi : VG.Arm.noIcall (Impl.SlhDsa.Arm.Shake.xmssCode sha2_128s f) = true) :
+    (hxi : VG.Arm.noIcall (Impl.SlhDsa.Arm.Shake.xmssCode sha2_128s f) = true)
+    (hxf : noFp (Impl.SlhDsa.Arm.Shake.xmssCode sha2_128s f) = true) :
     VerifiedScrubbed Arm.target (Impl.SlhDsa.Arm.Fn.keyGenSha2 sha2_128s f) (keyGenSha2_128sApi.contract Arm.abi (0 + 8)) 0 :=
   Rec.framedFlat (api := keyGenSha2_128sApi)
     { code := Impl.SlhDsa.Arm.Sha2.keyGen sha2_128s f,
-      verified := keyGen_verified (.inr (.inr (.inr rfl))) midOk_sha2 hx hxn }
+      verified := keyGen_verified (.inr (.inr (.inr rfl))) midOk_sha2 hx hxn hxf }
     (keyGen_flat _ (by decide) (by rw [Rec.flat_eq, hxn, hxi]; rfl)) (Proof.SlhDsa.keyGen_local _ _)
 
 end VG.Proof.SlhDsa.Arm.KeyGen

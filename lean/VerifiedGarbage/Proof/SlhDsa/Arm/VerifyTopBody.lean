@@ -2,6 +2,9 @@ module
 
 -- separate module: the comparison and the whole body, which the digest's hash and the layers do not need
 
+public import VerifiedGarbage.Proof.Framework.Arm.CodeFp
+meta import VerifiedGarbage.Proof.Framework.Arm.CodeFp
+public import VerifiedGarbage.Proof.Framework.Arm.SavedFp
 public import VerifiedGarbage.Proof.SlhDsa.Arm.VerifyTopLoop
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.Offset
@@ -174,14 +177,14 @@ theorem cmp_ok {p : Params} (hn : NOk p.n) {σ t : State} (hK : VG p σ) (hc : C
 theorem tail_ok {p : Params} (hn : NOk p.n) {σ t : State} (hK : VG p σ) (hc : Ctx p σ t) :
     WP isa (.block (Impl.SlhDsa.Arm.Verify.compareRoot p ++
       Impl.SlhDsa.Arm.restoreRegsAt Layout.oTop Impl.SlhDsa.Arm.Shake.topSaved ++ [mov .r0 .r1])) t fun w =>
-      abiPreserved σ w ∧ w.gpr .r0 = (if bytesAt t.mem (at' (scrB σ) Layout.oMsg) p.n =
+      restPreserved σ w ∧ w.gpr .r0 = (if bytesAt t.mem (at' (scrB σ) Layout.oMsg) p.n =
         bytesAt t.mem (at' (scrB σ) Layout.oPkRoot) p.n then 1 else 0) := by
   rw [List.append_assoc]
   refine cmp_ok hn hK hc fun u hg hm hk e => ?_
   have hS : Scr u (scrB σ) := (hc.scr hK).keep (by rw [hg _ (by decide) (by decide) (by decide)]) hk
   refine wp_app (restoreTop_ok (σ := σ) hS (by rw [hm]; exact hc.saved)) fun u' ⟨cs, other, _, kk⟩ => ?_
-  refine wp_movr fun w uw => WP.block_nil ⟨⟨fun r hr => ?_, by rw [uw.sp, kk.sp, hk.sp, hc.sp]⟩, ?_⟩
-  · rw [uw.other r (by rintro rfl; revert hr; decide), cs r hr]
+  refine wp_movr fun w uw => WP.block_nil ⟨⟨fun r hr h11 => ?_, by rw [uw.sp, kk.sp, hk.sp, hc.sp]⟩, ?_⟩
+  · rw [uw.other r (by rintro rfl; revert hr; decide), cs r hr h11]
   · rw [uw.gpr, other _ (by decide), e]
 
 /-! ## The body -/
@@ -204,15 +207,26 @@ structure VFnsOk (p : Params) (f : Impl.SlhDsa.Arm.Shake.Fns) : Prop where
   forsN : (Impl.SlhDsa.Arm.Verify.forsPk p f).noFrames = true
   xmss : Verified Arm.target (Impl.SlhDsa.Arm.Verify.xmssPk p f) (xmssPkContract p)
   xmssN : (Impl.SlhDsa.Arm.Verify.xmssPk p f).noFrames = true
+  forsF : noFp (Impl.SlhDsa.Arm.Verify.forsPk p f) = true
+  xmssF : noFp (Impl.SlhDsa.Arm.Verify.xmssPk p f) = true
+
+/-- The body does not write `r11`, given that the digest's hash does not. -/
+theorem bodyWith_fp {p : Params} {f : Impl.SlhDsa.Arm.Shake.Fns} (g : Impl.SlhDsa.Arm.Verify.VFns)
+    (hF : VFnsOk p f) {hD : Prog isa} (hf : noFp hD = true) :
+    noFp (Impl.SlhDsa.Arm.Verify.verifyBodyWith p f g hD) = true := by
+  have h₁ := hF.forsF
+  have h₂ := hF.xmssF
+  code_fp
 
 /-- The body of `verify` with the digest's hash `hD`. -/
 theorem bodyWith_ok {p : Params} (hp : VS p) (hd : encodable (BitVec.ofNat 32 p.d) = true)
     {f : Impl.SlhDsa.Arm.Shake.Fns} (g : Impl.SlhDsa.Arm.Verify.VFns) (hF : VFnsOk p f)
-    {σ s : State} (hK : VG p σ) (hsl : sigL σ = p.sigLen) (hs : Only12 σ s) {hD : Prog isa}
+    {σ s : State} (hK : VG p σ) (hsl : sigL σ = p.sigLen) (hs : Only12 σ s) {hD : Prog isa} (hf : noFp hD = true)
     (hDok : ∀ t, Ctx p σ t → HRegs σ t →
       WP isa hD t fun t' => Ctx p σ t' ∧ HRegs σ t' ∧ bytesAt t'.mem (at' (scrB σ) Layout.oDigest) p.m = Dv p σ ∧
         MidV p σ t') :
     WP isa (Impl.SlhDsa.Arm.Verify.verifyBodyWith p f g hD) s (BodyPost p σ) := by
+  refine WP.of_fp (bodyWith_fp g hF hf) ?_
   rw [verifyBodyWith_eq]
   refine WP.seq (WP.mono (pro_ok hp.nv hK hs) fun t₁ ⟨c₁, r₁⟩ => ?_)
   refine WP.seq (WP.mono (hDok t₁ c₁ r₁) fun t₂ ⟨c₂, r₂, D₂, M₂⟩ => ?_)
@@ -220,7 +234,8 @@ theorem bodyWith_ok {p : Params} (hp : VS p) (hd : encodable (BitVec.ofNat 32 p.
   refine WP.seq (WP.mono (fors_ok hp hF.fors hF.forsN g.forsPkName hK hsl hu) fun s' hs' => ?_)
   refine WP.seq (WP.mono (init_ok hp hs') fun w hw => ?_)
   refine WP.seq (WP.mono (loop_ok hp hd g hF.xmss hF.xmssN hK hsl hw) fun t₄ h₄ => ?_)
-  refine WP.mono (tail_ok hp.nv hK h₄.ctx) fun w ⟨habi, hret⟩ => ⟨habi, ?_⟩
+  refine WP.mono (tail_ok hp.nv hK h₄.ctx) fun w ⟨habi, hret⟩ hfp =>
+    ⟨habi.abi (hfp.trans (hs.gpr _ (by decide))), ?_⟩
   have hk1 := h₄.ctx.keys 1 (by decide)
   simp only [Nat.mul_one] at hk1
   rw [show Layout.oPkSeed + 32 = Layout.oPkRoot from rfl] at hk1
