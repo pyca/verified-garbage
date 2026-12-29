@@ -27,6 +27,11 @@ framework proves (`verifiedScrubbedAllA`, `goVerifiedScrubbedSlottedR`,
 `goVerifiedScrubbedSlottedG`) are proven so with `scrubAllCall`
 (`verifiedScrubbedAllACall`, `goVerifiedScrubbedSlottedRCall`,
 `goVerifiedScrubbedSlottedGCall`), from the same conditions.
+
+What these proofs need of the cleanup is `TailRun` (`Verified.scrubTl`), and
+what its users need is `Scrubber` (`Scrubber.goSlottedR`,
+`Scrubber.goSlottedG`), so that a cleanup shared in another way
+(`ScrubClearAll.lean`) proves only those.
 -/
 
 @[expose] public section
@@ -139,19 +144,48 @@ theorem tail_runCall (v : VecLevel) (rb : Nat) {ps gs : List Reg} {ks : List Nat
       have e₂ := Exec.seq (Exec.seq ec (.block (execBlock_gprsP ps _))) b
       unfold scrubTailCall
       simpa only [List.append_nil, List.nil_append, List.cons_append] using e₂
+/-- What the cleanup `tl` does from any state with `n` bytes of stack: it
+leaves what `scrubTail` does with every vector register cleared, with a trace
+`T` of the stack pointer, the unknowns `N` of those before, and the memory `M`,
+which differs from the memory before only in the `n` bytes below the stack
+pointer, and in them does not depend on the bytes in `Cov`. -/
+structure TailRun (tl : Prog isa) (v f : VecLevel) (rb : Nat) (ps gs : List Reg) (n : Nat) (T : Addr → List Leak)
+    (N : (Nat → BitVec 64) → Nat → BitVec 64) (Cov : Addr → Addr → Prop)
+    (M : Addr → (Nat → BitVec 64) → Mem → Mem) : Prop where
+  run : ∀ u : State, n ≤ (u.gpr .rsp).toNat →
+    ∃ m', Exec isa tl u (T (u.gpr .rsp)) (finState v rb xregs ps gs m' (N u.unknowns) u f) ∧
+      ∀ x, m' x = M (u.gpr .rsp) u.unknowns u.mem x
+  frame : ∀ (p : Addr) (U : Nat → BitVec 64) (m : Mem) (x : Addr), n ≤ p.toNat →
+    ¬ (⟨p - BitVec.ofNat 64 n, n⟩ : Region).Contains x 1 → M p U m x = m x
+  congr : ∀ (p : Addr) (U : Nat → BitVec 64) (m₁ m₂ : Mem) (x : Addr),
+    (⟨p - BitVec.ofNat 64 n, n⟩ : Region).Contains x 1 → (¬ Cov p x → m₁ x = m₂ x) → M p U m₁ x = M p U m₂ x
+
+/-- `scrubTailCall`'s `TailRun`. -/
+theorem tailRunCall (v : VecLevel) (rb : Nat) {f : VecLevel} {lm n : Nat} {ps gs : List Reg} {ks cs : List Nat}
+    (hcs : cs.sum = n) (hst : n + 8 < 2 ^ 64) (h8 : 8 ≤ n) (hv : ∀ b ∈ cs, 0 < b ∧ b < 4096 ∧ b % 8 = 0)
+    (ht : TailOk rb xregs ps gs ks) (hev : ∀ p : Addr, cs.sum ≤ p.toNat → EvexOk f ks cs p) :
+    TailRun (scrubTailCall v rb ps gs ks cs f (lm := lm)) v f rb ps gs n
+      (fun p => [.addr (p - 8), .addr (p - 8)] ++ tailTr v gs ks cs p f (lm := lm))
+      (fun U k => U (k + wipeK cs + mxK f + 1)) (WCov ks cs)
+      (fun p U m => tailMem f ks cs p (fun k => U (k + 1)) (m.writeW (p - 8) (U 0))) where
+  run u hl := tail_runCall v rb cs ht u hv (hcs ▸ hl) (hev _ (hcs ▸ hl))
+  frame p U m x hl h := (tailMem_frame f ks cs p _ _ (fun h' => (hev _ (hcs ▸ hl) h').2.1) x fun r hr' => by
+      simp only [List.mem_singleton] at hr'; subst hr'; rw [hcs]; exact h).trans
+    (writeW_out8 _ (ret_not_out h8 (by omega_using [hst]) h))
+  congr p U m₁ m₂ x _ h := tailMem_congr _ _ _ _ _ x fun hw => writeW_congr8 _ _ x (h hw)
+
 section
 variable {A : Abi isa} {sig : Sig} {pre : Curry (sig.words A.ptrBits) (Mem → Prop)}
   {post : sig.Post A.ptrBits} {wa : Bool} {stack : Nat}
   {leak : Option (Curry (sig.words A.ptrBits) (Mem → List Nat))}
 
-/-- `Verified.scrubM` for `scrubWithCall`, whose cleanup clears every vector
-register by a call (`vclear`): its return address is in the `stack ≥ 8` bytes
-the cleanup wipes. -/
-theorem Verified.scrubMCall {c : Prog isa} {v f : VecLevel} {lm : Nat} {ps gs : List Reg} {ks cs : List Nat}
+/-- `Verified.scrubM` for a cleanup `tl` that calls functions (`TailRun`). -/
+theorem Verified.scrubTl {c tl : Prog isa} {v f : VecLevel} {ps gs : List Reg} {ks : List Nat}
+    {T : Addr → List Leak} {N : (Nat → BitVec 64) → Nat → BitVec 64} {Cov : Addr → Addr → Prop}
+    {M : Addr → (Nat → BitVec 64) → Mem → Mem}
     (hA : ScrubAbiCore A)
     (h : Verified target c (sig.contract A pre post wa stack leak))
-    (hsp : SpSafe c) (hd : c.x86_64Depth ≤ stack) (hcs : cs.sum = stack) (hst : stack + 8 < 2 ^ 64) (h8 : 8 ≤ stack)
-    (hv : ∀ b ∈ cs, 0 < b ∧ b < 4096 ∧ b % 8 = 0)
+    (hsp : SpSafe c) (hd : c.x86_64Depth ≤ stack) (hst : stack + 8 < 2 ^ 64)
     (hlv : ∀ i ∈ instrs c, i.vecLevelR ≤ v.level)
     (hmx : f ≠ .evex → MxSame c)
     (hrb : sig.retBits A.ptrBits ≤ 32 ∨ sig.retBits A.ptrBits = 64)
@@ -160,14 +194,18 @@ theorem Verified.scrubMCall {c : Prog isa} {v f : VecLevel} {lm : Nat} {ps gs : 
       (∀ x, (∃ r ∈ s.rd ++ s.wr, r.Contains x 1) → u'.mem x = u.mem x) →
       (u'.gpr .rax).setWidth (sig.retBits A.ptrBits) = (u.gpr .rax).setWidth (sig.retBits A.ptrBits) →
       (sig.contract A pre post wa stack leak).post s u')
-    (hres : ResOk c (sig.contract A pre post wa stack leak) stack ks cs)
+    (hres : ∀ s₁ s₂ t₁ t₂ u₁ u₂, (sig.contract A pre post wa stack leak).pre s₁ →
+      (sig.contract A pre post wa stack leak).pre s₂ → (sig.contract A pre post wa stack leak).pub s₁ s₂ →
+      Outside 0 s₁ s₂ → s₁.unknowns = s₂.unknowns →
+      (∀ n ∈ UpperLock.inames c, s₁.syms n = s₂.syms n) → Exec isa c s₁ t₁ u₁ → Exec isa c s₂ t₂ u₂ →
+      ∀ x, (⟨s₁.gpr .rsp - BitVec.ofNat 64 stack, stack⟩ : Region).Contains x 1 →
+        ¬ Cov (s₁.gpr .rsp) x → u₁.mem x = u₂.mem x)
+    (hT : TailRun tl v f (sig.retBits A.ptrBits) ps gs stack T N Cov M)
     (ht : TailOk (sig.retBits A.ptrBits) xregs ps gs ks)
-    (hev : ∀ p : Addr, cs.sum ≤ p.toNat → EvexOk f ks cs p)
     (hgk : ∀ r ∈ scratchRegs, r ∉ gs → r ∉ ps → ∀ i ∈ instrs c, Taint.clobbers i r = false) :
-    Verified target (Impl.Scrub.X86_64.scrubWithCall v (sig.retBits A.ptrBits) ps gs ks cs c f lm)
-        (sig.contract A pre post wa stack leak) ∧
+    Verified target (.seq c tl) (sig.contract A pre post wa stack leak) ∧
       ((∀ s₁ s₂, (sig.contract A pre post wa stack leak).pub s₁ s₂ → ∀ n ∈ UpperLock.inames c, s₁.syms n = s₂.syms n) →
-        NoResidueBut (Impl.Scrub.X86_64.kRegsOf c) (Impl.Scrub.X86_64.scrubWithCall v (sig.retBits A.ptrBits) ps gs ks cs c f lm)
+        NoResidueBut (Impl.Scrub.X86_64.kRegsOf c) (.seq c tl)
         (sig.contract A pre post wa stack leak) (sig.retBits A.ptrBits)) := by
   have hxs : (∀ x, x ∈ xregs) ∨ ∀ i ∈ instrs c, writesVec i = false := .inl mem_xregs
   have hxe : v = .evex → ∀ x, x ∈ xregs := fun _ => mem_xregs
@@ -177,33 +215,29 @@ theorem Verified.scrubMCall {c : Prog isa} {v f : VecLevel} {lm : Nat} {ps gs : 
   -- What a run of `c`, then of the clearing, gives.
   have run : ∀ s t u, (sig.contract A pre post wa stack leak).pre s → Exec isa c s t u →
       abiPreserved s u ∧ (sig.contract A pre post wa stack leak).post s u ∧
-      u.gpr .rsp = s.gpr .rsp ∧ cs.sum ≤ (u.gpr .rsp).toNat := by
+      u.gpr .rsp = s.gpr .rsp ∧ stack ≤ (u.gpr .rsp).toNat := by
     intro s t u hs he
     obtain ⟨t', u', he', ha, hp⟩ := hcor s hs
     obtain ⟨-, rfl⟩ := Exec.det he he'
     have hr : u.gpr .rsp = s.gpr .rsp := ha.1 .rsp (by decide)
     refine ⟨ha, hp, hr, ?_⟩
     rcases (contract_pre_scrub hA hs).1 with h0 | h0
-    · rw [hcs, h0]; exact Nat.zero_le _
-    · rw [hcs, hr]; exact h0
+    · rw [h0]; exact Nat.zero_le _
+    · rw [hr]; exact h0
   -- The clearing's run.
   have tail : ∀ s t u s' t', (sig.contract A pre post wa stack leak).pre s → Exec isa c s t u →
-      Exec isa (Impl.Scrub.X86_64.scrubTailCall v (sig.retBits A.ptrBits) ps gs ks cs f (lm := lm)) u t' s' →
-      ∃ m', t' = [.addr (s.gpr .rsp - 8), .addr (s.gpr .rsp - 8)] ++ tailTr v gs ks cs (s.gpr .rsp) f (lm := lm) ∧
-        s' = finState v (sig.retBits A.ptrBits) xregs ps gs m' (fun n => u.unknowns (n + wipeK cs + mxK f + 1)) u f ∧
+      Exec isa tl u t' s' →
+      ∃ m', t' = T (s.gpr .rsp) ∧
+        s' = finState v (sig.retBits A.ptrBits) xregs ps gs m' (N u.unknowns) u f ∧
         (∀ x, ¬ (⟨s.gpr .rsp - BitVec.ofNat 64 stack, stack⟩ : Region).Contains x 1 → m' x = u.mem x) ∧
-        (∀ x, m' x = tailMem f ks cs (s.gpr .rsp) (fun n => u.unknowns (n + 1))
-          (u.mem.writeW (s.gpr .rsp - 8) (u.unknowns 0)) x) := by
+        (∀ x, m' x = M (s.gpr .rsp) u.unknowns u.mem x) := by
     intro s t u s' t' hs he het
     obtain ⟨-, -, hr, hl⟩ := run s t u hs he
-    obtain ⟨m', e, hm⟩ := tail_runCall v (sig.retBits A.ptrBits) cs ht u hv hl (hev _ hl)
+    obtain ⟨m', e, hm⟩ := hT.run u hl
     obtain ⟨rfl, rfl⟩ := Exec.det het e
     rw [hr] at hm
     have ho : ∀ x, ¬ (⟨s.gpr .rsp - BitVec.ofNat 64 stack, stack⟩ : Region).Contains x 1 → m' x = u.mem x :=
-      fun x h => (hm x).trans ((tailMem_frame f ks cs (s.gpr .rsp) _ _
-        (fun h' => (hev _ (hr ▸ hl) h').2.1) x fun r hr' => by
-          simp only [List.mem_singleton] at hr'; subst hr'; rw [hcs]; exact h).trans
-        (writeW_out8 _ (ret_not_out h8 (by omega_using [hst]) h)))
+      fun x h => (hm x).trans (hT.frame _ _ _ x (hr ▸ hl) h)
     exact ⟨m', by rw [hr], rfl, ho, hm⟩
   -- Buffers are not in the stack the clearing wipes.
   have outB : ∀ s, (sig.contract A pre post wa stack leak).pre s → ∀ x,
@@ -218,13 +252,10 @@ theorem Verified.scrubMCall {c : Prog isa} {v f : VecLevel} {lm : Nat} {ps gs : 
   · -- Correctness.
     obtain ⟨t, u, he, -⟩ := hcor s hs
     obtain ⟨ha, hq, hr, hl⟩ := run s t u hs he
-    obtain ⟨m', et, hm⟩ := tail_runCall v (sig.retBits A.ptrBits) cs ht u hv hl (hev _ hl)
+    obtain ⟨m', et, hm⟩ := hT.run u hl
     rw [hr] at hm
     have hmo : ∀ x, ¬ (⟨s.gpr .rsp - BitVec.ofNat 64 stack, stack⟩ : Region).Contains x 1 → m' x = u.mem x :=
-      fun x h => (hm x).trans ((tailMem_frame f ks cs (s.gpr .rsp) _ _
-        (fun h' => (hev _ (hr ▸ hl) h').2.1) x fun r hr' => by
-          simp only [List.mem_singleton] at hr'; subst hr'; rw [hcs]; exact h).trans
-        (writeW_out8 _ (ret_not_out h8 (by omega_using [hst]) h)))
+      fun x h => (hm x).trans (hT.frame _ _ _ x (hr ▸ hl) h)
     refine ⟨_, _, .seq he et, ⟨fun r hr' => ?_, ?_, ?_⟩, ?_⟩
     · have h1 : r ∉ scratchRegs := by revert hr'; revert r; decide
       have h2 : r ≠ .rax := by
@@ -370,8 +401,7 @@ theorem Verified.scrubMCall {c : Prog isa} {v f : VecLevel} {lm : Nat} {ps gs : 
         exact hx
       by_cases hb : (⟨s₁.gpr .rsp - BitVec.ofNat 64 stack, stack⟩ : Region).Contains x 1
       · rw [ht₁ x, ht₂ x, ← hsp', hU]
-        exact tailMem_congr _ _ _ _ _ x fun hw =>
-          writeW_congr8 _ _ x (hres _ _ _ _ _ _ h₁ h₂ hp ho' hun (hsy _ _ hp) a₁ a₂ x hb hw)
+        exact hT.congr _ _ _ _ x hb fun hw => hres _ _ _ _ _ _ h₁ h₂ hp ho' hun (hsy _ _ hp) a₁ a₂ x hb hw
       · have nd : ∀ sp : Addr, sp = s₁.gpr .rsp →
             ¬ (⟨sp - BitVec.ofNat 64 c.x86_64Depth, c.x86_64Depth⟩ : Region).Contains x 1 := by
           rintro sp rfl hc; exact hb (below_sub hd (by omega_using [hst]) x hc)
@@ -386,6 +416,33 @@ theorem Verified.scrubMCall {c : Prog isa} {v f : VecLevel} {lm : Nat} {ps gs : 
             · exact nw r (hwr ▸ hr)
             · simp only [List.mem_singleton] at hr; subst hr; exact nd _ hsp'.symm)]
         exact hm x hx'
+
+/-- `Verified.scrubM` for `scrubWithCall`, whose cleanup clears every vector
+register by a call (`vclear`): its return address is in the `stack ≥ 8` bytes
+the cleanup wipes. -/
+theorem Verified.scrubMCall {c : Prog isa} {v f : VecLevel} {lm : Nat} {ps gs : List Reg} {ks cs : List Nat}
+    (hA : ScrubAbiCore A)
+    (h : Verified target c (sig.contract A pre post wa stack leak))
+    (hsp : SpSafe c) (hd : c.x86_64Depth ≤ stack) (hcs : cs.sum = stack) (hst : stack + 8 < 2 ^ 64) (h8 : 8 ≤ stack)
+    (hv : ∀ b ∈ cs, 0 < b ∧ b < 4096 ∧ b % 8 = 0)
+    (hlv : ∀ i ∈ instrs c, i.vecLevelR ≤ v.level)
+    (hmx : f ≠ .evex → MxSame c)
+    (hrb : sig.retBits A.ptrBits ≤ 32 ∨ sig.retBits A.ptrBits = 64)
+    (hpost : ∀ s u u', (sig.contract A pre post wa stack leak).pre s →
+      (sig.contract A pre post wa stack leak).post s u →
+      (∀ x, (∃ r ∈ s.rd ++ s.wr, r.Contains x 1) → u'.mem x = u.mem x) →
+      (u'.gpr .rax).setWidth (sig.retBits A.ptrBits) = (u.gpr .rax).setWidth (sig.retBits A.ptrBits) →
+      (sig.contract A pre post wa stack leak).post s u')
+    (hres : ResOk c (sig.contract A pre post wa stack leak) stack ks cs)
+    (ht : TailOk (sig.retBits A.ptrBits) xregs ps gs ks)
+    (hev : ∀ p : Addr, cs.sum ≤ p.toNat → EvexOk f ks cs p)
+    (hgk : ∀ r ∈ scratchRegs, r ∉ gs → r ∉ ps → ∀ i ∈ instrs c, Taint.clobbers i r = false) :
+    Verified target (Impl.Scrub.X86_64.scrubWithCall v (sig.retBits A.ptrBits) ps gs ks cs c f lm)
+        (sig.contract A pre post wa stack leak) ∧
+      ((∀ s₁ s₂, (sig.contract A pre post wa stack leak).pub s₁ s₂ → ∀ n ∈ UpperLock.inames c, s₁.syms n = s₂.syms n) →
+        NoResidueBut (Impl.Scrub.X86_64.kRegsOf c) (Impl.Scrub.X86_64.scrubWithCall v (sig.retBits A.ptrBits) ps gs ks cs c f lm)
+        (sig.contract A pre post wa stack leak) (sig.retBits A.ptrBits)) :=
+  Verified.scrubTl hA h hsp hd hst hlv hmx hrb hpost hres (tailRunCall v (sig.retBits A.ptrBits) hcs hst h8 hv ht hev) ht hgk
 
 end
 
@@ -518,6 +575,30 @@ theorem verifiedScrubbedAllACall {A : Abi isa} (hA : ScrubAbiCore A) {sig : Sig}
   exact VerifiedScrubbed.kSeq key.1 (key.2 hin)
     (fun ty _ h => by cases ty <;> cases h) hpost (scrubWithCall_fp _ _ _ _ _ _ ht.psOk ht.gsOk hfp)
 
+/-- `S c` is `c` and a cleanup of the `n` bytes of stack below the stack
+pointer, of every vector register at the level `v`, and of every caller-saved
+register but the `rb` bits of the result. -/
+structure Scrubber (v : VecLevel) (rb n : Nat) (S : Prog isa → Prog isa) : Prop where
+  verified : ∀ {A : Abi isa}, ScrubAbiCore A → ∀ {sig : Sig}
+    {pre : Curry (sig.words A.ptrBits) (Mem → Prop)} {post : sig.Post A.ptrBits} {wa : Bool}
+    {leak : Option (Curry (sig.words A.ptrBits) (Mem → List Nat))} {c : Prog isa},
+    Verified target c (sig.contract A pre post wa n leak) → PostOut (sig.contract A pre post wa n leak) rb →
+    c.all (fun i => !isa.writesSp i) = true → c.x86_64Depth ≤ n →
+    c.allInstrs (fun i => decide (i.vecLevelR ≤ v.level)) = true → MxSame c →
+    (∀ s₁ s₂, (sig.contract A pre post wa n leak).pub s₁ s₂ → ∀ f ∈ UpperLock.inames c, s₁.syms f = s₂.syms f) →
+    noFp c = true → sig.retBits A.ptrBits = rb →
+    VerifiedScrubbed target (S c) (sig.contract A pre post wa n leak) rb
+  spSafe : ∀ {c : Prog isa}, c.all (fun i => !isa.writesSp i) = true → (S c).all (fun i => !isa.writesSp i) = true
+  depth : ∀ {c : Prog isa}, c.x86_64Depth ≤ n → (S c).x86_64Depth ≤ n ∧ UpperLock.inames (S c) = UpperLock.inames c
+
+/-- `scrubAllCall` is one. -/
+theorem scrubber_call {lm : Nat} (v : VecLevel) {rb n : Nat} (h8 : 8 ≤ n) (hl : litSide n rb = true) :
+    Scrubber v rb n (scrubAllCall v rb n · lm) where
+  verified hA _ _ _ _ _ _ h hpost hsp hd hlv hmx hin hfp hb :=
+    verifiedScrubbedAllACall hA v h hpost hsp hd hlv hmx hin hfp h8 hb hl
+  spSafe := scrubKsCall_spSafe
+  depth hd := scrubKsCall_depth hd h8
+
 /-- `verifiedScrubbedAllFns` for `scrubAllCall`. -/
 theorem verifiedScrubbedAllFnsCall {sig : Sig} {pre : Curry (sig.words abi.ptrBits) (Mem → Prop)}
     {post : sig.Post abi.ptrBits} {wa : Bool} {stack : Nat}
@@ -637,8 +718,9 @@ variable {sig : Sig} {pre : Curry (sig.words abi.ptrBits) (Mem → Prop)} {post 
 
 open VG.Impl.ForwardCall.X86_64 (forwardAt)
 
-/-- `verifiedScrubbedSlottedR` for `scrubAllCall`. -/
-theorem verifiedScrubbedSlottedRCall {lm : Nat} {name x : String} {xs : List String} {c c' : Prog isa} (v : VecLevel) {rb : Nat}
+/-- `verifiedScrubbedSlottedR` for any cleanup (`Scrubber`). -/
+theorem Scrub.Scrubber.slottedR {S : Prog isa → Prog isa} {name x : String} {xs : List String} {c c' : Prog isa} {v : VecLevel} {rb : Nat}
+    (hS : Scrubber v rb (stack + bytes + 8) S)
     (h : Verified target c (sig.contract abi pre post wa stack leak))
     (hc : Slotted (slotOffs j (x :: xs)) 0 c c')
     (hsp : c.all (fun i => !isa.writesSp i) = true) (hside : calleeSide c v.level stack = true)
@@ -660,8 +742,8 @@ theorem verifiedScrubbedSlottedRCall {lm : Nat} {name x : String} {xs : List Str
         Curry.apply (sig.words abi.ptrBits) post vs m m₂ r)
     (hsat : ∃ s, (sig.contract abi pre post wa (stack + bytes + 8) leak).pre s)
     (hleak : LeakLocalP pre leak)
-    (hrb : sig.retBits 64 = rb := by rfl) (hl : litSide (stack + bytes + 8) rb = true := by decide) :
-    VerifiedScrubbed target (scrubAllCall v rb (stack + bytes + 8) (forwardAt bytes j (x :: xs) name c') (lm := lm))
+    (hrb : sig.retBits 64 = rb := by rfl) :
+    VerifiedScrubbed target (S (forwardAt bytes j (x :: xs) name c'))
       (sig.contract (abi.withFns (x :: xs)) pre post wa (stack + bytes + 8) leak) rb := by
   subst hrb
   simp only [calleeSide_eq, lvAll_eq, Bool.and_eq_true, decide_eq_true_eq, List.isEmpty_iff] at hside
@@ -674,15 +756,66 @@ theorem verifiedScrubbedSlottedRCall {lm : Nat} {name x : String} {xs : List Str
     hc.allInstrs (fun _ => by simp [Instr.vecLevelR, reduceVecLevel, loadsMxcsr, reduceClobbers, reduceDstOf]) hi
   obtain ⟨hlv, hmx, hfp⟩ := allInstrs_level (Nat.le_refl _) (forwardAt_side (bytes := bytes) (j := j)
     (fns := x :: xs) (name := name) hi')
-  refine verifiedScrubbedAllFnsCall v (Verified.forwardR hslot hk hln hb hst hsp' (by rw [hc.depth]; exact hd) hpre hpost
+  refine hS.verified (scrubAbi_fns x xs) (Verified.forwardR hslot hk hln hb hst hsp' (by rw [hc.depth]; exact hd) hpre hpost
     hpostOut hsat hleak)
     (PostOut.withFns (postOut_of_local_pre ScrubAbi.plain hpostOut)) (forwardAt_spSafe hsp') ?_ hlv (mxSame_of_noLoad hmx) ?_
-    hfp (by omega) rfl hl
+    hfp rfl
   · simp only [forwardAt, Code.x86_64Depth, hc.depth, Instr.frameBytes]
     omega
-  · intro n hn'
+  · intro _ _ hp n hn'
+    refine fns_pub hp n ?_
     have := hc.inames hn n (by simpa [forwardAt, UpperLock.inames] using hn')
     simpa [slotOffs, List.mem_map, Function.comp_def] using this
+
+/-- `goVerifiedScrubbedSlottedR` for any cleanup (`Scrubber`). -/
+theorem Scrub.Scrubber.goSlottedR {S : Prog isa → Prog isa} {name x : String} {xs : List String} {c c' : Prog isa}
+    {v : VecLevel} {rb : Nat}
+    (hS : Scrubber v rb (stack + bytes + 8) S)
+    (h : Verified target c (sig.contract abi pre post wa stack leak))
+    (hc : Slotted (slotOffs j (x :: xs)) 0 c c')
+    (hsp : c.all (fun i => !isa.writesSp i) = true) (hside : calleeSide c v.level stack = true)
+    (hk : (sig.words abi.ptrBits).length ≤ 6) (hln : Sig.noLists sig.params = true)
+    (hb : 8 * (j + (x :: xs).length) ≤ bytes ∧ bytes < 4096 ∧ bytes % 8 = 0)
+    (hst : stack + bytes + 8 + 24 ≤ 2 ^ 64)
+    (hpre : ∀ vs m₁ m₂, vs.length = (sig.words abi.ptrBits).length →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words abi.ptrBits) pre vs m₁ → Curry.apply (sig.words abi.ptrBits) pre vs m₂)
+    (hpost : ∀ vs m₁ m₂ m' r, vs.length = (sig.words abi.ptrBits).length →
+      Curry.apply (sig.words abi.ptrBits) pre vs m₂ →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words abi.ptrBits) post vs m₁ m' r →
+        Curry.apply (sig.words abi.ptrBits) post vs m₂ m' r)
+    (hpostOut : ∀ vs m m₁ m₂ r, vs.length = (sig.words abi.ptrBits).length →
+      Curry.apply (sig.words abi.ptrBits) pre vs m →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words abi.ptrBits) post vs m m₁ r →
+        Curry.apply (sig.words abi.ptrBits) post vs m m₂ r)
+    (hsat : ∃ s, (sig.contract abi pre post wa (stack + bytes + 8 + 16) leak).pre s)
+    (hleak : LeakLocalP pre leak)
+    (hrb : sig.retBits 64 = rb := by rfl) :
+    VerifiedScrubbed target
+      (goFramed (S (forwardAt bytes j (x :: xs) name c')))
+      (sig.contract (abi.withFns (x :: xs)) pre post wa (stack + bytes + 8 + 16) leak) rb := by
+  have hsat' : ∃ s, (sig.contract abi pre post wa (stack + bytes + 8) leak).pre s :=
+    hsat.elim fun s hs => ⟨s, FrameAbi.plain.preMono hk (Nat.le_add_right _ 16) hs⟩
+  have hv := hS.slottedR (name := name) h hc hsp hside hk hln hb (by omega) hpre hpost
+    hpostOut hsat' hleak hrb
+  subst hrb
+  have hside' := hside
+  simp only [calleeSide_eq, lvAll_eq, Bool.and_eq_true, decide_eq_true_eq, List.isEmpty_iff] at hside'
+  obtain ⟨⟨hd, -⟩, hn⟩ := hside'
+  have hsp' : c'.all (fun i => !isa.writesSp i) = true := hc.all (fun _ => rfl) hsp
+  have hdep : (forwardAt bytes j (x :: xs) name c').x86_64Depth ≤ stack + bytes + 8 := by
+    simp only [forwardAt, Code.x86_64Depth, hc.depth, Instr.frameBytes]
+    exact Nat.le_trans (Nat.add_le_add_right (Nat.max_le.mpr ⟨Nat.zero_le _, Nat.add_le_add_right hd 8⟩) bytes)
+      (Nat.le_of_eq (Nat.add_right_comm stack 8 bytes))
+  obtain ⟨hdS, hiS⟩ := hS.depth hdep
+  refine goFramed_scrubbedS (goAbi_fns x xs) hv ?_ hk (SpSafe.of_all (hS.spSafe (forwardAt_spSafe hsp'))) hdS
+    (PostOut.withFns (postOut_of_local_pre ScrubAbi.plain hpostOut)) hsat (by omega)
+  intro _ _ hp f hf
+  rw [hiS] at hf
+  have := hc.inames hn f (by simpa [forwardAt, UpperLock.inames] using hf)
+  exact (show _ ∧ ∀ g ∈ x :: xs, _ from hp).2 f (by simpa [slotOffs, List.mem_map, Function.comp_def] using this)
 
 /-- `goVerifiedScrubbedSlottedR` for `scrubAllCall`: the same conditions. -/
 theorem goVerifiedScrubbedSlottedRCall {lm : Nat} {name x : String} {xs : List String} {c c' : Prog isa}
@@ -712,30 +845,78 @@ theorem goVerifiedScrubbedSlottedRCall {lm : Nat} {name x : String} {xs : List S
     VerifiedScrubbed target
       (goFramed (scrubAllCall v rb (stack + bytes + 8) (forwardAt bytes j (x :: xs) name c') (lm := lm)))
       (sig.contract (abi.withFns (x :: xs)) pre post wa (stack + bytes + 8 + 16) leak) rb := by
-  have hsat' : ∃ s, (sig.contract abi pre post wa (stack + bytes + 8) leak).pre s :=
-    hsat.elim fun s hs => ⟨s, FrameAbi.plain.preMono hk (Nat.le_add_right _ 16) hs⟩
-  have hv := verifiedScrubbedSlottedRCall (lm := lm) (name := name) v h hc hsp hside hk hln hb (by omega) hpre hpost
-    hpostOut hsat' hleak hrb hl
   subst hrb
-  have hside' := hside
-  simp only [calleeSide_eq, lvAll_eq, Bool.and_eq_true, decide_eq_true_eq, List.isEmpty_iff] at hside'
-  obtain ⟨⟨hd, -⟩, hn⟩ := hside'
-  have hsp' : c'.all (fun i => !isa.writesSp i) = true := hc.all (fun _ => rfl) hsp
-  refine goFramed_scrubKsCallS (A := abi.withFns (x :: xs)) hv
-    (PostOut.withFns (postOut_of_local_pre ScrubAbi.plain hpostOut)) (forwardAt_spSafe hsp') ?_ (by omega)
-    (Nat.le_refl _) ?_ rfl rfl rfl (goAbi_fns x xs) hsat hk (by omega)
-  · simp only [forwardAt, Code.x86_64Depth, hc.depth, Instr.frameBytes]
-    exact Nat.le_trans (Nat.add_le_add_right (Nat.max_le.mpr ⟨Nat.zero_le _, Nat.add_le_add_right hd 8⟩) bytes)
-      (Nat.le_of_eq (Nat.add_right_comm stack 8 bytes))
-  · intro _ _ hp f hf
-    have := hc.inames hn f (by simpa [forwardAt, UpperLock.inames] using hf)
-    exact (show _ ∧ ∀ g ∈ x :: xs, _ from hp).2 f (by simpa [slotOffs, List.mem_map, Function.comp_def] using this)
+  exact (scrubber_call (lm := lm) v (Nat.le_add_left 8 (stack + bytes)) hl).goSlottedR h hc hsp hside hk hln hb hst hpre hpost
+    hpostOut hsat hleak
 
 end
 
 section
 variable {sig : Sig} {pre : Curry (sig.words 64) (Mem → Prop)} {post : sig.Post 64}
   {wa : Bool} {stack bytes : Nat} {leak : Option (Curry (sig.words 64) (Mem → List Nat))}
+
+open VG.Impl.ForwardCall.X86_64 in
+/-- `goVerifiedScrubbedSlottedG` for any cleanup (`Scrubber`). -/
+theorem Scrub.Scrubber.goSlottedG {S : Prog isa → Prog isa} {name x : String} {xs : List String} {c c' : Prog isa}
+    {v : VecLevel} {rb : Nat}
+    (hS : Scrubber v rb (stack + bytes + 8) S)
+    (h : Verified target c (sig.contract abi pre post wa stack leak))
+    (hc : Slotted (slotOffs (nStack sig) (x :: xs)) 0 c c')
+    (hsp : c.all (fun i => !isa.writesSp i) = true) (hside : calleeSide c v.level stack = true)
+    (hk : 6 ≤ (sig.words abi.ptrBits).length)
+    (hb : 8 * (nStack sig + (x :: xs).length) ≤ bytes ∧ bytes < 4096 ∧ bytes % 8 = 0)
+    (hpre : ∀ vs m₁ m₂, vs.length = (sig.words abi.ptrBits).length →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      (∀ r ∈ Sig.lists abi.ptrBits m₁ sig.params vs, ∀ a, r.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words abi.ptrBits) pre vs m₁ → Curry.apply (sig.words abi.ptrBits) pre vs m₂)
+    (hpost : ∀ vs m₁ m₂ m' r, vs.length = (sig.words abi.ptrBits).length →
+      Curry.apply (sig.words abi.ptrBits) pre vs m₂ →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      (∀ r ∈ Sig.lists abi.ptrBits m₁ sig.params vs, ∀ a, r.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words abi.ptrBits) post vs m₁ m' r →
+        Curry.apply (sig.words abi.ptrBits) post vs m₂ m' r)
+    (hpostOut : ∀ vs m m₁ m₂ r, vs.length = (sig.words abi.ptrBits).length →
+      Curry.apply (sig.words abi.ptrBits) pre vs m →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words abi.ptrBits) post vs m m₁ r →
+        Curry.apply (sig.words abi.ptrBits) post vs m m₂ r)
+    (hsat : ∃ s, (sig.contract (abi.withFns (x :: xs)) pre post wa (stack + bytes + 8 + 16) leak).pre s)
+    (hleak : LeakLocalP pre leak)
+    (hrb : sig.retBits 64 = rb := by rfl)
+    (h64 : stack + bytes + 8 + 24 ≤ 2 ^ 64 := by decide) :
+    VerifiedScrubbed target
+      (goFramed (S (forwardSG bytes 16 (nStack sig) (x :: xs) name c')))
+      (sig.contract (abi.withFns (x :: xs)) pre post wa (stack + bytes + 8 + 16) leak) rb := by
+  subst hrb
+  simp only [calleeSide_eq, lvAll_eq, Bool.and_eq_true, decide_eq_true_eq, List.isEmpty_iff] at hside
+  obtain ⟨⟨hd, hi⟩, hn⟩ := hside
+  have hsp' : c'.all (fun i => !isa.writesSp i) = true := hc.all (fun _ => rfl) hsp
+  have hslot : SlotVerified c' (sig.contract abi pre post wa stack leak) (nStack sig) (x :: xs) :=
+    SlotVerified.of_slotted hc (SpSafe.of_all hsp) hn hd (by omega) h.1 h.2.1
+      fun s₁ s₂ _ _ hp => ((pubL_args (pre := pre) (post := post) (leak := leak) hk).mp hp).1.1.1
+  have hi' : c'.allInstrs (fun i => (decide (i.vecLevelR ≤ v.level) && !loadsMxcsr i) && !Taint.clobbers i .rbp) = true :=
+    hc.allInstrs (fun _ => by simp [Instr.vecLevelR, reduceVecLevel, loadsMxcsr, reduceClobbers, reduceDstOf]) hi
+  obtain ⟨hlv, hmx, hfp⟩ := allInstrs_level (Nat.le_refl _) (forwardS_sideG (bytes := bytes) (g := 16)
+    (m := nStack sig) (fns := x :: xs) (name := name) hi')
+  have hin : ∀ n ∈ UpperLock.inames (forwardSG bytes 16 (nStack sig) (x :: xs) name c'), n ∈ x :: xs := by
+    intro n hn'
+    have := hc.inames hn n (by simpa [forwardSG, UpperLock.inames] using hn')
+    simpa [slotOffs, List.mem_map, Function.comp_def] using this
+  have hdep : (forwardSG bytes 16 (nStack sig) (x :: xs) name c').x86_64Depth ≤ stack + bytes + 8 := by
+    simp only [forwardSG, Code.x86_64Depth, hc.depth, Instr.frameBytes]
+    omega
+  have hsatG : ∃ s, (sig.contract (abiG 16) pre post wa (stack + bytes + 8) leak).pre s :=
+    let ⟨s, hs⟩ := hsat
+    ⟨goInner s, Abi.pre_withFns_iff.mp ((goPair_fnsG (stack := stack + bytes + 8) hk).pre s hs).2.2⟩
+  have hV := Verified.forwardSPG (name := name) hslot hk hb (by decide) (by omega) hsp' (by rw [hc.depth]; exact hd) hpre hpost
+    (fun vs m m₁ m₂ r hl hp hb _ => hpostOut vs m m₁ m₂ r hl hp hb) hsatG hleak
+  have hV' := hS.verified (scrubAbiCore_abiG_fns 16 x xs) hV
+    (postOut_of_local_preC (scrubAbiCore_abiG_fns 16 x xs) hpostOut) (forwardS_spSafeG hsp') hdep hlv
+    (mxSame_of_noLoad hmx) (fun _ _ hp n hn => (Abi.pub_withFns_iff.mp hp).2 n (hin n hn)) hfp rfl
+  obtain ⟨hdS, hiS⟩ := hS.depth hdep
+  exact goFramed_scrubbedSP (goPair_fnsG hk) hV' (by rw [hiS]; exact fun _ _ hp n hn => fns_pub hp n (hin n hn))
+    (SpSafe.of_all (hS.spSafe (forwardS_spSafeG hsp'))) hdS
+    (postOut_of_local_preC (scrubAbiCore_abiG_fns 16 x xs) hpostOut) hsat h64
 
 open VG.Impl.ForwardCall.X86_64 in
 /-- `goVerifiedScrubbedSlottedG` for `scrubAllCall`: the same conditions. -/
@@ -769,33 +950,8 @@ theorem goVerifiedScrubbedSlottedGCall {lm : Nat} {name x : String} {xs : List S
       (goFramed (scrubAllCall v rb (stack + bytes + 8) (forwardSG bytes 16 (nStack sig) (x :: xs) name c') (lm := lm)))
       (sig.contract (abi.withFns (x :: xs)) pre post wa (stack + bytes + 8 + 16) leak) rb := by
   subst hrb
-  simp only [calleeSide_eq, lvAll_eq, Bool.and_eq_true, decide_eq_true_eq, List.isEmpty_iff] at hside
-  obtain ⟨⟨hd, hi⟩, hn⟩ := hside
-  have hsp' : c'.all (fun i => !isa.writesSp i) = true := hc.all (fun _ => rfl) hsp
-  have hslot : SlotVerified c' (sig.contract abi pre post wa stack leak) (nStack sig) (x :: xs) :=
-    SlotVerified.of_slotted hc (SpSafe.of_all hsp) hn hd (by omega) h.1 h.2.1
-      fun s₁ s₂ _ _ hp => ((pubL_args (pre := pre) (post := post) (leak := leak) hk).mp hp).1.1.1
-  have hi' : c'.allInstrs (fun i => (decide (i.vecLevelR ≤ v.level) && !loadsMxcsr i) && !Taint.clobbers i .rbp) = true :=
-    hc.allInstrs (fun _ => by simp [Instr.vecLevelR, reduceVecLevel, loadsMxcsr, reduceClobbers, reduceDstOf]) hi
-  obtain ⟨hlv, hmx, hfp⟩ := allInstrs_level (Nat.le_refl _) (forwardS_sideG (bytes := bytes) (g := 16)
-    (m := nStack sig) (fns := x :: xs) (name := name) hi')
-  have hin : ∀ n ∈ UpperLock.inames (forwardSG bytes 16 (nStack sig) (x :: xs) name c'), n ∈ x :: xs := by
-    intro n hn'
-    have := hc.inames hn n (by simpa [forwardSG, UpperLock.inames] using hn')
-    simpa [slotOffs, List.mem_map, Function.comp_def] using this
-  have hdep : (forwardSG bytes 16 (nStack sig) (x :: xs) name c').x86_64Depth ≤ stack + bytes + 8 := by
-    simp only [forwardSG, Code.x86_64Depth, hc.depth, Instr.frameBytes]
-    omega
-  have hsatG : ∃ s, (sig.contract (abiG 16) pre post wa (stack + bytes + 8) leak).pre s :=
-    let ⟨s, hs⟩ := hsat
-    ⟨goInner s, Abi.pre_withFns_iff.mp ((goPair_fnsG (stack := stack + bytes + 8) hk).pre s hs).2.2⟩
-  have hV := Verified.forwardSPG (name := name) hslot hk hb (by decide) (by omega) hsp' (by rw [hc.depth]; exact hd) hpre hpost
-    (fun vs m m₁ m₂ r hl hp hb _ => hpostOut vs m m₁ m₂ r hl hp hb) hsatG hleak
-  have hS := verifiedScrubbedAllACall (lm := lm) (scrubAbiCore_abiG_fns 16 x xs) v hV
-    (postOut_of_local_preC (scrubAbiCore_abiG_fns 16 x xs) hpostOut) (forwardS_spSafeG hsp') hdep hlv
-    (mxSame_of_noLoad hmx) (fun _ _ hp n hn => (Abi.pub_withFns_iff.mp hp).2 n (hin n hn)) hfp (by omega) rfl hl
-  exact goFramed_scrubKsCallSP (goPair_fnsG hk) hS (postOut_of_local_preC (scrubAbiCore_abiG_fns 16 x xs) hpostOut)
-    (forwardS_spSafeG hsp') hdep (by omega) (Nat.le_refl _) (fun _ _ hp n hn => fns_pub hp n (hin n hn)) hsat h64
+  exact (scrubber_call (lm := lm) v (Nat.le_add_left 8 (stack + bytes)) hl).goSlottedG h hc hsp hside hk hb hpre hpost hpostOut
+    hsat hleak rfl h64
 
 end
 
