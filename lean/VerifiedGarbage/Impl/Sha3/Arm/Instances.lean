@@ -1,8 +1,9 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.Arm
+public import VerifiedGarbage.Impl.Scrub.Arm
 public import VerifiedGarbage.Impl.Sha3.Arm.Stream
 public import VerifiedGarbage.Impl.StackScratch.Arm
-public import VerifiedGarbage.Impl.Scrub.Arm
 
 /-!
 # SHA-3 and SHAKE on ARMv7: the functions of each instance
@@ -30,6 +31,8 @@ restores `lr`.
   the frame across the first call.
 
 Every address is `sp` or `r12` (`sp`) and an offset.
+Each exported function that makes a call runs in a frame that holds its frame
+record and copies of its stack arguments (`Impl.Frame.Arm.framed`).
 -/
 
 @[expose] public section
@@ -121,15 +124,15 @@ namespace VG.Impl.Sha3.Arm.Fn
 open VG.Arm VG.Impl.Scrub.Arm
 
 /-- `vg_<f>_update`, for a function of rate `rate`. -/
-def update (rate : Nat) : Prog isa := scrubAll 32 664 (Instances.absorb rate)
+def update (rate : Nat) : Prog isa := Impl.Frame.Arm.framed 0 (scrubAll 32 664 (Instances.absorb rate))
 
 /-- `vg_sha3_<n>_finalize`, for rate `rate` and a `len`-byte digest. -/
-def finalize (rate len : Nat) : Prog isa := scrubAll 0 664 (Instances.finalize rate len)
+def finalize (rate len : Nat) : Prog isa := Impl.Frame.Arm.framed 0 (scrubAll 0 664 (Instances.finalize rate len))
 
 /-- `vg_shake<n>_finalize`, for rate `rate`. -/
-def xofFinalize (rate : Nat) : Prog isa := scrubAll 0 648 (Instances.xofFinalize rate)
+def xofFinalize (rate : Nat) : Prog isa := Impl.Frame.Arm.framed 0 (scrubAll 0 648 (Instances.xofFinalize rate))
 
 /-- `vg_shake<n>_squeeze`, for rate `rate`. -/
-def xofSqueeze (rate : Nat) : Prog isa := scrubAll 32 656 (Instances.xofSqueeze rate)
+def xofSqueeze (rate : Nat) : Prog isa := Impl.Frame.Arm.framed 0 (scrubAll 32 656 (Instances.xofSqueeze rate))
 
 end VG.Impl.Sha3.Arm.Fn

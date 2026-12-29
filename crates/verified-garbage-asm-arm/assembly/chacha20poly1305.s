@@ -5,6 +5,19 @@
 // gives.
 
 vg_chacha20_poly1305_seal_umaal:
+	push {r11, lr}
+	add r11, sp, #0
+	sub sp, sp, #16
+	ldr r12, [sp]
+	mov r12, #0
+	add r12, sp, #0
+	ldr lr, [sp, #24]
+	str lr, [r12, #0]
+	ldr lr, [sp, #28]
+	str lr, [r12, #4]
+	ldr lr, [sp, #32]
+	str lr, [r12, #8]
+	ldr lr, [sp, #20]
 	sub sp, sp, #656
 	ldr r12, [sp]
 	mov r12, #0
@@ -230,10 +243,25 @@ vg_chacha20_poly1305_seal_umaal:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	add sp, sp, #16
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_chacha20_poly1305_open_umaal:
+	push {r11, lr}
+	add r11, sp, #0
+	sub sp, sp, #16
+	ldr r12, [sp]
+	mov r12, #0
+	add r12, sp, #0
+	ldr lr, [sp, #24]
+	str lr, [r12, #0]
+	ldr lr, [sp, #28]
+	str lr, [r12, #4]
+	ldr lr, [sp, #32]
+	str lr, [r12, #8]
+	ldr lr, [sp, #20]
 	sub sp, sp, #656
 	ldr r12, [sp]
 	mov r12, #0
@@ -494,10 +522,29 @@ vg_chacha20_poly1305_open_umaal:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	add sp, sp, #16
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_chacha20_poly1305_open_to_umaal:
+	push {r11, lr}
+	add r11, sp, #0
+	sub sp, sp, #24
+	ldr r12, [sp]
+	mov r12, #0
+	add r12, sp, #0
+	ldr lr, [sp, #32]
+	str lr, [r12, #0]
+	ldr lr, [sp, #36]
+	str lr, [r12, #4]
+	ldr lr, [sp, #40]
+	str lr, [r12, #8]
+	ldr lr, [sp, #44]
+	str lr, [r12, #12]
+	ldr lr, [sp, #48]
+	str lr, [r12, #16]
+	ldr lr, [sp, #28]
 	sub sp, sp, #664
 	ldr r12, [sp]
 	mov r12, #0
@@ -756,10 +803,29 @@ vg_chacha20_poly1305_open_to_umaal:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	add sp, sp, #24
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_chacha20_poly1305_seal_gather_umaal:
+	push {r11, lr}
+	add r11, sp, #0
+	sub sp, sp, #24
+	ldr r12, [sp]
+	mov r12, #0
+	add r12, sp, #0
+	ldr lr, [sp, #32]
+	str lr, [r12, #0]
+	ldr lr, [sp, #36]
+	str lr, [r12, #4]
+	ldr lr, [sp, #40]
+	str lr, [r12, #8]
+	ldr lr, [sp, #44]
+	str lr, [r12, #12]
+	ldr lr, [sp, #48]
+	str lr, [r12, #16]
+	ldr lr, [sp, #28]
 	sub sp, sp, #32
 	ldr r12, [sp]
 	mov r12, #0
@@ -850,10 +916,25 @@ vg_chacha20_poly1305_seal_gather_umaal:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	add sp, sp, #24
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_chacha20_poly1305_seal:
+	push {r11, lr}
+	add r11, sp, #0
+	sub sp, sp, #16
+	ldr r12, [sp]
+	mov r12, #0
+	add r12, sp, #0
+	ldr lr, [sp, #24]
+	str lr, [r12, #0]
+	ldr lr, [sp, #28]
+	str lr, [r12, #4]
+	ldr lr, [sp, #32]
+	str lr, [r12, #8]
+	ldr lr, [sp, #20]
 	sub sp, sp, #656
 	ldr r12, [sp]
 	mov r12, #0
@@ -1079,10 +1160,25 @@ vg_chacha20_poly1305_seal:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	add sp, sp, #16
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_chacha20_poly1305_open:
+	push {r11, lr}
+	add r11, sp, #0
+	sub sp, sp, #16
+	ldr r12, [sp]
+	mov r12, #0
+	add r12, sp, #0
+	ldr lr, [sp, #24]
+	str lr, [r12, #0]
+	ldr lr, [sp, #28]
+	str lr, [r12, #4]
+	ldr lr, [sp, #32]
+	str lr, [r12, #8]
+	ldr lr, [sp, #20]
 	sub sp, sp, #656
 	ldr r12, [sp]
 	mov r12, #0
@@ -1343,10 +1439,29 @@ vg_chacha20_poly1305_open:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	add sp, sp, #16
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_chacha20_poly1305_open_to:
+	push {r11, lr}
+	add r11, sp, #0
+	sub sp, sp, #24
+	ldr r12, [sp]
+	mov r12, #0
+	add r12, sp, #0
+	ldr lr, [sp, #32]
+	str lr, [r12, #0]
+	ldr lr, [sp, #36]
+	str lr, [r12, #4]
+	ldr lr, [sp, #40]
+	str lr, [r12, #8]
+	ldr lr, [sp, #44]
+	str lr, [r12, #12]
+	ldr lr, [sp, #48]
+	str lr, [r12, #16]
+	ldr lr, [sp, #28]
 	sub sp, sp, #664
 	ldr r12, [sp]
 	mov r12, #0
@@ -1605,10 +1720,29 @@ vg_chacha20_poly1305_open_to:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	add sp, sp, #24
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_chacha20_poly1305_seal_gather:
+	push {r11, lr}
+	add r11, sp, #0
+	sub sp, sp, #24
+	ldr r12, [sp]
+	mov r12, #0
+	add r12, sp, #0
+	ldr lr, [sp, #32]
+	str lr, [r12, #0]
+	ldr lr, [sp, #36]
+	str lr, [r12, #4]
+	ldr lr, [sp, #40]
+	str lr, [r12, #8]
+	ldr lr, [sp, #44]
+	str lr, [r12, #12]
+	ldr lr, [sp, #48]
+	str lr, [r12, #16]
+	ldr lr, [sp, #28]
 	sub sp, sp, #32
 	ldr r12, [sp]
 	mov r12, #0
@@ -1699,5 +1833,7 @@ vg_chacha20_poly1305_seal_gather:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	add sp, sp, #24
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6

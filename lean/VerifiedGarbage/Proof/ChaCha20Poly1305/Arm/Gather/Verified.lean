@@ -1,63 +1,66 @@
 module
 
-public import VerifiedGarbage.Proof.ChaCha20Poly1305.Arm.Verified
 public import VerifiedGarbage.Impl.ChaCha20Poly1305.Arm.SealGather
-public import VerifiedGarbage.Proof.Framework.Contract
-import VerifiedGarbage.Proof.Framework.Arm.Contract
-import VerifiedGarbage.Proof.Framework.RegionsSub
-import VerifiedGarbage.Proof.Poly1305.Arm.Lit
-import VerifiedGarbage.Proof.ChaCha20Poly1305.Arm.Lit
-public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
-public import VerifiedGarbage.Proof.Framework.Registration
-meta import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
-meta import VerifiedGarbage.Proof.Framework.Arm.Lit
-meta import VerifiedGarbage.Proof.ChaCha20Poly1305.Arm.Verified
-meta import VerifiedGarbage.Proof.Framework.Registration
-meta import VerifiedGarbage.Proof.ChaCha20Poly1305.Arm.Lit
 public import VerifiedGarbage.Proof.AesGcm.Arm.Gather.LoopCT
-import VerifiedGarbage.Proof.Framework.Arm.RelCT
-import VerifiedGarbage.Proof.Framework.Offset
-import VerifiedGarbage.Proof.Aes.KeyExp
-import VerifiedGarbage.Proof.Framework.TacticTemplate
-meta import VerifiedGarbage.Impl.ChaCha20Poly1305.Arm.SealGather
-meta import VerifiedGarbage.Proof.AesGcm.Arm.Gather.LoopCT
-meta import VerifiedGarbage.Proof.Framework.Arm.RelCT
-meta import VerifiedGarbage.Proof.Framework.Offset
-meta import VerifiedGarbage.Proof.Aes.KeyExp
-meta import VerifiedGarbage.Proof.Framework.Arm.Contract
-meta import VerifiedGarbage.Proof.Framework.Contract
-meta import VerifiedGarbage.Proof.Framework.RegionsSub
-meta import VerifiedGarbage.Proof.Framework.TacticTemplate
-import VerifiedGarbage.Proof.ChaCha20Poly1305.Gathered
-import VerifiedGarbage.Proof.AesGcm.ScratchGather
-import VerifiedGarbage.Proof.AesGcm.Arm.Run
-import VerifiedGarbage.Proof.AesGcm.Arm.Env
-import VerifiedGarbage.Proof.Gcm.SealGather
-import VerifiedGarbage.Proof.Framework.Arm.RegUpd
-import VerifiedGarbage.Proof.Framework.Arm.Exec
-import VerifiedGarbage.Proof.Framework.AddrArith
-import VerifiedGarbage.Proof.Framework.Arm.Call
+public import VerifiedGarbage.Proof.ChaCha20.Local
+public import VerifiedGarbage.Proof.ChaCha20Poly1305.Arm.Verified
 public import VerifiedGarbage.Proof.Framework.Arm.CallF
+public import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
+public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
+public import VerifiedGarbage.Proof.Framework.Contract
+public import VerifiedGarbage.Proof.Framework.PowLit
+public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Spec.ChaCha20Poly1305.Contract
-import VerifiedGarbage.Proof.Framework.Sig
 public import VerifiedGarbage.Spec.ChaCha20Poly1305.OutOfPlace
 public import VerifiedGarbage.TCB.Arm.Target
-public import VerifiedGarbage.Proof.Framework.PowLit
-meta import VerifiedGarbage.Proof.ChaCha20Poly1305.Gathered
-meta import VerifiedGarbage.Proof.AesGcm.ScratchGather
-meta import VerifiedGarbage.Proof.AesGcm.Arm.Run
+import VerifiedGarbage.Proof.Aes.KeyExp
+import VerifiedGarbage.Proof.AesGcm.Arm.Env
+import VerifiedGarbage.Proof.AesGcm.Arm.Run
+import VerifiedGarbage.Proof.AesGcm.ScratchGather
+import VerifiedGarbage.Proof.ChaCha20Poly1305.Arm.Lit
+import VerifiedGarbage.Proof.ChaCha20Poly1305.Gathered
+import VerifiedGarbage.Proof.Framework.AddrArith
+import VerifiedGarbage.Proof.Framework.Arm.Call
+import VerifiedGarbage.Proof.Framework.Arm.Contract
+import VerifiedGarbage.Proof.Framework.Arm.Exec
+import VerifiedGarbage.Proof.Framework.Arm.RegUpd
+import VerifiedGarbage.Proof.Framework.Arm.RelCT
+import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.RegionsSub
+import VerifiedGarbage.Proof.Framework.Sig
+import VerifiedGarbage.Proof.Framework.TacticTemplate
+import VerifiedGarbage.Proof.Gcm.SealGather
+import VerifiedGarbage.Proof.Poly1305.Arm.Lit
+meta import VerifiedGarbage.Impl.ChaCha20Poly1305.Arm.SealGather
+meta import VerifiedGarbage.Proof.Aes.KeyExp
 meta import VerifiedGarbage.Proof.AesGcm.Arm.Env
-meta import VerifiedGarbage.Proof.Gcm.SealGather
-meta import VerifiedGarbage.Proof.Framework.Arm.RegUpd
-meta import VerifiedGarbage.Proof.Framework.Arm.Exec
+meta import VerifiedGarbage.Proof.AesGcm.Arm.Gather.LoopCT
+meta import VerifiedGarbage.Proof.AesGcm.Arm.Run
+meta import VerifiedGarbage.Proof.AesGcm.ScratchGather
+meta import VerifiedGarbage.Proof.ChaCha20Poly1305.Arm.Lit
+meta import VerifiedGarbage.Proof.ChaCha20Poly1305.Arm.Verified
+meta import VerifiedGarbage.Proof.ChaCha20Poly1305.Gathered
 meta import VerifiedGarbage.Proof.Framework.AddrArith
 meta import VerifiedGarbage.Proof.Framework.Arm.Call
 meta import VerifiedGarbage.Proof.Framework.Arm.CallF
-meta import VerifiedGarbage.Spec.ChaCha20Poly1305.Contract
+meta import VerifiedGarbage.Proof.Framework.Arm.Contract
+meta import VerifiedGarbage.Proof.Framework.Arm.Exec
+meta import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
+meta import VerifiedGarbage.Proof.Framework.Arm.Lit
+meta import VerifiedGarbage.Proof.Framework.Arm.RegUpd
+meta import VerifiedGarbage.Proof.Framework.Arm.RelCT
+meta import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
+meta import VerifiedGarbage.Proof.Framework.Contract
+meta import VerifiedGarbage.Proof.Framework.Offset
+meta import VerifiedGarbage.Proof.Framework.PowLit
+meta import VerifiedGarbage.Proof.Framework.RegionsSub
+meta import VerifiedGarbage.Proof.Framework.Registration
 meta import VerifiedGarbage.Proof.Framework.Sig
+meta import VerifiedGarbage.Proof.Framework.TacticTemplate
+meta import VerifiedGarbage.Proof.Gcm.SealGather
+meta import VerifiedGarbage.Spec.ChaCha20Poly1305.Contract
 meta import VerifiedGarbage.Spec.ChaCha20Poly1305.OutOfPlace
 meta import VerifiedGarbage.TCB.Arm.Target
-meta import VerifiedGarbage.Proof.Framework.PowLit
 
 /-! ### `ChaCha20Poly1305.Arm.Gather.CT`, which only this module used -/
 
@@ -1002,34 +1005,34 @@ end VG.Proof.ChaCha20Poly1305.Arm.Scrub
 
 namespace VG.Proof.ChaCha20Poly1305.Arm.Fn
 
-open VG VG.Arm VG.Arm.Scrub
+open VG VG.Arm VG.Arm.Scrub VG.Arm.Rec
 
 /-- `vg_chacha20_poly1305_seal`, with either arithmetic of Poly1305. -/
 theorem «seal» (umaal : Bool) :
     VerifiedScrubbed target (Impl.ChaCha20Poly1305.Arm.Fn.seal umaal)
-      (Spec.ChaCha20Poly1305.sealContract abi 664) 0 :=
-  verifiedScrubbedAll (api := Spec.ChaCha20Poly1305.sealApi)
+      (Spec.ChaCha20Poly1305.sealContract abi (664 + 24)) 0 :=
+  framedAll (api := Spec.ChaCha20Poly1305.sealApi)
     { code := Impl.ChaCha20Poly1305.Arm.Fn.sealCode umaal
       verified := seal_framed }
-    (Scrub.sealOut _) (scrubSideF_of (Scrub.seal_codeOk umaal) (by decide) _)
+    (Scrub.sealOut _) (scrubSideF_of (Scrub.seal_codeOk umaal) (by decide) _) (Proof.ChaCha20.seal_local abi)
 
 /-- `vg_chacha20_poly1305_open`, with either arithmetic of Poly1305. -/
 theorem «open» (umaal : Bool) :
     VerifiedScrubbed target (Impl.ChaCha20Poly1305.Arm.Fn.open umaal)
-      (Spec.ChaCha20Poly1305.openZeroContract abi 664) 32 :=
-  verifiedScrubbedAll (api := Spec.ChaCha20Poly1305.openZeroApi)
+      (Spec.ChaCha20Poly1305.openZeroContract abi (664 + 24)) 32 :=
+  framedAll (api := Spec.ChaCha20Poly1305.openZeroApi)
     { code := Impl.StackScratch.Arm.withStackScratch 656 3 (Impl.ChaCha20Poly1305.Arm.open umaal)
       verified := open_framed }
-    (Scrub.openOut _) (scrubSideF_of (Scrub.open_codeOk umaal) (by decide) _)
+    (Scrub.openOut _) (scrubSideF_of (Scrub.open_codeOk umaal) (by decide) _) (Proof.ChaCha20.openZero_local abi)
 
 /-- `vg_chacha20_poly1305_open_to`, with either arithmetic of Poly1305. -/
 theorem openTo (umaal : Bool) :
     VerifiedScrubbed target (Impl.ChaCha20Poly1305.Arm.Fn.openTo umaal)
-      (Spec.ChaCha20Poly1305.openToContract abi 672) 32 :=
-  verifiedScrubbedAll (api := Spec.ChaCha20Poly1305.openToApi)
+      (Spec.ChaCha20Poly1305.openToContract abi (672 + 32)) 32 :=
+  framedAll (api := Spec.ChaCha20Poly1305.openToApi)
     { code := Impl.StackScratch.Arm.withStackScratch 664 5 (Impl.ChaCha20Poly1305.Arm.openTo umaal)
       verified := openTo_framed }
-    (Scrub.openToOut _) (scrubSideF_of (Scrub.openTo_codeOk umaal) (by decide) _)
+    (Scrub.openToOut _) (scrubSideF_of (Scrub.openTo_codeOk umaal) (by decide) _) (Proof.ChaCha20.openTo_local abi)
 
 end VG.Proof.ChaCha20Poly1305.Arm.Fn
 
@@ -1203,17 +1206,17 @@ end VG.Proof.ChaCha20Poly1305.Arm.Gather
 
 namespace VG.Proof.ChaCha20Poly1305.Arm.Fn
 
-open VG VG.Arm VG.Arm.Scrub
+open VG VG.Arm VG.Arm.Scrub VG.Arm.Rec
 
 /-- `vg_chacha20_poly1305_seal_gather`, calling `seal` with either
 arithmetic of Poly1305. -/
 theorem sealGather (umaal : Bool) :
     VerifiedScrubbed target (Impl.ChaCha20Poly1305.Arm.Fn.sealGather umaal)
-      (Spec.ChaCha20Poly1305.sealGatherContract abi 696) 0 :=
-  verifiedScrubbedAll (api := Spec.ChaCha20Poly1305.sealGatherApi)
+      (Spec.ChaCha20Poly1305.sealGatherContract abi (696 + 32)) 0 :=
+  framedAll (api := Spec.ChaCha20Poly1305.sealGatherApi)
     { code := Impl.ChaCha20Poly1305.Arm.SealGather.sealGather
         (Impl.ChaCha20Poly1305.Arm.Fn.sealCoreName umaal) (Impl.ChaCha20Poly1305.Arm.Fn.sealCode umaal)
       verified := Gather.sealGather_verified (Gather.sealFn umaal) }
-    (Gather.gatherOut _) (scrubSideF_of (Scrub.sealGather_codeOk umaal) (by decide) _)
+    (Gather.gatherOut _) (scrubSideF_of (Scrub.sealGather_codeOk umaal) (by decide) _) (Proof.ChaCha20.sealGather_local abi)
 
 end VG.Proof.ChaCha20Poly1305.Arm.Fn

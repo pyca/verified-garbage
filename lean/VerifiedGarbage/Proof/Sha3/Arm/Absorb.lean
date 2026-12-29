@@ -1,29 +1,32 @@
 module
 
-public import VerifiedGarbage.Proof.Sha3.Arm.Instances
-public import VerifiedGarbage.Proof.Framework.Arm.StackScratch
-public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
-public import VerifiedGarbage.Proof.Framework.Arm.CallF
-public import VerifiedGarbage.Proof.Sha3.PostOut
-public import VerifiedGarbage.Proof.Sha3.Instances
-public import VerifiedGarbage.Spec.Sha3.Instances
 public import VerifiedGarbage.Impl.Sha3.Arm.Stream
-import VerifiedGarbage.Proof.Sha3.Arm.Lit
+public import VerifiedGarbage.Proof.Framework.Arm.CallF
+public import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
+public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
+public import VerifiedGarbage.Proof.Framework.Arm.StackScratch
+public import VerifiedGarbage.Proof.Sha3.Arm.Instances
+public import VerifiedGarbage.Proof.Sha3.Instances
+public import VerifiedGarbage.Proof.Sha3.Local
+public import VerifiedGarbage.Proof.Sha3.PostOut
+public import VerifiedGarbage.Spec.Sha3.Instances
 import VerifiedGarbage.Proof.Framework.Arm.Lit
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.Lit
-meta import VerifiedGarbage.Proof.Sha3.Arm.Instances
-meta import VerifiedGarbage.Proof.Framework.Arm.StackScratch
-meta import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
-meta import VerifiedGarbage.Proof.Framework.Arm.CallF
-meta import VerifiedGarbage.Proof.Sha3.PostOut
-meta import VerifiedGarbage.Proof.Sha3.Instances
-meta import VerifiedGarbage.Spec.Sha3.Instances
+import VerifiedGarbage.Proof.Sha3.Arm.Lit
 meta import VerifiedGarbage.Impl.Sha3.Arm.Stream
-meta import VerifiedGarbage.Proof.Sha3.Arm.Lit
+meta import VerifiedGarbage.Proof.Framework.Arm.CallF
+meta import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 meta import VerifiedGarbage.Proof.Framework.Arm.Lit
+meta import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
+meta import VerifiedGarbage.Proof.Framework.Arm.StackScratch
 meta import VerifiedGarbage.Proof.Framework.Contract
 meta import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.Sha3.Arm.Instances
+meta import VerifiedGarbage.Proof.Sha3.Arm.Lit
+meta import VerifiedGarbage.Proof.Sha3.Instances
+meta import VerifiedGarbage.Proof.Sha3.PostOut
+meta import VerifiedGarbage.Spec.Sha3.Instances
 
 /-!
 # SHA-3 and SHAKE on ARMv7, as emitted
@@ -237,109 +240,109 @@ end VG.Proof.Sha3.Arm.Absorb
 
 namespace VG.Proof.Sha3.Arm.Fn
 
-open VG VG.Arm VG.Arm.Scrub VG.Proof.Sha3.Arm.Absorb
+open VG VG.Arm VG.Arm.Scrub VG.Proof.Sha3.Arm.Absorb VG.Arm.Rec
 
 /-- `vg_sha3_224_update`. -/
 theorem update_sha3_224 : VerifiedScrubbed target (Impl.Sha3.Arm.Fn.update Spec.Sha3.hashSha3_224.rate)
-    (Spec.Sha3.updateContract abi Spec.Sha3.hashSha3_224.rate 664) 32 :=
-  verifiedScrubbedAll (api := Spec.Sha3.updateSha3_224Api)
+    (Spec.Sha3.updateContract abi Spec.Sha3.hashSha3_224.rate (664 + 8)) 32 :=
+  framedAll (api := Spec.Sha3.updateSha3_224Api)
     { code := Impl.Sha3.Arm.Instances.absorb Spec.Sha3.hashSha3_224.rate, verified := absorb_sha3_224 }
-    (absorbOut _ _) (scrubSideF_of ⟨absorb_sha3_224_armStack, absorb_sha3_224_noIcall⟩ frameOk664 _)
+    (absorbOut _ _) (scrubSideF_of ⟨absorb_sha3_224_armStack, absorb_sha3_224_noIcall⟩ frameOk664 _) (Proof.Sha3.update_local abi _)
 
 /-- `vg_sha3_256_update`. -/
 theorem update_sha3_256 : VerifiedScrubbed target (Impl.Sha3.Arm.Fn.update Spec.Sha3.hashSha3_256.rate)
-    (Spec.Sha3.updateContract abi Spec.Sha3.hashSha3_256.rate 664) 32 :=
-  verifiedScrubbedAll (api := Spec.Sha3.updateSha3_256Api)
+    (Spec.Sha3.updateContract abi Spec.Sha3.hashSha3_256.rate (664 + 8)) 32 :=
+  framedAll (api := Spec.Sha3.updateSha3_256Api)
     { code := Impl.Sha3.Arm.Instances.absorb Spec.Sha3.hashSha3_256.rate, verified := absorb_sha3_256 }
-    (absorbOut _ _) (scrubSideF_of ⟨absorb_sha3_256_armStack, absorb_sha3_256_noIcall⟩ frameOk664 _)
+    (absorbOut _ _) (scrubSideF_of ⟨absorb_sha3_256_armStack, absorb_sha3_256_noIcall⟩ frameOk664 _) (Proof.Sha3.update_local abi _)
 
 /-- `vg_sha3_384_update`. -/
 theorem update_sha3_384 : VerifiedScrubbed target (Impl.Sha3.Arm.Fn.update Spec.Sha3.hashSha3_384.rate)
-    (Spec.Sha3.updateContract abi Spec.Sha3.hashSha3_384.rate 664) 32 :=
-  verifiedScrubbedAll (api := Spec.Sha3.updateSha3_384Api)
+    (Spec.Sha3.updateContract abi Spec.Sha3.hashSha3_384.rate (664 + 8)) 32 :=
+  framedAll (api := Spec.Sha3.updateSha3_384Api)
     { code := Impl.Sha3.Arm.Instances.absorb Spec.Sha3.hashSha3_384.rate, verified := absorb_sha3_384 }
-    (absorbOut _ _) (scrubSideF_of ⟨absorb_sha3_384_armStack, absorb_sha3_384_noIcall⟩ frameOk664 _)
+    (absorbOut _ _) (scrubSideF_of ⟨absorb_sha3_384_armStack, absorb_sha3_384_noIcall⟩ frameOk664 _) (Proof.Sha3.update_local abi _)
 
 /-- `vg_sha3_512_update`. -/
 theorem update_sha3_512 : VerifiedScrubbed target (Impl.Sha3.Arm.Fn.update Spec.Sha3.hashSha3_512.rate)
-    (Spec.Sha3.updateContract abi Spec.Sha3.hashSha3_512.rate 664) 32 :=
-  verifiedScrubbedAll (api := Spec.Sha3.updateSha3_512Api)
+    (Spec.Sha3.updateContract abi Spec.Sha3.hashSha3_512.rate (664 + 8)) 32 :=
+  framedAll (api := Spec.Sha3.updateSha3_512Api)
     { code := Impl.Sha3.Arm.Instances.absorb Spec.Sha3.hashSha3_512.rate, verified := absorb_sha3_512 }
-    (absorbOut _ _) (scrubSideF_of ⟨absorb_sha3_512_armStack, absorb_sha3_512_noIcall⟩ frameOk664 _)
+    (absorbOut _ _) (scrubSideF_of ⟨absorb_sha3_512_armStack, absorb_sha3_512_noIcall⟩ frameOk664 _) (Proof.Sha3.update_local abi _)
 
 /-- `vg_shake128_update`. -/
 theorem update_shake128 : VerifiedScrubbed target (Impl.Sha3.Arm.Fn.update Spec.Sha3.xofShake128.rate)
-    (Spec.Sha3.updateContract abi Spec.Sha3.xofShake128.rate 664) 32 :=
-  verifiedScrubbedAll (api := Spec.Sha3.updateShake128Api)
+    (Spec.Sha3.updateContract abi Spec.Sha3.xofShake128.rate (664 + 8)) 32 :=
+  framedAll (api := Spec.Sha3.updateShake128Api)
     { code := Impl.Sha3.Arm.Instances.absorb Spec.Sha3.xofShake128.rate, verified := absorb_shake128 }
-    (absorbOut _ _) (scrubSideF_of ⟨absorb_shake128_armStack, absorb_shake128_noIcall⟩ frameOk664 _)
+    (absorbOut _ _) (scrubSideF_of ⟨absorb_shake128_armStack, absorb_shake128_noIcall⟩ frameOk664 _) (Proof.Sha3.update_local abi _)
 
 /-- `vg_sha3_224_finalize`. -/
 theorem finalize_sha3_224 : VerifiedScrubbed target
     (Impl.Sha3.Arm.Fn.finalize Spec.Sha3.hashSha3_224.rate Spec.Sha3.hashSha3_224.len)
-    (Spec.Sha3.finalizeContract abi Spec.Sha3.hashSha3_224 664) 0 :=
-  verifiedScrubbedAll (api := Spec.Sha3.finalizeSha3_224Api)
+    (Spec.Sha3.finalizeContract abi Spec.Sha3.hashSha3_224 (664 + 8)) 0 :=
+  framedAll (api := Spec.Sha3.finalizeSha3_224Api)
     { code := Impl.Sha3.Arm.Instances.finalize Spec.Sha3.hashSha3_224.rate Spec.Sha3.hashSha3_224.len
       verified := Proof.Sha3.Arm.Instances.finalize_sha3_224 }
-    (finalizeOut _ (by decide)) (scrubSideF_of (finalize_scrubArm _ _) frameOk664 _)
+    (finalizeOut _ (by decide)) (scrubSideF_of (finalize_scrubArm _ _) frameOk664 _) (Proof.Sha3.finalize_local abi _)
 
 /-- `vg_sha3_256_finalize`. -/
 theorem finalize_sha3_256 : VerifiedScrubbed target
     (Impl.Sha3.Arm.Fn.finalize Spec.Sha3.hashSha3_256.rate Spec.Sha3.hashSha3_256.len)
-    (Spec.Sha3.finalizeContract abi Spec.Sha3.hashSha3_256 664) 0 :=
-  verifiedScrubbedAll (api := Spec.Sha3.finalizeSha3_256Api)
+    (Spec.Sha3.finalizeContract abi Spec.Sha3.hashSha3_256 (664 + 8)) 0 :=
+  framedAll (api := Spec.Sha3.finalizeSha3_256Api)
     { code := Impl.Sha3.Arm.Instances.finalize Spec.Sha3.hashSha3_256.rate Spec.Sha3.hashSha3_256.len
       verified := Proof.Sha3.Arm.Instances.finalize_sha3_256 }
-    (finalizeOut _ (by decide)) (scrubSideF_of (finalize_scrubArm _ _) frameOk664 _)
+    (finalizeOut _ (by decide)) (scrubSideF_of (finalize_scrubArm _ _) frameOk664 _) (Proof.Sha3.finalize_local abi _)
 
 /-- `vg_sha3_384_finalize`. -/
 theorem finalize_sha3_384 : VerifiedScrubbed target
     (Impl.Sha3.Arm.Fn.finalize Spec.Sha3.hashSha3_384.rate Spec.Sha3.hashSha3_384.len)
-    (Spec.Sha3.finalizeContract abi Spec.Sha3.hashSha3_384 664) 0 :=
-  verifiedScrubbedAll (api := Spec.Sha3.finalizeSha3_384Api)
+    (Spec.Sha3.finalizeContract abi Spec.Sha3.hashSha3_384 (664 + 8)) 0 :=
+  framedAll (api := Spec.Sha3.finalizeSha3_384Api)
     { code := Impl.Sha3.Arm.Instances.finalize Spec.Sha3.hashSha3_384.rate Spec.Sha3.hashSha3_384.len
       verified := Proof.Sha3.Arm.Instances.finalize_sha3_384 }
-    (finalizeOut _ (by decide)) (scrubSideF_of (finalize_scrubArm _ _) frameOk664 _)
+    (finalizeOut _ (by decide)) (scrubSideF_of (finalize_scrubArm _ _) frameOk664 _) (Proof.Sha3.finalize_local abi _)
 
 /-- `vg_sha3_512_finalize`. -/
 theorem finalize_sha3_512 : VerifiedScrubbed target
     (Impl.Sha3.Arm.Fn.finalize Spec.Sha3.hashSha3_512.rate Spec.Sha3.hashSha3_512.len)
-    (Spec.Sha3.finalizeContract abi Spec.Sha3.hashSha3_512 664) 0 :=
-  verifiedScrubbedAll (api := Spec.Sha3.finalizeSha3_512Api)
+    (Spec.Sha3.finalizeContract abi Spec.Sha3.hashSha3_512 (664 + 8)) 0 :=
+  framedAll (api := Spec.Sha3.finalizeSha3_512Api)
     { code := Impl.Sha3.Arm.Instances.finalize Spec.Sha3.hashSha3_512.rate Spec.Sha3.hashSha3_512.len
       verified := Proof.Sha3.Arm.Instances.finalize_sha3_512 }
-    (finalizeOut _ (by decide)) (scrubSideF_of (finalize_scrubArm _ _) frameOk664 _)
+    (finalizeOut _ (by decide)) (scrubSideF_of (finalize_scrubArm _ _) frameOk664 _) (Proof.Sha3.finalize_local abi _)
 
 /-- `vg_shake128_finalize`. -/
 theorem finalize_shake128 : VerifiedScrubbed target (Impl.Sha3.Arm.Fn.xofFinalize Spec.Sha3.xofShake128.rate)
-    (Spec.Sha3.xofFinalizeContract abi Spec.Sha3.xofShake128 648) 0 :=
-  verifiedScrubbedAll (api := Spec.Sha3.finalizeShake128Api)
+    (Spec.Sha3.xofFinalizeContract abi Spec.Sha3.xofShake128 (648 + 8)) 0 :=
+  framedAll (api := Spec.Sha3.finalizeShake128Api)
     { code := Impl.Sha3.Arm.Instances.xofFinalize Spec.Sha3.xofShake128.rate
       verified := Proof.Sha3.Arm.Instances.finalize_shake128 }
-    (xofFinalizeOut _) (scrubSideF_of (xofFinalize_scrubArm _) frameOk648 _)
+    (xofFinalizeOut _) (scrubSideF_of (xofFinalize_scrubArm _) frameOk648 _) (Proof.Sha3.xofFinalize_local abi _)
 
 /-- `vg_shake128_squeeze`. -/
 theorem squeeze_shake128 : VerifiedScrubbed target (Impl.Sha3.Arm.Fn.xofSqueeze Spec.Sha3.xofShake128.rate)
-    (Spec.Sha3.xofSqueezeContract abi Spec.Sha3.xofShake128 656) 32 :=
-  verifiedScrubbedAll (api := Spec.Sha3.squeezeShake128Api)
+    (Spec.Sha3.xofSqueezeContract abi Spec.Sha3.xofShake128 (656 + 8)) 32 :=
+  framedAll (api := Spec.Sha3.squeezeShake128Api)
     { code := Impl.Sha3.Arm.Instances.xofSqueeze Spec.Sha3.xofShake128.rate
       verified := Proof.Sha3.Arm.Instances.squeeze_shake128 }
-    (xofSqueezeOut _) (scrubSideF_of (xofSqueeze_scrubArm _) frameOk656 _)
+    (xofSqueezeOut _) (scrubSideF_of (xofSqueeze_scrubArm _) frameOk656 _) (Proof.Sha3.xofSqueeze_local abi _)
 
 /-- `vg_shake256_finalize`. -/
 theorem finalize_shake256 : VerifiedScrubbed target (Impl.Sha3.Arm.Fn.xofFinalize Spec.Sha3.xofShake256.rate)
-    (Spec.Sha3.xofFinalizeContract abi Spec.Sha3.xofShake256 648) 0 :=
-  verifiedScrubbedAll (api := Spec.Sha3.finalizeShake256Api)
+    (Spec.Sha3.xofFinalizeContract abi Spec.Sha3.xofShake256 (648 + 8)) 0 :=
+  framedAll (api := Spec.Sha3.finalizeShake256Api)
     { code := Impl.Sha3.Arm.Instances.xofFinalize Spec.Sha3.xofShake256.rate
       verified := Proof.Sha3.Arm.Instances.finalize_shake256 }
-    (xofFinalizeOut _) (scrubSideF_of (xofFinalize_scrubArm _) frameOk648 _)
+    (xofFinalizeOut _) (scrubSideF_of (xofFinalize_scrubArm _) frameOk648 _) (Proof.Sha3.xofFinalize_local abi _)
 
 /-- `vg_shake256_squeeze`. -/
 theorem squeeze_shake256 : VerifiedScrubbed target (Impl.Sha3.Arm.Fn.xofSqueeze Spec.Sha3.xofShake256.rate)
-    (Spec.Sha3.xofSqueezeContract abi Spec.Sha3.xofShake256 656) 32 :=
-  verifiedScrubbedAll (api := Spec.Sha3.squeezeShake256Api)
+    (Spec.Sha3.xofSqueezeContract abi Spec.Sha3.xofShake256 (656 + 8)) 32 :=
+  framedAll (api := Spec.Sha3.squeezeShake256Api)
     { code := Impl.Sha3.Arm.Instances.xofSqueeze Spec.Sha3.xofShake256.rate
       verified := Proof.Sha3.Arm.Instances.squeeze_shake256 }
-    (xofSqueezeOut _) (scrubSideF_of (xofSqueeze_scrubArm _) frameOk656 _)
+    (xofSqueezeOut _) (scrubSideF_of (xofSqueeze_scrubArm _) frameOk656 _) (Proof.Sha3.xofSqueeze_local abi _)
 
 end VG.Proof.Sha3.Arm.Fn
