@@ -151,24 +151,9 @@ vg_ed25519_point_decode:
 	mov QWORD PTR [rdi+232], r9
 	mov QWORD PTR [rdi+240], r10
 	mov QWORD PTR [rdi+248], r11
-	mov r8, QWORD PTR [rdi+224]
-	sub r8, QWORD PTR [rdi+192]
-	mov r9, QWORD PTR [rdi+232]
-	sbb r9, QWORD PTR [rdi+200]
-	mov r10, QWORD PTR [rdi+240]
-	sbb r10, QWORD PTR [rdi+208]
-	mov r11, QWORD PTR [rdi+248]
-	sbb r11, QWORD PTR [rdi+216]
-	sbb rax, rax
-	and rax, 38
-	sub r8, rax
-	sbb r9, 0
-	sbb r10, 0
-	sbb r11, 0
-	mov QWORD PTR [rdi+256], r8
-	mov QWORD PTR [rdi+264], r9
-	mov QWORD PTR [rdi+272], r10
-	mov QWORD PTR [rdi+280], r11
+	mov ecx, 192
+	movabs rdx, 281474976710880
+	call {vg_gf25519_sub_lazy_at}
 	mov r14, QWORD PTR [rdi+96]
 	mov r15, QWORD PTR [rdi+104]
 	mov rcx, QWORD PTR [rdi+112]
@@ -415,24 +400,9 @@ vg_ed25519_point_decode:
 	mov QWORD PTR [rdi+296], r9
 	mov QWORD PTR [rdi+304], r10
 	mov QWORD PTR [rdi+312], r11
-	mov r8, QWORD PTR [rdi+288]
-	add r8, QWORD PTR [rdi+192]
-	mov r9, QWORD PTR [rdi+296]
-	adc r9, QWORD PTR [rdi+200]
-	mov r10, QWORD PTR [rdi+304]
-	adc r10, QWORD PTR [rdi+208]
-	mov r11, QWORD PTR [rdi+312]
-	adc r11, QWORD PTR [rdi+216]
-	sbb rax, rax
-	and rax, 38
-	add r8, rax
-	adc r9, 0
-	adc r10, 0
-	adc r11, 0
-	mov QWORD PTR [rdi+288], r8
-	mov QWORD PTR [rdi+296], r9
-	mov QWORD PTR [rdi+304], r10
-	mov QWORD PTR [rdi+312], r11
+	mov ecx, 192
+	movabs rdx, 2306124484190404896
+	call {vg_gf25519_add_lazy_at}
 	mov rcx, QWORD PTR [rdi+296]
 	mov rsi, QWORD PTR [rdi+304]
 	mov r15, QWORD PTR [rdi+312]
@@ -663,27 +633,9 @@ vg_ed25519_point_decode:
 	mov QWORD PTR [rdi+232], r9
 	mov QWORD PTR [rdi+240], r10
 	mov QWORD PTR [rdi+248], r11
-	mov r8, QWORD PTR [rdi+224]
-	sub r8, QWORD PTR [rdi+256]
-	mov r9, QWORD PTR [rdi+232]
-	sbb r9, QWORD PTR [rdi+264]
-	mov r10, QWORD PTR [rdi+240]
-	sbb r10, QWORD PTR [rdi+272]
-	mov r11, QWORD PTR [rdi+248]
-	sbb r11, QWORD PTR [rdi+280]
-	sbb rax, rax
-	and rax, 38
-	sub r8, rax
-	sbb r9, 0
-	sbb r10, 0
-	sbb r11, 0
-	sbb rax, rax
-	and rax, 38
-	sub r8, rax
-	mov QWORD PTR [rdi+448], r8
-	mov QWORD PTR [rdi+456], r9
-	mov QWORD PTR [rdi+464], r10
-	mov QWORD PTR [rdi+472], r11
+	mov ecx, 256
+	movabs rdx, -4611404543450677024
+	call {vg_gf25519_sub_at}
 	mov r14, QWORD PTR [rdi+352]
 	mov r15, QWORD PTR [rdi+360]
 	mov rcx, QWORD PTR [rdi+368]
@@ -1176,27 +1128,9 @@ vg_ed25519_point_decode:
 	mov QWORD PTR [rdi+424], r9
 	mov QWORD PTR [rdi+432], r10
 	mov QWORD PTR [rdi+440], r11
-	mov r8, QWORD PTR [rdi+416]
-	sub r8, QWORD PTR [rdi+256]
-	mov r9, QWORD PTR [rdi+424]
-	sbb r9, QWORD PTR [rdi+264]
-	mov r10, QWORD PTR [rdi+432]
-	sbb r10, QWORD PTR [rdi+272]
-	mov r11, QWORD PTR [rdi+440]
-	sbb r11, QWORD PTR [rdi+280]
-	sbb rax, rax
-	and rax, 38
-	sub r8, rax
-	sbb r9, 0
-	sbb r10, 0
-	sbb r11, 0
-	sbb rax, rax
-	and rax, 38
-	sub r8, rax
-	mov QWORD PTR [rdi+736], r8
-	mov QWORD PTR [rdi+744], r9
-	mov QWORD PTR [rdi+752], r10
-	mov QWORD PTR [rdi+760], r11
+	mov ecx, 256
+	movabs rdx, -2305280059260272224
+	call {vg_gf25519_sub_at}
 	mov r8, QWORD PTR [rdi+736]
 	mov r9, QWORD PTR [rdi+744]
 	mov r10, QWORD PTR [rdi+752]
@@ -1243,27 +1177,9 @@ vg_ed25519_point_decode:
 	or rax, r11
 	test rax, rax
 	je 22f
-	mov r8, QWORD PTR [rdi+416]
-	sub r8, QWORD PTR [rdi+448]
-	mov r9, QWORD PTR [rdi+424]
-	sbb r9, QWORD PTR [rdi+456]
-	mov r10, QWORD PTR [rdi+432]
-	sbb r10, QWORD PTR [rdi+464]
-	mov r11, QWORD PTR [rdi+440]
-	sbb r11, QWORD PTR [rdi+472]
-	sbb rax, rax
-	and rax, 38
-	sub r8, rax
-	sbb r9, 0
-	sbb r10, 0
-	sbb r11, 0
-	sbb rax, rax
-	and rax, 38
-	sub r8, rax
-	mov QWORD PTR [rdi+736], r8
-	mov QWORD PTR [rdi+744], r9
-	mov QWORD PTR [rdi+752], r10
-	mov QWORD PTR [rdi+760], r11
+	mov ecx, 448
+	movabs rdx, -2305280059260272224
+	call {vg_gf25519_sub_at}
 	mov r8, QWORD PTR [rdi+736]
 	mov r9, QWORD PTR [rdi+744]
 	mov r10, QWORD PTR [rdi+752]
@@ -1543,27 +1459,9 @@ vg_ed25519_point_decode:
 	mov QWORD PTR [rdi+232], r9
 	mov QWORD PTR [rdi+240], r10
 	mov QWORD PTR [rdi+248], r11
-	mov r8, QWORD PTR [rdi+224]
-	sub r8, QWORD PTR [rdi+64]
-	mov r9, QWORD PTR [rdi+232]
-	sbb r9, QWORD PTR [rdi+72]
-	mov r10, QWORD PTR [rdi+240]
-	sbb r10, QWORD PTR [rdi+80]
-	mov r11, QWORD PTR [rdi+248]
-	sbb r11, QWORD PTR [rdi+88]
-	sbb rax, rax
-	and rax, 38
-	sub r8, rax
-	sbb r9, 0
-	sbb r10, 0
-	sbb r11, 0
-	sbb rax, rax
-	and rax, 38
-	sub r8, rax
-	mov QWORD PTR [rdi+64], r8
-	mov QWORD PTR [rdi+72], r9
-	mov QWORD PTR [rdi+80], r10
-	mov QWORD PTR [rdi+88], r11
+	mov ecx, 64
+	movabs rdx, 4611686018427388128
+	call {vg_gf25519_sub_at}
 28:
 	mov r8, 1
 	xor r9d, r9d
@@ -1754,27 +1652,9 @@ vg_ed25519_point_decode:
 	mov QWORD PTR [rdi+232], r9
 	mov QWORD PTR [rdi+240], r10
 	mov QWORD PTR [rdi+248], r11
-	mov r8, QWORD PTR [rdi+224]
-	sub r8, QWORD PTR [rdi+64]
-	mov r9, QWORD PTR [rdi+232]
-	sbb r9, QWORD PTR [rdi+72]
-	mov r10, QWORD PTR [rdi+240]
-	sbb r10, QWORD PTR [rdi+80]
-	mov r11, QWORD PTR [rdi+248]
-	sbb r11, QWORD PTR [rdi+88]
-	sbb rax, rax
-	and rax, 38
-	sub r8, rax
-	sbb r9, 0
-	sbb r10, 0
-	sbb r11, 0
-	sbb rax, rax
-	and rax, 38
-	sub r8, rax
-	mov QWORD PTR [rdi+64], r8
-	mov QWORD PTR [rdi+72], r9
-	mov QWORD PTR [rdi+80], r10
-	mov QWORD PTR [rdi+88], r11
+	mov ecx, 64
+	movabs rdx, 4611686018427388128
+	call {vg_gf25519_sub_at}
 211:
 	mov r8, 1
 	xor r9d, r9d
@@ -2015,27 +1895,9 @@ vg_ed25519_point_decode:
 	mov QWORD PTR [rdi+232], r9
 	mov QWORD PTR [rdi+240], r10
 	mov QWORD PTR [rdi+248], r11
-	mov r8, QWORD PTR [rdi+224]
-	sub r8, QWORD PTR [rdi+64]
-	mov r9, QWORD PTR [rdi+232]
-	sbb r9, QWORD PTR [rdi+72]
-	mov r10, QWORD PTR [rdi+240]
-	sbb r10, QWORD PTR [rdi+80]
-	mov r11, QWORD PTR [rdi+248]
-	sbb r11, QWORD PTR [rdi+88]
-	sbb rax, rax
-	and rax, 38
-	sub r8, rax
-	sbb r9, 0
-	sbb r10, 0
-	sbb r11, 0
-	sbb rax, rax
-	and rax, 38
-	sub r8, rax
-	mov QWORD PTR [rdi+64], r8
-	mov QWORD PTR [rdi+72], r9
-	mov QWORD PTR [rdi+80], r10
-	mov QWORD PTR [rdi+88], r11
+	mov ecx, 64
+	movabs rdx, 4611686018427388128
+	call {vg_gf25519_sub_at}
 214:
 	mov r8, 1
 	xor r9d, r9d
@@ -2226,27 +2088,9 @@ vg_ed25519_point_decode:
 	mov QWORD PTR [rdi+232], r9
 	mov QWORD PTR [rdi+240], r10
 	mov QWORD PTR [rdi+248], r11
-	mov r8, QWORD PTR [rdi+224]
-	sub r8, QWORD PTR [rdi+64]
-	mov r9, QWORD PTR [rdi+232]
-	sbb r9, QWORD PTR [rdi+72]
-	mov r10, QWORD PTR [rdi+240]
-	sbb r10, QWORD PTR [rdi+80]
-	mov r11, QWORD PTR [rdi+248]
-	sbb r11, QWORD PTR [rdi+88]
-	sbb rax, rax
-	and rax, 38
-	sub r8, rax
-	sbb r9, 0
-	sbb r10, 0
-	sbb r11, 0
-	sbb rax, rax
-	and rax, 38
-	sub r8, rax
-	mov QWORD PTR [rdi+64], r8
-	mov QWORD PTR [rdi+72], r9
-	mov QWORD PTR [rdi+80], r10
-	mov QWORD PTR [rdi+88], r11
+	mov ecx, 64
+	movabs rdx, 4611686018427388128
+	call {vg_gf25519_sub_at}
 217:
 	mov r8, 1
 	xor r9d, r9d

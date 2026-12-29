@@ -1,6 +1,7 @@
 module
 
-public import VerifiedGarbage.Proof.Framework.X86_64.CallInline
+public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
+public import VerifiedGarbage.Proof.Ed25519.X86_64.VerifyShared
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.MxcsrInline
 public import VerifiedGarbage.Spec.Weierstrass
 import VerifiedGarbage.Proof.Weierstrass.X86_64.CallVerified
@@ -1884,15 +1885,13 @@ end
 # Verification calling the decoding and point functions: `Verified`
 
 Untrusted: everything here is checked by Lean. The registered code,
-`verifyEquation fld win'`, calls the decoding stages and point functions (`Point64.calls`); its
-calls run as their bodies would inlined (`Code.inline`), which gives
-`verifyEquationWith fld (Point64.bodies fld) win` for the windows `win` that
-`win'` inlines to (`verifyEquation_inline`), the code `VerifyVerified.lean`
-proves correct and constant time. `Verified.of_inline` moves the proof to the
-calls, with 8 bytes of stack for their return address, which no buffer
-overlaps (`Sig.clear_of_pre_consts`); the postcondition reads only `rax`.
-`verify_ok_calls` is the same for a caller of the checker, which provides the
-8 bytes (`verifyLocal8`).
+`verifyEquation fld win'`, calls its stages, the point functions and the field operations; its
+calls, inlined (`Code.inlineAll`), run as
+`verifyEquationWith fld (Point64.bodies fld) win` does, for the windows `win` that
+`win'` runs as (`Shared.same`), the code `VerifyVerified.lean`
+proves correct and constant time. `CallCode.verified` moves the proof to the
+calls, for a caller that provides 16 bytes of stack for their return addresses, which no buffer
+overlaps (`verifyLocal16`); the postcondition reads only `rax`.
 -/
 
 @[expose] public section
@@ -1903,54 +1902,35 @@ open VG VG.X86_64 VG.Impl.Ed25519.X86_64
 
 variable {fld : Arith} [EdArith fld] {win : Prog isa} [EdWindows win]
 
-omit [EdArith fld] [EdWindows win] in
-/-- The registered code, its calls inlined. -/
-theorem verifyEquation_inline {win' : Prog isa} (h : win'.inline = win) :
-    (verifyEquation fld win').inline = verifyEquationWith fld (Point64.bodies fld) win := by
-  subst h
-  rfl
-
-/-- `verifyLocal`, with the 8 bytes below `rsp` apart from every region: room for a call's return
-address. -/
-def verifyLocal8 : Contract isa where
-  pre s := verifyLocal.pre s ∧ Clear (hole (s.gpr .rsp)) s
+/-- `verifyLocal`, with the 16 bytes below `rsp` apart from every region: room for the return
+addresses of calls nested two deep. -/
+def verifyLocal16 : Contract isa where
+  pre s := verifyLocal.pre s ∧ Clear (holeN (s.gpr .rsp) 2) s
   post := verifyLocal.post
   pub := verifyLocal.pub
 
-/-- The registered code meets `verifyLocal8`. -/
-theorem verify_ok_calls {win' : Prog isa} (hinl : win'.inline = win)
-    (hok : (verifyEquation fld win').InlineOk = true)
-    (hmx : MxcsrOk (verifyEquationWith fld (Point64.bodies fld) win)) (s : State) (hs : verifyLocal8.pre s) :
-    ∃ t s', Exec isa (verifyEquation fld win') s t s' ∧ abiPreserved s s' ∧ verifyLocal8.post s s' := by
-  obtain ⟨t, b, he, ha, hp⟩ := verify_ok hmx s hs.1
-  rw [← verifyEquation_inline hinl] at he
-  obtain ⟨hv, u, ta, ha', _, _⟩ := Exec.of_inline hok he hs.2
-  exact ⟨ta, _, ha', abiPreserved_patch hv u ha, hp⟩
-
-/-- The registered code is constant time under `verifyLocal8`. -/
-theorem verify_ct_calls {win' : Prog isa} (hinl : win'.inline = win)
-    (hok : (verifyEquation fld win').InlineOk = true)
-    (hmx : MxcsrOk (verifyEquationWith fld (Point64.bodies fld) win)) :
-    ConstantTime isa verifyLocal8.pre verifyLocal8.pub (verifyEquation fld win') := by
-  have e := verifyEquation_inline (fld := fld) hinl
-  refine ConstantTime.of_inline hok (fun s hs => ?_) (fun _ h => h.2) (fun _ _ _ _ hp => hp.1) ?_
-  · obtain ⟨t, s', he, -⟩ := verify_ok hmx s hs.1
-    exact ⟨t, s', e ▸ he⟩
-  · rw [e]
-    exact fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp e₁ e₂ => verify_ct s₁ s₂ t₁ t₂ s₁' s₂' h₁.1 h₂.1 hp e₁ e₂
-
-/-- What a caller of the checker `verifyEquation fld win'` needs of its code: the windows `win` its
-calls inline to, with their proofs, the inlining's condition and MXCSR's restores. Decided for each
+/-- What a caller of the checker `verifyEquation fld win'` needs of its code: the windows `win` that
+`win'` runs as, with their proofs, the inlining's condition and MXCSR's restores. Decided for each
 checker in the registration file. -/
 structure CallCode (fld : Arith) (win' : Prog isa) : Prop where
-  ok : ∃ win : Prog isa, EdWindows win ∧ win'.inline = win ∧ (verifyEquation fld win').InlineOk = true ∧
-    MxcsrOk (verifyEquationWith fld (Point64.bodies fld) win)
+  ok : ∃ win : Prog isa, EdWindows win ∧ SameRuns win win'.inlineAll ∧
+    (verifyEquation fld win').InlineOkN 2 = true ∧ MxcsrOk (verifyEquationWith fld (Point64.bodies fld) win)
 
+/-- The registered code meets `verifyLocal16`, in constant time. -/
 theorem CallCode.verified {win' : Prog isa} (h : CallCode fld win') :
-    (∀ s, verifyLocal8.pre s → ∃ t s', Exec isa (verifyEquation fld win') s t s' ∧ abiPreserved s s' ∧
-      verifyLocal8.post s s') ∧
-    ConstantTime isa verifyLocal8.pre verifyLocal8.pub (verifyEquation fld win') := by
-  obtain ⟨win, hw, hinl, hok, hmx⟩ := h.ok
-  exact ⟨verify_ok_calls (win := win) hinl hok hmx, verify_ct_calls (win := win) hinl hok hmx⟩
+    (∀ s, verifyLocal16.pre s → ∃ t s', Exec isa (verifyEquation fld win') s t s' ∧ abiPreserved s s' ∧
+      verifyLocal16.post s s') ∧
+    ConstantTime isa verifyLocal16.pre verifyLocal16.pub (verifyEquation fld win') := by
+  obtain ⟨win, hw, hwin, hok, hmx⟩ := h.ok
+  have hr := Shared.same (fld := fld) hwin
+  have run : ∀ s, verifyLocal16.pre s → ∃ t s', Exec isa (verifyEquationWith fld (Point64.bodies fld) win) s t s' :=
+    fun s hs => let ⟨t, s', he, _⟩ := verify_ok hmx s hs.1; ⟨t, s', he⟩
+  refine ⟨fun s hs => ?_, ConstantTime.of_inlineAll hok (by decide)
+    (fun s hs => let ⟨t, s', he⟩ := run s hs; ⟨t, s', hr _ _ _ he⟩) (fun _ h => h.2) (fun _ _ _ _ hp => hp.1)
+    (ConstantTime.of_same hr run fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp e₁ e₂ =>
+      verify_ct s₁ s₂ t₁ t₂ s₁' s₂' h₁.1 h₂.1 hp e₁ e₂)⟩
+  obtain ⟨t, b, he, ha, hp⟩ := verify_ok hmx s hs.1
+  obtain ⟨hv, u, ta, ha', _, _⟩ := Exec.of_inlineAll hok (by decide) (hr _ _ _ he) hs.2
+  exact ⟨ta, _, ha', abiPreserved_patchN (by decide) hv u ha, hp⟩
 
 end VG.Proof.Ed25519.X86_64
