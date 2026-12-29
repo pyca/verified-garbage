@@ -252,7 +252,7 @@ section Pts
 
 open Spec.Weierstrass VG.Proof.Weierstrass VG.Proof.Fe48.X86_64.P384Chain
 open Fin.CommRing
-open VG.Proof.Fe48.X86_64.P384C6 (sc_ne)
+open VG.Proof.Fe48.X86_64.P384C6 (sc_ne TPr tC t1 t2 t3c t3e0 t3e1 t3e2 t3e3 tF)
 
 variable {C : Curve}
 
@@ -314,9 +314,9 @@ theorem tbl_pts (hC : Law C) (hO : PrimeOrder C) {P : Point C} (hP : onCurve C P
   obtain ⟨c6, k6, hc6, hpl6, hz6⟩ := hS6
   rw [← hlow 24 (by decide), ← hlow 25 (by decide), ← hlow 26 (by decide), ← hlow 27 (by decide)] at hpl6
   obtain ⟨-, -, -, -, sC0_0, sC0_1, sC0_2, sC0_3, sC1_0, sC1_1, sC1_2, -⟩ := tC hC F hp ha h4 h144 (by simp (disch := decide) only [hF.f1]; exact hi) c0 k0 hc0 (by simp (disch := decide) only [hF.f1]; exact hpl0) hz0 c1 k1 hc1 (by simp (disch := decide) only [hF.f1]; exact hpl1) hz1 c2 k2 hc2 (by simp (disch := decide) only [hF.f1]; exact hpl2) hz2 c3 k3 hc3 (by simp (disch := decide) only [hF.f1]; exact hpl3) hz3 c4 k4 hc4 (by simp (disch := decide) only [hF.f1]; exact hpl4) hz4 c5 k5 hc5 (by simp (disch := decide) only [hF.f1]; exact hpl5) hz5 c6 k6 hc6 (by simp (disch := decide) only [hF.f1]; exact hpl6) hz6
-  obtain ⟨-, -, -, -, t1p_0, t1m_0, t1o_0, t1p_1, t1m_1, t1o_1, -, -, t1o_2, -, -, -⟩ := t1 hC hO hP hP0 hn F hp sC1_1 sC1_0 sC0_2 sC0_1 sC0_3 sC0_0 sC1_2
-  obtain ⟨-, -, -, -, t2p_0, t2m_0, t2o_0, t2p_1, t2m_1, -, t2p_2, t2m_2, -, t2p_3, t2m_3, -⟩ := t2 hC hO hP hP0 hn F hp t1p_0 t1o_0 t1m_0 t1p_1 t1o_1 t1m_1 t1o_2
-  obtain ⟨hQt3, ct31, ct32, ct33, xt300, xt301, xt302, xt303, xt310, xt311, xt312, xt313, xt320, xt321, xt322, xt323, xt330, xt331, xt332, xt333, hct300, hct301, hct302, hct303, hct310, hct311, hct312, hct313, hct320, hct321, hct322, hct323, hct330, hct331, hct332, hct333⟩ := t3c hC hO hP hP0 hn F hp t2p_0 t2m_0 t2p_1 t2m_1 t2p_2 t2m_2 t2p_3 t2m_3
+  obtain ⟨-, -, -, -, t1p_0, t1m_0, t1o_0, t1p_1, t1m_1, t1o_1, -, -, t1o_2, -, -, -⟩ := t1 hC hO hP hP0 (farV hn) F hp sC1_1 sC1_0 sC0_2 sC0_1 sC0_3 sC0_0 sC1_2
+  obtain ⟨-, -, -, -, t2p_0, t2m_0, t2o_0, t2p_1, t2m_1, -, t2p_2, t2m_2, -, t2p_3, t2m_3, -⟩ := t2 hC hO hP hP0 (farV hn) F hp t1p_0 t1o_0 t1m_0 t1p_1 t1o_1 t1m_1 t1o_2
+  obtain ⟨hQt3, ct31, ct32, ct33, xt300, xt301, xt302, xt303, xt310, xt311, xt312, xt313, xt320, xt321, xt322, xt323, xt330, xt331, xt332, xt333, hct300, hct301, hct302, hct303, hct310, hct311, hct312, hct313, hct320, hct321, hct322, hct323, hct330, hct331, hct332, hct333⟩ := t3c hC hO hP hP0 (farV hn) F hp t2p_0 t2m_0 t2p_1 t2m_1 t2p_2 t2m_2 t2p_3 t2m_3
   obtain ⟨e0, e1, e2, e3, e4, e5, e6, e7⟩ := t3e0 hC hP F hp t2p_0 t2p_2 t2m_2 t2p_3 t2m_3 hQt3 ct31 ct32 ct33 xt300 xt301 xt302 xt303 hct300 hct301 hct302 hct303
   obtain ⟨e8, e9, e10, e11, e12, e13, e14, e15⟩ := t3e1 hC hP F hp t2m_0 t2p_2 t2m_2 t2p_3 t2m_3 hQt3 ct31 ct32 ct33 xt310 xt311 xt312 xt313 hct310 hct311 hct312 hct313
   obtain ⟨e16, e17, e18, e19, e20, e21, e22, e23⟩ := t3e2 hC hP F hp t2p_1 t2p_2 t2m_2 t2p_3 t2m_3 hQt3 ct31 ct32 ct33 xt320 xt321 xt322 xt323 hct320 hct321 hct322 hct323

@@ -7,6 +7,9 @@ import VerifiedGarbage.Proof.Framework.AArch64.Reduce
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 public import VerifiedGarbage.Proof.Framework.EveryInstr
 public import VerifiedGarbage.Proof.Framework.Mem
+public import VerifiedGarbage.Proof.Framework.Lit
+public import VerifiedGarbage.Proof.Framework.InlineMatch
+public meta import VerifiedGarbage.Proof.Framework.InlineMatch
 
 /-!
 # AArch64: the addresses of statics never change
@@ -135,12 +138,16 @@ theorem WP.of_syms {c : Prog isa} {s : State} {Q : State → Prop}
 
 /-! ## PSTATE.DIT -/
 
-/-- Whether `i` writes PSTATE.DIT, or uses the frame pointer
-(`Instr.usesFp`), which no function's frames save yet: code without either
-also meets `VerifiedScrubbed.fpSafe` (`fpSafe_of_noDit`). -/
-def Instr.writesDit : Instr → Bool
+/-- `Instr.writesDit`, as a function that `inline_match%` closes the cases of. -/
+def Instr.writesDitM : Instr → Bool
   | .msrDitImm _ => true
   | i => i.usesFp
+
+/-- Whether `i` writes PSTATE.DIT, or uses the frame pointer
+(`Instr.usesFp`), which no function's frames save yet: code without either
+also meets `VerifiedScrubbed.fpSafe` (`fpSafe_of_noDit`). The kernel evaluates it at every instruction of the
+code: it is one match, with its cases closed. -/
+def Instr.writesDit : Instr → Bool := inline_match% VG.AArch64.Instr.writesDitM VG.AArch64.Instr.usesFp VG.AArch64.dstOf
 
 theorem Instr.usesFp_of_writesDit {i : Instr} (h : i.writesDit = false) : i.usesFp = false := by
   cases i <;> first | exact h | rfl
@@ -302,6 +309,8 @@ noncomputable def recAll (p : Instr → Bool) : Prog isa → Bool
   | .frame (.pushPair .x29 .x30 16) (.seq (.block [.addSp .x29 0]) c) (.popPair .x29 .x30 16) => recAll p c
   | .frame i b j => p i && recAll p b && p j
   | .icall i _ b n => p i && recAll p b && recAll p n
+
+kernel_fn recAll fun i => !i.writesDit
 
 /-- `recAll`, as a predicate to do induction on. -/
 inductive RecAll (p : Instr → Bool) : Prog isa → Prop

@@ -180,8 +180,6 @@ theorem Exec.near {X : Addr → Prop} {c : Prog isa} {s s' : State} {t : List Le
 
 theorem Frames.isRust_eq_true {fr : Frames} : fr.isRust = true ↔ fr = .rust := by cases fr <;> decide
 
-theorem Frames.isRust_eq_false {fr : Frames} : fr.isRust = false ↔ fr = .go := by cases fr <;> decide
-
 /-- How far below the caller's stack pointer the frame record of `framedAs` is. -/
 def recOff : Frames → Nat
   | .rust => 16
@@ -760,10 +758,6 @@ theorem noIcall_scrubAllC {W rb : Nat} {cl : Clear} {c : Prog isa} (h : noIcall 
   · exact h'
   · rw [noIcall, h', noIcall_scrubTail, Bool.and_self]
 
-theorem noIcall_scrubAllL {W rb : Nat} {cl : Clear} {c : Prog isa} (h : noIcall c = true) :
-    noIcall (scrubAllL W rb cl c) = true := by
-  rw [scrubAllL, noIcall, noIcall_withRet (by simp only [noIcall, h, Bool.and_self])]; rfl
-
 theorem noIcall_scrubAllLC {W rb : Nat} {cl : Clear} {c : Prog isa} (h : noIcall c = true) :
     noIcall (scrubAllLC W rb cl c) = true := by
   rw [scrubAllLC, noIcall, noIcall_withRet (by simp only [noIcall, h, noIcall_clearCode, Bool.and_self])]; rfl
@@ -926,20 +920,6 @@ theorem framed_ok {c : Prog isa} {rb W : Nat} (hA : FrameAbi A)
     VerifiedScrubbed target (framed c) (sig.contract A pre post wa (stack + 16) leak) rb :=
   framed_sel hA h hc hk hW hok.scrubOk hsat
 
-/-- `framed_ok` for a function that calls the functions of the tables `ts` it
-takes, and no others indirectly. -/
-theorem framed_okT {c : Prog isa} {rb W : Nat} {ts : List (String × List FnTable)}
-    {pre : Curry (sig.words (A.withTables sig ts).ptrBits) (Mem → Prop)} {post : sig.Post (A.withTables sig ts).ptrBits}
-    {leak : Option (Curry (sig.words (A.withTables sig ts).ptrBits) (Mem → List Nat))}
-    (hA : FrameAbi (A.withTables sig ts))
-    (h : VerifiedScrubbed target c (sig.contract (A.withTables sig ts) pre post wa stack leak) rb)
-    (hc : tablesCall c ts = true) (hk : (sig.words (A.withTables sig ts).ptrBits).length ≤ 8) (hW : 16 ≤ W)
-    (hok : Scrub.ScrubAllOk (sig.contract (A.withTables sig ts) pre post wa stack leak) W rb)
-    (hsat : ∃ s, (sig.contract (A.withTables sig ts) pre post wa (stack + 16) leak).pre s) :
-    VerifiedScrubbed target (framed c) (sig.contract (A.withTables sig ts) pre post wa (stack + 16) leak) rb :=
-  framed_keptS hA h (fun _ _ hp n hn => tables_pub_syms hp n (of_decide_eq_true (List.all_eq_true.mp hc n hn))) hk
-    (hA.kept_of_scrub hk hW hok.scrubOk) hsat
-
 /-- `verifiedScrubbedOfC` of a function in its frame: from what the cleanup's
 proof needs of the code, and a state that meets the contract with the
 frame record's 16 bytes. -/
@@ -987,25 +967,6 @@ theorem framedAll {c : Prog isa} {rb W : Nat} {cl : VG.Impl.Scrub.AArch64.Clear}
         (fun _ _ _ n h => by rw [inames_of_noIcall hn] at h; cases h) hrb,
       (fun ty _ h => by cases ty <;> cases h), fpSafe_scrubAll hwf hdit hok.room hs'.1.1.1.1.1.2⟩
     (noIcall_scrubAll hn) hk (by omega_using [hW']) hok hsat
-
-/-- `framedAll` for a function whose cleanup is `scrubAllC`'s. -/
-theorem framedAllC {c : Prog isa} {rb W : Nat} {cl : VG.Impl.Scrub.AArch64.Clear} (hA : FrameAbi A)
-    (hv : Verified target c (sig.contract A pre post wa stack leak))
-    (hok : Scrub.ScrubAllOk (sig.contract A pre post wa stack leak) W rb)
-    (hs : scrubSide c W rb cl [] = true) (hsat : ∃ s, (sig.contract A pre post wa (stack + 16) leak).pre s)
-    (hW : 0 < W := by decide) (hk : (sig.words A.ptrBits).length ≤ 8 := by decide) :
-    VerifiedScrubbed target (framed (VG.Impl.Scrub.AArch64.scrubAllC W rb cl c))
-      (sig.contract A pre post wa (stack + 16) leak) rb := by
-  obtain ⟨hwf, hkp, hdit, hrb⟩ := keeps_of_side hs
-  have hs' := hs
-  simp only [scrubSide, Nat.pos_iff_ne_zero.mp hW, ↓reduceIte, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hs'
-  have hW' : 0 < W ∧ W < 4096 ∧ W % 16 = 0 := ⟨hW, hs'.1.1.1.1.1.1.1, hs'.1.1.1.1.1.1.2⟩
-  have hn := noIcall_of_scrubSide hs (Nat.pos_iff_ne_zero.mp hW)
-  exact framed_ok hA ⟨Verified.scrubAllCOfV hv hok hs,
-      noResidue_scrubAllC hwf hkp hv hW' hok.room hs'.1.1.1.1.1.2 hdit
-        (fun _ _ _ n h => by rw [inames_of_noIcall hn] at h; cases h) hrb,
-      (fun ty _ h => by cases ty <;> cases h), fpSafe_scrubAllC hdit hok.room hs'.1.1.1.1.1.2⟩
-    (noIcall_scrubAllC hn) hk (by omega_using [hW']) hok hsat
 
 /-- The stack a cleanup wipes is less than 4096 bytes. -/
 theorem lt_of_scrubSide {c : Prog isa} {W rb : Nat} {cl : VG.Impl.Scrub.AArch64.Clear} {ts : List (String × List FnTable)}

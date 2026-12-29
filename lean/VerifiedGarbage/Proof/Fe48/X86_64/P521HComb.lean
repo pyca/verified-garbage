@@ -107,7 +107,19 @@ theorem d2_ok {s : State} {base : Addr} (hs : Scr s base 8192) {B j : Nat} (hj :
   rw [← hv, BitVec.toNat_ofNat, Nat.mod_mod_of_dvd _ (by decide), Nat.mod_eq_of_lt (a := dOff j % 8) (by omega)]
   rfl
 
-theorem d3_ok {s : State} {w : Nat} (hw : w < 4096) (ha : s.gpr .rax = BitVec.ofNat 64 (w &&& 0x555)) :
+/-- A digit reads every second bit. -/
+theorem idx_mask (w : Nat) : hIdx w 6 2 0 0 = hIdx (w &&& 0x555) 6 2 0 0 ∧ hTop w 6 2 0 0 = hTop (w &&& 0x555) 6 2 0 0 := by
+  have hb : ∀ j < 6, w.testBit (j * 2) = (w &&& 0x555).testBit (j * 2) := fun j hj => by
+    rw [Nat.testBit_and, (by decide : ∀ j < 6, Nat.testBit 0x555 (j * 2) = true) j hj, Bool.and_true]
+  have hT : hTop w 6 2 0 0 = hTop (w &&& 0x555) 6 2 0 0 := hb 5 (by decide)
+  have hL : hLow w 6 2 0 0 = hLow (w &&& 0x555) 6 2 0 0 := by
+    unfold hLow
+    exact hornerS_congr fun j hj => by
+      unfold hBitN
+      rw [show 0 * 6 * 2 + 0 + j * 2 = j * 2 by omega, hb j (by omega)]
+  exact ⟨by unfold hIdx; rw [hT, hL], hT⟩
+
+theorem d3_ok {s : State} {w : Nat} (ha : s.gpr .rax = BitVec.ofNat 64 (w &&& 0x555)) :
     WP isa (.block [.mov .rdx (.reg .rax), .shift .shr .rdx 1, .alu .or .rax (.reg .rdx), .alu .and .rax (.imm 0x333),
       .mov .rdx (.reg .rax), .shift .shr .rdx 2, .alu .or .rax (.reg .rdx), .alu .and .rax (.imm 0xF0F),
       .mov .rdx (.reg .rax), .shift .shr .rdx 4, .alu .or .rax (.reg .rdx), .alu .and .rax (.imm 0xFF),
@@ -122,13 +134,17 @@ theorem d3_ok {s : State} {w : Nat} (hw : w < 4096) (ha : s.gpr .rax = BitVec.of
   have e5 : BitVec.signExtend 64 (1 : BitVec 32) = 1 := by decide
   xrun [ha, e1, e2, e3, e4, e5]
   clear ha e1 e2 e3 e4 e5
-  rw [show w = 64 * (w / 64) + w % 64 by omega]
-  generalize hb : w % 64 = b
-  have hb' : b < 64 := hb ▸ Nat.mod_lt _ (by decide)
-  have ha' : w / 64 < 64 := by omega
-  generalize w / 64 = a at ha'
-  clear hb hw w
-  revert hb'; revert b; revert ha'; revert a
+  obtain ⟨hI, hT⟩ := idx_mask w
+  rw [hI, hT]
+  obtain hm : (w &&& 0x555) &&& 0x555 = w &&& 0x555 := by rw [Nat.and_assoc, Nat.and_self]
+  obtain hb : (w &&& 0x555) % 64 < 64 := Nat.mod_lt _ (by decide)
+  obtain ha : (w &&& 0x555) / 64 < 64 := Nat.div_lt_of_lt_mul (Nat.lt_of_le_of_lt Nat.and_le_right (by decide))
+  generalize w &&& 0x555 = m at *
+  rw [← Nat.div_add_mod m 64] at hm ⊢
+  generalize m % 64 = b at *
+  generalize m / 64 = a at *
+  clear hI hT w m
+  revert hm; revert hb; revert b; revert ha; revert a
   decide +kernel
 
 theorem bits_w (B o : Nat) {q : Nat} (hq : q < 12) : (B / 2 ^ o % 4096).testBit q = B.testBit (o + q) := by
@@ -172,7 +188,7 @@ theorem digit_ok {s : State} {base : Addr} (hs : Scr s base 8192) {B j : Nat} (h
   have ha := hs.of_keepRegs ka (by decide)
   rw [WP.block_append_iff]
   refine WP.mono (d2_ok (B := B) ha hj a1 (by rw [am]; exact hB)) fun b ⟨⟨b1, bm⟩, kb⟩ => ?_
-  refine WP.mono (d3_ok (w := B / 2 ^ dOff j % 4096) (Nat.mod_lt _ (by decide)) b1) fun t ⟨⟨t1, t9, tm⟩, kt⟩ => ?_
+  refine WP.mono (d3_ok (w := B / 2 ^ dOff j % 4096) b1) fun t ⟨⟨t1, t9, tm⟩, kt⟩ => ?_
   obtain ⟨i1, i2⟩ := idx_w B (j % 44) (j / 44)
   refine ⟨⟨by rw [t1, i1]; rfl, by rw [t9, i2]; rfl, tm.trans (bm.trans am)⟩, (ka.mono (by decide)).trans ((kb.mono (by decide)).trans (kt.mono (by decide)))⟩
 
@@ -337,7 +353,7 @@ theorem selStep_ok {s : State} {base : Addr} (hs : Scr s base 8192) {k q : Nat} 
   have e1 : (BitVec.ofNat 32 (k + 1)).signExtend 64 = BitVec.ofNat 64 (k + 1) := e1k k hk
   have r1 := in_rd hs (d := KD + 8 * (k + 1)) (n := 8) (by unfold KD; omega) (by decide)
   have r2 := in_rd hs (d := KD + 8 * (k + 2)) (n := 8) (by unfold KD; omega) (by decide)
-  refine wpk _ ?_ (by unfold MlKem.X86_64.writesOnly; simp [Code.allInstrs_eq, instrs, MlKem.X86_64.writesIn, Taint.dstOf])
+  refine wpk _ ?_ rfl
   by_cases hq' : q = k + 1
   · subst hq'
     xrun [ea_at, hs.rdi, r1, r2, h11, e1, execCmov, eval]
@@ -475,7 +491,7 @@ theorem digitPub_ok {s : State} {base : Addr} (hs : Scr s base 8192) {B j : Nat}
   have u1 := uword (m := a.mem) (base := base) (d := KD) (b := 8 * (dOff j / 64 + 1)) (n := 10) (by omega)
   rw [hBa] at u0 u1
   rw [win2 B (dOff j / 64) (dOff j % 64) (Nat.mod_lt _ (by decide)) _ _ u0 u1, show 64 * (dOff j / 64) + dOff j % 64 = dOff j by omega] at d1
-  refine WP.mono (d3_ok (w := B / 2 ^ dOff j % 4096) (Nat.mod_lt _ (by decide)) d1) fun t ⟨⟨t1, t9, tm⟩, kt⟩ => ?_
+  refine WP.mono (d3_ok (w := B / 2 ^ dOff j % 4096) d1) fun t ⟨⟨t1, t9, tm⟩, kt⟩ => ?_
   obtain ⟨i1, i2⟩ := idx_w B (j % 44) (j / 44)
   refine ⟨⟨by rw [t1, i1]; rfl, by rw [t9, i2]; rfl, tm.trans (dm.trans (cm.trans (bm.trans (am.trans zm))))⟩,
     (kz.mono (by decide)).trans ((ka.mono (by decide)).trans ((kb.mono (by decide)).trans ((kc.mono (by decide)).trans
@@ -505,8 +521,9 @@ theorem addC0Step_ok {s : State} {base : Addr} (hs : Scr s base 8192) {i : Nat} 
     rw [word_writeW_self]
     simp only [BitVec.toNat_add, Bool.toNat_false, Nat.add_zero]
     exact addc1 _ _ (BitVec.isLt _) (BitVec.isLt _)
-  · refine wpk _ ?_ (by unfold MlKem.X86_64.writesOnly; simp [Code.allInstrs_eq, instrs, MlKem.X86_64.writesIn, Taint.dstOf, show i ≠ 0 by omega])
-    xrun [ea_at, hs.rdi, r1, w1, show i ≠ 0 by omega, hc]
+  · rw [ite_eq_right (Nat.ne_of_gt h0)]
+    refine wpk _ ?_ rfl
+    xrun [ea_at, hs.rdi, r1, w1, hc]
     refine ⟨?_, by rw [word_writeW_self]⟩
     rw [word_writeW_self]
     simp only [BitVec.toNat_add, BitVec.toNat_setWidth, BitVec.toNat_ofBool]

@@ -163,6 +163,8 @@ noncomputable def sideAll (p : Instr → Bool) : Prog isa → Bool
   | .frame i b j => p i && sideAll p b && p j
   | .icall .. => false
 
+kernel_fn sideAll fun i => !i.writesDit
+
 theorem sideAll_framed {p : Instr → Bool} (c : Prog isa) : sideAll p (Impl.Frame.AArch64.framed c) = sideAll p c := by
   rw [Impl.Frame.AArch64.framed, sideAll]
 

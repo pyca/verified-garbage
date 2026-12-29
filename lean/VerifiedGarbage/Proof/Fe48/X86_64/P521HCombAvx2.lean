@@ -176,10 +176,16 @@ variable {base : Addr}
 /-- The blocks' parameters, with the slots from `UB` too. -/
 def par2 : Par := { par0 with win := 6752, zs := (5888, 864) :: par0.zs }
 
+/-- The same products as `par0`'s: they stay in its window, a part of this one. -/
 theorem prods2 : Prods par2 p 9 yp [(4480, 1408)] (sqrSplit ++ sqrTiles) (mulSplit ++ mulTiles) :=
-  (⟨by decide, by decide, by decide, by decide, by decide, by decide, by decide +kernel, by decide +kernel⟩ :
-    HalfOk par2 p 9 5056 [(4480, 1408)] VG.Proof.Fe48.X86_64.P521.Avx2.sp VG.Proof.Fe48.X86_64.P521.Avx2.xp VG.Proof.Fe48.X86_64.P521.Avx2.sp
+  have h := (⟨by decide, by decide, by decide, by decide, by decide, by decide, half0.sqr, half0.mul⟩ :
+    HalfOk { par2 with win := par0.win } p 9 5056 [(4480, 1408)] VG.Proof.Fe48.X86_64.P521.Avx2.sp VG.Proof.Fe48.X86_64.P521.Avx2.xp VG.Proof.Fe48.X86_64.P521.Avx2.sp
       sqrSplit sqrTiles mulSplit mulTiles).prods
+  have hw : par0.win ≤ par2.win := by decide
+  have c {s : State} (hc : Ctx par2 s) : Ctx { par2 with win := par0.win } s :=
+    ⟨fun d hd => hc.win d (Nat.le_trans hd hw), by decide, hc.rd, hc.sep, hc.crd, hc.csep, hc.cst, hc.cb⟩
+  ⟨h.cst, fun hc _ _ hA hH => WP.mono (h.sqr_ok (c hc) hA hH) fun _ ⟨v, k⟩ => ⟨⟨v.eq, v.mem⟩, k⟩,
+    fun hc _ _ hA hH => WP.mono (h.mul_ok (c hc) hA hH) fun _ ⟨v, k⟩ => ⟨⟨v.eq, v.mem⟩, k⟩⟩
 
 theorem _root_.VG.Proof.Fe48.X86_64.P521.Avx2.Comb.CR.ctx2 {s : State} (hc : CR base s) : Ctx par2 s := by
   have c0 := hc.ctx
