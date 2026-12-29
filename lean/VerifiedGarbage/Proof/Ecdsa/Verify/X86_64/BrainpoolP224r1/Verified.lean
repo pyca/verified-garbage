@@ -69,9 +69,6 @@ meta import VerifiedGarbage.Spec.Ecdsa.BrainpoolP224r1
 meta import VerifiedGarbage.Spec.Ecdsa.Verify.Generic
 meta import VerifiedGarbage.Proof.Framework.GetElem
 meta import VerifiedGarbage.Proof.Weierstrass.TCombWords
-import VerifiedGarbage.Proof.BrainpoolP224r1.X86_64.Shared
-import VerifiedGarbage.Proof.Framework.X86_64.OutlineVerified
-import VerifiedGarbage.Proof.Framework.X86_64.StackScratchConsts
 
 /-! ### `Ecdsa.Verify.X86_64.BrainpoolP224r1.Contract`, which only this module used -/
 
@@ -417,21 +414,17 @@ theorem implies24 : verifyX86_64.Implies
   ⟨fun s hs => implies.pre s (Sig.pre_stack0_le hs), fun s s' hs hp => implies.post s s' (Sig.pre_stack0_le hs) hp,
     fun s₁ s₂ h₁ h₂ hp => implies.pub s₁ s₂ (Sig.pre_stack0_le h₁) (Sig.pre_stack0_le h₂) hp, ⟨satState, sat_spec24⟩⟩
 
-theorem verifyS_inlineOk : verifyBrainpoolP224r1S.InlineOkN 3 = true := by lit_decide
-
 theorem verify_verified (hL : Weierstrass.Law Spec.BrainpoolP224r1.curve) (hI : Weierstrass.X86_64.InvSounds) :
-    Verified X86_64.target verifyBrainpoolP224r1S
+    Verified X86_64.target verifyBrainpoolP224r1
       (Proof.Ecdsa.verifyContract Spec.Ecdsa.BrainpoolP224r1.inst (X86_64.abi.withConsts brainpoolp224r1S.combConsts) 24) :=
-  Verified.outlined verify_inlineOk verifyS_inlineOk (Proof.BrainpoolP224r1.X86_64.Shared.same verifyBrainpoolP224r1) (by decide)
-    (verify_x86 hL hI) verify_ct implies24
-    (fun _ h => Sig.clearN_of_pre_consts (d := 2) h) (fun _ _ _ _ _ hp => hp)
-    fun _ _ _ _ h => Sig.rsp_of_pub (pub_consts.mp h).1
+  Verified.of_inlineAll_ct verify_inlineOk (by decide) (verify_x86 hL hI) verify_ct implies24
+    (fun _ h => Sig.clearN_of_pre_consts (d := 2) h) fun _ _ _ _ _ hp => hp
 
 /-- `vg_ecdsa_brainpoolp224r1_verify`, taking the hash function's output: the
 verification above, run on the `len` bytes of the hash (`verifyHash_verified_cons`). -/
 theorem verifyHash_verified (hL : Weierstrass.Law Spec.BrainpoolP224r1.curve) (hI : Weierstrass.X86_64.InvSounds) :
     Verified X86_64.target
-      (Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.BrainpoolP224r1.inst.curve.len false verifyBrainpoolP224r1S)
+      (Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.BrainpoolP224r1.inst.curve.len false verifyBrainpoolP224r1)
       (Spec.Ecdsa.BrainpoolP224r1.inst.verifyHashContract (X86_64.abi.withConsts brainpoolp224r1S.combConsts) 112) :=
   Proof.Ecdsa.Verify.X86_64.Hash.verifyHash_verified_cons Proof.Ecdsa.Verify.brainpoolP224r1_len (by decide)
     (verify_verified hL hI) (Code.all_of_spTest (by lit_decide)) (by lit_decide) (by taint_decide)
@@ -439,28 +432,28 @@ theorem verifyHash_verified (hL : Weierstrass.Law Spec.BrainpoolP224r1.curve) (h
       simp only [satState, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;> exact Region.disjoint_of_sep (by decide))
 
-theorem verifyHash_codeSp : (Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.BrainpoolP224r1.inst.curve.len false Impl.Ecdsa.Verify.X86_64.verifyBrainpoolP224r1S).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+theorem verifyHash_codeSp : (Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.BrainpoolP224r1.inst.curve.len false Impl.Ecdsa.Verify.X86_64.verifyBrainpoolP224r1).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
 
 /-- `vg_ecdsa_brainpoolp224r1_verify` as emitted (`Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash`), its cleanup included,
 meets its contract in constant time and returns without secret residue. -/
 theorem verifyHash_scrubbed.body (hL : Weierstrass.Law Spec.BrainpoolP224r1.curve) (hI : Weierstrass.X86_64.InvSounds) :
-    VerifiedScrubbed X86_64.target (Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash.body Spec.Ecdsa.BrainpoolP224r1.inst.curve.len false Impl.Ecdsa.Verify.X86_64.verifyBrainpoolP224r1S 112) (Spec.Ecdsa.BrainpoolP224r1.verifyHashApi.contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.brainpoolp224r1S.combConsts) 112) 32 :=
+    VerifiedScrubbed X86_64.target (Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash.body Spec.Ecdsa.BrainpoolP224r1.inst.curve.len false Impl.Ecdsa.Verify.X86_64.verifyBrainpoolP224r1 112) (Spec.Ecdsa.BrainpoolP224r1.verifyHashApi.contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.brainpoolp224r1S.combConsts) 112) 32 :=
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ecdsa.BrainpoolP224r1.verifyHashApi)
-    { code := Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.BrainpoolP224r1.inst.curve.len false Impl.Ecdsa.Verify.X86_64.verifyBrainpoolP224r1S
+    { code := Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.BrainpoolP224r1.inst.curve.len false Impl.Ecdsa.Verify.X86_64.verifyBrainpoolP224r1
       stack := 112
       verified := verifyHash_verified hL hI
       spSafe := verifyHash_codeSp } .sse (VG.Proof.EcKey.X86_64.Scrub.verifyHashOut_consts 112 Spec.Ecdsa.BrainpoolP224r1.inst Impl.Ecdsa.X86_64.brainpoolp224r1S.combConsts)
 
 /-- `verifyHash_scrubbed.body` in a frame record of Go's shape. -/
 theorem verifyHash_scrubbed (hL : Weierstrass.Law Spec.BrainpoolP224r1.curve) (hI : Weierstrass.X86_64.InvSounds) :
-    VerifiedScrubbed X86_64.target (Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash Spec.Ecdsa.BrainpoolP224r1.inst.curve.len false Impl.Ecdsa.Verify.X86_64.verifyBrainpoolP224r1S 112)
+    VerifiedScrubbed X86_64.target (Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash Spec.Ecdsa.BrainpoolP224r1.inst.curve.len false Impl.Ecdsa.Verify.X86_64.verifyBrainpoolP224r1 112)
       (Spec.Ecdsa.BrainpoolP224r1.verifyHashApi.contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.brainpoolp224r1S.combConsts) (112 + 16)) 32 :=
-  VG.X86_64.goFramed_scrubKs (c := Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.BrainpoolP224r1.inst.curve.len false Impl.Ecdsa.Verify.X86_64.verifyBrainpoolP224r1S) (n := 112) (verifyHash_scrubbed.body hL hI)
+  VG.X86_64.goFramed_scrubKs (c := Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.BrainpoolP224r1.inst.curve.len false Impl.Ecdsa.Verify.X86_64.verifyBrainpoolP224r1) (n := 112) (verifyHash_scrubbed.body hL hI)
     ((VG.Proof.EcKey.X86_64.Scrub.verifyHashOut_consts 112 Spec.Ecdsa.BrainpoolP224r1.inst Impl.Ecdsa.X86_64.brainpoolp224r1S.combConsts)) (verifyHash_codeSp) (by lit_decide) (Nat.le_refl _) (by lit_decide)
     (hsat := by exact VG.X86_64.sat_constsOf [] (by decide) (by decide) (by decide +kernel) (by decide +kernel) (VG.X86_64.tablesOk_two (by decide) bpW_length bpTW_length (by decide)) (by first | trivial | (rw [Curry.apply_const]; trivial)))
 
-theorem verifyHash_spSafe : (Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash Spec.Ecdsa.BrainpoolP224r1.inst.curve.len false Impl.Ecdsa.Verify.X86_64.verifyBrainpoolP224r1S 112).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+theorem verifyHash_spSafe : (Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash Spec.Ecdsa.BrainpoolP224r1.inst.curve.len false Impl.Ecdsa.Verify.X86_64.verifyBrainpoolP224r1 112).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   unfold Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash
   refine VG.X86_64.goFramed_spSafe ?_
   unfold Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash.body

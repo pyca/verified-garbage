@@ -52,7 +52,7 @@ theorem brainpoolp256r1_blk : RfcT (cfgC Impl.Ecdsa.X86_64.brainpoolp256r1S fals
 
 /-- The tests of the instructions of `signBrainpoolP256r1`: one walk of it, and one
 match for each instruction (`Proof/Framework/X86_64/InstrBits.lean`). -/
-theorem brainpoolp256r1_bits : Impl.Ecdsa.X86_64.signBrainpoolP256r1S.allInstrs (hasBits (bMx + bSp + bNs)) = true := by
+theorem brainpoolp256r1_bits : Impl.Ecdsa.X86_64.signBrainpoolP256r1.allInstrs (hasBits (bMx + bSp + bNs)) = true := by
   lit_decide
 
 /-- brainpoolp256r1, with the group law `hL` and the inversions'
@@ -68,9 +68,9 @@ def brainpoolp256r1 (hL : Weierstrass.Law Spec.BrainpoolP256r1.curve)
   sh := 0
   sh_eq := Proof.Ecdsa.X86_64.BrainpoolP256r1.brainpoolp256r1_sh
   coreN := "vg_ecdsa_brainpoolp256r1_sign_k"
-  coreC := Impl.Ecdsa.X86_64.signBrainpoolP256r1S
+  coreC := Impl.Ecdsa.X86_64.signBrainpoolP256r1
   coreX := by rw [coreK_brainpoolp256r1]; exact coreX_of2 (fun s h hc => Proof.Ecdsa.X86_64.BrainpoolP256r1.sign_call_x86 hL hI s h hc)
-  coreCT := by rw [coreK_brainpoolp256r1]; exact coreCT_of2 (Proof.Ecdsa.X86_64.BrainpoolP256r1.signS_ct hL hI)
+  coreCT := by rw [coreK_brainpoolp256r1]; exact coreCT_of Proof.Ecdsa.X86_64.BrainpoolP256r1.sign_ct
   coreNs := Code.noRsp_of_bits rfl brainpoolp256r1_bits
   coreSp := Code.sp_of_bits rfl brainpoolp256r1_bits
   coreMx := Code.noMx_of_bits rfl brainpoolp256r1_bits

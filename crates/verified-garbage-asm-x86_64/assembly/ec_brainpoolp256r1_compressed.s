@@ -162,14 +162,60 @@ vg_ec_brainpoolp256r1_decompress_public_key:
 	mov QWORD PTR [rdi+1384], r13
 	mov QWORD PTR [rdi+1392], r8
 	mov QWORD PTR [rdi+1400], r9
-	mov r14d, 1408
-	mov r15d, 1376
-	mov r13d, 1280
-	call {vg_brainpoolp256r1_add_at}
-	mov r14d, 1280
-	mov r15d, 1344
-	mov r13d, 1408
-	call {vg_brainpoolp256r1_add_at}
+	mov r8, QWORD PTR [rdi+1408]
+	mov r9, QWORD PTR [rdi+1416]
+	mov r10, QWORD PTR [rdi+1424]
+	mov r11, QWORD PTR [rdi+1432]
+	xor r12d, r12d
+	add r8, QWORD PTR [rdi+1376]
+	adc r9, QWORD PTR [rdi+1384]
+	adc r10, QWORD PTR [rdi+1392]
+	adc r11, QWORD PTR [rdi+1400]
+	adc r12, 0
+	mov rax, r8
+	sub rax, QWORD PTR [rdi+64]
+	mov rcx, r9
+	sbb rcx, QWORD PTR [rdi+72]
+	mov rdx, r10
+	sbb rdx, QWORD PTR [rdi+80]
+	mov rsi, r11
+	sbb rsi, QWORD PTR [rdi+88]
+	sbb r12, 0
+	cmovae r8, rax
+	cmovae r9, rcx
+	cmovae r10, rdx
+	cmovae r11, rsi
+	mov QWORD PTR [rdi+1280], r8
+	mov QWORD PTR [rdi+1288], r9
+	mov QWORD PTR [rdi+1296], r10
+	mov QWORD PTR [rdi+1304], r11
+	mov r8, QWORD PTR [rdi+1280]
+	mov r9, QWORD PTR [rdi+1288]
+	mov r10, QWORD PTR [rdi+1296]
+	mov r11, QWORD PTR [rdi+1304]
+	xor r12d, r12d
+	add r8, QWORD PTR [rdi+1344]
+	adc r9, QWORD PTR [rdi+1352]
+	adc r10, QWORD PTR [rdi+1360]
+	adc r11, QWORD PTR [rdi+1368]
+	adc r12, 0
+	mov rax, r8
+	sub rax, QWORD PTR [rdi+64]
+	mov rcx, r9
+	sbb rcx, QWORD PTR [rdi+72]
+	mov rdx, r10
+	sbb rdx, QWORD PTR [rdi+80]
+	mov rsi, r11
+	sbb rsi, QWORD PTR [rdi+88]
+	sbb r12, 0
+	cmovae r8, rax
+	cmovae r9, rcx
+	cmovae r10, rdx
+	cmovae r11, rsi
+	mov QWORD PTR [rdi+1408], r8
+	mov QWORD PTR [rdi+1416], r9
+	mov QWORD PTR [rdi+1424], r10
+	mov QWORD PTR [rdi+1432], r11
 	movabs rax, 577817580922442974
 	mov QWORD PTR [rdi+448], rax
 	movabs rax, -7237568786465191926
@@ -215,9 +261,14 @@ vg_ec_brainpoolp256r1_decompress_public_key:
 	add rbx, 1
 	cmp rbx, 32
 	jne 20b
-	mov esi, 992
-	mov edx, 224
-	call {vg_brainpoolp256r1_copy}
+	mov rax, QWORD PTR [rdi+224]
+	mov QWORD PTR [rdi+992], rax
+	mov rax, QWORD PTR [rdi+232]
+	mov QWORD PTR [rdi+1000], rax
+	mov rax, QWORD PTR [rdi+240]
+	mov QWORD PTR [rdi+1008], rax
+	mov rax, QWORD PTR [rdi+248]
+	mov QWORD PTR [rdi+1016], rax
 	mov ebx, 256
 21:
 	sub rbx, 1
@@ -482,10 +533,30 @@ vg_ec_brainpoolp256r1_decompress_public_key:
 	movzx eax, BYTE PTR [rdi+rbx*1+2032]
 	xor ecx, ecx
 	sub rcx, rax
-	mov r13d, 992
-	mov r14d, 992
-	mov r15d, 1024
-	call {vg_brainpoolp256r1_select}
+	mov rax, QWORD PTR [rdi+992]
+	mov rdx, QWORD PTR [rdi+1024]
+	xor rdx, rax
+	and rdx, rcx
+	xor rax, rdx
+	mov QWORD PTR [rdi+992], rax
+	mov rax, QWORD PTR [rdi+1000]
+	mov rdx, QWORD PTR [rdi+1032]
+	xor rdx, rax
+	and rdx, rcx
+	xor rax, rdx
+	mov QWORD PTR [rdi+1000], rax
+	mov rax, QWORD PTR [rdi+1008]
+	mov rdx, QWORD PTR [rdi+1040]
+	xor rdx, rax
+	and rdx, rcx
+	xor rax, rdx
+	mov QWORD PTR [rdi+1008], rax
+	mov rax, QWORD PTR [rdi+1016]
+	mov rdx, QWORD PTR [rdi+1048]
+	xor rdx, rax
+	and rdx, rcx
+	xor rax, rdx
+	mov QWORD PTR [rdi+1016], rax
 	test rbx, rbx
 	jne 21b
 	mov r14, 992
@@ -495,19 +566,64 @@ vg_ec_brainpoolp256r1_decompress_public_key:
 	mov QWORD PTR [rdi+1224], r13
 	mov QWORD PTR [rdi+1232], r8
 	mov QWORD PTR [rdi+1240], r9
-	mov r14d, 160
-	mov r15d, 1216
-	mov r13d, 1248
-	call {vg_brainpoolp256r1_sub_at}
+	mov r8, QWORD PTR [rdi+160]
+	mov r9, QWORD PTR [rdi+168]
+	mov r10, QWORD PTR [rdi+176]
+	mov r11, QWORD PTR [rdi+184]
+	sub r8, QWORD PTR [rdi+1216]
+	sbb r9, QWORD PTR [rdi+1224]
+	sbb r10, QWORD PTR [rdi+1232]
+	sbb r11, QWORD PTR [rdi+1240]
+	sbb rax, rax
+	mov rdx, QWORD PTR [rdi+64]
+	and rdx, rax
+	mov QWORD PTR [rdi+128], rdx
+	mov rdx, QWORD PTR [rdi+72]
+	and rdx, rax
+	mov QWORD PTR [rdi+136], rdx
+	mov rdx, QWORD PTR [rdi+80]
+	and rdx, rax
+	mov QWORD PTR [rdi+144], rdx
+	mov rdx, QWORD PTR [rdi+88]
+	and rdx, rax
+	mov QWORD PTR [rdi+152], rdx
+	add r8, QWORD PTR [rdi+128]
+	adc r9, QWORD PTR [rdi+136]
+	adc r10, QWORD PTR [rdi+144]
+	adc r11, QWORD PTR [rdi+152]
+	mov QWORD PTR [rdi+1248], r8
+	mov QWORD PTR [rdi+1256], r9
+	mov QWORD PTR [rdi+1264], r10
+	mov QWORD PTR [rdi+1272], r11
 	mov rdx, QWORD PTR [rdi+1216]
 	xor rdx, QWORD PTR [rdi+1088]
 	and rdx, 1
 	xor ecx, ecx
 	sub rcx, rdx
-	mov r13d, 1216
-	mov r14d, 1216
-	mov r15d, 1248
-	call {vg_brainpoolp256r1_select}
+	mov rax, QWORD PTR [rdi+1216]
+	mov rdx, QWORD PTR [rdi+1248]
+	xor rdx, rax
+	and rdx, rcx
+	xor rax, rdx
+	mov QWORD PTR [rdi+1216], rax
+	mov rax, QWORD PTR [rdi+1224]
+	mov rdx, QWORD PTR [rdi+1256]
+	xor rdx, rax
+	and rdx, rcx
+	xor rax, rdx
+	mov QWORD PTR [rdi+1224], rax
+	mov rax, QWORD PTR [rdi+1232]
+	mov rdx, QWORD PTR [rdi+1264]
+	xor rdx, rax
+	and rdx, rcx
+	xor rax, rdx
+	mov QWORD PTR [rdi+1232], rax
+	mov rax, QWORD PTR [rdi+1240]
+	mov rdx, QWORD PTR [rdi+1272]
+	xor rdx, rax
+	and rdx, rcx
+	xor rax, rdx
+	mov QWORD PTR [rdi+1240], rax
 	mov r14, 1216
 	mov r15, 1312
 	call {vg_brainpoolp256r1_mul_p}
@@ -522,10 +638,35 @@ vg_ec_brainpoolp256r1_decompress_public_key:
 	mov QWORD PTR [rdi+1384], r13
 	mov QWORD PTR [rdi+1392], r8
 	mov QWORD PTR [rdi+1400], r9
-	mov r14d, 1376
-	mov r15d, 1408
-	mov r13d, 1280
-	call {vg_brainpoolp256r1_sub_at}
+	mov r8, QWORD PTR [rdi+1376]
+	mov r9, QWORD PTR [rdi+1384]
+	mov r10, QWORD PTR [rdi+1392]
+	mov r11, QWORD PTR [rdi+1400]
+	sub r8, QWORD PTR [rdi+1408]
+	sbb r9, QWORD PTR [rdi+1416]
+	sbb r10, QWORD PTR [rdi+1424]
+	sbb r11, QWORD PTR [rdi+1432]
+	sbb rax, rax
+	mov rdx, QWORD PTR [rdi+64]
+	and rdx, rax
+	mov QWORD PTR [rdi+128], rdx
+	mov rdx, QWORD PTR [rdi+72]
+	and rdx, rax
+	mov QWORD PTR [rdi+136], rdx
+	mov rdx, QWORD PTR [rdi+80]
+	and rdx, rax
+	mov QWORD PTR [rdi+144], rdx
+	mov rdx, QWORD PTR [rdi+88]
+	and rdx, rax
+	mov QWORD PTR [rdi+152], rdx
+	add r8, QWORD PTR [rdi+128]
+	adc r9, QWORD PTR [rdi+136]
+	adc r10, QWORD PTR [rdi+144]
+	adc r11, QWORD PTR [rdi+152]
+	mov QWORD PTR [rdi+1280], r8
+	mov QWORD PTR [rdi+1288], r9
+	mov QWORD PTR [rdi+1296], r10
+	mov QWORD PTR [rdi+1304], r11
 	mov rdx, QWORD PTR [rdi+1280]
 	or rdx, QWORD PTR [rdi+1288]
 	or rdx, QWORD PTR [rdi+1296]

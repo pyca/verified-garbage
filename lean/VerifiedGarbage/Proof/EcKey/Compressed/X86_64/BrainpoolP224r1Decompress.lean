@@ -39,10 +39,6 @@ public import VerifiedGarbage.Proof.Framework.X86_64.CallInline
 meta import VerifiedGarbage.Proof.Framework.X86_64.CallInline
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.InvSpec
 meta import VerifiedGarbage.Proof.Weierstrass.X86_64.InvSpec
-public import VerifiedGarbage.Impl.EcKey.BrainpoolP224r1.X86_64.Points
-meta import VerifiedGarbage.Impl.EcKey.BrainpoolP224r1.X86_64.Points
-import VerifiedGarbage.Proof.BrainpoolP224r1.X86_64.Shared
-import VerifiedGarbage.Proof.Framework.X86_64.OutlineVerified
 
 /-! # BrainpoolP224r1: instantiate the shared public-point decompression proof -/
 
@@ -62,11 +58,6 @@ abbrev code (_adx : Bool) : Prog isa := Impl.EcKey.Compressed.X86_64.decompressC
 materialize_shared baseline := base
 
 materialize_shared called := code false
-
-/-- `code`, its repeated code shared. -/
-abbrev codeS (adx : Bool) : Prog isa := (code adx).shareBrainpoolP224r1 Impl.BrainpoolP224r1.X86_64.Shared.fns
-
-materialize_shared calledS := codeS false
 
 /-! `code adx` is the same code for both `adx` (`code false`, whose literal
 is `called`): each fact is checked once, of that code. -/
@@ -88,10 +79,6 @@ private theorem sameRuns_of_merge {a b : Prog isa} (h : b.merge = a.merge) : Sam
 
 theorem inlineOk (adx : Bool) : (code adx).InlineOkN 1 = true := by
   show (code false).InlineOkN 1 = true
-  lit_decide
-
-theorem inlineOkS (adx : Bool) : (codeS adx).InlineOkN 1 = true := by
-  show (codeS false).InlineOkN 1 = true
   lit_decide
 
 theorem ct (adx : Bool) : ConstantTime isa (decompressContract Spec.BrainpoolP224r1.curve Impl.EcKey.Compressed.rootThreeModFour).pre
@@ -117,46 +104,45 @@ theorem sat : ∃ s, (Spec.EcKey.BrainpoolP224r1.inst.decompressPublicKeyContrac
     abi, argRegs, decompressSatState] [decompressSatState] using (decompressSatState Spec.BrainpoolP224r1.curve.len)
 
 theorem verified (hL : Law Spec.BrainpoolP224r1.curve) (hI : InvSounds) (adx : Bool) :
-    Verified target (codeS adx) (Spec.EcKey.BrainpoolP224r1.inst.decompressPublicKeyContract abi 8) := by
+    Verified target (code adx) (Spec.EcKey.BrainpoolP224r1.inst.decompressPublicKeyContract abi 8) := by
   have hc := Inverse.cfg_ok hI false
   have hp : (Inverse.cfg false).C.p % 4 = 3 := by decide +kernel
   have hf := rootFacts_three_mod_four hL (show Spec.BrainpoolP224r1.curve.p % 4 = 3 by decide +kernel)
   have himp := decompress_implies Spec.EcKey.BrainpoolP224r1.inst _ hf sat
-  refine Verified.outlined (inlineOk adx) (inlineOkS adx) (Proof.BrainpoolP224r1.X86_64.Shared.same (code adx) Proof.BrainpoolP224r1.X86_64.Shared.fns_ok) (by decide)
-    (fun s hs =>
-      let ⟨t, s', he, h⟩ := decompress_correct _ hc _ (candidateThree_correct hc hp) base_inlineOk base_hmx base_hfp base_tailX s hs
-      ⟨t, s', sameRuns_of_merge code_merge _ _ _ he, h⟩)
-    (ct adx) himp (fun _ hs => Sig.clearN_of_pre (d := 0) hs) ?_ fun _ _ _ _ h => Sig.rsp_of_pub h
+  refine Verified.of_same_ct (b := base.inline) (sameRuns_of_merge code_merge) (inlineOk adx) (by decide)
+    (by
+      exact decompress_correct _ hc _ (candidateThree_correct hc hp) base_inlineOk base_hmx base_hfp base_tailX)
+    (ct adx) himp (fun _ hs => Sig.clearN_of_pre (d := 0) hs) ?_
   intro s b hv u hs hp
   exact decompress_post_patch _ _ s b hv u (himp.pre s hs) (Sig.clearN_of_pre (d := 0) hs) hp
 
 /-! ## Without secret residue -/
 
-theorem codeSp : (codeS false).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+theorem codeSp : (code false).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
 
-/-- `vg_ec_brainpoolp224r1_decompress_public_key` as emitted (`Impl.EcKey.BrainpoolP224r1.X86_64.Fn.decompress`), its cleanup included, meets its
+/-- `vg_ec_brainpoolp224r1_decompress_public_key` as emitted (`Impl.EcKey.Compressed.X86_64.Fn.decompressC`), its cleanup included, meets its
 contract in constant time and returns without secret residue. -/
 theorem scrubbed.body (hL : Law Spec.BrainpoolP224r1.curve) (hI : InvSounds) :
-    VerifiedScrubbed target (Impl.EcKey.BrainpoolP224r1.X86_64.Fn.decompress.body brainpoolp224r1F) (Spec.EcKey.BrainpoolP224r1.inst.decompressPublicKeyApi.contract abi 8) 32 :=
+    VerifiedScrubbed target (Impl.EcKey.Compressed.X86_64.Fn.decompressC.body brainpoolp224r1F) (Spec.EcKey.BrainpoolP224r1.inst.decompressPublicKeyApi.contract abi 8) 32 :=
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.EcKey.BrainpoolP224r1.inst.decompressPublicKeyApi)
-    { code := codeS false
+    { code := code false
       verified := verified hL hI false
       stack := 8
       spSafe := codeSp } .sse (EcKey.X86_64.Scrub.decompressOut _ _)
 
 /-- `scrubbed.body` in a frame with a record. -/
 theorem scrubbed (hL : Law Spec.BrainpoolP224r1.curve) (hI : InvSounds) :
-    VerifiedScrubbed target (Impl.EcKey.BrainpoolP224r1.X86_64.Fn.decompress brainpoolp224r1F)
+    VerifiedScrubbed target (Impl.EcKey.Compressed.X86_64.Fn.decompressC brainpoolp224r1F)
       (Spec.EcKey.BrainpoolP224r1.inst.decompressPublicKeyApi.contract abi (8 + 16)) 32 :=
-  X86_64.Scrub.framed_scrubKs (c := codeS false) (n := 8) (scrubbed.body hL hI)
+  X86_64.Scrub.framed_scrubKs (c := code false) (n := 8) (scrubbed.body hL hI)
     ((EcKey.X86_64.Scrub.decompressOut _ _)) (codeSp) (by lit_decide) (Nat.le_refl _) (by lit_decide)
     (hsat := by exact VG.X86_64.sat_regsOf [] (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
 
-theorem spSafe : (Impl.EcKey.BrainpoolP224r1.X86_64.Fn.decompress brainpoolp224r1F).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
-  unfold Impl.EcKey.BrainpoolP224r1.X86_64.Fn.decompress
+theorem spSafe : (Impl.EcKey.Compressed.X86_64.Fn.decompressC brainpoolp224r1F).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+  unfold Impl.EcKey.Compressed.X86_64.Fn.decompressC
   refine VG.X86_64.Scrub.framed_spSafe ?_
-  unfold Impl.EcKey.BrainpoolP224r1.X86_64.Fn.decompress.body
+  unfold Impl.EcKey.Compressed.X86_64.Fn.decompressC.body
   exact X86_64.Scrub.scrubKs_spSafe codeSp
 
 end VG.Proof.EcKey.Compressed.X86_64.BrainpoolP224r1Decompress

@@ -93,12 +93,16 @@ call {vg_brainpoolp384r1_sub_at}
 .p2align 6"#,
         vg_brainpoolp384r1_setup = sym super::ec_brainpoolp384r1::vg_brainpoolp384r1_setup::vg_brainpoolp384r1_setup,
         vg_brainpoolp384r1_mul_p = sym super::ec_brainpoolp384r1::vg_brainpoolp384r1_mul_p::vg_brainpoolp384r1_mul_p,
-        vg_brainpoolp384r1_add_at = sym super::ec_brainpoolp384r1::vg_brainpoolp384r1_add_at::vg_brainpoolp384r1_add_at,
+        vg_brainpoolp384r1_add_at = sym super::ec_brainpoolp384r1_compressed::vg_brainpoolp384r1_add_at::vg_brainpoolp384r1_add_at,
         vg_brainpoolp384r1_copy = sym super::ec_brainpoolp384r1_compressed::vg_brainpoolp384r1_copy::vg_brainpoolp384r1_copy,
         vg_brainpoolp384r1_select = sym super::ec_brainpoolp384r1_compressed::vg_brainpoolp384r1_select::vg_brainpoolp384r1_select,
-        vg_brainpoolp384r1_sub_at = sym super::ec_brainpoolp384r1::vg_brainpoolp384r1_sub_at::vg_brainpoolp384r1_sub_at,
+        vg_brainpoolp384r1_sub_at = sym super::ec_brainpoolp384r1_compressed::vg_brainpoolp384r1_sub_at::vg_brainpoolp384r1_sub_at,
     )
 }
+
+#[rustfmt::skip]
+#[path = "internal/vg_brainpoolp384r1_add_at.rs"]
+pub(crate) mod vg_brainpoolp384r1_add_at;
 
 #[rustfmt::skip]
 #[path = "internal/vg_brainpoolp384r1_check_point.rs"]
@@ -115,3 +119,7 @@ pub(crate) mod vg_brainpoolp384r1_peer;
 #[rustfmt::skip]
 #[path = "internal/vg_brainpoolp384r1_select.rs"]
 pub(crate) mod vg_brainpoolp384r1_select;
+
+#[rustfmt::skip]
+#[path = "internal/vg_brainpoolp384r1_sub_at.rs"]
+pub(crate) mod vg_brainpoolp384r1_sub_at;

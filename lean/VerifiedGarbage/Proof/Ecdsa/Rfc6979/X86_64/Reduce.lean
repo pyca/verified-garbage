@@ -237,6 +237,11 @@ macro "rfcT_decide" : tactic => `(tactic| exact
     iFinM := by decide +kernel, iTStep := by decide +kernel, iCandTop := by decide +kernel,
     iCoreArgs := by decide +kernel, iXcArgs := by decide +kernel, iConvC := by decide +kernel })
 
+/-- `RfcCurve.coreCT` from constant time under the whole precondition. -/
+theorem coreCT_of {k : Contract isa} {c : Prog isa} {n : Nat} (h : ConstantTime isa k.pre k.pub c) :
+    ConstantTime isa (k.clearN n).pre k.pub c :=
+  fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ => h s₁ s₂ t₁ t₂ s₁' s₂' h₁.1 h₂.1
+
 /-- `RfcCurve.coreCT` from constant time where the 16 bytes below `rsp` are apart from the buffers (code whose
 calls nest two deep, proven inlined: `ct_of_inlineAll`). -/
 theorem coreCT_of2 {k : Contract isa} {c : Prog isa} (h : ConstantTime isa (k.clearN 2).pre k.pub c) :

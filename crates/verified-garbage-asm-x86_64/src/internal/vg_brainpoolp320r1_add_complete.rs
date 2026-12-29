@@ -94,7 +94,7 @@ call {vg_brainpoolp320r1_add_at}
 .base64 "ww=="
 .p2align 6"#,
         vg_brainpoolp320r1_mul_p = sym crate::ec_brainpoolp320r1::vg_brainpoolp320r1_mul_p::vg_brainpoolp320r1_mul_p,
-        vg_brainpoolp320r1_add_at = sym crate::ec_brainpoolp320r1::vg_brainpoolp320r1_add_at::vg_brainpoolp320r1_add_at,
-        vg_brainpoolp320r1_sub_at = sym crate::ec_brainpoolp320r1::vg_brainpoolp320r1_sub_at::vg_brainpoolp320r1_sub_at,
+        vg_brainpoolp320r1_add_at = sym crate::ec_brainpoolp320r1_compressed::vg_brainpoolp320r1_add_at::vg_brainpoolp320r1_add_at,
+        vg_brainpoolp320r1_sub_at = sym crate::ec_brainpoolp320r1_compressed::vg_brainpoolp320r1_sub_at::vg_brainpoolp320r1_sub_at,
     )
 }
