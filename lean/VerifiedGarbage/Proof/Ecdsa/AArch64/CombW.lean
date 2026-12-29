@@ -18,8 +18,8 @@ import VerifiedGarbage.Proof.Framework.Omega
 /-!
 # ECDSA on AArch64: the fixed-base comb with woven XYZZ additions
 
-`CombW.comb c K 6 nf t madd ar` computes `[k]G` (`combW_ok`), as `CombZ.comb c nf t` does
-(`combZ_ok`): `k + c₀` and its bits, then the comb over the curve's one table `c.tbl`, here
+`CombW.comb c K 6 nf t madd ar` computes `[k]G` (`combW_ok`):
+`k + c₀` and its bits, then the comb over the curve's one table `c.tbl`, here
 `combHW_ok`'s, every mixed addition the call `madd` of the addition `mc` woven with a selection,
 the doubling and the conversion `ar`'s. The comb's configuration and `c₀` are `CombZ`'s.
 -/
