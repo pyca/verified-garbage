@@ -4,7 +4,7 @@
 #![allow(dead_code)]
 
 /// The CPU features `vg_mldsa87_keygen_vbmi2_lines` requires (`Artifact.features`).
-pub const VG_MLDSA87_KEYGEN_VBMI2_LINES_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX512BW | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX512VL | verified_garbage_cpu::feature::AVX512VBMI2 | verified_garbage_cpu::feature::POPCNT);
+pub const VG_MLDSA87_KEYGEN_VBMI2_LINES_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX512BW | verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX512VL | verified_garbage_cpu::feature::AVX512VBMI2 | verified_garbage_cpu::feature::POPCNT);
 
 /// ML-DSA-87 key generation from a seed, `ML-DSA.KeyGen_internal(ξ)` (FIPS 204 Algorithm 6): with the 32-byte seed `ξ` at `seed`, writes the public key to `*pk` and the private key to `*sk`. Returns 1 on success. Returns 0 if a loop reaches its bound, which is at least the limit of FIPS 204 Appendix C, Table 3 (this happens with probability about 2^-256 or less): the outputs are then unspecified, and the caller must destroy them and treat the operation as failed.
 ///
@@ -21,8 +21,8 @@ pub const VG_MLDSA87_KEYGEN_VBMI2_LINES_FEATURES: verified_garbage_cpu::Features
 /// * `seed` must be random bytes from an approved RBG (FIPS 204 §3.6.1), or a seed so generated before.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `pk`, `sk` and `scratch` must not overlap each other or `seed` (distinct Rust objects never do).
-/// * None of `seed`, `pk`, `sk` and `scratch` may overlap the return address on the stack or the 160 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
-/// * The CPU must support the `avx`, `avx512f`, `avx512bw`, `avx2`, `avx512vl`, `avx512vbmi2` and `popcnt` target features.
+/// * None of `seed`, `pk`, `sk` and `scratch` may overlap the return address on the stack or the 232 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `avx512f`, `avx512bw`, `avx`, `avx2`, `avx512vl`, `avx512vbmi2` and `popcnt` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa87_keygen_vbmi2_lines(seed: *const [u8; 32], pk: *mut [u8; 2592], sk: *mut [u8; 4896], scratch: *mut [u64; 5376]) -> u32 {
     core::arch::naked_asm!(
@@ -55,11 +55,11 @@ lea rax, [rip + {vg_mldsa_rej_ntt_poly3_absorb_avx512}]
 .base64 "SIlEJGA="
 call {vg_mldsa87_keygen_shared}
 .base64 "SIPEaA=="
-call {vg_clear_vector_evex}
-.base64 "RTHbSIPsCPYEJABMiRwkSIHsiAAAAPYEJADF/n9EJGjF/n9EJEjF/n9EJCjF/n9EJAhMiRwkSIHEiAAAAEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSxfRHycXsR9LF5EfbxdxH5MXUR+1Ig8QIXcM="
+call {vg_clear_all_evex_216}
+.base64 "icDF9EfJxexH0sXkR9vF3EfkxdRH7UiDxAhdww=="
 .p2align 6"#,
         vg_mldsa87_keygen_shared = sym super::mldsa87::vg_mldsa87_keygen_shared::vg_mldsa87_keygen_shared,
-        vg_clear_vector_evex = sym super::mldsa44::vg_clear_vector_evex::vg_clear_vector_evex,
+        vg_clear_all_evex_216 = sym super::mldsa44::vg_clear_all_evex_216::vg_clear_all_evex_216,
         vg_mldsa_ntt_avx512 = sym super::mldsa44::vg_mldsa_ntt_avx512::vg_mldsa_ntt_avx512,
         vg_mldsa_dot7_avx512 = sym super::mldsa87::vg_mldsa_dot7_avx512::vg_mldsa_dot7_avx512,
         vg_mldsa_row_pack_avx2 = sym super::mldsa44::vg_mldsa_row_pack_avx2::vg_mldsa_row_pack_avx2,
@@ -77,7 +77,7 @@ call {vg_clear_vector_evex}
 }
 
 /// The CPU features `vg_mldsa87_keygen_vbmi2` requires (`Artifact.features`).
-pub const VG_MLDSA87_KEYGEN_VBMI2_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX512VL | verified_garbage_cpu::feature::AVX512BW | verified_garbage_cpu::feature::AVX512VBMI2 | verified_garbage_cpu::feature::POPCNT);
+pub const VG_MLDSA87_KEYGEN_VBMI2_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX512VL | verified_garbage_cpu::feature::AVX512BW | verified_garbage_cpu::feature::AVX512VBMI2 | verified_garbage_cpu::feature::POPCNT);
 
 /// ML-DSA-87 key generation from a seed, `ML-DSA.KeyGen_internal(ξ)` (FIPS 204 Algorithm 6): with the 32-byte seed `ξ` at `seed`, writes the public key to `*pk` and the private key to `*sk`. Returns 1 on success. Returns 0 if a loop reaches its bound, which is at least the limit of FIPS 204 Appendix C, Table 3 (this happens with probability about 2^-256 or less): the outputs are then unspecified, and the caller must destroy them and treat the operation as failed.
 ///
@@ -94,8 +94,8 @@ pub const VG_MLDSA87_KEYGEN_VBMI2_FEATURES: verified_garbage_cpu::Features = ver
 /// * `seed` must be random bytes from an approved RBG (FIPS 204 §3.6.1), or a seed so generated before.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `pk`, `sk` and `scratch` must not overlap each other or `seed` (distinct Rust objects never do).
-/// * None of `seed`, `pk`, `sk` and `scratch` may overlap the return address on the stack or the 160 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
-/// * The CPU must support the `avx`, `avx512f`, `avx2`, `avx512vl`, `avx512bw`, `avx512vbmi2` and `popcnt` target features.
+/// * None of `seed`, `pk`, `sk` and `scratch` may overlap the return address on the stack or the 232 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `avx512f`, `avx`, `avx2`, `avx512vl`, `avx512bw`, `avx512vbmi2` and `popcnt` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa87_keygen_vbmi2(seed: *const [u8; 32], pk: *mut [u8; 2592], sk: *mut [u8; 4896], scratch: *mut [u64; 5376]) -> u32 {
     core::arch::naked_asm!(
@@ -128,11 +128,11 @@ lea rax, [rip + {vg_mldsa_rej_ntt_poly3_absorb_avx512}]
 .base64 "SIlEJGA="
 call {vg_mldsa87_keygen_shared}
 .base64 "SIPEaA=="
-call {vg_clear_vector_evex}
-.base64 "RTHbSIPsCPYEJABMiRwkSIHsiAAAAPYEJADF/n9EJGjF/n9EJEjF/n9EJCjF/n9EJAhMiRwkSIHEiAAAAEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSxfRHyUiDxAhdww=="
+call {vg_clear_all_evex_216}
+.base64 "icDF9EfJSIPECF3D"
 .p2align 6"#,
         vg_mldsa87_keygen_shared = sym super::mldsa87::vg_mldsa87_keygen_shared::vg_mldsa87_keygen_shared,
-        vg_clear_vector_evex = sym super::mldsa44::vg_clear_vector_evex::vg_clear_vector_evex,
+        vg_clear_all_evex_216 = sym super::mldsa44::vg_clear_all_evex_216::vg_clear_all_evex_216,
         vg_mldsa_ntt_avx512 = sym super::mldsa44::vg_mldsa_ntt_avx512::vg_mldsa_ntt_avx512,
         vg_mldsa_dot7_avx512 = sym super::mldsa87::vg_mldsa_dot7_avx512::vg_mldsa_dot7_avx512,
         vg_mldsa_row_pack_avx2 = sym super::mldsa44::vg_mldsa_row_pack_avx2::vg_mldsa_row_pack_avx2,
@@ -150,7 +150,7 @@ call {vg_clear_vector_evex}
 }
 
 /// The CPU features `vg_mldsa87_keygen_avx512_lines` requires (`Artifact.features`).
-pub const VG_MLDSA87_KEYGEN_AVX512_LINES_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX512BW | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX512VL);
+pub const VG_MLDSA87_KEYGEN_AVX512_LINES_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX512BW | verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX512VL);
 
 /// ML-DSA-87 key generation from a seed, `ML-DSA.KeyGen_internal(ξ)` (FIPS 204 Algorithm 6): with the 32-byte seed `ξ` at `seed`, writes the public key to `*pk` and the private key to `*sk`. Returns 1 on success. Returns 0 if a loop reaches its bound, which is at least the limit of FIPS 204 Appendix C, Table 3 (this happens with probability about 2^-256 or less): the outputs are then unspecified, and the caller must destroy them and treat the operation as failed.
 ///
@@ -167,8 +167,8 @@ pub const VG_MLDSA87_KEYGEN_AVX512_LINES_FEATURES: verified_garbage_cpu::Feature
 /// * `seed` must be random bytes from an approved RBG (FIPS 204 §3.6.1), or a seed so generated before.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `pk`, `sk` and `scratch` must not overlap each other or `seed` (distinct Rust objects never do).
-/// * None of `seed`, `pk`, `sk` and `scratch` may overlap the return address on the stack or the 160 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
-/// * The CPU must support the `avx`, `avx512f`, `avx512bw`, `avx2` and `avx512vl` target features.
+/// * None of `seed`, `pk`, `sk` and `scratch` may overlap the return address on the stack or the 232 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `avx512f`, `avx512bw`, `avx`, `avx2` and `avx512vl` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa87_keygen_avx512_lines(seed: *const [u8; 32], pk: *mut [u8; 2592], sk: *mut [u8; 4896], scratch: *mut [u64; 5376]) -> u32 {
     core::arch::naked_asm!(
@@ -201,11 +201,11 @@ lea rax, [rip + {vg_mldsa_rej_ntt_poly3_absorb_avx512}]
 .base64 "SIlEJGA="
 call {vg_mldsa87_keygen_shared}
 .base64 "SIPEaA=="
-call {vg_clear_vector_evex}
-.base64 "RTHbSIPsCPYEJABMiRwkSIHsiAAAAPYEJADF/n9EJGjF/n9EJEjF/n9EJCjF/n9EJAhMiRwkSIHEiAAAAEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSxfRHycXsR9LF5EfbxdxH5MXUR+1Ig8QIXcM="
+call {vg_clear_all_evex_216}
+.base64 "icDF9EfJxexH0sXkR9vF3EfkxdRH7UiDxAhdww=="
 .p2align 6"#,
         vg_mldsa87_keygen_shared = sym super::mldsa87::vg_mldsa87_keygen_shared::vg_mldsa87_keygen_shared,
-        vg_clear_vector_evex = sym super::mldsa44::vg_clear_vector_evex::vg_clear_vector_evex,
+        vg_clear_all_evex_216 = sym super::mldsa44::vg_clear_all_evex_216::vg_clear_all_evex_216,
         vg_mldsa_ntt_avx512 = sym super::mldsa44::vg_mldsa_ntt_avx512::vg_mldsa_ntt_avx512,
         vg_mldsa_dot7_avx512 = sym super::mldsa87::vg_mldsa_dot7_avx512::vg_mldsa_dot7_avx512,
         vg_mldsa_row_pack_avx2 = sym super::mldsa44::vg_mldsa_row_pack_avx2::vg_mldsa_row_pack_avx2,
@@ -223,7 +223,7 @@ call {vg_clear_vector_evex}
 }
 
 /// The CPU features `vg_mldsa87_keygen_avx512` requires (`Artifact.features`).
-pub const VG_MLDSA87_KEYGEN_AVX512_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX512VL | verified_garbage_cpu::feature::AVX512BW);
+pub const VG_MLDSA87_KEYGEN_AVX512_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX512VL | verified_garbage_cpu::feature::AVX512BW);
 
 /// ML-DSA-87 key generation from a seed, `ML-DSA.KeyGen_internal(ξ)` (FIPS 204 Algorithm 6): with the 32-byte seed `ξ` at `seed`, writes the public key to `*pk` and the private key to `*sk`. Returns 1 on success. Returns 0 if a loop reaches its bound, which is at least the limit of FIPS 204 Appendix C, Table 3 (this happens with probability about 2^-256 or less): the outputs are then unspecified, and the caller must destroy them and treat the operation as failed.
 ///
@@ -240,8 +240,8 @@ pub const VG_MLDSA87_KEYGEN_AVX512_FEATURES: verified_garbage_cpu::Features = ve
 /// * `seed` must be random bytes from an approved RBG (FIPS 204 §3.6.1), or a seed so generated before.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `pk`, `sk` and `scratch` must not overlap each other or `seed` (distinct Rust objects never do).
-/// * None of `seed`, `pk`, `sk` and `scratch` may overlap the return address on the stack or the 160 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
-/// * The CPU must support the `avx`, `avx512f`, `avx2`, `avx512vl` and `avx512bw` target features.
+/// * None of `seed`, `pk`, `sk` and `scratch` may overlap the return address on the stack or the 232 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `avx512f`, `avx`, `avx2`, `avx512vl` and `avx512bw` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa87_keygen_avx512(seed: *const [u8; 32], pk: *mut [u8; 2592], sk: *mut [u8; 4896], scratch: *mut [u64; 5376]) -> u32 {
     core::arch::naked_asm!(
@@ -274,11 +274,11 @@ lea rax, [rip + {vg_mldsa_rej_ntt_poly3_absorb_avx512}]
 .base64 "SIlEJGA="
 call {vg_mldsa87_keygen_shared}
 .base64 "SIPEaA=="
-call {vg_clear_vector_evex}
-.base64 "RTHbSIPsCPYEJABMiRwkSIHsiAAAAPYEJADF/n9EJGjF/n9EJEjF/n9EJCjF/n9EJAhMiRwkSIHEiAAAAEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSxfRHyUiDxAhdww=="
+call {vg_clear_all_evex_216}
+.base64 "icDF9EfJSIPECF3D"
 .p2align 6"#,
         vg_mldsa87_keygen_shared = sym super::mldsa87::vg_mldsa87_keygen_shared::vg_mldsa87_keygen_shared,
-        vg_clear_vector_evex = sym super::mldsa44::vg_clear_vector_evex::vg_clear_vector_evex,
+        vg_clear_all_evex_216 = sym super::mldsa44::vg_clear_all_evex_216::vg_clear_all_evex_216,
         vg_mldsa_ntt_avx512 = sym super::mldsa44::vg_mldsa_ntt_avx512::vg_mldsa_ntt_avx512,
         vg_mldsa_dot7_avx512 = sym super::mldsa87::vg_mldsa_dot7_avx512::vg_mldsa_dot7_avx512,
         vg_mldsa_row_pack_avx2 = sym super::mldsa44::vg_mldsa_row_pack_avx2::vg_mldsa_row_pack_avx2,
@@ -296,7 +296,7 @@ call {vg_clear_vector_evex}
 }
 
 /// The CPU features `vg_mldsa87_keygen_avx2` requires (`Artifact.features`).
-pub const VG_MLDSA87_KEYGEN_AVX2_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::BMI2 | verified_garbage_cpu::feature::BMI1 | verified_garbage_cpu::feature::AVX2);
+pub const VG_MLDSA87_KEYGEN_AVX2_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::BMI2 | verified_garbage_cpu::feature::BMI1 | verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX2);
 
 /// ML-DSA-87 key generation from a seed, `ML-DSA.KeyGen_internal(ξ)` (FIPS 204 Algorithm 6): with the 32-byte seed `ξ` at `seed`, writes the public key to `*pk` and the private key to `*sk`. Returns 1 on success. Returns 0 if a loop reaches its bound, which is at least the limit of FIPS 204 Appendix C, Table 3 (this happens with probability about 2^-256 or less): the outputs are then unspecified, and the caller must destroy them and treat the operation as failed.
 ///
@@ -313,8 +313,8 @@ pub const VG_MLDSA87_KEYGEN_AVX2_FEATURES: verified_garbage_cpu::Features = veri
 /// * `seed` must be random bytes from an approved RBG (FIPS 204 §3.6.1), or a seed so generated before.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `pk`, `sk` and `scratch` must not overlap each other or `seed` (distinct Rust objects never do).
-/// * None of `seed`, `pk`, `sk` and `scratch` may overlap the return address on the stack or the 160 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
-/// * The CPU must support the `avx`, `bmi2`, `bmi1` and `avx2` target features.
+/// * None of `seed`, `pk`, `sk` and `scratch` may overlap the return address on the stack or the 232 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `bmi2`, `bmi1`, `avx` and `avx2` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa87_keygen_avx2(seed: *const [u8; 32], pk: *mut [u8; 2592], sk: *mut [u8; 4896], scratch: *mut [u64; 5376]) -> u32 {
     core::arch::naked_asm!(
@@ -347,11 +347,11 @@ lea rax, [rip + {vg_mldsa_rej_ntt_poly3_absorb_avx2}]
 .base64 "SIlEJGA="
 call {vg_mldsa87_keygen_shared}
 .base64 "SIPEaA=="
-call {vg_clear_vector_avx}
-.base64 "RTHbSIPsCPYEJABMiRwkSIHsiAAAAPYEJADF/n9EJGjF/n9EJEjF/n9EJCjF/n9EJAhMiRwkSIHEiAAAAEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSSIPECF3D"
+call {vg_clear_all_avx_216}
+.base64 "icBIg8QIXcM="
 .p2align 6"#,
         vg_mldsa87_keygen_shared = sym super::mldsa87::vg_mldsa87_keygen_shared::vg_mldsa87_keygen_shared,
-        vg_clear_vector_avx = sym super::mldsa44::vg_clear_vector_avx::vg_clear_vector_avx,
+        vg_clear_all_avx_216 = sym super::mldsa44::vg_clear_all_avx_216::vg_clear_all_avx_216,
         vg_mldsa_ntt_avx2 = sym super::mldsa44::vg_mldsa_ntt_avx2::vg_mldsa_ntt_avx2,
         vg_mldsa_dot7_avx2 = sym super::mldsa87::vg_mldsa_dot7_avx2::vg_mldsa_dot7_avx2,
         vg_mldsa_row_pack_avx2 = sym super::mldsa44::vg_mldsa_row_pack_avx2::vg_mldsa_row_pack_avx2,
@@ -383,7 +383,7 @@ call {vg_clear_vector_avx}
 /// * `seed` must be random bytes from an approved RBG (FIPS 204 §3.6.1), or a seed so generated before.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `pk`, `sk` and `scratch` must not overlap each other or `seed` (distinct Rust objects never do).
-/// * None of `seed`, `pk`, `sk` and `scratch` may overlap the return address on the stack or the 160 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `seed`, `pk`, `sk` and `scratch` may overlap the return address on the stack or the 232 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa87_keygen(seed: *const [u8; 32], pk: *mut [u8; 2592], sk: *mut [u8; 4896], scratch: *mut [u64; 5376]) -> u32 {
     core::arch::naked_asm!(
@@ -416,11 +416,11 @@ lea rax, [rip + {vg_mldsa_rej_ntt_poly3_absorb}]
 .base64 "SIlEJGA="
 call {vg_mldsa87_keygen_shared}
 .base64 "SIPEaA=="
-call {vg_clear_vector_sse}
-.base64 "RTHbSIPsCPYEJABMiRwkSIHsiAAAAPYEJADzD39EJHjzD39EJGjzD39EJFjzD39EJEjzD39EJDjzD39EJCjzD39EJBjzD39EJAhMiRwkSIHEiAAAAEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSSIPECF3D"
+call {vg_clear_all_sse_216}
+.base64 "icBIg8QIXcM="
 .p2align 6"#,
         vg_mldsa87_keygen_shared = sym super::mldsa87::vg_mldsa87_keygen_shared::vg_mldsa87_keygen_shared,
-        vg_clear_vector_sse = sym super::mldsa44::vg_clear_vector_sse::vg_clear_vector_sse,
+        vg_clear_all_sse_216 = sym super::mldsa44::vg_clear_all_sse_216::vg_clear_all_sse_216,
         vg_mldsa_ntt = sym super::mldsa44::vg_mldsa_ntt::vg_mldsa_ntt,
         vg_mldsa_dot7 = sym super::mldsa87::vg_mldsa_dot7::vg_mldsa_dot7,
         vg_mldsa_row_pack = sym super::mldsa44::vg_mldsa_row_pack::vg_mldsa_row_pack,
@@ -453,7 +453,7 @@ pub const VG_MLDSA87_PK_TR_AVX512_LINES_FEATURES: verified_garbage_cpu::Features
 /// * `scratch` must be valid for reads and writes of 1408 bytes.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `tr` and `scratch` must not overlap each other or `pk` (distinct Rust objects never do).
-/// * None of `pk`, `tr` and `scratch` may overlap the return address on the stack or the 48 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `pk`, `tr` and `scratch` may overlap the return address on the stack or the 232 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx512f`, `avx512bw` and `avx` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa87_pk_tr_avx512_lines(pk: *const [u8; 2592], tr: *mut [u8; 64], scratch: *mut [u64; 176]) {
@@ -465,13 +465,13 @@ call {vg_keccak_pad_scratch_avx512_lines}
 .base64 "SInfSIPHAL6IAAAAMdJMielIg8EAQbhAAAAASYnZSYHByAAAAA=="
 call {vg_keccak_squeeze_scratch_avx512_lines}
 .base64 "RIn4TIu7cAMAAEyLs2gDAABMi6tgAwAATIujWAMAAEiLm0gDAAA="
-call {vg_clear_vector_evex}
-.base64 "RTHbSIPsCPYEJABMiRwkSIPsGPYEJADzD39EJAhMiRwkSIPEGEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSxfRHycXsR9LF5EfbxdxH5MXUR+1Ig8QIXcM="
+call {vg_clear_all_evex_216}
+.base64 "McDF9EfJxexH0sXkR9vF3EfkxdRH7UiDxAhdww=="
 .p2align 6"#,
         vg_keccak_absorb_scratch_avx512_lines = sym super::mldsa44::vg_keccak_absorb_scratch_avx512_lines::vg_keccak_absorb_scratch_avx512_lines,
         vg_keccak_pad_scratch_avx512_lines = sym super::mldsa44::vg_keccak_pad_scratch_avx512_lines::vg_keccak_pad_scratch_avx512_lines,
         vg_keccak_squeeze_scratch_avx512_lines = sym super::mldsa44::vg_keccak_squeeze_scratch_avx512_lines::vg_keccak_squeeze_scratch_avx512_lines,
-        vg_clear_vector_evex = sym super::mldsa44::vg_clear_vector_evex::vg_clear_vector_evex,
+        vg_clear_all_evex_216 = sym super::mldsa44::vg_clear_all_evex_216::vg_clear_all_evex_216,
     )
 }
 
@@ -491,7 +491,7 @@ pub const VG_MLDSA87_PK_TR_AVX512_FEATURES: verified_garbage_cpu::Features = ver
 /// * `scratch` must be valid for reads and writes of 1408 bytes.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `tr` and `scratch` must not overlap each other or `pk` (distinct Rust objects never do).
-/// * None of `pk`, `tr` and `scratch` may overlap the return address on the stack or the 48 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `pk`, `tr` and `scratch` may overlap the return address on the stack or the 232 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx512f` and `avx` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa87_pk_tr_avx512(pk: *const [u8; 2592], tr: *mut [u8; 64], scratch: *mut [u64; 176]) {
@@ -503,13 +503,13 @@ call {vg_keccak_pad_scratch_avx512}
 .base64 "SInfSIPHAL6IAAAAMdJMielIg8EAQbhAAAAASYnZSYHByAAAAA=="
 call {vg_keccak_squeeze_scratch_avx512}
 .base64 "RIn4TIu7cAMAAEyLs2gDAABMi6tgAwAATIujWAMAAEiLm0gDAAA="
-call {vg_clear_vector_avx}
-.base64 "RTHbSIPsCPYEJABMiRwkSIPsGPYEJADzD39EJAhMiRwkSIPEGEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSxfRHyUiDxAhdww=="
+call {vg_clear_all_avx_216}
+.base64 "McDF9EfJSIPECF3D"
 .p2align 6"#,
         vg_keccak_absorb_scratch_avx512 = sym super::mldsa44::vg_keccak_absorb_scratch_avx512::vg_keccak_absorb_scratch_avx512,
         vg_keccak_pad_scratch_avx512 = sym super::mldsa44::vg_keccak_pad_scratch_avx512::vg_keccak_pad_scratch_avx512,
         vg_keccak_squeeze_scratch_avx512 = sym super::mldsa44::vg_keccak_squeeze_scratch_avx512::vg_keccak_squeeze_scratch_avx512,
-        vg_clear_vector_avx = sym super::mldsa44::vg_clear_vector_avx::vg_clear_vector_avx,
+        vg_clear_all_avx_216 = sym super::mldsa44::vg_clear_all_avx_216::vg_clear_all_avx_216,
     )
 }
 
@@ -529,7 +529,7 @@ pub const VG_MLDSA87_PK_TR_BMI2_FEATURES: verified_garbage_cpu::Features = verif
 /// * `scratch` must be valid for reads and writes of 1408 bytes.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `tr` and `scratch` must not overlap each other or `pk` (distinct Rust objects never do).
-/// * None of `pk`, `tr` and `scratch` may overlap the return address on the stack or the 48 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `pk`, `tr` and `scratch` may overlap the return address on the stack or the 232 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `bmi2` and `bmi1` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa87_pk_tr_bmi2(pk: *const [u8; 2592], tr: *mut [u8; 64], scratch: *mut [u64; 176]) {
@@ -541,13 +541,13 @@ call {vg_keccak_pad_scratch_bmi2}
 .base64 "SInfSIPHAL6IAAAAMdJMielIg8EAQbhAAAAASYnZSYHByAAAAA=="
 call {vg_keccak_squeeze_scratch_bmi2}
 .base64 "RIn4TIu7cAMAAEyLs2gDAABMi6tgAwAATIujWAMAAEiLm0gDAAA="
-call {vg_clear_vector_sse}
-.base64 "RTHbSIPsCPYEJABMiRwkSIPsGPYEJADzD39EJAhMiRwkSIPEGEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSSIPECF3D"
+call {vg_clear_all_sse_216}
+.base64 "McBIg8QIXcM="
 .p2align 6"#,
         vg_keccak_absorb_scratch_bmi2 = sym super::mldsa44::vg_keccak_absorb_scratch_bmi2::vg_keccak_absorb_scratch_bmi2,
         vg_keccak_pad_scratch_bmi2 = sym super::mldsa44::vg_keccak_pad_scratch_bmi2::vg_keccak_pad_scratch_bmi2,
         vg_keccak_squeeze_scratch_bmi2 = sym super::mldsa44::vg_keccak_squeeze_scratch_bmi2::vg_keccak_squeeze_scratch_bmi2,
-        vg_clear_vector_sse = sym super::mldsa44::vg_clear_vector_sse::vg_clear_vector_sse,
+        vg_clear_all_sse_216 = sym super::mldsa44::vg_clear_all_sse_216::vg_clear_all_sse_216,
     )
 }
 
@@ -564,7 +564,7 @@ call {vg_clear_vector_sse}
 /// * `scratch` must be valid for reads and writes of 1408 bytes.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `tr` and `scratch` must not overlap each other or `pk` (distinct Rust objects never do).
-/// * None of `pk`, `tr` and `scratch` may overlap the return address on the stack or the 48 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `pk`, `tr` and `scratch` may overlap the return address on the stack or the 232 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa87_pk_tr(pk: *const [u8; 2592], tr: *mut [u8; 64], scratch: *mut [u64; 176]) {
     core::arch::naked_asm!(
@@ -575,18 +575,18 @@ call {vg_keccak_pad_scratch}
 .base64 "SInfSIPHAL6IAAAAMdJMielIg8EAQbhAAAAASYnZSYHByAAAAA=="
 call {vg_keccak_squeeze_scratch}
 .base64 "RIn4TIu7cAMAAEyLs2gDAABMi6tgAwAATIujWAMAAEiLm0gDAAA="
-call {vg_clear_vector_sse}
-.base64 "RTHbSIPsCPYEJABMiRwkSIPsGPYEJADzD39EJAhMiRwkSIPEGEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSSIPECF3D"
+call {vg_clear_all_sse_216}
+.base64 "McBIg8QIXcM="
 .p2align 6"#,
         vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
         vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
         vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
-        vg_clear_vector_sse = sym super::mldsa44::vg_clear_vector_sse::vg_clear_vector_sse,
+        vg_clear_all_sse_216 = sym super::mldsa44::vg_clear_all_sse_216::vg_clear_all_sse_216,
     )
 }
 
 /// The CPU features `vg_mldsa87_prepare_verifying_key_matrix_avx512` requires (`Artifact.features`).
-pub const VG_MLDSA87_PREPARE_VERIFYING_KEY_MATRIX_AVX512_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX512VL | verified_garbage_cpu::feature::AVX512BW);
+pub const VG_MLDSA87_PREPARE_VERIFYING_KEY_MATRIX_AVX512_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512VL | verified_garbage_cpu::feature::AVX512BW);
 
 /// ML-DSA-87 public-key preparation, with the matrix: with the public key `*pk`, writes to `*prepared`, for `vg_mldsa87_verify_prepared_matrix` and `vg_mldsa87_verify_message_prepared_matrix`, the key (2592 bytes), 8 bytes of flag, and from byte 2624, if the flag is 1, 8 rows of 8 polynomials of 256 `u32` coefficients: `NTT(t₁[r] · 2^d)`, then row `r` of the matrix `Â` (FIPS 204 Algorithm 32). The flag is 0 if `Â` could not be sampled within the bounds of FIPS 204 Appendix C.
 ///
@@ -601,8 +601,8 @@ pub const VG_MLDSA87_PREPARE_VERIFYING_KEY_MATRIX_AVX512_FEATURES: verified_garb
 /// * `scratch` must be valid for reads and writes of 13312 bytes.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `prepared` and `scratch` must not overlap each other or `pk` (distinct Rust objects never do).
-/// * None of `pk`, `prepared` and `scratch` may overlap the return address on the stack or the 80 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
-/// * The CPU must support the `avx`, `avx512f`, `avx2`, `avx512vl` and `avx512bw` target features.
+/// * None of `pk`, `prepared` and `scratch` may overlap the return address on the stack or the 232 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `avx512f`, `avx2`, `avx`, `avx512vl` and `avx512bw` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa87_prepare_verifying_key_matrix_avx512(pk: *const [u8; 2592], prepared: *mut [u64; 8520], scratch: *mut [u64; 1664]) {
     core::arch::naked_asm!(
@@ -615,11 +615,11 @@ lea rax, [rip + {vg_mldsa_unpack_t1_avx512}]
 .base64 "SIlEJBA="
 call {vg_mldsa87_prepare_verifying_key_matrix_shared}
 .base64 "SIPEGA=="
-call {vg_clear_vector_evex}
-.base64 "RTHbSIPsCPYEJABMiRwkSIPsOPYEJADF/n9EJBjzD39EJAhMiRwkSIPEOEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSxfRHyUiDxAhdww=="
+call {vg_clear_all_evex_216}
+.base64 "McDF9EfJSIPECF3D"
 .p2align 6"#,
         vg_mldsa87_prepare_verifying_key_matrix_shared = sym super::mldsa87::vg_mldsa87_prepare_verifying_key_matrix_shared::vg_mldsa87_prepare_verifying_key_matrix_shared,
-        vg_clear_vector_evex = sym super::mldsa44::vg_clear_vector_evex::vg_clear_vector_evex,
+        vg_clear_all_evex_216 = sym super::mldsa44::vg_clear_all_evex_216::vg_clear_all_evex_216,
         vg_mldsa_ntt_avx512 = sym super::mldsa44::vg_mldsa_ntt_avx512::vg_mldsa_ntt_avx512,
         vg_mldsa_rej_ntt_poly8_avx512 = sym super::mldsa44::vg_mldsa_rej_ntt_poly8_avx512::vg_mldsa_rej_ntt_poly8_avx512,
         vg_mldsa_unpack_t1_avx512 = sym super::mldsa44::vg_mldsa_unpack_t1_avx512::vg_mldsa_unpack_t1_avx512,
@@ -627,7 +627,7 @@ call {vg_clear_vector_evex}
 }
 
 /// The CPU features `vg_mldsa87_prepare_signing_key_matrix_avx512` requires (`Artifact.features`).
-pub const VG_MLDSA87_PREPARE_SIGNING_KEY_MATRIX_AVX512_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX512VL | verified_garbage_cpu::feature::AVX512BW);
+pub const VG_MLDSA87_PREPARE_SIGNING_KEY_MATRIX_AVX512_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512VL | verified_garbage_cpu::feature::AVX512BW);
 
 /// ML-DSA-87 private-key preparation, with the matrix: with the private key `*sk`, writes to `*prepared`, for `vg_mldsa87_sign_prepared_matrix`, `vg_mldsa87_sign_message_prepared_matrix` and `vg_mldsa87_sign_message_prepared_deterministic_matrix`, the key (4896 bytes), 8 bytes of flag, and from byte 4928, if the flag is 1, 8 rows of 8 polynomials of 256 `u32` coefficients: `NTT(t₀[r])`, then row `r` of the matrix `Â` (FIPS 204 Algorithm 32). The flag is 0 if `Â` could not be sampled within the bounds of FIPS 204 Appendix C.
 ///
@@ -643,8 +643,8 @@ pub const VG_MLDSA87_PREPARE_SIGNING_KEY_MATRIX_AVX512_FEATURES: verified_garbag
 /// * `*prepared` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `prepared` and `scratch` must not overlap each other or `sk` (distinct Rust objects never do).
-/// * None of `sk`, `prepared` and `scratch` may overlap the return address on the stack or the 80 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
-/// * The CPU must support the `avx`, `avx512f`, `avx2`, `avx512vl` and `avx512bw` target features.
+/// * None of `sk`, `prepared` and `scratch` may overlap the return address on the stack or the 232 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `avx512f`, `avx2`, `avx`, `avx512vl` and `avx512bw` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa87_prepare_signing_key_matrix_avx512(sk: *const [u8; 4896], prepared: *mut [u64; 8808], scratch: *mut [u64; 1664]) {
     core::arch::naked_asm!(
@@ -657,11 +657,11 @@ lea rax, [rip + {vg_mldsa_bit_unpack_avx512}]
 .base64 "SIlEJBA="
 call {vg_mldsa87_prepare_signing_key_matrix_shared}
 .base64 "SIPEGA=="
-call {vg_clear_vector_evex}
-.base64 "RTHbSIPsCPYEJABMiRwkSIPsOPYEJADF/n9EJBjzD39EJAhMiRwkSIPEOEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSxfRHyUiDxAhdww=="
+call {vg_clear_all_evex_216}
+.base64 "McDF9EfJSIPECF3D"
 .p2align 6"#,
         vg_mldsa87_prepare_signing_key_matrix_shared = sym super::mldsa87::vg_mldsa87_prepare_signing_key_matrix_shared::vg_mldsa87_prepare_signing_key_matrix_shared,
-        vg_clear_vector_evex = sym super::mldsa44::vg_clear_vector_evex::vg_clear_vector_evex,
+        vg_clear_all_evex_216 = sym super::mldsa44::vg_clear_all_evex_216::vg_clear_all_evex_216,
         vg_mldsa_ntt_avx512 = sym super::mldsa44::vg_mldsa_ntt_avx512::vg_mldsa_ntt_avx512,
         vg_mldsa_rej_ntt_poly8_avx512 = sym super::mldsa44::vg_mldsa_rej_ntt_poly8_avx512::vg_mldsa_rej_ntt_poly8_avx512,
         vg_mldsa_bit_unpack_avx512 = sym super::mldsa44::vg_mldsa_bit_unpack_avx512::vg_mldsa_bit_unpack_avx512,
@@ -669,7 +669,7 @@ call {vg_clear_vector_evex}
 }
 
 /// The CPU features `vg_mldsa87_prepare_verifying_key_matrix_avx2` requires (`Artifact.features`).
-pub const VG_MLDSA87_PREPARE_VERIFYING_KEY_MATRIX_AVX2_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX2);
+pub const VG_MLDSA87_PREPARE_VERIFYING_KEY_MATRIX_AVX2_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX);
 
 /// ML-DSA-87 public-key preparation, with the matrix: with the public key `*pk`, writes to `*prepared`, for `vg_mldsa87_verify_prepared_matrix` and `vg_mldsa87_verify_message_prepared_matrix`, the key (2592 bytes), 8 bytes of flag, and from byte 2624, if the flag is 1, 8 rows of 8 polynomials of 256 `u32` coefficients: `NTT(t₁[r] · 2^d)`, then row `r` of the matrix `Â` (FIPS 204 Algorithm 32). The flag is 0 if `Â` could not be sampled within the bounds of FIPS 204 Appendix C.
 ///
@@ -684,8 +684,8 @@ pub const VG_MLDSA87_PREPARE_VERIFYING_KEY_MATRIX_AVX2_FEATURES: verified_garbag
 /// * `scratch` must be valid for reads and writes of 13312 bytes.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `prepared` and `scratch` must not overlap each other or `pk` (distinct Rust objects never do).
-/// * None of `pk`, `prepared` and `scratch` may overlap the return address on the stack or the 80 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
-/// * The CPU must support the `avx` and `avx2` target features.
+/// * None of `pk`, `prepared` and `scratch` may overlap the return address on the stack or the 232 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `avx2` and `avx` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa87_prepare_verifying_key_matrix_avx2(pk: *const [u8; 2592], prepared: *mut [u64; 8520], scratch: *mut [u64; 1664]) {
     core::arch::naked_asm!(
@@ -698,11 +698,11 @@ lea rax, [rip + {vg_mldsa_unpack_t1_avx2}]
 .base64 "SIlEJBA="
 call {vg_mldsa87_prepare_verifying_key_matrix_shared}
 .base64 "SIPEGA=="
-call {vg_clear_vector_avx}
-.base64 "RTHbSIPsCPYEJABMiRwkSIPsOPYEJADF/n9EJBjzD39EJAhMiRwkSIPEOEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSSIPECF3D"
+call {vg_clear_all_avx_216}
+.base64 "McBIg8QIXcM="
 .p2align 6"#,
         vg_mldsa87_prepare_verifying_key_matrix_shared = sym super::mldsa87::vg_mldsa87_prepare_verifying_key_matrix_shared::vg_mldsa87_prepare_verifying_key_matrix_shared,
-        vg_clear_vector_avx = sym super::mldsa44::vg_clear_vector_avx::vg_clear_vector_avx,
+        vg_clear_all_avx_216 = sym super::mldsa44::vg_clear_all_avx_216::vg_clear_all_avx_216,
         vg_mldsa_ntt_avx2 = sym super::mldsa44::vg_mldsa_ntt_avx2::vg_mldsa_ntt_avx2,
         vg_mldsa_rej_ntt_poly8_avx2 = sym super::mldsa44::vg_mldsa_rej_ntt_poly8_avx2::vg_mldsa_rej_ntt_poly8_avx2,
         vg_mldsa_unpack_t1_avx2 = sym super::mldsa44::vg_mldsa_unpack_t1_avx2::vg_mldsa_unpack_t1_avx2,
@@ -710,7 +710,7 @@ call {vg_clear_vector_avx}
 }
 
 /// The CPU features `vg_mldsa87_prepare_signing_key_matrix_avx2` requires (`Artifact.features`).
-pub const VG_MLDSA87_PREPARE_SIGNING_KEY_MATRIX_AVX2_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX2);
+pub const VG_MLDSA87_PREPARE_SIGNING_KEY_MATRIX_AVX2_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX);
 
 /// ML-DSA-87 private-key preparation, with the matrix: with the private key `*sk`, writes to `*prepared`, for `vg_mldsa87_sign_prepared_matrix`, `vg_mldsa87_sign_message_prepared_matrix` and `vg_mldsa87_sign_message_prepared_deterministic_matrix`, the key (4896 bytes), 8 bytes of flag, and from byte 4928, if the flag is 1, 8 rows of 8 polynomials of 256 `u32` coefficients: `NTT(t₀[r])`, then row `r` of the matrix `Â` (FIPS 204 Algorithm 32). The flag is 0 if `Â` could not be sampled within the bounds of FIPS 204 Appendix C.
 ///
@@ -726,8 +726,8 @@ pub const VG_MLDSA87_PREPARE_SIGNING_KEY_MATRIX_AVX2_FEATURES: verified_garbage_
 /// * `*prepared` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `prepared` and `scratch` must not overlap each other or `sk` (distinct Rust objects never do).
-/// * None of `sk`, `prepared` and `scratch` may overlap the return address on the stack or the 80 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
-/// * The CPU must support the `avx` and `avx2` target features.
+/// * None of `sk`, `prepared` and `scratch` may overlap the return address on the stack or the 232 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `avx2` and `avx` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa87_prepare_signing_key_matrix_avx2(sk: *const [u8; 4896], prepared: *mut [u64; 8808], scratch: *mut [u64; 1664]) {
     core::arch::naked_asm!(
@@ -740,11 +740,11 @@ lea rax, [rip + {vg_mldsa_bit_unpack_avx2}]
 .base64 "SIlEJBA="
 call {vg_mldsa87_prepare_signing_key_matrix_shared}
 .base64 "SIPEGA=="
-call {vg_clear_vector_avx}
-.base64 "RTHbSIPsCPYEJABMiRwkSIPsOPYEJADF/n9EJBjzD39EJAhMiRwkSIPEOEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSSIPECF3D"
+call {vg_clear_all_avx_216}
+.base64 "McBIg8QIXcM="
 .p2align 6"#,
         vg_mldsa87_prepare_signing_key_matrix_shared = sym super::mldsa87::vg_mldsa87_prepare_signing_key_matrix_shared::vg_mldsa87_prepare_signing_key_matrix_shared,
-        vg_clear_vector_avx = sym super::mldsa44::vg_clear_vector_avx::vg_clear_vector_avx,
+        vg_clear_all_avx_216 = sym super::mldsa44::vg_clear_all_avx_216::vg_clear_all_avx_216,
         vg_mldsa_ntt_avx2 = sym super::mldsa44::vg_mldsa_ntt_avx2::vg_mldsa_ntt_avx2,
         vg_mldsa_rej_ntt_poly8_avx2 = sym super::mldsa44::vg_mldsa_rej_ntt_poly8_avx2::vg_mldsa_rej_ntt_poly8_avx2,
         vg_mldsa_bit_unpack_avx2 = sym super::mldsa44::vg_mldsa_bit_unpack_avx2::vg_mldsa_bit_unpack_avx2,
@@ -764,7 +764,7 @@ call {vg_clear_vector_avx}
 /// * `scratch` must be valid for reads and writes of 13312 bytes.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `prepared` and `scratch` must not overlap each other or `pk` (distinct Rust objects never do).
-/// * None of `pk`, `prepared` and `scratch` may overlap the return address on the stack or the 80 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `pk`, `prepared` and `scratch` may overlap the return address on the stack or the 232 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa87_prepare_verifying_key_matrix(pk: *const [u8; 2592], prepared: *mut [u64; 8520], scratch: *mut [u64; 1664]) {
     core::arch::naked_asm!(
@@ -777,11 +777,11 @@ lea rax, [rip + {vg_mldsa_unpack_t1}]
 .base64 "SIlEJBA="
 call {vg_mldsa87_prepare_verifying_key_matrix_shared}
 .base64 "SIPEGA=="
-call {vg_clear_vector_sse}
-.base64 "RTHbSIPsCPYEJABMiRwkSIPsOPYEJADzD39EJCjzD39EJBjzD39EJAhMiRwkSIPEOEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSSIPECF3D"
+call {vg_clear_all_sse_216}
+.base64 "McBIg8QIXcM="
 .p2align 6"#,
         vg_mldsa87_prepare_verifying_key_matrix_shared = sym super::mldsa87::vg_mldsa87_prepare_verifying_key_matrix_shared::vg_mldsa87_prepare_verifying_key_matrix_shared,
-        vg_clear_vector_sse = sym super::mldsa44::vg_clear_vector_sse::vg_clear_vector_sse,
+        vg_clear_all_sse_216 = sym super::mldsa44::vg_clear_all_sse_216::vg_clear_all_sse_216,
         vg_mldsa_ntt = sym super::mldsa44::vg_mldsa_ntt::vg_mldsa_ntt,
         vg_mldsa_rej_ntt_poly8 = sym super::mldsa44::vg_mldsa_rej_ntt_poly8::vg_mldsa_rej_ntt_poly8,
         vg_mldsa_unpack_t1 = sym super::mldsa44::vg_mldsa_unpack_t1::vg_mldsa_unpack_t1,
@@ -802,7 +802,7 @@ call {vg_clear_vector_sse}
 /// * `*prepared` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `prepared` and `scratch` must not overlap each other or `sk` (distinct Rust objects never do).
-/// * None of `sk`, `prepared` and `scratch` may overlap the return address on the stack or the 80 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `prepared` and `scratch` may overlap the return address on the stack or the 232 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa87_prepare_signing_key_matrix(sk: *const [u8; 4896], prepared: *mut [u64; 8808], scratch: *mut [u64; 1664]) {
     core::arch::naked_asm!(
@@ -815,11 +815,11 @@ lea rax, [rip + {vg_mldsa_bit_unpack}]
 .base64 "SIlEJBA="
 call {vg_mldsa87_prepare_signing_key_matrix_shared}
 .base64 "SIPEGA=="
-call {vg_clear_vector_sse}
-.base64 "RTHbSIPsCPYEJABMiRwkSIPsOPYEJADzD39EJCjzD39EJBjzD39EJAhMiRwkSIPEOEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSSIPECF3D"
+call {vg_clear_all_sse_216}
+.base64 "McBIg8QIXcM="
 .p2align 6"#,
         vg_mldsa87_prepare_signing_key_matrix_shared = sym super::mldsa87::vg_mldsa87_prepare_signing_key_matrix_shared::vg_mldsa87_prepare_signing_key_matrix_shared,
-        vg_clear_vector_sse = sym super::mldsa44::vg_clear_vector_sse::vg_clear_vector_sse,
+        vg_clear_all_sse_216 = sym super::mldsa44::vg_clear_all_sse_216::vg_clear_all_sse_216,
         vg_mldsa_ntt = sym super::mldsa44::vg_mldsa_ntt::vg_mldsa_ntt,
         vg_mldsa_rej_ntt_poly8 = sym super::mldsa44::vg_mldsa_rej_ntt_poly8::vg_mldsa_rej_ntt_poly8,
         vg_mldsa_bit_unpack = sym super::mldsa44::vg_mldsa_bit_unpack::vg_mldsa_bit_unpack,
@@ -827,7 +827,7 @@ call {vg_clear_vector_sse}
 }
 
 /// The CPU features `vg_mldsa87_sign_avx512` requires (`Artifact.features`).
-pub const VG_MLDSA87_SIGN_AVX512_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX512VL | verified_garbage_cpu::feature::AVX512BW);
+pub const VG_MLDSA87_SIGN_AVX512_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512VL | verified_garbage_cpu::feature::AVX512BW);
 
 /// ML-DSA-87 signing of a message representative, `ML-DSA.Sign_internal(sk, M′, rnd)` (FIPS 204 Algorithm 7) with `μ` computed by the caller: with the private key `*sk`, the 64-byte message representative `μ = H(tr ‖ M′, 64)` at `mu` (for the public key hash `tr`, bytes 64–127 of `*sk`) and the randomness `*rnd`, writes the signature to `*sig`. Returns 1 on success. Returns 0 if a loop reaches its bound, which is at least the limit of FIPS 204 Appendix C, Table 3 (this happens with probability about 2^-256 or less): the outputs are then unspecified, and the caller must destroy them and treat the operation as failed.
 ///
@@ -846,21 +846,23 @@ pub const VG_MLDSA87_SIGN_AVX512_FEATURES: verified_garbage_cpu::Features = veri
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
 /// * `scratch` is working space: what it holds on return depends only on public values and on what it held on entry, so it holds no intermediate value of signing that the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `mu` or `rnd` (distinct Rust objects never do).
-/// * None of `sk`, `mu`, `rnd`, `sig` and `scratch` may overlap the return address on the stack or the 216 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
-/// * The CPU must support the `avx`, `avx512f`, `avx2`, `avx512vl` and `avx512bw` target features.
+/// * None of `sk`, `mu`, `rnd`, `sig` and `scratch` may overlap the return address on the stack or the 232 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `avx512f`, `avx2`, `avx`, `avx512vl` and `avx512bw` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa87_sign_avx512(sk: *const [u8; 4896], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 4627], scratch: *mut [u64; 15232]) -> u32 {
     core::arch::naked_asm!(
         r#".base64 "VUiJ5UiD7Aj2BCQAQbkAAAAA"
 call {vg_mldsa87_sign_with_cache_avx512}
-.base64 "xfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//YqH9QO/AYqH1QO/JYqHtQO/SYqHlQO/bYqHdQO/kYqHVQO/tYqHNQO/2YqHFQO//YgG9QO/AYgG1QO/JYgGtQO/SYgGlQO/bYgGdQO/kYgGVQO/tYgGNQO/2YgGFQO//RTHbSIPsCPYEJABMiRwkSIHswAAAAPYEJADF/n+EJKAAAADF/n+EJIAAAADF/n9EJGDF/n9EJEDF/n9EJCDF/n8EJEiBxMAAAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sX0R8lIg8QIXcM="
+call {vg_clear_all_evex_216}
+.base64 "icDF9EfJSIPECF3D"
 .p2align 6"#,
         vg_mldsa87_sign_with_cache_avx512 = sym super::mldsa87::vg_mldsa87_sign_with_cache_avx512::vg_mldsa87_sign_with_cache_avx512,
+        vg_clear_all_evex_216 = sym super::mldsa44::vg_clear_all_evex_216::vg_clear_all_evex_216,
     )
 }
 
 /// The CPU features `vg_mldsa87_sign_prepared_matrix_avx512` requires (`Artifact.features`).
-pub const VG_MLDSA87_SIGN_PREPARED_MATRIX_AVX512_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX512VL | verified_garbage_cpu::feature::AVX512BW);
+pub const VG_MLDSA87_SIGN_PREPARED_MATRIX_AVX512_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512VL | verified_garbage_cpu::feature::AVX512BW);
 
 /// ML-DSA-87 signing of an external 64-byte message representative `*mu` with a private matrix key: `vg_mldsa87_sign` (with its results and leakage, and the flag's) of the private key that `*sk` begins with.
 ///
@@ -880,8 +882,8 @@ pub const VG_MLDSA87_SIGN_PREPARED_MATRIX_AVX512_FEATURES: verified_garbage_cpu:
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
 /// * `scratch` is working space: what it holds on return depends only on public values and on what it held on entry, so it holds no intermediate value of signing that the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `mu` or `rnd` (distinct Rust objects never do).
-/// * None of `sk`, `mu`, `rnd`, `sig` and `scratch` may overlap the return address on the stack or the 216 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
-/// * The CPU must support the `avx`, `avx512f`, `avx2`, `avx512vl` and `avx512bw` target features.
+/// * None of `sk`, `mu`, `rnd`, `sig` and `scratch` may overlap the return address on the stack or the 232 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `avx512f`, `avx2`, `avx`, `avx512vl` and `avx512bw` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa87_sign_prepared_matrix_avx512(sk: *const [u64; 8808], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 4627], scratch: *mut [u64; 7168]) -> u32 {
     core::arch::naked_asm!(
@@ -892,14 +894,16 @@ jmp 21f
 20:
 call {vg_mldsa87_sign_with_cache_avx512}
 21:
-.base64 "xfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//YqH9QO/AYqH1QO/JYqHtQO/SYqHlQO/bYqHdQO/kYqHVQO/tYqHNQO/2YqHFQO//YgG9QO/AYgG1QO/JYgGtQO/SYgGlQO/bYgGdQO/kYgGVQO/tYgGNQO/2YgGFQO//RTHbSIPsCPYEJABMiRwkSIHswAAAAPYEJADF/n+EJKAAAADF/n+EJIAAAADF/n9EJGDF/n9EJEDF/n9EJCDF/n8EJEiBxMAAAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sX0R8lIg8QIXcM="
+call {vg_clear_all_evex_216}
+.base64 "icDF9EfJSIPECF3D"
 .p2align 6"#,
         vg_mldsa87_sign_with_cache_avx512 = sym super::mldsa87::vg_mldsa87_sign_with_cache_avx512::vg_mldsa87_sign_with_cache_avx512,
+        vg_clear_all_evex_216 = sym super::mldsa44::vg_clear_all_evex_216::vg_clear_all_evex_216,
     )
 }
 
 /// The CPU features `vg_mldsa87_sign_avx2` requires (`Artifact.features`).
-pub const VG_MLDSA87_SIGN_AVX2_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::BMI2 | verified_garbage_cpu::feature::BMI1);
+pub const VG_MLDSA87_SIGN_AVX2_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::BMI2 | verified_garbage_cpu::feature::BMI1);
 
 /// ML-DSA-87 signing of a message representative, `ML-DSA.Sign_internal(sk, M′, rnd)` (FIPS 204 Algorithm 7) with `μ` computed by the caller: with the private key `*sk`, the 64-byte message representative `μ = H(tr ‖ M′, 64)` at `mu` (for the public key hash `tr`, bytes 64–127 of `*sk`) and the randomness `*rnd`, writes the signature to `*sig`. Returns 1 on success. Returns 0 if a loop reaches its bound, which is at least the limit of FIPS 204 Appendix C, Table 3 (this happens with probability about 2^-256 or less): the outputs are then unspecified, and the caller must destroy them and treat the operation as failed.
 ///
@@ -918,21 +922,23 @@ pub const VG_MLDSA87_SIGN_AVX2_FEATURES: verified_garbage_cpu::Features = verifi
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
 /// * `scratch` is working space: what it holds on return depends only on public values and on what it held on entry, so it holds no intermediate value of signing that the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `mu` or `rnd` (distinct Rust objects never do).
-/// * None of `sk`, `mu`, `rnd`, `sig` and `scratch` may overlap the return address on the stack or the 216 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
-/// * The CPU must support the `avx`, `avx2`, `bmi2` and `bmi1` target features.
+/// * None of `sk`, `mu`, `rnd`, `sig` and `scratch` may overlap the return address on the stack or the 232 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `avx2`, `avx`, `bmi2` and `bmi1` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa87_sign_avx2(sk: *const [u8; 4896], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 4627], scratch: *mut [u64; 15232]) -> u32 {
     core::arch::naked_asm!(
         r#".base64 "VUiJ5UiD7Aj2BCQAQbkAAAAA"
 call {vg_mldsa87_sign_with_cache_avx2}
-.base64 "xfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCPYEJABMiRwkSIHswAAAAPYEJADF/n+EJKAAAADF/n+EJIAAAADF/n9EJGDF/n9EJEDF/n9EJCDF/n8EJEiBxMAAAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
+call {vg_clear_all_avx_216}
+.base64 "icBIg8QIXcM="
 .p2align 6"#,
         vg_mldsa87_sign_with_cache_avx2 = sym super::mldsa87::vg_mldsa87_sign_with_cache_avx2::vg_mldsa87_sign_with_cache_avx2,
+        vg_clear_all_avx_216 = sym super::mldsa44::vg_clear_all_avx_216::vg_clear_all_avx_216,
     )
 }
 
 /// The CPU features `vg_mldsa87_sign_prepared_matrix_avx2` requires (`Artifact.features`).
-pub const VG_MLDSA87_SIGN_PREPARED_MATRIX_AVX2_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::BMI2 | verified_garbage_cpu::feature::BMI1);
+pub const VG_MLDSA87_SIGN_PREPARED_MATRIX_AVX2_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::BMI2 | verified_garbage_cpu::feature::BMI1);
 
 /// ML-DSA-87 signing of an external 64-byte message representative `*mu` with a private matrix key: `vg_mldsa87_sign` (with its results and leakage, and the flag's) of the private key that `*sk` begins with.
 ///
@@ -952,8 +958,8 @@ pub const VG_MLDSA87_SIGN_PREPARED_MATRIX_AVX2_FEATURES: verified_garbage_cpu::F
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
 /// * `scratch` is working space: what it holds on return depends only on public values and on what it held on entry, so it holds no intermediate value of signing that the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `mu` or `rnd` (distinct Rust objects never do).
-/// * None of `sk`, `mu`, `rnd`, `sig` and `scratch` may overlap the return address on the stack or the 216 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
-/// * The CPU must support the `avx`, `avx2`, `bmi2` and `bmi1` target features.
+/// * None of `sk`, `mu`, `rnd`, `sig` and `scratch` may overlap the return address on the stack or the 232 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `avx2`, `avx`, `bmi2` and `bmi1` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa87_sign_prepared_matrix_avx2(sk: *const [u64; 8808], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 4627], scratch: *mut [u64; 7168]) -> u32 {
     core::arch::naked_asm!(
@@ -964,9 +970,11 @@ jmp 21f
 20:
 call {vg_mldsa87_sign_with_cache_avx2}
 21:
-.base64 "xfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCPYEJABMiRwkSIHswAAAAPYEJADF/n+EJKAAAADF/n+EJIAAAADF/n9EJGDF/n9EJEDF/n9EJCDF/n8EJEiBxMAAAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
+call {vg_clear_all_avx_216}
+.base64 "icBIg8QIXcM="
 .p2align 6"#,
         vg_mldsa87_sign_with_cache_avx2 = sym super::mldsa87::vg_mldsa87_sign_with_cache_avx2::vg_mldsa87_sign_with_cache_avx2,
+        vg_clear_all_avx_216 = sym super::mldsa44::vg_clear_all_avx_216::vg_clear_all_avx_216,
     )
 }
 
@@ -987,15 +995,17 @@ call {vg_mldsa87_sign_with_cache_avx2}
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
 /// * `scratch` is working space: what it holds on return depends only on public values and on what it held on entry, so it holds no intermediate value of signing that the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `mu` or `rnd` (distinct Rust objects never do).
-/// * None of `sk`, `mu`, `rnd`, `sig` and `scratch` may overlap the return address on the stack or the 216 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `mu`, `rnd`, `sig` and `scratch` may overlap the return address on the stack or the 232 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa87_sign(sk: *const [u8; 4896], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 4627], scratch: *mut [u64; 15232]) -> u32 {
     core::arch::naked_asm!(
         r#".base64 "VUiJ5UiD7Aj2BCQAQbkAAAAA"
 call {vg_mldsa87_sign_with_cache}
-.base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIHswAAAAPYEJADzD3+EJLAAAADzD3+EJKAAAADzD3+EJJAAAADzD3+EJIAAAADzD39EJHDzD39EJGDzD39EJFDzD39EJEDzD39EJDDzD39EJCDzD39EJBDzD38EJEiBxMAAAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
+call {vg_clear_all_sse_216}
+.base64 "icBIg8QIXcM="
 .p2align 6"#,
         vg_mldsa87_sign_with_cache = sym super::mldsa87::vg_mldsa87_sign_with_cache::vg_mldsa87_sign_with_cache,
+        vg_clear_all_sse_216 = sym super::mldsa44::vg_clear_all_sse_216::vg_clear_all_sse_216,
     )
 }
 
@@ -1017,7 +1027,7 @@ call {vg_mldsa87_sign_with_cache}
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
 /// * `scratch` is working space: what it holds on return depends only on public values and on what it held on entry, so it holds no intermediate value of signing that the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `mu` or `rnd` (distinct Rust objects never do).
-/// * None of `sk`, `mu`, `rnd`, `sig` and `scratch` may overlap the return address on the stack or the 216 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `mu`, `rnd`, `sig` and `scratch` may overlap the return address on the stack or the 232 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa87_sign_prepared_matrix(sk: *const [u64; 8808], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 4627], scratch: *mut [u64; 7168]) -> u32 {
     core::arch::naked_asm!(
@@ -1028,14 +1038,16 @@ jmp 21f
 20:
 call {vg_mldsa87_sign_with_cache}
 21:
-.base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIHswAAAAPYEJADzD3+EJLAAAADzD3+EJKAAAADzD3+EJJAAAADzD3+EJIAAAADzD39EJHDzD39EJGDzD39EJFDzD39EJEDzD39EJDDzD39EJCDzD39EJBDzD38EJEiBxMAAAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
+call {vg_clear_all_sse_216}
+.base64 "icBIg8QIXcM="
 .p2align 6"#,
         vg_mldsa87_sign_with_cache = sym super::mldsa87::vg_mldsa87_sign_with_cache::vg_mldsa87_sign_with_cache,
+        vg_clear_all_sse_216 = sym super::mldsa44::vg_clear_all_sse_216::vg_clear_all_sse_216,
     )
 }
 
 /// The CPU features `vg_mldsa87_sign_message_avx512` requires (`Artifact.features`).
-pub const VG_MLDSA87_SIGN_MESSAGE_AVX512_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX512VL | verified_garbage_cpu::feature::AVX512BW);
+pub const VG_MLDSA87_SIGN_MESSAGE_AVX512_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX512VL | verified_garbage_cpu::feature::AVX512BW);
 
 /// ML-DSA-87 signing, `ML-DSA.Sign(sk, M, ctx)` (FIPS 204 Algorithm 2) on the randomness `*rnd` (line 5): with the private key `*sk`, the `msg_len` bytes of the message at `msg` and the `ctx_len` bytes of the context string at `ctx`, writes the signature of the formatted message `M′ = 0 ‖ ctx_len ‖ ctx ‖ M` (line 10), `ML-DSA.Sign_internal(sk, M′, rnd)` (Algorithm 7), to `*sig`. Returns 1 on success. Returns 0 if a loop reaches its bound, which is at least the limit of FIPS 204 Appendix C, Table 3 (this happens with probability about 2^-256 or less): the outputs are then unspecified, and the caller must destroy them and treat the operation as failed. Returns 2 if `ctx_len` is greater than 255 (FIPS 204 returns the error indication `⊥`): `*sig` is then unchanged.
 ///
@@ -1055,21 +1067,24 @@ pub const VG_MLDSA87_SIGN_MESSAGE_AVX512_FEATURES: verified_garbage_cpu::Feature
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
 /// * `scratch` is working space: what it holds on return depends only on public values and on what it held on entry, so it holds no intermediate value of signing that the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx`, `rnd` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the return address on the stack or the 320 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
-/// * The CPU must support the `avx`, `avx512f`, `avx2`, `avx512vl` and `avx512bw` target features.
+/// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the return address on the stack or the 400 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `avx512f`, `avx`, `avx2`, `avx512vl` and `avx512bw` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa87_sign_message_avx512(sk: *const [u8; 4896], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 4627], scratch: *mut [u64; 15360]) -> u32 {
     core::arch::naked_asm!(
         r#".base64 "VUiJ5UiD7Aj2BCQASIPsGPYEJABIi0QkMEiJBCRIi0QkOEiJRCQI"
 call {vg_mldsa87_sign_message_core_avx512}
-.base64 "SIPEGMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiB7CgBAAD2BCQAxf5/hCQIAQAAxf5/hCToAAAAxf5/hCTIAAAAxf5/hCSoAAAAxf5/hCSIAAAAxf5/RCRoxf5/RCRIxf5/RCQoxf5/RCQITIkcJEiBxCgBAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sX0R8lIg8QIXcM="
+.base64 "SIPEGA=="
+call {vg_clear_all_evex_384}
+.base64 "icDF9EfJSIPECF3D"
 .p2align 6"#,
         vg_mldsa87_sign_message_core_avx512 = sym super::mldsa87::vg_mldsa87_sign_message_core_avx512::vg_mldsa87_sign_message_core_avx512,
+        vg_clear_all_evex_384 = sym super::mldsa44::vg_clear_all_evex_384::vg_clear_all_evex_384,
     )
 }
 
 /// The CPU features `vg_mldsa87_sign_message_prepared_matrix_avx512` requires (`Artifact.features`).
-pub const VG_MLDSA87_SIGN_MESSAGE_PREPARED_MATRIX_AVX512_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX512VL | verified_garbage_cpu::feature::AVX512BW);
+pub const VG_MLDSA87_SIGN_MESSAGE_PREPARED_MATRIX_AVX512_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX512VL | verified_garbage_cpu::feature::AVX512BW);
 
 /// ML-DSA-87 signing with a private matrix key: `vg_mldsa87_sign_message` (with its results and leakage, and the flag's) of the private key that `*sk` begins with.
 ///
@@ -1090,21 +1105,24 @@ pub const VG_MLDSA87_SIGN_MESSAGE_PREPARED_MATRIX_AVX512_FEATURES: verified_garb
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
 /// * `scratch` is working space: what it holds on return depends only on public values and on what it held on entry, so it holds no intermediate value of signing that the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx`, `rnd` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the return address on the stack or the 320 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
-/// * The CPU must support the `avx`, `avx512f`, `avx2`, `avx512vl` and `avx512bw` target features.
+/// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the return address on the stack or the 400 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `avx512f`, `avx`, `avx2`, `avx512vl` and `avx512bw` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa87_sign_message_prepared_matrix_avx512(sk: *const [u64; 8808], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 4627], scratch: *mut [u64; 7296]) -> u32 {
     core::arch::naked_asm!(
         r#".base64 "VUiJ5UiD7Aj2BCQASIPsGPYEJABIi0QkMEiJBCRIi0QkOEiJRCQI"
 call {vg_mldsa87_sign_message_prepared_matrix_core_avx512}
-.base64 "SIPEGMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiB7CgBAAD2BCQAxf5/hCQIAQAAxf5/hCToAAAAxf5/hCTIAAAAxf5/hCSoAAAAxf5/hCSIAAAAxf5/RCRoxf5/RCRIxf5/RCQoxf5/RCQITIkcJEiBxCgBAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sX0R8lIg8QIXcM="
+.base64 "SIPEGA=="
+call {vg_clear_all_evex_384}
+.base64 "icDF9EfJSIPECF3D"
 .p2align 6"#,
         vg_mldsa87_sign_message_prepared_matrix_core_avx512 = sym super::mldsa87::vg_mldsa87_sign_message_prepared_matrix_core_avx512::vg_mldsa87_sign_message_prepared_matrix_core_avx512,
+        vg_clear_all_evex_384 = sym super::mldsa44::vg_clear_all_evex_384::vg_clear_all_evex_384,
     )
 }
 
 /// The CPU features `vg_mldsa87_sign_message_avx2` requires (`Artifact.features`).
-pub const VG_MLDSA87_SIGN_MESSAGE_AVX2_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::BMI2 | verified_garbage_cpu::feature::BMI1 | verified_garbage_cpu::feature::AVX2);
+pub const VG_MLDSA87_SIGN_MESSAGE_AVX2_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::BMI2 | verified_garbage_cpu::feature::BMI1 | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX);
 
 /// ML-DSA-87 signing, `ML-DSA.Sign(sk, M, ctx)` (FIPS 204 Algorithm 2) on the randomness `*rnd` (line 5): with the private key `*sk`, the `msg_len` bytes of the message at `msg` and the `ctx_len` bytes of the context string at `ctx`, writes the signature of the formatted message `M′ = 0 ‖ ctx_len ‖ ctx ‖ M` (line 10), `ML-DSA.Sign_internal(sk, M′, rnd)` (Algorithm 7), to `*sig`. Returns 1 on success. Returns 0 if a loop reaches its bound, which is at least the limit of FIPS 204 Appendix C, Table 3 (this happens with probability about 2^-256 or less): the outputs are then unspecified, and the caller must destroy them and treat the operation as failed. Returns 2 if `ctx_len` is greater than 255 (FIPS 204 returns the error indication `⊥`): `*sig` is then unchanged.
 ///
@@ -1124,25 +1142,24 @@ pub const VG_MLDSA87_SIGN_MESSAGE_AVX2_FEATURES: verified_garbage_cpu::Features 
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
 /// * `scratch` is working space: what it holds on return depends only on public values and on what it held on entry, so it holds no intermediate value of signing that the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx`, `rnd` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the return address on the stack or the 320 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
-/// * The CPU must support the `avx`, `bmi2`, `bmi1` and `avx2` target features.
+/// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the return address on the stack or the 400 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `bmi2`, `bmi1`, `avx2` and `avx` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa87_sign_message_avx2(sk: *const [u8; 4896], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 4627], scratch: *mut [u64; 15360]) -> u32 {
     core::arch::naked_asm!(
         r#".base64 "VUiJ5UiD7Aj2BCQASIPsGPYEJABIi0QkMEiJBCRIi0QkOEiJRCQI"
 call {vg_mldsa87_sign_message_core_avx2}
-.base64 "SIPEGMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiB7CgBAAD2BCQAuQABAAA="
-20:
-.base64 "xf5/RAwIxf5/RAzoxf5/RAzIxf5/RAyog8GA"
-jne 20b
-.base64 "xf5/RCQITIkcJEiBxCgBAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
+.base64 "SIPEGA=="
+call {vg_clear_all_avx_384}
+.base64 "icBIg8QIXcM="
 .p2align 6"#,
         vg_mldsa87_sign_message_core_avx2 = sym super::mldsa87::vg_mldsa87_sign_message_core_avx2::vg_mldsa87_sign_message_core_avx2,
+        vg_clear_all_avx_384 = sym super::mldsa44::vg_clear_all_avx_384::vg_clear_all_avx_384,
     )
 }
 
 /// The CPU features `vg_mldsa87_sign_message_prepared_matrix_avx2` requires (`Artifact.features`).
-pub const VG_MLDSA87_SIGN_MESSAGE_PREPARED_MATRIX_AVX2_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::BMI2 | verified_garbage_cpu::feature::BMI1 | verified_garbage_cpu::feature::AVX2);
+pub const VG_MLDSA87_SIGN_MESSAGE_PREPARED_MATRIX_AVX2_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::BMI2 | verified_garbage_cpu::feature::BMI1 | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX);
 
 /// ML-DSA-87 signing with a private matrix key: `vg_mldsa87_sign_message` (with its results and leakage, and the flag's) of the private key that `*sk` begins with.
 ///
@@ -1163,20 +1180,19 @@ pub const VG_MLDSA87_SIGN_MESSAGE_PREPARED_MATRIX_AVX2_FEATURES: verified_garbag
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
 /// * `scratch` is working space: what it holds on return depends only on public values and on what it held on entry, so it holds no intermediate value of signing that the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx`, `rnd` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the return address on the stack or the 320 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
-/// * The CPU must support the `avx`, `bmi2`, `bmi1` and `avx2` target features.
+/// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the return address on the stack or the 400 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `bmi2`, `bmi1`, `avx2` and `avx` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa87_sign_message_prepared_matrix_avx2(sk: *const [u64; 8808], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 4627], scratch: *mut [u64; 7296]) -> u32 {
     core::arch::naked_asm!(
         r#".base64 "VUiJ5UiD7Aj2BCQASIPsGPYEJABIi0QkMEiJBCRIi0QkOEiJRCQI"
 call {vg_mldsa87_sign_message_prepared_matrix_core_avx2}
-.base64 "SIPEGMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiB7CgBAAD2BCQAuQABAAA="
-20:
-.base64 "xf5/RAwIxf5/RAzoxf5/RAzIxf5/RAyog8GA"
-jne 20b
-.base64 "xf5/RCQITIkcJEiBxCgBAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
+.base64 "SIPEGA=="
+call {vg_clear_all_avx_384}
+.base64 "icBIg8QIXcM="
 .p2align 6"#,
         vg_mldsa87_sign_message_prepared_matrix_core_avx2 = sym super::mldsa87::vg_mldsa87_sign_message_prepared_matrix_core_avx2::vg_mldsa87_sign_message_prepared_matrix_core_avx2,
+        vg_clear_all_avx_384 = sym super::mldsa44::vg_clear_all_avx_384::vg_clear_all_avx_384,
     )
 }
 
@@ -1198,19 +1214,18 @@ jne 20b
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
 /// * `scratch` is working space: what it holds on return depends only on public values and on what it held on entry, so it holds no intermediate value of signing that the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx`, `rnd` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the return address on the stack or the 320 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the return address on the stack or the 400 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa87_sign_message(sk: *const [u8; 4896], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 4627], scratch: *mut [u64; 15360]) -> u32 {
     core::arch::naked_asm!(
         r#".base64 "VUiJ5UiD7Aj2BCQASIPsGPYEJABIi0QkMEiJBCRIi0QkOEiJRCQI"
 call {vg_mldsa87_sign_message_core}
-.base64 "SIPEGGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7CgBAAD2BCQAuQABAAA="
-20:
-.base64 "8w9/RAwY8w9/RAwI8w9/RAz48w9/RAzog+lA"
-jne 20b
-.base64 "8w9/RCQY8w9/RCQITIkcJEiBxCgBAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
+.base64 "SIPEGA=="
+call {vg_clear_all_sse_384}
+.base64 "icBIg8QIXcM="
 .p2align 6"#,
         vg_mldsa87_sign_message_core = sym super::mldsa87::vg_mldsa87_sign_message_core::vg_mldsa87_sign_message_core,
+        vg_clear_all_sse_384 = sym super::mldsa44::vg_clear_all_sse_384::vg_clear_all_sse_384,
     )
 }
 
@@ -1233,20 +1248,23 @@ jne 20b
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
 /// * `scratch` is working space: what it holds on return depends only on public values and on what it held on entry, so it holds no intermediate value of signing that the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx`, `rnd` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the return address on the stack or the 320 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the return address on the stack or the 400 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa87_sign_message_prepared_matrix(sk: *const [u64; 8808], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 4627], scratch: *mut [u64; 7296]) -> u32 {
     core::arch::naked_asm!(
         r#".base64 "VUiJ5UiD7Aj2BCQASIPsGPYEJABIi0QkMEiJBCRIi0QkOEiJRCQI"
 call {vg_mldsa87_sign_message_prepared_matrix_core}
-.base64 "SIPEGGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7CgBAAD2BCQA8w9/hCQYAQAA8w9/hCQIAQAA8w9/hCT4AAAA8w9/hCToAAAA8w9/hCTYAAAA8w9/hCTIAAAA8w9/hCS4AAAA8w9/hCSoAAAA8w9/hCSYAAAA8w9/hCSIAAAA8w9/RCR48w9/RCRo8w9/RCRY8w9/RCRI8w9/RCQ48w9/RCQo8w9/RCQY8w9/RCQITIkcJEiBxCgBAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
+.base64 "SIPEGA=="
+call {vg_clear_all_sse_384}
+.base64 "icBIg8QIXcM="
 .p2align 6"#,
         vg_mldsa87_sign_message_prepared_matrix_core = sym super::mldsa87::vg_mldsa87_sign_message_prepared_matrix_core::vg_mldsa87_sign_message_prepared_matrix_core,
+        vg_clear_all_sse_384 = sym super::mldsa44::vg_clear_all_sse_384::vg_clear_all_sse_384,
     )
 }
 
 /// The CPU features `vg_mldsa87_sign_message_deterministic_avx512` requires (`Artifact.features`).
-pub const VG_MLDSA87_SIGN_MESSAGE_DETERMINISTIC_AVX512_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX512VL | verified_garbage_cpu::feature::AVX512BW);
+pub const VG_MLDSA87_SIGN_MESSAGE_DETERMINISTIC_AVX512_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX512VL | verified_garbage_cpu::feature::AVX512BW);
 
 /// ML-DSA-87 deterministic signing, the deterministic variant of `ML-DSA.Sign(sk, M, ctx)` (FIPS 204 Algorithm 2) with `rnd ← {0}^32` (line 5): with the private key `*sk`, the `msg_len` bytes of the message at `msg` and the `ctx_len` bytes of the context string at `ctx`, writes the signature of the formatted message `M′ = 0 ‖ ctx_len ‖ ctx ‖ M` (line 10), `ML-DSA.Sign_internal(sk, M′, {0}^32)` (Algorithm 7), to `*sig`: what `vg_mldsa87_sign_message` writes with `*rnd` 32 zero bytes. Returns 1 on success. Returns 0 if a loop reaches its bound, which is at least the limit of FIPS 204 Appendix C, Table 3 (this happens with probability about 2^-256 or less): the outputs are then unspecified, and the caller must destroy them and treat the operation as failed. Returns 2 if `ctx_len` is greater than 255 (FIPS 204 returns the error indication `⊥`): `*sig` is then unchanged.
 ///
@@ -1264,21 +1282,24 @@ pub const VG_MLDSA87_SIGN_MESSAGE_DETERMINISTIC_AVX512_FEATURES: verified_garbag
 /// * `sk` must have been written by `vg_mldsa87_keygen`.
 /// * `scratch` is working space: what it holds on return depends only on public values and on what it held on entry, so it holds no intermediate value of signing that the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the return address on the stack or the 336 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
-/// * The CPU must support the `avx`, `avx512f`, `avx2`, `avx512vl` and `avx512bw` target features.
+/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the return address on the stack or the 400 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `avx512f`, `avx`, `avx2`, `avx512vl` and `avx512bw` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa87_sign_message_deterministic_avx512(sk: *const [u8; 4896], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 4627], scratch: *mut [u64; 15360]) -> u32 {
     core::arch::naked_asm!(
         r#".base64 "VUiJ5UiD7Aj2BCQASIPsCPYEJABIi0QkIEiJBCQ="
 call {vg_mldsa87_sign_message_deterministic_body_avx512}
-.base64 "SIPECMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiB7DgBAAD2BCQAxf5/hCQYAQAAxf5/hCT4AAAAxf5/hCTYAAAAxf5/hCS4AAAAxf5/hCSYAAAAxf5/RCR4xf5/RCRYxf5/RCQ4xf5/RCQY8w9/RCQITIkcJEiBxDgBAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sX0R8lIg8QIXcM="
+.base64 "SIPECA=="
+call {vg_clear_all_evex_384}
+.base64 "icDF9EfJSIPECF3D"
 .p2align 6"#,
         vg_mldsa87_sign_message_deterministic_body_avx512 = sym super::mldsa87::vg_mldsa87_sign_message_deterministic_body_avx512::vg_mldsa87_sign_message_deterministic_body_avx512,
+        vg_clear_all_evex_384 = sym super::mldsa44::vg_clear_all_evex_384::vg_clear_all_evex_384,
     )
 }
 
 /// The CPU features `vg_mldsa87_sign_message_prepared_deterministic_matrix_avx512` requires (`Artifact.features`).
-pub const VG_MLDSA87_SIGN_MESSAGE_PREPARED_DETERMINISTIC_MATRIX_AVX512_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX512VL | verified_garbage_cpu::feature::AVX512BW);
+pub const VG_MLDSA87_SIGN_MESSAGE_PREPARED_DETERMINISTIC_MATRIX_AVX512_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX512VL | verified_garbage_cpu::feature::AVX512BW);
 
 /// ML-DSA-87 deterministic signing with a private matrix key: `vg_mldsa87_sign_message_deterministic` (with its results and leakage, and the flag's) of the private key that `*sk` begins with.
 ///
@@ -1297,25 +1318,24 @@ pub const VG_MLDSA87_SIGN_MESSAGE_PREPARED_DETERMINISTIC_MATRIX_AVX512_FEATURES:
 /// * `*sk` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` is working space: what it holds on return depends only on public values and on what it held on entry, so it holds no intermediate value of signing that the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the return address on the stack or the 336 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
-/// * The CPU must support the `avx`, `avx512f`, `avx2`, `avx512vl` and `avx512bw` target features.
+/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the return address on the stack or the 400 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `avx512f`, `avx`, `avx2`, `avx512vl` and `avx512bw` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa87_sign_message_prepared_deterministic_matrix_avx512(sk: *const [u64; 8808], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 4627], scratch: *mut [u64; 7296]) -> u32 {
     core::arch::naked_asm!(
         r#".base64 "VUiJ5UiD7Aj2BCQASIPsCPYEJABIi0QkIEiJBCQ="
 call {vg_mldsa87_sign_message_prepared_deterministic_matrix_body_avx512}
-.base64 "SIPECMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiB7DgBAAD2BCQAuQABAAA="
-20:
-.base64 "xf5/RAwYxf5/RAz4xf5/RAzYxf5/RAy4g8GA"
-jne 20b
-.base64 "xf5/RCQY8w9/RCQITIkcJEiBxDgBAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sX0R8lIg8QIXcM="
+.base64 "SIPECA=="
+call {vg_clear_all_evex_384}
+.base64 "icDF9EfJSIPECF3D"
 .p2align 6"#,
         vg_mldsa87_sign_message_prepared_deterministic_matrix_body_avx512 = sym super::mldsa87::vg_mldsa87_sign_message_prepared_deterministic_matrix_body_avx512::vg_mldsa87_sign_message_prepared_deterministic_matrix_body_avx512,
+        vg_clear_all_evex_384 = sym super::mldsa44::vg_clear_all_evex_384::vg_clear_all_evex_384,
     )
 }
 
 /// The CPU features `vg_mldsa87_sign_message_deterministic_avx2` requires (`Artifact.features`).
-pub const VG_MLDSA87_SIGN_MESSAGE_DETERMINISTIC_AVX2_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::BMI2 | verified_garbage_cpu::feature::BMI1 | verified_garbage_cpu::feature::AVX2);
+pub const VG_MLDSA87_SIGN_MESSAGE_DETERMINISTIC_AVX2_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::BMI2 | verified_garbage_cpu::feature::BMI1 | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX);
 
 /// ML-DSA-87 deterministic signing, the deterministic variant of `ML-DSA.Sign(sk, M, ctx)` (FIPS 204 Algorithm 2) with `rnd ← {0}^32` (line 5): with the private key `*sk`, the `msg_len` bytes of the message at `msg` and the `ctx_len` bytes of the context string at `ctx`, writes the signature of the formatted message `M′ = 0 ‖ ctx_len ‖ ctx ‖ M` (line 10), `ML-DSA.Sign_internal(sk, M′, {0}^32)` (Algorithm 7), to `*sig`: what `vg_mldsa87_sign_message` writes with `*rnd` 32 zero bytes. Returns 1 on success. Returns 0 if a loop reaches its bound, which is at least the limit of FIPS 204 Appendix C, Table 3 (this happens with probability about 2^-256 or less): the outputs are then unspecified, and the caller must destroy them and treat the operation as failed. Returns 2 if `ctx_len` is greater than 255 (FIPS 204 returns the error indication `⊥`): `*sig` is then unchanged.
 ///
@@ -1333,25 +1353,24 @@ pub const VG_MLDSA87_SIGN_MESSAGE_DETERMINISTIC_AVX2_FEATURES: verified_garbage_
 /// * `sk` must have been written by `vg_mldsa87_keygen`.
 /// * `scratch` is working space: what it holds on return depends only on public values and on what it held on entry, so it holds no intermediate value of signing that the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the return address on the stack or the 336 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
-/// * The CPU must support the `avx`, `bmi2`, `bmi1` and `avx2` target features.
+/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the return address on the stack or the 400 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `bmi2`, `bmi1`, `avx2` and `avx` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa87_sign_message_deterministic_avx2(sk: *const [u8; 4896], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 4627], scratch: *mut [u64; 15360]) -> u32 {
     core::arch::naked_asm!(
         r#".base64 "VUiJ5UiD7Aj2BCQASIPsCPYEJABIi0QkIEiJBCQ="
 call {vg_mldsa87_sign_message_deterministic_body_avx2}
-.base64 "SIPECMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiB7DgBAAD2BCQAuQABAAA="
-20:
-.base64 "xf5/RAwYxf5/RAz4xf5/RAzYxf5/RAy4g8GA"
-jne 20b
-.base64 "xf5/RCQY8w9/RCQITIkcJEiBxDgBAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
+.base64 "SIPECA=="
+call {vg_clear_all_avx_384}
+.base64 "icBIg8QIXcM="
 .p2align 6"#,
         vg_mldsa87_sign_message_deterministic_body_avx2 = sym super::mldsa87::vg_mldsa87_sign_message_deterministic_body_avx2::vg_mldsa87_sign_message_deterministic_body_avx2,
+        vg_clear_all_avx_384 = sym super::mldsa44::vg_clear_all_avx_384::vg_clear_all_avx_384,
     )
 }
 
 /// The CPU features `vg_mldsa87_sign_message_prepared_deterministic_matrix_avx2` requires (`Artifact.features`).
-pub const VG_MLDSA87_SIGN_MESSAGE_PREPARED_DETERMINISTIC_MATRIX_AVX2_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::BMI2 | verified_garbage_cpu::feature::BMI1 | verified_garbage_cpu::feature::AVX2);
+pub const VG_MLDSA87_SIGN_MESSAGE_PREPARED_DETERMINISTIC_MATRIX_AVX2_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::BMI2 | verified_garbage_cpu::feature::BMI1 | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX);
 
 /// ML-DSA-87 deterministic signing with a private matrix key: `vg_mldsa87_sign_message_deterministic` (with its results and leakage, and the flag's) of the private key that `*sk` begins with.
 ///
@@ -1370,20 +1389,19 @@ pub const VG_MLDSA87_SIGN_MESSAGE_PREPARED_DETERMINISTIC_MATRIX_AVX2_FEATURES: v
 /// * `*sk` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` is working space: what it holds on return depends only on public values and on what it held on entry, so it holds no intermediate value of signing that the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the return address on the stack or the 336 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
-/// * The CPU must support the `avx`, `bmi2`, `bmi1` and `avx2` target features.
+/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the return address on the stack or the 400 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `bmi2`, `bmi1`, `avx2` and `avx` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa87_sign_message_prepared_deterministic_matrix_avx2(sk: *const [u64; 8808], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 4627], scratch: *mut [u64; 7296]) -> u32 {
     core::arch::naked_asm!(
         r#".base64 "VUiJ5UiD7Aj2BCQASIPsCPYEJABIi0QkIEiJBCQ="
 call {vg_mldsa87_sign_message_prepared_deterministic_matrix_body_avx2}
-.base64 "SIPECMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiB7DgBAAD2BCQAuQABAAA="
-20:
-.base64 "xf5/RAwYxf5/RAz4xf5/RAzYxf5/RAy4g8GA"
-jne 20b
-.base64 "xf5/RCQY8w9/RCQITIkcJEiBxDgBAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
+.base64 "SIPECA=="
+call {vg_clear_all_avx_384}
+.base64 "icBIg8QIXcM="
 .p2align 6"#,
         vg_mldsa87_sign_message_prepared_deterministic_matrix_body_avx2 = sym super::mldsa87::vg_mldsa87_sign_message_prepared_deterministic_matrix_body_avx2::vg_mldsa87_sign_message_prepared_deterministic_matrix_body_avx2,
+        vg_clear_all_avx_384 = sym super::mldsa44::vg_clear_all_avx_384::vg_clear_all_avx_384,
     )
 }
 
@@ -1403,19 +1421,18 @@ jne 20b
 /// * `sk` must have been written by `vg_mldsa87_keygen`.
 /// * `scratch` is working space: what it holds on return depends only on public values and on what it held on entry, so it holds no intermediate value of signing that the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the return address on the stack or the 336 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the return address on the stack or the 400 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa87_sign_message_deterministic(sk: *const [u8; 4896], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 4627], scratch: *mut [u64; 15360]) -> u32 {
     core::arch::naked_asm!(
         r#".base64 "VUiJ5UiD7Aj2BCQASIPsCPYEJABIi0QkIEiJBCQ="
 call {vg_mldsa87_sign_message_deterministic_body}
-.base64 "SIPECGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7DgBAAD2BCQAuQABAAA="
-20:
-.base64 "8w9/RAwo8w9/RAwY8w9/RAwI8w9/RAz4g+lA"
-jne 20b
-.base64 "8w9/RCQo8w9/RCQY8w9/RCQITIkcJEiBxDgBAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
+.base64 "SIPECA=="
+call {vg_clear_all_sse_384}
+.base64 "icBIg8QIXcM="
 .p2align 6"#,
         vg_mldsa87_sign_message_deterministic_body = sym super::mldsa87::vg_mldsa87_sign_message_deterministic_body::vg_mldsa87_sign_message_deterministic_body,
+        vg_clear_all_sse_384 = sym super::mldsa44::vg_clear_all_sse_384::vg_clear_all_sse_384,
     )
 }
 
@@ -1436,24 +1453,23 @@ jne 20b
 /// * `*sk` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` is working space: what it holds on return depends only on public values and on what it held on entry, so it holds no intermediate value of signing that the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the return address on the stack or the 336 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the return address on the stack or the 400 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa87_sign_message_prepared_deterministic_matrix(sk: *const [u64; 8808], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 4627], scratch: *mut [u64; 7296]) -> u32 {
     core::arch::naked_asm!(
         r#".base64 "VUiJ5UiD7Aj2BCQASIPsCPYEJABIi0QkIEiJBCQ="
 call {vg_mldsa87_sign_message_prepared_deterministic_matrix_body}
-.base64 "SIPECGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7DgBAAD2BCQAuQABAAA="
-20:
-.base64 "8w9/RAwo8w9/RAwY8w9/RAwI8w9/RAz4g+lA"
-jne 20b
-.base64 "8w9/RCQo8w9/RCQY8w9/RCQITIkcJEiBxDgBAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
+.base64 "SIPECA=="
+call {vg_clear_all_sse_384}
+.base64 "icBIg8QIXcM="
 .p2align 6"#,
         vg_mldsa87_sign_message_prepared_deterministic_matrix_body = sym super::mldsa87::vg_mldsa87_sign_message_prepared_deterministic_matrix_body::vg_mldsa87_sign_message_prepared_deterministic_matrix_body,
+        vg_clear_all_sse_384 = sym super::mldsa44::vg_clear_all_sse_384::vg_clear_all_sse_384,
     )
 }
 
 /// The CPU features `vg_mldsa87_verify_avx512_lines` requires (`Artifact.features`).
-pub const VG_MLDSA87_VERIFY_AVX512_LINES_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX512BW | verified_garbage_cpu::feature::AVX512VL);
+pub const VG_MLDSA87_VERIFY_AVX512_LINES_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX512BW | verified_garbage_cpu::feature::AVX512VL);
 
 /// ML-DSA-87 verification of a signature of a message representative, `ML-DSA.Verify_internal(pk, M′, σ)` (FIPS 204 Algorithm 8) with `μ` computed by the caller: with the public key `*pk`, the 64-byte message representative `μ = H(H(pk, 64) ‖ M′, 64)` at `mu` and the signature `*sig`, returns 1 if the signature is valid, and 0 if it is not or if a loop reaches its bound, which is at least the limit of FIPS 204 Appendix C, Table 3 (this happens with probability about 2^-256 or less).
 ///
@@ -1469,8 +1485,8 @@ pub const VG_MLDSA87_VERIFY_AVX512_LINES_FEATURES: verified_garbage_cpu::Feature
 /// * `scratch` must be valid for reads and writes of 53248 bytes.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` must not overlap `pk`, `mu` or `sig` (distinct Rust objects never do).
-/// * None of `pk`, `mu`, `sig` and `scratch` may overlap the return address on the stack or the 264 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
-/// * The CPU must support the `avx`, `avx512f`, `avx2`, `avx512bw` and `avx512vl` target features.
+/// * None of `pk`, `mu`, `sig` and `scratch` may overlap the return address on the stack or the 400 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `avx512f`, `avx`, `avx2`, `avx512bw` and `avx512vl` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa87_verify_avx512_lines(pk: *const [u8; 2592], mu: *const [u8; 64], sig: *const [u8; 4627], scratch: *mut [u64; 6656]) -> u32 {
     core::arch::naked_asm!(
@@ -1503,11 +1519,11 @@ lea rax, [rip + {vg_mldsa_sample_in_ball_avx512_lines}]
 .base64 "SImEJLgAAAA="
 call {vg_mldsa87_verify_shared}
 .base64 "SIHEyAAAAA=="
-call {vg_clear_vector_evex}
-.base64 "RTHbSIPsCPYEJABMiRwkSIHs8AAAAPYEJADF/n+EJNAAAADF/n+EJLAAAADF/n+EJJAAAADF/n9EJHDF/n9EJFDF/n9EJDDF/n9EJBDzD38EJEiBxPAAAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sX0R8nF7EfSxeRH28XcR+TF1EftSIPECF3D"
+call {vg_clear_all_evex_384}
+.base64 "icDF9EfJxexH0sXkR9vF3EfkxdRH7UiDxAhdww=="
 .p2align 6"#,
         vg_mldsa87_verify_shared = sym super::mldsa87::vg_mldsa87_verify_shared::vg_mldsa87_verify_shared,
-        vg_clear_vector_evex = sym super::mldsa44::vg_clear_vector_evex::vg_clear_vector_evex,
+        vg_clear_all_evex_384 = sym super::mldsa44::vg_clear_all_evex_384::vg_clear_all_evex_384,
         vg_mldsa_ntt_avx512 = sym super::mldsa44::vg_mldsa_ntt_avx512::vg_mldsa_ntt_avx512,
         vg_mldsa_montgomery_inv_ntt_avx512 = sym super::mldsa44::vg_mldsa_montgomery_inv_ntt_avx512::vg_mldsa_montgomery_inv_ntt_avx512,
         vg_mldsa_dot8_avx512 = sym super::mldsa87::vg_mldsa_dot8_avx512::vg_mldsa_dot8_avx512,
@@ -1525,7 +1541,7 @@ call {vg_clear_vector_evex}
 }
 
 /// The CPU features `vg_mldsa87_verify_prepared_matrix_avx512_lines` requires (`Artifact.features`).
-pub const VG_MLDSA87_VERIFY_PREPARED_MATRIX_AVX512_LINES_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX512BW | verified_garbage_cpu::feature::AVX512VL);
+pub const VG_MLDSA87_VERIFY_PREPARED_MATRIX_AVX512_LINES_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX512BW | verified_garbage_cpu::feature::AVX512VL);
 
 /// ML-DSA-87 verification of an external 64-byte message representative `*mu` with a public matrix key: `vg_mldsa87_verify` (with its results and leakage, and the flag's) of the public key that `*pk` begins with.
 ///
@@ -1542,8 +1558,8 @@ pub const VG_MLDSA87_VERIFY_PREPARED_MATRIX_AVX512_LINES_FEATURES: verified_garb
 /// * `pk` must have been written by `vg_mldsa87_prepare_verifying_key_matrix`, and not changed since.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` must not overlap `pk`, `mu` or `sig` (distinct Rust objects never do).
-/// * None of `pk`, `mu`, `sig` and `scratch` may overlap the return address on the stack or the 264 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
-/// * The CPU must support the `avx`, `avx512f`, `avx2`, `avx512bw` and `avx512vl` target features.
+/// * None of `pk`, `mu`, `sig` and `scratch` may overlap the return address on the stack or the 400 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `avx512f`, `avx`, `avx2`, `avx512bw` and `avx512vl` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa87_verify_prepared_matrix_avx512_lines(pk: *const [u64; 8520], mu: *const [u8; 64], sig: *const [u8; 4627], scratch: *mut [u64; 3456]) -> u32 {
     core::arch::naked_asm!(
@@ -1576,11 +1592,11 @@ lea rax, [rip + {vg_mldsa_sample_in_ball_avx512_lines}]
 .base64 "SImEJLgAAAA="
 call {vg_mldsa87_verify_prepared_matrix_shared}
 .base64 "SIHEyAAAAA=="
-call {vg_clear_vector_evex}
-.base64 "RTHbSIPsCPYEJABMiRwkSIHs8AAAAPYEJADF/n+EJNAAAADF/n+EJLAAAADF/n+EJJAAAADF/n9EJHDF/n9EJFDF/n9EJDDF/n9EJBDzD38EJEiBxPAAAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sX0R8nF7EfSxeRH28XcR+TF1EftSIPECF3D"
+call {vg_clear_all_evex_384}
+.base64 "icDF9EfJxexH0sXkR9vF3EfkxdRH7UiDxAhdww=="
 .p2align 6"#,
         vg_mldsa87_verify_prepared_matrix_shared = sym super::mldsa87::vg_mldsa87_verify_prepared_matrix_shared::vg_mldsa87_verify_prepared_matrix_shared,
-        vg_clear_vector_evex = sym super::mldsa44::vg_clear_vector_evex::vg_clear_vector_evex,
+        vg_clear_all_evex_384 = sym super::mldsa44::vg_clear_all_evex_384::vg_clear_all_evex_384,
         vg_mldsa_ntt_avx512 = sym super::mldsa44::vg_mldsa_ntt_avx512::vg_mldsa_ntt_avx512,
         vg_mldsa_montgomery_inv_ntt_avx512 = sym super::mldsa44::vg_mldsa_montgomery_inv_ntt_avx512::vg_mldsa_montgomery_inv_ntt_avx512,
         vg_mldsa_dot8_avx512 = sym super::mldsa87::vg_mldsa_dot8_avx512::vg_mldsa_dot8_avx512,
@@ -1598,7 +1614,7 @@ call {vg_clear_vector_evex}
 }
 
 /// The CPU features `vg_mldsa87_verify_avx512` requires (`Artifact.features`).
-pub const VG_MLDSA87_VERIFY_AVX512_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX512BW | verified_garbage_cpu::feature::AVX512VL);
+pub const VG_MLDSA87_VERIFY_AVX512_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX512BW | verified_garbage_cpu::feature::AVX512VL);
 
 /// ML-DSA-87 verification of a signature of a message representative, `ML-DSA.Verify_internal(pk, M′, σ)` (FIPS 204 Algorithm 8) with `μ` computed by the caller: with the public key `*pk`, the 64-byte message representative `μ = H(H(pk, 64) ‖ M′, 64)` at `mu` and the signature `*sig`, returns 1 if the signature is valid, and 0 if it is not or if a loop reaches its bound, which is at least the limit of FIPS 204 Appendix C, Table 3 (this happens with probability about 2^-256 or less).
 ///
@@ -1614,8 +1630,8 @@ pub const VG_MLDSA87_VERIFY_AVX512_FEATURES: verified_garbage_cpu::Features = ve
 /// * `scratch` must be valid for reads and writes of 53248 bytes.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` must not overlap `pk`, `mu` or `sig` (distinct Rust objects never do).
-/// * None of `pk`, `mu`, `sig` and `scratch` may overlap the return address on the stack or the 264 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
-/// * The CPU must support the `avx`, `avx512f`, `avx2`, `avx512bw` and `avx512vl` target features.
+/// * None of `pk`, `mu`, `sig` and `scratch` may overlap the return address on the stack or the 400 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `avx512f`, `avx`, `avx2`, `avx512bw` and `avx512vl` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa87_verify_avx512(pk: *const [u8; 2592], mu: *const [u8; 64], sig: *const [u8; 4627], scratch: *mut [u64; 6656]) -> u32 {
     core::arch::naked_asm!(
@@ -1648,11 +1664,11 @@ lea rax, [rip + {vg_mldsa_sample_in_ball_avx512}]
 .base64 "SImEJLgAAAA="
 call {vg_mldsa87_verify_shared}
 .base64 "SIHEyAAAAA=="
-call {vg_clear_vector_evex}
-.base64 "RTHbSIPsCPYEJABMiRwkSIHs8AAAAPYEJADF/n+EJNAAAADF/n+EJLAAAADF/n+EJJAAAADF/n9EJHDF/n9EJFDF/n9EJDDF/n9EJBDzD38EJEiBxPAAAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sX0R8lIg8QIXcM="
+call {vg_clear_all_evex_384}
+.base64 "icDF9EfJSIPECF3D"
 .p2align 6"#,
         vg_mldsa87_verify_shared = sym super::mldsa87::vg_mldsa87_verify_shared::vg_mldsa87_verify_shared,
-        vg_clear_vector_evex = sym super::mldsa44::vg_clear_vector_evex::vg_clear_vector_evex,
+        vg_clear_all_evex_384 = sym super::mldsa44::vg_clear_all_evex_384::vg_clear_all_evex_384,
         vg_mldsa_ntt_avx512 = sym super::mldsa44::vg_mldsa_ntt_avx512::vg_mldsa_ntt_avx512,
         vg_mldsa_montgomery_inv_ntt_avx512 = sym super::mldsa44::vg_mldsa_montgomery_inv_ntt_avx512::vg_mldsa_montgomery_inv_ntt_avx512,
         vg_mldsa_dot8_avx512 = sym super::mldsa87::vg_mldsa_dot8_avx512::vg_mldsa_dot8_avx512,
@@ -1670,7 +1686,7 @@ call {vg_clear_vector_evex}
 }
 
 /// The CPU features `vg_mldsa87_verify_prepared_matrix_avx512` requires (`Artifact.features`).
-pub const VG_MLDSA87_VERIFY_PREPARED_MATRIX_AVX512_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX512BW | verified_garbage_cpu::feature::AVX512VL);
+pub const VG_MLDSA87_VERIFY_PREPARED_MATRIX_AVX512_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX512BW | verified_garbage_cpu::feature::AVX512VL);
 
 /// ML-DSA-87 verification of an external 64-byte message representative `*mu` with a public matrix key: `vg_mldsa87_verify` (with its results and leakage, and the flag's) of the public key that `*pk` begins with.
 ///
@@ -1687,8 +1703,8 @@ pub const VG_MLDSA87_VERIFY_PREPARED_MATRIX_AVX512_FEATURES: verified_garbage_cp
 /// * `pk` must have been written by `vg_mldsa87_prepare_verifying_key_matrix`, and not changed since.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` must not overlap `pk`, `mu` or `sig` (distinct Rust objects never do).
-/// * None of `pk`, `mu`, `sig` and `scratch` may overlap the return address on the stack or the 264 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
-/// * The CPU must support the `avx`, `avx512f`, `avx2`, `avx512bw` and `avx512vl` target features.
+/// * None of `pk`, `mu`, `sig` and `scratch` may overlap the return address on the stack or the 400 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `avx512f`, `avx`, `avx2`, `avx512bw` and `avx512vl` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa87_verify_prepared_matrix_avx512(pk: *const [u64; 8520], mu: *const [u8; 64], sig: *const [u8; 4627], scratch: *mut [u64; 3456]) -> u32 {
     core::arch::naked_asm!(
@@ -1721,11 +1737,11 @@ lea rax, [rip + {vg_mldsa_sample_in_ball_avx512}]
 .base64 "SImEJLgAAAA="
 call {vg_mldsa87_verify_prepared_matrix_shared}
 .base64 "SIHEyAAAAA=="
-call {vg_clear_vector_evex}
-.base64 "RTHbSIPsCPYEJABMiRwkSIHs8AAAAPYEJADF/n+EJNAAAADF/n+EJLAAAADF/n+EJJAAAADF/n9EJHDF/n9EJFDF/n9EJDDF/n9EJBDzD38EJEiBxPAAAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sX0R8lIg8QIXcM="
+call {vg_clear_all_evex_384}
+.base64 "icDF9EfJSIPECF3D"
 .p2align 6"#,
         vg_mldsa87_verify_prepared_matrix_shared = sym super::mldsa87::vg_mldsa87_verify_prepared_matrix_shared::vg_mldsa87_verify_prepared_matrix_shared,
-        vg_clear_vector_evex = sym super::mldsa44::vg_clear_vector_evex::vg_clear_vector_evex,
+        vg_clear_all_evex_384 = sym super::mldsa44::vg_clear_all_evex_384::vg_clear_all_evex_384,
         vg_mldsa_ntt_avx512 = sym super::mldsa44::vg_mldsa_ntt_avx512::vg_mldsa_ntt_avx512,
         vg_mldsa_montgomery_inv_ntt_avx512 = sym super::mldsa44::vg_mldsa_montgomery_inv_ntt_avx512::vg_mldsa_montgomery_inv_ntt_avx512,
         vg_mldsa_dot8_avx512 = sym super::mldsa87::vg_mldsa_dot8_avx512::vg_mldsa_dot8_avx512,
@@ -1759,7 +1775,7 @@ pub const VG_MLDSA87_VERIFY_AVX2_FEATURES: verified_garbage_cpu::Features = veri
 /// * `scratch` must be valid for reads and writes of 53248 bytes.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` must not overlap `pk`, `mu` or `sig` (distinct Rust objects never do).
-/// * None of `pk`, `mu`, `sig` and `scratch` may overlap the return address on the stack or the 264 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `pk`, `mu`, `sig` and `scratch` may overlap the return address on the stack or the 400 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx2`, `bmi2` and `bmi1` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa87_verify_avx2(pk: *const [u8; 2592], mu: *const [u8; 64], sig: *const [u8; 4627], scratch: *mut [u64; 6656]) -> u32 {
@@ -1793,11 +1809,11 @@ lea rax, [rip + {vg_mldsa_sample_in_ball_bmi2}]
 .base64 "SImEJLgAAAA="
 call {vg_mldsa87_verify_shared}
 .base64 "SIHEyAAAAA=="
-call {vg_clear_vector_avx}
-.base64 "RTHbSIPsCPYEJABMiRwkSIHs8AAAAPYEJADF/n+EJNAAAADF/n+EJLAAAADF/n+EJJAAAADF/n9EJHDF/n9EJFDF/n9EJDDF/n9EJBDzD38EJEiBxPAAAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
+call {vg_clear_all_avx_384}
+.base64 "icBIg8QIXcM="
 .p2align 6"#,
         vg_mldsa87_verify_shared = sym super::mldsa87::vg_mldsa87_verify_shared::vg_mldsa87_verify_shared,
-        vg_clear_vector_avx = sym super::mldsa44::vg_clear_vector_avx::vg_clear_vector_avx,
+        vg_clear_all_avx_384 = sym super::mldsa44::vg_clear_all_avx_384::vg_clear_all_avx_384,
         vg_mldsa_ntt_avx2 = sym super::mldsa44::vg_mldsa_ntt_avx2::vg_mldsa_ntt_avx2,
         vg_mldsa_montgomery_inv_ntt_avx2 = sym super::mldsa44::vg_mldsa_montgomery_inv_ntt_avx2::vg_mldsa_montgomery_inv_ntt_avx2,
         vg_mldsa_dot8_avx2 = sym super::mldsa87::vg_mldsa_dot8_avx2::vg_mldsa_dot8_avx2,
@@ -1832,7 +1848,7 @@ pub const VG_MLDSA87_VERIFY_PREPARED_MATRIX_AVX2_FEATURES: verified_garbage_cpu:
 /// * `pk` must have been written by `vg_mldsa87_prepare_verifying_key_matrix`, and not changed since.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` must not overlap `pk`, `mu` or `sig` (distinct Rust objects never do).
-/// * None of `pk`, `mu`, `sig` and `scratch` may overlap the return address on the stack or the 264 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `pk`, `mu`, `sig` and `scratch` may overlap the return address on the stack or the 400 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx2`, `bmi2` and `bmi1` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa87_verify_prepared_matrix_avx2(pk: *const [u64; 8520], mu: *const [u8; 64], sig: *const [u8; 4627], scratch: *mut [u64; 3456]) -> u32 {
@@ -1866,11 +1882,11 @@ lea rax, [rip + {vg_mldsa_sample_in_ball_bmi2}]
 .base64 "SImEJLgAAAA="
 call {vg_mldsa87_verify_prepared_matrix_shared}
 .base64 "SIHEyAAAAA=="
-call {vg_clear_vector_avx}
-.base64 "RTHbSIPsCPYEJABMiRwkSIHs8AAAAPYEJADF/n+EJNAAAADF/n+EJLAAAADF/n+EJJAAAADF/n9EJHDF/n9EJFDF/n9EJDDF/n9EJBDzD38EJEiBxPAAAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
+call {vg_clear_all_avx_384}
+.base64 "icBIg8QIXcM="
 .p2align 6"#,
         vg_mldsa87_verify_prepared_matrix_shared = sym super::mldsa87::vg_mldsa87_verify_prepared_matrix_shared::vg_mldsa87_verify_prepared_matrix_shared,
-        vg_clear_vector_avx = sym super::mldsa44::vg_clear_vector_avx::vg_clear_vector_avx,
+        vg_clear_all_avx_384 = sym super::mldsa44::vg_clear_all_avx_384::vg_clear_all_avx_384,
         vg_mldsa_ntt_avx2 = sym super::mldsa44::vg_mldsa_ntt_avx2::vg_mldsa_ntt_avx2,
         vg_mldsa_montgomery_inv_ntt_avx2 = sym super::mldsa44::vg_mldsa_montgomery_inv_ntt_avx2::vg_mldsa_montgomery_inv_ntt_avx2,
         vg_mldsa_dot8_avx2 = sym super::mldsa87::vg_mldsa_dot8_avx2::vg_mldsa_dot8_avx2,
@@ -1901,7 +1917,7 @@ call {vg_clear_vector_avx}
 /// * `scratch` must be valid for reads and writes of 53248 bytes.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` must not overlap `pk`, `mu` or `sig` (distinct Rust objects never do).
-/// * None of `pk`, `mu`, `sig` and `scratch` may overlap the return address on the stack or the 264 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `pk`, `mu`, `sig` and `scratch` may overlap the return address on the stack or the 400 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa87_verify(pk: *const [u8; 2592], mu: *const [u8; 64], sig: *const [u8; 4627], scratch: *mut [u64; 6656]) -> u32 {
     core::arch::naked_asm!(
@@ -1934,11 +1950,11 @@ lea rax, [rip + {vg_mldsa_sample_in_ball}]
 .base64 "SImEJLgAAAA="
 call {vg_mldsa87_verify_shared}
 .base64 "SIHEyAAAAA=="
-call {vg_clear_vector_sse}
-.base64 "RTHbSIPsCPYEJABMiRwkSIHs8AAAAPYEJADzD3+EJOAAAADzD3+EJNAAAADzD3+EJMAAAADzD3+EJLAAAADzD3+EJKAAAADzD3+EJJAAAADzD3+EJIAAAADzD39EJHDzD39EJGDzD39EJFDzD39EJEDzD39EJDDzD39EJCDzD39EJBDzD38EJEiBxPAAAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
+call {vg_clear_all_sse_384}
+.base64 "icBIg8QIXcM="
 .p2align 6"#,
         vg_mldsa87_verify_shared = sym super::mldsa87::vg_mldsa87_verify_shared::vg_mldsa87_verify_shared,
-        vg_clear_vector_sse = sym super::mldsa44::vg_clear_vector_sse::vg_clear_vector_sse,
+        vg_clear_all_sse_384 = sym super::mldsa44::vg_clear_all_sse_384::vg_clear_all_sse_384,
         vg_mldsa_ntt = sym super::mldsa44::vg_mldsa_ntt::vg_mldsa_ntt,
         vg_mldsa_inv_ntt = sym super::mldsa44::vg_mldsa_inv_ntt::vg_mldsa_inv_ntt,
         vg_mldsa_dot8 = sym super::mldsa87::vg_mldsa_dot8::vg_mldsa_dot8,
@@ -1970,7 +1986,7 @@ call {vg_clear_vector_sse}
 /// * `pk` must have been written by `vg_mldsa87_prepare_verifying_key_matrix`, and not changed since.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` must not overlap `pk`, `mu` or `sig` (distinct Rust objects never do).
-/// * None of `pk`, `mu`, `sig` and `scratch` may overlap the return address on the stack or the 264 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `pk`, `mu`, `sig` and `scratch` may overlap the return address on the stack or the 400 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa87_verify_prepared_matrix(pk: *const [u64; 8520], mu: *const [u8; 64], sig: *const [u8; 4627], scratch: *mut [u64; 3456]) -> u32 {
     core::arch::naked_asm!(
@@ -2003,11 +2019,11 @@ lea rax, [rip + {vg_mldsa_sample_in_ball}]
 .base64 "SImEJLgAAAA="
 call {vg_mldsa87_verify_prepared_matrix_shared}
 .base64 "SIHEyAAAAA=="
-call {vg_clear_vector_sse}
-.base64 "RTHbSIPsCPYEJABMiRwkSIHs8AAAAPYEJADzD3+EJOAAAADzD3+EJNAAAADzD3+EJMAAAADzD3+EJLAAAADzD3+EJKAAAADzD3+EJJAAAADzD3+EJIAAAADzD39EJHDzD39EJGDzD39EJFDzD39EJEDzD39EJDDzD39EJCDzD39EJBDzD38EJEiBxPAAAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
+call {vg_clear_all_sse_384}
+.base64 "icBIg8QIXcM="
 .p2align 6"#,
         vg_mldsa87_verify_prepared_matrix_shared = sym super::mldsa87::vg_mldsa87_verify_prepared_matrix_shared::vg_mldsa87_verify_prepared_matrix_shared,
-        vg_clear_vector_sse = sym super::mldsa44::vg_clear_vector_sse::vg_clear_vector_sse,
+        vg_clear_all_sse_384 = sym super::mldsa44::vg_clear_all_sse_384::vg_clear_all_sse_384,
         vg_mldsa_ntt = sym super::mldsa44::vg_mldsa_ntt::vg_mldsa_ntt,
         vg_mldsa_inv_ntt = sym super::mldsa44::vg_mldsa_inv_ntt::vg_mldsa_inv_ntt,
         vg_mldsa_dot8 = sym super::mldsa87::vg_mldsa_dot8::vg_mldsa_dot8,
@@ -2025,7 +2041,7 @@ call {vg_clear_vector_sse}
 }
 
 /// The CPU features `vg_mldsa87_verify_message_cached_avx512_lines` requires (`Artifact.features`).
-pub const VG_MLDSA87_VERIFY_MESSAGE_CACHED_AVX512_LINES_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX512BW | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX512VL);
+pub const VG_MLDSA87_VERIFY_MESSAGE_CACHED_AVX512_LINES_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX512BW | verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX512VL);
 
 /// ML-DSA-87 message verification with a cached public-key digest. Returns 1 for a valid signature, 0 for an invalid signature or exhausted sampling bound, and 2 if the context exceeds 255 bytes. It is `ML-DSA.Verify(pk, M, σ, ctx)` (FIPS 204 Algorithm 3) with `H(pk, 64)` read from `*tr`: with the public key `*pk`, the `msg_len` bytes of the message at `msg`, the `ctx_len` bytes of the context string at `ctx` and the signature `*sig`, it formats the message `M′ = 0 ‖ ctx_len ‖ ctx ‖ M` (line 5), computes `μ = H(tr ‖ M′, 64)`, and verifies `*sig` on `μ` with `*pk`, `ML-DSA.Verify_internal(pk, M′, σ)` (Algorithm 8).
 ///
@@ -2045,7 +2061,7 @@ pub const VG_MLDSA87_VERIFY_MESSAGE_CACHED_AVX512_LINES_FEATURES: verified_garba
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` must not overlap `pk`, `msg`, `ctx`, `sig`, `tr` or the arguments on the stack (distinct Rust objects never do).
 /// * None of `pk`, `msg`, `ctx`, `sig`, `scratch` and `tr` may overlap the return address on the stack or the 400 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
-/// * The CPU must support the `avx`, `avx512f`, `avx512bw`, `avx2` and `avx512vl` target features.
+/// * The CPU must support the `avx512f`, `avx512bw`, `avx`, `avx2` and `avx512vl` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa87_verify_message_cached_avx512_lines(pk: *const [u8; 2592], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 4627], scratch: *mut [u64; 6784], tr: *const [u8; 64]) -> u32 {
     core::arch::naked_asm!(
@@ -2078,11 +2094,11 @@ lea rax, [rip + {vg_mldsa_sample_in_ball_avx512_lines}]
 .base64 "SIlEJHA="
 call {vg_mldsa87_verify_message_cached_shared}
 .base64 "SIHEiAAAAA=="
-call {vg_clear_vector_evex}
-.base64 "RTHbSIPsCPYEJABMiRwkSIHseAEAAPYEJADF/n+EJFgBAADF/n+EJDgBAADF/n+EJBgBAADF/n+EJPgAAADF/n+EJNgAAADF/n+EJLgAAADF/n+EJJgAAADF/n9EJHjF/n9EJFjF/n9EJDjF/n9EJBjzD39EJAhMiRwkSIHEeAEAAEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSxfRHycXsR9LF5EfbxdxH5MXUR+1Ig8QIXcM="
+call {vg_clear_all_evex_384}
+.base64 "icDF9EfJxexH0sXkR9vF3EfkxdRH7UiDxAhdww=="
 .p2align 6"#,
         vg_mldsa87_verify_message_cached_shared = sym super::mldsa87::vg_mldsa87_verify_message_cached_shared::vg_mldsa87_verify_message_cached_shared,
-        vg_clear_vector_evex = sym super::mldsa44::vg_clear_vector_evex::vg_clear_vector_evex,
+        vg_clear_all_evex_384 = sym super::mldsa44::vg_clear_all_evex_384::vg_clear_all_evex_384,
         vg_mldsa_ntt_avx512 = sym super::mldsa44::vg_mldsa_ntt_avx512::vg_mldsa_ntt_avx512,
         vg_mldsa_montgomery_inv_ntt_avx512 = sym super::mldsa44::vg_mldsa_montgomery_inv_ntt_avx512::vg_mldsa_montgomery_inv_ntt_avx512,
         vg_mldsa_dot8_avx512 = sym super::mldsa87::vg_mldsa_dot8_avx512::vg_mldsa_dot8_avx512,
@@ -2100,7 +2116,7 @@ call {vg_clear_vector_evex}
 }
 
 /// The CPU features `vg_mldsa87_verify_message_prepared_matrix_avx512_lines` requires (`Artifact.features`).
-pub const VG_MLDSA87_VERIFY_MESSAGE_PREPARED_MATRIX_AVX512_LINES_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX512BW | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX512VL);
+pub const VG_MLDSA87_VERIFY_MESSAGE_PREPARED_MATRIX_AVX512_LINES_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX512BW | verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX512VL);
 
 /// ML-DSA-87 verification with a public matrix key: `vg_mldsa87_verify_message_cached` (with its results and leakage, and the flag's) of the public key that `*pk` begins with.
 ///
@@ -2121,7 +2137,7 @@ pub const VG_MLDSA87_VERIFY_MESSAGE_PREPARED_MATRIX_AVX512_LINES_FEATURES: verif
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` must not overlap `pk`, `msg`, `ctx`, `sig`, `tr` or the arguments on the stack (distinct Rust objects never do).
 /// * None of `pk`, `msg`, `ctx`, `sig`, `scratch` and `tr` may overlap the return address on the stack or the 400 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
-/// * The CPU must support the `avx`, `avx512f`, `avx512bw`, `avx2` and `avx512vl` target features.
+/// * The CPU must support the `avx512f`, `avx512bw`, `avx`, `avx2` and `avx512vl` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa87_verify_message_prepared_matrix_avx512_lines(pk: *const [u64; 8520], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 4627], scratch: *mut [u64; 3584], tr: *const [u8; 64]) -> u32 {
     core::arch::naked_asm!(
@@ -2154,11 +2170,11 @@ lea rax, [rip + {vg_mldsa_sample_in_ball_avx512_lines}]
 .base64 "SIlEJHA="
 call {vg_mldsa87_verify_message_prepared_matrix_shared}
 .base64 "SIHEiAAAAA=="
-call {vg_clear_vector_evex}
-.base64 "RTHbSIPsCPYEJABMiRwkSIHseAEAAPYEJADF/n+EJFgBAADF/n+EJDgBAADF/n+EJBgBAADF/n+EJPgAAADF/n+EJNgAAADF/n+EJLgAAADF/n+EJJgAAADF/n9EJHjF/n9EJFjF/n9EJDjF/n9EJBjzD39EJAhMiRwkSIHEeAEAAEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSxfRHycXsR9LF5EfbxdxH5MXUR+1Ig8QIXcM="
+call {vg_clear_all_evex_384}
+.base64 "icDF9EfJxexH0sXkR9vF3EfkxdRH7UiDxAhdww=="
 .p2align 6"#,
         vg_mldsa87_verify_message_prepared_matrix_shared = sym super::mldsa87::vg_mldsa87_verify_message_prepared_matrix_shared::vg_mldsa87_verify_message_prepared_matrix_shared,
-        vg_clear_vector_evex = sym super::mldsa44::vg_clear_vector_evex::vg_clear_vector_evex,
+        vg_clear_all_evex_384 = sym super::mldsa44::vg_clear_all_evex_384::vg_clear_all_evex_384,
         vg_mldsa_ntt_avx512 = sym super::mldsa44::vg_mldsa_ntt_avx512::vg_mldsa_ntt_avx512,
         vg_mldsa_montgomery_inv_ntt_avx512 = sym super::mldsa44::vg_mldsa_montgomery_inv_ntt_avx512::vg_mldsa_montgomery_inv_ntt_avx512,
         vg_mldsa_dot8_avx512 = sym super::mldsa87::vg_mldsa_dot8_avx512::vg_mldsa_dot8_avx512,
@@ -2176,7 +2192,7 @@ call {vg_clear_vector_evex}
 }
 
 /// The CPU features `vg_mldsa87_verify_message_cached_avx512` requires (`Artifact.features`).
-pub const VG_MLDSA87_VERIFY_MESSAGE_CACHED_AVX512_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX512BW | verified_garbage_cpu::feature::AVX512VL);
+pub const VG_MLDSA87_VERIFY_MESSAGE_CACHED_AVX512_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX512BW | verified_garbage_cpu::feature::AVX512VL);
 
 /// ML-DSA-87 message verification with a cached public-key digest. Returns 1 for a valid signature, 0 for an invalid signature or exhausted sampling bound, and 2 if the context exceeds 255 bytes. It is `ML-DSA.Verify(pk, M, σ, ctx)` (FIPS 204 Algorithm 3) with `H(pk, 64)` read from `*tr`: with the public key `*pk`, the `msg_len` bytes of the message at `msg`, the `ctx_len` bytes of the context string at `ctx` and the signature `*sig`, it formats the message `M′ = 0 ‖ ctx_len ‖ ctx ‖ M` (line 5), computes `μ = H(tr ‖ M′, 64)`, and verifies `*sig` on `μ` with `*pk`, `ML-DSA.Verify_internal(pk, M′, σ)` (Algorithm 8).
 ///
@@ -2196,7 +2212,7 @@ pub const VG_MLDSA87_VERIFY_MESSAGE_CACHED_AVX512_FEATURES: verified_garbage_cpu
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` must not overlap `pk`, `msg`, `ctx`, `sig`, `tr` or the arguments on the stack (distinct Rust objects never do).
 /// * None of `pk`, `msg`, `ctx`, `sig`, `scratch` and `tr` may overlap the return address on the stack or the 400 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
-/// * The CPU must support the `avx`, `avx512f`, `avx2`, `avx512bw` and `avx512vl` target features.
+/// * The CPU must support the `avx512f`, `avx`, `avx2`, `avx512bw` and `avx512vl` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa87_verify_message_cached_avx512(pk: *const [u8; 2592], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 4627], scratch: *mut [u64; 6784], tr: *const [u8; 64]) -> u32 {
     core::arch::naked_asm!(
@@ -2229,11 +2245,11 @@ lea rax, [rip + {vg_mldsa_sample_in_ball_avx512}]
 .base64 "SIlEJHA="
 call {vg_mldsa87_verify_message_cached_shared}
 .base64 "SIHEiAAAAA=="
-call {vg_clear_vector_evex}
-.base64 "RTHbSIPsCPYEJABMiRwkSIHseAEAAPYEJADF/n+EJFgBAADF/n+EJDgBAADF/n+EJBgBAADF/n+EJPgAAADF/n+EJNgAAADF/n+EJLgAAADF/n+EJJgAAADF/n9EJHjF/n9EJFjF/n9EJDjF/n9EJBjzD39EJAhMiRwkSIHEeAEAAEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSxfRHyUiDxAhdww=="
+call {vg_clear_all_evex_384}
+.base64 "icDF9EfJSIPECF3D"
 .p2align 6"#,
         vg_mldsa87_verify_message_cached_shared = sym super::mldsa87::vg_mldsa87_verify_message_cached_shared::vg_mldsa87_verify_message_cached_shared,
-        vg_clear_vector_evex = sym super::mldsa44::vg_clear_vector_evex::vg_clear_vector_evex,
+        vg_clear_all_evex_384 = sym super::mldsa44::vg_clear_all_evex_384::vg_clear_all_evex_384,
         vg_mldsa_ntt_avx512 = sym super::mldsa44::vg_mldsa_ntt_avx512::vg_mldsa_ntt_avx512,
         vg_mldsa_montgomery_inv_ntt_avx512 = sym super::mldsa44::vg_mldsa_montgomery_inv_ntt_avx512::vg_mldsa_montgomery_inv_ntt_avx512,
         vg_mldsa_dot8_avx512 = sym super::mldsa87::vg_mldsa_dot8_avx512::vg_mldsa_dot8_avx512,
@@ -2251,7 +2267,7 @@ call {vg_clear_vector_evex}
 }
 
 /// The CPU features `vg_mldsa87_verify_message_prepared_matrix_avx512` requires (`Artifact.features`).
-pub const VG_MLDSA87_VERIFY_MESSAGE_PREPARED_MATRIX_AVX512_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX512BW | verified_garbage_cpu::feature::AVX512VL);
+pub const VG_MLDSA87_VERIFY_MESSAGE_PREPARED_MATRIX_AVX512_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX512BW | verified_garbage_cpu::feature::AVX512VL);
 
 /// ML-DSA-87 verification with a public matrix key: `vg_mldsa87_verify_message_cached` (with its results and leakage, and the flag's) of the public key that `*pk` begins with.
 ///
@@ -2272,7 +2288,7 @@ pub const VG_MLDSA87_VERIFY_MESSAGE_PREPARED_MATRIX_AVX512_FEATURES: verified_ga
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` must not overlap `pk`, `msg`, `ctx`, `sig`, `tr` or the arguments on the stack (distinct Rust objects never do).
 /// * None of `pk`, `msg`, `ctx`, `sig`, `scratch` and `tr` may overlap the return address on the stack or the 400 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
-/// * The CPU must support the `avx`, `avx512f`, `avx2`, `avx512bw` and `avx512vl` target features.
+/// * The CPU must support the `avx512f`, `avx`, `avx2`, `avx512bw` and `avx512vl` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa87_verify_message_prepared_matrix_avx512(pk: *const [u64; 8520], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 4627], scratch: *mut [u64; 3584], tr: *const [u8; 64]) -> u32 {
     core::arch::naked_asm!(
@@ -2305,11 +2321,11 @@ lea rax, [rip + {vg_mldsa_sample_in_ball_avx512}]
 .base64 "SIlEJHA="
 call {vg_mldsa87_verify_message_prepared_matrix_shared}
 .base64 "SIHEiAAAAA=="
-call {vg_clear_vector_evex}
-.base64 "RTHbSIPsCPYEJABMiRwkSIHseAEAAPYEJADF/n+EJFgBAADF/n+EJDgBAADF/n+EJBgBAADF/n+EJPgAAADF/n+EJNgAAADF/n+EJLgAAADF/n+EJJgAAADF/n9EJHjF/n9EJFjF/n9EJDjF/n9EJBjzD39EJAhMiRwkSIHEeAEAAEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSxfRHyUiDxAhdww=="
+call {vg_clear_all_evex_384}
+.base64 "icDF9EfJSIPECF3D"
 .p2align 6"#,
         vg_mldsa87_verify_message_prepared_matrix_shared = sym super::mldsa87::vg_mldsa87_verify_message_prepared_matrix_shared::vg_mldsa87_verify_message_prepared_matrix_shared,
-        vg_clear_vector_evex = sym super::mldsa44::vg_clear_vector_evex::vg_clear_vector_evex,
+        vg_clear_all_evex_384 = sym super::mldsa44::vg_clear_all_evex_384::vg_clear_all_evex_384,
         vg_mldsa_ntt_avx512 = sym super::mldsa44::vg_mldsa_ntt_avx512::vg_mldsa_ntt_avx512,
         vg_mldsa_montgomery_inv_ntt_avx512 = sym super::mldsa44::vg_mldsa_montgomery_inv_ntt_avx512::vg_mldsa_montgomery_inv_ntt_avx512,
         vg_mldsa_dot8_avx512 = sym super::mldsa87::vg_mldsa_dot8_avx512::vg_mldsa_dot8_avx512,
@@ -2327,7 +2343,7 @@ call {vg_clear_vector_evex}
 }
 
 /// The CPU features `vg_mldsa87_verify_message_cached_avx2` requires (`Artifact.features`).
-pub const VG_MLDSA87_VERIFY_MESSAGE_CACHED_AVX2_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::BMI2 | verified_garbage_cpu::feature::BMI1 | verified_garbage_cpu::feature::AVX2);
+pub const VG_MLDSA87_VERIFY_MESSAGE_CACHED_AVX2_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::BMI2 | verified_garbage_cpu::feature::BMI1 | verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX2);
 
 /// ML-DSA-87 message verification with a cached public-key digest. Returns 1 for a valid signature, 0 for an invalid signature or exhausted sampling bound, and 2 if the context exceeds 255 bytes. It is `ML-DSA.Verify(pk, M, σ, ctx)` (FIPS 204 Algorithm 3) with `H(pk, 64)` read from `*tr`: with the public key `*pk`, the `msg_len` bytes of the message at `msg`, the `ctx_len` bytes of the context string at `ctx` and the signature `*sig`, it formats the message `M′ = 0 ‖ ctx_len ‖ ctx ‖ M` (line 5), computes `μ = H(tr ‖ M′, 64)`, and verifies `*sig` on `μ` with `*pk`, `ML-DSA.Verify_internal(pk, M′, σ)` (Algorithm 8).
 ///
@@ -2347,7 +2363,7 @@ pub const VG_MLDSA87_VERIFY_MESSAGE_CACHED_AVX2_FEATURES: verified_garbage_cpu::
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` must not overlap `pk`, `msg`, `ctx`, `sig`, `tr` or the arguments on the stack (distinct Rust objects never do).
 /// * None of `pk`, `msg`, `ctx`, `sig`, `scratch` and `tr` may overlap the return address on the stack or the 400 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
-/// * The CPU must support the `avx`, `bmi2`, `bmi1` and `avx2` target features.
+/// * The CPU must support the `bmi2`, `bmi1`, `avx` and `avx2` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa87_verify_message_cached_avx2(pk: *const [u8; 2592], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 4627], scratch: *mut [u64; 6784], tr: *const [u8; 64]) -> u32 {
     core::arch::naked_asm!(
@@ -2380,15 +2396,11 @@ lea rax, [rip + {vg_mldsa_sample_in_ball_bmi2}]
 .base64 "SIlEJHA="
 call {vg_mldsa87_verify_message_cached_shared}
 .base64 "SIHEiAAAAA=="
-call {vg_clear_vector_avx}
-.base64 "RTHbSIPsCPYEJABMiRwkSIHseAEAAPYEJAC5AAEAAA=="
-20:
-.base64 "xf5/RAxYxf5/RAw4xf5/RAwYxf5/RAz4g8GA"
-jne 20b
-.base64 "xf5/RCRYxf5/RCQ4xf5/RCQY8w9/RCQITIkcJEiBxHgBAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
+call {vg_clear_all_avx_384}
+.base64 "icBIg8QIXcM="
 .p2align 6"#,
         vg_mldsa87_verify_message_cached_shared = sym super::mldsa87::vg_mldsa87_verify_message_cached_shared::vg_mldsa87_verify_message_cached_shared,
-        vg_clear_vector_avx = sym super::mldsa44::vg_clear_vector_avx::vg_clear_vector_avx,
+        vg_clear_all_avx_384 = sym super::mldsa44::vg_clear_all_avx_384::vg_clear_all_avx_384,
         vg_mldsa_ntt_avx2 = sym super::mldsa44::vg_mldsa_ntt_avx2::vg_mldsa_ntt_avx2,
         vg_mldsa_montgomery_inv_ntt_avx2 = sym super::mldsa44::vg_mldsa_montgomery_inv_ntt_avx2::vg_mldsa_montgomery_inv_ntt_avx2,
         vg_mldsa_dot8_avx2 = sym super::mldsa87::vg_mldsa_dot8_avx2::vg_mldsa_dot8_avx2,
@@ -2406,7 +2418,7 @@ jne 20b
 }
 
 /// The CPU features `vg_mldsa87_verify_message_prepared_matrix_avx2` requires (`Artifact.features`).
-pub const VG_MLDSA87_VERIFY_MESSAGE_PREPARED_MATRIX_AVX2_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::BMI2 | verified_garbage_cpu::feature::BMI1 | verified_garbage_cpu::feature::AVX2);
+pub const VG_MLDSA87_VERIFY_MESSAGE_PREPARED_MATRIX_AVX2_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::BMI2 | verified_garbage_cpu::feature::BMI1 | verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX2);
 
 /// ML-DSA-87 verification with a public matrix key: `vg_mldsa87_verify_message_cached` (with its results and leakage, and the flag's) of the public key that `*pk` begins with.
 ///
@@ -2427,7 +2439,7 @@ pub const VG_MLDSA87_VERIFY_MESSAGE_PREPARED_MATRIX_AVX2_FEATURES: verified_garb
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` must not overlap `pk`, `msg`, `ctx`, `sig`, `tr` or the arguments on the stack (distinct Rust objects never do).
 /// * None of `pk`, `msg`, `ctx`, `sig`, `scratch` and `tr` may overlap the return address on the stack or the 400 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
-/// * The CPU must support the `avx`, `bmi2`, `bmi1` and `avx2` target features.
+/// * The CPU must support the `bmi2`, `bmi1`, `avx` and `avx2` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa87_verify_message_prepared_matrix_avx2(pk: *const [u64; 8520], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 4627], scratch: *mut [u64; 3584], tr: *const [u8; 64]) -> u32 {
     core::arch::naked_asm!(
@@ -2460,15 +2472,11 @@ lea rax, [rip + {vg_mldsa_sample_in_ball_bmi2}]
 .base64 "SIlEJHA="
 call {vg_mldsa87_verify_message_prepared_matrix_shared}
 .base64 "SIHEiAAAAA=="
-call {vg_clear_vector_avx}
-.base64 "RTHbSIPsCPYEJABMiRwkSIHseAEAAPYEJAC5AAEAAA=="
-20:
-.base64 "xf5/RAxYxf5/RAw4xf5/RAwYxf5/RAz4g8GA"
-jne 20b
-.base64 "xf5/RCRYxf5/RCQ4xf5/RCQY8w9/RCQITIkcJEiBxHgBAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
+call {vg_clear_all_avx_384}
+.base64 "icBIg8QIXcM="
 .p2align 6"#,
         vg_mldsa87_verify_message_prepared_matrix_shared = sym super::mldsa87::vg_mldsa87_verify_message_prepared_matrix_shared::vg_mldsa87_verify_message_prepared_matrix_shared,
-        vg_clear_vector_avx = sym super::mldsa44::vg_clear_vector_avx::vg_clear_vector_avx,
+        vg_clear_all_avx_384 = sym super::mldsa44::vg_clear_all_avx_384::vg_clear_all_avx_384,
         vg_mldsa_ntt_avx2 = sym super::mldsa44::vg_mldsa_ntt_avx2::vg_mldsa_ntt_avx2,
         vg_mldsa_montgomery_inv_ntt_avx2 = sym super::mldsa44::vg_mldsa_montgomery_inv_ntt_avx2::vg_mldsa_montgomery_inv_ntt_avx2,
         vg_mldsa_dot8_avx2 = sym super::mldsa87::vg_mldsa_dot8_avx2::vg_mldsa_dot8_avx2,
@@ -2535,15 +2543,11 @@ lea rax, [rip + {vg_mldsa_sample_in_ball}]
 .base64 "SIlEJHA="
 call {vg_mldsa87_verify_message_cached_shared}
 .base64 "SIHEiAAAAA=="
-call {vg_clear_vector_sse}
-.base64 "RTHbSIPsCPYEJABMiRwkSIHseAEAAPYEJAC5QAEAAA=="
-20:
-.base64 "8w9/RAwo8w9/RAwY8w9/RAwI8w9/RAz4g+lA"
-jne 20b
-.base64 "8w9/RCQo8w9/RCQY8w9/RCQITIkcJEiBxHgBAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
+call {vg_clear_all_sse_384}
+.base64 "icBIg8QIXcM="
 .p2align 6"#,
         vg_mldsa87_verify_message_cached_shared = sym super::mldsa87::vg_mldsa87_verify_message_cached_shared::vg_mldsa87_verify_message_cached_shared,
-        vg_clear_vector_sse = sym super::mldsa44::vg_clear_vector_sse::vg_clear_vector_sse,
+        vg_clear_all_sse_384 = sym super::mldsa44::vg_clear_all_sse_384::vg_clear_all_sse_384,
         vg_mldsa_ntt = sym super::mldsa44::vg_mldsa_ntt::vg_mldsa_ntt,
         vg_mldsa_inv_ntt = sym super::mldsa44::vg_mldsa_inv_ntt::vg_mldsa_inv_ntt,
         vg_mldsa_dot8 = sym super::mldsa87::vg_mldsa_dot8::vg_mldsa_dot8,
@@ -2611,15 +2615,11 @@ lea rax, [rip + {vg_mldsa_sample_in_ball}]
 .base64 "SIlEJHA="
 call {vg_mldsa87_verify_message_prepared_matrix_shared}
 .base64 "SIHEiAAAAA=="
-call {vg_clear_vector_sse}
-.base64 "RTHbSIPsCPYEJABMiRwkSIHseAEAAPYEJAC5QAEAAA=="
-20:
-.base64 "8w9/RAwo8w9/RAwY8w9/RAwI8w9/RAz4g+lA"
-jne 20b
-.base64 "8w9/RCQo8w9/RCQY8w9/RCQITIkcJEiBxHgBAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
+call {vg_clear_all_sse_384}
+.base64 "icBIg8QIXcM="
 .p2align 6"#,
         vg_mldsa87_verify_message_prepared_matrix_shared = sym super::mldsa87::vg_mldsa87_verify_message_prepared_matrix_shared::vg_mldsa87_verify_message_prepared_matrix_shared,
-        vg_clear_vector_sse = sym super::mldsa44::vg_clear_vector_sse::vg_clear_vector_sse,
+        vg_clear_all_sse_384 = sym super::mldsa44::vg_clear_all_sse_384::vg_clear_all_sse_384,
         vg_mldsa_ntt = sym super::mldsa44::vg_mldsa_ntt::vg_mldsa_ntt,
         vg_mldsa_inv_ntt = sym super::mldsa44::vg_mldsa_inv_ntt::vg_mldsa_inv_ntt,
         vg_mldsa_dot8 = sym super::mldsa87::vg_mldsa_dot8::vg_mldsa_dot8,

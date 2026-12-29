@@ -8,6 +8,7 @@ import VerifiedGarbage.Proof.Framework.X86_64.Call
 import VerifiedGarbage.Proof.Framework.X86_64.Frame
 import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 import VerifiedGarbage.Proof.Framework.X86_64.ScrubSelFramed
+public import VerifiedGarbage.Proof.Framework.X86_64.ScrubClearAll
 import VerifiedGarbage.Proof.Framework.X86_64.ReduceClobbers
 
 /-!
@@ -809,10 +810,12 @@ theorem goPair_constsFnsG {x : String} {xs : List String} (hk : 6 ≤ (sig.words
     rw [goInner_syms, goInner_syms]; exact hfn f hf
   post s u := (goPair_constsG (c₀ := c₀) (cs := cs) (pre := pre) (post := post) (wa := wa) (stack := stack) (leak := leak) hk).post s u
 
+open VG.X86_64.Scrub in
 /-- `goVerifiedScrubbedForwardConstsFacts`, for a function that also calls
 the functions `x :: xs` by their addresses (`Abi.withFns`), and only those
-indirectly (`hin`). -/
-theorem goVerifiedScrubbedForwardConstsFnsFacts {lm : Nat} {c : Prog isa} {name x : String} {xs : List String}
+indirectly (`hin`), and shares its cleanup of `N` bytes of stack
+(`scrubAllShared`), which may be more than it uses. -/
+theorem goVerifiedScrubbedForwardConstsFnsShared {N : Nat} {c : Prog isa} {name x : String} {xs : List String}
     (v : VecLevel) {rb : Nat}
     (h : Verified target c (sig.contract ((abi.withConsts (c₀ :: cs)).withFns (x :: xs)) pre post wa stack leak))
     (hk : 6 ≤ (sig.words abi.ptrBits).length) (hm : 0 < nStack sig)
@@ -825,34 +828,33 @@ theorem goVerifiedScrubbedForwardConstsFnsFacts {lm : Nat} {c : Prog isa} {name 
     (hfp : noFp (Impl.ForwardCall.X86_64.forwardG bytes 16 (nStack sig) name c) = true)
     (hL : EntryLocal 64 sig pre post leak)
     (hsat : ∃ s, (sig.contract ((abi.withConsts (c₀ :: cs)).withFns (x :: xs)) pre post wa
-      (stack + bytes + 8 + 16) leak).pre s)
-    (hrb : sig.retBits 64 = rb)
-    (hl : litSide (stack + bytes + 8) rb = true)
-    (h64 : stack + bytes + 8 + 24 ≤ 2 ^ 64) :
+      (N + 16) leak).pre s)
+    (hrb : sig.retBits 64 = rb) (hN : stack + bytes + 8 ≤ N) (hs : clearAllSide N rb = true)
+    (h64 : N + 24 ≤ 2 ^ 64) :
     VerifiedScrubbed target
-      (goFramed (scrubAll v rb (stack + bytes + 8)
-        (Impl.ForwardCall.X86_64.forwardG bytes 16 (nStack sig) name c) (lm := lm)))
-      (sig.contract ((abi.withConsts (c₀ :: cs)).withFns (x :: xs)) pre post wa (stack + bytes + 8 + 16) leak) rb := by
+      (goFramed (scrubAllShared v rb N
+        (Impl.ForwardCall.X86_64.forwardG bytes 16 (nStack sig) name c)))
+      (sig.contract ((abi.withConsts (c₀ :: cs)).withFns (x :: xs)) pre post wa (N + 16) leak) rb := by
   subst hrb
   have hin' : ∀ f ∈ UpperLock.inames (Impl.ForwardCall.X86_64.forwardG bytes 16 (nStack sig) name c),
       f ∈ x :: xs := fun f hf => hin f (forwardG_inames ▸ hf)
+  have hA := scrubAbiCore_abiG_constsFns 16 (c₀ :: cs) x xs
+  have hm' := ((StackMono.abiG 16).withConsts (scrubAbiCore_abiG 16) (c₀ :: cs)).withFns (x :: xs)
   have hsatG : ∃ s, (sig.contract (((abiG 16).withConsts (c₀ :: cs)).withFns (x :: xs)) pre post wa
       (stack + bytes + 8) leak).pre s :=
     let ⟨s, hs⟩ := hsat
-    ⟨goInner s, ((goPair_constsFnsG (pre := pre) (post := post) (wa := wa) (stack := stack + bytes + 8)
-      (leak := leak) hk).pre s hs).2.2⟩
+    ⟨goInner s, contract_pre_mono hA hm' hN ((goPair_constsFnsG (pre := pre) (post := post) (wa := wa)
+      (stack := N) (leak := leak) hk).pre s hs).2.2⟩
   have hV := Verified.forwardConstsFnsG (g := 16) (name := name) h hk hm hb (by decide) (by omega) hsp hdep
     (fun vs m₁ m₂ hl hb hr hp => hL.onPre vs m₁ m₂ hl ⟨hb, hr⟩ hp)
     (fun vs m₁ m₂ m' r hl hb hr p₁ p₂ hq => hL.onPost vs m₁ m₂ m' r hl ⟨hb, hr⟩ p₁ p₂ hq)
     (fun vs m m₁ m₂ r hl hp hb _ => hL.onExit vs m m₁ m₂ r hl hb hp) hsatG hL.leakP
-  have hpo := postOut_of_local_preC (scrubAbiCore_abiG_constsFns 16 (c₀ :: cs) x xs) (pre := pre)
-    (post := post) (wa := wa) (stack := stack + bytes + 8) (leak := leak)
+  have hpo := postOut_of_local_preC hA (pre := pre)
+    (post := post) (wa := wa) (stack := N) (leak := leak)
     (fun vs m m₁ m₂ r hl hp hb => hL.onExit vs m m₁ m₂ r hl hb hp)
-  have hS := verifiedScrubbedAllA (lm := lm) (scrubAbiCore_abiG_constsFns 16 (c₀ :: cs) x xs) v hV hpo
-    (forward_spSafeG hsp) (forwardG_depth hdep) hlv hmx
-    (fun s₁ s₂ hp f hf => (Abi.pub_withFns_iff.mp hp).2 f (hin' f hf)) hfp rfl hl
-  exact goFramed_scrubKsSP (goPair_constsFnsG hk) hS hpo (forward_spSafeG hsp) (forwardG_depth hdep)
-    (Nat.le_refl _) (fun s₁ s₂ hp f hf => (Abi.pub_withFns_iff.mp hp).2 f (hin' f hf)) hsat h64
+  exact goFramed_sharedP (goPair_constsFnsG hk) hA hm' hV hpo (forward_spSafeG hsp) (forwardG_depth hdep) hlv hmx
+    (fun _ _ hp f hf => (show _ ∧ ∀ g ∈ x :: xs, _ from hp).2 f (hin' f hf))
+    (fun s₁ s₂ hp f hf => (Abi.pub_withFns_iff.mp hp).2 f (hin' f hf)) hfp hsat hN hs rfl h64
 
 end
 

@@ -8,7 +8,7 @@ public import VerifiedGarbage.Proof.Framework.X86_64.ForwardRegs
 public import VerifiedGarbage.Proof.Framework.X86_64.InRecord
 import VerifiedGarbage.Proof.Framework.FillCode
 import VerifiedGarbage.Proof.Framework.X86_64.FramedScrub
-import VerifiedGarbage.Proof.Framework.X86_64.ScrubVclear
+import VerifiedGarbage.Proof.Framework.X86_64.ScrubClearAll
 
 /-! # ML-KEM on x86-64: code shared by permutations
 
@@ -42,16 +42,8 @@ def _root_.VG.Proof.MlKem.X86_64.Sample4Impl.lea (v : Sample4Impl) : Sample4Impl
 
 /-! ## Each function as emitted through its entry -/
 
-/-- What the cleanup needs of code over a stub that fills to `b`, as `calleeSide`. -/
-theorem calleeSide_of_stubSide {ks k : Nat} {n : String → Nat} {a b : Prog isa} {stack : Nat}
-    (hf : Fill k n a b) (hks : ks ≤ k) (ha : stubSide a ks n stack [] = true) : calleeSide b k stack = true := by
-  obtain ⟨hd, hi⟩ := fill_facts hf ha
-  simp only [stubSide, lvAll_eq, Bool.and_eq_true, decide_eq_true_eq] at ha
-  simp only [calleeSide_eq, lvAll_eq, Bool.and_eq_true, decide_eq_true_eq]
-  exact ⟨⟨hd, hf.side (side_mono hks ha.1.2)⟩, hi⟩
-
 /-- `w c`, run through its entry (`Fn.entry .slots`), meets its contract with the
-stack of the entry's frame more and the addresses of the sponge functions
+stack of the shared cleanup and the addresses of the sponge functions
 public, from the proof of the code calling them by name (`Callee4.lea`). -/
 theorem entry_scrubbed {sig : Sig} {pre : Curry (sig.words abi.ptrBits) (Mem → Prop)}
     {post : sig.Post abi.ptrBits} {wa : Bool} {leak : Option (Curry (sig.words abi.ptrBits) (Mem → List Nat))}
@@ -73,11 +65,11 @@ theorem entry_scrubbed {sig : Sig} {pre : Curry (sig.words abi.ptrBits) (Mem →
       (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
       Curry.apply (sig.words abi.ptrBits) post vs m m₁ r →
         Curry.apply (sig.words abi.ptrBits) post vs m m₂ r)
-    (hsat : ∃ s, (sig.contract abi pre post wa (56 + Impl.MlKem.X86_64.Fn.slotBytes + 8 + 16) leak).pre s)
+    (hsat : ∃ s, (sig.contract abi pre post wa 232 leak).pre s)
     (hleak : LeakLocalP pre leak) (hrb : sig.retBits 64 = 32 := by rfl) :
     VerifiedScrubbed target (Impl.MlKem.X86_64.Fn.entry .slots v c name w)
-      (sig.contract (abi.withFns (spongeNames c.keccak)) pre post wa (56 + Impl.MlKem.X86_64.Fn.slotBytes + 8 + 16) leak) 32 :=
-  goVerifiedScrubbedSlottedRCall (stack := 56) (bytes := Impl.MlKem.X86_64.Fn.slotBytes) (j := 0) (name := name)
+      (sig.contract (abi.withFns (spongeNames c.keccak)) pre post wa 232 leak) 32 :=
+  goVerifiedScrubbedSlottedRShared (stack := 56) (N := 216) (bytes := Impl.MlKem.X86_64.Fn.slotBytes) (j := 0) (name := name)
     (x := "vg_keccak_absorb_scratch" ++ c.keccak.suffix)
     (xs := ["vg_keccak_pad_scratch" ++ c.keccak.suffix, "vg_keccak_squeeze_scratch" ++ c.keccak.suffix])
     v h hc hsp hside hk hln ⟨Nat.le_refl _, by decide, by decide⟩ (by decide) hpre hpost hpostOut hsat hleak hrb
@@ -101,7 +93,7 @@ theorem encapsS_wiped (v : Sample4Impl) (z : ZeroizeImpl)
     (hc : Slotted (slotsOf v.callee) 0 (Impl.MlKem.X86_64.encapsW v.callee.lea v.suffix z.name z.code)
       (Impl.MlKem.X86_64.encapsW v.callee.slots v.suffix z.name z.code)) :
     VerifiedScrubbed target (Impl.MlKem.X86_64.Fn.encapsE .slots (level v z) v.callee v.suffix z.name z.code)
-      (Scrubbed.encapsContract (abi.withFns (spongeNames v.callee.keccak)) (56 + Impl.MlKem.X86_64.Fn.slotBytes + 8 + 16)
+      (Scrubbed.encapsContract (abi.withFns (spongeNames v.callee.keccak)) 232
         (Impl.MlKem.X86_64.wipedEnc768 v.callee)) 32 := by
   have hside : calleeSide (Impl.MlKem.X86_64.encapsW v.callee.lea v.suffix z.name z.code) (level v z).level 56 = true := by
     rcases wipedEnc768_cases v.callee with e | e
@@ -159,7 +151,7 @@ theorem encapsH1024S_wiped (v : Sample4Impl) (z : ZeroizeImpl)
     (hc : Slotted (slotsOf v.callee) 0 (Impl.MlKem.X86_64.encapsH1024W v.callee.lea v.suffix z.name z.code)
       (Impl.MlKem.X86_64.encapsH1024W v.callee.slots v.suffix z.name z.code)) :
     VerifiedScrubbed target (Impl.MlKem.X86_64.Fn.encapsH1024E .slots (level v z) v.callee v.suffix z.name z.code)
-      (Scrubbed.encapsH1024Contract (abi.withFns (spongeNames v.callee.keccak)) (56 + Impl.MlKem.X86_64.Fn.slotBytes + 8 + 16)
+      (Scrubbed.encapsH1024Contract (abi.withFns (spongeNames v.callee.keccak)) 232
         (Impl.MlKem.X86_64.wiped1024 v.callee)) 32 := by
   have hside : calleeSide (Impl.MlKem.X86_64.encapsH1024W v.callee.lea v.suffix z.name z.code) (level v z).level 56 = true := by
     rcases wiped1024_cases v.callee with e | e
@@ -223,7 +215,7 @@ theorem encaps1024S_wiped (v : Sample4Impl) (z : ZeroizeImpl)
     (hc : Slotted (slotsOf v.callee) 0 (Impl.MlKem.X86_64.encaps1024W v.callee.lea v.suffix z.name z.code)
       (Impl.MlKem.X86_64.encaps1024W v.callee.slots v.suffix z.name z.code)) :
     VerifiedScrubbed target (Impl.MlKem.X86_64.Fn.encaps1024E .slots (level v z) v.callee v.suffix z.name z.code)
-      (Scrubbed.encaps1024Contract (abi.withFns (spongeNames v.callee.keccak)) (56 + Impl.MlKem.X86_64.Fn.slotBytes + 8 + 16)
+      (Scrubbed.encaps1024Contract (abi.withFns (spongeNames v.callee.keccak)) 232
         (Impl.MlKem.X86_64.wipedEnc1024 v.callee)) 32 := by
   have hside : calleeSide (Impl.MlKem.X86_64.encaps1024W v.callee.lea v.suffix z.name z.code) (level v z).level 56 = true := by
     rcases wipedEnc1024_cases v.callee with e | e
@@ -280,7 +272,7 @@ theorem keyGenMS_wiped (v : Sample4Impl) (z : ZeroizeImpl)
     (hc : Slotted (slotsOf v.callee) 0 (Impl.MlKem.X86_64.keyGenMW v.callee.lea v.suffix z.name z.code)
       (Impl.MlKem.X86_64.keyGenMW v.callee.slots v.suffix z.name z.code)) :
     VerifiedScrubbed target (Impl.MlKem.X86_64.Fn.keyGenME .slots (level v z) v.callee v.suffix z.name z.code)
-      (Scrubbed.keyGenMatrixWriteContract (abi.withFns (spongeNames v.callee.keccak)) (56 + Impl.MlKem.X86_64.Fn.slotBytes + 8 + 16)
+      (Scrubbed.keyGenMatrixWriteContract (abi.withFns (spongeNames v.callee.keccak)) 232
         (Impl.MlKem.X86_64.wipedKg768 v.callee) (KeyGenMat.kgFsel 3 (Impl.MlKem.X86_64.keyGenKeeps v.callee))) 32 := by
   have hside : calleeSide (Impl.MlKem.X86_64.keyGenMW v.callee.lea v.suffix z.name z.code) (level v z).level 56 = true := by
     rcases wipedKg768_cases v.callee with e | e
@@ -373,7 +365,7 @@ theorem decapsMS_wiped (v : Sample4Impl) (z : ZeroizeImpl)
     (hc : Slotted (slotsOf v.callee) 0 (Impl.MlKem.X86_64.decapsMW v.callee.lea v.suffix z.name z.code)
       (Impl.MlKem.X86_64.decapsMW v.callee.slots v.suffix z.name z.code)) :
     VerifiedScrubbed target (Impl.MlKem.X86_64.Fn.decapsME .slots (level v z) v.callee v.suffix z.name z.code)
-      (Scrubbed.decapsMatrixContract (abi.withFns (spongeNames v.callee.keccak)) (56 + Impl.MlKem.X86_64.Fn.slotBytes + 8 + 16)
+      (Scrubbed.decapsMatrixContract (abi.withFns (spongeNames v.callee.keccak)) 232
         (Impl.MlKem.X86_64.wipedEnc768 v.callee)) 32 := by
   have hside : calleeSide (Impl.MlKem.X86_64.decapsMW v.callee.lea v.suffix z.name z.code) (level v z).level 56 = true := by
     rcases wipedEnc768_cases v.callee with e | e
@@ -452,7 +444,7 @@ theorem keyGen1024MS_wiped (v : Sample4Impl) (z : ZeroizeImpl)
     (hc : Slotted (slotsOf v.callee) 0 (Impl.MlKem.X86_64.keyGen1024MW v.callee.lea v.suffix z.name z.code)
       (Impl.MlKem.X86_64.keyGen1024MW v.callee.slots v.suffix z.name z.code)) :
     VerifiedScrubbed target (Impl.MlKem.X86_64.Fn.keyGen1024ME .slots (level v z) v.callee v.suffix z.name z.code)
-      (Scrubbed.keyGenMatrix1024WriteContract (abi.withFns (spongeNames v.callee.keccak)) (56 + Impl.MlKem.X86_64.Fn.slotBytes + 8 + 16)
+      (Scrubbed.keyGenMatrix1024WriteContract (abi.withFns (spongeNames v.callee.keccak)) 232
         (Impl.MlKem.X86_64.wipedKg1024 v.callee) (KeyGenMat.kgFsel 4 (Impl.MlKem.X86_64.keyGen1024Keeps v.callee))) 32 := by
   have hside : calleeSide (Impl.MlKem.X86_64.keyGen1024MW v.callee.lea v.suffix z.name z.code) (level v z).level 56 = true := by
     rcases wipedKg1024_cases v.callee with e | e
@@ -545,7 +537,7 @@ theorem decaps1024MS_wiped (v : Sample4Impl) (z : ZeroizeImpl)
     (hc : Slotted (slotsOf v.callee) 0 (Impl.MlKem.X86_64.decaps1024MW v.callee.lea v.suffix z.name z.code)
       (Impl.MlKem.X86_64.decaps1024MW v.callee.slots v.suffix z.name z.code)) :
     VerifiedScrubbed target (Impl.MlKem.X86_64.Fn.decaps1024ME .slots (level v z) v.callee v.suffix z.name z.code)
-      (Scrubbed.decapsMatrix1024Contract (abi.withFns (spongeNames v.callee.keccak)) (56 + Impl.MlKem.X86_64.Fn.slotBytes + 8 + 16)
+      (Scrubbed.decapsMatrix1024Contract (abi.withFns (spongeNames v.callee.keccak)) 232
         (Impl.MlKem.X86_64.wipedDec1024 v.callee)) 32 := by
   have hside : calleeSide (Impl.MlKem.X86_64.decaps1024MW v.callee.lea v.suffix z.name z.code) (level v z).level 56 = true := by
     rcases wipedDec1024_cases v.callee with e | e
@@ -624,7 +616,7 @@ open VG.Proof.MlKem.X86_64.KemScrub in
 /-- `Spec.MlKem.encapsApi`'s function as emitted for `v.entry`, with what it wipes. -/
 theorem encapsE_wiped (v : Sample4Impl) (z : ZeroizeImpl) :
     VerifiedScrubbed target (Impl.MlKem.X86_64.Fn.encapsE v.entry (level v z) v.callee v.suffix z.name z.code)
-      (Scrubbed.encapsContract (abi.withFns (v.entry.fns (spongeNames v.callee.keccak))) v.entry.stack (Impl.MlKem.X86_64.wipedEnc768 v.callee)) 32 := by
+      (Scrubbed.encapsContract (abi.withFns (v.entry.fns (spongeNames v.callee.keccak))) 232 (Impl.MlKem.X86_64.wipedEnc768 v.callee)) 32 := by
   cases h : v.entry
   · exact Proof.MlKem.X86_64.KemScrub.encaps_wiped v z
   · exact encapsS_wiped v z (v.slotted h v.callee.keccak v.suffix z.name z.code).1
@@ -635,14 +627,14 @@ open VG.Proof.MlKem.X86_64.KemScrub in
 constant time and returns without secret residue. -/
 theorem encapsE_scrubbed (v : Sample4Impl) (z : ZeroizeImpl) :
     VerifiedScrubbed target (Impl.MlKem.X86_64.Fn.encapsE v.entry (level v z) v.callee v.suffix z.name z.code)
-      (Spec.MlKem.encapsApi.contract (abi.withFns (v.entry.fns (spongeNames v.callee.keccak))) v.entry.stack) 32 :=
+      (Spec.MlKem.encapsApi.contract (abi.withFns (v.entry.fns (spongeNames v.callee.keccak))) 232) 32 :=
   Scrubbed.encaps_spec (encapsE_wiped v z) id
 
 open VG.Proof.Zeroize.X86_64 (ZeroizeImpl) in
 open VG.Proof.MlKem.X86_64.KemScrub in
 theorem encapsE_public (v : Sample4Impl) (z : ZeroizeImpl) :
     Spec.MlKem.encapsOut.Of abi (Impl.MlKem.X86_64.Fn.encapsE v.entry (level v z) v.callee v.suffix z.name z.code)
-      (Spec.MlKem.encapsApi.contract (abi.withFns (v.entry.fns (spongeNames v.callee.keccak))) v.entry.stack) := by
+      (Spec.MlKem.encapsApi.contract (abi.withFns (v.entry.fns (spongeNames v.callee.keccak))) 232) := by
   have := Scrubbed.encaps_public (encapsE_wiped v z)
   revert this
   cases v.entry <;> exact id
@@ -653,7 +645,7 @@ theorem encapsE_spSafe (v : Sample4Impl) (z : ZeroizeImpl) :
     (Impl.MlKem.X86_64.Fn.encapsE v.entry (level v z) v.callee v.suffix z.name z.code).all (fun i => !isa.writesSp i) = true := by
   cases h : v.entry
   · exact Proof.MlKem.X86_64.KemScrub.encaps_spSafe v z
-  · exact goFramed_spSafe <| scrubKsCall_spSafe <| forwardAt_spSafe <|
+  · exact goFramed_spSafe <| scrubAllShared_spSafe <| forwardAt_spSafe <|
       (v.slotted h v.callee.keccak v.suffix z.name z.code).1.all (fun _ => rfl) (Proof.MlKem.X86_64.encapsW_spSafe v.lea z)
 
 open VG.Proof.Zeroize.X86_64 (ZeroizeImpl) in
@@ -661,7 +653,7 @@ open VG.Proof.MlKem.X86_64.KemScrub in
 /-- `Spec.MlKem.keyGenMatrixApi`'s function as emitted for `v.entry`, with what it wipes. -/
 theorem keyGenME_wiped (v : Sample4Impl) (z : ZeroizeImpl) :
     VerifiedScrubbed target (Impl.MlKem.X86_64.Fn.keyGenME v.entry (level v z) v.callee v.suffix z.name z.code)
-      (Scrubbed.keyGenMatrixWriteContract (abi.withFns (v.entry.fns (spongeNames v.callee.keccak))) v.entry.stack (Impl.MlKem.X86_64.wipedKg768 v.callee) (KeyGenMat.kgFsel 3 (Impl.MlKem.X86_64.keyGenKeeps v.callee))) 32 := by
+      (Scrubbed.keyGenMatrixWriteContract (abi.withFns (v.entry.fns (spongeNames v.callee.keccak))) 232 (Impl.MlKem.X86_64.wipedKg768 v.callee) (KeyGenMat.kgFsel 3 (Impl.MlKem.X86_64.keyGenKeeps v.callee))) 32 := by
   cases h : v.entry
   · exact Proof.MlKem.X86_64.MatrixScrub.keyGenMatrix_wiped v z
   · exact keyGenMS_wiped v z (v.slotted h v.callee.keccak v.suffix z.name z.code).2.1
@@ -672,14 +664,14 @@ open VG.Proof.MlKem.X86_64.KemScrub in
 constant time and returns without secret residue. -/
 theorem keyGenME_scrubbed (v : Sample4Impl) (z : ZeroizeImpl) :
     VerifiedScrubbed target (Impl.MlKem.X86_64.Fn.keyGenME v.entry (level v z) v.callee v.suffix z.name z.code)
-      (Spec.MlKem.keyGenMatrixApi.contract (abi.withFns (v.entry.fns (spongeNames v.callee.keccak))) v.entry.stack) 32 :=
+      (Spec.MlKem.keyGenMatrixApi.contract (abi.withFns (v.entry.fns (spongeNames v.callee.keccak))) 232) 32 :=
   Scrubbed.keyGenMatrixWrite_spec (keyGenME_wiped v z) id
 
 open VG.Proof.Zeroize.X86_64 (ZeroizeImpl) in
 open VG.Proof.MlKem.X86_64.KemScrub in
 theorem keyGenME_public (v : Sample4Impl) (z : ZeroizeImpl) :
     Spec.MlKem.keyGenMatrixOut.Of abi (Impl.MlKem.X86_64.Fn.keyGenME v.entry (level v z) v.callee v.suffix z.name z.code)
-      (Spec.MlKem.keyGenMatrixApi.contract (abi.withFns (v.entry.fns (spongeNames v.callee.keccak))) v.entry.stack) := by
+      (Spec.MlKem.keyGenMatrixApi.contract (abi.withFns (v.entry.fns (spongeNames v.callee.keccak))) 232) := by
   have := Scrubbed.keyGenMatrixWrite_public (keyGenME_wiped v z)
   revert this
   cases v.entry <;> exact id
@@ -690,7 +682,7 @@ theorem keyGenME_spSafe (v : Sample4Impl) (z : ZeroizeImpl) :
     (Impl.MlKem.X86_64.Fn.keyGenME v.entry (level v z) v.callee v.suffix z.name z.code).all (fun i => !isa.writesSp i) = true := by
   cases h : v.entry
   · exact Proof.MlKem.X86_64.MatrixScrub.keyGenMatrix_spSafe v z
-  · exact goFramed_spSafe <| scrubKsCall_spSafe <| forwardAt_spSafe <|
+  · exact goFramed_spSafe <| scrubAllShared_spSafe <| forwardAt_spSafe <|
       (v.slotted h v.callee.keccak v.suffix z.name z.code).2.1.all (fun _ => rfl) (MatrixScrub.keyGenMW_spSafe v.lea z)
 
 open VG.Proof.Zeroize.X86_64 (ZeroizeImpl) in
@@ -698,7 +690,7 @@ open VG.Proof.MlKem.X86_64.KemScrub in
 /-- `Spec.MlKem.decapsMatrixApi`'s function as emitted for `v.entry`, with what it wipes. -/
 theorem decapsME_wiped (v : Sample4Impl) (z : ZeroizeImpl) :
     VerifiedScrubbed target (Impl.MlKem.X86_64.Fn.decapsME v.entry (level v z) v.callee v.suffix z.name z.code)
-      (Scrubbed.decapsMatrixContract (abi.withFns (v.entry.fns (spongeNames v.callee.keccak))) v.entry.stack (Impl.MlKem.X86_64.wipedEnc768 v.callee)) 32 := by
+      (Scrubbed.decapsMatrixContract (abi.withFns (v.entry.fns (spongeNames v.callee.keccak))) 232 (Impl.MlKem.X86_64.wipedEnc768 v.callee)) 32 := by
   cases h : v.entry
   · exact Proof.MlKem.X86_64.MatrixScrub.decapsMatrix_wiped v z
   · exact decapsMS_wiped v z (v.slotted h v.callee.keccak v.suffix z.name z.code).2.2.1
@@ -709,14 +701,14 @@ open VG.Proof.MlKem.X86_64.KemScrub in
 constant time and returns without secret residue. -/
 theorem decapsME_scrubbed (v : Sample4Impl) (z : ZeroizeImpl) :
     VerifiedScrubbed target (Impl.MlKem.X86_64.Fn.decapsME v.entry (level v z) v.callee v.suffix z.name z.code)
-      (Spec.MlKem.decapsMatrixApi.contract (abi.withFns (v.entry.fns (spongeNames v.callee.keccak))) v.entry.stack) 32 :=
+      (Spec.MlKem.decapsMatrixApi.contract (abi.withFns (v.entry.fns (spongeNames v.callee.keccak))) 232) 32 :=
   Scrubbed.decapsMatrix_spec (decapsME_wiped v z) id
 
 open VG.Proof.Zeroize.X86_64 (ZeroizeImpl) in
 open VG.Proof.MlKem.X86_64.KemScrub in
 theorem decapsME_public (v : Sample4Impl) (z : ZeroizeImpl) :
     Spec.MlKem.decapsMatrixOut.Of abi (Impl.MlKem.X86_64.Fn.decapsME v.entry (level v z) v.callee v.suffix z.name z.code)
-      (Spec.MlKem.decapsMatrixApi.contract (abi.withFns (v.entry.fns (spongeNames v.callee.keccak))) v.entry.stack) := by
+      (Spec.MlKem.decapsMatrixApi.contract (abi.withFns (v.entry.fns (spongeNames v.callee.keccak))) 232) := by
   have := Scrubbed.decapsMatrix_public (decapsME_wiped v z)
   revert this
   cases v.entry <;> exact id
@@ -727,7 +719,7 @@ theorem decapsME_spSafe (v : Sample4Impl) (z : ZeroizeImpl) :
     (Impl.MlKem.X86_64.Fn.decapsME v.entry (level v z) v.callee v.suffix z.name z.code).all (fun i => !isa.writesSp i) = true := by
   cases h : v.entry
   · exact Proof.MlKem.X86_64.MatrixScrub.decapsMatrix_spSafe v z
-  · exact goFramed_spSafe <| scrubKsCall_spSafe <| forwardAt_spSafe <|
+  · exact goFramed_spSafe <| scrubAllShared_spSafe <| forwardAt_spSafe <|
       (v.slotted h v.callee.keccak v.suffix z.name z.code).2.2.1.all (fun _ => rfl) (MatrixScrub.decapsMW_spSafe v.lea z)
 
 open VG.Proof.Zeroize.X86_64 (ZeroizeImpl) in
@@ -735,7 +727,7 @@ open VG.Proof.MlKem.X86_64.KemScrub in
 /-- `Spec.MlKem1024.encapsHApi`'s function as emitted for `v.entry`, with what it wipes. -/
 theorem encapsH1024E_wiped (v : Sample4Impl) (z : ZeroizeImpl) :
     VerifiedScrubbed target (Impl.MlKem.X86_64.Fn.encapsH1024E v.entry (level v z) v.callee v.suffix z.name z.code)
-      (Scrubbed.encapsH1024Contract (abi.withFns (v.entry.fns (spongeNames v.callee.keccak))) v.entry.stack (Impl.MlKem.X86_64.wiped1024 v.callee)) 32 := by
+      (Scrubbed.encapsH1024Contract (abi.withFns (v.entry.fns (spongeNames v.callee.keccak))) 232 (Impl.MlKem.X86_64.wiped1024 v.callee)) 32 := by
   cases h : v.entry
   · exact Proof.MlKem.X86_64.KemScrub.encapsH1024_wiped v z
   · exact encapsH1024S_wiped v z (v.slotted h v.callee.keccak v.suffix z.name z.code).2.2.2.1
@@ -746,14 +738,14 @@ open VG.Proof.MlKem.X86_64.KemScrub in
 constant time and returns without secret residue. -/
 theorem encapsH1024E_scrubbed (v : Sample4Impl) (z : ZeroizeImpl) :
     VerifiedScrubbed target (Impl.MlKem.X86_64.Fn.encapsH1024E v.entry (level v z) v.callee v.suffix z.name z.code)
-      (Spec.MlKem1024.encapsHApi.contract (abi.withFns (v.entry.fns (spongeNames v.callee.keccak))) v.entry.stack) 32 :=
+      (Spec.MlKem1024.encapsHApi.contract (abi.withFns (v.entry.fns (spongeNames v.callee.keccak))) 232) 32 :=
   Scrubbed.encapsH1024_spec (encapsH1024E_wiped v z) id
 
 open VG.Proof.Zeroize.X86_64 (ZeroizeImpl) in
 open VG.Proof.MlKem.X86_64.KemScrub in
 theorem encapsH1024E_public (v : Sample4Impl) (z : ZeroizeImpl) :
     Spec.MlKem1024.encapsHOut.Of abi (Impl.MlKem.X86_64.Fn.encapsH1024E v.entry (level v z) v.callee v.suffix z.name z.code)
-      (Spec.MlKem1024.encapsHApi.contract (abi.withFns (v.entry.fns (spongeNames v.callee.keccak))) v.entry.stack) := by
+      (Spec.MlKem1024.encapsHApi.contract (abi.withFns (v.entry.fns (spongeNames v.callee.keccak))) 232) := by
   have := Scrubbed.encapsH1024_public (encapsH1024E_wiped v z)
   revert this
   cases v.entry <;> exact id
@@ -764,7 +756,7 @@ theorem encapsH1024E_spSafe (v : Sample4Impl) (z : ZeroizeImpl) :
     (Impl.MlKem.X86_64.Fn.encapsH1024E v.entry (level v z) v.callee v.suffix z.name z.code).all (fun i => !isa.writesSp i) = true := by
   cases h : v.entry
   · exact Proof.MlKem.X86_64.KemScrub.encapsH1024_spSafe v z
-  · exact goFramed_spSafe <| scrubKsCall_spSafe <| forwardAt_spSafe <|
+  · exact goFramed_spSafe <| scrubAllShared_spSafe <| forwardAt_spSafe <|
       (v.slotted h v.callee.keccak v.suffix z.name z.code).2.2.2.1.all (fun _ => rfl) (Proof.MlKem.X86_64.encapsH1024W_spSafe v.lea z)
 
 open VG.Proof.Zeroize.X86_64 (ZeroizeImpl) in
@@ -772,7 +764,7 @@ open VG.Proof.MlKem.X86_64.KemScrub in
 /-- `Spec.MlKem1024.encapsApi`'s function as emitted for `v.entry`, with what it wipes. -/
 theorem encaps1024E_wiped (v : Sample4Impl) (z : ZeroizeImpl) :
     VerifiedScrubbed target (Impl.MlKem.X86_64.Fn.encaps1024E v.entry (level v z) v.callee v.suffix z.name z.code)
-      (Scrubbed.encaps1024Contract (abi.withFns (v.entry.fns (spongeNames v.callee.keccak))) v.entry.stack (Impl.MlKem.X86_64.wipedEnc1024 v.callee)) 32 := by
+      (Scrubbed.encaps1024Contract (abi.withFns (v.entry.fns (spongeNames v.callee.keccak))) 232 (Impl.MlKem.X86_64.wipedEnc1024 v.callee)) 32 := by
   cases h : v.entry
   · exact Proof.MlKem.X86_64.KemScrub.encaps1024_wiped v z
   · exact encaps1024S_wiped v z (v.slotted h v.callee.keccak v.suffix z.name z.code).2.2.2.2.1
@@ -783,14 +775,14 @@ open VG.Proof.MlKem.X86_64.KemScrub in
 constant time and returns without secret residue. -/
 theorem encaps1024E_scrubbed (v : Sample4Impl) (z : ZeroizeImpl) :
     VerifiedScrubbed target (Impl.MlKem.X86_64.Fn.encaps1024E v.entry (level v z) v.callee v.suffix z.name z.code)
-      (Spec.MlKem1024.encapsApi.contract (abi.withFns (v.entry.fns (spongeNames v.callee.keccak))) v.entry.stack) 32 :=
+      (Spec.MlKem1024.encapsApi.contract (abi.withFns (v.entry.fns (spongeNames v.callee.keccak))) 232) 32 :=
   Scrubbed.encaps1024_spec (encaps1024E_wiped v z) id
 
 open VG.Proof.Zeroize.X86_64 (ZeroizeImpl) in
 open VG.Proof.MlKem.X86_64.KemScrub in
 theorem encaps1024E_public (v : Sample4Impl) (z : ZeroizeImpl) :
     Spec.MlKem1024.encapsOut.Of abi (Impl.MlKem.X86_64.Fn.encaps1024E v.entry (level v z) v.callee v.suffix z.name z.code)
-      (Spec.MlKem1024.encapsApi.contract (abi.withFns (v.entry.fns (spongeNames v.callee.keccak))) v.entry.stack) := by
+      (Spec.MlKem1024.encapsApi.contract (abi.withFns (v.entry.fns (spongeNames v.callee.keccak))) 232) := by
   have := Scrubbed.encaps1024_public (encaps1024E_wiped v z)
   revert this
   cases v.entry <;> exact id
@@ -801,7 +793,7 @@ theorem encaps1024E_spSafe (v : Sample4Impl) (z : ZeroizeImpl) :
     (Impl.MlKem.X86_64.Fn.encaps1024E v.entry (level v z) v.callee v.suffix z.name z.code).all (fun i => !isa.writesSp i) = true := by
   cases h : v.entry
   · exact Proof.MlKem.X86_64.KemScrub.encaps1024_spSafe v z
-  · exact goFramed_spSafe <| scrubKsCall_spSafe <| forwardAt_spSafe <|
+  · exact goFramed_spSafe <| scrubAllShared_spSafe <| forwardAt_spSafe <|
       (v.slotted h v.callee.keccak v.suffix z.name z.code).2.2.2.2.1.all (fun _ => rfl) (Proof.MlKem.X86_64.encaps1024W_spSafe v.lea z)
 
 open VG.Proof.Zeroize.X86_64 (ZeroizeImpl) in
@@ -809,7 +801,7 @@ open VG.Proof.MlKem.X86_64.KemScrub in
 /-- `Spec.MlKem1024.keyGenMatrixApi`'s function as emitted for `v.entry`, with what it wipes. -/
 theorem keyGen1024ME_wiped (v : Sample4Impl) (z : ZeroizeImpl) :
     VerifiedScrubbed target (Impl.MlKem.X86_64.Fn.keyGen1024ME v.entry (level v z) v.callee v.suffix z.name z.code)
-      (Scrubbed.keyGenMatrix1024WriteContract (abi.withFns (v.entry.fns (spongeNames v.callee.keccak))) v.entry.stack (Impl.MlKem.X86_64.wipedKg1024 v.callee) (KeyGenMat.kgFsel 4 (Impl.MlKem.X86_64.keyGen1024Keeps v.callee))) 32 := by
+      (Scrubbed.keyGenMatrix1024WriteContract (abi.withFns (v.entry.fns (spongeNames v.callee.keccak))) 232 (Impl.MlKem.X86_64.wipedKg1024 v.callee) (KeyGenMat.kgFsel 4 (Impl.MlKem.X86_64.keyGen1024Keeps v.callee))) 32 := by
   cases h : v.entry
   · exact Proof.MlKem.X86_64.MatrixScrub.keyGenMatrix1024_wiped v z
   · exact keyGen1024MS_wiped v z (v.slotted h v.callee.keccak v.suffix z.name z.code).2.2.2.2.2.1
@@ -820,14 +812,14 @@ open VG.Proof.MlKem.X86_64.KemScrub in
 constant time and returns without secret residue. -/
 theorem keyGen1024ME_scrubbed (v : Sample4Impl) (z : ZeroizeImpl) :
     VerifiedScrubbed target (Impl.MlKem.X86_64.Fn.keyGen1024ME v.entry (level v z) v.callee v.suffix z.name z.code)
-      (Spec.MlKem1024.keyGenMatrixApi.contract (abi.withFns (v.entry.fns (spongeNames v.callee.keccak))) v.entry.stack) 32 :=
+      (Spec.MlKem1024.keyGenMatrixApi.contract (abi.withFns (v.entry.fns (spongeNames v.callee.keccak))) 232) 32 :=
   Scrubbed.keyGenMatrix1024Write_spec (keyGen1024ME_wiped v z) id
 
 open VG.Proof.Zeroize.X86_64 (ZeroizeImpl) in
 open VG.Proof.MlKem.X86_64.KemScrub in
 theorem keyGen1024ME_public (v : Sample4Impl) (z : ZeroizeImpl) :
     Spec.MlKem1024.keyGenMatrixOut.Of abi (Impl.MlKem.X86_64.Fn.keyGen1024ME v.entry (level v z) v.callee v.suffix z.name z.code)
-      (Spec.MlKem1024.keyGenMatrixApi.contract (abi.withFns (v.entry.fns (spongeNames v.callee.keccak))) v.entry.stack) := by
+      (Spec.MlKem1024.keyGenMatrixApi.contract (abi.withFns (v.entry.fns (spongeNames v.callee.keccak))) 232) := by
   have := Scrubbed.keyGenMatrix1024Write_public (keyGen1024ME_wiped v z)
   revert this
   cases v.entry <;> exact id
@@ -838,7 +830,7 @@ theorem keyGen1024ME_spSafe (v : Sample4Impl) (z : ZeroizeImpl) :
     (Impl.MlKem.X86_64.Fn.keyGen1024ME v.entry (level v z) v.callee v.suffix z.name z.code).all (fun i => !isa.writesSp i) = true := by
   cases h : v.entry
   · exact Proof.MlKem.X86_64.MatrixScrub.keyGenMatrix1024_spSafe v z
-  · exact goFramed_spSafe <| scrubKsCall_spSafe <| forwardAt_spSafe <|
+  · exact goFramed_spSafe <| scrubAllShared_spSafe <| forwardAt_spSafe <|
       (v.slotted h v.callee.keccak v.suffix z.name z.code).2.2.2.2.2.1.all (fun _ => rfl) (MatrixScrub.keyGen1024MW_spSafe v.lea z)
 
 open VG.Proof.Zeroize.X86_64 (ZeroizeImpl) in
@@ -846,7 +838,7 @@ open VG.Proof.MlKem.X86_64.KemScrub in
 /-- `Spec.MlKem1024.decapsMatrixApi`'s function as emitted for `v.entry`, with what it wipes. -/
 theorem decaps1024ME_wiped (v : Sample4Impl) (z : ZeroizeImpl) :
     VerifiedScrubbed target (Impl.MlKem.X86_64.Fn.decaps1024ME v.entry (level v z) v.callee v.suffix z.name z.code)
-      (Scrubbed.decapsMatrix1024Contract (abi.withFns (v.entry.fns (spongeNames v.callee.keccak))) v.entry.stack (Impl.MlKem.X86_64.wipedDec1024 v.callee)) 32 := by
+      (Scrubbed.decapsMatrix1024Contract (abi.withFns (v.entry.fns (spongeNames v.callee.keccak))) 232 (Impl.MlKem.X86_64.wipedDec1024 v.callee)) 32 := by
   cases h : v.entry
   · exact Proof.MlKem.X86_64.MatrixScrub.decapsMatrix1024_wiped v z
   · exact decaps1024MS_wiped v z (v.slotted h v.callee.keccak v.suffix z.name z.code).2.2.2.2.2.2
@@ -857,14 +849,14 @@ open VG.Proof.MlKem.X86_64.KemScrub in
 constant time and returns without secret residue. -/
 theorem decaps1024ME_scrubbed (v : Sample4Impl) (z : ZeroizeImpl) :
     VerifiedScrubbed target (Impl.MlKem.X86_64.Fn.decaps1024ME v.entry (level v z) v.callee v.suffix z.name z.code)
-      (Spec.MlKem1024.decapsMatrixApi.contract (abi.withFns (v.entry.fns (spongeNames v.callee.keccak))) v.entry.stack) 32 :=
+      (Spec.MlKem1024.decapsMatrixApi.contract (abi.withFns (v.entry.fns (spongeNames v.callee.keccak))) 232) 32 :=
   Scrubbed.decapsMatrix1024_spec (decaps1024ME_wiped v z) id
 
 open VG.Proof.Zeroize.X86_64 (ZeroizeImpl) in
 open VG.Proof.MlKem.X86_64.KemScrub in
 theorem decaps1024ME_public (v : Sample4Impl) (z : ZeroizeImpl) :
     Spec.MlKem1024.decapsMatrixOut.Of abi (Impl.MlKem.X86_64.Fn.decaps1024ME v.entry (level v z) v.callee v.suffix z.name z.code)
-      (Spec.MlKem1024.decapsMatrixApi.contract (abi.withFns (v.entry.fns (spongeNames v.callee.keccak))) v.entry.stack) := by
+      (Spec.MlKem1024.decapsMatrixApi.contract (abi.withFns (v.entry.fns (spongeNames v.callee.keccak))) 232) := by
   have := Scrubbed.decapsMatrix1024_public (decaps1024ME_wiped v z)
   revert this
   cases v.entry <;> exact id
@@ -875,7 +867,7 @@ theorem decaps1024ME_spSafe (v : Sample4Impl) (z : ZeroizeImpl) :
     (Impl.MlKem.X86_64.Fn.decaps1024ME v.entry (level v z) v.callee v.suffix z.name z.code).all (fun i => !isa.writesSp i) = true := by
   cases h : v.entry
   · exact Proof.MlKem.X86_64.MatrixScrub.decapsMatrix1024_spSafe v z
-  · exact goFramed_spSafe <| scrubKsCall_spSafe <| forwardAt_spSafe <|
+  · exact goFramed_spSafe <| scrubAllShared_spSafe <| forwardAt_spSafe <|
       (v.slotted h v.callee.keccak v.suffix z.name z.code).2.2.2.2.2.2.all (fun _ => rfl) (MatrixScrub.decaps1024MW_spSafe v.lea z)
 
 /-! ## Frame records -/

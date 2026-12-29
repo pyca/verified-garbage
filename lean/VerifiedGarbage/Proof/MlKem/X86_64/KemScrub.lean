@@ -4,6 +4,7 @@ public import VerifiedGarbage.Impl.MlKem.X86_64.Fn
 public import VerifiedGarbage.Proof.MlKem.X86_64.CallWipe
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubCall
 import VerifiedGarbage.Proof.Framework.X86_64.GoFramed
+import VerifiedGarbage.Proof.Framework.X86_64.ScrubClearAll
 import VerifiedGarbage.Proof.Framework.Lit
 
 /-!
@@ -95,25 +96,13 @@ theorem body_side {v : Sample4Impl} (z : ZeroizeImpl) {c : Prog isa}
 theorem z_side (v : Sample4Impl) (z : ZeroizeImpl) : calleeSide z.code (level v z).level 0 = true :=
   calleeSide_mono (level_join_right _ _) (Nat.le_refl _) z.side
 
-/-- `encapsH_wiped` without its frame record. -/
-theorem encapsH_wiped.body (v : Sample4Impl) (z : ZeroizeImpl) :
-    VerifiedScrubbed target (Impl.MlKem.X86_64.Fn.encapsH.body (level v z) v.callee v.suffix z.name z.code)
-      (Scrubbed.encapsHContract X86_64.abi 56) 32 :=
-  verifiedScrubbedAllFill (api := Scrubbed.encapsHApi)
-    { code := Impl.MlKem.X86_64.encapsHW v.callee v.suffix z.name z.code
-      verified := Proof.MlKem.X86_64.encapsHW_scrubbed v z
-      spSafe := Proof.MlKem.X86_64.encapsHW_spSafe v z } _ (Proof.MlKem.X86_64.encapsHOut _)
-    (by unfold Impl.MlKem.X86_64.encapsHW; exact callWipe_fill _ _ _ _ (body_side z v.sides.encapsH) (z_side v z))
-    (Nat.zero_le _) (Nat.le_refl _) (ha := stub_r9)
-
 /-- `encapsH_scrubbed`, with the bytes of `scratch` it zeroes (`Scrubbed.encapsHContract`). -/
 theorem encapsH_wiped (v : Sample4Impl) (z : ZeroizeImpl) :
     VerifiedScrubbed target (Impl.MlKem.X86_64.Fn.encapsH (level v z) v.callee v.suffix z.name z.code)
-      (Scrubbed.encapsHContract X86_64.abi 72) 32 := by
-  have hf := fill_facts (b := Impl.MlKem.X86_64.encapsHW v.callee v.suffix z.name z.code)
-    (by unfold Impl.MlKem.X86_64.encapsHW; exact callWipe_fill _ _ _ _ (body_side z v.sides.encapsH) (z_side v z)) stub_r9
-  exact goFramed_scrubKs (c := Impl.MlKem.X86_64.encapsHW v.callee v.suffix z.name z.code) (n := 56) (encapsH_wiped.body v z)
-    (Proof.MlKem.X86_64.encapsHOut _) (Proof.MlKem.X86_64.encapsHW_spSafe v z) hf.1 (Nat.le_refl _) hf.2
+      (Scrubbed.encapsHContract X86_64.abi 232) 32 := by
+  have hside : calleeSide (Impl.MlKem.X86_64.encapsHW v.callee v.suffix z.name z.code) (level v z).level 56 = true := by
+    exact calleeSide_of_stubSide (by unfold Impl.MlKem.X86_64.encapsHW; exact callWipe_fill _ _ _ _ (body_side z v.sides.encapsH) (z_side v z)) (Nat.zero_le _) stub_r9
+  exact goFramed_shared (n := 56) (N := 216) (Proof.MlKem.X86_64.encapsHW_scrubbed v z) (Proof.MlKem.X86_64.encapsHOut 216) (Proof.MlKem.X86_64.encapsHW_spSafe v z) hside
     (hsat := by
       exact ⟨encapsHSat 1184 1088 26624, by
         sig_pre [Spec.MlKem.encapsHSig, Spec.MlKem.encapsHSigOf, X86_64.abi, VG.X86_64.argRegs]
@@ -124,50 +113,29 @@ theorem encapsH_wiped (v : Sample4Impl) (z : ZeroizeImpl) :
 constant time and returns without secret residue. -/
 theorem encapsH_scrubbed (v : Sample4Impl) (z : ZeroizeImpl) :
     VerifiedScrubbed target (Impl.MlKem.X86_64.Fn.encapsH (level v z) v.callee v.suffix z.name z.code)
-      (Spec.MlKem.encapsHApi.contract X86_64.abi 72) 32 :=
+      (Spec.MlKem.encapsHApi.contract X86_64.abi 232) 32 :=
   Scrubbed.encapsH_spec (encapsH_wiped v z) id
 
 /-- What it leaves in `scratch` is public. -/
 theorem encapsH_public (v : Sample4Impl) (z : ZeroizeImpl) :
     Spec.MlKem.encapsHOut.Of X86_64.abi (Impl.MlKem.X86_64.Fn.encapsH (level v z) v.callee v.suffix z.name z.code)
-      (Spec.MlKem.encapsHApi.contract X86_64.abi 72) :=
+      (Spec.MlKem.encapsHApi.contract X86_64.abi 232) :=
   Scrubbed.encapsH_public (encapsH_wiped v z)
 
 theorem encapsH_spSafe (v : Sample4Impl) (z : ZeroizeImpl) :
     (Impl.MlKem.X86_64.Fn.encapsH (level v z) v.callee v.suffix z.name z.code).all (fun i => !isa.writesSp i) = true :=
-  goFramed_spSafe <| scrubKs_spSafe (Proof.MlKem.X86_64.encapsHW_spSafe v z)
-
-/-- `encaps_wiped` without its frame record. -/
-theorem encaps_wiped.body (v : Sample4Impl) (z : ZeroizeImpl) :
-    VerifiedScrubbed target (Impl.MlKem.X86_64.Fn.encaps.body (level v z) v.callee v.suffix z.name z.code)
-      (Scrubbed.encapsContract X86_64.abi 56
-        (Impl.MlKem.X86_64.wipedEnc768 v.callee)) 32 := by
-  rcases wipedEnc768_cases v.callee with e | e
-  · exact verifiedScrubbedAllFill (api := Scrubbed.encapsApi (Impl.MlKem.X86_64.wipedEnc768 v.callee))
-      { code := Impl.MlKem.X86_64.encapsW v.callee v.suffix z.name z.code
-        verified := Proof.MlKem.X86_64.encapsW_scrubbed v z
-        spSafe := Proof.MlKem.X86_64.encapsW_spSafe v z } _ (Proof.MlKem.X86_64.encapsOut _ _)
-      (by unfold Impl.MlKem.X86_64.encapsW; exact callWipe_fillE _ e _ _ (body_side z v.sides.encaps) (z_side v z))
-      (Nat.zero_le _) (Nat.le_refl _) (ha := stub_r8z)
-  · exact verifiedScrubbedAllFill (api := Scrubbed.encapsApi (Impl.MlKem.X86_64.wipedEnc768 v.callee))
-      { code := Impl.MlKem.X86_64.encapsW v.callee v.suffix z.name z.code
-        verified := Proof.MlKem.X86_64.encapsW_scrubbed v z
-        spSafe := Proof.MlKem.X86_64.encapsW_spSafe v z } _ (Proof.MlKem.X86_64.encapsOut _ _)
-      (by unfold Impl.MlKem.X86_64.encapsW; exact callWipe_fillE _ e _ _ (body_side z v.sides.encaps) (z_side v z))
-      (Nat.zero_le _) (Nat.le_refl _) (ha := stub_r8)
+  goFramed_spSafe <| scrubAllShared_spSafe (Proof.MlKem.X86_64.encapsHW_spSafe v z)
 
 /-- `encaps_scrubbed`, with the bytes of `scratch` it zeroes (`Scrubbed.encapsContract`). -/
 theorem encaps_wiped (v : Sample4Impl) (z : ZeroizeImpl) :
     VerifiedScrubbed target (Impl.MlKem.X86_64.Fn.encaps (level v z) v.callee v.suffix z.name z.code)
-      (Scrubbed.encapsContract X86_64.abi 72
+      (Scrubbed.encapsContract X86_64.abi 232
         (Impl.MlKem.X86_64.wipedEnc768 v.callee)) 32 := by
-  have hf : (Impl.MlKem.X86_64.encapsW v.callee v.suffix z.name z.code).x86_64Depth ≤ 56 ∧
-      (UpperLock.inames (Impl.MlKem.X86_64.encapsW v.callee v.suffix z.name z.code)).isEmpty = true := by
+  have hside : calleeSide (Impl.MlKem.X86_64.encapsW v.callee v.suffix z.name z.code) (level v z).level 56 = true := by
     rcases wipedEnc768_cases v.callee with e | e
-    · exact fill_facts (by unfold Impl.MlKem.X86_64.encapsW; exact callWipe_fillE _ e _ _ (body_side z v.sides.encaps) (z_side v z)) stub_r8z
-    · exact fill_facts (by unfold Impl.MlKem.X86_64.encapsW; exact callWipe_fillE _ e _ _ (body_side z v.sides.encaps) (z_side v z)) stub_r8
-  exact goFramed_scrubKs (c := Impl.MlKem.X86_64.encapsW v.callee v.suffix z.name z.code) (n := 56) (encaps_wiped.body v z)
-    (Proof.MlKem.X86_64.encapsOut _ _) (Proof.MlKem.X86_64.encapsW_spSafe v z) hf.1 (Nat.le_refl _) hf.2
+    · exact calleeSide_of_stubSide (by unfold Impl.MlKem.X86_64.encapsW; exact callWipe_fillE _ e _ _ (body_side z v.sides.encaps) (z_side v z)) (Nat.zero_le _) stub_r8z
+    · exact calleeSide_of_stubSide (by unfold Impl.MlKem.X86_64.encapsW; exact callWipe_fillE _ e _ _ (body_side z v.sides.encaps) (z_side v z)) (Nat.zero_le _) stub_r8
+  exact goFramed_shared (n := 56) (N := 216) (Proof.MlKem.X86_64.encapsW_scrubbed v z) (Proof.MlKem.X86_64.encapsOut 216 _) (Proof.MlKem.X86_64.encapsW_spSafe v z) hside
     (hsat := by
       exact ⟨encapsSat 1184 1088 26624, by
         sig_pre [Spec.MlKem.encapsSig, X86_64.abi, VG.X86_64.argRegs]
@@ -178,54 +146,33 @@ theorem encaps_wiped (v : Sample4Impl) (z : ZeroizeImpl) :
 constant time and returns without secret residue. -/
 theorem encaps_scrubbed (v : Sample4Impl) (z : ZeroizeImpl) :
     VerifiedScrubbed target (Impl.MlKem.X86_64.Fn.encaps (level v z) v.callee v.suffix z.name z.code)
-      (Spec.MlKem.encapsApi.contract X86_64.abi 72) 32 :=
+      (Spec.MlKem.encapsApi.contract X86_64.abi 232) 32 :=
   Scrubbed.encaps_spec (encaps_wiped v z) id
 
 /-- What it leaves in `scratch` is public. -/
 theorem encaps_public (v : Sample4Impl) (z : ZeroizeImpl) :
     Spec.MlKem.encapsOut.Of X86_64.abi (Impl.MlKem.X86_64.Fn.encaps (level v z) v.callee v.suffix z.name z.code)
-      (Spec.MlKem.encapsApi.contract X86_64.abi 72) :=
+      (Spec.MlKem.encapsApi.contract X86_64.abi 232) :=
   Scrubbed.encaps_public (encaps_wiped v z)
 
 theorem encaps_spSafe (v : Sample4Impl) (z : ZeroizeImpl) :
     (Impl.MlKem.X86_64.Fn.encaps (level v z) v.callee v.suffix z.name z.code).all (fun i => !isa.writesSp i) = true :=
-  goFramed_spSafe <| scrubKs_spSafe (Proof.MlKem.X86_64.encapsW_spSafe v z)
+  goFramed_spSafe <| scrubAllShared_spSafe (Proof.MlKem.X86_64.encapsW_spSafe v z)
 
 theorem keyGen1024_spSafe (v : Sample4Impl) (z : ZeroizeImpl) :
     (Impl.MlKem.X86_64.Fn.keyGen1024 (level v z) v.callee v.suffix z.name z.code).all (fun i => !isa.writesSp i) = true :=
   scrubKs_spSafe (Proof.MlKem.X86_64.keyGen1024W_spSafe v z)
 
-/-- `encapsH1024_wiped` without its frame record. -/
-theorem encapsH1024_wiped.body (v : Sample4Impl) (z : ZeroizeImpl) :
-    VerifiedScrubbed target (Impl.MlKem.X86_64.Fn.encapsH1024.body (level v z) v.callee v.suffix z.name z.code)
-      (Scrubbed.encapsH1024Contract X86_64.abi 56
-        (Impl.MlKem.X86_64.wiped1024 v.callee)) 32 := by
-  rcases wiped1024_cases v.callee with e | e
-  · exact verifiedScrubbedAllFill (api := Scrubbed.encapsH1024Api (Impl.MlKem.X86_64.wiped1024 v.callee))
-      { code := Impl.MlKem.X86_64.encapsH1024W v.callee v.suffix z.name z.code
-        verified := Proof.MlKem.X86_64.encapsH1024W_scrubbed v z
-        spSafe := Proof.MlKem.X86_64.encapsH1024W_spSafe v z } _ (Proof.MlKem.X86_64.encapsH1024Out _ _)
-      (by unfold Impl.MlKem.X86_64.encapsH1024W; exact callWipe_fillE _ e _ _ (body_side z v.sides.encapsH1024) (z_side v z))
-      (Nat.zero_le _) (Nat.le_refl _) (ha := stub_r916)
-  · exact verifiedScrubbedAllFill (api := Scrubbed.encapsH1024Api (Impl.MlKem.X86_64.wiped1024 v.callee))
-      { code := Impl.MlKem.X86_64.encapsH1024W v.callee v.suffix z.name z.code
-        verified := Proof.MlKem.X86_64.encapsH1024W_scrubbed v z
-        spSafe := Proof.MlKem.X86_64.encapsH1024W_spSafe v z } _ (Proof.MlKem.X86_64.encapsH1024Out _ _)
-      (by unfold Impl.MlKem.X86_64.encapsH1024W; exact callWipe_fillE _ e _ _ (body_side z v.sides.encapsH1024) (z_side v z))
-      (Nat.zero_le _) (Nat.le_refl _) (ha := stub_r932)
-
 /-- `encapsH1024_scrubbed`, with the bytes of `scratch` it zeroes (`Scrubbed.encapsH1024Contract`). -/
 theorem encapsH1024_wiped (v : Sample4Impl) (z : ZeroizeImpl) :
     VerifiedScrubbed target (Impl.MlKem.X86_64.Fn.encapsH1024 (level v z) v.callee v.suffix z.name z.code)
-      (Scrubbed.encapsH1024Contract X86_64.abi 72
+      (Scrubbed.encapsH1024Contract X86_64.abi 232
         (Impl.MlKem.X86_64.wiped1024 v.callee)) 32 := by
-  have hf : (Impl.MlKem.X86_64.encapsH1024W v.callee v.suffix z.name z.code).x86_64Depth ≤ 56 ∧
-      (UpperLock.inames (Impl.MlKem.X86_64.encapsH1024W v.callee v.suffix z.name z.code)).isEmpty = true := by
+  have hside : calleeSide (Impl.MlKem.X86_64.encapsH1024W v.callee v.suffix z.name z.code) (level v z).level 56 = true := by
     rcases wiped1024_cases v.callee with e | e
-    · exact fill_facts (by unfold Impl.MlKem.X86_64.encapsH1024W; exact callWipe_fillE _ e _ _ (body_side z v.sides.encapsH1024) (z_side v z)) stub_r916
-    · exact fill_facts (by unfold Impl.MlKem.X86_64.encapsH1024W; exact callWipe_fillE _ e _ _ (body_side z v.sides.encapsH1024) (z_side v z)) stub_r932
-  exact goFramed_scrubKs (c := Impl.MlKem.X86_64.encapsH1024W v.callee v.suffix z.name z.code) (n := 56) (encapsH1024_wiped.body v z)
-    (Proof.MlKem.X86_64.encapsH1024Out _ _) (Proof.MlKem.X86_64.encapsH1024W_spSafe v z) hf.1 (Nat.le_refl _) hf.2
+    · exact calleeSide_of_stubSide (by unfold Impl.MlKem.X86_64.encapsH1024W; exact callWipe_fillE _ e _ _ (body_side z v.sides.encapsH1024) (z_side v z)) (Nat.zero_le _) stub_r916
+    · exact calleeSide_of_stubSide (by unfold Impl.MlKem.X86_64.encapsH1024W; exact callWipe_fillE _ e _ _ (body_side z v.sides.encapsH1024) (z_side v z)) (Nat.zero_le _) stub_r932
+  exact goFramed_shared (n := 56) (N := 216) (Proof.MlKem.X86_64.encapsH1024W_scrubbed v z) (Proof.MlKem.X86_64.encapsH1024Out 216 _) (Proof.MlKem.X86_64.encapsH1024W_spSafe v z) hside
     (hsat := by
       exact ⟨encapsHSat 1568 1568 36352, by
         sig_pre [Spec.MlKem1024.encapsHSig, Spec.MlKem.encapsHSigOf, X86_64.abi, VG.X86_64.argRegs]
@@ -236,50 +183,29 @@ theorem encapsH1024_wiped (v : Sample4Impl) (z : ZeroizeImpl) :
 constant time and returns without secret residue. -/
 theorem encapsH1024_scrubbed (v : Sample4Impl) (z : ZeroizeImpl) :
     VerifiedScrubbed target (Impl.MlKem.X86_64.Fn.encapsH1024 (level v z) v.callee v.suffix z.name z.code)
-      (Spec.MlKem1024.encapsHApi.contract X86_64.abi 72) 32 :=
+      (Spec.MlKem1024.encapsHApi.contract X86_64.abi 232) 32 :=
   Scrubbed.encapsH1024_spec (encapsH1024_wiped v z) id
 
 /-- What it leaves in `scratch` is public. -/
 theorem encapsH1024_public (v : Sample4Impl) (z : ZeroizeImpl) :
     Spec.MlKem1024.encapsHOut.Of X86_64.abi (Impl.MlKem.X86_64.Fn.encapsH1024 (level v z) v.callee v.suffix z.name z.code)
-      (Spec.MlKem1024.encapsHApi.contract X86_64.abi 72) :=
+      (Spec.MlKem1024.encapsHApi.contract X86_64.abi 232) :=
   Scrubbed.encapsH1024_public (encapsH1024_wiped v z)
 
 theorem encapsH1024_spSafe (v : Sample4Impl) (z : ZeroizeImpl) :
     (Impl.MlKem.X86_64.Fn.encapsH1024 (level v z) v.callee v.suffix z.name z.code).all (fun i => !isa.writesSp i) = true :=
-  goFramed_spSafe <| scrubKs_spSafe (Proof.MlKem.X86_64.encapsH1024W_spSafe v z)
-
-/-- `encaps1024_wiped` without its frame record. -/
-theorem encaps1024_wiped.body (v : Sample4Impl) (z : ZeroizeImpl) :
-    VerifiedScrubbed target (Impl.MlKem.X86_64.Fn.encaps1024.body (level v z) v.callee v.suffix z.name z.code)
-      (Scrubbed.encaps1024Contract X86_64.abi 56
-        (Impl.MlKem.X86_64.wipedEnc1024 v.callee)) 32 := by
-  rcases wipedEnc1024_cases v.callee with e | e
-  · exact verifiedScrubbedAllFill (api := Scrubbed.encaps1024Api (Impl.MlKem.X86_64.wipedEnc1024 v.callee))
-      { code := Impl.MlKem.X86_64.encaps1024W v.callee v.suffix z.name z.code
-        verified := Proof.MlKem.X86_64.encaps1024W_scrubbed v z
-        spSafe := Proof.MlKem.X86_64.encaps1024W_spSafe v z } _ (Proof.MlKem.X86_64.encaps1024Out _ _)
-      (by unfold Impl.MlKem.X86_64.encaps1024W; exact callWipe_fillE _ e _ _ (body_side z v.sides.encaps1024) (z_side v z))
-      (Nat.zero_le _) (Nat.le_refl _) (ha := stub_r816)
-  · exact verifiedScrubbedAllFill (api := Scrubbed.encaps1024Api (Impl.MlKem.X86_64.wipedEnc1024 v.callee))
-      { code := Impl.MlKem.X86_64.encaps1024W v.callee v.suffix z.name z.code
-        verified := Proof.MlKem.X86_64.encaps1024W_scrubbed v z
-        spSafe := Proof.MlKem.X86_64.encaps1024W_spSafe v z } _ (Proof.MlKem.X86_64.encaps1024Out _ _)
-      (by unfold Impl.MlKem.X86_64.encaps1024W; exact callWipe_fillE _ e _ _ (body_side z v.sides.encaps1024) (z_side v z))
-      (Nat.zero_le _) (Nat.le_refl _) (ha := stub_r832)
+  goFramed_spSafe <| scrubAllShared_spSafe (Proof.MlKem.X86_64.encapsH1024W_spSafe v z)
 
 /-- `encaps1024_scrubbed`, with the bytes of `scratch` it zeroes (`Scrubbed.encaps1024Contract`). -/
 theorem encaps1024_wiped (v : Sample4Impl) (z : ZeroizeImpl) :
     VerifiedScrubbed target (Impl.MlKem.X86_64.Fn.encaps1024 (level v z) v.callee v.suffix z.name z.code)
-      (Scrubbed.encaps1024Contract X86_64.abi 72
+      (Scrubbed.encaps1024Contract X86_64.abi 232
         (Impl.MlKem.X86_64.wipedEnc1024 v.callee)) 32 := by
-  have hf : (Impl.MlKem.X86_64.encaps1024W v.callee v.suffix z.name z.code).x86_64Depth ≤ 56 ∧
-      (UpperLock.inames (Impl.MlKem.X86_64.encaps1024W v.callee v.suffix z.name z.code)).isEmpty = true := by
+  have hside : calleeSide (Impl.MlKem.X86_64.encaps1024W v.callee v.suffix z.name z.code) (level v z).level 56 = true := by
     rcases wipedEnc1024_cases v.callee with e | e
-    · exact fill_facts (by unfold Impl.MlKem.X86_64.encaps1024W; exact callWipe_fillE _ e _ _ (body_side z v.sides.encaps1024) (z_side v z)) stub_r816
-    · exact fill_facts (by unfold Impl.MlKem.X86_64.encaps1024W; exact callWipe_fillE _ e _ _ (body_side z v.sides.encaps1024) (z_side v z)) stub_r832
-  exact goFramed_scrubKs (c := Impl.MlKem.X86_64.encaps1024W v.callee v.suffix z.name z.code) (n := 56) (encaps1024_wiped.body v z)
-    (Proof.MlKem.X86_64.encaps1024Out _ _) (Proof.MlKem.X86_64.encaps1024W_spSafe v z) hf.1 (Nat.le_refl _) hf.2
+    · exact calleeSide_of_stubSide (by unfold Impl.MlKem.X86_64.encaps1024W; exact callWipe_fillE _ e _ _ (body_side z v.sides.encaps1024) (z_side v z)) (Nat.zero_le _) stub_r816
+    · exact calleeSide_of_stubSide (by unfold Impl.MlKem.X86_64.encaps1024W; exact callWipe_fillE _ e _ _ (body_side z v.sides.encaps1024) (z_side v z)) (Nat.zero_le _) stub_r832
+  exact goFramed_shared (n := 56) (N := 216) (Proof.MlKem.X86_64.encaps1024W_scrubbed v z) (Proof.MlKem.X86_64.encaps1024Out 216 _) (Proof.MlKem.X86_64.encaps1024W_spSafe v z) hside
     (hsat := by
       exact ⟨encapsSat 1568 1568 36352, by
         sig_pre [Spec.MlKem1024.encapsSig, X86_64.abi, VG.X86_64.argRegs]
@@ -290,18 +216,18 @@ theorem encaps1024_wiped (v : Sample4Impl) (z : ZeroizeImpl) :
 constant time and returns without secret residue. -/
 theorem encaps1024_scrubbed (v : Sample4Impl) (z : ZeroizeImpl) :
     VerifiedScrubbed target (Impl.MlKem.X86_64.Fn.encaps1024 (level v z) v.callee v.suffix z.name z.code)
-      (Spec.MlKem1024.encapsApi.contract X86_64.abi 72) 32 :=
+      (Spec.MlKem1024.encapsApi.contract X86_64.abi 232) 32 :=
   Scrubbed.encaps1024_spec (encaps1024_wiped v z) id
 
 /-- What it leaves in `scratch` is public. -/
 theorem encaps1024_public (v : Sample4Impl) (z : ZeroizeImpl) :
     Spec.MlKem1024.encapsOut.Of X86_64.abi (Impl.MlKem.X86_64.Fn.encaps1024 (level v z) v.callee v.suffix z.name z.code)
-      (Spec.MlKem1024.encapsApi.contract X86_64.abi 72) :=
+      (Spec.MlKem1024.encapsApi.contract X86_64.abi 232) :=
   Scrubbed.encaps1024_public (encaps1024_wiped v z)
 
 theorem encaps1024_spSafe (v : Sample4Impl) (z : ZeroizeImpl) :
     (Impl.MlKem.X86_64.Fn.encaps1024 (level v z) v.callee v.suffix z.name z.code).all (fun i => !isa.writesSp i) = true :=
-  goFramed_spSafe <| scrubKs_spSafe (Proof.MlKem.X86_64.encaps1024W_spSafe v z)
+  goFramed_spSafe <| scrubAllShared_spSafe (Proof.MlKem.X86_64.encaps1024W_spSafe v z)
 
 theorem decaps1024_spSafe (v : Sample4Impl) (z : ZeroizeImpl) :
     (Impl.MlKem.X86_64.Fn.decaps1024 (level v z) v.callee v.suffix z.name z.code).all (fun i => !isa.writesSp i) = true :=

@@ -18,6 +18,7 @@ import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.Sig
 import VerifiedGarbage.Proof.Framework.X86_64.CallInline
 import VerifiedGarbage.Proof.Framework.X86_64.GoFramed
+import VerifiedGarbage.Proof.Framework.X86_64.ScrubClearAll
 import VerifiedGarbage.Proof.Framework.X86_64.CalleeSide
 import VerifiedGarbage.Proof.Framework.X86_64.RelCT
 import VerifiedGarbage.Proof.MlKem.Scrubbed
@@ -941,7 +942,7 @@ theorem keyGenMW_spSafe (v : Sample4Impl) (z : ZeroizeImpl) :
 /-- `vg_mlkem768_keygen_matrix` as emitted writes `rsp` nowhere. -/
 theorem keyGenMatrix_spSafe (v : Sample4Impl) (z : ZeroizeImpl) :
     (Impl.MlKem.X86_64.Fn.keyGenM (level v z) v.callee v.suffix z.name z.code).all (fun i => !isa.writesSp i) = true :=
-  goFramed_spSafe <| scrubKs_spSafe (keyGenMW_spSafe v z)
+  goFramed_spSafe <| scrubAllShared_spSafe (keyGenMW_spSafe v z)
 
 /-- Decapsulation reading `Â` where `dk` holds it writes `scratch` within
 `writtenEnc768`: where it reads `Â`, within the first `scr768` bytes
@@ -1120,42 +1121,19 @@ theorem decapsMW_spSafe (v : Sample4Impl) (z : ZeroizeImpl) :
 /-- `vg_mlkem768_decaps_matrix` as emitted writes `rsp` nowhere. -/
 theorem decapsMatrix_spSafe (v : Sample4Impl) (z : ZeroizeImpl) :
     (Impl.MlKem.X86_64.Fn.decapsM (level v z) v.callee v.suffix z.name z.code).all (fun i => !isa.writesSp i) = true :=
-  goFramed_spSafe <| scrubKs_spSafe (decapsMW_spSafe v z)
-
-/-- `keyGenMatrix_wiped` without its frame record. -/
-theorem keyGenMatrix_wiped.body (v : Sample4Impl) (z : ZeroizeImpl) :
-    VerifiedScrubbed target (Impl.MlKem.X86_64.Fn.keyGenM.body (level v z) v.callee v.suffix z.name z.code)
-      (Scrubbed.keyGenMatrixWriteContract X86_64.abi 56 (Impl.MlKem.X86_64.wipedKg768 v.callee)
-        (KeyGenMat.kgFsel 3 (Impl.MlKem.X86_64.keyGenKeeps v.callee))) 32 := by
-  rcases wipedKg768_cases v.callee with e | e
-  · exact verifiedScrubbedAllFill (api := Scrubbed.keyGenMatrixWriteApi (Impl.MlKem.X86_64.wipedKg768 v.callee)
-        (KeyGenMat.kgFsel 3 (Impl.MlKem.X86_64.keyGenKeeps v.callee)))
-      { code := Impl.MlKem.X86_64.keyGenMW v.callee v.suffix z.name z.code
-        verified := keyGenMatrixWW v z
-        spSafe := keyGenMW_spSafe v z } _ (keyGenMatrixWriteOut _ _ _)
-      (by unfold Impl.MlKem.X86_64.keyGenMW; exact callWipe_fillE _ e _ _ (body_side z v.sides.keyGenM) (z_side v z))
-      (Nat.zero_le _) (Nat.le_refl _) (ha := stub_rcxj)
-  · exact verifiedScrubbedAllFill (api := Scrubbed.keyGenMatrixWriteApi (Impl.MlKem.X86_64.wipedKg768 v.callee)
-        (KeyGenMat.kgFsel 3 (Impl.MlKem.X86_64.keyGenKeeps v.callee)))
-      { code := Impl.MlKem.X86_64.keyGenMW v.callee v.suffix z.name z.code
-        verified := keyGenMatrixWW v z
-        spSafe := keyGenMW_spSafe v z } _ (keyGenMatrixWriteOut _ _ _)
-      (by unfold Impl.MlKem.X86_64.keyGenMW; exact callWipe_fillE _ e _ _ (body_side z v.sides.keyGenM) (z_side v z))
-      (Nat.zero_le _) (Nat.le_refl _) (ha := stub_rcx)
+  goFramed_spSafe <| scrubAllShared_spSafe (decapsMW_spSafe v z)
 
 /-- `keyGenMatrix_scrubbed`, with the bytes of `scratch` it zeroes and those
 after the key. -/
 theorem keyGenMatrix_wiped (v : Sample4Impl) (z : ZeroizeImpl) :
     VerifiedScrubbed target (Impl.MlKem.X86_64.Fn.keyGenM (level v z) v.callee v.suffix z.name z.code)
-      (Scrubbed.keyGenMatrixWriteContract X86_64.abi 72 (Impl.MlKem.X86_64.wipedKg768 v.callee)
+      (Scrubbed.keyGenMatrixWriteContract X86_64.abi 232 (Impl.MlKem.X86_64.wipedKg768 v.callee)
         (KeyGenMat.kgFsel 3 (Impl.MlKem.X86_64.keyGenKeeps v.callee))) 32 := by
-  have hf : (Impl.MlKem.X86_64.keyGenMW v.callee v.suffix z.name z.code).x86_64Depth ≤ 56 ∧
-      (UpperLock.inames (Impl.MlKem.X86_64.keyGenMW v.callee v.suffix z.name z.code)).isEmpty = true := by
+  have hside : calleeSide (Impl.MlKem.X86_64.keyGenMW v.callee v.suffix z.name z.code) (level v z).level 56 = true := by
     rcases wipedKg768_cases v.callee with e | e
-    · exact fill_facts (by unfold Impl.MlKem.X86_64.keyGenMW; exact callWipe_fillE _ e _ _ (body_side z v.sides.keyGenM) (z_side v z)) stub_rcxj
-    · exact fill_facts (by unfold Impl.MlKem.X86_64.keyGenMW; exact callWipe_fillE _ e _ _ (body_side z v.sides.keyGenM) (z_side v z)) stub_rcx
-  exact goFramed_scrubKs (c := Impl.MlKem.X86_64.keyGenMW v.callee v.suffix z.name z.code) (n := 56) (keyGenMatrix_wiped.body v z)
-    (keyGenMatrixWriteOut _ _ _) (keyGenMW_spSafe v z) hf.1 (Nat.le_refl _) hf.2
+    · exact calleeSide_of_stubSide (by unfold Impl.MlKem.X86_64.keyGenMW; exact callWipe_fillE _ e _ _ (body_side z v.sides.keyGenM) (z_side v z)) (Nat.zero_le _) stub_rcxj
+    · exact calleeSide_of_stubSide (by unfold Impl.MlKem.X86_64.keyGenMW; exact callWipe_fillE _ e _ _ (body_side z v.sides.keyGenM) (z_side v z)) (Nat.zero_le _) stub_rcx
+  exact goFramed_shared (n := 56) (N := 216) (keyGenMatrixWW v z) (keyGenMatrixWriteOut 216 _ _) (keyGenMW_spSafe v z) hside
     (hsat := by
       exact ⟨keyGenMatrixSat 1184 7016 26624, by
         sig_pre [Scrubbed.keyGenMatrixWriteContract, Spec.MlKem.keyGenMatrixSig, Spec.MlKem.keyGenMatrixSigOf,
@@ -1168,44 +1146,24 @@ theorem keyGenMatrix_wiped (v : Sample4Impl) (z : ZeroizeImpl) :
 constant time and returns without secret residue. -/
 theorem keyGenMatrix_scrubbed (v : Sample4Impl) (z : ZeroizeImpl) :
     VerifiedScrubbed target (Impl.MlKem.X86_64.Fn.keyGenM (level v z) v.callee v.suffix z.name z.code)
-      (Spec.MlKem.keyGenMatrixApi.contract X86_64.abi 72) 32 :=
+      (Spec.MlKem.keyGenMatrixApi.contract X86_64.abi 232) 32 :=
   Scrubbed.keyGenMatrixWrite_spec (keyGenMatrix_wiped v z) id
 
 /-- What it leaves in `scratch` and after the key is public. -/
 theorem keyGenMatrix_public (v : Sample4Impl) (z : ZeroizeImpl) :
     Spec.MlKem.keyGenMatrixOut.Of X86_64.abi (Impl.MlKem.X86_64.Fn.keyGenM (level v z) v.callee v.suffix z.name z.code)
-      (Spec.MlKem.keyGenMatrixApi.contract X86_64.abi 72) :=
+      (Spec.MlKem.keyGenMatrixApi.contract X86_64.abi 232) :=
   Scrubbed.keyGenMatrixWrite_public (keyGenMatrix_wiped v z)
-
-/-- `decapsMatrix_wiped` without its frame record. -/
-theorem decapsMatrix_wiped.body (v : Sample4Impl) (z : ZeroizeImpl) :
-    VerifiedScrubbed target (Impl.MlKem.X86_64.Fn.decapsM.body (level v z) v.callee v.suffix z.name z.code)
-      (Scrubbed.decapsMatrixContract X86_64.abi 56 (Impl.MlKem.X86_64.wipedEnc768 v.callee)) 32 := by
-  rcases wipedEnc768_cases v.callee with e | e
-  · exact verifiedScrubbedAllFill (api := Scrubbed.decapsMatrixApi (Impl.MlKem.X86_64.wipedEnc768 v.callee))
-      { code := Impl.MlKem.X86_64.decapsMW v.callee v.suffix z.name z.code
-        verified := decapsMatrixW v z
-        spSafe := decapsMW_spSafe v z } _ (decapsMatrixOut _ _)
-      (by unfold Impl.MlKem.X86_64.decapsMW; exact callWipe_fillE _ e _ _ (body_side z v.sides.decapsM) (z_side v z))
-      (Nat.zero_le _) (Nat.le_refl _) (ha := stub_rcxz)
-  · exact verifiedScrubbedAllFill (api := Scrubbed.decapsMatrixApi (Impl.MlKem.X86_64.wipedEnc768 v.callee))
-      { code := Impl.MlKem.X86_64.decapsMW v.callee v.suffix z.name z.code
-        verified := decapsMatrixW v z
-        spSafe := decapsMW_spSafe v z } _ (decapsMatrixOut _ _)
-      (by unfold Impl.MlKem.X86_64.decapsMW; exact callWipe_fillE _ e _ _ (body_side z v.sides.decapsM) (z_side v z))
-      (Nat.zero_le _) (Nat.le_refl _) (ha := stub_rcx)
 
 /-- `decapsMatrix_scrubbed`, with the bytes of `scratch` it zeroes. -/
 theorem decapsMatrix_wiped (v : Sample4Impl) (z : ZeroizeImpl) :
     VerifiedScrubbed target (Impl.MlKem.X86_64.Fn.decapsM (level v z) v.callee v.suffix z.name z.code)
-      (Scrubbed.decapsMatrixContract X86_64.abi 72 (Impl.MlKem.X86_64.wipedEnc768 v.callee)) 32 := by
-  have hf : (Impl.MlKem.X86_64.decapsMW v.callee v.suffix z.name z.code).x86_64Depth ≤ 56 ∧
-      (UpperLock.inames (Impl.MlKem.X86_64.decapsMW v.callee v.suffix z.name z.code)).isEmpty = true := by
+      (Scrubbed.decapsMatrixContract X86_64.abi 232 (Impl.MlKem.X86_64.wipedEnc768 v.callee)) 32 := by
+  have hside : calleeSide (Impl.MlKem.X86_64.decapsMW v.callee v.suffix z.name z.code) (level v z).level 56 = true := by
     rcases wipedEnc768_cases v.callee with e | e
-    · exact fill_facts (by unfold Impl.MlKem.X86_64.decapsMW; exact callWipe_fillE _ e _ _ (body_side z v.sides.decapsM) (z_side v z)) stub_rcxz
-    · exact fill_facts (by unfold Impl.MlKem.X86_64.decapsMW; exact callWipe_fillE _ e _ _ (body_side z v.sides.decapsM) (z_side v z)) stub_rcx
-  exact goFramed_scrubKs (c := Impl.MlKem.X86_64.decapsMW v.callee v.suffix z.name z.code) (n := 56) (decapsMatrix_wiped.body v z)
-    (decapsMatrixOut _ _) (decapsMW_spSafe v z) hf.1 (Nat.le_refl _) hf.2
+    · exact calleeSide_of_stubSide (by unfold Impl.MlKem.X86_64.decapsMW; exact callWipe_fillE _ e _ _ (body_side z v.sides.decapsM) (z_side v z)) (Nat.zero_le _) stub_rcxz
+    · exact calleeSide_of_stubSide (by unfold Impl.MlKem.X86_64.decapsMW; exact callWipe_fillE _ e _ _ (body_side z v.sides.decapsM) (z_side v z)) (Nat.zero_le _) stub_rcx
+  exact goFramed_shared (n := 56) (N := 216) (decapsMatrixW v z) (decapsMatrixOut 216 _) (decapsMW_spSafe v z) hside
     (hsat := by
       exact ⟨decapsMatrixSat 7016 1088 26624, by
         sig_pre [Scrubbed.decapsMatrixContract, Spec.MlKem.decapsMatrixSig, Spec.MlKem.decapsMatrixSigOf,
@@ -1218,13 +1176,13 @@ theorem decapsMatrix_wiped (v : Sample4Impl) (z : ZeroizeImpl) :
 constant time and returns without secret residue. -/
 theorem decapsMatrix_scrubbed (v : Sample4Impl) (z : ZeroizeImpl) :
     VerifiedScrubbed target (Impl.MlKem.X86_64.Fn.decapsM (level v z) v.callee v.suffix z.name z.code)
-      (Spec.MlKem.decapsMatrixApi.contract X86_64.abi 72) 32 :=
+      (Spec.MlKem.decapsMatrixApi.contract X86_64.abi 232) 32 :=
   Scrubbed.decapsMatrix_spec (decapsMatrix_wiped v z) id
 
 /-- What it leaves in `scratch` is public. -/
 theorem decapsMatrix_public (v : Sample4Impl) (z : ZeroizeImpl) :
     Spec.MlKem.decapsMatrixOut.Of X86_64.abi (Impl.MlKem.X86_64.Fn.decapsM (level v z) v.callee v.suffix z.name z.code)
-      (Spec.MlKem.decapsMatrixApi.contract X86_64.abi 72) :=
+      (Spec.MlKem.decapsMatrixApi.contract X86_64.abi 232) :=
   Scrubbed.decapsMatrix_public (decapsMatrix_wiped v z)
 
 /-! ## ML-KEM-1024 -/
@@ -1498,7 +1456,7 @@ theorem keyGen1024MW_spSafe (v : Sample4Impl) (z : ZeroizeImpl) :
 theorem keyGenMatrix1024_spSafe (v : Sample4Impl) (z : ZeroizeImpl) :
     (Impl.MlKem.X86_64.Fn.keyGen1024M (level v z) v.callee v.suffix z.name z.code).all
       (fun i => !isa.writesSp i) = true :=
-  goFramed_spSafe <| scrubKs_spSafe (keyGen1024MW_spSafe v z)
+  goFramed_spSafe <| scrubAllShared_spSafe (keyGen1024MW_spSafe v z)
 
 /-- `vg_mlkem1024_decaps_matrix` before the cleanup of its registers and
 stack: its body (`decaps1024M_tail`), then a wipe of the part of `scratch`
@@ -1590,41 +1548,18 @@ theorem decaps1024MW_spSafe (v : Sample4Impl) (z : ZeroizeImpl) :
 theorem decapsMatrix1024_spSafe (v : Sample4Impl) (z : ZeroizeImpl) :
     (Impl.MlKem.X86_64.Fn.decaps1024M (level v z) v.callee v.suffix z.name z.code).all
       (fun i => !isa.writesSp i) = true :=
-  goFramed_spSafe <| scrubKs_spSafe (decaps1024MW_spSafe v z)
-
-/-- `keyGenMatrix1024_wiped` without its frame record. -/
-theorem keyGenMatrix1024_wiped.body (v : Sample4Impl) (z : ZeroizeImpl) :
-    VerifiedScrubbed target (Impl.MlKem.X86_64.Fn.keyGen1024M.body (level v z) v.callee v.suffix z.name z.code)
-      (Scrubbed.keyGenMatrix1024WriteContract X86_64.abi 56 (Impl.MlKem.X86_64.wipedKg1024 v.callee)
-        (KeyGenMat.kgFsel 4 (Impl.MlKem.X86_64.keyGen1024Keeps v.callee))) 32 := by
-  rcases wipedKg1024_cases v.callee with e | e
-  · exact verifiedScrubbedAllFill (api := Scrubbed.keyGenMatrix1024WriteApi (Impl.MlKem.X86_64.wipedKg1024 v.callee)
-        (KeyGenMat.kgFsel 4 (Impl.MlKem.X86_64.keyGen1024Keeps v.callee)))
-      { code := Impl.MlKem.X86_64.keyGen1024MW v.callee v.suffix z.name z.code
-        verified := keyGenMatrix1024W v z
-        spSafe := keyGen1024MW_spSafe v z } _ (keyGenMatrix1024WriteOut _ _ _)
-      (by unfold Impl.MlKem.X86_64.keyGen1024MW; exact callWipe_fillE _ e _ _ (body_side z v.sides.keyGen1024M) (z_side v z))
-      (Nat.zero_le _) (Nat.le_refl _) (ha := stub_rcxk)
-  · exact verifiedScrubbedAllFill (api := Scrubbed.keyGenMatrix1024WriteApi (Impl.MlKem.X86_64.wipedKg1024 v.callee)
-        (KeyGenMat.kgFsel 4 (Impl.MlKem.X86_64.keyGen1024Keeps v.callee)))
-      { code := Impl.MlKem.X86_64.keyGen1024MW v.callee v.suffix z.name z.code
-        verified := keyGenMatrix1024W v z
-        spSafe := keyGen1024MW_spSafe v z } _ (keyGenMatrix1024WriteOut _ _ _)
-      (by unfold Impl.MlKem.X86_64.keyGen1024MW; exact callWipe_fillE _ e _ _ (body_side z v.sides.keyGen1024M) (z_side v z))
-      (Nat.zero_le _) (Nat.le_refl _) (ha := stub_rcx32)
+  goFramed_spSafe <| scrubAllShared_spSafe (decaps1024MW_spSafe v z)
 
 /-- `keyGenMatrix1024_scrubbed`, with the bytes of `scratch` it zeroes and those after the key. -/
 theorem keyGenMatrix1024_wiped (v : Sample4Impl) (z : ZeroizeImpl) :
     VerifiedScrubbed target (Impl.MlKem.X86_64.Fn.keyGen1024M (level v z) v.callee v.suffix z.name z.code)
-      (Scrubbed.keyGenMatrix1024WriteContract X86_64.abi 72 (Impl.MlKem.X86_64.wipedKg1024 v.callee)
+      (Scrubbed.keyGenMatrix1024WriteContract X86_64.abi 232 (Impl.MlKem.X86_64.wipedKg1024 v.callee)
         (KeyGenMat.kgFsel 4 (Impl.MlKem.X86_64.keyGen1024Keeps v.callee))) 32 := by
-  have hf : (Impl.MlKem.X86_64.keyGen1024MW v.callee v.suffix z.name z.code).x86_64Depth ≤ 56 ∧
-      (UpperLock.inames (Impl.MlKem.X86_64.keyGen1024MW v.callee v.suffix z.name z.code)).isEmpty = true := by
+  have hside : calleeSide (Impl.MlKem.X86_64.keyGen1024MW v.callee v.suffix z.name z.code) (level v z).level 56 = true := by
     rcases wipedKg1024_cases v.callee with e | e
-    · exact fill_facts (by unfold Impl.MlKem.X86_64.keyGen1024MW; exact callWipe_fillE _ e _ _ (body_side z v.sides.keyGen1024M) (z_side v z)) stub_rcxk
-    · exact fill_facts (by unfold Impl.MlKem.X86_64.keyGen1024MW; exact callWipe_fillE _ e _ _ (body_side z v.sides.keyGen1024M) (z_side v z)) stub_rcx32
-  exact goFramed_scrubKs (c := Impl.MlKem.X86_64.keyGen1024MW v.callee v.suffix z.name z.code) (n := 56) (keyGenMatrix1024_wiped.body v z)
-    (keyGenMatrix1024WriteOut _ _ _) (keyGen1024MW_spSafe v z) hf.1 (Nat.le_refl _) hf.2
+    · exact calleeSide_of_stubSide (by unfold Impl.MlKem.X86_64.keyGen1024MW; exact callWipe_fillE _ e _ _ (body_side z v.sides.keyGen1024M) (z_side v z)) (Nat.zero_le _) stub_rcxk
+    · exact calleeSide_of_stubSide (by unfold Impl.MlKem.X86_64.keyGen1024MW; exact callWipe_fillE _ e _ _ (body_side z v.sides.keyGen1024M) (z_side v z)) (Nat.zero_le _) stub_rcx32
+  exact goFramed_shared (n := 56) (N := 216) (keyGenMatrix1024W v z) (keyGenMatrix1024WriteOut 216 _ _) (keyGen1024MW_spSafe v z) hside
     (hsat := by
       exact ⟨keyGenMatrixSat 1568 11368 36352, by
         sig_pre [Scrubbed.keyGenMatrix1024WriteContract, Spec.MlKem1024.keyGenMatrixSig, Spec.MlKem.keyGenMatrixSigOf,
@@ -1637,45 +1572,25 @@ theorem keyGenMatrix1024_wiped (v : Sample4Impl) (z : ZeroizeImpl) :
 constant time and returns without secret residue. -/
 theorem keyGenMatrix1024_scrubbed (v : Sample4Impl) (z : ZeroizeImpl) :
     VerifiedScrubbed target (Impl.MlKem.X86_64.Fn.keyGen1024M (level v z) v.callee v.suffix z.name z.code)
-      (Spec.MlKem1024.keyGenMatrixApi.contract X86_64.abi 72) 32 :=
+      (Spec.MlKem1024.keyGenMatrixApi.contract X86_64.abi 232) 32 :=
   Scrubbed.keyGenMatrix1024Write_spec (keyGenMatrix1024_wiped v z) id
 
 /-- What it leaves in `scratch` and after the key is public. -/
 theorem keyGenMatrix1024_public (v : Sample4Impl) (z : ZeroizeImpl) :
     Spec.MlKem1024.keyGenMatrixOut.Of X86_64.abi
       (Impl.MlKem.X86_64.Fn.keyGen1024M (level v z) v.callee v.suffix z.name z.code)
-      (Spec.MlKem1024.keyGenMatrixApi.contract X86_64.abi 72) :=
+      (Spec.MlKem1024.keyGenMatrixApi.contract X86_64.abi 232) :=
   Scrubbed.keyGenMatrix1024Write_public (keyGenMatrix1024_wiped v z)
-
-/-- `decapsMatrix1024_wiped` without its frame record. -/
-theorem decapsMatrix1024_wiped.body (v : Sample4Impl) (z : ZeroizeImpl) :
-    VerifiedScrubbed target (Impl.MlKem.X86_64.Fn.decaps1024M.body (level v z) v.callee v.suffix z.name z.code)
-      (Scrubbed.decapsMatrix1024Contract X86_64.abi 56 (Impl.MlKem.X86_64.wipedDec1024 v.callee)) 32 := by
-  rcases wipedDec1024_cases v.callee with e | e
-  · exact verifiedScrubbedAllFill (api := Scrubbed.decapsMatrix1024Api (Impl.MlKem.X86_64.wipedDec1024 v.callee))
-      { code := Impl.MlKem.X86_64.decaps1024MW v.callee v.suffix z.name z.code
-        verified := decapsMatrix1024W v z
-        spSafe := decaps1024MW_spSafe v z } _ (decapsMatrix1024Out _ _)
-      (by unfold Impl.MlKem.X86_64.decaps1024MW; exact callWipe_fillE _ e _ _ (body_side z v.sides.decaps1024M) (z_side v z))
-      (Nat.zero_le _) (Nat.le_refl _) (ha := stub_rcx16z)
-  · exact verifiedScrubbedAllFill (api := Scrubbed.decapsMatrix1024Api (Impl.MlKem.X86_64.wipedDec1024 v.callee))
-      { code := Impl.MlKem.X86_64.decaps1024MW v.callee v.suffix z.name z.code
-        verified := decapsMatrix1024W v z
-        spSafe := decaps1024MW_spSafe v z } _ (decapsMatrix1024Out _ _)
-      (by unfold Impl.MlKem.X86_64.decaps1024MW; exact callWipe_fillE _ e _ _ (body_side z v.sides.decaps1024M) (z_side v z))
-      (Nat.zero_le _) (Nat.le_refl _) (ha := stub_rcx32)
 
 /-- `decapsMatrix1024_scrubbed`, with the bytes of `scratch` it zeroes. -/
 theorem decapsMatrix1024_wiped (v : Sample4Impl) (z : ZeroizeImpl) :
     VerifiedScrubbed target (Impl.MlKem.X86_64.Fn.decaps1024M (level v z) v.callee v.suffix z.name z.code)
-      (Scrubbed.decapsMatrix1024Contract X86_64.abi 72 (Impl.MlKem.X86_64.wipedDec1024 v.callee)) 32 := by
-  have hf : (Impl.MlKem.X86_64.decaps1024MW v.callee v.suffix z.name z.code).x86_64Depth ≤ 56 ∧
-      (UpperLock.inames (Impl.MlKem.X86_64.decaps1024MW v.callee v.suffix z.name z.code)).isEmpty = true := by
+      (Scrubbed.decapsMatrix1024Contract X86_64.abi 232 (Impl.MlKem.X86_64.wipedDec1024 v.callee)) 32 := by
+  have hside : calleeSide (Impl.MlKem.X86_64.decaps1024MW v.callee v.suffix z.name z.code) (level v z).level 56 = true := by
     rcases wipedDec1024_cases v.callee with e | e
-    · exact fill_facts (by unfold Impl.MlKem.X86_64.decaps1024MW; exact callWipe_fillE _ e _ _ (body_side z v.sides.decaps1024M) (z_side v z)) stub_rcx16z
-    · exact fill_facts (by unfold Impl.MlKem.X86_64.decaps1024MW; exact callWipe_fillE _ e _ _ (body_side z v.sides.decaps1024M) (z_side v z)) stub_rcx32
-  exact goFramed_scrubKs (c := Impl.MlKem.X86_64.decaps1024MW v.callee v.suffix z.name z.code) (n := 56) (decapsMatrix1024_wiped.body v z)
-    (decapsMatrix1024Out _ _) (decaps1024MW_spSafe v z) hf.1 (Nat.le_refl _) hf.2
+    · exact calleeSide_of_stubSide (by unfold Impl.MlKem.X86_64.decaps1024MW; exact callWipe_fillE _ e _ _ (body_side z v.sides.decaps1024M) (z_side v z)) (Nat.zero_le _) stub_rcx16z
+    · exact calleeSide_of_stubSide (by unfold Impl.MlKem.X86_64.decaps1024MW; exact callWipe_fillE _ e _ _ (body_side z v.sides.decaps1024M) (z_side v z)) (Nat.zero_le _) stub_rcx32
+  exact goFramed_shared (n := 56) (N := 216) (decapsMatrix1024W v z) (decapsMatrix1024Out 216 _) (decaps1024MW_spSafe v z) hside
     (hsat := by
       exact ⟨decapsMatrixSat 11368 1568 36352, by
         sig_pre [Scrubbed.decapsMatrix1024Contract, Spec.MlKem1024.decapsMatrixSig, Spec.MlKem.decapsMatrixSigOf,
@@ -1688,14 +1603,14 @@ theorem decapsMatrix1024_wiped (v : Sample4Impl) (z : ZeroizeImpl) :
 constant time and returns without secret residue. -/
 theorem decapsMatrix1024_scrubbed (v : Sample4Impl) (z : ZeroizeImpl) :
     VerifiedScrubbed target (Impl.MlKem.X86_64.Fn.decaps1024M (level v z) v.callee v.suffix z.name z.code)
-      (Spec.MlKem1024.decapsMatrixApi.contract X86_64.abi 72) 32 :=
+      (Spec.MlKem1024.decapsMatrixApi.contract X86_64.abi 232) 32 :=
   Scrubbed.decapsMatrix1024_spec (decapsMatrix1024_wiped v z) id
 
 /-- What it leaves in `scratch` is public. -/
 theorem decapsMatrix1024_public (v : Sample4Impl) (z : ZeroizeImpl) :
     Spec.MlKem1024.decapsMatrixOut.Of X86_64.abi
       (Impl.MlKem.X86_64.Fn.decaps1024M (level v z) v.callee v.suffix z.name z.code)
-      (Spec.MlKem1024.decapsMatrixApi.contract X86_64.abi 72) :=
+      (Spec.MlKem1024.decapsMatrixApi.contract X86_64.abi 232) :=
   Scrubbed.decapsMatrix1024_public (decapsMatrix1024_wiped v z)
 
 end VG.Proof.MlKem.X86_64.MatrixScrub

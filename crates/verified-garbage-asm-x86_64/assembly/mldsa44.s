@@ -35,28 +35,8 @@ vg_mldsa44_keygen_vbmi2_lines:
 	mov QWORD PTR [rsp+80], rax
 	call {vg_mldsa44_keygen_shared}
 	add rsp, 88
-	call {vg_clear_vector_evex}
-	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 120
-	test byte ptr [rsp], 0
-	vmovdqu YMMWORD PTR [rsp+88], ymm0
-	vmovdqu YMMWORD PTR [rsp+56], ymm0
-	vmovdqu YMMWORD PTR [rsp+24], ymm0
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 120
-	add rsp, 8
+	call {vg_clear_all_evex_216}
 	mov eax, eax
-	xor ecx, ecx
-	xor edx, edx
-	xor esi, esi
-	xor edi, edi
-	xor r8d, r8d
-	xor r9d, r9d
-	xor r10d, r10d
 	kxorw k1, k1, k1
 	kxorw k2, k2, k2
 	kxorw k3, k3, k3
@@ -98,28 +78,8 @@ vg_mldsa44_keygen_vbmi2:
 	mov QWORD PTR [rsp+80], rax
 	call {vg_mldsa44_keygen_shared}
 	add rsp, 88
-	call {vg_clear_vector_evex}
-	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 120
-	test byte ptr [rsp], 0
-	vmovdqu YMMWORD PTR [rsp+88], ymm0
-	vmovdqu YMMWORD PTR [rsp+56], ymm0
-	vmovdqu YMMWORD PTR [rsp+24], ymm0
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 120
-	add rsp, 8
+	call {vg_clear_all_evex_216}
 	mov eax, eax
-	xor ecx, ecx
-	xor edx, edx
-	xor esi, esi
-	xor edi, edi
-	xor r8d, r8d
-	xor r9d, r9d
-	xor r10d, r10d
 	kxorw k1, k1, k1
 	add rsp, 8
 	pop rbp
@@ -157,28 +117,8 @@ vg_mldsa44_keygen_avx512_lines:
 	mov QWORD PTR [rsp+80], rax
 	call {vg_mldsa44_keygen_shared}
 	add rsp, 88
-	call {vg_clear_vector_evex}
-	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 120
-	test byte ptr [rsp], 0
-	vmovdqu YMMWORD PTR [rsp+88], ymm0
-	vmovdqu YMMWORD PTR [rsp+56], ymm0
-	vmovdqu YMMWORD PTR [rsp+24], ymm0
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 120
-	add rsp, 8
+	call {vg_clear_all_evex_216}
 	mov eax, eax
-	xor ecx, ecx
-	xor edx, edx
-	xor esi, esi
-	xor edi, edi
-	xor r8d, r8d
-	xor r9d, r9d
-	xor r10d, r10d
 	kxorw k1, k1, k1
 	kxorw k2, k2, k2
 	kxorw k3, k3, k3
@@ -220,28 +160,8 @@ vg_mldsa44_keygen_avx512:
 	mov QWORD PTR [rsp+80], rax
 	call {vg_mldsa44_keygen_shared}
 	add rsp, 88
-	call {vg_clear_vector_evex}
-	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 120
-	test byte ptr [rsp], 0
-	vmovdqu YMMWORD PTR [rsp+88], ymm0
-	vmovdqu YMMWORD PTR [rsp+56], ymm0
-	vmovdqu YMMWORD PTR [rsp+24], ymm0
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 120
-	add rsp, 8
+	call {vg_clear_all_evex_216}
 	mov eax, eax
-	xor ecx, ecx
-	xor edx, edx
-	xor esi, esi
-	xor edi, edi
-	xor r8d, r8d
-	xor r9d, r9d
-	xor r10d, r10d
 	kxorw k1, k1, k1
 	add rsp, 8
 	pop rbp
@@ -279,28 +199,8 @@ vg_mldsa44_keygen_avx2:
 	mov QWORD PTR [rsp+80], rax
 	call {vg_mldsa44_keygen_shared}
 	add rsp, 88
-	call {vg_clear_vector_avx}
-	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 120
-	test byte ptr [rsp], 0
-	vmovdqu YMMWORD PTR [rsp+88], ymm0
-	vmovdqu YMMWORD PTR [rsp+56], ymm0
-	vmovdqu YMMWORD PTR [rsp+24], ymm0
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 120
-	add rsp, 8
+	call {vg_clear_all_avx_216}
 	mov eax, eax
-	xor ecx, ecx
-	xor edx, edx
-	xor esi, esi
-	xor edi, edi
-	xor r8d, r8d
-	xor r9d, r9d
-	xor r10d, r10d
 	add rsp, 8
 	pop rbp
 	ret
@@ -337,31 +237,8 @@ vg_mldsa44_keygen:
 	mov QWORD PTR [rsp+80], rax
 	call {vg_mldsa44_keygen_shared}
 	add rsp, 88
-	call {vg_clear_vector_sse}
-	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 120
-	test byte ptr [rsp], 0
-	movdqu XMMWORD PTR [rsp+104], xmm0
-	movdqu XMMWORD PTR [rsp+88], xmm0
-	movdqu XMMWORD PTR [rsp+72], xmm0
-	movdqu XMMWORD PTR [rsp+56], xmm0
-	movdqu XMMWORD PTR [rsp+40], xmm0
-	movdqu XMMWORD PTR [rsp+24], xmm0
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 120
-	add rsp, 8
+	call {vg_clear_all_sse_216}
 	mov eax, eax
-	xor ecx, ecx
-	xor edx, edx
-	xor esi, esi
-	xor edi, edi
-	xor r8d, r8d
-	xor r9d, r9d
-	xor r10d, r10d
 	add rsp, 8
 	pop rbp
 	ret
@@ -442,25 +319,8 @@ vg_mldsa44_pk_tr_avx512_lines:
 	mov r13, QWORD PTR [rbx+864]
 	mov r12, QWORD PTR [rbx+856]
 	mov rbx, QWORD PTR [rbx+840]
-	call {vg_clear_vector_evex}
-	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 24
-	test byte ptr [rsp], 0
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 24
-	add rsp, 8
+	call {vg_clear_all_evex_216}
 	xor eax, eax
-	xor ecx, ecx
-	xor edx, edx
-	xor esi, esi
-	xor edi, edi
-	xor r8d, r8d
-	xor r9d, r9d
-	xor r10d, r10d
 	kxorw k1, k1, k1
 	kxorw k2, k2, k2
 	kxorw k3, k3, k3
@@ -546,25 +406,8 @@ vg_mldsa44_pk_tr_avx512:
 	mov r13, QWORD PTR [rbx+864]
 	mov r12, QWORD PTR [rbx+856]
 	mov rbx, QWORD PTR [rbx+840]
-	call {vg_clear_vector_avx}
-	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 24
-	test byte ptr [rsp], 0
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 24
-	add rsp, 8
+	call {vg_clear_all_avx_216}
 	xor eax, eax
-	xor ecx, ecx
-	xor edx, edx
-	xor esi, esi
-	xor edi, edi
-	xor r8d, r8d
-	xor r9d, r9d
-	xor r10d, r10d
 	kxorw k1, k1, k1
 	add rsp, 8
 	pop rbp
@@ -646,25 +489,8 @@ vg_mldsa44_pk_tr_bmi2:
 	mov r13, QWORD PTR [rbx+864]
 	mov r12, QWORD PTR [rbx+856]
 	mov rbx, QWORD PTR [rbx+840]
-	call {vg_clear_vector_sse}
-	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 24
-	test byte ptr [rsp], 0
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 24
-	add rsp, 8
+	call {vg_clear_all_sse_216}
 	xor eax, eax
-	xor ecx, ecx
-	xor edx, edx
-	xor esi, esi
-	xor edi, edi
-	xor r8d, r8d
-	xor r9d, r9d
-	xor r10d, r10d
 	add rsp, 8
 	pop rbp
 	ret
@@ -745,25 +571,8 @@ vg_mldsa44_pk_tr:
 	mov r13, QWORD PTR [rbx+864]
 	mov r12, QWORD PTR [rbx+856]
 	mov rbx, QWORD PTR [rbx+840]
-	call {vg_clear_vector_sse}
-	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 24
-	test byte ptr [rsp], 0
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 24
-	add rsp, 8
+	call {vg_clear_all_sse_216}
 	xor eax, eax
-	xor ecx, ecx
-	xor edx, edx
-	xor esi, esi
-	xor edi, edi
-	xor r8d, r8d
-	xor r9d, r9d
-	xor r10d, r10d
 	add rsp, 8
 	pop rbp
 	ret
@@ -784,26 +593,8 @@ vg_mldsa44_prepare_verifying_key_matrix_avx512:
 	mov QWORD PTR [rsp+16], rax
 	call {vg_mldsa44_prepare_verifying_key_matrix_shared}
 	add rsp, 24
-	call {vg_clear_vector_evex}
-	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 56
-	test byte ptr [rsp], 0
-	vmovdqu YMMWORD PTR [rsp+24], ymm0
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 56
-	add rsp, 8
+	call {vg_clear_all_evex_216}
 	xor eax, eax
-	xor ecx, ecx
-	xor edx, edx
-	xor esi, esi
-	xor edi, edi
-	xor r8d, r8d
-	xor r9d, r9d
-	xor r10d, r10d
 	kxorw k1, k1, k1
 	add rsp, 8
 	pop rbp
@@ -825,26 +616,8 @@ vg_mldsa44_prepare_signing_key_matrix_avx512:
 	mov QWORD PTR [rsp+16], rax
 	call {vg_mldsa44_prepare_signing_key_matrix_shared}
 	add rsp, 24
-	call {vg_clear_vector_evex}
-	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 56
-	test byte ptr [rsp], 0
-	vmovdqu YMMWORD PTR [rsp+24], ymm0
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 56
-	add rsp, 8
+	call {vg_clear_all_evex_216}
 	xor eax, eax
-	xor ecx, ecx
-	xor edx, edx
-	xor esi, esi
-	xor edi, edi
-	xor r8d, r8d
-	xor r9d, r9d
-	xor r10d, r10d
 	kxorw k1, k1, k1
 	add rsp, 8
 	pop rbp
@@ -866,26 +639,8 @@ vg_mldsa44_prepare_verifying_key_matrix_avx2:
 	mov QWORD PTR [rsp+16], rax
 	call {vg_mldsa44_prepare_verifying_key_matrix_shared}
 	add rsp, 24
-	call {vg_clear_vector_avx}
-	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 56
-	test byte ptr [rsp], 0
-	vmovdqu YMMWORD PTR [rsp+24], ymm0
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 56
-	add rsp, 8
+	call {vg_clear_all_avx_216}
 	xor eax, eax
-	xor ecx, ecx
-	xor edx, edx
-	xor esi, esi
-	xor edi, edi
-	xor r8d, r8d
-	xor r9d, r9d
-	xor r10d, r10d
 	add rsp, 8
 	pop rbp
 	ret
@@ -906,26 +661,8 @@ vg_mldsa44_prepare_signing_key_matrix_avx2:
 	mov QWORD PTR [rsp+16], rax
 	call {vg_mldsa44_prepare_signing_key_matrix_shared}
 	add rsp, 24
-	call {vg_clear_vector_avx}
-	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 56
-	test byte ptr [rsp], 0
-	vmovdqu YMMWORD PTR [rsp+24], ymm0
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 56
-	add rsp, 8
+	call {vg_clear_all_avx_216}
 	xor eax, eax
-	xor ecx, ecx
-	xor edx, edx
-	xor esi, esi
-	xor edi, edi
-	xor r8d, r8d
-	xor r9d, r9d
-	xor r10d, r10d
 	add rsp, 8
 	pop rbp
 	ret
@@ -946,27 +683,8 @@ vg_mldsa44_prepare_verifying_key_matrix:
 	mov QWORD PTR [rsp+16], rax
 	call {vg_mldsa44_prepare_verifying_key_matrix_shared}
 	add rsp, 24
-	call {vg_clear_vector_sse}
-	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 56
-	test byte ptr [rsp], 0
-	movdqu XMMWORD PTR [rsp+40], xmm0
-	movdqu XMMWORD PTR [rsp+24], xmm0
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 56
-	add rsp, 8
+	call {vg_clear_all_sse_216}
 	xor eax, eax
-	xor ecx, ecx
-	xor edx, edx
-	xor esi, esi
-	xor edi, edi
-	xor r8d, r8d
-	xor r9d, r9d
-	xor r10d, r10d
 	add rsp, 8
 	pop rbp
 	ret
@@ -987,27 +705,8 @@ vg_mldsa44_prepare_signing_key_matrix:
 	mov QWORD PTR [rsp+16], rax
 	call {vg_mldsa44_prepare_signing_key_matrix_shared}
 	add rsp, 24
-	call {vg_clear_vector_sse}
-	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 56
-	test byte ptr [rsp], 0
-	movdqu XMMWORD PTR [rsp+40], xmm0
-	movdqu XMMWORD PTR [rsp+24], xmm0
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 56
-	add rsp, 8
+	call {vg_clear_all_sse_216}
 	xor eax, eax
-	xor ecx, ecx
-	xor edx, edx
-	xor esi, esi
-	xor edi, edi
-	xor r8d, r8d
-	xor r9d, r9d
-	xor r10d, r10d
 	add rsp, 8
 	pop rbp
 	ret
@@ -1020,60 +719,8 @@ vg_mldsa44_sign_avx512:
 	test byte ptr [rsp], 0
 	mov r9d, 0
 	call {vg_mldsa44_sign_with_cache_avx512}
-	vpxor xmm0, xmm0, xmm0
-	vpxor xmm1, xmm1, xmm1
-	vpxor xmm2, xmm2, xmm2
-	vpxor xmm3, xmm3, xmm3
-	vpxor xmm4, xmm4, xmm4
-	vpxor xmm5, xmm5, xmm5
-	vpxor xmm6, xmm6, xmm6
-	vpxor xmm7, xmm7, xmm7
-	vpxor xmm8, xmm8, xmm8
-	vpxor xmm9, xmm9, xmm9
-	vpxor xmm10, xmm10, xmm10
-	vpxor xmm11, xmm11, xmm11
-	vpxor xmm12, xmm12, xmm12
-	vpxor xmm13, xmm13, xmm13
-	vpxor xmm14, xmm14, xmm14
-	vpxor xmm15, xmm15, xmm15
-	vpxorq zmm16, zmm16, zmm16
-	vpxorq zmm17, zmm17, zmm17
-	vpxorq zmm18, zmm18, zmm18
-	vpxorq zmm19, zmm19, zmm19
-	vpxorq zmm20, zmm20, zmm20
-	vpxorq zmm21, zmm21, zmm21
-	vpxorq zmm22, zmm22, zmm22
-	vpxorq zmm23, zmm23, zmm23
-	vpxorq zmm24, zmm24, zmm24
-	vpxorq zmm25, zmm25, zmm25
-	vpxorq zmm26, zmm26, zmm26
-	vpxorq zmm27, zmm27, zmm27
-	vpxorq zmm28, zmm28, zmm28
-	vpxorq zmm29, zmm29, zmm29
-	vpxorq zmm30, zmm30, zmm30
-	vpxorq zmm31, zmm31, zmm31
-	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 192
-	test byte ptr [rsp], 0
-	vmovdqu YMMWORD PTR [rsp+160], ymm0
-	vmovdqu YMMWORD PTR [rsp+128], ymm0
-	vmovdqu YMMWORD PTR [rsp+96], ymm0
-	vmovdqu YMMWORD PTR [rsp+64], ymm0
-	vmovdqu YMMWORD PTR [rsp+32], ymm0
-	vmovdqu YMMWORD PTR [rsp], ymm0
-	add rsp, 192
-	add rsp, 8
+	call {vg_clear_all_evex_216}
 	mov eax, eax
-	xor ecx, ecx
-	xor edx, edx
-	xor esi, esi
-	xor edi, edi
-	xor r8d, r8d
-	xor r9d, r9d
-	xor r10d, r10d
 	kxorw k1, k1, k1
 	add rsp, 8
 	pop rbp
@@ -1093,60 +740,8 @@ vg_mldsa44_sign_prepared_matrix_avx512:
 20:
 	call {vg_mldsa44_sign_with_cache_avx512}
 21:
-	vpxor xmm0, xmm0, xmm0
-	vpxor xmm1, xmm1, xmm1
-	vpxor xmm2, xmm2, xmm2
-	vpxor xmm3, xmm3, xmm3
-	vpxor xmm4, xmm4, xmm4
-	vpxor xmm5, xmm5, xmm5
-	vpxor xmm6, xmm6, xmm6
-	vpxor xmm7, xmm7, xmm7
-	vpxor xmm8, xmm8, xmm8
-	vpxor xmm9, xmm9, xmm9
-	vpxor xmm10, xmm10, xmm10
-	vpxor xmm11, xmm11, xmm11
-	vpxor xmm12, xmm12, xmm12
-	vpxor xmm13, xmm13, xmm13
-	vpxor xmm14, xmm14, xmm14
-	vpxor xmm15, xmm15, xmm15
-	vpxorq zmm16, zmm16, zmm16
-	vpxorq zmm17, zmm17, zmm17
-	vpxorq zmm18, zmm18, zmm18
-	vpxorq zmm19, zmm19, zmm19
-	vpxorq zmm20, zmm20, zmm20
-	vpxorq zmm21, zmm21, zmm21
-	vpxorq zmm22, zmm22, zmm22
-	vpxorq zmm23, zmm23, zmm23
-	vpxorq zmm24, zmm24, zmm24
-	vpxorq zmm25, zmm25, zmm25
-	vpxorq zmm26, zmm26, zmm26
-	vpxorq zmm27, zmm27, zmm27
-	vpxorq zmm28, zmm28, zmm28
-	vpxorq zmm29, zmm29, zmm29
-	vpxorq zmm30, zmm30, zmm30
-	vpxorq zmm31, zmm31, zmm31
-	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 192
-	test byte ptr [rsp], 0
-	vmovdqu YMMWORD PTR [rsp+160], ymm0
-	vmovdqu YMMWORD PTR [rsp+128], ymm0
-	vmovdqu YMMWORD PTR [rsp+96], ymm0
-	vmovdqu YMMWORD PTR [rsp+64], ymm0
-	vmovdqu YMMWORD PTR [rsp+32], ymm0
-	vmovdqu YMMWORD PTR [rsp], ymm0
-	add rsp, 192
-	add rsp, 8
+	call {vg_clear_all_evex_216}
 	mov eax, eax
-	xor ecx, ecx
-	xor edx, edx
-	xor esi, esi
-	xor edi, edi
-	xor r8d, r8d
-	xor r9d, r9d
-	xor r10d, r10d
 	kxorw k1, k1, k1
 	add rsp, 8
 	pop rbp
@@ -1160,44 +755,8 @@ vg_mldsa44_sign_avx2:
 	test byte ptr [rsp], 0
 	mov r9d, 0
 	call {vg_mldsa44_sign_with_cache_avx2}
-	vpxor xmm0, xmm0, xmm0
-	vpxor xmm1, xmm1, xmm1
-	vpxor xmm2, xmm2, xmm2
-	vpxor xmm3, xmm3, xmm3
-	vpxor xmm4, xmm4, xmm4
-	vpxor xmm5, xmm5, xmm5
-	vpxor xmm6, xmm6, xmm6
-	vpxor xmm7, xmm7, xmm7
-	vpxor xmm8, xmm8, xmm8
-	vpxor xmm9, xmm9, xmm9
-	vpxor xmm10, xmm10, xmm10
-	vpxor xmm11, xmm11, xmm11
-	vpxor xmm12, xmm12, xmm12
-	vpxor xmm13, xmm13, xmm13
-	vpxor xmm14, xmm14, xmm14
-	vpxor xmm15, xmm15, xmm15
-	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 192
-	test byte ptr [rsp], 0
-	vmovdqu YMMWORD PTR [rsp+160], ymm0
-	vmovdqu YMMWORD PTR [rsp+128], ymm0
-	vmovdqu YMMWORD PTR [rsp+96], ymm0
-	vmovdqu YMMWORD PTR [rsp+64], ymm0
-	vmovdqu YMMWORD PTR [rsp+32], ymm0
-	vmovdqu YMMWORD PTR [rsp], ymm0
-	add rsp, 192
-	add rsp, 8
+	call {vg_clear_all_avx_216}
 	mov eax, eax
-	xor ecx, ecx
-	xor edx, edx
-	xor esi, esi
-	xor edi, edi
-	xor r8d, r8d
-	xor r9d, r9d
-	xor r10d, r10d
 	add rsp, 8
 	pop rbp
 	ret
@@ -1216,44 +775,8 @@ vg_mldsa44_sign_prepared_matrix_avx2:
 20:
 	call {vg_mldsa44_sign_with_cache_avx2}
 21:
-	vpxor xmm0, xmm0, xmm0
-	vpxor xmm1, xmm1, xmm1
-	vpxor xmm2, xmm2, xmm2
-	vpxor xmm3, xmm3, xmm3
-	vpxor xmm4, xmm4, xmm4
-	vpxor xmm5, xmm5, xmm5
-	vpxor xmm6, xmm6, xmm6
-	vpxor xmm7, xmm7, xmm7
-	vpxor xmm8, xmm8, xmm8
-	vpxor xmm9, xmm9, xmm9
-	vpxor xmm10, xmm10, xmm10
-	vpxor xmm11, xmm11, xmm11
-	vpxor xmm12, xmm12, xmm12
-	vpxor xmm13, xmm13, xmm13
-	vpxor xmm14, xmm14, xmm14
-	vpxor xmm15, xmm15, xmm15
-	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 192
-	test byte ptr [rsp], 0
-	vmovdqu YMMWORD PTR [rsp+160], ymm0
-	vmovdqu YMMWORD PTR [rsp+128], ymm0
-	vmovdqu YMMWORD PTR [rsp+96], ymm0
-	vmovdqu YMMWORD PTR [rsp+64], ymm0
-	vmovdqu YMMWORD PTR [rsp+32], ymm0
-	vmovdqu YMMWORD PTR [rsp], ymm0
-	add rsp, 192
-	add rsp, 8
+	call {vg_clear_all_avx_216}
 	mov eax, eax
-	xor ecx, ecx
-	xor edx, edx
-	xor esi, esi
-	xor edi, edi
-	xor r8d, r8d
-	xor r9d, r9d
-	xor r10d, r10d
 	add rsp, 8
 	pop rbp
 	ret
@@ -1266,50 +789,8 @@ vg_mldsa44_sign:
 	test byte ptr [rsp], 0
 	mov r9d, 0
 	call {vg_mldsa44_sign_with_cache}
-	pxor xmm0, xmm0
-	pxor xmm1, xmm1
-	pxor xmm2, xmm2
-	pxor xmm3, xmm3
-	pxor xmm4, xmm4
-	pxor xmm5, xmm5
-	pxor xmm6, xmm6
-	pxor xmm7, xmm7
-	pxor xmm8, xmm8
-	pxor xmm9, xmm9
-	pxor xmm10, xmm10
-	pxor xmm11, xmm11
-	pxor xmm12, xmm12
-	pxor xmm13, xmm13
-	pxor xmm14, xmm14
-	pxor xmm15, xmm15
-	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 192
-	test byte ptr [rsp], 0
-	movdqu XMMWORD PTR [rsp+176], xmm0
-	movdqu XMMWORD PTR [rsp+160], xmm0
-	movdqu XMMWORD PTR [rsp+144], xmm0
-	movdqu XMMWORD PTR [rsp+128], xmm0
-	movdqu XMMWORD PTR [rsp+112], xmm0
-	movdqu XMMWORD PTR [rsp+96], xmm0
-	movdqu XMMWORD PTR [rsp+80], xmm0
-	movdqu XMMWORD PTR [rsp+64], xmm0
-	movdqu XMMWORD PTR [rsp+48], xmm0
-	movdqu XMMWORD PTR [rsp+32], xmm0
-	movdqu XMMWORD PTR [rsp+16], xmm0
-	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 192
-	add rsp, 8
+	call {vg_clear_all_sse_216}
 	mov eax, eax
-	xor ecx, ecx
-	xor edx, edx
-	xor esi, esi
-	xor edi, edi
-	xor r8d, r8d
-	xor r9d, r9d
-	xor r10d, r10d
 	add rsp, 8
 	pop rbp
 	ret
@@ -1328,50 +809,8 @@ vg_mldsa44_sign_prepared_matrix:
 20:
 	call {vg_mldsa44_sign_with_cache}
 21:
-	pxor xmm0, xmm0
-	pxor xmm1, xmm1
-	pxor xmm2, xmm2
-	pxor xmm3, xmm3
-	pxor xmm4, xmm4
-	pxor xmm5, xmm5
-	pxor xmm6, xmm6
-	pxor xmm7, xmm7
-	pxor xmm8, xmm8
-	pxor xmm9, xmm9
-	pxor xmm10, xmm10
-	pxor xmm11, xmm11
-	pxor xmm12, xmm12
-	pxor xmm13, xmm13
-	pxor xmm14, xmm14
-	pxor xmm15, xmm15
-	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 192
-	test byte ptr [rsp], 0
-	movdqu XMMWORD PTR [rsp+176], xmm0
-	movdqu XMMWORD PTR [rsp+160], xmm0
-	movdqu XMMWORD PTR [rsp+144], xmm0
-	movdqu XMMWORD PTR [rsp+128], xmm0
-	movdqu XMMWORD PTR [rsp+112], xmm0
-	movdqu XMMWORD PTR [rsp+96], xmm0
-	movdqu XMMWORD PTR [rsp+80], xmm0
-	movdqu XMMWORD PTR [rsp+64], xmm0
-	movdqu XMMWORD PTR [rsp+48], xmm0
-	movdqu XMMWORD PTR [rsp+32], xmm0
-	movdqu XMMWORD PTR [rsp+16], xmm0
-	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 192
-	add rsp, 8
+	call {vg_clear_all_sse_216}
 	mov eax, eax
-	xor ecx, ecx
-	xor edx, edx
-	xor esi, esi
-	xor edi, edi
-	xor r8d, r8d
-	xor r9d, r9d
-	xor r10d, r10d
 	add rsp, 8
 	pop rbp
 	ret
@@ -1390,64 +829,8 @@ vg_mldsa44_sign_message_avx512:
 	mov QWORD PTR [rsp+8], rax
 	call {vg_mldsa44_sign_message_core_avx512}
 	add rsp, 24
-	vpxor xmm0, xmm0, xmm0
-	vpxor xmm1, xmm1, xmm1
-	vpxor xmm2, xmm2, xmm2
-	vpxor xmm3, xmm3, xmm3
-	vpxor xmm4, xmm4, xmm4
-	vpxor xmm5, xmm5, xmm5
-	vpxor xmm6, xmm6, xmm6
-	vpxor xmm7, xmm7, xmm7
-	vpxor xmm8, xmm8, xmm8
-	vpxor xmm9, xmm9, xmm9
-	vpxor xmm10, xmm10, xmm10
-	vpxor xmm11, xmm11, xmm11
-	vpxor xmm12, xmm12, xmm12
-	vpxor xmm13, xmm13, xmm13
-	vpxor xmm14, xmm14, xmm14
-	vpxor xmm15, xmm15, xmm15
-	vpxorq zmm16, zmm16, zmm16
-	vpxorq zmm17, zmm17, zmm17
-	vpxorq zmm18, zmm18, zmm18
-	vpxorq zmm19, zmm19, zmm19
-	vpxorq zmm20, zmm20, zmm20
-	vpxorq zmm21, zmm21, zmm21
-	vpxorq zmm22, zmm22, zmm22
-	vpxorq zmm23, zmm23, zmm23
-	vpxorq zmm24, zmm24, zmm24
-	vpxorq zmm25, zmm25, zmm25
-	vpxorq zmm26, zmm26, zmm26
-	vpxorq zmm27, zmm27, zmm27
-	vpxorq zmm28, zmm28, zmm28
-	vpxorq zmm29, zmm29, zmm29
-	vpxorq zmm30, zmm30, zmm30
-	vpxorq zmm31, zmm31, zmm31
-	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 296
-	test byte ptr [rsp], 0
-	mov ecx, 256
-20:
-	vmovdqu YMMWORD PTR [rsp+rcx*1+8], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-24], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-56], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-88], ymm0
-	add ecx, -128
-	jne 20b
-	vmovdqu YMMWORD PTR [rsp+8], ymm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 296
-	add rsp, 8
+	call {vg_clear_all_evex_384}
 	mov eax, eax
-	xor ecx, ecx
-	xor edx, edx
-	xor esi, esi
-	xor edi, edi
-	xor r8d, r8d
-	xor r9d, r9d
-	xor r10d, r10d
 	kxorw k1, k1, k1
 	add rsp, 8
 	pop rbp
@@ -1467,64 +850,8 @@ vg_mldsa44_sign_message_prepared_matrix_avx512:
 	mov QWORD PTR [rsp+8], rax
 	call {vg_mldsa44_sign_message_prepared_matrix_core_avx512}
 	add rsp, 24
-	vpxor xmm0, xmm0, xmm0
-	vpxor xmm1, xmm1, xmm1
-	vpxor xmm2, xmm2, xmm2
-	vpxor xmm3, xmm3, xmm3
-	vpxor xmm4, xmm4, xmm4
-	vpxor xmm5, xmm5, xmm5
-	vpxor xmm6, xmm6, xmm6
-	vpxor xmm7, xmm7, xmm7
-	vpxor xmm8, xmm8, xmm8
-	vpxor xmm9, xmm9, xmm9
-	vpxor xmm10, xmm10, xmm10
-	vpxor xmm11, xmm11, xmm11
-	vpxor xmm12, xmm12, xmm12
-	vpxor xmm13, xmm13, xmm13
-	vpxor xmm14, xmm14, xmm14
-	vpxor xmm15, xmm15, xmm15
-	vpxorq zmm16, zmm16, zmm16
-	vpxorq zmm17, zmm17, zmm17
-	vpxorq zmm18, zmm18, zmm18
-	vpxorq zmm19, zmm19, zmm19
-	vpxorq zmm20, zmm20, zmm20
-	vpxorq zmm21, zmm21, zmm21
-	vpxorq zmm22, zmm22, zmm22
-	vpxorq zmm23, zmm23, zmm23
-	vpxorq zmm24, zmm24, zmm24
-	vpxorq zmm25, zmm25, zmm25
-	vpxorq zmm26, zmm26, zmm26
-	vpxorq zmm27, zmm27, zmm27
-	vpxorq zmm28, zmm28, zmm28
-	vpxorq zmm29, zmm29, zmm29
-	vpxorq zmm30, zmm30, zmm30
-	vpxorq zmm31, zmm31, zmm31
-	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 296
-	test byte ptr [rsp], 0
-	mov ecx, 256
-20:
-	vmovdqu YMMWORD PTR [rsp+rcx*1+8], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-24], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-56], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-88], ymm0
-	add ecx, -128
-	jne 20b
-	vmovdqu YMMWORD PTR [rsp+8], ymm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 296
-	add rsp, 8
+	call {vg_clear_all_evex_384}
 	mov eax, eax
-	xor ecx, ecx
-	xor edx, edx
-	xor esi, esi
-	xor edi, edi
-	xor r8d, r8d
-	xor r9d, r9d
-	xor r10d, r10d
 	kxorw k1, k1, k1
 	add rsp, 8
 	pop rbp
@@ -1544,48 +871,8 @@ vg_mldsa44_sign_message_avx2:
 	mov QWORD PTR [rsp+8], rax
 	call {vg_mldsa44_sign_message_core_avx2}
 	add rsp, 24
-	vpxor xmm0, xmm0, xmm0
-	vpxor xmm1, xmm1, xmm1
-	vpxor xmm2, xmm2, xmm2
-	vpxor xmm3, xmm3, xmm3
-	vpxor xmm4, xmm4, xmm4
-	vpxor xmm5, xmm5, xmm5
-	vpxor xmm6, xmm6, xmm6
-	vpxor xmm7, xmm7, xmm7
-	vpxor xmm8, xmm8, xmm8
-	vpxor xmm9, xmm9, xmm9
-	vpxor xmm10, xmm10, xmm10
-	vpxor xmm11, xmm11, xmm11
-	vpxor xmm12, xmm12, xmm12
-	vpxor xmm13, xmm13, xmm13
-	vpxor xmm14, xmm14, xmm14
-	vpxor xmm15, xmm15, xmm15
-	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 296
-	test byte ptr [rsp], 0
-	vmovdqu YMMWORD PTR [rsp+264], ymm0
-	vmovdqu YMMWORD PTR [rsp+232], ymm0
-	vmovdqu YMMWORD PTR [rsp+200], ymm0
-	vmovdqu YMMWORD PTR [rsp+168], ymm0
-	vmovdqu YMMWORD PTR [rsp+136], ymm0
-	vmovdqu YMMWORD PTR [rsp+104], ymm0
-	vmovdqu YMMWORD PTR [rsp+72], ymm0
-	vmovdqu YMMWORD PTR [rsp+40], ymm0
-	vmovdqu YMMWORD PTR [rsp+8], ymm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 296
-	add rsp, 8
+	call {vg_clear_all_avx_384}
 	mov eax, eax
-	xor ecx, ecx
-	xor edx, edx
-	xor esi, esi
-	xor edi, edi
-	xor r8d, r8d
-	xor r9d, r9d
-	xor r10d, r10d
 	add rsp, 8
 	pop rbp
 	ret
@@ -1604,48 +891,8 @@ vg_mldsa44_sign_message_prepared_matrix_avx2:
 	mov QWORD PTR [rsp+8], rax
 	call {vg_mldsa44_sign_message_prepared_matrix_core_avx2}
 	add rsp, 24
-	vpxor xmm0, xmm0, xmm0
-	vpxor xmm1, xmm1, xmm1
-	vpxor xmm2, xmm2, xmm2
-	vpxor xmm3, xmm3, xmm3
-	vpxor xmm4, xmm4, xmm4
-	vpxor xmm5, xmm5, xmm5
-	vpxor xmm6, xmm6, xmm6
-	vpxor xmm7, xmm7, xmm7
-	vpxor xmm8, xmm8, xmm8
-	vpxor xmm9, xmm9, xmm9
-	vpxor xmm10, xmm10, xmm10
-	vpxor xmm11, xmm11, xmm11
-	vpxor xmm12, xmm12, xmm12
-	vpxor xmm13, xmm13, xmm13
-	vpxor xmm14, xmm14, xmm14
-	vpxor xmm15, xmm15, xmm15
-	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 296
-	test byte ptr [rsp], 0
-	vmovdqu YMMWORD PTR [rsp+264], ymm0
-	vmovdqu YMMWORD PTR [rsp+232], ymm0
-	vmovdqu YMMWORD PTR [rsp+200], ymm0
-	vmovdqu YMMWORD PTR [rsp+168], ymm0
-	vmovdqu YMMWORD PTR [rsp+136], ymm0
-	vmovdqu YMMWORD PTR [rsp+104], ymm0
-	vmovdqu YMMWORD PTR [rsp+72], ymm0
-	vmovdqu YMMWORD PTR [rsp+40], ymm0
-	vmovdqu YMMWORD PTR [rsp+8], ymm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 296
-	add rsp, 8
+	call {vg_clear_all_avx_384}
 	mov eax, eax
-	xor ecx, ecx
-	xor edx, edx
-	xor esi, esi
-	xor edi, edi
-	xor r8d, r8d
-	xor r9d, r9d
-	xor r10d, r10d
 	add rsp, 8
 	pop rbp
 	ret
@@ -1664,49 +911,8 @@ vg_mldsa44_sign_message:
 	mov QWORD PTR [rsp+8], rax
 	call {vg_mldsa44_sign_message_core}
 	add rsp, 24
-	pxor xmm0, xmm0
-	pxor xmm1, xmm1
-	pxor xmm2, xmm2
-	pxor xmm3, xmm3
-	pxor xmm4, xmm4
-	pxor xmm5, xmm5
-	pxor xmm6, xmm6
-	pxor xmm7, xmm7
-	pxor xmm8, xmm8
-	pxor xmm9, xmm9
-	pxor xmm10, xmm10
-	pxor xmm11, xmm11
-	pxor xmm12, xmm12
-	pxor xmm13, xmm13
-	pxor xmm14, xmm14
-	pxor xmm15, xmm15
-	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 296
-	test byte ptr [rsp], 0
-	mov ecx, 256
-20:
-	movdqu XMMWORD PTR [rsp+rcx*1+24], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1+8], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-8], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-24], xmm0
-	sub ecx, 64
-	jne 20b
-	movdqu XMMWORD PTR [rsp+24], xmm0
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 296
-	add rsp, 8
+	call {vg_clear_all_sse_384}
 	mov eax, eax
-	xor ecx, ecx
-	xor edx, edx
-	xor esi, esi
-	xor edi, edi
-	xor r8d, r8d
-	xor r9d, r9d
-	xor r10d, r10d
 	add rsp, 8
 	pop rbp
 	ret
@@ -1725,49 +931,8 @@ vg_mldsa44_sign_message_prepared_matrix:
 	mov QWORD PTR [rsp+8], rax
 	call {vg_mldsa44_sign_message_prepared_matrix_core}
 	add rsp, 24
-	pxor xmm0, xmm0
-	pxor xmm1, xmm1
-	pxor xmm2, xmm2
-	pxor xmm3, xmm3
-	pxor xmm4, xmm4
-	pxor xmm5, xmm5
-	pxor xmm6, xmm6
-	pxor xmm7, xmm7
-	pxor xmm8, xmm8
-	pxor xmm9, xmm9
-	pxor xmm10, xmm10
-	pxor xmm11, xmm11
-	pxor xmm12, xmm12
-	pxor xmm13, xmm13
-	pxor xmm14, xmm14
-	pxor xmm15, xmm15
-	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 296
-	test byte ptr [rsp], 0
-	mov ecx, 256
-20:
-	movdqu XMMWORD PTR [rsp+rcx*1+24], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1+8], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-8], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-24], xmm0
-	sub ecx, 64
-	jne 20b
-	movdqu XMMWORD PTR [rsp+24], xmm0
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 296
-	add rsp, 8
+	call {vg_clear_all_sse_384}
 	mov eax, eax
-	xor ecx, ecx
-	xor edx, edx
-	xor esi, esi
-	xor edi, edi
-	xor r8d, r8d
-	xor r9d, r9d
-	xor r10d, r10d
 	add rsp, 8
 	pop rbp
 	ret
@@ -1784,65 +949,8 @@ vg_mldsa44_sign_message_deterministic_avx512:
 	mov QWORD PTR [rsp], rax
 	call {vg_mldsa44_sign_message_deterministic_body_avx512}
 	add rsp, 8
-	vpxor xmm0, xmm0, xmm0
-	vpxor xmm1, xmm1, xmm1
-	vpxor xmm2, xmm2, xmm2
-	vpxor xmm3, xmm3, xmm3
-	vpxor xmm4, xmm4, xmm4
-	vpxor xmm5, xmm5, xmm5
-	vpxor xmm6, xmm6, xmm6
-	vpxor xmm7, xmm7, xmm7
-	vpxor xmm8, xmm8, xmm8
-	vpxor xmm9, xmm9, xmm9
-	vpxor xmm10, xmm10, xmm10
-	vpxor xmm11, xmm11, xmm11
-	vpxor xmm12, xmm12, xmm12
-	vpxor xmm13, xmm13, xmm13
-	vpxor xmm14, xmm14, xmm14
-	vpxor xmm15, xmm15, xmm15
-	vpxorq zmm16, zmm16, zmm16
-	vpxorq zmm17, zmm17, zmm17
-	vpxorq zmm18, zmm18, zmm18
-	vpxorq zmm19, zmm19, zmm19
-	vpxorq zmm20, zmm20, zmm20
-	vpxorq zmm21, zmm21, zmm21
-	vpxorq zmm22, zmm22, zmm22
-	vpxorq zmm23, zmm23, zmm23
-	vpxorq zmm24, zmm24, zmm24
-	vpxorq zmm25, zmm25, zmm25
-	vpxorq zmm26, zmm26, zmm26
-	vpxorq zmm27, zmm27, zmm27
-	vpxorq zmm28, zmm28, zmm28
-	vpxorq zmm29, zmm29, zmm29
-	vpxorq zmm30, zmm30, zmm30
-	vpxorq zmm31, zmm31, zmm31
-	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 312
-	test byte ptr [rsp], 0
-	mov ecx, 256
-20:
-	vmovdqu YMMWORD PTR [rsp+rcx*1+24], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-8], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-40], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-72], ymm0
-	add ecx, -128
-	jne 20b
-	vmovdqu YMMWORD PTR [rsp+24], ymm0
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 312
-	add rsp, 8
+	call {vg_clear_all_evex_384}
 	mov eax, eax
-	xor ecx, ecx
-	xor edx, edx
-	xor esi, esi
-	xor edi, edi
-	xor r8d, r8d
-	xor r9d, r9d
-	xor r10d, r10d
 	kxorw k1, k1, k1
 	add rsp, 8
 	pop rbp
@@ -1860,65 +968,8 @@ vg_mldsa44_sign_message_prepared_deterministic_matrix_avx512:
 	mov QWORD PTR [rsp], rax
 	call {vg_mldsa44_sign_message_prepared_deterministic_matrix_body_avx512}
 	add rsp, 8
-	vpxor xmm0, xmm0, xmm0
-	vpxor xmm1, xmm1, xmm1
-	vpxor xmm2, xmm2, xmm2
-	vpxor xmm3, xmm3, xmm3
-	vpxor xmm4, xmm4, xmm4
-	vpxor xmm5, xmm5, xmm5
-	vpxor xmm6, xmm6, xmm6
-	vpxor xmm7, xmm7, xmm7
-	vpxor xmm8, xmm8, xmm8
-	vpxor xmm9, xmm9, xmm9
-	vpxor xmm10, xmm10, xmm10
-	vpxor xmm11, xmm11, xmm11
-	vpxor xmm12, xmm12, xmm12
-	vpxor xmm13, xmm13, xmm13
-	vpxor xmm14, xmm14, xmm14
-	vpxor xmm15, xmm15, xmm15
-	vpxorq zmm16, zmm16, zmm16
-	vpxorq zmm17, zmm17, zmm17
-	vpxorq zmm18, zmm18, zmm18
-	vpxorq zmm19, zmm19, zmm19
-	vpxorq zmm20, zmm20, zmm20
-	vpxorq zmm21, zmm21, zmm21
-	vpxorq zmm22, zmm22, zmm22
-	vpxorq zmm23, zmm23, zmm23
-	vpxorq zmm24, zmm24, zmm24
-	vpxorq zmm25, zmm25, zmm25
-	vpxorq zmm26, zmm26, zmm26
-	vpxorq zmm27, zmm27, zmm27
-	vpxorq zmm28, zmm28, zmm28
-	vpxorq zmm29, zmm29, zmm29
-	vpxorq zmm30, zmm30, zmm30
-	vpxorq zmm31, zmm31, zmm31
-	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 312
-	test byte ptr [rsp], 0
-	mov ecx, 256
-20:
-	vmovdqu YMMWORD PTR [rsp+rcx*1+24], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-8], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-40], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-72], ymm0
-	add ecx, -128
-	jne 20b
-	vmovdqu YMMWORD PTR [rsp+24], ymm0
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 312
-	add rsp, 8
+	call {vg_clear_all_evex_384}
 	mov eax, eax
-	xor ecx, ecx
-	xor edx, edx
-	xor esi, esi
-	xor edi, edi
-	xor r8d, r8d
-	xor r9d, r9d
-	xor r10d, r10d
 	kxorw k1, k1, k1
 	add rsp, 8
 	pop rbp
@@ -1936,49 +987,8 @@ vg_mldsa44_sign_message_deterministic_avx2:
 	mov QWORD PTR [rsp], rax
 	call {vg_mldsa44_sign_message_deterministic_body_avx2}
 	add rsp, 8
-	vpxor xmm0, xmm0, xmm0
-	vpxor xmm1, xmm1, xmm1
-	vpxor xmm2, xmm2, xmm2
-	vpxor xmm3, xmm3, xmm3
-	vpxor xmm4, xmm4, xmm4
-	vpxor xmm5, xmm5, xmm5
-	vpxor xmm6, xmm6, xmm6
-	vpxor xmm7, xmm7, xmm7
-	vpxor xmm8, xmm8, xmm8
-	vpxor xmm9, xmm9, xmm9
-	vpxor xmm10, xmm10, xmm10
-	vpxor xmm11, xmm11, xmm11
-	vpxor xmm12, xmm12, xmm12
-	vpxor xmm13, xmm13, xmm13
-	vpxor xmm14, xmm14, xmm14
-	vpxor xmm15, xmm15, xmm15
-	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 312
-	test byte ptr [rsp], 0
-	mov ecx, 256
-20:
-	vmovdqu YMMWORD PTR [rsp+rcx*1+24], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-8], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-40], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-72], ymm0
-	add ecx, -128
-	jne 20b
-	vmovdqu YMMWORD PTR [rsp+24], ymm0
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 312
-	add rsp, 8
+	call {vg_clear_all_avx_384}
 	mov eax, eax
-	xor ecx, ecx
-	xor edx, edx
-	xor esi, esi
-	xor edi, edi
-	xor r8d, r8d
-	xor r9d, r9d
-	xor r10d, r10d
 	add rsp, 8
 	pop rbp
 	ret
@@ -1995,49 +1005,8 @@ vg_mldsa44_sign_message_prepared_deterministic_matrix_avx2:
 	mov QWORD PTR [rsp], rax
 	call {vg_mldsa44_sign_message_prepared_deterministic_matrix_body_avx2}
 	add rsp, 8
-	vpxor xmm0, xmm0, xmm0
-	vpxor xmm1, xmm1, xmm1
-	vpxor xmm2, xmm2, xmm2
-	vpxor xmm3, xmm3, xmm3
-	vpxor xmm4, xmm4, xmm4
-	vpxor xmm5, xmm5, xmm5
-	vpxor xmm6, xmm6, xmm6
-	vpxor xmm7, xmm7, xmm7
-	vpxor xmm8, xmm8, xmm8
-	vpxor xmm9, xmm9, xmm9
-	vpxor xmm10, xmm10, xmm10
-	vpxor xmm11, xmm11, xmm11
-	vpxor xmm12, xmm12, xmm12
-	vpxor xmm13, xmm13, xmm13
-	vpxor xmm14, xmm14, xmm14
-	vpxor xmm15, xmm15, xmm15
-	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 312
-	test byte ptr [rsp], 0
-	mov ecx, 256
-20:
-	vmovdqu YMMWORD PTR [rsp+rcx*1+24], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-8], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-40], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-72], ymm0
-	add ecx, -128
-	jne 20b
-	vmovdqu YMMWORD PTR [rsp+24], ymm0
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 312
-	add rsp, 8
+	call {vg_clear_all_avx_384}
 	mov eax, eax
-	xor ecx, ecx
-	xor edx, edx
-	xor esi, esi
-	xor edi, edi
-	xor r8d, r8d
-	xor r9d, r9d
-	xor r10d, r10d
 	add rsp, 8
 	pop rbp
 	ret
@@ -2054,50 +1023,8 @@ vg_mldsa44_sign_message_deterministic:
 	mov QWORD PTR [rsp], rax
 	call {vg_mldsa44_sign_message_deterministic_body}
 	add rsp, 8
-	pxor xmm0, xmm0
-	pxor xmm1, xmm1
-	pxor xmm2, xmm2
-	pxor xmm3, xmm3
-	pxor xmm4, xmm4
-	pxor xmm5, xmm5
-	pxor xmm6, xmm6
-	pxor xmm7, xmm7
-	pxor xmm8, xmm8
-	pxor xmm9, xmm9
-	pxor xmm10, xmm10
-	pxor xmm11, xmm11
-	pxor xmm12, xmm12
-	pxor xmm13, xmm13
-	pxor xmm14, xmm14
-	pxor xmm15, xmm15
-	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 312
-	test byte ptr [rsp], 0
-	mov ecx, 256
-20:
-	movdqu XMMWORD PTR [rsp+rcx*1+40], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1+24], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1+8], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-8], xmm0
-	sub ecx, 64
-	jne 20b
-	movdqu XMMWORD PTR [rsp+40], xmm0
-	movdqu XMMWORD PTR [rsp+24], xmm0
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 312
-	add rsp, 8
+	call {vg_clear_all_sse_384}
 	mov eax, eax
-	xor ecx, ecx
-	xor edx, edx
-	xor esi, esi
-	xor edi, edi
-	xor r8d, r8d
-	xor r9d, r9d
-	xor r10d, r10d
 	add rsp, 8
 	pop rbp
 	ret
@@ -2114,50 +1041,8 @@ vg_mldsa44_sign_message_prepared_deterministic_matrix:
 	mov QWORD PTR [rsp], rax
 	call {vg_mldsa44_sign_message_prepared_deterministic_matrix_body}
 	add rsp, 8
-	pxor xmm0, xmm0
-	pxor xmm1, xmm1
-	pxor xmm2, xmm2
-	pxor xmm3, xmm3
-	pxor xmm4, xmm4
-	pxor xmm5, xmm5
-	pxor xmm6, xmm6
-	pxor xmm7, xmm7
-	pxor xmm8, xmm8
-	pxor xmm9, xmm9
-	pxor xmm10, xmm10
-	pxor xmm11, xmm11
-	pxor xmm12, xmm12
-	pxor xmm13, xmm13
-	pxor xmm14, xmm14
-	pxor xmm15, xmm15
-	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 312
-	test byte ptr [rsp], 0
-	mov ecx, 256
-20:
-	movdqu XMMWORD PTR [rsp+rcx*1+40], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1+24], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1+8], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-8], xmm0
-	sub ecx, 64
-	jne 20b
-	movdqu XMMWORD PTR [rsp+40], xmm0
-	movdqu XMMWORD PTR [rsp+24], xmm0
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 312
-	add rsp, 8
+	call {vg_clear_all_sse_384}
 	mov eax, eax
-	xor ecx, ecx
-	xor edx, edx
-	xor esi, esi
-	xor edi, edi
-	xor r8d, r8d
-	xor r9d, r9d
-	xor r10d, r10d
 	add rsp, 8
 	pop rbp
 	ret
@@ -2198,31 +1083,8 @@ vg_mldsa44_verify_avx512_lines:
 	mov QWORD PTR [rsp+184], rax
 	call {vg_mldsa44_verify_shared}
 	add rsp, 200
-	call {vg_clear_vector_evex}
-	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 240
-	test byte ptr [rsp], 0
-	vmovdqu YMMWORD PTR [rsp+208], ymm0
-	vmovdqu YMMWORD PTR [rsp+176], ymm0
-	vmovdqu YMMWORD PTR [rsp+144], ymm0
-	vmovdqu YMMWORD PTR [rsp+112], ymm0
-	vmovdqu YMMWORD PTR [rsp+80], ymm0
-	vmovdqu YMMWORD PTR [rsp+48], ymm0
-	vmovdqu YMMWORD PTR [rsp+16], ymm0
-	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 240
-	add rsp, 8
+	call {vg_clear_all_evex_384}
 	mov eax, eax
-	xor ecx, ecx
-	xor edx, edx
-	xor esi, esi
-	xor edi, edi
-	xor r8d, r8d
-	xor r9d, r9d
-	xor r10d, r10d
 	kxorw k1, k1, k1
 	kxorw k2, k2, k2
 	kxorw k3, k3, k3
@@ -2268,31 +1130,8 @@ vg_mldsa44_verify_prepared_matrix_avx512_lines:
 	mov QWORD PTR [rsp+184], rax
 	call {vg_mldsa44_verify_prepared_matrix_shared}
 	add rsp, 200
-	call {vg_clear_vector_evex}
-	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 240
-	test byte ptr [rsp], 0
-	vmovdqu YMMWORD PTR [rsp+208], ymm0
-	vmovdqu YMMWORD PTR [rsp+176], ymm0
-	vmovdqu YMMWORD PTR [rsp+144], ymm0
-	vmovdqu YMMWORD PTR [rsp+112], ymm0
-	vmovdqu YMMWORD PTR [rsp+80], ymm0
-	vmovdqu YMMWORD PTR [rsp+48], ymm0
-	vmovdqu YMMWORD PTR [rsp+16], ymm0
-	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 240
-	add rsp, 8
+	call {vg_clear_all_evex_384}
 	mov eax, eax
-	xor ecx, ecx
-	xor edx, edx
-	xor esi, esi
-	xor edi, edi
-	xor r8d, r8d
-	xor r9d, r9d
-	xor r10d, r10d
 	kxorw k1, k1, k1
 	kxorw k2, k2, k2
 	kxorw k3, k3, k3
@@ -2338,31 +1177,8 @@ vg_mldsa44_verify_avx512:
 	mov QWORD PTR [rsp+184], rax
 	call {vg_mldsa44_verify_shared}
 	add rsp, 200
-	call {vg_clear_vector_evex}
-	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 240
-	test byte ptr [rsp], 0
-	vmovdqu YMMWORD PTR [rsp+208], ymm0
-	vmovdqu YMMWORD PTR [rsp+176], ymm0
-	vmovdqu YMMWORD PTR [rsp+144], ymm0
-	vmovdqu YMMWORD PTR [rsp+112], ymm0
-	vmovdqu YMMWORD PTR [rsp+80], ymm0
-	vmovdqu YMMWORD PTR [rsp+48], ymm0
-	vmovdqu YMMWORD PTR [rsp+16], ymm0
-	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 240
-	add rsp, 8
+	call {vg_clear_all_evex_384}
 	mov eax, eax
-	xor ecx, ecx
-	xor edx, edx
-	xor esi, esi
-	xor edi, edi
-	xor r8d, r8d
-	xor r9d, r9d
-	xor r10d, r10d
 	kxorw k1, k1, k1
 	add rsp, 8
 	pop rbp
@@ -2404,31 +1220,8 @@ vg_mldsa44_verify_prepared_matrix_avx512:
 	mov QWORD PTR [rsp+184], rax
 	call {vg_mldsa44_verify_prepared_matrix_shared}
 	add rsp, 200
-	call {vg_clear_vector_evex}
-	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 240
-	test byte ptr [rsp], 0
-	vmovdqu YMMWORD PTR [rsp+208], ymm0
-	vmovdqu YMMWORD PTR [rsp+176], ymm0
-	vmovdqu YMMWORD PTR [rsp+144], ymm0
-	vmovdqu YMMWORD PTR [rsp+112], ymm0
-	vmovdqu YMMWORD PTR [rsp+80], ymm0
-	vmovdqu YMMWORD PTR [rsp+48], ymm0
-	vmovdqu YMMWORD PTR [rsp+16], ymm0
-	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 240
-	add rsp, 8
+	call {vg_clear_all_evex_384}
 	mov eax, eax
-	xor ecx, ecx
-	xor edx, edx
-	xor esi, esi
-	xor edi, edi
-	xor r8d, r8d
-	xor r9d, r9d
-	xor r10d, r10d
 	kxorw k1, k1, k1
 	add rsp, 8
 	pop rbp
@@ -2470,31 +1263,8 @@ vg_mldsa44_verify_avx2:
 	mov QWORD PTR [rsp+184], rax
 	call {vg_mldsa44_verify_shared}
 	add rsp, 200
-	call {vg_clear_vector_avx}
-	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 240
-	test byte ptr [rsp], 0
-	vmovdqu YMMWORD PTR [rsp+208], ymm0
-	vmovdqu YMMWORD PTR [rsp+176], ymm0
-	vmovdqu YMMWORD PTR [rsp+144], ymm0
-	vmovdqu YMMWORD PTR [rsp+112], ymm0
-	vmovdqu YMMWORD PTR [rsp+80], ymm0
-	vmovdqu YMMWORD PTR [rsp+48], ymm0
-	vmovdqu YMMWORD PTR [rsp+16], ymm0
-	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 240
-	add rsp, 8
+	call {vg_clear_all_avx_384}
 	mov eax, eax
-	xor ecx, ecx
-	xor edx, edx
-	xor esi, esi
-	xor edi, edi
-	xor r8d, r8d
-	xor r9d, r9d
-	xor r10d, r10d
 	add rsp, 8
 	pop rbp
 	ret
@@ -2535,31 +1305,8 @@ vg_mldsa44_verify_prepared_matrix_avx2:
 	mov QWORD PTR [rsp+184], rax
 	call {vg_mldsa44_verify_prepared_matrix_shared}
 	add rsp, 200
-	call {vg_clear_vector_avx}
-	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 240
-	test byte ptr [rsp], 0
-	vmovdqu YMMWORD PTR [rsp+208], ymm0
-	vmovdqu YMMWORD PTR [rsp+176], ymm0
-	vmovdqu YMMWORD PTR [rsp+144], ymm0
-	vmovdqu YMMWORD PTR [rsp+112], ymm0
-	vmovdqu YMMWORD PTR [rsp+80], ymm0
-	vmovdqu YMMWORD PTR [rsp+48], ymm0
-	vmovdqu YMMWORD PTR [rsp+16], ymm0
-	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 240
-	add rsp, 8
+	call {vg_clear_all_avx_384}
 	mov eax, eax
-	xor ecx, ecx
-	xor edx, edx
-	xor esi, esi
-	xor edi, edi
-	xor r8d, r8d
-	xor r9d, r9d
-	xor r10d, r10d
 	add rsp, 8
 	pop rbp
 	ret
@@ -2600,38 +1347,8 @@ vg_mldsa44_verify:
 	mov QWORD PTR [rsp+184], rax
 	call {vg_mldsa44_verify_shared}
 	add rsp, 200
-	call {vg_clear_vector_sse}
-	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 240
-	test byte ptr [rsp], 0
-	movdqu XMMWORD PTR [rsp+224], xmm0
-	movdqu XMMWORD PTR [rsp+208], xmm0
-	movdqu XMMWORD PTR [rsp+192], xmm0
-	movdqu XMMWORD PTR [rsp+176], xmm0
-	movdqu XMMWORD PTR [rsp+160], xmm0
-	movdqu XMMWORD PTR [rsp+144], xmm0
-	movdqu XMMWORD PTR [rsp+128], xmm0
-	movdqu XMMWORD PTR [rsp+112], xmm0
-	movdqu XMMWORD PTR [rsp+96], xmm0
-	movdqu XMMWORD PTR [rsp+80], xmm0
-	movdqu XMMWORD PTR [rsp+64], xmm0
-	movdqu XMMWORD PTR [rsp+48], xmm0
-	movdqu XMMWORD PTR [rsp+32], xmm0
-	movdqu XMMWORD PTR [rsp+16], xmm0
-	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 240
-	add rsp, 8
+	call {vg_clear_all_sse_384}
 	mov eax, eax
-	xor ecx, ecx
-	xor edx, edx
-	xor esi, esi
-	xor edi, edi
-	xor r8d, r8d
-	xor r9d, r9d
-	xor r10d, r10d
 	add rsp, 8
 	pop rbp
 	ret
@@ -2672,38 +1389,8 @@ vg_mldsa44_verify_prepared_matrix:
 	mov QWORD PTR [rsp+184], rax
 	call {vg_mldsa44_verify_prepared_matrix_shared}
 	add rsp, 200
-	call {vg_clear_vector_sse}
-	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 240
-	test byte ptr [rsp], 0
-	movdqu XMMWORD PTR [rsp+224], xmm0
-	movdqu XMMWORD PTR [rsp+208], xmm0
-	movdqu XMMWORD PTR [rsp+192], xmm0
-	movdqu XMMWORD PTR [rsp+176], xmm0
-	movdqu XMMWORD PTR [rsp+160], xmm0
-	movdqu XMMWORD PTR [rsp+144], xmm0
-	movdqu XMMWORD PTR [rsp+128], xmm0
-	movdqu XMMWORD PTR [rsp+112], xmm0
-	movdqu XMMWORD PTR [rsp+96], xmm0
-	movdqu XMMWORD PTR [rsp+80], xmm0
-	movdqu XMMWORD PTR [rsp+64], xmm0
-	movdqu XMMWORD PTR [rsp+48], xmm0
-	movdqu XMMWORD PTR [rsp+32], xmm0
-	movdqu XMMWORD PTR [rsp+16], xmm0
-	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 240
-	add rsp, 8
+	call {vg_clear_all_sse_384}
 	mov eax, eax
-	xor ecx, ecx
-	xor edx, edx
-	xor esi, esi
-	xor edi, edi
-	xor r8d, r8d
-	xor r9d, r9d
-	xor r10d, r10d
 	add rsp, 8
 	pop rbp
 	ret
@@ -2748,36 +1435,8 @@ vg_mldsa44_verify_message_cached_avx512_lines:
 	mov QWORD PTR [rsp+112], rax
 	call {vg_mldsa44_verify_message_cached_shared}
 	add rsp, 136
-	call {vg_clear_vector_evex}
-	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 376
-	test byte ptr [rsp], 0
-	mov ecx, 256
-20:
-	vmovdqu YMMWORD PTR [rsp+rcx*1+88], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1+56], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1+24], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-8], ymm0
-	add ecx, -128
-	jne 20b
-	vmovdqu YMMWORD PTR [rsp+88], ymm0
-	vmovdqu YMMWORD PTR [rsp+56], ymm0
-	vmovdqu YMMWORD PTR [rsp+24], ymm0
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 376
-	add rsp, 8
+	call {vg_clear_all_evex_384}
 	mov eax, eax
-	xor ecx, ecx
-	xor edx, edx
-	xor esi, esi
-	xor edi, edi
-	xor r8d, r8d
-	xor r9d, r9d
-	xor r10d, r10d
 	kxorw k1, k1, k1
 	kxorw k2, k2, k2
 	kxorw k3, k3, k3
@@ -2827,36 +1486,8 @@ vg_mldsa44_verify_message_prepared_matrix_avx512_lines:
 	mov QWORD PTR [rsp+112], rax
 	call {vg_mldsa44_verify_message_prepared_matrix_shared}
 	add rsp, 136
-	call {vg_clear_vector_evex}
-	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 376
-	test byte ptr [rsp], 0
-	mov ecx, 256
-20:
-	vmovdqu YMMWORD PTR [rsp+rcx*1+88], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1+56], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1+24], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-8], ymm0
-	add ecx, -128
-	jne 20b
-	vmovdqu YMMWORD PTR [rsp+88], ymm0
-	vmovdqu YMMWORD PTR [rsp+56], ymm0
-	vmovdqu YMMWORD PTR [rsp+24], ymm0
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 376
-	add rsp, 8
+	call {vg_clear_all_evex_384}
 	mov eax, eax
-	xor ecx, ecx
-	xor edx, edx
-	xor esi, esi
-	xor edi, edi
-	xor r8d, r8d
-	xor r9d, r9d
-	xor r10d, r10d
 	kxorw k1, k1, k1
 	kxorw k2, k2, k2
 	kxorw k3, k3, k3
@@ -2906,36 +1537,8 @@ vg_mldsa44_verify_message_cached_avx512:
 	mov QWORD PTR [rsp+112], rax
 	call {vg_mldsa44_verify_message_cached_shared}
 	add rsp, 136
-	call {vg_clear_vector_evex}
-	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 376
-	test byte ptr [rsp], 0
-	mov ecx, 256
-20:
-	vmovdqu YMMWORD PTR [rsp+rcx*1+88], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1+56], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1+24], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-8], ymm0
-	add ecx, -128
-	jne 20b
-	vmovdqu YMMWORD PTR [rsp+88], ymm0
-	vmovdqu YMMWORD PTR [rsp+56], ymm0
-	vmovdqu YMMWORD PTR [rsp+24], ymm0
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 376
-	add rsp, 8
+	call {vg_clear_all_evex_384}
 	mov eax, eax
-	xor ecx, ecx
-	xor edx, edx
-	xor esi, esi
-	xor edi, edi
-	xor r8d, r8d
-	xor r9d, r9d
-	xor r10d, r10d
 	kxorw k1, k1, k1
 	add rsp, 8
 	pop rbp
@@ -2981,36 +1584,8 @@ vg_mldsa44_verify_message_prepared_matrix_avx512:
 	mov QWORD PTR [rsp+112], rax
 	call {vg_mldsa44_verify_message_prepared_matrix_shared}
 	add rsp, 136
-	call {vg_clear_vector_evex}
-	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 376
-	test byte ptr [rsp], 0
-	mov ecx, 256
-20:
-	vmovdqu YMMWORD PTR [rsp+rcx*1+88], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1+56], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1+24], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-8], ymm0
-	add ecx, -128
-	jne 20b
-	vmovdqu YMMWORD PTR [rsp+88], ymm0
-	vmovdqu YMMWORD PTR [rsp+56], ymm0
-	vmovdqu YMMWORD PTR [rsp+24], ymm0
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 376
-	add rsp, 8
+	call {vg_clear_all_evex_384}
 	mov eax, eax
-	xor ecx, ecx
-	xor edx, edx
-	xor esi, esi
-	xor edi, edi
-	xor r8d, r8d
-	xor r9d, r9d
-	xor r10d, r10d
 	kxorw k1, k1, k1
 	add rsp, 8
 	pop rbp
@@ -3056,36 +1631,8 @@ vg_mldsa44_verify_message_cached_avx2:
 	mov QWORD PTR [rsp+112], rax
 	call {vg_mldsa44_verify_message_cached_shared}
 	add rsp, 136
-	call {vg_clear_vector_avx}
-	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 376
-	test byte ptr [rsp], 0
-	vmovdqu YMMWORD PTR [rsp+344], ymm0
-	vmovdqu YMMWORD PTR [rsp+312], ymm0
-	vmovdqu YMMWORD PTR [rsp+280], ymm0
-	vmovdqu YMMWORD PTR [rsp+248], ymm0
-	vmovdqu YMMWORD PTR [rsp+216], ymm0
-	vmovdqu YMMWORD PTR [rsp+184], ymm0
-	vmovdqu YMMWORD PTR [rsp+152], ymm0
-	vmovdqu YMMWORD PTR [rsp+120], ymm0
-	vmovdqu YMMWORD PTR [rsp+88], ymm0
-	vmovdqu YMMWORD PTR [rsp+56], ymm0
-	vmovdqu YMMWORD PTR [rsp+24], ymm0
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 376
-	add rsp, 8
+	call {vg_clear_all_avx_384}
 	mov eax, eax
-	xor ecx, ecx
-	xor edx, edx
-	xor esi, esi
-	xor edi, edi
-	xor r8d, r8d
-	xor r9d, r9d
-	xor r10d, r10d
 	add rsp, 8
 	pop rbp
 	ret
@@ -3130,36 +1677,8 @@ vg_mldsa44_verify_message_prepared_matrix_avx2:
 	mov QWORD PTR [rsp+112], rax
 	call {vg_mldsa44_verify_message_prepared_matrix_shared}
 	add rsp, 136
-	call {vg_clear_vector_avx}
-	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 376
-	test byte ptr [rsp], 0
-	vmovdqu YMMWORD PTR [rsp+344], ymm0
-	vmovdqu YMMWORD PTR [rsp+312], ymm0
-	vmovdqu YMMWORD PTR [rsp+280], ymm0
-	vmovdqu YMMWORD PTR [rsp+248], ymm0
-	vmovdqu YMMWORD PTR [rsp+216], ymm0
-	vmovdqu YMMWORD PTR [rsp+184], ymm0
-	vmovdqu YMMWORD PTR [rsp+152], ymm0
-	vmovdqu YMMWORD PTR [rsp+120], ymm0
-	vmovdqu YMMWORD PTR [rsp+88], ymm0
-	vmovdqu YMMWORD PTR [rsp+56], ymm0
-	vmovdqu YMMWORD PTR [rsp+24], ymm0
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 376
-	add rsp, 8
+	call {vg_clear_all_avx_384}
 	mov eax, eax
-	xor ecx, ecx
-	xor edx, edx
-	xor esi, esi
-	xor edi, edi
-	xor r8d, r8d
-	xor r9d, r9d
-	xor r10d, r10d
 	add rsp, 8
 	pop rbp
 	ret
@@ -3204,35 +1723,8 @@ vg_mldsa44_verify_message_cached:
 	mov QWORD PTR [rsp+112], rax
 	call {vg_mldsa44_verify_message_cached_shared}
 	add rsp, 136
-	call {vg_clear_vector_sse}
-	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 376
-	test byte ptr [rsp], 0
-	mov ecx, 320
-20:
-	movdqu XMMWORD PTR [rsp+rcx*1+40], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1+24], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1+8], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-8], xmm0
-	sub ecx, 64
-	jne 20b
-	movdqu XMMWORD PTR [rsp+40], xmm0
-	movdqu XMMWORD PTR [rsp+24], xmm0
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 376
-	add rsp, 8
+	call {vg_clear_all_sse_384}
 	mov eax, eax
-	xor ecx, ecx
-	xor edx, edx
-	xor esi, esi
-	xor edi, edi
-	xor r8d, r8d
-	xor r9d, r9d
-	xor r10d, r10d
 	add rsp, 8
 	pop rbp
 	ret
@@ -3277,35 +1769,8 @@ vg_mldsa44_verify_message_prepared_matrix:
 	mov QWORD PTR [rsp+112], rax
 	call {vg_mldsa44_verify_message_prepared_matrix_shared}
 	add rsp, 136
-	call {vg_clear_vector_sse}
-	xor r11d, r11d
-	sub rsp, 8
-	test byte ptr [rsp], 0
-	mov QWORD PTR [rsp], r11
-	sub rsp, 376
-	test byte ptr [rsp], 0
-	mov ecx, 320
-20:
-	movdqu XMMWORD PTR [rsp+rcx*1+40], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1+24], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1+8], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-8], xmm0
-	sub ecx, 64
-	jne 20b
-	movdqu XMMWORD PTR [rsp+40], xmm0
-	movdqu XMMWORD PTR [rsp+24], xmm0
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 376
-	add rsp, 8
+	call {vg_clear_all_sse_384}
 	mov eax, eax
-	xor ecx, ecx
-	xor edx, edx
-	xor esi, esi
-	xor edi, edi
-	xor r8d, r8d
-	xor r9d, r9d
-	xor r10d, r10d
 	add rsp, 8
 	pop rbp
 	ret

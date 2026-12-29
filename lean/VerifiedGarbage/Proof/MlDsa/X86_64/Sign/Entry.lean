@@ -172,8 +172,8 @@ theorem matrixSign_sat {p : Params} (h3 : Ok3 p) : ∃ s, (matrixSignContract p 
     sig_pre [matrixSignContract, matrixSignSig, X86_64.abi, X86_64.argRegs] <;> sig_and_intros
   all_goals first | exact hk | rfl | decide | exact Region.disjoint_of_sep (by decide)
 
-/-- `matrixSign_sat` with the 16 bytes more that a frame record takes. -/
-theorem matrixSign_sat16 {p : Params} (h3 : Ok3 p) : ∃ s, (matrixSignContract p X86_64.abi 216).pre s := by
+/-- `matrixSign_sat` with the 232 bytes of stack of the function as emitted. -/
+theorem matrixSign_sat232 {p : Params} (h3 : Ok3 p) : ∃ s, (matrixSignContract p X86_64.abi 232).pre s := by
   refine ⟨matrixSignSat p, ?_⟩
   have hk : MatrixSecretKey p (matrixSignSat p).mem 0x100000 := 
     secretMem_holds (by rcases h3 with rfl | rfl | rfl <;> decide)
@@ -181,9 +181,9 @@ theorem matrixSign_sat16 {p : Params} (h3 : Ok3 p) : ∃ s, (matrixSignContract 
     sig_pre [matrixSignContract, matrixSignSig, X86_64.abi, X86_64.argRegs] <;> sig_and_intros
   all_goals first | exact hk | rfl | decide | exact Region.disjoint_of_sep (by decide)
 
-/-- A state that meets `signContract`'s precondition with the 16 bytes more
-that a frame record takes. -/
-theorem sign_sat16 {p : Params} (h3 : Ok3 p) : ∃ s, (signContract p X86_64.abi 216).pre s := by
+/-- A state that meets `signContract`'s precondition with the 232 bytes of
+stack of the function as emitted. -/
+theorem sign_sat232 {p : Params} (h3 : Ok3 p) : ∃ s, (signContract p X86_64.abi 232).pre s := by
   rcases h3 with rfl | rfl | rfl
   · sig_implies_sat [signContract, signSig, X86_64.abi, X86_64.argRegs] [signSat] using signSat mlDsa44
   · sig_implies_sat [signContract, signSig, X86_64.abi, X86_64.argRegs] [signSat] using signSat mlDsa65

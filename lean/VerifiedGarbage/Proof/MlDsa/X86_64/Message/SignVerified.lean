@@ -97,9 +97,9 @@ theorem signMessageMatrix_sat {p : Params} (hp : p ∈ params) :
     | rfl
     | exact hk
 
-/-- A state satisfying the precondition for a matrix key, with 320 bytes of stack. -/
-theorem signMessageMatrix_sat320 {p : Params} (hp : p ∈ params) :
-    ∃ s, (matrixSignMessageContract p X86_64.abi 320).pre s := by
+/-- A state satisfying the precondition for a matrix key, with 400 bytes of stack. -/
+theorem signMessageMatrix_sat400 {p : Params} (hp : p ∈ params) :
+    ∃ s, (matrixSignMessageContract p X86_64.abi 400).pre s := by
   refine ⟨matrixSignMessageSat p, ?_⟩
   have hf := signSat_fit hp
   have hk : MatrixSecretKey p (secretMem p (signSat p).mem 0x100000) 0x100000 :=

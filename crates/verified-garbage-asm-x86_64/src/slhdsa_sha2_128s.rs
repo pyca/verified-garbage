@@ -39,7 +39,7 @@ call {vg_clear_all_evex_216}
 .base64 "McBIg8QIXcM="
 .p2align 6"#,
         vg_slhdsa_sha2_128s_keygen_shared = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_keygen_shared::vg_slhdsa_sha2_128s_keygen_shared,
-        vg_clear_all_evex_216 = sym super::slhdsa_sha2_128s::vg_clear_all_evex_216::vg_clear_all_evex_216,
+        vg_clear_all_evex_216 = sym super::mldsa44::vg_clear_all_evex_216::vg_clear_all_evex_216,
         vg_slhdsa_sha2_thash4_n16_shani = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16_shani::vg_slhdsa_sha2_thash4_n16_shani,
         vg_slhdsa_sha2_wots4_n16_avx512_s136 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_wots4_n16_avx512_s136::vg_slhdsa_sha2_wots4_n16_avx512_s136,
         vg_sha256_compress_shani = sym super::sha256::vg_sha256_compress_shani::vg_sha256_compress_shani,
@@ -91,7 +91,7 @@ call {vg_clear_all_evex_216}
 .base64 "icBIg8QIXcM="
 .p2align 6"#,
         vg_slhdsa_sha2_128s_sign_shared = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_sign_shared::vg_slhdsa_sha2_128s_sign_shared,
-        vg_clear_all_evex_216 = sym super::slhdsa_sha2_128s::vg_clear_all_evex_216::vg_clear_all_evex_216,
+        vg_clear_all_evex_216 = sym super::mldsa44::vg_clear_all_evex_216::vg_clear_all_evex_216,
         vg_slhdsa_sha2_thash4_n16_shani = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16_shani::vg_slhdsa_sha2_thash4_n16_shani,
         vg_slhdsa_sha2_wots4_n16_avx512_s136 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_wots4_n16_avx512_s136::vg_slhdsa_sha2_wots4_n16_avx512_s136,
         vg_slhdsa_sha2_forsleaves_128s_avx512_s136 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_forsleaves_128s_avx512_s136::vg_slhdsa_sha2_forsleaves_128s_avx512_s136,
@@ -146,7 +146,7 @@ call {vg_clear_all_evex_216}
 .base64 "icBIg8QIXcM="
 .p2align 6"#,
         vg_slhdsa_sha2_128s_sign_deterministic_shared = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_sign_deterministic_shared::vg_slhdsa_sha2_128s_sign_deterministic_shared,
-        vg_clear_all_evex_216 = sym super::slhdsa_sha2_128s::vg_clear_all_evex_216::vg_clear_all_evex_216,
+        vg_clear_all_evex_216 = sym super::mldsa44::vg_clear_all_evex_216::vg_clear_all_evex_216,
         vg_slhdsa_sha2_128s_sign_body_s48 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_sign_body_s48::vg_slhdsa_sha2_128s_sign_body_s48,
         vg_slhdsa_sha2_thash4_n16_shani = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16_shani::vg_slhdsa_sha2_thash4_n16_shani,
         vg_slhdsa_sha2_wots4_n16_avx512_s136 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_wots4_n16_avx512_s136::vg_slhdsa_sha2_wots4_n16_avx512_s136,
@@ -199,7 +199,7 @@ call {vg_clear_all_evex_216}
 .base64 "icBIg8QIXcM="
 .p2align 6"#,
         vg_slhdsa_sha2_128s_verify_shared = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_verify_shared::vg_slhdsa_sha2_128s_verify_shared,
-        vg_clear_all_evex_216 = sym super::slhdsa_sha2_128s::vg_clear_all_evex_216::vg_clear_all_evex_216,
+        vg_clear_all_evex_216 = sym super::mldsa44::vg_clear_all_evex_216::vg_clear_all_evex_216,
         vg_slhdsa_sha2_thash4_n16_shani = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16_shani::vg_slhdsa_sha2_thash4_n16_shani,
         vg_slhdsa_sha2_thash1_n16_shani = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash1_n16_shani::vg_slhdsa_sha2_thash1_n16_shani,
         vg_slhdsa_sha2_chains_n16_avx512_s112 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_chains_n16_avx512_s112::vg_slhdsa_sha2_chains_n16_avx512_s112,
@@ -245,7 +245,7 @@ call {vg_clear_all_evex_216}
 .base64 "McBIg8QIXcM="
 .p2align 6"#,
         vg_slhdsa_sha2_128s_keygen_shared = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_keygen_shared::vg_slhdsa_sha2_128s_keygen_shared,
-        vg_clear_all_evex_216 = sym super::slhdsa_sha2_128s::vg_clear_all_evex_216::vg_clear_all_evex_216,
+        vg_clear_all_evex_216 = sym super::mldsa44::vg_clear_all_evex_216::vg_clear_all_evex_216,
         vg_slhdsa_sha2_thash4_n16 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16::vg_slhdsa_sha2_thash4_n16,
         vg_slhdsa_sha2_wots4_n16_avx512_s136 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_wots4_n16_avx512_s136::vg_slhdsa_sha2_wots4_n16_avx512_s136,
         vg_sha256_compress = sym super::sha256::vg_sha256_compress::vg_sha256_compress,
@@ -297,7 +297,7 @@ call {vg_clear_all_evex_216}
 .base64 "icBIg8QIXcM="
 .p2align 6"#,
         vg_slhdsa_sha2_128s_sign_shared = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_sign_shared::vg_slhdsa_sha2_128s_sign_shared,
-        vg_clear_all_evex_216 = sym super::slhdsa_sha2_128s::vg_clear_all_evex_216::vg_clear_all_evex_216,
+        vg_clear_all_evex_216 = sym super::mldsa44::vg_clear_all_evex_216::vg_clear_all_evex_216,
         vg_slhdsa_sha2_thash4_n16 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16::vg_slhdsa_sha2_thash4_n16,
         vg_slhdsa_sha2_wots4_n16_avx512_s136 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_wots4_n16_avx512_s136::vg_slhdsa_sha2_wots4_n16_avx512_s136,
         vg_slhdsa_sha2_forsleaves_128s_avx512_s136 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_forsleaves_128s_avx512_s136::vg_slhdsa_sha2_forsleaves_128s_avx512_s136,
@@ -352,7 +352,7 @@ call {vg_clear_all_evex_216}
 .base64 "icBIg8QIXcM="
 .p2align 6"#,
         vg_slhdsa_sha2_128s_sign_deterministic_shared = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_sign_deterministic_shared::vg_slhdsa_sha2_128s_sign_deterministic_shared,
-        vg_clear_all_evex_216 = sym super::slhdsa_sha2_128s::vg_clear_all_evex_216::vg_clear_all_evex_216,
+        vg_clear_all_evex_216 = sym super::mldsa44::vg_clear_all_evex_216::vg_clear_all_evex_216,
         vg_slhdsa_sha2_128s_sign_body_s48 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_sign_body_s48::vg_slhdsa_sha2_128s_sign_body_s48,
         vg_slhdsa_sha2_thash4_n16 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16::vg_slhdsa_sha2_thash4_n16,
         vg_slhdsa_sha2_wots4_n16_avx512_s136 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_wots4_n16_avx512_s136::vg_slhdsa_sha2_wots4_n16_avx512_s136,
@@ -405,7 +405,7 @@ call {vg_clear_all_evex_216}
 .base64 "icBIg8QIXcM="
 .p2align 6"#,
         vg_slhdsa_sha2_128s_verify_shared = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_verify_shared::vg_slhdsa_sha2_128s_verify_shared,
-        vg_clear_all_evex_216 = sym super::slhdsa_sha2_128s::vg_clear_all_evex_216::vg_clear_all_evex_216,
+        vg_clear_all_evex_216 = sym super::mldsa44::vg_clear_all_evex_216::vg_clear_all_evex_216,
         vg_slhdsa_sha2_thash4_n16 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16::vg_slhdsa_sha2_thash4_n16,
         vg_slhdsa_sha2_thash1_n16 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash1_n16::vg_slhdsa_sha2_thash1_n16,
         vg_slhdsa_sha2_chains_n16_avx512_s112 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_chains_n16_avx512_s112::vg_slhdsa_sha2_chains_n16_avx512_s112,
@@ -451,7 +451,7 @@ call {vg_clear_all_sse_216}
 .base64 "McBIg8QIXcM="
 .p2align 6"#,
         vg_slhdsa_sha2_128s_keygen_shared = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_keygen_shared::vg_slhdsa_sha2_128s_keygen_shared,
-        vg_clear_all_sse_216 = sym super::slhdsa_sha2_128s::vg_clear_all_sse_216::vg_clear_all_sse_216,
+        vg_clear_all_sse_216 = sym super::mldsa44::vg_clear_all_sse_216::vg_clear_all_sse_216,
         vg_slhdsa_sha2_thash4_n16_shani = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16_shani::vg_slhdsa_sha2_thash4_n16_shani,
         vg_slhdsa_wots4_n16_s136 = sym super::slhdsa_sha2_128s::vg_slhdsa_wots4_n16_s136::vg_slhdsa_wots4_n16_s136,
         vg_sha256_compress_shani = sym super::sha256::vg_sha256_compress_shani::vg_sha256_compress_shani,
@@ -503,7 +503,7 @@ call {vg_clear_all_sse_216}
 .base64 "icBIg8QIXcM="
 .p2align 6"#,
         vg_slhdsa_sha2_128s_sign_shared = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_sign_shared::vg_slhdsa_sha2_128s_sign_shared,
-        vg_clear_all_sse_216 = sym super::slhdsa_sha2_128s::vg_clear_all_sse_216::vg_clear_all_sse_216,
+        vg_clear_all_sse_216 = sym super::mldsa44::vg_clear_all_sse_216::vg_clear_all_sse_216,
         vg_slhdsa_sha2_thash4_n16_shani = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16_shani::vg_slhdsa_sha2_thash4_n16_shani,
         vg_slhdsa_wots4_n16_s136 = sym super::slhdsa_sha2_128s::vg_slhdsa_wots4_n16_s136::vg_slhdsa_wots4_n16_s136,
         vg_slhdsa_forsleaves_128s_s136 = sym super::slhdsa_sha2_128s::vg_slhdsa_forsleaves_128s_s136::vg_slhdsa_forsleaves_128s_s136,
@@ -558,7 +558,7 @@ call {vg_clear_all_sse_216}
 .base64 "icBIg8QIXcM="
 .p2align 6"#,
         vg_slhdsa_sha2_128s_sign_deterministic_shared = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_sign_deterministic_shared::vg_slhdsa_sha2_128s_sign_deterministic_shared,
-        vg_clear_all_sse_216 = sym super::slhdsa_sha2_128s::vg_clear_all_sse_216::vg_clear_all_sse_216,
+        vg_clear_all_sse_216 = sym super::mldsa44::vg_clear_all_sse_216::vg_clear_all_sse_216,
         vg_slhdsa_sha2_128s_sign_body_s48 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_sign_body_s48::vg_slhdsa_sha2_128s_sign_body_s48,
         vg_slhdsa_sha2_thash4_n16_shani = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16_shani::vg_slhdsa_sha2_thash4_n16_shani,
         vg_slhdsa_wots4_n16_s136 = sym super::slhdsa_sha2_128s::vg_slhdsa_wots4_n16_s136::vg_slhdsa_wots4_n16_s136,
@@ -611,7 +611,7 @@ call {vg_clear_all_sse_216}
 .base64 "icBIg8QIXcM="
 .p2align 6"#,
         vg_slhdsa_sha2_128s_verify_shared = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_verify_shared::vg_slhdsa_sha2_128s_verify_shared,
-        vg_clear_all_sse_216 = sym super::slhdsa_sha2_128s::vg_clear_all_sse_216::vg_clear_all_sse_216,
+        vg_clear_all_sse_216 = sym super::mldsa44::vg_clear_all_sse_216::vg_clear_all_sse_216,
         vg_slhdsa_sha2_thash4_n16_shani = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16_shani::vg_slhdsa_sha2_thash4_n16_shani,
         vg_slhdsa_sha2_thash1_n16_shani = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash1_n16_shani::vg_slhdsa_sha2_thash1_n16_shani,
         vg_slhdsa_chains_n16_s112 = sym super::slhdsa_sha2_128s::vg_slhdsa_chains_n16_s112::vg_slhdsa_chains_n16_s112,
@@ -657,7 +657,7 @@ call {vg_clear_all_avx_216}
 .base64 "McBIg8QIXcM="
 .p2align 6"#,
         vg_slhdsa_sha2_128s_keygen_shared = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_keygen_shared::vg_slhdsa_sha2_128s_keygen_shared,
-        vg_clear_all_avx_216 = sym super::slhdsa_sha2_128s::vg_clear_all_avx_216::vg_clear_all_avx_216,
+        vg_clear_all_avx_216 = sym super::mldsa44::vg_clear_all_avx_216::vg_clear_all_avx_216,
         vg_slhdsa_sha2_thash4_n16 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16::vg_slhdsa_sha2_thash4_n16,
         vg_slhdsa_sha2_wots4_n16_avx2_s136 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_wots4_n16_avx2_s136::vg_slhdsa_sha2_wots4_n16_avx2_s136,
         vg_sha256_compress = sym super::sha256::vg_sha256_compress::vg_sha256_compress,
@@ -709,7 +709,7 @@ call {vg_clear_all_avx_216}
 .base64 "icBIg8QIXcM="
 .p2align 6"#,
         vg_slhdsa_sha2_128s_sign_shared = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_sign_shared::vg_slhdsa_sha2_128s_sign_shared,
-        vg_clear_all_avx_216 = sym super::slhdsa_sha2_128s::vg_clear_all_avx_216::vg_clear_all_avx_216,
+        vg_clear_all_avx_216 = sym super::mldsa44::vg_clear_all_avx_216::vg_clear_all_avx_216,
         vg_slhdsa_sha2_thash4_n16 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16::vg_slhdsa_sha2_thash4_n16,
         vg_slhdsa_sha2_wots4_n16_avx2_s136 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_wots4_n16_avx2_s136::vg_slhdsa_sha2_wots4_n16_avx2_s136,
         vg_slhdsa_sha2_forsleaves_128s_avx2_s136 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_forsleaves_128s_avx2_s136::vg_slhdsa_sha2_forsleaves_128s_avx2_s136,
@@ -764,7 +764,7 @@ call {vg_clear_all_avx_216}
 .base64 "icBIg8QIXcM="
 .p2align 6"#,
         vg_slhdsa_sha2_128s_sign_deterministic_shared = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_sign_deterministic_shared::vg_slhdsa_sha2_128s_sign_deterministic_shared,
-        vg_clear_all_avx_216 = sym super::slhdsa_sha2_128s::vg_clear_all_avx_216::vg_clear_all_avx_216,
+        vg_clear_all_avx_216 = sym super::mldsa44::vg_clear_all_avx_216::vg_clear_all_avx_216,
         vg_slhdsa_sha2_128s_sign_body_s48 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_sign_body_s48::vg_slhdsa_sha2_128s_sign_body_s48,
         vg_slhdsa_sha2_thash4_n16 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16::vg_slhdsa_sha2_thash4_n16,
         vg_slhdsa_sha2_wots4_n16_avx2_s136 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_wots4_n16_avx2_s136::vg_slhdsa_sha2_wots4_n16_avx2_s136,
@@ -817,7 +817,7 @@ call {vg_clear_all_avx_216}
 .base64 "icBIg8QIXcM="
 .p2align 6"#,
         vg_slhdsa_sha2_128s_verify_shared = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_verify_shared::vg_slhdsa_sha2_128s_verify_shared,
-        vg_clear_all_avx_216 = sym super::slhdsa_sha2_128s::vg_clear_all_avx_216::vg_clear_all_avx_216,
+        vg_clear_all_avx_216 = sym super::mldsa44::vg_clear_all_avx_216::vg_clear_all_avx_216,
         vg_slhdsa_sha2_thash4_n16 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16::vg_slhdsa_sha2_thash4_n16,
         vg_slhdsa_sha2_thash1_n16 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash1_n16::vg_slhdsa_sha2_thash1_n16,
         vg_slhdsa_sha2_chains_n16_avx2_s112 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_chains_n16_avx2_s112::vg_slhdsa_sha2_chains_n16_avx2_s112,
@@ -859,7 +859,7 @@ call {vg_clear_all_sse_216}
 .base64 "McBIg8QIXcM="
 .p2align 6"#,
         vg_slhdsa_sha2_128s_keygen_shared = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_keygen_shared::vg_slhdsa_sha2_128s_keygen_shared,
-        vg_clear_all_sse_216 = sym super::slhdsa_sha2_128s::vg_clear_all_sse_216::vg_clear_all_sse_216,
+        vg_clear_all_sse_216 = sym super::mldsa44::vg_clear_all_sse_216::vg_clear_all_sse_216,
         vg_slhdsa_sha2_thash4_n16 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16::vg_slhdsa_sha2_thash4_n16,
         vg_slhdsa_wots4_n16_s136 = sym super::slhdsa_sha2_128s::vg_slhdsa_wots4_n16_s136::vg_slhdsa_wots4_n16_s136,
         vg_sha256_compress = sym super::sha256::vg_sha256_compress::vg_sha256_compress,
@@ -907,7 +907,7 @@ call {vg_clear_all_sse_216}
 .base64 "icBIg8QIXcM="
 .p2align 6"#,
         vg_slhdsa_sha2_128s_sign_shared = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_sign_shared::vg_slhdsa_sha2_128s_sign_shared,
-        vg_clear_all_sse_216 = sym super::slhdsa_sha2_128s::vg_clear_all_sse_216::vg_clear_all_sse_216,
+        vg_clear_all_sse_216 = sym super::mldsa44::vg_clear_all_sse_216::vg_clear_all_sse_216,
         vg_slhdsa_sha2_thash4_n16 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16::vg_slhdsa_sha2_thash4_n16,
         vg_slhdsa_wots4_n16_s136 = sym super::slhdsa_sha2_128s::vg_slhdsa_wots4_n16_s136::vg_slhdsa_wots4_n16_s136,
         vg_slhdsa_forsleaves_128s_s136 = sym super::slhdsa_sha2_128s::vg_slhdsa_forsleaves_128s_s136::vg_slhdsa_forsleaves_128s_s136,
@@ -958,7 +958,7 @@ call {vg_clear_all_sse_216}
 .base64 "icBIg8QIXcM="
 .p2align 6"#,
         vg_slhdsa_sha2_128s_sign_deterministic_shared = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_sign_deterministic_shared::vg_slhdsa_sha2_128s_sign_deterministic_shared,
-        vg_clear_all_sse_216 = sym super::slhdsa_sha2_128s::vg_clear_all_sse_216::vg_clear_all_sse_216,
+        vg_clear_all_sse_216 = sym super::mldsa44::vg_clear_all_sse_216::vg_clear_all_sse_216,
         vg_slhdsa_sha2_128s_sign_body_s48 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_sign_body_s48::vg_slhdsa_sha2_128s_sign_body_s48,
         vg_slhdsa_sha2_thash4_n16 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16::vg_slhdsa_sha2_thash4_n16,
         vg_slhdsa_wots4_n16_s136 = sym super::slhdsa_sha2_128s::vg_slhdsa_wots4_n16_s136::vg_slhdsa_wots4_n16_s136,
@@ -1007,7 +1007,7 @@ call {vg_clear_all_sse_216}
 .base64 "icBIg8QIXcM="
 .p2align 6"#,
         vg_slhdsa_sha2_128s_verify_shared = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_verify_shared::vg_slhdsa_sha2_128s_verify_shared,
-        vg_clear_all_sse_216 = sym super::slhdsa_sha2_128s::vg_clear_all_sse_216::vg_clear_all_sse_216,
+        vg_clear_all_sse_216 = sym super::mldsa44::vg_clear_all_sse_216::vg_clear_all_sse_216,
         vg_slhdsa_sha2_thash4_n16 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16::vg_slhdsa_sha2_thash4_n16,
         vg_slhdsa_sha2_thash1_n16 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash1_n16::vg_slhdsa_sha2_thash1_n16,
         vg_slhdsa_chains_n16_s112 = sym super::slhdsa_sha2_128s::vg_slhdsa_chains_n16_s112::vg_slhdsa_chains_n16_s112,
@@ -1036,18 +1036,6 @@ pub(crate) unsafe extern "sysv64" fn vg_slhdsa_sha2_128s_public_key(sk: *const [
 .p2align 6"#,
     )
 }
-
-#[rustfmt::skip]
-#[path = "internal/vg_clear_all_avx_216.rs"]
-pub(crate) mod vg_clear_all_avx_216;
-
-#[rustfmt::skip]
-#[path = "internal/vg_clear_all_evex_216.rs"]
-pub(crate) mod vg_clear_all_evex_216;
-
-#[rustfmt::skip]
-#[path = "internal/vg_clear_all_sse_216.rs"]
-pub(crate) mod vg_clear_all_sse_216;
 
 #[rustfmt::skip]
 #[path = "internal/vg_slhdsa_chains_n16_s112.rs"]
