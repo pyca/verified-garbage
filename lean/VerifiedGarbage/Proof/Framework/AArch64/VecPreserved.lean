@@ -139,9 +139,11 @@ theorem exec_vec {i : Instr} {r : VReg} {s s' : State}
     split <;> rfl
   | push _ | pop _ | pushPair _ _ _ | popPair _ _ _ | strLrPre _ | ldrLrPost _ | sturFp | ldurFp | alloc _ | free _ | blr _ => simp only [reduceExec, reduceCtorEq] at h
   | ldp t1 t2 n off => obtain ⟨_, _, rfl⟩ := exec_ldp_eq h; rfl
+  | ldp32 t1 t2 n off => obtain ⟨_, _, rfl⟩ := exec_ldp32_eq h; rfl
   | ldpSp t1 t2 off => obtain ⟨_, _, rfl⟩ := exec_ldpSp_eq h; rfl
   | ldpPost t1 t2 n off => obtain ⟨_, _, rfl⟩ := exec_ldpPost_eq h; rfl
   | stp t1 t2 n off => obtain ⟨_, rfl⟩ := exec_stp_eq h; rfl
+  | stp32 t1 t2 n off => obtain ⟨_, rfl⟩ := exec_stp32_eq h; rfl
   | stpz n off => obtain ⟨_, rfl⟩ := exec_stpz_eq h; rfl
   | ldpq t1 t2 n off =>
     obtain ⟨_, _, rfl⟩ := exec_ldpq_eq h

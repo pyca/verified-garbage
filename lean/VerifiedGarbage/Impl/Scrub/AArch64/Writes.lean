@@ -21,7 +21,7 @@ namespace VG.AArch64
 
 /-- The register an instruction writes, if it writes exactly one (a frame's
 pop writes its register, `allocDyn` and `freeDyn` their scratch register);
-none for `ldp` and a pair frame's pop (`popPair`), which write two, and
+none for `ldp`, `ldp32` and a pair frame's pop (`popPair`), which write two, and
 `ldpPost`, which writes three (`dsts`). -/
 def dstOf : Instr → Option Reg
   | .adds _ d .. | .adcs _ d .. | .subs _ d .. | .sbcs _ d .. | .adc _ d .. | .sbc _ d .. | .csel _ d .. | .umulh d .. | .smulh d .. | .umaddl d .. | .umull d .. | .adrSym d _ => some d
@@ -41,12 +41,12 @@ def dstOf : Instr → Option Reg
   | .tstImm .. | .cmp .. | .cmpImm .. | .cmnImm .. | .strh .. | .ldurq ..
   | .ccmpR .. | .cmp32 .. | .cmpImm32 .. | .cmpImm12 .. | .cmpShift .. | .stur .. | .strR .. | .sturq .. | .ldrd .. | .fmovDX .. | .fmovSW .. | .ldrPost ..
   | .ldrdR .. | .strdR .. | .strdZr .. | .ld1 .. | .ld1x4 .. | .st1 .. | .st1x4 ..
-  | .ldp .. | .ldpSp .. | .ldpPost .. | .stp .. | .strz .. | .stpz .. | .pushPair .. | .popPair .. | .strLrPre _ | .sturFp | .align _ | .blr _ | .msrDitImm _ | .barrier _ => none
+  | .ldp .. | .ldp32 .. | .ldpSp .. | .ldpPost .. | .stp .. | .stp32 .. | .strz .. | .stpz .. | .pushPair .. | .popPair .. | .strLrPre _ | .sturFp | .align _ | .blr _ | .msrDitImm _ | .barrier _ => none
 
 /-- The general-purpose registers instruction `i` writes. -/
 def dsts (i : Instr) : List Reg :=
   match i with
-  | .ldp t1 t2 _ _ | .ldpSp t1 t2 _ | .popPair t1 t2 _ | .ldrPost _ t1 t2 _ => [t1, t2]
+  | .ldp t1 t2 _ _ | .ldp32 t1 t2 _ _ | .ldpSp t1 t2 _ | .popPair t1 t2 _ | .ldrPost _ t1 t2 _ => [t1, t2]
   | .ldpPost t1 t2 n _ => [t1, t2, n]
   | _ => (dstOf i).toList
 
@@ -56,7 +56,7 @@ def dsts (i : Instr) : List Reg :=
 destination. -/
 def clobbers (i : Instr) (r : Reg) : Bool :=
   match i with
-  | .ldp t1 t2 _ _ | .ldpSp t1 t2 _ | .popPair t1 t2 _ | .ldrPost _ t1 t2 _ => r == t1 || r == t2
+  | .ldp t1 t2 _ _ | .ldp32 t1 t2 _ _ | .ldpSp t1 t2 _ | .popPair t1 t2 _ | .ldrPost _ t1 t2 _ => r == t1 || r == t2
   | .ldpPost t1 t2 n _ => r == t1 || r == t2 || r == n
   | _ => dstOf i == some r
 
@@ -68,7 +68,7 @@ def Reg.isFp : Reg → Bool
 /-- Whether instruction `i` writes the frame pointer, or is a push of a frame
 that saves it (Go's is of two instructions, `strLrPre` and `sturFp`). -/
 def Instr.usesFp : Instr → Bool
-  | .ldp t1 t2 _ _ | .ldpSp t1 t2 _ | .popPair t1 t2 _ | .pushPair t1 t2 _ | .ldrPost _ t1 t2 _ => t1.isFp || t2.isFp
+  | .ldp t1 t2 _ _ | .ldp32 t1 t2 _ _ | .ldpSp t1 t2 _ | .popPair t1 t2 _ | .pushPair t1 t2 _ | .ldrPost _ t1 t2 _ => t1.isFp || t2.isFp
   | .ldpPost t1 t2 n _ => t1.isFp || t2.isFp || n.isFp
   | .sturFp | .strLrPre _ => true
   | i => match dstOf i with

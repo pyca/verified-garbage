@@ -89,8 +89,8 @@ def stepFn : Instr → Step
   | .ldpSp t1 t2 _ => ⟨fun τ => some (set (set τ t1 false) t2 false)⟩
   | .strSp _ _ | .strbSp _ _ | .strSp32 _ _ => ⟨fun τ => some τ⟩
   | .str _ _ n _ | .strb _ n _ | .strh _ n _ | .strz n _ | .stur _ _ n _ => ⟨fun τ => if pub τ n then some τ else none⟩
-  | .ldp t1 t2 n _ => ⟨fun τ => if pub τ n then some (set (set τ t1 false) t2 false) else none⟩
-  | .stp _ _ n _ | .stpz n _ | .ldpq _ _ n _ | .stpq _ _ n _ => ⟨fun τ => if pub τ n then some τ else none⟩
+  | .ldp t1 t2 n _ | .ldp32 t1 t2 n _ => ⟨fun τ => if pub τ n then some (set (set τ t1 false) t2 false) else none⟩
+  | .stp _ _ n _ | .stp32 _ _ n _ | .stpz n _ | .ldpq _ _ n _ | .stpq _ _ n _ => ⟨fun τ => if pub τ n then some τ else none⟩
   -- Only as the instruction of an indirect call (`Code.icall`).
   | .blr _ => ⟨fun _ => none⟩
   | .vop _ => ⟨fun τ => some τ⟩
@@ -613,7 +613,7 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     split at e₁ <;> [cases e₁; cases e₁]
     split at e₂ <;> [cases e₂; cases e₂]
     exact ha
-  | ldp t1 t2 n off =>
+  | ldp t1 t2 n off | ldp32 t1 t2 n off =>
     unfold_step step stepFn at hs; dsimp only at hs
     split at hs <;> [skip; cases hs]
     rename_i hn; cases hs
@@ -633,7 +633,7 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at e₁ e₂
     obtain ⟨_, -, _, -, rfl⟩ := e₁; obtain ⟨_, -, _, -, rfl⟩ := e₂
     exact ha
-  | stp t1 t2 n off | stpq t1 t2 n off | stpz n off =>
+  | stp t1 t2 n off | stp32 t1 t2 n off | stpq t1 t2 n off | stpz n off =>
     unfold_step step stepFn at hs; dsimp only at hs
     split at hs <;> [skip; cases hs]
     rename_i hn; cases hs

@@ -856,6 +856,11 @@ inductive Instr
   non-negative offset: a multiple of 8, at most 504): the 64-bit words at
   `n + off` and `n + off + 8` into `t1` and `t2`, which must differ -/
   | ldp (t1 t2 n : Reg) (off : Nat)
+  /-- `ldp wt1, wt2, [n, #off]` (LDP, 32-bit, signed offset, with a
+  non-negative offset: a multiple of 4, at most 252): the 32-bit words at
+  `n + off` and `n + off + 4`, each zero-extended into the 64-bit register,
+  into `t1` and `t2`, which must differ -/
+  | ldp32 (t1 t2 n : Reg) (off : Nat)
   /-- `ldp xt1, xt2, [n], #off` (LDP, 64-bit, post-index, `off` as for `ldp`):
   the 64-bit words at `n` and `n + 8` into `t1` and `t2`, then `n := n + off`.
   The three registers must differ. -/
@@ -863,6 +868,9 @@ inductive Instr
   /-- `stp xt1, xt2, [n, #off]` (STP, 64-bit, signed offset, as for `ldp`):
   `t1` at `n + off` and `t2` at `n + off + 8` -/
   | stp (t1 t2 n : Reg) (off : Nat)
+  /-- `stp wt1, wt2, [n, #off]` (STP, 32-bit, signed offset, as for `ldp32`):
+  the low 32 bits of `t1` at `n + off` and of `t2` at `n + off + 4` -/
+  | stp32 (t1 t2 n : Reg) (off : Nat)
   /-- `str xzr, [n, #off]` (STR (immediate), 64-bit, unsigned offset, as for
   `str`, with `Rt = 31`, the zero register): eight zero bytes at `n + off` -/
   | strz (n : Reg) (off : Nat)
@@ -1943,6 +1951,11 @@ def decodeBitMask (bitN immr imms : Nat) : BitVec 64 :=
   A64 instructions. See Arm DDI 0487 C6.2 "LDP", "STP" and
   https://developer.arm.com/documentation/ddi0602/2025-09/Base-Instructions/LDP--Load-pair-of-registers-
   https://developer.arm.com/documentation/ddi0602/2025-09/Base-Instructions/STP--Store-pair-of-registers-;
+* "LDP" and "STP", 32-bit (`opc = '00'`, `scale = 2`), signed offset (`ldp32`,
+  `stp32`): the same with `datasize = 32`, so `off = 4 * imm7 ≤ 252` and
+  `dbytes = 4`; LDP: `X[t, 32] = data1; X[t2, 32] = data2`, each zero-extended;
+  STP stores `X[t, 32]` and `X[t2, 32]`, the low words (DDI 0602, A64 ISA XML
+  2026-09);
 * "LDP", 64-bit, with `n == 31` (`ldpSp`): the same with `address = SP[] +
   offset`; "LDP", 64-bit, post-index (`wback = TRUE`, `postindex = TRUE`,
   `ldpPost`): `address = X(n)`, the same loads, then `X(n) = address + offset`,
@@ -2229,6 +2242,12 @@ def exec : Instr → State → Option State
       (s.load a 8).bind fun v₁ => (s.load (a + 8) 8).map fun v₂ =>
         (s.write .x t1 (v₁.setWidth 64)).write .x t2 (v₂.setWidth 64)
     else none
+  | .ldp32 t1 t2 n off, s =>
+    if t1 ≠ t2 ∧ off % 4 = 0 ∧ off ≤ 252 then
+      let a := s.gpr n + BitVec.ofNat 64 off
+      (s.load a 4).bind fun v₁ => (s.load (a + 4) 4).map fun v₂ =>
+        (s.write .x t1 (v₁.setWidth 64)).write .x t2 (v₂.setWidth 64)
+    else none
   | .ldpPost t1 t2 n off, s =>
     if t1 ≠ t2 ∧ t1 ≠ n ∧ t2 ≠ n ∧ off % 8 = 0 ∧ off ≤ 504 then
       let a := s.gpr n
@@ -2241,6 +2260,12 @@ def exec : Instr → State → Option State
       let a := s.gpr n + BitVec.ofNat 64 off
       (s.store a 8 ((s.read .x t1).setWidth 64)).bind fun s' =>
         s'.store (a + 8) 8 ((s.read .x t2).setWidth 64)
+    else none
+  | .stp32 t1 t2 n off, s =>
+    if off % 4 = 0 ∧ off ≤ 252 then
+      let a := s.gpr n + BitVec.ofNat 64 off
+      (s.store a 4 ((s.read .x t1).setWidth 32)).bind fun s' =>
+        s'.store (a + 4) 4 ((s.read .x t2).setWidth 32)
     else none
   | .stpz n off, s =>
     if off % 8 = 0 ∧ off ≤ 504 then
@@ -2470,6 +2495,8 @@ def addrs : Instr → State → List Addr
   | .ldpPost _ _ n _, s => [s.gpr n, s.gpr n + 8]
   | .ldp _ _ n off, s | .stp _ _ n off, s | .stpz n off, s =>
     [s.gpr n + BitVec.ofNat 64 off, s.gpr n + BitVec.ofNat 64 off + 8]
+  | .ldp32 _ _ n off, s | .stp32 _ _ n off, s =>
+    [s.gpr n + BitVec.ofNat 64 off, s.gpr n + BitVec.ofNat 64 off + 4]
   | .ldrq _ n off, s => [s.gpr n + BitVec.ofNat 64 off]
   | .strq _ n off, s => [s.gpr n + BitVec.ofNat 64 off]
   | .ldpq _ _ n off, s | .stpq _ _ n off, s =>

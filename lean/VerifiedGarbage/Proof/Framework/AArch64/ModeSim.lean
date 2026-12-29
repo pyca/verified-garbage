@@ -56,7 +56,7 @@ theorem exec_withDit {i : Instr} (hi : i.touchesDit = false) (s : State) (d : Bo
     | (simp only [reduceExec, State.store, apply_ite (Option.map _), Option.map_some, Option.map_none,
         Option.map_map, Option.map_bind, Function.comp_def, withDit_ite]; rfl)
     | skip
-  case stp =>
+  case stp | stp32 =>
     simp only [reduceExec, store_withDit, Option.bind_map, apply_ite (Option.map _), Option.map_none,
       Option.map_bind, Function.comp_def]
     rfl

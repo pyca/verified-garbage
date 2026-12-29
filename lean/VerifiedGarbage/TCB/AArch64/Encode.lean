@@ -624,6 +624,16 @@ def Instr.encode : Instr → Option (List Nat)
     if off % 8 = 0 ∧ off ≤ 504 then
       some [0xA9000000 ||| (off / 8) * 2 ^ 15 ||| t2.index * 2 ^ 10 ||| n.index * 2 ^ 5 ||| t1.index]
     else none
+  -- The same two, 32-bit: `00 101 0 010 L imm7 Rt2 Rn Rt`, `imm7 = off / 4`,
+  -- `off` a multiple of 4 at most 252.
+  | .ldp32 t1 t2 n off =>
+    if off % 4 = 0 ∧ off ≤ 252 then
+      some [0x29400000 ||| (off / 4) * 2 ^ 15 ||| t2.index * 2 ^ 10 ||| n.index * 2 ^ 5 ||| t1.index]
+    else none
+  | .stp32 t1 t2 n off =>
+    if off % 4 = 0 ∧ off ≤ 252 then
+      some [0x29000000 ||| (off / 4) * 2 ^ 15 ||| t2.index * 2 ^ 10 ||| n.index * 2 ^ 5 ||| t1.index]
+    else none
   -- "LDP", 64-bit, post-index: `10 101 0 001 1 imm7 Rt2 Rn Rt`; and, signed
   -- offset, from SP: `Rn = 31`.
   | .ldpPost t1 t2 n off =>

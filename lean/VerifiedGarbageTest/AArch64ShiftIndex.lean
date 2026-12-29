@@ -570,6 +570,19 @@ def strSp32 (t : Reg) (off : Nat) (x : BitVec 64) : Option (List (Nat × BitVec 
 #guard strSp32 .x22 4096 0x1524c9b78f9e00b3 == some [(4096, 0xb3), (4097, 0), (4098, 0x9e), (4099, 0x8f)]
 #guard strSp32 .x15 16380 0x64681a05dc21ff27 == some [(16380, 0x27), (16381, 0xff), (16382, 0x21), (16383, 0xdc)]
 
+/-! ## 32-bit `ldp` and `stp` -/
+
+#guard run 0xf [(.x2, 0x7fffffff), (.x4, 0x100000045a3), (.x8, 0x8000000000000000)] (.ldp32 .x2 .x8 .x4 0) == "f x2=9e4bf9a x8=9d78532e"
+#guard run 0x0 [(.x22, 0x10000001f79), (.x26, 0xfc03db419095ce9e)] (.ldp32 .x22 .x26 .x22 4) == "0 x22=8b66411c x26=1ffad5b0"
+#guard run 0x2 [(.x16, 0x8000000000000000), (.x24, 0x1000000e701)] (.ldp32 .x16 .x24 .x24 248) == "2 x16=77522d08 x24=be6c19c"
+#guard run 0x4 [(.x1, 0x10000006dd9), (.x2, 0x100000000), (.x22, 0x80b12c4f2cff5cad)] (.ldp32 .x22 .x2 .x1 252) == "4 x2=d7b28d68 x22=431ef9d4"
+#guard run 0x6 [(.x4, 0x80000000), (.x12, 0xc5d0a4c5c03277ee), (.x29, 0x1000000afab)] (.ldp32 .x4 .x12 .x29 132) == "6 x4=4520fbd6 x12=d9b48f6a"
+#guard run 0xb [(.x7, 0x4c39d5a7a207a26e), (.x19, 0xb13d61758619c46), (.x30, 0x100000084d7)] (.stp32 .x7 .x19 .x30 0) == "b m84d7=6e m84d8=a2 m84d9=7 m84da=a2 m84db=46 m84dc=9c m84dd=61 m84de=58"
+#guard run 0x3 [(.x5, 0x7fffffff), (.x9, 0x1000000a349)] (.stp32 .x5 .x5 .x9 8) == "3 ma351=ff ma352=ff ma353=ff ma354=7f ma355=ff ma356=ff ma357=ff ma358=7f"
+#guard run 0xb [(.x17, 0x1000000cf34), (.x21, 0x57aacbc04d8e7d64)] (.stp32 .x17 .x21 .x17 4) == "b mcf38=34 mcf39=cf mcf3a=0 mcf3b=0 mcf3c=64 mcf3d=7d mcf3e=8e mcf3f=4d"
+#guard run 0x8 [(.x1, 0x1000000054c), (.x24, 0x704f593314a18202)] (.stp32 .x24 .x1 .x1 0) == "8 m54c=2 m54d=82 m54e=a1 m54f=14 m550=4c m551=5 m552=0 m553=0"
+#guard run 0x9 [(.x20, 0x1000000da73), (.x21, 0x7ff6084095fbe02b), (.x24, 0xfab9ee1361cb559b)] (.stp32 .x24 .x21 .x20 252) == "9 mdb6f=9b mdb70=55 mdb71=cb mdb72=61 mdb73=2b mdb74=e0 mdb75=fb mdb76=95"
+
 /-! ## Machine code
 
 The words LLVM 19's assembler gives for the printed text. -/
@@ -698,6 +711,12 @@ def code (i : Instr) (text : String) (word : Nat) : Bool := i.asm == [text] && i
 #guard code (.ldrSp32 .x30 16380) "ldr w30, [sp, #16380]" 0xb97ffffe
 #guard code (.strSp32 .x3 8) "str w3, [sp, #8]" 0xb9000be3
 #guard code (.strSp32 .x30 16380) "str w30, [sp, #16380]" 0xb93ffffe
+#guard code (.ldp32 .x6 .x7 .x0 0) "ldp w6, w7, [x0, #0]" 0x29401c06
+#guard code (.ldp32 .x8 .x9 .x0 8) "ldp w8, w9, [x0, #8]" 0x29412408
+#guard code (.ldp32 .x3 .x30 .x3 252) "ldp w3, w30, [x3, #252]" 0x295ff863
+#guard code (.stp32 .x2 .x3 .x6 0) "stp w2, w3, [x6, #0]" 0x29000cc2
+#guard code (.stp32 .x4 .x5 .x6 8) "stp w4, w5, [x6, #8]" 0x290114c4
+#guard code (.stp32 .x1 .x1 .x29 252) "stp w1, w1, [x29, #252]" 0x291f87a1
 -- The four registers wrap around, as they are encoded.
 #guard code (.ld1x4 .v30 .x2) "ld1 {v30.16b, v31.16b, v0.16b, v1.16b}, [x2]" 0x4c40205e
 
@@ -718,7 +737,7 @@ def ok (i : Instr) (s : State) : Bool := (exec i s).isSome
     .ldrsh .x0 .x1 1, .ldrsh .x0 .x1 8192, .ldpPost .x0 .x2 .x1 4, .ldpPost .x0 .x2 .x1 512, .ldpSp .x0 .x2 4,
     .ldpSp .x0 .x2 512, .subsShift .lsl .w .x0 .x1 .x2 32, .subsShift .lsr .x .x0 .x1 .x2 64, .umovB .x0 .v1 16,
     .orrImm32 .x0 .x1 0 63, .eorImm32 .x0 .x1 0 63, .orrImm32 .x0 .x1 64 7, .ldrSp32 .x0 2, .ldrSp32 .x0 16384, .strSp32 .x0 2,
-    .strSp32 .x0 16384].all fun i =>
+    .strSp32 .x0 16384, .ldp32 .x0 .x2 .x1 2, .ldp32 .x0 .x2 .x1 256, .stp32 .x0 .x2 .x1 2, .stp32 .x0 .x2 .x1 256].all fun i =>
   !ok i (input 0 [] []) && i.encode.isNone
 
 /-- A state with 32 readable bytes and 32 writable ones, `x1` the address `a` and `x2` 2. -/
@@ -753,6 +772,11 @@ def bounds (a : BitVec 64) : State :=
 #guard ok (.ldrsh .x0 .x1 2) (bounds 0x101c) && !ok (.ldrsh .x0 .x1 2) (bounds 0x101d)
 #guard ok (.ldrshR .x0 .x1 .x2) (bounds 0x101a) && !ok (.ldrshR .x0 .x1 .x2) (bounds 0x101b)
 #guard ok (.ldpSp .x0 .x3 16) (bounds 0) && !ok (.ldpSp .x0 .x3 24) (bounds 0) && !ok (.ldpSp .x0 .x0 0) (bounds 0)
+-- Both words must be in a region, and a load of one register twice faults.
+#guard ok (.ldp32 .x0 .x3 .x1 24) (bounds 0x1000) && !ok (.ldp32 .x0 .x3 .x1 28) (bounds 0x1000) && !ok (.ldp32 .x0 .x3 .x1 0) (bounds 0xffc) &&
+  !ok (.ldp32 .x0 .x0 .x1 0) (bounds 0x1000)
+#guard ok (.stp32 .x0 .x0 .x1 24) (bounds 0x2000) && !ok (.stp32 .x0 .x3 .x1 28) (bounds 0x2000) && !ok (.stp32 .x0 .x3 .x1 0) (bounds 0x1ffc) &&
+  !ok (.stp32 .x0 .x3 .x1 0) (bounds 0x1000)
 #guard [Instr.strPost .b .x1 .x1 0, .strPost .x .x0 .x1 256, .ldrdPost .v0 .x1 256].all fun i => !ok i (bounds 0x2000) && i.encode.isNone
 #guard ok (.ldrbSp .x0 31) (bounds 0) && !ok (.ldrbSp .x0 32) (bounds 0) && (Instr.ldrbSp .x0 4096).encode.isNone &&
   !ok (.ldrbSp .x0 4096) { input 0 [] [] with sp := base }
@@ -891,5 +915,17 @@ def w32 : List Instr := [.orrImm32 .x0 .x1 0 7, .eorImm32 .x0 .x1 0 7, .neg32 .x
 #guard pubP w32 [.x0, .x1] == [some (true, true), some (true, true), some (true, true), some (false, true), some (true, true)]
 #guard pubP w32 [.x0] == [some (false, false), some (false, false), some (false, false), some (false, false), some (true, false)]
 #guard [Instr.orrImm32 .x29 .x0 0 7, .eorImm32 .x29 .x0 0 7, .neg32 .x29 .x0, .ldrSp32 .x29 0].all (·.usesFp)
+
+/-! ## The same of 32-bit `ldp` and `stp` -/
+
+#guard addrs (.ldp32 .x0 .x3 .x1 8) (bounds 0x1000) == [0x1008, 0x100c] && addrs (.stp32 .x0 .x3 .x1 8) (bounds 0x2000) == [0x2008, 0x200c]
+#guard [Instr.ldp32 .x0 .x3 .x1 8, .stp32 .x0 .x3 .x1 8].map dsts == [[.x0, .x3], []] &&
+  [Instr.ldp32 .x0 .x3 .x1 8, .stp32 .x0 .x3 .x1 8].all (·.requires.isEmpty)
+-- What is loaded is secret, what is stored may be, and an access at a secret address is refused.
+#guard pubP [.ldp32 .x0 .x3 .x1 8, .ldp32 .x3 .x0 .x1 8, .stp32 .x0 .x3 .x1 8] [.x0, .x1] ==
+  [some (false, true), some (false, true), some (true, true)]
+#guard pubP [.stp32 .x0 .x3 .x1 8] [.x1] == [some (false, true)]
+#guard pubP [.ldp32 .x0 .x3 .x1 8, .stp32 .x0 .x3 .x1 8] [.x0, .x3] == [none, none]
+#guard [Instr.ldp32 .x29 .x0 .x1 0, .ldp32 .x0 .x29 .x1 0].all (·.usesFp) && !(Instr.stp32 .x29 .x0 .x1 0).usesFp
 
 end VG.Test.AArch64ShiftIndex

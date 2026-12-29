@@ -51,8 +51,8 @@ def plainI : Instr → Bool
   | .ldrSp .. | .ldrbSp .. | .ldrSp32 .. | .ldpSp .. | .strSp .. | .strbSp .. | .strSp32 .. | .addSp .. | .subSp .. => false
   | .add _ d n m | .sub _ d n m | .adds _ d n m | .adcs _ d n m | .subs _ d n m | .sbcs _ d n m | .adc _ d n m
   | .sbc _ d n m | .csel _ d n m | .cselc _ d n m _ | .csinc _ d n m _ | .csneg _ d n m _ | .csinv _ d n m _ | .logic _ _ d n m | .logicRor _ _ d n m _
-  | .bicRor _ d n m _ | .extr _ d n m _ | .mul _ d n m | .umulh d n m | .smulh d n m | .umull d n m | .ldp d n m _ | .ldpPost d n m _
-  | .stp d n m _ | .addShift _ _ d n m _ | .subShift _ _ d n m _ | .addsShift _ _ d n m _ | .subsShift _ _ d n m _ | .logicShift _ _ _ d n m _ | .bic _ d n m
+  | .bicRor _ d n m _ | .extr _ d n m _ | .mul _ d n m | .umulh d n m | .smulh d n m | .umull d n m | .ldp d n m _ | .ldp32 d n m _ | .ldpPost d n m _
+  | .stp d n m _ | .stp32 d n m _ | .addShift _ _ d n m _ | .subShift _ _ d n m _ | .addsShift _ _ d n m _ | .subsShift _ _ d n m _ | .logicShift _ _ _ d n m _ | .bic _ d n m
   | .shiftv _ _ d n m | .ldrR _ d n m _ | .ldrshR d n m | .strR _ d n m _ => !(d.isFp || n.isFp || m.isFp)
   | .madd _ d n m a | .umaddl d n m a => !(d.isFp || n.isFp || m.isFp || a.isFp)
   | .addImm _ d n _ | .subImm _ d n _ | .andImm d n _ _ _ | .subsImm d n _ | .cmp d n | .cselz d n _ | .cselZr d n _ | .addZr d n | .subZr d n | .mov d n | .ror _ d n _ | .lsr _ d n _ | .lsl _ d n _ | .clz _ d n
@@ -94,7 +94,7 @@ def plainT : Instr → Bool
 frame pointer, does not read or write memory, but for tables of constants, and
 leaks no register. -/
 def regI : Instr → Bool
-  | .ldr .. | .str .. | .ldrb .. | .strb .. | .ldp .. | .stp .. | .ldrq .. | .strq .. | .ldpq .. | .stpq ..
+  | .ldr .. | .str .. | .ldrb .. | .strb .. | .ldp .. | .stp .. | .ldp32 .. | .stp32 .. | .ldrq .. | .strq .. | .ldpq .. | .stpq ..
   | .ldrqTbl .. | .strz .. | .stpz .. | .ldrh .. | .ldrsh .. | .strh .. | .ldurh .. | .ldurq ..
   | .ldur .. | .stur .. | .ldrR .. | .ldrshR .. | .strR .. | .ldrPost .. | .ldpPost .. | .sturq .. | .ldrd .. | .ldpqPost .. | .stpqPost .. | .ld1Post ..
   | .strPost .. | .ldrdPost .. | .ldrdR .. | .strdR .. | .strdZr .. | .ld1 .. | .ld1PostR .. | .ld1x4 .. | .ld1x4Post .. | .ld1rPost ..

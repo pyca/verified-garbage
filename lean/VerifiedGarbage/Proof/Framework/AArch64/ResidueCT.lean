@@ -41,8 +41,8 @@ open VG.AArch64
 /-- The base register and offset of the first address of a load or a store
 through a general-purpose register. -/
 def base : Instr → Option (Reg × Nat)
-  | .ldr _ _ n off | .str _ _ n off | .ldrb _ n off | .strb _ n off | .ldp _ _ n off
-  | .stp _ _ n off | .strz n off | .stpz n off | .ldrq _ n off | .strq _ n off | .ldpq _ _ n off
+  | .ldr _ _ n off | .str _ _ n off | .ldrb _ n off | .strb _ n off | .ldp _ _ n off | .ldp32 _ _ n off
+  | .stp _ _ n off | .stp32 _ _ n off | .strz n off | .stpz n off | .ldrq _ n off | .strq _ n off | .ldpq _ _ n off
   | .stpq _ _ n off | .ldrh _ n off | .ldrsh _ n off | .strh _ n off | .ldrd _ n off => some (n, off)
   | .ldrPost _ _ n _ | .ldpPost _ _ n _ | .ld1Post _ n | .ldpqPost _ _ n _ | .stpqPost _ _ n _
   | .strPost _ _ n _ | .ldrdPost _ n _ | .strdZr _ n | .ld1 _ n | .ld1PostR _ n _ | .ld1x4 _ n | .ld1x4Post _ n | .ld1rPost _ n
@@ -113,7 +113,7 @@ instruction. -/
 
 /-- `clobbers i r`, as a function of the instruction last. -/
 def clobbersI (r : Reg) : Instr → Bool
-  | .ldp t1 t2 _ _ | .ldpSp t1 t2 _ => r == t1 || r == t2
+  | .ldp t1 t2 _ _ | .ldp32 t1 t2 _ _ | .ldpSp t1 t2 _ => r == t1 || r == t2
   | .ldpPost t1 t2 n _ => r == t1 || r == t2 || r == n
   | .popPair t1 t2 _ | .ldrPost _ t1 t2 _ => r == t1 || r == t2
   | i => dstOf i == some r

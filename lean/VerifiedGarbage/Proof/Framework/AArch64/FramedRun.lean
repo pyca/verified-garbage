@@ -479,9 +479,9 @@ theorem exec_same {s : State} (h : SameBytes (s.rd ++ s.wr) (rd ++ wr)) (hw : Sa
   case ldrSp | ldrbSp | ldrSp32 => generalize s.load _ _ = o; cases o <;> rfl
   case ldrPost | ldrdPost => generalize s.load _ _ = o; cases o <;> rfl
   case strPost => rw [Option.map_map, Option.map_map]; rfl
-  case ldp t₁ t₂ n off | ldpq t₁ t₂ n off | ldpqPost t₁ t₂ n off | ldpPost t₁ t₂ n off | ldpSp t₁ t₂ off =>
+  case ldp t₁ t₂ n off | ldp32 t₁ t₂ n off | ldpq t₁ t₂ n off | ldpqPost t₁ t₂ n off | ldpPost t₁ t₂ n off | ldpSp t₁ t₂ off =>
     generalize s.load _ _ = o; generalize s.load _ _ = o'; cases o <;> cases o' <;> rfl
-  case stp t₁ t₂ n off =>
+  case stp t₁ t₂ n off | stp32 t₁ t₂ n off =>
     cases o : s.store _ _ _ with
     | none => rfl
     | some s₁ => exact store_same (s := s₁) (by rw [store_wr o]; exact hw) (by decide) _ _

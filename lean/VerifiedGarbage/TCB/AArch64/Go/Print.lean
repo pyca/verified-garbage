@@ -265,9 +265,9 @@ def Ins.go (i : Ins) : Option String := do
     -- unpredictable behavior").
     | "ldp", t :: _, [t1, t2, a] =>
       if t1 == t2 then none
-      else return s!"{if t matches .q _ then "FLDPQ" else "LDP"}{p} {a}, ({t1}, {t2})"
+      else return s!"{if t matches .q _ then "FLDPQ" else "LDP" ++ w}{p} {a}, ({t1}, {t2})"
     | "stp", t :: _, [t1, t2, a] =>
-      return s!"{if t matches .q _ then "FSTPQ" else "STP"}{p} ({t1}, {t2}), {a}"
+      return s!"{if t matches .q _ then "FSTPQ" else "STP" ++ w}{p} ({t1}, {t2}), {a}"
     | "ld1", _, [t, a] => return line ("VLD1" ++ p) [a, t]
     | "st1", _, [t, a] => return line ("VST1" ++ p) [t, a]
     | _, _, _ =>

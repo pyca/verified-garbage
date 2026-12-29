@@ -783,6 +783,8 @@ def stepGFn : Instr → Fn
   | .strbSp t off => fun W g v f h lo hi w o => stepG W ((((((g, v), f, h), lo, hi)), w), o) (.strbSp t off)
   | .ldrshR t n m => fun W g v f h lo hi w o => stepG W ((((((g, v), f, h), lo, hi)), w), o) (.ldrshR t n m)
   | .ldpSp t1 t2 off => fun W g v f h lo hi w o => stepG W ((((((g, v), f, h), lo, hi)), w), o) (.ldpSp t1 t2 off)
+  | .ldp32 t1 t2 n off => fun W g v f h lo hi w o => stepG W ((((((g, v), f, h), lo, hi)), w), o) (.ldp32 t1 t2 n off)
+  | .stp32 t1 t2 n off => fun W g v f h lo hi w o => stepG W ((((((g, v), f, h), lo, hi)), w), o) (.stp32 t1 t2 n off)
   | .ldpPost t1 t2 n off => fun W g v f h lo hi w o => stepG W ((((((g, v), f, h), lo, hi)), w), o) (.ldpPost t1 t2 n off)
   | .fmovDX d n => fun W g v f h lo hi w o => stepG W ((((((g, v), f, h), lo, hi)), w), o) (.fmovDX d n)
   | .fmovXD d n => fun W g v f h lo hi w o => stepG W ((((((g, v), f, h), lo, hi)), w), o) (.fmovXD d n)
@@ -1080,7 +1082,7 @@ theorem stepGFn_eq (W : Nat) (g : RegSet Reg) (v : RegSet VReg) (f : Bool) (h : 
     | andImm d _ _ _ _ | mov d _ | movBitmask d _ _ _ | movZr d | addImm12 _ d _ _ | subImm12 _ d _ _
     | andImm32 d _ _ _ | orrImm32 d _ _ _ | eorImm32 d _ _ _ | orrImm d _ _ _ _ | eorImm d _ _ _ _ | mov32 d _ | neg d _ | neg32 d _ | asr _ d _ _ | ubfx d _ _ _ | bfxil d _ _ _ | bic _ d _ _ =>
     exact wr_eq rfl rfl rfl (hh_of rfl fun e _ _ => by subst e; rfl) rfl rfl rfl (fun _ _ _ => rfl) (fun _ => rfl)
-  case ldrR | ldrshR | strR | strbSp | strSp32 | ldpSp | ldpPost | ldrPost | ldpqPost | ld1Post | stpqPost | fmovDX | fmovXD
+  case ldrR | ldrshR | strR | strbSp | strSp32 | ldp32 | stp32 | ldpSp | ldpPost | ldrPost | ldpqPost | ld1Post | stpqPost | fmovDX | fmovXD
     | strPost | ldrdPost | ldrdR | strdR | strdZr | ld1 | ld1PostR | ld1x4 | ld1x4Post | ld1rPost | st1 | st1Post | st1PostR | st1x4 | st1x4Post | fmovSW | fmovWS => rfl
   case logicShift _ _ _ d _ _ _ | addShift _ _ d _ _ _ | subShift _ _ d _ _ _ | shiftv _ _ d _ _ =>
     exact wr_eq rfl rfl rfl (hh_of rfl fun e _ _ => by subst e; rfl) rfl rfl rfl (fun _ _ _ => rfl) (fun _ => rfl)

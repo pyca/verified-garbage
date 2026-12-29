@@ -126,9 +126,9 @@ theorem exec_tw {i : Instr} (h : plainI i = true) (s : State) :
     generalize s.store _ _ _ = o; cases o with
     | none => rfl
     | some s₁ => exact congrArg some (write_tw h.2 _)
-  case ldp t₁ t₂ n off | ldpq t₁ t₂ n off | ldpqPost t₁ t₂ n off | ldpPost t₁ t₂ n off =>
+  case ldp t₁ t₂ n off | ldp32 t₁ t₂ n off | ldpq t₁ t₂ n off | ldpqPost t₁ t₂ n off | ldpPost t₁ t₂ n off =>
     generalize s.load _ _ = o; generalize s.load _ _ = o'; cases o <;> cases o' <;> rfl
-  case stp t₁ t₂ n off | stpz n off =>
+  case stp t₁ t₂ n off | stp32 t₁ t₂ n off | stpz n off =>
     generalize s.store _ _ _ = o
     cases o with
     | none => rfl
@@ -220,9 +220,9 @@ theorem exec_unk (i : Instr) (s : State) : exec i (s.unk u) = (exec i s).map (·
   case ldrSp | ldrbSp | ldrSp32 => generalize s.load _ _ = o; cases o <;> rfl
   case ldrPost | ldrdPost => generalize s.load _ _ = o; cases o <;> rfl
   case strPost => rw [Option.map_map, Option.map_map]; rfl
-  case ldp t₁ t₂ n off | ldpq t₁ t₂ n off | ldpqPost t₁ t₂ n off | ldpPost t₁ t₂ n off | ldpSp t₁ t₂ off =>
+  case ldp t₁ t₂ n off | ldp32 t₁ t₂ n off | ldpq t₁ t₂ n off | ldpqPost t₁ t₂ n off | ldpPost t₁ t₂ n off | ldpSp t₁ t₂ off =>
     generalize s.load _ _ = o; generalize s.load _ _ = o'; cases o <;> cases o' <;> rfl
-  case stp t₁ t₂ n off | stpz n off =>
+  case stp t₁ t₂ n off | stp32 t₁ t₂ n off | stpz n off =>
     generalize s.store _ _ _ = o
     cases o with
     | none => rfl

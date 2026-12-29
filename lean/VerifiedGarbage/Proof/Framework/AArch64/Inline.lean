@@ -47,6 +47,7 @@ theorem clobbers_iff {i : Instr} {r : Reg} : clobbers i r = true ↔ r ∈ dsts 
   · simp
   · simp
   · simp
+  · simp
   · simp [or_assoc]
   cases dstOf i with
   | none => simp
@@ -72,6 +73,7 @@ theorem clobbers_of_dstOf {i : Instr} {r : Reg} (h : dstOf i = some r) : clobber
   clobbers_iff.mpr (by
     unfold dsts
     split
+    · cases h
     · cases h
     · cases h
     · cases h
@@ -186,14 +188,14 @@ theorem exec_widen (hc : Covers (s.rd ++ s.wr) (rd ++ wr)) (hw : Covers s.wr wr)
     simp only [reduceExec, Option.bind_eq_some_iff] at h ⊢
     obtain ⟨a, ha, hs⟩ := h
     exact ⟨a, ha, store_widen hw hs⟩
-  | ldp t1 t2 n off | ldpSp t1 t2 off | ldpPost t1 t2 n off =>
+  | ldp t1 t2 n off | ldp32 t1 t2 n off | ldpSp t1 t2 off | ldpPost t1 t2 n off =>
     obtain ⟨hh, h⟩ := Option.ite_none_right_eq_some.mp h
     simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
     obtain ⟨v₁, hv₁, v₂, hv₂, rfl⟩ := h
     simp only [exec, hh, ne_eq, not_false_eq_true, and_self, ite_true, State.withRegions_gpr, State.withRegions_sp,
       load_widen hc hv₁, load_widen hc hv₂, Option.bind_some, Option.map_some]
     rfl
-  | stp t1 t2 n off | stpz n off =>
+  | stp t1 t2 n off | stp32 t1 t2 n off | stpz n off =>
     obtain ⟨hh, h⟩ := Option.ite_none_right_eq_some.mp h
     simp only [Option.bind_eq_some_iff] at h
     obtain ⟨s₁, h₁, h₂⟩ := h
@@ -334,7 +336,7 @@ theorem exec_gpr {i : Instr} {r : Reg} (hi : clobbers i r = false) (h : exec i s
     (unfold_step clobbers at hcl; simp only [Bool.or_eq_false_iff, beq_eq_false_iff_ne] at hcl)
     exact (hw _ _ _ _ fun e => hcl.2 e.symm).trans
       ((hw _ _ _ _ fun e => hcl.1.2 e.symm).trans (hw _ _ _ _ fun e => hcl.1.1 e.symm))
-  | ldp t1 t2 n off | ldpSp t1 t2 off =>
+  | ldp t1 t2 n off | ldp32 t1 t2 n off | ldpSp t1 t2 off =>
     obtain ⟨-, h⟩ := Option.ite_none_right_eq_some.mp h
     simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
     obtain ⟨_, -, _, -, rfl⟩ := h
@@ -345,7 +347,7 @@ theorem exec_gpr {i : Instr} {r : Reg} (hi : clobbers i r = false) (h : exec i s
     simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
     obtain ⟨_, -, _, -, rfl⟩ := h
     rfl
-  | stp t1 t2 n off | stpq t1 t2 n off | stpz n off =>
+  | stp t1 t2 n off | stp32 t1 t2 n off | stpq t1 t2 n off | stpz n off =>
     obtain ⟨-, h⟩ := Option.ite_none_right_eq_some.mp h
     simp only [Option.bind_eq_some_iff, State.store] at h
     obtain ⟨_, h₁, h₂⟩ := h
@@ -651,7 +653,7 @@ theorem WP.gprs {c : Prog isa} {s : State} {Q : State → Prop} (h : WP isa c s 
 times faster. -/
 def keeps (rs : RegSet Reg) (i : Instr) : Bool :=
   match i with
-  | .ldp t1 t2 _ _ | .ldpSp t1 t2 _ | .popPair t1 t2 _ | .ldrPost _ t1 t2 _ => !rs.mem t1 && !rs.mem t2
+  | .ldp t1 t2 _ _ | .ldp32 t1 t2 _ _ | .ldpSp t1 t2 _ | .popPair t1 t2 _ | .ldrPost _ t1 t2 _ => !rs.mem t1 && !rs.mem t2
   | .ldpPost t1 t2 n _ => !rs.mem t1 && !rs.mem t2 && !rs.mem n
   | _ =>
     match dstOf i with
@@ -672,7 +674,7 @@ theorem keeps_ofList (rs : List Reg) (i : Instr) :
     simp only [Bool.not_eq_eq_eq_not, Bool.not_true, Bool.or_eq_false_iff, beq_eq_false_iff_ne, ne_eq]
     exact ⟨fun h r hr => ⟨fun e => h.1 (e ▸ hr), fun e => h.2 (e ▸ hr)⟩,
       fun h => ⟨fun hd => (h t1 hd).1 rfl, fun hd => (h t2 hd).2 rfl⟩⟩
-  case h_2 t1 t2 _ | h_3 t1 t2 _ =>
+  case h_2 t1 t2 _ _ | h_3 t1 t2 _ | h_4 t1 t2 _ =>
     rw [Bool.eq_iff_iff, Bool.and_eq_true, Bool.not_eq_true', Bool.not_eq_true', List.all_eq_true]
     have m : ∀ t, (RegSet.ofList rs).mem t = false ↔ t ∉ rs := fun t => by
       rw [← RegSet.mem_ofList]

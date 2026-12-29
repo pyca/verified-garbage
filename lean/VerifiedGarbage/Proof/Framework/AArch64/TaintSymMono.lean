@@ -72,6 +72,7 @@ theorem keepsI_empty (i : Instr) : keepsI RegSet.empty i = true := by
   · rw [h, h]; rfl
   · rw [h, h]; rfl
   · rw [h, h]; rfl
+  · rw [h, h]; rfl
   · rw [h, h, h]; rfl
   · split
     · rw [h]; rfl

@@ -78,7 +78,7 @@ def regOnly : Instr → Bool
 
 /-- The stores, which write memory from registers. -/
 def isStore : Instr → Bool
-  | .str .. | .strb .. | .strh .. | .stp .. | .strz .. | .stpz .. | .strq .. | .stpq .. | .strSp .. | .strbSp .. | .strSp32 ..
+  | .str .. | .strb .. | .strh .. | .stp .. | .stp32 .. | .strz .. | .stpz .. | .strq .. | .stpq .. | .strSp .. | .strbSp .. | .strSp32 ..
   | .stur .. | .strR .. | .sturq .. | .stpqPost ..
   | .strPost .. | .strdR .. | .strdZr .. | .st1 .. | .st1Post .. | .st1PostR .. | .st1x4 .. | .st1x4Post .. => true
   | _ => false
@@ -251,7 +251,7 @@ theorem off_step {i : Instr} (hi : blind i = true) {s₁ s₂ a b : State} (h : 
       · rw [ite_eq_left_of_eq_true _ _ (eq_true (by assumption))] at h₂
         exact (off_store hm h₁ h₂).1
       · cases h₁
-    case stp t1 t2 n off | stpq t1 t2 n off | stpz n off =>
+    case stp t1 t2 n off | stp32 t1 t2 n off | stpq t1 t2 n off | stpz n off =>
       simp only [reduceExec] at h₁ h₂
       split at h₁
       · rw [ite_eq_left_of_eq_true _ _ (eq_true (by assumption))] at h₂

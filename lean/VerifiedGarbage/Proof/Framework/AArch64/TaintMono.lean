@@ -100,7 +100,7 @@ def gprDst : Instr → Option Reg
 /-- `i` writes no register of `F`. -/
 def keepsI (F : T) (i : Instr) : Bool :=
   match i with
-  | .ldp t1 t2 _ _ | .ldpSp t1 t2 _ | .popPair t1 t2 _ | .ldrPost _ t1 t2 _ => !F.mem t1 && !F.mem t2
+  | .ldp t1 t2 _ _ | .ldp32 t1 t2 _ _ | .ldpSp t1 t2 _ | .popPair t1 t2 _ | .ldrPost _ t1 t2 _ => !F.mem t1 && !F.mem t2
   | .ldpPost t1 t2 n _ => !F.mem t1 && !F.mem t2 && !F.mem n
   | _ =>
     match gprDst i with
@@ -118,7 +118,7 @@ theorem step_keeps {F Φ σ σ' : T} (i : Instr) (hk : keepsI F i = true) (hΦF 
     (hΦ : Φ.subset σ = true) (hs : step σ i = some σ') : Φ.subset σ' = true := by
   cases i <;> unfold_step step stepFn at hs <;> (try simp only [reduceCtorEq] at hs) <;>
     unfold_step keepsI gprDst at hk <;> try simp only [Bool.not_eq_true'] at hk
-  case ldp | ldrPost =>
+  case ldp | ldp32 | ldrPost =>
     split at hs <;> [skip; cases hs]
     cases hs
     simp only [Bool.and_eq_true, Bool.not_eq_true'] at hk
@@ -358,6 +358,7 @@ instance : VG.Taint.LeFrame taint where
       simp [RegSet.mem, RegSet.empty]
     (simp only [keeps]; delta Taint.keepsI)
     split
+    · rw [h, h]; rfl
     · rw [h, h]; rfl
     · rw [h, h]; rfl
     · rw [h, h]; rfl
