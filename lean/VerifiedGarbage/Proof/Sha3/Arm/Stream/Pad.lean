@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 public import VerifiedGarbage.Proof.Sha3.Arm.Permute
 import VerifiedGarbage.Proof.Sha3.Arith
 public import VerifiedGarbage.Proof.Sha3.Stream
@@ -129,7 +130,7 @@ structure Inv (s₀ : State) (i k pos : Nat) (s : State) : Prop where
   r5 : s.gpr .r5 = BitVec.ofNat 32 pos
   r6 : s.gpr .r6 = op s₀ + BitVec.ofNat 32 i
   r7 : s.gpr .r7 = BitVec.ofNat 32 (outn s₀ - i)
-  hi8 : ∀ r ∈ [Reg.r8, .r9, .r10, .r11], s.gpr r = s₀.gpr r
+  hi8 : ∀ r ∈ [Reg.r8, .r9, .r10], s.gpr r = s₀.gpr r
   frame : Frame [SR s₀, OR s₀, CR s₀] s₀.mem s.mem
   saved : SSaved (scr s₀) s₀.gpr s.mem
   state : stateAt s.mem (stA s₀) = iterF k (S₀ s₀)
@@ -225,7 +226,7 @@ theorem prologue_ok {s₀ : State} (hp : Pre s₀) :
 
 /-! ## One iteration -/
 
-theorem hi_ok : ∀ r ∈ [Reg.r8, .r9, .r10, .r11], r ∈ preserved ∧ r ≠ .lr ∧ r ≠ .r5 := by decide
+theorem hi_ok : ∀ r ∈ [Reg.r8, .r9, .r10], r ∈ preserved ∧ r ≠ .lr ∧ r ≠ .r5 := by decide
 
 /-- A permutation, at the end of a block. -/
 theorem permute_ok {s₀ : State} (hp : Pre s₀) {i k : Nat} {s : State} (hI : Inv s₀ i k (rt s₀) s) :
@@ -268,7 +269,7 @@ theorem permute_ok {s₀ : State} (hp : Pre s₀) {i k : Nat} {s : State} (hI : 
       (by have := hI.i_le; omega_arith : j < outn s₀)) ?_
     rw [u₂.mem]; exact hI.out j hj
 
-theorem store_regs : ∀ r ∈ [Reg.r8, .r9, .r10, .r11], r ∉ [Reg.r3, .r2, .r6, .r5, .r7] := by decide
+theorem store_regs : ∀ r ∈ [Reg.r8, .r9, .r10], r ∉ [Reg.r3, .r2, .r6, .r5, .r7] := by decide
 
 /-- Copying one byte of the state to the output. -/
 theorem store_ok {s₀ : State} (hp : Pre s₀) {i k pos : Nat} {s : State} (hI : Inv s₀ i k pos s)
@@ -357,7 +358,7 @@ structure WInv (s₀ : State) (i k pos nw w : Nat) (s : State) : Prop where
   r6 : s.gpr .r6 = op s₀ + BitVec.ofNat 32 (i + 4 * w)
   r7 : s.gpr .r7 = BitVec.ofNat 32 (outn s₀ - (i + 4 * nw))
   lr : s.gpr .lr = BitVec.ofNat 32 (nw - w)
-  hi8 : ∀ r ∈ [Reg.r8, .r9, .r10, .r11], s.gpr r = s₀.gpr r
+  hi8 : ∀ r ∈ [Reg.r8, .r9, .r10], s.gpr r = s₀.gpr r
   frame : Frame [SR s₀, OR s₀, CR s₀] s₀.mem s.mem
   saved : SSaved (scr s₀) s₀.gpr s.mem
   state : stateAt s.mem (stA s₀) = iterF k (S₀ s₀)
@@ -392,7 +393,7 @@ theorem wordsPre_ok {s₀ : State} {i k pos nw : Nat} (h4 : i + 4 * nw ≤ outn 
     rcases hr with rfl | rfl | rfl | rfl <;>
       (rw [g _ (by decide) (by decide) (by decide)]; exact hI.hi8 _ (by simp))
 
-theorem word_regs : ∀ r ∈ [Reg.r8, .r9, .r10, .r11], r ≠ .r2 ∧ r ≠ .r6 ∧ r ≠ .r3 ∧ r ≠ .lr := by
+theorem word_regs : ∀ r ∈ [Reg.r8, .r9, .r10], r ≠ .r2 ∧ r ≠ .r6 ∧ r ≠ .r3 ∧ r ≠ .lr := by
   decide
 
 /-- One word: the four bytes of the state at position `pos + 4 w` copied to
@@ -474,7 +475,7 @@ theorem WInv.toInv {s₀ : State} {i k pos nw : Nat} (h4 : i + 4 * nw ≤ outn s
 
 /-! ## The whole iteration -/
 
-theorem hi_tmp : ∀ r ∈ [Reg.r8, .r9, .r10, .r11], r ∉ [Reg.r2, .r3, .r12, .lr] := by decide
+theorem hi_tmp : ∀ r ∈ [Reg.r8, .r9, .r10], r ∉ [Reg.r2, .r3, .r12, .lr] := by decide
 
 /-- The invariant does not depend on the temporaries or the flags. -/
 theorem Inv.of_gpr {s₀ : State} {i k pos : Nat} {s s' : State} (h : Inv s₀ i k pos s)
@@ -967,22 +968,23 @@ theorem body_ok {s₀ : State} (hp : Pre s₀) {i k pos : Nat} {s : State} (hI :
 def Post (s₀ s' : State) : Prop :=
   (∀ r ∈ preserved, s'.gpr r = s₀.gpr r) ∧ Proof.Sha3.squeezeArm.post s₀ s'
 
-theorem hi_not_saved : ∀ r ∈ [Reg.r8, .r9, .r10, .r11], r ∉ saved.map Prod.fst ∧ r ≠ .r0 := by decide
+theorem hi_not_saved : ∀ r ∈ [Reg.r8, .r9, .r10], r ∉ saved.map Prod.fst ∧ r ≠ .r0 := by decide
 
 theorem epilogue_ok {s₀ : State} (hp : Pre s₀) {k pos : Nat} {s : State}
-    (hI : Inv s₀ (outn s₀) k pos s) : WP isa (.block epilogue) s (Post s₀) := by
+    (hI : Inv s₀ (outn s₀) k pos s) : WP isa (.block epilogue) s fun s' => s'.gpr .r11 = s₀.gpr .r11 → Post s₀ s' := by
   have ⟨hr0, hr200, _, hr168⟩ := hp.rate_pos
   have fC := hp.c_fit
   have hpl := hI.pos_le
   refine wp_mov (op2_reg _ _) fun s₁ u₁ => ?_
   rw [restore_eq, ← List.append_nil (saved.map _)]
   refine restoreA_ok saved s₁ _ (by decide) (fun p hp' => ⟨(ssaved_ok p hp').1, (ssaved_ok p hp').2.2.1,
-    ?_⟩) fun s' ho hr hm => WP.block_nil ⟨fun r hr' => ?_, ?_, ?_, fun d => ?_⟩
+    ?_⟩) fun s' ho hr hm => WP.block_nil fun fp => ⟨fun r hr' => ?_, ?_, ?_, fun d => ?_⟩
   · rw [u₁.rd, u₁.wr, u₁.other .r1 (by decide), hI.rd, hI.wr, hI.r1, hp.wr]
     exact ⟨CR s₀, by simp, contains_A fC (by have := ssaved_ok p hp'; omega)⟩
-  · rcases preserved_cases r hr' with ⟨p, hp', rfl⟩ | hr''
+  · rcases preserved_cases r hr' with ⟨p, hp', rfl⟩ | hr'' | rfl
     · rw [ho p hp', u₁.other .r1 (by decide), hI.r1, u₁.mem]; exact hI.saved p hp'
     · rw [hr r (hi_not_saved r hr'').1, u₁.other r (hi_not_saved r hr'').2]; exact hI.hi8 r hr''
+    · exact fp
   · show bytesAt s'.mem (oA s₀) (outn s₀) =
       Spec.Sha3.squeezeFrom (rt s₀) (S₀ s₀) (pos₀ s₀) (outn s₀)
     rw [hm, u₁.mem]
@@ -1002,6 +1004,7 @@ theorem epilogue_ok {s₀ : State} (hp : Pre s₀) {k pos : Nat} {s : State}
 
 theorem correct {s₀ : State} (hp : Pre s₀) : WP isa squeeze s₀ (Post s₀) := by
   obtain hl := outn_lt s₀
+  refine WP.of_fp (by lit_decide) ?_
   unfold squeeze
   refine WP.seq (WP.mono (prologue_ok hp) fun s₁ ⟨hI, hz⟩ => ?_)
   refine WP.seq (WP.mono (Q := fun s => ∃ k pos, Inv s₀ (outn s₀) k pos s) ?_

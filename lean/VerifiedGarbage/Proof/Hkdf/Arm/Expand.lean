@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 public import VerifiedGarbage.Proof.Hkdf.Arm.Key
 public import VerifiedGarbage.Proof.Hkdf.Common
 public import VerifiedGarbage.Proof.Framework.Arm.Spill
@@ -584,7 +585,7 @@ theorem copyW_ok {k : Nat} {t : State} (h : BR w s k t) :
       u.gpr .r3 = BitVec.ofNat 32 192 := by
   unfold copyW
   refine wp_addSp (by decide) fun t₁ u₁ => wp_movr fun t₂ u₂ => wp_addi (by decide) fun t₃ u₃ =>
-    wp_movi (by decide) fun t₄ u₄ => WP.block_nil ?_
+    wp_movi (by decide) fun t₄ u₄ => WP.cons rfl (WP.block_nil ?_)
   have hg : ∀ r, r ≠ .r1 → r ≠ .r2 → r ≠ .r3 → r ≠ .r12 → t₄.gpr r = t.gpr r := fun r h1 h2 h3 h4 => by
     rw [u₄.other r h3, u₃.other r h2, u₂.other r h1, u₁.other r h4]
   have hm : t₄.mem = t.mem := by rw [u₄.mem, u₃.mem, u₂.mem, u₁.mem]
@@ -1496,7 +1497,8 @@ theorem eSaved_restorable : Spill.Restorable .r12 eSaved := by decide
 
 /-- The epilogue restores our caller's registers and our return address. -/
 theorem epi_ok {t : State} (k : ER s t) :
-    WP isa (.block expandEpi) t fun u => (∀ r ∈ preserved, u.gpr r = s.gpr r) ∧ u.sp = fb s ∧ u.mem = t.mem := by
+    WP isa (.block expandEpi) t fun u => (∀ r ∈ preserved, r ≠ .r11 → u.gpr r = s.gpr r) ∧
+      u.sp = fb s ∧ u.mem = t.mem := by
   have hfr := eFr_eq
   rw [epi_eq]
   refine wp_addSp (by decide) fun t₁ u₁ => ?_
@@ -1506,10 +1508,8 @@ theorem epi_ok {t : State} (k : ER s t) :
       rw [h12]; have h1 : (fb s).toNat + eFr = s.sp.toNat := hp.st.fbN; have := s.sp.isLt
       omega_using [h1, this, hfr])
     (fun d _ hd => by rw [h12, fb_add hp, u₁.rd, u₁.wr]; exact fr_in' hp k.wr (by omega_using [hd, hfr]))
-    (by rw [h12, u₁.mem]; exact k.saved) fun u hr _ hm _ _ hsp => WP.block_nil ⟨fun r hr' => ?_, ?_, ?_⟩
-  · simp only [preserved, List.mem_cons, List.not_mem_nil, or_false] at hr'
-    rcases hr' with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    all_goals exact Spill.restored_reg hr (by decide)
+    (by rw [h12, u₁.mem]; exact k.saved) fun u hr _ hm _ _ hsp => WP.block_nil ⟨fun r hr' h11 => ?_, ?_, ?_⟩
+  · exact Spill.restored_reg hr ((by decide : ∀ r ∈ preserved, r ≠ .r11 → r ∈ eSaved.map Prod.fst) r hr' h11)
   · rw [hsp, u₁.sp, k.sp]
   · rw [hm, u₁.mem]
 
@@ -1518,14 +1518,15 @@ end
 /-- `vg_hkdf_expand` meets `expandR` and keeps the callee-saved registers
 and the stack pointer. -/
 theorem expand_correct {w : HVar} {f : Fns} {ns : List String} {s : State} (hw : HOk w)
-    (hp : (expandR w f ns eStack).pre s) :
+    (hfp : noFp (expand f) = true) (hp : (expandR w f ns eStack).pre s) :
     WP isa (expand f) s fun s' => abiPreserved s s' ∧ (expandR w f ns eStack).post s s' := by
+  refine WP.of_fp hfp ?_
   have p := ep_of hp
   unfold expand
   refine WP.alloc (by decide) (by have := p.sp; simp only [eStack] at this; omega_using [this]) ?_
   unfold expandMain
   refine WP.seq (WP.mono (pro_ok p) fun t₁ h₁ => WP.seq (WP.mono (loop_ok p hw h₁) fun t₂ ⟨k, h₂, hk⟩ => ?_))
-  refine WP.mono (epi_ok p h₂.er) fun u ⟨hcs, hsp, hm⟩ m uk hfm => ⟨⟨fun r hr => hcs r hr, ?_⟩, fun prk hK => ?_⟩
+  refine WP.mono (epi_ok p h₂.er) fun u ⟨hcs, hsp, hm⟩ m uk hfm fp => ⟨⟨regs_fp hcs fp, ?_⟩, fun prk hK => ?_⟩
   · show u.sp + BitVec.ofNat 32 eFr = s.sp
     rw [hsp]; exact fb_eFr s
   · have hol : outLen s < 2 ^ 32 := (stackArg s 0).isLt

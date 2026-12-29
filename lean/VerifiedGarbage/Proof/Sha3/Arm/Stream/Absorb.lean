@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 public import VerifiedGarbage.Proof.Sha3.Arm.Permute
 public import VerifiedGarbage.Proof.Sha3.Stream
 import VerifiedGarbage.Proof.Sha3.Arith
@@ -23,7 +24,7 @@ meta import VerifiedGarbage.Proof.Framework.RegionsSub
 The same structure as the AArch64 proof
 (`VG.Proof.Sha3.AArch64.Stream.Absorb`), with the return address saved in the
 scratch space instead of a frame, and the callee-saved registers the code does
-not save (`r8`–`r11`) kept by the permutation. An iteration of the loop
+not save (`r8`–`r10`) kept by the permutation. An iteration of the loop
 absorbs bytes that fit in the block, one byte (`body_block`) or the whole
 words left of the data and of the block (`words_ok`, `word_step`), and then
 permutes the state if they complete the block (`finish_ok`); or, at the
@@ -125,7 +126,7 @@ structure Common (s₀ : State) (c : Nat) (s : State) : Prop where
   r4 : s.gpr .r4 = s₀.gpr .r1
   r6 : s.gpr .r6 = dp s₀ + BitVec.ofNat 32 c
   r7 : s.gpr .r7 = BitVec.ofNat 32 (len s₀ - c)
-  hi : ∀ r ∈ [Reg.r8, .r9, .r10, .r11], s.gpr r = s₀.gpr r
+  hi : ∀ r ∈ [Reg.r8, .r9, .r10], s.gpr r = s₀.gpr r
   frame : Frame [stR s₀, scR s₀] s₀.mem s.mem
   saved : SSaved (scr s₀) s₀.gpr s.mem
 
@@ -138,7 +139,7 @@ structure Inv (s₀ : State) (c : Nat) (s : State) : Prop extends Common s₀ c 
 /-- The registers `Common` is about. -/
 abbrev kept : List Reg := [.r0, .r1, .r4, .r6, .r7, .r8, .r9, .r10, .r11]
 
-theorem hi_kept : ∀ r ∈ [Reg.r8, .r9, .r10, .r11], r ∈ kept := by decide
+theorem hi_kept : ∀ r ∈ [Reg.r8, .r9, .r10], r ∈ kept := by decide
 
 theorem Common.of_gpr {s₀ : State} {c : Nat} {s s' : State} (h : Common s₀ c s)
     (hg : ∀ r ∈ kept, s'.gpr r = s.gpr r)
@@ -165,7 +166,7 @@ theorem Inv.of_flags {s₀ : State} {c : Nat} {s s' : State} (h : Inv s₀ c s) 
     r5 := by rw [u.gpr]; exact h.r5
     repr := by rw [u.mem]; exact h.repr }
 
-theorem hi_ok : ∀ r ∈ [Reg.r8, .r9, .r10, .r11], r ∈ preserved ∧ r ≠ .lr := by decide
+theorem hi_ok : ∀ r ∈ [Reg.r8, .r9, .r10], r ∈ preserved ∧ r ≠ .lr := by decide
 
 /-- A call of the permutation keeps what holds throughout. -/
 theorem Common.after_call {s₀ : State} (hp : Pre s₀) {c : Nat} {s s' : State} (h : Common s₀ c s)
@@ -318,7 +319,7 @@ theorem Inv.of_gpr {s₀ : State} {c : Nat} {s s' : State} (h : Inv s₀ c s)
     r5 := by rw [hg _ (by decide)]; exact h.r5
     repr := by rw [hm]; exact h.repr }
 
-theorem body_regs : ∀ r ∈ [Reg.r8, .r9, .r10, .r11], r ∉ [Reg.r2, .r3, .r12, .r6, .r5, .r7] := by decide
+theorem body_regs : ∀ r ∈ [Reg.r8, .r9, .r10], r ∉ [Reg.r2, .r3, .r12, .r6, .r5, .r7] := by decide
 
 /-- One byte: the byte at position `j` XORed in. -/
 theorem body_block {s₀ : State} (hp : Pre s₀) {c : Nat} (hc : c < len s₀) {s : State}
@@ -411,7 +412,7 @@ structure WInv (s₀ : State) (c j nw : Nat) (S : Spec.Sha3.State) (w : Nat) (s 
   r6 : s.gpr .r6 = dp s₀ + BitVec.ofNat 32 (c + 4 * w)
   r7 : s.gpr .r7 = BitVec.ofNat 32 (len s₀ - (c + 4 * nw))
   lr : s.gpr .lr = BitVec.ofNat 32 (nw - w)
-  hi : ∀ r ∈ [Reg.r8, .r9, .r10, .r11], s.gpr r = s₀.gpr r
+  hi : ∀ r ∈ [Reg.r8, .r9, .r10], s.gpr r = s₀.gpr r
   frame : Frame [stR s₀, scR s₀] s₀.mem s.mem
   saved : SSaved (scr s₀) s₀.gpr s.mem
   state : stateAt s.mem (stA s₀) =
@@ -452,7 +453,7 @@ theorem WInv.data {s₀ : State} (hp : Pre s₀) {c j nw w : Nat} {S : Spec.Sha3
     s.mem (dA s₀ + BitVec.ofNat 64 i) = s₀.mem (dA s₀ + BitVec.ofNat 64 i) :=
   h.frame.bytes (R := dR s₀) (by simpa using ⟨hp.d_st, hp.d_scr⟩) (by have := len_lt s₀; simp; omega_using [this]) hi
 
-theorem word_regs : ∀ r ∈ [Reg.r8, .r9, .r10, .r11], r ≠ .r2 ∧ r ≠ .r12 ∧ r ≠ .r6 ∧ r ≠ .r3 ∧ r ≠ .lr := by
+theorem word_regs : ∀ r ∈ [Reg.r8, .r9, .r10], r ≠ .r2 ∧ r ≠ .r12 ∧ r ≠ .r6 ∧ r ≠ .r3 ∧ r ≠ .lr := by
   decide
 
 /-- One word: the four bytes at position `j + 4 w` XORed in. -/
@@ -1039,21 +1040,22 @@ theorem body_ok {s₀ : State} (hp : Pre s₀) {c : Nat} (hc : c < len s₀) {s 
 def Post (s₀ s' : State) : Prop :=
   (∀ r ∈ preserved, s'.gpr r = s₀.gpr r) ∧ Proof.Sha3.absorbArm.post s₀ s'
 
-theorem hi_not_saved : ∀ r ∈ [Reg.r8, .r9, .r10, .r11], r ∉ saved.map Prod.fst ∧ r ≠ .r0 := by decide
+theorem hi_not_saved : ∀ r ∈ [Reg.r8, .r9, .r10], r ∉ saved.map Prod.fst ∧ r ≠ .r0 := by decide
 
 theorem epilogue_ok {s₀ : State} (hp : Pre s₀) {s : State} (hI : Inv s₀ (len s₀) s) :
-    WP isa (.block epilogue) s (Post s₀) := by
+    WP isa (.block epilogue) s fun s' => s'.gpr .r11 = s₀.gpr .r11 → Post s₀ s' := by
   have ⟨hr₀, _⟩ := hp.rt_pos
   have fC := hp.scr_fit
   refine wp_mov (op2_reg _ _) fun s₁ u₁ => ?_
   rw [restore_eq, ← List.append_nil (saved.map _)]
   refine restoreA_ok saved s₁ _ (by decide) (fun p hp' => ⟨(ssaved_ok p hp').1, (ssaved_ok p hp').2.2.1,
-    ?_⟩) fun s' ho hr hm => WP.block_nil ⟨fun r hr' => ?_, fun msg hm' hpm => ?_, ?_⟩
+    ?_⟩) fun s' ho hr hm => WP.block_nil fun fp => ⟨fun r hr' => ?_, fun msg hm' hpm => ?_, ?_⟩
   · rw [u₁.rd, u₁.wr, u₁.other .r1 (by decide), hI.rd, hI.wr, hI.r1, hp.wr]
     exact ⟨scR s₀, by simp, contains_A fC (by have := ssaved_ok p hp'; omega)⟩
-  · rcases preserved_cases r hr' with ⟨p, hp', rfl⟩ | hr''
+  · rcases preserved_cases r hr' with ⟨p, hp', rfl⟩ | hr'' | rfl
     · rw [ho p hp', u₁.other .r1 (by decide), hI.r1, u₁.mem]; exact hI.saved p hp'
     · rw [hr r (hi_not_saved r hr'').1, u₁.other r (hi_not_saved r hr'').2]; exact hI.hi r hr''
+    · exact fp
   · rw [Proof.Sha3.repr_iff, hm, u₁.mem]
     exact hI.repr msg ⟨hm', hpm⟩
   · rw [hr .r0 (by decide), u₁.gpr, hI.r5, BitVec.toNat_ofNat,
@@ -1063,6 +1065,7 @@ theorem epilogue_ok {s₀ : State} (hp : Pre s₀) {s : State} (hI : Inv s₀ (l
 
 theorem correct {s₀ : State} (hp : Pre s₀) : WP isa absorb s₀ (Post s₀) := by
   obtain hl := len_lt s₀
+  refine WP.of_fp (by lit_decide) ?_
   unfold absorb
   refine WP.seq (WP.mono (prologue_ok hp) fun s₁ ⟨hI, hz⟩ => ?_)
   refine WP.seq (WP.mono (Q := Inv s₀ (len s₀)) ?_ fun s₂ hI₂ => epilogue_ok hp hI₂)

@@ -27,7 +27,6 @@ vg_hmac_sha224_init:
 	str r7, [r12, #172]
 	str r8, [r12, #176]
 	str r9, [r12, #180]
-	str r11, [r12, #184]
 	str lr, [r12, #188]
 	str r10, [r12, #192]
 	mov r4, r0
@@ -136,7 +135,6 @@ vg_hmac_sha224_init:
 	ldr r7, [r10, #172]
 	ldr r8, [r10, #176]
 	ldr r9, [r10, #180]
-	ldr r11, [r10, #184]
 	ldr lr, [r10, #188]
 	ldr r10, [r10, #192]
 	add sp, sp, #864
@@ -184,7 +182,6 @@ vg_hmac_sha224_init:
 	str r7, [r12, #844]
 	str r8, [r12, #848]
 	str r9, [r12, #852]
-	str r11, [r12, #856]
 	str lr, [r12, #860]
 	str r10, [r12, #864]
 	mov r10, r12
@@ -238,7 +235,6 @@ vg_hmac_sha224_init:
 	ldr r7, [r10, #844]
 	ldr r8, [r10, #848]
 	ldr r9, [r10, #852]
-	ldr r11, [r10, #856]
 	ldr lr, [r10, #860]
 	ldr r10, [r10, #864]
 	add sp, sp, #1632
@@ -272,7 +268,6 @@ vg_hmac_sha224_finalize:
 	str r7, [r12, #172]
 	str r8, [r12, #176]
 	str r9, [r12, #180]
-	str r11, [r12, #184]
 	str lr, [r12, #188]
 	str r10, [r12, #192]
 	mov r5, r1
@@ -367,7 +362,6 @@ vg_hmac_sha224_finalize:
 	ldr r7, [r10, #172]
 	ldr r8, [r10, #176]
 	ldr r9, [r10, #180]
-	ldr r11, [r10, #184]
 	ldr lr, [r10, #188]
 	ldr r10, [r10, #192]
 	add sp, sp, #864

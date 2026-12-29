@@ -12,7 +12,6 @@ vg_hmac_sha384_init_any_scratch:
 	str r7, [r12, #1884]
 	str r8, [r12, #1888]
 	str r9, [r12, #1892]
-	str r11, [r12, #1896]
 	str lr, [r12, #1900]
 	str r10, [r12, #1904]
 	mov r10, r12
@@ -66,7 +65,6 @@ vg_hmac_sha384_init_any_scratch:
 	ldr r7, [r10, #1884]
 	ldr r8, [r10, #1888]
 	ldr r9, [r10, #1892]
-	ldr r11, [r10, #1896]
 	ldr lr, [r10, #1900]
 	ldr r10, [r10, #1904]
 	bx lr

@@ -27,7 +27,6 @@ vg_hmac_sha512_init:
 	str r7, [r12, #284]
 	str r8, [r12, #288]
 	str r9, [r12, #292]
-	str r11, [r12, #296]
 	str lr, [r12, #300]
 	str r10, [r12, #304]
 	mov r4, r0
@@ -200,7 +199,6 @@ vg_hmac_sha512_init:
 	ldr r7, [r10, #284]
 	ldr r8, [r10, #288]
 	ldr r9, [r10, #292]
-	ldr r11, [r10, #296]
 	ldr lr, [r10, #300]
 	ldr r10, [r10, #304]
 	add sp, sp, #1888
@@ -248,7 +246,6 @@ vg_hmac_sha512_init:
 	str r7, [r12, #1884]
 	str r8, [r12, #1888]
 	str r9, [r12, #1892]
-	str r11, [r12, #1896]
 	str lr, [r12, #1900]
 	str r10, [r12, #1904]
 	mov r10, r12
@@ -302,7 +299,6 @@ vg_hmac_sha512_init:
 	ldr r7, [r10, #1884]
 	ldr r8, [r10, #1888]
 	ldr r9, [r10, #1892]
-	ldr r11, [r10, #1896]
 	ldr lr, [r10, #1900]
 	ldr r10, [r10, #1904]
 	add sp, sp, #3424
@@ -336,7 +332,6 @@ vg_hmac_sha512_finalize:
 	str r7, [r12, #284]
 	str r8, [r12, #288]
 	str r9, [r12, #292]
-	str r11, [r12, #296]
 	str lr, [r12, #300]
 	str r10, [r12, #304]
 	mov r5, r1
@@ -469,7 +464,6 @@ vg_hmac_sha512_finalize:
 	ldr r7, [r10, #284]
 	ldr r8, [r10, #288]
 	ldr r9, [r10, #292]
-	ldr r11, [r10, #296]
 	ldr lr, [r10, #300]
 	ldr r10, [r10, #304]
 	add sp, sp, #1888

@@ -164,7 +164,7 @@ def extract (f : Fns) : Prog isa := .frame (.alloc xFr) (extractMain f) (.free x
 /-- Our caller's registers `expand` uses, and our return address, and where
 in its frame. -/
 def eSaved : List (Reg × Nat) :=
-  [(.r4, 0), (.r5, 4), (.r6, 8), (.r7, 12), (.r8, 16), (.r9, 20), (.r10, 24), (.r11, 28), (.lr, 32)]
+  [(.r4, 0), (.r5, 4), (.r6, 8), (.r7, 12), (.r8, 16), (.r9, 20), (.r10, 24), (.lr, 32)]
 
 /-! Where things are in `expand`'s frame: the saved registers, the counter
 `i` (a word, whose low byte `update` reads), the length of `T(i - 1)`,
@@ -191,8 +191,10 @@ def expandPro : List Instr :=
       .cmp .r9 (imm 0)]
 
 /-- The copy of the inner state at `key`, its 192 bytes, to the working
-state: `copyLoop`'s arguments. -/
-def copyW : List Instr := [.addSp .r12 0, .mov .r1 (.reg .r4), addI .r2 .r12 eW, .mov .r3 (imm 192)]
+state: `copyLoop`'s arguments, with the loop aligned: most of a
+short block's time outside the compressions is spent in it. -/
+def copyW : List Instr := [.addSp .r12 0, .mov .r1 (.reg .r4), addI .r2 .r12 eW, .mov .r3 (imm 192),
+  .align 5]
 
 /-- `update`'s arguments for `T(i - 1)`: the working state, which holds `B`
 bytes, the bytes at `T` of the length the frame holds. -/

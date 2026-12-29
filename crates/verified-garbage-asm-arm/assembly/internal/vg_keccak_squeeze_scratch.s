@@ -31,7 +31,6 @@ vg_keccak_squeeze_scratch:
 	str r8, [r1, #544]
 	str r9, [r1, #548]
 	str r10, [r1, #552]
-	str r11, [r1, #556]
 	str r4, [r1, #532]
 	str r6, [r1, #536]
 	str r7, [r1, #540]
@@ -627,7 +626,6 @@ vg_keccak_squeeze_scratch:
 	ldr r8, [r1, #544]
 	ldr r9, [r1, #548]
 	ldr r10, [r1, #552]
-	ldr r11, [r1, #556]
 	b 25f
 24:
 	mov r5, #0

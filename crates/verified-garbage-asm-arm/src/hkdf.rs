@@ -235,7 +235,6 @@ str r7, [r12, #12]
 str r8, [r12, #16]
 str r9, [r12, #20]
 str r10, [r12, #24]
-str r11, [r12, #28]
 str lr, [r12, #32]
 mov r4, r0
 mov r5, r1
@@ -254,6 +253,7 @@ add r12, sp, #0
 mov r1, r4
 add r2, r12, #112
 mov r3, #192
+.p2align 5
 22:
 ldrb r12, [r1, #0]
 strb r12, [r2, #0]
@@ -351,7 +351,6 @@ ldr r7, [r12, #12]
 ldr r8, [r12, #16]
 ldr r9, [r12, #20]
 ldr r10, [r12, #24]
-ldr r11, [r12, #28]
 ldr lr, [r12, #32]
 add sp, sp, #2176
 sub sp, sp, #2208

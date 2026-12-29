@@ -61,7 +61,6 @@ vg_sha1_update:
 	str r8, [r12, #128]
 	str r9, [r12, #132]
 	str r10, [r12, #136]
-	str r11, [r12, #140]
 	str lr, [r12, #144]
 	mov r3, r12
 	and r4, r2, #63
@@ -168,7 +167,6 @@ vg_sha1_update:
 	ldr r8, [r3, #128]
 	ldr r9, [r3, #132]
 	ldr r10, [r3, #136]
-	ldr r11, [r3, #140]
 	ldr lr, [r3, #144]
 	add sp, sp, #176
 	sub sp, sp, #176
@@ -233,7 +231,6 @@ vg_sha1_finalize:
 	str r8, [r12, #128]
 	str r9, [r12, #132]
 	str r10, [r12, #136]
-	str r11, [r12, #140]
 	str lr, [r12, #144]
 	mov r4, r2
 	mov r5, r3
@@ -304,7 +301,6 @@ vg_sha1_finalize:
 	ldr r8, [r3, #128]
 	ldr r9, [r3, #132]
 	ldr r10, [r3, #136]
-	ldr r11, [r3, #140]
 	ldr lr, [r3, #144]
 	add sp, sp, #176
 	sub sp, sp, #176
@@ -355,7 +351,6 @@ vg_sha1_digest:
 	str r7, [r12, #172]
 	str r8, [r12, #176]
 	str r9, [r12, #180]
-	str r11, [r12, #184]
 	str lr, [r12, #188]
 	str r10, [r12, #192]
 	mov r10, r12
@@ -399,7 +394,6 @@ vg_sha1_digest:
 	ldr r7, [r10, #172]
 	ldr r8, [r10, #176]
 	ldr r9, [r10, #180]
-	ldr r11, [r10, #184]
 	ldr lr, [r10, #188]
 	ldr r10, [r10, #192]
 	add sp, sp, #304

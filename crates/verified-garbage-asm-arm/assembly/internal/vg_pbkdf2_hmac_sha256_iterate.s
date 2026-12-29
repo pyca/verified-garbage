@@ -12,7 +12,6 @@ vg_pbkdf2_hmac_sha256_iterate:
 	str r7, [r12, #172]
 	str r8, [r12, #176]
 	str r9, [r12, #180]
-	str r11, [r12, #184]
 	str lr, [r12, #188]
 	str r10, [r12, #192]
 	mov r10, r12
@@ -184,7 +183,6 @@ vg_pbkdf2_hmac_sha256_iterate:
 	ldr r7, [r10, #172]
 	ldr r8, [r10, #176]
 	ldr r9, [r10, #180]
-	ldr r11, [r10, #184]
 	ldr lr, [r10, #188]
 	ldr r10, [r10, #192]
 	bx lr

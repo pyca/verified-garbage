@@ -16,7 +16,6 @@ vg_sha512_digest_core:
 	str r7, [r12, #284]
 	str r8, [r12, #288]
 	str r9, [r12, #292]
-	str r11, [r12, #296]
 	str lr, [r12, #300]
 	str r10, [r12, #304]
 	mov r10, r12
@@ -60,7 +59,6 @@ vg_sha512_digest_core:
 	ldr r7, [r10, #284]
 	ldr r8, [r10, #288]
 	ldr r9, [r10, #292]
-	ldr r11, [r10, #296]
 	ldr lr, [r10, #300]
 	ldr r10, [r10, #304]
 	add sp, sp, #568

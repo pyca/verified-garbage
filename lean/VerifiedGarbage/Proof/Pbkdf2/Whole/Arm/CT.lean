@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 public import VerifiedGarbage.Proof.Pbkdf2.Whole.Arm.Loop
 public import VerifiedGarbage.Proof.Pbkdf2.Contract
 public import VerifiedGarbage.Proof.Framework.Arm.ArgTaint
@@ -557,10 +558,11 @@ theorem pub_of {S : Spec.Hmac.StreamingHash} {W : Nat} {s₁ s₂ : State}
 /-- `pbkdf2` is verified against the shared contract, given the taint checks
 and a state satisfying it. -/
 theorem verified (hF : FnsOK F) (hc : Checks F) {S : Spec.Hmac.StreamingHash} {W : Nat} (hS : hF.hH.SH = S)
-    (hW : F.W + F.H.S = W) (hsat : ∃ s, (Proof.Pbkdf2.pbkdf2ScratchContract S W Arm.abi 24).pre s) :
+    (hW : F.W + F.H.S = W) (hsat : ∃ s, (Proof.Pbkdf2.pbkdf2ScratchContract S W Arm.abi 24).pre s)
+    (hfp : noFp F.pbkdf2 = true := by lit_decide) :
     Verified Arm.target F.pbkdf2 (Proof.Pbkdf2.pbkdf2ScratchContract S W Arm.abi 24) := by
   subst hS hW
-  refine ⟨fun s hs => WP.mono (correct (hF := hF) (pre_of hF hs) hF.sizes) fun s' ⟨a, h⟩ => ⟨a, ?_⟩,
+  refine ⟨fun s hs => WP.mono (correct (hF := hF) (pre_of hF hs) hF.sizes hfp) fun s' ⟨a, h⟩ => ⟨a, ?_⟩,
     fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂ =>
       (ct (hF := hF) (pre_of hF h₁) (pre_of hF h₂) (pub_of hpub) hc _ _ _ _ _ _ ⟨rfl, rfl⟩ e₁ e₂).1, hsat⟩
   sig_post [Proof.Pbkdf2.pbkdf2ScratchContract, Proof.Pbkdf2.pbkdf2ScratchSig, Spec.Pbkdf2.pbkdf2Pre, Spec.Pbkdf2.pbkdf2Post, Arm.abi, Arm.argRegs, Arm.reduceClassify,

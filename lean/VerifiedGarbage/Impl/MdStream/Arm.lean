@@ -28,8 +28,8 @@ Blocks are compressed by calling the compression function (`name`, `code`),
 with `scratch[0..so)` as its scratch space. Its code never writes `r0` or
 `r3`, so `state` stays in `r0` and `scratch` in `r3`; it preserves
 `r4`–`r11`, so our other variables live in `r4`–`r8`. Our caller's
-`r4`–`r11` are saved in `scratch[so..so+32)`, and our return address (`lr`,
-which the calls overwrite) in `scratch[so+32..so+36)`.
+`r4`–`r10` are saved in `scratch[so..so+28)`, and our return address (`lr`,
+which the calls overwrite) in `scratch[so+32..so+36)`. Nothing writes `r11`.
 
 Byte `r` of the buffer is addressed as `[r1, #N]` with `r1 = state + r`
 computed just before the access, and `data` is consumed through a pointer
@@ -67,7 +67,7 @@ variable (P : Params)
 /-- The callee-saved registers we use (and `lr`), and where they are saved in `scratch`. -/
 def saved : List (Reg × Nat) :=
   [(.r4, P.so), (.r5, P.so + 4), (.r6, P.so + 8), (.r7, P.so + 12), (.r8, P.so + 16), (.r9, P.so + 20),
-    (.r10, P.so + 24), (.r11, P.so + 28), (.lr, P.so + 32)]
+    (.r10, P.so + 24), (.lr, P.so + 32)]
 
 /-- Save them, with `scratch` in `b`. -/
 def save (b : Reg) : List Instr := (saved P).map fun (r, d) => .str r b d

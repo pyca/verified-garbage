@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.Framework.MatchLen
+public import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 public import VerifiedGarbage.Impl.Hkdf.Arm.Fn
 public import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 public import VerifiedGarbage.Proof.Framework.Arm.Scrub
@@ -470,11 +471,11 @@ def expandTab (vs : List HVar) : Contract isa where
 section
 variable {vs : List HVar}
 
-theorem expandT_ok (hO : OK vs) (hS : Streams vs) {s : State} (h : (expandTab vs).pre s) :
+theorem expandT_ok (hO : OK vs) (hS : Streams vs) (hfp : noFp (expand (fnsOf vs)) = true) {s : State} (h : (expandTab vs).pre s) :
     ∃ t s', Exec isa (expand (fnsOf vs)) s t s' ∧ abiPreserved s s' ∧ (expandTab vs).post s s' := by
   obtain ⟨w, hv, hp, hix⟩ := h
   have nt := (ep_of hp).nt
-  obtain ⟨t, s', he, hg, hpost⟩ := Expand.expand_correct (hO.2.2.2 w hv) hp
+  obtain ⟨t, s', he, hg, hpost⟩ := Expand.expand_correct (hO.2.2.2 w hv) hfp hp
   refine ⟨t, s', he, hg, _, _, hashAt_tableOf nt hix, hS w hv, fun prk hK => ?_⟩
   rw [w.glen]
   exact hpost prk hK
@@ -594,8 +595,10 @@ theorem expand_sat (hO : OK vs) {W : Nat} (hW : W = eStack ∨ W = eStack + 16) 
          omega_using [hD0])
 
 /-- `vg_hkdf_expand`, with the tables of `vs`, meets `Spec.Hkdf.expandContract`. -/
-theorem expand_spec (hO : OK vs) (hS : Streams vs) : Verified Arm.target (expand (fnsOf vs)) (specExpand vs) :=
-  Verified.of_correct (fun _ h => expandT_ok hO hS h) (expandT_ct hO) (expand_implies hO (expand_sat hO (.inl rfl)))
+theorem expand_spec (hO : OK vs) (hS : Streams vs)
+    (hfp : noFp (expand (fnsOf vs)) = true := by lit_decide) :
+    Verified Arm.target (expand (fnsOf vs)) (specExpand vs) :=
+  Verified.of_correct (fun _ h => expandT_ok hO hS hfp h) (expandT_ct hO) (expand_implies hO (expand_sat hO (.inl rfl)))
 
 end
 

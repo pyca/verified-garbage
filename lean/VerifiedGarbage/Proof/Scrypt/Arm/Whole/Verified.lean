@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 public import VerifiedGarbage.Proof.Pbkdf2.Whole.Arm.Sha256
 public import VerifiedGarbage.Proof.Pbkdf2.Contract
 import VerifiedGarbage.Proof.Scrypt.Arm.RoMixCT
@@ -66,7 +67,7 @@ As on AArch64 (`Proof/Scrypt/AArch64/Whole/Layout.lean`): the contract the
 proof is written against (`scryptArm`), the function's buffers, its stack
 arguments (`ARGS`, 36 bytes at the stack pointer) and the 40 bytes of stack
 below the stack pointer the calls use (`STK`), and the save area in `scratch`
-(`SV`, from `scratch + 128 (r + 15)`), which holds our caller's `r4`–`r11` and
+(`SV`, from `scratch + 128 (r + 15)`), which holds our caller's `r4`–`r10` and
 our return address (`Saved`). `Ctx` is what holds between the calls.
 -/
 
@@ -324,7 +325,7 @@ structure Args (L : Lay) (m : Mem) : Prop where
   out : m.readW (State.addr L.sp + BitVec.ofNat 64 28) 32 = L.out
   ol : m.readW (State.addr L.sp + BitVec.ofNat 64 32) 32 = L.ol
 
-/-- The save area holds `g`'s `r4`–`r11` and `lr`. -/
+/-- The save area holds `g`'s `r4`–`r10` and `lr`. -/
 structure Saved (L : Lay) (g : Reg → BitVec 32) (m : Mem) : Prop where
   r4 : m.readW (L.SVA + BitVec.ofNat 64 0) 32 = g .r4
   r5 : m.readW (L.SVA + BitVec.ofNat 64 4) 32 = g .r5
@@ -333,7 +334,6 @@ structure Saved (L : Lay) (g : Reg → BitVec 32) (m : Mem) : Prop where
   r8 : m.readW (L.SVA + BitVec.ofNat 64 16) 32 = g .r8
   r9 : m.readW (L.SVA + BitVec.ofNat 64 20) 32 = g .r9
   r10 : m.readW (L.SVA + BitVec.ofNat 64 24) 32 = g .r10
-  r11 : m.readW (L.SVA + BitVec.ofNat 64 28) 32 = g .r11
   lr : m.readW (L.SVA + BitVec.ofNat 64 32) 32 = g .lr
 
 /-- Our stack arguments survive changes to memory that miss them. -/
@@ -356,7 +356,7 @@ theorem Saved.frame {L : Lay} {g : Reg → BitVec 32} {m m' : Mem} {rs : List Re
       (fun R hR => hs R hR) (by decide)
   exact ⟨(ks 0 (by omega_arith)).trans hk.r4, (ks 4 (by omega_arith)).trans hk.r5, (ks 8 (by omega_arith)).trans hk.r6,
     (ks 12 (by omega_arith)).trans hk.r7, (ks 16 (by omega_arith)).trans hk.r8, (ks 20 (by omega_arith)).trans hk.r9,
-    (ks 24 (by omega_arith)).trans hk.r10, (ks 28 (by omega_arith)).trans hk.r11, (ks 32 (by omega_arith)).trans hk.lr⟩
+    (ks 24 (by omega_arith)).trans hk.r10, (ks 32 (by omega_arith)).trans hk.lr⟩
 
 /-! ## Between the calls -/
 
@@ -540,8 +540,8 @@ theorem rd_dis {a P : Addr} {m : Mem} {y : Nat} {v : BitVec 32} (hd : Region.Dis
   Mem.readW_writeW_sep (Region.Disjoint.sep hd (Region.contains_self _ _)
     (Offset.contains_base _ hy (by omega_arith))) (by decide)
 
-/-- The first eight words of the save area. -/
-structure Saved8 (L : Lay) (g : Reg → BitVec 32) (m : Mem) : Prop where
+/-- The registers `save2` saves, in the save area. -/
+structure SavedR (L : Lay) (g : Reg → BitVec 32) (m : Mem) : Prop where
   r4 : m.readW (L.SVA + BitVec.ofNat 64 0) 32 = g .r4
   r5 : m.readW (L.SVA + BitVec.ofNat 64 4) 32 = g .r5
   r6 : m.readW (L.SVA + BitVec.ofNat 64 8) 32 = g .r6
@@ -549,7 +549,6 @@ structure Saved8 (L : Lay) (g : Reg → BitVec 32) (m : Mem) : Prop where
   r8 : m.readW (L.SVA + BitVec.ofNat 64 16) 32 = g .r8
   r9 : m.readW (L.SVA + BitVec.ofNat 64 20) 32 = g .r9
   r10 : m.readW (L.SVA + BitVec.ofNat 64 24) 32 = g .r10
-  r11 : m.readW (L.SVA + BitVec.ofNat 64 28) 32 = g .r11
 
 theorem sva_k (L : Lay) (k : Nat) :
     L.SVA + BitVec.ofNat 64 k = State.addr L.scr + BitVec.ofNat 64 (128 * (L.r.toNat + 15) + k) := by
@@ -568,12 +567,12 @@ theorem Frame.sv (hL : L.Ok) {m m' : Mem} (hf : Frame [L.SC] m m') {k : Nat} (hk
     (v : BitVec 32) : Frame [L.SC] m (m'.writeW (L.SVA + BitVec.ofNat 64 k) v) :=
   hf.writeW (List.mem_singleton_self _) _ (sv_con hL hk)
 
-/-- `save2`: our caller's `r4`–`r11` into the save area, whose address is
+/-- `save2`: our caller's `r4`–`r10` into the save area, whose address is
 left in `r12`. -/
 theorem save2_ok (hL : L.Ok) {t : State} (he : E L g m₀ t) (h12 : t.gpr .r12 = L.scr)
     (h0 : t.mem.readW (State.addr L.scr) 32 = g .lr) :
     WP isa (.block save2) t fun t' => E L g m₀ t' ∧ t'.gpr .r12 = L.svb ∧
-      t'.mem.readW (State.addr L.scr) 32 = g .lr ∧ Saved8 L g t'.mem := by
+      t'.mem.readW (State.addr L.scr) 32 = g .lr ∧ SavedR L g t'.mem := by
   obtain l0 := he.inArgs hL (k := 0) (by omega_arith)
   obtain a0 : t.mem.readW (State.addr (t.sp + BitVec.ofNat 32 0)) 32 = L.r := by
     rw [he.sp, hL.arg_addr (by omega_arith)]; exact he.args.r
@@ -584,7 +583,6 @@ theorem save2_ok (hL : L.Ok) {t : State} (he : E L g m₀ t) (h12 : t.gpr .r12 =
   obtain s16 := hL.svb_addr (k := 16) (by omega_arith)
   obtain s20 := hL.svb_addr (k := 20) (by omega_arith)
   obtain s24 := hL.svb_addr (k := 24) (by omega_arith)
-  obtain s28 := hL.svb_addr (k := 28) (by omega_arith)
   obtain w0 := sv_in hL he (k := 0) (by omega_arith)
   obtain w4 := sv_in hL he (k := 4) (by omega_arith)
   obtain w8 := sv_in hL he (k := 8) (by omega_arith)
@@ -592,24 +590,23 @@ theorem save2_ok (hL : L.Ok) {t : State} (he : E L g m₀ t) (h12 : t.gpr .r12 =
   obtain w16 := sv_in hL he (k := 16) (by omega_arith)
   obtain w20 := sv_in hL he (k := 20) (by omega_arith)
   obtain w24 := sv_in hL he (k := 24) (by omega_arith)
-  obtain w28 := sv_in hL he (k := 28) (by omega_arith)
   apply WP.of_runBlock
   simp only [save2, runBlock_cons, runStep_some, runBlock_nil, exec, State.load32, State.store32,
     Op2.eval, Nat.reduceLT, Nat.reduceLeDiff, and_self, ite_true, l0, a0, Option.map_some,
     Option.some.injEq, exists_eq_left', RegUpd.gpr_setReg_self, RegUpd.rd_setReg, RegUpd.wr_setReg,
     RegUpd.gpr_setReg, RegUpd.mem_setReg, reduceCtorEq, ite_false, h12, enc1920, s0, s4, s8, s12, s16, s20,
-    s24, s28, w0, w4, w8, w12, w16, w20, w24, w28]
+    s24, w0, w4, w8, w12, w16, w20, w24]
   refine ⟨he.upd hL rfl rfl rfl (fun r h₁ h₂ => by simp only [RegUpd.gpr_setReg, h₁, h₂, ite_false]) ?_,
     trivial, ?_, ?_⟩
   · repeat (first | exact Frame.refl _ _ | refine Frame.sv hL ?_ (by omega_arith) _)
   · simp (disch := decide) only [rd_dis (sv_sc0 hL).symm]; exact h0
-  · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+  · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
       simp (disch := decide) only [rd_off, Mem.readW_writeW_self32] <;>
       exact he.regs _ (by decide) (by decide)
 
 /-- `save3`: our return address into the save area. -/
 theorem save3_ok (hL : L.Ok) {t : State} (he : E L g m₀ t) (h12 : t.gpr .r12 = L.svb)
-    (h0 : t.mem.readW (State.addr L.scr) 32 = g .lr) (h8 : Saved8 L g t.mem) :
+    (h0 : t.mem.readW (State.addr L.scr) 32 = g .lr) (h8 : SavedR L g t.mem) :
     WP isa (.block save3) t fun t' => E L g m₀ t' ∧ Saved L g t'.mem := by
   obtain l20 := he.inArgs hL (k := 20) (by omega_arith)
   obtain a20 : t.mem.readW (State.addr (t.sp + BitVec.ofNat 32 20)) 32 = L.scr := by
@@ -626,9 +623,9 @@ theorem save3_ok (hL : L.Ok) {t : State} (he : E L g m₀ t) (h12 : t.gpr .r12 =
     RegUpd.gpr_setReg, reduceCtorEq, ite_false, h12, s32, w32]
   refine ⟨he.upd hL rfl rfl rfl (fun r h₁ h₂ => by simp only [RegUpd.gpr_setReg, h₂, ite_false])
     (Frame.sv hL (Frame.refl _ _) (by omega_arith) _), ?_⟩
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
     simp (disch := decide) only [rd_off, Mem.readW_writeW_self32]
-  exacts [h8.r4, h8.r5, h8.r6, h8.r7, h8.r8, h8.r9, h8.r10, h8.r11]
+  exacts [h8.r4, h8.r5, h8.r6, h8.r7, h8.r8, h8.r9, h8.r10]
 
 /-! ## The blocks between the calls -/
 
@@ -752,7 +749,7 @@ theorem pbk2Args_ok (hL : L.Ok) {t : State} (hc : Ctx L g m₀ t) :
   rcases hr with rfl | rfl | rfl | rfl <;> rfl
 
 theorem restore_ok (hL : L.Ok) {t : State} (hc : Ctx L g m₀ t) :
-    WP isa (.block restore) t fun t' => (∀ r ∈ preserved, t'.gpr r = g r) ∧ t'.sp = t.sp ∧
+    WP isa (.block restore) t fun t' => (∀ r ∈ preserved, r ≠ .r11 → t'.gpr r = g r) ∧ t'.sp = t.sp ∧
       t'.mem = t.mem := by
   obtain s0 := hL.svb_addr (k := 0) (by omega_arith)
   obtain s4 := hL.svb_addr (k := 4) (by omega_arith)
@@ -761,7 +758,6 @@ theorem restore_ok (hL : L.Ok) {t : State} (hc : Ctx L g m₀ t) :
   obtain s16 := hL.svb_addr (k := 16) (by omega_arith)
   obtain s20 := hL.svb_addr (k := 20) (by omega_arith)
   obtain s24 := hL.svb_addr (k := 24) (by omega_arith)
-  obtain s28 := hL.svb_addr (k := 28) (by omega_arith)
   obtain s32 := hL.svb_addr (k := 32) (by omega_arith)
   obtain i : ∀ k, k + 4 ≤ 36 → InRegions (t.rd ++ t.wr) (L.SVA + BitVec.ofNat 64 k) 4 := fun k hk =>
     ⟨L.SC, by rw [hc.rd, hc.wr]; simp, sv_con hL hk⟩
@@ -772,18 +768,17 @@ theorem restore_ok (hL : L.Ok) {t : State} (hc : Ctx L g m₀ t) :
   obtain i16 := i 16 (by omega_arith)
   obtain i20 := i 20 (by omega_arith)
   obtain i24 := i 24 (by omega_arith)
-  obtain i28 := i 28 (by omega_arith)
   obtain i32 := i 32 (by omega_arith)
   apply WP.of_runBlock
   simp only [restore, runBlock_cons, runStep_some, runBlock_nil, exec, State.load32, Op2.eval,
     Nat.reduceLT, Nat.reduceLeDiff, and_self, ite_true, Option.map_some, Option.some.injEq, exists_eq_left',
     RegUpd.rd_setReg, RegUpd.wr_setReg, RegUpd.mem_setReg, RegUpd.gpr_setReg, RegUpd.sp_setReg, reduceCtorEq,
-    ite_false, enc1920, hc.r6, hc.r7, s0, s4, s8, s12, s16, s20, s24, s28, s32, i0, i4, i8, i12, i16, i20,
-    i24, i28, i32, hc.saved.r4, hc.saved.r5, hc.saved.r6, hc.saved.r7, hc.saved.r8, hc.saved.r9,
-    hc.saved.r10, hc.saved.r11, hc.saved.lr]
-  refine ⟨fun r hr => ?_, trivial⟩
+    ite_false, enc1920, hc.r6, hc.r7, s0, s4, s8, s12, s16, s20, s24, s32, i0, i4, i8, i12, i16, i20,
+    i24, i32, hc.saved.r4, hc.saved.r5, hc.saved.r6, hc.saved.r7, hc.saved.r8, hc.saved.r9,
+    hc.saved.r10, hc.saved.lr]
+  refine ⟨fun r hr h11 => ?_, trivial⟩
   simp only [preserved, List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
+  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact absurd rfl h11 | rfl
 
 end
 
@@ -1707,8 +1702,9 @@ variable {pbk : Prog isa} (hv : Verified Arm.target pbk (Proof.Pbkdf2.Instance.p
 include hv hst
 
 /-- `vg_scrypt` meets `scryptArm` and the calling convention. -/
-theorem scrypt_ok {s : State} (h : Proof.Scrypt.scryptArm.pre s) :
+theorem scrypt_ok (hfp : noFp (scrypt name pbk) = true) {s : State} (h : Proof.Scrypt.scryptArm.pre s) :
     WP isa (scrypt name pbk) s fun s' => abiPreserved s s' ∧ Proof.Scrypt.scryptArm.post s s' := by
+  refine WP.of_fp hfp ?_
   have hL := lay_ok h
   refine WP.seq (WP.mono (save1_ok hL (entry_E h) rfl) fun t₁ ⟨e₁, _, r₁, w₁⟩ => ?_)
   refine WP.seq (WP.mono (save2_ok hL e₁ r₁ w₁) fun t₂ ⟨e₂, r₂, w₂, s₂⟩ => ?_)
@@ -1720,7 +1716,7 @@ theorem scrypt_ok {s : State} (h : Proof.Scrypt.scryptArm.pre s) :
   refine WP.seq (WP.mono (loop_ok hL i0) fun t₆ h₆ => ?_)
   refine WP.seq (WP.mono (pbk2Args_ok hL h₆.1) fun t₇ ⟨hc₇, hm₇, ha₇⟩ => ?_)
   refine WP.seq (WP.mono (step3_ok hv hst name hL h₆ hc₇ hm₇ ha₇) fun t₈ ⟨hc₈, hp⟩ => ?_)
-  refine WP.mono (restore_ok hL hc₈) fun t₉ ⟨hr₉, hsp₉, hm₉⟩ => ⟨⟨hr₉, hsp₉.trans hc₈.sp⟩, ?_⟩
+  refine WP.mono (restore_ok hL hc₈) fun t₉ ⟨hr₉, hsp₉, hm₉⟩ fp => ⟨⟨regs_fp hr₉ fp, hsp₉.trans hc₈.sp⟩, ?_⟩
   simp only [Proof.Scrypt.scryptArm, hm₉]
   exact body_post hL h1 hp
 
@@ -1955,7 +1951,7 @@ theorem Wfp.e {P : Pred} (h : ∀ L g m₀ t, P L g m₀ t → E L g m₀ t) : W
 abbrev P0 : Pred := fun L g m₀ t => E L g m₀ t ∧ t.gpr .lr = g .lr
 abbrev P1 : Pred := fun L g m₀ t => E L g m₀ t ∧ t.gpr .r12 = L.scr ∧ t.mem.readW (State.addr L.scr) 32 = g .lr
 abbrev P2 : Pred := fun L g m₀ t =>
-  E L g m₀ t ∧ t.gpr .r12 = L.svb ∧ t.mem.readW (State.addr L.scr) 32 = g .lr ∧ Saved8 L g t.mem
+  E L g m₀ t ∧ t.gpr .r12 = L.svb ∧ t.mem.readW (State.addr L.scr) 32 = g .lr ∧ SavedR L g t.mem
 abbrev P3 : Pred := fun L g m₀ t => E L g m₀ t ∧ Saved L g t.mem
 
 theorem save1_ct : RelCT isa (Two P0) (.block save1) (Two P1) :=
@@ -2170,10 +2166,10 @@ variable {pbk : Prog isa} (hv : Verified Arm.target pbk (Proof.Pbkdf2.Instance.p
 include hv hst
 
 /-- `vg_scrypt`, calling the implementation `pbk` of PBKDF2 named `name`. -/
-theorem scrypt_verified_of :
+theorem scrypt_verified_of (hfp : noFp (scrypt name pbk) = true := by lit_decide) :
     Verified Arm.target (scrypt name pbk) (Spec.Scrypt.scryptContract Arm.abi 40) :=
   Verified.of_correct (fun _ h => by
-    obtain ⟨t, s', he, hp⟩ := scrypt_ok hv hst name h
+    obtain ⟨t, s', he, hp⟩ := scrypt_ok hv hst name hfp h
     exact ⟨t, s', he, hp⟩) (scrypt_ct hv hst name) scrypt_implies
 
 end
