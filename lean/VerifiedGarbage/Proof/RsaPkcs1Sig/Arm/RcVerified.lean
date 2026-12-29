@@ -1299,6 +1299,7 @@ theorem code_ok (c : PdImpl) {s : State} (h' : (bodySpec c.name).pre s) :
   obtain hin := in_of_pre h
   obtain st := entered_state h
   obtain hsp : 56 + frameBytes ≤ s.sp.toNat := by simp only [stackBytes] at hs; omega_using [hs]
+  have := c.fp
   refine WP.mono (wrap_ok (by decide) (by omega_using [hsp]) (W := (ep s).lay.W)
     (Q := fun r m => Res (ep s) (entered frameBytes s) m r) (fun r hr => ?_)
     (WP.mono ((body_vp c (s.syms c.name)).wp _ _ ⟨st, (entered_ka hsp).trans h'.2, rfl⟩)

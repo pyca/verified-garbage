@@ -566,6 +566,9 @@ theorem code_ok (hc : MdHashTable.Arm.Coh mvs) (hcg : HashTable.Arm.Coh vs) (c :
   let P := epw (mvs := mvs) (vs := vs) s s w wg
   have hb := (tab_vq w.h P (tf_of hw hwg) w.shape w.mem c (s.syms c.name)).1 _ _
     ⟨st, (entered_ka hsp').trans h'.2, rfl⟩
+  obtain ⟨fm₁, fm₂, fm₃⟩ := MdHashTable.Arm.fnsOf_fp mvs
+  obtain ⟨fp₁, fp₂, fp₃⟩ := Proof.HashTable.Arm.fnsOf_fp vs
+  have := c.fp
   refine WP.mono (wrap_ok (by decide) (by omega_using [hsp']) (W := (P.lay w.h.D).W)
     (Q := fun r _ => Res w.h wg.g.G P (entered frameBytes s) r) (fun r hr => ?_)
     (WP.mono hb fun u hu => ⟨hu.1.2.frame, hu.2⟩)) fun t ⟨abi, res⟩ => ⟨abi, (?_ : (vspec mvs vs).post s t)⟩
@@ -1309,6 +1312,9 @@ theorem code_okP (hc : MdHashTable.Arm.Coh mvs) (hcg : HashTable.Arm.Coh vs) (v 
   let P := epwP (mvs := mvs) (vs := vs) s s w wg
   obtain hb := (tab_vpP w.h wg.g P (tf_ofP hw hwg) w.shape w.mem hP v (s.syms (Proof.Rsa.Arm.privNameP v))).wp _ _
     ⟨st, (entered_kaP hsp').trans h'.2, rfl⟩
+  obtain ⟨fm₁, fm₂, fm₃⟩ := MdHashTable.Arm.fnsOf_fp mvs
+  obtain ⟨fp₁, fp₂, fp₃⟩ := Proof.HashTable.Arm.fnsOf_fp vs
+  have := v.crtPFp; have := v.pdFp
   refine WP.mono (wrap_ok hF (by rw [Nat.add_comm]; exact hsp') (W := (P.lay w.h.D).W)
     (Q := fun r m => Res w.h wg.g.G P (entered frameBytes s) m r) (fun r hr => ?_)
     (WP.mono hb fun u hu => ⟨hu.1.1.2.frame, hu.1.2⟩)

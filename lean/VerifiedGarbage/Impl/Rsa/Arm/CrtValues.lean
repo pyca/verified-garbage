@@ -210,10 +210,10 @@ def valid (um : Bool := false) : Prog isa := seqs [
   loads, .block shapeCv, .ite .eq (midW um) (midD um),
   .block (ctx ++ [.ldr .r10 .r8 sDp, .ldr .r12 .r8 sDq]), stores]
 
-/-- `r4`–`r11` and `lr` restored. -/
+/-- `r4`–`r10` and `lr` restored; nothing writes `r11`. -/
 def restore : List Instr :=
   [.ldrSp .r12 40, .ldr .r4 .r12 20, .ldr .r5 .r12 24, .ldr .r6 .r12 28, .ldr .r7 .r12 32, .ldr .r8 .r12 36,
-   .ldr .r9 .r12 40, .ldr .r10 .r12 44, .ldr .r11 .r12 48, .ldr .lr .r12 52]
+   .ldr .r9 .r12 40, .ldr .r10 .r12 44, .ldr .lr .r12 52]
 
 /-- `vg_rsa_crt_values`; `um` its inverse's `umaal` variant. -/
 def code (um : Bool := false) : Prog isa := .seq (.block entry) (.seq (.ite .eq (valid um) fail) (.block restore))

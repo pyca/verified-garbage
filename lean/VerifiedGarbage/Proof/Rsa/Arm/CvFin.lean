@@ -112,7 +112,7 @@ theorem ldrSaved {s0 s : State} (h : Done s0 s) (p12 : s.gpr .r12 = cvB s0) {i :
   exact ⟨by rw [u.gpr]; exact e, u.other, u.mem, u.rd, u.wr, u.sp⟩
 
 theorem restore_ok {s0 s : State} (h : Done s0 s) :
-    WP isa (.block restore) s fun t => (∀ r ∈ preserved, t.gpr r = s0.gpr r) ∧ t.sp = s0.sp ∧
+    WP isa (.block restore) s fun t => (∀ r ∈ preserved, r ≠ .r11 → t.gpr r = s0.gpr r) ∧ t.sp = s0.sp ∧
       t.mem = s.mem ∧ t.gpr .r0 = s.gpr .r0 := by
   have pre := h.pre
   refine wp_ldrSp h.rA_mem (by rw [h.sp]; exact pre.sp48) (i := 10) (by decide) fun s1 u1 => ?_
@@ -137,29 +137,27 @@ theorem restore_ok {s0 s : State} (h : Done s0 s) :
   refine ldrSaved d7 (by rw [u7.other _ (by decide), q6]) (i := 6) (by decide) fun s8 u8 => ?_
   obtain d8 := d7.of_rest (u8.rest (ws := [.r10]) (by simp)) u8.mem
   obtain q8 : s8.gpr .r12 = cvB s0 := by rw [u8.other _ (by decide), u7.other _ (by decide), q6]
-  refine ldrSaved d8 q8 (i := 7) (by decide) fun s9 u9 => ?_
-  obtain d9 := d8.of_rest (u9.rest (ws := [.r11]) (by simp)) u9.mem
-  refine ldrSaved d9 (by rw [u9.other _ (by decide), q8]) (i := 8) (by decide) fun t u10 => WP.block_nil ?_
-  refine ⟨fun r hr => ?_, ?_, ?_, ?_⟩
+  refine ldrSaved d8 q8 (i := 8) (by decide) fun t u10 => WP.block_nil ?_
+  refine ⟨fun r hr ne => ?_, ?_, ?_, ?_⟩
   · simp only [preserved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · rw [u10.other _ (by decide), u9.other _ (by decide), u8.other _ (by decide), u7.other _ (by decide),
+    · rw [u10.other _ (by decide), u8.other _ (by decide), u7.other _ (by decide),
         u6.other _ (by decide), u5.other _ (by decide), u4.other _ (by decide), u3.other _ (by decide), u2.gpr]; rfl
-    · rw [u10.other _ (by decide), u9.other _ (by decide), u8.other _ (by decide), u7.other _ (by decide),
+    · rw [u10.other _ (by decide), u8.other _ (by decide), u7.other _ (by decide),
         u6.other _ (by decide), u5.other _ (by decide), u4.other _ (by decide), u3.gpr]; rfl
-    · rw [u10.other _ (by decide), u9.other _ (by decide), u8.other _ (by decide), u7.other _ (by decide),
+    · rw [u10.other _ (by decide), u8.other _ (by decide), u7.other _ (by decide),
         u6.other _ (by decide), u5.other _ (by decide), u4.gpr]; rfl
-    · rw [u10.other _ (by decide), u9.other _ (by decide), u8.other _ (by decide), u7.other _ (by decide),
+    · rw [u10.other _ (by decide), u8.other _ (by decide), u7.other _ (by decide),
         u6.other _ (by decide), u5.gpr]; rfl
-    · rw [u10.other _ (by decide), u9.other _ (by decide), u8.other _ (by decide), u7.other _ (by decide),
+    · rw [u10.other _ (by decide), u8.other _ (by decide), u7.other _ (by decide),
         u6.gpr]; rfl
-    · rw [u10.other _ (by decide), u9.other _ (by decide), u8.other _ (by decide), u7.gpr]; rfl
-    · rw [u10.other _ (by decide), u9.other _ (by decide), u8.gpr]; rfl
-    · rw [u10.other _ (by decide), u9.gpr]; rfl
+    · rw [u10.other _ (by decide), u8.other _ (by decide), u7.gpr]; rfl
+    · rw [u10.other _ (by decide), u8.gpr]; rfl
+    · exact absurd rfl ne
     · rw [u10.gpr]; rfl
-  · rw [u10.sp, d9.sp]
-  · rw [u10.mem, u9.mem, u8.mem, u7.mem, u6.mem, u5.mem, u4.mem, u3.mem, u2.mem, u1.mem]
-  · rw [u10.other _ (by decide), u9.other _ (by decide), u8.other _ (by decide), u7.other _ (by decide),
+  · rw [u10.sp, d8.sp]
+  · rw [u10.mem, u8.mem, u7.mem, u6.mem, u5.mem, u4.mem, u3.mem, u2.mem, u1.mem]
+  · rw [u10.other _ (by decide), u8.other _ (by decide), u7.other _ (by decide),
       u6.other _ (by decide), u5.other _ (by decide), u4.other _ (by decide), u3.other _ (by decide),
       u2.other _ (by decide), u1.other _ (by decide)]
 

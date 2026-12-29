@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 public import VerifiedGarbage.Impl.Rsa.Arm.PrivChecked
 public import VerifiedGarbage.Spec.Rsa.Contract
 public import VerifiedGarbage.Proof.Rsa.Contract
@@ -27,22 +28,27 @@ structure CrtImpl where
   code : Prog isa
   verified : Verified target code (Proof.Rsa.privateCrtContract abi 104)
   stack : FrameStack.armStack code ≤ 104
+  /-- The code, as every callee's below, does not write `r11`. -/
+  fp : noFp code = true
   /-- `vg_rsa_private_crt_precomputed`, of the same arithmetic. -/
   crtPName : String
   crtP : Prog isa
   crtPVerified : Verified target crtP (Proof.Rsa.privateCrtPrecomputedContract abi 104)
   crtPStack : FrameStack.armStack crtP ≤ 104
   crtPNoIcall : noIcall crtP = true
+  crtPFp : noFp crtP = true
   pcName : String
   pc : Prog isa
   pcVerified : Verified target pc (Spec.Rsa.publicPrecomputeContract abi 104)
   pcStack : FrameStack.armStack pc ≤ 104
   pcNoIcall : noIcall pc = true
+  pcFp : noFp pc = true
   pdName : String
   pd : Prog isa
   pdVerified : Verified target pd (Proof.Rsa.publicPrecomputedCheckedContract abi 104)
   pdStack : FrameStack.armStack pd ≤ 104
   pdNoIcall : noIcall pd = true
+  pdFp : noFp pd = true
   suffix : String
   features : List String
 

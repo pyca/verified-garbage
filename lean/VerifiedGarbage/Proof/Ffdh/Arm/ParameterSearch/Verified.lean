@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.Arm.CodeFp
 public import Init.Data.BitVec.BasicAux
 public import Init.Data.List.Basic
 public import VerifiedGarbage.Impl.Ffdh.Arm.ParameterSearch
@@ -596,7 +597,7 @@ namespace VG.Proof.Ffdh.Arm.ParameterSearch
 open VG VG.Arm VG.Proof.Mont VG.Proof.Bignum.Arm
 open VG.Proof.Ffdh.Arm.KeySearch (usedMem_frame usedMem_words)
 
-def finishRestoreSlots : List (Reg × Nat) := [(.r9, 4), (.r10, 8), (.r11, 12), (.lr, 20)]
+def finishRestoreSlots : List (Reg × Nat) := [(.r9, 4), (.r10, 8), (.lr, 20)]
 
 /-- The registers `finish` keeps are not the popped one, nor restored, nor written by its head. -/
 private theorem finish_kept_regs : ∀ r ∈ [Reg.r5, .r6, .r7, .r8],
@@ -616,7 +617,7 @@ theorem finish_ok {p : SearchParams} {original s : State} {result : Spec.Ffdh.Pa
     (h : FinishInput p original result s) :
     WP isa (.block VG.Impl.Ffdh.Arm.ParameterSearch.finish) s fun t =>
       ∀ m u, Frame [⟨State.addr (original.sp - BitVec.ofNat 32 24), 24⟩] t.mem m →
-        abiPreserved original { popped .r4 24 t with mem := m, unknowns := u } ∧
+        t.gpr .r11 = original.gpr .r11 → abiPreserved original { popped .r4 24 t with mem := m, unknowns := u } ∧
           ResultPost p result { popped .r4 24 t with mem := m, unknowns := u } := by
   change WP isa (.block ([VG.Impl.Ffdh.Arm.ParameterSearch.ldf .r1 6, VG.Impl.Ffdh.Arm.ParameterSearch.ldf .r2 4,
     VG.Impl.Ffdh.Arm.ParameterSearch.ldf .r0 13, .mov .r3 (.imm 0), .str .r2 .r1 0, .str .r3 .r1 4] ++
@@ -642,12 +643,12 @@ theorem finish_ok {p : SearchParams} {original s : State} {result : Spec.Ffdh.Pa
   refine WP.mono (restoreSlots_ok finishRestoreSlots u original.gpr (by decide) fit read
     (by intro e he
         simp only [finishRestoreSlots, List.mem_cons, List.not_mem_nil, or_false] at he
-        rcases he with rfl | rfl | rfl | rfl <;> dsimp only <;> decide)
+        rcases he with rfl | rfl | rfl <;> dsimp only <;> decide)
     (by intro e he
         apply saved e
         simp only [finishRestoreSlots, List.mem_cons, List.not_mem_nil, or_false] at he
-        rcases he with rfl | rfl | rfl | rfl <;> simp [savedSlots])) ?_
-  rintro t ⟨restored, memT, restT⟩ m₀ u₀ hfl
+        rcases he with rfl | rfl | rfl <;> simp [savedSlots])) ?_
+  rintro t ⟨restored, memT, restT⟩ m₀ u₀ hfl hfp
   have lost : Frame [⟨State.addr s.sp, 24⟩] u.mem m₀ := by rw [← memT, h.sp]; exact hfl
   have sep := h.buffers.stackSeparate
   have popped4 : (popped .r4 24 t).gpr .r4 = original.gpr .r4 := by
@@ -670,7 +671,7 @@ theorem finish_ok {p : SearchParams} {original s : State} {result : Spec.Ffdh.Pa
     · exact kept .r8 (by simp)
     · rw [popped_gpr (by decide : Reg.r9 ≠ .r4)]; exact restored (.r9, 4) (by simp [finishRestoreSlots])
     · rw [popped_gpr (by decide : Reg.r10 ≠ .r4)]; exact restored (.r10, 8) (by simp [finishRestoreSlots])
-    · rw [popped_gpr (by decide : Reg.r11 ≠ .r4)]; exact restored (.r11, 12) (by simp [finishRestoreSlots])
+    · rw [popped_gpr (by decide : Reg.r11 ≠ .r4)]; exact hfp
     · rw [popped_gpr (by decide : Reg.lr ≠ .r4)]; exact restored (.lr, 20) (by simp [finishRestoreSlots])
   · rw [popped_sp, restT.sp, rest.sp, h.sp, BitVec.sub_add_cancel]
   · rw [popped_gpr (by decide : Reg.r0 ≠ .r4)]
@@ -1567,10 +1568,13 @@ theorem function_ok (backend : VG.Proof.Ffdh.Arm.ParameterBackend)
     {p : SearchParams} {s : State} (h : FunctionInput p s) :
     WP isa (VG.Impl.Ffdh.Arm.ParameterSearch.code (.call backend.candidateName backend.candidate)) s
       fun t => abiPreserved s t ∧ ResultPost p (p.tail 0 p.attempts) t := by
+  refine WP.of_fp (by have := backend.fp; code_fp) ?_
   unfold VG.Impl.Ffdh.Arm.ParameterSearch.code
   refine WP.frame (by decide) (by change 24 ≤ s.sp.toNat; have := h.stackFits; omega_using [this]) (by decide) ?_
   rw [WP.seq_iff]
-  exact WP.mono (function_body backend h) fun _ input => finish_ok input
+  exact WP.mono (function_body backend h) fun _ input =>
+    WP.mono (finish_ok input) fun t h m u hfl hfp => h m u hfl (by
+      rwa [popped_gpr (by decide : Reg.r11 ≠ .r4)] at hfp)
 
 end VG.Proof.Ffdh.Arm.ParameterSearch
 

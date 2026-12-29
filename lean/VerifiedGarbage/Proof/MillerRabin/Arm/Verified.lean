@@ -111,9 +111,9 @@ theorem round_implies : roundContract.Implies
     exact ⟨by decide, by decide, by decide, Region.disjoint_of_le (by decide) (by decide) (by decide), by decide,
       sat_layout, sat_prepared⟩
 
-theorem round_correct (M : VG.Proof.Bignum.Arm.CallOp) (s : State) (h : roundContract.pre s) :
+theorem round_correct (M : VG.Proof.Bignum.Arm.CallOp) (hfp : noFp (code M.op) = true) (s : State) (h : roundContract.pre s) :
     ∃ tr t, Exec isa (code M.op) s tr t ∧ abiPreserved s t ∧ roundContract.post s t :=
-  round_ok M h
+  round_ok M hfp h
 
 theorem round_ct' (M : VG.Proof.Bignum.Arm.CallOp) : ConstantTime isa roundContract.pre roundContract.pub (code M.op) := by
   intro s t tr1 tr2 u v hs ht hp e1 e2
@@ -123,7 +123,8 @@ theorem round_ct' (M : VG.Proof.Bignum.Arm.CallOp) : ConstantTime isa roundContr
   exact (round_ct M s t tr1 tr2 u v ⟨hs, ht, sp, hP⟩ e1 e2).1
 
 /-- `vg_miller_rabin_round` against the contract its callers use. -/
-theorem round_verified_lite (M : VG.Proof.Bignum.Arm.CallOp) : Verified Arm.target (code M.op) roundContract :=
-  ⟨round_correct M, round_ct' M, round_implies.sat_left⟩
+theorem round_verified_lite (M : VG.Proof.Bignum.Arm.CallOp) (hfp : noFp (code M.op) = true) :
+    Verified Arm.target (code M.op) roundContract :=
+  ⟨round_correct M hfp, round_ct' M, round_implies.sat_left⟩
 
 end VG.Proof.MillerRabin.Arm

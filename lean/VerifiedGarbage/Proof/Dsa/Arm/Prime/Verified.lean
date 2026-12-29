@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 import VerifiedGarbage.Proof.Dsa.Arm.Prime.Stage
 public import VerifiedGarbage.Proof.Framework.Arm.StackRoom
 public import VerifiedGarbage.Proof.RsaKeyGen.Arm.TrialTable
@@ -1125,8 +1126,10 @@ section
 variable {bits : Nat} {s : State}
 
 /-- A call's result. -/
-theorem prime_ok (v : RoundImpl) (M : CallOp) (D : CallDbl) (h : CIn bits s) :
+theorem prime_ok (v : RoundImpl) (M : CallOp) (D : CallDbl)
+    (hfp : noFp (Impl.Dsa.Arm.ProbablePrime.code v.name v.code M.op D.dbl) = true) (h : CIn bits s) :
     WP isa (Impl.Dsa.Arm.ProbablePrime.code v.name v.code M.op D.dbl) s fun t => abiPreserved s t ∧ CPost bits s t := by
+  refine WP.of_fp hfp ?_
   have hb := h.sized
   have spLo := h.spLo; have spHi := h.spHi
   unfold Impl.Dsa.Arm.ProbablePrime.code
@@ -1174,7 +1177,7 @@ theorem prime_ok (v : RoundImpl) (M : CallOp) (D : CallDbl) (h : CIn bits s) :
   have usedL : Spec.Rsa.wordsAt m₂ (State.addr (stackArg s 0)) 1 = Spec.Rsa.wordsAt t'.mem (State.addr (stackArg s 0)) 1 :=
     Proof.Rsa.wordsAt_frame lostF (by decide) fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact h.FU.symm
-  refine ⟨⟨fun r hr => ?_, ?_⟩, ?_, ?_, fun b rst hr => ?_⟩
+  refine fun hfp => ⟨⟨fun r hr => ?_, ?_⟩, ?_, ?_, fun b rst hr => ?_⟩
   · have ne : r ≠ .r12 := by intro he; subst r; simp [preserved] at hr
     show (popped .r12 56 t').gpr r = _
     rw [popped_gpr ne]
@@ -1187,7 +1190,7 @@ theorem prime_ok (v : RoundImpl) (M : CallOp) (D : CallDbl) (h : CIn bits s) :
     · exact (restored (.r8, 32) (by simp [pcCalleeSaved])).trans (rest.gpr _ (by decide))
     · exact (restored (.r9, 36) (by simp [pcCalleeSaved])).trans (rest.gpr _ (by decide))
     · exact (restored (.r10, 40) (by simp [pcCalleeSaved])).trans (rest.gpr _ (by decide))
-    · exact (restored (.r11, 44) (by simp [pcCalleeSaved])).trans (rest.gpr _ (by decide))
+    · exact hfp
     · exact (restored (.lr, 52) (by simp [pcCalleeSaved])).trans (rest.gpr _ (by decide))
   · show t'.sp + BitVec.ofNat 32 56 + BitVec.ofNat 32 32 = s.sp
     rw [restT.sp, State.withRegions_sp, wsp]
@@ -1358,10 +1361,11 @@ open VG.Impl.Dsa.Arm.ProbablePrime (code layout keyOff keyWords)
 open VG.Proof.MillerRabin.Arm (RoundImpl)
 open VG.Proof.Bignum.Arm (CallOp CallDbl)
 
-theorem prime_contract_correct (v : RoundImpl) (M : CallOp) (D : CallDbl) (s : State) (h : primeK.pre s) :
+theorem prime_contract_correct (v : RoundImpl) (M : CallOp) (D : CallDbl)
+    (hfp : noFp (Impl.Dsa.Arm.ProbablePrime.code v.name v.code M.op D.dbl) = true) (s : State) (h : primeK.pre s) :
     ∃ tr t, Exec isa (code v.name v.code M.op D.dbl) s tr t ∧ abiPreserved s t ∧ primeK.post s t := by
   have hc := cin_of_pre s h
-  obtain ⟨tr, t, run, preserved, r0, keeps, used⟩ := prime_ok v M D hc
+  obtain ⟨tr, t, run, preserved, r0, keeps, used⟩ := prime_ok v M D hfp hc
   refine ⟨tr, t, run, preserved, ?_⟩
   sig_post [Proof.Dsa.ProbablePrime.sizedContract, Proof.Dsa.ProbablePrime.sizedSig, abi, argRegs, reduceClassify,
     Loc.val, State.addr]
@@ -1435,7 +1439,9 @@ theorem prime_contract_sat : ∃ s, primeK.pre s := by
       rintro r rfl
       exact Region.disjoint_of_sep (by decide)
 
-theorem prime_verified (v : RoundImpl) (M : CallOp) (D : CallDbl) : Verified target (code v.name v.code M.op D.dbl) primeK :=
-  ⟨prime_contract_correct v M D, prime_contract_ct v M D, prime_contract_sat⟩
+theorem prime_verified (v : RoundImpl) (M : CallOp) (D : CallDbl)
+    (hfp : noFp (Impl.Dsa.Arm.ProbablePrime.code v.name v.code M.op D.dbl) = true) :
+    Verified target (code v.name v.code M.op D.dbl) primeK :=
+  ⟨prime_contract_correct v M D hfp, prime_contract_ct v M D, prime_contract_sat⟩
 
 end VG.Proof.Dsa.Arm.Prime

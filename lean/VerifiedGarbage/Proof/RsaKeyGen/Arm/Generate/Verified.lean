@@ -978,7 +978,7 @@ theorem finish_ct : RelCT isa (Two DoneCT) (.block finish) fun _ _ => True := by
   refine RelCT.block_append (RelCT.seq (VG.Proof.Bignum.Arm.relCT_keep_sp
     (leaf_ct (fun q s ⟨_, _, hd⟩ => hd.1.regsOf) (by taint_decide)) fun _ _ ⟨_, _, _, sp⟩ => sp) ?_)
   exact (VG.Proof.Bignum.Arm.stackLoads_ct [(.r5, 4), (.r6, 8), (.r7, 12), (.r8, 16), (.r9, 20),
-    (.r10, 24), (.r11, 28), (.lr, 36)]).mono (fun _ _ h => h) fun _ _ _ => trivial
+    (.r10, 24), (.lr, 36)]).mono (fun _ _ h => h) fun _ _ _ => trivial
 
 theorem body_ct (sname : String) (c : Search.Cand) (name : String) {kc : Prog isa}
     (hv : Verified target kc (Proof.RsaKeyGen.keyContract abi 56)) (hks : FrameStack.armStack kc ≤ 56) :
@@ -1084,6 +1084,10 @@ open VG.Impl.RsaKeyGen.Arm.Generate
 theorem key_stack (um : Bool) : FrameStack.armStack (Impl.RsaKeyGen.Arm.Key.code um) ≤ 56 := by
   cases um <;> decide +kernel
 
+/-- Nor does the key's code write `r11`. -/
+theorem key_fp (um : Bool) : noFp (Impl.RsaKeyGen.Arm.Key.code um) = true := by
+  cases um <;> lit_decide
+
 /-- The controller, calling the prime search over the round `v` and the key,
 both calling `inverse`'s `umaal` variant where `um`. -/
 abbrev genCode [VG.Proof.Rsa.Arm.Keys.InvLaw] (v : RoundImpl) (um : Bool) : Prog isa :=
@@ -1092,7 +1096,7 @@ abbrev genCode [VG.Proof.Rsa.Arm.Keys.InvLaw] (v : RoundImpl) (um : Bool) : Prog
 
 theorem gen_correct [VG.Proof.Rsa.Arm.Keys.InvLaw] (v : RoundImpl) (um : Bool) (s : State) (h : genContract.pre s) :
     ∃ tr t, Exec isa (genCode v um) s tr t ∧ abiPreserved s t ∧ genContract.post s t := by
-  obtain ⟨tr, t, he, hp, ha⟩ := gen_correct_ok _ (Search.Cand.ofRound v um) _ Key.key_verified (key_stack um) h
+  obtain ⟨tr, t, he, hp, ha⟩ := gen_correct_ok _ (Search.Cand.ofRound v um) _ Key.key_verified (key_stack um) (key_fp um) h
   exact ⟨tr, t, he, ha, hp⟩
 
 /-- The controller, given the inverse's law (`InvLaw`, whose instance the

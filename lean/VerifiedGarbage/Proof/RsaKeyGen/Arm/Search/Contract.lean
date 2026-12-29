@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 public import VerifiedGarbage.Proof.EntropyRequest
 public import VerifiedGarbage.Proof.Framework.Arm.CallF
 public import VerifiedGarbage.Proof.RsaKeyGen.SearchContract
@@ -36,6 +37,7 @@ structure Cand where
   code : Prog isa
   verified : Verified target code (Proof.RsaKeyGen.candidateContract (abi.withConsts trialConsts) 160)
   stack : FrameStack.armStack code ≤ 160
+  fp : noFp code = true
 
 /-- The candidate, as the search calls it. -/
 abbrev Cand.call (c : Cand) : Prog isa := .call c.name c.code

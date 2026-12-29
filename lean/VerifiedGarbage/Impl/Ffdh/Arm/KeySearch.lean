@@ -93,7 +93,7 @@ def iterationFor (cached : Bool) (attempt : Prog isa) : Prog isa := .seq (.block
 
 def finish : List Instr := [
   ldf .r1 15, ldf .r2 11, ldf .r0 14, .mov .r3 (.imm 0), .str .r2 .r1 0, .str .r3 .r1 4,
-  .ldrSp .r9 4, .ldrSp .r10 8, .ldrSp .r11 12, .ldrSp .lr 20]
+  .ldrSp .r9 4, .ldrSp .r10 8, .ldrSp .lr 20]
 
 def codeFor (cached : Bool) (attempt : Prog isa) : Prog isa :=
   .frame (.push [.r4, .r9, .r10, .r11, .r12, .lr])

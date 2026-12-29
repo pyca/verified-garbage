@@ -1,5 +1,7 @@
 module
 
+import VerifiedGarbage.Proof.Framework.Arm.CodeFp
+import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 public import VerifiedGarbage.Proof.Rsa.Arm.PrivBody
 public import VerifiedGarbage.Proof.Rsa.Arm.PrivFnInput
 public import VerifiedGarbage.Proof.Rsa.Arm.PrivStages
@@ -66,13 +68,15 @@ namespace VG.Proof.Rsa.Arm
 open VG VG.Arm VG.Impl.Rsa.Arm.PrivChecked VG.Proof.Bignum.Arm VG.Proof.Mont
 
 theorem codeWith_ok (s : State) {g : PrivGeometry} {bs : Fin 8 → List Byte} {Q : State → Prop}
-    {b : Prog isa}
+    {b : Prog isa} (hfp : noFp b = true)
     (hb : ∀ s, PrivContext g bs s → s.gpr .r0 = g.output → s.gpr .r2 = g.sources 0 →
       s.gpr .r3 = BitVec.ofNat 32 g.length → Q s → WP isa b s (BodyPost g bs s))
     (h : PrivFnInput g bs s) (q : Q (entered s)) :
     WP isa (codeWith b) s fun t => abiPreserved s t ∧
       Spec.Rsa.writtenOutcome t.mem (State.addr g.output) g.length (t.gpr .r0)
         (Spec.Rsa.privateChecked (bs 0) (bs 1) (bs 2) (bs 3) (bs 4) (bs 5) (bs 6) (bs 7)) := by
+  refine WP.of_fp (show noFp (codeWith b) = true from
+    noFp_frame rfl (noFp_seq (noFp_frame rfl hfp rfl) (by decide)) rfl) ?_
   have stackFit : 56 ≤ s.sp.toNat := by have := h.stackFit; simp only [stackBytes] at this; omega_using [this]
   have allocation : frameBytes ≤ (pcPushed s).sp.toNat := by
     change frameBytes ≤ (s.sp - BitVec.ofNat 32 56).toNat
@@ -126,7 +130,7 @@ theorem codeWith_ok (s : State) {g : PrivGeometry} {bs : Fin 8 → List Byte} {Q
         simp only [List.mem_singleton] at hr; subst r
         exact (h.context.valid.stackOutput.sub_left h.context.valid.innerSub).symm)
   have ret : t.gpr .r0 = u.gpr .r0 := restT.gpr .r0 (by simp [pcCalleeSaved])
-  refine ⟨⟨?_, ?_⟩, ?_⟩
+  refine fun hfp => ⟨⟨?_, ?_⟩, ?_⟩
   · intro r hr
     have ne : r ≠ .r12 := by intro he; subst r; simp [preserved] at hr
     rw [popped_gpr ne]
@@ -139,7 +143,7 @@ theorem codeWith_ok (s : State) {g : PrivGeometry} {bs : Fin 8 → List Byte} {Q
     · exact restored (.r8, 32) (by simp [pcCalleeSaved])
     · exact restored (.r9, 36) (by simp [pcCalleeSaved])
     · exact restored (.r10, 40) (by simp [pcCalleeSaved])
-    · exact restored (.r11, 44) (by simp [pcCalleeSaved])
+    · exact hfp
     · exact restored (.lr, 52) (by simp [pcCalleeSaved])
   · rw [popped_sp, restT.sp, spU]
     exact BitVec.sub_add_cancel _ _
@@ -149,10 +153,14 @@ theorem codeWith_ok (s : State) {g : PrivGeometry} {bs : Fin 8 → List Byte} {Q
     cases Spec.Rsa.privateChecked (bs 0) (bs 1) (bs 2) (bs 3) (bs 4) (bs 5) (bs 6) (bs 7) <;>
       simp only [Spec.Rsa.writtenOutcome, outEq] <;> exact id
 
+/-- The body does not write `r11`: none of its callees does. -/
+theorem privateBody_fp (v : CrtImpl) : noFp (body v.name v.code v.pcName v.pc v.pdName v.pd) = true := by
+  have := v.fp; have := v.pcFp; have := v.pdFp; code_fp
+
 theorem privateFn_ok (v : CrtImpl) (s : State) {g : PrivGeometry} {bs : Fin 8 → List Byte}
     (h : PrivFnInput g bs s) :
     WP isa (privCode v) s fun t => abiPreserved s t ∧
       Spec.Rsa.writtenOutcome t.mem (State.addr g.output) g.length (t.gpr .r0)
         (Spec.Rsa.privateChecked (bs 0) (bs 1) (bs 2) (bs 3) (bs 4) (bs 5) (bs 6) (bs 7)) :=
-  codeWith_ok (Q := fun _ => True) s (fun s h o m c _ => privateBody_ok v s h o m c) h trivial
+  codeWith_ok (Q := fun _ => True) s (privateBody_fp v) (fun s h o m c _ => privateBody_ok v s h o m c) h trivial
 end VG.Proof.Rsa.Arm

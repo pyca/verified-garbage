@@ -831,6 +831,8 @@ theorem code_ok (hc : Coh vs) (c : PdImpl) {s : State} (h' : (bodySpec (vs := vs
   have hin := st.1.1
   obtain hsp := spec_sp hs
   obtain hsp' : 56 + frameBytes ≤ s.sp.toNat := by simp only [stackBytes] at hsp; omega_using [hsp]
+  obtain ⟨fp₁, fp₂, fp₃⟩ := Proof.HashTable.Arm.fnsOf_fp vs
+  have := c.fp
   refine WP.mono (wrap_ok (by decide) (by omega_using [hsp']) (W := ((epw (vs := vs) s s w w₁).lay w₁.g.H.D).W)
     (Q := fun r m => Res w₁.g w.g (epw (vs := vs) s s w w₁) (entered frameBytes s) m r) (fun r hr => ?_)
     (WP.mono ((body_vp w₁.g (epw (vs := vs) s s w w₁) w.g (fun _ x => x) (fun _ x => x) (fne_of hw) c

@@ -686,6 +686,7 @@ theorem fn_ok (backend : MontBackend) (s : State) {p : Inputs} {xb : List Byte} 
     WP isa (VG.Impl.Ffdh.Arm.SharedDerive.code (VG.Impl.Bignum.Arm.MontCall.op backend.name backend.mul) (VG.Impl.Bignum.Arm.WindowCall.call backend.name backend.mul) backend.dbl) s
       fun t => abiPreserved s t ∧ (Spec.Rsa.modulusValid p.P p.k = true → result p xb t) := by
   unfold VG.Impl.Ffdh.Arm.SharedDerive.code
+  have := backend.mulFp; have := backend.dblFp
   refine framed_of_separate _ s h.stackFits (SharedExchange.writes p (entered s))
     (fun m status => Spec.Rsa.modulusValid p.P p.k = true → status = SharedDerive.status p xb ∧
       Spec.Rsa.bytesAt m (State.addr p.output) p.k =

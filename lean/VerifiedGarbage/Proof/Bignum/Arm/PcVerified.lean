@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 public import VerifiedGarbage.Proof.Bignum.Arm.PcValid
 public import VerifiedGarbage.Proof.Framework.Arm.Contract
 public import VerifiedGarbage.Proof.Bignum.Arm.PcInput
@@ -165,11 +166,13 @@ open VG VG.Arm VG.Impl.Bignum.Arm VG.Proof.Mont
 
 theorem pcFn_ok (s : State) {base dst src : BitVec 32} {len k : Nat}
     (h : PcFnInput base dst src len k s)
-    (kernel : PublicPrecomputeKernel := baselinePublicPrecomputeKernel) : WP isa (PcFn.codeWith kernel.code) s fun t => abiPreserved s t ∧
+    (kernel : PublicPrecomputeKernel := baselinePublicPrecomputeKernel)
+    (hfp : noFp (PcFn.codeWith kernel.code) = true) : WP isa (PcFn.codeWith kernel.code) s fun t => abiPreserved s t ∧
       (match Spec.Rsa.publicPrecompute (Spec.Rsa.bytesAt s.mem (State.addr src) k) with
       | some words => t.gpr .r0 = 1 ∧ Spec.Rsa.wordsAt t.mem (State.addr dst) (2 * Spec.Rsa.modulusWords k) = words
       | none => t.gpr .r0 = 0 ∧ Spec.Rsa.wordsAt t.mem (State.addr dst) (2 * Spec.Rsa.modulusWords k) =
           List.replicate (2 * Spec.Rsa.modulusWords k) 0) := by
+  refine WP.of_fp hfp ?_
   unfold PcFn.codeWith
   refine WP.frame (by decide) h.stackFit (by decide) ?_
   rw [WP.seq_iff]
@@ -219,7 +222,7 @@ theorem pcFn_ok (s : State) {base dst src : BitVec 32} {len k : Nat}
     rw [Offset.add_add]
     exact lost_byte hfl (R := ⟨State.addr dst, 16 * Spec.Rsa.modulusWords k⟩) h.stackOutput.symm
       (by change 8 * i + j < 16 * Spec.Rsa.modulusWords k; omega_using [hi, hj])
-  refine ⟨⟨?_, ?_⟩, ?_⟩
+  refine fun hfp => ⟨⟨?_, ?_⟩, ?_⟩
   · intro r hr
     have ne : r ≠ .r12 := by intro he; subst r; simp [preserved] at hr
     rw [popped_gpr ne]
@@ -232,7 +235,7 @@ theorem pcFn_ok (s : State) {base dst src : BitVec 32} {len k : Nat}
     · exact restored (.r8, 32) (by decide)
     · exact restored (.r9, 36) (by decide)
     · exact restored (.r10, 40) (by decide)
-    · exact restored (.r11, 44) (by decide)
+    · exact hfp
     · exact restored (.lr, 52) (by decide)
   · rw [popped_sp, restT.sp, spV]
     exact BitVec.sub_add_cancel _ _
@@ -515,9 +518,10 @@ theorem pc_contract_pre (s : State) (h : (Spec.Rsa.publicPrecomputeContract abi 
   · rw [frame104]; simpa only [State.addr, Nat.mul_comm] using stackWs
 
 theorem pc_contract_correct (s : State) (h : (Spec.Rsa.publicPrecomputeContract abi 104).pre s)
-    (kernel : PublicPrecomputeKernel := baselinePublicPrecomputeKernel) : ∃ tr t, Exec isa (PcFn.codeWith kernel.code) s tr t ∧ abiPreserved s t ∧
+    (kernel : PublicPrecomputeKernel := baselinePublicPrecomputeKernel)
+    (hfp : noFp (PcFn.codeWith kernel.code) = true) : ∃ tr t, Exec isa (PcFn.codeWith kernel.code) s tr t ∧ abiPreserved s t ∧
       (Spec.Rsa.publicPrecomputeContract abi 104).post s t := by
-  obtain ⟨tr, t, run, preserved, post⟩ := pcFn_ok (kernel := kernel) s (pc_contract_pre s h)
+  obtain ⟨tr, t, run, preserved, post⟩ := pcFn_ok (kernel := kernel) (hfp := hfp) s (pc_contract_pre s h)
   refine ⟨tr, t, run, preserved, ?_⟩
   sig_post [Spec.Rsa.publicPrecomputeContract, Spec.Rsa.publicPrecomputeSig, abi, argRegs, reduceClassify, Loc.val, State.addr]
   sig_pre [Spec.Rsa.publicPrecomputeContract, Spec.Rsa.publicPrecomputeSig, abi, argRegs, reduceClassify, Loc.val, State.addr] at h
@@ -573,7 +577,8 @@ theorem pc_contract_sat : ∃ s, (Spec.Rsa.publicPrecomputeContract abi 104).pre
       Spec.Rsa.precomputedWords, Spec.Rsa.modulusWords, Spec.Rsa.scratchWords] using pcSatState
 
 theorem precompute_verified
-    (kernel : PublicPrecomputeKernel := baselinePublicPrecomputeKernel) : Verified target (PcFn.codeWith kernel.code) (Spec.Rsa.publicPrecomputeContract abi 104) :=
-  ⟨pc_contract_correct (kernel := kernel), pc_contract_ct (kernel := kernel), pc_contract_sat⟩
+    (kernel : PublicPrecomputeKernel := baselinePublicPrecomputeKernel)
+    (hfp : noFp (PcFn.codeWith kernel.code) = true) : Verified target (PcFn.codeWith kernel.code) (Spec.Rsa.publicPrecomputeContract abi 104) :=
+  ⟨pc_contract_correct (kernel := kernel) (hfp := hfp), pc_contract_ct (kernel := kernel), pc_contract_sat⟩
 
 end VG.Proof.Bignum.Arm

@@ -244,7 +244,6 @@ ldr r7, [sp, #28]
 ldr r8, [sp, #32]
 ldr r9, [sp, #36]
 ldr r10, [sp, #40]
-ldr r11, [sp, #44]
 ldr lr, [sp, #52]
 ldr r12, [sp], #56
 sub sp, sp, #3824
@@ -500,7 +499,6 @@ ldr r7, [sp, #28]
 ldr r8, [sp, #32]
 ldr r9, [sp, #36]
 ldr r10, [sp, #40]
-ldr r11, [sp, #44]
 ldr lr, [sp, #52]
 ldr r12, [sp], #56
 sub sp, sp, #2368
@@ -770,7 +768,6 @@ ldr r7, [sp, #28]
 ldr r8, [sp, #32]
 ldr r9, [sp, #36]
 ldr r10, [sp, #40]
-ldr r11, [sp, #44]
 ldr lr, [sp, #52]
 ldr r12, [sp], #56
 sub sp, sp, #3824
@@ -1020,7 +1017,6 @@ ldr r7, [sp, #28]
 ldr r8, [sp, #32]
 ldr r9, [sp, #36]
 ldr r10, [sp, #40]
-ldr r11, [sp, #44]
 ldr lr, [sp, #52]
 ldr r12, [sp], #56
 sub sp, sp, #2368

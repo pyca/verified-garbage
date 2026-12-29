@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 public import VerifiedGarbage.Impl.Bignum.Arm.MontCallFios2
 import VerifiedGarbage.Proof.Bignum.Arm.MontPipelineFnBody
 import VerifiedGarbage.Proof.Bignum.Arm.MontPipelineCTFnBody
@@ -164,6 +165,29 @@ theorem noIcall_substLocal {a b : Prog isa} (hb : VG.Arm.noIcall b = true) (c : 
     · exact hb
     · simp only [VG.Arm.noIcall, ih hc]
 
+/-- Substituting code that does not write `r11` keeps code that does not
+write it so. -/
+theorem noFp_substLocal {a b : Prog isa} (hb : noFp b = true) (c : Prog isa) (hc : noFp c = true) :
+    noFp (Code.substLocal a b c) = true := by
+  induction c with
+  | block _ => simp only [Code.substLocal]; split <;> with_reducible assumption
+  | seq x y ihx ihy | ite _ x y ihx ihy =>
+    simp only [noFp, Code.all, Bool.and_eq_true] at hc
+    simp only [Code.substLocal]; split
+    · exact hb
+    · first | exact noFp_seq (ihx hc.1) (ihy hc.2) | exact noFp_ite (ihx hc.1) (ihy hc.2)
+  | loop x _ ih =>
+    simp only [Code.substLocal]; split
+    · exact hb
+    · exact noFp_loop (ih hc)
+  | call _ _ _ => exact hc
+  | icall => exact hc
+  | frame _ x _ ih =>
+    simp only [noFp, Code.all, Bool.and_eq_true, Bool.not_eq_true'] at hc
+    simp only [Code.substLocal]; split
+    · exact hb
+    · exact noFp_frame hc.1.1 (ih hc.1.2) hc.2
+
 /-- Any verified call-free, frame-free row replacement supplies a caller decorator. -/
 def rowCaller (replacement : Prog isa) (sim : Sim row replacement)
     (stack : FrameStack.armStack replacement = 0) (calls : replacement.calls = []) : CallerTransform where
@@ -243,6 +267,10 @@ theorem umaalArithmeticCaller_ok (c : Prog isa) (n : Nat) (h : VG.Arm.Scrub.Code
   ⟨Nat.le_trans (umaalArithmeticCaller.stack_le c) h.1,
     noIcall_substLocal downRowU_noIcall _ (noIcall_substLocal rowU_noIcall c h.2)⟩
 
+/-- The UMAAL rows do not write `r11` either. -/
+theorem umaalArithmeticCaller_fp (c : Prog isa) (h : noFp c = true) : noFp (umaalArithmeticCaller.code c) = true :=
+  noFp_substLocal (by lit_decide) _ (noFp_substLocal (by lit_decide) c h)
+
 end VG.Proof.Bignum.Arm
 
 end
@@ -272,6 +300,7 @@ theorem montCallFios2_law
     exact MontPipeline.fnBody_ct Fios2.round law ctLaw ho ha hb fit
       s t tr1 tr2 u v ⟨h.1.input, h.2.1.input⟩ e1 e2
   stack := rfl
+  fp := by lit_decide
 
 def montCallFios2_backend
     (law : MontPipeline.LoopLaw Fios2.round)
@@ -284,6 +313,8 @@ def montCallFios2_backend
   caller := umaalArithmeticCaller
   mulOk := by lit_decide
   callerOk := umaalArithmeticCaller_ok
+  mulFp := by lit_decide
+  callerFp := umaalArithmeticCaller_fp
   suffix := "_umaal"
   features := ["umaal"]
 

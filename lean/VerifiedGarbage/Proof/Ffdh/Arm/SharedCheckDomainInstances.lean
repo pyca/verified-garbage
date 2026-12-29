@@ -623,6 +623,7 @@ theorem fn_ok (backend : MontBackend) (s : State) {p : Inputs} (h : Input p s) :
     WP isa (VG.Impl.Ffdh.Arm.SharedCheckDomain.code (mop backend) (wcall backend) backend.dbl) s fun t =>
       abiPreserved s t ∧ t.gpr .r0 = checkedDomainFlag p := by
   unfold VG.Impl.Ffdh.Arm.SharedCheckDomain.code
+  have := backend.mulFp; have := backend.dblFp
   refine framed_of_separate _ s h.stackFits (sharedPublicBodyWrites p (entered s))
     (fun _ status => status = checkedDomainFlag p) h.sharedSaved ?_
   refine WP.mono (entered_ok backend (entered s) h.args h.calls h.domain h.domainLength

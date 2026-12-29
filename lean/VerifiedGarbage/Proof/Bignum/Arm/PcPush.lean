@@ -21,7 +21,7 @@ def pcAllSaved : List (Reg × Nat) :=
   [(.r0, 0), (.r1, 4), (.r2, 8), (.r3, 12), (.r4, 16), (.r5, 20), (.r6, 24),
    (.r7, 28), (.r8, 32), (.r9, 36), (.r10, 40), (.r11, 44), (.r12, 48), (.lr, 52)]
 def pcCalleeSaved : List (Reg × Nat) :=
-  [(.r4, 16), (.r5, 20), (.r6, 24), (.r7, 28), (.r8, 32), (.r9, 36), (.r10, 40), (.r11, 44), (.lr, 52)]
+  [(.r4, 16), (.r5, 20), (.r6, 24), (.r7, 28), (.r8, 32), (.r9, 36), (.r10, 40), (.lr, 52)]
 abbrev pcPushed (s : State) : State :=
   pushed [.r0, .r1, .r2, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12, .lr] s
 
@@ -50,7 +50,7 @@ theorem pc_push_callee_saved (s : State) (fit : 56 ≤ s.sp.toNat) :
   intro p hp
   apply pc_push_saved s fit p
   simp only [pcCalleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp [pcAllSaved]
+  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp [pcAllSaved]
 
 theorem pc_restore_ok (s : State) (g : Reg → BitVec 32)
     (fit : s.sp.toNat + 56 ≤ 2 ^ 32)
@@ -61,6 +61,6 @@ theorem pc_restore_ok (s : State) (g : Reg → BitVec 32)
       VG.Proof.X25519.Arm.Rest (pcCalleeSaved.map Prod.fst) s t :=
   restoreSlots_ok pcCalleeSaved s g (by decide) fit read
     (by intro p hp; simp only [pcCalleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hp
-        rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide) saved
+        rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide) saved
 
 end VG.Proof.Bignum.Arm

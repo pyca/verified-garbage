@@ -32,11 +32,16 @@ theorem roundOk (b : MontBackend) :
   b.callerOk _ _ ((show FillB _ (Impl.MillerRabin.Arm.code (MontCall.op b.name b.mul)) by
     have := b.mulOk; fill_holes).codeOk roundStub)
 
+theorem roundFp (b : MontBackend) : noFp (Impl.MillerRabin.Arm.code (MontCall.op b.name b.mul)) = true :=
+  (show FillF _ (Impl.MillerRabin.Arm.code (MontCall.op b.name b.mul)) by have := b.mulFp; fill_holes).noFp
+    (show noFp (Impl.MillerRabin.Arm.code (MontCall.op "" (holeStub 40))) = true by lit_decide)
+
 def variant (b : MontBackend) : RoundImpl where
   code := b.caller.code (Impl.MillerRabin.Arm.code (MontCall.op b.name b.mul))
-  verified := b.caller.verified (round_verified_lite b.callOp)
+  verified := b.caller.verified (round_verified_lite b.callOp (roundFp b))
   stack := (roundOk b).1
   icallFree := (roundOk b).2
+  fp := b.callerFp _ (roundFp b)
   mont := b
   suffix := b.suffix
   features := b.features

@@ -212,10 +212,10 @@ def ret : List Instr := [.ldr .r0 .r8 sMask]
 /-- 0 returned. -/
 def ret0 : List Instr := [.mov .r0 (.imm 0)]
 
-/-- `r4`–`r11` and `lr` restored, the working space at the stack offset `oS`. -/
+/-- `r4`–`r10` and `lr` restored (nothing writes `r11`), the working space at the stack offset `oS`. -/
 def restore (oS : Nat) : List Instr :=
   [.ldrSp .r12 oS, .ldr .r4 .r12 20, .ldr .r5 .r12 24, .ldr .r6 .r12 28, .ldr .r7 .r12 32,
-   .ldr .r8 .r12 36, .ldr .r9 .r12 40, .ldr .r10 .r12 44, .ldr .r11 .r12 48, .ldr .lr .r12 52]
+   .ldr .r8 .r12 36, .ldr .r9 .r12 40, .ldr .r10 .r12 44, .ldr .lr .r12 52]
 
 /-- A function: the entry, the checks `body` if `n` and `e` are valid, the exit. -/
 def fn (oS : Nat) (args : List (Nat × Nat)) (body : Prog isa) : Prog isa := seqs [

@@ -700,7 +700,6 @@ vg_ffdh_generate_key_precompute_umaal:
 	ldr r8, [sp, #32]
 	ldr r9, [sp, #36]
 	ldr r10, [sp, #40]
-	ldr r11, [sp, #44]
 	ldr lr, [sp, #52]
 	ldr r12, [sp], #56
 	sub sp, sp, #176
@@ -985,7 +984,6 @@ vg_ffdh_generate_key_search_cached_umaal:
 	str r3, [r1, #4]
 	ldr r9, [sp, #4]
 	ldr r10, [sp, #8]
-	ldr r11, [sp, #12]
 	ldr lr, [sp, #20]
 	ldr r4, [sp], #24
 	sub sp, sp, #240
@@ -1717,7 +1715,6 @@ vg_ffdh_generate_key_precompute:
 	ldr r8, [sp, #32]
 	ldr r9, [sp, #36]
 	ldr r10, [sp, #40]
-	ldr r11, [sp, #44]
 	ldr lr, [sp, #52]
 	ldr r12, [sp], #56
 	sub sp, sp, #176
@@ -2002,7 +1999,6 @@ vg_ffdh_generate_key_search_cached:
 	str r3, [r1, #4]
 	ldr r9, [sp, #4]
 	ldr r10, [sp, #8]
-	ldr r11, [sp, #12]
 	ldr lr, [sp, #20]
 	ldr r4, [sp], #24
 	sub sp, sp, #240
@@ -2650,7 +2646,6 @@ vg_ffdh_derive_public_umaal:
 	ldr r8, [sp, #32]
 	ldr r9, [sp, #36]
 	ldr r10, [sp, #40]
-	ldr r11, [sp, #44]
 	ldr lr, [sp, #52]
 	ldr r12, [sp], #56
 	sub sp, sp, #176
@@ -3298,7 +3293,6 @@ vg_ffdh_derive_public:
 	ldr r8, [sp, #32]
 	ldr r9, [sp, #36]
 	ldr r10, [sp, #40]
-	ldr r11, [sp, #44]
 	ldr lr, [sp, #52]
 	ldr r12, [sp], #56
 	sub sp, sp, #176
@@ -4521,7 +4515,6 @@ vg_ffdh_check_domain_umaal:
 	ldr r8, [sp, #32]
 	ldr r9, [sp, #36]
 	ldr r10, [sp, #40]
-	ldr r11, [sp, #44]
 	ldr lr, [sp, #52]
 	ldr r12, [sp], #56
 	sub sp, sp, #176
@@ -5461,7 +5454,6 @@ vg_ffdh_check_private_umaal:
 	ldr r8, [sp, #32]
 	ldr r9, [sp, #36]
 	ldr r10, [sp, #40]
-	ldr r11, [sp, #44]
 	ldr lr, [sp, #52]
 	ldr r12, [sp], #56
 	sub sp, sp, #176
@@ -6000,7 +5992,6 @@ vg_ffdh_check_public_umaal:
 	ldr r8, [sp, #32]
 	ldr r9, [sp, #36]
 	ldr r10, [sp, #40]
-	ldr r11, [sp, #44]
 	ldr lr, [sp, #52]
 	ldr r12, [sp], #56
 	sub sp, sp, #176
@@ -7223,7 +7214,6 @@ vg_ffdh_check_domain:
 	ldr r8, [sp, #32]
 	ldr r9, [sp, #36]
 	ldr r10, [sp, #40]
-	ldr r11, [sp, #44]
 	ldr lr, [sp, #52]
 	ldr r12, [sp], #56
 	sub sp, sp, #176
@@ -8163,7 +8153,6 @@ vg_ffdh_check_private:
 	ldr r8, [sp, #32]
 	ldr r9, [sp, #36]
 	ldr r10, [sp, #40]
-	ldr r11, [sp, #44]
 	ldr lr, [sp, #52]
 	ldr r12, [sp], #56
 	sub sp, sp, #176
@@ -8702,7 +8691,6 @@ vg_ffdh_check_public:
 	ldr r8, [sp, #32]
 	ldr r9, [sp, #36]
 	ldr r10, [sp, #40]
-	ldr r11, [sp, #44]
 	ldr lr, [sp, #52]
 	ldr r12, [sp], #56
 	sub sp, sp, #176
@@ -9161,7 +9149,6 @@ vg_ffdh_exchange_umaal:
 	ldr r8, [sp, #32]
 	ldr r9, [sp, #36]
 	ldr r10, [sp, #40]
-	ldr r11, [sp, #44]
 	ldr lr, [sp, #52]
 	ldr r12, [sp], #56
 	sub sp, sp, #176
@@ -9620,7 +9607,6 @@ vg_ffdh_exchange:
 	ldr r8, [sp, #32]
 	ldr r9, [sp, #36]
 	ldr r10, [sp, #40]
-	ldr r11, [sp, #44]
 	ldr lr, [sp, #52]
 	ldr r12, [sp], #56
 	sub sp, sp, #176
@@ -10043,7 +10029,6 @@ vg_ffdh_generate_parameters_umaal:
 	str r3, [r1, #4]
 	ldr r9, [sp, #4]
 	ldr r10, [sp, #8]
-	ldr r11, [sp, #12]
 	ldr lr, [sp, #20]
 	ldr r4, [sp], #24
 	sub sp, sp, #280
@@ -10309,7 +10294,6 @@ vg_ffdh_generate_parameters:
 	str r3, [r1, #4]
 	ldr r9, [sp, #4]
 	ldr r10, [sp, #8]
-	ldr r11, [sp, #12]
 	ldr lr, [sp, #20]
 	ldr r4, [sp], #24
 	sub sp, sp, #280

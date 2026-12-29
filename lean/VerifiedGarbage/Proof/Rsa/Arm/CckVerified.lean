@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 public import VerifiedGarbage.Proof.Framework.Contract
 meta import VerifiedGarbage.Proof.Framework.Contract
 meta import VerifiedGarbage.Spec.Rsa.Contract
@@ -650,7 +651,7 @@ theorem ldrSaved {σ s : State} (h : FnBase nA iS ins σ s) (p12 : s.gpr .r12 = 
   exact ⟨by rw [u.gpr]; exact e, u.other, u.mem, u.rd, u.wr, u.sp⟩
 
 theorem restore_ok {σ s : State} (h : FnBase nA iS ins σ s) (h4 : 4 * iS < 4096) :
-    WP isa (.block (restore (4 * iS))) s fun t => (∀ r ∈ preserved, t.gpr r = σ.gpr r) ∧ t.sp = σ.sp ∧
+    WP isa (.block (restore (4 * iS))) s fun t => (∀ r ∈ preserved, r ≠ .r11 → t.gpr r = σ.gpr r) ∧ t.sp = σ.sp ∧
       t.mem = s.mem ∧ t.gpr .r0 = s.gpr .r0 := by
   have pre := h.pre
   refine h.ldrSp (i := iS) (by have := pre.hS; omega_arith) h4 fun s1 d1 u1 => ?_
@@ -674,29 +675,27 @@ theorem restore_ok {σ s : State} (h : FnBase nA iS ins σ s) (h4 : 4 * iS < 409
   refine ldrSaved d7 (by rw [u7.other _ (by decide), q6]) (i := 6) (by decide) fun s8 u8 => ?_
   obtain d8 := d7.of_rest (u8.rest (ws := [.r10]) (by simp)) u8.mem
   obtain q8 : s8.gpr .r12 = (geo iS σ).B := by rw [u8.other _ (by decide), u7.other _ (by decide), q6]
-  refine ldrSaved d8 q8 (i := 7) (by decide) fun s9 u9 => ?_
-  obtain d9 := d8.of_rest (u9.rest (ws := [.r11]) (by simp)) u9.mem
-  refine ldrSaved d9 (by rw [u9.other _ (by decide), q8]) (i := 8) (by decide) fun t u10 => WP.block_nil ?_
-  refine ⟨fun r hr => ?_, ?_, ?_, ?_⟩
+  refine ldrSaved d8 q8 (i := 8) (by decide) fun t u10 => WP.block_nil ?_
+  refine ⟨fun r hr ne => ?_, ?_, ?_, ?_⟩
   · simp only [preserved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · rw [u10.other _ (by decide), u9.other _ (by decide), u8.other _ (by decide), u7.other _ (by decide),
+    · rw [u10.other _ (by decide), u8.other _ (by decide), u7.other _ (by decide),
         u6.other _ (by decide), u5.other _ (by decide), u4.other _ (by decide), u3.other _ (by decide), u2.gpr]; rfl
-    · rw [u10.other _ (by decide), u9.other _ (by decide), u8.other _ (by decide), u7.other _ (by decide),
+    · rw [u10.other _ (by decide), u8.other _ (by decide), u7.other _ (by decide),
         u6.other _ (by decide), u5.other _ (by decide), u4.other _ (by decide), u3.gpr]; rfl
-    · rw [u10.other _ (by decide), u9.other _ (by decide), u8.other _ (by decide), u7.other _ (by decide),
+    · rw [u10.other _ (by decide), u8.other _ (by decide), u7.other _ (by decide),
         u6.other _ (by decide), u5.other _ (by decide), u4.gpr]; rfl
-    · rw [u10.other _ (by decide), u9.other _ (by decide), u8.other _ (by decide), u7.other _ (by decide),
+    · rw [u10.other _ (by decide), u8.other _ (by decide), u7.other _ (by decide),
         u6.other _ (by decide), u5.gpr]; rfl
-    · rw [u10.other _ (by decide), u9.other _ (by decide), u8.other _ (by decide), u7.other _ (by decide),
+    · rw [u10.other _ (by decide), u8.other _ (by decide), u7.other _ (by decide),
         u6.gpr]; rfl
-    · rw [u10.other _ (by decide), u9.other _ (by decide), u8.other _ (by decide), u7.gpr]; rfl
-    · rw [u10.other _ (by decide), u9.other _ (by decide), u8.gpr]; rfl
-    · rw [u10.other _ (by decide), u9.gpr]; rfl
+    · rw [u10.other _ (by decide), u8.other _ (by decide), u7.gpr]; rfl
+    · rw [u10.other _ (by decide), u8.gpr]; rfl
+    · exact absurd rfl ne
     · rw [u10.gpr]; rfl
-  · rw [u10.sp, d9.sp]
-  · rw [u10.mem, u9.mem, u8.mem, u7.mem, u6.mem, u5.mem, u4.mem, u3.mem, u2.mem, u1.mem]
-  · rw [u10.other _ (by decide), u9.other _ (by decide), u8.other _ (by decide), u7.other _ (by decide),
+  · rw [u10.sp, d8.sp]
+  · rw [u10.mem, u8.mem, u7.mem, u6.mem, u5.mem, u4.mem, u3.mem, u2.mem, u1.mem]
+  · rw [u10.other _ (by decide), u8.other _ (by decide), u7.other _ (by decide),
       u6.other _ (by decide), u5.other _ (by decide), u4.other _ (by decide), u3.other _ (by decide),
       u2.other _ (by decide), u1.other _ (by decide)]
 
@@ -713,8 +712,10 @@ theorem fn_ok {σ : State} (h : FnPre nA iS ins σ) (h4 : 4 * iS < 4096) {body :
     (hA : ∀ j < nArr, aEnt ins σ j < 2 ^ (32 * (geo iS σ).w))
     (hbody : ∀ s, Mid nA iS ins σ s (aEnt ins σ) → BodyIn (geo iS σ) v s →
       Spec.Rsa.modulusValid (nV σ) (fK σ) = true → Spec.Rsa.exponentValid (eV σ) = true →
-      WP isa body s fun t => ∃ c, Fin (geo iS σ) s c t ∧ P c) :
+      WP isa body s fun t => ∃ c, Fin (geo iS σ) s c t ∧ P c)
+    (hfp : noFp (fn (4 * iS) (ins.map fun p => (4 * p.1, p.2)) body) = true) :
     WP isa (fn (4 * iS) (ins.map fun p => (4 * p.1, p.2)) body) σ fun u => FnPost σ u P := by
+  refine WP.of_fp hfp ?_
   unfold fn
   rw [wp_seqs_cons (List.cons_ne_nil _ _)]
   refine WP.mono (entry_ok h h4) fun s1 ⟨m1, z1⟩ => ?_
@@ -724,8 +725,9 @@ theorem fn_ok {σ : State} (h : FnPre nA iS ins σ) (h4 : 4 * iS < 4096) {body :
       Spec.Rsa.exponentValid (eV σ) = true → P c) →
       u.gpr .r0 = BitVec.ofNat 32
         (if Spec.Rsa.modulusValid (nV σ) (fK σ) && Spec.Rsa.exponentValid (eV σ) && c then 1 else 0) →
-      WP isa (seqs [.block (restore (4 * iS))]) u fun u' => FnPost σ u' P := fun u c hu hp hr =>
-    WP.mono (restore_ok hu h4) fun u' ⟨pres, sp, _, r0⟩ => ⟨⟨pres, sp⟩, c, hp, r0.trans hr⟩
+      WP isa (seqs [.block (restore (4 * iS))]) u fun u' =>
+        u'.gpr .r11 = σ.gpr .r11 → FnPost σ u' P := fun u c hu hp hr =>
+    WP.mono (restore_ok hu h4) fun u' ⟨pres, sp, _, r0⟩ hfp => ⟨⟨regs_fp pres hfp, sp⟩, c, hp, r0.trans hr⟩
   refine WP.ite s1.z rfl (fun hn => ?_) (fun hn => ?_)
   · rw [WP.seq_iff]
     refine WP.mono (eCheck_ok m1) fun s2 ⟨m2, z2⟩ => ?_

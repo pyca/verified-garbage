@@ -165,6 +165,7 @@ theorem code_ok (encName : String) (c : PdImpl) {s : State} (h : spec.pre s) :
   have hin := in_of_pre h
   have st := entered_state h
   have hsp : 56 + frameBytes ≤ s.sp.toNat := by show 56 + 1088 ≤ _; omega_using [hs]
+  have := c.fp
   refine WP.mono (wrap_ok (by decide) (show frameBytes + 56 ≤ s.sp.toNat by show 1088 + 56 ≤ _; omega_using [hs])
     (W := (ep s).lay.W)
     (Q := fun r m => Res (ep s) (entered frameBytes s) m r) (fun r hr => ?_)

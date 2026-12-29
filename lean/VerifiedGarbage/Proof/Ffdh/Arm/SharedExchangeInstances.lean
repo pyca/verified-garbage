@@ -295,6 +295,7 @@ theorem fn_ok (backend : MontBackend) (s : State) {p : Inputs} {yb xb : List Byt
     WP isa (VG.Impl.Ffdh.Arm.SharedExchange.code (VG.Impl.Bignum.Arm.MontCall.op backend.name backend.mul) (VG.Impl.Bignum.Arm.WindowCall.call backend.name backend.mul) backend.dbl) s fun t => abiPreserved s t ∧
       (Spec.Rsa.modulusValid p.P p.k = true → exchangeResult p yb xb t) := by
   unfold VG.Impl.Ffdh.Arm.SharedExchange.code
+  have := backend.mulFp; have := backend.dblFp
   refine framed_of_separate _ s h.input.stackFits (writes p (entered s))
     (fun m status => Spec.Rsa.modulusValid p.P p.k = true → status = (if sharedAccepted p yb xb then 1 else 0) ∧
       Spec.Rsa.bytesAt m (State.addr p.output) p.k =

@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 public import VerifiedGarbage.Proof.Bignum.Arm.PcPush
 public import VerifiedGarbage.Proof.Framework.Arm.Inline
 public import VerifiedGarbage.Proof.Framework.Contract
@@ -363,6 +364,7 @@ theorem body_wide [VG.Proof.Rsa.Arm.Keys.InvLaw] {um : Bool} (h : CIn s) :
 
 /-- A call's result. -/
 theorem key_ok [VG.Proof.Rsa.Arm.Keys.InvLaw] {um : Bool} (h : CIn s) : WP isa (code um) s fun t => abiPreserved s t ∧ KPost s t := by
+  refine WP.of_fp (by cases um <;> lit_decide) ?_
   have spLo := h.spLo; have spHi := h.spHi
   have spN : (s.sp - BitVec.ofNat 32 56).toNat = s.sp.toNat - 56 := FrameStack.sub_toNat' spLo
   unfold Impl.RsaKeyGen.Arm.Key.code
@@ -396,7 +398,7 @@ theorem key_ok [VG.Proof.Rsa.Arm.Keys.InvLaw] {um : Bool} (h : CIn s) : WP isa (
   refine WP.mono (pc_restore_ok _ s.gpr fit read (by rw [State.withRegions_sp, vsp]; exact saved)) ?_
   rintro t ⟨restored, memT, restT⟩ ml ul hfl
   have ret : t.gpr .r0 = v.gpr .r0 := restT.gpr .r0 (by simp [pcCalleeSaved])
-  refine ⟨⟨?_, ?_⟩, ?_, fun i hi => ?_⟩
+  refine fun hfp => ⟨⟨?_, ?_⟩, ?_, fun i hi => ?_⟩
   · intro r hr
     have ne : r ≠ .r12 := by intro he; subst r; simp [preserved] at hr
     rw [popped_gpr ne]
@@ -409,7 +411,7 @@ theorem key_ok [VG.Proof.Rsa.Arm.Keys.InvLaw] {um : Bool} (h : CIn s) : WP isa (
     · exact restored (.r8, 32) (by simp [pcCalleeSaved])
     · exact restored (.r9, 36) (by simp [pcCalleeSaved])
     · exact restored (.r10, 40) (by simp [pcCalleeSaved])
-    · exact restored (.r11, 44) (by simp [pcCalleeSaved])
+    · exact hfp
     · exact restored (.lr, 52) (by simp [pcCalleeSaved])
   · rw [popped_sp, restT.sp, State.withRegions_sp, vsp]
     exact BitVec.sub_add_cancel _ _

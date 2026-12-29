@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 import VerifiedGarbage.Proof.Framework.Arm.Syms
 import VerifiedGarbage.Proof.Framework.AddrArith
 public import VerifiedGarbage.Proof.RsaKeyGen.Arm.TrialTable
@@ -154,8 +155,10 @@ theorem slot_disj {σ : State} (pre : In (mkP s) σ) {lo n : Nat} (h1 : 4 ≤ lo
   · exact Offset.disjoint_base _ (by omega_using [h1]) (by omega_using [h2])
 
 /-- A call's result. -/
-theorem cand_ok [VG.Proof.Rsa.Arm.Keys.InvLaw] (v : RoundImpl) (M : CallOp) (D : CallDbl) (um : Bool) (h : CIn s) :
+theorem cand_ok [VG.Proof.Rsa.Arm.Keys.InvLaw] (v : RoundImpl) (M : CallOp) (D : CallDbl) (um : Bool)
+    (hfp : noFp (code v.name v.code M.op D.dbl um) = true) (h : CIn s) :
     WP isa (code v.name v.code M.op D.dbl um) s fun t => abiPreserved s t ∧ CPost s t := by
+  refine WP.of_fp hfp ?_
   have spLo := h.spLo; have spHi := h.spHi
   have spN : (s.sp - BitVec.ofNat 32 56).toNat = s.sp.toNat - 56 := FrameStack.sub_toNat' (by omega_using [spLo])
   unfold Impl.RsaKeyGen.Arm.Candidate.code
@@ -173,7 +176,7 @@ theorem cand_ok [VG.Proof.Rsa.Arm.Keys.InvLaw] (v : RoundImpl) (M : CallOp) (D :
       (bk.frame.mono fun r hr => List.mem_cons_of_mem _ hr)
   have sv := pc_push_callee_saved s (by omega_using [spLo])
   have s1 : Spill.Saved w.mem (State.addr (s.sp - 56)) s.gpr
-      [(.r4, 16), (.r5, 20), (.r6, 24), (.r7, 28), (.r8, 32), (.r9, 36), (.r10, 40), (.r11, 44)] :=
+      [(.r4, 16), (.r5, 20), (.r6, 24), (.r7, 28), (.r8, 32), (.r9, 36), (.r10, 40)] :=
     Spill.Saved.frame (lo := 16) (hi := 48) (fun p hp => sv p (by revert hp; revert p; decide)) (by decide) fr
       fun r hr => by
         rcases List.mem_cons.mp hr with rfl | hr
@@ -186,7 +189,7 @@ theorem cand_ok [VG.Proof.Rsa.Arm.Keys.InvLaw] (v : RoundImpl) (M : CallOp) (D :
         · exact Offset.disjoint _ (.inr (by decide)) (by omega_using []) (by omega_using [])
         · exact slot_disj pre (by decide) (by decide) r hr
   have saved : Spill.Saved w.mem (State.addr (s.sp - 56)) s.gpr pcCalleeSaved := fun p hp => by
-    have hp' : p ∈ [(Reg.r4, 16), (.r5, 20), (.r6, 24), (.r7, 28), (.r8, 32), (.r9, 36), (.r10, 40), (.r11, 44)] ∨
+    have hp' : p ∈ [(Reg.r4, 16), (.r5, 20), (.r6, 24), (.r7, 28), (.r8, 32), (.r9, 36), (.r10, 40)] ∨
         p ∈ [(Reg.lr, 52)] := by revert hp; revert p; decide
     rcases hp' with hp' | hp'
     exacts [s1 p hp', s2 p hp']
@@ -205,7 +208,7 @@ theorem cand_ok [VG.Proof.Rsa.Arm.Keys.InvLaw] (v : RoundImpl) (M : CallOp) (D :
     exact Offset.sub_below _ (by decide) (by decide)
   have ret : t'.gpr .r0 = w.gpr .r0 := restT.gpr .r0 (by simp [pcCalleeSaved])
   have rc := res_c h mt
-  refine ⟨⟨?_, ?_⟩, ?_, ?_, ?_⟩
+  refine fun hfp => ⟨⟨?_, ?_⟩, ?_, ?_, ?_⟩
   · intro r hr
     have ne : r ≠ .r12 := by intro he; subst r; simp [preserved] at hr
     dsimp only
@@ -219,7 +222,7 @@ theorem cand_ok [VG.Proof.Rsa.Arm.Keys.InvLaw] (v : RoundImpl) (M : CallOp) (D :
     · exact restored (.r8, 32) (by simp [pcCalleeSaved])
     · exact restored (.r9, 36) (by simp [pcCalleeSaved])
     · exact restored (.r10, 40) (by simp [pcCalleeSaved])
-    · exact restored (.r11, 44) (by simp [pcCalleeSaved])
+    · exact hfp
     · exact restored (.lr, 52) (by simp [pcCalleeSaved])
   · dsimp only
     rw [popped_sp, restT.sp, State.withRegions_sp, wsp]

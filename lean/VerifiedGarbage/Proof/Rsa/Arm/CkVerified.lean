@@ -473,7 +473,8 @@ theorem ck_ok {σ : State} (pre : FnPre 14 12 insK σ) (l1 : (stackArg σ 7).toN
           (Spec.Rsa.bytesAt σ.mem (State.addr (stackArg σ 10)) (stackArg σ 3).toNat) then 1 else 0 := by
   have kb := pre.kb
   rw [code_eq]
-  refine WP.mono (fn_ok pre (by decide) (ck_hv σ) (ck_hA pre) fun s m hs hm he => keyBodyS_post m hs hm he l2)
+  refine WP.mono ((fn_ok pre (by decide) (ck_hv σ) (ck_hA pre) fun s m hs hm he => keyBodyS_post m hs hm he l2)
+    (by lit_decide))
     fun u ⟨pres, c, hc, hr⟩ => ⟨pres, ?_⟩
   rw [hr, key_result (g := geo 12 σ) (VG.Proof.Rsa.Arm.CrtValues.bytesAt_length _ _ _)
     (by show 0 < fK σ; omega_using [hp]) (by rw [VG.Proof.Rsa.Arm.CrtValues.bytesAt_length]; exact hp)

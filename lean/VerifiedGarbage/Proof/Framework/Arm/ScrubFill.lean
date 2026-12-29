@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 public import VerifiedGarbage.Proof.Framework.FillCode
 public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
 
@@ -74,10 +75,36 @@ theorem FillB.codeOk {a b : Prog isa} (h : FillB a b) : ∀ {n : Nat}, CodeOk a 
       exact ⟨by simp only [armStack]; omega, hi'⟩
     | _ => exact ih ⟨hs, hi⟩
 
+/-- `b` is `a` with some of its holes replaced by code that does not write
+`r11`, and the names of its calls changed. -/
+inductive FillF : Prog isa → Prog isa → Prop
+  | refl (a : Prog isa) : FillF a a
+  | hole {k : Nat} {d : Prog isa} : noFp d = true → FillF (holeStub k) d
+  | seq {a b a' b' : Prog isa} : FillF a a' → FillF b b' → FillF (.seq a b) (.seq a' b')
+  | ite {t e t' e' : Prog isa} (c : Cond) : FillF t t' → FillF e e' → FillF (.ite c t e) (.ite c t' e')
+  | loop {b b' : Prog isa} (c : Cond) : FillF b b' → FillF (.loop b c) (.loop b' c)
+  | call {b b' : Prog isa} (f g : String) : FillF b b' → FillF (.call f b) (.call g b')
+  | frame {b b' : Prog isa} (i j : Instr) : FillF b b' → FillF (.frame i b j) (.frame i b' j)
+
+theorem FillF.noFp {a b : Prog isa} (h : FillF a b) (ha : noFp a = true) : noFp b = true := by
+  induction h with
+  | refl => exact ha
+  | hole hd => exact hd
+  | seq _ _ iha ihb =>
+    simp only [VG.Arm.noFp, Code.all, Bool.and_eq_true] at ha; exact noFp_seq (iha ha.1) (ihb ha.2)
+  | ite _ _ _ iht ihe =>
+    simp only [VG.Arm.noFp, Code.all, Bool.and_eq_true] at ha; exact noFp_ite (iht ha.1) (ihe ha.2)
+  | loop _ _ ih => exact noFp_loop (ih ha)
+  | call _ _ _ ih => exact noFp_call (ih ha)
+  | frame i j _ ih =>
+    simp only [VG.Arm.noFp, Code.all, Bool.and_eq_true, Bool.not_eq_true'] at ha
+    exact noFp_frame ha.1.1 (ih ha.1.2) ha.2
+
 /-- Proves `FillB a b` of a function's code with stubs (`a`, its holes
 `holeStub k`) and with an implementation (`b`), from hypotheses `CodeOk c k`
 of the implementation's code `c`: code the two share is matched as one term
-(`FillB.refl`, at reducible transparency, so it is not unfolded). -/
+(`FillB.refl`, at reducible transparency, so it is not unfolded). `FillF a b`
+likewise, from hypotheses `noFp c = true`. -/
 macro "fill_holes" : tactic => `(tactic| fill_code)
 
 end VG.Arm.ScrubFill

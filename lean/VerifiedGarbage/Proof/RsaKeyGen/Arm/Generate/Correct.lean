@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.Arm.CodeFp
 public import VerifiedGarbage.Proof.RsaKeyGen.Arm.Key.Top1
 public import VerifiedGarbage.Spec.RsaKeyGen.Contract
 public import VerifiedGarbage.Proof.RsaKeyGen.Contract
@@ -3767,11 +3768,11 @@ theorem results_ok (hd : GenDone p o final s) :
   unfold results
   ffrun [h.r6, h.r8, h11, aU, wU 4 (by decide), w0, BitVec.add_zero, show (0 : BitVec 32) = 0#32 from rfl]
 
-/-- The callee-saved registers but `r4`, from the frame. -/
+/-- The callee-saved registers but `r4` and `r11`, from the frame. -/
 theorem restore_ok (h : GenFrame p o used st s) :
     WP isa (.block restore) s fun t =>
-      ((∀ r ∈ [Reg.r5, .r6, .r7, .r8, .r9, .r10, .r11, .lr], t.gpr r = o.gpr r) ∧ t.mem = s.mem) ∧
-        Rest [.r5, .r6, .r7, .r8, .r9, .r10, .r11, .lr] s t := by
+      ((∀ r ∈ [Reg.r5, .r6, .r7, .r8, .r9, .r10, .lr], t.gpr r = o.gpr r) ∧ t.mem = s.mem) ∧
+        Rest [.r5, .r6, .r7, .r8, .r9, .r10, .lr] s t := by
   have room := h.facts.room
   have top := h.facts.top
   have S1n := h.S1_toNat
@@ -3782,20 +3783,20 @@ theorem restore_ok (h : GenFrame p o used st s) :
     ⟨_, List.mem_append_right _ hw, Offset.contains_base _ hd (by omega_using [hd])⟩
   have v (q : Reg × Nat) (hq : q ∈ slots) : s.mem.readW (State.addr p.S1 + BitVec.ofNat 64 q.2) 32 = o.gpr q.1 :=
     h.saved q hq
-  refine withRest_all [.r5, .r6, .r7, .r8, .r9, .r10, .r11, .lr] ?_ (by rfl) (by rfl)
+  refine withRest_all [.r5, .r6, .r7, .r8, .r9, .r10, .lr] ?_ (by rfl) (by rfl)
   unfold restore
   apply WP.of_runBlock
   simp only [runBlock_cons, runStep_some, runBlock_nil, Proof.Ffdh.Arm.ldrSp_exec,
     RegUpd.gpr_setReg, RegUpd.mem_setReg, RegUpd.rd_setReg, RegUpd.wr_setReg, RegUpd.sp_setReg,
     Option.some.injEq, exists_eq_left', ↓reduceIte, and_true, Nat.reduceLT,
     a 4 (by decide), a 8 (by decide), a 12 (by decide), a 16 (by decide), a 20 (by decide), a 24 (by decide),
-    a 28 (by decide), a 36 (by decide), r 4 (by decide), r 8 (by decide), r 12 (by decide), r 16 (by decide),
-    r 20 (by decide), r 24 (by decide), r 28 (by decide), r 36 (by decide),
+    a 36 (by decide), r 4 (by decide), r 8 (by decide), r 12 (by decide), r 16 (by decide),
+    r 20 (by decide), r 24 (by decide), r 36 (by decide),
     v (.r5, 4) (by simp), v (.r6, 8) (by simp), v (.r7, 12) (by simp), v (.r8, 16) (by simp), v (.r9, 20) (by simp),
-    v (.r10, 24) (by simp), v (.r11, 28) (by simp), v (.lr, 36) (by simp)]
+    v (.r10, 24) (by simp), v (.lr, 36) (by simp)]
   intro q hq
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
+  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
 
 end
 
@@ -3805,13 +3806,14 @@ theorem phaseWord_eq (ph : KeyPhase) : phaseWord ph = if ph = .p then 0 else 1 :
 /-- The controller from its contract's precondition. -/
 theorem gen_correct_ok (sname : String) (c : Search.Cand) (name : String) {kc : Prog isa}
     (hv : Verified target kc (Proof.RsaKeyGen.keyContract abi 56)) (hks : FrameStack.armStack kc ≤ 56)
-    {s : State} (hpre : genPre s) :
+    (hkf : noFp kc = true) {s : State} (hpre : genPre s) :
     WP isa (code (.call sname (Impl.RsaKeyGen.Arm.Search.code c.call)) (.call name kc)) s fun t =>
       genPost s t ∧ abiPreserved s t := by
   let p := genOfState s
   obtain hp : GenInput p s := ⟨hpre, rfl⟩
   have f := hp.facts
   have room : 304 ≤ s.sp.toNat := hpre.1.1
+  refine WP.of_fp (by have := Search.code_fp c; code_fp) ?_
   unfold Impl.RsaKeyGen.Arm.Generate.code body
   rw [show pushBytes = 4 * pushRegs.length from rfl]
   refine WP.frame (rs := pushRegs) (r := .r4) (by decide) (by simp; omega_using [room]) (by decide) ?_
@@ -3884,7 +3886,7 @@ theorem gen_correct_ok (sname : String) (c : Search.Cand) (name : String) {kc : 
     rw [sp5, hm5, ← BitVec.add_zero (State.addr p.S1)]
     exact g4.saved (.r4, 0) (by simp)
   obtain hlt := keyStatus_lt' (genResult s)
-  refine ⟨⟨?_, ?_, ?_, ⟨req, ?_, ?_, hreqs⟩⟩, fun r hr' => ?_, ?_⟩
+  refine fun hfp => ⟨⟨?_, ?_, ?_, ⟨req, ?_, ?_, hreqs⟩⟩, regs_fp (fun r hr' ne => ?_) hfp, ?_⟩
   · dsimp only
     rw [BitVec.setWidth_append_eq_right, g0, toNat_small (by omega_using [hlt])]
   · change Spec.Rsa.bytesAt ml (State.addr p.kp) (9 * p.L) = keySearchBytes p.L (genResult s)
@@ -3918,7 +3920,7 @@ theorem gen_correct_ok (sname : String) (c : Search.Cand) (name : String) {kc : 
   · simp only [preserved, List.mem_cons, List.not_mem_nil, or_false] at hr'
     rcases hr' with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact g4r
-    all_goals dsimp only; rw [popped_gpr (by decide)]; exact hr5 _ (by simp)
+    all_goals first | exact absurd rfl ne | (dsimp only; rw [popped_gpr (by decide)]; exact hr5 _ (by simp))
   · change s5.sp + BitVec.ofNat 32 (4 * pushRegs.length) = s.sp
     rw [sp5, GenPublic.S1, show 4 * pushRegs.length = 40 from rfl, BitVec.sub_add_cancel]
     rfl

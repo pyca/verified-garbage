@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.Arm.CodeFp
 public import Batteries.Tactic.Init
 public import Batteries.Tactic.PermuteGoals
 public import Batteries.Tactic.SeqFocus
@@ -2820,6 +2821,7 @@ namespace VG.Proof.Ffdh.Arm
 open VG VG.Arm
 
 theorem cachedKeyGenerate_correct (prepare sample tail : Prog isa)
+    (fps : noFp prepare = true ∧ noFp sample = true ∧ noFp tail = true)
     (prep : EnvironmentPrepareLaw cachedGenerationEnvironment prepare)
     (sampler : EnvironmentSampleLaw cachedGenerationEnvironment ScalarLayout.vetted sample)
     (law : EnvironmentTailLaw cachedGenerationEnvironment ScalarLayout.vetted tail)
@@ -2830,7 +2832,7 @@ theorem cachedKeyGenerate_correct (prepare sample tail : Prog isa)
     cachedKeyGenerate_data s pre
   obtain modValid := VG.Proof.Ffdh.domainValid_mod valid
   rw [p.domainP] at modValid
-  obtain ⟨tr,t,run,preserved,result⟩ := cachedKeyGenerateFn_ok prepare sample tail cachedGenerationEnvironment
+  obtain ⟨tr,t,run,preserved,result⟩ := cachedKeyGenerateFn_ok prepare sample tail fps cachedGenerationEnvironment
     ScalarLayout.vetted prep sampler law CachedSample.layoutBound s input cached modValid
   refine ⟨tr,t,run,preserved,?_⟩
   obtain randLength : (stackArg s 4).toNat=(stackArg s 2).toNat := by
@@ -2856,12 +2858,13 @@ namespace VG.Proof.Ffdh.Arm
 open VG VG.Arm
 
 theorem cachedKeyGenerate_verified (prepare sample tail : Prog isa)
+    (fps : noFp prepare = true ∧ noFp sample = true ∧ noFp tail = true)
     (prep : EnvironmentPrepareLaw cachedGenerationEnvironment prepare)
     (sampler : EnvironmentSampleLaw cachedGenerationEnvironment ScalarLayout.vetted sample)
     (law : EnvironmentTailLaw cachedGenerationEnvironment ScalarLayout.vetted tail) :
     Verified target (VG.Impl.Ffdh.Arm.CachedKeyGenerate.code prepare sample tail)
       (Proof.Ffdh.cachedGenerateKeyContract abi 176) :=
-  ⟨cachedKeyGenerate_correct prepare sample tail prep sampler law,
+  ⟨cachedKeyGenerate_correct prepare sample tail fps prep sampler law,
     cachedKeyGenerate_contract_ct prepare sample tail prep sampler law,cachedKeyGenerate_sat⟩
 
 end VG.Proof.Ffdh.Arm
@@ -2875,9 +2878,13 @@ open VG VG.Arm VG.Proof.Bignum.Arm
 
 def native (b : MontBackend) : Prog isa := b.caller.code (code b)
 
+/-- The attempt's pieces do not write `r11`: the product does not. -/
+theorem parts_fp (b : MontBackend) : noFp prepare = true ∧ noFp sample = true ∧ noFp (tail b) = true :=
+  ⟨by code_fp, by code_fp, by have := b.mulFp; code_fp⟩
+
 theorem native_verified (b : MontBackend) : Verified target (native b)
     (Proof.Ffdh.cachedGenerateKeyContract abi 176) :=
-  b.caller.verified (cachedKeyGenerate_verified prepare sample (tail b) prepareLaw sampleLaw (tailLaw b))
+  b.caller.verified (cachedKeyGenerate_verified prepare sample (tail b) (parts_fp b) prepareLaw sampleLaw (tailLaw b))
 
 theorem native_stack (b : MontBackend) : FrameStack.armStack (native b)≤176 :=
   Nat.le_trans (b.caller.stack_le _) (stack_ok b)
@@ -2886,6 +2893,7 @@ def backend (b : MontBackend) : KeyBackend .cached where
   generateKey := native b
   generateKey_verified := native_verified b
   keyStack := native_stack b
+  fp := b.callerFp _ (by obtain ⟨_, _, _⟩ := parts_fp b; code_fp)
   suffix := b.suffix
   features := b.features
 

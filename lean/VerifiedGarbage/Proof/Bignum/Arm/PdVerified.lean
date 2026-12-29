@@ -43,8 +43,8 @@ theorem pd_contract_sat : ∃ s, (Proof.Rsa.publicPrecomputedCheckedContract abi
     [pdSatState, stackArg, stackArgAddr, Mem.readW, Mem.read, Spec.Rsa.lenValid,
       Spec.Rsa.scratchWords, Spec.Rsa.precomputedWords, Spec.Rsa.modulusWords] using pdSatState
 
-theorem pd_verified (A : CallOp) :
+theorem pd_verified (A : CallOp) (hfp : noFp (PdFn.code A.op) = true) :
     Verified target (PdFn.code A.op) (Proof.Rsa.publicPrecomputedCheckedContract abi 104) :=
-  ⟨pd_contract_correct A, pd_contract_ct A, pd_contract_sat⟩
+  ⟨pd_contract_correct A hfp, pd_contract_ct A, pd_contract_sat⟩
 
 end VG.Proof.Bignum.Arm

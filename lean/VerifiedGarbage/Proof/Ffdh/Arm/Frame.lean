@@ -1,5 +1,7 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.Arm.KeepFp
+public import VerifiedGarbage.Proof.Framework.Arm.CodeFp
 public import VerifiedGarbage.Impl.Ffdh.Arm.Arithmetic
 public import VerifiedGarbage.Proof.Bignum.Arm.PcPush
 public import VerifiedGarbage.Proof.Framework.Arm.Call
@@ -29,8 +31,10 @@ theorem framed_ok (body : Prog isa) (s : State) (stackFit : 128 ≤ s.sp.toNat)
     (saved : ∀ (u : State), Frame written (entered s).mem u.mem →
       Spill.Saved u.mem (State.addr (pcPushed s).sp) s.gpr pcCalleeSaved)
     (body_ok : WP isa body (entered s) fun u => Frame written (entered s).mem u.mem ∧ Q u.mem (u.gpr .r0))
-    (hQ : ∀ m₁ m₂ v, Frame (released s) m₁ m₂ → Q m₁ v → Q m₂ v := by intro _ _ _ _ h; exact h) :
+    (hQ : ∀ m₁ m₂ v, Frame (released s) m₁ m₂ → Q m₁ v → Q m₂ v := by intro _ _ _ _ h; exact h)
+    (hfp : noFp body = true := by code_fp) :
     WP isa (VG.Impl.Ffdh.Arm.framed body) s fun t => abiPreserved s t ∧ Q t.mem (t.gpr .r0) := by
+  refine WP.of_fp (noFp_frame rfl (noFp_seq (noFp_frame rfl hfp rfl) (by decide)) rfl) ?_
   have pushFit : 56 ≤ s.sp.toNat := by omega_using [stackFit]
   have allocFit : 72 ≤ (pcPushed s).sp.toNat := by
     change 72 ≤ (s.sp - BitVec.ofNat 32 56).toNat
@@ -38,7 +42,6 @@ theorem framed_ok (body : Prog isa) (s : State) (stackFit : 128 ≤ s.sp.toNat)
     omega_using [stackFit]
   obtain ⟨tr, u, run, frame, result⟩ := body_ok
   have perms := VG.Arm.Exec.rdwr run
-  unfold VG.Impl.Ffdh.Arm.framed
   refine WP.frame (by decide) pushFit (by decide) ?_
   rw [WP.seq_iff]
   refine WP.alloc (by decide) allocFit ?_
@@ -74,7 +77,7 @@ theorem framed_ok (body : Prog isa) (s : State) (stackFit : 128 ≤ s.sp.toNat)
   refine WP.mono (pc_restore_ok a s.gpr fit read savedU) ?_
   rintro t ⟨restored, memT, restT⟩ m₂ u₂ hfl₂
   have ret : t.gpr .r0 = u.gpr .r0 := by rw [restT.gpr .r0 (by simp [pcCalleeSaved]), ← ha]; rfl
-  refine ⟨⟨?_, ?_⟩, ?_⟩
+  refine fun hfp => ⟨⟨?_, ?_⟩, ?_⟩
   · intro r hr
     have ne : r ≠ .r12 := by intro he; subst r; simp [preserved] at hr
     dsimp only
@@ -88,7 +91,7 @@ theorem framed_ok (body : Prog isa) (s : State) (stackFit : 128 ≤ s.sp.toNat)
     · exact restored (.r8, 32) (by simp [pcCalleeSaved])
     · exact restored (.r9, 36) (by simp [pcCalleeSaved])
     · exact restored (.r10, 40) (by simp [pcCalleeSaved])
-    · exact restored (.r11, 44) (by simp [pcCalleeSaved])
+    · exact hfp
     · exact restored (.lr, 52) (by simp [pcCalleeSaved])
   · dsimp only
     rw [popped_sp, restT.sp, spU]
@@ -104,9 +107,10 @@ theorem framed_of_separate (body : Prog isa) (s : State) (stackFit : 128 ≤ s.s
     (written : List Region) (Q : Mem → BitVec 32 → Prop)
     (separate : ∀ r ∈ written, (⟨State.addr (pcPushed s).sp, 56⟩ : Region).Disjoint r)
     (body_ok : WP isa body (entered s) fun u => Frame written (entered s).mem u.mem ∧ Q u.mem (u.gpr .r0))
-    (hQ : ∀ m₁ m₂ v, Frame (released s) m₁ m₂ → Q m₁ v → Q m₂ v := by intro _ _ _ _ h; exact h) :
+    (hQ : ∀ m₁ m₂ v, Frame (released s) m₁ m₂ → Q m₁ v → Q m₂ v := by intro _ _ _ _ h; exact h)
+    (hfp : noFp body = true := by code_fp) :
     WP isa (VG.Impl.Ffdh.Arm.framed body) s fun t => abiPreserved s t ∧ Q t.mem (t.gpr .r0) := by
-  refine framed_ok body s stackFit written Q ?_ body_ok hQ
+  refine framed_ok body s stackFit written Q ?_ body_ok hQ hfp
   intro u frame
   have initial := pc_push_callee_saved s (by omega_using [stackFit])
   apply initial.frame (lo := 0) (hi := 56) (by decide) frame

@@ -1,4 +1,5 @@
 module
+public import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 public import VerifiedGarbage.Proof.Framework.Arm.Contract
 public import VerifiedGarbage.Proof.MillerRabin.Arm.Contract
 public import VerifiedGarbage.Proof.Framework.Arm.Scrub
@@ -28,6 +29,7 @@ structure RoundImpl where
   verified : Verified target code roundContract
   stack : FrameStack.armStack code ≤ 104
   icallFree : noIcall code = true
+  fp : noFp code = true
   /-- The Montgomery product the round's callers call (`vg_rsa_mont_mul`),
   for the CPU features the round needs. -/
   mont : VG.Proof.Bignum.Arm.MontBackend

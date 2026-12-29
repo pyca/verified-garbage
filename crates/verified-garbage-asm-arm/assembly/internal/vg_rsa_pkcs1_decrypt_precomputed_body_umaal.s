@@ -377,7 +377,6 @@ vg_rsa_pkcs1_decrypt_precomputed_body_umaal:
 	ldr r8, [sp, #32]
 	ldr r9, [sp, #36]
 	ldr r10, [sp, #40]
-	ldr r11, [sp, #44]
 	ldr lr, [sp, #52]
 	ldr r12, [sp], #56
 	bx lr

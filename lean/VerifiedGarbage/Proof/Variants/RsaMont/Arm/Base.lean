@@ -19,6 +19,8 @@ def variant : MontBackend where
   stackOk := by decide +kernel
   mulOk := by lit_decide
   callerOk := fun _ _ h => h
+  mulFp := by lit_decide
+  callerFp := fun _ h => h
   suffix := ""
   features := []
 
