@@ -42,9 +42,6 @@ vg_slhdsa_shake_128s_sign_sha3_apple:
 	adrp x16, {vg_keccak_pad_scratch_sha3}
 	add x16, x16, {vg_keccak_pad_scratch_sha3}
 	str x16, [sp, #16]
-	adrp x16, {vg_keccak_squeeze_scratch_sha3}
-	add x16, x16, {vg_keccak_squeeze_scratch_sha3}
-	str x16, [sp, #24]
 	bl {vg_slhdsa_shake_128s_sign_entry}
 	ldr x30, [sp, #32]
 	add sp, sp, #48
@@ -74,9 +71,6 @@ vg_slhdsa_shake_128s_sign_deterministic_sha3_apple:
 	adrp x16, {vg_keccak_pad_scratch_sha3}
 	add x16, x16, {vg_keccak_pad_scratch_sha3}
 	str x16, [sp, #16]
-	adrp x16, {vg_keccak_squeeze_scratch_sha3}
-	add x16, x16, {vg_keccak_squeeze_scratch_sha3}
-	str x16, [sp, #24]
 	bl {vg_slhdsa_shake_128s_det_body}
 	ldr x30, [sp, #32]
 	add sp, sp, #48
@@ -94,27 +88,24 @@ vg_slhdsa_shake_128s_sign_deterministic_sha3_apple:
 vg_slhdsa_shake_128s_verify_sha3_apple:
 	stp x29, x30, [sp, #-16]!
 	add x29, sp, #0
-	sub sp, sp, #64
+	sub sp, sp, #48
 	ldr xzr, [sp]
-	str x30, [sp, #48]
-	adrp x16, {vg_slhdsa_shake_thash2_n16_sha3_apple}
-	add x16, x16, {vg_slhdsa_shake_thash2_n16_sha3_apple}
-	str x16, [sp, #0]
+	str x30, [sp, #32]
 	adrp x16, {vg_slhdsa_shake_thash4_n16_sha3_apple}
 	add x16, x16, {vg_slhdsa_shake_thash4_n16_sha3_apple}
-	str x16, [sp, #8]
+	str x16, [sp, #0]
 	adrp x16, {vg_keccak_absorb_scratch_sha3}
 	add x16, x16, {vg_keccak_absorb_scratch_sha3}
-	str x16, [sp, #16]
+	str x16, [sp, #8]
 	adrp x16, {vg_keccak_pad_scratch_sha3}
 	add x16, x16, {vg_keccak_pad_scratch_sha3}
+	str x16, [sp, #16]
+	adrp x16, {vg_slhdsa_shake_thash2_n16_sha3_apple}
+	add x16, x16, {vg_slhdsa_shake_thash2_n16_sha3_apple}
 	str x16, [sp, #24]
-	adrp x16, {vg_keccak_squeeze_scratch_sha3}
-	add x16, x16, {vg_keccak_squeeze_scratch_sha3}
-	str x16, [sp, #32]
-	bl {vg_slhdsa_shake_128s_verify_body}
-	ldr x30, [sp, #48]
-	add sp, sp, #64
+	bl {vg_slhdsa_shake_128s_verify_entry}
+	ldr x30, [sp, #32]
+	add sp, sp, #48
 	add x9, x30, #0
 	bl {vg_clear_regs_hi}
 	add x30, x9, #0
@@ -164,9 +155,6 @@ vg_slhdsa_shake_128s_sign_sha3:
 	adrp x16, {vg_keccak_pad_scratch_sha3}
 	add x16, x16, {vg_keccak_pad_scratch_sha3}
 	str x16, [sp, #16]
-	adrp x16, {vg_keccak_squeeze_scratch_sha3}
-	add x16, x16, {vg_keccak_squeeze_scratch_sha3}
-	str x16, [sp, #24]
 	bl {vg_slhdsa_shake_128s_sign_entry}
 	ldr x30, [sp, #32]
 	add sp, sp, #48
@@ -196,9 +184,6 @@ vg_slhdsa_shake_128s_sign_deterministic_sha3:
 	adrp x16, {vg_keccak_pad_scratch_sha3}
 	add x16, x16, {vg_keccak_pad_scratch_sha3}
 	str x16, [sp, #16]
-	adrp x16, {vg_keccak_squeeze_scratch_sha3}
-	add x16, x16, {vg_keccak_squeeze_scratch_sha3}
-	str x16, [sp, #24]
 	bl {vg_slhdsa_shake_128s_det_body}
 	ldr x30, [sp, #32]
 	add sp, sp, #48
@@ -216,27 +201,24 @@ vg_slhdsa_shake_128s_sign_deterministic_sha3:
 vg_slhdsa_shake_128s_verify_sha3:
 	stp x29, x30, [sp, #-16]!
 	add x29, sp, #0
-	sub sp, sp, #64
+	sub sp, sp, #48
 	ldr xzr, [sp]
-	str x30, [sp, #48]
-	adrp x16, {vg_slhdsa_shake_thash2_n16_sha3}
-	add x16, x16, {vg_slhdsa_shake_thash2_n16_sha3}
-	str x16, [sp, #0]
+	str x30, [sp, #32]
 	adrp x16, {vg_slhdsa_shake_thash4_n16_sha3}
 	add x16, x16, {vg_slhdsa_shake_thash4_n16_sha3}
-	str x16, [sp, #8]
+	str x16, [sp, #0]
 	adrp x16, {vg_keccak_absorb_scratch_sha3}
 	add x16, x16, {vg_keccak_absorb_scratch_sha3}
-	str x16, [sp, #16]
+	str x16, [sp, #8]
 	adrp x16, {vg_keccak_pad_scratch_sha3}
 	add x16, x16, {vg_keccak_pad_scratch_sha3}
+	str x16, [sp, #16]
+	adrp x16, {vg_slhdsa_shake_thash2_n16_sha3}
+	add x16, x16, {vg_slhdsa_shake_thash2_n16_sha3}
 	str x16, [sp, #24]
-	adrp x16, {vg_keccak_squeeze_scratch_sha3}
-	add x16, x16, {vg_keccak_squeeze_scratch_sha3}
-	str x16, [sp, #32]
-	bl {vg_slhdsa_shake_128s_verify_body}
-	ldr x30, [sp, #48]
-	add sp, sp, #64
+	bl {vg_slhdsa_shake_128s_verify_entry}
+	ldr x30, [sp, #32]
+	add sp, sp, #48
 	add x9, x30, #0
 	bl {vg_clear_regs_hi}
 	add x30, x9, #0
@@ -286,9 +268,6 @@ vg_slhdsa_shake_128s_sign:
 	adrp x16, {vg_keccak_pad_scratch}
 	add x16, x16, {vg_keccak_pad_scratch}
 	str x16, [sp, #16]
-	adrp x16, {vg_keccak_squeeze_scratch}
-	add x16, x16, {vg_keccak_squeeze_scratch}
-	str x16, [sp, #24]
 	bl {vg_slhdsa_shake_128s_sign_entry}
 	ldr x30, [sp, #32]
 	add sp, sp, #48
@@ -318,9 +297,6 @@ vg_slhdsa_shake_128s_sign_deterministic:
 	adrp x16, {vg_keccak_pad_scratch}
 	add x16, x16, {vg_keccak_pad_scratch}
 	str x16, [sp, #16]
-	adrp x16, {vg_keccak_squeeze_scratch}
-	add x16, x16, {vg_keccak_squeeze_scratch}
-	str x16, [sp, #24]
 	bl {vg_slhdsa_shake_128s_det_body}
 	ldr x30, [sp, #32]
 	add sp, sp, #48
@@ -338,27 +314,24 @@ vg_slhdsa_shake_128s_sign_deterministic:
 vg_slhdsa_shake_128s_verify:
 	stp x29, x30, [sp, #-16]!
 	add x29, sp, #0
-	sub sp, sp, #64
+	sub sp, sp, #48
 	ldr xzr, [sp]
-	str x30, [sp, #48]
-	adrp x16, {vg_slhdsa_shake_thash2_n16}
-	add x16, x16, {vg_slhdsa_shake_thash2_n16}
-	str x16, [sp, #0]
+	str x30, [sp, #32]
 	adrp x16, {vg_slhdsa_shake_thash4_n16}
 	add x16, x16, {vg_slhdsa_shake_thash4_n16}
-	str x16, [sp, #8]
+	str x16, [sp, #0]
 	adrp x16, {vg_keccak_absorb_scratch}
 	add x16, x16, {vg_keccak_absorb_scratch}
-	str x16, [sp, #16]
+	str x16, [sp, #8]
 	adrp x16, {vg_keccak_pad_scratch}
 	add x16, x16, {vg_keccak_pad_scratch}
+	str x16, [sp, #16]
+	adrp x16, {vg_slhdsa_shake_thash2_n16}
+	add x16, x16, {vg_slhdsa_shake_thash2_n16}
 	str x16, [sp, #24]
-	adrp x16, {vg_keccak_squeeze_scratch}
-	add x16, x16, {vg_keccak_squeeze_scratch}
-	str x16, [sp, #32]
-	bl {vg_slhdsa_shake_128s_verify_body}
-	ldr x30, [sp, #48]
-	add sp, sp, #64
+	bl {vg_slhdsa_shake_128s_verify_entry}
+	ldr x30, [sp, #32]
+	add sp, sp, #48
 	add x9, x30, #0
 	bl {vg_clear_regs_hi}
 	add x30, x9, #0

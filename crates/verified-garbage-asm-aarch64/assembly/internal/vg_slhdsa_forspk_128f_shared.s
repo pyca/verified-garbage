@@ -166,7 +166,7 @@ vg_slhdsa_forspk_128f_shared:
 	movz x2, #64, lsl #0
 	add x3, x0, #48
 	add x4, x19, #0
-	ldr x16, [sp, #40]
+	ldr x16, [sp, #48]
 	blr x16
 	movz x23, #0, lsl #0
 22:
@@ -279,7 +279,7 @@ vg_slhdsa_forspk_128f_shared:
 	movz x2, #80, lsl #0
 	add x3, x0, #48
 	add x4, x19, #0
-	ldr x16, [sp, #40]
+	ldr x16, [sp, #48]
 	blr x16
 	add x23, x23, #1
 	sub x9, x23, #6
@@ -327,7 +327,7 @@ vg_slhdsa_forspk_128f_shared:
 	movz x2, #576, lsl #0
 	add x3, x0, #48
 	add x4, x19, #0
-	ldr x16, [sp, #40]
+	ldr x16, [sp, #48]
 	blr x16
 	ldr q16, [x19, #3696]
 	str q16, [x19, #1984]

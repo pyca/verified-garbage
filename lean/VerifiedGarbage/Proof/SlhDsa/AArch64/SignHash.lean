@@ -25,7 +25,7 @@ open VG VG.AArch64
 open VG.Spec.SlhDsa
 open VG.Spec.Sha3 (bytesAt)
 open VG.Impl.SlhDsa.AArch64 (Layout)
-open VG.Impl.SlhDsa.AArch64.Shake (Arg)
+open VG.Impl.SlhDsa.AArch64.Shake (Arg oBuf)
 open VG.Proof.MlKem.AArch64 (Kept)
 
 /-- `R` and the digest of the entry state `σ`. -/
@@ -47,12 +47,16 @@ variable {p : Params} {σ t : State}
 theorem stk_eq (hc : Ctx p σ t) : MlKem.AArch64.stk t = below σ.sp 64 := by
   simp only [MlKem.AArch64.stk, hc.sp]; rfl
 
-theorem stream_sub (σ : State) {o l : Nat} (_h₁ : Layout.oStream ≤ o) (h₂ : o + l ≤ Layout.oStream + 840) :
+theorem stream_sub (σ : State) {o l : Nat} (_h₁ : Layout.oStream ≤ o) (h₂ : o + l ≤ Layout.oStream + 960) :
     Region.Sub ⟨at' (σ.gpr .x7) o, l⟩ (SCR σ) :=
   Offset.sub_base _ (by simp only [Layout.oStream, scratchLen] at h₂ ⊢; omega)
 
+theorem bf_sub (σ : State) {l : Nat} (h : l ≤ 112) : Region.Sub ⟨at' (σ.gpr .x7) oBuf, l⟩ (SCR σ) := by
+  have eb : oBuf = Layout.oStream + 848 := rfl
+  exact stream_sub σ (o := oBuf) (by omega) (by omega)
+
 theorem ks_of (hK : SG p σ) (hc : Ctx p σ t) : KS t (σ.gpr .x7) := by
-  refine ⟨hc.x19, by rw [hc.sp]; exact hK.sp, ?_, ?_, ?_⟩
+  refine ⟨hc.x19, by rw [hc.sp]; exact hK.sp, ?_, ?_, ?_, ?_, ?_⟩
   · rw [stk_eq hc]; exact hK.stk_scr.sub_right (stream_sub σ (Nat.le_refl _) (by omega))
   · rw [stk_eq hc]; exact hK.stk_scr.sub_right (stream_sub σ (by omega) (by omega))
   · rw [hc.wr, hK.wr]
@@ -63,6 +67,13 @@ theorem ks_of (hK : SG p σ) (hc : Ctx p σ t) : KS t (σ.gpr .x7) := by
         simp only [Layout.oStream, scratchLen]; omega⟩
     · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_self ..), Layout.oStream + 200, rfl, by
         simp only [Layout.oStream, scratchLen]; omega⟩
+  · rw [stk_eq hc]; exact hK.stk_scr.sub_right (bf_sub σ (Nat.le_refl _))
+  · rw [hc.wr, hK.wr]
+    refine Covers.of_sub fun r hr => ?_
+    simp only [List.mem_singleton] at hr; subst hr
+    exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_self ..), oBuf, rfl, by
+      have eb : oBuf = 3216 := rfl
+      simp only [eb, scratchLen]; omega⟩
 
 /-- A piece in `scratch`, apart from the stream. -/
 theorem pieceIn_scr (hK : SG p σ) (hc : Ctx p σ t) {o l : Nat} (h : o + l ≤ Layout.oStream) :
@@ -78,6 +89,12 @@ theorem pieceIn_scr (hK : SG p σ) (hc : Ctx p σ t) {o l : Nat} (h : o + l ≤ 
   simp only [List.mem_singleton] at hr; subst hr
   exact ⟨_, List.mem_append_right _ (List.mem_cons_of_mem _ (List.mem_cons_self ..)), o, rfl, by
     simp only [Layout.oStream, scratchLen] at h ⊢; omega⟩
+
+theorem scr_bf (σ : State) {o l : Nat} (h : o + l ≤ Layout.oStream) :
+    Region.Disjoint ⟨at' (σ.gpr .x7) o, l⟩ (bfR (σ.gpr .x7)) := by
+  have eb : oBuf = 3216 := rfl
+  have es : Layout.oStream = 2368 := rfl
+  exact Offset.disjoint _ (d := o) (n := l) (e := oBuf) (k := 112) (by omega) (by omega) (by omega)
 
 /-- A piece apart from `scratch` and the stack, in the regions of `σ`. -/
 theorem pieceIn_out (hc : Ctx p σ t) {a : Addr} {l : Nat} (hd : Region.Disjoint ⟨a, l⟩ (SCR σ))
@@ -119,10 +136,13 @@ theorem free_hash (hc : Ctx p σ t) {D : Region} (hD : Free p σ D) :
   simp only [hashR, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hr
   have eS : Layout.oStream = 2368 := rfl
   have eT : Layout.oTop = 1536 := rfl
-  rcases hr with (rfl | rfl | rfl) | rfl
+  rcases hr with (rfl | rfl | rfl | rfl) | rfl
   · exact .inl ⟨stream_sub σ (Nat.le_refl _) (by omega), Offset.disjoint (σ.gpr .x7) (d := Layout.oStream) (n := 200)
       (e := Layout.oTop) (k := 256) (by omega) (by omega) (by omega)⟩
   · exact .inl ⟨stream_sub σ (by omega) (by omega), Offset.disjoint (σ.gpr .x7) (d := Layout.oStream + 200) (n := 640)
+      (e := Layout.oTop) (k := 256) (by omega) (by omega) (by omega)⟩
+  · have eb : oBuf = 3216 := rfl
+    exact .inl ⟨bf_sub σ (Nat.le_refl _), Offset.disjoint (σ.gpr .x7) (d := oBuf) (n := 112)
       (e := Layout.oTop) (k := 256) (by omega) (by omega) (by omega)⟩
   · exact .inr (.inr (by rw [hc.sp]; exact fun x hx => hx))
   · exact hD
@@ -145,6 +165,21 @@ theorem mprime_eq (hK : SG p σ) (hc : Ctx p σ t) (hr : HRegs σ t) :
     hc.bytes_out (by have := hK.f_ctx; omega) hK.ctx_scr hK.ctx_sig hK.stk_ctx.symm,
     hc.bytes_out (by have := hK.f_msg; omega) hK.msg_scr hK.msg_sig hK.stk_msg.symm]
 
+/-- What `msgHash` needs. -/
+theorem tailIn (hK : SG p σ) (hc : Ctx p σ t) (hr : HRegs σ t) : TailIn t (σ.gpr .x7) := by
+  have ho : Layout.oHdr + 2 ≤ Layout.oStream := by decide
+  refine ⟨ks_of hK hc, pieceIn_scr hK hc ho, ?_, ?_, scr_bf σ ho, ?_, ?_⟩
+  · rw [hr.x22, hr.x23]; exact pieceIn_out hc hK.ctx_scr hK.stk_ctx (by rw [hK.rd]; simp)
+  · rw [hr.x20, hr.x21]; exact pieceIn_out hc hK.msg_scr hK.stk_msg (by rw [hK.rd]; simp)
+  · rw [hr.x22, hr.x23]; exact hK.ctx_scr.sub_right (bf_sub σ (Nat.le_refl _))
+  · rw [hr.x20, hr.x21]; exact hK.msg_scr.sub_right (bf_sub σ (Nat.le_refl _))
+
+/-- A string of `scratch`. -/
+theorem strIn_scr {n : Nat} (hK : SG p σ) (hc : Ctx p σ t) {o : Nat} (h : o + n ≤ Layout.oStream) (h8 : o % 8 = 0)
+    (h4 : o < 4096) : StrIn n t (σ.gpr .x7) (.scr o) := by
+  have eS : argVal t (.scr o) = at' (σ.gpr .x7) o := by simp only [argVal, hc.x19]
+  exact ⟨h4, h8, by rw [eS]; exact scr_bf σ h, by rw [eS]; exact (pieceIn_scr hK hc h).cov⟩
+
 /-- What the hash of `R` needs. -/
 theorem hashInR (hz : Sz p) (hK : SG p σ) (hc : Ctx p σ t) (hr : HRegs σ t) :
     HashIn p.n t (σ.gpr .x7) [.scr Layout.oSkPrf, .reg .x24] (.reg .x25) p.n := by
@@ -152,19 +187,16 @@ theorem hashInR (hz : Sz p) (hK : SG p σ) (hc : Ctx p σ t) (hr : HRegs σ t) :
   have hsig : p.n ≤ p.sigLen := by simp only [Params.sigLen]; exact Nat.le_mul_of_pos_left _ (by omega)
   have e25 : argVal t (.reg .x25) = σ.gpr .x6 + BitVec.ofNat 64 0 := by
     rw [BitVec.add_zero]; exact hr.x25
-  have eS : ∀ o, argVal t (.scr o) = at' (σ.gpr .x7) o := fun o => by simp only [argVal, hc.x19]
-  refine ⟨ks_of hK hc, fun x hx => ?_, by simp; omega,
-    pieceIn_scr hK hc (by simp only [Layout.oHdr, Layout.oStream, Layout.oTop]; omega),
-    by rw [hr.x22, hr.x23]; exact pieceIn_out hc hK.ctx_scr hK.stk_ctx (by rw [hK.rd]; simp),
-    by rw [hr.x20, hr.x21]; exact pieceIn_out hc hK.msg_scr hK.stk_msg (by rw [hK.rd]; simp),
-    ⟨by decide, by decide, by decide⟩, by rw [e25]; exact pieceOut_sig hK hc (by omega), by omega⟩
-  · simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
-    rcases hx with rfl | rfl
-    · exact ⟨show Layout.oSkPrf < 4096 by decide, by rw [eS]; exact pieceIn_scr hK hc (by
-        simp only [Layout.oSkPrf, Layout.oKeys, Layout.oStream]; omega)⟩
-    · exact ⟨⟨by decide, by decide, by decide⟩, by
-        show PieceIn t _ (t.gpr .x24) p.n
-        rw [hr.x24]; exact pieceIn_out hc hK.rnd_scr hK.stk_rnd (by rw [hK.rd]; simp)⟩
+  have h8 := hz.n8
+  have eL : 8 * ((p.n + 7) / 8) = p.n := by omega
+  refine ⟨tailIn hK hc hr, fun x hx => ?_, h8, by simp; omega, ⟨by decide, by decide, by decide⟩, rfl,
+    by rw [e25, eL]; exact pieceOut_sig hK hc (by omega), by omega⟩
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+  rcases hx with rfl | rfl
+  · exact strIn_scr hK hc (by simp only [Layout.oSkPrf, Layout.oKeys, Layout.oStream]; omega) (by decide) (by decide)
+  · have e24 : argVal t (.reg .x24) = σ.gpr .x5 := hr.x24
+    exact ⟨⟨by decide, by decide, by decide⟩, rfl, by rw [e24]; exact hK.rnd_scr.sub_right (bf_sub σ (Nat.le_refl _)),
+      by rw [e24]; exact (pieceIn_out hc hK.rnd_scr hK.stk_rnd (by rw [hK.rd]; simp)).cov⟩
 
 /-- `R` to the signature's first `n` bytes. -/
 theorem hashR_ok (hz : Sz p) (hs : p.family = .shake) (v : Proof.Sha3.AArch64.Permutation) {f : Impl.SlhDsa.AArch64.Shake.Fns}
@@ -176,15 +208,16 @@ theorem hashR_ok (hz : Sz p) (hs : p.family = .shake) (v : Proof.Sha3.AArch64.Pe
   have e25 : argVal t (.reg .x25) = σ.gpr .x6 + BitVec.ofNat 64 0 := by
     rw [BitVec.add_zero]; exact hr.x25
   have eS : ∀ o, argVal t (.scr o) = at' (σ.gpr .x7) o := fun o => by simp only [argVal, hc.x19]
-  refine WP.mono (hashM_ok p hn v hv (hashInR hz hK hc hr)) fun t' ⟨hk, hb⟩ => ?_
+  refine WP.mono (hashM_ok p v hv (hashInR hz hK hc hr)) fun t' ⟨hk, hb⟩ => ?_
+  have eL : 8 * ((p.n + 7) / 8) = p.n := by have := hz.n8; omega
   rw [e25] at hk hb
+  rw [eL] at hk
   refine ⟨ctx_kept hz hK hc (.inr (.inl (Offset.sub_base _ (by omega)))) hk, hregs_kept hr hk, ?_⟩
   rw [← BitVec.add_zero (σ.gpr .x6), hb, Rv, prfMsg, hs, ← mprime_eq hK hc hr]
-  simp only [hashMsg, List.map_cons, List.map_nil, List.flatten_cons, List.flatten_nil, List.append_nil, eS]
+  simp only [hashMsg, mMsg, List.append_assoc, List.map_cons, List.map_nil, List.flatten_cons, List.flatten_nil, List.append_nil, eS]
   rw [show argVal t (.reg .x24) = t.gpr .x24 from rfl, hr.x24,
     hc.bytes_out (by have := hK.f_rnd; omega) hK.rnd_scr hK.rnd_sig hK.stk_rnd.symm,
     show Layout.oSkPrf = Layout.oKeys + 32 * 1 from rfl, hc.keys 1 (by decide), key_chunk p σ (by decide)]
-  simp only [List.append_assoc]
 
 /-- What the hash of the digest needs. -/
 theorem hashInD (hz : Sz p) (hm : p.m ≤ 64) (hK : SG p σ) (hc : Ctx p σ t) (hr : HRegs σ t) :
@@ -193,32 +226,20 @@ theorem hashInD (hz : Sz p) (hm : p.m ≤ 64) (hK : SG p σ) (hc : Ctx p σ t) (
   have hsig : p.n ≤ p.sigLen := by simp only [Params.sigLen]; exact Nat.le_mul_of_pos_left _ (by omega)
   have eS : ∀ o, argVal t (.scr o) = at' (σ.gpr .x7) o := fun o => by simp only [argVal, hc.x19]
   have eD : Layout.oDigest = 1792 := rfl
-  have hfr : Free p σ ⟨at' (σ.gpr .x7) Layout.oDigest, p.m⟩ :=
-    .inl ⟨Offset.sub_base _ (by simp only [scratchLen]; omega), Offset.disjoint _ (by simp only [Layout.oTop]; omega)
-      (by omega) (by simp only [Layout.oTop]; omega)⟩
-  refine ⟨ks_of hK hc, fun x hx => ?_, by simp; omega,
-    pieceIn_scr hK hc (by simp only [Layout.oHdr, Layout.oStream, Layout.oTop]; omega),
-    by rw [hr.x22, hr.x23]; exact pieceIn_out hc hK.ctx_scr hK.stk_ctx (by rw [hK.rd]; simp),
-    by rw [hr.x20, hr.x21]; exact pieceIn_out hc hK.msg_scr hK.stk_msg (by rw [hK.rd]; simp),
-    show Layout.oDigest < 4096 by decide,
+  refine ⟨tailIn hK hc hr, fun x hx => ?_, hz.n8, by simp; omega, show Layout.oDigest < 4096 by decide, rfl,
     by rw [eS]; exact pieceOut_scr hK hc (by simp only [Layout.oStream]; omega), by omega⟩
-  · simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
-    rcases hx with rfl | rfl | rfl
-    · refine ⟨⟨by decide, by decide, by decide⟩, ?_⟩
-      show PieceIn t _ (t.gpr .x25) p.n
-      rw [hr.x25]
-      have hs : Region.Sub ⟨σ.gpr .x6, p.n⟩ (SIG p σ) := Region.sub_prefix hsig
-      exact ⟨(hK.sig_scr.sub_left hs).sub_right (stream_sub σ (Nat.le_refl _) (by omega)),
-        (hK.sig_scr.sub_left hs).sub_right (stream_sub σ (by omega) (by omega)),
-        by rw [stk_eq hc]; exact hK.stk_sig.sub_right hs, by
-          rw [hc.rd, hc.wr, hK.rd, hK.wr]
-          refine Covers.of_sub fun r hr => ?_
-          simp only [List.mem_singleton] at hr; subst hr
-          exact ⟨_, List.mem_append_right _ (List.mem_cons_self ..), 0, by simp, by simpa using hsig⟩⟩
-    · exact ⟨show Layout.oPkSeed < 4096 by decide, by rw [eS]; exact pieceIn_scr hK hc (by
-        simp only [Layout.oPkSeed, Layout.oKeys, Layout.oStream]; omega)⟩
-    · exact ⟨show Layout.oPkRoot < 4096 by decide, by rw [eS]; exact pieceIn_scr hK hc (by
-        simp only [Layout.oPkRoot, Layout.oKeys, Layout.oStream]; omega)⟩
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+  rcases hx with rfl | rfl | rfl
+  · have e25 : argVal t (.reg .x25) = σ.gpr .x6 := hr.x25
+    have hs : Region.Sub ⟨σ.gpr .x6, p.n⟩ (SIG p σ) := Region.sub_prefix hsig
+    refine ⟨⟨by decide, by decide, by decide⟩, rfl,
+      by rw [e25]; exact (hK.sig_scr.sub_left hs).sub_right (bf_sub σ (Nat.le_refl _)), ?_⟩
+    rw [e25, hc.rd, hc.wr, hK.rd, hK.wr]
+    refine Covers.of_sub fun r hr => ?_
+    simp only [List.mem_singleton] at hr; subst hr
+    exact ⟨_, List.mem_append_right _ (List.mem_cons_self ..), 0, by simp, by simpa using hsig⟩
+  · exact strIn_scr hK hc (by simp only [Layout.oPkSeed, Layout.oKeys, Layout.oStream]; omega) (by decide) (by decide)
+  · exact strIn_scr hK hc (by simp only [Layout.oPkRoot, Layout.oKeys, Layout.oStream]; omega) (by decide) (by decide)
 
 /-- The digest to `oDigest`. -/
 theorem hashD_ok (hz : Sz p) (hs : p.family = .shake) (hm : p.m ≤ 64) (v : Proof.Sha3.AArch64.Permutation) {f : Impl.SlhDsa.AArch64.Shake.Fns}
@@ -232,26 +253,26 @@ theorem hashD_ok (hz : Sz p) (hs : p.family = .shake) (hm : p.m ≤ 64) (v : Pro
   have hsig : p.n ≤ p.sigLen := by simp only [Params.sigLen]; exact Nat.le_mul_of_pos_left _ (by omega)
   have eS : ∀ o, argVal t (.scr o) = at' (σ.gpr .x7) o := fun o => by simp only [argVal, hc.x19]
   have eD : Layout.oDigest = 1792 := rfl
-  have hfr : Free p σ ⟨at' (σ.gpr .x7) Layout.oDigest, p.m⟩ :=
+  have hfr : Free p σ ⟨at' (σ.gpr .x7) Layout.oDigest, 8 * ((p.m + 7) / 8)⟩ :=
     .inl ⟨Offset.sub_base _ (by simp only [scratchLen]; omega), Offset.disjoint _ (by simp only [Layout.oTop]; omega)
       (by omega) (by simp only [Layout.oTop]; omega)⟩
-  refine WP.mono (hashM_ok p hn v hv (hashInD hz hm hK hc hr)) fun t' ⟨hk, hb⟩ => ?_
+  refine WP.mono (hashM_ok p v hv (hashInD hz hm hK hc hr)) fun t' ⟨hk, hb⟩ => ?_
   rw [eS] at hk hb
   refine ⟨ctx_kept hz hK hc hfr hk, hregs_kept hr hk, ?_, ?_⟩
   · rw [bytesAt_frame hk.frame (fun r hr => ?_) (by omega), hR]
     simp only [hashR, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hr
     have hs : Region.Sub ⟨σ.gpr .x6, p.n⟩ (SIG p σ) := Region.sub_prefix hsig
-    rcases hr with (rfl | rfl | rfl) | rfl
+    rcases hr with (rfl | rfl | rfl | rfl) | rfl
     · exact (hK.sig_scr.sub_left hs).sub_right (stream_sub σ (Nat.le_refl _) (by omega))
     · exact (hK.sig_scr.sub_left hs).sub_right (stream_sub σ (by omega) (by omega))
+    · exact (hK.sig_scr.sub_left hs).sub_right (bf_sub σ (Nat.le_refl _))
     · rw [hc.sp]; exact hK.stk_sig.symm.sub_left hs
     · exact (hK.sig_scr.sub_left hs).sub_right (Offset.sub_base _ (by simp only [scratchLen]; omega))
   · rw [hb, Dv, hMsg, hs, ← mprime_eq hK hc hr]
-    simp only [hashMsg, List.map_cons, List.map_nil, List.flatten_cons, List.flatten_nil, List.append_nil, eS]
+    simp only [hashMsg, mMsg, List.append_assoc, List.map_cons, List.map_nil, List.flatten_cons, List.flatten_nil, List.append_nil, eS]
     rw [show argVal t (.reg .x25) = t.gpr .x25 from rfl, hr.x25, hR,
       show Layout.oPkSeed = Layout.oKeys + 32 * 2 from rfl, hc.keys 2 (by decide), key_chunk p σ (by decide),
       show Layout.oPkRoot = Layout.oKeys + 32 * 3 from rfl, hc.keys 3 (by decide), key_chunk p σ (by decide)]
-    simp only [List.append_assoc]
 
 end
 

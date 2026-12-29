@@ -57,13 +57,12 @@ def publicKey (p : Spec.SlhDsa.Params) : Prog isa := scrubOf 0 0 (publicKeyBody 
 /-! ## Shared SHAKE callers
 
 The tree code calls the variant's hash through its address in the entry
-frame. The message hashes likewise call the three sponge functions. -/
+frame. The message hashes likewise call the sponge's functions. -/
 
 open VG.Impl.Sha3.AArch64 (viaSAt entryS)
 
 def targets (f : Shake.Fns) : List String :=
-  [f.t4name, "vg_keccak_absorb_scratch" ++ f.keccak.suffix, "vg_keccak_pad_scratch" ++ f.keccak.suffix,
-    "vg_keccak_squeeze_scratch" ++ f.keccak.suffix]
+  [f.t4name, "vg_keccak_absorb_scratch" ++ f.keccak.suffix, "vg_keccak_pad_scratch" ++ f.keccak.suffix]
 
 /-- `c`, with its frame record and those of the functions it calls. -/
 def recorded (c : Prog isa) : Prog isa :=
@@ -71,6 +70,8 @@ def recorded (c : Prog isa) : Prog isa :=
 
 /-- Key generation and hedged signing call the tree code at the same
 depth as deterministic signing, whose argument adapter calls signing's.
+Verification does too, and SHAKE's has signing's functions first in its frame, as
+the hash of the message is a function they share.
 This makes every load of a hash address use the same offset. -/
 def atDepth (inner : Option String) (c : Prog isa) : Prog isa :=
   match inner with
@@ -95,7 +96,8 @@ def signShared (p : Spec.SlhDsa.Params) (f : Shake.Fns) (set : String) : Prog is
     (atDepth (some s!"vg_slhdsa_shake_{set}_sign_body") (recorded (Shake.sign p f)))
 
 def verifyShared (p : Spec.SlhDsa.Params) (f : Shake.Fns) (g : Verify.VFns) (set : String) : Prog isa :=
-  shared 32 (f.t1name :: targets f) s!"vg_slhdsa_shake_{set}_verify_body" (recorded (Verify.verify p f g))
+  shared 32 (targets f ++ [f.t1name]) s!"vg_slhdsa_shake_{set}_verify_entry"
+    (atDepth (some s!"vg_slhdsa_shake_{set}_verify_body") (recorded (Verify.verify p f g)))
 
 def detShared (p : Spec.SlhDsa.Params) (f : Shake.Fns) (set : String) : Prog isa :=
   shared 32 (targets f) s!"vg_slhdsa_shake_{set}_det_body"
@@ -116,9 +118,10 @@ first, as they share tree code. -/
 def signTargetsSha2 (f : Sha2.Fns) (cname : String) : List String :=
   [f.t4name, cname, f.wotsName, f.hs.updN, f.hs.finN]
 
-/-- The functions verification calls through the entry frame. -/
+/-- The functions verification calls through the entry frame: `thash4` and
+`thash1` where SHAKE's has them, as the two share tree code. -/
 def verifyTargetsSha2 (f : Sha2.Fns) (cname : String) : List String :=
-  [f.t1name, f.t4name, cname, f.hs.updN, f.hs.finN]
+  [f.t4name, cname, f.hs.updN, f.t1name, f.hs.finN]
 
 def keyGenSha2Shared (p : Spec.SlhDsa.Params) (f : Sha2.Fns) (cname set : String) : Prog isa :=
   shared 0 (keyGenTargetsSha2 f cname) s!"vg_slhdsa_sha2_{set}_keygen_entry"
@@ -129,7 +132,8 @@ def signSha2Shared (p : Spec.SlhDsa.Params) (f : Sha2.Fns) (cname set : String) 
     (atDepth (some s!"vg_slhdsa_sha2_{set}_sign_body") (recorded (Sha2.sign p f)))
 
 def verifySha2Shared (p : Spec.SlhDsa.Params) (f : Sha2.Fns) (g : Verify.VFns) (cname set : String) : Prog isa :=
-  shared 32 (verifyTargetsSha2 f cname) s!"vg_slhdsa_sha2_{set}_verify_body" (recorded (Sha2.verify p f g))
+  shared 32 (verifyTargetsSha2 f cname) s!"vg_slhdsa_sha2_{set}_verify_entry"
+    (atDepth (some s!"vg_slhdsa_sha2_{set}_verify_body") (recorded (Sha2.verify p f g)))
 
 def detSha2Shared (p : Spec.SlhDsa.Params) (f : Sha2.Fns) (cname set : String) : Prog isa :=
   shared 32 (signTargetsSha2 f cname) s!"vg_slhdsa_sha2_{set}_det_body"

@@ -109,22 +109,22 @@ vg_slhdsa_sha2_128s_verify_sha2:
 	sub sp, sp, #64
 	ldr xzr, [sp]
 	str x30, [sp, #48]
-	adrp x16, {vg_slhdsa_sha2_thash1_n16_sha2}
-	add x16, x16, {vg_slhdsa_sha2_thash1_n16_sha2}
-	str x16, [sp, #0]
 	adrp x16, {vg_slhdsa_sha2_thash4_n16_sha2}
 	add x16, x16, {vg_slhdsa_sha2_thash4_n16_sha2}
-	str x16, [sp, #8]
+	str x16, [sp, #0]
 	adrp x16, {vg_sha256_compress_sha2}
 	add x16, x16, {vg_sha256_compress_sha2}
-	str x16, [sp, #16]
+	str x16, [sp, #8]
 	adrp x16, {vg_sha256_update_scratch_sha2}
 	add x16, x16, {vg_sha256_update_scratch_sha2}
+	str x16, [sp, #16]
+	adrp x16, {vg_slhdsa_sha2_thash1_n16_sha2}
+	add x16, x16, {vg_slhdsa_sha2_thash1_n16_sha2}
 	str x16, [sp, #24]
 	adrp x16, {vg_sha256_finalize_scratch_sha2}
 	add x16, x16, {vg_sha256_finalize_scratch_sha2}
 	str x16, [sp, #32]
-	bl {vg_slhdsa_sha2_128s_verify_body}
+	bl {vg_slhdsa_sha2_128s_verify_entry}
 	ldr x30, [sp, #48]
 	add sp, sp, #64
 	add x9, x30, #0
@@ -243,22 +243,22 @@ vg_slhdsa_sha2_128s_verify:
 	sub sp, sp, #64
 	ldr xzr, [sp]
 	str x30, [sp, #48]
-	adrp x16, {vg_slhdsa_sha2_thash1_n16}
-	add x16, x16, {vg_slhdsa_sha2_thash1_n16}
-	str x16, [sp, #0]
 	adrp x16, {vg_slhdsa_sha2_thash4_n16}
 	add x16, x16, {vg_slhdsa_sha2_thash4_n16}
-	str x16, [sp, #8]
+	str x16, [sp, #0]
 	adrp x16, {vg_sha256_compress}
 	add x16, x16, {vg_sha256_compress}
-	str x16, [sp, #16]
+	str x16, [sp, #8]
 	adrp x16, {vg_sha256_update_scratch}
 	add x16, x16, {vg_sha256_update_scratch}
+	str x16, [sp, #16]
+	adrp x16, {vg_slhdsa_sha2_thash1_n16}
+	add x16, x16, {vg_slhdsa_sha2_thash1_n16}
 	str x16, [sp, #24]
 	adrp x16, {vg_sha256_finalize_scratch}
 	add x16, x16, {vg_sha256_finalize_scratch}
 	str x16, [sp, #32]
-	bl {vg_slhdsa_sha2_128s_verify_body}
+	bl {vg_slhdsa_sha2_128s_verify_entry}
 	ldr x30, [sp, #48]
 	add sp, sp, #64
 	add x9, x30, #0

@@ -295,9 +295,9 @@ theorem body_ct {p : Params} (hS : Set7 p) (hp : VG.Proof.SlhDsa.X86_64.VerifyTo
   have e7 := e .x7 (by decide)
   have hpub : ∀ {a b : State}, Ctx p σ₁ a → HRegs σ₁ a → Ctx p σ₂ b → HRegs σ₂ b → ∀ (xs : List Arg) (dst : Arg),
       (∀ x ∈ xs, argVal a x = argVal b x) → argVal a dst = argVal b dst → HashPub a b xs dst :=
-    fun ca ra cb rb xs dst hx hd => ⟨by rw [ca.sp, cb.sp, hE.sp], by rw [ra.x20, rb.x20, e .x1 (by decide)],
+    fun ca ra cb rb xs dst hx hd => ⟨⟨by rw [ca.sp, cb.sp, hE.sp], by rw [ra.x20, rb.x20, e .x1 (by decide)],
       by rw [ra.x21, rb.x21, e .x2 (by decide)], by rw [ra.x22, rb.x22, e .x3 (by decide)],
-      by rw [ra.x23, rb.x23, e .x4 (by decide)], hx, hd⟩
+      by rw [ra.x23, rb.x23, e .x4 (by decide)]⟩, hx, hd⟩
   have hscr : ∀ {a b : State}, Ctx p σ₁ a → Ctx p σ₂ b → ∀ o, argVal a (.scr o) = argVal b (.scr o) :=
     fun ca cb o => by simp only [argVal, ca.x19, cb.x19, e7]
   refine bodyWith_ct hS hp.toVPar hP hx hxn hf hfn (by rw [hpr]; exact TreeBase.prepOk_shake hp.shake)
@@ -305,14 +305,14 @@ theorem body_ct {p : Params} (hS : Set7 p) (hp : VG.Proof.SlhDsa.X86_64.VerifyTo
     (fun _ _ hK _ c r => hashR_ok hz hp.shake v hv hK c r)
     (fun _ _ hK _ c r R => hashD_ok hz hp.shake hp.m64 v hv hK c r R)
     ?_ ?_
-  · exact hashM_ct p hn v hv (S := σ₁.gpr .x7) fun a b ⟨⟨ca, ra⟩, ⟨cb, rb⟩⟩ =>
+  · exact hashM_ct p v hv (S := σ₁.gpr .x7) fun a b ⟨⟨ca, ra⟩, ⟨cb, rb⟩⟩ =>
       ⟨hashInR hz hK₁ ca ra, by rw [e7]; exact hashInR hz hK₂ cb rb, hpub ca ra cb rb _ _ (fun x hx => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
         rcases hx with rfl | rfl
         · exact hscr ca cb _
         · show a.gpr .x24 = b.gpr .x24; rw [ra.x24, rb.x24, e .x5 (by decide)])
         (by show a.gpr .x25 = b.gpr .x25; rw [ra.x25, rb.x25, e6])⟩
-  · exact hashM_ct p hn v hv (S := σ₁.gpr .x7) fun a b ⟨⟨ca, ra, _⟩, ⟨cb, rb, _⟩⟩ =>
+  · exact hashM_ct p v hv (S := σ₁.gpr .x7) fun a b ⟨⟨ca, ra, _⟩, ⟨cb, rb, _⟩⟩ =>
       ⟨hashInD hz hp.m64 hK₁ ca ra, by rw [e7]; exact hashInD hz hp.m64 hK₂ cb rb, hpub ca ra cb rb _ _ (fun x hx => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
         rcases hx with rfl | rfl | rfl

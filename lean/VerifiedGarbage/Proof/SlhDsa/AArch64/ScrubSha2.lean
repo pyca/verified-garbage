@@ -411,7 +411,8 @@ theorem verify_scrubbed (V : Sha2Impl) :
       (VerifyTop.vg_implies sz)
   have hs := verify_side V "128s"
   unfold Impl.SlhDsa.AArch64.Fn.verifySha2Shared
-  refine Shared.verify_gen ?_ hv hs.1 (by omega) (verify_plain V "128s") ⟨VerifyTop.verifySat sha2_128s, ?_⟩ _
+  refine Shared.verify_gen (F := 64) ?_ (by decide) (by simp only [Shared.extra]; decide) hv hs.1 (by omega)
+    (verify_plain V "128s") ⟨VerifyTop.verifySat sha2_128s, ?_⟩ _
   · change Impl.Sha3.AArch64.frameDS 5 0 = 64; decide
   · change (verifyContract sha2_128s AArch64.abi 224).pre _
     sig_pre [verifyContract, verifySig, AArch64.abi, VG.AArch64.argRegs, VerifyTop.verifySat]

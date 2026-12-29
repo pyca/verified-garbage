@@ -495,10 +495,10 @@ theorem body_ct {p : Params} (hS6 : Set7 p) (hp : VPar p) (hsh : p.family = .sha
   have hsl₂ : (σ₂.gpr .x6).toNat = p.sigLen := by rw [← hS.x6]; exact hsl₁
   refine bodyWith_ct hS6 hp hh T ht ht1 g hK₁ hK₂ hS h4 (fun _ _ hK _ hsl c r => hash_ok hz hsh hp.m64 v hv hK hsl c r) ?_
     (by rw [hpr]; exact TreeBase.prepOk_shake hsh) (by rw [hpr]; exact KeyGen.prepCT_shake)
-  refine hashM_ct p hn v hv (S := σ₁.gpr .x7) fun a b ⟨⟨ca, ra⟩, ⟨cb, rb⟩⟩ =>
+  refine hashM_ct p v hv (S := σ₁.gpr .x7) fun a b ⟨⟨ca, ra⟩, ⟨cb, rb⟩⟩ =>
       ⟨hashIn hz hp.m64 hK₁ hsl₁ ca ra, by rw [hS.x7]; exact hashIn hz hp.m64 hK₂ hsl₂ cb rb,
-        ⟨by rw [ca.sp, cb.sp, hS.sp], by rw [ra.x20, rb.x20, hS.x1], by rw [ra.x21, rb.x21, hS.x2],
-          by rw [ra.x22, rb.x22, hS.x3], by rw [ra.x23, rb.x23, hS.x4], fun x hx => ?_,
+        ⟨⟨by rw [ca.sp, cb.sp, hS.sp], by rw [ra.x20, rb.x20, hS.x1], by rw [ra.x21, rb.x21, hS.x2],
+          by rw [ra.x22, rb.x22, hS.x3], by rw [ra.x23, rb.x23, hS.x4]⟩, fun x hx => ?_,
           by simp only [argVal, ca.x19, cb.x19, hS.x7]⟩⟩
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
   rcases hx with rfl | rfl | rfl

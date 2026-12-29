@@ -79,10 +79,7 @@ pub(crate) unsafe extern "C" fn vg_slhdsa_shake_256s_sign_sha3_apple(sk: *const 
         r".inst 0xf90007f0",
         concat!("adrp x16, ", vg_sym_page!("{vg_keccak_pad_scratch_sha3}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_pad_scratch_sha3}")),
-        r".inst 0xf9000bf0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_squeeze_scratch_sha3}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_squeeze_scratch_sha3}")),
-        r".inst 0xf9000ff0
+        r".inst 0xf9000bf0
 bl {vg_slhdsa_shake_256s_sign_entry}
 .inst 0xf94013fe,0x9100c3ff,0x910003c9
 bl {vg_clear_regs_hi}
@@ -96,7 +93,6 @@ bl {vg_zero_stack_208}
         vg_slhdsa_shake_thash4_n32_sha3_apple = sym super::slhdsa_shake_256s::vg_slhdsa_shake_thash4_n32_sha3_apple::vg_slhdsa_shake_thash4_n32_sha3_apple,
         vg_keccak_absorb_scratch_sha3 = sym super::ed448::vg_keccak_absorb_scratch_sha3::vg_keccak_absorb_scratch_sha3,
         vg_keccak_pad_scratch_sha3 = sym super::ed448::vg_keccak_pad_scratch_sha3::vg_keccak_pad_scratch_sha3,
-        vg_keccak_squeeze_scratch_sha3 = sym super::ed448::vg_keccak_squeeze_scratch_sha3::vg_keccak_squeeze_scratch_sha3,
     )
 }
 
@@ -133,10 +129,7 @@ pub(crate) unsafe extern "C" fn vg_slhdsa_shake_256s_sign_deterministic_sha3_app
         r".inst 0xf90007f0",
         concat!("adrp x16, ", vg_sym_page!("{vg_keccak_pad_scratch_sha3}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_pad_scratch_sha3}")),
-        r".inst 0xf9000bf0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_squeeze_scratch_sha3}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_squeeze_scratch_sha3}")),
-        r".inst 0xf9000ff0
+        r".inst 0xf9000bf0
 bl {vg_slhdsa_shake_256s_det_body}
 .inst 0xf94013fe,0x9100c3ff,0x910003c9
 bl {vg_clear_regs_hi}
@@ -150,7 +143,6 @@ bl {vg_zero_stack_208}
         vg_slhdsa_shake_thash4_n32_sha3_apple = sym super::slhdsa_shake_256s::vg_slhdsa_shake_thash4_n32_sha3_apple::vg_slhdsa_shake_thash4_n32_sha3_apple,
         vg_keccak_absorb_scratch_sha3 = sym super::ed448::vg_keccak_absorb_scratch_sha3::vg_keccak_absorb_scratch_sha3,
         vg_keccak_pad_scratch_sha3 = sym super::ed448::vg_keccak_pad_scratch_sha3::vg_keccak_pad_scratch_sha3,
-        vg_keccak_squeeze_scratch_sha3 = sym super::ed448::vg_keccak_squeeze_scratch_sha3::vg_keccak_squeeze_scratch_sha3,
     )
 }
 
@@ -177,37 +169,33 @@ pub const VG_SLHDSA_SHAKE_256S_VERIFY_SHA3_APPLE_FEATURES: verified_garbage_cpu:
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_slhdsa_shake_256s_verify_sha3_apple(pk: *const [u8; 64], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const u8, sig_len: usize, scratch: *mut [u64; 8192]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xa9bf7bfd,0x910003fd,0xd10103ff,0xf94003ff,0xf9001bfe",
-        concat!("adrp x16, ", vg_sym_page!("{vg_slhdsa_shake_thash2_n32_sha3_apple}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_slhdsa_shake_thash2_n32_sha3_apple}")),
-        r".inst 0xf90003f0",
+        r".inst 0xa9bf7bfd,0x910003fd,0xd100c3ff,0xf94003ff,0xf90013fe",
         concat!("adrp x16, ", vg_sym_page!("{vg_slhdsa_shake_thash4_n32_sha3_apple}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_slhdsa_shake_thash4_n32_sha3_apple}")),
-        r".inst 0xf90007f0",
+        r".inst 0xf90003f0",
         concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch_sha3}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_absorb_scratch_sha3}")),
-        r".inst 0xf9000bf0",
+        r".inst 0xf90007f0",
         concat!("adrp x16, ", vg_sym_page!("{vg_keccak_pad_scratch_sha3}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_pad_scratch_sha3}")),
-        r".inst 0xf9000ff0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_squeeze_scratch_sha3}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_squeeze_scratch_sha3}")),
-        r".inst 0xf90013f0
-bl {vg_slhdsa_shake_256s_verify_body}
-.inst 0xf9401bfe,0x910103ff,0x910003c9
+        r".inst 0xf9000bf0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_slhdsa_shake_thash2_n32_sha3_apple}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_slhdsa_shake_thash2_n32_sha3_apple}")),
+        r".inst 0xf9000ff0
+bl {vg_slhdsa_shake_256s_verify_entry}
+.inst 0xf94013fe,0x9100c3ff,0x910003c9
 bl {vg_clear_regs_hi}
 .inst 0x9100013e,0x11000000,0x910003cb
 bl {vg_zero_stack_208}
 .inst 0x9100017e,0xa8c17bfd,0xd65f03c0
 .p2align 6",
-        vg_slhdsa_shake_256s_verify_body = sym super::slhdsa_shake_256s::vg_slhdsa_shake_256s_verify_body::vg_slhdsa_shake_256s_verify_body,
+        vg_slhdsa_shake_256s_verify_entry = sym super::slhdsa_shake_256s::vg_slhdsa_shake_256s_verify_entry::vg_slhdsa_shake_256s_verify_entry,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
         vg_zero_stack_208 = sym super::slhdsa_sha2_128s::vg_zero_stack_208::vg_zero_stack_208,
-        vg_slhdsa_shake_thash2_n32_sha3_apple = sym super::slhdsa_shake_256s::vg_slhdsa_shake_thash2_n32_sha3_apple::vg_slhdsa_shake_thash2_n32_sha3_apple,
         vg_slhdsa_shake_thash4_n32_sha3_apple = sym super::slhdsa_shake_256s::vg_slhdsa_shake_thash4_n32_sha3_apple::vg_slhdsa_shake_thash4_n32_sha3_apple,
         vg_keccak_absorb_scratch_sha3 = sym super::ed448::vg_keccak_absorb_scratch_sha3::vg_keccak_absorb_scratch_sha3,
         vg_keccak_pad_scratch_sha3 = sym super::ed448::vg_keccak_pad_scratch_sha3::vg_keccak_pad_scratch_sha3,
-        vg_keccak_squeeze_scratch_sha3 = sym super::ed448::vg_keccak_squeeze_scratch_sha3::vg_keccak_squeeze_scratch_sha3,
+        vg_slhdsa_shake_thash2_n32_sha3_apple = sym super::slhdsa_shake_256s::vg_slhdsa_shake_thash2_n32_sha3_apple::vg_slhdsa_shake_thash2_n32_sha3_apple,
     )
 }
 
@@ -287,10 +275,7 @@ pub(crate) unsafe extern "C" fn vg_slhdsa_shake_256s_sign_sha3(sk: *const [u8; 1
         r".inst 0xf90007f0",
         concat!("adrp x16, ", vg_sym_page!("{vg_keccak_pad_scratch_sha3}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_pad_scratch_sha3}")),
-        r".inst 0xf9000bf0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_squeeze_scratch_sha3}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_squeeze_scratch_sha3}")),
-        r".inst 0xf9000ff0
+        r".inst 0xf9000bf0
 bl {vg_slhdsa_shake_256s_sign_entry}
 .inst 0xf94013fe,0x9100c3ff,0x910003c9
 bl {vg_clear_regs_hi}
@@ -304,7 +289,6 @@ bl {vg_zero_stack_208}
         vg_slhdsa_shake_thash4_n32_sha3 = sym super::slhdsa_shake_256s::vg_slhdsa_shake_thash4_n32_sha3::vg_slhdsa_shake_thash4_n32_sha3,
         vg_keccak_absorb_scratch_sha3 = sym super::ed448::vg_keccak_absorb_scratch_sha3::vg_keccak_absorb_scratch_sha3,
         vg_keccak_pad_scratch_sha3 = sym super::ed448::vg_keccak_pad_scratch_sha3::vg_keccak_pad_scratch_sha3,
-        vg_keccak_squeeze_scratch_sha3 = sym super::ed448::vg_keccak_squeeze_scratch_sha3::vg_keccak_squeeze_scratch_sha3,
     )
 }
 
@@ -341,10 +325,7 @@ pub(crate) unsafe extern "C" fn vg_slhdsa_shake_256s_sign_deterministic_sha3(sk:
         r".inst 0xf90007f0",
         concat!("adrp x16, ", vg_sym_page!("{vg_keccak_pad_scratch_sha3}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_pad_scratch_sha3}")),
-        r".inst 0xf9000bf0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_squeeze_scratch_sha3}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_squeeze_scratch_sha3}")),
-        r".inst 0xf9000ff0
+        r".inst 0xf9000bf0
 bl {vg_slhdsa_shake_256s_det_body}
 .inst 0xf94013fe,0x9100c3ff,0x910003c9
 bl {vg_clear_regs_hi}
@@ -358,7 +339,6 @@ bl {vg_zero_stack_208}
         vg_slhdsa_shake_thash4_n32_sha3 = sym super::slhdsa_shake_256s::vg_slhdsa_shake_thash4_n32_sha3::vg_slhdsa_shake_thash4_n32_sha3,
         vg_keccak_absorb_scratch_sha3 = sym super::ed448::vg_keccak_absorb_scratch_sha3::vg_keccak_absorb_scratch_sha3,
         vg_keccak_pad_scratch_sha3 = sym super::ed448::vg_keccak_pad_scratch_sha3::vg_keccak_pad_scratch_sha3,
-        vg_keccak_squeeze_scratch_sha3 = sym super::ed448::vg_keccak_squeeze_scratch_sha3::vg_keccak_squeeze_scratch_sha3,
     )
 }
 
@@ -385,37 +365,33 @@ pub const VG_SLHDSA_SHAKE_256S_VERIFY_SHA3_FEATURES: verified_garbage_cpu::Featu
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_slhdsa_shake_256s_verify_sha3(pk: *const [u8; 64], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const u8, sig_len: usize, scratch: *mut [u64; 8192]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xa9bf7bfd,0x910003fd,0xd10103ff,0xf94003ff,0xf9001bfe",
-        concat!("adrp x16, ", vg_sym_page!("{vg_slhdsa_shake_thash2_n32_sha3}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_slhdsa_shake_thash2_n32_sha3}")),
-        r".inst 0xf90003f0",
+        r".inst 0xa9bf7bfd,0x910003fd,0xd100c3ff,0xf94003ff,0xf90013fe",
         concat!("adrp x16, ", vg_sym_page!("{vg_slhdsa_shake_thash4_n32_sha3}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_slhdsa_shake_thash4_n32_sha3}")),
-        r".inst 0xf90007f0",
+        r".inst 0xf90003f0",
         concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch_sha3}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_absorb_scratch_sha3}")),
-        r".inst 0xf9000bf0",
+        r".inst 0xf90007f0",
         concat!("adrp x16, ", vg_sym_page!("{vg_keccak_pad_scratch_sha3}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_pad_scratch_sha3}")),
-        r".inst 0xf9000ff0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_squeeze_scratch_sha3}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_squeeze_scratch_sha3}")),
-        r".inst 0xf90013f0
-bl {vg_slhdsa_shake_256s_verify_body}
-.inst 0xf9401bfe,0x910103ff,0x910003c9
+        r".inst 0xf9000bf0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_slhdsa_shake_thash2_n32_sha3}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_slhdsa_shake_thash2_n32_sha3}")),
+        r".inst 0xf9000ff0
+bl {vg_slhdsa_shake_256s_verify_entry}
+.inst 0xf94013fe,0x9100c3ff,0x910003c9
 bl {vg_clear_regs_hi}
 .inst 0x9100013e,0x11000000,0x910003cb
 bl {vg_zero_stack_208}
 .inst 0x9100017e,0xa8c17bfd,0xd65f03c0
 .p2align 6",
-        vg_slhdsa_shake_256s_verify_body = sym super::slhdsa_shake_256s::vg_slhdsa_shake_256s_verify_body::vg_slhdsa_shake_256s_verify_body,
+        vg_slhdsa_shake_256s_verify_entry = sym super::slhdsa_shake_256s::vg_slhdsa_shake_256s_verify_entry::vg_slhdsa_shake_256s_verify_entry,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
         vg_zero_stack_208 = sym super::slhdsa_sha2_128s::vg_zero_stack_208::vg_zero_stack_208,
-        vg_slhdsa_shake_thash2_n32_sha3 = sym super::slhdsa_shake_256s::vg_slhdsa_shake_thash2_n32_sha3::vg_slhdsa_shake_thash2_n32_sha3,
         vg_slhdsa_shake_thash4_n32_sha3 = sym super::slhdsa_shake_256s::vg_slhdsa_shake_thash4_n32_sha3::vg_slhdsa_shake_thash4_n32_sha3,
         vg_keccak_absorb_scratch_sha3 = sym super::ed448::vg_keccak_absorb_scratch_sha3::vg_keccak_absorb_scratch_sha3,
         vg_keccak_pad_scratch_sha3 = sym super::ed448::vg_keccak_pad_scratch_sha3::vg_keccak_pad_scratch_sha3,
-        vg_keccak_squeeze_scratch_sha3 = sym super::ed448::vg_keccak_squeeze_scratch_sha3::vg_keccak_squeeze_scratch_sha3,
+        vg_slhdsa_shake_thash2_n32_sha3 = sym super::slhdsa_shake_256s::vg_slhdsa_shake_thash2_n32_sha3::vg_slhdsa_shake_thash2_n32_sha3,
     )
 }
 
@@ -487,10 +463,7 @@ pub(crate) unsafe extern "C" fn vg_slhdsa_shake_256s_sign(sk: *const [u8; 128], 
         r".inst 0xf90007f0",
         concat!("adrp x16, ", vg_sym_page!("{vg_keccak_pad_scratch}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_pad_scratch}")),
-        r".inst 0xf9000bf0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_squeeze_scratch}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_squeeze_scratch}")),
-        r".inst 0xf9000ff0
+        r".inst 0xf9000bf0
 bl {vg_slhdsa_shake_256s_sign_entry}
 .inst 0xf94013fe,0x9100c3ff,0x910003c9
 bl {vg_clear_regs_hi}
@@ -504,7 +477,6 @@ bl {vg_zero_stack_208}
         vg_slhdsa_shake_thash4_n32 = sym super::slhdsa_shake_256s::vg_slhdsa_shake_thash4_n32::vg_slhdsa_shake_thash4_n32,
         vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
         vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
-        vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
     )
 }
 
@@ -537,10 +509,7 @@ pub(crate) unsafe extern "C" fn vg_slhdsa_shake_256s_sign_deterministic(sk: *con
         r".inst 0xf90007f0",
         concat!("adrp x16, ", vg_sym_page!("{vg_keccak_pad_scratch}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_pad_scratch}")),
-        r".inst 0xf9000bf0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_squeeze_scratch}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_squeeze_scratch}")),
-        r".inst 0xf9000ff0
+        r".inst 0xf9000bf0
 bl {vg_slhdsa_shake_256s_det_body}
 .inst 0xf94013fe,0x9100c3ff,0x910003c9
 bl {vg_clear_regs_hi}
@@ -554,7 +523,6 @@ bl {vg_zero_stack_208}
         vg_slhdsa_shake_thash4_n32 = sym super::slhdsa_shake_256s::vg_slhdsa_shake_thash4_n32::vg_slhdsa_shake_thash4_n32,
         vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
         vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
-        vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
     )
 }
 
@@ -577,37 +545,33 @@ bl {vg_zero_stack_208}
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_slhdsa_shake_256s_verify(pk: *const [u8; 64], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const u8, sig_len: usize, scratch: *mut [u64; 8192]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xa9bf7bfd,0x910003fd,0xd10103ff,0xf94003ff,0xf9001bfe",
-        concat!("adrp x16, ", vg_sym_page!("{vg_slhdsa_shake_thash2_n32}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_slhdsa_shake_thash2_n32}")),
-        r".inst 0xf90003f0",
+        r".inst 0xa9bf7bfd,0x910003fd,0xd100c3ff,0xf94003ff,0xf90013fe",
         concat!("adrp x16, ", vg_sym_page!("{vg_slhdsa_shake_thash4_n32}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_slhdsa_shake_thash4_n32}")),
-        r".inst 0xf90007f0",
+        r".inst 0xf90003f0",
         concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_absorb_scratch}")),
-        r".inst 0xf9000bf0",
+        r".inst 0xf90007f0",
         concat!("adrp x16, ", vg_sym_page!("{vg_keccak_pad_scratch}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_pad_scratch}")),
-        r".inst 0xf9000ff0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_squeeze_scratch}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_squeeze_scratch}")),
-        r".inst 0xf90013f0
-bl {vg_slhdsa_shake_256s_verify_body}
-.inst 0xf9401bfe,0x910103ff,0x910003c9
+        r".inst 0xf9000bf0",
+        concat!("adrp x16, ", vg_sym_page!("{vg_slhdsa_shake_thash2_n32}")),
+        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_slhdsa_shake_thash2_n32}")),
+        r".inst 0xf9000ff0
+bl {vg_slhdsa_shake_256s_verify_entry}
+.inst 0xf94013fe,0x9100c3ff,0x910003c9
 bl {vg_clear_regs_hi}
 .inst 0x9100013e,0x11000000,0x910003cb
 bl {vg_zero_stack_208}
 .inst 0x9100017e,0xa8c17bfd,0xd65f03c0
 .p2align 6",
-        vg_slhdsa_shake_256s_verify_body = sym super::slhdsa_shake_256s::vg_slhdsa_shake_256s_verify_body::vg_slhdsa_shake_256s_verify_body,
+        vg_slhdsa_shake_256s_verify_entry = sym super::slhdsa_shake_256s::vg_slhdsa_shake_256s_verify_entry::vg_slhdsa_shake_256s_verify_entry,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
         vg_zero_stack_208 = sym super::slhdsa_sha2_128s::vg_zero_stack_208::vg_zero_stack_208,
-        vg_slhdsa_shake_thash2_n32 = sym super::slhdsa_shake_256s::vg_slhdsa_shake_thash2_n32::vg_slhdsa_shake_thash2_n32,
         vg_slhdsa_shake_thash4_n32 = sym super::slhdsa_shake_256s::vg_slhdsa_shake_thash4_n32::vg_slhdsa_shake_thash4_n32,
         vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
         vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
-        vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
+        vg_slhdsa_shake_thash2_n32 = sym super::slhdsa_shake_256s::vg_slhdsa_shake_thash2_n32::vg_slhdsa_shake_thash2_n32,
     )
 }
 
@@ -667,6 +631,10 @@ pub(crate) mod vg_slhdsa_shake_256s_sign_entry;
 #[rustfmt::skip]
 #[path = "internal/vg_slhdsa_shake_256s_verify_body.rs"]
 pub(crate) mod vg_slhdsa_shake_256s_verify_body;
+
+#[rustfmt::skip]
+#[path = "internal/vg_slhdsa_shake_256s_verify_entry.rs"]
+pub(crate) mod vg_slhdsa_shake_256s_verify_entry;
 
 #[rustfmt::skip]
 #[path = "internal/vg_slhdsa_shake_thash2_n32.rs"]
