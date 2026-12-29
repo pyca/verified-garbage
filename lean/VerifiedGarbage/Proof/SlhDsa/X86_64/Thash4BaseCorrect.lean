@@ -10,7 +10,7 @@ import VerifiedGarbage.Proof.Framework.X86_64.Steps
 import VerifiedGarbage.Proof.Sha3.Arith
 import VerifiedGarbage.Proof.Sha3.X86_64.Stream.Pad
 import VerifiedGarbage.Proof.SlhDsa.X86_64.LevelsBase
-import VerifiedGarbage.Proof.SlhDsa.X86_64.VerifyChainsSha2Group
+import VerifiedGarbage.Proof.SlhDsa.X86_64.CountLoop
 import VerifiedGarbage.Proof.SlhDsa.X86_64.WotsBlocks
 import VerifiedGarbage.Proof.SlhDsa.X86_64.ZeroLoop
 
@@ -327,7 +327,7 @@ theorem lane_ok (hp : Thash4Pre shakeFam n 8 σ) (hn : n % 8 = 0) (hn' : n ≤ 1
       rw [byteOf_stateAt _ _ hq, u₄.mem, u₃.mem, z₂ q hq]
       simp [rep_nil, byteOf_zero]
   -- the message
-  refine WP.seq (WP.mono (WotsSha2.Ver.count_wp (I := Abs σ s k) (N := nw σ) (n := 0)
+  refine WP.seq (WP.mono (count_wp (I := Abs σ s k) (N := nw σ) (n := 0)
     (fun w hw t a => word_ok hp b hk h12 hl hw a) (by omega) a₀) fun s₅ a₅ => ?_)
   refine WP.seq (WP.mono (pad_ok hp b a₅) fun s₆ ⟨k₆, st₆⟩ => ?_)
   refine WP.seq (permute_ok hp b k₆ fun t kt _ st => ?_)
@@ -495,7 +495,7 @@ theorem correct (hp : Thash4Pre shakeFam n 8 σ) (hn : n % 8 = 0) (hn' : n ≤ 1
       (g _ (by decide) (by decide)).trans b.sp, (g _ (by decide) (by decide)).trans b.bp,
       by rw [m]; exact b.saved, by rw [m]; exact b.frame⟩
   refine WP.seq (WP.mono (pro_ok hp) fun t₀ ⟨b₀, h₀, c₀, l₀, d₀⟩ => ?_)
-  refine WP.seq (WP.mono (WotsSha2.Ver.count_wp (I := I) (N := 4) (n := 0) (fun k hk s ⟨b, h, c, l, d⟩ => ?_) (by decide)
+  refine WP.seq (WP.mono (count_wp (I := I) (N := 4) (n := 0) (fun k hk s ⟨b, h, c, l, d⟩ => ?_) (by decide)
     ⟨b₀, h₀, c₀, l₀, d₀⟩) fun t₂ ⟨b₂, _, _, _, d₂⟩ => ?_)
   · refine lane_ok hp hn hn' hk b h l d fun t bt ht ct lt dt => ?_
     refine wp_add fun v e => wp_addi fun w f => wp_cmpi fun x gx mx rx wx zx => WP.block_nil ?_

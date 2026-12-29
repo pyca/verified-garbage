@@ -44,7 +44,7 @@ theorem verify2_codeAll {p : Params} {f : Impl.SlhDsa.X86_64.Sha2.Fns} {gv : Imp
     Impl.SlhDsa.X86_64.Sha2.hashM, Impl.SlhDsa.X86_64.Sha2.sPieces, Impl.SlhDsa.X86_64.Sha2.sInit,
     Impl.SlhDsa.X86_64.Sha2.sUpd, Impl.SlhDsa.X86_64.Sha2.sFin,
     Impl.SlhDsa.X86_64.Verify.layerBody, Impl.SlhDsa.X86_64.Verify.forsPk, Impl.SlhDsa.X86_64.Verify.forsGroup,
-    Impl.SlhDsa.X86_64.Verify.forsLeaves, Impl.SlhDsa.X86_64.Verify.forsUp, Impl.SlhDsa.X86_64.Verify.forsUpLane,
+    Impl.SlhDsa.X86_64.Verify.forsLeaves, Impl.SlhDsa.X86_64.Verify.forsUp, Impl.SlhDsa.X86_64.Verify.forsUpLane, Impl.SlhDsa.X86_64.Verify.overLanes,
     Impl.SlhDsa.X86_64.Fors.pkFors, Impl.SlhDsa.X86_64.Verify.xmssPk, Impl.SlhDsa.X86_64.Verify.wotsPk, Impl.SlhDsa.X86_64.Verify.pathBody,
     Impl.SlhDsa.X86_64.thashCall, Code.all, List.all_nil, Bool.and_true, Bool.true_and,
     Bool.and_eq_true] at hB ⊢

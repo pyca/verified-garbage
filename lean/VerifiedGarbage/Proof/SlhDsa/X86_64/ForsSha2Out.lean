@@ -29,7 +29,7 @@ open VG.Impl.SlhDsa.X86_64.WotsSha2
 open VG.Impl.Sha3.X86_64 (at_)
 open VG.Spec.Sha256 (Word wordBytes)
 open VG.Proof.SlhDsa.X86_64.Wots4 (zf_eq sext_ofNat wp_range_flatMap)
-open Ver (count_wp dl)
+open Ver (dl)
 
 variable {V : Vec} {C : Ctx} {δ : Nat} {u : State}
 
