@@ -29,9 +29,4 @@ def KD : Nat := 3024
 def RI : Nat := 3104
 def E4 : Nat := 7232
 
-/-! ## The products -/
-
-/-- Products of two vectors in each half. -/
-def mul8 : Prog isa := .call "vg_p521_mul8_ifma" (.block (car2Z ++ mulZ))
-
 end VG.Impl.Fe48.X86_64.P521.Comb

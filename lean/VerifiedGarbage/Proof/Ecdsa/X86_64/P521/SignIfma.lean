@@ -10,7 +10,7 @@ public import VerifiedGarbage.Proof.Ecdsa.X86_64.Main
 public import VerifiedGarbage.Impl.Ecdsa.P521.X86_64.Ifma
 public import VerifiedGarbage.Proof.Fe48.X86_64.P521Comb8Run
 public import VerifiedGarbage.Proof.Ecdsa.X86_64.P521.Verified
-public import VerifiedGarbage.Proof.Ecdsa.X86_64.P521.VerifiedIfma
+public import VerifiedGarbage.Proof.Ecdsa.X86_64.P521.MulBaseIfma
 import VerifiedGarbage.Proof.Weierstrass.TCombWords
 import VerifiedGarbage.Proof.Ecdsa.X86_64.CombLays
 import VerifiedGarbage.Proof.Ecdsa.X86_64.MulFn
@@ -98,14 +98,7 @@ theorem preXL_of {s : State} (h : signX86_64L.pre s) : Pre p521xs s 24576 := by
 
 /-! ## `[k]G` for a secret scalar: the comb of eight lanes, in 24 KiB -/
 
-/-- What `vg_p521_mul_base_ifma` writes: the comb's, and where it keeps the callee-saved registers. -/
-abbrev mbW24 : List (Nat × Nat) := (2152, 72) :: VG.Proof.Fe48.X86_64.P521Comb8.fW8
-
 theorem fixed_mbW24 : FixedOk p521xs mbW24 := by unfold FixedOk; decide
-
-theorem half_ok (hL : Law Spec.P521.curve) : VG.Proof.Weierstrass.Terms.Half Cv (ptN Cv Proof.P521.hcomb6P) :=
-  have hT6 := Proof.P521.hcomb6Ok hL
-  ⟨hL, hT6.onP, hT6.dbl, Proof.P521.mul_n_of hL, by decide, Proof.P521.n_cop, by decide +kernel⟩
 
 /-- The table is apart from the working space at each length the arguments give. -/
 theorem far24 {s₀ : State} (hp : Pre p521xs s₀ 24576) :
@@ -126,11 +119,7 @@ theorem mulBaseIfma_gMul (hI : InvSounds) (hII : InvSoundsI) (hL : Law Spec.P521
   obtain ⟨hTM, hout⟩ := tbl_of_held_mem (S := wide) (gtab_mem_consts (c := p521xs) (d := p521h.d) rfl) hp.tbls
     ⟨24576, by decide, by rw [hp.wr]; simp⟩ (fun r hr => by rw [hS.rd, hp.rd]; simp [hr]) (hS.unch.cover (by decide))
   rw [← hS.syms] at hTM hout
-  exact mulBaseWith_ok (cmb := (VG.Impl.Fe48.X86_64.P521Comb8.combCode p521xs.MP').inlineAll) (by decide) hI hII hL
-    (hs24.mono (by decide)) hS.fixed hTM hout hS.k fun s₁ hs₁ hw hM hT hent hk =>
-      VG.Proof.Fe48.X86_64.P521Comb8.comb8_ok ⟨rfl, rfl, rfl⟩ (by kernel_rfl) hs₁
-        (hs24.regrow hs₁ hw) (hS.syms ▸ far24 hp) hM hT (half_ok hL)
-        (Proof.P521.hcomb6Ok hL).ord (p521xs_ok hI hII).am3 hent hk
+  exact mulBaseIfma_ok hI hII hL hs24 hS.fixed hTM hout (hS.syms ▸ far24 hp) hS.k
 
 theorem sign_checks_ifma : signP521Ifma.InlineOkNB 3 (bMx + bFp) = true := by lit_decide
 

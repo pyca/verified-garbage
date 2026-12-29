@@ -467,7 +467,7 @@ def jlW : List (Nat × Nat) := [(3328, 2560)]
 structure JLay (c : Joint.Cfg) (a b : Nat) : Prop where
   n : c.K.M.n = 9
   g9 : c.gw = 9
-  ap : JApart c 16384 jlW
+  ap : JApart c 24576 jlW
   sc : ∀ x ∈ [a, b], (x + 72 ≤ 3328 ∨ 5888 ≤ x) ∧ x + 72 ≤ 8192
 
 /-- The registers the passes change. -/
@@ -490,7 +490,7 @@ theorem mag_ok (w k j : Nat) (hw : w = 5 ∨ w = 7) {s : State} (h8 : s.gpr .r8 
   exact sm
 
 /-- The read of the generator's digit, in sixteen bits. -/
-theorem gRead_ok (hL : JLay c a b) {s : State} (hs : Scr s base 16384) (hc : JIn c base T 16384 u v Q row E s) {j : Nat} (hj : j < 522)
+theorem gRead_ok (hL : JLay c a b) {s : State} (hs : Scr s base 24576) (hc : JIn c base T 24576 u v Q row E s) {j : Nat} (hj : j < 522)
     (hb : s.gpr .rbx = BitVec.ofNat 64 j) : WP isa (.block (Impl.Weierstrass.X86_64.Joint.fixedRead c)) s fun a =>
       a.gpr .r8 = (FastNaf.word u j).setWidth 64 ∧ a.zf = some (decide (FastNaf.magnitude 9 u j = 0)) ∧ Keeps [.r8] s a := by
   have h9 := hL.g9
@@ -519,15 +519,15 @@ The working space and the copies around the window, which the AVX2 joint multipl
 structure JWLay (c : Joint.Cfg) (M : Impl.Mont.Mod) : Prop where
   n : c.K.M.n = 9
   mp : MP M
-  mod : ∀ {mem : Mem} {base : Addr}, ModOkW c.K.M 16384 p mem base → ModOkW M 8192 p mem base
+  mod : ∀ {mem : Mem} {base : Addr}, ModOkW c.K.M 24576 p mem base → ModOkW M 8192 p mem base
   mo : c.K.M.mo = 64
   ro : ∀ x ∈ winRo c.K, x + 72 ≤ 1072 ∨ x = 2800 ∨ x = 2944 ∨ x = 3160
   pt : c.K.P.x = 2800 ∧ c.K.P.y = 3160 ∧ c.K.P.z = 424
   res : c.K.R.x = 1072 ∧ c.K.R.y = 1144 ∧ c.K.R.z = 1216
   jl : JLay (digitsAt c) 3016 3088
-  prep : JointPrepLayout (digitsAt c) 16384 3016 3088
+  prep : JointPrepLayout (digitsAt c) 24576 3016 3088
   rng : jointPrepRanges (digitsAt c) = [(8192, 1160), (1656, 584)]
-  naf : Lay (digitsAt c).K.M 16384 (· ∈ nafSlots (digitsAt c).K)
+  naf : Lay (digitsAt c).K.M 24576 (· ∈ nafSlots (digitsAt c).K)
 
 /-- What the code writes, but for the other method. -/
 def jwW : List (Nat × Nat) := [(1072, 1224), (2440, 272), (3016, 144), (3328, 4864), (8192, 1160)]
@@ -539,7 +539,7 @@ theorem wv9 {n : Nat} (h : n = 9) (m : Mem) (base : Addr) (x : Nat) : wordsVal m
 generator are past the first 8 KiB of the working space, and those 8 KiB, where
 the field's functions work. -/
 structure JS (c : Joint.Cfg) (base T : Addr) (srcU srcV u v : Nat) {G : Point Cv} (row : JointGeneratorRow c.K.M.n Cv G (jointGTop c))
-    (E : Nat → Fe Cv) (s : State) : Prop extends JSt c base T 16384 srcU srcV u v row E s where
+    (E : Nat → Fe Cv) (s : State) : Prop extends JSt c base T 24576 srcU srcV u v row E s where
   scr8 : Scr s base 8192
 
 /-- The working space at `rdi`, in a state that writes what another did. -/
@@ -591,7 +591,7 @@ theorem jcopy_ok {s : State} (hs : Scr s base 8192) {x y x' y' : Nat} (h : (x, y
   exact ⟨⟨(oy.unch.wordsVal h8 (by omega)).trans ex, ey.trans (ox.unch.wordsVal h7 (by omega))⟩, sd.of_keepRegs ky (by decide), kx.trans ky,
     (ox.unch.trans oy.unch).cover h9⟩
 
-theorem JS.digits {s : State} (h : JS c base T a b u v row E s) : JSt (digitsAt c) base T 16384 a b u v row E s :=
+theorem JS.digits {s : State} (h : JS c base T a b u v row E s) : JSt (digitsAt c) base T 24576 a b u v row E s :=
   ⟨h.field, h.gen, h.u, h.v, h.gtab⟩
 
 end
@@ -617,7 +617,7 @@ theorem inv_eq {C : Curve} {X Y Z X' Y' Z' : Fe C} {A : Point C} (h : InvJ C X' 
   subst hx hy hz; exact h
 
 theorem jfin_of (hL : JWLay c M) (hC : Law Cv) (h2 : (2 : Fe Cv) ≠ 0) {acc : Acc3 p} {A : Point Cv} (h : AccPt (C := Cv) acc A) {t : State}
-    (r : JRes c base T u v row E acc t) (hz : 2 * (tr acc).2.2 ≠ 0) : JFin c base 16384 A t := by
+    (r : JRes c base T u v row E acc t) (hz : 2 * (tr acc).2.2 ≠ 0) : JFin c base 24576 A t := by
   have hn := hL.n
   obtain ⟨rx, ry, rz⟩ := hL.res
   have := accPt_out hC h2 h hz
@@ -631,7 +631,7 @@ theorem jfin_of (hL : JWLay c M) (hC : Law Cv) (h2 : (2 : Fe Cv) ≠ 0) {acc : A
 /-- The other method, for when the vectors' leaves `Z` zero. -/
 def WinOk (c : Joint.Cfg) (base T : Addr) (u v : Nat) {G : Point Cv} (Q : Point Cv)
     (row : JointGeneratorRow c.K.M.n Cv G (jointGTop c)) (E : Nat → Fe Cv) (W : List (Nat × Nat)) (win : Prog isa) : Prop :=
-  ∀ s, JS c base T 2512 2584 u v row E s → WP isa win s fun t => JFin c base 16384 (add (mul u G) (mul v Q)) t ∧ Unch base W s.mem t.mem
+  ∀ s, JS c base T 2512 2584 u v row E s → WP isa win s fun t => JFin c base 24576 (add (mul u G) (mul v Q)) t ∧ Unch base W s.mem t.mem
 
 theorem jback_ok (hL : JWLay c M) {s : State} (h : JS c base T 3016 3088 u v row E s) :
     WP isa (.block (Impl.Weierstrass.X86_64.copy 9 2512 3016 ++ Impl.Weierstrass.X86_64.copy 9 2584 3088)) s fun t =>
