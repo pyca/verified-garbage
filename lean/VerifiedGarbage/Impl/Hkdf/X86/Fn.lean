@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.X86
 public import VerifiedGarbage.Impl.Hkdf.X86
 public import VerifiedGarbage.Impl.Scrub.X86
 
@@ -19,15 +20,24 @@ open VG VG.X86
 open VG.Impl.Scrub.X86 (scrubAll)
 open VG.Impl.Ecdsa.Rfc6979.X86 (Fns)
 
+/-- `key` without its frame record. -/
+def keyBody (f : Fns) : Prog isa := scrubAll 0 (kFr + 100) (Impl.Hkdf.X86.key f)
+
 /-- `vg_hkdf_key` as emitted: its frame and the 100 bytes `init` uses below it. -/
-def key (f : Fns) : Prog isa := scrubAll 0 (kFr + 100) (Impl.Hkdf.X86.key f)
+def key (f : Fns) : Prog isa := Impl.Frame.X86.framedWiped 4 (keyBody f)
+
+/-- `extract` without its frame record. -/
+def extractBody (f : Fns) : Prog isa := scrubAll 0 (xFr + 100) (Impl.Hkdf.X86.extract f)
 
 /-- `vg_hkdf_extract` as emitted: its frame and the 100 bytes `init` uses
 below it. -/
-def extract (f : Fns) : Prog isa := scrubAll 0 (xFr + 100) (Impl.Hkdf.X86.extract f)
+def extract (f : Fns) : Prog isa := Impl.Frame.X86.framedWiped 7 (extractBody f)
+
+/-- `expand` without its frame record. -/
+def expandBody (f : Fns) : Prog isa := scrubAll 0 (eFr + 76) (Impl.Hkdf.X86.expand f)
 
 /-- `vg_hkdf_expand` as emitted: its frame and the 76 bytes `finalize` uses
 below it. -/
-def expand (f : Fns) : Prog isa := scrubAll 0 (eFr + 76) (Impl.Hkdf.X86.expand f)
+def expand (f : Fns) : Prog isa := Impl.Frame.X86.framedWiped 6 (expandBody f)
 
 end VG.Impl.Hkdf.X86.Fn

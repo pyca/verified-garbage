@@ -11,9 +11,9 @@ import VerifiedGarbage.Proof.Framework.X86.RegUpd
 /-!
 # The run of a function with a frame record (x86, 32-bit)
 
-`framedThen m after c` (`Impl/Frame/X86.lean`) runs `c` from `entered m s`: the
+`framedThen m after c` (`Impl/Frame/X86.lean`) runs `c` from `frameEntered m s`: the
 state `s` after the push of the frame record, `mov ebp, esp`, the allocation of
-the second frame and the copies of the arguments. `entered_moved`: that is `s`
+the second frame and the copies of the arguments. `frameEntered_moved`: that is `s`
 with its arguments moved (`Moved`), so `c` runs from `movedSt`, the same state
 with the permissions of `c`'s contract. `framed_run` turns such a run of `c`
 into one of the framed code, and `FramedEnd` says what state it ends in.
@@ -38,12 +38,12 @@ theorem argFrame_ok (m : Nat) :
 def recorded (s : State) : State := (pushed [.ebp] s).setReg .ebp ((pushed [.ebp] s).gpr .esp)
 
 /-- `s` after the frame's record, its allocation and the copies of the arguments. -/
-def entered (m : Nat) (s : State) : State :=
+def frameEntered (m : Nat) (s : State) : State :=
   copiedState (argDrop m) (allocFrame (argFrame m) (recorded s)) m
 
-/-- `entered m s` with the permissions of the contract of the code in the frame. -/
+/-- `frameEntered m s` with the permissions of the contract of the code in the frame. -/
 def movedSt (m j : Nat) (wa : Bool) (s : State) : State :=
-  (entered m s).withRegions (movedRd j m wa (argDrop m) s) (movedWr m wa (argDrop m) s)
+  (frameEntered m s).withRegions (movedRd j m wa (argDrop m) s) (movedWr m wa (argDrop m) s)
 
 theorem copiedState_keep (bytes : Nat) (u : State) : ∀ m,
     (copiedState bytes u m).syms = u.syms ∧ (copiedState bytes u m).unknowns = u.unknowns ∧
@@ -65,24 +65,24 @@ theorem entry_esp (m : Nat) (s : State) :
     (allocFrame (argFrame m) (recorded s)).gpr .esp = s.gpr .esp - BitVec.ofNat 32 (argDrop m) := by
   rw [allocFrame_esp, recorded_esp, sub_drop]
 
-theorem entered_esp (m : Nat) (s : State) : (entered m s).gpr .esp = s.gpr .esp - BitVec.ofNat 32 (argDrop m) := by
-  rw [entered, copiedState_esp, entry_esp]
+theorem frameEntered_esp (m : Nat) (s : State) : (frameEntered m s).gpr .esp = s.gpr .esp - BitVec.ofNat 32 (argDrop m) := by
+  rw [frameEntered, copiedState_esp, entry_esp]
 
-theorem entered_ebp (m : Nat) (s : State) : (entered m s).gpr .ebp = s.gpr .esp - BitVec.ofNat 32 (4 * 1) := by
-  rw [entered, copiedState_gpr _ _ (by decide), allocFrame_gpr _ _ (by decide), recorded, RegUpd.gpr_setReg_self,
+theorem frameEntered_ebp (m : Nat) (s : State) : (frameEntered m s).gpr .ebp = s.gpr .esp - BitVec.ofNat 32 (4 * 1) := by
+  rw [frameEntered, copiedState_gpr _ _ (by decide), allocFrame_gpr _ _ (by decide), recorded, RegUpd.gpr_setReg_self,
     pushed_esp]; rfl
 
-theorem entered_gpr (m : Nat) (s : State) {r : Reg} (h0 : r ≠ .eax) (h1 : r ≠ .esp) (h2 : r ≠ .ebp) :
-    (entered m s).gpr r = s.gpr r := by
-  rw [entered, copiedState_gpr _ _ h0, allocFrame_gpr _ _ h1, recorded, RegUpd.gpr_setReg_of_ne _ _ h2,
+theorem frameEntered_gpr (m : Nat) (s : State) {r : Reg} (h0 : r ≠ .eax) (h1 : r ≠ .esp) (h2 : r ≠ .ebp) :
+    (frameEntered m s).gpr r = s.gpr r := by
+  rw [frameEntered, copiedState_gpr _ _ h0, allocFrame_gpr _ _ h1, recorded, RegUpd.gpr_setReg_of_ne _ _ h2,
     pushed_gpr _ _ h1]
 
-theorem entered_rd (m : Nat) (s : State) : (entered m s).rd = s.rd := copiedState_rd _ _ _
+theorem frameEntered_rd (m : Nat) (s : State) : (frameEntered m s).rd = s.rd := copiedState_rd _ _ _
 
 /-- The writable regions in the frame. -/
-theorem entered_wr (m : Nat) (s : State) : (entered m s).wr =
+theorem frameEntered_wr (m : Nat) (s : State) : (frameEntered m s).wr =
     ⟨(s.gpr .esp - BitVec.ofNat 32 (argDrop m)).setWidth 64, argFrame m⟩ :: below (s.gpr .esp) (4 * 1) :: s.wr := by
-  rw [entered, copiedState_wr, allocFrame_wr, recorded_esp, sub_drop]; rfl
+  rw [frameEntered, copiedState_wr, allocFrame_wr, recorded_esp, sub_drop]; rfl
 
 /-- The source of slot `j`'s copy is the caller's argument. -/
 theorem copy_src (e : BitVec 32) (F j : Nat) :
@@ -90,8 +90,8 @@ theorem copy_src (e : BitVec 32) (F j : Nat) :
   rw [addr, show F + 4 + 4 + 4 * j = F + 4 + (4 + 4 * j) by omega_using [], BitVec.ofNat_add (F + 4), ← BitVec.add_assoc,
     BitVec.sub_add_cancel]
 
-theorem entered_moved {m : Nat} {s : State} (hd : argDrop m ≤ (s.gpr .esp).toNat)
-    (hf : (s.gpr .esp).toNat + 4 + 4 * m ≤ 2 ^ 32) : Moved (argDrop m) m s (entered m s) := by
+theorem frameEntered_moved {m : Nat} {s : State} (hd : argDrop m ≤ (s.gpr .esp).toNat)
+    (hf : (s.gpr .esp).toNat + 4 + 4 * m ≤ 2 ^ 32) : Moved (argDrop m) m s (frameEntered m s) := by
   obtain ⟨h1, h2, h3, h4⟩ := argFrame_ok m
   have he := entry_esp m s
   have hl := (s.gpr .esp).isLt
@@ -100,11 +100,11 @@ theorem entered_moved {m : Nat} {s : State} (hd : argDrop m ≤ (s.gpr .esp).toN
     (by rw [he, hn]; omega_using [hd, hf, h4]) (by omega_using [h1, h4])
   have hp : Frame [below (s.gpr .esp) (4 * 1)] s.mem (recorded s).mem :=
     pushed_frame (rs := [.ebp]) (by decide) (by show 4 * 1 ≤ _; omega_using [hd, h4])
-  refine ⟨entered_esp m s, hd, fun i hi => ?_, fun x hx => ?_, (copiedState_keep _ _ _).1⟩
+  refine ⟨frameEntered_esp m s, hd, fun i hi => ?_, fun x hx => ?_, (copiedState_keep _ _ _).1⟩
   · have := hv i hi
     rw [he, copy_src] at this
-    show (entered m s).mem.readW (((entered m s).gpr .esp + BitVec.ofNat 32 (4 + 4 * i)).setWidth 64) 32 = _
-    rw [entered_esp]
+    show (frameEntered m s).mem.readW (((frameEntered m s).gpr .esp + BitVec.ofNat 32 (4 + 4 * i)).setWidth 64) 32 = _
+    rw [frameEntered_esp]
     refine this.trans ?_
     show (recorded s).mem.readW (addr (s.gpr .esp) (4 + 4 * i)) 32 = s.mem.readW (addr (s.gpr .esp) (4 + 4 * i)) 32
     rw [addr_eq (by omega_using [hf, hi])]
@@ -309,35 +309,35 @@ theorem framed_run {wa : Bool} {m j : Nat} {c : Prog isa} {s σ' : State} {t : L
       have := slot_frame hd hi
       rw [hesp, recorded_esp, sub_drop]; exact this⟩)
   -- The run of `c`, with the permissions it has in the frame.
-  have hcovW : Covers (movedSt m j wa s).wr (entered m s).wr := by
+  have hcovW : Covers (movedSt m j wa s).wr (frameEntered m s).wr := by
     refine Covers.of_forall fun r hr => ?_
-    rw [entered_wr]
+    rw [frameEntered_wr]
     rcases mem_movedWr hr with h | ⟨-, -, rfl⟩
     · exact Covers.of_mem fun x hx => by
         rw [List.mem_singleton.mp hx]; exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ h)
     · exact (argsAt_covers hd).trans (Covers.of_mem fun x hx => by
         rw [List.mem_singleton.mp hx]; exact List.mem_cons_self ..)
-  have hcovR : Covers (movedSt m j wa s).rd ((entered m s).rd ++ (entered m s).wr) := by
+  have hcovR : Covers (movedSt m j wa s).rd ((frameEntered m s).rd ++ (frameEntered m s).wr) := by
     refine Covers.of_forall fun r hr => ?_
-    rw [entered_wr, entered_rd]
+    rw [frameEntered_wr, frameEntered_rd]
     rcases mem_movedRd hr with h | ⟨-, -, rfl⟩
     · exact Covers.of_mem fun x hx => by
         rw [List.mem_singleton.mp hx]; exact List.mem_append_left _ h
     · exact (argsAt_covers hd).trans (Covers.of_mem fun x hx => by
         rw [List.mem_singleton.mp hx]; exact List.mem_append_right _ (List.mem_cons_self ..))
   have hw := Exec.widen he (Covers.append_left hcovR (Covers.right hcovW)) hcovW
-  rw [show (movedSt m j wa s).withRegions (entered m s).rd (entered m s).wr = entered m s from rfl] at hw
-  have hσ : σ'.gpr .esp = s.gpr .esp - BitVec.ofNat 32 (argDrop m) := (Exec.gpr hns he).trans (entered_esp m s)
+  rw [show (movedSt m j wa s).withRegions (frameEntered m s).rd (frameEntered m s).wr = frameEntered m s from rfl] at hw
+  have hσ : σ'.gpr .esp = s.gpr .esp - BitVec.ofNat 32 (argDrop m) := (Exec.gpr hns he).trans (frameEntered_esp m s)
   -- What follows it.
-  have hafter : execBlock isa (afterOf wa m) (σ'.withRegions (entered m s).rd (entered m s).wr) =
-      some ({ σ'.withRegions (entered m s).rd (entered m s).wr with
+  have hafter : execBlock isa (afterOf wa m) (σ'.withRegions (frameEntered m s).rd (frameEntered m s).wr) =
+      some ({ σ'.withRegions (frameEntered m s).rd (frameEntered m s).wr with
         mem := afterMem wa m (s.gpr .esp - BitVec.ofNat 32 (argDrop m)) (σ'.gpr .ecx) σ'.mem },
         if wa then owTrace (s.gpr .esp - BitVec.ofNat 32 (argDrop m)) m else []) := by
     cases wa with
     | false => rfl
     | true =>
-      have := overwrite_run (σ'.withRegions (entered m s).rd (entered m s).wr) m fun i hi => by
-        rw [State.withRegions_wr, entered_wr, State.withRegions_gpr, hσ]
+      have := overwrite_run (σ'.withRegions (frameEntered m s).rd (frameEntered m s).wr) m fun i hi => by
+        rw [State.withRegions_wr, frameEntered_wr, State.withRegions_gpr, hσ]
         exact ⟨_, List.mem_cons_self .., slot_frame hd hi⟩
       rw [State.withRegions_gpr, hσ] at this
       exact this
@@ -373,10 +373,10 @@ theorem framed_run {wa : Bool} {m j : Nat} {c : Prog isa} {s σ' : State} {t : L
       | true => exact owMem_frame m fun i hi => slot_frame hd hi
     exact f.readW (Region.contains_self _ _) (fun r hr => by rw [List.mem_singleton.mp hr]; exact hdis) (by decide)
   have hpop₂ := pop_free (F := argFrame m) (s₁ := allocFrame (argFrame m) (recorded s))
-    (s₂ := { σ'.withRegions (entered m s).rd (entered m s).wr with
+    (s₂ := { σ'.withRegions (frameEntered m s).rd (frameEntered m s).wr with
         mem := afterMem wa m (s.gpr .esp - BitVec.ofNat 32 (argDrop m)) (σ'.gpr .ecx) σ'.mem })
     (by omega_using [h1, h4]) hM h2 (hσ.trans hesp.symm) (copiedState_wr _ _ _) (by rw [hesp, allocFrame_wr, recorded_esp, sub_drop]; rfl)
-  generalize hW : ({ σ'.withRegions (entered m s).rd (entered m s).wr with
+  generalize hW : ({ σ'.withRegions (frameEntered m s).rd (frameEntered m s).wr with
         mem := afterMem wa m (s.gpr .esp - BitVec.ofNat 32 (argDrop m)) (σ'.gpr .ecx) σ'.mem } : State) = w at hafter hpop₂
   have wesp : w.gpr .esp = s.gpr .esp - BitVec.ofNat 32 (argDrop m) := by rw [← hW]; exact hσ
   have uesp : (unframed (argFrame m) w).gpr .esp = s.gpr .esp - BitVec.ofNat 32 (4 * 1) := by
@@ -384,7 +384,7 @@ theorem framed_run {wa : Bool} {m j : Nat} {c : Prog isa} {s σ' : State} {t : L
     rw [RegUpd.gpr_setReg_self, wesp, hesp']
   have uwr : (unframed (argFrame m) w).wr = below (s.gpr .esp) (4 * 1) :: s.wr := by
     show w.wr.tail = _
-    rw [← hW]; show (entered m s).wr.tail = _; rw [entered_wr]; rfl
+    rw [← hW]; show (frameEntered m s).wr.tail = _; rw [frameEntered_wr]; rfl
   have umem : (unframed (argFrame m) w).mem = lose (afterMem wa m (s.gpr .esp - BitVec.ofNat 32 (argDrop m)) (σ'.gpr .ecx) σ'.mem)
       ((s.gpr .esp - BitVec.ofNat 32 (argDrop m)).setWidth 64) (argFrame m) σ'.unknowns := by
     show lose w.mem ((w.gpr .esp).setWidth 64) (argFrame m) w.unknowns = _
@@ -407,7 +407,7 @@ theorem framed_run {wa : Bool} {m j : Nat} {c : Prog isa} {s σ' : State} {t : L
     rw [a₁, a₂, a₃, a₄, hesp]
     simp only [framedTrace, List.map_nil, List.nil_append, List.append_nil, List.map_cons, List.cons_append]
   · refine ⟨?_, ?_, ?_, ?_, fun r h1 h2 => ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-    · show w.rd = _; rw [← hW]; exact entered_rd m s
+    · show w.rd = _; rw [← hW]; exact frameEntered_rd m s
     · show (unframed (argFrame m) w).wr.tail = _; rw [uwr]; rfl
     · rw [unrecorded_gpr, RegUpd.gpr_setReg_self, uesp]; exact BitVec.sub_add_cancel _ _
     · rw [unrecorded_gpr, RegUpd.gpr_setReg_of_ne _ _ (by decide), RegUpd.gpr_setReg_self, uesp, umem]; exact hlose

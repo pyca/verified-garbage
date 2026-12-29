@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.X86
 public import VerifiedGarbage.Impl.Sha512.X86
 public import VerifiedGarbage.Impl.MdStream.X86
 public import VerifiedGarbage.Impl.StackScratch.X86
@@ -92,17 +93,26 @@ open VG.X86
 /-- `vg_<f>_init` from the initial hash value `iv`, as emitted. -/
 def init (iv : Spec.Sha512.HashValue) : Prog isa := Impl.Scrub.X86.scrub 0 (Stream.init iv)
 
-/-- `vg_sha512_update`, as emitted. -/
-def update : Prog isa :=
+/-- `update` without its frame record. -/
+def updateBody : Prog isa :=
   Impl.Scrub.X86.scrubAll 0 1424 (Impl.StackScratch.X86.withStackScratch 1404 5 Stream.update)
 
-/-- `vg_sha512_finalize`, as emitted. -/
-def finalize : Prog isa :=
+/-- `vg_sha512_update`, as emitted. -/
+def update : Prog isa := Impl.Frame.X86.framed 5 updateBody
+
+/-- `finalize` without its frame record. -/
+def finalizeBody : Prog isa :=
   Impl.Scrub.X86.scrubAll 0 1420 (Impl.StackScratch.X86.withStackScratch 1400 4 Stream.finalize)
+
+/-- `vg_sha512_finalize`, as emitted. -/
+def finalize : Prog isa := Impl.Frame.X86.framed 4 finalizeBody
+
+/-- `finalizeDigest` without its frame record. -/
+def finalizeDigestBody (P : Impl.MdStream.X86.Params) : Prog isa :=
+  Impl.Scrub.X86.scrubAll 0 1420 (Impl.StackScratch.X86.withStackScratch 1400 4 (Stream.finalizeDigest P))
 
 /-- `vg_<f>_finalize` writing the digest `P.out` writes (`Stream.params384`, …), as
 emitted. -/
-def finalizeDigest (P : Impl.MdStream.X86.Params) : Prog isa :=
-  Impl.Scrub.X86.scrubAll 0 1420 (Impl.StackScratch.X86.withStackScratch 1400 4 (Stream.finalizeDigest P))
+def finalizeDigest (P : Impl.MdStream.X86.Params) : Prog isa := Impl.Frame.X86.framed 4 (finalizeDigestBody P)
 
 end VG.Impl.Sha512.X86.Fn

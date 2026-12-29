@@ -1,5 +1,8 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
+public import VerifiedGarbage.Proof.Sm3.Local
+meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 public import VerifiedGarbage.Impl.Sm3.X86.Stream
 public import VerifiedGarbage.Impl.StackScratch.X86
 public import VerifiedGarbage.Proof.Framework.Contract
@@ -458,21 +461,23 @@ theorem init_scrubbed : VerifiedScrubbed target Impl.Sm3.X86.Fn.init (initContra
 /-- `vg_sm3_update` as emitted (`Impl.Sm3.X86.Fn.update`) meets its contract in constant
 time and returns without secret residue. -/
 theorem update_scrubbed :
-    VerifiedScrubbed target Impl.Sm3.X86.Fn.update (updateContract X86.abi (20 + 188)) 0 :=
-  verifiedScrubbedAll (api := Spec.Sm3.updateApi)
-    { code := Impl.StackScratch.X86.withStackScratch 188 5 Impl.Sm3.X86.Stream.update
-      stack := 20 + 188
-      verified := Shared.update }
-    (updateOut _)
+    VerifiedScrubbed target Impl.Sm3.X86.Fn.update (updateContract X86.abi (20 + 188 + 32)) 0 :=
+  framedWipedOf (Proof.Sm3.update_local X86.abi) (by x86_frame_sat) <|
+    verifiedScrubbedAll (api := Spec.Sm3.updateApi)
+      { code := Impl.StackScratch.X86.withStackScratch 188 5 Impl.Sm3.X86.Stream.update
+        stack := 20 + 188
+        verified := Shared.update }
+      (updateOut _)
 
 /-- `vg_sm3_finalize` as emitted (`Impl.Sm3.X86.Fn.finalize`) meets its contract in
 constant time and returns without secret residue. -/
 theorem finalize_scrubbed :
-    VerifiedScrubbed target Impl.Sm3.X86.Fn.finalize (finalizeContract X86.abi (20 + 184)) 0 :=
-  verifiedScrubbedAll (api := Spec.Sm3.finalizeApi)
-    { code := Impl.StackScratch.X86.withStackScratch 184 4 Impl.Sm3.X86.Stream.finalize
-      stack := 20 + 184
-      verified := Shared.finalize }
-    (finalizeOut _)
+    VerifiedScrubbed target Impl.Sm3.X86.Fn.finalize (finalizeContract X86.abi (20 + 184 + 32)) 0 :=
+  framedWipedOf (Proof.Sm3.finalize_local X86.abi) (by x86_frame_sat) <|
+    verifiedScrubbedAll (api := Spec.Sm3.finalizeApi)
+      { code := Impl.StackScratch.X86.withStackScratch 184 4 Impl.Sm3.X86.Stream.finalize
+        stack := 20 + 184
+        verified := Shared.finalize }
+      (finalizeOut _)
 
 end VG.Proof.Sm3.X86.Scrub

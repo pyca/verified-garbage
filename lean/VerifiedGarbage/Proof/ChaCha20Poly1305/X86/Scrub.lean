@@ -1,5 +1,8 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
+public import VerifiedGarbage.Proof.ChaCha20.Local
+meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 public import VerifiedGarbage.Proof.ChaCha20Poly1305.X86.Gather.Verified
 public import VerifiedGarbage.Proof.Framework.X86.ScrubCall
 public import VerifiedGarbage.Proof.Framework.X86.ScrubProved
@@ -139,74 +142,89 @@ theorem gather_scrub (v : XorImpl) :
 /-- `vg_chacha20_poly1305_seal`, calling the implementation `v` of `vg_chacha20_xor`, as emitted. -/
 theorem seal_scrubbed (v : XorImpl) :
     VerifiedScrubbed target (Impl.ChaCha20Poly1305.X86.Fn.«seal» v.callee)
-      (Spec.ChaCha20Poly1305.sealContract X86.abi 1424) 0 :=
-  verifiedScrubbedAll (api := Spec.ChaCha20Poly1305.sealApi)
-    { suffix := v.suffix
-      code := withStackScratch 884 7 (Impl.ChaCha20Poly1305.X86.«seal» v.callee)
-      stack := 1424
-      verified := Proof.ChaCha20Poly1305.X86.seal_framed v
-      spSafe := Proof.ChaCha20Poly1305.X86.withStackScratch_spSafe
-        (Proof.ChaCha20Poly1305.X86.seal_spSafe v) }
-    (sealOut _) (hs := seal_scrub v)
+      (Spec.ChaCha20Poly1305.sealContract X86.abi (1424 + 48)) 0 :=
+  framedWipedOf (ChaCha20.seal_local X86.abi) (by x86_frame_sat)
+    (hc := (Frameable.of_scrub (seal_scrub v)
+      (Proof.ChaCha20Poly1305.X86.withStackScratch_spSafe (Proof.ChaCha20Poly1305.X86.seal_spSafe v))).scrubAll _) <|
+    verifiedScrubbedAll (api := Spec.ChaCha20Poly1305.sealApi)
+      { suffix := v.suffix
+        code := withStackScratch 884 7 (Impl.ChaCha20Poly1305.X86.«seal» v.callee)
+        stack := 1424
+        verified := Proof.ChaCha20Poly1305.X86.seal_framed v
+        spSafe := Proof.ChaCha20Poly1305.X86.withStackScratch_spSafe
+          (Proof.ChaCha20Poly1305.X86.seal_spSafe v) }
+      (sealOut _) (hs := seal_scrub v)
 
 /-- `vg_chacha20_poly1305_open`, as emitted. -/
 theorem open_scrubbed (v : XorImpl) :
     VerifiedScrubbed target (Impl.ChaCha20Poly1305.X86.Fn.«open» v.callee)
-      (Spec.ChaCha20Poly1305.openZeroContract X86.abi 1424) 32 :=
-  verifiedScrubbedAll (api := Spec.ChaCha20Poly1305.openZeroApi)
-    { suffix := v.suffix
-      code := withStackScratch 884 7 (Impl.ChaCha20Poly1305.X86.«open» v.callee)
-      stack := 1424
-      verified := Proof.ChaCha20Poly1305.X86.open_framed v
-      spSafe := Proof.ChaCha20Poly1305.X86.withStackScratch_spSafe
-        (Proof.ChaCha20Poly1305.X86.open_spSafe v) }
-    (openOut _) (hs := open_scrub v)
+      (Spec.ChaCha20Poly1305.openZeroContract X86.abi (1424 + 48)) 32 :=
+  framedWipedOf (ChaCha20.openZero_local X86.abi) (by x86_frame_sat)
+    (hc := (Frameable.of_scrub (open_scrub v)
+      (Proof.ChaCha20Poly1305.X86.withStackScratch_spSafe (Proof.ChaCha20Poly1305.X86.open_spSafe v))).scrubAll _) <|
+    verifiedScrubbedAll (api := Spec.ChaCha20Poly1305.openZeroApi)
+      { suffix := v.suffix
+        code := withStackScratch 884 7 (Impl.ChaCha20Poly1305.X86.«open» v.callee)
+        stack := 1424
+        verified := Proof.ChaCha20Poly1305.X86.open_framed v
+        spSafe := Proof.ChaCha20Poly1305.X86.withStackScratch_spSafe
+          (Proof.ChaCha20Poly1305.X86.open_spSafe v) }
+      (openOut _) (hs := open_scrub v)
 
 /-- `vg_chacha20_poly1305_open_to`, as emitted. -/
 theorem openTo_scrubbed (v : XorImpl) :
     VerifiedScrubbed target (Impl.ChaCha20Poly1305.X86.Fn.openTo v.callee)
-      (Spec.ChaCha20Poly1305.openToContract X86.abi 1432) 32 :=
-  verifiedScrubbedAll (api := Spec.ChaCha20Poly1305.openToApi)
-    { suffix := v.suffix
-      code := withStackScratch 892 9 (Impl.ChaCha20Poly1305.X86.openTo v.callee)
-      stack := 1432
-      verified := Proof.ChaCha20Poly1305.X86.openTo_framed v
-      spSafe := Proof.ChaCha20Poly1305.X86.withStackScratch_spSafe
-        (Proof.ChaCha20Poly1305.X86.openTo_spSafe v) }
-    (openToOut _) (hs := openTo_scrub v)
+      (Spec.ChaCha20Poly1305.openToContract X86.abi (1432 + 48)) 32 :=
+  framedWipedOf (ChaCha20.openTo_local X86.abi) (by x86_frame_sat)
+    (hc := (Frameable.of_scrub (openTo_scrub v)
+      (Proof.ChaCha20Poly1305.X86.withStackScratch_spSafe (Proof.ChaCha20Poly1305.X86.openTo_spSafe v))).scrubAll _) <|
+    verifiedScrubbedAll (api := Spec.ChaCha20Poly1305.openToApi)
+      { suffix := v.suffix
+        code := withStackScratch 892 9 (Impl.ChaCha20Poly1305.X86.openTo v.callee)
+        stack := 1432
+        verified := Proof.ChaCha20Poly1305.X86.openTo_framed v
+        spSafe := Proof.ChaCha20Poly1305.X86.withStackScratch_spSafe
+          (Proof.ChaCha20Poly1305.X86.openTo_spSafe v) }
+      (openToOut _) (hs := openTo_scrub v)
 
 /-- `vg_chacha20_poly1305_seal_gather`, calling `seal`'s code as
 `vg_chacha20_poly1305_seal_core`, as emitted. -/
 theorem sealGather_scrubbed (v : XorImpl) :
     VerifiedScrubbed target (Impl.ChaCha20Poly1305.X86.Fn.sealGather v.callee v.suffix)
-      (Spec.ChaCha20Poly1305.sealGatherContract X86.abi 1476) 0 :=
-  verifiedScrubbedAll (api := Spec.ChaCha20Poly1305.sealGatherApi)
-    { suffix := v.suffix
-      code := Impl.ChaCha20Poly1305.X86.SealGather.sealGather (Gather.sealFn v).name (Gather.sealFn v).code
-      stack := 1476
-      verified := Gather.sealGather_verified (Gather.sealFn v)
-      spSafe := Gather.sealGather_spSafe v }
-    (gatherOut _) (hs := gather_scrub v)
+      (Spec.ChaCha20Poly1305.sealGatherContract X86.abi (1476 + 48)) 0 :=
+  framedWipedOf (ChaCha20.sealGather_local X86.abi) (by x86_frame_sat)
+    (hc := (Frameable.of_scrub (gather_scrub v) (Gather.sealGather_spSafe v)).scrubAll _) <|
+    verifiedScrubbedAll (api := Spec.ChaCha20Poly1305.sealGatherApi)
+      { suffix := v.suffix
+        code := Impl.ChaCha20Poly1305.X86.SealGather.sealGather (Gather.sealFn v).name (Gather.sealFn v).code
+        stack := 1476
+        verified := Gather.sealGather_verified (Gather.sealFn v)
+        spSafe := Gather.sealGather_spSafe v }
+      (gatherOut _) (hs := gather_scrub v)
 
 /-! ## Their stack pointer -/
 
 theorem seal_spSafe (v : XorImpl) :
     (Impl.ChaCha20Poly1305.X86.Fn.«seal» v.callee).all (fun i => !X86.isa.writesSp i) = true :=
-  scrubAll_spSafe (Proof.ChaCha20Poly1305.X86.withStackScratch_spSafe
-    (Proof.ChaCha20Poly1305.X86.seal_spSafe v))
+  X86.Scrub.framedWiped_spSafe <|
+    scrubAll_spSafe (Proof.ChaCha20Poly1305.X86.withStackScratch_spSafe
+      (Proof.ChaCha20Poly1305.X86.seal_spSafe v))
 
 theorem open_spSafe (v : XorImpl) :
     (Impl.ChaCha20Poly1305.X86.Fn.«open» v.callee).all (fun i => !X86.isa.writesSp i) = true :=
-  scrubAll_spSafe (Proof.ChaCha20Poly1305.X86.withStackScratch_spSafe
-    (Proof.ChaCha20Poly1305.X86.open_spSafe v))
+  X86.Scrub.framedWiped_spSafe <|
+    scrubAll_spSafe (Proof.ChaCha20Poly1305.X86.withStackScratch_spSafe
+      (Proof.ChaCha20Poly1305.X86.open_spSafe v))
 
 theorem openTo_spSafe (v : XorImpl) :
     (Impl.ChaCha20Poly1305.X86.Fn.openTo v.callee).all (fun i => !X86.isa.writesSp i) = true :=
-  scrubAll_spSafe (Proof.ChaCha20Poly1305.X86.withStackScratch_spSafe
-    (Proof.ChaCha20Poly1305.X86.openTo_spSafe v))
+  X86.Scrub.framedWiped_spSafe <|
+    scrubAll_spSafe (Proof.ChaCha20Poly1305.X86.withStackScratch_spSafe
+      (Proof.ChaCha20Poly1305.X86.openTo_spSafe v))
 
 theorem sealGather_spSafe (v : XorImpl) :
     (Impl.ChaCha20Poly1305.X86.Fn.sealGather v.callee v.suffix).all (fun i => !X86.isa.writesSp i) = true :=
-  scrubAll_spSafe (Gather.sealGather_spSafe v)
+  X86.Scrub.framedWiped_spSafe <|
+    scrubAll_spSafe (Gather.sealGather_spSafe v)
 
 end VG.Proof.ChaCha20Poly1305.X86.Scrub

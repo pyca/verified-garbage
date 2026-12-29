@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.X86
 public import VerifiedGarbage.Impl.Pbkdf2.Whole.X86
 public import VerifiedGarbage.Impl.StackScratch.X86
 public import VerifiedGarbage.Impl.Scrub.X86
@@ -24,17 +25,29 @@ namespace VG.Impl.Pbkdf2.Whole.X86.Fn
 open VG.X86
 open VG.Impl.StackScratch.X86 (withStackScratch)
 
+/-- `md5` without its frame record. -/
+def md5Body (F : Fns) : Prog isa := Impl.Scrub.X86.scrubAll 0 1136 (withStackScratch 1060 7 F.pbkdf2)
+
 /-- `vg_pbkdf2_hmac_md5`, as emitted. -/
-def md5 (F : Fns) : Prog isa := Impl.Scrub.X86.scrubAll 0 1136 (withStackScratch 1060 7 F.pbkdf2)
+def md5 (F : Fns) : Prog isa := Impl.Frame.X86.framedWiped 7 (md5Body F)
+
+/-- `sha1` without its frame record. -/
+def sha1Body (F : Fns) : Prog isa := Impl.Scrub.X86.scrubAll 0 1232 (withStackScratch 1156 7 F.pbkdf2)
 
 /-- `vg_pbkdf2_hmac_sha1`, as emitted. -/
-def sha1 (F : Fns) : Prog isa := Impl.Scrub.X86.scrubAll 0 1232 (withStackScratch 1156 7 F.pbkdf2)
+def sha1 (F : Fns) : Prog isa := Impl.Frame.X86.framedWiped 7 (sha1Body F)
+
+/-- `sha256` without its frame record. -/
+def sha256Body (F : Fns) : Prog isa := Impl.Scrub.X86.scrubAll 0 1712 (withStackScratch 1636 7 F.pbkdf2)
 
 /-- `vg_pbkdf2_hmac_sha224` and `vg_pbkdf2_hmac_sha256`, as emitted. -/
-def sha256 (F : Fns) : Prog isa := Impl.Scrub.X86.scrubAll 0 1712 (withStackScratch 1636 7 F.pbkdf2)
+def sha256 (F : Fns) : Prog isa := Impl.Frame.X86.framedWiped 7 (sha256Body F)
+
+/-- `sha512` without its frame record. -/
+def sha512Body (F : Fns) : Prog isa := Impl.Scrub.X86.scrubAll 0 3520 (withStackScratch 3444 7 F.pbkdf2)
 
 /-- `vg_pbkdf2_hmac_sha384`, `vg_pbkdf2_hmac_sha512`, `vg_pbkdf2_hmac_sha512_224` and
 `vg_pbkdf2_hmac_sha512_256`, as emitted. -/
-def sha512 (F : Fns) : Prog isa := Impl.Scrub.X86.scrubAll 0 3520 (withStackScratch 3444 7 F.pbkdf2)
+def sha512 (F : Fns) : Prog isa := Impl.Frame.X86.framedWiped 7 (sha512Body F)
 
 end VG.Impl.Pbkdf2.Whole.X86.Fn

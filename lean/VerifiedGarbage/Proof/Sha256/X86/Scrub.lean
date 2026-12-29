@@ -1,5 +1,8 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
+public import VerifiedGarbage.Proof.Sha256.Local
+meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 public import VerifiedGarbage.Proof.Sha256.X86.Shared
 public import VerifiedGarbage.Proof.Framework.X86.ScrubProved
 public import VerifiedGarbage.Proof.Framework.X86.ScrubSel
@@ -76,6 +79,40 @@ again here. -/
 open VG.Impl.MdStream.X86.Digest (digest dframe)
 open VG.Proof.Sha256.X86.Variants (Backend)
 
+/-- What the frame needs of the digest's code, with stub streaming functions. -/
+theorem digestSide : scrubFSide (digest (Proof.Sha256.X86.Variants.hmacHash "" (.block []) (.block []))) []
+    (28 + dframe (Proof.Sha256.X86.Variants.hmacHash "" (.block []) (.block []))) = true := by
+  lit_decide
+
+theorem digestFill (sfx : String) (u f : Prog isa) (hu : calleeSide u 20 = true) (hf : calleeSide f 20 = true) :
+    Fill 20 (digest (Proof.Sha256.X86.Variants.hmacHash "" (.block []) (.block []))) (digest (Proof.Sha256.X86.Variants.hmacHash sfx u f)) := by
+  fill_calls
+
+theorem digestFrameable (v : Backend) :
+    Frameable (digest (Proof.Pbkdf2.Stream.X86.sha256H v.stream)) []
+      (48 + dframe (Proof.Pbkdf2.Stream.X86.sha256H v.stream)) :=
+  .of_scrub (scrubFSide_of_fill (digestFill _ _ _ (calleeSide_of_le v.stream.updSU v.updScrub)
+    (calleeSide_of_le v.stream.finSU v.finScrub)) digestSide
+    (hW := show 28 + dframe (Proof.Sha256.X86.Variants.hmacHash "" (.block []) (.block [])) + 20 ≤ 48 + dframe (Proof.Sha256.X86.Variants.hmacHash "" (.block []) (.block [])) ∧
+      (48 + dframe (Proof.Sha256.X86.Variants.hmacHash "" (.block []) (.block []))) % 4 = 0 by decide)) (Proof.MdStream.X86.Digest.sha256_digestSp v.stream)
+
+/-- What the frame needs of the digest's code, with stub streaming functions. -/
+theorem digest224Side : scrubFSide (digest (Proof.Sha256.X86.Variants.hmacHash224 "" (.block []) (.block []))) []
+    (28 + dframe (Proof.Sha256.X86.Variants.hmacHash224 "" (.block []) (.block []))) = true := by
+  lit_decide
+
+theorem digest224Fill (sfx : String) (u f : Prog isa) (hu : calleeSide u 20 = true) (hf : calleeSide f 20 = true) :
+    Fill 20 (digest (Proof.Sha256.X86.Variants.hmacHash224 "" (.block []) (.block []))) (digest (Proof.Sha256.X86.Variants.hmacHash224 sfx u f)) := by
+  fill_calls
+
+theorem digest224Frameable (v : Backend) :
+    Frameable (digest (Proof.Pbkdf2.Stream.X86.sha224H v.stream)) []
+      (48 + dframe (Proof.Pbkdf2.Stream.X86.sha224H v.stream)) :=
+  .of_scrub (scrubFSide_of_fill (digest224Fill _ _ _ (calleeSide_of_le v.stream.updSU v.updScrub)
+    (calleeSide_of_le v.stream.finSU v.finScrub)) digest224Side
+    (hW := show 28 + dframe (Proof.Sha256.X86.Variants.hmacHash224 "" (.block []) (.block [])) + 20 ≤ 48 + dframe (Proof.Sha256.X86.Variants.hmacHash224 "" (.block []) (.block [])) ∧
+      (48 + dframe (Proof.Sha256.X86.Variants.hmacHash224 "" (.block []) (.block []))) % 4 = 0 by decide)) (Proof.MdStream.X86.Digest.sha224_digestSp v.stream)
+
 theorem digestRegOut (stack : Nat) : PostOut (Spec.Sha256.digestContract X86.abi 32 Spec.Sha256.hash stack) ((Spec.Sha256.digestSig 32).retBits 32) :=
   postOut_of_local ScrubAbi.plain (Proof.Sha256.digestPost_out 32 Spec.Sha256.hash 32 (by decide))
 
@@ -83,21 +120,27 @@ theorem digestRegOut (stack : Nat) : PostOut (Spec.Sha256.digestContract X86.abi
 meets its contract in constant time and returns without secret residue. -/
 theorem digest_scrubbed (v : Backend) :
     VerifiedScrubbed target (Impl.Sha256.X86.Fn.digest (Proof.Pbkdf2.Stream.X86.sha256H v.stream))
-      (Spec.Sha256.digestContract X86.abi 32 Spec.Sha256.hash (48 + dframe (Proof.Pbkdf2.Stream.X86.sha256H v.stream))) 0 :=
-  SelScrub.scrubbed (api := Spec.Sha256.digest256Api)
-    { suffix := v.suffix
-      code := digest (Proof.Pbkdf2.Stream.X86.sha256H v.stream)
-      stack := 48 + dframe (Proof.Pbkdf2.Stream.X86.sha256H v.stream)
-      verified := Proof.MdStream.X86.Digest.sha256_digest v.stream
-      spSafe := Proof.MdStream.X86.Digest.sha256_digestSp v.stream }
-    v.digestSel (digestRegOut _)
+      (Spec.Sha256.digestContract X86.abi 32 Spec.Sha256.hash (48 + dframe (Proof.Pbkdf2.Stream.X86.sha256H v.stream) + 32)) 0 :=
+  framedOf (Proof.Sha256.digest_local X86.abi 32 Spec.Sha256.hash)
+    (by
+      show ∃ s, (Spec.Sha256.digestContract X86.abi 32 Spec.Sha256.hash (48 + dframe (Proof.Sha256.X86.Variants.hmacHash "" (.block []) (.block [])) + 32)).pre s
+      x86_frame_sat)
+    (hc := (digestFrameable v).scrubSel (Nat.le_refl _) _ _) (hN := rfl) <|
+    SelScrub.scrubbed (api := Spec.Sha256.digest256Api)
+      { suffix := v.suffix
+        code := digest (Proof.Pbkdf2.Stream.X86.sha256H v.stream)
+        stack := 48 + dframe (Proof.Pbkdf2.Stream.X86.sha256H v.stream)
+        verified := Proof.MdStream.X86.Digest.sha256_digest v.stream
+        spSafe := Proof.MdStream.X86.Digest.sha256_digestSp v.stream }
+      v.digestSel (digestRegOut _)
 
 /-- No instruction of `vg_sha256_digest` with the backend `v`, as emitted, writes `esp`
 but in its frames and calls. -/
 theorem digest_spSafe (v : Backend) :
     (Impl.Sha256.X86.Fn.digest (Proof.Pbkdf2.Stream.X86.sha256H v.stream)).all
       (fun i => !isa.writesSp i) = true :=
-  scrubSel_spSafe (Proof.MdStream.X86.Digest.sha256_digestSp v.stream)
+  X86.Scrub.framed_spSafe <|
+    scrubSel_spSafe (Proof.MdStream.X86.Digest.sha256_digestSp v.stream)
 
 theorem digest224RegOut (stack : Nat) : PostOut (Spec.Sha256.digestContract X86.abi 28 Spec.Sha256.sha224 stack) ((Spec.Sha256.digestSig 28).retBits 32) :=
   postOut_of_local ScrubAbi.plain (Proof.Sha256.digestPost_out 28 Spec.Sha256.sha224 32 (by decide))
@@ -106,20 +149,26 @@ theorem digest224RegOut (stack : Nat) : PostOut (Spec.Sha256.digestContract X86.
 meets its contract in constant time and returns without secret residue. -/
 theorem digest224_scrubbed (v : Backend) :
     VerifiedScrubbed target (Impl.Sha256.X86.Fn.digest (Proof.Pbkdf2.Stream.X86.sha224H v.stream))
-      (Spec.Sha256.digestContract X86.abi 28 Spec.Sha256.sha224 (48 + dframe (Proof.Pbkdf2.Stream.X86.sha224H v.stream))) 0 :=
-  SelScrub.scrubbed (api := Spec.Sha256.digest224Api)
-    { suffix := v.suffix
-      code := digest (Proof.Pbkdf2.Stream.X86.sha224H v.stream)
-      stack := 48 + dframe (Proof.Pbkdf2.Stream.X86.sha224H v.stream)
-      verified := Proof.MdStream.X86.Digest.sha224_digest v.stream
-      spSafe := Proof.MdStream.X86.Digest.sha224_digestSp v.stream }
-    v.digest224Sel (digest224RegOut _)
+      (Spec.Sha256.digestContract X86.abi 28 Spec.Sha256.sha224 (48 + dframe (Proof.Pbkdf2.Stream.X86.sha224H v.stream) + 32)) 0 :=
+  framedOf (Proof.Sha256.digest_local X86.abi 28 Spec.Sha256.sha224)
+    (by
+      show ∃ s, (Spec.Sha256.digestContract X86.abi 28 Spec.Sha256.sha224 (48 + dframe (Proof.Sha256.X86.Variants.hmacHash224 "" (.block []) (.block [])) + 32)).pre s
+      x86_frame_sat)
+    (hc := (digest224Frameable v).scrubSel (Nat.le_refl _) _ _) (hN := rfl) <|
+    SelScrub.scrubbed (api := Spec.Sha256.digest224Api)
+      { suffix := v.suffix
+        code := digest (Proof.Pbkdf2.Stream.X86.sha224H v.stream)
+        stack := 48 + dframe (Proof.Pbkdf2.Stream.X86.sha224H v.stream)
+        verified := Proof.MdStream.X86.Digest.sha224_digest v.stream
+        spSafe := Proof.MdStream.X86.Digest.sha224_digestSp v.stream }
+      v.digest224Sel (digest224RegOut _)
 
 /-- No instruction of `vg_sha224_digest` with the backend `v`, as emitted, writes `esp`
 but in its frames and calls. -/
 theorem digest224_spSafe (v : Backend) :
     (Impl.Sha256.X86.Fn.digest (Proof.Pbkdf2.Stream.X86.sha224H v.stream)).all
       (fun i => !isa.writesSp i) = true :=
-  scrubSel_spSafe (Proof.MdStream.X86.Digest.sha224_digestSp v.stream)
+  X86.Scrub.framed_spSafe <|
+    scrubSel_spSafe (Proof.MdStream.X86.Digest.sha224_digestSp v.stream)
 
 end VG.Proof.Sha256.X86.Scrub

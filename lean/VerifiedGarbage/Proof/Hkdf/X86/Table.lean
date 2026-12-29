@@ -227,9 +227,10 @@ theorem frame_sp {n : Nat} {c : Prog isa} (h : OkP c) :
 
 /-! ## `vg_hkdf_key` -/
 
-/-- The contract on the arguments, with the tables of `vs`. -/
-abbrev specKey (vs : List HVar) : Contract isa :=
-  Spec.Hkdf.keyContract (X86.abi.withTables Spec.Hkdf.keySig [("hmac", tables vs)]) kStack
+/-- The contract on the arguments, with the tables of `vs` and `W` bytes of
+stack. -/
+abbrev specKey (vs : List HVar) (W : Nat := kStack) : Contract isa :=
+  Spec.Hkdf.keyContract (X86.abi.withTables Spec.Hkdf.keySig [("hmac", tables vs)]) W
 
 /-- The contract with the table of `w`, and its index. -/
 def KeyW (vs : List HVar) (w : HVar) (s : State) : Prop :=
@@ -457,7 +458,8 @@ macro "sat_close" : tactic => `(tactic| first
 section
 variable {vs : List HVar}
 
-theorem key_sat (hO : OK vs) (hS : Streams vs) : ∃ s, (specKey vs).pre s := by
+theorem key_sat (hO : OK vs) (hS : Streams vs) {W : Nat} (hW : W = kStack ∨ W = kStack + 32) :
+    ∃ s, (specKey vs W).pre s := by
   obtain ⟨w, hv⟩ := List.exists_mem_of_ne_nil vs hO.2.2.1
   refine ⟨satS vs w [0x1000, 32, 0x2000, 0x300000] [⟨0x1000, 32⟩, ⟨0x300000, 24⟩]
     [⟨0x2000, 384⟩, ⟨0x20004, 16⟩], ?_⟩
@@ -481,33 +483,36 @@ theorem key_sat (hO : OK vs) (hS : Streams vs) : ∃ s, (specKey vs).pre s := by
     [⟨0x2000, 384⟩, ⟨0x20004, 16⟩]).syms = symT vs := rfl
   generalize satS vs w [0x1000, 32, 0x2000, 0x300000] [⟨0x1000, 32⟩, ⟨0x300000, 24⟩]
     [⟨0x2000, 384⟩, ⟨0x20004, 16⟩] = s at a0 a1 a2 a3 e hG hheld hrd hwr hesp hsy ⊢
-  sig_pre [Spec.Hkdf.keyContract, Spec.Hkdf.keySig, Spec.Hkdf.keyPre,
-    Spec.HmacTable.param, Spec.HmacTable.wordCount, Spec.HmacTable.fns, Abi.withTables, Sig.wordIndex,
-    X86.abi, stackBelow, kStack, Impl.Hkdf.X86.kFr, String.reduceEq, Option.map_some,
-    List.getD_cons_succ, List.getD_cons_zero, Option.some.injEq, exists_eq_left',
-    List.append_nil, argSlots, argVal, argBytes, ↓reduceIte, tableRegion_eq, names_eq]
-  simp only [a0, a1, a2, a3, e, hrd, hwr, hesp, hsy] at hG hheld ⊢
-  sig_and_intros
-  all_goals first
-    | sat_close
-    | exact ⟨tableOf w, List.mem_map_of_mem hv, hheld⟩
-    | (rw [List.append_eq, List.append_nil]; exact symT_distinct hO.2.1)
-    | (intro H hH
-       obtain rfl := Option.some.inj (hH.symm.trans hG)
-       rw [hS w hv]; rfl)
+  rcases hW with rfl | rfl
+  all_goals
+    sig_pre [Spec.Hkdf.keyContract, Spec.Hkdf.keySig, Spec.Hkdf.keyPre,
+      Spec.HmacTable.param, Spec.HmacTable.wordCount, Spec.HmacTable.fns, Abi.withTables, Sig.wordIndex,
+      X86.abi, stackBelow, kStack, Impl.Hkdf.X86.kFr, String.reduceEq, Option.map_some,
+      List.getD_cons_succ, List.getD_cons_zero, Option.some.injEq, exists_eq_left',
+      List.append_nil, argSlots, argVal, argBytes, ↓reduceIte, tableRegion_eq, names_eq]
+    simp only [a0, a1, a2, a3, e, hrd, hwr, hesp, hsy] at hG hheld ⊢
+    sig_and_intros
+    all_goals first
+      | sat_close
+      | exact ⟨tableOf w, List.mem_map_of_mem hv, hheld⟩
+      | (rw [List.append_eq, List.append_nil]; exact symT_distinct hO.2.1)
+      | (intro H hH
+         obtain rfl := Option.some.inj (hH.symm.trans hG)
+         rw [hS w hv]; rfl)
 
 /-- `vg_hkdf_key`, with the tables of `vs`, meets `Spec.Hkdf.keyContract`. -/
 theorem key_spec (hO : OK vs) (hS : Streams vs) :
     Verified X86.target (Impl.Hkdf.X86.key (fnsOf vs)) (specKey vs) :=
-  Verified.of_correct (fun _ h => keyT_ok hO hS h) (keyT_ct hO) (key_implies hO (key_sat hO hS))
+  Verified.of_correct (fun _ h => keyT_ok hO hS h) (keyT_ct hO) (key_implies hO (key_sat hO hS (.inl rfl)))
 
 end
 
 /-! ## `vg_hkdf_extract` -/
 
-/-- The contract on the arguments, with the tables of `vs`. -/
-abbrev specExtract (vs : List HVar) : Contract isa :=
-  Spec.Hkdf.extractContract (X86.abi.withTables Spec.Hkdf.extractSig [("hmac", tables vs)]) xStack
+/-- The contract on the arguments, with the tables of `vs` and `W` bytes of
+stack. -/
+abbrev specExtract (vs : List HVar) (W : Nat := xStack) : Contract isa :=
+  Spec.Hkdf.extractContract (X86.abi.withTables Spec.Hkdf.extractSig [("hmac", tables vs)]) W
 
 /-- The contract with the table of `w`, and its index. -/
 def ExtractW (vs : List HVar) (w : HVar) (s : State) : Prop :=
@@ -600,7 +605,8 @@ theorem extract_implies (hO : OK vs) (hsat : ∃ s, (specExtract vs).pre s) :
       List.append_nil, argSlots, argVal, argBytes, ↓reduceIte, tableRegion_eq, names_eq]
     exact fun H F a b => hp H F a b
 
-theorem extract_sat (hO : OK vs) : ∃ s, (specExtract vs).pre s := by
+theorem extract_sat (hO : OK vs) {W : Nat} (hW : W = xStack ∨ W = xStack + 48) :
+    ∃ s, (specExtract vs W).pre s := by
   obtain ⟨w, hv⟩ := List.exists_mem_of_ne_nil vs hO.2.2.1
   have hw := hO.2.2.2 w hv
   have hD : w.F.H.D ≤ 64 := hw.2.2.2.2.2
@@ -632,33 +638,36 @@ theorem extract_sat (hO : OK vs) : ∃ s, (specExtract vs).pre s := by
   generalize satS vs w [0x1000, 16, 0x2000, 16, 0x3000, BitVec.ofNat 32 w.F.H.D, 0x300000]
     [⟨0x1000, 16⟩, ⟨0x2000, 16⟩, ⟨0x300000, 24⟩] [⟨0x3000, w.F.H.D⟩, ⟨0x20004, 28⟩] = s
     at a0 a1 a2 a3 a4 a5 a6 e hG hheld hrd hwr hesp hsy ⊢
-  sig_pre [Spec.Hkdf.extractContract, Spec.Hkdf.extractSig, Spec.Hkdf.extractPre,
-    Spec.HmacTable.param, Spec.HmacTable.wordCount, Spec.HmacTable.fns, Abi.withTables, Sig.wordIndex,
-    X86.abi, stackBelow, xStack, Impl.Hkdf.X86.xFr, String.reduceEq, Option.map_some,
-    List.getD_cons_succ, List.getD_cons_zero, Option.some.injEq, exists_eq_left',
-    List.append_nil, argSlots, argVal, argBytes, ↓reduceIte, tableRegion_eq, names_eq]
-  simp only [a0, a1, a2, a3, a4, a5, a6, e, hrd, hwr, hesp, hsy, hDn] at hG hheld ⊢
-  sig_and_intros
-  all_goals first
-    | sat_close
-    | exact ⟨tableOf w, List.mem_map_of_mem hv, hheld⟩
-    | (rw [List.append_eq, List.append_nil]; exact symT_distinct hO.2.1)
-    | (intro H hH
-       obtain rfl := Option.some.inj (hH.symm.trans hG)
-       exact ⟨w.glen.symm, by rw [hw.hmac]; rfl⟩)
+  rcases hW with rfl | rfl
+  all_goals
+    sig_pre [Spec.Hkdf.extractContract, Spec.Hkdf.extractSig, Spec.Hkdf.extractPre,
+      Spec.HmacTable.param, Spec.HmacTable.wordCount, Spec.HmacTable.fns, Abi.withTables, Sig.wordIndex,
+      X86.abi, stackBelow, xStack, Impl.Hkdf.X86.xFr, String.reduceEq, Option.map_some,
+      List.getD_cons_succ, List.getD_cons_zero, Option.some.injEq, exists_eq_left',
+      List.append_nil, argSlots, argVal, argBytes, ↓reduceIte, tableRegion_eq, names_eq]
+    simp only [a0, a1, a2, a3, a4, a5, a6, e, hrd, hwr, hesp, hsy, hDn] at hG hheld ⊢
+    sig_and_intros
+    all_goals first
+      | sat_close
+      | exact ⟨tableOf w, List.mem_map_of_mem hv, hheld⟩
+      | (rw [List.append_eq, List.append_nil]; exact symT_distinct hO.2.1)
+      | (intro H hH
+         obtain rfl := Option.some.inj (hH.symm.trans hG)
+         exact ⟨w.glen.symm, by rw [hw.hmac]; rfl⟩)
 
 /-- `vg_hkdf_extract`, with the tables of `vs`, meets `Spec.Hkdf.extractContract`. -/
 theorem extract_spec (hO : OK vs) :
     Verified X86.target (Impl.Hkdf.X86.extract (fnsOf vs)) (specExtract vs) :=
-  Verified.of_correct (fun _ h => extractT_ok hO h) (extractT_ct hO) (extract_implies hO (extract_sat hO))
+  Verified.of_correct (fun _ h => extractT_ok hO h) (extractT_ct hO) (extract_implies hO (extract_sat hO (.inl rfl)))
 
 end
 
 /-! ## `vg_hkdf_expand` -/
 
-/-- The contract on the arguments, with the tables of `vs`. -/
-abbrev specExpand (vs : List HVar) : Contract isa :=
-  Spec.Hkdf.expandContract (X86.abi.withTables Spec.Hkdf.expandSig [("hmac", tables vs)]) eStack
+/-- The contract on the arguments, with the tables of `vs` and `W` bytes of
+stack. -/
+abbrev specExpand (vs : List HVar) (W : Nat := eStack) : Contract isa :=
+  Spec.Hkdf.expandContract (X86.abi.withTables Spec.Hkdf.expandSig [("hmac", tables vs)]) W
 
 /-- The contract with the table of `w`, and its index. -/
 def ExpandW (vs : List HVar) (w : HVar) (s : State) : Prop :=
@@ -744,7 +753,8 @@ theorem expand_implies (hO : OK vs) (hsat : ∃ s, (specExpand vs).pre s) :
       List.append_nil, argSlots, argVal, argBytes, ↓reduceIte, tableRegion_eq, names_eq]
     exact hp
 
-theorem expand_sat (hO : OK vs) : ∃ s, (specExpand vs).pre s := by
+theorem expand_sat (hO : OK vs) {W : Nat} (hW : W = eStack ∨ W = eStack + 32) :
+    ∃ s, (specExpand vs W).pre s := by
   obtain ⟨w, hv⟩ := List.exists_mem_of_ne_nil vs hO.2.2.1
   have hD0 : 0 < w.F.H.D := w.ok.hH.hD0
   refine ⟨satS vs w [0x1000, 0x2000, 16, 0x3000, 16, 0x300000]
@@ -773,27 +783,29 @@ theorem expand_sat (hO : OK vs) : ∃ s, (specExpand vs).pre s := by
   generalize satS vs w [0x1000, 0x2000, 16, 0x3000, 16, 0x300000]
     [⟨0x1000, 384⟩, ⟨0x2000, 16⟩, ⟨0x300000, 24⟩] [⟨0x3000, 16⟩, ⟨0x20004, 24⟩] = s
     at a0 a1 a2 a3 a4 a5 e hG hheld hrd hwr hesp hsy ⊢
-  sig_pre [Spec.Hkdf.expandContract, Spec.Hkdf.expandSig, Spec.Hkdf.expandPre,
-    Spec.HmacTable.param, Spec.HmacTable.wordCount, Spec.HmacTable.fns, Abi.withTables, Sig.wordIndex,
-    X86.abi, stackBelow, eStack, Impl.Hkdf.X86.eFr, String.reduceEq, Option.map_some,
-    List.getD_cons_succ, List.getD_cons_zero, Option.some.injEq, exists_eq_left',
-    List.append_nil, argSlots, argVal, argBytes, ↓reduceIte, tableRegion_eq, names_eq]
-  simp only [a0, a1, a2, a3, a4, a5, e, hrd, hwr, hesp, hsy] at hG hheld ⊢
-  sig_and_intros
-  all_goals first
-    | sat_close
-    | exact ⟨tableOf w, List.mem_map_of_mem hv, hheld⟩
-    | (rw [List.append_eq, List.append_nil]; exact symT_distinct hO.2.1)
-    | (intro H hH
-       obtain rfl := Option.some.inj (hH.symm.trans hG)
-       have h16 : (16 : BitVec 32).toNat = 16 := rfl
-       rw [w.glen, h16]
-       omega_using [hD0])
+  rcases hW with rfl | rfl
+  all_goals
+    sig_pre [Spec.Hkdf.expandContract, Spec.Hkdf.expandSig, Spec.Hkdf.expandPre,
+      Spec.HmacTable.param, Spec.HmacTable.wordCount, Spec.HmacTable.fns, Abi.withTables, Sig.wordIndex,
+      X86.abi, stackBelow, eStack, Impl.Hkdf.X86.eFr, String.reduceEq, Option.map_some,
+      List.getD_cons_succ, List.getD_cons_zero, Option.some.injEq, exists_eq_left',
+      List.append_nil, argSlots, argVal, argBytes, ↓reduceIte, tableRegion_eq, names_eq]
+    simp only [a0, a1, a2, a3, a4, a5, e, hrd, hwr, hesp, hsy] at hG hheld ⊢
+    sig_and_intros
+    all_goals first
+      | sat_close
+      | exact ⟨tableOf w, List.mem_map_of_mem hv, hheld⟩
+      | (rw [List.append_eq, List.append_nil]; exact symT_distinct hO.2.1)
+      | (intro H hH
+         obtain rfl := Option.some.inj (hH.symm.trans hG)
+         have h16 : (16 : BitVec 32).toNat = 16 := rfl
+         rw [w.glen, h16]
+         omega_using [hD0])
 
 /-- `vg_hkdf_expand`, with the tables of `vs`, meets `Spec.Hkdf.expandContract`. -/
 theorem expand_spec (hO : OK vs) (hS : Streams vs) :
     Verified X86.target (Impl.Hkdf.X86.expand (fnsOf vs)) (specExpand vs) :=
-  Verified.of_correct (fun _ h => expandT_ok hO hS h) (expandT_ct hO) (expand_implies hO (expand_sat hO))
+  Verified.of_correct (fun _ h => expandT_ok hO hS h) (expandT_ct hO) (expand_implies hO (expand_sat hO (.inl rfl)))
 
 end
 

@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.X86
 public import VerifiedGarbage.Impl.Blake2.X86.Stream
 public import VerifiedGarbage.Impl.Blake2.X86.CompressB
 public import VerifiedGarbage.Impl.StackScratch.X86
@@ -25,24 +26,36 @@ open VG.X86
 /-- `vg_blake2{b,s}_init`. -/
 def init {w : Nat} (P : Spec.Blake2.Params w) : Prog isa := Impl.Scrub.X86.scrub 0 (Stream.init P)
 
-/-- `vg_blake2b_update`. -/
-def updateB : Prog isa :=
+/-- `updateB` without its frame record. -/
+def updateBBody : Prog isa :=
   Impl.Scrub.X86.scrubAll 0 636
     (Impl.StackScratch.X86.withStackScratch 604 5 (Stream.update 64 "vg_blake2b_compress" CompressB.compress))
 
-/-- `vg_blake2b_finalize`. -/
-def finalizeB : Prog isa :=
+/-- `vg_blake2b_update`. -/
+def updateB : Prog isa := Impl.Frame.X86.framed 5 updateBBody
+
+/-- `finalizeB` without its frame record. -/
+def finalizeBBody : Prog isa :=
   Impl.Scrub.X86.scrubAll 0 632
     (Impl.StackScratch.X86.withStackScratch 600 4 (Stream.finalize 64 "vg_blake2b_compress" CompressB.compress))
 
-/-- `vg_blake2s_update`. -/
-def updateS : Prog isa :=
+/-- `vg_blake2b_finalize`. -/
+def finalizeB : Prog isa := Impl.Frame.X86.framed 4 finalizeBBody
+
+/-- `updateS` without its frame record. -/
+def updateSBody : Prog isa :=
   Impl.Scrub.X86.scrubAll 0 636
     (Impl.StackScratch.X86.withStackScratch 604 5 (Stream.update 32 "vg_blake2s_compress" CompressS.compress))
 
-/-- `vg_blake2s_finalize`. -/
-def finalizeS : Prog isa :=
+/-- `vg_blake2s_update`. -/
+def updateS : Prog isa := Impl.Frame.X86.framed 5 updateSBody
+
+/-- `finalizeS` without its frame record. -/
+def finalizeSBody : Prog isa :=
   Impl.Scrub.X86.scrubAll 0 632
     (Impl.StackScratch.X86.withStackScratch 600 4 (Stream.finalize 32 "vg_blake2s_compress" CompressS.compress))
+
+/-- `vg_blake2s_finalize`. -/
+def finalizeS : Prog isa := Impl.Frame.X86.framed 4 finalizeSBody
 
 end VG.Impl.Blake2.X86.Fn

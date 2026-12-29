@@ -123,9 +123,9 @@ theorem copies_region {m : Nat} {e : BitVec 32} (hd : argDrop m ≤ e.toNat) :
   rw [argsAt, e4]
 
 /-- The frame record holds the caller's `ebp`. -/
-theorem entered_record {m : Nat} {s : State} (hd : argDrop m ≤ (s.gpr .esp).toNat)
+theorem frameEntered_record {m : Nat} {s : State} (hd : argDrop m ≤ (s.gpr .esp).toNat)
     (hf : (s.gpr .esp).toNat + 4 + 4 * m ≤ 2 ^ 32) :
-    (entered m s).mem.readW ((s.gpr .esp - BitVec.ofNat 32 (4 * 1)).setWidth 64) 32 = s.gpr .ebp := by
+    (frameEntered m s).mem.readW ((s.gpr .esp - BitVec.ofNat 32 (4 * 1)).setWidth 64) 32 = s.gpr .ebp := by
   obtain ⟨h1, h2, h3, h4⟩ := argFrame_ok m
   have he := entry_esp m s
   have hl := (s.gpr .esp).isLt
@@ -156,7 +156,7 @@ theorem movedTo_st (m : Nat) (hm : m = slots sig) {s : State} (hs : (K (n + argD
     MovedTo sig j wa (argDrop m) s (movedSt m j wa s) := by
   subst hm
   have hr := h.room hs
-  have hM := entered_moved (m := slots sig) (s := s) (by omega_using [hr.1]) hr.2
+  have hM := frameEntered_moved (m := slots sig) (s := s) (by omega_using [hr.1]) hr.2
   exact ⟨⟨hM.esp, hM.room, hM.args, hM.mem, hM.syms⟩, rfl, rfl⟩
 
 /-- The arguments of the caller are readable. -/
@@ -186,7 +186,7 @@ theorem inner_frame (h : MoveAbi A sig j) {c : Prog isa} (hns : NoSp c) (hd : st
     Frame ((movedSt (slots sig) j wa s).wr ++ [below (s.gpr .esp - BitVec.ofNat 32 (argDrop (slots sig))) n])
       (movedSt (slots sig) j wa s).mem σ'.mem := by
   have hr := (h.room hs).1
-  have e : (movedSt (slots sig) j wa s).gpr .esp = s.gpr .esp - BitVec.ofNat 32 (argDrop (slots sig)) := entered_esp _ _
+  have e : (movedSt (slots sig) j wa s).gpr .esp = s.gpr .esp - BitVec.ofNat 32 (argDrop (slots sig)) := frameEntered_esp _ _
   have hn : n ≤ (s.gpr .esp - BitVec.ofNat 32 (argDrop (slots sig))).toNat := by
     rw [sub_toNat (by omega_using [hr])]; omega_using [hr]
   have f := Exec.frameSp he hns (by rw [e]; exact Nat.le_trans hd hn)
@@ -223,7 +223,7 @@ theorem inner_record (h : MoveAbi A sig j) {c : Prog isa} (hns : NoSp c) (hd : s
   have hbel := below_reserved (s := s) (n := n + argDrop (slots sig)) (by omega_using [h4]) hr
   refine ((inner_frame h hns hd hs he).readW (r := recordAt (s.gpr .esp)) (Region.contains_self _ _)
     (inner_keep (fun r hr' => ?_) (fun h0 _ x hx hc => ?_) (fun x hx hc => ?_)) (by decide)).trans
-      (entered_record hdr hf)
+      (frameEntered_record hdr hf)
   · exact Region.Disjoint.sub_left (wr_out h hs r hr' _ hbel) (below_sub (by omega_using [h4]) hr)
   · rw [below_contains (by omega_using [hdr, h4])] at hx
     rw [argsAt_contains (by rw [hn]; omega_using [hdr, hl, h1, h4]) (Nat.pos_of_ne_zero h0), hn] at hc
@@ -273,7 +273,7 @@ theorem framed_runs (h : MoveAbi A sig j) (hloc : EntryLocal A.ptrBits sig pre p
     by_cases h2 : r = .ebp
     · rw [h2]; exact e.ebp
     rw [e.gpr r h1 h2, habi.1 r hr']
-    exact entered_gpr _ s (by rintro rfl; simp [calleeSaved] at hr') h1 h2
+    exact frameEntered_gpr _ s (by rintro rfl; simp [calleeSaved] at hr') h1 h2
   · have hret := Scrub.ret_slot_disjoint hr
     have hsub := below_split hr
     have hret0 : (⟨(s.gpr .esp).setWidth 64, 4⟩ : Region) ∈ abi.reserved (n + argDrop (slots sig)) s := by
@@ -326,16 +326,16 @@ theorem regions_cases (h : MoveAbi A sig j) {s : State} (hs : (K (n + argDrop (s
     exact (key _ hr).imp_left fun h => List.mem_append_right _ (hw ▸ h)
 
 /-- `eax` after the copies is the last argument. -/
-theorem entered_eax {m : Nat} {s : State} (hd : argDrop (m + 1) ≤ (s.gpr .esp).toNat)
-    (hf : (s.gpr .esp).toNat + 4 + 4 * (m + 1) ≤ 2 ^ 32) : (entered (m + 1) s).gpr .eax = arg s m := by
-  rw [← (entered_moved hd hf).args m (Nat.lt_succ_self m)]
-  rw [arg, show argAddr (entered (m + 1) s) m = addr ((entered (m + 1) s).gpr .esp) (4 + 4 * m) from rfl]
-  simp only [entered, copiedState, copyState, State.setReg, copiedState_esp, reduceCtorEq, ite_true, ite_false]
+theorem frameEntered_eax {m : Nat} {s : State} (hd : argDrop (m + 1) ≤ (s.gpr .esp).toNat)
+    (hf : (s.gpr .esp).toNat + 4 + 4 * (m + 1) ≤ 2 ^ 32) : (frameEntered (m + 1) s).gpr .eax = arg s m := by
+  rw [← (frameEntered_moved hd hf).args m (Nat.lt_succ_self m)]
+  rw [arg, show argAddr (frameEntered (m + 1) s) m = addr ((frameEntered (m + 1) s).gpr .esp) (4 + 4 * m) from rfl]
+  simp only [frameEntered, copiedState, copyState, State.setReg, copiedState_esp, reduceCtorEq, ite_true, ite_false]
   rw [Mem.readW_writeW_self32]
 
 /-- The states the code in the frame runs from agree outside its regions where the caller's do, if the
 arguments are the same. -/
-theorem entered_outside (h : MoveAbi A sig j) {s₁ s₂ : State} (hs₁ : (K (n + argDrop (slots sig))).pre s₁)
+theorem frameEntered_outside (h : MoveAbi A sig j) {s₁ s₂ : State} (hs₁ : (K (n + argDrop (slots sig))).pre s₁)
     (hs₂ : (K (n + argDrop (slots sig))).pre s₂) (ho : Outside 0 s₁ s₂) (hargs : ∀ i < slots sig, arg s₁ i = arg s₂ i) :
     Outside 0 (movedSt (slots sig) j wa s₁) (movedSt (slots sig) j wa s₂) := by
   obtain ⟨h1, h2, h3, h4⟩ := argFrame_ok (slots sig)
@@ -352,17 +352,17 @@ theorem entered_outside (h : MoveAbi A sig j) {s₁ s₂ : State} (hs₁ : (K (n
   have hres : s₁.gpr .eax = s₂.gpr .eax ∧ s₁.gpr .edx = s₂.gpr .edx := by
     rw [BitVec.ushiftRight_zero, BitVec.ushiftRight_zero] at ores
     exact (append32_inj ores).symm
-  have e₁ : (movedSt (slots sig) j wa s₁).gpr .esp = s₁.gpr .esp - BitVec.ofNat 32 (argDrop (slots sig)) := entered_esp _ _
-  have e₂ : (movedSt (slots sig) j wa s₂).gpr .esp = s₂.gpr .esp - BitVec.ofNat 32 (argDrop (slots sig)) := entered_esp _ _
-  have eax : (entered (slots sig) s₁).gpr .eax = (entered (slots sig) s₂).gpr .eax := by
+  have e₁ : (movedSt (slots sig) j wa s₁).gpr .esp = s₁.gpr .esp - BitVec.ofNat 32 (argDrop (slots sig)) := frameEntered_esp _ _
+  have e₂ : (movedSt (slots sig) j wa s₂).gpr .esp = s₂.gpr .esp - BitVec.ofNat 32 (argDrop (slots sig)) := frameEntered_esp _ _
+  have eax : (frameEntered (slots sig) s₁).gpr .eax = (frameEntered (slots sig) s₂).gpr .eax := by
     revert hargs hdr₁ hdr₂ hf₁ hf₂
     cases slots sig with
     | zero => intro _ _ _ _ _; exact hres.1
     | succ m =>
       intro hargs hf₁ hf₂ hdr₁ hdr₂
-      rw [entered_eax hdr₁ hf₁, entered_eax hdr₂ hf₂]; exact hargs m (Nat.lt_succ_self m)
-  have edx : (entered (slots sig) s₁).gpr .edx = (entered (slots sig) s₂).gpr .edx := by
-    rw [entered_gpr _ _ (by decide) (by decide) (by decide), entered_gpr _ _ (by decide) (by decide) (by decide)]
+      rw [frameEntered_eax hdr₁ hf₁, frameEntered_eax hdr₂ hf₂]; exact hargs m (Nat.lt_succ_self m)
+  have edx : (frameEntered (slots sig) s₁).gpr .edx = (frameEntered (slots sig) s₂).gpr .edx := by
+    rw [frameEntered_gpr _ _ (by decide) (by decide) (by decide), frameEntered_gpr _ _ (by decide) (by decide) (by decide)]
     exact hres.2
   obtain ⟨-, -, c₁, z₁, f₁, o₁, x₁, a₁, b₁, d₁, g₁⟩ :=
     copiedState_keep (argDrop (slots sig)) (allocFrame (argFrame (slots sig)) (recorded s₁)) (slots sig)
@@ -373,13 +373,13 @@ theorem entered_outside (h : MoveAbi A sig j) {s₁ s₂ : State} (hs₁ : (K (n
     d₁.trans (Eq.trans omxcsr d₂.symm), g₁.trans (Eq.trans omcdt g₂.symm), fun x hx => ?_⟩
   · show movedRd _ _ _ _ _ = movedRd _ _ _ _ _; simp only [movedRd, ord, esp]
   · show movedWr _ _ _ _ = movedWr _ _ _ _; simp only [movedWr, owr, esp]
-  · show (entered _ s₁).gpr r = (entered _ s₂).gpr r
+  · show (frameEntered _ s₁).gpr r = (frameEntered _ s₂).gpr r
     by_cases h3 : r = .esp
-    · rw [h3, entered_esp, entered_esp, esp]
+    · rw [h3, frameEntered_esp, frameEntered_esp, esp]
     by_cases h4 : r = .ebp
-    · rw [h4, entered_ebp, entered_ebp, esp]
-    rw [entered_gpr _ _ h0 h3 h4, entered_gpr _ _ h0 h3 h4]; exact oreg r h0 h2
-  · show ((entered _ s₁).gpr .edx ++ (entered _ s₁).gpr .eax) >>> 0 = ((entered _ s₂).gpr .edx ++ (entered _ s₂).gpr .eax) >>> 0
+    · rw [h4, frameEntered_ebp, frameEntered_ebp, esp]
+    rw [frameEntered_gpr _ _ h0 h3 h4, frameEntered_gpr _ _ h0 h3 h4]; exact oreg r h0 h2
+  · show ((frameEntered _ s₁).gpr .edx ++ (frameEntered _ s₁).gpr .eax) >>> 0 = ((frameEntered _ s₂).gpr .edx ++ (frameEntered _ s₂).gpr .eax) >>> 0
     rw [eax, edx]
   · by_cases hc : slots sig ≠ 0 ∧ (argsAt ((movedSt (slots sig) j wa s₁).gpr .esp) (slots sig)).Contains x 1
     · exact argByte (m := slots sig) (by rw [e₁, e₂, esp]) (fun i hi => (m₁.st.args i hi).trans
@@ -391,7 +391,7 @@ theorem entered_outside (h : MoveAbi A sig j) {s₁ s₂ : State} (hs₁ : (K (n
           rcases regions_cases h hs₁ hr with hr | ⟨h0, rfl⟩
           · exact hx r hr hx'
           · exact hb ⟨h0, hx'⟩
-      have hcopy : ∀ {s : State}, s.gpr .esp = s₁.gpr .esp → (entered (slots sig) s).mem x = (recorded s).mem x := by
+      have hcopy : ∀ {s : State}, s.gpr .esp = s₁.gpr .esp → (frameEntered (slots sig) s).mem x = (recorded s).mem x := by
         intro s hsp
         have he := entry_esp (slots sig) s
         obtain ⟨f, -⟩ := copiedState_mem (bytes := argDrop (slots sig))
@@ -403,14 +403,14 @@ theorem entered_outside (h : MoveAbi A sig j) {s₁ s₂ : State} (hs₁ : (K (n
         by_cases h0 : slots sig = 0
         · rw [h0] at hx'; simp only [argsAt, Region.Contains] at hx'; omega_using [hx']
         · exact hc ⟨h0, by rw [e₁]; exact hx'⟩
-      show (entered _ s₁).mem x = (entered _ s₂).mem x
+      show (frameEntered _ s₁).mem x = (frameEntered _ s₂).mem x
       rw [hcopy rfl, hcopy esp.symm]
       show s₁.mem.writeW ((s₁.gpr .esp - 4).setWidth 64) (s₁.gpr .ebp) x =
         s₂.mem.writeW ((s₂.gpr .esp - 4).setWidth 64) (s₂.gpr .ebp) x
       rw [← esp, ← oreg .ebp (by decide) (by decide)]
       exact writeW_congr (.inr hs)
 
-theorem entered_unknowns (m : Nat) (s : State) : (entered m s).unknowns = s.unknowns := (copiedState_keep _ _ _).2.1
+theorem frameEntered_unknowns (m : Nat) (s : State) : (frameEntered m s).unknowns = s.unknowns := (copiedState_keep _ _ _).2.1
 
 /-- Code with a frame record returns without secret residue if the code in the frame does. -/
 theorem framed_noResidue (h : MoveAbi A sig j) (hloc : EntryLocal A.ptrBits sig pre post leak) {c : Prog isa}
@@ -429,9 +429,9 @@ theorem framed_noResidue (h : MoveAbi A sig j) (hloc : EntryLocal A.ptrBits sig 
   have hd' : 4 + 4 * slots sig ≤ argDrop (slots sig) := by omega_using [h1, h4]
   have hpub' := contract_pub_moved h hloc hd' hs₁ hs₂ m₁.st m₂.st hpub
   have hargs := slots_pub hp (h.pub_iff.mp hpub).2.1
-  have ho' := entered_outside h hs₁ hs₂ ho hargs
+  have ho' := frameEntered_outside h hs₁ hs₂ ho hargs
   have hu' : (movedSt (slots sig) j wa s₁).unknowns = (movedSt (slots sig) j wa s₂).unknowns :=
-    (entered_unknowns _ _).trans (Eq.trans hu (entered_unknowns _ _).symm)
+    (frameEntered_unknowns _ _).trans (Eq.trans hu (frameEntered_unknowns _ _).symm)
   obtain ⟨hO, hF⟩ := hr _ _ _ _ _ _ p₁ p₂ hpub' ho' hu' e₁ e₂
   have hU : σ₁.unknowns = σ₂.unknowns :=
     (Exec.path e₁ (r₁ := []) (r₂ := []) e₂ hns (h.scr.pub _ _ (h.pub_iff.mp hpub').1.1)

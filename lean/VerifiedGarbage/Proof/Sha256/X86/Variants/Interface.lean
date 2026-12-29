@@ -1,5 +1,8 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
+import VerifiedGarbage.Proof.Sha256.Local
+meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 public import VerifiedGarbage.Proof.Pbkdf2.Contract
 public import VerifiedGarbage.Proof.Hmac.Contract
 public import VerifiedGarbage.TCB.Registration
@@ -1020,30 +1023,39 @@ theorem iterate224 : Verified X86.target v.M224.iterate (Proof.Pbkdf2.Instance.i
 without secret residue (`StreamFn.scrubbed`). -/
 theorem update_scrubbed :
     VerifiedScrubbed X86.target (Impl.Sha256.X86.Fn.update v.stream.upd)
-      (Spec.Sha256.updateApi.contract X86.abi (20 + 188)) (Spec.Sha256.updateApi.sig.retBits 32) :=
-  v.update.scrubbed
+      (Spec.Sha256.updateApi.contract X86.abi (20 + 188 + 32)) (Spec.Sha256.updateApi.sig.retBits 32) :=
+  X86.Scrub.framedWipedOf (Proof.Sha256.update_local X86.abi) (by x86_frame_sat)
+    (hc := (X86.Scrub.Frameable.of_scrub v.update.scrub v.update.spSafe).scrubAll _) (hK := v.update.ofSig) <|
+    v.update.scrubbed
 
 theorem update_spSafe : (Impl.Sha256.X86.Fn.update v.stream.upd).all (fun i => !isa.writesSp i) = true :=
-  X86.Scrub.scrubAll_spSafe v.update.spSafe
+  X86.Scrub.framedWiped_spSafe <|
+    X86.Scrub.scrubAll_spSafe v.update.spSafe
 
 /-- `vg_sha256_finalize` as emitted with `v`'s streaming `finalize`, likewise. -/
 theorem finalize_scrubbed :
     VerifiedScrubbed X86.target (Impl.Sha256.X86.Fn.finalize v.stream.fin)
-      (Spec.Sha256.finalizeApi.contract X86.abi (20 + 184)) (Spec.Sha256.finalizeApi.sig.retBits 32) :=
-  v.finalize.scrubbed
+      (Spec.Sha256.finalizeApi.contract X86.abi (20 + 184 + 32)) (Spec.Sha256.finalizeApi.sig.retBits 32) :=
+  X86.Scrub.framedWipedOf (Proof.Sha256.finalize_local X86.abi) (by x86_frame_sat)
+    (hc := (X86.Scrub.Frameable.of_scrub v.finalize.scrub v.finalize.spSafe).scrubAll _) (hK := v.finalize.ofSig) <|
+    v.finalize.scrubbed
 
 theorem finalize_spSafe : (Impl.Sha256.X86.Fn.finalize v.stream.fin).all (fun i => !isa.writesSp i) = true :=
-  X86.Scrub.scrubAll_spSafe v.finalize.spSafe
+  X86.Scrub.framedWiped_spSafe <|
+    X86.Scrub.scrubAll_spSafe v.finalize.spSafe
 
 /-- `vg_sha224_finalize` as emitted with `v`'s compression function, likewise. -/
 theorem finalize224_scrubbed :
     VerifiedScrubbed X86.target (Impl.Sha256.X86.Fn.finalize224 v.cmpN v.cmpC)
-      (Spec.Sha256.finalize224Api.contract X86.abi (20 + 184)) (Spec.Sha256.finalize224Api.sig.retBits 32) :=
-  v.finalize224.scrubbed
+      (Spec.Sha256.finalize224Api.contract X86.abi (20 + 184 + 32)) (Spec.Sha256.finalize224Api.sig.retBits 32) :=
+  X86.Scrub.framedOf (Proof.Sha256.finalize224_local X86.abi) (by x86_frame_sat)
+    (hc := (X86.Scrub.Frameable.of_scrub v.finalize224.scrub v.finalize224.spSafe).scrubAll _) (hK := v.finalize224.ofSig) <|
+    v.finalize224.scrubbed
 
 theorem finalize224_spSafe :
     (Impl.Sha256.X86.Fn.finalize224 v.cmpN v.cmpC).all (fun i => !isa.writesSp i) = true :=
-  X86.Scrub.scrubAll_spSafe v.finalize224.spSafe
+  X86.Scrub.framed_spSafe <|
+    X86.Scrub.scrubAll_spSafe v.finalize224.spSafe
 
 end Backend
 

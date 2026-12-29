@@ -1,5 +1,8 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
+public import VerifiedGarbage.Proof.Pbkdf2.Scratch
+meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 public import VerifiedGarbage.Proof.Framework.X86.ScrubCall
 public import VerifiedGarbage.Proof.Framework.X86.ScrubProved
 public import VerifiedGarbage.Impl.Pbkdf2.Whole.X86.Fn
@@ -81,51 +84,61 @@ theorem pbkdf2Out (I : Spec.Hmac.Instance) (stack : Nat) :
 in constant time and returns without secret residue. -/
 theorem md5_scrubbed :
     VerifiedScrubbed X86.target (Impl.Pbkdf2.Whole.X86.Fn.md5 md5F)
-      (Spec.Hmac.md5I.pbkdf2Contract X86.abi (76 + pbkFrame Spec.Hmac.md5I)) 0 :=
-  verifiedScrubbedAll (api := Spec.Hmac.md5I.pbkdf2Api)
-    { code := withStackScratch (pbkFrame Spec.Hmac.md5I) 7 md5F.pbkdf2
-      verified := pbkFramed md5 md5_pbkFrameSat }
-    (pbkdf2Out Spec.Hmac.md5I _)
+      (Spec.Hmac.md5I.pbkdf2Contract X86.abi (76 + pbkFrame Spec.Hmac.md5I + 48)) 0 :=
+  framedWipedOf (Proof.Pbkdf2.pbkdf2_local X86.abi Spec.Hmac.md5I) (by x86_frame_sat)
+    (hK := by of_sig) (hN := rfl) <|
+    verifiedScrubbedAll (api := Spec.Hmac.md5I.pbkdf2Api)
+      { code := withStackScratch (pbkFrame Spec.Hmac.md5I) 7 md5F.pbkdf2
+        verified := pbkFramed md5 md5_pbkFrameSat }
+      (pbkdf2Out Spec.Hmac.md5I _)
 
 /-- `vg_pbkdf2_hmac_sha384` as emitted (`Impl.Pbkdf2.Whole.X86.Fn.sha512`) meets its contract
 in constant time and returns without secret residue. -/
 theorem sha384_scrubbed :
     VerifiedScrubbed X86.target (Impl.Pbkdf2.Whole.X86.Fn.sha512 sha384F)
-      (Spec.Hmac.sha384I.pbkdf2Contract X86.abi (76 + pbkFrame Spec.Hmac.sha384I)) 0 :=
-  verifiedScrubbedAll (api := Spec.Hmac.sha384I.pbkdf2Api)
-    { code := withStackScratch (pbkFrame Spec.Hmac.sha384I) 7 sha384F.pbkdf2
-      verified := pbkFramed sha384 sha384_pbkFrameSat }
-    (pbkdf2Out Spec.Hmac.sha384I _)
+      (Spec.Hmac.sha384I.pbkdf2Contract X86.abi (76 + pbkFrame Spec.Hmac.sha384I + 48)) 0 :=
+  framedWipedOf (Proof.Pbkdf2.pbkdf2_local X86.abi Spec.Hmac.sha384I) (by x86_frame_sat)
+    (hK := by of_sig) (hN := rfl) <|
+    verifiedScrubbedAll (api := Spec.Hmac.sha384I.pbkdf2Api)
+      { code := withStackScratch (pbkFrame Spec.Hmac.sha384I) 7 sha384F.pbkdf2
+        verified := pbkFramed sha384 sha384_pbkFrameSat }
+      (pbkdf2Out Spec.Hmac.sha384I _)
 
 /-- `vg_pbkdf2_hmac_sha512` as emitted (`Impl.Pbkdf2.Whole.X86.Fn.sha512`) meets its contract
 in constant time and returns without secret residue. -/
 theorem sha512_scrubbed :
     VerifiedScrubbed X86.target (Impl.Pbkdf2.Whole.X86.Fn.sha512 sha512F)
-      (Spec.Hmac.sha512I.pbkdf2Contract X86.abi (76 + pbkFrame Spec.Hmac.sha512I)) 0 :=
-  verifiedScrubbedAll (api := Spec.Hmac.sha512I.pbkdf2Api)
-    { code := withStackScratch (pbkFrame Spec.Hmac.sha512I) 7 sha512F.pbkdf2
-      verified := pbkFramed sha512 sha512_pbkFrameSat }
-    (pbkdf2Out Spec.Hmac.sha512I _)
+      (Spec.Hmac.sha512I.pbkdf2Contract X86.abi (76 + pbkFrame Spec.Hmac.sha512I + 48)) 0 :=
+  framedWipedOf (Proof.Pbkdf2.pbkdf2_local X86.abi Spec.Hmac.sha512I) (by x86_frame_sat)
+    (hK := by of_sig) (hN := rfl) <|
+    verifiedScrubbedAll (api := Spec.Hmac.sha512I.pbkdf2Api)
+      { code := withStackScratch (pbkFrame Spec.Hmac.sha512I) 7 sha512F.pbkdf2
+        verified := pbkFramed sha512 sha512_pbkFrameSat }
+      (pbkdf2Out Spec.Hmac.sha512I _)
 
 /-- `vg_pbkdf2_hmac_sha512_224` as emitted (`Impl.Pbkdf2.Whole.X86.Fn.sha512`) meets its contract
 in constant time and returns without secret residue. -/
 theorem sha512_224_scrubbed :
     VerifiedScrubbed X86.target (Impl.Pbkdf2.Whole.X86.Fn.sha512 sha512_224F)
-      (Spec.Hmac.sha512_224I.pbkdf2Contract X86.abi (76 + pbkFrame Spec.Hmac.sha512_224I)) 0 :=
-  verifiedScrubbedAll (api := Spec.Hmac.sha512_224I.pbkdf2Api)
-    { code := withStackScratch (pbkFrame Spec.Hmac.sha512_224I) 7 sha512_224F.pbkdf2
-      verified := pbkFramed sha512_224 sha512_224_pbkFrameSat }
-    (pbkdf2Out Spec.Hmac.sha512_224I _)
+      (Spec.Hmac.sha512_224I.pbkdf2Contract X86.abi (76 + pbkFrame Spec.Hmac.sha512_224I + 48)) 0 :=
+  framedWipedOf (Proof.Pbkdf2.pbkdf2_local X86.abi Spec.Hmac.sha512_224I) (by x86_frame_sat)
+    (hK := by of_sig) (hN := rfl) <|
+    verifiedScrubbedAll (api := Spec.Hmac.sha512_224I.pbkdf2Api)
+      { code := withStackScratch (pbkFrame Spec.Hmac.sha512_224I) 7 sha512_224F.pbkdf2
+        verified := pbkFramed sha512_224 sha512_224_pbkFrameSat }
+      (pbkdf2Out Spec.Hmac.sha512_224I _)
 
 /-- `vg_pbkdf2_hmac_sha512_256` as emitted (`Impl.Pbkdf2.Whole.X86.Fn.sha512`) meets its contract
 in constant time and returns without secret residue. -/
 theorem sha512_256_scrubbed :
     VerifiedScrubbed X86.target (Impl.Pbkdf2.Whole.X86.Fn.sha512 sha512_256F)
-      (Spec.Hmac.sha512_256I.pbkdf2Contract X86.abi (76 + pbkFrame Spec.Hmac.sha512_256I)) 0 :=
-  verifiedScrubbedAll (api := Spec.Hmac.sha512_256I.pbkdf2Api)
-    { code := withStackScratch (pbkFrame Spec.Hmac.sha512_256I) 7 sha512_256F.pbkdf2
-      verified := pbkFramed sha512_256 sha512_256_pbkFrameSat }
-    (pbkdf2Out Spec.Hmac.sha512_256I _)
+      (Spec.Hmac.sha512_256I.pbkdf2Contract X86.abi (76 + pbkFrame Spec.Hmac.sha512_256I + 48)) 0 :=
+  framedWipedOf (Proof.Pbkdf2.pbkdf2_local X86.abi Spec.Hmac.sha512_256I) (by x86_frame_sat)
+    (hK := by of_sig) (hN := rfl) <|
+    verifiedScrubbedAll (api := Spec.Hmac.sha512_256I.pbkdf2Api)
+      { code := withStackScratch (pbkFrame Spec.Hmac.sha512_256I) 7 sha512_256F.pbkdf2
+        verified := pbkFramed sha512_256 sha512_256_pbkFrameSat }
+      (pbkdf2Out Spec.Hmac.sha512_256I _)
 
 /-! ## SHA-1, SHA-224 and SHA-256, generic over their backends -/
 
@@ -196,55 +209,67 @@ theorem sha256_scrub (v : Proof.Sha256.X86.Variants.Backend) :
 meets its contract in constant time and returns without secret residue. -/
 theorem sha1_scrubbed (v : Proof.Sha1.X86.Variants.Backend) :
     VerifiedScrubbed X86.target (Impl.Pbkdf2.Whole.X86.Fn.sha1 v.F)
-      (Spec.Hmac.sha1I.pbkdf2Contract X86.abi (76 + pbkFrame Spec.Hmac.sha1I)) 0 :=
-  verifiedScrubbedAll (api := Spec.Hmac.sha1I.pbkdf2Api)
-    { suffix := v.suffix
-      code := withStackScratch (pbkFrame Spec.Hmac.sha1I) 7 v.F.pbkdf2
-      verified := pbkFramed (sha1_verified v) sha1_pbkFrameSat (noEsp_of_all v.pbkdf2Sp) (sha1_stack v)
-      spSafe := Proof.Pbkdf2.Md.X86.withStackScratch_spSafe v.pbkdf2Sp }
-    (pbkdf2Out Spec.Hmac.sha1I _) (hs := sha1_scrub v)
+      (Spec.Hmac.sha1I.pbkdf2Contract X86.abi (76 + pbkFrame Spec.Hmac.sha1I + 48)) 0 :=
+  framedWipedOf (Proof.Pbkdf2.pbkdf2_local X86.abi Spec.Hmac.sha1I) (by x86_frame_sat)
+    (hc := (Frameable.of_scrub (sha1_scrub v) (Proof.Pbkdf2.Md.X86.withStackScratch_spSafe v.pbkdf2Sp)).scrubAll _)
+    (hK := by of_sig) (hN := rfl) <|
+    verifiedScrubbedAll (api := Spec.Hmac.sha1I.pbkdf2Api)
+      { suffix := v.suffix
+        code := withStackScratch (pbkFrame Spec.Hmac.sha1I) 7 v.F.pbkdf2
+        verified := pbkFramed (sha1_verified v) sha1_pbkFrameSat (noEsp_of_all v.pbkdf2Sp) (sha1_stack v)
+        spSafe := Proof.Pbkdf2.Md.X86.withStackScratch_spSafe v.pbkdf2Sp }
+      (pbkdf2Out Spec.Hmac.sha1I _) (hs := sha1_scrub v)
 
 /-- No instruction of `vg_pbkdf2_hmac_sha1` with the backend `v`, as emitted, writes `esp`
 but in its frames and calls. -/
 theorem sha1_spSafe (v : Proof.Sha1.X86.Variants.Backend) :
     (Impl.Pbkdf2.Whole.X86.Fn.sha1 v.F).all (fun i => !isa.writesSp i) = true :=
-  scrubAll_spSafe (Proof.Pbkdf2.Md.X86.withStackScratch_spSafe v.pbkdf2Sp)
+  X86.Scrub.framedWiped_spSafe <|
+    scrubAll_spSafe (Proof.Pbkdf2.Md.X86.withStackScratch_spSafe v.pbkdf2Sp)
 
 /-- `vg_pbkdf2_hmac_sha224` with the backend `v`, as emitted (`Impl.Pbkdf2.Whole.X86.Fn.sha256`),
 meets its contract in constant time and returns without secret residue. -/
 theorem sha224_scrubbed (v : Proof.Sha256.X86.Variants.Backend) :
     VerifiedScrubbed X86.target (Impl.Pbkdf2.Whole.X86.Fn.sha256 v.F224)
-      (Spec.Hmac.sha224I.pbkdf2Contract X86.abi (76 + pbkFrame Spec.Hmac.sha224I)) 0 :=
-  verifiedScrubbedAll (api := Spec.Hmac.sha224I.pbkdf2Api)
-    { suffix := v.suffix
-      code := withStackScratch (pbkFrame Spec.Hmac.sha224I) 7 v.F224.pbkdf2
-      verified := pbkFramed (sha224_verified v) sha224_pbkFrameSat (noEsp_of_all v.pbkdf2_224Sp)
-        (sha224_stack v)
-      spSafe := Proof.Pbkdf2.Md.X86.withStackScratch_spSafe v.pbkdf2_224Sp }
-    (pbkdf2Out Spec.Hmac.sha224I _) (hs := sha224_scrub v)
+      (Spec.Hmac.sha224I.pbkdf2Contract X86.abi (76 + pbkFrame Spec.Hmac.sha224I + 48)) 0 :=
+  framedWipedOf (Proof.Pbkdf2.pbkdf2_local X86.abi Spec.Hmac.sha224I) (by x86_frame_sat)
+    (hc := (Frameable.of_scrub (sha224_scrub v) (Proof.Pbkdf2.Md.X86.withStackScratch_spSafe v.pbkdf2_224Sp)).scrubAll _)
+    (hK := by of_sig) (hN := rfl) <|
+    verifiedScrubbedAll (api := Spec.Hmac.sha224I.pbkdf2Api)
+      { suffix := v.suffix
+        code := withStackScratch (pbkFrame Spec.Hmac.sha224I) 7 v.F224.pbkdf2
+        verified := pbkFramed (sha224_verified v) sha224_pbkFrameSat (noEsp_of_all v.pbkdf2_224Sp)
+          (sha224_stack v)
+        spSafe := Proof.Pbkdf2.Md.X86.withStackScratch_spSafe v.pbkdf2_224Sp }
+      (pbkdf2Out Spec.Hmac.sha224I _) (hs := sha224_scrub v)
 
 /-- No instruction of `vg_pbkdf2_hmac_sha224` with the backend `v`, as emitted, writes `esp`
 but in its frames and calls. -/
 theorem sha224_spSafe (v : Proof.Sha256.X86.Variants.Backend) :
     (Impl.Pbkdf2.Whole.X86.Fn.sha256 v.F224).all (fun i => !isa.writesSp i) = true :=
-  scrubAll_spSafe (Proof.Pbkdf2.Md.X86.withStackScratch_spSafe v.pbkdf2_224Sp)
+  X86.Scrub.framedWiped_spSafe <|
+    scrubAll_spSafe (Proof.Pbkdf2.Md.X86.withStackScratch_spSafe v.pbkdf2_224Sp)
 
 /-- `vg_pbkdf2_hmac_sha256` with the backend `v`, as emitted (`Impl.Pbkdf2.Whole.X86.Fn.sha256`),
 meets its contract in constant time and returns without secret residue. -/
 theorem sha256_scrubbed (v : Proof.Sha256.X86.Variants.Backend) :
     VerifiedScrubbed X86.target (Impl.Pbkdf2.Whole.X86.Fn.sha256 v.F)
-      (Spec.Hmac.sha256I.pbkdf2Contract X86.abi (76 + pbkFrame Spec.Hmac.sha256I)) 0 :=
-  verifiedScrubbedAll (api := Spec.Hmac.sha256I.pbkdf2Api)
-    { suffix := v.suffix
-      code := withStackScratch (pbkFrame Spec.Hmac.sha256I) 7 v.F.pbkdf2
-      verified := pbkFramed (sha256_verified v) sha256_pbkFrameSat (noEsp_of_all v.pbkdf2Sp) (sha256_stack v)
-      spSafe := Proof.Pbkdf2.Md.X86.withStackScratch_spSafe v.pbkdf2Sp }
-    (pbkdf2Out Spec.Hmac.sha256I _) (hs := sha256_scrub v)
+      (Spec.Hmac.sha256I.pbkdf2Contract X86.abi (76 + pbkFrame Spec.Hmac.sha256I + 48)) 0 :=
+  framedWipedOf (Proof.Pbkdf2.pbkdf2_local X86.abi Spec.Hmac.sha256I) (by x86_frame_sat)
+    (hc := (Frameable.of_scrub (sha256_scrub v) (Proof.Pbkdf2.Md.X86.withStackScratch_spSafe v.pbkdf2Sp)).scrubAll _)
+    (hK := by of_sig) (hN := rfl) <|
+    verifiedScrubbedAll (api := Spec.Hmac.sha256I.pbkdf2Api)
+      { suffix := v.suffix
+        code := withStackScratch (pbkFrame Spec.Hmac.sha256I) 7 v.F.pbkdf2
+        verified := pbkFramed (sha256_verified v) sha256_pbkFrameSat (noEsp_of_all v.pbkdf2Sp) (sha256_stack v)
+        spSafe := Proof.Pbkdf2.Md.X86.withStackScratch_spSafe v.pbkdf2Sp }
+      (pbkdf2Out Spec.Hmac.sha256I _) (hs := sha256_scrub v)
 
 /-- No instruction of `vg_pbkdf2_hmac_sha256` with the backend `v`, as emitted, writes `esp`
 but in its frames and calls. -/
 theorem sha256_spSafe (v : Proof.Sha256.X86.Variants.Backend) :
     (Impl.Pbkdf2.Whole.X86.Fn.sha256 v.F).all (fun i => !isa.writesSp i) = true :=
-  scrubAll_spSafe (Proof.Pbkdf2.Md.X86.withStackScratch_spSafe v.pbkdf2Sp)
+  X86.Scrub.framedWiped_spSafe <|
+    scrubAll_spSafe (Proof.Pbkdf2.Md.X86.withStackScratch_spSafe v.pbkdf2Sp)
 
 end VG.Proof.Pbkdf2.Whole.X86.Scrub
