@@ -7,6 +7,7 @@ import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.KernelRfl
 meta import VerifiedGarbage.Proof.Framework.Contract
 meta import VerifiedGarbage.TCB.X86.Target
+public import VerifiedGarbage.Proof.Framework.X86.StackRoom
 public import VerifiedGarbage.Proof.Framework.RelCT
 import VerifiedGarbage.Proof.Framework.X86.RelCT
 import VerifiedGarbage.Proof.Framework.X86.Taint
@@ -1039,7 +1040,7 @@ private theorem satRegions (words : List (BitVec 64)) (size : words.length = 221
     · obtain rfl := List.mem_singleton.mp hq
       exact Region.disjoint_of_sep (by decide +kernel)
 
-theorem sat : ∃ s, contract.pre s :=
+theorem sat : ∃ s, contract.pre s ∧ Room 8192 s :=
   ⟨satState tableWords, pre_consts.mpr ⟨satPre tableWords, satLayout tableWords
     VG.Proof.Ffdh.VettedTableFacts.tableWords_length, satHeld tableWords
     VG.Proof.Ffdh.VettedTableFacts.tableWords_length, satRegions tableWords
@@ -1047,7 +1048,7 @@ theorem sat : ∃ s, contract.pre s :=
       simp only [constRegs, Abi.constRegions, List.mem_map, List.mem_singleton] at hr
       obtain ⟨c, rfl, rfl⟩ := hr
       dsimp only [symAddr, satState]
-      decide⟩⟩
+      decide⟩, by decide +kernel⟩
 
 end VG.Proof.Ffdh.X86.VettedValidation
 
@@ -1062,6 +1063,6 @@ namespace VG.Proof.Ffdh.X86.VettedValidation
 open VG VG.X86
 
 theorem verified : Verified target VG.Impl.Ffdh.X86.VettedValidation.code contract :=
-  ⟨correct, constantTime, sat⟩
+  ⟨correct, constantTime, sat.imp fun _ h => h.1⟩
 
 end VG.Proof.Ffdh.X86.VettedValidation

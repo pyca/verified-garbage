@@ -5,6 +5,20 @@
 // gives.
 
 vg_ffdh_check_domain:
+	push ebp
+	mov ebp, esp
+	lea esp, [esp-28]
+	test byte ptr [esp], 0
+	mov eax, DWORD PTR [esp+36]
+	mov DWORD PTR [esp+4], eax
+	mov eax, DWORD PTR [esp+40]
+	mov DWORD PTR [esp+8], eax
+	mov eax, DWORD PTR [esp+44]
+	mov DWORD PTR [esp+12], eax
+	mov eax, DWORD PTR [esp+48]
+	mov DWORD PTR [esp+16], eax
+	mov eax, DWORD PTR [esp+52]
+	mov DWORD PTR [esp+20], eax
 	mov eax, DWORD PTR [esp+16]
 	mov DWORD PTR [eax+32], ebx
 	mov DWORD PTR [eax+40], esi
@@ -1136,10 +1150,35 @@ vg_ffdh_check_domain:
 	pxor xmm5, xmm5
 	pxor xmm6, xmm6
 	pxor xmm7, xmm7
+	mov DWORD PTR [esp+4], ecx
+	mov DWORD PTR [esp+8], ecx
+	mov DWORD PTR [esp+12], ecx
+	mov DWORD PTR [esp+16], ecx
+	mov DWORD PTR [esp+20], ecx
+	lea esp, [esp+28]
+	pop ebp
 	ret
 	.p2align 6
 
 vg_ffdh_check_public:
+	push ebp
+	mov ebp, esp
+	lea esp, [esp-44]
+	test byte ptr [esp], 0
+	mov eax, DWORD PTR [esp+52]
+	mov DWORD PTR [esp+4], eax
+	mov eax, DWORD PTR [esp+56]
+	mov DWORD PTR [esp+8], eax
+	mov eax, DWORD PTR [esp+60]
+	mov DWORD PTR [esp+12], eax
+	mov eax, DWORD PTR [esp+64]
+	mov DWORD PTR [esp+16], eax
+	mov eax, DWORD PTR [esp+68]
+	mov DWORD PTR [esp+20], eax
+	mov eax, DWORD PTR [esp+72]
+	mov DWORD PTR [esp+24], eax
+	mov eax, DWORD PTR [esp+76]
+	mov DWORD PTR [esp+28], eax
 	mov eax, DWORD PTR [esp+24]
 	mov DWORD PTR [eax+32], ebx
 	mov DWORD PTR [eax+40], esi
@@ -1584,10 +1623,41 @@ vg_ffdh_check_public:
 	pxor xmm5, xmm5
 	pxor xmm6, xmm6
 	pxor xmm7, xmm7
+	mov DWORD PTR [esp+4], ecx
+	mov DWORD PTR [esp+8], ecx
+	mov DWORD PTR [esp+12], ecx
+	mov DWORD PTR [esp+16], ecx
+	mov DWORD PTR [esp+20], ecx
+	mov DWORD PTR [esp+24], ecx
+	mov DWORD PTR [esp+28], ecx
+	lea esp, [esp+44]
+	pop ebp
 	ret
 	.p2align 6
 
 vg_ffdh_check_private:
+	push ebp
+	mov ebp, esp
+	lea esp, [esp-44]
+	test byte ptr [esp], 0
+	mov eax, DWORD PTR [esp+52]
+	mov DWORD PTR [esp+4], eax
+	mov eax, DWORD PTR [esp+56]
+	mov DWORD PTR [esp+8], eax
+	mov eax, DWORD PTR [esp+60]
+	mov DWORD PTR [esp+12], eax
+	mov eax, DWORD PTR [esp+64]
+	mov DWORD PTR [esp+16], eax
+	mov eax, DWORD PTR [esp+68]
+	mov DWORD PTR [esp+20], eax
+	mov eax, DWORD PTR [esp+72]
+	mov DWORD PTR [esp+24], eax
+	mov eax, DWORD PTR [esp+76]
+	mov DWORD PTR [esp+28], eax
+	mov eax, DWORD PTR [esp+80]
+	mov DWORD PTR [esp+32], eax
+	mov eax, DWORD PTR [esp+84]
+	mov DWORD PTR [esp+36], eax
 	mov eax, DWORD PTR [esp+32]
 	mov DWORD PTR [eax+32], ebx
 	mov DWORD PTR [eax+40], esi
@@ -2444,10 +2514,47 @@ vg_ffdh_check_private:
 	pxor xmm5, xmm5
 	pxor xmm6, xmm6
 	pxor xmm7, xmm7
+	mov DWORD PTR [esp+4], ecx
+	mov DWORD PTR [esp+8], ecx
+	mov DWORD PTR [esp+12], ecx
+	mov DWORD PTR [esp+16], ecx
+	mov DWORD PTR [esp+20], ecx
+	mov DWORD PTR [esp+24], ecx
+	mov DWORD PTR [esp+28], ecx
+	mov DWORD PTR [esp+32], ecx
+	mov DWORD PTR [esp+36], ecx
+	lea esp, [esp+44]
+	pop ebp
 	ret
 	.p2align 6
 
 vg_ffdh_exchange:
+	push ebp
+	mov ebp, esp
+	lea esp, [esp-60]
+	test byte ptr [esp], 0
+	mov eax, DWORD PTR [esp+68]
+	mov DWORD PTR [esp+4], eax
+	mov eax, DWORD PTR [esp+72]
+	mov DWORD PTR [esp+8], eax
+	mov eax, DWORD PTR [esp+76]
+	mov DWORD PTR [esp+12], eax
+	mov eax, DWORD PTR [esp+80]
+	mov DWORD PTR [esp+16], eax
+	mov eax, DWORD PTR [esp+84]
+	mov DWORD PTR [esp+20], eax
+	mov eax, DWORD PTR [esp+88]
+	mov DWORD PTR [esp+24], eax
+	mov eax, DWORD PTR [esp+92]
+	mov DWORD PTR [esp+28], eax
+	mov eax, DWORD PTR [esp+96]
+	mov DWORD PTR [esp+32], eax
+	mov eax, DWORD PTR [esp+100]
+	mov DWORD PTR [esp+36], eax
+	mov eax, DWORD PTR [esp+104]
+	mov DWORD PTR [esp+40], eax
+	mov eax, DWORD PTR [esp+108]
+	mov DWORD PTR [esp+44], eax
 	mov eax, DWORD PTR [esp+40]
 	mov DWORD PTR [eax+32], ebx
 	mov DWORD PTR [eax+40], esi
@@ -2877,10 +2984,45 @@ vg_ffdh_exchange:
 	pxor xmm5, xmm5
 	pxor xmm6, xmm6
 	pxor xmm7, xmm7
+	mov DWORD PTR [esp+4], ecx
+	mov DWORD PTR [esp+8], ecx
+	mov DWORD PTR [esp+12], ecx
+	mov DWORD PTR [esp+16], ecx
+	mov DWORD PTR [esp+20], ecx
+	mov DWORD PTR [esp+24], ecx
+	mov DWORD PTR [esp+28], ecx
+	mov DWORD PTR [esp+32], ecx
+	mov DWORD PTR [esp+36], ecx
+	mov DWORD PTR [esp+40], ecx
+	mov DWORD PTR [esp+44], ecx
+	lea esp, [esp+60]
+	pop ebp
 	ret
 	.p2align 6
 
 vg_ffdh_derive_public:
+	push ebp
+	mov ebp, esp
+	lea esp, [esp-44]
+	test byte ptr [esp], 0
+	mov eax, DWORD PTR [esp+52]
+	mov DWORD PTR [esp+4], eax
+	mov eax, DWORD PTR [esp+56]
+	mov DWORD PTR [esp+8], eax
+	mov eax, DWORD PTR [esp+60]
+	mov DWORD PTR [esp+12], eax
+	mov eax, DWORD PTR [esp+64]
+	mov DWORD PTR [esp+16], eax
+	mov eax, DWORD PTR [esp+68]
+	mov DWORD PTR [esp+20], eax
+	mov eax, DWORD PTR [esp+72]
+	mov DWORD PTR [esp+24], eax
+	mov eax, DWORD PTR [esp+76]
+	mov DWORD PTR [esp+28], eax
+	mov eax, DWORD PTR [esp+80]
+	mov DWORD PTR [esp+32], eax
+	mov eax, DWORD PTR [esp+84]
+	mov DWORD PTR [esp+36], eax
 	mov eax, DWORD PTR [esp+32]
 	mov DWORD PTR [eax+32], ebx
 	mov DWORD PTR [eax+40], esi
@@ -3751,6 +3893,17 @@ vg_ffdh_derive_public:
 	pxor xmm5, xmm5
 	pxor xmm6, xmm6
 	pxor xmm7, xmm7
+	mov DWORD PTR [esp+4], ecx
+	mov DWORD PTR [esp+8], ecx
+	mov DWORD PTR [esp+12], ecx
+	mov DWORD PTR [esp+16], ecx
+	mov DWORD PTR [esp+20], ecx
+	mov DWORD PTR [esp+24], ecx
+	mov DWORD PTR [esp+28], ecx
+	mov DWORD PTR [esp+32], ecx
+	mov DWORD PTR [esp+36], ecx
+	lea esp, [esp+44]
+	pop ebp
 	ret
 	.p2align 6
 
@@ -3813,6 +3966,24 @@ vg_ffdh_key_generation_init:
 	.p2align 6
 
 vg_ffdh_generate_key_precompute:
+	push ebp
+	mov ebp, esp
+	lea esp, [esp-44]
+	test byte ptr [esp], 0
+	mov eax, DWORD PTR [esp+52]
+	mov DWORD PTR [esp+4], eax
+	mov eax, DWORD PTR [esp+56]
+	mov DWORD PTR [esp+8], eax
+	mov eax, DWORD PTR [esp+60]
+	mov DWORD PTR [esp+12], eax
+	mov eax, DWORD PTR [esp+64]
+	mov DWORD PTR [esp+16], eax
+	mov eax, DWORD PTR [esp+68]
+	mov DWORD PTR [esp+20], eax
+	mov eax, DWORD PTR [esp+72]
+	mov DWORD PTR [esp+24], eax
+	mov eax, DWORD PTR [esp+76]
+	mov DWORD PTR [esp+28], eax
 	mov eax, DWORD PTR [esp+24]
 	mov DWORD PTR [eax+32], ebx
 	mov DWORD PTR [eax+40], esi
@@ -5400,10 +5571,53 @@ vg_ffdh_generate_key_precompute:
 	pxor xmm5, xmm5
 	pxor xmm6, xmm6
 	pxor xmm7, xmm7
+	mov DWORD PTR [esp+4], ecx
+	mov DWORD PTR [esp+8], ecx
+	mov DWORD PTR [esp+12], ecx
+	mov DWORD PTR [esp+16], ecx
+	mov DWORD PTR [esp+20], ecx
+	mov DWORD PTR [esp+24], ecx
+	mov DWORD PTR [esp+28], ecx
+	lea esp, [esp+44]
+	pop ebp
 	ret
 	.p2align 6
 
 vg_ffdh_generate_key_search_cached:
+	push ebp
+	mov ebp, esp
+	lea esp, [esp-76]
+	test byte ptr [esp], 0
+	mov eax, DWORD PTR [esp+84]
+	mov DWORD PTR [esp+4], eax
+	mov eax, DWORD PTR [esp+88]
+	mov DWORD PTR [esp+8], eax
+	mov eax, DWORD PTR [esp+92]
+	mov DWORD PTR [esp+12], eax
+	mov eax, DWORD PTR [esp+96]
+	mov DWORD PTR [esp+16], eax
+	mov eax, DWORD PTR [esp+100]
+	mov DWORD PTR [esp+20], eax
+	mov eax, DWORD PTR [esp+104]
+	mov DWORD PTR [esp+24], eax
+	mov eax, DWORD PTR [esp+108]
+	mov DWORD PTR [esp+28], eax
+	mov eax, DWORD PTR [esp+112]
+	mov DWORD PTR [esp+32], eax
+	mov eax, DWORD PTR [esp+116]
+	mov DWORD PTR [esp+36], eax
+	mov eax, DWORD PTR [esp+120]
+	mov DWORD PTR [esp+40], eax
+	mov eax, DWORD PTR [esp+124]
+	mov DWORD PTR [esp+44], eax
+	mov eax, DWORD PTR [esp+128]
+	mov DWORD PTR [esp+48], eax
+	mov eax, DWORD PTR [esp+132]
+	mov DWORD PTR [esp+52], eax
+	mov eax, DWORD PTR [esp+136]
+	mov DWORD PTR [esp+56], eax
+	mov eax, DWORD PTR [esp+140]
+	mov DWORD PTR [esp+60], eax
 	mov eax, DWORD PTR [esp+52]
 	mov DWORD PTR [eax+32], esi
 	mov esi, eax
@@ -5659,6 +5873,23 @@ vg_ffdh_generate_key_search_cached:
 	pxor xmm5, xmm5
 	pxor xmm6, xmm6
 	pxor xmm7, xmm7
+	mov DWORD PTR [esp+4], ecx
+	mov DWORD PTR [esp+8], ecx
+	mov DWORD PTR [esp+12], ecx
+	mov DWORD PTR [esp+16], ecx
+	mov DWORD PTR [esp+20], ecx
+	mov DWORD PTR [esp+24], ecx
+	mov DWORD PTR [esp+28], ecx
+	mov DWORD PTR [esp+32], ecx
+	mov DWORD PTR [esp+36], ecx
+	mov DWORD PTR [esp+40], ecx
+	mov DWORD PTR [esp+44], ecx
+	mov DWORD PTR [esp+48], ecx
+	mov DWORD PTR [esp+52], ecx
+	mov DWORD PTR [esp+56], ecx
+	mov DWORD PTR [esp+60], ecx
+	lea esp, [esp+76]
+	pop ebp
 	ret
 	.p2align 6
 
@@ -5779,6 +6010,30 @@ vg_ffdh_parameter_generation_init:
 	.p2align 6
 
 vg_ffdh_generate_parameters:
+	push ebp
+	mov ebp, esp
+	lea esp, [esp-44]
+	test byte ptr [esp], 0
+	mov eax, DWORD PTR [esp+52]
+	mov DWORD PTR [esp+4], eax
+	mov eax, DWORD PTR [esp+56]
+	mov DWORD PTR [esp+8], eax
+	mov eax, DWORD PTR [esp+60]
+	mov DWORD PTR [esp+12], eax
+	mov eax, DWORD PTR [esp+64]
+	mov DWORD PTR [esp+16], eax
+	mov eax, DWORD PTR [esp+68]
+	mov DWORD PTR [esp+20], eax
+	mov eax, DWORD PTR [esp+72]
+	mov DWORD PTR [esp+24], eax
+	mov eax, DWORD PTR [esp+76]
+	mov DWORD PTR [esp+28], eax
+	mov eax, DWORD PTR [esp+80]
+	mov DWORD PTR [esp+32], eax
+	mov eax, DWORD PTR [esp+84]
+	mov DWORD PTR [esp+36], eax
+	mov eax, DWORD PTR [esp+88]
+	mov DWORD PTR [esp+40], eax
 	mov eax, DWORD PTR [esp+40]
 	mov DWORD PTR [eax+32], esi
 	mov esi, eax
@@ -6021,5 +6276,17 @@ vg_ffdh_generate_parameters:
 	pxor xmm5, xmm5
 	pxor xmm6, xmm6
 	pxor xmm7, xmm7
+	mov DWORD PTR [esp+4], ecx
+	mov DWORD PTR [esp+8], ecx
+	mov DWORD PTR [esp+12], ecx
+	mov DWORD PTR [esp+16], ecx
+	mov DWORD PTR [esp+20], ecx
+	mov DWORD PTR [esp+24], ecx
+	mov DWORD PTR [esp+28], ecx
+	mov DWORD PTR [esp+32], ecx
+	mov DWORD PTR [esp+36], ecx
+	mov DWORD PTR [esp+40], ecx
+	lea esp, [esp+44]
+	pop ebp
 	ret
 	.p2align 6

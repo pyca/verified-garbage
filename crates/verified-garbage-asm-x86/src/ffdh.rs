@@ -20,11 +20,11 @@
 /// * `scratch_len` must be at least `16 * p_len + 32`.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `scratch` must not overlap `domain` (distinct Rust objects never do).
-/// * Neither `domain` nor `scratch` may overlap the arguments on the stack, overlap the return address on the stack or the 252 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `domain` nor `scratch` may overlap the arguments on the stack, overlap the return address on the stack or the 284 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ffdh_check_domain(domain: *const u8, domain_len: usize, p_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "i0QkEIlYIIlwKIl4LInHifs="
+        r#".base64 "VYnljWQk5PYEJACLRCQkiUQkBItEJCiJRCQIi0QkLIlEJAyLRCQwiUQkEItEJDSJRCQUi0QkEIlYIIlwKIl4LInHifs="
 call 2f
 2:
 mov eax, DWORD PTR [esp]
@@ -327,7 +327,7 @@ jmp 251f
 250:
 .base64 "uAEAAAA="
 251:
-.base64 "Zg/vwLkAAAAAjaQkBP////YEJADzD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQPMPf0QkUPMPf0QkYPMPf0QkcPMPf4QkgAAAAPMPf4QkkAAAAPMPf4QkoAAAAPMPf4QksAAAAPMPf4QkwAAAAPMPf4Qk0AAAAPMPf4Qk4AAAAImMJPAAAACJjCT0AAAAiYwk+AAAAI2kJPwAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
+.base64 "Zg/vwLkAAAAAjaQkBP////YEJADzD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQPMPf0QkUPMPf0QkYPMPf0QkcPMPf4QkgAAAAPMPf4QkkAAAAPMPf4QkoAAAAPMPf4QksAAAAPMPf4QkwAAAAPMPf4Qk0AAAAPMPf4Qk4AAAAImMJPAAAACJjCT0AAAAiYwk+AAAAI2kJPwAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/+JTCQEiUwkCIlMJAyJTCQQiUwkFI1kJBxdww=="
 .p2align 6"#,
         vg_rsa_chain_sbb_s = sym super::rsa::vg_rsa_chain_sbb_s::vg_rsa_chain_sbb_s,
         vg_ffdh_prepare_wide = sym super::ffdh::vg_ffdh_prepare_wide::vg_ffdh_prepare_wide,
@@ -358,11 +358,11 @@ jmp 251f
 /// * `scratch_len` must be at least `16 * p_len + 32`.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `scratch` must not overlap `domain` or `y` (distinct Rust objects never do).
-/// * None of `domain`, `y` and `scratch` may overlap the arguments on the stack, overlap the return address on the stack or the 252 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `domain`, `y` and `scratch` may overlap the arguments on the stack, overlap the return address on the stack or the 300 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ffdh_check_public(domain: *const u8, domain_len: usize, p_len: usize, y: *const u8, y_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "i0QkGIlYIIlwKIl4LInHjWQktPYEJAC4AAAAAIlEJASLRCRYiUQkCItEJFCLTCRYiUQkDItEJFiJRCQQi0QkUItMJFgByIlEJBSLRCRYiUQkGItEJFCLTCRYAcgByIlEJByLRCRYiUQkIItEJFyJRCQki0QkWIlEJCi4AAAAAIlEJCy4AAAAAIlEJDCLRCRUiUQkNLgAAAAAiUQkOLgAAAAAiUQkPLgAAAAAiUQkQItEJGSJRCREi0QkaIlEJEiLRCQIg8AHg+D4AcCDwCBr0AkB+oHCCA0AAItMJAiDwQeD4fi4AAAAAA=="
+        r#".base64 "VYnljWQk1PYEJACLRCQ0iUQkBItEJDiJRCQIi0QkPIlEJAyLRCRAiUQkEItEJESJRCQUi0QkSIlEJBiLRCRMiUQkHItEJBiJWCCJcCiJeCyJx41kJLT2BCQAuAAAAACJRCQEi0QkWIlEJAiLRCRQi0wkWIlEJAyLRCRYiUQkEItEJFCLTCRYAciJRCQUi0QkWIlEJBiLRCRQi0wkWAHIAciJRCQci0QkWIlEJCCLRCRciUQkJItEJFiJRCQouAAAAACJRCQsuAAAAACJRCQwi0QkVIlEJDS4AAAAAIlEJDi4AAAAAIlEJDy4AAAAAIlEJECLRCRkiUQkRItEJGiJRCRIi0QkCIPAB4Pg+AHAg8Aga9AJAfqBwggNAACLTCQIg8EHg+H4uAAAAAA="
 20:
 .base64 "iQKDwgSD6QQ="
 jne 20b
@@ -429,7 +429,7 @@ jmp 28f
 27:
 .base64 "uAAAAAA="
 28:
-.base64 "jWQkTItfIIt3KIt/LGYP78C5AAAAAI2kJAT////2BCQA8w9/BCTzD39EJBDzD39EJCDzD39EJDDzD39EJEDzD39EJFDzD39EJGDzD39EJHDzD3+EJIAAAADzD3+EJJAAAADzD3+EJKAAAADzD3+EJLAAAADzD3+EJMAAAADzD3+EJNAAAADzD3+EJOAAAACJjCTwAAAAiYwk9AAAAImMJPgAAACNpCT8AAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
+.base64 "jWQkTItfIIt3KIt/LGYP78C5AAAAAI2kJAT////2BCQA8w9/BCTzD39EJBDzD39EJCDzD39EJDDzD39EJEDzD39EJFDzD39EJGDzD39EJHDzD3+EJIAAAADzD3+EJJAAAADzD3+EJKAAAADzD3+EJLAAAADzD3+EJMAAAADzD3+EJNAAAADzD3+EJOAAAACJjCTwAAAAiYwk9AAAAImMJPgAAACNpCT8AAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//iUwkBIlMJAiJTCQMiUwkEIlMJBSJTCQYiUwkHI1kJCxdww=="
 .p2align 6"#,
         vg_rsa_chain_sbb_s = sym super::rsa::vg_rsa_chain_sbb_s::vg_rsa_chain_sbb_s,
         vg_ffdh_prepare_public_wide = sym super::ffdh::vg_ffdh_prepare_public_wide::vg_ffdh_prepare_public_wide,
@@ -459,11 +459,11 @@ jmp 28f
 /// * `scratch_len` must be at least `16 * p_len + 32`.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `scratch` must not overlap `domain`, `y` or `x` (distinct Rust objects never do).
-/// * None of `domain`, `y`, `x` and `scratch` may overlap the arguments on the stack, overlap the return address on the stack or the 252 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `domain`, `y`, `x` and `scratch` may overlap the arguments on the stack, overlap the return address on the stack or the 300 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ffdh_check_private(domain: *const u8, domain_len: usize, p_len: usize, y: *const u8, y_len: usize, x: *const u8, x_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "i0QkIIlYIIlwKIl4LInHjWQktPYEJAC4AAAAAIlEJASLRCRYiUQkCItEJFCLTCRYiUQkDItEJFiJRCQQi0QkUItMJFgByIlEJBSLRCRYiUQkGItEJFCLTCRYAcgByIlEJByLRCRYiUQkIItEJFyJRCQki0QkWIlEJCiLRCRkiUQkLItEJGiJRCQwi0QkVIlEJDS4AAAAAIlEJDi4AAAAAIlEJDy4AAAAAIlEJECLRCRsiUQkRItEJHCJRCRIi0QkCIPAB4Pg+AHAg8Aga9AJAfqBwggNAACLTCQIg8EHg+H4uAAAAAA="
+        r#".base64 "VYnljWQk1PYEJACLRCQ0iUQkBItEJDiJRCQIi0QkPIlEJAyLRCRAiUQkEItEJESJRCQUi0QkSIlEJBiLRCRMiUQkHItEJFCJRCQgi0QkVIlEJCSLRCQgiVggiXAoiXgsiceNZCS09gQkALgAAAAAiUQkBItEJFiJRCQIi0QkUItMJFiJRCQMi0QkWIlEJBCLRCRQi0wkWAHIiUQkFItEJFiJRCQYi0QkUItMJFgByAHIiUQkHItEJFiJRCQgi0QkXIlEJCSLRCRYiUQkKItEJGSJRCQsi0QkaIlEJDCLRCRUiUQkNLgAAAAAiUQkOLgAAAAAiUQkPLgAAAAAiUQkQItEJGyJRCREi0QkcIlEJEiLRCQIg8AHg+D4AcCDwCBr0AkB+oHCCA0AAItMJAiDwQeD4fi4AAAAAA=="
 20:
 .base64 "iQKDwgSD6QQ="
 jne 20b
@@ -602,7 +602,7 @@ jmp 219f
 218:
 .base64 "uAIAAAA="
 219:
-.base64 "jWQkTItfIIt3KIt/LGYP78C5AAAAAI2kJAT////2BCQA8w9/BCTzD39EJBDzD39EJCDzD39EJDDzD39EJEDzD39EJFDzD39EJGDzD39EJHDzD3+EJIAAAADzD3+EJJAAAADzD3+EJKAAAADzD3+EJLAAAADzD3+EJMAAAADzD3+EJNAAAADzD3+EJOAAAACJjCTwAAAAiYwk9AAAAImMJPgAAACNpCT8AAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
+.base64 "jWQkTItfIIt3KIt/LGYP78C5AAAAAI2kJAT////2BCQA8w9/BCTzD39EJBDzD39EJCDzD39EJDDzD39EJEDzD39EJFDzD39EJGDzD39EJHDzD3+EJIAAAADzD3+EJJAAAADzD3+EJKAAAADzD3+EJLAAAADzD3+EJMAAAADzD3+EJNAAAADzD3+EJOAAAACJjCTwAAAAiYwk9AAAAImMJPgAAACNpCT8AAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//iUwkBIlMJAiJTCQMiUwkEIlMJBSJTCQYiUwkHIlMJCCJTCQkjWQkLF3D"
 .p2align 6"#,
         vg_rsa_chain_sbb_s = sym super::rsa::vg_rsa_chain_sbb_s::vg_rsa_chain_sbb_s,
         vg_ffdh_prepare_public_wide = sym super::ffdh::vg_ffdh_prepare_public_wide::vg_ffdh_prepare_public_wide,
@@ -635,11 +635,11 @@ jmp 219f
 /// * `scratch_len` must be at least `16 * p_len + 32`.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `out` and `scratch` must not overlap each other, `domain`, `x` or `peer` (distinct Rust objects never do).
-/// * None of `out`, `domain`, `x`, `peer` and `scratch` may overlap the arguments on the stack, overlap the return address on the stack or the 252 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `domain`, `x`, `peer` and `scratch` may overlap the arguments on the stack, overlap the return address on the stack or the 316 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ffdh_exchange(out: *mut u8, out_len: usize, domain: *const u8, domain_len: usize, p_len: usize, x: *const u8, x_len: usize, peer: *const u8, peer_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "i0QkKIlYIIlwKIl4LInHjWQktPYEJACLRCRQiUQkBItEJGCJRCQIi0QkWItMJGCJRCQMi0QkYIlEJBCLRCRYi0wkYAHIiUQkFItEJGCJRCQYi0QkWItMJGAByAHIiUQkHItEJGCJRCQgi0QkbIlEJCSLRCRgiUQkKItEJGSJRCQsi0QkaIlEJDCLRCRciUQkNLgAAAAAiUQkOLgAAAAAiUQkPLgAAAAAiUQkQItEJHSJRCREi0QkeIlEJEiLRCQIg8AHg+D4AcCDwCBr0AkB+oHCCA0AAItMJAiDwQeD4fi4AAAAAA=="
+        r#".base64 "VYnljWQkxPYEJACLRCREiUQkBItEJEiJRCQIi0QkTIlEJAyLRCRQiUQkEItEJFSJRCQUi0QkWIlEJBiLRCRciUQkHItEJGCJRCQgi0QkZIlEJCSLRCRoiUQkKItEJGyJRCQsi0QkKIlYIIlwKIl4LInHjWQktPYEJACLRCRQiUQkBItEJGCJRCQIi0QkWItMJGCJRCQMi0QkYIlEJBCLRCRYi0wkYAHIiUQkFItEJGCJRCQYi0QkWItMJGAByAHIiUQkHItEJGCJRCQgi0QkbIlEJCSLRCRgiUQkKItEJGSJRCQsi0QkaIlEJDCLRCRciUQkNLgAAAAAiUQkOLgAAAAAiUQkPLgAAAAAiUQkQItEJHSJRCREi0QkeIlEJEiLRCQIg8AHg+D4AcCDwCBr0AkB+oHCCA0AAItMJAiDwQeD4fi4AAAAAA=="
 20:
 .base64 "iQKDwgSD6QQ="
 jne 20b
@@ -696,7 +696,7 @@ jne 211b
 212:
 .base64 "D7YGiAODwwGD7gGD6QGD+QA="
 jne 212b
-.base64 "i0cIg+ABjWQkTItfIIt3KIt/LGYP78C5AAAAAI2kJAT////2BCQA8w9/BCTzD39EJBDzD39EJCDzD39EJDDzD39EJEDzD39EJFDzD39EJGDzD39EJHDzD3+EJIAAAADzD3+EJJAAAADzD3+EJKAAAADzD3+EJLAAAADzD3+EJMAAAADzD3+EJNAAAADzD3+EJOAAAACJjCTwAAAAiYwk9AAAAImMJPgAAACNpCT8AAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
+.base64 "i0cIg+ABjWQkTItfIIt3KIt/LGYP78C5AAAAAI2kJAT////2BCQA8w9/BCTzD39EJBDzD39EJCDzD39EJDDzD39EJEDzD39EJFDzD39EJGDzD39EJHDzD3+EJIAAAADzD3+EJJAAAADzD3+EJKAAAADzD3+EJLAAAADzD3+EJMAAAADzD3+EJNAAAADzD3+EJOAAAACJjCTwAAAAiYwk9AAAAImMJPgAAACNpCT8AAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//iUwkBIlMJAiJTCQMiUwkEIlMJBSJTCQYiUwkHIlMJCCJTCQkiUwkKIlMJCyNZCQ8XcM="
 .p2align 6"#,
         vg_rsa_chain_sbb_s = sym super::rsa::vg_rsa_chain_sbb_s::vg_rsa_chain_sbb_s,
         vg_ffdh_prepare_wide = sym super::ffdh::vg_ffdh_prepare_wide::vg_ffdh_prepare_wide,
@@ -726,11 +726,11 @@ jne 212b
 /// * `scratch_len` must be at least `16 * p_len + 32`.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `y` and `scratch` must not overlap each other, `domain` or `x` (distinct Rust objects never do).
-/// * None of `y`, `domain`, `x` and `scratch` may overlap the arguments on the stack, overlap the return address on the stack or the 252 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `y`, `domain`, `x` and `scratch` may overlap the arguments on the stack, overlap the return address on the stack or the 300 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ffdh_derive_public(y: *mut u8, y_len: usize, domain: *const u8, domain_len: usize, p_len: usize, x: *const u8, x_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "i0QkIIlYIIlwKIl4LInHjWQktPYEJACLRCRQiUQkBItEJGCJRCQIi0QkWItMJGCJRCQMi0QkYIlEJBCLRCRYi0wkYAHIiUQkFItEJGCJRCQYi0QkWItMJGAByAHIiUQkHItEJGCJRCQguAAAAACJRCQkuAAAAACJRCQoi0QkZIlEJCyLRCRoiUQkMItEJFyJRCQ0uAAAAACJRCQ4uAAAAACJRCQ8uAAAAACJRCRAi0QkbIlEJESLRCRwiUQkSItEJAiDwAeD4PgBwIPAIGvQCQH6gcIIDQAAi0wkCIPBB4Ph+LgAAAAA"
+        r#".base64 "VYnljWQk1PYEJACLRCQ0iUQkBItEJDiJRCQIi0QkPIlEJAyLRCRAiUQkEItEJESJRCQUi0QkSIlEJBiLRCRMiUQkHItEJFCJRCQgi0QkVIlEJCSLRCQgiVggiXAoiXgsiceNZCS09gQkAItEJFCJRCQEi0QkYIlEJAiLRCRYi0wkYIlEJAyLRCRgiUQkEItEJFiLTCRgAciJRCQUi0QkYIlEJBiLRCRYi0wkYAHIAciJRCQci0QkYIlEJCC4AAAAAIlEJCS4AAAAAIlEJCiLRCRkiUQkLItEJGiJRCQwi0QkXIlEJDS4AAAAAIlEJDi4AAAAAIlEJDy4AAAAAIlEJECLRCRsiUQkRItEJHCJRCRIi0QkCIPAB4Pg+AHAg8Aga9AJAfqBwggNAACLTCQIg8EHg+H4uAAAAAA="
 20:
 .base64 "iQKDwgSD6QQ="
 jne 20b
@@ -873,7 +873,7 @@ jne 233b
 jne 234b
 .base64 "i0cIg+ABuAIAAAA="
 217:
-.base64 "jWQkTItfIIt3KIt/LGYP78C5AAAAAI2kJAT////2BCQA8w9/BCTzD39EJBDzD39EJCDzD39EJDDzD39EJEDzD39EJFDzD39EJGDzD39EJHDzD3+EJIAAAADzD3+EJJAAAADzD3+EJKAAAADzD3+EJLAAAADzD3+EJMAAAADzD3+EJNAAAADzD3+EJOAAAACJjCTwAAAAiYwk9AAAAImMJPgAAACNpCT8AAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
+.base64 "jWQkTItfIIt3KIt/LGYP78C5AAAAAI2kJAT////2BCQA8w9/BCTzD39EJBDzD39EJCDzD39EJDDzD39EJEDzD39EJFDzD39EJGDzD39EJHDzD3+EJIAAAADzD3+EJJAAAADzD3+EJKAAAADzD3+EJLAAAADzD3+EJMAAAADzD3+EJNAAAADzD3+EJOAAAACJjCTwAAAAiYwk9AAAAImMJPgAAACNpCT8AAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//iUwkBIlMJAiJTCQMiUwkEIlMJBSJTCQYiUwkHIlMJCCJTCQkjWQkLF3D"
 .p2align 6"#,
         vg_rsa_chain_sbb_s = sym super::rsa::vg_rsa_chain_sbb_s::vg_rsa_chain_sbb_s,
         vg_ffdh_prepare_public_wide = sym super::ffdh::vg_ffdh_prepare_public_wide::vg_ffdh_prepare_public_wide,
@@ -924,11 +924,11 @@ jmp 21f
 /// * `scratch_len` must be at least `16 * p_len + 32`.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `ctx` and `scratch` must not overlap each other or `domain` (distinct Rust objects never do).
-/// * None of `ctx`, `domain` and `scratch` may overlap the arguments on the stack, overlap the return address on the stack or the 252 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `domain` and `scratch` may overlap the arguments on the stack, overlap the return address on the stack or the 300 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ffdh_generate_key_precompute(ctx: *mut u64, ctx_len: usize, domain: *const u8, domain_len: usize, p_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "i0QkGIlYIIlwKIl4LInHjWQktPYEJAC4AAAAAIlEJASLRCRgiUQkCItEJFiLTCRgiUQkDItEJGCJRCQQi0QkWItMJGAByIlEJBSLRCRgiUQkGItEJFiLTCRgAcgByIlEJByLRCRgiUQkILgAAAAAiUQkJLgAAAAAiUQkKLgAAAAAiUQkLLgAAAAAiUQkMItEJFyJRCQ0i0QkUIlEJDi4AAAAAIlEJDy4AAAAAIlEJECLRCRkiUQkRItEJGiJRCRIifs="
+        r#".base64 "VYnljWQk1PYEJACLRCQ0iUQkBItEJDiJRCQIi0QkPIlEJAyLRCRAiUQkEItEJESJRCQUi0QkSIlEJBiLRCRMiUQkHItEJBiJWCCJcCiJeCyJx41kJLT2BCQAuAAAAACJRCQEi0QkYIlEJAiLRCRYi0wkYIlEJAyLRCRgiUQkEItEJFiLTCRgAciJRCQUi0QkYIlEJBiLRCRYi0wkYAHIAciJRCQci0QkYIlEJCC4AAAAAIlEJCS4AAAAAIlEJCi4AAAAAIlEJCy4AAAAAIlEJDCLRCRciUQkNItEJFCJRCQ4uAAAAACJRCQ8uAAAAACJRCRAi0QkZIlEJESLRCRoiUQkSIn7"
 call 2f
 2:
 mov eax, DWORD PTR [esp]
@@ -1260,7 +1260,7 @@ call {vg_rsa_mont_mul_at}
 jne 285b
 .base64 "i3wkRItHRIPoAYlHRA=="
 jne 283b
-.base64 "uAEAAACNZCRMi18gi3coi38sZg/vwLkAAAAAjaQkBP////YEJADzD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQPMPf0QkUPMPf0QkYPMPf0QkcPMPf4QkgAAAAPMPf4QkkAAAAPMPf4QkoAAAAPMPf4QksAAAAPMPf4QkwAAAAPMPf4Qk0AAAAPMPf4Qk4AAAAImMJPAAAACJjCT0AAAAiYwk+AAAAI2kJPwAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
+.base64 "uAEAAACNZCRMi18gi3coi38sZg/vwLkAAAAAjaQkBP////YEJADzD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQPMPf0QkUPMPf0QkYPMPf0QkcPMPf4QkgAAAAPMPf4QkkAAAAPMPf4QkoAAAAPMPf4QksAAAAPMPf4QkwAAAAPMPf4Qk0AAAAPMPf4Qk4AAAAImMJPAAAACJjCT0AAAAiYwk+AAAAI2kJPwAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/+JTCQEiUwkCIlMJAyJTCQQiUwkFIlMJBiJTCQcjWQkLF3D"
 .p2align 6"#,
         vg_rsa_chain_sbb_s = sym super::rsa::vg_rsa_chain_sbb_s::vg_rsa_chain_sbb_s,
         vg_ffdh_prepare_wide = sym super::ffdh::vg_ffdh_prepare_wide::vg_ffdh_prepare_wide,
@@ -1294,11 +1294,11 @@ jne 283b
 /// * `scratch_len` must be at least `16 * p_len + 32`.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `x`, `y`, `used`, `scratch` and `state` must not overlap each other, `domain`, `rand` or `ctx` (distinct Rust objects never do).
-/// * None of `x`, `y`, `used`, `domain`, `rand`, `scratch`, `state` and `ctx` may overlap the arguments on the stack, overlap the return address on the stack or the 308 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `x`, `y`, `used`, `domain`, `rand`, `scratch`, `state` and `ctx` may overlap the arguments on the stack, overlap the return address on the stack or the 388 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ffdh_generate_key_search_cached(x: *mut u8, x_len: usize, y: *mut u8, y_len: usize, used: *mut [u64; 1], domain: *const u8, domain_len: usize, p_len: usize, rand: *const u8, rand_len: usize, scratch: *mut u64, scratch_len: usize, state: *mut [u64; 16], ctx: *const u64, ctx_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "i0QkNIlwIInGi0QkBIlGJItEJAyJRiiLRCQUiUZMi0QkGIlGLItEJByJRjCLRCQgiUYQi0QkJIlGNItEJCiJRjiLRCQsiUZAi0QkMIlGRItEJDiJRlCLRCQ8iUZUuAAAAACJRjyJRhw="
+        r#".base64 "VYnljWQktPYEJACLRCRUiUQkBItEJFiJRCQIi0QkXIlEJAyLRCRgiUQkEItEJGSJRCQUi0QkaIlEJBiLRCRsiUQkHItEJHCJRCQgi0QkdIlEJCSLRCR4iUQkKItEJHyJRCQsi4QkgAAAAIlEJDCLhCSEAAAAiUQkNIuEJIgAAACJRCQ4i4QkjAAAAIlEJDyLRCQ0iXAgicaLRCQEiUYki0QkDIlGKItEJBSJRkyLRCQYiUYsi0QkHIlGMItEJCCJRhCLRCQkiUY0i0QkKIlGOItEJCyJRkCLRCQwiUZEi0QkOIlGUItEJDyJRlS4AAAAAIlGPIlGHA=="
 20:
 .base64 "iwaFwA=="
 je 21f
@@ -1369,7 +1369,7 @@ jne 220b
 22:
 .base64 "i0ZIg/gE"
 je 20b
-.base64 "i05Mi0Y8iQG4AAAAAIlBBItGSIt2IGYP78C5AAAAAI2kJMz+///2BCQA8w9/BCTzD39EJBDzD39EJCDzD39EJDDzD39EJEDzD39EJFDzD39EJGDzD39EJHDzD3+EJIAAAADzD3+EJJAAAADzD3+EJKAAAADzD3+EJLAAAADzD3+EJMAAAADzD3+EJNAAAADzD3+EJOAAAADzD3+EJPAAAADzD3+EJAABAADzD3+EJBABAADzD3+EJCABAACJjCQwAQAAjaQkNAEAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
+.base64 "i05Mi0Y8iQG4AAAAAIlBBItGSIt2IGYP78C5AAAAAI2kJMz+///2BCQA8w9/BCTzD39EJBDzD39EJCDzD39EJDDzD39EJEDzD39EJFDzD39EJGDzD39EJHDzD3+EJIAAAADzD3+EJJAAAADzD3+EJKAAAADzD3+EJLAAAADzD3+EJMAAAADzD3+EJNAAAADzD3+EJOAAAADzD3+EJPAAAADzD3+EJAABAADzD3+EJBABAADzD3+EJCABAACJjCQwAQAAjaQkNAEAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/4lMJASJTCQIiUwkDIlMJBCJTCQUiUwkGIlMJByJTCQgiUwkJIlMJCiJTCQsiUwkMIlMJDSJTCQ4iUwkPI1kJExdww=="
 .p2align 6"#,
         vg_ffdh_generate_key_cached = sym super::ffdh::vg_ffdh_generate_key_cached::vg_ffdh_generate_key_cached,
     )
@@ -1435,11 +1435,11 @@ jmp 21f
 /// * `scratch_len` must be at least `16 * out_len + 32`.
 /// * The last twelve controller words and the scratch contents are private workspace.
 /// * `out`, `used`, `scratch` and `state` must not overlap each other or `rand` (distinct Rust objects never do).
-/// * None of `out`, `used`, `rand`, `scratch` and `state` may overlap the arguments on the stack, overlap the return address on the stack or the 292 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `used`, `rand`, `scratch` and `state` may overlap the arguments on the stack, overlap the return address on the stack or the 340 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ffdh_generate_parameters(out: *mut u8, out_len: usize, used: *mut [u64; 1], bits: usize, generator: u32, rand: *const u8, rand_len: usize, scratch: *mut u64, scratch_len: usize, state: *mut [u64; 16]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "i0QkKIlwIInGi0QkBIlGJItEJAyJRiiLRCQQiUYsi0QkFIlGMItEJBiJRjSLRCQciUY4i0QkIIlGPItEJCSJRkC4AAAAAIlGSIlGDIlGFIlGHA=="
+        r#".base64 "VYnljWQk1PYEJACLRCQ0iUQkBItEJDiJRCQIi0QkPIlEJAyLRCRAiUQkEItEJESJRCQUi0QkSIlEJBiLRCRMiUQkHItEJFCJRCQgi0QkVIlEJCSLRCRYiUQkKItEJCiJcCCJxotEJASJRiSLRCQMiUYoi0QkEIlGLItEJBSJRjCLRCQYiUY0i0QkHIlGOItEJCCJRjyLRCQkiUZAuAAAAACJRkiJRgyJRhSJRhw="
 20:
 .base64 "iwYLRgSFwA=="
 je 21f
@@ -1488,7 +1488,7 @@ jne 214b
 22:
 .base64 "i0ZEg/gE"
 je 20b
-.base64 "i04oi0ZIiQG4AAAAAIlBBItGRIt2IGYP78C5AAAAAI2kJNz+///2BCQA8w9/BCTzD39EJBDzD39EJCDzD39EJDDzD39EJEDzD39EJFDzD39EJGDzD39EJHDzD3+EJIAAAADzD3+EJJAAAADzD3+EJKAAAADzD3+EJLAAAADzD3+EJMAAAADzD3+EJNAAAADzD3+EJOAAAADzD3+EJPAAAADzD3+EJAABAADzD3+EJBABAACJjCQgAQAAjaQkJAEAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
+.base64 "i04oi0ZIiQG4AAAAAIlBBItGRIt2IGYP78C5AAAAAI2kJNz+///2BCQA8w9/BCTzD39EJBDzD39EJCDzD39EJDDzD39EJEDzD39EJFDzD39EJGDzD39EJHDzD3+EJIAAAADzD3+EJJAAAADzD3+EJKAAAADzD3+EJLAAAADzD3+EJMAAAADzD3+EJNAAAADzD3+EJOAAAADzD3+EJPAAAADzD3+EJAABAADzD3+EJBABAACJjCQgAQAAjaQkJAEAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/4lMJASJTCQIiUwkDIlMJBCJTCQUiUwkGIlMJByJTCQgiUwkJIlMJCiNZCQsXcM="
 .p2align 6"#,
         vg_ffdh_parameter_candidate_sieved = sym super::ffdh::vg_ffdh_parameter_candidate_sieved::vg_ffdh_parameter_candidate_sieved,
     )

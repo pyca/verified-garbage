@@ -1,5 +1,8 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
+public import VerifiedGarbage.Proof.Dsa.Local
+meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 public import VerifiedGarbage.Proof.Framework.X86.ScrubProved
 public import VerifiedGarbage.Proof.Framework.X86.ScrubCall
 public import VerifiedGarbage.Proof.Rsa.X86.ScrubOut
@@ -183,77 +186,93 @@ theorem parameterInit_sp : Impl.Dsa.X86.Generation.init.all (fun i => !isa.write
 
 /-- `vg_dsa_generate_key`, with its cleanup, returns without secret residue. -/
 theorem generateKey_scrubbed :
-    VerifiedScrubbed target Impl.Dsa.X86.Fn.generateKey (Spec.Dsa.generateKeyContract abi 232) 32 :=
-  verifiedScrubbedAll (api := Spec.Dsa.generateKeyApi)
-    { code := Impl.Dsa.X86.Comb.generateKey
-      verified := Proof.Dsa.X86.Comb.key_verified
-      spSafe := generateKey_sp }
-    (generateKeyOut _) (hs := generateKey_side)
+    VerifiedScrubbed target Impl.Dsa.X86.Fn.generateKey (Spec.Dsa.generateKeyContract abi (232 + 64)) 32 :=
+  framedWipedOf (Proof.Dsa.generateKey_local _) (by x86_frame_sat [0, 424, 0, 0, 276, 128, 20, 0, 0, 0, 9216] using
+      ⟨by decide, by decide, by decide, by decide⟩)
+    (hc := (Frameable.of_scrub generateKey_side generateKey_sp).scrubAll _) <|
+    verifiedScrubbedAll (api := Spec.Dsa.generateKeyApi)
+      { code := Impl.Dsa.X86.Comb.generateKey
+        verified := Proof.Dsa.X86.Comb.key_verified
+        spSafe := generateKey_sp }
+      (generateKeyOut _) (hs := generateKey_side)
 
 theorem generateKey_spSafe : Impl.Dsa.X86.Fn.generateKey.all (fun i => !isa.writesSp i) = true :=
-  scrubAll_spSafe generateKey_sp
+  X86.Scrub.framedWiped_spSafe (scrubAll_spSafe generateKey_sp)
 
 /-- `vg_dsa_derive_key`, with its cleanup, returns without secret residue. -/
 theorem deriveKey_scrubbed :
-    VerifiedScrubbed target Impl.Dsa.X86.Fn.deriveKey (Spec.Dsa.deriveKeyContract abi 108) 32 :=
-  verifiedScrubbedAll (api := Spec.Dsa.deriveKeyApi)
-    { code := Impl.Dsa.X86.Generate.deriveKey
-      verified := Proof.Dsa.X86.deriving_verified
-      spSafe := deriveKey_sp }
-    (deriveKeyOut _) (hs := deriveKey_side)
+    VerifiedScrubbed target Impl.Dsa.X86.Fn.deriveKey (Spec.Dsa.deriveKeyContract abi (108 + 48)) 32 :=
+  framedWipedOf (Proof.Dsa.deriveKey_local _) (by x86_frame_sat [0, 424, 0, 276, 128, 0, 20, 0, 2048] using
+      ⟨by decide, by decide, by decide, by decide⟩)
+    (hc := (Frameable.of_scrub deriveKey_side deriveKey_sp).scrubAll _) <|
+    verifiedScrubbedAll (api := Spec.Dsa.deriveKeyApi)
+      { code := Impl.Dsa.X86.Generate.deriveKey
+        verified := Proof.Dsa.X86.deriving_verified
+        spSafe := deriveKey_sp }
+      (deriveKeyOut _) (hs := deriveKey_side)
 
 theorem deriveKey_spSafe : Impl.Dsa.X86.Fn.deriveKey.all (fun i => !isa.writesSp i) = true :=
-  scrubAll_spSafe deriveKey_sp
+  X86.Scrub.framedWiped_spSafe (scrubAll_spSafe deriveKey_sp)
 
 /-- `vg_dsa_validate_private_key`, with its cleanup, returns without secret residue. -/
 theorem validatePrivateKey_scrubbed :
-    VerifiedScrubbed target Impl.Dsa.X86.Fn.validatePrivateKey (Spec.Dsa.validatePrivateKeyContract abi 108) 32 :=
-  verifiedScrubbedAll (api := Spec.Dsa.validatePrivateKeyApi)
-    { code := Impl.Dsa.X86.PrevalidatedSign.validate
-      verified := Proof.Dsa.X86.privateValidating_verified
-      spSafe := validatePrivateKey_sp }
-    (validatePrivateKeyOut _) (hs := validatePrivateKey_side)
+    VerifiedScrubbed target Impl.Dsa.X86.Fn.validatePrivateKey (Spec.Dsa.validatePrivateKeyContract abi (108 + 32)) 32 :=
+  framedWipedOf (Proof.Dsa.validatePrivateKey_local _) (by x86_frame_sat [0, 424, 128, 20, 0, 2048] using
+      ⟨by decide, by decide, by decide⟩)
+    (hc := (Frameable.of_scrub validatePrivateKey_side validatePrivateKey_sp).scrubAll _) <|
+    verifiedScrubbedAll (api := Spec.Dsa.validatePrivateKeyApi)
+      { code := Impl.Dsa.X86.PrevalidatedSign.validate
+        verified := Proof.Dsa.X86.privateValidating_verified
+        spSafe := validatePrivateKey_sp }
+      (validatePrivateKeyOut _) (hs := validatePrivateKey_side)
 
 theorem validatePrivateKey_spSafe : Impl.Dsa.X86.Fn.validatePrivateKey.all (fun i => !isa.writesSp i) = true :=
-  scrubAll_spSafe validatePrivateKey_sp
+  X86.Scrub.framedWiped_spSafe (scrubAll_spSafe validatePrivateKey_sp)
 
 /-- `vg_dsa_sign_random_prevalidated`, with its cleanup, returns without secret residue. -/
 theorem randomSignPrevalidated_scrubbed :
     VerifiedScrubbed target Impl.Dsa.X86.Fn.randomSignPrevalidated
-      (Spec.Dsa.randomSignPrevalidatedContract abi 236) 32 :=
-  verifiedScrubbedAll (api := Spec.Dsa.randomSignPrevalidatedApi)
-    { code := Impl.Dsa.X86.RandomSign.code prevalidatedSignFn.name prevalidatedSignFn.code
-      verified := Proof.Dsa.X86.randomSigningPrevalidated_verified
-      spSafe := randomSignPrevalidated_sp }
-    (randomSignPrevalidatedOut _) (hs := randomSignPrevalidated_side)
+      (Spec.Dsa.randomSignPrevalidatedContract abi (236 + 64)) 32 :=
+  framedWipedOf (Proof.Dsa.randomSignPrevalidated_local _) (sat_grow .plain randomPrevalidated_satisfiable)
+    (hc := (Frameable.of_scrub randomSignPrevalidated_side randomSignPrevalidated_sp).scrubAll _) <|
+    verifiedScrubbedAll (api := Spec.Dsa.randomSignPrevalidatedApi)
+      { code := Impl.Dsa.X86.RandomSign.code prevalidatedSignFn.name prevalidatedSignFn.code
+        verified := Proof.Dsa.X86.randomSigningPrevalidated_verified
+        spSafe := randomSignPrevalidated_sp }
+      (randomSignPrevalidatedOut _) (hs := randomSignPrevalidated_side)
 
 theorem randomSignPrevalidated_spSafe :
     Impl.Dsa.X86.Fn.randomSignPrevalidated.all (fun i => !isa.writesSp i) = true :=
-  scrubAll_spSafe randomSignPrevalidated_sp
+  X86.Scrub.framedWiped_spSafe (scrubAll_spSafe randomSignPrevalidated_sp)
 
 /-- `vg_dsa_validate_public_key`, with its cleanup, returns without secret residue. -/
 theorem validatePublicKey_scrubbed :
-    VerifiedScrubbed target Impl.Dsa.X86.Fn.validatePublicKey (Spec.Dsa.validatePublicKeyContract abi 108) 32 :=
-  verifiedScrubbedAll (api := Spec.Dsa.validatePublicKeyApi)
-    { code := Impl.Dsa.X86.Prevalidated.validate
-      verified := Proof.Dsa.X86.validating_verified
-      spSafe := validatePublicKey_sp }
-    (validatePublicKeyOut _) (hs := validatePublicKey_side)
+    VerifiedScrubbed target Impl.Dsa.X86.Fn.validatePublicKey (Spec.Dsa.validatePublicKeyContract abi (108 + 32)) 32 :=
+  framedWipedOf (Proof.Dsa.validatePublicKey_local _) (by x86_frame_sat [0, 404, 128, 20, 0, 2048] using
+      ⟨by decide, by decide, by decide⟩)
+    (hc := (Frameable.of_scrub validatePublicKey_side validatePublicKey_sp).scrubAll _) <|
+    verifiedScrubbedAll (api := Spec.Dsa.validatePublicKeyApi)
+      { code := Impl.Dsa.X86.Prevalidated.validate
+        verified := Proof.Dsa.X86.validating_verified
+        spSafe := validatePublicKey_sp }
+      (validatePublicKeyOut _) (hs := validatePublicKey_side)
 
 theorem validatePublicKey_spSafe : Impl.Dsa.X86.Fn.validatePublicKey.all (fun i => !isa.writesSp i) = true :=
-  scrubAll_spSafe validatePublicKey_sp
+  X86.Scrub.framedWiped_spSafe (scrubAll_spSafe validatePublicKey_sp)
 
 /-- `vg_dsa_verify_prevalidated`, with its cleanup, returns without secret residue. -/
 theorem verifyPrevalidated_scrubbed :
-    VerifiedScrubbed target Impl.Dsa.X86.Fn.verifyPrevalidated (Spec.Dsa.verifyPrevalidatedContract abi 112) 32 :=
-  verifiedScrubbedAll (api := Spec.Dsa.verifyPrevalidatedApi)
-    { code := Impl.Dsa.X86.Prevalidated.verify
-      verified := Proof.Dsa.X86.prevalidated_verified
-      spSafe := verifyPrevalidated_sp }
-    (verifyPrevalidatedOut _) (hs := verifyPrevalidated_side)
+    VerifiedScrubbed target Impl.Dsa.X86.Fn.verifyPrevalidated (Spec.Dsa.verifyPrevalidatedContract abi (112 + 48)) 32 :=
+  framedWipedOf (Proof.Dsa.verifyPrevalidated_local _) (sat_grow .plain prevalidatedSatisfiable)
+    (hc := (Frameable.of_scrub verifyPrevalidated_side verifyPrevalidated_sp).scrubAll _) <|
+    verifiedScrubbedAll (api := Spec.Dsa.verifyPrevalidatedApi)
+      { code := Impl.Dsa.X86.Prevalidated.verify
+        verified := Proof.Dsa.X86.prevalidated_verified
+        spSafe := verifyPrevalidated_sp }
+      (verifyPrevalidatedOut _) (hs := verifyPrevalidated_side)
 
 theorem verifyPrevalidated_spSafe : Impl.Dsa.X86.Fn.verifyPrevalidated.all (fun i => !isa.writesSp i) = true :=
-  scrubAll_spSafe verifyPrevalidated_sp
+  X86.Scrub.framedWiped_spSafe (scrubAll_spSafe verifyPrevalidated_sp)
 
 /-- `vg_dsa_parameter_search_init`, with its cleanup, returns without secret residue. -/
 theorem parameterInit_asked :
@@ -454,20 +473,23 @@ theorem parameterSearch_asked (v1 : Proof.Sha1.X86.Variants.Backend)
     VerifiedScrubbed target
       (Impl.Dsa.X86.Fn.parameterSearch (Proof.Dsa.X86.Generation.sharedName v256 v) (geo1 v1 v) (geo256 256 v256 v)
         (geo256 384 v256 v))
-      Proof.Dsa.X86.Generation.genContract 32 :=
-  verifiedScrubbedAll (api := Proof.Dsa.parameterSearchAskedApi)
-    { code := Impl.Dsa.X86.Generation.code (Proof.Dsa.X86.Generation.sharedName v256 v) (geo1 v1 v)
-        (geo256 256 v256 v) (geo256 384 v256 v)
-      verified := Proof.Dsa.X86.Generation.verified v1 v256 v
-      spSafe := Proof.Dsa.X86.Generation.code_all v1 v256 v }
-    (parameterSearchOut (ScrubAbi.consts Impl.RsaKeyGen.TrialTable32.consts) 272) (hs := search_scrub v1 v256 v)
+      (Proof.Dsa.parameterSearchAskedContract (abi.withConsts Impl.RsaKeyGen.TrialTable32.consts) (272 + 48)) 32 :=
+  framedWipedOf (Proof.Dsa.parameterSearchAsked_local _) (sat_grow (.consts _) Proof.Dsa.X86.Generation.satisfiable)
+    (hc := (Frameable.of_scrub (search_scrub v1 v256 v)
+      (Proof.Dsa.X86.Generation.code_all v1 v256 v)).scrubAll _) <|
+    verifiedScrubbedAll (api := Proof.Dsa.parameterSearchAskedApi)
+      { code := Impl.Dsa.X86.Generation.code (Proof.Dsa.X86.Generation.sharedName v256 v) (geo1 v1 v)
+          (geo256 256 v256 v) (geo256 384 v256 v)
+        verified := Proof.Dsa.X86.Generation.verified v1 v256 v
+        spSafe := Proof.Dsa.X86.Generation.code_all v1 v256 v }
+      (parameterSearchOut (ScrubAbi.consts Impl.RsaKeyGen.TrialTable32.consts) 272) (hs := search_scrub v1 v256 v)
 
 theorem parameterSearch_scrubbed (v1 : Proof.Sha1.X86.Variants.Backend)
     (v256 : Proof.Sha256.X86.Variants.Backend) (v : RoundImpl) :
     VerifiedScrubbed target
       (Impl.Dsa.X86.Fn.parameterSearch (Proof.Dsa.X86.Generation.sharedName v256 v) (geo1 v1 v) (geo256 256 v256 v)
         (geo256 384 v256 v))
-      (Spec.Dsa.parameterSearchContract (abi.withConsts Impl.RsaKeyGen.TrialTable32.consts) 272) 32 :=
+      (Spec.Dsa.parameterSearchContract (abi.withConsts Impl.RsaKeyGen.TrialTable32.consts) (272 + 48)) 32 :=
   Proof.Dsa.parameterSearch_imp (parameterSearch_asked v1 v256 v) id
 
 theorem parameterSearch_public (v1 : Proof.Sha1.X86.Variants.Backend)
@@ -475,7 +497,7 @@ theorem parameterSearch_public (v1 : Proof.Sha1.X86.Variants.Backend)
     Spec.Dsa.parameterSearchOut.Of abi
       (Impl.Dsa.X86.Fn.parameterSearch (Proof.Dsa.X86.Generation.sharedName v256 v) (geo1 v1 v) (geo256 256 v256 v)
         (geo256 384 v256 v))
-      (Spec.Dsa.parameterSearchContract (abi.withConsts Impl.RsaKeyGen.TrialTable32.consts) 272) :=
+      (Spec.Dsa.parameterSearchContract (abi.withConsts Impl.RsaKeyGen.TrialTable32.consts) (272 + 48)) :=
   Proof.Dsa.parameterSearch_public (parameterSearch_asked v1 v256 v)
 
 /-- `vg_dsa_parameter_search`, with its cleanup, writes `esp` only by its frames. -/
@@ -484,6 +506,7 @@ theorem parameterSearch_spSafe (v1 : Proof.Sha1.X86.Variants.Backend)
     (Impl.Dsa.X86.Fn.parameterSearch (Proof.Dsa.X86.Generation.sharedName v256 v) (geo1 v1 v) (geo256 256 v256 v)
         (geo256 384 v256 v)).all
       (fun i => !isa.writesSp i) = true :=
-  scrubAll_spSafe (Proof.Dsa.X86.Generation.code_all v1 v256 v)
+  X86.Scrub.framedWiped_spSafe <|
+    scrubAll_spSafe (Proof.Dsa.X86.Generation.code_all v1 v256 v)
 
 end VG.Proof.Dsa.X86.Scrub
