@@ -31,7 +31,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: $/.github/actions/checkout
+      - uses: pyca/actions/checkout@main
         timeout-minutes: 5
         with:
           sparse-checkout: website

@@ -21,7 +21,7 @@ jobs:
       # For crates.io's trusted publishing.
       id-token: write
     steps:
-      - uses: $/.github/actions/checkout
+      - uses: pyca/actions/checkout@main
         timeout-minutes: 5
       - name: Check the tag is the crates' version
         run: grep -qx "version = \"${GITHUB_REF_NAME#v/}\"" Cargo.toml
