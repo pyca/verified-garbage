@@ -1,5 +1,8 @@
 module
 
+import VerifiedGarbage.Proof.Framework.X86.KeepFp
+meta import VerifiedGarbage.Proof.Framework.X86.KeepFp
+
 public import VerifiedGarbage.Impl.Mont.X86.Context
 public import VerifiedGarbage.Proof.Dsa.FixedBaseCombContract
 public import VerifiedGarbage.Proof.Dsa.X86.Comb.PowerDigits
@@ -714,7 +717,7 @@ theorem core_saved {n e : Nat} {base : Addr} {sp : BitVec 32} {s t : State} {g :
   intro p hp
   have hp' : 8≤p.2 ∧ p.2+4≤24 := by
     simp only [VG.Impl.Dsa.X86.Pow.slots,List.mem_cons,List.not_mem_nil,or_false] at hp
-    rcases hp with rfl|rfl|rfl|rfl <;> decide
+    rcases hp with rfl | rfl | rfl <;> decide
   have apart : ∀ r ∈ coreRanges prepare n e, r.1+r.2≤8 ∨ 24≤r.1 := by
     cases prepare <;>
       rcases h with ⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩ <;> decide
@@ -734,6 +737,8 @@ theorem body_ok {n e m : Nat} {base : Addr} {s : State}
       (prepare=true → canonical n e m (wordsVal s.mem base (slot n 5) n) base t.mem) ∧
       OutsS base (s.gpr .esp) (scratch prepare n) s.mem t.mem ∧
       (∀ r ∈ calleeSaved, t.gpr r=s.gpr r) ∧ t.rd=s.rd ∧ t.wr=s.wr := by
+  refine WP.of_fp (show noFp (body prepare n e) = true by
+    rcases h with ⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩ <;> cases prepare <;> lit_decide) ?_
   have nw := E.nowrap
   have hz24 : 24≤(layout n e).size := by
     rcases h with ⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩ <;> decide
@@ -761,7 +766,7 @@ theorem body_ok {n e m : Nat} {base : Addr} {s : State}
   refine WP.seq (WP.mono (core_ok h prepare Su (uesp ▸ R) V hm odd Hu) fun v ⟨Vv,Cv,Ov,Kv⟩ => ?_)
   rw [uesp] at Ov
   refine WP.mono (Pow.restore_ok (Su.of_keeps Kv (by decide)) hz24 (core_saved h prepare R nw Ov Saved))
-    fun t R => ⟨by rw [R.mem,Vv,G,X],?_,?_,R.abi (by decide) (by decide) ?_,?_,?_⟩
+    fun t R hbp => ⟨by rw [R.mem,Vv,G,X],?_,?_,R.abiFp (by decide) (by decide) ?_ hbp,?_,?_⟩
   · intro hp
     unfold canonical
     rw [R.mem]

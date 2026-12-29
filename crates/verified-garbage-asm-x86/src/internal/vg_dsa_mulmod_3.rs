@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_dsa_mulmod_3() {
     core::arch::naked_asm!(
-        r#".base64 "i0QkBIlYCIlwDIloEIl4FInHi19AidmJ2PfhugIAAAApwonI9+KJwYnY9+G6AgAAACnCicj34onBidj34boCAAAAKcKJyPfiicGJ2PfhugIAAAApwonI9+KJwbgAAAAAKciJB7gAAAAAifqD6hg="
+        r#".base64 "i0QkBIlYCIlwDIl4FInHi19AidmJ2PfhugIAAAApwonI9+KJwYnY9+G6AgAAACnCicj34onBidj34boCAAAAKcKJyPfiicGJ2PfhugIAAAApwonI9+KJwbgAAAAAKciJB7gAAAAAifqD6hg="
 20:
 .base64 "iYIAAQAAg8IEOfo="
 jne 20b
@@ -83,7 +83,7 @@ jne 216b
 217:
 .base64 "i4KQAAAAM4LgAAAAIcgzguAAAACJgqgBAACDwgQ5+g=="
 jne 217b
-.base64 "i18Ii3cMi28Qi38Uww=="
+.base64 "i18Ii3cMi38Uww=="
 .p2align 6"#,
     )
 }
