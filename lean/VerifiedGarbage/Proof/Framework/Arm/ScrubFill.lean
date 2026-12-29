@@ -45,11 +45,11 @@ theorem FillB.codeOk {a b : Prog isa} (h : FillB a b) : ∀ {n : Nat}, CodeOk a 
     exact hd.mono (by simpa only [holeStub, armStack, Nat.zero_add] using ha.1)
   | seq _ _ iha ihb =>
     intro n ha
-    simp only [CodeOk, armStack, noIcall, Nat.max_le, Bool.and_eq_true] at ha
+    simp only [CodeOk, armStack, calleeOk, Nat.max_le, Bool.and_eq_true] at ha
     exact CodeOk.seq (iha ⟨ha.1.1, ha.2.1⟩) (ihb ⟨ha.1.2, ha.2.2⟩)
   | ite _ _ _ iht ihe =>
     intro n ha
-    simp only [CodeOk, armStack, noIcall, Nat.max_le, Bool.and_eq_true] at ha
+    simp only [CodeOk, armStack, calleeOk, Nat.max_le, Bool.and_eq_true] at ha
     exact CodeOk.ite (iht ⟨ha.1.1, ha.2.1⟩) (ihe ⟨ha.1.2, ha.2.2⟩)
   | loop _ _ ih =>
     intro n ha
@@ -59,21 +59,25 @@ theorem FillB.codeOk {a b : Prog isa} (h : FillB a b) : ∀ {n : Nat}, CodeOk a 
     exact CodeOk.call (ih ha)
   | frame i j _ ih =>
     intro n ha
-    obtain ⟨hs, hi⟩ := ha
+    obtain ⟨hs, hc⟩ := ha
+    simp only [calleeOk, Bool.and_eq_true] at hc
+    obtain ⟨⟨hp, hi⟩, hq⟩ := hc
+    have hk : ∀ {b : Prog isa}, calleeOk b = true → calleeOk (.frame i b j) = true := fun h => by
+      rw [calleeOk, hp, h, hq]; rfl
     cases i with
     | push rs =>
       simp only [armStack] at hs
       obtain ⟨hs', hi'⟩ := ih (n := n - 4 * rs.length) ⟨by omega, hi⟩
-      exact ⟨by simp only [armStack]; omega, hi'⟩
+      exact ⟨by simp only [armStack]; omega, hk hi'⟩
     | alloc k =>
       simp only [armStack] at hs
       obtain ⟨hs', hi'⟩ := ih (n := n - k) ⟨by omega, hi⟩
-      exact ⟨by simp only [armStack]; omega, hi'⟩
+      exact ⟨by simp only [armStack]; omega, hk hi'⟩
     | allocDyn _ _ k =>
       simp only [armStack] at hs
       obtain ⟨hs', hi'⟩ := ih (n := n - (k + 8)) ⟨by omega, hi⟩
-      exact ⟨by simp only [armStack]; omega, hi'⟩
-    | _ => exact ih ⟨hs, hi⟩
+      exact ⟨by simp only [armStack]; omega, hk hi'⟩
+    | _ => exact ⟨(ih ⟨hs, hi⟩).1, hk (ih ⟨hs, hi⟩).2⟩
 
 /-- `b` is `a` with some of its holes replaced by code that does not write
 `r11`, and the names of its calls changed. -/

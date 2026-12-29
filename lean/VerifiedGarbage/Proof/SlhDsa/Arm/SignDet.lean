@@ -785,17 +785,21 @@ theorem frameOk_64 : FrameOk 64 := by decide
 theorem wipe16_codeOk : CodeOk (Impl.Scrub.Arm.wipeBelow 16) 16 := by decide
 
 /-- A frame record and copies of 4 stack argument slots use 24 bytes of stack. -/
-theorem framed4_codeOk {c : Prog isa} (h : CodeOk c 16) : CodeOk (Impl.Frame.Arm.framed 4 c) 40 :=
-  CodeOk.push (rs := [.r11, .lr]) (CodeOk.seq (Sign.blk_codeOk _) (CodeOk.alloc (n := 16) (CodeOk.seq (Sign.blk_codeOk _) h)))
+theorem framed4_recordOk {c : Prog isa} (h : CodeOk c 16) : Rec.RecordOk (Impl.Frame.Arm.framed 4 c) 40 :=
+  (Rec.RecordOk.of h).framed (by
+    have := h.1
+    have e : Impl.Frame.Arm.argFrame (3 + 1) = 16 := rfl
+    simp only [e, Impl.Frame.Arm.framed, Impl.Frame.Arm.withArgs, FrameStack.armStack, List.length_cons, List.length_nil]
+    omega)
 
 /-- Signing as emitted keeps its frames within its 40 bytes. -/
-theorem signFn_codeOk (p : Params) (f : Impl.SlhDsa.Arm.Shake.Fns) (h : CodeOk f.t4 0) :
-    CodeOk (Impl.SlhDsa.Arm.Fn.sign p f) 40 :=
-  framed4_codeOk (CodeOk.seq (Sign.sign_codeOk p f h) (CodeOk.seq wipe16_codeOk (Sign.blk_codeOk _)))
+theorem signFn_recordOk (p : Params) (f : Impl.SlhDsa.Arm.Shake.Fns) (h : CodeOk f.t4 0) :
+    Rec.RecordOk (Impl.SlhDsa.Arm.Fn.sign p f) 40 :=
+  framed4_recordOk (CodeOk.seq (Sign.sign_codeOk p f h) (CodeOk.seq wipe16_codeOk (Sign.blk_codeOk _)))
 
-theorem signDetBody_codeOk (p : Params) (name : String) {b : Prog isa} (hb : CodeOk b 40) :
-    CodeOk (signDetBody p name b) 64 :=
-  CodeOk.alloc (n := 40) (CodeOk.seq (Sign.blk_codeOk _) (CodeOk.seq (CodeOk.call hb) (Sign.blk_codeOk _)))
+theorem signDetBody_recordOk (p : Params) (name : String) {b : Prog isa} (hb : Rec.RecordOk b 40) :
+    Rec.RecordOk (signDetBody p name b) 64 :=
+  .alloc (n := 40) (.seq (.of (Sign.blk_codeOk _)) (.seq (.call hb) (.of (Sign.blk_codeOk _))))
 
 theorem signDetOut (p : Params) :
     PostOut (signDeterministicContract p Arm.abi 64) ((signDeterministicSig p).retBits 32) :=
@@ -828,11 +832,11 @@ theorem signDet_scrubbed {p : Params} (hS : Shake3 p) (module name set : String)
     (hfn : (Impl.SlhDsa.Arm.Shake.forsCode p f).noFrames = true) (ht : CodeOk f.t4 0) :
     VerifiedScrubbed Arm.target (Impl.SlhDsa.Arm.Fn.signDeterministic p f set)
       ((signDeterministicApi p module name).contract Arm.abi (64 + 24)) 32 :=
-  Rec.framedAll (api := signDeterministicApi p module name)
+  Rec.framedAll_of (api := signDeterministicApi p module name)
     { code := signDetBody p s!"vg_slhdsa_shake_{set}_sign" (Impl.SlhDsa.Arm.Fn.sign p f)
       verified := signDet_verified hS.set4 (Sign.sign_scrubbed hS "" "" hx hxn hf hfn ht).verified
-        (signFn_codeOk p f ht).1 }
-    (signDetOut p) (scrubSideF_of (signDetBody_codeOk p _ (signFn_codeOk p f ht)) frameOk_64 _)
+        (signFn_recordOk p f ht).depth }
+    (signDetOut p) (signDetBody_recordOk p _ (signFn_recordOk p f ht)) frameOk_64
     (Proof.SlhDsa.signDet_local p _)
     (by rcases hS with rfl | rfl | rfl <;> arm_frame_sat)
     (hm := rfl) (hp := rfl)

@@ -72,7 +72,8 @@ theorem fnsCall_pub {A : Abi isa} {fns : List String} {sig : Sig} {ts : List (St
 /-- `verifiedScrubbedAll` under a calling convention with functions of public
 address: code whose frames use at most the `stack` bytes its contract
 reserves, a frame size of the model, and that calls indirectly only the
-functions `fns` and those of its tables, with its cleanup (`scrubAll`) meets
+functions `fns` and those of its tables and leaves the frame pointer to frame
+records, with its cleanup (`scrubAll`) meets
 its contract in constant time and returns without secret residue, if its
 postcondition reads the memory on return only within the buffers. -/
 theorem verifiedScrubbedAllFns {A : Abi isa} (hA : ScrubAbi A) {fns : List String} {sig : Sig}
@@ -84,12 +85,12 @@ theorem verifiedScrubbedAllFns {A : Abi isa} (hA : ScrubAbi A) {fns : List Strin
     (hv : Verified target c (sig.contract ((A.withFns fns).withTables sig ts) pre post wa stack leak))
     (hpost : PostOut (sig.contract ((A.withFns fns).withTables sig ts) pre post wa stack leak) rb)
     (hd : armStack c ≤ stack) (hn : FrameOk stack) (hc : fnsCall c fns ts = true)
-    (e : rb = sig.retBits ((A.withFns fns).withTables sig ts).ptrBits) :
+    (hfp : fpOk c = true) (e : rb = sig.retBits ((A.withFns fns).withTables sig ts).ptrBits) :
     VerifiedScrubbed target (scrubAll rb stack c)
       (sig.contract ((A.withFns fns).withTables sig ts) pre post wa stack leak) rb := by
   obtain ⟨h₁, h₂⟩ := Verified.scrubAllS ((hA.withFns fns).tables sig ts) hv hd (fnsCall_pub hc) hn e hpost
   exact ⟨h₁, h₂, (fun ty _ h => by cases ty <;> cases h),
-    Code.fpSafe_of_forall (fun _ => rfl) _⟩
+    fpSafe_of_verified h₁ (fpSafe_of_fpOk (scrubAll_fpOk _ _ hfp))⟩
 
 /-- Code without indirect calls, made to call `n` by its address in a
 register, calls indirectly only `n`. -/

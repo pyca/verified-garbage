@@ -971,11 +971,12 @@ theorem sealBody_codeOk (umaal : Bool) : CodeOk (sealBody umaal) 8 ∧ CodeOk (o
   simp only [CodeOk, sealBody, openBody, sealMain, sealCrypt, sealMac, openMain, openEnd, openTail, zeroData, keyGen,
     crypt, polyInit, macPad, padTail, copyLoop, absorb, lengths, finalize, Impl.Poly1305.Arm.init,
     Impl.Poly1305.Arm.blocks, Impl.Poly1305.Arm.body, Impl.Poly1305.Arm.finalize,
-    Impl.Poly1305.Arm.padBuf, armStack, noIcall, hb1, hb2, hx1, hx2, List.length_cons,
+    Impl.Poly1305.Arm.padBuf, armStack, calleeOk, hb1, hb2, hx1, hx2, List.length_cons,
     List.length_nil]
-  decide
+  refine ⟨⟨by decide, ?_⟩, by decide, ?_⟩ <;> cases umaal <;> rfl
 
-private theorem blk (is : List Instr) (n : Nat) : CodeOk (.block is) n := (CodeOk.block is).mono (Nat.zero_le n)
+private theorem blk (is : List Instr) (n : Nat) (h : fpOk (.block is) = true := by lit_decide) : CodeOk (.block is) n :=
+  (CodeOk.block is h).mono (Nat.zero_le n)
 
 theorem seal_codeOk (umaal : Bool) : CodeOk (Impl.ChaCha20Poly1305.Arm.Fn.sealCode umaal) 664 :=
   CodeOk.mono (CodeOk.alloc (n := 8) (CodeOk.seq (blk _ _) (CodeOk.seq (blk _ _) (sealBody_codeOk umaal).1)))

@@ -547,7 +547,8 @@ theorem decryptPrecomputed (vs : List TVar) (hok : OK vs) (v : CrtImpl) :
     (hc := by exact .of_fnsCall (CodeOkT.sigWrap (k := 23) hb).1 (fnsCall_of (CodeOkT.sigWrap hb)) _) <|
     verifiedScrubbedAllFns (A := abi) (fns := [privNameP v]) (ts := [("hash", tables vs), ("mgf1", tables vs)])
       (sig := Spec.RsaOaep.decryptPrecomputedMdTablesSig) ScrubAbi.plain (wrapped_verified hok v hb.1)
-      (decryptOut _ _ _) (CodeOkT.sigWrap (k := 23) hb).1 frameOk_3776 (fnsCall_of (CodeOkT.sigWrap hb)) rfl
+      (decryptOut _ _ _) (CodeOkT.sigWrap (k := 23) hb).1 frameOk_3776 (fnsCall_of (CodeOkT.sigWrap hb))
+      (CodeOkT.sigWrap hb).2.2 rfl
 
 /-- `vg_rsa_oaep_encrypt_precomputed`, with both hash functions any of the
 tables of `vs`, calling `v`'s public operation. -/
@@ -574,6 +575,7 @@ theorem encryptPrecomputed (vs : List TVar) (hok : OK vs) (v : CrtImpl) :
     (hc := by exact .of_fnsCall (CodeOkT.sigWrap (k := 14) hb).1 (fnsCall_of (CodeOkT.sigWrap hb)) _) <|
     verifiedScrubbedAllFns (A := abi) (fns := [(pdOfCrt v).name]) (ts := [("hash", tables vs), ("mgf1", tables vs)])
       (sig := Spec.RsaOaep.encryptMdTablesSig) ScrubAbi.plain (eWrapped_verified hok (pdOfCrt v) hb.1)
-      (encryptOut _ _ _) (CodeOkT.sigWrap (k := 14) hb).1 frameOk_352 (fnsCall_of (CodeOkT.sigWrap hb)) rfl
+      (encryptOut _ _ _) (CodeOkT.sigWrap (k := 14) hb).1 frameOk_352 (fnsCall_of (CodeOkT.sigWrap hb))
+      (CodeOkT.sigWrap hb).2.2 rfl
 
 end VG.Proof.RsaOaep.Arm.Fn

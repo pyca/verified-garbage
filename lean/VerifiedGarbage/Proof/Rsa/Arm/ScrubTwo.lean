@@ -290,6 +290,10 @@ theorem Verified.scrubAll2S {A : Abi isa} (hA : ScrubAbi A) {sig : Sig}
             · simp only [List.mem_singleton] at hr; subst hr; exact osp ▸ hb']
         exact omem x hx
 
+theorem scrubAll2_fpOk {c : Prog isa} (rb a b : Nat) (h : fpOk c = true) : fpOk (scrubAll2 rb a b c) = true := by
+  rw [scrubAll2, fpOk_seq, fpOk_seq, h, tail_fpOk, wipeBelow2, fpOk_frame, fpOk_seq, wipeBody_fpOk, wipeBelow_fpOk]
+  rfl
+
 /-- `r`'s code, whose frames use at most the `a + b` bytes of stack its
 contract reserves and which makes no indirect call, with its cleanup
 (`scrubAll2`: those bytes zeroed in two frames, the result's `rb` bits kept)
@@ -305,8 +309,8 @@ theorem verifiedScrubbedAll2 {sig : Sig} {pre : Curry (sig.words abi.ptrBits) (M
     (hpost : PostOut (sig.contract abi pre post wa (a + b) leak) rb) :
     VerifiedScrubbed target (scrubAll2 rb a b c) (sig.contract abi pre post wa (a + b) leak) rb :=
   have h := Verified.scrubAll2S ScrubAbi.plain hv hok.1
-    (fun _ _ _ n hn => absurd hn (by rw [inames_of_noIcall hok.2]; exact List.not_mem_nil)) ha hb e hpost
+    (fun _ _ _ n hn => absurd hn (by rw [inames_of_calleeOk hok.2]; exact List.not_mem_nil)) ha hb e hpost
   ⟨h.1, h.2, (fun ty _ h => by cases ty <;> cases h),
-    Code.fpSafe_of_forall (fun _ => rfl) _⟩
+    fpSafe_of_verified h.1 (fpSafe_of_fpOk (scrubAll2_fpOk _ _ _ (fpOk_of_calleeOk hok.2)))⟩
 
 end VG.Proof.Rsa.Arm.ScrubTwo

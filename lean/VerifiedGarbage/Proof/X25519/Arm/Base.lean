@@ -458,11 +458,11 @@ theorem base_implies : baseLocal.Implies baseSpec where
   pre _ h := base_pre h
   post := by
     intro s s' _ h
-    sig_post [Spec.X25519.x25519BaseContract, Spec.X25519.x25519BaseSig, 
+    sig_post [Spec.X25519.x25519BaseContract, Spec.X25519.x25519BaseSig,
       Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val, Arm.State.addr, combConsts_eq, Abi.withConsts]
     exact h
   pub s₁ s₂ _ _ h := by
-    sig_pub [Spec.X25519.x25519BaseContract, Spec.X25519.x25519BaseSig, 
+    sig_pub [Spec.X25519.x25519BaseContract, Spec.X25519.x25519BaseSig,
       Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val, Arm.State.addr, combConsts_eq,
       Abi.withConsts] at h
     obtain ⟨hsp, hsy, h0, h1, h2⟩ := h
@@ -481,17 +481,21 @@ instructions that set the registers a callee may change and the flags to
 constants. -/
 
 theorem x25519Base_flat (umaal : Bool) : VG.Arm.Rec.flat (x25519Base umaal) = true := by
-  rw [VG.Arm.Rec.flat_eq]
+  rw [VG.Arm.Rec.flat_eq, Bool.and_eq_true]
+  refine ⟨?_, by
+    have h₁ := fun ops => (Proof.Ed25519.Arm.Shape.fieldCode umaal ops).2.2
+    have h₂ := fun o a b => (Proof.Ed25519.Arm.Shape.mulIn umaal o a b).2.2
+    have h₃ := (Proof.Ed25519.Arm.Shape.mulFn umaal).2.2
+    callee_ok⟩
   simp only [x25519Base, engine, uEncode, Impl.Ed25519.Arm.initFields, Impl.Ed25519.Arm.combMultiply, Impl.Ed25519.Arm.combMultiplyFn, Impl.Ed25519.Arm.combMultiplyInline, Impl.Ed25519.Arm.combPrepare, Impl.Ed25519.Arm.combInit, Impl.Ed25519.Arm.combStep, Impl.Ed25519.Arm.combNeg, Impl.Ed25519.Arm.pointAffine,
-    Impl.Ed25519.Arm.combSelect, Impl.Ed25519.Arm.combBits, Impl.Ed25519.Arm.combPasses, Impl.Ed25519.Arm.doublings, Impl.Ed25519.Arm.passEnd, 
-    Impl.Ed25519.Arm.Point16.doubleCall, Impl.Ed25519.Arm.Point16.doubleFn, Impl.Ed25519.Arm.pointDouble, 
+    Impl.Ed25519.Arm.combSelect, Impl.Ed25519.Arm.combBits, Impl.Ed25519.Arm.combPasses, Impl.Ed25519.Arm.doublings, Impl.Ed25519.Arm.passEnd,
+    Impl.Ed25519.Arm.Point16.doubleCall, Impl.Ed25519.Arm.Point16.doubleFn, Impl.Ed25519.Arm.pointDouble,
     Impl.Ed25519.Arm.invert, Impl.Ed25519.Arm.asFn, Impl.Ed25519.Arm.chain250,
     Impl.Ed25519.Arm.sqn, Impl.Ed25519.Arm.sqnLoop, Impl.Ed25519.Arm.sqrCall, Impl.Ed25519.Arm.sqrFn,
     Impl.Ed25519.Arm.sqLoop, Impl.Ed25519.Arm.mulP, Impl.Ed25519.Arm.mulPc, Impl.Ed25519.Arm.mulCall,
-    Impl.Ed25519.Arm.freeze, Impl.Ed25519.Arm.freezeCall, Code.noFrames, noIcall,
-    (Proof.Ed25519.Arm.Shape.fieldCode _ _).1, (Proof.Ed25519.Arm.Shape.fieldCode _ _).2.2,
-    (Proof.Ed25519.Arm.Shape.mulIn _ _ _ _).1, (Proof.Ed25519.Arm.Shape.mulIn _ _ _ _).2.2,
-    (Proof.Ed25519.Arm.Shape.mulFn _).1, (Proof.Ed25519.Arm.Shape.mulFn _).2.2, Bool.and_self]
+    Impl.Ed25519.Arm.freeze, Impl.Ed25519.Arm.freezeCall, Code.noFrames,
+    (Proof.Ed25519.Arm.Shape.fieldCode _ _).1, (Proof.Ed25519.Arm.Shape.mulIn _ _ _ _).1,
+    (Proof.Ed25519.Arm.Shape.mulFn _).1, Bool.and_self]
 
 end VG.Proof.X25519.Arm.Base
 

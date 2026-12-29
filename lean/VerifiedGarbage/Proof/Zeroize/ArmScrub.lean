@@ -25,7 +25,7 @@ namespace VG.Proof.Zeroize.Arm.Scrub
 
 open VG VG.Arm
 
-theorem zeroize_noFramesArm : Impl.Zeroize.Arm.zeroize.noFrames = true := by lit_decide
+theorem zeroize_sideArm : VG.Arm.Scrub.scrubSide Impl.Zeroize.Arm.zeroize = true := by lit_decide
 
 end VG.Proof.Zeroize.Arm.Scrub
 
@@ -37,6 +37,6 @@ open VG VG.Arm VG.Arm.Scrub
 theorem zeroize :
     VerifiedScrubbed target Impl.Zeroize.Arm.Fn.zeroize (Spec.Zeroize.zeroizeContract abi) 0 :=
   verifiedScrubbed (api := Spec.Zeroize.zeroizeApi)
-    { code := Impl.Zeroize.Arm.zeroize, verified := verified } Scrub.zeroize_noFramesArm
+    { code := Impl.Zeroize.Arm.zeroize, verified := verified } Scrub.zeroize_sideArm
 
 end VG.Proof.Zeroize.Arm.Fn

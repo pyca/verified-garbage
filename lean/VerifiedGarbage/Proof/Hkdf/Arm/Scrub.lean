@@ -704,13 +704,14 @@ variable {T : List String}
 /-- A call through the table, whose frame leaves 16 bytes for the function
 it calls. -/
 theorem tcall_okT {t : Reg} {j : Nat} {ts : List (String × Prog isa)} {rs : List Reg} {r : Reg} {k n : Nat}
-    (hk : 4 * rs.length ≤ n) (h16 : 16 ≤ n - 4 * rs.length) (h : ∀ p ∈ ts, CodeOk p.2 16 ∧ p.1 ∈ T) :
+    (hk : 4 * rs.length ≤ n) (h16 : 16 ≤ n - 4 * rs.length) (h : ∀ p ∈ ts, CodeOk p.2 16 ∧ p.1 ∈ T)
+    (hi : ((Instr.push rs).leavesFpK && (Instr.pop r k).leavesFpK) = true := by rfl) :
     CodeOkT (tcall t j ts rs r k) n T :=
-  CodeOkT.seq CodeOkT.block (CodeOkT.push hk (CodeOkT.icallsK h16 h))
+  CodeOkT.seq CodeOkT.block (CodeOkT.push hk (CodeOkT.icallsK rfl h16 h) hi)
 
 theorem key_okT {f : Fns} (hi : ∀ p ∈ f.init, CodeOk p.2 16 ∧ p.1 ∈ T) : CodeOkT (key f) (kFr + 32) T :=
   CodeOkT.alloc (by decide) (CodeOkT.seq CodeOkT.block
-    (CodeOkT.seq (CodeOkT.push (by decide) (CodeOkT.icallsK (by decide) hi)) CodeOkT.block))
+    (CodeOkT.seq (CodeOkT.push (by decide) (CodeOkT.icallsK rfl (by decide) hi)) CodeOkT.block))
 
 theorem extract_okT {f : Fns} (hi : ∀ p ∈ f.init, CodeOk p.2 16 ∧ p.1 ∈ T)
     (hu : ∀ p ∈ f.upd, CodeOk p.2 16 ∧ p.1 ∈ T) (hf : ∀ p ∈ f.fin, CodeOk p.2 16 ∧ p.1 ∈ T) :

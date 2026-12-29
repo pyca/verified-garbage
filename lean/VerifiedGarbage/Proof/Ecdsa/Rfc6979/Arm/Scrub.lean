@@ -118,7 +118,7 @@ meta def signOkTStep (g : MVarId) : TacticM (List MVarId) := g.withContext do
   let g ← g.replaceTargetDefEq (mkApp3 (mkConst ``CodeOkT) c n T)
   if c.isAppOf ``ite then return ← run g `(tactic| split)
   if c.isAppOf ``Code.icalls then
-    return ← run g `(tactic| exact CodeOkT.icallsK (k := 16) (by decide) ‹_›)
+    return ← run g `(tactic| exact CodeOkT.icallsK (k := 16) rfl (by decide) ‹_›)
   match c.getAppFn.constName? with
   | some ``Code.block => run g `(tactic| exact CodeOkT.block)
   | some ``Code.seq => run g `(tactic| apply CodeOkT.seq)
@@ -190,14 +190,16 @@ theorem inner_stack_of {cfg : Cfg} {vs : List HVar} {c : Prog isa} (e : c = cfg.
   exact e ▸ (inner_okT cfg hi hu hf hk).1
 
 /-- What the cleanup needs of the function: its stack, and that it calls
-indirectly only the core, whose address is public, and the table's functions. -/
+indirectly only the core, whose address is public, and the table's functions,
+and that it leaves the frame pointer to frame records. -/
 theorem sign_fns_of {cfg : Cfg} {vs : List HVar} {c : Prog isa} (e : c = cfg.sign)
     (hfs : cfg.f = HmacTable.Arm.fnsOf vs) (hc : CodeOk cfg.coreC 16) :
-    VG.Arm.FrameStack.armStack c ≤ 560 ∧ fnsCall c [cfg.coreN] [("hmac", tables vs)] = true := by
+    VG.Arm.FrameStack.armStack c ≤ 560 ∧ fnsCall c [cfg.coreN] [("hmac", tables vs)] = true ∧
+      fpOk c = true := by
   obtain ⟨hi, hu, hf, hk⟩ := okT_args hfs hc
-  obtain ⟨h₁, h₂⟩ := sign_okT cfg hi hu hf hk
+  obtain ⟨h₁, h₂, h₃⟩ := sign_okT cfg hi hu hf hk
   subst e
-  refine ⟨h₁, ?_⟩
+  refine ⟨h₁, ?_, h₃⟩
   simp only [fnsCall, List.all_eq_true, decide_eq_true_eq] at h₂ ⊢
   intro f hf'
   rcases List.mem_cons.mp (h₂ f hf') with e | e
@@ -209,14 +211,15 @@ more, which a state satisfies. -/
 theorem framedSign {T : Spec.Ecdsa.Rfc6979.TableInstance} {cs : List (String × List (BitVec 64))} {coN : String}
     {c c' : Prog isa} (e : c = c')
     (h : Verified target c (specK T cs VG.Proof.HmacTable.Arm.vars coN) ∧ ∃ s, (specK T cs VG.Proof.HmacTable.Arm.vars coN 576).pre s)
-    (hs : VG.Arm.FrameStack.armStack c ≤ 560 ∧ fnsCall c [coN] [("hmac", tables VG.Proof.HmacTable.Arm.vars)] = true) :
+    (hs : VG.Arm.FrameStack.armStack c ≤ 560 ∧ fnsCall c [coN] [("hmac", tables VG.Proof.HmacTable.Arm.vars)] = true ∧
+      fpOk c = true) :
     VerifiedScrubbed target (Impl.Frame.Arm.framed 2 (Impl.Scrub.Arm.scrubAll 32 560 c'))
       (specK T cs VG.Proof.HmacTable.Arm.vars coN 576) 32 :=
   e ▸ framedOf (Proof.EcKey.sign_local T _) h.2
-    (verifiedScrubbedAllFns (A := abi.withConsts _) (ScrubAbi.consts _) h.1 (signOut T cs _ coN) hs.1 frameOk_560 hs.2 rfl)
+    (verifiedScrubbedAllFns (A := abi.withConsts _) (ScrubAbi.consts _) h.1 (signOut T cs _ coN) hs.1 frameOk_560 hs.2.1 hs.2.2 rfl)
     (fs := coN :: tableFns [("hmac", tables VG.Proof.HmacTable.Arm.vars)])
     (hA := ⟨((MoveAbi.consts _ _ rfl).fns [coN]).tables _ rfl, fun _ _ hp n hn => (List.mem_cons.mp hn).elim
       (fun e => hp.1.2 n (List.mem_singleton.mpr e)) (tables_pub_syms hp n)⟩)
-    (hc := .of_fnsCall hs.1 hs.2 _) (hp := rfl)
+    (hc := .of_fnsCall hs.1 hs.2.1 _) (hp := rfl)
 
 end VG.Proof.Ecdsa.Rfc6979.Arm.Scrub

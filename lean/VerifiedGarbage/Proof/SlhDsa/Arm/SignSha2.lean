@@ -430,9 +430,9 @@ theorem signSha2_codeOk (p : Params) (f : Impl.SlhDsa.Arm.Shake.Fns) (h : CodeOk
   Sign.signBodyWith_codeOk p f (hashR_codeOk p) (hashDMid_codeOk p) (Sign.xmss_codeOk p f h) (Sign.fors_codeOk p f h)
 
 /-- Signing as emitted keeps its frames within its 40 bytes. -/
-theorem signSha2Fn_codeOk (p : Params) (f : Impl.SlhDsa.Arm.Shake.Fns) (h : CodeOk f.t4 0) :
-    CodeOk (Impl.SlhDsa.Arm.Fn.signSha2 p f) 40 :=
-  SignDet.framed4_codeOk (CodeOk.seq (signSha2_codeOk p f h) (CodeOk.seq SignDet.wipe16_codeOk (Sign.blk_codeOk _)))
+theorem signSha2Fn_recordOk (p : Params) (f : Impl.SlhDsa.Arm.Shake.Fns) (h : CodeOk f.t4 0) :
+    Rec.RecordOk (Impl.SlhDsa.Arm.Fn.signSha2 p f) 40 :=
+  SignDet.framed4_recordOk (CodeOk.seq (signSha2_codeOk p f h) (CodeOk.seq SignDet.wipe16_codeOk (Sign.blk_codeOk _)))
 
 /-! ## Without secret residue -/
 
@@ -465,13 +465,13 @@ theorem signDetSha2_scrubbed {f : Impl.SlhDsa.Arm.Shake.Fns}
     (hfn : (Impl.SlhDsa.Arm.Shake.forsCode sha2_128s f).noFrames = true) (ht : CodeOk f.t4 0) :
     VerifiedScrubbed Arm.target (Impl.SlhDsa.Arm.Fn.signDeterministicSha2 sha2_128s f "128s")
       (signDeterministicSha2_128sApi.contract Arm.abi (64 + 24)) 32 :=
-  Rec.framedAll (api := signDeterministicSha2_128sApi)
+  Rec.framedAll_of (api := signDeterministicSha2_128sApi)
     { code := Impl.SlhDsa.Arm.Fn.signDetBody sha2_128s "vg_slhdsa_sha2_128s_sign"
         (Impl.SlhDsa.Arm.Fn.signSha2 sha2_128s f)
       verified := SignDet.signDet_verified (.inr (.inr (.inr rfl))) (signSha2_scrubbed hx hxn hf hfn ht).verified
-        (signSha2Fn_codeOk sha2_128s f ht).1 }
+        (signSha2Fn_recordOk sha2_128s f ht).depth }
     (SignDet.signDetOut sha2_128s)
-    (scrubSideF_of (SignDet.signDetBody_codeOk sha2_128s _ (signSha2Fn_codeOk sha2_128s f ht)) SignDet.frameOk_64 _)
+    (SignDet.signDetBody_recordOk sha2_128s _ (signSha2Fn_recordOk sha2_128s f ht)) SignDet.frameOk_64
     (Proof.SlhDsa.signDet_local sha2_128s _)
     (by arm_frame_sat)
     (hm := rfl) (hp := rfl)

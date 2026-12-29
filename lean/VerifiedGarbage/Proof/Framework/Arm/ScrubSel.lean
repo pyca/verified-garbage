@@ -226,6 +226,23 @@ theorem hbp_nil {k : Contract isa} :
       g.Contains (State.addr (s.gpr q.1 + BitVec.ofNat 32 i)) 1 :=
   fun _ _ _ hq => nomatch hq
 
+/-- `scrubSel`'s cleanup never writes `r11`. -/
+theorem scrubSel_fpOk {c : Prog isa} (rb n : Nat) (ws : List Nat) (h : fpOk c = true) :
+    fpOk (scrubSel rb n ws c) = true := by
+  rw [scrubSel, fpOk_seq, fpOk_seq, h, tail_fpOk]
+  cases ws with
+  | nil => rfl
+  | cons w ws =>
+    have hb : fpOk (.block (.addSp .r12 0 :: .mov .r2 (.imm 0) :: wipeWords (w :: ws))) = true :=
+      fpOk_block fun i hi => by
+        rcases List.mem_cons.mp hi with rfl | hi
+        · rfl
+        rcases List.mem_cons.mp hi with rfl | hi
+        · rfl
+        obtain ⟨_, -, rfl⟩ := List.mem_map.mp hi
+        rfl
+    rw [wipeSel, fpOk_frame, hb]; rfl
+
 /-- `r`'s code `code` with its cleanup of only the words `ws` of a frame of
 `n` bytes (`scrubSel`, with a result of `rb` bits) meets `r`'s contract in
 constant time and returns without secret residue, if its postcondition reads
@@ -243,7 +260,7 @@ theorem verifiedScrubbedSel {api : Api} (r : Unscrubbed api target) {n W rb : Na
       g.Contains (State.addr (s.gpr e.1 + BitVec.ofNat 32 i)) 1)
     (hres : ∃ hc, (rtaint.check (RTaint.init W bp0) (scrubSel rb n ws code) hc).any (RTaint.done rb) = true)
     (hc : r.code = code := by rfl) (hW : r.stack = W := by rfl)
-    (hb : api.sig.retBits target.abi.ptrBits = rb := by rfl) :
+    (hb : api.sig.retBits target.abi.ptrBits = rb := by rfl) (hfp : fpOk code = true := by lit_decide) :
     VerifiedScrubbed target (scrubSel rb n ws code) r.contract rb := by
   subst hc
   obtain ⟨hn, hns, hws⟩ := of_selSide hs
@@ -258,6 +275,6 @@ theorem verifiedScrubbedSel {api : Api} (r : Unscrubbed api target) {n W rb : Na
   have hv' := Verified.scrubSel hA hv hn hns hws rfl hpost
   have h0 : r.stack ≠ 0 := Nat.pos_iff_ne_zero.mp (Nat.lt_of_lt_of_le hn.1 hns)
   exact ⟨hv', RTaint.noResidue_of_verified hv' (sel_pre hA h0 bp0 hbp) hres, (fun ty _ h => by cases ty <;> cases h),
-    Code.fpSafe_of_forall (fun _ => rfl) _⟩
+    fpSafe_of_verified hv' (fpSafe_of_fpOk (scrubSel_fpOk _ _ _ hfp))⟩
 
 end VG.Arm.Scrub

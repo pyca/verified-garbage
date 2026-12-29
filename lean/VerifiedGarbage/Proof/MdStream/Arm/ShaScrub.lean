@@ -83,35 +83,40 @@ open VG VG.Arm VG.Arm.Scrub VG.Arm.FrameStack VG.Proof.Modes.Arm
 /-! ## The code: its frames, and no indirect call -/
 
 /-- What `scrubAll` needs of code `c`, with `n` bytes of stack (`CodeOk`). -/
-abbrev ScrubOk (c : Prog isa) (n : Nat) : Prop := armStack c ≤ n ∧ noIcall c = true
+abbrev ScrubOk (c : Prog isa) (n : Nat) : Prop := armStack c ≤ n ∧ calleeOk c = true
 
 theorem update_scrubArm (P : Impl.MdStream.Arm.Params) (name : String) {c : Prog isa} {n : Nat}
     (hc : ScrubOk c n) : ScrubOk (Impl.MdStream.Arm.update P name c) n := by
-  simp only [ScrubOk, Impl.MdStream.Arm.update, Impl.MdStream.Arm.updateBody, Impl.MdStream.Arm.fill,
-    Impl.MdStream.Arm.compressN, Impl.MdStream.Arm.compressWith, armStack, noIcall, hc.2, Bool.and_true,
-    Nat.zero_max, Nat.max_zero, Nat.max_self, and_true] at hc ⊢
-  exact hc
+  refine ⟨?_, by have h₁ := hc.2; callee_ok⟩
+  simp only [Impl.MdStream.Arm.update, Impl.MdStream.Arm.updateBody, Impl.MdStream.Arm.fill,
+    Impl.MdStream.Arm.compressN, Impl.MdStream.Arm.compressWith, armStack,
+    Nat.zero_max, Nat.max_zero, Nat.max_self]
+  exact hc.1
 
 theorem finalize_scrubArm (P : Impl.MdStream.Arm.Params) (name : String) {c : Prog isa} {n : Nat}
-    (hc : ScrubOk c n) : ScrubOk (Impl.MdStream.Arm.finalize P name c) n := by
-  simp only [ScrubOk, Impl.MdStream.Arm.finalize, Impl.MdStream.Arm.finalizeBody,
-    Impl.MdStream.Arm.compressAt, Impl.MdStream.Arm.compressWith, armStack, noIcall, hc.2, Bool.and_true,
-    Nat.zero_max, Nat.max_zero, Nat.max_self, and_true] at hc ⊢
-  exact hc
+    (hc : ScrubOk c n) (hl : P.len.all Instr.leavesFpK = true := by lit_decide)
+    (ho : P.out.all Instr.leavesFpK = true := by lit_decide) :
+    ScrubOk (Impl.MdStream.Arm.finalize P name c) n := by
+  refine ⟨?_, by have h₁ := hc.2; callee_ok⟩
+  simp only [Impl.MdStream.Arm.finalize, Impl.MdStream.Arm.finalizeBody,
+    Impl.MdStream.Arm.compressAt, Impl.MdStream.Arm.compressWith, armStack,
+    Nat.zero_max, Nat.max_zero, Nat.max_self]
+  exact hc.1
 
 /-- A stack scratch buffer of `bytes` bytes. -/
 theorem withStackScratch_scrubArm {bytes m n : Nat} {c : Prog isa} (hc : ScrubOk c n) :
     ScrubOk (Impl.StackScratch.Arm.withStackScratch bytes m c) (n + bytes) := by
-  simp only [ScrubOk, Impl.StackScratch.Arm.withStackScratch, armStack, noIcall, hc.2, Bool.and_true,
-    Nat.zero_max, and_true] at hc ⊢
-  omega
+  refine ⟨?_, by have h₁ := hc.2; callee_ok⟩
+  simp only [Impl.StackScratch.Arm.withStackScratch, armStack, Nat.zero_max]
+  exact Nat.add_le_add_right hc.1 _
 
 /-- A scratch buffer of `bytes` bytes, passed in a register. -/
-theorem withRegScratch_scrubArm {bytes n : Nat} {r : Reg} {c : Prog isa} (hc : ScrubOk c n) :
+theorem withRegScratch_scrubArm {bytes n : Nat} {r : Reg} {c : Prog isa} (hc : ScrubOk c n)
+    (hr : (Instr.addSp r 0).leavesFpK = true := by rfl) :
     ScrubOk (Impl.StackScratch.Arm.withRegScratch bytes r c) (n + bytes) := by
-  simp only [ScrubOk, Impl.StackScratch.Arm.withRegScratch, armStack, noIcall, hc.2, Bool.and_true,
-    Nat.zero_max, and_true] at hc ⊢
-  omega
+  refine ⟨?_, by have h₁ := hc.2; callee_ok⟩
+  simp only [Impl.StackScratch.Arm.withRegScratch, armStack, Nat.zero_max]
+  exact Nat.add_le_add_right hc.1 _
 
 theorem sha1_compress : ScrubOk Impl.Sha1.Arm.compress 0 := by lit_decide
 theorem sha256_compress : ScrubOk Impl.Sha256.Arm.compress 0 := by lit_decide
@@ -131,13 +136,15 @@ theorem digest_scrubArm (H : Impl.Pbkdf2.Stream.Arm.Hash) (hi : ScrubOk H.initC 
     ScrubOk (Impl.MdStream.Arm.Digest.digest H) (16 + Impl.MdStream.Arm.Digest.dbytes H) := by
   refine withRegScratch_scrubArm (n := 16) ?_
   simp only [ScrubOk, Nat.le_zero] at hi hu hf
-  simp only [ScrubOk, Impl.MdStream.Arm.Digest.digestMain, Impl.Pbkdf2.Stream.Arm.Hash.callInit,
-    Impl.Pbkdf2.Stream.Arm.Hash.callFin, Impl.Pbkdf2.Stream.Arm.copy, armStack, noIcall, hi.1, hi.2, hu.1,
-    hu.2, hf.1, hf.2, List.length_cons, List.length_nil, Bool.and_self, and_true]
+  refine ⟨?_, by have h₁ := hi.2; have h₂ := hu.2; have h₃ := hf.2; callee_ok⟩
+  simp only [Impl.MdStream.Arm.Digest.digestMain, Impl.Pbkdf2.Stream.Arm.Hash.callInit,
+    Impl.Pbkdf2.Stream.Arm.Hash.callFin, Impl.Pbkdf2.Stream.Arm.copy, armStack, hi.1, hu.1,
+    hf.1, List.length_cons, List.length_nil]
   decide
 
 /-- `init` is one block. -/
-theorem block_scrubArm (is : List Instr) : ScrubOk (.block is) 0 := ⟨Nat.le_refl 0, rfl⟩
+theorem block_scrubArm (is : List Instr) (h : fpOk (.block is) = true := by block_fp) :
+    ScrubOk (.block is) 0 := ⟨Nat.le_refl 0, h⟩
 
 theorem sha512_digest : ScrubOk (Impl.MdStream.Arm.Digest.digest Proof.Pbkdf2.Stream.Arm.sha512H')
     (16 + Impl.MdStream.Arm.Digest.dbytes Proof.Pbkdf2.Stream.Arm.sha512H') :=
@@ -479,9 +486,10 @@ theorem sha512_224Finalize288 : Verified Arm.target
 theorem sha224_finalize : ScrubOk Impl.Sha256.Arm.Stream.finalize224 0 :=
   finalize_scrubArm _ _ sha256_compress
 
-theorem finalizeDigest_scrubArm (P : Impl.MdStream.Arm.Params) :
+theorem finalizeDigest_scrubArm (P : Impl.MdStream.Arm.Params) (hl : P.len.all Instr.leavesFpK = true := by lit_decide)
+    (ho : P.out.all Instr.leavesFpK = true := by lit_decide) :
     ScrubOk (Impl.StackScratch.Arm.withStackScratch 288 1 (Impl.Sha512.Arm.Stream.finalizeDigest P)) 288 :=
-  withStackScratch_scrubArm (n := 0) (finalize_scrubArm _ _ sha512_compress)
+  withStackScratch_scrubArm (n := 0) (finalize_scrubArm P _ sha512_compress hl ho)
 
 end VG.Proof.MdStream.Arm.ShaScrub
 

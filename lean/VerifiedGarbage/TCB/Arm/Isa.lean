@@ -704,6 +704,21 @@ abbrev isa : ISA where
   -- No modelled instruction writes the stack pointer, other than the push
   -- and pop of a frame.
   writesSp _ := false
+  -- AAPCS32, "The Frame Pointer" (https://github.com/ARM-software/abi-aa/blob/2025Q4/aapcs32/aapcs32.rst):
+  -- "The frame record for the innermost frame (belonging to the most recent
+  -- routine invocation) shall be pointed to by the Frame Pointer register
+  -- (FP)", which is `r11`. A function that writes it as data hides its callers
+  -- from a stack walker that follows the records.
+  fp s := (s.gpr .r11).setWidth 64
+  -- `add r11, sp, #0`, right after the push that saved the record: FP "must
+  -- not be updated until the new frame record has been fully constructed".
+  setsFp i := i matches .addSp .r11 0
+  -- The same section: "The lowest addressed word shall point to the previous
+  -- frame record and the highest addressed word shall contain the value passed
+  -- in LR on entry to the current function." A function's first push, `push
+  -- {r11, lr}`, stores the caller's `r11` with the return address right above
+  -- it; the pop of that frame, `ldr r11, [sp], #8`, loads `r11` back.
+  savesFp i := i matches .push [.r11, .lr] | .pop .r11 8
   push := push
   pop := pop
   requires := Instr.requires

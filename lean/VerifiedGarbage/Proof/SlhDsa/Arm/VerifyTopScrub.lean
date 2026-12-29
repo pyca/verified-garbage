@@ -177,15 +177,16 @@ theorem verify_verified {p : Params} (hS4 : Set4 p) (hsh : p.family = .shake) {f
 /-! ## Without secret residue -/
 
 theorem absorb_codeOk : CodeOk Impl.MlKem.Arm.absorbCall 8 :=
-  CodeOk.push (n := 0) (CodeOk.call ⟨by decide, by decide⟩)
+  CodeOk.push (n := 0) (CodeOk.call ⟨by lit_decide, by lit_decide⟩)
 
 theorem pad_codeOk : CodeOk Impl.MlKem.Arm.padCall 8 :=
-  (CodeOk.push (n := 0) (CodeOk.call ⟨by decide, by decide⟩)).mono (by decide)
+  (CodeOk.push (n := 0) (CodeOk.call ⟨by lit_decide, by lit_decide⟩)).mono (by decide)
 
 theorem squeeze_codeOk : CodeOk Impl.MlKem.Arm.squeezeCall 8 :=
-  CodeOk.push (n := 0) (CodeOk.call ⟨by decide, by decide⟩)
+  CodeOk.push (n := 0) (CodeOk.call ⟨by lit_decide, by lit_decide⟩)
 
-theorem blk8 (is : List Instr) : CodeOk (.block is) 8 := (CodeOk.block is).mono (by decide)
+theorem blk8 (is : List Instr) (h : fpOk (.block is) = true := by block_fp) :
+    CodeOk (.block is) 8 := (CodeOk.block is h).mono (by decide)
 
 theorem hashM_codeOk (p : Params) (xs : List Impl.SlhDsa.Arm.Shake.Arg) (dst : Impl.SlhDsa.Arm.Shake.Arg)
     (len : Nat) : CodeOk (Impl.SlhDsa.Arm.Shake.hashM' p xs dst len) 8 := by
@@ -210,11 +211,22 @@ theorem hashM_codeOk (p : Params) (xs : List Impl.SlhDsa.Arm.Shake.Arg) (dst : I
   exact CodeOk.seq (CodeOk.seq (blk8 _) (CodeOk.seq (blk8 _) (CodeOk.loop (blk8 _)))) (fold _ _ tail)
 
 /-- The lanes' `PK.seed` and addresses, in loops, use no frame. -/
-theorem lanes_codeOkVerify (p : Params) {n : Nat} (b : ∀ is, CodeOk (.block is) n) :
+theorem lanes_codeOkVerify (p : Params) {n : Nat}
+    (b : ∀ is (_ : fpOk (.block is) = true := by block_fp), CodeOk (.block is) n) :
     CodeOk (Impl.SlhDsa.Arm.Shake.forsArgs p) n ∧ CodeOk (Impl.SlhDsa.Arm.Shake.layerArgs p) n :=
   have t : CodeOk (Impl.SlhDsa.Arm.Shake.treeLanes p .r6 .r8 .r7) n :=
     CodeOk.seq (b _) (CodeOk.seq (CodeOk.seq (b _) (CodeOk.loop (b _))) (CodeOk.seq (b _) (CodeOk.loop (b _))))
   ⟨CodeOk.seq (CodeOk.seq (b _) (CodeOk.loop (b _))) (CodeOk.seq (b _) (CodeOk.seq t (b _))), CodeOk.seq t (b _)⟩
+
+/-- `subChunks` writes only its register. -/
+theorem subChunks_leaves (n : Nat) : (Impl.SlhDsa.Arm.subChunks .r12 n).all Instr.leavesFpK = true :=
+  go 16 n 0
+where
+  go : ∀ fuel v sh, (Impl.SlhDsa.Arm.subChunks.go .r12 v sh fuel).all Instr.leavesFpK = true
+  | 0, _, _ => rfl
+  | fuel + 1, v, sh => by
+    unfold Impl.SlhDsa.Arm.subChunks.go
+    exact all_ite rfl (all_ite (go fuel _ _) (all_cons rfl (go fuel _ _)))
 
 /-- `verify`'s frames, the sponge functions', use at most 8 bytes, given that
 `forsPk` and `xmssPk` use none; it calls nothing indirectly. -/
@@ -222,11 +234,12 @@ theorem verify_codeOk (p : Params) (f : Impl.SlhDsa.Arm.Shake.Fns) (g : Impl.Slh
     (hfc : CodeOk (Impl.SlhDsa.Arm.Verify.forsPk p f) 0) (hxc : CodeOk (Impl.SlhDsa.Arm.Verify.xmssPk p f) 0) :
     CodeOk (Impl.SlhDsa.Arm.Verify.verify p f g) 16 := by
   have layer : CodeOk (Impl.SlhDsa.Arm.Verify.layerBody p f g) 8 :=
-    CodeOk.seq (lanes_codeOkVerify p blk8).2 (CodeOk.seq (CodeOk.call (hxc.mono (by decide))) (blk8 _))
+    CodeOk.seq (lanes_codeOkVerify p (fun is h => blk8 is h)).2 (CodeOk.seq (CodeOk.call (hxc.mono (by decide))) (blk8 _))
   have body : CodeOk (Impl.SlhDsa.Arm.Verify.verifyBody p f g) 8 :=
-    CodeOk.seq (blk8 _) (CodeOk.seq (hashM_codeOk _ _ _ _) (CodeOk.seq (lanes_codeOkVerify p blk8).1
+    CodeOk.seq (blk8 _) (CodeOk.seq (hashM_codeOk _ _ _ _) (CodeOk.seq (lanes_codeOkVerify p (fun is h => blk8 is h)).1
       (CodeOk.seq (CodeOk.call (hfc.mono (by decide))) (CodeOk.seq (blk8 _) (CodeOk.seq (CodeOk.loop layer)
         (blk8 _))))))
+  have sub := subChunks_leaves
   exact (CodeOk.seq (blk8 _) (CodeOk.ite (blk8 _) (CodeOk.seq (blk8 _) (CodeOk.ite (blk8 _) body)))).mono (by decide)
 
 theorem frameOk_16 : FrameOk 16 := by decide

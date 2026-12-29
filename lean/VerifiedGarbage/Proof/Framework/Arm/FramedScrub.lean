@@ -154,7 +154,7 @@ theorem Frameable.of_side {c : Prog isa} {fs : List String} {W : Nat} (h : frame
 /-- `Frameable` of a registration's code, by what its cleanup needs. -/
 theorem Frameable.of_scrub {c : Prog isa} {ts : List (String × List FnTable)} {W : Nat} (h : scrubSideF c W ts = true) :
     Frameable c (tableFns ts) W :=
-  ⟨(of_scrubSideF h).1, fun n hn => of_decide_eq_true (List.all_eq_true.mp (of_scrubSideF h).2.2 n hn)⟩
+  ⟨(of_scrubSideF h).1, fun n hn => of_decide_eq_true (List.all_eq_true.mp (of_scrubSideF h).2.2.1 n hn)⟩
 
 theorem calls_seq {a b : Prog isa} {fs : List String} (h : ∀ n ∈ inames a, n ∈ fs)
     (hb : inames b = []) : ∀ n ∈ inames (.seq a b), n ∈ fs := by
@@ -241,6 +241,49 @@ theorem framedAll {api : Api} (r : Unscrubbed api target) {n : Nat} (hpost : Scr
   subst hA
   exact framedOf hl hsat (hK ▸ Scrub.verifiedScrubbedAll r hpost hs hW hb)
     (FrameAbi.tables (FrameAbi.consts _ _ hm) _ ht) (Frameable.scrubAll (Frameable.of_scrub hs) rb) hN hM hp
+
+/-! ### Code that calls functions with frame records of their own -/
+
+/-- `c`'s frames use at most `n` bytes, it makes no indirect call, and it writes `r11` only in the frame records of
+functions it calls. `CodeOk`, but for the last. -/
+structure RecordOk (c : Prog isa) (n : Nat) : Prop where
+  depth : armStack c ≤ n
+  direct : inames c = []
+  fp : c.fpSafe isa.KeepsFp isa.setsFp isa.savesFp false
+
+theorem RecordOk.of {c : Prog isa} {n : Nat} (h : Scrub.CodeOk c n) : RecordOk c n :=
+  ⟨h.1, inames_of_calleeOk h.2, fpSafe_of_fpOk (fpOk_of_calleeOk h.2)⟩
+
+theorem RecordOk.seq {a b : Prog isa} {n : Nat} (ha : RecordOk a n) (hb : RecordOk b n) : RecordOk (.seq a b) n :=
+  ⟨Nat.max_le.mpr ⟨ha.depth, hb.depth⟩, by rw [inames, ha.direct, hb.direct]; rfl, ha.fp, hb.fp⟩
+
+theorem RecordOk.call {f : String} {c : Prog isa} {n : Nat} (h : RecordOk c n) : RecordOk (.call f c) n :=
+  ⟨h.depth, h.direct, rfl, h.fp⟩
+
+theorem RecordOk.alloc {c : Prog isa} {k n : Nat} {j : Instr} (h : RecordOk c n) (hj : j.leavesFpK = true := by rfl) :
+    RecordOk (.frame (.alloc k) c j) (n + k) :=
+  ⟨by have := h.depth; simp only [armStack]; omega, h.direct, rfl, (Instr.leavesFpK_saves hj).symm,
+    fun _ => ⟨keepsFp_of rfl, keepsFp_of hj⟩, h.fp⟩
+
+/-- A function in its own frame record. -/
+theorem RecordOk.framed {c : Prog isa} {n m N : Nat} (h : RecordOk c n) (hd : armStack (framed m c) ≤ N)
+    (hi : inames (framed m c) = inames c := by rfl) : RecordOk (framed m c) N :=
+  ⟨hd, hi.trans h.direct, framed_fpSafe h.fp⟩
+
+/-- `framedAll` of code that calls functions with frame records of their own. -/
+theorem framedAll_of {api : Api} (r : Unscrubbed api target) {n : Nat} (hpost : Scrub.PostOut r.contract rb)
+    (hs : RecordOk r.code n) (hn : Scrub.FrameOk n)
+    (hl : LocalContract A api.sig K) (hsat : ∃ s, (K N).pre s := by arm_frame_sat)
+    (hA : A = (abi.withConsts r.consts).withTables api.sig r.tables := by rfl) (hK : r.contract = K n := by rfl) (hW : r.stack = n := by rfl)
+    (hN : N = n + argDrop m := by decide) (hm : slotsOk api.sig m = true := by decide) (hM : argFrame m < 256 := by decide)
+    (hp : slotsPublic api.sig m = true := by decide) (ht : tablesFit api.sig.params r.tables = true := by first | rfl | decide)
+    (hb : api.sig.retBits target.abi.ptrBits = rb := by rfl) :
+    VerifiedScrubbed target (framed m (scrubAll rb n r.code)) (K N) rb := by
+  subst hA
+  exact framedOf hl hsat (hK ▸ Scrub.verifiedScrubbedAll_of r hpost hs.depth hn
+      (by rw [Scrub.tablesCall, hs.direct]; rfl) hs.fp hW hb)
+    (FrameAbi.tables (FrameAbi.consts _ _ hm) _ ht)
+    (Frameable.scrubAll ⟨hs.depth, by rw [hs.direct]; exact fun _ h => nomatch h⟩ rb) hN hM hp
 
 /-- `framedOf` for a function that other verified code calls: that it meets its contract. -/
 theorem verified_framed (hl : LocalContract A sig K) (hsat : ∃ s, (K N).pre s) (h : Verified target c (K W))

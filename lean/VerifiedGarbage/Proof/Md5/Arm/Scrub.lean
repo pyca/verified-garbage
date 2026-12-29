@@ -136,7 +136,7 @@ namespace VG.Proof.Md5.Arm.Scrub
 
 open VG VG.Arm VG.Arm.Scrub VG.Arm.FrameStack
 
-theorem init_noFrames : Impl.Md5.Arm.Stream.init.noFrames = true := by lit_decide
+theorem init_side : VG.Arm.Scrub.scrubSide Impl.Md5.Arm.Stream.init = true := by lit_decide
 
 theorem frameOk_128 : FrameOk 128 := by decide
 
@@ -166,7 +166,7 @@ open VG VG.Arm VG.Arm.Scrub VG.Arm.Rec
 /-- `vg_md5_init`. -/
 theorem init : VerifiedScrubbed target Impl.Md5.Arm.Fn.init (Spec.Md5.initContract abi) 0 :=
   verifiedScrubbed (api := Spec.Md5.initApi)
-    { code := Impl.Md5.Arm.Stream.init, verified := Shared.init } Scrub.init_noFrames
+    { code := Impl.Md5.Arm.Stream.init, verified := Shared.init } Scrub.init_side
 
 /-- `vg_md5_update`. -/
 theorem update : VerifiedScrubbed target Impl.Md5.Arm.Fn.update (Spec.Md5.updateContract abi (128 + 16)) 0 :=

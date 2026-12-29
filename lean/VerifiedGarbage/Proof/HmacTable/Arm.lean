@@ -67,7 +67,7 @@ theorem fnsScrub {I : Spec.Hmac.Instance} {M : Impl.Pbkdf2.Md.Arm.Hash} (h : Pro
     Arm.Scrub.CodeOk (Impl.Hmac.Stream.Arm.fnsOf I M).hmacInitAny 16 ∧
       Arm.Scrub.CodeOk (Impl.Hmac.Stream.Arm.fnsOf I M).H.updC 8 ∧
       Arm.Scrub.CodeOk (Impl.Hmac.Stream.Arm.fnsOf I M).hfC 8 :=
-  ⟨⟨Nat.le_of_eq (h.hmacInitAny_stack I), h.hmacInitAny_noIcall I⟩, h.upd.mono (by decide), h.hmacFin_ok⟩
+  ⟨⟨Nat.le_of_eq (h.hmacInitAny_stack I), h.hmacInitAny_calleeOk I⟩, h.upd.mono (by decide), h.hmacFin_ok⟩
 
 /-- A hash function with HMAC on ARMv7: the functions PBKDF2's code calls,
 what is proven of them, and its place in `Spec.Mgf1.hashes`, whose HMAC is
@@ -89,49 +89,45 @@ structure HVar where
   its contract with `W + S` words of working space (`Any.verified`). -/
   any : Proof.Pbkdf2.Whole.Arm.Sound F.hmacInitAny
     (Proof.Pbkdf2.Whole.Arm.Any.anyScratchContract ok.hH.SH (F.W + F.H.S))
-  /-- None of the three writes `r11`. -/
-  fp : noFp F.hmacInitAny = true ∧ noFp F.H.updC = true ∧ noFp F.hfC = true
+
+/-- None of the three functions of `HVar.scrub` writes `r11`. -/
+theorem HVar.fp (v : HVar) :
+    noFp v.F.hmacInitAny = true ∧ noFp v.F.H.updC = true ∧ noFp v.F.hfC = true :=
+  have h {c : Prog isa} {n : Nat} (h : Arm.Scrub.CodeOk c n) : noFp c = true := noFp_of_fpOk (fpOk_of_calleeOk h.2)
+  ⟨h v.scrub.1, h v.scrub.2.1, h v.scrub.2.2⟩
 
 open Proof.Pbkdf2.Whole.Arm in
 def md5V : HVar :=
   ⟨md5F, md5OKF, Spec.Mgf1.md5, rfl, rfl, rfl, fnsScrub Proof.Hmac.Stream.Arm.md5_mdOk,
-    .of_verified (Any.verified md5OKF Any.md5_anyChecks rfl rfl Any.md5_anySat),
-    ⟨by lit_decide, by lit_decide, by lit_decide⟩⟩
+    .of_verified (Any.verified md5OKF Any.md5_anyChecks rfl rfl Any.md5_anySat)⟩
 open Proof.Pbkdf2.Whole.Arm in
 def sha1V : HVar :=
   ⟨sha1F, sha1OKF, Spec.Mgf1.sha1, rfl, rfl, rfl, fnsScrub Proof.Hmac.Stream.Arm.sha1_mdOk,
-    .of_verified (Any.verified sha1OKF Any.sha1_anyChecks rfl rfl Any.sha1_anySat),
-    ⟨by lit_decide, by lit_decide, by lit_decide⟩⟩
+    .of_verified (Any.verified sha1OKF Any.sha1_anyChecks rfl rfl Any.sha1_anySat)⟩
 open Proof.Pbkdf2.Whole.Arm in
 def sha224V : HVar :=
   ⟨sha224F, sha224OKF, Spec.Mgf1.sha224, rfl, rfl, rfl, fnsScrub Proof.Hmac.Stream.Arm.sha224_mdOk,
-    .of_verified (Any.verified sha224OKF Any.sha224_anyChecks rfl rfl Any.sha224_anySat),
-    ⟨by lit_decide, by lit_decide, by lit_decide⟩⟩
+    .of_verified (Any.verified sha224OKF Any.sha224_anyChecks rfl rfl Any.sha224_anySat)⟩
 open Proof.Pbkdf2.Whole.Arm in
 def sha256V : HVar :=
   ⟨sha256F, sha256OKF, Spec.Mgf1.sha256, rfl, rfl, rfl, fnsScrub Proof.Hmac.Stream.Arm.sha256_mdOk,
-    .of_verified (Any.verified sha256OKF Any.sha256_anyChecks rfl rfl Any.sha256_anySat),
-    ⟨by lit_decide, by lit_decide, by lit_decide⟩⟩
+    .of_verified (Any.verified sha256OKF Any.sha256_anyChecks rfl rfl Any.sha256_anySat)⟩
 open Proof.Pbkdf2.Whole.Arm in
 def sha384V : HVar :=
   ⟨sha384F, sha384OKF, Spec.Mgf1.sha384, rfl, rfl, rfl, fnsScrub (Proof.Hmac.Stream.Arm.sha512_mdOk _ _ _),
-    .of_verified (Any.verified sha384OKF Any.sha384_anyChecks rfl rfl Any.sha384_anySat),
-    ⟨by lit_decide, by lit_decide, by lit_decide⟩⟩
+    .of_verified (Any.verified sha384OKF Any.sha384_anyChecks rfl rfl Any.sha384_anySat)⟩
 open Proof.Pbkdf2.Whole.Arm in
 def sha512V : HVar :=
   ⟨sha512F, sha512OKF, Spec.Mgf1.sha512, rfl, rfl, rfl, fnsScrub (Proof.Hmac.Stream.Arm.sha512_mdOk _ _ _),
-    .of_verified (Any.verified sha512OKF Any.sha512_anyChecks rfl rfl Any.sha512_anySat),
-    ⟨by lit_decide, by lit_decide, by lit_decide⟩⟩
+    .of_verified (Any.verified sha512OKF Any.sha512_anyChecks rfl rfl Any.sha512_anySat)⟩
 open Proof.Pbkdf2.Whole.Arm in
 def sha512_224V : HVar :=
   ⟨sha512_224F, sha512_224OKF, Spec.Mgf1.sha512_224, rfl, rfl, rfl, fnsScrub (Proof.Hmac.Stream.Arm.sha512_mdOk _ _ _),
-    .of_verified (Any.verified sha512_224OKF Any.sha512_224_anyChecks rfl rfl Any.sha512_224_anySat),
-    ⟨by lit_decide, by lit_decide, by lit_decide⟩⟩
+    .of_verified (Any.verified sha512_224OKF Any.sha512_224_anyChecks rfl rfl Any.sha512_224_anySat)⟩
 open Proof.Pbkdf2.Whole.Arm in
 def sha512_256V : HVar :=
   ⟨sha512_256F, sha512_256OKF, Spec.Mgf1.sha512_256, rfl, rfl, rfl, fnsScrub (Proof.Hmac.Stream.Arm.sha512_mdOk _ _ _),
-    .of_verified (Any.verified sha512_256OKF Any.sha512_256_anyChecks rfl rfl Any.sha512_256_anySat),
-    ⟨by lit_decide, by lit_decide, by lit_decide⟩⟩
+    .of_verified (Any.verified sha512_256OKF Any.sha512_256_anyChecks rfl rfl Any.sha512_256_anySat)⟩
 
 /-- Every hash function with HMAC on ARMv7. -/
 def vars : List HVar := [md5V, sha1V, sha224V, sha256V, sha384V, sha512V, sha512_224V, sha512_256V]
@@ -532,15 +528,18 @@ open VG.Proof.Rsa.Arm.Scrub (CodeOkT CodeOkT.block)
 
 /-- The indirect call by `i` of the functions `ts`, each of which makes no
 indirect call, uses at most `k ≤ n` bytes of stack, and is named in `T`. -/
-theorem CodeOkT.icallsK {i : Instr} {k n : Nat} {T : List String} (hk : k ≤ n) :
+theorem CodeOkT.icallsK {i : Instr} {k n : Nat} {T : List String} (hi : i.leavesFpK = true) (hk : k ≤ n) :
     ∀ {ts : List (String × Prog isa)}, (∀ p ∈ ts, CodeOk p.2 k ∧ p.1 ∈ T) → CodeOkT (Code.icalls i ts) n T
   | [], _ => CodeOkT.block
   | (f, b) :: ts, h => by
     obtain ⟨hb, hf⟩ := h (f, b) List.mem_cons_self
-    obtain ⟨h1, h2⟩ := CodeOkT.icallsK (i := i) hk fun p hp => h p (List.mem_cons_of_mem _ hp)
-    refine ⟨Nat.max_le.mpr ⟨Nat.le_trans hb.1 hk, h1⟩, ?_⟩
+    obtain ⟨h1, h2, h3⟩ := CodeOkT.icallsK (i := i) hi hk fun p hp => h p (List.mem_cons_of_mem _ hp)
+    refine ⟨Nat.max_le.mpr ⟨Nat.le_trans hb.1 hk, h1⟩, ?_, ?_⟩
+    on_goal 2 =>
+      show ((i.leavesFpK && fpOk b) && fpOk (Code.icalls i ts)) = true
+      rw [hi, fpOk_of_calleeOk hb.2, h3]; rfl
     show ((f :: inames b ++ inames (Code.icalls i ts)).all _) = true
-    rw [inames_of_noIcall hb.2]
+    rw [inames_of_calleeOk hb.2]
     simp only [List.cons_append, List.nil_append, List.all_cons, h2, decide_eq_true hf, Bool.and_self]
 
 /-- A function of `tables vs` is in the names of its functions. -/

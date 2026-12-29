@@ -395,6 +395,20 @@ theorem _root_.VG.Verified.framedArm (h : MoveAbi A sig j m) (hloc : EntryLocal 
     rw [(Exec.det x₁ y₁).1, (Exec.det x₂ y₂).1, hv.2.1 _ _ _ _ _ _ p₁ p₂ hpub' e₁ e₂,
       h.scr.pub _ _ (h.pub_iff.mp hpub).1.1]
 
+theorem copyArgs_fpOk (m : Nat) : fpOk (.block (copyArgs m)) = true := fpOk_block fun i hi => by
+  simp only [copyArgs, Impl.StackScratch.Arm.copyArg, List.mem_cons, List.mem_append, List.mem_flatMap,
+    List.not_mem_nil, or_false] at hi
+  obtain rfl | ⟨_, -, rfl | rfl⟩ | rfl := hi <;> rfl
+
+/-- The frame saves its record and sets `r11` to it first, as `Code.fpSafe` asks, and nothing else writes `r11`
+unless the code in it does. -/
+theorem framed_fpSafe {m : Nat} {c : Prog isa} (h : c.fpSafe isa.KeepsFp isa.setsFp isa.savesFp false) :
+    (framed m c).fpSafe isa.KeepsFp isa.setsFp isa.savesFp false := by
+  refine ⟨rfl, rfl, (fun h => nomatch h), ⟨rfl, (fun _ h => nomatch h)⟩, ?_⟩
+  cases m with
+  | zero => exact h
+  | succ m => exact ⟨rfl, rfl, fun _ => ⟨keepsFp_of rfl, keepsFp_of rfl⟩, fpSafe_of_fpOk (copyArgs_fpOk _), h⟩
+
 /-- `Verified.framedArm`, without secret residue. -/
 theorem _root_.VG.VerifiedScrubbed.framedArm (h : MoveAbi A sig j m) (hloc : EntryLocal A.ptrBits sig pre post leak)
     {c : Prog isa} {rb : Nat} (hv : VerifiedScrubbed target c (K n) rb) (hd : armStack c ≤ n)
@@ -403,7 +417,8 @@ theorem _root_.VG.VerifiedScrubbed.framedArm (h : MoveAbi A sig j m) (hloc : Ent
     (hsat : ∃ s, (K (n + argDrop m)).pre s) :
     VerifiedScrubbed target (framed m c) (K (n + argDrop m)) rb :=
   ⟨hv.verified.framedArm h hloc hd hM hsat, framed_noResidue h hloc hv.verified hv.noResidue hd hM hni hp,
-    (fun ty _ h => by cases ty <;> cases h), Code.fpSafe_of_forall (fun _ => rfl) _⟩
+    (fun ty _ h => by cases ty <;> cases h), fpSafe_of_verified (hv.verified.framedArm h hloc hd hM hsat)
+      (framed_fpSafe hv.fpSafe.sets)⟩
 
 end
 

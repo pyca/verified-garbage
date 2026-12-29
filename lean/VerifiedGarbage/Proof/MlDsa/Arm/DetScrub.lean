@@ -319,7 +319,7 @@ theorem detPreparedVerified {p : Params} {c : Prog isa} (hp : p ∈ Message.para
 theorem wrap_code {name : String} {c : Prog isa} {S : Nat} (h : CodeOk c S) :
     CodeOk (Impl.MlDsa.Arm.Deterministic.wrap name c) (S + 32) :=
   ⟨by rw [Proof.MlDsa.Arm.Det.armStack_wrap]; exact Nat.add_le_add_right (Nat.add_le_add_right h.1 _) _,
-    by simp only [Impl.MlDsa.Arm.Deterministic.wrap, noIcall, h.2, Bool.and_self]⟩
+    by have h₁ := h.2; callee_ok⟩
 
 end VG.Proof.MlDsa.Arm.Scrub
 

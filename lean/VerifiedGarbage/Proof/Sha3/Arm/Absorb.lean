@@ -58,7 +58,7 @@ namespace VG.Proof.Sha3.Arm.Absorb
 open VG.Arm VG.Arm.Scrub VG.Arm.FrameStack
 
 -- The sponge's absorbing, which `update` calls, as a literal: `armStack` and
--- `noIcall` are checked by evaluation (`lit_decide`).
+-- `calleeOk` are checked by evaluation (`lit_decide`).
 materialize_code streamAbsorb := Impl.Sha3.Arm.Stream.absorb
 
 /-- A state satisfying `updateContract`'s precondition (with no data), with
@@ -99,8 +99,8 @@ theorem absorb_sha3_224 : Verified Arm.target (Impl.Sha3.Arm.Instances.absorb Sp
 theorem absorb_sha3_224_armStack :
     armStack (Impl.Sha3.Arm.Instances.absorb Spec.Sha3.hashSha3_224.rate) ≤ 664 := by lit_decide
 
-theorem absorb_sha3_224_noIcall :
-    noIcall (Impl.Sha3.Arm.Instances.absorb Spec.Sha3.hashSha3_224.rate) = true := by lit_decide
+theorem absorb_sha3_224_calleeOk :
+    calleeOk (Impl.Sha3.Arm.Instances.absorb Spec.Sha3.hashSha3_224.rate) = true := by lit_decide
 
 
 theorem absorbSat_sha3_256 : ∃ s, (Spec.Sha3.updateContract Arm.abi Spec.Sha3.hashSha3_256.rate 664).pre s := by
@@ -121,8 +121,8 @@ theorem absorb_sha3_256 : Verified Arm.target (Impl.Sha3.Arm.Instances.absorb Sp
 theorem absorb_sha3_256_armStack :
     armStack (Impl.Sha3.Arm.Instances.absorb Spec.Sha3.hashSha3_256.rate) ≤ 664 := by lit_decide
 
-theorem absorb_sha3_256_noIcall :
-    noIcall (Impl.Sha3.Arm.Instances.absorb Spec.Sha3.hashSha3_256.rate) = true := by lit_decide
+theorem absorb_sha3_256_calleeOk :
+    calleeOk (Impl.Sha3.Arm.Instances.absorb Spec.Sha3.hashSha3_256.rate) = true := by lit_decide
 
 
 theorem absorbSat_sha3_384 : ∃ s, (Spec.Sha3.updateContract Arm.abi Spec.Sha3.hashSha3_384.rate 664).pre s := by
@@ -143,8 +143,8 @@ theorem absorb_sha3_384 : Verified Arm.target (Impl.Sha3.Arm.Instances.absorb Sp
 theorem absorb_sha3_384_armStack :
     armStack (Impl.Sha3.Arm.Instances.absorb Spec.Sha3.hashSha3_384.rate) ≤ 664 := by lit_decide
 
-theorem absorb_sha3_384_noIcall :
-    noIcall (Impl.Sha3.Arm.Instances.absorb Spec.Sha3.hashSha3_384.rate) = true := by lit_decide
+theorem absorb_sha3_384_calleeOk :
+    calleeOk (Impl.Sha3.Arm.Instances.absorb Spec.Sha3.hashSha3_384.rate) = true := by lit_decide
 
 
 theorem absorbSat_sha3_512 : ∃ s, (Spec.Sha3.updateContract Arm.abi Spec.Sha3.hashSha3_512.rate 664).pre s := by
@@ -165,8 +165,8 @@ theorem absorb_sha3_512 : Verified Arm.target (Impl.Sha3.Arm.Instances.absorb Sp
 theorem absorb_sha3_512_armStack :
     armStack (Impl.Sha3.Arm.Instances.absorb Spec.Sha3.hashSha3_512.rate) ≤ 664 := by lit_decide
 
-theorem absorb_sha3_512_noIcall :
-    noIcall (Impl.Sha3.Arm.Instances.absorb Spec.Sha3.hashSha3_512.rate) = true := by lit_decide
+theorem absorb_sha3_512_calleeOk :
+    calleeOk (Impl.Sha3.Arm.Instances.absorb Spec.Sha3.hashSha3_512.rate) = true := by lit_decide
 
 
 theorem absorbSat_shake128 : ∃ s, (Spec.Sha3.updateContract Arm.abi Spec.Sha3.xofShake128.rate 664).pre s := by
@@ -187,8 +187,8 @@ theorem absorb_shake128 : Verified Arm.target (Impl.Sha3.Arm.Instances.absorb Sp
 theorem absorb_shake128_armStack :
     armStack (Impl.Sha3.Arm.Instances.absorb Spec.Sha3.xofShake128.rate) ≤ 664 := by lit_decide
 
-theorem absorb_shake128_noIcall :
-    noIcall (Impl.Sha3.Arm.Instances.absorb Spec.Sha3.xofShake128.rate) = true := by lit_decide
+theorem absorb_shake128_calleeOk :
+    calleeOk (Impl.Sha3.Arm.Instances.absorb Spec.Sha3.xofShake128.rate) = true := by lit_decide
 
 
 /-! ## `finalize` and `squeeze` -/
@@ -197,32 +197,32 @@ theorem absorb_shake128_noIcall :
 materialize_code streamPad := Impl.Sha3.Arm.Stream.pad
 materialize_code streamSqueeze := Impl.Sha3.Arm.Stream.squeeze
 
-theorem pad_noIcall : noIcall Impl.Sha3.Arm.Stream.pad = true := by lit_decide
-theorem squeeze_noIcall : noIcall Impl.Sha3.Arm.Stream.squeeze = true := by lit_decide
+theorem pad_calleeOk : calleeOk Impl.Sha3.Arm.Stream.pad = true := by lit_decide
+theorem squeeze_calleeOk : calleeOk Impl.Sha3.Arm.Stream.squeeze = true := by lit_decide
 
 theorem frameOk648 : FrameOk 648 := by decide
 theorem frameOk656 : FrameOk 656 := by decide
 
 theorem finalize_scrubArm (rate len : Nat) :
     armStack (Impl.Sha3.Arm.Instances.finalize rate len) ≤ 664 ∧
-      noIcall (Impl.Sha3.Arm.Instances.finalize rate len) = true := by
-  simp only [Impl.Sha3.Arm.Instances.finalize, armStack, noIcall, Proof.Sha3.Arm.Instances.pad_stack,
-    Proof.Sha3.Arm.Instances.squeeze_stack, pad_noIcall, squeeze_noIcall]
-  decide
+      calleeOk (Impl.Sha3.Arm.Instances.finalize rate len) = true := by
+  simp only [Impl.Sha3.Arm.Instances.finalize, armStack, calleeOk, Proof.Sha3.Arm.Instances.pad_stack,
+    Proof.Sha3.Arm.Instances.squeeze_stack, pad_calleeOk, squeeze_calleeOk]
+  exact ⟨by decide, rfl⟩
 
 theorem xofFinalize_scrubArm (rate : Nat) :
     armStack (Impl.Sha3.Arm.Instances.xofFinalize rate) ≤ 648 ∧
-      noIcall (Impl.Sha3.Arm.Instances.xofFinalize rate) = true := by
-  simp only [Impl.Sha3.Arm.Instances.xofFinalize, armStack, noIcall, Proof.Sha3.Arm.Instances.pad_stack,
-    pad_noIcall]
-  decide
+      calleeOk (Impl.Sha3.Arm.Instances.xofFinalize rate) = true := by
+  simp only [Impl.Sha3.Arm.Instances.xofFinalize, armStack, calleeOk, Proof.Sha3.Arm.Instances.pad_stack,
+    pad_calleeOk]
+  exact ⟨by decide, rfl⟩
 
 theorem xofSqueeze_scrubArm (rate : Nat) :
     armStack (Impl.Sha3.Arm.Instances.xofSqueeze rate) ≤ 656 ∧
-      noIcall (Impl.Sha3.Arm.Instances.xofSqueeze rate) = true := by
-  simp only [Impl.Sha3.Arm.Instances.xofSqueeze, armStack, noIcall, Proof.Sha3.Arm.Instances.squeeze_stack,
-    squeeze_noIcall]
-  decide
+      calleeOk (Impl.Sha3.Arm.Instances.xofSqueeze rate) = true := by
+  simp only [Impl.Sha3.Arm.Instances.xofSqueeze, armStack, calleeOk, Proof.Sha3.Arm.Instances.squeeze_stack,
+    squeeze_calleeOk]
+  exact ⟨by decide, rfl⟩
 
 theorem finalizeOut (H : Spec.Sha3.HashFn) (hlen : H.len < 2 ^ 64) :
     PostOut (Spec.Sha3.finalizeContract abi H 664) ((Spec.Sha3.finalizeSig H.len).retBits 32) :=
@@ -247,35 +247,35 @@ theorem update_sha3_224 : VerifiedScrubbed target (Impl.Sha3.Arm.Fn.update Spec.
     (Spec.Sha3.updateContract abi Spec.Sha3.hashSha3_224.rate (664 + 8)) 32 :=
   framedAll (api := Spec.Sha3.updateSha3_224Api)
     { code := Impl.Sha3.Arm.Instances.absorb Spec.Sha3.hashSha3_224.rate, verified := absorb_sha3_224 }
-    (absorbOut _ _) (scrubSideF_of ⟨absorb_sha3_224_armStack, absorb_sha3_224_noIcall⟩ frameOk664 _) (Proof.Sha3.update_local abi _)
+    (absorbOut _ _) (scrubSideF_of ⟨absorb_sha3_224_armStack, absorb_sha3_224_calleeOk⟩ frameOk664 _) (Proof.Sha3.update_local abi _)
 
 /-- `vg_sha3_256_update`. -/
 theorem update_sha3_256 : VerifiedScrubbed target (Impl.Sha3.Arm.Fn.update Spec.Sha3.hashSha3_256.rate)
     (Spec.Sha3.updateContract abi Spec.Sha3.hashSha3_256.rate (664 + 8)) 32 :=
   framedAll (api := Spec.Sha3.updateSha3_256Api)
     { code := Impl.Sha3.Arm.Instances.absorb Spec.Sha3.hashSha3_256.rate, verified := absorb_sha3_256 }
-    (absorbOut _ _) (scrubSideF_of ⟨absorb_sha3_256_armStack, absorb_sha3_256_noIcall⟩ frameOk664 _) (Proof.Sha3.update_local abi _)
+    (absorbOut _ _) (scrubSideF_of ⟨absorb_sha3_256_armStack, absorb_sha3_256_calleeOk⟩ frameOk664 _) (Proof.Sha3.update_local abi _)
 
 /-- `vg_sha3_384_update`. -/
 theorem update_sha3_384 : VerifiedScrubbed target (Impl.Sha3.Arm.Fn.update Spec.Sha3.hashSha3_384.rate)
     (Spec.Sha3.updateContract abi Spec.Sha3.hashSha3_384.rate (664 + 8)) 32 :=
   framedAll (api := Spec.Sha3.updateSha3_384Api)
     { code := Impl.Sha3.Arm.Instances.absorb Spec.Sha3.hashSha3_384.rate, verified := absorb_sha3_384 }
-    (absorbOut _ _) (scrubSideF_of ⟨absorb_sha3_384_armStack, absorb_sha3_384_noIcall⟩ frameOk664 _) (Proof.Sha3.update_local abi _)
+    (absorbOut _ _) (scrubSideF_of ⟨absorb_sha3_384_armStack, absorb_sha3_384_calleeOk⟩ frameOk664 _) (Proof.Sha3.update_local abi _)
 
 /-- `vg_sha3_512_update`. -/
 theorem update_sha3_512 : VerifiedScrubbed target (Impl.Sha3.Arm.Fn.update Spec.Sha3.hashSha3_512.rate)
     (Spec.Sha3.updateContract abi Spec.Sha3.hashSha3_512.rate (664 + 8)) 32 :=
   framedAll (api := Spec.Sha3.updateSha3_512Api)
     { code := Impl.Sha3.Arm.Instances.absorb Spec.Sha3.hashSha3_512.rate, verified := absorb_sha3_512 }
-    (absorbOut _ _) (scrubSideF_of ⟨absorb_sha3_512_armStack, absorb_sha3_512_noIcall⟩ frameOk664 _) (Proof.Sha3.update_local abi _)
+    (absorbOut _ _) (scrubSideF_of ⟨absorb_sha3_512_armStack, absorb_sha3_512_calleeOk⟩ frameOk664 _) (Proof.Sha3.update_local abi _)
 
 /-- `vg_shake128_update`. -/
 theorem update_shake128 : VerifiedScrubbed target (Impl.Sha3.Arm.Fn.update Spec.Sha3.xofShake128.rate)
     (Spec.Sha3.updateContract abi Spec.Sha3.xofShake128.rate (664 + 8)) 32 :=
   framedAll (api := Spec.Sha3.updateShake128Api)
     { code := Impl.Sha3.Arm.Instances.absorb Spec.Sha3.xofShake128.rate, verified := absorb_shake128 }
-    (absorbOut _ _) (scrubSideF_of ⟨absorb_shake128_armStack, absorb_shake128_noIcall⟩ frameOk664 _) (Proof.Sha3.update_local abi _)
+    (absorbOut _ _) (scrubSideF_of ⟨absorb_shake128_armStack, absorb_shake128_calleeOk⟩ frameOk664 _) (Proof.Sha3.update_local abi _)
 
 /-- `vg_sha3_224_finalize`. -/
 theorem finalize_sha3_224 : VerifiedScrubbed target
