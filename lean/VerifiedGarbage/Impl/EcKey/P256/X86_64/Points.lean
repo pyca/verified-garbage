@@ -5,7 +5,7 @@ public import VerifiedGarbage.Impl.EcKey.Validate.X86_64
 public import VerifiedGarbage.Impl.P256.X86_64.Shared
 
 /-!
-# P-521 public keys on x86-64: compression, decompression and validation
+# P-256 public keys on x86-64: compression, decompression and validation
 
 The functions of every curve (`Impl/EcKey/Compressed/X86_64.lean`,
 `Impl/EcKey/Validate/X86_64.lean`), their repeated code shared

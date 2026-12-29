@@ -45,6 +45,10 @@ vg_ec_p224_validate_public_key:
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
+	sub rsp, 8
+	test byte ptr [rsp], 0
+	mov QWORD PTR [rsp], r11
+	add rsp, 8
 	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx

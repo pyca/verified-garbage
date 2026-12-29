@@ -55,6 +55,8 @@ meta import VerifiedGarbage.Proof.Framework.ConstMem
 meta import VerifiedGarbage.TCB.Sig
 meta import VerifiedGarbage.Proof.Weierstrass.TCombWords
 meta import VerifiedGarbage.Proof.Framework.Omega
+import VerifiedGarbage.Proof.P224.X86_64.Shared
+import VerifiedGarbage.Proof.Framework.X86_64.OutlineVerified
 
 /-! ### `Ecdsa.X86_64.P224.Tables`, which this module and modules that import it used -/
 
@@ -403,16 +405,27 @@ theorem sign_ct : ConstantTime isa signX86_64.pre signX86_64.pub signP224 :=
 
 /-- The output is apart from the calls' return addresses. -/
 theorem post_patch (s b : State) (hv : Mem) (u : Nat → BitVec 64) (hs : signX86_64.pre s)
-    (hc : Clear (holeN (s.gpr .rsp) 2) s) (hp : signX86_64.post s b) :
-    signX86_64.post s (b.patch (holeN (s.gpr .rsp) 2) hv u) := by
+    (hc : Clear (holeN (s.gpr .rsp) 3) s) (hp : signX86_64.post s b) :
+    signX86_64.post s (b.patch (holeN (s.gpr .rsp) 3) hv u) := by
   have hb := Clear.wr_bytes hc (p := s.gpr .rdi) (n := 56) (by rw [hs.2.1]; simp) (by decide)
   simpa only [signX86_64, State.patch_gpr, bytesAt_patch hb] using hp
 
+theorem signS_inlineOk : signP224S.InlineOkN 3 = true := by lit_decide
+
 /-- The function with its calls, for a caller (RFC 6979's) that keeps its
-buffers off the 16 bytes below `rsp`. -/
-theorem sign_call_x86 (hL : Law Spec.P224.curve) (hI : InvSounds) (s : State) (hs : signX86_64.pre s) (hc : Clear (holeN (s.gpr .rsp) 2) s) :
-    ∃ t s', Exec isa signP224 s t s' ∧ abiPreserved s s' ∧ signX86_64.post s s' :=
-  ok_of_inlineAll (k := signX86_64) sign_inlineOk (by decide) (sign_x86 hL hI)
+buffers off the 24 bytes below `rsp`. -/
+theorem sign_call_x86 (hL : Law Spec.P224.curve) (hI : InvSounds) (s : State) (hs : signX86_64.pre s) (hc : Clear (holeN (s.gpr .rsp) 3) s) :
+    ∃ t s', Exec isa signP224S s t s' ∧ abiPreserved s s' ∧ signX86_64.post s s' :=
+  ok_of_inlineAll (k := signX86_64) signS_inlineOk (by decide)
+    (fun s hs => let ⟨t, s', he, h⟩ := sign_x86 hL hI s hs;
+      ⟨t, s', Proof.P224.X86_64.Shared.same signP224 _ _ _ he, h⟩)
     (fun s b hv u hs hc hp => post_patch s b hv u hs hc hp) s ⟨hs, hc⟩
+
+/-- Constant time, as `signP224` is. -/
+theorem signS_ct (hL : Law Spec.P224.curve) (hI : InvSounds) :
+    ConstantTime isa (signX86_64.clearN 3).pre signX86_64.pub signP224S :=
+  ConstantTime.outlined (Code.OkN_succ sign_inlineOk) signS_inlineOk (Proof.P224.X86_64.Shared.same signP224) (by decide)
+    (fun s hs => let ⟨t, s', he, _⟩ := sign_x86 hL hI s hs.1; ⟨t, s', he⟩) (fun _ h => h.2) (fun _ _ _ _ h => h.1)
+    fun _ _ _ _ _ _ h₁ h₂ => sign_ct _ _ _ _ _ _ h₁.1 h₂.1
 
 end VG.Proof.Ecdsa.X86_64.P224

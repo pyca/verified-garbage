@@ -29,5 +29,6 @@ checked once here instead.
 namespace VG
 
 materialize_code Impl.Ecdsa.Verify.X86_64.jointVerifyP224
+materialize_code Impl.Ecdsa.Verify.X86_64.jointVerifyP224S
 
 end VG
