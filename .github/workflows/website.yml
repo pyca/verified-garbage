@@ -31,7 +31,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: pyca/actions/checkout@48c09cf1960fa3600692455a572da6499ecf570a # main
+      - uses: pyca/actions/checkout@00bafa22764ff255801193415559f5edda3a2d0c # main
         timeout-minutes: 5
         with:
           sparse-checkout: website
