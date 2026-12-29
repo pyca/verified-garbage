@@ -102,14 +102,14 @@ theorem kgRow768_ct (M : KMul) :
         exacts [h.2.2.1, h.2.2.2.1, h.2.2.2.2.1, h.2.2.2.2.2.1, h.2.2.2.2.2.2.1, h.2.2.2.2.2.2.2])
       [] (by taint_decide)) (fun _ _ h => h) fun _ _ _ => trivial)
 
-theorem kgRow768_correct (M : KMul) (s : State) (hp : (kgRowK Z.kgRep 3).pre s) :
+theorem kgRow768_correct (M : KMul) (hc : ctlOk (M.kgRow kem768) = true) (s : State) (hp : (kgRowK Z.kgRep 3).pre s) :
     ∃ t s', Exec isa (M.kgRow kem768) s t s' ∧ abiPreserved s s' ∧ (kgRowK Z.kgRep 3).post s s' := by
   have h : WP isa (M.kgRow kem768) s fun s' => gprPreserved s s' ∧ (kgRowK Z.kgRep 3).post s s' := by
     cases M with
     | avx2 => exact Y.wp_kgRow (by decide) (by decide) hp
     | avx512 => exact Z.wp_kgRow (by decide) (by decide) hp
   obtain ⟨t, s', he, hg, hq⟩ := h
-  exact ⟨t, s', he, abiPreserved_of_ctl (by cases M <;> lit_decide) he hg, hq⟩
+  exact ⟨t, s', he, abiPreserved_of_ctl hc he hg, hq⟩
 
 end VG.Proof.MlKem.X86_64
 
@@ -147,14 +147,14 @@ theorem kgNtt768_ct (M : KMul) :
         exacts [h.2.2.1, h.2.2.2.1, h.2.2.2.2.1, h.2.2.2.2.2.1, h.2.2.2.2.2.2.1, h.2.2.2.2.2.2.2])
       [] (by taint_decide)) (fun _ _ h => h) fun _ _ _ => trivial)
 
-theorem kgNtt768_correct (M : KMul) (s : State) (hp : (kgNttK Z.kgRep 3).pre s) :
+theorem kgNtt768_correct (M : KMul) (hc : ctlOk (M.kgNtt kem768) = true) (s : State) (hp : (kgNttK Z.kgRep 3).pre s) :
     ∃ t s', Exec isa (M.kgNtt kem768) s t s' ∧ abiPreserved s s' ∧ (kgNttK Z.kgRep 3).post s s' := by
   have h : WP isa (M.kgNtt kem768) s fun s' => gprPreserved s s' ∧ (kgNttK Z.kgRep 3).post s s' := by
     cases M with
     | avx2 => exact Y.wp_kgNtt (by decide) (by decide) hp
     | avx512 => exact Z.wp_kgNtt (by decide) (by decide) hp
   obtain ⟨t, s', he, hg, hq⟩ := h
-  exact ⟨t, s', he, abiPreserved_of_ctl (by cases M <;> lit_decide) he hg, hq⟩
+  exact ⟨t, s', he, abiPreserved_of_ctl hc he hg, hq⟩
 
 end VG.Proof.MlKem.X86_64
 
@@ -1253,28 +1253,29 @@ open VG VG.X86_64 VG.Impl.MlKem.X86_64
 the kernel evaluates in one walk of the code, with one match for each
 instruction (`Proof/Framework/X86_64/InstrBits.lean`). -/
 theorem calleeOk_of {k : Contract isa} {c : Prog isa}
-    (ok : ∀ s, k.pre s → ∃ t s', Exec isa c s t s' ∧ abiPreserved s s' ∧ k.post s s')
+    (ok : ctlOk c = true → ∀ s, k.pre s → ∃ t s', Exec isa c s t s' ∧ abiPreserved s s' ∧ k.post s s')
     (ct : ConstantTime isa k.pre k.pub c)
-    (h : (c.allInstrs (hasBits (bSp + bNs)) && c.depth == 0 && ctlOk c) = true) : CalleeOk k c := by
+    (h : (c.allInstrs (hasBits (bMx + bSp + bNs)) && c.depth == 0) = true) : CalleeOk k c := by
   simp only [Bool.and_eq_true, beq_iff_eq] at h
-  exact ⟨ok, ct, nosp_of (Code.noRsp_of_bits (m := bSp + bNs) rfl h.1.1), h.1.2, h.2,
-    Code.spSafe_of_bits (m := bSp + bNs) rfl h.1.1⟩
+  have hc := ctlOk_of_noLoad (Code.noMx_of_bits (m := bMx + bSp + bNs) rfl h.1)
+  exact ⟨ok hc, ct, nosp_of (Code.noRsp_of_bits (m := bMx + bSp + bNs) rfl h.1), h.2, hc,
+    Code.spSafe_of_bits (m := bMx + bSp + bNs) rfl h.1⟩
 
 /-- The three functions' checks, in one declaration: the kernel evaluates the
 code they share once. -/
 theorem kpke768_checks :
-    ((KMul.avx2.kg kem768).allInstrs (hasBits (bSp + bNs)) &&
-      (KMul.avx2.kg kem768).depth == 0 && ctlOk (KMul.avx2.kg kem768)) = true ∧
-    ((KMul.avx512.kg kem768).allInstrs (hasBits (bSp + bNs)) &&
-      (KMul.avx512.kg kem768).depth == 0 && ctlOk (KMul.avx512.kg kem768)) = true ∧
-    ((KMul.avx2.enc kem768).allInstrs (hasBits (bSp + bNs)) &&
-      (KMul.avx2.enc kem768).depth == 0 && ctlOk (KMul.avx2.enc kem768)) = true ∧
-    ((KMul.avx512.enc kem768).allInstrs (hasBits (bSp + bNs)) &&
-      (KMul.avx512.enc kem768).depth == 0 && ctlOk (KMul.avx512.enc kem768)) = true ∧
-    ((KMul.avx2.dec kem768).allInstrs (hasBits (bSp + bNs)) &&
-      (KMul.avx2.dec kem768).depth == 0 && ctlOk (KMul.avx2.dec kem768)) = true ∧
-    ((KMul.avx512.dec kem768).allInstrs (hasBits (bSp + bNs)) &&
-      (KMul.avx512.dec kem768).depth == 0 && ctlOk (KMul.avx512.dec kem768)) = true := by
+    ((KMul.avx2.kg kem768).allInstrs (hasBits (bMx + bSp + bNs)) &&
+      (KMul.avx2.kg kem768).depth == 0) = true ∧
+    ((KMul.avx512.kg kem768).allInstrs (hasBits (bMx + bSp + bNs)) &&
+      (KMul.avx512.kg kem768).depth == 0) = true ∧
+    ((KMul.avx2.enc kem768).allInstrs (hasBits (bMx + bSp + bNs)) &&
+      (KMul.avx2.enc kem768).depth == 0) = true ∧
+    ((KMul.avx512.enc kem768).allInstrs (hasBits (bMx + bSp + bNs)) &&
+      (KMul.avx512.enc kem768).depth == 0) = true ∧
+    ((KMul.avx2.dec kem768).allInstrs (hasBits (bMx + bSp + bNs)) &&
+      (KMul.avx2.dec kem768).depth == 0) = true ∧
+    ((KMul.avx512.dec kem768).allInstrs (hasBits (bMx + bSp + bNs)) &&
+      (KMul.avx512.dec kem768).depth == 0) = true := by
   lit_decide
 
 theorem KpkeOk.k768 {M : KMul} : KpkeOk kem768 M where
