@@ -857,14 +857,14 @@ theorem verifyHash_verified_ifma : Verified X86_64.target
     (Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.P256.inst.curve.len false jointVerifyP256IfmaS)
     (Spec.Ecdsa.P256.inst.verifyHashContract (X86_64.abi.withConsts p256v.combConsts) 112) :=
   Hash.verifyHash_verified_cons Proof.Ecdsa.Verify.p256_len (by decide) (jointVerify_verified_ifma hL hT hI hO)
-    (Code.all_of_spTest (by lit_decide)) (by lit_decide) (by taint_decide)
+    (Code.spSafe_of_checks jointVerifyP256Ifma_checks.2) (by lit_decide) (by taint_decide)
     (Hash.hashSat_cons (by decide) satG_spec24 (by decide) fun r hr => by
       simp only [satStateG, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl | rfl <;> exact Region.disjoint_of_sep (by decide))
 
 omit hL hT hI hO in
-theorem verifyHashIfma_codeSp : (Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.P256.inst.curve.len false Impl.Ecdsa.Verify.X86_64.jointVerifyP256IfmaS).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
-  sp_safe
+theorem verifyHashIfma_codeSp : (Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.P256.inst.curve.len false Impl.Ecdsa.Verify.X86_64.jointVerifyP256IfmaS).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
+  Hash.verifyHash_codeSp_of (Code.spSafe_of_checks jointVerifyP256Ifma_checks.2)
 
 /-- `vg_ecdsa_p256_verify_ifma` as emitted (`Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHashEvex`), its cleanup included,
 meets its contract in constant time and returns without secret residue. -/

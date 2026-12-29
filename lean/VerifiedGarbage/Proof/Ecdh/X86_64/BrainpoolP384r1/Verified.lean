@@ -248,7 +248,9 @@ theorem ecdh_patch (s b : State) (hv : Mem) (u : Nat → BitVec 64)
     (by rw [hwr]; simp) (by decide)
   simpa only [ecdhX86_64, State.patch_gpr, EcKey.bytesAt_patch hb] using hp
 
-theorem ecdhS_inlineOk : exchangeBrainpoolP384r1S.InlineOkN 3 = true := by lit_decide
+theorem ecdhS_checks : exchangeBrainpoolP384r1S.InlineOkNB 3 bSp = true := by lit_decide
+
+theorem ecdhS_inlineOk : exchangeBrainpoolP384r1S.InlineOkN 3 = true := Code.inlineOkN_of_B ecdhS_checks
 
 theorem ecdh_verified (hL : Weierstrass.Law Spec.BrainpoolP384r1.curve) (hI : Weierstrass.X86_64.InvSounds) :
     Verified X86_64.target exchangeBrainpoolP384r1S (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.BrainpoolP384r1.inst X86_64.abi 24) :=
@@ -259,8 +261,8 @@ theorem ecdh_verified (hL : Weierstrass.Law Spec.BrainpoolP384r1.curve) (hI : We
 
 /-! ## Without secret residue -/
 
-theorem exchange_codeSp : exchangeBrainpoolP384r1S.all (fun i => !VG.X86_64.isa.writesSp i) = true := by
-  sp_safe
+theorem exchange_codeSp : exchangeBrainpoolP384r1S.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
+  Code.spSafe_of_bits rfl (Code.allInstrs_of_inlineOkNB ecdhS_checks)
 
 /-- `vg_ecdh_brainpoolp384r1` as emitted (`Impl.Ecdh.X86_64.Fn.exchangeBrainpoolP384r1`), its cleanup included,
 meets its contract in constant time and returns without secret residue. -/

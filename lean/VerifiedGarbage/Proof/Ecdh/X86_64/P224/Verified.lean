@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.InstrBits
 import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
 import VerifiedGarbage.Proof.Framework.X86_64.SatOf
 public import VerifiedGarbage.Proof.Framework.X86_64.FramedScrub
@@ -172,7 +173,9 @@ theorem post_of {s s' : State} (h : EPost p224 s s') : ecdhX86_64.post s s' := b
       (Spec.Ecdsa.bytesAt s.mem (s.gpr .rdx) (1 + 2 * p224.C.len)) = ex s.mem (s.gpr .rsi) (s.gpr .rdx) from rfl, hq]
   rcases q with _ | z <;> exact id
 
-theorem ecdh_inlineOk : exchangeP224.InlineOk = true := by lit_decide
+theorem ecdh_checks : exchangeP224.InlineOkB (bMx + bFp) = true := by lit_decide
+
+theorem ecdh_inlineOk : exchangeP224.InlineOk = true := Code.inlineOk_of_B ecdh_checks
 
 /-- The code after the setup keeps `xmm10`, where it keeps `out` (`exchangeTailX`). -/
 private theorem ecdh_tailX : exchangeTailX exchangeP224.inline = true := by lit_decide
@@ -184,12 +187,12 @@ theorem ecdh_x86 (hL : Weierstrass.Law Spec.P224.curve) (hI : Weierstrass.X86_64
   have hsp := Code.clobbers_rsp_of_inlineOk ecdh_inlineOk
   have F := (Exec.regions he (Code.noCalls_inline ecdh_inlineOk)).2.2
   obtain ⟨-, hwr, -, -, -, -, -, hro, hrs, -, -⟩ := hs
-  refine ⟨t, s', he, abiPreserved_of_exec (by rw [Code.allInstrs_inline]; lit_decide) he
+  refine ⟨t, s', he, abiPreserved_of_exec (by rw [Code.allInstrs_inline]; exact Code.noMx_of_bits rfl (Code.allInstrs_of_inlineOkB ecdh_checks)) he
     ⟨fun r hr => ?_, ?_⟩, post_of hpost⟩
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact hsv _ (by decide)
-    · exact Exec.gpr (Code.clobbers_of_allInstrs (by rw [Code.allInstrs_inline]; lit_decide)) he
+    · exact Exec.gpr (Code.clobbers_of_allInstrs (by rw [Code.allInstrs_inline]; exact Code.noRbp_of_bits rfl (Code.allInstrs_of_inlineOkB ecdh_checks))) he
     · exact Exec.gpr hsp he
     · exact hsv _ (by decide)
     · exact hsv _ (by decide)
@@ -239,7 +242,9 @@ theorem ecdh_patch (s b : State) (hv : Mem) (u : Nat → BitVec 64)
     (by rw [hwr]; simp) (by decide)
   simpa only [ecdhX86_64, State.patch_gpr, EcKey.bytesAt_patch hb] using hp
 
-theorem ecdhS_inlineOk : exchangeP224S.InlineOkN 2 = true := by lit_decide
+theorem ecdhS_checks : exchangeP224S.InlineOkNB 2 bSp = true := by lit_decide
+
+theorem ecdhS_inlineOk : exchangeP224S.InlineOkN 2 = true := Code.inlineOkN_of_B ecdhS_checks
 
 theorem ecdh_verified (hL : Weierstrass.Law Spec.P224.curve) (hI : Weierstrass.X86_64.InvSounds) :
     Verified X86_64.target exchangeP224S (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P224.inst X86_64.abi 16) :=
@@ -248,8 +253,8 @@ theorem ecdh_verified (hL : Weierstrass.Law Spec.P224.curve) (hI : Weierstrass.X
 
 /-! ## Without secret residue -/
 
-theorem exchange_codeSp : exchangeP224S.all (fun i => !VG.X86_64.isa.writesSp i) = true := by
-  sp_safe
+theorem exchange_codeSp : exchangeP224S.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
+  Code.spSafe_of_bits rfl (Code.allInstrs_of_inlineOkNB ecdhS_checks)
 
 /-- `vg_ecdh_p224` as emitted (`Impl.Ecdh.X86_64.Fn.exchangeP224`), its cleanup included,
 meets its contract in constant time and returns without secret residue. -/

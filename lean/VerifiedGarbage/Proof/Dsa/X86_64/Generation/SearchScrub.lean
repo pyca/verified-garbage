@@ -125,15 +125,23 @@ def bodyStub (h : MdHash) (p : Nat) : Prog isa :=
 def ptSigma (v : RoundImpl) (f : String) : Option (String × Prog isa) :=
   if f = "pt" then some ((ProbablePrime.primeTest v).name, (ProbablePrime.primeTest v).code) else none
 
+/-- `stubOk` of every search, in one evaluation: their code is mostly the same. -/
+theorem stubs_ok :
+    (VG.Proof.Variants.MdHash.X86_64.sha1Variants.all (fun h => stubOk h (bodyStub h 128)) = true) ∧
+    (VG.Proof.Variants.MdHash.X86_64.sha256Variants.all (fun h => stubOk h (bodyStub h 256)) = true) ∧
+    (VG.Proof.Variants.MdHash.X86_64.sha256Variants.all (fun h => stubOk h (bodyStub h 384)) = true) := by
+  simp only [VG.Proof.Variants.MdHash.X86_64.sha1Variants, VG.Proof.Variants.MdHash.X86_64.sha256Variants, List.all_cons,
+    List.all_nil, Bool.and_true]
+  lit_decide_lit
+
 theorem stub_sha1 (h : MdHash) (hm : h ∈ VG.Proof.Variants.MdHash.X86_64.sha1Variants) :
-    stubOk h (bodyStub h 128) = true := by
-  simp only [VG.Proof.Variants.MdHash.X86_64.sha1Variants, List.mem_cons, List.not_mem_nil, or_false] at hm
-  rcases hm with rfl | rfl | rfl <;> lit_decide_lit
+    stubOk h (bodyStub h 128) = true := List.all_eq_true.mp stubs_ok.1 h hm
 
 theorem stub_sha256 (h : MdHash) (hm : h ∈ VG.Proof.Variants.MdHash.X86_64.sha256Variants) (p : Nat)
     (hp : p = 256 ∨ p = 384) : stubOk h (bodyStub h p) = true := by
-  simp only [VG.Proof.Variants.MdHash.X86_64.sha256Variants, List.mem_cons, List.not_mem_nil, or_false] at hm
-  rcases hp with rfl | rfl <;> rcases hm with rfl | rfl | rfl <;> lit_decide_lit
+  rcases hp with rfl | rfl
+  · exact List.all_eq_true.mp stubs_ok.2.1 h hm
+  · exact List.all_eq_true.mp stubs_ok.2.2 h hm
 
 /-- No SHA-1 implementation the search is emitted for writes `rbp`. -/
 theorem fp_sha1 (h : MdHash) (hm : h ∈ VG.Proof.Variants.MdHash.X86_64.sha1Variants) : VG.Proof.Dsa.X86_64.Generation.HashFp h := by

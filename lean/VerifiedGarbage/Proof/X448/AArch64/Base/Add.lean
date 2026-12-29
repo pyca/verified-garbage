@@ -7,6 +7,11 @@ public import VerifiedGarbage.Proof.X448.AArch64.Base.AddDefs
 import VerifiedGarbage.Proof.Framework.AArch64.Inline
 public import VerifiedGarbage.Proof.Framework.AArch64.CallLink
 import VerifiedGarbage.Proof.Framework.KernelRfl
+import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.Framework.AArch64.Lit
+meta import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.Framework.AArch64.Lit
+meta import VerifiedGarbage.Impl.X448.AArch64.Base
 public import VerifiedGarbage.Proof.X448.AArch64.Fast.Bounds
 
 /-!
@@ -277,8 +282,10 @@ theorem addAffine_ok (x1 y1 z1 x2 y2 : Index) (hxy : x1 ≠ y1) (hzx : z1 ≠ x1
 
 open VG.Impl.X448.AArch64.Base (affFn affCall)
 
+materialize_code Impl.X448.AArch64.Base.affFn
+
 theorem affFn_leaf : VG.AArch64.CallLink.Leaf [.x12] affFn := by
-  constructor <;> decide +kernel
+  constructor <;> lit_decide
 
 theorem callEntry_scrS {s : State} {m : BitVec 64} (hs : Scr s base m short) : Scr s.callEntry base m short :=
   ⟨by rw [State.callEntry_gpr _ (by decide)]; exact hs.x3,

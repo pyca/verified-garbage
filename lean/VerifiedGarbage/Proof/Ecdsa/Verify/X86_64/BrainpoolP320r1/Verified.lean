@@ -415,7 +415,9 @@ theorem implies24 : verifyX86_64.Implies
   ⟨fun s hs => implies.pre s (Sig.pre_stack0_le hs), fun s s' hs hp => implies.post s s' (Sig.pre_stack0_le hs) hp,
     fun s₁ s₂ h₁ h₂ hp => implies.pub s₁ s₂ (Sig.pre_stack0_le h₁) (Sig.pre_stack0_le h₂) hp, ⟨satState, sat_spec24⟩⟩
 
-theorem verifyS_inlineOk : verifyBrainpoolP320r1S.InlineOkN 3 = true := by lit_decide
+theorem verifyS_checks : verifyBrainpoolP320r1S.InlineOkNB 3 bSp = true := by lit_decide
+
+theorem verifyS_inlineOk : verifyBrainpoolP320r1S.InlineOkN 3 = true := Code.inlineOkN_of_B verifyS_checks
 
 theorem verify_verified (hL : Weierstrass.Law Spec.BrainpoolP320r1.curve) (hI : Weierstrass.X86_64.InvSounds) :
     Verified X86_64.target verifyBrainpoolP320r1S
@@ -432,13 +434,13 @@ theorem verifyHash_verified (hL : Weierstrass.Law Spec.BrainpoolP320r1.curve) (h
       (Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.BrainpoolP320r1.inst.curve.len false verifyBrainpoolP320r1S)
       (Spec.Ecdsa.BrainpoolP320r1.inst.verifyHashContract (X86_64.abi.withConsts brainpoolp320r1S.combConsts) 112) :=
   Proof.Ecdsa.Verify.X86_64.Hash.verifyHash_verified_cons Proof.Ecdsa.Verify.brainpoolP320r1_len (by decide)
-    (verify_verified hL hI) (Code.all_of_spTest (by lit_decide)) (by lit_decide) (by taint_decide)
+    (verify_verified hL hI) (Code.spSafe_of_bits rfl (Code.allInstrs_of_inlineOkNB verifyS_checks)) (by lit_decide) (by taint_decide)
     (Proof.Ecdsa.Verify.X86_64.Hash.hashSat_cons (by decide) sat_spec24 (by decide) fun r hr => by
       simp only [satState, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;> exact Region.disjoint_of_sep (by decide))
 
-theorem verifyHash_codeSp : (Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.BrainpoolP320r1.inst.curve.len false Impl.Ecdsa.Verify.X86_64.verifyBrainpoolP320r1S).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
-  sp_safe
+theorem verifyHash_codeSp : (Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.BrainpoolP320r1.inst.curve.len false Impl.Ecdsa.Verify.X86_64.verifyBrainpoolP320r1S).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
+  Hash.verifyHash_codeSp_of (Code.spSafe_of_bits rfl (Code.allInstrs_of_inlineOkNB verifyS_checks))
 
 /-- `vg_ecdsa_brainpoolp320r1_verify` as emitted (`Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash`), its cleanup included,
 meets its contract in constant time and returns without secret residue. -/

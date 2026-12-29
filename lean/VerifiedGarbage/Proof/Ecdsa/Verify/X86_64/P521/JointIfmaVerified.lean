@@ -218,11 +218,11 @@ theorem verifyHash_verified_ifma : Verified X86_64.target
       Spec.Ecdsa.P521.wideScratchWords) :=
   Hash.verifyHash_verified_cons Proof.Ecdsa.Verify.p521_len (by decide)
     (jointVerify_verified_comb hL hI hII hO hK combCode_ifma)
-    (Code.all_of_spTest (by lit_decide)) (by lit_decide) (by taint_decide) ⟨_, sat_hashC⟩
+    (Code.spSafe_of_checks combCode_ifma_checks.2) (by lit_decide) (by taint_decide) ⟨_, sat_hashC⟩
 
 omit hL hI hII hO hK in
-theorem verifyHashIfma_codeSp : (Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.P521.inst.curve.len true jointVerifyP521IfmaS).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
-  sp_safe
+theorem verifyHashIfma_codeSp : (Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.P521.inst.curve.len true jointVerifyP521IfmaS).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
+  Hash.verifyHash_codeSp_of (Code.spSafe_of_checks combCode_ifma_checks.2)
 
 /-- `vg_ecdsa_p521_verify_ifma` as emitted (`Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHashEvex`), its cleanup included,
 meets its contract in constant time and returns without secret residue. -/
@@ -475,11 +475,11 @@ theorem verifyHash_verified : Verified X86_64.target
     (Spec.Ecdsa.P521.inst.verifyHashContract (X86_64.abi.withConsts p521v.combConsts) 120
       Spec.Ecdsa.P521.wideScratchWords) :=
   Hash.verifyHash_verified_cons Proof.Ecdsa.Verify.p521_len (by decide) (verified hL hT hI hO)
-    (Code.all_of_spTest (by lit_decide)) (by lit_decide) (by taint_decide) ⟨_, sat_hash32⟩
+    (Code.spSafe_of_checks code_checks.2) (by lit_decide) (by taint_decide) ⟨_, sat_hash32⟩
 
 omit hL hT hI hO in
-theorem verifyHash_codeSp : (Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.P521.inst.curve.len true jointVerifyP521Avx2NoAdxS).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
-  sp_safe
+theorem verifyHash_codeSp : (Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.P521.inst.curve.len true jointVerifyP521Avx2NoAdxS).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
+  Hash.verifyHash_codeSp_of (Code.spSafe_of_checks code_checks.2)
 
 /-- `vg_ecdsa_p521_verify_avx2` without ADX as emitted (`Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHashAvx`), its cleanup
 included, meets its contract in constant time and returns without secret residue. -/

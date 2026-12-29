@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.InstrBits
 import VerifiedGarbage.Proof.Ed25519.X86_64.VerifyLit
 public import VerifiedGarbage.Proof.Ed25519.X86_64.VerifyCall
 import VerifiedGarbage.Proof.Weierstrass.X86_64.CallVerified
@@ -1438,55 +1439,55 @@ namespace VG.Proof.Ed25519.X86_64.VerifyCode
 
 open VG VG.X86_64 VG.Impl.Ed25519.X86_64
 
-theorem baseline_spSafe : (verifyEquation Impl.X25519.X86_64.baseline
-    (windows Impl.X25519.X86_64.baseline)).all (fun i => !isa.writesSp i) = true :=
-  Code.all_of_spTest (by lit_decide)
-
-theorem adx_spSafe : (verifyEquation Impl.X25519.X86_64.adx
-    (windows Impl.X25519.X86_64.adx)).all (fun i => !isa.writesSp i) = true :=
-  Code.all_of_spTest (by lit_decide)
-
-theorem ifma_spSafe : (verifyEquation Impl.X25519.X86_64.adx
-    Ifma.windows).all
-    (fun i => !isa.writesSp i) = true :=
-  Code.all_of_spTest (by lit_decide)
-
-theorem baseline_inlineOk : (verifyEquation Impl.X25519.X86_64.baseline
-    (windows Impl.X25519.X86_64.baseline)).InlineOkN 2 = true := by
+/-- What the checkers' callers need of every instruction, in one evaluation: they share functions. -/
+theorem checks :
+    (verifyEquation Impl.X25519.X86_64.baseline (windows Impl.X25519.X86_64.baseline)).InlineOkNB 2 (bNs + bSp) = true ∧
+    (verifyEquation Impl.X25519.X86_64.adx (windows Impl.X25519.X86_64.adx)).InlineOkNB 2 (bNs + bSp) = true ∧
+    (verifyEquation Impl.X25519.X86_64.adx Ifma.windows).InlineOkNB 2 (bNs + bSp) = true := by
   lit_decide
 
-theorem adx_inlineOk : (verifyEquation Impl.X25519.X86_64.adx
-    (windows Impl.X25519.X86_64.adx)).InlineOkN 2 = true := by
-  lit_decide
+theorem baseline_spSafe : (verifyEquation Impl.X25519.X86_64.baseline (windows Impl.X25519.X86_64.baseline)).all (fun i => !isa.writesSp i) = true :=
+  Code.spSafe_of_bits rfl (Code.allInstrs_of_inlineOkNB checks.1)
 
-theorem ifma_inlineOk : (verifyEquation Impl.X25519.X86_64.adx
-    Ifma.windows).InlineOkN 2 = true := by
-  lit_decide
+theorem adx_spSafe : (verifyEquation Impl.X25519.X86_64.adx (windows Impl.X25519.X86_64.adx)).all (fun i => !isa.writesSp i) = true :=
+  Code.spSafe_of_bits rfl (Code.allInstrs_of_inlineOkNB checks.2.1)
 
-theorem baseline_noSp : (verifyEquation Impl.X25519.X86_64.baseline
-    (windows Impl.X25519.X86_64.baseline)).allInstrs (fun i => !Taint.clobbers i .rsp) = true := by
-  lit_decide
+theorem ifma_spSafe : (verifyEquation Impl.X25519.X86_64.adx Ifma.windows).all (fun i => !isa.writesSp i) = true :=
+  Code.spSafe_of_bits rfl (Code.allInstrs_of_inlineOkNB checks.2.2)
 
-theorem adx_noSp : (verifyEquation Impl.X25519.X86_64.adx
-    (windows Impl.X25519.X86_64.adx)).allInstrs (fun i => !Taint.clobbers i .rsp) = true := by
-  lit_decide
+theorem baseline_inlineOk : (verifyEquation Impl.X25519.X86_64.baseline (windows Impl.X25519.X86_64.baseline)).InlineOkN 2 = true := Code.inlineOkN_of_B checks.1
 
-theorem ifma_noSp : (verifyEquation Impl.X25519.X86_64.adx
-    Ifma.windows).allInstrs (fun i => !Taint.clobbers i .rsp) = true := by
-  lit_decide
+theorem adx_inlineOk : (verifyEquation Impl.X25519.X86_64.adx (windows Impl.X25519.X86_64.adx)).InlineOkN 2 = true := Code.inlineOkN_of_B checks.2.1
+
+theorem ifma_inlineOk : (verifyEquation Impl.X25519.X86_64.adx Ifma.windows).InlineOkN 2 = true := Code.inlineOkN_of_B checks.2.2
+
+theorem baseline_noSp : (verifyEquation Impl.X25519.X86_64.baseline (windows Impl.X25519.X86_64.baseline)).allInstrs (fun i => !Taint.clobbers i .rsp) = true :=
+  Code.noRsp_of_bits rfl (Code.allInstrs_of_inlineOkNB checks.1)
+
+theorem adx_noSp : (verifyEquation Impl.X25519.X86_64.adx (windows Impl.X25519.X86_64.adx)).allInstrs (fun i => !Taint.clobbers i .rsp) = true :=
+  Code.noRsp_of_bits rfl (Code.allInstrs_of_inlineOkNB checks.2.1)
+
+theorem ifma_noSp : (verifyEquation Impl.X25519.X86_64.adx Ifma.windows).allInstrs (fun i => !Taint.clobbers i .rsp) = true :=
+  Code.noRsp_of_bits rfl (Code.allInstrs_of_inlineOkNB checks.2.2)
 
 /-- MXCSR is restored in the code each checker runs as. -/
-theorem baseline_mx : MxcsrOk (verifyEquationWith Impl.X25519.X86_64.baseline
-    (Point64.bodies Impl.X25519.X86_64.baseline) (windowsWith Impl.X25519.X86_64.baseline (Point64.bodies Impl.X25519.X86_64.baseline))) := by
-  lit_decide
-
-theorem adx_mx : MxcsrOk (verifyEquationWith Impl.X25519.X86_64.adx
-    (Point64.bodies Impl.X25519.X86_64.adx) (windowsWith Impl.X25519.X86_64.adx (Point64.bodies Impl.X25519.X86_64.adx))) := by
-  lit_decide
-
-theorem ifma_mx : MxcsrOk (verifyEquationWith Impl.X25519.X86_64.adx
+theorem mxs :
+    MxcsrOk (verifyEquationWith Impl.X25519.X86_64.baseline
+    (Point64.bodies Impl.X25519.X86_64.baseline) (windowsWith Impl.X25519.X86_64.baseline (Point64.bodies Impl.X25519.X86_64.baseline))) ∧
+    MxcsrOk (verifyEquationWith Impl.X25519.X86_64.adx
+    (Point64.bodies Impl.X25519.X86_64.adx) (windowsWith Impl.X25519.X86_64.adx (Point64.bodies Impl.X25519.X86_64.adx))) ∧
+    MxcsrOk (verifyEquationWith Impl.X25519.X86_64.adx
     (Point64.bodies Impl.X25519.X86_64.adx) Ifma.windows) := by
   lit_decide
+
+theorem baseline_mx : MxcsrOk (verifyEquationWith Impl.X25519.X86_64.baseline
+    (Point64.bodies Impl.X25519.X86_64.baseline) (windowsWith Impl.X25519.X86_64.baseline (Point64.bodies Impl.X25519.X86_64.baseline))) := mxs.1
+
+theorem adx_mx : MxcsrOk (verifyEquationWith Impl.X25519.X86_64.adx
+    (Point64.bodies Impl.X25519.X86_64.adx) (windowsWith Impl.X25519.X86_64.adx (Point64.bodies Impl.X25519.X86_64.adx))) := mxs.2.1
+
+theorem ifma_mx : MxcsrOk (verifyEquationWith Impl.X25519.X86_64.adx
+    (Point64.bodies Impl.X25519.X86_64.adx) Ifma.windows) := mxs.2.2
 
 theorem ifma_windows_same : SameRuns Ifma.windows Ifma.windows.inlineAll := SameRuns.refl _
 

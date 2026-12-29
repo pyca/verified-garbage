@@ -327,7 +327,9 @@ theorem pk_patch (s b : State) (hv : Mem) (u : Nat → BitVec 64)
     (by rw [hwr]; simp) (by decide)
   simpa only [pkX86_64, State.patch_gpr, EcKey.bytesAt_patch hb] using hp
 
-theorem pkS_inlineOk : publicKeyBrainpoolP384r1S.InlineOkN 2 = true := by lit_decide
+theorem pkS_checks : publicKeyBrainpoolP384r1S.InlineOkNB 2 bSp = true := by lit_decide
+
+theorem pkS_inlineOk : publicKeyBrainpoolP384r1S.InlineOkN 2 = true := Code.inlineOkN_of_B pkS_checks
 
 theorem pk_verified (hL : Weierstrass.Law Spec.BrainpoolP384r1.curve) (hI : Weierstrass.X86_64.InvSounds) :
     Verified X86_64.target publicKeyBrainpoolP384r1S
@@ -341,8 +343,8 @@ theorem pk_verified (hL : Weierstrass.Law Spec.BrainpoolP384r1.curve) (hI : Weie
 
 
 
-theorem publicKey_codeSp : (publicKeyBrainpoolP384r1S).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
-  sp_safe
+theorem publicKey_codeSp : (publicKeyBrainpoolP384r1S).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
+  Code.spSafe_of_bits rfl (Code.allInstrs_of_inlineOkNB pkS_checks)
 
 /-- `vg_ec_brainpoolp384r1_public_key` as emitted (`Impl.EcKey.X86_64.Fn.publicKeyBrainpoolP384r1`), its cleanup included, meets its contract in
 constant time and returns without secret residue. -/

@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.InstrBits
 import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
 import VerifiedGarbage.Proof.Framework.X86_64.SatOf
 public import VerifiedGarbage.Proof.Framework.X86_64.FramedScrub
@@ -263,6 +264,13 @@ theorem ecdh_x86_of {c : Cfg} {mq code : Prog isa} {W : List (Nat × Nat)} (hc :
     ∃ t s', Exec isa code.inline s t s' ∧ abiPreserved s s' ∧ ecdhX86_64.post s s' :=
   ecdh_x86_of_ctl hc hL hmq hW hpre hpost hcode hsp hnc (ctlOk_of_noLoad hmx) hx s hs hci
 
+/-- What `ecdh_x86_of` asks of every instruction, from one walk of the code. -/
+theorem noSpFp_of_B {m : Nat} {code : Prog isa} (hs : m.testBit 2 = true) (hf : m.testBit 4 = true)
+    (h : code.InlineOkB m = true) :
+    code.allInstrs (fun i => !Taint.clobbers i .rsp && !Taint.clobbers i .rbp) = true :=
+  Code.allInstrs_mono (fun i hi => by rw [noRsp_of_hasBits hs hi, noFp_of_hasBits hf hi]; rfl)
+    (Code.allInstrs_of_inlineOkB h)
+
 /-- The Jacobian window method with the doubling by halving computes `[d]P`
 on P-256, which has prime order. -/
 theorem mulQJP256_ok (hI : Weierstrass.X86_64.InvSounds) (hL : Weierstrass.Law Spec.P256.curve)
@@ -273,11 +281,15 @@ theorem mulQJP256_ok (hI : Weierstrass.X86_64.InvSounds) (hL : Weierstrass.Law S
     (Weierstrass.unitMod_pow_two (p256_ok hI).p_odd _) hL (p256_ok hI).am3 (fun _ => by kernel_rfl)) (by decide) (by decide) (by decide)
     (by decide)
 
+theorem exchangeP256_checks : exchangeP256.InlineOkB (bMx + bNs + bFp) = true := by lit_decide
+
 theorem ecdh_x86 (hL : Weierstrass.Law Spec.P256.curve) (hI : Weierstrass.X86_64.InvSounds)
     (hO : Weierstrass.PrimeOrder Spec.P256.curve) (hK : Weierstrass.KilledByN Spec.P256.curve) (s : State) (hs : ecdhX86_64.pre s) :
     ∃ t s', Exec isa exchangeP256.inline s t s' ∧ abiPreserved s s' ∧ ecdhX86_64.post s s' :=
   ecdh_x86_of (p256_ok hI) hL (mulQJP256_ok hI hL hO hK) (mulQJ_w (p256_ok hI))
-    (fun _ => pre_of) (fun _ _ => post_of) rfl (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide) s hs
+    (fun _ => pre_of) (fun _ _ => post_of) rfl (noSpFp_of_B rfl rfl exchangeP256_checks)
+    (Code.inlineOk_of_B exchangeP256_checks) (Code.noMx_of_bits rfl (Code.allInstrs_of_inlineOkB exchangeP256_checks))
+    (by lit_decide) s hs
 
 /-- `exchangeP256` without its displacements, as a literal of shared blocks
 (`materialize_shared`): what its constant-time check analyses
@@ -325,15 +337,17 @@ theorem ecdhS_verified {code : Prog isa} (hi : code.InlineOk = true) (hiS : code
   Verified.outlined_inline hi hiS (Proof.P256.X86_64.Shared.same code) hcor hct implies16
     (fun _ h => Sig.clearN_of_pre (d := 1) h) ecdh_patch fun _ _ _ _ h => Sig.rsp_of_pub h
 
+theorem exchangeP256S_checks : exchangeP256S.InlineOkNB 2 bSp = true := by lit_decide
+
 theorem ecdh_verified (hL : Weierstrass.Law Spec.P256.curve) (hI : Weierstrass.X86_64.InvSounds)
     (hO : Weierstrass.PrimeOrder Spec.P256.curve) (hK : Weierstrass.KilledByN Spec.P256.curve) :
     Verified X86_64.target exchangeP256S (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P256.inst X86_64.abi 16) :=
-  ecdhS_verified (by lit_decide) (by lit_decide : exchangeP256S.InlineOkN 2 = true) (ecdh_x86 hL hI hO hK) ecdh_ct
+  ecdhS_verified (Code.inlineOk_of_B exchangeP256_checks) (Code.inlineOkN_of_B exchangeP256S_checks) (ecdh_x86 hL hI hO hK) ecdh_ct
 
 /-! ## Without secret residue -/
 
-theorem exchange_codeSp : exchangeP256S.all (fun i => !VG.X86_64.isa.writesSp i) = true := by
-  sp_safe
+theorem exchange_codeSp : exchangeP256S.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
+  Code.spSafe_of_bits rfl (Code.allInstrs_of_inlineOkNB exchangeP256S_checks)
 
 /-- `vg_ecdh_p256` as emitted (`Impl.Ecdh.X86_64.Fn.exchangeP256`), its cleanup included,
 meets its contract in constant time and returns without secret residue. -/

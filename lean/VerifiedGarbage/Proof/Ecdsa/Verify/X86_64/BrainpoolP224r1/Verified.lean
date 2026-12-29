@@ -326,7 +326,7 @@ def verifyBrainpoolP224r1Erased : Prog isa := Code.erase verifyBrainpoolP224r1
 
 materialize_shared verifyBrainpoolP224r1Erased
 
-theorem verify_checks : verifyBrainpoolP224r1.InlineOkNB 3 (bMx + bFp) = true := by lit_decide
+theorem verify_checks : verifyBrainpoolP224r1.InlineOkNB 3 (bMx + bFp + bSp) = true := by lit_decide
 
 /-- `InlineOkN`, calls nested three deep (`vg_brainpoolp224r1_window` calls
 `vg_brainpoolp224r1_add_complete`, which calls `vg_brainpoolp224r1_mul_p`). -/
@@ -427,13 +427,13 @@ theorem verifyHash_verified (hL : Weierstrass.Law Spec.BrainpoolP224r1.curve) (h
       (Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.BrainpoolP224r1.inst.curve.len false verifyBrainpoolP224r1)
       (Spec.Ecdsa.BrainpoolP224r1.inst.verifyHashContract (X86_64.abi.withConsts brainpoolp224r1S.combConsts) 112) :=
   Proof.Ecdsa.Verify.X86_64.Hash.verifyHash_verified_cons Proof.Ecdsa.Verify.brainpoolP224r1_len (by decide)
-    (verify_verified hL hI) (Code.all_of_spTest (by lit_decide)) (by lit_decide) (by taint_decide)
+    (verify_verified hL hI) (Code.spSafe_of_bits rfl (Code.allInstrs_of_inlineOkNB verify_checks)) (by lit_decide) (by taint_decide)
     (Proof.Ecdsa.Verify.X86_64.Hash.hashSat_cons (by decide) sat_spec24 (by decide) fun r hr => by
       simp only [satState, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;> exact Region.disjoint_of_sep (by decide))
 
-theorem verifyHash_codeSp : (Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.BrainpoolP224r1.inst.curve.len false Impl.Ecdsa.Verify.X86_64.verifyBrainpoolP224r1).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
-  sp_safe
+theorem verifyHash_codeSp : (Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.BrainpoolP224r1.inst.curve.len false Impl.Ecdsa.Verify.X86_64.verifyBrainpoolP224r1).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
+  Hash.verifyHash_codeSp_of (Code.spSafe_of_bits rfl (Code.allInstrs_of_inlineOkNB verify_checks))
 
 /-- `vg_ecdsa_brainpoolp224r1_verify` as emitted (`Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash`), its cleanup included,
 meets its contract in constant time and returns without secret residue. -/

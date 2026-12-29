@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.InstrBits
 import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
 import VerifiedGarbage.Proof.Framework.X86_64.SatOf
 public import VerifiedGarbage.Proof.Framework.X86_64.FramedScrub
@@ -117,15 +118,22 @@ theorem mulQP256Ifma_w (hI : Weierstrass.X86_64.InvSounds) :
   flag := apart_append (mulQJ_w (p256x_ok hI)).flag fun w hw =>
     Or.inl (by rw [List.mem_singleton.mp hw]; decide)
 
-theorem exchangeP256Ifma_ctl : ctlOk exchangeP256Ifma = true := by lit_decide
+/-- What `ecdh_x86_of_ctlV` asks of the code, in one evaluation. -/
+theorem exchangeP256Ifma_checks :
+    exchangeP256Ifma.InlineOkB (bNs + bFp) = true ∧ ctlOk exchangeP256Ifma = true ∧
+      exchangeParkM exchangeP256Ifma.inline = true ∧ exchangeTailK exchangeP256Ifma.inline = true := by
+  lit_decide
+
+theorem exchangeP256Ifma_ctl : ctlOk exchangeP256Ifma = true := exchangeP256Ifma_checks.2.1
 
 theorem ecdh_x86_ifma (hL : Weierstrass.Law Spec.P256.curve) (hI : Weierstrass.X86_64.InvSounds)
     (hO : Weierstrass.PrimeOrder Spec.P256.curve) (hK : Weierstrass.KilledByN Spec.P256.curve) (s : State)
     (hs : ecdhX86_64.pre s) :
     ∃ t s', Exec isa exchangeP256Ifma.inline s t s' ∧ abiPreserved s s' ∧ ecdhX86_64.post s s' :=
   ecdh_x86_of_ctlV (p256x_ok hI) hL (mulQP256Ifma_ok hI hL hO hK) (mulQP256Ifma_w hI)
-    (fun _ h => { pre_of h with }) (fun _ _ => post_of) rfl (by lit_decide) (by lit_decide)
-    exchangeP256Ifma_ctl (by lit_decide) (by lit_decide) s hs
+    (fun _ h => { pre_of h with }) (fun _ _ => post_of) rfl (noSpFp_of_B rfl rfl exchangeP256Ifma_checks.1)
+    (Code.inlineOk_of_B exchangeP256Ifma_checks.1) exchangeP256Ifma_checks.2.1 exchangeP256Ifma_checks.2.2.1
+    exchangeP256Ifma_checks.2.2.2 s hs
 
 /-- `exchangeP256Ifma` without its displacements, as a literal of shared blocks
 (`materialize_shared`): what its constant-time check analyses
@@ -147,16 +155,18 @@ theorem ecdh_ct_ifma : ConstantTime isa ecdhX86_64.pre ecdhX86_64.pub exchangeP2
       · exact h0)
     rfl (by taint_decide)
 
+theorem exchangeP256IfmaS_checks : exchangeP256IfmaS.InlineOkNB 2 bSp = true := by lit_decide
+
 theorem ecdh_verified_ifma (hL : Weierstrass.Law Spec.P256.curve) (hI : Weierstrass.X86_64.InvSounds)
     (hO : Weierstrass.PrimeOrder Spec.P256.curve) (hK : Weierstrass.KilledByN Spec.P256.curve) :
     Verified X86_64.target exchangeP256IfmaS
       (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P256.inst X86_64.abi 16) :=
-  ecdhS_verified (by lit_decide) (by lit_decide : exchangeP256IfmaS.InlineOkN 2 = true) (ecdh_x86_ifma hL hI hO hK) ecdh_ct_ifma
+  ecdhS_verified (Code.inlineOk_of_B exchangeP256Ifma_checks.1) (Code.inlineOkN_of_B exchangeP256IfmaS_checks) (ecdh_x86_ifma hL hI hO hK) ecdh_ct_ifma
 
 /-! ## Without secret residue -/
 
-theorem exchangeIfma_codeSp : exchangeP256IfmaS.all (fun i => !VG.X86_64.isa.writesSp i) = true := by
-  sp_safe
+theorem exchangeIfma_codeSp : exchangeP256IfmaS.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
+  Code.spSafe_of_bits rfl (Code.allInstrs_of_inlineOkNB exchangeP256IfmaS_checks)
 
 /-- `vg_ecdh_p256_ifma` as emitted (`Impl.Ecdh.X86_64.Fn.exchangeP256Ifma`), its cleanup
 included, meets its contract in constant time and returns without secret residue. -/

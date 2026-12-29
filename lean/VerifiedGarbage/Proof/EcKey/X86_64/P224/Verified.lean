@@ -316,7 +316,9 @@ theorem pk_patch (s b : State) (hv : Mem) (u : Nat → BitVec 64)
     (by rw [hwr]; simp) (by decide)
   simpa only [pkX86_64, State.patch_gpr, EcKey.bytesAt_patch hb] using hp
 
-theorem pkS_inlineOk : publicKeyP224S.InlineOkN 3 = true := by lit_decide
+theorem pkS_checks : publicKeyP224S.InlineOkNB 3 bSp = true := by lit_decide
+
+theorem pkS_inlineOk : publicKeyP224S.InlineOkN 3 = true := Code.inlineOkN_of_B pkS_checks
 
 theorem pk_verified (hL : Weierstrass.Law Spec.P224.curve)
     (hI : Weierstrass.X86_64.InvSounds) :
@@ -327,8 +329,8 @@ theorem pk_verified (hL : Weierstrass.Law Spec.P224.curve)
     fun s₁ s₂ h₁ h₂ hp => (implies.pub s₁ s₂ (Sig.pre_stack0_le h₁) (Sig.pre_stack0_le h₂) hp).1
 
 
-theorem publicKey_codeSp : (publicKeyP224S).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
-  sp_safe
+theorem publicKey_codeSp : (publicKeyP224S).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
+  Code.spSafe_of_bits rfl (Code.allInstrs_of_inlineOkNB pkS_checks)
 
 /-- `vg_ec_p224_public_key` as emitted (`Impl.EcKey.X86_64.Fn.publicKeyP224`), its cleanup included, meets its contract in
 constant time and returns without secret residue. -/
