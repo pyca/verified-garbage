@@ -30,11 +30,11 @@
 /// * `pre_len` must be `2 * ⌈n_len / 8⌉`.
 /// * For the result to be signature verification's, `pre` must hold what `vg_rsa_public_precompute` wrote for `n` (returning 1).
 /// * `scratch` must not overlap `n`, `e`, `digest`, `sig` or `pre` (distinct Rust objects never do).
-/// * None of `n`, `e`, `digest`, `sig`, `scratch` and `pre` may overlap the arguments on the stack, overlap the return address on the stack or the 2228 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `n`, `e`, `digest`, `sig`, `scratch` and `pre` may overlap the arguments on the stack, overlap the return address on the stack or the 2292 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_pkcs1_verify_precomputed(n: *const u8, n_len: usize, e: *const u8, e_len: usize, hash: u32, digest: *const u8, digest_len: usize, sig: *const u8, sig_len: usize, scratch: *mut u64, scratch_len: usize, pre: *const u64, pre_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "U1NWV42kJMD3///2BCQAi4QkdAgAADuEJFgIAAA="
+        r#".base64 "VYnljWQkxPYEJACLRCREiUQkBItEJEiJRCQIi0QkTIlEJAyLRCRQiUQkEItEJFSJRCQUi0QkWIlEJBiLRCRciUQkHItEJGCJRCQgi0QkZIlEJCSLRCRoiUQkKItEJGyJRCQsi0QkcIlEJDCLRCR0iUQkNFNTVleNpCTA9///9gQkAIuEJHQIAAA7hCRYCAAA"
 jne 20f
 .base64 "ieCDwECJBCSLhCRYCAAAiUQkBIuEJIAIAACJRCQIi4QkhAgAAIlEJAyLhCRcCAAAiUQkEIuEJGAIAACJRCQUi4QkcAgAAIlEJBiLhCRYCAAAiUQkHIuEJHgIAACJRCQgi4QkfAgAAIlEJCQ="
 call {vg_rsa_public_precomputed_checked}
@@ -59,7 +59,7 @@ jmp 21f
 25:
 .base64 "g+lA8w9/AfMPf0EQ8w9/QSDzD39BMDnh"
 jne 25b
-.base64 "uQAAAACNpCS0CAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
+.base64 "uQAAAACNpCS0CAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//iUwkBIlMJAiJTCQMiUwkEIlMJBSJTCQYiUwkHIlMJCCJTCQkiUwkKIlMJCyJTCQwiUwkNI1kJDxdww=="
 .p2align 6"#,
         vg_rsa_public_precomputed_checked = sym super::rsa::vg_rsa_public_precomputed_checked::vg_rsa_public_precomputed_checked,
         vg_rsa_pkcs1_encode = sym super::rsa::vg_rsa_pkcs1_encode::vg_rsa_pkcs1_encode,
@@ -94,11 +94,11 @@ jne 25b
 /// * `pre_len` must be `2 * ⌈n_len / 8⌉`.
 /// * For the result to be recovery's, `pre` must hold what `vg_rsa_public_precompute` wrote for `n` (returning 1).
 /// * `out` and `scratch` must not overlap each other, `n`, `e`, `sig` or `pre` (distinct Rust objects never do).
-/// * None of `out`, `n`, `e`, `sig`, `scratch` and `pre` may overlap the arguments on the stack, overlap the return address on the stack or the 2228 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `n`, `e`, `sig`, `scratch` and `pre` may overlap the arguments on the stack, overlap the return address on the stack or the 2292 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_pkcs1_recover_precomputed(out: *mut u8, out_len: usize, n: *const u8, n_len: usize, e: *const u8, e_len: usize, hash: u32, sig: *const u8, sig_len: usize, scratch: *mut u64, scratch_len: usize, pre: *const u64, pre_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "U1NWV42kJMD3///2BCQAi4QkdAgAADuEJGAIAAA="
+        r#".base64 "VYnljWQkxPYEJACLRCREiUQkBItEJEiJRCQIi0QkTIlEJAyLRCRQiUQkEItEJFSJRCQUi0QkWIlEJBiLRCRciUQkHItEJGCJRCQgi0QkZIlEJCSLRCRoiUQkKItEJGyJRCQsi0QkcIlEJDCLRCR0iUQkNFNTVleNpCTA9///9gQkAIuEJHQIAAA7hCRgCAAA"
 jne 20f
 .base64 "ieCDwECJBCSLhCRgCAAAiUQkBIuEJIAIAACJRCQIi4QkhAgAAIlEJAyLhCRkCAAAiUQkEIuEJGgIAACJRCQUi4QkcAgAAIlEJBiLhCRgCAAAiUQkHIuEJHgIAACJRCQgi4QkfAgAAIlEJCQ="
 call {vg_rsa_public_precomputed_checked}
@@ -133,7 +133,7 @@ jne 27b
 28:
 .base64 "g+lA8w9/AfMPf0EQ8w9/QSDzD39BMDnh"
 jne 28b
-.base64 "uQAAAACNpCS0CAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
+.base64 "uQAAAACNpCS0CAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//iUwkBIlMJAiJTCQMiUwkEIlMJBSJTCQYiUwkHIlMJCCJTCQkiUwkKIlMJCyJTCQwiUwkNI1kJDxdww=="
 .p2align 6"#,
         vg_rsa_public_precomputed_checked = sym super::rsa::vg_rsa_public_precomputed_checked::vg_rsa_public_precomputed_checked,
         vg_rsa_pkcs1_encode = sym super::rsa::vg_rsa_pkcs1_encode::vg_rsa_pkcs1_encode,
@@ -171,11 +171,11 @@ jne 28b
 /// * `pre_len` must be `2 * ⌈n_len / 8⌉ + max(2, ⌈p_len / 8⌉) + max(2, ⌈q_len / 8⌉)`.
 /// * `pre` must hold what `vg_rsa_private_precompute` wrote for `n`, `p` and `q` (returning 1), and not have changed since.
 /// * `out` and `scratch` must not overlap each other, `n`, `e`, `digest`, `p`, `q`, `dp`, `dq`, `qinv` or `pre` (distinct Rust objects never do).
-/// * None of `out`, `n`, `e`, `digest`, `p`, `q`, `dp`, `dq`, `qinv`, `scratch` and `pre` may overlap the arguments on the stack, overlap the return address on the stack or the 4584 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `n`, `e`, `digest`, `p`, `q`, `dp`, `dq`, `qinv`, `scratch` and `pre` may overlap the arguments on the stack, overlap the return address on the stack or the 4696 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_pkcs1_sign_precomputed(out: *mut u8, out_len: usize, n: *const u8, n_len: usize, e: *const u8, e_len: usize, hash: u32, digest: *const u8, digest_len: usize, p: *const u8, p_len: usize, q: *const u8, q_len: usize, dp: *const u8, dp_len: usize, dq: *const u8, dq_len: usize, qinv: *const u8, qinv_len: usize, scratch: *mut u64, scratch_len: usize, pre: *const u64, pre_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "U1NWV42kJKD7///2BCQAieeDx2CLjCSABAAAi5QkjAQAAIu0JJAEAACLhCSUBAAA"
+        r#".base64 "VYnljWQklPYEJACLRCR0iUQkBItEJHiJRCQIi0QkfIlEJAyLhCSAAAAAiUQkEIuEJIQAAACJRCQUi4QkiAAAAIlEJBiLhCSMAAAAiUQkHIuEJJAAAACJRCQgi4QklAAAAIlEJCSLhCSYAAAAiUQkKIuEJJwAAACJRCQsi4QkoAAAAIlEJDCLhCSkAAAAiUQkNIuEJKgAAACJRCQ4i4QkrAAAAIlEJDyLhCSwAAAAiUQkQIuEJLQAAACJRCREi4QkuAAAAIlEJEiLhCS8AAAAiUQkTIuEJMAAAACJRCRQi4QkxAAAAIlEJFSLhCTIAAAAiUQkWIuEJMwAAACJRCRcU1NWV42kJKD7///2BCQAieeDx2CLjCSABAAAi5QkjAQAAIu0JJAEAACLhCSUBAAA"
 call {vg_rsa_pkcs1_encode}
 .base64 "g/gA"
 je 20f
@@ -197,7 +197,7 @@ jne 23b
 24:
 .base64 "g+lA8w9/AfMPf0EQ8w9/QSDzD39BMDnh"
 jne 24b
-.base64 "uQAAAACNpCQI/v//9gQkAPMPfwQk8w9/RCQQ8w9/RCQg8w9/RCQw8w9/RCRA8w9/RCRQ8w9/RCRg8w9/RCRw8w9/hCSAAAAA8w9/hCSQAAAA8w9/hCSgAAAA8w9/hCSwAAAA8w9/hCTAAAAA8w9/hCTQAAAA8w9/hCTgAAAA8w9/hCTwAAAA8w9/hCQAAQAA8w9/hCQQAQAA8w9/hCQgAQAA8w9/hCQwAQAA8w9/hCRAAQAA8w9/hCRQAQAA8w9/hCRgAQAA8w9/hCRwAQAA8w9/hCSAAQAA8w9/hCSQAQAA8w9/hCSgAQAA8w9/hCSwAQAA8w9/hCTAAQAA8w9/hCTQAQAA8w9/hCTgAQAAiYwk8AEAAImMJPQBAACNpCT4AQAAjaQk8A8AALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
+.base64 "uQAAAACNpCQI/v//9gQkAPMPfwQk8w9/RCQQ8w9/RCQg8w9/RCQw8w9/RCRA8w9/RCRQ8w9/RCRg8w9/RCRw8w9/hCSAAAAA8w9/hCSQAAAA8w9/hCSgAAAA8w9/hCSwAAAA8w9/hCTAAAAA8w9/hCTQAAAA8w9/hCTgAAAA8w9/hCTwAAAA8w9/hCQAAQAA8w9/hCQQAQAA8w9/hCQgAQAA8w9/hCQwAQAA8w9/hCRAAQAA8w9/hCRQAQAA8w9/hCRgAQAA8w9/hCRwAQAA8w9/hCSAAQAA8w9/hCSQAQAA8w9/hCSgAQAA8w9/hCSwAQAA8w9/hCTAAQAA8w9/hCTQAQAA8w9/hCTgAQAAiYwk8AEAAImMJPQBAACNpCT4AQAAjaQk8A8AALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/4lMJASJTCQIiUwkDIlMJBCJTCQUiUwkGIlMJByJTCQgiUwkJIlMJCiJTCQsiUwkMIlMJDSJTCQ4iUwkPIlMJECJTCREiUwkSIlMJEyJTCRQiUwkVIlMJFiJTCRcjWQkbF3D"
 .p2align 6"#,
         vg_rsa_pkcs1_encode = sym super::rsa::vg_rsa_pkcs1_encode::vg_rsa_pkcs1_encode,
         vg_rsa_private_checked_precomputed = sym super::rsa::vg_rsa_private_checked_precomputed::vg_rsa_private_checked_precomputed,

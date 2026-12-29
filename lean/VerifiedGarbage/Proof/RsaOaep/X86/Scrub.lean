@@ -1,5 +1,8 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
+public import VerifiedGarbage.Proof.RsaOaep.Local
+meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 public import VerifiedGarbage.Proof.Rsa.X86.ScrubOut
 public import VerifiedGarbage.Spec.RsaOaep.MdTables
 public import VerifiedGarbage.Proof.RsaOaep.X86.Inst
@@ -162,19 +165,27 @@ theorem decrypt_scrubbed (h : OK allVars) (c : CrtImpl) :
     VerifiedScrubbed target
       (Impl.RsaOaep.X86.Fn.decryptPrecomputed (Proof.HashTable.X86.fnsOf allVars)
         (Proof.RsaOaep.X86.Dec.privNameP c) (privCodeP c crtPBaseline))
-      (Proof.RsaOaep.X86.Dec.dspecP allVars) 32 :=
-  verifiedScrubbedAll (api := Spec.RsaOaep.decryptPrecomputedMdTablesApi)
-    { tables := [("hash", tables allVars), ("mgf1", tables allVars)]
-      code := Proof.RsaOaep.X86.Dec.decCodeP allVars c crtPBaseline
-      verified := Proof.RsaOaep.X86.decP_ok _ h c crtPBaseline
-      spSafe := Proof.RsaOaep.X86.Dec.code_spP c crtPBaseline }
-    (decryptOut _ _) (hs := decrypt_scrub c)
+      (Spec.RsaOaep.decryptPrecomputedMdTablesContract
+        (abi.withTables Spec.RsaOaep.decryptPrecomputedMdTablesSig [("hash", tables allVars), ("mgf1", tables allVars)])
+        (Proof.RsaOaep.X86.Dec.stackBytes + 128)) 32 :=
+  framedWipedOf (Proof.RsaOaep.decryptPrecomputedMdTables_local _) (sat_grow (.tables .plain _ _)
+      (let ⟨_, hw⟩ := h.mem; Proof.RsaOaep.X86.Dec.dec_satP hw h.2.1))
+    (hA := .tables (.plain _) _ rfl)
+    (hc := (Frameable.of_scrub (decrypt_scrub c) (Proof.RsaOaep.X86.Dec.code_spP c crtPBaseline)).scrubAll _)
+    (hN := rfl) <|
+    verifiedScrubbedAll (api := Spec.RsaOaep.decryptPrecomputedMdTablesApi)
+      { tables := [("hash", tables allVars), ("mgf1", tables allVars)]
+        code := Proof.RsaOaep.X86.Dec.decCodeP allVars c crtPBaseline
+        verified := Proof.RsaOaep.X86.decP_ok _ h c crtPBaseline
+        spSafe := Proof.RsaOaep.X86.Dec.code_spP c crtPBaseline }
+      (decryptOut _ _) (hs := decrypt_scrub c)
 
 /-- `vg_rsa_oaep_decrypt_precomputed`, with its cleanup, writes `esp` only by its frames. -/
 theorem decrypt_spSafe (c : CrtImpl) :
     (Impl.RsaOaep.X86.Fn.decryptPrecomputed (Proof.HashTable.X86.fnsOf allVars)
       (Proof.RsaOaep.X86.Dec.privNameP c) (privCodeP c crtPBaseline)).all (fun i => !isa.writesSp i) = true :=
-  scrubAll_spSafe (Proof.RsaOaep.X86.Dec.code_spP c crtPBaseline)
+  X86.Scrub.framedWiped_spSafe <|
+    scrubAll_spSafe (Proof.RsaOaep.X86.Dec.code_spP c crtPBaseline)
 
 /-! ## Encryption -/
 
@@ -185,12 +196,20 @@ theorem encrypt_scrubbed (h : OK allVars) :
     VerifiedScrubbed target
       (Impl.RsaOaep.X86.Fn.encryptPrecomputed (Proof.HashTable.X86.fnsOf allVars)
         Proof.RsaPkcs1Sig.X86.Ver.baseline.name Proof.RsaPkcs1Sig.X86.Ver.baseline.code)
-      (Proof.RsaOaep.X86.Enc.espec allVars) 32 :=
-  verifiedScrubbedAll (api := Spec.RsaOaep.encryptMdTablesApi) {
-      tables := [("hash", tables allVars), ("mgf1", tables allVars)]
-      code := Proof.RsaOaep.X86.Enc.encryptCode allVars Proof.RsaPkcs1Sig.X86.Ver.baseline
-      verified := enc_ok _ h
-      spSafe := Proof.RsaOaep.X86.Enc.code_sp (vs := allVars) Proof.RsaPkcs1Sig.X86.Ver.baseline }
-    (encryptOut _ _) (hs := sides.2)
+      (Spec.RsaOaep.encryptMdTablesContract
+        (abi.withTables Spec.RsaOaep.encryptMdTablesSig [("hash", tables allVars), ("mgf1", tables allVars)])
+        (Proof.RsaOaep.X86.Enc.stackBytes + 80)) 32 :=
+  framedWipedOf (Proof.RsaOaep.encryptMdTables_local _) (sat_grow (.tables .plain _ _)
+      (let ⟨_, hw⟩ := h.mem; Proof.RsaOaep.X86.Enc.encrypt_sat hw h.2.1))
+    (hA := .tables (.plain _) _ rfl)
+    (hc := (Frameable.of_scrub sides.2
+      (Proof.RsaOaep.X86.Enc.code_sp (vs := allVars) Proof.RsaPkcs1Sig.X86.Ver.baseline)).scrubAll _)
+    (hN := rfl) <|
+    verifiedScrubbedAll (api := Spec.RsaOaep.encryptMdTablesApi) {
+        tables := [("hash", tables allVars), ("mgf1", tables allVars)]
+        code := Proof.RsaOaep.X86.Enc.encryptCode allVars Proof.RsaPkcs1Sig.X86.Ver.baseline
+        verified := enc_ok _ h
+        spSafe := Proof.RsaOaep.X86.Enc.code_sp (vs := allVars) Proof.RsaPkcs1Sig.X86.Ver.baseline }
+      (encryptOut _ _) (hs := sides.2)
 
 end VG.Proof.RsaOaep.X86.Scrub

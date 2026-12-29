@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.StackRoom
 public import VerifiedGarbage.Proof.RsaPss.X86.SgPCall
 public import VerifiedGarbage.Proof.RsaPss.X86.SgSat
 public import VerifiedGarbage.Proof.Rsa.PreKey
@@ -77,13 +78,14 @@ theorem withTabsP_key (D : Nat) (vs : List MVar) (gs : List TVar) (w : MVar) (wg
 
 theorem sign_satP16 {vs : List MVar} {gs : List TVar} {w : MVar} {wg : TVar} (hw : w ∈ vs) (hwg : wg ∈ gs)
     (hD : w.h.D = 16) (hl : (Proof.MdHashTable.X86.names vs ++ Proof.HashTable.X86.names gs).length < 2 ^ 24) :
-    ∃ s, (sspecP vs gs).pre s := by
+    ∃ s, (sspecP vs gs).pre s ∧ VG.X86.Room 8192 s := by
   obtain hA : ∀ j < 26, (argAddr (satStateP 16) j).toNat + 4 ≤ 0x300000 := by decide
   obtain hhH := withTabs_heldH (satStateP 16) vs gs w wg
   obtain hhG := withTabs_held (satStateP 16) vs gs w wg
   obtain hH := Proof.MdHashTable.X86.hashAt_tableOf (by decide) (Proof.MdHashTable.X86.held_tableOf (by decide) hhH).2.2.2
   obtain hk := withTabsP_key 16 vs gs w wg
-  refine ⟨withTabs (satStateP 16) vs gs w wg, ?_⟩
+  refine ⟨withTabs (satStateP 16) vs gs w wg, ?_,
+    show VG.X86.Room 8192 (satStateP 16) by decide⟩
   obtain a0 : arg (withTabs (satStateP 16) vs gs w wg) 0 = 0x1000 := by rw [withTabs_arg _ vs gs w wg (hA 0 (by decide))]; decide
   obtain a1 : arg (withTabs (satStateP 16) vs gs w wg) 1 = 0x40 := by rw [withTabs_arg _ vs gs w wg (hA 1 (by decide))]; decide
   obtain a2 : arg (withTabs (satStateP 16) vs gs w wg) 2 = 0x2000 := by rw [withTabs_arg _ vs gs w wg (hA 2 (by decide))]; decide
@@ -137,13 +139,14 @@ theorem sign_satP16 {vs : List MVar} {gs : List TVar} {w : MVar} {wg : TVar} (hw
 
 theorem sign_satP20 {vs : List MVar} {gs : List TVar} {w : MVar} {wg : TVar} (hw : w ∈ vs) (hwg : wg ∈ gs)
     (hD : w.h.D = 20) (hl : (Proof.MdHashTable.X86.names vs ++ Proof.HashTable.X86.names gs).length < 2 ^ 24) :
-    ∃ s, (sspecP vs gs).pre s := by
+    ∃ s, (sspecP vs gs).pre s ∧ VG.X86.Room 8192 s := by
   obtain hA : ∀ j < 26, (argAddr (satStateP 20) j).toNat + 4 ≤ 0x300000 := by decide
   obtain hhH := withTabs_heldH (satStateP 20) vs gs w wg
   obtain hhG := withTabs_held (satStateP 20) vs gs w wg
   obtain hH := Proof.MdHashTable.X86.hashAt_tableOf (by decide) (Proof.MdHashTable.X86.held_tableOf (by decide) hhH).2.2.2
   obtain hk := withTabsP_key 20 vs gs w wg
-  refine ⟨withTabs (satStateP 20) vs gs w wg, ?_⟩
+  refine ⟨withTabs (satStateP 20) vs gs w wg, ?_,
+    show VG.X86.Room 8192 (satStateP 20) by decide⟩
   obtain a0 : arg (withTabs (satStateP 20) vs gs w wg) 0 = 0x1000 := by rw [withTabs_arg _ vs gs w wg (hA 0 (by decide))]; decide
   obtain a1 : arg (withTabs (satStateP 20) vs gs w wg) 1 = 0x40 := by rw [withTabs_arg _ vs gs w wg (hA 1 (by decide))]; decide
   obtain a2 : arg (withTabs (satStateP 20) vs gs w wg) 2 = 0x2000 := by rw [withTabs_arg _ vs gs w wg (hA 2 (by decide))]; decide
@@ -197,13 +200,14 @@ theorem sign_satP20 {vs : List MVar} {gs : List TVar} {w : MVar} {wg : TVar} (hw
 
 theorem sign_satP28 {vs : List MVar} {gs : List TVar} {w : MVar} {wg : TVar} (hw : w ∈ vs) (hwg : wg ∈ gs)
     (hD : w.h.D = 28) (hl : (Proof.MdHashTable.X86.names vs ++ Proof.HashTable.X86.names gs).length < 2 ^ 24) :
-    ∃ s, (sspecP vs gs).pre s := by
+    ∃ s, (sspecP vs gs).pre s ∧ VG.X86.Room 8192 s := by
   obtain hA : ∀ j < 26, (argAddr (satStateP 28) j).toNat + 4 ≤ 0x300000 := by decide
   obtain hhH := withTabs_heldH (satStateP 28) vs gs w wg
   obtain hhG := withTabs_held (satStateP 28) vs gs w wg
   obtain hH := Proof.MdHashTable.X86.hashAt_tableOf (by decide) (Proof.MdHashTable.X86.held_tableOf (by decide) hhH).2.2.2
   obtain hk := withTabsP_key 28 vs gs w wg
-  refine ⟨withTabs (satStateP 28) vs gs w wg, ?_⟩
+  refine ⟨withTabs (satStateP 28) vs gs w wg, ?_,
+    show VG.X86.Room 8192 (satStateP 28) by decide⟩
   obtain a0 : arg (withTabs (satStateP 28) vs gs w wg) 0 = 0x1000 := by rw [withTabs_arg _ vs gs w wg (hA 0 (by decide))]; decide
   obtain a1 : arg (withTabs (satStateP 28) vs gs w wg) 1 = 0x40 := by rw [withTabs_arg _ vs gs w wg (hA 1 (by decide))]; decide
   obtain a2 : arg (withTabs (satStateP 28) vs gs w wg) 2 = 0x2000 := by rw [withTabs_arg _ vs gs w wg (hA 2 (by decide))]; decide
@@ -257,13 +261,14 @@ theorem sign_satP28 {vs : List MVar} {gs : List TVar} {w : MVar} {wg : TVar} (hw
 
 theorem sign_satP32 {vs : List MVar} {gs : List TVar} {w : MVar} {wg : TVar} (hw : w ∈ vs) (hwg : wg ∈ gs)
     (hD : w.h.D = 32) (hl : (Proof.MdHashTable.X86.names vs ++ Proof.HashTable.X86.names gs).length < 2 ^ 24) :
-    ∃ s, (sspecP vs gs).pre s := by
+    ∃ s, (sspecP vs gs).pre s ∧ VG.X86.Room 8192 s := by
   obtain hA : ∀ j < 26, (argAddr (satStateP 32) j).toNat + 4 ≤ 0x300000 := by decide
   obtain hhH := withTabs_heldH (satStateP 32) vs gs w wg
   obtain hhG := withTabs_held (satStateP 32) vs gs w wg
   obtain hH := Proof.MdHashTable.X86.hashAt_tableOf (by decide) (Proof.MdHashTable.X86.held_tableOf (by decide) hhH).2.2.2
   obtain hk := withTabsP_key 32 vs gs w wg
-  refine ⟨withTabs (satStateP 32) vs gs w wg, ?_⟩
+  refine ⟨withTabs (satStateP 32) vs gs w wg, ?_,
+    show VG.X86.Room 8192 (satStateP 32) by decide⟩
   obtain a0 : arg (withTabs (satStateP 32) vs gs w wg) 0 = 0x1000 := by rw [withTabs_arg _ vs gs w wg (hA 0 (by decide))]; decide
   obtain a1 : arg (withTabs (satStateP 32) vs gs w wg) 1 = 0x40 := by rw [withTabs_arg _ vs gs w wg (hA 1 (by decide))]; decide
   obtain a2 : arg (withTabs (satStateP 32) vs gs w wg) 2 = 0x2000 := by rw [withTabs_arg _ vs gs w wg (hA 2 (by decide))]; decide
@@ -317,13 +322,14 @@ theorem sign_satP32 {vs : List MVar} {gs : List TVar} {w : MVar} {wg : TVar} (hw
 
 theorem sign_satP48 {vs : List MVar} {gs : List TVar} {w : MVar} {wg : TVar} (hw : w ∈ vs) (hwg : wg ∈ gs)
     (hD : w.h.D = 48) (hl : (Proof.MdHashTable.X86.names vs ++ Proof.HashTable.X86.names gs).length < 2 ^ 24) :
-    ∃ s, (sspecP vs gs).pre s := by
+    ∃ s, (sspecP vs gs).pre s ∧ VG.X86.Room 8192 s := by
   obtain hA : ∀ j < 26, (argAddr (satStateP 48) j).toNat + 4 ≤ 0x300000 := by decide
   obtain hhH := withTabs_heldH (satStateP 48) vs gs w wg
   obtain hhG := withTabs_held (satStateP 48) vs gs w wg
   obtain hH := Proof.MdHashTable.X86.hashAt_tableOf (by decide) (Proof.MdHashTable.X86.held_tableOf (by decide) hhH).2.2.2
   obtain hk := withTabsP_key 48 vs gs w wg
-  refine ⟨withTabs (satStateP 48) vs gs w wg, ?_⟩
+  refine ⟨withTabs (satStateP 48) vs gs w wg, ?_,
+    show VG.X86.Room 8192 (satStateP 48) by decide⟩
   obtain a0 : arg (withTabs (satStateP 48) vs gs w wg) 0 = 0x1000 := by rw [withTabs_arg _ vs gs w wg (hA 0 (by decide))]; decide
   obtain a1 : arg (withTabs (satStateP 48) vs gs w wg) 1 = 0x40 := by rw [withTabs_arg _ vs gs w wg (hA 1 (by decide))]; decide
   obtain a2 : arg (withTabs (satStateP 48) vs gs w wg) 2 = 0x2000 := by rw [withTabs_arg _ vs gs w wg (hA 2 (by decide))]; decide
@@ -377,13 +383,14 @@ theorem sign_satP48 {vs : List MVar} {gs : List TVar} {w : MVar} {wg : TVar} (hw
 
 theorem sign_satP64 {vs : List MVar} {gs : List TVar} {w : MVar} {wg : TVar} (hw : w ∈ vs) (hwg : wg ∈ gs)
     (hD : w.h.D = 64) (hl : (Proof.MdHashTable.X86.names vs ++ Proof.HashTable.X86.names gs).length < 2 ^ 24) :
-    ∃ s, (sspecP vs gs).pre s := by
+    ∃ s, (sspecP vs gs).pre s ∧ VG.X86.Room 8192 s := by
   obtain hA : ∀ j < 26, (argAddr (satStateP 64) j).toNat + 4 ≤ 0x300000 := by decide
   obtain hhH := withTabs_heldH (satStateP 64) vs gs w wg
   obtain hhG := withTabs_held (satStateP 64) vs gs w wg
   obtain hH := Proof.MdHashTable.X86.hashAt_tableOf (by decide) (Proof.MdHashTable.X86.held_tableOf (by decide) hhH).2.2.2
   obtain hk := withTabsP_key 64 vs gs w wg
-  refine ⟨withTabs (satStateP 64) vs gs w wg, ?_⟩
+  refine ⟨withTabs (satStateP 64) vs gs w wg, ?_,
+    show VG.X86.Room 8192 (satStateP 64) by decide⟩
   obtain a0 : arg (withTabs (satStateP 64) vs gs w wg) 0 = 0x1000 := by rw [withTabs_arg _ vs gs w wg (hA 0 (by decide))]; decide
   obtain a1 : arg (withTabs (satStateP 64) vs gs w wg) 1 = 0x40 := by rw [withTabs_arg _ vs gs w wg (hA 1 (by decide))]; decide
   obtain a2 : arg (withTabs (satStateP 64) vs gs w wg) 2 = 0x2000 := by rw [withTabs_arg _ vs gs w wg (hA 2 (by decide))]; decide
@@ -438,7 +445,7 @@ theorem sign_satP64 {vs : List MVar} {gs : List TVar} {w : MVar} {wg : TVar} (hw
 theorem sign_satP {vs : List MVar} {gs : List TVar} {w : MVar} {wg : TVar} (hw : w ∈ vs) (hwg : wg ∈ gs)
     (hs : Proof.MdHashTable.X86.Shape w)
     (hl : (Proof.MdHashTable.X86.names vs ++ Proof.HashTable.X86.names gs).length < 2 ^ 24) :
-    ∃ s, (sspecP vs gs).pre s := by
+    ∃ s, (sspecP vs gs).pre s ∧ VG.X86.Room 8192 s := by
   obtain hDm := D_mem hs
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hDm
   rcases hDm with e | e | e | e | e | e

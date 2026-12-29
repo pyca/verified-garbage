@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.StackRoom
 public import VerifiedGarbage.Proof.RsaOaep.X86.Dec.Verified
 public import VerifiedGarbage.Proof.RsaOaep.X86.Dec.PSat
 public import VerifiedGarbage.Proof.RsaOaep.X86.Dec.PVerified
@@ -1727,12 +1728,13 @@ def satState (D : Nat) : State where
   wr := [⟨0x1000, 64⟩, ⟨0x10000, 2080 * 8⟩, ⟨0x20004, 72⟩]
 
 theorem encrypt_sat {vs : List TVar} {w : TVar} (hw : w ∈ vs) (hl : (names vs).length < 2 ^ 24) :
-    ∃ s, (spec (tables vs)).pre s := by
+    ∃ s, (spec (tables vs)).pre s ∧ VG.X86.Room 8192 s := by
   obtain hha : ∀ s : State, Spec.MdHashTable.hashAt 32 (withTable s vs w).mem ((0x300000 : BitVec 32).setWidth 64) =
       some w.g.G := fun s => hashAt_tableOf (by decide) (held_tableOf (by decide) (withTable_held s vs w)).2.1
   obtain hl' : w.g.G.len ∈ Impl.RsaOaep.X86.lens := w.g.glen ▸ w.g.lens
   generalize hDd : w.g.G.len = D at hl'
-  refine ⟨withTable (satState D) vs w, ?_⟩
+  refine ⟨withTable (satState D) vs w, ?_,
+    (show ∀ D ∈ Impl.RsaOaep.X86.lens, VG.X86.Room 8192 (satState D) by decide) D hl'⟩
   obtain hA : ∀ D ∈ Impl.RsaOaep.X86.lens, ∀ j < 18, (argAddr (satState D) j).toNat + 4 ≤ 0x300000 := by decide
   obtain a0 := (show ∀ D ∈ Impl.RsaOaep.X86.lens, arg (satState D) 0 = 0x1000 by decide) D hl'
   obtain a1 := (show ∀ D ∈ Impl.RsaOaep.X86.lens, arg (satState D) 1 = 64 by decide) D hl'
@@ -1830,11 +1832,11 @@ private-key operation of `c` and `w`, given `pre`. -/
 theorem decP_ok (vs : List TVar) (hok : OK vs) (c : Proof.Rsa.X86.PrivChecked.CrtImpl)
     (w : Proof.Rsa.X86.PrivChecked.CrtPImpl) :
     Verified target (Dec.decCodeP vs c w) (Dec.dspecP vs) :=
-  Dec.decP_verified hok.1 (let ⟨_, hw⟩ := hok.mem; Dec.dec_satP hw hok.2.1) c w
+  Dec.decP_verified hok.1 (let ⟨_, hw⟩ := hok.mem; (Dec.dec_satP hw hok.2.1).imp fun _ h => h.1) c w
 
 /-- `vg_rsa_oaep_encrypt_precomputed`, with the tables of `vs`. -/
 theorem enc_ok (vs : List TVar) (hok : OK vs) :
     Verified target (Enc.encryptCode vs RsaPkcs1Sig.X86.Ver.baseline) (Enc.espec vs) :=
-  Enc.encrypt_verified hok.1 (let ⟨_, hw⟩ := hok.mem; Enc.encrypt_sat hw hok.2.1) _
+  Enc.encrypt_verified hok.1 (let ⟨_, hw⟩ := hok.mem; (Enc.encrypt_sat hw hok.2.1).imp fun _ h => h.1) _
 
 end VG.Proof.RsaOaep.X86

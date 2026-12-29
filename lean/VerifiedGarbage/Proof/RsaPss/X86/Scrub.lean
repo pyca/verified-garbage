@@ -1,5 +1,8 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
+public import VerifiedGarbage.Proof.RsaPss.Local
+meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 public import VerifiedGarbage.Spec.RsaPss.MdTable
 public import VerifiedGarbage.Proof.RsaPss.X86.Inst
 public import VerifiedGarbage.Proof.Variants.Sha1.X86
@@ -151,19 +154,28 @@ theorem sign_scrubbed (h : Proof.RsaPss.X86.Sg.OK allMVars allVars) (c : CrtImpl
     VerifiedScrubbed target
       (Impl.RsaPss.X86.Fn.signPrecomputed (Proof.MdHashTable.X86.fnsOf allMVars) (Proof.HashTable.X86.fnsOf allVars)
         (Proof.RsaPss.X86.Sg.privNameP c) (privCodeP c crtPBaseline))
-      (Proof.RsaPss.X86.Sg.sspecP allMVars allVars) 32 :=
-  verifiedScrubbedAll (api := Spec.RsaPss.signPrecomputedMdTableApi)
-    { tables := [("hash", Proof.MdHashTable.X86.tables allMVars), ("mgf1", Proof.HashTable.X86.tables allVars)]
-      code := Proof.RsaPss.X86.Sg.signCodeP allMVars allVars c crtPBaseline
-      verified := Proof.RsaPss.X86.signP_ok _ _ h c crtPBaseline
-      spSafe := Proof.RsaPss.X86.Sg.code_spP h c crtPBaseline }
-    (signOut _ _ _) (hs := sign_scrub c)
+      (Spec.RsaPss.signPrecomputedMdTableContract
+        (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig [("hash", Proof.MdHashTable.X86.tables allMVars),
+          ("mgf1", Proof.HashTable.X86.tables allVars)])
+        (Proof.RsaPss.X86.Sg.stackBytes + 112)) 32 :=
+  framedWipedOf (Proof.RsaPss.signPrecomputedMdTable_local _) (sat_grow (.tables .plain _ _)
+      (let ⟨_, hw, _, hwg, hs⟩ := Proof.RsaPss.X86.ok_sat h; Proof.RsaPss.X86.Sg.sign_satP hw hwg hs h.2.2.2.2.2))
+    (hA := .tables (.plain _) _ rfl)
+    (hc := (Frameable.of_scrub (sign_scrub c) (Proof.RsaPss.X86.Sg.code_spP h c crtPBaseline)).scrubAll _)
+    (hN := rfl) <|
+    verifiedScrubbedAll (api := Spec.RsaPss.signPrecomputedMdTableApi)
+      { tables := [("hash", Proof.MdHashTable.X86.tables allMVars), ("mgf1", Proof.HashTable.X86.tables allVars)]
+        code := Proof.RsaPss.X86.Sg.signCodeP allMVars allVars c crtPBaseline
+        verified := Proof.RsaPss.X86.signP_ok _ _ h c crtPBaseline
+        spSafe := Proof.RsaPss.X86.Sg.code_spP h c crtPBaseline }
+      (signOut _ _ _) (hs := sign_scrub c)
 
 /-- `vg_rsa_pss_sign_precomputed`, with its cleanup, writes `esp` only by its frames. -/
 theorem sign_spSafe (h : Proof.RsaPss.X86.Sg.OK allMVars allVars) (c : CrtImpl) :
     (Impl.RsaPss.X86.Fn.signPrecomputed (Proof.MdHashTable.X86.fnsOf allMVars) (Proof.HashTable.X86.fnsOf allVars)
       (Proof.RsaPss.X86.Sg.privNameP c) (privCodeP c crtPBaseline)).all (fun i => !isa.writesSp i) = true :=
-  scrubAll_spSafe (Proof.RsaPss.X86.Sg.code_spP h c crtPBaseline)
+  X86.Scrub.framedWiped_spSafe <|
+    scrubAll_spSafe (Proof.RsaPss.X86.Sg.code_spP h c crtPBaseline)
 
 /-! ## The verification, with its cleanup -/
 
@@ -174,12 +186,21 @@ theorem verify_scrubbed (h : Proof.RsaPss.X86.Sg.OK allMVars allVars) :
     VerifiedScrubbed target
       (Impl.RsaPss.X86.Fn.verifyPrecomputed (Proof.MdHashTable.X86.fnsOf allMVars) (Proof.HashTable.X86.fnsOf allVars)
         Proof.RsaPkcs1Sig.X86.Ver.baseline.name Proof.RsaPkcs1Sig.X86.Ver.baseline.code)
-      (Proof.RsaPss.X86.Vf.vspec allMVars allVars) 32 :=
-  verifiedScrubbedAll (api := Spec.RsaPss.verifyPrecomputedMdTableApi) {
-      tables := [("hash", Proof.MdHashTable.X86.tables allMVars), ("mgf1", Proof.HashTable.X86.tables allVars)]
-      code := Proof.RsaPss.X86.Vf.verifyCode allMVars allVars Proof.RsaPkcs1Sig.X86.Ver.baseline
-      verified := verify_ok _ _ h Proof.RsaPkcs1Sig.X86.Ver.baseline
-      spSafe := Proof.RsaPss.X86.Vf.code_sp h Proof.RsaPkcs1Sig.X86.Ver.baseline }
-    (verifyOut _ _ _) (hs := sides.2)
+      (Spec.RsaPss.verifyPrecomputedMdTableContract
+        (abi.withTables Spec.RsaPss.verifyPrecomputedMdTableSig [("hash", Proof.MdHashTable.X86.tables allMVars),
+          ("mgf1", Proof.HashTable.X86.tables allVars)])
+        (Proof.RsaPss.X86.Vf.stackBytes + 80)) 32 :=
+  framedWipedOf (Proof.RsaPss.verifyPrecomputedMdTable_local _) (sat_grow (.tables .plain _ _)
+      (let ⟨_, hw, _, hwg, hs⟩ := Proof.RsaPss.X86.ok_sat h; Proof.RsaPss.X86.Vf.verify_sat hw hwg hs h.2.2.2.2.2))
+    (hA := .tables (.plain _) _ rfl)
+    (hc := (Frameable.of_scrub sides.2
+      (Proof.RsaPss.X86.Vf.code_sp h Proof.RsaPkcs1Sig.X86.Ver.baseline)).scrubAll _)
+    (hN := rfl) <|
+    verifiedScrubbedAll (api := Spec.RsaPss.verifyPrecomputedMdTableApi) {
+        tables := [("hash", Proof.MdHashTable.X86.tables allMVars), ("mgf1", Proof.HashTable.X86.tables allVars)]
+        code := Proof.RsaPss.X86.Vf.verifyCode allMVars allVars Proof.RsaPkcs1Sig.X86.Ver.baseline
+        verified := verify_ok _ _ h Proof.RsaPkcs1Sig.X86.Ver.baseline
+        spSafe := Proof.RsaPss.X86.Vf.code_sp h Proof.RsaPkcs1Sig.X86.Ver.baseline }
+      (verifyOut _ _ _) (hs := sides.2)
 
 end VG.Proof.RsaPss.X86.Scrub

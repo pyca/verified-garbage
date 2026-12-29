@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.StackRoom
 public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 meta import VerifiedGarbage.Proof.Framework.X86.KeepFp
 public import VerifiedGarbage.Proof.RsaKeyGen.KeySearchPublic
@@ -2498,8 +2499,8 @@ theorem sat_table : Abi.constsHeld satState.mem (fun name => (satState.syms name
     ite_eq_right_of_eq_false _ _ (eq_false (far 0x6010 (by decide))),
     ite_eq_right_of_eq_false _ _ (eq_false (far 0x6012 (by decide)))]
 
-theorem satisfiable : ∃ s, contract.pre s := by
-  refine ⟨satState, ?_⟩
+theorem satisfiable : ∃ s, contract.pre s ∧ Room 8192 s := by
+  refine ⟨satState, ?_, by decide⟩
   sig_pre [contract, Proof.RsaKeyGen.keySearchAskedContract, Spec.RsaKeyGen.keySearchSig, abi,
     argSlots, argVal, argBytes, Abi.withConsts, VG.Impl.RsaKeyGen.TrialTable32.consts, stackBelow]
   simp only [sat_arguments 0 (by decide), sat_arguments 1 (by decide), sat_arguments 2 (by decide),
@@ -2519,6 +2520,7 @@ theorem satisfiable : ∃ s, contract.pre s := by
 /-! ## The controller -/
 
 theorem gen_verified (v : RoundImpl) : Verified target (genCode v) contract :=
-  ⟨correct (srchOf v) keyImpl, constantTime (srchOf v) keyImpl, satisfiable⟩
+  ⟨correct (srchOf v) keyImpl, constantTime (srchOf v) keyImpl,
+    satisfiable.imp fun _ h => h.1⟩
 
 end VG.Proof.RsaKeyGen.X86.Generate

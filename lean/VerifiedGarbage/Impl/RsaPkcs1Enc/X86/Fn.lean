@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.X86
 public import VerifiedGarbage.Impl.RsaPkcs1Enc.X86.Random
 public import VerifiedGarbage.Impl.Scrub.X86
 
@@ -17,9 +18,12 @@ namespace VG.Impl.RsaPkcs1Enc.X86.Fn
 
 open VG.X86
 
+/-- `encryptRandom` without its frame record. -/
+def encryptRandomBody (encName : String) (enc : Prog isa) : Prog isa :=
+  Impl.Scrub.X86.scrubAll 32 2296 (Random.code encName enc)
+
 /-- `vg_rsa_pkcs1_encrypt_random`, calling the encryption `enc` by its name
 `encName`, as emitted. -/
-def encryptRandom (encName : String) (enc : Prog isa) : Prog isa :=
-  Impl.Scrub.X86.scrubAll 32 2296 (Random.code encName enc)
+def encryptRandom (encName : String) (enc : Prog isa) : Prog isa := Impl.Frame.X86.framedWiped 15 (encryptRandomBody encName enc)
 
 end VG.Impl.RsaPkcs1Enc.X86.Fn

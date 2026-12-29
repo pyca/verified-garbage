@@ -1,5 +1,8 @@
 module
 
+public import VerifiedGarbage.Proof.Rsa.Local
+public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
+meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 import VerifiedGarbage.Proof.Framework.X86.KeepFp
 meta import VerifiedGarbage.Proof.Framework.X86.KeepFp
 
@@ -2540,12 +2543,14 @@ theorem recoverPrimesDetOut (stack : Nat) :
 
 /-- `vg_rsa_recover_primes_det`, with its cleanup, returns without secret residue. -/
 theorem recoverPrimesDet_scrubbed :
-    VerifiedScrubbed target Impl.Rsa.X86.Fn.recoverPrimesDet (Spec.Rsa.recoverPrimesDetContract abi 96) 32 :=
-  verifiedScrubbedAll (api := Spec.Rsa.recoverPrimesDetApi) {
-    code := Impl.Rsa.X86.RecoverDetRt.code
-    verified := Proof.Rsa.X86.Recover.verifiedD
-    spSafe := Proof.Rsa.X86.RtShape.recoverDet_spSafe }
-    (recoverPrimesDetOut _)
+    VerifiedScrubbed target Impl.Rsa.X86.Fn.recoverPrimesDet (Spec.Rsa.recoverPrimesDetContract abi (96 + 64)) 32 :=
+  framedWipedOf (Proof.Rsa.recoverPrimesDet_local _) (by x86_frame_sat [0, 64, 0, 64, 0, 64, 0, 1, 0, 1, 0, 1056] using
+      ⟨⟨by decide, by decide⟩, by decide, by decide, by decide, by decide, by decide, by decide, by decide⟩) <|
+    verifiedScrubbedAll (api := Spec.Rsa.recoverPrimesDetApi) {
+      code := Impl.Rsa.X86.RecoverDetRt.code
+      verified := Proof.Rsa.X86.Recover.verifiedD
+      spSafe := Proof.Rsa.X86.RtShape.recoverDet_spSafe }
+      (recoverPrimesDetOut _)
 
 /-- `vg_rsa_check_key`'s postcondition reads only its result. -/
 theorem checkKeyOut (stack : Nat) :
@@ -2562,38 +2567,48 @@ theorem checkKeyOut (stack : Nat) :
 
 /-- `vg_rsa_check_key`, with its cleanup, returns without secret residue. -/
 theorem checkKey_scrubbed :
-    VerifiedScrubbed target Impl.Rsa.X86.Fn.checkKey (Proof.Rsa.X86.KeyCheck.contract true) 32 :=
-  verifiedScrubbedAll (api := Spec.Rsa.checkKeyApi) {
-    code := Impl.Rsa.X86.KeyCheckRt.code true
-    verified := Proof.Rsa.X86.KeyCheck.verified true
-    spSafe := Proof.Rsa.X86.RtShape.check_spSafe true }
-    (checkKeyOut 24)
+    VerifiedScrubbed target Impl.Rsa.X86.Fn.checkKey (Spec.Rsa.checkKeyContract abi (24 + 80)) 32 :=
+  framedWipedOf (Proof.Rsa.checkKey_local _) (by x86_frame_sat [0, 64, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1056] using
+      ⟨⟨by decide, by decide⟩, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide⟩)
+    (hN := rfl) <|
+    verifiedScrubbedAll (api := Spec.Rsa.checkKeyApi) {
+      code := Impl.Rsa.X86.KeyCheckRt.code true
+      verified := Proof.Rsa.X86.KeyCheck.verified true
+      spSafe := Proof.Rsa.X86.RtShape.check_spSafe true }
+      (checkKeyOut 24)
 
 /-- `vg_rsa_crt_values`, with its cleanup, returns without secret residue. -/
 theorem crtValues_scrubbed :
-    VerifiedScrubbed target Impl.Rsa.X86.Fn.crtValues (Spec.Rsa.crtValuesContract abi 52) 32 :=
-  verifiedScrubbedAll (api := Spec.Rsa.crtValuesApi)
-    { code := Impl.Rsa.X86.CrtValuesRt.code
-      verified := Proof.Rsa.X86.CrtValues.verified
-      spSafe := Proof.Rsa.X86.RtShape.crtValues_spSafe }
-    (crtValuesOut _)
+    VerifiedScrubbed target Impl.Rsa.X86.Fn.crtValues (Spec.Rsa.crtValuesContract abi (52 + 80)) 32 :=
+  framedWipedOf (Proof.Rsa.crtValues_local _) (by x86_frame_sat [0, 1, 0, 1, 0, 1, 0, 64, 0, 1, 0, 1, 0, 1, 0, 1056] using
+      ⟨⟨by decide, by decide⟩, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide⟩) <|
+    verifiedScrubbedAll (api := Spec.Rsa.crtValuesApi)
+      { code := Impl.Rsa.X86.CrtValuesRt.code
+        verified := Proof.Rsa.X86.CrtValues.verified
+        spSafe := Proof.Rsa.X86.RtShape.crtValues_spSafe }
+      (crtValuesOut _)
 
 /-- `vg_rsa_public_precompute`, with its cleanup, returns without secret residue. -/
 theorem publicPrecompute_scrubbed :
-    VerifiedScrubbed target Impl.Rsa.X86.Fn.publicPrecompute (Spec.Rsa.publicPrecomputeContract abi 96) 32 :=
-  verifiedScrubbedAll (api := Spec.Rsa.publicPrecomputeApi)
-    { code := Impl.Bignum.X86.PrecomputeFn.code
-      verified := Proof.Bignum.X86.precompute_verified }
-    (publicPrecomputeOut _)
+    VerifiedScrubbed target Impl.Rsa.X86.Fn.publicPrecompute (Spec.Rsa.publicPrecomputeContract abi (96 + 32)) 32 :=
+  framedWipedOf (Proof.Rsa.publicPrecompute_local _) (by x86_frame_sat [0, 16, 0, 64, 0, 112] using
+      ⟨⟨by decide, by decide⟩, by decide, by decide⟩) <|
+    verifiedScrubbedAll (api := Spec.Rsa.publicPrecomputeApi)
+      { code := Impl.Bignum.X86.PrecomputeFn.code
+        verified := Proof.Bignum.X86.precompute_verified }
+      (publicPrecomputeOut _)
 
 /-- `vg_rsa_private_precompute`, with its cleanup, returns without secret residue. -/
 theorem privatePrecompute_scrubbed :
     VerifiedScrubbed target Impl.Rsa.X86.Fn.privatePrecompute
-      (Spec.Rsa.privatePrecomputeContract abi Proof.Bignum.X86.PrivPre.stackBytes) 32 :=
-  verifiedScrubbedAll (api := Spec.Rsa.privatePrecomputeApi)
-    { code := Proof.Bignum.X86.PrivPre.ppCode
-      verified := Proof.Bignum.X86.PrivPre.pp_verified
-      spSafe := Proof.Bignum.X86.PrivPre.pp_spSafe }
-    (privatePrecomputeOut _)
+      (Spec.Rsa.privatePrecomputeContract abi (Proof.Bignum.X86.PrivPre.stackBytes + 48)) 32 :=
+  framedWipedOf (Proof.Rsa.privatePrecompute_local _) (by x86_frame_sat [0, 20, 0, 64, 0, 1, 0, 1, 0, 1056] using
+      ⟨⟨by decide, by decide⟩, by decide, by decide, by decide, by decide, by decide, by decide⟩)
+    (hN := rfl) <|
+    verifiedScrubbedAll (api := Spec.Rsa.privatePrecomputeApi)
+      { code := Proof.Bignum.X86.PrivPre.ppCode
+        verified := Proof.Bignum.X86.PrivPre.pp_verified
+        spSafe := Proof.Bignum.X86.PrivPre.pp_spSafe }
+      (privatePrecomputeOut _)
 
 end VG.Proof.Rsa.X86.Scrub

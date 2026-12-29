@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.X86
 public import VerifiedGarbage.Impl.RsaOaep.X86
 public import VerifiedGarbage.Impl.Scrub.X86
 
@@ -17,16 +18,22 @@ namespace VG.Impl.RsaOaep.X86.Fn
 
 open VG.X86
 
+/-- `encryptPrecomputed` without its frame record. -/
+def encryptPrecomputedBody (f : Impl.RsaOaep.X86.Fns) (pubN : String) (pubC : Prog isa) : Prog isa :=
+  Impl.Scrub.X86.scrubAll 32 260 (Impl.RsaOaep.X86.encryptPrecomputed f pubN pubC)
+
 /-- `vg_rsa_oaep_encrypt_precomputed`, with the hash functions `f` of its
 tables and calling the public-key operation `pubC` by its name `pubN`, as
 emitted. -/
-def encryptPrecomputed (f : Impl.RsaOaep.X86.Fns) (pubN : String) (pubC : Prog isa) : Prog isa :=
-  Impl.Scrub.X86.scrubAll 32 260 (Impl.RsaOaep.X86.encryptPrecomputed f pubN pubC)
+def encryptPrecomputed (f : Impl.RsaOaep.X86.Fns) (pubN : String) (pubC : Prog isa) : Prog isa := Impl.Frame.X86.framedWiped 18 (encryptPrecomputedBody f pubN pubC)
+
+/-- `decryptPrecomputed` without its frame record. -/
+def decryptPrecomputedBody (f : Impl.RsaOaep.X86.Fns) (privN : String) (priv : Prog isa) : Prog isa :=
+  Impl.Scrub.X86.scrubAll 32 3608 (Impl.RsaOaep.X86.decrypt f privN priv Impl.RsaOaep.X86.privArgsP)
 
 /-- `vg_rsa_oaep_decrypt_precomputed`, with the hash functions `f` of its
 tables and calling the private-key operation `priv` by its name `privN`, as
 emitted. -/
-def decryptPrecomputed (f : Impl.RsaOaep.X86.Fns) (privN : String) (priv : Prog isa) : Prog isa :=
-  Impl.Scrub.X86.scrubAll 32 3608 (Impl.RsaOaep.X86.decrypt f privN priv Impl.RsaOaep.X86.privArgsP)
+def decryptPrecomputed (f : Impl.RsaOaep.X86.Fns) (privN : String) (priv : Prog isa) : Prog isa := Impl.Frame.X86.framedWiped 27 (decryptPrecomputedBody f privN priv)
 
 end VG.Impl.RsaOaep.X86.Fn

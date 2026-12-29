@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.StackRoom
 public import VerifiedGarbage.Proof.RsaPss.X86.SgSat
 public import VerifiedGarbage.Proof.RsaPss.X86.SgPSat
 public import VerifiedGarbage.Proof.RsaPss.X86.SgPVerified
@@ -1785,12 +1786,13 @@ def satState (D : Nat) : State where
 
 theorem verify_sat16 {vs : List MVar} {gs : List TVar} {w : MVar} {wg : TVar} (hw : w ∈ vs) (hwg : wg ∈ gs)
     (hD : w.h.D = 16) (hl : (Proof.MdHashTable.X86.names vs ++ Proof.HashTable.X86.names gs).length < 2 ^ 24) :
-    ∃ s, (vspec vs gs).pre s := by
+    ∃ s, (vspec vs gs).pre s ∧ VG.X86.Room 8192 s := by
   obtain hA : ∀ j < 16, (argAddr (satState 16) j).toNat + 4 ≤ 0x300000 := by decide
   obtain hhH := withTabs_heldH (satState 16) vs gs w wg
   obtain hhG := withTabs_held (satState 16) vs gs w wg
   obtain hH := Proof.MdHashTable.X86.hashAt_tableOf (by decide) (Proof.MdHashTable.X86.held_tableOf (by decide) hhH).2.2.2
-  refine ⟨withTabs (satState 16) vs gs w wg, ?_⟩
+  refine ⟨withTabs (satState 16) vs gs w wg, ?_,
+    show VG.X86.Room 8192 (satState 16) by decide⟩
   obtain a0 : arg (withTabs (satState 16) vs gs w wg) 0 = 0x2000 := by rw [withTabs_arg _ vs gs w wg (hA 0 (by decide))]; decide
   obtain a1 : arg (withTabs (satState 16) vs gs w wg) 1 = 0x40 := by rw [withTabs_arg _ vs gs w wg (hA 1 (by decide))]; decide
   obtain a2 : arg (withTabs (satState 16) vs gs w wg) 2 = 0x2100 := by rw [withTabs_arg _ vs gs w wg (hA 2 (by decide))]; decide
@@ -1834,12 +1836,13 @@ theorem verify_sat16 {vs : List MVar} {gs : List TVar} {w : MVar} {wg : TVar} (h
 
 theorem verify_sat20 {vs : List MVar} {gs : List TVar} {w : MVar} {wg : TVar} (hw : w ∈ vs) (hwg : wg ∈ gs)
     (hD : w.h.D = 20) (hl : (Proof.MdHashTable.X86.names vs ++ Proof.HashTable.X86.names gs).length < 2 ^ 24) :
-    ∃ s, (vspec vs gs).pre s := by
+    ∃ s, (vspec vs gs).pre s ∧ VG.X86.Room 8192 s := by
   obtain hA : ∀ j < 16, (argAddr (satState 20) j).toNat + 4 ≤ 0x300000 := by decide
   obtain hhH := withTabs_heldH (satState 20) vs gs w wg
   obtain hhG := withTabs_held (satState 20) vs gs w wg
   obtain hH := Proof.MdHashTable.X86.hashAt_tableOf (by decide) (Proof.MdHashTable.X86.held_tableOf (by decide) hhH).2.2.2
-  refine ⟨withTabs (satState 20) vs gs w wg, ?_⟩
+  refine ⟨withTabs (satState 20) vs gs w wg, ?_,
+    show VG.X86.Room 8192 (satState 20) by decide⟩
   obtain a0 : arg (withTabs (satState 20) vs gs w wg) 0 = 0x2000 := by rw [withTabs_arg _ vs gs w wg (hA 0 (by decide))]; decide
   obtain a1 : arg (withTabs (satState 20) vs gs w wg) 1 = 0x40 := by rw [withTabs_arg _ vs gs w wg (hA 1 (by decide))]; decide
   obtain a2 : arg (withTabs (satState 20) vs gs w wg) 2 = 0x2100 := by rw [withTabs_arg _ vs gs w wg (hA 2 (by decide))]; decide
@@ -1883,12 +1886,13 @@ theorem verify_sat20 {vs : List MVar} {gs : List TVar} {w : MVar} {wg : TVar} (h
 
 theorem verify_sat28 {vs : List MVar} {gs : List TVar} {w : MVar} {wg : TVar} (hw : w ∈ vs) (hwg : wg ∈ gs)
     (hD : w.h.D = 28) (hl : (Proof.MdHashTable.X86.names vs ++ Proof.HashTable.X86.names gs).length < 2 ^ 24) :
-    ∃ s, (vspec vs gs).pre s := by
+    ∃ s, (vspec vs gs).pre s ∧ VG.X86.Room 8192 s := by
   obtain hA : ∀ j < 16, (argAddr (satState 28) j).toNat + 4 ≤ 0x300000 := by decide
   obtain hhH := withTabs_heldH (satState 28) vs gs w wg
   obtain hhG := withTabs_held (satState 28) vs gs w wg
   obtain hH := Proof.MdHashTable.X86.hashAt_tableOf (by decide) (Proof.MdHashTable.X86.held_tableOf (by decide) hhH).2.2.2
-  refine ⟨withTabs (satState 28) vs gs w wg, ?_⟩
+  refine ⟨withTabs (satState 28) vs gs w wg, ?_,
+    show VG.X86.Room 8192 (satState 28) by decide⟩
   obtain a0 : arg (withTabs (satState 28) vs gs w wg) 0 = 0x2000 := by rw [withTabs_arg _ vs gs w wg (hA 0 (by decide))]; decide
   obtain a1 : arg (withTabs (satState 28) vs gs w wg) 1 = 0x40 := by rw [withTabs_arg _ vs gs w wg (hA 1 (by decide))]; decide
   obtain a2 : arg (withTabs (satState 28) vs gs w wg) 2 = 0x2100 := by rw [withTabs_arg _ vs gs w wg (hA 2 (by decide))]; decide
@@ -1932,12 +1936,13 @@ theorem verify_sat28 {vs : List MVar} {gs : List TVar} {w : MVar} {wg : TVar} (h
 
 theorem verify_sat32 {vs : List MVar} {gs : List TVar} {w : MVar} {wg : TVar} (hw : w ∈ vs) (hwg : wg ∈ gs)
     (hD : w.h.D = 32) (hl : (Proof.MdHashTable.X86.names vs ++ Proof.HashTable.X86.names gs).length < 2 ^ 24) :
-    ∃ s, (vspec vs gs).pre s := by
+    ∃ s, (vspec vs gs).pre s ∧ VG.X86.Room 8192 s := by
   obtain hA : ∀ j < 16, (argAddr (satState 32) j).toNat + 4 ≤ 0x300000 := by decide
   obtain hhH := withTabs_heldH (satState 32) vs gs w wg
   obtain hhG := withTabs_held (satState 32) vs gs w wg
   obtain hH := Proof.MdHashTable.X86.hashAt_tableOf (by decide) (Proof.MdHashTable.X86.held_tableOf (by decide) hhH).2.2.2
-  refine ⟨withTabs (satState 32) vs gs w wg, ?_⟩
+  refine ⟨withTabs (satState 32) vs gs w wg, ?_,
+    show VG.X86.Room 8192 (satState 32) by decide⟩
   obtain a0 : arg (withTabs (satState 32) vs gs w wg) 0 = 0x2000 := by rw [withTabs_arg _ vs gs w wg (hA 0 (by decide))]; decide
   obtain a1 : arg (withTabs (satState 32) vs gs w wg) 1 = 0x40 := by rw [withTabs_arg _ vs gs w wg (hA 1 (by decide))]; decide
   obtain a2 : arg (withTabs (satState 32) vs gs w wg) 2 = 0x2100 := by rw [withTabs_arg _ vs gs w wg (hA 2 (by decide))]; decide
@@ -1981,12 +1986,13 @@ theorem verify_sat32 {vs : List MVar} {gs : List TVar} {w : MVar} {wg : TVar} (h
 
 theorem verify_sat48 {vs : List MVar} {gs : List TVar} {w : MVar} {wg : TVar} (hw : w ∈ vs) (hwg : wg ∈ gs)
     (hD : w.h.D = 48) (hl : (Proof.MdHashTable.X86.names vs ++ Proof.HashTable.X86.names gs).length < 2 ^ 24) :
-    ∃ s, (vspec vs gs).pre s := by
+    ∃ s, (vspec vs gs).pre s ∧ VG.X86.Room 8192 s := by
   obtain hA : ∀ j < 16, (argAddr (satState 48) j).toNat + 4 ≤ 0x300000 := by decide
   obtain hhH := withTabs_heldH (satState 48) vs gs w wg
   obtain hhG := withTabs_held (satState 48) vs gs w wg
   obtain hH := Proof.MdHashTable.X86.hashAt_tableOf (by decide) (Proof.MdHashTable.X86.held_tableOf (by decide) hhH).2.2.2
-  refine ⟨withTabs (satState 48) vs gs w wg, ?_⟩
+  refine ⟨withTabs (satState 48) vs gs w wg, ?_,
+    show VG.X86.Room 8192 (satState 48) by decide⟩
   obtain a0 : arg (withTabs (satState 48) vs gs w wg) 0 = 0x2000 := by rw [withTabs_arg _ vs gs w wg (hA 0 (by decide))]; decide
   obtain a1 : arg (withTabs (satState 48) vs gs w wg) 1 = 0x40 := by rw [withTabs_arg _ vs gs w wg (hA 1 (by decide))]; decide
   obtain a2 : arg (withTabs (satState 48) vs gs w wg) 2 = 0x2100 := by rw [withTabs_arg _ vs gs w wg (hA 2 (by decide))]; decide
@@ -2030,12 +2036,13 @@ theorem verify_sat48 {vs : List MVar} {gs : List TVar} {w : MVar} {wg : TVar} (h
 
 theorem verify_sat64 {vs : List MVar} {gs : List TVar} {w : MVar} {wg : TVar} (hw : w ∈ vs) (hwg : wg ∈ gs)
     (hD : w.h.D = 64) (hl : (Proof.MdHashTable.X86.names vs ++ Proof.HashTable.X86.names gs).length < 2 ^ 24) :
-    ∃ s, (vspec vs gs).pre s := by
+    ∃ s, (vspec vs gs).pre s ∧ VG.X86.Room 8192 s := by
   obtain hA : ∀ j < 16, (argAddr (satState 64) j).toNat + 4 ≤ 0x300000 := by decide
   obtain hhH := withTabs_heldH (satState 64) vs gs w wg
   obtain hhG := withTabs_held (satState 64) vs gs w wg
   obtain hH := Proof.MdHashTable.X86.hashAt_tableOf (by decide) (Proof.MdHashTable.X86.held_tableOf (by decide) hhH).2.2.2
-  refine ⟨withTabs (satState 64) vs gs w wg, ?_⟩
+  refine ⟨withTabs (satState 64) vs gs w wg, ?_,
+    show VG.X86.Room 8192 (satState 64) by decide⟩
   obtain a0 : arg (withTabs (satState 64) vs gs w wg) 0 = 0x2000 := by rw [withTabs_arg _ vs gs w wg (hA 0 (by decide))]; decide
   obtain a1 : arg (withTabs (satState 64) vs gs w wg) 1 = 0x40 := by rw [withTabs_arg _ vs gs w wg (hA 1 (by decide))]; decide
   obtain a2 : arg (withTabs (satState 64) vs gs w wg) 2 = 0x2100 := by rw [withTabs_arg _ vs gs w wg (hA 2 (by decide))]; decide
@@ -2080,7 +2087,7 @@ theorem verify_sat64 {vs : List MVar} {gs : List TVar} {w : MVar} {wg : TVar} (h
 theorem verify_sat {vs : List MVar} {gs : List TVar} {w : MVar} {wg : TVar} (hw : w ∈ vs) (hwg : wg ∈ gs)
     (hs : Proof.MdHashTable.X86.Shape w)
     (hl : (Proof.MdHashTable.X86.names vs ++ Proof.HashTable.X86.names gs).length < 2 ^ 24) :
-    ∃ s, (vspec vs gs).pre s := by
+    ∃ s, (vspec vs gs).pre s ∧ VG.X86.Room 8192 s := by
   obtain hDm := D_mem hs
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hDm
   rcases hDm with e | e | e | e | e | e
@@ -2125,12 +2132,12 @@ private-key operation of `c` and `w`, given `pre`. -/
 theorem signP_ok (vs : List MVar) (gs : List TVar) (hok : Sg.OK vs gs) (c : Proof.Rsa.X86.PrivChecked.CrtImpl)
     (w : Proof.Rsa.X86.PrivChecked.CrtPImpl) :
     Verified target (Sg.signCodeP vs gs c w) (Sg.sspecP vs gs) :=
-  Sg.signP_verified hok (let ⟨_, hw, _, hwg, hs⟩ := ok_sat hok; Sg.sign_satP hw hwg hs hok.2.2.2.2.2) c w
+  Sg.signP_verified hok (let ⟨_, hw, _, hwg, hs⟩ := ok_sat hok; (Sg.sign_satP hw hwg hs hok.2.2.2.2.2).imp fun _ h => h.1) c w
 
 /-- `vg_rsa_pss_verify_precomputed`, with the tables of `vs` and `gs` and the
 public-key operation of `c`. -/
 theorem verify_ok (vs : List MVar) (gs : List TVar) (hok : Sg.OK vs gs) (c : RsaPkcs1Sig.X86.Ver.PublicImpl) :
     Verified target (Vf.verifyCode vs gs c) (Vf.vspec vs gs) :=
-  Vf.verify_verified hok (let ⟨_, hw, _, hwg, hs⟩ := ok_sat hok; Vf.verify_sat hw hwg hs hok.2.2.2.2.2) c
+  Vf.verify_verified hok (let ⟨_, hw, _, hwg, hs⟩ := ok_sat hok; (Vf.verify_sat hw hwg hs hok.2.2.2.2.2).imp fun _ h => h.1) c
 
 end VG.Proof.RsaPss.X86

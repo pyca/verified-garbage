@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.StackRoom
 public import VerifiedGarbage.Proof.RsaPkcs1Enc.Contract
 public import VerifiedGarbage.Impl.RsaPkcs1Enc.X86.Front
 public import VerifiedGarbage.Proof.RsaPkcs1Enc.X86.DecP.Verified
@@ -1269,7 +1270,7 @@ theorem code_ct {name : String} {c : Prog isa} (hv : Verified target c specP) (h
   rintro a b ⟨_, _, ⟨rfl, rfl⟩, rfl, rfl⟩
   exact ⟨_, _, entered_stateF h₁, by rw [hfp, h23, h24]; exact entered_stateF h₂⟩
 
-theorem satisfiableF : ∃ s, specF.pre s := by
+theorem satisfiableF : ∃ s, specF.pre s ∧ VG.X86.Room 8192 s := by
   have a3 : arg preState 3 = 0x2000 := by decide
   have p3 : BitVec.setWidth 64 (arg preState 3) = 0x2000 := by rw [a3]; decide
   have a11 : arg preState 11 = 0x4200 := by decide
@@ -1288,7 +1289,7 @@ theorem satisfiableF : ∃ s, specF.pre s := by
   have l24 : (arg preState 24).toNat = 24 := by rw [a24]; decide
   have e : argAddr preState 0 = 0x20004 := by decide
   have esp : preState.gpr .esp = 0x20000 := rfl
-  refine ⟨preState, ?_⟩
+  refine ⟨preState, ?_, by decide⟩
   sig_pre [Spec.RsaPkcs1Enc.decryptPrecomputedContract, Spec.RsaPkcs1Enc.decryptPrecomputedSig,
     abi, argSlots, argVal, argBytes, stackBelow, e, esp,
     stackF, frameBytes, Spec.Rsa.lenValid, Spec.Rsa.scratchWords, Spec.Rsa.privatePrecomputedWords]
@@ -1308,6 +1309,6 @@ stack. -/
 theorem front_verified {name : String} {c : Prog isa} (hv : Verified target c specP) (hns : NoSp c)
     (hfp : noFp c = true) (hst : stackUse c ≤ 3568) : Verified target (Impl.RsaPkcs1Enc.X86.Front.code name c) specF :=
   ⟨fun _ h => let ⟨t, s', he, hq⟩ := code_ok hv hns hfp hst h; ⟨t, s', he, hq.1, hq.2⟩, code_ct hv hns hst,
-    satisfiableF⟩
+    satisfiableF.imp fun _ h => h.1⟩
 
 end VG.Proof.RsaPkcs1Enc.X86.Front

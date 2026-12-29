@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.X86
 public import VerifiedGarbage.Impl.Rsa.X86.RecoverDetRt
 public import VerifiedGarbage.Impl.Rsa.X86.KeyCheckRt
 public import VerifiedGarbage.Impl.Rsa.X86.CrtValuesRt
@@ -21,23 +22,38 @@ namespace VG.Impl.Rsa.X86.Fn
 
 open VG.X86
 
+/-- `recoverPrimesDet` without its frame record. -/
+def recoverPrimesDetBody : Prog isa := Impl.Scrub.X86.scrubAll 32 96 RecoverDetRt.code
+
 /-- `vg_rsa_recover_primes_det`, as emitted. -/
-def recoverPrimesDet : Prog isa := Impl.Scrub.X86.scrubAll 32 96 RecoverDetRt.code
+def recoverPrimesDet : Prog isa := Impl.Frame.X86.framedWiped 12 recoverPrimesDetBody
+
+/-- `checkKey` without its frame record. -/
+def checkKeyBody : Prog isa := Impl.Scrub.X86.scrubAll 32 24 (KeyCheckRt.code true)
 
 /-- `vg_rsa_check_key`, as emitted. -/
-def checkKey : Prog isa := Impl.Scrub.X86.scrubAll 32 24 (KeyCheckRt.code true)
+def checkKey : Prog isa := Impl.Frame.X86.framedWiped 18 checkKeyBody
+
+/-- `crtValues` without its frame record. -/
+def crtValuesBody : Prog isa := Impl.Scrub.X86.scrubAll 32 52 CrtValuesRt.code
 
 /-- `vg_rsa_crt_values`, as emitted. -/
-def crtValues : Prog isa := Impl.Scrub.X86.scrubAll 32 52 CrtValuesRt.code
+def crtValues : Prog isa := Impl.Frame.X86.framedWiped 16 crtValuesBody
+
+/-- `publicPrecompute` without its frame record. -/
+def publicPrecomputeBody : Prog isa := Impl.Scrub.X86.scrubAll 32 96 Impl.Bignum.X86.PrecomputeFn.code
 
 /-- `vg_rsa_public_precompute`, as emitted. -/
-def publicPrecompute : Prog isa := Impl.Scrub.X86.scrubAll 32 96 Impl.Bignum.X86.PrecomputeFn.code
+def publicPrecompute : Prog isa := Impl.Frame.X86.framedWiped 6 publicPrecomputeBody
 
-/-- `vg_rsa_private_precompute`, calling `vg_rsa_public_precompute`'s code as
-the internal `vg_rsa_public_precompute_core`, as emitted. -/
-def privatePrecompute : Prog isa :=
+/-- `privatePrecompute` without its frame record. -/
+def privatePrecomputeBody : Prog isa :=
   Impl.Scrub.X86.scrubAll 32 196
     (Impl.Bignum.X86.PrivPre.code "vg_rsa_public_precompute_core" Impl.Bignum.X86.PrecomputeFn.code
       "vg_rsa_private_precompute_primes" Impl.Bignum.X86.PrivPre.primes)
+
+/-- `vg_rsa_private_precompute`, calling `vg_rsa_public_precompute`'s code as
+the internal `vg_rsa_public_precompute_core`, as emitted. -/
+def privatePrecompute : Prog isa := Impl.Frame.X86.framedWiped 10 privatePrecomputeBody
 
 end VG.Impl.Rsa.X86.Fn

@@ -26,11 +26,11 @@
 /// * `scratch_len` must be at least `16 * n_len + 32`.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `p`, `q` and `scratch` must not overlap each other, `n`, `e` or `d` (distinct Rust objects never do).
-/// * None of `p`, `q`, `n`, `e`, `d` and `scratch` may overlap the arguments on the stack, overlap the return address on the stack or the 96 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `p`, `q`, `n`, `e`, `d` and `scratch` may overlap the arguments on the stack, overlap the return address on the stack or the 160 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_recover_primes_det(p: *mut u8, p_len: usize, q: *mut u8, q_len: usize, n: *const u8, n_len: usize, e: *const u8, e_len: usize, d: *const u8, d_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "i0QkLIkYiXAIiXgMiceLdCQUi0wkGA+2BonzAcuD6wEPthOJw4PrAcHrH4PiAYPyAQnTicqD6kDByhgBwoHqgAAAAMHqHwnTg/sA"
+        r#".base64 "VYnljWQkxPYEJACLRCREiUQkBItEJEiJRCQIi0QkTIlEJAyLRCRQiUQkEItEJFSJRCQUi0QkWIlEJBiLRCRciUQkHItEJGCJRCQgi0QkZIlEJCSLRCRoiUQkKItEJGyJRCQsi0QkcIlEJDCLRCQsiRiJcAiJeAyJx4t0JBSLTCQYD7YGifMBy4PrAQ+2E4nDg+sBwesfg+IBg/IBCdOJyoPqQMHKGAHCgeqAAAAAweofCdOD+wA="
 je 20f
 .base64 "i3QkBItMJAi4AAAAAA=="
 22:
@@ -1393,7 +1393,7 @@ jne 2423b
 jne 2424b
 .base64 "i4eEAAAA"
 21:
-.base64 "ix+LdwiLfwxmD+/AjWQkoPYEJADzD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQPMPf0QkUI1kJGC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
+.base64 "ix+LdwiLfwxmD+/AjWQkoPYEJADzD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQPMPf0QkUI1kJGC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/+JTCQEiUwkCIlMJAyJTCQQiUwkFIlMJBiJTCQciUwkIIlMJCSJTCQoiUwkLIlMJDCNZCQ8XcM="
 .p2align 6"#,
         vg_rsa_chain_sbb_s = sym super::rsa::vg_rsa_chain_sbb_s::vg_rsa_chain_sbb_s,
         vg_rsa_chain_adc_i = sym super::rsa::vg_rsa_chain_adc_i::vg_rsa_chain_adc_i,
@@ -1427,11 +1427,11 @@ jne 2424b
 /// * `scratch_len` must be at least `16 * n_len + 32`.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `scratch` must not overlap `n`, `e`, `d`, `p`, `q`, `dp`, `dq` or `qinv` (distinct Rust objects never do).
-/// * None of `n`, `e`, `d`, `p`, `q`, `dp`, `dq`, `qinv` and `scratch` may overlap the arguments on the stack, overlap the return address on the stack or the 24 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `n`, `e`, `d`, `p`, `q`, `dp`, `dq`, `qinv` and `scratch` may overlap the arguments on the stack, overlap the return address on the stack or the 104 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_check_key(n: *const u8, n_len: usize, e: *const u8, e_len: usize, d: *const u8, d_len: usize, p: *const u8, p_len: usize, q: *const u8, q_len: usize, dp: *const u8, dp_len: usize, dq: *const u8, dq_len: usize, qinv: *const u8, qinv_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "i0QkRIkYiXAIiXgMiceLdCQEi0wkCA+2BonzAcuD6wEPthOJw4PrAcHrH4PiAYPyAQnTicqD6kDByhgBwoHqgAAAAMHqHwnTg/sA"
+        r#".base64 "VYnljWQktPYEJACLRCRUiUQkBItEJFiJRCQIi0QkXIlEJAyLRCRgiUQkEItEJGSJRCQUi0QkaIlEJBiLRCRsiUQkHItEJHCJRCQgi0QkdIlEJCSLRCR4iUQkKItEJHyJRCQsi4QkgAAAAIlEJDCLhCSEAAAAiUQkNIuEJIgAAACJRCQ4i4QkjAAAAIlEJDyLhCSQAAAAiUQkQIuEJJQAAACJRCREi4QkmAAAAIlEJEiLRCREiRiJcAiJeAyJx4t0JASLTCQID7YGifMBy4PrAQ+2E4nDg+sBwesfg+IBg/IBCdOJyoPqQMHKGAHCgeqAAAAAweofCdOD+wA="
 je 20f
 .base64 "uAAAAAA="
 jmp 21f
@@ -2097,7 +2097,7 @@ jmp 29f
 .base64 "uAAAAAA="
 29:
 21:
-.base64 "ix+LdwiLfwxmD+/AuQAAAACNZCTo9gQkAPMPfwQkiUwkEIlMJBSNZCQYugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
+.base64 "ix+LdwiLfwxmD+/AuQAAAACNZCTo9gQkAPMPfwQkiUwkEIlMJBSNZCQYugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//iUwkBIlMJAiJTCQMiUwkEIlMJBSJTCQYiUwkHIlMJCCJTCQkiUwkKIlMJCyJTCQwiUwkNIlMJDiJTCQ8iUwkQIlMJESJTCRIjWQkTF3D"
 .p2align 6"#,
         vg_rsa_chain_sbb_s = sym super::rsa::vg_rsa_chain_sbb_s::vg_rsa_chain_sbb_s,
         vg_rsa_check_key_div = sym super::rsa::vg_rsa_check_key_div::vg_rsa_check_key_div,
@@ -2131,11 +2131,11 @@ jmp 29f
 /// * `scratch_len` must be at least `16 * n_len + 32`.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `dp`, `dq`, `qinv` and `scratch` must not overlap each other, `n`, `p`, `q` or `d` (distinct Rust objects never do).
-/// * None of `dp`, `dq`, `qinv`, `n`, `p`, `q`, `d` and `scratch` may overlap the arguments on the stack, overlap the return address on the stack or the 52 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `dp`, `dq`, `qinv`, `n`, `p`, `q`, `d` and `scratch` may overlap the arguments on the stack, overlap the return address on the stack or the 132 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_crt_values(dp: *mut u8, dp_len: usize, dq: *mut u8, dq_len: usize, qinv: *mut u8, qinv_len: usize, n: *const u8, n_len: usize, p: *const u8, p_len: usize, q: *const u8, q_len: usize, d: *const u8, d_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "i0QkPIkYiXAIiXgMiceLdCQci0wkIA+2BonzAcuD6wEPthOJw4PrAcHrH4PiAYPyAQnTicqD6kDByhgBwoHqgAAAAMHqHwnTg/sA"
+        r#".base64 "VYnljWQktPYEJACLRCRUiUQkBItEJFiJRCQIi0QkXIlEJAyLRCRgiUQkEItEJGSJRCQUi0QkaIlEJBiLRCRsiUQkHItEJHCJRCQgi0QkdIlEJCSLRCR4iUQkKItEJHyJRCQsi4QkgAAAAIlEJDCLhCSEAAAAiUQkNIuEJIgAAACJRCQ4i4QkjAAAAIlEJDyLhCSQAAAAiUQkQItEJDyJGIlwCIl4DInHi3QkHItMJCAPtgaJ8wHLg+sBD7YTicOD6wHB6x+D4gGD8gEJ04nKg+pAwcoYAcKB6oAAAADB6h8J04P7AA=="
 je 20f
 .base64 "i3QkBItMJAi4AAAAAA=="
 22:
@@ -2943,7 +2943,7 @@ jne 2251b
 jne 2252b
 .base64 "i4eEAAAA"
 21:
-.base64 "ix+LdwiLfwxmD+/AuQAAAACNZCTM9gQkAPMPfwQk8w9/RCQQ8w9/RCQgiUwkMI1kJDS6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
+.base64 "ix+LdwiLfwxmD+/AuQAAAACNZCTM9gQkAPMPfwQk8w9/RCQQ8w9/RCQgiUwkMI1kJDS6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/+JTCQEiUwkCIlMJAyJTCQQiUwkFIlMJBiJTCQciUwkIIlMJCSJTCQoiUwkLIlMJDCJTCQ0iUwkOIlMJDyJTCRAjWQkTF3D"
 .p2align 6"#,
         vg_rsa_chain_sbb_s = sym super::rsa::vg_rsa_chain_sbb_s::vg_rsa_chain_sbb_s,
         vg_rsa_keygen_inverse = sym super::rsa_keygen::vg_rsa_keygen_inverse::vg_rsa_keygen_inverse,
@@ -2969,11 +2969,11 @@ jne 2252b
 /// * `scratch_len` must be at least `8 * ⌈n_len / 8⌉ + 48`.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `pre` and `scratch` must not overlap each other or `n` (distinct Rust objects never do).
-/// * None of `pre`, `n` and `scratch` may overlap the arguments on the stack, overlap the return address on the stack or the 96 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `pre`, `n` and `scratch` may overlap the arguments on the stack, overlap the return address on the stack or the 128 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_public_precompute(pre: *mut u64, pre_len: usize, n: *const u8, n_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "i0QkFIkYiXAIiXgMiceLdCQMi0wkEA+2BonzAcuD6wEPthOJw4PrAcHrH4PiAYPyAQnTicqD6kDByhgBwoHqgAAAAMHqHwnTg/sA"
+        r#".base64 "VYnljWQk5PYEJACLRCQkiUQkBItEJCiJRCQIi0QkLIlEJAyLRCQwiUQkEItEJDSJRCQUi0QkOIlEJBiLRCQUiRiJcAiJeAyJx4t0JAyLTCQQD7YGifMBy4PrAQ+2E4nDg+sBwesfg+IBg/IBCdOJyoPqQMHKGAHCgeqAAAAAweofCdOD+wA="
 je 20f
 .base64 "i3QkBItMJAgByQHJAcm4AAAAAA=="
 22:
@@ -3051,7 +3051,7 @@ jne 218b
 jne 219b
 .base64 "uAEAAAA="
 21:
-.base64 "ix+LdwiLfwxmD+/AjWQkoPYEJADzD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQPMPf0QkUI1kJGC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
+.base64 "ix+LdwiLfwxmD+/AjWQkoPYEJADzD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQPMPf0QkUI1kJGC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/+JTCQEiUwkCIlMJAyJTCQQiUwkFIlMJBiNZCQcXcM="
 .p2align 6"#,
         vg_rsa_mont_mul_at = sym super::rsa::vg_rsa_mont_mul_at::vg_rsa_mont_mul_at,
     )
@@ -3079,11 +3079,11 @@ jne 219b
 /// * `scratch_len` must be at least `16 * n_len + 32`.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `pre` and `scratch` must not overlap each other, `n`, `p` or `q` (distinct Rust objects never do).
-/// * None of `pre`, `n`, `p`, `q` and `scratch` may overlap the arguments on the stack, overlap the return address on the stack or the 196 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `pre`, `n`, `p`, `q` and `scratch` may overlap the arguments on the stack, overlap the return address on the stack or the 244 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_private_precompute(pre: *mut u64, pre_len: usize, n: *const u8, n_len: usize, p: *const u8, p_len: usize, q: *const u8, q_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "jWQkoPYEJACLRCRkiQQki0QkcIPAB8HoAwHAiUQkBItEJGyJRCQIi0QkcIlEJAyLhCSEAAAAiUQkEIuEJIgAAACJRCQU"
+        r#".base64 "VYnljWQk1PYEJACLRCQ0iUQkBItEJDiJRCQIi0QkPIlEJAyLRCRAiUQkEItEJESJRCQUi0QkSIlEJBiLRCRMiUQkHItEJFCJRCQgi0QkVIlEJCSLRCRYiUQkKI1kJKD2BCQAi0QkZIkEJItEJHCDwAfB6AMBwIlEJASLRCRsiUQkCItEJHCJRCQMi4QkhAAAAIlEJBCLhCSIAAAAiUQkFA=="
 call {vg_rsa_public_precompute_core}
 .base64 "iUQkUItEJGSJBCSLRCRwiUQkBItEJGyJRCQIi0QkcIlEJAyLRCRwiUQkFItEJHSJRCQYi0QkeIlEJByLRCR8iUQkIIuEJIAAAACJRCQki0QkdIlEJCiLRCR4iUQkLItEJHyJRCQwi4QkgAAAAIlEJDSLRCR0iUQkOItEJHiJRCQ8i4QkhAAAAIlEJECLhCSIAAAAiUQkRItEJHCDwAfB6AMBwAHAAcADRCRkiUQkEA=="
 call {vg_rsa_private_precompute_primes}
@@ -3099,7 +3099,7 @@ jne 21b
 22:
 .base64 "D7YCI0QkVIgCg8IBg+kBg/kA"
 jne 22b
-.base64 "i0QkUI1kJGBmD+/AuQAAAACNpCQ8////9gQkAPMPfwQk8w9/RCQQ8w9/RCQg8w9/RCQw8w9/RCRA8w9/RCRQ8w9/RCRg8w9/RCRw8w9/hCSAAAAA8w9/hCSQAAAA8w9/hCSgAAAA8w9/hCSwAAAAiYwkwAAAAI2kJMQAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
+.base64 "i0QkUI1kJGBmD+/AuQAAAACNpCQ8////9gQkAPMPfwQk8w9/RCQQ8w9/RCQg8w9/RCQw8w9/RCRA8w9/RCRQ8w9/RCRg8w9/RCRw8w9/hCSAAAAA8w9/hCSQAAAA8w9/hCSgAAAA8w9/hCSwAAAAiYwkwAAAAI2kJMQAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/+JTCQEiUwkCIlMJAyJTCQQiUwkFIlMJBiJTCQciUwkIIlMJCSJTCQojWQkLF3D"
 .p2align 6"#,
         vg_rsa_public_precompute_core = sym super::rsa::vg_rsa_public_precompute_core::vg_rsa_public_precompute_core,
         vg_rsa_private_precompute_primes = sym super::rsa::vg_rsa_private_precompute_primes::vg_rsa_private_precompute_primes,

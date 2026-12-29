@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.X86
 public import VerifiedGarbage.Impl.RsaOaep.X86
 public import VerifiedGarbage.Impl.Scrub.X86
 
@@ -112,11 +113,14 @@ namespace VG.Impl.RsaPkcs1Enc.X86.Fn
 
 open VG.X86
 
+/-- `decryptPrecomputed` without its frame record. -/
+def decryptPrecomputedBody (name : String) (callee : Prog isa) : Prog isa :=
+  Impl.Scrub.X86.scrubAll 32 3732 (Front.code name callee)
+
 /-- `Spec.RsaPkcs1Enc.decryptPrecomputedApi`'s function as emitted,
 calling `vg_rsa_pkcs1_decrypt_precomputed_body`'s code `callee` by `name`, then
 its cleanup: the 3732 bytes of stack its push (16), its frame (144), its
 call (4) and the callee (3568) use zeroed. -/
-def decryptPrecomputed (name : String) (callee : Prog isa) : Prog isa :=
-  Impl.Scrub.X86.scrubAll 32 3732 (Front.code name callee)
+def decryptPrecomputed (name : String) (callee : Prog isa) : Prog isa := Impl.Frame.X86.framedWiped 25 (decryptPrecomputedBody name callee)
 
 end VG.Impl.RsaPkcs1Enc.X86.Fn

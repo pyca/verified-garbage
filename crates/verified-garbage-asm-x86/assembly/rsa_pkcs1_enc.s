@@ -5,6 +5,40 @@
 // gives.
 
 vg_rsa_pkcs1_encrypt_random:
+	push ebp
+	mov ebp, esp
+	lea esp, [esp-76]
+	test byte ptr [esp], 0
+	mov eax, DWORD PTR [esp+84]
+	mov DWORD PTR [esp+4], eax
+	mov eax, DWORD PTR [esp+88]
+	mov DWORD PTR [esp+8], eax
+	mov eax, DWORD PTR [esp+92]
+	mov DWORD PTR [esp+12], eax
+	mov eax, DWORD PTR [esp+96]
+	mov DWORD PTR [esp+16], eax
+	mov eax, DWORD PTR [esp+100]
+	mov DWORD PTR [esp+20], eax
+	mov eax, DWORD PTR [esp+104]
+	mov DWORD PTR [esp+24], eax
+	mov eax, DWORD PTR [esp+108]
+	mov DWORD PTR [esp+28], eax
+	mov eax, DWORD PTR [esp+112]
+	mov DWORD PTR [esp+32], eax
+	mov eax, DWORD PTR [esp+116]
+	mov DWORD PTR [esp+36], eax
+	mov eax, DWORD PTR [esp+120]
+	mov DWORD PTR [esp+40], eax
+	mov eax, DWORD PTR [esp+124]
+	mov DWORD PTR [esp+44], eax
+	mov eax, DWORD PTR [esp+128]
+	mov DWORD PTR [esp+48], eax
+	mov eax, DWORD PTR [esp+132]
+	mov DWORD PTR [esp+52], eax
+	mov eax, DWORD PTR [esp+136]
+	mov DWORD PTR [esp+56], eax
+	mov eax, DWORD PTR [esp+140]
+	mov DWORD PTR [esp+60], eax
 	push ebx
 	push ebx
 	push esi
@@ -196,10 +230,81 @@ vg_rsa_pkcs1_encrypt_random:
 	pxor xmm5, xmm5
 	pxor xmm6, xmm6
 	pxor xmm7, xmm7
+	mov DWORD PTR [esp+4], ecx
+	mov DWORD PTR [esp+8], ecx
+	mov DWORD PTR [esp+12], ecx
+	mov DWORD PTR [esp+16], ecx
+	mov DWORD PTR [esp+20], ecx
+	mov DWORD PTR [esp+24], ecx
+	mov DWORD PTR [esp+28], ecx
+	mov DWORD PTR [esp+32], ecx
+	mov DWORD PTR [esp+36], ecx
+	mov DWORD PTR [esp+40], ecx
+	mov DWORD PTR [esp+44], ecx
+	mov DWORD PTR [esp+48], ecx
+	mov DWORD PTR [esp+52], ecx
+	mov DWORD PTR [esp+56], ecx
+	mov DWORD PTR [esp+60], ecx
+	lea esp, [esp+76]
+	pop ebp
 	ret
 	.p2align 6
 
 vg_rsa_pkcs1_decrypt_precomputed_sha256_shani:
+	push ebp
+	mov ebp, esp
+	lea esp, [esp-108]
+	test byte ptr [esp], 0
+	mov eax, DWORD PTR [esp+116]
+	mov DWORD PTR [esp+4], eax
+	mov eax, DWORD PTR [esp+120]
+	mov DWORD PTR [esp+8], eax
+	mov eax, DWORD PTR [esp+124]
+	mov DWORD PTR [esp+12], eax
+	mov eax, DWORD PTR [esp+128]
+	mov DWORD PTR [esp+16], eax
+	mov eax, DWORD PTR [esp+132]
+	mov DWORD PTR [esp+20], eax
+	mov eax, DWORD PTR [esp+136]
+	mov DWORD PTR [esp+24], eax
+	mov eax, DWORD PTR [esp+140]
+	mov DWORD PTR [esp+28], eax
+	mov eax, DWORD PTR [esp+144]
+	mov DWORD PTR [esp+32], eax
+	mov eax, DWORD PTR [esp+148]
+	mov DWORD PTR [esp+36], eax
+	mov eax, DWORD PTR [esp+152]
+	mov DWORD PTR [esp+40], eax
+	mov eax, DWORD PTR [esp+156]
+	mov DWORD PTR [esp+44], eax
+	mov eax, DWORD PTR [esp+160]
+	mov DWORD PTR [esp+48], eax
+	mov eax, DWORD PTR [esp+164]
+	mov DWORD PTR [esp+52], eax
+	mov eax, DWORD PTR [esp+168]
+	mov DWORD PTR [esp+56], eax
+	mov eax, DWORD PTR [esp+172]
+	mov DWORD PTR [esp+60], eax
+	mov eax, DWORD PTR [esp+176]
+	mov DWORD PTR [esp+64], eax
+	mov eax, DWORD PTR [esp+180]
+	mov DWORD PTR [esp+68], eax
+	mov eax, DWORD PTR [esp+184]
+	mov DWORD PTR [esp+72], eax
+	mov eax, DWORD PTR [esp+188]
+	mov DWORD PTR [esp+76], eax
+	mov eax, DWORD PTR [esp+192]
+	mov DWORD PTR [esp+80], eax
+	mov eax, DWORD PTR [esp+196]
+	mov DWORD PTR [esp+84], eax
+	mov eax, DWORD PTR [esp+200]
+	mov DWORD PTR [esp+88], eax
+	mov eax, DWORD PTR [esp+204]
+	mov DWORD PTR [esp+92], eax
+	mov eax, DWORD PTR [esp+208]
+	mov DWORD PTR [esp+96], eax
+	mov eax, DWORD PTR [esp+212]
+	mov DWORD PTR [esp+100], eax
 	push ebx
 	push ebx
 	push esi
@@ -365,10 +470,91 @@ vg_rsa_pkcs1_decrypt_precomputed_sha256_shani:
 	pxor xmm5, xmm5
 	pxor xmm6, xmm6
 	pxor xmm7, xmm7
+	mov DWORD PTR [esp+4], ecx
+	mov DWORD PTR [esp+8], ecx
+	mov DWORD PTR [esp+12], ecx
+	mov DWORD PTR [esp+16], ecx
+	mov DWORD PTR [esp+20], ecx
+	mov DWORD PTR [esp+24], ecx
+	mov DWORD PTR [esp+28], ecx
+	mov DWORD PTR [esp+32], ecx
+	mov DWORD PTR [esp+36], ecx
+	mov DWORD PTR [esp+40], ecx
+	mov DWORD PTR [esp+44], ecx
+	mov DWORD PTR [esp+48], ecx
+	mov DWORD PTR [esp+52], ecx
+	mov DWORD PTR [esp+56], ecx
+	mov DWORD PTR [esp+60], ecx
+	mov DWORD PTR [esp+64], ecx
+	mov DWORD PTR [esp+68], ecx
+	mov DWORD PTR [esp+72], ecx
+	mov DWORD PTR [esp+76], ecx
+	mov DWORD PTR [esp+80], ecx
+	mov DWORD PTR [esp+84], ecx
+	mov DWORD PTR [esp+88], ecx
+	mov DWORD PTR [esp+92], ecx
+	mov DWORD PTR [esp+96], ecx
+	mov DWORD PTR [esp+100], ecx
+	lea esp, [esp+108]
+	pop ebp
 	ret
 	.p2align 6
 
 vg_rsa_pkcs1_decrypt_precomputed:
+	push ebp
+	mov ebp, esp
+	lea esp, [esp-108]
+	test byte ptr [esp], 0
+	mov eax, DWORD PTR [esp+116]
+	mov DWORD PTR [esp+4], eax
+	mov eax, DWORD PTR [esp+120]
+	mov DWORD PTR [esp+8], eax
+	mov eax, DWORD PTR [esp+124]
+	mov DWORD PTR [esp+12], eax
+	mov eax, DWORD PTR [esp+128]
+	mov DWORD PTR [esp+16], eax
+	mov eax, DWORD PTR [esp+132]
+	mov DWORD PTR [esp+20], eax
+	mov eax, DWORD PTR [esp+136]
+	mov DWORD PTR [esp+24], eax
+	mov eax, DWORD PTR [esp+140]
+	mov DWORD PTR [esp+28], eax
+	mov eax, DWORD PTR [esp+144]
+	mov DWORD PTR [esp+32], eax
+	mov eax, DWORD PTR [esp+148]
+	mov DWORD PTR [esp+36], eax
+	mov eax, DWORD PTR [esp+152]
+	mov DWORD PTR [esp+40], eax
+	mov eax, DWORD PTR [esp+156]
+	mov DWORD PTR [esp+44], eax
+	mov eax, DWORD PTR [esp+160]
+	mov DWORD PTR [esp+48], eax
+	mov eax, DWORD PTR [esp+164]
+	mov DWORD PTR [esp+52], eax
+	mov eax, DWORD PTR [esp+168]
+	mov DWORD PTR [esp+56], eax
+	mov eax, DWORD PTR [esp+172]
+	mov DWORD PTR [esp+60], eax
+	mov eax, DWORD PTR [esp+176]
+	mov DWORD PTR [esp+64], eax
+	mov eax, DWORD PTR [esp+180]
+	mov DWORD PTR [esp+68], eax
+	mov eax, DWORD PTR [esp+184]
+	mov DWORD PTR [esp+72], eax
+	mov eax, DWORD PTR [esp+188]
+	mov DWORD PTR [esp+76], eax
+	mov eax, DWORD PTR [esp+192]
+	mov DWORD PTR [esp+80], eax
+	mov eax, DWORD PTR [esp+196]
+	mov DWORD PTR [esp+84], eax
+	mov eax, DWORD PTR [esp+200]
+	mov DWORD PTR [esp+88], eax
+	mov eax, DWORD PTR [esp+204]
+	mov DWORD PTR [esp+92], eax
+	mov eax, DWORD PTR [esp+208]
+	mov DWORD PTR [esp+96], eax
+	mov eax, DWORD PTR [esp+212]
+	mov DWORD PTR [esp+100], eax
 	push ebx
 	push ebx
 	push esi
@@ -534,5 +720,32 @@ vg_rsa_pkcs1_decrypt_precomputed:
 	pxor xmm5, xmm5
 	pxor xmm6, xmm6
 	pxor xmm7, xmm7
+	mov DWORD PTR [esp+4], ecx
+	mov DWORD PTR [esp+8], ecx
+	mov DWORD PTR [esp+12], ecx
+	mov DWORD PTR [esp+16], ecx
+	mov DWORD PTR [esp+20], ecx
+	mov DWORD PTR [esp+24], ecx
+	mov DWORD PTR [esp+28], ecx
+	mov DWORD PTR [esp+32], ecx
+	mov DWORD PTR [esp+36], ecx
+	mov DWORD PTR [esp+40], ecx
+	mov DWORD PTR [esp+44], ecx
+	mov DWORD PTR [esp+48], ecx
+	mov DWORD PTR [esp+52], ecx
+	mov DWORD PTR [esp+56], ecx
+	mov DWORD PTR [esp+60], ecx
+	mov DWORD PTR [esp+64], ecx
+	mov DWORD PTR [esp+68], ecx
+	mov DWORD PTR [esp+72], ecx
+	mov DWORD PTR [esp+76], ecx
+	mov DWORD PTR [esp+80], ecx
+	mov DWORD PTR [esp+84], ecx
+	mov DWORD PTR [esp+88], ecx
+	mov DWORD PTR [esp+92], ecx
+	mov DWORD PTR [esp+96], ecx
+	mov DWORD PTR [esp+100], ecx
+	lea esp, [esp+108]
+	pop ebp
 	ret
 	.p2align 6
