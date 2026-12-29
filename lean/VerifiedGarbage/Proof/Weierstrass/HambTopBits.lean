@@ -13,8 +13,8 @@ of `n` among sums that no scalar gives. But `B = k + c₀` for `k < n` has at mo
 its bits from `q` up, for `2^q` near `n`: `downRows` takes those as fixed, their signed sum `topS`,
 and only the signs below `q` as free, and `noHitV` tries the few multiples of `n` as near to the
 fixed sum as the free signs reach. `topDownOk` is every addition's check for each value of the
-top bits, and the last addition's (`lastOk`), which the kernel evaluates for the comb's shape;
-`safeDown_of_topDownOk` gives `SafeDown` from it.
+top bits, and the last addition's (`lastOk`, and `last0Ok` for `k = 0`), which the kernel evaluates
+for the comb's shape; `safeDown_of_topDownOk` gives `SafeDown` from it.
 
 `c₀` is `(2^N - 1 - n) / 2 + r n`: every `r` whose bits fit gives the same multiple of `G`
 (`hamb_final_mod`), and moves the scalars for which the last addition would not be exact.
@@ -200,12 +200,12 @@ def topC0 (n N r : Nat) : Nat := (2 ^ N - 1 - n) / 2 + r * n
 
 /-- The comb of `J` combs of `t` teeth in `s` rounds, from the top down: every addition but the
 first, a load, and the last checked by `downRows` for each value that the bits from `q` up of
-`k + c₀` take for `k < n`, and the last by `lastOk`. -/
+`k + c₀` take for `k < n`, and the last by `lastOk` and `last0Ok`. -/
 def topDownOk (n J t s r q : Nat) : Bool :=
   let c0 := topC0 n (J * t * s) r
   let h0 := c0 / 2 ^ q
   (List.range ((c0 + n - 1) / 2 ^ q - h0 + 1)).all (fun d => downRows n J t s q (h0 + d) s 0 0) &&
-  lastOk n t s c0 0
+  lastOk n t s c0 0 && last0Ok n t s
 
 /-! ## Every addition -/
 
@@ -225,7 +225,8 @@ theorem hHi_topC0 {n J t s r k : Nat} (hodd : n % 2 = 1) (h1 : 1 ≤ J * t * s)
 
 /-- The last addition, of comb `0`'s digit in round `0`. -/
 theorem topLast_not_dvd {n J t s r : Nat} (hodd : n % 2 = 1) (hJ : 1 ≤ J) (ht : 1 ≤ t)
-    (hs : 1 ≤ s) (h : lastOk n t s (topC0 n (J * t * s) r) 0 = true) {k : Nat} (hk1 : 1 ≤ k) (hk : k < n)
+    (hs : 1 ≤ s) (h : lastOk n t s (topC0 n (J * t * s) r) 0 = true) (h0 : last0Ok n t s = true)
+    {k : Nat} (hk : k < n)
     (hN : topC0 n (J * t * s) r + n ≤ 2 ^ (J * t * s)) (hnN : n ≤ 2 ^ (J * t * s)) :
     ¬ (n : Int) ∣ hAcc1 ((List.range J).reverse) (k + topC0 n (J * t * s) r) t s J 0 (J - 1) ∧
       ¬ (n : Int) ∣ hAcc1 ((List.range J).reverse) (k + topC0 n (J * t * s) r) t s J 0 (J - 1) -
@@ -246,45 +247,53 @@ theorem topLast_not_dvd {n J t s r : Nat} (hodd : n % 2 = 1) (hJ : 1 ≤ J) (ht 
     rw [hDig, pdig]
     refine isum_congr fun j hj => ?_
     rw [Nat.add_zero, hEps, hmb j hj]
+  have h0' := List.all_eq_true.1 h0 m (List.mem_range.2 hm)
+  simp only [Bool.and_eq_true, bne_iff_ne, ne_eq] at h0'
   have hm' := List.all_eq_true.1 h m (List.mem_range.2 hm)
   simp only [Bool.not_eq_true', Bool.or_eq_false_iff] at hm'
   obtain ⟨b1, b2⟩ := hm'
   have hteeth : (List.range t).all (fun j => (k + c0).testBit ((0 * t + j) * s) == m.testBit j) = true :=
     List.all_eq_true.2 fun j hj => by rw [hB, hmb j (List.mem_range.1 hj)]; simp
-  generalize pdig t s 0 m = d at hd b1 b2
+  generalize pdig t s 0 m = d at hd b1 b2 h0'
   rw [hd] at hall ⊢
-  have hbad : ∀ k' : Nat, k' = k → (decide (1 ≤ k') &&
+  have hbad : 1 ≤ k → ∀ k' : Nat, k' = k → (decide (1 ≤ k') &&
       (List.range t).all fun j => (k' + c0).testBit ((0 * t + j) * s) == m.testBit j) = true := by
-    rintro k' rfl; rw [hteeth]; simp [hk1]
+    rintro hk1 k' rfl; rw [hteeth]; simp [hk1]
   push_cast at hall
   refine ⟨fun hdv => ?_, fun hdv => ?_⟩
   · have h1 : (n : Int) ∣ 2 * (k : Int) - d := by
       obtain ⟨q, hq⟩ := hdv
       exact ⟨q + 1 - 2 * r, by grind⟩
-    have := hbad _ (k_of_two hodd hk h1)
+    rcases Nat.eq_zero_or_pos k with rfl | hk1
+    · refine h0'.1 (Int.emod_eq_zero_of_dvd (Int.dvd_neg.1 ?_))
+      simpa using h1
+    have := hbad hk1 _ (k_of_two hodd hk h1)
     rw [b2] at this; exact absurd this (by simp)
   · have h1 : (n : Int) ∣ 2 ^ 1 * ((k : Int) - d) := by
       obtain ⟨q, hq⟩ := hdv
       exact ⟨q + 1 - 2 * r, by grind⟩
-    have := hbad _ (int_emod_of_dvd hk (dvd_of_dvd_two_pow hodd 1 h1))
+    rcases Nat.eq_zero_or_pos k with rfl | hk1
+    · refine h0'.2 (Int.emod_eq_zero_of_dvd (Int.dvd_neg.1 ?_))
+      simpa [Int.mul_neg] using h1
+    have := hbad hk1 _ (int_emod_of_dvd hk (dvd_of_dvd_two_pow hodd 1 h1))
     rw [b1] at this; exact absurd this (by simp)
 
-/-- `SafeDown` for `1 ≤ k < n`, from `topDownOk`. -/
+/-- `SafeDown` for `k < n`, from `topDownOk`. -/
 theorem safeDown_of_topDownOk {C : Curve} {w J st r q : Nat} (hn : 0 < C.n) (hodd : C.n % 2 = 1)
     (hJ : 1 ≤ J) (hw : 1 ≤ w) (hst : 1 ≤ st) (hok : topDownOk C.n J w st r q = true)
     (hN : topC0 C.n (J * w * st) r + C.n ≤ 2 ^ (J * w * st)) (hnN : C.n ≤ 2 ^ (J * w * st))
-    {k : Nat} (hk1 : 1 ≤ k) (hk : k < C.n) : SafeDown C (k + topC0 C.n (J * w * st) r) w J st := by
+    {k : Nat} (hk : k < C.n) : SafeDown C (k + topC0 C.n (J * w * st) r) w J st := by
   intro i hi j j1 j2 hf
   unfold topDownOk at hok
   simp only [Bool.and_eq_true] at hok
-  obtain ⟨hall, hlast⟩ := hok
+  obtain ⟨⟨hall, hlast⟩, hlast0⟩ := hok
   by_cases hl : i = 0 ∧ j = 1
   · obtain ⟨rfl, rfl⟩ := hl
     have e : 2 * hHi (k + topC0 C.n (J * w * st) r) w st J (0 + 1) + hPartT (k + topC0 C.n (J * w * st) r) w st J 0 1 =
         hAcc1 ((List.range J).reverse) (k + topC0 C.n (J * w * st) r) w st J 0 (J - 1) := by
       rw [hAcc1, hPreS_rev _ _ _ _ _ _ (Nat.sub_le _ _), show J - (J - 1) = 1 by omega_using [hJ]]
     rw [e]
-    exact topLast_not_dvd hodd hJ hw hst hlast hk1 hk hN hnN
+    exact topLast_not_dvd hodd hJ hw hst hlast hlast0 hk hN hnN
   · generalize topC0 C.n (J * w * st) r = c0 at hall ⊢
     have g1 : c0 / 2 ^ q ≤ (k + c0) / 2 ^ q := Nat.div_le_div_right (by omega_using [])
     have g2 : (k + c0) / 2 ^ q ≤ (c0 + C.n - 1) / 2 ^ q := Nat.div_le_div_right (by omega_using [hk])
