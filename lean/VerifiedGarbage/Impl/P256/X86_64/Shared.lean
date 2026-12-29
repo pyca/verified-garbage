@@ -47,11 +47,11 @@ def fns : List X86_64.Shared := [
 
 /-- The functions that call none of them: the inversion, which the other curves call too; ECDH's and verification's
 doublings, which run for every bit of the scalar; the comb's additions, which are most of a signature; with BMI2 and
-ADX the comb itself, as called copies between its additions are slow on some CPUs; the end of verification's additions
-without BMI2 and ADX; and the check of a point, a few products in all. -/
+ADX the comb itself, as called copies between its additions are slow on some CPUs; and the end of verification's
+additions without BMI2 and ADX. -/
 def unshared : List String :=
   ["vg_inv4", "vg_p256_double_half", "vg_p256_double_half_adx", "vg_p256_comb_madd", "vg_p256_comb_maddp_adx",
-    "vg_p256_mul_base_adx", "vg_p256_jac_add_tail", "vg_p256_check_point", "vg_p256_check_point_adx"]
+    "vg_p256_mul_base_adx", "vg_p256_jac_add_tail"]
 
 /-- Those that the function `n` calls. -/
 def fnsOf (n : String) : List X86_64.Shared := if n ∈ unshared then [] else fns

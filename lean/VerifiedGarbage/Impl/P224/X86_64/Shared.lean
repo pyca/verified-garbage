@@ -36,11 +36,9 @@ def fns : List X86_64.Shared := [
   copyShared "vg_p224_copy" .r14 .r15 4, selShared "vg_p224_select" .r13 .r14 .r15 4]
 
 /-- The functions that call none of them: the inversion, which the other curves call too; the doubling, which runs for
-every bit of the scalar; the additions of ECDH, of the comb and at the end of verification's; and the check of a
-point, a few products in all. -/
+every bit of the scalar; and the additions of ECDH, of the comb and at the end of verification's. -/
 def unshared : List String :=
-  ["vg_inv4", "vg_p224_jac_double_core", "vg_p224_win_add", "vg_p224_comb_madd", "vg_p224_jac_add_tail",
-    "vg_p224_check_point"]
+  ["vg_inv4", "vg_p224_jac_double_core", "vg_p224_win_add", "vg_p224_comb_madd", "vg_p224_jac_add_tail"]
 
 /-- Those that the function `n` calls. -/
 def fnsOf (n : String) : List X86_64.Shared := if n ∈ unshared then [] else fns
