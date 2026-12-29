@@ -10,42 +10,42 @@ vg_slhdsa_sha2_thash1_n16:
 	mov QWORD PTR [r8+1360], r13
 	mov QWORD PTR [r8+1368], r14
 	mov QWORD PTR [r8+1376], r15
-	mov rbx, r8
+	mov ebx, 0
 	mov r12, rdi
 	mov r13, rsi
 	mov r14, rdx
 	mov r15, rdx
 	add r15, 46
 	shr r15, 6
-	mov rax, QWORD PTR [rbx+1600]
-	mov QWORD PTR [rbx+1280], rax
-	mov rax, QWORD PTR [rbx+1608]
-	mov QWORD PTR [rbx+1288], rax
-	mov rax, QWORD PTR [rbx+1616]
-	mov QWORD PTR [rbx+1296], rax
-	mov rax, QWORD PTR [rbx+1624]
-	mov QWORD PTR [rbx+1304], rax
+	mov rax, QWORD PTR [r8+1600]
+	mov QWORD PTR [r8+1280], rax
+	mov rax, QWORD PTR [r8+1608]
+	mov QWORD PTR [r8+1288], rax
+	mov rax, QWORD PTR [r8+1616]
+	mov QWORD PTR [r8+1296], rax
+	mov rax, QWORD PTR [r8+1624]
+	mov QWORD PTR [r8+1304], rax
 	movzx eax, BYTE PTR [r12+19]
-	mov BYTE PTR [rbx], al
+	mov BYTE PTR [r8], al
 	mov rax, QWORD PTR [r12+24]
-	mov QWORD PTR [rbx+1], rax
+	mov QWORD PTR [r8+1], rax
 	movzx eax, BYTE PTR [r12+35]
-	mov BYTE PTR [rbx+9], al
+	mov BYTE PTR [r8+9], al
 	mov rax, QWORD PTR [r12+36]
-	mov QWORD PTR [rbx+10], rax
+	mov QWORD PTR [r8+10], rax
 	mov eax, DWORD PTR [r12+44]
-	mov DWORD PTR [rbx+18], eax
+	mov DWORD PTR [r8+18], eax
 	mov rdx, r14
 	sub rdx, 48
 	mov ecx, 0
 20:
 	mov rax, QWORD PTR [r12+rcx*1+48]
-	mov QWORD PTR [rbx+rcx*1+22], rax
+	mov QWORD PTR [r8+rcx*1+22], rax
 	add rcx, 8
 	cmp rcx, rdx
 	jne 20b
 	mov eax, 128
-	mov QWORD PTR [rbx+rcx*1+22], rax
+	mov QWORD PTR [r8+rcx*1+22], rax
 	add rcx, 8
 	mov rdx, r15
 	shl rdx, 6
@@ -56,7 +56,7 @@ vg_slhdsa_sha2_thash1_n16:
 	jmp 22f
 21:
 23:
-	mov QWORD PTR [rbx+rcx*1+22], rax
+	mov QWORD PTR [r8+rcx*1+22], rax
 	add rcx, 8
 	cmp rcx, rdx
 	jb 23b
@@ -67,33 +67,33 @@ vg_slhdsa_sha2_thash1_n16:
 	bswap rax
 	mov rdx, r15
 	shl rdx, 6
-	mov QWORD PTR [rbx+rdx*1-8], rax
-	mov rdi, rbx
+	mov QWORD PTR [r8+rdx*1-8], rax
+	mov rdi, r8
 	add rdi, 1280
-	mov rsi, rbx
+	mov rsi, r8
 	add rsi, 0
 	mov rdx, r15
-	mov rcx, rbx
+	mov rcx, r8
 	add rcx, 1392
 	call {vg_sha256_compress}
-	mov rbx, rcx
-	sub rbx, 1392
-	mov eax, DWORD PTR [rbx+1280]
+	mov r8, rcx
+	sub r8, 1392
+	mov eax, DWORD PTR [r8+1280]
 	bswap eax
 	mov DWORD PTR [r12+48], eax
-	mov eax, DWORD PTR [rbx+1284]
+	mov eax, DWORD PTR [r8+1284]
 	bswap eax
 	mov DWORD PTR [r12+52], eax
-	mov eax, DWORD PTR [rbx+1288]
+	mov eax, DWORD PTR [r8+1288]
 	bswap eax
 	mov DWORD PTR [r12+56], eax
-	mov eax, DWORD PTR [rbx+1292]
+	mov eax, DWORD PTR [r8+1292]
 	bswap eax
 	mov DWORD PTR [r12+60], eax
-	mov r15, QWORD PTR [rbx+1376]
-	mov r14, QWORD PTR [rbx+1368]
-	mov r13, QWORD PTR [rbx+1360]
-	mov r12, QWORD PTR [rbx+1352]
-	mov rbx, QWORD PTR [rbx+1344]
+	mov rbx, QWORD PTR [r8+1344]
+	mov r12, QWORD PTR [r8+1352]
+	mov r13, QWORD PTR [r8+1360]
+	mov r14, QWORD PTR [r8+1368]
+	mov r15, QWORD PTR [r8+1376]
 	ret
 	.p2align 6
