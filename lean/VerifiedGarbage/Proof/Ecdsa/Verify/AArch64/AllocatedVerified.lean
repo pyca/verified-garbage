@@ -1604,16 +1604,16 @@ theorem jointGenerator_unch {c : Joint.Cfg} {C : Curve} {base T : Addr} {size : 
     (hsym : t.syms=s.syms) (hw : ∀ w∈W,w.1+w.2≤size) :
     JointGenerator c C base size G T t := by
   have wordeq (a i : Nat) (ha : 1≤a) (ha32 : a≤jointGRows c) (hi : i<8) :
-      word t.mem (T+BitVec.ofNat 64 (128*(a-1))) (8*i)=
-      word s.mem (T+BitVec.ofNat 64 (128*(a-1))) (8*i) := by
+      word t.mem (T+BitVec.ofNat 64 (64*(a-1))) (8*i)=
+      word s.mem (T+BitVec.ofNat 64 (64*(a-1))) (8*i) := by
     apply Mem.readW_congr
     intro b hb
     have ho := h.outside a ha ha32 i hi b (by omega_using [hb])
     apply hu
     intro w hm; have := hw w hm; dsimp only [off]; exact Or.inr (by omega_using [ho, this])
   have val (a o : Nat) (ha : 1≤a) (ha32 : a≤jointGRows c) (ho : o=0 ∨ o=32) :
-      wordsVal t.mem (T+BitVec.ofNat 64 (128*(a-1))) o 4=
-      wordsVal s.mem (T+BitVec.ofNat 64 (128*(a-1))) o 4 := by
+      wordsVal t.mem (T+BitVec.ofNat 64 (64*(a-1))) o 4=
+      wordsVal s.mem (T+BitVec.ofNat 64 (64*(a-1))) o 4 := by
     apply wordsVal_of_words₂
     intro i hi
     rcases ho with rfl | rfl
@@ -1643,7 +1643,7 @@ open VG.Proof.Weierstrass VG.Proof.Weierstrass.AArch64 Spec.Weierstrass
 
 /-- Both original table preconditions refer to the same public static table. -/
 theorem jointBoundary_generators (hc : CfgOk p256) (hC : Law p256.C)
-    (hT : CombOkW p256.C 9 1 P256Joint.p256v.tbl P256Joint.p256v.start)
+    (hT : CombOkW p256.C 9 1 Impl.P256.p256G9 Impl.P256.p256G9Start)
     {s₀ t₀ s t : State} (ps : VPreG s₀) (pt : VPreG t₀)
     (hb : JointBoundaryG s₀ t₀ s t) :
     JointGenerator P256Joint.cfg p256.C (s₀.gpr .x3) 8192 (G p256.C) (s₀.syms P256Joint.p256v.tsym) s ∧
@@ -1804,7 +1804,7 @@ theorem allocatedPoints_inputCT (raw : RawCorrect) (hc : CfgOk p256) (hC : Law p
 
 theorem allocatedPointsBody_relCT (raw : RawCorrect) (hc : CfgOk p256) (hC : Law p256.C)
     (hO : PrimeOrder p256.C)
-    (hT : CombOkW p256.C 9 1 P256Joint.p256v.tbl P256Joint.p256v.start)
+    (hT : CombOkW p256.C 9 1 Impl.P256.p256G9 Impl.P256.p256G9Start)
     {s₀ t₀ : State} (ps : VPreG s₀) (pt : VPreG t₀) :
     RelCT isa (JointBoundaryG s₀ t₀) (Joint.points cfg P256Allocated.ops (p256.sl U) (p256.sl V))
       (AArch64.Taint.Agree (Taint.ofRegs [.x0])) := by
@@ -1852,7 +1852,7 @@ private theorem restorePublic_relCT :
 /-- The allocated points stage preserves the original public-input timing contract,
 including the save and restore of its extra working registers. -/
 theorem allocatedPoints_relCT (raw : RawCorrect) (hc : CfgOk p256) (hC : Law p256.C)
-    (hO : PrimeOrder p256.C) (hT : CombOkW p256.C 9 1 P256Joint.p256v.tbl P256Joint.p256v.start)
+    (hO : PrimeOrder p256.C) (hT : CombOkW p256.C 9 1 Impl.P256.p256G9 Impl.P256.p256G9Start)
     {s₀ t₀ : State} (ps : VPreG s₀) (pt : VPreG t₀) :
     RelCT isa (JointBoundaryG s₀ t₀) P256Allocated.points
       (AArch64.Taint.Agree (Taint.ofRegs [.x0])) := by
@@ -1901,9 +1901,10 @@ theorem p256v_combConsts :
     P256Joint.p256v.combConsts = [(P256Joint.p256v.tsym, P256Joint.p256v.combWords)] := rfl
 
 /-- The table has `256 · 8` words. -/
-theorem p256v_combWords_length : P256Joint.p256v.combWords.length = 2048 :=
+theorem p256v_combWords_length : P256Joint.p256v.combWords.length = 1024 :=
   (Proof.Weierstrass.tcombWords_length (n := 4) (R := 2 ^ 256) (p := Spec.P256.curve.p)
-    (H := 256) (tbl := Impl.P256.p256G9) Proof.P256.p256G9_length Proof.P256.p256G9_rows).trans rfl
+    (H := 128) (tbl := Impl.Weierstrass.oddRows Impl.P256.p256G9) rfl
+    (Proof.Weierstrass.oddRows_rows Proof.P256.p256G9_length Proof.P256.p256G9_rows (by decide))).trans rfl
 
 /-- The memory of the contract's witness: the table at `0x100000`. -/
 @[irreducible] def satMemG : Mem := constMem 0x100000 P256Joint.p256v.combWords
@@ -1958,7 +1959,7 @@ def satStateG : State where
     | .x0 => 0x1000 | .x1 => 0x2000 | .x2 => 0x3000 | .x3 => 0x8000 | _ => 0
   sp := 0x20000
   mem := satMemG
-  rd := [⟨0x1000, 65⟩, ⟨0x2000, 32⟩, ⟨0x3000, 64⟩, ⟨0x100000, 16384⟩]
+  rd := [⟨0x1000, 65⟩, ⟨0x2000, 32⟩, ⟨0x3000, 64⟩, ⟨0x100000, 8192⟩]
   wr := [⟨0x8000, 8192⟩]
   syms _ := 0x100000
 

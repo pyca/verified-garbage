@@ -241,7 +241,7 @@ cbnz x2, 215f
 b 216f
 215:
 .inst 0xd347fc63,0xd378dc64,0xcb040042,0xd2800004,0xcb030083,0xca030042,0xcb030042,0x91000442
-.inst 0xd341fc42,0xd1000442,0xd379e042",
+.inst 0xd341fc42,0xd1000442,0xd37ae442",
         concat!("adrp x16, ", vg_sym_page!("{VG_P256_GTAB}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{VG_P256_GTAB}")),
         r".inst 0x8b020210,0xf9400204,0xf9016004,0xf9400604,0xf9016404,0xf9400a04,0xf9016804,0xf9400e04
@@ -270,7 +270,7 @@ cbnz x2, 220f
 b 221f
 220:
 .inst 0xd347fc63,0xd378dc64,0xcb040042,0xd2800004,0xcb030083,0xca030042,0xcb030042,0x91000442
-.inst 0xd341fc42,0xd1000442,0xd379e042",
+.inst 0xd341fc42,0xd1000442,0xd37ae442",
         concat!("adrp x16, ", vg_sym_page!("{VG_P256_GTAB}")),
         concat!("add x16, x16, ", vg_sym_pageoff!("{VG_P256_GTAB}")),
         r".inst 0x8b020210,0xf9400204,0xf9016004,0xf9400604,0xf9016404,0xf9400a04,0xf9016804,0xf9400e04

@@ -1314,7 +1314,7 @@ vg_ecdsa_p256_verify:
 	add x2, x2, #1
 	lsr x2, x2, #1
 	sub x2, x2, #1
-	lsl x2, x2, #7
+	lsl x2, x2, #6
 	adrp x16, {VG_P256_GTAB}
 	add x16, x16, {VG_P256_GTAB}
 	add x16, x16, x2
@@ -1427,7 +1427,7 @@ vg_ecdsa_p256_verify:
 	add x2, x2, #1
 	lsr x2, x2, #1
 	sub x2, x2, #1
-	lsl x2, x2, #7
+	lsl x2, x2, #6
 	adrp x16, {VG_P256_GTAB}
 	add x16, x16, {VG_P256_GTAB}
 	add x16, x16, x2
