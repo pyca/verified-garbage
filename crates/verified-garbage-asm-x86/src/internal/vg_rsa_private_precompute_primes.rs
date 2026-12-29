@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_private_precompute_primes() {
     core::arch::naked_asm!(
-        r#".base64 "i0QkRIlYIIloJIlwKIl4LInHi0QkCIPAB4Pg+AHAg8Aga9ASAfqBwggNAACLTCQIg8EHg+H4Acm4AAAAAA=="
+        r#".base64 "i0QkRIlYIIlwKIl4LInHi0QkCIPAB4Pg+AHAg8Aga9ASAfqBwggNAACLTCQIg8EHg+H4Acm4AAAAAA=="
 20:
 .base64 "iQKDwgSD6QQ="
 jne 20b
@@ -429,7 +429,7 @@ jne 298b
 jne 2103b
 .base64 "i3wkRA=="
 264:
-.base64 "i0cIg+ABi18gi28ki3coi38sww=="
+.base64 "i0cIg+ABi18gi3coi38sww=="
 .p2align 6"#,
         vg_rsa_mont_mul_at = sym crate::rsa::vg_rsa_mont_mul_at::vg_rsa_mont_mul_at,
         vg_rsa_chain_adc_s = sym crate::rsa::vg_rsa_chain_adc_s::vg_rsa_chain_adc_s,

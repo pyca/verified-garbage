@@ -966,7 +966,7 @@ theorem operation_ok {s : State} (A : CachedABI s) :
       ⟨_, List.mem_cons_of_mem _ (List.mem_cons_self ..), Region.contains_self _ _⟩,
       ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..)), Region.contains_self _ _⟩,
       ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..)), Region.contains_self _ _⟩⟩
-  exact wrap_ok (wrapABI A) (NoSp.of_all frameBody_all) hx (Out := [xR s, yR s])
+  exact wrap_ok (wrapABI A) (NoSp.of_all frameBody_all) (by lit_decide) hx (Out := [xR s, yR s])
     (fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl

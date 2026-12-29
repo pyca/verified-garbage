@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_public_precompute_core() {
     core::arch::naked_asm!(
-        r#".base64 "i0QkFIkYiWgEiXAIiXgMiceLdCQMi0wkEA+2BonzAcuD6wEPthOJw4PrAcHrH4PiAYPyAQnTicqD6kDByhgBwoHqgAAAAMHqHwnTg/sA"
+        r#".base64 "i0QkFIkYiXAIiXgMiceLdCQMi0wkEA+2BonzAcuD6wEPthOJw4PrAcHrH4PiAYPyAQnTicqD6kDByhgBwoHqgAAAAMHqHwnTg/sA"
 je 20f
 .base64 "i3QkBItMJAgByQHJAcm4AAAAAA=="
 22:
@@ -89,7 +89,7 @@ jne 218b
 jne 219b
 .base64 "uAEAAAA="
 21:
-.base64 "ix+LbwSLdwiLfwzD"
+.base64 "ix+LdwiLfwzD"
 .p2align 6"#,
         vg_rsa_mont_mul_at = sym crate::rsa::vg_rsa_mont_mul_at::vg_rsa_mont_mul_at,
     )

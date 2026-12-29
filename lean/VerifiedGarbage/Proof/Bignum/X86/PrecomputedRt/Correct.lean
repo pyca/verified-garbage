@@ -1,5 +1,8 @@
 module
 
+import VerifiedGarbage.Proof.Framework.X86.KeepFp
+meta import VerifiedGarbage.Proof.Framework.X86.KeepFp
+
 public import VerifiedGarbage.Proof.Bignum.ExponentCheckMath
 public import VerifiedGarbage.Proof.Bignum.ExportEncoding
 public import VerifiedGarbage.Proof.Bignum.X86.PrecomputedABI
@@ -802,6 +805,7 @@ theorem operation_ok {s : State} (A : TopABI s) :
           (Spec.Rsa.publicOpChecked nB
             (Spec.Rsa.bytesAt s.mem (argumentPointer s 4) (arg s 5).toNat)
             (Spec.Rsa.bytesAt s.mem (argumentPointer s 6) (arg s 1).toNat))) ∧ abiPreserved s t := by
+  refine WP.of_fp (show noFp PrecomputedRt.code = true by lit_decide) ?_
   have B := A.abi
   have low : 16 ≤ (arg s 9).toNat * 8 := by have := B.used; omega_using [this]
   have high : (arg s 9).toNat * 8 ≤ 2 ^ 64 := by have := B.scratchBound; omega_using []
@@ -828,8 +832,8 @@ theorem operation_ok {s : State} (A : TopABI s) :
     · exact B.retScratch
     · exact B.retOut
     · exact ret_below A.room.low
-  refine WP.mono (entryRestore_ok (I.scratch.of_keeps Kv (by decide) (by decide)) low Saved) fun t R => ?_
-  refine ⟨?_, publicRestored_abi R ((Kv.1 _ (by decide)).trans (K.1 _ (by decide))) Ret⟩
+  refine WP.mono (entryRestore_ok (I.scratch.of_keeps Kv (by decide) (by decide)) low Saved) fun t R hbp => ?_
+  refine ⟨?_, publicRestored_abi R ((Kv.1 _ (by decide)).trans (K.1 _ (by decide))) hbp Ret⟩
   intro nB length key
   rw [R.mem, R.other .eax (by decide)]
   have W := scratch_words O high (n := (arg s 3).toNat)

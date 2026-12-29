@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 public import VerifiedGarbage.Impl.Ffdh.X86.Domain
 import VerifiedGarbage.Proof.Bignum.X86.PublicRt.Callee
 import VerifiedGarbage.Proof.Framework.Omega
@@ -494,7 +495,7 @@ theorem entry_ok (A : WrapABI a n s) :
     rw [T.mem, S p hp]
     obtain H : p.1 ≠ .eax := by
       simp only [Impl.Bignum.X86.Crt.savedRegisters, List.mem_cons, List.not_mem_nil, or_false] at hp
-      rcases hp with rfl | rfl | rfl | rfl <;> decide
+      rcases hp with rfl | rfl | rfl <;> decide
     exact U.other _ H
   · refine ⟨?_, ?_, ?_⟩
     · intro reg hr
@@ -636,7 +637,7 @@ theorem saved_keep {base : Addr} {m m' : Mem} {g : Reg → BitVec 32} {rs : List
   intro p hp
   obtain B : 32 ≤ p.2 ∧ p.2 + 4 ≤ 48 := by
     simp only [Impl.Bignum.X86.Crt.savedRegisters, List.mem_cons, List.not_mem_nil, or_false] at hp
-    rcases hp with rfl | rfl | rfl | rfl <;> decide
+    rcases hp with rfl | rfl | rfl <;> decide
   exact (F.readW (r := ⟨off base 32, 16⟩) (Offset.contains base B.1 (by omega_using [B]) (by decide)) hd (by decide)).trans
     (S p hp)
 
@@ -655,6 +656,7 @@ theorem fR_saved {base : Addr} {len size : Nat} (hn : base.toNat + size ≤ 2 ^ 
 operations, with the ABI preserved and the statics where they were. `body` may also write the regions
 `Out`, apart from the return address and the working space. -/
 theorem wrap_syms_ok (A : WrapABI a n s) {body : Prog isa} (hsp : NoSp (.seq (.block (fill a)) body))
+    (hfp : noFp (.seq (.block (fill a)) body) = true)
     {Ex : List Region → List Region → Prop} (hx : Ex s.rd (⟨frameAt s, argsFrame⟩ :: s.wr))
     {Out : List Region} (outRet : ∀ r ∈ Out, Region.Disjoint ⟨(s.gpr .esp).setWidth 64, 4⟩ r)
     (outWs : ∀ r ∈ Out, Region.Disjoint ⟨wsBase a s, wsSize a s⟩ r) {P : Mem → BitVec 32 → Prop}
@@ -666,6 +668,8 @@ theorem wrap_syms_ok (A : WrapABI a n s) {body : Prog isa} (hsp : NoSp (.seq (.b
         Frame (Out ++ frameF (wsBase a s) (f.gpr .esp) (fR (pLenOf a s))) f.mem t.mem ∧
         Keeps [.eax, .ebx, .ecx, .edx, .ebp, .esi] f t) :
     WP isa (wrap a body) s fun u => P u.mem (u.gpr .eax) ∧ abiPreserved s u := by
+  refine WP.of_fp (show noFp (wrap a body) = true from noFp_seq (noFp_block rfl)
+    (noFp_seq (noFp_frame rfl hfp rfl) rfl)) ?_
   have fb : argsFrame = 76 := rfl
   have st' : stack = 252 := rfl
   have low := A.stackLow
@@ -770,7 +774,7 @@ theorem wrap_syms_ok (A : WrapABI a n s) {body : Prog isa} (hsp : NoSp (.seq (.b
     · rw [freed_esp, espt, BitVec.sub_add_cancel, ← sp]; exact S.stk
     · rw [freed_esp, espt, BitVec.sub_add_cancel]
   · obtain ⟨P₂, S₂, Sv₂, esp₂, ret₂⟩ := R₂
-    refine WP.mono (Crt.entryRestore_ok S₂ hz Sv₂) fun u Rs => ?_
+    refine WP.mono (Crt.entryRestore_ok S₂ hz Sv₂) fun u Rs hbp => ?_
     refine ⟨by rw [Rs.mem, Rs.other .eax (by decide)]; exact P₂, ?_, by rw [Rs.mem]; exact ret₂⟩
     intro reg hr
     simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -778,11 +782,12 @@ theorem wrap_syms_ok (A : WrapABI a n s) {body : Prog isa} (hsp : NoSp (.seq (.b
     · exact Rs.gpr (.ebx, 32) (by decide)
     · exact Rs.gpr (.esi, 40) (by decide)
     · exact Rs.gpr (.edi, 44) (by decide)
-    · exact Rs.gpr (.ebp, 36) (by decide)
+    · exact hbp
     · exact (Rs.other _ (by decide)).trans esp₂
 
 
 theorem wrap_ok (A : WrapABI a n s) {body : Prog isa} (hsp : NoSp (.seq (.block (fill a)) body))
+    (hfp : noFp (.seq (.block (fill a)) body) = true)
     {Ex : List Region → List Region → Prop} (hx : Ex s.rd (⟨frameAt s, argsFrame⟩ :: s.wr))
     {Out : List Region} (outRet : ∀ r ∈ Out, Region.Disjoint ⟨(s.gpr .esp).setWidth 64, 4⟩ r)
     (outWs : ∀ r ∈ Out, Region.Disjoint ⟨wsBase a s, wsSize a s⟩ r) {P : Mem → BitVec 32 → Prop}
@@ -794,7 +799,7 @@ theorem wrap_ok (A : WrapABI a n s) {body : Prog isa} (hsp : NoSp (.seq (.block 
         Frame (Out ++ frameF (wsBase a s) (f.gpr .esp) (fR (pLenOf a s))) f.mem t.mem ∧
         Keeps [.eax, .ebx, .ecx, .edx, .ebp, .esi] f t) :
     WP isa (wrap a body) s fun u => P u.mem (u.gpr .eax) ∧ abiPreserved s u :=
-  wrap_syms_ok A hsp hx outRet outWs hP fun f I e R F _ => hb f I e R F
+  wrap_syms_ok A hsp hfp hx outRet outWs hP fun f I e R F _ => hb f I e R F
 
 end
 

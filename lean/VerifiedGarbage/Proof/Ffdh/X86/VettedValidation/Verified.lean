@@ -553,7 +553,8 @@ theorem Result.abi {s t : State} (result : Result s t) (h : contract.pre s) : ab
   ⟨result.regs, result.tracking.frame.readW (Region.contains_self _ _) (return_separate h) (by decide)⟩
 
 theorem restore_ok {s u : State} (h : contract.pre s) (ready : Ready s u)
-    (value : u.gpr .eax = recognized s) : WP isa (.block restore) u (Result s) := by
+    (value : u.gpr .eax = recognized s) :
+    WP isa (.block restore) u fun t => t.gpr .ebp = s.gpr .ebp → Result s t := by
   have bound : (arg s 3).toNat + (arg s 4).toNat * 8 ≤ 2 ^ 32 := (geometry h).scratchBound
   have room : 48 ≤ (arg s 4).toNat * 8 := scratch_room h
   have base := ready.context.baseReg
@@ -565,16 +566,17 @@ theorem restore_ok {s u : State} (h : contract.pre s) (ready : Ready s u)
       have wr := (geometry h).wr
       change s.wr = [scratch s, ⟨argAddr s 0, 20⟩] at wr
       rw [wr]; exact List.mem_cons_self), Offset.contains_base _ (by omega_using [room, fit]) (by omega_using [fit])⟩
-  change WP isa (.block (restoreCode .ebx ([(.ebp, 36), (.esi, 40), (.edi, 44)] ++ [(.ebx, 32)]) ++ [])) u _
-  refine restoreBase_ok _ (by decide) read (by rw [base]; exact ready.saved) fun t R => WP.block_nil ?_
+  change WP isa (.block (restoreCode .ebx ([(.esi, 40), (.edi, 44)] ++ [(.ebx, 32)]) ++ [])) u _
+  refine restoreBase_ok _ (by decide) read (by rw [base]; exact ready.saved) fun t R => WP.block_nil fun bp => ?_
   have stack : t.gpr .esp = s.gpr .esp :=
     (R.other _ (by decide)).trans ready.tracking.stack
   exact ⟨⟨stack, R.rd.trans ready.tracking.rd, R.wr.trans ready.tracking.wr,
     by rw [R.mem]; exact ready.tracking.frame⟩,
     (R.other _ (by decide)).trans value,
-    R.abi (by decide) (by decide) ready.tracking.stack⟩
+    R.abiFp (by decide) (by decide) ready.tracking.stack bp⟩
 
 theorem recognize_ok {s : State} (h : contract.pre s) : WP isa recognize s (Result s) := by
+  refine WP.of_fp (show noFp recognize = true by lit_decide) ?_
   rw [recognize, WP.seq_iff]
   refine WP.mono (setup_ok h) ?_
   intro t ready

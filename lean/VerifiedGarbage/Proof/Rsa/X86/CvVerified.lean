@@ -1,5 +1,8 @@
 module
 
+import VerifiedGarbage.Proof.Framework.X86.KeepFp
+meta import VerifiedGarbage.Proof.Framework.X86.KeepFp
+
 public import Init.Data.Fin.Basic
 public import Init.Data.List.Basic
 public import Init.Prelude
@@ -454,7 +457,7 @@ theorem entry_ok {s : State} {base : Addr} {size : Nat} {ptr : BitVec 32}
     rw [T.mem, S p hp]
     have H : p.1 ≠ .eax := by
       simp only [PublicFn.savedRegisters, List.mem_cons, List.not_mem_nil, or_false] at hp
-      rcases hp with rfl | rfl | rfl | rfl <;> decide
+      rcases hp with rfl | rfl | rfl <;> decide
     exact U.other _ H
   · refine ⟨?_, ?_, ?_⟩
     · intro reg hr
@@ -1840,7 +1843,7 @@ theorem bodyFrame_saved {g : CallGeometry} {s : State} {m m' : Mem} {regs : Reg 
   intro p hp
   obtain bound : p.2 + 4 ≤ 16 := by
     simp only [PublicFn.savedRegisters, List.mem_cons, List.not_mem_nil, or_false] at hp
-    rcases hp with rfl | rfl | rfl | rfl <;> decide
+    rcases hp with rfl | rfl | rfl <;> decide
   refine (f.readW (r := ⟨g.base, 16⟩) (Offset.contains_base _ bound (by omega)) ?_ (by decide)).trans (saved p hp)
   intro r hr
   simp only [bodyWrites, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil,
@@ -1880,6 +1883,7 @@ open VG.Impl.Rsa.X86.CrtValuesRt (code)
 
 theorem operation_ok [VG.Proof.Rsa.X86.BatchLaw] {s : State} (a : ABI s) :
     WP isa code s fun t => Written (caller s) s.mem t ∧ abiPreserved s t := by
+  refine WP.of_fp (show noFp code = true by lit_decide) ?_
   obtain low : 16 ≤ (caller s).size := by have := a.used; omega
   obtain high : (caller s).size ≤ 2 ^ 64 := by have := a.scratchBound; omega
   unfold Impl.Rsa.X86.CrtValuesRt.code
@@ -1898,8 +1902,8 @@ theorem operation_ok [VG.Proof.Rsa.X86.BatchLaw] {s : State} (a : ABI s) :
     · exact a.retApart r hr
     · obtain rfl := List.mem_singleton.mp hr
       exact a.retAbove
-  refine WP.mono (entryRestore_ok iv.ws.workspace low saveV) fun t restored => ?_
-  refine ⟨?_, publicRestored_abi restored ((kv.1 _ (by decide)).trans (k.1 _ (by decide))) ret⟩
+  refine WP.mono (entryRestore_ok iv.ws.workspace low saveV) fun t restored hbp => ?_
+  refine ⟨?_, publicRestored_abi restored ((kv.1 _ (by decide)).trans (k.1 _ (by decide))) hbp ret⟩
   unfold Written at written ⊢
   rw [calculated_entry a o] at written
   rw [restored.mem, restored.other .eax (by decide)]

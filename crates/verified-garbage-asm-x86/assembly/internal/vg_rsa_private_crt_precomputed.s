@@ -7,7 +7,6 @@
 vg_rsa_private_crt_precomputed:
 	mov eax, DWORD PTR [esp+68]
 	mov DWORD PTR [eax+32], ebx
-	mov DWORD PTR [eax+36], ebp
 	mov DWORD PTR [eax+40], esi
 	mov DWORD PTR [eax+44], edi
 	mov edi, eax
@@ -6758,7 +6757,6 @@ vg_rsa_private_crt_precomputed:
 	and eax, 1
 21:
 	mov ebx, DWORD PTR [edi+32]
-	mov ebp, DWORD PTR [edi+36]
 	mov esi, DWORD PTR [edi+40]
 	mov edi, DWORD PTR [edi+44]
 	ret

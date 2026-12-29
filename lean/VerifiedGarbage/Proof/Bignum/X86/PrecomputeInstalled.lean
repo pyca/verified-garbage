@@ -52,7 +52,7 @@ theorem precomputeEntry_ok {s : State} {base : Addr} {size : Nat} {ptr : BitVec 
     rw [T.mem, S p hp]
     have H : p.1 ≠ .eax := by
       simp only [PublicFn.savedRegisters, List.mem_cons, List.not_mem_nil, or_false] at hp
-      rcases hp with rfl | rfl | rfl | rfl <;> decide
+      rcases hp with rfl | rfl | rfl <;> decide
     exact U.other _ H
   · refine ⟨?_, ?_, ?_⟩
     · intro reg hr

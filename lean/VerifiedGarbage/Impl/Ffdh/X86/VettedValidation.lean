@@ -14,7 +14,7 @@ open VG VG.X86 VG.Impl.Ffdh.VettedGroups
 
 def tableSym : String := "VG_FFDH_VETTED_GROUPS_X86"
 def tableConsts : List (String × List (BitVec 64)) := [(tableSym, tableWords)]
-def saved : List (Reg × Nat) := [(.ebp, 36), (.esi, 40), (.edi, 44), (.ebx, 32)]
+def saved : List (Reg × Nat) := [(.esi, 40), (.edi, 44), (.ebx, 32)]
 def entry : List Instr := VG.Impl.Ffdh.X86.entry VG.Impl.Ffdh.X86.CheckDomain.args ++
   [.mov .ebx (.reg .edi)]
 

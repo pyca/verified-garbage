@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ffdh_generate_key_cached() {
     core::arch::naked_asm!(
-        r#".base64 "i0QkKIlYIIloJIlwKIl4LInHjWQktPYEJACLRCRQiUQkBItEJGiJRCQIi0QkYItMJGiJRCQMi0QkaIlEJBCLRCRgi0wkaAHIiUQkFItEJGiJRCQYi0QkYItMJGgByAHIiUQkHItEJGiJRCQgi0QkWIlEJCSLRCRoiUQkKItEJGyJRCQsi0QkcIlEJDCLRCRkiUQkNItEJHyJRCQ4uAAAAACJRCQ8uAAAAACJRCRAi0QkdIlEJESLRCR4iUQkSIt0JAyLTCQQD7YGifMBy4PrAQ+2E4nDg+sBwesfg+IBg/IBCdOJyoPqQMHKGAHCgeqAAAAAweofCdOD+wA="
+        r#".base64 "i0QkKIlYIIlwKIl4LInHjWQktPYEJACLRCRQiUQkBItEJGiJRCQIi0QkYItMJGiJRCQMi0QkaIlEJBCLRCRgi0wkaAHIiUQkFItEJGiJRCQYi0QkYItMJGgByAHIiUQkHItEJGiJRCQgi0QkWIlEJCSLRCRoiUQkKItEJGyJRCQsi0QkcIlEJDCLRCRkiUQkNItEJHyJRCQ4uAAAAACJRCQ8uAAAAACJRCRAi0QkdIlEJESLRCR4iUQkSIt0JAyLTCQQD7YGifMBy4PrAQ+2E4nDg+sBwesfg+IBg/IBCdOJyoPqQMHKGAHCgeqAAAAAweofCdOD+wA="
 je 20f
 .base64 "uAAAAAA="
 jmp 21f
@@ -503,7 +503,7 @@ jne 2136b
 .base64 "i0cIg+ABuAIAAAA="
 221:
 21:
-.base64 "jWQkTItfIItvJIt3KIt/LMM="
+.base64 "jWQkTItfIIt3KIt/LMM="
 .p2align 6"#,
         vg_rsa_chain_sbb_s = sym crate::rsa::vg_rsa_chain_sbb_s::vg_rsa_chain_sbb_s,
         vg_rsa_mont_mul_at = sym crate::rsa::vg_rsa_mont_mul_at::vg_rsa_mont_mul_at,
