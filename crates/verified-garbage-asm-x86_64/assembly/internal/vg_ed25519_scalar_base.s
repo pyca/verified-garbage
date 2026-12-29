@@ -90,84 +90,22 @@ vg_ed25519_scalar_base:
 	mov QWORD PTR [rdi+168], r9
 	mov QWORD PTR [rdi+176], r10
 	mov QWORD PTR [rdi+184], r11
-	movabs r8, 7823031704397949478
-	movabs r9, -7597533027662568039
-	movabs r10, -6764740812712532373
-	movabs r11, 7134411796825635086
+	movabs r8, -8185141781822661338
+	movabs r9, 5116541555441978282
+	movabs r10, -244020557251834209
+	movabs r11, 5302538032835844468
 	mov QWORD PTR [rdi+64], r8
 	mov QWORD PTR [rdi+72], r9
 	mov QWORD PTR [rdi+80], r10
 	mov QWORD PTR [rdi+88], r11
-	movabs r8, 7462577410509771378
-	movabs r9, -601909034585697455
-	movabs r10, -7060168469185226901
-	movabs r11, 3295207565379300510
+	movabs r8, -2329723005734752902
+	movabs r9, -1765513067859661381
+	movabs r10, 5141979651946526376
+	movabs r11, 3153858095835266854
 	mov QWORD PTR [rdi+96], r8
 	mov QWORD PTR [rdi+104], r9
 	mov QWORD PTR [rdi+112], r10
 	mov QWORD PTR [rdi+120], r11
-	movzx eax, BYTE PTR [rdi+1023]
-	xor ecx, ecx
-	sub rcx, rax
-	movq xmm15, rcx
-	punpcklqdq xmm15, xmm15
-	movdqu xmm0, XMMWORD PTR [rdi+64]
-	movdqu xmm1, XMMWORD PTR [rdi+96]
-	movdqa xmm2, xmm0
-	pxor xmm2, xmm1
-	pand xmm2, xmm15
-	pxor xmm0, xmm2
-	pxor xmm1, xmm2
-	movdqu XMMWORD PTR [rdi+64], xmm0
-	movdqu XMMWORD PTR [rdi+96], xmm1
-	movdqu xmm0, XMMWORD PTR [rdi+80]
-	movdqu xmm1, XMMWORD PTR [rdi+112]
-	movdqa xmm2, xmm0
-	pxor xmm2, xmm1
-	pand xmm2, xmm15
-	pxor xmm0, xmm2
-	pxor xmm1, xmm2
-	movdqu XMMWORD PTR [rdi+80], xmm0
-	movdqu XMMWORD PTR [rdi+112], xmm1
-	movabs r8, -4018442001146854144
-	movabs r9, -7119228594722234432
-	movabs r10, -3000187961379265294
-	movabs r11, 7475646097258766663
-	mov QWORD PTR [rdi+96], r8
-	mov QWORD PTR [rdi+104], r9
-	mov QWORD PTR [rdi+112], r10
-	mov QWORD PTR [rdi+120], r11
-	movabs r8, -1548687225747868975
-	movabs r9, 435511593044674468
-	movabs r10, -6455493640763011980
-	movabs r11, 4197973734148213833
-	mov QWORD PTR [rdi+128], r8
-	mov QWORD PTR [rdi+136], r9
-	mov QWORD PTR [rdi+144], r10
-	mov QWORD PTR [rdi+152], r11
-	movzx eax, BYTE PTR [rdi+1023]
-	xor ecx, ecx
-	sub rcx, rax
-	movq xmm15, rcx
-	punpcklqdq xmm15, xmm15
-	movdqu xmm0, XMMWORD PTR [rdi+96]
-	movdqu xmm1, XMMWORD PTR [rdi+128]
-	movdqa xmm2, xmm0
-	pxor xmm2, xmm1
-	pand xmm2, xmm15
-	pxor xmm0, xmm2
-	pxor xmm1, xmm2
-	movdqu XMMWORD PTR [rdi+96], xmm0
-	movdqu XMMWORD PTR [rdi+128], xmm1
-	movdqu xmm0, XMMWORD PTR [rdi+112]
-	movdqu xmm1, XMMWORD PTR [rdi+144]
-	movdqa xmm2, xmm0
-	pxor xmm2, xmm1
-	pand xmm2, xmm15
-	pxor xmm0, xmm2
-	pxor xmm1, xmm2
-	movdqu XMMWORD PTR [rdi+112], xmm0
-	movdqu XMMWORD PTR [rdi+144], xmm1
 	mov r8, 1
 	xor r9d, r9d
 	xor r10d, r10d
@@ -176,114 +114,45 @@ vg_ed25519_scalar_base:
 	mov QWORD PTR [rdi+136], r9
 	mov QWORD PTR [rdi+144], r10
 	mov QWORD PTR [rdi+152], r11
-	mov r8, 1
-	xor r9d, r9d
-	xor r10d, r10d
-	xor r11d, r11d
+	movabs r8, 1382881864950773284
+	movabs r9, -5611890037292260812
+	movabs r10, -958409636101682661
+	movabs r11, 2815394167416633640
 	mov QWORD PTR [rdi+160], r8
 	mov QWORD PTR [rdi+168], r9
 	mov QWORD PTR [rdi+176], r10
 	mov QWORD PTR [rdi+184], r11
-	movzx eax, BYTE PTR [rdi+1023]
-	xor ecx, ecx
-	sub rcx, rax
-	movq xmm15, rcx
-	punpcklqdq xmm15, xmm15
-	movdqu xmm0, XMMWORD PTR [rdi+128]
-	movdqu xmm1, XMMWORD PTR [rdi+160]
-	movdqa xmm2, xmm0
-	pxor xmm2, xmm1
-	pand xmm2, xmm15
-	pxor xmm0, xmm2
-	pxor xmm1, xmm2
-	movdqu XMMWORD PTR [rdi+128], xmm0
-	movdqu XMMWORD PTR [rdi+160], xmm1
-	movdqu xmm0, XMMWORD PTR [rdi+144]
-	movdqu xmm1, XMMWORD PTR [rdi+176]
-	movdqa xmm2, xmm0
-	pxor xmm2, xmm1
-	pand xmm2, xmm15
-	pxor xmm0, xmm2
-	pxor xmm1, xmm2
-	movdqu XMMWORD PTR [rdi+144], xmm0
-	movdqu XMMWORD PTR [rdi+176], xmm1
-	movabs r8, 7604676615052082113
-	movabs r9, 403824292993866609
-	movabs r10, 3945042064111362700
-	movabs r11, 4865775283739911641
-	mov QWORD PTR [rdi+160], r8
-	mov QWORD PTR [rdi+168], r9
-	mov QWORD PTR [rdi+176], r10
-	mov QWORD PTR [rdi+184], r11
-	movabs r8, -5371342369254820366
-	movabs r9, 9005726412798474692
-	movabs r10, 3550782887848559701
-	movabs r11, 6049656988310836243
-	mov QWORD PTR [rdi+192], r8
-	mov QWORD PTR [rdi+200], r9
-	mov QWORD PTR [rdi+208], r10
-	mov QWORD PTR [rdi+216], r11
-	movzx eax, BYTE PTR [rdi+1023]
-	xor ecx, ecx
-	sub rcx, rax
-	movq xmm15, rcx
-	punpcklqdq xmm15, xmm15
-	movdqu xmm0, XMMWORD PTR [rdi+160]
-	movdqu xmm1, XMMWORD PTR [rdi+192]
-	movdqa xmm2, xmm0
-	pxor xmm2, xmm1
-	pand xmm2, xmm15
-	pxor xmm0, xmm2
-	pxor xmm1, xmm2
-	movdqu XMMWORD PTR [rdi+160], xmm0
-	movdqu XMMWORD PTR [rdi+192], xmm1
-	movdqu xmm0, XMMWORD PTR [rdi+176]
-	movdqu xmm1, XMMWORD PTR [rdi+208]
-	movdqa xmm2, xmm0
-	pxor xmm2, xmm1
-	pand xmm2, xmm15
-	pxor xmm0, xmm2
-	pxor xmm1, xmm2
-	movdqu XMMWORD PTR [rdi+176], xmm0
-	movdqu XMMWORD PTR [rdi+208], xmm1
-	xor ebx, ebx
+	mov ebx, 264
 21:
-	cmp rbx, 26
-	je 22f
+	cmp rbx, 260
+	jae 22f
 	jmp 23f
 22:
-	call {vg_ed25519_r64_double_ext}
-	call {vg_ed25519_r64_double_ext}
-	call {vg_ed25519_r64_double_ext}
-	call {vg_ed25519_r64_double_ext}
+	sub rbx, 261
 	call {vg_ed25519_r64_double_ext}
 23:
-	cmp rbx, 25
-	je 24f
 	mov rcx, rbx
-	add rcx, rcx
-	mov r9, rcx
-	add rcx, rcx
-	add rcx, rcx
-	add rcx, r9
 	mov r9, rbx
-	cmp rbx, 26
-	jb 25f
-	sub rcx, 260
-	sub r9, 26
-	jmp 26f
+	add r9, r9
+	add r9, rbx
+	shl r9, 2
+	add r9, rbx
+	shr r9, 8
+	cmp r9, 12
+	je 24f
+	movzx eax, BYTE PTR [rdi+rcx*1+784]
+	jmp 25f
+24:
+	xor eax, eax
 25:
-	add rcx, 5
-26:
-	movzx eax, BYTE PTR [rdi+rcx*1+772]
 	add rax, rax
-	movzx edx, BYTE PTR [rdi+rcx*1+771]
+	movzx edx, BYTE PTR [rdi+rcx*1+780]
 	add rax, rdx
 	add rax, rax
-	movzx edx, BYTE PTR [rdi+rcx*1+770]
+	movzx edx, BYTE PTR [rdi+rcx*1+776]
 	add rax, rdx
 	add rax, rax
-	movzx edx, BYTE PTR [rdi+rcx*1+769]
+	movzx edx, BYTE PTR [rdi+rcx*1+772]
 	add rax, rdx
 	add rax, rax
 	movzx edx, BYTE PTR [rdi+rcx*1+768]
@@ -292,7 +161,7 @@ vg_ed25519_scalar_base:
 	sbb rdx, rdx
 	mov QWORD PTR [rdi+1152], rdx
 	xor rax, rdx
-	sub rax, rdx
+	add rax, 1
 	mov r8, rax
 	mov rdx, r9
 	mov rax, rdx
@@ -696,16 +565,6 @@ vg_ed25519_scalar_base:
 	movdqu XMMWORD PTR [rdi+240], xmm3
 	movdqu XMMWORD PTR [rdi+256], xmm4
 	movdqu XMMWORD PTR [rdi+272], xmm5
-	mov rcx, r8
-	cmp rcx, 1
-	sbb rcx, rcx
-	and rcx, 1
-	mov rax, QWORD PTR [rdi+192]
-	or rax, rcx
-	mov QWORD PTR [rdi+192], rax
-	mov rax, QWORD PTR [rdi+224]
-	or rax, rcx
-	mov QWORD PTR [rdi+224], rax
 	mov rcx, QWORD PTR [rdi+1152]
 	movq xmm15, rcx
 	punpcklqdq xmm15, xmm15
@@ -753,9 +612,8 @@ vg_ed25519_scalar_base:
 	mov QWORD PTR [rdi+272], r10
 	mov QWORD PTR [rdi+280], r11
 	call {vg_ed25519_r64_add_affine_ext}
-24:
-	add rbx, 1
-	cmp rbx, 52
+	add rbx, 20
+	cmp rbx, 260
 	jne 21b
 	call {vg_gf25519_r64_invert}
 	mov r14, QWORD PTR [rdi+544]

@@ -38,6 +38,7 @@ public import Aesop.BuiltinRules
 import Mathlib.Tactic.ToAdditive
 import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.Framework.Taint
+import VerifiedGarbage.Proof.Ed25519.Group.Double
 
 /-! ### `Ed25519.X86_64.Zmm.Digits`, which only this module used -/
 
@@ -46,11 +47,10 @@ section
 /-!
 # The `zmm` comb: the digits and their signs
 
-`zdigits` reads the even chunk `2j` (as `combIndex` counts it, through
-`rbx = j + 26`) and the odd chunk `2j + 1`, as `combStep` does: their
-magnitudes into `r10` and `r8`, the masks of their signs to `SGB` and `SGA`
-(from `rdx`, which `combSign` leaves holding the mask), and the table `j`
-into `r9`. `zsign` puts the two masks into the halves of `zmm15`.
+`zdigits` reads the chunks of comb `j % 13` in `A`'s round and in `B`'s, one
+less: their magnitudes into `r8` and `r10`, the masks of their signs to `SGA`
+and `SGB` (from `rdx`, which `combSign` leaves holding the mask), and the table
+`j % 13` into `r9`. `zsign` puts the two masks into the halves of `zmm15`.
 -/
 
 @[expose] public section
@@ -69,9 +69,8 @@ def MemOff (b : Addr) (P : Nat → Prop) (m m' : Mem) : Prop := ∀ a, ¬ P (ofs
 private theorem sign_fact : ∀ n < 32,
     ((BitVec.ofNat 64 n - (16 : BitVec 32).signExtend 64 ^^^
         0#64 - (BitVec.ofBool (decide ((BitVec.ofNat 64 n).toNat <
-          ((16 : BitVec 32).signExtend 64).toNat))).setWidth 64) -
-      (0#64 - (BitVec.ofBool (decide ((BitVec.ofNat 64 n).toNat <
-        ((16 : BitVec 32).signExtend 64).toNat))).setWidth 64) = BitVec.ofNat 64 (mag n)) ∧
+          ((16 : BitVec 32).signExtend 64).toNat))).setWidth 64) +
+      (1 : BitVec 32).signExtend 64 = BitVec.ofNat 64 (mag n)) ∧
     0#64 - (BitVec.ofBool (decide ((BitVec.ofNat 64 n).toNat <
       ((16 : BitVec 32).signExtend 64).toNat))).setWidth 64 = signMask n := by
   decide +kernel
@@ -110,39 +109,29 @@ theorem zsignDig_ok {s : State} {base : Addr} (hs : Scratch s base) {n : Nat} (h
   · omega_arith
 
 
-/-- `rbx += k`. -/
-theorem rbxAdd_ok (s : State) {c k : Nat} (hk : k < 64) (hb : s.gpr .rbx = BitVec.ofNat 64 c) :
-    WP isa (.block [.alu .add .rbx (.imm (BitVec.ofNat 32 k))]) s fun t =>
-      t.gpr .rbx = BitVec.ofNat 64 (c + k) ∧ Keeps [.rbx] s t ∧ t.syms = s.syms := by
-  have he : (BitVec.ofNat 32 k).signExtend 64 = BitVec.ofNat 64 k := by
-    have : ∀ k < 64, (BitVec.ofNat 32 k).signExtend 64 = BitVec.ofNat 64 k := by decide
-    exact this k hk
+/-- `rcx -= 1`. -/
+theorem rcxDec_ok (s : State) {p : Nat} (hc : s.gpr .rcx = BitVec.ofNat 64 (p + 1)) :
+    WP isa (.block [.alu .sub .rcx (.imm 1)]) s fun t =>
+      t.gpr .rcx = BitVec.ofNat 64 p ∧ Keeps [.rcx] s t := by
+  have he : BitVec.ofNat 64 (p + 1) - (1 : BitVec 32).signExtend 64 = BitVec.ofNat 64 p := by
+    rw [show (1 : BitVec 32).signExtend 64 = BitVec.ofNat 64 1 from rfl, BitVec.ofNat_add, BitVec.add_sub_cancel]
   apply WP.of_runBlock
   simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, execAlu, RegUpd.gpr_setReg,
-    RegUpd.gpr_arithFlags, hb, he, Option.bind_some, Option.some.injEq, exists_eq_left', ite_true]
-  refine ⟨by rw [BitVec.ofNat_add], ⟨fun r hr => ?_, rfl, rfl, rfl⟩, rfl⟩
+    RegUpd.gpr_arithFlags, hc, he, Option.bind_some, Option.some.injEq, exists_eq_left', ite_true]
+  refine ⟨trivial, ⟨fun r hr => ?_, rfl, rfl, rfl⟩⟩
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
   simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, hr, ite_false]
 
-/-- `rbx -= k`. -/
-theorem rbxSub_ok (s : State) {c k : Nat} (hc : k < 64) (hk : k ≤ c) (hb : s.gpr .rbx = BitVec.ofNat 64 c) :
-    WP isa (.block [.alu .sub .rbx (.imm (BitVec.ofNat 32 k))]) s fun t =>
-      t.gpr .rbx = BitVec.ofNat 64 (c - k) ∧ Keeps [.rbx] s t ∧ t.syms = s.syms := by
-  have he : (BitVec.ofNat 32 k).signExtend 64 = BitVec.ofNat 64 k := by
-    have : ∀ k < 64, (BitVec.ofNat 32 k).signExtend 64 = BitVec.ofNat 64 k := by decide
-    exact this k hc
-  apply WP.of_runBlock
-  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, execAlu, RegUpd.gpr_setReg,
-    RegUpd.gpr_arithFlags, hb, he, Option.bind_some, Option.some.injEq, exists_eq_left', ite_true]
-  refine ⟨by rw [Offset.ofNat_sub_ofNat hk], ⟨fun r hr => ?_, rfl, rfl, rfl⟩, rfl⟩
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-  simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, hr, ite_false]
+/-- `rbx` before step `j`: past the last comb before step 13 and at the end. -/
+def zcount (j : Nat) : Nat := if j = 13 then 263 else if j = 26 then 261 else zpos 3 j
 
-theorem combIdx_even {j : Nat} (hj : j < 26) : combIdx (j + 26) = 2 * j ∧ combTblIdx (j + 26) = j := by
-  unfold combIdx combTblIdx; constructor <;> split <;> omega_arith
+theorem zcount_facts : ∀ j < 26, zcount j < 300 ∧ (zcount j = 263 ↔ j = 13) ∧
+    zpos 3 j = (if j = 13 then zcount j - 262 else zcount j) ∧ zpos 3 j < 260 ∧
+    zpos 3 j + 20 = zcount (j + 1) ∧ (zpos 3 j + 20 = 261 ↔ j + 1 = 26) := by
+  decide +kernel
 
-theorem combIdx_odd {j : Nat} (hj : j < 26) : combIdx j = 2 * j + 1 ∧ combTblIdx j = j := by
-  unfold combIdx combTblIdx; constructor <;> split <;> omega_arith
+theorem zpos_bounds {j : Nat} (hj : j < 26) : zpos 3 j = zpos 2 j + 1 ∧ 20 * (j % 13) ≤ zpos 2 j ∧
+    zpos 2 j + 1 < 20 * (j % 13) + 4 := by unfold zpos; omega_arith
 
 /-- The offsets `zdigits` writes: the sign's mask and the slots `SGA` and `SGB`. -/
 def DigOff (q : Nat) : Prop :=
@@ -150,78 +139,67 @@ def DigOff (q : Nat) : Prop :=
 
 theorem zdigits_scal : scalCode zdigits = true := by decide
 
-/-- The two chunks of step `j`: their magnitudes into `r8` (odd) and `r10` (even), the masks of
-their signs to `SGA` and `SGB`, and the table `j` into `r9`. -/
+/-- The two chunks of step `j`: their magnitudes into `r8` (`A`'s) and `r10` (`B`'s), the masks of
+their signs to `SGA` and `SGB`, and the table `j % 13` into `r9`. -/
 theorem zdigits_ok {s : State} {base : Addr} (hs : Scratch s base) {S j : Nat} (hj : j < 26)
-    (hS : S < 2 ^ 256) (hb : s.gpr .rbx = BitVec.ofNat 64 j)
+    (hS : S < 2 ^ 256) (hb : s.gpr .rbx = BitVec.ofNat 64 (zpos 3 j))
     (hbits : ∀ q < 256, s.mem (off base (768 + q)) = BitVec.ofNat 8 ((S / 2 ^ q) % 2)) :
     WP isa zdigits s fun t =>
-      t.gpr .r8 = BitVec.ofNat 64 (mag (nib S (2 * j + 1))) ∧
-      t.gpr .r10 = BitVec.ofNat 64 (mag (nib S (2 * j))) ∧ t.gpr .r9 = BitVec.ofNat 64 j ∧
-      t.gpr .rbx = BitVec.ofNat 64 j ∧
-      t.mem.readW (off base SGA) 64 = signMask (nib S (2 * j + 1)) ∧
-      t.mem.readW (off base SGB) 64 = signMask (nib S (2 * j)) ∧
+      t.gpr .r8 = BitVec.ofNat 64 (mag (chunk S (zpos 3 j))) ∧
+      t.gpr .r10 = BitVec.ofNat 64 (mag (chunk S (zpos 2 j))) ∧ t.gpr .r9 = BitVec.ofNat 64 (j % 13) ∧
+      t.gpr .rbx = BitVec.ofNat 64 (zpos 3 j) ∧
+      t.mem.readW (off base SGA) 64 = signMask (chunk S (zpos 3 j)) ∧
+      t.mem.readW (off base SGB) 64 = signMask (chunk S (zpos 2 j)) ∧
       (∀ r, r ≠ .rax → r ≠ .rcx → r ≠ .rdx → r ≠ .r8 → r ≠ .r9 → r ≠ .r10 → t.gpr r = s.gpr r) ∧
       t.rd = s.rd ∧ t.wr = s.wr ∧ MemOff base DigOff s.mem t.mem := by
-  obtain ⟨e1, e2⟩ := combIdx_even hj
-  obtain ⟨o1, o2⟩ := combIdx_odd hj
+  obtain ⟨b1, b2, b3⟩ := zpos_bounds hj
+  have hk : j % 13 < 13 := Nat.mod_lt _ (by decide)
   rw [zdigits]
-  refine WP.seq (WP.mono (rbxAdd_ok s (k := 26) (by decide) hb) fun s₁ ⟨b₁, k₁, _⟩ => ?_)
-  have hs₁ : Scratch s₁ base := hs.of_keeps k₁ (by decide)
-  refine WP.seq (WP.mono (combIndex_ok s₁ (c := j + 26) (by omega_arith) b₁) fun s₂ ⟨c₂, r₂, k₂⟩ => ?_)
-  have hs₂ := hs₁.of_keeps k₂ (by decide)
-  refine WP.seq (WP.mono (combChunk_ok (S := S) hs₂ (c := j + 26) (by omega_arith) hS
-    (by rw [k₂.1 _ (by decide)]; exact b₁) c₂ (fun q hq => by rw [k₂.2.1, k₁.2.1]; exact hbits q hq))
-    fun s₃ ⟨a₃, k₃⟩ => ?_)
+  refine WP.seq (WP.mono (combIndex_ok s hk (by omega_arith) (by omega_arith) hb) fun s₂ ⟨c₂, r₂, k₂⟩ => ?_)
+  have hs₂ := hs.of_keeps k₂ (by decide)
+  refine WP.seq (WP.mono (combChunk_ok (S := S) (p := zpos 3 j) hs₂ hk (by omega_arith) (by omega_arith) hS r₂ c₂
+    (fun q hq => by rw [k₂.2.1]; exact hbits q hq)) fun s₃ ⟨a₃, k₃⟩ => ?_)
   have hs₃ := hs₂.of_keeps k₃ (by decide)
-  rw [e1] at a₃
   refine WP.seq ?_
-  · rw [List.append_assoc, WP.block_append_iff]
-    refine WP.mono (rbxSub_ok s₃ (c := j + 26) (k := 26) (by decide) (by omega_arith)
-      (by rw [k₃.1 _ (by decide), k₂.1 _ (by decide)]; exact b₁)) fun s₄ ⟨b₄, k₄, _⟩ => ?_
-    have hs₄ := hs₃.of_keeps k₄ (by decide)
-    refine WP.mono (zsignDig_ok hs₄ (n := nib S (2 * j)) (Nat.mod_lt _ (by decide))
-      (by rw [k₄.1 _ (by decide)]; exact a₃) .r10 (by decide) (d := SGB) (by unfold SGB; omega_arith))
-      fun s₅ ⟨g₅, m₅, k₅, rd₅, wr₅, o₅, _⟩ => ?_
-    have hs₅ : Scratch s₅ base := ⟨by rw [k₅ _ (by decide) (by decide) (by decide)]; exact hs₄.rdi,
-      by rw [wr₅]; exact hs₄.wr, hs.nowrap⟩
-    have bits₅ : ∀ q < 256, s₅.mem (off base (768 + q)) = BitVec.ofNat 8 ((S / 2 ^ q) % 2) := fun q hq => by
-      rw [o₅ _ (by simp only [ofs, off]; rw [Mem.sub_ofNat_toNat _ (by omega_arith)]; unfold SGB combSignMask; omega_arith),
-        k₄.2.1, k₃.2.1, k₂.2.1, k₁.2.1]
-      exact hbits q hq
-    have b₅ : s₅.gpr .rbx = BitVec.ofNat 64 j := by
-      rw [k₅ _ (by decide) (by decide) (by decide), b₄]; rfl
-    refine WP.seq (WP.mono (combIndex_ok s₅ (c := j) (by omega_arith) b₅) fun s₆ ⟨c₆, r₆, k₆⟩ => ?_)
-    have hs₆ := hs₅.of_keeps k₆ (by decide)
-    refine WP.seq (WP.mono (combChunk_ok (S := S) hs₆ (c := j) (by omega_arith) hS
-      (by rw [k₆.1 _ (by decide)]; exact b₅) c₆ (fun q hq => by rw [k₆.2.1]; exact bits₅ q hq))
-      fun s₇ ⟨a₇, k₇⟩ => ?_)
-    have hs₇ := hs₆.of_keeps k₇ (by decide)
-    rw [o1] at a₇
-    refine WP.mono (zsignDig_ok hs₇ (n := nib S (2 * j + 1)) (Nat.mod_lt _ (by decide)) a₇ .r8 (by decide)
-      (d := SGA) (by unfold SGA; omega_arith)) fun t ⟨g₈, m₈, k₈, rd₈, wr₈, o₈, _⟩ => ?_
-    have gk : ∀ r, r ≠ .rax → r ≠ .rcx → r ≠ .rdx → r ≠ .r8 → r ≠ .r9 → t.gpr r = s₅.gpr r :=
-      fun r h1 h2 h3 h4 h5 => by
-        rw [k₈ r h1 h3 h4, k₇.1 r (by simp [h1, h3]), k₆.1 r (by simp [h2, h5])]
-    refine ⟨g₈, ?_, ?_, ?_, m₈, ?_, fun r h1 h2 h3 h4 h5 h6 => ?_, ?_, ?_, ?_⟩
-    · rw [gk _ (by decide) (by decide) (by decide) (by decide) (by decide), g₅]
-    · rw [k₈ _ (by decide) (by decide) (by decide), k₇.1 _ (by decide), r₆, o2]
-    · rw [gk _ (by decide) (by decide) (by decide) (by decide) (by decide), b₅]
-    · rw [← m₅]
-      refine Mem.readW_congr fun i hi => ?_
-      rw [o₈ _ ?_, k₇.2.1, k₆.2.1]
-      simp only [ofs, off, Offset.add_ofNat_add_ofNat]
-      rw [Mem.sub_ofNat_toNat _ (by unfold SGB; omega_arith)]; unfold SGB SGA combSignMask; omega_arith
-    · by_cases hr : r = .rbx
-      · subst hr
-        rw [gk _ (by decide) (by decide) (by decide) (by decide) (by decide), b₅, hb]
-      · rw [gk r h1 h2 h3 h4 h5, k₅ r h1 h3 h6, k₄.1 r (by simp [hr]), k₃.1 r (by simp [h1, h3]),
-          k₂.1 r (by simp [h2, h5]), k₁.1 r (by simp [hr])]
-    · rw [rd₈, k₇.2.2.1, k₆.2.2.1, rd₅, k₄.2.2.1, k₃.2.2.1, k₂.2.2.1, k₁.2.2.1]
-    · rw [wr₈, k₇.2.2.2, k₆.2.2.2, wr₅, k₄.2.2.2, k₃.2.2.2, k₂.2.2.2, k₁.2.2.2]
-    · intro a ha
-      rw [o₈ a (fun h => ha (by unfold DigOff; omega)), k₇.2.1, k₆.2.1, o₅ a (fun h => ha (by unfold DigOff; omega)),
-        k₄.2.1, k₃.2.1, k₂.2.1, k₁.2.1]
+  rw [show combSign ++ ([.mov .r8 (.reg .rax), .store (sc SGA) .rdx, .alu .sub .rcx (.imm 1)] : List Instr) =
+    (combSign ++ [.mov .r8 (.reg .rax), .store (sc SGA) .rdx]) ++ [.alu .sub .rcx (.imm 1)] from rfl,
+    WP.block_append_iff]
+  refine WP.mono (zsignDig_ok hs₃ (chunk_lt S (zpos 3 j)) a₃ .r8 (by decide) (d := SGA) (by unfold SGA; omega_arith))
+    fun s₄ ⟨g₄, m₄, k₄, rd₄, wr₄, o₄, _⟩ => ?_
+  have hs₄ : Scratch s₄ base := ⟨by rw [k₄ _ (by decide) (by decide) (by decide)]; exact hs₃.rdi,
+    by rw [wr₄]; exact hs₃.wr, hs.nowrap⟩
+  refine WP.mono (rcxDec_ok s₄ (p := zpos 2 j) (by
+    rw [k₄ _ (by decide) (by decide) (by decide), k₃.1 _ (by decide), c₂, b1])) fun s₅ ⟨c₅, k₅⟩ => ?_
+  have hs₅ := hs₄.of_keeps k₅ (by decide)
+  have bits₅ : ∀ q < 256, s₅.mem (off base (768 + q)) = BitVec.ofNat 8 ((S / 2 ^ q) % 2) := fun q hq => by
+    rw [k₅.2.1, o₄ _ (by simp only [ofs, off]; rw [Mem.sub_ofNat_toNat _ (by omega_arith)]; unfold SGA combSignMask; omega_arith),
+      k₃.2.1, k₂.2.1]
+    exact hbits q hq
+  refine WP.seq (WP.mono (combChunk_ok (S := S) (p := zpos 2 j) hs₅ hk b2 (by omega_arith) hS
+    (by rw [k₅.1 _ (by decide), k₄ _ (by decide) (by decide) (by decide), k₃.1 _ (by decide)]; exact r₂) c₅ bits₅)
+    fun s₇ ⟨a₇, k₇⟩ => ?_)
+  have hs₇ := hs₅.of_keeps k₇ (by decide)
+  refine WP.mono (zsignDig_ok hs₇ (chunk_lt S (zpos 2 j)) a₇ .r10 (by decide) (d := SGB) (by unfold SGB; omega_arith))
+    fun t ⟨g₈, m₈, k₈, rd₈, wr₈, o₈, _⟩ => ?_
+  have gk : ∀ r, r ≠ .rax → r ≠ .rcx → r ≠ .rdx → r ≠ .r10 → t.gpr r = s₄.gpr r :=
+    fun r h1 h2 h3 h4 => by rw [k₈ r h1 h3 h4, k₇.1 r (by simp [h1, h3]), k₅.1 r (by simp [h2])]
+  have gs : ∀ r, r ≠ .rax → r ≠ .rcx → r ≠ .rdx → r ≠ .r8 → r ≠ .r10 → t.gpr r = s₂.gpr r :=
+    fun r h1 h2 h3 h4 h5 => by rw [gk r h1 h2 h3 h5, k₄ r h1 h3 h4, k₃.1 r (by simp [h1, h3])]
+  refine ⟨?_, g₈, ?_, ?_, ?_, m₈, fun r h1 h2 h3 h4 h5 h6 => ?_, ?_, ?_, ?_⟩
+  · rw [gk _ (by decide) (by decide) (by decide) (by decide), g₄]
+  · rw [gs _ (by decide) (by decide) (by decide) (by decide) (by decide), r₂]
+  · rw [gs _ (by decide) (by decide) (by decide) (by decide) (by decide), k₂.1 _ (by decide), hb]
+  · rw [← m₄]
+    refine Mem.readW_congr fun i hi => ?_
+    rw [o₈ _ ?_, k₇.2.1, k₅.2.1]
+    simp only [ofs, off, Offset.add_ofNat_add_ofNat]
+    rw [Mem.sub_ofNat_toNat _ (by unfold SGA; omega_arith)]; unfold SGB SGA combSignMask; omega_arith
+  · rw [gs r h1 h2 h3 h4 h6, k₂.1 r (by simp [h2, h5])]
+  · rw [rd₈, k₇.2.2.1, k₅.2.2.1, rd₄, k₃.2.2.1, k₂.2.2.1]
+  · rw [wr₈, k₇.2.2.2, k₅.2.2.2, wr₄, k₃.2.2.2, k₂.2.2.2]
+  · intro a ha
+    rw [o₈ a (fun h => ha (by unfold DigOff; omega)), k₇.2.1, k₅.2.1, o₄ a (fun h => ha (by unfold DigOff; omega)),
+      k₃.2.1, k₂.2.1]
 
 /-- `rcx` = the quadword at `d`. -/
 theorem loadQ_ok {s : State} {base : Addr} (hs : Scratch s base) {d : Nat} (hd : d + 8 ≤ 8192) :
@@ -556,7 +534,7 @@ theorem maskCopy_ok {s : State} {b : Addr} (hs : Scratch s b) {d : Nat} (hd : d 
       zlane_setV256 _ _ _ _ _ hi]
 
 /-- The masks of the selectors `k < n` of `blendSels`, to their rows. -/
-theorem masksCopy_ok {b : Addr} : ∀ n ≤ 4, ∀ (s : State), Scratch s b →
+theorem masksCopy_ok {b : Addr} : ∀ n ≤ 6, ∀ (s : State), Scratch s b →
     (∀ k < 2, s.lane (y 10) k = 0) → (∀ k < 2, s.lane (y 11) k = ones128) →
     WP isa (.block ((List.range n).flatMap fun k =>
         blend 9 10 11 (blendSels.getD k 0) :: dupStore (ZMASK + 64 * k))) s fun t =>
@@ -622,7 +600,7 @@ abbrev zrowList : List (Nat × Nat) :=
 
 theorem zconsts_split : zconsts = zrowList.flatMap (fun e => ld 9 e.1 :: dupStore e.2) ++
     ([zero 10, v .vpcmpeqd 11 11 11] : List Instr) ++
-    ((List.range 4).flatMap fun k => blend 9 10 11 (blendSels.getD k 0) :: dupStore (ZMASK + 64 * k)) ++
+    ((List.range 6).flatMap fun k => blend 9 10 11 (blendSels.getD k 0) :: dupStore (ZMASK + 64 * k)) ++
     (List.range 5).map (fun j => zlo j j j) := rfl
 
 theorem _root_.VG.Proof.Ed25519.X86_64.Ifma.EConsts.of_rows {m m' : Mem} {base : Addr} (hk : EConsts m base)
@@ -647,7 +625,7 @@ theorem zconsts_ok {s : State} {b : Addr} (hs : Scratch s b) (hk : EConsts s.mem
       (∀ sel ∈ blendSels, ∀ i < 4, (t.mem.readW (b + BitVec.ofNat 64 (maskRow sel)) 512).extractLsb' (128 * i) 128 =
         maskLane (sel.extractLsb' (4 * (i % 2)) 4)) ∧
       (∀ h < 2, VG.Proof.X25519.X86_64.F t.mem b (ZK2 + 32 * h) = VG.Proof.X25519.X86_64.F s.mem b (offset 15)) ∧
-      (∀ a, ¬ (ZB ≤ ofs b a ∧ ofs b a < 6080) → t.mem a = s.mem a) ∧
+      (∀ a, ¬ (ZB ≤ ofs b a ∧ ofs b a < 6208) → t.mem a = s.mem a) ∧
       (∀ h < 2, ∀ r < 5, ∀ k < 4, qw (Zmm.half b h t) (xr r) k = qw s (xr r) k) ∧
       t.gpr = s.gpr ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ t.syms = s.syms := by
   rw [zconsts_split, WP.block_append_iff, WP.block_append_iff, WP.block_append_iff]
@@ -666,18 +644,18 @@ theorem zconsts_ok {s : State} {b : Addr} (hs : Scratch s b) (hk : EConsts s.mem
         show (1 : Nat) ≠ 0 by decide]
   have zl₂ : ∀ r, r ≠ y 10 → r ≠ y 11 → ∀ i < 4, s₂.zlane r i = s₁.zlane r i := fun r h1 h2 i hi => by
     simp only [s₂, VOp.exec, zlane_setV256 _ _ _ _ _ hi, h1, h2, ite_false]
-  refine WP.mono (masksCopy_ok 4 (Nat.le_refl _) s₂ hs₂ h10 h11) fun s₃ ⟨c₃, f₃, g₃, rd₃, wr₃, sy₃, z₃⟩ => ?_
+  refine WP.mono (masksCopy_ok 6 (Nat.le_refl _) s₂ hs₂ h10 h11) fun s₃ ⟨c₃, f₃, g₃, rd₃, wr₃, sy₃, z₃⟩ => ?_
   refine WP.mono (dups_ok 5 (Nat.le_refl _) s₃) fun t ⟨c, f, m, g, rd, wr, sy⟩ => ?_
   -- the memory: the rows copied, then the masks
-  have mt : ∀ a, ¬ (ZMASK ≤ ofs b a ∧ ofs b a < ZMASK + 64 * 4) → t.mem a = s₁.mem a := fun a ha => by
+  have mt : ∀ a, ¬ (ZMASK ≤ ofs b a ∧ ofs b a < ZMASK + 64 * 6) → t.mem a = s₁.mem a := fun a ha => by
     rw [m, f₃ a ha]; rfl
   have row : ∀ e ∈ zrowList, ∀ i < 64,
       t.mem (b + BitVec.ofNat 64 (e.2 + i)) = s.mem (b + BitVec.ofNat 64 (e.1 + i % 32)) := fun e he i hi => by
-    have := (show ∀ e ∈ zrowList, (e.2 + 64 ≤ ZMASK ∨ ZMASK + 64 * 4 ≤ e.2) ∧ e.2 + 64 ≤ 8192 by decide +kernel) e he
+    have := (show ∀ e ∈ zrowList, (e.2 + 64 ≤ ZMASK ∨ ZMASK + 64 * 6 ≤ e.2) ∧ e.2 + 64 ≤ 8192 by decide +kernel) e he
     rw [mt _ (by simp only [ofs]; rw [off_ofNat _ (by omega_arith)]; omega_arith), c₁ e he i hi]
-  have frame : ∀ a, ¬ (ZB ≤ ofs b a ∧ ofs b a < 6080) → t.mem a = s.mem a := fun a ha => by
+  have frame : ∀ a, ¬ (ZB ≤ ofs b a ∧ ofs b a < 6208) → t.mem a = s.mem a := fun a ha => by
     rw [mt a (fun h => ha (by unfold ZMASK ZB at *; omega_arith)), f₁ a (fun e he => by
-      have := (show ∀ e ∈ zrowList, ZB ≤ e.2 ∧ e.2 + 64 ≤ 6080 by decide +kernel) e he
+      have := (show ∀ e ∈ zrowList, ZB ≤ e.2 ∧ e.2 + 64 ≤ 6208 by decide +kernel) e he
       omega_arith)]
   refine ⟨fun h hh => ?_, fun sel hsel i hi => ?_, fun h hh => ?_, frame, fun h hh r hr k hk => ?_,
     by rw [g, g₃]; exact g₁, by rw [rd, rd₃]; exact rd₁, by rw [wr, wr₃]; exact wr₁, by rw [sy, sy₃]; exact sy₁⟩
@@ -705,8 +683,8 @@ theorem zconsts_ok {s : State} {b : Addr} (hs : Scratch s b) (hk : EConsts s.mem
           have := hrow (by omega_arith); unfold zoff zrow; omega_arith, this]
       congr 3; omega_arith
     · rw [ite_eq_right hw, frame _ (by simp only [ofs]; rw [off_ofNat _ (by omega_arith)]; unfold ZB; omega_arith)]
-  · obtain ⟨k, hk4, e1, e2⟩ : ∃ k < 4, blendSels.getD k 0 = sel ∧ maskRow sel = ZMASK + 64 * k := by
-      have : ∀ sel ∈ blendSels, ∃ k < 4, blendSels.getD k 0 = sel ∧ maskRow sel = ZMASK + 64 * k := by decide +kernel
+  · obtain ⟨k, hk4, e1, e2⟩ : ∃ k < 6, blendSels.getD k 0 = sel ∧ maskRow sel = ZMASK + 64 * k := by
+      have : ∀ sel ∈ blendSels, ∃ k < 6, blendSels.getD k 0 = sel ∧ maskRow sel = ZMASK + 64 * k := by decide +kernel
       exact this sel hsel
     rw [m, e2, ← e1]
     exact c₃ k hk4 i hi
@@ -947,7 +925,7 @@ namespace VG.Proof.Ed25519.X86_64.Zmm
 open VG VG.X86_64 VG.Impl.Ed25519.X86_64 VG.Impl.Ed25519.X86_64.Zmm VG.Proof.Ed25519.X86_64.Ifma
   VG.Proof.Ed25519.X86_64
 open VG.Impl.X25519.X86_64.Ifma (KM carry)
-open VG.Impl.Ed25519.X86_64.Ifma (esplit vnegBody vadd)
+open VG.Impl.Ed25519.X86_64.Ifma (esplit vnegBody vadd vdbl)
 open VG.Proof.X25519.X86_64.Ifma (lanes fe5 fe5_congr mq limbNat envOf Ctx)
 open VG.Proof.X25519.X86_64 (off ofs Outside)
 open VG.Proof.Poly1305.X86_64.Avx2 (xr xi qw)
@@ -955,14 +933,10 @@ open VG.Proof.Poly1305.X86_64.Avx2 (xr xi qw)
 /-! ## The entry -/
 
 /-- The words of `selWord`, as a field element: the entry's field. -/
-theorem selWord_fe (j m c : Nat) (hm : m ≤ 16) (hc : c < 3) :
+theorem selWord_fe (j m c : Nat) :
     VG.Proof.X25519.toFe ((selWord j m c 0).toNat + 2 ^ 64 * (selWord j m c 1).toNat +
-      2 ^ 128 * (selWord j m c 2).toNat + 2 ^ 192 * (selWord j m c 3).toNat) = combField j m c := by
-  by_cases h1 : 1 ≤ m
-  · simp only [selWord, h1, ite_true]
-    exact val4_feWord _
-  · obtain rfl : m = 0 := by omega_using [h1]
-    rcases (by omega_using [hc] : c = 0 ∨ c = 1 ∨ c = 2) with rfl | rfl | rfl <;> rfl
+      2 ^ 128 * (selWord j m c 2).toNat + 2 ^ 192 * (selWord j m c 3).toNat) = combField j m c :=
+  val4_feWord _
 
 /-- The limbs of rows `0–3` of the entry, as field elements. -/
 theorem entry_fe {w : Nat → Nat → Nat} (hw : ∀ l k, w l k < 2 ^ 64) (l : Nat) :
@@ -1045,7 +1019,7 @@ theorem zq_lanes {z t : State} (k : ∀ r, r ≠ xr 14 → r ≠ xr 15 → ∀ i
 /-- After the selection: each half's entry, negated for a negative digit, added to its point. -/
 theorem zentry_ok {z : State} {b : Addr} (hs : Scratch z b) (hz : ZOK b z)
     (hk : ∀ h < 2, EConsts (Zmm.half b h z).mem b) (hsm : ∀ h < 2, Small (Zmm.half b h z)) {j : Nat}
-    {m n : Nat → Nat} (hm : ∀ h < 2, m h ≤ 16)
+    {m n : Nat → Nat}
     (hsel : ∀ h < 2, ∀ c < 3, ∀ k < 4, zq z (xr (11 + c)) h k = selWord j (m h) c k)
     (h14 : ∀ h < 2, VG.Proof.X25519.toFe ((zq z (xr 14) h 0).toNat + 2 ^ 64 * (zq z (xr 14) h 1).toNat +
       2 ^ 128 * (zq z (xr 14) h 2).toNat + 2 ^ 192 * (zq z (xr 14) h 3).toNat) = 2)
@@ -1092,15 +1066,15 @@ theorem zentry_ok {z : State} {b : Addr} (hs : Scratch z b) (hz : ZOK b z)
     rcases (by omega_using [hl] : l = 0 ∨ l = 1 ∨ l = 2 ∨ l = 3) with rfl | rfl | rfl | rfl
     · rw [hsel h hh 0 (by decide) 0 (by decide), hsel h hh 0 (by decide) 1 (by decide),
         hsel h hh 0 (by decide) 2 (by decide), hsel h hh 0 (by decide) 3 (by decide),
-        selWord_fe _ _ _ (hm h hh) (by decide)]
+        selWord_fe]
       rfl
     · rw [hsel h hh 1 (by decide) 0 (by decide), hsel h hh 1 (by decide) 1 (by decide),
         hsel h hh 1 (by decide) 2 (by decide), hsel h hh 1 (by decide) 3 (by decide),
-        selWord_fe _ _ _ (hm h hh) (by decide)]
+        selWord_fe]
       rfl
     · rw [hsel h hh 2 (by decide) 0 (by decide), hsel h hh 2 (by decide) 1 (by decide),
         hsel h hh 2 (by decide) 2 (by decide), hsel h hh 2 (by decide) 3 (by decide),
-        selWord_fe _ _ _ (hm h hh) (by decide)]
+        selWord_fe]
       rfl
     · exact h14 h hh
   obtain p₂ : ∀ h < 2, lanePt (Zmm.half b h z₂) = lanePt (Zmm.half b h z) := fun h hh => by
@@ -1128,9 +1102,9 @@ end
 /-!
 # The `zmm` comb: a step of the loop
 
-Step `j` adds the entry of table `j` for the odd digit `d_{2j+1}` to half 0
-(`A`) and for the even digit `d_{2j}` to half 1 (`B`): after the 26 steps,
-`A = [G + Σ d_{2j+1} 1024^j]B` and `B = [G + Σ d_{2j} 1024^j]B`.
+Step `j` adds the entries of table `j % 13` for the chunk of round `3 - 2 (j / 13)` to half 0
+(`A`) and for the round below to half 1 (`B`), after two doublings of both before step 13: after
+the 26 steps, `A = [zval S 3 26]B` and `B = [zval S 2 26]B`.
 -/
 
 @[expose] public section
@@ -1140,43 +1114,27 @@ namespace VG.Proof.Ed25519.X86_64.Zmm
 open VG VG.X86_64 VG.Impl.Ed25519.X86_64 VG.Impl.Ed25519.X86_64.Zmm VG.Proof.Ed25519.X86_64.Ifma
   VG.Proof.Ed25519.X86_64 VG.Proof.Ed25519 Edwards
 open VG.Impl.X25519.X86_64.Ifma (KM carry)
-open VG.Impl.Ed25519.X86_64.Ifma (esplit vnegBody vadd)
+open VG.Impl.Ed25519.X86_64.Ifma (esplit vnegBody vadd vdbl)
 open VG.Proof.X25519.X86_64.Ifma (lanes fe5 fe5_congr mq)
 open VG.Proof.X25519.X86_64 (off ofs Outside Keeps clob)
 open VG.Proof.Poly1305.X86_64.Avx2 (xr xi qw)
 
 /-! ## The sum -/
 
-/-- An entry of the selection, negated for a negative digit, added to a point. -/
-theorem entry_rep {P : Spec.Ed25519.Point} {v : ℤ} (hP : Rep P (v • baseAff)) (S i : Nat) {j : Nat}
-    (hj : j < 26) :
-    Rep (vAddPt P (negIf (decide (nib S i < 16)) (selEntry j (mag (nib S i)))))
-      ((sdig S i * 1024 ^ j + v) • baseAff) := by
-  obtain hmag : mag (nib S i) < 17 := by unfold mag nib; split <;> omega_arith
-  obtain ⟨q₀, hq₀, -, hrq₀⟩ := combCached_ok j (mag (nib S i)) hj hmag
-  obtain hcc : selEntry j (mag (nib S i)) = cache q₀ := by
-    rw [← hq₀, selEntry, ← combCached_T j (mag (nib S i))]; rfl
-  let q := if nib S i < 16 then negPoint q₀ else q₀
-  obtain hneg : negIf (decide (nib S i < 16)) (cache q₀) = cache q := by
-    by_cases hlt : nib S i < 16
-    · simp only [hlt, decide_true, negIf, ↓reduceIte, q]
-      exact VG.Proof.Ed25519.X86_64.negCached_cache q₀
-    · simp only [hlt, decide_false, negIf, Bool.false_eq_true, ↓reduceIte, q]
-  obtain hrq : Rep q ((sdig S i * 1024 ^ j) • baseAff) := by
-    by_cases hlt : nib S i < 16
-    · simp only [hlt, ↓reduceIte, q]
-      obtain e : sdig S i * 1024 ^ j = -(((mag (nib S i) * 1024 ^ j : Nat) : ℤ)) := by
-        simp only [sdig, mag, hlt, ↓reduceIte]; push_cast [Nat.cast_sub (by omega_arith : nib S i ≤ 16)]; ring
-      rw [e, neg_smul, natCast_zsmul]
-      exact hrq₀.neg
-    · simp only [hlt, ↓reduceIte, q]
-      obtain e : sdig S i * 1024 ^ j = (((mag (nib S i) * 1024 ^ j : Nat) : ℤ)) := by
-        simp only [sdig, mag, hlt, ↓reduceIte]; push_cast [Nat.cast_sub (by omega_arith : 16 ≤ nib S i)]; ring
-      rw [e, natCast_zsmul]
-      exact hrq₀
-  rw [hcc, hneg, vAddPt_cache, add_smul, add_comm]
+/-- The entry of table `k` for the chunk `n`, negated if its top bit is clear, added to a point. -/
+theorem entry_rep {P : Spec.Ed25519.Point} {v : ℤ} (hP : Rep P (v • baseAff)) {k n : Nat}
+    (hk : k < 13) (hn : n < 32) :
+    Rep (vAddPt P (negIf (decide (n < 16)) (selEntry k (mag n)))) ((v + dig k n) • baseAff) := by
+  obtain ⟨q, hq, -, hrq⟩ := combEntry_ok k n hk hn
+  obtain hcc : selEntry k (mag n) = combCached k (mag n) := by
+    rw [selEntry, ← combCached_T k (mag n)]; rfl
+  obtain hneg : negIf (decide (n < 16)) (selEntry k (mag n)) = cache q := by
+    rw [← hq, hcc]
+    by_cases hlt : n < 16
+    · simp only [hlt, decide_true, negIf, ↓reduceIte]; rfl
+    · simp only [hlt, decide_false, negIf, Bool.false_eq_true, ↓reduceIte]
+  rw [hneg, vAddPt_cache, add_smul]
   exact pointAdd_rep hP hrq
-
 
 /-! ## The invariant -/
 
@@ -1221,7 +1179,7 @@ theorem ZFrame.readW {s₀ s : State} {b : Addr} (h : ZFrame s₀ b s) {d w : Na
 theorem ZFrame.zok {s₀ s : State} {b T : Addr} {S : Nat} (hp : ZLoopPre s₀ b T S) (h : ZFrame s₀ b s)
     (hr : s.gpr .rdi = b) : ZOK b s :=
   ⟨hr, by rw [h.wr]; exact hp.scratch.wr, hp.scratch.nowrap, fun sel hs i hi => by
-    obtain hm : ∀ sel ∈ blendSels, ZMASK ≤ maskRow sel ∧ maskRow sel + 64 ≤ 6016 := by decide
+    obtain hm : ∀ sel ∈ blendSels, ZMASK ≤ maskRow sel ∧ maskRow sel + 64 ≤ 6144 := by decide
     have := hm sel hs
     rw [h.readW (fun q hq => by unfold ZChg InZ DigOff SGA SGB combSignMask ZMASK at *; omega_arith) (by omega_arith)]
     exact hp.zok.masks sel hs i hi⟩
@@ -1250,9 +1208,8 @@ theorem ZFrame.consts {s₀ s : State} {b T : Addr} {S : Nat} (hp : ZLoopPre s�
   hp.consts.of_mq fun d h1 h2 => h.readW (fun q hq => by
     unfold ZChg InZ DigOff SGA SGB combSignMask ZMASK ZB; omega_arith) (by omega_arith)
 
-/-- The loop's invariant after `j` steps, with the points `[vA]B` and `[vB]B` in the halves. -/
+/-- The loop's invariant, with `rbx = j` and the points `[vA]B` and `[vB]B` in the halves. -/
 structure ZInv (s₀ : State) (b : Addr) (j : Nat) (vA vB : ℤ) (s : State) : Prop where
-  bound : j ≤ 26
   rdi : s.gpr .rdi = b
   counter : s.gpr .rbx = BitVec.ofNat 64 j
   frame : ZFrame s₀ b s
@@ -1260,6 +1217,149 @@ structure ZInv (s₀ : State) (b : Addr) (j : Nat) (vA vB : ℤ) (s : State) : P
   small : ∀ h < 2, Small (Zmm.half b h s)
   valA : Rep (lanePt (Zmm.half b 0 s)) (vA • baseAff)
   valB : Rep (lanePt (Zmm.half b 1 s)) (vB • baseAff)
+
+/-- The invariant of a state that differs only in its flags and the counter. -/
+theorem ZInv.step {s₀ s t : State} {b : Addr} {j j' : Nat} {vA vB : ℤ} (h : ZInv s₀ b j vA vB s)
+    (k : Keeps [.rbx] s t) (hc : t.gpr .rbx = BitVec.ofNat 64 j') (sy : t.syms = s.syms)
+    (zl : ∀ r i, t.zlane r i = s.zlane r i) : ZInv s₀ b j' vA vB t := by
+  obtain lt : ∀ h' < 2, ∀ l < 4, ∀ i < 5, lanes (Zmm.half b h' t) 0 l i = lanes (Zmm.half b h' s) 0 l i :=
+    fun h' hh l hl i hi => by
+      simp only [lanes]; rw [qw_half b t _ hl, qw_half b s _ hl]; simp only [zq]; rw [zl]
+  obtain pt : ∀ h' < 2, lanePt (Zmm.half b h' t) = lanePt (Zmm.half b h' s) := fun h' hh => by
+    simp only [lanePt]
+    rw [fe5_congr (lt h' hh 0 (by decide)), fe5_congr (lt h' hh 1 (by decide)),
+      fe5_congr (lt h' hh 2 (by decide)), fe5_congr (lt h' hh 3 (by decide))]
+  exact ⟨by rw [k.1 _ (by decide)]; exact h.rdi, hc,
+    ⟨fun r h1 h2 h3 => by rw [k.1 r (by simpa using h1)]; exact h.frame.gpr r h1 h2 h3,
+      by rw [k.1 _ (by decide)]; exact h.frame.r11,
+      by rw [k.2.2.1]; exact h.frame.rd, by rw [k.2.2.2]; exact h.frame.wr,
+      fun a ha => by rw [k.2.1]; exact h.frame.mem a ha,
+      by rw [sy]; exact h.frame.syms⟩,
+    fun h' hh => by show EConsts (hmem b h' t.mem) b; rw [k.2.1]; exact h.hconsts h' hh,
+    fun h' hh l hl i hi => by rw [lt h' hh l hl i hi]; exact h.small h' hh l hl i hi,
+    by rw [pt 0 (by decide)]; exact h.valA, by rw [pt 1 (by decide)]; exact h.valB⟩
+
+/-! ## The doublings -/
+
+/-- Both halves doubled. -/
+theorem zdbl_ok {z : State} {b : Addr} (hs : Scratch z b) (hz : ZOK b z)
+    (hk : ∀ h < 2, EConsts (Zmm.half b h z).mem b) (hsm : ∀ h < 2, Small (Zmm.half b h z)) :
+    WP isa (.block (tzs 15 vdbl)) z fun t => ZOK b t ∧ ZKeep b z t ∧
+      (∀ h < 2, lanePt (Zmm.half b h t) = dblPoint (lanePt (Zmm.half b h z))) ∧
+      (∀ h < 2, Small (Zmm.half b h t)) ∧ (∀ h < 2, EConsts (Zmm.half b h t).mem b) := by
+  obtain hj : ∀ q < 5, q ∉ List.replicate 20 15 := by decide
+  refine WP.mono (sim_wp (t := 15) (J' := List.replicate 20 15) (by decide +kernel) hz fun h hh =>
+    vdbl_wp (half_scratch hs h).rdi (ctx_of (half_scratch hs h)) (hk h hh) (hsm h hh))
+    fun t ⟨o, k, r⟩ => ⟨o, k, fun h hh => ?_, fun h hh => ?_, fun h hh => ?_⟩
+  · obtain ⟨y, hr, _, _, _, _, _, p⟩ := r h hh
+    rw [← hr.lanePt_eq hj, p]
+  · obtain ⟨y, hr, _, _, _, _, sm, _⟩ := r h hh
+    exact hr.small hj sm
+  · obtain ⟨y, hr, _, _, _, ho, _, _⟩ := r h hh
+    exact half_econsts hr (hk h hh) ho
+
+/-- The doublings' invariant, with `n` left. -/
+structure ZDInv (z : State) (b : Addr) (a : Nat → EPoint dZ) (n : Nat) (t : State) : Prop where
+  pos : 0 < n
+  le : n ≤ 2
+  zok : ZOK b t
+  rsi : t.gpr .rsi = BitVec.ofNat 64 n
+  gpr : ∀ r, r ≠ .rsi → t.gpr r = z.gpr r
+  rd : t.rd = z.rd
+  wr : t.wr = z.wr
+  mem : ∀ x, ¬ InZ (x - b).toNat → t.mem x = z.mem x
+  hconsts : ∀ h < 2, EConsts (Zmm.half b h t).mem b
+  small : ∀ h < 2, Small (Zmm.half b h t)
+  rep : ∀ h < 2, Rep (lanePt (Zmm.half b h t)) ((2 ^ (2 - n) : Nat) • a h)
+
+theorem zdbl2_ok {z : State} {b : Addr} (hs : Scratch z b) (hz : ZOK b z)
+    (hk : ∀ h < 2, EConsts (Zmm.half b h z).mem b) (hsm : ∀ h < 2, Small (Zmm.half b h z))
+    {a : Nat → EPoint dZ} (ha : ∀ h < 2, Rep (lanePt (Zmm.half b h z)) (a h)) :
+    WP isa zdbl2 z fun t => (∀ r, r ≠ .rsi → t.gpr r = z.gpr r) ∧ t.rd = z.rd ∧ t.wr = z.wr ∧
+      (∀ x, ¬ InZ (x - b).toNat → t.mem x = z.mem x) ∧ (∀ h < 2, EConsts (Zmm.half b h t).mem b) ∧
+      (∀ h < 2, Small (Zmm.half b h t)) ∧ ∀ h < 2, Rep (lanePt (Zmm.half b h t)) ((4 : Nat) • a h) := by
+  obtain tr : ∀ {s t : State}, t.mem = s.mem → (∀ r i, t.zlane r i = s.zlane r i) → ∀ h < 2,
+      (∀ l < 4, ∀ i < 5, lanes (Zmm.half b h t) 0 l i = lanes (Zmm.half b h s) 0 l i) ∧
+      lanePt (Zmm.half b h t) = lanePt (Zmm.half b h s) ∧ (Zmm.half b h t).mem = (Zmm.half b h s).mem :=
+    fun {s t} m zl h hh => by
+      obtain lt : ∀ l < 4, ∀ i < 5, lanes (Zmm.half b h t) 0 l i = lanes (Zmm.half b h s) 0 l i :=
+        fun l hl i hi => by
+          simp only [lanes]; rw [qw_half b t _ hl, qw_half b s _ hl]; simp only [zq]; rw [zl]
+      refine ⟨lt, ?_, by show hmem b h t.mem = hmem b h s.mem; rw [m]⟩
+      simp only [lanePt]
+      rw [fe5_congr (lt 0 (by decide)), fe5_congr (lt 1 (by decide)), fe5_congr (lt 2 (by decide)),
+        fe5_congr (lt 3 (by decide))]
+  rw [zdbl2]
+  refine WP.seq (WP.mono (zscal rfl (mov32_wp z .rsi 2)) fun s₁ ⟨⟨r₁, g₁, m₁, rd₁, wr₁, _⟩, zl₁⟩ => ?_)
+  have h₁ : ZDInv z b a 2 s₁ :=
+    ⟨by decide, by decide, ⟨by rw [g₁ _ (by decide)]; exact hz.rdi, by rw [wr₁]; exact hz.wr, hz.nowrap,
+      by rw [m₁]; exact hz.masks⟩, r₁, g₁, rd₁, wr₁, fun x _ => by rw [m₁],
+      fun h hh => by rw [(tr m₁ zl₁ h hh).2.2]; exact hk h hh,
+      fun h hh l hl i hi => by rw [(tr m₁ zl₁ h hh).1 l hl i hi]; exact hsm h hh l hl i hi,
+      fun h hh => by rw [(tr m₁ zl₁ h hh).2.1]; simpa using ha h hh⟩
+  refine WP.loop (ZDInv z b a) (fun n t h => ?_) 2 s₁ h₁
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by have := h.pos; omega_arith : n ≠ 0)
+  have hst : Scratch t b := ⟨h.zok.rdi, by rw [h.wr]; exact hs.wr, hs.nowrap⟩
+  rw [WP.block_append_iff]
+  refine WP.mono (zdbl_ok hst h.zok h.hconsts h.small) fun u ⟨uo, uk, up, usm, uc⟩ => ?_
+  refine WP.mono (zscal rfl (dec_wp u k (by have := h.le; omega_arith) (by rw [vm_gpr' uk.vm]; exact h.rsi)))
+    fun w ⟨⟨wc, wz, kw, _⟩, zlw⟩ => ?_
+  have wg : ∀ r, r ≠ .rsi → w.gpr r = z.gpr r := fun r hr' => by
+    rw [kw.1 _ (by simpa using hr'), vm_gpr' uk.vm]; exact h.gpr r hr'
+  have wrd : w.rd = z.rd := by rw [kw.2.2.1, vm_rd' uk.vm]; exact h.rd
+  have wwr : w.wr = z.wr := by rw [kw.2.2.2, vm_wr' uk.vm]; exact h.wr
+  have wm : ∀ x, ¬ InZ (x - b).toNat → w.mem x = z.mem x := fun x hx => by
+    rw [kw.2.1, uk.mem x hx]; exact h.mem x hx
+  have we : ∀ h' < 2, EConsts (Zmm.half b h' w).mem b := fun h' hh => by
+    rw [(tr kw.2.1 zlw h' hh).2.2]; exact uc h' hh
+  have wsm : ∀ h' < 2, Small (Zmm.half b h' w) := fun h' hh l hl i hi => by
+    rw [(tr kw.2.1 zlw h' hh).1 l hl i hi]; exact usm h' hh l hl i hi
+  have wp : ∀ h' < 2, Rep (lanePt (Zmm.half b h' w)) ((2 ^ (2 - k) : Nat) • a h') := fun h' hh => by
+    rw [(tr kw.2.1 zlw h' hh).2.1, up h' hh, show 2 - k = (2 - (k + 1)) + 1 by have := h.le; omega_arith, pow_succ,
+      mul_nsmul, two_nsmul]
+    exact dblPoint_rep (h.rep h' hh).proj
+  have wo : ZOK b w := ⟨by rw [wg _ (by decide)]; exact hz.rdi, by rw [wwr]; exact hz.wr, hz.nowrap,
+    by rw [kw.2.1]; exact uo.masks⟩
+  by_cases hk0 : k = 0
+  · subst hk0
+    exact Or.inl ⟨by simp only [eval, wz, decide_true, Option.map_some, Bool.not_true], wg, wrd, wwr, wm, we, wsm,
+      fun h' hh => by simpa using wp h' hh⟩
+  · exact Or.inr ⟨by simp only [eval, wz, decide_eq_false hk0, Option.map_some, Bool.not_false],
+      k, by omega_arith, ⟨by omega_arith, by have := h.le; omega_arith, wo, wc, wg, wrd, wwr, wm, we, wsm, wp⟩⟩
+
+theorem four_smul_zsmul (v : ℤ) : (4 : Nat) • (v • baseAff) = (4 * v) • baseAff := by
+  rw [← natCast_zsmul, smul_smul]; rfl
+
+/-- The doublings before step `j`, for `j = 13` alone, and the counter's step to the next round. -/
+theorem zpre_ok {s₀ z : State} {b T : Addr} {S j : Nat} {vA vB : ℤ} (hp : ZLoopPre s₀ b T S)
+    (hj : j < 26)
+    (h : ZInv s₀ b (zcount j) vA vB z) (hz : z.zf = some (decide (zcount j = 263))) :
+    WP isa (.ite .e (.seq (.block [.alu .sub .rbx (.imm 262)]) zdbl2) (.block [])) z
+      (ZInv s₀ b (zpos 3 j) (if j = 13 then 4 * vA else vA) (if j = 13 then 4 * vB else vB)) := by
+  obtain ⟨n1, n2, n3, -, -, -⟩ := zcount_facts j hj
+  refine WP.ite (decide (j = 13)) (by simp only [eval, hz, n2]) (fun hd => ?_) (fun hd => ?_)
+  · rw [ite_eq_left (of_decide_eq_true hd)] at n3
+    refine WP.seq (WP.mono_syms (zscal rfl (rbxSub_ok z (k := 262) (by omega_arith)
+      (by rw [n2.2 (of_decide_eq_true hd)]; decide) h.counter)) fun z₁ ⟨⟨zc, kz⟩, zl⟩ zs => ?_)
+    rw [← n3] at zc
+    replace h : ZInv s₀ b (zpos 3 j) vA vB z₁ := h.step kz zc zs zl
+    rw [ite_eq_left (of_decide_eq_true hd), ite_eq_left (of_decide_eq_true hd)]
+    refine WP.mono_syms (zdbl2_ok (h.frame.scratch hp h.rdi) (h.frame.zok hp h.rdi) h.hconsts h.small
+      (a := fun i => (if i = 0 then vA else vB) • baseAff) fun i hi => ?_)
+      fun t ⟨tg, trd, twr, tm, te, tsm, tp⟩ sy => ?_
+    · rcases (by omega_arith : i = 0 ∨ i = 1) with rfl | rfl
+      · exact h.valA
+      · exact h.valB
+    · refine ⟨by rw [tg _ (by decide)]; exact h.rdi, by rw [tg _ (by decide)]; exact h.counter,
+        ⟨fun r h1 h2 h3 => by rw [tg r h2]; exact h.frame.gpr r h1 h2 h3, by rw [tg _ (by decide)]; exact h.frame.r11,
+          by rw [trd]; exact h.frame.rd, by rw [twr]; exact h.frame.wr,
+          fun x hx => by rw [tm x (fun e => hx (Or.inl e))]; exact h.frame.mem x hx, by rw [sy]; exact h.frame.syms⟩,
+        te, tsm, ?_, ?_⟩
+      · rw [← four_smul_zsmul]; exact tp 0 (by decide)
+      · rw [← four_smul_zsmul]; exact tp 1 (by decide)
+  · rw [ite_eq_right (of_decide_eq_false hd)] at n3
+    rw [ite_eq_right (of_decide_eq_false hd), ite_eq_right (of_decide_eq_false hd), n3]
+    exact WP.block_nil h
 
 /-! ## Small blocks -/
 
@@ -1272,25 +1372,6 @@ theorem movRdx_ok (s : State) {j : Nat} (h9 : s.gpr .r9 = BitVec.ofNat 64 j) :
   refine ⟨trivial, ⟨fun r hr => ?_, rfl, rfl, rfl⟩, fun _ _ => rfl, rfl⟩
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
   simp only [RegUpd.gpr_setReg, hr, ite_false]
-
-theorem rbxNext26_ok (s : State) (n : Nat) (hn : n < 26) (hc : s.gpr .rbx = BitVec.ofNat 64 n) :
-    WP isa (.block [.alu .add .rbx (.imm 1), .alu .cmp .rbx (.imm 26)]) s fun t =>
-      t.gpr .rbx = BitVec.ofNat 64 (n + 1) ∧ t.zf = some (decide (n + 1 = 26)) ∧ Keeps [.rbx] s t ∧
-      (∀ r i, t.zlane r i = s.zlane r i) ∧ t.syms = s.syms := by
-  obtain ha : BitVec.ofNat 64 n + (1 : BitVec 32).signExtend 64 = BitVec.ofNat 64 (n + 1) := by
-    rw [show (1 : BitVec 32).signExtend 64 = BitVec.ofNat 64 1 from rfl, BitVec.ofNat_add]
-  obtain hz : (BitVec.ofNat 64 (n + 1) - (26 : BitVec 32).signExtend 64 == 0) = decide (n + 1 = 26) := by
-    rw [show (26 : BitVec 32).signExtend 64 = BitVec.ofNat 64 26 from rfl]
-    apply Bool.eq_iff_iff.mpr
-    simp only [beq_iff_eq, decide_eq_true_eq]
-    bv_omega_using [hn]
-  apply WP.of_runBlock
-  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, execAlu,
-    RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, RegUpd.zf_arithFlags,
-    hc, ha, hz, ite_true, Option.bind_some, Option.some.injEq, exists_eq_left']
-  refine ⟨trivial, trivial, ⟨fun r hr => ?_, rfl, rfl, rfl⟩, fun _ _ => rfl, rfl⟩
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-  simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, hr, ite_false]
 
 theorem tzs_append (t : Nat) (a c : List Instr) : tzs t (a ++ c) = tzs t a ++ tzs t c :=
   List.flatMap_append
@@ -1319,20 +1400,26 @@ theorem hconsts_dig {m m' : Mem} {b : Addr} (hk : MemOff b DigOff m m') {h : Nat
 
 theorem combStep_block : ([.mov .rdx (.reg .r9)] : List Instr) ++ zselect ++ tzs 15 esplit ++ zsign ++
     tzs 12 vnegBody ++ tzs 15 (carry (5 + ·)) ++ tzs 15 vadd ++
-    ([.alu .add .rbx (.imm 1), .alu .cmp .rbx (.imm 26)] : List Instr) =
+    ([.alu .add .rbx (.imm 20), .alu .cmp .rbx (.imm 261)] : List Instr) =
     ([.mov .rdx (.reg .r9)] : List Instr) ++ (zselect ++ ((tzs 15 esplit ++ zsign ++
       (tzs 12 vnegBody ++ tzs 15 (carry (5 + ·) ++ vadd))) ++
-      ([.alu .add .rbx (.imm 1), .alu .cmp .rbx (.imm 26)] : List Instr))) := by
+      ([.alu .add .rbx (.imm 20), .alu .cmp .rbx (.imm 261)] : List Instr))) := by
   simp only [tzs_append, List.append_assoc]
 
-/-- A step of the loop: the entries of table `j` for the digits `d_{2j+1}` and `d_{2j}` added
-to the halves. -/
-theorem zstep_ok {s₀ z : State} {b T : Addr} {S j : Nat} {vA vB : ℤ} (hp : ZLoopPre s₀ b T S)
-    (hS : S < 2 ^ 256) (h : ZInv s₀ b j vA vB z) (hj : j < 26) :
-    WP isa combStep z fun t => t.zf = some (decide (j + 1 = 26)) ∧
-      ZInv s₀ b (j + 1) (sdig S (2 * j + 1) * 1024 ^ j + vA) (sdig S (2 * j) * 1024 ^ j + vB) t := by
-  obtain hsz := h.frame.scratch hp h.rdi
+/-- A step of the loop: the entries of table `j % 13` for the chunks at `zpos 3 j` and `zpos 2 j`
+added to the halves. -/
+theorem zstep_ok {s₀ z₀ : State} {b T : Addr} {S j : Nat} {vA vB : ℤ} (hp : ZLoopPre s₀ b T S)
+    (hS : S < 2 ^ 256) (h₀ : ZInv s₀ b (zcount j) vA vB z₀) (hj : j < 26) :
+    WP isa combStep z₀ fun t => t.zf = some (decide (j + 1 = 26)) ∧
+      ZInv s₀ b (zcount (j + 1)) ((if j = 13 then 4 * vA else vA) + dig (j % 13) (chunk S (zpos 3 j)))
+        ((if j = 13 then 4 * vB else vB) + dig (j % 13) (chunk S (zpos 2 j))) t := by
+  have hk : j % 13 < 13 := Nat.mod_lt _ (by decide)
+  obtain ⟨n1, -, -, n4, n5, n6⟩ := zcount_facts j hj
   rw [Zmm.combStep]
+  refine WP.seq (WP.mono_syms (zscal rfl (rbxCmp_ok z₀ (zcount j) 263 (by omega_arith) (by decide) h₀.counter))
+    fun z' ⟨⟨zz, _, zg, zm, zr, zw⟩, zl⟩ zs => ?_)
+  refine WP.seq (WP.mono (zpre_ok hp hj (h₀.step ⟨fun r _ => by rw [zg], zm, zr, zw⟩ (by rw [zg]; exact h₀.counter) zs zl) zz) fun z h => ?_)
+  obtain hsz := h.frame.scratch hp h.rdi
   refine WP.seq (WP.mono_syms (zscal zdigits_scal (zdigits_ok hsz hj hS h.counter (h.frame.bits hp)))
     fun z₁ ⟨⟨r8₁, r10₁, r9₁, rbx₁, sa₁, sb₁, g₁, rd₁, wr₁, m₁⟩, zl₁⟩ sy₁ => ?_)
   rw [combStep_block, WP.block_append_iff]
@@ -1353,10 +1440,11 @@ theorem zstep_ok {s₀ z : State} {b T : Addr} {S j : Nat} {vA vB : ℤ} (hp : Z
     · rw [k₂.2.2.2, wr₁]; exact h.frame.wr
     · rw [k₂.2.1, m₁ a (fun e => ha (Or.inr e))]; exact h.frame.mem a ha
     · rw [sy₂, sy₁]; exact h.frame.syms
-  obtain hmA : mag (nib S (2 * j + 1)) ≤ 16 := by unfold mag nib; split <;> omega_arith
-  obtain hmB : mag (nib S (2 * j)) ≤ 16 := by unfold mag nib; split <;> omega_arith
+  have hnA := chunk_lt S (zpos 3 j)
+  have hnB := chunk_lt S (zpos 2 j)
+  obtain hmg : ∀ n < 32, 1 ≤ mag n ∧ mag n ≤ 16 := by decide
   rw [WP.block_append_iff]
-  refine WP.mono (zselect_ok hs₂ (f₂.tbl hp) hj hmA hmB d₂ (by rw [k₂.1 _ (by decide)]; exact r8₁)
+  refine WP.mono (zselect_ok hs₂ (f₂.tbl hp) hk (hmg _ hnA).1 (hmg _ hnA).2 (hmg _ hnB).1 (hmg _ hnB).2 d₂ (by rw [k₂.1 _ (by decide)]; exact r8₁)
     (by rw [k₂.1 _ (by decide)]; exact r10₁)) fun z₃ ⟨sel₃, k14₃, k₃⟩ => ?_
   obtain hs₃ : Scratch z₃ b := ⟨by rw [k₃.gpr _ (by decide)]; exact hs₂.rdi, by rw [k₃.wr]; exact hs₂.wr, hsz.nowrap⟩
   obtain mem₃ : z₃.mem = z₁.mem := by rw [k₃.mem, k₂.2.1]
@@ -1381,19 +1469,21 @@ theorem zstep_ok {s₀ z : State} {b T : Addr} {S j : Nat} {vA vB : ℤ} (hp : Z
     rw [mem₃]
     exact hconsts_dig m₁ hh (h.hconsts h' hh)
   rw [WP.block_append_iff]
-  refine WP.mono_syms (zentry_ok (m := hmag (mag (nib S (2 * j + 1))) (mag (nib S (2 * j))))
-    (n := hmag (nib S (2 * j + 1)) (nib S (2 * j))) hs₃
+  refine WP.mono_syms (zentry_ok (m := hmag (mag (chunk S (zpos 3 j))) (mag (chunk S (zpos 2 j))))
+    (n := hmag (chunk S (zpos 3 j)) (chunk S (zpos 2 j))) hs₃
     ⟨hs₃.rdi, hs₃.wr, hsz.nowrap, by rw [k₃.mem]; exact (f₂.zok hp hs₂.rdi).masks⟩
-    hk₃ sm₃ (fun h' hh => by simp only [hmag]; split <;> omega_arith) sel₃
+    hk₃ sm₃ sel₃
     (fun h' hh => by
       rw [k14₃ h' hh 0 (by decide), k14₃ h' hh 1 (by decide), k14₃ h' hh 2 (by decide), k14₃ h' hh 3 (by decide),
         f₂.k2 h' hh 0 (by decide), f₂.k2 h' hh 1 (by decide), f₂.k2 h' hh 2 (by decide),
         f₂.k2 h' hh 3 (by decide), ← hp.k2 h' hh]
       rfl)
     (by rw [mem₃]; exact sa₁) (by rw [mem₃]; exact sb₁)) fun z₄ ⟨o₄, g₄, rd₄, wr₄, m₄, p₄, sm₄, e₄⟩ sy₄ => ?_
-  obtain rbx₄ : z₄.gpr .rbx = BitVec.ofNat 64 j := by
+  obtain rbx₄ : z₄.gpr .rbx = BitVec.ofNat 64 (zpos 3 j) := by
     rw [g₄ _ (by decide), k₃.gpr _ (by decide), k₂.1 _ (by decide)]; exact rbx₁
-  refine WP.mono (rbxNext26_ok z₄ j hj rbx₄) fun t ⟨rb, zf, kt, zlt, syt⟩ => ⟨zf, ?_⟩
+  refine WP.mono_syms (zscal rfl (rbxNext_ok z₄ (k := 261) (by omega_arith) (by decide) rbx₄))
+    fun t ⟨⟨rb, zf, kt⟩, zlt⟩ syt => ⟨by rw [zf]; simp only [n6], ?_⟩
+  rw [n5] at rb
   obtain lt : ∀ h' < 2, ∀ r l i, l < 4 → lanes (Zmm.half b h' t) r l i = lanes (Zmm.half b h' z₄) r l i :=
     fun h' hh r l i hl => by
       simp only [lanes]; rw [qw_half b t _ hl, qw_half b z₄ _ hl]; simp only [zq]; rw [zlt]
@@ -1403,7 +1493,7 @@ theorem zstep_ok {s₀ z : State} {b T : Addr} {S j : Nat} {vA vB : ℤ} (hp : Z
       fe5_congr fun i _ => lt h' hh 0 2 i (by decide), fe5_congr fun i _ => lt h' hh 0 3 i (by decide)]
   obtain gz : ∀ r, r ≠ .rbx → r ≠ .rax → r ≠ .rcx → r ≠ .rdx → t.gpr r = z₂.gpr r := fun r h0 h1 h2 h3 => by
     rw [kt.1 r (by simp [h0]), g₄ r h2, k₃.gpr r (by simp [h1, h2, h3])]
-  refine ⟨by omega_arith, by rw [gz _ (by decide) (by decide) (by decide) (by decide)]; exact hs₂.rdi, rb, ?_,
+  refine ⟨by rw [gz _ (by decide) (by decide) (by decide) (by decide)]; exact hs₂.rdi, rb, ?_,
     fun h' hh => ?_, fun h' hh l hl i hi => ?_, ?_, ?_⟩
   · refine ⟨fun r h1 h2 h3 => ?_, ?_, ?_, ?_, fun a ha => ?_, ?_⟩
     · rw [gz r h1 (fun e => h3 (e ▸ by decide)) (fun e => h3 (e ▸ by decide)) (fun e => h3 (e ▸ by decide))]
@@ -1418,10 +1508,10 @@ theorem zstep_ok {s₀ z : State} {b T : Addr} {S j : Nat} {vA vB : ℤ} (hp : Z
   · rw [lt h' hh 0 l i hl]; exact sm₄ h' hh l hl i hi
   · rw [pt 0 (by decide), p₄ 0 (by decide), p₃ 0 (by decide)]
     simp only [hmag, ite_true]
-    exact entry_rep h.valA S (2 * j + 1) hj
+    exact entry_rep h.valA hk hnA
   · rw [pt 1 (by decide), p₄ 1 (by decide), p₃ 1 (by decide)]
     simp only [hmag, show (1 : Nat) ≠ 0 by decide, ite_false]
-    exact entry_rep h.valB S (2 * j) hj
+    exact entry_rep h.valB hk hnB
 
 end VG.Proof.Ed25519.X86_64.Zmm
 
@@ -1434,12 +1524,11 @@ end
 section
 
 /-!
-# The `zmm` comb: `32 A + B`
+# The `zmm` comb: `2 A + B`
 
-After the steps, `A` is doubled five times as the lanes of `ymm0–ymm4`
-(`vdbl5`); `B`'s cached point `(Y - X, Y + X, 2dT, 2Z)` is its
+After the steps, `A` is doubled as the lanes of `ymm0–ymm4` (`vdbl`); `B`'s cached point `(Y - X, Y + X, 2dT, 2Z)` is its
 `(Y - X, Y + X, T, Z)` (`vaddA`) times the lanes `(1, 1, 2d, 2)` of slots
-12–15 (split as an entry, `esplit`), and is added to `32 A` (`vadd`).
+12–15 (split as an entry, `esplit`), and is added to `2 A` (`vadd`).
 -/
 
 @[expose] public section
@@ -1450,7 +1539,7 @@ open VG VG.X86_64 VG.Impl.Ed25519.X86_64 VG.Impl.Ed25519.X86_64.Zmm VG.Proof.Ed2
   VG.Proof.Ed25519.X86_64 VG.Proof.Ed25519
 open VG.Impl.X25519.X86_64 (sc)
 open VG.Impl.X25519.X86_64.Ifma (y ld st mov carry mul4 OPL KM)
-open VG.Impl.Ed25519.X86_64.Ifma (esplit vadd vaddA vstA vstore vdbl5)
+open VG.Impl.Ed25519.X86_64.Ifma (esplit vadd vaddA vstA vstore vdbl)
 open Edwards
 open VG.Proof.X25519.X86_64.Ifma (lanes fe5 fe5_congr fe5_carry fe5_mul mq vm vm_gpr vm_rd vm_wr Ctx carryI_wp
   carryF_wp slotv envOf envOf_v limbNat Sym symOf symOf_eq run_ok CConsts)
@@ -1723,7 +1812,7 @@ theorem yloads_ok {b : Addr} {f : Nat → Nat} (hf : ∀ j < 5, f j + 32 ≤ 819
       · rw [k _ (xr_ne' j (by omega_arith) n (by omega_arith) hjn) q hq, c₁ j (by omega_arith) q hq]
     · rw [k _ (xr_ne' r hr n (by omega_arith) (by omega_arith)) q hq, k₁ r hr (by omega_arith) q hq]
 
-/-! ## `32 A + B` -/
+/-! ## `2 A + B` -/
 
 theorem qw_half0 (b : Addr) (w : State) (r : XReg) {k : Nat} (hk : k < 4) : qw (Zmm.half b 0 w) r k = qw w r k := by
   rw [qw_half b w r hk]
@@ -1759,30 +1848,35 @@ theorem ztail2_split : ztail2 ++ vstore = (List.range 5).map (fun j => st (ZACC 
     ((List.range 5).map (fun j => ld j (ZACC + 64 * j)) ++ (vadd ++ vstore)))) := by
   simp only [ztail2, vrowsK, vmovs, List.append_assoc, List.cons_append, List.nil_append]
 
-/-- After the steps, with `A` in half 0 and `B` in half 1 of the lanes: `32 A + B` in slots 0–3. -/
+/-- After the steps, with `A` in half 0 and `B` in half 1 of the lanes: `2 A + B` in slots 0–3. -/
 theorem ztail_ok {w : State} {b : Addr} (hs : Scratch w b) (hk : EConsts w.mem b)
     (hA : Small (Zmm.half b 0 w)) (hB : Small (Zmm.half b 1 w)) {a c : EPoint dZ}
     (ha : Rep (lanePt (Zmm.half b 0 w)) a) (hc : Rep (lanePt (Zmm.half b 1 w)) c)
     (h12 : F w.mem b (offset 12) = 1) (h13 : F w.mem b (offset 13) = 1)
     (h14 : F w.mem b (offset 14) = Spec.Ed25519.d + Spec.Ed25519.d) (h15 : F w.mem b (offset 15) = 2) :
-    WP isa (.seq (.block ztail1) (.seq vdbl5 (.block (ztail2 ++ vstore)))) w fun t =>
-      (∀ r, r ≠ .rsi → t.gpr r = w.gpr r) ∧ t.rd = w.rd ∧ t.wr = w.wr ∧
+    WP isa (.block (ztail1 ++ vdbl ++ ztail2 ++ vstore)) w fun t =>
+      t.gpr = w.gpr ∧ t.rd = w.rd ∧ t.wr = w.wr ∧
       Outside b 64 (ZACC + 320 - 64) w.mem t.mem ∧
-      Rep (point (env t.mem b) 0 1 2 3) ((32 : Nat) • a + c) := by
+      Rep (point (env t.mem b) 0 1 2 3) ((2 : Nat) • a + c) := by
+  rw [show ztail1 ++ vdbl ++ ztail2 ++ vstore = ztail1 ++ (vdbl ++ (ztail2 ++ vstore)) by
+    simp only [List.append_assoc], WP.block_append_iff]
   -- the halves to `ZACC`
-  refine WP.seq (WP.mono (zstores_ok 5 (by decide) w hs) fun t₁ ⟨c₁, o₁, e₁⟩ => ?_)
+  refine WP.mono (zstores_ok 5 (by decide) w hs) fun t₁ ⟨c₁, o₁, e₁⟩ => ?_
   obtain hs₁ : Scratch t₁ b := ⟨by rw [e₁]; exact hs.rdi, by rw [e₁]; exact hs.wr, hs.nowrap⟩
   obtain q₁ : ∀ r k, k < 4 → qw t₁ r k = qw w r k := fun r k hk => by rw [e₁]; rfl
   obtain hk₁ : EConsts t₁.mem b := hk.zacc o₁
   obtain l₁ : ∀ l < 4, ∀ i < 5, lanes t₁ 0 l i = lanes (Zmm.half b 0 w) 0 l i := fun l hl i hi => by
     simp only [lanes]; rw [q₁ _ _ hl, qw_half0 b w _ hl]
-  -- `32 A`
-  refine WP.seq (WP.mono (vdbl5_ok hs₁ hk₁ (fun l hl i hi => by rw [l₁ l hl i hi]; exact hA l hl i hi)
-    (a := a) (by rw [lanePt_eq_of l₁]; exact ha)) fun t₂ ⟨g₂, rd₂, wr₂, o₂, sm₂, p₂⟩ => ?_)
-  obtain hs₂ : Scratch t₂ b := ⟨by rw [g₂ _ (by decide)]; exact hs₁.rdi, by rw [wr₂]; exact hs₁.wr, hs.nowrap⟩
+  -- `2 A`
+  rw [WP.block_append_iff]
+  refine WP.mono (vdbl_wp hs₁.rdi (ctx_of hs₁) hk₁ (fun l hl i hi => by rw [l₁ l hl i hi]; exact hA l hl i hi))
+    fun t₂ ⟨g₂, rd₂, wr₂, o₂, sm₂, d₂⟩ => ?_
+  have p₂ : Rep (lanePt t₂) ((2 : Nat) • a) := by
+    rw [d₂, lanePt_eq_of l₁, two_nsmul]; exact dblPoint_rep ha.proj
+  obtain hs₂ : Scratch t₂ b := ⟨by rw [g₂]; exact hs₁.rdi, by rw [wr₂]; exact hs₁.wr, hs.nowrap⟩
   obtain hk₂ : EConsts t₂.mem b := hk₁.outside o₂
   rw [ztail2_split, WP.block_append_iff]
-  -- `32 A` to `ZACC`
+  -- `2 A` to `ZACC`
   refine WP.mono (ystores_ok 5 (by decide) t₂ hs₂) fun t₃ ⟨c₃, u₃, o₃, e₃⟩ => ?_
   obtain hs₃ : Scratch t₃ b := ⟨by rw [e₃]; exact hs₂.rdi, by rw [e₃]; exact hs₂.wr, hs.nowrap⟩
   obtain hk₃ : EConsts t₃.mem b := hk₂.zacc o₃
@@ -1806,7 +1900,7 @@ theorem ztail_ok {w : State} {b : Addr} (hs : Scratch w b) (hk : EConsts w.mem b
     (by rw [F₄ _ (by decide)]; exact h14) (by rw [F₄ _ (by decide)]; exact h15))
     fun t₅ ⟨g₅, rd₅, wr₅, o₅, b₅, p₅⟩ => ?_
   obtain hs₅ : Scratch t₅ b := ⟨by rw [g₅]; exact hs₄.rdi, by rw [wr₅]; exact hs₄.wr, hs.nowrap⟩
-  -- `32 A` back
+  -- `2 A` back
   rw [WP.block_append_iff]
   refine WP.mono (yloads_ok (f := fun j => ZACC + 64 * j) (fun j hj => by unfold ZACC; omega_arith) 5 (by decide)
     t₅ hs₅) fun t₆ ⟨c₆, k₆, g₆, m₆, rd₆, wr₆, _⟩ => ?_
@@ -1822,7 +1916,7 @@ theorem ztail_ok {w : State} {b : Addr} (hs : Scratch w b) (hk : EConsts w.mem b
   refine WP.mono (vadd_wp hs₆.rdi (ctx_of hs₆) hk₆ (fun l hl i hi => by rw [l₆ l hl i hi]; exact sm₂ l hl i hi)
     (fun l hl i hi => by rw [l₆' l hl i hi]; exact b₅ l hl i hi)) fun t₇ ⟨g₇, rd₇, wr₇, o₇, sm₇, p₇⟩ => ?_
   obtain hs₇ : Scratch t₇ b := ⟨by rw [g₇]; exact hs₆.rdi, by rw [wr₇]; exact hs₆.wr, hs.nowrap⟩
-  obtain pt₇ : Rep (lanePt t₇) ((32 : Nat) • a + c) := by
+  obtain pt₇ : Rep (lanePt t₇) ((2 : Nat) • a + c) := by
     rw [p₇, lanePt_eq_of l₆, lanePt5_eq_of l₆', p₅, lanePt_eq_of l₄, vAddPt_cache]
     exact pointAdd_rep p₂ hc
   -- to slots 0–3
@@ -1833,16 +1927,16 @@ theorem ztail_ok {w : State} {b : Addr} (hs : Scratch w b) (hk : EConsts w.mem b
   obtain er₁ : t₁.rd = w.rd := by rw [e₁]; rfl
   obtain ew₃ : t₃.wr = t₂.wr := by rw [e₃]; rfl
   obtain ew₁ : t₁.wr = w.wr := by rw [e₁]; rfl
-  refine ⟨fun r hr => by rw [g, g₇, g₆, g₅, g₄, eg₃, g₂ r hr, eg₁],
+  refine ⟨by rw [g, g₇, g₆, g₅, g₄, eg₃, g₂, eg₁],
     by rw [rd, rd₇, rd₆, rd₅, rd₄, er₃, rd₂, er₁], by rw [wr, wr₇, wr₆, wr₅, wr₄, ew₃, wr₂, ew₁], ?_, ?_⟩
   · intro x hx
-    obtain hx' : ofs b x < 64 ∨ 6400 ≤ ofs b x := by unfold ZACC at hx; omega_arith
+    obtain hx' : ofs b x < 64 ∨ 6528 ≤ ofs b x := by unfold ZACC at hx; omega_arith
     refine (o x (by omega_using [hx'])).trans ((o₇ x (by omega_using [hx'])).trans ?_)
     rw [m₆]
     refine (o₅ x (show ofs b x < 1024 ∨ 1024 + 320 ≤ ofs b x by omega_using [hx'])).trans ?_
     rw [m₄]
-    exact (o₃ x (show ofs b x < 6080 ∨ 6080 + 320 ≤ ofs b x by omega_using [hx'])).trans
-      ((o₂ x (by omega_using [hx'])).trans (o₁ x (show ofs b x < 6080 ∨ 6080 + 64 * 5 ≤ ofs b x by omega_using [hx'])))
+    exact (o₃ x (show ofs b x < 6208 ∨ 6208 + 320 ≤ ofs b x by omega_using [hx'])).trans
+      ((o₂ x (by omega_using [hx'])).trans (o₁ x (show ofs b x < 6208 ∨ 6208 + 64 * 5 ≤ ofs b x by omega_using [hx'])))
   · have pt : point (env t.mem b) 0 1 2 3 = lanePt t₇ := by
       simp only [point, lanePt, env, VG.Impl.Ed25519.X86_64.offset]
       rw [← f 0 (by decide), ← f 1 (by decide), ← f 2 (by decide), ← f 3 (by decide)]
@@ -1861,8 +1955,8 @@ end
 
 `Zmm.combMultiply` leaves `[s]B` in slots 0–3, as `combMultiply` does: the
 constants (`zConstOps`, `vload`'s, and the rows of the `zmm` code, `zconsts`,
-which also puts `[G]B` into both halves of the lanes), the 26 steps
-(`zstep_ok`) with MXCSR `0x1FBF`, and `32 A + B` (`ztail_ok`).
+which also puts `combStart2` into both halves of the lanes), the 26 steps
+(`zstep_ok`) with MXCSR `0x1FBF`, and `2 A + B` (`ztail_ok`).
 -/
 
 @[expose] public section
@@ -1896,19 +1990,19 @@ theorem half_lanes {s t : State} (b : Addr) (hz : ∀ r i, i < 4 → t.zlane r i
 
 /-! ## Before the loop -/
 
-theorem zConst_env (e : Env) : point (evalOps zConstOps e) 0 1 2 3 = combG ∧
+theorem zConst_env (e : Env) : point (evalOps zConstOps e) 0 1 2 3 = combStart2 ∧
     evalOps zConstOps e 12 = 1 ∧ evalOps zConstOps e 13 = 1 ∧
     evalOps zConstOps e 14 = Spec.Ed25519.d + Spec.Ed25519.d ∧ evalOps zConstOps e 15 = 2 := by
   simp only [zConstOps, constPointOps, List.cons_append, List.nil_append, evalOps, List.foldl_cons,
     List.foldl_nil, evalOp, point, Fun.update_apply, Fin.reduceEq, ↓reduceIte, and_self]
 
-/-- The constants, the rows of the `zmm` code, and `[G]B` in both halves. -/
+/-- The constants, the rows of the `zmm` code, and `combStart2` in both halves. -/
 theorem zprep_ok {s : State} {base : Addr} (hs : Scratch s base) :
     WP isa (.block (fieldCode fld zConstOps ++ VG.Impl.X25519.X86_64.Ifma.consts ++ vload ++ zconsts)) s
       fun t => Scratch t base ∧ (∀ r, r ∉ clob → t.gpr r = s.gpr r) ∧ t.rd = s.rd ∧ t.wr = s.wr ∧
       TableFrame base 56 7368 s.mem t.mem ∧ EConsts t.mem base ∧ ZOK base t ∧
       (∀ h < 2, EConsts (Zmm.half base h t).mem base) ∧ (∀ h < 2, Small (Zmm.half base h t)) ∧
-      (∀ h < 2, lanePt (Zmm.half base h t) = combG) ∧ (∀ h < 2, F t.mem base (ZK2 + 32 * h) = 2) ∧
+      (∀ h < 2, lanePt (Zmm.half base h t) = combStart2) ∧ (∀ h < 2, F t.mem base (ZK2 + 32 * h) = 2) ∧
       F t.mem base (offset 12) = 1 ∧ F t.mem base (offset 13) = 1 ∧
       F t.mem base (offset 14) = Spec.Ed25519.d + Spec.Ed25519.d ∧ F t.mem base (offset 15) = 2 ∧
       (∀ q < 256, t.mem (off base (768 + q)) = s.mem (off base (768 + q))) := by
@@ -1923,7 +2017,7 @@ theorem zprep_ok {s : State} {base : Addr} (hs : Scratch s base) :
   refine WP.mono (vload_wp hs₂.rdi (ctx_of hs₂) ha hc hd hb h8 h9 h10) fun s₃ ⟨g₃, rd₃, wr₃, o₃, k₃, u₃⟩ => ?_
   obtain hs₃ : Scratch s₃ base := ⟨by rw [g₃]; exact hs₂.rdi, by rw [wr₃]; exact hs₂.wr, hs.nowrap⟩
   refine WP.mono (zconsts_ok hs₃ k₃) fun t ⟨hk, mk, k2, ft, qt, gt, rdt, wrt, _⟩ => ?_
-  obtain ot : Outside base ZB 1856 s₃.mem t.mem := fun a ha => ft a (by unfold ZB at *; omega_arith)
+  obtain ot : Outside base ZB 1984 s₃.mem t.mem := fun a ha => ft a (by unfold ZB at *; omega_arith)
   obtain fs₃ : ∀ (i : Slot), i.val < 16 → F s₃.mem base (offset i) = evalOps zConstOps (env s.mem base) i :=
     fun i hi => by
       rw [Outside_F o₃ (by simp only [offset]; omega_arith) (Or.inl (by simp only [offset]; omega_arith)), m₂, ← v₁]
@@ -1933,7 +2027,7 @@ theorem zprep_ok {s : State} {base : Addr} (hs : Scratch s base) :
       rw [Outside_F ot (by simp only [offset]; omega_arith) (Or.inl (by simp only [offset, ZB]; omega_arith)), fs₃ i hi]
   obtain lt : ∀ h < 2, ∀ l < 4, ∀ i < 5, lanes (Zmm.half base h t) 0 l i = lanes s₃ 0 l i :=
     fun h hh l hl i hi => by simp only [lanes, Nat.zero_add]; rw [qt h hh i hi l hl]
-  obtain pt : lanePt s₃ = combG := by
+  obtain pt : lanePt s₃ = combStart2 := by
     obtain e : ∀ l (hl : l < 4), fe5 (lanes s₃ 0 l) = env s₁.mem base ⟨l, by omega_arith⟩ := fun l hl => by
       rw [fe5_congr (fun i hi => (u₃ l hl i hi).1), fe5_load, m₂]; rfl
     simp only [lanePt]
@@ -1959,28 +2053,6 @@ theorem zprep_ok {s : State} {base : Addr} (hs : Scratch s base) :
 
 /-! ## The multiplication -/
 
-/-- `A`'s value after `c` steps: `[G]B` plus the odd digits'. -/
-def zvA (S c : Nat) : ℤ := (VG.Proof.Ed25519.X86_64.combGVal : ℤ) + VG.Proof.Ed25519.X86_64.oddSumZ S c
-
-/-- `B`'s value after `c` steps: `[G]B` plus the even digits'. -/
-def zvB (S c : Nat) : ℤ := (VG.Proof.Ed25519.X86_64.combGVal : ℤ) + VG.Proof.Ed25519.X86_64.evenSumZ S c
-
-theorem zvA_succ (S j : Nat) :
-    zvA S (j + 1) = VG.Proof.Ed25519.X86_64.sdig S (2 * j + 1) * 1024 ^ j + zvA S j := by
-  simp only [zvA, VG.Proof.Ed25519.X86_64.oddSumZ]
-  rw [Int.add_comm _ ((VG.Proof.Ed25519.X86_64.combGVal : ℤ) + _), Int.add_assoc]
-
-theorem zvB_succ (S j : Nat) :
-    zvB S (j + 1) = VG.Proof.Ed25519.X86_64.sdig S (2 * j) * 1024 ^ j + zvB S j := by
-  simp only [zvB, VG.Proof.Ed25519.X86_64.evenSumZ]
-  rw [Int.add_comm _ ((VG.Proof.Ed25519.X86_64.combGVal : ℤ) + _), Int.add_assoc]
-
-theorem zv_sum {S : Nat} (hS : S < 2 ^ 256) : ((32 : Nat) : ℤ) * zvA S 26 + zvB S 26 = S := by
-  rw [← VG.Proof.Ed25519.X86_64.comb_sum hS]
-  simp only [zvA, zvB, VG.Proof.Ed25519.X86_64.combVal, show ¬ 52 ≤ 26 by decide, ↓reduceIte,
-    show 52 - 26 = 26 from rfl, Nat.cast_ofNat]
-  rw [Int.add_assoc]
-
 /-- `Zmm.combMultiply`: `[s]B` into slots 0–3, for the scalar bits expanded into bytes 768
 onward. -/
 theorem zcomb_ok {s : State} {base T : Addr} (hs : Scratch s base) {S : Nat}
@@ -2001,27 +2073,20 @@ theorem zcomb_ok {s : State} {base T : Addr} (hs : Scratch s base) {S : Nat}
       bits := fun q hq => by rw [b₁ q hq]; exact hb q hq
       tbl := ht.keep hfar keep₃ (by rw [sy₁])
       far := hfar }
-  refine WP.seq (WP.mono_syms (zscal rfl (zero32_wp s₃ .rbx))
+  refine WP.seq (WP.mono_syms (zscal rfl (mov32_wp s₃ .rbx 3))
     fun s₄ ⟨⟨r₄, g₄, m₄, rd₄, wr₄, _⟩, zl₄⟩ sy₄ => ?_)
   obtain zl : ∀ r i, i < 4 → s₄.zlane r i = s₃.zlane r i := fun r i _ => by rw [zl₄]
-  obtain i₄ : ZInv s₃ base 0 (zvA S 0) (zvB S 0) s₄ := by
-    obtain g0 : Rep combG ((zvA S 0) • baseAff) := by
-      rw [show zvA S 0 = (VG.Proof.Ed25519.X86_64.combGVal : ℤ) by simp [zvA, VG.Proof.Ed25519.X86_64.oddSumZ],
-        natCast_zsmul]
-      exact VG.Proof.Ed25519.X86_64.combG_ok
-    refine ⟨by decide, by rw [g₄ _ (by decide)]; exact hs₃.rdi, by rw [r₄]; rfl,
+  obtain i₄ : ZInv s₃ base (zcount 0) (zval S 3 0) (zval S 2 0) s₄ := by
+    refine ⟨by rw [g₄ _ (by decide)]; exact hs₃.rdi, by rw [r₄]; rfl,
       ⟨fun r h1 _ _ => g₄ r h1, g₄ _ (by decide), rd₄, wr₄, fun a _ => by rw [m₄], sy₄⟩,
       fun h hh => by show EConsts (hmem base h s₄.mem) base; rw [m₄]; exact hp.hconsts h hh,
       fun h hh l hl i hi => by rw [half_lanes base zl hh 0 l i hl]; exact sm₁ h hh l hl i hi, ?_, ?_⟩
     · rw [lanePt_eq_of (fun l hl i hi => half_lanes base zl (by decide) 0 l i hl), p₁ 0 (by decide)]
-      exact g0
-    · rw [lanePt_eq_of (fun l hl i hi => half_lanes base zl (by decide) 0 l i hl), p₁ 1 (by decide),
-        show zvB S 0 = zvA S 0 by simp [zvA, zvB, VG.Proof.Ed25519.X86_64.oddSumZ,
-          VG.Proof.Ed25519.X86_64.evenSumZ]]
-      exact g0
-  obtain fin : ∀ w, ZInv s₃ base 26 (zvA S 26) (zvB S 26) w →
-      WP isa (.seq (.block ztail1) (.seq Impl.Ed25519.X86_64.Ifma.vdbl5
-        (.block (ztail2 ++ Impl.Ed25519.X86_64.Ifma.vstore)))) w fun t =>
+      exact combStart2_ok
+    · rw [lanePt_eq_of (fun l hl i hi => half_lanes base zl (by decide) 0 l i hl), p₁ 1 (by decide)]
+      exact combStart2_ok
+  obtain fin : ∀ w, ZInv s₃ base (zcount 26) (zval S 3 26) (zval S 2 26) w →
+      WP isa (.block (ztail1 ++ Impl.Ed25519.X86_64.Ifma.vdbl ++ ztail2 ++ Impl.Ed25519.X86_64.Ifma.vstore)) w fun t =>
           Rep (point (env t.mem base) 0 1 2 3) (S • baseAff) ∧ PowersKeep base 56 7368 s t := by
     intro w hw
     obtain hsw : Scratch w base := hw.frame.scratch hp hw.rdi
@@ -2033,16 +2098,16 @@ theorem zcomb_ok {s : State} {base T : Addr} (hs : Scratch s base) {S : Nat}
       hw.valA hw.valB (by rw [fw 12 (by decide) (by decide)]; exact f12)
       (by rw [fw 13 (by decide) (by decide)]; exact f13) (by rw [fw 14 (by decide) (by decide)]; exact f14)
       (by rw [fw 15 (by decide) (by decide)]; exact f15)) fun y ⟨yg, yrd, ywr, yo, yp⟩ => ?_
-    refine ⟨?_, keep₃.trans (hw.frame.keep.trans ⟨fun r _ h2 _ => by rw [yg r h2], by rw [yrd],
+    refine ⟨?_, keep₃.trans (hw.frame.keep.trans ⟨fun r _ _ _ => by rw [yg], by rw [yrd],
       by rw [ywr], (TableFrame.table yo).mono (by decide) (by decide)⟩)⟩
-    rw [← natCast_zsmul, smul_smul, ← add_smul, zv_sum hS, natCast_zsmul] at yp
+    rw [← natCast_zsmul, smul_smul, ← add_smul, Nat.cast_ofNat, zval_sum hS, natCast_zsmul] at yp
     exact yp
   refine WP.seq ?_
-  apply WP.loop (fun n t => ZInv s₃ base (26 - n) (zvA S (26 - n)) (zvB S (26 - n)) t ∧ 0 < n ∧ n ≤ 26) (n := 26)
+  apply WP.loop (fun n t => ZInv s₃ base (zcount (26 - n)) (zval S 3 (26 - n)) (zval S 2 (26 - n)) t ∧ 0 < n ∧ n ≤ 26) (n := 26)
   · intro n t ⟨ht', hn0, hn⟩
     obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega_arith⟩
     refine WP.mono (zstep_ok hp hS ht' (by omega_arith)) fun u ⟨uz, hu⟩ => ?_
-    rw [← zvA_succ, ← zvB_succ] at hu
+    change ZInv s₃ base _ (zval S 3 (26 - (k + 1) + 1)) (zval S 2 (26 - (k + 1) + 1)) u at hu
     by_cases hk : k = 0
     · subst hk
       exact Or.inl ⟨by simp only [eval, uz, show 26 - (0 + 1) + 1 = 26 from rfl, decide_true,

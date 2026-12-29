@@ -321,7 +321,7 @@ theorem ZOK.of_keep {b : Addr} {z z' : State} (hz : ZOK b z) (hk : ZKeep b z z')
     rw [← hz.masks sel hs i hi]
     refine congrArg (fun (v : BitVec 512) => v.extractLsb' (128 * i) 128) ?_
     refine Mem.readW_congr fun j hj => hk.mem _ ?_
-    have hm : ∀ sel ∈ blendSels, ZMASK ≤ maskRow sel ∧ maskRow sel + 64 ≤ 6016 := by decide +kernel
+    have hm : ∀ sel ∈ blendSels, ZMASK ≤ maskRow sel ∧ maskRow sel + 64 ≤ 6144 := by decide +kernel
     have := hm sel hs
     rw [Offset.add_ofNat_add_ofNat, off_ofNat _ (by omega_arith)]
     simp only [InZ]; omega_arith
@@ -822,8 +822,7 @@ end
 `zselect` keeps each 32-byte piece of each entry of a table, loaded once into
 both halves of `zmm10`, under the mask of each half's magnitude (`r8` for half
 0, `r10` for half 1) in `zmm11–zmm13`, as `vselect` does in one half: half `h`
-then holds the words of the entry for its magnitude, or zero (`accQ`), with
-the identity's `1`s or'd in for a zero magnitude, and `zmm14` holds the row
+then holds the words of the entry for its magnitude, and `zmm14` holds the row
 `ZK2`.
 -/
 
@@ -1155,42 +1154,8 @@ theorem zselClear_ok (s : State) :
     simp only [VOp.exec, zlane_setV256 _ _ _ _ _ hi, show y 11 = xr 11 from rfl, show y 12 = xr 12 from rfl,
       show y 13 = xr 13 from rfl, h1, h2, h3, ite_false]
 
-/-- `rax = 1` if `g = a` is zero, else `0`. -/
-theorem isZero_ok (s : State) (g : Reg) {a : Nat} (ha : a < 2 ^ 64) (hg : s.gpr g = BitVec.ofNat 64 a) :
-    WP isa (.block (isZero g)) s fun t => t.gpr .rax = (if a = 0 then 1 else 0) ∧
-      Proof.X25519.X86_64.Keeps [.rax] s t ∧ t.syms = s.syms := by
-  obtain hM : (BitVec.ofNat 64 a - BitVec.ofNat 64 a - BitVec.setWidth 64 (BitVec.ofBool
-      (decide ((BitVec.ofNat 64 a).toNat < (BitVec.signExtend 64 (1 : BitVec 32)).toNat)))) &&&
-      BitVec.signExtend 64 (1 : BitVec 32) = if a = 0 then 1 else 0 := by
-    by_cases h : a = 0
-    · subst h; decide
-    · have h1 : (BitVec.signExtend 64 (1 : BitVec 32)).toNat = 1 := by decide
-      rw [h1, BitVec.toNat_ofNat, Nat.mod_eq_of_lt ha, decide_eq_false (by omega_arith),
-        ite_eq_right_iff.mpr (fun h2 => absurd h2 h)]
-      simp
-  erun [isZero, hg, hM]
-  refine ⟨⟨fun r hr => ?_, rfl, rfl, rfl⟩, rfl⟩
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-  simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, hr, ite_false]
-
-theorem isZero_scal (g : Reg) : scalCode (.block (isZero g)) = true := rfl
-
-/-- The word of entry `m` of table `j` the selection leaves in row `c`, word `k`: the identity's
-`[1, 1, 0]` for a zero magnitude. -/
-def selWord (j m c k : Nat) : BitVec 64 :=
-  if 1 ≤ m then feWord (combField j m c) k else if c < 2 ∧ k = 0 then 1 else 0
-
-theorem selWord_or (j m c k : Nat) (hm : m ≤ 16) :
-    (if 1 ≤ m ∧ m ≤ 16 then feWord (combField j m c) k else 0) |||
-      (if c < 2 ∧ k = 0 then (if m = 0 then 1 else 0) else 0) = selWord j m c k := by
-  unfold selWord
-  by_cases h : 1 ≤ m
-  · rw [ite_eq_left_of_eq_true _ _ (eq_true ⟨h, hm⟩), ite_eq_left_of_eq_true _ _ (eq_true h)]
-    split <;> simp [show m ≠ 0 by omega_arith]
-  · rw [ite_eq_right_of_eq_false _ _ (eq_false (by omega_arith)), ite_eq_right_of_eq_false _ _ (eq_false h)]
-    split <;> simp [show m = 0 by omega_arith]
-
-theorem qword_zero' (i : Nat) : qword (0#128) i = 0 := Ifma.qword_zero i
+/-- The word of entry `m` of table `j` the selection leaves in row `c`, word `k`. -/
+def selWord (j m c k : Nat) : BitVec 64 := feWord (combField j m c) k
 
 theorem qword_load512 (m : Mem) (a : Addr) {i q : Nat} (hi : i < 4) (hq : q < 2) :
     qword ((m.readW a 512).extractLsb' (128 * i) 128) q = m.readW (a + BitVec.ofNat 64 (16 * i + 8 * q)) 64 := by
@@ -1202,28 +1167,19 @@ theorem qword_load512 (m : Mem) (a : Addr) {i q : Nat} (hi : i < 4) (hq : q < 2)
   congr 1; omega_arith
 
 theorem zselect_split : zselect = combSelSetup ++ ([zero 11, zero 12, zero 13] : List Instr) ++
-    (List.range 16).flatMap (fun m => zselEntry (m + 1)) ++ isZero .r8 ++
-    ([.vop (.vmovq (y 10) .rax)] : List Instr) ++ isZero .r10 ++
-    ([.vop (.vmovq (y 9) .rax), zlo 10 10 9, .zop (.zbin .vporq (y 11) (y 11) (y 10)),
-      .zop (.zbin .vporq (y 12) (y 12) (y 10)), .vmovdqu32Load (y 14) (sc ZK2)] : List Instr) := by
-  simp only [zselect, List.append_assoc, List.cons_append, List.nil_append]
-
-theorem zlane_vmovq (s : State) (d : XReg) (g : Reg) (r : XReg) {i : Nat} (hi : i < 4) :
-    ((VOp.vmovq d g).exec s).zlane r i = if r = d then (if i = 0 then (0 : BitVec 64) ++ s.gpr g else 0)
-      else s.zlane r i := by
-  simp only [VOp.exec, State.zlane_setV128 _ _ _ _ _ hi]
+    (List.range 16).flatMap (fun m => zselEntry (m + 1)) ++
+    ([.vmovdqu32Load (y 14) (sc ZK2)] : List Instr) := rfl
 
 /-- The selection: in half `h`, the words of entry `m_h` (`r8` for half 0, `r10` for half 1) of
-table `j`, or the identity's, in `zmm11–zmm13` (`selWord`), and the row `ZK2` in `zmm14`. -/
+table `j` in `zmm11–zmm13` (`selWord`), and the row `ZK2` in `zmm14`. -/
 theorem zselect_ok {s : State} {base T : Addr} (hs : Scratch s base) (ht : CombTbl s T) {j a b : Nat}
-    (hj : j < 26) (ha : a ≤ 16) (hb : b ≤ 16) (hd : s.gpr .rdx = BitVec.ofNat 64 j)
+    (hj : j < 13) (ha1 : 1 ≤ a) (ha : a ≤ 16) (hb1 : 1 ≤ b) (hb : b ≤ 16) (hd : s.gpr .rdx = BitVec.ofNat 64 j)
     (h8 : s.gpr .r8 = BitVec.ofNat 64 a) (h10 : s.gpr .r10 = BitVec.ofNat 64 b) :
     WP isa (.block zselect) s fun t =>
       (∀ h < 2, ∀ c < 3, ∀ k < 4, zq t (xr (11 + c)) h k = selWord j (hmag a b h) c k) ∧
       (∀ h < 2, ∀ k < 4, zq t (xr 14) h k = s.mem.readW (base + BitVec.ofNat 64 (ZK2 + 32 * h + 8 * k)) 64) ∧
       ZVKeep [.rax, .rcx, .rdx] (fun r => zselRegs r ∨ r = xr 9) s t := by
-  rw [zselect_split, WP.block_append_iff, WP.block_append_iff, WP.block_append_iff, WP.block_append_iff,
-    WP.block_append_iff, WP.block_append_iff]
+  rw [zselect_split, WP.block_append_iff, WP.block_append_iff, WP.block_append_iff]
   refine WP.mono (zscal rfl (combSelSetup_ok s hd ht.sym)) fun s₁ ⟨⟨x₁, k₁, _, y₁⟩, z₁⟩ => ?_
   refine WP.mono (zselClear_ok s₁) fun s₂ ⟨a₂, k₂⟩ => ?_
   obtain hr : ∀ e < 16, ∀ c < 3, InRegions (s₂.rd ++ s₂.wr)
@@ -1239,124 +1195,44 @@ theorem zselect_ok {s : State} {base T : Addr} (hs : Scratch s base) (ht : CombT
     (by rw [k₂.gpr _ List.not_mem_nil, x₁]) hr a₂) fun s₃ ⟨a₃, k₃⟩ => ?_
   obtain g₃ : ∀ r, r ≠ .rax → r ≠ .rcx → r ≠ .rdx → s₃.gpr r = s.gpr r := fun r h1 h2 h3 => by
     rw [k₃.gpr r (by simpa using h2), k₂.gpr r List.not_mem_nil, k₁.1 r (by simp [h1, h2, h3])]
-  refine WP.mono (zscal (isZero_scal .r8) (isZero_ok s₃ .r8 (a := a) (by omega_arith)
-    (by rw [g₃ _ (by decide) (by decide) (by decide), h8]))) fun s₄ ⟨⟨r₄, k₄, y₄⟩, z₄⟩ => ?_
-  let s₅ := (VOp.vmovq (y 10) .rax).exec s₄
-  refine WP.of_runBlock ⟨s₅, by simp only [runBlock_cons, runStep_some, runBlock_nil, exec]; rfl, ?_⟩
-  refine WP.mono (zscal (isZero_scal .r10) (isZero_ok s₅ .r10 (a := b) (by omega_arith)
-    (by show s₄.gpr .r10 = _; rw [k₄.1 _ (by decide), g₃ _ (by decide) (by decide) (by decide), h10])))
-    fun s₆ ⟨⟨r₆, k₆, y₆⟩, z₆⟩ => ?_
-  obtain hz2 : InRegions (s₆.rd ++ s₆.wr) (base + BitVec.ofNat 64 ZK2) 64 := by
-    rw [k₆.2.2.1, k₆.2.2.2]
-    show InRegions (s₄.rd ++ s₄.wr) _ 64
-    rw [k₄.2.2.1, k₄.2.2.2, k₃.rd, k₃.wr, k₂.rd, k₂.wr, k₁.2.2.1, k₁.2.2.2]
+  obtain hz2 : InRegions (s₃.rd ++ s₃.wr) (base + BitVec.ofNat 64 ZK2) 64 := by
+    rw [k₃.rd, k₃.wr, k₂.rd, k₂.wr, k₁.2.2.1, k₁.2.2.2]
     exact ⟨_, List.mem_append_right _ hs.wr, Offset.contains_base base (by unfold ZK2; omega_arith) (by unfold ZK2; omega_arith)⟩
-  obtain hrdi : s₆.gpr .rdi = base := by
-    rw [k₆.1 _ (by decide)]; show s₄.gpr .rdi = _; rw [k₄.1 _ (by decide), g₃ _ (by decide) (by decide) (by decide),
-      hs.rdi]
-  obtain m₆ : s₆.mem = s.mem := by
-    rw [k₆.2.1]; show s₄.mem = _; rw [k₄.2.1, k₃.mem, k₂.mem, k₁.2.1]
-  let w := s₆.mem.readW (base + BitVec.ofNat 64 ZK2) 512
-  let u₁ := (VOp.vmovq (y 9) .rax).exec s₆
-  let u₂ := (ZOp.vshufi32x4 (y 10) (y 10) (y 9) 0x44).exec u₁
-  let u₃ := (ZOp.zbin .vporq (y 11) (y 11) (y 10)).exec u₂
-  let u₄ := (ZOp.zbin .vporq (y 12) (y 12) (y 10)).exec u₃
-  let u₅ := u₄.setZ (y 14) (w.extractLsb' 0 128) (w.extractLsb' 128 128) (w.extractLsb' 256 128)
+  obtain hrdi : s₃.gpr .rdi = base := by rw [g₃ _ (by decide) (by decide) (by decide), hs.rdi]
+  obtain m₃ : s₃.mem = s.mem := by rw [k₃.mem, k₂.mem, k₁.2.1]
+  let w := s₃.mem.readW (base + BitVec.ofNat 64 ZK2) 512
+  let u := s₃.setZ (y 14) (w.extractLsb' 0 128) (w.extractLsb' 128 128) (w.extractLsb' 256 128)
     (w.extractLsb' 384 128)
-  obtain e5 : exec (.vmovdqu32Load (y 14) (sc ZK2)) u₄ = some u₅ := by
-    obtain hea : u₄.ea (sc ZK2) = base + BitVec.ofNat 64 ZK2 := by
-      simp only [u₄, ZOp.exec_ea, u₃, u₂, u₁, VOp.exec_ea]
-      exact ea_sc' hrdi ZK2
-    obtain hin : InRegions (u₄.rd ++ u₄.wr) (base + BitVec.ofNat 64 ZK2) 64 := by
-      simp only [u₄, ZOp.exec_rd, ZOp.exec_wr, u₃, u₂, u₁, VOp.exec_rd, VOp.exec_wr]
-      exact hz2
-    simp (config := { zetaDelta := true }) only [exec, hea, State.load512, hin, ite_true, Option.map_some,
-      ZOp.exec_mem, VOp.exec_mem]
-  refine WP.of_runBlock ⟨u₅, ?_, ?_⟩
-  · rw [runBlock_cons, show exec _ s₆ = some u₁ from rfl, runStep_some, runBlock_cons,
-      show exec (zlo 10 10 9) u₁ = some u₂ from rfl, runStep_some, runBlock_cons, show exec _ u₂ = some u₃ from rfl,
-      runStep_some, runBlock_cons, show exec _ u₃ = some u₄ from rfl, runStep_some, runBlock_cons, e5, runStep_some,
-      runBlock_nil]
-  obtain l₂ : ∀ i < 4, u₂.zlane (y 10) i = if i % 2 = 0 then
-      (0 : BitVec 64) ++ (if hmag a b (i / 2) = 0 then (1 : BitVec 64) else 0) else 0 := by
-    intro i hi
-    have r6 : s₆.gpr .rax = if b = 0 then 1 else 0 := r₆
-    have r4 : s₄.gpr .rax = if a = 0 then 1 else 0 := r₄
-    simp only [u₂, zlane_zlo _ _ _ _ _ hi, ite_true, u₁, zlane_vmovq _ _ _ _ (show i - 2 < 4 by omega_arith),
-      zlane_vmovq _ _ _ _ hi, show y 10 ≠ y 9 by decide, ite_false, z₆, s₅, r6, r4]
-    rcases (by omega_arith : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3) with rfl | rfl | rfl | rfl <;> simp [hmag]
-  obtain l₃ : ∀ r, r ≠ y 9 → r ≠ y 10 → ∀ i < 4, u₂.zlane r i = s₃.zlane r i := fun r h9 h10 i hi => by
-    simp only [u₂, zlane_zlo _ _ _ _ _ hi, h10, ite_false, u₁, zlane_vmovq _ _ _ _ hi, h9, z₆, s₅]
-    exact z₄ r i
-  obtain hacc : ∀ h < 2, ∀ c < 3, ∀ k < 4, zq s₃ (xr (11 + c)) h k =
-      if 1 ≤ hmag a b h ∧ hmag a b h ≤ 16 then feWord (combField j (hmag a b h) c) k else 0 := by
-    intro h hh c hc k hk
-    rw [a₃ h hh c hc k hk, accQ, k₂.mem, k₁.2.1]
+  obtain e5 : exec (.vmovdqu32Load (y 14) (sc ZK2)) s₃ = some u := by
+    simp only [exec, ea_sc' hrdi, State.load512, hz2, ite_true, Option.map_some]; rfl
+  refine WP.of_runBlock ⟨u, runBlock_one e5, ?_⟩
+  refine ⟨fun h hh c hc k hk => ?_, fun h hh k hk => ?_, ⟨fun r hr => ?_, m₃, ?_, ?_, fun r hr i hi => ?_, ?_⟩⟩
+  · obtain h1 : 1 ≤ hmag a b h := by simp only [hmag]; split <;> omega_arith
     obtain hm : hmag a b h ≤ 16 := by simp only [hmag]; split <;> omega_arith
-    by_cases h1 : 1 ≤ hmag a b h
-    · rw [ite_eq_left_of_eq_true _ _ (eq_true ⟨h1, hm⟩), ite_eq_left_of_eq_true _ _ (eq_true ⟨h1, hm⟩)]
-      obtain hw := combTbl_word ht hj h1 hm (i := 4 * c + k) (by omega_arith)
-      rw [Proof.X25519.X86_64.word, Proof.X25519.X86_64.off] at hw
-      rw [BitVec.add_assoc, BitVec.ofNat_add_ofNat,
-        show combEntryBytes * (hmag a b h - 1) + 32 * c + 8 * k =
-          combEntryBytes * (hmag a b h - 1) + 8 * (4 * c + k) by omega_arith,
-        hw, entryWords_getD _ c k hc hk, combField, combCached_succ j _ h1]
-    · rw [ite_eq_right_of_eq_false _ _ (eq_false (by omega_arith)), ite_eq_right_of_eq_false _ _ (eq_false (by omega_arith))]
-  obtain h3 : ∀ c < 3, ∀ i < 4, s₃.zlane (y (11 + c)) i = s₃.zlane (xr (11 + c)) i := fun c hc i _ => by
-    rcases (by omega_arith : c = 0 ∨ c = 1 ∨ c = 2) with rfl | rfl | rfl <;> rfl
-  refine ⟨fun h hh c hc k hk => ?_, fun h hh k hk => ?_, ⟨fun r hr => ?_, ?_, ?_, ?_, fun r hr i hi => ?_, ?_⟩⟩
-  · have hmh : hmag a b h ≤ 16 := by simp only [hmag]; split <;> omega_arith
-    rw [← selWord_or _ _ _ _ hmh, ← hacc h hh c hc k hk]
-    obtain hi : 2 * h + k / 2 < 4 := by omega_arith
-    obtain L1 : ∀ i < 4, u₅.zlane (y 11) i = s₃.zlane (y 11) i ||| u₂.zlane (y 10) i := fun i hi => by
-      simp only [u₅, zlane_load _ _ _ _ hi, show y 11 ≠ y 14 by decide, ite_false, u₄, zlane_zbin _ _ _ _ _ _ hi,
-        show y 11 ≠ y 12 by decide, u₃, ite_true, ZBinOp.sse, XBinOp.eval, l₃ (y 11) (by decide) (by decide) _ hi]
-    obtain L2 : ∀ i < 4, u₅.zlane (y 12) i = s₃.zlane (y 12) i ||| u₂.zlane (y 10) i := fun i hi => by
-      simp only [u₅, zlane_load _ _ _ _ hi, show y 12 ≠ y 14 by decide, ite_false, u₄, zlane_zbin _ _ _ _ _ _ hi,
-        ite_true, u₃, show y 10 ≠ y 11 by decide, show y 12 ≠ y 11 by decide, ZBinOp.sse, XBinOp.eval,
-        l₃ (y 12) (by decide) (by decide) _ hi]
-    obtain L3 : ∀ i < 4, u₅.zlane (y 13) i = s₃.zlane (y 13) i := fun i hi => by
-      simp only [u₅, zlane_load _ _ _ _ hi, show y 13 ≠ y 14 by decide, ite_false, u₄, zlane_zbin _ _ _ _ _ _ hi,
-        show y 13 ≠ y 12 by decide, u₃, show y 13 ≠ y 11 by decide, l₃ (y 13) (by decide) (by decide) _ hi]
-    rw [show xr (11 + c) = y (11 + c) by rcases (by omega_arith : c = 0 ∨ c = 1 ∨ c = 2) with rfl | rfl | rfl <;> rfl]
-    simp only [zq]
-    rcases (by omega_arith : c = 0 ∨ c = 1 ∨ c = 2) with rfl | rfl | rfl
-    · rw [L1 _ hi, qword_or, l₂ _ hi]
-      rcases (by omega_arith : h = 0 ∨ h = 1) with rfl | rfl <;>
-        rcases (by omega_arith : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3) with rfl | rfl | rfl | rfl <;>
-        simp [hmag, qword_zero']
-    · rw [L2 _ hi, qword_or, l₂ _ hi]
-      rcases (by omega_arith : h = 0 ∨ h = 1) with rfl | rfl <;>
-        rcases (by omega_arith : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3) with rfl | rfl | rfl | rfl <;>
-        simp [hmag, qword_zero']
-    · rw [L3 _ hi]; simp
-  · simp only [zq, u₅, show xr 14 = y 14 from rfl, zlane_load _ _ _ _ (show 2 * h + k / 2 < 4 by omega_arith),
+    have n14 : xr (11 + c) ≠ y 14 := by
+      rcases (by omega_arith : c = 0 ∨ c = 1 ∨ c = 2) with rfl | rfl | rfl <;> decide
+    have e : zq u (xr (11 + c)) h k = zq s₃ (xr (11 + c)) h k := by
+      simp only [zq, u, zlane_load _ _ _ _ (show 2 * h + k / 2 < 4 by omega_arith), n14, ite_false]
+    rw [e, a₃ h hh c hc k hk, accQ, k₂.mem, k₁.2.1, ite_eq_left_of_eq_true _ _ (eq_true ⟨h1, hm⟩)]
+    obtain hw := combTbl_word ht hj h1 hm (i := 4 * c + k) (by omega_arith)
+    rw [Proof.X25519.X86_64.word, Proof.X25519.X86_64.off] at hw
+    rw [BitVec.add_assoc, BitVec.ofNat_add_ofNat,
+      show combEntryBytes * (hmag a b h - 1) + 32 * c + 8 * k =
+        combEntryBytes * (hmag a b h - 1) + 8 * (4 * c + k) by omega_arith,
+      hw, entryWords_getD _ c k hc hk, selWord, combField, combCached_succ j _ h1]
+  · simp only [zq, u, show xr 14 = y 14 from rfl, zlane_load _ _ _ _ (show 2 * h + k / 2 < 4 by omega_arith),
       ite_true, w]
-    rw [qword_load512 _ _ (by omega_arith) (Nat.mod_lt _ (by decide)), show s₆.mem = s.mem from m₆,
-      Offset.add_ofNat_add_ofNat]
+    rw [qword_load512 _ _ (by omega_arith) (Nat.mod_lt _ (by decide)), m₃, Offset.add_ofNat_add_ofNat]
     congr 3; omega_arith
   · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-    simp only [u₅, State.setZ_gpr, u₄, ZOp.exec_gpr, u₃, u₂, u₁, VOp.exec_gpr]
-    rw [k₆.1 r (by simp [hr.1])]
-    show s₄.gpr r = s.gpr r
-    rw [k₄.1 r (by simp [hr.1]), g₃ r hr.1 hr.2.1 hr.2.2]
-  · simp only [u₅, State.setZ_mem, u₄, ZOp.exec_mem, u₃, u₂, u₁, VOp.exec_mem]
-    exact m₆
-  · simp only [u₅, State.setZ_rd, u₄, ZOp.exec_rd, u₃, u₂, u₁, VOp.exec_rd]
-    rw [k₆.2.2.1]; show s₄.rd = _; rw [k₄.2.2.1, k₃.rd, k₂.rd, k₁.2.2.1]
-  · simp only [u₅, State.setZ_wr, u₄, ZOp.exec_wr, u₃, u₂, u₁, VOp.exec_wr]
-    rw [k₆.2.2.2]; show s₄.wr = _; rw [k₄.2.2.2, k₃.wr, k₂.wr, k₁.2.2.2]
-  · simp only [zselRegs, not_or, not_exists, not_and] at hr
-    have n9 : r ≠ y 9 := hr.2
-    have n10 : r ≠ y 10 := hr.1.1
-    obtain n11 : r ≠ y 11 := hr.1.2.1 0 (by decide)
-    obtain n12 : r ≠ y 12 := hr.1.2.1 1 (by decide)
+    exact g₃ r hr.1 hr.2.1 hr.2.2
+  · show s₃.rd = s.rd; rw [k₃.rd, k₂.rd, k₁.2.2.1]
+  · show s₃.wr = s.wr; rw [k₃.wr, k₂.wr, k₁.2.2.2]
+  · have hr' := hr
+    simp only [zselRegs, not_or, not_exists, not_and] at hr
     have n14 : r ≠ y 14 := hr.1.2.2.1
-    simp only [u₅, zlane_load _ _ _ _ hi, n14, ite_false, u₄, zlane_zbin _ _ _ _ _ _ hi, n12, u₃, n11,
-      l₃ r n9 n10 _ hi]
-    rw [k₃.zl r (by simp only [zselRegs, not_or, not_exists, not_and]; exact hr.1) i hi,
-      k₂.zl r (by simp only [zselRegs, not_or, not_exists, not_and]; exact hr.1) i hi, z₁]
-  · dsimp only [u₅, State.setZ, u₄, u₃, u₂, ZOp.exec, u₁, VOp.exec, State.setV]
-    rw [y₆]; show s₄.syms = _; rw [y₄, k₃.syms, k₂.syms, y₁]
+    simp only [u, zlane_load _ _ _ _ hi, n14, ite_false]
+    rw [k₃.zl r (fun h => hr' (Or.inl h)) i hi, k₂.zl r (fun h => hr' (Or.inl h)) i hi, z₁]
+  · show s₃.syms = s.syms; rw [k₃.syms, k₂.syms, y₁]
 
 end VG.Proof.Ed25519.X86_64.Zmm
