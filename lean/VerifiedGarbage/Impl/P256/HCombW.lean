@@ -25,21 +25,20 @@ def combCfg : Cfg := { p256 with tbl := VG.Impl.P256.hcombS, start := (0, 0) }
 /-- The comb's configuration. -/
 abbrev K : TCombCfg := CombL.cfgL combCfg 6 4 11
 
-/-- The comb's field programs that are inline: the mixed addition and the doubling. -/
+/-- The comb's field programs that are inline: the mixed addition. -/
 inductive Kind where
-  | madd | dbl
+  | madd
   deriving DecidableEq
 
 def operations : Kind → List FOp
   | .madd => maddZIP K.S K.A K.E K.zzz
-  | .dbl => dblZAIP K.S K.A K.zzz
 
-def kinds : List Kind := [.madd, .dbl]
+def kinds : List Kind := [.madd]
 def selected (M : Mod) (ops : List FOp) : Prop := M = K.M ∧ ops ∈ kinds.map operations
 instance (M : Mod) (ops : List FOp) : Decidable (selected M ops) := by
   unfold selected; infer_instance
 
-/-- The comb's field programs: the mixed addition and the doubling forwarded (`Forward.optimize`),
+/-- The comb's field programs: the mixed addition forwarded (`Forward.optimize`),
 the products of any other by calls of `vg_p256_mul4_mod_p`, `x30` kept in lane 0 of `v29`. -/
 def arP256 (M : Mod) (ops : List FOp) : Prog isa :=
   if selected M ops then .block (Forward.optimize (fprog M ops)) else

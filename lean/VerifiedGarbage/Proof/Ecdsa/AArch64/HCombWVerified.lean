@@ -39,8 +39,7 @@ open VG.Impl.P256.HCombW (combCfg)
 theorem arP256_correct : FieldCompilerCorrect Impl.P256.HCombW.arP256 (size combCfg) :=
   fun _ _ _ _ _ hL hAl hm ops _ _ _ hI hS hLo hR =>
     Forward.HCombW.field_ok (fun
-      | .madd => Forward.HCombWMadd.caseProof
-      | .dbl => Forward.HCombWDbl.caseProof) hL hAl hm (by decide) ops hI hS hLo hR
+      | .madd => Forward.HCombWMadd.caseProof) hL hAl hm (by decide) ops hI hS hLo hR
 
 /-- The comb's facts: its table checked by `Proof.P256.hcombSOk`, and every addition by
 `Proof.P256.hcombSSafe`. -/
