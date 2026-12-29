@@ -25,5 +25,6 @@ As `Lit.lean`, for the code that multiplies with BMI2 and ADX.
 namespace VG
 
 materialize_code Impl.EcKey.X86_64.publicKeyP256Adx
+materialize_code Impl.EcKey.X86_64.publicKeyP256AdxS
 
 end VG

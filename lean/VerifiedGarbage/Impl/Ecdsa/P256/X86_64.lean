@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.P256.X86_64.Shared
 public import VerifiedGarbage.Impl.Ecdsa.X86_64
 public import VerifiedGarbage.Impl.P256.HComb7Table
 
@@ -54,5 +55,11 @@ def signP256 : Prog isa := p256.sign
 
 /-- `vg_ecdsa_p256_sign_adx`. -/
 def signP256Adx : Prog isa := p256x.sign
+
+/-- `signP256`, its repeated code shared. -/
+def signP256S : Prog isa := signP256.shareP256
+
+/-- `signP256Adx`, its repeated code shared. -/
+def signP256AdxS : Prog isa := signP256Adx.shareP256
 
 end VG.Impl.Ecdsa.X86_64

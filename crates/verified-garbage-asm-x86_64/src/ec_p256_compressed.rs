@@ -16,7 +16,7 @@
 /// * `scratch` must be valid for reads and writes of 8192 bytes.
 /// * The contents of `scratch` on return are unspecified; the caller may reuse or destroy them.
 /// * `out` and `scratch` must not overlap each other or `public` (distinct Rust objects never do).
-/// * None of `out`, `public` and `scratch` may overlap the return address on the stack or the 24 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `public` and `scratch` may overlap the return address on the stack or the 32 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ec_p256_compress_public_key(out: *mut [u8; 33], public: *const [u8; 65], scratch: *mut [u64; 1024]) -> u32 {
     core::arch::naked_asm!(
@@ -24,7 +24,7 @@ pub(crate) unsafe extern "sysv64" fn vg_ec_p256_compress_public_key(out: *mut [u
 call {vg_p256_setup}
 call {vg_p256_peer}
 call {vg_p256_check_point}
-.base64 "ZkwPftZIi4/ABQAASIuXwAQAAEiD4gFIg8ICSCHKiBZIi4dgBAAASCHISA/ISIlGGUiLh2gEAABIIchID8hIiUYRSIuHcAQAAEghyEgPyEiJRglIi4d4BAAASCHISA/ISIlGAUiJyEiD4AFIix9Mi2cQTItvGEyLdyBMi38oZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIPECInAMckx0jH2Mf9FMcBFMclFMdJbXcM="
+.base64 "ZkwPftZIi4/ABQAASIuXwAQAAEiD4gFIg8ICSCHKiBZIi4dgBAAASCHISA/ISIlGGUiLh2gEAABIIchID8hIiUYRSIuHcAQAAEghyEgPyEiJRglIi4d4BAAASCHISA/ISIlGAUiJyEiD4AFIix9Mi2cQTItvGEyLdyBMi38oZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIPsCPYEJABMiRwkSIPECEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSW13D"
 .p2align 6"#,
         vg_p256_setup = sym super::ec_p256::vg_p256_setup::vg_p256_setup,
         vg_p256_peer = sym super::ec_p256_compressed::vg_p256_peer::vg_p256_peer,
@@ -45,7 +45,7 @@ call {vg_p256_check_point}
 /// * `scratch` must be valid for reads and writes of 8192 bytes.
 /// * The contents of `scratch` on return are unspecified; the caller may reuse or destroy them.
 /// * `out` and `scratch` must not overlap each other or `public` (distinct Rust objects never do).
-/// * None of `out`, `public` and `scratch` may overlap the return address on the stack or the 24 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `public` and `scratch` may overlap the return address on the stack or the 32 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ec_p256_decompress_public_key(out: *mut [u8; 65], public: *const [u8; 33], scratch: *mut [u64; 1024]) -> u32 {
     core::arch::naked_asm!(
@@ -59,24 +59,47 @@ call {vg_p256_mul_p}
 call {vg_p256_mul_p}
 .base64 "TImngAUAAEyJr4gFAABMiYeQBQAATImPmAUAAEnHxgABAABJx8eABAAA"
 call {vg_p256_mul_p}
-.base64 "TImnYAUAAEyJr2gFAABMiYdwBQAATImPeAUAAEyLh4AFAABMi4+IBQAATIuXkAUAAEyLn5gFAABFMeRMA4dgBQAATBOPaAUAAEwTl3AFAABME594BQAASYPUAEyJwEgrR0BMiclIG09ITInSSBtXUEyJ3kgbd1hJg9wATA9DwEwPQ8lMD0PSTA9D3kyJhwAFAABMiY8IBQAATImXEAUAAEyJnxgFAABMi4cABQAATIuPCAUAAEyLlxAFAABMi58YBQAARTHkTAOHQAUAAEwTj0gFAABME5dQBQAATBOfWAUAAEmD1ABMicBIK0dATInJSBtPSEyJ0kgbV1BMid5IG3dYSYPcAEwPQ8BMD0PJTA9D0kwPQ95MiYeABQAATImPiAUAAEyJl5AFAABMiZ+YBQAAMcBIiYfAAQAAuAAAAEBIiYfIAQAASLgAAAAAAAAAQEiJh9ABAABIuAAAAMD///8/SImH2AEAADHb"
+.base64 "TImnYAUAAEyJr2gFAABMiYdwBQAATImPeAUAAEG+gAUAAEG/YAUAAEG9AAUAAA=="
+call {vg_p256_add_at}
+.base64 "Qb4ABQAAQb9ABQAAQb2ABQAA"
+call {vg_p256_add_at}
+.base64 "McBIiYfAAQAAuAAAAEBIiYfIAQAASLgAAAAAAAAAQEiJh9ABAABIuAAAAMD///8/SImH2AEAADHb"
 20:
 .base64 "D7aEH8ABAABIicJIg+IBiJTf8AcAAEiJwkjR6kiD4gGIlN/xBwAASInCSMHqAkiD4gGIlN/yBwAASInCSMHqA0iD4gGIlN/zBwAASInCSMHqBEiD4gGIlN/0BwAASInCSMHqBUiD4gGIlN/1BwAASInCSMHqBkiD4gGIlN/2BwAASInCSMHqB0iD4gGIlN/3BwAASIPDAUiD+yA="
 jne 20b
-.base64 "SIuH4AAAAEiJh+ADAABIi4foAAAASImH6AMAAEiLh/AAAABIiYfwAwAASIuH+AAAAEiJh/gDAAC7AAEAAA=="
+.base64 "Qb7gAwAAQb/gAAAA"
+call {vg_p256_copy}
+.base64 "uwABAAA="
 21:
-.base64 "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"
+.base64 "SIPrAUG+4AMAAEm/4AMAAAAAA+A="
+call {vg_p256_mul_at}
+.base64 "Qb7gAwAASb+ABQAAAAAEAA=="
+call {vg_p256_mul_at}
+.base64 "D7aEH/AHAAAxyUgpwUG94AMAAEG+4AMAAEG/AAQAAA=="
+call {vg_p256_select}
+.base64 "SIXb"
 jne 21b
 .base64 "ScfG4AMAAEnHx8AAAAA="
 call {vg_p256_mul_p}
-.base64 "TImnwAQAAEyJr8gEAABMiYfQBAAATImP2AQAAEyLh6AAAABMi4+oAAAATIuXsAAAAEyLn7gAAABMK4fABAAATBuPyAQAAEwbl9AEAABMG5/YBAAASBnASItXQEghwkiJl4AAAABIi1dISCHCSImXiAAAAEiLV1BIIcJIiZeQAAAASItXWEghwkiJl5gAAABMA4eAAAAATBOPiAAAAEwTl5AAAABME5+YAAAATImH4AQAAEyJj+gEAABMiZfwBAAATImf+AQAAEiLl8AEAABIM5dABAAASIPiATHJSCnRSIuHwAQAAEiLl+AEAABIMcJIIcpIMdBIiYfABAAASIuHyAQAAEiLl+gEAABIMcJIIcpIMdBIiYfIBAAASIuH0AQAAEiLl/AEAABIMcJIIcpIMdBIiYfQBAAASIuH2AQAAEiLl/gEAABIMcJIIcpIMdBIiYfYBAAAScfGwAQAAEnHxyAFAAA="
+.base64 "TImnwAQAAEyJr8gEAABMiYfQBAAATImP2AQAAEG+oAAAAEG/wAQAAEG94AQAAA=="
+call {vg_p256_sub_at}
+.base64 "SIuXwAQAAEgzl0AEAABIg+IBMclIKdFBvcAEAABBvsAEAABBv+AEAAA="
+call {vg_p256_select}
+.base64 "ScfGwAQAAEnHxyAFAAA="
 call {vg_p256_mul_p}
 .base64 "TImnoAQAAEyJr6gEAABMiYewBAAATImPuAQAAEnHxqAEAABJx8egBAAA"
 call {vg_p256_mul_p}
-.base64 "TImnYAUAAEyJr2gFAABMiYdwBQAATImPeAUAAEyLh2AFAABMi49oBQAATIuXcAUAAEyLn3gFAABMK4eABQAATBuPiAUAAEwbl5AFAABMG5+YBQAASBnASItXQEghwkiJl4AAAABIi1dISCHCSImXiAAAAEiLV1BIIcJIiZeQAAAASItXWEghwkiJl5gAAABMA4eAAAAATBOPiAAAAEwTl5AAAABME5+YAAAATImHAAUAAEyJjwgFAABMiZcQBQAATImfGAUAAEiLlwAFAABIC5cIBQAASAuXEAUAAEgLlxgFAABIg/oBSBnSSIuHwAUAAEgh0EiJh8AFAABIi5fABAAASDOXQAQAAEiD4gExyUgp0UiJykiD8v9Ii4fABQAASCHQSImHwAUAAGZMD37WSIuPwAUAALgEAAAASCHIiAZIi4dgBAAASCHISA/ISIlGGUiLh2gEAABIIchID8hIiUYRSIuHcAQAAEghyEgPyEiJRglIi4d4BAAASCHISA/ISIlGAUiLh8AEAABIIchID8hIiUY5SIuHyAQAAEghyEgPyEiJRjFIi4fQBAAASCHISA/ISIlGKUiLh9gEAABIIchID8hIiUYhSInISIPgAUiLH0yLZxBMi28YTIt3IEyLfyhmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEyJHCRIg8QIicAxyTHSMfYx/0UxwEUxyUUx0ltdww=="
+.base64 "TImnYAUAAEyJr2gFAABMiYdwBQAATImPeAUAAEG+YAUAAEG/gAUAAEG9AAUAAA=="
+call {vg_p256_sub_at}
+.base64 "SIuXAAUAAEgLlwgFAABIC5cQBQAASAuXGAUAAEiD+gFIGdJIi4fABQAASCHQSImHwAUAAEiLl8AEAABIM5dABAAASIPiATHJSCnRSInKSIPy/0iLh8AFAABIIdBIiYfABQAAZkwPftZIi4/ABQAAuAQAAABIIciIBkiLh2AEAABIIchID8hIiUYZSIuHaAQAAEghyEgPyEiJRhFIi4dwBAAASCHISA/ISIlGCUiLh3gEAABIIchID8hIiUYBSIuHwAQAAEghyEgPyEiJRjlIi4fIBAAASCHISA/ISIlGMUiLh9AEAABIIchID8hIiUYpSIuH2AQAAEghyEgPyEiJRiFIichIg+ABSIsfTItnEEyLbxhMi3cgTIt/KGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7Aj2BCQATIkcJEiDxAhIg8QIicAxyTHSMfYx/0UxwEUxyUUx0ltdww=="
 .p2align 6"#,
         vg_p256_setup = sym super::ec_p256::vg_p256_setup::vg_p256_setup,
         vg_p256_mul_p = sym super::ec_p192::vg_p256_mul_p::vg_p256_mul_p,
+        vg_p256_add_at = sym super::ec_p256::vg_p256_add_at::vg_p256_add_at,
+        vg_p256_copy = sym super::ec_p256::vg_p256_copy::vg_p256_copy,
+        vg_p256_mul_at = sym super::ec_p256::vg_p256_mul_at::vg_p256_mul_at,
+        vg_p256_select = sym super::ec_p256::vg_p256_select::vg_p256_select,
+        vg_p256_sub_at = sym super::ec_p256::vg_p256_sub_at::vg_p256_sub_at,
     )
 }
 
@@ -96,7 +119,7 @@ pub const VG_EC_P256_COMPRESS_PUBLIC_KEY_ADX_FEATURES: verified_garbage_cpu::Fea
 /// * `scratch` must be valid for reads and writes of 8192 bytes.
 /// * The contents of `scratch` on return are unspecified; the caller may reuse or destroy them.
 /// * `out` and `scratch` must not overlap each other or `public` (distinct Rust objects never do).
-/// * None of `out`, `public` and `scratch` may overlap the return address on the stack or the 24 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `public` and `scratch` may overlap the return address on the stack or the 32 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `bmi2` and `adx` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ec_p256_compress_public_key_adx(out: *mut [u8; 33], public: *const [u8; 65], scratch: *mut [u64; 1024]) -> u32 {
@@ -105,7 +128,7 @@ pub(crate) unsafe extern "sysv64" fn vg_ec_p256_compress_public_key_adx(out: *mu
 call {vg_p256_setup}
 call {vg_p256_peer}
 call {vg_p256_check_point_adx}
-.base64 "ZkwPftZIi4/ABQAASIuXwAQAAEiD4gFIg8ICSCHKiBZIi4dgBAAASCHISA/ISIlGGUiLh2gEAABIIchID8hIiUYRSIuHcAQAAEghyEgPyEiJRglIi4d4BAAASCHISA/ISIlGAUiJyEiD4AFIix9Mi2cQTItvGEyLdyBMi38oZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIPECInAMckx0jH2Mf9FMcBFMclFMdJbXcM="
+.base64 "ZkwPftZIi4/ABQAASIuXwAQAAEiD4gFIg8ICSCHKiBZIi4dgBAAASCHISA/ISIlGGUiLh2gEAABIIchID8hIiUYRSIuHcAQAAEghyEgPyEiJRglIi4d4BAAASCHISA/ISIlGAUiJyEiD4AFIix9Mi2cQTItvGEyLdyBMi38oZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIPsCPYEJABMiRwkSIPECEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSW13D"
 .p2align 6"#,
         vg_p256_setup = sym super::ec_p256::vg_p256_setup::vg_p256_setup,
         vg_p256_peer = sym super::ec_p256_compressed::vg_p256_peer::vg_p256_peer,
@@ -129,7 +152,7 @@ pub const VG_EC_P256_DECOMPRESS_PUBLIC_KEY_ADX_FEATURES: verified_garbage_cpu::F
 /// * `scratch` must be valid for reads and writes of 8192 bytes.
 /// * The contents of `scratch` on return are unspecified; the caller may reuse or destroy them.
 /// * `out` and `scratch` must not overlap each other or `public` (distinct Rust objects never do).
-/// * None of `out`, `public` and `scratch` may overlap the return address on the stack or the 24 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `public` and `scratch` may overlap the return address on the stack or the 32 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `bmi2` and `adx` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ec_p256_decompress_public_key_adx(out: *mut [u8; 65], public: *const [u8; 33], scratch: *mut [u64; 1024]) -> u32 {
@@ -144,24 +167,49 @@ call {vg_p256_mul_p}
 call {vg_p256_mul_p}
 .base64 "TImngAUAAEyJr4gFAABMiYeQBQAATImPmAUAAEnHxgABAABJx8eABAAA"
 call {vg_p256_mul_p}
-.base64 "TImnYAUAAEyJr2gFAABMiYdwBQAATImPeAUAAEyLh4AFAABMi4+IBQAATIuXkAUAAEyLn5gFAABFMeRMA4dgBQAATBOPaAUAAEwTl3AFAABME594BQAASYPUAEyJwEgrR0BMiclIG09ITInSSBtXUEyJ3kgbd1hJg9wATA9DwEwPQ8lMD0PSTA9D3kyJhwAFAABMiY8IBQAATImXEAUAAEyJnxgFAABMi4cABQAATIuPCAUAAEyLlxAFAABMi58YBQAARTHkTAOHQAUAAEwTj0gFAABME5dQBQAATBOfWAUAAEmD1ABMicBIK0dATInJSBtPSEyJ0kgbV1BMid5IG3dYSYPcAEwPQ8BMD0PJTA9D0kwPQ95MiYeABQAATImPiAUAAEyJl5AFAABMiZ+YBQAAMcBIiYfAAQAAuAAAAEBIiYfIAQAASLgAAAAAAAAAQEiJh9ABAABIuAAAAMD///8/SImH2AEAADHb"
+.base64 "TImnYAUAAEyJr2gFAABMiYdwBQAATImPeAUAAEG+gAUAAEG/YAUAAEG9AAUAAA=="
+call {vg_p256_add_at}
+.base64 "Qb4ABQAAQb9ABQAAQb2ABQAA"
+call {vg_p256_add_at}
+.base64 "McBIiYfAAQAAuAAAAEBIiYfIAQAASLgAAAAAAAAAQEiJh9ABAABIuAAAAMD///8/SImH2AEAADHb"
 20:
 .base64 "D7aEH8ABAABIicJIg+IBiJTf8AcAAEiJwkjR6kiD4gGIlN/xBwAASInCSMHqAkiD4gGIlN/yBwAASInCSMHqA0iD4gGIlN/zBwAASInCSMHqBEiD4gGIlN/0BwAASInCSMHqBUiD4gGIlN/1BwAASInCSMHqBkiD4gGIlN/2BwAASInCSMHqB0iD4gGIlN/3BwAASIPDAUiD+yA="
 jne 20b
-.base64 "SIuH4AAAAEiJh+ADAABIi4foAAAASImH6AMAAEiLh/AAAABIiYfwAwAASIuH+AAAAEiJh/gDAAC7AAEAAA=="
+.base64 "Qb7gAwAAQb/gAAAA"
+call {vg_p256_copy}
+.base64 "uwABAAA="
 21:
-.base64 "SIPrAUiLl+ADAAAx9sRis/aX6AMAAMRi+/af8AMAAGZMDzj20MRi+/an+AMAAGZMDzj22GZMDzj25kiLl+gDAAAx9sTi+/aP8AMAAPNMDzj22GZMDzj24cRi+/av+AMAAPNMDzj24GZMDzj27vNMDzj27kiLl/ADAAAx9sRi+/a3+AMAAGZMDzj26GZMDzj29jH2SIuX4AMAAMTiu/bCZk0POPbJ80wPOPbISIuX6AMAAMTi+/bKZk0POPbS80wPOPbQZk0POPbb80wPOPbZSIuX8AMAAMTi+/bKZk0POPbk80wPOPbgZk0POPbt80wPOPbpSIuX+AMAAMRi+/b6Zk0POPb280wPOPbwZkwPOPb+80wPOPb+TInCTInASMHgIEyJxkjB7iBIuQEAAAD/////xGLz9sFJAcFJEfJJEctJg9AATInKTInISMHgIEyJzkjB7iBIuQEAAAD/////xGLz9slJAcJJEfNJEchJg9EATInSTInQSMHgIEyJ1kjB7iBIuQEAAAD/////xGLz9tFJAcNJEfBJEclJg9IATInaTInYSMHgIEyJ3kjB7iBIuQEAAAD/////xGLz9tlJAcBJEfFJEcpJg9MATQHETRHNTRHWTRHfQbgAAAAASYPQAEyJ4EgrR0BMielIG09ITInySBtXUEyJ/kgbd1hJg9gATA9D4EwPQ+lMD0PyTA9D/kyJp+ADAABMia/oAwAATIm38AMAAEyJv/gDAABIi5fgAwAAMfbEYrv2j4AFAADEYvv2l4gFAABmTA849sjEYvv2n5AFAABmTA849tDEYvv2p5gFAABmTA849thmTA849uZIi5foAwAAMfbE4vv2j4AFAADzTA849shmTA849tHE4vv2j4gFAADzTA849tBmTA849tnE4vv2j5AFAADzTA849thmTA849uHEYvv2r5gFAADzTA849uBmTA849u7zTA849u5Ii5fwAwAAMfbE4vv2j4AFAADzTA849tBmTA849tnE4vv2j4gFAADzTA849thmTA849uHE4vv2j5AFAADzTA849uBmTA849unEYvv2t5gFAADzTA849uhmTA849vbzTA849vZIi5f4AwAAMfbE4vv2j4AFAADzTA849thmTA849uHE4vv2j4gFAADzTA849uBmTA849unE4vv2j5AFAADzTA849uhmTA849vHEYvv2v5gFAADzTA849vBmTA849v7zTA849v5MicJMicBIweAgTInGSMHuIEi5AQAAAP/////EYvP2wUkBwUkR8kkRy0mD0ABMicpMichIweAgTInOSMHuIEi5AQAAAP/////EYvP2yUkBwkkR80kRyEmD0QBMidJMidBIweAgTInWSMHuIEi5AQAAAP/////EYvP20UkBw0kR8EkRyUmD0gBMidpMidhIweAgTIneSMHuIEi5AQAAAP/////EYvP22UkBwEkR8UkRykmD0wBNAcRNEc1NEdZNEd9BuAAAAABJg9AATIngSCtHQEyJ6UgbT0hMifJIG1dQTIn+SBt3WEmD2ABMD0PgTA9D6UwPQ/JMD0P+TImnAAQAAEyJrwgEAABMibcQBAAATIm/GAQAAA+2hB/wBwAAMclIKcFIi4fgAwAASIuXAAQAAEgxwkghykgx0EiJh+ADAABIi4foAwAASIuXCAQAAEgxwkghykgx0EiJh+gDAABIi4fwAwAASIuXEAQAAEgxwkghykgx0EiJh/ADAABIi4f4AwAASIuXGAQAAEgxwkghykgx0EiJh/gDAABIhds="
+.base64 "SIPrAUG/4AMAAA=="
+call {vg_p256_square_at_adx}
+.base64 "TImn4AMAAEyJr+gDAABMibfwAwAATIm/+AMAAEm/gAUAAOADAAA="
+call {vg_p256_mul_at_adx}
+.base64 "TImnAAQAAEyJrwgEAABMibcQBAAATIm/GAQAAA+2hB/wBwAAMclIKcFBveADAABBvuADAABBvwAEAAA="
+call {vg_p256_select}
+.base64 "SIXb"
 jne 21b
 .base64 "ScfG4AMAAEnHx8AAAAA="
 call {vg_p256_mul_p}
-.base64 "TImnwAQAAEyJr8gEAABMiYfQBAAATImP2AQAAEyLh6AAAABMi4+oAAAATIuXsAAAAEyLn7gAAABMK4fABAAATBuPyAQAAEwbl9AEAABMG5/YBAAASBnAicFIugEAAAD/////SCHCSQHASRHJSYPSAEkR00yJh+AEAABMiY/oBAAATImX8AQAAEyJn/gEAABIi5fABAAASDOXQAQAAEiD4gExyUgp0UiLh8AEAABIi5fgBAAASDHCSCHKSDHQSImHwAQAAEiLh8gEAABIi5foBAAASDHCSCHKSDHQSImHyAQAAEiLh9AEAABIi5fwBAAASDHCSCHKSDHQSImH0AQAAEiLh9gEAABIi5f4BAAASDHCSCHKSDHQSImH2AQAAEnHxsAEAABJx8cgBQAA"
+.base64 "TImnwAQAAEyJr8gEAABMiYfQBAAATImP2AQAAEG+oAAAAEG/wAQAAEG94AQAAA=="
+call {vg_p256_sub_at_adx}
+.base64 "SIuXwAQAAEgzl0AEAABIg+IBMclIKdFBvcAEAABBvsAEAABBv+AEAAA="
+call {vg_p256_select}
+.base64 "ScfGwAQAAEnHxyAFAAA="
 call {vg_p256_mul_p}
 .base64 "TImnoAQAAEyJr6gEAABMiYewBAAATImPuAQAAEnHxqAEAABJx8egBAAA"
 call {vg_p256_mul_p}
-.base64 "TImnYAUAAEyJr2gFAABMiYdwBQAATImPeAUAAEyLh2AFAABMi49oBQAATIuXcAUAAEyLn3gFAABMK4eABQAATBuPiAUAAEwbl5AFAABMG5+YBQAASBnASItXQEghwkiJl4AAAABIi1dISCHCSImXiAAAAEiLV1BIIcJIiZeQAAAASItXWEghwkiJl5gAAABMA4eAAAAATBOPiAAAAEwTl5AAAABME5+YAAAATImHAAUAAEyJjwgFAABMiZcQBQAATImfGAUAAEiLlwAFAABIC5cIBQAASAuXEAUAAEgLlxgFAABIg/oBSBnSSIuHwAUAAEgh0EiJh8AFAABIi5fABAAASDOXQAQAAEiD4gExyUgp0UiJykiD8v9Ii4fABQAASCHQSImHwAUAAGZMD37WSIuPwAUAALgEAAAASCHIiAZIi4dgBAAASCHISA/ISIlGGUiLh2gEAABIIchID8hIiUYRSIuHcAQAAEghyEgPyEiJRglIi4d4BAAASCHISA/ISIlGAUiLh8AEAABIIchID8hIiUY5SIuHyAQAAEghyEgPyEiJRjFIi4fQBAAASCHISA/ISIlGKUiLh9gEAABIIchID8hIiUYhSInISIPgAUiLH0yLZxBMi28YTIt3IEyLfyhmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEyJHCRIg8QIicAxyTHSMfYx/0UxwEUxyUUx0ltdww=="
+.base64 "TImnYAUAAEyJr2gFAABMiYdwBQAATImPeAUAAEG+YAUAAEG/gAUAAEG9AAUAAA=="
+call {vg_p256_sub_at}
+.base64 "SIuXAAUAAEgLlwgFAABIC5cQBQAASAuXGAUAAEiD+gFIGdJIi4fABQAASCHQSImHwAUAAEiLl8AEAABIM5dABAAASIPiATHJSCnRSInKSIPy/0iLh8AFAABIIdBIiYfABQAAZkwPftZIi4/ABQAAuAQAAABIIciIBkiLh2AEAABIIchID8hIiUYZSIuHaAQAAEghyEgPyEiJRhFIi4dwBAAASCHISA/ISIlGCUiLh3gEAABIIchID8hIiUYBSIuHwAQAAEghyEgPyEiJRjlIi4fIBAAASCHISA/ISIlGMUiLh9AEAABIIchID8hIiUYpSIuH2AQAAEghyEgPyEiJRiFIichIg+ABSIsfTItnEEyLbxhMi3cgTIt/KGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7Aj2BCQATIkcJEiDxAhIg8QIicAxyTHSMfYx/0UxwEUxyUUx0ltdww=="
 .p2align 6"#,
         vg_p256_setup = sym super::ec_p256::vg_p256_setup::vg_p256_setup,
         vg_p256_mul_p = sym super::ec_p192::vg_p256_mul_p::vg_p256_mul_p,
+        vg_p256_add_at = sym super::ec_p256::vg_p256_add_at::vg_p256_add_at,
+        vg_p256_copy = sym super::ec_p256::vg_p256_copy::vg_p256_copy,
+        vg_p256_square_at_adx = sym super::ec_p256::vg_p256_square_at_adx::vg_p256_square_at_adx,
+        vg_p256_mul_at_adx = sym super::ec_p256::vg_p256_mul_at_adx::vg_p256_mul_at_adx,
+        vg_p256_select = sym super::ec_p256::vg_p256_select::vg_p256_select,
+        vg_p256_sub_at_adx = sym super::ec_p256::vg_p256_sub_at_adx::vg_p256_sub_at_adx,
+        vg_p256_sub_at = sym super::ec_p256::vg_p256_sub_at::vg_p256_sub_at,
     )
 }
 
