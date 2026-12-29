@@ -51,6 +51,7 @@ import VerifiedGarbage.Proof.Sm4.X86_64.LayersLit
 import VerifiedGarbage.Proof.Sm4.X86_64.Lit
 import VerifiedGarbage.Proof.Sm4.X86_64.ModesLit
 import VerifiedGarbage.Proof.Sm4.X86_64.PreparedVerified
+import VerifiedGarbage.Proof.Framework.Family
 meta import VerifiedGarbage.Impl.StackScratch.X86_64
 meta import VerifiedGarbage.Proof.Framework.Offset
 meta import VerifiedGarbage.Proof.Framework.RegionsSub
@@ -294,8 +295,8 @@ def ecbSat : State where
 
 private theorem ecbShared_correct (dir : Dir) (s : State) (hs : (ecbX86_64 dir).pre s) :
     ∃ t s', Exec isa (ecbShared dir) s t s' ∧ abiPreserved s s' ∧ (ecbX86_64 dir).post s s' := by
-  obtain ⟨t, s', he, hg, hp⟩ := ecbWith_wp cryptShared cryptShared_wp (by lit_decide) (by cases dir <;> lit_decide) hs
-  exact ⟨t, s', he, abiPreserved_of_exec (by cases dir <;> lit_decide) he hg, hp⟩
+  obtain ⟨t, s', he, hg, hp⟩ := ecbWith_wp cryptShared cryptShared_wp (by lit_decide) (by family_decide (cases dir) => lit_decide) hs
+  exact ⟨t, s', he, abiPreserved_of_exec (by family_decide (cases dir) => lit_decide) he hg, hp⟩
 
 private theorem ecbShared_ct (dir : Dir) :
     ConstantTime isa (ecbX86_64 dir).pre (ecbX86_64 dir).pub (ecbShared dir) := by
@@ -323,9 +324,9 @@ theorem ecbShared_framed (dir : Dir) :
   · exact X86_64.Verified.stackScratchRecut (sig := Spec.Sm4.ecbSig) (nm := "scratch") (e := .u64)
       (n := 390) (post := Spec.Sm4.ecbPost (specDir dir) X86_64.abi.ptrBits) (wa := true) (stack := 16)
       (bytes := 3128) (old := ecbShared dir) (d := 1)
-      (by cases dir <;> lit_decide) (by cases dir <;> lit_decide) (Shared.ecb_inlineAll dir) (ecbShared_verified dir)
+      (by family_decide (cases dir) => lit_decide) (by family_decide (cases dir) => lit_decide) (Shared.ecb_inlineAll dir) (ecbShared_verified dir)
       (by decide) (by decide) (by decide) (by decide)
-      (Code.all_of_spTest (by cases dir <;> lit_decide)) (by cases dir <;> lit_decide)
+      (Code.all_of_spTest (by family_decide (cases dir) => lit_decide)) (by family_decide (cases dir) => lit_decide)
       (Proof.Sm4.ecbPostOut_local _ _)
       (X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by rw [Curry.apply_const]; trivial))
   · exact X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by rw [Curry.apply_const]; trivial)

@@ -83,6 +83,7 @@ import VerifiedGarbage.Proof.Rsa.X86.WordRt.Mul
 import VerifiedGarbage.Proof.Weierstrass.Env
 import VerifiedGarbage.Spec.Rsa
 import VerifiedGarbage.Spec.Weierstrass
+import VerifiedGarbage.Proof.Framework.Family
 meta import VerifiedGarbage.Proof.Framework.X86.Scrub
 meta import VerifiedGarbage.Proof.Framework.X86.ScrubProved
 meta import VerifiedGarbage.Impl.Rsa.X86.Fn
@@ -2169,7 +2170,7 @@ theorem operation_ok {full : Bool} {s : State} (a : ABI full s) :
     WP isa (VG.Impl.Rsa.X86.KeyCheckRt.code full) s fun t =>
       t.gpr .eax = BitVec.ofNat 32 (validity full (arg s 1).toNat (numbers (caller full s) s.mem)).toNat ∧
       abiPreserved s t := by
-  refine WP.of_fp (show noFp (VG.Impl.Rsa.X86.KeyCheckRt.code full) = true by cases full <;> lit_decide) ?_
+  refine WP.of_fp (show noFp (VG.Impl.Rsa.X86.KeyCheckRt.code full) = true by family_decide (cases full) => lit_decide) ?_
   have low : 16 ≤ (caller full s).size := by have := a.used; omega
   have high : (caller full s).size ≤ 2 ^ 64 := by have := a.scratchBound; omega
   unfold VG.Impl.Rsa.X86.KeyCheckRt.code

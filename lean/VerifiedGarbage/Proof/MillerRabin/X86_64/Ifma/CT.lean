@@ -33,6 +33,7 @@ import VerifiedGarbage.Proof.Bignum.X86_64.Loop
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.X86_64.InstrBits
+import VerifiedGarbage.Proof.Framework.Family
 meta import VerifiedGarbage.Proof.MillerRabin.X86_64.Ifma.Setup
 meta import VerifiedGarbage.Proof.Framework.X86_64.Frame
 meta import VerifiedGarbage.Proof.Framework.X86_64.Mxcsr
@@ -239,7 +240,7 @@ theorem bodyC_inline (l : VG.Impl.Rsa.X86_64.CrtIfma.Lay) :
     (bodyC l).inline = VG.Impl.Bignum.X86_64.seqs (setup l ++ [vec l, .block (finish l)]) := rfl
 
 theorem bodyC_ok (hl : MrOk l) : (bodyC l).InlineOk = true := by
-  rcases hl with rfl | rfl | rfl | rfl | rfl <;> lit_decide
+  family_decide (rcases hl with rfl | rfl | rfl | rfl | rfl) => lit_decide
 
 /-- A change of the table arrays is within the workspace. -/
 theorem frm_ws {H : Addr} {N : Nat} {m m' : Mem} (h : Frm H [(arr l aT0, 16 * (8 * (l.W + 2)))] m m')
@@ -475,7 +476,7 @@ theorem ifma_checks (hl : MrOk l) :
     ctlOk (ifma l) = true ∧ (ifma l).all (fun i => !isa.writesSp i) = true ∧
       (ifma l).allInstrs (fun i => !touchesMxcsr i) = true ∧ noFp (ifma l) = true := by
   have h : (ifma l).allInstrs (hasBits (bMx + bSp + bFp)) = true := by
-    rcases hl with rfl | rfl | rfl | rfl | rfl <;> lit_decide
+    family_decide (rcases hl with rfl | rfl | rfl | rfl | rfl) => lit_decide
   have hm := Code.noTouchMx_of_bits rfl h
   exact ⟨ctlOk_of_noLoad (noLoad_of_noTouch hm), Code.spSafe_of_bits rfl h, hm,
     Code.all_of_allInstrs (Code.noRbp_of_bits rfl h)⟩

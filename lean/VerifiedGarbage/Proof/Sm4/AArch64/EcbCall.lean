@@ -31,6 +31,7 @@ meta import VerifiedGarbage.Proof.Framework.AArch64.Lit
 meta import VerifiedGarbage.Proof.Framework.RegSet
 meta import VerifiedGarbage.Proof.Framework.AArch64.StackScratch
 import VerifiedGarbage.Proof.Sm4.AArch64.LayersLit
+import VerifiedGarbage.Proof.Framework.Family
 meta import VerifiedGarbage.Proof.Sm4.AArch64.Ecb
 meta import VerifiedGarbage.Impl.StackScratch.AArch64
 meta import VerifiedGarbage.Proof.Framework.AArch64.Depth
@@ -183,7 +184,7 @@ theorem ecbFew_keeps_x30 (d : Spec.Sm4.Direction) : KeepsReg .x30 (ecbFew d) := 
   cases d <;> sm4_keeps_x30
 
 theorem ecbFew_keepsV (d : Spec.Sm4.Direction) : (ecbFew d).allInstrs keepsV = true := by
-  cases d <;> lit_decide
+  family_decide (cases d) => lit_decide
 
 theorem ecbShortTaint_agree (d : Spec.Sm4.Direction) (s₁ s₂ : State) (_ : (ecbShortAArch64 d).pre s₁)
     (_ : (ecbShortAArch64 d).pre s₂) (hp : (ecbShortAArch64 d).pub s₁ s₂) :

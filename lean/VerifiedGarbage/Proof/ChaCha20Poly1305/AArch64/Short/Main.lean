@@ -57,6 +57,7 @@ import VerifiedGarbage.Proof.ChaCha20.AArch64.Xor
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.ChaCha20.AArch64.Neon4.Store
 import VerifiedGarbage.Proof.Framework.Block
+import VerifiedGarbage.Proof.Framework.Family
 public import VerifiedGarbage.Impl.ChaCha20Poly1305.AArch64.Short
 public import VerifiedGarbage.Proof.Framework.Semantics
 public import VerifiedGarbage.Proof.Framework.Mem
@@ -1039,7 +1040,7 @@ theorem chunkLeave_call_ok {sve : Bool} {s₀ s : State} (hp : APre e s₀) (h :
   | @seq _ _ _ mid _ _ _ hC hL =>
     have hn : (VG.Impl.ChaCha20.AArch64.Mixed5.chunk sve).allInstrs
         (fun i => !clobbers i .x30) = true := by
-      cases sve <;> lit_decide
+      family_decide (cases sve) => lit_decide
     rw [Code.allInstrs_eq] at hn
     have lr : mid.gpr .x30 = s.callEntry.gpr .x30 :=
       Exec.gpr (fun i hi => by simpa using List.all_eq_true.mp hn i hi) hC (.inl (by cases sve <;> rfl))
@@ -1726,7 +1727,7 @@ theorem ks_post {s₀ : State} {m : Mem} (h : ∀ k < 320, m (off (cx s₀) 64 +
 
 /-- The prologue keeps the callee-saved vector registers. -/
 theorem prologue_keepsV (sve : Bool) : (Short.prologue sve).allInstrs keepsV = true := by
-  cases sve <;> lit_decide
+  family_decide (cases sve) => lit_decide
 
 /-- After the prologue. -/
 theorem sealAfter_ok {s₀ s₁ : State} (hp : APre true s₀) (hL256 : L s₀ ≤ 256) (h₁ : PostP true s₀ s₁)

@@ -342,6 +342,7 @@ theorem publicKeyP256 (hL : Proof.Weierstrass.Law Spec.P256.curve) :
     { code := Impl.Ecdsa.Arm.publicKeyP256Comb
       verified := Proof.EcKey.Arm.P256.combPk_verified hL }
     P256.Scrub.publicKey_flat (Proof.EcKey.publicKey_local _ _)
+    (by arm_frame_sat tables (tablesOk_two (by decide) Proof.P256.Arm.comb_words_length (Proof.Ecdsa.Arm.constTbl_length _) (by decide)))
 
 /-- `vg_ec_p256_public_key_umaal`, given the group law. -/
 theorem publicKeyP256U (hL : Proof.Weierstrass.Law Spec.P256.curve) :
@@ -351,6 +352,7 @@ theorem publicKeyP256U (hL : Proof.Weierstrass.Law Spec.P256.curve) :
     { code := Impl.Ecdsa.Arm.publicKeyP256CombU
       verified := Proof.EcKey.Arm.P256.combPkU_verified hL }
     P256.Scrub.publicKeyU_flat (Proof.EcKey.publicKey_local _ _)
+    (by arm_frame_sat tables (tablesOk_two (by decide) Proof.P256.Arm.comb_words_length (Proof.Ecdsa.Arm.constTbl_length _) (by decide)))
 
 /-- `vg_ec_p256_compress_public_key`. -/
 theorem compressP256 :

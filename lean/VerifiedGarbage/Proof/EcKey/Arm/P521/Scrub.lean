@@ -343,6 +343,7 @@ theorem publicKeyP521 (hL : Proof.Weierstrass.Law Spec.P521.curve) :
     { code := Impl.Ecdsa.Arm.publicKeyP521Comb
       verified := Proof.EcKey.Arm.P521.combPk_verified hL }
     P521.Scrub.publicKey_flat (Proof.EcKey.publicKey_local _ _)
+    (by arm_frame_sat tables (tablesOk_two (by decide) Proof.P521.Arm.comb_words_length (Proof.Ecdsa.Arm.constTbl_length _) (by decide)))
 
 /-- `vg_ec_p521_public_key_umaal`, given the group law. -/
 theorem publicKeyP521U (hL : Proof.Weierstrass.Law Spec.P521.curve) :
@@ -352,6 +353,7 @@ theorem publicKeyP521U (hL : Proof.Weierstrass.Law Spec.P521.curve) :
     { code := Impl.Ecdsa.Arm.publicKeyP521CombU
       verified := Proof.EcKey.Arm.P521.combPkU_verified hL }
     P521.Scrub.publicKeyU_flat (Proof.EcKey.publicKey_local _ _)
+    (by arm_frame_sat tables (tablesOk_two (by decide) Proof.P521.Arm.comb_words_length (Proof.Ecdsa.Arm.constTbl_length _) (by decide)))
 
 /-- `vg_ec_p521_compress_public_key`. -/
 theorem compressP521 :

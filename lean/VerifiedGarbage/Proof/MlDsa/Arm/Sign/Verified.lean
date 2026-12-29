@@ -27,6 +27,7 @@ import VerifiedGarbage.Proof.MlKem.Mem
 import VerifiedGarbage.Proof.MdStream.Arm.Common
 import VerifiedGarbage.Proof.MlDsa.Arith.Mem
 import VerifiedGarbage.Proof.Framework.Arm.Scrub
+import VerifiedGarbage.Proof.Framework.Family
 
 section
 
@@ -258,7 +259,7 @@ end
 /-! ## The function -/
 
 theorem core_fp {p : Params} (h3 : Ok3 p) : noFp (core prims p) = true := by
-  rcases h3 with rfl | rfl | rfl <;> lit_decide
+  family_decide (rcases h3 with rfl | rfl | rfl) => lit_decide
 
 theorem core_stack {p : Params} (h3 : Ok3 p) : FrameStack.armStack (core prims p) ≤ coreStack := by
   rcases h3 with rfl | rfl | rfl <;> decide +kernel

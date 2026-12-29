@@ -50,6 +50,7 @@ import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.Framework.X86_64.CallRecut
 import VerifiedGarbage.Proof.Framework.X86_64.StackScratch
 import VerifiedGarbage.Proof.Modes.X86_64.FbFinal
+import VerifiedGarbage.Proof.Framework.Family
 meta import VerifiedGarbage.Impl.Camellia.X86_64.FbFinal
 meta import VerifiedGarbage.Impl.StackScratch.X86_64
 meta import VerifiedGarbage.Proof.Camellia.CbcScratch
@@ -440,7 +441,7 @@ theorem ecb_correct (dir : Dir) (s : State) (hs : (ecbX86_64 dir).pre s) :
     ∃ t s', Exec isa (ecb dir) s t s' ∧ abiPreserved s s' ∧ (ecbX86_64 dir).post s s' := by
   obtain ⟨t, s', he, hg, hpost⟩ := ecb_wp dir hs
   refine ⟨t, s', he, abiPreserved_of_exec (c := ecb dir) ?_ he hg, hpost⟩
-  cases dir <;> lit_decide
+  family_decide (cases dir) => lit_decide
 
 /-- A state satisfying the precondition (one block, 18 rounds). -/
 def ecbSat : State where
@@ -496,10 +497,10 @@ theorem ecb_framed (dir : Dir) :
     (n := 401) (pre := Spec.Camellia.ecbPre X86_64.abi.ptrBits)
     (post := Proof.Camellia.ecbPostSk (specDir dir) X86_64.abi.ptrBits) (wa := false) (stack := 0)
     (bytes := 3216) (old := ecb dir) (d := 0)
-    (by cases dir <;> lit_decide) (by cases dir <;> lit_decide) (Shared.ecb_inlineAll dir)
+    (by family_decide (cases dir) => lit_decide) (by family_decide (cases dir) => lit_decide) (Shared.ecb_inlineAll dir)
     (by rw [← Proof.Camellia.ecbScratchContract_eq]; exact ecb_verified dir)
-    (by decide) (by decide) (by decide) (by decide) (Code.all_of_spTest (by cases dir <;> lit_decide))
-    (by cases dir <;> lit_decide) (Proof.Camellia.ecbPostOut_local _ _) (ecbFrameSat_pre _)
+    (by decide) (by decide) (by decide) (by decide) (Code.all_of_spTest (by family_decide (cases dir) => lit_decide))
+    (by family_decide (cases dir) => lit_decide) (Proof.Camellia.ecbPostOut_local _ _) (ecbFrameSat_pre _)
 
 end VG.Proof.Camellia.X86_64
 

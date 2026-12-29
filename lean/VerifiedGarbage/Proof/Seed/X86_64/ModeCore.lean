@@ -47,6 +47,7 @@ public import VerifiedGarbage.Proof.Seed.X86_64.ConstantTime
 public import VerifiedGarbage.Spec.Seed.Contract
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.TaintSum
+import VerifiedGarbage.Proof.Framework.Family
 meta import VerifiedGarbage.Proof.Seed.X86_64.Ecb
 meta import VerifiedGarbage.Proof.Seed.X86_64.ConstantTime
 meta import VerifiedGarbage.Spec.Seed.Contract
@@ -402,9 +403,9 @@ theorem ecbCall_framed (d : Spec.Seed.Direction) :
   X86_64.Verified.stackScratchRecut (sig := Spec.Seed.ecbSig) (nm := "scratch") (e := .u64)
     (n := 136) (post := Spec.Seed.ecbPost d X86_64.abi.ptrBits) (wa := true) (stack := 8)
     (bytes := 1096) (old := Impl.Seed.X86_64.Shared.blockCall id d) (d := 1)
-    (by cases d <;> lit_decide) (by cases d <;> lit_decide) (Shared.ecb_inlineAll d)
+    (by family_decide (cases d) => lit_decide) (by family_decide (cases d) => lit_decide) (Shared.ecb_inlineAll d)
     (Verified.of_merge (Shared.ecb_merge d) (ecbCall_verified d)) (by decide) (by decide) (by decide) (by decide)
-    (by cases d <;> exact Code.all_of_spTest (by lit_decide)) (by cases d <;> lit_decide)
+    (by cases d <;> exact Code.all_of_spTest (by lit_decide)) (by family_decide (cases d) => lit_decide)
     (Proof.Seed.ecbPostOut_local _ d)
     (X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by rw [Curry.apply_const]; trivial))
 
@@ -539,7 +540,7 @@ theorem blockAt_of_ecb {K : Spec.Seed.Schedule} {d : Direction} {m m' : Mem} {D 
 /-- The blocks functions write none of `xmm12` … `xmm14`. -/
 theorem blockCall_keeps (d : Direction) :
     ([XReg.xmm12, .xmm13, .xmm14].all fun x => keepsXCode x (blockCall d)) = true := by
-  cases d <;> lit_decide
+  family_decide (cases d) => lit_decide
 
 theorem crypt_wp (d : Direction) {s : State} {B : Addr} {k : Spec.Seed.Schedule} (hB : s.gpr sb = B)
     (hs : ScrIn s B (dirCore d).total) (hr : Ready s B k) :

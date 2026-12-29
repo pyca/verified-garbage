@@ -24,6 +24,7 @@ import VerifiedGarbage.Proof.Cast5.Memory
 import VerifiedGarbage.Proof.Cast5.Round
 import VerifiedGarbage.Proof.Cast5.Rotate
 import VerifiedGarbage.Proof.Framework.CallLay
+import VerifiedGarbage.Proof.Framework.Family
 
 -- separate module: the sixteen-block function's proof, which the functions' checks (`Ssse3WideVerified.lean`) do not repeat
 
@@ -1744,8 +1745,8 @@ def coreSpec16 (up : Bool) : CoreSpec (core16 up) where
     obtain ⟨K, hb, hd⟩ := hk
     exact WP.block_nil ⟨⟨K, hb, (hd _ hR).2.2.2⟩, hB, rfl, Frame.refl _ _, rfl, rfl⟩
   crypt_wp := fun {s B kn} hB hs hr _ => crypt_wp up hB hs hr
-  prepare_fp := by cases up <;> lit_decide
-  crypt_fp := by cases up <;> lit_decide
+  prepare_fp := by family_decide (cases up) => lit_decide
+  crypt_fp := by family_decide (cases up) => lit_decide
 
 /-- It fits CAST5's functions: no table in memory, 888 bytes of working
 space and eight bytes of stack. -/

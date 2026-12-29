@@ -30,6 +30,7 @@ import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.Framework.Taint
+import VerifiedGarbage.Proof.Framework.Family
 meta import VerifiedGarbage.Impl.Cast5.AArch64.Tbl
 meta import VerifiedGarbage.Proof.Cast5.AArch64.TblLit
 meta import VerifiedGarbage.Proof.Framework.AArch64.Clears
@@ -769,7 +770,7 @@ theorem ecb_ok (up : Bool) (s : State) (hs : (ecbC up).pre s) :
   obtain ⟨hrd, hwr, keyData, keyBuf, dataBuf, fit, rounds⟩ := hs
   obtain ⟨t, s', he, hb, hv⟩ := ecb_correct up ⟨hrd, hwr, keyData, keyBuf, dataBuf, fit, rounds⟩
   have saved : ∀ r ∈ preserved, r ≠ .x30 →
-      (ecb up).allInstrs (fun i => !clobbers i r) = true := by cases up <;> lit_decide
+      (ecb up).allInstrs (fun i => !clobbers i r) = true := by family_decide (cases up) => lit_decide
   have hg : ∀ r ∈ preserved, s'.gpr r = s.gpr r := by
     intro r hr
     by_cases h30 : r = .x30

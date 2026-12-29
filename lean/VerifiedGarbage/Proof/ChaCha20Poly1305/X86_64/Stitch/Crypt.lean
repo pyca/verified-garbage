@@ -11,6 +11,7 @@ import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.Poly1305.X86_64.Avx2.Lit
 import VerifiedGarbage.Proof.Framework.X86_64.Exec
 import VerifiedGarbage.Proof.Framework.KernelRfl
+import VerifiedGarbage.Proof.Framework.Family
 public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
 
 /-!
@@ -296,8 +297,8 @@ theorem bulk_mid (vl : Bool) {fold : Nat} {s₀ : State} (hp : APre e s₀) {s s
     · exact ⟨ctxR s₀, by rw [ha.wr, hwr]; exact hp.ctx_wr, 448, rfl, by show 448 + 128 ≤ 1696; omega_arith⟩
     · exact ⟨ctxR s₀, by rw [ha.wr, hwr]; exact hp.ctx_wr, 736, by simp only [kA, bfA, Offset.add_add]; try rfl,
         by show 736 + 512 ≤ 1696; omega_arith⟩
-  obtain hn : (bulk vl).noCalls = true := by cases vl <;> decide +kernel
-  refine WP.of_fp (by cases vl <;> lit_decide) ?_
+  obtain hn : (bulk vl).noCalls = true := by family_decide (cases vl) => decide +kernel
+  refine WP.of_fp (by family_decide (cases vl) => lit_decide) ?_
   refine regionModel.wp_narrow (r := []) (w := bulkWr (cx s₀) (dp s₀) (L s₀))
     (bulk_ok vl hl hge (s := s₂.withRegions [] (bulkWr (cx s₀) (dp s₀) (L s₀))) rfl rfl ha.rsi ha.rdx
       (by rw [State.withRegions_gpr, ha.rcx, off_eq])
@@ -376,9 +377,9 @@ theorem bulk_covers' {s₀ : State} (hp : APre e s₀) : Covers (bulkWr (cx s₀
 
 /-! ## The functions called -/
 
-theorem bulkC_ok (vl : Bool) : (bulkC vl).InlineOkN 2 = true := by cases vl <;> lit_decide
-theorem bulkPC_ok (vl : Bool) : (bulkPC vl).InlineOkN 2 = true := by cases vl <;> lit_decide
-theorem tailPC_ok (vl : Bool) : (tailPC vl).InlineOkN 2 = true := by cases vl <;> lit_decide
+theorem bulkC_ok (vl : Bool) : (bulkC vl).InlineOkN 2 = true := by family_decide (cases vl) => lit_decide
+theorem bulkPC_ok (vl : Bool) : (bulkPC vl).InlineOkN 2 = true := by family_decide (cases vl) => lit_decide
+theorem tailPC_ok (vl : Bool) : (tailPC vl).InlineOkN 2 = true := by family_decide (cases vl) => lit_decide
 theorem bulkC_inline (vl : Bool) : (bulkC vl).inlineAll = bulk vl := by cases vl <;> kernel_rfl
 theorem bulkPC_inline (vl : Bool) : (bulkPC vl).inlineAll = bulkP vl := by cases vl <;> kernel_rfl
 theorem tailPC_inline (vl : Bool) : (tailPC vl).inlineAll = .seq (.block enter) (tailP vl) := by
@@ -658,16 +659,16 @@ theorem preS_mid (v : Proof.ChaCha20.X86_64.XorImpl) (hf448 : v.callee.fold = 44
     obtain ⟨w₁, r₁, d₁, c₁, R₁⟩ := bp rfl
     have hb := tailPS_ok v.callee.vl hl (by omega_arith) (by omega_arith) w₁ r₁ d₁ c₁ R₁
     refine WP.mono (wp_called (tailPC_ok v.callee.vl) (tailPC_inline _) hw (by rw [sp₂]; exact bulk_clear hp) hb
-      (fin (by generalize v.callee.vl = vl; cases vl <;> decide +kernel)
-        (by generalize v.callee.vl = vl; cases vl <;> lit_decide) hb)) fun s' ⟨b, hb, g, rd, wr, f⟩ => ?_
+      (fin (by generalize v.callee.vl = vl; family_decide (cases vl) => decide +kernel)
+        (by generalize v.callee.vl = vl; family_decide (cases vl) => lit_decide) hb)) fun s' ⟨b, hb, g, rd, wr, f⟩ => ?_
     rw [sp₂] at f
     exact hb.called hp g rd wr f
   · simp only [decide_eq_false_iff_not] at hc
     obtain ⟨w₁, r₁, d₁, c₁, R₁⟩ := bp rfl
     have hb := bulkP_ok v.callee.vl hl (by omega_using [hc]) (by omega) w₁ r₁ d₁ c₁ R₁
     refine WP.mono (wp_called (bulkPC_ok v.callee.vl) (bulkPC_inline _) hw (by rw [sp₂]; exact bulk_clear hp) hb
-      (fin (by generalize v.callee.vl = vl; cases vl <;> decide +kernel)
-        (by generalize v.callee.vl = vl; cases vl <;> lit_decide) hb)) fun s' ⟨b, hb, g, rd, wr, f⟩ => ?_
+      (fin (by generalize v.callee.vl = vl; family_decide (cases vl) => decide +kernel)
+        (by generalize v.callee.vl = vl; family_decide (cases vl) => lit_decide) hb)) fun s' ⟨b, hb, g, rd, wr, f⟩ => ?_
     rw [sp₂] at f
     exact hb.called hp g rd wr f
 

@@ -19,6 +19,7 @@ import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.FillCode
 import VerifiedGarbage.Proof.Framework.Mem
 import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.Family
 meta import VerifiedGarbage.Impl.Dsa.Arm.Fn
 meta import VerifiedGarbage.Proof.Dsa.Arm.Leaves
 meta import VerifiedGarbage.Proof.Framework.AddrArith
@@ -53,16 +54,16 @@ namespace VG.Proof.Dsa.Arm.Scrub
 open VG VG.Arm VG.Impl.Dsa.Arm
 
 theorem validatePrivate_flat (umaal : Bool) : Rec.flat (PrevalidatedSign.validate umaal) = true := by
-  cases umaal <;> lit_decide
+  family_decide (cases umaal) => lit_decide
 
 theorem deriveKey_flat (umaal : Bool) : Rec.flat (Generate.deriveKey umaal) = true := by
-  cases umaal <;> lit_decide
+  family_decide (cases umaal) => lit_decide
 
 theorem validatePublic_flat (umaal : Bool) : Rec.flat (Prevalidated.validate umaal) = true := by
-  cases umaal <;> lit_decide
+  family_decide (cases umaal) => lit_decide
 
 theorem verify_flat (umaal : Bool) : Rec.flat (Prevalidated.verify umaal) = true := by
-  cases umaal <;> lit_decide
+  family_decide (cases umaal) => lit_decide
 
 theorem parameterInit_side : VG.Arm.Scrub.scrubSide Generation.init = true := by lit_decide
 

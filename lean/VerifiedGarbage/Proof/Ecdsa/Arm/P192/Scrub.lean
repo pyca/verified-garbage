@@ -12,7 +12,9 @@ public import VerifiedGarbage.Proof.Framework.Arm.Scrub
 public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
 public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Spec.Ecdsa.Verify.P192
+import VerifiedGarbage.Proof.Ecdsa.Arm.P192.CombGenerator
 import VerifiedGarbage.Proof.Ecdsa.Arm.P192.CombLit
+import VerifiedGarbage.Proof.Ecdsa.Arm.Setup
 import VerifiedGarbage.Proof.Framework.Lit
 meta import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 
@@ -109,6 +111,7 @@ theorem verifyP192 (hC : Weierstrass.Law Spec.P192.curve) :
     (Proof.Ecdsa.Verify.Arm.Scrub.verifyHashOut Spec.Ecdsa.P192.inst
       (Proof.Ecdsa.Verify.Arm.P192.combVerifyK false) 96)
     (scrubSideF_of P192.Scrub.verify_code P192.Scrub.frameOk_96 _) (Proof.EcKey.verifyHash_local _ _ _)
+    (by arm_frame_sat tables (tablesOk_two (by decide) Proof.P192.Arm.comb_words_length (Proof.Ecdsa.Arm.constTbl_length _) (by decide)))
 
 /-- `vg_ecdsa_p192_verify_umaal`, given the group law. -/
 theorem verifyP192U (hC : Weierstrass.Law Spec.P192.curve) :
@@ -122,6 +125,7 @@ theorem verifyP192U (hC : Weierstrass.Law Spec.P192.curve) :
     (Proof.Ecdsa.Verify.Arm.Scrub.verifyHashOut Spec.Ecdsa.P192.inst
       (Proof.Ecdsa.Verify.Arm.P192.combVerifyK true) 96)
     (scrubSideF_of P192.Scrub.verifyU_code P192.Scrub.frameOk_96 _) (Proof.EcKey.verifyHash_local _ _ _)
+    (by arm_frame_sat tables (tablesOk_two (by decide) Proof.P192.Arm.comb_words_length (Proof.Ecdsa.Arm.constTbl_length _) (by decide)))
 
 
 /-- `vg_ecdsa_p192_sign`, given the group law. -/

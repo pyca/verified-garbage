@@ -346,6 +346,7 @@ theorem publicKeyBrainpoolP256r1 (hL : Proof.Weierstrass.Law Spec.BrainpoolP256r
     { code := Impl.Ecdsa.Arm.publicKeyBrainpoolP256r1Comb
       verified := Proof.EcKey.Arm.BrainpoolP256r1.combPk_verified hL }
     BrainpoolP256r1.Scrub.publicKey_flat (Proof.EcKey.publicKey_local _ _)
+    (by arm_frame_sat tables (tablesOk_two (by decide) Proof.BrainpoolP256r1.Arm.comb_words_length (Proof.Ecdsa.Arm.constTbl_length _) (by decide)))
 
 /-- `vg_ec_brainpoolp256r1_public_key_umaal`, given the group law. -/
 theorem publicKeyBrainpoolP256r1U (hL : Proof.Weierstrass.Law Spec.BrainpoolP256r1.curve) :
@@ -355,6 +356,7 @@ theorem publicKeyBrainpoolP256r1U (hL : Proof.Weierstrass.Law Spec.BrainpoolP256
     { code := Impl.Ecdsa.Arm.publicKeyBrainpoolP256r1CombU
       verified := Proof.EcKey.Arm.BrainpoolP256r1.combPkU_verified hL }
     BrainpoolP256r1.Scrub.publicKeyU_flat (Proof.EcKey.publicKey_local _ _)
+    (by arm_frame_sat tables (tablesOk_two (by decide) Proof.BrainpoolP256r1.Arm.comb_words_length (Proof.Ecdsa.Arm.constTbl_length _) (by decide)))
 
 /-- `vg_ec_brainpoolp256r1_compress_public_key`. -/
 theorem compressBrainpoolP256r1 :

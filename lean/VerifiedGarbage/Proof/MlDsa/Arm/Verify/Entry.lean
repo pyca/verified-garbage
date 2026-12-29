@@ -19,6 +19,7 @@ import VerifiedGarbage.Proof.MlKem.Mem
 import VerifiedGarbage.Proof.MdStream.Arm.Common
 import VerifiedGarbage.Proof.MlKem.Arm.CallF
 import VerifiedGarbage.Proof.MlDsa.Arm.Sign.Call
+import VerifiedGarbage.Proof.Framework.Family
 
 /-!
 # ML-DSA verification on 32-bit ARM: the entries of the kernel
@@ -361,7 +362,7 @@ end
 abbrev Ok3 (p : Params) : Prop := p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87
 
 theorem withCache_fp {p : Params} (h3 : Ok3 p) : noFp (withCache prims p) = true := by
-  rcases h3 with rfl | rfl | rfl <;> lit_decide
+  family_decide (rcases h3 with rfl | rfl | rfl) => lit_decide
 
 theorem withCache_stack {p : Params} (h3 : Ok3 p) : FrameStack.armStack (withCache prims p) ≤ kernStack := by
   rcases h3 with rfl | rfl | rfl <;> decide +kernel

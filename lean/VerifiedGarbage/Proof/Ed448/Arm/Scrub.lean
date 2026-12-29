@@ -18,6 +18,7 @@ import VerifiedGarbage.Proof.Ed448.Arm.VerifyLit
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Sha3.Arm.Absorb
 import VerifiedGarbage.Proof.X448.Arm.Scrub
+import VerifiedGarbage.Proof.Framework.Family
 meta import VerifiedGarbage.Proof.Ed448.Arm.BaseLit
 meta import VerifiedGarbage.Proof.Ed448.Arm.PublicKey.Verified
 meta import VerifiedGarbage.Proof.Ed448.Arm.ScalarLit
@@ -232,7 +233,7 @@ theorem publicKey (u : Bool) :
     (hc := .of_fnsCall (Scrub.publicKey_stack u) (Scrub.publicKey_fns u) _) <|
   verifiedScrubbedAllFns (ts := []) (ScrubAbi.consts Impl.Ed448.Arm.combConsts) (PublicKey.publicKey_verified Proof.Ed448.baseComb_ok)
     (Scrub.publicKeyOut _ _ _) (Scrub.publicKey_stack u) Scrub.frameOk_280 (Scrub.publicKey_fns u)
-    (by cases u <;> lit_decide) rfl
+    (by family_decide (cases u) => lit_decide) rfl
 
 /-- `vg_ed448_sign_cached`, with either multiplication of the field, whose address is public. -/
 theorem signCached (u : Bool) :
@@ -246,7 +247,7 @@ theorem signCached (u : Bool) :
     (hc := .of_fnsCall (Scrub.signCached_stack u) (Scrub.signCached_fns u) _) <|
   verifiedScrubbedAllFns (ts := []) (ScrubAbi.consts Impl.Ed448.Arm.combConsts) (SignCached.signCached_verified Proof.Ed448.baseComb_ok)
     (Scrub.signCachedOut _ _ _) (Scrub.signCached_stack u) Scrub.frameOk_280 (Scrub.signCached_fns u)
-    (by cases u <;> lit_decide) rfl
+    (by family_decide (cases u) => lit_decide) rfl
 
 /-- `vg_ed448_verify`, with either multiplication of the field, whose address is public. -/
 theorem verify (u : Bool) :
@@ -262,6 +263,6 @@ theorem verify (u : Bool) :
       (Proof.Ed448.Arm.verifyEquation_ok Proof.Ed448.recover_ok Proof.Ed448.verifyEqComb_ok)
       (Proof.Ed448.Arm.verifyEquation_ct Proof.Ed448.recover_ok))
     (Scrub.verifyOut _ _ _) (Scrub.verify_stack u) Scrub.frameOk_280 (Scrub.verify_fns u)
-    (by cases u <;> lit_decide) rfl
+    (by family_decide (cases u) => lit_decide) rfl
 
 end VG.Proof.Ed448.Arm.Fn

@@ -42,6 +42,7 @@ import VerifiedGarbage.Proof.Mont.X86.WordOps
 import VerifiedGarbage.Proof.Mont.X86.Words
 import VerifiedGarbage.Proof.Rsa.FixedBaseCombMont
 import VerifiedGarbage.Proof.Rsa.FixedBaseCombTable
+import VerifiedGarbage.Proof.Framework.Family
 
 
 /-! ### `Dsa.X86.Comb.PowerInit`, which the modules that import this one used -/
@@ -738,7 +739,7 @@ theorem body_ok {n e m : Nat} {base : Addr} {s : State}
       OutsS base (s.gpr .esp) (scratch prepare n) s.mem t.mem ∧
       (∀ r ∈ calleeSaved, t.gpr r=s.gpr r) ∧ t.rd=s.rd ∧ t.wr=s.wr := by
   refine WP.of_fp (show noFp (body prepare n e) = true by
-    rcases h with ⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩ <;> cases prepare <;> lit_decide) ?_
+    family_decide (rcases h with ⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩ <;> cases prepare) => lit_decide) ?_
   have nw := E.nowrap
   have hz24 : 24≤(layout n e).size := by
     rcases h with ⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩ <;> decide

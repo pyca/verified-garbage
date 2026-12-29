@@ -41,6 +41,7 @@ import VerifiedGarbage.Proof.Framework.X86_64.StackScratch
 import VerifiedGarbage.Proof.Framework.X86_64.Straight
 import VerifiedGarbage.Proof.Framework.X86_64.StraightX
 import VerifiedGarbage.Proof.Framework.X86_64.StraightZ
+import VerifiedGarbage.Proof.Framework.Family
 meta import VerifiedGarbage.Proof.Framework.Bitslice.Atoms
 meta import VerifiedGarbage.Proof.Framework.Offset
 meta import VerifiedGarbage.Proof.Framework.RegionsSub
@@ -179,15 +180,15 @@ theorem verified {c : Prog isa} {d : Spec.TripleDes.Direction} (hc : c.InlineOkN
 
 theorem sse_verified (d : Spec.TripleDes.Direction) :
     Verified target (sse d) (Proof.TripleDes.ecbScratchContract abi d 16) :=
-  verified (by cases d <;> lit_decide) (sse_correct d) (sse_ct d)
+  verified (by family_decide (cases d) => lit_decide) (sse_correct d) (sse_ct d)
 
 theorem avx2_verified (d : Spec.TripleDes.Direction) :
     Verified target (avx2 d) (Proof.TripleDes.ecbScratchContract abi d 16) :=
-  verified (by cases d <;> lit_decide) (avx2_correct d) (avx2_ct d)
+  verified (by family_decide (cases d) => lit_decide) (avx2_correct d) (avx2_ct d)
 
 theorem avx512_verified (d : Spec.TripleDes.Direction) :
     Verified target (avx512 d) (Proof.TripleDes.ecbScratchContract abi d 16) :=
-  verified (by cases d <;> lit_decide) (avx512_correct d) (avx512_ct d)
+  verified (by family_decide (cases d) => lit_decide) (avx512_correct d) (avx512_ct d)
 
 /-! ## The frame's side conditions -/
 

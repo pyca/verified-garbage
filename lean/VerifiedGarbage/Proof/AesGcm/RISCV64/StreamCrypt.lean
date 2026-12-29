@@ -10,6 +10,7 @@ import VerifiedGarbage.Proof.Gcm.Compose
 import VerifiedGarbage.Proof.Framework.RISCV64.Exec
 import VerifiedGarbage.Proof.Framework.RISCV64.Run
 import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.Family
 public import VerifiedGarbage.Proof.AesGcm.RISCV64.Crypt
 public import VerifiedGarbage.Impl.AesGcm.RISCV64
 
@@ -278,7 +279,7 @@ theorem enc_runB [VG.Proof.Gcm.RISCV64.GhashLaw] {bs : Bool} {ex : List Region} 
     (hbs : bs = true → BsAt s₀) (icb : Block) {a ct : List Byte}
     (ha : a.length % 16 = (s₀.gpr .a3).toNat % 16) (hP : (s₀.gpr .a4).toNat = ct.length) :
     WP isa (streamEncryptB bs) s₀ fun s' => abiPreserved s₀ s' ∧ EncOut s₀ icb a ct false s' := by
-  refine WP.of_fp (by cases bs <;> lit_decide) ?_
+  refine WP.of_fp (by family_decide (cases bs) => lit_decide) ?_
   obtain L₀ := scLay h
   obtain hR : scR s₀ = 10 ∨ scR s₀ = 12 ∨ scR s₀ = 14 := sc_R h
   obtain hk₀ := sc_stk h
@@ -365,7 +366,7 @@ theorem dec_runB [VG.Proof.Gcm.RISCV64.GhashLaw] {bs : Bool} {ex : List Region} 
     (hbs : bs = true → BsAt s₀) (icb : Block) {a ct : List Byte}
     (ha : a.length % 16 = (s₀.gpr .a3).toNat % 16) (hP : (s₀.gpr .a4).toNat = ct.length) :
     WP isa (streamDecryptB bs) s₀ fun s' => abiPreserved s₀ s' ∧ EncOut s₀ icb a ct true s' := by
-  refine WP.of_fp (by cases bs <;> lit_decide) ?_
+  refine WP.of_fp (by family_decide (cases bs) => lit_decide) ?_
   obtain L₀ := scLay h
   obtain hR : scR s₀ = 10 ∨ scR s₀ = 12 ∨ scR s₀ = 14 := sc_R h
   obtain hk₀ := sc_stk h

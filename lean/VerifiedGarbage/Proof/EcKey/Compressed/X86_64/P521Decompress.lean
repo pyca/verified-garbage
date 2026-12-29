@@ -25,6 +25,7 @@ import VerifiedGarbage.Proof.Framework.LitShare
 import VerifiedGarbage.Proof.Framework.X86_64.Lit
 import VerifiedGarbage.Proof.Weierstrass.X86_64.CallVerified
 import VerifiedGarbage.Proof.Framework.X86_64.CallInlineSig
+import VerifiedGarbage.Proof.Framework.Family
 meta import VerifiedGarbage.Proof.Framework.LitShare
 meta import VerifiedGarbage.Proof.Framework.X86_64.Lit
 meta import VerifiedGarbage.Impl.EcKey.Compressed.X86_64.Decompress
@@ -61,16 +62,16 @@ materialize_shared baselineS := codeS false
 materialize_shared acceleratedS := codeS true
 
 theorem inlineOk (adx : Bool) : (code adx).InlineOk = true := by
-  cases adx <;> lit_decide
+  family_decide (cases adx) => lit_decide
 
 theorem hmx (adx : Bool) : (code adx).allInstrs (fun i => !loadsMxcsr i) = true := by
-  cases adx <;> lit_decide
+  family_decide (cases adx) => lit_decide
 
 theorem hfp (adx : Bool) : (code adx).allInstrs (fun i => !Taint.clobbers i .rbp) = true := by
-  cases adx <;> lit_decide
+  family_decide (cases adx) => lit_decide
 
 theorem tailX (adx : Bool) : decompressTailX (code adx).inline = true := by
-  cases adx <;> lit_decide
+  family_decide (cases adx) => lit_decide
 
 theorem ct (adx : Bool) : ConstantTime isa (decompressContract Spec.P521.curve Impl.EcKey.Compressed.rootThreeModFour).pre
     (decompressContract Spec.P521.curve Impl.EcKey.Compressed.rootThreeModFour).pub (code adx) := by
@@ -89,10 +90,10 @@ theorem ct (adx : Bool) : ConstantTime isa (decompressContract Spec.P521.curve I
     | taint_decide
 
 theorem inlineOk2 (adx : Bool) : (code adx).InlineOkN 2 = true := by
-  cases adx <;> lit_decide
+  family_decide (cases adx) => lit_decide
 
 theorem inlineOkS (adx : Bool) : (codeS adx).InlineOkN 2 = true := by
-  cases adx <;> lit_decide
+  family_decide (cases adx) => lit_decide
 
 theorem sat8 : ∃ s, (Spec.EcKey.P521.inst.decompressPublicKeyContract abi 8).pre s := by
   sig_implies_sat [Spec.EcKey.P521.inst, Spec.EcKey.Instance.decompressPublicKeyContract,

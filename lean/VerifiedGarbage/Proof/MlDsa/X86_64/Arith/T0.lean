@@ -15,6 +15,7 @@ import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.VLay21
 import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.VMem
 import VerifiedGarbage.Proof.MlKem.X86_64.WritesOnly
 import VerifiedGarbage.Proof.Framework.X86_64.Taint
+import VerifiedGarbage.Proof.Framework.Family
 meta import VerifiedGarbage.Impl.MlDsa.X86_64.Arith.T0
 meta import VerifiedGarbage.Proof.MlDsa.HintT0
 meta import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.WindowsZ
@@ -2082,7 +2083,7 @@ def sat : State where
   wr := [⟨0x2000, 3232⟩, ⟨0x4000, 1024⟩]
 
 theorem checks (v : Vec) : Code.allInstrs (writesIn wrs) (hintT0 v) = true ∧ ctlOk (hintT0 v) = true := by
-  cases v <;> decide +kernel
+  family_decide (cases v) => decide +kernel
 
 theorem verified (v : Vec) : Verified X86_64.target (hintT0 v) (hintContract X86_64.abi) :=
   Verified.of_correct (correct (checks v).1 (checks v).2) hint_ct {

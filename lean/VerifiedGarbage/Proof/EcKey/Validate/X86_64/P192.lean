@@ -20,6 +20,7 @@ import VerifiedGarbage.Proof.Framework.LitShare
 import VerifiedGarbage.Proof.Framework.X86_64.Lit
 import VerifiedGarbage.Proof.Weierstrass.X86_64.CallVerified
 import VerifiedGarbage.Proof.Framework.X86_64.CallInlineSig
+import VerifiedGarbage.Proof.Framework.Family
 meta import VerifiedGarbage.Proof.Framework.LitShare
 meta import VerifiedGarbage.Proof.Framework.X86_64.Lit
 meta import VerifiedGarbage.Impl.EcKey.Validate.X86_64
@@ -49,13 +50,13 @@ abbrev code (adx : Bool) : Prog isa := Impl.EcKey.Validate.X86_64.validate (Inve
 materialize_shared baseline := code false
 
 theorem inlineOk (adx : Bool) : (code adx).InlineOk = true := by
-  cases adx <;> lit_decide
+  family_decide (cases adx) => lit_decide
 
 theorem hmx (adx : Bool) : (code adx).allInstrs (fun i => !loadsMxcsr i) = true := by
-  cases adx <;> lit_decide
+  family_decide (cases adx) => lit_decide
 
 theorem hfp (adx : Bool) : (code adx).allInstrs (fun i => !Taint.clobbers i .rbp) = true := by
-  cases adx <;> lit_decide
+  family_decide (cases adx) => lit_decide
 
 theorem ct (adx : Bool) : ConstantTime isa (keyContract Spec.P192.curve).pre
     (keyContract Spec.P192.curve).pub (code adx) := by

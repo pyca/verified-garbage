@@ -16,6 +16,7 @@ import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.RISCV64.Exec
 import VerifiedGarbage.Proof.Framework.RISCV64.Steps
+import VerifiedGarbage.Proof.Framework.Family
 meta import VerifiedGarbage.Proof.Aes.RISCV64.ChainFrame
 meta import VerifiedGarbage.Proof.Aes.RISCV64.ChainModes
 meta import VerifiedGarbage.Proof.AesCbc.Spec
@@ -680,7 +681,7 @@ theorem cfb8Chain_k (enc : Bool) : AesCbc.RISCV64.ChainK true id (cfb8KRISCV64 e
   pub_of _ _ h := h
   correct s hs := by
     obtain ⟨t, s', he, hg, hra, hp⟩ := cfb8Chain_correct enc hs
-    exact ⟨t, s', he, ⟨preservedButFp.of_fp hg (Exec.fp (by cases enc <;> lit_decide) he), Exec.sp he, hra⟩, hp⟩
+    exact ⟨t, s', he, ⟨preservedButFp.of_fp hg (Exec.fp (by family_decide (cases enc) => lit_decide) he), Exec.sp he, hra⟩, hp⟩
   ct := cfb8Chain_ct enc
   noFrames := by cases enc <;> rfl
   post {s₀ s t t'} h hg hm ht hp := by

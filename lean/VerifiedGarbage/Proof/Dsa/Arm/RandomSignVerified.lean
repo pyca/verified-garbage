@@ -25,6 +25,7 @@ import VerifiedGarbage.Proof.Dsa.Arm.PrevalidatedVerified
 import VerifiedGarbage.Proof.Framework.Arm.CallF
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Omega
+import VerifiedGarbage.Proof.Framework.Family
 
 /-! ### `Dsa.Arm.RandomSignCT`, which only this module used -/
 
@@ -239,8 +240,8 @@ def prevalidatedSigner (umaal : Bool) : Signer where
   valid := Spec.Dsa.validatePrivateKeyBytes
   correct := fun _ hs => let ⟨t, s', e, ha, hp⟩ := prevSign_correct hs; ⟨t, s', e, ha, hp⟩
   constantTime := prevSign_constantTime
-  fp := by cases umaal <;> lit_decide
-  stack := by cases umaal <;> decide +kernel
+  fp := by family_decide (cases umaal) => lit_decide
+  stack := by family_decide (cases umaal) => decide +kernel
 
 theorem randomPrevalidated_pre {s : State} (h : (Spec.Dsa.randomSignPrevalidatedContract Arm.abi 144).pre s) :
     (randomSignCheckedContract Arm.abi 144).pre s ∧ RValid (prevalidatedSigner umaal) s := by

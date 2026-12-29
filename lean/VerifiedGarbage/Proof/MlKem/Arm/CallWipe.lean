@@ -88,6 +88,14 @@ open VG.Spec.Sha3 (bytesAt)
 open VG.Proof.MlKem.Arm.Enc
 open VG.Proof.MlKem.Arm.Sample (taint_block relct_wp)
 
+/-- No function writes `r11`: one check of all, since they share most of their code. -/
+private theorem noFp_all :
+    noFp Impl.MlKem.Arm.decaps = true ∧ noFp Impl.MlKem.Arm.keygen = true ∧
+    noFp Impl.MlKem.Arm.encaps = true ∧ noFp Impl.MlKem.Arm.encapsH = true ∧
+    noFp Impl.MlKem1024.Arm.keygen1024 = true ∧ noFp Impl.MlKem1024.Arm.encaps1024 = true ∧
+    noFp Impl.MlKem1024.Arm.encapsH1024 = true ∧ noFp Impl.MlKem1024.Arm.decaps1024 = true := by
+  lit_decide
+
 theorem ρD_eq (K : KemLay) (s : State) : ρD K s = dkRho K.p (DK K s) :=
   VG.Proof.MlKem.KPke.ekRho_dkEk K.p (DK K s)
 
@@ -444,7 +452,7 @@ def satState : State where
 
 theorem verified : Verified Arm.target Impl.MlKem.Arm.decaps (Proof.MlKem.Scrubbed.decapsBodyContract Arm.abi 8) := by
   refine ⟨fun s hs => ?_, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂ => ?_, ?_⟩
-  · obtain ⟨t, s', he, h11, hpres, hsp, h0, hkey⟩ := WP.and_fp (by lit_decide) (correct (pre_of hs))
+  · obtain ⟨t, s', he, h11, hpres, hsp, h0, hkey⟩ := WP.and_fp noFp_all.1 (correct (pre_of hs))
     exact ⟨t, s', he, ⟨regs_fp hpres h11, hsp⟩, post_of h0 hkey⟩
   · sig_pub [Proof.MlKem.Scrubbed.decapsBodyContract, Proof.MlKem.decapsSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
       Arm.Loc.val] at hpub
@@ -734,7 +742,7 @@ def satState : State where
 
 theorem verified : Verified Arm.target Impl.MlKem.Arm.keygen (Proof.MlKem.Scrubbed.keyGenBodyContract Arm.abi 8) := by
   refine ⟨fun s hs => ?_, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂ => ?_, ?_⟩
-  · obtain ⟨t, s', he, h11, hpres, hsp, h0, hek, hdk⟩ := WP.and_fp (by lit_decide) (correct (pre_of hs))
+  · obtain ⟨t, s', he, h11, hpres, hsp, h0, hek, hdk⟩ := WP.and_fp Decaps.noFp_all.2.1 (correct (pre_of hs))
     exact ⟨t, s', he, ⟨regs_fp hpres h11, hsp⟩, post_of h0 hek hdk⟩
   · sig_pub [Proof.MlKem.Scrubbed.keyGenBodyContract, Proof.MlKem.keyGenSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
       Arm.Loc.val] at hpub
@@ -1020,7 +1028,7 @@ def satState : State where
 
 theorem verified : Verified Arm.target Impl.MlKem.Arm.encaps (Proof.MlKem.Scrubbed.encapsBodyContract Arm.abi 8) := by
   refine ⟨fun s hs => ?_, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂ => ?_, ?_⟩
-  · obtain ⟨t, s', he, h11, hpres, hsp, h0, hkey, hct⟩ := WP.and_fp (by lit_decide) (entry_correct (pre_of hs).1 (pre_of hs).2)
+  · obtain ⟨t, s', he, h11, hpres, hsp, h0, hkey, hct⟩ := WP.and_fp Decaps.noFp_all.2.2.1 (entry_correct (pre_of hs).1 (pre_of hs).2)
     exact ⟨t, s', he, ⟨preserved_withR12 (regs_fp hpres h11), hsp⟩, post_of h0 hkey hct⟩
   · sig_pub [Proof.MlKem.Scrubbed.encapsBodyContract, Spec.MlKem.encapsSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
       Arm.Loc.val] at hpub
@@ -1193,7 +1201,7 @@ theorem satStateH_mem {ekLen ctLen scr : Nat} :
 
 theorem verifiedH : Verified Arm.target Impl.MlKem.Arm.encapsH (Proof.MlKem.Scrubbed.encapsHBodyContract Arm.abi 8) := by
   refine ⟨fun s hs => ?_, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂ => ?_, ?_⟩
-  · obtain ⟨t, s', he, h11, hpres, hsp, h0, hkey, hct⟩ := WP.and_fp (by lit_decide) (entryH_correct (pre_ofH hs))
+  · obtain ⟨t, s', he, h11, hpres, hsp, h0, hkey, hct⟩ := WP.and_fp Decaps.noFp_all.2.2.2.1 (entryH_correct (pre_ofH hs))
     exact ⟨t, s', he, ⟨fun r hr => (regs_fp hpres h11 r hr).trans (args_preserved s r hr), hsp⟩, post_ofH h0 hkey hct⟩
   · sig_pub [Proof.MlKem.Scrubbed.encapsHBodyContract, Spec.MlKem.encapsHSig, Spec.MlKem.encapsHSigOf, Arm.abi, Arm.argRegs,
       Arm.reduceClassify, Arm.Loc.val] at hpub
@@ -1281,7 +1289,7 @@ def satState : State where
 theorem verified :
     Verified Arm.target Impl.MlKem1024.Arm.keygen1024 (Proof.MlKem.Scrubbed.keyGen1024BodyContract Arm.abi 8) := by
   refine ⟨fun s hs => ?_, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂ => ?_, ?_⟩
-  · obtain ⟨t, s', he, h11, hpres, hsp, h0, hek, hdk⟩ := WP.and_fp (by lit_decide) (correct (pre_of hs))
+  · obtain ⟨t, s', he, h11, hpres, hsp, h0, hek, hdk⟩ := WP.and_fp Decaps.noFp_all.2.2.2.2.1 (correct (pre_of hs))
     exact ⟨t, s', he, ⟨regs_fp hpres h11, hsp⟩, post_of h0 hek hdk⟩
   · sig_pub [Proof.MlKem.Scrubbed.keyGen1024BodyContract, Proof.MlKem1024.keyGenSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
       Arm.Loc.val] at hpub
@@ -1364,7 +1372,7 @@ def satState : State where
 theorem verified :
     Verified Arm.target Impl.MlKem1024.Arm.encaps1024 (Proof.MlKem.Scrubbed.encaps1024BodyContract Arm.abi 8) := by
   refine ⟨fun s hs => ?_, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂ => ?_, ?_⟩
-  · obtain ⟨t, s', he, h11, hpres, hsp, h0, hkey, hct⟩ := WP.and_fp (by lit_decide) (entry_correct (pre_of hs).1 (pre_of hs).2)
+  · obtain ⟨t, s', he, h11, hpres, hsp, h0, hkey, hct⟩ := WP.and_fp Decaps.noFp_all.2.2.2.2.2.1 (entry_correct (pre_of hs).1 (pre_of hs).2)
     exact ⟨t, s', he, ⟨preserved_withR12 (regs_fp hpres h11), hsp⟩, post_of h0 hkey hct⟩
   · sig_pub [Proof.MlKem.Scrubbed.encaps1024BodyContract, Spec.MlKem1024.encapsSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
       Arm.Loc.val] at hpub
@@ -1421,7 +1429,7 @@ theorem post_ofH {s₀ s : State}
 
 theorem verifiedH : Verified Arm.target Impl.MlKem1024.Arm.encapsH1024 (Proof.MlKem.Scrubbed.encapsH1024BodyContract Arm.abi 8) := by
   refine ⟨fun s hs => ?_, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂ => ?_, ?_⟩
-  · obtain ⟨t, s', he, h11, hpres, hsp, h0, hkey, hct⟩ := WP.and_fp (by lit_decide) (entryH_correct (pre_ofH hs))
+  · obtain ⟨t, s', he, h11, hpres, hsp, h0, hkey, hct⟩ := WP.and_fp Decaps.noFp_all.2.2.2.2.2.2.1 (entryH_correct (pre_ofH hs))
     exact ⟨t, s', he, ⟨fun r hr => (regs_fp hpres h11 r hr).trans (args_preserved s r hr), hsp⟩, post_ofH h0 hkey hct⟩
   · sig_pub [Proof.MlKem.Scrubbed.encapsH1024BodyContract, Spec.MlKem1024.encapsHSig, Spec.MlKem.encapsHSigOf, Arm.abi, Arm.argRegs,
       Arm.reduceClassify, Arm.Loc.val] at hpub
@@ -1508,7 +1516,7 @@ def satState : State where
 theorem verified :
     Verified Arm.target Impl.MlKem1024.Arm.decaps1024 (Proof.MlKem.Scrubbed.decaps1024BodyContract Arm.abi 8) := by
   refine ⟨fun s hs => ?_, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂ => ?_, ?_⟩
-  · obtain ⟨t, s', he, h11, hpres, hsp, h0, hkey⟩ := WP.and_fp (by lit_decide) (correct (pre_of hs))
+  · obtain ⟨t, s', he, h11, hpres, hsp, h0, hkey⟩ := WP.and_fp Decaps.noFp_all.2.2.2.2.2.2.2 (correct (pre_of hs))
     exact ⟨t, s', he, ⟨regs_fp hpres h11, hsp⟩, post_of h0 hkey⟩
   · sig_pub [Proof.MlKem.Scrubbed.decaps1024BodyContract, Proof.MlKem1024.decapsSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
       Arm.Loc.val] at hpub

@@ -342,6 +342,7 @@ theorem publicKeyP384 (hL : Proof.Weierstrass.Law Spec.P384.curve) :
     { code := Impl.Ecdsa.Arm.publicKeyP384Comb
       verified := Proof.EcKey.Arm.P384.combPk_verified hL }
     P384.Scrub.publicKey_flat (Proof.EcKey.publicKey_local _ _)
+    (by arm_frame_sat tables (tablesOk_two (by decide) Proof.P384.Arm.comb_words_length (Proof.Ecdsa.Arm.constTbl_length _) (by decide)))
 
 /-- `vg_ec_p384_public_key_umaal`, given the group law. -/
 theorem publicKeyP384U (hL : Proof.Weierstrass.Law Spec.P384.curve) :
@@ -351,6 +352,7 @@ theorem publicKeyP384U (hL : Proof.Weierstrass.Law Spec.P384.curve) :
     { code := Impl.Ecdsa.Arm.publicKeyP384CombU
       verified := Proof.EcKey.Arm.P384.combPkU_verified hL }
     P384.Scrub.publicKeyU_flat (Proof.EcKey.publicKey_local _ _)
+    (by arm_frame_sat tables (tablesOk_two (by decide) Proof.P384.Arm.comb_words_length (Proof.Ecdsa.Arm.constTbl_length _) (by decide)))
 
 /-- `vg_ec_p384_compress_public_key`. -/
 theorem compressP384 :

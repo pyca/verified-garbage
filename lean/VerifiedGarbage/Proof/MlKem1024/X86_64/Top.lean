@@ -64,6 +64,7 @@ meta import VerifiedGarbage.Proof.MlKem1024.X86_64.DecodeDecompress
 meta import VerifiedGarbage.Proof.MlKem.Compress1024
 meta import VerifiedGarbage.Proof.MlKem.X86_64.FragPrim
 import VerifiedGarbage.Proof.MlKem1024.X86_64.KpkeEncV
+import VerifiedGarbage.Proof.Framework.Family
 meta import VerifiedGarbage.Impl.MlKem1024.X86_64.Kem
 meta import VerifiedGarbage.Proof.Framework.KernelRfl
 meta import VerifiedGarbage.Proof.Framework.Offset
@@ -333,7 +334,7 @@ theorem mat1024_sp (v : Sample4Impl) (m : String) {c : Prog isa} (S : S16Ok c) :
   cases s8
   · s16_sp v c S kpke1024
   · generalize v.callee.cmp = cm
-    exact (Code.all_of_spTest (by cases cm <;> decide +kernel) : (mat8 cm).all (fun i => !isa.writesSp i) = true)
+    exact (Code.all_of_spTest (by family_decide (cases cm) => decide +kernel) : (mat8 cm).all (fun i => !isa.writesSp i) = true)
 
 theorem mat1024_xd (v : Sample4Impl) (m : String) {c : Prog isa} (S : S16Ok c) :
     xdLe 32 (Top16.mat kem1024w v.callee.s8 (m, c) v.callee.cmp) = true := by

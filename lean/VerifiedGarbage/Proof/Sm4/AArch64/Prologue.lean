@@ -8,6 +8,7 @@ import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Sm4.AArch64.LayersLit
 public import VerifiedGarbage.Impl.Sm4.AArch64.Ecb
 import VerifiedGarbage.Proof.Framework.AddrArith
+import VerifiedGarbage.Proof.Framework.Family
 
 /-! ### `Sm4.AArch64.Core`, which this module and modules that import it used -/
 
@@ -154,18 +155,18 @@ theorem rounds4_ok (l : Lin) {s₀ s : State} {E : Nat → Spec.Sm4.Word} (hp : 
       StRel s' (fun b => quad l E m (X b)) := by
   have hm4 : 4 * m + 4 ≤ 32 := by omega_using [hm]
   refine WP.seq (WP.mono (round_step l hp hc (a := 0) (by decide) rfl rfl rfl pre0_check
-    (by cases l <;> [exact linE0_check; exact linK0_check]) (by cases l <;> decide +kernel) hk hm4 hX)
+    (by cases l <;> [exact linE0_check; exact linK0_check]) (by family_decide (cases l) => decide +kernel) hk hm4 hX)
     fun s₁ ⟨c₁, k₁, X₁⟩ => ?_)
   refine WP.seq (WP.mono (round_step l hp c₁ (a := 1) (by decide) rfl rfl rfl pre1_check
-    (by cases l <;> [exact linE1_check; exact linK1_check]) (by cases l <;> decide +kernel)
+    (by cases l <;> [exact linE1_check; exact linK1_check]) (by family_decide (cases l) => decide +kernel)
     (by rw [AtEntry, k₁]; exact hk) hm4 X₁)
     fun s₂ ⟨c₂, k₂, X₂⟩ => ?_)
   refine WP.seq (WP.mono (round_step l hp c₂ (a := 2) (by decide) rfl rfl rfl pre2_check
-    (by cases l <;> [exact linE2_check; exact linK2_check]) (by cases l <;> decide +kernel)
+    (by cases l <;> [exact linE2_check; exact linK2_check]) (by family_decide (cases l) => decide +kernel)
     (by rw [AtEntry, k₂, k₁]; exact hk) hm4 X₂)
     fun s₃ ⟨c₃, k₃, X₃⟩ => ?_)
   refine WP.mono (round_step l hp c₃ (a := 3) (by decide) rfl rfl rfl pre3_check
-    (by cases l <;> [exact linE3_check; exact linK3_check]) (by cases l <;> decide +kernel)
+    (by cases l <;> [exact linE3_check; exact linK3_check]) (by family_decide (cases l) => decide +kernel)
     (by rw [AtEntry, k₃, k₂, k₁]; exact hk) hm4 X₃)
     fun s₄ ⟨c₄, k₄, X₄⟩ => ?_
   refine ⟨c₄, by rw [k₄, k₃, k₂, k₁], ?_⟩

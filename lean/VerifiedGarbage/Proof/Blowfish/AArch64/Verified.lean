@@ -11,6 +11,7 @@ import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Blowfish.AArch64.Lit
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.RegionsSub
+import VerifiedGarbage.Proof.Framework.Family
 
 /-! # The ECB functions meet their contracts, with the working space as an argument -/
 
@@ -63,7 +64,7 @@ theorem ecb_ok (up : Bool) (s : State) (hs : (ecbC up).pre s) :
     ∃ t s', Exec isa (ecb up) s t s' ∧ abiPreserved s s' ∧ (ecbC up).post s s' := by
   obtain ⟨hrd, hwr, keyData, keyBuf, dataBuf, fit⟩ := hs
   obtain ⟨t, s', he, ⟨hb, hv⟩, hg⟩ := CallLink.WP.gprsLink (c := ecb up) (rs := preserved.filter (· ≠ .x30))
-    (by cases up <;> lit_decide) (by cases up <;> lit_decide) (by decide)
+    (by family_decide (cases up) => lit_decide) (by family_decide (cases up) => lit_decide) (by decide)
     (ecb_correct up ⟨hrd, hwr, keyData, keyBuf, dataBuf, fit⟩)
   refine ⟨t, s', he, ⟨fun r hr => hg r ((Decidable.em (r = .x30)).imp_right fun h =>
     List.mem_filter.mpr ⟨hr, by simpa using h⟩), VG.AArch64.Exec.sp he, fun r hr => by rw [hv r hr]⟩,

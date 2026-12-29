@@ -18,6 +18,7 @@ import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.X86_64.RelCT
 import VerifiedGarbage.Proof.MlKem.X86_64.Rel
+import VerifiedGarbage.Proof.Framework.Family
 public meta import VerifiedGarbage.Proof.Framework.KernelRfl
 meta import VerifiedGarbage.Impl.MlDsa.X86_64.Sample.Rej8
 meta import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.Parse
@@ -348,9 +349,9 @@ theorem pa_nosp (z : Bool) : NoSp (parse z) := nosp_of (by cases z <;> decide +k
 omit hp in
 theorem pa_depth (z : Bool) : (parse z).depth = 0 := by cases z <;> decide +kernel
 omit hp in
-theorem sh_nosp (w fast : Bool) : NoSp (shake34 w fast) := nosp_of (by cases w <;> cases fast <;> decide +kernel)
+theorem sh_nosp (w fast : Bool) : NoSp (shake34 w fast) := nosp_of (by family_decide (cases w <;> cases fast) => decide +kernel)
 omit hp in
-theorem sh_depth (w fast : Bool) : (shake34 w fast).depth ≤ 1 := by cases w <;> cases fast <;> decide +kernel
+theorem sh_depth (w fast : Bool) : (shake34 w fast).depth ≤ 1 := by family_decide (cases w <;> cases fast) => decide +kernel
 
 theorem seed_bytes {K : Nat} (hK : K < 8) {M : Mem} (hf : Frame ([aR σ m N, scrR σ, stkR σ] ++ ahW m σ) σ.mem M) :
     bytesAt M (sd σ + BitVec.ofNat 64 (34 * K)) 34 = B σ K := by
@@ -1004,7 +1005,7 @@ theorem epi_ok {F : Nat} {s : State} (h : PC σ m N (m != 0) F N.num s) : WP isa
 end
 
 theorem rejs_noMx (w : Option Bool) (h : Bool) (N : Count) : (rejs w h N).allInstrs (fun i => !loadsMxcsr i) = true := by
-  rcases w with _ | _ | _ <;> cases h <;> cases N <;> decide +kernel
+  family_decide (rcases w with _ | _ | _ <;> cases h <;> cases N) => decide +kernel
 
 theorem gcorrect {m : Nat} {N : Count} {w : Option Bool} (σ : State) (hp : (gK m N).pre σ) :
     ∃ t s', Exec isa (rejs w (m != 0) N) σ t s' ∧ abiPreserved σ s' ∧ (gK m N).post σ s' := by
