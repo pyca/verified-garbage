@@ -74,10 +74,6 @@ bl {vg_clear_regs}
 pub(crate) mod vg_p224_comb;
 
 #[rustfmt::skip]
-#[path = "internal/vg_p224_comb_madd.rs"]
-pub(crate) mod vg_p224_comb_madd;
-
-#[rustfmt::skip]
 #[path = "internal/vg_p224_mul4_mod_p.rs"]
 pub(crate) mod vg_p224_mul4_mod_p;
 

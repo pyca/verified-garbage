@@ -11,7 +11,7 @@ rounds take fewer combs, so a smaller table, for more doublings. Its code is a l
 rounds (`x21`, counting down) around a loop over the combs of a round (`x19`, counting down),
 each written once: the round is part of the bits' address (`x16 = x0 + w s x19 + x21`), not of the
 instructions, and what is special about the first round (nothing to double) and the first addition
-(`A` is the entry) are branches on the counters, which are public.
+(`A` is the entry) are branches on the counters, which are public. The field programs are `ar`'s.
 The functions a point's addition and doubling call save and restore `x21`, which makes it secret to
 the constant-time analysis, but never write `x19`: it keeps the round through them (`packR`).
 -/
@@ -47,24 +47,24 @@ def loadE : List Instr := copyPt K.M.n K.A K.E ++ copy K.M.n K.zzz K.E.z
 
 /-- Comb `x19 - 1` of round `x21` (with `x19` counting down): its entry, negated if its top tooth is
 clear, added to `A`, or for the first addition loaded into it. -/
-def stepL (s : Nat) : Prog isa :=
+def stepL (ar : Mod → List FOp → Prog isa) (s : Nat) : Prog isa :=
   .seq (.block (decCounter :: K.hdigitR s)) <| .seq K.selectL <|
     .seq (.block (K.negYBy (K.hsignMaskR s) ++ (K.isFirst s ++ packR))) <|
-      .seq (.ite (.zero .x .x5) (.block K.loadE) K.maddHJ) (.block unpackR)
+      .seq (.ite (.zero .x .x5) (.block K.loadE) (ar K.M (maddZIP K.S K.A K.E K.zzz))) (.block unpackR)
 
 /-- Round `x21 - 1` (with `x21` counting down): `A` doubled, but in the first round, and its combs'
 entries added, from the last down. `x19` keeps `x21` through the doubling. -/
-def roundL (s : Nat) : Prog isa :=
+def roundL (ar : Mod → List FOp → Prog isa) (s : Nat) : Prog isa :=
   .seq (.block [.subImm .x .x21 .x21 1, .subImm .x .x5 .x21 (s - 1), .addImm .x .x19 .x21 0]) <|
-  .seq (.ite (.zero .x .x5) (.block []) K.dblHJ) <|
+  .seq (.ite (.zero .x .x5) (.block []) (ar K.M (dblZAIP K.S K.A K.zzz))) <|
   .seq (.block [.addImm .x .x21 .x19 0, .movz .x .x19 (BitVec.ofNat 16 (K.J / s)) 0]) <|
-  (.loop (K.stepL s) (.nonzero .x .x19))
+  (.loop (K.stepL ar s) (.nonzero .x .x19))
 
 /-- The signed comb of `s` rounds of `J / s` combs of `w` teeth: `A = [k]G` in homogeneous
 coordinates (`ztohIP`), with `Y = 1` where `Z = 0` (`outFix`). -/
-def combL (s : Nat) : Prog isa :=
+def combL (ar : Mod → List FOp → Prog isa) (s : Nat) : Prog isa :=
   .seq (.block [.movz .x .x21 (BitVec.ofNat 16 s) 0]) <|
-  .seq (.loop (K.roundL s) (.nonzero .x .x21)) <|
-  .seq (fprogB K.M (ztohIP K.A K.zzz) true) (.block K.outFix)
+  .seq (.loop (K.roundL ar s) (.nonzero .x .x21)) <|
+  .seq (ar K.M (ztohIP K.A K.zzz)) (.block K.outFix)
 
 end VG.Impl.Weierstrass.AArch64.TCombCfg

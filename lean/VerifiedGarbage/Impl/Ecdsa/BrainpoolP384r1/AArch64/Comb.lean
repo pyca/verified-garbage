@@ -22,7 +22,7 @@ def combCfg : Cfg := { brainpoolp384r1 with
   start := (0, 0)
   tsym := "VG_BRAINPOOLP384R1_HCOMB" }
 
-def comb : Prog isa := Impl.Ecdsa.AArch64.CombL.comb combCfg 6 5 13 0
+def comb : Prog isa := Impl.Ecdsa.AArch64.CombL.comb combCfg CombL.arShared K 6 5 13 0
 
 /-- The comb's function, `vg_brainpoolp384r1_comb`, which the signature and the public key call. -/
 def combG : Prog isa := combCall "vg_brainpoolp384r1_comb" (.lane .v29) comb

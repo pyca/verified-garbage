@@ -33,12 +33,6 @@ variable (K : TCombCfg)
 /-- The accumulator's `ZZZ`: `D.x`, which nothing else of the comb writes. -/
 def zzz : Nat := K.D.x
 
-/-- `A = A + E` in place, `E` affine, by the incomplete mixed addition. -/
-def maddHJ : Prog isa := fprogB K.M (maddZIP K.S K.A K.E K.zzz) true
-
-/-- `A = 2 A` in place, by the doubling for any `a`. -/
-def dblHJ : Prog isa := fprogB K.M (dblZAIP K.S K.A K.zzz) true
-
 /-- The top comb's configuration: `t` teeth, one comb a round (`J = s`, its `t s` bits),
 its bits past the `J / s` full combs' `w s` each, the same table. -/
 def topCfg (s t : Nat) : TCombCfg :=

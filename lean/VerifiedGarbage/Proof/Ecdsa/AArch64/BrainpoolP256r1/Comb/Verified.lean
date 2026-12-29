@@ -104,7 +104,7 @@ private theorem combLOk (hC : Law Spec.BrainpoolP256r1.curve) :
 
 theorem correct (hC : Law Spec.BrainpoolP256r1.curve) (hI : InvSounds) :
     CombCorrect combCfg comb :=
-  combL_ok (cfg_ok hI) hC (combLOk hC)
+  combL_ok (cfg_ok hI) hC (combLOk hC) (arShared_correct _)
 
 /-- A call of the comb's function does what the comb does. -/
 theorem correctG (hC : Law Spec.BrainpoolP256r1.curve) (hI : InvSounds) :

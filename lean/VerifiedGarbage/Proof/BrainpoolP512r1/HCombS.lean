@@ -11,7 +11,7 @@ the partial sums of each comb's entry `0` (`hcombSZs`): `hambChecks`
 (`Proof/Weierstrass/HambCheck.lean`), evaluated by the kernel, gives `HambOk` for
 `Impl.BrainpoolP512r1.hcombS`; and `topDownOk` (`Proof/Weierstrass/HambTopBits.lean`), that no
 addition of the comb on `k + (2^528 - 1 - n) / 2 + n`, from its top digit down, is of equal or opposite
-points for `1 ≤ k < n`.
+points for `k < n`.
 -/
 
 -- separate module: the tables' certificate, the curve's and not the target's, which other targets'
@@ -607,7 +607,7 @@ theorem hcombSOk (hL : Law Spec.BrainpoolP512r1.curve) :
     HambOk Spec.BrainpoolP512r1.curve (ptN Spec.BrainpoolP512r1.curve hcombP) 4 6 22 Impl.BrainpoolP512r1.hcombS :=
   hambOk_of_check hL hcombSChecks
 
-/-- The comb's additions but the first, a load, are exact, for `1 ≤ k < n`. -/
+/-- The comb's additions but the first, a load, are exact, for `k < n`. -/
 theorem hcombSSafe : topDownOk Spec.BrainpoolP512r1.curve.n 4 6 22 1 512 = true := by decide +kernel
 
 end VG.Proof.BrainpoolP512r1

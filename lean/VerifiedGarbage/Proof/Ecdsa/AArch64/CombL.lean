@@ -7,7 +7,7 @@ public import VerifiedGarbage.Proof.Weierstrass.HambTopBits
 public import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.Points
 import VerifiedGarbage.Proof.Weierstrass.HambFinal
 import VerifiedGarbage.Proof.Ecdsa.AArch64.CombLays
-import VerifiedGarbage.Proof.Ecdsa.AArch64.GeneralComb
+public import VerifiedGarbage.Proof.Ecdsa.AArch64.GeneralComb
 import VerifiedGarbage.Proof.Ecdsa.AArch64.Lays
 import VerifiedGarbage.Proof.Ecdsa.AArch64.Layout
 import VerifiedGarbage.Proof.Ecdsa.AArch64.SlotOps
@@ -23,7 +23,7 @@ import VerifiedGarbage.Proof.Framework.Omega
 # ECDSA on AArch64: the fixed-base comb of many rounds
 
 `CombL.comb c w nc st r` computes `[k]G` (`combL_ok`): `k + c₀` and its bits, then `TCombCfg.combL_ok`'s
-comb over the curve's table `c.tbl`. Its additions are exact for `1 ≤ k < n` by the curve's
+comb over the curve's table `c.tbl`. Its additions are exact for `k < n` by the curve's
 `topDownOk` (`CombLOk.safe`).
 -/
 
@@ -120,7 +120,7 @@ structure CombLOk (c : Cfg) (w nc st r q : Nat) (P : Point c.C) : Prop where
   /-- An entry's selection and negation leave `x21` alone. -/
   quiet : Quiet (CombL.cfgL c w nc st) .x21
   npr : IsPrime c.C.n
-  /-- Every addition but the first, a load, is exact for `1 ≤ k < n`. -/
+  /-- Every addition but the first, a load, is exact for `k < n`. -/
   safe : topDownOk c.C.n nc w st r q = true
   /-- The table in memory is `tcombWords`'s. -/
   words : c.words = none := by rfl
@@ -132,7 +132,7 @@ theorem combWords_length_rows {nc H : Nat} (hl : c.tbl.length = nc)
   rw [Cfg.combWords, hw, Option.getD_none, tcombWords_length hl hH]
 
 /-- What `CombL.comb` writes is among what a comb for the signature may write. -/
-private theorem combLW_cover {w nc st : Nat} (hN : w * (st * nc) ≤ 64 * c.n + 64) {base : Addr} {m m' : Mem}
+theorem combLW_cover {w nc st : Nat} (hN : w * (st * nc) ≤ 64 * c.n + 64) {base : Addr} {m m' : Mem}
     (U : Unch base (hPrepW c ++ tcombW (CombL.cfgL c w nc st)) m m') : Unch base (combPW c) m m' := by
   rw [show tcombW (CombL.cfgL c w nc st) = slW c [RX, RY, RZ, TX, TY, TZ, EXPP, T0, T1, T2,
     T3, T4, T5, DX, DY, DZ, TMP] ++ [(bitsAt c.n 0 + w * (st * nc), 8 * (CombL.cfgL c w nc st).zw)] from rfl,
@@ -172,12 +172,26 @@ private theorem combLW_cover {w nc st : Nat} (hN : w * (st * nc) ≤ 64 * c.n + 
 
 /-! ## The comb computes `[k]G` -/
 
-theorem combL_ok (hc : BaseCfgOk c) (hC : Law c.C) {w nc st r q : Nat} {P : Point c.C}
-    (h : CombLOk c w nc st r q P) : CombCorrect c (CombL.comb c w nc st r) := by
-  intro base k T s hs hm hf' hk
-  have hf : HFixed c base s T := hf'.hfixed
-  obtain ⟨hkK, -⟩ := hk
-  replace hkK : wordsVal s.mem base (c.sl K) c.n = k := hkK
+theorem arShared_correct (size : Nat) : FieldCompilerCorrect CombL.arShared size :=
+  fun _ _ _ _ _ hL hAl hm ops _ _ _ hI hS hLo hR => fprogB_ok hL hAl hm ops hI hS hLo hR
+
+/-- `CombL.comb` from any state with what it reads, for `k` at slot `src`: it writes only `k + c₀`'s
+slots, its bits and the comb's slots (`hPrepW`, `tcombW`), which `combLW_cover` puts among what a
+signature's comb may write. -/
+theorem combLG_ok (hc : BaseCfgOk c) (hC : Law c.C) {w nc st r q : Nat} {P : Point c.C}
+    (h : CombLOk c w nc st r q P) {ar : Mod → List FOp → Prog isa} (har : FieldCompilerCorrect ar (size c))
+    {src : Nat} (hsrc : src < 45) (hsrcT : src ≠ TMP) (hsrc01 : src ∉ [T0, T1])
+    {base : Addr} {k : Nat} {T : Addr} {s : State} (hs : Scr s base (size c))
+    (hm : ModOkA c.combCfg.M (size c) c.C.p s.mem base) (hf : HFixed c base s T)
+    (hkK : wordsVal s.mem base (c.sl src) c.n = k) :
+    WP isa (CombL.comb c ar src w nc st r) s fun s' =>
+      KeepRegs (tcombClob c.combCfg.M.n) s s' ∧
+      Unch base (hPrepW c ++ tcombW (CombL.cfgL c w nc st)) s.mem s'.mem ∧
+      ModOkA c.combCfg.M (size c) c.C.p s'.mem base ∧
+      (∀ x ∈ [c.combCfg.A.x, c.combCfg.A.y, c.combCfg.A.z], wordsVal s'.mem base x c.combCfg.M.n < c.C.p) ∧
+      (k < c.C.n → Rep c.C (tmv c.C c.combCfg.M.n base s' c.combCfg.A.x)
+        (tmv c.C c.combCfg.M.n base s' c.combCfg.A.y) (tmv c.C c.combCfg.M.n base s' c.combCfg.A.z)
+        (mul k (G c.C))) := by
   have h0 := hc.n0
   have h7 := hc.n10
   have hn := hs.nowrap
@@ -190,8 +204,13 @@ theorem combL_ok (hc : BaseCfgOk c) (hC : Law c.C) {w nc st r q : Nat} {P : Poin
   obtain hNZ : NeZero c.C.p := ⟨by omega_arith⟩
   obtain eT0 : c.sl T0 = 64 + 8 * c.n * 23 := sl_eq c T0
   obtain eT1 : c.sl T1 = 64 + 8 * c.n * 24 := sl_eq c T1
-  obtain eK : c.sl K = 64 + 8 * c.n * 31 := sl_eq c K
-  obtain hkl : k < 2 ^ (64 * c.n) := hkK ▸ wordsVal_lt s.mem base (c.sl K) c.n
+  obtain hsrcA : c.sl src + 8 * c.n ≤ c.sl T0 ∨ c.sl T1 + 8 * c.n ≤ c.sl src := by
+    rcases apart_hPrepW (c := c) hsrc hsrc01 hsrcT (c.sl T0, 8 * c.n) (by simp [hPrepW]) with h | h
+    · exact .inl h
+    · rcases apart_hPrepW (c := c) hsrc hsrc01 hsrcT (c.sl T1, 8 * c.n) (by simp [hPrepW]) with h' | h'
+      · rw [eT0, eT1] at *; omega_arith
+      · exact .inr h'
+  obtain hkl : k < 2 ^ (64 * c.n) := hkK ▸ wordsVal_lt s.mem base (c.sl src) c.n
   obtain hQ : 2 ^ (nc * w * st) * 2 ≤ 2 ^ (64 * (c.n + 1)) := by
     rw [← Nat.pow_succ]; exact Nat.pow_le_pow_right (by decide) (by omega_arith)
   obtain hRQ : 2 ^ (64 * c.n) * 2 ≤ 2 ^ (64 * (c.n + 1)) := by
@@ -200,9 +219,11 @@ theorem combL_ok (hc : BaseCfgOk c) (hC : Law c.C) {w nc st r q : Nat} {P : Poin
   have hfit := h.fit
   unfold CombL.comb
   -- `k + c₀` in `T0`'s and `T1`'s slots.
-  refine WP.seq (WP.mono_syms (addConst_ok hs (n := c.n) (src := c.sl K) (dst := c.sl T0)
-    (c := CombL.c0 c w nc st r) h0 h7 (by omega_arith) (by omega_arith) (sl_mod8 c _) (sl_mod8 c _)
-    (Or.inr (by omega_arith)) (by omega_using [hfit, hQ, hn1])
+  refine WP.seq (WP.mono_syms (addConst_ok hs (n := c.n) (src := c.sl src) (dst := c.sl T0)
+    (c := CombL.c0 c w nc st r) h0 h7 (sl_le c h7 hsrc) (by omega_arith) (sl_mod8 c _) (sl_mod8 c _)
+    (by rcases hsrcA with h | h
+        · exact .inl h
+        · right; rw [eT0]; rw [eT1] at h; omega_arith) (by omega_using [hfit, hQ, hn1])
     (by rw [hkK]; omega_using [hfit, hQ, hRQ, hkl, hn1]))
     fun s₁ ⟨e₁, k₁, O₁⟩ sy₁ => ?_)
   obtain hs₁ := hs.of_keepRegs k₁ (x0_not_clob _)
@@ -269,16 +290,26 @@ theorem combL_ok (hc : BaseCfgOk c) (hC : Law c.C) {w nc st r q : Nat} {P : Poin
     ⟨⟨layL hc h.w49 hJ1 (by omega_using [hNN, hN]), combAL hc w nc st, hC, hc.p_lt, rfl, h.ws, h.n8, combCfg_exy c⟩,
       ⟨h.hamb, unitMod_pow_two hc.p_odd _, mont_lt hc 1, hone⟩,
       zDvd_of_ord hC h.hamb.onP h.hamb.ord (Window5.ne_inf_of_dbl h.hamb.dbl) h.npr, rfl, h.nc1, h.st1, h.sum, h.quiet⟩
-  refine WP.mono (VG.Proof.Weierstrass.AArch64.combL_ok (g := 1 ≤ k ∧ k < c.C.n) hZ hs₂ hM₂ hF
-      (fun ⟨h1, h2⟩ => safeDown_of_topDownOk hn1 hc.n_odd h.nc1 (by omega_using [hws]) h.st1 h.safe hfit h.nle h1 h2))
+  refine WP.mono (VG.Proof.Weierstrass.AArch64.combL_ok (g := k < c.C.n) har hZ hs₂ hM₂ hF
+      (fun h2 => safeDown_of_topDownOk hn1 hc.n_odd h.nc1 (by omega_using [hws]) h.st1 h.safe hfit h.nle h2))
     fun s' ⟨K', U', M', L', R'⟩ => ⟨K₂.trans K',
-      combLW_cover (by omega_using [hNN, hN]) (U₂.trans U'), M', L', fun h0 hlt => ?_⟩
-  have R'' := R' ⟨h0, hlt⟩
+      U₂.trans U', M', L', fun hlt => ?_⟩
+  have R'' := R' hlt
   change Rep _ _ _ _ (zmul (hHi _ w st nc 0) P) at R''
   have hB : k + CombL.c0 c w nc st r = k + r * c.C.n + (2 ^ (nc * w * st) - 1 - c.C.n) / 2 := by
     unfold CombL.c0; omega_using []
   rw [hHi_zero, hB, hamb_final_mod hC h.hamb.onP h.hamb.dbl h.hamb.ord (k := k) (by omega_using [hB, hfit, hlt])
     h.nle (Nat.mul_pos (Nat.mul_pos h.nc1 (by omega_using [hws])) h.st1) hc.n_odd (Nat.add_mul_mod_self_right ..)] at R''
   exact R''
+
+/-- `CombL.comb` of `k`'s slot is a comb for a signature. -/
+theorem combL_ok (hc : BaseCfgOk c) (hC : Law c.C) {w nc st r q : Nat} {P : Point c.C}
+    (h : CombLOk c w nc st r q P) {ar : Mod → List FOp → Prog isa} (har : FieldCompilerCorrect ar (size c)) :
+    CombCorrect c (CombL.comb c ar K w nc st r) := by
+  intro base k T s hs hm hf hk
+  refine WP.mono (combLG_ok hc hC h har (src := K) (by decide) (by decide) (by decide) hs hm hf.hfixed hk.1)
+    fun s' ⟨K', U', M', L', R'⟩ => ⟨K', combLW_cover ?_ U', M', L', fun _ => R'⟩
+  rw [← Nat.mul_assoc, Nat.mul_comm (w * st), ← Nat.mul_assoc]
+  exact Nat.le_of_lt h.N
 
 end VG.Proof.Ecdsa.AArch64

@@ -75,6 +75,6 @@ private theorem combLOk (hC : Law Spec.BrainpoolP320r1.curve) :
 
 theorem correct (hC : Law Spec.BrainpoolP320r1.curve) (hI : InvSounds) :
     CombCorrect combCfg comb :=
-  combL_ok (cfg_ok hI) hC (combLOk hC)
+  combL_ok (cfg_ok hI) hC (combLOk hC) (arShared_correct _)
 
 end VG.Proof.Ecdsa.AArch64.BrainpoolP320r1.Comb

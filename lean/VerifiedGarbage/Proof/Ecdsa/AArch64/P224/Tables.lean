@@ -2,7 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.Ecdsa.P224.AArch64
 public import VerifiedGarbage.Proof.Framework.ConstMem
-import VerifiedGarbage.Proof.Weierstrass.TCombWords
+import VerifiedGarbage.Proof.Ecdsa.AArch64.CombL
 import VerifiedGarbage.Proof.Framework.Omega
 
 /-!
@@ -32,27 +32,9 @@ def TblHeld (s : State) (wr : List Region) : Prop :=
 
 theorem p224_combConsts : p224.combConsts = [(p224.tsym, p224.combWords)] := rfl
 
-/-- The words of tables of affine points: `2 n` per entry. -/
-theorem tcombWords_length_sum (n R p : Nat) (tbl : List (List (Nat × Nat))) :
-    (Impl.Weierstrass.tcombWords n R p tbl).length = 2 * n * (tbl.map List.length).sum := by
-  unfold Impl.Weierstrass.tcombWords
-  induction tbl with
-  | nil => simp
-  | cons t tbl ih =>
-    rw [List.flatMap_cons, List.length_append, ih, List.map_cons, List.sum_cons, Nat.mul_add]
-    congr 1
-    induction t with
-    | nil => simp
-    | cons q t ih' => simp only [List.flatMap_cons, List.length_append, ih', List.length_map, List.length_range,
-        List.length_cons, Nat.mul_succ]; omega_using []
-
-theorem p224_tbl_entries : (Impl.P224.hcomb5.map List.length).sum = 354 := by decide
-
-/-- `p224.combWords` has `(22 · 16 + 2) · 8` words. -/
-theorem p224_combWords_length : p224.combWords.length = 2832 := by
-  rw [Impl.Ecdsa.AArch64.Cfg.combWords, show p224.words = none from rfl, Option.getD_none, tcombWords_length_sum]
-  show 2 * 4 * (Impl.P224.hcomb5.map List.length).sum = 2832
-  rw [p224_tbl_entries]
+/-- `p224.combWords` has `4 · 32 · 8` words. -/
+theorem p224_combWords_length : p224.combWords.length = 1024 :=
+  (combWords_length_rows (nc := 4) (H := 32) (by decide) (by decide)).trans rfl
 
 /-- The memory of the contracts' witnesses: the tables at `0x100000`
 (irreducible: unfolding it in a definitional check would evaluate the
