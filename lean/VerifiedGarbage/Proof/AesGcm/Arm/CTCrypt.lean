@@ -21,7 +21,6 @@ import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Range
 import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.Sha256.Stream
-meta import VerifiedGarbage.Impl.Aes.Arm.Alloc
 meta import VerifiedGarbage.Proof.AesGcm.Arm.Entry
 meta import VerifiedGarbage.Proof.AesGcm.Arm.Ghash1
 meta import VerifiedGarbage.Proof.AesGcm.Arm.Loops

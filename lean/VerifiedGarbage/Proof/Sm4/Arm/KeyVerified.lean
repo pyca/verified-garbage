@@ -241,7 +241,7 @@ pointer waits in slot `nSlot` (the rounds use every register).
 namespace VG.Proof.Sm4.Arm
 
 open VG VG.Arm VG.Arm.Straight VG.Impl.Sm4.Arm
-open VG.Impl.Aes.Arm (q sb t0 t1 u7 kp movR ldS stS)
+open VG.Impl.Aes.Arm (q sb t0 t1 kp movR ldS stS)
 open VG.Proof.Sm4 (quads ofBlock outBlock keyInit rkOf getLsbD_outBlock' writeW32_byte writeW32_other)
 
 /-! ## The extraction -/
@@ -250,7 +250,7 @@ open VG.Proof.Sm4 (quads ofBlock outBlock keyInit rkOf getLsbD_outBlock' writeW3
 before `4 k` hold the tail buffer's first block, last byte first. -/
 structure ExtInv (s₀ : State) (b P : BitVec 32) (k : Nat) (s : State) : Prop where
   base : s.gpr sb = b
-  ptr : s.gpr u7 = P
+  ptr : s.gpr t1 = P
   bytes : ∀ t < 4 * k, ∀ j < 8, (s.mem (State.addr P + BitVec.ofNat 64 t)).getLsbD j =
     ((tailBlock s₀ 0).getD (15 - t) 0).getLsbD j
   frame : Frame [⟨State.addr P, 4 * k⟩] s₀.mem s.mem
@@ -265,7 +265,7 @@ theorem extStep_ok {s₀ s : State} {b P : BitVec 32} {k : Nat} (hk : k < 4)
     (hw : ScrIn s₀.wr b) (hS : ∀ t < 4, InRegions s₀.wr (State.addr P + BitVec.ofNat 64 (4 * t)) 4)
     (hsep : Region.Disjoint ⟨State.addr P, 16⟩ ⟨State.addr b, 4 * slots⟩) (hb₀ : s₀.gpr sb = b)
     (hi : ExtInv s₀ b P k s) :
-    ∃ s', runBlock isa [ldS t0 (tailAt 0 (3 - k)), .rev t0 t0, .str t0 u7 (4 * k)] s = some s' ∧
+    ∃ s', runBlock isa [ldS t0 (tailAt 0 (3 - k)), .rev t0 t0, .str t0 t1 (4 * k)] s = some s' ∧
       ExtInv s₀ b P (k + 1) s' := by
   obtain hb := addr_toNat b
   obtain hPn := addr_toNat P
@@ -274,11 +274,11 @@ theorem extStep_ok {s₀ s : State} {b P : BitVec 32} {k : Nat} (hk : k < 4)
   let s₂ := s₁.setReg t0 (rev (s₁.gpr t0))
   obtain e₂ : runBlock isa [.rev t0 t0] s₁ = some s₂ := by
     rw [runBlock_cons, show exec (.rev t0 t0) s₁ = some s₂ from rfl, runStep_some, runBlock_nil]
-  obtain u7₂ : s₂.gpr u7 = P := by rw [RegUpd.gpr_setReg_of_ne _ _ (by decide), o₁ _ (by decide), hi.ptr]
-  obtain eA : State.addr (s₂.gpr u7 + BitVec.ofNat 32 (4 * k)) = State.addr P + BitVec.ofNat 64 (4 * k) := by
-    rw [u7₂, addr_add (by omega_arith)]
+  obtain t1₂ : s₂.gpr t1 = P := by rw [RegUpd.gpr_setReg_of_ne _ _ (by decide), o₁ _ (by decide), hi.ptr]
+  obtain eA : State.addr (s₂.gpr t1 + BitVec.ofNat 32 (4 * k)) = State.addr P + BitVec.ofNat 64 (4 * k) := by
+    rw [t1₂, addr_add (by omega_arith)]
   obtain wr₂ : s₂.wr = s₀.wr := by show s₁.wr = _; rw [wr₁, hi.wr]
-  obtain hin : InRegions s₂.wr (State.addr (s₂.gpr u7 + BitVec.ofNat 32 (4 * k))) 4 :=
+  obtain hin : InRegions s₂.wr (State.addr (s₂.gpr t1 + BitVec.ofNat 32 (4 * k))) 4 :=
     by rw [wr₂, eA]; exact hS k hk
   -- The slot read is the one on entry.
   obtain hslot : s.mem.readW (wordAddr b (tailAt 0 (3 - k))) 32 = s₀.mem.readW (wordAddr b (tailAt 0 (3 - k))) 32 := by
@@ -291,14 +291,14 @@ theorem extStep_ok {s₀ s : State} {b P : BitVec 32} {k : Nat} (hk : k < 4)
   obtain v₂ : s₂.gpr t0 = rev (s₀.mem.readW (wordAddr b (tailAt 0 (3 - k))) 32) := by
     rw [RegUpd.gpr_setReg_self, v₁, hslot]
   let s₃ : State := { s₂ with mem := s₂.mem.writeW (State.addr P + BitVec.ofNat 64 (4 * k)) (s₂.gpr t0) }
-  obtain e₃ : runBlock isa [.str t0 u7 (4 * k)] s₂ = some s₃ := by
+  obtain e₃ : runBlock isa [.str t0 t1 (4 * k)] s₂ = some s₃ := by
     rw [runBlock_cons, exec_str (by omega_arith) hin, eA, runStep_some, runBlock_nil]
   have mem₂ : s₂.mem = s.mem := m₁
   refine ⟨s₃, ?_, ⟨by show s₂.gpr sb = b; rw [RegUpd.gpr_setReg_of_ne _ _ (by decide), o₁ _ (by decide), hi.base],
-    u7₂, fun t ht j hj => ?_, ?_, fun r hr => ?_, by show s₁.rd = _; rw [rd₁, hi.rd], wr₂,
+    t1₂, fun t ht j hj => ?_, ?_, fun r hr => ?_, by show s₁.rd = _; rw [rd₁, hi.rd], wr₂,
     by show s₁.sp = _; rw [sp₁, hi.sp]⟩⟩
-  · rw [show ([ldS t0 (tailAt 0 (3 - k)), .rev t0 t0, .str t0 u7 (4 * k)] : List Instr) =
-      [.ldr t0 sb (4 * tailAt 0 (3 - k))] ++ ([.rev t0 t0] ++ [.str t0 u7 (4 * k)]) from rfl,
+  · rw [show ([ldS t0 (tailAt 0 (3 - k)), .rev t0 t0, .str t0 t1 (4 * k)] : List Instr) =
+      [.ldr t0 sb (4 * tailAt 0 (3 - k))] ++ ([.rev t0 t0] ++ [.str t0 t1 (4 * k)]) from rfl,
       runBlock_app, e₁, Option.bind_some, runBlock_app, e₂, Option.bind_some, e₃]
   · show (s₂.mem.writeW _ _ _).getLsbD j = _
     by_cases hlt : t < 4 * k
@@ -332,14 +332,14 @@ theorem extract_ok {s : State} {b S : BitVec 32} {m : Nat} (hm : m < 8) (hb : s.
         ((tailBlock s 0).getD (15 - t) 0).getLsbD j) ∧
       s'.mem.readW (wordAddr b nSlot) 32 = S + BitVec.ofNat 32 (16 * (m + 1)) ∧
       Frame [⟨State.addr S + BitVec.ofNat 64 (16 * m), 16⟩, ⟨wordAddr b nSlot, 4⟩] s.mem s'.mem ∧
-      (∀ r, r ≠ t0 → r ≠ u7 → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp := by
+      (∀ r, r ≠ t0 → r ≠ t1 → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp := by
   have hfit := hw.fit
   obtain hSn := addr_toNat S
   let P := S + BitVec.ofNat 32 (16 * m)
   obtain hPa : State.addr P = State.addr S + BitVec.ofNat 64 (16 * m) := addr_add (by omega_arith)
   obtain hPn : P.toNat + 16 ≤ 2 ^ 32 := by rw [toNat_add32 _ (by omega_arith)]; omega_arith
   obtain subP : Region.Sub ⟨State.addr P, 16⟩ ⟨State.addr S, 128⟩ := by rw [hPa]; exact VG.Offset.sub_base _ (by omega_arith)
-  obtain ⟨s₁, e₁, v₁, o₁, m₁, rd₁, wr₁, sp₁⟩ := ldSlot_ok s u7 sb (k := nSlot) hb (by decide) hw
+  obtain ⟨s₁, e₁, v₁, o₁, m₁, rd₁, wr₁, sp₁⟩ := ldSlot_ok s t1 sb (k := nSlot) hb (by decide) hw
   rw [hn] at v₁
   obtain hb₁ : s₁.gpr sb = b := by rw [o₁ _ (by decide), hb]
   obtain hw₁ : ScrIn s₁.wr b := by rw [wr₁]; exact hw
@@ -351,8 +351,8 @@ theorem extract_ok {s : State} {b S : BitVec 32} {m : Nat} (hm : m < 8) (hb : s.
   obtain ⟨s₃, e₃, i₃⟩ := extStep_ok (k := 1) (by decide) hfit hPn hw₁ hS₁ hsepP hb₁ i₂
   obtain ⟨s₄, e₄, i₄⟩ := extStep_ok (k := 2) (by decide) hfit hPn hw₁ hS₁ hsepP hb₁ i₃
   obtain ⟨s₅, e₅, i₅⟩ := extStep_ok (k := 3) (by decide) hfit hPn hw₁ hS₁ hsepP hb₁ i₄
-  obtain ⟨s₆, e₆, r₆, o₆, m₆, rd₆, wr₆, sp₆⟩ := addImm_ok s₅ u7 u7 16 (by decide)
-  obtain ⟨s₇, e₇, m₇, g₇, rd₇, wr₇, sp₇, -, f₇⟩ := stSlot_ok s₆ u7 sb (k := nSlot)
+  obtain ⟨s₆, e₆, r₆, o₆, m₆, rd₆, wr₆, sp₆⟩ := addImm_ok s₅ t1 t1 16 (by decide)
+  obtain ⟨s₇, e₇, m₇, g₇, rd₇, wr₇, sp₇, -, f₇⟩ := stSlot_ok s₆ t1 sb (k := nSlot)
     (by rw [o₆ _ (by decide), i₅.base]) (by decide) (by rw [wr₆, i₅.wr, wr₁]; exact hw)
   obtain hmem₇ : s₇.mem = s₅.mem.writeW (wordAddr b nSlot) (P + BitVec.ofNat 32 16) := by
     rw [m₇, m₆, r₆, i₅.ptr]; rfl
@@ -362,14 +362,14 @@ theorem extract_ok {s : State} {b S : BitVec 32} {m : Nat} (hm : m < 8) (hb : s.
   refine ⟨s₇, ?_, fun t ht j hj => ?_, ?_, ?_, fun r h0 h7 => ?_, by rw [rd₇, rd₆, i₅.rd, rd₁],
     by rw [wr₇, wr₆, i₅.wr, wr₁], by rw [sp₇, sp₆, i₅.sp, sp₁]⟩
   · rw [extract, show (List.range 4).flatMap (fun k => ([ldS t0 (tailAt 0 (3 - k)), .rev t0 t0,
-        .str t0 u7 (4 * k)] : List Instr)) = [ldS t0 (tailAt 0 (3 - 0)), .rev t0 t0, .str t0 u7 (4 * 0)] ++
-        ([ldS t0 (tailAt 0 (3 - 1)), .rev t0 t0, .str t0 u7 (4 * 1)] ++
-        ([ldS t0 (tailAt 0 (3 - 2)), .rev t0 t0, .str t0 u7 (4 * 2)] ++
-        [ldS t0 (tailAt 0 (3 - 3)), .rev t0 t0, .str t0 u7 (4 * 3)])) from rfl,
-      show ([.dp .add u7 u7 (.imm 16), stS nSlot u7] : List Instr) =
-        [.dp .add u7 u7 (.imm 16)] ++ [.str u7 sb (4 * nSlot)] from rfl,
+        .str t0 t1 (4 * k)] : List Instr)) = [ldS t0 (tailAt 0 (3 - 0)), .rev t0 t0, .str t0 t1 (4 * 0)] ++
+        ([ldS t0 (tailAt 0 (3 - 1)), .rev t0 t0, .str t0 t1 (4 * 1)] ++
+        ([ldS t0 (tailAt 0 (3 - 2)), .rev t0 t0, .str t0 t1 (4 * 2)] ++
+        [ldS t0 (tailAt 0 (3 - 3)), .rev t0 t0, .str t0 t1 (4 * 3)])) from rfl,
+      show ([.dp .add t1 t1 (.imm 16), stS nSlot t1] : List Instr) =
+        [.dp .add t1 t1 (.imm 16)] ++ [.str t1 sb (4 * nSlot)] from rfl,
       runBlock_app, runBlock_app,
-      show ([ldS u7 nSlot] : List Instr) = [.ldr u7 sb (4 * nSlot)] from rfl, e₁, Option.bind_some,
+      show ([ldS t1 nSlot] : List Instr) = [.ldr t1 sb (4 * nSlot)] from rfl, e₁, Option.bind_some,
       runBlock_app, e₂, Option.bind_some, runBlock_app, e₃, Option.bind_some, runBlock_app, e₄, Option.bind_some,
       e₅, Option.bind_some, runBlock_app, e₆, Option.bind_some, e₇]
   · have hx : (⟨State.addr P, 16⟩ : Region).Contains (State.addr P + BitVec.ofNat 64 t) 1 :=
@@ -432,7 +432,7 @@ end VG.Proof.Sm4
 namespace VG.Proof.Sm4.Arm
 
 open VG VG.Arm VG.Arm.Straight VG.Impl.Sm4.Arm
-open VG.Impl.Aes.Arm (q sb t0 t1 u7 kp movR ldS stS)
+open VG.Impl.Aes.Arm (q sb t0 t1 kp movR ldS stS)
 open VG.Proof.Sm4 (quads ofBlock outBlock keyInit rkOf getLsbD_outBlock expandKeyArm expandKey_eq)
 open VG.Impl.Sm4 (planeOf32 fkLE)
 
@@ -497,7 +497,7 @@ theorem ekIter_ok {s₀ : State} {b S : BitVec 32} {key : Spec.Sm4.Block} (hp : 
         (show tableSlot ≤ nSlot by decide) (by decide), hi.ptr])
   obtain ⟨s₅, e₅, z₅, g₅, m₅, rd₅, wr₅, sp₅⟩ := endTest_ok s₄ (BitVec.ofNat 32 (4 * tableEnd)) (by decide)
   have mem₅ : s₅.mem = s₄.mem := m₅
-  obtain g₅' : ∀ r, r ≠ t0 → r ≠ u7 → s₅.gpr r = s₃.gpr r := fun r h0 h7 => by rw [g₅ r h0, o₄ r h0 h7]
+  obtain g₅' : ∀ r, r ≠ t0 → r ≠ t1 → s₅.gpr r = s₃.gpr r := fun r h0 h7 => by rw [g₅ r h0, o₄ r h0 h7]
   obtain base₅ : s₅.gpr sb = b := by rw [g₅' _ (by decide) (by decide), base₃]
   obtain kp₅ : AtEntry s₅ b (4 * (m + 1)) := by
     rw [AtEntry, g₅' _ (by decide) (by decide), kp₃, kp₂, k₁, show s.gpr kp = _ from hi.kp,

@@ -237,9 +237,9 @@ open VG VG.Arm VG.Impl.Sm4.Arm
 theorem groupHead_check : ∃ h, (taint.check (Taint.ofRegs [.r6, .r7, .r8])
     (.seq SerialCfb.count (.seq BatchCfb.fill BatchCtr.crypt)) h).isSome = true := ⟨_, by taint_decide⟩
 
-theorem groupTail_check : ∃ h, (taint.check (Taint.ofRegs [.r6, .r7, .r8, .r11])
+theorem groupTail_check : ∃ h, (taint.check (Taint.ofRegs [.r6, .r7, .r8, .r10])
     (.seq BatchCtr.xorGroup (.seq (.block SerialOfb.saveFeedback)
-      (.block [.subs .r7 .r7 (.reg .r11)]))) h).isSome = true := ⟨_, by taint_decide⟩
+      (.block [.subs .r7 .r7 (.reg .r10)]))) h).isSome = true := ⟨_, by taint_decide⟩
 
 end VG.Proof.Sm4.Arm.SerialOfbTaint
 
@@ -352,7 +352,7 @@ abbrev HeadPre := SerialCfbHead.HeadPre
 abbrev head_wp := @SerialCfbHead.head_wp
 
 def groupTail : Prog isa := .seq BatchCtr.xorGroup
-  (.seq (.block SerialOfb.saveFeedback) (.block [.subs .r7 .r7 (.reg .r11)]))
+  (.seq (.block SerialOfb.saveFeedback) (.block [.subs .r7 .r7 (.reg .r10)]))
 
 theorem loop_pre {s₀ s : State} {B D : BitVec 32} {K : Spec.Sm4.Schedule} {t : List Byte} {n i : Nat}
     (_hn32 : n < 2 ^ 32) (hi : i < n) (hB : s₀.gpr sb = B)

@@ -62,8 +62,8 @@ def loadKey : Prog isa :=
     (.ite .eq (.block ([.mov t0 (.imm 0)] ++ (List.range 4).map fun k => stS (krSlot + k) t0))
       (.seq (.block [.ldr t0 .r0 16, stS krSlot t0, .ldr t0 .r0 20, stS (krSlot + 1) t0, .cmp .r1 (.imm 24)])
         (.ite .eq
-          (.block [.mov u7 (.imm 0), .dp .sub u7 u7 (.imm 1), .ldr t0 .r0 16, eorR t0 t0 u7,
-            stS (krSlot + 2) t0, .ldr t0 .r0 20, eorR t0 t0 u7, stS (krSlot + 3) t0])
+          (.block [.mov t1 (.imm 0), .dp .sub t1 t1 (.imm 1), .ldr t0 .r0 16, eorR t0 t0 t1,
+            stS (krSlot + 2) t0, .ldr t0 .r0 20, eorR t0 t0 t1, stS (krSlot + 3) t0])
           (.block [.ldr t0 .r0 24, stS (krSlot + 2) t0, .ldr t0 .r0 28, stS (krSlot + 3) t0]))))
 
 /-- The slot where the S-box function keeps `lr`, which its code uses: above

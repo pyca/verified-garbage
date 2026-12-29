@@ -2,7 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.Camellia.Arm.Sbox
 public import VerifiedGarbage.Proof.Camellia.SboxTable
-public import VerifiedGarbage.Proof.Framework.Arm.Straight
+public import VerifiedGarbage.Proof.Framework.Arm.StraightNot
 public import VerifiedGarbage.Proof.Camellia.Bitsliced32
 import VerifiedGarbage.Proof.Framework.Mem
 import VerifiedGarbage.Proof.Framework.Block
@@ -51,7 +51,7 @@ namespace VG.Proof.Camellia.Arm
 
 open VG VG.Arm VG.Bitslice VG.Arm.Straight VG.Impl.Camellia.Arm
 open VG.Arm.Straight (inWord outWord bitOf xorBits assign)
-open VG.Impl.Aes.Arm (q sb t0 t1 u7 kp)
+open VG.Impl.Aes.Arm (q sb t0 t1 kp)
 open VG.Proof.Sm4.Arm (linEnvG linPostG linG_ok)
 open VG.Proof.Camellia (pRow)
 
@@ -175,7 +175,7 @@ theorem whiten1_check :
 /-! ## The transposes -/
 
 /-- The working space at `sb`, and the tail buffer's 32 words at `r12`. -/
-def toBsCfg : Cfg := { base := sb, slots := keySlot, ext := u7, exts := 32 }
+def toBsCfg : Cfg := { base := sb, slots := keySlot, ext := .lr, exts := 32 }
 
 def toBsEnv : Env (Nat × Nat) := linEnvG [] [] []
 
@@ -278,11 +278,11 @@ def sboxPost (e : Env Nat) : Bool :=
   (List.range 8).all fun j => e.reg (q j) == some (sbox1T j)
 
 theorem sbox_check :
-    check (table 32 256) sboxCfg (fun _ => none) Impl.Camellia.Arm.sboxCode sboxEnv sboxPost = true := by
+    checkN (table 32 256) sboxCfg (fun _ => none) Impl.Camellia.Arm.sboxCode sboxEnv sboxPost = true := by
   lit_decide
 
 /-- The registers the layers may write: the state, the S-box's temporaries
-and all ones, and the linear layers' temporaries. -/
+and the linear layers' temporaries. -/
 def layerWrites : List Reg := [.r0, .r1, .r2, .r3, .r4, .r5, .r6, .r7, .r10, .r11, .r12, .lr]
 
 /-- The registers outside `layerWrites`. -/
@@ -304,7 +304,7 @@ theorem sbox_ok {s : State} (hok : Ok sboxCfg s) :
         (s'.gpr (q j)).getLsbD p = (Spec.Camellia.sbox1 (bsByte (fun k => s.gpr (q k)) p)).getLsbD j) ∧
       s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧ (∀ r, r ∉ layerWrites → s'.gpr r = s.gpr r) ∧
       Frame [slotRegion sboxCfg s] s.mem s'.mem := by
-  obtain ⟨e', he, hpost⟩ := of_check _ _ _ sbox_check
+  obtain ⟨e', he, hpost⟩ := of_checkN _ _ _ sbox_check
   obtain hout : ∀ j < 8, e'.reg (q j) = some (sbox1T j) := by
     intro j hj
     have := List.all_eq_true.mp hpost j (List.mem_range.mpr hj)
@@ -314,7 +314,7 @@ theorem sbox_ok {s : State} (hok : Ok sboxCfg s) :
         (fun r => (Impl.Camellia.Arm.sboxCode.all fun i => !clobbers i r) = false) := by
     intro p hp
     obtain hc := (bsByte (fun k => s.gpr (q k)) p).isLt
-    refine run (table_sound hp hc) hok ⟨fun r a h => ?_, (fun _ _ _ h => by cases h),
+    refine runN (table_sound hp hc) hok ⟨fun r a h => ?_, (fun _ _ _ h => by cases h),
       (fun _ _ _ h => by cases h), (fun _ _ h => by cases h)⟩ he
     simp only [sboxEnv, Option.map_eq_some_iff] at h
     obtain ⟨k, hk, rfl⟩ := h

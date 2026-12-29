@@ -42,10 +42,10 @@ def crypt : Prog isa :=
   .seq (.block [movR .r0 sb, .mov .r1 (.imm 182)])
     cryptPrepared
 
-/-- Choose the number of useful lanes, in `r11`. -/
+/-- Choose the number of useful lanes, in `r10`. -/
 def count : Prog isa :=
-  .seq (.block [.mov .r10 (lsrOp .r7 3), .cmp .r10 (.imm 0)])
-    (.ite .ne (.block [.mov .r11 (.imm 8)]) (.block [movR .r11 .r7]))
+  .seq (.block [.mov .r3 (lsrOp .r7 3), .cmp .r3 (.imm 0)])
+    (.ite .ne (.block [.mov .r10 (.imm 8)]) (.block [movR .r10 .r7]))
 
 /-- Fill one lane and advance the full 128-bit counter. -/
 def fillBody : List Instr :=
@@ -53,7 +53,7 @@ def fillBody : List Instr :=
     [.dp .add .r0 .r0 (.imm 16), .subs .r1 .r1 (.imm 1)]
 
 def fill : Prog isa :=
-  .seq (.block [tailAddr .r0, movR .r1 .r11]) (.loop (.block fillBody) .ne)
+  .seq (.block [tailAddr .r0, movR .r1 .r10]) (.loop (.block fillBody) .ne)
 
 /-- Consume one encrypted counter block. -/
 def xorBody : List Instr :=
@@ -61,12 +61,12 @@ def xorBody : List Instr :=
     [.dp .add .r0 .r0 (.imm 16), .dp .add .r6 .r6 (.imm 16), .subs .r1 .r1 (.imm 1)]
 
 def xorGroup : Prog isa :=
-  .seq (.block [tailAddr .r0, movR .r1 .r11]) (.loop (.block xorBody) .ne)
+  .seq (.block [tailAddr .r0, movR .r1 .r10]) (.loop (.block xorBody) .ne)
 
 def batch : Prog isa := .seq fill (.seq crypt xorGroup)
 
 def group : Prog isa :=
-  .seq count (.seq batch (.block [.subs .r7 .r7 (.reg .r11)]))
+  .seq count (.seq batch (.block [.subs .r7 .r7 (.reg .r10)]))
 
 def copyCounterIn : List Instr := (List.range 4).flatMap (copyWord sb .r5 (4 * counterSlot) 0)
 def copyCounterOut : List Instr := (List.range 4).flatMap (copyWord .r5 sb 0 (4 * counterSlot))

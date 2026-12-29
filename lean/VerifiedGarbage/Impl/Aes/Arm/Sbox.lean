@@ -15,9 +15,9 @@ The circuits are `Circuit.sbox`, less its constant, and a circuit of the
 inverse made the same way (113 gates). An instruction computes a gate, stores
 a wire in one of slots 0–11 or loads one, in an order found by a search for
 one with few stores and loads, in the 12 registers there are besides the
-scratch buffer's base and the frame pointer `r11`; where a wire the code no longer holds is a sum of two
-it does, it computes that sum again instead of loading the wire. The proofs
-check the code on all 256 inputs.
+scratch buffer's base and the frame pointer `r11`; where a wire the code no
+longer holds is a sum of two it does, it computes that sum again instead of
+loading the wire. The proofs check the code on all 256 inputs.
 -/
 
 @[expose] public section
@@ -155,12 +155,5 @@ def add63 : List Instr := ([0, 1, 5, 6] : List Nat).map fun j => .mvn (q j) (.re
 
 /-- The S-box on the slices in `q 0 … q 7`, in place. -/
 def sboxCode : List Instr := subBytesQ ++ add63
-
-/-! ## What the other ciphers' S-boxes are allocated with -/
-
-/-- The registers and slots besides the slices'. -/
-def sboxFree : List Reg := [.r10, .r11, .r12, .lr]
-def onesSlot : Nat := 0
-def spillSlots : List Nat := List.range' 1 31
 
 end VG.Impl.Aes.Arm
