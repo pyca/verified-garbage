@@ -59,12 +59,11 @@ vg_slhdsa_shake_xmss_128f_s128:
 	mov r10, r13
 	add r10, 560
 	mov eax, 0
-	mov QWORD PTR [r10], rax
-	mov QWORD PTR [r10+8], rax
-	mov QWORD PTR [r10+16], rax
-	mov QWORD PTR [r10+24], rax
-	mov QWORD PTR [r10+32], rax
-	mov QWORD PTR [r10+40], rax
+	mov ecx, 48
+22:
+	sub rcx, 8
+	mov QWORD PTR [r10+rcx*1], rax
+	jne 22b
 	mov rax, 0
 	mov QWORD PTR [rbx+3000], rax
 	mov rax, 0

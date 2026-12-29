@@ -59,24 +59,11 @@ vg_slhdsa_sha2_xmss_128s_s128:
 	mov r10, r13
 	add r10, 560
 	mov eax, 0
-	mov QWORD PTR [r10], rax
-	mov QWORD PTR [r10+8], rax
-	mov QWORD PTR [r10+16], rax
-	mov QWORD PTR [r10+24], rax
-	mov QWORD PTR [r10+32], rax
-	mov QWORD PTR [r10+40], rax
-	mov QWORD PTR [r10+48], rax
-	mov QWORD PTR [r10+56], rax
-	mov QWORD PTR [r10+64], rax
-	mov QWORD PTR [r10+72], rax
-	mov QWORD PTR [r10+80], rax
-	mov QWORD PTR [r10+88], rax
-	mov QWORD PTR [r10+96], rax
-	mov QWORD PTR [r10+104], rax
-	mov QWORD PTR [r10+112], rax
-	mov QWORD PTR [r10+120], rax
-	mov QWORD PTR [r10+128], rax
-	mov QWORD PTR [r10+136], rax
+	mov ecx, 144
+22:
+	sub rcx, 8
+	mov QWORD PTR [r10+rcx*1], rax
+	jne 22b
 	mov rax, 0
 	mov QWORD PTR [rbx+3000], rax
 	mov rax, 0
