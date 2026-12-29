@@ -130,7 +130,7 @@ theorem bp512_combConsts :
 
 theorem bp512_constRegions (f : String → BitVec 64) :
     Abi.constRegions f [("VG_BRAINPOOLP512R1_COMB", brainpoolp512r1W), ("VG_BRAINPOOLP512R1_COMB_TOP", brainpoolp512r1TW)] =
-      [⟨f "VG_BRAINPOOLP512R1_COMB", 172032⟩, ⟨f "VG_BRAINPOOLP512R1_COMB_TOP", 1024⟩] := by
+      [⟨f "VG_BRAINPOOLP512R1_COMB", 40960⟩, ⟨f "VG_BRAINPOOLP512R1_COMB_TOP", 16384⟩] := by
   rw [Abi.constRegions_cons, Abi.constRegions_cons, Abi.constRegions_nil, brainpoolp512r1W_length, brainpoolp512r1TW_length]
 
 theorem pre_of {s : State} (h : pkX86_64.pre s) : PkPre brainpoolp512r1S s := by
@@ -164,8 +164,8 @@ theorem pk_inlineOk : publicKeyBrainpoolP512r1.InlineOkN 2 = true := Code.inline
 
 /-- Inlined at every depth, the code the proofs run: the signature's `[k]G` by the signed comb. -/
 private theorem pk_inlineAll : publicKeyBrainpoolP512r1.joinCalls.inlineAll =
-    publicKeyP brainpoolp512r1S (Code.seq (brainpoolp512r1S.hPrepT brainpoolp512r1Comb 2 4 (brainpoolp512r1S.sl K))
-      (brainpoolp512r1S.gMulGTL brainpoolp512r1Comb 2 4 brainpoolp512r1Top.1) : Prog isa).inline := by kernel_rfl
+    publicKeyP brainpoolp512r1S (Code.seq (brainpoolp512r1S.hPrepT brainpoolp512r1Comb 12 8 (brainpoolp512r1S.sl K) 1)
+      (brainpoolp512r1S.gMulGTL brainpoolp512r1Comb 12 8 brainpoolp512r1Top.1) : Prog isa).inline := by kernel_rfl
 
 /-- The code after the setup keeps `xmm10`, where it keeps `out` (`pkTailX`). -/
 private theorem pk_tailX : pkTailX publicKeyBrainpoolP512r1.joinCalls.inlineAll = true := by lit_decide
@@ -225,7 +225,7 @@ def satState : State where
   sf := none
   of := none
   mem := brainpoolp512r1SatMem
-  rd := [⟨0x2000, 64⟩, ⟨0x100000, 172032⟩, ⟨0x200000, 1024⟩]
+  rd := [⟨0x2000, 64⟩, ⟨0x100000, 40960⟩, ⟨0x200000, 16384⟩]
   wr := [⟨0x1000, 129⟩, ⟨0x8000, 8192⟩]
   syms n := if n = "VG_BRAINPOOLP512R1_COMB_TOP" then 0x200000 else 0x100000
 

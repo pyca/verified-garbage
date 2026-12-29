@@ -5,11 +5,11 @@
 // gives.
 
 vg_brainpoolp224r1_comb_g:
-	mov eax, 1
+	mov eax, 3
 	movq xmm8, rax
 20:
 	movq rax, xmm8
-	cmp rax, 1
+	cmp rax, 3
 	je 21f
 	mov r8, QWORD PTR [rdi+544]
 	mov r9, QWORD PTR [rdi+552]
@@ -347,29 +347,38 @@ vg_brainpoolp224r1_comb_g:
 21:
 	mov ebx, 0
 	mov rax, rbx
-	mov ecx, 8
+	mov ecx, 28
 	mul rcx
 	mov rcx, rax
 	movq rdx, xmm8
 	add rcx, rdx
 	xor eax, eax
 	add rax, rax
-	movzx edx, BYTE PTR [rdi+rcx*1+1724]
-	add rax, rdx
-	add rax, rax
-	movzx edx, BYTE PTR [rdi+rcx*1+1722]
-	add rax, rdx
-	add rax, rax
 	movzx edx, BYTE PTR [rdi+rcx*1+1720]
 	add rax, rdx
-	movzx edx, BYTE PTR [rdi+rcx*1+1726]
+	add rax, rax
+	movzx edx, BYTE PTR [rdi+rcx*1+1716]
+	add rax, rdx
+	add rax, rax
+	movzx edx, BYTE PTR [rdi+rcx*1+1712]
+	add rax, rdx
+	add rax, rax
+	movzx edx, BYTE PTR [rdi+rcx*1+1708]
+	add rax, rdx
+	add rax, rax
+	movzx edx, BYTE PTR [rdi+rcx*1+1704]
+	add rax, rdx
+	add rax, rax
+	movzx edx, BYTE PTR [rdi+rcx*1+1700]
+	add rax, rdx
+	movzx edx, BYTE PTR [rdi+rcx*1+1724]
 	sub rdx, 1
-	and rdx, 7
+	and rdx, 63
 	xor rax, rdx
 	add rax, 1
 	mov r8, rax
 	mov rax, rbx
-	mov ecx, 512
+	mov ecx, 4096
 	mul rcx
 	lea rdx, {VG_BRAINPOOLP224R1_COMB_TOP}
 	add rdx, rax
@@ -383,7 +392,7 @@ vg_brainpoolp224r1_comb_g:
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
 	pxor xmm3, xmm3
-	mov ecx, 8
+	mov ecx, 64
 22:
 	movdqa xmm15, xmm11
 	pcmpeqd xmm15, xmm13
@@ -469,12 +478,12 @@ vg_brainpoolp224r1_comb_g:
 	mov QWORD PTR [rdi+1040], r10
 	mov QWORD PTR [rdi+1048], r11
 	mov rax, rbx
-	mov ecx, 8
+	mov ecx, 28
 	mul rcx
 	mov rcx, rax
 	movq rdx, xmm8
 	add rcx, rdx
-	movzx eax, BYTE PTR [rdi+rcx*1+1726]
+	movzx eax, BYTE PTR [rdi+rcx*1+1724]
 	sub rax, 1
 	mov rcx, rax
 	mov rax, QWORD PTR [rdi+736]
@@ -502,7 +511,7 @@ vg_brainpoolp224r1_comb_g:
 	xor rax, rdx
 	mov QWORD PTR [rdi+760], rax
 	movq rax, xmm8
-	cmp rax, 1
+	cmp rax, 3
 	je 23f
 	mov r14, 704
 	mov r15, 576
@@ -844,39 +853,42 @@ vg_brainpoolp224r1_comb_g:
 	mov rax, QWORD PTR [rdi+792]
 	mov QWORD PTR [rdi+984], rax
 24:
-	mov ebx, 18
+	mov ebx, 7
 25:
 	sub rbx, 1
 	mov rax, rbx
-	mov ecx, 12
+	mov ecx, 28
 	mul rcx
 	mov rcx, rax
 	movq rdx, xmm8
 	add rcx, rdx
 	xor eax, eax
 	add rax, rax
-	movzx edx, BYTE PTR [rdi+rcx*1+1512]
+	movzx edx, BYTE PTR [rdi+rcx*1+1524]
 	add rax, rdx
 	add rax, rax
-	movzx edx, BYTE PTR [rdi+rcx*1+1510]
+	movzx edx, BYTE PTR [rdi+rcx*1+1520]
+	add rax, rdx
+	add rax, rax
+	movzx edx, BYTE PTR [rdi+rcx*1+1516]
+	add rax, rdx
+	add rax, rax
+	movzx edx, BYTE PTR [rdi+rcx*1+1512]
 	add rax, rdx
 	add rax, rax
 	movzx edx, BYTE PTR [rdi+rcx*1+1508]
 	add rax, rdx
 	add rax, rax
-	movzx edx, BYTE PTR [rdi+rcx*1+1506]
-	add rax, rdx
-	add rax, rax
 	movzx edx, BYTE PTR [rdi+rcx*1+1504]
 	add rax, rdx
-	movzx edx, BYTE PTR [rdi+rcx*1+1514]
+	movzx edx, BYTE PTR [rdi+rcx*1+1528]
 	sub rdx, 1
-	and rdx, 31
+	and rdx, 63
 	xor rax, rdx
 	add rax, 1
 	mov r8, rax
 	mov rax, rbx
-	mov ecx, 2048
+	mov ecx, 4096
 	mul rcx
 	lea rdx, {VG_BRAINPOOLP224R1_COMB}
 	add rdx, rax
@@ -890,7 +902,7 @@ vg_brainpoolp224r1_comb_g:
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
 	pxor xmm3, xmm3
-	mov ecx, 32
+	mov ecx, 64
 26:
 	movdqa xmm15, xmm11
 	pcmpeqd xmm15, xmm13
@@ -976,12 +988,12 @@ vg_brainpoolp224r1_comb_g:
 	mov QWORD PTR [rdi+1040], r10
 	mov QWORD PTR [rdi+1048], r11
 	mov rax, rbx
-	mov ecx, 12
+	mov ecx, 28
 	mul rcx
 	mov rcx, rax
 	movq rdx, xmm8
 	add rcx, rdx
-	movzx eax, BYTE PTR [rdi+rcx*1+1514]
+	movzx eax, BYTE PTR [rdi+rcx*1+1528]
 	sub rax, 1
 	mov rcx, rax
 	mov rax, QWORD PTR [rdi+736]

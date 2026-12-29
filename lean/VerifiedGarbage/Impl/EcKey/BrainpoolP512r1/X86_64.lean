@@ -18,7 +18,7 @@ open VG.X86_64
 the bits of `d + c₀` (`Cfg.hPrepT`), with its products in functions. -/
 def publicKeyBrainpoolP512r1 : Prog isa :=
   Cfg.publicKeyBy Ecdsa.X86_64.brainpoolp512r1SF
-    (.seq (Ecdsa.X86_64.brainpoolp512r1SF.hPrepT Ecdsa.X86_64.brainpoolp512r1Comb 2 4 (Ecdsa.X86_64.brainpoolp512r1SF.sl Ecdsa.X86_64.K))
+    (.seq (Ecdsa.X86_64.brainpoolp512r1SF.hPrepT Ecdsa.X86_64.brainpoolp512r1Comb 12 8 (Ecdsa.X86_64.brainpoolp512r1SF.sl Ecdsa.X86_64.K) 1)
       Ecdsa.X86_64.brainpoolp512r1CombG)
     (Cfg.middle Ecdsa.X86_64.brainpoolp512r1SF)
 

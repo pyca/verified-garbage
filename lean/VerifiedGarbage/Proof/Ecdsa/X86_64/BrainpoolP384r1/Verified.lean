@@ -3,7 +3,7 @@ module
 import VerifiedGarbage.Proof.Ecdsa.X86_64.Main
 public import VerifiedGarbage.Proof.Ecdsa.X86_64.CombGeneral
 import VerifiedGarbage.Proof.Ecdsa.X86_64.CombLays
-public import VerifiedGarbage.Proof.BrainpoolP384r1.HComb2
+public import VerifiedGarbage.Proof.BrainpoolP384r1.HCombT
 public import VerifiedGarbage.Proof.Ecdsa.X86_64.CombTop
 public import VerifiedGarbage.Proof.Ecdsa.X86_64.CombTopL
 public import VerifiedGarbage.Proof.Framework.ConstMem
@@ -214,50 +214,41 @@ theorem brainpoolp384r1S_ok (hI : InvSounds) : BaseCfgOk brainpoolp384r1S where
   comb_am3 := fun _ h => by cases h
   even _ := by decide
 
-theorem brainpoolp384r1Comb_len : brainpoolp384r1Comb.tbl.length = 31 := by decide
+theorem brainpoolp384r1Comb_len : brainpoolp384r1Comb.tbl.length = 7 := by decide
 
-theorem brainpoolp384r1S_c0 : brainpoolp384r1S.hcombC0T brainpoolp384r1Comb 2 6 =
-    Proof.BrainpoolP384r1.hcomb2Offset := by
-  decide +kernel
-
-/-- The last addition is of distinct points: the first digit `d` (at most `1365`) is `k mod n`
-for no `k < 1366` nor `n - k`. -/
-theorem brainpoolp384r1S_safe : ∀ k < brainpoolp384r1S.C.n, ¬ (brainpoolp384r1S.C.n : Int) ∣
-    ((k : Int) - hDig (k + brainpoolp384r1S.hcombC0T brainpoolp384r1Comb 2 6) brainpoolp384r1Comb.w 2 0 0) := by
-  rw [brainpoolp384r1S_c0]
-  exact Proof.BrainpoolP384r1.hcomb2Safe
-
-/-- The signed comb: 31 combs of 6 teeth and a top comb of 6, in 2 rounds, its tables
-checked by `Proof.BrainpoolP384r1.hcomb2Rows`. -/
+/-- The signed comb: 7 combs of 7 teeth and a top comb of 6, in 7 rounds, its tables
+checked by `Proof.BrainpoolP384r1.hcombTRows`, and its additions by `hcombTSafe`. -/
 theorem brainpoolp384r1S_htop (hL : Law Spec.BrainpoolP384r1.curve) :
-    HCombTOk brainpoolp384r1S brainpoolp384r1Comb 2 6 brainpoolp384r1Top.2
-      (ptN Spec.BrainpoolP384r1.curve Proof.BrainpoolP384r1.hcomb2P) where
+    HCombLOk brainpoolp384r1S brainpoolp384r1Comb 7 6 0 brainpoolp384r1Top.2
+      (ptN Spec.BrainpoolP384r1.curve Proof.BrainpoolP384r1.hcombP) where
   hamb := by
     rw [brainpoolp384r1Comb_len]
-    exact hambOk_of_gRows (Proof.BrainpoolP384r1.hcomb2Rows hL) (nf := 31) (w := 6) (by decide) (by decide)
+    exact (Proof.BrainpoolP384r1.hcombTRows hL).1
   top := by
     rw [brainpoolp384r1Comb_len]
-    exact hRows_top hL (Proof.BrainpoolP384r1.hcomb2Rows hL) (nf := 31) (b := 186) (t := 6) (by decide) (by decide)
-  s2 := rfl
+    exact (Proof.BrainpoolP384r1.hcombTRows hL).2
+  s1 := by decide
   wb := by decide
   tb := by decide
   nc := by rw [brainpoolp384r1Comb_len]; decide
   N := by decide
-  n2 := by decide +kernel
+  fit := by decide +kernel
   nle := by decide +kernel
   n8 := by decide
   npr := Proof.BrainpoolP384r1.n_prime
-  safe := brainpoolp384r1S_safe
+  safe := ⟨_, by
+    rw [brainpoolp384r1Comb_len]
+    exact Proof.BrainpoolP384r1.hcombTSafe⟩
 
 /-- The comb's rounds write no `xmm8`, where they count, but where they count it down. -/
-theorem brainpoolp384r1S_x8 : roundsKeep8 (brainpoolp384r1S.combCfgGT brainpoolp384r1Comb 2) ((brainpoolp384r1S.combCfgGT brainpoolp384r1Comb 2).topCfg 2 6 brainpoolp384r1Top.1) 2 = true := by
+theorem brainpoolp384r1S_x8 : roundsKeep8 (brainpoolp384r1S.combCfgGT brainpoolp384r1Comb 7) ((brainpoolp384r1S.combCfgGT brainpoolp384r1Comb 7).topCfg 7 6 brainpoolp384r1Top.1) 7 = true := by
   lit_decide
 
 /-- `[k]G` from slot `src` by the comb with a top comb. -/
 theorem brainpoolp384r1S_src (hI : InvSounds) (hL : Law Spec.BrainpoolP384r1.curve) {src : Nat} (hsrc : src < 45)
     (hsT : src ≠ TMP) :
-    GMulSrc brainpoolp384r1S (.seq (brainpoolp384r1S.hPrepT brainpoolp384r1Comb 2 6 (brainpoolp384r1S.sl src))
-      (brainpoolp384r1S.gMulGTL brainpoolp384r1Comb 2 6 brainpoolp384r1Top.1)) src :=
+    GMulSrc brainpoolp384r1S (.seq (brainpoolp384r1S.hPrepT brainpoolp384r1Comb 7 6 (brainpoolp384r1S.sl src))
+      (brainpoolp384r1S.gMulGTL brainpoolp384r1Comb 7 6 brainpoolp384r1Top.1)) src :=
   gMulHTL_src (brainpoolp384r1S_ok hI) hL (brainpoolp384r1S_htop hL) rfl rfl brainpoolp384r1S_x8 hsrc hsT
 
 theorem pre_of {s : State} (h : signX86_64.pre s) : Pre brainpoolp384r1S s := by
@@ -277,8 +268,8 @@ theorem sign_inlineOk : signBrainpoolP384r1.InlineOkN 2 = true := Code.inlineOkN
 /-- The signature inlined at every depth is `signGW` with the comb inline,
 the code the proofs run. -/
 private theorem sign_inlineAll : signBrainpoolP384r1.joinCalls.inlineAll =
-    (brainpoolp384r1S.signGW (.seq (brainpoolp384r1S.hPrepT brainpoolp384r1Comb 2 6 (brainpoolp384r1S.sl K))
-      (brainpoolp384r1S.gMulGTL brainpoolp384r1Comb 2 6 brainpoolp384r1Top.1))).inline := by kernel_rfl
+    (brainpoolp384r1S.signGW (.seq (brainpoolp384r1S.hPrepT brainpoolp384r1Comb 7 6 (brainpoolp384r1S.sl K))
+      (brainpoolp384r1S.gMulGTL brainpoolp384r1Comb 7 6 brainpoolp384r1Top.1))).inline := by kernel_rfl
 
 /-- The code after the setup keeps `xmm10`, where it keeps `out` (`tailX`). -/
 private theorem sign_tailX : tailX signBrainpoolP384r1.joinCalls.inlineAll = true := by lit_decide
@@ -380,10 +371,10 @@ abbrev brainpoolp384r1TW : List (BitVec 64) :=
 theorem brainpoolp384r1_combConsts : Impl.Ecdsa.X86_64.brainpoolp384r1S.combConsts =
     [("VG_BRAINPOOLP384R1_COMB", brainpoolp384r1W), ("VG_BRAINPOOLP384R1_COMB_TOP", brainpoolp384r1TW)] := rfl
 
-/-- `brainpoolp384r1W` has `31 · 32 · 12` words. -/
-theorem brainpoolp384r1W_length : brainpoolp384r1W.length = 11904 :=
+/-- `brainpoolp384r1W` has `7 · 64 · 12` words. -/
+theorem brainpoolp384r1W_length : brainpoolp384r1W.length = 5376 :=
   (Proof.Weierstrass.tcombWords_length (n := 6) (R := Impl.Ecdsa.X86_64.brainpoolp384r1S.R) (p := Spec.BrainpoolP384r1.curve.p)
-    (H := 32) (tbl := Impl.Ecdsa.X86_64.brainpoolp384r1Comb.tbl) brainpoolp384r1Comb_len (by decide)).trans rfl
+    (H := 64) (tbl := Impl.Ecdsa.X86_64.brainpoolp384r1Comb.tbl) brainpoolp384r1Comb_len (by decide)).trans rfl
 
 /-- `brainpoolp384r1TW` has `32 · 12` words. -/
 theorem brainpoolp384r1TW_length : brainpoolp384r1TW.length = 384 :=

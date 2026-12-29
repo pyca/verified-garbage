@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.Ecdsa.X86_64.CombTop
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.TCombHJL
+public import VerifiedGarbage.Proof.Weierstrass.HambTopComb
 public import VerifiedGarbage.Impl.Ecdsa.X86_64.CombGeneral
 import VerifiedGarbage.Proof.Ecdsa.X86_64.Fixed
 import VerifiedGarbage.Proof.Ecdsa.X86_64.CombLays
@@ -17,9 +18,10 @@ import VerifiedGarbage.Proof.Weierstrass.WinJacMath
 /-!
 # x86-64: the signed comb with a top comb, its rounds one loop, for `[k]G`
 
-`Cfg.gMulGTL` (`Impl/Ecdsa/X86_64/CombGeneral.lean`, `TCombCfg.combHJTL`) meets what `Cfg.gMulGT`
-does (`gMulGTL_okG`, `gMulGTL_ok`, `gMulHTL_src`, as `CombTop.lean`'s `gMulGT_okG`), for a curve whose comb's rounds write no `xmm8`, where they count, but where
-they count it down (`hx8`, which each curve's proof decides).
+`Cfg.gMulGTL` (`Impl/Ecdsa/X86_64/CombGeneral.lean`, `TCombCfg.combHJTL`) gives `[k]G` (`gMulGTL_ok`,
+`gMulHTL_src`) for a comb of any number of rounds whose tables and additions the curve's certificate
+checks (`HCombLOk`, `Proof/Weierstrass/HambTopComb.lean`), and whose rounds write no `xmm8`, where they
+count, but where they count it down (`hx8`, which each curve's proof decides).
 -/
 
 -- separate module: only the curves whose `vg_<curve>_comb_g` is `gMulGTC` use it.
@@ -35,15 +37,41 @@ open Spec.Weierstrass
 
 variable {c : Cfg}
 
-theorem gMulGTL_okG (hc : BaseCfgOk c) (hC : Law c.C) {d : CombData} {st t : Nat} {tsT : String}
-    {rowT : List (Nat × Nat)} {P : Point c.C} (hd : HCombTBase c d st t rowT P) {ap : Nat} {fn : Option String}
+/-- The signed comb of `d`'s full combs (over `P`, `2 P = G`) and a top comb of `t` teeth (its
+row `rowT`, over `[2^(nf w s)]P`), of `s` rounds, on the bits of `k + c₀` with its `r n`: what
+`gMulGTL` needs of the curve. -/
+structure HCombLOk (c : Cfg) (d : CombData) (s t r : Nat) (rowT : List (Nat × Nat)) (P : Point c.C) : Prop where
+  hamb : HambOk c.C P d.tbl.length d.w s d.tbl
+  top : HRows c.C (zmul (2 ^ (d.tbl.length * d.w * s)) P) 1 t s [rowT]
+  s1 : 1 ≤ s
+  wb : 4 ≤ d.w ∧ d.w < 9
+  tb : 4 ≤ t ∧ t < 9
+  nc : 1 ≤ d.tbl.length
+  /-- The bits within the `n + 1` words of `k + c₀`. -/
+  N : hcombNT d s t ≤ 64 * c.n + 63
+  /-- `k + c₀`'s bits are those the comb reads. -/
+  fit : topC0 c.C.n (hcombNT d s t) r + c.C.n ≤ 2 ^ hcombNT d s t
+  nle : c.C.n ≤ 2 ^ hcombNT d s t
+  n8 : c.n ≤ 8
+  npr : IsPrime c.C.n
+  /-- Every addition is of distinct points. -/
+  safe : ∃ q, topCombOk c.C.n d.tbl.length d.w t s r q = true
+
+theorem hcombNT_eq (d : CombData) (s t : Nat) : hcombNT d s t = d.tbl.length * d.w * s + t * s := by
+  unfold Cfg.hcombNT
+  rw [Nat.mul_comm (d.w * s), Nat.mul_assoc]
+
+/-- `R = [k]G` by the signed comb with a top comb (`gMulGTL`), from the bits of `k + c₀` at the
+table of bits (the `N` it reads), `a R mod p` at `ap`, and its tables. -/
+theorem gMulGTL_ok (hc : BaseCfgOk c) (hC : Law c.C) {d : CombData} {st t r : Nat} {tsT : String}
+    {rowT : List (Nat × Nat)} {P : Point c.C} (hd : HCombLOk c d st t r rowT P) {ap : Nat} {fn : Option String}
     (hapS : ap = AP ∨ ap = EM)
     (hx8 : roundsKeep8 (c.combCfgGT d st ap fn) ((c.combCfgGT d st ap fn).topCfg st t tsT) st = true)
     {base : Addr} {s : State}
     (hs : Scr s base size) (hmp : wordsVal s.mem base (c.sl MP) c.n = c.C.p)
     (hz : wordsVal s.mem base (c.sl ZERO) c.n = 0) (hap : wordsVal s.mem base (c.sl ap) c.n = c.mont c.C.a)
     {k : Nat} (hb : ∀ q < hcombNT d st t, s.mem (off base (bitsAt c.n 0 + q)) =
-      if (k + c.hcombC0T d st t).testBit q then 1 else 0)
+      if (k + c.hcombC0R d st t r).testBit q then 1 else 0)
     (hTM : TblMem s (s.syms d.tsym) (c.combWords d))
     (hout : ∀ i < (c.combWords d).length, ∀ b < 8,
       size ≤ ofs base (s.syms d.tsym + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b))
@@ -55,12 +83,11 @@ theorem gMulGTL_okG (hc : BaseCfgOk c) (hC : Law c.C) {d : CombData} {st t : Nat
       KeepRegs (powClob c.n) s s' ∧ Unch base (tcombW (c.combCfgGT d st ap fn)) s.mem s'.mem ∧
       ModOkW c.MP' size c.C.p s'.mem base ∧
       (∀ x ∈ [c.sl RX, c.sl RY, c.sl RZ], wordsVal s'.mem base x c.n < c.C.p) ∧
-      (k < c.C.n → ¬ (c.C.n : Int) ∣ ((k : Int) - hDig (k + c.hcombC0T d st t) d.w st 0 0) →
+      (k < c.C.n →
         Rep c.C (tmv c.C c.n base s' (c.sl RX)) (tmv c.C c.n base s' (c.sl RY))
         (tmv c.C c.n base s' (c.sl RZ)) (mul k (G c.C))) := by
   rw [show c.combWords d = tcombWords c.n c.R c.C.p d.tbl by
     simp only [Cfg.combWords, hcw, Bool.false_eq_true, ↓reduceIte]] at hTM hout
-  obtain rfl : st = 2 := hd.s2
   have hn := hs.nowrap
   have h7 := hc.n10
   have hp3 := hc.p_ge
@@ -69,38 +96,48 @@ theorem gMulGTL_okG (hc : BaseCfgOk c) (hC : Law c.C) {d : CombData} {st t : Nat
   have hw := hd.wb
   have ht := hd.tb
   have hnc := hd.nc
+  have hs1 := hd.s1
   have hb0 := bitsAt_eq c 0
   obtain hmont : ∀ x, c.mont x < c.C.p := fun x => Nat.mod_lt _ (by omega_arith)
-  generalize hnf : d.tbl.length = nf at hnc hN
-  have hNT := hcombNT_two d t
+  generalize hnf : d.tbl.length = nf at hnc
+  have hNT := hcombNT_eq d st t
   rw [hnf] at hNT
+  obtain ⟨b, hb'⟩ : ∃ b, nf * d.w * st = b := ⟨_, rfl⟩
+  rw [hb'] at hNT
   rw [hNT] at hN
-  obtain hwnf : 4 * (2 * nf) ≤ d.w * (2 * nf) := Nat.mul_le_mul_right _ hw.1
-  obtain e2 : d.w * (2 * nf) = 2 * (nf * d.w) := by rw [Nat.mul_left_comm, Nat.mul_comm d.w]
-  obtain e3 : nf * (d.w * 2) = 2 * (nf * d.w) := by rw [Nat.mul_comm d.w 2, Nat.mul_left_comm]
-  have hc0 : c.hcombC0T d 2 t = (2 ^ (2 * (nf * d.w + t)) - 1 - c.C.n) / 2 := by
-    show (2 ^ hcombNT d 2 t - 1 - c.C.n) / 2 = _; rw [hNT]
+  obtain hsnf : 1 ≤ st * nf := Nat.mul_pos hs1 hnc
+  obtain e2 : d.w * (st * nf) = b := by rw [← hb']; ac_rfl
+  obtain e3 : nf * (d.w * st) = b := by rw [← hb']; ac_rfl
+  obtain hwnf : 4 * (st * nf) ≤ b := e2 ▸ Nat.mul_le_mul_right _ hw.1
+  obtain hwts : 4 * st ≤ t * st := Nat.mul_le_mul_right _ ht.1
+  obtain hnfs : nf ≤ st * nf := Nat.le_mul_of_pos_left _ hs1
+  obtain hwst : d.w * st ≤ b := by rw [← e3]; exact Nat.le_mul_of_pos_left _ hnc
+  have hc0 : c.hcombC0R d st t r = topC0 c.C.n (b + t * st) r := by
+    show (2 ^ hcombNT d st t - 1 - c.C.n) / 2 + r * c.C.n = _; rw [hNT]; rfl
+  have hfit := hd.fit
+  have hnle := hd.nle
+  rw [hNT] at hfit hnle
   -- The layouts.
-  obtain hL : TCombLay (c.combCfgGT d 2 ap fn) size := by
+  obtain hL : TCombLay (c.combCfgGT d st ap fn) size := by
     rw [combCfgGT_eq, hnf]
     exact tcombLayAt hc hapS hn8 ⟨by omega_arith, hw.2⟩ (Nat.le_refl _) ⟨by omega_arith, by omega_arith⟩
-      (by omega_arith) (by rw [Nat.sub_self]; omega_arith)
-  obtain hLt : TCombLay ((c.combCfgGT d 2 ap fn).topCfg 2 t tsT) size := by
-    rw [topCfg_eq c d (by decide) t tsT ap fn, hnf]
-    exact tcombLayAt hc hapS hn8 ht (Nat.le_refl _) ⟨by decide, by decide⟩ (by omega_arith)
-      (by rw [Nat.sub_self]; omega_arith)
+      (by omega_arith) (by rw [Nat.sub_self, e2]; omega_arith)
+  obtain hLt : TCombLay ((c.combCfgGT d st ap fn).topCfg st t tsT) size := by
+    rw [topCfg_eq c d hs1 t tsT ap fn, hnf]
+    exact tcombLayAt hc hapS hn8 ⟨by omega_arith, ht.2⟩ (Nat.le_refl _) ⟨hs1, by omega_arith⟩ (by rw [e3]; omega_arith)
+      (by rw [Nat.sub_self, e3]; omega_arith)
   -- The constants.
   obtain hone : toM c.C.p (2 ^ (64 * c.n)) (c.mont 1) = 1 := by rw [toM_cmont hc]; rfl
-  obtain hV : HVals (c.combCfgGT d 2 ap fn) c.C P nf 2 d.tbl :=
+  obtain hV : HVals (c.combCfgGT d st ap fn) c.C P nf st d.tbl :=
     ⟨hnf ▸ hd.hamb, unitMod_pow_two hc.p_odd _, mont_lt hc 1, hone⟩
-  obtain hVt : HValsR ((c.combCfgGT d 2 ap fn).topCfg 2 t tsT) c.C (zmul (2 ^ (2 * (nf * d.w))) P) 1 2 [rowT] :=
-    ⟨hnf ▸ hd.top, unitMod_pow_two hc.p_odd _, mont_lt hc 1, hone⟩
-  obtain hDb : HDblOk (c.combCfgGT d 2 ap fn) c.C base s := ⟨fun h => Bool.noConfusion h, fun _ => by
+  obtain hVt : HValsR ((c.combCfgGT d st ap fn).topCfg st t tsT) c.C (zmul (2 ^ (b)) P) 1 st [rowT] :=
+    ⟨by have := hd.top; rwa [hnf, hb'] at this, unitMod_pow_two hc.p_odd _, mont_lt hc 1, hone⟩
+  obtain hDb : HDblOk (c.combCfgGT d st ap fn) c.C base s := ⟨fun h => Bool.noConfusion h, fun _ => by
     show toM c.C.p (2 ^ (64 * c.n)) (wordsVal s.mem _ (c.sl ap) c.n) = _
     rw [hap]; exact toM_cmont hc _⟩
   -- The fixed state.
-  obtain hF : TCombFixedZ (c.combCfgGT d 2 ap fn) c.C base size s (k + c.hcombC0T d 2 t) (s.syms d.tsym)
-      (tcombWords (c.combCfgGT d 2 ap fn).M.n (2 ^ (64 * (c.combCfgGT d 2 ap fn).M.n)) c.C.p d.tbl) := by
+  obtain hF : TCombFixedZ (c.combCfgGT d st ap fn) c.C base size s (k + c.hcombC0R d st t r) (s.syms d.tsym)
+      (tcombWords (c.combCfgGT d st ap fn).M.n (2 ^ (64 * (c.combCfgGT d st ap fn).M.n)) c.C.p d.tbl) := by
     refine ⟨fun x hx => ?_, hz, fun q hq => ?_, rfl, hTM, hout⟩
     · simp only [combRo, TCombCfg.toComb, Cfg.combCfgGT, Cfg.combCfgG, Cfg.combCfg, Cfg.rcbSlotsA,
         Cfg.rcbSlots, List.mem_cons, List.not_mem_nil, or_false] at hx
@@ -108,20 +145,20 @@ theorem gMulGTL_okG (hc : BaseCfgOk c) (hC : Law c.C) {d : CombData} {st t : Nat
       · exact lt_of_eq_of_lt hap (hmont _)
       · exact lt_of_eq_of_lt hap (hmont _)
       · exact lt_of_eq_of_lt hz (by omega_arith)
-    · change q < d.w * (2 * d.tbl.length) at hq
-      rw [hnf] at hq
+    · change q < d.w * (st * d.tbl.length) at hq
+      rw [hnf, e2] at hq
       exact hb q (by rw [hNT]; omega_arith)
-  obtain hFT : TopFixedZ (c.combCfgGT d 2 ap fn) ((c.combCfgGT d 2 ap fn).topCfg 2 t tsT) base size s
-      ((k + c.hcombC0T d 2 t) / 2 ^ (2 * (nf * d.w))) (s.syms tsT)
-      (tcombWords (c.combCfgGT d 2 ap fn).M.n (2 ^ (64 * (c.combCfgGT d 2 ap fn).M.n)) c.C.p [rowT]) := by
-    have hbT : ((c.combCfgGT d 2 ap fn).topCfg 2 t tsT).bits = bitsAt c.n 0 + 2 * (nf * d.w) := by
-      rw [topCfg_eq c d (by decide) t tsT ap fn, hnf, ← e3]; rfl
-    have hwJ : ((c.combCfgGT d 2 ap fn).topCfg 2 t tsT).w * ((c.combCfgGT d 2 ap fn).topCfg 2 t tsT).J = t * 2 := by
-      rw [topCfg_eq c d (by decide) t tsT ap fn]; rfl
+  obtain hFT : TopFixedZ (c.combCfgGT d st ap fn) ((c.combCfgGT d st ap fn).topCfg st t tsT) base size s
+      ((k + c.hcombC0R d st t r) / 2 ^ (b)) (s.syms tsT)
+      (tcombWords (c.combCfgGT d st ap fn).M.n (2 ^ (64 * (c.combCfgGT d st ap fn).M.n)) c.C.p [rowT]) := by
+    have hbT : ((c.combCfgGT d st ap fn).topCfg st t tsT).bits = bitsAt c.n 0 + b := by
+      rw [topCfg_eq c d hs1 t tsT ap fn, hnf, ← e3]; rfl
+    have hwJ : ((c.combCfgGT d st ap fn).topCfg st t tsT).w * ((c.combCfgGT d st ap fn).topCfg st t tsT).J = t * st := by
+      rw [topCfg_eq c d hs1 t tsT ap fn]; rfl
     refine ⟨fun q hq => ?_, fun q hq => ⟨fun w' hw' => ?_, ?_⟩, rfl, hTMt, houtT⟩
     · rw [hwJ] at hq
-      rw [hbT, Nat.testBit_div_two_pow, show bitsAt c.n 0 + 2 * (nf * d.w) + q =
-        bitsAt c.n 0 + (q + 2 * (nf * d.w)) by omega_arith]
+      rw [hbT, Nat.testBit_div_two_pow, show bitsAt c.n 0 + b + q =
+        bitsAt c.n 0 + (q + b) by omega_arith]
       exact hb _ (by rw [hNT]; omega_arith)
     · rw [hwJ] at hq
       rw [hbT]
@@ -140,59 +177,28 @@ theorem gMulGTL_okG (hc : BaseCfgOk c) (hC : Law c.C) {d : CombData} {st t : Nat
       · exact Or.inr (by dsimp only; omega_arith)
     · rw [hwJ] at hq; rw [hbT]; omega_arith
   -- The comb.
-  refine WP.mono (combHJTL_ok (B := k + c.hcombC0T d 2 t) (nc := nf) (q := 2 * (nf * d.w))
-      (g := k < c.C.n ∧ ¬ (c.C.n : Int) ∣ ((k : Int) - hDig (k + c.hcombC0T d 2 t) d.w 2 0 0))
+  refine WP.mono (combHJTL_ok (B := k + c.hcombC0R d st t r) (nc := nf) (q := b) (g := k < c.C.n)
       hL hLt hC (zDvd_of_ord hC hd.hamb.onP hd.hamb.ord (Window5.ne_inf_of_dbl hd.hamb.dbl) hd.npr) hV hVt hc.p_lt hDb hs (modP_of hc hmp) hF hFT (by rw [← hnf]; rfl) rfl
-      (show d.w * 2 < 2 ^ 31 by omega_arith) (by omega_arith) (show c.n ≤ 10 by omega_arith) (by decide) hnc.1 hnc.2 ?_ hx8)
-    fun s' ⟨K', U', M', L', R'⟩ => ⟨K', U', M', L', fun hlt hsf => ?_⟩
-  · rintro ⟨hk, hg⟩
-    rw [hc0] at hg ⊢
-    exact (hsafeT_tsTop_k (by omega_arith) ht.1 hnc.1 (hNT ▸ hd.n2) (hNT ▸ hd.nle) hc.n_odd hk).1 hg
-  · have R'' := R' ⟨hlt, hsf⟩
-    change Rep _ _ _ _ (zmul (hHiT _ _ d.w t 2 nf _ 0) P) at R''
-    rw [hc0, (hsafeT_tsTop_k (by omega_arith) ht.1 hnc.1 (hNT ▸ hd.n2) (hNT ▸ hd.nle) hc.n_odd hlt).2,
-      ← total_k hlt (hNT ▸ hd.nle) hc.n_odd (by omega_arith),
-      hamb_final hC hd.hamb.onP hd.hamb.dbl hd.hamb.ord hlt (hNT ▸ hd.nle) (by omega_arith) hc.n_odd] at R''
+      (show d.w * st < 2 ^ 31 by omega_arith) (by omega_arith) (show c.n ≤ 10 by omega_arith) hs1 hnc (by omega_arith) ?_ hx8)
+    fun s' ⟨K', U', M', L', R'⟩ => ⟨K', U', M', L', fun hlt => ?_⟩
+  · intro hk
+    obtain ⟨q, hq⟩ := hd.safe
+    rw [hnf] at hq
+    rw [hc0]
+    exact hsafeT_of_topCombOk (by omega_arith) hc.n_odd hnc (by omega_arith) hs1 hb'.symm hq hfit hnle hk (k < c.C.n) hk
+  · have R'' := R' hlt
+    change Rep _ _ _ _ (zmul (hHiT _ _ d.w t st nf _ 0) P) at R''
+    rw [hc0, zmul_topC0 hC hd.hamb.onP hd.hamb.dbl hd.hamb.ord hc.n_odd (by omega_arith) hb'.symm hfit hnle hlt] at R''
     exact R''
-
-/-- `R = [k]G` by the signed comb with a top comb (`gMulGT`), from the bits of `k + c₀` at the
-table of bits (the `N` it reads), `a R mod p` at `ap`, and its tables, for a curve whose last
-addition never fails (`HCombTOk.safe`). -/
-
-theorem gMulGTL_ok (hc : BaseCfgOk c) (hC : Law c.C) {d : CombData} {st t : Nat} {tsT : String}
-    {rowT : List (Nat × Nat)} {P : Point c.C} (hd : HCombTOk c d st t rowT P) {ap : Nat} {fn : Option String}
-    (hapS : ap = AP ∨ ap = EM)
-    (hx8 : roundsKeep8 (c.combCfgGT d st ap fn) ((c.combCfgGT d st ap fn).topCfg st t tsT) st = true)
-    {base : Addr} {s : State}
-    (hs : Scr s base size) (hmp : wordsVal s.mem base (c.sl MP) c.n = c.C.p)
-    (hz : wordsVal s.mem base (c.sl ZERO) c.n = 0) (hap : wordsVal s.mem base (c.sl ap) c.n = c.mont c.C.a)
-    {k : Nat} (hb : ∀ q < hcombNT d st t, s.mem (off base (bitsAt c.n 0 + q)) =
-      if (k + c.hcombC0T d st t).testBit q then 1 else 0)
-    (hTM : TblMem s (s.syms d.tsym) (c.combWords d))
-    (hout : ∀ i < (c.combWords d).length, ∀ b < 8,
-      size ≤ ofs base (s.syms d.tsym + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b))
-    (hTMt : TblMem s (s.syms tsT) (tcombWords c.n c.R c.C.p [rowT]))
-    (houtT : ∀ i < (tcombWords c.n c.R c.C.p [rowT]).length, ∀ b < 8,
-      size ≤ ofs base (s.syms tsT + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b))
-    (hcw : c.colsH = false := by decide) :
-    WP isa (c.gMulGTL d st t tsT ap fn).inline s fun s' =>
-      KeepRegs (powClob c.n) s s' ∧ Unch base (tcombW (c.combCfgGT d st ap fn)) s.mem s'.mem ∧
-      ModOkW c.MP' size c.C.p s'.mem base ∧
-      (∀ x ∈ [c.sl RX, c.sl RY, c.sl RZ], wordsVal s'.mem base x c.n < c.C.p) ∧
-      (k < c.C.n → Rep c.C (tmv c.C c.n base s' (c.sl RX)) (tmv c.C c.n base s' (c.sl RY))
-        (tmv c.C c.n base s' (c.sl RZ)) (mul k (G c.C))) :=
-  WP.mono (gMulGTL_okG (hcw := hcw) hc hC hd.toHCombTBase hapS hx8 hs hmp hz hap hb hTM hout hTMt houtT)
-    fun _ ⟨K', U', M', L', R'⟩ => ⟨K', U', M', L', fun hlt => R' hlt (hd.safe k hlt)⟩
-
 
 /-- `R = [k]G` by the signed comb with a top comb, for `k` in slot `src`: `k + c₀` and its
 bits (`hPrepT`), then the comb (`gMulGTL`), its tables the configuration's `gtab` and `gtop`. -/
-theorem gMulHTL_src (hc : BaseCfgOk c) (hC : Law c.C) {d : CombData} {st t : Nat} {tsT : String}
-    {rowT : List (Nat × Nat)} {P : Point c.C} (hd : HCombTOk c d st t rowT P) (hcd : c.gtab = some d)
+theorem gMulHTL_src (hc : BaseCfgOk c) (hC : Law c.C) {d : CombData} {st t r : Nat} {tsT : String}
+    {rowT : List (Nat × Nat)} {P : Point c.C} (hd : HCombLOk c d st t r rowT P) (hcd : c.gtab = some d)
     (hct : c.gtop = some (tsT, rowT))
     (hx8 : roundsKeep8 (c.combCfgGT d st AP none) ((c.combCfgGT d st AP none).topCfg st t tsT) st = true)
     {src : Nat} (hsrc : src < 45) (hsT : src ≠ TMP) (hcw : c.colsH = false := by decide) :
-    GMulSrc c (.seq (c.hPrepT d st t (c.sl src)) (c.gMulGTL d st t tsT)) src := by
+    GMulSrc c (.seq (c.hPrepT d st t (c.sl src) r) (c.gMulGTL d st t tsT)) src := by
   intro s₀ base g s hs F htb hsc hrd hsy hu
   obtain ⟨hTM, hout⟩ := tbl_of_held_mem (gtab_mem_consts hcd) htb hsc hrd hu
   obtain ⟨hTMt, houtT⟩ := tbl_of_held_mem (gtop_mem_consts hct) htb hsc hrd hu
@@ -211,17 +217,18 @@ theorem gMulHTL_src (hc : BaseCfgOk c) (hC : Law c.C) {d : CombData} {st t : Nat
   obtain hsrcWK := sl_lt c (show src < WK by unfold WK; omega_arith) (.inl hsT)
   have hb0 := bitsAt_eq c 0
   obtain hk := wordsVal_lt s.mem base (c.sl src) c.n
-  obtain hXle : 2 ^ hcombNT d st t ≤ 2 ^ (64 * c.n) * 2 ^ 64 := by
+  obtain hXle : 2 ^ hcombNT d st t ≤ 2 ^ (64 * c.n) * 2 ^ 63 := by
     rw [← Nat.pow_add]; exact Nat.pow_le_pow_right (by decide) (by omega_arith)
   obtain hP1 : 2 ^ (64 * (c.n + 1)) = 2 ^ (64 * c.n) * 2 ^ 64 := by rw [← Nat.pow_add, Nat.mul_succ]
-  have hc0d : c.hcombC0T d st t = (2 ^ hcombNT d st t - 1 - c.C.n) / 2 := rfl
-  obtain hsum : wordsVal s.mem base (c.sl src) c.n + c.hcombC0T d st t < 2 ^ (64 * (c.n + 1)) := by
+  have hc0d : c.hcombC0R d st t r = topC0 c.C.n (hcombNT d st t) r := rfl
+  have hfit := hd.fit
+  obtain hsum : wordsVal s.mem base (c.sl src) c.n + c.hcombC0R d st t r < 2 ^ (64 * (c.n + 1)) := by
     rw [hP1, hc0d]; omega_arith
-  show WP isa (.seq (.seq (.block (WinCfg.addConst c.n (c.sl src) c.winK (c.hcombC0T d st t)))
+  show WP isa (.seq (.seq (.block (WinCfg.addConst c.n (c.sl src) c.winK (c.hcombC0R d st t r)))
     (bits c.winK (bitsAt c.n 0) (8 * (c.n + 1)))) (c.gMulGTL d st t tsT).inline) s _
   -- `k + c₀` at `WK`.
   refine WP.seq (WP.seq (WP.mono_syms (addConst_ok hs (n := c.n) (src := c.sl src) (dst := c.sl WK)
-    (c := c.hcombC0T d st t) h0 hsrcle (by omega_arith) (Or.inl hsrcWK) (by omega_arith) hsum)
+    (c := c.hcombC0R d st t r) h0 hsrcle (by omega_arith) (Or.inl hsrcWK) (by omega_arith) hsum)
     fun s₁ ⟨e₁, k₁, O₁⟩ sy₁ => ?_))
   obtain hs₁ := hs.of_keepRegs k₁ (by decide)
   -- Its bits at `bitsAt n 0`.

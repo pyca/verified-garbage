@@ -16,7 +16,7 @@ vg_ecdsa_brainpoolp384r1_sign_k:
 	mov QWORD PTR [rdi+3496], rax
 	movabs rax, -553581835858419952
 	mov QWORD PTR [rdi+3504], rax
-	movabs rax, 4153287245637601643
+	movabs rax, -5070084791217174165
 	mov QWORD PTR [rdi+3512], rax
 	xor eax, eax
 	mov QWORD PTR [rdi+3520], rax

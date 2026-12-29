@@ -36,9 +36,13 @@ def combGFn : String :=
   | some C => s!"vg_{C.curve}_comb_g"
   | none => "vg_comb_g"
 
-/-- `k + c₀` from `src` to `winK`, and its bits (`hPrep`, for `hcombC0T`). -/
-def hPrepT (d : CombData) (s t src : Nat) : Prog isa :=
-  .seq (.block (WinCfg.addConst c.n src c.winK (c.hcombC0T d s t))) (bits c.winK (bitsAt c.n 0) (8 * (c.n + 1)))
+/-- The offset `c₀` moved by `r n`, which gives the same `[k]G`: the last addition of some combs
+meets the same point twice for a scalar with `r = 0`, and for none with another. -/
+def hcombC0R (d : CombData) (s t r : Nat) : Nat := c.hcombC0T d s t + r * c.C.n
+
+/-- `k + c₀` from `src` to `winK`, and its bits (`hPrep`, for `hcombC0R`). -/
+def hPrepT (d : CombData) (s t src : Nat) (r : Nat := 0) : Prog isa :=
+  .seq (.block (WinCfg.addConst c.n src c.winK (c.hcombC0R d s t r))) (bits c.winK (bitsAt c.n 0) (8 * (c.n + 1)))
 
 /-- `gMulGT` with its rounds one loop (`TCombCfg.combHJTL`), so that the code of a comb's entry and
 addition, and of the top comb's, is emitted once. -/
