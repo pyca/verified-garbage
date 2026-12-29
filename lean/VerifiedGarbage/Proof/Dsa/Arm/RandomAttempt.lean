@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 public import VerifiedGarbage.Proof.Dsa.RandomSignTrace
 import VerifiedGarbage.Proof.Framework.Omega
 public import VerifiedGarbage.Proof.Dsa.Arm.RandomScan
@@ -901,7 +902,7 @@ variable {umaal : Bool}
 
 /-- The callee-saved registers and the register arguments, in their slots. -/
 def Saved (s₀ : State) (m : Mem) : Prop :=
-  (∀ i < 9, slot m (rBase s₀) (4 * i) = s₀.gpr (savedRegs.getD i .r0)) ∧
+  (∀ i < 8, slot m (rBase s₀) (4 * i) = s₀.gpr (savedRegs.getD i .r0)) ∧
     slot m (rBase s₀) oOut = s₀.gpr .r0 ∧ slot m (rBase s₀) oOutLen = s₀.gpr .r1 ∧
     slot m (rBase s₀) oUsedPtr = s₀.gpr .r2 ∧ slot m (rBase s₀) oKey = s₀.gpr .r3
 
@@ -1220,6 +1221,7 @@ structure Signer where
     ∃ t s', Exec isa code s t s' ∧ abiPreserved s s' ∧ signArm.post s s'
   constantTime : ConstantTime isa (signArmWith valid).pre signArm.pub code
   stack : armStack code = 0
+  fp : noFp code = true
 
 /-- The signer's validity of the wrapper's key. -/
 def RValid (S : Signer) (s₀ : State) : Prop :=

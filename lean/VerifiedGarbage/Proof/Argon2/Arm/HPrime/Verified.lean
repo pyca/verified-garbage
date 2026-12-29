@@ -1,5 +1,8 @@
 module
 
+import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 public import VerifiedGarbage.Spec.Argon2.Contract
 public import VerifiedGarbage.Proof.Argon2.Contract
 public import VerifiedGarbage.Proof.Framework.Arm.ArgTaint
@@ -686,7 +689,7 @@ theorem setup_ok : WP isa (.block setup) s₀ fun t => Body s₀ t ∧ Out s₀ 
     rw [u₆.mem, u₅.mem, u₄.mem, u₃.mem, u₂.mem, e₁]
   have gl : ∀ p ∈ saveList, s₁.gpr p.1 = s₀.gpr p.1 := fun p hpm => u₁.other _ (by
     simp only [saveList, saved, baseSlot, List.mem_cons, List.not_mem_nil, or_false] at hpm
-    rcases hpm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
+    rcases hpm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
   have hv : (s₆.gpr .r3) = s₀.gpr .r3 := by rw [g₆ _ (by decide) (by decide) (by decide) (by decide) (by decide),
     u₁.other _ (by decide)]
   have mt : t.mem = (Spill.saveMem s₀.mem (P s₀) s₀.gpr saveList).writeW (P s₀ + BitVec.ofNat 64 pfxOff)
@@ -722,6 +725,7 @@ theorem setup_ok : WP isa (.block setup) s₀ fun t => Body s₀ t ∧ Out s₀ 
 
 theorem correct : WP isa Impl.Argon2.Arm.HPrime.code s₀ fun t =>
     (∀ r ∈ preserved, t.gpr r = s₀.gpr r) ∧ t.sp = s₀.sp ∧ hPrimeArm.post s₀ t := by
+  refine WP.of_fp (show noFp Impl.Argon2.Arm.HPrime.code = true by lit_decide) ?_
   have hif := hp.in_fits
   have hs := hp.scr_fits
   unfold Impl.Argon2.Arm.HPrime.code
@@ -741,11 +745,11 @@ theorem correct : WP isa Impl.Argon2.Arm.HPrime.code s₀ fun t =>
       rcases hpm with hpm | rfl
       · exact List.mem_cons_of_mem _ hpm
       · exact List.mem_cons_self)
-  refine Spill.restoreBase_slots_ok (lo := 840) (hi := 876) (by decide) (by decide) (g := s₀.gpr)
+  refine Spill.restoreBase_slots_ok (lo := 840) (hi := 872) (by decide) (by decide) (g := s₀.gpr)
     (by rw [b₃.r4]; omega_using [hs])
     (fun d h₁ h₂ => by rw [b₃.r4, b₃.rd, b₃.wr]; exact VG.Proof.Sha512.Arm.mem_rd (scr_w hp (by omega_using [h₂]))) sv
-    fun t ht ho hm hrd hwr hsp => WP.block_nil ⟨fun r hr => ?_, hsp.trans b₃.sp, ?_⟩
-  · exact Spill.restored_of ht (by decide) r hr
+    fun t ht ho hm hrd hwr hsp => WP.block_nil fun hfp =>
+      ⟨Spill.restored_fp ht hfp (by decide), hsp.trans b₃.sp, ?_⟩
   · show bytesAt t.mem _ _ = _
     rw [hm]; exact h₃
 

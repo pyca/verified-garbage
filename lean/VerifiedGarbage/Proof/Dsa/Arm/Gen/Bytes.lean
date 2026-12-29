@@ -427,7 +427,7 @@ theorem GI.of_scr {t : State} {ws : List Reg} (h : GI G σ V LS s) (r : Rest ws 
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢; rcases hr with rfl | rfl <;> simp)⟩
   · have hb : p.2 + 4 ≤ F := by
       simp only [VG.Impl.Dsa.Arm.Generation.saved, List.mem_cons, List.not_mem_nil, or_false] at hp
-      rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
+      rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
     show fw t.mem G p.2 = _
     rw [frame_readW f hd hb]; exact h.saved p hp
   · have hb : p.1 + 4 ≤ F := by
@@ -463,7 +463,7 @@ theorem GI.of_used {t : State} {ws : List Reg} (h : GI G σ V LS s) (r : Rest ws
     fun o ho => ?_, h.ls, h.frame.trans (f.sub fun r hr => ?_)⟩
   · have hb : p.2 + 4 ≤ 40 ∧ p.2 % 4 = 0 := by
       simp only [VG.Impl.Dsa.Arm.Generation.saved, List.mem_cons, List.not_mem_nil, or_false] at hp
-      rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
+      rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
     show fw t.mem G p.2 = _
     rw [frame_readW' f (word _ (by simp only [F]; omega_using [hb]) hb.2 (by simp only [fUsedOut]; omega_using [hb])
       (by simp only [fUsedOut]; omega_using [hb]))]

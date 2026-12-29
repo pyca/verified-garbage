@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.Arm.SavedFp
 import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 import VerifiedGarbage.Proof.Dsa.Arm.Prime.Stage
 public import VerifiedGarbage.Proof.Framework.Arm.StackRoom
@@ -76,7 +77,7 @@ open VG.Proof.RsaKeyGen.Arm (slot)
 section
 variable {g1 g2 g3 : Geo}
 
-theorem pre_preserved : ∀ r ∈ preserved, r ∈ VG.Impl.Dsa.Arm.Generation.saved.map Prod.fst := by decide
+theorem pre_preserved : ∀ r ∈ preserved, r = .r11 ∨ r ∈ VG.Impl.Dsa.Arm.Generation.saved.map Prod.fst := by decide
 
 theorem outBytes_eq (G : GP) (o : COut) :
     outBytes G o = match (cRes G o).outcome with
@@ -101,13 +102,15 @@ private theorem wordsAt_lost {m m' : Mem} {rs : List Region} (frame : Frame rs m
   exact frame.readW (r := ⟨a, 8 * n⟩) (Offset.contains_base _ (by omega_using [bound]) (by omega_using [bound, fit]))
     hd (by decide)
 
-theorem code_ok (K1 : GeoOk g1 128 20) (K2 : GeoOk g2 256 32) (K3 : GeoOk g3 384 32) {s : State}
+theorem code_ok (K1 : GeoOk g1 128 20) (K2 : GeoOk g2 256 32) (K3 : GeoOk g3 384 32)
+    (hfp : noFp (.seq (.block entry) (.seq (dispatch g1 g2 g3) (.block restore))) = true) {s : State}
     (hs : (Proof.Dsa.parameterSearchAskedContract (abi.withConsts trialConsts) 352).pre s) :
     WP isa (code g1 g2 g3) s fun t => abiPreserved s t ∧ (Proof.Dsa.parameterSearchAskedContract abi 352).post s t := by
   have hpre := cin_of_pre s hs
   have spLo := hpre.spLo
   refine WP.alloc ⟨by decide, by decide, by decide, by decide⟩ (by simp only [F]; omega_using [spLo])
-    (WP.mono ((body_vp (G := mkG s) K1 K2 K3).wp s _ ⟨⟨rfl, hpre, rfl⟩, rfl⟩) fun u hu lm lu hfl => ?_)
+    (WP.mono (WP.and_fp hfp ((body_vp (G := mkG s) K1 K2 K3).wp s _ ⟨⟨rfl, hpre, rfl⟩, rfl⟩))
+      fun u ⟨hf, hu⟩ lm lu hfl => ?_)
   have hfl' : Frame [⟨State.addr s.sp - 352#64, 352⟩] u.mem lm := by
     refine hfl.sub fun r hr => ⟨_, List.mem_singleton_self _, ?_⟩
     obtain rfl := List.mem_singleton.mp hr
@@ -115,7 +118,9 @@ theorem code_ok (K1 : GeoOk g1 128 20) (K2 : GeoOk g2 256 32) (K3 : GeoOk g3 384
     exact Offset.sub_below _ (by simp only [F]; omega_using []) (by simp only [F]; omega_using [])
   dsimp only
   refine ⟨⟨fun r hr => ?_, ?_⟩, ?_⟩
-  · obtain ⟨p, hp, rfl⟩ := List.mem_map.mp (pre_preserved r hr)
+  · rcases pre_preserved r hr with rfl | hr
+    · exact hf.trans (allocated_gpr _ _ (by decide))
+    obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hr
     exact hu.regs p hp
   · show u.sp + BitVec.ofNat 32 F = s.sp
     rw [hu.sp, BitVec.sub_add_cancel]; rfl
@@ -307,9 +312,10 @@ theorem search_satisfiable : ∃ s, (Proof.Dsa.parameterSearchAskedContract (abi
       exact Region.disjoint_of_sep (by decide)
 
 /-- `vg_dsa_parameter_search` over the three geometries meets its contract. -/
-theorem search_verified (K1 : GeoOk g1 128 20) (K2 : GeoOk g2 256 32) (K3 : GeoOk g3 384 32) :
+theorem search_verified (K1 : GeoOk g1 128 20) (K2 : GeoOk g2 256 32) (K3 : GeoOk g3 384 32)
+    (hfp : noFp (.seq (.block entry) (.seq (dispatch g1 g2 g3) (.block restore))) = true) :
     Verified target (code g1 g2 g3) (Proof.Dsa.parameterSearchAskedContract (abi.withConsts trialConsts) 352) :=
-  ⟨fun _ hs => let ⟨t, s', he, hq⟩ := code_ok K1 K2 K3 hs; ⟨t, s', he, hq.1, hq.2⟩, code_ct K1 K2 K3,
+  ⟨fun _ hs => let ⟨t, s', he, hq⟩ := code_ok K1 K2 K3 hfp hs; ⟨t, s', he, hq.1, hq.2⟩, code_ct K1 K2 K3,
     search_satisfiable.imp fun _ h => h.1⟩
 
 end

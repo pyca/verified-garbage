@@ -117,8 +117,7 @@ vg_dsa_sign_random_prevalidated_umaal:
 	str r8, [r12, #16]
 	str r9, [r12, #20]
 	str r10, [r12, #24]
-	str r11, [r12, #28]
-	str lr, [r12, #32]
+	str lr, [r12, #28]
 	mov r10, r12
 	str r0, [r10, #96]
 	str r1, [r10, #100]
@@ -402,8 +401,7 @@ vg_dsa_sign_random_prevalidated_umaal:
 	ldr r7, [r10, #12]
 	ldr r8, [r10, #16]
 	ldr r9, [r10, #20]
-	ldr r11, [r10, #28]
-	ldr lr, [r10, #32]
+	ldr lr, [r10, #28]
 	ldr r10, [r10, #24]
 	add sp, sp, #112
 	sub sp, sp, #144
@@ -459,8 +457,7 @@ vg_dsa_validate_private_key_umaal:
 	str r8, [r12, #144]
 	str r9, [r12, #148]
 	str r10, [r12, #152]
-	str r11, [r12, #156]
-	str lr, [r12, #160]
+	str lr, [r12, #156]
 	str r0, [r12, #64]
 	str r2, [r12, #100]
 	str r3, [r12, #104]
@@ -1073,8 +1070,7 @@ vg_dsa_validate_private_key_umaal:
 	ldr r8, [r12, #144]
 	ldr r9, [r12, #148]
 	ldr r10, [r12, #152]
-	ldr r11, [r12, #156]
-	ldr lr, [r12, #160]
+	ldr lr, [r12, #156]
 	mov r1, #0
 	mov r2, #0
 	mov r3, #0
@@ -1111,8 +1107,7 @@ vg_dsa_derive_key_umaal:
 	str r8, [r12, #144]
 	str r9, [r12, #148]
 	str r10, [r12, #152]
-	str r11, [r12, #156]
-	str lr, [r12, #160]
+	str lr, [r12, #156]
 	str r0, [r12, #96]
 	str r2, [r12, #64]
 	ldr r4, [sp, #0]
@@ -1914,8 +1909,7 @@ vg_dsa_derive_key_umaal:
 	ldr r8, [r12, #144]
 	ldr r9, [r12, #148]
 	ldr r10, [r12, #152]
-	ldr r11, [r12, #156]
-	ldr lr, [r12, #160]
+	ldr lr, [r12, #156]
 	mov r1, #0
 	mov r2, #0
 	mov r3, #0
@@ -1959,8 +1953,7 @@ vg_dsa_generate_key_umaal:
 	str r8, [r12, #16]
 	str r9, [r12, #20]
 	str r10, [r12, #24]
-	str r11, [r12, #28]
-	str lr, [r12, #32]
+	str lr, [r12, #28]
 	mov r10, r12
 	str r0, [r10, #96]
 	str r1, [r10, #100]
@@ -2228,8 +2221,7 @@ vg_dsa_generate_key_umaal:
 	ldr r7, [r10, #12]
 	ldr r8, [r10, #16]
 	ldr r9, [r10, #20]
-	ldr r11, [r10, #28]
-	ldr lr, [r10, #32]
+	ldr lr, [r10, #28]
 	ldr r10, [r10, #24]
 	add sp, sp, #112
 	sub sp, sp, #144
@@ -2285,8 +2277,7 @@ vg_dsa_validate_public_key_umaal:
 	str r8, [r12, #144]
 	str r9, [r12, #148]
 	str r10, [r12, #152]
-	str r11, [r12, #156]
-	str lr, [r12, #160]
+	str lr, [r12, #156]
 	str r0, [r12, #64]
 	str r2, [r12, #100]
 	str r3, [r12, #104]
@@ -2482,8 +2473,7 @@ vg_dsa_validate_public_key_umaal:
 	ldr r8, [r12, #144]
 	ldr r9, [r12, #148]
 	ldr r10, [r12, #152]
-	ldr r11, [r12, #156]
-	ldr lr, [r12, #160]
+	ldr lr, [r12, #156]
 	mov r1, #0
 	mov r2, #0
 	mov r3, #0
@@ -2522,8 +2512,7 @@ vg_dsa_verify_prevalidated_umaal:
 	str r8, [r12, #144]
 	str r9, [r12, #148]
 	str r10, [r12, #152]
-	str r11, [r12, #156]
-	str lr, [r12, #160]
+	str lr, [r12, #156]
 	str r0, [r12, #64]
 	str r2, [r12, #100]
 	str r3, [r12, #104]
@@ -8641,8 +8630,7 @@ vg_dsa_verify_prevalidated_umaal:
 	ldr r8, [r12, #144]
 	ldr r9, [r12, #148]
 	ldr r10, [r12, #152]
-	ldr r11, [r12, #156]
-	ldr lr, [r12, #160]
+	ldr lr, [r12, #156]
 	mov r1, #0
 	mov r2, #0
 	mov r3, #0
@@ -8690,8 +8678,7 @@ vg_dsa_sign_random_prevalidated:
 	str r8, [r12, #16]
 	str r9, [r12, #20]
 	str r10, [r12, #24]
-	str r11, [r12, #28]
-	str lr, [r12, #32]
+	str lr, [r12, #28]
 	mov r10, r12
 	str r0, [r10, #96]
 	str r1, [r10, #100]
@@ -8975,8 +8962,7 @@ vg_dsa_sign_random_prevalidated:
 	ldr r7, [r10, #12]
 	ldr r8, [r10, #16]
 	ldr r9, [r10, #20]
-	ldr r11, [r10, #28]
-	ldr lr, [r10, #32]
+	ldr lr, [r10, #28]
 	ldr r10, [r10, #24]
 	add sp, sp, #112
 	sub sp, sp, #144
@@ -9032,8 +9018,7 @@ vg_dsa_validate_private_key:
 	str r8, [r12, #144]
 	str r9, [r12, #148]
 	str r10, [r12, #152]
-	str r11, [r12, #156]
-	str lr, [r12, #160]
+	str lr, [r12, #156]
 	str r0, [r12, #64]
 	str r2, [r12, #100]
 	str r3, [r12, #104]
@@ -9646,8 +9631,7 @@ vg_dsa_validate_private_key:
 	ldr r8, [r12, #144]
 	ldr r9, [r12, #148]
 	ldr r10, [r12, #152]
-	ldr r11, [r12, #156]
-	ldr lr, [r12, #160]
+	ldr lr, [r12, #156]
 	mov r1, #0
 	mov r2, #0
 	mov r3, #0
@@ -9684,8 +9668,7 @@ vg_dsa_derive_key:
 	str r8, [r12, #144]
 	str r9, [r12, #148]
 	str r10, [r12, #152]
-	str r11, [r12, #156]
-	str lr, [r12, #160]
+	str lr, [r12, #156]
 	str r0, [r12, #96]
 	str r2, [r12, #64]
 	ldr r4, [sp, #0]
@@ -10487,8 +10470,7 @@ vg_dsa_derive_key:
 	ldr r8, [r12, #144]
 	ldr r9, [r12, #148]
 	ldr r10, [r12, #152]
-	ldr r11, [r12, #156]
-	ldr lr, [r12, #160]
+	ldr lr, [r12, #156]
 	mov r1, #0
 	mov r2, #0
 	mov r3, #0
@@ -10532,8 +10514,7 @@ vg_dsa_generate_key:
 	str r8, [r12, #16]
 	str r9, [r12, #20]
 	str r10, [r12, #24]
-	str r11, [r12, #28]
-	str lr, [r12, #32]
+	str lr, [r12, #28]
 	mov r10, r12
 	str r0, [r10, #96]
 	str r1, [r10, #100]
@@ -10801,8 +10782,7 @@ vg_dsa_generate_key:
 	ldr r7, [r10, #12]
 	ldr r8, [r10, #16]
 	ldr r9, [r10, #20]
-	ldr r11, [r10, #28]
-	ldr lr, [r10, #32]
+	ldr lr, [r10, #28]
 	ldr r10, [r10, #24]
 	add sp, sp, #112
 	sub sp, sp, #144
@@ -10858,8 +10838,7 @@ vg_dsa_validate_public_key:
 	str r8, [r12, #144]
 	str r9, [r12, #148]
 	str r10, [r12, #152]
-	str r11, [r12, #156]
-	str lr, [r12, #160]
+	str lr, [r12, #156]
 	str r0, [r12, #64]
 	str r2, [r12, #100]
 	str r3, [r12, #104]
@@ -11055,8 +11034,7 @@ vg_dsa_validate_public_key:
 	ldr r8, [r12, #144]
 	ldr r9, [r12, #148]
 	ldr r10, [r12, #152]
-	ldr r11, [r12, #156]
-	ldr lr, [r12, #160]
+	ldr lr, [r12, #156]
 	mov r1, #0
 	mov r2, #0
 	mov r3, #0
@@ -11095,8 +11073,7 @@ vg_dsa_verify_prevalidated:
 	str r8, [r12, #144]
 	str r9, [r12, #148]
 	str r10, [r12, #152]
-	str r11, [r12, #156]
-	str lr, [r12, #160]
+	str lr, [r12, #156]
 	str r0, [r12, #64]
 	str r2, [r12, #100]
 	str r3, [r12, #104]
@@ -18194,8 +18171,7 @@ vg_dsa_verify_prevalidated:
 	ldr r8, [r12, #144]
 	ldr r9, [r12, #148]
 	ldr r10, [r12, #152]
-	ldr r11, [r12, #156]
-	ldr lr, [r12, #160]
+	ldr lr, [r12, #156]
 	mov r1, #0
 	mov r2, #0
 	mov r3, #0
@@ -18233,8 +18209,7 @@ vg_dsa_parameter_search_umaal:
 	str r8, [r12, #16]
 	str r9, [r12, #20]
 	str r10, [r12, #24]
-	str r11, [r12, #28]
-	str lr, [r12, #32]
+	str lr, [r12, #28]
 	str r0, [r12, #40]
 	str r2, [r12, #44]
 	str r3, [r12, #96]
@@ -21926,8 +21901,7 @@ vg_dsa_parameter_search_umaal:
 	ldr r8, [sp, #16]
 	ldr r9, [sp, #20]
 	ldr r10, [sp, #24]
-	ldr r11, [sp, #28]
-	ldr lr, [sp, #32]
+	ldr lr, [sp, #28]
 	add sp, sp, #128
 	sub sp, sp, #352
 	ldr r12, [sp]
@@ -21985,8 +21959,7 @@ vg_dsa_parameter_search:
 	str r8, [r12, #16]
 	str r9, [r12, #20]
 	str r10, [r12, #24]
-	str r11, [r12, #28]
-	str lr, [r12, #32]
+	str lr, [r12, #28]
 	str r0, [r12, #40]
 	str r2, [r12, #44]
 	str r3, [r12, #96]
@@ -25678,8 +25651,7 @@ vg_dsa_parameter_search:
 	ldr r8, [sp, #16]
 	ldr r9, [sp, #20]
 	ldr r10, [sp, #24]
-	ldr r11, [sp, #28]
-	ldr lr, [sp, #32]
+	ldr lr, [sp, #28]
 	add sp, sp, #128
 	sub sp, sp, #352
 	ldr r12, [sp]

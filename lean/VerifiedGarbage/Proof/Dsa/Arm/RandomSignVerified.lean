@@ -1,5 +1,7 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.Arm.SavedFp
+import VerifiedGarbage.Proof.Framework.Arm.CodeFp
 public import VerifiedGarbage.Impl.Dsa.Arm.Entry
 public import VerifiedGarbage.Impl.Dsa.Arm.PrevalidatedSign
 public import VerifiedGarbage.Impl.Dsa.Arm.RandomSign
@@ -132,12 +134,18 @@ namespace VG.Proof.Dsa.Arm
 open VG VG.Arm VG.Proof.Mont VG.Impl.Dsa.Arm VG.Impl.Dsa.Arm.Random VG.Impl.Dsa.Arm.RandomSign
 open VG.Proof.X25519.Arm (toNat_imm)
 
+/-- The body doesn't write `r11`, as the signer doesn't. -/
+theorem body_fp (S : Signer) (name : String) : noFp (body name S.code) = true := by
+  have := S.fp
+  code_fp
+
 theorem code_ok (S : Signer) (name : String) {s₀ : State} (A : RandomABI s₀) (V : RValid S s₀) :
     WP isa (code name S.code) s₀ fun s' =>
-      ∃ u m un, Finished s₀ u ∧ Frame [⟨State.addr (s₀.sp - BitVec.ofNat 32 frameBytes), frameBytes⟩] u.mem m ∧
+      ∃ u m un, (Finished s₀ u ∧ u.gpr .r11 = s₀.gpr .r11) ∧ Frame [⟨State.addr (s₀.sp - BitVec.ofNat 32 frameBytes), frameBytes⟩] u.mem m ∧
         s' = { freed frameBytes u with mem := m, unknowns := un } :=
   WP.alloc ⟨by decide, by decide, by decide, by decide⟩ (by have := A.stackLow; unfold frameBytes; omega_using [this])
-    (WP.mono (body_ok S name A V) fun u hu m un hfl => ⟨u, m, un, hu, hfl, rfl⟩)
+    (WP.mono (WP.and_fp (body_fp S name) (body_ok S name A V)) fun u hu m un hfl =>
+      ⟨u, m, un, ⟨hu.2, hu.1.trans (allocated_gpr _ _ (by decide))⟩, hfl, rfl⟩)
 
 /-- `vg_dsa_sign_random` meets its contract. -/
 theorem randomSign_correct (S : Signer) (name : String) (s : State)
@@ -145,7 +153,7 @@ theorem randomSign_correct (S : Signer) (name : String) (s : State)
     ∃ t s', Exec isa (code name S.code) s t s' ∧ abiPreserved s s' ∧
       (randomSignCheckedContract Arm.abi 144).post s s' := by
   have A := randomABI_of hpre
-  obtain ⟨t, s', he, u, m, un, hF, hfl, rfl⟩ := code_ok S name A V
+  obtain ⟨t, s', he, u, m, un, ⟨hF, hfp⟩, hfl, rfl⟩ := code_ok S name A V
   have fsub : Region.Sub ⟨State.addr (s.sp - BitVec.ofNat 32 frameBytes), frameBytes⟩ (rStack s) := by
     have := A.stackLow
     rw [FrameStack.addr_sub' (by unfold frameBytes; omega_using [this])]
@@ -157,7 +165,7 @@ theorem randomSign_correct (S : Signer) (name : String) (s : State)
     rw [rBytes_frame hfl (fun r hr => by obtain rfl := List.mem_singleton.mp hr; exact A.stackOut.symm.sub_right fsub)
       (by have := (s.gpr .r1).isLt; omega_using [])]
     exact hF.out
-  refine ⟨t, _, he, ⟨fun r hr => hF.regs r hr, by
+  refine ⟨t, _, he, ⟨regs_fp hF.regs hfp, by
     show u.sp + BitVec.ofNat 32 frameBytes = s.sp
     rw [hF.sp, BitVec.sub_add_cancel]⟩, ?_⟩
   sig_post [randomSignCheckedContract, Spec.Dsa.randomSignSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
@@ -231,6 +239,7 @@ def prevalidatedSigner (umaal : Bool) : Signer where
   valid := Spec.Dsa.validatePrivateKeyBytes
   correct := fun _ hs => let ⟨t, s', e, ha, hp⟩ := prevSign_correct hs; ⟨t, s', e, ha, hp⟩
   constantTime := prevSign_constantTime
+  fp := by cases umaal <;> lit_decide
   stack := by cases umaal <;> decide +kernel
 
 theorem randomPrevalidated_pre {s : State} (h : (Spec.Dsa.randomSignPrevalidatedContract Arm.abi 144).pre s) :

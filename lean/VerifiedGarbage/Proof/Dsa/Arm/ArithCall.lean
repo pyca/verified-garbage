@@ -1585,12 +1585,14 @@ theorem save_ok {s : State} {base : Addr} {size : Nat} (E : Entry s base size) (
 
 /-- The saved registers, from the header. -/
 theorem restore_ok {s t : State} {base : Addr} {size : Nat} (hs : Ws t base size) (hz : 44 ≤ size)
+    (hfp : t.gpr .r11 = s.gpr .r11)
     (hv : ∀ x ∈ slots, t.mem.readW (off base x.2) 32 = s.gpr x.1) :
     WP isa (.block restore) t fun u =>
       (∀ r ∈ preserved, u.gpr r = s.gpr r) ∧ Rest preserved t u ∧ u.mem = t.mem := by
   refine WP.mono (loads_ok slots hs (slots_fit hz) slots_r12 slots_nodup) fun u ⟨L, R, M⟩ =>
-    ⟨fun r hr => ?_, slots_regs ▸ R, M⟩
-  rw [← slots_regs] at hr
+    ⟨fun r hr => ?_, R.mono (by decide), M⟩
+  rcases slots_or r hr with rfl | hr
+  · rw [R.gpr _ (by decide), hfp]
   obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hr
   rw [L x hx, hv x hx]
 
@@ -1654,7 +1656,8 @@ theorem mulBody_ok {s : State} {base : Addr} {size n m : Nat} (E : Entry s base 
   refine WP.seq (WP.mono (Context.call_ok w₂ (by omega_arith) hn hn48 hv₂ hm1 hodd)
     fun s₃ ⟨c₃, _, rr₃, O₃, R₃⟩ => ?_)
   refine WP.seq (WP.mono (ordinaryMul_ok c₃ rr₃) fun s₄ ⟨c₄, V₄, O₄, R₄⟩ => ?_)
-  refine WP.mono (restore_ok c₄.ws (by omega_arith) (saved_keep (saved_keep S₂ O₃ (setup_apart n)) O₄ (stream_apart n)))
+  refine WP.mono (restore_ok c₄.ws (by omega_arith) (by rw [R₄.gpr _ (by decide), R₃.gpr _ (by decide), R₂.gpr _ (by decide)])
+    (saved_keep (saved_keep S₂ O₃ (setup_apart n)) O₄ (stream_apart n)))
     fun t ⟨P, R₅, M₅⟩ => ⟨?_, ?_, P, ?_, ?_, ?_⟩
   · have k₃ : ∀ {d k : Nat}, (∀ r ∈ Context.callRanges n, d + 4 * k ≤ r.1 ∨ r.1 + r.2 ≤ d) → d + 4 * k ≤ 2 ^ 64 →
         val32 s₃.mem base d k = val32 s₂.mem base d k := fun h h' => O₃.val32 h h'
@@ -1753,7 +1756,7 @@ theorem reduceBody_ok {s : State} {base : Addr} {size n m len : Nat} {p : BitVec
   have rw₃ : s₃.rd ++ s₃.wr = s.rd ++ s.wr := by rw [R₃.rd, R₃.wr, R₂.rd, R₂.wr]
   refine WP.seq (WP.mono (reduceStream_ok c₃ hm hfit llt lr ea (fun i hi => by rw [rw₃]; exact hr i hi)
     (by rw [show off base 0 = base from BitVec.add_zero _]; exact hd)) fun s₅ ⟨c₅, V₅, O₅, R₅⟩ => ?_)
-  refine WP.mono (restore_ok c₅.ws (by omega_arith)
+  refine WP.mono (restore_ok c₅.ws (by omega_arith) (by rw [R₅.gpr _ (by decide), R₃.gpr _ (by decide), R₂.gpr _ (by decide)])
     (saved_keep (saved_keep S₂ O₃ (setup_apart n)) O₅ (stream_apart n)))
     fun t ⟨P, R₆, M₆⟩ => ⟨?_, ?_, P, ?_, ?_, ?_⟩
   · rw [M₆, V₅, bytes_apart O₃ hd (by omega_arith) (setup_inside hn) hn48,

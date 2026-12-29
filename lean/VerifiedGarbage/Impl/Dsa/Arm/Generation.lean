@@ -65,9 +65,9 @@ open VG VG.Arm VG.Impl.Bignum.Arm VG.Impl.Rsa.Arm.Keys
 /-- The frame's bytes. -/
 def F : Nat := 128
 
-/-- The callee-saved registers and their offsets. -/
+/-- The callee-saved registers and their offsets; nothing writes `r11`. -/
 def saved : List (Reg × Nat) :=
-  [(.r4, 0), (.r5, 4), (.r6, 8), (.r7, 12), (.r8, 16), (.r9, 20), (.r10, 24), (.r11, 28), (.lr, 32)]
+  [(.r4, 0), (.r5, 4), (.r6, 8), (.r7, 12), (.r8, 16), (.r9, 20), (.r10, 24), (.lr, 28)]
 
 def fOut : Nat := 40
 /-- The pointers to `used` and to `state`. -/

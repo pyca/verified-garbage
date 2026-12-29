@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 public import VerifiedGarbage.Proof.Dsa.Arm.Body
 public import VerifiedGarbage.Proof.Dsa.Arm.SignCT
 public import VerifiedGarbage.Proof.Dsa.Arm.SignCorrect
@@ -200,6 +201,7 @@ theorem prevSign_correct {s : State} (h : prevSignPre s) :
   unfold Spec.Dsa.lengthsValid at v
   obtain hs16 : 128 * (arg s 0).toNat ≤ (arg s 6).toNat * 8 := by unfold Spec.Dsa.scratchWords at hsw; omega_arith
   obtain ⟨wp, wq, qp, q32, q0, p128⟩ := width_of hv
+  refine WP.of_fp (show noFp (PrevalidatedSign.sign umaal) = true by cases umaal <;> lit_decide) ?_
   simp only [PrevalidatedSign.sign, Core.sequence, List.foldr]
   refine WP.seq (WP.mono (signEntry_ok h) fun u I => ?_)
   obtain E₀ := Env.of_installed I (by omega_arith)
@@ -226,7 +228,7 @@ theorem prevSign_correct {s : State} (h : prevSignPre s) :
     obtain none : signRes s = none :=
       VG.Proof.Dsa.signBytes_invalid_shape (by rw [signKey _ _ (by omega_arith)]; exact nv)
     refine finish_ok (E₂.ws.of_rest R₃ (by decide)) (by omega_arith) (E₂.saved_outside O₃ (hr1 ▸ dOS) (by omega_arith))
-      (R₃.sp.trans E₂.sp) fun u A r0 M => ⟨A, ?_, ?_⟩
+      (R₃.sp.trans E₂.sp) fun u A r0 M fp => ⟨A fp, ?_, ?_⟩
     · rw [BitVec.setWidth_append_eq_right, r0, Z₃, none]; rfl
     · rw [M, hr1, B₃, none]; rfl
   · have valid := Classical.not_not.mp (of_decide_eq_false (Z ▸ hf))
@@ -259,7 +261,7 @@ theorem prevSign_correct {s : State} (h : prevSignPre s) :
       (by simp only [Spec.Rsa.bytesAt, List.length_map, List.length_range]; exact hr3)
       (by simp only [Spec.Rsa.bytesAt, List.length_map, List.length_range]) (signKey _ _ (by omega_arith)) rfl
     refine finish_ok (E₂.ws.of_rest Bd₃.rest (by decide)) (by omega_arith) (E₂.saved_body Bd₃ (hr1 ▸ dOS) (by omega_arith))
-      (Bd₃.rest.sp.trans E₂.sp) fun u A r0 M => ⟨A, ?_, ?_⟩
+      (Bd₃.rest.sp.trans E₂.sp) fun u A r0 M fp => ⟨A fp, ?_, ?_⟩
     · rw [BitVec.setWidth_append_eq_right, r0, Z₃, SR]
       split <;> rfl
     · rw [M, hr1, B₃, SR]

@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 public import VerifiedGarbage.Proof.Dsa.Arm.Body
 public import VerifiedGarbage.Proof.Dsa.Arm.PrevalidatedCT
 import VerifiedGarbage.Proof.Dsa.Arm.GenerateTrace
@@ -236,6 +237,7 @@ theorem validatePriv_correct {s : State} (h : validatePrivPre s) :
   have keyLen : (validatePrivKey s).length = 3 * (s.gpr .r2).toNat + 2 * (s.gpr .r3).toNat := by
     simp only [validatePrivKey, Spec.Rsa.bytesAt, List.length_map, List.length_range]; exact hr1
   have spec := VG.Proof.Dsa.validatePrivateKeyBytes_eq hv keyLen (signKey _ _ (by omega_arith))
+  refine WP.of_fp (show noFp (PrevalidatedSign.validate umaal) = true by cases umaal <;> lit_decide) ?_
   simp only [PrevalidatedSign.validate, Core.sequence, List.foldr]
   refine WP.seq (WP.mono (validateEntry_of hsp (by rw [hrd]; simp) hwr hsb hv hsw) fun u I => ?_)
   have E₀ := Env.of_installed I (by omega_arith)
@@ -257,7 +259,7 @@ theorem validatePriv_correct {s : State} (h : validatePrivPre s) :
     have nv := of_decide_eq_true (Z ▸ ht)
     refine wp_mov (op2_imm (by decide)) fun t₃ v₃ => WP.block_nil ?_
     refine finish_ok (E₂.ws.of_upd v₃ (by decide)) (by omega_arith) (fun i hi => by rw [v₃.mem]; exact E₂.saved i hi)
-      (v₃.sp.trans E₂.sp) fun u A r0 _ => ⟨A, ?_⟩
+      (v₃.sp.trans E₂.sp) fun u A r0 _ fp => ⟨A fp, ?_⟩
     have : validatePrivRes s = false := by
       simp only [validatePrivRes, spec]
       exact decide_eq_false fun hc => nv hc.1
@@ -291,7 +293,7 @@ theorem validatePriv_correct {s : State} (h : validatePrivPre s) :
           fun ⟨_, hp, hx, he⟩ => ⟨hp, ⟨hx, hx⟩, he⟩⟩)
     refine WP.mono (result_ok E₃.ws (by omega_arith) _ F) fun t₄ ⟨r0₄, R₄, M₄⟩ => ?_
     refine finish_ok (E₃.ws.of_rest R₄ (by decide)) (by omega_arith) (fun i hi => by rw [M₄]; exact E₃.saved i hi)
-      (R₄.sp.trans E₃.sp) fun u A r0 _ => ⟨A, ?_⟩
+      (R₄.sp.trans E₃.sp) fun u A r0 _ fp => ⟨A fp, ?_⟩
     show (BitVec.setWidth 32 (u.gpr .r1 ++ u.gpr .r0)).toNat = if validatePrivRes s = true then 1 else 0
     exact status_toNat (r0.trans r0₄)
 

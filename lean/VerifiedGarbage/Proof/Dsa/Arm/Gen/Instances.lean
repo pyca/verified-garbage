@@ -408,9 +408,19 @@ def searchPairs : List (Proof.Variants.DsaArithmetic.Arm.Variant × RoundImpl) :
   Proof.Variants.DsaArithmetic.Arm.variants.flatMap fun a =>
     Proof.Variants.MillerRabin.Arm.variants.filterMap fun r => if a.suffix == r.suffix then some (a, r) else none
 
+/-- The search doesn't write `r11`, as the round it is generic over doesn't. -/
+theorem search_fp (umaal : Bool) (v : RoundImpl) :
+    noFp (.seq (.block entry) (.seq (dispatch (geo1 umaal v) (geo2 umaal v) (geo3 umaal v)) (.block restore))) =
+      true := by
+  have := v.fp
+  have := v.mont.callerFp
+  have := v.mont.dblFp
+  have := v.mont.mulFp
+  cases umaal <;> code_fp
+
 /-- `vg_dsa_parameter_search` over the round `v` meets its contract. -/
 theorem search_params (v : RoundImpl) :
     Verified target (code (geo1 umaal v) (geo2 umaal v) (geo3 umaal v)) (Proof.Dsa.parameterSearchAskedContract (abi.withConsts Impl.RsaKeyGen.Arm.Candidate.trialConsts) 352) :=
-  search_verified (geoOk1 umaal v) (geoOk2 umaal v) (geoOk3 umaal v)
+  search_verified (geoOk1 umaal v) (geoOk2 umaal v) (geoOk3 umaal v) (search_fp umaal v)
 
 end VG.Proof.Dsa.Arm.Gen

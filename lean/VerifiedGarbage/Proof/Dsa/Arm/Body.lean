@@ -501,7 +501,7 @@ variable {umaal : Bool}
 theorem slots_fit {size : Nat} (hz : 204 ≤ size) : Pow.Fit size slots := by
   intro x hx
   simp only [slots, List.mem_cons, List.not_mem_nil, or_false] at hx
-  rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact ⟨by decide, by omega_using [hz]⟩
+  rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact ⟨by decide, by omega_using [hz]⟩
 
 theorem slots_words : ∀ r ∈ Pow.words slots, 168 ≤ r.1 ∧ r.1 + r.2 ≤ 204 := by decide
 
@@ -565,12 +565,13 @@ theorem body_ok {s : State} {base : Addr} {size pLen qLen nP nQ P Q G Y : Nat}
   · rw [M, ← U.mem]
     exact (Pow.outs_within O words_scratch).trans (Pow.outs_within Run.mem run_scratch)
   · intro r hr
-    have hr' : r ∈ slots.map (·.1) := hr
+    rcases (by decide : ∀ r ∈ preserved, r = .r11 ∨ r ∈ slots.map (·.1)) r hr with rfl | hr'
+    · rw [R₄.gpr _ (by decide), Run.rest.gpr _ (by decide), R.gpr _ (by decide), U.other _ (by decide)]
     obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hr'
     have H := slots_words _ (List.mem_map_of_mem (f := fun x => (x.2, 4)) hx)
     rw [L x hx, Run.saved x.2 (by omega) (by omega), Saved x hx, U.other _ (by
         simp only [slots, List.mem_cons, List.not_mem_nil, or_false] at hx
-        rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)]
+        rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)]
   · rw [R₄.sp, Run.rest.sp, R.sp, U.sp]
   · rw [R₄.rd, Run.rest.rd, R.rd, U.rd]
   · rw [R₄.wr, Run.rest.wr, R.wr, U.wr]

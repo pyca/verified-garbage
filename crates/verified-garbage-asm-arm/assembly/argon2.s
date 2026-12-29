@@ -3742,7 +3742,6 @@ vg_argon2:
 	ldr r8, [sp, #20]
 	ldr r9, [sp, #24]
 	ldr r10, [sp, #28]
-	ldr r11, [sp, #32]
 	ldr lr, [sp, #36]
 	ldr r3, [sp], #40
 	ldr r0, [sp], #16

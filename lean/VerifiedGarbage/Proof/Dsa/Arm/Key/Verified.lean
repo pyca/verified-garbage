@@ -1,5 +1,7 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.Arm.SavedFp
+import VerifiedGarbage.Proof.Framework.Arm.CodeFp
 public import VerifiedGarbage.Proof.Dsa.Arm.Key.Frame
 public import VerifiedGarbage.Impl.Dsa.Arm.GenerateKey
 public import VerifiedGarbage.Proof.Framework.Arm.Contract
@@ -869,7 +871,7 @@ theorem finPrefix_ok {s₀ t : State} (h : RReady s₀ t) (sv : Saved s₀ t.mem
 theorem finalBlock_ct : RelCT isa (Two ReadyAt) (.block (clearNonce ++ finalList)) fun _ _ => True := by
   show RelCT isa _ (.block ((clearNonce ++ [ld .r4 oUsedPtr]) ++
     [ld .r0 oUsed, .str .r0 .r4 0, .mov .r0 (.imm 0), .str .r0 .r4 4, ld .r0 oStatus,
-      ld .r4 0, ld .r5 4, ld .r6 8, ld .r7 12, ld .r8 16, ld .r9 20, ld .r11 28, ld .lr 32, ld .r10 24])) _
+      ld .r4 0, ld .r5 4, ld .r6 8, ld .r7 12, ld .r8 16, ld .r9 20, ld .lr 28, ld .r10 24])) _
   apply RelCT.block_append
   refine RelCT.seq (two_piece (Ψ := fun p => At (fun s₀ t => RReady s₀ t ∧ t.gpr .r4 = s₀.gpr .r2) p.1)
     [.r10] (pins_at (P := fun _ s₀ t => RReady s₀ t ∧ Saved s₀ t.mem) Prod.fst fun _ _ _ h => h.1)
@@ -1572,12 +1574,20 @@ theorem rResult_used_le {s₀ : State} (A : KeyABI s₀) : (rResult s₀).used �
       simpa [spl] using this
   · exact Nat.zero_le _
 
+/-- The body doesn't write `r11`. -/
+theorem body_fp (check derive : String) :
+    noFp (body check derive (Generate.checkParameters umaal) (Generate.deriveChecked umaal)) = true := by
+  have : noFp (Generate.checkParameters umaal) = true := by cases umaal <;> lit_decide
+  have : noFp (Generate.deriveChecked umaal) = true := by cases umaal <;> lit_decide
+  code_fp
+
 theorem code_ok (check derive : String) {s₀ : State} (A : KeyABI s₀) :
     WP isa (code check derive (Generate.checkParameters umaal) (Generate.deriveChecked umaal)) s₀ fun s' =>
-      ∃ u m un, Finished s₀ u ∧ Frame [⟨State.addr (s₀.sp - BitVec.ofNat 32 frameBytes), frameBytes⟩] u.mem m ∧
+      ∃ u m un, (Finished s₀ u ∧ u.gpr .r11 = s₀.gpr .r11) ∧ Frame [⟨State.addr (s₀.sp - BitVec.ofNat 32 frameBytes), frameBytes⟩] u.mem m ∧
         s' = { freed frameBytes u with mem := m, unknowns := un } :=
   WP.alloc ⟨by decide, by decide, by decide, by decide⟩ (by have := A.stackLow; unfold frameBytes; omega_using [this])
-    (WP.mono (body_ok check derive A) fun u hu m un hfl => ⟨u, m, un, hu, hfl, rfl⟩)
+    (WP.mono (WP.and_fp (body_fp check derive) (body_ok check derive A))
+      fun u hu m un hfl => ⟨u, m, un, ⟨hu.2, hu.1.trans (allocated_gpr _ _ (by decide))⟩, hfl, rfl⟩)
 
 /-- `vg_dsa_generate_key` meets its contract. -/
 theorem generateKey_correct (check derive : String) (s : State)
@@ -1585,7 +1595,7 @@ theorem generateKey_correct (check derive : String) (s : State)
     ∃ t s', Exec isa (code check derive (Generate.checkParameters umaal) (Generate.deriveChecked umaal)) s t s' ∧
       abiPreserved s s' ∧ (Spec.Dsa.generateKeyContract Arm.abi 144).post s s' := by
   have A := keyABI_of hpre
-  obtain ⟨t, s', he, u, m, un, hF, hfl, rfl⟩ := code_ok check derive A
+  obtain ⟨t, s', he, u, m, un, ⟨hF, hfp⟩, hfl, rfl⟩ := code_ok check derive A
   have fsub : Region.Sub ⟨State.addr (s.sp - BitVec.ofNat 32 frameBytes), frameBytes⟩ (rStack s) := by
     have := A.stackLow
     rw [FrameStack.addr_sub' (by unfold frameBytes; omega_using [this])]
@@ -1597,7 +1607,7 @@ theorem generateKey_correct (check derive : String) (s : State)
     rw [rBytes_frame hfl (fun r hr => by obtain rfl := List.mem_singleton.mp hr; exact A.stackOut.symm.sub_right fsub)
       (by have := (s.gpr .r1).isLt; omega_using [])]
     exact hF.out
-  refine ⟨t, _, he, ⟨fun r hr => hF.regs r hr, by
+  refine ⟨t, _, he, ⟨regs_fp hF.regs hfp, by
     show u.sp + BitVec.ofNat 32 frameBytes = s.sp
     rw [hF.sp, BitVec.sub_add_cancel]⟩, ?_⟩
   sig_post [Spec.Dsa.generateKeyContract, Spec.Dsa.generateKeySig, Arm.abi, Arm.argRegs, Arm.reduceClassify,

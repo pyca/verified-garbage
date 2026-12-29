@@ -1,5 +1,8 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.Arm.KeepFp
+import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.Framework.Lit
 public import VerifiedGarbage.Proof.Dsa.Arm.GenerateCheck
 public import VerifiedGarbage.Proof.Dsa.Arm.RandomScan
 import VerifiedGarbage.Proof.Dsa.Arm.SignCorrect
@@ -553,7 +556,8 @@ abbrev deriveXv (s : State) : Nat := Spec.Dsa.decodeBE (Spec.Rsa.bytesAt s.mem (
 /-- A derivation whose computation makes the checks `C`, which for the
 domain at hand are the derivation's. -/
 theorem deriveWith_correct {compute : Nat → Nat → Prog isa} {C : Nat → Nat → Nat → Nat → Prop}
-    [∀ P Q G X, Decidable (C P Q G X)] (hc : ComputeOk compute C) {s : State} (h : derivePre s)
+    [∀ P Q G X, Decidable (C P Q G X)] (hc : ComputeOk compute C)
+    (hfp : noFp (Generate.deriveWith compute) = true) {s : State} (h : derivePre s)
     (hC : shapeValid (deriveP s) (deriveQ s) →
       (C (deriveP s) (deriveQ s) (deriveG s) (deriveXv s) ↔ deriveChecks (deriveP s) (deriveQ s) (deriveG s) (deriveXv s))) :
     WP isa (Generate.deriveWith compute) s fun t => abiPreserved s t ∧ deriveArm.post s t := by
@@ -562,6 +566,7 @@ theorem deriveWith_correct {compute : Nat → Nat → Prog isa} {C : Nat → Nat
   unfold Spec.Dsa.lengthsValid at v
   obtain hs16 : 128 * (arg s 0).toNat ≤ (arg s 4).toNat * 8 := by unfold Spec.Dsa.scratchWords at hsw; omega_arith
   obtain ⟨wp, wq, qp, q32, q0, p128⟩ := width_of hv
+  refine WP.of_fp hfp ?_
   simp only [Generate.deriveWith, Core.sequence, List.foldr]
   refine WP.seq (WP.mono (deriveEntry_ok h) fun u I => ?_)
   obtain E₀ := Env.of_installed I (by omega_arith)
@@ -609,7 +614,7 @@ theorem deriveWith_correct {compute : Nat → Nat → Prog isa} {C : Nat → Nat
     rw [po] at B₃ O₃
     obtain none : deriveRes s = none := by rw [SR]; exact ite_eq_right fun h => nv h.1
     refine finish_ok (E₂.ws.of_rest R₃ (by decide)) (by omega_arith) (E₂.saved_outside O₃ dOS' (by omega_arith))
-      (R₃.sp.trans E₂.sp) fun u A r0 Mu => ⟨A, ?_, ?_⟩
+      (R₃.sp.trans E₂.sp) fun u A r0 Mu fp => ⟨A fp, ?_, ?_⟩
     · rw [BitVec.setWidth_append_eq_right, r0, Z₃, none]; rfl
     · rw [Mu, hr1, B₃, none]; rfl
   · have valid : shapeValid _ _ := Classical.not_not.mp (of_decide_eq_false (Z ▸ hf))
@@ -652,7 +657,7 @@ theorem deriveWith_correct {compute : Nat → Nat → Prog isa} {C : Nat → Nat
     rw [po₃] at B₄ O₄
     rw [Y₃] at B₄
     refine finish_ok (E₃.ws.of_rest R₄ (by decide)) (by omega_arith) (E₃.saved_outside O₄ dOS' (by omega_arith))
-      (R₄.sp.trans E₃.sp) fun u A r0 Mu => ⟨A, ?_, ?_⟩
+      (R₄.sp.trans E₃.sp) fun u A r0 Mu fp => ⟨A fp, ?_, ?_⟩
     · rw [status_toNat (r0.trans r0₄), SR]
       split_ifs with hc₁ hc₂ hc₂
       · rfl
@@ -668,7 +673,8 @@ theorem deriveWith_correct {compute : Nat → Nat → Prog isa} {C : Nat → Nat
 
 theorem derive_correct {s : State} (h : derivePre s) :
     WP isa (Generate.deriveKey umaal) s fun t => abiPreserved s t ∧ deriveArm.post s t :=
-  deriveWith_correct deriveCompute_computeOk h fun _ => Iff.rfl
+  deriveWith_correct deriveCompute_computeOk
+    (show noFp (Generate.deriveKey umaal) = true by cases umaal <;> lit_decide) h fun _ => Iff.rfl
 
 /-- A checked domain passes the domain's checks. -/
 theorem deriveDomain_checked {s : State} (h : deriveCheckedArm.pre s) :
@@ -686,7 +692,8 @@ theorem deriveDomain_checked {s : State} (h : deriveCheckedArm.pre s) :
 which its precondition makes. -/
 theorem deriveChecked_correct {s : State} (h : deriveCheckedArm.pre s) :
     WP isa (Generate.deriveChecked umaal) s fun t => abiPreserved s t ∧ deriveCheckedArm.post s t :=
-  deriveWith_correct keyCompute_computeOk h.1 fun _ =>
+  deriveWith_correct keyCompute_computeOk
+    (show noFp (Generate.deriveChecked umaal) = true by cases umaal <;> lit_decide) h.1 fun _ =>
     ⟨fun k => ⟨deriveDomain_checked h, k⟩, fun k => k.2⟩
 
 end VG.Proof.Dsa.Arm

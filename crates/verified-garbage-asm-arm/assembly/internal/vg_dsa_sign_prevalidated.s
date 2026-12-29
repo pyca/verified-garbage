@@ -13,8 +13,7 @@ vg_dsa_sign_prevalidated:
 	str r8, [r12, #144]
 	str r9, [r12, #148]
 	str r10, [r12, #152]
-	str r11, [r12, #156]
-	str lr, [r12, #160]
+	str lr, [r12, #156]
 	str r0, [r12, #96]
 	str r2, [r12, #64]
 	ldr r4, [sp, #0]
@@ -3534,7 +3533,6 @@ vg_dsa_sign_prevalidated:
 	ldr r8, [r12, #144]
 	ldr r9, [r12, #148]
 	ldr r10, [r12, #152]
-	ldr r11, [r12, #156]
-	ldr lr, [r12, #160]
+	ldr lr, [r12, #156]
 	bx lr
 	.p2align 6

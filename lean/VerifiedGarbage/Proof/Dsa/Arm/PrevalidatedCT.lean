@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 public import VerifiedGarbage.Proof.Dsa.Arm.Body
 import VerifiedGarbage.Proof.Dsa.Arm.GenerateTrace
 public import VerifiedGarbage.Proof.Dsa.Arm.GenerateCheck
@@ -161,6 +162,7 @@ theorem validate_correct {s : State} (h : validatePre s) :
   have hs16 : 128 * (s.gpr .r2).toNat ≤ (arg s 1).toNat * 8 := by unfold Spec.Dsa.scratchWords at hsw; omega_arith
   obtain ⟨wp, wq, qp, q32, q0, p128⟩ := width_of hv
   have spec := validateRes_eq h
+  refine WP.of_fp (show noFp (Prevalidated.validate umaal) = true by cases umaal <;> lit_decide) ?_
   simp only [Prevalidated.validate, Core.sequence, List.foldr]
   refine WP.seq (WP.mono (checkEntry_of hsp (by rw [hrd]; simp) hwr hsb hv hsw) fun u I => ?_)
   have E₀ := Env.of_installed I (by omega_arith)
@@ -182,7 +184,7 @@ theorem validate_correct {s : State} (h : validatePre s) :
     have nv := of_decide_eq_true (Z ▸ ht)
     refine wp_mov (op2_imm (by decide)) fun t₃ v₃ => WP.block_nil ?_
     refine finish_ok (E₂.ws.of_upd v₃ (by decide)) (by omega_arith) (fun i hi => by rw [v₃.mem]; exact E₂.saved i hi)
-      (v₃.sp.trans E₂.sp) fun u A r0 _ => ⟨A, ?_⟩
+      (v₃.sp.trans E₂.sp) fun u A r0 _ fp => ⟨A fp, ?_⟩
     have : validateRes s = false := by
       rw [spec]
       exact decide_eq_false fun hc => nv hc.1
@@ -204,7 +206,7 @@ theorem validate_correct {s : State} (h : validatePre s) :
     rw [hm, BitVec.allOnes_and] at F₃
     refine WP.mono (result_ok E₃.ws (by omega_arith) _ F₃) fun t₄ ⟨r0₄, R₄, M₄⟩ => ?_
     refine finish_ok (E₃.ws.of_rest R₄ (by decide)) (by omega_arith) (fun i hi => by rw [M₄]; exact E₃.saved i hi)
-      (R₄.sp.trans E₃.sp) fun u A r0 _ => ⟨A, ?_⟩
+      (R₄.sp.trans E₃.sp) fun u A r0 _ fp => ⟨A fp, ?_⟩
     show (BitVec.setWidth 32 (u.gpr .r1 ++ u.gpr .r0)).toNat = if validateRes s = true then 1 else 0
     rw [status_toNat (r0.trans r0₄), spec]
     simp only [decide_eq_true_eq, valid, true_and]
@@ -278,6 +280,7 @@ theorem prevalidated_correct {s : State} (h : prevPre s) :
   have keyLen : (Spec.Rsa.bytesAt s.mem (State.addr (s.gpr .r0)) (s.gpr .r1).toNat).length =
       3 * (s.gpr .r2).toNat + (s.gpr .r3).toNat := by
     simp only [Spec.Rsa.bytesAt, List.length_map, List.length_range]; exact hr1
+  refine WP.of_fp (show noFp (Prevalidated.verify umaal) = true by cases umaal <;> lit_decide) ?_
   simp only [Prevalidated.verify, Core.sequence, List.foldr]
   refine WP.seq (WP.mono (verifyEntry_ok h) fun u I => ?_)
   have E₀ := Env.of_installed I (by omega_arith)
@@ -302,7 +305,7 @@ theorem prevalidated_correct {s : State} (h : prevPre s) :
     simp only [Entry.failure, Bool.false_eq_true, ↓reduceIte]
     refine wp_mov (op2_imm (by decide)) fun t₃ v₃ => WP.block_nil ?_
     refine finish_ok (E₂.ws.of_upd v₃ (by decide)) (by omega_arith) (fun i hi => by rw [v₃.mem]; exact E₂.saved i hi)
-      (v₃.sp.trans E₂.sp) fun u A r0 M => ⟨A, ?_⟩
+      (v₃.sp.trans E₂.sp) fun u A r0 M fp => ⟨A fp, ?_⟩
     show (BitVec.setWidth 32 (u.gpr .r1 ++ u.gpr .r0)).toNat = _
     rw [BitVec.setWidth_append_eq_right, r0, v₃.gpr, rej]
     rfl
@@ -332,7 +335,7 @@ theorem prevalidated_correct {s : State} (h : prevPre s) :
     have e := verifyBytes_eq s.mem (State.addr (arg s 0))
         (Spec.Rsa.bytesAt s.mem (State.addr (arg s 2)) (arg s 3).toNat) hv valid keyLen (verifyKey _ _ (by omega_arith))
     rw [← hs1] at e
-    refine finish_ok E₃.ws (by omega_arith) E₃.saved E₃.sp fun u A r0 M => ⟨A, ?_⟩
+    refine finish_ok E₃.ws (by omega_arith) E₃.saved E₃.sp fun u A r0 M fp => ⟨A fp, ?_⟩
     show (BitVec.setWidth 32 (u.gpr .r1 ++ u.gpr .r0)).toNat = _
     rw [BitVec.setWidth_append_eq_right, r0, Z₃, show verifyRes s = _ from e]
     split <;> simp_all

@@ -1003,14 +1003,14 @@ structure Finished (s₀ u : State) : Prop where
   wr : u.wr = ⟨rBase s₀, frameBytes⟩ :: s₀.wr
   frame : Frame (rWrites s₀) s₀.mem u.mem
   r0 : u.gpr .r0 = BitVec.ofNat 32 (rResult s₀).status
-  regs : ∀ r ∈ preserved, u.gpr r = s₀.gpr r
+  regs : ∀ r ∈ preserved, r ≠ .r11 → u.gpr r = s₀.gpr r
   out : Spec.Rsa.bytesAt u.mem (State.addr (s₀.gpr .r0)) (s₀.gpr .r1).toNat =
     (rResult s₀).key.getD (List.replicate (s₀.gpr .r1).toNat 0)
   usedLo : slot u.mem (State.addr (s₀.gpr .r2)) 0 = BitVec.ofNat 32 (rResult s₀).used
   usedHi : slot u.mem (State.addr (s₀.gpr .r2)) 4 = 0
 
 theorem restore_eq : ((savedRegs.zipIdx.filter (·.1 != .r10)).map (fun (r, i) => ld r (4 * i)) : List Instr) =
-    [ld .r4 0, ld .r5 4, ld .r6 8, ld .r7 12, ld .r8 16, ld .r9 20, ld .r11 28, ld .lr 32] := rfl
+    [ld .r4 0, ld .r5 4, ld .r6 8, ld .r7 12, ld .r8 16, ld .r9 20, ld .lr 28] := rfl
 
 theorem clearMem_frame (s₀ : State) (m : Mem) : ∀ k, k ≤ 8 → Frame [rStack s₀] m (clearMem m (rBase s₀) k)
   | 0, _ => Frame.refl _ _
@@ -1020,14 +1020,14 @@ theorem clearMem_frame (s₀ : State) (m : Mem) : ∀ k, k ≤ 8 → Frame [rSta
 /-- The last block: clear the nonce, publish the consumption, restore the registers. -/
 abbrev finalList : List Instr :=
   [ld .r4 oUsedPtr, ld .r0 oUsed, .str .r0 .r4 0, .mov .r0 (.imm 0), .str .r0 .r4 4, ld .r0 oStatus,
-    ld .r4 0, ld .r5 4, ld .r6 8, ld .r7 12, ld .r8 16, ld .r9 20, ld .r11 28, ld .lr 32, ld .r10 24]
+    ld .r4 0, ld .r5 4, ld .r6 8, ld .r7 12, ld .r8 16, ld .r9 20, ld .lr 28, ld .r10 24]
 
 theorem finalBlock_ok {s₀ t : State} (A : KeyABI s₀) (h : RReady s₀ t) (sv : Saved s₀ t.mem)
     {used st : BitVec 32} (hu : slot t.mem (rBase s₀) oUsed = used)
     (hs : slot t.mem (rBase s₀) oStatus = st) :
     WP isa (.block (clearNonce ++ finalList)) t fun u =>
       u.sp = t.sp ∧ u.rd = t.rd ∧ u.wr = t.wr ∧ Frame [rStack s₀, rUsed s₀] t.mem u.mem ∧ u.gpr .r0 = st ∧
-      (∀ r ∈ preserved, u.gpr r = s₀.gpr r) ∧ slot u.mem (State.addr (s₀.gpr .r2)) 0 = used ∧
+      (∀ r ∈ preserved, r ≠ .r11 → u.gpr r = s₀.gpr r) ∧ slot u.mem (State.addr (s₀.gpr .r2)) 0 = used ∧
       slot u.mem (State.addr (s₀.gpr .r2)) 4 = 0 := by
   have hub := A.usedBound
   refine clearNonce_ok h fun t₁ h₁ m₁ k₁ _ => ?_
@@ -1073,47 +1073,44 @@ theorem finalBlock_ok {s₀ t : State} (A : KeyABI s₀) (h : RReady s₀ t) (sv
     wp_ld ((((h₇.upd u₈).upd u₉).upd u₁₀).upd u₁₁) (by decide) fun t₁₂ u₁₂ =>
     wp_ld (((((h₇.upd u₈).upd u₉).upd u₁₀).upd u₁₁).upd u₁₂) (by decide) fun t₁₃ u₁₃ =>
     wp_ld ((((((h₇.upd u₈).upd u₉).upd u₁₀).upd u₁₁).upd u₁₂).upd u₁₃) (by decide) fun t₁₄ u₁₄ =>
-    wp_ld (((((((h₇.upd u₈).upd u₉).upd u₁₀).upd u₁₁).upd u₁₂).upd u₁₃).upd u₁₄) (by decide) fun t₁₅ u₁₅ =>
-    wp_ld ((((((((h₇.upd u₈).upd u₉).upd u₁₀).upd u₁₁).upd u₁₂).upd u₁₃).upd u₁₄).upd u₁₅) (by decide)
-      fun t₁₆ u₁₆ => WP.block_nil ?_
-  obtain mm : t₁₆.mem = t₆.mem := by
-    rw [u₁₆.mem, u₁₅.mem, u₁₄.mem, u₁₃.mem, u₁₂.mem, u₁₁.mem, u₁₀.mem, u₉.mem, u₈.mem, u₇.mem]
-  obtain R : Rest [.r0, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .lr] t₆ t₁₆ :=
+    wp_ld (((((((h₇.upd u₈).upd u₉).upd u₁₀).upd u₁₁).upd u₁₂).upd u₁₃).upd u₁₄) (by decide) fun t₁₅ u₁₅ => WP.block_nil ?_
+  obtain mm : t₁₅.mem = t₆.mem := by
+    rw [u₁₅.mem, u₁₄.mem, u₁₃.mem, u₁₂.mem, u₁₁.mem, u₁₀.mem, u₉.mem, u₈.mem, u₇.mem]
+  obtain R : Rest [.r0, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .lr] t₆ t₁₅ :=
     (u₇.rest (by decide)).trans ((u₈.rest (by decide)).trans ((u₉.rest (by decide)).trans ((u₁₀.rest (by decide)).trans
       ((u₁₁.rest (by decide)).trans ((u₁₂.rest (by decide)).trans ((u₁₃.rest (by decide)).trans
-      ((u₁₄.rest (by decide)).trans ((u₁₅.rest (by decide)).trans (u₁₆.rest (by decide))))))))))
+      ((u₁₄.rest (by decide)).trans (u₁₅.rest (by decide)))))))))
   obtain R₆ : Rest [.r0, .r2, .r4] t t₆ := ((k₁.mono (by decide)).trans ((u₂.rest (by decide)).trans
     (u₃.rest (by decide)))).trans ((m₄.rest _).trans ((u₅.rest (by decide)).trans (m₆.rest _)))
-  obtain hm : ∀ t' : State, t'.mem = t₆.mem → ∀ i < 9, slot t'.mem (rBase s₀) (4 * i) =
+  obtain hm : ∀ t' : State, t'.mem = t₆.mem → ∀ i < 8, slot t'.mem (rBase s₀) (4 * i) =
       s₀.gpr (savedRegs.getD i .r0) := fun t' e i hi => by rw [e]; exact sr i hi
-  refine ⟨by rw [R.sp, R₆.sp], by rw [R.rd, R₆.rd], by rw [R.wr, R₆.wr], ?_, ?_, fun r hr => ?_, ?_, ?_⟩
+  refine ⟨by rw [R.sp, R₆.sp], by rw [R.rd, R₆.rd], by rw [R.wr, R₆.wr], ?_, ?_, fun r hr h11 => ?_, ?_, ?_⟩
   · rw [mm]; exact (fr₁.mono (by simp)).trans ((show Frame [rUsed s₀] t₁.mem t₆.mem by rw [← m₃]; exact fu).mono
       (by simp))
-  · rw [u₁₆.other _ (by decide), u₁₅.other _ (by decide), u₁₄.other _ (by decide), u₁₃.other _ (by decide),
+  · rw [u₁₅.other _ (by decide), u₁₄.other _ (by decide), u₁₃.other _ (by decide),
       u₁₂.other _ (by decide), u₁₁.other _ (by decide), u₁₀.other _ (by decide), u₉.other _ (by decide),
       u₈.other _ (by decide), u₇.gpr, hst₆]
   · simp only [preserved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · simp only [u₁₆.get, u₁₅.get, u₁₄.get, u₁₃.get, u₁₂.get, u₁₁.get, u₁₀.get, u₉.get, reduceCtorEq, ↓reduceIte,
+    · simp only [u₁₅.get, u₁₄.get, u₁₃.get, u₁₂.get, u₁₁.get, u₁₀.get, u₉.get, reduceCtorEq, ↓reduceIte,
         u₈.gpr, u₇.mem]
       exact hm t₆ rfl 0 (by decide)
-    · simp only [u₁₆.get, u₁₅.get, u₁₄.get, u₁₃.get, u₁₂.get, u₁₁.get, u₁₀.get, reduceCtorEq, ↓reduceIte, u₉.gpr]
+    · simp only [u₁₅.get, u₁₄.get, u₁₃.get, u₁₂.get, u₁₁.get, u₁₀.get, reduceCtorEq, ↓reduceIte, u₉.gpr]
       exact hm t₈ (by rw [u₈.mem, u₇.mem]) 1 (by decide)
-    · simp only [u₁₆.get, u₁₅.get, u₁₄.get, u₁₃.get, u₁₂.get, u₁₁.get, reduceCtorEq, ↓reduceIte, u₁₀.gpr]
+    · simp only [u₁₅.get, u₁₄.get, u₁₃.get, u₁₂.get, u₁₁.get, reduceCtorEq, ↓reduceIte, u₁₀.gpr]
       exact hm t₉ (by rw [u₉.mem, u₈.mem, u₇.mem]) 2 (by decide)
-    · simp only [u₁₆.get, u₁₅.get, u₁₄.get, u₁₃.get, u₁₂.get, reduceCtorEq, ↓reduceIte, u₁₁.gpr]
+    · simp only [u₁₅.get, u₁₄.get, u₁₃.get, u₁₂.get, reduceCtorEq, ↓reduceIte, u₁₁.gpr]
       exact hm t₁₀ (by rw [u₁₀.mem, u₉.mem, u₈.mem, u₇.mem]) 3 (by decide)
-    · simp only [u₁₆.get, u₁₅.get, u₁₄.get, u₁₃.get, reduceCtorEq, ↓reduceIte, u₁₂.gpr]
+    · simp only [u₁₅.get, u₁₄.get, u₁₃.get, reduceCtorEq, ↓reduceIte, u₁₂.gpr]
       exact hm t₁₁ (by rw [u₁₁.mem, u₁₀.mem, u₉.mem, u₈.mem, u₇.mem]) 4 (by decide)
-    · simp only [u₁₆.get, u₁₅.get, u₁₄.get, reduceCtorEq, ↓reduceIte, u₁₃.gpr]
+    · simp only [u₁₅.get, u₁₄.get, reduceCtorEq, ↓reduceIte, u₁₃.gpr]
       exact hm t₁₂ (by rw [u₁₂.mem, u₁₁.mem, u₁₀.mem, u₉.mem, u₈.mem, u₇.mem]) 5 (by decide)
-    · rw [u₁₆.gpr]
-      exact hm t₁₅ (by rw [u₁₅.mem, u₁₄.mem, u₁₃.mem, u₁₂.mem, u₁₁.mem, u₁₀.mem, u₉.mem, u₈.mem, u₇.mem]) 6
+    · rw [u₁₅.gpr]
+      exact hm t₁₄ (by rw [u₁₄.mem, u₁₃.mem, u₁₂.mem, u₁₁.mem, u₁₀.mem, u₉.mem, u₈.mem, u₇.mem]) 6
         (by decide)
-    · simp only [u₁₆.get, u₁₅.get, reduceCtorEq, ↓reduceIte, u₁₄.gpr]
+    · exact absurd rfl h11
+    · simp only [u₁₅.get, reduceCtorEq, ↓reduceIte, u₁₄.gpr]
       exact hm t₁₃ (by rw [u₁₃.mem, u₁₂.mem, u₁₁.mem, u₁₀.mem, u₉.mem, u₈.mem, u₇.mem]) 7 (by decide)
-    · simp only [u₁₆.get, reduceCtorEq, ↓reduceIte, u₁₅.gpr]
-      exact hm t₁₄ (by rw [u₁₄.mem, u₁₃.mem, u₁₂.mem, u₁₁.mem, u₁₀.mem, u₉.mem, u₈.mem, u₇.mem]) 8 (by decide)
   · rw [mm, mem₆, slot_write_ne _ _ _ (by decide) (by decide) (by decide), slot_write_self]
   · rw [mm, mem₆, slot_write_self]
 
@@ -1306,7 +1303,7 @@ theorem wp_strP {s₀ t : State} (A : KeyABI s₀) (P : PreR s₀ t) {r : Reg} {
           simp only [List.mem_singleton] at hx; subst hx; simp [rWrites])⟩ m.mem m.gpr
 
 theorem entry_eq : GenerateKey.entry = [.addSp .r12 0, .str .r4 .r12 0, .str .r5 .r12 4, .str .r6 .r12 8, .str .r7 .r12 12,
-    .str .r8 .r12 16, .str .r9 .r12 20, .str .r10 .r12 24, .str .r11 .r12 28, .str .lr .r12 32,
+    .str .r8 .r12 16, .str .r9 .r12 20, .str .r10 .r12 24, .str .lr .r12 28,
     .mov .r10 (.reg .r12), st .r0 oOut, st .r1 oOutLen, st .r2 oUsedPtr, st .r3 oKey,
     .mov .r0 (.imm 0), st .r0 oUsed, st .r0 oStatus] := rfl
 
@@ -1329,26 +1326,26 @@ theorem entry_ok {s₀ : State} (A : KeyABI s₀) :
     wp_strP A P₂ (by decide) fun t₃ P₃ m₃ g₃ => wp_strP A P₃ (by decide) fun t₄ P₄ m₄ g₄ =>
     wp_strP A P₄ (by decide) fun t₅ P₅ m₅ g₅ => wp_strP A P₅ (by decide) fun t₆ P₆ m₆ g₆ =>
     wp_strP A P₆ (by decide) fun t₇ P₇ m₇ g₇ => wp_strP A P₇ (by decide) fun t₈ P₈ m₈ g₈ =>
-    wp_strP A P₈ (by decide) fun t₉ P₉ m₉ g₉ => wp_mov (op2_reg _ _) fun t₁₀ u₁₀ => ?_
-  obtain gg : ∀ r, r ≠ .r12 → t₉.gpr r = s₀.gpr r := fun r h => by
-    rw [g₉, g₈, g₇, g₆, g₅, g₄, g₃, g₂, g₁]; exact g₀ r h
+    wp_mov (op2_reg _ _) fun t₁₀ u₁₀ => ?_
+  obtain gg : ∀ r, r ≠ .r12 → t₈.gpr r = s₀.gpr r := fun r h => by
+    rw [g₈, g₇, g₆, g₅, g₄, g₃, g₂, g₁]; exact g₀ r h
   obtain nw : (rBase s₀).toNat + frameBytes + 28 ≤ 2 ^ 32 := by
     rw [rBase_toNat A]; have := A.stackBound; have := A.stackLow; unfold frameBytes; omega_arith
   obtain h₁₀ : RReady s₀ t₁₀ :=
-    ⟨⟨by rw [u₁₀.gpr, P₉.r12, alloc_base A], by rw [u₁₀.wr, P₉.wr]; exact List.mem_cons_self,
-      by rw [u₁₀.rd, P₉.rd, A.rd, rBase_args A]; simp, nw⟩,
-      u₁₀.sp.trans P₉.sp, u₁₀.rd.trans P₉.rd, u₁₀.wr.trans P₉.wr, by rw [u₁₀.mem]; exact P₉.frame⟩
+    ⟨⟨by rw [u₁₀.gpr, P₈.r12, alloc_base A], by rw [u₁₀.wr, P₈.wr]; exact List.mem_cons_self,
+      by rw [u₁₀.rd, P₈.rd, A.rd, rBase_args A]; simp, nw⟩,
+      u₁₀.sp.trans P₈.sp, u₁₀.rd.trans P₈.rd, u₁₀.wr.trans P₈.wr, by rw [u₁₀.mem]; exact P₈.frame⟩
   refine wp_st h₁₀ (by decide) fun t₁₁ m₁₁ h₁₁ => wp_st h₁₁ (by decide) fun t₁₂ m₁₂ h₁₂ =>
     wp_st h₁₂ (by decide) fun t₁₃ m₁₃ h₁₃ => wp_st h₁₃ (by decide) fun t₁₄ m₁₄ h₁₄ =>
     wp_mov (op2_imm (by decide)) fun t₁₅ u₁₅ => wp_st (h₁₄.upd u₁₅) (by decide) fun t₁₆ m₁₆ h₁₆ =>
     wp_st h₁₆ (by decide) fun t₁₈ m₁₈ h₁₈ => WP.block_nil ?_
   obtain e₁₄ : ∀ r, r ≠ .r10 → r ≠ .r12 → t₁₄.gpr r = s₀.gpr r := fun r h h' => by
     rw [m₁₄.gpr, m₁₃.gpr, m₁₂.gpr, m₁₁.gpr, u₁₀.other _ h]; exact gg r h'
-  obtain hm : t₁₈.mem = ((((((((((((((s₀.mem.writeW (off (rBase s₀) 0) (s₀.gpr .r4)).writeW
+  obtain hm : t₁₈.mem = (((((((((((((s₀.mem.writeW (off (rBase s₀) 0) (s₀.gpr .r4)).writeW
       (off (rBase s₀) 4) (s₀.gpr .r5)).writeW (off (rBase s₀) 8) (s₀.gpr .r6)).writeW
       (off (rBase s₀) 12) (s₀.gpr .r7)).writeW (off (rBase s₀) 16) (s₀.gpr .r8)).writeW
       (off (rBase s₀) 20) (s₀.gpr .r9)).writeW (off (rBase s₀) 24) (s₀.gpr .r10)).writeW
-      (off (rBase s₀) 28) (s₀.gpr .r11)).writeW (off (rBase s₀) 32) (s₀.gpr .lr)).writeW
+      (off (rBase s₀) 28) (s₀.gpr .lr)).writeW
       (off (rBase s₀) oOut) (s₀.gpr .r0)).writeW (off (rBase s₀) oOutLen) (s₀.gpr .r1)).writeW
       (off (rBase s₀) oUsedPtr) (s₀.gpr .r2)).writeW (off (rBase s₀) oKey) (s₀.gpr .r3)).writeW
       (off (rBase s₀) oUsed) (0 : BitVec 32)).writeW (off (rBase s₀) oStatus) (0 : BitVec 32) := by
@@ -1359,15 +1356,15 @@ theorem entry_ok {s₀ : State} (A : KeyABI s₀) :
     obtain v3 : t₁₃.gpr .r3 = s₀.gpr .r3 := by
       rw [m₁₃.gpr, m₁₂.gpr, m₁₁.gpr, u₁₀.other _ (by decide)]; exact gg _ (by decide)
     rw [m₁₈.mem, m₁₆.gpr, u₁₅.gpr, m₁₆.mem, u₁₅.gpr, u₁₅.mem, m₁₄.mem, m₁₃.mem, m₁₂.mem, m₁₁.mem, v0, v1, v2, v3,
-      u₁₀.mem, m₉, m₈, m₇, m₆, m₅, m₄, m₃, m₂, m₁]
-    simp only [g₈, g₇, g₆, g₅, g₄, g₃, g₂, g₁, g₀ _ (by decide : Reg.r4 ≠ .r12), g₀ _ (by decide : Reg.r5 ≠ .r12),
+      u₁₀.mem, m₈, m₇, m₆, m₅, m₄, m₃, m₂, m₁]
+    simp only [g₇, g₆, g₅, g₄, g₃, g₂, g₁, g₀ _ (by decide : Reg.r4 ≠ .r12), g₀ _ (by decide : Reg.r5 ≠ .r12),
       g₀ _ (by decide : Reg.r6 ≠ .r12), g₀ _ (by decide : Reg.r7 ≠ .r12), g₀ _ (by decide : Reg.r8 ≠ .r12),
-      g₀ _ (by decide : Reg.r9 ≠ .r12), g₀ _ (by decide : Reg.r10 ≠ .r12), g₀ _ (by decide : Reg.r11 ≠ .r12),
+      g₀ _ (by decide : Reg.r9 ≠ .r12), g₀ _ (by decide : Reg.r10 ≠ .r12),
       g₀ _ (by decide : Reg.lr ≠ .r12)]
     rfl
   refine ⟨h₁₈, ⟨fun i hi => ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, fun r h0 hr10 h12 => ?_⟩
-  · obtain rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨
-      i = 6 ∨ i = 7 ∨ i = 8 := by omega_arith
+  · obtain rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨
+      i = 6 ∨ i = 7 := by omega_arith
     all_goals (rw [hm]; simp (disch := decide) only [slot_write_self, slot_write_ne]; rfl)
   all_goals first
     | (rw [hm]; simp (disch := decide) only [slot_write_self, slot_write_ne]; done)

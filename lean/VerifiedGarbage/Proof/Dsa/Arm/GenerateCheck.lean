@@ -2,6 +2,9 @@ module
 
 public import VerifiedGarbage.Proof.Dsa.Arm.GenerateCompute
 import VerifiedGarbage.Proof.Dsa.Arm.Dispatch
+import VerifiedGarbage.Proof.Framework.Arm.KeepFp
+import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.Framework.Lit
 public import VerifiedGarbage.Proof.Dsa.Arm.SignCorrect
 import VerifiedGarbage.Proof.Dsa.Derive
 import VerifiedGarbage.Proof.Dsa.PackedBytes
@@ -516,6 +519,7 @@ theorem checkIn {s t : State} {base : Addr} {size : Nat} (h : checkPre s) (hb : 
 
 theorem check_correct {s : State} (h : checkPre s) :
     WP isa (Generate.checkParameters umaal) s fun t => abiPreserved s t ∧ checkArm.post s t := by
+  refine WP.of_fp (by cases umaal <;> lit_decide) ?_
   obtain ⟨hsp, hrd, hwr, dPS, dSA, fP, fS, hv, hr1, hsw⟩ := id h
   have v := hv
   unfold Spec.Dsa.lengthsValid at v
@@ -551,7 +555,7 @@ theorem check_correct {s : State} (h : checkPre s) :
     have nv := of_decide_eq_true (Z ▸ ht)
     refine wp_mov (op2_imm (by decide)) fun t₃ v₃ => WP.block_nil ?_
     refine finish_ok (E₂.ws.of_upd v₃ (by decide)) (by omega_arith) (fun i hi => by rw [v₃.mem]; exact E₂.saved i hi)
-      (v₃.sp.trans E₂.sp) fun u A r0 _ => ⟨A, ?_⟩
+      (v₃.sp.trans E₂.sp) fun u A r0 _ hfp => ⟨A hfp, ?_⟩
     have : checkRes s = false := by
       by_contra hc
       exact nv (spec.mp (Bool.not_eq_false _ ▸ hc)).1
@@ -573,7 +577,7 @@ theorem check_correct {s : State} (h : checkPre s) :
     rw [hm, BitVec.allOnes_and] at F₃
     refine WP.mono (result_ok E₃.ws (by omega_arith) _ F₃) fun t₄ ⟨r0₄, R₄, M₄⟩ => ?_
     refine finish_ok (E₃.ws.of_rest R₄ (by decide)) (by omega_arith) (fun i hi => by rw [M₄]; exact E₃.saved i hi)
-      (R₄.sp.trans E₃.sp) fun u A r0 _ => ⟨A, ?_⟩
+      (R₄.sp.trans E₃.sp) fun u A r0 _ hfp => ⟨A hfp, ?_⟩
     show (BitVec.setWidth 32 (u.gpr .r1 ++ u.gpr .r0)).toNat = if checkRes s = true then 1 else 0
     rw [status_toNat (r0.trans r0₄)]
     by_cases hc : checkRes s = true

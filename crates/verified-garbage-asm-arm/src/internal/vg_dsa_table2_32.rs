@@ -19,8 +19,7 @@ str r7, [r12, #20]
 str r8, [r12, #24]
 str r9, [r12, #28]
 str r10, [r12, #32]
-str r11, [r12, #36]
-str lr, [r12, #40]
+str lr, [r12, #36]
 movw lr, #2632
 add lr, r12, lr
 movw r10, #2104
@@ -925,8 +924,7 @@ ldr r7, [r12, #20]
 ldr r8, [r12, #24]
 ldr r9, [r12, #28]
 ldr r10, [r12, #32]
-ldr r11, [r12, #36]
-ldr lr, [r12, #40]
+ldr lr, [r12, #36]
 bx lr
 .p2align 6",
         vg_dsa_mul_32 = sym crate::dsa::vg_dsa_mul_32::vg_dsa_mul_32,
