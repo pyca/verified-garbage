@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Ecdsa.X86.P521.Comb
 public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 public import VerifiedGarbage.Proof.EcKey.Local
 meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
@@ -43,7 +44,8 @@ theorem publicKey_scrubbed (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstr
     VerifiedScrubbed target Impl.EcKey.X86.Fn.publicKeyP521
       (Spec.EcKey.P521.inst.publicKeyContract (X86.abi.withConsts Impl.Ecdsa.X86.p521Comb.combConsts) (24 + 32)) 32 :=
   framedWipedOf (K := fun n => Spec.EcKey.P521.inst.publicKeyContract (X86.abi.withConsts Impl.Ecdsa.X86.p521Comb.combConsts) n)
-    (Proof.EcKey.publicKey_local _ _) (by x86_frame_sat) <|
+    (Proof.EcKey.publicKey_local _ _)
+    (by x86_frame_sat tables (tablesOk_one Proof.Ecdsa.X86.P521.p521W_length (by decide))) <|
     verifiedScrubbedAll (api := Spec.EcKey.P521.publicKeyApi)
       { code := Impl.EcKey.X86.publicKeyP521
         verified := Proof.EcKey.X86.P521.pk_verified hL hI

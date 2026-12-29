@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Ecdsa.X86.P192.Comb
 public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 public import VerifiedGarbage.Proof.EcKey.Local
 meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
@@ -43,7 +44,8 @@ theorem publicKey_scrubbed (hL : Weierstrass.Law Spec.P192.curve) :
     VerifiedScrubbed target Impl.EcKey.X86.Fn.publicKeyP192
       (Spec.EcKey.P192.inst.publicKeyContract (X86.abi.withConsts Impl.Ecdsa.X86.p192Comb.combConsts) (24 + 32)) 32 :=
   framedWipedOf (K := fun n => Spec.EcKey.P192.inst.publicKeyContract (X86.abi.withConsts Impl.Ecdsa.X86.p192Comb.combConsts) n)
-    (Proof.EcKey.publicKey_local _ _) (by x86_frame_sat) <|
+    (Proof.EcKey.publicKey_local _ _)
+    (by x86_frame_sat tables (tablesOk_one Proof.Ecdsa.X86.P192.p192W_length (by decide))) <|
     verifiedScrubbedAll (api := Spec.EcKey.P192.publicKeyApi)
       { code := Impl.EcKey.X86.publicKeyP192
         verified := Proof.EcKey.X86.P192.pk_verified hL

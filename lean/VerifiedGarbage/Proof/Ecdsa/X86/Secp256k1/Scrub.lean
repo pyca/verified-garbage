@@ -59,7 +59,8 @@ theorem verify_scrubbed (hL : Weierstrass.Law Spec.Secp256k1.curve) (hI : Weiers
       (Spec.Ecdsa.Secp256k1.inst.verifyHashContract (X86.abi.withConsts Impl.Ecdsa.X86.secp256k1Comb.combConsts)
         (24 + Impl.Ecdsa.X86.VerifyHash.frameBytes + 32)) 32 :=
   framedWipedOf (K := fun n => Spec.Ecdsa.Secp256k1.inst.verifyHashContract (X86.abi.withConsts Impl.Ecdsa.X86.secp256k1Comb.combConsts) n)
-    (Proof.EcKey.verifyHash_local _ _ _) (by x86_frame_sat)
+    (Proof.EcKey.verifyHash_local _ _ _)
+    (by x86_frame_sat tables (tablesOk_one Proof.Ecdsa.X86.Secp256k1.secp256k1W_length (by decide)))
     (hN := rfl) <|
     verifiedScrubbedAll (api := Spec.Ecdsa.Secp256k1.verifyHashApi)
       { code := Impl.Ecdsa.X86.VerifyHash.verifyHash Spec.Ecdsa.Secp256k1.inst.curve.len false

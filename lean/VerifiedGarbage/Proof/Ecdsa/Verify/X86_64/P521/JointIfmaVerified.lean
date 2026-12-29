@@ -295,17 +295,46 @@ theorem jw_frame : FrameLayout p521v (Fe48.X86_64.P521.jwW ++ jointRanges public
   · decide +kernel
   · decide +kernel
 
+/-! The code its checks evaluate more than a field operation of, as literals. -/
+
+section
+open Impl.Fe48.X86_64.P521
+
+def jwTab : Prog isa := .seq (Avx2.vtab p521v.MP' p521v.pPow 7).inline (Avx2.ent0 p521v.MP').inline
+def jwDbl : Prog isa := .seq (.block [.alu .sub .rbx (.imm 1)]) Avx2.dbl.inline
+def jwAdd : Prog isa := Avx2.addOrSet.inline
+def jwOut : Prog isa :=
+  .seq (.seq (.block (Impl.Fe48.X86_64.out1 9 SLOTS .avx2)) (Avx2.toW p521v.MP').inline)
+    (.block (Jacobian.zeroTest (digitsAt publicJoint).K.M.n 1216))
+
+end
+
+materialize_code jwTab
+materialize_code jwDbl
+materialize_code jwAdd
+materialize_code jwOut
+
 theorem jw_checks : Fe48.X86_64.P521.Avx2.JChecks (digitsAt publicJoint) p521v.MP' p521v.pPow where
   copy := VG.Taint.constantTime (A := taint) (Taint.ofRegs [.rdi]) (fun _ _ _ _ h => h) (by taint_decide)
-  tab := VG.Taint.constantTime (A := taint) (Taint.ofRegs [.rdi]) (fun _ _ _ _ h => h) (by taint_decide)
+  tab := by
+    change VG.Proof.Weierstrass.X86_64.RegCT [.rdi] jwTab
+    exact VG.Taint.constantTime (A := taint) (Taint.ofRegs [.rdi]) (fun _ _ _ _ h => h) (by taint_decide)
   init := VG.Taint.constantTime (A := taint) (Taint.ofRegs [.rdi]) (fun _ _ _ _ h => h) (by taint_decide)
-  head := VG.Taint.constantTime (A := taint) (Taint.ofRegs [.rdi, .r10, .rbx]) (fun _ _ _ _ h => h) (by taint_decide)
+  head := by
+    change VG.Proof.Weierstrass.X86_64.RegCT [.rdi, .r10, .rbx] jwDbl
+    exact VG.Taint.constantTime (A := taint) (Taint.ofRegs [.rdi, .r10, .rbx]) (fun _ _ _ _ h => h) (by taint_decide)
   qRead := VG.Taint.constantTime (A := taint) (Taint.ofRegs [.rdi, .rbx]) (fun _ _ _ _ h => h) (by taint_decide)
-  qBody := VG.Taint.constantTime (A := taint) (Taint.ofRegs [.rdi, .r10, .r8, .r15]) (fun _ _ _ _ h => h) (by taint_decide)
+  qBody := by
+    change VG.Proof.Weierstrass.X86_64.RegCT [.rdi, .r10, .r8, .r15] (.seq _ jwAdd)
+    exact VG.Taint.constantTime (A := taint) (Taint.ofRegs [.rdi, .r10, .r8, .r15]) (fun _ _ _ _ h => h) (by taint_decide)
   gRead := VG.Taint.constantTime (A := taint) (Taint.ofRegs [.rdi, .rbx]) (fun _ _ _ _ h => h) (by taint_decide)
-  gBody := VG.Taint.constantTime (A := taintSym ["VG_P521_GTAB"]) (Taint.ofRegs [.rdi, .r10, .r8, .r15]) (fun _ _ _ _ h => h) (by taint_decide)
+  gBody := by
+    change ConstantTime isa _ _ (.seq _ jwAdd)
+    exact VG.Taint.constantTime (A := taintSym ["VG_P521_GTAB"]) (Taint.ofRegs [.rdi, .r10, .r8, .r15]) (fun _ _ _ _ h => h) (by taint_decide)
   test := VG.Taint.constantTime (A := taint) (Taint.ofRegs [.rbx]) (fun _ _ _ _ h => h) (by taint_decide)
-  out := VG.Taint.constantTime (A := taint) (Taint.ofRegs [.rdi, .r10]) (fun _ _ _ _ h => h) (by taint_decide)
+  out := by
+    change VG.Proof.Weierstrass.X86_64.RegCT [.rdi, .r10] jwOut
+    exact VG.Taint.constantTime (A := taint) (Taint.ofRegs [.rdi, .r10]) (fun _ _ _ _ h => h) (by taint_decide)
   back := VG.Taint.constantTime (A := taint) (Taint.ofRegs [.rdi]) (fun _ _ _ _ h => h) (by taint_decide)
 
 theorem jw_prepG : JointPrepGChecks (digitsAt publicJoint) 3016 := P521.jw_prepG

@@ -129,6 +129,12 @@ def rtailCode : Prog isa :=
 def tailCode : Prog isa :=
   .seq (Impl.Weierstrass.X86.fprog (p224Comb.scombCfg p224d 18 4).F (Impl.Weierstrass.ztohIP (p224Comb.scombCfg p224d 18 4).A (p224Comb.scombCfg p224d 18 4).D.x)) (.block (p224Comb.scombCfg p224d 18 4).outFix)
 def fixCode : Prog isa := .block (p224Comb.sFix (Cfg.sN 6 18 4) 1235 Impl.P224.hcomb2G1235.1 Impl.P224.hcomb2G1235.2)
+/-- The selection's pieces, which the additions are woven with. -/
+def chunksCode : List (List Instr) := (p224Comb.scombCfg p224d 18 4).selChunks (p224Comb.sPtr + 4) 17
+/-- The field operations of the additions. -/
+def opsCode : List (Prog isa) :=
+  (Impl.Weierstrass.maddZIP (p224Comb.scombCfg p224d 18 4).S (p224Comb.scombCfg p224d 18 4).A
+    (p224Comb.scombCfg p224d 18 4).E (p224Comb.scombCfg p224d 18 4).D.x).map (Impl.Weierstrass.X86.opCode (p224Comb.scombCfg p224d 18 4).F)
 materialize_code sprepCode
 materialize_code scombCode
 materialize_code initCode
@@ -140,6 +146,8 @@ materialize_code maddCode
 materialize_code rtailCode
 materialize_code tailCode
 materialize_code fixCode
+materialize_value chunksCode
+materialize_value opsCode
 
 /-- The taint checks of the comb's code. -/
 theorem combCT : CombSWCT p224Comb p224d 18 4 where
@@ -162,13 +170,15 @@ theorem combCT : CombSWCT p224Comb p224d 18 4 where
     change RelCT isa _ headCode _
     cases b <;> exact RelCT.taint (A := sseTaint) _ (fun _ _ h => h) (by native_taint_decide)
   ops := fun b op hop => by
-    simp only [Impl.Weierstrass.maddZIP, List.mem_cons, List.not_mem_nil, or_false] at hop
-    rcases hop with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+    obtain ⟨k, hk, rfl⟩ := List.getElem_of_mem hop
+    rw [show Impl.Weierstrass.X86.opCode (p224Comb.scombCfg p224d 18 4).F _ = opsCode.getD k (.block []) by
+      rw [opsCode, List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_eq_getElem hk]; rfl]
+    replace hk : k < 17 := hk
+    rcases (by omega : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 ∨ k = 5 ∨ k = 6 ∨ k = 7 ∨ k = 8 ∨ k = 9 ∨ k = 10 ∨ k = 11 ∨ k = 12 ∨ k = 13 ∨ k = 14 ∨ k = 15 ∨ k = 16) with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
       cases b <;> exact RelCT.taint (A := sseTaint) _ (fun _ _ h => h) (by native_taint_decide)
   chunks := fun b k hk => by
-    have e : (((p224Comb.scombCfg p224d 18 4).selChunks (p224Comb.sPtr + 4) 17)[k]'hk) =
-        ((p224Comb.scombCfg p224d 18 4).selChunks (p224Comb.sPtr + 4) 17).getD k [] := by
-      rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hk, Option.getD_some]
+    have e : (((p224Comb.scombCfg p224d 18 4).selChunks (p224Comb.sPtr + 4) 17)[k]'hk) = chunksCode.getD k [] := by
+      rw [chunksCode]; rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hk, Option.getD_some]
     rw [e]
     rw [VG.Proof.Weierstrass.X86.TCombSW.selChunks_length] at hk
     clear e

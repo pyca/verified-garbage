@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Ecdsa.X86.CombFacts
 public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 public import VerifiedGarbage.Proof.EcKey.Local
 meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
@@ -60,7 +61,8 @@ theorem verify_scrubbed (hL : Weierstrass.Law Spec.P256.curve) (hI : Weierstrass
       (Spec.Ecdsa.P256.inst.verifyHashContract (X86.abi.withConsts Impl.Ecdsa.X86.p256Comb.combConsts)
         (24 + Impl.Ecdsa.X86.VerifyHash.frameBytes + 32)) 32 :=
   framedWipedOf (K := fun n => Spec.Ecdsa.P256.inst.verifyHashContract (X86.abi.withConsts Impl.Ecdsa.X86.p256Comb.combConsts) n)
-    (Proof.EcKey.verifyHash_local _ _ _) (by x86_frame_sat)
+    (Proof.EcKey.verifyHash_local _ _ _)
+    (by x86_frame_sat tables (tablesOk_one Proof.Ecdsa.X86.p256W_length (by decide)))
     (hN := rfl) <|
     verifiedScrubbedAll (api := Spec.Ecdsa.P256.verifyHashApi)
       { code := Impl.Ecdsa.X86.VerifyHash.verifyHash Spec.Ecdsa.P256.inst.curve.len false

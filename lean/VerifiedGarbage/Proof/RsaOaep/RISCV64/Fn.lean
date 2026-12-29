@@ -693,14 +693,14 @@ theorem decryptPrecomputed_side :
     scrubSide (Impl.RsaOaep.RISCV64.Dec.decryptP (fns3 vars)) 3488 32
       [("hash", tables vars), ("mgf1", tables vars)] = true := by
   obtain ⟨h1, h2, h3, -, -⟩ := Proof.MdHashTable.RISCV64.fnsOf_side
-  rw [scrubSide, (decrypt_fill (f := fns3 vars) h1 h2 h3).noFp (Bool.and_eq_true_iff.mp stub_noFp).1, Bool.and_true]
+  rw [scrubSide_eq, (decrypt_fill (f := fns3 vars) h1 h2 h3).noFp (Bool.and_eq_true_iff.mp stub_noFp).1, Bool.and_true]
   lit_decide
 
 theorem encryptPrecomputed_side :
     scrubSide (Impl.RsaOaep.RISCV64.encrypt (fns3 vars)) 336 32
       [("hash", tables vars), ("mgf1", tables vars)] = true := by
   obtain ⟨h1, h2, h3, -, -⟩ := Proof.MdHashTable.RISCV64.fnsOf_side
-  rw [scrubSide, (encrypt_fill (f := fns3 vars) h1 h2 h3).noFp (Bool.and_eq_true_iff.mp stub_noFp).2, Bool.and_true]
+  rw [scrubSide_eq, (encrypt_fill (f := fns3 vars) h1 h2 h3).noFp (Bool.and_eq_true_iff.mp stub_noFp).2, Bool.and_true]
   lit_decide
 
 theorem decryptPrecomputed (h : OK vars) :
