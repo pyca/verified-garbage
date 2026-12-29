@@ -13,6 +13,7 @@ import VerifiedGarbage.Proof.Framework.Omega
 A call of `thash4` on the lanes `A` of `scratch` (`acall_ok`), as `leafBody`
 (`Impl/SlhDsa/AArch64/Fors.lean`) makes it twice: each lane's output is
 SHAKE256 of its `2n + 32` bytes; only the outputs and `work` change.
+What the first loop over the lanes writes in each (`lane_ok`).
 -/
 
 @[expose] public section
@@ -81,81 +82,86 @@ theorem acall_ok (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String) {S : 
 /-- The fields of lane `k` of the lanes `A` (`ty`, `kp`, 0, `x`). -/
 abbrev lfld (ty kp x : Nat) : List Byte := toByte ty 4 ++ (toByte kp 4 ++ (toByte 0 4 ++ toByte x 4))
 
-/-- What `leafAdrs ty k` and the copy of `SK.seed` leave in lane `k`. -/
-structure LaneP (p : Params) (S : Addr) (t t' : State) (k ty x : Nat) : Prop where
+/-- What `leafLane` leaves in lane `k`. -/
+structure LaneP (p : Params) (S : Addr) (t t' : State) (k x : Nat) : Prop where
   keep : Keep [.x9, .x11, .x14] t t'
-  fld : bytesAt t'.mem (at' S (Layout.laneA k + p.n + 16)) 16 = lfld ty (t.gpr .x20).toNat x
+  x11 : t'.gpr .x11 = BitVec.ofNat 64 (x + 1)
+  fld : bytesAt t'.mem (at' S (Layout.laneA k + p.n + 16)) 16 = lfld 6 (t.gpr .x20).toNat x
   msg : bytesAt t'.mem (at' S (Layout.laneA k + p.n + 32)) p.n = bytesAt t.mem (at' S Layout.oSkSeed) p.n
   frame : Frame [⟨at' S (Layout.laneA k + p.n + 16), 16 + p.n⟩] t.mem t'.mem
 
-theorem lane_ok (hz : Sz p) {S : Addr} {k ty x : Nat} {t : State} {is : List Instr} {Q : State → Prop}
-    (hk : k < 4) (h19 : t.gpr .x19 = S) (hKP : (t.gpr .x20).toNat < 2 ^ 32)
-    (h10 : t.gpr .x10 = BitVec.ofNat 64 (x - k)) (hkx : k ≤ x) (hx : x < 2 ^ 32)
-    (hw : (⟨S, 65536⟩ : Region) ∈ t.wr)
-    (K : ∀ t', LaneP p S t t' k ty x → WP isa (.block is) t' Q) :
-    WP isa (.block (Impl.SlhDsa.AArch64.Fors.leafAdrs ⟨p.n, p.len⟩ ty k ++
-      Impl.SlhDsa.AArch64.copyWords .x19 (Layout.laneA k + (⟨p.n, p.len⟩ : Layout).msgOff) .x19 Layout.oSkSeed
-        (p.n / 8) ++ is)) t Q := by
+theorem lane_ok (hz : Sz p) {S : Addr} {k x : Nat} {t : State}
+    (hk : k < 4) (h19 : t.gpr .x19 = S) (h10 : t.gpr .x10 = at' S (128 * k)) (hKP : (t.gpr .x20).toNat < 2 ^ 32)
+    (h11 : t.gpr .x11 = BitVec.ofNat 64 x) (hx : x < 2 ^ 32) (hw : (⟨S, 65536⟩ : Region) ∈ t.wr) :
+    WP isa (.block (Impl.SlhDsa.AArch64.Fors.leafLane ⟨p.n, p.len⟩)) t (LaneP p S t · k x) := by
   have hn32 := hz.n32
   have hn8 := hz.n8
   have hL := laneA_eq k
+  have hL0 := laneA_eq 0
   have eK : Layout.oSkSeed = 1664 := rfl
-  simp only [Impl.SlhDsa.AArch64.Fors.leafAdrs, Layout.adrsOff, Layout.msgOff, List.append_assoc]
-  refine setField_ok (by decide) (by rw [hL]; omega) (by rw [h19]; exact in_scr hw (by rw [hL]; omega))
+  have ad : ∀ x y, at' S (128 * k) + BitVec.ofNat 64 (Layout.laneA 0 + x + y) = at' S (Layout.laneA k + x + y) :=
+    fun x y => by rw [Nat.add_assoc, lane_off, Nat.add_assoc]
+  simp only [Impl.SlhDsa.AArch64.Fors.leafLane, Layout.adrsOff, Layout.msgOff, List.append_assoc]
+  refine setField_ok (by decide) (by rw [hL0]; omega) (by rw [h10, ad]; exact in_scr hw (by rw [hL]; omega))
     fun t₁ f₁ => ?_
-  have hb₁ : t₁.gpr .x19 = S := by rw [f₁.keep.get .x19, h19]
-  refine setFieldR_ok (r := .x20) (by decide) (by rw [f₁.keep.get .x20]; exact hKP) (by rw [hL]; omega)
-    (by rw [hb₁]; exact in_scr (by rw [f₁.keep.wr]; exact hw) (by rw [hL]; omega)) fun t₂ f₂ => ?_
-  have hb₂ : t₂.gpr .x19 = S := by rw [f₂.keep.get .x19, hb₁]
-  refine setField_ok (by decide) (by rw [hL]; omega)
-    (by rw [hb₂]; exact in_scr (by rw [f₂.keep.wr, f₁.keep.wr]; exact hw) (by rw [hL]; omega)) fun t₃ f₃ => ?_
-  have hb₃ : t₃.gpr .x19 = S := by rw [f₃.keep.get .x19, hb₂]
-  rw [List.singleton_append]
-  refine MlKem.AArch64.wp_addImm (by omega) fun t₄ o₄ e₄ => ?_
-  have hx₄ : t₄.gpr .x11 = BitVec.ofNat 64 x := by
-    rw [e₄, f₃.keep.get .x10, f₂.keep.get .x10, f₁.keep.get .x10, h10, ← BitVec.ofNat_add, Nat.sub_add_cancel hkx]
-  have hb₄ : t₄.gpr .x19 = S := by rw [o₄.get .x19, hb₃]
-  refine setFieldR_ok (r := .x11) (by decide) (by rw [hx₄, BitVec.toNat_ofNat]; omega) (by rw [hL]; omega)
-    (by rw [hb₄]; exact in_scr (by rw [o₄.wr, f₃.keep.wr, f₂.keep.wr, f₁.keep.wr]; exact hw) (by rw [hL]; omega))
+  have hb₁ : t₁.gpr .x10 = at' S (128 * k) := by rw [f₁.keep.get .x10, h10]
+  refine setFieldR_ok (r := .x20) (by decide) (by rw [f₁.keep.get .x20]; exact hKP) (by rw [hL0]; omega)
+    (by rw [hb₁, ad]; exact in_scr (by rw [f₁.keep.wr]; exact hw) (by rw [hL]; omega)) fun t₂ f₂ => ?_
+  have hb₂ : t₂.gpr .x10 = at' S (128 * k) := by rw [f₂.keep.get .x10, hb₁]
+  refine setField_ok (by decide) (by rw [hL0]; omega)
+    (by rw [hb₂, ad]; exact in_scr (by rw [f₂.keep.wr, f₁.keep.wr]; exact hw) (by rw [hL]; omega)) fun t₃ f₃ => ?_
+  have hb₃ : t₃.gpr .x10 = at' S (128 * k) := by rw [f₃.keep.get .x10, hb₂]
+  have hx₃ : t₃.gpr .x11 = BitVec.ofNat 64 x := by
+    rw [f₃.keep.get .x11, f₂.keep.get .x11, f₁.keep.get .x11, h11]
+  refine setFieldR_ok (r := .x11) (by decide) (by rw [hx₃, BitVec.toNat_ofNat]; omega) (by rw [hL0]; omega)
+    (by rw [hb₃, ad]; exact in_scr (by rw [f₃.keep.wr, f₂.keep.wr, f₁.keep.wr]; exact hw) (by rw [hL]; omega))
     fun t₅ f₅ => ?_
-  have hb₅ : t₅.gpr .x19 = S := by rw [f₅.keep.get .x19, hb₄]
-  have hw₅ : (⟨S, 65536⟩ : Region) ∈ t₅.wr := by rw [f₅.keep.wr, o₄.wr, f₃.keep.wr, f₂.keep.wr, f₁.keep.wr]; exact hw
-  refine copyWords_ok (t := .x19) (sr := .x19) (d₂ := Layout.laneA k + (p.n + 32)) (d₁ := Layout.oSkSeed)
-    (w := p.n / 8) ⟨by decide, by decide, by rw [eK]; omega, by rw [hL]; omega,
-      by rw [hb₅]; exact in_scr' hw₅ (by rw [eK]; omega), by rw [hb₅]; exact in_scr hw₅ (by rw [hL]; omega),
-      by rw [hb₅]; exact disj_scr S (by rw [eK, hL]; omega) (by rw [hL]; omega) (by rw [eK]; omega)⟩
-    fun t₆ k₆ f₆ c₆ => K t₆ ?_
-  rw [hb₅, show 8 * (p.n / 8) = p.n by omega, show Layout.laneA k + (p.n + 32) = Layout.laneA k + p.n + 32 by omega]
+  have hb₅ : t₅.gpr .x10 = at' S (128 * k) := by rw [f₅.keep.get .x10, hb₃]
+  have hs₅ : t₅.gpr .x19 = S := by
+    rw [f₅.keep.get .x19, f₃.keep.get .x19, f₂.keep.get .x19, f₁.keep.get .x19, h19]
+  have hw₅ : (⟨S, 65536⟩ : Region) ∈ t₅.wr := by rw [f₅.keep.wr, f₃.keep.wr, f₂.keep.wr, f₁.keep.wr]; exact hw
+  refine copyWords_ok (t := .x10) (sr := .x19) (d₂ := Layout.laneA 0 + (p.n + 32)) (d₁ := Layout.oSkSeed)
+    (w := p.n / 8) ⟨by decide, by decide, by rw [eK]; omega, by rw [hL0]; omega,
+      by rw [hs₅]; exact in_scr' hw₅ (by rw [eK]; omega),
+      by rw [hb₅, lane_off]; exact in_scr hw₅ (by rw [hL]; omega),
+      by rw [hs₅, hb₅, lane_off]; exact disj_scr S (by rw [eK, hL]; omega) (by rw [hL]; omega) (by rw [eK]; omega)⟩
+    fun t₆ k₆ f₆ c₆ => wp_addi (by decide) fun t₇ u₇ => WP.block_nil ?_
+  rw [hb₅, lane_off, show 8 * (p.n / 8) = p.n by omega, show Layout.laneA k + (p.n + 32) = Layout.laneA k + p.n + 32 by omega]
     at f₆ c₆
+  rw [hs₅] at c₆
   have e₁ := f₁.frame; have e₂ := f₂.frame; have e₃ := f₃.frame; have e₅ := f₅.frame
   have b₁ := f₁.bytes; have b₂ := f₂.bytes; have b₃ := f₃.bytes; have b₅ := f₅.bytes
-  rw [h19] at e₁ b₁
-  rw [hb₁] at e₂
-  rw [hb₁, f₁.keep.get .x20] at b₂
-  rw [hb₂] at e₃ b₃
-  rw [hb₄] at e₅
-  rw [hb₄, hx₄, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)] at b₅
-  have hm₄ : t₄.mem = t₃.mem := o₄.mem
+  rw [h10, ad] at e₁ b₁
+  rw [hb₁, ad] at e₂
+  rw [hb₁, ad, f₁.keep.get .x20] at b₂
+  rw [hb₂, ad] at e₃ b₃
+  rw [hb₃, ad] at e₅
+  rw [hb₃, ad, hx₃, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)] at b₅
+  have hx₇ : t₇.gpr .x11 = BitVec.ofNat 64 (x + 1) := by
+    rw [u₇.gpr, k₆.get .x11, f₅.keep.get .x11, hx₃, ← BitVec.ofNat_add]
+  have k₇ : Keep [.x11] t₆ t₇ :=
+    ⟨fun r hr => u₇.other r (by simpa using hr), u₇.rd, u₇.wr, u₇.sp, fun r _ => by rw [u₇.v]⟩
+  rw [← u₇.mem] at f₆ c₆
   -- what each write keeps
   have k1 : ∀ {m m' : Mem} {o l : Nat}, Frame [⟨at' S o, l⟩] m m' → ∀ q q', q + q' ≤ o ∨ o + l ≤ q →
       q + q' ≤ 65536 → o + l ≤ 65536 → bytesAt m' (at' S q) q' = bytesAt m (at' S q) q' := fun hf q q' h h₁ h₂ =>
     TreeBase.bytesAt_frame hf (fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact disj_scr S h h₁ h₂) (by omega)
-  refine ⟨((((f₁.keep.trans f₂.keep).trans f₃.keep).trans (o₄.keep.trans (f₅.keep.trans k₆))).mono (by simp)),
-    ?_, ?_, ?_⟩
+  refine ⟨((((f₁.keep.trans f₂.keep).trans f₃.keep).trans (f₅.keep.trans (k₆.trans k₇))).mono (by simp)),
+    hx₇, ?_, ?_, ?_⟩
   · rw [show (16 : Nat) = 4 + (4 + (4 + 4)) from rfl, bytesAt_cat, bytesAt_cat, bytesAt_cat]
     rw [k1 f₆ _ _ (by omega) (by rw [hL]; omega) (by rw [hL]; omega), k1 e₅ _ _ (by omega) (by rw [hL]; omega)
-        (by rw [hL]; omega), hm₄, k1 e₃ _ _ (by omega) (by rw [hL]; omega) (by rw [hL]; omega),
+        (by rw [hL]; omega), k1 e₃ _ _ (by omega) (by rw [hL]; omega) (by rw [hL]; omega),
       k1 e₂ _ _ (by omega) (by rw [hL]; omega) (by rw [hL]; omega), b₁,
       k1 f₆ _ _ (by omega) (by rw [hL]; omega) (by rw [hL]; omega), k1 e₅ _ _ (by omega) (by rw [hL]; omega)
-        (by rw [hL]; omega), hm₄, k1 e₃ _ _ (by omega) (by rw [hL]; omega) (by rw [hL]; omega),
+        (by rw [hL]; omega), k1 e₃ _ _ (by omega) (by rw [hL]; omega) (by rw [hL]; omega),
       show Layout.laneA k + p.n + 16 + 4 = Layout.laneA k + p.n + 20 by omega, b₂,
       k1 f₆ _ _ (by omega) (by rw [hL]; omega) (by rw [hL]; omega), k1 e₅ _ _ (by omega) (by rw [hL]; omega)
-        (by rw [hL]; omega), hm₄,
+        (by rw [hL]; omega),
       show Layout.laneA k + p.n + 20 + 4 = Layout.laneA k + p.n + 24 by omega, b₃,
       k1 f₆ _ _ (by omega) (by rw [hL]; omega) (by rw [hL]; omega),
       show Layout.laneA k + p.n + 24 + 4 = Layout.laneA k + p.n + 28 by omega, b₅]
-  · rw [c₆, k1 e₅ _ _ (by rw [eK, hL]; omega) (by rw [eK]; omega) (by rw [hL]; omega), hm₄,
+  · rw [c₆, k1 e₅ _ _ (by rw [eK, hL]; omega) (by rw [eK]; omega) (by rw [hL]; omega),
       k1 e₃ _ _ (by rw [eK, hL]; omega) (by rw [eK]; omega) (by rw [hL]; omega),
       k1 e₂ _ _ (by rw [eK, hL]; omega) (by rw [eK]; omega) (by rw [hL]; omega),
       k1 e₁ _ _ (by rw [eK, hL]; omega) (by rw [eK]; omega) (by rw [hL]; omega)]
@@ -168,7 +174,6 @@ theorem lane_ok (hz : Sz p) {S : Addr} {k ty x : Nat} {t : State} {is : List Ins
     rw [show Layout.laneA k + p.n + 24 = Layout.laneA k + p.n + 16 + 8 by omega] at e₃
     rw [show Layout.laneA k + p.n + 28 = Layout.laneA k + p.n + 16 + 12 by omega] at e₅
     rw [show Layout.laneA k + p.n + 32 = Layout.laneA k + p.n + 16 + 16 by omega] at f₆
-    rw [← hm₄] at e₃
     exact ((((e₁.sub (sub 0 4 (by omega))).trans (e₂.sub (sub 4 4 (by omega)))).trans
       (e₃.sub (sub 8 4 (by omega)))).trans (e₅.sub (sub 12 4 (by omega)))).trans (f₆.sub (sub 16 p.n (by omega)))
 

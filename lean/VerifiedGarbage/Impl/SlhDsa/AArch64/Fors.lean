@@ -81,31 +81,33 @@ def indices : Prog isa :=
     (.seq (.loop (.block (quad a)) (.nonzero .x .x13))
       (.block ((List.range (k % per a)).flatMap (indexAt a .x11 .x12))))
 
-/-- Lane `k'`'s address for leaf `j + k'` of the subtree (`x10` its index in
-the sequence of all trees' leaves) with the type `ty`. -/
-def leafAdrs (ty : Nat) (k' : Nat) : List Instr :=
-  setField .x19 (Layout.laneA k' + L.adrsOff + 16) ty ++ setFieldR .x19 (Layout.laneA k' + L.adrsOff + 20) .x20 ++
-    setField .x19 (Layout.laneA k' + L.adrsOff + 24) 0 ++ [.addImm .x .x11 .x10 k'] ++
-    setFieldR .x19 (Layout.laneA k' + L.adrsOff + 28) .x11
+/-- A lane's address for the private key value of the leaf `x11` (its index
+in the sequence of all trees' leaves), and its message `SK.seed`; then the next
+leaf in `x11`. -/
+def leafLane : List Instr :=
+  setField .x10 (Layout.laneA 0 + L.adrsOff + 16) 6 ++ setFieldR .x10 (Layout.laneA 0 + L.adrsOff + 20) .x20 ++
+    setField .x10 (Layout.laneA 0 + L.adrsOff + 24) 0 ++ setFieldR .x10 (Layout.laneA 0 + L.adrsOff + 28) .x11 ++
+    copyWords .x10 (Layout.laneA 0 + L.msgOff) .x19 Layout.oSkSeed (L.n / 8) ++ [.addImm .x .x11 .x11 1]
 
-/-- Lane `k'`'s private key value XORed into the signature's (at `x24`)
-under the mask of `u·2^s + j + k' = index` (`x11` = `u·2^s + j`). -/
-def captureSk (k' : Nat) : List Instr :=
-  [.addImm .x .x12 .x11 k', .logic .eor .x .x12 .x12 .x21] ++ maskZero .x12 .x13 ++
+/-- A lane's private key value XORed into the signature's (at `x24`) under
+the mask of `x11 = index` (`x11` the leaf's place in the tree). -/
+def captureSk : List Instr :=
+  [.logic .eor .x .x12 .x11 .x21] ++ maskZero .x12 .x13 ++
   (List.range (L.n / 8)).flatMap fun w =>
-    [.ldr .x .x13 .x19 (Layout.laneA k' + L.msgOff + 8 * w), .logic .and .x .x13 .x13 .x12,
+    [.ldr .x .x13 .x10 (Layout.laneA 0 + L.msgOff + 8 * w), .logic .and .x .x13 .x13 .x12,
       .ldr .x .x14 .x24 (8 * w), .logic .eor .x .x14 .x14 .x13, .str .x .x14 .x24 (8 * w)]
 
+/-- A lane's capture, its type `FORS_TREE`, and the next leaf in `x11`. -/
+def captureLane : List Instr :=
+  captureSk L ++ setField .x10 (Layout.laneA 0 + L.adrsOff + 16) 3 ++ [.addImm .x .x11 .x11 1]
+
 /-- Four leaves `j` to `j + 3` of the subtree: the private key values, their
-capture, the leaves to the nodes; then `j + 4`, with `x9 = 0` after the
-last. -/
+capture and the leaves' type, the leaves to the nodes; then `j + 4`, with
+`x9 = 0` after the last. -/
 def leafBody : Prog isa :=
-  .seq (.block ([.add .x .x10 .x27 .x25, .add .x .x10 .x10 .x26] ++
-      (List.range 4).flatMap (fun k' => leafAdrs L 6 k' ++
-        copyWords .x19 (Layout.laneA k' + L.msgOff) .x19 Layout.oSkSeed (L.n / 8))))
+  .seq (.seq (.block [.add .x .x11 .x27 .x25, .add .x .x11 .x11 .x26]) (overLanes .x10 (leafLane L)))
     (.seq (thashCall L t4name t4 Layout.oA Layout.strideA (2 * L.n + 32))
-      (.seq (.block ([.add .x .x11 .x25 .x26] ++ (List.range 4).flatMap (captureSk L) ++
-          (List.range 4).flatMap (fun k' => setField .x19 (Layout.laneA k' + L.adrsOff + 16) 3)))
+      (.seq (.seq (.block [.add .x .x11 .x25 .x26]) (overLanes .x10 (captureLane L)))
         (.seq (thashCall L t4name t4 Layout.oA Layout.strideA (2 * L.n + 32))
           (.block ([mov .x10 .x26] ++ mulN L.n .x10 .x11 ++ [.add .x .x10 .x10 .x19] ++
             (List.range 4).flatMap (fun k' =>

@@ -151,27 +151,27 @@ theorem blockA_ok (hz : Sz p) {S : Addr} {V4 U2 J : Nat} {t : State} (h19 : t.gp
     (hKP : (t.gpr .x20).toNat < 2 ^ 32) (h25 : t.gpr .x25 = BitVec.ofNat 64 U2)
     (h26 : t.gpr .x26 = BitVec.ofNat 64 J) (h27 : t.gpr .x27 = BitVec.ofNat 64 V4) (hX : V4 + U2 + J + 4 < 2 ^ 32)
     (hw : (⟨S, 65536⟩ : Region) ∈ t.wr) :
-    WP isa (.block (([.add .x .x10 .x27 .x25, .add .x .x10 .x10 .x26] : List Instr) ++
-        (List.range 4).flatMap (fun k => Impl.SlhDsa.AArch64.Fors.leafAdrs ⟨p.n, p.len⟩ 6 k ++
-          Impl.SlhDsa.AArch64.copyWords .x19 (Layout.laneA k + (⟨p.n, p.len⟩ : Layout).msgOff) .x19 Layout.oSkSeed
-            ((⟨p.n, p.len⟩ : Layout).n / 8)))) t
+    WP isa (.seq (.block [.add .x .x11 .x27 .x25, .add .x .x11 .x11 .x26])
+        (Impl.SlhDsa.AArch64.overLanes .x10 (Impl.SlhDsa.AArch64.Fors.leafLane ⟨p.n, p.len⟩))) t
       fun t' => APost p S t t' (t.gpr .x20).toNat (V4 + U2 + J) := by
   have hn32 := hz.n32
-  simp only [List.cons_append, List.nil_append]
-  refine wp_addr fun t₁ u₁ => wp_addr fun t₂ u₂ => ?_
-  have k₂ : Keep [.x10] t t₂ := ((upK u₁).trans (upK u₂)).mono (by simp)
-  have hx₂ : t₂.gpr .x10 = BitVec.ofNat 64 (V4 + U2 + J) := by
+  refine WP.seq (wp_addr fun t₁ u₁ => wp_addr fun t₂ u₂ => WP.block_nil ?_)
+  have k₂ : Keep [.x11] t t₂ := ((upK u₁).trans (upK u₂)).mono (by simp)
+  have hx₂ : t₂.gpr .x11 = BitVec.ofNat 64 (V4 + U2 + J) := by
     rw [u₂.gpr, u₁.gpr, u₁.other .x26 (by decide), h25, h26, h27, BitVec.ofNat_add_ofNat,
       BitVec.ofNat_add_ofNat]
   have hm₂ : t₂.mem = t.mem := by rw [u₂.mem, u₁.mem]
-  rw [← List.append_nil (List.flatMap _ _)]
-  refine wp_flatRange (P := fun K u => Keep [.x9, .x10, .x11, .x14] t u ∧ u.gpr .x10 = BitVec.ofNat 64 (V4 + U2 + J) ∧
+  refine WP.mono (overLanes_ok (S := S) (r := .x10) (by decide) (by decide) (P := fun K u => Keep [.x9, .x10, .x11, .x14] t u ∧
+      u.gpr .x11 = BitVec.ofNat 64 (V4 + U2 + J + K) ∧
       (∀ k < K, bytesAt u.mem (at' S (Layout.laneA k + p.n + 16)) 16 = lfld 6 (t.gpr .x20).toNat (V4 + U2 + J + k) ∧
         bytesAt u.mem (at' S (Layout.laneA k + p.n + 32)) p.n = bytesAt t.mem (at' S Layout.oSkSeed) p.n) ∧
-      Frame (laneRs p.n S) t.mem u.mem) 4
+      Frame (laneRs p.n S) t.mem u.mem)
+    (by rw [k₂.get .x19, h19])
     ⟨k₂.mono (by simp), hx₂, fun _ h => absurd h (by omega), by rw [hm₂]; exact Frame.refl _ _⟩
-    (fun K hK u is' ⟨ku, xu, bu, fu⟩ kk => ?_) fun u ⟨ku, xu, bu, fu⟩ =>
-      WP.block_nil ⟨ku, fun k hk => (bu k hk).1, fun k hk => (bu k hk).2, fu⟩
+    (fun ⟨ku, xu, bu, fu⟩ k => ⟨(ku.trans k.keep).mono (by simp), by rw [k.get .x11, xu], by rw [k.mem]; exact bu,
+      by rw [k.mem]; exact fu⟩)
+    (fun K hK u g19 g10 ⟨ku, g11, bu, fu⟩ => ?_)) fun u ⟨ku, _, bu, fu⟩ =>
+      ⟨ku, fun k hk => (bu k hk).1, fun k hk => (bu k hk).2, fu⟩
   have hsk : ∀ {m m' : Mem} {rs : List Region}, Frame rs m m' → (∀ r ∈ rs, ∃ k < 4, r = ⟨at' S (Layout.laneA k + p.n + 16), 16 + p.n⟩) →
       bytesAt m' (at' S Layout.oSkSeed) p.n = bytesAt m (at' S Layout.oSkSeed) p.n := fun hf hr =>
     bytesAt_frame hf (fun r h => by
@@ -180,12 +180,12 @@ theorem blockA_ok (hz : Sz p) {S : Addr} {V4 U2 J : Nat} {t : State} (h19 : t.gp
         (by simp only [Layout.oSkSeed, Layout.oKeys]; omega) (by rw [laneA_eq]; omega)) (by omega)
   have hlr : ∀ r ∈ laneRs p.n S, ∃ k < 4, r = ⟨at' S (Layout.laneA k + p.n + 16), 16 + p.n⟩ := fun r hr => by
     obtain ⟨k, hk, rfl⟩ := List.mem_map.mp hr; exact ⟨k, List.mem_range.mp hk, rfl⟩
-  refine lane_ok hz (x := V4 + U2 + J + K) (ty := 6) hK (by rw [ku.get .x19, h19]) (by rw [ku.get .x20]; exact hKP)
-    (by rw [Nat.add_sub_cancel]; exact xu) (by omega) (by omega) (by rw [ku.wr]; exact hw) fun u' l' => kk u' ?_
+  refine WP.mono (lane_ok hz hK g19 g10 (by rw [ku.get .x20]; exact hKP) g11 (by omega) (by rw [ku.wr]; exact hw))
+    fun u' l' => ?_
   have hf' := l'.frame
   have lf := l'.fld
   rw [ku.get .x20] at lf
-  refine ⟨(ku.trans l'.keep).mono (by simp), by rw [l'.keep.get .x10, xu], fun k hk => ?_,
+  refine ⟨by rw [l'.keep.get .x19, g19], l'.keep.get .x10, (ku.trans l'.keep).mono (by simp), l'.x11, fun k hk => ?_,
     fu.trans (hf'.sub fun r hr => ?_)⟩
   · rcases Nat.lt_succ_iff_lt_or_eq.mp hk with hk' | rfl
     · have hne : k ≠ K := by omega
@@ -467,20 +467,6 @@ structure LS (p : Params) (S AU : Addr) (pkSeed a16 skSeed : List Byte) (kp V4 U
 abbrev LI (p : Params) (S AU : Addr) (pkSeed a16 skSeed : List Byte) (kp V4 U2 idx : Nat)
     (t₀ : State) (m : Nat) (u : State) : Prop :=
   ∃ J, J + 4 * m = 2 ^ Impl.SlhDsa.AArch64.Fors.s p.a ∧ 0 < m ∧ LS p S AU pkSeed a16 skSeed kp V4 U2 idx t₀ J u
-
-/-- `subs` of a public counter, and the loop's condition after it. -/
-theorem nz_sub {x y : Nat} (hx : x < 2 ^ 64) (hy : y < 2 ^ 64) :
-    (BitVec.ofNat 64 x - BitVec.ofNat 64 y != 0) = decide (x ≠ y) := by
-  have : (BitVec.ofNat 64 x - BitVec.ofNat 64 y = 0) ↔ x = y := by
-    constructor
-    · intro e
-      have e2 := congrArg BitVec.toNat e
-      rw [BitVec.toNat_sub, BitVec.toNat_ofNat, BitVec.toNat_ofNat, show (0 : BitVec 64).toNat = 0 from rfl] at e2
-      omega
-    · rintro rfl; simp
-  rw [bne, show ((BitVec.ofNat 64 x - BitVec.ofNat 64 y) == 0) = decide (x = y) from by
-    rw [Bool.eq_iff_iff, beq_iff_eq, decide_eq_true_iff]; exact this]
-  simp
 
 theorem pow_s_le (a : Nat) : 2 ^ Impl.SlhDsa.AArch64.Fors.s a ≤ 512 :=
   Nat.pow_le_pow_right (by decide) (Nat.min_le_right a 9)

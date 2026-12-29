@@ -80,82 +80,32 @@ vg_slhdsa_levels_n32_shared:
 	lsl x12, x12, #5
 	add x12, x12, x12
 	add x12, x12, x20
+	add x15, x19, #0
+25:
 	ldr w13, [x19, #1512]
 	rev w9, w13
-	str w9, [x19, #3184]
+	str w9, [x15, #3184]
 	ldr w13, [x19, #1520]
 	rev w9, w13
-	str w9, [x19, #3188]
+	str w9, [x15, #3188]
 	rev w9, w10
-	str w9, [x19, #3192]
-	add x13, x11, #0
-	rev w9, w13
-	str w9, [x19, #3196]
+	str w9, [x15, #3192]
+	rev w9, w11
+	str w9, [x15, #3196]
 	ldr q16, [x12, #0]
-	str q16, [x19, #3200]
+	str q16, [x15, #3200]
 	ldr q16, [x12, #16]
-	str q16, [x19, #3216]
+	str q16, [x15, #3216]
 	ldr q16, [x12, #32]
-	str q16, [x19, #3232]
+	str q16, [x15, #3232]
 	ldr q16, [x12, #48]
-	str q16, [x19, #3248]
-	ldr w13, [x19, #1512]
-	rev w9, w13
-	str w9, [x19, #3312]
-	ldr w13, [x19, #1520]
-	rev w9, w13
-	str w9, [x19, #3316]
-	rev w9, w10
-	str w9, [x19, #3320]
-	add x13, x11, #1
-	rev w9, w13
-	str w9, [x19, #3324]
-	ldr q16, [x12, #64]
-	str q16, [x19, #3328]
-	ldr q16, [x12, #80]
-	str q16, [x19, #3344]
-	ldr q16, [x12, #96]
-	str q16, [x19, #3360]
-	ldr q16, [x12, #112]
-	str q16, [x19, #3376]
-	ldr w13, [x19, #1512]
-	rev w9, w13
-	str w9, [x19, #3440]
-	ldr w13, [x19, #1520]
-	rev w9, w13
-	str w9, [x19, #3444]
-	rev w9, w10
-	str w9, [x19, #3448]
-	add x13, x11, #2
-	rev w9, w13
-	str w9, [x19, #3452]
-	ldr q16, [x12, #128]
-	str q16, [x19, #3456]
-	ldr q16, [x12, #144]
-	str q16, [x19, #3472]
-	ldr q16, [x12, #160]
-	str q16, [x19, #3488]
-	ldr q16, [x12, #176]
-	str q16, [x19, #3504]
-	ldr w13, [x19, #1512]
-	rev w9, w13
-	str w9, [x19, #3568]
-	ldr w13, [x19, #1520]
-	rev w9, w13
-	str w9, [x19, #3572]
-	rev w9, w10
-	str w9, [x19, #3576]
-	add x13, x11, #3
-	rev w9, w13
-	str w9, [x19, #3580]
-	ldr q16, [x12, #192]
-	str q16, [x19, #3584]
-	ldr q16, [x12, #208]
-	str q16, [x19, #3600]
-	ldr q16, [x12, #224]
-	str q16, [x19, #3616]
-	ldr q16, [x12, #240]
-	str q16, [x19, #3632]
+	str q16, [x15, #3248]
+	add x11, x11, #1
+	add x12, x12, #64
+	add x15, x15, #128
+	sub x9, x15, x19
+	sub x9, x9, #512
+	cbnz x9, 25b
 	add x0, x19, #3136
 	movz x1, #128, lsl #0
 	movz x2, #128, lsl #0

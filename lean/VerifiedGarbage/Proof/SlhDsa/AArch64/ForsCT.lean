@@ -31,7 +31,7 @@ theorem fors_depth (L : Layout) (a k : Nat) (t4name ln : String) {t4 : Prog isa}
     (hL : (Impl.SlhDsa.AArch64.Tree.levels L t4name t4).aarch64Depth ≤ 3) :
     (Impl.SlhDsa.AArch64.Fors.forsSign L a k t4name ln t4).aarch64Depth ≤ 3 := by
   simp only [Impl.SlhDsa.AArch64.Fors.forsSign, Impl.SlhDsa.AArch64.Fors.treeBody,
-    Impl.SlhDsa.AArch64.Fors.subtreeBody, Impl.SlhDsa.AArch64.Fors.leafBody,
+    Impl.SlhDsa.AArch64.Fors.subtreeBody, Impl.SlhDsa.AArch64.Fors.leafBody, Impl.SlhDsa.AArch64.overLanes,
     Impl.SlhDsa.AArch64.Fors.subtreeHeights, Impl.SlhDsa.AArch64.Fors.topHeights,
     Impl.SlhDsa.AArch64.Fors.pkFors, Impl.SlhDsa.AArch64.thashCall, Impl.SlhDsa.AArch64.Fors.indices]
   split <;> simp only [Code.aarch64Depth, Nat.max_le, hT, hL, Nat.zero_le, and_self]
