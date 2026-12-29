@@ -35,44 +35,17 @@ open VG VG.X86_64
 open VG.Spec.SlhDsa
 open VG.Spec.Sha3 (bytesAt)
 open VG.Impl.SlhDsa.X86_64 (Layout copyWords)
-open VG.Impl.SlhDsa.X86_64.Shake (seedLanes)
-open VG.Impl.SlhDsa.X86_64.Sha2 (oMid oBlk oCScr midPrep signPro)
+open VG.Impl.SlhDsa.X86_64.Sha2 (oMid oBlk oCScr signPro)
 open VG.Proof.SlhDsa.X86_64.KeyGenSha2 (midCall_pre)
 open VG.Proof.Sha256 (md)
 open VG.Proof.MdStream.X86_64 (CalleeOk compressK)
 open VG.Proof.Pbkdf2.Md.X86_64.Calls (StreamOK)
 
-/-- SHA2's prologue in the pieces its constant-time proof takes apart. -/
-theorem signPro_split : signPro sha2_128s = proA ++ (proB ++
-    ((List.range 4).flatMap (fun c => copyWords .rbx (Layout.oKeys + 32 * c) .rsi (sha2_128s.n * c) (sha2_128s.n / 8)) ++
-      seedLanes sha2_128s ++ midPrep sha2_128s)) := by
-  simp only [signPro, proA, proB, List.append_assoc, List.cons_append, List.nil_append]
-
 variable {L : SL}
 
 theorem pro2Blk_ct (hL : L.Ok) {g₁ : Reg → BitVec 64} {m₁ : Mem} {g₂ : Reg → BitVec 64} {m₂ : Mem} :
-    RelCT isa (fun a b => Pushed L g₁ m₁ a ∧ Pushed L g₂ m₂ b) (.block (signPro sha2_128s)) fun _ _ => True := by
-  rw [signPro_split]
-  have pa : ∀ {g m₀ u}, Pushed L g m₀ u → WP isa (.block proA) u fun v => v.gpr .rdi = L.S ∧ v.gpr .rsp = L.SP ∧
-      v.rd = L.rd ∧ v.wr = L.FR :: [L.SIG, L.SCR] ∧ v.mem.readW (L.SP + BitVec.ofNat 64 64) 64 = L.sk :=
-    fun hu => WP.mono (proA_ok hL hu) fun v ⟨h1, h2, h3, h4, h5⟩ => ⟨h1, h2, h3.trans hu.rd, h4.trans hu.wr, h5⟩
-  have pb : ∀ {v : State}, (v.gpr .rdi = L.S ∧ v.gpr .rsp = L.SP ∧ v.rd = L.rd ∧ v.wr = L.FR :: [L.SIG, L.SCR] ∧
-      v.mem.readW (L.SP + BitVec.ofNat 64 64) 64 = L.sk) →
-      WP isa (.block proB) v fun w => w.gpr .rbx = L.S ∧ w.gpr .rsi = L.sk := fun ⟨h1, h2, h3, h4, h5⟩ =>
-    proB_ok hL (by rw [h4]; simp) h1 h2 h5 ⟨L.FR, by rw [h3, h4]; simp, Offset.contains_base _ (by omega) (by omega)⟩
-  refine RelCT.block_append (Levels.relSeq (Levels.taintR [.rsp] (fun x y ⟨hx, hy⟩ r hr => by
-      simp only [List.mem_singleton] at hr; subst hr; rw [hx.rsp, hy.rsp]) (by taint_decide))
-    (fun a ha => pa ha) (fun b hb => pa hb) (RelCT.block_append (Levels.relSeq (Levels.taintR [.rsp, .rdi]
-      (fun x y ⟨hx, hy⟩ r hr => by
-        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-        rcases hr with rfl | rfl
-        · rw [hx.2.1, hy.2.1]
-        · rw [hx.1, hy.1]) (by taint_decide)) (fun a ha => pb ha) (fun b hb => pb hb) ?_)))
-  refine Levels.taintR [.rbx, .rsi] (fun x y ⟨hx, hy⟩ r hr => ?_) (by taint_decide)
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl
-  · rw [hx.1, hy.1]
-  · rw [hx.2, hy.2]
+    RelCT isa (fun a b => Pushed L g₁ m₁ a ∧ Pushed L g₂ m₂ b) (signPro sha2_128s) fun _ _ => True :=
+  proHead_ct hL (Levels.taintR [.rbx, .rsi, .rsp] (fun _ _ ⟨hx, hy⟩ => headB_regs hx hy) (by taint_decide))
 
 theorem pro2Call_ct (hL : L.Ok) {so : Nat} (hso : so ≤ 560) {name : String} {code : Prog isa}
     (hc : CalleeOk (P := Proof.Sha256.X86_64.Stream.paramsS so) md code)

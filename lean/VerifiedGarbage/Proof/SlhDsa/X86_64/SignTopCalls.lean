@@ -43,6 +43,13 @@ def Adr (L : SL) (m : Mem) (a16 : List Byte) : Prop :=
 
 variable {L : SL} {g : Reg → BitVec 64} {m₀ : Mem}
 
+theorem Adr.patch (hL : L.Ok) {b : State} {a16 : List Byte} (h : Adr L b.mem a16) (hv : Mem) (u : Nat → BitVec 64) :
+    Adr L (b.patch (hole L.SP) hv u).mem a16 := fun k hk => by
+  have := hL.n32
+  have e1 : Layout.laneA k = 3296 + 128 * k := rfl
+  have e2 : Layout.laneB k = 3808 + 2208 * k := rfl
+  exact ⟨(patch_bytes hL (by omega) hv u).trans (h k hk).1, (patch_bytes hL (by omega) hv u).trans (h k hk).2⟩
+
 /-- `PK.seed`, from the private key on entry. -/
 abbrev SL.pkSeed (L : SL) (m₀ : Mem) : List Byte := bytesAt m₀ (L.sk + BitVec.ofNat 64 (L.n * 2)) L.n
 /-- `SK.seed`, likewise. -/

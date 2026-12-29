@@ -107,6 +107,14 @@ def treeLanes (layer tree : Reg) : List Instr :=
 def zeroState : List Instr :=
   .mov32 .rax (.imm 0) :: (List.range 25).map fun i => .store (at_ .rbx (Layout.oStream + 8 * i)) .rax
 
+/-! Every function below sets these up, several of them more than once, so
+each is a function: `seedLanes` and `treeLanes` one for each `n`. -/
+
+def seedCall : Prog isa := .call s!"vg_slhdsa_seed_lanes_n{p.n}" (.block (seedLanes p))
+/-- The layer in `r10`, the tree in `r9`. -/
+def treeCall : Prog isa := .call s!"vg_slhdsa_tree_lanes_n{p.n}" (.block (treeLanes p .r10 .r9))
+def zeroCall : Prog isa := .call "vg_slhdsa_zero_sponge" (.block zeroState)
+
 /-! ## Key generation -/
 
 /-- The keys: `SK.seed ‖ SK.prf ‖ PK.seed ‖ PK.root` to `sk` (`r12`) and
@@ -127,11 +135,11 @@ def kgRestore : List Instr :=
 /-- The prologue of `keyGen`: the saves, the arguments and the seeds, then
 the lanes, and the arguments of `xmssTree`. -/
 def keyGenPro : Prog isa :=
-  .block (kgSave .rcx ++ [.mov .rbx (.reg .rcx), .mov .r12 (.reg .rsi), .mov .r13 (.reg .rdx)] ++
-      (List.range 3).flatMap (fun c => copyWords .rbx (Layout.oKeys + 32 * c) .rdi (p.n * c) (p.n / 8)) ++
-    (seedLanes p ++ [.mov32 .r10 (.imm (BitVec.ofNat 32 (p.d - 1))), .mov32 .r9 (.imm 0)] ++
-      treeLanes p .r10 .r9 ++ [.mov .rdi (.reg .rbx), .mov32 .rsi (.imm 0xffffffff), .mov .rdx (.reg .rbx),
-        .alu .add .rdx (.imm (BitVec.ofNat 32 Layout.oSigTmp))]))
+  .seq (.block (kgSave .rcx ++ [.mov .rbx (.reg .rcx), .mov .r12 (.reg .rsi), .mov .r13 (.reg .rdx)] ++
+      (List.range 3).flatMap (fun c => copyWords .rbx (Layout.oKeys + 32 * c) .rdi (p.n * c) (p.n / 8))))
+    (.seq (seedCall p) (.seq (.block [.mov32 .r10 (.imm (BitVec.ofNat 32 (p.d - 1))), .mov32 .r9 (.imm 0)])
+      (.seq (treeCall p) (.block [.mov .rdi (.reg .rbx), .mov32 .rsi (.imm 0xffffffff), .mov .rdx (.reg .rbx),
+        .alu .add .rdx (.imm (BitVec.ofNat 32 Layout.oSigTmp))]))))
 
 /-- `keygen` for `p`. -/
 def keyGen : Prog isa :=
@@ -210,7 +218,7 @@ def hashM' (xs : List Arg) (dst : Arg) (len : Nat) : Prog isa :=
     (.seq (kabs .sp (.imm 2) (.imm (p.n * xs.length)))
       (.seq (kabs (.slot fCtx) (.slot fCtxLen) .ret)
         (.seq (kabs (.slot fMsg) (.slot fLen) .ret) (.seq (kpad .ret) (ksqz dst len)))))
-  .seq (.block zeroState) pre
+  .seq zeroCall pre
 
 /-- `idx_tree` (the `⌈(h - h/d)/8⌉` bytes after `md`, mod `2^(h - h/d)`) and
 `idx_leaf` (the `⌈h/8d⌉` bytes after them, mod `2^(h/d)`) to variables 0 and
@@ -230,8 +238,8 @@ addresses, `xmssTree` signing `oMsg` by `idx_leaf` to the next XMSS
 signature (variable 3), its root to `oMsg`; then the next layer's indices,
 setting ZF after the last. -/
 def layerBody : Prog isa :=
-  .seq (.block ([.mov .r10 (.mem (var 2)), .mov .r9 (.mem (var 0))] ++ treeLanes p .r10 .r9 ++
-      [.mov .rdi (.reg .rbx), .mov .rsi (.mem (var 1)), .mov .rdx (.mem (var 3))]))
+  .seq (.seq (.block [.mov .r10 (.mem (var 2)), .mov .r9 (.mem (var 0))]) (.seq (treeCall p)
+      (.block [.mov .rdi (.reg .rbx), .mov .rsi (.mem (var 1)), .mov .rdx (.mem (var 3))])))
     (.seq (.call f.xmssName (xmssCode p f))
       (.block [.mov .rax (.mem (var 3)), .alu .add .rax (.imm (BitVec.ofNat 32 p.xmssSigLen)), .store (var 3) .rax,
         .mov .rax (.mem (var 0)), .mov .rcx (.reg .rax), .alu .and .rcx (.imm (BitVec.ofNat 32 (2 ^ p.hp - 1))),
@@ -242,9 +250,9 @@ def layerBody : Prog isa :=
 /-- What follows the digest, in every family's frame: FORS and the
 hypertree, then the callee-saved registers restored and 1 returned. -/
 def signTail : Prog isa :=
-  .seq (.block (parseIdx p ++ [.mov32 .r10 (.imm 0), .mov .r9 (.mem (var 0))] ++ treeLanes p .r10 .r9 ++
-      [.mov .rdi (.reg .rbx), .mov .rsi (.mem (stk fSig)), .alu .add .rsi (.imm (BitVec.ofNat 32 p.n)),
-        .mov .rdx (.mem (var 1))]))
+  .seq (.seq (.block (parseIdx p ++ [.mov32 .r10 (.imm 0), .mov .r9 (.mem (var 0))])) (.seq (treeCall p)
+      (.block [.mov .rdi (.reg .rbx), .mov .rsi (.mem (stk fSig)), .alu .add .rsi (.imm (BitVec.ofNat 32 p.n)),
+        .mov .rdx (.mem (var 1))])))
     (.seq (.call f.forsName (forsCode p f))
       (.seq (.block [.mov32 .rax (.imm 0), .store (var 2) .rax, .mov .rax (.mem (stk fSig)),
           .alu .add .rax (.imm (BitVec.ofNat 32 (p.n + p.forsSigLen))), .store (var 3) .rax])
@@ -253,10 +261,10 @@ def signTail : Prog isa :=
 /-- The body of the frame: the keys and the lanes, `R`, the digest, FORS
 and the hypertree. -/
 def signBody : Prog isa :=
-  .seq (.block ([.store8 (stk (fHdr + 1)) .r8, .mov .rdi (.mem (stk fScr))] ++ kgSave .rdi ++
+  .seq (.seq (.block ([.store8 (stk (fHdr + 1)) .r8, .mov .rdi (.mem (stk fScr))] ++ kgSave .rdi ++
       [.mov .rbx (.reg .rdi), .mov .rsi (.mem (stk fKey))] ++
-      (List.range 4).flatMap (fun c => copyWords .rbx (Layout.oKeys + 32 * c) .rsi (p.n * c) (p.n / 8)) ++
-      seedLanes p))
+      (List.range 4).flatMap (fun c => copyWords .rbx (Layout.oKeys + 32 * c) .rsi (p.n * c) (p.n / 8))))
+      (seedCall p))
     (.seq (hashM' p [.scr Layout.oSkPrf, .slot fRnd] (.slot fSig) p.n)
       (.seq (hashM' p [.slot fSig, .scr Layout.oPkSeed, .scr Layout.oPkRoot] (.scr Layout.oDigest) p.m)
         (signTail p f)))

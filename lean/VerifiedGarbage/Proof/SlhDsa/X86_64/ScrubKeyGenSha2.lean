@@ -114,12 +114,13 @@ theorem keyGen_nosp (V : Sha2Impl) (set : String) :
         (V.fns sha2_128s set).wotsName (V.fns sha2_128s set).levelsName (V.fns sha2_128s set).wots V.T.code := rfl
   unfold Impl.SlhDsa.X86_64.Sha2.keyGen
   rw [hcode]
-  refine Levels.nosp_seq (Levels.nosp_block ?_) (Levels.nosp_seq (fun i hi => V.C.okS.nosp i hi)
-    (Levels.nosp_seq (Levels.nosp_block ?_) (Levels.nosp_seq (fun i hi => ?_) (Levels.nosp_block ?_))))
-  · simp [Impl.SlhDsa.X86_64.Sha2.kgPro, Impl.SlhDsa.X86_64.Sha2.midPrep, Impl.SlhDsa.X86_64.Shake.kgSave,
+  refine Levels.nosp_seq (Wots4.nospB ?_) (Levels.nosp_seq (fun i hi => V.C.okS.nosp i hi)
+    (Levels.nosp_seq (Wots4.nospB ?_) (Levels.nosp_seq (fun i hi => ?_) (Levels.nosp_block ?_))))
+  · simp [Code.allInstrs_eq, instrs, Impl.SlhDsa.X86_64.Shake.seedCall, Impl.SlhDsa.X86_64.Sha2.midCall,
+      Impl.SlhDsa.X86_64.Sha2.kgPro, Impl.SlhDsa.X86_64.Sha2.midPrep, Impl.SlhDsa.X86_64.Shake.kgSave,
       Impl.SlhDsa.X86_64.Shake.seedLanes, Impl.SlhDsa.X86_64.copyWords, List.all_flatMap, List.all_map,
       reduceClobbers, reduceDstOf]
-  · simp [Impl.SlhDsa.X86_64.Sha2.kgTree, Impl.SlhDsa.X86_64.Shake.treeLanes, Impl.SlhDsa.X86_64.setField,
+  · simp [Code.allInstrs_eq, instrs, Impl.SlhDsa.X86_64.Shake.treeCall, Impl.SlhDsa.X86_64.Sha2.kgTree, Impl.SlhDsa.X86_64.Shake.treeLanes, Impl.SlhDsa.X86_64.setField,
       Impl.SlhDsa.X86_64.setFieldR, List.all_flatMap, reduceClobbers, reduceDstOf]
   · exact XmssTree.xmss_nosp sz_128s _ _ _ (V.W _).nosp V.T.nosp i hi
   · simp [Impl.SlhDsa.X86_64.Shake.writeKeys, Impl.SlhDsa.X86_64.Shake.kgRestore, Impl.SlhDsa.X86_64.copyWords,
