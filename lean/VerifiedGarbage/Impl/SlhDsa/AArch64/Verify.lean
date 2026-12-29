@@ -37,14 +37,14 @@ verification is public, so its code may branch on them.
 The model has no shift by a register, so the index of a node, at the height
 being computed, is kept and shifted by one at each height: in `forsPk`, in
 each lane's address; in `xmssPk`, in `x26`. What the four lanes need one by
-one, `forsPk` does in a loop over them (`overLanes`).
+one, both do in a loop over them (`overLanes`).
 
 Registers (callee-saved, saved with `x30`): `forsPk` (frame 2): `x19` =
 `scratch`, `x20` = `kp`, `x21` = `sig`, `x22` = the first tree of the group,
 `x23` = the height, `x24` and `x25` a loop's lane and tree (`overLanes`); `xmssPk` (frame 1): `x19`
 = `scratch`, `x20` = `idx`, `x21` = `sig`, `x22` = the first chain of the
-group, `x23` = the step, `x24` = the first step of the group, then `h′`, `x25` = the
-height, `x26` = `⌊idx / 2^z⌋`; `verify` (at `oTop`): as signing's, with
+group, `x23` = the step, `x24` and `x25` a loop's lane and place in the order of the
+chains (`overLanes`), then `h′` and the height, `x26` = `⌊idx / 2^z⌋`; `verify` (at `oTop`): as signing's, with
 `sig` in `x24`.
 -/
 
@@ -59,6 +59,17 @@ open VG.Impl.SlhDsa.AArch64.Shake (Fns hashM' parseIdx treeLanes seedLanes xmssC
 
 variable (p : Params) (f : Fns)
 
+/-! ## A loop over the lanes -/
+
+/-- The code `c` for each of a group's four lanes in turn, with `x24` at
+`scratch` moved on by the lane's number of lanes, so that lane 0's offsets
+from it are the lane's, and `x22 + k` in `x25`: the lane's tree `t₀ + k`, or
+its place in the order of the chains. -/
+def overLanes (c : Prog isa) : Prog isa :=
+  .seq (.block [mov .x24 .x19, mov .x25 .x22])
+    (.loop (.seq c (.block [.addImm .x .x24 .x24 Layout.strideA, .addImm .x .x25 .x25 1, .sub .x .x9 .x25 .x22,
+      .subImm .x .x9 .x9 4])) (.nonzero .x .x9))
+
 /-! ## `forsPk` -/
 
 section Fors
@@ -67,14 +78,6 @@ section Fors
 def fsaved : List Reg := [.x19, .x20, .x21, .x22, .x23, .x24, .x25, .x30]
 
 def fpro : List Instr := saveRegs 2 .x0 fsaved ++ [mov .x19 .x0, mov .x21 .x1, mov .x20 .x2]
-
-/-- The code `c` for each of a group's four lanes in turn, with `x24` at
-`scratch` moved on by the lane's number of lanes, so that lane 0's offsets
-from it are the lane's, and the lane's tree `t₀ + k` in `x25`. -/
-def overLanes (c : Prog isa) : Prog isa :=
-  .seq (.block [mov .x24 .x19, mov .x25 .x22])
-    (.loop (.seq c (.block [.addImm .x .x24 .x24 Layout.strideA, .addImm .x .x25 .x25 1, .sub .x .x9 .x25 .x22,
-      .subImm .x .x9 .x9 4])) (.nonzero .x .x9))
 
 /-- The next group's first tree, `t₀ ← max(t₀ - 4, 0)`, with `x9` the last
 one's, zero if that was the last group: `x13` is all ones unless `t₀ < 4`. The
@@ -202,67 +205,70 @@ def repeatLast : List Instr :=
 
 def permTable : Prog isa := .seq (sortChains p) (.block (repeatLast p))
 
-/-- Lane `k`'s chain number. -/
-def chainIdx (k' : Nat) : List Instr :=
-  [.add .x .x10 .x19 .x22, .ldrb .x10 .x10 (oPerm + k')]
+/-- The chain at the table's place `r + k` to `x10`. -/
+def chainIdx (r : Reg) (k : Nat) : List Instr :=
+  [.add .x .x10 .x19 r, .ldrb .x10 .x10 (oPerm + k)]
 
 /-- Chain `c`'s (`x10`) digit in `x11`. -/
 def chainDig : List Instr := [.add .x .x11 .x19 .x10, .ldrb .x11 .x11 Layout.oDigits]
 
-/-- Lane `k`'s chain `c` in `x10` and its digit in `x11`. -/
-def chainOf (k' : Nat) : List Instr := chainIdx k' ++ chainDig
+/-- The chain `c` at the table's place `r + k` in `x10` and its digit in `x11`. -/
+def chainOf (r : Reg) (k : Nat) : List Instr := chainIdx r k ++ chainDig
 
 /-- `x12 ← sig + c·n`, chain `c`'s signature value. -/
 def chainSig : List Instr := [mov .x12 .x10] ++ mulN p.n .x12 .x13 ++ [.add .x .x12 .x12 .x21]
 
-/-- The group's lanes: address (type `WOTS_HASH`, key pair `idx`, chain `c`),
-message chain `c`'s signature value; the group's first step, the least of
-its digits, to `x24`: lane 0's, as the chains are sorted by digit. -/
-def chainLanes : List Instr :=
-  (List.range 4).flatMap fun k' => chainOf k' ++ (
-    setField .x19 (Layout.laneA k' + (layout p).adrsOff + 16) 0 ++
-    setFieldR .x19 (Layout.laneA k' + (layout p).adrsOff + 20) .x20 ++
-    setFieldR .x19 (Layout.laneA k' + (layout p).adrsOff + 24) .x10 ++ chainSig p ++
-    copyWords .x19 (Layout.laneA k' + (layout p).msgOff) .x12 0 (p.n / 8) ++
-    (if k' = 0 then [mov .x24 .x11] else []))
+/-- A lane (of `overLanes`): its address (type `WOTS_HASH`, key pair `idx`,
+chain `c`), its message chain `c`'s signature value. -/
+def chainLane : List Instr :=
+  chainIdx .x25 0 ++ (
+    setField .x24 (Layout.laneA 0 + (layout p).adrsOff + 16) 0 ++
+    setFieldR .x24 (Layout.laneA 0 + (layout p).adrsOff + 20) .x20 ++
+    setFieldR .x24 (Layout.laneA 0 + (layout p).adrsOff + 24) .x10 ++ chainSig p ++
+    copyWords .x24 (Layout.laneA 0 + (layout p).msgOff) .x12 0 (p.n / 8))
 
-/-- After step `j` (`x23`) of the group, each lane whose digit is above `j`
+/-- The chain at the table's place `r + k`, and `x13 ← 1` if its digit is
+above the step `x23`, 0 if not. -/
+def digitTest (r : Reg) (k : Nat) : List Instr :=
+  chainOf r k ++ [.sub .x .x13 .x23 .x11, .lsr .x .x13 .x13 63]
+
+/-- After step `j` (`x23`) of the group, a lane whose digit is above `j`
 gets its signature value back. -/
-def restoreLane (k' : Nat) : Prog isa :=
-  .seq (.block (chainOf k' ++ [.sub .x .x13 .x23 .x11, .lsr .x .x13 .x13 63]))
+def restoreLane : Prog isa :=
+  .seq (.block (digitTest .x25 0))
     (.ite (.zero .x .x13) (.block [])
-      (.block (chainSig p ++ copyWords .x19 (Layout.laneA k' + (layout p).msgOff) .x12 0 (p.n / 8))))
+      (.block (chainSig p ++ copyWords .x24 (Layout.laneA 0 + (layout p).msgOff) .x12 0 (p.n / 8))))
 
-/-- The lanes are sorted by their public starting digits. Lane 2 decides
+/-- The lanes are sorted by their public starting digits: lane 2 decides
 if the second pair is needed, lane 3 if any value needs restoring. -/
-def digitTest (k : Nat) : List Instr :=
-  chainOf k ++ [.sub .x .x13 .x23 .x11, .lsr .x .x13 .x13 63]
-
 def stepHash : Prog isa :=
   let all := thashCall (layout p) f.t4name f.t4 Layout.oA Layout.strideA (2 * p.n + 32)
-  .seq (.block (digitTest 2)) (.ite (.zero .x .x13) all
+  .seq (.block (digitTest .x22 2)) (.ite (.zero .x .x13) all
     (thashCall (layout p) f.t1name f.t1 Layout.oA Layout.strideA (2 * p.n + 32)))
 
 /-- Step `j` of the group: the hash addresses `j`, four `F`s, the lanes not
 yet started put back; then `j + 1`, with `x9 = 0` after step 14. -/
 def stepBody : Prog isa :=
-  let next : Prog isa := .block [.addImm .x .x23 .x23 1, .subImm .x .x9 .x23 15]
   .seq (.block ((List.range 4).flatMap fun k' => setFieldR .x19 (Layout.laneA k' + (layout p).adrsOff + 28) .x23))
     (.seq (stepHash p f)
-      (.seq (.block (digitTest 3)) (.ite (.zero .x .x13) next
-        (.seq (restoreLane p 0) (.seq (restoreLane p 1) (.seq (restoreLane p 2) (.seq (restoreLane p 3) next)))))))
+      (.seq (.block (digitTest .x22 3))
+        (.seq (.ite (.zero .x .x13) (.block []) (overLanes (restoreLane p)))
+          (.block [.addImm .x .x23 .x23 1, .subImm .x .x9 .x23 15]))))
 
-/-- A group of four chains: the lanes, the steps from the least digit, the
-ends to lane 0 of `B` at `c·n`; then `c₀ + 4`, with `x9 = 1` while it is
-below `len`. -/
+/-- A lane's end to lane 0 of `B` at `c·n`. -/
+def endLane : List Instr :=
+  chainIdx .x25 0 ++ ([mov .x12 .x10] ++ mulN p.n .x12 .x13 ++ [.add .x .x12 .x12 .x19] ++
+    copyWords .x12 (Layout.laneB 0 + (layout p).msgOff) .x24 (Layout.laneA 0 + (layout p).msgOff) (p.n / 8))
+
+/-- A group of four chains: the lanes, the steps from the least digit (lane
+0's, as the chains are sorted by digit), the ends to lane 0 of `B`; then
+`c₀ + 4`, with `x9 = 1` while it is below `len`. -/
 def chainGroup : Prog isa :=
-  .seq (.block (chainLanes p))
-    (.seq (.block [mov .x23 .x24, .subImm .x .x9 .x24 15])
+  .seq (overLanes (.block (chainLane p)))
+    (.seq (.block (chainOf .x22 0 ++ [mov .x23 .x11, .subImm .x .x9 .x11 15]))
       (.seq (.ite (.zero .x .x9) (.block []) (.loop (stepBody p f) (.nonzero .x .x9)))
-        (.block ((List.range 4).flatMap (fun k' => chainOf k' ++ [mov .x12 .x10] ++ mulN p.n .x12 .x13 ++
-            [.add .x .x12 .x12 .x19] ++
-            copyWords .x12 (Layout.laneB 0 + (layout p).msgOff) .x19 (Layout.laneA k' + (layout p).msgOff) (p.n / 8)) ++
-          [.addImm .x .x22 .x22 4, .subImm .x .x9 .x22 p.len, .lsr .x .x9 .x9 63]))))
+        (.seq (overLanes (.block (endLane p)))
+          (.block [.addImm .x .x22 .x22 4, .subImm .x .x9 .x22 p.len, .lsr .x .x9 .x9 63]))))
 
 /-- The WOTS⁺ public key, `T_len` of the ends in lane 0 of `B` (type
 `WOTS_PK`, key pair `idx`), to lane 0 of `A`'s message. -/

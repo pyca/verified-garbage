@@ -108,13 +108,12 @@ theorem digit_byte (m : Mem) (S : Addr) (i : Nat) :
   apply BitVec.eq_of_toNat_eq
   simp only [digitAt, BitVec.toNat_setWidth, BitVec.toNat_ofNat]
 
-/-- `chainIdx k`: the chain of lane `k` of group `g` (`x22 = 4g`) to `x10`. -/
-theorem chainIdx_ok (hz : Sz p) {g k : Nat} (hg : 4 * g < p.len) (hk : k < 4) {t : State} {S : Addr} {D : List Nat}
-    (h19 : t.gpr .x19 = S) (h22 : t.gpr .x22 = BitVec.ofNat 64 (4 * g)) (hw : (⟨S, 65536⟩ : Region) ∈ t.wr)
-    (hT : TblOk p D S t.mem) {is : List Instr} {Q : State → Prop}
-    (K : ∀ t', Only [.x10, .x13, .x14, .x15] t t' → t'.gpr .x10 = BitVec.ofNat 64 (cOf p D g k) →
-      WP isa (.block is) t' Q) :
-    WP isa (.block (Impl.SlhDsa.AArch64.Verify.chainIdx k ++ is)) t Q := by
+/-- `chainIdx r k'`: the chain of lane `k = j + k'` of group `g` (`r = 4g + j`) to `x10`. -/
+theorem chainIdx_ok (hz : Sz p) {g j k' k : Nat} (hg : 4 * g < p.len) (hk : k < 4) (e : j + k' = k) {r : Reg}
+    {t : State} {S : Addr} {D : List Nat} (h19 : t.gpr .x19 = S) (hr : t.gpr r = BitVec.ofNat 64 (4 * g + j))
+    (hw : (⟨S, 65536⟩ : Region) ∈ t.wr) (hT : TblOk p D S t.mem) {is : List Instr} {Q : State → Prop}
+    (K : ∀ t', Only [.x10] t t' → t'.gpr .x10 = BitVec.ofNat 64 (cOf p D g k) → WP isa (.block is) t' Q) :
+    WP isa (.block (Impl.SlhDsa.AArch64.Verify.chainIdx r k' ++ is)) t Q := by
   have hl := hz.len
   have hn32 := hz.n32
   have hil : 4 * g + k ≤ p.len := by
@@ -123,8 +122,9 @@ theorem chainIdx_ok (hz : Sz p) {g k : Nat} (hg : 4 * g < p.len) (hk : k < 4) {t
   have eP : Impl.SlhDsa.AArch64.Verify.oPerm = 1280 := rfl
   simp only [List.cons_append, List.nil_append]
   refine wp_addr fun t₁ u₁ => wp_ldrb (a := at' S (Impl.SlhDsa.AArch64.Verify.oPerm + (4 * g + k)))
-    (by rw [eP]; omega_using [hk]) (by rw [u₁.gpr, h19, h22, addr_add,
-      show 4 * g + (Impl.SlhDsa.AArch64.Verify.oPerm + k) = Impl.SlhDsa.AArch64.Verify.oPerm + (4 * g + k) by omega_using []])
+    (by rw [eP]; omega_using [hk, e]) (by rw [u₁.gpr, h19, hr, addr_add,
+      show 4 * g + j + (Impl.SlhDsa.AArch64.Verify.oPerm + k') = Impl.SlhDsa.AArch64.Verify.oPerm + (4 * g + k) by
+        omega_using [e]])
     (by rw [u₁.rd, u₁.wr]; exact in_scr' hw (by rw [eP]; omega_using [hil, hl, hn32])) fun t₂ u₂ => K t₂ ?_ ?_
   · exact ((upOnly u₁).trans (upOnly u₂)).mono (by simp)
   · rw [u₂.gpr, u₁.mem, cOf_byte hz hT hil]
@@ -144,16 +144,16 @@ theorem chainDig_ok (hz : Sz p) {t : State} {S : Addr} {c : Nat} (hc : c < p.len
     fun t₂ u₂ => K t₂ (((upOnly u₁).trans (upOnly u₂)).mono (by simp)) ?_
   rw [u₂.gpr, u₁.mem, digit_byte]
 
-/-- `chainOf k`: the chain of lane `k` of group `g` (`x22 = 4g`) to `x10`,
-its digit to `x11`. -/
-theorem chainOf_ok (hz : Sz p) {g k : Nat} (hg : 4 * g < p.len) (hk : k < 4) {t : State} {S : Addr} {D : List Nat}
-    (h19 : t.gpr .x19 = S) (h22 : t.gpr .x22 = BitVec.ofNat 64 (4 * g)) (hw : (⟨S, 65536⟩ : Region) ∈ t.wr)
-    (hT : TblOk p D S t.mem) {is : List Instr} {Q : State → Prop}
-    (K : ∀ t', Only [.x10, .x13, .x14, .x15, .x11] t t' → t'.gpr .x10 = BitVec.ofNat 64 (cOf p D g k) →
+/-- `chainOf r k'`: the chain of lane `k = j + k'` of group `g` (`r = 4g + j`)
+to `x10`, its digit to `x11`. -/
+theorem chainOf_ok (hz : Sz p) {g j k' k : Nat} (hg : 4 * g < p.len) (hk : k < 4) (e : j + k' = k) {r : Reg}
+    {t : State} {S : Addr} {D : List Nat} (h19 : t.gpr .x19 = S) (hr : t.gpr r = BitVec.ofNat 64 (4 * g + j))
+    (hw : (⟨S, 65536⟩ : Region) ∈ t.wr) (hT : TblOk p D S t.mem) {is : List Instr} {Q : State → Prop}
+    (K : ∀ t', Only [.x10, .x11] t t' → t'.gpr .x10 = BitVec.ofNat 64 (cOf p D g k) →
       t'.gpr .x11 = BitVec.ofNat 64 (digitAt t.mem S (cOf p D g k)) → WP isa (.block is) t' Q) :
-    WP isa (.block (Impl.SlhDsa.AArch64.Verify.chainOf k ++ is)) t Q := by
+    WP isa (.block (Impl.SlhDsa.AArch64.Verify.chainOf r k' ++ is)) t Q := by
   rw [Impl.SlhDsa.AArch64.Verify.chainOf, List.append_assoc]
-  refine chainIdx_ok hz hg hk h19 h22 hw hT fun t₁ o₁ c₁ => ?_
+  refine chainIdx_ok hz hg hk e h19 hr hw hT fun t₁ o₁ c₁ => ?_
   refine chainDig_ok hz (cOf_lt hz hT.dlt g k) (by rw [o₁.get .x19, h19]) c₁ (by rw [o₁.wr]; exact hw)
     fun t₂ o₂ d₂ => K t₂ ((o₁.trans o₂).mono (by simp)) (by rw [o₂.get .x10, c₁]) (by rw [d₂, o₁.mem])
 
