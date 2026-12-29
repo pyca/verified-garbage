@@ -92,20 +92,17 @@ def code (mul : Nat → Nat → Nat → Prog isa) (sp sl : Nat) : List (Prog isa
 def bits : String :=
   if l.W = 32 then "2048" else if l.W = 48 then "3072" else "4096"
 
-/-- Conversion kernels shared by every exponentiation using this layout:
-`to52` by a call of the function every user of the layout's `W` and `R`
-calls (`CrtIfma.to52Call`), the result's first block by a call of its own. -/
-def conversionCall (code : Prog isa) : Prog isa :=
-  if code = arrLoop l 0 then arrLoop l 0 (to52Call l)
-  else if code = (result l 0).headD (.block []) then .call ("vg_ffdh_ifma_to64_" ++ bits l) code
-  else code
+/-- `cs`, its first element by a call. -/
+def callHead (name : String) : List (Prog isa) → List (Prog isa)
+  | [] => []
+  | c :: cs => .call name c :: cs
 
 /-- `exp`, with calls of the conversion kernels and the multiplication, which
-every domain operation shares. -/
+every domain operation shares: `to52` by a call of the function every user of the layout's `W`
+and `R` calls (`CrtIfma.to52Call`), the result's first block by a call of its own. -/
 def expC (sp sl : Nat) : List (Prog isa) :=
-  [.block (head l sl)] ++ (region l 0 sp sl).map (conversionCall l) ++
-    [.block (bases l), vecC l] ++ (result l 0).map (conversionCall l) ++
-    [.block (tail l)]
+  [.block (head l sl)] ++ region l 0 sp sl (to52Call l) ++ [.block (bases l), vecC l] ++
+    callHead ("vg_ffdh_ifma_to64_" ++ bits l) (result l 0) ++ [.block (tail l)]
 
 /-- `code` as emitted: each layout's conversions and multiplications, and the
 fallback's table selection, are calls, which inline to `code`. -/
