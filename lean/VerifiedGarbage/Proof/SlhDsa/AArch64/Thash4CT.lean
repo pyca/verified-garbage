@@ -1,11 +1,12 @@
 module
 
-public import VerifiedGarbage.Proof.SlhDsa.AArch64.Thash4Correct
+public import VerifiedGarbage.Proof.SlhDsa.AArch64.Thash4Block
 public import VerifiedGarbage.Proof.Framework.AArch64.RelCT
 public import VerifiedGarbage.Proof.AesGcm.AArch64.RelBase
 public import VerifiedGarbage.Impl.SlhDsa.AArch64.Thash4
 public import VerifiedGarbage.Proof.Framework.AArch64.VectorTaint
 import VerifiedGarbage.Proof.SlhDsa.AArch64.Thash4Lit
+import VerifiedGarbage.Proof.Framework.RelCTAssoc
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.Omega
 meta import VerifiedGarbage.Proof.SlhDsa.AArch64.Thash4Lit
@@ -20,9 +21,10 @@ meta import VerifiedGarbage.Proof.Framework.AArch64.VectorTaint
 
 The taint analysis of the vector registers (`VectorTaint`, which follows the
 public registers the two-way permutation in general registers keeps in
-vector registers) handles both pair layouts. For the calls that permute a
-pair and another state at once, which spill and restore public pointers
-through memory, we use their relational proof and the pointer equalities from the loop invariant.
+vector registers) checks the code for messages of any length (`general_ct`).
+That for messages of one block keeps pointers and the length in memory, beside
+the states, so its proof relates two runs piece by piece, with the invariants of
+its correctness (`block_ct`).
 -/
 
 @[expose] public section
@@ -33,18 +35,15 @@ open VG VG.AArch64
 
 open VG.Impl.SlhDsa.AArch64.Thash4
 open VG.Proof.AesGcm.AArch64 (Eq2 TT rel_seq rel_taint rel_ite ct_of)
-open VG.Proof.Sha3.AArch64 (eval_zero eval_nonzero)
-open VG.Proof.Sha3.AArch64.Hybrid.Half (call_relCT call_keep)
+open VG.Proof.Sha3.AArch64 (eval_zero)
 
-theorem taint (n : Nat) (hn : n = 16 ∨ n = 24 ∨ n = 32) (sha3 apple two : Bool)
-    (hp : hybrid sha3 apple two = false) :
+theorem taint (n : Nat) (hn : n = 16 ∨ n = 24 ∨ n = 32) (sha3 apple two : Bool) :
     ∃ h, (VectorTaint.taint.check (VectorTaint.ofRegs [.x0, .x1, .x2, .x3, .x4])
-      (Impl.SlhDsa.AArch64.Thash4.thash4 n sha3 apple two) h).isSome = true := by
-  rcases hn with rfl | rfl | rfl <;> cases apple <;> cases sha3 <;> cases two <;> first | contradiction | exact ⟨_, by taint_decide⟩
+      (Impl.SlhDsa.AArch64.Thash4.general n sha3 apple two) h).isSome = true := by
+  rcases hn with rfl | rfl | rfl <;> cases apple <;> cases sha3 <;> cases two <;> exact ⟨_, by taint_decide⟩
 
-theorem pairs_ct (n : Nat) (hn : n = 16 ∨ n = 24 ∨ n = 32) (sha3 apple two : Bool)
-    (hp : hybrid sha3 apple two = false) :
-    ConstantTime isa (thash4Contract shakeFam n).pre (thash4Contract shakeFam n).pub (Impl.SlhDsa.AArch64.Thash4.thash4 n sha3 apple two) :=
+theorem general_ct (n : Nat) (hn : n = 16 ∨ n = 24 ∨ n = 32) (sha3 apple two : Bool) :
+    ConstantTime isa (thash4Contract shakeFam n).pre (thash4Contract shakeFam n).pub (Impl.SlhDsa.AArch64.Thash4.general n sha3 apple two) :=
   Taint.constantTime_of_exists (A := VectorTaint.taint) (VectorTaint.ofRegs [.x0, .x1, .x2, .x3, .x4])
     (fun _ _ _ _ h => ⟨⟨h.2.2.2.2.2, fun r hr => by
       simp only [VectorTaint.ofRegs, Taint.mem_ofRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -53,127 +52,130 @@ theorem pairs_ct (n : Nat) (hn : n = 16 ∨ n = 24 ∨ n = 32) (sha3 apple two :
       · exact h.2.1
       · exact h.2.2.1
       · exact h.2.2.2.1
-      · exact h.2.2.2.2.1⟩, fun v hv => by simp [VectorTaint.ofRegs] at hv⟩) (taint n hn sha3 apple two hp)
+      · exact h.2.2.2.2.1⟩, fun v hv => by simp [VectorTaint.ofRegs] at hv⟩) (taint n hn sha3 apple two)
 
-variable {n : Nat} {σ τ s t : State}
+variable {n w : Nat} {σ τ s t : State}
+
+/-! ## Messages of one block -/
+
+section
+open VG.Impl.SlhDsa.AArch64.Thash4Block
+open VG.Proof.SlhDsa.AArch64.Thash4Block
+open VG.Impl.Sha3.AArch64.Scalar (lreg)
 
 abbrev Public (n : Nat) (σ τ : State) := (thash4Contract shakeFam n).pub σ τ
 
-theorem perm_ct (hp : Thash4Pre shakeFam n σ) (hq : Thash4Pre shakeFam n τ) (pub : Public n σ τ)
-    (ws : s.wr = σ.wr) (wt : t.wr = τ.wr) (ps : s.sp = σ.sp) (pt : t.sp = τ.sp)
-    (xs : s.gpr .x19 = W σ) (xt : t.gpr .x19 = W τ)
-    {X Y : Nat → KState} (ls : St4 true s.mem (W σ) X) (lt : St4 true t.mem (W τ) Y) :
-    RelCT isa (Eq2 s t) permFour TT := by
+theorem laneP_eq (pub : Public n σ τ) (k : Nat) : laneP σ k = laneP τ k := by
+  rw [laneP, laneP, inp, inp, str, str, pub.1, pub.2.1]
+
+theorem step_ct (H : Hyp n w σ) (K : Hyp n w τ) (pub : Public n σ τ) {h : Nat} (hh : h < 2)
+    (hs : Mid σ n w h h s) (ht : Mid τ n w h h t) : RelCT isa (Eq2 s t) (step n) TT := by
   have ew : W σ = W τ := pub.2.2.2.2.1
-  have sp : s.sp = t.sp := ps.trans (pub.2.2.2.2.2.trans pt.symm)
-  have a := half_pre hp ws xs (.inl rfl)
-  have b := half_pre hq wt xt (.inl rfl)
-  refine rel_seq (call_relCT a (ew ▸ b) (by decide) (by decide) (by decide) (by decide) sp
-    ⟨_, by taint_decide⟩ ⟨_, by taint_decide⟩)
-    (call_keep a (by decide) (by decide) (by decide) (by decide) (by decide) (parts_of_st4 ls).1)
-    (call_keep b (by decide) (by decide) (by decide) (by decide) (by decide) (parts_of_st4 lt).1)
-    fun u v hu hv => ?_
-  exact call_relCT (half_pre hp (hu.1.wr.trans ws) ((hu.1.gpr _ (by decide)).trans xs) (.inr rfl))
-    (ew ▸ half_pre hq (hv.1.wr.trans wt) ((hv.1.gpr _ (by decide)).trans xt) (.inr rfl)) (by decide) (by decide) (by decide)
-    (by decide) (hu.1.sp.trans (sp.trans hv.1.sp.symm)) ⟨_, by taint_decide⟩ ⟨_, by taint_decide⟩
+  have sp : σ.sp = τ.sp := pub.2.2.2.2.2
+  have hn := H.hn
+  have ms : ∀ {a b : State} {c d : Nat}, Mid σ n w h c a → Mid τ n w h d b → a.sp = b.sp ∧ a.gpr .x17 = b.gpr .x17 := fun ha hb =>
+    ⟨by rw [ha.sp, hb.sp, sp], by rw [ha.x17, hb.x17, ew]⟩
+  refine rel_seq (rel_taint [.x17] (ms hs ht).1 (by simp [(ms hs ht).2]) ⟨_, by taint_decide⟩) (half_ok H hh hs) (half_ok K hh ht) fun a b ha hb => ?_
+  have m := ms ha.mid hb.mid
+  refine rel_seq (rel_taint [.x16, .x17] m.1 (by simp [m.2, ha.x16, hb.x16, laneP_eq pub]) (by
+    rcases hn with rfl | rfl <;> exact ⟨_, by taint_decide⟩)) (third_ok H hh ha) (third_ok K hh hb) fun a b ha hb => ?_
+  have m := ms ha.mid hb.mid
+  have r16 : ∀ r ∈ [Reg.x16], a.gpr r = b.gpr r := by simp [ha.x16, hb.x16, laneP_eq pub]
+  refine rel_seq (rel_ite (b := decide (w = short n)) (by
+      rw [show isa.eval (.zero .x (lreg 16)) a = _ from eval_zero a (lreg 16), ha.len, len_zero H]) (by
+      rw [show isa.eval (.zero .x (lreg 16)) b = _ from eval_zero b (lreg 16), hb.len, len_zero H])
+      (fun _ => by rcases hn with rfl | rfl <;> exact rel_taint [.x16] m.1 r16 ⟨_, by taint_decide⟩)
+      (fun _ => by rcases hn with rfl | rfl <;> exact rel_taint [.x16] m.1 r16 ⟨_, by taint_decide⟩))
+    (choose_ok H hh ha) (choose_ok K hh hb) fun a b ha hb => ?_
+  have m := ms ha.mid hb.mid
+  refine rel_seq (Proof.Sha3.AArch64.Hybrid.Half.call_rel (ha.arg H) (ew ▸ hb.arg K) m.1 (by rw [ha.flag, ew, hb.flag]))
+    (call_mid H hh ha) (call_mid K hh hb) fun a b ha hb => ?_
+  have m := ms ha.mid hb.mid
+  refine rel_seq (rel_taint [.x17] m.1 (by simp [m.2]) ⟨_, by taint_decide⟩) (back_ok H ha) (back_ok K hb) fun a b ha hb => ?_
+  have m := ms ha.1.mid hb.1.mid
+  rcases hn with rfl | rfl <;>
+    exact rel_taint [.x16, .x17] m.1 (by simp [m.2, ha.2, hb.2, laneP_eq pub]) ⟨_, by taint_decide⟩
 
-theorem ptr_eq (pub : Public n σ τ) (hs : ∀ k < 4, s.gpr (lanePtr k) = laneP σ k)
-    (ht : ∀ k < 4, t.gpr (lanePtr k) = laneP τ k) (k : Nat) (hk : k < 4) :
-    s.gpr (lanePtr k) = t.gpr (lanePtr k) := by
-  rw [hs k hk, ht k hk, laneP, laneP, inp, inp, str, str, pub.1, pub.2.1]
+theorem loop_ct (H : Hyp n w σ) (K : Hyp n w τ) (pub : Public n σ τ) (hs : Mid σ n w 0 0 s) (ht : Mid τ n w 0 0 t) :
+    RelCT isa (Eq2 s t) (.loop (step n) (.zero .x .x16)) TT := by
+  let I := fun (m : Nat) (a b : State) => ∃ h < 2, m = 2 - h ∧ Mid σ n w h h a ∧ Mid τ n w h h b
+  refine (RelCT.loop (M := isa) (body := step n) (c := .zero .x .x16) (Q := TT) I ?_ 2).mono (fun a b h => by
+      obtain ⟨rfl, rfl⟩ := h; exact ⟨0, by decide, rfl, hs, ht⟩) (fun _ _ h => h)
+  rintro m a b ta tb u v ⟨h, hh, rfl, ha, hb⟩ ea eb
+  have g := (step_ct H K pub hh ha hb).wp
+    (F₁ := fun x : State => Mid σ n w (h + 1) (h + 1) x ∧ x.gpr .x16 = BitVec.ofNat 64 h)
+    (F₂ := fun x : State => Mid τ n w (h + 1) (h + 1) x ∧ x.gpr .x16 = BitVec.ofNat 64 h)
+    (fun x y h => by obtain ⟨rfl, rfl⟩ := h; exact ⟨step_ok H hh ha, step_ok K hh hb⟩)
+  obtain ⟨e, _, hu, hv⟩ := g a b ta tb u v ⟨rfl, rfl⟩ ea eb
+  refine ⟨e, by rw [again hh hu.2, again hh hv.2], fun _ => trivial, fun hc => ?_⟩
+  rw [again hh hu.2, Option.some.injEq, decide_eq_true_eq] at hc
+  subst hc
+  exact ⟨1, by decide, 1, by decide, rfl, hu.1, hv.1⟩
 
-theorem body_ct (hp : Thash4Pre shakeFam n σ) (hq : Thash4Pre shakeFam n τ) (pub : Public n σ τ)
-    {w : Nat} (hw : w + 1 ≤ nw σ) (hs : Inv true false σ w s) (ht : Inv true false τ w t) :
-    RelCT isa (Eq2 s t) (body true false false) TT := by
+theorem block_ct (H : Hyp n w σ) (K : Hyp n w τ) (pub : Public n σ τ) (hs : Picked σ n w s) (ht : Picked τ n w t) :
+    RelCT isa (Eq2 s t) (code n) TT := by
   have ew : W σ = W τ := pub.2.2.2.2.1
-  have en : nw σ = nw τ := by unfold nw L; rw [pub.2.2.1]
-  have sp : s.sp = t.sp := hs.sp.trans (pub.2.2.2.2.2.trans ht.sp.symm)
-  refine rel_seq (rel_taint [.x19, .x20, .x21, .x22, .x23, .x24, .x26] sp ?_ ⟨_, by taint_decide⟩)
-    (row_ok false hp hw hs) (row_ok false hq (en ▸ hw) ht) ?_
-  · simp only [List.forall_mem_cons, List.mem_nil_iff, false_imp_iff, implies_true, and_true]
-    exact ⟨by rw [hs.x19, ht.x19, ew], ptr_eq pub hs.ptr ht.ptr 0 (by decide), ptr_eq pub hs.ptr ht.ptr 1 (by decide),
-      ptr_eq pub hs.ptr ht.ptr 2 (by decide), ptr_eq pub hs.ptr ht.ptr 3 (by decide), by rw [hs.pos, ht.pos],
-      by rw [hs.row, ht.row, ew]⟩
-  intro u v hu hv
-  have sp' : u.sp = v.sp := hu.sp.trans (pub.2.2.2.2.2.trans hv.sp.symm)
-  refine rel_ite (eval_zero u .x27) (by rw [show isa.eval (.zero .x .x27) v = _ from eval_zero v .x27, hu.cnt, hv.cnt])
-    (fun _ => ?_) (fun _ => rel_taint [] sp' (by simp) ⟨.block [], by decide⟩)
-  refine rel_seq (perm_ct hp hq pub hu.wr hv.wr hu.sp hv.sp hu.x19 hv.x19 hu.st hv.st)
-    (permFour_ok hp hu.wr hu.x19 hu.st) (permFour_ok hq hv.wr hv.x19 hv.st)
-    fun a b ⟨_, _, _, _, pa, _, _⟩ ⟨_, _, _, _, pb, _, _⟩ =>
-      rel_taint [] (by rw [pa, pb, sp']) (by simp) ⟨.block [], by decide⟩
-
-theorem loop_ct (hp : Thash4Pre shakeFam n σ) (hq : Thash4Pre shakeFam n τ) (pub : Public n σ τ)
-    (hs : Inv true false σ 0 s) (ht : Inv true false τ 0 t) :
-    RelCT isa (Eq2 s t) (.loop (body true false false) (.nonzero .x .x25)) TT := by
-  have hL := len_eq hp
-  have h0 : 0 < L σ := hp.len_pos
-  have el : L σ = L τ := by unfold L; rw [pub.2.2.1]
-  have en : nw σ = nw τ := by unfold nw; rw [el]
-  let I := fun (m : Nat) (a b : State) =>
-    ∃ w, m = nw σ - w ∧ w + 1 ≤ nw σ ∧ Inv true false σ w a ∧ Inv true false τ w b
-  refine (RelCT.loop (M := isa) (body := body true false false) (c := .nonzero .x .x25) (Q := TT)
-    I ?_ (nw σ)).mono (fun a b h => by
-      obtain ⟨rfl, rfl⟩ := h; exact ⟨0, rfl, by omega_using [hL, h0], hs, ht⟩) (fun _ _ h => h)
-  rintro m a b ta tb u v ⟨w, rfl, hw, ha, hb⟩ ea eb
-  have h := (body_ct hp hq pub hw ha hb).wp (F₁ := Inv true false σ (w + 1)) (F₂ := Inv true false τ (w + 1))
-    (fun x y h => by
-      obtain ⟨rfl, rfl⟩ := h
-      exact ⟨body_ok false hp true false hw ha, body_ok false hq true false (en ▸ hw) hb⟩)
-  obtain ⟨e, _, hu, hv⟩ := h a b ta tb u v ⟨rfl, rfl⟩ ea eb
-  refine ⟨e, ?_, fun _ => trivial, fun hcont => ?_⟩
-  · rw [show isa.eval (.nonzero .x .x25) u = _ from eval_nonzero u .x25,
-      show isa.eval (.nonzero .x .x25) v = _ from eval_nonzero v .x25, hu.left, hv.left, el]
-  · have hne : w + 1 ≠ nw σ := by
-      intro he
-      rw [show isa.eval (.nonzero .x .x25) u = _ from eval_nonzero u .x25, hu.left,
-        show L σ - 8 * (w + 1) = 0 by omega_using [he, hL]] at hcont
-      contradiction
-    exact ⟨_, by omega_using [hw, hne], w + 1, rfl, by omega_using [hw, hne], hu, hv⟩
-
-theorem extract_ct (hn : n = 16 ∨ n = 24 ∨ n = 32) (sp : s.sp = t.sp)
-    (hr : ∀ r ∈ [Reg.x19, .x20, .x21, .x22, .x23], s.gpr r = t.gpr r) :
-    RelCT isa (Eq2 s t) (.block (extract true n ++ restore)) TT := by
-  rcases hn with rfl | rfl | rfl <;> exact rel_taint _ sp hr ⟨_, by taint_decide⟩
-
-theorem hybrid_ct (hn : n = 16 ∨ n = 24 ∨ n = 32) (hp : Thash4Pre shakeFam n σ) (hq : Thash4Pre shakeFam n τ)
-    (pub : Public n σ τ) : RelCT isa (Eq2 σ τ) (thash4 n true false false) TT := by
-  have ew : W σ = W τ := pub.2.2.2.2.1
-  have sp := pub.2.2.2.2.2
-  have en : nw σ = nw τ := by unfold nw L; rw [pub.2.2.1]
-  refine rel_seq (rel_taint [.x0, .x1, .x2, .x4] sp (by
+  have sp : σ.sp = τ.sp := pub.2.2.2.2.2
+  have hn := H.hn
+  have g : ∀ r ∈ [Reg.x0, .x1, .x4], s.gpr r = t.gpr r := by
     simp only [List.forall_mem_cons, List.mem_nil_iff, false_imp_iff, implies_true, and_true]
-    exact ⟨pub.1, pub.2.1, pub.2.2.1, ew⟩) ⟨_, by taint_decide⟩)
-    (pro_ok true false hp) (pro_ok true false hq) fun a b ha hb => ?_
-  refine rel_seq (loop_ct hp hq pub ha hb) (loop_ok false hp true false ha) (loop_ok false hq true false hb)
-    fun u v hu hv => ?_
-  refine rel_seq (rel_taint [.x19, .x26] (by rw [hu.sp, hv.sp, sp]) (by
-    simp only [List.forall_mem_cons, List.mem_nil_iff, false_imp_iff, implies_true, and_true]
-    exact ⟨by rw [hu.x19, hv.x19, ew], by rw [hu.row, hv.row, ew, en]⟩) ⟨_, by taint_decide⟩)
-    (pad_ok false hp hu) (pad_ok false hq hv) fun x y hx hy => ?_
-  refine rel_seq (perm_ct hp hq pub hx.wr hy.wr hx.sp hy.sp hx.x19 hy.x19 hx.st hy.st)
-    (permFour_ok hp hx.wr hx.x19 hx.st) (permFour_ok hq hy.wr hy.x19 hy.st)
-    fun c d ⟨_, _, _, _, pc, gc, _⟩ ⟨_, _, _, _, pd, gd, _⟩ =>
-      extract_ct hn (by rw [pc, pd, hx.sp, hy.sp, sp]) ?_
-  intro r hr
-  have hvol : r ∉ volatile := by
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl | rfl <;> decide
-  rw [gc r hvol, gd r hvol]
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl | rfl | rfl
-  · rw [hx.x19, hy.x19, ew]
-  · exact ptr_eq pub hx.ptr hy.ptr 0 (by decide)
-  · exact ptr_eq pub hx.ptr hy.ptr 1 (by decide)
-  · exact ptr_eq pub hx.ptr hy.ptr 2 (by decide)
-  · exact ptr_eq pub hx.ptr hy.ptr 3 (by decide)
+    refine ⟨?_, ?_, ?_⟩ <;> rw [hs.gpr _ (by decide) (by decide), ht.gpr _ (by decide) (by decide)]
+    · exact pub.1
+    · exact pub.2.1
+    · exact ew
+  refine rel_seq (rel_taint _ (by rw [hs.sp, ht.sp, sp]) g (by rcases hn with rfl | rfl <;> exact ⟨_, by taint_decide⟩))
+    (enter_ok H hs) (enter_ok K ht) fun a b ha hb => ?_
+  have r09 : ∀ r ∈ [Reg.x0, .x9], a.gpr r = b.gpr r := by simp [ha.x0, hb.x0, ha.x9, hb.x9, laneP_eq pub]
+  have p : a.sp = b.sp := by rw [ha.sp, hb.sp, sp]
+  refine rel_seq (rel_ite (b := decide (w = short n)) (by
+      rw [show isa.eval (.zero .x .x13) a = _ from eval_zero a .x13, ha.x13, len_zero H]) (by
+      rw [show isa.eval (.zero .x .x13) b = _ from eval_zero b .x13, hb.x13, len_zero H])
+      (fun _ => by rcases hn with rfl | rfl <;> exact rel_taint _ p r09 ⟨_, by taint_decide⟩)
+      (fun _ => by rcases hn with rfl | rfl <;> exact rel_taint _ p r09 ⟨_, by taint_decide⟩))
+    (Thash4Block.pair_ok H ha) (Thash4Block.pair_ok K hb) fun a b ha hb => ?_
+  refine rel_seq (rel_taint [] (by rw [ha.sp, hb.sp, sp]) (by simp) ⟨_, by taint_decide⟩) (Thash4Block.start_ok ha) (Thash4Block.start_ok hb)
+    fun a b ha hb => ?_
+  refine rel_seq (loop_ct H K pub ha hb) (Thash4Block.loop_ok H ha) (Thash4Block.loop_ok K hb) fun a b ha hb => ?_
+  refine rel_seq (rel_taint [.x17] (by rw [ha.sp, hb.sp, sp]) (by simp [ha.x17, hb.x17, ew]) ⟨_, by taint_decide⟩)
+    (lanes_ok H ha) (lanes_ok K hb) fun a b ha hb => ?_
+  rcases hn with rfl | rfl <;>
+    exact rel_taint [.x0, .x9, .x17] (by rw [ha.mid.sp, hb.mid.sp, sp])
+      (by simp [ha.mid.x17, hb.mid.x17, ew, ha.x0, hb.x0, ha.x9, hb.x9, laneP_eq pub]) ⟨_, by taint_decide⟩
 
+end
+
+open VG.Proof.SlhDsa.AArch64.Thash4Block in
 theorem ct (n : Nat) (hn : n = 16 ∨ n = 24 ∨ n = 32) (sha3 apple two : Bool) :
     ConstantTime isa (thash4Contract shakeFam n).pre (thash4Contract shakeFam n).pub (thash4 n sha3 apple two) := by
-  cases h : hybrid sha3 apple two
-  · exact pairs_ct n hn sha3 apple two h
-  · simp only [hybrid, Bool.and_eq_true, Bool.not_eq_true'] at h
-    obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h
-    exact ct_of fun _ _ hp hq pub => hybrid_ct hn hp hq pub
+  unfold thash4
+  split
+  · rename_i h
+    obtain ⟨rfl, rfl, rfl, hn'⟩ := oneBlock_iff hn h
+    refine ct_of fun σ τ hp hq pub => ?_
+    have r2 : ∀ r ∈ [Reg.x2], σ.gpr r = τ.gpr r := by simp [pub.2.2.1]
+    refine rel_seq (rel_taint _ pub.2.2.2.2.2 r2 (by rcases hn' with rfl | rfl <;> exact ⟨_, by taint_decide⟩))
+      (pick_ok hp hn') (pick_ok hq hn') fun a b ha hb => ?_
+    have e : a.gpr .x14 = b.gpr .x14 := by rw [ha.x14, hb.x14, pub.2.2.1]
+    refine rel_ite (b := a.gpr .x14 == 0) (eval_zero a .x14) (by rw [e]; exact eval_zero b .x14) (fun hz => ?_) fun _ => ?_
+    · have hz' : a.gpr .x14 = 0 := by simpa using hz
+      obtain ⟨w, H, P⟩ := ha.block hz'
+      obtain ⟨w', K, P'⟩ := hb.block (e ▸ hz')
+      have : w = w' := by
+        have h1 := H.len
+        have h2 := K.len
+        simp only [L] at h1 h2
+        rw [pub.2.2.1] at h1; omega
+      subst this
+      exact block_ct H K pub P P'
+    · have r : ∀ r ∈ [Reg.x0, .x1, .x2, .x3, .x4], a.gpr r = b.gpr r := by
+        simp only [List.forall_mem_cons, List.mem_nil_iff, false_imp_iff, implies_true, and_true]
+        refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> rw [ha.gpr _ (by decide) (by decide), hb.gpr _ (by decide) (by decide)]
+        · exact pub.1
+        · exact pub.2.1
+        · exact pub.2.2.1
+        · exact pub.2.2.2.1
+        · exact pub.2.2.2.2.1
+      exact rel_taint _ (by rw [ha.sp, hb.sp]; exact pub.2.2.2.2.2) r (by rcases hn' with rfl | rfl <;> exact ⟨_, by taint_decide⟩)
+  · exact general_ct n hn sha3 apple two
 
 end VG.Proof.SlhDsa.AArch64.Thash4
