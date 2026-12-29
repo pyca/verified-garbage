@@ -1,17 +1,20 @@
 module
 
-public import VerifiedGarbage.Proof.Framework.Arm.Scrub
-public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
-public import VerifiedGarbage.Impl.Ecdsa.P256.ArmFn
-public import VerifiedGarbage.Proof.Framework.Registration
-public import VerifiedGarbage.Proof.Ecdsa.Verify.Arm.P256.Comb
-public import VerifiedGarbage.Spec.Ecdsa.Verify.P256
 public import VerifiedGarbage.Impl.Ecdsa.Arm.VerifyHash
-public import VerifiedGarbage.Proof.Ecdsa.Verify.Arm.Scrub
+public import VerifiedGarbage.Impl.Ecdsa.P256.ArmFn
+public import VerifiedGarbage.Proof.EcKey.Local
 public import VerifiedGarbage.Proof.Ecdsa.Rfc6979.Arm.P256Comb
 public import VerifiedGarbage.Proof.Ecdsa.Rfc6979.Arm.Scrub
+public import VerifiedGarbage.Proof.Ecdsa.Verify.Arm.P256.Comb
+public import VerifiedGarbage.Proof.Ecdsa.Verify.Arm.Scrub
+public import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
+public import VerifiedGarbage.Proof.Framework.Arm.Scrub
+public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
+public import VerifiedGarbage.Proof.Framework.Registration
+public import VerifiedGarbage.Spec.Ecdsa.Verify.P256
 import VerifiedGarbage.Proof.Ecdsa.Arm.P256.CombLit
 import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 
 /-!
 # ECDSA over P256 on 32-bit ARM, without secret residue
@@ -92,31 +95,33 @@ end VG.Proof.Ecdsa.Arm.P256.Scrub
 
 namespace VG.Proof.Ecdsa.Arm.Fn
 
-open VG VG.Arm VG.Arm.Scrub
+open VG VG.Arm VG.Arm.Scrub VG.Arm.Rec
 
 /-- `vg_ecdsa_p256_verify`, given the group law. -/
 theorem verifyP256 (hC : Weierstrass.Law Spec.P256.curve) :
     VerifiedScrubbed target Impl.Ecdsa.Arm.Fn.verifyP256
       (Spec.Ecdsa.P256.inst.verifyHashContract
-        (abi.withConsts (Proof.Ecdsa.Verify.Arm.P256.combVerifyK false)) 96) 32 :=
-  verifiedScrubbedAll (api := Spec.Ecdsa.P256.verifyHashApi)
+        (abi.withConsts (Proof.Ecdsa.Verify.Arm.P256.combVerifyK false)) (96 + 16)) 32 :=
+  framedAll (K := fun n => Spec.Ecdsa.P256.inst.verifyHashContract (abi.withConsts _) n)
+    (api := Spec.Ecdsa.P256.verifyHashApi)
     { code := P256.Scrub.verifyCode false
       verified := Proof.Ecdsa.Verify.Arm.P256.verifyHash_verified hC }
     (Proof.Ecdsa.Verify.Arm.Scrub.verifyHashOut Spec.Ecdsa.P256.inst
       (Proof.Ecdsa.Verify.Arm.P256.combVerifyK false) 96)
-    (scrubSideF_of P256.Scrub.verify_code P256.Scrub.frameOk_96 _)
+    (scrubSideF_of P256.Scrub.verify_code P256.Scrub.frameOk_96 _) (Proof.EcKey.verifyHash_local _ _ _)
 
 /-- `vg_ecdsa_p256_verify_umaal`, given the group law. -/
 theorem verifyP256U (hC : Weierstrass.Law Spec.P256.curve) :
     VerifiedScrubbed target Impl.Ecdsa.Arm.Fn.verifyP256U
       (Spec.Ecdsa.P256.inst.verifyHashContract
-        (abi.withConsts (Proof.Ecdsa.Verify.Arm.P256.combVerifyK true)) 96) 32 :=
-  verifiedScrubbedAll (api := Spec.Ecdsa.P256.verifyHashApi)
+        (abi.withConsts (Proof.Ecdsa.Verify.Arm.P256.combVerifyK true)) (96 + 16)) 32 :=
+  framedAll (K := fun n => Spec.Ecdsa.P256.inst.verifyHashContract (abi.withConsts _) n)
+    (api := Spec.Ecdsa.P256.verifyHashApi)
     { code := P256.Scrub.verifyCode true
       verified := Proof.Ecdsa.Verify.Arm.P256.verifyHashU_verified hC }
     (Proof.Ecdsa.Verify.Arm.Scrub.verifyHashOut Spec.Ecdsa.P256.inst
       (Proof.Ecdsa.Verify.Arm.P256.combVerifyK true) 96)
-    (scrubSideF_of P256.Scrub.verifyU_code P256.Scrub.frameOk_96 _)
+    (scrubSideF_of P256.Scrub.verifyU_code P256.Scrub.frameOk_96 _) (Proof.EcKey.verifyHash_local _ _ _)
 
 
 /-- `vg_ecdsa_p256_sign`, given the group law. -/
@@ -124,29 +129,23 @@ theorem signP256 (hC : Weierstrass.Law Spec.P256.curve) :
     VerifiedScrubbed target (Impl.Ecdsa.Arm.Fn.signP256 (HmacTable.Arm.fnsOf HmacTable.Arm.vars))
       (Ecdsa.Rfc6979.Arm.specK Spec.Ecdsa.Rfc6979.Curves.p256
         (Ecdsa.Rfc6979.Arm.p256CombCurve hC).coreConsts HmacTable.Arm.vars
-        (Ecdsa.Rfc6979.Arm.p256CombCurve hC).coreN) 32 :=
-  verifiedScrubbedAllFns (A := abi.withConsts _) (ScrubAbi.consts _)
+        (Ecdsa.Rfc6979.Arm.p256CombCurve hC).coreN 576) 32 :=
+  have hs := Ecdsa.Rfc6979.Arm.Scrub.sign_fns_of (P256.Scrub.signCode_eq hC) rfl P256.Scrub.signCore_ok
+  Ecdsa.Rfc6979.Arm.Scrub.framedSign (P256.Scrub.signCode_eq hC)
     (Ecdsa.Rfc6979.Arm.p256T_verified hC
       (Ecdsa.Rfc6979.Arm.Scrub.inner_stack_of (P256.Scrub.innerCode_eq hC) rfl P256.Scrub.signCore_ok))
-    (Ecdsa.Rfc6979.Arm.Scrub.signOut Spec.Ecdsa.Rfc6979.Curves.p256
-      (Ecdsa.Rfc6979.Arm.p256CombCurve hC).coreConsts HmacTable.Arm.vars (Ecdsa.Rfc6979.Arm.p256CombCurve hC).coreN)
-    (Ecdsa.Rfc6979.Arm.Scrub.sign_fns_of (P256.Scrub.signCode_eq hC) rfl P256.Scrub.signCore_ok).1
-    Ecdsa.Rfc6979.Arm.Scrub.frameOk_560
-    (Ecdsa.Rfc6979.Arm.Scrub.sign_fns_of (P256.Scrub.signCode_eq hC) rfl P256.Scrub.signCore_ok).2 rfl
+    hs
 
 /-- `vg_ecdsa_p256_sign_umaal`, given the group law. -/
 theorem signP256U (hC : Weierstrass.Law Spec.P256.curve) :
     VerifiedScrubbed target (Impl.Ecdsa.Arm.Fn.signP256U (HmacTable.Arm.fnsOf HmacTable.Arm.vars))
       (Ecdsa.Rfc6979.Arm.specK Spec.Ecdsa.Rfc6979.Curves.p256
         (Ecdsa.Rfc6979.Arm.p256CombCurveU hC).coreConsts HmacTable.Arm.vars
-        (Ecdsa.Rfc6979.Arm.p256CombCurveU hC).coreN) 32 :=
-  verifiedScrubbedAllFns (A := abi.withConsts _) (ScrubAbi.consts _)
+        (Ecdsa.Rfc6979.Arm.p256CombCurveU hC).coreN 576) 32 :=
+  have hs := Ecdsa.Rfc6979.Arm.Scrub.sign_fns_of (P256.Scrub.signCodeU_eq hC) rfl P256.Scrub.signCoreU_ok
+  Ecdsa.Rfc6979.Arm.Scrub.framedSign (P256.Scrub.signCodeU_eq hC)
     (Ecdsa.Rfc6979.Arm.p256UT_verified hC
       (Ecdsa.Rfc6979.Arm.Scrub.inner_stack_of (P256.Scrub.innerCodeU_eq hC) rfl P256.Scrub.signCoreU_ok))
-    (Ecdsa.Rfc6979.Arm.Scrub.signOut Spec.Ecdsa.Rfc6979.Curves.p256
-      (Ecdsa.Rfc6979.Arm.p256CombCurveU hC).coreConsts HmacTable.Arm.vars (Ecdsa.Rfc6979.Arm.p256CombCurveU hC).coreN)
-    (Ecdsa.Rfc6979.Arm.Scrub.sign_fns_of (P256.Scrub.signCodeU_eq hC) rfl P256.Scrub.signCoreU_ok).1
-    Ecdsa.Rfc6979.Arm.Scrub.frameOk_560
-    (Ecdsa.Rfc6979.Arm.Scrub.sign_fns_of (P256.Scrub.signCodeU_eq hC) rfl P256.Scrub.signCoreU_ok).2 rfl
+    hs
 
 end VG.Proof.Ecdsa.Arm.Fn

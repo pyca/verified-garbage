@@ -1,31 +1,35 @@
 module
 
-public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
-public import VerifiedGarbage.Proof.Framework.Arm.ScrubFns
-public import VerifiedGarbage.Proof.Ed448.CombFacts
-public import VerifiedGarbage.Proof.Ed448.Facts
-import VerifiedGarbage.Proof.Sha3.Arm.Absorb
 public import VerifiedGarbage.Proof.Ed448.Arm.PublicKey.Verified
 public import VerifiedGarbage.Proof.Ed448.Arm.SignCached.Verified
 public import VerifiedGarbage.Proof.Ed448.Arm.Verify.Verified
 public import VerifiedGarbage.Proof.Ed448.Arm.VerifyVerified
+public import VerifiedGarbage.Proof.Ed448.CombFacts
+public import VerifiedGarbage.Proof.Ed448.Facts
+public import VerifiedGarbage.Proof.Ed448.Local
+public import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
+public import VerifiedGarbage.Proof.Framework.Arm.StackRoom
+public import VerifiedGarbage.Proof.Framework.Arm.ScrubFns
+public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
 public import VerifiedGarbage.Proof.Framework.Registration
-import VerifiedGarbage.Proof.X448.Arm.Scrub
 import VerifiedGarbage.Proof.Ed448.Arm.BaseLit
 import VerifiedGarbage.Proof.Ed448.Arm.ScalarLit
 import VerifiedGarbage.Proof.Ed448.Arm.VerifyLit
 import VerifiedGarbage.Proof.Framework.Lit
-meta import VerifiedGarbage.Proof.Framework.Arm.Scrub
+import VerifiedGarbage.Proof.Sha3.Arm.Absorb
+import VerifiedGarbage.Proof.X448.Arm.Scrub
+meta import VerifiedGarbage.Proof.Ed448.Arm.BaseLit
 meta import VerifiedGarbage.Proof.Ed448.Arm.PublicKey.Verified
+meta import VerifiedGarbage.Proof.Ed448.Arm.ScalarLit
 meta import VerifiedGarbage.Proof.Ed448.Arm.SignCached.Verified
 meta import VerifiedGarbage.Proof.Ed448.Arm.Verify.Verified
+meta import VerifiedGarbage.Proof.Ed448.Arm.VerifyLit
 meta import VerifiedGarbage.Proof.Ed448.Arm.VerifyVerified
+meta import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
+meta import VerifiedGarbage.Proof.Framework.Arm.Scrub
+meta import VerifiedGarbage.Proof.Framework.Lit
 meta import VerifiedGarbage.Proof.Framework.Registration
 meta import VerifiedGarbage.Proof.X448.Arm.Scrub
-meta import VerifiedGarbage.Proof.Ed448.Arm.BaseLit
-meta import VerifiedGarbage.Proof.Ed448.Arm.ScalarLit
-meta import VerifiedGarbage.Proof.Ed448.Arm.VerifyLit
-meta import VerifiedGarbage.Proof.Framework.Lit
 
 /-!
 # Ed448 on ARMv7, without secret residue
@@ -220,26 +224,42 @@ end VG.Proof.Ed448.Arm.Scrub
 
 namespace VG.Proof.Ed448.Arm.Fn
 
-open VG VG.Arm VG.Arm.Scrub
+open VG VG.Arm VG.Arm.Scrub VG.Arm.Rec
 
 /-- `vg_ed448_public_key`, with either multiplication of the field, whose address is public. -/
 theorem publicKey (u : Bool) :
     VerifiedScrubbed target (Impl.Ed448.Arm.Fn.publicKey u)
-      (Spec.Ed448.publicKeyContract ((abi.withConsts Impl.Ed448.Arm.combConsts).withFns [Impl.X448.Arm.mulName u]) 280) 0 :=
+      (Spec.Ed448.publicKeyContract ((abi.withConsts Impl.Ed448.Arm.combConsts).withFns [Impl.X448.Arm.mulName u]) (280 + 8)) 0 :=
+  framedOf (K := fun n => Spec.Ed448.publicKeyContract ((abi.withConsts Impl.Ed448.Arm.combConsts).withFns [Impl.X448.Arm.mulName u]) n)
+    (Proof.Ed448.publicKey_local _)
+    (by change ∃ s, (Spec.Ed448.publicKeyContract (abi.withConsts Impl.Ed448.Arm.combConsts) (280 + 8)).pre s; arm_frame_sat)
+    (hA := .fns' (.consts _ _ (by decide)) _ _)
+    (hc := .of_fnsCall (Scrub.publicKey_stack u) (Scrub.publicKey_fns u) _) <|
   verifiedScrubbedAllFns (ts := []) (ScrubAbi.consts Impl.Ed448.Arm.combConsts) (PublicKey.publicKey_verified Proof.Ed448.baseComb_ok)
     (Scrub.publicKeyOut _ _ _) (Scrub.publicKey_stack u) Scrub.frameOk_280 (Scrub.publicKey_fns u) rfl
 
 /-- `vg_ed448_sign_cached`, with either multiplication of the field, whose address is public. -/
 theorem signCached (u : Bool) :
     VerifiedScrubbed target (Impl.Ed448.Arm.Fn.signCached u)
-      (Spec.Ed448.signCachedContract ((abi.withConsts Impl.Ed448.Arm.combConsts).withFns [Impl.X448.Arm.mulName u]) 280) 0 :=
+      (Spec.Ed448.signCachedContract ((abi.withConsts Impl.Ed448.Arm.combConsts).withFns [Impl.X448.Arm.mulName u]) (280 + 24)) 0 :=
+  framedOf (K := fun n => Spec.Ed448.signCachedContract ((abi.withConsts Impl.Ed448.Arm.combConsts).withFns [Impl.X448.Arm.mulName u]) n)
+    (Proof.Ed448.signCached_local _)
+    (sat_grow (R := 304) (K := fun n => Spec.Ed448.signCachedContract (abi.withConsts Impl.Ed448.Arm.combConsts) n)
+      (.consts _) ⟨_, SignCached.sign_sat, by decide⟩)
+    (hA := .fns' (.consts _ _ (by decide)) _ _)
+    (hc := .of_fnsCall (Scrub.signCached_stack u) (Scrub.signCached_fns u) _) <|
   verifiedScrubbedAllFns (ts := []) (ScrubAbi.consts Impl.Ed448.Arm.combConsts) (SignCached.signCached_verified Proof.Ed448.baseComb_ok)
     (Scrub.signCachedOut _ _ _) (Scrub.signCached_stack u) Scrub.frameOk_280 (Scrub.signCached_fns u) rfl
 
 /-- `vg_ed448_verify`, with either multiplication of the field, whose address is public. -/
 theorem verify (u : Bool) :
     VerifiedScrubbed target (Impl.Ed448.Arm.Fn.verify u)
-      (Spec.Ed448.verifyContract ((abi.withConsts Impl.Ed448.Arm.combConsts).withFns [Impl.X448.Arm.mulName u]) 280) 32 :=
+      (Spec.Ed448.verifyContract ((abi.withConsts Impl.Ed448.Arm.combConsts).withFns [Impl.X448.Arm.mulName u]) (280 + 24)) 32 :=
+  framedOf (K := fun n => Spec.Ed448.verifyContract ((abi.withConsts Impl.Ed448.Arm.combConsts).withFns [Impl.X448.Arm.mulName u]) n)
+    (Proof.Ed448.verify_local _)
+    (by change ∃ s, (Spec.Ed448.verifyContract (abi.withConsts Impl.Ed448.Arm.combConsts) (280 + 24)).pre s; arm_frame_sat)
+    (hA := .fns' (.consts _ _ (by decide)) _ _)
+    (hc := .of_fnsCall (Scrub.verify_stack u) (Scrub.verify_fns u) _) <|
   verifiedScrubbedAllFns (ts := []) (ScrubAbi.consts Impl.Ed448.Arm.combConsts)
     (Verify.verify_verified
       (Proof.Ed448.Arm.verifyEquation_ok Proof.Ed448.recover_ok Proof.Ed448.verifyEqComb_ok)

@@ -5,6 +5,8 @@
 // gives.
 
 vg_ecdh_p384:
+	push {r11, lr}
+	add r11, sp, #0
 	mov r12, r3
 	str r4, [r12, #0]
 	str r5, [r12, #4]
@@ -535,10 +537,13 @@ vg_ecdh_p384:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_ecdh_p384_umaal:
+	push {r11, lr}
+	add r11, sp, #0
 	mov r12, r3
 	str r4, [r12, #0]
 	str r5, [r12, #4]
@@ -1069,5 +1074,6 @@ vg_ecdh_p384_umaal:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6

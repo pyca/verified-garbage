@@ -1,9 +1,10 @@
 module
 
-public import VerifiedGarbage.Impl.Ecdsa.Secp256k1.ArmComb
 public import VerifiedGarbage.Impl.Ecdsa.Arm.VerifyHash
-public import VerifiedGarbage.Impl.Scrub.Arm
 public import VerifiedGarbage.Impl.Ecdsa.Rfc6979.Arm
+public import VerifiedGarbage.Impl.Ecdsa.Secp256k1.ArmComb
+public import VerifiedGarbage.Impl.Frame.Arm
+public import VerifiedGarbage.Impl.Scrub.Arm
 public import VerifiedGarbage.Spec.Ecdsa.Rfc6979.Curves
 public import VerifiedGarbage.Spec.Ecdsa.Verify.Secp256k1
 
@@ -17,7 +18,8 @@ working values; 560 for signing, whose frames keep the nonce's HMAC states,
 and those of the HMAC functions it calls through its table) and set the
 registers a callee may change, but the result, and the flags to constants
 (`Impl.Scrub.Arm.scrubAll`). Signing takes the HMAC functions of its table
-(`f`), as its registration gives them.
+(`f`), as its registration gives them. Each runs in a frame that holds its frame
+record and copies of its stack arguments (`Impl.Frame.Arm.framed`).
 -/
 
 @[expose] public section
@@ -28,13 +30,13 @@ open VG.Arm VG.Impl.Scrub.Arm
 
 /-- `vg_ecdsa_secp256k1_verify`. -/
 def verifySecp256k1 : Prog isa :=
-  scrubAll 32 96
-    (Impl.Ecdsa.Arm.VerifyHash.verifyHash Spec.Ecdsa.Secp256k1.inst.curve.len false Impl.Ecdsa.Arm.verifySecp256k1Comb)
+  Impl.Frame.Arm.framed 1 (scrubAll 32 96
+    (Impl.Ecdsa.Arm.VerifyHash.verifyHash Spec.Ecdsa.Secp256k1.inst.curve.len false Impl.Ecdsa.Arm.verifySecp256k1Comb))
 
 /-- `vg_ecdsa_secp256k1_verify_umaal`. -/
 def verifySecp256k1U : Prog isa :=
-  scrubAll 32 96
-    (Impl.Ecdsa.Arm.VerifyHash.verifyHash Spec.Ecdsa.Secp256k1.inst.curve.len false Impl.Ecdsa.Arm.verifySecp256k1CombU)
+  Impl.Frame.Arm.framed 1 (scrubAll 32 96
+    (Impl.Ecdsa.Arm.VerifyHash.verifyHash Spec.Ecdsa.Secp256k1.inst.curve.len false Impl.Ecdsa.Arm.verifySecp256k1CombU))
 
 /-- The configuration of signing's code: the HMAC functions `f` of its table,
 and its core with `umaal` if `u`. -/
@@ -51,9 +53,9 @@ def signCfgSecp256k1 (f : Impl.Ecdsa.Rfc6979.Arm.Fns) (u : Bool) : Impl.Ecdsa.Rf
   bodyN := "vg_ecdsa_secp256k1_sign_rfc6979"
 
 /-- `vg_ecdsa_secp256k1_sign`, calling the HMAC functions `f` through its table. -/
-def signSecp256k1 (f : Impl.Ecdsa.Rfc6979.Arm.Fns) : Prog isa := scrubAll 32 560 (signCfgSecp256k1 f false).sign
+def signSecp256k1 (f : Impl.Ecdsa.Rfc6979.Arm.Fns) : Prog isa := Impl.Frame.Arm.framed 2 (scrubAll 32 560 (signCfgSecp256k1 f false).sign)
 
 /-- `vg_ecdsa_secp256k1_sign_umaal`, calling the HMAC functions `f` through its table. -/
-def signSecp256k1U (f : Impl.Ecdsa.Rfc6979.Arm.Fns) : Prog isa := scrubAll 32 560 (signCfgSecp256k1 f true).sign
+def signSecp256k1U (f : Impl.Ecdsa.Rfc6979.Arm.Fns) : Prog isa := Impl.Frame.Arm.framed 2 (scrubAll 32 560 (signCfgSecp256k1 f true).sign)
 
 end VG.Impl.Ecdsa.Arm.Fn

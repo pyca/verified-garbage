@@ -1,14 +1,16 @@
 module
 
-public import VerifiedGarbage.Proof.Ecdsa.Arm.OutCT
-meta import VerifiedGarbage.Proof.Ecdsa.Arm.OutCT
 public import VerifiedGarbage.Impl.EcKey.P224.Arm
 public import VerifiedGarbage.Impl.EcKey.P224.ArmFn
 public import VerifiedGarbage.Impl.Ecdsa.P224.ArmComb
 public import VerifiedGarbage.Proof.EcKey.Arm.Main
 public import VerifiedGarbage.Proof.EcKey.Compressed.Arm.P224
 public import VerifiedGarbage.Proof.EcKey.Compressed.Arm.P224Decompress
+public import VerifiedGarbage.Proof.EcKey.Local
+public import VerifiedGarbage.Proof.Ecdsa.Arm.OutCT
 public import VerifiedGarbage.Proof.Ecdsa.Arm.P224.CombGenerator
+public import VerifiedGarbage.Proof.Framework.Arm.FramedFlat
+public import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
 public import VerifiedGarbage.Proof.Framework.Arm.StackScratchConsts
 public import VerifiedGarbage.Proof.Framework.Arm.Taint
@@ -46,10 +48,13 @@ meta import VerifiedGarbage.Proof.EcKey.Arm.Main
 meta import VerifiedGarbage.Proof.EcKey.Arm.P224.Lit
 meta import VerifiedGarbage.Proof.EcKey.Compressed.Arm.P224
 meta import VerifiedGarbage.Proof.EcKey.Compressed.Arm.P224Decompress
+meta import VerifiedGarbage.Proof.Ecdsa.Arm.OutCT
 meta import VerifiedGarbage.Proof.Ecdsa.Arm.P224.CombLit
 meta import VerifiedGarbage.Proof.Ecdsa.Arm.P224.Lit
 meta import VerifiedGarbage.Proof.Ecdsa.Arm.P224.Umaal
 meta import VerifiedGarbage.Proof.Ecdsa.Arm.Setup
+meta import VerifiedGarbage.Proof.Framework.Arm.FramedFlat
+meta import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 meta import VerifiedGarbage.Proof.Framework.Arm.NativeHintData
 meta import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
 meta import VerifiedGarbage.Proof.Framework.Arm.Taint
@@ -164,8 +169,8 @@ open VG.Proof.Ecdsa.Arm VG.Proof.Ecdsa.Arm.P224 VG.Proof.EcKey.Arm
 /-- The tables the public key reads: the comb's, and the setup's constants. -/
 abbrev combPkK (u : Bool) : List (String × List (BitVec 64)) := p224CombConsts ++ (p224With u).constsK
 
-abbrev combPkSpec (u : Bool) : Contract isa :=
-  Spec.EcKey.P224.inst.publicKeyContract (abi.withConsts (combPkK u))
+abbrev combPkSpec (u : Bool) (stack : Nat := 0) : Contract isa :=
+  Spec.EcKey.P224.inst.publicKeyContract (abi.withConsts (combPkK u)) stack
 
 def combPkPre (u : Bool) (s : State) : Prop :=
   PkPre (p224With u) s (constRegs (combPkK u) s) ∧ ConstsOk (combPkK u) 0 s
@@ -308,82 +313,86 @@ theorem of each, that it meets its contract and returns without secret residue
 
 namespace VG.Proof.EcKey.Arm.P224.Scrub
 
-open VG VG.Arm
+open VG VG.Arm VG.Arm.Rec
 
-theorem publicKey_noFrames : Impl.Ecdsa.Arm.publicKeyP224Comb.noFrames = true := by lit_decide
+theorem publicKey_flat : flat Impl.Ecdsa.Arm.publicKeyP224Comb = true := by lit_decide
 
-theorem publicKeyU_noFrames : Impl.Ecdsa.Arm.publicKeyP224CombU.noFrames = true := by lit_decide
+theorem publicKeyU_flat : flat Impl.Ecdsa.Arm.publicKeyP224CombU = true := by lit_decide
 
-theorem compress_noFrames : Proof.EcKey.Compressed.Arm.P224.code.noFrames = true := by lit_decide
+theorem compress_flat : flat Proof.EcKey.Compressed.Arm.P224.code = true := by lit_decide
 
-theorem compressU_noFrames : Proof.EcKey.Compressed.Arm.P224.codeU.noFrames = true := by lit_decide
+theorem compressU_flat : flat Proof.EcKey.Compressed.Arm.P224.codeU = true := by lit_decide
 
-theorem decompress_noFrames : Proof.EcKey.Compressed.Arm.P224Decompress.code.noFrames = true := by lit_decide
+theorem decompress_flat : flat Proof.EcKey.Compressed.Arm.P224Decompress.code = true := by lit_decide
 
-theorem decompressU_noFrames : Proof.EcKey.Compressed.Arm.P224Decompress.codeU.noFrames = true := by lit_decide
+theorem decompressU_flat : flat Proof.EcKey.Compressed.Arm.P224Decompress.codeU = true := by lit_decide
 
 end VG.Proof.EcKey.Arm.P224.Scrub
 
 namespace VG.Proof.EcKey.Arm.Fn
 
-open VG VG.Arm VG.Arm.Scrub
+open VG VG.Arm VG.Arm.Scrub VG.Arm.Rec
 
 /-- `vg_ec_p224_public_key`, given the group law. -/
 theorem publicKeyP224 (hL : Proof.Weierstrass.Law Spec.P224.curve) :
     VerifiedScrubbed target Impl.EcKey.Arm.Fn.publicKeyP224
-      (Proof.EcKey.Arm.P224.combPkSpec false) 32 :=
-  verifiedScrubbed (api := Spec.EcKey.P224.publicKeyApi)
+      (Proof.EcKey.Arm.P224.combPkSpec false 8) 32 :=
+  framedFlat (K := fun n => Proof.EcKey.Arm.P224.combPkSpec false n) (api := Spec.EcKey.P224.publicKeyApi)
     { code := Impl.Ecdsa.Arm.publicKeyP224Comb
       verified := Proof.EcKey.Arm.P224.combPk_verified hL }
-    P224.Scrub.publicKey_noFrames
+    P224.Scrub.publicKey_flat (Proof.EcKey.publicKey_local _ _)
 
 /-- `vg_ec_p224_public_key_umaal`, given the group law. -/
 theorem publicKeyP224U (hL : Proof.Weierstrass.Law Spec.P224.curve) :
     VerifiedScrubbed target Impl.EcKey.Arm.Fn.publicKeyP224U
-      (Proof.EcKey.Arm.P224.combPkSpec true) 32 :=
-  verifiedScrubbed (api := Spec.EcKey.P224.publicKeyApi)
+      (Proof.EcKey.Arm.P224.combPkSpec true 8) 32 :=
+  framedFlat (K := fun n => Proof.EcKey.Arm.P224.combPkSpec true n) (api := Spec.EcKey.P224.publicKeyApi)
     { code := Impl.Ecdsa.Arm.publicKeyP224CombU
       verified := Proof.EcKey.Arm.P224.combPkU_verified hL }
-    P224.Scrub.publicKeyU_noFrames
+    P224.Scrub.publicKeyU_flat (Proof.EcKey.publicKey_local _ _)
 
 /-- `vg_ec_p224_compress_public_key`. -/
 theorem compressP224 :
     VerifiedScrubbed target Impl.EcKey.Arm.Fn.compressP224
       (Spec.EcKey.P224.inst.compressPublicKeyContract
-        (abi.withConsts (Impl.Ecdsa.Arm.p224With false).constsK) 0) 32 :=
-  verifiedScrubbed (api := Spec.EcKey.P224.inst.compressPublicKeyApi)
+        (abi.withConsts (Impl.Ecdsa.Arm.p224With false).constsK) 8) 32 :=
+  framedFlat (K := fun n => Spec.EcKey.P224.inst.compressPublicKeyContract (abi.withConsts _) n)
+    (api := Spec.EcKey.P224.inst.compressPublicKeyApi)
     { code := Proof.EcKey.Compressed.Arm.P224.code
       verified := Proof.EcKey.Compressed.Arm.P224.verified }
-    P224.Scrub.compress_noFrames
+    P224.Scrub.compress_flat (Proof.EcKey.compress_local _ _)
 
 /-- `vg_ec_p224_compress_public_key_umaal`. -/
 theorem compressP224U :
     VerifiedScrubbed target Impl.EcKey.Arm.Fn.compressP224U
       (Spec.EcKey.P224.inst.compressPublicKeyContract
-        (abi.withConsts (Impl.Ecdsa.Arm.p224With true).constsK) 0) 32 :=
-  verifiedScrubbed (api := Spec.EcKey.P224.inst.compressPublicKeyApi)
+        (abi.withConsts (Impl.Ecdsa.Arm.p224With true).constsK) 8) 32 :=
+  framedFlat (K := fun n => Spec.EcKey.P224.inst.compressPublicKeyContract (abi.withConsts _) n)
+    (api := Spec.EcKey.P224.inst.compressPublicKeyApi)
     { code := Proof.EcKey.Compressed.Arm.P224.codeU
       verified := Proof.EcKey.Compressed.Arm.P224.verifiedU }
-    P224.Scrub.compressU_noFrames
+    P224.Scrub.compressU_flat (Proof.EcKey.compress_local _ _)
 
 /-- `vg_ec_p224_decompress_public_key`, given the group law. -/
 theorem decompressP224 (hL : Proof.Weierstrass.Law Spec.P224.curve) :
     VerifiedScrubbed target Impl.EcKey.Arm.Fn.decompressP224
       (Spec.EcKey.P224.inst.decompressPublicKeyContract
-        (abi.withConsts (Impl.Ecdsa.Arm.p224With false).constsK) 0) 32 :=
-  verifiedScrubbed (api := Spec.EcKey.P224.inst.decompressPublicKeyApi)
+        (abi.withConsts (Impl.Ecdsa.Arm.p224With false).constsK) 8) 32 :=
+  framedFlat (K := fun n => Spec.EcKey.P224.inst.decompressPublicKeyContract (abi.withConsts _) n)
+    (api := Spec.EcKey.P224.inst.decompressPublicKeyApi)
     { code := Proof.EcKey.Compressed.Arm.P224Decompress.code
       verified := Proof.EcKey.Compressed.Arm.P224Decompress.verified hL }
-    P224.Scrub.decompress_noFrames
+    P224.Scrub.decompress_flat (Proof.EcKey.decompress_local _ _)
 
 /-- `vg_ec_p224_decompress_public_key_umaal`, given the group law. -/
 theorem decompressP224U (hL : Proof.Weierstrass.Law Spec.P224.curve) :
     VerifiedScrubbed target Impl.EcKey.Arm.Fn.decompressP224U
       (Spec.EcKey.P224.inst.decompressPublicKeyContract
-        (abi.withConsts (Impl.Ecdsa.Arm.p224With true).constsK) 0) 32 :=
-  verifiedScrubbed (api := Spec.EcKey.P224.inst.decompressPublicKeyApi)
+        (abi.withConsts (Impl.Ecdsa.Arm.p224With true).constsK) 8) 32 :=
+  framedFlat (K := fun n => Spec.EcKey.P224.inst.decompressPublicKeyContract (abi.withConsts _) n)
+    (api := Spec.EcKey.P224.inst.decompressPublicKeyApi)
     { code := Proof.EcKey.Compressed.Arm.P224Decompress.codeU
       verified := Proof.EcKey.Compressed.Arm.P224Decompress.verifiedU hL }
-    P224.Scrub.decompressU_noFrames
+    P224.Scrub.decompressU_flat (Proof.EcKey.decompress_local _ _)
 
 end VG.Proof.EcKey.Arm.Fn

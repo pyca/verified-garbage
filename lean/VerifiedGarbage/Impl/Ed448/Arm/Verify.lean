@@ -1,9 +1,10 @@
 module
 
 public import VerifiedGarbage.Impl.Ed448.Arm.Shake
-public import VerifiedGarbage.Impl.Scrub.Arm
 public import VerifiedGarbage.Impl.Ed448.Arm.VerifyEquation
+public import VerifiedGarbage.Impl.Frame.Arm
 public import VerifiedGarbage.Impl.ICall.Arm
+public import VerifiedGarbage.Impl.Scrub.Arm
 
 /-!
 # Ed448 verification on ARMv7
@@ -34,6 +35,9 @@ the 114-byte hash (at `HASH`) and the challenge `k` (at `K`). Then:
   (`ldr r12, [sp, #MULSLOT]; blx r12`, `Code.viaSlotAt`).
 
 Every address and branch depends only on the pointers and the lengths.
+
+The exported function runs in a frame that holds its frame record and copies of its stack arguments
+(`Impl.Frame.Arm.framed`).
 -/
 
 @[expose] public section
@@ -112,6 +116,6 @@ open VG.Arm VG.Impl.Scrub.Arm
 /-- `vg_ed448_verify`, with either multiplication of the field (`u`), then the 280 bytes
 of stack its contract reserves zeroed and the registers a callee may
 change, but the result, and the flags set to constants. -/
-def verify (u : Bool) : Prog isa := scrubAll 32 280 (Verify.code u)
+def verify (u : Bool) : Prog isa := Impl.Frame.Arm.framed 3 (scrubAll 32 280 (Verify.code u))
 
 end VG.Impl.Ed448.Arm.Fn

@@ -1,14 +1,16 @@
 module
 
-public import VerifiedGarbage.Proof.Ecdsa.Arm.OutCT
-meta import VerifiedGarbage.Proof.Ecdsa.Arm.OutCT
 public import VerifiedGarbage.Impl.EcKey.BrainpoolP384r1.Arm
 public import VerifiedGarbage.Impl.EcKey.BrainpoolP384r1.ArmFn
 public import VerifiedGarbage.Impl.Ecdsa.BrainpoolP384r1.ArmComb
 public import VerifiedGarbage.Proof.EcKey.Arm.Main
 public import VerifiedGarbage.Proof.EcKey.Compressed.Arm.BrainpoolP384r1
 public import VerifiedGarbage.Proof.EcKey.Compressed.Arm.BrainpoolP384r1Decompress
+public import VerifiedGarbage.Proof.EcKey.Local
 public import VerifiedGarbage.Proof.Ecdsa.Arm.BrainpoolP384r1.CombGenerator
+public import VerifiedGarbage.Proof.Ecdsa.Arm.OutCT
+public import VerifiedGarbage.Proof.Framework.Arm.FramedFlat
+public import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
 public import VerifiedGarbage.Proof.Framework.Arm.StackScratchConsts
 public import VerifiedGarbage.Proof.Framework.Arm.Taint
@@ -51,8 +53,11 @@ meta import VerifiedGarbage.Proof.EcKey.Compressed.Arm.BrainpoolP384r1Decompress
 meta import VerifiedGarbage.Proof.Ecdsa.Arm.BrainpoolP384r1.CombLit
 meta import VerifiedGarbage.Proof.Ecdsa.Arm.BrainpoolP384r1.Lit
 meta import VerifiedGarbage.Proof.Ecdsa.Arm.BrainpoolP384r1.Verified
+meta import VerifiedGarbage.Proof.Ecdsa.Arm.OutCT
 meta import VerifiedGarbage.Proof.Ecdsa.Arm.Setup
 meta import VerifiedGarbage.Proof.Framework.Arm.Contract
+meta import VerifiedGarbage.Proof.Framework.Arm.FramedFlat
+meta import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 meta import VerifiedGarbage.Proof.Framework.Arm.NativeHintData
 meta import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
 meta import VerifiedGarbage.Proof.Framework.Arm.Taint
@@ -168,8 +173,8 @@ open VG.Proof.Ecdsa.Arm VG.Proof.Ecdsa.Arm.BrainpoolP384r1 VG.Proof.EcKey.Arm
 /-- The tables the public key reads: the comb's, and the setup's constants. -/
 abbrev combPkK (u : Bool) : List (String × List (BitVec 64)) := brainpoolp384r1CombConsts ++ (brainpoolp384r1With u).constsK
 
-abbrev combPkSpec (u : Bool) : Contract isa :=
-  Spec.EcKey.BrainpoolP384r1.inst.publicKeyContract (abi.withConsts (combPkK u))
+abbrev combPkSpec (u : Bool) (stack : Nat := 0) : Contract isa :=
+  Spec.EcKey.BrainpoolP384r1.inst.publicKeyContract (abi.withConsts (combPkK u)) stack
 
 def combPkPre (u : Bool) (s : State) : Prop :=
   PkPre (brainpoolp384r1With u) s (constRegs (combPkK u) s) ∧ ConstsOk (combPkK u) 0 s
@@ -312,82 +317,86 @@ theorem of each, that it meets its contract and returns without secret residue
 
 namespace VG.Proof.EcKey.Arm.BrainpoolP384r1.Scrub
 
-open VG VG.Arm
+open VG VG.Arm VG.Arm.Rec
 
-theorem publicKey_noFrames : Impl.Ecdsa.Arm.publicKeyBrainpoolP384r1Comb.noFrames = true := by lit_decide
+theorem publicKey_flat : flat Impl.Ecdsa.Arm.publicKeyBrainpoolP384r1Comb = true := by lit_decide
 
-theorem publicKeyU_noFrames : Impl.Ecdsa.Arm.publicKeyBrainpoolP384r1CombU.noFrames = true := by lit_decide
+theorem publicKeyU_flat : flat Impl.Ecdsa.Arm.publicKeyBrainpoolP384r1CombU = true := by lit_decide
 
-theorem compress_noFrames : Proof.EcKey.Compressed.Arm.BrainpoolP384r1.code.noFrames = true := by lit_decide
+theorem compress_flat : flat Proof.EcKey.Compressed.Arm.BrainpoolP384r1.code = true := by lit_decide
 
-theorem compressU_noFrames : Proof.EcKey.Compressed.Arm.BrainpoolP384r1.codeU.noFrames = true := by lit_decide
+theorem compressU_flat : flat Proof.EcKey.Compressed.Arm.BrainpoolP384r1.codeU = true := by lit_decide
 
-theorem decompress_noFrames : Proof.EcKey.Compressed.Arm.BrainpoolP384r1Decompress.code.noFrames = true := by lit_decide
+theorem decompress_flat : flat Proof.EcKey.Compressed.Arm.BrainpoolP384r1Decompress.code = true := by lit_decide
 
-theorem decompressU_noFrames : Proof.EcKey.Compressed.Arm.BrainpoolP384r1Decompress.codeU.noFrames = true := by lit_decide
+theorem decompressU_flat : flat Proof.EcKey.Compressed.Arm.BrainpoolP384r1Decompress.codeU = true := by lit_decide
 
 end VG.Proof.EcKey.Arm.BrainpoolP384r1.Scrub
 
 namespace VG.Proof.EcKey.Arm.Fn
 
-open VG VG.Arm VG.Arm.Scrub
+open VG VG.Arm VG.Arm.Scrub VG.Arm.Rec
 
 /-- `vg_ec_brainpoolp384r1_public_key`, given the group law. -/
 theorem publicKeyBrainpoolP384r1 (hL : Proof.Weierstrass.Law Spec.BrainpoolP384r1.curve) :
     VerifiedScrubbed target Impl.EcKey.Arm.Fn.publicKeyBrainpoolP384r1
-      (Proof.EcKey.Arm.BrainpoolP384r1.combPkSpec false) 32 :=
-  verifiedScrubbed (api := Spec.EcKey.BrainpoolP384r1.publicKeyApi)
+      (Proof.EcKey.Arm.BrainpoolP384r1.combPkSpec false 8) 32 :=
+  framedFlat (K := fun n => Proof.EcKey.Arm.BrainpoolP384r1.combPkSpec false n) (api := Spec.EcKey.BrainpoolP384r1.publicKeyApi)
     { code := Impl.Ecdsa.Arm.publicKeyBrainpoolP384r1Comb
       verified := Proof.EcKey.Arm.BrainpoolP384r1.combPk_verified hL }
-    BrainpoolP384r1.Scrub.publicKey_noFrames
+    BrainpoolP384r1.Scrub.publicKey_flat (Proof.EcKey.publicKey_local _ _)
 
 /-- `vg_ec_brainpoolp384r1_public_key_umaal`, given the group law. -/
 theorem publicKeyBrainpoolP384r1U (hL : Proof.Weierstrass.Law Spec.BrainpoolP384r1.curve) :
     VerifiedScrubbed target Impl.EcKey.Arm.Fn.publicKeyBrainpoolP384r1U
-      (Proof.EcKey.Arm.BrainpoolP384r1.combPkSpec true) 32 :=
-  verifiedScrubbed (api := Spec.EcKey.BrainpoolP384r1.publicKeyApi)
+      (Proof.EcKey.Arm.BrainpoolP384r1.combPkSpec true 8) 32 :=
+  framedFlat (K := fun n => Proof.EcKey.Arm.BrainpoolP384r1.combPkSpec true n) (api := Spec.EcKey.BrainpoolP384r1.publicKeyApi)
     { code := Impl.Ecdsa.Arm.publicKeyBrainpoolP384r1CombU
       verified := Proof.EcKey.Arm.BrainpoolP384r1.combPkU_verified hL }
-    BrainpoolP384r1.Scrub.publicKeyU_noFrames
+    BrainpoolP384r1.Scrub.publicKeyU_flat (Proof.EcKey.publicKey_local _ _)
 
 /-- `vg_ec_brainpoolp384r1_compress_public_key`. -/
 theorem compressBrainpoolP384r1 :
     VerifiedScrubbed target Impl.EcKey.Arm.Fn.compressBrainpoolP384r1
       (Spec.EcKey.BrainpoolP384r1.inst.compressPublicKeyContract
-        (abi.withConsts (Impl.Ecdsa.Arm.brainpoolp384r1With false).constsK) 0) 32 :=
-  verifiedScrubbed (api := Spec.EcKey.BrainpoolP384r1.inst.compressPublicKeyApi)
+        (abi.withConsts (Impl.Ecdsa.Arm.brainpoolp384r1With false).constsK) 8) 32 :=
+  framedFlat (K := fun n => Spec.EcKey.BrainpoolP384r1.inst.compressPublicKeyContract (abi.withConsts _) n)
+    (api := Spec.EcKey.BrainpoolP384r1.inst.compressPublicKeyApi)
     { code := Proof.EcKey.Compressed.Arm.BrainpoolP384r1.code
       verified := Proof.EcKey.Compressed.Arm.BrainpoolP384r1.verified }
-    BrainpoolP384r1.Scrub.compress_noFrames
+    BrainpoolP384r1.Scrub.compress_flat (Proof.EcKey.compress_local _ _)
 
 /-- `vg_ec_brainpoolp384r1_compress_public_key_umaal`. -/
 theorem compressBrainpoolP384r1U :
     VerifiedScrubbed target Impl.EcKey.Arm.Fn.compressBrainpoolP384r1U
       (Spec.EcKey.BrainpoolP384r1.inst.compressPublicKeyContract
-        (abi.withConsts (Impl.Ecdsa.Arm.brainpoolp384r1With true).constsK) 0) 32 :=
-  verifiedScrubbed (api := Spec.EcKey.BrainpoolP384r1.inst.compressPublicKeyApi)
+        (abi.withConsts (Impl.Ecdsa.Arm.brainpoolp384r1With true).constsK) 8) 32 :=
+  framedFlat (K := fun n => Spec.EcKey.BrainpoolP384r1.inst.compressPublicKeyContract (abi.withConsts _) n)
+    (api := Spec.EcKey.BrainpoolP384r1.inst.compressPublicKeyApi)
     { code := Proof.EcKey.Compressed.Arm.BrainpoolP384r1.codeU
       verified := Proof.EcKey.Compressed.Arm.BrainpoolP384r1.verifiedU }
-    BrainpoolP384r1.Scrub.compressU_noFrames
+    BrainpoolP384r1.Scrub.compressU_flat (Proof.EcKey.compress_local _ _)
 
 /-- `vg_ec_brainpoolp384r1_decompress_public_key`, given the group law. -/
 theorem decompressBrainpoolP384r1 (hL : Proof.Weierstrass.Law Spec.BrainpoolP384r1.curve) :
     VerifiedScrubbed target Impl.EcKey.Arm.Fn.decompressBrainpoolP384r1
       (Spec.EcKey.BrainpoolP384r1.inst.decompressPublicKeyContract
-        (abi.withConsts (Impl.Ecdsa.Arm.brainpoolp384r1With false).constsK) 0) 32 :=
-  verifiedScrubbed (api := Spec.EcKey.BrainpoolP384r1.inst.decompressPublicKeyApi)
+        (abi.withConsts (Impl.Ecdsa.Arm.brainpoolp384r1With false).constsK) 8) 32 :=
+  framedFlat (K := fun n => Spec.EcKey.BrainpoolP384r1.inst.decompressPublicKeyContract (abi.withConsts _) n)
+    (api := Spec.EcKey.BrainpoolP384r1.inst.decompressPublicKeyApi)
     { code := Proof.EcKey.Compressed.Arm.BrainpoolP384r1Decompress.code
       verified := Proof.EcKey.Compressed.Arm.BrainpoolP384r1Decompress.verified hL }
-    BrainpoolP384r1.Scrub.decompress_noFrames
+    BrainpoolP384r1.Scrub.decompress_flat (Proof.EcKey.decompress_local _ _)
 
 /-- `vg_ec_brainpoolp384r1_decompress_public_key_umaal`, given the group law. -/
 theorem decompressBrainpoolP384r1U (hL : Proof.Weierstrass.Law Spec.BrainpoolP384r1.curve) :
     VerifiedScrubbed target Impl.EcKey.Arm.Fn.decompressBrainpoolP384r1U
       (Spec.EcKey.BrainpoolP384r1.inst.decompressPublicKeyContract
-        (abi.withConsts (Impl.Ecdsa.Arm.brainpoolp384r1With true).constsK) 0) 32 :=
-  verifiedScrubbed (api := Spec.EcKey.BrainpoolP384r1.inst.decompressPublicKeyApi)
+        (abi.withConsts (Impl.Ecdsa.Arm.brainpoolp384r1With true).constsK) 8) 32 :=
+  framedFlat (K := fun n => Spec.EcKey.BrainpoolP384r1.inst.decompressPublicKeyContract (abi.withConsts _) n)
+    (api := Spec.EcKey.BrainpoolP384r1.inst.decompressPublicKeyApi)
     { code := Proof.EcKey.Compressed.Arm.BrainpoolP384r1Decompress.codeU
       verified := Proof.EcKey.Compressed.Arm.BrainpoolP384r1Decompress.verifiedU hL }
-    BrainpoolP384r1.Scrub.decompressU_noFrames
+    BrainpoolP384r1.Scrub.decompressU_flat (Proof.EcKey.decompress_local _ _)
 
 end VG.Proof.EcKey.Arm.Fn

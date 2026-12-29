@@ -137,14 +137,16 @@ def p521CombCurveU (hL : Weierstrass.Law Spec.P521.curve) : RfcCurve := p521Comb
 theorem p521T_verified (hL : Weierstrass.Law Spec.P521.curve)
     (hst : VG.Arm.FrameStack.armStack (innerCodeT (p521CombCurve hL) Spec.Ecdsa.Rfc6979.Curves.p521.tries HmacTable.Arm.vars) ≤ 544) :
     Verified Arm.target (signCodeT (p521CombCurve hL) Spec.Ecdsa.Rfc6979.Curves.p521.tries HmacTable.Arm.vars)
-      (specK Spec.Ecdsa.Rfc6979.Curves.p521 (p521CombCurve hL).coreConsts HmacTable.Arm.vars (p521CombCurve hL).coreN) :=
+      (specK Spec.Ecdsa.Rfc6979.Curves.p521 (p521CombCurve hL).coreConsts HmacTable.Arm.vars (p521CombCurve hL).coreN) ∧
+      ∃ s, (specK Spec.Ecdsa.Rfc6979.Curves.p521 (p521CombCurve hL).coreConsts HmacTable.Arm.vars (p521CombCurve hL).coreN 576).pre s :=
   twoT_verified ⟨rfl, by decide, by decide⟩ hst rfl (by decide) rfl (by decide) (by decide) (by decide)
     (by rw [Proof.P521.Arm.comb_words_length]; decide) (by rw [constTbl_length]; decide)
 
 theorem p521UT_verified (hL : Weierstrass.Law Spec.P521.curve)
     (hst : VG.Arm.FrameStack.armStack (innerCodeT (p521CombCurveU hL) Spec.Ecdsa.Rfc6979.Curves.p521.tries HmacTable.Arm.vars) ≤ 544) :
     Verified Arm.target (signCodeT (p521CombCurveU hL) Spec.Ecdsa.Rfc6979.Curves.p521.tries HmacTable.Arm.vars)
-      (specK Spec.Ecdsa.Rfc6979.Curves.p521 (p521CombCurveU hL).coreConsts HmacTable.Arm.vars (p521CombCurveU hL).coreN) :=
+      (specK Spec.Ecdsa.Rfc6979.Curves.p521 (p521CombCurveU hL).coreConsts HmacTable.Arm.vars (p521CombCurveU hL).coreN) ∧
+      ∃ s, (specK Spec.Ecdsa.Rfc6979.Curves.p521 (p521CombCurveU hL).coreConsts HmacTable.Arm.vars (p521CombCurveU hL).coreN 576).pre s :=
   twoT_verified ⟨rfl, by decide, by decide⟩ hst rfl (by decide) rfl (by decide) (by decide) (by decide)
     (by rw [Proof.P521.Arm.comb_words_length]; decide) (by rw [constTbl_length]; decide)
 

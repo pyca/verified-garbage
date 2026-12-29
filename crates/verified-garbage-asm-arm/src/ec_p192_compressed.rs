@@ -16,11 +16,13 @@
 /// * `scratch` must be valid for reads and writes of 8192 bytes.
 /// * The contents of `scratch` on return are unspecified; the caller may reuse or destroy them.
 /// * `out` and `scratch` must not overlap each other or `public` (distinct Rust objects never do).
-/// * None of `out`, `public` and `scratch` may wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `public` and `scratch` may overlap the 8 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ec_p192_compress_public_key(out: *mut [u8; 25], public: *const [u8; 49], scratch: *mut [u64; 1024]) -> u32 {
     core::arch::naked_asm!(
-        r"mov r12, r2
+        r"push {{r11, lr}}
+add r11, sp, #0
+mov r12, r2
 str r4, [r12, #0]
 str r5, [r12, #4]
 str r6, [r12, #8]
@@ -295,6 +297,7 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_ec192_check_lt_p = sym super::ec_p192_compressed::vg_ec192_check_lt_p::vg_ec192_check_lt_p,
@@ -319,11 +322,13 @@ bx lr
 /// * `scratch` must be valid for reads and writes of 8192 bytes.
 /// * The contents of `scratch` on return are unspecified; the caller may reuse or destroy them.
 /// * `out` and `scratch` must not overlap each other or `public` (distinct Rust objects never do).
-/// * None of `out`, `public` and `scratch` may wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `public` and `scratch` may overlap the 8 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ec_p192_decompress_public_key(out: *mut [u8; 49], public: *const [u8; 25], scratch: *mut [u64; 1024]) -> u32 {
     core::arch::naked_asm!(
-        r"mov r12, r2
+        r"push {{r11, lr}}
+add r11, sp, #0
+mov r12, r2
 str r4, [r12, #0]
 str r5, [r12, #4]
 str r6, [r12, #8]
@@ -890,6 +895,7 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_p192_mul_mod_p = sym super::ec_p192::vg_p192_mul_mod_p::vg_p192_mul_mod_p,
@@ -916,13 +922,15 @@ pub const VG_EC_P192_COMPRESS_PUBLIC_KEY_UMAAL_FEATURES: verified_garbage_cpu::F
 /// * `scratch` must be valid for reads and writes of 8192 bytes.
 /// * The contents of `scratch` on return are unspecified; the caller may reuse or destroy them.
 /// * `out` and `scratch` must not overlap each other or `public` (distinct Rust objects never do).
-/// * None of `out`, `public` and `scratch` may wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `public` and `scratch` may overlap the 8 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `umaal` target feature.
 #[cfg(any(target_os = "linux", target_os = "android", target_os = "freebsd", target_os = "netbsd", target_os = "openbsd"))]
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ec_p192_compress_public_key_umaal(out: *mut [u8; 25], public: *const [u8; 49], scratch: *mut [u64; 1024]) -> u32 {
     core::arch::naked_asm!(
-        r"mov r12, r2
+        r"push {{r11, lr}}
+add r11, sp, #0
+mov r12, r2
 str r4, [r12, #0]
 str r5, [r12, #4]
 str r6, [r12, #8]
@@ -1197,6 +1205,7 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_ec192_check_lt_p = sym super::ec_p192_compressed::vg_ec192_check_lt_p::vg_ec192_check_lt_p,
@@ -1225,13 +1234,15 @@ pub const VG_EC_P192_DECOMPRESS_PUBLIC_KEY_UMAAL_FEATURES: verified_garbage_cpu:
 /// * `scratch` must be valid for reads and writes of 8192 bytes.
 /// * The contents of `scratch` on return are unspecified; the caller may reuse or destroy them.
 /// * `out` and `scratch` must not overlap each other or `public` (distinct Rust objects never do).
-/// * None of `out`, `public` and `scratch` may wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `public` and `scratch` may overlap the 8 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `umaal` target feature.
 #[cfg(any(target_os = "linux", target_os = "android", target_os = "freebsd", target_os = "netbsd", target_os = "openbsd"))]
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ec_p192_decompress_public_key_umaal(out: *mut [u8; 49], public: *const [u8; 25], scratch: *mut [u64; 1024]) -> u32 {
     core::arch::naked_asm!(
-        r"mov r12, r2
+        r"push {{r11, lr}}
+add r11, sp, #0
+mov r12, r2
 str r4, [r12, #0]
 str r5, [r12, #4]
 str r6, [r12, #8]
@@ -1798,6 +1809,7 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_p192_mul_mod_p_umaal = sym super::ec_p192::vg_p192_mul_mod_p_umaal::vg_p192_mul_mod_p_umaal,

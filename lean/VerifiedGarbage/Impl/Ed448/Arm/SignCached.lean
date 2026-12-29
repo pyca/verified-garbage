@@ -1,8 +1,9 @@
 module
 
-public import VerifiedGarbage.Impl.Ed448.Arm.Shake
-public import VerifiedGarbage.Impl.Scrub.Arm
 public import VerifiedGarbage.Impl.Ed448.Arm.Scalar
+public import VerifiedGarbage.Impl.Ed448.Arm.Shake
+public import VerifiedGarbage.Impl.Frame.Arm
+public import VerifiedGarbage.Impl.Scrub.Arm
 
 /-!
 # Ed448 signing with a cached public key on ARMv7
@@ -32,6 +33,9 @@ Then (the hashes with the blocks of `Impl/Ed448/Arm/Shake`):
 * the locals from `HASH` on cleared.
 
 Every address depends only on the pointers, the lengths and `sp`.
+
+The exported function runs in a frame that holds its frame record and copies of its stack arguments
+(`Impl.Frame.Arm.framed`).
 -/
 
 @[expose] public section
@@ -125,6 +129,6 @@ open VG.Arm VG.Impl.Scrub.Arm
 /-- `vg_ed448_sign_cached`, with either multiplication of the field (`u`), then the 280 bytes
 of stack its contract reserves zeroed and the registers a callee may
 change and the flags set to constants. -/
-def signCached (u : Bool) : Prog isa := scrubAll 0 280 (SignCached.code u)
+def signCached (u : Bool) : Prog isa := Impl.Frame.Arm.framed 4 (scrubAll 0 280 (SignCached.code u))
 
 end VG.Impl.Ed448.Arm.Fn

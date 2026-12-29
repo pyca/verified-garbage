@@ -148,14 +148,16 @@ def p192CombCurveU (hL : Weierstrass.Law Spec.P192.curve) : RfcCurve := p192Comb
 theorem p192T_verified (hL : Weierstrass.Law Spec.P192.curve)
     (hst : VG.Arm.FrameStack.armStack (innerCodeT (p192CombCurve hL) Spec.Ecdsa.Rfc6979.Curves.p192.tries HmacTable.Arm.vars) ≤ 544) :
     Verified Arm.target (signCodeT (p192CombCurve hL) Spec.Ecdsa.Rfc6979.Curves.p192.tries HmacTable.Arm.vars)
-      (specK Spec.Ecdsa.Rfc6979.Curves.p192 (p192CombCurve hL).coreConsts HmacTable.Arm.vars (p192CombCurve hL).coreN) :=
+      (specK Spec.Ecdsa.Rfc6979.Curves.p192 (p192CombCurve hL).coreConsts HmacTable.Arm.vars (p192CombCurve hL).coreN) ∧
+      ∃ s, (specK Spec.Ecdsa.Rfc6979.Curves.p192 (p192CombCurve hL).coreConsts HmacTable.Arm.vars (p192CombCurve hL).coreN 576).pre s :=
   twoT_verified ⟨rfl, by decide, by decide⟩ hst rfl (by decide) rfl (by decide) (by decide) (by decide)
     (by rw [Proof.P192.Arm.comb_words_length]; decide) (by rw [constTbl_length]; decide)
 
 theorem p192UT_verified (hL : Weierstrass.Law Spec.P192.curve)
     (hst : VG.Arm.FrameStack.armStack (innerCodeT (p192CombCurveU hL) Spec.Ecdsa.Rfc6979.Curves.p192.tries HmacTable.Arm.vars) ≤ 544) :
     Verified Arm.target (signCodeT (p192CombCurveU hL) Spec.Ecdsa.Rfc6979.Curves.p192.tries HmacTable.Arm.vars)
-      (specK Spec.Ecdsa.Rfc6979.Curves.p192 (p192CombCurveU hL).coreConsts HmacTable.Arm.vars (p192CombCurveU hL).coreN) :=
+      (specK Spec.Ecdsa.Rfc6979.Curves.p192 (p192CombCurveU hL).coreConsts HmacTable.Arm.vars (p192CombCurveU hL).coreN) ∧
+      ∃ s, (specK Spec.Ecdsa.Rfc6979.Curves.p192 (p192CombCurveU hL).coreConsts HmacTable.Arm.vars (p192CombCurveU hL).coreN 576).pre s :=
   twoT_verified ⟨rfl, by decide, by decide⟩ hst rfl (by decide) rfl (by decide) (by decide) (by decide)
     (by rw [Proof.P192.Arm.comb_words_length]; decide) (by rw [constTbl_length]; decide)
 

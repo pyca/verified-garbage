@@ -1,17 +1,20 @@
 module
 
-public import VerifiedGarbage.Proof.Framework.Arm.Scrub
-public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
-public import VerifiedGarbage.Impl.Ecdsa.BrainpoolP384r1.ArmFn
-public import VerifiedGarbage.Proof.Framework.Registration
-public import VerifiedGarbage.Proof.Ecdsa.Verify.Arm.BrainpoolP384r1.Comb
-public import VerifiedGarbage.Spec.Ecdsa.Verify.BrainpoolP384r1
 public import VerifiedGarbage.Impl.Ecdsa.Arm.VerifyHash
-public import VerifiedGarbage.Proof.Ecdsa.Verify.Arm.Scrub
+public import VerifiedGarbage.Impl.Ecdsa.BrainpoolP384r1.ArmFn
+public import VerifiedGarbage.Proof.EcKey.Local
 public import VerifiedGarbage.Proof.Ecdsa.Rfc6979.Arm.BrainpoolP384r1Comb
 public import VerifiedGarbage.Proof.Ecdsa.Rfc6979.Arm.Scrub
+public import VerifiedGarbage.Proof.Ecdsa.Verify.Arm.BrainpoolP384r1.Comb
+public import VerifiedGarbage.Proof.Ecdsa.Verify.Arm.Scrub
+public import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
+public import VerifiedGarbage.Proof.Framework.Arm.Scrub
+public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
+public import VerifiedGarbage.Proof.Framework.Registration
+public import VerifiedGarbage.Spec.Ecdsa.Verify.BrainpoolP384r1
 import VerifiedGarbage.Proof.Ecdsa.Arm.BrainpoolP384r1.CombLit
 import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 
 /-!
 # ECDSA over BrainpoolP384r1 on 32-bit ARM, without secret residue
@@ -92,31 +95,33 @@ end VG.Proof.Ecdsa.Arm.BrainpoolP384r1.Scrub
 
 namespace VG.Proof.Ecdsa.Arm.Fn
 
-open VG VG.Arm VG.Arm.Scrub
+open VG VG.Arm VG.Arm.Scrub VG.Arm.Rec
 
 /-- `vg_ecdsa_brainpoolp384r1_verify`, given the group law. -/
 theorem verifyBrainpoolP384r1 (hC : Weierstrass.Law Spec.BrainpoolP384r1.curve) :
     VerifiedScrubbed target Impl.Ecdsa.Arm.Fn.verifyBrainpoolP384r1
       (Spec.Ecdsa.BrainpoolP384r1.inst.verifyHashContract
-        (abi.withConsts (Proof.Ecdsa.Verify.Arm.BrainpoolP384r1.combVerifyK false)) 96) 32 :=
-  verifiedScrubbedAll (api := Spec.Ecdsa.BrainpoolP384r1.verifyHashApi)
+        (abi.withConsts (Proof.Ecdsa.Verify.Arm.BrainpoolP384r1.combVerifyK false)) (96 + 16)) 32 :=
+  framedAll (K := fun n => Spec.Ecdsa.BrainpoolP384r1.inst.verifyHashContract (abi.withConsts _) n)
+    (api := Spec.Ecdsa.BrainpoolP384r1.verifyHashApi)
     { code := BrainpoolP384r1.Scrub.verifyCode false
       verified := Proof.Ecdsa.Verify.Arm.BrainpoolP384r1.verifyHash_verified hC }
     (Proof.Ecdsa.Verify.Arm.Scrub.verifyHashOut Spec.Ecdsa.BrainpoolP384r1.inst
       (Proof.Ecdsa.Verify.Arm.BrainpoolP384r1.combVerifyK false) 96)
-    (scrubSideF_of BrainpoolP384r1.Scrub.verify_code BrainpoolP384r1.Scrub.frameOk_96 _)
+    (scrubSideF_of BrainpoolP384r1.Scrub.verify_code BrainpoolP384r1.Scrub.frameOk_96 _) (Proof.EcKey.verifyHash_local _ _ _)
 
 /-- `vg_ecdsa_brainpoolp384r1_verify_umaal`, given the group law. -/
 theorem verifyBrainpoolP384r1U (hC : Weierstrass.Law Spec.BrainpoolP384r1.curve) :
     VerifiedScrubbed target Impl.Ecdsa.Arm.Fn.verifyBrainpoolP384r1U
       (Spec.Ecdsa.BrainpoolP384r1.inst.verifyHashContract
-        (abi.withConsts (Proof.Ecdsa.Verify.Arm.BrainpoolP384r1.combVerifyK true)) 96) 32 :=
-  verifiedScrubbedAll (api := Spec.Ecdsa.BrainpoolP384r1.verifyHashApi)
+        (abi.withConsts (Proof.Ecdsa.Verify.Arm.BrainpoolP384r1.combVerifyK true)) (96 + 16)) 32 :=
+  framedAll (K := fun n => Spec.Ecdsa.BrainpoolP384r1.inst.verifyHashContract (abi.withConsts _) n)
+    (api := Spec.Ecdsa.BrainpoolP384r1.verifyHashApi)
     { code := BrainpoolP384r1.Scrub.verifyCode true
       verified := Proof.Ecdsa.Verify.Arm.BrainpoolP384r1.verifyHashU_verified hC }
     (Proof.Ecdsa.Verify.Arm.Scrub.verifyHashOut Spec.Ecdsa.BrainpoolP384r1.inst
       (Proof.Ecdsa.Verify.Arm.BrainpoolP384r1.combVerifyK true) 96)
-    (scrubSideF_of BrainpoolP384r1.Scrub.verifyU_code BrainpoolP384r1.Scrub.frameOk_96 _)
+    (scrubSideF_of BrainpoolP384r1.Scrub.verifyU_code BrainpoolP384r1.Scrub.frameOk_96 _) (Proof.EcKey.verifyHash_local _ _ _)
 
 
 /-- `vg_ecdsa_brainpoolp384r1_sign`, given the group law. -/
@@ -124,29 +129,23 @@ theorem signBrainpoolP384r1 (hC : Weierstrass.Law Spec.BrainpoolP384r1.curve) :
     VerifiedScrubbed target (Impl.Ecdsa.Arm.Fn.signBrainpoolP384r1 (HmacTable.Arm.fnsOf HmacTable.Arm.vars))
       (Ecdsa.Rfc6979.Arm.specK Spec.Ecdsa.Rfc6979.Curves.brainpoolp384r1
         (Ecdsa.Rfc6979.Arm.brainpoolp384r1CombCurve hC).coreConsts HmacTable.Arm.vars
-        (Ecdsa.Rfc6979.Arm.brainpoolp384r1CombCurve hC).coreN) 32 :=
-  verifiedScrubbedAllFns (A := abi.withConsts _) (ScrubAbi.consts _)
+        (Ecdsa.Rfc6979.Arm.brainpoolp384r1CombCurve hC).coreN 576) 32 :=
+  have hs := Ecdsa.Rfc6979.Arm.Scrub.sign_fns_of (BrainpoolP384r1.Scrub.signCode_eq hC) rfl BrainpoolP384r1.Scrub.signCore_ok
+  Ecdsa.Rfc6979.Arm.Scrub.framedSign (BrainpoolP384r1.Scrub.signCode_eq hC)
     (Ecdsa.Rfc6979.Arm.brainpoolp384r1T_verified hC
       (Ecdsa.Rfc6979.Arm.Scrub.inner_stack_of (BrainpoolP384r1.Scrub.innerCode_eq hC) rfl BrainpoolP384r1.Scrub.signCore_ok))
-    (Ecdsa.Rfc6979.Arm.Scrub.signOut Spec.Ecdsa.Rfc6979.Curves.brainpoolp384r1
-      (Ecdsa.Rfc6979.Arm.brainpoolp384r1CombCurve hC).coreConsts HmacTable.Arm.vars (Ecdsa.Rfc6979.Arm.brainpoolp384r1CombCurve hC).coreN)
-    (Ecdsa.Rfc6979.Arm.Scrub.sign_fns_of (BrainpoolP384r1.Scrub.signCode_eq hC) rfl BrainpoolP384r1.Scrub.signCore_ok).1
-    Ecdsa.Rfc6979.Arm.Scrub.frameOk_560
-    (Ecdsa.Rfc6979.Arm.Scrub.sign_fns_of (BrainpoolP384r1.Scrub.signCode_eq hC) rfl BrainpoolP384r1.Scrub.signCore_ok).2 rfl
+    hs
 
 /-- `vg_ecdsa_brainpoolp384r1_sign_umaal`, given the group law. -/
 theorem signBrainpoolP384r1U (hC : Weierstrass.Law Spec.BrainpoolP384r1.curve) :
     VerifiedScrubbed target (Impl.Ecdsa.Arm.Fn.signBrainpoolP384r1U (HmacTable.Arm.fnsOf HmacTable.Arm.vars))
       (Ecdsa.Rfc6979.Arm.specK Spec.Ecdsa.Rfc6979.Curves.brainpoolp384r1
         (Ecdsa.Rfc6979.Arm.brainpoolp384r1CombCurveU hC).coreConsts HmacTable.Arm.vars
-        (Ecdsa.Rfc6979.Arm.brainpoolp384r1CombCurveU hC).coreN) 32 :=
-  verifiedScrubbedAllFns (A := abi.withConsts _) (ScrubAbi.consts _)
+        (Ecdsa.Rfc6979.Arm.brainpoolp384r1CombCurveU hC).coreN 576) 32 :=
+  have hs := Ecdsa.Rfc6979.Arm.Scrub.sign_fns_of (BrainpoolP384r1.Scrub.signCodeU_eq hC) rfl BrainpoolP384r1.Scrub.signCoreU_ok
+  Ecdsa.Rfc6979.Arm.Scrub.framedSign (BrainpoolP384r1.Scrub.signCodeU_eq hC)
     (Ecdsa.Rfc6979.Arm.brainpoolp384r1UT_verified hC
       (Ecdsa.Rfc6979.Arm.Scrub.inner_stack_of (BrainpoolP384r1.Scrub.innerCodeU_eq hC) rfl BrainpoolP384r1.Scrub.signCoreU_ok))
-    (Ecdsa.Rfc6979.Arm.Scrub.signOut Spec.Ecdsa.Rfc6979.Curves.brainpoolp384r1
-      (Ecdsa.Rfc6979.Arm.brainpoolp384r1CombCurveU hC).coreConsts HmacTable.Arm.vars (Ecdsa.Rfc6979.Arm.brainpoolp384r1CombCurveU hC).coreN)
-    (Ecdsa.Rfc6979.Arm.Scrub.sign_fns_of (BrainpoolP384r1.Scrub.signCodeU_eq hC) rfl BrainpoolP384r1.Scrub.signCoreU_ok).1
-    Ecdsa.Rfc6979.Arm.Scrub.frameOk_560
-    (Ecdsa.Rfc6979.Arm.Scrub.sign_fns_of (BrainpoolP384r1.Scrub.signCodeU_eq hC) rfl BrainpoolP384r1.Scrub.signCoreU_ok).2 rfl
+    hs
 
 end VG.Proof.Ecdsa.Arm.Fn

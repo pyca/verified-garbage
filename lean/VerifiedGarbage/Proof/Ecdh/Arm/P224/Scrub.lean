@@ -1,10 +1,12 @@
 module
 
-public import VerifiedGarbage.Proof.Ecdsa.Arm.OutCT
-meta import VerifiedGarbage.Proof.Ecdsa.Arm.OutCT
 public import VerifiedGarbage.Impl.Ecdh.P224.Arm
 public import VerifiedGarbage.Impl.Ecdh.P224.ArmFn
+public import VerifiedGarbage.Proof.EcKey.Local
 public import VerifiedGarbage.Proof.Ecdh.Arm.Main
+public import VerifiedGarbage.Proof.Ecdsa.Arm.OutCT
+public import VerifiedGarbage.Proof.Framework.Arm.FramedFlat
+public import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 public import VerifiedGarbage.Proof.Framework.Arm.NativeHintData
 public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
 public import VerifiedGarbage.Proof.Framework.Arm.StackScratchConsts
@@ -36,10 +38,13 @@ meta import VerifiedGarbage.Impl.Ecdh.P224.Arm
 meta import VerifiedGarbage.Impl.Ecdh.P224.ArmFn
 meta import VerifiedGarbage.Proof.Ecdh.Arm.Main
 meta import VerifiedGarbage.Proof.Ecdh.Arm.P224.Lit
+meta import VerifiedGarbage.Proof.Ecdsa.Arm.OutCT
 meta import VerifiedGarbage.Proof.Ecdsa.Arm.P224.Lit
 meta import VerifiedGarbage.Proof.Ecdsa.Arm.P224.Umaal
 meta import VerifiedGarbage.Proof.Ecdsa.Arm.SavedAbi
 meta import VerifiedGarbage.Proof.Ecdsa.Arm.Setup
+meta import VerifiedGarbage.Proof.Framework.Arm.FramedFlat
+meta import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 meta import VerifiedGarbage.Proof.Framework.Arm.Lit
 meta import VerifiedGarbage.Proof.Framework.Arm.NativeHintData
 meta import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
@@ -284,36 +289,38 @@ variant, that it meets its contract and returns without secret residue
 
 namespace VG.Proof.Ecdh.Arm.P224.Scrub
 
-open VG VG.Arm
+open VG VG.Arm VG.Arm.Rec
 
-theorem exchange_noFrames : Impl.Ecdh.Arm.exchangeP224.noFrames = true := by lit_decide
+theorem exchange_flat : flat Impl.Ecdh.Arm.exchangeP224 = true := by lit_decide
 
-theorem exchangeU_noFrames : Impl.Ecdh.Arm.exchangeP224U.noFrames = true := by lit_decide
+theorem exchangeU_flat : flat Impl.Ecdh.Arm.exchangeP224U = true := by lit_decide
 
 end VG.Proof.Ecdh.Arm.P224.Scrub
 
 namespace VG.Proof.Ecdh.Arm.Fn
 
-open VG VG.Arm VG.Arm.Scrub
+open VG VG.Arm VG.Arm.Scrub VG.Arm.Rec
 
 /-- `vg_ecdh_p224`, given the group law. -/
 theorem exchangeP224 (hC : Weierstrass.Law Spec.P224.curve) :
     VerifiedScrubbed target Impl.Ecdh.Arm.Fn.exchangeP224
       (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P224.inst
-        (abi.withConsts (Impl.Ecdsa.Arm.p224With false).constsK)) 32 :=
-  verifiedScrubbed (api := Spec.Ecdh.P224.exchangeApi)
+        (abi.withConsts (Impl.Ecdsa.Arm.p224With false).constsK) 8) 32 :=
+  framedFlat (K := fun n => Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P224.inst (abi.withConsts _) n)
+    (api := Spec.Ecdh.P224.exchangeApi)
     { code := Impl.Ecdh.Arm.exchangeP224
       verified := VG.Proof.Ecdh.Arm.P224.ecdh_verified hC }
-    VG.Proof.Ecdh.Arm.P224.Scrub.exchange_noFrames
+    VG.Proof.Ecdh.Arm.P224.Scrub.exchange_flat (Proof.EcKey.exchange_local _ _ _)
 
 /-- `vg_ecdh_p224_umaal`, given the group law. -/
 theorem exchangeP224U (hC : Weierstrass.Law Spec.P224.curve) :
     VerifiedScrubbed target Impl.Ecdh.Arm.Fn.exchangeP224U
       (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P224.inst
-        (abi.withConsts (Impl.Ecdsa.Arm.p224With true).constsK)) 32 :=
-  verifiedScrubbed (api := Spec.Ecdh.P224.exchangeApi)
+        (abi.withConsts (Impl.Ecdsa.Arm.p224With true).constsK) 8) 32 :=
+  framedFlat (K := fun n => Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P224.inst (abi.withConsts _) n)
+    (api := Spec.Ecdh.P224.exchangeApi)
     { code := Impl.Ecdh.Arm.exchangeP224U
       verified := VG.Proof.Ecdh.Arm.P224.ecdhU_verified hC }
-    VG.Proof.Ecdh.Arm.P224.Scrub.exchangeU_noFrames
+    VG.Proof.Ecdh.Arm.P224.Scrub.exchangeU_flat (Proof.EcKey.exchange_local _ _ _)
 
 end VG.Proof.Ecdh.Arm.Fn

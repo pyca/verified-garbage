@@ -1,74 +1,79 @@
 module
 
-public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
-public import VerifiedGarbage.Proof.Framework.Arm.ScrubFns
+public import VerifiedGarbage.Impl.X448.Arm.Base
+public import VerifiedGarbage.Proof.Ed448.Arm.BaseStep
 public import VerifiedGarbage.Proof.Ed448.CombFacts
+public import VerifiedGarbage.Proof.Ed448.CombRef
+public import VerifiedGarbage.Proof.Framework.Arm.FramedFlat
+public import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
+public import VerifiedGarbage.Proof.Framework.Arm.ScrubFns
+public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
+public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Proof.Framework.Registration
-import VerifiedGarbage.Proof.X448.Arm.Lit
-import VerifiedGarbage.Proof.X448.Arm.BaseLit
-import VerifiedGarbage.Proof.Framework.Lit
-meta import VerifiedGarbage.Proof.Framework.Arm.Scrub
-meta import VerifiedGarbage.Proof.Framework.Registration
-meta import VerifiedGarbage.Proof.X448.Arm.Lit
-meta import VerifiedGarbage.Proof.X448.Arm.BaseLit
-meta import VerifiedGarbage.Proof.Framework.Lit
+public import VerifiedGarbage.Proof.X448.Arm.Main
+public import VerifiedGarbage.Proof.X448.Arm.Ops
 public import VerifiedGarbage.Proof.X448.Contract
+public import VerifiedGarbage.Proof.X448.Local
 public import VerifiedGarbage.Proof.Xdh.Arm
 public import VerifiedGarbage.Spec.X448.Contract
-public import VerifiedGarbage.Proof.Framework.Contract
+import VerifiedGarbage.Proof.Ed448.Arm.BaseMain
 import VerifiedGarbage.Proof.Framework.Arm.Contract
-import VerifiedGarbage.Proof.Framework.Sig
-import VerifiedGarbage.Proof.Framework.PowLit
-meta import VerifiedGarbage.Proof.Xdh.Arm
-meta import VerifiedGarbage.Spec.X448.Contract
-meta import VerifiedGarbage.Proof.Framework.Contract
-meta import VerifiedGarbage.Proof.Framework.Arm.Contract
-meta import VerifiedGarbage.Proof.Framework.Sig
-meta import VerifiedGarbage.Proof.Framework.PowLit
-meta import VerifiedGarbage.Proof.X448.Contract
-public import VerifiedGarbage.Proof.X448.Arm.Main
-import VerifiedGarbage.Proof.Framework.Arm.Taint
-import VerifiedGarbage.Proof.Framework.Arm.TaintUmaal
-import VerifiedGarbage.Proof.Framework.Arm.TaintSym
-import VerifiedGarbage.Proof.Framework.Arm.Syms
-import VerifiedGarbage.Proof.Framework.Arm.StackScratchConsts
 import VerifiedGarbage.Proof.Framework.Arm.Exec
 import VerifiedGarbage.Proof.Framework.Arm.ResidueTaintSound
+import VerifiedGarbage.Proof.Framework.Arm.StackScratchConsts
+import VerifiedGarbage.Proof.Framework.Arm.Syms
+import VerifiedGarbage.Proof.Framework.Arm.Taint
+import VerifiedGarbage.Proof.Framework.Arm.TaintSym
+import VerifiedGarbage.Proof.Framework.Arm.TaintUmaal
+import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.NativeTaintCore
 import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.PowLit
+import VerifiedGarbage.Proof.Framework.Range
 import VerifiedGarbage.Proof.Framework.RegionsSub
-meta import VerifiedGarbage.Proof.X448.Arm.Main
-meta import VerifiedGarbage.Proof.Framework.Arm.Taint
-meta import VerifiedGarbage.Proof.Framework.Arm.TaintUmaal
-meta import VerifiedGarbage.Proof.Framework.Arm.Exec
-meta import VerifiedGarbage.Proof.Framework.NativeTaintCore
-meta import VerifiedGarbage.Proof.Framework.Offset
-meta import VerifiedGarbage.Proof.Framework.RegionsSub
-meta import VerifiedGarbage.Proof.Framework.Arm.NativeHintData
-public import VerifiedGarbage.Impl.X448.Arm.Base
-public import VerifiedGarbage.Proof.Ed448.CombRef
-public import VerifiedGarbage.Proof.X448.Arm.Ops
-import VerifiedGarbage.Proof.X448.Arm.Iter
-public import VerifiedGarbage.Proof.Ed448.Arm.BaseStep
-import VerifiedGarbage.Proof.Ed448.Arm.BaseMain
-import VerifiedGarbage.Proof.X448.Arm.Bits
+import VerifiedGarbage.Proof.Framework.Sig
+import VerifiedGarbage.Proof.X448.Arm.BaseLit
 import VerifiedGarbage.Proof.X448.Arm.BitWrite
+import VerifiedGarbage.Proof.X448.Arm.Bits
+import VerifiedGarbage.Proof.X448.Arm.Carry
 import VerifiedGarbage.Proof.X448.Arm.Finish
 import VerifiedGarbage.Proof.X448.Arm.Inv
-import VerifiedGarbage.Proof.X448.Arm.Carry
-import VerifiedGarbage.Proof.Framework.Range
+import VerifiedGarbage.Proof.X448.Arm.Iter
+import VerifiedGarbage.Proof.X448.Arm.Lit
 meta import VerifiedGarbage.Impl.X448.Arm.Base
-meta import VerifiedGarbage.Proof.Ed448.CombRef
-meta import VerifiedGarbage.Proof.X448.Arm.Ops
-meta import VerifiedGarbage.Proof.X448.Arm.Iter
-meta import VerifiedGarbage.Proof.Ed448.Arm.BaseStep
 meta import VerifiedGarbage.Proof.Ed448.Arm.BaseMain
-meta import VerifiedGarbage.Proof.X448.Arm.Bits
+meta import VerifiedGarbage.Proof.Ed448.Arm.BaseStep
+meta import VerifiedGarbage.Proof.Ed448.CombRef
+meta import VerifiedGarbage.Proof.Framework.Arm.Contract
+meta import VerifiedGarbage.Proof.Framework.Arm.Exec
+meta import VerifiedGarbage.Proof.Framework.Arm.FramedFlat
+meta import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
+meta import VerifiedGarbage.Proof.Framework.Arm.NativeHintData
+meta import VerifiedGarbage.Proof.Framework.Arm.Scrub
+meta import VerifiedGarbage.Proof.Framework.Arm.Taint
+meta import VerifiedGarbage.Proof.Framework.Arm.TaintUmaal
+meta import VerifiedGarbage.Proof.Framework.Contract
+meta import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.Framework.NativeTaintCore
+meta import VerifiedGarbage.Proof.Framework.Offset
+meta import VerifiedGarbage.Proof.Framework.PowLit
+meta import VerifiedGarbage.Proof.Framework.Range
+meta import VerifiedGarbage.Proof.Framework.RegionsSub
+meta import VerifiedGarbage.Proof.Framework.Registration
+meta import VerifiedGarbage.Proof.Framework.Sig
+meta import VerifiedGarbage.Proof.X448.Arm.BaseLit
 meta import VerifiedGarbage.Proof.X448.Arm.BitWrite
+meta import VerifiedGarbage.Proof.X448.Arm.Bits
+meta import VerifiedGarbage.Proof.X448.Arm.Carry
 meta import VerifiedGarbage.Proof.X448.Arm.Finish
 meta import VerifiedGarbage.Proof.X448.Arm.Inv
-meta import VerifiedGarbage.Proof.X448.Arm.Carry
-meta import VerifiedGarbage.Proof.Framework.Range
+meta import VerifiedGarbage.Proof.X448.Arm.Iter
+meta import VerifiedGarbage.Proof.X448.Arm.Lit
+meta import VerifiedGarbage.Proof.X448.Arm.Main
+meta import VerifiedGarbage.Proof.X448.Arm.Ops
+meta import VerifiedGarbage.Proof.X448.Contract
+meta import VerifiedGarbage.Proof.Xdh.Arm
+meta import VerifiedGarbage.Spec.X448.Contract
 
 /-! ### `X448.Arm.Base`, which only this module used -/
 
@@ -625,13 +630,15 @@ theorem ops_shape (u : Bool) (os : List Impl.X448.Arm.Op) : (Impl.X448.Arm.ops u
       Impl.X448.Arm.fn, Code.noFrames, armStack, noIcall, h1, h2, h3, m1, m2, m3, Bool.and_self,
       Nat.max_self, and_self]
 
-theorem x448Base_noFrames (u : Bool) : (Impl.X448.Arm.x448Base u).noFrames = true := by
+theorem x448Base_flat (u : Bool) : VG.Arm.Rec.flat (Impl.X448.Arm.x448Base u) = true := by
+  rw [VG.Arm.Rec.flat_eq]
   simp only [
     Impl.Ed448.Arm.combStep, Impl.Ed448.Arm.combSelectCall, Impl.Ed448.Arm.combLoop, Impl.X448.Arm.callFn, Impl.X448.Arm.Op.code,
     Impl.X448.Arm.ops, Impl.X448.Arm.sqn, Impl.X448.Arm.invert, Impl.X448.Arm.bits,
-    Impl.X448.Arm.finish, Impl.X448.Arm.x448Base, Code.noFrames,
+    Impl.X448.Arm.finish, Impl.X448.Arm.x448Base, Code.noFrames, noIcall,
     Impl.Ed448.Arm.combSelect,
-    (Proof.X448.Arm.Scrub.ops_shape _ _).1, (Proof.X448.Arm.Scrub.mulFn_shape _).1, Bool.and_self]
+    (Proof.X448.Arm.Scrub.ops_shape _ _).1, (Proof.X448.Arm.Scrub.ops_shape _ _).2.2,
+    (Proof.X448.Arm.Scrub.mulFn_shape _).1, (Proof.X448.Arm.Scrub.mulFn_shape _).2.2, Bool.and_self]
 
 theorem x448Entry_stack (u : Bool) : armStack (Impl.X448.Arm.Fn.x448Entry u) = 8 := by
   have hn : (Impl.Arm.Code.viaRegAt (Impl.X448.Arm.mulName u) .r10 (Impl.X448.Arm.x448 u)).noFrames = true := by
@@ -671,22 +678,26 @@ end VG.Proof.X448.Arm.Scrub
 
 namespace VG.Proof.X448.Arm.Fn
 
-open VG VG.Arm VG.Arm.Scrub
+open VG VG.Arm VG.Arm.Scrub VG.Arm.Rec
 
 /-- `vg_x448_exchange`, with either multiplication of the field, whose address is public. -/
 theorem exchange (u : Bool) :
     VerifiedScrubbed target (Impl.X448.Arm.Fn.exchange u)
-      (Spec.X448.exchangeContract (abi.withFns [Impl.X448.Arm.mulName u]) 16) 32 :=
-  verifiedScrubbedAllFns (ts := []) ScrubAbi.plain (Exchange.exchange_variant u) (Scrub.exchangeOut _ _)
-    (Scrub.exchange_stack u) Scrub.frameOk_16 (Scrub.exchange_fns u) rfl
+      (Spec.X448.exchangeContract (abi.withFns [Impl.X448.Arm.mulName u]) (16 + 8)) 32 :=
+  framedOf (K := fun n => Spec.X448.exchangeContract (abi.withFns [Impl.X448.Arm.mulName u]) n) (Proof.X448.exchange_local _)
+    (by change ∃ s, (Spec.X448.exchangeContract abi (16 + 8)).pre s; arm_frame_sat)
+    (verifiedScrubbedAllFns (ts := []) ScrubAbi.plain (Exchange.exchange_variant u) (Scrub.exchangeOut _ _)
+      (Scrub.exchange_stack u) Scrub.frameOk_16 (Scrub.exchange_fns u) rfl)
+    (hc := .of_fnsCall (Scrub.exchange_stack u) (Scrub.exchange_fns u) _)
 
 /-- `vg_x448_base`, with either multiplication of the field. -/
 theorem x448Base (u : Bool) :
     VerifiedScrubbed target (Impl.X448.Arm.Fn.x448Base u)
-      (Spec.X448.x448BaseContract (abi.withConsts Impl.Ed448.Arm.combConsts)) 0 :=
-  verifiedScrubbed (api := Spec.X448.x448BaseApi)
+      (Spec.X448.x448BaseContract (abi.withConsts Impl.Ed448.Arm.combConsts) 8) 0 :=
+  framedFlat (K := fun n => Spec.X448.x448BaseContract (abi.withConsts Impl.Ed448.Arm.combConsts) n)
+    (api := Spec.X448.x448BaseApi)
     { code := Impl.X448.Arm.x448Base u, consts := Impl.Ed448.Arm.combConsts,
       verified := Proof.X448.Arm.x448Base_verified Proof.Ed448.baseCombU_ok }
-    (Scrub.x448Base_noFrames u)
+    (Scrub.x448Base_flat u) (Proof.X448.x448Base_local _)
 
 end VG.Proof.X448.Arm.Fn

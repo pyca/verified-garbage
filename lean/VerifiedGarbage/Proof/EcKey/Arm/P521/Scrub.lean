@@ -1,14 +1,16 @@
 module
 
-public import VerifiedGarbage.Proof.Ecdsa.Arm.OutCT
-meta import VerifiedGarbage.Proof.Ecdsa.Arm.OutCT
 public import VerifiedGarbage.Impl.EcKey.P521.Arm
 public import VerifiedGarbage.Impl.EcKey.P521.ArmFn
 public import VerifiedGarbage.Impl.Ecdsa.P521.ArmComb
 public import VerifiedGarbage.Proof.EcKey.Arm.Main
 public import VerifiedGarbage.Proof.EcKey.Compressed.Arm.P521
 public import VerifiedGarbage.Proof.EcKey.Compressed.Arm.P521Decompress
+public import VerifiedGarbage.Proof.EcKey.Local
+public import VerifiedGarbage.Proof.Ecdsa.Arm.OutCT
 public import VerifiedGarbage.Proof.Ecdsa.Arm.P521.CombGenerator
+public import VerifiedGarbage.Proof.Framework.Arm.FramedFlat
+public import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
 public import VerifiedGarbage.Proof.Framework.Arm.StackScratchConsts
 public import VerifiedGarbage.Proof.Framework.Arm.Taint
@@ -47,10 +49,13 @@ meta import VerifiedGarbage.Proof.EcKey.Arm.Main
 meta import VerifiedGarbage.Proof.EcKey.Arm.P521.Lit
 meta import VerifiedGarbage.Proof.EcKey.Compressed.Arm.P521
 meta import VerifiedGarbage.Proof.EcKey.Compressed.Arm.P521Decompress
+meta import VerifiedGarbage.Proof.Ecdsa.Arm.OutCT
 meta import VerifiedGarbage.Proof.Ecdsa.Arm.P521.CombLit
 meta import VerifiedGarbage.Proof.Ecdsa.Arm.P521.Lit
 meta import VerifiedGarbage.Proof.Ecdsa.Arm.P521.Verified
 meta import VerifiedGarbage.Proof.Ecdsa.Arm.Setup
+meta import VerifiedGarbage.Proof.Framework.Arm.FramedFlat
+meta import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 meta import VerifiedGarbage.Proof.Framework.Arm.NativeHintData
 meta import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
 meta import VerifiedGarbage.Proof.Framework.Arm.Taint
@@ -165,8 +170,8 @@ open VG.Proof.Ecdsa.Arm VG.Proof.Ecdsa.Arm.P521 VG.Proof.EcKey.Arm
 /-- The tables the public key reads: the comb's, and the setup's constants. -/
 abbrev combPkK (u : Bool) : List (String × List (BitVec 64)) := p521CombConsts ++ (p521With u).constsK
 
-abbrev combPkSpec (u : Bool) : Contract isa :=
-  Spec.EcKey.P521.inst.publicKeyContract (abi.withConsts (combPkK u))
+abbrev combPkSpec (u : Bool) (stack : Nat := 0) : Contract isa :=
+  Spec.EcKey.P521.inst.publicKeyContract (abi.withConsts (combPkK u)) stack
 
 def combPkPre (u : Bool) (s : State) : Prop :=
   PkPre (p521With u) s (constRegs (combPkK u) s) ∧ ConstsOk (combPkK u) 0 s
@@ -309,82 +314,86 @@ theorem of each, that it meets its contract and returns without secret residue
 
 namespace VG.Proof.EcKey.Arm.P521.Scrub
 
-open VG VG.Arm
+open VG VG.Arm VG.Arm.Rec
 
-theorem publicKey_noFrames : Impl.Ecdsa.Arm.publicKeyP521Comb.noFrames = true := by lit_decide
+theorem publicKey_flat : flat Impl.Ecdsa.Arm.publicKeyP521Comb = true := by lit_decide
 
-theorem publicKeyU_noFrames : Impl.Ecdsa.Arm.publicKeyP521CombU.noFrames = true := by lit_decide
+theorem publicKeyU_flat : flat Impl.Ecdsa.Arm.publicKeyP521CombU = true := by lit_decide
 
-theorem compress_noFrames : Proof.EcKey.Compressed.Arm.P521.code.noFrames = true := by lit_decide
+theorem compress_flat : flat Proof.EcKey.Compressed.Arm.P521.code = true := by lit_decide
 
-theorem compressU_noFrames : Proof.EcKey.Compressed.Arm.P521.codeU.noFrames = true := by lit_decide
+theorem compressU_flat : flat Proof.EcKey.Compressed.Arm.P521.codeU = true := by lit_decide
 
-theorem decompress_noFrames : Proof.EcKey.Compressed.Arm.P521Decompress.code.noFrames = true := by lit_decide
+theorem decompress_flat : flat Proof.EcKey.Compressed.Arm.P521Decompress.code = true := by lit_decide
 
-theorem decompressU_noFrames : Proof.EcKey.Compressed.Arm.P521Decompress.codeU.noFrames = true := by lit_decide
+theorem decompressU_flat : flat Proof.EcKey.Compressed.Arm.P521Decompress.codeU = true := by lit_decide
 
 end VG.Proof.EcKey.Arm.P521.Scrub
 
 namespace VG.Proof.EcKey.Arm.Fn
 
-open VG VG.Arm VG.Arm.Scrub
+open VG VG.Arm VG.Arm.Scrub VG.Arm.Rec
 
 /-- `vg_ec_p521_public_key`, given the group law. -/
 theorem publicKeyP521 (hL : Proof.Weierstrass.Law Spec.P521.curve) :
     VerifiedScrubbed target Impl.EcKey.Arm.Fn.publicKeyP521
-      (Proof.EcKey.Arm.P521.combPkSpec false) 32 :=
-  verifiedScrubbed (api := Spec.EcKey.P521.publicKeyApi)
+      (Proof.EcKey.Arm.P521.combPkSpec false 8) 32 :=
+  framedFlat (K := fun n => Proof.EcKey.Arm.P521.combPkSpec false n) (api := Spec.EcKey.P521.publicKeyApi)
     { code := Impl.Ecdsa.Arm.publicKeyP521Comb
       verified := Proof.EcKey.Arm.P521.combPk_verified hL }
-    P521.Scrub.publicKey_noFrames
+    P521.Scrub.publicKey_flat (Proof.EcKey.publicKey_local _ _)
 
 /-- `vg_ec_p521_public_key_umaal`, given the group law. -/
 theorem publicKeyP521U (hL : Proof.Weierstrass.Law Spec.P521.curve) :
     VerifiedScrubbed target Impl.EcKey.Arm.Fn.publicKeyP521U
-      (Proof.EcKey.Arm.P521.combPkSpec true) 32 :=
-  verifiedScrubbed (api := Spec.EcKey.P521.publicKeyApi)
+      (Proof.EcKey.Arm.P521.combPkSpec true 8) 32 :=
+  framedFlat (K := fun n => Proof.EcKey.Arm.P521.combPkSpec true n) (api := Spec.EcKey.P521.publicKeyApi)
     { code := Impl.Ecdsa.Arm.publicKeyP521CombU
       verified := Proof.EcKey.Arm.P521.combPkU_verified hL }
-    P521.Scrub.publicKeyU_noFrames
+    P521.Scrub.publicKeyU_flat (Proof.EcKey.publicKey_local _ _)
 
 /-- `vg_ec_p521_compress_public_key`. -/
 theorem compressP521 :
     VerifiedScrubbed target Impl.EcKey.Arm.Fn.compressP521
       (Spec.EcKey.P521.inst.compressPublicKeyContract
-        (abi.withConsts (Impl.Ecdsa.Arm.p521With false).constsK) 0) 32 :=
-  verifiedScrubbed (api := Spec.EcKey.P521.inst.compressPublicKeyApi)
+        (abi.withConsts (Impl.Ecdsa.Arm.p521With false).constsK) 8) 32 :=
+  framedFlat (K := fun n => Spec.EcKey.P521.inst.compressPublicKeyContract (abi.withConsts _) n)
+    (api := Spec.EcKey.P521.inst.compressPublicKeyApi)
     { code := Proof.EcKey.Compressed.Arm.P521.code
       verified := Proof.EcKey.Compressed.Arm.P521.verified }
-    P521.Scrub.compress_noFrames
+    P521.Scrub.compress_flat (Proof.EcKey.compress_local _ _)
 
 /-- `vg_ec_p521_compress_public_key_umaal`. -/
 theorem compressP521U :
     VerifiedScrubbed target Impl.EcKey.Arm.Fn.compressP521U
       (Spec.EcKey.P521.inst.compressPublicKeyContract
-        (abi.withConsts (Impl.Ecdsa.Arm.p521With true).constsK) 0) 32 :=
-  verifiedScrubbed (api := Spec.EcKey.P521.inst.compressPublicKeyApi)
+        (abi.withConsts (Impl.Ecdsa.Arm.p521With true).constsK) 8) 32 :=
+  framedFlat (K := fun n => Spec.EcKey.P521.inst.compressPublicKeyContract (abi.withConsts _) n)
+    (api := Spec.EcKey.P521.inst.compressPublicKeyApi)
     { code := Proof.EcKey.Compressed.Arm.P521.codeU
       verified := Proof.EcKey.Compressed.Arm.P521.verifiedU }
-    P521.Scrub.compressU_noFrames
+    P521.Scrub.compressU_flat (Proof.EcKey.compress_local _ _)
 
 /-- `vg_ec_p521_decompress_public_key`, given the group law. -/
 theorem decompressP521 (hL : Proof.Weierstrass.Law Spec.P521.curve) :
     VerifiedScrubbed target Impl.EcKey.Arm.Fn.decompressP521
       (Spec.EcKey.P521.inst.decompressPublicKeyContract
-        (abi.withConsts (Impl.Ecdsa.Arm.p521With false).constsK) 0) 32 :=
-  verifiedScrubbed (api := Spec.EcKey.P521.inst.decompressPublicKeyApi)
+        (abi.withConsts (Impl.Ecdsa.Arm.p521With false).constsK) 8) 32 :=
+  framedFlat (K := fun n => Spec.EcKey.P521.inst.decompressPublicKeyContract (abi.withConsts _) n)
+    (api := Spec.EcKey.P521.inst.decompressPublicKeyApi)
     { code := Proof.EcKey.Compressed.Arm.P521Decompress.code
       verified := Proof.EcKey.Compressed.Arm.P521Decompress.verified hL }
-    P521.Scrub.decompress_noFrames
+    P521.Scrub.decompress_flat (Proof.EcKey.decompress_local _ _)
 
 /-- `vg_ec_p521_decompress_public_key_umaal`, given the group law. -/
 theorem decompressP521U (hL : Proof.Weierstrass.Law Spec.P521.curve) :
     VerifiedScrubbed target Impl.EcKey.Arm.Fn.decompressP521U
       (Spec.EcKey.P521.inst.decompressPublicKeyContract
-        (abi.withConsts (Impl.Ecdsa.Arm.p521With true).constsK) 0) 32 :=
-  verifiedScrubbed (api := Spec.EcKey.P521.inst.decompressPublicKeyApi)
+        (abi.withConsts (Impl.Ecdsa.Arm.p521With true).constsK) 8) 32 :=
+  framedFlat (K := fun n => Spec.EcKey.P521.inst.decompressPublicKeyContract (abi.withConsts _) n)
+    (api := Spec.EcKey.P521.inst.decompressPublicKeyApi)
     { code := Proof.EcKey.Compressed.Arm.P521Decompress.codeU
       verified := Proof.EcKey.Compressed.Arm.P521Decompress.verifiedU hL }
-    P521.Scrub.decompressU_noFrames
+    P521.Scrub.decompressU_flat (Proof.EcKey.decompress_local _ _)
 
 end VG.Proof.EcKey.Arm.Fn

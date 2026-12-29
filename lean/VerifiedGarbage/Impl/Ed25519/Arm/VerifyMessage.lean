@@ -1,10 +1,11 @@
 module
 
 public import VerifiedGarbage.Impl.Ed25519.Arm.Verify
-public import VerifiedGarbage.Impl.Scrub.Arm
-public import VerifiedGarbage.Impl.Ed25519.Arm.Whole.Setup
 public import VerifiedGarbage.Impl.Ed25519.Arm.Whole.Entry
+public import VerifiedGarbage.Impl.Ed25519.Arm.Whole.Setup
 public import VerifiedGarbage.Impl.Ed25519.Arm.Whole.Wipe
+public import VerifiedGarbage.Impl.Frame.Arm
+public import VerifiedGarbage.Impl.Scrub.Arm
 public import VerifiedGarbage.Impl.Sha512.Arm.Stream
 public import VerifiedGarbage.Spec.Sha512.Contract
 
@@ -53,6 +54,6 @@ open VG.Arm VG.Impl.Scrub.Arm
 stack its contract reserves zeroed and the registers a callee may change, but the result,
 and the flags set to constants; its start on a 32-byte boundary (`align 5`, which runs as
 nothing before its first instruction). -/
-def verify (umaal : Bool) : Prog isa := .seq (.block [.align 5]) (scrubAll 32 280 (VerifyMessage.code umaal))
+def verify (umaal : Bool) : Prog isa := .seq (.block [.align 5]) (Impl.Frame.Arm.framed 1 (scrubAll 32 280 (VerifyMessage.code umaal)))
 
 end VG.Impl.Ed25519.Arm.Fn
