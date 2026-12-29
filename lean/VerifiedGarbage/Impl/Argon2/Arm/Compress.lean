@@ -13,20 +13,21 @@ public import VerifiedGarbage.Impl.Blake2.Arm.CompressB
   `r4`–`r11` and our return address (`lr`) are kept in `scratch[2048, 2084)`,
   and `out` in `scratch[2084, 2088)`.
 * P runs on the rows in a loop, then on the columns in another: GB, which
-  uses every other register, addresses the words of row 0 (column 0) at `r3`,
+  uses every other register but `r11`, addresses the words of row 0 (column 0) at `r3`,
   and each iteration moves `r3` on to the next row (column), 128 (16) bytes
   further, and back after the loop. The count of rows (columns) left is kept
   in the word at `r3 + 2088`, which moves with `r3`, beyond `out`'s. So the
   code has eight copies of GB, not 128.
 * Each 64-bit word is a pair of 32-bit words, the low one first (as in
   memory), as in BLAKE2b (`Impl/Blake2/Arm/CompressB.lean`, whose exclusive or
-  and rotations this uses). GB loads its four words into `r4`–`r11`, computes
+  and rotations this uses). GB loads its four words into `r4`–`r10` and `r12`, computes
   its eight steps in registers, and stores them back; the rotations rename the
-  registers, so the code takes each result from where it ends up.
+  registers, so the code takes each result from where it ends up. `r11`, the
+  frame pointer, holds none of them.
 * The model has only the 32-bit `mul` (no `umull`), so `addMul` computes the
   high half of the product of the low halves from four products of 16-bit
-  halves (`mulHi`), and its low half with one more `mul`; five temporaries
-  (`r0`–`r2`, `lr` and one of `r6`, `r11`, `r12`) hold the partial products.
+  halves (`mulHi`), and its low half with one more `mul`; four temporaries
+  (`r0`–`r2` and one of `r6`, `r12`, `lr`) hold the partial products.
 * Every address is `r0`–`r3` plus a constant, and the only branches are the
   loops', on their counts, which are public.
 -/
@@ -43,48 +44,44 @@ open VG.Impl.Blake2.Arm.B (xor64 rotr rotr')
 local infixr:65 " +++ " => HAppend.hAppend
 
 /-- `t2 :=` the high half of `x · y` (`x`, `y` 32 bits), from the four products
-of their 16-bit halves, each below 2³²: with `t0`, `t1` the low halves, `t2`,
-`t3` the high halves and `t4`, the high half is
-`x₁y₁ + ⌊x₀y₁ / 2¹⁶⌋ + ⌊x₁y₀ / 2¹⁶⌋ + ⌊(⌊x₀y₀ / 2¹⁶⌋ + x₀y₁ mod 2¹⁶ + x₁y₀ mod 2¹⁶) / 2¹⁶⌋`.
-`x` and `y` are kept; `t0`–`t4` are written. -/
-def mulHi (x y t0 t1 t2 t3 t4 : Reg) : List Instr :=
+of their 16-bit halves: with `e = x₀y₁ + ⌊x₀y₀ / 2¹⁶⌋` (in `t0`) and
+`f = x₁y₀ + e mod 2¹⁶` (in `t1`), both below 2³², the high half is
+`x₁y₁ + ⌊e / 2¹⁶⌋ + ⌊f / 2¹⁶⌋`. `x` and `y` are kept; `t0`–`t3` are written. -/
+def mulHi (x y t0 t1 t2 t3 : Reg) : List Instr :=
   [.mov t0 (.shifted x .lsl 16), .mov t0 (.shifted t0 .lsr 16),
    .mov t1 (.shifted y .lsl 16), .mov t1 (.shifted t1 .lsr 16),
-   .mov t2 (.shifted y .lsr 16), .mov t3 (.shifted x .lsr 16),
-   .mul t4 t0 t1, .mul t0 t0 t2, .mul t1 t3 t1, .mul t2 t3 t2,
-   .mov t3 (.shifted t0 .lsl 16), .mov t3 (.shifted t3 .lsr 16),
-   .dp .add t3 t3 (.shifted t4 .lsr 16),
-   .mov t4 (.shifted t1 .lsl 16), .dp .add t3 t3 (.shifted t4 .lsr 16),
-   .dp .add t2 t2 (.shifted t0 .lsr 16), .dp .add t2 t2 (.shifted t1 .lsr 16),
-   .dp .add t2 t2 (.shifted t3 .lsr 16)]
+   .mul t2 t0 t1, .mov t3 (.shifted y .lsr 16), .mul t0 t0 t3, .dp .add t0 t0 (.shifted t2 .lsr 16),
+   .mov t2 (.shifted x .lsr 16), .mul t1 t2 t1, .mul t2 t2 t3,
+   .mov t3 (.shifted t0 .lsl 16), .dp .add t1 t1 (.shifted t3 .lsr 16),
+   .dp .add t2 t2 (.shifted t0 .lsr 16), .dp .add t2 t2 (.shifted t1 .lsr 16)]
 
 /-- `(al, ah) := addMul((al, ah), (bl, bh))`: the product of the low halves
 (`t0` low, `t2` high), doubled, then `b` added. -/
-def addMul (al ah bl bh t0 t1 t2 t3 t4 : Reg) : List Instr :=
-  mulHi al bl t0 t1 t2 t3 t4 +++ .mul t0 al bl :: add64 t0 t2 t0 t2 +++ add64 al ah t0 t2 +++
+def addMul (al ah bl bh t0 t1 t2 t3 : Reg) : List Instr :=
+  mulHi al bl t0 t1 t2 t3 +++ .mul t0 al bl :: add64 t0 t2 t0 t2 +++ add64 al ah t0 t2 +++
     add64 al ah bl bh
 
 /-- GB (RFC 9106 §3.6) on the words at `[r3, #a]`, …, `[r3, #d]`, with the
-registers of BLAKE2b's `G` (`Impl/Blake2/Arm/CompressB.lean`). -/
+registers renamed as in BLAKE2b's `G` (`Impl/Blake2/Arm/CompressB.lean`). -/
 def gb (a b c d : Nat) : List Instr :=
-  ld .r4 .r5 .r3 a +++ ld .r6 .r7 .r3 b +++ ld .r8 .r9 .r3 c +++ ld .r10 .r11 .r3 d +++
+  ld .r4 .r5 .r3 a +++ ld .r6 .r7 .r3 b +++ ld .r8 .r9 .r3 c +++ ld .r10 .r12 .r3 d +++
   -- a := addMul(a, b)
-  addMul .r4 .r5 .r6 .r7 .r0 .r1 .r2 .r12 .lr +++
-  -- d := (d ⊕ a) >>> 32: in (r11, r10)
-  xor64 .r10 .r11 .r4 .r5 +++
+  addMul .r4 .r5 .r6 .r7 .r0 .r1 .r2 .lr +++
+  -- d := (d ⊕ a) >>> 32: in (r12, r10)
+  xor64 .r10 .r12 .r4 .r5 +++
   -- c := addMul(c, d)
-  addMul .r8 .r9 .r11 .r10 .r0 .r1 .r2 .r12 .lr +++
-  -- b := (b ⊕ c) >>> 24: in (r12, r7)
-  xor64 .r6 .r7 .r8 .r9 +++ rotr 24 .r12 .r6 .r7 +++
+  addMul .r8 .r9 .r12 .r10 .r0 .r1 .r2 .lr +++
+  -- b := (b ⊕ c) >>> 24: in (lr, r7)
+  xor64 .r6 .r7 .r8 .r9 +++ rotr 24 .lr .r6 .r7 +++
   -- a := addMul(a, b)
-  addMul .r4 .r5 .r12 .r7 .r0 .r1 .r2 .r6 .lr +++
+  addMul .r4 .r5 .lr .r7 .r0 .r1 .r2 .r6 +++
   -- d := (d ⊕ a) >>> 16: in (r6, r10)
-  xor64 .r11 .r10 .r4 .r5 +++ rotr 16 .r6 .r11 .r10 +++
+  xor64 .r12 .r10 .r4 .r5 +++ rotr 16 .r6 .r12 .r10 +++
   -- c := addMul(c, d)
-  addMul .r8 .r9 .r6 .r10 .r0 .r1 .r2 .r11 .lr +++
-  -- b := (b ⊕ c) >>> 63: in (r11, r7)
-  xor64 .r12 .r7 .r8 .r9 +++ rotr' 63 .r11 .r12 .r7 +++
-  st .r4 .r5 .r3 a +++ st .r11 .r7 .r3 b +++ st .r8 .r9 .r3 c +++ st .r6 .r10 .r3 d
+  addMul .r8 .r9 .r6 .r10 .r0 .r1 .r2 .r12 +++
+  -- b := (b ⊕ c) >>> 63: in (r12, r7)
+  xor64 .lr .r7 .r8 .r9 +++ rotr' 63 .r12 .lr .r7 +++
+  st .r4 .r5 .r3 a +++ st .r12 .r7 .r3 b +++ st .r8 .r9 .r3 c +++ st .r6 .r10 .r3 d
 
 /-- The word `k` of the permuted block. -/
 def wOff (k : Nat) : Nat := 1024 + 8 * k

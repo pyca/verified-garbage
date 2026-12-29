@@ -8,8 +8,8 @@ public import VerifiedGarbage.Impl.Words.Arm
 /-!
 # Argon2 on ARMv7: filling the memory
 
-The pass, lane, slice and index are in the locals (`r11`), so every register
-but `r11` and `sp` is free within a block's update (`fillBlock`):
+The pass, lane, slice and index are in the locals (`r8`), so every register
+but `r8` and `sp` is free within a block's update (`fillBlock`):
 
 * the random word (J₁, J₂) is read from the previous block (data-dependent
   addressing) or from the cached address block in `scratch[6144, 7168)`,
@@ -170,8 +170,8 @@ def countSelect : List Instr :=
 
 /-- `r0 := count - 1 - ⌊count · ⌊J₁² / 2³²⌋ / 2³²⌋`. -/
 def relative : List Instr :=
-  [ld .r4 j1Off] ++ mulHi .r4 .r4 .r0 .r1 .r2 .r3 .r12 ++ [ld .r5 countOff, .mov .r6 (.reg .r2)] ++
-    mulHi .r5 .r6 .r0 .r1 .r2 .r3 .r12 ++ ([.dp .sub .r0 .r5 (.imm 1), .dp .sub .r0 .r0 (.reg .r2)] : List Instr)
+  [ld .r4 j1Off] ++ mulHi .r4 .r4 .r0 .r1 .r2 .r3 ++ [ld .r5 countOff, .mov .r6 (.reg .r2)] ++
+    mulHi .r5 .r6 .r0 .r1 .r2 .r3 ++ ([.dp .sub .r0 .r5 (.imm 1), .dp .sub .r0 .r0 (.reg .r2)] : List Instr)
 
 /-- `r0 := (start + r0) mod laneLen`, by one masked subtraction. -/
 def wrap : List Instr :=
@@ -179,10 +179,10 @@ def wrap : List Instr :=
     .subs .r0 .r0 (.reg .r2), .adc .r3 .r3 (.imm 0), .dp .sub .r3 .r3 (.imm 1), .dp .and .r3 .r3 (.reg .r2),
     .dp .add .r0 .r0 (.reg .r3)]
 
-/-- The reference block's address, to `[r11, #tmpOff]`. -/
+/-- The reference block's address, to `[r8, #tmpOff]`. -/
 def refPointer : List Instr := ([.mov .r1 (.reg .r0), ld .r0 refLaneOff] : List Instr) ++ blockAddr ++ [st tmpOff .r0]
 
-/-- The current block's address, to `[r11, #curOff]`. -/
+/-- The current block's address, to `[r8, #curOff]`. -/
 def curPointer : List Instr := column ++ ld .r0 laneOff :: blockAddr ++ [st curOff .r0]
 
 def reference : Prog isa :=
@@ -214,15 +214,15 @@ def fillBlock : Prog isa := .seq randomSource (.seq reference (.seq fillCompress
 
 /-! ## The loops -/
 
-/-- `[r11, #d] += 1`, compared with `[r11, #o]`. -/
+/-- `[r8, #d] += 1`, compared with `[r8, #o]`. -/
 def advance (d o : Nat) : List Instr :=
   [ld .r0 d, .dp .add .r0 .r0 (.imm 1), st d .r0, ld .r1 o, .cmp .r0 (.reg .r1)]
 
-/-- `[r11, #d] += 1`, compared with `v`. -/
+/-- `[r8, #d] += 1`, compared with `v`. -/
 def advanceImm (d : Nat) (v : BitVec 32) : List Instr :=
   [ld .r0 d, .dp .add .r0 .r0 (.imm 1), st d .r0, .cmp .r0 (.imm v)]
 
-/-- `[r11, #d] := v` -/
+/-- `[r8, #d] := v` -/
 def setLocal (d : Nat) (v : BitVec 32) : List Instr := [.mov .r0 (.imm v), st d .r0]
 
 /-- The first index of a segment: 2 in the first slice of the first pass

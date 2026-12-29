@@ -8,8 +8,8 @@ module
 its fourteen stack arguments, so that all eighteen are consecutive words;
 then the caller's `r4`–`r11` and its return address (with `r3`, keeping the
 stack pointer 8-byte aligned) in a second frame; then a frame of `locals`
-bytes, at which `r11` points for the whole derivation. Its arguments are then
-at `[r11, #argOff i]`. The locals are:
+bytes, at which `r8` points for the whole derivation. Its arguments are then
+at `[r8, #argOff i]`. The locals are:
 
 * `[0, 64)`: H₀, followed by LE32(column) and LE32(lane): the 72-byte input
   of H′ for the first two blocks of each lane;
