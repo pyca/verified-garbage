@@ -100,7 +100,6 @@ vg_rsa_generate_umaal:
 	mov r7, r3
 	ldr r5, [r9, #8]
 	mov r8, #0
-	mov r11, #4
 	ldr r0, [r9, #48]
 	ldr r1, [r9, #52]
 	eor r1, r1, #50331648
@@ -226,7 +225,7 @@ vg_rsa_generate_umaal:
 	str r12, [r9, #36]
 	str r12, [r9, #40]
 	str r12, [r9, #44]
-	mov r11, #2
+	mov r10, #2
 	b 214f
 213:
 	mov r12, #0
@@ -235,7 +234,6 @@ vg_rsa_generate_umaal:
 	str r12, [r9, #36]
 	mov r12, #0
 	str r12, [r9, #32]
-	mov r11, #4
 214:
 	b 212f
 211:
@@ -244,7 +242,7 @@ vg_rsa_generate_umaal:
 	str r12, [r9, #36]
 	str r12, [r9, #40]
 	str r12, [r9, #44]
-	mov r11, #1
+	mov r10, #1
 212:
 	b 210f
 29:
@@ -254,7 +252,6 @@ vg_rsa_generate_umaal:
 	str r12, [r9, #36]
 	mov r12, #1
 	str r12, [r9, #32]
-	mov r11, #4
 210:
 	b 28f
 27:
@@ -272,7 +269,7 @@ vg_rsa_generate_umaal:
 	str r12, [r9, #36]
 	str r12, [r9, #40]
 	str r12, [r9, #44]
-	mov r11, #3
+	mov r10, #3
 28:
 	b 26f
 25:
@@ -299,7 +296,6 @@ vg_rsa_generate_umaal:
 	str r12, [r9, #36]
 	mov r12, #0
 	str r12, [r9, #32]
-	mov r11, #4
 	b 218f
 217:
 	mov r0, r4
@@ -316,19 +312,20 @@ vg_rsa_generate_umaal:
 	str r12, [r9, #36]
 	str r12, [r9, #40]
 	str r12, [r9, #44]
-	mov r11, #3
+	mov r10, #3
 218:
 26:
 	b 24f
 23:
-	mov r11, #0
+	mov r10, #0
 24:
-	cmp r11, #4
-	beq 22b
+	lsr r12, r10, #2
+	cmp r12, #0
+	bne 22b
 	str r8, [r6, #0]
 	mov r0, #0
 	str r0, [r6, #4]
-	mov r0, r11
+	mov r0, r10
 	ldr r5, [sp, #4]
 	ldr r6, [sp, #8]
 	ldr r7, [sp, #12]
@@ -377,7 +374,6 @@ vg_rsa_generate:
 	mov r7, r3
 	ldr r5, [r9, #8]
 	mov r8, #0
-	mov r11, #4
 	ldr r0, [r9, #48]
 	ldr r1, [r9, #52]
 	eor r1, r1, #50331648
@@ -503,7 +499,7 @@ vg_rsa_generate:
 	str r12, [r9, #36]
 	str r12, [r9, #40]
 	str r12, [r9, #44]
-	mov r11, #2
+	mov r10, #2
 	b 214f
 213:
 	mov r12, #0
@@ -512,7 +508,6 @@ vg_rsa_generate:
 	str r12, [r9, #36]
 	mov r12, #0
 	str r12, [r9, #32]
-	mov r11, #4
 214:
 	b 212f
 211:
@@ -521,7 +516,7 @@ vg_rsa_generate:
 	str r12, [r9, #36]
 	str r12, [r9, #40]
 	str r12, [r9, #44]
-	mov r11, #1
+	mov r10, #1
 212:
 	b 210f
 29:
@@ -531,7 +526,6 @@ vg_rsa_generate:
 	str r12, [r9, #36]
 	mov r12, #1
 	str r12, [r9, #32]
-	mov r11, #4
 210:
 	b 28f
 27:
@@ -549,7 +543,7 @@ vg_rsa_generate:
 	str r12, [r9, #36]
 	str r12, [r9, #40]
 	str r12, [r9, #44]
-	mov r11, #3
+	mov r10, #3
 28:
 	b 26f
 25:
@@ -576,7 +570,6 @@ vg_rsa_generate:
 	str r12, [r9, #36]
 	mov r12, #0
 	str r12, [r9, #32]
-	mov r11, #4
 	b 218f
 217:
 	mov r0, r4
@@ -593,19 +586,20 @@ vg_rsa_generate:
 	str r12, [r9, #36]
 	str r12, [r9, #40]
 	str r12, [r9, #44]
-	mov r11, #3
+	mov r10, #3
 218:
 26:
 	b 24f
 23:
-	mov r11, #0
+	mov r10, #0
 24:
-	cmp r11, #4
-	beq 22b
+	lsr r12, r10, #2
+	cmp r12, #0
+	bne 22b
 	str r8, [r6, #0]
 	mov r0, #0
 	str r0, [r6, #4]
-	mov r0, r11
+	mov r0, r10
 	ldr r5, [sp, #4]
 	ldr r6, [sp, #8]
 	ldr r7, [sp, #12]

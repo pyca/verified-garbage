@@ -163,7 +163,7 @@ def ctxW : List Instr := [.ldr .r9 .r8 16] ++ stride
 def ctx : List Instr := ctxB ++ ctxW
 
 /-- The slot `d` := `[a] < [b]`, the borrow of `[a] − [b]` (`[aTmp]` scratch). -/
-def ltS (d a b : Nat) : List (Prog isa) := [sub3 aTmp a b, .block [.str .r11 .r8 d]]
+def ltS (d a b : Nat) : List (Prog isa) := [sub3 aTmp a b, .block [.str .r5 .r8 d]]
 
 /-- The slot `d` := `v`. -/
 def setS (d v : Nat) : List Instr := [.mov .r1 (.imm (BitVec.ofNat 32 v)), .str .r1 .r8 d]
@@ -185,7 +185,7 @@ def finUsed (r : Nat) : Prog isa := .seq (Key.zeroOut foOut foL) (.block ([.ldr 
 
 /-- Status 1: `c` to `out` under the mask, all ones, and `used` the octets read. -/
 def finPrime : Prog isa := seqs [
-  .block (setS sMask 1 ++ [.ldrSp .r10 foOut, .ldrSp .r11 foL]), Rsa.Arm.CrtValues.store aC,
+  .block (setS sMask 1 ++ [.ldrSp .r10 foOut, .ldrSp .r5 foL]), Rsa.Arm.CrtValues.store aC,
   .block ([.ldr .r3 .r8 sUsed] ++ finish 1)]
 
 /-! ## Entry -/
@@ -224,7 +224,7 @@ def loadC : List (Prog isa) :=
 
 /-- `|c − p|`, the bound, and the slot `sCl` := `|c − p| ≤ 2^(8 out_len − 100)`. -/
 def closeCalc : List (Prog isa) :=
-  [.block [.ldrSp .r4 aoP, .ldrSp .r6 aoPl], Rsa.Arm.CrtValues.load aPr, sub3 aD1 aC aPr, .block [.str .r11 .r8 sLt],
+  [.block [.ldrSp .r4 aoP, .ldrSp .r6 aoPl], Rsa.Arm.CrtValues.load aPr, sub3 aD1 aC aPr, .block [.str .r5 .r8 sLt],
     sub3 aD2 aPr aC, sel aAbs aD1 aD2 sLt, .block (Key.setHi aBnd 2 24 0x10000000)] ++ ltS sCl aBnd aAbs ++
   [.block (Key.notS sCl sCl)]
 
@@ -258,7 +258,7 @@ def newton : List Instr := TrialDivision16.newton
 def entryS : List Instr :=
   [.mov .r4 (.reg .r3)] ++ newton ++ newton ++ newton ++
   [.mov .r5 (.imm 0), .dp .sub .r4 .r5 (.reg .r4), .mov .r4 (.shifted .r4 .lsl 16), .mov .r4 (.shifted .r4 .lsr 16)] ++
-  ptr .r0 aC ++ [.dp .sub .r1 .r9 (.imm 2), .mov .r2 (.imm 0)]
+  ptr .r0 aC ++ [.mov .r1 (.shifted .r7 .lsr 2), .dp .sub .r1 .r1 (.imm 4), .mov .r2 (.imm 0)]
 
 /-- `acc := (acc + h) 2^(−16) mod s` (below `2 s`), for `h` in `r5`: with
 `x = acc + h` and `q = x (−s⁻¹) mod 2^16`, `(x + q s) / 2^16`. -/
@@ -271,11 +271,11 @@ def trialWord : List Instr :=
   [.ldr .r5 .r0 0, .mov .r5 (.shifted .r5 .lsr 16)] ++ redc ++
   [.dp .add .r0 .r0 (.imm 4), .subs .r1 .r1 (.imm 1)]
 
-/-- `r11 |=` the mask of `acc ∈ {0, s}`. -/
+/-- `r9 |=` the mask of `acc ∈ {0, s}`. -/
 def trialFlag : List Instr :=
   [.dp .sub .r5 .r2 (.imm 1), .mov .r5 (.shifted .r5 .lsr 31), .dp .eor .r6 .r2 (.reg .r3),
     .dp .sub .r6 .r6 (.imm 1), .mov .r6 (.shifted .r6 .lsr 31), .dp .orr .r5 .r5 (.reg .r6),
-    .dp .orr .r11 .r11 (.reg .r5)]
+    .dp .orr .r9 .r9 (.reg .r5)]
 
 /-- The prime `s` in `r3`, from the table word in `r10`. -/
 def trialPrime (s : List Instr) : List (Prog isa) :=
@@ -289,13 +289,13 @@ def trialStep : Prog isa :=
 
 /-- Set `lr` to the number of words and clear the divisibility flag. -/
 def trialInit : List Instr :=
-  bigW ++ [.mov .lr (.shifted .r1 .lsl 8), .dp .add .lr .lr (.imm 256), .mov .r11 (.imm 0)]
+  bigW ++ [.mov .lr (.shifted .r1 .lsl 8), .dp .add .lr .lr (.imm 256), .mov .r9 (.imm 0)]
 
 /-- The table's words (256 or 512) through `r12`, counted in `lr`. Set
-`sTr` if a prime divides `c`, and Z otherwise. -/
+`sTr` if a prime divides `c`, and Z otherwise; `r9`, which held the flag, is `W` again. -/
 def trial : List (Prog isa) :=
   [.block trialInit, .block [.adrSym .r12 trialSym], .loop trialStep .ne,
-    .block [.str .r11 .r8 sTr, .cmp .r11 (.imm 0)]]
+    .block [.str .r9 .r8 sTr, .mov .r1 (.reg .r9), .mov .r9 (.shifted .r7 .lsr 2), .dp .sub .r9 .r9 (.imm 2), .cmp .r1 (.imm 0)]]
 
 /-! ## `gcd(c − 1, e)` -/
 
@@ -355,7 +355,7 @@ def halfBit : List Instr :=
 def cntNext : List Instr := [.ldr .r1 .r8 sCnt, .subs .r1 .r1 (.imm 1), .str .r1 .r8 sCnt]
 
 /-- A halving: `m := m / 2` and `t += 1` if `m` is even. -/
-def halfBody : Prog isa := seqs [copy aH1 aHm, copy aH2 aHm, .block [.mov .r11 (.imm 0)], half aH2,
+def halfBody : Prog isa := seqs [copy aH1 aHm, copy aH2 aHm, .block [.mov .r5 (.imm 0)], half aH2,
   .block halfBit, sel aHm aH1 aH2 sBit, .block cntNext]
 
 /-- `t`: the exponent of 2 in `c − 1`. -/
@@ -379,7 +379,7 @@ def powWord : List Instr :=
 
 /-- `[aEx]` halved if the slot `sl` holds 1. -/
 def halfIf (sl : Nat) : List (Prog isa) :=
-  [copy aH1 aEx, copy aH2 aEx, .block [.mov .r11 (.imm 0)], half aH2, sel aEx aH1 aH2 sl]
+  [copy aH1 aEx, copy aH2 aEx, .block [.mov .r5 (.imm 0)], half aH2, sel aEx aH1 aH2 sl]
 
 /-- The word after the low `2 w` of the exponent's array := `2^(t mod 64)`. -/
 def expTop : List Instr :=
@@ -388,7 +388,7 @@ def expTop : List Instr :=
 
 /-- The exponent `E = c / 2^σ` into array 27, followed by `2^(t mod 64)`. -/
 def expSetup : List (Prog isa) :=
-  [halving, .block (sigMasks ++ powWord), copy aEx aC, .block [.mov .r11 (.imm 0)], half aEx] ++
+  [halving, .block (sigMasks ++ powWord), copy aEx aC, .block [.mov .r5 (.imm 0)], half aEx] ++
     halfIf sS1 ++ halfIf sS2 ++ halfIf sS3 ++ [copy (mBase + 27) aEx, .block expTop]
 
 /-! ## Miller–Rabin -/

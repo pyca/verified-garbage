@@ -16,8 +16,8 @@ open VG.Proof.X25519.Arm (Rest)
 theorem less_ok (s : State) :
     WP isa (.block VG.Impl.Ffdh.Arm.ParameterSearch.less) s fun t =>
       (t.z = decide ((s.gpr .r9).toNat < (s.gpr .r10).toNat) ∧ t.mem = s.mem) ∧
-        Rest [.r11] s t := by
-  refine withRest_all [.r11] ?_ (by rfl) (by rfl)
+        Rest [.lr] s t := by
+  refine withRest_all [.lr] ?_ (by rfl) (by rfl)
   unfold VG.Impl.Ffdh.Arm.ParameterSearch.less
   by_cases ge : (s.gpr .r10).toNat ≤ (s.gpr .r9).toNat
   · have lt : ¬ (s.gpr .r9).toNat < (s.gpr .r10).toNat := by omega_using [ge]

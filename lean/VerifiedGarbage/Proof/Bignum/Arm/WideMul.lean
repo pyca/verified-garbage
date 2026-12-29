@@ -178,13 +178,13 @@ theorem Preserves.trans {rs : List Reg} {s t u : State}
     k.z.trans h.z, k.c.trans h.c, k.v.trans h.v,
     k.unknowns.trans h.unknowns, k.syms.trans h.syms⟩
 
-abbrev clobbers : List Reg := [.r3, .r4, .r5, .r6, .r7, .r8, .r9]
+abbrev clobbers : List Reg := [.r3, .r4, .r6, .r7, .r8, .r9]
 abbrev mask : BitVec 32 := (0xffff : BitVec 16).setWidth 32
 
 theorem splitWords_ok (s : State) :
     WP isa (.block splitWords) s fun t =>
       t.gpr .r3 = s.gpr .r1 &&& mask ∧ t.gpr .r4 = s.gpr .r1 >>> 16 ∧
-      t.gpr .r5 = s.gpr .r2 &&& mask ∧ t.gpr .r6 = s.gpr .r2 >>> 16 ∧
+      t.gpr .r8 = s.gpr .r2 &&& mask ∧ t.gpr .r6 = s.gpr .r2 >>> 16 ∧
       t.gpr .r9 = mask ∧ Preserves clobbers s t := by
   apply WP.of_runBlock
   simp only [splitWords, runBlock_cons, runStep_some, isa, exec,
@@ -197,8 +197,8 @@ theorem splitWords_ok (s : State) :
 
 theorem lowProduct_ok (s : State) :
     WP isa (.block lowProduct) s fun t =>
-      t.gpr .r7 = s.gpr .r3 * s.gpr .r5 ∧
-      t.gpr .r8 = s.gpr .r4 * s.gpr .r5 + ((s.gpr .r3 * s.gpr .r5) >>> 16) ∧
+      t.gpr .r7 = s.gpr .r3 * s.gpr .r8 ∧
+      t.gpr .r8 = s.gpr .r4 * s.gpr .r8 + ((s.gpr .r3 * s.gpr .r8) >>> 16) ∧
       Preserves [.r7, .r8] s t := by
   apply WP.of_runBlock
   simp only [lowProduct, runBlock_cons, runStep_some, isa, exec,
@@ -212,10 +212,10 @@ theorem crossProduct_ok (s : State) :
     WP isa (.block crossProduct) s fun t =>
       t.gpr .r4 = s.gpr .r4 * s.gpr .r6 + (s.gpr .r8 >>> 16) ∧
       t.gpr .r3 = s.gpr .r3 * s.gpr .r6 + (s.gpr .r8 &&& s.gpr .r9) ∧
-      Preserves [.r3, .r4, .r5] s t := by
+      Preserves [.r3, .r4, .r8] s t := by
   apply WP.of_runBlock
   simp only [crossProduct, runBlock_cons, runStep_some, isa, exec,
-    Op2.eval, Option.map_some, gpr_setReg, reduceCtorEq, ↓reduceIte]
+    Op2.eval, gpr_setReg, reduceCtorEq, ↓reduceIte]
   refine ⟨_, rfl, rfl, rfl, ?_⟩
   repeat first
     | apply Preserves.setReg (hr := by simp)

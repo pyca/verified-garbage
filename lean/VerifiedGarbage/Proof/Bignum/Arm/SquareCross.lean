@@ -352,10 +352,10 @@ theorem crossArgs_ok (s : State) {base : BitVec 32} {size M A C P : Nat} (ws : W
     (ht : s.mem.readW (off (State.addr base) (M + 20)) 32 = base + BitVec.ofNat 32 P) :
     WP isa (.block crossArgs) s fun t =>
       t.gpr .r2 = base + BitVec.ofNat 32 A ∧ t.gpr .r12 = base + BitVec.ofNat 32 (A + 4) ∧
-      t.gpr .lr = BitVec.ofNat 32 C ∧ t.gpr .r0 = base + BitVec.ofNat 32 P ∧ t.gpr .r11 = 0 ∧
+      t.gpr .lr = BitVec.ofNat 32 C ∧ t.gpr .r0 = base + BitVec.ofNat 32 P ∧ t.gpr .r5 = 0 ∧
       t.mem = (s.mem.writeW (off (State.addr base) (M + 20)) (base + BitVec.ofNat 32 (P + 8))).writeW
         (off (State.addr base) (M + 12)) (base + BitVec.ofNat 32 (A + 4)) ∧
-      Rest [.r0, .r2, .r3, .r4, .r11, .r12, .lr] s t := by
+      Rest [.r0, .r2, .r3, .r4, .r5, .r12, .lr] s t := by
   have nowrap := ws.nowrap
   unfold crossArgs
   refine wp_ldr (by decide) (sq_ea nowrap p0 (by omega_using [fit])) (ws.read (by omega_using [fit])) fun s1 u1 => ?_
@@ -412,7 +412,7 @@ theorem crossScalar_ok (s : State) {base : BitVec 32} {size A : Nat} (ws : Works
 theorem crossCarry_ok (s : State) {base : BitVec 32} {size d : Nat} (ws : Workspace s base size)
     (fit : d + 4 ≤ size) (p0 : s.gpr .r0 = base + BitVec.ofNat 32 d) :
     WP isa (.block crossCarry) s fun t =>
-      t.mem = s.mem.writeW (off (State.addr base) d) (s.gpr .r11) ∧ Rest [] s t := by
+      t.mem = s.mem.writeW (off (State.addr base) d) (s.gpr .r5) ∧ Rest [] s t := by
   unfold crossCarry
   refine wp_str (by decide) (by simpa only [Nat.add_zero] using sq_ea ws.nowrap p0 (imm := 0) (by omega_using [fit]))
     (ws.write fit) fun t u => WP.block_nil ⟨u.mem, u.rest _⟩
@@ -472,7 +472,7 @@ theorem crossRound_ok (s : State) {k : Nat} (h : CrossInv m0 base size out a mod
   rw [WP.seq_iff]
   refine WP.mono (crossCarry_ok s4 e4.workspace (d := o + 4 * len) (by omega_arith) ri.outPtr) ?_
   rintro s5 ⟨m5, r5⟩
-  obtain o5 := writeW32_outside s4.mem (State.addr base) (d := o + 4 * len) (s4.gpr .r11) (by omega_arith)
+  obtain o5 := writeW32_outside s4.mem (State.addr base) (d := o + 4 * len) (s4.gpr .r5) (by omega_arith)
   rw [← m5] at o5
   obtain OW : Outside (State.addr base) o (4 * len + 4) s3.mem s5.mem :=
     (ri.outside.mono (by omega_arith) (by omega_arith)).trans (o5.mono (by omega_arith) (by omega_arith))
@@ -514,7 +514,7 @@ theorem crossRound_ok (s : State) {k : Nat} (h : CrossInv m0 base size out a mod
     show M + 24 + 4 * (2 * k + 1) = o by omega_arith, show n - k = len + 1 by omega_arith] at rep
   obtain xn : val32 s5.mem (State.addr base) o len = val32 s4.mem (State.addr base) o len :=
     o5.val32 (by omega_arith) (by omega_arith)
-  obtain wn : w32 s5.mem (State.addr base) (o + 4 * len) = (s4.gpr .r11).toNat := by
+  obtain wn : w32 s5.mem (State.addr base) (o + 4 * len) = (s4.gpr .r5).toNat := by
     rw [m5, w32_write_self]
   obtain wo : w32 s3.mem (State.addr base) (o + 4 * len) = 0 := by
     rw [m3, O2.w32 (by omega_arith) (by omega_arith), m1, show o + 4 * len = M + 24 + 4 * (k + n) by omega_arith]
@@ -522,7 +522,7 @@ theorem crossRound_ok (s : State) {k : Nat} (h : CrossInv m0 base size out a mod
     rw [show n + 2 - k = (n + 1 - k) + 1 by omega_arith] at z
     exact val32_zero_head z
   have row := ri.value
-  rw [(r3.gpr .r11 (by decide)).trans g11, g1] at row
+  rw [(r3.gpr .r5 (by decide)).trans g11, g1] at row
   change _ = _ + w32 s2.mem (State.addr base) (a + 4 * k) * _ + (0 : BitVec 32).toNat at row
   rw [aw, show a + 4 * (k + 1) = a + 4 * (k + 1) from rfl] at row
   obtain vt : val32 t.mem (State.addr base) (M + 24) (2 * n + 2) = val32 s5.mem (State.addr base) (M + 24) (2 * n + 2) := by

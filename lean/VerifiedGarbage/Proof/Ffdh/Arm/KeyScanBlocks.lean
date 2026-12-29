@@ -52,8 +52,8 @@ theorem scanCount_ok (s : State) {n : Nat} (positive : 0 < n) (fits : n < 2 ^ 32
   exact countOne32 positive fits
 
 theorem scanStop_ok (s : State) : WP isa VG.Impl.Ffdh.Arm.Domain.GenerateKey.stop s fun t =>
-    (t.z = true ∧ t.mem = s.mem) ∧ Rest [.r11] s t := by
-  refine withRest_all [.r11] ?_ (by rfl) (by rfl)
+    (t.z = true ∧ t.mem = s.mem) ∧ Rest [.r12] s t := by
+  refine withRest_all [.r12] ?_ (by rfl) (by rfl)
   unfold VG.Impl.Ffdh.Arm.Domain.GenerateKey.stop VG.Impl.Ffdh.Arm.PublicScan.stop
   ffrun []
 
@@ -61,8 +61,8 @@ theorem scanAdvance_ok (s : State) {n : Nat} (positive : 0 < n)
     (count : s.gpr .r6 = BitVec.ofNat 32 n) :
     WP isa VG.Impl.Ffdh.Arm.Domain.GenerateKey.advance s fun t =>
       (t.gpr .r4 = s.gpr .r4 + 1 ∧ t.gpr .r6 = BitVec.ofNat 32 (n - 1) ∧ t.z = false ∧ t.mem = s.mem) ∧
-      Rest [.r4, .r6, .r11] s t := by
-  refine withRest_all [.r4, .r6, .r11] ?_ (by rfl) (by rfl)
+      Rest [.r4, .r6, .r12] s t := by
+  refine withRest_all [.r4, .r6, .r12] ?_ (by rfl) (by rfl)
   unfold VG.Impl.Ffdh.Arm.Domain.GenerateKey.advance VG.Impl.Ffdh.Arm.PublicScan.advance
   ffrun [count]
   exact Offset.ofNat_sub_ofNat (by omega_using [positive] : 1 ≤ n)

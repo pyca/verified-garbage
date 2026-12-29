@@ -26,7 +26,7 @@ theorem keyScan_ok (s : State) {base src : BitVec 32} {len : Nat} {bs : List Byt
       t.gpr .r4 = src + BitVec.ofNat 32 (VG.Proof.Ffdh.lead bs) ∧
       t.gpr .r6 = BitVec.ofNat 32 (bs.length - VG.Proof.Ffdh.lead bs) ∧
       t.gpr .r3 = (bs.getD (VG.Proof.Ffdh.lead bs) 0).setWidth 32 ∧
-      t.mem = s.mem ∧ Rest [.r3, .r4, .r6, .r11] s t := by
+      t.mem = s.mem ∧ Rest [.r3, .r4, .r6, .r12] s t := by
   induction bs generalizing src s with
   | nil => simp at positive
   | cons b tail ih =>

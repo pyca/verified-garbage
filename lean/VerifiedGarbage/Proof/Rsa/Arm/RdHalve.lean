@@ -7,7 +7,7 @@ import VerifiedGarbage.Proof.Rsa.Arm.Stage.Ops
 import VerifiedGarbage.Proof.Rsa.Arm.Stage.Ops2
 import VerifiedGarbage.Proof.Rsa.Arm.Stage.Slots
 import VerifiedGarbage.Proof.Rsa.Arm.RdTwos
-import VerifiedGarbage.Proof.Rsa.Arm.Stage.ViaR5
+import VerifiedGarbage.Proof.Rsa.Arm.Stage.ViaR6
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Rsa.Arm.KeyWs
 import VerifiedGarbage.Proof.Framework.PlainSimp
@@ -336,9 +336,9 @@ theorem halfK_vp {j k : Nat} {L LW LS : List Nat} {E : State → Prop} {A AW V :
   VP.dctx cert (fun _ _ h => h.2.2) fun σ s ⟨e, h, hv⟩ => by
     rw [halfK, WP.seq_iff]
     refine wp_mov (op2_imm (by decide)) fun s1 u1 => ?_
-    obtain ⟨h1, hv1⟩ := h.reg hv (u1.rest (ws := [.r11]) (by simp)) u1.mem
-    obtain z1 : (s1.gpr .r11).toNat = 0 := by rw [u1.gpr]; rfl
-    refine h1.strSlot hv1 (d := sK) (r := .r11) (by decide) fun s2 h2 hv2 g2 _ => WP.block_nil ?_
+    obtain ⟨h1, hv1⟩ := h.reg hv (u1.rest (ws := [.r5]) (by simp)) u1.mem
+    obtain z1 : (s1.gpr .r5).toNat = 0 := by rw [u1.gpr]; rfl
+    refine h1.strSlot hv1 (d := sK) (r := .r5) (by decide) fun s2 h2 hv2 g2 _ => WP.block_nil ?_
     rw [z1] at h2
     refine WP.mono (h2.halfK_w hk hv2 hj (by rw [g2]; exact z1) hlW) fun t ⟨ht, hvt, _⟩ =>
       ⟨e, ht.mono (fun i hi => ⟨List.mem_cons_of_mem _ hi, rfl⟩) (fun i hi => ⟨hi, rfl⟩)
@@ -353,9 +353,9 @@ theorem shlK_vp {j k : Nat} {L LW LS : List Nat} {E : State → Prop} {A AW V : 
   VP.dctx cert (fun _ _ h => h.2.2) fun σ s ⟨e, h, hv⟩ => by
     rw [shlK, WP.seq_iff]
     refine wp_mov (op2_imm (by decide)) fun s1 u1 => ?_
-    obtain ⟨h1, hv1⟩ := h.reg hv (u1.rest (ws := [.r11]) (by simp)) u1.mem
-    obtain z1 : (s1.gpr .r11).toNat = 0 := by rw [u1.gpr]; rfl
-    refine h1.strSlot hv1 (d := sK) (r := .r11) (by decide) fun s2 h2 hv2 g2 _ => WP.block_nil ?_
+    obtain ⟨h1, hv1⟩ := h.reg hv (u1.rest (ws := [.r5]) (by simp)) u1.mem
+    obtain z1 : (s1.gpr .r5).toNat = 0 := by rw [u1.gpr]; rfl
+    refine h1.strSlot hv1 (d := sK) (r := .r5) (by decide) fun s2 h2 hv2 g2 _ => WP.block_nil ?_
     rw [z1] at h2
     refine WP.mono (h2.shlK_W hk hv2 hj (by rw [g2]; exact z1) hl) fun t ⟨ht, hvt, _⟩ =>
       ⟨e, ht.mono (fun i hi => ⟨hi, rfl⟩) (fun i hi => ⟨List.mem_cons_of_mem _ hi, rfl⟩)
@@ -1083,7 +1083,7 @@ theorem twosW_vp {f : Nat × Nat × Nat → Nat × Nat × Nat} (hf : TwoF P f) {
     · rw [upd_self]; exact (Nat.mod_eq_of_lt this).symm
     · rd_up
     · rd_up
-  refine VP.viaR5 ?_ (fun _ _ _ h r m => Dk.rest h r m) (fun _ _ _ h r m => ⟨h.1, h.2.rest r m⟩)
+  refine VP.viaR6 ?_ (fun _ _ _ h r m => Dk.rest h r m) (fun _ _ _ h r m => ⟨h.1, h.2.rest r m⟩)
     (by lit_decide) (by lit_decide)
   refine (bitStageB_vp (i := 0) (by decide) (by simp) (by decide) (fun σ _ => by rd_up) (fun σ _ => by rd_up)).seq
     ((bitStageB_vp (i := 1) (by decide) (by simp) (by decide) (fun σ _ => by rd_up) (fun σ _ => by rd_up)).seq

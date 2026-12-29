@@ -204,16 +204,16 @@ theorem est_vp {ar o m : Nat} (hm : 1 ≤ m) (hmW : o + m + 3 ≤ P.W) {L LW LS 
     rw [u8.gpr, dpVal, u7.gpr, u7.other _ (by decide), shr1_or, g0, g1]
   refine h8.strSlot hv8 (d := sU0) (r := .r0) (by decide) fun s9 h9 hv9 g9 _ => ?_
   refine wp_mov (op2_lsr (by decide)) fun s10 u10 => ?_
-  obtain ⟨h10, hv10⟩ := h9.reg hv9 (u10.rest (ws := [.r11]) (by simp)) u10.mem
+  obtain ⟨h10, hv10⟩ := h9.reg hv9 (u10.rest (ws := [.r5]) (by simp)) u10.mem
   refine wp_dp (op2_lsl (by decide)) fun s11 u11 => ?_
-  obtain ⟨h11, hv11⟩ := h10.reg hv10 (u11.rest (ws := [.r11]) (by simp)) u11.mem
+  obtain ⟨h11, hv11⟩ := h10.reg hv10 (u11.rest (ws := [.r5]) (by simp)) u11.mem
   refine wp_mov (op2_lsr (by decide)) fun s12 u12 => ?_
   obtain ⟨h12, hv12⟩ := h11.reg hv11 (u12.rest (ws := [.r2]) (by simp)) u12.mem
   refine wp_dp (op2_lsl (by decide)) fun s13 u13 => ?_
   obtain ⟨h13, hv13⟩ := h12.reg hv12 (u13.rest (ws := [.r2]) (by simp)) u13.mem
   obtain r9eq : ∀ r, r ≠ .r0 → s9.gpr r = s6.gpr r := fun r hr => by
     rw [g9, u8.other _ hr, u7.other _ hr]
-  obtain v11 : s11.gpr .r11 = BitVec.ofNat 32 (a / 2 ^ 32 % 2 ^ 32 / 2 + a / 2 ^ 64 % 2 ^ 32 % 2 * 2 ^ 31) := by
+  obtain v11 : s11.gpr .r5 = BitVec.ofNat 32 (a / 2 ^ 32 % 2 ^ 32 / 2 + a / 2 ^ 64 % 2 ^ 32 % 2 * 2 ^ 31) := by
     apply BitVec.eq_of_toNat_eq
     rw [u11.gpr, dpVal, u10.gpr, u10.other _ (by decide), r9eq _ (by decide), r9eq _ (by decide), shr1_or, g1, g2,
       BitVec.toNat_ofNat]
@@ -244,7 +244,7 @@ theorem est_vp {ar o m : Nat} (hm : 1 ≤ m) (hmW : o + m + 3 ≤ P.W) {L LW LS 
     have := h15.sl c (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hc))
     rwa [upd_ne _ _ (hLS c hc).2.1, upd_ne _ _ (hLS c hc).1] at this
   obtain r12_15 : s15.gpr .r12 = P.B := by rw [u15.gpr, h14.r8]
-  obtain r11_15 : s15.gpr .r11 = BitVec.ofNat 32 u1 := by
+  obtain r11_15 : s15.gpr .r5 = BitVec.ofNat 32 u1 := by
     rw [u15.other _ (by decide), g14, u13.other _ (by decide), u12.other _ (by decide), v11]
   have hW15 := hv15.m
   obtain sU2v : slot s15.mem P.B sU2 = u2 := by
@@ -357,7 +357,7 @@ abbrev rowV (AW : Nat → Nat) (a c oa oc n x c0 : Nat) : Nat :=
 
 open VG.Proof.Bignum.Arm in
 /-- `row` on the `n` words of the wide `[a]` from word `oa` and of `[c]` from word `oc`: the window
-`(win a + x win c + c₀) mod 2^(32 n)`, the carry out in `r11`, and `r1` and `r8` kept. -/
+`(win a + x win c + c₀) mod 2^(32 n)`, the carry out in `r5`, and `r1` and `r8` kept. -/
 theorem _root_.VG.Proof.Rsa.Arm.Recover.KS.rowAt {a c oa oc n : Nat} (h : KS P σ A live AW liveW V ls s)
     (hv : Ws s P.B P.Z P.W 22) (ha : a ∈ liveW) (hc : c ∈ liveW) (hac : a ≠ c) (hn : 0 < n)
     (hoa : oa + n ≤ P.W) (hoc : oc + n ≤ P.W) (hl : ∀ i ∈ live, i / 2 ≠ a)
@@ -366,9 +366,9 @@ theorem _root_.VG.Proof.Rsa.Arm.Recover.KS.rowAt {a c oa oc n : Nat} (h : KS P �
     (plr : s.gpr .lr = BitVec.ofNat 32 n) :
     WP isa VG.Impl.Bignum.Arm.row s fun t =>
       KS P σ A live (upd AW a (setWin (AW a) oa n
-        (rowV AW a c oa oc n (s.gpr .r1).toNat (s.gpr .r11).toNat % 2 ^ (32 * n)))) (a :: liveW) V ls t ∧
+        (rowV AW a c oa oc n (s.gpr .r1).toNat (s.gpr .r5).toNat % 2 ^ (32 * n)))) (a :: liveW) V ls t ∧
       VG.Proof.Rsa.Arm.KeyDiv.WsM t P.B P.Z P.W 22 ∧
-      (t.gpr .r11).toNat = rowV AW a c oa oc n (s.gpr .r1).toNat (s.gpr .r11).toNat / 2 ^ (32 * n) ∧
+      (t.gpr .r5).toNat = rowV AW a c oa oc n (s.gpr .r1).toNat (s.gpr .r5).toNat / 2 ^ (32 * n) ∧
       t.gpr .r1 = s.gpr .r1 ∧ t.gpr .r0 = P.B + BitVec.ofNat 32 (arr P.W a + 4 * (oa + n)) ∧
       t.gpr .r8 = P.B ∧ t.wr = s.wr := by
   have sz := h.sizes
@@ -391,7 +391,7 @@ theorem _root_.VG.Proof.Rsa.Arm.Recover.KS.rowAt {a c oa oc n : Nat} (h : KS P �
   rw [num_win s.mem P.B hoa, num_win s.mem P.B hoc, h.arrsW a ha, h.arrsW c hc] at vv
   obtain hl' := val32_lt t.mem (State.addr P.B) (arr P.W a + 4 * oa) n
   obtain ev : num t.mem P.B P.W a = setWin (AW a) oa n
-      (rowV AW a c oa oc n (s.gpr .r1).toNat (s.gpr .r11).toNat % 2 ^ (32 * n)) := by
+      (rowV AW a c oa oc n (s.gpr .r1).toNat (s.gpr .r5).toNat % 2 ^ (32 * n)) := by
     rw [num_win_write hoa inv.outside (by omega_using [fa']), h.arrsW a ha]
     congr 1
     simp only [rowV]
@@ -414,10 +414,10 @@ theorem _root_.VG.Proof.Rsa.Arm.Recover.KS.maskRowAt {a c oa oc n : Nat} (h : KS
     (plr : s.gpr .lr = BitVec.ofNat 32 n) (hm : s.gpr .r1 = 0 ∨ s.gpr .r1 = BitVec.allOnes 32) :
     WP isa VG.Impl.Bignum.Arm.maskRow s fun t =>
       KS P σ A live (upd AW a (setWin (AW a) oa n
-        (rowV AW a c oa oc n ((s.gpr .r1).toNat / (2 ^ 32 - 1)) (s.gpr .r11).toNat % 2 ^ (32 * n))))
+        (rowV AW a c oa oc n ((s.gpr .r1).toNat / (2 ^ 32 - 1)) (s.gpr .r5).toNat % 2 ^ (32 * n))))
         (a :: liveW) V ls t ∧
       VG.Proof.Rsa.Arm.KeyDiv.WsM t P.B P.Z P.W 22 ∧
-      (t.gpr .r11).toNat = rowV AW a c oa oc n ((s.gpr .r1).toNat / (2 ^ 32 - 1)) (s.gpr .r11).toNat / 2 ^ (32 * n) ∧
+      (t.gpr .r5).toNat = rowV AW a c oa oc n ((s.gpr .r1).toNat / (2 ^ 32 - 1)) (s.gpr .r5).toNat / 2 ^ (32 * n) ∧
       t.gpr .r1 = s.gpr .r1 ∧ t.gpr .r0 = P.B + BitVec.ofNat 32 (arr P.W a + 4 * (oa + n)) ∧
       t.gpr .r8 = P.B ∧ t.wr = s.wr := by
   have sz := h.sizes
@@ -438,7 +438,7 @@ theorem _root_.VG.Proof.Rsa.Arm.Recover.KS.maskRowAt {a c oa oc n : Nat} (h : KS
   rw [num_win s.mem P.B hoa, num_win s.mem P.B hoc, h.arrsW a ha, h.arrsW c hc] at vv
   obtain hl' := val32_lt t.mem (State.addr P.B) (arr P.W a + 4 * oa) n
   obtain ev : num t.mem P.B P.W a = setWin (AW a) oa n
-      (rowV AW a c oa oc n ((s.gpr .r1).toNat / (2 ^ 32 - 1)) (s.gpr .r11).toNat % 2 ^ (32 * n)) := by
+      (rowV AW a c oa oc n ((s.gpr .r1).toNat / (2 ^ 32 - 1)) (s.gpr .r5).toNat % 2 ^ (32 * n)) := by
     rw [num_win_write hoa out (by omega_using [fa']), h.arrsW a ha]
     congr 1
     simp only [rowV]
@@ -476,8 +476,8 @@ theorem msRow_vp {b m n : Nat} {L LW LS : List Nat} {E : State → Prop} {A AW V
     (hL : ∀ j ∈ L, j / 2 ≠ wR) :
     VP (fun σ s => Dk P E A L AW LW V LS P.W 22 σ s ∧ s.gpr .r0 = P.B + BitVec.ofNat 32 (arr P.W wR + 4 * b) ∧
         s.gpr .r12 = P.B + BitVec.ofNat 32 (arr P.W wE + 4 * m) ∧ s.gpr .lr = BitVec.ofNat 32 n)
-      (.seq (.block [.ldr .r1 .r8 sQ, .mov .r11 (.reg .r1)]) (.seq VG.Impl.Bignum.Arm.row
-        (.block (([.ldr .r2 .r0 0, .dp .add .r2 .r2 (.reg .r11), .dp .sub .r2 .r2 (.reg .r1), .str .r2 .r0 0] :
+      (.seq (.block [.ldr .r1 .r8 sQ, .mov .r5 (.reg .r1)]) (.seq VG.Impl.Bignum.Arm.row
+        (.block (([.ldr .r2 .r0 0, .dp .add .r2 .r2 (.reg .r5), .dp .sub .r2 .r2 (.reg .r1), .str .r2 .r0 0] :
           List Instr) ++ VG.Impl.Rsa.Arm.Recover.ctxW))))
       (Dk P E A L (fun σ => upd (AW σ) wR (setW (setWin (AW σ wR) b n
           (rowV (AW σ) wR wE b m n (V σ sQ) (V σ sQ) % 2 ^ (32 * n))) (b + n)
@@ -494,10 +494,10 @@ theorem msRow_vp {b m n : Nat} {L LW LS : List Nat} {E : State → Prop} {A AW V
   rw [WP.seq_iff]
   refine h.ldrSlot hv hQ (r := .r1) (by decide) fun s1 h1 hv1 u1 => ?_
   refine wp_mov (op2_reg _ _) fun u u2 => WP.block_nil ?_
-  obtain ⟨hu, hvu⟩ := h1.reg hv1 (u2.rest (ws := [.r11]) (by simp)) u2.mem
+  obtain ⟨hu, hvu⟩ := h1.reg hv1 (u2.rest (ws := [.r5]) (by simp)) u2.mem
   obtain r1v : (u.gpr .r1).toNat = V σ sQ := by
     rw [u2.other _ (by decide), u1.gpr, BitVec.toNat_ofNat, Nat.mod_eq_of_lt ql]
-  obtain r11v : (u.gpr .r11).toNat = V σ sQ := by
+  obtain r11v : (u.gpr .r5).toNat = V σ sQ := by
     rw [u2.gpr, u1.gpr, BitVec.toNat_ofNat, Nat.mod_eq_of_lt ql]
   rw [WP.seq_iff]
   refine WP.mono (hu.rowAt (oa := b) (oc := m) hvu hR hE (by decide) hn (by omega_using [hbn]) hmn hL
@@ -525,7 +525,7 @@ theorem msRow_vp {b m n : Nat} {L LW LS : List Nat} {E : State → Prop} {A AW V
     obtain cl : rowV (AW σ) wR wE b m n (V σ sQ) (V σ sQ) / 2 ^ (32 * n) < 2 ^ 32 := by
       rw [← c11]; exact BitVec.isLt _
     rw [u5.gpr, dpVal, BitVec.toNat_sub, u4.gpr, dpVal, BitVec.toNat_add, u4.other _ (by decide), u3.gpr,
-      u3.other .r1 (by decide), u3.other .r11 (by decide), wd, c11, q1]
+      u3.other .r1 (by decide), u3.other .r5 (by decide), wd, c11, q1]
   refine (ht4.of_rest rt5 mt5 (by decide)).mono (fun j hj => ⟨hj, rfl⟩) (fun j hj => ⟨?_, ?_⟩)
     (fun d hd => ⟨hd, rfl⟩)
   · exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hj)
@@ -600,13 +600,13 @@ theorem corrRow_vp {b m n : Nat} {L LW LS : List Nat} {E : State → Prop} {A AW
   obtain xb : T / 2 ^ 31 ≤ 1 := by omega_using [Tl]
   refine h3.ldrSlot hv3 hQ (r := .r2) (by decide) fun s4 h4 hv4 u4 => ?_
   refine wp_dp (op2_imm (by decide)) fun s5 u5 => ?_
-  obtain ⟨h5, hv5⟩ := h4.reg hv4 (u5.rest (ws := [.r11]) (by simp)) u5.mem
+  obtain ⟨h5, hv5⟩ := h4.reg hv4 (u5.rest (ws := [.r5]) (by simp)) u5.mem
   refine wp_mov (op2_imm (by decide)) fun s6 u6 => ?_
   obtain ⟨h6, hv6⟩ := h5.reg hv5 (u6.rest (ws := [.r3]) (by simp)) u6.mem
   refine wp_dp (op2_reg _ _) fun s7 u7 => ?_
   obtain ⟨h7, hv7⟩ := h6.reg hv6 (u7.rest (ws := [.r3]) (by simp)) u7.mem
   refine wp_dp (op2_reg _ _) fun s8' u8 => ?_
-  obtain ⟨h8', hv8'⟩ := h7.reg hv7 (u8.rest (ws := [.r11]) (by simp)) u8.mem
+  obtain ⟨h8', hv8'⟩ := h7.reg hv7 (u8.rest (ws := [.r5]) (by simp)) u8.mem
   refine wp_mov (op2_reg _ _) fun s8 u8m => WP.block_nil ?_
   obtain ⟨h8, hv8⟩ := h8'.reg hv8' (u8m.rest (ws := [.r1]) (by simp)) u8m.mem
   obtain e1 : s3.gpr .r1 = BitVec.ofNat 32 (T / 2 ^ 31) := by
@@ -619,8 +619,8 @@ theorem corrRow_vp {b m n : Nat} {L LW LS : List Nat} {E : State → Prop} {A AW
     rw [r1_8]; rcases Nat.le_one_iff_eq_zero_or_eq_one.mp xb with h0 | h0 <;> rw [h0] <;> decide
   obtain x8 : (s8.gpr .r1).toNat / (2 ^ 32 - 1) = T / 2 ^ 31 := by
     rw [r1_8]; rcases Nat.le_one_iff_eq_zero_or_eq_one.mp xb with h0 | h0 <;> rw [h0] <;> decide
-  obtain c8 : (s8.gpr .r11).toNat = T / 2 ^ 31 * ((V σ sQ + 2 ^ 32 - 1) % 2 ^ 32) := by
-    obtain e11 : s7.gpr .r11 = s4.gpr .r2 - 1 := by
+  obtain c8 : (s8.gpr .r5).toNat = T / 2 ^ 31 * ((V σ sQ + 2 ^ 32 - 1) % 2 ^ 32) := by
+    obtain e11 : s7.gpr .r5 = s4.gpr .r2 - 1 := by
       rw [u7.other _ (by decide), u6.other _ (by decide), u5.gpr, dpVal]
     rw [u8m.other _ (by decide), u8.gpr, dpVal, e11, e3, mask_val _ xb, u4.gpr, BitVec.toNat_ofNat,
       Nat.mod_eq_of_lt ql]

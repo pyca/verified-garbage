@@ -41,7 +41,7 @@ def TableAt (p : BitVec 32) : List Group → State → Prop
   | [], _ => True
   | g :: gs, s => RecordAt p g s ∧ TableAt (p + BitVec.ofNat 32 (8 + 3 * g.len)) gs s
 
-abbrev clobbers : List Reg := [.r0, .r1, .r2, .r3, .r4, .r5, .r7, .r11, .r12, .lr]
+abbrev clobbers : List Reg := [.r0, .r1, .r2, .r3, .r4, .r5, .r7, .r12, .lr]
 
 structure Cursor (table src : BitVec 32) (k : Nat) (dom : List Byte) (gs : List Group) (s : State) : Prop where
   ptr : s.gpr .r4 = table

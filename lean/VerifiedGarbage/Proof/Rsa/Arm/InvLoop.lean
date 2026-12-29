@@ -501,11 +501,11 @@ open VG.Impl.Rsa.Arm.Keys.Inv
 open VG.Proof.X25519.Arm
 open VG.Proof.Rsa.Divstep (oddInput)
 
-/-- `signTop j`: `r11` := the sign bit of word `k` of array `j`. -/
+/-- `signTop j`: `r5` := the sign bit of word `k` of array `j`. -/
 theorem signTop_ok {s : State} {B : BitVec 32} {Z W k N j : Nat} (h : Gk s B Z W k N) (hj : j < N) (hN : N ≤ 256)
     {rest : List Instr} {Q : State → Prop}
-    (kk : ∀ t, (t.gpr .r11).toNat = (if 2 ^ 31 ≤ aw s.mem B W j (4 * k) then 1 else 0) →
-      t.mem = s.mem → Rest [.r1, .r11, .r12] s t → Gk t B Z W k N → WP isa (.block rest) t Q) :
+    (kk : ∀ t, (t.gpr .r5).toNat = (if 2 ^ 31 ≤ aw s.mem B W j (4 * k) then 1 else 0) →
+      t.mem = s.mem → Rest [.r1, .r5, .r12] s t → Gk t B Z W k N → WP isa (.block rest) t Q) :
     WP isa (.block (signTop j ++ rest)) s Q := by
   obtain fit := h.arr_fit hj
   have hk := h.kle
@@ -525,7 +525,7 @@ theorem signTop_ok {s : State} {B : BitVec 32} {Z W k N j : Nat} (h : Gk s B Z W
     (h2.read (by simp only [S] at fit; omega_using [fit, hk])) fun s3 u3 => ?_
   refine wp_mov (op2_lsr (by decide)) fun t u4 => kk t ?_ (by rw [u4.mem, u3.mem, u2.mem, m1])
     ((r1.mono (by decide)).trans ((u2.rest (by decide)).trans ((u3.rest (by decide)).trans (u4.rest (by decide)))))
-    ((h2.rest (u3.rest (ws := [.r1]) (by decide))).rest (u4.rest (ws := [.r11]) (by decide)))
+    ((h2.rest (u3.rest (ws := [.r1]) (by decide))).rest (u4.rest (ws := [.r5]) (by decide)))
   rw [u4.gpr, u3.gpr, sign_bit, u2.mem, m1]; simp
 
 theorem top_bit (m : Mem) (B : BitVec 32) (W j k : Nat) :
@@ -1104,12 +1104,12 @@ theorem topZero_ok {s : State} {B : BitVec 32} {Z W k N o : Nat} (h : Gk s B Z W
     exact (writeW32_outside s.mem (State.addr B) (d := arr W o + 4 * k) 0 (by omega_using [fit, hS, hk, hnw])).val32 (by omega_using []) (by omega_using [fit, hS, hk, hnw])
   · exact (r1.mono (by decide)).trans ((u2.rest (by decide)).trans ((u3.rest (by decide)).trans (mu.rest _)))
 
-/-- `r11` := 1 if `[0]` is even, else 0. -/
+/-- `r5` := 1 if `[0]` is even, else 0. -/
 theorem evenBit_ok {s : State} {B : BitVec 32} {Z W k N : Nat} (h : Gk s B Z W k N) (hN : 1 ≤ N)
     {Q : State → Prop}
-    (kk : ∀ u, (u.gpr .r11).toNat = 1 - aw s.mem B W 0 0 % 2 → u.mem = s.mem → Rest [.r0, .r1, .r11] s u →
+    (kk : ∀ u, (u.gpr .r5).toNat = 1 - aw s.mem B W 0 0 % 2 → u.mem = s.mem → Rest [.r0, .r1, .r5] s u →
       Gk u B Z W k N → Q u) :
-    WP isa (.block (ptr .r0 0 ++ ([.ldr .r1 .r0 0, .mvn .r1 (.reg .r1), .dp .and .r11 .r1 (.imm 1)] : List Instr))) s Q := by
+    WP isa (.block (ptr .r0 0 ++ ([.ldr .r1 .r0 0, .mvn .r1 (.reg .r1), .dp .and .r5 .r1 (.imm 1)] : List Instr))) s Q := by
   obtain fit := h.arr_fit (j := 0) (by omega_using [hN])
   have hS : S W = 4 * (W + 2) := rfl
   refine h.ptr_ok (r := .r0) (j := 0) (by decide) (by decide) fun s1 p1 r1 m1 h1 => ?_
@@ -1128,7 +1128,7 @@ theorem evenBit_ok {s : State} {B : BitVec 32} {Z W k N : Nat} (h : Gk s B Z W k
   · rw [u4.mem, u3.mem, u2.mem, m1]
   · exact (r1.mono (by decide)).trans ((u2.rest (by decide)).trans ((u3.rest (by decide)).trans (u4.rest (by decide))))
   · exact ((h1.rest (u2.rest (ws := [.r1]) (by decide))).rest (u3.rest (ws := [.r1]) (by decide))).rest
-      (u4.rest (ws := [.r11]) (by decide))
+      (u4.rest (ws := [.r5]) (by decide))
 
 /-- `setOne bE` on `[bE] = 0`: `[bE] = 1`. -/
 theorem setOneE_ok {s : State} {B : BitVec 32} {Z W k N : Nat} (h : Gk s B Z W k N) (hN : 8 ≤ N)
@@ -1320,8 +1320,8 @@ theorem init_ok {σ : State} {B : BitVec 32} {Z W k N m a : Nat} (h : Gk σ B Z 
       generalize 2 ^ (32 * (k + 1)) = M at *
       generalize nk s8.mem B W bG (k + 1) = G at *
       generalize nk s5.mem B W bA1 (k + 1) = A at *
-      generalize (s5.gpr .r11).toNat = c5 at *
-      generalize (s8.gpr .r11).toNat = c8 at *
+      generalize (s5.gpr .r5).toNat = c5 at *
+      generalize (s8.gpr .r5).toNat = c8 at *
       unfold oddInput
       obtain hp : a % 2 ^ 32 % 2 = a % 2 := Nat.mod_mod_of_dvd _ (by decide)
       rw [hp] at v8

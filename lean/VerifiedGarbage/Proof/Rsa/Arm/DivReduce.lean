@@ -24,7 +24,7 @@ theorem reduce_ok {g : Geometry} {s : State} (h : Context g s) :
     WP isa reduce s fun t =>
       g.value t.mem 1 = (if g.value s.mem 1 < g.value s.mem 2 then
         g.value s.mem 1 else g.value s.mem 1 - g.value s.mem 2) ∧
-      (t.gpr .r11).toNat = (if g.value s.mem 1 < g.value s.mem 2 then 1 else 0) ∧
+      (t.gpr .r5).toNat = (if g.value s.mem 1 < g.value s.mem 2 then 1 else 0) ∧
       Context g t ∧ Outs (State.addr g.base)
         [(g.offsets 3, 4 * (g.n + 1)), (g.offsets 1, 4 * (g.n + 1))] s.mem t.mem ∧
       Rest clobbers s t := by

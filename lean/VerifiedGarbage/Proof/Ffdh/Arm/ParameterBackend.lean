@@ -627,12 +627,12 @@ private theorem repeat_no_effect {s : State} {i : Instr} (h : exec i s = some s)
   | succ n ih => exact WP.cons h ih
 
 private theorem sieveLocation_ok (s : State) :
-    WP isa (.block sieveLocation) s fun t => t = s.setReg .r11 (s.syms trialSym) := by
-  let u := s.setReg .r11 (s.syms trialSym)
-  have mv : exec (.mov .r11 (.reg .r11)) u = some u :=
+    WP isa (.block sieveLocation) s fun t => t = s.setReg .r9 (s.syms trialSym) := by
+  let u := s.setReg .r9 (s.syms trialSym)
+  have mv : exec (.mov .r9 (.reg .r9)) u = some u :=
     congrArg some (setReg_self u _)
-  have add : exec (.dp .add .r11 .r11 (.imm 0)) u = some u := by
-    change some (u.setReg .r11 (u.gpr .r11 + 0#32)) = some u
+  have add : exec (.dp .add .r9 .r9 (.imm 0)) u = some u := by
+    change some (u.setReg .r9 (u.gpr .r9 + 0#32)) = some u
     rw [BitVec.add_zero, setReg_self]
   refine WP.cons exec_adrSym (WP.block_append_iff.mpr ?_)
   exact repeat_no_effect mv 5 (repeat_no_effect add 12 rfl)
@@ -643,7 +643,7 @@ theorem pairInit_ok {s : State} {dst base : BitVec 32} {n : Nat} (h : SieveConte
       (PairInv s dst base n (Spec.Rsa.os2ip (Spec.Rsa.bytesAt s.mem (State.addr dst) n)) 0) := by
   unfold VG.Impl.Ffdh.Arm.ParameterCandidate.sieveInit
   have ptr_ok : WP isa (.block sieveLocation) s fun u =>
-      (u.gpr .r11 = base ∧ u.mem = s.mem) ∧ Rest [.r11] s u :=
+      (u.gpr .r9 = base ∧ u.mem = s.mem) ∧ Rest [.r9] s u :=
     WP.mono (sieveLocation_ok s) fun _ eq => by
       subst eq
       exact ⟨⟨(RegUpd.gpr_setReg_self _ _ _).trans sym, rfl⟩, (Upd.setReg _ _ _).rest (by simp)⟩

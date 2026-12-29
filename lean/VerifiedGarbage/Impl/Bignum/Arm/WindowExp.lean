@@ -44,7 +44,7 @@ def entryNext : List Instr :=
 
 /-- Copy array `a` to the entry at 220: `selectRow` in place with the bit set. -/
 def entryCopyArgs (a : Nat) : List Instr :=
-  [.mov .r11 (.imm 1), .ldr .r12 .r0 (64 + 8 * a), .ldr .lr .r0 48, .dp .add .lr .lr (.reg .lr),
+  [.mov .r5 (.imm 1), .ldr .r12 .r0 (64 + 8 * a), .ldr .lr .r0 48, .dp .add .lr .lr (.reg .lr),
    .ldr .r0 .r0 220, .mov .r10 (.reg .r0)]
 
 def entryCopy (a : Nat) : Prog isa :=
@@ -60,7 +60,7 @@ def tableBody : Prog isa := .seq (montOp 1 1 5) (.seq (entryCopy 1) (.block entr
 then the other six entries. -/
 def tableBuild : Prog isa :=
   .seq (.block tableInit) (.seq (entryCopy 6) (.seq (.block entryNext) (.seq (entryCopy 5)
-    (.seq (.block entryNext) (.seq (.block [.mov .r11 (.imm 1)]) (.seq (selectArray 1 1 5)
+    (.seq (.block entryNext) (.seq (.block [.mov .r5 (.imm 1)]) (.seq (selectArray 1 1 5)
       (.loop tableBody .ne)))))))
 
 /-! ## The selection of `T[digit]` -/
@@ -71,8 +71,8 @@ def scanInit : List Instr := tableInit
 /-- The mask bit of the entry at index `j` (228) for the digit `d` (196):
 `((d ^ j) - 1) >> 31`, one when they are equal (both are below 8). -/
 def scanBit : List Instr :=
-  [.ldr .r1 .r0 196, .ldr .r2 .r0 228, .dp .eor .r11 .r1 (.reg .r2), .dp .sub .r11 .r11 (.imm 1),
-   .mov .r11 (.shifted .r11 .lsr 31)]
+  [.ldr .r1 .r0 196, .ldr .r2 .r0 228, .dp .eor .r5 .r1 (.reg .r2), .dp .sub .r5 .r5 (.imm 1),
+   .mov .r5 (.shifted .r5 .lsr 31)]
 
 /-- Array 1 in place, or the entry at 220, under the bit: `2 w` words. -/
 def scanArgs : List Instr :=

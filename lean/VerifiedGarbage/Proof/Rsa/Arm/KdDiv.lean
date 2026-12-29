@@ -293,14 +293,14 @@ theorem mulSubW_ok {s : State} {B : BitVec 32} {Z w N r nm j : Nat} (h : Ws s B 
   refine wp_mov (op2_imm (by decide)) fun u u7 => WP.block_nil ?_
   obtain hu : Ws u B Z w N := h6.of_upd u7 (by decide) (by decide) (by decide)
   obtain mu : u.mem = s.mem := u7.mem.trans (u6.mem.trans (u5.mem.trans (m4.trans (u3.mem.trans (U2.mem.trans m1)))))
-  obtain restU : Rest [.r0, .r1, .r12, .lr, .r11] s u :=
+  obtain restU : Rest [.r0, .r1, .r12, .lr, .r5] s u :=
     ((r1.mono (by simp)).trans ((U2.rest (by simp)).trans (u3.rest (by simp)))).trans
       ((r4.mono (by simp)).trans ((u5.rest (by simp)).trans ((u6.rest (by simp)).trans (u7.rest (by simp)))))
   obtain rc : RowCtx u B Z (arr w r + 4 * j) (arr w nm) (w / 2) :=
     ⟨h.nowrap, by omega_using [hj, fr], by omega_using [fn], by omega_using [hj, dn], by rw [restU.wr]; exact h.writable⟩
   obtain x1 : (u.gpr .r1).toNat = q := by
     rw [u7.other _ (by decide), u6.gpr, u5.mem, m4, u3.mem, U2.mem, m1, ← eq]
-  obtain x11 : (u.gpr .r11).toNat = 0 := by rw [u7.gpr]; rfl
+  obtain x11 : (u.gpr .r5).toNat = 0 := by rw [u7.gpr]; rfl
   rw [WP.seq_iff]
   refine WP.mono (WP.keep [.r0, .r1, .r2, .r3, .r4, .r5, .r6, .r7, .r9, .r10, .r11, .r12, .lr]
     (row_ok u rc (by omega_using [hdw]) (by rw [u7.other _ (by decide), u6.other _ (by decide), u5.other _ (by decide),
@@ -311,7 +311,7 @@ theorem mulSubW_ok {s : State} {B : BitVec 32} {Z w N r nm j : Nat} (h : Ws s B 
   have vv := inv.value
   rw [x1, x11, mu, yLo, eL, Nat.add_zero] at vv
   obtain vl := val32_lt v.mem (State.addr B) (arr w r + 4 * j) (w / 2)
-  obtain carry : (v.gpr .r11).toNat = (Y % 2 ^ (32 * (w / 2)) + q * L) / 2 ^ (32 * (w / 2)) := by
+  obtain carry : (v.gpr .r5).toNat = (Y % 2 ^ (32 * (w / 2)) + q * L) / 2 ^ (32 * (w / 2)) := by
     rw [← vv, Nat.add_mul_div_left _ _ (Nat.two_pow_pos _), Nat.div_eq_of_lt vl, Nat.zero_add]
   obtain low : val32 v.mem (State.addr B) (arr w r + 4 * j) (w / 2) =
       (Y % 2 ^ (32 * (w / 2)) + q * L) % 2 ^ (32 * (w / 2)) := by
@@ -343,7 +343,7 @@ theorem mulSubW_ok {s : State} {B : BitVec 32} {Z w N r nm j : Nat} (h : Ws s B 
     Nat.mod_eq_of_lt (by rw [← yHi]; exact BitVec.isLt _)
   obtain tv : (v3.gpr .r2).toNat = msTop (w / 2) Y L q := by
     rw [w3.gpr, dpVal, w2.gpr, dpVal, w2.other .r1 (by decide), w1.other .r1 (by decide),
-      w1.other .r11 (by decide), w1.gpr, r1v, BitVec.toNat_sub, BitVec.toNat_add, carry,
+      w1.other .r5 (by decide), w1.gpr, r1v, BitVec.toNat_sub, BitVec.toNat_add, carry,
       BitVec.toNat_ofNat, Nat.mod_eq_of_lt ql,
       show (v.mem.readW (off (State.addr B) (arr w r + 4 * j + 4 * (w / 2))) 32).toNat =
         w32 v.mem (State.addr B) (arr w r + 4 * j + 4 * (w / 2)) from rfl, top0]
@@ -392,8 +392,8 @@ theorem addBackT_ok {s : State} {B : BitVec 32} {Z w N r m j : Nat} (h : Ws s B 
     (hc : slot s.mem B sC ≤ 1) :
     WP isa (.seq (.block (([.dp .add .r0 .r0 (.reg .r1)] : List Instr) ++ ptr .r12 m ++
         ([.mov .lr (.shifted .r9 .lsr 1), .ldr .r1 .r8 sC, .mov .r2 (.imm 0), .dp .sub .r1 .r2 (.reg .r1),
-          .mov .r11 (.imm 0)] : List Instr)))
-      (.seq maskRow (.block [.ldr .r2 .r0 0, .dp .add .r2 .r2 (.reg .r11), .str .r2 .r0 0]))) s fun v =>
+          .mov .r5 (.imm 0)] : List Instr)))
+      (.seq maskRow (.block [.ldr .r2 .r0 0, .dp .add .r2 .r2 (.reg .r5), .str .r2 .r0 0]))) s fun v =>
       Ws v B Z w N ∧ Outside (State.addr B) (arr w r + 4 * j) (4 * (w / 2 + 1)) s.mem v.mem ∧
       val32 v.mem (State.addr B) (arr w r + 4 * j) (w / 2 + 1) =
         (val32 s.mem (State.addr B) (arr w r + 4 * j) (w / 2 + 1) +
@@ -426,7 +426,7 @@ theorem addBackT_ok {s : State} {B : BitVec 32} {Z w N r m j : Nat} (h : Ws s B 
   refine wp_mov (op2_imm (by decide)) fun u u7 => WP.block_nil ?_
   obtain hu : Ws u B Z w N := h6.of_upd u7 (by decide) (by decide) (by decide)
   obtain mu : u.mem = s.mem := u7.mem.trans (u6.mem.trans (u5.mem.trans (u4.mem.trans (u3.mem.trans (m2.trans u1.mem)))))
-  obtain restU : Rest [.r0, .r12, .lr, .r1, .r2, .r11] s u :=
+  obtain restU : Rest [.r0, .r12, .lr, .r1, .r2, .r5] s u :=
     ((u1.rest (by simp)).trans (r2.mono (by simp))).trans ((u3.rest (by simp)).trans ((u4.rest (by simp)).trans
       ((u5.rest (by simp)).trans ((u6.rest (by simp)).trans (u7.rest (by simp))))))
   obtain rc : RowCtx u B Z (arr w r + 4 * j) (arr w m) (w / 2) :=
@@ -464,9 +464,9 @@ theorem addBackT_ok {s : State} {B : BitVec 32} {Z w N r m j : Nat} (h : Ws s B 
     rw [writeW32_outside _ _ _ (by omega_using [hj, nw, fr]) x (by omega_using [hx]), vout x (by omega_using [hx])]
   · have hA : (State.addr B).toNat + Z ≤ 2 ^ 32 := by simp only [State.addr, BitVec.toNat_setWidth]; omega_using [nw]
     obtain vl := val32_lt v.mem (State.addr B) (arr w r + 4 * j) (w / 2)
-    obtain x11 : (u.gpr .r11).toNat = 0 := by rw [u7.gpr]; rfl
+    obtain x11 : (u.gpr .r5).toNat = 0 := by rw [u7.gpr]; rfl
     rw [mu, mc, x11, Nat.add_zero] at vval
-    rw [w3.mem, val32_succ, w32_write_self, w2.gpr, dpVal, w1.gpr, w1.other .r11 (by decide), BitVec.toNat_add,
+    rw [w3.mem, val32_succ, w32_write_self, w2.gpr, dpVal, w1.gpr, w1.other .r5 (by decide), BitVec.toNat_add,
       show (v.mem.readW (off (State.addr B) (arr w r + 4 * j + 4 * (w / 2))) 32).toNat =
         w32 v.mem (State.addr B) (arr w r + 4 * j + 4 * (w / 2)) from rfl,
       Outside.val32 (writeW32_outside _ _ _ (by omega_using [hj, nw, fr])) (Or.inl (by omega_using [])) (by omega_using [hj, nw, fr]), w2.mem, w1.mem,
@@ -1386,9 +1386,9 @@ theorem prepA_ok {s : State} {B : BitVec 32} {Z w N a r m nm : Nat} (h : Ws s B 
   obtain Z5 : num v5.mem B w 0 = 0 := by rw [K5.num (by simpa using hr0) (by simp) g0]; exact hz
   obtain M5 : num v5.mem B w m = M := by rw [K5.num (by simpa using hrm) (by simp) gm]; exact hM
   rw [Z5, M5] at E6
-  obtain hb : (v6.gpr .r11).toNat = 1 := by
-    rcases Nat.lt_or_ge (v6.gpr .r11).toNat 1 with h0 | h1
-    · have : (v6.gpr .r11).toNat = 0 := by omega_using [h0]
+  obtain hb : (v6.gpr .r5).toNat = 1 := by
+    rcases Nat.lt_or_ge (v6.gpr .r5).toNat 1 with h0 | h1
+    · have : (v6.gpr .r5).toNat = 0 := by omega_using [h0]
       rw [this] at E6; omega
     · omega_using [b6, h1]
   rw [hb, Nat.mul_one] at E6

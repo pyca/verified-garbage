@@ -18420,11 +18420,11 @@ vg_dsa_parameter_search_umaal:
 230:
 	ldr r0, [r8, #0]
 	ldr lr, [r8, #16]
-	mov r11, #0
+	mov r5, #0
 231:
 	ldr r4, [r0, #0]
-	orr r3, r11, r4, lsl #1
-	lsr r11, r4, #31
+	orr r3, r5, r4, lsl #1
+	lsr r5, r4, #31
 	str r3, [r0, #0]
 	add r0, r0, #4
 	subs lr, lr, #1
@@ -18434,8 +18434,8 @@ vg_dsa_parameter_search_umaal:
 	add lr, lr, #1
 232:
 	ldr r4, [r0, #0]
-	orr r3, r11, r4, lsl #1
-	lsr r11, r4, #31
+	orr r3, r5, r4, lsl #1
+	lsr r5, r4, #31
 	str r3, [r0, #0]
 	add r0, r0, #4
 	subs lr, lr, #1
@@ -18447,16 +18447,16 @@ vg_dsa_parameter_search_umaal:
 	ldr r7, [r8, #16]
 	add r7, r7, #1
 	mov lr, r7
-	mov r11, #0
+	mov r5, #0
 233:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
@@ -18470,7 +18470,7 @@ vg_dsa_parameter_search_umaal:
 	mov r0, r9
 	mov lr, r7
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 234:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
@@ -18485,8 +18485,8 @@ vg_dsa_parameter_search_umaal:
 	bne 234b
 	ldr r0, [r8, #0]
 	ldr r3, [r0, #0]
-	eor r11, r11, #1
-	add r3, r3, r11
+	eor r5, r5, #1
+	add r3, r3, r5
 	str r3, [r0, #0]
 	subs r6, r6, #1
 	bne 230b
@@ -18502,16 +18502,16 @@ vg_dsa_parameter_search_umaal:
 	add r12, r8, r7
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 235:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
@@ -18532,9 +18532,9 @@ vg_dsa_parameter_search_umaal:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	ldr r11, [r8, #120]
+	ldr r5, [r8, #120]
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 236:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
@@ -18557,16 +18557,16 @@ vg_dsa_parameter_search_umaal:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 237:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
@@ -18583,9 +18583,9 @@ vg_dsa_parameter_search_umaal:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 238:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
@@ -18606,9 +18606,9 @@ vg_dsa_parameter_search_umaal:
 	add r10, r8, #160
 	add r12, r8, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 239:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
@@ -18811,23 +18811,23 @@ vg_dsa_parameter_search_umaal:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 265:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 265b
-	str r11, [r8, #124]
+	str r5, [r8, #124]
 	mov r0, #14
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -18838,23 +18838,23 @@ vg_dsa_parameter_search_umaal:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 266:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 266b
-	str r11, [r8, #128]
+	str r5, [r8, #128]
 	ldr r1, [r8, #124]
 	ldr r2, [r8, #128]
 	and r1, r1, r2
@@ -18928,23 +18928,23 @@ vg_dsa_parameter_search_umaal:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 272:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 272b
-	str r11, [r8, #136]
+	str r5, [r8, #136]
 	ldr r1, [r8, #136]
 	cmp r1, #0
 	beq 273f
@@ -19653,11 +19653,11 @@ vg_dsa_parameter_search_umaal:
 2125:
 	ldr r0, [r8, #0]
 	ldr lr, [r8, #16]
-	mov r11, #0
+	mov r5, #0
 2126:
 	ldr r4, [r0, #0]
-	orr r3, r11, r4, lsl #1
-	lsr r11, r4, #31
+	orr r3, r5, r4, lsl #1
+	lsr r5, r4, #31
 	str r3, [r0, #0]
 	add r0, r0, #4
 	subs lr, lr, #1
@@ -19667,8 +19667,8 @@ vg_dsa_parameter_search_umaal:
 	add lr, lr, #1
 2127:
 	ldr r4, [r0, #0]
-	orr r3, r11, r4, lsl #1
-	lsr r11, r4, #31
+	orr r3, r5, r4, lsl #1
+	lsr r5, r4, #31
 	str r3, [r0, #0]
 	add r0, r0, #4
 	subs lr, lr, #1
@@ -19680,16 +19680,16 @@ vg_dsa_parameter_search_umaal:
 	ldr r7, [r8, #16]
 	add r7, r7, #1
 	mov lr, r7
-	mov r11, #0
+	mov r5, #0
 2128:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
@@ -19703,7 +19703,7 @@ vg_dsa_parameter_search_umaal:
 	mov r0, r9
 	mov lr, r7
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 2129:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
@@ -19718,8 +19718,8 @@ vg_dsa_parameter_search_umaal:
 	bne 2129b
 	ldr r0, [r8, #0]
 	ldr r3, [r0, #0]
-	eor r11, r11, #1
-	add r3, r3, r11
+	eor r5, r5, #1
+	add r3, r3, r5
 	str r3, [r0, #0]
 	subs r6, r6, #1
 	bne 2125b
@@ -19735,16 +19735,16 @@ vg_dsa_parameter_search_umaal:
 	add r12, r8, r7
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 2130:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
@@ -19765,9 +19765,9 @@ vg_dsa_parameter_search_umaal:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	ldr r11, [r8, #120]
+	ldr r5, [r8, #120]
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 2131:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
@@ -19790,16 +19790,16 @@ vg_dsa_parameter_search_umaal:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 2132:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
@@ -19816,9 +19816,9 @@ vg_dsa_parameter_search_umaal:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 2133:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
@@ -19839,9 +19839,9 @@ vg_dsa_parameter_search_umaal:
 	add r10, r8, #160
 	add r12, r8, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 2134:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
@@ -20044,23 +20044,23 @@ vg_dsa_parameter_search_umaal:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 2160:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 2160b
-	str r11, [r8, #124]
+	str r5, [r8, #124]
 	mov r0, #14
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -20071,23 +20071,23 @@ vg_dsa_parameter_search_umaal:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 2161:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 2161b
-	str r11, [r8, #128]
+	str r5, [r8, #128]
 	ldr r1, [r8, #124]
 	ldr r2, [r8, #128]
 	and r1, r1, r2
@@ -20161,23 +20161,23 @@ vg_dsa_parameter_search_umaal:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 2167:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 2167b
-	str r11, [r8, #136]
+	str r5, [r8, #136]
 	ldr r1, [r8, #136]
 	cmp r1, #0
 	beq 2168f
@@ -20851,11 +20851,11 @@ vg_dsa_parameter_search_umaal:
 2220:
 	ldr r0, [r8, #0]
 	ldr lr, [r8, #16]
-	mov r11, #0
+	mov r5, #0
 2221:
 	ldr r4, [r0, #0]
-	orr r3, r11, r4, lsl #1
-	lsr r11, r4, #31
+	orr r3, r5, r4, lsl #1
+	lsr r5, r4, #31
 	str r3, [r0, #0]
 	add r0, r0, #4
 	subs lr, lr, #1
@@ -20865,8 +20865,8 @@ vg_dsa_parameter_search_umaal:
 	add lr, lr, #1
 2222:
 	ldr r4, [r0, #0]
-	orr r3, r11, r4, lsl #1
-	lsr r11, r4, #31
+	orr r3, r5, r4, lsl #1
+	lsr r5, r4, #31
 	str r3, [r0, #0]
 	add r0, r0, #4
 	subs lr, lr, #1
@@ -20878,16 +20878,16 @@ vg_dsa_parameter_search_umaal:
 	ldr r7, [r8, #16]
 	add r7, r7, #1
 	mov lr, r7
-	mov r11, #0
+	mov r5, #0
 2223:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
@@ -20901,7 +20901,7 @@ vg_dsa_parameter_search_umaal:
 	mov r0, r9
 	mov lr, r7
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 2224:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
@@ -20916,8 +20916,8 @@ vg_dsa_parameter_search_umaal:
 	bne 2224b
 	ldr r0, [r8, #0]
 	ldr r3, [r0, #0]
-	eor r11, r11, #1
-	add r3, r3, r11
+	eor r5, r5, #1
+	add r3, r3, r5
 	str r3, [r0, #0]
 	subs r6, r6, #1
 	bne 2220b
@@ -20933,16 +20933,16 @@ vg_dsa_parameter_search_umaal:
 	add r12, r8, r7
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 2225:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
@@ -20963,9 +20963,9 @@ vg_dsa_parameter_search_umaal:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	ldr r11, [r8, #120]
+	ldr r5, [r8, #120]
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 2226:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
@@ -20988,16 +20988,16 @@ vg_dsa_parameter_search_umaal:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 2227:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
@@ -21014,9 +21014,9 @@ vg_dsa_parameter_search_umaal:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 2228:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
@@ -21037,9 +21037,9 @@ vg_dsa_parameter_search_umaal:
 	add r10, r8, #160
 	add r12, r8, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 2229:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
@@ -21242,23 +21242,23 @@ vg_dsa_parameter_search_umaal:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 2255:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 2255b
-	str r11, [r8, #124]
+	str r5, [r8, #124]
 	mov r0, #14
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -21269,23 +21269,23 @@ vg_dsa_parameter_search_umaal:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 2256:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 2256b
-	str r11, [r8, #128]
+	str r5, [r8, #128]
 	ldr r1, [r8, #124]
 	ldr r2, [r8, #128]
 	and r1, r1, r2
@@ -21359,23 +21359,23 @@ vg_dsa_parameter_search_umaal:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 2262:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 2262b
-	str r11, [r8, #136]
+	str r5, [r8, #136]
 	ldr r1, [r8, #136]
 	cmp r1, #0
 	beq 2263f
@@ -22155,11 +22155,11 @@ vg_dsa_parameter_search:
 230:
 	ldr r0, [r8, #0]
 	ldr lr, [r8, #16]
-	mov r11, #0
+	mov r5, #0
 231:
 	ldr r4, [r0, #0]
-	orr r3, r11, r4, lsl #1
-	lsr r11, r4, #31
+	orr r3, r5, r4, lsl #1
+	lsr r5, r4, #31
 	str r3, [r0, #0]
 	add r0, r0, #4
 	subs lr, lr, #1
@@ -22169,8 +22169,8 @@ vg_dsa_parameter_search:
 	add lr, lr, #1
 232:
 	ldr r4, [r0, #0]
-	orr r3, r11, r4, lsl #1
-	lsr r11, r4, #31
+	orr r3, r5, r4, lsl #1
+	lsr r5, r4, #31
 	str r3, [r0, #0]
 	add r0, r0, #4
 	subs lr, lr, #1
@@ -22182,16 +22182,16 @@ vg_dsa_parameter_search:
 	ldr r7, [r8, #16]
 	add r7, r7, #1
 	mov lr, r7
-	mov r11, #0
+	mov r5, #0
 233:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
@@ -22205,7 +22205,7 @@ vg_dsa_parameter_search:
 	mov r0, r9
 	mov lr, r7
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 234:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
@@ -22220,8 +22220,8 @@ vg_dsa_parameter_search:
 	bne 234b
 	ldr r0, [r8, #0]
 	ldr r3, [r0, #0]
-	eor r11, r11, #1
-	add r3, r3, r11
+	eor r5, r5, #1
+	add r3, r3, r5
 	str r3, [r0, #0]
 	subs r6, r6, #1
 	bne 230b
@@ -22237,16 +22237,16 @@ vg_dsa_parameter_search:
 	add r12, r8, r7
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 235:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
@@ -22267,9 +22267,9 @@ vg_dsa_parameter_search:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	ldr r11, [r8, #120]
+	ldr r5, [r8, #120]
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 236:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
@@ -22292,16 +22292,16 @@ vg_dsa_parameter_search:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 237:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
@@ -22318,9 +22318,9 @@ vg_dsa_parameter_search:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 238:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
@@ -22341,9 +22341,9 @@ vg_dsa_parameter_search:
 	add r10, r8, #160
 	add r12, r8, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 239:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
@@ -22546,23 +22546,23 @@ vg_dsa_parameter_search:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 265:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 265b
-	str r11, [r8, #124]
+	str r5, [r8, #124]
 	mov r0, #14
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -22573,23 +22573,23 @@ vg_dsa_parameter_search:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 266:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 266b
-	str r11, [r8, #128]
+	str r5, [r8, #128]
 	ldr r1, [r8, #124]
 	ldr r2, [r8, #128]
 	and r1, r1, r2
@@ -22663,23 +22663,23 @@ vg_dsa_parameter_search:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 272:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 272b
-	str r11, [r8, #136]
+	str r5, [r8, #136]
 	ldr r1, [r8, #136]
 	cmp r1, #0
 	beq 273f
@@ -23388,11 +23388,11 @@ vg_dsa_parameter_search:
 2125:
 	ldr r0, [r8, #0]
 	ldr lr, [r8, #16]
-	mov r11, #0
+	mov r5, #0
 2126:
 	ldr r4, [r0, #0]
-	orr r3, r11, r4, lsl #1
-	lsr r11, r4, #31
+	orr r3, r5, r4, lsl #1
+	lsr r5, r4, #31
 	str r3, [r0, #0]
 	add r0, r0, #4
 	subs lr, lr, #1
@@ -23402,8 +23402,8 @@ vg_dsa_parameter_search:
 	add lr, lr, #1
 2127:
 	ldr r4, [r0, #0]
-	orr r3, r11, r4, lsl #1
-	lsr r11, r4, #31
+	orr r3, r5, r4, lsl #1
+	lsr r5, r4, #31
 	str r3, [r0, #0]
 	add r0, r0, #4
 	subs lr, lr, #1
@@ -23415,16 +23415,16 @@ vg_dsa_parameter_search:
 	ldr r7, [r8, #16]
 	add r7, r7, #1
 	mov lr, r7
-	mov r11, #0
+	mov r5, #0
 2128:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
@@ -23438,7 +23438,7 @@ vg_dsa_parameter_search:
 	mov r0, r9
 	mov lr, r7
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 2129:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
@@ -23453,8 +23453,8 @@ vg_dsa_parameter_search:
 	bne 2129b
 	ldr r0, [r8, #0]
 	ldr r3, [r0, #0]
-	eor r11, r11, #1
-	add r3, r3, r11
+	eor r5, r5, #1
+	add r3, r3, r5
 	str r3, [r0, #0]
 	subs r6, r6, #1
 	bne 2125b
@@ -23470,16 +23470,16 @@ vg_dsa_parameter_search:
 	add r12, r8, r7
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 2130:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
@@ -23500,9 +23500,9 @@ vg_dsa_parameter_search:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	ldr r11, [r8, #120]
+	ldr r5, [r8, #120]
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 2131:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
@@ -23525,16 +23525,16 @@ vg_dsa_parameter_search:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 2132:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
@@ -23551,9 +23551,9 @@ vg_dsa_parameter_search:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 2133:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
@@ -23574,9 +23574,9 @@ vg_dsa_parameter_search:
 	add r10, r8, #160
 	add r12, r8, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 2134:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
@@ -23779,23 +23779,23 @@ vg_dsa_parameter_search:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 2160:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 2160b
-	str r11, [r8, #124]
+	str r5, [r8, #124]
 	mov r0, #14
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -23806,23 +23806,23 @@ vg_dsa_parameter_search:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 2161:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 2161b
-	str r11, [r8, #128]
+	str r5, [r8, #128]
 	ldr r1, [r8, #124]
 	ldr r2, [r8, #128]
 	and r1, r1, r2
@@ -23896,23 +23896,23 @@ vg_dsa_parameter_search:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 2167:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 2167b
-	str r11, [r8, #136]
+	str r5, [r8, #136]
 	ldr r1, [r8, #136]
 	cmp r1, #0
 	beq 2168f
@@ -24586,11 +24586,11 @@ vg_dsa_parameter_search:
 2220:
 	ldr r0, [r8, #0]
 	ldr lr, [r8, #16]
-	mov r11, #0
+	mov r5, #0
 2221:
 	ldr r4, [r0, #0]
-	orr r3, r11, r4, lsl #1
-	lsr r11, r4, #31
+	orr r3, r5, r4, lsl #1
+	lsr r5, r4, #31
 	str r3, [r0, #0]
 	add r0, r0, #4
 	subs lr, lr, #1
@@ -24600,8 +24600,8 @@ vg_dsa_parameter_search:
 	add lr, lr, #1
 2222:
 	ldr r4, [r0, #0]
-	orr r3, r11, r4, lsl #1
-	lsr r11, r4, #31
+	orr r3, r5, r4, lsl #1
+	lsr r5, r4, #31
 	str r3, [r0, #0]
 	add r0, r0, #4
 	subs lr, lr, #1
@@ -24613,16 +24613,16 @@ vg_dsa_parameter_search:
 	ldr r7, [r8, #16]
 	add r7, r7, #1
 	mov lr, r7
-	mov r11, #0
+	mov r5, #0
 2223:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
@@ -24636,7 +24636,7 @@ vg_dsa_parameter_search:
 	mov r0, r9
 	mov lr, r7
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 2224:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
@@ -24651,8 +24651,8 @@ vg_dsa_parameter_search:
 	bne 2224b
 	ldr r0, [r8, #0]
 	ldr r3, [r0, #0]
-	eor r11, r11, #1
-	add r3, r3, r11
+	eor r5, r5, #1
+	add r3, r3, r5
 	str r3, [r0, #0]
 	subs r6, r6, #1
 	bne 2220b
@@ -24668,16 +24668,16 @@ vg_dsa_parameter_search:
 	add r12, r8, r7
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 2225:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
@@ -24698,9 +24698,9 @@ vg_dsa_parameter_search:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	ldr r11, [r8, #120]
+	ldr r5, [r8, #120]
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 2226:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
@@ -24723,16 +24723,16 @@ vg_dsa_parameter_search:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 2227:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
@@ -24749,9 +24749,9 @@ vg_dsa_parameter_search:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 2228:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
@@ -24772,9 +24772,9 @@ vg_dsa_parameter_search:
 	add r10, r8, #160
 	add r12, r8, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 2229:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
@@ -24977,23 +24977,23 @@ vg_dsa_parameter_search:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 2255:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 2255b
-	str r11, [r8, #124]
+	str r5, [r8, #124]
 	mov r0, #14
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -25004,23 +25004,23 @@ vg_dsa_parameter_search:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 2256:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 2256b
-	str r11, [r8, #128]
+	str r5, [r8, #128]
 	ldr r1, [r8, #124]
 	ldr r2, [r8, #128]
 	and r1, r1, r2
@@ -25094,23 +25094,23 @@ vg_dsa_parameter_search:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 2262:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 2262b
-	str r11, [r8, #136]
+	str r5, [r8, #136]
 	ldr r1, [r8, #136]
 	cmp r1, #0
 	beq 2263f

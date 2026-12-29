@@ -1447,7 +1447,7 @@ end
 namespace VG.Proof.Ffdh.Arm.ParameterSearch
 open VG VG.Arm VG.Proof.X25519.Arm
 
-def bodyClobbers : List Reg := [.r0, .r1, .r2, .r3, .r4, .r9, .r10, .r11, .r12, .lr]
+def bodyClobbers : List Reg := [.r0, .r1, .r2, .r3, .r4, .r9, .r10, .lr, .r12, .lr]
 
 theorem body_ok (backend : VG.Proof.Ffdh.Arm.ParameterBackend)
     {p : SearchParams} {s : State} (h : SearchAt p s) :

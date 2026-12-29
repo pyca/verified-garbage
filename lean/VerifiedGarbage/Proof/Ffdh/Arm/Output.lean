@@ -25,8 +25,8 @@ theorem OutputBuffer.after {dst : BitVec 32} {n : Nat} {s t : State} {rs : List 
 
 theorem saveResult_ok (s : State) {base : BitVec 32} {len : Nat} (locals : Locals base len s) :
     WP isa (.block VG.Impl.Ffdh.Arm.Domain.Exchange.saveResult) s fun t =>
-      (t.mem = s.mem.writeW (off (State.addr s.sp) 64) (s.gpr .r11) ∧
-        t.mem.readW (off (State.addr s.sp) 64) 32 = s.gpr .r11 ∧
+      (t.mem = s.mem.writeW (off (State.addr s.sp) 64) (s.gpr .r5) ∧
+        t.mem.readW (off (State.addr s.sp) 64) 32 = s.gpr .r5 ∧
         Frame [⟨off (State.addr s.sp) 64, 4⟩] s.mem t.mem) ∧ Rest [.r12] s t := by
   have addr : State.addr (s.sp + BitVec.ofNat 32 64) = off (State.addr s.sp) 64 :=
     VG.Arm.addr_add (by have := locals.space.nowrap; omega_using [this])

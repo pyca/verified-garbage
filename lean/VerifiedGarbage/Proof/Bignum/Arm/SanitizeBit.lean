@@ -16,8 +16,8 @@ open VG.Proof.X25519.Arm (Rest wp_ldr)
 theorem sanitizeBit_ok (s : State) {base : BitVec 32} {size : Nat}
     (ws : Workspace s base size) (fit : 216 ≤ size) (ptr : s.gpr .r0 = base) :
     WP isa (.block sanitizeBit) s fun t =>
-      t.gpr .r11 = s.mem.readW (off (State.addr base) 212) 32 ∧
-      t.mem = s.mem ∧ Rest [.r11] s t := by
+      t.gpr .r5 = s.mem.readW (off (State.addr base) 212) 32 ∧
+      t.mem = s.mem ∧ Rest [.r5] s t := by
   unfold sanitizeBit
   refine wp_ldr (by decide) (a := off (State.addr base) 212)
     (by rw [ptr]; exact addr_add (by have := ws.nowrap; omega_using [fit, this])) (ws.read (by omega_using [fit])) fun t h =>

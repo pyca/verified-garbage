@@ -3,7 +3,6 @@ module
 public import VerifiedGarbage.Impl.Rsa.Arm.KeyCheck
 public import VerifiedGarbage.Impl.Bignum.Arm.UmaalArithmetic
 public import VerifiedGarbage.Impl.Subst
-public import VerifiedGarbage.Impl.Rsa.Arm.RecoverDet
 
 /-! # `vg_rsa_check_key` on ARMv7
 
@@ -27,10 +26,14 @@ def args : List (Nat × Nat) := [(0, aD), (8, aP), (16, aQ), (24, aDP), (32, aDQ
 variants call it. -/
 def unbalancedName : String := "vg_rsa_check_key_unbalanced"
 
+/-- `body` as the function `nm`, which keeps its return address in the header word `sLr`. -/
+def viaSlot (nm : String) (body : Prog isa) : Prog isa :=
+  .call nm (.seq (.block [.str .lr .r8 sLr]) (.seq body (.block [.ldr .lr .r8 sLr])))
+
 /-- The checks: by words for a balanced key (`KeyDiv.shape4`, with `p_len`, `q_len`, `dp_len` and
-`dq_len` at the stack offsets 12, 20, 28 and 36), else `keyBody`, called (`RecoverDet.viaR5`). -/
+`dq_len` at the stack offsets 12, 20, 28 and 36), else `keyBody`, called (`viaSlot`). -/
 def bodyS : Prog isa :=
-  .seq (.block (KeyDiv.shape4 12 20 28 36)) (.ite .eq keyBodyW (RecoverDet.viaR5 unbalancedName keyBody))
+  .seq (.block (KeyDiv.shape4 12 20 28 36)) (.ite .eq keyBodyW (viaSlot unbalancedName keyBody))
 
 /-- `vg_rsa_check_key`. -/
 def code : Prog isa := fn 48 args bodyS

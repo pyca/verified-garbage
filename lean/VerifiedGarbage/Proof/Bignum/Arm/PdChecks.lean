@@ -27,10 +27,10 @@ def pdAccepted (N R : Nat) : Bool := decide (1 < N) && decide (R < N) && decide 
 
 theorem pdCheckRest_ok (s : State) {base : BitVec 32} {len w N R : Nat}
     (h : PdCheckState base len w N R s)
-    (first : s.gpr .r11 = BitVec.ofNat 32 (decide (1 < N)).toNat) :
+    (first : s.gpr .r5 = BitVec.ofNat 32 (decide (1 < N)).toNat) :
     WP isa (.seq (.block saveAcceptance)
       (.seq (arrayCompare 4 0) (.seq (.block mergeAcceptance) pdOdd))) s fun t =>
-      PdCheckState base len w N R t ∧ t.gpr .r11 = BitVec.ofNat 32 (pdAccepted N R).toNat ∧
+      PdCheckState base len w N R t ∧ t.gpr .r5 = BitVec.ofNat 32 (pdAccepted N R).toNat ∧
       t.z = !(pdAccepted N R) ∧
       Frame [⟨State.addr base, 8 * len⟩, ⟨off (State.addr s.sp) 48, 4⟩] s.mem t.mem ∧
       Rest roundClobbers s t := by
@@ -84,7 +84,7 @@ open VG.Proof.X25519.Arm (Rest)
 theorem pdChecks_ok (s : State) {base : BitVec 32} {len w N R : Nat}
     (h : PdCheckState base len w N R s) :
     WP isa pdChecks s fun t =>
-      PdCheckState base len w N R t ∧ t.gpr .r11 = BitVec.ofNat 32 (pdAccepted N R).toNat ∧
+      PdCheckState base len w N R t ∧ t.gpr .r5 = BitVec.ofNat 32 (pdAccepted N R).toNat ∧
       t.z = !(pdAccepted N R) ∧
       Frame [⟨State.addr base, 8 * len⟩, ⟨off (State.addr s.sp) 48, 4⟩] s.mem t.mem ∧
       Rest roundClobbers s t := by

@@ -18,10 +18,10 @@ The operations here compute every address from `r7`, `r8` and `r9`, which
 they leave alone, with `mla` (`ptr`), so their addresses and branches depend
 only on them, and they run the verified word loops on the arrays:
 
-* `sub3 o a b`: `[o] := [a] - [b]` modulo `2^(32 w)`, the borrow in `r11`.
+* `sub3 o a b`: `[o] := [a] - [b]` modulo `2^(32 w)`, the borrow in `r5`.
 * `sel o a b sl`: `[o] := [b]` if the slot `sl` holds 1, `[a]` if it holds 0.
 * `copy o a`: `[o] := [a]`.
-* `half j`: `[j] := ([j] + r11 · 2^(32 w)) / 2`, for `r11` 0 or 1.
+* `half j`: `[j] := ([j] + r5 · 2^(32 w)) / 2`, for `r5` 0 or 1.
 * `eqS d a b t`: the slot `d` := 1 if `[a] = [b]`, 0 otherwise (`[t]` scratch).
 -/
 
@@ -61,30 +61,30 @@ def lrPre : Bool → List Instr
   | true => [.mov .lr (.reg .r9)]
   | false => []
 
-/-- `[o] := [a] - [b]` over the `lr` low words (all `w` for `lrw`), the borrow out in `r11`. -/
+/-- `[o] := [a] - [b]` over the `lr` low words (all `w` for `lrw`), the borrow out in `r5`. -/
 def subN (o a b : Nat) (lrw : Bool := false) : Prog isa :=
-  .seq (.block (ptr .r0 o ++ ptr .r10 a ++ ptr .r12 b ++ lrPre lrw ++ [.mov .r11 (.imm 0)])) subRow
+  .seq (.block (ptr .r0 o ++ ptr .r10 a ++ ptr .r12 b ++ lrPre lrw ++ [.mov .r5 (.imm 0)])) subRow
 
-/-- `[o] := [a] - [b]`, the borrow out in `r11`. -/
+/-- `[o] := [a] - [b]`, the borrow out in `r5`. -/
 def sub3 (o a b : Nat) : Prog isa := subN o a b true
 
 /-- `[o] := [b]` if the slot `sl` holds 1, else `[a]`, over the `lr` low words (all `w` for `lrw`). -/
 def selN (o a b sl : Nat) (lrw : Bool := false) : Prog isa :=
-  .seq (.block (ptr .r0 o ++ ptr .r10 a ++ ptr .r12 b ++ lrPre lrw ++ [.ldr .r11 .r8 sl])) selectRow
+  .seq (.block (ptr .r0 o ++ ptr .r10 a ++ ptr .r12 b ++ lrPre lrw ++ [.ldr .r5 .r8 sl])) selectRow
 
 /-- `[o] := [b]` if the slot `sl` holds 1, else `[a]`. -/
 def sel (o a b sl : Nat) : Prog isa := selN o a b sl true
 
 /-- `[o] := [a]` over the `lr` low words (all `w` for `lrw`). -/
 def copyN (o a : Nat) (lrw : Bool := false) : Prog isa :=
-  .seq (.block (ptr .r0 o ++ ptr .r10 a ++ ptr .r12 a ++ lrPre lrw ++ [.mov .r11 (.imm 0)])) copyWords
+  .seq (.block (ptr .r0 o ++ ptr .r10 a ++ ptr .r12 a ++ lrPre lrw ++ [.mov .r5 (.imm 0)])) copyWords
 
 /-- `[o] := [a]`. -/
 def copy (o a : Nat) : Prog isa := copyN o a true
 
-/-- `[j] := ([j] + r11 · 2^(32 w)) / 2`: `r11` stored as word `w`, then the shift. -/
+/-- `[j] := ([j] + r5 · 2^(32 w)) / 2`: `r5` stored as word `w`, then the shift. -/
 def half (j : Nat) : Prog isa :=
-  .seq (.block (ptr .r0 j ++ [.dp .add .r1 .r0 (.shifted .r9 .lsl 2), .str .r11 .r1 0, .mov .lr (.reg .r9)]))
+  .seq (.block (ptr .r0 j ++ [.dp .add .r1 .r0 (.shifted .r9 .lsl 2), .str .r5 .r1 0, .mov .lr (.reg .r9)]))
     shiftRight
 
 /-- The slot `sl` := the low bit of `[j]`. -/

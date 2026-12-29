@@ -21,8 +21,8 @@ theorem finishArgs_ok (s : State) {base : BitVec 32} {size tmp out acc mod n : N
     WP isa (.block finishArgs) s fun t =>
       t.gpr .r0 = base + BitVec.ofNat 32 tmp ∧ t.gpr .r9 = base + BitVec.ofNat 32 out ∧
       t.gpr .r10 = base + BitVec.ofNat 32 acc ∧ t.gpr .r12 = base + BitVec.ofNat 32 mod ∧
-      t.gpr .r7 = BitVec.ofNat 32 n ∧ t.gpr .lr = BitVec.ofNat 32 n ∧ t.gpr .r11 = 0 ∧
-      t.mem = s.mem ∧ Rest [.r7, .r9, .r10, .r11, .r12, .lr] s t := by
+      t.gpr .r7 = BitVec.ofNat 32 n ∧ t.gpr .lr = BitVec.ofNat 32 n ∧ t.gpr .r5 = 0 ∧
+      t.mem = s.mem ∧ Rest [.r7, .r9, .r10, .r5, .r12, .lr] s t := by
   unfold finishArgs
   refine wp_ldr (a := off (State.addr base) tmp) (by decide)
     (ws.ea ptr (by omega_using [ht])) (ws.read (by omega_using [ht])) fun s1 u1 => ?_

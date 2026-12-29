@@ -16,7 +16,7 @@ structure Choice where
 def choices : List Choice :=
   [⟨225, 29, 1⟩, ⟨275, 35, 7⟩, ⟨325, 41, 31⟩, ⟨375, 47, 127⟩, ⟨400, 50, 255⟩]
 
-def test (c : Choice) : List Instr := [.movw .r12 c.bits, .cmp .r11 (.reg .r12)]
+def test (c : Choice) : List Instr := [.movw .r12 c.bits, .cmp .r5 (.reg .r12)]
 def selected (c : Choice) : List Instr := [.movw .r6 c.width, .movw .r3 c.mask]
 
 def choose : List Choice → Prog isa

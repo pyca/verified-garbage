@@ -21,8 +21,8 @@ theorem productArgs_ok (s : State) {base : BitVec 32} {size tmp a b acc n : Nat}
     WP isa (.block productArgs) s fun t =>
       t.gpr .r1 = s.mem.readW (off (State.addr base) a) 32 ∧
       t.gpr .r0 = base + BitVec.ofNat 32 acc ∧ t.gpr .r12 = base + BitVec.ofNat 32 b ∧
-      t.gpr .lr = BitVec.ofNat 32 n ∧ t.gpr .r11 = 0 ∧ t.mem = s.mem ∧
-      Rest [.r0, .r1, .r11, .r12, .lr] s t := by
+      t.gpr .lr = BitVec.ofNat 32 n ∧ t.gpr .r5 = 0 ∧ t.mem = s.mem ∧
+      Rest [.r0, .r1, .r5, .r12, .lr] s t := by
   unfold productArgs
   refine wp_ldr (by decide) (ws.ea ptr (by omega_using [ht])) (ws.read (by omega_using [ht])) fun s1 u1 => ?_
   have w1 := ws.congr u1.wr

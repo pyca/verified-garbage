@@ -592,12 +592,12 @@ theorem byClass_vp {g : RsaOaep.Arm.OHash} {f : MdFns} {fg : Impl.RsaOaep.Arm.Fn
 /-- After `verifyChk`, before the digest length's load. -/
 abbrev C0h (P : EP) (σ s : State) : Prop :=
   Ctx (P.lay h.D) P.scr σ s ∧ In h.D P σ ∧ s.gpr .r0 = P.n ∧ s.gpr .r1 = BitVec.ofNat 32 P.K ∧
-    s.gpr .r2 = BitVec.ofNat 32 P.slt ∧ s.gpr .r10 = P.any ∧ s.gpr .r11 = P.hd ∧ s.gpr .r12 = P.B
+    s.gpr .r2 = BitVec.ofNat 32 P.slt ∧ s.gpr .r10 = P.any ∧ s.gpr .lr = P.hd ∧ s.gpr .r12 = P.B
 
 /-- After `verifyChk`. -/
 abbrev C0 (P : EP) (σ s : State) : Prop :=
   Ctx (P.lay h.D) P.scr σ s ∧ In h.D P σ ∧ s.gpr .r0 = P.n ∧ s.gpr .r1 = BitVec.ofNat 32 P.K ∧
-    s.gpr .r2 = BitVec.ofNat 32 P.slt ∧ s.gpr .r10 = P.any ∧ s.gpr .r11 = BitVec.ofNat 32 (h.D + 1) ∧
+    s.gpr .r2 = BitVec.ofNat 32 P.slt ∧ s.gpr .r10 = P.any ∧ s.gpr .lr = BitVec.ofNat 32 (h.D + 1) ∧
     s.gpr .r12 = P.B
 
 theorem chk0_vp (P : EP) : VP (S h P) (.block verifyChk) (C0h h P) := by
@@ -615,7 +615,7 @@ theorem chk0_vp (P : EP) : VP (S h P) (.block verifyChk) (C0h h P) := by
       unfold arg Impl.RsaPkcs1Sig.Arm.argOff frameBytes; split <;> omega_arith) (by decide)
   have hw : WP isa (.block verifyChk) s fun t => t.mem = s.mem.writeW ((P.lay h.D).fr sS) P.scr ∧
       t.rd = s.rd ∧ t.wr = s.wr ∧ t.sp = s.sp ∧ t.gpr .r0 = P.n ∧ t.gpr .r1 = BitVec.ofNat 32 P.K ∧
-      t.gpr .r2 = BitVec.ofNat 32 P.slt ∧ t.gpr .r10 = P.any ∧ t.gpr .r11 = P.hd ∧ t.gpr .r12 = P.B := by
+      t.gpr .r2 = BitVec.ofNat 32 P.slt ∧ t.gpr .r10 = P.any ∧ t.gpr .lr = P.hd ∧ t.gpr .r12 = P.B := by
     prun [verifyChk, sp0, ld, st, mw, hs.sp, a9, r9, v9, a0, r0, v0, a1, r1, v1, a7, r7, v7, a8, r8, v8,
       a14, r14, v14, k 0 _ (by decide), k 1 _ (by decide), k 8 _ (by decide), k 9 _ (by decide),
       k 14 _ (by decide), slotAt hi (d := sS) (by decide),
@@ -630,8 +630,8 @@ theorem chk_vp {g : RsaOaep.Arm.OHash} {f : MdFns} {fg : Impl.RsaOaep.Arm.Fns} {
     (Q : TF h g f fg dn P) : VP (S h P) (.seq (.block verifyChk) (.block verifyChkD)) (C0 h P) := by
   refine (chk0_vp h P).seq (tabD_vp h Q ⟨_, by taint_decide⟩
     (fun σ s ⟨hc, hi, _, _, _, _, r11, r12⟩ => ⟨hc.st, hi, r11, r12⟩) fun σ s ⟨hc, hi, t0, t1, t2, t10, _, t12⟩ => ?_)
-  have hw : WP isa (.block [.dp .add .r11 .r11 (.imm 1)]) (s.setReg .r11 (BitVec.ofNat 32 h.D)) fun t =>
-      t = (s.setReg .r11 (BitVec.ofNat 32 h.D)).setReg .r11 (BitVec.ofNat 32 h.D + 1) := by
+  have hw : WP isa (.block [.dp .add .lr .lr (.imm 1)]) (s.setReg .lr (BitVec.ofNat 32 h.D)) fun t =>
+      t = (s.setReg .lr (BitVec.ofNat 32 h.D)).setReg .lr (BitVec.ofNat 32 h.D + 1) := by
     prun [dpVal]
   refine WP.mono hw fun t e => ?_
   subst e
@@ -648,7 +648,7 @@ abbrev C1 (P : EP) (σ s : State) : Prop :=
     s.mem.readW ((P.lay h.D).fr sDb) 32 = dbW P.K h.D ((n0 P).setWidth 32) ∧
     s.mem.readW ((P.lay h.D).fr sAny) 32 = (if P.any = 0 then 0 else 1) ∧ s.z = decide (fits h P)
 
-theorem par_cert : ∃ hc, (VG.Taint.check VG.Arm.taint (Taint.ofRegs [.r0, .r1, .r2, .r10, .r11, .r12])
+theorem par_cert : ∃ hc, (VG.Taint.check VG.Arm.taint (Taint.ofRegs [.r0, .r1, .r2, .r10, .lr, .r12])
     (.block (params ++ expLen ++ saltFits)) hc).isSome = true := ⟨_, by taint_decide⟩
 
 /-- The modulus' first byte, in a state of the body. -/

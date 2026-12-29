@@ -119,9 +119,9 @@ when `req > cap`, all of them below `2 ^ 31`), the minimum is
 `cap + ((req - cap) & (t - 1))`. -/
 def request : List Instr :=
   [.dp .add .r9 .r3 (.reg .r8), .dp .sub .r9 .r9 (.reg .r5), .dp .sub .r10 .r6 (.reg .r9),
-    .mov .r10 (.shifted .r10 .lsr 31), .dp .sub .r10 .r10 (.imm 1), .dp .sub .r11 .r9 (.reg .r6),
-    .dp .and .r11 .r11 (.reg .r10), .dp .add .r11 .r11 (.reg .r6), .mov .r10 (.imm 0),
-    .str .r10 .r7 0, .str .r10 .r7 4, .str .r11 .r7 8, .str .r10 .r7 12, .mov .r0 (.imm 0)]
+    .mov .r10 (.shifted .r10 .lsr 31), .dp .sub .r10 .r10 (.imm 1), .dp .sub .r12 .r9 (.reg .r6),
+    .dp .and .r12 .r12 (.reg .r10), .dp .add .r12 .r12 (.reg .r6), .mov .r10 (.imm 0),
+    .str .r10 .r7 0, .str .r10 .r7 4, .str .r12 .r7 8, .str .r10 .r7 12, .mov .r0 (.imm 0)]
 
 def reject : Prog isa :=
   .seq (.block zeroArgs) (.seq Bignum.Arm.maskBytes (.seq wipeDrawn (.seq (.block tapeLoad)

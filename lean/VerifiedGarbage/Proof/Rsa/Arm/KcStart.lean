@@ -119,7 +119,7 @@ end
 /-! # The checks of an RSA key on ARMv7: the start, and `r7`–`r9` after a division
 
 `BodyIn g v s`: what the entry leaves for the checks: the working space,
-`n_len` in `r11`, `w` in the division's header and the numbers `v` in their
+`n_len` in `r10`, `w` in the division's header and the numbers `v` in their
 arrays, every other array zero. `start_ok`: the working space's registers,
 `1`, the mask `p` odd, and the division of `n` by `p`.
 -/
@@ -137,7 +137,7 @@ structure BodyIn (g : Geo) (v : Vals) (s : State) : Prop where
   fits : arr g.w nArr ≤ g.Z
   kb : 64 ≤ g.K ∧ g.K ≤ 1024
   r8 : s.gpr .r8 = g.B
-  r11 : s.gpr .r11 = BitVec.ofNat 32 g.K
+  r10 : s.gpr .r10 = BitVec.ofNat 32 g.K
   cnt : s.mem.readW (off (State.addr g.B) 16) 32 = BitVec.ofNat 32 g.w
   arrs : Arrs s.mem g.B g.w (vals v) (List.range nArr)
   vdTop : w32 s.mem (State.addr g.B) (arr g.w aVD + 4 * g.w) = 0
@@ -193,7 +193,7 @@ theorem first_ok {g : Geo} {v : Vals} {s : State} (h : BodyIn g v s) :
   refine wp_dp (op2_imm (by decide)) fun s1 u1 => ?_
   refine wp_mov (op2_lsr (by decide)) fun s2 u2 => ?_
   have h9 : s2.gpr .r9 = BitVec.ofNat 32 g.w := by
-    rw [u2.gpr, u1.gpr, dpVal, h.r11]
+    rw [u2.gpr, u1.gpr, dpVal, h.r10]
     apply BitVec.eq_of_toNat_eq
     rw [BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow, BitVec.toNat_add, BitVec.toNat_ofNat,
       BitVec.toNat_ofNat, show (3 : BitVec 32).toNat = 3 from rfl]

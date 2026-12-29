@@ -354,7 +354,7 @@ theorem fieldGuard_ok (s : State) {base : BitVec 32} {i j x y : Nat}
     (right : lowWord s.mem base j = BitVec.ofNat 32 y) :
     WP isa (.block ([VG.Impl.Ffdh.Arm.ParameterSearch.ldf .r9 i,
       VG.Impl.Ffdh.Arm.ParameterSearch.ldf .r10 j] ++ VG.Impl.Ffdh.Arm.ParameterSearch.less)) s fun t =>
-      (t.z = decide (x < y) ∧ t.mem = s.mem) ∧ Rest [.r9, .r10, .r11] s t := by
+      (t.z = decide (x < y) ∧ t.mem = s.mem) ∧ Rest [.r9, .r10, .lr] s t := by
   rw [WP.block_append_iff]
   refine WP.mono (fieldLoads_ok s h hi hj) ?_
   rintro u ⟨⟨loadX, loadY, memU⟩, restU⟩
@@ -387,7 +387,7 @@ theorem SearchLive.length_guard {p : SearchParams} {used remaining : Nat} {s : S
     WP isa (.block ([VG.Impl.Ffdh.Arm.ParameterSearch.ldf .r9 10,
       VG.Impl.Ffdh.Arm.ParameterSearch.ldf .r10 1] ++ VG.Impl.Ffdh.Arm.ParameterSearch.less)) s fun t =>
       (SearchLive p used remaining t ∧ t.z = decide (p.c.bytes.length - used < p.c.length) ∧ t.mem = s.mem) ∧
-        Rest [.r9, .r10, .r11] s t := by
+        Rest [.r9, .r10, .lr] s t := by
   have tape := h.saved 10 (by simp [searchSlots])
   have width := h.saved 1 (by simp [searchSlots])
   simp only [searchValues] at tape width
@@ -402,7 +402,7 @@ theorem SearchLive.entropy_guard {p : SearchParams} {used remaining : Nat} {s : 
       VG.Impl.Ffdh.Arm.ParameterSearch.ldf .r10 2] ++ VG.Impl.Ffdh.Arm.ParameterSearch.less)) s fun t =>
       (SearchLive p used remaining t ∧
         t.z = decide (p.c.bytes.length - used < Spec.Ffdh.parameterEntropy p.c.bits) ∧ t.mem = s.mem) ∧
-        Rest [.r9, .r10, .r11] s t := by
+        Rest [.r9, .r10, .lr] s t := by
   have tape := h.saved 10 (by simp [searchSlots])
   have cap := h.saved 2 (by simp [searchSlots])
   simp only [searchValues] at tape cap

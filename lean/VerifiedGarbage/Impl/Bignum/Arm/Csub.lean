@@ -11,8 +11,8 @@ open VG VG.Arm
 
 /-- Include the accumulator's high word in the subtraction decision. -/
 def reduceChoice : Prog isa :=
-  .seq (.block [.ldr .r1 .r10 0, .mov .r2 (.reg .r11)])
-    (.block (subWord .r3 .r11 .r1 .r2))
+  .seq (.block [.ldr .r1 .r10 0, .mov .r2 (.reg .r5)])
+    (.block (subWord .r3 .r5 .r1 .r2))
 
 /-- Rewind the source pointers by `4 * r7`, set the output pointer, and
 restore the public word count. -/
@@ -24,7 +24,7 @@ def selectPrepare : List Instr :=
 
 /-- Subtract the modulus into a temporary, then select the result into
 `r9`. Initially `r0` is the temporary, `r10` the accumulator, `r12` the
-modulus, `r7 = lr` the nonzero word count, and `r11` is zero. -/
+modulus, `r7 = lr` the nonzero word count, and `r5` is zero. -/
 def csub : Prog isa :=
   .seq subRow (.seq reduceChoice (.seq (.block selectPrepare) selectRow))
 

@@ -24,13 +24,13 @@ theorem subtractIfGe_ok (s : State) {base : BitVec 32} {size out a b tmp n : Nat
     (p12 : s.gpr .r12 = base + BitVec.ofNat 32 b)
     (p9 : s.gpr .r9 = base + BitVec.ofNat 32 out)
     (count : s.gpr .lr = BitVec.ofNat 32 n) (savedCount : s.gpr .r7 = BitVec.ofNat 32 n)
-    (carry : s.gpr .r11 = 0) :
+    (carry : s.gpr .r5 = 0) :
     WP isa subtractIfGe s fun t =>
       val32 t.mem (State.addr base) out n =
         (if val32 s.mem (State.addr base) a n < val32 s.mem (State.addr base) b n
         then val32 s.mem (State.addr base) a n
         else val32 s.mem (State.addr base) a n - val32 s.mem (State.addr base) b n) ∧
-      (t.gpr .r11).toNat = (if val32 s.mem (State.addr base) a n <
+      (t.gpr .r5).toNat = (if val32 s.mem (State.addr base) a n <
         val32 s.mem (State.addr base) b n then 1 else 0) ∧
       Outs (State.addr base) [(tmp, 4 * n), (out, 4 * n)] s.mem t.mem ∧
       Rest subLoopClobbers s t := by
@@ -42,10 +42,10 @@ theorem subtractIfGe_ok (s : State) {base : BitVec 32} {size out a b tmp n : Nat
   have al := val32_lt s.mem (State.addr base) a n
   have bl := val32_lt s.mem (State.addr base) b n
   have tl := val32_lt u.mem (State.addr base) tmp n
-  have bit : (u.gpr .r11).toNat = if val32 s.mem (State.addr base) a n <
+  have bit : (u.gpr .r5).toNat = if val32 s.mem (State.addr base) a n <
       val32 s.mem (State.addr base) b n then 1 else 0 := by
     have bound := inv.borrow
-    have cases : (u.gpr .r11).toNat = 0 ∨ (u.gpr .r11).toNat = 1 := by omega_using [bound]
+    have cases : (u.gpr .r5).toNat = 0 ∨ (u.gpr .r5).toNat = 1 := by omega_using [bound]
     rcases cases with h | h <;> rw [h] at diff ⊢ <;> simp only [Nat.mul_zero, Nat.mul_one, Nat.add_zero] at diff <;> split <;> omega_arith
   have oldA := inv.outside.val32 (d := a) (k := n)
     (by have := ctx.sepA; omega_using [this]) (by have := ctx.aFits; have := ctx.nowrap; omega_arith)
@@ -62,12 +62,12 @@ theorem subtractIfGe_ok (s : State) {base : BitVec 32} {size out a b tmp n : Nat
     rw [vp10, inv.outPtr, saved, rewind32]
   have p12v : v.gpr .r12 = base + BitVec.ofNat 32 a := by
     rw [vp12, inv.aPtr, saved, rewind32]
-  have bv : v.gpr .r11 = u.gpr .r11 := keep.regs .r11 (by decide)
+  have bv : v.gpr .r5 = u.gpr .r5 := keep.regs .r5 (by decide)
   refine WP.mono (selectAliasRow_ok v ready hn p0v p10v p12v (vc.trans saved)
     (by rw [bv]; exact inv.borrow)) ?_
   intro t h
-  have bt : t.gpr .r11 = u.gpr .r11 :=
-    (h.rest.gpr .r11 (by decide)).trans bv
+  have bt : t.gpr .r5 = u.gpr .r5 :=
+    (h.rest.gpr .r5 (by decide)).trans bv
   refine ⟨?_, by rw [bt]; exact bit, ?_, ?_⟩
   · rw [h.value, bv, bit, keep.mem, oldA]
     split <;> simp_all only [Nat.one_ne_zero, ↓reduceIte]

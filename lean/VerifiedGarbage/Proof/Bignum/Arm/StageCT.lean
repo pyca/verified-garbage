@@ -151,7 +151,7 @@ theorem reductionArgs_ct {base : BitVec 32} {size top acc : Nat}
       t.mem.readW (off (State.addr base) (top + 44)) 32 = base + BitVec.ofNat 32 acc)
     (fun _ _ h => h.2.2.1.trans h.2.2.2.1.symm) (fun _ _ h => h))
     (fun s t h => ⟨one s h.1 h.2.2.1 h.2.2.2.2.1, one t h.2.1 h.2.2.2.1 h.2.2.2.2.2⟩)
-  change RelCT isa _ (.block (pre ++ [.ldr .r2 .r0 0, .mul .r1 .r1 .r2, .mov .r11 (.imm 0)])) _
+  change RelCT isa _ (.block (pre ++ [.ldr .r2 .r0 0, .mul .r1 .r1 .r2, .mov .r5 (.imm 0)])) _
   apply RelCT.block_append
   refine first.seq (RelCT.taint (A := taint) (Taint.ofRegs [.r0]) ?_ (by taint_decide))
   intro s t h

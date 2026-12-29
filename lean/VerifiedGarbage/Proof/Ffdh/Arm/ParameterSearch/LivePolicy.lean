@@ -44,8 +44,8 @@ def terminalMem (m : Mem) (base : BitVec 32) (status : Nat) : Mem :=
 theorem terminal_ok (s : State) {base : BitVec 32} {status : Nat}
     (h : Controller base s) (bound : status = 1 ∨ status = 3) :
     WP isa (.block (VG.Impl.Ffdh.Arm.ParameterSearch.terminal status)) s fun t =>
-      t.mem = terminalMem s.mem base status ∧ Rest [.r10, .r11] s t := by
-  refine withRest_all [.r10, .r11] ?_ (by rfl) (by rfl)
+      t.mem = terminalMem s.mem base status ∧ Rest [.r10, .lr] s t := by
+  refine withRest_all [.r10, .lr] ?_ (by rfl) (by rfl)
   unfold VG.Impl.Ffdh.Arm.ParameterSearch.terminal VG.Impl.Ffdh.Arm.ParameterSearch.stf terminalMem
   rcases bound with rfl | rfl <;>
     ffrun [controllerAddr h 0 (by decide), controllerAddr h 4 (by decide),
@@ -267,7 +267,7 @@ theorem request_ok {p : SearchParams} {used remaining : Nat} {s : State}
     (h : SearchLive p used remaining s) :
     WP isa VG.Impl.Ffdh.Arm.ParameterSearch.request s fun t =>
       t.mem = requestMem s.mem p.control (parameterRequest p.c.bits (p.c.bytes.length - used)) ∧
-        Rest [.r9, .r10, .r11] s t := by
+        Rest [.r9, .r10, .lr] s t := by
   let available := p.c.bytes.length - used
   let width := p.c.length
   let cap := Spec.Ffdh.parameterEntropy p.c.bits
@@ -290,7 +290,7 @@ theorem request_ok {p : SearchParams} {used remaining : Nat} {s : State}
   rintro a ⟨⟨leftA, rightA, memA⟩, restA⟩
   refine WP.seq (WP.mono (selectNat_ok true a availableFits widthFits leftA rightA)
     fun c ⟨⟨peakC, memC⟩, restC⟩ => ?_)
-  have restSC : Rest [.r9, .r10, .r11] s c :=
+  have restSC : Rest [.r9, .r10, .lr] s c :=
     (restA.mono (by simp)).trans (restC.mono (by simp))
   have memSC : c.mem = s.mem := memC.trans memA
   have controlC : Controller p.control c :=
@@ -301,7 +301,7 @@ theorem request_ok {p : SearchParams} {used remaining : Nat} {s : State}
   rintro d ⟨⟨leftD, rightD, memD⟩, restD⟩
   refine WP.seq (WP.mono (selectNat_ok false d doubleFits p.entropy_fits leftD rightD)
     fun f ⟨⟨requestF, memF⟩, restF⟩ => ?_)
-  have restSF : Rest [.r9, .r10, .r11] s f :=
+  have restSF : Rest [.r9, .r10, .lr] s f :=
     (restSC.trans (restD.mono (by simp))).trans (restF.mono (by simp))
   have memSF : f.mem = s.mem := memF.trans (memD.trans memSC)
   have controlF : Controller p.control f :=
@@ -325,7 +325,7 @@ theorem SearchLive.terminal {p : SearchParams} {used remaining status : Nat} {s 
     WP isa (.block (VG.Impl.Ffdh.Arm.ParameterSearch.terminal status)) s fun t =>
       SearchLive p used 0 t ∧ lowWord t.mem p.control 13 = BitVec.ofNat 32 status ∧
         t.mem.readW (off (State.addr p.control) 24) 64 = 0 ∧
-        Frame [⟨State.addr p.control, 128⟩] s.mem t.mem ∧ Rest [.r10, .r11] s t := by
+        Frame [⟨State.addr p.control, 128⟩] s.mem t.mem ∧ Rest [.r10, .lr] s t := by
   refine WP.mono (terminal_ok s h.buffers.controller bound) ?_
   rintro t ⟨mem, rest⟩
   have frame : Frame [⟨State.addr p.control, 128⟩] s.mem t.mem := by
@@ -357,7 +357,7 @@ theorem SearchLive.request {p : SearchParams} {used remaining : Nat} {s : State}
       SearchLive p used remaining t ∧ lowWord t.mem p.control 13 = 0 ∧
         t.mem.readW (off (State.addr p.control) 24) 64 =
           BitVec.ofNat 64 (parameterRequest p.c.bits (p.c.bytes.length - used)) ∧
-        Frame [⟨State.addr p.control, 128⟩] s.mem t.mem ∧ Rest [.r9, .r10, .r11] s t := by
+        Frame [⟨State.addr p.control, 128⟩] s.mem t.mem ∧ Rest [.r9, .r10, .lr] s t := by
   let request := parameterRequest p.c.bits (p.c.bytes.length - used)
   have fit : request < 2 ^ 32 := Nat.lt_of_le_of_lt p.policy.request_bounds.2 p.entropy_fits
   refine WP.mono (request_ok h) ?_

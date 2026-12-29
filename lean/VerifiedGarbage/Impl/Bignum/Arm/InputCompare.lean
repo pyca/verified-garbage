@@ -11,7 +11,7 @@ open VG VG.Arm
 
 def inputCompareArgs : List Instr :=
   [.ldr .r10 .r0 72, .ldr .r12 .r0 64, .ldr .lr .r0 48,
-   .dp .add .lr .lr (.reg .lr), .ldr .r0 .r0 88, .mov .r11 (.imm 0)]
+   .dp .add .lr .lr (.reg .lr), .ldr .r0 .r0 88, .mov .r5 (.imm 0)]
 def inputCompare : Prog isa :=
   .seq (.block inputCompareArgs) (.seq subRow (.block [.ldrSp .r0 0]))
 

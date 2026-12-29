@@ -52,8 +52,8 @@ open VG.Proof.X25519.Arm (Rest wp_ldr wp_ldrb wp_dp op2_imm dpVal)
 theorem odd_ok (s : State) {base : BitVec 32} {len w a : Nat}
     (h : ArithmeticReady base len w s) (ha : a < 8) :
     WP isa (VG.Impl.Ffdh.Arm.odd a) s fun t => ArithmeticReady base len w t ∧
-      t.gpr .r11 = BitVec.ofNat 32 (numAt s.mem (State.addr base) w a % 2) ∧
-      t.mem = s.mem ∧ Rest [.r4, .r11] s t := by
+      t.gpr .r5 = BitVec.ofNat 32 (numAt s.mem (State.addr base) w a % 2) ∧
+      t.mem = s.mem ∧ Rest [.r4, .r5] s t := by
   have hw : 2 ≤ w := h.width ▸ h.layout.1
   have fits : arrAt w 8 ≤ 8 * len := h.width ▸ h.layout.2.2.1
   have bound := array_end_le (w := w) ha
@@ -76,7 +76,7 @@ theorem odd_ok (s : State) {base : BitVec 32} {len w a : Nat}
   refine wp_ldrb (a := off (State.addr base) (arrAt w a)) (by decide)
     (by rw [ptrU, BitVec.add_zero, ptrAddr]) read fun v byte => ?_
   refine wp_dp (op2_imm (by decide : encodable (1 : BitVec 32) = true)) fun t masked => WP.block_nil ?_
-  have rest : Rest [.r4, .r11] s t := (loaded.rest (by simp)).trans ((byte.rest (by simp)).trans (masked.rest (by simp)))
+  have rest : Rest [.r4, .r5] s t := (loaded.rest (by simp)).trans ((byte.rest (by simp)).trans (masked.rest (by simp)))
   have mem : t.mem = s.mem := masked.mem.trans (byte.mem.trans loaded.mem)
   refine ⟨h.of_mem mem rest ((rest.gpr .r0 (by simp)).trans h.ptr), ?_, mem, rest⟩
   rw [masked.gpr, dpVal, byte.gpr, loaded.mem]
@@ -107,7 +107,7 @@ theorem qRange_ok (s : State) {p : Inputs} {slots : List Nat}
     (modulus : numAt s.mem (State.addr p.base) p.w 0 = p.P) (odd : p.P % 2 = 1)
     (r2 : numAt s.mem (State.addr p.base) p.w 4 = 2 ^ (128 * p.w) % p.P) :
     WP isa VG.Impl.Ffdh.Arm.Domain.CheckDomain.qRange s fun t => Context p slots t ∧
-      ArithmeticReady p.base p.len p.w t ∧ t.gpr .r11 = qRangeFlag p ∧
+      ArithmeticReady p.base p.len p.w t ∧ t.gpr .r5 = qRangeFlag p ∧
       numAt t.mem (State.addr p.base) p.w 0 = p.P ∧
       numAt t.mem (State.addr p.base) p.w 4 = 2 ^ (128 * p.w) % p.P ∧
       Frame [⟨State.addr p.base, 8 * p.len⟩] s.mem t.mem ∧ VG.Proof.X25519.Arm.Rest roundClobbers s t := by

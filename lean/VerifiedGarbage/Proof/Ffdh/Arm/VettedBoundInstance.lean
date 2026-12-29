@@ -38,27 +38,27 @@ namespace VG.Proof.Ffdh.Arm.VettedCap
 open VG VG.Arm VG.Proof.Bignum.Arm
 
 theorem choose_ct :
-    RelCT isa (fun s t => s.gpr .r11 = t.gpr .r11)
+    RelCT isa (fun s t => s.gpr .r5 = t.gpr .r5)
       (VG.Impl.Ffdh.Arm.VettedCap.choose VG.Impl.Ffdh.Arm.VettedCap.choices) (fun _ _ => True) := by
-  apply RelCT.taint (A := taint) (Taint.ofRegs [.r11]) _ (by taint_decide)
+  apply RelCT.taint (A := taint) (Taint.ofRegs [.r5]) _ (by taint_decide)
   intro s t h
   exact Taint.agree_ofRegs (by simpa using h)
 
 theorem code_ct :
-    RelCT isa (fun s t => s.gpr .r11 = t.gpr .r11 ∧ s.sp = t.sp)
+    RelCT isa (fun s t => s.gpr .r5 = t.gpr .r5 ∧ s.sp = t.sp)
       VG.Impl.Ffdh.Arm.VettedCap.code (fun _ _ => True) := by
-  have load : RelCT isa (fun s t => s.gpr .r11 = t.gpr .r11 ∧ s.sp = t.sp)
+  have load : RelCT isa (fun s t => s.gpr .r5 = t.gpr .r5 ∧ s.sp = t.sp)
       (.block VG.Impl.Ffdh.Arm.VettedCap.load)
-      (fun s t => RegistersEqual [.r11] s t ∧ s.sp = t.sp) := by
-    apply registers_keep_ct [.r11]
+      (fun s t => RegistersEqual [.r5] s t ∧ s.sp = t.sp) := by
+    apply registers_keep_ct [.r5]
       ((RelCT.block_append ((loadStack_ct .r6 20).seq (loadStack_ct .r3 68))).mono (fun _ _ h => h.2) (fun _ _ _ => trivial))
       (fun _ _ h r hr => by simp only [List.mem_singleton] at hr; subst r; exact h.1)
       (fun _ _ h => h.2)
       (by intro r hr i hi; simp only [instrs, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hr hi; subst r; rcases hi with rfl | rfl <;> rfl)
       (by rfl)
   have choose := relCT_keep_sp (choose_ct.mono
-    (P' := fun (s t : State) => RegistersEqual [.r11] s t ∧ s.sp = t.sp)
-    (fun _ _ h => h.1 .r11 (by simp)) (fun _ _ h => h)) (fun _ _ h => h.2)
+    (P' := fun (s t : State) => RegistersEqual [.r5] s t ∧ s.sp = t.sp)
+    (fun _ _ h => h.1 .r5 (by simp)) (fun _ _ h => h)) (fun _ _ h => h.2)
   have stores : RelCT isa (fun s t => s.gpr .r12 = t.gpr .r12 ∧ s.sp = t.sp)
       (.block [.str .r6 .r12 20, .str .r3 .r12 68]) (fun _ _ => True) := by
     apply RelCT.taint (A := taint) (Taint.ofRegs [.r12]) _ (by taint_decide)
@@ -189,7 +189,7 @@ open VG.Proof.X25519.Arm (Rest)
 
 theorem test_ok (s : State) (c : Choice) :
     WP isa (.block (test c)) s fun t =>
-      (t.z = (s.gpr .r11 - c.bits.setWidth 32 == 0) ∧ t.mem = s.mem) ∧ Rest [.r12] s t := by
+      (t.z = (s.gpr .r5 - c.bits.setWidth 32 == 0) ∧ t.mem = s.mem) ∧ Rest [.r12] s t := by
   refine withRest_all [.r12] ?_ (by rfl) (by rfl)
   unfold test
   ffrun []
@@ -204,7 +204,7 @@ theorem selected_ok (s : State) (c : Choice) :
 
 theorem choose_ok (cs : List Choice) (s : State) :
     WP isa (choose cs) s fun t =>
-      (t.gpr .r6, t.gpr .r3) = result cs (s.gpr .r11) (s.gpr .r6, s.gpr .r3) ∧
+      (t.gpr .r6, t.gpr .r3) = result cs (s.gpr .r5) (s.gpr .r6, s.gpr .r3) ∧
       t.mem = s.mem ∧ Rest [.r3, .r6, .r12] s t := by
   induction cs generalizing s with
   | nil =>
@@ -213,10 +213,10 @@ theorem choose_ok (cs : List Choice) (s : State) :
     rw [choose, WP.seq_iff]
     refine WP.mono (test_ok s c) ?_
     rintro u ⟨⟨flag, memU⟩, restU⟩
-    have kept11 := restU.gpr .r11 (by simp)
+    have kept11 := restU.gpr .r5 (by simp)
     have kept6 := restU.gpr .r6 (by simp)
     have kept3 := restU.gpr .r3 (by simp)
-    cases eqn : (s.gpr .r11 - c.bits.setWidth 32 == 0) with
+    cases eqn : (s.gpr .r5 - c.bits.setWidth 32 == 0) with
     | true =>
       refine WP.ite true (by change some u.z = some true; rw [flag, eqn]) ?_ (by simp)
       intro _
@@ -254,10 +254,10 @@ theorem code_ok (s : State) {p : Inputs} {slots : List Nat} (h : Context p slots
     (common : sampleSlots slots) :
     WP isa code s fun t => Context p slots t ∧
       t.mem.readW (off (State.addr t.sp) 20) 32 =
-        (result choices (s.gpr .r11) (s.mem.readW (off (State.addr s.sp) 20) 32,
+        (result choices (s.gpr .r5) (s.mem.readW (off (State.addr s.sp) 20) 32,
           s.mem.readW (off (State.addr s.sp) 68) 32)).1 ∧
       t.mem.readW (off (State.addr t.sp) 68) 32 =
-        (result choices (s.gpr .r11) (s.mem.readW (off (State.addr s.sp) 20) 32,
+        (result choices (s.gpr .r5) (s.mem.readW (off (State.addr s.sp) 20) 32,
           s.mem.readW (off (State.addr s.sp) 68) 32)).2 ∧
       Frame [⟨off (State.addr s.sp) 20, 4⟩, ⟨off (State.addr s.sp) 68, 4⟩] s.mem t.mem ∧
       Rest roundClobbers s t := by
@@ -271,7 +271,7 @@ theorem code_ok (s : State) {p : Inputs} {slots : List Nat} (h : Context p slots
   have contextV := contextU.of_mem memV restV ((restV.gpr .r0 (by simp)).trans contextU.ptr)
   refine WP.mono (save_ok v contextV common) ?_
   rintro t ⟨context, countT, maskT, frameT, restT⟩
-  rw [restU.gpr .r11 (by simp), width, mask] at value
+  rw [restU.gpr .r5 (by simp), width, mask] at value
   have first := congrArg Prod.fst value
   have second := congrArg Prod.snd value
   have frame : Frame [⟨off (State.addr s.sp) 20, 4⟩, ⟨off (State.addr s.sp) 68, 4⟩] s.mem t.mem := by
@@ -299,7 +299,7 @@ open VG.Proof.X25519.Arm (Rest)
 structure RecognitionLaw (env : SampleEnvironment) (cap : Inputs → Nat) (code : Prog isa) : Prop where
   correct : ∀ (s : State) {p : Inputs} {slots : List Nat}, Context p slots s → env.holds p s →
     (2 ^ (64 * (p.w - 1)) ≤ p.P) → 24 ∈ slots → 28 ∈ slots → 32 ∈ slots →
-    WP isa code s fun t => Context p slots t ∧ t.gpr .r11 = BitVec.ofNat 32 (cap p) ∧
+    WP isa code s fun t => Context p slots t ∧ t.gpr .r5 = BitVec.ofNat 32 (cap p) ∧
       t.mem = s.mem ∧ Rest roundClobbers s t
   ct : ∀ {p : Inputs} {slots : List Nat}, (2 ^ (64 * (p.w - 1)) ≤ p.P) → 24 ∈ slots → 28 ∈ slots → 32 ∈ slots →
     RelCT isa (fun s t => (Context p slots s ∧ env.holds p s) ∧ (Context p slots t ∧ env.holds p t) ∧
@@ -331,7 +331,7 @@ theorem standard_ok (s : State) {p : Inputs} {slots : List Nat}
 theorem apply_ok {cap : Inputs → Nat} {layout : (p : Inputs) → ScalarLayout p}
     (law : LayoutLaw cap layout) (s : State) {p : Inputs} {slots : List Nat}
     (h : Context p slots s) (normalized : 2 ^ (64 * (p.w - 1)) ≤ p.P) (odd : p.P % 2 = 1)
-    (capReg : s.gpr .r11 = BitVec.ofNat 32 (cap p))
+    (capReg : s.gpr .r5 = BitVec.ofNat 32 (cap p))
     (stable : stableSlots slots = true) (common : sampleSlots slots)
     (h24 : 24 ∈ slots) (h28 : 28 ∈ slots) (h32 : 32 ∈ slots) (h60 : 60 ∈ slots) :
     WP isa (.seq VG.Impl.Ffdh.Arm.Domain.testFlag (.ite .ne VG.Impl.Ffdh.Arm.VettedCap.code
@@ -344,7 +344,7 @@ theorem apply_ok {cap : Inputs → Nat} {layout : (p : Inputs) → ScalarLayout 
   refine WP.mono (testFlag_ok s) ?_
   rintro u ⟨⟨flag, mem⟩, rest⟩
   have ctx := h.of_mem mem rest ((rest.gpr .r0 (by simp)).trans h.ptr)
-  have capU : u.gpr .r11 = BitVec.ofNat 32 (cap p) := (rest.gpr .r11 (by simp)).trans capReg
+  have capU : u.gpr .r5 = BitVec.ofNat 32 (cap p) := (rest.gpr .r5 (by simp)).trans capReg
   have finish {c : Prog isa} (run : WP isa c u fun t => Context p slots t ∧
       t.mem.readW (off (State.addr t.sp) 20) 32 = BitVec.ofNat 32 (layout p).width ∧
       t.mem.readW (off (State.addr t.sp) 68) 32 = (layout p).mask ∧
@@ -381,21 +381,21 @@ theorem apply_ok {cap : Inputs → Nat} {layout : (p : Inputs) → ScalarLayout 
 
 private structure Flagged (p : Inputs) (slots : List Nat) (bits : BitVec 32) (s : State) : Prop where
   context : Context p slots s
-  capReg : s.gpr .r11 = bits
+  capReg : s.gpr .r5 = bits
   flag : s.z = (bits == 0)
 
 theorem apply_ct {p : Inputs} {slots : List Nat} (bits : BitVec 32)
     (h24 : 24 ∈ slots) (h28 : 28 ∈ slots) (h32 : 32 ∈ slots) (h60 : 60 ∈ slots) :
-    RelCT isa (fun s t => (Context p slots s ∧ s.gpr .r11 = bits) ∧
-      (Context p slots t ∧ t.gpr .r11 = bits) ∧ s.sp = t.sp)
+    RelCT isa (fun s t => (Context p slots s ∧ s.gpr .r5 = bits) ∧
+      (Context p slots t ∧ t.gpr .r5 = bits) ∧ s.sp = t.sp)
       (.seq VG.Impl.Ffdh.Arm.Domain.testFlag (.ite .ne VG.Impl.Ffdh.Arm.VettedCap.code
         VG.Impl.Ffdh.Arm.Domain.GenerateKey.bound)) (fun _ _ => True) := by
-  have wp (s : State) (h : Context p slots s ∧ s.gpr .r11 = bits) :
+  have wp (s : State) (h : Context p slots s ∧ s.gpr .r5 = bits) :
       WP isa VG.Impl.Ffdh.Arm.Domain.testFlag s (Flagged p slots bits) := by
     refine WP.mono (testFlag_ok s) ?_
     rintro t ⟨⟨flag, mem⟩, rest⟩
     exact ⟨h.1.of_mem mem rest ((rest.gpr .r0 (by simp)).trans h.1.ptr),
-      (rest.gpr .r11 (by simp)).trans h.2, by rw [flag, h.2]⟩
+      (rest.gpr .r5 (by simp)).trans h.2, by rw [flag, h.2]⟩
   have branches : RelCT isa (fun s t => Flagged p slots bits s ∧ Flagged p slots bits t ∧ s.sp = t.sp)
       (.ite .ne VG.Impl.Ffdh.Arm.VettedCap.code VG.Impl.Ffdh.Arm.Domain.GenerateKey.bound)
       (fun _ _ => True) := by
@@ -483,7 +483,7 @@ theorem vettedGroups_ok (s : State) {p : Inputs} {slots : List Nat} (h : Context
       VG.Impl.Ffdh.Arm.VettedGroups.groups s)
     (normalized : 2 ^ (64 * (p.w - 1)) ≤ p.P) :
     WP isa VG.Impl.Ffdh.Arm.VettedGroups.code s fun t => Context p slots t ∧
-      t.gpr .r11 = BitVec.ofNat 32
+      t.gpr .r5 = BitVec.ofNat 32
         ((Spec.Ffdh.vettedExponentBits (Spec.Ffdh.domainOf p.k p.dom)).getD 0) ∧
       t.mem = s.mem ∧ Rest VG.Proof.Bignum.Arm.roundClobbers s t := by
   refine WP.mono (VettedGroups.code_ok s h h24 h28 h32 table) ?_
@@ -514,7 +514,7 @@ theorem recognize_ok (s : State) {p : Inputs} {slots : List Nat}
     (normalized : 2 ^ (64 * (p.w - 1)) ≤ p.P)
     (h24 : 24 ∈ slots) (h28 : 28 ∈ slots) (h32 : 32 ∈ slots) :
     WP isa VG.Impl.Ffdh.Arm.VettedGroups.code s fun t => Context p slots t ∧
-      t.gpr .r11 = BitVec.ofNat 32 (cap p) ∧ t.mem = s.mem ∧ Rest roundClobbers s t :=
+      t.gpr .r5 = BitVec.ofNat 32 (cap p) ∧ t.mem = s.mem ∧ Rest roundClobbers s t :=
   vettedGroups_ok s h h24 h28 h32 environment.1 normalized
 
 theorem layoutLaw : VettedCap.LayoutLaw cap ScalarLayout.vetted := by

@@ -121,8 +121,8 @@ def aQ : Nat := 6
 
 /-! ## Small operations -/
 
-/-- The slot `d` := `r11` (a borrow). -/
-def brw (d : Nat) : List Instr := [.str .r11 .r8 d]
+/-- The slot `d` := `r5` (a borrow). -/
+def brw (d : Nat) : List Instr := [.str .r5 .r8 d]
 
 /-- The slot `d` := the slot `a` negated (a bit). -/
 def notS (d a : Nat) : List Instr := [.ldr .r1 .r8 a, .dp .eor .r1 .r1 (.imm 1), .str .r1 .r8 d]
@@ -138,10 +138,10 @@ def toW : List Instr := [.mov .r9 (.shifted .r9 .lsl 1), .dp .add .r9 .r9 (.imm 
 /-- From the wide arrays to the narrow ones: `r9 := (r9 - 2) / 2`. -/
 def toN : List Instr := [.dp .sub .r9 .r9 (.imm 2), .mov .r9 (.shifted .r9 .lsr 1)] ++ stride
 
-/-- `r11 := 0`. -/
-def clr11 : List Instr := [.mov .r11 (.imm 0)]
+/-- `r5 := 0`. -/
+def clr5 : List Instr := [.mov .r5 (.imm 0)]
 
-/-- `[j] := 2 [j] + r11` modulo `2^(32 lr)` over its low `lr` words, the bit shifted out in `r11`. -/
+/-- `[j] := 2 [j] + r5` modulo `2^(32 lr)` over its low `lr` words, the bit shifted out in `r5`. -/
 def shlN (j : Nat) : Prog isa := .seq (.block (ptr .r0 j)) shiftLeft
 
 /-- `shlN` over the width. -/
@@ -158,7 +158,7 @@ def cntNext : List Instr := [.ldr .r1 .r8 sK, .subs .r1 .r1 (.imm 1), .str .r1 .
 /-- `shiftUp`'s copy from `4 s` in `r1` and `[o]`'s address in `r0`, over the `lr` low words. -/
 def shiftUpBN (a : Nat) : Prog isa :=
   .seq (.block ([.dp .add .r0 .r0 (.reg .r1)] ++ ptr .r10 a ++ [.mov .r12 (.reg .r10),
-    .dp .sub .lr .lr (.shifted .r1 .lsr 2), .mov .r11 (.imm 0)])) copyWords
+    .dp .sub .lr .lr (.shifted .r1 .lsr 2), .mov .r5 (.imm 0)])) copyWords
 
 /-- `shiftUpBN` over the width. -/
 def shiftUpB (a : Nat) : Prog isa := .seq (.block [.mov .lr (.reg .r9)]) (shiftUpBN a)
@@ -170,7 +170,7 @@ def shiftUpBy (d o a : Nat) : Prog isa := seqs [copy o wZ, .block (ptr .r0 o ++ 
 /-- `shiftDown`'s copy from `4 s` in `r1` and `[a]`'s address in `r10`. -/
 def shiftDownB (o : Nat) : Prog isa :=
   .seq (.block ([.dp .add .r10 .r10 (.reg .r1), .mov .r12 (.reg .r10)] ++ ptr .r0 o ++ [.mov .lr (.reg .r9),
-    .dp .sub .lr .lr (.shifted .r1 .lsr 2), .mov .r11 (.imm 0)])) copyWords
+    .dp .sub .lr .lr (.shifted .r1 .lsr 2), .mov .r5 (.imm 0)])) copyWords
 
 /-- `[o] := ⌊[a] / 2^(32 s)⌋` for `4 s` at `d`, `z` the context's zero array. A block ends after the
 load of `4 s`. -/
@@ -184,10 +184,10 @@ def deMinus : Prog isa := seqs [sub3 wZ VG.Impl.Rsa.Arm.Recover.wM VG.Impl.Rsa.A
   sub3 wX VG.Impl.Rsa.Arm.Recover.wM wOne, .block (brw sB0),
   sub3 wT1 wX wOne, .block (brw sB1 ++ norS sOkDE sB0 sB1)]
 
-/-- `body` as the function `nm`, which keeps its return address in `r5` (which `body` does not write):
+/-- `body` as the function `nm`, which keeps its return address in `r6` (which `body` does not write):
 code that both variants call, which no `umaal` changes. -/
-def viaR5 (nm : String) (body : Prog isa) : Prog isa :=
-  .call nm (.seq (.block [.mov .r5 (.reg .lr)]) (.seq body (.block [.mov .lr (.reg .r5)])))
+def viaR6 (nm : String) (body : Prog isa) : Prog isa :=
+  .call nm (.seq (.block [.mov .r6 (.reg .lr)]) (.seq body (.block [.mov .lr (.reg .r6)])))
 
 /-! ## The halvings -/
 
@@ -228,18 +228,18 @@ def ctz (j d : Nat) : Prog isa := seqs [
   .block (ptr .r0 j ++ [.mov .lr (.reg .r9), .mov .r4 (.imm 0), .mov .r5 (.imm 0)]),
   .loop ctzWord .ne, .block [.str .r4 .r8 d]]
 
-/-- `r11 := 0` and the slot `sK` cleared, as the shifts by `k` bits leave it. -/
-def clrK : List Instr := [.mov .r11 (.imm 0), .str .r11 .r8 sK]
+/-- `r5 := 0` and the slot `sK` cleared, as the shifts by `k` bits leave it. -/
+def clrK : List Instr := [.mov .r5 (.imm 0), .str .r5 .r8 sK]
 
-/-- `[j] := ⌊([j] + r11 · 2^(32 w)) / 2^k⌋`, narrow: `r11` stored as word `w`, then one shift by `k`. -/
+/-- `[j] := ⌊([j] + r5 · 2^(32 w)) / 2^k⌋`, narrow: `r5` stored as word `w`, then one shift by `k`. -/
 def halfKN (j k : Nat) : Prog isa :=
-  .seq (.block (ptr .r0 j ++ [.dp .add .r1 .r0 (.shifted .r9 .lsl 2), .str .r11 .r1 0, .mov .lr (.reg .r9)]))
+  .seq (.block (ptr .r0 j ++ [.dp .add .r1 .r0 (.shifted .r9 .lsl 2), .str .r5 .r1 0, .mov .lr (.reg .r9)]))
     (shiftRightK k)
 
 /-- `[j] := ⌊[j] / 2^k⌋`, narrow, `0 < k < 32`. -/
 def halfK (j k : Nat) : Prog isa := .seq (.block clrK) (halfKN j k)
 
-/-- `[j] := 2^k [j] + r11` modulo `2^(32 W)`, wide, the bits shifted out in `r11`. -/
+/-- `[j] := 2^k [j] + r5` modulo `2^(32 W)`, wide, the bits shifted out in `r5`. -/
 def shlKN (j k : Nat) : Prog isa := .seq (.block (.mov .lr (.reg .r9) :: ptr .r0 j)) (shiftLeftK k)
 
 /-- `[j] := [j] 2^k` modulo `2^(32 W)`, wide, `0 < k < 32`. -/
@@ -279,7 +279,7 @@ def kMin : List Instr :=
    .ldr .r1 .r8 sTu, .mov .r1 (.shifted .r1 .lsr 5), .str .r1 .r8 sTk, .mov .r1 (.imm 4), .str .r1 .r8 sWs]
 
 /-- The halvings' stages, after `k`. -/
-def twosStages : Prog isa := viaR5 "vg_rsa_recover_det_twos"
+def twosStages : Prog isa := viaR6 "vg_rsa_recover_det_twos"
   (seqs [bitStage 0, bitStage 1, bitStage 2, bitStage 3, bitStage 4, .loop wordStage .ne])
 
 def twos : Prog isa := seqs [twosInit, ctz aU sTu, ctz aX2 sKx, .block kMin, twosStages]
@@ -303,7 +303,7 @@ number of rows into `r1`. -/
 def pRowBG (x Y : Nat) (cnt : List Instr) : Prog isa :=
   .seq (.block ([.dp .add .r0 .r0 (.reg .r2)] ++ ptr .r12 x ++
       [.mov .r3 (.shifted .r2 .lsr 2), .dp .sub .lr .r9 (.reg .r3)] ++ ptr .r1 Y ++
-      [.dp .add .r1 .r1 (.reg .r2), .ldr .r1 .r1 0, .mov .r11 (.imm 0)]))
+      [.dp .add .r1 .r1 (.reg .r2), .ldr .r1 .r1 0, .mov .r5 (.imm 0)]))
     (.seq row (.block (VG.Impl.Rsa.Arm.Recover.ctxW ++ [.ldr .r0 .r8 sK, .dp .add .r0 .r0 (.imm 4), .str .r0 .r8 sK] ++
       cnt ++ [.cmp .r0 (.reg .r1)])))
 
@@ -432,7 +432,7 @@ def divBEnd : Prog isa := seqs [.block toW, eqS sExact 7 wZ 18, .block toN, copy
 
 /-- Up to the division, which both variants call: `m + 1` and `n - r` widened into `5` and `6` and
 shifted by `s'` words. -/
-def divBFront : Prog isa := viaR5 "vg_rsa_recover_det_divb"
+def divBFront : Prog isa := viaR6 "vg_rsa_recover_det_divb"
   (seqs [divBPre, wlen, widenB, .loop (wStage 5 6 18 3) .ne])
 
 /-- The division with the quotient, and whether the remainder is zero; `b - 1` the quotient's low half. -/
@@ -447,7 +447,7 @@ def squarePre : Prog isa := seqs [sub3 aT1 aZN aOneN, sub3 aB aD aT1, copy aBy a
 def square : Prog isa := .seq squarePre (rowProd wA wB 2)
 
 /-- `4 n`, `b² - 4 n` in `wR`, and whether `b² > 4 n`. -/
-def minus4n : Prog isa := seqs [.block (toW ++ clr11), shl wN, .block clr11, shl wN,
+def minus4n : Prog isa := seqs [.block (toW ++ clr5), shl wN, .block clr5, shl wN,
   sub3 wR wA wN, .block (brw sC1), sub3 wT1 wR wOne, .block (brw sC2 ++ norS sOk4 sC1 sC2 ++ toN)]
 
 /-! ## The square root
@@ -513,7 +513,7 @@ def normWordStage : Prog isa := seqs [.block (bitTo sTk 0), selStage (shiftUpBy 
   .block stageNext]
 
 /-- `normX`'s bit and word stages, which both variants call. -/
-def normStages : Prog isa := viaR5 "vg_rsa_recover_det_norm" (seqs [
+def normStages : Prog isa := viaR6 "vg_rsa_recover_det_norm" (seqs [
   normBitStage 1, normBitStage 2, normBitStage 3, normBitStage 4,
   .block [.ldr .r1 .r8 sLz, .mov .r1 (.shifted .r1 .lsr 5), .str .r1 .r8 sTk, .mov .r1 (.imm 4),
     .str .r1 .r8 sWs],
@@ -533,11 +533,10 @@ def isqBit : List Instr :=
    .mov .r5 (.shifted .r5 .lsl 2), .dp .orr .r5 .r5 (.shifted .r1 .lsr 30),
    .mov .r1 (.shifted .r1 .lsl 2), .dp .orr .r1 .r1 (.shifted .r2 .lsr 30), .mov .r2 (.shifted .r2 .lsl 2),
    .mov .r0 (.shifted .r3 .lsr 30), .mov .r6 (.shifted .r3 .lsl 2), .dp .orr .r6 .r6 (.imm 1),
-   .subs .r10 .r5 (.reg .r6), .mov .r11 (.imm 0), .adc .r11 .r11 (.imm 0),
-   .dp .add .r12 .r4 (.reg .r11), .dp .sub .r12 .r12 (.reg .r0), .dp .sub .r12 .r12 (.imm 1),
-   .mov .r0 (.shifted .r12 .lsr 31), .dp .sub .r11 .r0 (.imm 1),
-   .dp .eor .r6 .r5 (.reg .r10), .dp .and .r6 .r6 (.reg .r11), .dp .eor .r5 .r5 (.reg .r6),
-   .dp .eor .r6 .r4 (.reg .r12), .dp .and .r6 .r6 (.reg .r11), .dp .eor .r4 .r4 (.reg .r6),
+   .mvn .r0 (.reg .r0), .subs .r10 .r5 (.reg .r6), .adc .r12 .r4 (.reg .r0),
+   .mov .r0 (.shifted .r12 .lsr 31), .dp .sub .r6 .r0 (.imm 1),
+   .dp .eor .r10 .r10 (.reg .r5), .dp .and .r10 .r10 (.reg .r6), .dp .eor .r5 .r5 (.reg .r10),
+   .dp .eor .r12 .r12 (.reg .r4), .dp .and .r12 .r12 (.reg .r6), .dp .eor .r4 .r4 (.reg .r12),
    .dp .add .r3 .r3 (.reg .r3), .dp .add .r3 .r3 (.imm 1), .dp .sub .r3 .r3 (.reg .r0),
    .subs .lr .lr (.imm 1)]
 
@@ -581,19 +580,19 @@ def dPtrs (d : Nat) : List Instr :=
 /-- `T = R - q̂ D'`: `R`'s low `j + 2` words plus `q̂ C' + q̂` by a row (`C' = β^(j + 2) - 1 - D'`), and
 `R`'s top word less `q̂` plus the carry. A block ends after each load of an offset. -/
 def mulSubD : Prog isa := seqs [.block [.ldr .r3 .r8 sCm], .block setQ, .block (dPtrs wE),
-  .block [.ldr .r1 .r8 VG.Impl.Rsa.Arm.KeyDiv.sQ, .mov .r11 (.reg .r1)],
+  .block [.ldr .r1 .r8 VG.Impl.Rsa.Arm.KeyDiv.sQ, .mov .r5 (.reg .r1)],
   row,
-  .block ([.ldr .r2 .r0 0, .dp .add .r2 .r2 (.reg .r11), .dp .sub .r2 .r2 (.reg .r1), .str .r2 .r0 0] ++
+  .block ([.ldr .r2 .r0 0, .dp .add .r2 .r2 (.reg .r5), .dp .sub .r2 .r2 (.reg .r1), .str .r2 .r0 0] ++
     VG.Impl.Rsa.Arm.Recover.ctxW)]
 
-/-- The sign `x` of `T` (its top word's top bit), its mask `-x` into `r1`, and `x (q̂ - 1)` into `r11`. -/
+/-- The sign `x` of `T` (its top word's top bit), its mask `-x` into `r1`, and `x (q̂ - 1)` into `r5`. -/
 def corrPre : List Instr := [.dp .add .r2 .r0 (.shifted .lr .lsl 2), .ldr .r2 .r2 0,
-  .mov .r1 (.shifted .r2 .lsr 31), .ldr .r2 .r8 VG.Impl.Rsa.Arm.KeyDiv.sQ, .dp .sub .r11 .r2 (.imm 1),
-  .mov .r3 (.imm 0), .dp .sub .r3 .r3 (.reg .r1), .dp .and .r11 .r11 (.reg .r3), .mov .r1 (.reg .r3)]
+  .mov .r1 (.shifted .r2 .lsr 31), .ldr .r2 .r8 VG.Impl.Rsa.Arm.KeyDiv.sQ, .dp .sub .r5 .r2 (.imm 1),
+  .mov .r3 (.imm 0), .dp .sub .r3 .r3 (.reg .r1), .dp .and .r5 .r5 (.reg .r3), .mov .r1 (.reg .r3)]
 
 /-- The carry into `T`'s top word, the context back, `q̂ := q̂ - x` (`q̂` plus the mask, in `r2`), and `m`'s
 offset into `r4`. -/
-def corrPost : List Instr := [.ldr .r2 .r0 0, .dp .add .r2 .r2 (.reg .r11), .str .r2 .r0 0] ++
+def corrPost : List Instr := [.ldr .r2 .r0 0, .dp .add .r2 .r2 (.reg .r5), .str .r2 .r0 0] ++
   VG.Impl.Rsa.Arm.Recover.ctxW ++ [.ldr .r2 .r8 VG.Impl.Rsa.Arm.KeyDiv.sQ, .dp .add .r2 .r2 (.reg .r1),
     .str .r2 .r8 VG.Impl.Rsa.Arm.KeyDiv.sQ, .ldr .r4 .r8 sCm]
 
@@ -636,7 +635,7 @@ def estOff : List Instr := [.dp .add .r10 .r10 (.reg .r1), .ldr .r1 .r8 sMo]
 def estBody : List Instr := [.dp .add .r10 .r10 (.reg .r1), .dp .sub .r10 .r10 (.imm 4), .ldr .r0 .r10 0,
   .ldr .r1 .r10 4, .ldr .r2 .r10 8, .ldr .r3 .r10 12,
   .mov .r0 (.shifted .r0 .lsr 1), .dp .orr .r0 .r0 (.shifted .r1 .lsl 31), .str .r0 .r8 VG.Impl.Rsa.Arm.KeyDiv.sU0,
-  .mov .r11 (.shifted .r1 .lsr 1), .dp .orr .r11 .r11 (.shifted .r2 .lsl 31),
+  .mov .r5 (.shifted .r1 .lsr 1), .dp .orr .r5 .r5 (.shifted .r2 .lsl 31),
   .mov .r2 (.shifted .r2 .lsr 1), .dp .orr .r2 .r2 (.shifted .r3 .lsl 31),
   .str .r2 .r8 VG.Impl.Rsa.Arm.KeyDiv.sU2, .mov .r12 (.reg .r8)] ++ VG.Impl.Rsa.Arm.KeyDiv.quot ++
   VG.Impl.Rsa.Arm.KeyDiv.refine3 ++ [.mov .r8 (.reg .r12)] ++ VG.Impl.Rsa.Arm.Recover.ctxW
@@ -646,7 +645,7 @@ def sqDigit : Prog isa := seqs [.block estPtr, .block estOff, .block estBody, mu
   .block [.ldr .r1 .r8 sCm], .block finishQ, .block finishD1, .block digNext, .block cntNext]
 
 /-- The root `s = D / 2` into `[wS]`. -/
-def sqEnd : Prog isa := seqs [copy wS wD, .block clr11, half wS]
+def sqEnd : Prog isa := seqs [copy wS wD, .block clr5, half wS]
 
 /-! ### The root's stages, over its `W / 2` words -/
 
@@ -659,10 +658,10 @@ def copyH (o a : Nat) : Prog isa := .seq (.block [lrH]) (copyN o a)
 /-- `[o] := [b]` if the slot `sl` holds 1, else `[a]`, over the root's words. -/
 def selH (o a b sl : Nat) : Prog isa := .seq (.block [lrH]) (selN o a b sl)
 
-/-- `[j] := ⌊([j] + r11 · 2^(32 W / 2)) / 2^k⌋` over the root's words: `r11` stored as word `W / 2`, then
+/-- `[j] := ⌊([j] + r5 · 2^(32 W / 2)) / 2^k⌋` over the root's words: `r5` stored as word `W / 2`, then
 one shift by `k`. -/
 def halfKHN (j k : Nat) : Prog isa :=
-  .seq (.block (ptr .r0 j ++ [lrH, .dp .add .r1 .r0 (.shifted .lr .lsl 2), .str .r11 .r1 0])) (shiftRightK k)
+  .seq (.block (ptr .r0 j ++ [lrH, .dp .add .r1 .r0 (.shifted .lr .lsl 2), .str .r5 .r1 0])) (shiftRightK k)
 
 /-- `[j] := ⌊[j] / 2^k⌋` over the root's words, `0 < k < 32`. -/
 def halfKH (j k : Nat) : Prog isa := .seq (.block clrK) (halfKHN j k)
@@ -670,7 +669,7 @@ def halfKH (j k : Nat) : Prog isa := .seq (.block clrK) (halfKHN j k)
 /-- `shiftDownB` over the root's words. -/
 def shiftDownBH (o : Nat) : Prog isa :=
   .seq (.block ([.dp .add .r10 .r10 (.reg .r1), .mov .r12 (.reg .r10)] ++ ptr .r0 o ++ [lrH,
-    .dp .sub .lr .lr (.shifted .r1 .lsr 2), .mov .r11 (.imm 0)])) copyWords
+    .dp .sub .lr .lr (.shifted .r1 .lsr 2), .mov .r5 (.imm 0)])) copyWords
 
 /-- `[o] := ⌊[a] / 2^(32 s)⌋` over the root's words, for `4 s` at `d`. A block ends after the load of
 `4 s`. -/
@@ -713,7 +712,7 @@ def sqInit : List Instr := [.mov .r1 (.shifted .r9 .lsl 2), .dp .sub .r1 .r1 (.i
   .mov .r1 (.shifted .r9 .lsl 1), .dp .sub .r1 .r1 (.imm 8), .str .r1 .r8 sCm]
 
 /-- `sqFinish`, which both variants call. -/
-def sqFinishC : Prog isa := viaR5 "vg_rsa_recover_det_root" sqFinish
+def sqFinishC : Prog isa := viaR6 "vg_rsa_recover_det_root" sqFinish
 
 /-- The square root of `[wR]` (wide), from the narrow context. -/
 
@@ -721,8 +720,8 @@ def sqrt : Prog isa := seqs [.block toW, normX, firstDigit, .block sqInit, .loop
 
 /-! ## The factors -/
 
-def factors : Prog isa := seqs [add aP aB aY aT1 aZN, .block clr11, half aP,
-  sub3 aQ aB aY, .block clr11, half aQ,
+def factors : Prog isa := seqs [add aP aB aY aT1 aZN, .block clr5, half aP,
+  sub3 aQ aB aY, .block clr5, half aQ,
   .block (andS sMask sOkDE sLt ++ andS sMask sMask sExact ++ andS sMask sMask sOk4 ++
     andS sMask sMask sOk5)]
 

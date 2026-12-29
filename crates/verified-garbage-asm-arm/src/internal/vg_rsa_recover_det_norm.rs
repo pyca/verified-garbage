@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_recover_det_norm() {
     core::arch::naked_asm!(
-        r"mov r5, lr
+        r"mov r6, lr
 ldr r1, [r8, #92]
 lsr r1, r1, #1
 and r1, r1, #1
@@ -26,9 +26,9 @@ mov r12, #19
 mla r12, r12, r7, r8
 add r12, r12, #160
 mov lr, r9
-mov r11, #0
+mov r5, #0
 mov r4, #0
-sub r4, r4, r11
+sub r4, r4, r5
 20:
 ldr r1, [r10, #0]
 str r1, [r0, #0]
@@ -37,16 +37,16 @@ add r0, r0, #4
 add r12, r12, #4
 subs lr, lr, #1
 bne 20b
-mov r11, #0
-str r11, [r8, #80]
+mov r5, #0
+str r5, [r8, #80]
 mov lr, r9
 mov r0, #11
 mla r0, r0, r7, r8
 add r0, r0, #160
 21:
 ldr r4, [r0, #0]
-add r3, r11, r4, lsl #2
-lsr r11, r4, #30
+add r3, r5, r4, lsl #2
+lsr r5, r4, #30
 str r3, [r0, #0]
 add r0, r0, #4
 subs lr, lr, #1
@@ -61,9 +61,9 @@ mov r12, #11
 mla r12, r12, r7, r8
 add r12, r12, #160
 mov lr, r9
-ldr r11, [r8, #148]
+ldr r5, [r8, #148]
 mov r4, #0
-sub r4, r4, r11
+sub r4, r4, r5
 22:
 ldr r1, [r10, #0]
 ldr r2, [r12, #0]
@@ -86,9 +86,9 @@ mov r12, #10
 mla r12, r12, r7, r8
 add r12, r12, #160
 mov lr, r9
-mov r11, #0
+mov r5, #0
 mov r4, #0
-sub r4, r4, r11
+sub r4, r4, r5
 23:
 ldr r1, [r10, #0]
 str r1, [r0, #0]
@@ -111,9 +111,9 @@ mov r12, #19
 mla r12, r12, r7, r8
 add r12, r12, #160
 mov lr, r9
-mov r11, #0
+mov r5, #0
 mov r4, #0
-sub r4, r4, r11
+sub r4, r4, r5
 24:
 ldr r1, [r10, #0]
 str r1, [r0, #0]
@@ -122,16 +122,16 @@ add r0, r0, #4
 add r12, r12, #4
 subs lr, lr, #1
 bne 24b
-mov r11, #0
-str r11, [r8, #80]
+mov r5, #0
+str r5, [r8, #80]
 mov lr, r9
 mov r0, #11
 mla r0, r0, r7, r8
 add r0, r0, #160
 25:
 ldr r4, [r0, #0]
-add r3, r11, r4, lsl #4
-lsr r11, r4, #28
+add r3, r5, r4, lsl #4
+lsr r5, r4, #28
 str r3, [r0, #0]
 add r0, r0, #4
 subs lr, lr, #1
@@ -146,9 +146,9 @@ mov r12, #11
 mla r12, r12, r7, r8
 add r12, r12, #160
 mov lr, r9
-ldr r11, [r8, #148]
+ldr r5, [r8, #148]
 mov r4, #0
-sub r4, r4, r11
+sub r4, r4, r5
 26:
 ldr r1, [r10, #0]
 ldr r2, [r12, #0]
@@ -171,9 +171,9 @@ mov r12, #10
 mla r12, r12, r7, r8
 add r12, r12, #160
 mov lr, r9
-mov r11, #0
+mov r5, #0
 mov r4, #0
-sub r4, r4, r11
+sub r4, r4, r5
 27:
 ldr r1, [r10, #0]
 str r1, [r0, #0]
@@ -196,9 +196,9 @@ mov r12, #19
 mla r12, r12, r7, r8
 add r12, r12, #160
 mov lr, r9
-mov r11, #0
+mov r5, #0
 mov r4, #0
-sub r4, r4, r11
+sub r4, r4, r5
 28:
 ldr r1, [r10, #0]
 str r1, [r0, #0]
@@ -207,16 +207,16 @@ add r0, r0, #4
 add r12, r12, #4
 subs lr, lr, #1
 bne 28b
-mov r11, #0
-str r11, [r8, #80]
+mov r5, #0
+str r5, [r8, #80]
 mov lr, r9
 mov r0, #11
 mla r0, r0, r7, r8
 add r0, r0, #160
 29:
 ldr r4, [r0, #0]
-add r3, r11, r4, lsl #8
-lsr r11, r4, #24
+add r3, r5, r4, lsl #8
+lsr r5, r4, #24
 str r3, [r0, #0]
 add r0, r0, #4
 subs lr, lr, #1
@@ -231,9 +231,9 @@ mov r12, #11
 mla r12, r12, r7, r8
 add r12, r12, #160
 mov lr, r9
-ldr r11, [r8, #148]
+ldr r5, [r8, #148]
 mov r4, #0
-sub r4, r4, r11
+sub r4, r4, r5
 210:
 ldr r1, [r10, #0]
 ldr r2, [r12, #0]
@@ -256,9 +256,9 @@ mov r12, #10
 mla r12, r12, r7, r8
 add r12, r12, #160
 mov lr, r9
-mov r11, #0
+mov r5, #0
 mov r4, #0
-sub r4, r4, r11
+sub r4, r4, r5
 211:
 ldr r1, [r10, #0]
 str r1, [r0, #0]
@@ -281,9 +281,9 @@ mov r12, #19
 mla r12, r12, r7, r8
 add r12, r12, #160
 mov lr, r9
-mov r11, #0
+mov r5, #0
 mov r4, #0
-sub r4, r4, r11
+sub r4, r4, r5
 212:
 ldr r1, [r10, #0]
 str r1, [r0, #0]
@@ -292,16 +292,16 @@ add r0, r0, #4
 add r12, r12, #4
 subs lr, lr, #1
 bne 212b
-mov r11, #0
-str r11, [r8, #80]
+mov r5, #0
+str r5, [r8, #80]
 mov lr, r9
 mov r0, #11
 mla r0, r0, r7, r8
 add r0, r0, #160
 213:
 ldr r4, [r0, #0]
-add r3, r11, r4, lsl #16
-lsr r11, r4, #16
+add r3, r5, r4, lsl #16
+lsr r5, r4, #16
 str r3, [r0, #0]
 add r0, r0, #4
 subs lr, lr, #1
@@ -316,9 +316,9 @@ mov r12, #11
 mla r12, r12, r7, r8
 add r12, r12, #160
 mov lr, r9
-ldr r11, [r8, #148]
+ldr r5, [r8, #148]
 mov r4, #0
-sub r4, r4, r11
+sub r4, r4, r5
 214:
 ldr r1, [r10, #0]
 ldr r2, [r12, #0]
@@ -341,9 +341,9 @@ mov r12, #10
 mla r12, r12, r7, r8
 add r12, r12, #160
 mov lr, r9
-mov r11, #0
+mov r5, #0
 mov r4, #0
-sub r4, r4, r11
+sub r4, r4, r5
 215:
 ldr r1, [r10, #0]
 str r1, [r0, #0]
@@ -371,9 +371,9 @@ mov r12, #14
 mla r12, r12, r7, r8
 add r12, r12, #160
 mov lr, r9
-mov r11, #0
+mov r5, #0
 mov r4, #0
-sub r4, r4, r11
+sub r4, r4, r5
 217:
 ldr r1, [r10, #0]
 str r1, [r0, #0]
@@ -393,9 +393,9 @@ mla r10, r10, r7, r8
 add r10, r10, #160
 mov r12, r10
 sub lr, lr, r1, lsr #2
-mov r11, #0
+mov r5, #0
 mov r4, #0
-sub r4, r4, r11
+sub r4, r4, r5
 218:
 ldr r1, [r10, #0]
 str r1, [r0, #0]
@@ -414,9 +414,9 @@ mov r12, #11
 mla r12, r12, r7, r8
 add r12, r12, #160
 mov lr, r9
-ldr r11, [r8, #148]
+ldr r5, [r8, #148]
 mov r4, #0
-sub r4, r4, r11
+sub r4, r4, r5
 219:
 ldr r1, [r10, #0]
 ldr r2, [r12, #0]
@@ -439,9 +439,9 @@ mov r12, #10
 mla r12, r12, r7, r8
 add r12, r12, #160
 mov lr, r9
-mov r11, #0
+mov r5, #0
 mov r4, #0
-sub r4, r4, r11
+sub r4, r4, r5
 220:
 ldr r1, [r10, #0]
 str r1, [r0, #0]
@@ -460,7 +460,7 @@ sub r1, r1, r9, lsl #2
 lsr r1, r1, #31
 cmp r1, #0
 bne 216b
-mov lr, r5
+mov lr, r6
 bx lr
 .p2align 6",
     )

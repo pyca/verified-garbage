@@ -388,7 +388,7 @@ theorem glue_ok {s0 s : State} {X₁ X₂ : Nat} (h : StM s0 X₁ X₂ s) :
   unfold stores
   rw [wp_seqs_cons (List.cons_ne_nil _ _)]
   refine wp_ldrSp d3.rA_mem (by rw [d3.sp]; exact pre.sp48) (i := 5) (by decide) fun t4 u4 => WP.block_nil ?_
-  obtain d4 := d3.of_rest (u4.rest (ws := [.r11]) (by simp)) u4.mem
+  obtain d4 := d3.of_rest (u4.rest (ws := [.r5]) (by simp)) u4.mem
   obtain h4 := h3.of_upd u4 (by decide) (by decide) (by decide)
   rw [wp_seqs_cons (List.cons_ne_nil _ _)]
   refine WP.mono (store_ok d4 h4 (j := aDR2) (by decide) (R := rDp s0) (.inl rfl) (dst := s0.gpr .r0)
@@ -399,7 +399,7 @@ theorem glue_ok {s0 s : State} {X₁ X₂ : Nat} (h : StM s0 X₁ X₂ s) :
   refine wp_mov (op2_reg _ _) fun t6 u6 => ?_
   obtain d6 := d5.of_rest (u6.rest (ws := [.r10]) (by simp)) u6.mem
   refine wp_ldrSp d6.rA_mem (by rw [d6.sp]; exact pre.sp48) (i := 7) (by decide) fun t7 u7 => WP.block_nil ?_
-  obtain d7 := d6.of_rest (u7.rest (ws := [.r11]) (by simp)) u7.mem
+  obtain d7 := d6.of_rest (u7.rest (ws := [.r5]) (by simp)) u7.mem
   obtain h7 := (h5.of_upd u6 (by decide) (by decide) (by decide)).of_upd u7 (by decide) (by decide) (by decide)
   obtain mb5 : slot t5.mem (cvB s0) sMask = slot t3.mem (cvB s0) sMask := by
     rw [slot_frame' pre f5 pre.dpS (by decide), u4.mem]
@@ -413,7 +413,7 @@ theorem glue_ok {s0 s : State} {X₁ X₂ : Nat} (h : StM s0 X₁ X₂ s) :
   refine wp_ldrSp d8.rA_mem (by rw [d8.sp]; exact pre.sp48) (i := 0) (by decide) fun t9 u9 => ?_
   obtain d9 := d8.of_rest (u9.rest (ws := [.r10]) (by simp)) u9.mem
   refine wp_ldrSp d9.rA_mem (by rw [d9.sp]; exact pre.sp48) (i := 5) (by decide) fun t10 u10 => WP.block_nil ?_
-  obtain d10 := d9.of_rest (u10.rest (ws := [.r11]) (by simp)) u10.mem
+  obtain d10 := d9.of_rest (u10.rest (ws := [.r5]) (by simp)) u10.mem
   obtain h10 := (h8.of_upd u9 (by decide) (by decide) (by decide)).of_upd u10 (by decide) (by decide) (by decide)
   obtain mb8 : slot t8.mem (cvB s0) sMask = slot t3.mem (cvB s0) sMask := by
     rw [slot_frame' pre f8 pre.dqS (by decide), u7.mem, u6.mem, mb5]
@@ -488,7 +488,7 @@ theorem StA.of_rest {s0 s t : State} (h : StA s0 s) {ws : List Reg} (r : Rest ws
   ⟨h.base.of_rest r m, h.ws.rest r h7 h8 h9, m ▸ h.count, m ▸ h.n, m ▸ h.p, m ▸ h.q, m ▸ h.d,
     fun j hj => m ▸ h.zeros j hj⟩
 
-/-- `shapeCv`: Z exactly for a balanced key; only `r0`–`r3`, `r11` and the flags change. -/
+/-- `shapeCv`: Z exactly for a balanced key; only `r0`–`r3`, `r10` and the flags change. -/
 theorem shapeCv_ok {s0 s : State} (h : StA s0 s) :
     WP isa (.block shapeCv) s fun t => StA s0 t ∧ t.z = decide (BalCv s0) := by
   have pre := h.base.pre
@@ -497,7 +497,7 @@ theorem shapeCv_ok {s0 s : State} (h : StA s0 s) :
   rw [h.base.sp.symm] at sp
   unfold shapeCv VG.Impl.Rsa.Arm.KeyDiv.shape
   refine wp_ldrSp h.base.rA_mem sp (i := 3) (by decide) fun s1 u1 => ?_
-  have b1 := h.base.of_rest (u1.rest (ws := [.r11]) (by simp)) u1.mem
+  have b1 := h.base.of_rest (u1.rest (ws := [.r10]) (by simp)) u1.mem
   refine wp_dp (op2_imm (by decide)) fun s2 u2 => ?_
   refine wp_mov (op2_lsr (by decide)) fun s3 u3 => ?_
   have b3 := b1.of_rest ((u2.rest (ws := [.r3]) (by simp)).trans (u3.rest (by simp))) (u3.mem.trans u2.mem)
@@ -511,7 +511,7 @@ theorem shapeCv_ok {s0 s : State} (h : StA s0 s) :
   refine wp_dp (op2_imm (by decide)) fun s10 u10 => ?_
   refine wp_dp (op2_reg _ _) fun s11 u11 => ?_
   refine wp_cmp (op2_imm (by decide)) fun t ut zt => WP.block_nil ?_
-  have R : Rest [.r0, .r1, .r2, .r3, .r11] s t :=
+  have R : Rest [.r0, .r1, .r2, .r3, .r10] s t :=
     (((((((((((u1.rest (by simp)).trans (u2.rest (by simp))).trans (u3.rest (by simp))).trans
       (u4.rest (by simp))).trans (u5.rest (by simp))).trans (u6.rest (by simp))).trans (u7.rest (by simp))).trans
       (u8.rest (by simp))).trans (u9.rest (by simp))).trans (u10.rest (by simp))).trans (u11.rest (by simp))).trans

@@ -308,8 +308,8 @@ open VG VG.Arm VG.Proof.Mont VG.Proof.Bignum.Arm VG.Proof.X25519.Arm
 open VG.Proof.Rsa.Arm.Keys (num opRegs)
 
 private theorem zeroCarry (s : State) :
-    WP isa (.block [.mov .r11 (.imm 0)]) s fun t =>
-      t.gpr .r11 = 0#32 ∧ t.mem = s.mem ∧ Rest [.r11] s t := by
+    WP isa (.block [.mov .r5 (.imm 0)]) s fun t =>
+      t.gpr .r5 = 0#32 ∧ t.mem = s.mem ∧ Rest [.r5] s t := by
   refine wp_mov (op2_imm (by decide)) fun t u => WP.block_nil ?_
   exact ⟨u.gpr, u.mem, u.rest (by simp)⟩
 

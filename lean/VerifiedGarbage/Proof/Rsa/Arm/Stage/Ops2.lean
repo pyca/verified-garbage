@@ -70,7 +70,7 @@ theorem KS.sub3_w {o a b : Nat} (h : KS P σ A live AW liveW V ls s) (hv : Ws s 
     (hlW : ∀ j ∈ liveW, o / 2 ≠ j) :
     WP isa (sub3 o a b) s fun t => ∃ X, KS P σ (upd A o X) (o :: live) AW liveW V ls t ∧
       Ws t P.B P.Z P.w nArr ∧ Rest opRegs s t ∧
-      X + A b = A a + 2 ^ (32 * P.w) * (t.gpr .r11).toNat ∧ (t.gpr .r11).toNat ≤ 1 :=
+      X + A b = A a + 2 ^ (32 * P.w) * (t.gpr .r5).toNat ∧ (t.gpr .r5).toNat ≤ 1 :=
   WP.mono (Keys.sub3_ok hv ho (h.live_lt a ha) (h.live_lt b hb) (by decide) hoa hob)
     fun t ⟨ht, k, e, b1, r⟩ => ⟨num t.mem P.B P.w o,
       h.write_w k ho (by simp) (h.r8_of r) r.sp r.rd r.wr rfl hlW (by simp), ht, r,
@@ -81,7 +81,7 @@ theorem KS.sub3_W {o a b : Nat} (h : KS P σ A live AW liveW V ls s) (hv : Ws s 
     (hl : ∀ j ∈ live, j / 2 ≠ o) :
     WP isa (sub3 o a b) s fun t => ∃ X, KS P σ A live (upd AW o X) (o :: liveW) V ls t ∧
       Ws t P.B P.Z P.W 22 ∧ Rest opRegs s t ∧
-      X + AW b = AW a + 2 ^ (32 * P.W) * (t.gpr .r11).toNat ∧ (t.gpr .r11).toNat ≤ 1 :=
+      X + AW b = AW a + 2 ^ (32 * P.W) * (t.gpr .r5).toNat ∧ (t.gpr .r5).toNat ≤ 1 :=
   WP.mono (Keys.sub3_ok hv ho (h.liveW_lt a ha) (h.liveW_lt b hb) (by decide) hoa hob)
     fun t ⟨ht, k, e, b1, r⟩ => ⟨num t.mem P.B P.W o,
       h.write_W k ho (by simp) (h.r8_of r) r.sp r.rd r.wr rfl hl (by simp), ht, r,

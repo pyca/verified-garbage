@@ -126,8 +126,8 @@ def clrW (j : Nat) : List Instr :=
 
 /-- The factors written out under the mask, and the mask returned. -/
 def stores : Prog isa := seqs [
-  .block [.ldrSp .r10 oP, .ldrSp .r11 aoK], CrtValues.store 5,
-  .block [.ldrSp .r10 oQ, .ldrSp .r11 aoK], CrtValues.store 6,
+  .block [.ldrSp .r10 oP, .ldrSp .r5 aoK], CrtValues.store 5,
+  .block [.ldrSp .r10 oQ, .ldrSp .r5 aoK], CrtValues.store 6,
   .block [.ldr .r0 .r8 sMask]]
 
 /-- `body` in the frame, after the entry, and the restore. -/
