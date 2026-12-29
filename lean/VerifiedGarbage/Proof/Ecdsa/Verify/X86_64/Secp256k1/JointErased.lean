@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.InstrBits
 public import VerifiedGarbage.Proof.Framework.X86_64.TaintErase
 public import VerifiedGarbage.Proof.Framework.X86_64.Abi
 meta import VerifiedGarbage.Proof.Framework.X86_64.TaintErase
@@ -40,10 +41,15 @@ def verifySecp256k1Erased : Prog isa := Code.erase verifySecp256k1
 
 materialize_shared verifySecp256k1Erased
 
+theorem verifySecp256k1_checks :
+    verifySecp256k1.InlineOkN 3 = true ∧
+      verifySecp256k1.allInstrs (fun i => !Taint.clobbers i .rsp && !Taint.clobbers i .rbp && !loadsMxcsr i) = true :=
+  Code.checks_of_erase (show verifySecp256k1Erased.InlineOkNB 3 _ = true by lit_decide)
+
 /-- `InlineOkN`, calls nested three deep (the additions call the end of the
 addition, `vg_secp256k1_jac_add_tail`). -/
 theorem verify_inlineOk : verifySecp256k1.InlineOkN 3 = true :=
-  Code.inlineOkN_of_erase (show verifySecp256k1Erased.InlineOkN 3 = true by lit_decide)
+  verifySecp256k1_checks.1
 
 /-- The code the proofs run: `verifySecp256k1` with the additions' end inline
 (`publicJointF`), which is `verifySecp256k1` inlined at every depth. -/
@@ -55,6 +61,6 @@ theorem verify_inlineAll : verifySecp256k1.inlineAll = verifySecp256k1F.inline :
 
 theorem verify_rspMxcsr :
     verifySecp256k1.allInstrs (fun i => !Taint.clobbers i .rsp && !Taint.clobbers i .rbp && !loadsMxcsr i) = true :=
-  Code.rspMxcsr_of_erase (show verifySecp256k1Erased.allInstrs _ = true by lit_decide)
+  verifySecp256k1_checks.2
 
 end VG.Proof.Ecdsa.Verify.X86_64.Secp256k1

@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.InstrBits
 import VerifiedGarbage.Proof.Framework.X86_64.SatOf
 public import VerifiedGarbage.Proof.Framework.X86_64.FramedScrub
 public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
@@ -64,9 +65,11 @@ def publicKeyP256AdxErased : Prog isa := Code.erase publicKeyP256Adx
 
 materialize_shared publicKeyP256AdxErased
 
+theorem pk_checks_adx : publicKeyP256Adx.InlineOkNB 2 bSp = true := by lit_decide
+
 /-- `InlineOkN`, calls nested two deep (`vg_p256_mul_base_adx` calls the comb's
 additions and doubling), checked once for every theorem that needs it. -/
-theorem pk_inlineOk_adx : publicKeyP256Adx.InlineOkN 2 = true := by lit_decide
+theorem pk_inlineOk_adx : publicKeyP256Adx.InlineOkN 2 = true := Code.inlineOkN_of_B pk_checks_adx
 
 /-- The public key inlined at every depth is the code the proofs run. -/
 theorem pk_inlineAll_adx : publicKeyP256Adx.inlineAll = publicKeyI p256x := by kernel_rfl
@@ -110,8 +113,8 @@ theorem pk_verified_adx (hL : Weierstrass.Law Spec.P256.curve)
     (fun _ h => Sig.clearN_of_pre_consts (d := 1) h) pk_patch
 
 
-theorem publicKeyAdx_codeSp : (publicKeyP256Adx).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
-  sp_safe
+theorem publicKeyAdx_codeSp : (publicKeyP256Adx).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
+  Code.spSafe_of_bits rfl (Code.allInstrs_of_inlineOkNB pk_checks_adx)
 
 /-- `vg_ec_p256_public_key_adx` as emitted (`Impl.EcKey.X86_64.Fn.publicKeyP256Adx`), its cleanup included, meets its contract in
 constant time and returns without secret residue. -/

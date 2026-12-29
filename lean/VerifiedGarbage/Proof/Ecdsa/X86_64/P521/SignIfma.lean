@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.InstrBits
 public import VerifiedGarbage.Proof.P521.X86_64.Shared
 meta import VerifiedGarbage.Proof.P521.X86_64.Shared
 import VerifiedGarbage.Proof.Framework.X86_64.OutlineVerified
@@ -131,8 +132,10 @@ theorem mulBaseIfma_gMul (hI : InvSounds) (hII : InvSoundsI) (hL : Law Spec.P521
         (hs24.regrow hs₁ hw) (hS.syms ▸ far24 hp) hM hT (half_ok hL)
         (Proof.P521.hcomb6Ok hL).ord (p521xs_ok hI hII).am3 hent hk
 
+theorem sign_checks_ifma : signP521Ifma.InlineOkNB 3 (bMx + bFp) = true := by lit_decide
+
 /-- `InlineOk`, checked once for every theorem that needs it. -/
-theorem sign_inlineOk_ifma : signP521Ifma.InlineOkN 3 = true := by lit_decide
+theorem sign_inlineOk_ifma : signP521Ifma.InlineOkN 3 = true := Code.inlineOkN_of_B sign_checks_ifma
 
 theorem sign_inlineAll_ifma : (signP521Ifma.joinCallsTo "vg_inv_ifma_pass").inlineAll = signP p521xs mulBaseP521Ifma.inlineAll := by kernel_rfl
 
@@ -150,7 +153,7 @@ theorem sign_x86_ifma (hL : Law Spec.P521.curve)
   replace he := SameRuns.of_joinCallsTo sign_inlineAll_ifma _ _ _ he
   have hsp := Code.clobbers_rsp_of_inlineOkN sign_inlineOk_ifma
   have hmx : signP521Ifma.inlineAll.allInstrs (fun i => !loadsMxcsr i) = true := by
-    exact Code.allInstrs_inlineAll (by lit_decide)
+    exact Code.allInstrs_inlineAll (Code.noMx_of_bits rfl (Code.allInstrs_of_inlineOkNB sign_checks_ifma))
   have F := (Exec.regions he (Code.noCalls_inlineAll sign_inlineOk_ifma)).2.2
   obtain ⟨-, hwr, -, -, -, -, -, -, -, hro, hrs, -, -, -⟩ := hs
   refine ⟨t, _, he, abiPreserved_of_exec hmx he
@@ -158,7 +161,7 @@ theorem sign_x86_ifma (hL : Law Spec.P521.curve)
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact hsv _ (by decide)
-    · exact Exec.gpr (Code.clobbers_of_allInstrs (Code.allInstrs_inlineAll (by lit_decide))) he
+    · exact Exec.gpr (Code.clobbers_of_allInstrs (Code.allInstrs_inlineAll (Code.noRbp_of_bits rfl (Code.allInstrs_of_inlineOkNB sign_checks_ifma)))) he
     · exact Exec.gpr hsp he
     · exact hsv _ (by decide)
     · exact hsv _ (by decide)

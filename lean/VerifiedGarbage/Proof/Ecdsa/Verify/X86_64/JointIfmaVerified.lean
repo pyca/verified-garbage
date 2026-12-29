@@ -1,4 +1,5 @@
 module
+public import VerifiedGarbage.Proof.Framework.X86_64.InstrBits
 import VerifiedGarbage.Proof.Framework.X86_64.SatOf
 public import VerifiedGarbage.Proof.Framework.X86_64.GoFramed
 public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
@@ -791,10 +792,15 @@ def jointVerifyP256IfmaErased : Prog isa := Code.erase jointVerifyP256Ifma
 
 materialize_shared jointVerifyP256IfmaErased
 
+theorem jointVerifyP256Ifma_checks :
+    jointVerifyP256Ifma.InlineOkN 3 = true ∧
+      jointVerifyP256Ifma.allInstrs (fun i => !Taint.clobbers i .rsp && !Taint.clobbers i .rbp && !loadsMxcsr i) = true :=
+  Code.checks_of_erase (show jointVerifyP256IfmaErased.InlineOkNB 3 _ = true by lit_decide)
+
 /-- `InlineOkN`, calls nested three deep (the loop over the digits, `vg_p256_joint_adx`, calls the end of
 its additions, which calls the products of its doubling). -/
 theorem jointVerifyP256Ifma_inlineOk : jointVerifyP256Ifma.InlineOkN 3 = true :=
-  Code.inlineOkN_of_erase (show jointVerifyP256IfmaErased.InlineOkN 3 = true by lit_decide)
+  jointVerifyP256Ifma_checks.1
 
 /-- The code the proofs run, with `Joint.window` inline. -/
 abbrev jointVerifyP256IfmaF : Prog isa :=
@@ -805,7 +811,7 @@ theorem jointVerifyP256Ifma_inlineAll : jointVerifyP256Ifma.inlineAll = jointVer
 
 theorem jointVerifyP256Ifma_rspMxcsr :
     jointVerifyP256Ifma.allInstrs (fun i => !Taint.clobbers i .rsp && !Taint.clobbers i .rbp && !loadsMxcsr i) = true :=
-  Code.rspMxcsr_of_erase (show jointVerifyP256IfmaErased.allInstrs _ = true by lit_decide)
+  jointVerifyP256Ifma_checks.2
 
 section
 variable (hL : Law Spec.P256.curve)
@@ -870,7 +876,7 @@ theorem verifyHashIfma_scrubbed :
       (Spec.Ecdsa.P256.verifyHashApi.contract (X86_64.abi.withConsts Impl.P256.X86_64.p256v.combConsts) (112 + 16)) 32 :=
   VG.X86_64.goFramed_scrubKs (c := Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.P256.inst.curve.len false Impl.Ecdsa.Verify.X86_64.jointVerifyP256Ifma) (n := 112) (verifyHashIfma_scrubbed.body ‹_› ‹_› ‹_› ‹_›)
     ((VG.Proof.EcKey.X86_64.Scrub.verifyHashOut_consts 112 Spec.Ecdsa.P256.inst Impl.P256.X86_64.p256v.combConsts)) (verifyHashIfma_codeSp) (by lit_decide) (Nat.le_refl _) (by lit_decide)
-    (hsat := by exact VG.X86_64.sat_constsOf [] (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+    (hsat := by exact VG.X86_64.sat_constsOf [] (by decide) (by decide) (by decide +kernel) (by decide +kernel) (VG.X86_64.tablesOk_one p256GW_length (by decide)) (by first | trivial | (rw [Curry.apply_const]; trivial)))
 
 omit hL hT hI hO in
 theorem verifyHashIfma_spSafe : (Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHashEvex Spec.Ecdsa.P256.inst.curve.len false Impl.Ecdsa.Verify.X86_64.jointVerifyP256Ifma 112).all (fun i => !VG.X86_64.isa.writesSp i) = true := by

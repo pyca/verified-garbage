@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.InstrBits
 public import VerifiedGarbage.Proof.P384.X86_64.Shared
 import VerifiedGarbage.Proof.Framework.X86_64.OutlineVerified
 meta import VerifiedGarbage.Proof.P384.X86_64.Shared
@@ -208,14 +209,18 @@ structure CombCodeG (mq : Prog isa) (code : Prog isa) : Prop where
 /-- `CombCodeG` for the comb with the 256-bit doublings. -/
 abbrev CombCode (code : Prog isa) : Prop := CombCodeG mulQC code
 
-theorem ecdhS_inlineOk_ifma : exchangeP384IfmaS.InlineOkN 5 = true := by lit_decide
+theorem ecdhS_checks_ifma : exchangeP384IfmaS.InlineOkNB 5 bSp = true := by lit_decide
+
+theorem ecdhS_inlineOk_ifma : exchangeP384IfmaS.InlineOkN 5 = true := Code.inlineOkN_of_B ecdhS_checks_ifma
+
+theorem combCode_ifma_checks : exchangeP384Ifma.InlineOkNB 5 (bMx + bFp) = true := by lit_decide
 
 theorem combCode_ifma : CombCode exchangeP384Ifma where
-  ok := by lit_decide
+  ok := Code.inlineOkN_of_B combCode_ifma_checks
   shOk := ecdhS_inlineOk_ifma
   all := by kernel_rfl
-  mxcsr := by lit_decide
-  fp := by lit_decide
+  mxcsr := Code.noMx_of_bits rfl (Code.allInstrs_of_inlineOkNB combCode_ifma_checks)
+  fp := Code.noRbp_of_bits rfl (Code.allInstrs_of_inlineOkNB combCode_ifma_checks)
   ct := ecdh_ct_ifma
   park := by lit_decide
   tail := by lit_decide
@@ -247,22 +252,26 @@ theorem ecdh_verified_comb {code : Prog isa} (h : CombCode code) (hL : Weierstra
         (X86_64.abi.withConsts Impl.Fe48.X86_64.P384EcdhWin.ecdhConsts) 40) :=
   ecdh_verified_combG h fun hs hk hx => exchangeC_ok (p384xi_ok hI hII) hL hO hK hs hk hx
 
-theorem ecdhS_inlineOk_zmm : exchangeP384ZmmS.InlineOkN 5 = true := by lit_decide
+theorem ecdhS_checks_zmm : exchangeP384ZmmS.InlineOkNB 5 bSp = true := by lit_decide
+
+theorem ecdhS_inlineOk_zmm : exchangeP384ZmmS.InlineOkN 5 = true := Code.inlineOkN_of_B ecdhS_checks_zmm
+
+theorem combCode_zmm_checks : exchangeP384Zmm.InlineOkNB 5 (bMx + bFp) = true := by lit_decide
 
 theorem combCode_zmm : CombCodeG mulQCZ exchangeP384Zmm where
-  ok := by lit_decide
+  ok := Code.inlineOkN_of_B combCode_zmm_checks
   shOk := ecdhS_inlineOk_zmm
   all := by kernel_rfl
-  mxcsr := by lit_decide
-  fp := by lit_decide
+  mxcsr := Code.noMx_of_bits rfl (Code.allInstrs_of_inlineOkNB combCode_zmm_checks)
+  fp := Code.noRbp_of_bits rfl (Code.allInstrs_of_inlineOkNB combCode_zmm_checks)
   ct := ecdh_ct_zmm
   park := by lit_decide
   tail := by lit_decide
 
 /-! ## Without secret residue -/
 
-theorem exchangeIfma_codeSp : exchangeP384IfmaS.all (fun i => !VG.X86_64.isa.writesSp i) = true := by
-  sp_safe
+theorem exchangeIfma_codeSp : exchangeP384IfmaS.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
+  Code.spSafe_of_bits rfl (Code.allInstrs_of_inlineOkNB ecdhS_checks_ifma)
 
 /-- `vg_ecdh_p384_ifma` as emitted (`Impl.Ecdh.X86_64.Fn.exchangeP384Ifma`), its cleanup included,
 meets its contract in constant time and returns without secret residue. -/
@@ -293,8 +302,8 @@ theorem exchangeIfma_spSafe :
   unfold Impl.Ecdh.X86_64.Fn.exchangeP384Ifma.body
   exact X86_64.Scrub.scrubKs_spSafe exchangeIfma_codeSp
 
-theorem exchangeZmm_codeSp : exchangeP384ZmmS.all (fun i => !VG.X86_64.isa.writesSp i) = true := by
-  sp_safe
+theorem exchangeZmm_codeSp : exchangeP384ZmmS.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
+  Code.spSafe_of_bits rfl (Code.allInstrs_of_inlineOkNB ecdhS_checks_zmm)
 
 /-- `vg_ecdh_p384_ifma_zmm` as emitted (`Impl.Ecdh.X86_64.Fn.exchangeP384Zmm`), its cleanup included,
 meets its contract in constant time and returns without secret residue. -/
@@ -476,14 +485,18 @@ theorem ecdh_ct_avx2 : ConstantTime isa ecdhX86_64.pre ecdhX86_64.pub exchangeP3
   · exact h4
   · exact h0
 
-theorem ecdhS_inlineOk_avx2 : exchangeP384Avx2NoAdxS.InlineOkN 3 = true := by lit_decide
+theorem ecdhS_checks_avx2 : exchangeP384Avx2NoAdxS.InlineOkNB 3 bSp = true := by lit_decide
+
+theorem ecdhS_inlineOk_avx2 : exchangeP384Avx2NoAdxS.InlineOkN 3 = true := Code.inlineOkN_of_B ecdhS_checks_avx2
+
+theorem vecCode_avx2_checks : exchangeP384Avx2NoAdx.InlineOkNB 3 (bMx + bFp) = true := by lit_decide
 
 theorem vecCode_avx2 : VecCode .avx2 exchangeP384Avx2NoAdx where
-  ok := by lit_decide
+  ok := Code.inlineOkN_of_B vecCode_avx2_checks
   shOk := ecdhS_inlineOk_avx2
   all := by kernel_rfl
-  mxcsr := by lit_decide
-  fp := by lit_decide
+  mxcsr := Code.noMx_of_bits rfl (Code.allInstrs_of_inlineOkNB vecCode_avx2_checks)
+  fp := Code.noRbp_of_bits rfl (Code.allInstrs_of_inlineOkNB vecCode_avx2_checks)
   ct := ecdh_ct_avx2
   park := by lit_decide
   tail := by lit_decide
@@ -514,8 +527,8 @@ theorem ecdh_verified_vec {code : Prog isa} (h : VecCode A code) (hL : Weierstra
     h.ct implies24 (fun _ h => Sig.clearN_of_pre (d := 2) h) ecdh_patch24
     fun _ _ _ _ h => Sig.rsp_of_pub h
 
-theorem exchangeAvx2_codeSp : exchangeP384Avx2NoAdxS.all (fun i => !VG.X86_64.isa.writesSp i) = true := by
-  sp_safe
+theorem exchangeAvx2_codeSp : exchangeP384Avx2NoAdxS.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
+  Code.spSafe_of_bits rfl (Code.allInstrs_of_inlineOkNB ecdhS_checks_avx2)
 
 /-- `vg_ecdh_p384_avx2` without ADX as emitted (`Impl.Ecdh.X86_64.Fn.exchangeP384Avx2NoAdx`), its cleanup included,
 meets its contract in constant time and returns without secret residue. -/

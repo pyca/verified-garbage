@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.InstrBits
 import VerifiedGarbage.Proof.Framework.X86_64.SatOf
 public import VerifiedGarbage.Proof.Framework.X86_64.FramedScrub
 public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
@@ -185,9 +186,11 @@ def publicKeyP256Erased : Prog isa := Code.erase publicKeyP256
 
 materialize_shared publicKeyP256Erased
 
+theorem pk_checks : publicKeyP256.InlineOkNB 2 bSp = true := by lit_decide
+
 /-- `InlineOkN`, calls nested two deep (`vg_p256_mul_base` calls the comb's
 addition and doubling), checked once for every theorem that needs it. -/
-theorem pk_inlineOk : publicKeyP256.InlineOkN 2 = true := by lit_decide
+theorem pk_inlineOk : publicKeyP256.InlineOkN 2 = true := Code.inlineOkN_of_B pk_checks
 
 /-- The public key inlined at every depth is the code the proofs run. -/
 theorem pk_inlineAll : publicKeyP256.inlineAll = publicKeyI p256 := by kernel_rfl
@@ -343,8 +346,8 @@ theorem pk_verified (hL : Weierstrass.Law Spec.P256.curve)
     (fun _ h => Sig.clearN_of_pre_consts (d := 1) h) pk_patch
 
 
-theorem publicKey_codeSp : (publicKeyP256).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
-  sp_safe
+theorem publicKey_codeSp : (publicKeyP256).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
+  Code.spSafe_of_bits rfl (Code.allInstrs_of_inlineOkNB pk_checks)
 
 /-- `vg_ec_p256_public_key` as emitted (`Impl.EcKey.X86_64.Fn.publicKeyP256`), its cleanup included, meets its contract in
 constant time and returns without secret residue. -/

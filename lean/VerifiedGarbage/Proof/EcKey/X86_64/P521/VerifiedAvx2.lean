@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.InstrBits
 public import VerifiedGarbage.Proof.P521.X86_64.Shared
 import VerifiedGarbage.Proof.Framework.X86_64.OutlineVerified
 meta import VerifiedGarbage.Proof.P521.X86_64.Shared
@@ -126,7 +127,9 @@ theorem pk_ct_avx2 : ConstantTime isa pkX86_64S.pre pkX86_64S.pub publicKeyP521A
       · exact h3
       · exact h0, fun n hn => by simp only [List.mem_singleton] at hn; subst hn; exact hsy⟩
 
-theorem pkS_inlineOk_avx2 : publicKeyP521Avx2NoAdxS.InlineOkN 2 = true := by lit_decide
+theorem pkS_checks_avx2 : publicKeyP521Avx2NoAdxS.InlineOkNB 2 bSp = true := by lit_decide
+
+theorem pkS_inlineOk_avx2 : publicKeyP521Avx2NoAdxS.InlineOkN 2 = true := Code.inlineOkN_of_B pkS_checks_avx2
 
 theorem pk_verified_avx2 (hL : Weierstrass.Law Spec.P521.curve)
     (hO : Weierstrass.PrimeOrder Spec.P521.curve)
@@ -139,8 +142,8 @@ theorem pk_verified_avx2 (hL : Weierstrass.Law Spec.P521.curve)
     fun _ _ _ _ h => Sig.rsp_of_pub (pub_consts.mp h).1
 
 
-theorem publicKeyAvx2_codeSp : publicKeyP521Avx2NoAdxS.all (fun i => !VG.X86_64.isa.writesSp i) = true := by
-  sp_safe
+theorem publicKeyAvx2_codeSp : publicKeyP521Avx2NoAdxS.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
+  Code.spSafe_of_bits rfl (Code.allInstrs_of_inlineOkNB pkS_checks_avx2)
 
 /-- `vg_ec_p521_public_key_avx2` without ADX as emitted (`Impl.EcKey.X86_64.Fn.publicKeyP521Avx2NoAdx`), its cleanup included, meets its contract in
 constant time and returns without secret residue. -/
@@ -164,7 +167,7 @@ theorem publicKeyAvx2_scrubbed (hL : Weierstrass.Law Spec.P521.curve)
   VG.X86_64.goFramed_scrubKs (c := publicKeyP521Avx2NoAdxS) (n := 16) (publicKeyAvx2_scrubbed.body hL hO hI)
     ((EcKey.X86_64.Scrub.publicKeyOut_consts Spec.EcKey.P521.inst 16 Impl.Ecdsa.X86_64.p521s.combConsts
         Spec.EcKey.P521.wideScratchWords)) (publicKeyAvx2_codeSp) (by lit_decide) (Nat.le_refl _) (by lit_decide)
-    (hsat := by exact VG.X86_64.sat_constsOf [] (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+    (hsat := by exact VG.X86_64.sat_constsOf [] (by decide) (by decide) (by decide +kernel) (by decide +kernel) (VG.X86_64.tablesOk_one p521sW_length (by decide)) (by first | trivial | (rw [Curry.apply_const]; trivial)))
 
 theorem publicKeyAvx2_spSafe : Impl.EcKey.X86_64.Fn.publicKeyP521Avx2NoAdx.all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   unfold Impl.EcKey.X86_64.Fn.publicKeyP521Avx2NoAdx

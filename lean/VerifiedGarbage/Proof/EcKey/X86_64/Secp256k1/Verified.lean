@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.InstrBits
 import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
 import VerifiedGarbage.Proof.Framework.X86_64.SatOf
 public import VerifiedGarbage.Proof.Framework.X86_64.FramedScrub
@@ -167,9 +168,11 @@ def publicKeySecp256k1Erased : Prog isa := Code.erase publicKeySecp256k1
 
 materialize_shared publicKeySecp256k1Erased
 
+theorem pk_checks : publicKeySecp256k1.InlineOkNB 3 (bMx + bFp) = true := by lit_decide
+
 /-- `InlineOkN`, calls nested three deep (`vg_secp256k1_mul` calls `vg_secp256k1_add0`, which calls
 `vg_secp256k1_mul_p`). -/
-theorem pk_inlineOk : publicKeySecp256k1.InlineOkN 3 = true := by lit_decide
+theorem pk_inlineOk : publicKeySecp256k1.InlineOkN 3 = true := Code.inlineOkN_of_B pk_checks
 
 /-- The public key inlined at every depth is the code the proofs run. -/
 theorem pk_inlineAll : publicKeySecp256k1.inlineAll = publicKeyP secp256k1 (gMulW secp256k1) := by kernel_rfl
@@ -193,7 +196,7 @@ theorem pk_x86 (hL : Weierstrass.Law Spec.Secp256k1.curve) (hI : Weierstrass.X86
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact hsv _ (by decide)
-    · exact Exec.gpr (Code.clobbers_of_allInstrs (Code.allInstrs_inlineAll (by lit_decide))) he
+    · exact Exec.gpr (Code.clobbers_of_allInstrs (Code.allInstrs_inlineAll (Code.noRbp_of_bits rfl (Code.allInstrs_of_inlineOkNB pk_checks)))) he
     · exact Exec.gpr hsp he
     · exact hsv _ (by decide)
     · exact hsv _ (by decide)

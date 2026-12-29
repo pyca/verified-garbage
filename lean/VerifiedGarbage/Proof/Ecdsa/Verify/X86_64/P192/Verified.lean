@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.InstrBits
 import VerifiedGarbage.Proof.Framework.X86_64.SatOf
 public import VerifiedGarbage.Proof.Framework.X86_64.GoFramed
 public import VerifiedGarbage.TCB.Registration
@@ -160,7 +161,9 @@ def verifyP192Erased : Prog isa := Code.erase verifyP192
 
 materialize_shared verifyP192Erased
 
-theorem verify_inlineOk : verifyP192.InlineOkN 3 = true := by lit_decide
+theorem verify_checks : verifyP192.InlineOkNB 3 (bMx + bFp) = true := by lit_decide
+
+theorem verify_inlineOk : verifyP192.InlineOkN 3 = true := Code.inlineOkN_of_B verify_checks
 
 /-- The verification inlined at every depth is the code the proofs run: its
 points by `vg_p192_mul`'s windows and their sum by `vg_p192_add3`. -/
@@ -174,7 +177,7 @@ theorem verify_x86 (hL : Weierstrass.Law Spec.P192.curve) (hI : Weierstrass.X86_
   rw [← verify_inlineAll] at he
   have hsp := Code.clobbers_rsp_of_inlineOkN verify_inlineOk
   have hmx : verifyP192.inlineAll.allInstrs (fun i => !loadsMxcsr i) = true :=
-    Code.allInstrs_inlineAll (by lit_decide)
+    Code.allInstrs_inlineAll (Code.noMx_of_bits rfl (Code.allInstrs_of_inlineOkNB verify_checks))
   have F := (Exec.regions he (Code.noCalls_inlineAll verify_inlineOk)).2.2
   obtain ⟨-, hwr, -, -, -, hrs, -⟩ := hs
   refine ⟨t, s', he, abiPreserved_of_exec hmx he
@@ -182,7 +185,7 @@ theorem verify_x86 (hL : Weierstrass.Law Spec.P192.curve) (hI : Weierstrass.X86_
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact hsv _ (by decide)
-    · exact Exec.gpr (Code.clobbers_of_allInstrs (Code.allInstrs_inlineAll (by lit_decide))) he
+    · exact Exec.gpr (Code.clobbers_of_allInstrs (Code.allInstrs_inlineAll (Code.noRbp_of_bits rfl (Code.allInstrs_of_inlineOkNB verify_checks)))) he
     · exact Exec.gpr hsp he
     · exact hsv _ (by decide)
     · exact hsv _ (by decide)

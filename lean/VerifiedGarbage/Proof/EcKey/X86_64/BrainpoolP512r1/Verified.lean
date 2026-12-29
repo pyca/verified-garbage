@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.InstrBits
 import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
 import VerifiedGarbage.Proof.Framework.X86_64.Parts
 import VerifiedGarbage.Proof.Framework.KernelRfl
@@ -153,8 +154,10 @@ def publicKeyBrainpoolP512r1Erased : Prog isa := Code.erase publicKeyBrainpoolP5
 
 materialize_shared publicKeyBrainpoolP512r1Erased
 
+theorem pk_checks : publicKeyBrainpoolP512r1.InlineOkNB 2 (bMx + bFp) = true := by lit_decide
+
 /-- `InlineOkN`, calls nested two deep (`vg_brainpoolp512r1_comb_g` calls `vg_brainpoolp512r1_mul_p`). -/
-theorem pk_inlineOk : publicKeyBrainpoolP512r1.InlineOkN 2 = true := by lit_decide
+theorem pk_inlineOk : publicKeyBrainpoolP512r1.InlineOkN 2 = true := Code.inlineOkN_of_B pk_checks
 
 /-- Inlined at every depth, the code the proofs run: the signature's `[k]G` by the signed comb. -/
 private theorem pk_inlineAll : publicKeyBrainpoolP512r1.joinCalls.inlineAll =
@@ -180,7 +183,7 @@ theorem pk_x86 (hL : Weierstrass.Law Spec.BrainpoolP512r1.curve) (hI : Weierstra
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact hsv _ (by decide)
-    · exact Exec.gpr (Code.clobbers_of_allInstrs (Code.allInstrs_inlineAll (by lit_decide))) he
+    · exact Exec.gpr (Code.clobbers_of_allInstrs (Code.allInstrs_inlineAll (Code.noRbp_of_bits rfl (Code.allInstrs_of_inlineOkNB pk_checks)))) he
     · exact Exec.gpr hsp he
     · exact hsv _ (by decide)
     · exact hsv _ (by decide)

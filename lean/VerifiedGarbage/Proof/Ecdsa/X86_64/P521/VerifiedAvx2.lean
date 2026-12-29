@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.InstrBits
 public import VerifiedGarbage.Proof.P521.X86_64.Shared
 meta import VerifiedGarbage.Proof.P521.X86_64.Shared
 import VerifiedGarbage.Proof.Framework.X86_64.OutlineVerified
@@ -135,8 +136,10 @@ theorem mulBaseAvx2_gMul (hI : InvSounds) (hL : Law Spec.P521.curve) (hO : Prime
     rw [← ms, ← tm9 (s := s') n9, ← tm9 (s := s') n9, ← tm9 (s := s') n9] at this
     exact this
 
+theorem sign_checks_avx2 : signP521Avx2NoAdx.InlineOkNB 3 (bMx + bFp) = true := by lit_decide
+
 /-- `InlineOk`, checked once for every theorem that needs it. -/
-theorem sign_inlineOk_avx2 : signP521Avx2NoAdx.InlineOkN 3 = true := by lit_decide
+theorem sign_inlineOk_avx2 : signP521Avx2NoAdx.InlineOkN 3 = true := Code.inlineOkN_of_B sign_checks_avx2
 
 theorem sign_inlineAll_avx2 : (signP521Avx2NoAdx.joinCallsTo "vg_divsteps14").inlineAll = signP p521s mulBaseP521Avx2NoAdx.inline := by kernel_rfl
 
@@ -154,7 +157,7 @@ theorem sign_x86_avx2 (hL : Law Spec.P521.curve) (hO : PrimeOrder Spec.P521.curv
   replace he := SameRuns.of_joinCallsTo sign_inlineAll_avx2 _ _ _ he
   have hsp := Code.clobbers_rsp_of_inlineOkN sign_inlineOk_avx2
   have hmx : signP521Avx2NoAdx.inlineAll.allInstrs (fun i => !loadsMxcsr i) = true := by
-    exact Code.allInstrs_inlineAll (by lit_decide)
+    exact Code.allInstrs_inlineAll (Code.noMx_of_bits rfl (Code.allInstrs_of_inlineOkNB sign_checks_avx2))
   have F := (Exec.regions he (Code.noCalls_inlineAll sign_inlineOk_avx2)).2.2
   obtain ⟨-, hwr, -, -, -, -, -, -, -, hro, hrs, -, -, -⟩ := hs
   refine ⟨t, s', he, abiPreserved_of_exec hmx he
@@ -162,7 +165,7 @@ theorem sign_x86_avx2 (hL : Law Spec.P521.curve) (hO : PrimeOrder Spec.P521.curv
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact hsv _ (by decide)
-    · exact Exec.gpr (Code.clobbers_of_allInstrs (Code.allInstrs_inlineAll (by lit_decide))) he
+    · exact Exec.gpr (Code.clobbers_of_allInstrs (Code.allInstrs_inlineAll (Code.noRbp_of_bits rfl (Code.allInstrs_of_inlineOkNB sign_checks_avx2)))) he
     · exact Exec.gpr hsp he
     · exact hsv _ (by decide)
     · exact hsv _ (by decide)

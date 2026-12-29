@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.InstrBits
 import VerifiedGarbage.Proof.Ecdsa.X86_64.Main
 import VerifiedGarbage.Proof.Secp256k1.Point
 import VerifiedGarbage.Proof.Secp256k1.Prime
@@ -166,9 +167,11 @@ theorem secp256k1_gMul (hL : Law Spec.Secp256k1.curve) (hI : InvSounds) :
     GMul secp256k1 secp256k1.callsMul (gMulW secp256k1) (gMulWW secp256k1) :=
   gMulW_gMul (secp256k1_ok hI) rfl hL (.inl ⟨rfl, secp256k1_a0⟩) (by decide)
 
+theorem sign_checks : signSecp256k1.InlineOkNB 3 (bMx + bFp) = true := by lit_decide
+
 /-- `InlineOkN`, calls nested three deep (`vg_secp256k1_mul` calls `vg_secp256k1_add0`, which calls
 `vg_secp256k1_mul_p`), checked once for every theorem that needs it. -/
-theorem sign_inlineOk : signSecp256k1.InlineOkN 3 = true := by lit_decide
+theorem sign_inlineOk : signSecp256k1.InlineOkN 3 = true := Code.inlineOkN_of_B sign_checks
 
 /-- The signature inlined at every depth is the code the proofs run. -/
 theorem sign_inlineAll : signSecp256k1.inlineAll = signP secp256k1 (gMulW secp256k1) := by kernel_rfl
@@ -185,9 +188,9 @@ theorem sign_x86 (hL : Law Spec.Secp256k1.curve)
   rw [← sign_inlineAll] at he
   have hsp := Code.clobbers_rsp_of_inlineOkN sign_inlineOk
   have hmx : signSecp256k1.inlineAll.allInstrs (fun i => !loadsMxcsr i) = true :=
-    Code.allInstrs_inlineAll (by lit_decide)
+    Code.allInstrs_inlineAll (Code.noMx_of_bits rfl (Code.allInstrs_of_inlineOkNB sign_checks))
   have hfp := Code.clobbers_of_allInstrs (r := .rbp) (c := signSecp256k1.inlineAll)
-    (Code.allInstrs_inlineAll (by lit_decide))
+    (Code.allInstrs_inlineAll (Code.noRbp_of_bits rfl (Code.allInstrs_of_inlineOkNB sign_checks)))
   have F := (Exec.regions he (Code.noCalls_inlineAll sign_inlineOk)).2.2
   obtain ⟨-, hwr, -, -, -, -, -, -, -, hro, hrs, -, -⟩ := hs
   refine ⟨t, s', he, abiPreserved_of_exec hmx he

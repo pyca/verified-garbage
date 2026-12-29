@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.InstrBits
 import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
 import VerifiedGarbage.Proof.Framework.X86_64.SatOf
 public import VerifiedGarbage.Proof.Framework.X86_64.FramedScrub
@@ -170,9 +171,11 @@ theorem post_of {s s' : State} (h : EPost p192 s s') : ecdhX86_64.post s s' := b
       (Spec.Ecdsa.bytesAt s.mem (s.gpr .rdx) (1 + 2 * p192.C.len)) = ex s.mem (s.gpr .rsi) (s.gpr .rdx) from rfl, hq]
   rcases q with _ | z <;> exact id
 
+theorem ecdh_checks : exchangeP192.InlineOkNB 3 (bMx + bFp) = true := by lit_decide
+
 /-- `InlineOkN`, calls nested three deep (`vg_p192_mul` calls `vg_p192_add3`, which calls
 `vg_p256_mul_p`). -/
-theorem ecdh_inlineOk : exchangeP192.InlineOkN 3 = true := by lit_decide
+theorem ecdh_inlineOk : exchangeP192.InlineOkN 3 = true := Code.inlineOkN_of_B ecdh_checks
 
 /-- The exchange inlined at every depth is the code the proofs run. -/
 theorem ecdh_inlineAll : exchangeP192.inlineAll =
@@ -190,12 +193,12 @@ theorem ecdh_x86 (hL : Weierstrass.Law Spec.P192.curve) (hI : Weierstrass.X86_64
   have hsp := Code.clobbers_rsp_of_inlineOkN ecdh_inlineOk
   have F := (Exec.regions he (Code.noCalls_inlineAll ecdh_inlineOk)).2.2
   obtain ⟨-, hwr, -, -, -, -, -, hro, hrs, -, -⟩ := hs
-  refine ⟨t, s', he, abiPreserved_of_exec (Code.allInstrs_inlineAll (by lit_decide)) he
+  refine ⟨t, s', he, abiPreserved_of_exec (Code.allInstrs_inlineAll (Code.noMx_of_bits rfl (Code.allInstrs_of_inlineOkNB ecdh_checks))) he
     ⟨fun r hr => ?_, ?_⟩, post_of hpost⟩
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact hsv _ (by decide)
-    · exact Exec.gpr (Code.clobbers_of_allInstrs (Code.allInstrs_inlineAll (by lit_decide))) he
+    · exact Exec.gpr (Code.clobbers_of_allInstrs (Code.allInstrs_inlineAll (Code.noRbp_of_bits rfl (Code.allInstrs_of_inlineOkNB ecdh_checks)))) he
     · exact Exec.gpr hsp he
     · exact hsv _ (by decide)
     · exact hsv _ (by decide)

@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.InstrBits
 public import VerifiedGarbage.Proof.Ecdsa.X86_64.Main
 public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
 meta import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
@@ -329,9 +330,11 @@ theorem p224_mulBase (hL : Law Spec.P224.curve) (hI : InvSounds) : MulBaseOkI p2
     exact mulBaseT_ok (c := p224) (d := p224HComb) (st := 2) (top := p224HTop) (p224_ok hI).toBaseCfgOk hL
       (p224_htop hL) p224_hN (p224_fix hL) p224_safe hs hmp hz hTM hout hT ho⟩
 
+theorem sign_checks : signP224.InlineOkNB 2 (bMx + bFp) = true := by lit_decide
+
 /-- `InlineOkN`, calls nested two deep (`vg_p224_mul_base` calls the comb's
 addition and doubling), checked once for every theorem that needs it. -/
-theorem sign_inlineOk : signP224.InlineOkN 2 = true := by lit_decide
+theorem sign_inlineOk : signP224.InlineOkN 2 = true := Code.inlineOkN_of_B sign_checks
 
 /-- The signature inlined at every depth is the code the proofs run. -/
 theorem sign_inlineAll : signP224.inlineAll = signI p224 := by kernel_rfl
@@ -348,9 +351,9 @@ theorem sign_x86 (hL : Law Spec.P224.curve) (hI : InvSounds) (s : State)
   have hok := sign_inlineOk
   have hsp := Code.clobbers_rsp_of_inlineOkN hok
   have hmx : signP224.inlineAll.allInstrs (fun i => !loadsMxcsr i) = true :=
-    Code.allInstrs_inlineAll (by lit_decide)
+    Code.allInstrs_inlineAll (Code.noMx_of_bits rfl (Code.allInstrs_of_inlineOkNB sign_checks))
   have hfp := Code.clobbers_of_allInstrs (r := .rbp) (c := signP224.inlineAll)
-    (Code.allInstrs_inlineAll (by lit_decide))
+    (Code.allInstrs_inlineAll (Code.noRbp_of_bits rfl (Code.allInstrs_of_inlineOkNB sign_checks)))
   have F := (Exec.regions he (Code.noCalls_inlineAll hok)).2.2
   obtain ⟨-, hwr, -, -, -, -, -, -, -, hro, hrs, -, -, -⟩ := hs
   refine ⟨t, s', he, abiPreserved_of_exec hmx he

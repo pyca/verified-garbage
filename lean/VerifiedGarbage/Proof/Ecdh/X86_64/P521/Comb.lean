@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.InstrBits
 public import VerifiedGarbage.Proof.P521.X86_64.Shared
 import VerifiedGarbage.Proof.Framework.X86_64.OutlineVerified
 meta import VerifiedGarbage.Proof.P521.X86_64.Shared
@@ -267,12 +268,14 @@ structure CombCode (code : Prog isa) : Prop where
 
 theorem ecdhS_inlineOk_ifma : exchangeP521IfmaS.InlineOkN 3 = true := by lit_decide
 
+theorem combCode_ifma_checks : exchangeP521Ifma.InlineOkNB 3 (bMx + bFp) = true := by lit_decide
+
 theorem combCode_ifma : CombCode exchangeP521Ifma where
-  ok := by lit_decide
+  ok := Code.inlineOkN_of_B combCode_ifma_checks
   shOk := ecdhS_inlineOk_ifma
   all := by kernel_rfl
-  mxcsr := by lit_decide
-  fp := by lit_decide
+  mxcsr := Code.noMx_of_bits rfl (Code.allInstrs_of_inlineOkNB combCode_ifma_checks)
+  fp := Code.noRbp_of_bits rfl (Code.allInstrs_of_inlineOkNB combCode_ifma_checks)
   ct := ecdh_ct_ifma
   park := by lit_decide
   tail := by lit_decide

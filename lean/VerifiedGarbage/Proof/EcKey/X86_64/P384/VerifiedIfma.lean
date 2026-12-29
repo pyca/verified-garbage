@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.InstrBits
 public import VerifiedGarbage.Proof.P384.X86_64.Shared
 import VerifiedGarbage.Proof.Framework.X86_64.OutlineVerified
 meta import VerifiedGarbage.Proof.P384.X86_64.Shared
@@ -283,7 +284,9 @@ theorem pk_ct_ifma : ConstantTime isa pkX86_64S8.pre pkX86_64S8.pub publicKeyP38
       · exact hsy
       · exact hsyC⟩
 
-theorem pkS_inlineOk_ifma : publicKeyP384IfmaS.InlineOkN 3 = true := by lit_decide
+theorem pkS_checks_ifma : publicKeyP384IfmaS.InlineOkNB 3 bSp = true := by lit_decide
+
+theorem pkS_inlineOk_ifma : publicKeyP384IfmaS.InlineOkN 3 = true := Code.inlineOkN_of_B pkS_checks_ifma
 
 theorem pk_verified_ifma (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.PrimeOrder Spec.P384.curve)
     (hI : Weierstrass.X86_64.InvSounds) (hII : Weierstrass.X86_64.InvSoundsI) :
@@ -295,8 +298,8 @@ theorem pk_verified_ifma (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstras
     fun _ _ _ _ h => Sig.rsp_of_pub (pub_consts.mp h).1
 
 
-theorem publicKeyIfma_codeSp : publicKeyP384IfmaS.all (fun i => !VG.X86_64.isa.writesSp i) = true := by
-  sp_safe
+theorem publicKeyIfma_codeSp : publicKeyP384IfmaS.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
+  Code.spSafe_of_bits rfl (Code.allInstrs_of_inlineOkNB pkS_checks_ifma)
 
 /-- `vg_ec_p384_public_key_ifma` as emitted (`Impl.EcKey.X86_64.Fn.publicKeyP384Ifma`), its cleanup included, meets its contract in
 constant time and returns without secret residue. -/
@@ -317,7 +320,7 @@ theorem publicKeyIfma_scrubbed (hL : Weierstrass.Law Spec.P384.curve) (hO : Weie
       ((Spec.EcKey.P384.publicKeyApi Spec.EcKey.P384.midScratchWords).contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.p384xs.combConsts) (24 + 16)) 32 :=
   VG.X86_64.goFramed_scrubKs (c := publicKeyP384IfmaS) (n := 24) (publicKeyIfma_scrubbed.body hL hO hI hII)
     ((EcKey.X86_64.Scrub.publicKeyOut_consts Spec.EcKey.P384.inst 24 Impl.Ecdsa.X86_64.p384xs.combConsts Spec.EcKey.P384.midScratchWords)) (publicKeyIfma_codeSp) (by lit_decide) (Nat.le_refl _) (by lit_decide)
-    (hsat := by exact VG.X86_64.sat_constsOf [] (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+    (hsat := by exact VG.X86_64.sat_constsOf [] (by decide) (by decide) (by decide +kernel) (by decide +kernel) (VG.X86_64.tablesOk_two (by decide) VG.Proof.Fe48.X86_64.P384.Comb8.words_len VG.Proof.Fe48.X86_64.P384Half.cwords_len (by decide)) (by first | trivial | (rw [Curry.apply_const]; trivial)))
 
 theorem publicKeyIfma_spSafe : Impl.EcKey.X86_64.Fn.publicKeyP384Ifma.all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   unfold Impl.EcKey.X86_64.Fn.publicKeyP384Ifma

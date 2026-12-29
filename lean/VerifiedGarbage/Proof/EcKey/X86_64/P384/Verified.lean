@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.InstrBits
 public import VerifiedGarbage.Proof.P384.X86_64.Shared
 import VerifiedGarbage.Proof.Framework.X86_64.OutlineVerified
 meta import VerifiedGarbage.Proof.P384.X86_64.Shared
@@ -344,9 +345,11 @@ def publicKeyP384Erased : Prog isa := Code.erase publicKeyP384
 
 materialize_shared publicKeyP384Erased
 
+theorem pk_checks : publicKeyP384.InlineOkNB 3 (bMx + bFp) = true := by lit_decide
+
 /-- `InlineOkN`, calls nested three deep (`vg_p384_mul_base` calls the
 products), checked once for every theorem that needs it. -/
-theorem pk_inlineOk : publicKeyP384.InlineOkN 3 = true := by lit_decide
+theorem pk_inlineOk : publicKeyP384.InlineOkN 3 = true := Code.inlineOkN_of_B pk_checks
 
 /-- The public key inlined at every depth is the code the proofs run. -/
 theorem pk_inlineAll : (publicKeyP384.joinCallsTo "vg_divsteps14").inlineAll = publicKeyI p384s := by kernel_rfl
@@ -374,7 +377,7 @@ theorem pk_x86 (hL : Weierstrass.Law Spec.P384.curve)
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact hsv _ (by decide)
-    · exact Exec.gpr (Code.clobbers_of_allInstrs (Code.allInstrs_inlineAll (by lit_decide))) he
+    · exact Exec.gpr (Code.clobbers_of_allInstrs (Code.allInstrs_inlineAll (Code.noRbp_of_bits rfl (Code.allInstrs_of_inlineOkNB pk_checks)))) he
     · exact Exec.gpr hsp he
     · exact hsv _ (by decide)
     · exact hsv _ (by decide)
@@ -490,7 +493,9 @@ theorem pk_patchS (s b : State) (hv : Mem) (u : Nat → BitVec 64)
     (by rw [hwr]; simp) (by decide)
   simpa only [pkX86_64S, State.patch_gpr, EcKey.bytesAt_patch hb] using hp
 
-theorem pkS_inlineOk : publicKeyP384S.InlineOkN 3 = true := by lit_decide
+theorem pkS_checks : publicKeyP384S.InlineOkNB 3 bSp = true := by lit_decide
+
+theorem pkS_inlineOk : publicKeyP384S.InlineOkN 3 = true := Code.inlineOkN_of_B pkS_checks
 
 /-- `implies24S`, where the 24 bytes below `rsp` are apart from the buffers (`pk_ct`). -/
 theorem implies24SN :
@@ -508,8 +513,8 @@ theorem pk_verified (hL : Weierstrass.Law Spec.P384.curve)
     fun _ _ _ _ h => Sig.rsp_of_pub (pub_consts.mp h).1
 
 
-theorem publicKey_codeSp : publicKeyP384S.all (fun i => !VG.X86_64.isa.writesSp i) = true := by
-  sp_safe
+theorem publicKey_codeSp : publicKeyP384S.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
+  Code.spSafe_of_bits rfl (Code.allInstrs_of_inlineOkNB pkS_checks)
 
 /-- `vg_ec_p384_public_key` as emitted (`Impl.EcKey.X86_64.Fn.publicKeyP384`), its cleanup included, meets its contract in
 constant time and returns without secret residue. -/

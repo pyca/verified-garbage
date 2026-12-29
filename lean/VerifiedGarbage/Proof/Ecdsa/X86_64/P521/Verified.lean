@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.InstrBits
 public import VerifiedGarbage.Proof.P521.X86_64.Shared
 meta import VerifiedGarbage.Proof.P521.X86_64.Shared
 import VerifiedGarbage.Proof.Framework.X86_64.OutlineVerified
@@ -413,9 +414,11 @@ the products of its additions. -/
 theorem p521s_mulBase : MulBaseOkI p521s :=
   ⟨fun _ => ⟨_, rfl, by decide⟩, fun h => absurd h (by decide), fun h => absurd h (by decide)⟩
 
+theorem sign_checks : signP521.InlineOkNB 3 (bMx + bFp) = true := by lit_decide
+
 /-- `InlineOkN`, calls nested three deep (`vg_p521_mul_base` calls the
 products), checked once for every theorem that needs it. -/
-theorem sign_inlineOk : signP521.InlineOkN 3 = true := by lit_decide
+theorem sign_inlineOk : signP521.InlineOkN 3 = true := Code.inlineOkN_of_B sign_checks
 
 /-- The signature inlined at every depth is the code the proofs run. -/
 theorem sign_inlineAll : (signP521.joinCallsTo "vg_divsteps14").inlineAll = signI p521s := by kernel_rfl
@@ -432,9 +435,9 @@ theorem sign_x86 (hL : Law Spec.P521.curve) (hO : PrimeOrder Spec.P521.curve)
   replace he := SameRuns.of_joinCallsTo sign_inlineAll _ _ _ he
   have hsp := Code.clobbers_rsp_of_inlineOkN sign_inlineOk
   have hmx : signP521.inlineAll.allInstrs (fun i => !loadsMxcsr i) = true := by
-    exact Code.allInstrs_inlineAll (by lit_decide)
+    exact Code.allInstrs_inlineAll (Code.noMx_of_bits rfl (Code.allInstrs_of_inlineOkNB sign_checks))
   have hfp := Code.clobbers_of_allInstrs (r := .rbp) (c := signP521.inlineAll)
-    (Code.allInstrs_inlineAll (by lit_decide))
+    (Code.allInstrs_inlineAll (Code.noRbp_of_bits rfl (Code.allInstrs_of_inlineOkNB sign_checks)))
   have F := (Exec.regions he (Code.noCalls_inlineAll sign_inlineOk)).2.2
   obtain ⟨-, hwr, -, -, -, -, -, -, -, hro, hrs, -, -, -⟩ := hs
   refine ⟨t, s', he, abiPreserved_of_exec hmx he

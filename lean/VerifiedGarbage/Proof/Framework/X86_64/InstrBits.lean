@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.Framework.X86_64.CallInline
+public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubChecks
 public import VerifiedGarbage.Proof.Framework.X86_64.ModeSim
 public import VerifiedGarbage.Proof.Framework.X86_64.Taint
@@ -29,7 +30,8 @@ is one walk of `c` for all the tests of `m`: `Code.noMx_of_bits`,
 `Code.noTouchMx_of_bits`, `Code.sp_of_bits`, `Code.spSafe_of_bits`, `Code.noRsp_of_bits` and
 `Code.rspFree_of_bits` give each test's own statement from it.
 `Code.InlineOkB m` is `Code.InlineOk` and the tests of `m`, in one walk
-(`Code.inlineOk_of_B`, `Code.allInstrs_of_inlineOkB`).
+(`Code.inlineOk_of_B`, `Code.allInstrs_of_inlineOkB`), and `Code.InlineOkNB d m`
+`Code.InlineOkN d` and those tests (`Code.inlineOkN_of_B`, `Code.allInstrs_of_inlineOkNB`).
 -/
 
 @[expose] public section
@@ -218,5 +220,54 @@ theorem Code.allInstrs_of_inlineOkB (h : c.InlineOkB m = true) : c.allInstrs (ha
     exact fun i hi => hasBits_of_lor (h.2 i hi)
   | frame => simp only [InlineOkB, Bool.false_eq_true] at h
   | icall => simp only [InlineOkB, Bool.false_eq_true] at h
+
+/-- `Code.OkN` with no slots, and the tests of `m` of every instruction, in one walk. -/
+noncomputable def Code.OkNB (m : Nat) : Nat → Bool → Prog isa → Bool
+  | _, inner, .block l => KList.all l (hasBits (bif inner then Nat.lor bFree m else Nat.lor bNs m))
+  | d, inner, .seq a b => a.OkNB m d inner && b.OkNB m d inner
+  | d, inner, .ite _ t e => t.OkNB m d inner && e.OkNB m d inner
+  | d, inner, .loop b _ => b.OkNB m d inner
+  | 0, _, .call .. => false
+  | d + 1, _, .call _ b => b.OkNB m d true
+  | _, _, .frame .. => false
+  | _, _, .icall .. => false
+
+/-- `Code.InlineOkN d`, and the tests of `m` of every instruction of the code and of the functions it calls, in one
+walk of the code and one match for each instruction: for the kernel. -/
+noncomputable abbrev Code.InlineOkNB (d m : Nat) (c : Prog isa) : Bool := c.OkNB m d false
+
+theorem Code.okN_of_B {d : Nat} {inner : Bool} (h : c.OkNB m d inner = true) :
+    c.OkN [] d inner = true ∧ c.allInstrs (hasBits m) = true := by
+  rw [Code.allInstrs_eq]
+  induction c generalizing d inner with
+  | block l =>
+    simp only [OkNB, KList.all_eq, List.all_eq_true] at h
+    simp only [OkN, instrs, KList.all_eq, List.all_eq_true]
+    cases inner
+    · exact ⟨fun i hi => noRsp_of_hasBits (Nat.testBit_or .. ▸ Bool.or_eq_true_iff.mpr (.inl rfl)) (h i hi),
+        fun i hi => hasBits_of_lor (h i hi)⟩
+    · exact ⟨fun i hi => rspFree_of_hasBits (Nat.testBit_or .. ▸ Bool.or_eq_true_iff.mpr (.inl rfl)) (h i hi),
+        fun i hi => hasBits_of_lor (h i hi)⟩
+  | seq a b iha ihb =>
+    simp only [OkNB, Bool.and_eq_true] at h
+    simp only [OkN, instrs, List.all_append, Bool.and_eq_true]
+    exact ⟨⟨(iha h.1).1, (ihb h.2).1⟩, (iha h.1).2, (ihb h.2).2⟩
+  | ite _ t e iht ihe =>
+    simp only [OkNB, Bool.and_eq_true] at h
+    simp only [OkN, instrs, List.all_append, Bool.and_eq_true]
+    exact ⟨⟨(iht h.1).1, (ihe h.2).1⟩, (iht h.1).2, (ihe h.2).2⟩
+  | loop b _ ih => simp only [OkNB] at h; simp only [OkN, instrs]; exact ih h
+  | call _ b ih =>
+    cases d with
+    | zero => simp only [OkNB, Bool.false_eq_true] at h
+    | succ d => simp only [OkNB] at h; simp only [OkN, instrs]; exact ih h
+  | frame => cases d <;> simp only [OkNB, Bool.false_eq_true] at h
+  | icall => cases d <;> simp only [OkNB, Bool.false_eq_true] at h
+
+theorem Code.inlineOkN_of_B {d : Nat} (h : c.InlineOkNB d m = true) : c.InlineOkN d = true := (Code.okN_of_B h).1
+
+/-- The tests of `m` hold of every instruction of code that is `InlineOkNB d m`. -/
+theorem Code.allInstrs_of_inlineOkNB {d : Nat} (h : c.InlineOkNB d m = true) : c.allInstrs (hasBits m) = true :=
+  (Code.okN_of_B h).2
 
 end VG

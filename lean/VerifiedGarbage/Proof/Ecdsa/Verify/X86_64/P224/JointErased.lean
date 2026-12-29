@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.InstrBits
 public import VerifiedGarbage.Proof.Framework.X86_64.TaintErase
 public import VerifiedGarbage.Proof.Framework.X86_64.Abi
 meta import VerifiedGarbage.Proof.Framework.X86_64.TaintErase
@@ -40,10 +41,15 @@ def jointVerifyP224Erased : Prog isa := Code.erase jointVerifyP224
 
 materialize_shared jointVerifyP224Erased
 
+theorem jointVerifyP224_checks :
+    jointVerifyP224.InlineOkN 3 = true ∧
+      jointVerifyP224.allInstrs (fun i => !Taint.clobbers i .rsp && !Taint.clobbers i .rbp && !loadsMxcsr i) = true :=
+  Code.checks_of_erase (show jointVerifyP224Erased.InlineOkNB 3 _ = true by lit_decide)
+
 /-- `InlineOkN`, calls nested three deep (the additions call the end of the
 addition, `vg_p224_jac_add_tail`). -/
 theorem jointVerifyP224_inlineOk : jointVerifyP224.InlineOkN 3 = true :=
-  Code.inlineOkN_of_erase (show jointVerifyP224Erased.InlineOkN 3 = true by lit_decide)
+  jointVerifyP224_checks.1
 
 /-- The code the proofs run: `jointVerifyP224` with the additions' end inline
 (`publicJointF`), which is `jointVerifyP224` inlined at every depth. -/
@@ -55,6 +61,6 @@ theorem jointVerifyP224_inlineAll : jointVerifyP224.inlineAll = jointVerifyP224F
 
 theorem jointVerifyP224_rspMxcsr :
     jointVerifyP224.allInstrs (fun i => !Taint.clobbers i .rsp && !Taint.clobbers i .rbp && !loadsMxcsr i) = true :=
-  Code.rspMxcsr_of_erase (show jointVerifyP224Erased.allInstrs _ = true by lit_decide)
+  jointVerifyP224_checks.2
 
 end VG.Proof.Ecdsa.Verify.X86_64.P224

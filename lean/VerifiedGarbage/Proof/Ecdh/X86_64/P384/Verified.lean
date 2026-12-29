@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.InstrBits
 public import VerifiedGarbage.Proof.P384.X86_64.Shared
 meta import VerifiedGarbage.Proof.P384.X86_64.Shared
 import VerifiedGarbage.Proof.Framework.X86_64.OutlineVerified
@@ -111,8 +112,10 @@ theorem exchangeP384_inlineAll : (exchangeP384.joinCallsTo "vg_divsteps14").inli
 /-- The code after the setup keeps `xmm10`, where it keeps `out` (`exchangeTailX`). -/
 private theorem ecdh_tailX : exchangeTailX (exchangeP384.joinCallsTo "vg_divsteps14").inlineAll = true := by lit_decide
 
+theorem ecdh_checks : exchangeP384.InlineOkNB 2 (bMx + bFp) = true := by lit_decide
+
 /-- Calls two deep: the check of the point, and its products. -/
-theorem ecdh_inlineOk : exchangeP384.InlineOkN 2 = true := by lit_decide
+theorem ecdh_inlineOk : exchangeP384.InlineOkN 2 = true := Code.inlineOkN_of_B ecdh_checks
 
 /-- The exchange `code` of the curve `c`, P-384 with any multiplication, meets the contract if it meets
 the proof's postcondition, restoring the callee-saved registers. -/
@@ -158,8 +161,8 @@ theorem ecdh_x86 (hL : Weierstrass.Law Spec.P384.curve) (hI : Weierstrass.X86_64
     ∃ t s', Exec isa exchangeP384.inlineAll s t s' ∧ abiPreserved s s' ∧ ecdhX86_64.post s s' := by
   obtain hc : CfgOk p384 := p384_ok hI
   refine ecdh_abi_of (c := p384) ?_ (fun _ _ => post_of)
-    (Code.clobbers_rsp_of_inlineOkN ecdh_inlineOk) (Code.clobbers_of_allInstrs (Code.allInstrs_inlineAll (by lit_decide))) (Code.noCalls_inlineAll ecdh_inlineOk)
-    (Code.allInstrs_inlineAll (by lit_decide)) hs
+    (Code.clobbers_rsp_of_inlineOkN ecdh_inlineOk) (Code.clobbers_of_allInstrs (Code.allInstrs_inlineAll (Code.noRbp_of_bits rfl (Code.allInstrs_of_inlineOkNB ecdh_checks)))) (Code.noCalls_inlineAll ecdh_inlineOk)
+    (Code.allInstrs_inlineAll (Code.noMx_of_bits rfl (Code.allInstrs_of_inlineOkNB ecdh_checks))) hs
   exact WP.same (SameRuns.of_joinCallsTo exchangeP384_inlineAll)
     (exchangeWith_ok hc hL (mulQJP384_ok hc rfl rfl rfl hL hO) (mulQJA_w hc) (pre_of hs) true
       (exchangeP384_inlineAll ▸ ecdh_tailX))
@@ -196,7 +199,9 @@ theorem ecdh_patch (s b : State) (hv : Mem) (u : Nat → BitVec 64)
     (by rw [hwr]; simp) (by decide)
   simpa only [ecdhX86_64, State.patch_gpr, EcKey.bytesAt_patch hb] using hp
 
-theorem ecdhS_inlineOk : exchangeP384S.InlineOkN 2 = true := by lit_decide
+theorem ecdhS_checks : exchangeP384S.InlineOkNB 2 bSp = true := by lit_decide
+
+theorem ecdhS_inlineOk : exchangeP384S.InlineOkN 2 = true := Code.inlineOkN_of_B ecdhS_checks
 
 theorem ecdh_verified (hL : Weierstrass.Law Spec.P384.curve) (hI : Weierstrass.X86_64.InvSounds)
     (hO : Weierstrass.PrimeOrder Spec.P384.curve) :
@@ -207,8 +212,8 @@ theorem ecdh_verified (hL : Weierstrass.Law Spec.P384.curve) (hI : Weierstrass.X
 
 /-! ## Without secret residue -/
 
-theorem exchange_codeSp : exchangeP384S.all (fun i => !VG.X86_64.isa.writesSp i) = true := by
-  sp_safe
+theorem exchange_codeSp : exchangeP384S.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
+  Code.spSafe_of_bits rfl (Code.allInstrs_of_inlineOkNB ecdhS_checks)
 
 /-- `vg_ecdh_p384` as emitted (`Impl.Ecdh.X86_64.Fn.exchangeP384`), its cleanup included,
 meets its contract in constant time and returns without secret residue. -/

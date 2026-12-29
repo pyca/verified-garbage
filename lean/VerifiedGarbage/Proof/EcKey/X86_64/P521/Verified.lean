@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.InstrBits
 public import VerifiedGarbage.Proof.P521.X86_64.Shared
 import VerifiedGarbage.Proof.Framework.X86_64.OutlineVerified
 meta import VerifiedGarbage.Proof.P521.X86_64.Shared
@@ -330,9 +331,11 @@ def publicKeyP521Erased : Prog isa := Code.erase publicKeyP521
 
 materialize_shared publicKeyP521Erased
 
+theorem pk_checks : publicKeyP521.InlineOkNB 2 (bMx + bFp) = true := by lit_decide
+
 /-- `InlineOkN`, calls nested two deep (`vg_p521_mul_base` calls the
 products), checked once for every theorem that needs it. -/
-theorem pk_inlineOk : publicKeyP521.InlineOkN 2 = true := by lit_decide
+theorem pk_inlineOk : publicKeyP521.InlineOkN 2 = true := Code.inlineOkN_of_B pk_checks
 
 /-- The public key inlined at every depth is the code the proofs run. -/
 theorem pk_inlineAll : (publicKeyP521.joinCallsTo "vg_divsteps14").inlineAll = publicKeyI p521s := by kernel_rfl
@@ -358,7 +361,7 @@ theorem pk_x86 (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.PrimeOrd
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact hsv _ (by decide)
-    · exact Exec.gpr (Code.clobbers_of_allInstrs (Code.allInstrs_inlineAll (by lit_decide))) he
+    · exact Exec.gpr (Code.clobbers_of_allInstrs (Code.allInstrs_inlineAll (Code.noRbp_of_bits rfl (Code.allInstrs_of_inlineOkNB pk_checks)))) he
     · exact Exec.gpr hsp he
     · exact hsv _ (by decide)
     · exact hsv _ (by decide)
@@ -408,7 +411,9 @@ theorem pk_patchS (s b : State) (hv : Mem) (u : Nat → BitVec 64)
     (by rw [hwr]; simp) (by decide)
   simpa only [pkX86_64S, pkX86_64, State.patch_gpr, EcKey.bytesAt_patch hb] using hp
 
-theorem pkS_inlineOk : publicKeyP521S.InlineOkN 2 = true := by lit_decide
+theorem pkS_checks : publicKeyP521S.InlineOkNB 2 bSp = true := by lit_decide
+
+theorem pkS_inlineOk : publicKeyP521S.InlineOkN 2 = true := Code.inlineOkN_of_B pkS_checks
 
 theorem pk_verified (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.PrimeOrder Spec.P521.curve)
     (hI : Weierstrass.X86_64.InvSounds) :
@@ -432,8 +437,8 @@ theorem pk_widen {c : Prog isa}
     (by exact VG.X86_64.sat_constsOf [] (by decide) (by decide) (by decide +kernel) (by decide +kernel)
           (VG.X86_64.tablesOk_one p521sW_length (by decide)) (by first | trivial | (rw [Curry.apply_const]; trivial)))
 
-theorem publicKey_codeSp : publicKeyP521S.all (fun i => !VG.X86_64.isa.writesSp i) = true := by
-  sp_safe
+theorem publicKey_codeSp : publicKeyP521S.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
+  Code.spSafe_of_bits rfl (Code.allInstrs_of_inlineOkNB pkS_checks)
 
 /-- `vg_ec_p521_public_key` as emitted (`Impl.EcKey.X86_64.Fn.publicKeyP521`), its cleanup included, meets its contract in
 constant time and returns without secret residue. -/

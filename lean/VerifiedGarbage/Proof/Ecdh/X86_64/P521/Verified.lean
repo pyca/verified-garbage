@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.InstrBits
 import VerifiedGarbage.Proof.Framework.X86_64.SatOf
 public import VerifiedGarbage.Proof.Framework.X86_64.GoFramed
 public import VerifiedGarbage.Proof.Framework.X86_64.Parts
@@ -87,8 +88,10 @@ theorem post_of {s s' : State} (h : EPost p521 s s') : ecdhX86_64.post s s' := b
 large enough that the two in one would leave `ecdh_x86` little of its
 budget. -/
 
+theorem ecdh_checks : exchangeP521.InlineOkNB 2 (bMx + bFp) = true := by lit_decide
+
 /-- Calls two deep: the end of the complete additions, and the products. -/
-theorem ecdh_inlineOk : exchangeP521.InlineOkN 2 = true := by lit_decide
+theorem ecdh_inlineOk : exchangeP521.InlineOkN 2 = true := Code.inlineOkN_of_B ecdh_checks
 
 /-- The code with every call inlined is the code its proofs run, with only the
 products' calls inlined, those of the check of the point too. -/
@@ -144,8 +147,8 @@ theorem ecdh_x86 (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.X86_64
       exact WP.same (SameRuns.of_joinCallsTo ecdh_inlineAll) (exchangeWith_ok (c := p521) (p521_ok hI).toBaseCfgOk hL
         (mulQJ4_ok (p521_ok hI) rfl (by decide) hL hO (by decide +kernel)) (mulQJ4_w (p521_ok hI)) (pre_of hs) true
         (ecdh_inlineAll ▸ ecdh_tailX)))
-    (fun _ _ => post_of) (Code.clobbers_rsp_of_inlineOkN ecdh_inlineOk) (Code.clobbers_of_allInstrs (Code.allInstrs_inlineAll (by lit_decide))) (Code.noCalls_inlineAll ecdh_inlineOk)
-    (Code.allInstrs_inlineAll (by lit_decide)) hs
+    (fun _ _ => post_of) (Code.clobbers_rsp_of_inlineOkN ecdh_inlineOk) (Code.clobbers_of_allInstrs (Code.allInstrs_inlineAll (Code.noRbp_of_bits rfl (Code.allInstrs_of_inlineOkNB ecdh_checks)))) (Code.noCalls_inlineAll ecdh_inlineOk)
+    (Code.allInstrs_inlineAll (Code.noMx_of_bits rfl (Code.allInstrs_of_inlineOkNB ecdh_checks))) hs
 
 theorem ecdh_ct : ConstantTime isa ecdhX86_64.pre ecdhX86_64.pub exchangeP521 := by
   obtain ⟨_, hc⟩ : ∃ h, (taintS.check (Taint.ofRegs [.rdi, .rsi, .rdx, .rcx, .rsp]) exchangeP521 h).isSome = true := by
@@ -179,7 +182,9 @@ theorem ecdh_patch (s b : State) (hv : Mem) (u : Nat → BitVec 64)
     (by rw [hwr]; simp) (by decide)
   simpa only [ecdhX86_64, State.patch_gpr, EcKey.bytesAt_patch hb] using hp
 
-theorem ecdhS_inlineOk : exchangeP521S.InlineOkN 2 = true := by lit_decide
+theorem ecdhS_checks : exchangeP521S.InlineOkNB 2 bSp = true := by lit_decide
+
+theorem ecdhS_inlineOk : exchangeP521S.InlineOkN 2 = true := Code.inlineOkN_of_B ecdhS_checks
 
 theorem ecdh_verified (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.X86_64.InvSounds)
     (hO : Weierstrass.PrimeOrder Spec.P521.curve) :
@@ -191,8 +196,8 @@ theorem ecdh_verified (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.X
 
 /-! ## Without secret residue -/
 
-theorem exchange_codeSp : exchangeP521S.all (fun i => !VG.X86_64.isa.writesSp i) = true := by
-  sp_safe
+theorem exchange_codeSp : exchangeP521S.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
+  Code.spSafe_of_bits rfl (Code.allInstrs_of_inlineOkNB ecdhS_checks)
 
 /-- `vg_ecdh_p521` as emitted (`Impl.Ecdh.X86_64.Fn.exchangeP521`), its cleanup included,
 meets its contract in constant time and returns without secret residue. -/

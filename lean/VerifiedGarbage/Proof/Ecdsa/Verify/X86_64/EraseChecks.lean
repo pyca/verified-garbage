@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Proof.Framework.X86_64.TaintErase
 public import VerifiedGarbage.Proof.Framework.X86_64.Abi
 public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
+public import VerifiedGarbage.Proof.Framework.X86_64.InstrBits
 
 /-!
 # ECDSA verification on x86-64: checks of every instruction, on the code without its displacements
@@ -114,5 +115,13 @@ theorem Code.OkN_erase (c : Prog isa) : ∀ (d : Nat) (inner : Bool),
 theorem Code.inlineOkN_of_erase {c : Prog isa} {d : Nat} (h : (Code.erase c).InlineOkN d = true) :
     c.InlineOkN d = true := by
   rwa [Code.InlineOkN, Code.OkN_erase] at h
+
+/-- `Code.inlineOkN_of_erase` and `Code.rspMxcsr_of_erase`, from one walk of the code. -/
+theorem Code.checks_of_erase {c : Prog isa} {d : Nat} (h : (Code.erase c).InlineOkNB d (bMx + bNs + bFp) = true) :
+    c.InlineOkN d = true ∧
+      c.allInstrs (fun i => !Taint.clobbers i .rsp && !Taint.clobbers i .rbp && !loadsMxcsr i) = true := by
+  refine ⟨Code.inlineOkN_of_erase (Code.inlineOkN_of_B h),
+    Code.rspMxcsr_of_erase (Code.allInstrs_mono (fun i hi => ?_) (Code.allInstrs_of_inlineOkNB h))⟩
+  rw [noRsp_of_hasBits rfl hi, noFp_of_hasBits rfl hi, noMx_of_hasBits rfl hi]; rfl
 
 end VG.X86_64

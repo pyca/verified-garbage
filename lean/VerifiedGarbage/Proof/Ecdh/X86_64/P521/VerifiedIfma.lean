@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.InstrBits
 public import VerifiedGarbage.Proof.P521.X86_64.Shared
 import VerifiedGarbage.Proof.Framework.X86_64.OutlineVerified
 meta import VerifiedGarbage.Proof.P521.X86_64.Shared
@@ -507,20 +508,24 @@ theorem ecdh_ct_avx2 : ConstantTime isa ecdhX86_64W.pre ecdhX86_64W.pub exchange
   · exact h4
   · exact h0
 
-theorem ecdhS_inlineOk_avx2 : exchangeP521Avx2NoAdxS.InlineOkN 2 = true := by lit_decide
+theorem ecdhS_checks_avx2 : exchangeP521Avx2NoAdxS.InlineOkNB 2 bSp = true := by lit_decide
+
+theorem ecdhS_inlineOk_avx2 : exchangeP521Avx2NoAdxS.InlineOkN 2 = true := Code.inlineOkN_of_B ecdhS_checks_avx2
+
+theorem vecCode_avx2_checks : exchangeP521Avx2NoAdx.InlineOkNB 2 (bMx + bFp) = true := by lit_decide
 
 theorem vecCode_avx2 : VecCode .avx2 exchangeP521Avx2NoAdx where
-  ok := by lit_decide
+  ok := Code.inlineOkN_of_B vecCode_avx2_checks
   shOk := ecdhS_inlineOk_avx2
   all := by kernel_rfl
-  mxcsr := by lit_decide
-  fp := by lit_decide
+  mxcsr := Code.noMx_of_bits rfl (Code.allInstrs_of_inlineOkNB vecCode_avx2_checks)
+  fp := Code.noRbp_of_bits rfl (Code.allInstrs_of_inlineOkNB vecCode_avx2_checks)
   ct := ecdh_ct_avx2
   park := by lit_decide
   tail := by lit_decide
 
-theorem exchangeAvx2_codeSp : exchangeP521Avx2NoAdxS.all (fun i => !VG.X86_64.isa.writesSp i) = true := by
-  sp_safe
+theorem exchangeAvx2_codeSp : exchangeP521Avx2NoAdxS.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
+  Code.spSafe_of_bits rfl (Code.allInstrs_of_inlineOkNB ecdhS_checks_avx2)
 
 /-- `vg_ecdh_p521_avx2` without ADX as emitted (`Impl.Ecdh.X86_64.Fn.exchangeP521Avx2NoAdx`), its cleanup
 included, meets its contract in constant time and returns without secret residue. -/

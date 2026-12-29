@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.InstrBits
 import VerifiedGarbage.Proof.Ecdsa.X86_64.Main
 import VerifiedGarbage.Proof.P192.Point
 import VerifiedGarbage.Proof.P192.OrderPrime
@@ -168,9 +169,11 @@ theorem p192_gMul (hL : Law Spec.P192.curve) (hI : InvSounds) :
     GMul p192 p192.callsMul (gMulW p192) (gMulWW p192) :=
   gMulW_gMul (p192_ok hI) rfl hL (.inr ⟨by decide, p192_am3⟩) (by decide)
 
+theorem sign_checks : signP192.InlineOkNB 3 (bMx + bFp) = true := by lit_decide
+
 /-- `InlineOkN`, calls nested three deep (`vg_p192_mul` calls `vg_p192_add3`, which calls
 `vg_p256_mul_p`), checked once for every theorem that needs it. -/
-theorem sign_inlineOk : signP192.InlineOkN 3 = true := by lit_decide
+theorem sign_inlineOk : signP192.InlineOkN 3 = true := Code.inlineOkN_of_B sign_checks
 
 /-- The signature inlined at every depth is the code the proofs run. -/
 theorem sign_inlineAll : signP192.inlineAll = signP p192 (gMulW p192) := by kernel_rfl
@@ -187,9 +190,9 @@ theorem sign_x86 (hL : Law Spec.P192.curve)
   rw [← sign_inlineAll] at he
   have hsp := Code.clobbers_rsp_of_inlineOkN sign_inlineOk
   have hmx : signP192.inlineAll.allInstrs (fun i => !loadsMxcsr i) = true :=
-    Code.allInstrs_inlineAll (by lit_decide)
+    Code.allInstrs_inlineAll (Code.noMx_of_bits rfl (Code.allInstrs_of_inlineOkNB sign_checks))
   have hfp := Code.clobbers_of_allInstrs (r := .rbp) (c := signP192.inlineAll)
-    (Code.allInstrs_inlineAll (by lit_decide))
+    (Code.allInstrs_inlineAll (Code.noRbp_of_bits rfl (Code.allInstrs_of_inlineOkNB sign_checks)))
   have F := (Exec.regions he (Code.noCalls_inlineAll sign_inlineOk)).2.2
   obtain ⟨-, hwr, -, -, -, -, -, -, -, hro, hrs, -, -⟩ := hs
   refine ⟨t, s', he, abiPreserved_of_exec hmx he

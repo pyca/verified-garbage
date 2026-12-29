@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.InstrBits
 import VerifiedGarbage.Proof.Ecdsa.X86_64.Main
 public import VerifiedGarbage.Proof.Ecdsa.X86_64.CombGeneral
 import VerifiedGarbage.Proof.Ecdsa.X86_64.CombLays
@@ -261,9 +262,11 @@ theorem pre_of {s : State} (h : signX86_64.pre s) : Pre brainpoolp256r1S s := by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hw ⊢
     rcases hw with h | h <;> simp [h])
 
+theorem sign_checks : signBrainpoolP256r1.InlineOkNB 2 (bMx + bFp) = true := by lit_decide
+
 /-- `InlineOkN`, calls nested two deep (`vg_brainpoolp256r1_comb_g` calls
 `vg_brainpoolp256r1_mul_p`), checked once for every theorem that needs it. -/
-theorem sign_inlineOk : signBrainpoolP256r1.InlineOkN 2 = true := by lit_decide
+theorem sign_inlineOk : signBrainpoolP256r1.InlineOkN 2 = true := Code.inlineOkN_of_B sign_checks
 
 /-- The signature inlined at every depth is `signGW` with the comb inline,
 the code the proofs run. -/
@@ -284,9 +287,9 @@ theorem sign_x86 (hL : Law Spec.BrainpoolP256r1.curve)
   replace he := SameRuns.of_joinCalls sign_inlineAll _ _ _ he
   have hsp := Code.clobbers_rsp_of_inlineOkN sign_inlineOk
   have hmx : signBrainpoolP256r1.inlineAll.allInstrs (fun i => !loadsMxcsr i) = true :=
-    Code.allInstrs_inlineAll (by lit_decide)
+    Code.allInstrs_inlineAll (Code.noMx_of_bits rfl (Code.allInstrs_of_inlineOkNB sign_checks))
   have hfp := Code.clobbers_of_allInstrs (r := .rbp) (c := signBrainpoolP256r1.inlineAll)
-    (Code.allInstrs_inlineAll (by lit_decide))
+    (Code.allInstrs_inlineAll (Code.noRbp_of_bits rfl (Code.allInstrs_of_inlineOkNB sign_checks)))
   have F := (Exec.regions he (Code.noCalls_inlineAll sign_inlineOk)).2.2
   obtain ⟨-, hwr, -, -, -, -, -, -, -, hro, hrs, -, -, -⟩ := hs
   refine ⟨t, s', he, abiPreserved_of_exec hmx he

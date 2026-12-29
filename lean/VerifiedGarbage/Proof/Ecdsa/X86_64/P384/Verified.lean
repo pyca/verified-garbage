@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.InstrBits
 public import VerifiedGarbage.Proof.P384.X86_64.Shared
 meta import VerifiedGarbage.Proof.P384.X86_64.Shared
 import VerifiedGarbage.Proof.Framework.X86_64.OutlineVerified
@@ -433,9 +434,11 @@ theorem p384s_mulBase (hL : Law Spec.P384.curve) (hO : PrimeOrder Spec.P384.curv
     cases hd
     exact mulBodyOk_p384s (p384s_ok hI).toBaseCfgOk hL (p384s_hfacts hL hO) p384s_nc⟩
 
+theorem sign_checks : signP384.InlineOkNB 3 (bMx + bFp) = true := by lit_decide
+
 /-- `InlineOkN`, calls nested three deep (`vg_p384_mul_base` calls the
 products), checked once for every theorem that needs it. -/
-theorem sign_inlineOk : signP384.InlineOkN 3 = true := by lit_decide
+theorem sign_inlineOk : signP384.InlineOkN 3 = true := Code.inlineOkN_of_B sign_checks
 
 /-- The signature inlined at every depth is the code the proofs run. -/
 theorem sign_inlineAll : (signP384.joinCallsTo "vg_divsteps14").inlineAll = signI p384s := by kernel_rfl
@@ -453,9 +456,9 @@ theorem sign_x86 (hL : Law Spec.P384.curve)
   replace he := SameRuns.of_joinCallsTo sign_inlineAll _ _ _ he
   have hsp := Code.clobbers_rsp_of_inlineOkN sign_inlineOk
   have hmx : signP384.inlineAll.allInstrs (fun i => !loadsMxcsr i) = true := by
-    exact Code.allInstrs_inlineAll (by lit_decide)
+    exact Code.allInstrs_inlineAll (Code.noMx_of_bits rfl (Code.allInstrs_of_inlineOkNB sign_checks))
   have hfp := Code.clobbers_of_allInstrs (r := .rbp) (c := signP384.inlineAll)
-    (Code.allInstrs_inlineAll (by lit_decide))
+    (Code.allInstrs_inlineAll (Code.noRbp_of_bits rfl (Code.allInstrs_of_inlineOkNB sign_checks)))
   have F := (Exec.regions he (Code.noCalls_inlineAll sign_inlineOk)).2.2
   obtain ⟨-, hwr, -, -, -, -, -, -, -, hro, hrs, -, -, -⟩ := hs
   refine ⟨t, s', he, abiPreserved_of_exec hmx he

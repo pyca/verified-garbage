@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.InstrBits
 public import VerifiedGarbage.Proof.P384.X86_64.Shared
 meta import VerifiedGarbage.Proof.P384.X86_64.Shared
 public import VerifiedGarbage.Proof.Framework.X86_64.Parts
@@ -44,11 +45,16 @@ def jointVerifyP384Erased : Prog isa := Code.erase jointVerifyP384S
 
 materialize_shared jointVerifyP384Erased
 
+theorem jointVerifyP384_checks :
+    jointVerifyP384S.InlineOkN 4 = true ∧
+      jointVerifyP384S.allInstrs (fun i => !Taint.clobbers i .rsp && !Taint.clobbers i .rbp && !loadsMxcsr i) = true :=
+  Code.checks_of_erase (show jointVerifyP384Erased.InlineOkNB 4 _ = true by lit_decide)
+
 /-- `InlineOkN`, calls nested four deep (the loop over the digits, `vg_p384_joint`, calls
 the additions, which call the end of the addition, `vg_p384_jac_add_tail`, which calls
 `vg_p384_mul_mod_p`). -/
 theorem jointVerifyP384_inlineOk : jointVerifyP384S.InlineOkN 4 = true :=
-  Code.inlineOkN_of_erase (show jointVerifyP384Erased.InlineOkN 4 = true by lit_decide)
+  jointVerifyP384_checks.1
 
 /-- The code the proofs run: `jointVerifyP384` with the additions' end inline
 (`publicJointF`), which is `jointVerifyP384` inlined at every depth. -/
@@ -64,6 +70,6 @@ theorem jointVerifyP384_same : SameRuns jointVerifyP384F.inline jointVerifyP384S
 
 theorem jointVerifyP384_rspMxcsr :
     jointVerifyP384S.allInstrs (fun i => !Taint.clobbers i .rsp && !Taint.clobbers i .rbp && !loadsMxcsr i) = true :=
-  Code.rspMxcsr_of_erase (show jointVerifyP384Erased.allInstrs _ = true by lit_decide)
+  jointVerifyP384_checks.2
 
 end VG.Proof.Ecdsa.Verify.X86_64.P384

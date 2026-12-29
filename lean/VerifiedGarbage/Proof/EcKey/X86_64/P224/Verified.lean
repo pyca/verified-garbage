@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.InstrBits
 import VerifiedGarbage.Proof.Framework.X86_64.SatOf
 public import VerifiedGarbage.Proof.Framework.X86_64.FramedScrub
 public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
@@ -140,9 +141,11 @@ def publicKeyP224Erased : Prog isa := Code.erase publicKeyP224
 
 materialize_shared publicKeyP224Erased
 
+theorem pk_checks : publicKeyP224.InlineOkNB 2 (bMx + bFp) = true := by lit_decide
+
 /-- `InlineOkN`, calls nested two deep (`vg_p224_mul_base` calls the comb's
 addition). -/
-theorem pk_inlineOk : publicKeyP224.InlineOkN 2 = true := by lit_decide
+theorem pk_inlineOk : publicKeyP224.InlineOkN 2 = true := Code.inlineOkN_of_B pk_checks
 
 /-- The public key inlined at every depth is the code the proofs run. -/
 theorem pk_inlineAll : publicKeyP224.inlineAll = publicKeyI p224 := by kernel_rfl
@@ -168,7 +171,7 @@ theorem pk_x86 (hL : Weierstrass.Law Spec.P224.curve)
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact hsv _ (by decide)
-    · exact Exec.gpr (Code.clobbers_of_allInstrs (Code.allInstrs_inlineAll (by lit_decide))) he
+    · exact Exec.gpr (Code.clobbers_of_allInstrs (Code.allInstrs_inlineAll (Code.noRbp_of_bits rfl (Code.allInstrs_of_inlineOkNB pk_checks)))) he
     · exact Exec.gpr hsp he
     · exact hsv _ (by decide)
     · exact hsv _ (by decide)
