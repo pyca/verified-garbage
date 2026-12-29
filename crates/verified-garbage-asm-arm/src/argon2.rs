@@ -25,11 +25,46 @@
 /// * `blocks` must equal `4 * lanes * floor(memory_cost / (4 * lanes))`.
 /// * `memory` and `scratch` are working space: their initial contents are arbitrary and their contents on return are unspecified.
 /// * `memory`, `scratch` and `out` must not overlap each other, `password`, `salt`, `secret`, `associated_data` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `password`, `salt`, `secret`, `associated_data`, `memory`, `scratch` and `out` may overlap the 240 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `password`, `salt`, `secret`, `associated_data`, `memory`, `scratch` and `out` may overlap the 304 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_argon2(kind: u32, password: *const u8, password_len: usize, salt: *const u8, salt_len: usize, iterations: u32, memory_cost: u32, lanes: u32, threads: u32, secret: *const u8, secret_len: usize, associated_data: *const u8, ad_len: usize, memory: *mut [u64; 128], blocks: usize, scratch: *mut [u64; 2048], out: *mut u8, out_len: usize) {
     core::arch::naked_asm!(
-        r"push {{r0, r1, r2, r3}}
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #56
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #64]
+str lr, [r12, #0]
+ldr lr, [sp, #68]
+str lr, [r12, #4]
+ldr lr, [sp, #72]
+str lr, [r12, #8]
+ldr lr, [sp, #76]
+str lr, [r12, #12]
+ldr lr, [sp, #80]
+str lr, [r12, #16]
+ldr lr, [sp, #84]
+str lr, [r12, #20]
+ldr lr, [sp, #88]
+str lr, [r12, #24]
+ldr lr, [sp, #92]
+str lr, [r12, #28]
+ldr lr, [sp, #96]
+str lr, [r12, #32]
+ldr lr, [sp, #100]
+str lr, [r12, #36]
+ldr lr, [sp, #104]
+str lr, [r12, #40]
+ldr lr, [sp, #108]
+str lr, [r12, #44]
+ldr lr, [sp, #112]
+str lr, [r12, #48]
+ldr lr, [sp, #116]
+str lr, [r12, #52]
+ldr lr, [sp, #60]
+push {{r0, r1, r2, r3}}
 push {{r3, r4, r5, r6, r7, r8, r9, r10, r11, lr}}
 sub sp, sp, #144
 ldr r12, [sp]
@@ -3764,6 +3799,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #56
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_blake2b_init_core = sym super::blake2b::vg_blake2b_init_core::vg_blake2b_init_core,

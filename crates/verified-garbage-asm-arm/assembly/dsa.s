@@ -81,6 +81,31 @@ vg_dsa_parameter_search_init:
 	.p2align 6
 
 vg_dsa_sign_random_prevalidated_umaal:
+	push {r11, lr}
+	add r11, sp, #0
+	sub sp, sp, #40
+	ldr r12, [sp]
+	mov r12, #0
+	add r12, sp, #0
+	ldr lr, [sp, #48]
+	str lr, [r12, #0]
+	ldr lr, [sp, #52]
+	str lr, [r12, #4]
+	ldr lr, [sp, #56]
+	str lr, [r12, #8]
+	ldr lr, [sp, #60]
+	str lr, [r12, #12]
+	ldr lr, [sp, #64]
+	str lr, [r12, #16]
+	ldr lr, [sp, #68]
+	str lr, [r12, #20]
+	ldr lr, [sp, #72]
+	str lr, [r12, #24]
+	ldr lr, [sp, #76]
+	str lr, [r12, #28]
+	ldr lr, [sp, #80]
+	str lr, [r12, #32]
+	ldr lr, [sp, #44]
 	sub sp, sp, #112
 	ldr r12, [sp]
 	mov r12, #0
@@ -409,10 +434,23 @@ vg_dsa_sign_random_prevalidated_umaal:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	add sp, sp, #40
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_dsa_validate_private_key_umaal:
+	push {r11, lr}
+	add r11, sp, #0
+	sub sp, sp, #8
+	ldr r12, [sp]
+	mov r12, #0
+	add r12, sp, #0
+	ldr lr, [sp, #16]
+	str lr, [r12, #0]
+	ldr lr, [sp, #20]
+	str lr, [r12, #4]
+	ldr lr, [sp, #12]
 	ldr r12, [sp, #0]
 	str r4, [r12, #128]
 	str r5, [r12, #132]
@@ -1042,10 +1080,29 @@ vg_dsa_validate_private_key_umaal:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	add sp, sp, #8
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_dsa_derive_key_umaal:
+	push {r11, lr}
+	add r11, sp, #0
+	sub sp, sp, #24
+	ldr r12, [sp]
+	mov r12, #0
+	add r12, sp, #0
+	ldr lr, [sp, #32]
+	str lr, [r12, #0]
+	ldr lr, [sp, #36]
+	str lr, [r12, #4]
+	ldr lr, [sp, #40]
+	str lr, [r12, #8]
+	ldr lr, [sp, #44]
+	str lr, [r12, #12]
+	ldr lr, [sp, #48]
+	str lr, [r12, #16]
+	ldr lr, [sp, #28]
 	ldr r12, [sp, #12]
 	str r4, [r12, #128]
 	str r5, [r12, #132]
@@ -1864,10 +1921,33 @@ vg_dsa_derive_key_umaal:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	add sp, sp, #24
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_dsa_generate_key_umaal:
+	push {r11, lr}
+	add r11, sp, #0
+	sub sp, sp, #32
+	ldr r12, [sp]
+	mov r12, #0
+	add r12, sp, #0
+	ldr lr, [sp, #40]
+	str lr, [r12, #0]
+	ldr lr, [sp, #44]
+	str lr, [r12, #4]
+	ldr lr, [sp, #48]
+	str lr, [r12, #8]
+	ldr lr, [sp, #52]
+	str lr, [r12, #12]
+	ldr lr, [sp, #56]
+	str lr, [r12, #16]
+	ldr lr, [sp, #60]
+	str lr, [r12, #20]
+	ldr lr, [sp, #64]
+	str lr, [r12, #24]
+	ldr lr, [sp, #36]
 	sub sp, sp, #112
 	ldr r12, [sp]
 	mov r12, #0
@@ -2180,10 +2260,23 @@ vg_dsa_generate_key_umaal:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	add sp, sp, #32
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_dsa_validate_public_key_umaal:
+	push {r11, lr}
+	add r11, sp, #0
+	sub sp, sp, #8
+	ldr r12, [sp]
+	mov r12, #0
+	add r12, sp, #0
+	ldr lr, [sp, #16]
+	str lr, [r12, #0]
+	ldr lr, [sp, #20]
+	str lr, [r12, #4]
+	ldr lr, [sp, #12]
 	ldr r12, [sp, #0]
 	str r4, [r12, #128]
 	str r5, [r12, #132]
@@ -2396,10 +2489,31 @@ vg_dsa_validate_public_key_umaal:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	add sp, sp, #8
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_dsa_verify_prevalidated_umaal:
+	push {r11, lr}
+	add r11, sp, #0
+	sub sp, sp, #24
+	ldr r12, [sp]
+	mov r12, #0
+	add r12, sp, #0
+	ldr lr, [sp, #32]
+	str lr, [r12, #0]
+	ldr lr, [sp, #36]
+	str lr, [r12, #4]
+	ldr lr, [sp, #40]
+	str lr, [r12, #8]
+	ldr lr, [sp, #44]
+	str lr, [r12, #12]
+	ldr lr, [sp, #48]
+	str lr, [r12, #16]
+	ldr lr, [sp, #52]
+	str lr, [r12, #20]
+	ldr lr, [sp, #28]
 	ldr r12, [sp, #16]
 	str r4, [r12, #128]
 	str r5, [r12, #132]
@@ -8534,10 +8648,37 @@ vg_dsa_verify_prevalidated_umaal:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	add sp, sp, #24
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_dsa_sign_random_prevalidated:
+	push {r11, lr}
+	add r11, sp, #0
+	sub sp, sp, #40
+	ldr r12, [sp]
+	mov r12, #0
+	add r12, sp, #0
+	ldr lr, [sp, #48]
+	str lr, [r12, #0]
+	ldr lr, [sp, #52]
+	str lr, [r12, #4]
+	ldr lr, [sp, #56]
+	str lr, [r12, #8]
+	ldr lr, [sp, #60]
+	str lr, [r12, #12]
+	ldr lr, [sp, #64]
+	str lr, [r12, #16]
+	ldr lr, [sp, #68]
+	str lr, [r12, #20]
+	ldr lr, [sp, #72]
+	str lr, [r12, #24]
+	ldr lr, [sp, #76]
+	str lr, [r12, #28]
+	ldr lr, [sp, #80]
+	str lr, [r12, #32]
+	ldr lr, [sp, #44]
 	sub sp, sp, #112
 	ldr r12, [sp]
 	mov r12, #0
@@ -8866,10 +9007,23 @@ vg_dsa_sign_random_prevalidated:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	add sp, sp, #40
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_dsa_validate_private_key:
+	push {r11, lr}
+	add r11, sp, #0
+	sub sp, sp, #8
+	ldr r12, [sp]
+	mov r12, #0
+	add r12, sp, #0
+	ldr lr, [sp, #16]
+	str lr, [r12, #0]
+	ldr lr, [sp, #20]
+	str lr, [r12, #4]
+	ldr lr, [sp, #12]
 	ldr r12, [sp, #0]
 	str r4, [r12, #128]
 	str r5, [r12, #132]
@@ -9499,10 +9653,29 @@ vg_dsa_validate_private_key:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	add sp, sp, #8
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_dsa_derive_key:
+	push {r11, lr}
+	add r11, sp, #0
+	sub sp, sp, #24
+	ldr r12, [sp]
+	mov r12, #0
+	add r12, sp, #0
+	ldr lr, [sp, #32]
+	str lr, [r12, #0]
+	ldr lr, [sp, #36]
+	str lr, [r12, #4]
+	ldr lr, [sp, #40]
+	str lr, [r12, #8]
+	ldr lr, [sp, #44]
+	str lr, [r12, #12]
+	ldr lr, [sp, #48]
+	str lr, [r12, #16]
+	ldr lr, [sp, #28]
 	ldr r12, [sp, #12]
 	str r4, [r12, #128]
 	str r5, [r12, #132]
@@ -10321,10 +10494,33 @@ vg_dsa_derive_key:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	add sp, sp, #24
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_dsa_generate_key:
+	push {r11, lr}
+	add r11, sp, #0
+	sub sp, sp, #32
+	ldr r12, [sp]
+	mov r12, #0
+	add r12, sp, #0
+	ldr lr, [sp, #40]
+	str lr, [r12, #0]
+	ldr lr, [sp, #44]
+	str lr, [r12, #4]
+	ldr lr, [sp, #48]
+	str lr, [r12, #8]
+	ldr lr, [sp, #52]
+	str lr, [r12, #12]
+	ldr lr, [sp, #56]
+	str lr, [r12, #16]
+	ldr lr, [sp, #60]
+	str lr, [r12, #20]
+	ldr lr, [sp, #64]
+	str lr, [r12, #24]
+	ldr lr, [sp, #36]
 	sub sp, sp, #112
 	ldr r12, [sp]
 	mov r12, #0
@@ -10637,10 +10833,23 @@ vg_dsa_generate_key:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	add sp, sp, #32
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_dsa_validate_public_key:
+	push {r11, lr}
+	add r11, sp, #0
+	sub sp, sp, #8
+	ldr r12, [sp]
+	mov r12, #0
+	add r12, sp, #0
+	ldr lr, [sp, #16]
+	str lr, [r12, #0]
+	ldr lr, [sp, #20]
+	str lr, [r12, #4]
+	ldr lr, [sp, #12]
 	ldr r12, [sp, #0]
 	str r4, [r12, #128]
 	str r5, [r12, #132]
@@ -10853,10 +11062,31 @@ vg_dsa_validate_public_key:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	add sp, sp, #8
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_dsa_verify_prevalidated:
+	push {r11, lr}
+	add r11, sp, #0
+	sub sp, sp, #24
+	ldr r12, [sp]
+	mov r12, #0
+	add r12, sp, #0
+	ldr lr, [sp, #32]
+	str lr, [r12, #0]
+	ldr lr, [sp, #36]
+	str lr, [r12, #4]
+	ldr lr, [sp, #40]
+	str lr, [r12, #8]
+	ldr lr, [sp, #44]
+	str lr, [r12, #12]
+	ldr lr, [sp, #48]
+	str lr, [r12, #16]
+	ldr lr, [sp, #52]
+	str lr, [r12, #20]
+	ldr lr, [sp, #28]
 	ldr r12, [sp, #16]
 	str r4, [r12, #128]
 	str r5, [r12, #132]
@@ -17971,10 +18201,27 @@ vg_dsa_verify_prevalidated:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	add sp, sp, #24
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_dsa_parameter_search_umaal:
+	push {r11, lr}
+	add r11, sp, #0
+	sub sp, sp, #16
+	ldr r12, [sp]
+	mov r12, #0
+	add r12, sp, #0
+	ldr lr, [sp, #24]
+	str lr, [r12, #0]
+	ldr lr, [sp, #28]
+	str lr, [r12, #4]
+	ldr lr, [sp, #32]
+	str lr, [r12, #8]
+	ldr lr, [sp, #36]
+	str lr, [r12, #12]
+	ldr lr, [sp, #20]
 	sub sp, sp, #128
 	ldr r12, [sp]
 	mov r12, #0
@@ -21706,10 +21953,27 @@ vg_dsa_parameter_search_umaal:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	add sp, sp, #16
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_dsa_parameter_search:
+	push {r11, lr}
+	add r11, sp, #0
+	sub sp, sp, #16
+	ldr r12, [sp]
+	mov r12, #0
+	add r12, sp, #0
+	ldr lr, [sp, #24]
+	str lr, [r12, #0]
+	ldr lr, [sp, #28]
+	str lr, [r12, #4]
+	ldr lr, [sp, #32]
+	str lr, [r12, #8]
+	ldr lr, [sp, #36]
+	str lr, [r12, #12]
+	ldr lr, [sp, #20]
 	sub sp, sp, #128
 	ldr r12, [sp]
 	mov r12, #0
@@ -25441,5 +25705,7 @@ vg_dsa_parameter_search:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	add sp, sp, #16
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
