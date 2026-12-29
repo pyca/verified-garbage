@@ -59,7 +59,7 @@ def body (montName : String) (montCode : Prog isa) (roundName : String) (roundCo
       (.ite .b CandidateFinish.none (available montName montCode roundName roundCode))))
 
 def code (montName : String) (montCode : Prog isa) (roundName : String) (roundCode : Prog isa) : Prog isa :=
-  .frame (.push [.ebx, .ebp, .esi, .edi])
+  .frame (.push [.ebx, .ebx, .esi, .edi])
     (.seq (body montName montCode roundName roundCode) (.block Compact.restoreRegs)) (.pop .ebx 4)
 
 end VG.Impl.RsaKeyGen.X86.Candidate

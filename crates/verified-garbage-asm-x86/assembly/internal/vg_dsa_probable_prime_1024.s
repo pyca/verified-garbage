@@ -6,7 +6,7 @@
 
 vg_dsa_probable_prime_1024:
 	push ebx
-	push ebp
+	push ebx
 	push esi
 	push edi
 	mov edi, DWORD PTR [esp+20]
@@ -844,7 +844,6 @@ vg_dsa_probable_prime_1024:
 25:
 	mov edi, DWORD PTR [esp]
 	mov esi, DWORD PTR [esp+4]
-	mov ebp, DWORD PTR [esp+8]
 	pop ebx
 	pop ebx
 	pop ebx

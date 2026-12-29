@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_prime_search() {
     core::arch::naked_asm!(
-        r#".base64 "U1VWV4tEJECLOL4AAAAAuwQAAAA="
+        r#".base64 "U1NWV4tEJECLOL4AAAAAuwQAAAA="
 20:
 .base64 "g/8A"
 je 21f
@@ -81,7 +81,7 @@ jne 221b
 22:
 .base64 "g/sE"
 je 20b
-.base64 "i0QkNCnwi0wkGAHJAckByQHJOcgZ0jHBIdExyAHAi0wkGAHJAckByQHJAckByQHJAckByQHJAckByQHJAckByQNMJBg5wRnSMcEh0THIidqD+gEZ0iHQi1QkQIlCGItMJBi4AYAAAPfhi1QkQIk6iUoIiUIQuAAAAACJQgSJQgyJQhSJQhyLVCQciTKJQgSJ2Is8JIt0JASLbCQIW1tbW8M="
+.base64 "i0QkNCnwi0wkGAHJAckByQHJOcgZ0jHBIdExyAHAi0wkGAHJAckByQHJAckByQHJAckByQHJAckByQHJAckByQNMJBg5wRnSMcEh0THIidqD+gEZ0iHQi1QkQIlCGItMJBi4AYAAAPfhi1QkQIk6iUoIiUIQuAAAAACJQgSJQgyJQhSJQhyLVCQciTKJQgSJ2Is8JIt0JARbW1tbww=="
 .p2align 6"#,
         vg_rsa_keygen_candidate = sym crate::rsa_keygen::vg_rsa_keygen_candidate::vg_rsa_keygen_candidate,
     )

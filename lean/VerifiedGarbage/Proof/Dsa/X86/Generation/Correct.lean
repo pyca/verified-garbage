@@ -1017,7 +1017,7 @@ end
 namespace VG.Proof.Dsa.X86.Generation
 open VG VG.X86 VG.X86.Wp VG.Proof.Mont VG.Proof.Mont.X86
 open VG.Impl.Dsa.X86.Generation
-open VG.Proof.Mont.X86.Compact (entered savedRegisters)
+open VG.Proof.Mont.X86.Compact renaming enteredFp → entered, savedRegistersFp → savedRegisters
 
 /-- What the entry keeps of the state it starts from. -/
 structure EInv (s t : State) : Prop where
@@ -1245,15 +1245,16 @@ slots and the return address. -/
 @[expose] public section
 namespace VG.Proof.Dsa.X86.Generation
 open VG VG.X86 VG.X86.Wp VG.Impl.Mont.X86 VG.Proof.Mont VG.Proof.Mont.X86
-open VG.Proof.Mont.X86.Compact (savedRegisters entered popped_four_value)
+open VG.Proof.Mont.X86.Compact renaming enteredFp → entered, savedRegistersFp → savedRegisters
+open VG.Proof.Mont.X86.Compact (popped_four_value)
 
-theorem frameWith_ok {inner : Prog isa} (hns : NoSp (.seq inner (.block Compact.restoreRegs))) {s : State}
+theorem frameWith_ok {inner : Prog isa} (hns : NoSp (.seq inner (.block Compact.restoreRegsFp))) {s : State}
     {Q : Mem → BitVec 32 → Prop} (stackFit : 16 ≤ (s.gpr .esp).toNat) (stackTop : (s.gpr .esp).toNat + 4 ≤ 2 ^ 32)
     (core : WP isa inner (entered s) fun t =>
       (∀ x, (⟨((entered s).gpr .esp).setWidth 64, 20⟩ : Region).Contains x 1 → t.mem x = (entered s).mem x) ∧
       Q t.mem (t.gpr .eax) ∧ Keeps [.eax, .ebx, .ecx, .edx, .ebp, .esi, .edi] (entered s) t)
     (hQ : ∀ m m' ax, Frame [below (s.gpr .esp) 16] m m' → Q m ax → Q m' ax) :
-    WP isa (.frame (.push [.ebx, .ebp, .esi, .edi]) (.seq inner (.block Compact.restoreRegs)) (.pop .ebx 4)) s
+    WP isa (.frame (.push [.ebx, .ebp, .esi, .edi]) (.seq inner (.block Compact.restoreRegsFp)) (.pop .ebx 4)) s
       fun t => abiPreserved s t ∧ Q t.mem (t.gpr .eax) := by
   refine WP.frameLocal (rs := savedRegisters) (by decide) (by decide) (by decide) stackFit hns
     (fun t m _ ⟨abi, q⟩ fl => ⟨VG.Proof.Mont.X86.Compact.abi_frame stackFit abi fl, hQ _ _ _ fl q⟩) ?_
@@ -1296,7 +1297,7 @@ theorem frameWith_ok {inner : Prog isa} (hns : NoSp (.seq inner (.block Compact.
     change t.load32 (addr (t.gpr .esp) (4 * i)) = _
     rw [State.load32, ite_eq_left access, value]
     exact congrArg some (pushed_word (rs := savedRegisters) (by decide) stackFit hi)
-  refine WP.mono (VG.Proof.Mont.X86.Compact.restore_ok (read 0 (by decide)) (read 1 (by decide))
+  refine WP.mono (VG.Proof.Mont.X86.Compact.restoreFp_ok (read 0 (by decide)) (read 1 (by decide))
     (read 2 (by decide))) ?_
   rintro t' ⟨edi, esi, ebp, M, K'⟩
   have sp' : t'.gpr .esp = (entered s).gpr .esp := (K'.1 .esp (by decide)).trans sp
@@ -1343,7 +1344,7 @@ end
 namespace VG.Proof.Dsa.X86.Generation
 open VG VG.X86 VG.X86.Wp VG.Proof.Mont VG.Proof.Mont.X86
 open VG.Impl.Dsa.X86.Generation
-open VG.Proof.Mont.X86.Compact (entered savedRegisters)
+open VG.Proof.Mont.X86.Compact renaming enteredFp → entered, savedRegistersFp → savedRegisters
 open VG.Proof.Dsa.Generation
 open VG.Impl.Mont.X86 (at_)
 
@@ -2459,7 +2460,7 @@ theorem body_ok {g1 a b : Geo} (G1 : GeoOk g1) (Ga : GeoOk a) (Gb : GeoOk b) (h1
 theorem correct {g1 a b : Geo} (G1 : GeoOk g1) (Ga : GeoOk a) (Gb : GeoOk b) (h1 : g1.pLen = 128)
     (h2 : a.pLen = 256) (h3 : b.pLen = 384) (hshare : a.generate (some (a, b)) = b.generate (some (a, b)))
     {name : String}
-    (hns : NoSp (.seq (.seq (.block entry) (dispatch name g1 a b)) (.block VG.Impl.Mont.X86.Compact.restoreRegs)))
+    (hns : NoSp (.seq (.seq (.block entry) (dispatch name g1 a b)) (.block VG.Impl.Mont.X86.Compact.restoreRegsFp)))
     (hsu : stackUse (a.generate (some (a, b))) ≤ 196)
     (s : State) (h : genContract.pre s) :
     ∃ trace t, Exec isa (code name g1 a b) s trace t ∧ abiPreserved s t ∧ genContract.post s t := by

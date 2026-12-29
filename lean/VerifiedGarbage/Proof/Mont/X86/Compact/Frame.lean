@@ -23,14 +23,29 @@ section
 namespace VG.Proof.Mont.X86.Compact
 open VG VG.X86 VG.X86.Wp VG.Impl.Mont.X86 VG.Proof.Mont.X86
 
-theorem restore_ok {s : State} {edi esi ebp : BitVec 32}
+theorem restore_ok {s : State} {edi esi : BitVec 32}
+    (readEdi : readSrc s (.mem (at_ .esp 0)) = some edi)
+    (readEsi : readSrc s (.mem (at_ .esp 4)) = some esi) :
+    WP isa (.block Compact.restoreRegs) s fun t =>
+      t.gpr .edi = edi ∧ t.gpr .esi = esi ∧ t.mem = s.mem ∧ Keeps [.edi, .esi] s t := by
+  unfold Compact.restoreRegs
+  refine wp_movS readEdi fun a A _ => ?_
+  have readEsiA : readSrc a (.mem (at_ .esp 4)) = some esi := by
+    rw [VG.Proof.Mont.X86.Dynamic.readSrc_upd A (by decide)]; exact readEsi
+  refine wp_movS readEsiA fun t T _ => WP.block_nil ?_
+  refine ⟨?_, T.gpr, T.mem.trans A.mem, ?_⟩
+  · rw [T.other .edi (by decide), A.gpr]
+  · exact (A.keeps.mono (by decide)).widen T.keeps
+
+/-- `restore_ok`, and `ebp` from the frame's third word (`restoreRegsFp`). -/
+theorem restoreFp_ok {s : State} {edi esi ebp : BitVec 32}
     (readEdi : readSrc s (.mem (at_ .esp 0)) = some edi)
     (readEsi : readSrc s (.mem (at_ .esp 4)) = some esi)
     (readEbp : readSrc s (.mem (at_ .esp 8)) = some ebp) :
-    WP isa (.block Compact.restoreRegs) s fun t =>
+    WP isa (.block Compact.restoreRegsFp) s fun t =>
       t.gpr .edi = edi ∧ t.gpr .esi = esi ∧ t.gpr .ebp = ebp ∧
       t.mem = s.mem ∧ Keeps [.edi, .esi, .ebp] s t := by
-  unfold Compact.restoreRegs
+  unfold Compact.restoreRegsFp Compact.restoreRegs
   refine wp_movS readEdi fun a A _ => ?_
   have readEsiA : readSrc a (.mem (at_ .esp 4)) = some esi := by
     rw [VG.Proof.Mont.X86.Dynamic.readSrc_upd A (by decide)]; exact readEsi
@@ -56,8 +71,14 @@ end
 namespace VG.Proof.Mont.X86.Compact
 open VG VG.X86 VG.X86.Wp VG.Impl.Mont.X86 VG.Proof.Mont VG.Proof.Mont.X86
 
-def savedRegisters : List Reg := [.ebx, .ebp, .esi, .edi]
+/-- The frame's words: `ebx` twice (`ebp`, which no instruction writes, is not saved), `esi`
+and `edi`. -/
+def savedRegisters : List Reg := [.ebx, .ebx, .esi, .edi]
 def entered (s : State) : State := pushed savedRegisters s
+
+/-- The words of a frame that also saves `ebp` (`Compact.restoreRegsFp`). -/
+def savedRegistersFp : List Reg := [.ebx, .ebp, .esi, .edi]
+def enteredFp (s : State) : State := pushed savedRegistersFp s
 
 theorem popped_four_value (s : State) :
     (popped .ebx 4 s).gpr .ebx = s.mem.readW ((s.gpr .esp + 12).setWidth 64) 32 := by

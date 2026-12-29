@@ -1,5 +1,7 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
+meta import VerifiedGarbage.Proof.Framework.X86.KeepFp
 public import VerifiedGarbage.Proof.RsaKeyGen.KeySearchPublic
 public import VerifiedGarbage.Proof.RsaKeyGen.Contract
 public import VerifiedGarbage.Proof.RsaKeyGen.X86.Search.Verified
@@ -361,7 +363,9 @@ theorem framed_ok {s : State} (h : contract.pre s) :
           exact (writes_reserved h _ (List.mem_cons_of_mem _ (List.mem_map.mpr ⟨i, List.mem_range.mpr hi, rfl⟩))).sub_right
             A.savedSub)
         (fun i _ => Nat.lt_of_lt_of_le (BitVec.isLt _) (by decide))⟩) ?_
-  refine WP.seq (WP.mono (body_ok (call_valid h) I) fun t ⟨_, R, F, K⟩ => ?_)
+  refine WP.seq (WP.mono (WP.gpr (body_ok (call_valid h) I)
+    (noFp_instrs (show noFp VG.Impl.RsaKeyGen.X86.KeyRuntime.body = true by lit_decide)))
+    fun t ⟨⟨_, R, F, K⟩, hbp⟩ => ?_)
   obtain sp : t.gpr .esp = callSp s := (K.1 .esp (by unfold bodyClob; decide)).trans I.arguments.sp
   obtain pFit : (callSp s).toNat + 16 ≤ 2 ^ 32 := by
     rw [A.privateNat]
@@ -378,8 +382,8 @@ theorem framed_ok {s : State} (h : contract.pre s) :
       exact Offset.contains_base _ (by omega) (by omega)
     change t.load32 (addr (t.gpr .esp) (4 * i)) = _
     rw [State.load32, ite_eq_left access, sp, saved_read h F hi]
-  refine WP.mono (VG.Proof.Mont.X86.Compact.restore_ok (read 0 (by decide)) (read 1 (by decide)) (read 2 (by decide))) ?_
-  rintro u ⟨edi, esi, ebp, memory, keep⟩
+  refine WP.mono (VG.Proof.Mont.X86.Compact.restore_ok (read 0 (by decide)) (read 1 (by decide))) ?_
+  rintro u ⟨edi, esi, memory, keep⟩
   obtain sp' : u.gpr .esp = callSp s := (keep.1 .esp (by decide)).trans sp
   refine ⟨⟨?_, ?_⟩, ?_⟩
   · intro r hr
@@ -392,8 +396,8 @@ theorem framed_ok {s : State} (h : contract.pre s) :
       exact esi
     · rw [popped_gpr _ _ _ (by decide) (by decide)]
       exact edi
-    · rw [popped_gpr _ _ _ (by decide) (by decide)]
-      exact ebp
+    · rw [popped_gpr _ _ _ (by decide) (by decide), keep.1 .ebp (by decide), hbp,
+        VG.Proof.Mont.X86.Compact.entered, pushed_gpr _ _ (by decide)]
     · rw [popped_esp, sp']
       exact BitVec.sub_add_cancel _ _
   · rw [popped_mem, memory]
@@ -2347,7 +2351,7 @@ open VG.Proof.MillerRabin.X86 (RoundImpl)
 /-! ## The callees -/
 
 theorem frame_noSp {b : Prog isa} (hb : NoSp b) :
-    NoSp (.frame (.push [.ebx, .ebp, .esi, .edi]) b (.pop .ebx 4)) := fun i hi => by
+    NoSp (.frame (.push [.ebx, .ebx, .esi, .edi]) b (.pop .ebx 4)) := fun i hi => by
   simp only [instrs, List.mem_cons, List.mem_append, List.not_mem_nil, or_false] at hi
   rcases hi with (rfl | hi) | rfl
   · rfl
@@ -2369,12 +2373,19 @@ theorem search_stack (v : RoundImpl) : stackUse (Search.searchCode v) ≤ 216 :=
   show stackUse (Impl.RsaKeyGen.X86.Search.body (Search.Cand.ofRound v).call) + 16 ≤ 216
   omega_using [hb]
 
+theorem search_fp (v : RoundImpl) : noFp (Search.searchCode v) = true := by
+  obtain h := (Search.body_fp' (Search.Cand.ofRound v)).toFp
+  simp only [noFp] at h ⊢
+  simp only [Search.searchCode, Impl.RsaKeyGen.X86.Search.code, Code.all, h, Bool.and_true]
+  rfl
+
 /-- The prime search calling the shared round `v`. -/
 def srchOf (v : RoundImpl) : Srch where
   name := "vg_rsa_prime_search" ++ v.suffix
   code := Search.searchCode v
   verified := Search.search_verified v
   noSp := search_noSp v
+  fp := search_fp v
   stack := search_stack v
 
 theorem key_noSp : NoSp VG.Impl.RsaKeyGen.X86.KeyRuntime.code :=
@@ -2388,6 +2399,7 @@ def keyImpl : KeyImpl where
   code := VG.Impl.RsaKeyGen.X86.KeyRuntime.code
   verified := KeyRuntime.verified
   noSp := key_noSp
+  fp := by lit_decide
   stack := key_stack
 
 /-- The controller calling them. -/

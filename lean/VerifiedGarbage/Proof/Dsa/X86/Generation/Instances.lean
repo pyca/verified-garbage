@@ -7,6 +7,7 @@ import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Rsa.BytesFrame
 public import VerifiedGarbage.Spec.Dsa
 public import VerifiedGarbage.Proof.MillerRabin.X86.Backend
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 public import VerifiedGarbage.Impl.Dsa.X86.Generate
 public import VerifiedGarbage.Proof.Dsa.X86.ProbablePrime.ABIEntry
 public import VerifiedGarbage.Proof.Framework.Contract
@@ -1698,6 +1699,42 @@ end
 
 end
 
+/-! # The probable-prime test never writes EBP
+
+`CheckingVerified.lean`'s `NoSp` proofs with `ebp` for `esp`: the body is
+generic over the multiplication and the round, so it follows from theirs. -/
+
+@[expose] public section
+namespace VG.Proof.Dsa.X86.ProbablePrime.Fp
+open VG VG.X86 VG.Impl.Dsa.X86.ProbablePrime VG.Impl.RsaKeyGen.X86 VG.Proof.RsaKeyGen.X86.CandidateNoFp
+
+private theorem load_noSpF (k w : Nat) : NoFpI (load k w) := by
+  unfold load VG.Impl.RsaKeyGen.X86.WitnessLoad.zeroTail
+  exact sequence (NoFpI.of_all (by rfl)) (sequence (NoFpI.of_all (by rfl))
+    (sequence (witnessZeros _ _) (NoFpI.of_all (by rfl))))
+
+private theorem test_noSpF {mont round : Prog isa} (Hm : NoFpI mont) (Hr : NoFpI round) (bits : Nat)
+    (montName roundName : String) : NoFpI (test bits montName mont roundName round) :=
+  sequence (testWith Hm Hr _ _ _ _ _ montName roundName) (NoFpI.of_all (by rfl))
+
+private theorem sieved_noSpF {mont round : Prog isa} (Hm : NoFpI mont) (Hr : NoFpI round) (bits : Nat)
+    (montName roundName : String) : NoFpI (sieved bits montName mont roundName round) := by
+  apply NoFpI.of_all
+  simp only [sieved, Code.allInstrs, checked (test_noSpF Hm Hr bits montName roundName)]
+  rfl
+
+private theorem body_noSpF {mont round : Prog isa} (Hm : NoFpI mont) (Hr : NoFpI round) (bits : Nat)
+    (montName roundName : String) : NoFpI (body bits montName mont roundName round) :=
+  sequence (NoFpI.of_all (by rfl)) (sequence (load_noSpF _ _) (sieved_noSpF Hm Hr bits montName roundName))
+
+theorem body_fp {mont round : Prog isa} (Hm : noFp mont = true) (Hr : noFp round = true) (bits : Nat)
+    (montName roundName : String) : noFp (body bits montName mont roundName round) = true :=
+  (body_noSpF (noFp_instrs Hm) (noFp_instrs Hr) bits montName roundName).toFp
+
+end VG.Proof.Dsa.X86.ProbablePrime.Fp
+
+end
+
 @[expose] public section
 namespace VG.Proof.Dsa.X86.ProbablePrime
 open VG VG.X86 VG.Proof.Mont VG.Proof.Mont.X86 VG.Proof.MillerRabin.X86
@@ -1771,6 +1808,7 @@ theorem framed_ok {mont round : Prog isa} {montName roundName : String}
     (montNoSp : NoSp mont) (montStack : stackUse mont ≤ 56)
     (roundVerified : Verified target round (Proof.MillerRabin.Round.roundContract abi Proof.MillerRabin.Round.compact 96))
     (roundNoSp : NoSp round) (roundStack : stackUse round ≤ 96)
+    (montFp : noFp mont = true) (roundFp : noFp round = true)
     {E : Environment} (v : E.Valid) {c : Nat} {entropy : List Byte} {s : State}
     (I : EntryInput E c entropy (Compact.entered s)) (odd : c % 2 = 1) (length : Spec.Dsa.bitLength c = E.bits)
     (fit : 152 ≤ (s.gpr .esp).toNat)
@@ -1810,8 +1848,8 @@ theorem framed_ok {mont round : Prog isa} {montName roundName : String}
       T.trans fun i _ hi => fl.bytes (R := E.workspaceRegion) (fun q hq => by
           rw [List.mem_singleton.mp hq, region]; exact v.savedFar _ List.mem_cons_self)
         (by change E.size ≤ 2 ^ 64; have := v.workspaceFit; omega) hi⟩) ?_
-  refine WP.seq (WP.mono (body_ok montVerified montNoSp montStack roundVerified roundNoSp roundStack v I odd length)
-    fun t ⟨R, F, T, K⟩ => ?_)
+  refine WP.seq (WP.mono (WP.gpr (body_ok montVerified montNoSp montStack roundVerified roundNoSp roundStack v I odd length)
+    (noFp_instrs (Fp.body_fp montFp roundFp E.bits montName roundName))) fun t ⟨⟨R, F, T, K⟩, hbp⟩ => ?_)
   obtain sp : t.gpr .esp = E.p := (K.1 .esp (by unfold bodyClob; decide)).trans entrySp
   obtain fitP := pFit savedFit entrySp
   have read (i : Nat) (index : i < 4) : readSrc t (.mem (at_ .esp (4 * i))) = some
@@ -1827,8 +1865,8 @@ theorem framed_ok {mont round : Prog isa} {montName roundName : String}
       exact Offset.contains_base _ (by omega) (by omega)
     change t.load32 (addr (t.gpr .esp) (4 * i)) = _
     rw [State.load32, ite_eq_left access, sp, saved_read v savedFit entrySp F index]
-  refine WP.mono (Compact.restore_ok (read 0 (by decide)) (read 1 (by decide)) (read 2 (by decide))) ?_
-  rintro u ⟨edi, esi, ebp, mem, keep⟩
+  refine WP.mono (Compact.restore_ok (read 0 (by decide)) (read 1 (by decide))) ?_
+  rintro u ⟨edi, esi, mem, keep⟩
   obtain sp' : u.gpr .esp = E.p := (keep.1 .esp (by decide)).trans sp
   refine ⟨⟨?_, ?_⟩, ?_, ?_⟩
   · intro r hr
@@ -1838,7 +1876,8 @@ theorem framed_ok {mont round : Prog isa} {montName roundName : String}
       exact saved_read v savedFit entrySp F (by decide : 3 < 4)
     · rw [popped_gpr _ _ _ (by decide) (by decide)]; exact esi
     · rw [popped_gpr _ _ _ (by decide) (by decide)]; exact edi
-    · rw [popped_gpr _ _ _ (by decide) (by decide)]; exact ebp
+    · rw [popped_gpr _ _ _ (by decide) (by decide), keep.1 .ebp (by decide), hbp, Compact.entered,
+        pushed_gpr _ _ (by decide)]
     · rw [popped_esp, sp', ← entrySp, Compact.entered, pushed_esp]
       exact BitVec.sub_add_cancel _ _
   · rw [popped_mem, mem]
@@ -1871,14 +1910,15 @@ theorem correct {mont round : Prog isa} {montName roundName : String}
     (montVerified : Verified target mont (Proof.Rsa.Mont.mulContract abi 56))
     (montNoSp : NoSp mont) (montStack : stackUse mont ≤ 56)
     (roundVerified : Verified target round (Proof.MillerRabin.Round.roundContract abi Proof.MillerRabin.Round.compact 96))
-    (roundNoSp : NoSp round) (roundStack : stackUse round ≤ 96) {bits : Nat} (b : Bits bits)
+    (roundNoSp : NoSp round) (roundStack : stackUse round ≤ 96)
+    (montFp : noFp mont = true) (roundFp : noFp round = true) {bits : Nat} (b : Bits bits)
     (s : State) (h : (contract bits).pre s) :
     ∃ trace t, Exec isa (VG.Impl.Dsa.X86.ProbablePrime.code bits montName mont roundName round) s trace t ∧
       abiPreserved s t ∧ (contract bits).post s t := by
   obtain F := call_facts h
   obtain v := F.valid b
   obtain ⟨trace, t, run, preserved, R, T⟩ := framed_ok montVerified montNoSp montStack roundVerified roundNoSp
-    roundStack v (F.entry b) F.odd F.length F.low (by
+    roundStack montFp roundFp v (F.entry b) F.odd F.length F.low (by
       intro r mem
       simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
       rcases mem with rfl | rfl
@@ -1908,10 +1948,11 @@ theorem verified {mont round : Prog isa} {montName roundName : String}
     (montVerified : Verified target mont (Proof.Rsa.Mont.mulContract abi 56))
     (montNoSp : NoSp mont) (montStack : stackUse mont ≤ 56)
     (roundVerified : Verified target round (Proof.MillerRabin.Round.roundContract abi Proof.MillerRabin.Round.compact 96))
-    (roundNoSp : NoSp round) (roundStack : stackUse round ≤ 96) (bits : Nat)
+    (roundNoSp : NoSp round) (roundStack : stackUse round ≤ 96)
+    (montFp : noFp mont = true) (roundFp : noFp round = true) (bits : Nat)
     (low : 64 ≤ bits := by decide) (high : bits ≤ 4096 := by decide) (whole : bits % 32 = 0 := by decide) :
     Verified target (VG.Impl.Dsa.X86.ProbablePrime.code bits montName mont roundName round) (contract bits) :=
-  ⟨correct montVerified montNoSp montStack roundVerified roundNoSp roundStack ⟨low, high, whole⟩,
+  ⟨correct montVerified montNoSp montStack roundVerified roundNoSp roundStack montFp roundFp ⟨low, high, whole⟩,
     constantTime montVerified montNoSp montStack roundVerified roundNoSp roundStack ⟨low, high, whole⟩,
     satisfiable ⟨low, high, whole⟩⟩
 
@@ -2018,11 +2059,11 @@ def geoOk {pLen qLen : Nat} {H : Impl.Pbkdf2.Md.X86.Hash} {iv : List (BitVec 32)
   seedHash := seedHash
   e := rfl
   qv := ProbablePrime.verified VG.Proof.Mont.X86.Sse2.prepared_verified compact_noSp compact_stack v.verified v.noSp
-    v.stack (8 * qLen) qWide qNarrow qWhole
+    v.stack compact_fp v.fp (8 * qLen) qWide qNarrow qWhole
   qNoSp := ProbablePrime.code_noSp compact_noSp v.noSp _ _ _
   qStack := ProbablePrime.code_stack compact_stack v.stack _ _ _
   pv := ProbablePrime.verified VG.Proof.Mont.X86.Sse2.prepared_verified compact_noSp compact_stack v.verified v.noSp
-    v.stack (8 * pLen) pWide pNarrow pWhole
+    v.stack compact_fp v.fp (8 * pLen) pWide pNarrow pWhole
   pNoSp := ProbablePrime.code_noSp compact_noSp v.noSp _ _ _
   pStack := ProbablePrime.code_stack compact_stack v.stack _ _ _
   cv := Proof.Dsa.X86.Comb.checking_verified

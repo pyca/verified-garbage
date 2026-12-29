@@ -17,7 +17,9 @@ import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Mont.X86.Instr
 import VerifiedGarbage.Proof.RsaKeyGen.X86.CandidateShape
 import VerifiedGarbage.Proof.RsaKeyGen.X86.PreparedContext
-import VerifiedGarbage.Proof.RsaKeyGen.X86.CandidateNoSpLoop
+public import VerifiedGarbage.Proof.RsaKeyGen.X86.CandidateNoSpLoop
+import VerifiedGarbage.Proof.Framework.X86.KeepFp
+meta import VerifiedGarbage.Proof.Framework.X86.KeepFp
 import VerifiedGarbage.Proof.RsaKeyGen.X86.ExponentRt.Array
 import VerifiedGarbage.Proof.Framework.X86.CallWith
 public import VerifiedGarbage.Impl.Bignum.X86.PublicContext
@@ -130,6 +132,97 @@ theorem code {mont round : Prog isa} (Hm : NoSp mont) (Hr : NoSp round)
   rfl
 
 end VG.Proof.RsaKeyGen.X86.CandidateNoSp
+
+end
+
+@[expose] public section
+namespace VG.Proof.RsaKeyGen.X86.CandidateNoFp
+open VG VG.X86 VG.Impl.RsaKeyGen.X86
+open VG.Impl.Bignum.X86.PublicContext
+
+theorem general : NoFpI ExponentRt.general := NoFpI.of_noFp (by lit_decide)
+
+theorem exponentRt : NoFpI ExponentRt.code := NoFpI.of_noFp (by lit_decide)
+
+theorem mrExponent : NoFpI MrExponentRt.code := NoFpI.of_all (by rfl)
+
+theorem r2Rt {mont : Prog isa} (Hm : NoFpI mont) (montName : String) :
+    NoFpI (PrepareRt.r2 montName mont) := by
+  unfold PrepareRt.r2
+  refine sequence (sequence (NoFpI.of_all (by rfl)) (sequence (NoFpI.of_all (by rfl)) ?_)) (NoFpI.of_all (by rfl))
+  have H := mulY Hm montName 6
+  change NoFpI (.seq _ (.seq _ (.seq _ (.seq _ (.seq _ _)))))
+  exact sequence H (sequence H (sequence H (sequence H (sequence H H))))
+
+theorem constantsRt {mont : Prog isa} (Hm : NoFpI mont) (montName : String) :
+    NoFpI (PrepareRt.constants montName mont) := by
+  unfold PrepareRt.constants
+  exact sequence (NoFpI.of_all (by rfl))
+    (sequence (mulY Hm montName 4) (sequence (NoFpI.of_all (by rfl)) (NoFpI.of_all (by rfl))))
+
+theorem prepareHead {mont : Prog isa} (Hm : NoFpI mont) (montName : String) :
+    NoFpI (Candidate.prepareHead montName mont) :=
+  sequence (r2Rt Hm montName) (constantsRt Hm montName)
+
+theorem prepared {mont : Prog isa} (Hm : NoFpI mont) (montName : String) :
+    NoFpI (Candidate.prepared montName mont) :=
+  sequence (NoFpI.of_all (by rfl)) (sequence (prepareHead Hm montName) mrExponent)
+
+theorem witnessRound {mont round : Prog isa} (Hm : NoFpI mont) (Hr : NoFpI round) (montName roundName : String) :
+    NoFpI (WitnessRt.round montName mont roundName round) := by
+  unfold WitnessRt.round WitnessMont.code
+  exact sequence (NoFpI.of_all (by rfl)) (sequence (NoFpI.of_all (by rfl))
+    (sequence (sequence (mulY Hm montName 4) (NoFpI.of_all (by rfl))) (roundCall Hr roundName)))
+
+theorem witnessBody {mont round : Prog isa} (Hm : NoFpI mont) (Hr : NoFpI round) (montName roundName : String) :
+    NoFpI (WitnessRt.body montName mont roundName round) := by
+  unfold WitnessRt.body
+  exact sequence (NoFpI.of_all (by rfl)) (sequence (witnessRound Hm Hr montName roundName) (NoFpI.of_all (by rfl)))
+
+theorem witnesses {mont round : Prog isa} (Hm : NoFpI mont) (Hr : NoFpI round) (montName roundName : String) :
+    NoFpI (WitnessRt.code montName mont roundName round) := by
+  apply NoFpI.of_all
+  simp only [WitnessRt.code, WitnessRt.step, Code.allInstrs, checked (witnessBody Hm Hr montName roundName)]
+  rfl
+
+theorem testBody {mont round : Prog isa} (Hm : NoFpI mont) (Hr : NoFpI round) (montName roundName : String) :
+    NoFpI (Candidate.testBody montName mont roundName round) :=
+  sequence (prepared Hm montName) (witnesses Hm Hr montName roundName)
+
+theorem tested {mont round : Prog isa} (Hm : NoFpI mont) (Hr : NoFpI round) (montName roundName : String) :
+    NoFpI (Candidate.tested montName mont roundName round) := by
+  apply NoFpI.of_all
+  simp only [Candidate.tested, CandidateFrame.code, Code.allInstrs, checked (testBody Hm Hr montName roundName)]
+  rfl
+
+theorem exponentCheck {mont round : Prog isa} (Hm : NoFpI mont) (Hr : NoFpI round)
+    (montName roundName : String) : NoFpI (Candidate.exponentCheck montName mont roundName round) := by
+  apply NoFpI.of_all
+  simp only [Candidate.exponentCheck, Code.allInstrs, checked exponentRt, checked (tested Hm Hr montName roundName)]
+  rfl
+
+theorem front : NoFpI VG.Impl.RsaKeyGen.X86.FrontRt.code := NoFpI.of_noFp (by lit_decide)
+
+theorem available {mont round : Prog isa} (Hm : NoFpI mont) (Hr : NoFpI round)
+    (montName roundName : String) : NoFpI (Candidate.available montName mont roundName round) := by
+  apply NoFpI.of_all
+  simp only [Candidate.available, Code.allInstrs, checked front,
+    checked (exponentCheck Hm Hr montName roundName)]
+  rfl
+
+theorem body {mont round : Prog isa} (Hm : NoFpI mont) (Hr : NoFpI round)
+    (montName roundName : String) : NoFpI (Candidate.body montName mont roundName round) := by
+  apply NoFpI.of_all
+  simp only [Candidate.body, Code.allInstrs, checked (available Hm Hr montName roundName)]
+  rfl
+
+theorem code {mont round : Prog isa} (Hm : NoFpI mont) (Hr : NoFpI round)
+    (montName roundName : String) : NoFpI (Candidate.code montName mont roundName round) := by
+  apply NoFpI.of_all
+  simp only [Candidate.code, Code.allInstrs, checked (body Hm Hr montName roundName)]
+  rfl
+
+end VG.Proof.RsaKeyGen.X86.CandidateNoFp
 
 end
 

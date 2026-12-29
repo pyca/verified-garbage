@@ -680,7 +680,7 @@ def dispatch (name : String) (g1 a b : Geo) : Prog isa := seqs [
 /-- `vg_dsa_parameter_search`. -/
 def code (name : String) (g1 a b : Geo) : Prog isa :=
   .frame (.push [.ebx, .ebp, .esi, .edi])
-    (.seq (.seq (.block entry) (dispatch name g1 a b)) (.block Compact.restoreRegs)) (.pop .ebx 4)
+    (.seq (.seq (.block entry) (dispatch name g1 a b)) (.block Compact.restoreRegsFp)) (.pop .ebx 4)
 
 /-! ## `vg_dsa_parameter_search_init` -/
 

@@ -350,7 +350,7 @@ end
 namespace VG.Proof.Dsa.X86.Generation
 open VG VG.X86 VG.X86.Wp VG.Proof.Mont VG.Proof.Mont.X86 VG.Proof.Dsa.X86
 open VG.Impl.Dsa.X86.Generation
-open VG.Proof.Mont.X86.Compact (entered savedRegisters)
+open VG.Proof.Mont.X86.Compact renaming enteredFp → entered, savedRegistersFp → savedRegisters
 
 theorem map_toNat_inj : ∀ {l₁ l₂ : List Byte}, l₁.map (fun x => x.toNat) = l₂.map (fun x => x.toNat) → l₁ = l₂
   | [], [], _ => rfl
@@ -976,7 +976,7 @@ open VG.Impl.Dsa.X86.Generation
 
 theorem body_noSp {g1 a b : Geo} {name : String} (n1 : NoSp (g1.generate none))
     (n2 : NoSp (a.generate (some (a, b)))) :
-    NoSp (.seq (.seq (.block entry) (dispatch name g1 a b)) (.block VG.Impl.Mont.X86.Compact.restoreRegs)) := by
+    NoSp (.seq (.seq (.block entry) (dispatch name g1 a b)) (.block VG.Impl.Mont.X86.Compact.restoreRegsFp)) := by
   apply NoSp.of_all
   simp only [dispatch, callShared, seqs, Code.allInstrs, checked n1, checked n2]
   rfl
@@ -1030,7 +1030,7 @@ theorem code_all (v1 : Proof.Sha1.X86.Variants.Backend) (v256 : Proof.Sha256.X86
   simp only [code, Code.allInstrs]
   obtain inner : Code.allInstrs (fun i => !isa.writesSp i)
       (.seq (.seq (.block entry) (dispatch (sharedName v256 v) (geo1 v1 v) (geo256 256 v256 v) (geo256 384 v256 v)))
-        (.block VG.Impl.Mont.X86.Compact.restoreRegs)) = true := by
+        (.block VG.Impl.Mont.X86.Compact.restoreRegsFp)) = true := by
     rw [Code.allInstrs_eq, List.all_eq_true]
     intro i hi
     rw [writesSp_false (hb i hi)]

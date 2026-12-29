@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.RsaKeyGen.KeySearchPublic
+public import VerifiedGarbage.Proof.RsaKeyGen.X86.CandidateNoSpLoop
 import VerifiedGarbage.Proof.Mont.X86.Compact.Frame
 import VerifiedGarbage.Proof.Rsa.BytesFrame
 import VerifiedGarbage.Proof.Framework.Offset
@@ -1282,6 +1283,47 @@ theorem body_noSp' (srch : Srch) (key : KeyImpl) : NoSp (body srch.call key.call
   obtain hclr : NoSp clearAround := noSp_seq (noSp_seq (noSp_block (by decide)) hz) (noSp_seq (noSp_block (by decide)) hz)
   exact noSp_seq (noSp_block (by decide)) (noSp_seq hclr (noSp_seq (noSp_loop hit) (noSp_block (by decide))))
 
+/-! ## The code never writes `ebp` -/
+
+section
+open VG.Proof.RsaKeyGen.X86.CandidateNoFp
+
+theorem fp_seq {a b : Prog isa} (ha : NoFpI a) (hb : NoFpI b) : NoFpI (.seq a b) := fun i hi =>
+  (List.mem_append.mp hi).elim (ha i) (hb i)
+theorem fp_ite {c : Cond} {a b : Prog isa} (ha : NoFpI a) (hb : NoFpI b) : NoFpI (.ite c a b) := fun i hi =>
+  (List.mem_append.mp hi).elim (ha i) (hb i)
+theorem fp_loop {c : Cond} {a : Prog isa} (ha : NoFpI a) : NoFpI (.loop a c) := ha
+theorem fp_alloc {k : Nat} {a : Prog isa} (ha : NoFpI a) : NoFpI (.frame (.alloc k) a (.free k)) := fun i hi => by
+  simp only [instrs, List.mem_cons, List.mem_append, List.not_mem_nil, or_false] at hi
+  rcases hi with (rfl | hi) | rfl
+  · rfl
+  · exact ha i hi
+  · rfl
+theorem fp_block {is : List Instr} (h : is.all (fun i => !Taint.clobbers i .ebp) = true) : NoFpI (.block is) :=
+  fun i hi => by simpa only [Bool.not_eq_true'] using List.all_eq_true.mp h i hi
+
+theorem body_fp' (srch : Srch) (key : KeyImpl) : NoFpI (body srch.call key.call) := by
+  obtain hz : NoFpI zeroLoop := fp_loop (fp_block (by decide))
+  obtain hca : NoFpI clearAll := fp_seq (fp_block (by decide)) hz
+  obtain hf3 : NoFpI (fail 3) := fp_seq hca (fp_block (by decide))
+  obtain hf2 : NoFpI (fail 2) := fp_seq hca (fp_block (by decide))
+  obtain hn0 : NoFpI (.block (nextPrime 0)) := fp_block (by decide)
+  obtain hn1 : NoFpI (.block (nextPrime 1)) := fp_block (by decide)
+  obtain hex : NoFpI exhaustedGen := fp_seq (fp_block (by decide)) (fp_ite hf3
+    (fp_block (by decide)))
+  obtain hak : NoFpI afterKey := fp_seq (fp_block (by decide)) (fp_ite (fp_block (by decide))
+    (fp_seq (fp_block (by decide)) (fp_ite hn0 hf2)))
+  obtain hkr : NoFpI (keyRun key.call) := fp_alloc (fp_seq (fp_block (by decide)) (NoFpI.of_noFp key.fp))
+  obtain hacc : NoFpI (accepted key.call) := fp_seq (fp_block (by decide)) (fp_ite hn1 (fp_seq hkr hak))
+  obtain hcl : NoFpI (classify key.call) := fp_seq (fp_block (by decide)) (fp_ite (fp_block (by decide))
+    (fp_seq (fp_block (by decide)) (fp_ite hex (fp_seq (fp_block (by decide)) (fp_ite hf3 hacc)))))
+  obtain hsr : NoFpI (searchRun srch.call) := fp_alloc (fp_seq (fp_block (by decide)) (NoFpI.of_noFp srch.fp))
+  obtain hit : NoFpI (iteration srch.call key.call) := fp_seq hsr (fp_seq hcl (fp_block (by decide)))
+  obtain hclr : NoFpI clearAround := fp_seq (fp_seq (fp_block (by decide)) hz) (fp_seq (fp_block (by decide)) hz)
+  exact fp_seq (fp_block (by decide)) (fp_seq hclr (fp_seq (fp_loop hit) (fp_block (by decide))))
+
+end
+
 /-! ## The results and the registers restored -/
 
 /-- The octets consumed, to `used` as two halves, and the status to `eax`. -/
@@ -1311,8 +1353,8 @@ theorem results_ok {p : GenPublic} {o s : State} {used : Nat} {st : KeyProgress}
 theorem restore_ok {p : GenPublic} {o s : State} (hi : GenInput p o) (hsp : s.gpr .esp = p.S1)
     (hw : below p.sp 16 ∈ s.wr) (hs : Saved s.mem p.S1 o) :
     WP isa (.block Impl.Mont.X86.Compact.restoreRegs) s fun t =>
-      (t.gpr .edi = o.gpr .edi ∧ t.gpr .esi = o.gpr .esi ∧ t.gpr .ebp = o.gpr .ebp ∧ t.mem = s.mem) ∧
-        Keep [.edi, .esi, .ebp] s t ∧ t.syms = s.syms := by
+      (t.gpr .edi = o.gpr .edi ∧ t.gpr .esi = o.gpr .esi ∧ t.mem = s.mem) ∧
+        Keep [.edi, .esi] s t ∧ t.syms = s.syms := by
   have A := hi.abi
   obtain pe := push_eq hi
   have r (d : Nat) (hd : d + 4 ≤ 16) : InRegions (s.rd ++ s.wr) ((p.S1 + BitVec.ofNat 32 d).setWidth 64) 4 := by
@@ -1322,10 +1364,10 @@ theorem restore_ok {p : GenPublic} {o s : State} (hi : GenInput p o) (hsp : s.gp
     rw [show (p.S1 + BitVec.ofNat 32 d).setWidth 64 = addr (o.gpr .esp - BitVec.ofNat 32 16) d by
       rw [GenPublic.S1, hi.sp_eq]; rfl, e]
     exact Offset.contains _ (by omega_using []) (by omega_using [hd]) (by omega_using [])
-  obtain ⟨s0, s1, s2, -⟩ := hs
+  obtain ⟨s0, s1, -, -⟩ := hs
   refine WP.blockKeep _ ?_ (by rfl)
   unfold Impl.Mont.X86.Compact.restoreRegs
-  xrun [State.ea, at_, hsp, r 0 (by decide), r 4 (by decide), r 8 (by decide), s0, s1, s2]
+  xrun [State.ea, at_, hsp, r 0 (by decide), r 4 (by decide), s0, s1]
 
 theorem popped_four_value (s : State) :
     (popped .ebx 4 s).gpr .ebx = s.mem.readW ((s.gpr .esp + 12).setWidth 64) 32 := by
@@ -1378,6 +1420,7 @@ theorem gen_correct_ok (srch : Srch) (key : KeyImpl) {o : State} (h : contract.p
   unfold code
   refine WP.frameLocal (rs := pushRegs) (r := .ebx) (by decide) (by decide) (by decide)
     (by simp only [List.length_cons, List.length_nil]; omega_using [h1]) (body_noSp' srch key) postLocal ?_
+  refine WP.of_fp (body_fp' srch key).toFp ?_
   unfold body
   refine WP.seq (WP.mono (entry_ok hp) fun s1 ⟨f1, hbx1, hm1⟩ => ?_)
   refine WP.seq (WP.mono (clearAround_ok f1 hbx1 ?other) fun s2 h2 => ?_)
@@ -1408,7 +1451,7 @@ theorem gen_correct_ok (srch : Srch) (key : KeyImpl) {o : State} (h : contract.p
     (saved_frame hp (fun r hr => by obtain rfl := List.mem_singleton.mp hr; exact A.lowU.sub_left Ps) fr4 g3.saved)
     (fr4.sub fun r hr => by obtain rfl := List.mem_singleton.mp hr; exact ⟨uR o, by simp [changes], fun _ h => h⟩)
   refine WP.mono (restore_ok hp hb4.sp (by rw [hb4.wr]; exact List.mem_cons_self ..) hb4.saved)
-    fun s5 ⟨⟨hdi, hsi, hbp, hm5⟩, k5, sy5⟩ => ?_
+    fun s5 ⟨⟨hdi, hsi, hm5⟩, k5, sy5⟩ hbp => ?_
   obtain sp5 : s5.gpr .esp = p.S1 := (k5.gpr (by decide)).trans hb4.sp
   obtain ax5 : s5.gpr .eax = BitVec.ofNat 32 (tailOf p o 0 (genProgress o)).keyStatus :=
     (k5.gpr (by decide)).trans (ha4.trans hbx3)
@@ -1420,7 +1463,7 @@ theorem gen_correct_ok (srch : Srch) (key : KeyImpl) {o : State} (h : contract.p
     · rw [popped_four_value, sp5, hm5]; exact hb4.saved.2.2.2
     · rw [popped_gpr _ _ _ (by decide) (by decide)]; exact hsi
     · rw [popped_gpr _ _ _ (by decide) (by decide)]; exact hdi
-    · rw [popped_gpr _ _ _ (by decide) (by decide)]; exact hbp
+    · rw [popped_gpr _ _ _ (by decide) (by decide), hbp, pushed_gpr _ _ (by decide)]
     · rw [popped_esp, sp5, GenPublic.S1]
       change p.sp - BitVec.ofNat 32 16 + BitVec.ofNat 32 16 = _
       rw [BitVec.sub_add_cancel]; rfl

@@ -444,7 +444,7 @@ theorem callSetup_ok {s : State} {L : VG.Impl.Rsa.X86.KeyRt.Lay} {a : Nat} {Q : 
 
 theorem code_noSp : NoSp VG.Impl.RsaKeyGen.X86.Inverse.code := by
   intro i hi
-  have e : instrs VG.Impl.RsaKeyGen.X86.Inverse.code = .push [.ebx, .ebp, .esi, .edi] ::
+  have e : instrs VG.Impl.RsaKeyGen.X86.Inverse.code = .push [.ebx, .ebx, .esi, .edi] ::
       (instrs (.seq (.block (VG.Impl.Rsa.X86.KeyRt.restoreEdi VG.Impl.RsaKeyGen.X86.Inverse.lay))
         (.seq (VG.Impl.Rsa.X86.KeyRt.inverse VG.Impl.RsaKeyGen.X86.Inverse.lay)
           (.block VG.Impl.Mont.X86.Compact.restoreRegs))) ++ [.pop .ebx 4]) := rfl

@@ -375,7 +375,7 @@ def front : Prog isa := .seq loadInputs (.seq deriveLoaded writeOutputs)
 
 def body : Prog isa := .seq VG.Impl.RsaKeyGen.X86.Key.enter front
 
-def code : Prog isa := .frame (.push [.ebx, .ebp, .esi, .edi])
+def code : Prog isa := .frame (.push [.ebx, .ebx, .esi, .edi])
   (.seq body (.block Compact.restoreRegs)) (.pop .ebx 4)
 
 end VG.Impl.RsaKeyGen.X86.KeyRuntime

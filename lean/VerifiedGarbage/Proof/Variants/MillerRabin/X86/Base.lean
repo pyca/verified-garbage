@@ -30,6 +30,8 @@ import VerifiedGarbage.Proof.MillerRabin.ExponentWords32
 public import VerifiedGarbage.Proof.MillerRabin.X86.StageLoadWord
 public import VerifiedGarbage.Proof.Framework.X86.Call
 import VerifiedGarbage.Proof.Mont.X86.Compact.Frame
+import VerifiedGarbage.Proof.Framework.X86.KeepFp
+meta import VerifiedGarbage.Proof.Framework.X86.KeepFp
 import VerifiedGarbage.Proof.Framework.X86.CallWith
 
 /-! ### `MillerRabin.X86.Verified`, which only this module used -/
@@ -903,6 +905,8 @@ theorem Result.frame {s t : State} (E : Entry s) (R : Result s t) {m : Mem} {u :
       (by change lenOf s ≤ 2 ^ 64; have := E.bound; omega_using [this]) index
   exact ⟨R.1, R.2.trans (wk.mono fun _ mem => nomatch mem)⟩
 
+private theorem body_fp : noFp (body montName montCode) = true := by lit_decide
+
 theorem Entry.framed {s : State} (E : Entry s) :
     WP isa (code montName montCode) s fun t => abiPreserved s t ∧ Result s t := by
   unfold code
@@ -910,7 +914,7 @@ theorem Entry.framed {s : State} (E : Entry s) :
   refine WP.frameLocal (rs := Compact.savedRegisters) (by decide) (by decide) (by decide)
     (by change 16 ≤ _; have := E.stackFit; omega_using [this]) inner_noSp
     (fun t m _ ⟨abi, R⟩ fl => ⟨Compact.abi_frame fit16 abi fl, R.frame E fl⟩) ?_
-  refine WP.seq (WP.mono E.body fun t ⟨R, K, F⟩ => ?_)
+  refine WP.seq (WP.mono (WP.gpr E.body (noFp_instrs body_fp)) fun t ⟨⟨R, K, F⟩, hbp⟩ => ?_)
   have sp : t.gpr .esp = (entered s).gpr .esp := K.1 .esp (by decide)
   have fit : ((entered s).gpr .esp).toNat + 16 ≤ 2 ^ 32 := by
     rw [entered, Compact.entered, pushed_esp]
@@ -930,8 +934,8 @@ theorem Entry.framed {s : State} (E : Entry s) :
       exact Offset.contains_base _ (by omega_using [index]) (by omega_using [index])
     change t.load32 (addr (t.gpr .esp) (4 * i)) = _
     rw [State.load32, ite_eq_left access, sp, E.saved_read F index]
-  refine WP.mono (Compact.restore_ok (read 0 (by decide)) (read 1 (by decide)) (read 2 (by decide))) ?_
-  rintro u ⟨edi, esi, ebp, mem, keep⟩
+  refine WP.mono (Compact.restore_ok (read 0 (by decide)) (read 1 (by decide))) ?_
+  rintro u ⟨edi, esi, mem, keep⟩
   have sp' : u.gpr .esp = (entered s).gpr .esp := (keep.1 .esp (by decide)).trans sp
   refine ⟨⟨?_, ?_⟩, ?_⟩
   · intro r hr
@@ -941,7 +945,8 @@ theorem Entry.framed {s : State} (E : Entry s) :
       exact E.saved_read F (by decide : 3 < 4)
     · rw [popped_gpr _ _ _ (by decide) (by decide)]; exact esi
     · rw [popped_gpr _ _ _ (by decide) (by decide)]; exact edi
-    · rw [popped_gpr _ _ _ (by decide) (by decide)]; exact ebp
+    · rw [popped_gpr _ _ _ (by decide) (by decide), keep.1 .ebp (by decide), hbp, entered, Compact.entered,
+        pushed_gpr _ _ (by decide)]
     · rw [popped_esp, sp', entered, Compact.entered, pushed_esp]
       exact BitVec.sub_add_cancel _ _
   · rw [popped_mem, mem]
@@ -1029,6 +1034,7 @@ def variant : RoundImpl where
   spSafe := by decide +kernel
   stack := code_stack
   scrub := by lit_decide
+  fp := by lit_decide
   suffix := ""
   features := []
 

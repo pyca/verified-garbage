@@ -109,7 +109,7 @@ def body (montName : String) (montCode : Prog isa) : Prog isa :=
   .seq (.block [.mov .edi (.mem (at_ .esp 20))]) (core montName montCode)
 
 def code (montName : String) (montCode : Prog isa) : Prog isa :=
-  .frame (.push [.ebx, .ebp, .esi, .edi])
+  .frame (.push [.ebx, .ebx, .esi, .edi])
     (.seq (body montName montCode) (.block VG.Impl.Mont.X86.Compact.restoreRegs)) (.pop .ebx 4)
 
 end VG.Impl.MillerRabin.X86

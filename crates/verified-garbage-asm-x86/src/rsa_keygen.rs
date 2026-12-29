@@ -54,7 +54,7 @@ jne 21b
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_generate(key: *mut u8, key_len: usize, used: *mut [u64; 1], rand: *const u8, rand_len: usize, scratch: *mut u64, scratch_len: usize, state: *mut [u64; 7]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "U1VWV4tEJDCLeAi+AAAAALsEAAAAi1QkFIn5AckBybgAAAAA"
+        r#".base64 "U1NWV4tEJDCLeAi+AAAAALsEAAAAi1QkFIn5AckBybgAAAAA"
 20:
 .base64 "iAKDwgGD6QE="
 jne 20b
@@ -124,7 +124,7 @@ jmp 24f
 24:
 .base64 "g/sE"
 je 22b
-.base64 "i1QkHIkyuQAAAACJSgSJ2Is8JIt0JASLbCQIW1tbW2YP78C5AAAAAI2kJOT+///2BCQA8w9/BCTzD39EJBDzD39EJCDzD39EJDDzD39EJEDzD39EJFDzD39EJGDzD39EJHDzD3+EJIAAAADzD3+EJJAAAADzD3+EJKAAAADzD3+EJLAAAADzD3+EJMAAAADzD3+EJNAAAADzD3+EJOAAAADzD3+EJPAAAADzD3+EJAABAACJjCQQAQAAiYwkFAEAAImMJBgBAACNpCQcAQAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
+.base64 "i1QkHIkyuQAAAACJSgSJ2Is8JIt0JARbW1tbZg/vwLkAAAAAjaQk5P7///YEJADzD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQPMPf0QkUPMPf0QkYPMPf0QkcPMPf4QkgAAAAPMPf4QkkAAAAPMPf4QkoAAAAPMPf4QksAAAAPMPf4QkwAAAAPMPf4Qk0AAAAPMPf4Qk4AAAAPMPf4Qk8AAAAPMPf4QkAAEAAImMJBABAACJjCQUAQAAiYwkGAEAAI2kJBwBAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
 .p2align 6"#,
         vg_rsa_prime_search = sym super::rsa::vg_rsa_prime_search::vg_rsa_prime_search,
         vg_rsa_keygen_key = sym super::rsa_keygen::vg_rsa_keygen_key::vg_rsa_keygen_key,
