@@ -141,7 +141,7 @@ theorem dblZ_okF {S : PS Spec.P384.p} {s₀ : State} {Sv : List EntS} (hS : ∀ 
     WP isa dblPZ.inlineAll s₀ fun s => VsL parQ s₀ s ∧ Ctx parQ s ∧ KOk kFix s ∧ HoldsS U 0 8 s ptK (psV S.dbl) ∧
       HoldsS U 0 8 s Sv sv ∧ Ctx parQZ s :=
   WP.mono (dblZ_ok (ctxPZ_of he) hk hH) fun _ ⟨v, _, k, H⟩ =>
-    ⟨vsQ_of (vsL_cst (P := parPZ) (Q := parP) rfl v), Ctx.vsL parL_Q hc (vsQ_of (vsL_cst (P := parPZ) (Q := parP) rfl v)), k, H, keepS (vsL_cst (P := parPZ) (Q := parP) rfl v) hS hV,
+    ⟨vsQ_of (vsL_cst (P := parPZ) (Q := P384Plane.parP) rfl v), Ctx.vsL parL_Q hc (vsQ_of (vsL_cst (P := parPZ) (Q := P384Plane.parP) rfl v)), k, H, keepS (vsL_cst (P := parPZ) (Q := P384Plane.parP) rfl v) hS hV,
       Ctx.vsL parL_QZ he (vsQZ_of v)⟩
 
 /-- Scalar code that keeps all but `rbx` keeps the context. -/
