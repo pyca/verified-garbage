@@ -2,18 +2,23 @@ module
 
 -- separate module: SHA2 signing and deterministic signing, which only their registration file uses
 
-public import VerifiedGarbage.Proof.SlhDsa.Arm.SignCT
-public import VerifiedGarbage.Proof.SlhDsa.Arm.Sha2Hash
-public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
 public import VerifiedGarbage.Impl.SlhDsa.Arm.Fn
+public import VerifiedGarbage.Proof.Framework.Arm.FramedFlat
+public import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
+public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
+public import VerifiedGarbage.Proof.SlhDsa.Arm.Sha2Hash
+public import VerifiedGarbage.Proof.SlhDsa.Arm.SignCT
+public import VerifiedGarbage.Proof.SlhDsa.Local
+import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.Omega
+import VerifiedGarbage.Proof.MdStream.Arm.ShaScrub
+import VerifiedGarbage.Proof.SlhDsa.Arm.Blocks
 import VerifiedGarbage.Proof.SlhDsa.Arm.Sha2HashCT
 import VerifiedGarbage.Proof.SlhDsa.Arm.Sha2Mid
-import VerifiedGarbage.Proof.SlhDsa.Arm.Blocks
-import VerifiedGarbage.Proof.SlhDsa.Arm.SignShake
 import VerifiedGarbage.Proof.SlhDsa.Arm.SignDet
-import VerifiedGarbage.Proof.MdStream.Arm.ShaScrub
-import VerifiedGarbage.Proof.Framework.Omega
-import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.SlhDsa.Arm.SignShake
+meta import VerifiedGarbage.Proof.Framework.Arm.FramedFlat
+meta import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 
 /-!
 # SLH-DSA-SHA2-128s on ARMv7: signing and deterministic signing
@@ -424,10 +429,10 @@ theorem signSha2_codeOk (p : Params) (f : Impl.SlhDsa.Arm.Shake.Fns) (h : CodeOk
     CodeOk (Impl.SlhDsa.Arm.Sha2.sign p f) 16 :=
   Sign.signBodyWith_codeOk p f (hashR_codeOk p) (hashDMid_codeOk p) (Sign.xmss_codeOk p f h) (Sign.fors_codeOk p f h)
 
-/-- Signing as emitted keeps its frames within its 16 bytes. -/
+/-- Signing as emitted keeps its frames within its 40 bytes. -/
 theorem signSha2Fn_codeOk (p : Params) (f : Impl.SlhDsa.Arm.Shake.Fns) (h : CodeOk f.t4 0) :
-    CodeOk (Impl.SlhDsa.Arm.Fn.signSha2 p f) 16 :=
-  CodeOk.seq (signSha2_codeOk p f h) (CodeOk.seq SignDet.wipe16_codeOk (Sign.blk_codeOk _))
+    CodeOk (Impl.SlhDsa.Arm.Fn.signSha2 p f) 40 :=
+  SignDet.framed4_codeOk (CodeOk.seq (signSha2_codeOk p f h) (CodeOk.seq SignDet.wipe16_codeOk (Sign.blk_codeOk _)))
 
 /-! ## Without secret residue -/
 
@@ -440,10 +445,13 @@ theorem signSha2_scrubbed {f : Impl.SlhDsa.Arm.Shake.Fns}
     (hxn : (Impl.SlhDsa.Arm.Shake.xmssCode sha2_128s f).noFrames = true)
     (hf : Verified Arm.target (Impl.SlhDsa.Arm.Shake.forsCode sha2_128s f) (forsContract sha2_128s))
     (hfn : (Impl.SlhDsa.Arm.Shake.forsCode sha2_128s f).noFrames = true) (ht : CodeOk f.t4 0) :
-    VerifiedScrubbed Arm.target (Impl.SlhDsa.Arm.Fn.signSha2 sha2_128s f) (signSha2_128sApi.contract Arm.abi 16) 32 :=
-  verifiedScrubbedAll (api := signSha2_128sApi)
+    VerifiedScrubbed Arm.target (Impl.SlhDsa.Arm.Fn.signSha2 sha2_128s f) (signSha2_128sApi.contract Arm.abi (16 + 24)) 32 :=
+  Rec.framedAll (api := signSha2_128sApi)
     { code := Impl.SlhDsa.Arm.Sha2.sign sha2_128s f, verified := signSha2_verified hx hxn hf hfn }
     (Sign.signOut sha2_128s) (scrubSideF_of (signSha2_codeOk sha2_128s f ht) Sign.frameOk_16 _)
+    (Proof.SlhDsa.sign_local sha2_128s _)
+    (by arm_frame_sat)
+    (hm := rfl) (hp := rfl)
 
 /-- `vg_slhdsa_sha2_128s_sign_deterministic` as emitted, a call of
 `vg_slhdsa_sha2_128s_sign` as emitted, over any `forsSign` and `xmssTree`
@@ -456,13 +464,16 @@ theorem signDetSha2_scrubbed {f : Impl.SlhDsa.Arm.Shake.Fns}
     (hf : Verified Arm.target (Impl.SlhDsa.Arm.Shake.forsCode sha2_128s f) (forsContract sha2_128s))
     (hfn : (Impl.SlhDsa.Arm.Shake.forsCode sha2_128s f).noFrames = true) (ht : CodeOk f.t4 0) :
     VerifiedScrubbed Arm.target (Impl.SlhDsa.Arm.Fn.signDeterministicSha2 sha2_128s f "128s")
-      (signDeterministicSha2_128sApi.contract Arm.abi 40) 32 :=
-  verifiedScrubbedAll (api := signDeterministicSha2_128sApi)
+      (signDeterministicSha2_128sApi.contract Arm.abi (64 + 24)) 32 :=
+  Rec.framedAll (api := signDeterministicSha2_128sApi)
     { code := Impl.SlhDsa.Arm.Fn.signDetBody sha2_128s "vg_slhdsa_sha2_128s_sign"
         (Impl.SlhDsa.Arm.Fn.signSha2 sha2_128s f)
       verified := SignDet.signDet_verified (.inr (.inr (.inr rfl))) (signSha2_scrubbed hx hxn hf hfn ht).verified
         (signSha2Fn_codeOk sha2_128s f ht).1 }
     (SignDet.signDetOut sha2_128s)
-    (scrubSideF_of (SignDet.signDetBody_codeOk sha2_128s _ (signSha2Fn_codeOk sha2_128s f ht)) SignDet.frameOk_40 _)
+    (scrubSideF_of (SignDet.signDetBody_codeOk sha2_128s _ (signSha2Fn_codeOk sha2_128s f ht)) SignDet.frameOk_64 _)
+    (Proof.SlhDsa.signDet_local sha2_128s _)
+    (by arm_frame_sat)
+    (hm := rfl) (hp := rfl)
 
 end VG.Proof.SlhDsa.Arm.SignSha2

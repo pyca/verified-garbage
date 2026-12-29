@@ -1,14 +1,19 @@
 module
 
 public import VerifiedGarbage.Impl.MlKem.Arm.Fn
+public import VerifiedGarbage.Proof.Framework.Arm.FramedFlat
+public import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
+public import VerifiedGarbage.Proof.Framework.Arm.StackRoom
 public import VerifiedGarbage.Proof.MlKem.Arm.CallWipe
 public import VerifiedGarbage.Proof.MlKem.Arm.CheckEk
-public import VerifiedGarbage.Proof.MlKem1024.Arm.CheckEk
 public import VerifiedGarbage.Proof.MlKem.MatrixWiden
-import VerifiedGarbage.Proof.Framework.Sig
-import VerifiedGarbage.Proof.Framework.Contract
+public import VerifiedGarbage.Proof.MlKem1024.Arm.CheckEk
 import VerifiedGarbage.Proof.Framework.Arm.WidenArg
+import VerifiedGarbage.Proof.Framework.Contract
+import VerifiedGarbage.Proof.Framework.Sig
+meta import VerifiedGarbage.Proof.Framework.Arm.FramedFlat
+meta import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 
 /-!
 # ML-KEM-768 and ML-KEM-1024 on ARMv7, without secret residue
@@ -36,7 +41,7 @@ state it once.
 
 namespace VG.Proof.MlKem.Arm.Scrub
 
-open VG VG.Arm VG.Arm.Scrub VG.Arm.FrameStack VG.Proof.MlKem.Arm.Wipe
+open VG VG.Arm VG.Arm.Scrub VG.Arm.Rec VG.Arm.FrameStack VG.Proof.MlKem.Arm.Wipe
 
 /-! ## What the cleanup needs of the code -/
 
@@ -202,8 +207,8 @@ def decapsMatrixSat (dkLen ctLen scr : Nat) : State where
   rd := [⟨0x20000, dkLen⟩, ⟨0x2000, ctLen⟩]
   wr := [⟨0x3000, 32⟩, ⟨0x10000, scr⟩]
 
-theorem keyGenMatrix_sat : ∃ s, (Scrubbed.keyGenMatrixContract abi 24).pre s := by
-  refine ⟨keyGenMatrixSat 1184 7016 26624, ?_⟩
+theorem keyGenMatrix_sat : ∃ s, (Scrubbed.keyGenMatrixContract abi 24).pre s ∧ Rec.Room 1024 s := by
+  refine ⟨keyGenMatrixSat 1184 7016 26624, ?_, by decide⟩
   sig_apply_check
   · decide +kernel
   · sig_reduce [Scrubbed.keyGenMatrixContract, Spec.MlKem.keyGenMatrixSig, Spec.MlKem.keyGenMatrixSigOf, Arm.abi,
@@ -211,8 +216,8 @@ theorem keyGenMatrix_sat : ∃ s, (Scrubbed.keyGenMatrixContract abi 24).pre s :
     sig_and_intros
     all_goals first | exact Scrubbed.flagZero_zeros _ _ _ rfl | trivial | decide +kernel
 
-theorem keyGenMatrix1024_sat : ∃ s, (Scrubbed.keyGenMatrix1024Contract abi 24).pre s := by
-  refine ⟨keyGenMatrixSat 1568 11368 36352, ?_⟩
+theorem keyGenMatrix1024_sat : ∃ s, (Scrubbed.keyGenMatrix1024Contract abi 24).pre s ∧ Rec.Room 1024 s := by
+  refine ⟨keyGenMatrixSat 1568 11368 36352, ?_, by decide⟩
   sig_apply_check
   · decide +kernel
   · sig_reduce [Scrubbed.keyGenMatrix1024Contract, Spec.MlKem1024.keyGenMatrixSig, Spec.MlKem.keyGenMatrixSigOf,
@@ -220,8 +225,8 @@ theorem keyGenMatrix1024_sat : ∃ s, (Scrubbed.keyGenMatrix1024Contract abi 24)
     sig_and_intros
     all_goals first | exact Scrubbed.flagZero_zeros _ _ _ rfl | trivial | decide +kernel
 
-theorem decapsMatrix_sat : ∃ s, (Scrubbed.decapsMatrixContract abi 24).pre s := by
-  refine ⟨decapsMatrixSat 7016 1088 26624, ?_⟩
+theorem decapsMatrix_sat : ∃ s, (Scrubbed.decapsMatrixContract abi 24).pre s ∧ Rec.Room 1024 s := by
+  refine ⟨decapsMatrixSat 7016 1088 26624, ?_, by decide⟩
   sig_apply_check
   · decide +kernel
   · sig_reduce [Scrubbed.decapsMatrixContract, Spec.MlKem.decapsMatrixSig, Spec.MlKem.decapsMatrixSigOf, Arm.abi,
@@ -229,8 +234,8 @@ theorem decapsMatrix_sat : ∃ s, (Scrubbed.decapsMatrixContract abi 24).pre s :
     sig_and_intros
     all_goals first | exact .inl (Scrubbed.flagZero_zeros _ _ _ rfl) | trivial | decide +kernel
 
-theorem decapsMatrix1024_sat : ∃ s, (Scrubbed.decapsMatrix1024Contract abi 24).pre s := by
-  refine ⟨decapsMatrixSat 11368 1568 36352, ?_⟩
+theorem decapsMatrix1024_sat : ∃ s, (Scrubbed.decapsMatrix1024Contract abi 24).pre s ∧ Rec.Room 1024 s := by
+  refine ⟨decapsMatrixSat 11368 1568 36352, ?_, by decide⟩
   sig_apply_check
   · decide +kernel
   · sig_reduce [Scrubbed.decapsMatrix1024Contract, Spec.MlKem1024.decapsMatrixSig, Spec.MlKem.decapsMatrixSigOf,
@@ -241,58 +246,88 @@ theorem decapsMatrix1024_sat : ∃ s, (Scrubbed.decapsMatrix1024Contract abi 24)
 theorem keyGenMatrixW : Verified target Impl.MlKem.Arm.Wipe.keyGen (Scrubbed.keyGenMatrixContract abi 24) :=
   Scrubbed.keyGenMatrix_verified argRegions keyGen_scrubbed (fun _ h s => by rw [abi_args_length h s]; decide)
     (fun s _ _ hs he => frame_reserved keyGen_ok.1
-      (sp_of_pre (sig := Spec.MlKem.keyGenMatrixSig) hs (by decide) : 24 ≤ s.sp.toNat) he) keyGenMatrix_sat
+      (sp_of_pre (sig := Spec.MlKem.keyGenMatrixSig) hs (by decide) : 24 ≤ s.sp.toNat) he) (keyGenMatrix_sat.imp fun _ h => h.1)
 
 theorem keyGenMatrix1024W :
     Verified target Impl.MlKem.Arm.Wipe.keyGen1024 (Scrubbed.keyGenMatrix1024Contract abi 24) :=
   Scrubbed.keyGenMatrix1024_verified argRegions keyGen1024_scrubbed (fun _ h s => by rw [abi_args_length h s]; decide)
     (fun s _ _ hs he => frame_reserved keyGen1024_ok.1
-      (sp_of_pre (sig := Spec.MlKem1024.keyGenMatrixSig) hs (by decide) : 24 ≤ s.sp.toNat) he) keyGenMatrix1024_sat
+      (sp_of_pre (sig := Spec.MlKem1024.keyGenMatrixSig) hs (by decide) : 24 ≤ s.sp.toNat) he) (keyGenMatrix1024_sat.imp fun _ h => h.1)
 
 theorem decapsMatrixW : Verified target Impl.MlKem.Arm.Wipe.decaps (Scrubbed.decapsMatrixContract abi 24) :=
-  Scrubbed.decapsMatrix_verified argRegions decaps_scrubbed decapsMatrix_sat
+  Scrubbed.decapsMatrix_verified argRegions decaps_scrubbed (decapsMatrix_sat.imp fun _ h => h.1)
 
 theorem decapsMatrix1024W :
     Verified target Impl.MlKem.Arm.Wipe.decaps1024 (Scrubbed.decapsMatrix1024Contract abi 24) :=
-  Scrubbed.decapsMatrix1024_verified argRegions decaps1024_scrubbed decapsMatrix1024_sat
+  Scrubbed.decapsMatrix1024_verified argRegions decaps1024_scrubbed (decapsMatrix1024_sat.imp fun _ h => h.1)
+
+/-! ## The memory the contracts read on entry -/
+
+theorem encapsH_local : LocalContract abi Spec.MlKem.encapsHSig fun n => Scrubbed.encapsHContract abi n := by
+  arm_entry_local [Spec.MlKem.encapsHSig]
+
+theorem encapsH1024_local : LocalContract abi Spec.MlKem1024.encapsHSig fun n => Scrubbed.encapsH1024Contract abi n := by
+  arm_entry_local [Spec.MlKem1024.encapsHSig]
+
+theorem encaps_local : LocalContract abi Spec.MlKem.encapsSig fun n => Scrubbed.encapsContract abi n := by
+  arm_entry_local [Spec.MlKem.encapsSig]
+
+theorem encaps1024_local : LocalContract abi Spec.MlKem1024.encapsSig fun n => Scrubbed.encaps1024Contract abi n := by
+  arm_entry_local [Spec.MlKem1024.encapsSig]
+
+theorem keyGenMatrix_local : LocalContract abi Spec.MlKem.keyGenMatrixSig fun n => Scrubbed.keyGenMatrixContract abi n := by
+  arm_entry_local [Spec.MlKem.keyGenMatrixSig]
+
+theorem keyGenMatrix1024_local : LocalContract abi Spec.MlKem1024.keyGenMatrixSig fun n => Scrubbed.keyGenMatrix1024Contract abi n := by
+  arm_entry_local [Spec.MlKem1024.keyGenMatrixSig]
+
+theorem decapsMatrix_local : LocalContract abi Spec.MlKem.decapsMatrixSig fun n => Scrubbed.decapsMatrixContract abi n := by
+  arm_entry_local [Spec.MlKem.decapsMatrixSig]
+
+theorem decapsMatrix1024_local : LocalContract abi Spec.MlKem1024.decapsMatrixSig fun n => Scrubbed.decapsMatrix1024Contract abi n := by
+  arm_entry_local [Spec.MlKem1024.decapsMatrixSig]
 
 end VG.Proof.MlKem.Arm.Scrub
 
 namespace VG.Proof.MlKem.Arm.Fn
 
-open VG VG.Arm VG.Arm.Scrub VG.Proof.MlKem.Arm.Wipe
+open VG VG.Arm VG.Arm.Scrub VG.Arm.Rec VG.Proof.MlKem.Arm.Wipe
 
 /-- `encapsH`, with the bytes of `scratch` it zeroes (`Scrubbed.encapsHContract`). -/
-theorem encapsH_wiped : VerifiedScrubbed target Impl.MlKem.Arm.Fn.encapsH (Scrubbed.encapsHContract abi 32) 32 :=
-  verifiedScrubbedAll (api := Scrubbed.encapsHApi)
+theorem encapsH_wiped : VerifiedScrubbed target Impl.MlKem.Arm.Fn.encapsH (Scrubbed.encapsHContract abi (32 + 16)) 32 :=
+  framedAll (K := fun n => Scrubbed.encapsHContract abi n) (n := 32)
+    (api := Scrubbed.encapsHApi)
     { code := Impl.MlKem.Arm.Wipe.encapsH, contract := Scrubbed.encapsHContract abi 32,
       verified := encapsH_scrubbed }
     Scrub.encapsHOut (scrubSideF_of Scrub.encapsH_ok (by decide) _)
+    Scrub.encapsH_local (sat_grow (K := fun n => Scrubbed.encapsHContract abi n) .plain encapsH_sat (hN := by decide))
 
 /-- `vg_mlkem768_encaps_h`. -/
-theorem encapsH : VerifiedScrubbed target Impl.MlKem.Arm.Fn.encapsH (Spec.MlKem.encapsHContract abi 32) 32 :=
+theorem encapsH : VerifiedScrubbed target Impl.MlKem.Arm.Fn.encapsH (Spec.MlKem.encapsHContract abi (32 + 16)) 32 :=
   Scrubbed.encapsH_spec encapsH_wiped id
 
 /-- What it leaves in `scratch` is public. -/
 theorem encapsH_public :
     Spec.MlKem.encapsHOut.Of abi Impl.MlKem.Arm.Fn.encapsH
-      (Spec.MlKem.encapsHContract abi 32) :=
+      (Spec.MlKem.encapsHContract abi (32 + 16)) :=
   Scrubbed.encapsH_public encapsH_wiped
 
 /-- `encaps`, with the bytes of `scratch` it zeroes (`Scrubbed.encapsContract`). -/
-theorem encaps_wiped : VerifiedScrubbed target Impl.MlKem.Arm.Fn.encaps (Scrubbed.encapsContract abi 32) 32 :=
-  verifiedScrubbedAll (api := Scrubbed.encapsApi)
+theorem encaps_wiped : VerifiedScrubbed target Impl.MlKem.Arm.Fn.encaps (Scrubbed.encapsContract abi (32 + 16)) 32 :=
+  framedAll (K := fun n => Scrubbed.encapsContract abi n) (n := 32)
+    (api := Scrubbed.encapsApi)
     { code := Impl.MlKem.Arm.Wipe.encaps, contract := Scrubbed.encapsContract abi 32, verified := encaps_scrubbed }
     Scrub.encapsOut (scrubSideF_of Scrub.encaps_ok (by decide) _)
+    Scrub.encaps_local (by arm_frame_sat)
 
 /-- `vg_mlkem768_encaps`. -/
-theorem encaps : VerifiedScrubbed target Impl.MlKem.Arm.Fn.encaps (Spec.MlKem.encapsContract abi 32) 32 :=
+theorem encaps : VerifiedScrubbed target Impl.MlKem.Arm.Fn.encaps (Spec.MlKem.encapsContract abi (32 + 16)) 32 :=
   Scrubbed.encaps_spec encaps_wiped id
 
 /-- What it leaves in `scratch` is public. -/
 theorem encaps_public :
     Spec.MlKem.encapsOut.Of abi Impl.MlKem.Arm.Fn.encaps
-      (Spec.MlKem.encapsContract abi 32) :=
+      (Spec.MlKem.encapsContract abi (32 + 16)) :=
   Scrubbed.encaps_public encaps_wiped
 
 /-- `vg_mlkem768_check_ek`. -/
@@ -302,40 +337,44 @@ theorem checkEk : VerifiedScrubbed target Impl.MlKem.Arm.Fn.checkEk (Spec.MlKem.
 
 /-- `encapsH1024`, with the bytes of `scratch` it zeroes (`Scrubbed.encapsH1024Contract`). -/
 theorem encapsH1024_wiped :
-    VerifiedScrubbed target Impl.MlKem.Arm.Fn.encapsH1024 (Scrubbed.encapsH1024Contract abi 32) 32 :=
-  verifiedScrubbedAll (api := Scrubbed.encapsH1024Api)
+    VerifiedScrubbed target Impl.MlKem.Arm.Fn.encapsH1024 (Scrubbed.encapsH1024Contract abi (32 + 16)) 32 :=
+  framedAll (K := fun n => Scrubbed.encapsH1024Contract abi n) (n := 32)
+    (api := Scrubbed.encapsH1024Api)
     { code := Impl.MlKem.Arm.Wipe.encapsH1024, contract := Scrubbed.encapsH1024Contract abi 32,
       verified := encapsH1024_scrubbed }
     Scrub.encapsH1024Out (scrubSideF_of Scrub.encapsH1024_ok (by decide) _)
+    Scrub.encapsH1024_local (sat_grow (K := fun n => Scrubbed.encapsH1024Contract abi n) .plain encapsH1024_sat (hN := by decide))
 
 /-- `vg_mlkem1024_encaps_h`. -/
 theorem encapsH1024 :
-    VerifiedScrubbed target Impl.MlKem.Arm.Fn.encapsH1024 (Spec.MlKem1024.encapsHContract abi 32) 32 :=
+    VerifiedScrubbed target Impl.MlKem.Arm.Fn.encapsH1024 (Spec.MlKem1024.encapsHContract abi (32 + 16)) 32 :=
   Scrubbed.encapsH1024_spec encapsH1024_wiped id
 
 /-- What it leaves in `scratch` is public. -/
 theorem encapsH1024_public :
     Spec.MlKem1024.encapsHOut.Of abi Impl.MlKem.Arm.Fn.encapsH1024
-      (Spec.MlKem1024.encapsHContract abi 32) :=
+      (Spec.MlKem1024.encapsHContract abi (32 + 16)) :=
   Scrubbed.encapsH1024_public encapsH1024_wiped
 
 /-- `encaps1024`, with the bytes of `scratch` it zeroes (`Scrubbed.encaps1024Contract`). -/
 theorem encaps1024_wiped :
-    VerifiedScrubbed target Impl.MlKem.Arm.Fn.encaps1024 (Scrubbed.encaps1024Contract abi 32) 32 :=
-  verifiedScrubbedAll (api := Scrubbed.encaps1024Api)
+    VerifiedScrubbed target Impl.MlKem.Arm.Fn.encaps1024 (Scrubbed.encaps1024Contract abi (32 + 16)) 32 :=
+  framedAll (K := fun n => Scrubbed.encaps1024Contract abi n) (n := 32)
+    (api := Scrubbed.encaps1024Api)
     { code := Impl.MlKem.Arm.Wipe.encaps1024, contract := Scrubbed.encaps1024Contract abi 32,
       verified := encaps1024_scrubbed }
     Scrub.encaps1024Out (scrubSideF_of Scrub.encaps1024_ok (by decide) _)
+    Scrub.encaps1024_local (by arm_frame_sat)
 
 /-- `vg_mlkem1024_encaps`. -/
 theorem encaps1024 :
-    VerifiedScrubbed target Impl.MlKem.Arm.Fn.encaps1024 (Spec.MlKem1024.encapsContract abi 32) 32 :=
+    VerifiedScrubbed target Impl.MlKem.Arm.Fn.encaps1024 (Spec.MlKem1024.encapsContract abi (32 + 16)) 32 :=
   Scrubbed.encaps1024_spec encaps1024_wiped id
 
 /-- What it leaves in `scratch` is public. -/
 theorem encaps1024_public :
     Spec.MlKem1024.encapsOut.Of abi Impl.MlKem.Arm.Fn.encaps1024
-      (Spec.MlKem1024.encapsContract abi 32) :=
+      (Spec.MlKem1024.encapsContract abi (32 + 16)) :=
   Scrubbed.encaps1024_public encaps1024_wiped
 
 /-- `vg_mlkem1024_check_ek`. -/
@@ -348,76 +387,84 @@ theorem checkEk1024 :
 
 /-- `keyGen` with `dk` followed by the matrix, with the bytes of `scratch` it zeroes. -/
 theorem keyGenMatrix_wiped :
-    VerifiedScrubbed target Impl.MlKem.Arm.Fn.keyGen (Scrubbed.keyGenMatrixContract abi 24) 32 :=
-  verifiedScrubbedAll (api := Scrubbed.keyGenMatrixApi)
+    VerifiedScrubbed target Impl.MlKem.Arm.Fn.keyGen (Scrubbed.keyGenMatrixContract abi (24 + 8)) 32 :=
+  framedAll (K := fun n => Scrubbed.keyGenMatrixContract abi n) (n := 24)
+    (api := Scrubbed.keyGenMatrixApi)
     { code := Impl.MlKem.Arm.Wipe.keyGen, contract := Scrubbed.keyGenMatrixContract abi 24,
       verified := Scrub.keyGenMatrixW }
     Scrub.keyGenMatrixOut (scrubSideF_of Scrub.keyGen_ok (by decide) _)
+    Scrub.keyGenMatrix_local (sat_grow (K := fun n => Scrubbed.keyGenMatrixContract abi n) .plain Scrub.keyGenMatrix_sat (hN := by decide))
 
 /-- `vg_mlkem768_keygen_matrix`. -/
 theorem keyGenMatrix :
-    VerifiedScrubbed target Impl.MlKem.Arm.Fn.keyGen (Spec.MlKem.keyGenMatrixContract abi 24) 32 :=
+    VerifiedScrubbed target Impl.MlKem.Arm.Fn.keyGen (Spec.MlKem.keyGenMatrixContract abi (24 + 8)) 32 :=
   Scrubbed.keyGenMatrix_spec keyGenMatrix_wiped id
 
 /-- What it leaves in `scratch` is public. -/
 theorem keyGenMatrix_public :
-    Spec.MlKem.keyGenMatrixOut.Of abi Impl.MlKem.Arm.Fn.keyGen (Spec.MlKem.keyGenMatrixContract abi 24) :=
+    Spec.MlKem.keyGenMatrixOut.Of abi Impl.MlKem.Arm.Fn.keyGen (Spec.MlKem.keyGenMatrixContract abi (24 + 8)) :=
   Scrubbed.keyGenMatrix_public keyGenMatrix_wiped
 
 /-- `decaps` with `dk` followed by the matrix, with the bytes of `scratch` it zeroes. -/
 theorem decapsMatrix_wiped :
-    VerifiedScrubbed target Impl.MlKem.Arm.Fn.decaps (Scrubbed.decapsMatrixContract abi 24) 32 :=
-  verifiedScrubbedAll (api := Scrubbed.decapsMatrixApi)
+    VerifiedScrubbed target Impl.MlKem.Arm.Fn.decaps (Scrubbed.decapsMatrixContract abi (24 + 8)) 32 :=
+  framedAll (K := fun n => Scrubbed.decapsMatrixContract abi n) (n := 24)
+    (api := Scrubbed.decapsMatrixApi)
     { code := Impl.MlKem.Arm.Wipe.decaps, contract := Scrubbed.decapsMatrixContract abi 24,
       verified := Scrub.decapsMatrixW }
     Scrub.decapsMatrixOut (scrubSideF_of Scrub.decaps_ok (by decide) _)
+    Scrub.decapsMatrix_local (sat_grow (K := fun n => Scrubbed.decapsMatrixContract abi n) .plain Scrub.decapsMatrix_sat (hN := by decide))
 
 /-- `vg_mlkem768_decaps_matrix`. -/
 theorem decapsMatrix :
-    VerifiedScrubbed target Impl.MlKem.Arm.Fn.decaps (Spec.MlKem.decapsMatrixContract abi 24) 32 :=
+    VerifiedScrubbed target Impl.MlKem.Arm.Fn.decaps (Spec.MlKem.decapsMatrixContract abi (24 + 8)) 32 :=
   Scrubbed.decapsMatrix_spec decapsMatrix_wiped id
 
 /-- What it leaves in `scratch` is public. -/
 theorem decapsMatrix_public :
-    Spec.MlKem.decapsMatrixOut.Of abi Impl.MlKem.Arm.Fn.decaps (Spec.MlKem.decapsMatrixContract abi 24) :=
+    Spec.MlKem.decapsMatrixOut.Of abi Impl.MlKem.Arm.Fn.decaps (Spec.MlKem.decapsMatrixContract abi (24 + 8)) :=
   Scrubbed.decapsMatrix_public decapsMatrix_wiped
 
 /-- `keyGen1024` with `dk` followed by the matrix, with the bytes of `scratch` it zeroes. -/
 theorem keyGenMatrix1024_wiped :
-    VerifiedScrubbed target Impl.MlKem.Arm.Fn.keyGen1024 (Scrubbed.keyGenMatrix1024Contract abi 24) 32 :=
-  verifiedScrubbedAll (api := Scrubbed.keyGenMatrix1024Api)
+    VerifiedScrubbed target Impl.MlKem.Arm.Fn.keyGen1024 (Scrubbed.keyGenMatrix1024Contract abi (24 + 8)) 32 :=
+  framedAll (K := fun n => Scrubbed.keyGenMatrix1024Contract abi n) (n := 24)
+    (api := Scrubbed.keyGenMatrix1024Api)
     { code := Impl.MlKem.Arm.Wipe.keyGen1024, contract := Scrubbed.keyGenMatrix1024Contract abi 24,
       verified := Scrub.keyGenMatrix1024W }
     Scrub.keyGenMatrix1024Out (scrubSideF_of Scrub.keyGen1024_ok (by decide) _)
+    Scrub.keyGenMatrix1024_local (sat_grow (K := fun n => Scrubbed.keyGenMatrix1024Contract abi n) .plain Scrub.keyGenMatrix1024_sat (hN := by decide))
 
 /-- `vg_mlkem1024_keygen_matrix`. -/
 theorem keyGenMatrix1024 :
-    VerifiedScrubbed target Impl.MlKem.Arm.Fn.keyGen1024 (Spec.MlKem1024.keyGenMatrixContract abi 24) 32 :=
+    VerifiedScrubbed target Impl.MlKem.Arm.Fn.keyGen1024 (Spec.MlKem1024.keyGenMatrixContract abi (24 + 8)) 32 :=
   Scrubbed.keyGenMatrix1024_spec keyGenMatrix1024_wiped id
 
 /-- What it leaves in `scratch` is public. -/
 theorem keyGenMatrix1024_public :
     Spec.MlKem1024.keyGenMatrixOut.Of abi Impl.MlKem.Arm.Fn.keyGen1024
-      (Spec.MlKem1024.keyGenMatrixContract abi 24) :=
+      (Spec.MlKem1024.keyGenMatrixContract abi (24 + 8)) :=
   Scrubbed.keyGenMatrix1024_public keyGenMatrix1024_wiped
 
 /-- `decaps1024` with `dk` followed by the matrix, with the bytes of `scratch` it zeroes. -/
 theorem decapsMatrix1024_wiped :
-    VerifiedScrubbed target Impl.MlKem.Arm.Fn.decaps1024 (Scrubbed.decapsMatrix1024Contract abi 24) 32 :=
-  verifiedScrubbedAll (api := Scrubbed.decapsMatrix1024Api)
+    VerifiedScrubbed target Impl.MlKem.Arm.Fn.decaps1024 (Scrubbed.decapsMatrix1024Contract abi (24 + 8)) 32 :=
+  framedAll (K := fun n => Scrubbed.decapsMatrix1024Contract abi n) (n := 24)
+    (api := Scrubbed.decapsMatrix1024Api)
     { code := Impl.MlKem.Arm.Wipe.decaps1024, contract := Scrubbed.decapsMatrix1024Contract abi 24,
       verified := Scrub.decapsMatrix1024W }
     Scrub.decapsMatrix1024Out (scrubSideF_of Scrub.decaps1024_ok (by decide) _)
+    Scrub.decapsMatrix1024_local (sat_grow (K := fun n => Scrubbed.decapsMatrix1024Contract abi n) .plain Scrub.decapsMatrix1024_sat (hN := by decide))
 
 /-- `vg_mlkem1024_decaps_matrix`. -/
 theorem decapsMatrix1024 :
-    VerifiedScrubbed target Impl.MlKem.Arm.Fn.decaps1024 (Spec.MlKem1024.decapsMatrixContract abi 24) 32 :=
+    VerifiedScrubbed target Impl.MlKem.Arm.Fn.decaps1024 (Spec.MlKem1024.decapsMatrixContract abi (24 + 8)) 32 :=
   Scrubbed.decapsMatrix1024_spec decapsMatrix1024_wiped id
 
 /-- What it leaves in `scratch` is public. -/
 theorem decapsMatrix1024_public :
     Spec.MlKem1024.decapsMatrixOut.Of abi Impl.MlKem.Arm.Fn.decaps1024
-      (Spec.MlKem1024.decapsMatrixContract abi 24) :=
+      (Spec.MlKem1024.decapsMatrixContract abi (24 + 8)) :=
   Scrubbed.decapsMatrix1024_public decapsMatrix1024_wiped
 
 end VG.Proof.MlKem.Arm.Fn

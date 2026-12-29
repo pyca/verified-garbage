@@ -5,8 +5,7 @@ module
 public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
-meta import VerifiedGarbage.Proof.Framework.EntryLocal
-public import VerifiedGarbage.Proof.Framework.EntryLocal
+public import VerifiedGarbage.Proof.SlhDsa.Local
 public import VerifiedGarbage.Proof.SlhDsa.X86.SignScrub
 public import VerifiedGarbage.Proof.Framework.X86.CallWipe
 public import VerifiedGarbage.Proof.Framework.X86.StackScratch
@@ -1064,10 +1063,6 @@ theorem signDetOut (p : Params) (stack : Nat) :
       rw [← bytesAt_of' (Nat.le_refl _) hb.2.2.2.1] at h'
       exact h'
 
-/-- The contract reads the memory only within the buffers. -/
-theorem signDet_local (p : Params) {M : ISA} (A : Abi M) : LocalContract A (signDeterministicSig p) fun n => signDeterministicContract p A n := by
-  entry_local [signDeterministicSig]
-
 /-- The code as emitted never writes `esp` itself. -/
 theorem signDetFn_spSafe {p : Params} (hp : p = shake_128s ∨ p = shake_128f ∨ p = shake_256s)
     (T : Thash4Impl p.family p.n) (set sfx : String) :
@@ -1081,7 +1076,7 @@ theorem signDet_scrubbed {p : Params} (hp : p = shake_128s ∨ p = shake_128f �
     (T : Thash4Impl p.family p.n) (module name set : String) :
     VerifiedScrubbed X86.target (Impl.SlhDsa.X86.Fn.signDeterministic p (Inst.fnsOf p T set) set T.sfx)
       ((signDeterministicApi p module name).contract X86.abi (212 + 48)) 32 :=
-  framedWipedOf (K := fun n => signDeterministicContract p X86.abi n) (signDet_local p X86.abi)
+  framedWipedOf (K := fun n => signDeterministicContract p X86.abi n) (Proof.SlhDsa.signDet_local p X86.abi)
     (by rcases hp with rfl | rfl | rfl <;> x86_frame_sat)
     (hc := (Frameable.of_scrub (det_side hp T set _)
       (writesSp_of_noSp (body_noSp (noSp_of_all (signFn_spSafe hp T set))))).scrubAll _) (hm := rfl) (hp := rfl) <|

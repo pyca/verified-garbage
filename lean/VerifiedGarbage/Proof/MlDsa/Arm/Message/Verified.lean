@@ -1,20 +1,21 @@
 module
 
-public import VerifiedGarbage.Proof.MlDsa.Arm.Sign.Verified
-public import VerifiedGarbage.Proof.MlDsa.Arm.Verify.Verified
 public import VerifiedGarbage.Impl.MlDsa.Arm.Sign.Sign
-public import VerifiedGarbage.Proof.MlDsa.Arm.Sign.Inst
 public import VerifiedGarbage.Impl.MlDsa.Arm.Verify.Inst
-public import VerifiedGarbage.Proof.MlDsa.Arm.Verify.Lay
+public import VerifiedGarbage.Proof.Framework.Arm.StackRoom
 public import VerifiedGarbage.Proof.MlDsa.Arm.Message.VerifyCorrect
+public import VerifiedGarbage.Proof.MlDsa.Arm.Sign.Inst
+public import VerifiedGarbage.Proof.MlDsa.Arm.Sign.Verified
+public import VerifiedGarbage.Proof.MlDsa.Arm.Verify.Lay
+public import VerifiedGarbage.Proof.MlDsa.Arm.Verify.Verified
 public import VerifiedGarbage.Spec.MlDsa.CachedVerify
+import VerifiedGarbage.Proof.Framework.Arm.Scrub
+import VerifiedGarbage.Proof.MlDsa.Arm.Message.SignCT
+import VerifiedGarbage.Proof.MlDsa.Arm.Message.SignCorrect
 import VerifiedGarbage.Proof.MlDsa.Arm.Message.VerifyCT
 import VerifiedGarbage.Proof.MlDsa.Arm.Verify.Entry
-import VerifiedGarbage.Proof.MlDsa.Arm.Message.SignCorrect
-import VerifiedGarbage.Proof.MlDsa.Arm.Message.SignCT
 import VerifiedGarbage.Proof.MlDsa.Verify.Bounds
 import VerifiedGarbage.Proof.MlKem.Mem
-import VerifiedGarbage.Proof.Framework.Arm.Scrub
 
 /-!
 # ML-DSA on ARMv7, `sign_message` and `verify_message_cached`: verified
@@ -125,8 +126,11 @@ theorem cachedSat_tr {p : Params} (hp : p.pkLen < 0x7000)
   exact cachedSatMem_digest hp
 
 theorem verifyMessageCached_sat {p : Params} (hp : p ∈ params) :
-    ∃ s, (verifyMessageCachedContract p Arm.abi 56).pre s := by
-  refine ⟨cachedSat p, ?_⟩
+    ∃ s, (verifyMessageCachedContract p Arm.abi 56).pre s ∧ Rec.Room 1024 s := by
+  refine ⟨cachedSat p, ?_, ?room⟩
+  case room =>
+    simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp
+    rcases hp with rfl | rfl | rfl <;> decide
   simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp
   rcases hp with rfl | rfl | rfl <;>
     sig_pre [verifyMessageCachedContract, verifyMessageCachedSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
@@ -143,7 +147,7 @@ theorem verifyMessageCached_verified {p : Params} {n : String} {c : Prog isa} (h
   ⟨fun _ h => let ⟨t, s', he, ha, hq⟩ := verifyMessageCached_wp hV hp (cPre_of h); ⟨t, s', he, ha, hq⟩,
     fun _ _ _ _ _ _ h₁ h₂ hp' e₁ e₂ =>
       verifyMessageCached_ct hV hp _ _ _ _ _ _ (cPre_of h₁) (cPre_of h₂) (cPub_of hp') e₁ e₂,
-    Arm.Scrub.sat_stack_le (by decide) (verifyMessageCached_sat hp)⟩
+    Arm.Scrub.sat_stack_le (by decide) ((verifyMessageCached_sat hp).imp fun _ h => h.1)⟩
 
 /-! ## The functions on `μ` -/
 
@@ -346,15 +350,17 @@ theorem preparedCachedSat_pre {p : Params} (hp : p ∈ params) {m : Mem}
     | rfl
 
 theorem preparedVerifyMessage_sat {p : Params} (hp : p ∈ params) :
-    ∃ s, (matrixVerifyMessageContract p Arm.abi 56).pre s := by
-  exact ⟨_, preparedCachedSat_pre hp ((publicMem_enc (sizes_lt hp).2).trans (Proof.MlKem.bytesAt_congr fun _ _ => rfl)) (zero_public hp)⟩
+    ∃ s, (matrixVerifyMessageContract p Arm.abi 56).pre s ∧ Rec.Room 1024 s := by
+  refine ⟨_, preparedCachedSat_pre hp ((publicMem_enc (sizes_lt hp).2).trans (Proof.MlKem.bytesAt_congr fun _ _ => rfl)) (zero_public hp), ?_⟩
+  simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp
+  rcases hp with rfl | rfl | rfl <;> decide
 
 theorem preparedVerifyMessage_verified {p : Params} {n : String} {c : Prog isa} (hV : VerifyFn p .matrix c)
     (hp : p ∈ params) :
     Verified Arm.target (verifyMessageCached n c p .matrix) (matrixVerifyMessageContract p Arm.abi 52) := by
   refine ⟨fun s h => ?_, fun _ _ _ _ _ _ h₁ h₂ hp' e₁ e₂ =>
     verifyMessageCached_ct hV hp _ _ _ _ _ _ (cPre_of_matrix h₁) (cPre_of_matrix h₂) (cPub_of_matrix hp') e₁ e₂,
-    Arm.Scrub.sat_stack_le (by decide) (preparedVerifyMessage_sat hp)⟩
+    Arm.Scrub.sat_stack_le (by decide) ((preparedVerifyMessage_sat hp).imp fun _ h => h.1)⟩
   obtain ⟨t, s', he, ha, hq⟩ := verifyMessageCached_wp hV hp (cPre_of_matrix h)
   refine ⟨t, s', he, ha, ?_⟩
   sig_post [verifyMessageCachedContract, verifyMessageCachedSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
@@ -432,12 +438,13 @@ def externalVerifySat (p : Params) (m : Mem) : State :=
     wr := [⟨0x10000, Verify.scrLen p .matrix⟩] }
 
 theorem externalVerify_sat {p : Params} (hp : p ∈ params) :
-    ∃ s, (matrixVerifyContract p Arm.abi 56).pre s := by
+    ∃ s, (matrixVerifyContract p Arm.abi 56).pre s ∧ Rec.Room 1024 s := by
   have h3 : Sign.Ok3 p := by
     simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp; exact hp
   let m : Mem := publicM p
   have hk := zero_public hp
-  refine ⟨externalVerifySat p m, ?_⟩
+  refine ⟨externalVerifySat p m, ?_, ?room⟩
+  case room => rcases h3 with rfl | rfl | rfl <;> decide
   rcases h3 with rfl | rfl | rfl <;>
     sig_pre [matrixVerifyContract, matrixVerifySig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val] <;>
     sig_and_intros
@@ -449,7 +456,7 @@ theorem externalVerify_verified {p : Params} (hp : p ∈ params) :
   have h3 : Verify.Ok3 p := by
     simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp; exact hp
   refine Verified.of_correct (Verify.entry_correct h3 .matrix) (Verify.entry_ct h3 .matrix) ?_
-  refine { pre := ?_, post := ?_, pub := ?_, sat := Arm.Scrub.sat_stack_le (by decide) (externalVerify_sat hp) }
+  refine { pre := ?_, post := ?_, pub := ?_, sat := Arm.Scrub.sat_stack_le (by decide) ((externalVerify_sat hp).imp fun _ h => h.1) }
   · intro s h
     sig_pre [matrixVerifyContract, matrixVerifySig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val] at h
     obtain ⟨h0, -, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, hk⟩ := h

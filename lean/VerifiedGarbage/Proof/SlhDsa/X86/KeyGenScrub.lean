@@ -5,8 +5,7 @@ module
 public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
-meta import VerifiedGarbage.Proof.Framework.EntryLocal
-public import VerifiedGarbage.Proof.Framework.EntryLocal
+public import VerifiedGarbage.Proof.SlhDsa.Local
 public import VerifiedGarbage.Proof.SlhDsa.X86.KeyGen
 public import VerifiedGarbage.Proof.SlhDsa.X86.Instances
 public import VerifiedGarbage.Impl.SlhDsa.X86.Fn
@@ -74,10 +73,6 @@ theorem keyGenOut (p : Params) (stack : Nat) :
       rw [bytesAt_of (Nat.le_refl _) hb.2.1, bytesAt_of (Nat.le_refl _) hb.2.2.1]
       exact h
 
-/-- The contract reads the memory only within the buffers. -/
-theorem keyGen_local (p : Params) {M : ISA} (A : Abi M) : LocalContract A (keyGenSig p) fun n => keyGenContract p A n := by
-  entry_local [keyGenSig]
-
 /-- `vg_slhdsa_shake_*_keygen` as emitted, from `xmssTree`'s `Verified`. -/
 theorem keyGen_scrubbed_of {p : Params} (hps : Sets p) (module name : String) {f : Impl.SlhDsa.X86.Shake.Fns}
     {stkX : Nat} (hst : stkX ≤ 100)
@@ -86,7 +81,7 @@ theorem keyGen_scrubbed_of {p : Params} (hps : Sets p) (module name : String) {f
     (hfpX : noFp (Impl.SlhDsa.X86.Shake.xmssCode p f) = true)
     (hs : scrubFSide (Impl.SlhDsa.X86.Shake.keyGen p f) [] 128 = true) :
     VerifiedScrubbed X86.target (Impl.SlhDsa.X86.Fn.keyGen p f) (keyGenContract p X86.abi (128 + 32)) 0 :=
-  framedWipedOf (keyGen_local p X86.abi) (by rcases hps with rfl | rfl | rfl <;> x86_frame_sat)
+  framedWipedOf (Proof.SlhDsa.keyGen_local p X86.abi) (by rcases hps with rfl | rfl | rfl <;> x86_frame_sat)
     (hc := (Frameable.of_scrub hs (writesSp_of_noSp (keyGen_nosp hps hspX))).scrubAll _) (hm := rfl) (hp := rfl) <|
   verifiedScrubbedAll (api := keyGenApi p module name)
     { code := Impl.SlhDsa.X86.Shake.keyGen p f

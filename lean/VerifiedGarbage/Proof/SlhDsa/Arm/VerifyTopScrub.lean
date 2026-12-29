@@ -3,16 +3,21 @@ module
 -- separate module: SHAKE verification verified and as emitted, which only its registration files use
 
 public import VerifiedGarbage.Proof.Framework.MatchLen
-public import VerifiedGarbage.Proof.SlhDsa.Arm.VerifyTopCT
-public import VerifiedGarbage.Proof.SlhDsa.Arm.VerifyTopHash
+public import VerifiedGarbage.Impl.SlhDsa.Arm.Fn
+public import VerifiedGarbage.Proof.Framework.Arm.FramedFlat
+public import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
 public import VerifiedGarbage.Proof.Framework.Contract
-public import VerifiedGarbage.Impl.SlhDsa.Arm.Fn
-import VerifiedGarbage.Proof.Framework.Arm.RelCT
+public import VerifiedGarbage.Proof.SlhDsa.Arm.VerifyTopCT
+public import VerifiedGarbage.Proof.SlhDsa.Arm.VerifyTopHash
+public import VerifiedGarbage.Proof.SlhDsa.Local
 import VerifiedGarbage.Proof.Framework.Arm.Contract
-import VerifiedGarbage.Proof.Framework.SigEval
-import VerifiedGarbage.Proof.Framework.Omega
+import VerifiedGarbage.Proof.Framework.Arm.RelCT
 import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.Omega
+import VerifiedGarbage.Proof.Framework.SigEval
+meta import VerifiedGarbage.Proof.Framework.Arm.FramedFlat
+meta import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 
 /-!
 # SLH-DSA (SHAKE) on ARMv7: verification, verified and without secret residue
@@ -23,7 +28,7 @@ with the same public data (`body_ct`); so `verify` meets `vgK`
 (`verify_correct`) in constant time (`verify_ct`), and `verifyContract`
 (`vg_implies`, `verify_verified`), for any `forsPk` and `xmssPk` verified
 against their contracts, without frames (`VFnsOk`). As emitted
-(`Impl.SlhDsa.Arm.Fn.verify`, `scrubAll 32 16`): its frames, the sponge
+(`Impl.SlhDsa.Arm.Fn.verify`, `scrubAll 32 16` in a frame with a frame record): its frames, the sponge
 functions' (8 bytes), use at most the 16 bytes it zeroes, given that
 `forsPk` and `xmssPk` use none (`verify_codeOk`), and its postcondition
 reads no memory on return (`verify_postOut`): `verify128s_scrubbed`,
@@ -230,32 +235,35 @@ registration binds of `forsPk` and `xmssPk`. -/
 theorem verify_scrubbed {p : Params} (hS4 : Set4 p) (hsh : p.family = .shake) (module name : String)
     {f : Impl.SlhDsa.Arm.Shake.Fns} (g : Impl.SlhDsa.Arm.Verify.VFns) (hF : VFnsOk p f)
     (hfc : CodeOk (Impl.SlhDsa.Arm.Verify.forsPk p f) 0) (hxc : CodeOk (Impl.SlhDsa.Arm.Verify.xmssPk p f) 0) :
-    VerifiedScrubbed Arm.target (Impl.SlhDsa.Arm.Fn.verify p f g) ((verifyApi p module name).contract Arm.abi 16) 32 :=
-  verifiedScrubbedAll (api := verifyApi p module name)
+    VerifiedScrubbed Arm.target (Impl.SlhDsa.Arm.Fn.verify p f g) ((verifyApi p module name).contract Arm.abi (16 + 24)) 32 :=
+  Rec.framedAll (api := verifyApi p module name)
     { code := Impl.SlhDsa.Arm.Verify.verify p f g, verified := verify_verified hS4 hsh g hF }
     (verify_postOut p) (scrubSideF_of (verify_codeOk p f g hfc hxc) frameOk_16 _)
+    (Proof.SlhDsa.verify_local p _)
+    (by rcases hS4 with rfl | rfl | rfl | rfl <;> arm_frame_sat)
+    (hm := rfl) (hp := rfl)
 
 /-! The parameter sets, as their registrations name them: verification as
-emitted (`Impl.SlhDsa.Arm.Fn.verify`, `scrubAll 32 16`), over any `forsPk`
+emitted (`Impl.SlhDsa.Arm.Fn.verify`, `scrubAll 32 16` in a frame with a frame record), over any `forsPk`
 and `xmssPk` without frames, verified against their contracts and using no
 stack. -/
 
 theorem verify128s_scrubbed {f : Impl.SlhDsa.Arm.Shake.Fns} (g : Impl.SlhDsa.Arm.Verify.VFns)
     (hF : VFnsOk shake_128s f) (hfc : CodeOk (Impl.SlhDsa.Arm.Verify.forsPk shake_128s f) 0)
     (hxc : CodeOk (Impl.SlhDsa.Arm.Verify.xmssPk shake_128s f) 0) :
-    VerifiedScrubbed Arm.target (Impl.SlhDsa.Arm.Fn.verify shake_128s f g) (verifyShake_128sApi.contract Arm.abi 16) 32 :=
+    VerifiedScrubbed Arm.target (Impl.SlhDsa.Arm.Fn.verify shake_128s f g) (verifyShake_128sApi.contract Arm.abi (16 + 24)) 32 :=
   verify_scrubbed (.inl rfl) rfl _ _ g hF hfc hxc
 
 theorem verify128f_scrubbed {f : Impl.SlhDsa.Arm.Shake.Fns} (g : Impl.SlhDsa.Arm.Verify.VFns)
     (hF : VFnsOk shake_128f f) (hfc : CodeOk (Impl.SlhDsa.Arm.Verify.forsPk shake_128f f) 0)
     (hxc : CodeOk (Impl.SlhDsa.Arm.Verify.xmssPk shake_128f f) 0) :
-    VerifiedScrubbed Arm.target (Impl.SlhDsa.Arm.Fn.verify shake_128f f g) (verifyShake_128fApi.contract Arm.abi 16) 32 :=
+    VerifiedScrubbed Arm.target (Impl.SlhDsa.Arm.Fn.verify shake_128f f g) (verifyShake_128fApi.contract Arm.abi (16 + 24)) 32 :=
   verify_scrubbed (.inr (.inl rfl)) rfl _ _ g hF hfc hxc
 
 theorem verify256s_scrubbed {f : Impl.SlhDsa.Arm.Shake.Fns} (g : Impl.SlhDsa.Arm.Verify.VFns)
     (hF : VFnsOk shake_256s f) (hfc : CodeOk (Impl.SlhDsa.Arm.Verify.forsPk shake_256s f) 0)
     (hxc : CodeOk (Impl.SlhDsa.Arm.Verify.xmssPk shake_256s f) 0) :
-    VerifiedScrubbed Arm.target (Impl.SlhDsa.Arm.Fn.verify shake_256s f g) (verifyShake_256sApi.contract Arm.abi 16) 32 :=
+    VerifiedScrubbed Arm.target (Impl.SlhDsa.Arm.Fn.verify shake_256s f g) (verifyShake_256sApi.contract Arm.abi (16 + 24)) 32 :=
   verify_scrubbed (.inr (.inr (.inl rfl))) rfl _ _ g hF hfc hxc
 
 end VG.Proof.SlhDsa.Arm.VerifyTop

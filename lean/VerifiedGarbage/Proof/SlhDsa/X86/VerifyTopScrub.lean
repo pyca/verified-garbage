@@ -5,8 +5,7 @@ module
 public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
-meta import VerifiedGarbage.Proof.Framework.EntryLocal
-public import VerifiedGarbage.Proof.Framework.EntryLocal
+public import VerifiedGarbage.Proof.SlhDsa.Local
 public import VerifiedGarbage.Proof.SlhDsa.X86.VerifyTopMain
 public import VerifiedGarbage.Proof.SlhDsa.X86.KeyGenScrub
 public import VerifiedGarbage.Proof.SlhDsa.X86.Instances
@@ -57,10 +56,6 @@ theorem verifyOut (p : Params) (stack : Nat) :
     match_len vs, hlen with
     | [_, _, _, _, _, _, _, _], _ => exact h
 
-/-- The contract reads the memory only within the buffers. -/
-theorem verify_local (p : Params) {M : ISA} (A : Abi M) : LocalContract A (verifySig p) fun n => verifyContract p A n := by
-  entry_local [verifySig]
-
 /-- `vg_slhdsa_shake_*_verify` as emitted, from `forsPk`'s and `xmssPk`'s `Verified`. -/
 theorem verify_scrubbed_of {p : Params} (hP : PS3 p) (module name : String) {f : Impl.SlhDsa.X86.Shake.Fns}
     {g : Impl.SlhDsa.X86.Verify.VFns} {stk : Nat} (hstk : stk ≤ 64)
@@ -71,7 +66,7 @@ theorem verify_scrubbed_of {p : Params} (hP : PS3 p) (module name : String) {f :
     (hfpF : noFp (Impl.SlhDsa.X86.Verify.forsPk p f) = true) (hfpX : noFp (Impl.SlhDsa.X86.Verify.xmssPk p f) = true)
     (hs : scrubFSide (Impl.SlhDsa.X86.Verify.verify p f g) [] 92 = true) :
     VerifiedScrubbed X86.target (Impl.SlhDsa.X86.Fn.verify p f g) (verifyContract p X86.abi (92 + 48)) 32 :=
-  framedWipedOf (verify_local p X86.abi) (by rcases hP with rfl | rfl | rfl <;> x86_frame_sat)
+  framedWipedOf (Proof.SlhDsa.verify_local p X86.abi) (by rcases hP with rfl | rfl | rfl <;> x86_frame_sat)
     (hc := (Frameable.of_scrub hs (writesSp_of_noSp (verify_nosp hP hspF hspX))).scrubAll _) (hm := rfl) (hp := rfl) <|
   verifiedScrubbedAll (api := verifyApi p module name)
     { code := Impl.SlhDsa.X86.Verify.verify p f g

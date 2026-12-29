@@ -1,21 +1,22 @@
 module
 
 public import VerifiedGarbage.Proof.Framework.MatchLen
+public import VerifiedGarbage.Impl.SlhDsa.X86.SharedSha2
+public import VerifiedGarbage.Proof.Framework.X86.ForwardSlots
 public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
-meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 public import VerifiedGarbage.Proof.Framework.X86.StackRoom
+public import VerifiedGarbage.Proof.SlhDsa.Local
 public import VerifiedGarbage.Proof.SlhDsa.X86.KeyGenSha2
 public import VerifiedGarbage.Proof.SlhDsa.X86.SignSha2Scrub
 public import VerifiedGarbage.Proof.SlhDsa.X86.VerifySha2
-public import VerifiedGarbage.Impl.SlhDsa.X86.SharedSha2
-public import VerifiedGarbage.Proof.Framework.X86.ForwardSlots
-import VerifiedGarbage.Proof.SlhDsa.X86.SignScrub
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.X86.Syms
 import VerifiedGarbage.Proof.MlKem.X86.Common
-import VerifiedGarbage.Proof.SlhDsa.X86.SignInst
 import VerifiedGarbage.Proof.SlhDsa.X86.SignDet
+import VerifiedGarbage.Proof.SlhDsa.X86.SignInst
+import VerifiedGarbage.Proof.SlhDsa.X86.SignScrub
 import VerifiedGarbage.Proof.SlhDsa.X86.VerifyTopMain
+meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 
 /-!
 # SLH-DSA (SHA2) on x86 (32-bit): one copy of the code for every implementation of SHA-256
@@ -363,7 +364,7 @@ theorem keyGen_scrubbed (T : Thash4Impl .sha2 16) (b : Proof.Sha256.X86.Variants
         (Impl.SlhDsa.X86.SharedSha2.stackKg + 32)) 0 := by
   have hs := KeyGenSha2.keyGen_side T b "128s"
   exact framedWipedOf (K := fun n => keyGenContract sha2_128s (X86.abi.withFns (slotNamesKg (fnsOf T b "128s"))) n)
-    (KeyGen.keyGen_local sha2_128s _) (keyGen_sat (by decide) _ _) (keyGenBody_scrubbed T b)
+    (Proof.SlhDsa.keyGen_local sha2_128s _) (keyGen_sat (by decide) _ _) (keyGenBody_scrubbed T b)
     (hc := entry_frameable (KeyGenSha2.keyGenBody_nosp b.cmpSp (InstSha2.xmss_nosp T "128s")) (of_scrubFSide hs).2.1 (of_scrubFSide hs).1)
 
 /-- `vg_slhdsa_sha2_128s_sign{sfx}` as emitted, over any implementation `T`
@@ -377,7 +378,7 @@ theorem sign_scrubbed (T : Thash4Impl .sha2 16) (b : Proof.Sha256.X86.Variants.B
         (Impl.SlhDsa.X86.SharedSha2.stackS + 48)) 32 := by
   have hs := SignSha2.sign_side T b "128s"
   exact framedWipedOf (K := fun n => signContract sha2_128s (X86.abi.withFns (slotNames (fnsOf T b "128s"))) n)
-    (Sign.sign_local sha2_128s _) (sign_sat (by decide) _ _) (signBody_scrubbed T b)
+    (Proof.SlhDsa.sign_local sha2_128s _) (sign_sat (by decide) _ _) (signBody_scrubbed T b)
     (hc := entry_frameable (Sign.sign2_nosp (SignSha2.hyp T b "128s")) (of_scrubFSide hs).2.1 (of_scrubFSide hs).1)
 
 /-- `vg_slhdsa_sha2_128s_verify{sfx}` as emitted, over any implementation `T`
@@ -392,7 +393,7 @@ theorem verify_scrubbed (T : Thash4Impl .sha2 16) (b : Proof.Sha256.X86.Variants
         (Impl.SlhDsa.X86.SharedSha2.stackV + 48)) 32 := by
   have hs := VerifySha2.verify_side T b "128s"
   exact framedWipedOf (K := fun n => verifyContract sha2_128s (X86.abi.withFns (slotNames (fnsOf T b "128s"))) n)
-    (VerifyTop.verify_local sha2_128s _) (verify_sat (by decide) _ _) (verifyBody_scrubbed T b)
+    (Proof.SlhDsa.verify_local sha2_128s _) (verify_sat (by decide) _ _) (verifyBody_scrubbed T b)
     (hc := entry_frameable (VerifyTop.verifyWith_nosp (VerifySha2.body_nosp b.cmpSp (Proof.Pbkdf2.Stream.X86.sha256OK b.stream)
     (InstSha2.forsPk_nosp T "128s") (InstSha2.xmssPk_nosp T "128s"))) (of_scrubFSide hs).2.1 (of_scrubFSide hs).1)
 
@@ -694,7 +695,7 @@ theorem signDet_scrubbed (T : Thash4Impl .sha2 16) (b : Proof.Sha256.X86.Variant
         (Impl.SlhDsa.X86.SharedSha2.stackSd + 48)) 32 :=
   framedWipedOf (K := fun n => signDeterministicContract sha2_128s
       (X86.abi.withFns (slotNames (fnsOf T b "128s"))) n)
-    (SignDet.signDet_local sha2_128s _) (signDet_sat (by decide) _ _) (signDetBody_scrubbed T b)
+    (Proof.SlhDsa.signDet_local sha2_128s _) (signDet_sat (by decide) _ _) (signDetBody_scrubbed T b)
     (hc := Frameable.scrubAll
       ⟨writesSp_of_noSp (SignDet.body_noSp (noSp_of_all (sign_spSafe T b))), SignDet.stackUse_body (sign_stackUse T b),
         fun n hn => sign_inames T b n (by simpa only [Impl.SlhDsa.X86.Fn.signDetBody, inames, List.nil_append,

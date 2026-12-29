@@ -1,57 +1,58 @@
 module
 
 public import VerifiedGarbage.Impl.MlKem.Arm.Wipe
+public import VerifiedGarbage.Impl.MlKem1024.Arm.Top
 public import VerifiedGarbage.Proof.Framework.Arm.CallWipe
 public import VerifiedGarbage.Proof.Framework.Arm.CallWipeStack
-public import VerifiedGarbage.Proof.Zeroize.Arm
-public import VerifiedGarbage.Proof.MlKem.Scrubbed
-public import VerifiedGarbage.Impl.MlKem1024.Arm.Top
-public import VerifiedGarbage.Spec.MlKem.Contract1024
-public import VerifiedGarbage.Proof.MlKem.Arm.KeyGen
-import VerifiedGarbage.Proof.MlKem1024.Arm.Calls
-import VerifiedGarbage.Proof.Framework.Sig
-import VerifiedGarbage.Proof.Framework.Contract
-public import VerifiedGarbage.Proof.MlKem.Arm.Encaps
-public import VerifiedGarbage.Proof.MlKem.EncapsHSat
-public import VerifiedGarbage.Spec.MlKem.EncapsH
+public import VerifiedGarbage.Proof.Framework.Arm.StackRoom
 public import VerifiedGarbage.Proof.MlKem.Arm.Decaps
-import VerifiedGarbage.Proof.Framework.Offset
-meta import VerifiedGarbage.Spec.MlKem.EncapsH
-meta import VerifiedGarbage.Proof.MlKem.EncapsHSat
+public import VerifiedGarbage.Proof.MlKem.Arm.Encaps
 public import VerifiedGarbage.Proof.MlKem.Arm.HashCT
-meta import VerifiedGarbage.Proof.MlKem.Arm.Encaps
-import VerifiedGarbage.Proof.MlKem.Arm.EncryptCT
-meta import VerifiedGarbage.Proof.MlKem.Arm.EncryptCT
-import VerifiedGarbage.Proof.MlKem.Arm.SampleCT
-meta import VerifiedGarbage.Proof.MlKem.Arm.SampleCT
+public import VerifiedGarbage.Proof.MlKem.Arm.KeyGen
+public import VerifiedGarbage.Proof.MlKem.EncapsHSat
+public import VerifiedGarbage.Proof.MlKem.Scrubbed
+public import VerifiedGarbage.Proof.Zeroize.Arm
+public import VerifiedGarbage.Spec.MlKem.Contract1024
+public import VerifiedGarbage.Spec.MlKem.EncapsH
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Arm.RelCT
+import VerifiedGarbage.Proof.Framework.Contract
+import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Range
 import VerifiedGarbage.Proof.Framework.RegionsSub
+import VerifiedGarbage.Proof.Framework.Sig
+import VerifiedGarbage.Proof.MlKem.Arm.CmpSel
+import VerifiedGarbage.Proof.MlKem.Arm.EncryptCT
 import VerifiedGarbage.Proof.MlKem.Arm.Loops
 import VerifiedGarbage.Proof.MlKem.Arm.NttInv
+import VerifiedGarbage.Proof.MlKem.Arm.SampleCT
+import VerifiedGarbage.Proof.MlKem1024.Arm.Calls
 import VerifiedGarbage.Proof.Sha256.Stream
 import VerifiedGarbage.Proof.Sha3.Arith
 import VerifiedGarbage.Proof.Sha3.Arm.Stream.Absorb
 import VerifiedGarbage.Proof.Sha3.Arm.Stream.Pad
 meta import VerifiedGarbage.Proof.Framework.AddrArith
 meta import VerifiedGarbage.Proof.Framework.Arm.RelCT
+meta import VerifiedGarbage.Proof.Framework.Contract
 meta import VerifiedGarbage.Proof.Framework.Offset
 meta import VerifiedGarbage.Proof.Framework.Range
 meta import VerifiedGarbage.Proof.Framework.RegionsSub
+meta import VerifiedGarbage.Proof.Framework.Sig
+meta import VerifiedGarbage.Proof.MlKem.Arm.CmpSel
+meta import VerifiedGarbage.Proof.MlKem.Arm.Decaps
+meta import VerifiedGarbage.Proof.MlKem.Arm.Encaps
+meta import VerifiedGarbage.Proof.MlKem.Arm.EncryptCT
+meta import VerifiedGarbage.Proof.MlKem.Arm.HashCT
+meta import VerifiedGarbage.Proof.MlKem.Arm.KeyGen
 meta import VerifiedGarbage.Proof.MlKem.Arm.Loops
 meta import VerifiedGarbage.Proof.MlKem.Arm.NttInv
+meta import VerifiedGarbage.Proof.MlKem.Arm.SampleCT
+meta import VerifiedGarbage.Proof.MlKem.EncapsHSat
 meta import VerifiedGarbage.Proof.Sha256.Stream
 meta import VerifiedGarbage.Proof.Sha3.Arith
 meta import VerifiedGarbage.Proof.Sha3.Arm.Stream.Absorb
 meta import VerifiedGarbage.Proof.Sha3.Arm.Stream.Pad
-meta import VerifiedGarbage.Proof.MlKem.Arm.HashCT
-meta import VerifiedGarbage.Proof.Framework.Sig
-meta import VerifiedGarbage.Proof.Framework.Contract
-meta import VerifiedGarbage.Proof.MlKem.Arm.KeyGen
-meta import VerifiedGarbage.Proof.MlKem.Arm.Decaps
-import VerifiedGarbage.Proof.MlKem.Arm.CmpSel
-meta import VerifiedGarbage.Proof.MlKem.Arm.CmpSel
+meta import VerifiedGarbage.Spec.MlKem.EncapsH
 
 /-! ### `MlKem.Arm.DecapsCT`, which only this module used -/
 
@@ -2011,8 +2012,8 @@ macro "wipe_satH " w:term:max n:num " [" ls:Lean.Parser.Tactic.simpLemma,* "]" :
        | (fail_if_success show Spec.Sha3.bytesAt _ _ _ = _
           decide +kernel)))
 
-theorem encapsH_sat : ∃ s, (Proof.MlKem.Scrubbed.encapsHBodyContract abi 32).pre s := by
-  refine ⟨Proof.MlKem.Arm.Encaps.satStateH 1184 1088 26624, ?_⟩
+theorem encapsH_sat : ∃ s, (Proof.MlKem.Scrubbed.encapsHBodyContract abi 32).pre s ∧ Rec.Room 1024 s := by
+  refine ⟨Proof.MlKem.Arm.Encaps.satStateH 1184 1088 26624, ?_, by decide⟩
   wipe_satH (Proof.MlKem.Arm.Encaps.satStateH 1184 1088 26624) 1184 [Proof.MlKem.Scrubbed.encapsHBodyContract, Spec.MlKem.encapsHSig, Spec.MlKem.encapsHSigOf, Arm.abi,
     Arm.argRegs, Arm.reduceClassify, Arm.Loc.val]
 
@@ -2031,8 +2032,8 @@ theorem encaps1024_sat : ∃ s, (Proof.MlKem.Scrubbed.encaps1024BodyContract abi
   sig_sat_check [Proof.MlKem.Scrubbed.encaps1024BodyContract, Spec.MlKem1024.encapsSig, Arm.abi, Arm.argRegs,
     Arm.reduceClassify, Arm.Loc.val]
 
-theorem encapsH1024_sat : ∃ s, (Proof.MlKem.Scrubbed.encapsH1024BodyContract abi 32).pre s := by
-  refine ⟨Proof.MlKem.Arm.Encaps.satStateH 1568 1568 36352, ?_⟩
+theorem encapsH1024_sat : ∃ s, (Proof.MlKem.Scrubbed.encapsH1024BodyContract abi 32).pre s ∧ Rec.Room 1024 s := by
+  refine ⟨Proof.MlKem.Arm.Encaps.satStateH 1568 1568 36352, ?_, by decide⟩
   wipe_satH (Proof.MlKem.Arm.Encaps.satStateH 1568 1568 36352) 1568 [Proof.MlKem.Scrubbed.encapsH1024BodyContract, Spec.MlKem1024.encapsHSig, Spec.MlKem.encapsHSigOf, Arm.abi,
     Arm.argRegs, Arm.reduceClassify, Arm.Loc.val]
 
@@ -2047,7 +2048,7 @@ theorem keyGen_scrubbed : Verified target Impl.MlKem.Arm.Wipe.keyGen (Scrubbed.k
   keyGen_wipe Proof.MlKem.Arm.KeyGen.verified keyGen_stack keyGen_sat
 
 theorem encapsH_scrubbed : Verified target Impl.MlKem.Arm.Wipe.encapsH (Scrubbed.encapsHContract abi 32) :=
-  encapsH_wipe Proof.MlKem.Arm.Encaps.verifiedH encapsH_stack encapsH_sat
+  encapsH_wipe Proof.MlKem.Arm.Encaps.verifiedH encapsH_stack (encapsH_sat.imp fun _ h => h.1)
 
 theorem encaps_scrubbed : Verified target Impl.MlKem.Arm.Wipe.encaps (Scrubbed.encapsContract abi 32) :=
   encaps_wipe Proof.MlKem.Arm.Encaps.verified encaps_stack encaps_sat
@@ -2061,7 +2062,7 @@ theorem keyGen1024_scrubbed :
 
 theorem encapsH1024_scrubbed :
     Verified target Impl.MlKem.Arm.Wipe.encapsH1024 (Scrubbed.encapsH1024Contract abi 32) :=
-  encapsH1024_wipe Proof.MlKem1024.Arm.Encaps.verifiedH encapsH1024_stack encapsH1024_sat
+  encapsH1024_wipe Proof.MlKem1024.Arm.Encaps.verifiedH encapsH1024_stack (encapsH1024_sat.imp fun _ h => h.1)
 
 theorem encaps1024_scrubbed :
     Verified target Impl.MlKem.Arm.Wipe.encaps1024 (Scrubbed.encaps1024Contract abi 32) :=

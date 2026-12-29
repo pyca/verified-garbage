@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.Arm
 public import VerifiedGarbage.Impl.MlDsa.Arm.Fn
 
 /-!
@@ -45,10 +46,10 @@ def wrap (name : String) (body : Prog isa) : Prog isa :=
 `sign_message`'s code (88 bytes of stack) in `wrap`'s frames (32), then the
 cleanup. -/
 def signMessage (p : Spec.MlDsa.Params) (module : String) : Prog isa :=
-  scrubAll 32 120 (wrap (Fn.messageWipedName module) (Fn.messageWiped p module))
+  Impl.Frame.Arm.framed 3 (scrubAll 32 120 (wrap (Fn.messageWipedName module) (Fn.messageWiped p module)))
 
 /-- `vg_<module>_sign_message_prepared_deterministic_matrix`, as emitted. -/
 def preparedSignMessage (p : Spec.MlDsa.Params) (module : String) : Prog isa :=
-  scrubAll 32 120 (wrap (Fn.preparedMessageWipedName module) (Fn.preparedMessageWiped p module))
+  Impl.Frame.Arm.framed 3 (scrubAll 32 120 (wrap (Fn.preparedMessageWipedName module) (Fn.preparedMessageWiped p module)))
 
 end VG.Impl.MlDsa.Arm.Deterministic

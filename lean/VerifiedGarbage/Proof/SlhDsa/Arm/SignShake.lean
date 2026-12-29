@@ -3,17 +3,22 @@ module
 -- separate module: SHAKE signing, which only its registration file and deterministic signing use
 
 public import VerifiedGarbage.Proof.Framework.MatchLen
-public import VerifiedGarbage.Proof.SlhDsa.Arm.SignCT
-public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
 public import VerifiedGarbage.Impl.SlhDsa.Arm.Fn
-import VerifiedGarbage.Proof.SlhDsa.Arm.SignHash
-import VerifiedGarbage.Proof.SlhDsa.Arm.XmssCT
-import VerifiedGarbage.Proof.SlhDsa.Arm.LevelsCT
-import VerifiedGarbage.Proof.Sha3.Arm.Absorb
+public import VerifiedGarbage.Proof.Framework.Arm.FramedFlat
+public import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
+public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
+public import VerifiedGarbage.Proof.SlhDsa.Arm.SignCT
+public import VerifiedGarbage.Proof.SlhDsa.Local
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.Offset
-meta import VerifiedGarbage.Proof.Sha3.Arm.Absorb
+import VerifiedGarbage.Proof.Sha3.Arm.Absorb
+import VerifiedGarbage.Proof.SlhDsa.Arm.LevelsCT
+import VerifiedGarbage.Proof.SlhDsa.Arm.SignHash
+import VerifiedGarbage.Proof.SlhDsa.Arm.XmssCT
+meta import VerifiedGarbage.Proof.Framework.Arm.FramedFlat
+meta import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 meta import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.Sha3.Arm.Absorb
 
 /-!
 # SLH-DSA (SHAKE) on ARMv7: signing, verified and without secret residue
@@ -284,10 +289,13 @@ theorem sign_scrubbed {p : Params} (hS : Shake3 p) (module name : String) {f : I
     (hxn : (Impl.SlhDsa.Arm.Shake.xmssCode p f).noFrames = true)
     (hf : Verified Arm.target (Impl.SlhDsa.Arm.Shake.forsCode p f) (forsContract p))
     (hfn : (Impl.SlhDsa.Arm.Shake.forsCode p f).noFrames = true) (ht : CodeOk f.t4 0) :
-    VerifiedScrubbed Arm.target (Impl.SlhDsa.Arm.Fn.sign p f) ((signApi p module name).contract Arm.abi 16) 32 :=
-  verifiedScrubbedAll (api := signApi p module name)
+    VerifiedScrubbed Arm.target (Impl.SlhDsa.Arm.Fn.sign p f) ((signApi p module name).contract Arm.abi (16 + 24)) 32 :=
+  Rec.framedAll (api := signApi p module name)
     { code := Impl.SlhDsa.Arm.Shake.sign p f, verified := sign_verified hS hx hxn hf hfn }
     (signOut p) (scrubSideF_of (sign_codeOk p f ht) frameOk_16 _)
+    (Proof.SlhDsa.sign_local p _)
+    (by rcases hS with rfl | rfl | rfl <;> arm_frame_sat)
+    (hm := rfl) (hp := rfl)
 
 /-! The parameter sets, as their registrations name them. -/
 
@@ -296,7 +304,7 @@ theorem sign128s_scrubbed {f : Impl.SlhDsa.Arm.Shake.Fns}
     (hxn : (Impl.SlhDsa.Arm.Shake.xmssCode shake_128s f).noFrames = true)
     (hf : Verified Arm.target (Impl.SlhDsa.Arm.Shake.forsCode shake_128s f) (forsContract shake_128s))
     (hfn : (Impl.SlhDsa.Arm.Shake.forsCode shake_128s f).noFrames = true) (ht : CodeOk f.t4 0) :
-    VerifiedScrubbed Arm.target (Impl.SlhDsa.Arm.Fn.sign shake_128s f) (signShake_128sApi.contract Arm.abi 16) 32 :=
+    VerifiedScrubbed Arm.target (Impl.SlhDsa.Arm.Fn.sign shake_128s f) (signShake_128sApi.contract Arm.abi (16 + 24)) 32 :=
   sign_scrubbed (.inl rfl) _ _ hx hxn hf hfn ht
 
 theorem sign128f_scrubbed {f : Impl.SlhDsa.Arm.Shake.Fns}
@@ -304,7 +312,7 @@ theorem sign128f_scrubbed {f : Impl.SlhDsa.Arm.Shake.Fns}
     (hxn : (Impl.SlhDsa.Arm.Shake.xmssCode shake_128f f).noFrames = true)
     (hf : Verified Arm.target (Impl.SlhDsa.Arm.Shake.forsCode shake_128f f) (forsContract shake_128f))
     (hfn : (Impl.SlhDsa.Arm.Shake.forsCode shake_128f f).noFrames = true) (ht : CodeOk f.t4 0) :
-    VerifiedScrubbed Arm.target (Impl.SlhDsa.Arm.Fn.sign shake_128f f) (signShake_128fApi.contract Arm.abi 16) 32 :=
+    VerifiedScrubbed Arm.target (Impl.SlhDsa.Arm.Fn.sign shake_128f f) (signShake_128fApi.contract Arm.abi (16 + 24)) 32 :=
   sign_scrubbed (.inr (.inl rfl)) _ _ hx hxn hf hfn ht
 
 theorem sign256s_scrubbed {f : Impl.SlhDsa.Arm.Shake.Fns}
@@ -312,7 +320,7 @@ theorem sign256s_scrubbed {f : Impl.SlhDsa.Arm.Shake.Fns}
     (hxn : (Impl.SlhDsa.Arm.Shake.xmssCode shake_256s f).noFrames = true)
     (hf : Verified Arm.target (Impl.SlhDsa.Arm.Shake.forsCode shake_256s f) (forsContract shake_256s))
     (hfn : (Impl.SlhDsa.Arm.Shake.forsCode shake_256s f).noFrames = true) (ht : CodeOk f.t4 0) :
-    VerifiedScrubbed Arm.target (Impl.SlhDsa.Arm.Fn.sign shake_256s f) (signShake_256sApi.contract Arm.abi 16) 32 :=
+    VerifiedScrubbed Arm.target (Impl.SlhDsa.Arm.Fn.sign shake_256s f) (signShake_256sApi.contract Arm.abi (16 + 24)) 32 :=
   sign_scrubbed (.inr (.inr rfl)) _ _ hx hxn hf hfn ht
 
 end VG.Proof.SlhDsa.Arm.Sign
