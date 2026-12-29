@@ -4,6 +4,7 @@ module
 
 public import VerifiedGarbage.Proof.SlhDsa.X86_64.VerifyTopFors
 import VerifiedGarbage.Proof.Framework.Omega
+import VerifiedGarbage.Proof.Framework.X86_64.ReduceClobbers
 import VerifiedGarbage.Proof.SlhDsa.X86_64.VerifyTopPro
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.SlhDsa.X86_64.LevelsBase
@@ -27,7 +28,7 @@ open VG VG.X86_64
 open VG.Spec.SlhDsa
 open VG.Spec.Sha3 (bytesAt)
 open VG.Impl.SlhDsa.X86_64 (Layout)
-open VG.Impl.SlhDsa.X86_64.Shake (oKgSave treeLanes stk)
+open VG.Impl.SlhDsa.X86_64.Shake (oKgSave treeLanes treeCall stk)
 open VG.Impl.SlhDsa.X86_64.Verify (vvar vParseIdx fVSig forsPk xmssPk)
 open VG.Proof.Sha3.X86_64 (Upd wp_mov wp_movm wp_addi wp_mov32i wp_store ea_at)
 
@@ -97,15 +98,24 @@ structure B2Post (p : Params) (L : VL) (g : Reg → BitVec 64) (m₀ : Mem) (t�
   v1 : t.mem.readW (L.var 1) 64 = BitVec.ofNat 64 (dLeaf p t₀.mem L.S)
   dg : bytesAt t.mem (at' L.S Layout.oDigest) p.m = bytesAt t₀.mem (at' L.S Layout.oDigest) p.m
 
+theorem B2Post.patch {p : Params} (hp : VPar p) (hL : L.Ok) {t₀ b : State} (h : B2Post p L g m₀ t₀ b) (hv : Mem)
+    (u : Nat → BitVec 64) : B2Post p L g m₀ t₀ (b.patch (hole L.SP) hv u) :=
+  have eK : oKgSave = 34080 := rfl
+  ⟨h.ctx.patch hL hv u, h.adr.patch hL hv u, h.rdi, h.rsi, h.rdx, (patch_read hL (by omega) hv u).trans h.v0,
+    (patch_read hL (by omega) hv u).trans h.v1,
+    (patch_bytes hL (by rw [show Layout.oDigest = 30304 from rfl]; have := hp.m64; omega) hv u).trans h.dg⟩
+
 /-- The indices, layer 0's addresses, and `forsPk`'s arguments. -/
 theorem b2_ok {p : Params} (hp : VPar p) (hL : L.Ok) (hn : L.n = p.n) {t : State} (hc : Ctx L g m₀ t) :
-    WP isa (.block (vParseIdx p ++ ([.mov32 .r10 (.imm 0), .mov .r9 (.mem (vvar 0))] : List Instr) ++
-        treeLanes p .r10 .r9 ++ ([.mov .rdi (.reg .rbx), .mov .rsi (.mem (stk fVSig)),
-          .alu .add .rsi (.imm (BitVec.ofNat 32 p.n)), .mov .rdx (.mem (vvar 1))] : List Instr))) t
+    WP isa (.seq (.block (vParseIdx p ++ [.mov32 .r10 (.imm 0), .mov .r9 (.mem (vvar 0))]))
+        (.seq (treeCall p) (.block [.mov .rdi (.reg .rbx), .mov .rsi (.mem (stk fVSig)),
+          .alu .add .rsi (.imm (BitVec.ofNat 32 p.n)), .mov .rdx (.mem (vvar 1))]))) t
       (B2Post p L g m₀ t) := by
+  refine wp_flat hL hc.rd hc.wr hc.rsp (Q' := B2Post p L g m₀ t) rfl
+    (Setup.lanes_inl p (Setup.vparse_nosp p) (by simp [reduceClobbers, reduceDstOf])) ?_ fun b hv u h => h.patch hp hL hv u
   have hn32 := hL.n32
   have hTl := dTree_lt hp t.mem L.S
-  simp only [List.append_assoc]
+  simp only [treeCall, Code.flat, List.append_assoc, List.cons_append, List.nil_append]
   refine WP.block_append (WP.mono (parse_ok hp hL hc) fun t₁ ⟨hc₁, v0, v1, f₁⟩ => ?_)
   refine wp_mov32i fun t₂ u₂ => wp_movm (a := L.var 0) (by rw [ea_vvar, u₂.other _ (by decide), hc₁.rbx])
     (by rw [u₂.rd, u₂.wr]; exact inVar hc₁ (by omega)) fun t₃ u₃ => ?_
@@ -141,9 +151,9 @@ theorem fors_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Impl 
     (hp : VPar p) (hmx : (forsPk p f).allInstrs (fun i => !loadsMxcsr i) = true) (hsp : NoSp (forsPk p f))
     (hst : T.stack + 16 ≤ L.st) (hL : L.Ok) (hn : L.n = p.n) (hfam : L.fam = p.family) (hsl : p.n + p.forsSigLen ≤ L.sigL) (name : String)
     {t : State} (hc : Ctx L g m₀ t) :
-    WP isa (.seq (.block (vParseIdx p ++ ([.mov32 .r10 (.imm 0), .mov .r9 (.mem (vvar 0))] : List Instr) ++
-        treeLanes p .r10 .r9 ++ ([.mov .rdi (.reg .rbx), .mov .rsi (.mem (stk fVSig)),
-          .alu .add .rsi (.imm (BitVec.ofNat 32 p.n)), .mov .rdx (.mem (vvar 1))] : List Instr)))
+    WP isa (.seq (.seq (.block (vParseIdx p ++ [.mov32 .r10 (.imm 0), .mov .r9 (.mem (vvar 0))]))
+        (.seq (treeCall p) (.block [.mov .rdi (.reg .rbx), .mov .rsi (.mem (stk fVSig)),
+          .alu .add .rsi (.imm (BitVec.ofNat 32 p.n)), .mov .rdx (.mem (vvar 1))])))
       (.call name (forsPk p f))) t fun t' => Ctx L g m₀ t' ∧
         t'.mem.readW (L.var 0) 64 = BitVec.ofNat 64 (dTree p t.mem L.S) ∧
         t'.mem.readW (L.var 1) 64 = BitVec.ofNat 64 (dLeaf p t.mem L.S) ∧

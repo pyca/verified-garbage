@@ -32,7 +32,7 @@ open VG VG.X86_64
 open VG.Spec.SlhDsa
 open VG.Spec.Sha3 (bytesAt stateAt absorb pad rates squeezeFrom Repr)
 open VG.Impl.SlhDsa.X86_64 (Layout)
-open VG.Impl.SlhDsa.X86_64.Shake (Arg Arg.mov callA kabs kpad ksqz hashM' zeroState stk fCtx fCtxLen fMsg fLen)
+open VG.Impl.SlhDsa.X86_64.Shake (Arg Arg.mov callA kabs kpad ksqz hashM' zeroState zeroCall stk fCtx fCtxLen fMsg fLen)
 open VG.Proof.Sha3.X86_64 (Upd wp_mov wp_movm wp_addi wp_mov32i wp_store ea_at)
 open VG.Proof.MlKem.X86_64 (AbsorbArgs PadArgs SqueezeArgs absorb_call pad_call squeeze_call)
 
@@ -472,7 +472,15 @@ theorem sp_src (hL : L.Ok) :
     exact Offset.disjoint L.B (by omega) (by omega) (by omega)
 
 theorem zero_ok (hL : L.Ok) {t : State} (hc : Ctx L g m₀ t) :
-    WP isa (.block zeroState) t fun t' => Ctx L g m₀ t' ∧ Repr t'.mem L.ST 136 [] := by
+    WP isa zeroCall t fun t' => Ctx L g m₀ t' ∧ Repr t'.mem L.ST 136 [] := by
+  refine wp_flat hL hc.rd hc.wr hc.rsp (Q' := fun t' => Ctx L g m₀ t' ∧ Repr t'.mem L.ST 136 []) rfl Setup.zero_inl ?_
+    fun b hv u ⟨h₁, h₂⟩ => ⟨h₁.patch hL hv u, ?_⟩
+  rotate_left
+  · refine Eq.trans (Vector.ext fun i hi => ?_) h₂
+    simp only [stateAt, Vector.getElem_ofFn]
+    rw [Levels.at_add]
+    exact patch_read hL (by rw [oStream_eq]; omega) hv u
+  show WP isa (.block zeroState) t _
   rw [zeroState_eq]
   refine wp_mov32i fun t0 u0 => ?_
   have hb0 : t0.gpr .rbx = L.S := by rw [u0.other _ (by decide), hc.rbx]

@@ -4,6 +4,7 @@ module
 
 public import VerifiedGarbage.Proof.SlhDsa.X86_64.VerifyTopBody
 import VerifiedGarbage.Proof.Framework.Omega
+import VerifiedGarbage.Proof.Framework.X86_64.ReduceClobbers
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.SlhDsa.X86_64.VerifyTopPro
 import VerifiedGarbage.Proof.SlhDsa.X86_64.LevelsBase
@@ -31,7 +32,7 @@ open VG VG.X86_64
 open VG.Spec.SlhDsa
 open VG.Spec.Sha3 (bytesAt)
 open VG.Impl.SlhDsa.X86_64 (Layout)
-open VG.Impl.SlhDsa.X86_64.Shake (oKgSave treeLanes stk)
+open VG.Impl.SlhDsa.X86_64.Shake (oKgSave treeCall treeLanes stk)
 open VG.Impl.SlhDsa.X86_64.Verify (vvar fVSig forsPk xmssPk layerBody)
 open VG.Proof.Sha3.X86_64 (Upd wp_mov wp_movm wp_addi wp_mov32i wp_store ea_at)
 
@@ -198,18 +199,29 @@ structure LB1Post (p : Params) (L : VL) (g : Reg → BitVec 64) (m₀ : Mem) (F 
   vars : ∀ i < 4, t.mem.readW (L.var i) 64 = t₀.mem.readW (L.var i) 64
   msg : bytesAt t.mem (at' L.S Layout.oMsg) p.n = bytesAt t₀.mem (at' L.S Layout.oMsg) p.n
 
+theorem LB1Post.patch {p : Params} (hp : VPar p) (hL : L.Ok) {F : List Byte} {T Lf j : Nat} {t₀ b : State}
+    (h : LB1Post p L g m₀ F T Lf j t₀ b) (hv : Mem) (u : Nat → BitVec 64) :
+    LB1Post p L g m₀ F T Lf j t₀ (b.patch (hole L.SP) hv u) :=
+  have eK : oKgSave = 34080 := rfl
+  ⟨h.ctx.patch hL hv u, h.adr.patch hL hv u, h.rdi, h.rsi, h.rdx,
+    fun i hi => (patch_read hL (by omega) hv u).trans (h.vars i hi),
+    (patch_bytes hL (by rw [show Layout.oMsg = 30496 from rfl]; have := hp.n; omega) hv u).trans h.msg⟩
+
 /-- Layer `j`'s first block: its addresses and `xmssPk`'s arguments. -/
 theorem lb1_ok {p : Params} (hp : VPar p) (hL : L.Ok) (hn : L.n = p.n) {F : List Byte} {T Lf j : Nat}
     (hT : T < 2 ^ 64) (hj : j < p.d) {t : State} (hI : LI p L g m₀ F T Lf j t) :
-    WP isa (.block (([.mov .r10 (.mem (vvar 2)), .mov .r9 (.mem (vvar 0))] : List Instr) ++ treeLanes p .r10 .r9 ++
-        ([.mov .rdi (.reg .rbx), .mov .rsi (.mem (vvar 1)), .mov .rdx (.mem (vvar 3))] : List Instr))) t
+    WP isa (.seq (.block [.mov .r10 (.mem (vvar 2)), .mov .r9 (.mem (vvar 0))]) (.seq (treeCall p)
+        (.block [.mov .rdi (.reg .rbx), .mov .rsi (.mem (vvar 1)), .mov .rdx (.mem (vvar 3))]))) t
       (LB1Post p L g m₀ F T Lf j t) := by
   have hd := hp.d22
   have hhp := hp.hp9
   have hc := hI.ctx
   have htr : (htFold p F (sigHt p L m₀) (bytesAt m₀ L.pk L.n) T Lf j).2.1 < 2 ^ 64 :=
     Nat.lt_of_le_of_lt (htFold_tree p _ _ _ T Lf j) hT
-  simp only [List.append_assoc, List.cons_append]
+  refine wp_flat hL hc.rd hc.wr hc.rsp (Q' := LB1Post p L g m₀ F T Lf j t) rfl
+    (Setup.lanes_inl p (by simp [reduceClobbers, reduceDstOf]) (by simp [reduceClobbers, reduceDstOf])) ?_
+    fun b hv u h => h.patch hp hL hv u
+  simp only [treeCall, Code.flat, List.cons_append, List.nil_append]
   refine wp_movm (a := L.var 2) (by rw [ea_vvar, hc.rbx]) (inVar hc (by omega)) fun t₁ u₁ =>
     wp_movm (a := L.var 0) (by rw [ea_vvar, u₁.other _ (by decide), hc.rbx])
       (by rw [u₁.rd, u₁.wr]; exact inVar hc (by omega)) fun t₂ u₂ => ?_

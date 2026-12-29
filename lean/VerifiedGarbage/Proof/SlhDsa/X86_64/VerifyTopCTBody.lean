@@ -216,7 +216,7 @@ theorem layer_ct {p : Params} (hS : S7 p) (hp : VPar p)
     rw [Nat.add_mul, Nat.one_mul] at this; omega
   unfold layerBody
   refine Levels.relSeq (B₁ := LB' p L g₁ m₁ j) (B₂ := LB' p L g₂ m₂ j)
-    (ct_lb1 hS (rbx_of (fun x h => h.ctx.rbx) fun x h => h.ctx.rbx))
+    (ct_lb1 hS (rsp_rbx_of (fun x h => ⟨_, _, h.ctx⟩) fun x h => ⟨_, _, h.ctx⟩))
     (fun a h => WP.mono (lb1_ok hp hL hn (split_tree_lt hp _) hj h) fun t ht => ⟨a, h, ht⟩)
     (fun a h => WP.mono (lb1_ok hp hL hn (split_tree_lt hp _) hj h) fun t ht => ⟨a, h, ht⟩) ?_
   have hw : ∀ {g m} (a : State), LB' p L g m j a → WP isa (.call gv.xmssPkName (xmssPk p gv)) a (CC L) :=
