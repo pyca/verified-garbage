@@ -12,8 +12,6 @@ import VerifiedGarbage.Proof.Framework.Omega
 `CombLW.comb c w nc st r madd ar` computes `[k]G` (`combLW_ok`), by `TCombCfg.combLW_ok`'s comb.
 -/
 
--- separate module: the comb is generic in the curve, and P-224's comb is to use it as P-256's does.
-
 @[expose] public section
 
 namespace VG.Proof.Ecdsa.AArch64
