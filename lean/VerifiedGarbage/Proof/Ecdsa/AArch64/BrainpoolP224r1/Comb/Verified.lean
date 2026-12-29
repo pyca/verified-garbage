@@ -86,7 +86,7 @@ theorem cfg_ok (hI : InvSounds) : BaseCfgOk combCfg where
 /-- The comb's facts: its table checked by `Proof.BrainpoolP224r1.hcombSOk`, and every addition by
 `Proof.BrainpoolP224r1.hcombSSafe`. -/
 private theorem combLOk (hC : Law Spec.BrainpoolP224r1.curve) :
-    CombLOk combCfg 6 5 8 0 223 (ptN Spec.BrainpoolP224r1.curve Proof.BrainpoolP224r1.hcombSP) where
+    CombLOk combCfg 6 8 5 1 223 (ptN Spec.BrainpoolP224r1.curve Proof.BrainpoolP224r1.hcombSP) where
   hamb := Proof.BrainpoolP224r1.hcombSOk hC
   w49 := by decide
   nc1 := by decide
@@ -145,9 +145,9 @@ def TblHeld (s : State) (wr : List Region) : Prop :=
   (s.syms combCfg.tsym).toNat + 8 * combCfg.combWords.length ≤ 2 ^ 64 ∧
   ∀ r ∈ wr, Region.Disjoint ⟨s.syms combCfg.tsym, 8 * combCfg.combWords.length⟩ r
 
-/-- `combCfg.combWords` has `5 · 32 · 8` words. -/
-theorem combCfg_combWords_length : combCfg.combWords.length = 1280 :=
-  (combWords_length_rows (nc := 5) (H := 32) (by decide) (by decide)).trans rfl
+/-- `combCfg.combWords` has `8 · 32 · 8` words. -/
+theorem combCfg_combWords_length : combCfg.combWords.length = 2048 :=
+  (combWords_length_rows (nc := 8) (H := 32) (by decide) (by decide)).trans rfl
 
 /-- The memory of the contracts' witnesses: the tables at `0x100000`
 (irreducible: unfolding it in a definitional check would evaluate the
