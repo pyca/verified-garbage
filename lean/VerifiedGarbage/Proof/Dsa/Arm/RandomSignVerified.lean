@@ -1,27 +1,28 @@
 module
 
 public import VerifiedGarbage.Impl.Dsa.Arm.Entry
+public import VerifiedGarbage.Impl.Dsa.Arm.PrevalidatedSign
 public import VerifiedGarbage.Impl.Dsa.Arm.RandomSign
-public import VerifiedGarbage.Proof.Dsa.Arm.RandomBodyCT
+public import VerifiedGarbage.Proof.Dsa.Arm.PrevalidatedSignCT
 public import VerifiedGarbage.Proof.Dsa.Arm.RandomAttempt
-public import VerifiedGarbage.Proof.Framework.Arm.Call
+public import VerifiedGarbage.Proof.Dsa.Arm.RandomBodyCT
+public import VerifiedGarbage.Proof.Dsa.Arm.SignCT
+public import VerifiedGarbage.Proof.Dsa.Arm.SignCorrect
+public import VerifiedGarbage.Proof.Dsa.PrivateKeyWitness
 public import VerifiedGarbage.Proof.Dsa.SignContractWith
-import VerifiedGarbage.Proof.Framework.Omega
+public import VerifiedGarbage.Proof.Framework.Arm.Call
+public import VerifiedGarbage.Proof.Framework.Arm.Contract
+public import VerifiedGarbage.Proof.Framework.Arm.StackRoom
+public import VerifiedGarbage.Proof.Framework.Contract
+public import VerifiedGarbage.Proof.Framework.Lit
+public import VerifiedGarbage.Proof.Weierstrass.PointContract
+public import VerifiedGarbage.Spec.Dsa.PrevalidatedSign
+public import VerifiedGarbage.Spec.Dsa.RandomSign
+public import VerifiedGarbage.TCB.Arm.Target
+import VerifiedGarbage.Proof.Dsa.Arm.PrevalidatedVerified
 import VerifiedGarbage.Proof.Framework.Arm.CallF
 import VerifiedGarbage.Proof.Framework.Offset
-public import VerifiedGarbage.Proof.Framework.Contract
-public import VerifiedGarbage.Proof.Framework.Arm.Contract
-public import VerifiedGarbage.Proof.Framework.Lit
-public import VerifiedGarbage.Spec.Dsa.RandomSign
-public import VerifiedGarbage.Proof.Weierstrass.PointContract
-public import VerifiedGarbage.TCB.Arm.Target
-public import VerifiedGarbage.Impl.Dsa.Arm.PrevalidatedSign
-public import VerifiedGarbage.Spec.Dsa.PrevalidatedSign
-public import VerifiedGarbage.Proof.Dsa.PrivateKeyWitness
-public import VerifiedGarbage.Proof.Dsa.Arm.SignCorrect
-public import VerifiedGarbage.Proof.Dsa.Arm.SignCT
-public import VerifiedGarbage.Proof.Dsa.Arm.PrevalidatedSignCT
-import VerifiedGarbage.Proof.Dsa.Arm.PrevalidatedVerified
+import VerifiedGarbage.Proof.Framework.Omega
 
 /-! ### `Dsa.Arm.RandomSignCT`, which only this module used -/
 
@@ -260,8 +261,8 @@ theorem randomPrevSat_key :
   bytesAt_window (base := 0x2000) VG.Proof.Dsa.validPrivateKeyWitness_length (by decide) fun _ h₁ h₂ =>
     ite_eq_left ⟨h₁, h₂⟩
 
-theorem randomPrev_satisfiable : ∃ s, (Spec.Dsa.randomSignPrevalidatedContract Arm.abi 144).pre s := by
-  refine ⟨randomPrevSat, ?_⟩
+theorem randomPrev_satisfiable : ∃ s, (Spec.Dsa.randomSignPrevalidatedContract Arm.abi 144).pre s ∧ Rec.Room 8192 s := by
+  refine ⟨randomPrevSat, ?_, by decide⟩
   sig_pre [Spec.Dsa.randomSignPrevalidatedContract, Spec.Dsa.randomSignSig, Arm.abi, Arm.argRegs,
     Arm.reduceClassify, Arm.Loc.val, Arm.State.addr, Arm.stackArgAddr, BitVec.add_zero]
   sig_and_intros
@@ -282,7 +283,7 @@ theorem randomSignPrevalidated_verified (name : String) :
       (randomPrevalidated_pre (umaal := umaal) h).1 (randomPrevalidated_pre h).2,
     fun s₁ s₂ t₁ t₂ u₁ u₂ h₁ h₂ => randomSign_constantTime (prevalidatedSigner umaal) name s₁ s₂ t₁ t₂ u₁ u₂
       (randomPrevalidated_pre h₁) (randomPrevalidated_pre h₂),
-    randomPrev_satisfiable⟩
+    randomPrev_satisfiable.imp fun _ h => h.1⟩
 
 /-- The randomized signer for a validated key, calling the registered
 `vg_dsa_sign_prevalidated`. -/

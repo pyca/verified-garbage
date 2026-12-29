@@ -1,54 +1,55 @@
 module
 
-public import VerifiedGarbage.Proof.Framework.Contract
-public import VerifiedGarbage.TCB.Arm.Target
-public import VerifiedGarbage.Proof.Ffdh.Arm.KeySearch.Contract
-public import VerifiedGarbage.Impl.Ffdh.Arm.KeySearch
-public import VerifiedGarbage.Proof.Ffdh.Arm.KeyBackend
-import VerifiedGarbage.Proof.Framework.Arm.Contract
-import VerifiedGarbage.Proof.Bignum.Octets
-public import VerifiedGarbage.Proof.Ffdh.Arm.KeySearch.CTClassify
-public import VerifiedGarbage.Proof.Ffdh.Arm.KeySearch.Push
-import VerifiedGarbage.Proof.Ffdh.Arm.KeySearch.CTAddresses
-import VerifiedGarbage.Proof.Bignum.Arm.StackCT
-import VerifiedGarbage.Proof.Framework.RelCTAssoc
-public import VerifiedGarbage.Proof.Ffdh.Arm.KeySearch.CTBase
-public import VerifiedGarbage.Proof.Ffdh.Arm.KeySearch.CTPoint
-import VerifiedGarbage.Proof.Framework.Arm.Exec
-public import VerifiedGarbage.Proof.Ffdh.Arm.KeySearch.AttemptPost
-import VerifiedGarbage.Proof.Ffdh.Arm.KeySearch.Geometry
-import VerifiedGarbage.Proof.Framework.Block
-import VerifiedGarbage.Proof.Ffdh.Arm.KeySearch.Outputs
-import VerifiedGarbage.Proof.Framework.Offset
-import VerifiedGarbage.Proof.Ffdh.Arm.KeySearch.Packed
-public import VerifiedGarbage.Proof.Ffdh.Arm.KeySearch.Regions
-import VerifiedGarbage.Proof.Framework.Arm.Syms
-public import VerifiedGarbage.Proof.Ffdh.Arm.KeySearch.Fields
-import VerifiedGarbage.Proof.Ffdh.Arm.Block
-import VerifiedGarbage.Proof.Framework.CallLay
-import VerifiedGarbage.Proof.Framework.Omega
-public import VerifiedGarbage.Proof.Ffdh.Arm.KeySearch.Exit
-import VerifiedGarbage.Proof.Ffdh.Arm.KeySearch.Live
-import VerifiedGarbage.Proof.Framework.Arm.Frame
-meta import VerifiedGarbage.Impl.Ffdh.Arm.KeySearch
-meta import VerifiedGarbage.Proof.Framework.Arm.Taint
-import VerifiedGarbage.Proof.Ffdh.Arm.CachedSatWitness
-import VerifiedGarbage.Proof.Ffdh.Arm.VettedGroupsConsts
-import VerifiedGarbage.Proof.Framework.ConstMem
-import VerifiedGarbage.Proof.Framework.AddrArith
-import VerifiedGarbage.Proof.Framework.GetElem
-import VerifiedGarbage.Proof.Framework.Lit
-import Batteries.Logic
-meta import VerifiedGarbage.Proof.Framework.Contract
-meta import VerifiedGarbage.TCB.Arm.Target
 public import Init.Data.BitVec.BasicAux
 public import Init.Data.List.Basic
 public import Init.Data.Nat.Bitwise.Basic
+public import VerifiedGarbage.Impl.Ffdh.Arm.KeySearch
+public import VerifiedGarbage.Proof.Ffdh.Arm.KeyBackend
+public import VerifiedGarbage.Proof.Ffdh.Arm.KeySearch.AttemptPost
+public import VerifiedGarbage.Proof.Ffdh.Arm.KeySearch.CTBase
+public import VerifiedGarbage.Proof.Ffdh.Arm.KeySearch.CTClassify
+public import VerifiedGarbage.Proof.Ffdh.Arm.KeySearch.CTPoint
+public import VerifiedGarbage.Proof.Ffdh.Arm.KeySearch.Contract
+public import VerifiedGarbage.Proof.Ffdh.Arm.KeySearch.Exit
+public import VerifiedGarbage.Proof.Ffdh.Arm.KeySearch.Fields
+public import VerifiedGarbage.Proof.Ffdh.Arm.KeySearch.Push
+public import VerifiedGarbage.Proof.Ffdh.Arm.KeySearch.Regions
+public import VerifiedGarbage.Proof.Ffdh.Arm.Output
+public import VerifiedGarbage.Proof.Framework.Arm.StackRoom
+public import VerifiedGarbage.Proof.Framework.Contract
+public import VerifiedGarbage.TCB.Arm.Target
+import Batteries.Logic
+import VerifiedGarbage.Proof.Bignum.Arm.RestoreSlots
+import VerifiedGarbage.Proof.Bignum.Arm.StackCT
+import VerifiedGarbage.Proof.Bignum.Octets
+import VerifiedGarbage.Proof.Ffdh.Arm.Block
+import VerifiedGarbage.Proof.Ffdh.Arm.CachedSatWitness
+import VerifiedGarbage.Proof.Ffdh.Arm.KeySearch.CTAddresses
+import VerifiedGarbage.Proof.Ffdh.Arm.KeySearch.FinishHead
+import VerifiedGarbage.Proof.Ffdh.Arm.KeySearch.Geometry
+import VerifiedGarbage.Proof.Ffdh.Arm.KeySearch.Live
+import VerifiedGarbage.Proof.Ffdh.Arm.KeySearch.Outputs
+import VerifiedGarbage.Proof.Ffdh.Arm.KeySearch.Packed
+import VerifiedGarbage.Proof.Ffdh.Arm.VettedGroupsConsts
+import VerifiedGarbage.Proof.Framework.AddrArith
+import VerifiedGarbage.Proof.Framework.Arm.Contract
+import VerifiedGarbage.Proof.Framework.Arm.Exec
+import VerifiedGarbage.Proof.Framework.Arm.Frame
+import VerifiedGarbage.Proof.Framework.Arm.Syms
+import VerifiedGarbage.Proof.Framework.Block
+import VerifiedGarbage.Proof.Framework.CallLay
+import VerifiedGarbage.Proof.Framework.ConstMem
+import VerifiedGarbage.Proof.Framework.GetElem
+import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.Omega
+import VerifiedGarbage.Proof.Framework.RelCTAssoc
+meta import VerifiedGarbage.Impl.Ffdh.Arm.KeySearch
 meta import VerifiedGarbage.Proof.Ffdh.Arm.Block
 meta import VerifiedGarbage.Proof.Framework.Arm.Exec
-import VerifiedGarbage.Proof.Bignum.Arm.RestoreSlots
-import VerifiedGarbage.Proof.Ffdh.Arm.KeySearch.FinishHead
-public import VerifiedGarbage.Proof.Ffdh.Arm.Output
+meta import VerifiedGarbage.Proof.Framework.Arm.Taint
+meta import VerifiedGarbage.Proof.Framework.Contract
+meta import VerifiedGarbage.TCB.Arm.Target
 
 /-! ### `Ffdh.Arm.KeySearch.CTFinish`, which only this module used -/
 
@@ -653,8 +654,8 @@ private theorem cachedSearch_control {a : Addr} (ha : a ∈ [0x4000,0x4008,0x401
   have small : ∀ a : Addr, a ∈ [0x4000,0x4008,0x4010] → a.toNat+8≤0x100000 := by decide
   exact small a ha
 
-theorem cached_sat : ∃ s, (GenerationPolicy.cached.searchContract abi (stackUse .cached)).pre s := by
-  refine ⟨cachedSearchSat,?_⟩
+theorem cached_sat : ∃ s, (GenerationPolicy.cached.searchContract abi (stackUse .cached)).pre s ∧ Rec.Room 1024 s := by
+  refine ⟨cachedSearchSat, ?_, by decide⟩
   sig_pre [GenerationPolicy.searchContract,cachedKeySearchContract,cachedKeySearchSig,keySearchSig,
     pLenValid,domainLenValid,abi,argRegs,reduceClassify,Loc.val,State.addr]
   simp only [cachedSearch_arg 0 (by decide),cachedSearch_arg 1 (by decide),cachedSearch_arg 2 (by decide),cachedSearch_arg 3 (by decide),cachedSearch_arg 4 (by decide),cachedSearch_arg 5 (by decide),cachedSearch_arg 6 (by decide),cachedSearch_arg 7 (by decide),cachedSearch_arg 8 (by decide),cachedSearch_arg 9 (by decide),cachedSearch_arg 10 (by decide)]
@@ -694,7 +695,7 @@ theorem sat : ∃ s, (GenerationPolicy.searchContract sampling (KeyConstants.abi
   cases sampling with
   | full => exact plain_sat
   | vetted => exact vetted_satAux _ VettedGroups.tableWords_length
-  | cached => exact cached_sat
+  | cached => exact cached_sat.imp fun _ h => h.1
 
 end VG.Proof.Ffdh.Arm.KeySearch
 

@@ -1,6 +1,7 @@
 module
 
 import VerifiedGarbage.Proof.Dsa.Arm.Prime.Stage
+public import VerifiedGarbage.Proof.Framework.Arm.StackRoom
 public import VerifiedGarbage.Proof.RsaKeyGen.Arm.TrialTable
 import VerifiedGarbage.Proof.Framework.Arm.Syms
 public import VerifiedGarbage.Proof.Dsa.ParameterPublic
@@ -287,8 +288,8 @@ def searchSat : State where
   rd := [⟨0x5000, 0⟩, ⟨0x20000, 16⟩, ⟨0x100000, 2048⟩]
   wr := [⟨0x1000, 276⟩, ⟨0x2000, 8⟩, ⟨0x30000, 73728⟩, ⟨0x3000, 32⟩]
 
-theorem search_satisfiable : ∃ s, (Proof.Dsa.parameterSearchAskedContract (abi.withConsts trialConsts) 352).pre s := by
-  refine ⟨searchSat, pre_consts.mpr ⟨?_, ?_⟩⟩
+theorem search_satisfiable : ∃ s, (Proof.Dsa.parameterSearchAskedContract (abi.withConsts trialConsts) 352).pre s ∧ Rec.Room 8192 s := by
+  refine ⟨searchSat, pre_consts.mpr ⟨?_, ?_⟩, by decide⟩
   · change (Proof.Dsa.parameterSearchAskedContract abi 352).pre (stripConsts trialConsts searchSat)
     sig_pre [Proof.Dsa.parameterSearchAskedContract, Spec.Dsa.parameterSearchSig, abi, argRegs,
       reduceClassify, Loc.val, State.addr, stackArgAddr, BitVec.add_zero]
@@ -308,7 +309,7 @@ theorem search_satisfiable : ∃ s, (Proof.Dsa.parameterSearchAskedContract (abi
 theorem search_verified (K1 : GeoOk g1 128 20) (K2 : GeoOk g2 256 32) (K3 : GeoOk g3 384 32) :
     Verified target (code g1 g2 g3) (Proof.Dsa.parameterSearchAskedContract (abi.withConsts trialConsts) 352) :=
   ⟨fun _ hs => let ⟨t, s', he, hq⟩ := code_ok K1 K2 K3 hs; ⟨t, s', he, hq.1, hq.2⟩, code_ct K1 K2 K3,
-    search_satisfiable⟩
+    search_satisfiable.imp fun _ h => h.1⟩
 
 end
 

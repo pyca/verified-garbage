@@ -19,6 +19,7 @@ public import VerifiedGarbage.Proof.Framework.Arm.CallF
 public import VerifiedGarbage.Proof.Framework.Arm.Frame
 public import VerifiedGarbage.Proof.Framework.Arm.Inline
 public import VerifiedGarbage.Proof.Framework.Arm.Spill
+public import VerifiedGarbage.Proof.Framework.Arm.StackRoom
 public import VerifiedGarbage.Proof.Framework.Covers
 public import VerifiedGarbage.Proof.Framework.Mem
 public import VerifiedGarbage.Spec.Ffdh.Contract
@@ -475,9 +476,8 @@ private theorem search_sat_plain : (Proof.Ffdh.sievedParameterSearchAskedContrac
   sig_and_intros
   all_goals first | rfl | decide | exact Region.disjoint_of_sep (by decide)
 
-theorem search_sat : ∃ s, searchContract.pre s := by
-  apply sat_consts search_sat_plain
-  apply trialWitnessConsts searchSat 280 _ rfl rfl
+theorem search_sat : ∃ s, searchContract.pre s ∧ Rec.Room 1024 s := by
+  refine ⟨_, pre_consts_append search_sat_plain (trialWitnessConsts searchSat 280 _ rfl rfl ?_ ?_), ?_⟩
   · intro r hr
     simp only [searchSat, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl
@@ -485,6 +485,7 @@ theorem search_sat : ∃ s, searchContract.pre s := by
   · intro r hr
     obtain rfl := List.mem_singleton.mp hr
     exact Region.disjoint_of_sep (by decide)
+  · decide +kernel
 
 end VG.Proof.Ffdh.Arm.ParameterSearch
 
@@ -2020,6 +2021,6 @@ theorem constantTime (backend : VG.Proof.Ffdh.Arm.ParameterBackend) :
 theorem verified (backend : VG.Proof.Ffdh.Arm.ParameterBackend) :
     Verified target (VG.Impl.Ffdh.Arm.ParameterSearch.code (.call backend.candidateName backend.candidate))
       searchContract :=
-  ⟨correct backend, constantTime backend, search_sat⟩
+  ⟨correct backend, constantTime backend, search_sat.imp fun _ h => h.1⟩
 
 end VG.Proof.Ffdh.Arm.ParameterSearch

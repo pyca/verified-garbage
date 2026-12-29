@@ -1,14 +1,15 @@
 module
 
-public import VerifiedGarbage.Impl.Dsa.Arm.GenerateKey
 public import VerifiedGarbage.Impl.Dsa.Arm.Generate
+public import VerifiedGarbage.Impl.Dsa.Arm.GenerateKey
 public import VerifiedGarbage.Impl.Dsa.Arm.Generation
-public import VerifiedGarbage.Impl.Dsa.Arm.PrevalidatedSign
-public import VerifiedGarbage.Impl.Dsa.Arm.Prevalidated
-public import VerifiedGarbage.Impl.Dsa.Arm.RandomSign
-public import VerifiedGarbage.Impl.Scrub.Arm
 public import VerifiedGarbage.Impl.Dsa.Arm.Pow
+public import VerifiedGarbage.Impl.Dsa.Arm.Prevalidated
+public import VerifiedGarbage.Impl.Dsa.Arm.PrevalidatedSign
 public import VerifiedGarbage.Impl.Dsa.Arm.ProbablePrime
+public import VerifiedGarbage.Impl.Dsa.Arm.RandomSign
+public import VerifiedGarbage.Impl.Frame.Arm
+public import VerifiedGarbage.Impl.Scrub.Arm
 
 /-!
 # DSA's functions on ARMv7, as emitted
@@ -24,6 +25,8 @@ from a frame, first zero the 144 bytes of stack their contracts reserve
 The parameter search calls the Miller–Rabin round of a variant (its
 `suffix` and `round` code) through the probable-prime test: `geo` is its
 geometry for each modulus width.
+Each exported function that makes a call runs in a frame that holds its frame
+record and copies of its stack arguments (`Impl.Frame.Arm.framed`).
 -/
 
 @[expose] public section
@@ -33,16 +36,19 @@ namespace VG.Impl.Dsa.Arm.Fn
 open VG.Arm VG.Impl.Scrub.Arm
 
 /-- `vg_dsa_validate_private_key`. -/
-def validatePrivateKey (umaal : Bool) : Prog isa := scrub 32 (PrevalidatedSign.validate umaal)
+def validatePrivateKey (umaal : Bool) : Prog isa :=
+  Impl.Frame.Arm.framed 2 (scrub 32 (PrevalidatedSign.validate umaal))
 
 /-- `vg_dsa_derive_key`. -/
-def deriveKey (umaal : Bool) : Prog isa := scrub 32 (Generate.deriveKey umaal)
+def deriveKey (umaal : Bool) : Prog isa := Impl.Frame.Arm.framed 5 (scrub 32 (Generate.deriveKey umaal))
 
 /-- `vg_dsa_validate_public_key`. -/
-def validatePublicKey (umaal : Bool) : Prog isa := scrub 32 (Prevalidated.validate umaal)
+def validatePublicKey (umaal : Bool) : Prog isa :=
+  Impl.Frame.Arm.framed 2 (scrub 32 (Prevalidated.validate umaal))
 
 /-- `vg_dsa_verify_prevalidated`. -/
-def verifyPrevalidated (umaal : Bool) : Prog isa := scrub 32 (Prevalidated.verify umaal)
+def verifyPrevalidated (umaal : Bool) : Prog isa :=
+  Impl.Frame.Arm.framed 6 (scrub 32 (Prevalidated.verify umaal))
 
 /-- `vg_dsa_parameter_init`. -/
 def parameterInit : Prog isa := scrub 32 Generation.init
@@ -50,14 +56,14 @@ def parameterInit : Prog isa := scrub 32 Generation.init
 /-- `vg_dsa_random_sign_prevalidated`, calling its signer as the internal
 function `PrevalidatedSign.signerName umaal`. -/
 def randomSignPrevalidated (umaal : Bool) : Prog isa :=
-  scrubAll 32 144 (RandomSign.code (PrevalidatedSign.signerName umaal) (PrevalidatedSign.sign umaal))
+  Impl.Frame.Arm.framed 9 (scrubAll 32 144 (RandomSign.code (PrevalidatedSign.signerName umaal) (PrevalidatedSign.sign umaal)))
 
 /-- `vg_dsa_generate_key`, calling the check of the parameters and the
 derivation as the internal functions `Generate.checkName umaal` and
 `Generate.deriveName umaal`. -/
 def generateKey (umaal : Bool) : Prog isa :=
-  scrubAll 32 144 (GenerateKey.code (Generate.checkName umaal) (Generate.deriveName umaal)
-    (Generate.checkParameters umaal) (Generate.deriveChecked umaal))
+  Impl.Frame.Arm.framed 7 (scrubAll 32 144 (GenerateKey.code (Generate.checkName umaal) (Generate.deriveName umaal)
+    (Generate.checkParameters umaal) (Generate.deriveChecked umaal)))
 
 /-- The geometry of the parameter search for `(pLen, qLen)`, hashing with
 `G`, testing with the probable-prime function over the Miller–Rabin round
@@ -94,6 +100,6 @@ def search (umaal : Bool) (suffix : String) (round : Prog isa) (op : Nat → Nat
 zeroed. -/
 def parameterSearch (umaal : Bool) (suffix : String) (round : Prog isa) (op : Nat → Nat → Nat → Prog isa)
     (dbl : Prog isa) : Prog isa :=
-  scrubAll 32 352 (search umaal suffix round op dbl)
+  Impl.Frame.Arm.framed 4 (scrubAll 32 352 (search umaal suffix round op dbl))
 
 end VG.Impl.Dsa.Arm.Fn

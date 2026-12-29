@@ -1,26 +1,32 @@
 module
 
-public import VerifiedGarbage.Proof.Dsa.ParameterPublic
-public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
 public import VerifiedGarbage.Impl.Dsa.Arm.Fn
-public import VerifiedGarbage.Proof.Dsa.Arm.ValidatePrivateVerified
-public import VerifiedGarbage.Proof.Dsa.Arm.GenerateVerified
-public import VerifiedGarbage.Proof.Dsa.Arm.PrevalidatedVerified
 public import VerifiedGarbage.Proof.Dsa.Arm.Gen.Init
-public import VerifiedGarbage.Proof.Dsa.Arm.RandomSignVerified
-public import VerifiedGarbage.Proof.Dsa.Arm.Key.Verified
 public import VerifiedGarbage.Proof.Dsa.Arm.Gen.Instances
-import VerifiedGarbage.Proof.Framework.Offset
-import VerifiedGarbage.Proof.Framework.Mem
-import VerifiedGarbage.Proof.Framework.AddrArith
+public import VerifiedGarbage.Proof.Dsa.Arm.GenerateVerified
+public import VerifiedGarbage.Proof.Dsa.Arm.Key.Verified
+public import VerifiedGarbage.Proof.Dsa.Arm.PrevalidatedVerified
+public import VerifiedGarbage.Proof.Dsa.Arm.RandomSignVerified
+public import VerifiedGarbage.Proof.Dsa.Arm.ValidatePrivateVerified
+public import VerifiedGarbage.Proof.Dsa.Local
+public import VerifiedGarbage.Proof.Dsa.ParameterPublic
+public import VerifiedGarbage.Proof.Framework.Arm.FramedFlat
+public import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
+public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
+public import VerifiedGarbage.Proof.Framework.Arm.StackRoom
 import VerifiedGarbage.Proof.Dsa.Arm.Leaves
-meta import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
-meta import VerifiedGarbage.Impl.Dsa.Arm.Fn
-meta import VerifiedGarbage.Proof.Framework.Offset
-meta import VerifiedGarbage.Proof.Framework.Mem
-meta import VerifiedGarbage.Proof.Framework.AddrArith
-meta import VerifiedGarbage.Proof.Dsa.Arm.Leaves
+import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.FillCode
+import VerifiedGarbage.Proof.Framework.Mem
+import VerifiedGarbage.Proof.Framework.Offset
+meta import VerifiedGarbage.Impl.Dsa.Arm.Fn
+meta import VerifiedGarbage.Proof.Dsa.Arm.Leaves
+meta import VerifiedGarbage.Proof.Framework.AddrArith
+meta import VerifiedGarbage.Proof.Framework.Arm.FramedFlat
+meta import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
+meta import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
+meta import VerifiedGarbage.Proof.Framework.Mem
+meta import VerifiedGarbage.Proof.Framework.Offset
 
 /-!
 # DSA's functions on ARMv7, as emitted
@@ -46,16 +52,16 @@ namespace VG.Proof.Dsa.Arm.Scrub
 
 open VG VG.Arm VG.Impl.Dsa.Arm
 
-theorem validatePrivate_noFrames (umaal : Bool) : (PrevalidatedSign.validate umaal).noFrames = true := by
+theorem validatePrivate_flat (umaal : Bool) : Rec.flat (PrevalidatedSign.validate umaal) = true := by
   cases umaal <;> lit_decide
 
-theorem deriveKey_noFrames (umaal : Bool) : (Generate.deriveKey umaal).noFrames = true := by
+theorem deriveKey_flat (umaal : Bool) : Rec.flat (Generate.deriveKey umaal) = true := by
   cases umaal <;> lit_decide
 
-theorem validatePublic_noFrames (umaal : Bool) : (Prevalidated.validate umaal).noFrames = true := by
+theorem validatePublic_flat (umaal : Bool) : Rec.flat (Prevalidated.validate umaal) = true := by
   cases umaal <;> lit_decide
 
-theorem verify_noFrames (umaal : Bool) : (Prevalidated.verify umaal).noFrames = true := by
+theorem verify_flat (umaal : Bool) : Rec.flat (Prevalidated.verify umaal) = true := by
   cases umaal <;> lit_decide
 
 theorem parameterInit_noFrames : Generation.init.noFrames = true := by lit_decide
@@ -240,35 +246,46 @@ end VG.Proof.Dsa.Arm.Scrub
 
 namespace VG.Proof.Dsa.Arm.Fn
 
-open VG VG.Arm VG.Arm.Scrub VG.Impl.Dsa.Arm
+open VG VG.Arm VG.Arm.Scrub VG.Arm.Rec VG.Impl.Dsa.Arm
 
 /-- `vg_dsa_validate_private_key`. -/
 theorem validatePrivateKey (umaal : Bool) :
     VerifiedScrubbed target (Impl.Dsa.Arm.Fn.validatePrivateKey umaal)
-      (Spec.Dsa.validatePrivateKeyContract abi 0) 32 :=
-  verifiedScrubbed (api := Spec.Dsa.validatePrivateKeyApi)
+      (Spec.Dsa.validatePrivateKeyContract abi 16) 32 :=
+  framedFlat (api := Spec.Dsa.validatePrivateKeyApi)
     { code := PrevalidatedSign.validate umaal, verified := validating_private_verified }
-    (Scrub.validatePrivate_noFrames umaal)
+    (Scrub.validatePrivate_flat umaal)
+    (Proof.Dsa.validatePrivateKey_local _)
+    (by arm_frame_sat [0, 424, 128, 20, 0, 2048] using
+      ⟨by decide, by decide, by decide⟩)
 
 /-- `vg_dsa_derive_key`. -/
 theorem deriveKey (umaal : Bool) :
-    VerifiedScrubbed target (Impl.Dsa.Arm.Fn.deriveKey umaal) (Spec.Dsa.deriveKeyContract abi 0) 32 :=
-  verifiedScrubbed (api := Spec.Dsa.deriveKeyApi)
-    { code := Generate.deriveKey umaal, verified := derive_verified } (Scrub.deriveKey_noFrames umaal)
+    VerifiedScrubbed target (Impl.Dsa.Arm.Fn.deriveKey umaal) (Spec.Dsa.deriveKeyContract abi 32) 32 :=
+  framedFlat (api := Spec.Dsa.deriveKeyApi)
+    { code := Generate.deriveKey umaal, verified := derive_verified } (Scrub.deriveKey_flat umaal)
+    (Proof.Dsa.deriveKey_local _)
+    (by arm_frame_sat [0, 424, 0, 276, 128, 0, 20, 0, 2048] using
+      ⟨by decide, by decide, by decide, by decide⟩)
 
 /-- `vg_dsa_validate_public_key`. -/
 theorem validatePublicKey (umaal : Bool) :
     VerifiedScrubbed target (Impl.Dsa.Arm.Fn.validatePublicKey umaal)
-      (Spec.Dsa.validatePublicKeyContract abi 0) 32 :=
-  verifiedScrubbed (api := Spec.Dsa.validatePublicKeyApi)
-    { code := Prevalidated.validate umaal, verified := validate_verified } (Scrub.validatePublic_noFrames umaal)
+      (Spec.Dsa.validatePublicKeyContract abi 16) 32 :=
+  framedFlat (api := Spec.Dsa.validatePublicKeyApi)
+    { code := Prevalidated.validate umaal, verified := validate_verified } (Scrub.validatePublic_flat umaal)
+    (Proof.Dsa.validatePublicKey_local _)
+    (by arm_frame_sat [0, 404, 128, 20, 0, 2048] using
+      ⟨by decide, by decide, by decide⟩)
 
 /-- `vg_dsa_verify_prevalidated`. -/
 theorem verifyPrevalidated (umaal : Bool) :
     VerifiedScrubbed target (Impl.Dsa.Arm.Fn.verifyPrevalidated umaal)
-      (Spec.Dsa.verifyPrevalidatedContract abi 0) 32 :=
-  verifiedScrubbed (api := Spec.Dsa.verifyPrevalidatedApi)
-    { code := Prevalidated.verify umaal, verified := prevalidated_verified } (Scrub.verify_noFrames umaal)
+      (Spec.Dsa.verifyPrevalidatedContract abi 32) 32 :=
+  framedFlat (api := Spec.Dsa.verifyPrevalidatedApi)
+    { code := Prevalidated.verify umaal, verified := prevalidated_verified } (Scrub.verify_flat umaal)
+    (Proof.Dsa.verifyPrevalidated_local _)
+    (sat_grow .plain prevSat_ok)
 
 /-- `vg_dsa_parameter_init`. -/
 theorem parameterInit_asked :
@@ -289,43 +306,50 @@ theorem parameterInit_public :
 /-- `vg_dsa_random_sign_prevalidated`. -/
 theorem randomSignPrevalidated (umaal : Bool) :
     VerifiedScrubbed target (Impl.Dsa.Arm.Fn.randomSignPrevalidated umaal)
-      (Spec.Dsa.randomSignPrevalidatedContract abi 144) 32 :=
-  verifiedScrubbedAll (api := Spec.Dsa.randomSignPrevalidatedApi)
+      (Spec.Dsa.randomSignPrevalidatedContract abi (144 + 48)) 32 :=
+  framedAll (api := Spec.Dsa.randomSignPrevalidatedApi)
     { code := RandomSign.code (PrevalidatedSign.signerName umaal) (PrevalidatedSign.sign umaal)
       verified := randomSigningPrevalidated_verified }
     (Scrub.randomSignPrevalidatedOut _) (scrubSideF_of (Scrub.randomSign_codeOk umaal) Scrub.frameOk_144 _)
+    (Proof.Dsa.randomSignPrevalidated_local _)
+    (sat_grow .plain randomPrev_satisfiable)
 
 /-- `vg_dsa_generate_key`. -/
 theorem generateKey (umaal : Bool) :
-    VerifiedScrubbed target (Impl.Dsa.Arm.Fn.generateKey umaal) (Spec.Dsa.generateKeyContract abi 144) 32 :=
-  verifiedScrubbedAll (api := Spec.Dsa.generateKeyApi)
+    VerifiedScrubbed target (Impl.Dsa.Arm.Fn.generateKey umaal) (Spec.Dsa.generateKeyContract abi (144 + 40)) 32 :=
+  framedAll (api := Spec.Dsa.generateKeyApi)
     { code := GenerateKey.code (Generate.checkName umaal) (Generate.deriveName umaal)
         (Generate.checkParameters umaal) (Generate.deriveChecked umaal)
       verified := Key.generating_verified }
     (Scrub.generateKeyOut _) (scrubSideF_of (Scrub.generateKey_codeOk umaal) Scrub.frameOk_144 _)
+    (Proof.Dsa.generateKey_local _)
+    (by arm_frame_sat [0, 424, 0, 0, 276, 128, 20, 0, 0, 0, 9216] using
+      ⟨by decide, by decide, by decide, by decide⟩)
 
 open VG.Impl.RsaKeyGen.Arm.Candidate (trialConsts)
 
 /-- `vg_dsa_parameter_search`, over the Miller–Rabin round `v`. -/
 theorem parameterSearch_asked (umaal : Bool) (v : Proof.MillerRabin.Arm.RoundImpl) :
     VerifiedScrubbed target (Impl.Dsa.Arm.Fn.parameterSearch umaal v.suffix v.code v.mont.callOp.op v.mont.dbl)
-      (Proof.Dsa.parameterSearchAskedContract (abi.withConsts trialConsts) 352) 32 :=
-  verifiedScrubbedAll (api := Proof.Dsa.parameterSearchAskedApi)
+      (Proof.Dsa.parameterSearchAskedContract (abi.withConsts trialConsts) (352 + 24)) 32 :=
+  framedAll (api := Proof.Dsa.parameterSearchAskedApi)
     { code := Impl.Dsa.Arm.Fn.search umaal v.suffix v.code v.mont.callOp.op v.mont.dbl, verified := Gen.search_params v }
     (Scrub.parameterSearchOut _)
     (scrubSideF_of ((Scrub.search_fill umaal v.suffix v.mont.name v.mont.dblName ⟨v.stack, v.icallFree⟩ v.mont.mulOk
         v.mont.dblOk).codeOk
         (Scrub.search_stubOk umaal))
       Scrub.frameOk_352 _)
+    (Proof.Dsa.parameterSearchAsked_local _)
+    (sat_grow (.consts _) VG.Proof.Dsa.Arm.Gen.search_satisfiable)
 
 theorem parameterSearch (umaal : Bool) (v : Proof.MillerRabin.Arm.RoundImpl) :
     VerifiedScrubbed target (Impl.Dsa.Arm.Fn.parameterSearch umaal v.suffix v.code v.mont.callOp.op v.mont.dbl)
-      (Spec.Dsa.parameterSearchContract (abi.withConsts trialConsts) 352) 32 :=
+      (Spec.Dsa.parameterSearchContract (abi.withConsts trialConsts) (352 + 24)) 32 :=
   Proof.Dsa.parameterSearch_imp (parameterSearch_asked umaal v) id
 
 theorem parameterSearch_public (umaal : Bool) (v : Proof.MillerRabin.Arm.RoundImpl) :
     Spec.Dsa.parameterSearchOut.Of abi (Impl.Dsa.Arm.Fn.parameterSearch umaal v.suffix v.code v.mont.callOp.op v.mont.dbl)
-      (Spec.Dsa.parameterSearchContract (abi.withConsts trialConsts) 352) :=
+      (Spec.Dsa.parameterSearchContract (abi.withConsts trialConsts) (352 + 24)) :=
   Proof.Dsa.parameterSearch_public (parameterSearch_asked umaal v)
 
 end VG.Proof.Dsa.Arm.Fn

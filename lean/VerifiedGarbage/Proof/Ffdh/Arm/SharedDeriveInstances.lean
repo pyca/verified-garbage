@@ -1,67 +1,68 @@
 module
 
-public import VerifiedGarbage.Spec.Ffdh.DerivePublicContract
-public import VerifiedGarbage.Proof.Bignum.Arm.MontBackend
-public import VerifiedGarbage.Proof.Bignum.Arm.DoubleBackend
+public import Init.Core
 public import VerifiedGarbage.Impl.Bignum.Arm.MontCall
 public import VerifiedGarbage.Impl.Ffdh.Arm.SharedDerive
-public import VerifiedGarbage.TCB.Arm.Target
-import VerifiedGarbage.Proof.Framework.Arm.Contract
-import VerifiedGarbage.Proof.Framework.Sig
-import VerifiedGarbage.Proof.Bignum.Octets
-public import VerifiedGarbage.Proof.Ffdh.Arm.ScalarRange
-import VerifiedGarbage.Proof.Ffdh.Arm.ScalarRangeCT
-import VerifiedGarbage.Proof.Ffdh.Arm.DomainNormalizedPrepareAtCT
-import VerifiedGarbage.Proof.Ffdh.Arm.ImportAt
-import VerifiedGarbage.Proof.Ffdh.Arm.ImportAtCT
-import VerifiedGarbage.Proof.Ffdh.Arm.FlagCT
-import VerifiedGarbage.Proof.Bignum.Arm.KeepsLayout
-import VerifiedGarbage.Proof.Bignum.Arm.WindowBlocksCT
-import VerifiedGarbage.Proof.Framework.Offset
-import VerifiedGarbage.Proof.Ffdh.Arm.PrepareAt
-import VerifiedGarbage.TCB.Arm.Isa
-public import VerifiedGarbage.Proof.Framework.RelCT
-import VerifiedGarbage.Proof.Ffdh.Arm.StackCT
-import VerifiedGarbage.Proof.Framework.RelCTAssoc
-import VerifiedGarbage.Proof.Ffdh.Arm.Head
-import VerifiedGarbage.Proof.Ffdh.Arm.HeadCT
-import VerifiedGarbage.Proof.Ffdh.Arm.BranchCT
-import VerifiedGarbage.Proof.Ffdh.Arm.FrameCT
-import VerifiedGarbage.Proof.Ffdh.Arm.EntryStore
-import VerifiedGarbage.Proof.Ffdh.Arm.Block
-public import VerifiedGarbage.Proof.Framework.Contract
-import VerifiedGarbage.Proof.Framework.Lit
-import Batteries.Logic
-meta import VerifiedGarbage.Proof.Framework.Contract
-meta import VerifiedGarbage.TCB.Arm.Target
-public import Init.Core
-import VerifiedGarbage.Proof.Ffdh.Arm.CheckPublicSpec
-import VerifiedGarbage.Proof.Ffdh.Arm.DomainSpec
-import VerifiedGarbage.Proof.Ffdh.Domain
-import VerifiedGarbage.Proof.Ffdh.Power
-import VerifiedGarbage.Proof.Ffdh.KeyScalar
-import VerifiedGarbage.Proof.Bignum.Math
-import VerifiedGarbage.Proof.Framework.AddrArith
-import VerifiedGarbage.Proof.Framework.Arm.Exec
-import VerifiedGarbage.Proof.Ffdh.Arm.Branch
-import VerifiedGarbage.Proof.Bignum.Arm.SmallConst
-import VerifiedGarbage.Proof.Framework.Block
-import VerifiedGarbage.Proof.Rsa.BytesFrame
+public import VerifiedGarbage.Proof.Bignum.Arm.DoubleBackend
+public import VerifiedGarbage.Proof.Bignum.Arm.MontBackend
+public import VerifiedGarbage.Proof.Ffdh.Arm.ExchangeFinish
+public import VerifiedGarbage.Proof.Ffdh.Arm.ExchangeMain
+public import VerifiedGarbage.Proof.Ffdh.Arm.ExchangeMainCT
 public import VerifiedGarbage.Proof.Ffdh.Arm.Frame
 public import VerifiedGarbage.Proof.Ffdh.Arm.IncomingWord
-import VerifiedGarbage.Proof.Bignum.Arm.PcEntry
-public import VerifiedGarbage.Proof.Ffdh.Arm.ExchangeMainCT
+public import VerifiedGarbage.Proof.Ffdh.Arm.ScalarRange
 public import VerifiedGarbage.Proof.Ffdh.Arm.SharedCheckPublicPower
-import VerifiedGarbage.Proof.Ffdh.Arm.ExchangeFinishCT
-import VerifiedGarbage.Proof.Ffdh.Arm.RangeCT
+public import VerifiedGarbage.Proof.Framework.Arm.StackRoom
+public import VerifiedGarbage.Proof.Framework.Contract
+public import VerifiedGarbage.Proof.Framework.RelCT
+public import VerifiedGarbage.Spec.Ffdh.DerivePublicContract
+public import VerifiedGarbage.TCB.Arm.Target
+import Batteries.Logic
+import VerifiedGarbage.Proof.Bignum.Arm.KeepsLayout
+import VerifiedGarbage.Proof.Bignum.Arm.PcEntry
+import VerifiedGarbage.Proof.Bignum.Arm.SmallConst
+import VerifiedGarbage.Proof.Bignum.Arm.WindowBlocksCT
 import VerifiedGarbage.Proof.Bignum.Arm.WindowCall
+import VerifiedGarbage.Proof.Bignum.Math
+import VerifiedGarbage.Proof.Bignum.Octets
+import VerifiedGarbage.Proof.Ffdh.Arm.Block
+import VerifiedGarbage.Proof.Ffdh.Arm.Branch
+import VerifiedGarbage.Proof.Ffdh.Arm.BranchCT
+import VerifiedGarbage.Proof.Ffdh.Arm.CheckPublicSpec
+import VerifiedGarbage.Proof.Ffdh.Arm.DomainNormalizedPrepareAtCT
+import VerifiedGarbage.Proof.Ffdh.Arm.DomainSpec
+import VerifiedGarbage.Proof.Ffdh.Arm.EntryStore
+import VerifiedGarbage.Proof.Ffdh.Arm.ExchangeFinishCT
+import VerifiedGarbage.Proof.Ffdh.Arm.FlagCT
+import VerifiedGarbage.Proof.Ffdh.Arm.FrameCT
+import VerifiedGarbage.Proof.Ffdh.Arm.Head
+import VerifiedGarbage.Proof.Ffdh.Arm.HeadCT
+import VerifiedGarbage.Proof.Ffdh.Arm.ImportAt
+import VerifiedGarbage.Proof.Ffdh.Arm.ImportAtCT
+import VerifiedGarbage.Proof.Ffdh.Arm.PrepareAt
+import VerifiedGarbage.Proof.Ffdh.Arm.Range
+import VerifiedGarbage.Proof.Ffdh.Arm.RangeCT
+import VerifiedGarbage.Proof.Ffdh.Arm.ScalarRangeCT
+import VerifiedGarbage.Proof.Ffdh.Arm.StackCT
+import VerifiedGarbage.Proof.Ffdh.Domain
+import VerifiedGarbage.Proof.Ffdh.KeyScalar
+import VerifiedGarbage.Proof.Ffdh.Power
+import VerifiedGarbage.Proof.Framework.AddrArith
+import VerifiedGarbage.Proof.Framework.Arm.Contract
+import VerifiedGarbage.Proof.Framework.Arm.Exec
 import VerifiedGarbage.Proof.Framework.Arm.Taint
+import VerifiedGarbage.Proof.Framework.Block
+import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.RelCTAssoc
+import VerifiedGarbage.Proof.Framework.Sig
+import VerifiedGarbage.Proof.Rsa.BytesFrame
+import VerifiedGarbage.TCB.Arm.Isa
+meta import Init.Prelude
 meta import VerifiedGarbage.Impl.Ffdh.Arm.SharedDerive
 meta import VerifiedGarbage.Proof.Framework.Arm.Taint
-meta import Init.Prelude
-public import VerifiedGarbage.Proof.Ffdh.Arm.ExchangeMain
-import VerifiedGarbage.Proof.Ffdh.Arm.Range
-public import VerifiedGarbage.Proof.Ffdh.Arm.ExchangeFinish
+meta import VerifiedGarbage.Proof.Framework.Contract
+meta import VerifiedGarbage.TCB.Arm.Target
 
 /-! ### `Ffdh.Arm.SharedDeriveTail`, which only this module used -/
 
@@ -1310,14 +1311,16 @@ private def deriveSat : State where
   rd := [⟨0x2000, 128⟩, ⟨0x3000, 1⟩, ⟨0x8000, 20⟩]
   wr := [⟨0x1000, 64⟩, ⟨0x4000, 8448⟩]
 
-theorem sat : ∃ s, (Spec.Ffdh.derivePublicContract abi 176).pre s := by
+theorem sat : ∃ s, (Spec.Ffdh.derivePublicContract abi 176).pre s ∧ Rec.Room 1024 s := by
+  refine Exists.imp (p := fun s => (Spec.Ffdh.derivePublicContract abi 176).pre s ∧ s = deriveSat)
+    (fun _ ⟨h, e⟩ => ⟨h, e ▸ by decide⟩) ?_
   sig_implies_sat [Spec.Ffdh.derivePublicContract, Spec.Ffdh.derivePublicSig, Spec.Ffdh.pLenValid,
     Spec.Ffdh.domainLenValid, abi, argRegs, reduceClassify, Loc.val, State.addr]
     [deriveSat, stackArg, stackArgAddr, Mem.readW, Mem.read, Spec.Rsa.scratchWords] using deriveSat
 
 theorem verified (backend : VG.Proof.Bignum.Arm.MontBackend) : Verified target (code backend)
     (Spec.Ffdh.derivePublicContract abi 176) :=
-  ⟨correct backend, contract_ct backend, sat⟩
+  ⟨correct backend, contract_ct backend, sat.imp fun _ h => h.1⟩
 
 end VG.Proof.Ffdh.Arm.SharedDerive
 
