@@ -21,7 +21,8 @@ public meta import VerifiedGarbage.Proof.Framework.RelCT
 The taint analysis checks each block of `xmssPk` (`Impl/SlhDsa/AArch64/Verify.lean`)
 from the stack pointer and the registers both runs agree on: `x19`
 (`scratch`), `x20` (`idx`), `x21` (`sig`), `x22` (the group's first chain),
-`x23` (the step), `x25` and `x26` (the height and `idx` shifted), and the
+`x23` (the step), `x24` and `x25` (a loop's lane), `x25` and `x26` (the height
+and `idx` shifted), and the
 registers a block's branches and addresses read, which hold functions of
 the digits and the counters, the same in both runs (`VerifyXmssCT.lean`).
 -/
@@ -45,8 +46,10 @@ variable {P : State → State → Prop}
 theorem ct_xnil (hr : Ag P []) : RelCT isa P (.block []) fun _ _ => True :=
   taintR _ hr (by taint_decide)
 
-theorem ct_mid (hr : Ag P []) :
-    RelCT isa P (.block [Impl.SlhDsa.AArch64.Thash4.mov .x23 .x24, .subImm .x .x9 .x24 15]) fun _ _ => True :=
+/-- Lane 0's digit, from its chain in `x10`, to `x23`. -/
+theorem ct_mid (hr : Ag P [.x19, .x10]) :
+    RelCT isa P (.block (Impl.SlhDsa.AArch64.Verify.chainDig ++
+      [Impl.SlhDsa.AArch64.Thash4.mov .x23 .x11, .subImm .x .x9 .x11 15])) fun _ _ => True :=
   taintR _ hr (by taint_decide)
 
 theorem ct_stail (hr : Ag P []) :
@@ -85,7 +88,7 @@ theorem ct_prefixStep (hr : Ag P [.x19, .x10]) :
     RelCT isa P (.block Impl.SlhDsa.AArch64.Verify.prefixStep) fun _ _ => True :=
   taintR _ hr (by taint_decide)
 
-/-- The rest of the head of `restoreLane k`, from its chain in `x10`: the
+/-- The rest of `digitTest`, from its chain in `x10`: the
 digit, and `x13 ← [j < digit]`. -/
 theorem ct_rdig (hr : Ag P [.x19, .x10, .x23]) :
     RelCT isa P (.block (Impl.SlhDsa.AArch64.Verify.chainDig ++
@@ -110,35 +113,29 @@ theorem ct_repeatLast (hr : Ag P [.x19]) :
     exact taintR _ hr (by taint_decide)
 
 omit hz in
-/-- A lane's chain from the table, from `x19` and `x22`. -/
-theorem ct_chainIdx {k : Nat} (hk : k < 4) (hr : Ag P [.x19, .x22]) :
-    RelCT isa P (.block (Impl.SlhDsa.AArch64.Verify.chainIdx k)) fun _ _ => True := by
-  rcases (show k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 by omega) with rfl | rfl | rfl | rfl <;>
-    exact taintR _ hr (by taint_decide)
+/-- A lane's chain from the table, from `x19` and `r`. -/
+theorem ct_chainIdx {r : Reg} {k : Nat} (hk : (r, k) ∈ [(Reg.x22, 0), (.x22, 2), (.x22, 3), (.x25, 0)])
+    (hr : Ag P [.x19, r]) : RelCT isa P (.block (Impl.SlhDsa.AArch64.Verify.chainIdx r k)) fun _ _ => True := by
+  simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hk
+  rcases hk with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> exact taintR _ hr (by taint_decide)
 
 /-- The rest of a lane's setup, from its chain in `x10`. -/
-theorem ct_laneRest {k : Nat} (hk : k < 4) (hr : Ag P [.x19, .x20, .x21, .x10]) :
-    RelCT isa P (.block (Impl.SlhDsa.AArch64.Verify.chainDig ++
-      (Impl.SlhDsa.AArch64.setField .x19 (Layout.laneA k + p.n + 16) 0 ++
-        Impl.SlhDsa.AArch64.setFieldR .x19 (Layout.laneA k + p.n + 20) .x20 ++
-        Impl.SlhDsa.AArch64.setFieldR .x19 (Layout.laneA k + p.n + 24) .x10 ++
+theorem ct_laneRest (hr : Ag P [.x24, .x20, .x21, .x10]) :
+    RelCT isa P (.block (Impl.SlhDsa.AArch64.setField .x24 (Layout.laneA 0 + p.n + 16) 0 ++
+        Impl.SlhDsa.AArch64.setFieldR .x24 (Layout.laneA 0 + p.n + 20) .x20 ++
+        Impl.SlhDsa.AArch64.setFieldR .x24 (Layout.laneA 0 + p.n + 24) .x10 ++
         Impl.SlhDsa.AArch64.Verify.chainSig p ++
-        Impl.SlhDsa.AArch64.copyWords .x19 (Layout.laneA k + (p.n + 32)) .x12 0 (p.n / 8) ++
-        (if k = 0 then [Impl.SlhDsa.AArch64.Thash4.mov .x24 .x11] else []))))
+        Impl.SlhDsa.AArch64.copyWords .x24 (Layout.laneA 0 + (p.n + 32)) .x12 0 (p.n / 8)))
       fun _ _ => True := by
-  simp only [Impl.SlhDsa.AArch64.Verify.chainDig, Impl.SlhDsa.AArch64.Verify.chainSig]
-  rcases (show k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 by omega) with rfl | rfl | rfl | rfl <;>
+  simp only [Impl.SlhDsa.AArch64.Verify.chainSig]
   rcases hz.nv with hn | hn | hn <;> simp only [hn] <;> exact taintR _ hr (by taint_decide)
 
 /-- The rest of a lane's end, from its chain in `x10`. -/
-theorem ct_endRest {k : Nat} (hk : k < 4) (hr : Ag P [.x19, .x10]) :
-    RelCT isa P (.block (Impl.SlhDsa.AArch64.Verify.chainDig ++
-      ([Impl.SlhDsa.AArch64.Thash4.mov .x12 .x10] ++ Impl.SlhDsa.AArch64.mulN p.n .x12 .x13 ++
-        ([.add .x .x12 .x12 .x19] : List Instr) ++
-        Impl.SlhDsa.AArch64.copyWords .x12 (Layout.laneB 0 + (p.n + 32)) .x19 (Layout.laneA k + (p.n + 32)) (p.n / 8))))
+theorem ct_endRest (hr : Ag P [.x19, .x24, .x10]) :
+    RelCT isa P (.block (([Impl.SlhDsa.AArch64.Thash4.mov .x12 .x10] : List Instr) ++
+        Impl.SlhDsa.AArch64.mulN p.n .x12 .x13 ++ ([.add .x .x12 .x12 .x19] : List Instr) ++
+        Impl.SlhDsa.AArch64.copyWords .x12 (Layout.laneB 0 + (p.n + 32)) .x24 (Layout.laneA 0 + (p.n + 32)) (p.n / 8)))
       fun _ _ => True := by
-  simp only [Impl.SlhDsa.AArch64.Verify.chainDig]
-  rcases (show k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 by omega) with rfl | rfl | rfl | rfl <;>
   rcases hz.nv with hn | hn | hn <;> simp only [hn] <;> exact taintR _ hr (by taint_decide)
 
 /-- A group's counter, after its ends. -/
@@ -180,12 +177,11 @@ theorem ct_argsW (hr : Ag P [.x19]) :
   rcases hz.nv with hn | hn | hn <;> simp only [hl, hn, thashArgs, Layout.msgOff] <;>
     exact taintR _ hr (by taint_decide)
 
-/-- The copy of `restoreLane k`: lane `k`'s signature value back. -/
-theorem ct_rcopy {k : Nat} (hk : k < 4) (hr : Ag P [.x19, .x10, .x21]) :
+/-- The copy of `restoreLane`: the lane's signature value back. -/
+theorem ct_rcopy (hr : Ag P [.x24, .x10, .x21]) :
     RelCT isa P (.block (Impl.SlhDsa.AArch64.Verify.chainSig p ++
-      Impl.SlhDsa.AArch64.copyWords .x19 (Layout.laneA k + (p.n + 32)) .x12 0 (p.n / 8))) fun _ _ => True := by
+      Impl.SlhDsa.AArch64.copyWords .x24 (Layout.laneA 0 + (p.n + 32)) .x12 0 (p.n / 8))) fun _ _ => True := by
   simp only [Impl.SlhDsa.AArch64.Verify.chainSig]
-  rcases (show k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 by omega) with rfl | rfl | rfl | rfl <;>
   rcases hz.nv with hn | hn | hn <;> simp only [hn] <;> exact taintR _ hr (by taint_decide)
 
 /-- The fields of lane 0 of `B`'s address. -/
