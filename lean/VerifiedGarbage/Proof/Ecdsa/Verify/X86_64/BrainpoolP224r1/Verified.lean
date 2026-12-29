@@ -110,24 +110,24 @@ def TblHeld (s : State) (wr : List Region) : Prop :=
   (s.syms "VG_BRAINPOOLP224R1_COMB_TOP").toNat + 8 * bpTW.length ≤ 2 ^ 64 ∧
   ∀ r ∈ wr, Region.Disjoint ⟨s.syms "VG_BRAINPOOLP224R1_COMB_TOP", 8 * bpTW.length⟩ r
 
-theorem bp_tbl_len : brainpoolp224r1Comb.tbl.length = 18 := by decide
+theorem bp_tbl_len : brainpoolp224r1Comb.tbl.length = 7 := by decide
 
-/-- `bpW` has `18 · 32 · 8` words. -/
-theorem bpW_length : bpW.length = 4608 :=
+/-- `bpW` has `7 · 64 · 8` words. -/
+theorem bpW_length : bpW.length = 3584 :=
   (Proof.Weierstrass.tcombWords_length (n := brainpoolp224r1S.n) (R := brainpoolp224r1S.R) (p := brainpoolp224r1S.C.p)
-    (H := 32) (tbl := brainpoolp224r1Comb.tbl) bp_tbl_len (by decide)).trans rfl
+    (H := 64) (tbl := brainpoolp224r1Comb.tbl) bp_tbl_len (by decide)).trans rfl
 
-/-- `bpTW` has `8 · 8` words. -/
-theorem bpTW_length : bpTW.length = 64 :=
+/-- `bpTW` has `64 · 8` words. -/
+theorem bpTW_length : bpTW.length = 512 :=
   (Proof.Weierstrass.tcombWords_length (n := brainpoolp224r1S.n) (R := brainpoolp224r1S.R) (p := brainpoolp224r1S.C.p)
-    (H := 8) (J := 1) (tbl := [brainpoolp224r1Top.2]) rfl (by decide)).trans rfl
+    (H := 64) (J := 1) (tbl := [brainpoolp224r1Top.2]) rfl (by decide)).trans rfl
 
 /-- The tables' regions at the statics' addresses. The proofs rewrite with this rather than
 unfold `Abi.constRegions`: the kernel evaluates closed arithmetic such as `8 * bpW.length`
 when it compares two forms of it, which would build the tables' words. -/
 theorem bp_constRegions (f : String → BitVec 64) :
     Abi.constRegions f [("VG_BRAINPOOLP224R1_COMB", bpW), ("VG_BRAINPOOLP224R1_COMB_TOP", bpTW)] =
-      [⟨f "VG_BRAINPOOLP224R1_COMB", 36864⟩, ⟨f "VG_BRAINPOOLP224R1_COMB_TOP", 512⟩] := by
+      [⟨f "VG_BRAINPOOLP224R1_COMB", 28672⟩, ⟨f "VG_BRAINPOOLP224R1_COMB_TOP", 4096⟩] := by
   rw [Abi.constRegions_cons, Abi.constRegions_cons, Abi.constRegions_nil, bpW_length, bpTW_length]
 
 /-- The memory of the contracts' witnesses: the full combs' table at `0x100000`, the top
@@ -176,7 +176,7 @@ def satState : State where
   sf := none
   of := none
   mem := satMem
-  rd := [⟨0x1000, 57⟩, ⟨0x2000, 28⟩, ⟨0x3000, 56⟩, ⟨0x100000, 36864⟩, ⟨0x200000, 512⟩]
+  rd := [⟨0x1000, 57⟩, ⟨0x2000, 28⟩, ⟨0x3000, 56⟩, ⟨0x100000, 28672⟩, ⟨0x200000, 4096⟩]
   wr := [⟨0x8000, 8192⟩]
   syms n := if n = "VG_BRAINPOOLP224R1_COMB_TOP" then 0x200000 else 0x100000
 
@@ -268,7 +268,7 @@ end
 brainpoolp224r1S is a curve the proof supports (`brainpoolp224r1S_ok`, and `Law` for its group law,
 which the registration file supplies: `Proof.BrainpoolP224r1.law`), with the
 signature's signed comb with a top comb (`brainpoolp224r1S_src`, its tables checked by
-`Proof.BrainpoolP224r1.hcomb2Rows`), so `verifyGM_ok` gives the contract's
+`Proof.BrainpoolP224r1.hcombTRows`), so `verifyGM_ok` gives the contract's
 postcondition; the callee-saved registers are restored, `rsp` is never
 written, and every store is to `scratch`, which the return address is apart
 from (`abiPreserved`). Constant time by taint tracking: the only branches are
@@ -336,8 +336,8 @@ theorem verify_inlineOk : verifyBrainpoolP224r1.InlineOkN 3 = true := Code.inlin
 inline, the code the proofs run. -/
 private theorem verify_inlineAll : verifyBrainpoolP224r1.joinCalls.inlineAll =
     (Impl.Ecdsa.Verify.X86_64.Cfg.verifyGW brainpoolp224r1S
-      (.seq (brainpoolp224r1S.hPrepT brainpoolp224r1Comb 2 4 (brainpoolp224r1S.sl U))
-        (brainpoolp224r1S.gMulGTL brainpoolp224r1Comb 2 4 brainpoolp224r1Top.1))).inline := by kernel_rfl
+      (.seq (brainpoolp224r1S.hPrepT brainpoolp224r1Comb 4 7 (brainpoolp224r1S.sl U))
+        (brainpoolp224r1S.gMulGTL brainpoolp224r1Comb 4 7 brainpoolp224r1Top.1))).inline := by kernel_rfl
 
 theorem verify_x86 (hL : Weierstrass.Law Spec.BrainpoolP224r1.curve) (hI : Weierstrass.X86_64.InvSounds) (s : State) (hs : verifyX86_64.pre s) :
     ∃ t s', Exec isa verifyBrainpoolP224r1.inlineAll s t s' ∧ abiPreserved s s' ∧ verifyX86_64.post s s' := by

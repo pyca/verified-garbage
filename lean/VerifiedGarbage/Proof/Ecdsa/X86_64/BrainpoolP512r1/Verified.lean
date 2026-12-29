@@ -4,7 +4,7 @@ public import VerifiedGarbage.Proof.Framework.X86_64.InstrBits
 import VerifiedGarbage.Proof.Ecdsa.X86_64.Main
 public import VerifiedGarbage.Proof.Ecdsa.X86_64.CombGeneral
 import VerifiedGarbage.Proof.Ecdsa.X86_64.CombLays
-public import VerifiedGarbage.Proof.BrainpoolP512r1.HComb2
+public import VerifiedGarbage.Proof.BrainpoolP512r1.HCombT
 public import VerifiedGarbage.Proof.Ecdsa.X86_64.CombTop
 public import VerifiedGarbage.Proof.Ecdsa.X86_64.CombTopL
 public import VerifiedGarbage.Proof.Framework.ConstMem
@@ -213,50 +213,41 @@ theorem brainpoolp512r1S_ok (hI : InvSounds) : BaseCfgOk brainpoolp512r1S where
   comb_am3 := fun _ h => by cases h
   even _ := by decide
 
-theorem brainpoolp512r1Comb_len : brainpoolp512r1Comb.tbl.length = 42 := by decide
+theorem brainpoolp512r1Comb_len : brainpoolp512r1Comb.tbl.length = 5 := by decide
 
-theorem brainpoolp512r1S_c0 : brainpoolp512r1S.hcombC0T brainpoolp512r1Comb 2 4 =
-    Proof.BrainpoolP512r1.hcomb2Offset := by
-  decide +kernel
-
-/-- The last addition is of distinct points: the first digit `d` (at most `1365`) is `k mod n`
-for no `k < 1366` nor `n - k`. -/
-theorem brainpoolp512r1S_safe : ∀ k < brainpoolp512r1S.C.n, ¬ (brainpoolp512r1S.C.n : Int) ∣
-    ((k : Int) - hDig (k + brainpoolp512r1S.hcombC0T brainpoolp512r1Comb 2 4) brainpoolp512r1Comb.w 2 0 0) := by
-  rw [brainpoolp512r1S_c0]
-  exact Proof.BrainpoolP512r1.hcomb2Safe
-
-/-- The signed comb: 42 combs of 6 teeth and a top comb of 4, in 2 rounds, its tables
-checked by `Proof.BrainpoolP512r1.hcomb2Rows`. -/
+/-- The signed comb: 5 combs of 7 teeth and a top comb of 8, in 12 rounds, its tables
+checked by `Proof.BrainpoolP512r1.hcombTRows`, and its additions by `hcombTSafe`. -/
 theorem brainpoolp512r1S_htop (hL : Law Spec.BrainpoolP512r1.curve) :
-    HCombTOk brainpoolp512r1S brainpoolp512r1Comb 2 4 brainpoolp512r1Top.2
-      (ptN Spec.BrainpoolP512r1.curve Proof.BrainpoolP512r1.hcomb2P) where
+    HCombLOk brainpoolp512r1S brainpoolp512r1Comb 12 8 1 brainpoolp512r1Top.2
+      (ptN Spec.BrainpoolP512r1.curve Proof.BrainpoolP512r1.hcombP) where
   hamb := by
     rw [brainpoolp512r1Comb_len]
-    exact hambOk_of_gRows (Proof.BrainpoolP512r1.hcomb2Rows hL) (nf := 42) (w := 6) (by decide) (by decide)
+    exact (Proof.BrainpoolP512r1.hcombTRows hL).1
   top := by
     rw [brainpoolp512r1Comb_len]
-    exact hRows_top hL (Proof.BrainpoolP512r1.hcomb2Rows hL) (nf := 42) (b := 252) (t := 4) (by decide) (by decide)
-  s2 := rfl
+    exact (Proof.BrainpoolP512r1.hcombTRows hL).2
+  s1 := by decide
   wb := by decide
   tb := by decide
   nc := by rw [brainpoolp512r1Comb_len]; decide
   N := by decide
-  n2 := by decide +kernel
+  fit := by decide +kernel
   nle := by decide +kernel
   n8 := by decide
   npr := Proof.BrainpoolP512r1.n_prime
-  safe := brainpoolp512r1S_safe
+  safe := ⟨_, by
+    rw [brainpoolp512r1Comb_len]
+    exact Proof.BrainpoolP512r1.hcombTSafe⟩
 
 /-- The comb's rounds write no `xmm8`, where they count, but where they count it down. -/
-theorem brainpoolp512r1S_x8 : roundsKeep8 (brainpoolp512r1S.combCfgGT brainpoolp512r1Comb 2) ((brainpoolp512r1S.combCfgGT brainpoolp512r1Comb 2).topCfg 2 4 brainpoolp512r1Top.1) 2 = true := by
+theorem brainpoolp512r1S_x8 : roundsKeep8 (brainpoolp512r1S.combCfgGT brainpoolp512r1Comb 12) ((brainpoolp512r1S.combCfgGT brainpoolp512r1Comb 12).topCfg 12 8 brainpoolp512r1Top.1) 12 = true := by
   lit_decide
 
 /-- `[k]G` from slot `src` by the comb with a top comb. -/
 theorem brainpoolp512r1S_src (hI : InvSounds) (hL : Law Spec.BrainpoolP512r1.curve) {src : Nat} (hsrc : src < 45)
     (hsT : src ≠ TMP) :
-    GMulSrc brainpoolp512r1S (.seq (brainpoolp512r1S.hPrepT brainpoolp512r1Comb 2 4 (brainpoolp512r1S.sl src))
-      (brainpoolp512r1S.gMulGTL brainpoolp512r1Comb 2 4 brainpoolp512r1Top.1)) src :=
+    GMulSrc brainpoolp512r1S (.seq (brainpoolp512r1S.hPrepT brainpoolp512r1Comb 12 8 (brainpoolp512r1S.sl src) 1)
+      (brainpoolp512r1S.gMulGTL brainpoolp512r1Comb 12 8 brainpoolp512r1Top.1)) src :=
   gMulHTL_src (brainpoolp512r1S_ok hI) hL (brainpoolp512r1S_htop hL) rfl rfl brainpoolp512r1S_x8 hsrc hsT
 
 theorem pre_of {s : State} (h : signX86_64.pre s) : Pre brainpoolp512r1S s := by
@@ -276,8 +267,8 @@ theorem sign_inlineOk : signBrainpoolP512r1.InlineOkN 2 = true := Code.inlineOkN
 /-- The signature inlined at every depth is `signGW` with the comb inline,
 the code the proofs run. -/
 private theorem sign_inlineAll : signBrainpoolP512r1.joinCalls.inlineAll =
-    (brainpoolp512r1S.signGW (.seq (brainpoolp512r1S.hPrepT brainpoolp512r1Comb 2 4 (brainpoolp512r1S.sl K))
-      (brainpoolp512r1S.gMulGTL brainpoolp512r1Comb 2 4 brainpoolp512r1Top.1))).inline := by kernel_rfl
+    (brainpoolp512r1S.signGW (.seq (brainpoolp512r1S.hPrepT brainpoolp512r1Comb 12 8 (brainpoolp512r1S.sl K) 1)
+      (brainpoolp512r1S.gMulGTL brainpoolp512r1Comb 12 8 brainpoolp512r1Top.1))).inline := by kernel_rfl
 
 /-- The code after the setup keeps `xmm10`, where it keeps `out` (`tailX`). -/
 private theorem sign_tailX : tailX signBrainpoolP512r1.joinCalls.inlineAll = true := by lit_decide
@@ -379,15 +370,15 @@ abbrev brainpoolp512r1TW : List (BitVec 64) :=
 theorem brainpoolp512r1_combConsts : Impl.Ecdsa.X86_64.brainpoolp512r1S.combConsts =
     [("VG_BRAINPOOLP512R1_COMB", brainpoolp512r1W), ("VG_BRAINPOOLP512R1_COMB_TOP", brainpoolp512r1TW)] := rfl
 
-/-- `brainpoolp512r1W` has `42 · 32 · 16` words. -/
-theorem brainpoolp512r1W_length : brainpoolp512r1W.length = 21504 :=
+/-- `brainpoolp512r1W` has `5 · 64 · 16` words. -/
+theorem brainpoolp512r1W_length : brainpoolp512r1W.length = 5120 :=
   (Proof.Weierstrass.tcombWords_length (n := 8) (R := Impl.Ecdsa.X86_64.brainpoolp512r1S.R) (p := Spec.BrainpoolP512r1.curve.p)
-    (H := 32) (tbl := Impl.Ecdsa.X86_64.brainpoolp512r1Comb.tbl) brainpoolp512r1Comb_len (by decide)).trans rfl
+    (H := 64) (tbl := Impl.Ecdsa.X86_64.brainpoolp512r1Comb.tbl) brainpoolp512r1Comb_len (by decide)).trans rfl
 
-/-- `brainpoolp512r1TW` has `8 · 16` words. -/
-theorem brainpoolp512r1TW_length : brainpoolp512r1TW.length = 128 :=
+/-- `brainpoolp512r1TW` has `128 · 16` words. -/
+theorem brainpoolp512r1TW_length : brainpoolp512r1TW.length = 2048 :=
   (Proof.Weierstrass.tcombWords_length (n := 8) (R := Impl.Ecdsa.X86_64.brainpoolp512r1S.R) (p := Spec.BrainpoolP512r1.curve.p)
-    (H := 8) (J := 1) (tbl := [Impl.Ecdsa.X86_64.brainpoolp512r1Top.2]) rfl (by decide)).trans rfl
+    (H := 128) (J := 1) (tbl := [Impl.Ecdsa.X86_64.brainpoolp512r1Top.2]) rfl (by decide +kernel)).trans rfl
 
 /-- The memory of the contracts' witnesses: the full combs' table at `0x100000`, the top
 comb's at `0x200000` (irreducible: unfolding it in a definitional check would evaluate the

@@ -176,23 +176,23 @@ vg_ecdsa_brainpoolp512r1_verify:
 	mov r13, 320
 	mov r14, 2304
 	call {vg_brainpoolp512r1_mul_n}
-	movabs rax, 2683077471635210187
+	movabs rax, -2683077471635210188
 	mov QWORD PTR [rdi+4608], rax
-	movabs rax, 8153510112293622417
+	movabs rax, -8153510112293622418
 	mov QWORD PTR [rdi+4616], rax
-	movabs rax, 6862588026110474204
+	movabs rax, -6862588026110474205
 	mov QWORD PTR [rdi+4624], rax
-	movabs rax, -3071224188654359309
+	movabs rax, 3071224188654359308
 	mov QWORD PTR [rdi+4632], rax
-	movabs rax, -7724181770045326393
+	movabs rax, 7724181770045326392
 	mov QWORD PTR [rdi+4640], rax
-	movabs rax, 1902692941086529272
+	movabs rax, -1902692941086529273
 	mov QWORD PTR [rdi+4648], rax
-	movabs rax, 6923594659194929660
+	movabs rax, -6923594659194929661
 	mov QWORD PTR [rdi+4656], rax
-	movabs rax, 3067286850059836858
+	movabs rax, 6156085186794938949
 	mov QWORD PTR [rdi+4664], rax
-	xor eax, eax
+	mov eax, 8
 	mov QWORD PTR [rdi+4672], rax
 	mov r8, QWORD PTR [rdi+4608]
 	add r8, QWORD PTR [rdi+2240]

@@ -17,7 +17,7 @@ open VG.X86_64
 
 def verifyBrainpoolP512r1 : Prog isa :=
   Cfg.verifyGW Ecdsa.X86_64.brainpoolp512r1SF
-    (.seq (Ecdsa.X86_64.brainpoolp512r1SF.hPrepT Ecdsa.X86_64.brainpoolp512r1Comb 2 4 (Ecdsa.X86_64.brainpoolp512r1SF.sl U))
+    (.seq (Ecdsa.X86_64.brainpoolp512r1SF.hPrepT Ecdsa.X86_64.brainpoolp512r1Comb 12 8 (Ecdsa.X86_64.brainpoolp512r1SF.sl U) 1)
       Ecdsa.X86_64.brainpoolp512r1CombG)
 
 /-- `verifyBrainpoolP512r1`, its repeated code shared. -/
