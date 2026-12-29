@@ -378,3 +378,4 @@ pub(crate) mod vg_brainpoolp320r1_prod_n;
 #[rustfmt::skip]
 #[path = "internal/vg_ecdsa_brainpoolp320r1_sign_k.rs"]
 pub(crate) mod vg_ecdsa_brainpoolp320r1_sign_k;
+
