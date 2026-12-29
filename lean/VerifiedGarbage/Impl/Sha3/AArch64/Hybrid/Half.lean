@@ -5,24 +5,25 @@ public import VerifiedGarbage.Impl.Sha3.AArch64.Hybrid.X3
 /-!
 # Half of Keccak-f[1600] on two states, beside all of it on a third
 
-`vg_keccak_f1600_x2half_x1_sha3(states = x0, state = x1, scratch = x2, half = x3)`,
-with FEAT_SHA3: 12 rounds of the two states interleaved at `states` in vector
-registers (the first 12 if `half` is 0, else the last), while the one at
-`state` goes through all 24 in general registers. Cores with one or two vector
-units for FEAT_SHA3 take as long for a vector round as for two general ones, so
-two calls permute four states in about the time that `X3.lean` takes for three.
+`vg_keccak_f1600_x2half_x1_sha3`, with FEAT_SHA3, on states in registers: 12
+rounds of the two in `v0`–`v24`, while the one in the general registers (`lreg`)
+goes through all 24. Cores with one or two vector units for FEAT_SHA3 take as
+long for a vector round as for two general ones, so two calls permute four
+states in about the time that `X3.lean` takes for three.
 
 The general rounds leave ρ's rotations pending (`Scalar/Round.lean`), with two
 free registers. An iteration of the loop, of 6, is two vector rounds and four
 general ones, interleaved (`order`).
 
-`x30` points to a window of the memory of the two states, which are in
-registers: 32 bytes for the lanes the general rounds spill, the count of the
-iterations left, and, 48 bytes in, the iteration's round constants, two for the
-vector rounds and then four for the general ones. It advances by 48 bytes: the
-table ends 336 bytes in, and the pointers follow it. The callee-saved registers
-the code writes are kept in the memory of the third state, which is in
-registers too. So the function needs no stack.
+The caller gives it a window of 336 bytes, whose address is in `v31`, as a call
+may change `x16` and `x17`. The word 32 bytes into it says which rounds the pair
+goes through: the first 12 if it is 0, else the last. `x30` points to an
+iteration's part of the window: 32 bytes for the lanes the general rounds spill,
+the count of the iterations left, and, 48 bytes in, the iteration's round
+constants, two for the vector rounds and then four for the general ones. It
+advances by 48 bytes. The return address is after the first count. So the
+function needs no stack, and its caller, which keeps the callee-saved registers,
+does so once for both of its calls.
 -/
 
 @[expose] public section
@@ -32,7 +33,7 @@ namespace VG.Impl.Sha3.AArch64.Hybrid.Half
 open VG.AArch64
 open VG.Impl.AArch64Schedule (schedule)
 open VG.Impl.Sha3.AArch64.RoundConstants (rcs sym)
-open VG.Impl.Sha3.AArch64.Scalar (Conf keptReg loadLane storeLane)
+open VG.Impl.Sha3.AArch64.Scalar (Conf keptReg)
 
 /-- The general rounds: lanes spilled to memory at `x30`. -/
 def conf : Conf := { X3.conf with lazy := true }
@@ -80,9 +81,9 @@ def order : List Nat :=
 def next : List Instr :=
   [.ldr .x .x16 .x30 32, .subImm .x .x16 .x16 1, .str .x .x16 .x30 80, .addImm .x .x30 .x30 48]
 
-/-- `n` pairs of round constants from the table at `x16` to the pair's memory: the `src i`th at `dst i`. -/
+/-- `n` pairs of round constants from the table at `x16` to the window at `x17`: the `src i`th at `dst i`. -/
 def rcCopy (src dst : Nat → Nat) (n : Nat) : List Instr :=
-  (List.range n).flatMap fun i => [.ldrqTbl .v31 .x16 (16 * src i) sym rcs, .strq .v31 .x0 (dst i)]
+  (List.range n).flatMap fun i => [.ldrqTbl .v31 .x16 (16 * src i) sym rcs, .strq .v31 .x17 (dst i)]
 
 /-- The vector rounds' constants, from round `12 h` on. -/
 def rcVec (h : Nat) : List Instr := rcCopy (6 * h + ·) (48 + 48 * ·) 6
@@ -90,40 +91,32 @@ def rcVec (h : Nat) : List Instr := rcCopy (6 * h + ·) (48 + 48 * ·) 6
 /-- The general rounds' constants. -/
 def rcGen : List Instr := rcCopy id (fun i => 64 + 48 * (i / 2) + 16 * (i % 2)) 12
 
-/-- The third state's `n` lanes from `a` on, from and to memory at `x16`. -/
-def loadFrom (a n : Nat) : List Instr := (List.range n).flatMap fun i => loadLane .x16 (a + i) (8 * (a + i))
-def storeFrom (a n : Nat) : List Instr := (List.range n).flatMap fun i => storeLane .x16 (a + i) (8 * (a + i))
+/-- The return address and the general rounds' constants. -/
+def entry : List Instr :=
+  ([.str .x .x30 .x17 40, .adrSym .x16 sym] : List Instr) ++ rcGen
 
-/-- The callee-saved registers the code writes, kept over lanes that are in registers. -/
+/-- The first iteration's window, and the count. -/
+def start : List Instr := [.addImm .x .x30 .x17 0, .movz .x .x16 6 0, .str .x .x16 .x30 32]
+
+/-- The window's address again, and the return address. -/
+def leave : List Instr := [.subImm .x .x17 .x30 288, .ldr .x .x30 .x17 40]
+
+/-- The function. It returns the window's address in `x17`, and keeps `x28` and the stack pointer but no other register. -/
+def code : Prog isa :=
+  .seq (.block [.umov .x .x17 .v31 0])
+  (.seq (.block entry)
+  (.seq (.block [.ldr .x .x16 .x17 32])
+  (.seq (.ite (.zero .x .x16) (.block (([.adrSym .x16 sym] : List Instr) ++ rcVec 0))
+    (.block (([.adrSym .x16 sym] : List Instr) ++ rcVec 1)))
+  (.seq (.block start)
+  (.seq (.loop (.seq (.block rounds) (.block next)) (.nonzero .x .x16)) (.block leave))))))
+
+/-- Calls it with the window at `x17`. -/
+def call : Prog isa :=
+  .seq (.block [.vop (.dup .d2 .v31 .x17)]) (.call "vg_keccak_f1600_x2half_x1_sha3" code)
+
+/-- The callee-saved registers the code writes, but the vector registers, from and to memory at `x16`. -/
 def saveG : List Instr := (List.range 10).map fun i => .str .x (keptReg i) .x16 (8 * i)
 def restoreG : List Instr := (List.range 10).map fun i => .ldr .x (keptReg i) .x16 (8 * i)
-
-/-- The pair to vector registers, and the pointers to its memory. -/
-def enter : List Instr :=
-  Sha3.Vector.save .x2 0 ++ Neon.Pair.load .x0 ++
-  ([.str .x .x1 .x0 336, .str .x .x2 .x0 344, .adrSym .x16 sym] : List Instr) ++ rcGen
-
-/-- The third state to general registers: first the lanes whose registers the caller does not need kept. -/
-def enterThird : List Instr :=
-  ([.addImm .x .x17 .x0 0, .addImm .x .x16 .x1 0] : List Instr) ++ loadFrom 0 16 ++ saveG ++ loadFrom 16 9 ++
-  ([.addImm .x .x30 .x17 0, .movz .x .x16 6 0, .str .x .x16 .x30 32] : List Instr)
-
-def leave : List Instr :=
-  ([.subImm .x .x17 .x30 288, .ldr .x .x16 .x17 336] : List Instr) ++
-  (storeFrom 16 9 ++ restoreG ++ storeFrom 0 16 ++ ([.addImm .x .x0 .x17 0, .ldr .x .x2 .x0 344] : List Instr) ++
-  (Neon.Pair.store .x0 ++ Sha3.Vector.restore .x2 0))
-
-/-- The three states to registers, and the round constants to memory. -/
-def enterAll : Prog isa :=
-  .seq (.block enter) (.seq (.ite (.zero .x .x3) (.block (rcVec 0)) (.block (rcVec 1))) (.block enterThird))
-
-/-- The function. -/
-def code : Prog isa :=
-  .seq enterAll (.seq (.loop (.seq (.block rounds) (.block next)) (.nonzero .x .x16)) (.block leave))
-
-/-- Calls it on two states at `rb` and one `o₁` bytes after it, with 136 bytes of working space `o₂` bytes after it. -/
-def call (rb : Reg) (o₁ o₂ : Nat) (h : BitVec 16) : Prog isa :=
-  .seq (.block [.addImm .x .x2 rb o₂, .str .x .x30 .x2 128, .addImm .x .x0 rb 0, .addImm .x .x1 rb o₁, .movz .x .x3 h 0])
-    (.seq (.call "vg_keccak_f1600_x2half_x1_sha3" code) (.block [.ldr .x .x30 rb (o₂ + 128)]))
 
 end VG.Impl.Sha3.AArch64.Hybrid.Half

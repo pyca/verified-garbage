@@ -5,154 +5,67 @@
 // gives.
 
 vg_keccak_f1600_x2half_x1_sha3:
-	str q8, [x2, #0]
-	str q9, [x2, #16]
-	str q10, [x2, #32]
-	str q11, [x2, #48]
-	str q12, [x2, #64]
-	str q13, [x2, #80]
-	str q14, [x2, #96]
-	str q15, [x2, #112]
-	ldr q0, [x0, #0]
-	ldr q1, [x0, #16]
-	ldr q2, [x0, #32]
-	ldr q3, [x0, #48]
-	ldr q4, [x0, #64]
-	ldr q5, [x0, #80]
-	ldr q6, [x0, #96]
-	ldr q7, [x0, #112]
-	ldr q8, [x0, #128]
-	ldr q9, [x0, #144]
-	ldr q10, [x0, #160]
-	ldr q11, [x0, #176]
-	ldr q12, [x0, #192]
-	ldr q13, [x0, #208]
-	ldr q14, [x0, #224]
-	ldr q15, [x0, #240]
-	ldr q16, [x0, #256]
-	ldr q17, [x0, #272]
-	ldr q18, [x0, #288]
-	ldr q19, [x0, #304]
-	ldr q20, [x0, #320]
-	ldr q21, [x0, #336]
-	ldr q22, [x0, #352]
-	ldr q23, [x0, #368]
-	ldr q24, [x0, #384]
-	str x1, [x0, #336]
-	str x2, [x0, #344]
+	umov x17, v31.d[0]
+	str x30, [x17, #40]
 	adrp x16, {VG_KECCAK_RC}
 	add x16, x16, {VG_KECCAK_RC}
 	ldr q31, [x16, #0]
-	str q31, [x0, #64]
+	str q31, [x17, #64]
 	ldr q31, [x16, #16]
-	str q31, [x0, #80]
+	str q31, [x17, #80]
 	ldr q31, [x16, #32]
-	str q31, [x0, #112]
+	str q31, [x17, #112]
 	ldr q31, [x16, #48]
-	str q31, [x0, #128]
+	str q31, [x17, #128]
 	ldr q31, [x16, #64]
-	str q31, [x0, #160]
+	str q31, [x17, #160]
 	ldr q31, [x16, #80]
-	str q31, [x0, #176]
+	str q31, [x17, #176]
 	ldr q31, [x16, #96]
-	str q31, [x0, #208]
+	str q31, [x17, #208]
 	ldr q31, [x16, #112]
-	str q31, [x0, #224]
+	str q31, [x17, #224]
 	ldr q31, [x16, #128]
-	str q31, [x0, #256]
+	str q31, [x17, #256]
 	ldr q31, [x16, #144]
-	str q31, [x0, #272]
+	str q31, [x17, #272]
 	ldr q31, [x16, #160]
-	str q31, [x0, #304]
+	str q31, [x17, #304]
 	ldr q31, [x16, #176]
-	str q31, [x0, #320]
-	cbz x3, 20f
+	str q31, [x17, #320]
+	ldr x16, [x17, #32]
+	cbz x16, 20f
+	adrp x16, {VG_KECCAK_RC}
+	add x16, x16, {VG_KECCAK_RC}
 	ldr q31, [x16, #96]
-	str q31, [x0, #48]
+	str q31, [x17, #48]
 	ldr q31, [x16, #112]
-	str q31, [x0, #96]
+	str q31, [x17, #96]
 	ldr q31, [x16, #128]
-	str q31, [x0, #144]
+	str q31, [x17, #144]
 	ldr q31, [x16, #144]
-	str q31, [x0, #192]
+	str q31, [x17, #192]
 	ldr q31, [x16, #160]
-	str q31, [x0, #240]
+	str q31, [x17, #240]
 	ldr q31, [x16, #176]
-	str q31, [x0, #288]
+	str q31, [x17, #288]
 	b 21f
 20:
+	adrp x16, {VG_KECCAK_RC}
+	add x16, x16, {VG_KECCAK_RC}
 	ldr q31, [x16, #0]
-	str q31, [x0, #48]
+	str q31, [x17, #48]
 	ldr q31, [x16, #16]
-	str q31, [x0, #96]
+	str q31, [x17, #96]
 	ldr q31, [x16, #32]
-	str q31, [x0, #144]
+	str q31, [x17, #144]
 	ldr q31, [x16, #48]
-	str q31, [x0, #192]
+	str q31, [x17, #192]
 	ldr q31, [x16, #64]
-	str q31, [x0, #240]
+	str q31, [x17, #240]
 	ldr q31, [x16, #80]
-	str q31, [x0, #288]
+	str q31, [x17, #288]
 21:
-	add x17, x0, #0
-	add x16, x1, #0
-	ldr x0, [x16, #0]
-	ldr x1, [x16, #8]
-	ror x1, x1, #18
-	ldr x2, [x16, #16]
-	ror x2, x2, #33
-	ldr x3, [x16, #24]
-	ldr x4, [x16, #32]
-	ror x4, x4, #33
-	ldr x5, [x16, #40]
-	ror x5, x5, #28
-	ldr x6, [x16, #48]
-	ror x6, x6, #38
-	ldr x7, [x16, #56]
-	ror x7, x7, #18
-	ldr x8, [x16, #64]
-	ror x8, x8, #28
-	ldr x9, [x16, #72]
-	ror x9, x9, #18
-	ldr x10, [x16, #80]
-	ror x10, x10, #56
-	ldr x11, [x16, #88]
-	ror x11, x11, #31
-	ldr x12, [x16, #96]
-	ror x12, x12, #49
-	ldr x13, [x16, #104]
-	ror x13, x13, #31
-	ldr x14, [x16, #112]
-	ror x14, x14, #49
-	ldr x15, [x16, #120]
-	ror x15, x15, #60
-	str x19, [x16, #0]
-	str x20, [x16, #8]
-	str x21, [x16, #16]
-	str x22, [x16, #24]
-	str x23, [x16, #32]
-	str x24, [x16, #40]
-	str x25, [x16, #48]
-	str x26, [x16, #56]
-	str x27, [x16, #64]
-	str x30, [x16, #72]
-	ldr x19, [x16, #128]
-	ldr x20, [x16, #136]
-	ror x20, x20, #41
-	ldr x21, [x16, #144]
-	ror x21, x21, #56
-	ldr x22, [x16, #152]
-	ror x22, x22, #23
-	ldr x23, [x16, #160]
-	ror x23, x23, #31
-	ldr x24, [x16, #168]
-	ror x24, x24, #19
-	ldr x25, [x16, #176]
-	ror x25, x25, #21
-	ldr x26, [x16, #184]
-	ror x26, x26, #31
-	ldr x27, [x16, #192]
-	ror x27, x27, #19
 	add x30, x17, #0
 	movz x16, #6, lsl #0
 	str x16, [x30, #32]
@@ -759,98 +672,6 @@ vg_keccak_f1600_x2half_x1_sha3:
 	add x30, x30, #48
 	cbnz x16, 22b
 	sub x17, x30, #288
-	ldr x16, [x17, #336]
-	str x19, [x16, #128]
-	ror x20, x20, #23
-	str x20, [x16, #136]
-	ror x21, x21, #8
-	str x21, [x16, #144]
-	ror x22, x22, #41
-	str x22, [x16, #152]
-	ror x23, x23, #33
-	str x23, [x16, #160]
-	ror x24, x24, #45
-	str x24, [x16, #168]
-	ror x25, x25, #43
-	str x25, [x16, #176]
-	ror x26, x26, #33
-	str x26, [x16, #184]
-	ror x27, x27, #45
-	str x27, [x16, #192]
-	ldr x19, [x16, #0]
-	ldr x20, [x16, #8]
-	ldr x21, [x16, #16]
-	ldr x22, [x16, #24]
-	ldr x23, [x16, #32]
-	ldr x24, [x16, #40]
-	ldr x25, [x16, #48]
-	ldr x26, [x16, #56]
-	ldr x27, [x16, #64]
-	ldr x30, [x16, #72]
-	str x0, [x16, #0]
-	ror x1, x1, #46
-	str x1, [x16, #8]
-	ror x2, x2, #31
-	str x2, [x16, #16]
-	str x3, [x16, #24]
-	ror x4, x4, #31
-	str x4, [x16, #32]
-	ror x5, x5, #36
-	str x5, [x16, #40]
-	ror x6, x6, #26
-	str x6, [x16, #48]
-	ror x7, x7, #46
-	str x7, [x16, #56]
-	ror x8, x8, #36
-	str x8, [x16, #64]
-	ror x9, x9, #46
-	str x9, [x16, #72]
-	ror x10, x10, #8
-	str x10, [x16, #80]
-	ror x11, x11, #33
-	str x11, [x16, #88]
-	ror x12, x12, #15
-	str x12, [x16, #96]
-	ror x13, x13, #33
-	str x13, [x16, #104]
-	ror x14, x14, #15
-	str x14, [x16, #112]
-	ror x15, x15, #4
-	str x15, [x16, #120]
-	add x0, x17, #0
-	ldr x2, [x0, #344]
-	str q0, [x0, #0]
-	str q1, [x0, #16]
-	str q2, [x0, #32]
-	str q3, [x0, #48]
-	str q4, [x0, #64]
-	str q5, [x0, #80]
-	str q6, [x0, #96]
-	str q7, [x0, #112]
-	str q8, [x0, #128]
-	str q9, [x0, #144]
-	str q10, [x0, #160]
-	str q11, [x0, #176]
-	str q12, [x0, #192]
-	str q13, [x0, #208]
-	str q14, [x0, #224]
-	str q15, [x0, #240]
-	str q16, [x0, #256]
-	str q17, [x0, #272]
-	str q18, [x0, #288]
-	str q19, [x0, #304]
-	str q20, [x0, #320]
-	str q21, [x0, #336]
-	str q22, [x0, #352]
-	str q23, [x0, #368]
-	str q24, [x0, #384]
-	ldr q8, [x2, #0]
-	ldr q9, [x2, #16]
-	ldr q10, [x2, #32]
-	ldr q11, [x2, #48]
-	ldr q12, [x2, #64]
-	ldr q13, [x2, #80]
-	ldr q14, [x2, #96]
-	ldr q15, [x2, #112]
+	ldr x30, [x17, #40]
 	ret
 	.p2align 6
