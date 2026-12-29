@@ -49,9 +49,9 @@ theorem coreK_p192 : coreK Impl.Ecdsa.X86_64.p192 = Proof.Ecdsa.X86_64.P192.sign
 
 theorem p192_blk : RfcT (cfgC Impl.Ecdsa.X86_64.p192 false 0) := by rfcT_decide
 
-/-- The tests of the instructions of `signP192`: one walk of it, and one
+/-- The tests of the instructions of `signP192S`: one walk of it, and one
 match for each instruction (`Proof/Framework/X86_64/InstrBits.lean`). -/
-theorem p192_bits : Impl.Ecdsa.X86_64.signP192.allInstrs (hasBits (bMx + bSp + bNs)) = true := by
+theorem p192_bits : Impl.Ecdsa.X86_64.signP192S.allInstrs (hasBits (bMx + bSp + bNs)) = true := by
   lit_decide
 
 /-- p192, with the group law `hL` and the inversions'
@@ -67,9 +67,9 @@ def p192 (hL : Weierstrass.Law Spec.P192.curve)
   sh := 0
   sh_eq := Proof.Ecdsa.X86_64.P192.p192_sh
   coreN := "vg_ecdsa_p192_sign_k"
-  coreC := Impl.Ecdsa.X86_64.signP192
-  coreX := by rw [coreK_p192]; exact fun s h hc => Proof.Ecdsa.X86_64.P192.sign_call_x86 hL hI s h hc
-  coreCT := by rw [coreK_p192]; exact coreCT_of Proof.Ecdsa.X86_64.P192.sign_ct
+  coreC := Impl.Ecdsa.X86_64.signP192S
+  coreX := by rw [coreK_p192]; exact Proof.Ecdsa.X86_64.P192.sign_call_x86 hL hI
+  coreCT := by rw [coreK_p192]; exact Proof.Ecdsa.X86_64.P192.signS_ct hL hI
   coreNs := Code.noRsp_of_bits rfl p192_bits
   coreSp := Code.sp_of_bits rfl p192_bits
   coreMx := Code.noMx_of_bits rfl p192_bits

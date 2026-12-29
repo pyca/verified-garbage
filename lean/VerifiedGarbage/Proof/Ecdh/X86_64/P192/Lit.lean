@@ -21,5 +21,6 @@ namespace VG.Proof.Ecdh.X86_64.P192
 open VG.Impl.Ecdh.X86_64
 
 materialize_code exchangeP192
+materialize_code exchangeP192S
 
 end VG.Proof.Ecdh.X86_64.P192
