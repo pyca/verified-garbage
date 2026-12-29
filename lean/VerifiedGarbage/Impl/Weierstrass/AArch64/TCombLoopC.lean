@@ -83,6 +83,6 @@ def weaveC (P : ProdField) (s : Nat) : Prog isa :=
 selections, for a field with a shared product. The link is the comb's caller's to keep. -/
 def combLC (name : String) (s : Nat) : Prog isa := match prodField? K.M with
   | some P => K.combLWith (fun M ops => fprogB M ops true) (.call name (K.weaveC P s)) s
-  | none => K.combL s
+  | none => .block []
 
 end VG.Impl.Weierstrass.AArch64.TCombCfg

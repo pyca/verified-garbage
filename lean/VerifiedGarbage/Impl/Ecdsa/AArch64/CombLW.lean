@@ -5,7 +5,7 @@ public import VerifiedGarbage.Impl.Weierstrass.AArch64.TCombLoopW
 
 /-! # ECDSA on AArch64: the fixed-base comb of a few rounds, its additions woven with the selections
 
-`comb c src w nc s r madd ar`: `CombL.comb`'s comb by `TCombCfg.combLW`, every mixed addition `madd` (the
+`comb c src w nc s r madd ar`: `CombL.combWith`'s comb by `TCombCfg.combLW`, every mixed addition `madd` (the
 woven addition, inline or called), the doubling and the conversion `ar`'s.
 -/
 
