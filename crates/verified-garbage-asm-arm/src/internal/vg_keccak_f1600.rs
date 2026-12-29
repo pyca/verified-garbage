@@ -18,7 +18,6 @@ str r7, [r1, #408]
 str r8, [r1, #412]
 str r9, [r1, #416]
 str r10, [r1, #420]
-str r11, [r1, #424]
 str lr, [r1, #428]
 bl {vg_keccak_f1600_enter}
 bl {vg_keccak_f1600_rounds}
@@ -30,7 +29,6 @@ ldr r7, [r1, #408]
 ldr r8, [r1, #412]
 ldr r9, [r1, #416]
 ldr r10, [r1, #420]
-ldr r11, [r1, #424]
 ldr lr, [r1, #428]
 bx lr
 .p2align 6",

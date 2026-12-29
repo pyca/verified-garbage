@@ -12,7 +12,6 @@ vg_hmac_md5_finalize_scratch:
 	str r7, [r12, #124]
 	str r8, [r12, #128]
 	str r9, [r12, #132]
-	str r11, [r12, #136]
 	str lr, [r12, #140]
 	str r10, [r12, #144]
 	mov r5, r1
@@ -73,7 +72,6 @@ vg_hmac_md5_finalize_scratch:
 	ldr r7, [r10, #124]
 	ldr r8, [r10, #128]
 	ldr r9, [r10, #132]
-	ldr r11, [r10, #136]
 	ldr lr, [r10, #140]
 	ldr r10, [r10, #144]
 	bx lr

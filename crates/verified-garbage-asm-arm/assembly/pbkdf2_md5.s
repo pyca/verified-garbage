@@ -39,7 +39,6 @@ vg_pbkdf2_hmac_md5:
 	str r7, [r12, #396]
 	str r8, [r12, #400]
 	str r9, [r12, #404]
-	str r11, [r12, #408]
 	str lr, [r12, #412]
 	str r10, [r12, #416]
 	mov r10, r12
@@ -206,7 +205,6 @@ vg_pbkdf2_hmac_md5:
 	ldr r7, [r10, #396]
 	ldr r8, [r10, #400]
 	ldr r9, [r10, #404]
-	ldr r11, [r10, #408]
 	ldr lr, [r10, #412]
 	ldr r10, [r10, #416]
 	add sp, sp, #1056

@@ -39,7 +39,6 @@ vg_pbkdf2_hmac_sha256:
 	str r7, [r12, #844]
 	str r8, [r12, #848]
 	str r9, [r12, #852]
-	str r11, [r12, #856]
 	str lr, [r12, #860]
 	str r10, [r12, #864]
 	mov r10, r12
@@ -206,7 +205,6 @@ vg_pbkdf2_hmac_sha256:
 	ldr r7, [r10, #844]
 	ldr r8, [r10, #848]
 	ldr r9, [r10, #852]
-	ldr r11, [r10, #856]
 	ldr lr, [r10, #860]
 	ldr r10, [r10, #864]
 	add sp, sp, #1632

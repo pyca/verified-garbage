@@ -268,7 +268,6 @@ vg_sha512_update:
 	str r8, [r12, #240]
 	str r9, [r12, #244]
 	str r10, [r12, #248]
-	str r11, [r12, #252]
 	str lr, [r12, #256]
 	mov r3, r12
 	and r4, r2, #127
@@ -375,7 +374,6 @@ vg_sha512_update:
 	ldr r8, [r3, #240]
 	ldr r9, [r3, #244]
 	ldr r10, [r3, #248]
-	ldr r11, [r3, #252]
 	ldr lr, [r3, #256]
 	add sp, sp, #288
 	sub sp, sp, #288
@@ -436,7 +434,6 @@ vg_sha512_finalize:
 	str r8, [r12, #240]
 	str r9, [r12, #244]
 	str r10, [r12, #248]
-	str r11, [r12, #252]
 	str lr, [r12, #256]
 	mov r4, r2
 	mov r5, r3
@@ -545,7 +542,6 @@ vg_sha512_finalize:
 	ldr r8, [r3, #240]
 	ldr r9, [r3, #244]
 	ldr r10, [r3, #248]
-	ldr r11, [r3, #252]
 	ldr lr, [r3, #256]
 	add sp, sp, #288
 	sub sp, sp, #288
@@ -606,7 +602,6 @@ vg_sha384_finalize:
 	str r8, [r12, #240]
 	str r9, [r12, #244]
 	str r10, [r12, #248]
-	str r11, [r12, #252]
 	str lr, [r12, #256]
 	mov r4, r2
 	mov r5, r3
@@ -703,7 +698,6 @@ vg_sha384_finalize:
 	ldr r8, [r3, #240]
 	ldr r9, [r3, #244]
 	ldr r10, [r3, #248]
-	ldr r11, [r3, #252]
 	ldr lr, [r3, #256]
 	add sp, sp, #288
 	sub sp, sp, #288
@@ -764,7 +758,6 @@ vg_sha512_256_finalize:
 	str r8, [r12, #240]
 	str r9, [r12, #244]
 	str r10, [r12, #248]
-	str r11, [r12, #252]
 	str lr, [r12, #256]
 	mov r4, r2
 	mov r5, r3
@@ -849,7 +842,6 @@ vg_sha512_256_finalize:
 	ldr r8, [r3, #240]
 	ldr r9, [r3, #244]
 	ldr r10, [r3, #248]
-	ldr r11, [r3, #252]
 	ldr lr, [r3, #256]
 	add sp, sp, #288
 	sub sp, sp, #288
@@ -910,7 +902,6 @@ vg_sha512_224_finalize:
 	str r8, [r12, #240]
 	str r9, [r12, #244]
 	str r10, [r12, #248]
-	str r11, [r12, #252]
 	str lr, [r12, #256]
 	mov r4, r2
 	mov r5, r3
@@ -992,7 +983,6 @@ vg_sha512_224_finalize:
 	ldr r8, [r3, #240]
 	ldr r9, [r3, #244]
 	ldr r10, [r3, #248]
-	ldr r11, [r3, #252]
 	ldr lr, [r3, #256]
 	add sp, sp, #288
 	sub sp, sp, #288
@@ -1039,7 +1029,6 @@ vg_sha384_digest:
 	str r7, [r12, #284]
 	str r8, [r12, #288]
 	str r9, [r12, #292]
-	str r11, [r12, #296]
 	str lr, [r12, #300]
 	str r10, [r12, #304]
 	mov r10, r12
@@ -1083,7 +1072,6 @@ vg_sha384_digest:
 	ldr r7, [r10, #284]
 	ldr r8, [r10, #288]
 	ldr r9, [r10, #292]
-	ldr r11, [r10, #296]
 	ldr lr, [r10, #300]
 	ldr r10, [r10, #304]
 	add sp, sp, #568
@@ -1132,7 +1120,6 @@ vg_sha512_digest:
 	str r7, [r12, #284]
 	str r8, [r12, #288]
 	str r9, [r12, #292]
-	str r11, [r12, #296]
 	str lr, [r12, #300]
 	str r10, [r12, #304]
 	mov r10, r12
@@ -1176,7 +1163,6 @@ vg_sha512_digest:
 	ldr r7, [r10, #284]
 	ldr r8, [r10, #288]
 	ldr r9, [r10, #292]
-	ldr r11, [r10, #296]
 	ldr lr, [r10, #300]
 	ldr r10, [r10, #304]
 	add sp, sp, #568
@@ -1225,7 +1211,6 @@ vg_sha512_224_digest:
 	str r7, [r12, #284]
 	str r8, [r12, #288]
 	str r9, [r12, #292]
-	str r11, [r12, #296]
 	str lr, [r12, #300]
 	str r10, [r12, #304]
 	mov r10, r12
@@ -1269,7 +1254,6 @@ vg_sha512_224_digest:
 	ldr r7, [r10, #284]
 	ldr r8, [r10, #288]
 	ldr r9, [r10, #292]
-	ldr r11, [r10, #296]
 	ldr lr, [r10, #300]
 	ldr r10, [r10, #304]
 	add sp, sp, #568
@@ -1318,7 +1302,6 @@ vg_sha512_256_digest:
 	str r7, [r12, #284]
 	str r8, [r12, #288]
 	str r9, [r12, #292]
-	str r11, [r12, #296]
 	str lr, [r12, #300]
 	str r10, [r12, #304]
 	mov r10, r12
@@ -1362,7 +1345,6 @@ vg_sha512_256_digest:
 	ldr r7, [r10, #284]
 	ldr r8, [r10, #288]
 	ldr r9, [r10, #292]
-	ldr r11, [r10, #296]
 	ldr lr, [r10, #300]
 	ldr r10, [r10, #304]
 	add sp, sp, #568

@@ -13,7 +13,6 @@ vg_sha1_finalize_scratch:
 	str r8, [r12, #128]
 	str r9, [r12, #132]
 	str r10, [r12, #136]
-	str r11, [r12, #140]
 	str lr, [r12, #144]
 	mov r4, r2
 	mov r5, r3
@@ -84,7 +83,6 @@ vg_sha1_finalize_scratch:
 	ldr r8, [r3, #128]
 	ldr r9, [r3, #132]
 	ldr r10, [r3, #136]
-	ldr r11, [r3, #140]
 	ldr lr, [r3, #144]
 	bx lr
 	.p2align 6

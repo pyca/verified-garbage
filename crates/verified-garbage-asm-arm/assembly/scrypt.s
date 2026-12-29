@@ -42,7 +42,6 @@ vg_scrypt:
 	str r8, [r12, #16]
 	str r9, [r12, #20]
 	str r10, [r12, #24]
-	str r11, [r12, #28]
 	ldr lr, [sp, #20]
 	ldr lr, [lr, #0]
 	str lr, [r12, #32]
@@ -96,7 +95,6 @@ vg_scrypt:
 	ldr r8, [r12, #16]
 	ldr r9, [r12, #20]
 	ldr r10, [r12, #24]
-	ldr r11, [r12, #28]
 	ldr lr, [r12, #32]
 	sub sp, sp, #40
 	ldr r12, [sp]
