@@ -1,10 +1,10 @@
-// The functions of `src/internal/vg_slhdsa_shake_levels_n32_shared.rs` of `verified-garbage-asm-aarch64`, as text: generated from
+// The functions of `src/internal/vg_slhdsa_levels_n16_shared.rs` of `verified-garbage-asm-aarch64`, as text: generated from
 // Lean (`lean/VerifiedGarbage/TCB/Rust.lean`) with them, and not compiled.
 // Each instruction the printer encodes is here as its text, and in
 // `src/` as its machine code, which `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`
 // gives.
 
-vg_slhdsa_shake_levels_n32_shared:
+vg_slhdsa_levels_n16_shared:
 	stp x29, x30, [sp, #-16]!
 	add x29, sp, #0
 	str x19, [x0, #1408]
@@ -57,17 +57,7 @@ vg_slhdsa_shake_levels_n32_shared:
 	ldr x14, [x21, #8]
 	eor x14, x14, x12
 	str x14, [x21, #8]
-	ldr x12, [x10, #16]
-	and x12, x12, x11
-	ldr x14, [x21, #16]
-	eor x14, x14, x12
-	str x14, [x21, #16]
-	ldr x12, [x10, #24]
-	and x12, x12, x11
-	ldr x14, [x21, #24]
-	eor x14, x14, x12
-	str x14, [x21, #24]
-	add x10, x10, #32
+	add x10, x10, #16
 	add x24, x24, #1
 	sub x9, x24, x23
 	cbnz x9, 23b
@@ -77,116 +67,92 @@ vg_slhdsa_shake_levels_n32_shared:
 	add x10, x22, #1
 	add x11, x27, x24
 	add x12, x24, #0
-	lsl x12, x12, #5
+	lsl x12, x12, #4
 	add x12, x12, x12
 	add x12, x12, x20
 	ldr w13, [x19, #1512]
 	rev w9, w13
-	str w9, [x19, #3184]
+	str w9, [x19, #3168]
 	ldr w13, [x19, #1520]
 	rev w9, w13
-	str w9, [x19, #3188]
+	str w9, [x19, #3172]
 	rev w9, w10
-	str w9, [x19, #3192]
+	str w9, [x19, #3176]
 	add x13, x11, #0
 	rev w9, w13
-	str w9, [x19, #3196]
+	str w9, [x19, #3180]
 	ldr q16, [x12, #0]
-	str q16, [x19, #3200]
+	str q16, [x19, #3184]
 	ldr q16, [x12, #16]
-	str q16, [x19, #3216]
-	ldr q16, [x12, #32]
-	str q16, [x19, #3232]
-	ldr q16, [x12, #48]
-	str q16, [x19, #3248]
+	str q16, [x19, #3200]
 	ldr w13, [x19, #1512]
 	rev w9, w13
-	str w9, [x19, #3312]
+	str w9, [x19, #3296]
 	ldr w13, [x19, #1520]
 	rev w9, w13
-	str w9, [x19, #3316]
+	str w9, [x19, #3300]
 	rev w9, w10
-	str w9, [x19, #3320]
+	str w9, [x19, #3304]
 	add x13, x11, #1
 	rev w9, w13
-	str w9, [x19, #3324]
-	ldr q16, [x12, #64]
+	str w9, [x19, #3308]
+	ldr q16, [x12, #32]
+	str q16, [x19, #3312]
+	ldr q16, [x12, #48]
 	str q16, [x19, #3328]
-	ldr q16, [x12, #80]
-	str q16, [x19, #3344]
-	ldr q16, [x12, #96]
-	str q16, [x19, #3360]
-	ldr q16, [x12, #112]
-	str q16, [x19, #3376]
 	ldr w13, [x19, #1512]
 	rev w9, w13
-	str w9, [x19, #3440]
+	str w9, [x19, #3424]
 	ldr w13, [x19, #1520]
 	rev w9, w13
-	str w9, [x19, #3444]
+	str w9, [x19, #3428]
 	rev w9, w10
-	str w9, [x19, #3448]
+	str w9, [x19, #3432]
 	add x13, x11, #2
 	rev w9, w13
-	str w9, [x19, #3452]
-	ldr q16, [x12, #128]
+	str w9, [x19, #3436]
+	ldr q16, [x12, #64]
+	str q16, [x19, #3440]
+	ldr q16, [x12, #80]
 	str q16, [x19, #3456]
-	ldr q16, [x12, #144]
-	str q16, [x19, #3472]
-	ldr q16, [x12, #160]
-	str q16, [x19, #3488]
-	ldr q16, [x12, #176]
-	str q16, [x19, #3504]
 	ldr w13, [x19, #1512]
 	rev w9, w13
-	str w9, [x19, #3568]
+	str w9, [x19, #3552]
 	ldr w13, [x19, #1520]
 	rev w9, w13
-	str w9, [x19, #3572]
+	str w9, [x19, #3556]
 	rev w9, w10
-	str w9, [x19, #3576]
+	str w9, [x19, #3560]
 	add x13, x11, #3
 	rev w9, w13
-	str w9, [x19, #3580]
-	ldr q16, [x12, #192]
+	str w9, [x19, #3564]
+	ldr q16, [x12, #96]
+	str q16, [x19, #3568]
+	ldr q16, [x12, #112]
 	str q16, [x19, #3584]
-	ldr q16, [x12, #208]
-	str q16, [x19, #3600]
-	ldr q16, [x12, #224]
-	str q16, [x19, #3616]
-	ldr q16, [x12, #240]
-	str q16, [x19, #3632]
 	add x0, x19, #3136
 	movz x1, #128, lsl #0
-	movz x2, #128, lsl #0
-	add x3, x0, #64
+	movz x2, #80, lsl #0
+	add x3, x0, #48
 	add x4, x19, #0
 	ldr x16, [sp, #64]
 	blr x16
 	add x10, x24, #0
-	lsl x10, x10, #5
+	lsl x10, x10, #4
 	add x10, x10, x20
-	ldr q16, [x19, #3200]
+	ldr q16, [x19, #3184]
 	str q16, [x10, #0]
-	ldr q16, [x19, #3216]
+	ldr q16, [x19, #3312]
 	str q16, [x10, #16]
-	ldr q16, [x19, #3328]
+	ldr q16, [x19, #3440]
 	str q16, [x10, #32]
-	ldr q16, [x19, #3344]
+	ldr q16, [x19, #3568]
 	str q16, [x10, #48]
-	ldr q16, [x19, #3456]
-	str q16, [x10, #64]
-	ldr q16, [x19, #3472]
-	str q16, [x10, #80]
-	ldr q16, [x19, #3584]
-	str q16, [x10, #96]
-	ldr q16, [x19, #3600]
-	str q16, [x10, #112]
 	add x24, x24, #4
 	sub x9, x24, x23
 	lsr x9, x9, #63
 	cbnz x9, 24b
-	add x21, x21, #32
+	add x21, x21, #16
 	add x22, x22, #1
 	lsr x25, x25, #1
 	lsr x26, x26, #1

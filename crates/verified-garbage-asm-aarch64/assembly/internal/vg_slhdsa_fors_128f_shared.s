@@ -1,10 +1,10 @@
-// The functions of `src/internal/vg_slhdsa_sha2_fors_128s_shared.rs` of `verified-garbage-asm-aarch64`, as text: generated from
+// The functions of `src/internal/vg_slhdsa_fors_128f_shared.rs` of `verified-garbage-asm-aarch64`, as text: generated from
 // Lean (`lean/VerifiedGarbage/TCB/Rust.lean`) with them, and not compiled.
 // Each instruction the printer encodes is here as its text, and in
 // `src/` as its machine code, which `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`
 // gives.
 
-vg_slhdsa_sha2_fors_128s_shared:
+vg_slhdsa_fors_128f_shared:
 	stp x29, x30, [sp, #-16]!
 	add x29, sp, #0
 	str x19, [x0, #1280]
@@ -21,7 +21,7 @@ vg_slhdsa_sha2_fors_128s_shared:
 	add x20, x2, #0
 	add x11, x19, #1792
 	add x12, x19, #2048
-	movz x13, #3, lsl #0
+	movz x13, #8, lsl #0
 20:
 	ldrb w9, [x11, #0]
 	lsl x9, x9, #16
@@ -30,10 +30,21 @@ vg_slhdsa_sha2_fors_128s_shared:
 	orr x9, x9, x10
 	ldrb w10, [x11, #2]
 	orr x9, x9, x10
-	lsr x9, x9, #12
-	movz x10, #4095, lsl #0
+	lsr x9, x9, #18
+	movz x10, #63, lsl #0
 	and x9, x9, x10
 	str x9, [x12, #0]
+	ldrb w9, [x11, #0]
+	lsl x9, x9, #16
+	ldrb w10, [x11, #1]
+	lsl x10, x10, #8
+	orr x9, x9, x10
+	ldrb w10, [x11, #2]
+	orr x9, x9, x10
+	lsr x9, x9, #12
+	movz x10, #63, lsl #0
+	and x9, x9, x10
+	str x9, [x12, #8]
 	ldrb w9, [x11, #1]
 	lsl x9, x9, #16
 	ldrb w10, [x11, #2]
@@ -41,33 +52,22 @@ vg_slhdsa_sha2_fors_128s_shared:
 	orr x9, x9, x10
 	ldrb w10, [x11, #3]
 	orr x9, x9, x10
-	lsr x9, x9, #8
-	movz x10, #4095, lsl #0
-	and x9, x9, x10
-	str x9, [x12, #8]
-	ldrb w9, [x11, #3]
-	lsl x9, x9, #16
-	ldrb w10, [x11, #4]
-	lsl x10, x10, #8
-	orr x9, x9, x10
-	ldrb w10, [x11, #5]
-	orr x9, x9, x10
-	lsr x9, x9, #12
-	movz x10, #4095, lsl #0
+	lsr x9, x9, #14
+	movz x10, #63, lsl #0
 	and x9, x9, x10
 	str x9, [x12, #16]
-	ldrb w9, [x11, #4]
+	ldrb w9, [x11, #2]
 	lsl x9, x9, #16
-	ldrb w10, [x11, #5]
+	ldrb w10, [x11, #3]
 	lsl x10, x10, #8
 	orr x9, x9, x10
-	ldrb w10, [x11, #6]
+	ldrb w10, [x11, #4]
 	orr x9, x9, x10
-	lsr x9, x9, #8
-	movz x10, #4095, lsl #0
+	lsr x9, x9, #16
+	movz x10, #63, lsl #0
 	and x9, x9, x10
 	str x9, [x12, #24]
-	add x11, x11, #6
+	add x11, x11, #3
 	add x12, x12, #32
 	sub x13, x13, #1
 	cbnz x13, 20b
@@ -78,21 +78,10 @@ vg_slhdsa_sha2_fors_128s_shared:
 	orr x9, x9, x10
 	ldrb w10, [x11, #2]
 	orr x9, x9, x10
-	lsr x9, x9, #12
-	movz x10, #4095, lsl #0
+	lsr x9, x9, #18
+	movz x10, #63, lsl #0
 	and x9, x9, x10
 	str x9, [x12, #0]
-	ldrb w9, [x11, #1]
-	lsl x9, x9, #16
-	ldrb w10, [x11, #2]
-	lsl x10, x10, #8
-	orr x9, x9, x10
-	ldrb w10, [x11, #3]
-	orr x9, x9, x10
-	lsr x9, x9, #8
-	movz x10, #4095, lsl #0
-	and x9, x9, x10
-	str x9, [x12, #8]
 	movz x23, #0, lsl #0
 	movz x27, #0, lsl #0
 21:
@@ -107,12 +96,6 @@ vg_slhdsa_sha2_fors_128s_shared:
 	str q16, [x24, #64]
 	str q16, [x24, #80]
 	str q16, [x24, #96]
-	str q16, [x24, #112]
-	str q16, [x24, #128]
-	str q16, [x24, #144]
-	str q16, [x24, #160]
-	str q16, [x24, #176]
-	str q16, [x24, #192]
 	movz x25, #0, lsl #0
 22:
 	movz x26, #0, lsl #0
@@ -262,7 +245,7 @@ vg_slhdsa_sha2_fors_128s_shared:
 	ldr q16, [x19, #3568]
 	str q16, [x10, #12528]
 	add x26, x26, #4
-	sub x9, x26, #512
+	sub x9, x26, #64
 	cbnz x9, 23b
 	add x10, x24, #16
 	add x11, x27, x25
@@ -277,63 +260,30 @@ vg_slhdsa_sha2_fors_128s_shared:
 	add x0, x19, #0
 	movz x1, #12480, lsl #0
 	add x1, x19, x1
-	movz x2, #512, lsl #0
+	movz x2, #64, lsl #0
 	movz x3, #0, lsl #0
 	add x4, x10, #0
 	add x5, x21, #0
-	bl {vg_slhdsa_sha2_levels_n16_shared}
-	lsr x10, x25, #9
+	bl {vg_slhdsa_levels_n16_shared}
+	lsr x10, x25, #6
 	lsl x10, x10, #4
 	add x10, x10, x19
 	ldr q16, [x19, #12480]
 	str q16, [x10, #29120]
-	add x25, x25, #512
-	movz x10, #4096, lsl #0
+	add x25, x25, #64
+	movz x10, #64, lsl #0
 	sub x9, x25, x10
 	cbnz x9, 22b
-	ldr q16, [x19, #29120]
-	str q16, [x19, #12480]
-	ldr q16, [x19, #29136]
-	str q16, [x19, #12496]
-	ldr q16, [x19, #29152]
-	str q16, [x19, #12512]
-	ldr q16, [x19, #29168]
-	str q16, [x19, #12528]
-	ldr q16, [x19, #29184]
-	str q16, [x19, #12544]
-	ldr q16, [x19, #29200]
-	str q16, [x19, #12560]
-	ldr q16, [x19, #29216]
-	str q16, [x19, #12576]
-	ldr q16, [x19, #29232]
-	str q16, [x19, #12592]
-	add x10, x24, #160
-	movz x9, #0, lsl #0
-	str x9, [x19, #1496]
-	add x9, x27, #0
-	str x9, [x19, #1504]
-	movz x9, #3, lsl #0
-	str x9, [x19, #1512]
-	add x9, x20, #0
-	str x9, [x19, #1520]
-	add x0, x19, #0
-	movz x1, #12480, lsl #0
-	add x1, x19, x1
-	movz x2, #8, lsl #0
-	movz x3, #9, lsl #0
-	add x4, x10, #0
-	add x5, x21, #0
-	bl {vg_slhdsa_sha2_levels_n16_shared}
 	add x10, x23, #0
 	lsl x10, x10, #4
 	add x10, x10, x19
-	ldr q16, [x19, #12480]
+	ldr q16, [x19, #29120]
 	str q16, [x10, #3696]
-	add x24, x24, #208
-	movz x10, #4096, lsl #0
+	add x24, x24, #112
+	movz x10, #64, lsl #0
 	add x27, x27, x10
 	add x23, x23, #1
-	sub x9, x23, #14
+	sub x9, x23, #33
 	cbnz x9, 21b
 	movz w9, #1024, lsl #16
 	str w9, [x19, #3680]
@@ -345,7 +295,7 @@ vg_slhdsa_sha2_fors_128s_shared:
 	str w9, [x19, #3692]
 	add x0, x19, #3648
 	movz x1, #2208, lsl #0
-	movz x2, #272, lsl #0
+	movz x2, #576, lsl #0
 	add x3, x0, #48
 	add x4, x19, #0
 	ldr x16, [sp, #48]

@@ -621,6 +621,18 @@ pub(crate) unsafe extern "C" fn vg_slhdsa_shake_256s_public_key(sk: *const [u8; 
 }
 
 #[rustfmt::skip]
+#[path = "internal/vg_slhdsa_fors_256s_shared.rs"]
+pub(crate) mod vg_slhdsa_fors_256s_shared;
+
+#[rustfmt::skip]
+#[path = "internal/vg_slhdsa_forspk_256s_shared.rs"]
+pub(crate) mod vg_slhdsa_forspk_256s_shared;
+
+#[rustfmt::skip]
+#[path = "internal/vg_slhdsa_levels_n32_shared.rs"]
+pub(crate) mod vg_slhdsa_levels_n32_shared;
+
+#[rustfmt::skip]
 #[path = "internal/vg_slhdsa_shake_256s_det_body.rs"]
 pub(crate) mod vg_slhdsa_shake_256s_det_body;
 
@@ -643,18 +655,6 @@ pub(crate) mod vg_slhdsa_shake_256s_sign_entry;
 #[rustfmt::skip]
 #[path = "internal/vg_slhdsa_shake_256s_verify_body.rs"]
 pub(crate) mod vg_slhdsa_shake_256s_verify_body;
-
-#[rustfmt::skip]
-#[path = "internal/vg_slhdsa_shake_fors_256s_shared.rs"]
-pub(crate) mod vg_slhdsa_shake_fors_256s_shared;
-
-#[rustfmt::skip]
-#[path = "internal/vg_slhdsa_shake_forspk_256s_shared.rs"]
-pub(crate) mod vg_slhdsa_shake_forspk_256s_shared;
-
-#[rustfmt::skip]
-#[path = "internal/vg_slhdsa_shake_levels_n32_shared.rs"]
-pub(crate) mod vg_slhdsa_shake_levels_n32_shared;
 
 #[rustfmt::skip]
 #[path = "internal/vg_slhdsa_shake_thash2_n32.rs"]
@@ -689,5 +689,5 @@ pub(crate) mod vg_slhdsa_shake_wots4_n32_shared;
 pub(crate) mod vg_slhdsa_shake_xmss_256s_shared;
 
 #[rustfmt::skip]
-#[path = "internal/vg_slhdsa_shake_xmsspk_256s_shared.rs"]
-pub(crate) mod vg_slhdsa_shake_xmsspk_256s_shared;
+#[path = "internal/vg_slhdsa_xmsspk_256s_shared.rs"]
+pub(crate) mod vg_slhdsa_xmsspk_256s_shared;

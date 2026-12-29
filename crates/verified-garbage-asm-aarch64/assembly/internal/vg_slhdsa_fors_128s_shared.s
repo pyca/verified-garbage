@@ -1,10 +1,10 @@
-// The functions of `src/internal/vg_slhdsa_shake_fors_128s_shared.rs` of `verified-garbage-asm-aarch64`, as text: generated from
+// The functions of `src/internal/vg_slhdsa_fors_128s_shared.rs` of `verified-garbage-asm-aarch64`, as text: generated from
 // Lean (`lean/VerifiedGarbage/TCB/Rust.lean`) with them, and not compiled.
 // Each instruction the printer encodes is here as its text, and in
 // `src/` as its machine code, which `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`
 // gives.
 
-vg_slhdsa_shake_fors_128s_shared:
+vg_slhdsa_fors_128s_shared:
 	stp x29, x30, [sp, #-16]!
 	add x29, sp, #0
 	str x19, [x0, #1280]
@@ -281,7 +281,7 @@ vg_slhdsa_shake_fors_128s_shared:
 	movz x3, #0, lsl #0
 	add x4, x10, #0
 	add x5, x21, #0
-	bl {vg_slhdsa_shake_levels_n16_shared}
+	bl {vg_slhdsa_levels_n16_shared}
 	lsr x10, x25, #9
 	lsl x10, x10, #4
 	add x10, x10, x19
@@ -323,7 +323,7 @@ vg_slhdsa_shake_fors_128s_shared:
 	movz x3, #9, lsl #0
 	add x4, x10, #0
 	add x5, x21, #0
-	bl {vg_slhdsa_shake_levels_n16_shared}
+	bl {vg_slhdsa_levels_n16_shared}
 	add x10, x23, #0
 	lsl x10, x10, #4
 	add x10, x10, x19

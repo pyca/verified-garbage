@@ -644,17 +644,5 @@ pub(crate) mod vg_slhdsa_shake_128s_sign_entry;
 pub(crate) mod vg_slhdsa_shake_128s_verify_body;
 
 #[rustfmt::skip]
-#[path = "internal/vg_slhdsa_shake_fors_128s_shared.rs"]
-pub(crate) mod vg_slhdsa_shake_fors_128s_shared;
-
-#[rustfmt::skip]
-#[path = "internal/vg_slhdsa_shake_forspk_128s_shared.rs"]
-pub(crate) mod vg_slhdsa_shake_forspk_128s_shared;
-
-#[rustfmt::skip]
 #[path = "internal/vg_slhdsa_shake_xmss_128s_shared.rs"]
 pub(crate) mod vg_slhdsa_shake_xmss_128s_shared;
-
-#[rustfmt::skip]
-#[path = "internal/vg_slhdsa_shake_xmsspk_128s_shared.rs"]
-pub(crate) mod vg_slhdsa_shake_xmsspk_128s_shared;
