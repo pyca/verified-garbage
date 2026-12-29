@@ -102,7 +102,7 @@ theorem lblock_ok {p : Params} (hL : L.Ok) (hn : L.n = p.n) {t : State} (hc : Ct
     fun t' ⟨a, b, c, d, e, f⟩ hm => k t' a b c d e f (MxEq.of_eq hm)
   have nc : ∀ {r : Reg}, r = .r10 ∨ r = .r9 ∨ r = .rdi ∨ r = .rsi ∨ r = .rdx → ∀ x ∈ calleeSaved, x ≠ r :=
     fun {r} hr x hx => by rcases hr with rfl | rfl | rfl | rfl | rfl <;> (intro e; subst e; revert hx; decide)
-  simp only [Impl.SlhDsa.X86_64.Shake.treeCall, Code.flat, List.cons_append, List.nil_append]
+  simp only [Impl.SlhDsa.X86_64.Shake.treeCall, Code.straight, List.cons_append, List.nil_append]
   refine wp_loadVar hc (by decide) fun t₁ u₁ => wp_loadVar (hc.regs u₁.rd u₁.wr u₁.mem fun r hr => u₁.other r
     (nc (.inl rfl) r hr)) (by decide) fun t₂ u₂ => ?_
   have hc₂ : Ctx L g m₀ t₂ := (hc.regs u₁.rd u₁.wr u₁.mem fun r hr => u₁.other r (nc (.inl rfl) r hr)).regs

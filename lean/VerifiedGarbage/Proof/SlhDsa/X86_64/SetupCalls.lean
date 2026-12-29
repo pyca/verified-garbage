@@ -11,7 +11,7 @@ import VerifiedGarbage.Proof.Framework.X86_64.ReduceClobbers
 The code of key generation, signing and verification that calls the
 functions that set up the lanes, the sponge and SHA2's block
 (`Shake.seedCall`, `treeCall`, `zeroCall`, `Sha2.midCall`) runs as with them
-in place: its calls can be inlined (`Code.InlineOk`), for `WP.of_flat`.
+in place: its calls can be inlined (`Code.InlineOk`), for `WP.of_straight`.
 -/
 
 @[expose] public section

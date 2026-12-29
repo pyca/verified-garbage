@@ -415,7 +415,7 @@ theorem Ctx0.of_frame {L : SL} {g : Reg → BitVec 64} {m₀ : Mem} {t t' : Stat
 /-! ## Calls of the setup code
 
 Their return address goes to the 8 bytes below the stack pointer
-(`WP.of_flat`), which hold nothing that `Ctx` says. -/
+(`WP.of_straight`), which hold nothing that `Ctx` says. -/
 
 section
 variable {L : SL}
@@ -445,11 +445,11 @@ theorem clear_sp (hL : L.Ok) {t : State} (hr : t.rd = L.rd) (hw : t.wr = L.FR ::
   · exact k hL.kSig
   · exact k hL.kScr
 
-/-- `WP.of_flat` in the frame. -/
+/-- `WP.of_straight` in the frame. -/
 theorem wp_flat (hL : L.Ok) {t : State} (hr : t.rd = L.rd) (hw : t.wr = L.FR :: [L.SIG, L.SCR])
-    (hs : t.gpr .rsp = L.SP) {c : Prog isa} (hf : c.isFlat = true) (hc : c.InlineOk = true) {Q' Q : State → Prop}
-    (h : WP isa (.block c.flat) t Q') (k : ∀ b hv u, Q' b → Q (b.patch (hole L.SP) hv u)) : WP isa c t Q :=
-  WP.mono (WP.of_flat hf hc (clear_sp hL hr hw hs) h) fun _ ⟨b, hv, u, e, _, hb⟩ => by rw [e, hs]; exact k b hv u hb
+    (hs : t.gpr .rsp = L.SP) {c : Prog isa} (hf : c.isStraight = true) (hc : c.InlineOk = true) {Q' Q : State → Prop}
+    (h : WP isa (.block c.straight) t Q') (k : ∀ b hv u, Q' b → Q (b.patch (hole L.SP) hv u)) : WP isa c t Q :=
+  WP.mono (WP.of_straight hf hc (clear_sp hL hr hw hs) h) fun _ ⟨b, hv, u, e, _, hb⟩ => by rw [e, hs]; exact k b hv u hb
 
 theorem patch_frame (L : SL) (b : State) (hv : Mem) (u : Nat → BitVec 64) :
     Frame [below L.SP 8] b.mem (b.patch (hole L.SP) hv u).mem := frame_overlay _ _ _

@@ -115,7 +115,7 @@ theorem b2_ok {p : Params} (hp : VPar p) (hL : L.Ok) (hn : L.n = p.n) {t : State
     (Setup.lanes_inl p (Setup.vparse_nosp p) (by simp [reduceClobbers, reduceDstOf])) ?_ fun b hv u h => h.patch hp hL hv u
   have hn32 := hL.n32
   have hTl := dTree_lt hp t.mem L.S
-  simp only [treeCall, Code.flat, List.append_assoc, List.cons_append, List.nil_append]
+  simp only [treeCall, Code.straight, List.append_assoc, List.cons_append, List.nil_append]
   refine WP.block_append (WP.mono (parse_ok hp hL hc) fun t₁ ⟨hc₁, v0, v1, f₁⟩ => ?_)
   refine wp_mov32i fun t₂ u₂ => wp_movm (a := L.var 0) (by rw [ea_vvar, u₂.other _ (by decide), hc₁.rbx])
     (by rw [u₂.rd, u₂.wr]; exact inVar hc₁ (by omega)) fun t₃ u₃ => ?_

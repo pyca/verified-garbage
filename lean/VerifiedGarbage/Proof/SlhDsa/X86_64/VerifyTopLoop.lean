@@ -221,7 +221,7 @@ theorem lb1_ok {p : Params} (hp : VPar p) (hL : L.Ok) (hn : L.n = p.n) {F : List
   refine wp_flat hL hc.rd hc.wr hc.rsp (Q' := LB1Post p L g m₀ F T Lf j t) rfl
     (Setup.lanes_inl p (by simp [reduceClobbers, reduceDstOf]) (by simp [reduceClobbers, reduceDstOf])) ?_
     fun b hv u h => h.patch hp hL hv u
-  simp only [treeCall, Code.flat, List.cons_append, List.nil_append]
+  simp only [treeCall, Code.straight, List.cons_append, List.nil_append]
   refine wp_movm (a := L.var 2) (by rw [ea_vvar, hc.rbx]) (inVar hc (by omega)) fun t₁ u₁ =>
     wp_movm (a := L.var 0) (by rw [ea_vvar, u₁.other _ (by decide), hc.rbx])
       (by rw [u₁.rd, u₁.wr]; exact inVar hc (by omega)) fun t₂ u₂ => ?_

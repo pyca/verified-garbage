@@ -402,14 +402,14 @@ theorem proFlat_ok {p : Params} (hfs : p.family = .shake) (hn : p.n ≤ 32) (h8 
     (hS : σ.gpr .rcx = S) (hX : σ.gpr .rdi = X) (hw : (⟨S, 2 ^ 16⟩ : Region) ∈ σ.wr)
     (hr : (⟨X, 3 * p.n⟩ : Region) ∈ σ.rd) (hXf : X.toNat + 3 * p.n ≤ 2 ^ 64)
     (hdis : Region.Disjoint ⟨X, 3 * p.n⟩ ⟨S, 2 ^ 16⟩) :
-    WP isa (.block (proCode p).flat) σ (KPro p σ S X) := by
+    WP isa (.block (proCode p).straight) σ (KPro p σ S X) := by
   have eK : Layout.oKeys = 3168 := rfl
   have eA : Layout.oA = 3296 := rfl
   have eP : Layout.oPkSeed = 3232 := rfl
   have eT : Layout.oSigTmp = 31648 := rfl
   have e2 : oKgSave = 34080 := rfl
   simp only [proCode, Impl.SlhDsa.X86_64.Shake.keyGenPro, Impl.SlhDsa.X86_64.Shake.seedCall,
-    Impl.SlhDsa.X86_64.Shake.treeCall, Code.flat, List.append_assoc, List.cons_append, List.nil_append]
+    Impl.SlhDsa.X86_64.Shake.treeCall, Code.straight, List.append_assoc, List.cons_append, List.nil_append]
   refine WP.block_append (WP.mono (save_ok (s := σ) (by rw [hS]; exact hw)) fun t₁ h₁ => ?_)
   have sv₁ : ∀ i < 5, t₁.mem.readW (at' S (oKgSave + 8 * i)) 64 = σ.gpr (savedRegs.getD i .rbx) := by
     rw [← hS]; exact h₁.saved
@@ -526,7 +526,7 @@ theorem pro_ok {p : Params} (hfs : p.family = .shake) (hn : p.n ≤ 32) (h8 : p.
     (hr : (⟨X, 3 * p.n⟩ : Region) ∈ σ.rd) (hXf : X.toNat + 3 * p.n ≤ 2 ^ 64)
     (hdis : Region.Disjoint ⟨X, 3 * p.n⟩ ⟨S, 2 ^ 16⟩) (hc : Clear (hole (σ.gpr .rsp)) σ) :
     WP isa (proCode p) σ (KPro p σ S X) :=
-  WP.mono (WP.of_flat rfl (Setup.keyGenPro_inl p) hc (proFlat_ok hfs hn h8 hd hS hX hw hr hXf hdis))
+  WP.mono (WP.of_straight rfl (Setup.keyGenPro_inl p) hc (proFlat_ok hfs hn h8 hd hS hX hw hr hXf hdis))
     fun _ ⟨_, hv, u, e, _, h⟩ => e ▸ h.patch hn (hc _ (List.mem_append_right _ hw)).symm hv u
 
 end VG.Proof.SlhDsa.X86_64.KeyGen

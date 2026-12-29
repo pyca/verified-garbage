@@ -132,7 +132,7 @@ theorem fblock_ok {p : Params} (hp : VPar p) (hL : L.Ok) (hn : L.n = p.n) {t : S
     exact ⟨a.patch hL hv u, (patch_read hL (by omega) hv u).trans b', (patch_read hL (by omega) hv u).trans c,
       d.patch hL hv u, e, f, h', (patch_bytes hL (by rw [show Layout.oDigest = 30304 from rfl]; omega) hv u).trans i,
       fun hs hl => (patch_sig hL hs hl hv u).trans (j hs hl)⟩
-  simp only [Impl.SlhDsa.X86_64.Shake.treeCall, Code.flat, List.append_assoc, List.cons_append, List.nil_append]
+  simp only [Impl.SlhDsa.X86_64.Shake.treeCall, Code.straight, List.append_assoc, List.cons_append, List.nil_append]
   refine WP.block_append (WP.mono (parse_ok hp hL hc) fun t₁ ⟨hc₁, h0, h1, hf₁⟩ => ?_)
   refine wp_mov32i fun t₂ u₂ => wp_loadVar (hc₁.regs u₂.rd u₂.wr u₂.mem fun r hr => u₂.other r (by
     intro e; subst e; revert hr; decide)) (by decide) fun t₃ u₃ => ?_

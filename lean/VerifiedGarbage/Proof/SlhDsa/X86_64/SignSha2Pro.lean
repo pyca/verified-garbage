@@ -40,12 +40,12 @@ theorem signPro_nm (p : Params) : (signPro p).allInstrs (fun i => !loadsMxcsr i)
   simp [Code.allInstrs_eq, instrs, signPro, Impl.SlhDsa.X86_64.Shake.seedCall, Impl.SlhDsa.X86_64.Sha2.midCall, midPrep,
     kgSave, seedLanes, copyWords, List.all_flatMap, List.all_map, loadsMxcsr]
 
-theorem signPro_eq (p : Params) : (signPro p).flat =
+theorem signPro_eq (p : Params) : (signPro p).straight =
     (([.store8 (stk (fHdr + 1)) .r8, .mov .rdi (.mem (stk fScr))] : List Instr) ++ kgSave .rdi ++
       ([.mov .rbx (.reg .rdi), .mov .rsi (.mem (stk fKey))] : List Instr) ++ ([] : List Instr) ++
       (List.range 4).flatMap (fun c => copyWords .rbx (Layout.oKeys + 32 * c) .rsi (p.n * c) (p.n / 8)) ++
       seedLanes p) ++ midPrep p := by
-  simp only [signPro, Impl.SlhDsa.X86_64.Shake.seedCall, Impl.SlhDsa.X86_64.Sha2.midCall, Code.flat, List.append_assoc,
+  simp only [signPro, Impl.SlhDsa.X86_64.Shake.seedCall, Impl.SlhDsa.X86_64.Sha2.midCall, Code.straight, List.append_assoc,
     List.nil_append, List.cons_append]
 
 variable {L : SL} {g : Reg → BitVec 64} {m₀ : Mem}

@@ -8,8 +8,8 @@ import VerifiedGarbage.Proof.Framework.Merge
 /-!
 # Straight-line code with calls, from the block it runs as (x86-64)
 
-`c.flat` is the block of instructions that code of blocks and calls of
-blocks runs, its calls inlined. `WP.of_flat`: what is proven of that block
+`c.straight` is the block of instructions that code of blocks and calls of
+blocks runs, its calls inlined. `WP.of_straight`: what is proven of that block
 holds of `c`, up to the 8 bytes below the stack pointer, where its calls
 leave a return address (`State.patch`). So a piece of a block can become a
 function's call without its proof being done again.
@@ -20,27 +20,27 @@ function's call without its proof being done again.
 namespace VG
 
 /-- The instructions that code of blocks and calls runs, in order. -/
-def Code.flat {I C : Type} : Code I C → List I
+def Code.straight {I C : Type} : Code I C → List I
   | .block l => l
-  | .seq a b => a.flat ++ b.flat
-  | .call _ b => b.flat
+  | .seq a b => a.straight ++ b.straight
+  | .call _ b => b.straight
   | _ => []
 
 /-- Whether code is of blocks and calls alone. -/
-def Code.isFlat {I C : Type} : Code I C → Bool
+def Code.isStraight {I C : Type} : Code I C → Bool
   | .block _ => true
-  | .seq a b => a.isFlat && b.isFlat
+  | .seq a b => a.isStraight && b.isStraight
   | .call _ (.block _) => true
   | _ => false
 
 namespace X86_64
 
-theorem _root_.VG.WP.inline_of_flat {c : Prog isa} (hc : c.isFlat = true) {s : State} {Q : State → Prop}
-    (h : WP isa (.block c.flat) s Q) : WP isa c.inline s Q := by
+theorem _root_.VG.WP.inline_of_straight {c : Prog isa} (hc : c.isStraight = true) {s : State} {Q : State → Prop}
+    (h : WP isa (.block c.straight) s Q) : WP isa c.inline s Q := by
   induction c generalizing s Q with
   | block l => exact h
   | seq a b iha ihb =>
-    simp only [Code.isFlat, Bool.and_eq_true] at hc
+    simp only [Code.isStraight, Bool.and_eq_true] at hc
     exact WP.seq (WP.mono (iha hc.1 (WP.block_append_iff.mp h)) fun _ h => ihb hc.2 h)
   | call _ b _ =>
     cases b with
@@ -48,12 +48,12 @@ theorem _root_.VG.WP.inline_of_flat {c : Prog isa} (hc : c.isFlat = true) {s : S
     | _ => cases hc
   | _ => cases hc
 
-/-- What `c.flat` leaves, `c` leaves but for the bytes `hole` of its calls'
+/-- What `c.straight` leaves, `c` leaves but for the bytes `hole` of its calls'
 return addresses. -/
-theorem WP.of_flat {c : Prog isa} (hf : c.isFlat = true) (hc : c.InlineOk = true) {s : State}
-    (hs : Clear (hole (s.gpr .rsp)) s) {Q : State → Prop} (h : WP isa (.block c.flat) s Q) :
+theorem WP.of_straight {c : Prog isa} (hf : c.isStraight = true) (hc : c.InlineOk = true) {s : State}
+    (hs : Clear (hole (s.gpr .rsp)) s) {Q : State → Prop} (h : WP isa (.block c.straight) s Q) :
     WP isa c s fun s' => ∃ b hv u, s' = b.patch (hole (s.gpr .rsp)) hv u ∧ b.gpr .rsp = s.gpr .rsp ∧ Q b :=
-  WP.of_inline hc hs (WP.inline_of_flat hf h)
+  WP.of_inline hc hs (WP.inline_of_straight hf h)
 
 /-- A patched memory differs in the patch alone. -/
 theorem frame_overlay (H : Region) (hv m : Mem) : Frame [H] m (overlay H hv m) := by

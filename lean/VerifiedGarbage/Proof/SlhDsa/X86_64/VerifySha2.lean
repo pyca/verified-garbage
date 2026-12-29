@@ -67,8 +67,8 @@ theorem free_top {L : VL} (hL : L.Ok) {o l : Nat} (h₁ : 34128 ≤ o) (h₂ : o
 
 /-! ## The prologue -/
 
-theorem verifyPro_eq (p : Params) : (verifyPro p).flat = proCodeT p [] ++ midPrep p := by
-  simp only [verifyPro, proCodeT, Impl.SlhDsa.X86_64.Shake.seedCall, midCall, Code.flat, List.append_assoc, List.nil_append, List.cons_append]
+theorem verifyPro_eq (p : Params) : (verifyPro p).straight = proCodeT p [] ++ midPrep p := by
+  simp only [verifyPro, proCodeT, Impl.SlhDsa.X86_64.Shake.seedCall, midCall, Code.straight, List.append_assoc, List.nil_append, List.cons_append]
 
 theorem verifyPro_nm (p : Params) :
     (verifyPro p).allInstrs (fun i => !loadsMxcsr i) = true := by
