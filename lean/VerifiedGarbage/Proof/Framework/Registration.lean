@@ -180,6 +180,41 @@ elab_rules : tactic
     setGoals [← g.replaceTargetDefEq (ty.replace fun e => if e == c then some c' else none)]
     evalTactic (← `(tactic| exact ⟨_, _, _, rfl⟩))
 
+/-- The proposition `e` with its head unfolded until it is one that `Decidable` has an instance for, if any. -/
+partial def toDecidable (e : Expr) : MetaM (Option (Expr × Expr)) := do
+  let e ← whnfCore e
+  if let some i ← synthInstance? (mkApp (mkConst ``Decidable) e) then return some (e, i)
+  match ← unfoldDefinition? e with
+  | some e' => toDecidable e'
+  | none => return none
+
+/-- The integer arguments that a tactic tries, to satisfy the precondition of the application of
+`Sig.contract` in `e`: none, or one of them set. A pointer's position is left out, as a list
+that sets it gives the state that `[]` gives. A list that fails costs the tactic as much as one
+that succeeds, so the first that satisfies the precondition, evaluated over zeroed memory, comes
+first. -/
+def satCands (e : Expr) : MetaM (List (List Nat)) := do
+  let some c := e.find? (·.isAppOf ``Sig.contract) | throwError "no application of `Sig.contract` in {e}"
+  -- `Sig.contract A sig pre post writeArgs stack leak`, implicit `M` first.
+  let ws ← mkAppM ``Sig.words #[c.getArg! 2, ← mkAppM ``Abi.ptrBits #[c.getArg! 1]]
+  let mut l ← whnfD ws
+  let mut isInt : Array Bool := #[]
+  while l.isAppOfArity ``List.cons 3 do
+    isInt := isInt.push ((← whnfD l.appFn!.appArg!).isAppOf ``ArgWord.int)
+    l ← whnfD l.appArg!
+  let ints := (List.range (min 8 isInt.size)).filter (isInt[·]!)
+  let cands := [] :: [16, 10, 18, 12, 1, 32, 14, 24, 64].flatMap fun v =>
+    ints.map fun p => List.replicate p 0 ++ [v]
+  let mem := toExpr (0#8)
+  for c' in cands do
+    let vals := isInt.toList.zipIdx.map fun (int, i) =>
+      BitVec.ofNat 64 (if int then c'.getD i 0 else 2 ^ 24 * (i + 1))
+    let p ← mkAppM ``Curry.apply #[ws, c.getArg! 3, toExpr vals]
+    let some (p, i) ← toDecidable (.app p (.lam `_ (mkConst ``Addr) mem .default)) | return cands
+    if (← ofExceptKernelException (Kernel.whnf (← getEnv) {} (mkApp2 (mkConst ``Decidable.decide) p i))).isConstOf ``Bool.true then
+      return c' :: cands.erase c'
+  return cands
+
 /-- The tables `cs` of the first application `Abi.withConsts A cs` in `e` that
 has neither loose bound variables nor metavariables. -/
 def findConsts? (e : Expr) : Option Expr :=

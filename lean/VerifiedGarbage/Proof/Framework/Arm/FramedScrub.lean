@@ -93,11 +93,6 @@ elab_rules : tactic
     let k' ← VG.RegistrationTactics.toSigContract k.headBeta
     setGoals [← g.replaceTargetDefEq (ty.replace fun e => if e == k then some k' else none)]
 
-/-- The candidates for `satVals`' integers: none, or one of them set. -/
-def satCands : List (List Nat) :=
-  [] :: (List.range 8).flatMap fun p =>
-    [16, 10, 18, 12, 1, 32, 14, 24, 64].map fun v => List.replicate p 0 ++ [v]
-
 elab_rules : tactic
   | `(tactic| arm_frame_sat $[[$ns,*]]? $[tables $ht]? $[using $hp]?) => do
     evalTactic (← `(tactic| arm_sat_unfold))
@@ -114,7 +109,7 @@ elab_rules : tactic
             (by decide +kernel) (by $ht:tactic)))
     if let some ns := ns then return ← run (← `(term| [$ns,*]))
     let mut errs : Array MessageData := #[]
-    for c in satCands do
+    for c in ← VG.RegistrationTactics.satCands (← getMainTarget) do
       let st ← saveState
       try
         Term.withoutErrToSorry
