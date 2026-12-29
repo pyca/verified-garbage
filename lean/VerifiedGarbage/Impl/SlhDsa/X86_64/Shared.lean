@@ -115,9 +115,9 @@ def fnsShared (p : Spec.SlhDsa.Params) (t4name : String) (t4 : Prog isa) (wotsNa
   t4 := t4
   wotsName := wotsName
   wots := wots
-  levelsName := s!"vg_slhdsa_shake_levels_n{p.n}"
-  xmssName := s!"vg_slhdsa_shake_xmss_{set}"
-  forsName := s!"vg_slhdsa_shake_fors_{set}"
+  levelsName := s!"vg_slhdsa_levels_n{p.n}"
+  xmssName := s!"vg_slhdsa_xmss_{set}"
+  forsName := s!"vg_slhdsa_fors_{set}"
 
 /-- `vg_slhdsa_shake_{set}_keygen{sfx}`, as emitted: its cleanup over a call,
 with the addresses of `thash4` and `wotsLeaves4` at the top of a frame of 128
@@ -175,7 +175,7 @@ def signDeterministic (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Shake.Fns) (s
 call, with its two stack arguments and `thash4`'s address in a frame of 24
 bytes, of `vg_slhdsa_shake_{set}_verify_shared`. -/
 def verify.body (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Shake.Fns) (set : String) : Prog isa :=
-  scrubAll v 32 144 (ForwardCall.X86_64.forwardSG 24 16 2 [f.t4name] s!"vg_slhdsa_shake_{set}_verify_shared"
+  scrubAll v 32 152 (ForwardCall.X86_64.forwardSG 24 16 2 [f.t4name] s!"vg_slhdsa_shake_{set}_verify_shared"
     (slotC f.t4name 24 0 (Verify.verify p f (Verify.VFns.ofVariant p f set ""))))
 
 /-- `verify.body` in a frame record of Go's shape (`goFramed`), above which its stack

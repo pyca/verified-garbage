@@ -141,7 +141,7 @@ vg_slhdsa_sha2_128s_keygen_shared:
 	mov esi, -1
 	mov rdx, rbx
 	add rdx, 31648
-	call {vg_slhdsa_sha2_xmss_128s_s128}
+	call {vg_slhdsa_xmss_128s_s128}
 	mov rax, QWORD PTR [rbx+30496]
 	mov QWORD PTR [rbx+3264], rax
 	mov rax, QWORD PTR [rbx+30504]

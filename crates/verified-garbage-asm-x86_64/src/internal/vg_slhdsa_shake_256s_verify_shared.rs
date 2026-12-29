@@ -36,11 +36,11 @@ call {vg_keccak_pad_scratch}
 .base64 "SInfSIHHYHcAAL6IAAAAugAAAABIidlIgcFgdgAAQbgvAAAASYnZSYHBKHgAAA=="
 call {vg_keccak_squeeze_scratch}
 .base64 "SIuDh3YAAEgPyEjB6AhIweAISMHoCEiJg1CFAABIi4OOdgAASA/ISMHoOEgl/wAAAEiJg1iFAABBugAAAABMi4tQhQAATInISA/ISYnDRInQD8iJgwANAAC4AAAAAImDBA0AAEyJmwgNAABEidAPyImDAA8AALgAAAAAiYMEDwAATImbCA8AAESJ0A/IiYOADQAAuAAAAACJg4QNAABMiZuIDQAARInQD8iJg6AXAAC4AAAAAImDpBcAAEyJm6gXAABEidAPyImDAA4AALgAAAAAiYMEDgAATImbCA4AAESJ0A/IiYNAIAAAuAAAAACJg0QgAABMiZtIIAAARInQD8iJg4AOAAC4AAAAAImDhA4AAEyJm4gOAABEidAPyImD4CgAALgAAAAAiYPkKAAATImb6CgAAEiJ30iLdCQQSIPGIEiLk1iFAAA="
-call {vg_slhdsa_shake_forspk_256s_s104}
+call {vg_slhdsa_forspk_256s_s104}
 .base64 "uAAAAABIiYNghQAASItEJBBIBWApAABIiYNohQAA"
 24:
 .base64 "TIuTYIUAAEyLi1CFAABMichID8hJicNEidAPyImDAA0AALgAAAAAiYMEDQAATImbCA0AAESJ0A/IiYMADwAAuAAAAACJgwQPAABMiZsIDwAARInQD8iJg4ANAAC4AAAAAImDhA0AAEyJm4gNAABEidAPyImDoBcAALgAAAAAiYOkFwAATImbqBcAAESJ0A/IiYMADgAAuAAAAACJgwQOAABMiZsIDgAARInQD8iJg0AgAAC4AAAAAImDRCAAAEyJm0ggAABEidAPyImDgA4AALgAAAAAiYOEDgAATImbiA4AAESJ0A/IiYPgKAAAuAAAAACJg+QoAABMiZvoKAAASInfSIuzWIUAAEiLk2iFAAA="
-call {vg_slhdsa_shake_xmsspk_256s_s104}
+call {vg_slhdsa_xmsspk_256s_s104}
 .base64 "SIuDaIUAAEgFYAkAAEiJg2iFAABIi4NQhQAASInBSIHh/wAAAEiJi1iFAABIwegISImDUIUAAEiLg2CFAABIg8ABSImDYIUAAEiD+Ag="
 jne 24b
 .base64 "uAAAAABIi4sgdwAASDOLwAwAAEgJyEiLiyh3AABIM4vIDAAASAnISIuLMHcAAEgzi9AMAABICchIi4s4dwAASDOL2AwAAEgJyEiFwA=="
@@ -58,7 +58,7 @@ jmp 26f
         vg_keccak_absorb_scratch = sym crate::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
         vg_keccak_pad_scratch = sym crate::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
         vg_keccak_squeeze_scratch = sym crate::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
-        vg_slhdsa_shake_forspk_256s_s104 = sym crate::slhdsa_shake_256s::vg_slhdsa_shake_forspk_256s_s104::vg_slhdsa_shake_forspk_256s_s104,
-        vg_slhdsa_shake_xmsspk_256s_s104 = sym crate::slhdsa_shake_256s::vg_slhdsa_shake_xmsspk_256s_s104::vg_slhdsa_shake_xmsspk_256s_s104,
+        vg_slhdsa_forspk_256s_s104 = sym crate::slhdsa_shake_256s::vg_slhdsa_forspk_256s_s104::vg_slhdsa_forspk_256s_s104,
+        vg_slhdsa_xmsspk_256s_s104 = sym crate::slhdsa_shake_256s::vg_slhdsa_xmsspk_256s_s104::vg_slhdsa_xmsspk_256s_s104,
     )
 }

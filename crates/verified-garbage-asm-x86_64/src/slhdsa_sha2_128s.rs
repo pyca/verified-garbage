@@ -423,7 +423,7 @@ pub(crate) unsafe extern "sysv64" fn vg_slhdsa_sha2_128s_keygen_shani(seeds: *co
         r#".base64 "VUiJ5UiD7Aj2BCQASIHsiAAAAPYEJAA="
 lea rax, [rip + {vg_slhdsa_sha2_thash4_n16_shani}]
 .base64 "SIlEJHA="
-lea rax, [rip + {vg_slhdsa_sha2_wots4_n16_s136}]
+lea rax, [rip + {vg_slhdsa_wots4_n16_s136}]
 .base64 "SIlEJHg="
 lea rax, [rip + {vg_sha256_compress_shani}]
 .base64 "SImEJIAAAAA="
@@ -435,7 +435,7 @@ call {vg_clear_vector_sse}
         vg_slhdsa_sha2_128s_keygen_shared = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_keygen_shared::vg_slhdsa_sha2_128s_keygen_shared,
         vg_clear_vector_sse = sym super::mldsa44::vg_clear_vector_sse::vg_clear_vector_sse,
         vg_slhdsa_sha2_thash4_n16_shani = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16_shani::vg_slhdsa_sha2_thash4_n16_shani,
-        vg_slhdsa_sha2_wots4_n16_s136 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_wots4_n16_s136::vg_slhdsa_sha2_wots4_n16_s136,
+        vg_slhdsa_wots4_n16_s136 = sym super::slhdsa_sha2_128s::vg_slhdsa_wots4_n16_s136::vg_slhdsa_wots4_n16_s136,
         vg_sha256_compress_shani = sym super::sha256::vg_sha256_compress_shani::vg_sha256_compress_shani,
     )
 }
@@ -469,7 +469,7 @@ pub(crate) unsafe extern "sysv64" fn vg_slhdsa_sha2_128s_sign_shani(sk: *const [
         r#".base64 "VUiJ5UiD7Aj2BCQASIPsOPYEJABIi0QkUEiJBCRIi0QkWEiJRCQI"
 lea rax, [rip + {vg_slhdsa_sha2_thash4_n16_shani}]
 .base64 "SIlEJBA="
-lea rax, [rip + {vg_slhdsa_sha2_wots4_n16_s136}]
+lea rax, [rip + {vg_slhdsa_wots4_n16_s136}]
 .base64 "SIlEJBg="
 lea rax, [rip + {vg_sha256_compress_shani}]
 .base64 "SIlEJCA="
@@ -485,7 +485,7 @@ call {vg_clear_vector_sse}
         vg_slhdsa_sha2_128s_sign_shared = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_sign_shared::vg_slhdsa_sha2_128s_sign_shared,
         vg_clear_vector_sse = sym super::mldsa44::vg_clear_vector_sse::vg_clear_vector_sse,
         vg_slhdsa_sha2_thash4_n16_shani = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16_shani::vg_slhdsa_sha2_thash4_n16_shani,
-        vg_slhdsa_sha2_wots4_n16_s136 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_wots4_n16_s136::vg_slhdsa_sha2_wots4_n16_s136,
+        vg_slhdsa_wots4_n16_s136 = sym super::slhdsa_sha2_128s::vg_slhdsa_wots4_n16_s136::vg_slhdsa_wots4_n16_s136,
         vg_sha256_compress_shani = sym super::sha256::vg_sha256_compress_shani::vg_sha256_compress_shani,
         vg_sha256_update_scratch_shani = sym super::sha256::vg_sha256_update_scratch_shani::vg_sha256_update_scratch_shani,
         vg_sha256_finalize_scratch_shani = sym super::sha256::vg_sha256_finalize_scratch_shani::vg_sha256_finalize_scratch_shani,
@@ -521,7 +521,7 @@ lea rax, [rip + {vg_slhdsa_sha2_128s_sign_body_s48}]
 .base64 "SIlEJAg="
 lea rax, [rip + {vg_slhdsa_sha2_thash4_n16_shani}]
 .base64 "SIlEJBA="
-lea rax, [rip + {vg_slhdsa_sha2_wots4_n16_s136}]
+lea rax, [rip + {vg_slhdsa_wots4_n16_s136}]
 .base64 "SIlEJBg="
 lea rax, [rip + {vg_sha256_compress_shani}]
 .base64 "SIlEJCA="
@@ -538,7 +538,7 @@ call {vg_clear_vector_sse}
         vg_clear_vector_sse = sym super::mldsa44::vg_clear_vector_sse::vg_clear_vector_sse,
         vg_slhdsa_sha2_128s_sign_body_s48 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_sign_body_s48::vg_slhdsa_sha2_128s_sign_body_s48,
         vg_slhdsa_sha2_thash4_n16_shani = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16_shani::vg_slhdsa_sha2_thash4_n16_shani,
-        vg_slhdsa_sha2_wots4_n16_s136 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_wots4_n16_s136::vg_slhdsa_sha2_wots4_n16_s136,
+        vg_slhdsa_wots4_n16_s136 = sym super::slhdsa_sha2_128s::vg_slhdsa_wots4_n16_s136::vg_slhdsa_wots4_n16_s136,
         vg_sha256_compress_shani = sym super::sha256::vg_sha256_compress_shani::vg_sha256_compress_shani,
         vg_sha256_update_scratch_shani = sym super::sha256::vg_sha256_update_scratch_shani::vg_sha256_update_scratch_shani,
         vg_sha256_finalize_scratch_shani = sym super::sha256::vg_sha256_finalize_scratch_shani::vg_sha256_finalize_scratch_shani,
@@ -573,7 +573,7 @@ lea rax, [rip + {vg_slhdsa_sha2_thash4_n16_shani}]
 .base64 "SIlEJBA="
 lea rax, [rip + {vg_slhdsa_sha2_thash1_n16_shani}]
 .base64 "SIlEJBg="
-lea rax, [rip + {vg_slhdsa_sha2_chains_n16_s112}]
+lea rax, [rip + {vg_slhdsa_chains_n16_s112}]
 .base64 "SIlEJCA="
 lea rax, [rip + {vg_sha256_compress_shani}]
 .base64 "SIlEJCg="
@@ -587,7 +587,7 @@ call {vg_slhdsa_sha2_128s_verify_shared}
         vg_slhdsa_sha2_128s_verify_shared = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_verify_shared::vg_slhdsa_sha2_128s_verify_shared,
         vg_slhdsa_sha2_thash4_n16_shani = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16_shani::vg_slhdsa_sha2_thash4_n16_shani,
         vg_slhdsa_sha2_thash1_n16_shani = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash1_n16_shani::vg_slhdsa_sha2_thash1_n16_shani,
-        vg_slhdsa_sha2_chains_n16_s112 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_chains_n16_s112::vg_slhdsa_sha2_chains_n16_s112,
+        vg_slhdsa_chains_n16_s112 = sym super::slhdsa_sha2_128s::vg_slhdsa_chains_n16_s112::vg_slhdsa_chains_n16_s112,
         vg_sha256_compress_shani = sym super::sha256::vg_sha256_compress_shani::vg_sha256_compress_shani,
         vg_sha256_update_scratch_shani = sym super::sha256::vg_sha256_update_scratch_shani::vg_sha256_update_scratch_shani,
         vg_sha256_finalize_scratch_shani = sym super::sha256::vg_sha256_finalize_scratch_shani::vg_sha256_finalize_scratch_shani,
@@ -813,7 +813,7 @@ pub(crate) unsafe extern "sysv64" fn vg_slhdsa_sha2_128s_keygen(seeds: *const [u
         r#".base64 "VUiJ5UiD7Aj2BCQASIHsiAAAAPYEJAA="
 lea rax, [rip + {vg_slhdsa_sha2_thash4_n16}]
 .base64 "SIlEJHA="
-lea rax, [rip + {vg_slhdsa_sha2_wots4_n16_s136}]
+lea rax, [rip + {vg_slhdsa_wots4_n16_s136}]
 .base64 "SIlEJHg="
 lea rax, [rip + {vg_sha256_compress}]
 .base64 "SImEJIAAAAA="
@@ -825,7 +825,7 @@ call {vg_clear_vector_sse}
         vg_slhdsa_sha2_128s_keygen_shared = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_keygen_shared::vg_slhdsa_sha2_128s_keygen_shared,
         vg_clear_vector_sse = sym super::mldsa44::vg_clear_vector_sse::vg_clear_vector_sse,
         vg_slhdsa_sha2_thash4_n16 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16::vg_slhdsa_sha2_thash4_n16,
-        vg_slhdsa_sha2_wots4_n16_s136 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_wots4_n16_s136::vg_slhdsa_sha2_wots4_n16_s136,
+        vg_slhdsa_wots4_n16_s136 = sym super::slhdsa_sha2_128s::vg_slhdsa_wots4_n16_s136::vg_slhdsa_wots4_n16_s136,
         vg_sha256_compress = sym super::sha256::vg_sha256_compress::vg_sha256_compress,
     )
 }
@@ -855,7 +855,7 @@ pub(crate) unsafe extern "sysv64" fn vg_slhdsa_sha2_128s_sign(sk: *const [u8; 64
         r#".base64 "VUiJ5UiD7Aj2BCQASIPsOPYEJABIi0QkUEiJBCRIi0QkWEiJRCQI"
 lea rax, [rip + {vg_slhdsa_sha2_thash4_n16}]
 .base64 "SIlEJBA="
-lea rax, [rip + {vg_slhdsa_sha2_wots4_n16_s136}]
+lea rax, [rip + {vg_slhdsa_wots4_n16_s136}]
 .base64 "SIlEJBg="
 lea rax, [rip + {vg_sha256_compress}]
 .base64 "SIlEJCA="
@@ -871,7 +871,7 @@ call {vg_clear_vector_sse}
         vg_slhdsa_sha2_128s_sign_shared = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_sign_shared::vg_slhdsa_sha2_128s_sign_shared,
         vg_clear_vector_sse = sym super::mldsa44::vg_clear_vector_sse::vg_clear_vector_sse,
         vg_slhdsa_sha2_thash4_n16 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16::vg_slhdsa_sha2_thash4_n16,
-        vg_slhdsa_sha2_wots4_n16_s136 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_wots4_n16_s136::vg_slhdsa_sha2_wots4_n16_s136,
+        vg_slhdsa_wots4_n16_s136 = sym super::slhdsa_sha2_128s::vg_slhdsa_wots4_n16_s136::vg_slhdsa_wots4_n16_s136,
         vg_sha256_compress = sym super::sha256::vg_sha256_compress::vg_sha256_compress,
         vg_sha256_update_scratch = sym super::sha256::vg_sha256_update_scratch::vg_sha256_update_scratch,
         vg_sha256_finalize_scratch = sym super::sha256::vg_sha256_finalize_scratch::vg_sha256_finalize_scratch,
@@ -903,7 +903,7 @@ lea rax, [rip + {vg_slhdsa_sha2_128s_sign_body_s48}]
 .base64 "SIlEJAg="
 lea rax, [rip + {vg_slhdsa_sha2_thash4_n16}]
 .base64 "SIlEJBA="
-lea rax, [rip + {vg_slhdsa_sha2_wots4_n16_s136}]
+lea rax, [rip + {vg_slhdsa_wots4_n16_s136}]
 .base64 "SIlEJBg="
 lea rax, [rip + {vg_sha256_compress}]
 .base64 "SIlEJCA="
@@ -920,7 +920,7 @@ call {vg_clear_vector_sse}
         vg_clear_vector_sse = sym super::mldsa44::vg_clear_vector_sse::vg_clear_vector_sse,
         vg_slhdsa_sha2_128s_sign_body_s48 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_sign_body_s48::vg_slhdsa_sha2_128s_sign_body_s48,
         vg_slhdsa_sha2_thash4_n16 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16::vg_slhdsa_sha2_thash4_n16,
-        vg_slhdsa_sha2_wots4_n16_s136 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_wots4_n16_s136::vg_slhdsa_sha2_wots4_n16_s136,
+        vg_slhdsa_wots4_n16_s136 = sym super::slhdsa_sha2_128s::vg_slhdsa_wots4_n16_s136::vg_slhdsa_wots4_n16_s136,
         vg_sha256_compress = sym super::sha256::vg_sha256_compress::vg_sha256_compress,
         vg_sha256_update_scratch = sym super::sha256::vg_sha256_update_scratch::vg_sha256_update_scratch,
         vg_sha256_finalize_scratch = sym super::sha256::vg_sha256_finalize_scratch::vg_sha256_finalize_scratch,
@@ -951,7 +951,7 @@ lea rax, [rip + {vg_slhdsa_sha2_thash4_n16}]
 .base64 "SIlEJBA="
 lea rax, [rip + {vg_slhdsa_sha2_thash1_n16}]
 .base64 "SIlEJBg="
-lea rax, [rip + {vg_slhdsa_sha2_chains_n16_s112}]
+lea rax, [rip + {vg_slhdsa_chains_n16_s112}]
 .base64 "SIlEJCA="
 lea rax, [rip + {vg_sha256_compress}]
 .base64 "SIlEJCg="
@@ -965,7 +965,7 @@ call {vg_slhdsa_sha2_128s_verify_shared}
         vg_slhdsa_sha2_128s_verify_shared = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_verify_shared::vg_slhdsa_sha2_128s_verify_shared,
         vg_slhdsa_sha2_thash4_n16 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16::vg_slhdsa_sha2_thash4_n16,
         vg_slhdsa_sha2_thash1_n16 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash1_n16::vg_slhdsa_sha2_thash1_n16,
-        vg_slhdsa_sha2_chains_n16_s112 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_chains_n16_s112::vg_slhdsa_sha2_chains_n16_s112,
+        vg_slhdsa_chains_n16_s112 = sym super::slhdsa_sha2_128s::vg_slhdsa_chains_n16_s112::vg_slhdsa_chains_n16_s112,
         vg_sha256_compress = sym super::sha256::vg_sha256_compress::vg_sha256_compress,
         vg_sha256_update_scratch = sym super::sha256::vg_sha256_update_scratch::vg_sha256_update_scratch,
         vg_sha256_finalize_scratch = sym super::sha256::vg_sha256_finalize_scratch::vg_sha256_finalize_scratch,
@@ -991,6 +991,22 @@ pub(crate) unsafe extern "sysv64" fn vg_slhdsa_sha2_128s_public_key(sk: *const [
 .p2align 6"#,
     )
 }
+
+#[rustfmt::skip]
+#[path = "internal/vg_slhdsa_chains_n16_s112.rs"]
+pub(crate) mod vg_slhdsa_chains_n16_s112;
+
+#[rustfmt::skip]
+#[path = "internal/vg_slhdsa_fors_128s_s128.rs"]
+pub(crate) mod vg_slhdsa_fors_128s_s128;
+
+#[rustfmt::skip]
+#[path = "internal/vg_slhdsa_forspk_128s_s104.rs"]
+pub(crate) mod vg_slhdsa_forspk_128s_s104;
+
+#[rustfmt::skip]
+#[path = "internal/vg_slhdsa_levels_n16_s136.rs"]
+pub(crate) mod vg_slhdsa_levels_n16_s136;
 
 #[rustfmt::skip]
 #[path = "internal/vg_slhdsa_sha2_128s_keygen_shared.rs"]
@@ -1021,28 +1037,12 @@ pub(crate) mod vg_slhdsa_sha2_chains_n16_avx2_s112;
 pub(crate) mod vg_slhdsa_sha2_chains_n16_avx512_s112;
 
 #[rustfmt::skip]
-#[path = "internal/vg_slhdsa_sha2_chains_n16_s112.rs"]
-pub(crate) mod vg_slhdsa_sha2_chains_n16_s112;
-
-#[rustfmt::skip]
-#[path = "internal/vg_slhdsa_sha2_fors_128s_s128.rs"]
-pub(crate) mod vg_slhdsa_sha2_fors_128s_s128;
-
-#[rustfmt::skip]
-#[path = "internal/vg_slhdsa_sha2_forspk_128s_s104.rs"]
-pub(crate) mod vg_slhdsa_sha2_forspk_128s_s104;
-
-#[rustfmt::skip]
 #[path = "internal/vg_slhdsa_sha2_hash_n16_avx2.rs"]
 pub(crate) mod vg_slhdsa_sha2_hash_n16_avx2;
 
 #[rustfmt::skip]
 #[path = "internal/vg_slhdsa_sha2_hash_n16_avx512.rs"]
 pub(crate) mod vg_slhdsa_sha2_hash_n16_avx512;
-
-#[rustfmt::skip]
-#[path = "internal/vg_slhdsa_sha2_levels_n16_s136.rs"]
-pub(crate) mod vg_slhdsa_sha2_levels_n16_s136;
 
 #[rustfmt::skip]
 #[path = "internal/vg_slhdsa_sha2_thash1_n16.rs"]
@@ -1077,13 +1077,13 @@ pub(crate) mod vg_slhdsa_sha2_wots4_n16_avx2_s136;
 pub(crate) mod vg_slhdsa_sha2_wots4_n16_avx512_s136;
 
 #[rustfmt::skip]
-#[path = "internal/vg_slhdsa_sha2_wots4_n16_s136.rs"]
-pub(crate) mod vg_slhdsa_sha2_wots4_n16_s136;
-
-#[rustfmt::skip]
-#[path = "internal/vg_slhdsa_sha2_xmss_128s_s128.rs"]
-pub(crate) mod vg_slhdsa_sha2_xmss_128s_s128;
-
-#[rustfmt::skip]
 #[path = "internal/vg_slhdsa_sha2_xmsspk_128s_s104.rs"]
 pub(crate) mod vg_slhdsa_sha2_xmsspk_128s_s104;
+
+#[rustfmt::skip]
+#[path = "internal/vg_slhdsa_wots4_n16_s136.rs"]
+pub(crate) mod vg_slhdsa_wots4_n16_s136;
+
+#[rustfmt::skip]
+#[path = "internal/vg_slhdsa_xmss_128s_s128.rs"]
+pub(crate) mod vg_slhdsa_xmss_128s_s128;

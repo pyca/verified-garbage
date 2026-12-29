@@ -43,16 +43,18 @@ variable (p : Params) (f : Fns)
 `t4` whose name ends with `t4sfx`, the code `wots` that computes four leaves
 with the `thash4` of a name, whose name ends with `wsfx`, and the compression
 function `cCode` named `cName`: `vg_slhdsa_sha2_thash4_n16{t4sfx}`,
-`vg_slhdsa_sha2_wots4_n16{wsfx}`, `vg_slhdsa_sha2_levels_n16{sfx}`, … as `Shake.Fns.ofVariant` names them for SHAKE. -/
+`vg_slhdsa_sha2_wots4_n16{wsfx}`, and, as `Shake.Fns.ofVariant` names them for
+SHAKE, whose code they share, `vg_slhdsa_levels_n16{sfx}`, … and, with `wsfx`
+`""`, `vg_slhdsa_wots4_n16`. -/
 def Fns.ofVariant (sfx t4sfx wsfx : String) (t4 : Prog isa) (wots : String → Prog isa) (set : String) (cName : String) (cCode : Prog isa)
     (hs : Impl.Pbkdf2.Md.X86_64.Stream) : Fns where
   t4name := s!"vg_slhdsa_sha2_thash4_n{p.n}{t4sfx}"
   t4 := t4
-  wotsName := s!"vg_slhdsa_sha2_wots4_n{p.n}{wsfx}"
+  wotsName := if wsfx = "" then s!"vg_slhdsa_wots4_n{p.n}" else s!"vg_slhdsa_sha2_wots4_n{p.n}{wsfx}"
   wots := wots s!"vg_slhdsa_sha2_thash4_n{p.n}{t4sfx}"
-  levelsName := s!"vg_slhdsa_sha2_levels_n{p.n}{sfx}"
-  xmssName := s!"vg_slhdsa_sha2_xmss_{set}{sfx}"
-  forsName := s!"vg_slhdsa_sha2_fors_{set}{sfx}"
+  levelsName := s!"vg_slhdsa_levels_n{p.n}{sfx}"
+  xmssName := s!"vg_slhdsa_xmss_{set}{sfx}"
+  forsName := s!"vg_slhdsa_fors_{set}{sfx}"
   cName := cName
   cCode := cCode
   hs := hs
@@ -227,17 +229,22 @@ one that computes the chains of a WOTS⁺ signature. -/
 structure VFns extends Verify.VFns where
   chainsName : String
 
+/-- The name of the function of the chains whose name ends with `chsfx`: with
+`""`, SHAKE's (`Verify.VFns.ofVariant`), whose code it shares. -/
+def chainsNameOf (chsfx : String) : String :=
+  if chsfx = "" then s!"vg_slhdsa_chains_n{p.n}" else s!"vg_slhdsa_sha2_chains_n{p.n}{chsfx}"
+
 /-- Those for the parameter set `p`, named `set`, and the variant whose suffix
 is `sfx`: `thash1`, whose name ends with `t1sfx`, and the function of the
 chains, the code `chains` makes over the `thash4` of a name, whose name ends
 with `chsfx`. -/
 def vfnsOf (set sfx t1sfx chsfx : String) (t1 : Prog isa) (chains : String → Prog isa) : VFns where
-  forsPkName := s!"vg_slhdsa_sha2_forspk_{set}{sfx}"
+  forsPkName := s!"vg_slhdsa_forspk_{set}{sfx}"
   xmssPkName := s!"vg_slhdsa_sha2_xmsspk_{set}{sfx}"
   t1name := s!"vg_slhdsa_sha2_thash1_n{p.n}{t1sfx}"
   t1 := t1
-  chains := .call s!"vg_slhdsa_sha2_chains_n{p.n}{chsfx}" (chains f.t4name)
-  chainsName := s!"vg_slhdsa_sha2_chains_n{p.n}{chsfx}"
+  chains := .call (chainsNameOf p chsfx) (chains f.t4name)
+  chainsName := chainsNameOf p chsfx
 
 /-- The chains of a signature, four at a time, over the `thash4` named
 `t4name`, whose code is `t4`. -/

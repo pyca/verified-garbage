@@ -57,18 +57,20 @@ variable (p : Params) (f : Fns)
 
 /-- The functions of the parameter set `p`, named `set` (`"128s"`, …),
 over the `thash4` `t4` whose names end with `sfx` (`""` for the baseline,
-`"_avx2"`, …): `vg_slhdsa_shake_thash4_n16{sfx}`, `…_wots4_n16{sfx}` and
-`…_levels_n16{sfx}` for `n = 16`, which every parameter set of that `n`
-shares, and `vg_slhdsa_shake_xmss_{set}{sfx}` and
-`vg_slhdsa_shake_fors_{set}{sfx}`. -/
+`"_avx2"`, …): `vg_slhdsa_shake_thash4_n16{sfx}`, `vg_slhdsa_wots4_n16{sfx}` and
+`vg_slhdsa_levels_n16{sfx}` for `n = 16`, which every parameter set of that `n`
+shares, and `vg_slhdsa_xmss_{set}{sfx}` and
+`vg_slhdsa_fors_{set}{sfx}`. All but `thash4`'s are the names of SHA2's functions
+too (`Sha2.Fns.ofVariant`): once they call `thash4` through a slot
+(`Shared.lean`), nothing in their code depends on the hash family. -/
 def Fns.ofVariant (sfx : String) (t4 : Prog isa) (set : String) : Fns where
   t4name := s!"vg_slhdsa_shake_thash4_n{p.n}{sfx}"
   t4 := t4
-  wotsName := s!"vg_slhdsa_shake_wots4_n{p.n}{sfx}"
+  wotsName := s!"vg_slhdsa_wots4_n{p.n}{sfx}"
   wots := Wots.wotsLeaves4 ⟨p.n, p.len⟩ s!"vg_slhdsa_shake_thash4_n{p.n}{sfx}" t4
-  levelsName := s!"vg_slhdsa_shake_levels_n{p.n}{sfx}"
-  xmssName := s!"vg_slhdsa_shake_xmss_{set}{sfx}"
-  forsName := s!"vg_slhdsa_shake_fors_{set}{sfx}"
+  levelsName := s!"vg_slhdsa_levels_n{p.n}{sfx}"
+  xmssName := s!"vg_slhdsa_xmss_{set}{sfx}"
+  forsName := s!"vg_slhdsa_fors_{set}{sfx}"
 
 /-- The layout for `p`. -/
 def layout : Layout := ⟨p.n, p.len⟩

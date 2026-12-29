@@ -479,7 +479,7 @@ vg_slhdsa_sha2_128s_keygen_shani:
 	test byte ptr [rsp], 0
 	lea rax, {vg_slhdsa_sha2_thash4_n16_shani}
 	mov QWORD PTR [rsp+112], rax
-	lea rax, {vg_slhdsa_sha2_wots4_n16_s136}
+	lea rax, {vg_slhdsa_wots4_n16_s136}
 	mov QWORD PTR [rsp+120], rax
 	lea rax, {vg_sha256_compress_shani}
 	mov QWORD PTR [rsp+128], rax
@@ -532,7 +532,7 @@ vg_slhdsa_sha2_128s_sign_shani:
 	mov QWORD PTR [rsp+8], rax
 	lea rax, {vg_slhdsa_sha2_thash4_n16_shani}
 	mov QWORD PTR [rsp+16], rax
-	lea rax, {vg_slhdsa_sha2_wots4_n16_s136}
+	lea rax, {vg_slhdsa_wots4_n16_s136}
 	mov QWORD PTR [rsp+24], rax
 	lea rax, {vg_sha256_compress_shani}
 	mov QWORD PTR [rsp+32], rax
@@ -590,7 +590,7 @@ vg_slhdsa_sha2_128s_sign_deterministic_shani:
 	mov QWORD PTR [rsp+8], rax
 	lea rax, {vg_slhdsa_sha2_thash4_n16_shani}
 	mov QWORD PTR [rsp+16], rax
-	lea rax, {vg_slhdsa_sha2_wots4_n16_s136}
+	lea rax, {vg_slhdsa_wots4_n16_s136}
 	mov QWORD PTR [rsp+24], rax
 	lea rax, {vg_sha256_compress_shani}
 	mov QWORD PTR [rsp+32], rax
@@ -650,7 +650,7 @@ vg_slhdsa_sha2_128s_verify_shani:
 	mov QWORD PTR [rsp+16], rax
 	lea rax, {vg_slhdsa_sha2_thash1_n16_shani}
 	mov QWORD PTR [rsp+24], rax
-	lea rax, {vg_slhdsa_sha2_chains_n16_s112}
+	lea rax, {vg_slhdsa_chains_n16_s112}
 	mov QWORD PTR [rsp+32], rax
 	lea rax, {vg_sha256_compress_shani}
 	mov QWORD PTR [rsp+40], rax
@@ -935,7 +935,7 @@ vg_slhdsa_sha2_128s_keygen:
 	test byte ptr [rsp], 0
 	lea rax, {vg_slhdsa_sha2_thash4_n16}
 	mov QWORD PTR [rsp+112], rax
-	lea rax, {vg_slhdsa_sha2_wots4_n16_s136}
+	lea rax, {vg_slhdsa_wots4_n16_s136}
 	mov QWORD PTR [rsp+120], rax
 	lea rax, {vg_sha256_compress}
 	mov QWORD PTR [rsp+128], rax
@@ -988,7 +988,7 @@ vg_slhdsa_sha2_128s_sign:
 	mov QWORD PTR [rsp+8], rax
 	lea rax, {vg_slhdsa_sha2_thash4_n16}
 	mov QWORD PTR [rsp+16], rax
-	lea rax, {vg_slhdsa_sha2_wots4_n16_s136}
+	lea rax, {vg_slhdsa_wots4_n16_s136}
 	mov QWORD PTR [rsp+24], rax
 	lea rax, {vg_sha256_compress}
 	mov QWORD PTR [rsp+32], rax
@@ -1046,7 +1046,7 @@ vg_slhdsa_sha2_128s_sign_deterministic:
 	mov QWORD PTR [rsp+8], rax
 	lea rax, {vg_slhdsa_sha2_thash4_n16}
 	mov QWORD PTR [rsp+16], rax
-	lea rax, {vg_slhdsa_sha2_wots4_n16_s136}
+	lea rax, {vg_slhdsa_wots4_n16_s136}
 	mov QWORD PTR [rsp+24], rax
 	lea rax, {vg_sha256_compress}
 	mov QWORD PTR [rsp+32], rax
@@ -1106,7 +1106,7 @@ vg_slhdsa_sha2_128s_verify:
 	mov QWORD PTR [rsp+16], rax
 	lea rax, {vg_slhdsa_sha2_thash1_n16}
 	mov QWORD PTR [rsp+24], rax
-	lea rax, {vg_slhdsa_sha2_chains_n16_s112}
+	lea rax, {vg_slhdsa_chains_n16_s112}
 	mov QWORD PTR [rsp+32], rax
 	lea rax, {vg_sha256_compress}
 	mov QWORD PTR [rsp+40], rax

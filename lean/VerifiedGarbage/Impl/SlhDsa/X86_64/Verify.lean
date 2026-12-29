@@ -286,11 +286,11 @@ end Xmss
 /-- The names for the parameter set named `set` and the variant of `thash4`
 whose suffix is `sfx`, as `Shake.Fns.ofVariant`'s, over `thash4` alone. -/
 def VFns.ofVariant (set sfx : String) : VFns where
-  forsPkName := s!"vg_slhdsa_shake_forspk_{set}{sfx}"
-  xmssPkName := s!"vg_slhdsa_shake_xmsspk_{set}{sfx}"
+  forsPkName := s!"vg_slhdsa_forspk_{set}{sfx}"
+  xmssPkName := s!"vg_slhdsa_xmsspk_{set}{sfx}"
   t1name := f.t4name
   t1 := f.t4
-  chains := wotsChains p f
+  chains := .call s!"vg_slhdsa_chains_n{p.n}{sfx}" (wotsChains p f)
 
 open VG.Impl.SlhDsa.X86_64.Shake (fScr fCtx fCtxLen fLen fMsg fKey fHdr oKgSave kgSave kgRestore)
 
