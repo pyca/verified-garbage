@@ -8,12 +8,14 @@ vg_slhdsa_shake_128s_keygen_avx512vl:
 	push rbp
 	mov rbp, rsp
 	push rbx
-	sub rsp, 120
+	add rsp, -128
 	test byte ptr [rsp], 0
 	lea rax, {vg_slhdsa_shake_thash4_n16_avx512vl}
 	mov QWORD PTR [rsp+112], rax
+	lea rax, {vg_slhdsa_shake_wots8_n16_s136}
+	mov QWORD PTR [rsp+120], rax
 	call {vg_slhdsa_shake_128s_keygen_shared}
-	add rsp, 120
+	sub rsp, -128
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -50,15 +52,15 @@ vg_slhdsa_shake_128s_keygen_avx512vl:
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
-	sub rsp, 168
+	sub rsp, 176
 	test byte ptr [rsp], 0
-	vmovdqu YMMWORD PTR [rsp+136], ymm0
-	vmovdqu YMMWORD PTR [rsp+104], ymm0
-	vmovdqu YMMWORD PTR [rsp+72], ymm0
-	vmovdqu YMMWORD PTR [rsp+40], ymm0
-	vmovdqu YMMWORD PTR [rsp+8], ymm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 168
+	vmovdqu YMMWORD PTR [rsp+144], ymm0
+	vmovdqu YMMWORD PTR [rsp+112], ymm0
+	vmovdqu YMMWORD PTR [rsp+80], ymm0
+	vmovdqu YMMWORD PTR [rsp+48], ymm0
+	vmovdqu YMMWORD PTR [rsp+16], ymm0
+	movdqu XMMWORD PTR [rsp], xmm0
+	add rsp, 176
 	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
@@ -78,16 +80,18 @@ vg_slhdsa_shake_128s_sign_avx512vl:
 	mov rbp, rsp
 	sub rsp, 8
 	test byte ptr [rsp], 0
-	sub rsp, 24
+	sub rsp, 32
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+48]
-	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+56]
+	mov QWORD PTR [rsp], rax
+	mov rax, QWORD PTR [rsp+64]
 	mov QWORD PTR [rsp+8], rax
 	lea rax, {vg_slhdsa_shake_thash4_n16_avx512vl}
 	mov QWORD PTR [rsp+16], rax
+	lea rax, {vg_slhdsa_shake_wots8_n16_s136}
+	mov QWORD PTR [rsp+24], rax
 	call {vg_slhdsa_shake_128s_sign_shared}
-	add rsp, 24
+	add rsp, 32
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -124,15 +128,15 @@ vg_slhdsa_shake_128s_sign_avx512vl:
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
-	sub rsp, 168
+	sub rsp, 176
 	test byte ptr [rsp], 0
-	vmovdqu YMMWORD PTR [rsp+136], ymm0
-	vmovdqu YMMWORD PTR [rsp+104], ymm0
-	vmovdqu YMMWORD PTR [rsp+72], ymm0
-	vmovdqu YMMWORD PTR [rsp+40], ymm0
-	vmovdqu YMMWORD PTR [rsp+8], ymm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 168
+	vmovdqu YMMWORD PTR [rsp+144], ymm0
+	vmovdqu YMMWORD PTR [rsp+112], ymm0
+	vmovdqu YMMWORD PTR [rsp+80], ymm0
+	vmovdqu YMMWORD PTR [rsp+48], ymm0
+	vmovdqu YMMWORD PTR [rsp+16], ymm0
+	movdqu XMMWORD PTR [rsp], xmm0
+	add rsp, 176
 	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
@@ -152,16 +156,18 @@ vg_slhdsa_shake_128s_sign_deterministic_avx512vl:
 	mov rbp, rsp
 	sub rsp, 8
 	test byte ptr [rsp], 0
-	sub rsp, 24
+	sub rsp, 32
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+48]
+	mov rax, QWORD PTR [rsp+56]
 	mov QWORD PTR [rsp], rax
 	lea rax, {vg_slhdsa_shake_128s_sign_body_s48}
 	mov QWORD PTR [rsp+8], rax
 	lea rax, {vg_slhdsa_shake_thash4_n16_avx512vl}
 	mov QWORD PTR [rsp+16], rax
+	lea rax, {vg_slhdsa_shake_wots8_n16_s136}
+	mov QWORD PTR [rsp+24], rax
 	call {vg_slhdsa_shake_128s_sign_deterministic_shared}
-	add rsp, 24
+	add rsp, 32
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -198,15 +204,15 @@ vg_slhdsa_shake_128s_sign_deterministic_avx512vl:
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
-	sub rsp, 168
+	sub rsp, 176
 	test byte ptr [rsp], 0
-	vmovdqu YMMWORD PTR [rsp+136], ymm0
-	vmovdqu YMMWORD PTR [rsp+104], ymm0
-	vmovdqu YMMWORD PTR [rsp+72], ymm0
-	vmovdqu YMMWORD PTR [rsp+40], ymm0
-	vmovdqu YMMWORD PTR [rsp+8], ymm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 168
+	vmovdqu YMMWORD PTR [rsp+144], ymm0
+	vmovdqu YMMWORD PTR [rsp+112], ymm0
+	vmovdqu YMMWORD PTR [rsp+80], ymm0
+	vmovdqu YMMWORD PTR [rsp+48], ymm0
+	vmovdqu YMMWORD PTR [rsp+16], ymm0
+	movdqu XMMWORD PTR [rsp], xmm0
+	add rsp, 176
 	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
@@ -298,12 +304,14 @@ vg_slhdsa_shake_128s_keygen_avx2:
 	push rbp
 	mov rbp, rsp
 	push rbx
-	sub rsp, 120
+	add rsp, -128
 	test byte ptr [rsp], 0
 	lea rax, {vg_slhdsa_shake_thash4_n16_avx2}
 	mov QWORD PTR [rsp+112], rax
+	lea rax, {vg_slhdsa_shake_wots4_n16_s136}
+	mov QWORD PTR [rsp+120], rax
 	call {vg_slhdsa_shake_128s_keygen_shared}
-	add rsp, 120
+	sub rsp, -128
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -324,15 +332,15 @@ vg_slhdsa_shake_128s_keygen_avx2:
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
-	sub rsp, 168
+	sub rsp, 176
 	test byte ptr [rsp], 0
-	vmovdqu YMMWORD PTR [rsp+136], ymm0
-	vmovdqu YMMWORD PTR [rsp+104], ymm0
-	vmovdqu YMMWORD PTR [rsp+72], ymm0
-	vmovdqu YMMWORD PTR [rsp+40], ymm0
-	vmovdqu YMMWORD PTR [rsp+8], ymm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 168
+	vmovdqu YMMWORD PTR [rsp+144], ymm0
+	vmovdqu YMMWORD PTR [rsp+112], ymm0
+	vmovdqu YMMWORD PTR [rsp+80], ymm0
+	vmovdqu YMMWORD PTR [rsp+48], ymm0
+	vmovdqu YMMWORD PTR [rsp+16], ymm0
+	movdqu XMMWORD PTR [rsp], xmm0
+	add rsp, 176
 	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
@@ -352,16 +360,18 @@ vg_slhdsa_shake_128s_sign_avx2:
 	mov rbp, rsp
 	sub rsp, 8
 	test byte ptr [rsp], 0
-	sub rsp, 24
+	sub rsp, 32
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+48]
-	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+56]
+	mov QWORD PTR [rsp], rax
+	mov rax, QWORD PTR [rsp+64]
 	mov QWORD PTR [rsp+8], rax
 	lea rax, {vg_slhdsa_shake_thash4_n16_avx2}
 	mov QWORD PTR [rsp+16], rax
+	lea rax, {vg_slhdsa_shake_wots4_n16_s136}
+	mov QWORD PTR [rsp+24], rax
 	call {vg_slhdsa_shake_128s_sign_shared}
-	add rsp, 24
+	add rsp, 32
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -382,15 +392,15 @@ vg_slhdsa_shake_128s_sign_avx2:
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
-	sub rsp, 168
+	sub rsp, 176
 	test byte ptr [rsp], 0
-	vmovdqu YMMWORD PTR [rsp+136], ymm0
-	vmovdqu YMMWORD PTR [rsp+104], ymm0
-	vmovdqu YMMWORD PTR [rsp+72], ymm0
-	vmovdqu YMMWORD PTR [rsp+40], ymm0
-	vmovdqu YMMWORD PTR [rsp+8], ymm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 168
+	vmovdqu YMMWORD PTR [rsp+144], ymm0
+	vmovdqu YMMWORD PTR [rsp+112], ymm0
+	vmovdqu YMMWORD PTR [rsp+80], ymm0
+	vmovdqu YMMWORD PTR [rsp+48], ymm0
+	vmovdqu YMMWORD PTR [rsp+16], ymm0
+	movdqu XMMWORD PTR [rsp], xmm0
+	add rsp, 176
 	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
@@ -410,16 +420,18 @@ vg_slhdsa_shake_128s_sign_deterministic_avx2:
 	mov rbp, rsp
 	sub rsp, 8
 	test byte ptr [rsp], 0
-	sub rsp, 24
+	sub rsp, 32
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+48]
+	mov rax, QWORD PTR [rsp+56]
 	mov QWORD PTR [rsp], rax
 	lea rax, {vg_slhdsa_shake_128s_sign_body_s48}
 	mov QWORD PTR [rsp+8], rax
 	lea rax, {vg_slhdsa_shake_thash4_n16_avx2}
 	mov QWORD PTR [rsp+16], rax
+	lea rax, {vg_slhdsa_shake_wots4_n16_s136}
+	mov QWORD PTR [rsp+24], rax
 	call {vg_slhdsa_shake_128s_sign_deterministic_shared}
-	add rsp, 24
+	add rsp, 32
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -440,15 +452,15 @@ vg_slhdsa_shake_128s_sign_deterministic_avx2:
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
-	sub rsp, 168
+	sub rsp, 176
 	test byte ptr [rsp], 0
-	vmovdqu YMMWORD PTR [rsp+136], ymm0
-	vmovdqu YMMWORD PTR [rsp+104], ymm0
-	vmovdqu YMMWORD PTR [rsp+72], ymm0
-	vmovdqu YMMWORD PTR [rsp+40], ymm0
-	vmovdqu YMMWORD PTR [rsp+8], ymm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 168
+	vmovdqu YMMWORD PTR [rsp+144], ymm0
+	vmovdqu YMMWORD PTR [rsp+112], ymm0
+	vmovdqu YMMWORD PTR [rsp+80], ymm0
+	vmovdqu YMMWORD PTR [rsp+48], ymm0
+	vmovdqu YMMWORD PTR [rsp+16], ymm0
+	movdqu XMMWORD PTR [rsp], xmm0
+	add rsp, 176
 	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
@@ -524,12 +536,14 @@ vg_slhdsa_shake_128s_keygen:
 	push rbp
 	mov rbp, rsp
 	push rbx
-	sub rsp, 120
+	add rsp, -128
 	test byte ptr [rsp], 0
 	lea rax, {vg_slhdsa_shake_thash4_n16}
 	mov QWORD PTR [rsp+112], rax
+	lea rax, {vg_slhdsa_shake_wots4_n16_s136}
+	mov QWORD PTR [rsp+120], rax
 	call {vg_slhdsa_shake_128s_keygen_shared}
-	add rsp, 120
+	sub rsp, -128
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -550,20 +564,20 @@ vg_slhdsa_shake_128s_keygen:
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
-	sub rsp, 168
+	sub rsp, 176
 	test byte ptr [rsp], 0
-	movdqu XMMWORD PTR [rsp+152], xmm0
-	movdqu XMMWORD PTR [rsp+136], xmm0
-	movdqu XMMWORD PTR [rsp+120], xmm0
-	movdqu XMMWORD PTR [rsp+104], xmm0
-	movdqu XMMWORD PTR [rsp+88], xmm0
-	movdqu XMMWORD PTR [rsp+72], xmm0
-	movdqu XMMWORD PTR [rsp+56], xmm0
-	movdqu XMMWORD PTR [rsp+40], xmm0
-	movdqu XMMWORD PTR [rsp+24], xmm0
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 168
+	movdqu XMMWORD PTR [rsp+160], xmm0
+	movdqu XMMWORD PTR [rsp+144], xmm0
+	movdqu XMMWORD PTR [rsp+128], xmm0
+	movdqu XMMWORD PTR [rsp+112], xmm0
+	movdqu XMMWORD PTR [rsp+96], xmm0
+	movdqu XMMWORD PTR [rsp+80], xmm0
+	movdqu XMMWORD PTR [rsp+64], xmm0
+	movdqu XMMWORD PTR [rsp+48], xmm0
+	movdqu XMMWORD PTR [rsp+32], xmm0
+	movdqu XMMWORD PTR [rsp+16], xmm0
+	movdqu XMMWORD PTR [rsp], xmm0
+	add rsp, 176
 	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
@@ -583,16 +597,18 @@ vg_slhdsa_shake_128s_sign:
 	mov rbp, rsp
 	sub rsp, 8
 	test byte ptr [rsp], 0
-	sub rsp, 24
+	sub rsp, 32
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+48]
-	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+56]
+	mov QWORD PTR [rsp], rax
+	mov rax, QWORD PTR [rsp+64]
 	mov QWORD PTR [rsp+8], rax
 	lea rax, {vg_slhdsa_shake_thash4_n16}
 	mov QWORD PTR [rsp+16], rax
+	lea rax, {vg_slhdsa_shake_wots4_n16_s136}
+	mov QWORD PTR [rsp+24], rax
 	call {vg_slhdsa_shake_128s_sign_shared}
-	add rsp, 24
+	add rsp, 32
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -613,20 +629,20 @@ vg_slhdsa_shake_128s_sign:
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
-	sub rsp, 168
+	sub rsp, 176
 	test byte ptr [rsp], 0
-	movdqu XMMWORD PTR [rsp+152], xmm0
-	movdqu XMMWORD PTR [rsp+136], xmm0
-	movdqu XMMWORD PTR [rsp+120], xmm0
-	movdqu XMMWORD PTR [rsp+104], xmm0
-	movdqu XMMWORD PTR [rsp+88], xmm0
-	movdqu XMMWORD PTR [rsp+72], xmm0
-	movdqu XMMWORD PTR [rsp+56], xmm0
-	movdqu XMMWORD PTR [rsp+40], xmm0
-	movdqu XMMWORD PTR [rsp+24], xmm0
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 168
+	movdqu XMMWORD PTR [rsp+160], xmm0
+	movdqu XMMWORD PTR [rsp+144], xmm0
+	movdqu XMMWORD PTR [rsp+128], xmm0
+	movdqu XMMWORD PTR [rsp+112], xmm0
+	movdqu XMMWORD PTR [rsp+96], xmm0
+	movdqu XMMWORD PTR [rsp+80], xmm0
+	movdqu XMMWORD PTR [rsp+64], xmm0
+	movdqu XMMWORD PTR [rsp+48], xmm0
+	movdqu XMMWORD PTR [rsp+32], xmm0
+	movdqu XMMWORD PTR [rsp+16], xmm0
+	movdqu XMMWORD PTR [rsp], xmm0
+	add rsp, 176
 	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
@@ -646,16 +662,18 @@ vg_slhdsa_shake_128s_sign_deterministic:
 	mov rbp, rsp
 	sub rsp, 8
 	test byte ptr [rsp], 0
-	sub rsp, 24
+	sub rsp, 32
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+48]
+	mov rax, QWORD PTR [rsp+56]
 	mov QWORD PTR [rsp], rax
 	lea rax, {vg_slhdsa_shake_128s_sign_body_s48}
 	mov QWORD PTR [rsp+8], rax
 	lea rax, {vg_slhdsa_shake_thash4_n16}
 	mov QWORD PTR [rsp+16], rax
+	lea rax, {vg_slhdsa_shake_wots4_n16_s136}
+	mov QWORD PTR [rsp+24], rax
 	call {vg_slhdsa_shake_128s_sign_deterministic_shared}
-	add rsp, 24
+	add rsp, 32
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -676,20 +694,20 @@ vg_slhdsa_shake_128s_sign_deterministic:
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
-	sub rsp, 168
+	sub rsp, 176
 	test byte ptr [rsp], 0
-	movdqu XMMWORD PTR [rsp+152], xmm0
-	movdqu XMMWORD PTR [rsp+136], xmm0
-	movdqu XMMWORD PTR [rsp+120], xmm0
-	movdqu XMMWORD PTR [rsp+104], xmm0
-	movdqu XMMWORD PTR [rsp+88], xmm0
-	movdqu XMMWORD PTR [rsp+72], xmm0
-	movdqu XMMWORD PTR [rsp+56], xmm0
-	movdqu XMMWORD PTR [rsp+40], xmm0
-	movdqu XMMWORD PTR [rsp+24], xmm0
-	movdqu XMMWORD PTR [rsp+8], xmm0
-	mov QWORD PTR [rsp], r11
-	add rsp, 168
+	movdqu XMMWORD PTR [rsp+160], xmm0
+	movdqu XMMWORD PTR [rsp+144], xmm0
+	movdqu XMMWORD PTR [rsp+128], xmm0
+	movdqu XMMWORD PTR [rsp+112], xmm0
+	movdqu XMMWORD PTR [rsp+96], xmm0
+	movdqu XMMWORD PTR [rsp+80], xmm0
+	movdqu XMMWORD PTR [rsp+64], xmm0
+	movdqu XMMWORD PTR [rsp+48], xmm0
+	movdqu XMMWORD PTR [rsp+32], xmm0
+	movdqu XMMWORD PTR [rsp+16], xmm0
+	movdqu XMMWORD PTR [rsp], xmm0
+	add rsp, 176
 	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx

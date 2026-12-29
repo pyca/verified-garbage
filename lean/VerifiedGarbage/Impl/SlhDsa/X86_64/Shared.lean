@@ -6,10 +6,11 @@ public import VerifiedGarbage.Impl.Frame.X86_64
 
 /-! # SLH-DSA (SHAKE) on x86-64: code shared by the implementations of `thash4`
 
-Each implementation of `thash4` (`T`) has its own entry for each function:
-it puts `T`'s address in a frame (`Impl.ForwardCall.X86_64.forwardAt`) and
-calls code that is the same for every implementation, which calls `thash4`
-through that slot (`call qword ptr [rsp + d]`) and every other function it
+Each implementation (`thash4`, `T`, and `wotsLeaves4` over it) has its own
+entry for each function: it puts `T`'s address in a frame
+(`Impl.ForwardCall.X86_64.forwardAt`), then `wotsLeaves4`'s for key generation
+and signing (`slotShake`), and calls code that is the same for every
+implementation, which calls `thash4` through that slot (`call qword ptr [rsp + d]`) and every other function it
 calls by a name of its own (`slotC`). The entry's cleanup is the one of the
 function it replaces, over the stack its frame and its call add.
 
@@ -49,53 +50,81 @@ def callsAny (ts : List (String × Nat)) : Prog isa → Bool
 
 /-- `c`, `d` bytes below the stack pointer on entry to the shared code, with
 its calls of each function `(t, j)` of `ts` made through its slot `j` bytes
-above that, and its other calls of functions that call one of them renamed
+above that, its calls of each function `(t, t', j)` of `ws` made through a
+slot `j` that holds `t'`, whose code is `t`'s changed in the same way, and its
+other calls of functions that call one of `ts` renamed
 `rn n ++ "_s" ++ toString e`, `e` how far the slot `j₀` is above the
 callee's stack pointer on entry. -/
-def slotCL (ts : List (String × Nat)) (j₀ : Nat) (rn : String → String) : Nat → Prog isa → Prog isa
+def slotCW (ws : List (String × String × Nat)) (ts : List (String × Nat)) (j₀ : Nat) (rn : String → String) :
+    Nat → Prog isa → Prog isa
   | _, .block is => .block is
-  | d, .seq a b => .seq (slotCL ts j₀ rn d a) (slotCL ts j₀ rn d b)
-  | d, .ite k a b => .ite k (slotCL ts j₀ rn d a) (slotCL ts j₀ rn d b)
-  | d, .loop b k => .loop (slotCL ts j₀ rn d b) k
+  | d, .seq a b => .seq (slotCW ws ts j₀ rn d a) (slotCW ws ts j₀ rn d b)
+  | d, .ite k a b => .ite k (slotCW ws ts j₀ rn d a) (slotCW ws ts j₀ rn d b)
+  | d, .loop b k => .loop (slotCW ws ts j₀ rn d b) k
   | d, .call n b =>
     match ts.find? (·.1 == n) with
     | some (_, j) => .icall (.callm { base := .rsp, disp := ((d + j : Nat) : Int) }) n b (.block [])
     | none =>
-      if callsAny ts b then .call (rn n ++ "_s" ++ toString (d + 8 + j₀)) (slotCL ts j₀ rn (d + 8) b)
-      else .call n b
+      match ws.find? (·.1 == n) with
+      | some (_, n', j) =>
+        .icall (.callm { base := .rsp, disp := ((d + j : Nat) : Int) }) n' (slotCW ws ts j₀ rn (d + 8) b) (.block [])
+      | none =>
+        if callsAny ts b then .call (rn n ++ "_s" ++ toString (d + 8 + j₀)) (slotCW ws ts j₀ rn (d + 8) b)
+        else .call n b
   | d, .frame i b k =>
     match pushBytes i with
-    | some e => .frame i (slotCL ts j₀ rn (d + e) b) k
+    | some e => .frame i (slotCW ws ts j₀ rn (d + e) b) k
     | none => .frame i b k
   | _, .icall i n b nx => .icall i n b nx
+
+/-- `slotCW` with every function that has a slot called as it is. -/
+abbrev slotCL (ts : List (String × Nat)) (j₀ : Nat) (rn : String → String) : Nat → Prog isa → Prog isa :=
+  slotCW [] ts j₀ rn
 
 /-- `slotCL` for the one function `t`, whose slot is `j` bytes above the
 shared code's stack pointer on entry. -/
 abbrev slotC (t : String) (j : Nat) : Nat → Prog isa → Prog isa := slotCL [(t, j)] j id
+
+/-- The name of an implementation's `wotsLeaves4`, named `w` before its calls
+of `thash4` are made through its slot, which is then 136 bytes above the
+stack pointer on entry, as `slotCW` names what it changes. -/
+def wotsSlotted (w : String) : String := w ++ "_s136"
+
+/-- `c` with its calls of `thash4` made through the slot `j` bytes above the
+shared code's stack pointer on entry, and those of `wotsLeaves4`, which calls
+`thash4` in that way too, through the slot after it. So the implementations of
+`thash4` that differ in nothing else share one `wotsLeaves4`. -/
+def slotShake (f : Shake.Fns) (j : Nat) : Prog isa → Prog isa :=
+  slotCW [(f.wotsName, wotsSlotted f.wotsName, j + 8)] [(f.t4name, j)] j id 0
+
+/-- The names of the functions in those slots, in their order. -/
+def shakeNames (f : Shake.Fns) : List String := [f.t4name, wotsSlotted f.wotsName]
 
 /-- The name of SHAKE's `thash4` for outputs of `n` bytes, with the suffix
 `sfx` of its implementation. -/
 def t4Name (n : Nat) (sfx : String) : String := s!"vg_slhdsa_shake_thash4_n{n}{sfx}"
 
 /-- The functions of the parameter set `p`, named `set`, over the `thash4`
-`t4` named `t4name`, by the names of the shared code. -/
-def fnsShared (p : Spec.SlhDsa.Params) (t4name : String) (t4 : Prog isa) (set : String) : Shake.Fns where
+`t4` named `t4name` and the `wotsLeaves4` `wots` named `wotsName`, by the
+names of the shared code. -/
+def fnsShared (p : Spec.SlhDsa.Params) (t4name : String) (t4 : Prog isa) (wotsName : String) (wots : Prog isa)
+    (set : String) : Shake.Fns where
   t4name := t4name
   t4 := t4
-  wotsName := s!"vg_slhdsa_shake_wots4_n{p.n}"
-  wots := Wots.wotsLeaves4 ⟨p.n, p.len⟩ t4name t4
+  wotsName := wotsName
+  wots := wots
   levelsName := s!"vg_slhdsa_shake_levels_n{p.n}"
   xmssName := s!"vg_slhdsa_shake_xmss_{set}"
   forsName := s!"vg_slhdsa_shake_fors_{set}"
 
 /-- `vg_slhdsa_shake_{set}_keygen{sfx}`, as emitted: its cleanup over a call,
-with `thash4`'s address at the top of a frame of 120 bytes, of
-`vg_slhdsa_shake_{set}_keygen_shared`. The slot is 120 bytes above the shared
+with the addresses of `thash4` and `wotsLeaves4` at the top of a frame of 128
+bytes, of `vg_slhdsa_shake_{set}_keygen_shared`. The first slot is 120 bytes above the shared
 code's stack pointer, so that the tree code it calls is the code signing
 calls, whose slot is there too. -/
 def keyGen.body (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Shake.Fns) (set : String) : Prog isa :=
-  scrubAll v 0 176 (ForwardCall.X86_64.forwardAt 120 14 [f.t4name] s!"vg_slhdsa_shake_{set}_keygen_shared"
-    (slotC f.t4name 120 0 (Shake.keyGen p f)))
+  scrubAll v 0 184 (ForwardCall.X86_64.forwardAt 128 14 (shakeNames f) s!"vg_slhdsa_shake_{set}_keygen_shared"
+    (slotShake f 120 (Shake.keyGen p f)))
 
 /-- `keyGen.body` saving its own frame record. -/
 def keyGen (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Shake.Fns) (set : String) : Prog isa :=
@@ -105,18 +134,18 @@ def keyGen (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Shake.Fns) (set : String
 share. -/
 def signBodyName (set : String) : String := s!"vg_slhdsa_shake_{set}_sign_body"
 
-/-- The name `slotC` gives it, called from a frame of 16 bytes with the slot
+/-- The name `slotCW` gives it, called from a frame of 16 bytes with `thash4`'s slot
 24 bytes above the stack pointer of the code that calls it. -/
 def signBodySlotted (set : String) : String := signBodyName set ++ "_s48"
 
 /-- `vg_slhdsa_shake_{set}_sign{sfx}`, as emitted: its cleanup over a call,
-with its two stack arguments and `thash4`'s address in a frame of 24 bytes,
-of `vg_slhdsa_shake_{set}_sign_shared`, which calls the signing code with its
+with its two stack arguments and the addresses of `thash4` and `wotsLeaves4`
+in a frame of 32 bytes, of `vg_slhdsa_shake_{set}_sign_shared`, which calls the signing code with its
 stack arguments forwarded in a frame of 16 bytes, as deterministic signing
 does. -/
 def sign.body (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Shake.Fns) (set : String) : Prog isa :=
-  scrubAll v 32 176 (ForwardCall.X86_64.forwardSG 24 16 2 [f.t4name] s!"vg_slhdsa_shake_{set}_sign_shared"
-    (slotC f.t4name 24 0 (ForwardCall.X86_64.forward 16 2 (signBodyName set) (Shake.sign p f))))
+  scrubAll v 32 184 (ForwardCall.X86_64.forwardSG 32 16 2 (shakeNames f) s!"vg_slhdsa_shake_{set}_sign_shared"
+    (slotShake f 24 (ForwardCall.X86_64.forward 16 2 (signBodyName set) (Shake.sign p f))))
 
 /-- `sign.body` in a frame record of Go's shape (`goFramed`), above which its stack
 arguments sit 16 bytes higher than the ABI has them, where `sign.body` reads them. -/
@@ -125,15 +154,15 @@ def sign (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Shake.Fns) (set : String) 
 
 /-- `vg_slhdsa_shake_{set}_sign_deterministic{sfx}`, as emitted: its cleanup
 over a call, with its stack argument, then the address of the shared signing
-code (unused, so that the next slot is where signing's is), then `thash4`'s,
-in a frame of 24 bytes, of
+code (unused, so that the next slots are where signing's are), then `thash4`'s
+and `wotsLeaves4`'s, in a frame of 32 bytes, of
 `vg_slhdsa_shake_{set}_sign_deterministic_shared`, which calls the signing
 code (`Fn.signDetBody`) with `thash4`'s slot 24 bytes above its stack pointer
 on entry, as signing does. -/
 def signDeterministic.body (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Shake.Fns) (set : String) : Prog isa :=
-  scrubAll v 32 176 (ForwardCall.X86_64.forwardSG 24 16 1 [signBodySlotted set, f.t4name]
+  scrubAll v 32 184 (ForwardCall.X86_64.forwardSG 32 16 1 (signBodySlotted set :: shakeNames f)
     s!"vg_slhdsa_shake_{set}_sign_deterministic_shared"
-    (slotC f.t4name 24 0 (Fn.signDetBody p (signBodyName set) (Shake.sign p f))))
+    (slotShake f 24 (Fn.signDetBody p (signBodyName set) (Shake.sign p f))))
 
 /-- `signDeterministic.body` in a frame record of Go's shape (`goFramed`), above which its stack
 arguments sit 16 bytes higher than the ABI has them, where `signDeterministic.body` reads them. -/
