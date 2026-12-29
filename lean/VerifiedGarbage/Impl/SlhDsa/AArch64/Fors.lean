@@ -135,16 +135,22 @@ def subtreeBody : Prog isa :=
 the first subtree root if there is one subtree. -/
 def rootOff : Nat := if s a < a then Layout.oN else Layout.oRoots
 
+/-- The `2^(a-s)` subtree roots copied to the nodes, 16 bytes a pass. -/
+def copyRoots : Prog isa :=
+  .seq (.block [mov .x9 .x19])
+    (.loop (.block (copyWords .x9 Layout.oN .x9 Layout.oRoots 2 ++
+        [.addImm .x .x9 .x9 16, .sub .x .x10 .x9 .x19, .subImm .x .x10 .x10 (2 ^ (a - s a) * L.n)]))
+      (.nonzero .x .x10))
+
 /-- The heights above the subtrees (`levels` from the `2^(a-s)` subtree
 roots, for `a > s`, copied to the nodes, where `levels` has room for the 8
 nodes past them), and the tree's root to lane 0 of the lanes `B`. -/
 def topHeights : Prog isa :=
   .seq (if s a < a then
-      .seq (.block (copyWords .x19 Layout.oN .x19 Layout.oRoots (2 ^ (a - s a) * L.n / 8) ++
-          [.addImm .x .x10 .x24 (L.n + s a * L.n)] ++
+      .seq (.seq (copyRoots L a) (.block ([.addImm .x .x10 .x24 (L.n + s a * L.n)] ++
           Tree.setParams (.imm 0) (.reg .x27) (.imm 3) (.reg .x20) ++
           [mov .x0 .x19] ++ lea .x1 .x19 Layout.oN ++ movV .x2 (2 ^ (a - s a)) ++
-          [.movz .x .x3 (BitVec.ofNat 16 (s a)) 0, mov .x4 .x10, mov .x5 .x21]))
+          [.movz .x .x3 (BitVec.ofNat 16 (s a)) 0, mov .x4 .x10, mov .x5 .x21])))
         (.call levelsName (Tree.levels L t4name t4))
     else .block [])
     (.block ([mov .x10 .x23] ++ mulN L.n .x10 .x11 ++ [.add .x .x10 .x10 .x19] ++
