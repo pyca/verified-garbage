@@ -787,7 +787,7 @@ theorem subC_ok {s : State} {a b : Addr} (hA : Ptr s PA a 48) (hB : Ptr s PB b 4
 
 theorem subB_ok {s : State} {a b : Addr} (w : Nat) (hA : Ptr s PA a 48) (hB : Ptr s PB b 48) (ha : num s a ≤ p) (hb : num s b ≤ p) :
     WP isa (.block (Op.body .sub)) s fun t => regsVal t tl ≤ p ∧ Op.Rel (num s a) (num s b) w (regsVal t tl) .sub ∧ Keeps oR s t :=
-  WP.mono (subC_ok hA hB ha hb) fun _ ⟨h, ⟨J, e⟩, _, k⟩ => ⟨h, cg (J := 0) (K := J) e, k⟩
+  WP.mono (subC_ok hA hB ha hb) fun _ ⟨h, ⟨J, e⟩, _, k⟩ => ⟨h, cg (J := 0) (K := J) (by rw [Nat.mul_zero, Nat.add_zero, e]), k⟩
 
 theorem red1_arith {L T W R c d P : Nat} {b : Bool} (hP : P = 2 ^ 384 - 2 ^ 128 - 2 ^ 96 + 2 ^ 32 - 1) (hT : 1 ≤ T) (ht : T < 2 ^ 16) (hL : L < 2 ^ 384) (hW : W < 2 ^ 384) (hR : R < 2 ^ 384)
     (hc : c = b.toNat) (h1 : W + 2 ^ 384 * c + 2 ^ 32 * T = L + (1 + 2 ^ 96 + 2 ^ 128) * T) (h2 : R + 2 ^ 384 * d = W + if !b then P else 0) :

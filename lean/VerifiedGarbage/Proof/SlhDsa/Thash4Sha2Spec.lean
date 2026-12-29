@@ -134,4 +134,14 @@ theorem tail_getD {X : List Byte} (h : 48 ≤ X.length) {j : Nat}
         rw [hr] at hz hi ⊢; rw [show 8 * (64 + (X.length - 26)) = 8 * (X.length + 38) by omega]
         congr 2; omega
 
+/-- The first 16 bytes of the digest of the hash value at `p`. -/
+theorem digest_take16 (m : Mem) (p : Addr) :
+    (md.digest (md.stateAt m p)).take 16 =
+      (List.range 16).map fun j => (m.readW (p + BitVec.ofNat 64 (4 * (j / 4))) 32).extractLsb' (8 * (3 - j % 4)) 8 := by
+  rw [Proof.Sha256.digest_eq]
+  simp only [List.range_succ, List.range_zero, List.nil_append, List.flatMap_cons,
+    List.flatMap_nil, List.map_cons, List.map_nil, VG.Proof.MdStream.bytes32, List.append_nil,
+    ite_true, Nat.reduceDiv, Nat.reduceMod, Nat.reduceMul, Nat.reduceSub, List.cons_append, List.take_succ_cons,
+    List.take_zero]
+
 end VG.Proof.SlhDsa.Thash4Sha2

@@ -34,7 +34,7 @@ namespace VG.Proof.SlhDsa.Arm.Thash4Sha2
 open VG VG.Arm VG.Arm.Steps VG.Arm.RegUpd
 open VG.Impl.SlhDsa.Arm.Thash4Sha2 (oBuf oSt oMid oScr oSave saved compressAt laneHead msgCopy out)
 open VG.Impl.SlhDsa.Arm (copyWords lea)
-open VG.Proof.SlhDsa.Thash4Sha2 (nbOf tb tail tail_getD sha2Th_blocks)
+open VG.Proof.SlhDsa.Thash4Sha2 (nbOf tb tail tail_getD sha2Th_blocks digest_take16)
 open VG.Proof.SlhDsa.Arm (sha2Fam Thash4Pre thash4Changes workLen workUsed key msg)
 open VG.Proof.Sha256 (md)
 
@@ -463,16 +463,6 @@ theorem laneCall_ok (hp : Thash4Pre sha2Fam 16 σ) {k : Nat} {s : State} (h : L3
     exact blocks_tail hp c₂ hl.pad
 
 /-! ## The output -/
-
-/-- The first 16 bytes of the digest of the hash value at `p`. -/
-theorem digest_take16 (m : Mem) (p : Addr) :
-    (md.digest (md.stateAt m p)).take 16 =
-      (List.range 16).map fun j => (m.readW (p + BitVec.ofNat 64 (4 * (j / 4))) 32).extractLsb' (8 * (3 - j % 4)) 8 := by
-  rw [Proof.Sha256.digest_eq]
-  simp only [List.range_succ, List.range_zero, List.nil_append, List.flatMap_cons,
-    List.flatMap_nil, List.map_cons, List.map_nil, VG.Proof.MdStream.bytes32, List.append_nil,
-    ite_true, Nat.reduceDiv, Nat.reduceMod, Nat.reduceMul, Nat.reduceSub, List.cons_append, List.take_succ_cons,
-    List.take_zero]
 
 /-- Byte `j` of the output, from the hash value at `p`. -/
 abbrev outByte (m : Mem) (p : Addr) (j : Nat) : Byte :=
