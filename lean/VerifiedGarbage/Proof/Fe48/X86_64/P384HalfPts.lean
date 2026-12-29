@@ -797,12 +797,12 @@ def W (t : Nat) := nadd (Q 0 t) (Q 1 t)
 def J := P384Digits.W.join (W 2) (W 0)
 
 /-- Every chord of lane `l`. -/
-def laneOk (n l : Nat) : Bool :=
+noncomputable def laneOk (n l : Nat) : Bool :=
   (List.range 4).all (fun j => pairOk n (leaf l (2 * j)) (leaf l (2 * j + 1))) &&
   (List.range 2).all (fun j => pairOk n (S l (2 * j)) (S l (2 * j + 1))) && pairOk n (A l 0) (A l 1)
 
 /-- The chords across the lanes of half `h`. -/
-def halfOk (n h : Nat) : Bool :=
+noncomputable def halfOk (n h : Nat) : Bool :=
   (List.range 2).all fun t => pairOk n (B (4 * h + (2 * t + 1))) (B ((4 * h + (2 * t + 1) + 4) % 8)) &&
     pairOk n (Po h (2 * t + 1)) (wneg (B (4 * h + 2 * t)))
 

@@ -28,7 +28,7 @@ namespace W
 def join (r t : List (Nat × Nat × Int)) : List (Nat × Nat × Int) := wneg (wdbl (wdbl r) ++ t)
 
 /-- What a join needs, but the multiple of its result. -/
-def joinOk (n : Nat) (r t : List (Nat × Nat × Int)) : Bool :=
+noncomputable def joinOk (n : Nat) (r t : List (Nat × Nat × Int)) : Bool :=
   wchk n r && pairOk n (wdbl r) t && wchk n (wdbl r ++ t)
 
 end W
@@ -52,7 +52,7 @@ theorem Half.joinOk {P : Point C} (h : Half C P) (B : Nat) {R T : Point C} {r t 
   simp only [W.joinOk, Bool.and_eq_true] at hj
   obtain ⟨⟨h1, h2⟩, h3⟩ := hj
   have hp := h2
-  simp only [pairOk, Bool.and_eq_true] at hp
+  simp only [pairOk, forceW_eq, Bool.and_eq_true] at hp
   obtain ⟨⟨⟨p1, p2⟩, -⟩, -⟩ := hp
   subst hR hT
   refine ⟨h.afy_ne (wchk_ok h.odd h1 B), ?_, ?_⟩

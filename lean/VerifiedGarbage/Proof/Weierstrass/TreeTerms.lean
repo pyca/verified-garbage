@@ -62,11 +62,12 @@ def wcoefAll : List (Nat × Nat × Int) → Int
   | [] => 0
   | (_, _, c) :: l => c + wcoefAll l
 
-/-- The lowest power of two of the terms. -/
+/-- The lowest power of two of the terms. (`min a b` is `a - (a - b)`, in functions of `Nat` that the kernel
+computes with: it would evaluate the rest of the list twice for `min`, at every term.) -/
 def wmin : List (Nat × Nat × Int) → Nat
   | [] => 0
   | [(_, e, _)] => e
-  | (_, e, _) :: l => min e (wmin l)
+  | (_, e, _) :: l => Nat.sub e (Nat.sub e (wmin l))
 
 /-- `wsum B l` is never a multiple of `n`: all terms at or above `2^p`, an odd coefficient of `2^p`, and magnitudes
 below `n 2^p`. -/
@@ -208,23 +209,44 @@ theorem wtopAt_ok {n P b : Nat} {l : List (Nat × Nat × Int)} (h : wtopAt n P b
       omega_using [this]
     omega_using [this, hb'.2, hlt, hx]
 
-/-- The highest power of two of the terms. -/
+/-- The highest power of two of the terms, as `wmin`. -/
 def wmax : List (Nat × Nat × Int) → Nat
   | [] => 0
-  | (_, e, _) :: l => max e (wmax l)
+  | (_, e, _) :: l => Nat.add (Nat.sub e (wmax l)) (wmax l)
 
 /-- The bit of the first term of `2^P`. -/
 def wbitAt (P : Nat) : List (Nat × Nat × Int) → Nat
   | [] => 0
   | (b, e, _) :: l => bif e == P then b else wbitAt P l
 
+/-- `k n`. The kernel evaluates `n` first, once: a check that uses it at every term would evaluate it there. -/
+def forceN {β : Type} (n : Nat) (k : Nat → β) : β := Nat.casesOn (motive := fun _ => β) (Nat.succ n) (k n) k
+
+theorem forceN_eq {β : Type} (n : Nat) (k : Nat → β) : forceN n k = k n := rfl
+
+/-- `k c`, as `forceN`. -/
+def forceI {β : Type} (c : Int) (k : Int → β) : β :=
+  Int.casesOn (motive := fun _ => β) c (fun n => forceN n fun n => k (.ofNat n)) (fun n => forceN n fun n => k (.negSucc n))
+
+theorem forceI_eq {β : Type} (c : Int) (k : Int → β) : forceI c k = k c := by cases c <;> rfl
+
+/-- `k l`, as `forceN`: the list written out, not the sums and differences it is made of. -/
+noncomputable def forceW {β : Type} (l : List (Nat × Nat × Int)) : (List (Nat × Nat × Int) → β) → β :=
+  List.rec (motive := fun _ => (List (Nat × Nat × Int) → β) → β) (fun k => k [])
+    (fun x _ r k => forceN x.1 fun b => forceN x.2.1 fun e => forceI x.2.2 fun c => r fun l => k ((b, e, c) :: l)) l
+
+theorem forceW_eq {β : Type} (l : List (Nat × Nat × Int)) (k : List (Nat × Nat × Int) → β) : forceW l k = k l := by
+  induction l generalizing k with
+  | nil => rfl
+  | cons x l ih => exact (forceI_eq x.2.2 fun c => forceW l fun l => k ((x.1, x.2.1, c) :: l)).trans (ih _)
+
 /-- Either check. -/
 def wchk (n : Nat) (l : List (Nat × Nat × Int)) : Bool :=
-  wchkAt n (wmin l) l || wtopAt n (wmax l) (wbitAt (wmax l) l) l
+  (forceN (wmin l) fun p => wchkAt n p l) || forceN (wmax l) fun P => forceN (wbitAt P l) fun b => wtopAt n P b l
 
 theorem wchk_ok {n : Nat} {l : List (Nat × Nat × Int)} (hn : n % 2 = 1) (h : wchk n l = true) (B : Nat) :
     ¬ (n : Int) ∣ wsum B l := by
-  simp only [wchk, Bool.or_eq_true] at h
+  simp only [wchk, forceN_eq, Bool.or_eq_true] at h
   rcases h with h | h
   · exact wchkAt_ok hn h B
   · exact wtopAt_ok h B
@@ -385,12 +407,13 @@ theorem wtopOdd_ok {n P : Nat} {l : List (Nat × Nat × Int)} (h : wtopOdd n P l
     omega_using [this, hb'.2, hlt, hx]
 
 /-- Any check, on the terms merged. -/
-def wchkN (n : Nat) (l : List (Nat × Nat × Int)) : Bool :=
-  wchk n l || wtopOdd n (wmax l) l || (wchk n (wnorm l) || wtopOdd n (wmax (wnorm l)) (wnorm l))
+noncomputable def wchkN (n : Nat) (l : List (Nat × Nat × Int)) : Bool :=
+  wchk n l || (forceN (wmax l) fun P => wtopOdd n P l) ||
+    forceW (wnorm l) fun l => wchk n l || forceN (wmax l) fun P => wtopOdd n P l
 
 theorem wchkN_ok {n : Nat} {l : List (Nat × Nat × Int)} (hn : n % 2 = 1) (h : wchkN n l = true) (B : Nat) :
     ¬ (n : Int) ∣ wsum B l := by
-  simp only [wchkN, Bool.or_eq_true] at h
+  simp only [wchkN, forceN_eq, forceW_eq, Bool.or_eq_true] at h
   rcases h with (h | h) | h | h
   · exact wchk_ok hn h B
   · exact wtopOdd_ok h B
@@ -398,12 +421,12 @@ theorem wchkN_ok {n : Nat} {l : List (Nat × Nat × Int)} (hn : n % 2 = 1) (h : 
   · rw [← wsum_wnorm]; exact wtopOdd_ok h B
 
 /-- `pairOk` with the merged checks. -/
-def pairOkN (n : Nat) (a b : List (Nat × Nat × Int)) : Bool :=
-  wchkN n a && wchkN n b && wchkN n (a ++ wneg b) && wchkN n (a ++ b)
+noncomputable def pairOkN (n : Nat) (a b : List (Nat × Nat × Int)) : Bool :=
+  forceW a fun a => forceW b fun b => wchkN n a && wchkN n b && wchkN n (a ++ wneg b) && wchkN n (a ++ b)
 
 /-- Two points of distinct abscissas: neither multiple, their difference nor their sum a multiple of `n`. -/
-def pairOk (n : Nat) (a b : List (Nat × Nat × Int)) : Bool :=
-  wchk n a && wchk n b && wchk n (a ++ wneg b) && wchk n (a ++ b)
+noncomputable def pairOk (n : Nat) (a b : List (Nat × Nat × Int)) : Bool :=
+  forceW a fun a => forceW b fun b => wchk n a && wchk n b && wchk n (a ++ wneg b) && wchk n (a ++ b)
 
 section Points
 open Spec.Weierstrass
@@ -475,7 +498,7 @@ theorem Half.nadd {P : Point C} (h : Half C P) (a b : Int) :
 
 theorem Half.pairW {P : Point C} (h : Half C P) {a b : List (Nat × Nat × Int)} (hab : pairOk C.n a b = true)
     (B : Nat) : afx (zmul (wsum B a) P) ≠ afx (zmul (wsum B b) P) := by
-  simp only [pairOk, Bool.and_eq_true] at hab
+  simp only [pairOk, forceW_eq, Bool.and_eq_true] at hab
   obtain ⟨⟨⟨h1, h2⟩, h3⟩, h4⟩ := hab
   refine h.afx_ne (wchk_ok h.odd h1 B) (wchk_ok h.odd h2 B) ?_ ?_
   · have := wchk_ok h.odd h3 B; rwa [wsum_append, wsum_neg, ← Int.sub_eq_add_neg] at this
@@ -483,7 +506,7 @@ theorem Half.pairW {P : Point C} (h : Half C P) {a b : List (Nat × Nat × Int)}
 
 theorem Half.pairWN {P : Point C} (h : Half C P) {a b : List (Nat × Nat × Int)} (hab : pairOkN C.n a b = true)
     (B : Nat) : afx (zmul (wsum B a) P) ≠ afx (zmul (wsum B b) P) := by
-  simp only [pairOkN, Bool.and_eq_true] at hab
+  simp only [pairOkN, forceW_eq, Bool.and_eq_true] at hab
   obtain ⟨⟨⟨h1, h2⟩, h3⟩, h4⟩ := hab
   refine h.afx_ne (wchkN_ok h.odd h1 B) (wchkN_ok h.odd h2 B) ?_ ?_
   · have := wchkN_ok h.odd h3 B; rwa [wsum_append, wsum_neg, ← Int.sub_eq_add_neg] at this

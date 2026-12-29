@@ -259,18 +259,6 @@ theorem ecdh_patch16 (s b : State) (hv : Mem) (u : Nat → BitVec 64)
     (by rw [hwr]; simp) (by decide)
   simpa only [ecdhX86_64W, ecdhX86_64, State.patch_gpr, EcKey.bytesAt_patch hb] using hp
 
-/-! ## Without secret residue -/
-
-theorem exchangeIfma_codeSp : exchangeP521IfmaS.all (fun i => !VG.X86_64.isa.writesSp i) = true := by
-  sp_safe
-
-theorem exchangeIfma_spSafe :
-    Impl.Ecdh.X86_64.Fn.exchangeP521Ifma.all (fun i => !VG.X86_64.isa.writesSp i) = true := by
-  unfold Impl.Ecdh.X86_64.Fn.exchangeP521Ifma
-  refine VG.X86_64.goFramed_spSafe ?_
-  unfold Impl.Ecdh.X86_64.Fn.exchangeP521Ifma.body
-  exact X86_64.Scrub.scrubKs_spSafe exchangeIfma_codeSp
-
 /-! ## Without BMI2 and ADX in the scalar products (`p521xNoAdx`)
 
 The proofs above, for `p521xNoAdx`: the same code but for its scalar products. -/
@@ -447,8 +435,8 @@ structure VecCode (A : Impl.Fe48.X86_64.Vec) (code : Prog isa) : Prop where
   mxcsr : code.allInstrs (fun i => !loadsMxcsr i) = true
   fp : code.allInstrs (fun i => !Taint.clobbers i .rbp) = true
   ct : ConstantTime isa ecdhX86_64W.pre ecdhX86_64W.pub code
-  park : exchangeParkM (code.joinCallsTo "vg_divsteps14").inlineAll = true
-  tail : exchangeTailK (code.joinCallsTo "vg_divsteps14").inlineAll = true
+  keep : exchangeParkM (code.joinCallsTo "vg_divsteps14").inlineAll = true ∧
+    exchangeTailK (code.joinCallsTo "vg_divsteps14").inlineAll = true
 
 theorem ecdh_abi_ofW {code : Prog isa} {s : State}
     (h : WP isa code (nw s) fun s' => (∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = (nw s).gpr r) ∧ EPost p521xNoAdx (nw s) s')
@@ -490,7 +478,7 @@ theorem ecdh_verified_vec {code : Prog isa} (h : VecCode A code) (hL : Weierstra
   Verified.outlined h.ok h.shOk (Proof.P521.X86_64.Shared.same code) (by decide)
     (fun s hs => ecdh_abi_ofW
       (WP.same (SameRuns.of_joinCallsTo h.all) (exchangeWithK_ok (p521xNoAdx_ok hI).toBaseCfgOk hL (mulQP521Vec_ok hI hL hO hK) mulW (preX_of hs) true
-        (KeepsLow.of_park (by decide) (by have k := h.all ▸ h.park; rw [exchangeWith_inline, exchangeParkM_seq] at k; exact k)) (h.all ▸ h.tail)))
+        (KeepsLow.of_park (by decide) (by have k := h.all ▸ h.keep.1; rw [exchangeWith_inline, exchangeParkM_seq] at k; exact k)) (h.all ▸ h.keep.2)))
       (Code.clobbers_rsp_of_inlineOkN h.ok) (Code.clobbers_of_allInstrs (Code.allInstrs_inlineAll h.fp)) (Code.noCalls_inlineAll h.ok) (Code.allInstrs_inlineAll h.mxcsr) hs)
     h.ct implies16 (fun _ h => Sig.clearN_of_pre (d := 1) h) ecdh_patch16
     fun _ _ _ _ h => Sig.rsp_of_pub h
@@ -521,8 +509,7 @@ theorem vecCode_avx2 : VecCode .avx2 exchangeP521Avx2NoAdx where
   mxcsr := Code.noMx_of_bits rfl (Code.allInstrs_of_inlineOkNB vecCode_avx2_checks)
   fp := Code.noRbp_of_bits rfl (Code.allInstrs_of_inlineOkNB vecCode_avx2_checks)
   ct := ecdh_ct_avx2
-  park := by lit_decide
-  tail := by lit_decide
+  keep := by lit_decide
 
 theorem exchangeAvx2_codeSp : exchangeP521Avx2NoAdxS.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
   Code.spSafe_of_bits rfl (Code.allInstrs_of_inlineOkNB ecdhS_checks_avx2)
