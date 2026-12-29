@@ -24,8 +24,8 @@ theorem pdOddRead_ok (s : State) {base : BitVec 32} {len w : Nat}
     (read : InRegions (s.rd ++ s.wr) (off (State.addr s.sp) 48) 4) :
     WP isa pdOddRead s fun t =>
       t.gpr .r1 = (s.mem (off (State.addr base) (arrAt w 0))).setWidth 32 ∧
-      t.gpr .r11 = s.mem.readW (off (State.addr s.sp) 48) 32 ∧
-      t.mem = s.mem ∧ Rest [.r1, .r11] s t := by
+      t.gpr .r5 = s.mem.readW (off (State.addr s.sp) 48) 32 ∧
+      t.mem = s.mem ∧ Rest [.r1, .r5] s t := by
   have nowrap := h.workspace.nowrap
   have fits : arrAt w 8 ≤ 8 * len := h.width ▸ h.layout.2.2.1
   have end0 := array_end_le (w := w) (by decide : 0 < 8)
@@ -62,16 +62,16 @@ open VG.Proof.X25519.Arm (Rest wp_dp wp_subs op2_imm op2_reg dpVal)
 
 theorem pdOddFinish_ok (s : State) :
     WP isa (.block pdOddFinish) s fun t =>
-      t.gpr .r11 = s.gpr .r11 &&& (s.gpr .r1 &&& 1) ∧
-      t.z = ((s.gpr .r11 &&& (s.gpr .r1 &&& 1)) == 0) ∧
-      t.mem = s.mem ∧ Rest [.r1, .r11] s t := by
+      t.gpr .r5 = s.gpr .r5 &&& (s.gpr .r1 &&& 1) ∧
+      t.z = ((s.gpr .r5 &&& (s.gpr .r1 &&& 1)) == 0) ∧
+      t.mem = s.mem ∧ Rest [.r1, .r5] s t := by
   unfold pdOddFinish
   refine wp_dp (op2_imm (by decide)) fun u a => ?_
   refine wp_dp (op2_reg _ _) fun v b => ?_
   refine wp_subs (op2_imm (by decide)) fun t c zero => WP.block_nil ?_
-  have value : v.gpr .r11 = s.gpr .r11 &&& (s.gpr .r1 &&& 1) := by
-    rw [b.gpr, dpVal, a.other .r11 (by decide), a.gpr, dpVal]
-  have subzero : v.gpr .r11 - (0 : BitVec 32) = v.gpr .r11 := BitVec.sub_zero _
+  have value : v.gpr .r5 = s.gpr .r5 &&& (s.gpr .r1 &&& 1) := by
+    rw [b.gpr, dpVal, a.other .r5 (by decide), a.gpr, dpVal]
+  have subzero : v.gpr .r5 - (0 : BitVec 32) = v.gpr .r5 := BitVec.sub_zero _
   exact ⟨by rw [c.gpr, subzero, value], by rw [zero, subzero, value],
     c.mem.trans (b.mem.trans a.mem),
     (a.rest (by simp)).trans ((b.rest (by simp)).trans (c.rest (by simp)))⟩

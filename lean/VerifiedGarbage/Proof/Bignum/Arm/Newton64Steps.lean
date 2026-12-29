@@ -19,8 +19,8 @@ theorem newton64Load_ok (s : State) (a b : Addr)
     (pb : State.addr (s.gpr .r0 + BitVec.ofNat 32 4) = b)
     (ra : InRegions (s.rd ++ s.wr) a 4) (rb : InRegions (s.rd ++ s.wr) b 4) :
     WP isa (.block newton64Load) s fun t =>
-      (t.gpr .r11 ++ t.gpr .r2) = (s.mem.readW b 32 ++ s.mem.readW a 32) ∧
-      t.mem = s.mem ∧ Rest [.r2, .r11] s t := by
+      (t.gpr .r5 ++ t.gpr .r2) = (s.mem.readW b 32 ++ s.mem.readW a 32) ∧
+      t.mem = s.mem ∧ Rest [.r2, .r5] s t := by
   unfold newton64Load
   refine wp_ldr (a := a) (by decide) pa ra fun s1 u1 => ?_
   refine wp_ldr (a := b) (by decide) (by rw [u1.other .r0 (by decide)]; exact pb)
@@ -30,8 +30,8 @@ theorem newton64Load_ok (s : State) (a b : Addr)
 
 theorem newton64Subtract_ok (s : State) :
     WP isa (.block newton64Subtract) s fun t =>
-      (t.gpr .r11 ++ t.gpr .r2) = (2 : BitVec 64) - (s.gpr .r4 ++ s.gpr .r3) ∧
-      t.mem = s.mem ∧ Rest [.r2, .r5, .r6, .r11] s t := by
+      (t.gpr .r5 ++ t.gpr .r2) = (2 : BitVec 64) - (s.gpr .r4 ++ s.gpr .r3) ∧
+      t.mem = s.mem ∧ Rest [.r2, .r5, .r6, .r8] s t := by
   rw [newton64Subtract, WP.block_append_iff]
   refine wp_mov (op2_imm (by decide)) fun u h => WP.block_nil ?_
   refine WP.mono (sub64_ok u) ?_

@@ -9,7 +9,7 @@ public import VerifiedGarbage.Impl.Bignum.Arm.Select
 namespace VG.Impl.Bignum.Arm
 open VG VG.Arm
 
-/-- Select array a or b into o using the secret bit in r11. -/
+/-- Select array a or b into o using the secret bit in r5. -/
 def selectArrayArgs (o a b : Nat) : List Instr :=
   [.ldr .r10 .r0 (64 + 8 * a), .ldr .r12 .r0 (64 + 8 * b), .ldr .lr .r0 48,
    .dp .add .lr .lr (.reg .lr), .ldr .r0 .r0 (64 + 8 * o)]

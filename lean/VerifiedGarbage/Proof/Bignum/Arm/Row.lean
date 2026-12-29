@@ -58,7 +58,7 @@ theorem rowBody_ok {s0 s : State} {x base : BitVec 32} {size o b n i : Nat}
     rw [Offset.add_add]
     congr 1
   · rw [mem]; exact outside
-  · rw [mem, k2.gpr .r11 (by decide)]; exact value
+  · rw [mem, k2.gpr .r5 (by decide)]; exact value
   · refine inv.rest.trans ((k1.mono ?_).trans (k2.mono ?_))
     all_goals decide
   · rw [zero, count1]
@@ -141,7 +141,7 @@ theorem rowBody2_ok {s0 s : State} {x base : BitVec 32} {size o b n i : Nat}
   · rw [cnt, count2]
     exact sub2
   · rw [mem, show 4 * (i + 2) = 4 * (i + 1 + 1) by omega_arith]; exact outside2
-  · rw [mem, k3.gpr .r11 (by decide), show i + 2 = i + 1 + 1 by omega_arith]; exact value2
+  · rw [mem, k3.gpr .r5 (by decide), show i + 2 = i + 1 + 1 by omega_arith]; exact value2
   · refine rest1.trans ((k2.mono ?_).trans (k3.mono ?_))
     all_goals decide
   · rw [zero, count2]
@@ -233,7 +233,7 @@ theorem sub_zero32 (x : BitVec 32) : x - (0 : BitVec 32) = x := BitVec.sub_zero 
 and to the flags. -/
 theorem RowLoopInv.of_rest {s1 s t : State} {x base : BitVec 32} {o b n i : Nat}
     (inv : RowLoopInv s1 x base o b n i s) (hr : Rest [.r2] s t) (hm : t.mem = s.mem)
-    (h11 : t.gpr .r11 = s.gpr .r11) : RowLoopInv s1 x base o b n i t :=
+    (h11 : t.gpr .r5 = s.gpr .r5) : RowLoopInv s1 x base o b n i t :=
   ⟨inv.index, by rw [hr.gpr .r0 (by decide)]; exact inv.outPtr,
     by rw [hr.gpr .r12 (by decide)]; exact inv.inPtr, by rw [hr.gpr .lr (by decide)]; exact inv.count,
     by rw [hm]; exact inv.outside, by rw [hm, h11]; exact inv.value,
@@ -274,7 +274,7 @@ theorem row_ok (s : State) {base : BitVec 32} {size o b n : Nat}
       ofNat_beq_zero (by omega_using [])]
   have inv3 : RowLoopInv s1 x base o b n 0 s3 :=
     init.of_rest ((u2.rest (by decide)).trans (f3.rest _)) (by rw [f3.mem, u2.mem])
-      (by rw [f3.gpr, u2.other .r11 (by decide)])
+      (by rw [f3.gpr, u2.other .r5 (by decide)])
   -- An odd count takes its first word alone.
   rw [WP.seq_iff]
   refine WP.mono (Q := RowLoopInv s1 x base o b n (n % 2)) ?_ fun t ht => ?_
@@ -312,7 +312,7 @@ theorem row_ok (s : State) {base : BitVec 32} {size o b n : Nat}
   · rw [hu.other .r12 (by decide)]; exact ht.inPtr
   · rw [hu.other .lr (by decide)]; exact ht.count
   · rw [hu.mem, ← mem1]; exact ht.outside
-  · rw [hu.mem, hu.other .r11 (by decide), ← mem1, ← rest1.gpr .r11 (by decide)]
+  · rw [hu.mem, hu.other .r5 (by decide), ← mem1, ← rest1.gpr .r5 (by decide)]
     exact ht.value
   · refine ⟨fun r hr => ?_, ?_, ?_, ?_⟩
     · by_cases e : r = .r1

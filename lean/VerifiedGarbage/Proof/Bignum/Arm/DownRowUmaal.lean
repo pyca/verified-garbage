@@ -129,17 +129,17 @@ def accW (k : Nat) (s : State) : BitVec 32 := s.mem.readW (State.addr (s.gpr .r0
 
 /-- The sum a step at `k` with the scalar `x` computes: `y x + c + a`. -/
 def stepSum (k : Nat) (x : BitVec 32) (s : State) : Nat :=
-  (inW k s).toNat * x.toNat + (s.gpr .r11).toNat + (accW k s).toNat
+  (inW k s).toNat * x.toNat + (s.gpr .r5).toNat + (accW k s).toNat
 
 /-- The state `row`'s step at `k` ends in, but for its flags: the sum's low
-word stored and in `r3`, its high word in `r11`, the accumulator word in
-`r5`, the high word of `y x + a` in `r4`, the input word's halves in `r2`
-and `r6`, and `x₀ y₁` in `r7`. -/
+word stored and in `r3`, its high word in `r5`, the accumulator word in
+`r2`, the high word of `y x + a` in `r4`, the input word's high half in `r6`,
+and `x₀ y₁` in `r7`. -/
 def stepOld (k : Nat) (x : BitVec 32) (s : State) : State :=
-  { (((((((s.setReg .r2 (inW k s &&& mask16)).setReg .r6 (inW k s >>> 16)).setReg .r7
-      ((x &&& mask16) * (inW k s >>> 16))).setReg .r5 (accW k s)).setReg .r4
+  { ((((((s.setReg .r2 (accW k s)).setReg .r6 (inW k s >>> 16)).setReg .r7
+      ((x &&& mask16) * (inW k s >>> 16))).setReg .r4
       (BitVec.ofNat 32 (((inW k s).toNat * x.toNat + (0 : BitVec 32).toNat + (accW k s).toNat) / 2 ^ 32))).setReg
-      .r3 (BitVec.ofNat 32 (stepSum k x s))).setReg .r11 (BitVec.ofNat 32 (stepSum k x s / 2 ^ 32))) with
+      .r3 (BitVec.ofNat 32 (stepSum k x s))).setReg .r5 (BitVec.ofNat 32 (stepSum k x s / 2 ^ 32))) with
     mem := s.mem.writeW (State.addr (s.gpr .r0 + BitVec.ofNat 32 k)) (BitVec.ofNat 32 (stepSum k x s)) }
 
 theorem stepOld_noFlags {k : Nat} {x : BitVec 32} {a b : State} (h : NoFlags a b) :
@@ -152,22 +152,19 @@ theorem stepOld_noFlags {k : Nat} {x : BitVec 32} {a b : State} (h : NoFlags a b
 /-- The registers `rowProduct` leaves besides the product. -/
 theorem rowProduct_regs (s : State) :
     WP isa (.block rowProduct) s fun t =>
-      t.gpr .r2 = s.gpr .r2 &&& s.gpr .r9 ∧ t.gpr .r6 = s.gpr .r2 >>> 16 ∧
+      t.gpr .r6 = s.gpr .r2 >>> 16 ∧
       t.gpr .r7 = s.gpr .r1 * (s.gpr .r2 >>> 16) := by
   rw [rowProduct, List.append_assoc, List.append_assoc]
   apply WP.block_append_iff.mpr
   refine WP.mono (rowHalves_ok s) ?_
-  rintro s1 ⟨b1, b0, frame1⟩
+  rintro s1 ⟨b1, -, frame1⟩
   apply WP.block_append_iff.mpr
   refine WP.mono (rowPartials_ok s1) ?_
   rintro s2 ⟨-, -, p01, -, frame2⟩
   apply WP.of_runBlock
   simp only [addCross, List.cons_append, List.nil_append, runBlock_cons, runStep_some, isa, exec,
     Op2.eval, show (1 ≤ 16 ∧ 16 ≤ 31) = True by decide, ↓reduceIte, Option.map_some, runBlock_nil]
-  refine ⟨_, rfl, ?_, ?_, ?_⟩
-  · simp only [gpr_setReg, reduceCtorEq, ↓reduceIte]
-    change s2.gpr .r2 = _
-    rw [frame2.regs .r2 (by decide), b0]
+  refine ⟨_, rfl, ?_, ?_⟩
   · simp only [gpr_setReg, reduceCtorEq, ↓reduceIte]
     change s2.gpr .r6 = _
     rw [frame2.regs .r6 (by decide), b1]
@@ -194,19 +191,19 @@ theorem seq_inv {a b : Prog isa} {s s' : State} {t : List Leak} (h : Exec isa (.
     ∃ s₁ t₁ t₂, Exec isa a s t₁ s₁ ∧ Exec isa b s₁ t₂ s' ∧ t = t₁ ++ t₂ := by
   cases h with | seq h₁ h₂ => exact ⟨_, _, _, h₁, h₂, rfl⟩
 
-/-- `addWord r5 ++ addCarry`: `r4:r3 += r5`, then `r11:r3 := r4:r3 + r11`. -/
+/-- `addWord r2 ++ addCarry`: `r4:r3 += r2`, then `r5:r3 := r4:r3 + r5`. -/
 theorem rowMac_ok (s : State)
-    (h : (s.gpr .r3).toNat + (s.gpr .r4).toNat * 2 ^ 32 + (s.gpr .r5).toNat + (s.gpr .r11).toNat < 2 ^ 64) :
-    WP isa (.block (addWord .r5 ++ addCarry)) s fun t =>
+    (h : (s.gpr .r3).toNat + (s.gpr .r4).toNat * 2 ^ 32 + (s.gpr .r2).toNat + (s.gpr .r5).toNat < 2 ^ 64) :
+    WP isa (.block (addWord .r2 ++ addCarry)) s fun t =>
       (∃ lo : BitVec 32, lo.toNat + (t.gpr .r4).toNat * 2 ^ 32 =
-        (s.gpr .r3).toNat + (s.gpr .r4).toNat * 2 ^ 32 + (s.gpr .r5).toNat ∧
-        (t.gpr .r3).toNat + (t.gpr .r11).toNat * 2 ^ 32 = lo.toNat + (t.gpr .r4).toNat * 2 ^ 32 +
-          (s.gpr .r11).toNat) ∧
-      MacFrame [.r3, .r4, .r11] s t := by
+        (s.gpr .r3).toNat + (s.gpr .r4).toNat * 2 ^ 32 + (s.gpr .r2).toNat ∧
+        (t.gpr .r3).toNat + (t.gpr .r5).toNat * 2 ^ 32 = lo.toNat + (t.gpr .r4).toNat * 2 ^ 32 +
+          (s.gpr .r5).toNat) ∧
+      MacFrame [.r3, .r4, .r5] s t := by
   apply WP.block_append_iff.mpr
-  refine WP.mono (addWord_ok s .r5 (by omega_using [h])) ?_
+  refine WP.mono (addWord_ok s .r2 (by omega_using [h])) ?_
   rintro u ⟨sum, fu⟩
-  obtain c11 : u.gpr .r11 = s.gpr .r11 := fu.regs .r11 (by decide)
+  obtain c11 : u.gpr .r5 = s.gpr .r5 := fu.regs .r5 (by decide)
   refine WP.mono (addCarry_ok u (by rw [sum, c11]; omega_using [h])) ?_
   rintro t ⟨sum', ft⟩
   obtain r4 : t.gpr .r4 = u.gpr .r4 := ft.regs .r4 (by decide)
@@ -238,8 +235,8 @@ theorem rowStepAt_fwd {k : Nat} (hk : k < 4096) {x : BitVec 32} {s s' : State} {
     simp only [gpr_setReg, reduceCtorEq, ↓reduceIte]; exact h9
   obtain ⟨_, _, w₂, prod, f₂⟩ := rowProduct_ok _ x p1 p10 p9
   rw [(Exec.det w₂ e₂).2] at prod f₂
-  obtain ⟨_, _, w₂', v2, v6, v7⟩ := rowProduct_regs (s.setReg .r2 (inW k s))
-  rw [(Exec.det w₂' e₂).2] at v2 v6 v7
+  obtain ⟨_, _, w₂', v6, v7⟩ := rowProduct_regs (s.setReg .r2 (inW k s))
+  rw [(Exec.det w₂' e₂).2] at v6 v7
   obtain t₂0 : t₂ = [] := execBlock_noMem (by decide) (Exec.block_iff.mp e₂)
   subst t₂0
   obtain g0 : s₂.gpr .r0 = s.gpr .r0 := by
@@ -247,17 +244,17 @@ theorem rowStepAt_fwd {k : Nat} (hk : k < 4096) {x : BitVec 32} {s s' : State} {
   have m₂ : s₂.mem = s.mem := f₂.mem
   -- the accumulator word
   obtain ⟨hr₃, rfl, rfl⟩ := ldr_block hk e₃
-  -- `addWord r5 ++ addCarry`
-  let s₃ := s₂.setReg .r5 (s₂.mem.readW (State.addr (s₂.gpr .r0 + BitVec.ofNat 32 k)) 32)
-  obtain a3 : s₃.gpr .r5 = accW k s := by
+  -- `addWord r2 ++ addCarry`
+  let s₃ := s₂.setReg .r2 (s₂.mem.readW (State.addr (s₂.gpr .r0 + BitVec.ofNat 32 k)) 32)
+  obtain a3 : s₃.gpr .r2 = accW k s := by
     simp only [s₃, gpr_setReg, ↓reduceIte, g0, m₂, accW]
-  obtain c3 : s₃.gpr .r11 = s.gpr .r11 := by
+  obtain c3 : s₃.gpr .r5 = s.gpr .r5 := by
     simp only [s₃, gpr_setReg, reduceCtorEq, ↓reduceIte]
-    rw [f₂.regs .r11 (by decide)]; simp only [gpr_setReg, reduceCtorEq, ↓reduceIte]
+    rw [f₂.regs .r5 (by decide)]; simp only [gpr_setReg, reduceCtorEq, ↓reduceIte]
   obtain p3 : (s₃.gpr .r3).toNat + (s₃.gpr .r4).toNat * 2 ^ 32 = (inW k s).toNat * x.toNat := by
     simp only [s₃, gpr_setReg, reduceCtorEq, ↓reduceIte]
     rw [prod, Nat.mul_comm]; simp only [gpr_setReg, ↓reduceIte]
-  obtain hb := mac_bound (inW k s) x (accW k s) (s.gpr .r11)
+  obtain hb := mac_bound (inW k s) x (accW k s) (s.gpr .r5)
   obtain ⟨_, _, w₄, ⟨lo, sumA, sumC⟩, f₄⟩ := rowMac_ok s₃ (by rw [p3, a3, c3]; omega_using [hb])
   rw [(Exec.det w₄ e₄).2] at sumA sumC f₄
   obtain t₄0 : t₄ = [] := execBlock_noMem (by decide) (Exec.block_iff.mp e₄)
@@ -266,31 +263,28 @@ theorem rowStepAt_fwd {k : Nat} (hk : k < 4096) {x : BitVec 32} {s s' : State} {
     rw [f₄.regs .r0 (by decide)]; simp only [s₃, gpr_setReg, reduceCtorEq, ↓reduceIte]; exact g0
   obtain ⟨hw₅, rfl, rfl⟩ := str_block hk e₅
   obtain lo3 : s₄.gpr .r3 = BitVec.ofNat 32 (stepSum k x s) := by
-    refine toNat_lo (hi := s₄.gpr .r11) ?_
+    refine toNat_lo (hi := s₄.gpr .r5) ?_
     rw [sumC, sumA, p3, a3, c3, stepSum]; omega_using []
-  obtain hi11 : s₄.gpr .r11 = BitVec.ofNat 32 (stepSum k x s / 2 ^ 32) := by
+  obtain hi11 : s₄.gpr .r5 = BitVec.ofNat 32 (stepSum k x s / 2 ^ 32) := by
     refine toNat_hi (lo := s₄.gpr .r3) ?_
     rw [sumC, sumA, p3, a3, c3, stepSum]; omega_using []
   obtain hi4 : s₄.gpr .r4 = BitVec.ofNat 32
       (((inW k s).toNat * x.toNat + (0 : BitVec 32).toNat + (accW k s).toNat) / 2 ^ 32) := by
     refine toNat_hi (lo := lo) ?_
     rw [sumA, p3, a3]; simp
-  obtain keep : ∀ r, r ≠ .r2 → r ≠ .r3 → r ≠ .r4 → r ≠ .r5 → r ≠ .r6 → r ≠ .r7 → r ≠ .r11 →
+  obtain keep : ∀ r, r ≠ .r2 → r ≠ .r3 → r ≠ .r4 → r ≠ .r5 → r ≠ .r6 → r ≠ .r7 →
       s₄.gpr r = s.gpr r := by
-    intro r h2 h3 h4 h5 h6 h7 h11
-    obtain e4 := f₄.regs r (by simp [h3, h4, h11])
+    intro r h2 h3 h4 h5 h6 h7
+    obtain e4 := f₄.regs r (by simp [h3, h4, h5])
     rw [e4]
-    simp only [s₃, gpr_setReg, h5, ↓reduceIte]
+    simp only [s₃, gpr_setReg, h2, ↓reduceIte]
     by_cases h8 : r = .r8
     · subst h8
       rw [VG.Arm.Exec.gpr (fun i hi => by revert i hi; decide) e₂]
       simp only [gpr_setReg, reduceCtorEq, ↓reduceIte]
-    rw [f₂.regs r (by simp [h2, h3, h4, h5, h6, h7, h8])]
+    rw [f₂.regs r (by simp [h2, h3, h4, h6, h7, h8])]
     simp only [gpr_setReg, h2, ↓reduceIte]
-  obtain k5 : s₄.gpr .r5 = accW k s := by rw [f₄.regs _ (by decide)]; exact a3
-  obtain k2 : s₄.gpr .r2 = inW k s &&& mask16 := by
-    rw [f₄.regs _ (by decide)]; simp only [s₃, gpr_setReg, reduceCtorEq, ↓reduceIte]
-    rw [v2, p9]; simp only [gpr_setReg, ↓reduceIte]
+  obtain k2 : s₄.gpr .r2 = accW k s := by rw [f₄.regs _ (by decide)]; exact a3
   obtain k6 : s₄.gpr .r6 = inW k s >>> 16 := by
     rw [f₄.regs _ (by decide)]; simp only [s₃, gpr_setReg, reduceCtorEq, ↓reduceIte]
     rw [v6]; simp only [gpr_setReg, ↓reduceIte]
@@ -303,11 +297,10 @@ theorem rowStepAt_fwd {k : Nat} (hk : k < 4096) {x : BitVec 32} {s s' : State} {
   · change s₄.gpr r = _
     cases r <;> simp only [stepOld, gpr_setReg, reduceCtorEq, ↓reduceIte]
     all_goals first
-      | exact keep _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+      | exact keep _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
       | exact lo3
       | exact hi11
       | exact hi4
-      | exact k5
       | exact k2
       | exact k6
       | exact k7
@@ -326,12 +319,12 @@ theorem rowStepAt_fwd {k : Nat} (hk : k < 4096) {x : BitVec 32} {s s' : State} {
 
 /-- The state `rowStepU k` ends in. -/
 def stepNew (k : Nat) (n : State) : State :=
-  { ((((n.setReg .r2 (inW k n)).setReg .r3 (accW k n)).setReg .r5 (accW k n)).setReg .r3
-      (BitVec.ofNat 32 ((inW k n).toNat * (n.gpr .r9).toNat + (n.gpr .r11).toNat + (accW k n).toNat))).setReg
-      .r11 (BitVec.ofNat 32 (((inW k n).toNat * (n.gpr .r9).toNat + (n.gpr .r11).toNat +
+  { ((((n.setReg .r2 (inW k n)).setReg .r3 (accW k n)).setReg .r6 (accW k n)).setReg .r3
+      (BitVec.ofNat 32 ((inW k n).toNat * (n.gpr .r9).toNat + (n.gpr .r5).toNat + (accW k n).toNat))).setReg
+      .r5 (BitVec.ofNat 32 (((inW k n).toNat * (n.gpr .r9).toNat + (n.gpr .r5).toNat +
         (accW k n).toNat) / 2 ^ 32)) with
     mem := n.mem.writeW (State.addr (n.gpr .r0 + BitVec.ofNat 32 k))
-      (BitVec.ofNat 32 ((inW k n).toNat * (n.gpr .r9).toNat + (n.gpr .r11).toNat + (accW k n).toNat)) }
+      (BitVec.ofNat 32 ((inW k n).toNat * (n.gpr .r9).toNat + (n.gpr .r5).toNat + (accW k n).toNat)) }
 
 theorem rowStepU_exec {k : Nat} (hk : k < 4096) (n : State)
     (hr : InRegions (n.rd ++ n.wr) (State.addr (n.gpr .r12 + BitVec.ofNat 32 k)) 4)
@@ -359,11 +352,11 @@ theorem advState_exec (s : State) : execBlock isa rowAdvance2 s = some (advState
 /-- The state `rowUEnd` ends in. -/
 def endState (n : State) : State :=
   let y := n.gpr .r2
-  let a := n.gpr .r5
+  let a := n.gpr .r6
   let v := y.toNat * (n.gpr .r9).toNat + (0 : BitVec 32).toNat + a.toNat
-  (((((((n.setReg .r6 a).setReg .r4 0).setReg .r6 (BitVec.ofNat 32 v)).setReg .r4
-    (BitVec.ofNat 32 (v / 2 ^ 32))).setReg .r6 (y >>> 16)).setReg .r9 mask16).setReg .r2
-    (y &&& mask16)).setReg .r7 (n.gpr .r1 * (y >>> 16))
+  ((((((((n.setReg .r7 a).setReg .r4 0).setReg .r7 (BitVec.ofNat 32 v)).setReg .r4
+    (BitVec.ofNat 32 (v / 2 ^ 32))).setReg .r7 a).setReg .r6 (y >>> 16)).setReg .r2 a).setReg .r9
+    mask16).setReg .r7 (n.gpr .r1 * (y >>> 16))
 
 theorem rowUEnd_exec (n : State) : execBlock isa rowUEnd n = some (endState n, []) := by
   simp only [rowUEnd, execBlock, isa, exec, Op2.eval, gpr_setReg, reduceCtorEq, ↓reduceIte,
@@ -376,7 +369,7 @@ theorem rowUEnd_exec (n : State) : execBlock isa rowUEnd n = some (endState n, [
 theorem rowFirstU_exec (n : State)
     (hr : InRegions (n.rd ++ n.wr) (State.addr (n.gpr .r12 + BitVec.ofNat 32 0)) 4)
     (hw : InRegions n.wr (State.addr (n.gpr .r0 + BitVec.ofNat 32 0)) 4) :
-    execBlock isa rowFirstU n = some ((stepNew 0 n).setReg .r5 (n.gpr .r5),
+    execBlock isa rowFirstU n = some ((stepNew 0 n).setReg .r6 (n.gpr .r6),
       [.addr (State.addr (n.gpr .r12 + BitVec.ofNat 32 0)), .addr (State.addr (n.gpr .r0 + BitVec.ofNat 32 0)),
         .addr (State.addr (n.gpr .r0 + BitVec.ofNat 32 0))]) := by
   obtain hr0 : InRegions (n.rd ++ n.wr) (State.addr (n.gpr .r0 + BitVec.ofNat 32 0)) 4 := by
@@ -391,8 +384,8 @@ theorem rowFirstU_exec (n : State)
   funext r
   cases r <;> simp [inW, accW]
 
-theorem stepNew_set5 (k : Nat) (n : State) (v : BitVec 32) :
-    stepNew k (n.setReg .r5 v) = stepNew k n := by
+theorem stepNew_set6 (k : Nat) (n : State) (v : BitVec 32) :
+    stepNew k (n.setReg .r6 v) = stepNew k n := by
   simp only [stepNew, inW, accW, reduceCtorEq, ↓reduceIte, State.setReg]
   congr 1
   funext r
@@ -425,14 +418,14 @@ theorem body_sim {o n o' : State} {t : List Leak} {x : BitVec 32} (ag : Agree o 
   obtain ⟨o₁, t₀, r, e₀, h₁, rfl⟩ := seq_inv h
   obtain ⟨o₂, t₄, ta, e₄, ea, rfl⟩ := seq_inv h₁
   obtain ⟨rfl, rd₀, wr₀, nf₀⟩ := rowStepAt_fwd (k := 0) (by decide) h1 h10 h9 e₀
-  obtain g₁ : ∀ r, r ≠ .r2 → r ≠ .r3 → r ≠ .r4 → r ≠ .r5 → r ≠ .r6 → r ≠ .r7 → r ≠ .r11 →
+  obtain g₁ : ∀ r, r ≠ .r2 → r ≠ .r3 → r ≠ .r4 → r ≠ .r5 → r ≠ .r6 → r ≠ .r7 →
       o₁.gpr r = o.gpr r := by
-    intro r h2 h3 h4 h5 h6 h7 h11
-    rw [nf₀.gpr]; simp only [stepOld, gpr_setReg, h2, h3, h4, h5, h6, h7, h11, ↓reduceIte]
+    intro r h2 h3 h4 h5 h6 h7
+    rw [nf₀.gpr]; simp only [stepOld, gpr_setReg, h2, h3, h4, h5, h6, h7, ↓reduceIte]
   obtain ⟨rfl, rd₄, wr₄, nf₄⟩ := rowStepAt_fwd (k := 4) (by decide)
-    (by rw [g₁ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), h1])
-    (by rw [g₁ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), h10])
-    (by rw [g₁ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), h9]) e₄
+    (by rw [g₁ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), h1])
+    (by rw [g₁ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), h10])
+    (by rw [g₁ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), h9]) e₄
   obtain ea' := Exec.block_iff.mp ea
   rw [advance_noFlags (nf₄.trans (stepOld_noFlags nf₀)), advState_exec] at ea'
   simp only [Option.some.injEq, Prod.mk.injEq] at ea'
@@ -440,9 +433,9 @@ theorem body_sim {o n o' : State} {t : List Leak} {x : BitVec 32} (ag : Agree o 
   obtain r0 : o.gpr .r0 = n.gpr .r0 := ag.gpr _ (by decide) (by decide) (by decide) (by decide) (by decide)
   obtain r12 : o.gpr .r12 = n.gpr .r12 := ag.gpr _ (by decide) (by decide) (by decide) (by decide) (by decide)
   obtain o₁r0 : o₁.gpr .r0 = o.gpr .r0 :=
-    g₁ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+    g₁ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
   obtain o₁r12 : o₁.gpr .r12 = o.gpr .r12 :=
-    g₁ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+    g₁ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
   have o₁rd : o₁.rd = o.rd := nf₀.rd
   have o₁wr : o₁.wr = o.wr := nf₀.wr
   obtain nr0 : InRegions (n.rd ++ n.wr) (State.addr (n.gpr .r12 + 0)) 4 := by
@@ -458,10 +451,10 @@ theorem body_sim {o n o' : State} {t : List Leak} {x : BitVec 32} (ag : Agree o 
       simp only [stepNew, gpr_setReg, reduceCtorEq, ↓reduceIte, wr_setReg]
       rw [← r0, ← ag.wr, ← o₁r0, ← o₁wr]; exact wr₄
   obtain n0 := rowFirstU_exec n nr0 nw0
-  obtain n4 := rowStepU_exec (k := 4) (by decide) ((stepNew 0 n).setReg .r5 (n.gpr .r5))
+  obtain n4 := rowStepU_exec (k := 4) (by decide) ((stepNew 0 n).setReg .r6 (n.gpr .r6))
     (by simpa only [rd_setReg, wr_setReg, gpr_setReg, reduceCtorEq, ↓reduceIte] using nr4)
     (by simpa only [wr_setReg, gpr_setReg, reduceCtorEq, ↓reduceIte] using nw4)
-  rw [stepNew_set5] at n4
+  rw [stepNew_set6] at n4
   refine ⟨Exec.block_iff.mpr ?_, ?_⟩
   · rw [rowBodyU, execBlock_append, execBlock_append, n0]
     simp only [Option.bind_some, n4, Option.map_some, advState_exec]
@@ -471,6 +464,7 @@ theorem body_sim {o n o' : State} {t : List Leak} {x : BitVec 32} (ag : Agree o 
     obtain r1 := kept .r1 (by decide) (by decide) (by decide) (by decide) (by decide)
     obtain r8 := kept .r8 (by decide) (by decide) (by decide) (by decide) (by decide)
     obtain r10 := kept .r10 (by decide) (by decide) (by decide) (by decide) (by decide)
+    obtain r5 := kept .r5 (by decide) (by decide) (by decide) (by decide) (by decide)
     obtain r11 := kept .r11 (by decide) (by decide) (by decide) (by decide) (by decide)
     obtain rlr := kept .lr (by decide) (by decide) (by decide) (by decide) (by decide)
     subst hx
@@ -480,9 +474,9 @@ theorem body_sim {o n o' : State} {t : List Leak} {x : BitVec 32} (ag : Agree o 
     refine NoFlags.eq ⟨funext fun r => ?_, ag.sp.symm, ?_, ag.rd.symm, ag.wr.symm, ag.unknowns.symm,
       ag.syms.symm⟩ ?_ ?_ ?_ ?_
     · cases r <;> simp only [endState, advState, stepNew, stepOld, stepSum, inW, accW, gs, gpr_setReg,
-        reduceCtorEq, ↓reduceIte, ag.mem, r0, r1, r8, r10, r11, r12, rlr, h9, hn1]
+        reduceCtorEq, ↓reduceIte, ag.mem, r0, r1, r5, r8, r10, r11, r12, rlr, h9, hn1]
     · simp only [endState, advState, stepNew, stepOld, stepSum, inW, accW, ms, mem_setReg, gpr_setReg,
-        reduceCtorEq, ↓reduceIte, ag.mem, r0, r11, r12]
+        reduceCtorEq, ↓reduceIte, ag.mem, r0, r5, r12]
     all_goals simp only [endState, advState, subFlags, n_setReg, z_setReg, c_setReg, v_setReg,
       gpr_setReg, reduceCtorEq, ↓reduceIte, stepNew, stepOld, rlr]
 
@@ -606,18 +600,18 @@ def inW (k : Nat) (s : State) : BitVec 32 := s.mem.readW (State.addr (s.gpr .r12
 def accW (k : Nat) (s : State) : BitVec 32 := s.mem.readW (State.addr (s.gpr .r0 + BitVec.ofNat 32 (k+4))) 32
 
 def stepSum (k : Nat) (x : BitVec 32) (s : State) : Nat :=
-  (inW k s).toNat*x.toNat+(s.gpr .r11).toNat+(accW k s).toNat
+  (inW k s).toNat*x.toNat+(s.gpr .r5).toNat+(accW k s).toNat
 
 def stepAt (k : Nat) : Prog isa :=
   .seq (.block [.ldr .r2 .r12 k]) (.seq (.block rowProduct)
-    (.seq (.block [.ldr .r5 .r0 (k+4)])
-      (.seq (.block (addWord .r5 ++ addCarry)) (.block [.str .r3 .r0 k]))))
+    (.seq (.block [.ldr .r2 .r0 (k+4)])
+      (.seq (.block (addWord .r2 ++ addCarry)) (.block [.str .r3 .r0 k]))))
 
 def stepOld (k : Nat) (x : BitVec 32) (s : State) : State :=
-  { (((((((s.setReg .r2 (inW k s &&& mask16)).setReg .r6 (inW k s >>> 16)).setReg .r7
-      ((x &&& mask16) * (inW k s >>> 16))).setReg .r5 (accW k s)).setReg .r4
+  { ((((((s.setReg .r2 (accW k s)).setReg .r6 (inW k s >>> 16)).setReg .r7
+      ((x &&& mask16) * (inW k s >>> 16))).setReg .r4
       (BitVec.ofNat 32 (((inW k s).toNat * x.toNat + (0 : BitVec 32).toNat + (accW k s).toNat) / 2 ^ 32))).setReg
-      .r3 (BitVec.ofNat 32 (stepSum k x s))).setReg .r11 (BitVec.ofNat 32 (stepSum k x s / 2 ^ 32))) with
+      .r3 (BitVec.ofNat 32 (stepSum k x s))).setReg .r5 (BitVec.ofNat 32 (stepSum k x s / 2 ^ 32))) with
     mem := s.mem.writeW (State.addr (s.gpr .r0 + BitVec.ofNat 32 k)) (BitVec.ofNat 32 (stepSum k x s)) }
 
 theorem step_fwd {k : Nat} (hk : k + 4 < 4096) {x : BitVec 32} {s s' : State} {t : List Leak}
@@ -644,8 +638,8 @@ theorem step_fwd {k : Nat} (hk : k + 4 < 4096) {x : BitVec 32} {s s' : State} {t
     simp only [gpr_setReg, reduceCtorEq, ↓reduceIte]; exact h9
   obtain ⟨_, _, w₂, prod, f₂⟩ := rowProduct_ok _ x p1 p10 p9
   rw [(Exec.det w₂ e₂).2] at prod f₂
-  obtain ⟨_, _, w₂', v2, v6, v7⟩ := rowProduct_regs (s.setReg .r2 (inW k s))
-  rw [(Exec.det w₂' e₂).2] at v2 v6 v7
+  obtain ⟨_, _, w₂', v6, v7⟩ := rowProduct_regs (s.setReg .r2 (inW k s))
+  rw [(Exec.det w₂' e₂).2] at v6 v7
   obtain t₂0 : t₂ = [] := execBlock_noMem (by decide) (Exec.block_iff.mp e₂)
   subst t₂0
   obtain g0 : s₂.gpr .r0 = s.gpr .r0 := by
@@ -653,17 +647,17 @@ theorem step_fwd {k : Nat} (hk : k + 4 < 4096) {x : BitVec 32} {s s' : State} {t
   have m₂ : s₂.mem = s.mem := f₂.mem
   -- the accumulator word
   obtain ⟨hr₃, rfl, rfl⟩ := ldr_block hk e₃
-  -- `addWord r5 ++ addCarry`
-  let s₃ := s₂.setReg .r5 (s₂.mem.readW (State.addr (s₂.gpr .r0 + BitVec.ofNat 32 (k+4))) 32)
-  obtain a3 : s₃.gpr .r5 = accW k s := by
+  -- `addWord r2 ++ addCarry`
+  let s₃ := s₂.setReg .r2 (s₂.mem.readW (State.addr (s₂.gpr .r0 + BitVec.ofNat 32 (k+4))) 32)
+  obtain a3 : s₃.gpr .r2 = accW k s := by
     simp only [s₃, gpr_setReg, ↓reduceIte, g0, m₂, accW]
-  obtain c3 : s₃.gpr .r11 = s.gpr .r11 := by
+  obtain c3 : s₃.gpr .r5 = s.gpr .r5 := by
     simp only [s₃, gpr_setReg, reduceCtorEq, ↓reduceIte]
-    rw [f₂.regs .r11 (by decide)]; simp only [gpr_setReg, reduceCtorEq, ↓reduceIte]
+    rw [f₂.regs .r5 (by decide)]; simp only [gpr_setReg, reduceCtorEq, ↓reduceIte]
   obtain p3 : (s₃.gpr .r3).toNat + (s₃.gpr .r4).toNat * 2 ^ 32 = (inW k s).toNat * x.toNat := by
     simp only [s₃, gpr_setReg, reduceCtorEq, ↓reduceIte]
     rw [prod, Nat.mul_comm]; simp only [gpr_setReg, ↓reduceIte]
-  obtain hb := mac_bound (inW k s) x (accW k s) (s.gpr .r11)
+  obtain hb := mac_bound (inW k s) x (accW k s) (s.gpr .r5)
   obtain ⟨_, _, w₄, ⟨lo, sumA, sumC⟩, f₄⟩ := rowMac_ok s₃ (by rw [p3, a3, c3]; omega_using [hb])
   rw [(Exec.det w₄ e₄).2] at sumA sumC f₄
   obtain t₄0 : t₄ = [] := execBlock_noMem (by decide) (Exec.block_iff.mp e₄)
@@ -672,31 +666,28 @@ theorem step_fwd {k : Nat} (hk : k + 4 < 4096) {x : BitVec 32} {s s' : State} {t
     rw [f₄.regs .r0 (by decide)]; simp only [s₃, gpr_setReg, reduceCtorEq, ↓reduceIte]; exact g0
   obtain ⟨hw₅, rfl, rfl⟩ := str_block (by omega_using [hk] : k < 4096) e₅
   obtain lo3 : s₄.gpr .r3 = BitVec.ofNat 32 (stepSum k x s) := by
-    refine toNat_lo (hi := s₄.gpr .r11) ?_
+    refine toNat_lo (hi := s₄.gpr .r5) ?_
     rw [sumC, sumA, p3, a3, c3, stepSum]; omega_using []
-  obtain hi11 : s₄.gpr .r11 = BitVec.ofNat 32 (stepSum k x s / 2 ^ 32) := by
+  obtain hi11 : s₄.gpr .r5 = BitVec.ofNat 32 (stepSum k x s / 2 ^ 32) := by
     refine toNat_hi (lo := s₄.gpr .r3) ?_
     rw [sumC, sumA, p3, a3, c3, stepSum]; omega_using []
   obtain hi4 : s₄.gpr .r4 = BitVec.ofNat 32
       (((inW k s).toNat * x.toNat + (0 : BitVec 32).toNat + (accW k s).toNat) / 2 ^ 32) := by
     refine toNat_hi (lo := lo) ?_
     rw [sumA, p3, a3]; simp
-  obtain keep : ∀ r, r ≠ .r2 → r ≠ .r3 → r ≠ .r4 → r ≠ .r5 → r ≠ .r6 → r ≠ .r7 → r ≠ .r11 →
+  obtain keep : ∀ r, r ≠ .r2 → r ≠ .r3 → r ≠ .r4 → r ≠ .r5 → r ≠ .r6 → r ≠ .r7 →
       s₄.gpr r = s.gpr r := by
-    intro r h2 h3 h4 h5 h6 h7 h11
-    obtain e4 := f₄.regs r (by simp [h3, h4, h11])
+    intro r h2 h3 h4 h5 h6 h7
+    obtain e4 := f₄.regs r (by simp [h3, h4, h5])
     rw [e4]
-    simp only [s₃, gpr_setReg, h5, ↓reduceIte]
+    simp only [s₃, gpr_setReg, h2, ↓reduceIte]
     by_cases h8 : r = .r8
     · subst h8
       rw [VG.Arm.Exec.gpr (fun i hi => by revert i hi; decide) e₂]
       simp only [gpr_setReg, reduceCtorEq, ↓reduceIte]
-    rw [f₂.regs r (by simp [h2, h3, h4, h5, h6, h7, h8])]
+    rw [f₂.regs r (by simp [h2, h3, h4, h6, h7, h8])]
     simp only [gpr_setReg, h2, ↓reduceIte]
-  obtain k5 : s₄.gpr .r5 = accW k s := by rw [f₄.regs _ (by decide)]; exact a3
-  obtain k2 : s₄.gpr .r2 = inW k s &&& mask16 := by
-    rw [f₄.regs _ (by decide)]; simp only [s₃, gpr_setReg, reduceCtorEq, ↓reduceIte]
-    rw [v2, p9]; simp only [gpr_setReg, ↓reduceIte]
+  obtain k2 : s₄.gpr .r2 = accW k s := by rw [f₄.regs _ (by decide)]; exact a3
   obtain k6 : s₄.gpr .r6 = inW k s >>> 16 := by
     rw [f₄.regs _ (by decide)]; simp only [s₃, gpr_setReg, reduceCtorEq, ↓reduceIte]
     rw [v6]; simp only [gpr_setReg, ↓reduceIte]
@@ -709,11 +700,10 @@ theorem step_fwd {k : Nat} (hk : k + 4 < 4096) {x : BitVec 32} {s s' : State} {t
   · change s₄.gpr r = _
     cases r <;> simp only [stepOld, gpr_setReg, reduceCtorEq, ↓reduceIte]
     all_goals first
-      | exact keep _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+      | exact keep _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
       | exact lo3
       | exact hi11
       | exact hi4
-      | exact k5
       | exact k2
       | exact k6
       | exact k7
@@ -742,12 +732,12 @@ open VG VG.Arm VG.Arm.RegUpd VG.Impl.Bignum.Arm VG.Proof.Bignum.Arm
 open VG.Proof.X25519.Arm (mask16)
 
 def stepNew (k : Nat) (n : State) : State :=
-  { ((((n.setReg .r2 (inW k n)).setReg .r3 (accW k n)).setReg .r5 (accW k n)).setReg .r3
-      (BitVec.ofNat 32 ((inW k n).toNat * (n.gpr .r9).toNat + (n.gpr .r11).toNat + (accW k n).toNat))).setReg
-      .r11 (BitVec.ofNat 32 (((inW k n).toNat * (n.gpr .r9).toNat + (n.gpr .r11).toNat +
+  { ((((n.setReg .r2 (inW k n)).setReg .r3 (accW k n)).setReg .r6 (accW k n)).setReg .r3
+      (BitVec.ofNat 32 ((inW k n).toNat * (n.gpr .r9).toNat + (n.gpr .r5).toNat + (accW k n).toNat))).setReg
+      .r5 (BitVec.ofNat 32 (((inW k n).toNat * (n.gpr .r9).toNat + (n.gpr .r5).toNat +
         (accW k n).toNat) / 2 ^ 32)) with
     mem := n.mem.writeW (State.addr (n.gpr .r0 + BitVec.ofNat 32 k))
-      (BitVec.ofNat 32 ((inW k n).toNat * (n.gpr .r9).toNat + (n.gpr .r11).toNat + (accW k n).toNat)) }
+      (BitVec.ofNat 32 ((inW k n).toNat * (n.gpr .r9).toNat + (n.gpr .r5).toNat + (accW k n).toNat)) }
 
 -- `rowUEnd` itself is shared unchanged with the existing UMAAL row.
 
@@ -811,6 +801,7 @@ theorem body_sim {o n o' : State} {t : List Leak} {x : BitVec 32} (ag : Agree o 
     obtain r1 := kept .r1 (by decide) (by decide) (by decide) (by decide) (by decide)
     obtain r8 := kept .r8 (by decide) (by decide) (by decide) (by decide) (by decide)
     obtain r10 := kept .r10 (by decide) (by decide) (by decide) (by decide) (by decide)
+    obtain r5 := kept .r5 (by decide) (by decide) (by decide) (by decide) (by decide)
     obtain r11 := kept .r11 (by decide) (by decide) (by decide) (by decide) (by decide)
     obtain rlr := kept .lr (by decide) (by decide) (by decide) (by decide) (by decide)
     subst hx
@@ -820,9 +811,9 @@ theorem body_sim {o n o' : State} {t : List Leak} {x : BitVec 32} (ag : Agree o 
     refine NoFlags.eq ⟨funext fun r => ?_, ag.sp.symm, ?_, ag.rd.symm, ag.wr.symm, ag.unknowns.symm,
       ag.syms.symm⟩ ?_ ?_ ?_ ?_
     · cases r <;> simp only [endState, advState, stepNew, stepOld, stepSum, inW, accW, gs, gpr_setReg,
-        reduceCtorEq, ↓reduceIte, ag.mem, r0, r1, r8, r10, r11, r12, rlr, h9, hn1]
+        reduceCtorEq, ↓reduceIte, ag.mem, r0, r1, r5, r8, r10, r11, r12, rlr, h9, hn1]
     · simp only [endState, advState, stepNew, stepOld, stepSum, inW, accW, ms, mem_setReg, gpr_setReg,
-        reduceCtorEq, ↓reduceIte, ag.mem, r0, r11, r12]
+        reduceCtorEq, ↓reduceIte, ag.mem, r0, r5, r12]
     all_goals simp only [endState, advState, subFlags, n_setReg, z_setReg, c_setReg, v_setReg,
       gpr_setReg, reduceCtorEq, ↓reduceIte, stepNew, stepOld, rlr]
 

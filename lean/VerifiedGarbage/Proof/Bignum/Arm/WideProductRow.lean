@@ -115,7 +115,7 @@ theorem wideProductArgs_ok (s : State) {base : BitVec 32} {size a b o n : Nat}
     WP isa (.block wideProductArgs) s fun t =>
       t.gpr .r0 = base + BitVec.ofNat 32 o ∧ t.gpr .r12 = base + BitVec.ofNat 32 b ∧
       t.gpr .lr = BitVec.ofNat 32 n ∧ t.gpr .r1 = s.mem.readW (off (State.addr base) a) 32 ∧
-      t.gpr .r11 = 0 ∧ t.mem = s.mem ∧ Rest [.r0, .r1, .r11, .r12, .lr] s t := by
+      t.gpr .r5 = 0 ∧ t.mem = s.mem ∧ Rest [.r0, .r1, .r5, .r12, .lr] s t := by
   have addr (d : Nat) (hd : d + 4 ≤ size) : State.addr (s.gpr .r0 + BitVec.ofNat 32 d) = off (State.addr base) d := by
     rw [ptr]; exact addr_add (by have := ws.nowrap; omega_using [hd, this])
   unfold wideProductArgs wideProductArgsHead wideProductArgsTail
@@ -145,7 +145,7 @@ theorem wideProductArgs_ok (s : State) {base : BitVec 32} {size a b o n : Nat}
   · rw [e.other .lr (by decide), d.other .lr (by decide), c.other .lr (by decide),
       l.other .lr (by decide), j.gpr, h.mem]; exact count
   · rw [e.other .r1 (by decide), d.other .r1 (by decide), c.gpr, l.mem, j.mem, h.mem]
-  · rw [e.other .r11 (by decide), d.gpr]
+  · rw [e.other .r5 (by decide), d.gpr]
 
 end VG.Proof.Bignum.Arm
 
@@ -183,7 +183,7 @@ theorem wideProductRow_ok (s : State) {s0 : State} {base : BitVec 32} {size o a 
   have rowCtx : RowCtx u base size (o + 4 * i) b n :=
     ⟨nowrap, by omega_using [hi, outFits], bFits, by omega_using [hi, sepB], by rw [restU.wr, h.rest.wr]; exact ctx.workspace.writable⟩
   have fit : val32 u.mem (State.addr base) (o + 4 * i) (n + 2) +
-      (u.gpr .r1).toNat * val32 u.mem (State.addr base) b n + (u.gpr .r11).toNat < 2 ^ (32 * (n + 2)) := by
+      (u.gpr .r1).toNat * val32 u.mem (State.addr base) b n + (u.gpr .r5).toNat < 2 ^ (32 * (n + 2)) := by
     rw [zero, scalar, memU]
     exact product_row_fits window (s.mem.readW (off (State.addr base) (a + 4 * i)) 32).isLt
       (val32_lt s.mem (State.addr base) b n)

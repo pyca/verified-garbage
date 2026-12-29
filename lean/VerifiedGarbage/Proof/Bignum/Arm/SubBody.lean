@@ -61,9 +61,9 @@ theorem subBody_ok {s0 s : State} {base : BitVec 32} {size o a b n i : Nat}
     change BitVec.ofNat 32 (n - i) - BitVec.ofNat 32 1 = _
     rw [BitVec.ofNat_sub_ofNat_of_le _ _ (by decide) (by omega_using [hi])]
     congr 1
-  · rw [keep2.gpr .r11 (by simp)]; exact borrow
+  · rw [keep2.gpr .r5 (by simp)]; exact borrow
   · rw [mem2]; exact outside
-  · rw [mem2, keep2.gpr .r11 (by simp)]; exact prefixValue
+  · rw [mem2, keep2.gpr .r5 (by simp)]; exact prefixValue
   · refine inv.rest.trans ((keep.mono ?_).trans (keep2.mono ?_))
     all_goals decide
   · rw [zero, uc]

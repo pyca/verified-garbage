@@ -29,7 +29,7 @@ open VG.Proof.X25519.Arm (Rest)
 theorem pdCompare_ok (s : State) {base dst np ep xp : BitVec 32} {len k eLen N R : Nat} {eb xb : List Byte}
     (h : PdOperand base dst np ep xp len k eLen N R eb xb s) :
     WP isa inputCompare s fun t => PdOperand base dst np ep xp len k eLen N R eb xb t ∧
-      t.gpr .r11 = BitVec.ofNat 32 (decide (Spec.Rsa.os2ip xb < N)).toNat ∧
+      t.gpr .r5 = BitVec.ofNat 32 (decide (Spec.Rsa.os2ip xb < N)).toNat ∧
       Frame [⟨State.addr base, 8 * len⟩] s.mem t.mem ∧ Rest roundClobbers s t := by
   refine WP.mono (inputCompare_ok s h.ready) ?_
   rintro t ⟨ready, flag, keeps, frame, rest⟩
@@ -45,7 +45,7 @@ theorem pdCompare_ok (s : State) {base dst np ep xp : BitVec 32} {len k eLen N R
 
 theorem pdSaveAcceptance_ok (s : State) {base dst np ep xp : BitVec 32} {len k eLen N R : Nat} {eb xb : List Byte}
     (h : PdOperand base dst np ep xp len k eLen N R eb xb s)
-    (flag : s.gpr .r11 = BitVec.ofNat 32 (decide (Spec.Rsa.os2ip xb < N)).toNat) :
+    (flag : s.gpr .r5 = BitVec.ofNat 32 (decide (Spec.Rsa.os2ip xb < N)).toNat) :
     WP isa (.block saveAcceptance) s fun t => PdAccepted base dst np ep xp len k eLen N R eb xb t ∧
       Frame [⟨off (State.addr s.sp) 48, 4⟩] s.mem t.mem ∧ Rest [.r12] s t := by
   have write : InRegions s.wr (off (State.addr s.sp) 48) 4 :=

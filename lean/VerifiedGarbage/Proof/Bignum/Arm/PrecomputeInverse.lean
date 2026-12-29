@@ -45,7 +45,7 @@ theorem precomputeInverseBody_r2_ok (s : State) {base : BitVec 32} {len w : Nat}
   exact ⟨ready, number, frame, (rest.mono (by decide)).trans keep, r2⟩
 
 /-- The registers `precomputeInverseBody` may write: all but `lr`. -/
-abbrev inverseWrites : List Reg := [.r0, .r1, .r2, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12]
+abbrev inverseWrites : List Reg := [.r0, .r1, .r2, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .r12]
 
 theorem precomputeInverseBody_writes : writesOnly inverseWrites precomputeInverseBody = true := by
   have hm : mul64.all (fun i => (dsts i).all (inverseWrites.contains ·)) = true := by decide

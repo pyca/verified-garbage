@@ -34,13 +34,13 @@ theorem shiftLeft_insert (x c : BitVec 32) (hc : c.toNat ≤ 1) :
 theorem shiftLeftStep_ok (s : State) (a : Addr)
     (ha : State.addr (s.gpr .r0 + BitVec.ofNat 32 0) = a)
     (wa : InRegions s.wr a 4) (ra : InRegions (s.rd ++ s.wr) a 4)
-    (hc : (s.gpr .r11).toNat ≤ 1) :
+    (hc : (s.gpr .r5).toNat ≤ 1) :
     WP isa (.block shiftLeftStep) s fun t =>
-      (t.gpr .r3).toNat + 2 ^ 32 * (t.gpr .r11).toNat =
-        2 * (s.mem.readW a 32).toNat + (s.gpr .r11).toNat ∧
-      (t.gpr .r11).toNat ≤ 1 ∧ t.mem = s.mem.writeW a (t.gpr .r3) ∧
+      (t.gpr .r3).toNat + 2 ^ 32 * (t.gpr .r5).toNat =
+        2 * (s.mem.readW a 32).toNat + (s.gpr .r5).toNat ∧
+      (t.gpr .r5).toNat ≤ 1 ∧ t.mem = s.mem.writeW a (t.gpr .r3) ∧
       t.gpr .r0 = s.gpr .r0 + 4 ∧ t.gpr .lr = s.gpr .lr - 1 ∧
-      t.z = (s.gpr .lr - 1 == 0) ∧ Rest [.r0, .r3, .r4, .r11, .lr] s t := by
+      t.z = (s.gpr .lr - 1 == 0) ∧ Rest [.r0, .r3, .r4, .r5, .lr] s t := by
   unfold shiftLeftStep
   refine wp_ldr (by decide) ha ra fun s1 u1 => ?_
   refine wp_dp (op2_lsl (by decide)) fun s2 u2 => ?_
@@ -51,13 +51,13 @@ theorem shiftLeftStep_ok (s : State) (a : Addr)
     (by rw [u3.wr, u2.wr, u1.wr]; exact wa) fun s4 u4 => ?_
   refine wp_dp (op2_imm (by decide)) fun s5 u5 => ?_
   refine wp_subs (op2_imm (by decide)) fun t u6 hz => WP.block_nil ?_
-  have value : t.gpr .r3 = s.mem.readW a 32 + s.mem.readW a 32 + s.gpr .r11 := by
+  have value : t.gpr .r3 = s.mem.readW a 32 + s.mem.readW a 32 + s.gpr .r5 := by
     rw [u6.other .r3 (by decide), u5.other .r3 (by decide), u4.gpr,
       u3.other .r3 (by decide), u2.gpr, dpVal,
-      u1.other .r11 (by decide), u1.gpr]
+      u1.other .r5 (by decide), u1.gpr]
     exact shiftLeft_insert _ _ hc
-  have carry : t.gpr .r11 = s.mem.readW a 32 >>> 31 := by
-    rw [u6.other .r11 (by decide), u5.other .r11 (by decide), u4.gpr, u3.gpr,
+  have carry : t.gpr .r5 = s.mem.readW a 32 >>> 31 := by
+    rw [u6.other .r5 (by decide), u5.other .r5 (by decide), u4.gpr, u3.gpr,
       u2.other .r4 (by decide), u1.gpr]
   have count : s4.gpr .lr = s.gpr .lr := by
     rw [u4.gpr, u3.other .lr (by decide), u2.other .lr (by decide), u1.other .lr (by decide)]

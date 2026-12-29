@@ -19,12 +19,12 @@ open VG VG.Arm
 /-- Enter with `r0` pointing to the temporary. -/
 def productArgs : List Instr :=
   [.ldr .r1 .r0 16, .ldr .r1 .r1 0, .ldr .lr .r0 0,
-   .ldr .r12 .r0 4, .ldr .r0 .r0 28, .mov .r11 (.imm 0)]
+   .ldr .r12 .r0 4, .ldr .r0 .r0 28, .mov .r5 (.imm 0)]
 
 /-- A complete row leaves `r0` sixteen bytes below the temporary. -/
 def reductionArgs : List Instr :=
   [.ldr .lr .r0 16, .ldr .r12 .r0 24, .ldr .r1 .r0 28,
-   .ldr .r0 .r0 44, .ldr .r2 .r0 0, .mul .r1 .r1 .r2, .mov .r11 (.imm 0)]
+   .ldr .r0 .r0 44, .ldr .r2 .r0 0, .mul .r1 .r1 .r2, .mov .r5 (.imm 0)]
 
 /-- After shifting `n + 1` words, clear the vacated word, advance the
 first operand pointer, and decrement the public outer-loop count. -/

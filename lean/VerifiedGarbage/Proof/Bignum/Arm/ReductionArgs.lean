@@ -21,8 +21,8 @@ theorem reductionArgs_ok (s : State) {base : BitVec 32} {size top acc mod n : Na
     WP isa (.block reductionArgs) s fun t =>
       t.gpr .r1 = inv * s.mem.readW (off (State.addr base) acc) 32 ∧
       t.gpr .r0 = base + BitVec.ofNat 32 acc ∧ t.gpr .r12 = base + BitVec.ofNat 32 mod ∧
-      t.gpr .lr = BitVec.ofNat 32 n ∧ t.gpr .r11 = 0 ∧ t.mem = s.mem ∧
-      Rest [.r0, .r1, .r2, .r11, .r12, .lr] s t := by
+      t.gpr .lr = BitVec.ofNat 32 n ∧ t.gpr .r5 = 0 ∧ t.mem = s.mem ∧
+      Rest [.r0, .r1, .r2, .r5, .r12, .lr] s t := by
   unfold reductionArgs
   refine wp_ldr (by decide) (ws.ea ptr (by omega_using [ht])) (ws.read (by omega_using [ht])) fun s1 u1 => ?_
   have w1 := ws.congr u1.wr

@@ -42,7 +42,7 @@ theorem minv64_ok (s : State) (a b : Addr)
     (ra : InRegions (s.rd ++ s.wr) a 4) (rb : InRegions (s.rd ++ s.wr) b 4)
     (odd : (s.mem.readW b 32 ++ s.mem.readW a 32).toNat % 2 = 1) :
     WP isa (.block minv64) s fun t =>
-      ((s.mem.readW b 32 ++ s.mem.readW a 32).toNat * (t.gpr .r11 ++ t.gpr .r2).toNat + 1) % 2 ^ 64 = 0 ∧
+      ((s.mem.readW b 32 ++ s.mem.readW a 32).toNat * (t.gpr .r5 ++ t.gpr .r2).toNat + 1) % 2 ^ 64 = 0 ∧
       t.mem = s.mem ∧ Rest newtonClobbers s t := by
   simp only [minv64, List.append_assoc]
   rw [WP.block_append_iff]

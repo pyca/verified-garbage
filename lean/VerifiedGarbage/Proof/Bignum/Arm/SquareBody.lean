@@ -58,7 +58,7 @@ theorem sqDoubleArgs_ok (s : State) {base : BitVec 32} {size M n : Nat} (ws : Wo
     (hn : s.mem.readW (off (State.addr base) M) 32 = BitVec.ofNat 32 n) :
     WP isa (.block sqDoubleArgs) s fun t =>
       t.gpr .lr = BitVec.ofNat 32 (2 * n) ∧ t.gpr .r0 = base + BitVec.ofNat 32 (M + 24) ∧
-      t.gpr .r11 = 0 ∧ t.mem = s.mem ∧ Rest [.r0, .r11, .lr] s t := by
+      t.gpr .r5 = 0 ∧ t.mem = s.mem ∧ Rest [.r0, .r5, .lr] s t := by
   have nowrap := ws.nowrap
   unfold sqDoubleArgs
   refine wp_ldr (by decide) (by simpa only [Nat.add_zero] using sq_ea nowrap p0 (imm := 0) (by omega_using [fit]))
@@ -143,15 +143,15 @@ theorem sqDiag_congr {m m' : Mem} {base : Addr} {a : Nat} :
     simp only [diagSum]
     rw [sqDiag_congr fun j hj => h j (by omega_arith), h k (by omega_arith)]
 
-/-- `T[2i], T[2i+1] += a_i² + r11`, the carry out in `r11`. -/
+/-- `T[2i], T[2i+1] += a_i² + r5`, the carry out in `r5`. -/
 theorem diagStep_ok (s : State) {base : BitVec 32} {size A T : Nat} (ws : Workspace s base size)
     (fitA : A + 4 ≤ size) (fitT : T + 8 ≤ size)
     (p12 : s.gpr .r12 = base + BitVec.ofNat 32 A) (p0 : s.gpr .r0 = base + BitVec.ofNat 32 T) :
     WP isa diagStep s fun t =>
       w32 t.mem (State.addr base) T + 2 ^ 32 * w32 t.mem (State.addr base) (T + 4) +
-          2 ^ 64 * (t.gpr .r11).toNat =
+          2 ^ 64 * (t.gpr .r5).toNat =
         w32 s.mem (State.addr base) A * w32 s.mem (State.addr base) A + w32 s.mem (State.addr base) T +
-          2 ^ 32 * w32 s.mem (State.addr base) (T + 4) + (s.gpr .r11).toNat ∧
+          2 ^ 32 * w32 s.mem (State.addr base) (T + 4) + (s.gpr .r5).toNat ∧
       Outside (State.addr base) T 8 s.mem t.mem ∧ t.gpr .r0 = s.gpr .r0 ∧ t.gpr .r12 = s.gpr .r12 ∧
       t.gpr .lr = s.gpr .lr ∧ Rest roundClobbers s t := by
   have nowrap := ws.nowrap
@@ -199,7 +199,7 @@ theorem diagStep_ok (s : State) {base : BitVec 32} {size A T : Nat} (ws : Worksp
       u6.other .r3 (by decide), u5.gpr]
   obtain hi : s9.gpr .r4 = s4.gpr .r4 + s.mem.readW (off (State.addr base) (T + 4)) 32 := by
     rw [u9.other .r4 (by decide), u8.other .r4 (by decide), u7.gpr, u6.other .r4 (by decide), u5.gpr, y]
-  obtain c1 : (s9.gpr .r11).toNat = (if 2 ^ 32 ≤ (s4.gpr .r4).toNat +
+  obtain c1 : (s9.gpr .r5).toNat = (if 2 ^ 32 ≤ (s4.gpr .r4).toNat +
       (s.mem.readW (off (State.addr base) (T + 4)) 32).toNat then 1 else 0) := by
     rw [u9.gpr, c8, c7, u8.gpr, u6.other .r4 (by decide), u5.gpr, y]
     by_cases hc : 2 ^ 32 ≤ (s4.gpr .r4).toNat + (s.mem.readW (off (State.addr base) (T + 4)) 32).toNat <;>
@@ -214,8 +214,8 @@ theorem diagStep_ok (s : State) {base : BitVec 32} {size A T : Nat} (ws : Worksp
     rw [x, w1, w2] at mac4
     change _ = (s.mem.readW (off (State.addr base) A) 32).toNat * (s.mem.readW (off (State.addr base) A) 32).toNat +
       (s.mem.readW (off (State.addr base) T) 32).toNat + 2 ^ 32 * (s.mem.readW (off (State.addr base) (T + 4)) 32).toNat +
-      (s.gpr .r11).toNat
-    rw [u3.other .r11 (by decide), u2.other .r11 (by decide), u1.other .r11 (by decide)] at mac4
+      (s.gpr .r5).toNat
+    rw [u3.other .r5 (by decide), u2.other .r5 (by decide), u1.other .r5 (by decide)] at mac4
     generalize (s4.gpr .r4 + s.mem.readW (off (State.addr base) (T + 4)) 32).toNat = h4 at *
     generalize (if 2 ^ 32 ≤ (s4.gpr .r4).toNat + (s.mem.readW (off (State.addr base) (T + 4)) 32).toNat
       then 1 else 0) = cc at *
@@ -265,8 +265,8 @@ structure DiagLoopInv (s0 : State) (base : BitVec 32) (T A n i : Nat) (s : State
   aptr : s.gpr .r12 = base + BitVec.ofNat 32 (A + 4 * i)
   count : s.gpr .lr = BitVec.ofNat 32 (n - i)
   outside : Outside (State.addr base) T (8 * i) s0.mem s.mem
-  value : val32 s.mem (State.addr base) T (2 * i) + 2 ^ (64 * i) * (s.gpr .r11).toNat =
-    val32 s0.mem (State.addr base) T (2 * i) + diagSum s0.mem (State.addr base) A i + (s0.gpr .r11).toNat
+  value : val32 s.mem (State.addr base) T (2 * i) + 2 ^ (64 * i) * (s.gpr .r5).toNat =
+    val32 s0.mem (State.addr base) T (2 * i) + diagSum s0.mem (State.addr base) A i + (s0.gpr .r5).toNat
   rest : Rest roundClobbers s0 s
 
 theorem diagLoopBody_ok {s0 s : State} {base : BitVec 32} {size T A n i : Nat}
@@ -302,7 +302,7 @@ theorem diagLoopBody_ok {s0 s : State} {base : BitVec 32} {size T A n i : Nat}
     congr 1
   · rw [mem]
     exact (inv.outside.mono (Nat.le_refl _) (by omega_arith)).trans (o1.mono (by omega_arith) (by omega_arith))
-  · rw [mem, r2.gpr .r11 (by decide), show 2 * (i + 1) = 2 * i + 2 by omega_arith, val32_append s1.mem _ T (2 * i) 2,
+  · rw [mem, r2.gpr .r5 (by decide), show 2 * (i + 1) = 2 * i + 2 by omega_arith, val32_append s1.mem _ T (2 * i) 2,
       val32_append s0.mem _ T (2 * i) 2, show T + 4 * (2 * i) = T + 8 * i by omega_arith]
     simp only [val32, diagSum, Nat.mul_zero, Nat.add_zero]
     rw [show T + 8 * i + 4 = T + 8 * i + 4 from rfl, low, ← tw0, ← tw1, ← aw,
@@ -360,8 +360,8 @@ theorem sqDiagArgs_ok (s : State) {base : BitVec 32} {size M n a : Nat} (ws : Wo
     (ha : s.mem.readW (off (State.addr base) (M + 8)) 32 = base + BitVec.ofNat 32 a) :
     WP isa (.block sqDiagArgs) s fun t =>
       t.gpr .r12 = base + BitVec.ofNat 32 a ∧ t.gpr .lr = BitVec.ofNat 32 n ∧
-      t.gpr .r0 = base + BitVec.ofNat 32 (M + 24) ∧ t.gpr .r11 = 0 ∧ t.mem = s.mem ∧
-      Rest [.r0, .r11, .r12, .lr] s t := by
+      t.gpr .r0 = base + BitVec.ofNat 32 (M + 24) ∧ t.gpr .r5 = 0 ∧ t.mem = s.mem ∧
+      Rest [.r0, .r5, .r12, .lr] s t := by
   have nowrap := ws.nowrap
   unfold sqDiagArgs
   refine wp_ldr (by decide) (sq_ea nowrap p0 (by omega_arith)) (ws.read (by omega_arith)) fun s1 u1 => ?_
@@ -413,10 +413,10 @@ theorem sqDiagPhase_ok (s : State) (h : DblInv m0 base size out a mod M n inv s)
   obtain big : val32 m0 (State.addr base) a n * val32 m0 (State.addr base) a n < 2 ^ (64 * n) := by
     have := Nat.mul_lt_mul'' lt lt
     rwa [← Nat.pow_add, show 32 * n + 32 * n = 64 * n by omega_arith] at this
-  obtain c0 : (t.gpr .r11).toNat = 0 := by
-    rcases Nat.eq_zero_or_pos (t.gpr .r11).toNat with c | c
+  obtain c0 : (t.gpr .r5).toNat = 0 := by
+    rcases Nat.eq_zero_or_pos (t.gpr .r5).toNat with c | c
     · exact c
-    · have : 2 ^ (64 * n) * 1 ≤ 2 ^ (64 * n) * (t.gpr .r11).toNat := Nat.mul_le_mul_left _ c
+    · have : 2 ^ (64 * n) * 1 ≤ 2 ^ (64 * n) * (t.gpr .r5).toNat := Nat.mul_le_mul_left _ c
       omega_arith
   refine ⟨⟨et, ?_, ?_, ?_⟩, ?_⟩
   · refine h.md.congr fun d hd => ?_
@@ -552,8 +552,8 @@ theorem redArgs_ok (s : State) {base : BitVec 32} {size M n P : Nat} (ws : Works
 theorem redScalar_ok (s : State) {base : BitVec 32} {size D : Nat} (ws : Workspace s base size)
     (fit : D + 4 ≤ size) (p0 : s.gpr .r0 = base + BitVec.ofNat 32 D) :
     WP isa (.block redScalar) s fun t =>
-      t.gpr .r1 = s.gpr .r1 * s.mem.readW (off (State.addr base) D) 32 ∧ t.gpr .r11 = 0 ∧
-      t.gpr .r0 = s.gpr .r0 ∧ t.mem = s.mem ∧ Rest [.r1, .r2, .r11] s t := by
+      t.gpr .r1 = s.gpr .r1 * s.mem.readW (off (State.addr base) D) 32 ∧ t.gpr .r5 = 0 ∧
+      t.gpr .r0 = s.gpr .r0 ∧ t.mem = s.mem ∧ Rest [.r1, .r2, .r5] s t := by
   unfold redScalar
   refine wp_ldr (by decide) (by simpa only [Nat.add_zero] using sq_ea ws.nowrap p0 (imm := 0) (by omega_arith))
     (ws.read fit) fun s1 u1 => ?_
@@ -565,15 +565,15 @@ theorem redScalar_ok (s : State) {base : BitVec 32} {size D : Nat} (ws : Workspa
   · rw [u3.mem, u2.mem, u1.mem]
   · exact (u1.rest (by decide)).trans ((u2.rest (by decide)).trans (u3.rest (by decide)))
 
-/-- `T[k+n] += r11 + c`, the carry the next `c`. -/
+/-- `T[k+n] += r5 + c`, the carry the next `c`. -/
 theorem redCarry_ok (s : State) {base : BitVec 32} {size D M : Nat} (ws : Workspace s base size)
     (fitD : D + 4 ≤ size) (fitM : M + 16 ≤ size)
     (p0 : s.gpr .r0 = base + BitVec.ofNat 32 D) (p2 : s.gpr .r2 = base + BitVec.ofNat 32 M) :
     WP isa (.block redCarry) s fun t => ∃ lo hi : BitVec 32,
-      lo.toNat + 2 ^ 32 * hi.toNat = (s.mem.readW (off (State.addr base) D) 32).toNat + (s.gpr .r11).toNat +
+      lo.toNat + 2 ^ 32 * hi.toNat = (s.mem.readW (off (State.addr base) D) 32).toNat + (s.gpr .r5).toNat +
         (s.mem.readW (off (State.addr base) (M + 12)) 32).toNat ∧
       t.mem = (s.mem.writeW (off (State.addr base) D) lo).writeW (off (State.addr base) (M + 12)) hi ∧
-      t.gpr .r0 = base + BitVec.ofNat 32 M ∧ Rest [.r0, .r3, .r4, .r5] s t := by
+      t.gpr .r0 = base + BitVec.ofNat 32 M ∧ Rest [.r0, .r3, .r4, .r6] s t := by
   have nowrap := ws.nowrap
   unfold redCarry
   obtain ea0 := sq_ea nowrap p0 (imm := 0) (by omega_arith)
@@ -602,30 +602,30 @@ theorem redCarry_ok (s : State) {base : BitVec 32} {size D M : Nat} (ws : Worksp
   -- The values.
   have x : s1.gpr .r3 = s.mem.readW (off (State.addr base) D) 32 := u1.gpr
   obtain c : s2.gpr .r4 = s.mem.readW (off (State.addr base) (M + 12)) 32 := by rw [u2.gpr, u1.mem]
-  obtain r : s2.gpr .r11 = s.gpr .r11 := by rw [u2.other .r11 (by decide), u1.other .r11 (by decide)]
-  obtain v3 : s3.gpr .r3 = s.mem.readW (off (State.addr base) D) 32 + s.gpr .r11 := by
+  obtain r : s2.gpr .r5 = s.gpr .r5 := by rw [u2.other .r5 (by decide), u1.other .r5 (by decide)]
+  obtain v3 : s3.gpr .r3 = s.mem.readW (off (State.addr base) D) 32 + s.gpr .r5 := by
     rw [u3.gpr, u2.other .r3 (by decide), x, r]
   obtain v6 : s6.gpr .r3 = s3.gpr .r3 + s.mem.readW (off (State.addr base) (M + 12)) 32 := by
     rw [u6.gpr, u5.other .r3 (by decide), u4.other .r3 (by decide), u5.other .r4 (by decide),
       u4.other .r4 (by decide), u3.other .r4 (by decide), c]
-  obtain h5 : (s5.gpr .r5).toNat = (if s4.c then 1 else 0) := by
+  obtain h5 : (s5.gpr .r6).toNat = (if s4.c then 1 else 0) := by
     rw [u5.gpr, u4.gpr]
     have := adc_zero 0 s4.c (by decide)
     simpa only [show (0 : BitVec 32).toNat = 0 from rfl, Nat.zero_add] using this
-  obtain h7 : (s7.gpr .r5).toNat = (s5.gpr .r5).toNat + (if s6.c then 1 else 0) := by
-    rw [u7.gpr, u6.other .r5 (by decide)]
+  obtain h7 : (s7.gpr .r6).toNat = (s5.gpr .r6).toNat + (if s6.c then 1 else 0) := by
+    rw [u7.gpr, u6.other .r6 (by decide)]
     exact adc_zero _ _ (by rw [h5]; split <;> decide)
-  obtain e3 := add_carry (s.mem.readW (off (State.addr base) D) 32) (s.gpr .r11)
+  obtain e3 := add_carry (s.mem.readW (off (State.addr base) D) 32) (s.gpr .r5)
   obtain e6 := add_carry (s3.gpr .r3) (s.mem.readW (off (State.addr base) (M + 12)) 32)
   rw [← v3] at e3
   rw [← v6] at e6
-  obtain cc4 : s4.c = decide (2 ^ 32 ≤ (s.mem.readW (off (State.addr base) D) 32).toNat + (s.gpr .r11).toNat) := by
+  obtain cc4 : s4.c = decide (2 ^ 32 ≤ (s.mem.readW (off (State.addr base) D) 32).toNat + (s.gpr .r5).toNat) := by
     rw [c4, c3, u2.other .r3 (by decide), x, r]
   obtain cc6 : s6.c = decide (2 ^ 32 ≤ (s3.gpr .r3).toNat +
       (s.mem.readW (off (State.addr base) (M + 12)) 32).toNat) := by
     rw [c6, u5.other .r3 (by decide), u4.other .r3 (by decide), u5.other .r4 (by decide),
       u4.other .r4 (by decide), u3.other .r4 (by decide), c]
-  refine ⟨s6.gpr .r3, s7.gpr .r5, ?_, ?_, ?_, ?_⟩
+  refine ⟨s6.gpr .r3, s7.gpr .r6, ?_, ?_, ?_, ?_⟩
   · rw [h7, h5, cc4, cc6]
     simp only [decide_eq_true_eq]
     omega_arith
@@ -777,7 +777,7 @@ theorem redRound_ok (s : State) {k : Nat} (h : RedInv m0 base size out a mod M n
     rw [hw7, outside_read32 ri.outside (by omega_arith) (by omega_arith), c4]
   obtain x7 : s7.mem.readW (off (State.addr base) D) 32 = s4.mem.readW (off (State.addr base) D) 32 := by
     rw [hw7, outside_read32 ri.outside (by omega_arith) (by omega_arith)]
-  obtain r7 : s7.gpr .r11 = s5.gpr .r11 := by rw [u7.other .r11 (by decide), r6.gpr .r11 (by decide)]
+  obtain r7 : s7.gpr .r5 = s5.gpr .r5 := by rw [u7.other .r5 (by decide), r6.gpr .r5 (by decide)]
   obtain VT : val32 s4.mem (State.addr base) (M + 24) (2 * n) = val32 s.mem (State.addr base) (M + 24) (2 * n) := by
     rw [m4, o3.val32 (by omega_arith) (by omega_arith), m2, m1]
   obtain inv4 : s4.gpr .r1 = inv * s4.mem.readW (off (State.addr base) o) 32 := by
@@ -808,7 +808,7 @@ theorem redRound_ok (s : State) {k : Nat} (h : RedInv m0 base size out a mod M n
     rw [show n - 1 + 1 = n by omega_arith] at this
     exact this
   obtain cancel := round_cancel (T := val32 s4.mem (State.addr base) o n)
-    (T' := val32 s5.mem (State.addr base) o n + 2 ^ (32 * n) * (s5.gpr .r11).toNat) e4.invOk hu row
+    (T' := val32 s5.mem (State.addr base) o n + 2 ^ (32 * n) * (s5.gpr .r5).toNat) e4.invOk hu row
   rw [show 32 * n = 32 + 32 * (n - 1) by omega_arith, Nat.pow_add, Nat.mul_assoc, Nat.add_mul_mod_self_left,
     show n = n - 1 + 1 by omega_arith, val32_mod_low] at cancel
   refine ⟨⟨et, h.md.of_outs all (by simp; omega_arith) (by omega_arith), by omega_arith, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_⟩

@@ -31,13 +31,13 @@ theorem array_select_separate (w o a : Nat) :
 theorem selectArray_ok (s : State) {base : BitVec 32} {len w o a b : Nat}
     (ws : Workspace s base (8 * len)) (layout : Layout s.mem (State.addr base) len)
     (width : wOf s.mem (State.addr base) = w) (ptr : s.gpr .r0 = base)
-    (ho : o < 8) (ha : a < 8) (hb : b < 8) (bit : (s.gpr .r11).toNat ≤ 1)
+    (ho : o < 8) (ha : a < 8) (hb : b < 8) (bit : (s.gpr .r5).toNat ≤ 1)
     (stackRead : InRegions (s.rd ++ s.wr) (State.addr s.sp) 4)
     (stackSep : Region.Disjoint ⟨State.addr s.sp, 4⟩ ⟨State.addr base, 8 * len⟩)
     (saved : s.mem.readW (State.addr s.sp) 32 = base) :
     WP isa (selectArray o a b) s fun t =>
       Layout t.mem (State.addr base) len ∧ wOf t.mem (State.addr base) = w ∧
-      numAt t.mem (State.addr base) w o = (if (s.gpr .r11).toNat = 0 then
+      numAt t.mem (State.addr base) w o = (if (s.gpr .r5).toNat = 0 then
         numAt s.mem (State.addr base) w a else numAt s.mem (State.addr base) w b) ∧
       Outside (State.addr base) (arrAt w o) (8 * w) s.mem t.mem ∧
       Frame [⟨State.addr base, 8 * len⟩] s.mem t.mem ∧ Rest roundClobbers s t ∧ t.gpr .r0 = base := by
@@ -55,7 +55,7 @@ theorem selectArray_ok (s : State) {base : BitVec 32} {len w o a b : Nat}
   have ctx : SelectCtx u base (8 * len) (arrAt w o) (arrAt w a) (arrAt w b) (2 * w) :=
     ⟨ws.nowrap, by omega_using [fo], by omega_using [fa], by omega_using [fb], array_select_separate w o a, array_select_separate w o b,
       by rw [restU.wr]; exact ws.writable⟩
-  have bitU := restU.gpr .r11 (by decide)
+  have bitU := restU.gpr .r5 (by decide)
   rw [WP.seq_iff]
   refine WP.mono (selectAliasRow_ok u ctx (by omega_using [hw]) p0 p10 p12 count (by rw [bitU]; exact bit)) ?_
   intro v inv

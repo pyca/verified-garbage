@@ -253,7 +253,7 @@ theorem scanBit_ok (s : State) {base : BitVec 32} {len w d j : Nat}
     (digit : s.mem.readW (off (State.addr base) 196) 32 = BitVec.ofNat 32 d)
     (index : s.mem.readW (off (State.addr base) 228) 32 = BitVec.ofNat 32 j) :
     WP isa (.block scanBit) s fun t =>
-      t.gpr .r11 = (if d = j then 1 else 0) ∧ t.mem = s.mem ∧ Rest [.r1, .r2, .r11] s t := by
+      t.gpr .r5 = (if d = j then 1 else 0) ∧ t.mem = s.mem ∧ Rest [.r1, .r2, .r5] s t := by
   have fits : arrAt w 8 ≤ 8 * len := h.width ▸ h.layout.2.2.1
   have size : 256 ≤ 8 * len := by simp only [arrAt, Proof.Rsa.Mont.hdrBytes] at fits; omega_arith
   have addr (d : Nat) (hd : d + 4 ≤ 8 * len) :
@@ -388,9 +388,9 @@ theorem selectAt_ok (s : State) {s0 : State} {base : BitVec 32} {len w o a b : N
     (p0 : s.gpr .r0 = base + BitVec.ofNat 32 (arrAt w o))
     (p10 : s.gpr .r10 = base + BitVec.ofNat 32 (arrAt w a))
     (p12 : s.gpr .r12 = base + BitVec.ofNat 32 (arrAt w b))
-    (count : s.gpr .lr = BitVec.ofNat 32 (2 * w)) (bit : (s.gpr .r11).toNat ≤ 1) :
+    (count : s.gpr .lr = BitVec.ofNat 32 (2 * w)) (bit : (s.gpr .r5).toNat ≤ 1) :
     WP isa (.seq selectRow (.block [.ldrSp .r0 0])) s fun t => ArithmeticReady base len w t ∧
-      numAt t.mem (State.addr base) w o = (if (s.gpr .r11).toNat = 0 then
+      numAt t.mem (State.addr base) w o = (if (s.gpr .r5).toNat = 0 then
         numAt s0.mem (State.addr base) w a else numAt s0.mem (State.addr base) w b) ∧
       Outside (State.addr base) (arrAt w o) (8 * w) s0.mem t.mem ∧
       Keeps (State.addr base) len w o s0.mem t.mem ∧
@@ -437,11 +437,11 @@ theorem entryCopyArgs_ok (s : State) {base : BitVec 32} {len w a j : Nat}
     (h : ArithmeticReady base len w s) (ha : a < 8)
     (entry : s.mem.readW (off (State.addr base) 220) 32 = base + BitVec.ofNat 32 (arrAt w (8 + j))) :
     WP isa (.block (entryCopyArgs a)) s fun t =>
-      t.gpr .r11 = 1 ∧ t.gpr .r12 = base + BitVec.ofNat 32 (arrAt w a) ∧
+      t.gpr .r5 = 1 ∧ t.gpr .r12 = base + BitVec.ofNat 32 (arrAt w a) ∧
       t.gpr .lr = BitVec.ofNat 32 (2 * w) ∧
       t.gpr .r0 = base + BitVec.ofNat 32 (arrAt w (8 + j)) ∧
       t.gpr .r10 = base + BitVec.ofNat 32 (arrAt w (8 + j)) ∧
-      t.mem = s.mem ∧ Rest [.r0, .r10, .r11, .r12, .lr] s t := by
+      t.mem = s.mem ∧ Rest [.r0, .r10, .r5, .r12, .lr] s t := by
   have fits : arrAt w 8 ≤ 8 * len := h.width ▸ h.layout.2.2.1
   have size : 256 ≤ 8 * len := by simp only [arrAt, Proof.Rsa.Mont.hdrBytes] at fits; omega_using [fits]
   have header := nativeHeader_of_layout s.mem base h.workspace.nowrap (Nat.le_refl _) h.layout
@@ -469,8 +469,8 @@ theorem entryCopyArgs_ok (s : State) {base : BitVec 32} {len w a j : Nat}
     f.mem.trans (e.mem.trans (d.mem.trans (c.mem.trans (b.mem.trans a1.mem)))),
     (a1.rest (by decide)).trans ((b.rest (by decide)).trans ((c.rest (by decide)).trans
       ((d.rest (by decide)).trans ((e.rest (by decide)).trans (f.rest (by decide))))))⟩
-  · rw [f.other .r11 (by decide), e.other .r11 (by decide), d.other .r11 (by decide),
-      c.other .r11 (by decide), b.other .r11 (by decide), a1.gpr]
+  · rw [f.other .r5 (by decide), e.other .r5 (by decide), d.other .r5 (by decide),
+      c.other .r5 (by decide), b.other .r5 (by decide), a1.gpr]
   · rw [f.other .r12 (by decide), e.other .r12 (by decide), d.other .r12 (by decide),
       c.other .r12 (by decide), b.gpr, a1.mem]
     exact header.array a ha
@@ -874,14 +874,14 @@ theorem tableStageStep_ok (s : State) {base : BitVec 32} {len w M x a j : Nat}
 
 /-- Array 1 `:= x R`, for the loop. -/
 theorem prodInit_ok (s : State) {base : BitVec 32} {len w M x : Nat} (h : TablePre base len w M x 2 s) :
-    WP isa (.seq (.block [.mov .r11 (.imm 1)]) (selectArray 1 1 5)) s fun t => BuildInv base len w M x 2 t ∧
+    WP isa (.seq (.block [.mov .r5 (.imm 1)]) (selectArray 1 1 5)) s fun t => BuildInv base len w M x 2 t ∧
       KeepsExp base s.mem t.mem ∧ Frame [⟨State.addr base, 8 * len⟩] s.mem t.mem ∧ Rest roundClobbers s t := by
   have fits := h.fits
   have nowrap := h.power.ready.workspace.nowrap
   rw [WP.seq_iff]
   refine wp_mov (op2_imm (by decide)) fun z c => WP.block_nil ?_
   have readyZ : ArithmeticReady base len w z :=
-    h.power.ready.of_mem c.mem (c.rest (ws := [.r11]) (by simp)) ((c.other .r0 (by decide)).trans h.power.ready.ptr)
+    h.power.ready.of_mem c.mem (c.rest (ws := [.r5]) (by simp)) ((c.other .r0 (by decide)).trans h.power.ready.ptr)
   refine WP.mono (selectArray_ok z readyZ.workspace readyZ.layout readyZ.width readyZ.ptr
     (o := 1) (a := 1) (b := 5) (by decide) (by decide) (by decide) (by rw [c.gpr]; decide)
     readyZ.stackRead readyZ.stackSep readyZ.saved) ?_
@@ -899,7 +899,7 @@ theorem prodInit_ok (s : State) {base : BitVec 32} {len w M x : Nat} (h : TableP
     exact h.table i hi
   refine ⟨⟨powerQ, tableQ, fits, ?_, ?_, ?_, ?_⟩,
     KeepsExp.of_outside outside (by simp only [arrAt, Proof.Rsa.Mont.hdrBytes]; omega_arith), frameQ,
-    (rest_round (c.rest (ws := [.r11]) (by simp))).trans restQ⟩
+    (rest_round (c.rest (ws := [.r5]) (by simp))).trans restQ⟩
   · rw [value, c.mem]; exact h.power.inputBound
   · rw [value, c.mem, show 2 - 1 = 1 from rfl, Nat.pow_one]; exact h.power.inputValue
   · rw [outside_read32 outside (Or.inl (sepHdr 220 (by decide))) (by omega_arith)]; exact h.entry

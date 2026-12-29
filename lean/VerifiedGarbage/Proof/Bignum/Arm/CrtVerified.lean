@@ -425,7 +425,7 @@ def CopyOut (g : CrtGeometry) (a : BitVec 32) (j : Fin 6) (v : Nat) (s t : State
     Rest roundClobbers s t
 
 theorem selected_ok {bs : Fin 7 → List Byte} (s x : State) (h : CopyIn g bs j v s) (copied : Copied g a j v s x) :
-    WP isa (.seq (smallConst 7 1) (.seq (.block [.ldrSp .r11 48]) (selectArray 4 7 4))) x (CopyOut g a j v s) := by
+    WP isa (.seq (smallConst 7 1) (.seq (.block [.ldrSp .r5 48]) (selectArray 4 7 4))) x (CopyOut g a j v s) := by
   obtain ⟨readyX, modX, arr4X, frameX, restX⟩ := copied
   obtain fits : arrAt v 8 ≤ 8 * workspaceWords g.words := readyX.width ▸ readyX.layout.2.2.1
   have nNow := readyX.workspace.nowrap
@@ -448,18 +448,18 @@ theorem selected_ok {bs : Fin 7 → List Byte} (s x : State) (h : CopyIn g bs j 
   rw [WP.seq_iff]
   refine wp_loadStack (a := off (State.addr w.sp) 48) (by decide) (addr_add (by rw [restSW.sp]; omega_using [spNow]))
     (by rw [restSW.rd, restSW.wr, restSW.sp]; exact h.shared.stack.read (by decide)) fun q ld => WP.block_nil ?_
-  obtain r11 : q.gpr .r11 = s.mem.readW (off (State.addr s.sp) 48) 32 := ld.gpr.trans flagW
-  obtain readyQ := readyW.of_mem ld.mem (ld.rest (by decide : Reg.r11 ∈ [Reg.r11]))
+  obtain r5 : q.gpr .r5 = s.mem.readW (off (State.addr s.sp) 48) 32 := ld.gpr.trans flagW
+  obtain readyQ := readyW.of_mem ld.mem (ld.rest (by decide : Reg.r5 ∈ [Reg.r5]))
     (by rw [ld.other .r0 (by decide)]; exact readyW.ptr)
   refine WP.mono (selectArray_ok q readyQ.workspace readyQ.layout readyQ.width readyQ.ptr
-    (by decide : 4 < 8) (by decide : 7 < 8) (by decide : 4 < 8) (by rw [r11]; exact h.bit)
+    (by decide : 4 < 8) (by decide : 7 < 8) (by decide : 4 < 8) (by rw [r5]; exact h.bit)
     readyQ.stackRead readyQ.stackSep readyQ.saved) ?_
   rintro t ⟨_, _, valueT, outsideT, frameT, restT, ptrT⟩
   obtain keepsT := outside_array_keeps outsideT (len := workspaceWords g.words) (by omega_using [nNow])
   obtain ⟨readyT, modT⟩ := readyQ.after_array (by decide : 4 ≠ 0) keepsT frameT restT ptrT
   refine ⟨readyT, by rw [modT, ld.mem, modW, modX], ?_, frameSW.trans (by rw [← ld.mem]; exact frameT),
     restSW.trans ((ld.rest (by decide)).trans restT)⟩
-  rw [valueT, r11, ld.mem, number7, arr4W]
+  rw [valueT, r5, ld.mem, number7, arr4W]
   rfl
 
 theorem r2Copy_ok {bs : Fin 7 → List Byte} (s : State) (hj : j = 1 ∨ j = 2) (ha : g.r2 = some a)
@@ -618,17 +618,17 @@ theorem selectIn_smallConst (x : State) (h : SelectIn g v x) :
 
 theorem selectPart_ct :
     RelCT isa (fun s t => SelectIn g v s ∧ SelectIn g v t ∧ s.sp = t.sp)
-      (.seq (smallConst 7 1) (.seq (.block [.ldrSp .r11 48]) (selectArray 4 7 4))) (fun _ _ => True) := by
+      (.seq (smallConst 7 1) (.seq (.block [.ldrSp .r5 48]) (selectArray 4 7 4))) (fun _ _ => True) := by
   have small := (smallConst_ct (base := crtN g.base g.words) (len := workspaceWords g.words) (w := v) (o := 7) 1
     (by decide) (by decide) (by decide)).mono (P' := fun (s t : State) => SelectIn g v s ∧ SelectIn g v t ∧ s.sp = t.sp)
     (fun _ _ h => ⟨h.1.1, h.2.1.1, h.2.2⟩) (fun _ _ _ => trivial)
-  have load : RelCT isa (fun s t => SelectIn g v s ∧ SelectIn g v t ∧ s.sp = t.sp) (.block [.ldrSp .r11 48])
+  have load : RelCT isa (fun s t => SelectIn g v s ∧ SelectIn g v t ∧ s.sp = t.sp) (.block [.ldrSp .r5 48])
       (fun _ _ => True) :=
-    (loadStack_ct .r11 48).mono (fun _ _ h => h.2.2) (fun _ _ _ => trivial)
-  have loadWP (s : State) (h : SelectIn g v s) : WP isa (.block [.ldrSp .r11 48]) s (SelectIn g v) := by
+    (loadStack_ct .r5 48).mono (fun _ _ h => h.2.2) (fun _ _ _ => trivial)
+  have loadWP (s : State) (h : SelectIn g v s) : WP isa (.block [.ldrSp .r5 48]) s (SelectIn g v) := by
     refine wp_loadStack (a := off (State.addr s.sp) 48) (by decide) (addr_add (by have := h.2.2; omega_using [this])) h.2.1
       fun t ld => WP.block_nil ?_
-    exact ⟨h.1.of_mem ld.mem (ld.rest (by decide : Reg.r11 ∈ [Reg.r11]))
+    exact ⟨h.1.of_mem ld.mem (ld.rest (by decide : Reg.r5 ∈ [Reg.r5]))
       (by rw [ld.other .r0 (by decide)]; exact h.1.ptr), by rw [ld.rd, ld.wr, ld.sp]; exact h.2.1,
       by rw [ld.sp]; exact h.2.2⟩
   have select := selectArray_ct (base := crtN g.base g.words) (len := workspaceWords g.words) (w := v)

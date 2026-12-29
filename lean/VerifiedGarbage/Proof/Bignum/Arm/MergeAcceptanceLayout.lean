@@ -23,10 +23,10 @@ theorem saveAcceptanceLayout_ready (s : State) {base : BitVec 32} {len w : Nat}
     (write : InRegions s.wr (off (State.addr s.sp) 48) 4)
     (separate : Region.Disjoint ⟨State.addr base, 8 * len⟩ ⟨off (State.addr s.sp) 48, 4⟩) :
     WP isa (.block saveAcceptance) s fun t => LayoutFrameReady base len w t ∧
-      t.mem.readW (off (State.addr t.sp) 48) 32 = s.gpr .r11 ∧
+      t.mem.readW (off (State.addr t.sp) 48) 32 = s.gpr .r5 ∧
       WorkspaceEq (State.addr base) (8 * len) s.mem t.mem ∧
       Frame [⟨off (State.addr s.sp) 48, 4⟩] s.mem t.mem ∧ Rest [.r12] s t ∧
-      t.mem = s.mem.writeW (off (State.addr s.sp) 48) (s.gpr .r11) := by
+      t.mem = s.mem.writeW (off (State.addr s.sp) 48) (s.gpr .r5) := by
   refine WP.mono (saveAcceptance_ok s fit write) ?_
   rintro t ⟨mem, frame, rest⟩
   obtain ⟨ready, eq⟩ := h.after_external frame
@@ -53,10 +53,10 @@ theorem mergeAcceptanceLayout_ready (s : State) {base : BitVec 32} {len w : Nat}
     (write : InRegions s.wr (off (State.addr s.sp) 48) 4)
     (separate : Region.Disjoint ⟨State.addr base, 8 * len⟩ ⟨off (State.addr s.sp) 48, 4⟩) :
     WP isa (.block mergeAcceptance) s fun t => LayoutFrameReady base len w t ∧
-      t.mem.readW (off (State.addr t.sp) 48) 32 = s.gpr .r11 &&& s.mem.readW (off (State.addr s.sp) 48) 32 ∧
+      t.mem.readW (off (State.addr t.sp) 48) 32 = s.gpr .r5 &&& s.mem.readW (off (State.addr s.sp) 48) 32 ∧
       WorkspaceEq (State.addr base) (8 * len) s.mem t.mem ∧
-      Frame [⟨off (State.addr s.sp) 48, 4⟩] s.mem t.mem ∧ Rest [.r1, .r11, .r12] s t ∧
-      t.mem = s.mem.writeW (off (State.addr s.sp) 48) (s.gpr .r11 &&& s.mem.readW (off (State.addr s.sp) 48) 32) := by
+      Frame [⟨off (State.addr s.sp) 48, 4⟩] s.mem t.mem ∧ Rest [.r1, .r5, .r12] s t ∧
+      t.mem = s.mem.writeW (off (State.addr s.sp) 48) (s.gpr .r5 &&& s.mem.readW (off (State.addr s.sp) 48) 32) := by
   refine WP.mono (mergeAcceptance_ok s fit write) ?_
   rintro t ⟨_, mem, frame, rest⟩
   obtain ⟨ready, eq⟩ := h.after_external frame

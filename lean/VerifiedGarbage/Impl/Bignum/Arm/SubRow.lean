@@ -19,7 +19,7 @@ def subAdvance : List Instr := .dp .add .r10 .r10 (.imm 4) :: rowAdvance
 def subBody : Prog isa := .seq subStep (.block subAdvance)
 
 /-- Subtract `lr` words at `r12` from those at `r10`, with incoming borrow
-`r11`, writing to `r0`. The nonzero count and pointers are public. -/
+`r5`, writing to `r0`. The nonzero count and pointers are public. -/
 def subRow : Prog isa := .loop subBody .ne
 
 end VG.Impl.Bignum.Arm
