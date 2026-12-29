@@ -37,10 +37,10 @@ section
 /-!
 # DSA on 32-bit ARM: big-endian components
 
-`loadComponent len n out` reads the `len` big-endian bytes at `r11` into the
+`loadComponent len n out` reads the `len` big-endian bytes at `r10` into the
 `2n` words at `[out]` (`loadComponent_ok`), a byte-reversed word a step from
 the last, and zeros the words past `len`; `storeComponent len input` writes
-`[input]`, masked with `r3`, to the `len` bytes at `r11`
+`[input]`, masked with `r3`, to the `len` bytes at `r10`
 (`storeComponent_ok`).
 -/
 
@@ -163,18 +163,18 @@ theorem zeroPad_ok {s : State} {base : Addr} {size o k : Nat} (hs : Ws s base si
   · exact WP.mono (zeroPadLoop_ok hs h10 (by omega_arith) hz (by omega_arith))
       fun _ ⟨W, V, O, R⟩ => ⟨W, V, R, O⟩
 
-/-- `[out] = ` the `len` big-endian bytes at `r11`, `2n` words. -/
+/-- `[out] = ` the `len` big-endian bytes at `r10`, `2n` words. -/
 theorem loadComponent_ok {s : State} {base : Addr} {size len n out : Nat} (hs : Ws s base size)
     (ho : out + 8 * n ≤ size) (h16 : out + len < 2 ^ 16) (hpad : 8 * n ≤ len + 4096)
-    (hp : (s.gpr .r11).toNat + len ≤ 2 ^ 32) (h4 : 4 ≤ len) (hlen : len ≤ 8 * n) (hw4 : len % 4 = 0)
-    (hr : ∀ d, d + 4 ≤ len → InRegions (s.rd ++ s.wr) (State.addr (s.gpr .r11) + BitVec.ofNat 64 d) 4)
-    (hd : Region.Disjoint ⟨State.addr (s.gpr .r11), len⟩ ⟨off base out, 8 * n⟩) :
+    (hp : (s.gpr .r10).toNat + len ≤ 2 ^ 32) (h4 : 4 ≤ len) (hlen : len ≤ 8 * n) (hw4 : len % 4 = 0)
+    (hr : ∀ d, d + 4 ≤ len → InRegions (s.rd ++ s.wr) (State.addr (s.gpr .r10) + BitVec.ofNat 64 d) 4)
+    (hd : Region.Disjoint ⟨State.addr (s.gpr .r10), len⟩ ⟨off base out, 8 * n⟩) :
     WP isa (loadComponent len n out) s fun t => Ws t base size ∧
-      val32 t.mem base out (2 * n) = Spec.Dsa.decodeBE (Spec.Rsa.bytesAt s.mem (State.addr (s.gpr .r11)) len) ∧
+      val32 t.mem base out (2 * n) = Spec.Dsa.decodeBE (Spec.Rsa.bytesAt s.mem (State.addr (s.gpr .r10)) len) ∧
       Rest [.r4, .r8, .r9, .r10] s t ∧ Outside base out (8 * n) s.mem t.mem := by
   have hn := hs.nowrap
-  let P := State.addr (s.gpr .r11)
-  obtain hP : P.toNat = (s.gpr .r11).toNat := VG.Proof.X25519.Arm.addr_toNat _
+  let P := State.addr (s.gpr .r10)
+  obtain hP : P.toNat = (s.gpr .r10).toNat := VG.Proof.X25519.Arm.addr_toNat _
   unfold loadComponent
   refine WP.seq (wp_movw fun s₀ u₀ => wp_dp (op2_reg _ _) fun s₁ u₁ =>
     wp_ptr (d := .r10) (by decide) (by omega_arith) fun s₂ u₂ => wp_ptr (d := .r9) (by decide) (by omega_arith) fun t u₃ =>
@@ -182,7 +182,7 @@ theorem loadComponent_ok {s : State} {base : Addr} {size len n out : Nat} (hs : 
   obtain R : Rest [.r4, .r8, .r9, .r10] s t := ((u₀.rest (by decide)).trans (u₁.rest (by decide))).trans
     ((u₂.rest (by decide)).trans (u₃.rest (by decide)))
   obtain mt : t.mem = s.mem := by rw [u₃.mem, u₂.mem, u₁.mem, u₀.mem]
-  obtain r8 : t.gpr .r8 = s.gpr .r11 + BitVec.ofNat 32 (len - 4) := by
+  obtain r8 : t.gpr .r8 = s.gpr .r10 + BitVec.ofNat 32 (len - 4) := by
     simp only [u₃.get, u₂.get, u₁.get, u₀.get, reduceCtorEq, ↓reduceIte, VG.Proof.X25519.Arm.dpVal]
     rw [movw_ofNat (by omega_arith)]
   obtain p10 : t.gpr .r10 = s.gpr .r12 + BitVec.ofNat 32 out := by
@@ -193,7 +193,7 @@ theorem loadComponent_ok {s : State} {base : Addr} {size len n out : Nat} (hs : 
   clear u₀ u₁ u₂ u₃
   refine WP.seq (ptrLoop_ok (A := s.gpr .r12 + BitVec.ofNat 32 out) (step := 4) (k := len / 4)
     (fun j u => Ws u base size ∧ Rest [.r4, .r8, .r9, .r10] s u ∧
-      u.gpr .r8 + BitVec.ofNat 32 (4 * j) = s.gpr .r11 + BitVec.ofNat 32 (len - 4) ∧
+      u.gpr .r8 + BitVec.ofNat 32 (4 * j) = s.gpr .r10 + BitVec.ofNat 32 (len - 4) ∧
       Outside base out (4 * j) s.mem u.mem ∧ ∀ i < j, w32 u.mem base (out + 4 * i) = VG.Proof.Weierstrass.ldWord32 s.mem P len i)
     (by decide) (by omega_arith) (by omega_arith)
     (fun j u u' ⟨a, b, c, d, e⟩ F => ⟨a.of_fupd F, b.trans (F.rest _), by rw [F.gpr]; exact c,
@@ -203,7 +203,7 @@ theorem loadComponent_ok {s : State} {base : Addr} {size len n out : Nat} (hs : 
     p10 p9 ?_ fun u I pu => ?_)
   · intro j hj u ⟨wu, Ru, e8, Ou, Vu⟩ pu p9u
     obtain e12 : u.gpr .r12 = s.gpr .r12 := Ru.gpr _ (by decide)
-    obtain r8u : u.gpr .r8 = s.gpr .r11 + BitVec.ofNat 32 (len - 4 * (j + 1)) := r8_at e8 (by omega_arith)
+    obtain r8u : u.gpr .r8 = s.gpr .r10 + BitVec.ofNat 32 (len - 4 * (j + 1)) := r8_at e8 (by omega_arith)
     obtain ha : State.addr (u.gpr .r8 + BitVec.ofNat 32 0) = P + BitVec.ofNat 64 (len - 4 * (j + 1)) := by
       rw [BitVec.add_zero, r8u]; exact VG.Arm.addr_add (by omega_arith)
     obtain hrd : InRegions (u.rd ++ u.wr) (P + BitVec.ofNat 64 (len - 4 * (j + 1))) 4 := by
@@ -260,20 +260,20 @@ theorem toBytes_encodeBE (n x : Nat) : Spec.Weierstrass.toBytes n x = Spec.Dsa.e
     simp only [Spec.Weierstrass.toBytes, Spec.Dsa.encodeBE, List.getElem_map, List.getElem_reverse,
       List.length_range, List.getElem_range]
 
-/-- The `len` big-endian bytes at `r11` = `[input]` (its `len / 4` words) masked with `r3`. -/
+/-- The `len` big-endian bytes at `r10` = `[input]` (its `len / 4` words) masked with `r3`. -/
 theorem storeComponent_ok {s : State} {base : Addr} {size len input : Nat} (hs : Ws s base size) (accepted : Bool)
     (hc : s.gpr .r3 = if accepted then BitVec.allOnes 32 else 0)
     (hin : input + len ≤ size) (h16 : input + len < 2 ^ 16) (h4 : 4 ≤ len) (hw4 : len % 4 = 0)
-    (hp : (s.gpr .r11).toNat + len ≤ 2 ^ 32)
-    (hw : ∀ e k, e + k ≤ len → InRegions s.wr (State.addr (s.gpr .r11) + BitVec.ofNat 64 e) k)
-    (hd : Region.Disjoint ⟨off base input, len⟩ ⟨State.addr (s.gpr .r11), len⟩) :
+    (hp : (s.gpr .r10).toNat + len ≤ 2 ^ 32)
+    (hw : ∀ e k, e + k ≤ len → InRegions s.wr (State.addr (s.gpr .r10) + BitVec.ofNat 64 e) k)
+    (hd : Region.Disjoint ⟨off base input, len⟩ ⟨State.addr (s.gpr .r10), len⟩) :
     WP isa (storeComponent len input) s fun t => Ws t base size ∧
-      Spec.Rsa.bytesAt t.mem (State.addr (s.gpr .r11)) len =
+      Spec.Rsa.bytesAt t.mem (State.addr (s.gpr .r10)) len =
         (if accepted then Spec.Dsa.encodeBE len (val32 s.mem base input (len / 4)) else List.replicate len 0) ∧
-      Rest [.r4, .r8, .r9, .r10] s t ∧ Outside (State.addr (s.gpr .r11)) 0 len s.mem t.mem := by
+      Rest [.r4, .r8, .r9, .r10] s t ∧ Outside (State.addr (s.gpr .r10)) 0 len s.mem t.mem := by
   have hn := hs.nowrap
-  let P := State.addr (s.gpr .r11)
-  obtain hP : P.toNat = (s.gpr .r11).toNat := VG.Proof.X25519.Arm.addr_toNat _
+  let P := State.addr (s.gpr .r10)
+  obtain hP : P.toNat = (s.gpr .r10).toNat := VG.Proof.X25519.Arm.addr_toNat _
   let mask : BitVec 32 := if accepted then BitVec.allOnes 32 else 0
   unfold storeComponent
   refine WP.seq (wp_movw fun s₀ u₀ => wp_dp (op2_reg _ _) fun s₁ u₁ =>
@@ -282,7 +282,7 @@ theorem storeComponent_ok {s : State} {base : Addr} {size len input : Nat} (hs :
   obtain R : Rest [.r4, .r8, .r9, .r10] s t := ((u₀.rest (by decide)).trans (u₁.rest (by decide))).trans
     ((u₂.rest (by decide)).trans (u₃.rest (by decide)))
   obtain mt : t.mem = s.mem := by rw [u₃.mem, u₂.mem, u₁.mem, u₀.mem]
-  obtain r8 : t.gpr .r8 = s.gpr .r11 + BitVec.ofNat 32 (len - 4) := by
+  obtain r8 : t.gpr .r8 = s.gpr .r10 + BitVec.ofNat 32 (len - 4) := by
     simp only [u₃.get, u₂.get, u₁.get, u₀.get, reduceCtorEq, ↓reduceIte, VG.Proof.X25519.Arm.dpVal]
     rw [movw_ofNat (by omega_arith)]
   obtain p10 : t.gpr .r10 = s.gpr .r12 + BitVec.ofNat 32 input := by
@@ -294,7 +294,7 @@ theorem storeComponent_ok {s : State} {base : Addr} {size len input : Nat} (hs :
   obtain hPl : P.toNat + len ≤ 2 ^ 64 := by omega_arith
   refine ptrLoop_ok (A := s.gpr .r12 + BitVec.ofNat 32 input) (step := 4) (k := len / 4)
     (fun j u => Ws u base size ∧ Rest [.r4, .r8, .r9, .r10] s u ∧
-      u.gpr .r8 + BitVec.ofNat 32 (4 * j) = s.gpr .r11 + BitVec.ofNat 32 (len - 4) ∧
+      u.gpr .r8 + BitVec.ofNat 32 (4 * j) = s.gpr .r10 + BitVec.ofNat 32 (len - 4) ∧
       Outside P (len - 4 * j) (4 * j) s.mem u.mem ∧
       ∀ i < j, u.mem.readW (P + BitVec.ofNat 64 (len - 4 * (i + 1))) 32 =
         byteRev32 (s.mem.readW (off base (input + 4 * i)) 32 &&& mask))
@@ -306,7 +306,7 @@ theorem storeComponent_ok {s : State} {base : Addr} {size len input : Nat} (hs :
     p10 p9 ?_ fun u ⟨wu, Ru, _, Ou, Vu⟩ _ => ⟨wu, ?_, Ru, ?_⟩
   · intro j hj u ⟨wu, Ru, e8, Ou, Vu⟩ pu p9u
     obtain e12 : u.gpr .r12 = s.gpr .r12 := Ru.gpr _ (by decide)
-    obtain r8u : u.gpr .r8 = s.gpr .r11 + BitVec.ofNat 32 (len - 4 * (j + 1)) := r8_at e8 (by omega_arith)
+    obtain r8u : u.gpr .r8 = s.gpr .r10 + BitVec.ofNat 32 (len - 4 * (j + 1)) := r8_at e8 (by omega_arith)
     obtain hword : u.mem.readW (off base (input + 4 * j + 0)) 32 = s.mem.readW (off base (input + 4 * j)) 32 := by
       rw [Nat.add_zero]
       show u.mem.readW (base + BitVec.ofNat 64 (input + 4 * j)) 32 = s.mem.readW (base + BitVec.ofNat 64 (input + 4 * j)) 32
@@ -395,7 +395,7 @@ theorem field_saved {f : Field} (hf : f ≠ .mask) : Impl.Dsa.Arm.Layout.field f
   cases f <;> first | decide | exact absurd rfl hf
 
 /-- The registers an operation may write. -/
-def coreClob : List Reg := .r11 :: .lr :: dclob
+def coreClob : List Reg := .lr :: dclob
 
 /-- The memory the arithmetic may change: the header's first 64 bytes,
 and the slots of a context of up to 48 words. -/
@@ -519,11 +519,11 @@ theorem Ready.arith {base : Addr} {s t : State} {p : Pointer} {len : Nat} (R : R
 
 /-! ## Steps of every operation -/
 
-/-- `r11` = the operand's address. -/
+/-- `r10` = the operand's address. -/
 theorem pointer_ok {s : State} {base : Addr} {size : Nat} (hs : Ws s base size) (hz : 120 ≤ size) {p : Pointer}
     (hp : PtrOk p) :
     WP isa (.block (Core.pointer p)) s fun t =>
-      t.gpr .r11 = pointerValue base s p ∧ Rest [.r4, .r11] s t ∧ t.mem = s.mem := by
+      t.gpr .r10 = pointerValue base s p ∧ Rest [.r4, .r10] s t ∧ t.mem = s.mem := by
   cases p with
   | input f =>
     have := field_bounds f
@@ -539,7 +539,7 @@ theorem pointer_ok {s : State} {base : Addr} {size : Nat} (hs : Ws s base size) 
     refine wp_ldr (by omega_using [this]) (w₁.ea12 (by omega_using [hz, this])) (w₁.read (by omega_using [hz, this])) fun t₂ u₂ => ?_
     refine wp_dp (op2_reg _ _) fun t u₃ => WP.block_nil ⟨?_, ((u₁.rest (by decide)).trans (u₂.rest (by decide))).trans
       (u₃.rest (by decide)), by rw [u₃.mem, u₂.mem, u₁.mem]⟩
-    rw [u₃.gpr, dpVal, u₂.other .r11 (by decide), u₁.gpr, u₂.gpr, u₁.mem]
+    rw [u₃.gpr, dpVal, u₂.other .r10 (by decide), u₁.gpr, u₂.gpr, u₁.mem]
     rfl
 
 /-- `[dst] = ` an operand's bytes. -/
@@ -549,7 +549,7 @@ theorem load_ok {s : State} {base : Addr} {size n len dst : Nat} {p : Pointer} (
     (hd : dst + 8 * n ≤ 12016) :
     WP isa (Core.load n len dst p) s fun t => Ws t base size ∧
       val32 t.mem base dst (2 * n) = operand base s p len ∧
-      Rest [.r4, .r8, .r9, .r10, .r11] s t ∧ Outside base dst (8 * n) s.mem t.mem := by
+      Rest [.r4, .r8, .r9, .r10] s t ∧ Outside base dst (8 * n) s.mem t.mem := by
   unfold Core.load
   refine WP.seq (WP.mono (pointer_ok hs hz R.ok) fun u ⟨Pu, Ru, Mu⟩ => ?_)
   obtain wu := hs.of_rest Ru (by decide)
@@ -565,26 +565,26 @@ theorem store_ok {s : State} {base : Addr} {size n len output : Nat} (hs : Ws s 
     (ho : output + len ≤ size) (h16o : output < 2 ^ 16) (hsep : slot n 9 + 8 * n ≤ output) :
     WP isa (Core.store len output) s fun t =>
       Spec.Rsa.bytesAt t.mem (off base output) len = Spec.Dsa.encodeBE len (val32 s.mem base (slot n 9) (len / 4)) ∧
-      Rest [.r3, .r4, .r8, .r9, .r10, .r11] s t ∧ Outside base output len s.mem t.mem := by
+      Rest [.r3, .r4, .r8, .r9, .r10] s t ∧ Outside base output len s.mem t.mem := by
   have nw := hs.nowrap
   unfold Core.store
   rw [hn]
   simp only [Core.pointer, List.append_assoc]
-  refine WP.seq (wp_ptr (d := .r11) (by decide) h16o fun u₁ v₁ => ?_)
+  refine WP.seq (wp_ptr (d := .r10) (by decide) h16o fun u₁ v₁ => ?_)
   simp only [allOnes, List.cons_append, List.nil_append]
   refine wp_mov (op2_imm (by decide)) fun u₂ v₂ => wp_dp (op2_imm (by decide)) fun u₃ v₃ =>
     wp_mov (op2_reg _ _) fun u v₄ => WP.block_nil ?_
-  obtain Ru : Rest [.r3, .r4, .r11] s u := (((v₁.rest (by decide)).trans (v₂.rest (by decide))).trans
+  obtain Ru : Rest [.r3, .r4, .r10] s u := (((v₁.rest (by decide)).trans (v₂.rest (by decide))).trans
     (v₃.rest (by decide))).trans (v₄.rest (by decide))
   obtain wu := hs.of_rest Ru (by decide)
-  obtain r11 : u.gpr .r11 = s.gpr .r12 + BitVec.ofNat 32 output := by
-    rw [v₄.other .r11 (by decide), v₃.other .r11 (by decide), v₂.other .r11 (by decide), v₁.gpr]
-  obtain pa : State.addr (u.gpr .r11) = off base output := by
-    rw [r11]
+  obtain r10 : u.gpr .r10 = s.gpr .r12 + BitVec.ofNat 32 output := by
+    rw [v₄.other .r10 (by decide), v₃.other .r10 (by decide), v₂.other .r10 (by decide), v₁.gpr]
+  obtain pa : State.addr (u.gpr .r10) = off base output := by
+    rw [r10]
     have := wu.ea (r := .r12) (K := 0) (d := output) (BitVec.add_zero _).symm (by omega_using [h4, ho])
     rwa [Nat.zero_add, Ru.gpr .r12 (by decide)] at this
-  obtain pn : (u.gpr .r11).toNat = base.toNat + output := by
-    rw [r11, BitVec.toNat_add, BitVec.toNat_ofNat, hs.wb_toNat, Nat.mod_eq_of_lt (by omega_using [h16o] : output < 2 ^ 32),
+  obtain pn : (u.gpr .r10).toNat = base.toNat + output := by
+    rw [r10, BitVec.toNat_add, BitVec.toNat_ofNat, hs.wb_toNat, Nat.mod_eq_of_lt (by omega_using [h16o] : output < 2 ^ 32),
       Nat.mod_eq_of_lt (by omega_using [h4, ho, nw])]
   obtain r3 : u.gpr .r3 = if true then BitVec.allOnes 32 else 0 := by
     rw [v₄.gpr, v₃.gpr, dpVal, v₂.gpr]; decide
@@ -770,7 +770,7 @@ theorem powersPre_ok {n size m w : Nat} {base : Addr} {s : State} (h : Context n
         val32 s.mem base (slot n 11) (Core.expWords2 n) * 4 ^ (16 * ((Core.expWords2 n) - w)) % 2 ^ (32 * (Core.expWords2 n)) ∧
       val32 t.mem base (slot n 29) (Core.expWords2 n) =
         val32 s.mem base (slot n 29) (Core.expWords2 n) * 4 ^ (16 * ((Core.expWords2 n) - w)) % 2 ^ (32 * (Core.expWords2 n)) ∧
-      Outs base (Pow.scratch n) s.mem t.mem ∧ Rest (.lr :: .r11 :: dclob) s t := by
+      Outs base (Pow.scratch n) s.mem t.mem ∧ Rest (.lr :: dclob) s t := by
   have e8 : Core.expWords2 n = min 8 (2 * n) := rfl
   unfold Core.powersPre
   refine WP.seq (WP.mono (Pow.callT_ok h.ws h.size_le h.n0 hn48 h.modulus h.gt_one h.inverse hone hr2)
@@ -804,7 +804,7 @@ theorem powers2_ok {n size m w : Nat} {base : Addr} {s : State} (h : Context n m
       val32 t.mem base (slot n 9) (2 * n) =
         val32 s.mem base (slot n 8) (2 * n) ^ val32 s.mem base (slot n 11) (Core.expWords2 n) *
           val32 s.mem base (slot n 28) (2 * n) ^ val32 s.mem base (slot n 29) (Core.expWords2 n) % m ∧
-      Outs base (Pow.scratch n) s.mem t.mem ∧ Rest (.lr :: .r11 :: dclob) s t := by
+      Outs base (Pow.scratch n) s.mem t.mem ∧ Rest (.lr :: dclob) s t := by
   have e8 : Core.expWords2 n = min 8 (2 * n) := rfl
   have p16 : ∀ e, 4 ^ (16 * e) = 2 ^ (32 * e) := pow4_16
   unfold Core.powers2
@@ -842,7 +842,7 @@ theorem powers_ok {len n size m w : Nat} {base : Addr} {s : State} (h : Context 
       val32 t.mem base (slot n 9) (2 * n) =
         val32 s.mem base (slot n 8) (2 * n) ^ val32 s.mem base (slot n 11) w *
           val32 s.mem base (slot n 28) (2 * n) ^ val32 s.mem base (slot n 29) w % m ∧
-      Outs base (Pow.scratch n) s.mem t.mem ∧ Rest (.lr :: .r11 :: dclob) s t := by
+      Outs base (Pow.scratch n) s.mem t.mem ∧ Rest (.lr :: dclob) s t := by
   have e8 : Core.expWords2 n = min 8 (2 * n) := rfl
   unfold Core.powers
   split
@@ -1099,16 +1099,16 @@ theorem countValue_keep {base : Addr} {rs : List (Nat × Nat)} {s t : State} (O 
   | imm len => rfl
   | field f => exact congrArg BitVec.toNat (field_keep O hO hc)
 
-/-- `lr = r11 + count`. -/
+/-- `lr = r10 + count`. -/
 theorem countEnd_ok {s : State} {base : Addr} {size : Nat} (hs : Ws s base size) (hz : 120 ≤ size)
     {c : Core.Count} (hc : CountOk c) :
     WP isa (.block (Core.countEnd c)) s fun t =>
-      t.gpr .lr = s.gpr .r11 + BitVec.ofNat 32 (countValue base s c) ∧ Rest [.lr] s t ∧ t.mem = s.mem := by
+      t.gpr .lr = s.gpr .r10 + BitVec.ofNat 32 (countValue base s c) ∧ Rest [.lr] s t ∧ t.mem = s.mem := by
   cases c with
   | imm len =>
     refine wp_movw fun t₁ u₁ => wp_dp (op2_reg _ _) fun t u₂ => WP.block_nil
       ⟨?_, (u₁.rest (by decide)).trans (u₂.rest (by decide)), by rw [u₂.mem, u₁.mem]⟩
-    rw [u₂.gpr, dpVal, u₁.gpr, u₁.other .r11 (by decide), movw_ofNat hc, BitVec.add_comm]
+    rw [u₂.gpr, dpVal, u₁.gpr, u₁.other .r10 (by decide), movw_ofNat hc, BitVec.add_comm]
     rfl
   | field f =>
     have := field_bounds f
@@ -1116,7 +1116,7 @@ theorem countEnd_ok {s : State} {base : Addr} {size : Nat} (hs : Ws s base size)
       WP.block_nil ⟨?_, (u₁.rest (by decide)).trans (u₂.rest (by decide)), by rw [u₂.mem, u₁.mem]⟩
     obtain e : ∀ x : BitVec 32, BitVec.ofNat 32 x.toNat = x := fun x => by
       apply BitVec.eq_of_toNat_eq; simp
-    rw [u₂.gpr, dpVal, u₁.gpr, u₁.other .r11 (by decide), countValue, e, BitVec.add_comm]
+    rw [u₂.gpr, dpVal, u₁.gpr, u₁.other .r10 (by decide), countValue, e, BitVec.add_comm]
 
 /-- `count` bytes at `input` reduced modulo `q`. -/
 theorem reduce_ok {s : State} {base : Addr} {size len n m output : Nat} {count : Core.Count} {input : Pointer}
@@ -1146,11 +1146,11 @@ theorem reduce_ok {s : State} {base : Addr} {size len n m output : Nat} {count :
   rw [← Cu] at Riu
   refine WP.seq (VG.Proof.X25519.Arm.WP.append (pointer_ok wu (by omega_arith) Riu.ok) fun v ⟨Pv, Rv, Mv⟩ =>
     WP.mono (countEnd_ok (wu.of_rest Rv (by decide)) (by omega_arith) hc) fun x ⟨Lx, Rx, Mx⟩ => ?_)
-  obtain Rux : Rest [.r4, .r11, .lr] u x := (Rv.mono (by decide)).trans (Rx.mono (by decide))
+  obtain Rux : Rest [.r4, .r10, .lr] u x := (Rv.mono (by decide)).trans (Rx.mono (by decide))
   obtain wx := wu.of_rest Rux (by decide)
   obtain Cv : countValue base v count = countValue base u count :=
     countValue_keep (rs := []) (fun x _ => by rw [Mv]) (by simp) hc
-  obtain r11 : x.gpr .r11 = pointerValue base u input := by rw [Rx.gpr .r11 (by decide), Pv]
+  obtain r10 : x.gpr .r10 = pointerValue base u input := by rw [Rx.gpr .r10 (by decide), Pv]
   rw [Cv, Pv] at Lx
   obtain cl : countValue base s count < 2 ^ 32 := by
     cases count with
@@ -1161,7 +1161,7 @@ theorem reduce_ok {s : State} {base : Addr} {size len n m output : Nat} {count :
     have := Riu.reads 0 (countValue base u count) (by omega_arith)
     rw [Rux.rd, Rux.wr]
     simpa only [BitVec.add_zero] using this
-  refine WP.seq (WP.mono (Pow.reduceCall_ok wx (by omega_arith) n0 n48 Vx hm255 hodd r11 Lx Riu.fits
+  refine WP.seq (WP.mono (Pow.reduceCall_ok wx (by omega_arith) n0 n48 Vx hm255 hodd r10 Lx Riu.fits
     (by rw [Cu]; exact cl) hrx (Riu.apart.sub_right (Region.sub_prefix cb))) fun y ⟨wy, Vy, Oy, Ry⟩ => ?_)
   refine WP.mono (store_ok (output := output) wy w.n_eq.symm w.four w.word (by omega_arith) (by omega_arith) ho'
     h16o (by omega_arith)) fun t ⟨Vt, Rt, Ot⟩ => ⟨?_, ((Ru.mono (by decide)).trans (Rux.mono (by decide))).trans

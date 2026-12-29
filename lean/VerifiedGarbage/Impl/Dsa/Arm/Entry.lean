@@ -62,9 +62,9 @@ def verifyEntry : List Instr :=
 
 def failure (signing : Bool) : Prog isa :=
   if signing then Core.sequence [
-    .block [.ldr .r11 .r12 (Layout.field .out), .ldr .r4 .r12 (Layout.field .qLen),
-      .dp .add .lr .r11 (.reg .r4), .dp .add .lr .lr (.reg .r4), .mov .r4 (.imm 0)],
-    .loop (.block [.strb .r4 .r11 0, .dp .add .r11 .r11 (.imm 1), .cmp .r11 (.reg .lr)]) .ne,
+    .block [.ldr .r10 .r12 (Layout.field .out), .ldr .r4 .r12 (Layout.field .qLen),
+      .dp .add .lr .r10 (.reg .r4), .dp .add .lr .lr (.reg .r4), .mov .r4 (.imm 0)],
+    .loop (.block [.strb .r4 .r10 0, .dp .add .r10 .r10 (.imm 1), .cmp .r10 (.reg .lr)]) .ne,
     .block [.mov .r0 (.imm 0)]]
   else .block [.mov .r0 (.imm 0)]
 

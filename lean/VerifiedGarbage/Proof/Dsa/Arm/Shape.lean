@@ -52,7 +52,7 @@ theorem saveWidth_ok {s : State} {base : Addr} {size n bits offset : Nat} (hs : 
     (hz : 12016 ≤ size) (hn : 0 < n) (hn48 : n ≤ 48) (hb : 0 < bits) (ho : 8 ≤ offset) (ho' : offset + 4 ≤ 36) :
     WP isa (Shape.saveWidth n bits offset) s fun t =>
       hdr base t offset = mask32 (Spec.Dsa.bitLength (val32 s.mem base (slot n 0) (2 * n)) = bits) ∧
-      Rest (.r11 :: dclob) s t ∧ Outs base [(offset, 4), (slot n 11, 8 * n)] s.mem t.mem := by
+      Rest dclob s t ∧ Outs base [(offset, 4), (slot n 11, 8 * n)] s.mem t.mem := by
   have nw := hs.nowrap
   obtain s0 := slot_lt (i := 0) hn48 (by decide)
   obtain s11 := slot_lt (i := 11) hn48 (by decide)
@@ -76,7 +76,7 @@ theorem threeWidths_ok {s : State} {base : Addr} {size n a b c offset : Nat} (hs
       hdr base t offset = mask32 (Spec.Dsa.bitLength (val32 s.mem base (slot n 0) (2 * n)) = a) ∧
       hdr base t (offset + 4) = mask32 (Spec.Dsa.bitLength (val32 s.mem base (slot n 0) (2 * n)) = b) ∧
       hdr base t (offset + 8) = mask32 (Spec.Dsa.bitLength (val32 s.mem base (slot n 0) (2 * n)) = c) ∧
-      Rest (.r11 :: dclob) s t ∧ Outs base [(offset, 12), (slot n 11, 8 * n)] s.mem t.mem := by
+      Rest dclob s t ∧ Outs base [(offset, 12), (slot n 11, 8 * n)] s.mem t.mem := by
   have nw := hs.nowrap
   obtain s0 := slot_lt (i := 0) hn48 (by decide)
   obtain s011 := slot_le (n := n) (i := 0) (j := 11) (by decide)
@@ -124,7 +124,7 @@ theorem Outs.within {base : Addr} {rs rs' : List (Nat × Nat)} {m m' : Mem} (O :
 
 /-- The registers the shape's checks may write: not `lr`, so that its
 function needs to save nothing. -/
-def shapeClob : List Reg := .r11 :: dclob
+def shapeClob : List Reg := dclob
 
 /-- `loadSlot_ok`, keeping `lr`. -/
 theorem loadSlotS_ok {s : State} {base : Addr} {size len n i : Nat} {p : Impl.Dsa.Layout.Pointer} (hs : Ws s base size)
@@ -618,9 +618,10 @@ theorem shapeCall_ok {u : State} {base : Addr} {size pLen qLen nP nQ P Q : Nat} 
     by rw [← Me]; exact Ov⟩
   refine ⟨fun r hr => ?_, by rw [Rv.rd, State.callEntry_rd], by rw [Rv.wr, State.callEntry_wr],
     by rw [Rv.sp, State.callEntry_sp]⟩
-  have hr12 : r = .r12 := by revert hr; cases r <;> decide
-  subst hr12
-  exact v12
+  have hr' : r = .r11 ∨ r = .r12 := by revert hr; cases r <;> decide
+  rcases hr' with rfl | rfl
+  · rw [Rv.gpr .r11 (by decide), State.callEntry_gpr _ (by decide)]
+  · exact v12
 
 theorem check_ok {s : State} {base : Addr} {size pLen qLen nP nQ P Q : Nat} (hs : Ws s base size)
     (hz : 12016 ≤ size) (wp : Width pLen nP) (wq : Width qLen nQ)

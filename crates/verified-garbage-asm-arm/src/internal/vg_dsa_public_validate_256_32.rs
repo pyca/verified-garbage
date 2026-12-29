@@ -27,9 +27,9 @@ mov r0, r12
 bl {vg_dsa_range_256_256_280_1}
 mov r0, r12
 bl {vg_dsa_minus_256_256_1_14944}
-ldr r11, [r12, #68]
+ldr r10, [r12, #68]
 movw r8, #28
-add r8, r11, r8
+add r8, r10, r8
 movw r10, #256
 add r10, r12, r10
 movw r9, #288
@@ -42,24 +42,24 @@ sub r8, r8, #4
 add r10, r10, #4
 cmp r10, r9
 bne 20b
-movw r11, #14944
-add r11, r12, r11
+movw r10, #14944
+add r10, r12, r10
 movw lr, #256
-add lr, lr, r11
-mov r2, r11
-sub r3, lr, r11
-mov r11, r12
+add lr, lr, r10
+mov r2, r10
+sub r3, lr, r10
+mov r10, r12
 mov r0, r12
 movw r1, #182
 bl {vg_dsa_reduce_4}
-mov r12, r11
-movw r11, #14816
-add r11, r12, r11
+mov r12, r10
+movw r10, #14816
+add r10, r12, r10
 mov r4, #0
 sub r4, r4, #1
 mov r3, r4
 movw r8, #28
-add r8, r11, r8
+add r8, r10, r8
 movw r10, #616
 add r10, r12, r10
 movw r9, #648
@@ -77,9 +77,9 @@ mov r0, r12
 bl {vg_dsa_zero_32_l14816}
 mov r0, r12
 bl {vg_dsa_minus_32_264_2_14912}
-ldr r11, [r12, #64]
+ldr r10, [r12, #64]
 movw r8, #252
-add r8, r11, r8
+add r8, r10, r8
 movw r10, #256
 add r10, r12, r10
 movw r9, #512
@@ -92,9 +92,9 @@ sub r8, r8, #4
 add r10, r10, #4
 cmp r10, r9
 bne 22b
-ldr r11, [r12, #72]
+ldr r10, [r12, #72]
 movw r8, #252
-add r8, r11, r8
+add r8, r10, r8
 movw r10, #2368
 add r10, r12, r10
 movw r9, #2624
@@ -107,9 +107,9 @@ sub r8, r8, #4
 add r10, r10, #4
 cmp r10, r9
 bne 23b
-ldr r11, [r12, #68]
+ldr r10, [r12, #68]
 movw r8, #28
-add r8, r11, r8
+add r8, r10, r8
 movw r10, #3160
 add r10, r12, r10
 movw r9, #3192
@@ -130,18 +130,18 @@ str r4, [r10, #0]
 add r10, r10, #4
 cmp r10, r9
 bne 25b
-mov r11, r12
+mov r10, r12
 mov r0, r12
 movw r1, #1022
 bl {vg_dsa_pow_32_8}
-mov r12, r11
-movw r11, #14944
-add r11, r12, r11
+mov r12, r10
+movw r10, #14944
+add r10, r12, r10
 mov r4, #0
 sub r4, r4, #1
 mov r3, r4
 movw r8, #252
-add r8, r11, r8
+add r8, r10, r8
 movw r10, #2632
 add r10, r12, r10
 movw r9, #2888
@@ -157,9 +157,9 @@ cmp r10, r9
 bne 26b
 mov r0, r12
 bl {vg_dsa_is_one_256_l14944}
-ldr r11, [r12, #64]
+ldr r10, [r12, #64]
 movw r8, #252
-add r8, r11, r8
+add r8, r10, r8
 movw r10, #256
 add r10, r12, r10
 movw r9, #512
@@ -172,9 +172,9 @@ sub r8, r8, #4
 add r10, r10, #4
 cmp r10, r9
 bne 27b
-ldr r11, [r12, #76]
+ldr r10, [r12, #76]
 movw r8, #252
-add r8, r11, r8
+add r8, r10, r8
 movw r10, #2368
 add r10, r12, r10
 movw r9, #2624
@@ -187,9 +187,9 @@ sub r8, r8, #4
 add r10, r10, #4
 cmp r10, r9
 bne 28b
-ldr r11, [r12, #68]
+ldr r10, [r12, #68]
 movw r8, #28
-add r8, r11, r8
+add r8, r10, r8
 movw r10, #3160
 add r10, r12, r10
 movw r9, #3192
@@ -210,18 +210,18 @@ str r4, [r10, #0]
 add r10, r10, #4
 cmp r10, r9
 bne 210b
-mov r11, r12
+mov r10, r12
 mov r0, r12
 movw r1, #1022
 bl {vg_dsa_pow_32_8}
-mov r12, r11
-movw r11, #14944
-add r11, r12, r11
+mov r12, r10
+movw r10, #14944
+add r10, r12, r10
 mov r4, #0
 sub r4, r4, #1
 mov r3, r4
 movw r8, #252
-add r8, r11, r8
+add r8, r10, r8
 movw r10, #2632
 add r10, r12, r10
 movw r9, #2888

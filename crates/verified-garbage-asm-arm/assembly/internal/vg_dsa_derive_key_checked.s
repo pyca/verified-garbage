@@ -113,9 +113,9 @@ vg_dsa_derive_key_checked:
 	beq 220f
 	mov r0, r12
 	bl {vg_dsa_range_20_264_304}
-	ldr r11, [r12, #64]
+	ldr r10, [r12, #64]
 	movw r8, #252
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #512
@@ -128,9 +128,9 @@ vg_dsa_derive_key_checked:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 222b
-	ldr r11, [r12, #72]
+	ldr r10, [r12, #72]
 	movw r8, #252
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #2368
 	add r10, r12, r10
 	movw r9, #2624
@@ -143,9 +143,9 @@ vg_dsa_derive_key_checked:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 223b
-	ldr r11, [r12, #88]
+	ldr r10, [r12, #88]
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #3160
 	add r10, r12, r10
 	movw r9, #3180
@@ -166,18 +166,18 @@ vg_dsa_derive_key_checked:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 225b
-	mov r11, r12
+	mov r10, r12
 	mov r0, r12
 	movw r1, #1022
 	bl {vg_dsa_pow_32_5}
-	mov r12, r11
-	movw r11, #15328
-	add r11, r12, r11
+	mov r12, r10
+	movw r10, #15328
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #252
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #2632
 	add r10, r12, r10
 	movw r9, #2888
@@ -231,14 +231,14 @@ vg_dsa_derive_key_checked:
 	and r0, r0, #1
 	b 221f
 220:
-	ldr r11, [r12, #96]
+	ldr r10, [r12, #96]
 	movw r4, #808
-	add lr, r11, r4
+	add lr, r10, r4
 	mov r4, #0
 230:
-	strb r4, [r11, #0]
-	add r11, r11, #1
-	cmp r11, lr
+	strb r4, [r10, #0]
+	add r10, r10, #1
+	cmp r10, lr
 	bne 230b
 	mov r0, #0
 221:
@@ -252,9 +252,9 @@ vg_dsa_derive_key_checked:
 	beq 231f
 	mov r0, r12
 	bl {vg_dsa_range_32_264_304}
-	ldr r11, [r12, #64]
+	ldr r10, [r12, #64]
 	movw r8, #380
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #640
@@ -267,9 +267,9 @@ vg_dsa_derive_key_checked:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 233b
-	ldr r11, [r12, #72]
+	ldr r10, [r12, #72]
 	movw r8, #380
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #3392
 	add r10, r12, r10
 	movw r9, #3776
@@ -282,9 +282,9 @@ vg_dsa_derive_key_checked:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 234b
-	ldr r11, [r12, #88]
+	ldr r10, [r12, #88]
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #4568
 	add r10, r12, r10
 	movw r9, #4600
@@ -305,18 +305,18 @@ vg_dsa_derive_key_checked:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 236b
-	mov r11, r12
+	mov r10, r12
 	mov r0, r12
 	movw r1, #1502
 	bl {vg_dsa_pow_48_8}
-	mov r12, r11
-	movw r11, #15328
-	add r11, r12, r11
+	mov r12, r10
+	movw r10, #15328
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #380
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #3784
 	add r10, r12, r10
 	movw r9, #4168
@@ -370,14 +370,14 @@ vg_dsa_derive_key_checked:
 	and r0, r0, #1
 	b 232f
 231:
-	ldr r11, [r12, #96]
+	ldr r10, [r12, #96]
 	movw r4, #1216
-	add lr, r11, r4
+	add lr, r10, r4
 	mov r4, #0
 241:
-	strb r4, [r11, #0]
-	add r11, r11, #1
-	cmp r11, lr
+	strb r4, [r10, #0]
+	add r10, r10, #1
+	cmp r10, lr
 	bne 241b
 	mov r0, #0
 232:
@@ -391,9 +391,9 @@ vg_dsa_derive_key_checked:
 	beq 242f
 	mov r0, r12
 	bl {vg_dsa_range_32_264_304}
-	ldr r11, [r12, #64]
+	ldr r10, [r12, #64]
 	movw r8, #252
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #512
@@ -406,9 +406,9 @@ vg_dsa_derive_key_checked:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 244b
-	ldr r11, [r12, #72]
+	ldr r10, [r12, #72]
 	movw r8, #252
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #2368
 	add r10, r12, r10
 	movw r9, #2624
@@ -421,9 +421,9 @@ vg_dsa_derive_key_checked:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 245b
-	ldr r11, [r12, #88]
+	ldr r10, [r12, #88]
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #3160
 	add r10, r12, r10
 	movw r9, #3192
@@ -444,18 +444,18 @@ vg_dsa_derive_key_checked:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 247b
-	mov r11, r12
+	mov r10, r12
 	mov r0, r12
 	movw r1, #1022
 	bl {vg_dsa_pow_32_8}
-	mov r12, r11
-	movw r11, #15328
-	add r11, r12, r11
+	mov r12, r10
+	movw r10, #15328
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #252
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #2632
 	add r10, r12, r10
 	movw r9, #2888
@@ -509,14 +509,14 @@ vg_dsa_derive_key_checked:
 	and r0, r0, #1
 	b 243f
 242:
-	ldr r11, [r12, #96]
+	ldr r10, [r12, #96]
 	movw r4, #832
-	add lr, r11, r4
+	add lr, r10, r4
 	mov r4, #0
 252:
-	strb r4, [r11, #0]
-	add r11, r11, #1
-	cmp r11, lr
+	strb r4, [r10, #0]
+	add r10, r10, #1
+	cmp r10, lr
 	bne 252b
 	mov r0, #0
 243:
@@ -530,9 +530,9 @@ vg_dsa_derive_key_checked:
 	beq 253f
 	mov r0, r12
 	bl {vg_dsa_range_28_264_304}
-	ldr r11, [r12, #64]
+	ldr r10, [r12, #64]
 	movw r8, #252
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #512
@@ -545,9 +545,9 @@ vg_dsa_derive_key_checked:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 255b
-	ldr r11, [r12, #72]
+	ldr r10, [r12, #72]
 	movw r8, #252
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #2368
 	add r10, r12, r10
 	movw r9, #2624
@@ -560,9 +560,9 @@ vg_dsa_derive_key_checked:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 256b
-	ldr r11, [r12, #88]
+	ldr r10, [r12, #88]
 	movw r8, #24
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #3160
 	add r10, r12, r10
 	movw r9, #3188
@@ -583,18 +583,18 @@ vg_dsa_derive_key_checked:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 258b
-	mov r11, r12
+	mov r10, r12
 	mov r0, r12
 	movw r1, #1022
 	bl {vg_dsa_pow_32_7}
-	mov r12, r11
-	movw r11, #15328
-	add r11, r12, r11
+	mov r12, r10
+	movw r10, #15328
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #252
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #2632
 	add r10, r12, r10
 	movw r9, #2888
@@ -648,14 +648,14 @@ vg_dsa_derive_key_checked:
 	and r0, r0, #1
 	b 254f
 253:
-	ldr r11, [r12, #96]
+	ldr r10, [r12, #96]
 	movw r4, #824
-	add lr, r11, r4
+	add lr, r10, r4
 	mov r4, #0
 263:
-	strb r4, [r11, #0]
-	add r11, r11, #1
-	cmp r11, lr
+	strb r4, [r10, #0]
+	add r10, r10, #1
+	cmp r10, lr
 	bne 263b
 	mov r0, #0
 254:
@@ -669,9 +669,9 @@ vg_dsa_derive_key_checked:
 	beq 264f
 	mov r0, r12
 	bl {vg_dsa_range_20_264_304}
-	ldr r11, [r12, #64]
+	ldr r10, [r12, #64]
 	movw r8, #124
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #384
@@ -684,9 +684,9 @@ vg_dsa_derive_key_checked:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 266b
-	ldr r11, [r12, #72]
+	ldr r10, [r12, #72]
 	movw r8, #124
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #1344
 	add r10, r12, r10
 	movw r9, #1472
@@ -699,9 +699,9 @@ vg_dsa_derive_key_checked:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 267b
-	ldr r11, [r12, #88]
+	ldr r10, [r12, #88]
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #1752
 	add r10, r12, r10
 	movw r9, #1772
@@ -722,18 +722,18 @@ vg_dsa_derive_key_checked:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 269b
-	mov r11, r12
+	mov r10, r12
 	mov r0, r12
 	movw r1, #542
 	bl {vg_dsa_pow_16_5}
-	mov r12, r11
-	movw r11, #15328
-	add r11, r12, r11
+	mov r12, r10
+	movw r10, #15328
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #124
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #1480
 	add r10, r12, r10
 	movw r9, #1608
@@ -787,14 +787,14 @@ vg_dsa_derive_key_checked:
 	and r0, r0, #1
 	b 265f
 264:
-	ldr r11, [r12, #96]
+	ldr r10, [r12, #96]
 	movw r4, #424
-	add lr, r11, r4
+	add lr, r10, r4
 	mov r4, #0
 274:
-	strb r4, [r11, #0]
-	add r11, r11, #1
-	cmp r11, lr
+	strb r4, [r10, #0]
+	add r10, r10, #1
+	cmp r10, lr
 	bne 274b
 	mov r0, #0
 265:

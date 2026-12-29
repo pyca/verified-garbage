@@ -37,7 +37,7 @@ theorem saveWidth_relCT (n bits offset : Nat) :
     RelCT isa (VG.Arm.Taint.Agree T0) (Shape.saveWidth n bits offset) (VG.Arm.Taint.Agree T0) :=
   RelCT.seq (optionalWidth_relCT _ _ _ _)
     (erased_relCT (c₀ := .block [.str .r2 .r12 0]) (VG.Taint.hintOf taintU T0 (.block [.str .r2 .r12 0])) (by kernel_rfl)
-      (wsT_noBase _ _) (by kernel_rfl))
+      (wsT_noBase _) (by kernel_rfl))
 
 theorem threeWidths_relCT (n a b c output : Nat) :
     RelCT isa (VG.Arm.Taint.Agree T0) (Shape.threeWidths n a b c output) (VG.Arm.Taint.Agree T0) :=
@@ -52,7 +52,7 @@ theorem inspectP_trace {s₁ s₂ : State} {base : Addr} {size₁ size₂ : Nat}
     (by decide : Impl.Dsa.Layout.Field.p ≠ .mask) he (relCT_T10 ?_))
   refine (RelCT.seq (threeWidths_relCT _ _ _ _ _)
     (erased_relCT (c := .block (Shape.saveParity ((pLen + 7) / 8))) (σ := T0) (c₀ := .block (Shape.saveParity 0)) (VG.Taint.hintOf taintU T0 (.block (Shape.saveParity 0))) (by kernel_rfl)
-      (wsT_noBase _ _) (by kernel_rfl))).mono (fun _ _ h => h) fun _ _ _ => trivial
+      (wsT_noBase _) (by kernel_rfl))).mono (fun _ _ h => h) fun _ _ _ => trivial
 
 theorem inspectQ_trace {s₁ s₂ : State} {base : Addr} {size₁ size₂ : Nat} (qLen : Nat) (hs₁ : Ws s₁ base size₁)
     (hs₂ : Ws s₂ base size₂) (hz₁ : 12016 ≤ size₁) (hz₂ : 12016 ≤ size₂) (he : PtrEq base s₁ s₂ (.input .q)) :
@@ -65,7 +65,7 @@ theorem inspectQ_trace {s₁ s₂ : State} {base : Addr} {size₁ size₂ : Nat}
     (erased_relCT (c := .block (Shape.parity ((qLen + 7) / 8) ++ Shape.combine)) (σ := T0)
       (c₀ := .block (Shape.parity 0 ++ Shape.combine))
       (VG.Taint.hintOf taintU T0 (.block (Shape.parity 0 ++ Shape.combine))) (by kernel_rfl)
-      (wsT_noBase _ _) (by kernel_rfl))).mono (fun _ _ h => h) fun _ _ _ => trivial
+      (wsT_noBase _) (by kernel_rfl))).mono (fun _ _ h => h) fun _ _ _ => trivial
 
 theorem checkBody_trace {s₁ s₂ : State} {base : Addr} {size₁ size₂ pLen qLen nP nQ : Nat} (hs₁ : Ws s₁ base size₁)
     (hs₂ : Ws s₂ base size₂) (hz₁ : 12016 ≤ size₁) (hz₂ : 12016 ≤ size₂) (wp : Width pLen nP) (wq : Width qLen nQ)

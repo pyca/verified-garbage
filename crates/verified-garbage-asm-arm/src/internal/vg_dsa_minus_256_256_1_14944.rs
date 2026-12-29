@@ -12,9 +12,9 @@
 pub(crate) unsafe extern "C" fn vg_dsa_minus_256_256_1_14944() {
     core::arch::naked_asm!(
         r"mov r12, r0
-ldr r11, [r12, #64]
+ldr r10, [r12, #64]
 movw r8, #252
-add r8, r11, r8
+add r8, r10, r8
 movw r10, #256
 add r10, r12, r10
 movw r9, #512
@@ -97,13 +97,13 @@ add r1, r1, #4
 add r8, r8, #4
 cmp r10, r9
 bne 22b
-movw r11, #14944
-add r11, r12, r11
+movw r10, #14944
+add r10, r12, r10
 mov r4, #0
 sub r4, r4, #1
 mov r3, r4
 movw r8, #252
-add r8, r11, r8
+add r8, r10, r8
 movw r10, #2632
 add r10, r12, r10
 movw r9, #2888

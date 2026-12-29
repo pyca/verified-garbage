@@ -6,8 +6,8 @@ public import VerifiedGarbage.Impl.Mont.Arm.Context
 /-! # Reduction of a big-endian byte string, byte by byte, on 32-bit ARM
 
 Each byte doubles the residue in the result slot eight times and adds the
-byte, as the x86 code does. The source pointer is in `r11` and its end in
-`lr`, which the arithmetic leaves alone; both are public.
+byte, as the x86 code does. The source pointer is in `lr`, which the
+arithmetic leaves alone, and its end in the header (`endAt`); both are public.
 -/
 
 @[expose] public section
@@ -34,17 +34,23 @@ zero-padded integer. The modulus exceeds 255. -/
 def reduceStep (n : Nat) : Prog isa :=
   .seq (doubles n 8) (addD (contextMod n) (accS n) (resS n) (resS n) (prodS n))
 
-/-- One byte: the byte at `r11` into the product slot's low word, then
-`r11` moves up a byte. -/
-def streamStep (n : Nat) : Prog isa :=
-  .seq (.block ([.ldrb .r4 .r11 0] ++ ptr .r10 (prodS n) ++ [.str .r4 .r10 0])) <|
-  .seq (reduceStep n) (.block [.dp .add .r11 .r11 (.imm 1), .cmp .r11 (.reg .lr)])
+/-- The header's word that keeps the address where the bytes end. -/
+def endAt : Nat := 44
 
-/-- The `lr - r11` bytes at `r11`, which may be none, reduced modulo the
-context's modulus, into the result slot. -/
+/-- `Z` is whether `lr` is where the bytes end. -/
+def atEnd : List Instr := [.ldr .r4 .r12 endAt, .cmp .lr (.reg .r4)]
+
+/-- One byte: the byte at `lr` into the product slot's low word, then
+`lr` moves up a byte. -/
+def streamStep (n : Nat) : Prog isa :=
+  .seq (.block ([.ldrb .r4 .lr 0] ++ ptr .r10 (prodS n) ++ [.str .r4 .r10 0])) <|
+  .seq (reduceStep n) (.block (.dp .add .lr .lr (.imm 1) :: atEnd))
+
+/-- The bytes from `lr` to the address at `[endAt]`, which may be none,
+reduced modulo the context's modulus, into the result slot. -/
 def reduceStream (n : Nat) : Prog isa :=
   .seq (zeros (2 * n) (resS n)) <| .seq (zeros (2 * n) (prodS n)) <|
-  .seq (.block [.cmp .r11 (.reg .lr)])
+  .seq (.block atEnd)
     (.ite .eq (.block []) (.loop (streamStep n) .ne))
 
 /-- `[resS] = [modS] - amount`. -/

@@ -8,7 +8,7 @@ public import VerifiedGarbage.Impl.Dsa.Arm.RandomSign
 
 `vg_dsa_generate_key` keeps its state, the callee-saved registers and its
 register arguments in a frame of its own, the randomized signer's, whose
-base `r11` holds. It checks p||q||g with `vg_dsa_check_parameters` before
+base `r10` holds. It checks p||q||g with `vg_dsa_check_parameters` before
 consuming any of the tape, samples x from [1, q) with one budget of 128
 draws, then derives p||q||g||y||x with `vg_dsa_derive_key`. Each call's
 stack arguments are pushed as a frame of eight registers (to keep `sp`
@@ -24,7 +24,7 @@ open VG VG.Arm Random
 with no draws consumed and a failed status. -/
 def entry : List Instr :=
   [.addSp .r12 0] ++ RandomSign.savedRegs.zipIdx.map (fun (r, i) => .str r .r12 (4 * i)) ++
-  [.mov .r11 (.reg .r12), st .r0 oOut, st .r1 oOutLen, st .r2 oUsedPtr, st .r3 oKey,
+  [.mov .r10 (.reg .r12), st .r0 oOut, st .r1 oOutLen, st .r2 oUsedPtr, st .r3 oKey,
     .mov .r0 (.imm 0), st .r0 oUsed, st .r0 oStatus]
 
 /-- `vg_dsa_check_parameters(params, params_len, p_len, q_len, scratch,
@@ -38,7 +38,7 @@ scratch, scratch_len)`, with the sampled x: the registers, then the stack
 arguments in `r4`–`r8`. -/
 def deriveArgs : List Instr :=
   [ld .r0 oOut, ld .r1 oOutLen, ld .r2 oKey, ld .r3 (arg KeyRandom.aParamsLen), ld .r4 (arg KeyRandom.aPLen),
-    .dp .add .r5 .r11 (.imm (BitVec.ofNat 32 oNonce)), ld .r6 (arg KeyRandom.aQLen), ld .r7 (arg KeyRandom.aScratch),
+    .dp .add .r5 .r10 (.imm (BitVec.ofNat 32 oNonce)), ld .r6 (arg KeyRandom.aQLen), ld .r7 (arg KeyRandom.aScratch),
     ld .r8 (arg KeyRandom.aScratchLen)]
 
 /-- A call, its stack arguments pushed. -/

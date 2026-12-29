@@ -20,12 +20,12 @@ variable (umaal : Bool)
 
 def sequence (ps : List (Prog isa)) : Prog isa := ps.foldr .seq (.block [])
 
-/-- `r11` = the operand's address. -/
+/-- `r10` = the operand's address. -/
 def pointer : Pointer → List Instr
-  | .input f => [.ldr .r11 .r12 (Layout.field f)]
-  | .local offset => ptr .r11 offset
-  | .signatureS => [.ldr .r11 .r12 (Layout.field .signature), .ldr .r4 .r12 (Layout.field .qLen),
-      .dp .add .r11 .r11 (.reg .r4)]
+  | .input f => [.ldr .r10 .r12 (Layout.field f)]
+  | .local offset => ptr .r10 offset
+  | .signatureS => [.ldr .r10 .r12 (Layout.field .signature), .ldr .r4 .r12 (Layout.field .qLen),
+      .dp .add .r10 .r10 (.reg .r4)]
 
 def load (n len dst : Nat) (p : Pointer) : Prog isa :=
   .seq (.block (pointer p)) (loadComponent len n dst)
@@ -109,10 +109,10 @@ inductive Count where
   | field (f : Field)
   deriving DecidableEq, Repr
 
-/-- `lr = r11 + count`. -/
+/-- `lr = r10 + count`. -/
 def countEnd : Count → List Instr
-  | .imm len => [.movw .lr (BitVec.ofNat 16 len), .dp .add .lr .lr (.reg .r11)]
-  | .field f => [.ldr .lr .r12 (Layout.field f), .dp .add .lr .lr (.reg .r11)]
+  | .imm len => [.movw .lr (BitVec.ofNat 16 len), .dp .add .lr .lr (.reg .r10)]
+  | .field f => [.ldr .lr .r12 (Layout.field f), .dp .add .lr .lr (.reg .r10)]
 
 /-- Reduce `count` bytes at `input` modulo q, by a call of `vg_dsa_reduce_{n}`. -/
 def reduce (qLen : Nat) (count : Count) (input : Pointer) (output : Nat) : Prog isa :=

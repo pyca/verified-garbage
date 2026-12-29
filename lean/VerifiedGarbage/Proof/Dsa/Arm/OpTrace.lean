@@ -61,7 +61,7 @@ theorem widthMatch_trace {s₁ s₂ : State} {base : Addr} {size₁ size₂ pLen
   unfold Entry.widthMatch
   refine SameTrace.seq (SameTrace.of_relCT (erased_relCT (σ := T0) (c₀ := .block [.ldr .r4 .r12 0, .movw .r5 0,
       .cmp .r4 (.reg .r5)]) (VG.Taint.hintOf taintU T0 (.block [.ldr .r4 .r12 0, .movw .r5 0, .cmp .r4 (.reg .r5)]))
-      (by kernel_rfl) (wsT_noBase _ _) (by kernel_rfl)) (agree0 h₁ h₂))
+      (by kernel_rfl) (wsT_noBase _) (by kernel_rfl)) (agree0 h₁ h₂))
     (matchOne_ok (d := 100) h₁ (by decide) (by omega_using [hz₁]) bp) (matchOne_ok (d := 100) h₂ (by decide) (by omega_using [hz₂]) bp)
     fun u₁ u₂ ⟨Z₁, R₁, _⟩ ⟨Z₂, R₂, _⟩ => ?_
   have w₁ := h₁.of_rest R₁ (by decide)
@@ -69,7 +69,7 @@ theorem widthMatch_trace {s₁ s₂ : State} {base : Addr} {size₁ size₂ pLen
   refine SameTrace.ite (by rw [eval_eq, eval_eq, Z₁, Z₂, hp₁, hp₂]) (fun _ => ?_) (fun _ => ?_)
   · exact SameTrace.of_relCT (erased_relCT (σ := T0) (c₀ := .block [.ldr .r4 .r12 0, .movw .r5 0,
       .cmp .r4 (.reg .r5)]) (VG.Taint.hintOf taintU T0 (.block [.ldr .r4 .r12 0, .movw .r5 0, .cmp .r4 (.reg .r5)]))
-      (by kernel_rfl) (wsT_noBase _ _) (by kernel_rfl)) (agree0 w₁ w₂)
+      (by kernel_rfl) (wsT_noBase _) (by kernel_rfl)) (agree0 w₁ w₂)
   · exact SameTrace.of_relCT (block_relCT_T0 _ rfl) (agree0 w₁ w₂)
 
 theorem widthDispatch_trace (signing : Bool) (widths : List (Nat × Nat))
@@ -106,19 +106,19 @@ theorem widthDispatch_trace (signing : Bool) (widths : List (Nat × Nat))
 /-! ## The failure -/
 
 theorem failureHead_ok {s : State} {base : Addr} {size : Nat} (hs : Ws s base size) (hz : 120 ≤ size) :
-    WP isa (.block [.ldr .r11 .r12 (Layout.field .out), .ldr .r4 .r12 (Layout.field .qLen),
-      .dp .add .lr .r11 (.reg .r4), .dp .add .lr .lr (.reg .r4), .mov .r4 (.imm 0)]) s fun t =>
-      t.gpr .r11 = hdr base s 96 ∧ t.gpr .lr = hdr base s 96 + hdr base s 104 + hdr base s 104 ∧
+    WP isa (.block [.ldr .r10 .r12 (Layout.field .out), .ldr .r4 .r12 (Layout.field .qLen),
+      .dp .add .lr .r10 (.reg .r4), .dp .add .lr .lr (.reg .r4), .mov .r4 (.imm 0)]) s fun t =>
+      t.gpr .r10 = hdr base s 96 ∧ t.gpr .lr = hdr base s 96 + hdr base s 104 + hdr base s 104 ∧
       Ws t base size := by
   refine wp_ldr12 hs (d := 96) (by decide) (by omega_using [hz]) fun u₁ v₁ => ?_
   refine wp_ldr12 (hs.of_upd v₁ (by decide)) (d := 104) (by decide) (by omega_using [hz]) fun u₂ v₂ => ?_
   refine VG.Proof.X25519.Arm.wp_dp (VG.Proof.X25519.Arm.op2_reg _ _) fun u₃ v₃ =>
     VG.Proof.X25519.Arm.wp_dp (VG.Proof.X25519.Arm.op2_reg _ _) fun u₄ v₄ =>
     VG.Proof.X25519.Arm.wp_mov (VG.Proof.X25519.Arm.op2_imm (by decide)) fun u₅ v₅ => WP.block_nil ⟨?_, ?_, ?_⟩
-  · rw [v₅.other .r11 (by decide), v₄.other .r11 (by decide), v₃.other .r11 (by decide),
-      v₂.other .r11 (by decide), v₁.gpr]
+  · rw [v₅.other .r10 (by decide), v₄.other .r10 (by decide), v₃.other .r10 (by decide),
+      v₂.other .r10 (by decide), v₁.gpr]
   · rw [v₅.other .lr (by decide), v₄.gpr, VG.Proof.X25519.Arm.dpVal, v₃.gpr, VG.Proof.X25519.Arm.dpVal,
-      v₃.other .r4 (by decide), v₂.gpr, v₂.other .r11 (by decide), v₁.gpr,
+      v₃.other .r4 (by decide), v₂.gpr, v₂.other .r10 (by decide), v₁.gpr,
       show hdr base u₁ 104 = hdr base s 104 by simp only [hdr, v₁.mem]]
   · exact ((((hs.of_upd v₁ (by decide)).of_upd v₂ (by decide)).of_upd v₃ (by decide)).of_upd v₄ (by decide)).of_upd
       v₅ (by decide)
@@ -134,8 +134,8 @@ theorem failure_trace {s₁ s₂ : State} {base : Addr} {size₁ size₂ : Nat} 
   · simp only [Entry.failure, ↓reduceIte, Core.sequence, List.foldr]
     refine SameTrace.assoc_left (SameTrace.seq (SameTrace.of_relCT (block_relCT_T0 _ rfl) (agree0 h₁ h₂))
       (failureHead_ok h₁ hz₁) (failureHead_ok h₂ hz₂) fun u₁ u₂ ⟨A₁, L₁, w₁⟩ ⟨A₂, L₂, w₂⟩ => ?_)
-    exact SameTrace.of_relCT ((relCT_of_check (σ := Taint.ofRegs []) (h := VG.Taint.hintOf taintU (wsT true true)
-      (.seq (.seq (.loop (.block [.strb .r4 .r11 0, .dp .add .r11 .r11 (.imm 1), .cmp .r11 (.reg .lr)]) .ne)
+    exact SameTrace.of_relCT ((relCT_of_check (σ := Taint.ofRegs []) (h := VG.Taint.hintOf taintU (Taint.ofRegs [.r12, .r10, .lr])
+      (.seq (.seq (.loop (.block [.strb .r4 .r10 0, .dp .add .r10 .r10 (.imm 1), .cmp .r10 (.reg .lr)]) .ne)
         (.seq (.block [.mov .r0 (.imm 0)]) (.block []))) Tail)) (by kernel_rfl)).mono (fun _ _ h => h) fun _ _ _ => trivial)
       (agreeWs true true w₁ w₂ (fun _ => by rw [A₁, A₂, ho rfl]) (fun _ => by rw [L₁, L₂, ho rfl, hq rfl]))
 

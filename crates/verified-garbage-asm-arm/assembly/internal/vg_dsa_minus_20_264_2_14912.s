@@ -6,9 +6,9 @@
 
 vg_dsa_minus_20_264_2_14912:
 	mov r12, r0
-	ldr r11, [r12, #68]
+	ldr r10, [r12, #68]
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #276
@@ -93,13 +93,13 @@ vg_dsa_minus_20_264_2_14912:
 	add r8, r8, #4
 	cmp r10, r9
 	bne 22b
-	movw r11, #14912
-	add r11, r12, r11
+	movw r10, #14912
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #544
 	add r10, r12, r10
 	movw r9, #564

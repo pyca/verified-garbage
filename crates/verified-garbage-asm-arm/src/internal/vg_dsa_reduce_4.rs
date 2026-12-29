@@ -21,7 +21,8 @@ str r9, [r12, #28]
 str r10, [r12, #32]
 str r11, [r12, #36]
 str lr, [r12, #40]
-mov r11, r2
+mov lr, r2
+add r3, r3, r2
 str r3, [r12, #44]
 movw r1, #256
 add r1, r12, r1
@@ -45,8 +46,6 @@ mov r4, #0
 sub r4, r4, r7
 and r4, r4, r6
 str r4, [r12, #0]
-ldr lr, [r12, #44]
-add lr, lr, r11
 movw r10, #616
 add r10, r12, r10
 movw r9, #648
@@ -67,10 +66,11 @@ str r7, [r10, #0]
 add r10, r10, #4
 cmp r10, r9
 bne 21b
-cmp r11, lr
+ldr r4, [r12, #44]
+cmp lr, r4
 beq 22f
 23:
-ldrb r4, [r11, #0]
+ldrb r4, [lr, #0]
 movw r10, #656
 add r10, r12, r10
 str r4, [r10, #0]
@@ -262,8 +262,9 @@ add r8, r8, #4
 add r1, r1, #4
 cmp r8, r9
 bne 210b
-add r11, r11, #1
-cmp r11, lr
+add lr, lr, #1
+ldr r4, [r12, #44]
+cmp lr, r4
 bne 23b
 22:
 ldr r4, [r12, #8]

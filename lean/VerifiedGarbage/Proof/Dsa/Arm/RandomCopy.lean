@@ -317,7 +317,7 @@ structure CopyInv (s₀ t₀ : State) (p : BitVec 32) (d : Nat) (bs : List Byte)
     (k : Nat) (t : State) : Prop where
   ready : RReady s₀ t
   r1 : t.gpr .r1 = p + BitVec.ofNat 32 k
-  r4 : t.gpr .r4 = t.gpr .r11 + BitVec.ofNat 32 (d + k)
+  r4 : t.gpr .r4 = t.gpr .r10 + BitVec.ofNat 32 (d + k)
   r2 : t.gpr .r2 = BitVec.ofNat 32 (bs.length - k)
   bytes : ∀ i < k, t.mem (off (rBase s₀) (d + i)) = copied bs mask i
   out : Outside (rBase s₀) d bs.length t₀.mem t.mem
@@ -354,7 +354,7 @@ theorem copyByte_ok {s₀ t₀ t : State} {p : BitVec 32} {d : Nat} {bs : List B
   · rw [u₅.other _ (by decide), u₄.other _ (by decide), u₃.gpr, u₂.gpr, u₁.other _ (by decide), I.r1,
       Offset.add_ofNat_add_one]
   · rw [u₅.other _ (by decide), u₄.gpr, u₃.other _ (by decide), u₂.gpr, u₁.other _ (by decide), I.r4,
-      R.gpr .r11 (by decide), Offset.add_ofNat_add_one, Nat.add_assoc]
+      R.gpr .r10 (by decide), Offset.add_ofNat_add_one, Nat.add_assoc]
   · rw [m₅]
     by_cases hik : i = k
     · subst hik
@@ -394,7 +394,7 @@ theorem copyHeader_ok {s₀ t : State} (A : RandomABI s₀) (h : RReady s₀ t) 
     (hw : slot t.mem (rBase s₀) oWidth = BitVec.ofNat 32 (rWidth s₀)) :
     WP isa (.block copyHeader) t fun t₈ => RReady s₀ t₈ ∧ t₈.mem = t.mem ∧ Rest [.r0, .r1, .r2, .r4, .r7] t t₈ ∧
       t₈.gpr .r1 = stackArg s₀ 5 + BitVec.ofNat 32 used ∧ t₈.gpr .r2 = BitVec.ofNat 32 (rWidth s₀) ∧
-      t₈.gpr .r4 = t₈.gpr .r11 + BitVec.ofNat 32 (drawPlace s₀) := by
+      t₈.gpr .r4 = t₈.gpr .r10 + BitVec.ofNat 32 (drawPlace s₀) := by
   obtain hql := rQBytes_le A
   obtain hqn := rQBytes_length A
   obtain hwq := rWidth_le s₀
@@ -421,9 +421,9 @@ theorem copyHeader_ok {s₀ t : State} (A : RandomABI s₀) (h : RReady s₀ t) 
     rw [u₇.gpr, u₇.other .r2 (by decide)]
     show t₆.gpr .r4 + t₆.gpr .r0 - t₆.gpr .r2 = _
     rw [u₆.gpr, u₆.other .r4 (by decide), u₆.other .r2 (by decide), u₅.gpr, u₅.other .r2 (by decide),
-      R₈.gpr .r11 (by decide), u₄.gpr, u₃.mem, u₂.mem, u₁.mem, hw, u₄.other .r11 (by decide), u₃.other _ (by decide),
+      R₈.gpr .r10 (by decide), u₄.gpr, u₃.mem, u₂.mem, u₁.mem, hw, u₄.other .r10 (by decide), u₃.other _ (by decide),
       u₂.other _ (by decide), u₁.other _ (by decide)]
-    show t.gpr .r11 + BitVec.ofNat 32 oNonce + stackArg s₀ 2 - BitVec.ofNat 32 (rWidth s₀) = _
+    show t.gpr .r10 + BitVec.ofNat 32 oNonce + stackArg s₀ 2 - BitVec.ofNat 32 (rWidth s₀) = _
     rw [show stackArg s₀ 2 = BitVec.ofNat 32 (rQBytes s₀).length by rw [hqn, BitVec.ofNat_toNat, BitVec.setWidth_eq],
       BitVec.add_assoc, BitVec.ofNat_add_ofNat, add_ofNat_sub32 _ (by omega_arith) (by unfold oNonce; omega_arith)]
     unfold drawPlace; congr 2; omega_arith
@@ -475,7 +475,7 @@ theorem copyInit_ok {s₀ t : State} (A : RandomABI s₀) (h : RReady s₀ t) {u
       u₁₀.other _ (by decide), u₉.other _ (by decide), r1₈]
     rfl
   · rw [u₁₅.other _ (by decide), u₁₄.gpr, u₁₃.other _ (by decide), u₁₂.gpr, u₁₁.other _ (by decide),
-      u₁₀.other _ (by decide), u₉.other _ (by decide), r4₈, R.gpr .r11 (by decide), R₈.gpr .r11 (by decide),
+      u₁₀.other _ (by decide), u₉.other _ (by decide), r4₈, R.gpr .r10 (by decide), R₈.gpr .r10 (by decide),
       Offset.add_ofNat_add_one]
   · rw [u₁₅.gpr, r2, hdl, ofNat_sub_one hw1]
   · obtain rfl : i = 0 := by omega_arith
