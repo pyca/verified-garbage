@@ -112,14 +112,14 @@ structure SelInvL (K : TCombCfg) (X : Addr) (a : Nat) (s₀ : State) (j : Nat) (
   acc : AccL K X a s₀.mem (K.H - 2 * j) s
   keep : VKeep [.x16, .x17] (TCombCfg.selL K.M.n).wr s₀ s
 
-/-- Entry `m + 1`, at `x16 + o`. -/
-theorem selEntryL_ok (K : TCombCfg) {X : Addr} {a m o : Nat} {s : State} (hn : K.M.n ≤ 8) (ha : a < 2 ^ 64)
-    (hm : m + 1 < 2 ^ 64) (ho : o % 16 = 0 ∧ o ≤ 128) (hidx : s.v .v17 = dup2 (BitVec.ofNat 64 m))
+/-- Entry `m + 1`, at `tb + o`. -/
+theorem selEntryL_ok (K : TCombCfg) {tb : Reg} {X : Addr} {a m o : Nat} {s : State} (hn : K.M.n ≤ 8) (ha : a < 2 ^ 64)
+    (hm : m + 1 < 2 ^ 64) (ho : o % 16 = 0 ∧ o ≤ 4096) (hidx : s.v .v17 = dup2 (BitVec.ofNat 64 m))
     (e19 : s.v .v19 = dup2 (BitVec.ofNat 64 a)) (e28 : s.v .v28 = dup2 1)
-    (x16 : s.gpr .x16 + BitVec.ofNat 64 o = X + BitVec.ofNat 64 (16 * K.M.n * m))
-    (hr : ∀ i < K.M.n, InRegions (s.rd ++ s.wr) (s.gpr .x16 + BitVec.ofNat 64 (o + 16 * i)) 16)
+    (htb : s.gpr tb + BitVec.ofNat 64 o = X + BitVec.ofNat 64 (16 * K.M.n * m))
+    (hr : ∀ i < K.M.n, InRegions (s.rd ++ s.wr) (s.gpr tb + BitVec.ofNat 64 (o + 16 * i)) 16)
     (A : AccL K X a s.mem m s) :
-    WP isa (.block (K.selEntryL o)) s fun t => t.v .v17 = dup2 (BitVec.ofNat 64 (m + 1)) ∧
+    WP isa (.block (K.selEntryL o tb)) s fun t => t.v .v17 = dup2 (BitVec.ofNat 64 (m + 1)) ∧
       AccL K X a s.mem (m + 1) t ∧ VKeep [] (TCombCfg.selL K.M.n).wr s t := by
   obtain hG := selL_ok K.M.n hn
   unfold TCombCfg.selEntryL
@@ -154,7 +154,7 @@ theorem selEntryL_ok (K : TCombCfg) {X : Addr} {a m o : Nat} {s : State} (hn : K
     rw [k₃.v _ (nacc _ fun i hi e => hG.acc_o i hi (by rw [e]; exact List.mem_cons_self ..)),
       k₂.v _ (nld _ fun i hi e => hG.ld_o i hi (by rw [e]; exact List.mem_cons_self ..)), i₁]
   obtain a₃ : ∀ i < K.M.n, s₃.v ((TCombCfg.selL K.M.n).acc.getD i .v0) =
-      if a = m + 1 then s.mem.read (s.gpr .x16 + BitVec.ofNat 64 (o + 16 * i)) 16
+      if a = m + 1 then s.mem.read (s.gpr tb + BitVec.ofNat 64 (o + 16 * i)) 16
       else s.v ((TCombCfg.selL K.M.n).acc.getD i .v0) := fun i hi => by
     obtain hm₂ : s₂.v .v16 = if a = m + 1 then BitVec.allOnes 128 else 0 := by
       rw [k₂.v _ (nld _ fun i hi e => hG.ld_o i hi (by rw [e]; exact List.mem_cons_of_mem _ (List.mem_cons_self ..))), m₁]
@@ -173,7 +173,7 @@ theorem selEntryL_ok (K : TCombCfg) {X : Addr} {a m o : Nat} {s : State} (hn : K
       rcases hr with rfl | rfl <;> simp [SelGroup.wr, TCombCfg.selL])).trans
       (k₂.mono (fun _ h => h) (map_range_sub hG.ld_wr))).trans (k₃.mono (fun _ h => h) (map_range_sub hG.acc_wr))
   refine ⟨i₃, fun i hi => ?_, K₃⟩
-  rw [a₃ i hi, A i hi, BitVec.ofNat_add, ← BitVec.add_assoc, x16, BitVec.add_assoc, ← BitVec.ofNat_add]
+  rw [a₃ i hi, A i hi, BitVec.ofNat_add, ← BitVec.add_assoc, htb, BitVec.add_assoc, ← BitVec.ofNat_add]
   by_cases h : a = m + 1
   · rw [ite_t h, ite_t (show 1 ≤ a ∧ a ≤ m + 1 by omega_using [h]), h, Nat.add_sub_cancel]
   · rw [ite_f h]

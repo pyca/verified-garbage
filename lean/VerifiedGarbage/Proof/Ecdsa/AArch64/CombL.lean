@@ -22,7 +22,7 @@ import VerifiedGarbage.Proof.Framework.Omega
 /-!
 # ECDSA on AArch64: the fixed-base comb of many rounds
 
-`CombL.comb c w nc st r` computes `[k]G` (`combL_ok`): `k + c₀` and its bits, then `TCombCfg.combL_ok`'s
+`CombL.combWith c src w nc st r loop` computes `[k]G` (`combWithG_ok`): `k + c₀` and its bits, then `loop`, a
 comb over the curve's table `c.tbl`. Its additions are exact for `k < n` by the curve's
 `topDownOk` (`CombLOk.safe`).
 -/
@@ -103,7 +103,7 @@ theorem combAL (hc : BaseCfgOk c) (w nc st : Nat) : CombA (CombL.cfgL c w nc st)
 /-! ## What the curve gives the comb -/
 
 /-- The comb of `st` rounds of `nc` combs of `w` teeth over `P` (`2 P = G`), its table `c.tbl`: what
-`CombL.comb` needs of the curve. -/
+`CombL.combWith` needs of the curve. -/
 structure CombLOk (c : Cfg) (w nc st r q : Nat) (P : Point c.C) : Prop where
   hamb : HambOk c.C P nc w st c.tbl
   w49 : 4 ≤ w ∧ w < 9
@@ -131,7 +131,7 @@ theorem combWords_length_rows {nc H : Nat} (hl : c.tbl.length = nc)
     c.combWords.length = nc * (H * (2 * c.n)) := by
   rw [Cfg.combWords, hw, Option.getD_none, tcombWords_length hl hH]
 
-/-- What `CombL.comb` writes is among what a comb for the signature may write. -/
+/-- What `CombL.combWith` writes is among what a comb for the signature may write. -/
 theorem combLW_cover {w nc st : Nat} (hN : w * (st * nc) ≤ 64 * c.n + 64) {base : Addr} {m m' : Mem}
     (U : Unch base (hPrepW c ++ tcombW (CombL.cfgL c w nc st)) m m') : Unch base (combPW c) m m' := by
   rw [show tcombW (CombL.cfgL c w nc st) = slW c [RX, RY, RZ, TX, TY, TZ, EXPP, T0, T1, T2,
@@ -340,10 +340,5 @@ theorem combWith_ok (hc : BaseCfgOk c) (hC : Law c.C) {w nc st r q : Nat} {P : P
     fun s' ⟨K', U', M', L', R'⟩ => ⟨K', combLW_cover ?_ U', M', L', fun _ => R'⟩
   rw [← Nat.mul_assoc, Nat.mul_comm (w * st), ← Nat.mul_assoc]
   exact Nat.le_of_lt h.N
-
-theorem combL_ok (hc : BaseCfgOk c) (hC : Law c.C) {w nc st r q : Nat} {P : Point c.C}
-    (h : CombLOk c w nc st r q P) : CombCorrect c (CombL.comb c w nc st r) :=
-  combWith_ok hc hC h fun hs hM hF hsafe =>
-    VG.Proof.Weierstrass.AArch64.combL_ok (h.hcomb hc hC) hs hM hF hsafe
 
 end VG.Proof.Ecdsa.AArch64

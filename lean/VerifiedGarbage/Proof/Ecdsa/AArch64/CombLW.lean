@@ -50,7 +50,8 @@ theorem combLWG_ok {c : VG.Impl.Ecdsa.AArch64.Cfg} (hc : BaseCfgOk c) (hC : Law 
   refine combWithG_ok hc hC h ?_ hsrc hsrcT hsrc01 hs hm hf hkK
   intro base T s B g hs hM hF hsafe
   exact VG.Proof.Weierstrass.AArch64.combLW_ok (name := name) hon hX
-    ⟨⟨hZ.O, hZ.V, hZ.ord, hZ.kb, har, hblk, hck, hnc, hst, hZ.sum, hZ.quiet, hload⟩, hs, hM, hF, hsafe⟩
+    ⟨⟨hZ.O, hZ.V, hZ.ord, hZ.kb, hnc, hst, hZ.sum, hZ.quiet, hload⟩, hs, hM, hF, hsafe⟩
+    ⟨har, hblk, hck⟩
 
 /-- `CombLW.comb` of a signature's scalar slot is a comb for the signature. -/
 theorem combLW_ok {c : VG.Impl.Ecdsa.AArch64.Cfg} (hc : BaseCfgOk c) (hC : Law c.C) {w nc st r q : Nat}
@@ -70,6 +71,7 @@ theorem combLW_ok {c : VG.Impl.Ecdsa.AArch64.Cfg} (hc : BaseCfgOk c) (hC : Law c
   refine combWith_ok hc hC h ?_
   intro base T s B g hs hM hF hsafe
   exact VG.Proof.Weierstrass.AArch64.combLW_ok (name := name) hon hX
-    ⟨⟨hZ.O, hZ.V, hZ.ord, hZ.kb, har, hblk, hck, hnc, hst, hZ.sum, hZ.quiet, hload⟩, hs, hM, hF, hsafe⟩
+    ⟨⟨hZ.O, hZ.V, hZ.ord, hZ.kb, hnc, hst, hZ.sum, hZ.quiet, hload⟩, hs, hM, hF, hsafe⟩
+    ⟨har, hblk, hck⟩
 
 end VG.Proof.Ecdsa.AArch64
