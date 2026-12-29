@@ -9,7 +9,7 @@ public import VerifiedGarbage.Proof.Ecdsa.X86_64.Layout
 public import VerifiedGarbage.Proof.Ecdsa.Verify.X86_64.Scalars
 public import VerifiedGarbage.Proof.Ecdh.X86_64.P521.Comb
 public import VerifiedGarbage.Proof.Ecdh.X86_64.Main
-public import VerifiedGarbage.Proof.Ecdsa.X86_64.P521.VerifiedIfma
+public import VerifiedGarbage.Proof.Ecdsa.X86_64.P521.MulBaseIfma
 import VerifiedGarbage.Proof.Framework.X86_64.Exec
 import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
 import VerifiedGarbage.Proof.Framework.Mem
@@ -26,9 +26,9 @@ import VerifiedGarbage.Proof.Framework.KernelRfl
 meta import VerifiedGarbage.Proof.Framework.KernelRfl
 
 /-!
-# P-521 verification on x86-64 with AVX512_IFMA: the points by the comb and `vg_p521_mul_base_pub_ifma`
+# P-521 verification on x86-64 with AVX512_IFMA: the points by the comb and `vg_p521_mul_base_ifma`
 
-`points521Comb` computes `R = [u]G + [v]Q`: `[v]Q` by ECDH's comb, `[u]G` by `vg_p521_mul_base_pub_ifma`, each
+`points521Comb` computes `R = [u]G + [v]Q`: `[v]Q` by ECDH's comb, `[u]G` by `vg_p521_mul_base_ifma`, each
 projective, a scalar of zero giving `O` by masks (`Cfg.nonzero`), their sum by the complete addition (`rcb3`),
 then in Jacobian coordinates. The steps around the two multiplications are here, each on the working space's
 offsets.
@@ -49,7 +49,8 @@ open VG.Proof.Ecdsa.Verify.X86_64 (Mid JointPointsPost ProjectiveInput consts_tm
 open VG.Proof.Ecdh.X86_64.P521 (mulQC mulQCP_ok ConstsG cWP)
 open VG.Impl.Ecdh.X86_64 (p521xi PX PY)
 open VG.Impl.Ecdsa.Verify.X86_64 (U V)
-open VG.Proof.Ecdsa.X86_64.P521 (mulBasePubIfma_ok mbWS)
+open VG.Proof.Fe48.X86_64.P521.HComb (Far24)
+open VG.Proof.Ecdsa.X86_64.P521 (mulBaseIfma_ok mbW24)
 open VG.Impl.Ecdsa.Verify.X86_64 (comb521Mid comb521Zero keepSel521 comb521R comb521T comb521D comb521S comb521Jac)
 open VG.Impl.Weierstrass (rcb3)
 open VG.Proof.Ecdsa.Verify.X86_64.CombSteps
@@ -114,7 +115,7 @@ abbrev combAW : List (Nat × Nat) := preW ++ cWP
 /-- The setup and the comb: `u`, `r` and `v`'s mask kept, `[v]Q` at `R` (projective). -/
 theorem stageA_ok (hI : InvSounds) (hII : InvSoundsI) (hc : BaseCfgOk p521vxc) (hL : Weierstrass.Law Spec.P521.curve)
     (hO : Weierstrass.PrimeOrder Spec.P521.curve) (hK : Weierstrass.KilledByN Spec.P521.curve)
-    {s₀ s : State} {base : Addr} {g : Reg → BitVec 64} (h : Mid p521vxc s₀ base g s) (hZ : Scr s base 16384)
+    {s₀ s : State} {base : Addr} {g : Reg → BitVec 64} (h : Mid p521vxc s₀ base g s) (hZ : Scr s base 24576)
     (hG : ConstsG base s)
     {Q : Point p521vxc.C} (hQ : onCurve p521vxc.C Q = true)
     (hq : Rep p521vxc.C (tmv p521vxc.C p521vxc.n base s (p521vxc.sl PX))
@@ -138,7 +139,7 @@ theorem stageA_ok (hI : InvSounds) (hII : InvSoundsI) (hc : BaseCfgOk p521vxc) (
   obtain F₁ : Fixed p521xi base g s₁.mem :=
     Fixed.cfg (c := p521vxc) (c' := p521xi) rfl rfl (h.fixed.unch hc.n10 hn (by unfold FixedOk; decide) U₁)
   have hG₁ : ConstsG base s₁ := hG.keep sy₁ k₁.rd (VG.Proof.Ecdh.X86_64.Unch.beyond U₁ (by decide))
-  have hZ₁ : Scr s₁ base 16384 := hZ.of_keepRegs k₁ (by decide)
+  have hZ₁ : Scr s₁ base 24576 := hZ.of_keepRegs k₁ (by decide)
   have px : sv p521vxc base s₁ PX = sv p521vxc base s PX := sv_unch U₁ hc.n10 hn (by decide) (by decide)
   have py : sv p521vxc base s₁ PY = sv p521vxc base s PY := sv_unch U₁ hc.n10 hn (by decide) (by decide)
   have po : sv p521vxc base s₁ ONEP = sv p521vxc base s ONEP := sv_unch U₁ hc.n10 hn (by decide) (by decide)
@@ -163,7 +164,7 @@ theorem stageA_ok (hI : InvSounds) (hII : InvSoundsI) (hc : BaseCfgOk p521vxc) (
       (tmv p521vxc.C p521vxc.n base s₁ (p521vxc.sl PY)) (tmv p521vxc.C p521vxc.n base s₁ (p521vxc.sl ONEP)) Q) =
       Rep p521xi.C (tmv p521xi.C p521xi.n base s₁ (p521xi.sl PX))
       (tmv p521xi.C p521xi.n base s₁ (p521xi.sl PY)) (tmv p521xi.C p521xi.n base s₁ (p521xi.sl ONEP)) Q) hrep
-  refine WP.mono_syms (mulQCP_ok hI hII hL hO hK hs₁ hZ₁ hG₁ F₁ (P := Q) hQ hpx hpy hrep'
+  refine WP.mono_syms (mulQCP_ok hI hII hL hO hK hs₁ (hZ₁.mono (by decide)) hG₁ F₁ (P := Q) hQ hpx hpy hrep'
     (k := sv p521vxc base s V) kv hv8' (kv ▸ ht)) fun t M syt => ?_
   obtain xt : sv p521vxc base t RX < p521vxc.C.p :=
     Eq.mp (by kernel_rfl : (sv p521xi base t RX < p521xi.C.p) = (sv p521vxc base t RX < p521vxc.C.p)) M.rx_lt
@@ -242,19 +243,19 @@ theorem stageMid_ok {t : State} {base : Addr} (hs : Scr t base wide) :
     (U₄.wordsVal (by decide) (by omega)).trans (e₃.trans ((U₁.trans U₂).wordsVal (by decide) (by omega))),
     e₄.trans (((U₁.trans U₂).trans U₃).wordsVal (by decide) (by omega))⟩
 
-/-- `stageMid_ok`, then `vg_p521_mul_base_pub_ifma`: `[u]G` at `R`. -/
+/-- `stageMid_ok`, then `vg_p521_mul_base_ifma`: `[u]G` at `R`. -/
 theorem stageB_ok (hI : InvSounds) (hII : InvSoundsI) (hc : BaseCfgOk p521vxc) (hL : Weierstrass.Law Spec.P521.curve)
-    (hO : Weierstrass.PrimeOrder Spec.P521.curve)
     {s t : State} {base : Addr} {g : Reg → BitVec 64}
-    (hTb : ∀ w : State, w.rd = s.rd → w.syms = s.syms → Unch base [(0, 16384)] s.mem w.mem →
+    (hTb : ∀ w : State, w.rd = s.rd → w.syms = s.syms → Unch base [(0, 24576)] s.mem w.mem →
       TblMem w (w.syms "VG_P521_HCOMB6") (p521xs.combWords p521h.d) ∧
-        ∀ i < (p521xs.combWords p521h.d).length, ∀ b < 8,
-        wide ≤ ofs base (w.syms "VG_P521_HCOMB6" + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b))
-    (hs : Scr t base wide) (hrd : t.rd = s.rd) (hsy : t.syms = s.syms) (F : Fixed p521vxc base g t.mem)
+        (∀ i < (p521xs.combWords p521h.d).length, ∀ b < 8,
+        wide ≤ ofs base (w.syms "VG_P521_HCOMB6" + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)) ∧
+        Far24 base (w.syms "VG_P521_HCOMB6") 202752)
+    (hs : Scr t base wide) (hZ : Scr t base 24576) (hrd : t.rd = s.rd) (hsy : t.syms = s.syms) (F : Fixed p521vxc base g t.mem)
     (U : Unch base combAW s.mem t.mem) :
-    WP isa (.seq (.block comb521Mid) mulBasePubP521Ifma.inline) t fun w =>
+    WP isa (.seq (.block comb521Mid) mulBaseP521Ifma.inlineAll) t fun w =>
       Scr w base wide ∧ w.rd = s.rd ∧ w.wr = t.wr ∧ w.syms = s.syms ∧ Fixed p521vxc base g w.mem ∧
-      Unch base (midW ++ mbWS) t.mem w.mem ∧
+      Unch base (midW ++ mbW24) t.mem w.mem ∧
       wordsVal w.mem base 1360 9 = wordsVal t.mem base 1072 9 ∧
       wordsVal w.mem base 1432 9 = wordsVal t.mem base 1144 9 ∧
       wordsVal w.mem base 1504 9 = wordsVal t.mem base 1216 9 ∧
@@ -268,8 +269,8 @@ theorem stageB_ok (hI : InvSounds) (hII : InvSoundsI) (hc : BaseCfgOk p521vxc) (
   refine WP.seq (WP.mono_syms (stageMid_ok hs) fun s₄ ⟨hs₄, k, sy₄, V, c₁, c₂, c₃, kv⟩ _ => ?_)
   obtain F₄ : Fixed p521vxc base g s₄.mem := F.unch hc.n10 hn (by unfold FixedOk; decide) V
   have hsy₄ : s₄.syms = s.syms := sy₄.trans hsy
-  obtain ⟨hTM, hout⟩ := hTb s₄ (k.rd.trans hrd) hsy₄ ((U.trans V).cover (by decide))
-  refine WP.mono_syms (mulBasePubIfma_ok hI hII hL hO hs₄ (Fixed.cfg (c := p521vxc) (c' := p521xs) rfl rfl F₄) hTM hout kv)
+  obtain ⟨hTM, hout, hfar⟩ := hTb s₄ (k.rd.trans hrd) hsy₄ ((U.trans V).cover (by decide))
+  refine WP.mono_syms (mulBaseIfma_ok hI hII hL (hZ.regrow hs₄ k.wr) (Fixed.cfg (c := p521vxc) (c' := p521xs) rfl rfl F₄) hTM hout hfar kv)
     fun w ⟨kw, Uw, Mw, ltw, qw⟩ syw => ?_
   refine ⟨hs₄.of_keepRegs kw (by decide), kw.rd.trans (k.rd.trans hrd), kw.wr.trans k.wr, syw.trans hsy₄,
     F₄.unch hc.n10 hn (by unfold FixedOk; decide) Uw, V.trans Uw,
@@ -509,7 +510,7 @@ theorem jacStage_ok (hc : BaseCfgOk p521vxc) (hC : Weierstrass.Law p521vxc.C) {t
 
 /-- The points' code with its calls inlined. -/
 def pointsC : Prog isa :=
-  .seq (.block comb521Pre) <| .seq mulQC.inline <| .seq (.block comb521Mid) <| .seq mulBasePubP521Ifma.inline <|
+  .seq (.block comb521Pre) <| .seq mulQC.inline <| .seq (.block comb521Mid) <| .seq mulBaseP521Ifma.inlineAll <|
   .seq (.block comb521Zero) <| .seq (fprogB p521vxc.MP' (rcb3 comb521S comb521R comb521T comb521D)).inline <|
   .seq (fprogB p521vxc.MP' comb521Jac).inline (.block (copy 9 1216 2584 ++ copy 9 2296 1576))
 
@@ -517,12 +518,13 @@ def pointsC : Prog isa :=
 theorem pointsC_ok (hI : InvSounds) (hII : InvSoundsI) (hc : BaseCfgOk p521vxc)
     (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.PrimeOrder Spec.P521.curve)
     (hK : Weierstrass.KilledByN Spec.P521.curve) (ha : Weierstrass.AM3 p521vxc.C)
-    {s₀ s : State} {g : Reg → BitVec 64} (h : Mid p521vxc s₀ (s₀.gpr .rcx) g s) (hZ : Scr s (s₀.gpr .rcx) 16384)
+    {s₀ s : State} {g : Reg → BitVec 64} (h : Mid p521vxc s₀ (s₀.gpr .rcx) g s) (hZ : Scr s (s₀.gpr .rcx) 24576)
     (hG : ConstsG (s₀.gpr .rcx) s)
-    (hTb : ∀ w : State, w.rd = s.rd → w.syms = s.syms → Unch (s₀.gpr .rcx) [(0, 16384)] s.mem w.mem →
+    (hTb : ∀ w : State, w.rd = s.rd → w.syms = s.syms → Unch (s₀.gpr .rcx) [(0, 24576)] s.mem w.mem →
       TblMem w (w.syms "VG_P521_HCOMB6") (p521xs.combWords p521h.d) ∧
-        ∀ i < (p521xs.combWords p521h.d).length, ∀ b < 8,
-        wide ≤ ofs (s₀.gpr .rcx) (w.syms "VG_P521_HCOMB6" + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b))
+        (∀ i < (p521xs.combWords p521h.d).length, ∀ b < 8,
+        wide ≤ ofs (s₀.gpr .rcx) (w.syms "VG_P521_HCOMB6" + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)) ∧
+        Far24 (s₀.gpr .rcx) (w.syms "VG_P521_HCOMB6") 202752)
     {Q : Point p521vxc.C} (hQ : onCurve p521vxc.C Q = true)
     (hq : Rep p521vxc.C (tmv p521vxc.C p521vxc.n (s₀.gpr .rcx) s (p521vxc.sl PX))
       (tmv p521vxc.C p521vxc.n (s₀.gpr .rcx) s (p521vxc.sl PY))
@@ -536,7 +538,7 @@ theorem pointsC_ok (hI : InvSounds) (hII : InvSoundsI) (hc : BaseCfgOk p521vxc)
   unfold pointsC
   refine WP.assoc (WP.seq (WP.mono (stageA_ok hI hII hc hL hO hK h hZ hG hQ hq)
     fun t ⟨hst, rdt, wrt, syt, Ft, Ut, dt, rt, mt, qt, xt, yt, zt⟩ => ?_))
-  refine WP.assoc (WP.seq (WP.mono (stageB_ok hI hII hc hL hO hTb hst rdt syt Ft Ut)
+  refine WP.assoc (WP.seq (WP.mono (stageB_ok hI hII hc hL hTb hst (hZ.regrow hst wrt) rdt syt Ft Ut)
     fun w ⟨hsw, rdw, wrw, syw, Fw, Uw, tx, ty, tz, gw, rxw, ryw, rzw⟩ => ?_))
   have mw : word w.mem (s₀.gpr .rcx) 3240 = mask (sv p521vxc (s₀.gpr .rcx) s V ≠ 0) :=
     (Uw.word (by decide) (by omega)).trans mt
@@ -547,7 +549,6 @@ theorem pointsC_ok (hI : InvSounds) (hII : InvSoundsI) (hc : BaseCfgOk p521vxc)
   rw [dt] at gw
   have Fz : Fixed p521vxc (s₀.gpr .rcx) g z.mem := Fw.unch hc.n10 hn (by unfold FixedOk; decide) Uz
   have w0 : wordsVal w.mem (s₀.gpr .rcx) 280 9 = 0 := Fw.zero
-  have w1 : wordsVal w.mem (s₀.gpr .rcx) 424 9 = 2 ^ (64 * p521vxc.n) % p521vxc.C.p := Fw.onep
   have o1 := (consts_tmv hc Fw).2.2
   have hRz : Rep p521vxc.C (tmv p521vxc.C p521vxc.n (s₀.gpr .rcx) z (p521vxc.sl RX))
       (tmv p521vxc.C p521vxc.n (s₀.gpr .rcx) z (p521vxc.sl RY))
@@ -569,7 +570,9 @@ theorem pointsC_ok (hI : InvSounds) (hII : InvSoundsI) (hc : BaseCfgOk p521vxc)
       rw [zt2, toM_ite, ty]; rw [← o1]; rfl
     · show toM _ _ (wordsVal z.mem (s₀.gpr .rcx) 1504 9) = _
       rw [zt3, toM_ite, tz, w0, toM_zero]; rfl
-  have onep : wordsVal w.mem (s₀.gpr .rcx) 424 9 < p521vxc.C.p := w1 ▸ Nat.mod_lt _ hp0
+  have onep : wordsVal w.mem (s₀.gpr .rcx) 424 9 < p521vxc.C.p := by
+    show wordsVal w.mem (s₀.gpr .rcx) (p521vxc.sl ONEP) p521vxc.n < _
+    rw [Fw.onep]; exact Nat.mod_lt _ hp0
   have hlt : ∀ i ∈ [RX, RY, RZ, DY, DZ, TX], sv p521vxc (s₀.gpr .rcx) z i < p521vxc.C.p := by
     intro i hi
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hi

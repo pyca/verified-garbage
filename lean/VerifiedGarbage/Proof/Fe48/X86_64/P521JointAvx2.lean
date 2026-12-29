@@ -657,7 +657,7 @@ theorem TabQ.unch {base : Addr} {Tq : Nat → Fin p × Fin p} {m m' : Mem} (h : 
 
 /-- What the loop reads: that, and the table of `Q`'s multiples, and the scalars, which it leaves. -/
 structure JCore (c : Joint.Cfg) (base T : Addr) (a b u v : Nat) {G : Point Cv} (Q : Point Cv)
-    (row : JointGeneratorRow c.K.M.n Cv G (jointGTop c)) (Tq : Nat → Fin p × Fin p) (E : Nat → Fe Cv) (s : State) : Prop extends JIn c base T 16384 u v Q row E s where
+    (row : JointGeneratorRow c.K.M.n Cv G (jointGTop c)) (Tq : Nat → Fin p × Fin p) (E : Nat → Fe Cv) (s : State) : Prop extends JIn c base T 24576 u v Q row E s where
   tab : TabQ base Tq s.mem
   su : wordsVal s.mem base a 9 = u
   sv : wordsVal s.mem base b 9 = v
@@ -684,7 +684,7 @@ theorem qPass_ok {add : Prog isa} (hadd : add.inline = addOrSet.inline) (hL : JL
     rw [← hadd]; simp only [qPass, Code.inline, List.append_assoc]
   rw [e0]
   apply WP.seq
-  have hbytes : c.K.bits + j < 16384 := by
+  have hbytes : c.K.bits + j < 24576 := by
     have := (hL.ap.bits (c.K.bits, 64 * c.K.M.n + 1) (by simp)).2
     rw [hn] at this
     dsimp only at this
@@ -1074,7 +1074,7 @@ theorem jwindow_inline (c : Joint.Cfg) (M : Impl.Mont.Mod) (inv win : Prog isa) 
 theorem jwI_ok (hL : JWLay c M) (hC : Law Cv) (hM3 : AM3 Cv) (hO : PrimeOrder Cv) (h1 : (1 : Fe Cv) ≠ 0) (h2 : (2 : Fe Cv) ≠ 0) {inv win : Prog isa}
     (hG : onCurve Cv G = true) (hQ : onCurve Cv Q = true) (hu : u < 2 ^ 521) (hv : v < 2 ^ 521) (hQp : JPt c E Q) (hI : InvOk M inv base)
     {W : List (Nat × Nat)} (hW : WinOk c base T u v Q row E W win) {s : State} (h : JS c base T 2512 2584 u v row E s) :
-    WP isa (jwI c M inv win) s fun t => JFin c base 16384 (add (mul u G) (mul v Q)) t ∧ Unch base (jwW ++ W) s.mem t.mem := by
+    WP isa (jwI c M inv win) s fun t => JFin c base 24576 (add (mul u G) (mul v Q)) t ∧ Unch base (jwW ++ W) s.mem t.mem := by
   refine WP.seq (WP.mono (jcopied_ok hL h) fun a ⟨ja, ua⟩ => ?_)
   refine WP.assoc (WP.seq (WP.mono (jtab_ok hL hC hM3 hO h1 h2 hQ hQp hI ja) fun b ⟨⟨jb, hT⟩, ub⟩ => ?_))
   refine WP.seq (WP.mono (jprep_ok hL hQp hu hv jb) fun d ⟨jd, ud⟩ => ?_)
@@ -1136,7 +1136,7 @@ theorem jqRead_ok (hL : JLay c a b) {j : Nat} (hj : j < 522) {acc : Acc3 p} {s :
     WP isa (.block (Naf.digitRead c.K)) s
       (JRd c base T a b u v Q row Tq E j acc ((FastNaf.byte 5 v j).setWidth 64) (decide (FastNaf.byte 5 v j = 0))) := by
   have hn := hL.n
-  have hbytes : c.K.bits + j < 16384 := by
+  have hbytes : c.K.bits + j < 24576 := by
     have := (hL.ap.bits (c.K.bits, 64 * c.K.M.n + 1) (by simp)).2
     rw [hn] at this; dsimp only at this; omega
   refine WP.mono_syms (VG.Proof.Fe48.X86_64.vk rfl (nafRead_ok h.core.field.scr hbytes h.rbx (h.core.input.peer j (by rw [hn]; omega)))) fun x ⟨⟨x8, xz, kx⟩, xv⟩ sx => ?_
