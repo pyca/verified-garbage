@@ -295,13 +295,13 @@ theorem pre_ofC {s : State} (h : verifyX86_64C.pre s) : VPre p521vxc s := by
     · exact heldT
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at ht
     rcases ht with rfl | rfl
-    · refine ⟨fit, fun r hr => ?_⟩
+    · refine ⟨region_fits fit, fun r hr => ?_⟩
       rw [h2] at hr
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl
       · exact (hdw _ (by simp)).sub_right (sub8 _)
       · exact hdw _ (by simp)
-    · refine ⟨fitT, fun r hr => ?_⟩
+    · refine ⟨region_fits fitT, fun r hr => ?_⟩
       rw [h2] at hr
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl

@@ -133,6 +133,11 @@ structure Q2 (d : Nat) (f : Nat → BitVec 64) (s t : State) : Prop where
   new : ∀ k < 4, qv t (v d) k = f k
   old : ∀ r < 32, r ≠ d → r ≠ 11 → ∀ k, qv t (v r) k = qv s (v r) k
 
+/-- The blend of `y` into quadword 1 of `x`, of values that the kernel sees only as variables. -/
+theorem blend_two (x y : BitVec 64) {k : Nat} (hk : k < 4) :
+    (if Nat.testBit 2 k = true then y else if k = 0 then x else 0) = if k = 0 then x else if k = 1 then y else 0 := by
+  rcases VG.X86_64.cases4 hk with rfl | rfl | rfl | rfl <;> rfl
+
 theorem gPart_ok {s : State} {d o a b : Nat} (hd : d < 11) (ho : o + 8 ≤ 72) (ha : a < 64) (hb : b < 64) {is : List Instr} {Q : State → Prop}
     (hr : ∀ o, o + 8 ≤ 144 → InRegions (s.rd ++ s.wr) (s.gpr .rdx + BitVec.ofNat 64 o) 8)
     (k : ∀ t, Q2 d (fun k => if k = 0 then s.mem.readW (s.gpr .rdx + BitVec.ofNat 64 o) 64 <<< a >>> b else if k = 1 then
@@ -152,7 +157,7 @@ theorem gPart_ok {s : State} {d o a b : Nat} (hd : d < 11) (ho : o + 8 ≤ 72) (
     rw [Fe48.X86_64.ea_at] at e1 e2
     rw [q1.gpr, q1.mem] at e2
     rw [q3.new k hk, e2, q2.old d (by omega) (by omega), e1]
-    rcases VG.X86_64.cases4 hk with rfl | rfl | rfl | rfl <;> rfl
+    exact blend_two _ _ hk
   have fin {t : State} (hg : Q1 d (fun k => qv s₃ (v d) k <<< a >>> b) s₃ t) : WP isa (.block is) t Q := by
     refine k t ⟨hg.gpr.trans (q3.gpr.trans (q2.gpr.trans q1.gpr)), hg.mem.trans (q3.mem.trans (q2.mem.trans q1.mem)), hg.rd.trans (q3.rd.trans (q2.rd.trans q1.rd)),
       hg.wr.trans (q3.wr.trans (q2.wr.trans q1.wr)), fun k hk => ?_, fun r hr h1 h2 k => ?_⟩
