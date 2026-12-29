@@ -123,13 +123,13 @@ def shakeFam : Thash4Fam where
   sat_tab _ _ := trivial
 
 /-- SHA2's (security category 1): the hash value after `PK.seed`'s block,
-and messages that hold an address and at most 560 bytes after it, which
-`thash4` pads to at most 10 blocks after `PK.seed`'s. -/
+and messages that hold an address and a positive multiple of 16 bytes after
+it, at most 560, which `thash4` pads to at most 10 blocks after `PK.seed`'s. -/
 def sha2Fam : Thash4Fam where
   Tab := MidTable
   tab_congr h hk := midTable_congr h hk
   th := sha2Th
-  LenOk n len := n + 40 ≤ len ∧ len ≤ n + 592
+  LenOk n len := n + 48 ≤ len ∧ len ≤ n + 592 ∧ len % 16 = 0
   sat n := midBytes n
   sat_tab n w := midTable_sat n w
 
@@ -189,7 +189,7 @@ theorem FamOk.of_fam7 {p : Spec.SlhDsa.Params} (h : Proof.SlhDsa.Fam7 p) : FamOk
   · have e : famOf Spec.SlhDsa.sha2_128s = sha2Fam := famOf_sha2 rfl
     refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> rw [e]
     · exact Proof.SlhDsa.sha2Th_ok rfl rfl (by decide)
-    all_goals exact ⟨by decide, by decide⟩
+    all_goals exact ⟨by decide, by decide, by decide⟩
 
 /-- The return address's region. -/
 abbrev retR (s : State) : Region := ⟨s.gpr .rsp, 8⟩

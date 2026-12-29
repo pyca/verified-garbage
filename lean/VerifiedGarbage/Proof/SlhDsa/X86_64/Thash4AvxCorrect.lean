@@ -415,22 +415,17 @@ theorem zeros_ok (hp : Thash4Pre shakeFam n stk σ) : ∀ j ≤ 25, ∀ t : Stat
     · rw [m₂]
       exact f₁.writeW (List.mem_singleton_self _) _ (Offset.contains_base _ (by omega_using [hj]) (by omega_using [hj]))
 
-/-- What the proof needs of the code `zero` that zeroes the states: it
-keeps every register but `rax`, and zeroes the 800 bytes of the states and
-nothing else. -/
-def ZeroOk (zero : List Instr) (σ : State) : Prop :=
-  WP isa (.block zero) σ fun t => (∀ r, r ≠ .rax → t.gpr r = σ.gpr r) ∧ t.rd = σ.rd ∧ t.wr = σ.wr ∧
-    (∀ q < 800, t.mem (W σ + BitVec.ofNat 64 q) = 0) ∧ Frame [⟨W σ, 800⟩] σ.mem t.mem
-
-theorem zeroOk_V (hp : Thash4Pre shakeFam n stk σ) : ZeroOk zeroV σ :=
+/-- The 800 bytes of the states zeroed. -/
+theorem zeroV_ok (hp : Thash4Pre shakeFam n stk σ) :
+    WP isa (.block zeroV) σ fun t => (∀ r, r ≠ .rax → t.gpr r = σ.gpr r) ∧ t.rd = σ.rd ∧ t.wr = σ.wr ∧
+      (∀ q < 800, t.mem (W σ + BitVec.ofNat 64 q) = 0) ∧ Frame [⟨W σ, 800⟩] σ.mem t.mem :=
   Proof.Sha3.X86_64.X4.wp_vxor fun s₃ u₃ =>
     WP.mono (zeros_ok hp 25 (by decide) s₃ (by rw [u₃.gpr]) (by rw [u₃.wr])
       fun k hk => by rw [u₃.val k hk]; exact BitVec.xor_self) fun s₄ ⟨g₄, r₄, w₄, _, b₄, f₄⟩ =>
       ⟨fun r _ => by rw [g₄, u₃.gpr], by rw [r₄, u₃.rd], by rw [w₄, u₃.wr], b₄, by rw [← u₃.mem]; exact f₄⟩
 
-theorem pro_ok {zero : List Instr} (hz : ZeroOk zero σ) :
-    WP isa (.block (pro zero)) σ (Inv σ stk 0) := by
-  refine WP.block_append (WP.mono hz fun s₄ ⟨g₄, r₄, w₄, b₄, f₄⟩ => ?_)
+theorem pro_ok (hp : Thash4Pre shakeFam n stk σ) : WP isa (.block pro) σ (Inv σ stk 0) := by
+  refine WP.block_append (WP.mono (zeroV_ok hp) fun s₄ ⟨g₄, r₄, w₄, b₄, f₄⟩ => ?_)
   refine Steps.wp_mov fun s₅ u₅ => Steps.wp_add fun s₆ u₆ => Steps.wp_mov fun s₇ u₇ => Steps.wp_add fun s₈ u₈ =>
     Steps.wp_mov fun s₉ u₉ => Steps.wp_add fun s₁₀ u₁₀ => Steps.wp_mov32i fun s₁₁ u₁₁ =>
     Steps.wp_mov32i fun s₁₂ u₁₂ => WP.block_nil ?_
@@ -1150,16 +1145,6 @@ theorem final_eq (hp : Thash4Pre shakeFam n stk σ) (k : Nat) :
   rw [List.take_of_length_le (by rw [length_msg]; omega_using [hL]), finalState, length_msg,
     show L σ % 136 = 8 * (nw σ % 17) by omega_using [hL]]
 
-/-- What the proof needs of the code `tail` after the outputs: it keeps the
-memory and the regions. -/
-def TailOk (tail : List Instr) : Prop :=
-  ∀ t : State, WP isa (.block tail) t fun t' => t'.mem = t.mem ∧ t'.rd = t.rd ∧ t'.wr = t.wr ∧ t'.gpr = t.gpr
-
-theorem tailOk_vzu : TailOk [.vop .vzeroupper] := fun _ =>
-  Proof.SlhDsa.X86_64.wp_vzu fun _ g m r w => WP.block_nil ⟨m, r, w, g⟩
-
-theorem tailOk_nil : TailOk [] := fun _ => WP.block_nil ⟨rfl, rfl, rfl, rfl⟩
-
 /-- `extract` writes no callee-saved register. -/
 theorem extract_keep (n : Nat) : ∀ r ∈ calleeSaved, ∀ i ∈ instrs (Code.block (C := Cond) (extract n)),
     Taint.clobbers i r = false := by
@@ -1176,19 +1161,19 @@ theorem wp_gprs_keep {c : Prog isa} {P : Reg → Prop} (hc : ∀ r, P r → ∀ 
   obtain ⟨t, s', he, hq⟩ := h
   exact ⟨t, s', he, hq, fun r hr => Exec.gpr (hc r hr) he⟩
 
-/-- `thash4With zero perm n tail` writes each output, and changes only the
+/-- `thash4With perm n` writes each output, and changes only the
 outputs, `work` but its table, and the `stk` bytes below the stack
 pointer, and keeps the callee-saved registers. -/
-theorem correctWith (hp : Thash4Pre shakeFam n stk σ) (hn : n % 8 = 0) (hn' : n ≤ 136) {zero : List Instr}
-    {perm : Prog isa} {tail : List Instr} (hz : ZeroOk zero σ) (hperm : PermOk perm σ stk) (htail : TailOk tail) :
-    WP isa (thash4With zero perm n tail) σ (fun s' =>
+theorem correctWith (hp : Thash4Pre shakeFam n stk σ) (hn : n % 8 = 0) (hn' : n ≤ 136)
+    {perm : Prog isa} (hperm : PermOk perm σ stk) :
+    WP isa (thash4With perm n) σ (fun s' =>
       (∀ k < 4, bytesAt s'.mem (outAt σ k) n = Spec.Sha3.shake256 (msg σ k) n) ∧
       Frame (thash4Changes n stk σ) σ.mem s'.mem ∧ ∀ r ∈ calleeSaved, s'.gpr r = σ.gpr r) := by
   unfold thash4With
-  refine WP.seq (WP.mono (pro_ok hz) fun s₀ h₀ => WP.seq (WP.mono (loop_ok hp hperm h₀) fun v hv => ?_))
+  refine WP.seq (WP.mono (pro_ok hp) fun s₀ h₀ => WP.seq (WP.mono (loop_ok hp hperm h₀) fun v hv => ?_))
   refine WP.block_append (WP.mono (wp_gprs_keep (extract_keep n) (extract_ok hp hn hn' (F := fun k => finalState (msg σ k))
     hv.wr hv.r8 hv.ptr (lanes4_congr hv.lanes fun k _ => final_eq hp k)))
-    fun t ⟨⟨_, _, bt, ft⟩, gt⟩ => WP.mono (htail t) fun t' ⟨mt', _, _, gt'⟩ => ⟨fun k hk => ?_, ?_,
+    fun t ⟨⟨_, _, bt, ft⟩, gt⟩ => Proof.SlhDsa.X86_64.wp_vzu fun t' gt' mt' _ _ => WP.block_nil ⟨fun k hk => ?_, ?_,
       fun r hr => by rw [gt', gt r hr, hv.cs r hr]⟩)
   · refine Proof.SlhDsa.shake256_ext hn' (Proof.Sha3.bytesAt_length _ _ _) fun j hj => ?_
     simp only [bytesAt, List.getElem_map, List.getElem_range]
@@ -1201,6 +1186,6 @@ theorem correctWith (hp : Thash4Pre shakeFam n stk σ) (hn : n % 8 = 0) (hn' : n
 theorem correct (hp : Thash4Pre shakeFam n stk σ) (hn : n % 8 = 0) (hn' : n ≤ 136) (fast : Bool) :
     WP isa (thash4I n fast) σ (fun s' => (∀ k < 4, bytesAt s'.mem (outAt σ k) n = Spec.Sha3.shake256 (msg σ k) n) ∧
       Frame (thash4Changes n stk σ) σ.mem s'.mem ∧ ∀ r ∈ calleeSaved, s'.gpr r = σ.gpr r) :=
-  correctWith hp hn hn' (zeroOk_V hp) (permOk_V hp fast) tailOk_vzu
+  correctWith hp hn hn' (permOk_V hp fast)
 
 end VG.Proof.SlhDsa.X86_64.Thash4Avx
