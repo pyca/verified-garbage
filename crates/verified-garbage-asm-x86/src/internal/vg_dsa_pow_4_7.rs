@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_dsa_pow_4_7() {
     core::arch::naked_asm!(
-        r#".base64 "i0QkBIlYCIlwDIloEIl4FInHi19AidmJ2PfhugIAAAApwonI9+KJwYnY9+G6AgAAACnCicj34onBidj34boCAAAAKcKJyPfiicGJ2PfhugIAAAApwonI9+KJwbgAAAAAKciJB7gAAAAAifqD6iA="
+        r#".base64 "i0QkBIlYCIlwDIl4FInHi19AidmJ2PfhugIAAAApwonI9+KJwYnY9+G6AgAAACnCicj34onBidj34boCAAAAKcKJyPfiicGJ2PfhugIAAAApwonI9+KJwbgAAAAAKciJB7gAAAAAifqD6iA="
 20:
 .base64 "iYI4AQAAg8IEOfo="
 jne 20b
@@ -102,7 +102,7 @@ jne 214b
 jne 217b
 .base64 "uAEAAACJhzgCAACNZCTc9gQkAIk8JLhZAAAAiUQkBLgEAAAAiUQkCLhAAAAAiUQkDLgAAAAAiUQkELiIAAAAiUQkFLjwAQAAiUQkGLjwAQAAiUQkHLg4AgAAiUQkIA=="
 call {vg_rsa_mont_mul_at}
-.base64 "jWQkJItfCIt3DItvEIt/FMM="
+.base64 "jWQkJItfCIt3DIt/FMM="
 .p2align 6"#,
         vg_rsa_mont_mul_at = sym crate::rsa::vg_rsa_mont_mul_at::vg_rsa_mont_mul_at,
     )

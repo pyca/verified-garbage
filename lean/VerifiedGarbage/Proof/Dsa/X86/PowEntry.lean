@@ -24,8 +24,7 @@ theorem saveMem_outside (m : Mem) (base : Addr) (g : Reg → BitVec 32) :
   unfold slots saveMem
   exact (((writeW32_outside _ _ _ (by decide)).mono (by decide) (by decide)).trans
     ((writeW32_outside _ _ _ (by decide)).mono (by decide) (by decide))).trans
-    (((writeW32_outside _ _ _ (by decide)).mono (by decide) (by decide)).trans
-      ((writeW32_outside _ _ _ (by decide)).mono (by decide) (by decide)))
+    ((writeW32_outside _ _ _ (by decide)).mono (by decide) (by decide))
 
 structure Entry (s : State) (base : Addr) (size : Nat) : Prop where
   arg : InRegions (s.rd ++ s.wr) (argAddr s 0) 4
@@ -62,7 +61,7 @@ theorem save_ok {s : State} {base : Addr} {size : Nat} (h : Entry s base size) (
       apply U.other
       have : p.1 ≠ Reg.eax := by
         simp only [slots, List.mem_cons, List.not_mem_nil, or_false] at hp
-        rcases hp with rfl | rfl | rfl | rfl <;> decide
+        rcases hp with rfl | rfl | rfl <;> decide
       exact this
     refine ⟨⟨?_, ?_, h.nowrap, ?_⟩, ?_, ?_, ?_⟩
     · rw [T.gpr, V.gpr, U.gpr]; exact h.base_eq
@@ -77,7 +76,7 @@ theorem save_ok {s : State} {base : Addr} {size : Nat} (h : Entry s base size) (
 theorem restore_ok {s : State} {base : Addr} {size : Nat} {g : Reg → BitVec 32}
     (hs : Scr s base size) (hz : 24 ≤ size) (h : Saved s.mem (off base) g slots) :
     WP isa (.block restore) s fun t => Restored s t g slots := by
-  change WP isa (.block (restoreCode .edi ([(.ebx, 8), (.esi, 12), (.ebp, 16)] ++ [(.edi, 20)]) ++ [])) s _
+  change WP isa (.block (restoreCode .edi ([(.ebx, 8), (.esi, 12)] ++ [(.edi, 20)]) ++ [])) s _
   refine restoreBase_ok _ (by decide) ?_ ?_ (fun _ H => WP.block_nil H)
   · intro p hp
     have hd := slots_fit.1 p hp
