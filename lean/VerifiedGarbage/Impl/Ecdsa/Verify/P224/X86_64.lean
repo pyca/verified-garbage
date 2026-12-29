@@ -19,7 +19,8 @@ open VG.X86_64 VG.Impl.P224.X86_64 VG.Impl.Weierstrass.X86_64
 /-- `vg_ecdsa_p224_verify`. -/
 def jointVerifyP224 : Prog isa := Cfg.jointVerify p224v publicJoint (jointDouble publicJoint.K)
 
-/-- `jointVerifyP224`, its repeated code shared. -/
-def jointVerifyP224S : Prog isa := jointVerifyP224.shareP224
+/-- `jointVerifyP224`, the repeated code of the functions that it calls shared: they put back the callee-saved registers,
+which the shared functions take their arguments in, and so save what a call from this code would have left there. -/
+def jointVerifyP224S : Prog isa := jointVerifyP224.shareP224 []
 
 end VG.Impl.Ecdsa.Verify.X86_64

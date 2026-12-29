@@ -33,7 +33,8 @@ theorem fnsOf_ok (n : String) : ∀ f ∈ fnsOf n, f.Ok := by
   · exact fun _ h => absurd h List.not_mem_nil
   · exact fns_ok
 
-/-- With its calls inlined, `c.shareP224` runs as `c` does. -/
-theorem same (c : Prog isa) : SameRuns c.inlineAll c.shareP224.inlineAll := SameRuns.outline fnsOf_ok fns_ok c
+/-- With its calls inlined, `c.shareP224 fs` runs as `c` does. -/
+theorem same (c : Prog isa) {fs : List X86_64.Shared} (h : ∀ f ∈ fs, f.Ok) :
+    SameRuns c.inlineAll (c.shareP224 fs).inlineAll := SameRuns.outline fnsOf_ok h c
 
 end VG.Proof.P224.X86_64.Shared

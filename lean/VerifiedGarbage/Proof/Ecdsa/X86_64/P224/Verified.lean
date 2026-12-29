@@ -418,13 +418,13 @@ theorem sign_call_x86 (hL : Law Spec.P224.curve) (hI : InvSounds) (s : State) (h
     ∃ t s', Exec isa signP224S s t s' ∧ abiPreserved s s' ∧ signX86_64.post s s' :=
   ok_of_inlineAll (k := signX86_64) signS_inlineOk (by decide)
     (fun s hs => let ⟨t, s', he, h⟩ := sign_x86 hL hI s hs;
-      ⟨t, s', Proof.P224.X86_64.Shared.same signP224 _ _ _ he, h⟩)
+      ⟨t, s', Proof.P224.X86_64.Shared.same signP224 Proof.P224.X86_64.Shared.fns_ok _ _ _ he, h⟩)
     (fun s b hv u hs hc hp => post_patch s b hv u hs hc hp) s ⟨hs, hc⟩
 
 /-- Constant time, as `signP224` is. -/
 theorem signS_ct (hL : Law Spec.P224.curve) (hI : InvSounds) :
     ConstantTime isa (signX86_64.clearN 3).pre signX86_64.pub signP224S :=
-  ConstantTime.outlined (Code.OkN_succ sign_inlineOk) signS_inlineOk (Proof.P224.X86_64.Shared.same signP224) (by decide)
+  ConstantTime.outlined (Code.OkN_succ sign_inlineOk) signS_inlineOk (Proof.P224.X86_64.Shared.same signP224 Proof.P224.X86_64.Shared.fns_ok) (by decide)
     (fun s hs => let ⟨t, s', he, _⟩ := sign_x86 hL hI s hs.1; ⟨t, s', he⟩) (fun _ h => h.2) (fun _ _ _ _ h => h.1)
     fun _ _ _ _ _ _ h₁ h₂ => sign_ct _ _ _ _ _ _ h₁.1 h₂.1
 

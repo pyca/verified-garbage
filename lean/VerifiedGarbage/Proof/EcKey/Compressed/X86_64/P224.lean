@@ -103,7 +103,7 @@ theorem sat : ∃ s, (Spec.EcKey.P224.inst.compressPublicKeyContract abi 16).pre
 theorem verified (hI : InvSounds) (adx : Bool) :
     Verified target (codeS adx) (Spec.EcKey.P224.inst.compressPublicKeyContract abi 16) := by
   have hc := Inverse.cfg_ok hI adx
-  refine Verified.outlined_inline (inlineOk adx) (inlineOkS adx) (Proof.P224.X86_64.Shared.same (code adx))
+  refine Verified.outlined_inline (inlineOk adx) (inlineOkS adx) (Proof.P224.X86_64.Shared.same (code adx) Proof.P224.X86_64.Shared.fns_ok)
     (by simpa only [Inverse.cfg_C] using (compress_correct (Inverse.cfg adx) hc (inlineOk adx) (hmx adx) (hfp adx) (tailX adx))) (ct adx)
     (compress_implies Spec.EcKey.P224.inst sat) (fun _ hs => Sig.clearN_of_pre (d := 1) hs) ?_
     fun _ _ _ _ h => Sig.rsp_of_pub h
