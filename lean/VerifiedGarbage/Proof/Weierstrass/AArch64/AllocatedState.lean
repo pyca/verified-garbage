@@ -77,8 +77,8 @@ theorem JointGenerator.allocatedKeep {c : Joint.Cfg} {C : Curve} {base T : Addr}
     (hw : ∀ w∈W,w.1+w.2≤size) :
     JointGenerator c C base size G T t := by
   have wordeq (a i : Nat) (ha : 1≤a) (ha32 : a≤jointGRows c) (hi : i<8) :
-      word t.mem (T+BitVec.ofNat 64 (128*(a-1))) (8*i)=
-      word s.mem (T+BitVec.ofNat 64 (128*(a-1))) (8*i) := by
+      word t.mem (T+BitVec.ofNat 64 (64*(a-1))) (8*i)=
+      word s.mem (T+BitVec.ofNat 64 (64*(a-1))) (8*i) := by
     apply Mem.readW_congr
     intro b hb
     have ho := h.outside a ha ha32 i hi b (by omega_using [hb])
@@ -87,8 +87,8 @@ theorem JointGenerator.allocatedKeep {c : Joint.Cfg} {C : Curve} {base T : Addr}
     have := hw w hm
     dsimp only [off]; exact Or.inr (by omega_using [ho, this])
   have val (a o : Nat) (ha : 1≤a) (ha32 : a≤jointGRows c) (ho : o=0 ∨ o=32) :
-      wordsVal t.mem (T+BitVec.ofNat 64 (128*(a-1))) o 4=
-      wordsVal s.mem (T+BitVec.ofNat 64 (128*(a-1))) o 4 := by
+      wordsVal t.mem (T+BitVec.ofNat 64 (64*(a-1))) o 4=
+      wordsVal s.mem (T+BitVec.ofNat 64 (64*(a-1))) o 4 := by
     apply wordsVal_of_words₂
     intro i hi
     rcases ho with rfl | rfl

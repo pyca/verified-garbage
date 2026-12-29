@@ -19,6 +19,7 @@ import VerifiedGarbage.Proof.Framework.AArch64.Recorded
 import VerifiedGarbage.Proof.EcKey.Local
 import VerifiedGarbage.Proof.Weierstrass.AArch64.Forward.HCombWProduction
 import VerifiedGarbage.Proof.P256.HCombS
+import VerifiedGarbage.Proof.Weierstrass.AArch64.Fprog
 import VerifiedGarbage.Proof.P256.Order
 import VerifiedGarbage.Proof.P256.Prime
 import VerifiedGarbage.Proof.Ecdsa.AArch64.Verified
@@ -63,13 +64,17 @@ private theorem combLOk (hC : Law Spec.P256.curve) :
   npr := Proof.P256.n_prime
   safe := Proof.P256.hcombSSafe
 
+/-- The doubling's and the conversion's field programs, whose products are calls. -/
+theorem ar_correct : FieldCompilerCorrect Impl.P256.HCombW.ar 8192 :=
+  fun _ _ _ _ _ hL hAl hm ops _ _ _ hI hS hLo hR => fprogL_ok (by decide) hL hAl hm ops hI hS hLo hR
+
 /-- The woven comb satisfies the scalar-multiplication interface. -/
 theorem hcombw_body_correct (hL : Law Spec.P256.curve) (hI : InvSounds) :
     CombCorrect combCfg Impl.P256.HCombW.combBody := by
   unfold Impl.P256.HCombW.combBody Impl.P256.HCombW.madd
   exact combLW_ok (combCfg_ok hI).toBaseCfgOk hL (combLOk hL) (by decide) (by decide)
     (Forward.HCombW.compiler_correct (by decide)) Impl.P256.HCombW.program_mixed hcombw_checks (by decide)
-    ((Forward.HCombW.compiler_correct (by decide)).on _ _) (fun _ h => absurd h List.not_mem_nil)
+    (ar_correct.on _ _) (fun _ h => absurd h List.not_mem_nil)
 
 /-- So does a call of `vg_p256_comb` (`combCorrect_call`). -/
 theorem hcombw_comb_correct (hL : Law Spec.P256.curve) (hI : InvSounds) :

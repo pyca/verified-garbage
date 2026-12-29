@@ -61,11 +61,11 @@ theorem jointLoadWords_ok {s : State} {base p : Addr} {size dst n : Nat}
 theorem jointAddress_ok (c : Joint.Cfg) {s : State} {a : Nat} {T : Addr}
     (ha : 1≤a) (h2 : s.gpr .x2=BitVec.ofNat 64 a) (ht : s.syms c.tsym=T) :
     WP isa (.block (Joint.address c)) s fun t =>
-      t.gpr .x16=T+BitVec.ofNat 64 (128*(a-1)) ∧ Keeps [.x2,.x16] s t := by
+      t.gpr .x16=T+BitVec.ofNat 64 (64*(a-1)) ∧ Keeps [.x2,.x16] s t := by
   apply WP.of_runBlock
   simp only [Joint.address,runBlock_cons,runStep_some,runBlock_nil,exec,read_x,
     RegUpd.gpr_write,BitVec.setWidth_eq,Size.bits,h2,
-    show 1<4096 by decide,show 7<64 by decide,ite_true,ite_false,reduceCtorEq,
+    show 1<4096 by decide,show 6<64 by decide,ite_true,ite_false,reduceCtorEq,
     Option.some.injEq,exists_eq_left']
   refine ⟨?_,?_,rfl,rfl,rfl,rfl⟩
   · rw [BitVec.ofNat_sub_ofNat_of_le a 1 (by decide) ha]
@@ -90,12 +90,12 @@ theorem jointFixedLoad_ok (c : Joint.Cfg) {s : State} {base T : Addr} {size a : 
     (hsep1 : c.K.E.x+64≤c.onep ∨ c.onep+32≤c.K.E.x)
     (hsepz : c.K.E.z≤c.onep ∨ c.onep+32≤c.K.E.z)
     (hr : ∀ i<8, InRegions (s.rd++s.wr)
-      (T+BitVec.ofNat 64 (128*(a-1))+BitVec.ofNat 64 (8*i)) 8)
+      (T+BitVec.ofNat 64 (64*(a-1))+BitVec.ofNat 64 (8*i)) 8)
     (hout : ∀ i<8, ∀ b<8, size≤ofs base
-      (T+BitVec.ofNat 64 (128*(a-1))+BitVec.ofNat 64 (8*i)+BitVec.ofNat 64 b)) :
+      (T+BitVec.ofNat 64 (64*(a-1))+BitVec.ofNat 64 (8*i)+BitVec.ofNat 64 b)) :
     WP isa (.block (Joint.fixedLoad c)) s fun t =>
-      wordsVal t.mem base c.K.E.x 4=wordsVal s.mem (T+BitVec.ofNat 64 (128*(a-1))) 0 4 ∧
-      wordsVal t.mem base c.K.E.y 4=wordsVal s.mem (T+BitVec.ofNat 64 (128*(a-1))) 32 4 ∧
+      wordsVal t.mem base c.K.E.x 4=wordsVal s.mem (T+BitVec.ofNat 64 (64*(a-1))) 0 4 ∧
+      wordsVal t.mem base c.K.E.y 4=wordsVal s.mem (T+BitVec.ofNat 64 (64*(a-1))) 32 4 ∧
       wordsVal t.mem base c.K.E.z 4=wordsVal s.mem base c.onep 4 ∧
       KeepRegs [.x1,.x2,.x4,.x16] s t ∧
       Unch base [(c.K.E.x,64),(c.K.E.z,32)] s.mem t.mem := by
@@ -107,10 +107,10 @@ theorem jointFixedLoad_ok (c : Joint.Cfg) {s : State} {base T : Addr} {size a : 
   refine WP.mono (copy_ok 4 ((hs.of_keeps kb (by decide)).of_keepRegs kd (by decide))
     hz hone hz8 hone8 hsepz) fun t ⟨zt,kt,ot⟩ => ?_
   have hn := hs.nowrap
-  have wx : wordsVal d.mem base c.K.E.x 4=wordsVal s.mem (T+BitVec.ofNat 64 (128*(a-1))) 0 4 := by
+  have wx : wordsVal d.mem base c.K.E.x 4=wordsVal s.mem (T+BitVec.ofNat 64 (64*(a-1))) 0 4 := by
     refine wordsVal_of_words₂ _ _ _ fun i hi => ?_
     simpa only [Nat.zero_add,kb.mem] using wd i (by omega_using [hi])
-  have wy : wordsVal d.mem base c.K.E.y 4=wordsVal s.mem (T+BitVec.ofNat 64 (128*(a-1))) 32 4 := by
+  have wy : wordsVal d.mem base c.K.E.y 4=wordsVal s.mem (T+BitVec.ofNat 64 (64*(a-1))) 32 4 := by
     refine wordsVal_of_words₂ _ _ _ fun i hi => ?_
     rw [hy]
     have e := wd (4+i) (by omega_using [hi])

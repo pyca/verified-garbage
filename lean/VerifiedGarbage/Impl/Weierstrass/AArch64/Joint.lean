@@ -17,7 +17,7 @@ structure Cfg where
   onep : Nat
   tsym : String
   /-- The width of the generator's digits: seven, stored as bytes, or nine, as sixteen-bit
-  words (`FastNaf.prep9`), for a table of `[m]G` for `m ≤ 256` at `tsym`. -/
+  words (`FastNaf.prep9`), for a table of `[m]G` for odd `m < 256` at `tsym`. -/
   gw : Nat := 7
 
 def Cfg.G (c : Cfg) : WinCfg := {c.K with bits := c.gBits}
@@ -25,10 +25,10 @@ def Cfg.G (c : Cfg) : WinCfg := {c.K with bits := c.gBits}
 def loadWords (dst count : Nat) : List Instr :=
   (List.range count).flatMap fun i => [.ldr .x .x4 .x16 (8*i),st .x4 (dst+8*i)]
 
-/-- The generator's table stores the consecutive multiples `1, 2, …` in 64 bytes each, so the odd
-multiple `2 a - 1` is at `128 (a - 1)`. -/
+/-- The generator's table stores the odd multiples `1, 3, …` in 64 bytes each: `2 a - 1` is at
+`64 (a - 1)`. -/
 def address (c : Cfg) : List Instr :=
-  [.subImm .x .x2 .x2 1,.lsl .x .x2 .x2 7,.adrSym .x16 c.tsym,
+  [.subImm .x .x2 .x2 1,.lsl .x .x2 .x2 6,.adrSym .x16 c.tsym,
    .add .x .x16 .x16 .x2]
 
 def fixedLoad (c : Cfg) : List Instr :=
