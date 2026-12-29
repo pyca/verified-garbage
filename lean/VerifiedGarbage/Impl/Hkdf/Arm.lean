@@ -191,8 +191,10 @@ def expandPro : List Instr :=
       .cmp .r9 (imm 0)]
 
 /-- The copy of the inner state at `key`, its 192 bytes, to the working
-state: `copyLoop`'s arguments. -/
-def copyW : List Instr := [.addSp .r12 0, .mov .r1 (.reg .r4), addI .r2 .r12 eW, .mov .r3 (imm 192)]
+state: `copyLoop`'s arguments, with the loop aligned: most of a
+short block's time outside the compressions is spent in it. -/
+def copyW : List Instr := [.addSp .r12 0, .mov .r1 (.reg .r4), addI .r2 .r12 eW, .mov .r3 (imm 192),
+  .align 5]
 
 /-- `update`'s arguments for `T(i - 1)`: the working state, which holds `B`
 bytes, the bytes at `T` of the length the frame holds. -/

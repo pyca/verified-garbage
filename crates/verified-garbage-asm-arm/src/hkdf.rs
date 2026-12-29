@@ -253,6 +253,7 @@ add r12, sp, #0
 mov r1, r4
 add r2, r12, #112
 mov r3, #192
+.p2align 5
 22:
 ldrb r12, [r1, #0]
 strb r12, [r2, #0]

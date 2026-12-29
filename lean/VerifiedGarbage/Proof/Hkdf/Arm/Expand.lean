@@ -585,7 +585,7 @@ theorem copyW_ok {k : Nat} {t : State} (h : BR w s k t) :
       u.gpr .r3 = BitVec.ofNat 32 192 := by
   unfold copyW
   refine wp_addSp (by decide) fun t₁ u₁ => wp_movr fun t₂ u₂ => wp_addi (by decide) fun t₃ u₃ =>
-    wp_movi (by decide) fun t₄ u₄ => WP.block_nil ?_
+    wp_movi (by decide) fun t₄ u₄ => WP.cons rfl (WP.block_nil ?_)
   have hg : ∀ r, r ≠ .r1 → r ≠ .r2 → r ≠ .r3 → r ≠ .r12 → t₄.gpr r = t.gpr r := fun r h1 h2 h3 h4 => by
     rw [u₄.other r h3, u₃.other r h2, u₂.other r h1, u₁.other r h4]
   have hm : t₄.mem = t.mem := by rw [u₄.mem, u₃.mem, u₂.mem, u₁.mem]
