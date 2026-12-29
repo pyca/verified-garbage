@@ -243,7 +243,7 @@ theorem encP_step {key : List Byte} {K B : BitVec 32} {g : Reg → BitVec 32} {s
       ⟨State.addr K + BitVec.ofNat 64 (4096 + 4 * (2 * j)), 8⟩ :=
     (E.sep.symm.sub_left (Offset.sub_base _ (by decide))).sub_right (Offset.sub_base _ (by omega_arith))
   obtain w₁ : u₁.wr = s₀.wr := by rw [ck.2.2.1, J.wr]
-  refine WP.mono (WP.keep [.r11, .r12] (storeP_run u₁ (C := BitVec.ofNat 32 (9 - j))
+  refine WP.mono (WP.keep [.r10, .r12] (storeP_run u₁ (C := BitVec.ofNat 32 (9 - j))
     (by rw [ck.gpr (by decide), J.r3]) eB eC e0 e4 (E.wB w₁ (by decide)) (E.wK w₁ (by omega_arith)) dj
     ((enc_slot cm (by decide)).trans I.ptr) ((enc_slot cm (by decide)).trans I.cnt)) (by decide))
     fun u₂ ⟨⟨sm, sz⟩, sk⟩ => ?_
@@ -288,7 +288,7 @@ theorem EncInv.slots {key : List Byte} {K B : BitVec 32} {g : Reg → BitVec 32}
     (E : EncEnv K B s₀) {j : Nat} {u u' : State} (I : EncInv key K B g s₀ j u) {P C : BitVec 32}
     (hm : u'.mem = (u.mem.writeW (State.addr B + BitVec.ofNat 64 36) P).writeW
       (State.addr B + BitVec.ofNat 64 40) C)
-    (k : Keep [.r11, .r12] u u') :
+    (k : Keep [.r10, .r12] u u') :
     EncInv key K B g s₀ j u' ∧ u'.mem.readW (State.addr B + BitVec.ofNat 64 36) 32 = P ∧
       u'.mem.readW (State.addr B + BitVec.ofNat 64 40) 32 = C := by
   obtain ⟨M36, M40, MF⟩ := slots_facts u.mem (State.addr B) P C
@@ -313,7 +313,7 @@ theorem encryptP_run {key : List Byte} {K B : BitVec 32} {g : Reg → BitVec 32}
   obtain rC := E.wB I.wr (o := 40) (n := 4) (by decide)
   unfold encryptP
   apply WP.seq
-  refine WP.mono (WP.keep [.r11, .r12] (Q := fun t => t.mem = (u.mem.writeW (State.addr B + BitVec.ofNat 64 36)
+  refine WP.mono (WP.keep [.r10, .r12] (Q := fun t => t.mem = (u.mem.writeW (State.addr B + BitVec.ofNat 64 36)
       (K + BitVec.ofNat 32 4096)).writeW (State.addr B + BitVec.ofNat 64 40) (BitVec.ofNat 32 9))
     (by brun [I.r0, I.r3, eB, eC, rB, rC, ptrOff, cntOff, pOff]) (by decide)) fun u₁ ⟨m₁, k₁⟩ => ?_
   obtain ⟨J, j36, j40⟩ := I.slots E m₁ k₁
@@ -389,7 +389,7 @@ theorem sWrites_frame (m : Mem) (Ka : Addr) {q : Nat} (hq : q + 770 ≤ 4168) (x
     (c 769 (by decide)))
 
 def storeSHead : List Instr :=
-  [.ldr pPtr .r3 ptrOff, .ldr .r11 .r3 cntOff] ++ storeEntry xL 0 ++ storeEntry xR 1 ++
+  [.ldr pPtr .r3 ptrOff, .ldr .r10 .r3 cntOff] ++ storeEntry xL 0 ++ storeEntry xR 1 ++
     [.dp .add pPtr pPtr (imm 2), .dp .sub tmp pPtr (.reg sch), .dp .and tmp tmp (imm 255), .cmp tmp (imm 0)]
 
 theorem storeSHead_run (u : State) {B K C : BitVec 32} {Ka Ba : Addr} {q : Nat} (hlr : u.gpr .r3 = B)
@@ -402,7 +402,7 @@ theorem storeSHead_run (u : State) {B K C : BitVec 32} {Ka Ba : Addr} {q : Nat} 
     (eK : ∀ c, c < 770 → State.addr (K + BitVec.ofNat 32 q + BitVec.ofNat 32 c) = Ka + BitVec.ofNat 64 (q + c))
     (w : ∀ c, c < 770 → InRegions u.wr (Ka + BitVec.ofNat 64 (q + c)) 1) :
     WP isa (.block storeSHead) u fun t => t.mem = sWrites u.mem Ka q (u.gpr .r1) (u.gpr .r2) ∧
-      t.gpr .r12 = K + BitVec.ofNat 32 q + 2#32 ∧ t.gpr .r11 = C ∧
+      t.gpr .r12 = K + BitVec.ofNat 32 q + 2#32 ∧ t.gpr .r10 = C ∧
       t.z = ((K + BitVec.ofNat 32 q + 2#32 - K &&& 255#32) - 0#32 == 0#32) := by
   obtain rB4 := inRegions_pre (n := 4) rB (by decide)
   obtain rC := inRegions_off (o := 4) (n := 4) rB (by decide)
@@ -446,7 +446,7 @@ theorem sAnd_z (K : BitVec 32) (q : Nat) :
 theorem storeSTail_run (u : State) {B C : BitVec 32} {Ba : Addr} (hlr : u.gpr .r3 = B)
     (eB : State.addr (B + BitVec.ofNat 32 36) = Ba + BitVec.ofNat 64 36)
     (eC : State.addr (B + BitVec.ofNat 32 40) = Ba + BitVec.ofNat 64 40)
-    (wB : InRegions u.wr (Ba + BitVec.ofNat 64 36) 8) (h11 : u.gpr .r11 = C) :
+    (wB : InRegions u.wr (Ba + BitVec.ofNat 64 36) 8) (h10 : u.gpr .r10 = C) :
     WP isa (.block (([.str pPtr .r3 ptrOff] : List Instr) ++ countDown)) u fun t =>
       t.mem = (u.mem.writeW (Ba + BitVec.ofNat 64 36) (u.gpr .r12)).writeW (Ba + BitVec.ofNat 64 40) (C - 1#32) ∧
         t.z = (C - 1#32 == 0#32) := by
@@ -454,7 +454,7 @@ theorem storeSTail_run (u : State) {B C : BitVec 32} {Ba : Addr} (hlr : u.gpr .r
   obtain rC := inRegions_off (o := 4) (n := 4) wB (by decide)
   rw [Offset.add_add] at rC
   unfold countDown
-  brun [hlr, ptrOff, cntOff, eB, eC, rB, rC, h11]
+  brun [hlr, ptrOff, cntOff, eB, eC, rB, rC, h10]
 
 /-- The S-box phase: after `j` encryptions, the pointer at S-box entry
 `sDone j` and `521 - j` left. -/
@@ -481,12 +481,12 @@ theorem encS_step {key : List Byte} {K B : BitVec 32} {g : Reg → BitVec 32} {s
   obtain w₁ : u₁.wr = s₀.wr := by rw [ck.2.2.1, J.wr]
   unfold storeS
   apply WP.seq
-  refine WP.mono (WP.keep [.r9, .r11, .r12] (storeSHead_run u₁ (K := K) (Ka := State.addr K) (q := sOff j)
+  refine WP.mono (WP.keep [.r9, .r10, .r12] (storeSHead_run u₁ (K := K) (Ka := State.addr K) (q := sOff j)
     (C := BitVec.ofNat 32 (521 - j))
     (by rw [ck.gpr (by decide), J.r3]) (by rw [ck.gpr (by decide), J.r0]) eB eC
     (region_in (E.wB w₁ (by decide))) ((enc_slot cm (by decide)).trans I.ptr) ((enc_slot cm (by decide)).trans I.cnt)
     (fun c hc => by rw [ofs_add, addr_add (by omega_arith)])
-    (fun c hc => E.wK w₁ (by omega_arith))) (by decide)) fun u₂ ⟨⟨hm, h12, h11, hz⟩, hk⟩ => ?_
+    (fun c hc => E.wK w₁ (by omega_arith))) (by decide)) fun u₂ ⟨⟨hm, h12, h10, hz⟩, hk⟩ => ?_
   rw [sAnd_z K] at hz
   -- past the other planes after an S-box's last entry
   apply WP.seq
@@ -505,8 +505,8 @@ theorem encS_step {key : List Byte} {K B : BitVec 32} {g : Reg → BitVec 32} {s
   obtain w₃ : u₃.wr = s₀.wr := by rw [k₃.2.2.1, J.wr]
   obtain F8 := sWrites_frame u₁.mem (State.addr K) (q := sOff j) (by omega_arith) (u₁.gpr .r1) (u₁.gpr .r2)
   rw [← hm, ← gm] at F8
-  refine WP.mono (WP.keep [.r11] (storeSTail_run u₃ (C := BitVec.ofNat 32 (521 - j)) (by rw [k₃.gpr (by decide), J.r3]) eB eC
-    (E.wB w₃ (by decide)) (by rw [gk.gpr (by decide), h11])) (by decide)) fun u₄ ⟨⟨tm, tz⟩, tk⟩ => ?_
+  refine WP.mono (WP.keep [.r10] (storeSTail_run u₃ (C := BitVec.ofNat 32 (521 - j)) (by rw [k₃.gpr (by decide), J.r3]) eB eC
+    (E.wB w₃ (by decide)) (by rw [gk.gpr (by decide), h10])) (by decide)) fun u₄ ⟨⟨tm, tz⟩, tk⟩ => ?_
   obtain ⟨M36, M40, MF⟩ := slots_facts u₃.mem (State.addr B) (u₃.gpr .r12)
     (BitVec.ofNat 32 (521 - j) - 1#32)
   rw [← tm] at M36 M40 MF
@@ -547,7 +547,7 @@ theorem encryptS_run {key : List Byte} {K B : BitVec 32} {g : Reg → BitVec 32}
   obtain rC := E.wB I.wr (o := 40) (n := 4) (by decide)
   unfold encryptS
   apply WP.seq
-  refine WP.mono (WP.keep [.r11] (Q := fun t => t.mem = (u.mem.writeW (State.addr B + BitVec.ofNat 64 36)
+  refine WP.mono (WP.keep [.r10] (Q := fun t => t.mem = (u.mem.writeW (State.addr B + BitVec.ofNat 64 36)
       K).writeW (State.addr B + BitVec.ofNat 64 40) (BitVec.ofNat 32 512))
     (by brun [I.r0, I.r3, eB, eC, rB, rC, ptrOff, cntOff]; rfl) (by decide)) fun u₁ ⟨m₁, k₁⟩ => ?_
   obtain ⟨J, j36, j40⟩ := I.slots E m₁ (k₁.mono (by decide))
@@ -798,8 +798,8 @@ section
 # Blowfish on ARMv7: the initial schedule
 
 `initSchedule_run`: the 4168 bytes of the initial schedule's image, copied
-from the table at `initSym` into the schedule at `r2`, seven words a step
-(`copyWords_run`: the loads, then the stores) and six at the end.
+from the table at `initSym` into the schedule at `r2`, six words a step
+(`copyWords_run`: the loads, then the stores) and four at the end.
 -/
 
 @[expose] public section
@@ -808,9 +808,9 @@ namespace VG.Proof.Blowfish.Arm
 
 open VG VG.Arm VG.Arm.RegUpd VG.Impl.Blowfish VG.Impl.Blowfish.Arm VG.Spec.Blowfish VG.Proof.Blowfish
 
-theorem copyReg_nodup : ∀ i < 7, ∀ j < 7, copyReg i = copyReg j → i = j := by decide
+theorem copyReg_nodup : ∀ i < 6, ∀ j < 6, copyReg i = copyReg j → i = j := by decide
 
-theorem copyReg_mem : ∀ i < 7, copyReg i ∈ copyRegs := by decide
+theorem copyReg_mem : ∀ i < 6, copyReg i ∈ copyRegs := by decide
 
 theorem ldr_exec (u : State) (t b : Reg) {off : Nat} (ho : off < 4096)
     (hr : InRegions (u.rd ++ u.wr) (State.addr (u.gpr b + BitVec.ofNat 32 off)) 4) :
@@ -828,7 +828,7 @@ theorem map_range_succ {α : Type} (f : Nat → α) (n : Nat) :
 
 /-- The loads of `copyWords k`: word `i` at `S + 4 i` into `copyReg i`. -/
 theorem copyLoads_run (u : State) {S : BitVec 32} (h9 : u.gpr .r9 = S) :
-    ∀ k ≤ 7, (∀ i < k, InRegions (u.rd ++ u.wr) (State.addr (S + BitVec.ofNat 32 (4 * i))) 4) →
+    ∀ k ≤ 6, (∀ i < k, InRegions (u.rd ++ u.wr) (State.addr (S + BitVec.ofNat 32 (4 * i))) 4) →
     WP isa (.block ((List.range k).map fun i => Instr.ldr (copyReg i) .r9 (4 * i))) u fun t =>
       (∀ i < k, t.gpr (copyReg i) = u.mem.readW (State.addr (S + BitVec.ofNat 32 (4 * i))) 32) ∧
       t.mem = u.mem ∧ Keep copyRegs u t := by
@@ -851,10 +851,10 @@ theorem copyLoads_run (u : State) {S : BitVec 32} (h9 : u.gpr .r9 = S) :
 
 /-- The stores of `copyWords k`: `copyReg i`, holding `w i`, at `D + 4 i`,
 within `N` bytes from `D`. -/
-theorem copyStores_run (v : State) {D : BitVec 32} {N : Nat} (h11 : v.gpr .r11 = D)
+theorem copyStores_run (v : State) {D : BitVec 32} {N : Nat} (h11 : v.gpr .lr = D)
     (fit : D.toNat + N ≤ 2 ^ 32) (hw : InRegions v.wr (State.addr D) N) (w : Nat → BitVec 32) :
-    ∀ k ≤ 7, 4 * k ≤ N → (∀ i < k, v.gpr (copyReg i) = w i) →
-    WP isa (.block ((List.range k).map fun i => Instr.str (copyReg i) .r11 (4 * i))) v fun t =>
+    ∀ k ≤ 6, 4 * k ≤ N → (∀ i < k, v.gpr (copyReg i) = w i) →
+    WP isa (.block ((List.range k).map fun i => Instr.str (copyReg i) .lr (4 * i))) v fun t =>
       (∀ o < 4 * k, t.mem (State.addr D + BitVec.ofNat 64 o) = (w (o / 4)).extractLsb' (8 * (o % 4)) 8) ∧
       Frame [⟨State.addr D, N⟩] v.mem t.mem ∧ Keep [] v t := by
   intro k hk hN hv
@@ -863,9 +863,9 @@ theorem copyStores_run (v : State) {D : BitVec 32} {N : Nat} (h11 : v.gpr .r11 =
   | succ k ih =>
     rw [map_range_succ, WP.block_append_iff]
     refine WP.mono (ih (by omega_using [hk]) (by omega_using [hN]) fun i hi => hv i (by omega_using [hi])) fun t ⟨tb, tf, tk⟩ => ?_
-    obtain ea : State.addr (t.gpr .r11 + BitVec.ofNat 32 (4 * k)) = State.addr D + BitVec.ofNat 64 (4 * k) := by
+    obtain ea : State.addr (t.gpr .lr + BitVec.ofNat 32 (4 * k)) = State.addr D + BitVec.ofNat 64 (4 * k) := by
       rw [tk.gpr (by decide), h11]; exact addr_add (by omega_using [fit, hN])
-    obtain hwt : InRegions t.wr (State.addr (t.gpr .r11 + BitVec.ofNat 32 (4 * k))) 4 := by
+    obtain hwt : InRegions t.wr (State.addr (t.gpr .lr + BitVec.ofNat 32 (4 * k))) 4 := by
       rw [ea, tk.2.2.1]; exact inRegions_off hw (by omega_using [hN])
     refine WP.of_runBlock ⟨_, by rw [runBlock_cons, str_exec t _ _ (by omega_using [hk]) hwt, runStep_some, runBlock_nil], ?_⟩
     obtain tv : t.gpr (copyReg k) = w k := by rw [tk.gpr (List.not_mem_nil), hv k (by omega_using [])]
@@ -880,8 +880,8 @@ theorem copyStores_run (v : State) {D : BitVec 32} {N : Nat} (h11 : v.gpr .r11 =
       exact tf.writeW List.mem_cons_self _ (Offset.contains_base _ (by omega_using [hN]) (by omega_using [hk]))
 
 /-- `copyWords k`: `4 k` bytes from `S` (readable) to `D` (writable). -/
-theorem copyWords_run (u : State) {S D : BitVec 32} {k : Nat} (hk : k ≤ 7) (h9 : u.gpr .r9 = S)
-    (h11 : u.gpr .r11 = D) (fitS : S.toNat + 4 * k ≤ 2 ^ 32) (fitD : D.toNat + 4 * k ≤ 2 ^ 32)
+theorem copyWords_run (u : State) {S D : BitVec 32} {k : Nat} (hk : k ≤ 6) (h9 : u.gpr .r9 = S)
+    (h11 : u.gpr .lr = D) (fitS : S.toNat + 4 * k ≤ 2 ^ 32) (fitD : D.toNat + 4 * k ≤ 2 ^ 32)
     (hr : InRegions (u.rd ++ u.wr) (State.addr S) (4 * k)) (hw : InRegions u.wr (State.addr D) (4 * k)) :
     WP isa (.block (copyWords k)) u fun t =>
       (∀ o < 4 * k, t.mem (State.addr D + BitVec.ofNat 64 o) = u.mem (State.addr S + BitVec.ofNat 64 o)) ∧
@@ -909,16 +909,16 @@ structure CopyEnv (T K : BitVec 32) (u₀ : State) : Prop where
   sep : Region.Disjoint ⟨State.addr T, 4168⟩ ⟨State.addr K, 4168⟩
 
 /-- The registers the copy changes. -/
-def copyKeep : List Reg := copyRegs ++ [.r9, .r11, .r12]
+def copyKeep : List Reg := copyRegs ++ [.r9, .lr, .r12]
 
-/-- After `n` steps of seven words, from `u₀`. -/
+/-- After `n` steps of six words, from `u₀`. -/
 structure CopyInv (T K : BitVec 32) (u₀ : State) (n : Nat) (t : State) : Prop where
-  le : n ≤ 148
-  r9 : t.gpr .r9 = T + BitVec.ofNat 32 (28 * n)
-  r11 : t.gpr .r11 = K + BitVec.ofNat 32 (28 * n)
-  r12 : t.gpr .r12 = BitVec.ofNat 32 (148 - n)
+  le : n ≤ 173
+  r9 : t.gpr .r9 = T + BitVec.ofNat 32 (24 * n)
+  lr : t.gpr .lr = K + BitVec.ofNat 32 (24 * n)
+  r12 : t.gpr .r12 = BitVec.ofNat 32 (173 - n)
   keep : Keep copyKeep u₀ t
-  bytes : ∀ o < 28 * n, t.mem (State.addr K + BitVec.ofNat 64 o) = initByte o
+  bytes : ∀ o < 24 * n, t.mem (State.addr K + BitVec.ofNat 64 o) = initByte o
   frame : Frame [⟨State.addr K, 4168⟩] u₀.mem t.mem
 
 /-- The copy's result. -/
@@ -928,36 +928,36 @@ structure InitInv (u₀ : State) (K : BitVec 32) (t : State) : Prop where
   keep : Keep copyKeep u₀ t
 
 /-- `copyWords k` at step `n` of the copy: the table's bytes from offset
-`28 n` to the schedule. -/
-theorem copyAt_run {T K : BitVec 32} {u₀ : State} (E : CopyEnv T K u₀) {n k : Nat} (hk : k ≤ 7)
-    (hnk : 28 * n + 4 * k ≤ 4168) {t : State} (I : CopyInv T K u₀ n t) :
+`24 n` to the schedule. -/
+theorem copyAt_run {T K : BitVec 32} {u₀ : State} (E : CopyEnv T K u₀) {n k : Nat} (hk : k ≤ 6)
+    (hnk : 24 * n + 4 * k ≤ 4168) {t : State} (I : CopyInv T K u₀ n t) :
     WP isa (.block (copyWords k)) t fun t' =>
-      (∀ o < 28 * n + 4 * k, t'.mem (State.addr K + BitVec.ofNat 64 o) = initByte o) ∧
+      (∀ o < 24 * n + 4 * k, t'.mem (State.addr K + BitVec.ofNat 64 o) = initByte o) ∧
       Frame [⟨State.addr K, 4168⟩] u₀.mem t'.mem ∧ Keep copyRegs t t' := by
   have fT := E.fitT
   have fK := E.fitK
-  obtain eT : State.addr (T + BitVec.ofNat 32 (28 * n)) = State.addr T + BitVec.ofNat 64 (28 * n) :=
+  obtain eT : State.addr (T + BitVec.ofNat 32 (24 * n)) = State.addr T + BitVec.ofNat 64 (24 * n) :=
     addr_add (by omega_using [hnk, fT])
-  obtain eK : State.addr (K + BitVec.ofNat 32 (28 * n)) = State.addr K + BitVec.ofNat 64 (28 * n) :=
+  obtain eK : State.addr (K + BitVec.ofNat 32 (24 * n)) = State.addr K + BitVec.ofNat 64 (24 * n) :=
     addr_add (by omega_using [hnk, fK])
-  obtain fS : (T + BitVec.ofNat 32 (28 * n)).toNat + 4 * k ≤ 2 ^ 32 := by
-    rw [BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (a := 28 * n) (by omega_using [hnk]),
+  obtain fS : (T + BitVec.ofNat 32 (24 * n)).toNat + 4 * k ≤ 2 ^ 32 := by
+    rw [BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (a := 24 * n) (by omega_using [hnk]),
       Nat.mod_eq_of_lt (by omega_using [hnk, fT])]; omega_using [hnk, fT]
-  obtain fD : (K + BitVec.ofNat 32 (28 * n)).toNat + 4 * k ≤ 2 ^ 32 := by
-    rw [BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (a := 28 * n) (by omega_using [hnk]),
+  obtain fD : (K + BitVec.ofNat 32 (24 * n)).toNat + 4 * k ≤ 2 ^ 32 := by
+    rw [BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (a := 24 * n) (by omega_using [hnk]),
       Nat.mod_eq_of_lt (by omega_using [hnk, fK])]; omega_using [hnk, fK]
-  refine WP.mono (copyWords_run t hk I.r9 I.r11 fS fD
+  refine WP.mono (copyWords_run t hk I.r9 I.lr fS fD
     (by rw [eT, keep_reads I.keep]; exact inRegions_off E.rdT (by omega_using [hnk]))
     (by rw [eK, I.keep.2.2.1]; exact inRegions_off E.wrK (by omega_using [hnk])))
     fun t' ⟨tb, tf, tk⟩ => ⟨fun o ho => ?_, I.frame.trans (tf.sub fun r hr => ?_), tk⟩
-  · by_cases hl : o < 28 * n
+  · by_cases hl : o < 24 * n
     · rw [← I.bytes o hl]
       refine tf _ fun r hr => ?_
       simp only [List.mem_singleton] at hr; subst hr
       rw [eK]
-      exact fun h => (Offset.disjoint _ (d := o) (n := 1) (e := 28 * n) (k := 4 * k) (by omega_using [hl]) (by omega_using [hnk, ho])
+      exact fun h => (Offset.disjoint _ (d := o) (n := 1) (e := 24 * n) (k := 4 * k) (by omega_using [hl]) (by omega_using [hnk, ho])
         (by omega_using [hnk])) _ (Region.contains_self _ _) h
-    · rw [show o = 28 * n + (o - 28 * n) by omega_using [hl], ← Offset.add_add, ← eK, tb _ (by omega_using [ho, hl]), eT,
+    · rw [show o = 24 * n + (o - 24 * n) by omega_using [hl], ← Offset.add_add, ← eK, tb _ (by omega_using [ho, hl]), eT,
         Offset.add_add, ← E.table _ (by omega_using [hnk, ho])]
       refine I.frame _ fun r hr => ?_
       simp only [List.mem_singleton] at hr; subst hr
@@ -965,22 +965,22 @@ theorem copyAt_run {T K : BitVec 32} {u₀ : State} (E : CopyEnv T K u₀) {n k 
   · simp only [List.mem_singleton] at hr; subst hr
     exact ⟨_, List.mem_cons_self, by rw [eK]; exact Offset.sub_base _ (by omega_using [hnk])⟩
 
-/-- One step of seven words. -/
-theorem copyStep_run {T K : BitVec 32} {u₀ : State} (E : CopyEnv T K u₀) {n : Nat} (hn : n < 148) {t : State}
+/-- One step of six words. -/
+theorem copyStep_run {T K : BitVec 32} {u₀ : State} (E : CopyEnv T K u₀) {n : Nat} (hn : n < 173) {t : State}
     (I : CopyInv T K u₀ n t) :
     WP isa (.block copyStep) t fun t' =>
-      CopyInv T K u₀ (n + 1) t' ∧ t'.z = (BitVec.ofNat 32 (148 - (n + 1)) == 0#32) := by
+      CopyInv T K u₀ (n + 1) t' ∧ t'.z = (BitVec.ofNat 32 (173 - (n + 1)) == 0#32) := by
   unfold copyStep
   rw [WP.block_append_iff]
-  refine WP.mono (copyAt_run E (k := 7) (by decide) (by omega_using [hn]) I) fun v ⟨vb, vf, vk⟩ => ?_
-  obtain v9 : v.gpr .r9 = T + BitVec.ofNat 32 (28 * n) := by rw [vk.gpr (by decide), I.r9]
-  obtain v11 : v.gpr .r11 = K + BitVec.ofNat 32 (28 * n) := by rw [vk.gpr (by decide), I.r11]
-  obtain v12 : v.gpr .r12 = BitVec.ofNat 32 (148 - n) := by rw [vk.gpr (by decide), I.r12]
-  obtain h12 : BitVec.ofNat 32 (148 - n) - 1#32 = BitVec.ofNat 32 (148 - (n + 1)) := by
+  refine WP.mono (copyAt_run E (k := 6) (by decide) (by omega_using [hn]) I) fun v ⟨vb, vf, vk⟩ => ?_
+  obtain v9 : v.gpr .r9 = T + BitVec.ofNat 32 (24 * n) := by rw [vk.gpr (by decide), I.r9]
+  obtain v11 : v.gpr .lr = K + BitVec.ofNat 32 (24 * n) := by rw [vk.gpr (by decide), I.lr]
+  obtain v12 : v.gpr .r12 = BitVec.ofNat 32 (173 - n) := by rw [vk.gpr (by decide), I.r12]
+  obtain h12 : BitVec.ofNat 32 (173 - n) - 1#32 = BitVec.ofNat 32 (173 - (n + 1)) := by
     apply BitVec.eq_of_toNat_eq; simp only [BitVec.toNat_sub, BitVec.toNat_ofNat]; omega_using [hn]
-  refine WP.mono (WP.keep [.r9, .r11, .r12] (Q := fun t' => t'.gpr .r9 = T + BitVec.ofNat 32 (28 * (n + 1)) ∧
-      t'.gpr .r11 = K + BitVec.ofNat 32 (28 * (n + 1)) ∧ t'.gpr .r12 = BitVec.ofNat 32 (148 - (n + 1)) ∧
-      t'.z = (BitVec.ofNat 32 (148 - (n + 1)) == 0#32) ∧ t'.mem = v.mem)
+  refine WP.mono (WP.keep [.r9, .lr, .r12] (Q := fun t' => t'.gpr .r9 = T + BitVec.ofNat 32 (24 * (n + 1)) ∧
+      t'.gpr .lr = K + BitVec.ofNat 32 (24 * (n + 1)) ∧ t'.gpr .r12 = BitVec.ofNat 32 (173 - (n + 1)) ∧
+      t'.z = (BitVec.ofNat 32 (173 - (n + 1)) == 0#32) ∧ t'.mem = v.mem)
     (by brun [v9, v11, v12, ofs_add, h12]; refine ⟨?_, ?_⟩ <;> congr 2) (by decide))
     fun t' ⟨⟨a9, a11, a12, az, am⟩, ak⟩ => ⟨⟨by omega_using [hn], a9, a11, a12, (I.keep.trans (vk.trans ak)).mono
       (by decide), fun o ho => by rw [am]; exact vb o (by omega_using [ho]), by rw [am]; exact vf⟩, az⟩
@@ -989,27 +989,27 @@ theorem initSchedule_run (u₀ : State) {K : BitVec 32} (h2 : u₀.gpr .r2 = K)
     (E : CopyEnv (u₀.syms initSym) K u₀) : WP isa initSchedule u₀ (InitInv u₀ K) := by
   unfold initSchedule
   apply WP.seq
-  refine WP.mono (WP.keep [.r9, .r11, .r12] (Q := fun t => t.gpr .r9 = u₀.syms initSym ∧
-      t.gpr .r11 = K + BitVec.ofNat 32 0 ∧ t.gpr .r12 = BitVec.ofNat 32 148 ∧ t.mem = u₀.mem)
+  refine WP.mono (WP.keep [.r9, .lr, .r12] (Q := fun t => t.gpr .r9 = u₀.syms initSym ∧
+      t.gpr .lr = K + BitVec.ofNat 32 0 ∧ t.gpr .r12 = BitVec.ofNat 32 173 ∧ t.mem = u₀.mem)
     (by brun [h2, syms_setReg]) (by decide)) fun u₁ ⟨⟨a9, a11, a12, am⟩, ak⟩ => ?_
   obtain I0 : CopyInv (u₀.syms initSym) K u₀ 0 u₁ :=
     ⟨by decide, by rw [a9, Nat.mul_zero, BitVec.add_zero], by rw [a11], by rw [a12], ak.mono (by decide),
       fun o ho => absurd ho (by omega_using []), by rw [am]; exact Frame.refl _ _⟩
   apply WP.seq
-  refine WP.mono (WP.loop (M := isa) (Q := CopyInv (u₀.syms initSym) K u₀ 148)
-    (fun (m : Nat) (v : State) => ∃ n, n < 148 ∧ m = 148 - n ∧ CopyInv (u₀.syms initSym) K u₀ n v) ?_ 148 u₁
+  refine WP.mono (WP.loop (M := isa) (Q := CopyInv (u₀.syms initSym) K u₀ 173)
+    (fun (m : Nat) (v : State) => ∃ n, n < 173 ∧ m = 173 - n ∧ CopyInv (u₀.syms initSym) K u₀ n v) ?_ 173 u₁
     ⟨0, by decide, rfl, I0⟩) fun v J => ?_
   · intro m v ⟨n, hn, hm, J⟩
     refine WP.mono (copyStep_run E hn J) fun v' ⟨J', hz⟩ => ?_
     rw [eval_ne, hz]
-    by_cases e : n + 1 = 148
+    by_cases e : n + 1 = 173
     · left
       exact ⟨by rw [e]; rfl, e ▸ J'⟩
     · right
-      obtain nz : BitVec.ofNat 32 (148 - (n + 1)) ≠ 0#32 := by
+      obtain nz : BitVec.ofNat 32 (173 - (n + 1)) ≠ 0#32 := by
         intro h'; have := congrArg BitVec.toNat h'; simp at this; omega_using [hn, e, this]
       exact ⟨by rw [beq_eq_false_iff_ne.mpr nz]; rfl, _, by omega_using [hn, hm], n + 1, by omega_using [hn, e], rfl, J'⟩
-  · refine WP.mono (copyAt_run E (k := 6) (by decide) (by decide) J) fun t ⟨tb, tf, tk⟩ =>
+  · refine WP.mono (copyAt_run E (k := 4) (by decide) (by decide) J) fun t ⟨tb, tf, tk⟩ =>
       ⟨fun o ho => tb o (by omega_using [ho]), tf, (J.keep.trans tk).mono (by decide)⟩
 
 end VG.Proof.Blowfish.Arm

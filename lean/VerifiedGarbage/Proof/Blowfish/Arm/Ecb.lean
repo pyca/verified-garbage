@@ -297,10 +297,10 @@ theorem top_byte (P : BitVec 32) {L : Nat} (hL : L < 4) :
 /-- The entry, as `extract` computes it from the columns `a` and the index `i`. -/
 def exVal (a : Nat → BitVec 32) (i : BitVec 32) : BitVec 32 :=
   ((a 1 * ((1 : BitVec 32) &&& i >>> 2) + a 0 * ((1 : BitVec 32) &&& ~~~(i >>> 2))) * ilVal i) >>> 24 |||
-    ((a 3 * (((1 : BitVec 32) &&& ~~~(i >>> 2)) - (1 : BitVec 32)) + a 2 * (((1 : BitVec 32) &&& i >>> 2) - (1 : BitVec 32))) * ilVal i) >>> 24
+    ((a 3 * ((1 : BitVec 32) &&& i >>> 2) + a 2 * ((1 : BitVec 32) &&& ~~~(i >>> 2))) * ilVal i) >>> 24
       <<< 8 |||
     ((a 5 * ((1 : BitVec 32) &&& i >>> 2) + a 4 * ((1 : BitVec 32) &&& ~~~(i >>> 2))) * ilVal i) >>> 24 <<< 16 |||
-    ((a 7 * (((1 : BitVec 32) &&& ~~~(i >>> 2)) - (1 : BitVec 32)) + a 6 * (((1 : BitVec 32) &&& i >>> 2) - (1 : BitVec 32))) * ilVal i) >>> 24
+    ((a 7 * ((1 : BitVec 32) &&& i >>> 2) + a 6 * ((1 : BitVec 32) &&& ~~~(i >>> 2))) * ilVal i) >>> 24
       <<< 24
 
 theorem sel_lo (a b : BitVec 32) : b * 0 + a * 1 = a := by
@@ -310,14 +310,6 @@ theorem sel_lo (a b : BitVec 32) : b * 0 + a * 1 = a := by
 theorem sel_hi (a b : BitVec 32) : b * 1 + a * 0 = b := by
   show b * 1#32 + a * 0#32 = b
   rw [BitVec.mul_zero, BitVec.mul_one, BitVec.add_zero]
-
-theorem nsel_lo (w b : BitVec 32) : b * (1 - 1) + -w * (0 - 1) = w := by
-  show b * (1#32 - 1#32) + -w * (0#32 - 1#32) = w
-  rw [BitVec.sub_self, BitVec.mul_zero, BitVec.zero_add, BitVec.zero_sub, BitVec.neg_mul_neg, BitVec.mul_one]
-
-theorem nsel_hi (w a : BitVec 32) : -w * (0 - 1) + a * (1 - 1) = w := by
-  show -w * (0#32 - 1#32) + a * (1#32 - 1#32) = w
-  rw [BitVec.sub_self, BitVec.mul_zero, BitVec.add_zero, BitVec.zero_sub, BitVec.neg_mul_neg, BitVec.mul_one]
 
 /-- The entry from its bytes in the planes' words of the index's row. -/
 theorem entry_of_words (m : Mem) (p : Addr) {j : Nat} (hj : j < 4) (x : Byte) :
@@ -337,9 +329,9 @@ theorem entry_of_words (m : Mem) (p : Addr) {j : Nat} (hj : j < 4) (x : Byte) :
   rcases (by omega_using [hb4] : b = 0 ∨ b = 1 ∨ b = 2 ∨ b = 3) with rfl | rfl | rfl | rfl <;> rfl
 
 /-- The entry of the index `x`, from the columns after the rows: the words
-of row `x / 8` of S-box `j`'s planes, negated in columns 2, 3, 6 and 7. -/
+of row `x / 8` of S-box `j`'s planes. -/
 theorem exVal_eq (m : Mem) (p : Addr) {j : Nat} (hj : j < 4) (x : Byte) (a : Nat → BitVec 32)
-    (ha : ∀ c < 8, a c = Scan.Arm.val c (planeWord m p j (c / 2) (2 * (x.toNat / 8) + c % 2))) :
+    (ha : ∀ c < 8, a c = planeWord m p j (c / 2) (2 * (x.toNat / 8) + c % 2)) :
     exVal a (x.setWidth 32) = sEntry (scheduleAt m p) j x := by
   have hx := x.isLt
   obtain ⟨n, hn⟩ : ∃ n, x.toNat = n := ⟨_, rfl⟩
@@ -350,21 +342,21 @@ theorem exVal_eq (m : Mem) (p : Addr) {j : Nat} (hj : j < 4) (x : Byte) (a : Nat
   obtain ⟨m0, m1⟩ := selBits n hx
   have a0 : a 0 = planeWord m p j 0 (2 * (n / 8)) := ha 0 (by decide)
   have a1 : a 1 = planeWord m p j 0 (2 * (n / 8) + 1) := ha 1 (by decide)
-  have a2 : a 2 = -planeWord m p j 1 (2 * (n / 8)) := ha 2 (by decide)
-  have a3 : a 3 = -planeWord m p j 1 (2 * (n / 8) + 1) := ha 3 (by decide)
+  have a2 : a 2 = planeWord m p j 1 (2 * (n / 8)) := ha 2 (by decide)
+  have a3 : a 3 = planeWord m p j 1 (2 * (n / 8) + 1) := ha 3 (by decide)
   have a4 : a 4 = planeWord m p j 2 (2 * (n / 8)) := ha 4 (by decide)
   have a5 : a 5 = planeWord m p j 2 (2 * (n / 8) + 1) := ha 5 (by decide)
-  have a6 : a 6 = -planeWord m p j 3 (2 * (n / 8)) := ha 6 (by decide)
-  have a7 : a 7 = -planeWord m p j 3 (2 * (n / 8) + 1) := ha 7 (by decide)
+  have a6 : a 6 = planeWord m p j 3 (2 * (n / 8)) := ha 6 (by decide)
+  have a7 : a 7 = planeWord m p j 3 (2 * (n / 8) + 1) := ha 7 (by decide)
   rw [← entry_of_words m p hj x, hn]
   unfold exVal
   rw [ex, ilVal_ofNat n hx, m0, m1, a0, a1, a2, a3, a4, a5, a6, a7]
   by_cases hb : n / 4 % 2 = 0
-  · rw [ite_eq_left hb, ite_eq_left hb, sel_lo, sel_lo, nsel_lo, nsel_lo,
+  · rw [ite_eq_left hb, ite_eq_left hb, sel_lo, sel_lo, sel_lo, sel_lo,
       top_byte _ (Nat.mod_lt _ (by decide)), top_byte _ (Nat.mod_lt _ (by decide)),
       top_byte _ (Nat.mod_lt _ (by decide)), top_byte _ (Nat.mod_lt _ (by decide)),
       show 2 * (n / 8) = n / 4 by omega_using [hb]]
-  · rw [ite_eq_right hb, ite_eq_right hb, sel_hi, sel_hi, nsel_hi, nsel_hi,
+  · rw [ite_eq_right hb, ite_eq_right hb, sel_hi, sel_hi, sel_hi, sel_hi,
       top_byte _ (Nat.mod_lt _ (by decide)), top_byte _ (Nat.mod_lt _ (by decide)),
       top_byte _ (Nat.mod_lt _ (by decide)), top_byte _ (Nat.mod_lt _ (by decide)),
       show 2 * (n / 8) + 1 = n / 4 by omega_using [hb]]
@@ -393,7 +385,7 @@ indices' word `X`. -/
 theorem extract_run (u : State) {D : Addr} {X : BitVec 32} (a : Nat → BitVec 32)
     (h12 : State.addr (u.gpr .r12 + BitVec.ofNat 32 64) = D + BitVec.ofNat 64 16)
     (hin : InRegions (u.rd ++ u.wr) (D + BitVec.ofNat 64 16) 4)
-    (hX : u.mem.readW (D + BitVec.ofNat 64 16) 32 = X) (h3 : u.gpr .r3 = 1)
+    (hX : u.mem.readW (D + BitVec.ofNat 64 16) 32 = X)
     (ha : ∀ c < 8, u.gpr (colReg c) = a c) :
     WP isa (.block extract) u fun t => t.gpr .r0 = exVal a (X >>> 24) ∧ t.mem = u.mem := by
   have a0 : u.gpr .r4 = a 0 := ha 0 (by decide)
@@ -403,9 +395,9 @@ theorem extract_run (u : State) {D : Addr} {X : BitVec 32} (a : Nat → BitVec 3
   have a4 : u.gpr .r8 = a 4 := ha 4 (by decide)
   have a5 : u.gpr .r9 = a 5 := ha 5 (by decide)
   have a6 : u.gpr .r10 = a 6 := ha 6 (by decide)
-  have a7 : u.gpr .r11 = a 7 := ha 7 (by decide)
+  have a7 : u.gpr .r3 = a 7 := ha 7 (by decide)
   unfold extract
-  brun [fOff, h12, hin, hX, h3, a0, a1, a2, a3, a4, a5, a6, a7]
+  brun [fOff, h12, hin, hX, a0, a1, a2, a3, a4, a5, a6, a7]
   rfl
 
 /-- The indices left, F so far and whether this is the third lookup (the
@@ -523,7 +515,7 @@ theorem look_run {s v : State} (E : LookEnv s) {j : Nat} (hj : j < 4) (hv : FAt 
   refine WP.mono (WP.keep [.r0] hA (by decide)) fun u ⟨⟨u0, um⟩, uk⟩ => ?_
   -- Its row's one-hot word, and the columns cleared.
   refine WP.mono (Scan.Arm.start_ok u (by rw [u0, hxn]; exact hn256))
-    fun t ⟨t2, t3, tc, to, tm, trd, twr, tsp⟩ => ?_
+    fun t ⟨t2, tc, to, tm, trd, twr, tsp⟩ => ?_
   rw [u0, hxn] at t2
   obtain t12 : t.gpr .r12 = s.gpr .r3 := (to _ (by decide)).trans ((uk.gpr (by decide)).trans v12)
   obtain trd' : t.rd = s.rd := trd.trans (uk.2.1.trans hrd)
@@ -542,7 +534,6 @@ theorem look_run {s v : State} (E : LookEnv s) {j : Nat} (hj : j < 4) (hv : FAt 
   obtain pre : Scan.Arm.RowsPre wordOff 64 (fOff + 24) (n / 8) (s.gpr .r0 + BitVec.ofNat 32 (1024 * j)) y :=
     { hh := by omega_using [hn256]
       r2 := by rw [yk.gpr (by decide), t2]
-      r3 := by rw [yk.gpr (by decide), t3]
       lr := yl
       cols := fun c hc => by
         rw [yk.gpr (by
@@ -570,11 +561,11 @@ theorem look_run {s v : State} (E : LookEnv s) {j : Nat} (hj : j < 4) (hv : FAt 
   obtain zwr' : z.wr = s.wr := zwr.trans ywr
   -- The words of the index's row.
   obtain za : ∀ c < 8, z.gpr (colReg c) =
-      Scan.Arm.val c (planeWord s.mem (State.addr (s.gpr .r0)) j (c / 2) (2 * (n / 8) + c % 2)) := by
+      planeWord s.mem (State.addr (s.gpr .r0)) j (c / 2) (2 * (n / 8) + c % 2) := by
     intro c hc
     rw [zc c hc, Scan.Arm.wordAt, wordAddr_eq fit hj (by omega_using [hn256]) (by omega_arith) hc,
       show 8 * (n / 8 / 8) + n / 8 % 8 = n / 8 by omega_arith, ym', planeWord]
-    exact congrArg _ (hfr.readW (r := ⟨State.addr (s.gpr .r0) +
+    exact (hfr.readW (r := ⟨State.addr (s.gpr .r0) +
       BitVec.ofNat 64 (1024 * j + 256 * (c / 2) + 4 * (2 * (n / 8) + c % 2)), 4⟩) (Region.contains_self _ _)
       (fun r hr => by
         simp only [List.mem_singleton] at hr; subst hr
@@ -588,11 +579,10 @@ theorem look_run {s v : State} (E : LookEnv s) {j : Nat} (hj : j < 4) (hv : FAt 
   apply WP.seq
   rw [WP.block_append_iff]
   -- The entry.
-  refine WP.mono (WP.keep [.r0, .r1, .r2, .r4, .r5, .r6, .r8, .r9, .r10, .lr] (extract_run z
-    (fun c => Scan.Arm.val c (planeWord s.mem (State.addr (s.gpr .r0)) j (c / 2) (2 * (n / 8) + c % 2)))
+  refine WP.mono (WP.keep [.r0, .r1, .r2, .r3, .r4, .r5, .r6, .r8, .r9, .r10, .lr] (extract_run z
+    (fun c => planeWord s.mem (State.addr (s.gpr .r0)) j (c / 2) (2 * (n / 8) + c % 2))
     (by rw [z12]; exact a64) (by rw [zrd', zwr']; exact inS' (by decide))
-    ((zsl (by decide) (by decide)).trans sx)
-    ((zo _ (by decide)).trans ((yk.gpr (by decide)).trans t3)) za) (by decide)) fun p ⟨⟨p0, pm⟩, pk⟩ => ?_
+    ((zsl (by decide) (by decide)).trans sx) za) (by decide)) fun p ⟨⟨p0, pm⟩, pk⟩ => ?_
   rw [index_shift _ hj, hx, ← hn, exVal_eq s.mem (State.addr (s.gpr .r0)) hj x _ (fun c _ => rfl), hK] at p0
   obtain p12 : p.gpr .r12 = s.gpr .r3 := (pk.gpr (by decide)).trans z12
   obtain pwr : p.wr = s.wr := pk.2.2.1.trans zwr'
@@ -1233,7 +1223,7 @@ theorem ecb_step {s : State} (h : EcbPre s) (up : Bool) {k : Nat} (hk : k < (s.g
       exact Offset.disjoint _ (.inl ho) (by omega_using [ho]) (by decide)) (by decide)
   -- the block out
   obtain k₂ : Keep cRegs u u₂ := (lk.trans ck).mono (by decide)
-  refine WP.mono (WP.keep [.r1, .r2, .r11, .r12] (storeBlock_run u₂ (C := BitVec.ofNat 32 ((s.gpr .r2).toNat - k))
+  refine WP.mono (WP.keep [.r1, .r2, .r10, .r12] (storeBlock_run u₂ (C := BitVec.ofNat 32 ((s.gpr .r2).toNat - k))
     (by rw [k₂.gpr (by decide), I.r3]) eB eC e0 e4 (by rw [k₂.2.2.1]; exact wB) (by rw [k₂.2.2.1]; exact wK) dj
     ((cslot 36 (by decide)).trans I.ptr) ((cslot 40 (by decide)).trans I.cnt)) (by decide))
     fun u₃ ⟨⟨sm, sz, slr, s0⟩, sk⟩ => ?_
