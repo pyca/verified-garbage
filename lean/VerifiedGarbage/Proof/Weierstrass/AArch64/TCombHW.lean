@@ -402,7 +402,7 @@ theorem hnegW_ok {K : TCombCfg} {C : Curve} {base : Addr} {size B nc st i c : Na
   dsimp only [TCombCfg.toComb] at hEW
   obtain hEy₂ : wordsVal s₂.mem base K.E.y K.M.n < C.p := by
     rw [ey₂]; exact Nat.mod_lt _ hp0
-  rw [TCombCfg.hnegY, List.append_assoc, WP.block_append_iff]
+  rw [TCombCfg.hnegY, TCombCfg.negYBy, List.append_assoc, WP.block_append_iff]
   obtain hneg := hle K.neg (by tcomb_mem)
   obtain hzl := hle K.zero (by tcomb_mem)
   refine WP.mono (sub_ok hs₂ hM₂ hA.mod (o := K.neg) (a := K.zero) (b := K.E.y) hneg hzl

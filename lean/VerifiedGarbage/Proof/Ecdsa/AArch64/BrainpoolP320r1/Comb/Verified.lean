@@ -24,7 +24,7 @@ public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Impl.Ecdsa.BrainpoolP320r1.AArch64.Comb
 public import VerifiedGarbage.Proof.Framework.ConstMem
 import VerifiedGarbage.Proof.Weierstrass.TCombWords
-import VerifiedGarbage.Proof.Ecdsa.AArch64.CombZ
+import VerifiedGarbage.Proof.Ecdsa.AArch64.CombL
 import VerifiedGarbage.Proof.Framework.Omega
 meta import VerifiedGarbage.Spec.Ecdsa.BrainpoolP320r1
 meta import VerifiedGarbage.Proof.Framework.Contract
@@ -69,9 +69,9 @@ def TblHeld (s : State) (wr : List Region) : Prop :=
   (s.syms combCfg.tsym).toNat + 8 * combCfg.combWords.length ≤ 2 ^ 64 ∧
   ∀ r ∈ wr, Region.Disjoint ⟨s.syms combCfg.tsym, 8 * combCfg.combWords.length⟩ r
 
-/-- `combCfg.combWords` has `(26 · 32 + 8) · 10` words. -/
-theorem combCfg_combWords_length : combCfg.combWords.length = 8400 :=
-  (combWords_length_of (nf := 26) (H := 32) (H' := 8) (by decide) (by decide) (by decide)).trans rfl
+/-- `combCfg.combWords` has `5 · 32 · 10` words. -/
+theorem combCfg_combWords_length : combCfg.combWords.length = 1600 :=
+  (combWords_length_rows (nc := 5) (H := 32) (by decide) (by decide)).trans rfl
 
 /-- The memory of the contracts' witnesses: the tables at `0x100000`
 (irreducible: unfolding it in a definitional check would evaluate the
@@ -138,7 +138,7 @@ end
 
 /-! # brainpoolP320r1 fixed-base signing: correctness, ABI and constant time
 
-The generic signing proof composes the XYZZ comb (`CombZ.comb`) with the existing
+The generic signing proof composes the comb (`CombL.comb`) with the existing
 input validation, inversions, scalar arithmetic and output masking.
 -/
 

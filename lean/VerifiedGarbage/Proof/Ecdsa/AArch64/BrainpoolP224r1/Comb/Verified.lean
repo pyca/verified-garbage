@@ -30,12 +30,12 @@ meta import VerifiedGarbage.Proof.Framework.ConstMem
 meta import VerifiedGarbage.Proof.Weierstrass.TCombWords
 meta import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Ecdsa.AArch64.BrainpoolP224r1.Config
-import VerifiedGarbage.Proof.BrainpoolP224r1.HComb2
+import VerifiedGarbage.Proof.BrainpoolP224r1.HCombS
 import VerifiedGarbage.Proof.BrainpoolP224r1.Prime
-import VerifiedGarbage.Proof.Ecdsa.AArch64.CombZ
+import VerifiedGarbage.Proof.Ecdsa.AArch64.CombL
 meta import VerifiedGarbage.Proof.Ecdsa.AArch64.BrainpoolP224r1.Config
-meta import VerifiedGarbage.Proof.BrainpoolP224r1.HComb2
-meta import VerifiedGarbage.Proof.Ecdsa.AArch64.CombZ
+meta import VerifiedGarbage.Proof.BrainpoolP224r1.HCombS
+meta import VerifiedGarbage.Proof.Ecdsa.AArch64.CombL
 import VerifiedGarbage.Proof.Ecdsa.AArch64.AbiOnce
 meta import VerifiedGarbage.Proof.Ecdsa.AArch64.AbiOnce
 
@@ -83,28 +83,27 @@ theorem cfg_ok (hI : InvSounds) : BaseCfgOk combCfg where
   check_fn := (brainpoolp224r1_ok hI).check_fn
   padd := fun h => absurd rfl h
 
-/-- The comb's facts: its table checked by `Proof.BrainpoolP224r1.hcomb2Rows`, and its last addition of
-distinct points for every `k < n` (`safe62_of_checks`). -/
-private theorem combZOk (hC : Law Spec.BrainpoolP224r1.curve) :
-    CombZOk combCfg 18 4 (ptN Spec.BrainpoolP224r1.curve Proof.BrainpoolP224r1.hcomb2P) where
-  len := by decide
-  hamb := hambOk_of_gRows (Proof.BrainpoolP224r1.hcomb2Rows hC) (nf := 18) (w := 6) (by decide) (by decide)
-  top := hRows_top hC (Proof.BrainpoolP224r1.hcomb2Rows hC) (nf := 18) (b := 108) (t := 4) (by decide) (by decide)
-  tb := by decide
-  nfb := by decide
+/-- The comb's facts: its table checked by `Proof.BrainpoolP224r1.hcombSOk`, and every addition by
+`Proof.BrainpoolP224r1.hcombSSafe`. -/
+private theorem combLOk (hC : Law Spec.BrainpoolP224r1.curve) :
+    CombLOk combCfg 6 5 8 0 223 (ptN Spec.BrainpoolP224r1.curve Proof.BrainpoolP224r1.hcombSP) where
+  hamb := Proof.BrainpoolP224r1.hcombSOk hC
+  w49 := by decide
+  nc1 := by decide
+  st1 := by decide
+  sum := by decide
+  ws := by decide
   N := by decide
-  n2 := by decide +kernel
+  fit := by decide +kernel
   nle := by decide +kernel
   n8 := by decide
+  quiet := by unfold Quiet; decide +kernel
   npr := Proof.BrainpoolP224r1.n_prime
-  safe := by
-    rw [show Impl.Ecdsa.AArch64.CombZ.c0 combCfg 18 4 =
-      Proof.BrainpoolP224r1.hcomb2Offset by decide +kernel]
-    exact Proof.BrainpoolP224r1.hcomb2Safe
+  safe := Proof.BrainpoolP224r1.hcombSSafe
 
 theorem correct (hC : Law Spec.BrainpoolP224r1.curve) (hI : InvSounds) :
     CombCorrect combCfg comb :=
-  combZ_ok (cfg_ok hI) hC (combZOk hC)
+  combL_ok (cfg_ok hI) hC (combLOk hC)
 
 end VG.Proof.Ecdsa.AArch64.BrainpoolP224r1.Comb
 
@@ -145,9 +144,9 @@ def TblHeld (s : State) (wr : List Region) : Prop :=
   (s.syms combCfg.tsym).toNat + 8 * combCfg.combWords.length ≤ 2 ^ 64 ∧
   ∀ r ∈ wr, Region.Disjoint ⟨s.syms combCfg.tsym, 8 * combCfg.combWords.length⟩ r
 
-/-- `combCfg.combWords` has `(18 · 32 + 8) · 8` words. -/
-theorem combCfg_combWords_length : combCfg.combWords.length = 4672 :=
-  (combWords_length_of (nf := 18) (H := 32) (H' := 8) (by decide) (by decide) (by decide)).trans rfl
+/-- `combCfg.combWords` has `5 · 32 · 8` words. -/
+theorem combCfg_combWords_length : combCfg.combWords.length = 1280 :=
+  (combWords_length_rows (nc := 5) (H := 32) (by decide) (by decide)).trans rfl
 
 /-- The memory of the contracts' witnesses: the tables at `0x100000`
 (irreducible: unfolding it in a definitional check would evaluate the
@@ -214,7 +213,7 @@ end
 
 /-! # brainpoolP224r1 fixed-base signing: correctness, ABI and constant time
 
-The generic signing proof composes the XYZZ comb (`CombZ.comb`) with the existing
+The generic signing proof composes the comb (`CombL.comb`) with the existing
 input validation, inversions, scalar arithmetic and output masking.
 -/
 
