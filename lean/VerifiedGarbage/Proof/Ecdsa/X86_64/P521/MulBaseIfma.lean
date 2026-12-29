@@ -2,7 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.Ecdsa.X86_64.P521.VerifiedIfma
 public import VerifiedGarbage.Proof.Fe48.X86_64.P521Comb8Run
-import VerifiedGarbage.Proof.P521.HComb6
+import VerifiedGarbage.Proof.P521.HComb64
 import VerifiedGarbage.Proof.P521.Point
 import VerifiedGarbage.Proof.P521.Order
 import VerifiedGarbage.Proof.Framework.KernelRfl
@@ -24,20 +24,20 @@ open VG.Proof.Mont.X86_64 VG.Proof.Mont VG.Proof.Weierstrass.X86_64 VG.Proof.Wei
 open VG.Proof.Fe48.X86_64.P521 (Cv)
 
 theorem half_ok (hL : Law Spec.P521.curve) : VG.Proof.Weierstrass.Terms.Half Cv (ptN Cv Proof.P521.hcomb6P) :=
-  have hT6 := Proof.P521.hcomb6Ok hL
+  have hT6 := Proof.P521.hcomb64Ok hL
   ⟨hL, hT6.onP, hT6.dbl, Proof.P521.mul_n_of hL, by decide, Proof.P521.n_cop, by decide +kernel⟩
 
 /-- What `vg_p521_mul_base_ifma` writes: the comb's, and where it keeps the callee-saved registers. -/
 abbrev mbW24 : List (Nat × Nat) := (2152, 72) :: VG.Proof.Fe48.X86_64.P521Comb8.fW8
 
-/-- `vg_p521_mul_base_ifma` from any state with the constants, its table at `VG_P521_HCOMB6`, apart from the 24 KiB of
+/-- `vg_p521_mul_base_ifma` from any state with the constants, its table at `VG_P521_HCOMB64`, apart from the 24 KiB of
 working space, and the scalar at `K`: `[k]G` at `R`, below `p`, writing only `mbW24`. -/
 theorem mulBaseIfma_ok (hI : InvSounds) (hII : InvSoundsI) (hL : Law Spec.P521.curve)
     {base : Addr} {s : State} {g : Reg → BitVec 64} (hs : Scr s base 24576) (hF : Fixed p521xs base g s.mem)
-    (hTM : TblMem s (s.syms "VG_P521_HCOMB6") (p521xs.combWords p521h.d))
+    (hTM : TblMem s (s.syms "VG_P521_HCOMB64") (p521xs.combWords p521h.d))
     (hout : ∀ i < (p521xs.combWords p521h.d).length, ∀ b < 8,
-      wide ≤ ofs base (s.syms "VG_P521_HCOMB6" + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b))
-    (hfar : VG.Proof.Fe48.X86_64.P521.HComb.Far24 base (s.syms "VG_P521_HCOMB6") 202752)
+      wide ≤ ofs base (s.syms "VG_P521_HCOMB64" + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b))
+    (hfar : VG.Proof.Fe48.X86_64.P521.HComb.Far24 base (s.syms "VG_P521_HCOMB64") 101376)
     {k : Nat} (hkv : wordsVal s.mem base 2296 9 = k) :
     WP isa mulBaseP521Ifma.inlineAll s fun s' => KeepRegs (powClob p521xs.n) s s' ∧ Unch base mbW24 s.mem s'.mem ∧
       ModOkW p521xs.MP' size p521xs.C.p s'.mem base ∧
@@ -48,6 +48,6 @@ theorem mulBaseIfma_ok (hI : InvSounds) (hII : InvSoundsI) (hL : Law Spec.P521.c
   mulBaseWith_ok (cmb := (VG.Impl.Fe48.X86_64.P521Comb8.combCode p521xs.MP').inlineAll) (by decide) hI hII hL
     (hs.mono (by decide)) hF hTM hout hkv fun _ hs₁ hw hM hT hent hk =>
       VG.Proof.Fe48.X86_64.P521Comb8.comb8_ok ⟨rfl, rfl, rfl⟩ (by kernel_rfl) hs₁ (hs.regrow hs₁ hw) hfar hM hT
-        (half_ok hL) (Proof.P521.hcomb6Ok hL).ord (p521xs_ok hI hII).am3 hent hk
+        (half_ok hL) (Proof.P521.hcomb64Ok hL).ord (p521xs_ok hI hII).am3 hent hk
 
 end VG.Proof.Ecdsa.X86_64.P521

@@ -9,8 +9,8 @@ public import VerifiedGarbage.Impl.Fe48.X86_64.P521TreeComb
 /-!
 # P-521 on x86-64 with AVX512_IFMA: `[k]G` by a comb of eight lanes
 
-A comb of eight lanes over Hamburg's signed comb's tables (`VG_P521_HCOMB6`, as `P521HComb.lean` reads them): lane
-`l` of half `h` of the `zmm` registers adds the entries of combs `l + 4 t` (`t < 11`) of round `h`, by the tree of
+A comb of eight lanes over Hamburg's signed comb's tables (`VG_P521_HCOMB64`, as `P521HComb.lean` reads them): lane
+`l` of half `h` of the `zmm` registers adds the entries of digits `44 h + l + 4 t` (`t < 11`), by the tree of
 `P521Tree8.half`, whose four-lane steps (`P521Half.stepsH0`–`stepsH2`) run on `zmm` registers as `Halves.wideC`
 writes them; then the four-lane statements of `P521Tree8.tail` join the halves' results (`P521Tail.stepsT`).
 

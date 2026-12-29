@@ -23,7 +23,7 @@ open VG.Proof.P256.X86_64.Ifma
 open VG.Proof.Fe48.X86_64 VG.Proof.Fe48.X86_64.P521W
 open VG.Proof.Fe48.X86_64.P521Tree (parTr)
 
-kernel_fn hL0, hL1, hL2, hL3, hL4, hL5, hL6, hL7
+kernel_fn hL0, hL1, hL2, hL3, hL4, hL5, hL6, hL7, hL8, hL9
 
 theorem h_run0 : RunW parTr Ya Yb Yc Yo (2 ^ 39 - 1) zK hK0 hL0 hK1 := runBW_iff.1 (by lit_decide)
 
@@ -56,5 +56,13 @@ theorem h_sym6 : symOk hS7 (hL6.flatMap BlkW.blks) hS6 hI6 hO6 = true := by deci
 theorem h_run7 : RunW parTr Ya Yb Yc Yo (2 ^ 39 - 1) zK hK7 hL7 hK8 := runBW_iff.1 (by lit_decide)
 
 theorem h_sym7 : symOk hS8 (hL7.flatMap BlkW.blks) hS7 hI7 hO7 = true := by decide +kernel
+
+theorem h_run8 : RunW parTr Ya Yb Yc Yo (2 ^ 39 - 1) zK hK8 hL8 hK9 := runBW_iff.1 (by lit_decide)
+
+theorem h_sym8 : symOk hS9 (hL8.flatMap BlkW.blks) hS8 hI8 hO8 = true := by decide +kernel
+
+theorem h_run9 : RunW parTr Ya Yb Yc Yo (2 ^ 39 - 1) zK hK9 hL9 hK10 := runBW_iff.1 (by lit_decide)
+
+theorem h_sym9 : symOk hS10 (hL9.flatMap BlkW.blks) hS9 hI9 hO9 = true := by decide +kernel
 
 end VG.Proof.Fe48.X86_64.P521Tail

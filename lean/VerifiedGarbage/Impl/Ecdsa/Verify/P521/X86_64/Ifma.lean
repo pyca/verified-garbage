@@ -25,12 +25,12 @@ open VG.X86_64 VG.Impl.P521.X86_64 VG.Impl.Weierstrass.X86_64 VG.Impl.Ecdsa.X86_
 /-- `p521vx` but for `invIfma`: `s⁻¹ mod n` by `vg_inv9_ifma`. -/
 def p521vxi : Cfg := { p521vx with invIfma := true }
 
-/-- `p521vxi` with the tables of constants of its points' functions, `vg_p521_mul_base_ifma`'s (`VG_P521_HCOMB6`)
+/-- `p521vxi` with the tables of constants of its points' functions, `vg_p521_mul_base_ifma`'s (`VG_P521_HCOMB64`)
 and ECDH's comb (`VG_P521_ECDH_IFMA`), rather than the joint method's. -/
 def p521vxc : Cfg :=
   { p521vxi with
     gtab := none
-    xtabs := [("VG_P521_HCOMB6", p521s.combWords p521h.d),
+    xtabs := [("VG_P521_HCOMB64", p521s.combWords p521h.d),
       (Impl.Fe48.X86_64.P521C6.constsName, Impl.Fe48.X86_64.P521C6.constsWords)] }
 
 section CombPoints

@@ -16,7 +16,7 @@ import VerifiedGarbage.Proof.Weierstrass.TCombWords
 import VerifiedGarbage.Proof.Ecdsa.X86_64.CombLays
 import VerifiedGarbage.Proof.Ecdsa.X86_64.MulFn
 import VerifiedGarbage.Proof.Weierstrass.X86_64.SpillUnch
-import VerifiedGarbage.Proof.P521.HComb6
+import VerifiedGarbage.Proof.P521.HComb64
 import VerifiedGarbage.Proof.P521.Point
 import VerifiedGarbage.Proof.P521.Order
 public import VerifiedGarbage.Proof.Ecdsa.X86_64.Layout
@@ -80,8 +80,10 @@ theorem saved_at : ∀ q ∈ p521s.mulBaseSaved, 2152 ≤ q.2 ∧ q.2 + 8 ≤ 22
 
 theorem n9 : p521s.n = 9 := rfl
 
+theorem fprog_inlineOk : (fprogB p521s.MP' VG.Proof.Fe48.X86_64.P521.wOps).InlineOk = true := by decide +kernel
+
 theorem mulBaseAvx2_gMul (hI : InvSounds) (hL : Law Spec.P521.curve) (hO : PrimeOrder Spec.P521.curve) :
-    GMul p521s true mulBaseP521Avx2NoAdx.inline mbW := by
+    GMul p521s true mulBaseP521Avx2NoAdx.inlineAll mbW := by
   have hc := (p521s_ok hI).toBaseCfgOk
   refine ⟨by decide, fixed_mbW, by decide, fun {hs s₀} hp {s} hS => ?_⟩
   obtain ⟨hTM, hout⟩ := tbl_of_held_mem (S := wide) (gtab_mem_consts (c := p521s) (d := p521h.d) rfl) hp.tbls
@@ -92,7 +94,7 @@ theorem mulBaseAvx2_gMul (hI : InvSounds) (hL : Law Spec.P521.curve) (hO : Prime
   have hs := hsW
   have hn := hs.nowrap
   have hsz : wide = 8192 := rfl
-  show WP isa (.seq (.block (Spill.saveCode .rdi p521s.mulBaseSaved ++ [.movqR .rsi .xmm10])) (.seq (Impl.Fe48.X86_64.P521.Avx2.HComb.comb p521s.MP').inline
+  show WP isa (.seq (.block (Spill.saveCode .rdi p521s.mulBaseSaved ++ [.movqR .rsi .xmm10])) (.seq (Impl.Fe48.X86_64.P521.Avx2.HComb.comb p521s.MP').inlineAll
     (.block (Spill.restoreCode .rdi p521s.mulBaseSaved)))) s _
   refine WP.seq (WP.mono_syms (Spill.save_park_ok .rdi p521s.mulBaseSaved .rsi .xmm10 s fun q hq => ?_) fun s₁ ⟨g₁, rd₁, wr₁, m₁⟩ sy₁ => ?_)
   · rw [hs.rdi]
@@ -106,15 +108,15 @@ theorem mulBaseAvx2_gMul (hI : InvSounds) (hL : Law Spec.P521.curve) (hO : Prime
   have hs₁ : Scr s₁ base wide := ⟨by rw [g₁ _ (by decide)]; exact hs.rdi, by rw [wr₁]; exact hs.wr, hn⟩
   have F₁ := hS.fixed.unch hc.n10 hn (by unfold FixedOk; decide) U₁
   have hTM₁ := hTM.of_unch (s' := s₁) (by rw [rd₁, wr₁]) U₁ (by decide) hout
-  have hlen : (tcombWords 9 (2 ^ (64 * 9)) p p521h.d.tbl).length = 25344 := by
+  have hlen : (tcombWords 9 (2 ^ (64 * 9)) p p521h.d.tbl).length = 12672 := by
     have e := p521sW_length
     dsimp only [p521sW] at e
     rw [words9 (c := p521s) rfl rfl rfl p521h.d] at e
     exact e
   rw [words9 (c := p521s) rfl rfl rfl p521h.d] at hTM₁ hout
   have hk : wordsVal s₁.mem base 2296 9 = kv p521s s₀ := (U₁.wordsVal (by decide) (by decide)).trans hS.k
-  have hT6 := Proof.P521.hcomb6Ok hL
-  refine WP.seq (WP.mono_syms (VG.Proof.Fe48.X86_64.P521.Avx2.HComb.comb_ok ⟨rfl, rfl, rfl⟩ hs₁ (modPW_of hc F₁.mp)
+  have hT6 := Proof.P521.hcomb64Ok hL
+  refine WP.seq (WP.mono_syms (VG.Proof.Fe48.X86_64.P521.Avx2.HComb.comb_ok ⟨rfl, rfl, rfl⟩ fprog_inlineOk hs₁ (modPW_of hc F₁.mp)
     (htab_of (by rw [sy₁]; rfl) (by decide +kernel) (p_lt9 (n := p521s.n) (m := p521s.C.p) rfl rfl hc.p_lt) hTM₁ hlen hout)
     hL (p521s_ok hI).am3 hO hT6.onP (fun h => by unfold ptN at h; cases h) hT6.dbl hT6.ord (hent_of hL) hk) fun s₂ ⟨K₂, U₂, M₂, L₂, R₂⟩ sy₂ => ?_)
   have sv₂ : Spill.Saved s₂.mem base s.gpr p521s.mulBaseSaved := fun q hq => by
@@ -141,7 +143,7 @@ theorem sign_checks_avx2 : signP521Avx2NoAdx.InlineOkNB 3 (bMx + bFp) = true := 
 /-- `InlineOk`, checked once for every theorem that needs it. -/
 theorem sign_inlineOk_avx2 : signP521Avx2NoAdx.InlineOkN 3 = true := Code.inlineOkN_of_B sign_checks_avx2
 
-theorem sign_inlineAll_avx2 : (signP521Avx2NoAdx.joinCallsTo "vg_divsteps14").inlineAll = signP p521s mulBaseP521Avx2NoAdx.inline := by kernel_rfl
+theorem sign_inlineAll_avx2 : (signP521Avx2NoAdx.joinCallsTo "vg_divsteps14").inlineAll = signP p521s mulBaseP521Avx2NoAdx.inlineAll := by kernel_rfl
 
 private theorem sign_parkP_avx2 : parkP (signP521Avx2NoAdx.joinCallsTo "vg_divsteps14").inlineAll = true := by lit_decide
 
@@ -179,10 +181,10 @@ theorem sign_x86_avx2 (hL : Law Spec.P521.curve) (hO : PrimeOrder Spec.P521.curv
       · exact hrs) (by decide)
 
 theorem sign_ct_avx2 : ConstantTime isa signX86_64S.pre signX86_64S.pub signP521Avx2NoAdx := by
-  obtain ⟨_, hc⟩ : ∃ h, ((taintSym ["VG_P521_HCOMB6"]).check
+  obtain ⟨_, hc⟩ : ∃ h, ((taintSym ["VG_P521_HCOMB64"]).check
       (Taint.ofRegs [.rdi, .rsi, .rdx, .rcx, .r8, .rsp]) signP521Avx2NoAdx h).isSome = true := by
     taint_decide_sum [Proof.P521.X86_64.invPSumS]
-  refine VG.Taint.constantTime (A := taintSym ["VG_P521_HCOMB6"])
+  refine VG.Taint.constantTime (A := taintSym ["VG_P521_HCOMB64"])
     (Taint.ofRegs [.rdi, .rsi, .rdx, .rcx, .r8, .rsp]) ?_ hc
   exact fun _ _ _ _ ⟨h0, h1, h2, h3, h4, h5, hsy⟩ => ⟨Taint.agree_ofRegs fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr

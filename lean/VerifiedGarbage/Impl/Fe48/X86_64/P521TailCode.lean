@@ -24,34 +24,75 @@ def inAt : List Nat := [3680, 4032, 4384, 6848, 7200, 8192]
 def resAt : Nat := 3680
 
 def stepsT : List P521C6.Step := [
+  .lin [147, 246]
+    [⟨147, [[⟨0, 0, 1, false⟩], [⟨0, 2, 1, false⟩], [⟨1, 0, 1, false⟩], [⟨1, 2, 1, false⟩]]⟩,
+    ⟨246, [[⟨0, 1, 1, false⟩], [⟨0, 3, 1, false⟩], [⟨1, 1, 1, false⟩], [⟨1, 3, 1, false⟩]]⟩],
+  .lin [158, 257]
+    [⟨158, [[⟨0, 0, 1, false⟩], [⟨0, 2, 1, false⟩], [⟨1, 0, 1, false⟩], [⟨1, 2, 1, false⟩]]⟩,
+    ⟨257, [[⟨0, 1, 1, false⟩], [⟨0, 3, 1, false⟩], [⟨1, 1, 1, false⟩], [⟨1, 3, 1, false⟩]]⟩],
+  .lin [169, 288]
+    [⟨169, [[⟨0, 0, 1, false⟩], [⟨0, 2, 1, false⟩], [⟨1, 0, 1, false⟩], [⟨1, 2, 1, false⟩]]⟩,
+    ⟨288, [[⟨0, 1, 1, false⟩], [⟨0, 3, 1, false⟩], [⟨1, 1, 1, false⟩], [⟨1, 3, 1, false⟩]]⟩],
+  .mul false false 8192 8192 8544,
+  .sum .sub 2 8544 6848 8896,
+  .sum .add 0 8544 6848 8544,
+  .mul true true 8896 8544 8896,
+  .lin [310]
+    [⟨299, [[⟨0, 0, 3, false⟩], [⟨0, 1, 3, false⟩], [⟨0, 2, 3, false⟩], [⟨0, 3, 3, false⟩]]⟩],
+  .mul true false 8544 8544 8544,
+  .mul false false 8192 7200 8192,
+  .mul true false 7200 7200 9248,
+  .mul false false 9248 6848 6848,
+  .lin [299, 246, 136]
+    [⟨257, [[⟨1, 0, 2, true⟩, ⟨0, 0, 1, false⟩, ⟨2, 0, 3, false⟩], [⟨1, 1, 2, true⟩, ⟨0, 1, 1, false⟩, ⟨2, 0, 3, false⟩], [⟨1, 2, 2, true⟩, ⟨0, 2, 1, false⟩, ⟨2, 0, 3, false⟩], [⟨1, 3, 2, true⟩, ⟨0, 3, 1, false⟩, ⟨2, 0, 3, false⟩]]⟩],
+  .mul false false 9248 9248 9248,
+  .lin [299, 246, 136]
+    [⟨299, [[⟨1, 0, 3, true⟩, ⟨0, 0, 1, false⟩, ⟨2, 0, 4, false⟩], [⟨1, 1, 3, true⟩, ⟨0, 1, 1, false⟩, ⟨2, 0, 4, false⟩], [⟨1, 2, 3, true⟩, ⟨0, 2, 1, false⟩, ⟨2, 0, 4, false⟩], [⟨1, 3, 3, true⟩, ⟨0, 3, 1, false⟩, ⟨2, 0, 4, false⟩]]⟩],
+  .lin [310]
+    [⟨310, [[⟨0, 0, 3, false⟩], [⟨0, 1, 3, false⟩], [⟨0, 2, 3, false⟩], [⟨0, 3, 3, false⟩]]⟩],
+  .mul true false 8544 8896 8544,
+  .lin [321, 299, 136]
+    [⟨321, [[⟨1, 0, 2, true⟩, ⟨0, 0, 1, true⟩, ⟨2, 0, 4, false⟩], [⟨1, 1, 2, true⟩, ⟨0, 1, 1, true⟩, ⟨2, 0, 4, false⟩], [⟨1, 2, 2, true⟩, ⟨0, 2, 1, true⟩, ⟨2, 0, 4, false⟩], [⟨1, 3, 2, true⟩, ⟨0, 3, 1, true⟩, ⟨2, 0, 4, false⟩]]⟩],
+  .mul false false 8192 8192 8544,
+  .sum .sub 2 8544 7200 8896,
+  .sum .add 0 8544 7200 8544,
+  .mul true true 8896 8544 8896,
+  .lin [310]
+    [⟨299, [[⟨0, 0, 3, false⟩], [⟨0, 1, 3, false⟩], [⟨0, 2, 3, false⟩], [⟨0, 3, 3, false⟩]]⟩],
+  .mul true false 8544 8544 8544,
+  .mul false false 8192 9248 8192,
+  .mul true false 9248 9248 9248,
+  .mul false true 9248 7200 7200,
+  .lin [299, 257, 136]
+    [⟨246, [[⟨1, 0, 2, true⟩, ⟨0, 0, 1, false⟩, ⟨2, 0, 3, false⟩], [⟨1, 1, 2, true⟩, ⟨0, 1, 1, false⟩, ⟨2, 0, 3, false⟩], [⟨1, 2, 2, true⟩, ⟨0, 2, 1, false⟩, ⟨2, 0, 3, false⟩], [⟨1, 3, 2, true⟩, ⟨0, 3, 1, false⟩, ⟨2, 0, 3, false⟩]]⟩],
+  .mul false false 9248 9248 9248,
+  .lin [299, 257, 136]
+    [⟨299, [[⟨1, 0, 3, true⟩, ⟨0, 0, 1, false⟩, ⟨2, 0, 4, false⟩], [⟨1, 1, 3, true⟩, ⟨0, 1, 1, false⟩, ⟨2, 0, 4, false⟩], [⟨1, 2, 3, true⟩, ⟨0, 2, 1, false⟩, ⟨2, 0, 4, false⟩], [⟨1, 3, 3, true⟩, ⟨0, 3, 1, false⟩, ⟨2, 0, 4, false⟩]]⟩],
+  .lin [310]
+    [⟨310, [[⟨0, 0, 3, false⟩], [⟨0, 1, 3, false⟩], [⟨0, 2, 3, false⟩], [⟨0, 3, 3, false⟩]]⟩],
+  .mul true false 8544 8896 8544,
+  .lin [321, 299, 136]
+    [⟨321, [[⟨1, 0, 2, true⟩, ⟨0, 0, 1, true⟩, ⟨2, 0, 4, false⟩], [⟨1, 1, 2, true⟩, ⟨0, 1, 1, true⟩, ⟨2, 0, 4, false⟩], [⟨1, 2, 2, true⟩, ⟨0, 2, 1, true⟩, ⟨2, 0, 4, false⟩], [⟨1, 3, 2, true⟩, ⟨0, 3, 1, true⟩, ⟨2, 0, 4, false⟩]]⟩],
   .mul false false 4384 8192 8544,
   .lin [299]
     [⟨310, [[⟨0, 1, 1, false⟩], [⟨0, 0, 1, false⟩], [⟨0, 3, 1, false⟩], [⟨0, 2, 1, false⟩]]⟩],
   .mul false false 8544 8896 8896,
   .lin [299]
-    [⟨321, [[⟨0, 1, 1, false⟩], [⟨0, 0, 1, false⟩], [⟨0, 3, 1, false⟩], [⟨0, 2, 1, false⟩]]⟩],
+    [⟨257, [[⟨0, 1, 1, false⟩], [⟨0, 0, 1, false⟩], [⟨0, 3, 1, false⟩], [⟨0, 2, 1, false⟩]]⟩],
   .lin [310]
     [⟨310, [[⟨0, 2, 1, false⟩], [⟨0, 3, 1, false⟩], [⟨0, 0, 1, false⟩], [⟨0, 1, 1, false⟩]]⟩],
-  .mul false false 9248 8896 9248,
-  .mul false false 8544 9248 8544,
-  .mul false false 9248 8192 8192,
-  .mul false false 9248 4384 9248,
-  .mul false false 8192 8192 4384,
-  .mul false false 4384 8192 8192,
-  .mul false false 4384 3680 4384,
-  .mul false false 8192 4032 8192,
-  .mul false false 9248 9248 3680,
-  .mul false false 3680 9248 9248,
-  .mul false false 3680 6848 3680,
-  .mul false false 9248 7200 9248,
-  .lin [169, 147]
-    [⟨158, [[⟨0, 0, 1, false⟩], [⟨0, 2, 1, false⟩], [⟨1, 0, 1, false⟩], [⟨1, 2, 1, false⟩]]⟩],
-  .lin [288, 321]
-    [⟨246, [[⟨0, 0, 1, false⟩], [⟨0, 2, 1, false⟩], [⟨1, 0, 1, false⟩], [⟨1, 2, 1, false⟩]]⟩],
-  .lin [169, 147]
-    [⟨169, [[⟨0, 1, 1, false⟩], [⟨0, 3, 1, false⟩], [⟨1, 1, 1, false⟩], [⟨1, 3, 1, false⟩]]⟩],
-  .lin [288, 321]
-    [⟨288, [[⟨0, 1, 1, false⟩], [⟨0, 3, 1, false⟩], [⟨1, 1, 1, false⟩], [⟨1, 3, 1, false⟩]]⟩],
+  .mul false false 7200 8896 7200,
+  .mul false false 8544 7200 8544,
+  .mul false false 7200 8192 8192,
+  .mul false false 7200 4384 7200,
+  .mul false false 7200 7200 8896,
+  .mul false false 8896 7200 7200,
+  .mul false true 8896 6848 4384,
+  .mul false false 8192 8192 8896,
+  .mul false false 8896 8192 8192,
+  .mul false false 8192 4032 6848,
+  .mul false false 8896 3680 4032,
+  .mul false false 7200 9248 8192,
   .sum .sub 2 4032 4384 3680,
   .lin [147]
     [⟨257, [[⟨0, 1, 1, false⟩], [⟨0, 0, 1, false⟩], [⟨0, 3, 1, false⟩], [⟨0, 2, 1, false⟩]]⟩],

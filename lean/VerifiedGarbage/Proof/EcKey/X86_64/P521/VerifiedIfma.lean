@@ -73,7 +73,7 @@ def pkX86_64L : Contract X86_64.isa where
     let d : Region := ⟨s.gpr .rsi, 66⟩
     let scratch : Region := ⟨s.gpr .rdx, 24576⟩
     let ret : Region := ⟨s.gpr .rsp, 8⟩
-    s.rd = [d, ⟨s.syms "VG_P521_HCOMB6", 202752⟩] ∧ s.wr = [out, scratch] ∧
+    s.rd = [d, ⟨s.syms "VG_P521_HCOMB64", 101376⟩] ∧ s.wr = [out, scratch] ∧
       out.Disjoint scratch ∧ out.Disjoint d ∧ d.Disjoint scratch ∧
       ret.Disjoint out ∧ ret.Disjoint scratch ∧
       (s.gpr .rdi).toNat + 133 ≤ 2 ^ 64 ∧ (s.gpr .rdx).toNat + 24576 ≤ 2 ^ 64 ∧ TblHeldS s [out, scratch, ret]
@@ -192,7 +192,7 @@ theorem pk_x86_ifma (hL : Weierstrass.Law Spec.P521.curve)
       · exact hrs) (by decide)
 
 theorem pk_ct_ifma : ConstantTime isa pkX86_64L.pre pkX86_64L.pub publicKeyP521Ifma := by
-  refine VG.Taint.constantTime (A := taintSym ["VG_P521_HCOMB6"]) (Taint.ofRegs [.rdi, .rsi, .rdx, .rsp]) ?_
+  refine VG.Taint.constantTime (A := taintSym ["VG_P521_HCOMB64"]) (Taint.ofRegs [.rdi, .rsi, .rdx, .rsp]) ?_
     (by taint_decide)
   exact fun _ _ _ _ ⟨h0, h1, h2, h3, hsy⟩ => ⟨Taint.agree_ofRegs fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr

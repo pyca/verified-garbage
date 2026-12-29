@@ -121,7 +121,7 @@ theorem p521_stub (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.Prime
 cleanup included, meets its contract in constant time and returns without secret residue. -/
 theorem p521T_scrubbed (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.PrimeOrder Spec.P521.curve)
     (hI : Weierstrass.X86_64.InvSounds) (vs : List Proof.Pbkdf2.Md.X86_64.MdHash)
-    (h : OK vs ∧ "VG_P521_HCOMB6" ∉ Proof.HmacTable.X86_64.names vs)
+    (h : OK vs ∧ "VG_P521_HCOMB64" ∉ Proof.HmacTable.X86_64.names vs)
     (hu : ∀ w ∈ vs, Proof.HmacTable.X86_64.HmacUp w) :
     VerifiedScrubbed X86_64.target (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.sign (cfgT (p521 hL hO hI) Spec.Ecdsa.Rfc6979.Curves.p521.tries vs))
       (Shared.specKW (Spec.Ecdsa.Rfc6979.Curves.p521 Spec.EcKey.P521.wideScratchWords) Impl.Ecdsa.X86_64.p521s.combConsts vs (p521 hL hO hI).coreN

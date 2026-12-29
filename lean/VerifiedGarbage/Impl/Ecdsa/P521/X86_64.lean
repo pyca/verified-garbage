@@ -2,7 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.Ecdsa.X86_64
 public import VerifiedGarbage.Impl.P521.CombTable75
-public import VerifiedGarbage.Impl.P521.HComb6Table
+public import VerifiedGarbage.Impl.P521.HComb64Table
 public import VerifiedGarbage.Impl.P521.X86_64.Shared
 
 /-! # ECDSA over P-521 on x86-64: nine-word field elements and scalars -/
@@ -29,10 +29,14 @@ def p521 : Cfg where
   invShared := true
   checkPoint := some Impl.Weierstrass.CheckPoint.p521
 
-/-- Hamburg's signed comb of `44` combs of `6` teeth in `2` rounds over the
-`528` bits of `k + c₀`: none of its additions fails for any `k < n`
-(`Proof/P521/HComb6Safe.lean`), so it sets no result after them. -/
-def p521h : HCombData := ⟨⟨6, Impl.P521.hcomb6, (0, 0), "VG_P521_HCOMB6", true, false⟩, 2, [], false, false⟩
+/-- Hamburg's signed comb of `22` combs of `6` teeth in `4` rounds over the
+`528` bits of `k + c₀`: its last addition fails for `k = 986863` and
+`n - 986863` only (`Proof/P521/HComb64Safe.lean`), whose `[k]G` are
+`[986863]G` and its negation. -/
+def p521h : HCombData :=
+  ⟨⟨6, Impl.P521.hcomb64, (0, 0), "VG_P521_HCOMB64", true, false⟩, 4,
+    [(986863, Impl.P521.hcomb64Gk.1, Impl.P521.hcomb64Gk.2),
+      (Spec.P521.curve.n - 986863, Impl.P521.hcomb64Gk.1, Spec.P521.curve.p - Impl.P521.hcomb64Gk.2)], false, false⟩
 
 /-- `p521` with `vg_p521_mul_base` by the signed comb of `p521h` (`Cfg.hcomb`,
 its tables the `gtab`): the signature's, the public key's and the

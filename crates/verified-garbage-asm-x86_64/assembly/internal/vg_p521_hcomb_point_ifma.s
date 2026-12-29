@@ -13,29 +13,29 @@ vg_p521_hcomb_point_ifma:
 	and rcx, 44
 	add rax, rcx
 	mov rcx, rax
+	and rcx, 1
 	shl rcx, 1
-	add rcx, rax
-	shl rcx, 2
 	add rcx, rdx
-	mov rdx, rcx
-	shr rdx, 3
+	shr rax, 1
+	mov rdx, rax
+	add rdx, rax
+	add rdx, rax
 	add rdx, rdi
 	mov rax, QWORD PTR [rdx+3024]
-	and rcx, 7
 	shr rax, cl
-	and rax, 1365
+	and rax, 1118481
 	mov rdx, rax
-	shr rdx, 1
+	shr rdx, 3
 	or rax, rdx
-	and rax, 819
+	and rax, 197379
 	mov rdx, rax
-	shr rdx, 2
+	shr rdx, 6
 	or rax, rdx
-	and rax, 3855
+	and rax, 196623
 	mov rdx, rax
-	shr rdx, 4
+	shr rdx, 12
 	or rax, rdx
-	and rax, 255
+	and rax, 63
 	mov rdx, rax
 	shr rdx, 5
 	sub rdx, 1
@@ -52,9 +52,10 @@ vg_p521_hcomb_point_ifma:
 	sbb rcx, rcx
 	and rcx, 44
 	add rax, rcx
-	mov ecx, 4608
+	and rax, 62
+	mov ecx, 2304
 	mul rcx
-	lea rdx, {VG_P521_HCOMB6}
+	lea rdx, {VG_P521_HCOMB64}
 	add rdx, rax
 	mov rax, r8
 	shl rax, 63

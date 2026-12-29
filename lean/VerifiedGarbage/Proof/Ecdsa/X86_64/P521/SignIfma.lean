@@ -15,7 +15,7 @@ import VerifiedGarbage.Proof.Weierstrass.TCombWords
 import VerifiedGarbage.Proof.Ecdsa.X86_64.CombLays
 import VerifiedGarbage.Proof.Ecdsa.X86_64.MulFn
 import VerifiedGarbage.Proof.Weierstrass.X86_64.SpillUnch
-import VerifiedGarbage.Proof.P521.HComb6
+import VerifiedGarbage.Proof.P521.HComb64
 import VerifiedGarbage.Proof.P521.Point
 import VerifiedGarbage.Proof.P521.Order
 public import VerifiedGarbage.Proof.Ecdsa.X86_64.Layout
@@ -73,7 +73,7 @@ def signX86_64L : Contract X86_64.isa where
     let k : Region := ⟨s.gpr .rcx, 66⟩
     let scratch : Region := ⟨s.gpr .r8, 24576⟩
     let ret : Region := ⟨s.gpr .rsp, 8⟩
-    s.rd = [d, digest, k, ⟨s.syms "VG_P521_HCOMB6", 202752⟩] ∧ s.wr = [out, scratch] ∧
+    s.rd = [d, digest, k, ⟨s.syms "VG_P521_HCOMB64", 101376⟩] ∧ s.wr = [out, scratch] ∧
       out.Disjoint scratch ∧ out.Disjoint d ∧ out.Disjoint digest ∧ out.Disjoint k ∧
       d.Disjoint scratch ∧ digest.Disjoint scratch ∧ k.Disjoint scratch ∧
       ret.Disjoint out ∧ ret.Disjoint scratch ∧
@@ -102,12 +102,12 @@ theorem fixed_mbW24 : FixedOk p521xs mbW24 := by unfold FixedOk; decide
 
 /-- The table is apart from the working space at each length the arguments give. -/
 theorem far24 {s₀ : State} (hp : Pre p521xs s₀ 24576) :
-    VG.Proof.Fe48.X86_64.P521.HComb.Far24 (s₀.gpr .r8) (s₀.syms "VG_P521_HCOMB6") 202752 := fun i hi => by
+    VG.Proof.Fe48.X86_64.P521.HComb.Far24 (s₀.gpr .r8) (s₀.syms "VG_P521_HCOMB64") 101376 := fun i hi => by
   obtain ⟨-, fit⟩ := hp.tbls
   rw [p521xs_combConsts, p521s_constRegions] at fit
   obtain ⟨hf, hd⟩ := fit _ (List.mem_singleton_self _)
   have := hd ⟨s₀.gpr .r8, 24576⟩ (by rw [hp.wr]; simp) _
-    (Offset.contains_base (d := i) (n := 1) (k := 202752) (s₀.syms "VG_P521_HCOMB6") (by omega_using [hi]) (by dsimp only at hf; omega_using [hf, hi]))
+    (Offset.contains_base (d := i) (n := 1) (k := 101376) (s₀.syms "VG_P521_HCOMB64") (by omega_using [hi]) (by dsimp only at hf; omega_using [hf, hi]))
   simp only [Region.Contains] at this
   unfold ofs
   omega_using [this]
@@ -164,7 +164,7 @@ theorem sign_x86_ifma (hL : Law Spec.P521.curve)
       · exact hrs) (by decide)
 
 theorem sign_ct_ifma : ConstantTime isa signX86_64L.pre signX86_64L.pub signP521Ifma := by
-  refine VG.Taint.constantTime (A := taintSym ["VG_P521_HCOMB6"])
+  refine VG.Taint.constantTime (A := taintSym ["VG_P521_HCOMB64"])
     (Taint.ofRegs [.rdi, .rsi, .rdx, .rcx, .r8, .rsp]) ?_ (by taint_decide)
   exact fun _ _ _ _ ⟨h0, h1, h2, h3, h4, h5, hsy⟩ => ⟨Taint.agree_ofRegs fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr

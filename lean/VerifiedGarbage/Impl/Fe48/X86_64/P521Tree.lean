@@ -5,7 +5,7 @@ public import VerifiedGarbage.Impl.Fe48.X86_64.P384Tree
 /-!
 # Statements on four lanes for P-521's comb of Hamburg's signed tables
 
-The parts that `P521Tree8.lean` builds `[k]G` from (`VG_P521_HCOMB6`: 44 combs of 6 teeth, two rounds): a level of
+The parts that `P521Tree8.lean` builds `[k]G` from (`VG_P521_HCOMB64`: 22 combs of 6 teeth, four rounds): a level of
 trees by chords over common denominators (`levelR`, over `P384Tree.levelF`), a round's last point carried past a level
 where it has no pair (`carry`), a point brought to another scale (`lift`), lanes gathered (`gather`) and joined
 (`joinAll`, `joinPair`, `pairOne`), and a doubling (`dbl`).
@@ -21,7 +21,7 @@ namespace VG.Impl.Fe48.X86_64.P521Tree
 open VG.Impl.Fe48.X86_64.Lanes (VE)
 open VG.Impl.Fe48.X86_64.P384Tree
 
-/-- Leaf `i < 22` of every lane: `x` in variable `2 i`, `y` in `2 i + 1`; leaves `11 r + t` are round `r`'s, comb
+/-- Leaf `i < 22` of every lane: `x` in variable `2 i`, `y` in `2 i + 1`; leaves `11 r + t` are half `r`'s, digit
 `l + 4 t` in lane `l`. -/
 def leaf (i : Nat) : Pt := ⟨2 * i, 2 * i + 1⟩
 

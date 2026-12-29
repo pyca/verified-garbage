@@ -55,7 +55,7 @@ meta import VerifiedGarbage.Proof.Ecdsa.Verify.X86_64.JointMain
 
 `jointVerifyP521Ifma` computes `[v]Q` with ECDH's six-base comb (`vg_p521_comb6_ifma`) and `[u]G` with
 `vg_p521_mul_base_ifma`, so it reads both
-tables of constants (`VG_P521_HCOMB6`, `VG_P521_ECDH_IFMA`): its contract has both (`specC`), and the pointers and the
+tables of constants (`VG_P521_HCOMB64`, `VG_P521_ECDH_IFMA`): its contract has both (`specC`), and the pointers and the
 tables' addresses are public in it, as are the key, the digest and the signature.
 As for the other P-521 verifiers, the proofs run from the contract's state widened by the first 8 KiB of its
 working space (`widen`, `verifyX86_64C`). The points' code meets `JointPointsPost` (`pointsC_ok`), and its timing
@@ -81,7 +81,7 @@ open VG.Impl.Fe48.X86_64.P521C6 (constsName constsWords)
 /-! ## The contract -/
 
 theorem p521vxc_combConsts :
-    p521vxc.combConsts = [("VG_P521_HCOMB6", p521sW), (constsName, constsWords)] :=
+    p521vxc.combConsts = [("VG_P521_HCOMB64", p521sW), (constsName, constsWords)] :=
   rfl
 
 /-- `vg_ecdsa_p521_verify_ifma`'s contract with `st` bytes of stack. -/
@@ -91,9 +91,9 @@ abbrev specC (st : Nat) : Contract isa :=
 
 /-- Both tables at their statics, held, not wrapping around, and apart from the regions `wr`. -/
 def TblHeldC (s : State) (wr : List Region) : Prop :=
-  (∀ i < p521sW.length, s.mem.readW (s.syms "VG_P521_HCOMB6" + BitVec.ofNat 64 (8 * i)) 64 = p521sW.getD i 0) ∧
-  (s.syms "VG_P521_HCOMB6").toNat + 8 * p521sW.length ≤ 2 ^ 64 ∧
-  (∀ r ∈ wr, Region.Disjoint ⟨s.syms "VG_P521_HCOMB6", 8 * p521sW.length⟩ r) ∧
+  (∀ i < p521sW.length, s.mem.readW (s.syms "VG_P521_HCOMB64" + BitVec.ofNat 64 (8 * i)) 64 = p521sW.getD i 0) ∧
+  (s.syms "VG_P521_HCOMB64").toNat + 8 * p521sW.length ≤ 2 ^ 64 ∧
+  (∀ r ∈ wr, Region.Disjoint ⟨s.syms "VG_P521_HCOMB64", 8 * p521sW.length⟩ r) ∧
   (∀ i < constsWords.length, s.mem.readW (s.syms constsName + BitVec.ofNat 64 (8 * i)) 64 = constsWords.getD i 0) ∧
   (s.syms constsName).toNat + 8 * constsWords.length ≤ 2 ^ 64 ∧
   ∀ r ∈ wr, Region.Disjoint ⟨s.syms constsName, 8 * constsWords.length⟩ r
@@ -107,7 +107,7 @@ def verifyX86_64C : Contract X86_64.isa where
     let sig : Region := ⟨s.gpr .rdx, 132⟩
     let scratch : Region := ⟨s.gpr .rcx, 24576⟩
     let ret : Region := ⟨s.gpr .rsp, 8⟩
-    s.rd = [pk, digest, sig, ⟨s.syms "VG_P521_HCOMB6", 8 * p521sW.length⟩,
+    s.rd = [pk, digest, sig, ⟨s.syms "VG_P521_HCOMB64", 8 * p521sW.length⟩,
       ⟨s.syms constsName, 8 * constsWords.length⟩] ∧
       s.wr = [⟨s.gpr .rcx, 8192⟩, scratch] ∧
       pk.Disjoint scratch ∧ digest.Disjoint scratch ∧ sig.Disjoint scratch ∧ ret.Disjoint scratch ∧
@@ -139,7 +139,7 @@ def satStateC : State where
   sf := none
   of := none
   mem := satMemC
-  rd := [⟨0x1000, 133⟩, ⟨0x2000, 66⟩, ⟨0x3000, 132⟩, ⟨0x100000, 202752⟩, ⟨0x200000, 3200⟩]
+  rd := [⟨0x1000, 133⟩, ⟨0x2000, 66⟩, ⟨0x3000, 132⟩, ⟨0x100000, 101376⟩, ⟨0x200000, 3200⟩]
   wr := [⟨0x8000, 24576⟩]
   syms n := if n = "VG_P521_ECDH_IFMA" then 0x200000 else 0x100000
 
@@ -370,12 +370,12 @@ theorem xs_combWords : p521xs.combWords p521h.d = p521sW := by
 theorem tbl_of {s₀ s : State} {g : Reg → BitVec 64} (hp : VPre p521vxc s₀) (hW : (⟨s₀.gpr .rcx, 24576⟩ : Region) ∈ s₀.wr)
     (h : Mid p521vxc s₀ (s₀.gpr .rcx) g s) :
     ∀ w : State, w.rd = s.rd → w.syms = s.syms → Unch (s₀.gpr .rcx) [(0, 24576)] s.mem w.mem →
-      TblMem w (w.syms "VG_P521_HCOMB6") (p521xs.combWords p521h.d) ∧
+      TblMem w (w.syms "VG_P521_HCOMB64") (p521xs.combWords p521h.d) ∧
         (∀ i < (p521xs.combWords p521h.d).length, ∀ b < 8,
-        wide ≤ ofs (s₀.gpr .rcx) (w.syms "VG_P521_HCOMB6" + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)) ∧
-        Far24 (s₀.gpr .rcx) (w.syms "VG_P521_HCOMB6") 202752 := by
+        wide ≤ ofs (s₀.gpr .rcx) (w.syms "VG_P521_HCOMB64" + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)) ∧
+        Far24 (s₀.gpr .rcx) (w.syms "VG_P521_HCOMB64") 101376 := by
   intro w hrd hsy hu
-  have hm : ("VG_P521_HCOMB6", p521xs.combWords p521h.d) ∈ p521vxc.combConsts := by
+  have hm : ("VG_P521_HCOMB64", p521xs.combWords p521h.d) ∈ p521vxc.combConsts := by
     rw [xs_combWords, p521vxc_combConsts]; exact .head _
   obtain ⟨tm, ho, -⟩ := tbl_of_held_memN (N := 24576) hm hp.tbls hW
     (fun r hr => by rw [hrd, h.rd, hp.rd]; exact List.mem_append_right _ hr)
@@ -432,7 +432,7 @@ def pointsCErased : Prog isa := Code.erase pointsC
 materialize_shared pointsCErased
 
 /-- The tables whose addresses the points' timing may depend on. -/
-abbrev combSyms : List String := [constsName, "VG_P521_HCOMB6"]
+abbrev combSyms : List String := [constsName, "VG_P521_HCOMB64"]
 
 theorem pointsC_ct : ConstantTime isa (fun _ => True) (Taint.AgreeS combSyms (Taint.ofRegs [.rdi])) pointsC :=
   VG.Taint.constantTime_mapBlocks (c' := pointsCErased) (taintSym_eraseInv combSyms)
@@ -456,7 +456,7 @@ theorem peer_rep {s₀ s : State} {g : Reg → BitVec 64} (h : Mid p521vxc s₀ 
 /-- What the verification's timing may depend on: the pointers and both tables' addresses. -/
 def PubC (a b : State) : Prop :=
   X86_64.Taint.Agree (Taint.ofRegs [.rdi, .rsi, .rdx, .rcx]) a b ∧
-    a.syms "VG_P521_HCOMB6" = b.syms "VG_P521_HCOMB6" ∧ a.syms constsName = b.syms constsName
+    a.syms "VG_P521_HCOMB64" = b.syms "VG_P521_HCOMB64" ∧ a.syms constsName = b.syms constsName
 
 include hL hI hII hO hK in
 /-- Where the points' code leaves `rdi`: at the scratch. -/

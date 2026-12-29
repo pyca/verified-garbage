@@ -3,7 +3,7 @@ module
 public import VerifiedGarbage.Proof.Fe48.X86_64.P521Comb
 public import VerifiedGarbage.Impl.Fe48.X86_64.P521HComb
 public import VerifiedGarbage.Proof.Weierstrass.HambTwo
-public import VerifiedGarbage.Proof.P521.HComb6Safe
+public import VerifiedGarbage.Proof.P521.HComb64Two
 import VerifiedGarbage.Proof.Framework.KernelRfl
 import VerifiedGarbage.Proof.Mont.WordsCanonical
 import VerifiedGarbage.Proof.Framework.X86_64.Exec
@@ -27,10 +27,10 @@ import VerifiedGarbage.Proof.Framework.X86_64.Syms
 /-!
 # P-521 on x86-64 with AVX512_IFMA: the signed comb's look-up and arithmetic
 
-The digits and the look-up of `Impl/Fe48/X86_64/P521HComb.lean`: `44` combs of `6` teeth in `2` rounds. Digit `j`
-reads comb `j mod 44` of round `j / 44` from the words of `B` (`digit_ok`). The rounds' sums and the last addition
-(`sum_ok`), for the comb of two accumulators with AVX2: no addition fails for any `k < n`
-(`Proof/P521/HComb6Safe.lean`).
+The digits and the look-up of `Impl/Fe48/X86_64/P521HComb.lean`: `22` combs of `6` teeth in `4` rounds. Digit `j`
+reads comb `dC j = (j mod 44) / 2` of round `dR j = j / 44 + 2 (j mod 2)` from the words of `B` (`digit_ok`). The sums'
+additions and the last (`sum_ok`), for the comb of two accumulators with AVX2: no addition fails for any `k < n`
+(`Proof/P521/HComb64Two.lean`).
 -/
 
 @[expose] public section
@@ -54,14 +54,25 @@ attribute [local irreducible] VG.Spec.P521.p
 
 /-! ## The digits -/
 
-/-- The window of digit `j`: the bit `12 (j mod 44) + j / 44`. -/
-def dOff (j : Nat) : Nat := 12 * (j % 44) + j / 44
+/-- Digit `j`'s comb. -/
+def dC (j : Nat) : Nat := j % 44 / 2
+
+/-- Digit `j`'s round. -/
+def dR (j : Nat) : Nat := j / 44 + 2 * (j % 44 % 2)
+
+theorem dC_lt (j : Nat) : dC j < 22 := by unfold dC; omega
+theorem dR_lt {j : Nat} (hj : j < 88) : dR j < 4 := by unfold dR; omega
+
+/-- Digit `44 h + 2 c + e`. -/
+theorem dC_eq {h c e : Nat} (hc : c < 22) (he : e < 2) : dC (44 * h + 2 * c + e) = c := by unfold dC; omega
+theorem dR_eq {h c e : Nat} (hc : c < 22) (he : e < 2) : dR (44 * h + 2 * c + e) = h + 2 * e := by unfold dR; omega
 
 theorem d1_ok {s : State} {j : Nat} (hj : j < 88) (hb : s.gpr .rbx = BitVec.ofNat 64 j) :
     WP isa (.block [.mov .rax (.reg .rbx), .alu .sub .rax (.imm 44), .alu .sbb .rcx (.reg .rcx), .mov .rdx (.reg .rcx),
       .alu .add .rdx (.imm 1), .alu .and .rcx (.imm 44), .alu .add .rax (.reg .rcx),
-      .mov .rcx (.reg .rax), .shift .shl .rcx 1, .alu .add .rcx (.reg .rax), .shift .shl .rcx 2, .alu .add .rcx (.reg .rdx)]) s fun t =>
-      (t.gpr .rcx = BitVec.ofNat 64 (dOff j) ∧ t.mem = s.mem) ∧ KeepRegs [.rax, .rcx, .rdx] s t := by
+      .mov .rcx (.reg .rax), .alu .and .rcx (.imm 1), .shift .shl .rcx 1, .alu .add .rcx (.reg .rdx),
+      .shift .shr .rax 1, .mov .rdx (.reg .rax), .alu .add .rdx (.reg .rax), .alu .add .rdx (.reg .rax)]) s fun t =>
+      (t.gpr .rcx = BitVec.ofNat 64 (dR j) ∧ t.gpr .rdx = BitVec.ofNat 64 (3 * dC j) ∧ t.mem = s.mem) ∧ KeepRegs [.rax, .rcx, .rdx] s t := by
   refine wpk _ ?_ rfl
   xrun [hb]
   clear hb
@@ -70,94 +81,105 @@ theorem d1_ok {s : State} {j : Nat} (hj : j < 88) (hb : s.gpr .rbx = BitVec.ofNa
   decide +kernel
 
 theorem win_eq (B b r : Nat) (hr : r < 8) :
-    B / 2 ^ (8 * b) % 2 ^ 64 / 2 ^ r &&& 0x555 = B / 2 ^ (8 * b + r) % 4096 &&& 0x555 := by
-  rw [show (4096 : Nat) = 2 ^ 12 from rfl]
+    B / 2 ^ (8 * b) % 2 ^ 64 / 2 ^ r &&& 0x111111 = B / 2 ^ (8 * b + r) % 2 ^ 24 &&& 0x111111 := by
   apply Nat.eq_of_testBit_eq; intro i
   simp only [Nat.testBit_and, Nat.testBit_div_two_pow, Nat.testBit_mod_two_pow]
-  by_cases hi : i < 12
+  by_cases hi : i < 24
   · have h1 : i + r < 64 := by omega
     simp only [h1, hi, decide_true, Bool.true_and, show i + r + 8 * b = i + (8 * b + r) by omega]
-  · have : (0x555 : Nat).testBit i = false :=
-      Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le (show 0x555 < 2 ^ 12 by decide) (Nat.pow_le_pow_right (by decide) (by omega)))
+  · have : (0x111111 : Nat).testBit i = false :=
+      Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le (show 0x111111 < 2 ^ 24 by decide) (Nat.pow_le_pow_right (by decide) (by omega)))
     simp [this]
 
-theorem d2_ok {s : State} {base : Addr} (hs : Scr s base 8192) {B j : Nat} (hj : j < 88) (hc : s.gpr .rcx = BitVec.ofNat 64 (dOff j))
-    (hB : wordsVal s.mem base KD 10 = B) :
-    WP isa (.block [.mov .rdx (.reg .rcx), .shift .shr .rdx 3, .alu .add .rdx (.reg .rdi), .mov .rax (.mem (at_ .rdx KD)),
-      .alu .and .rcx (.imm 7), .shiftCl .shr .rax, .alu .and .rax (.imm 0x555)]) s fun t =>
-      (t.gpr .rax = BitVec.ofNat 64 (B / 2 ^ dOff j % 4096 &&& 0x555) ∧ t.mem = s.mem) ∧ KeepRegs [.rax, .rcx, .rdx] s t := by
-  have ho : dOff j ≤ 12 * 43 + 1 := by unfold dOff; omega
-  have r := in_rd hs (d := KD + dOff j / 8) (n := 8) (by unfold KD; omega) (by decide)
-  have u := uword (m := s.mem) (base := base) (d := KD) (b := dOff j / 8) (n := 10) (by omega)
+theorem d2_ok {s : State} {base : Addr} (hs : Scr s base 8192) {B j : Nat} (hj : j < 88) (hc : s.gpr .rcx = BitVec.ofNat 64 (dR j))
+    (hd : s.gpr .rdx = BitVec.ofNat 64 (3 * dC j)) (hB : wordsVal s.mem base KD 10 = B) :
+    WP isa (.block [.alu .add .rdx (.reg .rdi), .mov .rax (.mem (at_ .rdx KD)), .shiftCl .shr .rax, .alu .and .rax (.imm 0x111111)]) s fun t =>
+      (t.gpr .rax = BitVec.ofNat 64 (B / 2 ^ (24 * dC j + dR j) % 2 ^ 24 &&& 0x111111) ∧ t.mem = s.mem) ∧ KeepRegs [.rax, .rdx] s t := by
+  have h1 := dC_lt j
+  have h2 := dR_lt hj
+  generalize dC j = c at *
+  generalize dR j = i at *
+  have r := in_rd hs (d := KD + 3 * c) (n := 8) (by unfold KD; omega) (by decide)
+  have u := uword (m := s.mem) (base := base) (d := KD) (b := 3 * c) (n := 10) (by omega)
   rw [hB] at u
-  have e3 : ∀ j < 88, (BitVec.ofNat 64 (dOff j)) >>> 3 = BitVec.ofNat 64 (dOff j / 8) ∧ BitVec.ofNat 64 (dOff j) &&& 7 = BitVec.ofNat 64 (dOff j % 8) := by
-    decide +kernel
-  obtain ⟨e3', e2'⟩ := e3 j hj
   have e3 : ∀ (a : BitVec 64), a + base + BitVec.ofNat 64 KD = base + (a + BitVec.ofNat 64 KD) := fun a => by rw [BitVec.add_comm a, BitVec.add_assoc]
-  have e4 : BitVec.ofNat 64 (dOff j / 8) + BitVec.ofNat 64 KD = BitVec.ofNat 64 (KD + dOff j / 8) := by rw [← BitVec.ofNat_add, Nat.add_comm]
-  have hv : word s.mem base (KD + dOff j / 8) >>> (dOff j % 8) &&& 0x555 = BitVec.ofNat 64 (B / 2 ^ dOff j % 4096 &&& 0x555) := by
+  have e4 : BitVec.ofNat 64 (3 * c) + BitVec.ofNat 64 KD = BitVec.ofNat 64 (KD + 3 * c) := by rw [← BitVec.ofNat_add, Nat.add_comm]
+  have hv : word s.mem base (KD + 3 * c) >>> i &&& 0x111111 = BitVec.ofNat 64 (B / 2 ^ (24 * c + i) % 2 ^ 24 &&& 0x111111) := by
     apply BitVec.eq_of_toNat_eq
-    rw [BitVec.toNat_and, BitVec.toNat_ushiftRight, u, Nat.shiftRight_eq_div_pow, show (0x555 : BitVec 64).toNat = 0x555 from rfl,
-      BitVec.toNat_ofNat, win_eq B _ _ (Nat.mod_lt _ (by decide)), show 8 * (dOff j / 8) + dOff j % 8 = dOff j by omega,
+    rw [BitVec.toNat_and, BitVec.toNat_ushiftRight, u, Nat.shiftRight_eq_div_pow, show (0x111111 : BitVec 64).toNat = 0x111111 from rfl,
+      BitVec.toNat_ofNat, win_eq B _ _ (by omega), show 8 * (3 * c) + i = 24 * c + i by omega,
       Nat.mod_eq_of_lt (Nat.lt_of_le_of_lt Nat.and_le_right (by decide))]
   refine wpk _ ?_ rfl
-  have e6 : BitVec.signExtend 64 (7 : BitVec 32) = 7 := by decide
-  have e7 : BitVec.signExtend 64 (0x555 : BitVec 32) = 0x555 := by decide
-  xrun [ea_at, hs.rdi, hc, e3, e4, r, execShiftCl, e6, e7, e2', e3']
-  rw [← hv, BitVec.toNat_ofNat, Nat.mod_mod_of_dvd _ (by decide), Nat.mod_eq_of_lt (a := dOff j % 8) (by omega)]
+  have e7 : BitVec.signExtend 64 (0x111111 : BitVec 32) = 0x111111 := by decide
+  xrun [ea_at, hs.rdi, hc, hd, e3, e4, r, execShiftCl, e7]
+  rw [← hv, BitVec.toNat_ofNat, Nat.mod_mod_of_dvd _ (by decide), Nat.mod_eq_of_lt (a := i) (by omega)]
   rfl
 
-/-- A digit reads every second bit. -/
-theorem idx_mask (w : Nat) : hIdx w 6 2 0 0 = hIdx (w &&& 0x555) 6 2 0 0 ∧ hTop w 6 2 0 0 = hTop (w &&& 0x555) 6 2 0 0 := by
-  have hb : ∀ j < 6, w.testBit (j * 2) = (w &&& 0x555).testBit (j * 2) := fun j hj => by
-    rw [Nat.testBit_and, (by decide : ∀ j < 6, Nat.testBit 0x555 (j * 2) = true) j hj, Bool.and_true]
-  have hT : hTop w 6 2 0 0 = hTop (w &&& 0x555) 6 2 0 0 := hb 5 (by decide)
-  have hL : hLow w 6 2 0 0 = hLow (w &&& 0x555) 6 2 0 0 := by
+/-- A digit reads every fourth bit. -/
+theorem idx_mask (w : Nat) : hIdx w 6 4 0 0 = hIdx (w &&& 0x111111) 6 4 0 0 ∧ hTop w 6 4 0 0 = hTop (w &&& 0x111111) 6 4 0 0 := by
+  have hb : ∀ j < 6, w.testBit (j * 4) = (w &&& 0x111111).testBit (j * 4) := fun j hj => by
+    rw [Nat.testBit_and, (by decide : ∀ j < 6, Nat.testBit 0x111111 (j * 4) = true) j hj, Bool.and_true]
+  have hT : hTop w 6 4 0 0 = hTop (w &&& 0x111111) 6 4 0 0 := hb 5 (by decide)
+  have hL : hLow w 6 4 0 0 = hLow (w &&& 0x111111) 6 4 0 0 := by
     unfold hLow
     exact hornerS_congr fun j hj => by
       unfold hBitN
-      rw [show 0 * 6 * 2 + 0 + j * 2 = j * 2 by omega, hb j (by omega)]
+      rw [show 0 * 6 * 4 + 0 + j * 4 = j * 4 by omega, hb j (by omega)]
   exact ⟨by unfold hIdx; rw [hT, hL], hT⟩
 
-theorem d3_ok {s : State} {w : Nat} (ha : s.gpr .rax = BitVec.ofNat 64 (w &&& 0x555)) :
-    WP isa (.block [.mov .rdx (.reg .rax), .shift .shr .rdx 1, .alu .or .rax (.reg .rdx), .alu .and .rax (.imm 0x333),
-      .mov .rdx (.reg .rax), .shift .shr .rdx 2, .alu .or .rax (.reg .rdx), .alu .and .rax (.imm 0xF0F),
-      .mov .rdx (.reg .rax), .shift .shr .rdx 4, .alu .or .rax (.reg .rdx), .alu .and .rax (.imm 0xFF),
+theorem d3_ok {s : State} {w : Nat} (ha : s.gpr .rax = BitVec.ofNat 64 (w &&& 0x111111)) :
+    WP isa (.block [.mov .rdx (.reg .rax), .shift .shr .rdx 3, .alu .or .rax (.reg .rdx), .alu .and .rax (.imm 0x30303),
+      .mov .rdx (.reg .rax), .shift .shr .rdx 6, .alu .or .rax (.reg .rdx), .alu .and .rax (.imm 0x3000F),
+      .mov .rdx (.reg .rax), .shift .shr .rdx 12, .alu .or .rax (.reg .rdx), .alu .and .rax (.imm 0x3F),
       .mov .rdx (.reg .rax), .shift .shr .rdx 5, .alu .sub .rdx (.imm 1), .mov .r9 (.reg .rdx),
       .alu .and .rdx (.imm 31), .alu .and .rax (.imm 31), .alu .xor .rax (.reg .rdx), .alu .add .rax (.imm 1)]) s fun t =>
-      (t.gpr .rax = BitVec.ofNat 64 (hIdx w 6 2 0 0 + 1) ∧ t.gpr .r9 = sg (!hTop w 6 2 0 0) ∧ t.mem = s.mem) ∧ KeepRegs [.rax, .rdx, .r9] s t := by
+      (t.gpr .rax = BitVec.ofNat 64 (hIdx w 6 4 0 0 + 1) ∧ t.gpr .r9 = sg (!hTop w 6 4 0 0) ∧ t.mem = s.mem) ∧ KeepRegs [.rax, .rdx, .r9] s t := by
   refine wpk _ ?_ rfl
-  have e1 : BitVec.signExtend 64 (0x333 : BitVec 32) = 0x333 := by decide
-  have e2 : BitVec.signExtend 64 (0xF0F : BitVec 32) = 0xF0F := by decide
-  have e3 : BitVec.signExtend 64 (0xFF : BitVec 32) = 0xFF := by decide
+  have e1 : BitVec.signExtend 64 (0x30303 : BitVec 32) = 0x30303 := by decide
+  have e2 : BitVec.signExtend 64 (0x3000F : BitVec 32) = 0x3000F := by decide
+  have e3 : BitVec.signExtend 64 (0x3F : BitVec 32) = 0x3F := by decide
   have e4 : BitVec.signExtend 64 (31 : BitVec 32) = 31 := by decide
   have e5 : BitVec.signExtend 64 (1 : BitVec 32) = 1 := by decide
   xrun [ha, e1, e2, e3, e4, e5]
   clear ha e1 e2 e3 e4 e5
   obtain ⟨hI, hT⟩ := idx_mask w
   rw [hI, hT]
-  obtain hm : (w &&& 0x555) &&& 0x555 = w &&& 0x555 := by rw [Nat.and_assoc, Nat.and_self]
-  obtain hb : (w &&& 0x555) % 64 < 64 := Nat.mod_lt _ (by decide)
-  obtain ha : (w &&& 0x555) / 64 < 64 := Nat.div_lt_of_lt_mul (Nat.lt_of_le_of_lt Nat.and_le_right (by decide))
-  generalize w &&& 0x555 = m at *
-  rw [← Nat.div_add_mod m 64] at hm ⊢
-  generalize m % 64 = b at *
-  generalize m / 64 = a at *
-  clear hI hT w m
-  revert hm; revert hb; revert b; revert ha; revert a
+  have hx (a b : Nat) : (a &&& b) % 256 = a % 256 &&& b % 256 := Nat.and_mod_two_pow (n := 8)
+  have hy (a b : Nat) : (a &&& b) / 256 = a / 256 &&& b / 256 := Nat.and_div_two_pow (n := 8)
+  obtain hm : (w &&& 0x111111) &&& 0x111111 = w &&& 0x111111 := by rw [Nat.and_assoc, Nat.and_self]
+  obtain hc : (w &&& 0x111111) / 256 / 256 < 256 := by
+    have : w &&& 0x111111 ≤ 0x111111 := Nat.and_le_right
+    omega
+  generalize w &&& 0x111111 = m at *
+  have h0 : m % 256 &&& 0x11 = m % 256 := by have := congrArg (· % 256) hm; rwa [hx] at this
+  have h1 : m / 256 % 256 &&& 0x11 = m / 256 % 256 := by have := congrArg (· / 256 % 256) hm; rwa [hy, hx] at this
+  have h2 : m / 256 / 256 &&& 0x11 = m / 256 / 256 := by have := congrArg (· / 256 / 256) hm; rwa [hy, hy] at this
+  have b0 : m % 256 < 256 := Nat.mod_lt _ (by decide)
+  have b1 : m / 256 % 256 < 256 := Nat.mod_lt _ (by decide)
+  have e : m = 256 * (256 * (m / 256 / 256) + m / 256 % 256) + m % 256 := by omega
+  rw [e]
+  generalize m % 256 = a at *
+  generalize m / 256 % 256 = b at *
+  generalize m / 256 / 256 = c at *
+  have key : ∀ a < 256, a &&& 0x11 = a → a ∈ [0, 1, 16, 17] := by decide +kernel
+  have m0 := key _ b0 h0
+  have m1 := key _ b1 h1
+  have m2 := key _ hc h2
+  clear hI hT hx hy hm e key h0 h1 h2 b0 b1 hc w m
+  revert m2; revert c; revert m1; revert b; revert m0; revert a
   decide +kernel
 
-theorem bits_w (B o : Nat) {q : Nat} (hq : q < 12) : (B / 2 ^ o % 4096).testBit q = B.testBit (o + q) := by
-  rw [show (4096 : Nat) = 2 ^ 12 from rfl, Nat.testBit_mod_two_pow, Nat.testBit_div_two_pow, decide_eq_true hq, Bool.true_and, Nat.add_comm]
+theorem bits_w (B o : Nat) {q : Nat} (hq : q < 24) : (B / 2 ^ o % 2 ^ 24).testBit q = B.testBit (o + q) := by
+  rw [Nat.testBit_mod_two_pow, Nat.testBit_div_two_pow, decide_eq_true hq, Bool.true_and, Nat.add_comm]
 
-/-- Comb `c`'s digit of round `i` is that of the twelve bits from `12 c + i`. -/
-theorem idx_w (B c i : Nat) : hIdx B 6 2 c i = hIdx (B / 2 ^ (12 * c + i) % 4096) 6 2 0 0 ∧
-    hTop B 6 2 c i = hTop (B / 2 ^ (12 * c + i) % 4096) 6 2 0 0 := by
-  have hT : hTop B 6 2 c i = hTop (B / 2 ^ (12 * c + i) % 4096) 6 2 0 0 := by
+/-- Comb `c`'s digit of round `i` is that of the 24 bits from `24 c + i`. -/
+theorem idx_w (B c i : Nat) : hIdx B 6 4 c i = hIdx (B / 2 ^ (24 * c + i) % 2 ^ 24) 6 4 0 0 ∧
+    hTop B 6 4 c i = hTop (B / 2 ^ (24 * c + i) % 2 ^ 24) 6 4 0 0 := by
+  have hT : hTop B 6 4 c i = hTop (B / 2 ^ (24 * c + i) % 2 ^ 24) 6 4 0 0 := by
     unfold hTop
-    rw [show 0 * 6 * 2 + 0 + (6 - 1) * 2 = 10 from rfl, bits_w _ _ (by decide)]
+    rw [show 0 * 6 * 4 + 0 + (6 - 1) * 4 = 20 from rfl, bits_w _ _ (by decide)]
     congr 1; omega
-  have hL : hLow B 6 2 c i = hLow (B / 2 ^ (12 * c + i) % 4096) 6 2 0 0 := by
+  have hL : hLow B 6 4 c i = hLow (B / 2 ^ (24 * c + i) % 2 ^ 24) 6 4 0 0 := by
     unfold hLow
     exact hornerS_congr fun j hj => by
       unfold hBitN
@@ -169,28 +191,28 @@ theorem idx_w (B c i : Nat) : hIdx B 6 2 c i = hIdx (B / 2 ^ (12 * c + i) % 4096
 
 theorem digit_eq : HComb.digit = ([.mov .rax (.reg .rbx), .alu .sub .rax (.imm 44), .alu .sbb .rcx (.reg .rcx), .mov .rdx (.reg .rcx),
       .alu .add .rdx (.imm 1), .alu .and .rcx (.imm 44), .alu .add .rax (.reg .rcx),
-      .mov .rcx (.reg .rax), .shift .shl .rcx 1, .alu .add .rcx (.reg .rax), .shift .shl .rcx 2, .alu .add .rcx (.reg .rdx)] : List Instr) ++
-    (([.mov .rdx (.reg .rcx), .shift .shr .rdx 3, .alu .add .rdx (.reg .rdi), .mov .rax (.mem (at_ .rdx KD)),
-      .alu .and .rcx (.imm 7), .shiftCl .shr .rax, .alu .and .rax (.imm 0x555)] : List Instr) ++
-    ([.mov .rdx (.reg .rax), .shift .shr .rdx 1, .alu .or .rax (.reg .rdx), .alu .and .rax (.imm 0x333),
-      .mov .rdx (.reg .rax), .shift .shr .rdx 2, .alu .or .rax (.reg .rdx), .alu .and .rax (.imm 0xF0F),
-      .mov .rdx (.reg .rax), .shift .shr .rdx 4, .alu .or .rax (.reg .rdx), .alu .and .rax (.imm 0xFF),
+      .mov .rcx (.reg .rax), .alu .and .rcx (.imm 1), .shift .shl .rcx 1, .alu .add .rcx (.reg .rdx),
+      .shift .shr .rax 1, .mov .rdx (.reg .rax), .alu .add .rdx (.reg .rax), .alu .add .rdx (.reg .rax)] : List Instr) ++
+    (([.alu .add .rdx (.reg .rdi), .mov .rax (.mem (at_ .rdx KD)), .shiftCl .shr .rax, .alu .and .rax (.imm 0x111111)] : List Instr) ++
+    ([.mov .rdx (.reg .rax), .shift .shr .rdx 3, .alu .or .rax (.reg .rdx), .alu .and .rax (.imm 0x30303),
+      .mov .rdx (.reg .rax), .shift .shr .rdx 6, .alu .or .rax (.reg .rdx), .alu .and .rax (.imm 0x3000F),
+      .mov .rdx (.reg .rax), .shift .shr .rdx 12, .alu .or .rax (.reg .rdx), .alu .and .rax (.imm 0x3F),
       .mov .rdx (.reg .rax), .shift .shr .rdx 5, .alu .sub .rdx (.imm 1), .mov .r9 (.reg .rdx),
       .alu .and .rdx (.imm 31), .alu .and .rax (.imm 31), .alu .xor .rax (.reg .rdx), .alu .add .rax (.imm 1)] : List Instr)) := rfl
 
 /-- Digit `j`: its entry plus one, and `r9` all ones where its top tooth is clear. -/
 theorem digit_ok {s : State} {base : Addr} (hs : Scr s base 8192) {B j : Nat} (hj : j < 88) (hb : s.gpr .rbx = BitVec.ofNat 64 j)
     (hB : wordsVal s.mem base KD 10 = B) :
-    WP isa (.block HComb.digit) s fun t => (t.gpr .rax = BitVec.ofNat 64 (hIdx B 6 2 (j % 44) (j / 44) + 1) ∧
-      t.gpr .r9 = sg (!hTop B 6 2 (j % 44) (j / 44)) ∧ t.mem = s.mem) ∧ KeepRegs [.rax, .rcx, .rdx, .r9] s t := by
+    WP isa (.block HComb.digit) s fun t => (t.gpr .rax = BitVec.ofNat 64 (hIdx B 6 4 (dC j) (dR j) + 1) ∧
+      t.gpr .r9 = sg (!hTop B 6 4 (dC j) (dR j)) ∧ t.mem = s.mem) ∧ KeepRegs [.rax, .rcx, .rdx, .r9] s t := by
   rw [digit_eq, WP.block_append_iff]
-  refine WP.mono (d1_ok hj hb) fun a ⟨⟨a1, am⟩, ka⟩ => ?_
+  refine WP.mono (d1_ok hj hb) fun a ⟨⟨a1, a2, am⟩, ka⟩ => ?_
   have ha := hs.of_keepRegs ka (by decide)
   rw [WP.block_append_iff]
-  refine WP.mono (d2_ok (B := B) ha hj a1 (by rw [am]; exact hB)) fun b ⟨⟨b1, bm⟩, kb⟩ => ?_
-  refine WP.mono (d3_ok (w := B / 2 ^ dOff j % 4096) b1) fun t ⟨⟨t1, t9, tm⟩, kt⟩ => ?_
-  obtain ⟨i1, i2⟩ := idx_w B (j % 44) (j / 44)
-  refine ⟨⟨by rw [t1, i1]; rfl, by rw [t9, i2]; rfl, tm.trans (bm.trans am)⟩, (ka.mono (by decide)).trans ((kb.mono (by decide)).trans (kt.mono (by decide)))⟩
+  refine WP.mono (d2_ok (B := B) ha hj a1 a2 (by rw [am]; exact hB)) fun b ⟨⟨b1, bm⟩, kb⟩ => ?_
+  refine WP.mono (d3_ok (w := B / 2 ^ (24 * dC j + dR j) % 2 ^ 24) b1) fun t ⟨⟨t1, t9, tm⟩, kt⟩ => ?_
+  obtain ⟨i1, i2⟩ := idx_w B (dC j) (dR j)
+  exact ⟨⟨by rw [t1, i1], by rw [t9, i2], tm.trans (bm.trans am)⟩, (ka.mono (by decide)).trans ((kb.mono (by decide)).trans (kt.mono (by decide)))⟩
 
 /-! ## The entries -/
 
@@ -266,14 +288,14 @@ theorem select_ok {s : State} (hs : Scr s base 8192) {T : Addr} {e : Nat} (he : 
 
 /-- The digit's comb's table. -/
 theorem table_ok {s : State} {j : Nat} (hj : j < 88) (hb : s.gpr .rbx = BitVec.ofNat 64 j) :
-    WP isa (.block HComb.table) s fun t => (t.gpr .rdx = s.syms "VG_P521_HCOMB6" + BitVec.ofNat 64 (4608 * (j % 44)) ∧ t.mem = s.mem) ∧
+    WP isa (.block HComb.table) s fun t => (t.gpr .rdx = s.syms "VG_P521_HCOMB64" + BitVec.ofNat 64 (4608 * dC j) ∧ t.mem = s.mem) ∧
       KeepRegs [.rax, .rcx, .rdx] s t := by
   refine wpk _ ?_ rfl
   unfold HComb.table
   xrun [hb]
-  have e : ∀ j < 88, (BitVec.ofNat 64 j - BitVec.signExtend 64 (44 : BitVec 32) + (0#64 - BitVec.setWidth 64 (BitVec.ofBool (decide ((BitVec.ofNat 64 j).toNat <
-      (BitVec.signExtend 64 (44 : BitVec 32)).toNat))) &&& BitVec.signExtend 64 (44 : BitVec 32))).toNat * (BitVec.setWidth 64 (4608 : BitVec 32)).toNat =
-      4608 * (j % 44) := by decide +kernel
+  have e : ∀ j < 88, ((BitVec.ofNat 64 j - BitVec.signExtend 64 (44 : BitVec 32) + (0#64 - BitVec.setWidth 64 (BitVec.ofBool (decide ((BitVec.ofNat 64 j).toNat <
+      (BitVec.signExtend 64 (44 : BitVec 32)).toNat))) &&& BitVec.signExtend 64 (44 : BitVec 32))) &&& BitVec.signExtend 64 (62 : BitVec 32)).toNat *
+      (BitVec.setWidth 64 (2304 : BitVec 32)).toNat = 4608 * dC j := by decide +kernel
   rw [e j hj]
   rfl
 end
@@ -283,14 +305,14 @@ variable {base T : Addr}
 
 /-- The tables: entry `e` of comb `c` is `xy c e`. -/
 structure HTab (base T : Addr) (xy : Nat → Nat → Fin p × Fin p) (s : State) : Prop where
-  sym : s.syms "VG_P521_HCOMB6" = T
-  rd : InRegions (s.rd ++ s.wr) T 202752
-  far : Far base T 202752
-  val : ∀ c < 44, ∀ e < 32, (wordsVal s.mem T (4608 * c + 144 * e) 9 < p ∧ wordsVal s.mem T (4608 * c + 144 * e + 72) 9 < p) ∧
+  sym : s.syms "VG_P521_HCOMB64" = T
+  rd : InRegions (s.rd ++ s.wr) T 101376
+  far : Far base T 101376
+  val : ∀ c < 22, ∀ e < 32, (wordsVal s.mem T (4608 * c + 144 * e) 9 < p ∧ wordsVal s.mem T (4608 * c + 144 * e + 72) 9 < p) ∧
     xy c e = (toM p (2 ^ (64 * 9)) (wordsVal s.mem T (4608 * c + 144 * e) 9), toM p (2 ^ (64 * 9)) (wordsVal s.mem T (4608 * c + 144 * e + 72) 9))
 
 theorem HTab.word {xy : Nat → Nat → Fin p × Fin p} {s : State} (h : HTab base T xy s) {m : Mem} {W : List (Nat × Nat)} (hU : Unch base W s.mem m) (hW : ∀ w ∈ W, w.1 + w.2 ≤ 8192)
-    {a n : Nat} (ha : a + 8 * n ≤ 202752) : wordsVal m T a n = wordsVal s.mem T a n :=
+    {a n : Nat} (ha : a + 8 * n ≤ 101376) : wordsVal m T a n = wordsVal s.mem T a n :=
   words_eq n a a fun _ _ => h.far.word hU hW (by omega)
 
 theorem HTab.next {xy : Nat → Nat → Fin p × Fin p} {s t : State} (h : HTab base T xy s) {rs : List Reg} (k : KeepRegs rs s t) {W : List (Nat × Nat)} (hU : Unch base W s.mem t.mem)
@@ -298,9 +320,9 @@ theorem HTab.next {xy : Nat → Nat → Fin p × Fin p} {s t : State} (h : HTab 
   ⟨by rw [hs]; exact h.sym, by rw [k.rd, k.wr]; exact h.rd, h.far, fun j hj e he => by
     rw [h.word hU hW (by omega), h.word hU hW (by omega)]; exact h.val j hj e he⟩
 
-/-- Digit `j`'s point: comb `j mod 44`'s entry of round `j / 44`, negated where its top tooth is clear. -/
+/-- Digit `j`'s point: comb `dC j`'s entry of round `dR j`, negated where its top tooth is clear. -/
 def hpt (xy : Nat → Nat → Fin p × Fin p) (B j : Nat) : Fin p × Fin p :=
-  ((xy (j % 44) (hIdx B 6 2 (j % 44) (j / 44))).1, sgn (!hTop B 6 2 (j % 44) (j / 44)) (xy (j % 44) (hIdx B 6 2 (j % 44) (j / 44))).2)
+  ((xy (dC j) (hIdx B 6 4 (dC j) (dR j))).1, sgn (!hTop B 6 4 (dC j) (dR j)) (xy (dC j) (hIdx B 6 4 (dC j) (dR j))).2)
 
 /-- What making an entry needs: the tables, and `B` at `KD`. -/
 structure HEnt (base T : Addr) (xy : Nat → Nat → Fin p × Fin p) (B : Nat) (s : State) : Prop where
@@ -385,55 +407,55 @@ end
 section
 variable {C : Spec.Weierstrass.Curve}
 
-/-- A step of the comb's sum, from facts about its digits. -/
-theorem hamb2_nextU (hC : Law C) (ha : AM3 C) (hO : PrimeOrder C) {P : Point C} (hP : onCurve C P = true) (hP0 : P ≠ .infinity)
-    {B t i j : Nat} (u0 : ¬ (C.n : Int) ∣ hLo B t i j) (u1 : ¬ (C.n : Int) ∣ (hLo B t i j - hDig B t 2 j i))
-    {A : J3 C.p} (hA : InvJ C A.X A.Y A.Z (zmul (hLo B t i j) P)) {x y : Fe C} (he : Rep C x y 1 (zmul (hDig B t 2 j i) P)) :
-    let A' := A.next (A.Z * A.Z * A.Z * y - A.Y) (A.Z * A.Z * x - A.X); InvJ C A'.X A'.Y A'.Z (zmul (hLo B t i (j + 1)) P) := by
+/-- A mixed addition of the point of `u + d`, where neither `u` nor `u - d` is a multiple of `n`. -/
+theorem maddU (hC : Law C) (ha : AM3 C) (hO : PrimeOrder C) {P : Point C} (hP : onCurve C P = true) (hP0 : P ≠ .infinity)
+    {u d : Int} (u0 : ¬ (C.n : Int) ∣ u) (u1 : ¬ (C.n : Int) ∣ (u - d))
+    {A : J3 C.p} (hA : InvJ C A.X A.Y A.Z (zmul u P)) {x y : Fe C} (he : Rep C x y 1 (zmul d P)) :
+    let A' := A.next (A.Z * A.Z * A.Z * y - A.Y) (A.Z * A.Z * x - A.X); InvJ C A'.X A'.Y A'.Z (zmul (u + d) P) := by
   intro A'
   have r := rep1 hC he
-  have ne : zmul (hLo B t i j) P ≠ .affine x y := fun e => by
+  have ne : zmul u P ≠ .affine x y := fun e => by
     rw [← r] at e
     exact u1 (Window5.zmul_dvd hC hO hP hP0 e)
   have on : onCurve C (Point.affine x y) = true := by rw [← r]; exact hC.onCurve_zmul hP _
   have := InvJ.madd hC ha (hC.onCurve_zmul hP _) on hA (hz_ne hC hO hP hP0 u0 hA) ne
   have e' := J3.next_eq A x y
-  rw [← e', ← r, hC.add_zmul hP, ← hLo_succ] at this
+  rw [← e', ← r, hC.add_zmul hP] at this
+  exact this
+
+/-- A doubling. -/
+theorem dblU (hC : Law C) (ha : AM3 C) {P : Point C} (hP : onCurve C P = true) {u : Int} {A : J3 C.p}
+    (hA : InvJ C A.X A.Y A.Z (zmul u P)) : InvJ C A.dbl.X A.dbl.Y A.dbl.Z (zmul (2 * u) P) := by
+  have := InvJ.dbl hC ha (hC.onCurve_zmul hP u) hA
+  rw [hC.add_zmul hP, ← Int.two_mul] at this
   exact this
 end
-
-theorem hpt_lo (xy : Nat → Nat → Fin p × Fin p) {B c : Nat} (hc : c < 44) :
-    hpt xy B c = ((xy c (hIdx B 6 2 c 0)).1, sgn (!hTop B 6 2 c 0) (xy c (hIdx B 6 2 c 0)).2) := by
-  unfold hpt; rw [Nat.mod_eq_of_lt hc, Nat.div_eq_of_lt hc]
-
-theorem hpt_hi (xy : Nat → Nat → Fin p × Fin p) {B c : Nat} (hc : c < 44) :
-    hpt xy B (c + 44) = ((xy c (hIdx B 6 2 c 1)).1, sgn (!hTop B 6 2 c 1) (xy c (hIdx B 6 2 c 1)).2) := by
-  unfold hpt; rw [show (c + 44) % 44 = c by omega, show (c + 44) / 44 = 1 by omega]
 
 section
 variable {P : Point Cv} {xy : Nat → Nat → Fin p × Fin p}
 
 /-- A digit's point, from its comb's entry. -/
-theorem dig_rep (hent : ∀ c < 44, ∀ e < 32, Rep Cv (xy c e).1 (xy c e).2 1 (zmul (hVal 6 2 c e) P)) {B c : Nat} (i : Nat) (hc : c < 44) :
-    Rep Cv (xy c (hIdx B 6 2 c i)).1 (sgn (!hTop B 6 2 c i) (xy c (hIdx B 6 2 c i)).2) 1 (zmul (hDig B 6 2 c i) P) := by
-  have r := hent c hc _ (hIdx_lt B 6 2 c i)
+theorem dig_rep (hent : ∀ c < 22, ∀ e < 32, Rep Cv (xy c e).1 (xy c e).2 1 (zmul (hVal 6 4 c e) P)) (B : Nat) {j : Nat} :
+    Rep Cv (hpt xy B j).1 (hpt xy B j).2 1 (zmul (hDig B 6 4 (dC j) (dR j)) P) := by
+  have r := hent (dC j) (dC_lt j) _ (hIdx_lt B 6 4 (dC j) (dR j))
+  unfold hpt
   rw [hDig_eq (by decide)]
-  cases hTop B 6 2 c i
+  cases hTop B 6 4 (dC j) (dR j)
   · simp only [sgn, Bool.not_false, Bool.false_eq_true, ↓reduceIte, Int.neg_one_mul]
     rw [zmul_neg]
     exact r.negY
   · simp only [sgn, Bool.not_true, Bool.false_eq_true, ↓reduceIte, Int.one_mul]
     exact r
 
-theorem f0_ok (hC : Law Cv) (hent : ∀ c < 44, ∀ e < 32, Rep Cv (xy c e).1 (xy c e).2 1 (zmul (hVal 6 2 c e) P)) (B : Nat) :
-    InvJ Cv (hpt xy B 0).1 (hpt xy B 0).2 1 (zmul (hLo B 6 0 (0 + 1)) P) := by
-  rw [hpt_lo xy (by decide)]
-  exact hamb2_first hC (dig_rep hent 0 (by decide))
-
-theorem f1_ok (hC : Law Cv) (hent : ∀ c < 44, ∀ e < 32, Rep Cv (xy c e).1 (xy c e).2 1 (zmul (hVal 6 2 c e) P)) (B : Nat) :
-    InvJ Cv (hpt xy B 44).1 (hpt xy B 44).2 1 (zmul (hLo B 6 1 (0 + 1)) P) := by
-  rw [show (44 : Nat) = 0 + 44 from rfl, hpt_hi xy (by decide)]
-  exact hamb2_first hC (dig_rep hent 1 (by decide))
+/-- The first digit of a sum of round `h + 2`: digit `44 h + 1`. -/
+theorem f_ok (hC : Law Cv) (hent : ∀ c < 22, ∀ e < 32, Rep Cv (xy c e).1 (xy c e).2 1 (zmul (hVal 6 4 c e) P)) (B h : Nat) :
+    InvJ Cv (hpt xy B (44 * h + 1)).1 (hpt xy B (44 * h + 1)).2 1 (zmul (hLoS B 6 4 (h + 2) 1) P) := by
+  have r := dig_rep hent B (j := 44 * h + 1)
+  rw [show dC (44 * h + 1) = 0 from dC_eq (c := 0) (e := 1) (by decide) (by decide),
+    show dR (44 * h + 1) = h + 2 from dR_eq (c := 0) (e := 1) (by decide) (by decide)] at r
+  have e : hLoS B 6 4 (h + 2) 1 = hDig B 6 4 0 (h + 2) := by rw [hLoS_succ]; exact Int.zero_add _
+  rw [e, rep1 hC r]
+  exact InvJ.affine hC _ _
 end
 
 /-! ## The last addition -/

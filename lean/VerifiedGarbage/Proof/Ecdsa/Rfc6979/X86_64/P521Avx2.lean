@@ -62,7 +62,7 @@ theorem p521aN_stub (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.Pri
 /-- `vg_ecdsa_p521_sign_avx2` without ADX, with the tables of `vs`, as emitted (`Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.signAvx`), its
 cleanup included, meets its contract in constant time and returns without secret residue. -/
 theorem p521TaN_scrubbed (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.PrimeOrder Spec.P521.curve)
-    (hI : Weierstrass.X86_64.InvSounds) (vs : List Proof.Pbkdf2.Md.X86_64.MdHash) (h : OK vs ∧ "VG_P521_HCOMB6" ∉ Proof.HmacTable.X86_64.names vs)
+    (hI : Weierstrass.X86_64.InvSounds) (vs : List Proof.Pbkdf2.Md.X86_64.MdHash) (h : OK vs ∧ "VG_P521_HCOMB64" ∉ Proof.HmacTable.X86_64.names vs)
     (hu : ∀ w ∈ vs, Proof.HmacTable.X86_64.HmacUp w) :
     VerifiedScrubbed X86_64.target (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.signAvx (cfgT (p521aN hL hO hI) Spec.Ecdsa.Rfc6979.Curves.p521.tries vs))
       (Shared.specKW (Spec.Ecdsa.Rfc6979.Curves.p521 Spec.EcKey.P521.wideScratchWords) Impl.Ecdsa.X86_64.p521s.combConsts vs (p521aN hL hO hI).coreN

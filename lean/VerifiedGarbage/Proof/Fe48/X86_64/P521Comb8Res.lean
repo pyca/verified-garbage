@@ -8,8 +8,7 @@ public import VerifiedGarbage.Proof.Fe48.X86_64.P521Tree8
 /-!
 # The P-521 comb of eight lanes' result
 
-Half `r` sums round `r`'s leaves of each lane in a tree (`P521Tree8.half_pts`), with the four-lane comb's
-chords (`P521Digits.roundOk_pts`); the tail joins the halves' sums as the four-lane comb does after its trees
+Half `r` sums its leaves of each lane in a tree (`P521Tree8.half_pts`), with the chords of `P521Digits.roundOk_pts`; the tail joins the halves' sums as the four-lane comb does after its trees
 (`P521Tree8.tail_pts`), so its exceptional cases are `P521Digits`'s.
 -/
 
@@ -37,15 +36,24 @@ theorem PU8_pt (k : Nat) : P521Tree8.TlP.PU T0 T1 k = zmul (wsum B (W.PU k)) P :
   · simp only [hk2, ↓reduceIte]; exact hR1 _ hl
 
 omit h in
-theorem PV8_pt (k : Nat) : P521Tree8.TlP.PV T0 T1 k = zmul (wsum B (W.PV k)) P := by
+theorem PO8_pt (k : Nat) : P521Tree8.TlP.PO T0 T1 k = zmul (wsum B (W.PO k)) P := by
   have hl : [1, 3].getD (k % 2) 0 < 4 := getD4_lt _ (by decide) _
-  unfold P521Tree8.TlP.PV W.PV
+  unfold P521Tree8.TlP.PO W.PO
   by_cases hk2 : k < 2
   · simp only [hk2, ↓reduceIte]; exact hR0 _ hl
   · simp only [hk2, ↓reduceIte]; exact hR1 _ hl
 
+/-- Twice the points that count four times. -/
+theorem PO28_pt (k : Nat) : Spec.Weierstrass.add (P521Tree8.TlP.PO T0 T1 k) (P521Tree8.TlP.PO T0 T1 k) =
+    zmul (2 * wsum B (W.PO k)) P := by
+  rw [PO8_pt B hR0 hR1, h.law.add_zmul h.onP, Int.two_mul]
+
+theorem PV8_pt (k : Nat) : P521Tree8.TlP.PV T0 T1 k = zmul (wsum B (W.PV k)) P := by
+  rw [P521Tree8.TlP.PV, P521Tree8.quadPt, PO28_pt h B hR0 hR1, h.law.add_zmul h.onP, W.PV, wsum_quad]
+  congr 1; omega_using []
+
 theorem PS8_pt (k : Nat) : P521Tree8.TlP.PS T0 T1 k = zmul (wsum B (W.PS k)) P :=
-  h.naddW B (PU8_pt B hR0 hR1 k) (PV8_pt B hR0 hR1 k)
+  h.naddW B (PU8_pt B hR0 hR1 k) (PV8_pt h B hR0 hR1 k)
 
 theorem PU28_pt {k : Nat} (hk : k < 2) : P521Tree8.TlP.PU2 T0 T1 k = zmul (wsum B (W.PS (2 * k))) P := by
   match k, hk with
@@ -57,11 +65,10 @@ theorem PV28_pt {k : Nat} (hk : k < 2) : P521Tree8.TlP.PV2 T0 T1 k = zmul (wsum 
   | 0, _ => exact PS8_pt h B hR0 hR1 _
   | 1, _ => exact PS8_pt h B hR0 hR1 _
 
-/-- Lane `i`'s point after the second join: round `i`'s sum of every comb. -/
+/-- Lane `i`'s point after the second join: half `i`'s sum of every comb. -/
 theorem PW8_pt {i : Nat} (hi : i < 2) : P521Tree8.TlP.PW T0 T1 i = zmul (hLo B 6 i 44) P := by
   rw [P521Tree8.TlP.PW, h.naddW B (PU28_pt h B hR0 hR1 hi) (PV28_pt h B hR0 hR1 hi), nadd, wsum_neg, wsum_append,
-    PS_sum B hi, isum_neg_one, Int.neg_neg]
-  rfl
+    PS_sum B hi, isum_neg_one, Int.neg_neg, cd_sum B hi]
 
 end Joins
 
@@ -96,7 +103,7 @@ theorem comb8_result {P : Point C} (h : Half C P) (hordP : mul C.n P = .infinity
     exact (half_pts h.law h2 E₁ l (roundOk_pts h B (hT1 l hl) (hRk l hl 1 (by decide)))).2
   have hR0 : ∀ l < 4, RP (P521Tree8.HV.o E₀) l = zmul (wsum B (W.RP l 0)) P := fun l hl => RP_pt h B (hT0 l hl)
   have hR1 : ∀ l < 4, RP (P521Tree8.HV.o E₁) l = zmul (wsum B (W.RP l 1)) P := fun l hl => RP_pt h B (hT1 l hl)
-  -- the two rounds' sums, and `2 A₁ + A₀`
+  -- the two sums of rounds two apart, and `2 A₁ + A₀`
   have a0 := ndv (P521.hcomb6Up B 0 (j := 44) (by decide) (by decide)).1
   have a1 := ndv (P521.hcomb6Up B 1 (j := 44) (by decide) (by decide)).1
   have hdiff : ¬ (C.n : Int) ∣ (hLo B 6 1 44 + hLo B 6 1 44) - hLo B 6 0 44 := fun d => by
@@ -123,10 +130,13 @@ theorem comb8_result {P : Point C} (h : Half C P) (hordP : mul C.n P = .infinity
     rw [← hn]; exact hf0
   obtain ⟨W, hW, hf, hJa⟩ := tail_pts h.law ha h2 Et (fun l => RP (P521Tree8.HV.o E₀) l)
     (fun l => RP (P521Tree8.HV.o E₁) l) s0 s1
-    (fun l hl => by rw [PU8_pt B hR0 hR1, PV8_pt B hR0 hR1]; exact h.pairW (hJk l hl).1 B)
+    (fun l hl => by rw [PO8_pt B hR0 hR1]; exact h.afy_ne (wchk_ok h.odd (hJk l hl).2 B))
+    (fun l hl => by
+      rw [PO28_pt h B hR0 hR1]; exact h.afy_ne fun d => wchk_ok h.odd (hJk l hl).2 B (hdvd_two h.odd d))
+    (fun l hl => by rw [PU8_pt B hR0 hR1, PV8_pt h B hR0 hR1]; exact h.pairW (hJk l hl).1.1 B)
     (fun i hi => by
       rw [PU28_pt h B hR0 hR1 hi, PV28_pt h B hR0 hR1 hi]
-      refine h.afx_ne (wchk_ok h.odd (hJk _ (by omega)).2 B) (wchk_ok h.odd (hJk _ (by omega)).2 B) ?_ ?_
+      refine h.afx_ne (wchk_ok h.odd (hJk _ (by omega)).1.2 B) (wchk_ok h.odd (hJk _ (by omega)).1.2 B) ?_ ?_
       · rw [PS_diff B hi]; exact ndv (ndvd_sgn B i fun c => by split <;> simp)
       · rw [PS_sum B hi]; exact ndv (ndvd_sgn B i fun _ => by simp))
     (by rw [PW8_pt h B hR0 hR1 (by decide)]; exact h.afy_ne a1)

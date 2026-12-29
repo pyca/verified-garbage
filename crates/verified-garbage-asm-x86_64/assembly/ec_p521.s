@@ -316,10 +316,11 @@ vg_ec_p521_public_key_avx2:
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
-	sub rsp, 8
+	sub rsp, 24
 	test byte ptr [rsp], 0
+	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
-	add rsp, 8
+	add rsp, 24
 	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
