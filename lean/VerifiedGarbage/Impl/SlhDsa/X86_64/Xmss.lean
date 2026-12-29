@@ -84,16 +84,18 @@ def leafBody : Prog isa :=
       (.block [.mov .rax (.mem (var 0)), .alu .add .rax (.imm 4), .store (var 0) .rax,
         .alu .cmp .rax (.imm (BitVec.ofNat 32 (2 ^ hp)))]))
 
-/-- The heights: `levels` from the `2^h′` leaves, the authentication path at
-`sig + len·n`, zeroed first. -/
-def heights : Prog isa :=
-  .seq (.block ([.mov .r10 (.reg .r13), .alu .add .r10 (.imm (BitVec.ofNat 32 (L.len * L.n))), .mov32 .rax (.imm 0)] ++
-      (List.range (hp * L.n / 8)).map (fun w => .store (at_ .r10 (8 * w)) .rax) ++
-      Tree.setParams (.imm 0) (.imm 0) (.imm 2) (.imm 0) ++
-      [.mov .rdi (.reg .rbx), .mov .rsi (.reg .rbx), .alu .add .rsi (.imm (BitVec.ofNat 32 Layout.oN)),
-        .mov32 .rdx (.imm (BitVec.ofNat 32 (2 ^ hp))), .mov32 .rcx (.imm 0), .mov .r8 (.reg .r10),
-        .mov .r9 (.reg .r12)]))
-    (.call levelsName (Tree.levels L t4name t4))
+/-- Before the heights: the authentication path at `sig + len·n` zeroed, then
+the arguments of `levels` from the `2^h′` leaves. -/
+def heightArgs : Prog isa :=
+  .seq (.block [.mov .r10 (.reg .r13), .alu .add .r10 (.imm (BitVec.ofNat 32 (L.len * L.n))), .mov32 .rax (.imm 0)])
+    (.seq (zeroLoop .r10 (hp * L.n / 8))
+      (.block (Tree.setParams (.imm 0) (.imm 0) (.imm 2) (.imm 0) ++
+        [.mov .rdi (.reg .rbx), .mov .rsi (.reg .rbx), .alu .add .rsi (.imm (BitVec.ofNat 32 Layout.oN)),
+          .mov32 .rdx (.imm (BitVec.ofNat 32 (2 ^ hp))), .mov32 .rcx (.imm 0), .mov .r8 (.reg .r10),
+          .mov .r9 (.reg .r12)])))
+
+/-- The heights. -/
+def heights : Prog isa := .seq (heightArgs L hp) (.call levelsName (Tree.levels L t4name t4))
 
 /-- `xmssTree` for trees of height `h′`. -/
 def xmssTree : Prog isa :=

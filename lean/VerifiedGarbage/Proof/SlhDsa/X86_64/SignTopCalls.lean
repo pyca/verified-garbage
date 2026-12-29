@@ -335,7 +335,7 @@ theorem xmssCall_ok {p : Params} (hfs : L.fam = p.family) {f : Impl.SlhDsa.X86_6
       MxEq t t' → Q t') :
     WP isa (.call f.xmssName (Impl.SlhDsa.X86_64.Shake.xmssCode p f)) t Q := by
   have hn32 := hL.n32
-  have hhp : 2 ≤ p.hp := by rcases hh with h | h | h | h <;> omega
+  have hhp : 3 ≤ p.hp := by rcases hh with h | h | h | h <;> omega
   have hhp9 : p.hp ≤ 9 := by rcases hh with h | h | h | h <;> omega
   have hidx' : idx < 2 ^ 64 := Nat.lt_of_lt_of_le hidx (Nat.pow_le_pow_right (by decide) (by omega))
   have hcode : Impl.SlhDsa.X86_64.Shake.xmssCode p f =

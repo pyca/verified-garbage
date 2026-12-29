@@ -112,7 +112,7 @@ structure Ctx (stack : Nat) (no : Nat) : Prop where
   np : σ.gpr .rsi = at' (Sb σ) no
   no_lo : 3808 ≤ no
   no_hi : no + (Cn σ + 8) * p.n ≤ Layout.oSigTmp
-  h_pos : 1 ≤ hgt σ
+  h_pos : 3 ≤ hgt σ
   h_le : Z0 σ + hgt σ ≤ 14
   cnt : Cn σ = 2 ^ hgt σ
   idx_lt : (σ.gpr .r9).toNat < 2 ^ 32
@@ -133,7 +133,7 @@ theorem ctx_of {stack : Nat} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (h : (lev
     rw [e4] at this
     exact ⟨Layout.oN, hr, e, by rw [e1]; omega_using [], by rw [e1, e3]; simp only [Cn]; omega_using [this], h1, h2, h3, h6, h7, h8, hn⟩
   · have := h5 e
-    exact ⟨Layout.oRoots, hr, e, by rw [e2]; omega_using [], by rw [e2, e3]; simp only [Cn]; omega_using [this], h1, h2, h3, h6, h7, h8, hn⟩
+    exact ⟨Layout.oRoots, hr, e, by rw [e2]; omega_using [], by rw [e2, e3]; simp only [Cn]; rw [Nat.add_mul]; omega_using [this, hn32], h1, h2, h3, h6, h7, h8, hn⟩
 
 /-! ## A call of `thash4` on the lanes `A` -/
 

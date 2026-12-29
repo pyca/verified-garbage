@@ -23,7 +23,7 @@ for each, its leaves four at a time, each `F` of the private key value
 and 15), the private key value of the tree's index XORed into the
 signature's under a mask; then its heights (`levels`), its root to the
 subtree roots at `oRoots`; then, if `U > 1`, the heights of the tree over the
-subtree roots, copied to `oN`. Every node of the authentication path is in one of them,
+subtree roots, where they are. Every node of the authentication path is in one of them,
 which XORs it into the signature's, zeroed before the tree. The root goes to
 lane 0 of the lanes `B`, as the `t`-th string of `T_k`'s message; after the
 last tree, its address gets the type `FORS_ROOTS` and `T_k` gives the public
@@ -139,34 +139,34 @@ def subtreeBody : Prog isa :=
         (.block [.mov .rax (.mem (var 2)), .alu .add .rax (.imm (BitVec.ofNat 32 (2 ^ s a))), .store (var 2) .rax,
           .alu .cmp .rax (.imm (BitVec.ofNat 32 (2 ^ a)))])))
 
-/-- Where the tree's root is after `topHeights`' heights: the first node, or
-the first subtree root if there is one subtree. -/
-def rootOff : Nat := if s a < a then Layout.oN else Layout.oRoots
-
 /-- The heights above the subtrees (`levels` from the `2^(a-s)` subtree
-roots, for `a > s`, copied to the nodes, where `levels` has room for the 8
-nodes past them), and the tree's root to lane 0 of the lanes `B`. -/
+roots, for `a > s`), which leave the tree's root in the first of them, and
+that root to lane 0 of the lanes `B`. -/
 def topHeights : Prog isa :=
   .seq (if s a < a then
-      .seq (.block (copyWords .rbx Layout.oN .rbx Layout.oRoots (2 ^ (a - s a) * L.n / 8) ++
-          [.mov .r10 (.mem (var 1)), .alu .add .r10 (.imm (BitVec.ofNat 32 (L.n + s a * L.n)))] ++
+      .seq (.block ([.mov .r10 (.mem (var 1)), .alu .add .r10 (.imm (BitVec.ofNat 32 (L.n + s a * L.n)))] ++
           Tree.setParams (.imm 0) (.mem (var 4)) (.imm 3) (.reg .r12) ++
-          [.mov .rdi (.reg .rbx), .mov .rsi (.reg .rbx), .alu .add .rsi (.imm (BitVec.ofNat 32 Layout.oN)),
+          [.mov .rdi (.reg .rbx), .mov .rsi (.reg .rbx), .alu .add .rsi (.imm (BitVec.ofNat 32 Layout.oRoots)),
             .mov32 .rdx (.imm (BitVec.ofNat 32 (2 ^ (a - s a)))), .mov32 .rcx (.imm (BitVec.ofNat 32 (s a))),
             .mov .r8 (.reg .r10), .mov .r9 (.reg .r13)]))
         (.call levelsName (Tree.levels L t4name t4))
     else .block [])
     (.block ([.mov .rdx (.mem (var 0))] ++ Wots.mulN L.n .rdx .rcx ++ [.alu .add .rdx (.reg .rbx)] ++
-      copyWords .rdx (Layout.laneB 0 + L.msgOff) .rbx (rootOff a) (L.n / 8)))
+      copyWords .rdx (Layout.laneB 0 + L.msgOff) .rbx Layout.oRoots (L.n / 8)))
 
 /-- `[rbx + 8 rax + oFidx]`: index `rax`. -/
 def fidx : MemOp := fidxR .rax
 
-/-- Tree `t`: its index, its signature zeroed, its subtrees and the heights
-above them; then `t + 1`, setting ZF after the last. -/
+/-- The start of tree `t`: its index, its first subtree, its signature zeroed. -/
+def treeHead : Prog isa :=
+  .seq (.block [.mov .rax (.mem (var 0)), .mov .r13 (.mem fidx), .mov .rsi (.mem (var 1)), .mov32 .rax (.imm 0),
+      .store (var 2) .rax])
+    (zeroLoop .rsi ((a + 1) * L.n / 8))
+
+/-- Tree `t`: its start, its subtrees and the heights above them; then
+`t + 1`, setting ZF after the last. -/
 def treeBody : Prog isa :=
-  .seq (.block ([.mov .rax (.mem (var 0)), .mov .r13 (.mem fidx), .mov .rsi (.mem (var 1)), .mov32 .rax (.imm 0)] ++
-      (List.range ((a + 1) * L.n / 8)).map (fun w => .store (at_ .rsi (8 * w)) .rax) ++ [.store (var 2) .rax]))
+  .seq (treeHead L a)
     (.seq (.loop (subtreeBody L a t4name levelsName t4) .ne)
       (.seq (topHeights L a t4name levelsName t4)
         (.block [.mov .rax (.mem (var 1)), .alu .add .rax (.imm (BitVec.ofNat 32 ((a + 1) * L.n))),

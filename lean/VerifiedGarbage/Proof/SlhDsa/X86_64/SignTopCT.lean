@@ -777,7 +777,7 @@ theorem rest_ct {p : Params} (hS : VerifyTop.S7 p) {f : Impl.SlhDsa.X86_64.Shake
   have hcode : Impl.SlhDsa.X86_64.Shake.xmssCode p f =
       Impl.SlhDsa.X86_64.Xmss.xmssTree (Wots4.L p) p.hp f.t4name f.wotsName f.levelsName f.wots T.code := by
     rw [Impl.SlhDsa.X86_64.Shake.xmssCode, ht]; rfl
-  have hhp2 : 2 ≤ p.hp := by rcases hP.hh with h | h | h | h <;> omega
+  have hhp2 : 3 ≤ p.hp := by rcases hP.hh with h | h | h | h <;> omega
   have hhp9 : p.hp ≤ 9 := hp.hp9
   have hct : ∀ m, RelCT isa (fun a b => (1 ≤ m ∧ m ≤ p.d ∧ LC p L g₁ m₁ (p.d - m) a) ∧
       (1 ≤ m ∧ m ≤ p.d ∧ LC p L g₂ m₂ (p.d - m) b)) (Impl.SlhDsa.X86_64.Shake.layerBody p f) fun _ _ => True := by

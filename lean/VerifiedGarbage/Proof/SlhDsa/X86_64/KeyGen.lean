@@ -413,7 +413,7 @@ theorem kg_after {p : Params} (hz : Wots4.Sz p) (hh : XmssTree.Hps p.hp)
       fun s' => abiPreserved σ s' ∧ (kgK p stack).post σ s' := by
   have hn32 := hz.n32
   have hn8 := hz.n8
-  have hhp : 2 ≤ p.hp := by rcases hh with h | h | h | h <;> omega
+  have hhp : 3 ≤ p.hp := by rcases hh with h | h | h | h <;> omega
   have hhp9 : p.hp ≤ 9 := by rcases hh with h | h | h | h <;> omega
   have hL := sigLen_le hz hh
   have eT : Layout.oSigTmp = 31648 := rfl
@@ -536,7 +536,7 @@ theorem keyGen_wp {p : Params} (hfs : p.family = .shake) (hz : Wots4.Sz p) (hh :
     WP isa (Impl.SlhDsa.X86_64.Shake.keyGen p f) σ fun s' => abiPreserved σ s' ∧ (kgK p stack).post σ s' := by
   have hn32 := hz.n32
   have hn8 := hz.n8
-  have hhp : 2 ≤ p.hp := by rcases hh with h | h | h | h <;> omega
+  have hhp : 3 ≤ p.hp := by rcases hh with h | h | h | h <;> omega
   have hhp9 : p.hp ≤ 9 := by rcases hh with h | h | h | h <;> omega
   have hL := sigLen_le hz hh
   have eT : Layout.oSigTmp = 31648 := rfl

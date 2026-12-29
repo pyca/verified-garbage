@@ -6,6 +6,7 @@ public import VerifiedGarbage.Proof.Framework.X86_64.ForwardCall
 import VerifiedGarbage.Proof.SlhDsa.X86_64.ScrubSignLit
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.X86_64.ForwardSlotsG
+import VerifiedGarbage.Proof.Framework.X86_64.ScrubVclear
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.SigEval
 meta import VerifiedGarbage.Proof.SlhDsa.X86_64.ScrubSignLit
@@ -22,7 +23,7 @@ stack arguments, and deterministic signing by `Fn.signDetBody`, both from a
 frame of 16 bytes and with `thash4`'s slot 24 bytes above their stack
 pointer on entry. What is verified of each, calling `thash4` by name, is
 verified of the entry that calls it with `thash4`'s address in its frame
-(`verifiedScrubbedSlotted`).
+(`goVerifiedScrubbedSlottedGCall`).
 -/
 
 @[expose] public section
@@ -133,7 +134,7 @@ theorem signFwd_spSafe (hp : KeyGen.Shake6 p) (V : ShakeImpl p) (set : String) :
 theorem sign_scrubbed (hp : KeyGen.Shake6 p) (V : ShakeImpl p) (module name set : String) :
     VerifiedScrubbed target (Impl.SlhDsa.X86_64.Shared.sign V.T.level p (fnsOf V set) set)
       ((signApi p module name).contract (X86_64.abi.withFns (shakeNames (fnsOf V set))) 200) 32 :=
-  goVerifiedScrubbedSlottedG (sig := signSig p) (stack := 144) (bytes := 32) V.T.level
+  goVerifiedScrubbedSlottedGCall (sig := signSig p) (stack := 144) (bytes := 32) V.T.level
     (signFwd_verified hp V set) (slotShake_slotted _ 2 [] _) (signFwd_spSafe hp V set) (signFwd_side hp V set)
     (by show 6 ≤ 8; decide) (by show 8 * (2 + 2) ≤ 32 ∧ 32 < 4096 ∧ 32 % 8 = 0; decide)
     (fun vs m₁ m₂ hl _ _ h => by
@@ -191,7 +192,7 @@ theorem sign_scrubbed (hp : KeyGen.Shake6 p) (V : ShakeImpl p) (module name set 
 
 theorem sign_spSafe (hp : KeyGen.Shake6 p) (V : ShakeImpl p) (set : String) :
     (Impl.SlhDsa.X86_64.Shared.sign V.T.level p (fnsOf V set) set).all (fun i => !isa.writesSp i) = true :=
-  goFramed_spSafe <| scrubKs_spSafe (forwardS_spSafeG ((slotShake_slotted _ 2 [] _).all (fun _ => rfl) (signFwd_spSafe hp V set)))
+  goFramed_spSafe <| scrubKsCall_spSafe (forwardS_spSafeG ((slotShake_slotted _ 2 [] _).all (fun _ => rfl) (signFwd_spSafe hp V set)))
 
 /-! ## Deterministic signing -/
 
@@ -246,7 +247,7 @@ theorem signDeterministic_scrubbed (hp : KeyGen.Shake6 p) (V : ShakeImpl p) (mod
     VerifiedScrubbed target (Impl.SlhDsa.X86_64.Shared.signDeterministic V.T.level p (fnsOf V set) set)
       ((signDeterministicApi p module name).contract
         (X86_64.abi.withFns (signBodySlotted set :: shakeNames (fnsOf V set))) 200) 32 :=
-  goVerifiedScrubbedSlottedG (sig := signDeterministicSig p) (stack := 144) (bytes := 32) V.T.level
+  goVerifiedScrubbedSlottedGCall (sig := signDeterministicSig p) (stack := 144) (bytes := 32) V.T.level
     (det_verified hp V set) (slotShake_slotted _ 1 [signBodySlotted set] _)
     (det_spSafe' hp V set) (det_side hp V set)
     (by show 6 ≤ 7; decide) (by show 8 * (1 + 3) ≤ 32 ∧ 32 < 4096 ∧ 32 % 8 = 0; decide)
@@ -304,7 +305,7 @@ theorem signDeterministic_scrubbed (hp : KeyGen.Shake6 p) (V : ShakeImpl p) (mod
 theorem signDeterministic_spSafe (hp : KeyGen.Shake6 p) (V : ShakeImpl p) (set : String) :
     (Impl.SlhDsa.X86_64.Shared.signDeterministic V.T.level p (fnsOf V set) set).all
       (fun i => !isa.writesSp i) = true :=
-  goFramed_spSafe <| scrubKs_spSafe (forwardS_spSafeG ((slotShake_slotted _ 1 [signBodySlotted set] _).all (fun _ => rfl) (det_spSafe' hp V set)))
+  goFramed_spSafe <| scrubKsCall_spSafe (forwardS_spSafeG ((slotShake_slotted _ 1 [signBodySlotted set] _).all (fun _ => rfl) (det_spSafe' hp V set)))
 
 /-! The parameter sets, as their registrations name them. -/
 
