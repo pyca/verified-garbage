@@ -70,7 +70,8 @@ abbrev PK : Region := ⟨L.pk, 32⟩
 abbrev MSG : Region := ⟨L.msg, L.len.toNat⟩
 abbrev SIG : Region := ⟨L.sig, 64⟩
 abbrev SCR : Region := ⟨L.scr, 8192⟩
-abbrev STK : Region := ⟨L.B, 184⟩
+/-- The stack: eight bytes below `B` too, for the calls nested deepest. -/
+abbrev STK : Region := ⟨L.B - BitVec.ofNat 64 8, 192⟩
 abbrev FR : Region := ⟨L.B + BitVec.ofNat 64 16, 168⟩
 abbrev DATA : Region := ⟨L.B + BitVec.ofNat 64 16, 128⟩
 abbrev RET : Region := ⟨L.B + BitVec.ofNat 64 184, 8⟩
@@ -92,12 +93,15 @@ end Lay
 
 namespace Lay.Ok
 variable {L : Lay}
+/-- The stack from `B + d` on. -/
+theorem stk_sub {d n : Nat} (h : d + n ≤ 184) : Region.Sub ⟨L.B + BitVec.ofNat 64 d, n⟩ L.STK := by
+  rw [PublicKey.off_low]; exact Offset.sub_base _ (by omega_using [h])
 theorem stk_scr (h : L.Ok) {d n e k : Nat} (h₁ : d + n ≤ 184) (h₂ : e + k ≤ 8192) :
     Region.Disjoint ⟨L.B + BitVec.ofNat 64 d, n⟩ ⟨L.scr + BitVec.ofNat 64 e, k⟩ :=
-  (h.kc.sub_left (Offset.sub_base _ h₁)).sub_right (Offset.sub_base _ h₂)
+  (h.kc.sub_left (stk_sub h₁)).sub_right (Offset.sub_base _ h₂)
 theorem stk_input (h : L.Ok) {r : Region} (hr : r ∈ L.inputs) {d n : Nat} (hd : d + n ≤ 184) :
     Region.Disjoint ⟨L.B + BitVec.ofNat 64 d, n⟩ r :=
-  (h.ks r hr).sub_left (Offset.sub_base _ hd)
+  (h.ks r hr).sub_left (stk_sub hd)
 theorem input_scr (h : L.Ok) {r : Region} (hr : r ∈ L.inputs) {e k : Nat} (he : e + k ≤ 8192) :
     Region.Disjoint r ⟨L.scr + BitVec.ofNat 64 e, k⟩ :=
   (h.sc r hr).sub_right (Offset.sub_base _ he)
@@ -148,11 +152,11 @@ end Ctx
 theorem call_ok {L : Lay} (hL : L.Ok) {g : Reg → BitVec 64} {mx : BitVec 32} {m₀ : Mem}
     {n : String} {c : Prog isa} {k : Contract isa}
     (hv : ∀ s, k.pre s → ∃ t s', Exec isa c s t s' ∧ abiPreserved s s' ∧ k.post s s')
-    (hsp : NoSp c) (hd : c.depth ≤ 1) {t : State} (hc : Ctx L g mx m₀ t)
+    (hsp : NoSp c) (hd : c.depth ≤ 2) {t : State} (hc : Ctx L g mx m₀ t)
     {rd wr : List Region} (hpre : k.pre (t.callEntry.withRegions rd wr))
     (hsub : ∀ r ∈ rd ++ wr, ∃ R ∈ L.inputs ++ [L.TBL] ++ [L.FR, L.SCR], Within r R)
     (hwsub : ∀ r ∈ wr, Within r L.DATA ∨ Within r L.SCR) {Q : State → Prop}
-    (hQ : ∀ s', Ctx L g mx m₀ s' → Frame (wr ++ [⟨L.B, 16⟩]) t.mem s'.mem →
+    (hQ : ∀ s', Ctx L g mx m₀ s' → Frame (wr ++ [⟨L.B - BitVec.ofNat 64 8, 24⟩]) t.mem s'.mem →
       (∀ r, (∀ i ∈ instrs c, Taint.clobbers i r = false) → s'.gpr r = t.gpr r) →
       (∃ s₂ : State, s₂.mem = s'.mem ∧ (∀ r, r ≠ .rsp → s₂.gpr r = s'.gpr r) ∧
         k.post (t.callEntry.withRegions rd wr) s₂) → Q s') :
@@ -170,23 +174,24 @@ theorem call_ok {L : Lay} (hL : L.Ok) {g : Reg → BitVec 64} {mx : BitVec 32} {
     · exact ⟨L.SCR, by simp, h⟩
   refine WP.of_syms (WP.call_mx hv hsp (by omega_using [hd]) hpre hcov hcovw
     fun s' hrd hwr hcs hf hg hpost hmx hsy => ?_)
-  have hf' : Frame (wr ++ [⟨L.B, 16⟩]) t.mem s'.mem := by
+  have hf' : Frame (wr ++ [⟨L.B - BitVec.ofNat 64 8, 24⟩]) t.mem s'.mem := by
     refine Frame.sub hf fun r hr => ?_
     rcases List.mem_append.mp hr with hr | hr
     · exact ⟨r, List.mem_append_left _ hr, fun _ h => h⟩
     · simp only [List.mem_singleton] at hr; subst hr
       refine ⟨_, List.mem_append_right _ (List.mem_singleton_self _), ?_⟩
       rw [hc.rsp]
-      exact PublicKey.below_call_sub _ (by omega)
-  have hdisj : ∀ d, 144 ≤ d → d + 8 ≤ 184 → ∀ r ∈ wr ++ [⟨L.B, 16⟩],
+      exact PublicKey.below_call_sub24 _ (by omega)
+  have hdisj : ∀ d, 144 ≤ d → d + 8 ≤ 184 → ∀ r ∈ wr ++ [⟨L.B - BitVec.ofNat 64 8, 24⟩],
       Region.Disjoint ⟨L.B + BitVec.ofNat 64 d, 8⟩ r := by
     intro d h₁ h₂ r hr
     rcases List.mem_append.mp hr with hr | hr
     · rcases hwsub r hr with h | h
       · exact (Offset.disjoint L.B (d := d) (n := 8) (e := 16) (k := 128)
           (by omega_using [h₁]) (by omega_using [h₂]) (by omega_using [])).sub_right h.sub
-      · exact (hL.kc.sub_left (Offset.sub_base _ (by omega_using [h₂]))).sub_right h.sub
+      · exact (hL.kc.sub_left (Lay.Ok.stk_sub (by omega_using [h₂]))).sub_right h.sub
     · simp only [List.mem_singleton] at hr; subst hr
+      rw [PublicKey.off_low]
       exact Offset.disjoint_base _ (by omega_using [h₁]) (by omega_using [h₂])
   have keep : ∀ d, 144 ≤ d → d + 8 ≤ 184 →
       s'.mem.readW (L.B + BitVec.ofNat 64 d) 64 = t.mem.readW (L.B + BitVec.ofNat 64 d) 64 :=
@@ -199,11 +204,11 @@ theorem call_ok {L : Lay} (hL : L.Ok) {g : Reg → BitVec 64} {mx : BitVec 32} {
   · rw [hcs .rsp (by simp [calleeSaved]), hc.rsp]
   · rcases List.mem_append.mp hr with hr | hr
     · rcases hwsub r hr with h | h
-      · exact ⟨L.STK, by simp, fun a ha => Offset.sub_base L.B (by decide : 16 + 128 ≤ 184) a (h.sub a ha)⟩
+      · exact ⟨L.STK, by simp, fun a ha => Lay.Ok.stk_sub (by decide : 16 + 128 ≤ 184) a (h.sub a ha)⟩
       · exact ⟨L.SCR, by simp, h.sub⟩
     · simp only [List.mem_singleton] at hr; subst hr
       refine ⟨L.STK, by simp, ?_⟩
-      have := Offset.sub_base L.B (d := 0) (n := 16) (k := 184) (by omega_using [])
+      have := Offset.sub_base (L.B - BitVec.ofNat 64 8) (d := 0) (n := 24) (k := 192) (by omega_using [])
       simpa using this
 
 end VG.Proof.Ed25519.X86_64.VerifyMessage
@@ -337,8 +342,8 @@ theorem Ctx.ce_bytes {t : State} (hc : Ctx L g mx m₀ t) (hL : L.Ok)
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hR
     rcases hR with rfl | rfl
     · simpa using hi.scr hL (d := 0) (n := 8192) (by omega_arith)
-    · have hs := hi.stk hL (d := 0) (n := 184) (by omega_arith)
-      simpa using hs.symm) hn hn'
+    · obtain ⟨R, hR, hs⟩ := hi
+      exact ((hL.ks R hR).sub_right hs.sub).symm) hn hn'
 
 theorem Ctx.ce_repr (hL : L.Ok) {t : State} (hc : Ctx L g mx m₀ t) {iv : Spec.Sha512.HashValue}
     {m : List Byte} (hr : Spec.Sha512.Repr iv t.mem L.scr m) :
@@ -412,7 +417,7 @@ theorem upd_call (v : Compress) (hL : L.Ok) {t : State} (hc : Ctx L g mx m₀ t)
     WP isa (.call ("vg_sha512_update_scratch" ++ v.suffix) (Impl.Sha512.X86_64.Stream.updateOwn v.callee)) t
       fun t' => Ctx L g mx m₀ t' ∧
         Spec.Sha512.Repr Spec.Sha512.H0_512 t'.mem L.scr (prev ++ Spec.Ed25519.bytesAt m₀ p n.toNat) := by
-  refine call_ok hL (upd_verified v).1 (upd_nosp v) (upd_depth v) hc (upd_pre hL hc ha hi) ?_ ?_
+  refine call_ok hL (upd_verified v).1 (upd_nosp v) (Nat.le_succ_of_le (upd_depth v)) hc (upd_pre hL hc ha hi) ?_ ?_
     fun s' hc' _ _ ⟨s₂, hm, _, hpost⟩ => ⟨hc', ?_⟩
   · intro r hr
     simp only [updWr, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -464,7 +469,7 @@ theorem fin_call (v : Compress) (hL : L.Ok) {t : State} (hc : Ctx L g mx m₀ t)
     WP isa (.call ("vg_sha512_finalize_scratch" ++ v.suffix) (Impl.Sha512.X86_64.Stream.finalizeOwn v.callee)) t
       fun t' => Ctx L g mx m₀ t' ∧ Spec.Sha512.bytesAt t'.mem (L.B + BitVec.ofNat 64 80) 64 =
         Spec.Sha512.sha512 message := by
-  refine call_ok hL (fin_verified v).1 (fin_nosp v) (fin_depth v) hc (fin_pre hL hc ha) ?_ ?_
+  refine call_ok hL (fin_verified v).1 (fin_nosp v) (Nat.le_succ_of_le (fin_depth v)) hc (fin_pre hL hc ha) ?_ ?_
     fun s' hc' _ _ ⟨s₂, hm, _, hpost⟩ => ⟨hc', ?_⟩
   · intro r hr
     simp only [finWr, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -621,7 +626,7 @@ theorem Ctx.store {t t' : State} (hc : Ctx L g mx m₀ t)
     hc.frame.trans (Frame.sub hf ?_), by rw [hsy]; exact hc.sym, hc.held⟩
   intro r hr
   simp only [List.mem_singleton] at hr; subst hr
-  exact ⟨L.STK, by simp, Offset.sub_base _ (by decide)⟩
+  exact ⟨L.STK, by simp, Lay.Ok.stk_sub (by decide)⟩
 
 theorem extend_ok {t : State} (hc : Ctx L g mx m₀ t) :
     WP isa (.block extendChallenge) t fun t' => Ctx L g mx m₀ t' ∧
@@ -724,7 +729,7 @@ theorem Ctx.ce_held (hL : L.Ok) {t : State} (hc : Ctx L g mx m₀ t) (rd wr : Li
   intro j hj
   simp only [Nat.reduceDiv] at hj
   rw [Offset.add_add]
-  rw [PublicKey.ce_byte t (R := L.TBL) (by rw [hc.ret]; exact (hL.tk.sub_right (Offset.sub_base _
+  rw [PublicKey.ce_byte t (R := L.TBL) (by rw [hc.ret]; exact (hL.tk.sub_right (Lay.Ok.stk_sub
     (by decide : 8 + 8 ≤ 184))).symm) (show 16384 ≤ 2 ^ 64 by decide) (show 8 * i + j < 16384 by omega_arith)]
   exact Frame.bytes hc.frame (R := L.TBL) (by
     intro R hR
@@ -746,40 +751,40 @@ theorem eq_pre (hL : L.Ok) {t : State} (hc : Ctx L g mx m₀ t) (ha : EqArgs L t
     by simpa using hL.stk_scr (d := 8) (n := 8) (e := 0) (k := 8192) (by omega_arith) (by omega_arith), hL.nc,
     hL.ts, hh⟩
 
-/-- The 8 bytes below the checker's `rsp`, for its calls' return address, are apart from every
+/-- The 16 bytes below the checker's `rsp`, for its calls' return addresses, are apart from every
 region it may access. -/
 theorem eq_clear (hL : L.Ok) {t : State} (hc : Ctx L g mx m₀ t) :
-    Clear (hole ((t.callEntry.withRegions (eqRd L) (eqWr L)).gpr .rsp))
+    Clear (holeN ((t.callEntry.withRegions (eqRd L) (eqWr L)).gpr .rsp) 2)
       (t.callEntry.withRegions (eqRd L) (eqWr L)) := by
-  have e0 : L.B + BitVec.ofNat 64 0 = L.B := by simp
-  have hh : hole ((t.callEntry.withRegions (eqRd L) (eqWr L)).gpr .rsp) = ⟨L.B, 8⟩ := by
+  have hh : Region.Sub (holeN ((t.callEntry.withRegions (eqRd L) (eqWr L)).gpr .rsp) 2) L.STK := by
     rw [rsp_ce, hc.rsp, sub8]
-    show (⟨L.B + BitVec.ofNat 64 8 - 8, 8⟩ : Region) = _
-    rw [PublicKey.sub88]
-  rw [hh]
+    show Region.Sub ⟨L.B + BitVec.ofNat 64 8 - BitVec.ofNat 64 16, 16⟩ _
+    rw [show L.B + BitVec.ofNat 64 8 - BitVec.ofNat 64 16 = L.B - BitVec.ofNat 64 8 + BitVec.ofNat 64 0 by bv_omega]
+    exact Offset.sub_base _ (by decide)
+  have hf : Region.Disjoint L.FR (holeN ((t.callEntry.withRegions (eqRd L) (eqWr L)).gpr .rsp) 2) := by
+    rw [rsp_ce, hc.rsp, sub8]
+    show Region.Disjoint _ ⟨L.B + BitVec.ofNat 64 8 - BitVec.ofNat 64 16, 16⟩
+    rw [show L.B + BitVec.ofNat 64 8 - BitVec.ofNat 64 16 = L.B - BitVec.ofNat 64 8 by bv_omega, Lay.FR,
+      PublicKey.off_low]
+    exact Offset.disjoint_base _ (by decide) (by decide)
   intro r hr
   simp only [State.withRegions_rd, State.withRegions_wr, eqRd, eqWr, List.cons_append, List.nil_append,
     List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl | rfl
-  · have := hL.stk_input (r := L.PK) (by simp [Lay.inputs]) (d := 0) (n := 8) (by omega_arith)
-    rw [e0] at this; exact this.symm
-  · have := hL.stk_input (r := L.SIG) (by simp [Lay.inputs]) (d := 0) (n := 8) (by omega_arith)
-    rw [e0] at this; exact this.symm
-  · exact Offset.disjoint_base _ (by omega_arith) (by omega_arith)
-  · have := Offset.sub_base L.B (d := 0) (n := 8) (k := 184) (by omega_arith)
-    rw [e0] at this; exact hL.tk.sub_right this
-  · have := hL.stk_scr (d := 0) (n := 8) (e := 0) (k := 8192) (by omega_arith) (by omega_arith)
-    rw [e0, show L.scr + BitVec.ofNat 64 0 = L.scr by simp] at this
-    exact this.symm
+  · exact ((hL.ks L.PK (by simp [Lay.inputs])).sub_left hh).symm
+  · exact ((hL.ks L.SIG (by simp [Lay.inputs])).sub_left hh).symm
+  · exact hf.sub_left (Region.sub_prefix (by decide))
+  · exact hL.tk.sub_right hh
+  · exact (hL.kc.sub_left hh).symm
 
 /-- What the call of the equation checker `verifyEquation fld win` needs of its code, beyond its
 correctness: what its calls inline to (`CallCode`), and it writes `rsp` only as calls and returns
-do, nests calls at most once, and writes no stack pointer. Decided for each checker in the
+do, nests calls at most twice, and writes no stack pointer. Decided for each checker in the
 registration file. -/
 structure EqCode (fld : Impl.Ed25519.X86_64.Arith) (win : Prog isa) : Prop where
   call : CallCode fld win
   noSp : (verifyEquation fld win).allInstrs (fun i => !Taint.clobbers i .rsp) = true
-  depth : (verifyEquation fld win).depth ≤ 1
+  depth : (verifyEquation fld win).depth ≤ 2
   spSafe : (verifyEquation fld win).all (fun i => !isa.writesSp i) = true
 
 theorem eq_call (hq : EqCode fld win) (hL : L.Ok) {t : State} (hc : Ctx L g mx m₀ t) (ha : EqArgs L t)
@@ -920,7 +925,7 @@ theorem Lay.Ok.message_bound {L : Lay} (h : L.Ok) : 64 + L.len.toNat < 2 ^ 64 :=
     omega_arith
 
 def verifyMessageLocal : Contract isa where
-  pre s := 184 ≤ (s.gpr .rsp).toNat ∧
+  pre s := 192 ≤ (s.gpr .rsp).toNat ∧
     s.rd = [⟨s.gpr .rdi, 32⟩, ⟨s.gpr .rsi, (s.gpr .rdx).toNat⟩, ⟨s.gpr .rcx, 64⟩,
       ⟨s.syms Impl.Ed25519.X86_64.baseOddSym, 16384⟩] ∧
     s.wr = [⟨s.gpr .r8, 8192⟩] ∧
@@ -931,16 +936,16 @@ def verifyMessageLocal : Contract isa where
     Region.Disjoint ⟨s.gpr .rsp, 8⟩ ⟨s.gpr .rsi, (s.gpr .rdx).toNat⟩ ∧
     Region.Disjoint ⟨s.gpr .rsp, 8⟩ ⟨s.gpr .rcx, 64⟩ ∧
     Region.Disjoint ⟨s.gpr .rsp, 8⟩ ⟨s.gpr .r8, 8192⟩ ∧
-    Region.Disjoint ⟨s.gpr .rsp - BitVec.ofNat 64 184, 184⟩ ⟨s.gpr .rdi, 32⟩ ∧
-    Region.Disjoint ⟨s.gpr .rsp - BitVec.ofNat 64 184, 184⟩ ⟨s.gpr .rsi, (s.gpr .rdx).toNat⟩ ∧
-    Region.Disjoint ⟨s.gpr .rsp - BitVec.ofNat 64 184, 184⟩ ⟨s.gpr .rcx, 64⟩ ∧
-    Region.Disjoint ⟨s.gpr .rsp - BitVec.ofNat 64 184, 184⟩ ⟨s.gpr .r8, 8192⟩ ∧
+    Region.Disjoint ⟨s.gpr .rsp - BitVec.ofNat 64 192, 192⟩ ⟨s.gpr .rdi, 32⟩ ∧
+    Region.Disjoint ⟨s.gpr .rsp - BitVec.ofNat 64 192, 192⟩ ⟨s.gpr .rsi, (s.gpr .rdx).toNat⟩ ∧
+    Region.Disjoint ⟨s.gpr .rsp - BitVec.ofNat 64 192, 192⟩ ⟨s.gpr .rcx, 64⟩ ∧
+    Region.Disjoint ⟨s.gpr .rsp - BitVec.ofNat 64 192, 192⟩ ⟨s.gpr .r8, 8192⟩ ∧
     (s.gpr .rdi).toNat + 32 ≤ 2 ^ 64 ∧
     (s.gpr .rsi).toNat + (s.gpr .rdx).toNat ≤ 2 ^ 64 ∧
     (s.gpr .rcx).toNat + 64 ≤ 2 ^ 64 ∧ (s.gpr .r8).toNat + 8192 ≤ 2 ^ 64 ∧
     Region.Disjoint ⟨s.syms Impl.Ed25519.X86_64.baseOddSym, 16384⟩ ⟨s.gpr .r8, 8192⟩ ∧
     Region.Disjoint ⟨s.syms Impl.Ed25519.X86_64.baseOddSym, 16384⟩
-      ⟨s.gpr .rsp - BitVec.ofNat 64 184, 184⟩ ∧
+      ⟨s.gpr .rsp - BitVec.ofNat 64 192, 192⟩ ∧
     ∀ i < 2048, s.mem.readW (s.syms Impl.Ed25519.X86_64.baseOddSym + BitVec.ofNat 64 (8 * i)) 64 =
       Impl.Ed25519.X86_64.baseOddWords.getD i 0
   post s t := t.gpr .rax = if Spec.Ed25519.verify
@@ -962,10 +967,14 @@ def lay (s : State) : Lay :=
 
 theorem lay_ret (s : State) : (lay s).B + BitVec.ofNat 64 184 = s.gpr .rsp := BitVec.sub_add_cancel _ _
 
+theorem lay_stk (s : State) : (lay s).STK = ⟨s.gpr .rsp - BitVec.ofNat 64 192, 192⟩ := by
+  simp only [Lay.STK, lay]
+  rw [show s.gpr .rsp - BitVec.ofNat 64 184 - BitVec.ofNat 64 8 = s.gpr .rsp - BitVec.ofNat 64 192 by bv_omega]
+
 theorem lay_ok {s : State} (h : verifyMessageLocal.pre s) : (lay s).Ok := by
   obtain ⟨-, -, -, pc, mc, sc, rp, rm, rs, rc, kp, km, ks, kc, np, nm, ns, nc, ts, tk, -⟩ := h
   have e : (lay s).RET = ⟨s.gpr .rsp, 8⟩ := by simp only [Lay.RET, lay_ret]
-  refine ⟨?_, ?_, ?_, kc, e ▸ rc, np, nm, ns, nc, ts, tk⟩
+  refine ⟨?_, ?_, ?_, lay_stk s ▸ kc, e ▸ rc, np, nm, ns, nc, ts, lay_stk s ▸ tk⟩
   · intro r hr
     simp only [Lay.inputs, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl
@@ -973,6 +982,7 @@ theorem lay_ok {s : State} (h : verifyMessageLocal.pre s) : (lay s).Ok := by
     · exact mc
     · exact sc
   · intro r hr
+    rw [lay_stk]
     simp only [Lay.inputs, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl
     · exact kp
@@ -1015,7 +1025,7 @@ theorem push_ctx {s : State} (h : verifyMessageLocal.pre s) :
     refine ⟨(lay s).STK, by simp, ?_⟩
     simp only [show pushRs.length = 21 from rfl]
     rw [push_base]
-    exact Offset.sub_base _ (by omega_arith)
+    exact Lay.Ok.stk_sub (L := lay s) (by omega_arith)
 
 end VG.Proof.Ed25519.X86_64.VerifyMessage
 end
@@ -1047,7 +1057,7 @@ theorem verifyMessage_ok (hq : EqCode fld win) (v : Compress) {s : State} (h : v
       fun u ⟨hu, ho⟩ => ⟨hu.rsp.trans hc.rsp.symm, hu.wr.trans hc.wr.symm, fun m uk fm => ?_⟩)
   -- The pop loses the frame's 168 bytes, in the stack below `rsp`.
   obtain hF : Region.Sub ⟨s.gpr .rsp - BitVec.ofNat 64 (8 * pushRs.length), 8 * pushRs.length⟩ (lay s).STK :=
-    Offset.sub_below _ (by decide) (by decide)
+    lay_stk s ▸ Offset.sub_below _ (by decide) (by decide)
   dsimp only
   refine ⟨?_, ?_⟩
   · have hrsp : (popped .r11 pushRs.length u).gpr .rsp = s.gpr .rsp := by
@@ -1058,14 +1068,14 @@ theorem verifyMessage_ok (hq : EqCode fld win) (v : Compress) {s : State} (h : v
       · rw [popped_gpr _ _ _ hr' (PublicKey.ne_cs hr (by decide)), hu.cs r hr hr']
     · rw [fm.readW (r := (lay s).RET) (by rw [Lay.RET, lay_ret]; exact Region.contains_self _ _) (fun r hr => by
         rw [List.mem_singleton.mp hr, Lay.RET, lay_ret]
-        exact (Offset.base_disjoint_below (s.gpr .rsp) (n := 184) (k := 8) (by decide)).sub_right hF) (by decide)]
+        exact (lay_stk s ▸ Offset.base_disjoint_below (s.gpr .rsp) (n := 192) (k := 8) (by decide) : Region.Disjoint _ (lay s).STK).sub_right hF) (by decide)]
       refine hu.frame.readW (r := (lay s).RET) ?_ ?_ (by decide)
       · rw [Lay.RET, lay_ret]; exact Region.contains_self _ _
       · intro r hr
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
         rcases hr with rfl | rfl
         · exact hL.rc
-        · exact Offset.disjoint_base _ (by omega_arith) (by omega_arith)
+        · rw [Lay.RET, PublicKey.off_low]; exact Offset.disjoint_base _ (by omega_arith) (by omega_arith)
   · show (popped .r11 pushRs.length u).gpr .rax = _
     rw [popped_gpr _ _ _ (by decide) (by decide), ho]
     rfl
@@ -1164,7 +1174,7 @@ theorem two_callP {n : String} {c : Prog isa} {k : Contract isa} {Φ : Lay → M
     (ha : ∀ L, Access L (rd L) (wr L)) :
     RelCT isa (Two Φ) (.call n c) (Two fun _ _ _ => True) :=
   two_wp (two_call hv hct rd wr hpre hpub ha) fun L _ _ _ _ hL hc hf =>
-    call_ok hL hv hsp hd hc (hpre _ _ _ _ _ hL hc hf) (ha L).sub (ha L).wsub
+    call_ok hL hv hsp (Nat.le_succ_of_le hd) hc (hpre _ _ _ _ _ hL hc hf) (ha L).sub (ha L).wsub
       fun _ hc' _ _ _ => ⟨hc', trivial⟩
 
 end VG.Proof.Ed25519.X86_64.VerifyMessage
@@ -1407,7 +1417,7 @@ theorem ce_challenge {L : Lay} {g : Reg → BitVec 64} {mx : BitVec 32} {m₀ : 
 
 theorem equation_ct (hq : EqCode fld win) : RelCT isa (Two EquationReady)
     (.call ("vg_ed25519_verify_equation" ++ fs) (verifyEquation fld win)) fun _ _ => True := by
-  refine two_call (k := verifyLocal8) hq.call.verified.1 hq.call.verified.2 eqRd eqWr
+  refine two_call (k := verifyLocal16) hq.call.verified.1 hq.call.verified.2 eqRd eqWr
     (fun _ _ _ _ _ hL hc ha => ⟨eq_pre hL hc ha.1, eq_clear hL hc⟩) ?_ eq_access
   intro L t₁ t₂ g₁ g₂ mx₁ mx₂ m₁ m₂ hL hi c₁ c₂ a₁ a₂
   obtain ⟨d₁, s₁, x₁, r₁⟩ := eq_regs a₁.1 (eqRd L) (eqWr L)
