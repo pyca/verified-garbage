@@ -1232,11 +1232,20 @@ bx lr
 /// * `rounds` must be 12 or 16.
 /// * The contents of `scratch` on return are unspecified.
 /// * `data` and `scratch` must not overlap each other, `schedule` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `schedule`, `data` and `scratch` may overlap the 8 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `data` and `scratch` may overlap the 24 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_cast5_ecb_encrypt(schedule: *const [u8; 128], rounds: usize, data: *mut [u8; 8], n: usize, scratch: *mut [u64; 32]) {
     core::arch::naked_asm!(
-        r"ldr r12, [sp, #0]
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #16]
+str lr, [r12, #0]
+ldr lr, [sp, #12]
+ldr r12, [sp, #0]
 push {{r12, lr}}
 bl {vg_cast5_ecb_encrypt_entry}
 ldr lr, [sp, #4]
@@ -1255,6 +1264,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #8
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_cast5_ecb_encrypt_entry = sym super::cast5::vg_cast5_ecb_encrypt_entry::vg_cast5_ecb_encrypt_entry,
@@ -1275,11 +1286,20 @@ bx lr
 /// * `rounds` must be 12 or 16.
 /// * The contents of `scratch` on return are unspecified.
 /// * `data` and `scratch` must not overlap each other, `schedule` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `schedule`, `data` and `scratch` may overlap the 8 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `data` and `scratch` may overlap the 24 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_cast5_ecb_decrypt(schedule: *const [u8; 128], rounds: usize, data: *mut [u8; 8], n: usize, scratch: *mut [u64; 32]) {
     core::arch::naked_asm!(
-        r"ldr r12, [sp, #0]
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #16]
+str lr, [r12, #0]
+ldr lr, [sp, #12]
+ldr r12, [sp, #0]
 push {{r12, lr}}
 bl {vg_cast5_ecb_decrypt_entry}
 ldr lr, [sp, #4]
@@ -1298,6 +1318,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #8
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_cast5_ecb_decrypt_entry = sym super::cast5::vg_cast5_ecb_decrypt_entry::vg_cast5_ecb_decrypt_entry,

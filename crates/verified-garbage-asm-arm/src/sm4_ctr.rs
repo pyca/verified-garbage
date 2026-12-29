@@ -15,11 +15,13 @@
 /// * `ctr` must be valid for reads and writes of 16 bytes.
 /// * `data` must be valid for reads and writes of `16 * n` bytes.
 /// * `ctr` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `ctr` and `data` may overlap the 1520 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `ctr` and `data` may overlap the 1528 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sm4_ctr(schedule: *const [u8; 128], ctr: *mut [u8; 16], data: *mut [u8; 16], n: usize) {
     core::arch::naked_asm!(
-        r"sub sp, sp, #1520
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #1520
 ldr r12, [sp]
 mov r12, #0
 add r12, sp, #0
@@ -201,6 +203,7 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_sm4_prepare_keys = sym super::sm4::vg_sm4_prepare_keys::vg_sm4_prepare_keys,
@@ -220,11 +223,13 @@ bx lr
 /// * `ctr` must be valid for reads and writes of 16 bytes.
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `ctr` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `ctr` and `data` may overlap the 1584 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `ctr` and `data` may overlap the 1592 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sm4_ctr_final(schedule: *const [u8; 128], ctr: *mut [u8; 16], data: *mut u8, len: usize) {
     core::arch::naked_asm!(
-        r"sub sp, sp, #64
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #64
 ldr r12, [sp]
 mov r12, #0
 add r12, sp, #0
@@ -315,6 +320,7 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_sm4_ctr_core = sym super::sm4_ctr::vg_sm4_ctr_core::vg_sm4_ctr_core,

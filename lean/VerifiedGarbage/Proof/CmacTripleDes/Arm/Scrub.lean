@@ -1,21 +1,25 @@
 module
 
-public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
 public import VerifiedGarbage.Impl.CmacTripleDes.Arm.Fn
-public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Proof.CmacTripleDes.Stream.Arm.Frame
-import VerifiedGarbage.Proof.CmacTripleDes.StreamScratch
+public import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
+public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
+public import VerifiedGarbage.Proof.Framework.EntryLocal
+public import VerifiedGarbage.Proof.Framework.Registration
 import VerifiedGarbage.Proof.CmacTripleDes.Arm.Lit
+import VerifiedGarbage.Proof.CmacTripleDes.StreamScratch
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.Lit
-meta import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
 meta import VerifiedGarbage.Impl.CmacTripleDes.Arm.Fn
-meta import VerifiedGarbage.Proof.Framework.Registration
+meta import VerifiedGarbage.Proof.CmacTripleDes.Arm.Lit
 meta import VerifiedGarbage.Proof.CmacTripleDes.Stream.Arm.Frame
 meta import VerifiedGarbage.Proof.CmacTripleDes.StreamScratch
-meta import VerifiedGarbage.Proof.CmacTripleDes.Arm.Lit
+meta import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
+meta import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
 meta import VerifiedGarbage.Proof.Framework.Contract
+meta import VerifiedGarbage.Proof.Framework.EntryLocal
 meta import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.Framework.Registration
 
 /-!
 # Streaming TDEA-CMAC on ARMv7, without secret residue
@@ -97,32 +101,55 @@ theorem finish_code : CodeOk (Impl.StackScratch.Arm.withStackScratch 656 1 finis
 
 end VG.Proof.CmacTripleDes.Arm.Scrub
 
+/-! ## The memory the contracts read
+
+Each contract reads only the memory that its signature lists, so it survives moving the arguments into a frame
+(`Proof/Framework/Arm/FramedScrub.lean`). -/
+
+namespace VG.Proof.CmacTripleDes.Arm
+
+open VG.Proof
+
+theorem streamInit_local :
+    LocalContract Arm.abi Spec.Cmac.tdesStreamInitSig fun n => Spec.Cmac.tdesStreamInitContract Arm.abi n := by
+  arm_entry_local [Spec.Cmac.tdesStreamInitSig]
+
+theorem absorb_local :
+    LocalContract Arm.abi Spec.Cmac.tdesAbsorbSig fun n => Spec.Cmac.tdesAbsorbContract Arm.abi n := by
+  arm_entry_local [Spec.Cmac.tdesAbsorbSig, Spec.Cmac.chainedLen, List.length_append, List.length_take, List.length_drop, Spec.Aes.bytesAt, List.length_map, List.length_range]
+
+theorem finish_local :
+    LocalContract Arm.abi Spec.Cmac.tdesFinishSig fun n => Spec.Cmac.tdesFinishContract Arm.abi n := by
+  arm_entry_local [Spec.Cmac.tdesFinishSig, Spec.Cmac.chainedLen, List.length_append, List.length_take, List.length_drop, Spec.Aes.bytesAt, List.length_map, List.length_range]
+
+end VG.Proof.CmacTripleDes.Arm
+
 namespace VG.Proof.CmacTripleDes.Arm.Fn
 
-open VG VG.Arm VG.Arm.Scrub VG.Arm.FrameStack
+open VG VG.Arm VG.Arm.Scrub VG.Arm.FrameStack VG.Arm.Rec
 
 /-- `vg_cmac_triple_des_stream_init`. -/
 theorem streamInit :
-    VerifiedScrubbed target Impl.CmacTripleDes.Arm.Fn.streamInit (Spec.Cmac.tdesStreamInitContract abi 640) 0 :=
-  verifiedScrubbedAll (api := Spec.Cmac.tdesStreamInitApi)
+    VerifiedScrubbed target Impl.CmacTripleDes.Arm.Fn.streamInit (Spec.Cmac.tdesStreamInitContract abi (640 + 8)) 0 :=
+  framedAll (api := Spec.Cmac.tdesStreamInitApi)
     { code := Impl.StackScratch.Arm.withRegScratch 640 .r3 Impl.CmacTripleDes.Stream.Arm.streamInit
       verified := Proof.CmacTripleDes.Stream.Arm.init_framed }
-    (Scrub.streamInitOut _) (scrubSideF_of Scrub.streamInit_code Scrub.frameOk_640 _)
+    (Scrub.streamInitOut _) (scrubSideF_of Scrub.streamInit_code Scrub.frameOk_640 _) streamInit_local
 
 /-- `vg_cmac_triple_des_absorb`. -/
 theorem absorb :
-    VerifiedScrubbed target Impl.CmacTripleDes.Arm.Fn.absorb (Spec.Cmac.tdesAbsorbContract abi 712) 0 :=
-  verifiedScrubbedAll (api := Spec.Cmac.tdesAbsorbApi)
+    VerifiedScrubbed target Impl.CmacTripleDes.Arm.Fn.absorb (Spec.Cmac.tdesAbsorbContract abi (712 + 16)) 0 :=
+  framedAll (api := Spec.Cmac.tdesAbsorbApi)
     { code := Impl.StackScratch.Arm.withStackScratch 704 2 Impl.CmacTripleDes.Stream.Arm.absorb
       verified := Scrub.absorb_framed712 }
-    (Scrub.absorbOut _) (scrubSideF_of Scrub.absorb_code Scrub.frameOk_712 _)
+    (Scrub.absorbOut _) (scrubSideF_of Scrub.absorb_code Scrub.frameOk_712 _) absorb_local
 
 /-- `vg_cmac_triple_des_finish`. -/
 theorem finish :
-    VerifiedScrubbed target Impl.CmacTripleDes.Arm.Fn.finish (Spec.Cmac.tdesFinishContract abi 664) 0 :=
-  verifiedScrubbedAll (api := Spec.Cmac.tdesFinishApi)
+    VerifiedScrubbed target Impl.CmacTripleDes.Arm.Fn.finish (Spec.Cmac.tdesFinishContract abi (664 + 16)) 0 :=
+  framedAll (api := Spec.Cmac.tdesFinishApi)
     { code := Impl.StackScratch.Arm.withStackScratch 656 1 Impl.CmacTripleDes.Stream.Arm.finish
       verified := Scrub.finish_framed664 }
-    (Scrub.finishOut _) (scrubSideF_of Scrub.finish_code Scrub.frameOk_664 _)
+    (Scrub.finishOut _) (scrubSideF_of Scrub.finish_code Scrub.frameOk_664 _) finish_local
 
 end VG.Proof.CmacTripleDes.Arm.Fn

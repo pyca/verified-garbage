@@ -1,21 +1,25 @@
 module
 
-public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
 public import VerifiedGarbage.Impl.Sm4Gcm.Arm.Fn
+public import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
+public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
+public import VerifiedGarbage.Proof.Framework.EntryLocal
 public import VerifiedGarbage.Proof.Sm4Gcm.Arm.Frame
 import VerifiedGarbage.Proof.AesGcm.Scratch
-import VerifiedGarbage.Proof.Sm4Gcm.Scratch
+import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Gcm.Arm.Lit
 import VerifiedGarbage.Proof.Sm4.Arm.Lit
-import VerifiedGarbage.Proof.Framework.Lit
-meta import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
+import VerifiedGarbage.Proof.Sm4Gcm.Scratch
 meta import VerifiedGarbage.Impl.Sm4Gcm.Arm.Fn
-meta import VerifiedGarbage.Proof.Sm4Gcm.Arm.Frame
 meta import VerifiedGarbage.Proof.AesGcm.Scratch
-meta import VerifiedGarbage.Proof.Sm4Gcm.Scratch
+meta import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
+meta import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
+meta import VerifiedGarbage.Proof.Framework.EntryLocal
+meta import VerifiedGarbage.Proof.Framework.Lit
 meta import VerifiedGarbage.Proof.Gcm.Arm.Lit
 meta import VerifiedGarbage.Proof.Sm4.Arm.Lit
-meta import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.Sm4Gcm.Arm.Frame
+meta import VerifiedGarbage.Proof.Sm4Gcm.Scratch
 
 /-!
 # SM4-GCM on ARMv7, as emitted
@@ -64,64 +68,103 @@ theorem streamVerify_ok : CodeOk (withStackScratch 800 4 Impl.Sm4Gcm.Arm.streamV
 
 end VG.Proof.Sm4Gcm.Arm.Scrub
 
+/-! ## The memory the contracts read
+
+Each contract reads only the memory that its signature lists, so it survives moving the arguments into a frame
+(`Proof/Framework/Arm/FramedScrub.lean`). -/
+
+namespace VG.Proof.Sm4Gcm.Arm
+
+open VG.Proof
+
+theorem init_local :
+    LocalContract Arm.abi Spec.Sm4.Gcm.initSig fun n => Spec.Sm4.Gcm.initContract Arm.abi n := by
+  arm_entry_local [Spec.Sm4.Gcm.initSig]
+
+theorem streamEncrypt_local :
+    LocalContract Arm.abi Spec.Sm4.Gcm.streamCryptSig fun n => Spec.Sm4.Gcm.streamEncryptContract Arm.abi n := by
+  arm_entry_local [Spec.Sm4.Gcm.streamCryptSig]
+
+theorem streamDecrypt_local :
+    LocalContract Arm.abi Spec.Sm4.Gcm.streamCryptSig fun n => Spec.Sm4.Gcm.streamDecryptContract Arm.abi n := by
+  arm_entry_local [Spec.Sm4.Gcm.streamCryptSig]
+
+theorem streamFinish_local :
+    LocalContract Arm.abi Spec.Sm4.Gcm.streamFinishSig fun n => Spec.Sm4.Gcm.streamFinishContract Arm.abi n := by
+  arm_entry_local [Spec.Sm4.Gcm.streamFinishSig]
+
+theorem streamVerify_local :
+    LocalContract Arm.abi Spec.Sm4.Gcm.streamVerifySig fun n => Spec.Sm4.Gcm.streamVerifyContract Arm.abi n := by
+  arm_entry_local [Spec.Sm4.Gcm.streamVerifySig]
+
+theorem seal_local :
+    LocalContract Arm.abi Spec.Sm4.Gcm.sealSig fun n => Spec.Sm4.Gcm.sealContract Arm.abi n := by
+  arm_entry_local [Spec.Sm4.Gcm.sealSig]
+
+theorem open_local :
+    LocalContract Arm.abi Spec.Sm4.Gcm.openSig fun n => Spec.Sm4.Gcm.openContract Arm.abi n := by
+  arm_entry_local [Spec.Sm4.Gcm.openSig]
+
+end VG.Proof.Sm4Gcm.Arm
+
 namespace VG.Proof.Sm4Gcm.Arm.Fn
 
-open VG VG.Arm VG.Arm.Scrub VG.Impl.StackScratch.Arm
+open VG VG.Arm VG.Arm.Scrub VG.Impl.StackScratch.Arm VG.Arm.Rec
 
 /-- `vg_sm4_gcm_init`. -/
-theorem init : VerifiedScrubbed target Impl.Sm4Gcm.Arm.Fn.init (Spec.Sm4.Gcm.initContract abi 2288) 0 :=
-  verifiedScrubbedAll (api := Spec.Sm4.Gcm.initApi)
+theorem init : VerifiedScrubbed target Impl.Sm4Gcm.Arm.Fn.init (Spec.Sm4.Gcm.initContract abi (2288 + 8)) 0 :=
+  framedAll (api := Spec.Sm4.Gcm.initApi)
     { code := withRegScratch 768 .r2 Impl.Sm4Gcm.Arm.init, verified := init_framed }
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sm4Gcm.initPostOut_local _))
-    (scrubSideF_of Scrub.init_ok (by decide) _)
+    (scrubSideF_of Scrub.init_ok (by decide) _) init_local
 
 variable [VG.Proof.Gcm.Arm.GhashLaw]
 
 /-- `vg_sm4_gcm_seal`. -/
-theorem «seal» : VerifiedScrubbed target Impl.Sm4Gcm.Arm.Fn.«seal» (Spec.Sm4.Gcm.sealContract abi 2320) 0 :=
-  verifiedScrubbedAll (api := Spec.Sm4.Gcm.sealApi)
+theorem «seal» : VerifiedScrubbed target Impl.Sm4Gcm.Arm.Fn.«seal» (Spec.Sm4.Gcm.sealContract abi (2320 + 24)) 0 :=
+  framedAll (api := Spec.Sm4.Gcm.sealApi)
     { code := withStackScratch 800 4 Impl.Sm4Gcm.Arm.«seal», verified := seal_framed }
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sm4Gcm.sealPostOut_local _))
-    (scrubSideF_of Scrub.seal_ok (by decide) _)
+    (scrubSideF_of Scrub.seal_ok (by decide) _) seal_local
 
 /-- `vg_sm4_gcm_open`. -/
-theorem «open» : VerifiedScrubbed target Impl.Sm4Gcm.Arm.Fn.«open» (Spec.Sm4.Gcm.openContract abi 2320) 32 :=
-  verifiedScrubbedAll (api := Spec.Sm4.Gcm.openApi)
+theorem «open» : VerifiedScrubbed target Impl.Sm4Gcm.Arm.Fn.«open» (Spec.Sm4.Gcm.openContract abi (2320 + 32)) 32 :=
+  framedAll (api := Spec.Sm4.Gcm.openApi)
     { code := withStackScratch 800 5 Impl.Sm4Gcm.Arm.«open», verified := open_framed }
     (postOut_of_local (leak := some (Spec.Sm4.Gcm.openLeak abi.ptrBits)) ScrubAbi.plain
       (Proof.Sm4Gcm.openPostOut_local _))
-    (scrubSideF_of Scrub.open_ok (by decide) _)
+    (scrubSideF_of Scrub.open_ok (by decide) _) open_local
 
 /-- `vg_sm4_gcm_stream_encrypt`. -/
 theorem streamEncrypt :
-    VerifiedScrubbed target Impl.Sm4Gcm.Arm.Fn.streamEncrypt (Spec.Sm4.Gcm.streamEncryptContract abi 2320) 0 :=
-  verifiedScrubbedAll (api := Spec.Sm4.Gcm.streamEncryptApi)
+    VerifiedScrubbed target Impl.Sm4Gcm.Arm.Fn.streamEncrypt (Spec.Sm4.Gcm.streamEncryptContract abi (2320 + 24)) 0 :=
+  framedAll (api := Spec.Sm4.Gcm.streamEncryptApi)
     { code := withStackScratch 800 4 Impl.Sm4Gcm.Arm.streamEncrypt, verified := streamEncrypt_framed }
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sm4Gcm.streamEncryptPostOut_local _))
-    (scrubSideF_of Scrub.streamEncrypt_ok (by decide) _)
+    (scrubSideF_of Scrub.streamEncrypt_ok (by decide) _) streamEncrypt_local
 
 /-- `vg_sm4_gcm_stream_decrypt`. -/
 theorem streamDecrypt :
-    VerifiedScrubbed target Impl.Sm4Gcm.Arm.Fn.streamDecrypt (Spec.Sm4.Gcm.streamDecryptContract abi 2320) 0 :=
-  verifiedScrubbedAll (api := Spec.Sm4.Gcm.streamDecryptApi)
+    VerifiedScrubbed target Impl.Sm4Gcm.Arm.Fn.streamDecrypt (Spec.Sm4.Gcm.streamDecryptContract abi (2320 + 24)) 0 :=
+  framedAll (api := Spec.Sm4.Gcm.streamDecryptApi)
     { code := withStackScratch 800 4 Impl.Sm4Gcm.Arm.streamDecrypt, verified := streamDecrypt_framed }
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sm4Gcm.streamDecryptPostOut_local _))
-    (scrubSideF_of Scrub.streamDecrypt_ok (by decide) _)
+    (scrubSideF_of Scrub.streamDecrypt_ok (by decide) _) streamDecrypt_local
 
 /-- `vg_sm4_gcm_stream_finish`. -/
 theorem streamFinish :
-    VerifiedScrubbed target Impl.Sm4Gcm.Arm.Fn.streamFinish (Spec.Sm4.Gcm.streamFinishContract abi 2320) 0 :=
-  verifiedScrubbedAll (api := Spec.Sm4.Gcm.streamFinishApi)
+    VerifiedScrubbed target Impl.Sm4Gcm.Arm.Fn.streamFinish (Spec.Sm4.Gcm.streamFinishContract abi (2320 + 24)) 0 :=
+  framedAll (api := Spec.Sm4.Gcm.streamFinishApi)
     { code := withStackScratch 800 3 Impl.Sm4Gcm.Arm.streamFinish, verified := streamFinish_framed }
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sm4Gcm.streamFinishPostOut_local _))
-    (scrubSideF_of Scrub.streamFinish_ok (by decide) _)
+    (scrubSideF_of Scrub.streamFinish_ok (by decide) _) streamFinish_local
 
 /-- `vg_sm4_gcm_stream_verify`. -/
 theorem streamVerify :
-    VerifiedScrubbed target Impl.Sm4Gcm.Arm.Fn.streamVerify (Spec.Sm4.Gcm.streamVerifyContract abi 2320) 32 :=
-  verifiedScrubbedAll (api := Spec.Sm4.Gcm.streamVerifyApi)
+    VerifiedScrubbed target Impl.Sm4Gcm.Arm.Fn.streamVerify (Spec.Sm4.Gcm.streamVerifyContract abi (2320 + 24)) 32 :=
+  framedAll (api := Spec.Sm4.Gcm.streamVerifyApi)
     { code := withStackScratch 800 4 Impl.Sm4Gcm.Arm.streamVerify, verified := streamVerify_framed }
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sm4Gcm.streamVerifyPostOut_local _))
-    (scrubSideF_of Scrub.streamVerify_ok (by decide) _)
+    (scrubSideF_of Scrub.streamVerify_ok (by decide) _) streamVerify_local
 
 end VG.Proof.Sm4Gcm.Arm.Fn

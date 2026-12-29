@@ -5,6 +5,8 @@
 // gives.
 
 vg_cmac_triple_des_stream_init:
+	push {r11, lr}
+	add r11, sp, #0
 	sub sp, sp, #640
 	ldr r12, [sp]
 	mov r12, #0
@@ -2329,10 +2331,22 @@ vg_cmac_triple_des_stream_init:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_cmac_triple_des_absorb:
+	push {r11, lr}
+	add r11, sp, #0
+	sub sp, sp, #8
+	ldr r12, [sp]
+	mov r12, #0
+	add r12, sp, #0
+	ldr lr, [sp, #16]
+	str lr, [r12, #0]
+	ldr lr, [sp, #20]
+	str lr, [r12, #4]
+	ldr lr, [sp, #12]
 	sub sp, sp, #704
 	ldr r12, [sp]
 	mov r12, #0
@@ -2574,10 +2588,21 @@ vg_cmac_triple_des_absorb:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	add sp, sp, #8
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_cmac_triple_des_finish:
+	push {r11, lr}
+	add r11, sp, #0
+	sub sp, sp, #8
+	ldr r12, [sp]
+	mov r12, #0
+	add r12, sp, #0
+	ldr lr, [sp, #16]
+	str lr, [r12, #0]
+	ldr lr, [sp, #12]
 	sub sp, sp, #656
 	ldr r12, [sp]
 	mov r12, #0
@@ -2708,5 +2733,7 @@ vg_cmac_triple_des_finish:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	add sp, sp, #8
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6

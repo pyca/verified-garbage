@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.Arm
 public import VerifiedGarbage.Impl.Blowfish.Arm.FbFinal
 public import VerifiedGarbage.Impl.StackScratch.Arm
 public import VerifiedGarbage.Impl.Scrub.Arm
@@ -14,13 +15,15 @@ a frame of 96 and 256 bytes (`withRegScratch`); the modes keep theirs in a
 frame of 64 bytes (`withStackScratch`) and call ECB's code, so their
 contracts reserve 320 bytes. Each leaves its frames as they are, for that
 cleanup to zero. None returns a value.
+Each that makes a call runs in a frame that holds its frame record and
+copies of its stack arguments (`Impl.Frame.Arm.framed`).
 -/
 
 @[expose] public section
 
 namespace VG.Impl.Blowfish.Arm.Fn
 
-open VG.Arm VG.Impl.Scrub.Arm VG.Impl.StackScratch.Arm
+open VG.Arm VG.Impl.Frame.Arm VG.Impl.Scrub.Arm VG.Impl.StackScratch.Arm
 
 /-- `vg_blowfish_expand_key`. -/
 def expandKey : Prog isa := scrubAll 0 96 (withRegScratch 96 .r3 Arm.expandKey)
@@ -32,27 +35,27 @@ def ecbEncrypt : Prog isa := scrubAll 0 256 (Arm.ecbCode true)
 def ecbDecrypt : Prog isa := scrubAll 0 256 (Arm.ecbCode false)
 
 /-- `vg_blowfish_cbc_encrypt_chained`. -/
-def cbcEncryptChained : Prog isa := scrubAll 0 320 (withStackScratch 64 0 Arm.cbcEncryptChained)
+def cbcEncryptChained : Prog isa := framed 0 (scrubAll 0 320 (withStackScratch 64 0 Arm.cbcEncryptChained))
 
 /-- `vg_blowfish_cbc_decrypt_chained`. -/
-def cbcDecryptChained : Prog isa := scrubAll 0 320 (withStackScratch 64 0 Arm.cbcDecryptChained)
+def cbcDecryptChained : Prog isa := framed 0 (scrubAll 0 320 (withStackScratch 64 0 Arm.cbcDecryptChained))
 
 /-- `vg_blowfish_cfb64_encrypt`. -/
-def cfbEncrypt : Prog isa := scrubAll 0 320 (withStackScratch 64 0 Arm.cfbEncrypt)
+def cfbEncrypt : Prog isa := framed 0 (scrubAll 0 320 (withStackScratch 64 0 Arm.cfbEncrypt))
 
 /-- `vg_blowfish_cfb64_decrypt`. -/
-def cfbDecrypt : Prog isa := scrubAll 0 320 (withStackScratch 64 0 Arm.cfbDecrypt)
+def cfbDecrypt : Prog isa := framed 0 (scrubAll 0 320 (withStackScratch 64 0 Arm.cfbDecrypt))
 
 /-- `vg_blowfish_cfb64_encrypt_final`. -/
-def cfbEncryptFinal : Prog isa := scrubAll 0 320 (withStackScratch 64 0 Arm.cfbEncryptFinal)
+def cfbEncryptFinal : Prog isa := framed 0 (scrubAll 0 320 (withStackScratch 64 0 Arm.cfbEncryptFinal))
 
 /-- `vg_blowfish_cfb64_decrypt_final`. -/
-def cfbDecryptFinal : Prog isa := scrubAll 0 320 (withStackScratch 64 0 Arm.cfbDecryptFinal)
+def cfbDecryptFinal : Prog isa := framed 0 (scrubAll 0 320 (withStackScratch 64 0 Arm.cfbDecryptFinal))
 
 /-- `vg_blowfish_ofb`. -/
-def ofb : Prog isa := scrubAll 0 320 (withStackScratch 64 0 Arm.ofb)
+def ofb : Prog isa := framed 0 (scrubAll 0 320 (withStackScratch 64 0 Arm.ofb))
 
 /-- `vg_blowfish_ofb_final`. -/
-def ofbFinal : Prog isa := scrubAll 0 320 (withStackScratch 64 0 Arm.ofbFinal)
+def ofbFinal : Prog isa := framed 0 (scrubAll 0 320 (withStackScratch 64 0 Arm.ofbFinal))
 
 end VG.Impl.Blowfish.Arm.Fn

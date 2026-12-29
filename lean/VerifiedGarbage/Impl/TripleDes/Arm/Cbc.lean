@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.Arm
 public import VerifiedGarbage.Impl.TripleDes.Arm.Bitsliced
 public import VerifiedGarbage.Impl.StackScratch.Arm
 public import VerifiedGarbage.Impl.Modes.Arm.CbcChained
@@ -22,7 +23,7 @@ deciphered independently, is `Wide.lean`'s, a batch of blocks at a time.
 
 namespace VG.Impl.TripleDes.Arm
 
-open VG.Arm VG.Impl.Modes.Arm
+open VG.Arm VG.Impl.Frame.Arm VG.Impl.Modes.Arm
 
 /-- The code of Triple DES's ECB core in the direction `d`: the bitsliced
 passes with their working space in a frame on the stack, which its callers'
@@ -50,10 +51,10 @@ open VG.Impl.Scrub.Arm
 /-- `vg_triple_des_ecb_encrypt`: a call of the core, then its cleanup, which
 zeroes the stack its contract reserves: the core's 1024 bytes and the call's
 frame of 8, within 1040, a frame size of the model. -/
-def ecbEncrypt : Prog isa := scrubAll 0 1040 (ecbCore .encrypt).wrap
+def ecbEncrypt : Prog isa := framed 0 (scrubAll 0 1040 (ecbCore .encrypt).wrap)
 
 /-- `vg_triple_des_ecb_decrypt`. -/
-def ecbDecrypt : Prog isa := scrubAll 0 1040 (ecbCore .decrypt).wrap
+def ecbDecrypt : Prog isa := framed 0 (scrubAll 0 1040 (ecbCore .decrypt).wrap)
 
 end Fn
 

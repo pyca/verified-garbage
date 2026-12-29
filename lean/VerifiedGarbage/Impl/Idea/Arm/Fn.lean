@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.Arm
 public import VerifiedGarbage.Impl.Idea.Arm
 public import VerifiedGarbage.Impl.Idea.Arm.Modes
 public import VerifiedGarbage.Impl.Idea.Arm.FbFinal
@@ -19,13 +20,15 @@ the residue analysis (`Arm.rtaint`) finds may differ between two runs
 (`Impl/Scrub/Arm/Sel.lean`, `scrubSel`, `modeWords`, offsets in words from
 its lowest address). None returns a value.
 `Proof/Idea/Arm/Scrub.lean` states that each returns without secret residue.
+Each that makes a call runs in a frame that holds its frame record and
+copies of its stack arguments (`Impl.Frame.Arm.framed`).
 -/
 
 @[expose] public section
 
 namespace VG.Impl.Idea.Arm.Fn
 
-open VG.Arm VG.Impl.Scrub.Arm VG.Impl.StackScratch.Arm
+open VG.Arm VG.Impl.Frame.Arm VG.Impl.Scrub.Arm VG.Impl.StackScratch.Arm
 
 /-- `vg_idea_expand_key`. -/
 def expandKey : Prog isa := scrub 0 Impl.Idea.Arm.expandKey
@@ -40,27 +43,27 @@ def ecb : Prog isa := scrubAll 0 32 Impl.Idea.Arm.ecbCode
 def modeWords : List Nat := List.range' 0 10
 
 /-- `vg_idea_cbc_encrypt_chained`. -/
-def cbcEncryptChained : Prog isa := scrubSel 0 96 modeWords (withStackScratchWiped 64 0 14 Impl.Idea.Arm.cbcEncryptChained)
+def cbcEncryptChained : Prog isa := framed 0 (scrubSel 0 96 modeWords (withStackScratchWiped 64 0 14 Impl.Idea.Arm.cbcEncryptChained))
 
 /-- `vg_idea_cbc_decrypt_chained`. -/
-def cbcDecryptChained : Prog isa := scrubSel 0 96 modeWords (withStackScratchWiped 64 0 14 Impl.Idea.Arm.cbcDecryptChained)
+def cbcDecryptChained : Prog isa := framed 0 (scrubSel 0 96 modeWords (withStackScratchWiped 64 0 14 Impl.Idea.Arm.cbcDecryptChained))
 
 /-- `vg_idea_cfb64_encrypt`. -/
-def cfbEncrypt : Prog isa := scrubSel 0 96 modeWords (withStackScratchWiped 64 0 14 Impl.Idea.Arm.cfbEncrypt)
+def cfbEncrypt : Prog isa := framed 0 (scrubSel 0 96 modeWords (withStackScratchWiped 64 0 14 Impl.Idea.Arm.cfbEncrypt))
 
 /-- `vg_idea_cfb64_decrypt`. -/
-def cfbDecrypt : Prog isa := scrubSel 0 96 modeWords (withStackScratchWiped 64 0 14 Impl.Idea.Arm.cfbDecrypt)
+def cfbDecrypt : Prog isa := framed 0 (scrubSel 0 96 modeWords (withStackScratchWiped 64 0 14 Impl.Idea.Arm.cfbDecrypt))
 
 /-- `vg_idea_cfb64_encrypt_final`. -/
-def cfbEncryptFinal : Prog isa := scrubSel 0 96 modeWords (withStackScratchWiped 64 0 14 Impl.Idea.Arm.cfbEncryptFinal)
+def cfbEncryptFinal : Prog isa := framed 0 (scrubSel 0 96 modeWords (withStackScratchWiped 64 0 14 Impl.Idea.Arm.cfbEncryptFinal))
 
 /-- `vg_idea_cfb64_decrypt_final`. -/
-def cfbDecryptFinal : Prog isa := scrubSel 0 96 modeWords (withStackScratchWiped 64 0 14 Impl.Idea.Arm.cfbDecryptFinal)
+def cfbDecryptFinal : Prog isa := framed 0 (scrubSel 0 96 modeWords (withStackScratchWiped 64 0 14 Impl.Idea.Arm.cfbDecryptFinal))
 
 /-- `vg_idea_ofb`. -/
-def ofb : Prog isa := scrubSel 0 96 modeWords (withStackScratchWiped 64 0 14 Impl.Idea.Arm.ofb)
+def ofb : Prog isa := framed 0 (scrubSel 0 96 modeWords (withStackScratchWiped 64 0 14 Impl.Idea.Arm.ofb))
 
 /-- `vg_idea_ofb_final`. -/
-def ofbFinal : Prog isa := scrubSel 0 96 modeWords (withStackScratchWiped 64 0 14 Impl.Idea.Arm.ofbFinal)
+def ofbFinal : Prog isa := framed 0 (scrubSel 0 96 modeWords (withStackScratchWiped 64 0 14 Impl.Idea.Arm.ofbFinal))
 
 end VG.Impl.Idea.Arm.Fn
