@@ -115,13 +115,38 @@ pub const VG_DSA_SIGN_RANDOM_PREVALIDATED_UMAAL_FEATURES: verified_garbage_cpu::
 /// * The exact key bytes must satisfy validatePrivateKeyBytes p_len q_len key = true. A successful vg_dsa_validate_private_key call establishes this only while the key bytes remain unchanged. Primality remains the caller's responsibility.
 /// * Provide fresh independent random octets; never reuse a completed signing tape for another signature.
 /// * `out`, `used` and `scratch` must not overlap each other, `key`, `digest`, `rand` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `used`, `key`, `digest`, `rand` and `scratch` may overlap the 144 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `used`, `key`, `digest`, `rand` and `scratch` may overlap the 192 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `umaal` target feature.
 #[cfg(any(target_os = "linux", target_os = "android", target_os = "freebsd", target_os = "netbsd", target_os = "openbsd"))]
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_dsa_sign_random_prevalidated_umaal(out: *mut u8, out_len: usize, used: *mut [u64; 1], key: *const u8, key_len: usize, p_len: usize, q_len: usize, digest: *const u8, digest_len: usize, rand: *const u8, rand_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r"sub sp, sp, #112
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #40
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #48]
+str lr, [r12, #0]
+ldr lr, [sp, #52]
+str lr, [r12, #4]
+ldr lr, [sp, #56]
+str lr, [r12, #8]
+ldr lr, [sp, #60]
+str lr, [r12, #12]
+ldr lr, [sp, #64]
+str lr, [r12, #16]
+ldr lr, [sp, #68]
+str lr, [r12, #20]
+ldr lr, [sp, #72]
+str lr, [r12, #24]
+ldr lr, [sp, #76]
+str lr, [r12, #28]
+ldr lr, [sp, #80]
+str lr, [r12, #32]
+ldr lr, [sp, #44]
+sub sp, sp, #112
 ldr r12, [sp]
 mov r12, #0
 add r12, sp, #0
@@ -449,6 +474,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #40
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_dsa_sign_prevalidated_umaal = sym super::dsa::vg_dsa_sign_prevalidated_umaal::vg_dsa_sign_prevalidated_umaal,
@@ -470,13 +497,24 @@ pub const VG_DSA_VALIDATE_PRIVATE_KEY_UMAAL_FEATURES: verified_garbage_cpu::Feat
 /// * (p_len, q_len) must be (128,20), (256,20), (256,28), (256,32), or (384,32).
 /// * key_len must be 3*p_len + 2*q_len; scratch_len must be at least 16*p_len words; destroy scratch after use.
 /// * `scratch` must not overlap `key` or the arguments on the stack (distinct Rust objects never do).
-/// * Neither `key` nor `scratch` may wrap around the end of the address space (no Rust object does).
+/// * Neither `key` nor `scratch` may overlap the 16 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `umaal` target feature.
 #[cfg(any(target_os = "linux", target_os = "android", target_os = "freebsd", target_os = "netbsd", target_os = "openbsd"))]
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_dsa_validate_private_key_umaal(key: *const u8, key_len: usize, p_len: usize, q_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r"ldr r12, [sp, #0]
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #16]
+str lr, [r12, #0]
+ldr lr, [sp, #20]
+str lr, [r12, #4]
+ldr lr, [sp, #12]
+ldr r12, [sp, #0]
 str r4, [r12, #128]
 str r5, [r12, #132]
 str r6, [r12, #136]
@@ -1105,6 +1143,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #8
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_dsa_shape_256_20 = sym super::dsa::vg_dsa_shape_256_20::vg_dsa_shape_256_20,
@@ -1158,13 +1198,30 @@ pub const VG_DSA_DERIVE_KEY_UMAAL_FEATURES: verified_garbage_cpu::Features = ver
 /// * params_len must be 2*p_len + q_len; out_len must be 3*p_len + 2*q_len.
 /// * scratch_len must be at least 16*p_len words. Scratch may contain secrets on return.
 /// * `out` and `scratch` must not overlap each other, `params`, `x` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `params`, `x` and `scratch` may wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `params`, `x` and `scratch` may overlap the 32 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `umaal` target feature.
 #[cfg(any(target_os = "linux", target_os = "android", target_os = "freebsd", target_os = "netbsd", target_os = "openbsd"))]
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_dsa_derive_key_umaal(out: *mut u8, out_len: usize, params: *const u8, params_len: usize, p_len: usize, x: *const u8, q_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r"ldr r12, [sp, #12]
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #24
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #32]
+str lr, [r12, #0]
+ldr lr, [sp, #36]
+str lr, [r12, #4]
+ldr lr, [sp, #40]
+str lr, [r12, #8]
+ldr lr, [sp, #44]
+str lr, [r12, #12]
+ldr lr, [sp, #48]
+str lr, [r12, #16]
+ldr lr, [sp, #28]
+ldr r12, [sp, #12]
 str r4, [r12, #128]
 str r5, [r12, #132]
 str r6, [r12, #136]
@@ -1982,6 +2039,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #24
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_dsa_shape_256_20 = sym super::dsa::vg_dsa_shape_256_20::vg_dsa_shape_256_20,
@@ -2028,13 +2087,34 @@ pub const VG_DSA_GENERATE_KEY_UMAAL_FEATURES: verified_garbage_cpu::Features = v
 /// * scratch_len must be at least 64*p_len + 1024 words; destroy scratch after use.
 /// * Caller must assure domain validity and supply fresh independent random bytes.
 /// * `out`, `used` and `scratch` must not overlap each other, `params`, `rand` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `used`, `params`, `rand` and `scratch` may overlap the 144 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `used`, `params`, `rand` and `scratch` may overlap the 184 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `umaal` target feature.
 #[cfg(any(target_os = "linux", target_os = "android", target_os = "freebsd", target_os = "netbsd", target_os = "openbsd"))]
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_dsa_generate_key_umaal(out: *mut u8, out_len: usize, used: *mut [u64; 1], params: *const u8, params_len: usize, p_len: usize, q_len: usize, rand: *const u8, rand_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r"sub sp, sp, #112
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #32
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #40]
+str lr, [r12, #0]
+ldr lr, [sp, #44]
+str lr, [r12, #4]
+ldr lr, [sp, #48]
+str lr, [r12, #8]
+ldr lr, [sp, #52]
+str lr, [r12, #12]
+ldr lr, [sp, #56]
+str lr, [r12, #16]
+ldr lr, [sp, #60]
+str lr, [r12, #20]
+ldr lr, [sp, #64]
+str lr, [r12, #24]
+ldr lr, [sp, #36]
+sub sp, sp, #112
 ldr r12, [sp]
 mov r12, #0
 add r12, sp, #0
@@ -2346,6 +2426,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #32
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_dsa_check_parameters_umaal = sym super::dsa::vg_dsa_check_parameters_umaal::vg_dsa_check_parameters_umaal,
@@ -2368,13 +2450,24 @@ pub const VG_DSA_VALIDATE_PUBLIC_KEY_UMAAL_FEATURES: verified_garbage_cpu::Featu
 /// * (p_len, q_len) must be (128,20), (256,20), (256,28), (256,32), or (384,32).
 /// * key_len must be 3*p_len + q_len; scratch_len must be at least 16*p_len words.
 /// * `scratch` must not overlap `key` or the arguments on the stack (distinct Rust objects never do).
-/// * Neither `key` nor `scratch` may wrap around the end of the address space (no Rust object does).
+/// * Neither `key` nor `scratch` may overlap the 16 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `umaal` target feature.
 #[cfg(any(target_os = "linux", target_os = "android", target_os = "freebsd", target_os = "netbsd", target_os = "openbsd"))]
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_dsa_validate_public_key_umaal(key: *const u8, key_len: usize, p_len: usize, q_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r"ldr r12, [sp, #0]
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #16]
+str lr, [r12, #0]
+ldr lr, [sp, #20]
+str lr, [r12, #4]
+ldr lr, [sp, #12]
+ldr r12, [sp, #0]
 str r4, [r12, #128]
 str r5, [r12, #132]
 str r6, [r12, #136]
@@ -2586,6 +2679,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #8
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_dsa_shape_256_20 = sym super::dsa::vg_dsa_shape_256_20::vg_dsa_shape_256_20,
@@ -2620,13 +2715,32 @@ pub const VG_DSA_VERIFY_PREVALIDATED_UMAAL_FEATURES: verified_garbage_cpu::Featu
 /// * scratch_len must be at least 16*p_len words. Scratch contents are unspecified on return.
 /// * The exact key bytes must satisfy validatePublicKeyBytes p_len q_len key = true. A successful vg_dsa_validate_public_key call establishes this only while the key bytes remain unchanged. Primality remains the caller's responsibility.
 /// * `scratch` must not overlap `key`, `signature`, `digest` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `key`, `signature`, `digest` and `scratch` may wrap around the end of the address space (no Rust object does).
+/// * None of `key`, `signature`, `digest` and `scratch` may overlap the 32 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `umaal` target feature.
 #[cfg(any(target_os = "linux", target_os = "android", target_os = "freebsd", target_os = "netbsd", target_os = "openbsd"))]
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_dsa_verify_prevalidated_umaal(key: *const u8, key_len: usize, p_len: usize, q_len: usize, signature: *const u8, signature_len: usize, digest: *const u8, digest_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r"ldr r12, [sp, #16]
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #24
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #32]
+str lr, [r12, #0]
+ldr lr, [sp, #36]
+str lr, [r12, #4]
+ldr lr, [sp, #40]
+str lr, [r12, #8]
+ldr lr, [sp, #44]
+str lr, [r12, #12]
+ldr lr, [sp, #48]
+str lr, [r12, #16]
+ldr lr, [sp, #52]
+str lr, [r12, #20]
+ldr lr, [sp, #28]
+ldr r12, [sp, #16]
 str r4, [r12, #128]
 str r5, [r12, #132]
 str r6, [r12, #136]
@@ -8760,6 +8874,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #24
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_dsa_shape_256_20 = sym super::dsa::vg_dsa_shape_256_20::vg_dsa_shape_256_20,
@@ -8814,11 +8930,36 @@ bx lr
 /// * The exact key bytes must satisfy validatePrivateKeyBytes p_len q_len key = true. A successful vg_dsa_validate_private_key call establishes this only while the key bytes remain unchanged. Primality remains the caller's responsibility.
 /// * Provide fresh independent random octets; never reuse a completed signing tape for another signature.
 /// * `out`, `used` and `scratch` must not overlap each other, `key`, `digest`, `rand` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `used`, `key`, `digest`, `rand` and `scratch` may overlap the 144 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `used`, `key`, `digest`, `rand` and `scratch` may overlap the 192 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_dsa_sign_random_prevalidated(out: *mut u8, out_len: usize, used: *mut [u64; 1], key: *const u8, key_len: usize, p_len: usize, q_len: usize, digest: *const u8, digest_len: usize, rand: *const u8, rand_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r"sub sp, sp, #112
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #40
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #48]
+str lr, [r12, #0]
+ldr lr, [sp, #52]
+str lr, [r12, #4]
+ldr lr, [sp, #56]
+str lr, [r12, #8]
+ldr lr, [sp, #60]
+str lr, [r12, #12]
+ldr lr, [sp, #64]
+str lr, [r12, #16]
+ldr lr, [sp, #68]
+str lr, [r12, #20]
+ldr lr, [sp, #72]
+str lr, [r12, #24]
+ldr lr, [sp, #76]
+str lr, [r12, #28]
+ldr lr, [sp, #80]
+str lr, [r12, #32]
+ldr lr, [sp, #44]
+sub sp, sp, #112
 ldr r12, [sp]
 mov r12, #0
 add r12, sp, #0
@@ -9146,6 +9287,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #40
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_dsa_sign_prevalidated = sym super::dsa::vg_dsa_sign_prevalidated::vg_dsa_sign_prevalidated,
@@ -9163,11 +9306,22 @@ bx lr
 /// * (p_len, q_len) must be (128,20), (256,20), (256,28), (256,32), or (384,32).
 /// * key_len must be 3*p_len + 2*q_len; scratch_len must be at least 16*p_len words; destroy scratch after use.
 /// * `scratch` must not overlap `key` or the arguments on the stack (distinct Rust objects never do).
-/// * Neither `key` nor `scratch` may wrap around the end of the address space (no Rust object does).
+/// * Neither `key` nor `scratch` may overlap the 16 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_dsa_validate_private_key(key: *const u8, key_len: usize, p_len: usize, q_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r"ldr r12, [sp, #0]
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #16]
+str lr, [r12, #0]
+ldr lr, [sp, #20]
+str lr, [r12, #4]
+ldr lr, [sp, #12]
+ldr r12, [sp, #0]
 str r4, [r12, #128]
 str r5, [r12, #132]
 str r6, [r12, #136]
@@ -9796,6 +9950,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #8
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_dsa_shape_256_20 = sym super::dsa::vg_dsa_shape_256_20::vg_dsa_shape_256_20,
@@ -9845,11 +10001,28 @@ bx lr
 /// * params_len must be 2*p_len + q_len; out_len must be 3*p_len + 2*q_len.
 /// * scratch_len must be at least 16*p_len words. Scratch may contain secrets on return.
 /// * `out` and `scratch` must not overlap each other, `params`, `x` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `params`, `x` and `scratch` may wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `params`, `x` and `scratch` may overlap the 32 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_dsa_derive_key(out: *mut u8, out_len: usize, params: *const u8, params_len: usize, p_len: usize, x: *const u8, q_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r"ldr r12, [sp, #12]
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #24
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #32]
+str lr, [r12, #0]
+ldr lr, [sp, #36]
+str lr, [r12, #4]
+ldr lr, [sp, #40]
+str lr, [r12, #8]
+ldr lr, [sp, #44]
+str lr, [r12, #12]
+ldr lr, [sp, #48]
+str lr, [r12, #16]
+ldr lr, [sp, #28]
+ldr r12, [sp, #12]
 str r4, [r12, #128]
 str r5, [r12, #132]
 str r6, [r12, #136]
@@ -10667,6 +10840,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #24
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_dsa_shape_256_20 = sym super::dsa::vg_dsa_shape_256_20::vg_dsa_shape_256_20,
@@ -10709,11 +10884,32 @@ bx lr
 /// * scratch_len must be at least 64*p_len + 1024 words; destroy scratch after use.
 /// * Caller must assure domain validity and supply fresh independent random bytes.
 /// * `out`, `used` and `scratch` must not overlap each other, `params`, `rand` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `used`, `params`, `rand` and `scratch` may overlap the 144 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `used`, `params`, `rand` and `scratch` may overlap the 184 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_dsa_generate_key(out: *mut u8, out_len: usize, used: *mut [u64; 1], params: *const u8, params_len: usize, p_len: usize, q_len: usize, rand: *const u8, rand_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r"sub sp, sp, #112
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #32
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #40]
+str lr, [r12, #0]
+ldr lr, [sp, #44]
+str lr, [r12, #4]
+ldr lr, [sp, #48]
+str lr, [r12, #8]
+ldr lr, [sp, #52]
+str lr, [r12, #12]
+ldr lr, [sp, #56]
+str lr, [r12, #16]
+ldr lr, [sp, #60]
+str lr, [r12, #20]
+ldr lr, [sp, #64]
+str lr, [r12, #24]
+ldr lr, [sp, #36]
+sub sp, sp, #112
 ldr r12, [sp]
 mov r12, #0
 add r12, sp, #0
@@ -11025,6 +11221,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #32
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_dsa_check_parameters = sym super::dsa::vg_dsa_check_parameters::vg_dsa_check_parameters,
@@ -11043,11 +11241,22 @@ bx lr
 /// * (p_len, q_len) must be (128,20), (256,20), (256,28), (256,32), or (384,32).
 /// * key_len must be 3*p_len + q_len; scratch_len must be at least 16*p_len words.
 /// * `scratch` must not overlap `key` or the arguments on the stack (distinct Rust objects never do).
-/// * Neither `key` nor `scratch` may wrap around the end of the address space (no Rust object does).
+/// * Neither `key` nor `scratch` may overlap the 16 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_dsa_validate_public_key(key: *const u8, key_len: usize, p_len: usize, q_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r"ldr r12, [sp, #0]
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #16]
+str lr, [r12, #0]
+ldr lr, [sp, #20]
+str lr, [r12, #4]
+ldr lr, [sp, #12]
+ldr r12, [sp, #0]
 str r4, [r12, #128]
 str r5, [r12, #132]
 str r6, [r12, #136]
@@ -11259,6 +11468,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #8
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_dsa_shape_256_20 = sym super::dsa::vg_dsa_shape_256_20::vg_dsa_shape_256_20,
@@ -11289,11 +11500,30 @@ bx lr
 /// * scratch_len must be at least 16*p_len words. Scratch contents are unspecified on return.
 /// * The exact key bytes must satisfy validatePublicKeyBytes p_len q_len key = true. A successful vg_dsa_validate_public_key call establishes this only while the key bytes remain unchanged. Primality remains the caller's responsibility.
 /// * `scratch` must not overlap `key`, `signature`, `digest` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `key`, `signature`, `digest` and `scratch` may wrap around the end of the address space (no Rust object does).
+/// * None of `key`, `signature`, `digest` and `scratch` may overlap the 32 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_dsa_verify_prevalidated(key: *const u8, key_len: usize, p_len: usize, q_len: usize, signature: *const u8, signature_len: usize, digest: *const u8, digest_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r"ldr r12, [sp, #16]
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #24
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #32]
+str lr, [r12, #0]
+ldr lr, [sp, #36]
+str lr, [r12, #4]
+ldr lr, [sp, #40]
+str lr, [r12, #8]
+ldr lr, [sp, #44]
+str lr, [r12, #12]
+ldr lr, [sp, #48]
+str lr, [r12, #16]
+ldr lr, [sp, #52]
+str lr, [r12, #20]
+ldr lr, [sp, #28]
+ldr r12, [sp, #16]
 str r4, [r12, #128]
 str r5, [r12, #132]
 str r6, [r12, #136]
@@ -18407,6 +18637,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #24
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_dsa_shape_256_20 = sym super::dsa::vg_dsa_shape_256_20::vg_dsa_shape_256_20,
@@ -18466,13 +18698,28 @@ pub const VG_DSA_PARAMETER_SEARCH_UMAAL_FEATURES: verified_garbage_cpu::Features
 /// * `scratch_len` must be at least `64 * state[1] + 1024` words.
 /// * `rand` must hold independent uniform random octets. They are public under this contract and must never be used for private scalars or nonces.
 /// * `out`, `used`, `scratch` and `state` must not overlap each other, `rand` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `used`, `rand`, `scratch` and `state` may overlap the 352 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `used`, `rand`, `scratch` and `state` may overlap the 376 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `umaal` target feature.
 #[cfg(any(target_os = "linux", target_os = "android", target_os = "freebsd", target_os = "netbsd", target_os = "openbsd"))]
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_dsa_parameter_search_umaal(out: *mut u8, out_len: usize, used: *mut [u64; 1], rand: *const u8, rand_len: usize, scratch: *mut u64, scratch_len: usize, state: *mut [u64; 4]) -> u32 {
     core::arch::naked_asm!(
-        r"sub sp, sp, #128
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #16
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #24]
+str lr, [r12, #0]
+ldr lr, [sp, #28]
+str lr, [r12, #4]
+ldr lr, [sp, #32]
+str lr, [r12, #8]
+ldr lr, [sp, #36]
+str lr, [r12, #12]
+ldr lr, [sp, #20]
+sub sp, sp, #128
 ldr r12, [sp]
 mov r12, #0
 add r12, sp, #0
@@ -22203,6 +22450,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #16
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_sha256_compress = sym super::sha256::vg_sha256_compress::vg_sha256_compress,
@@ -22234,11 +22483,26 @@ bx lr
 /// * `scratch_len` must be at least `64 * state[1] + 1024` words.
 /// * `rand` must hold independent uniform random octets. They are public under this contract and must never be used for private scalars or nonces.
 /// * `out`, `used`, `scratch` and `state` must not overlap each other, `rand` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `used`, `rand`, `scratch` and `state` may overlap the 352 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `used`, `rand`, `scratch` and `state` may overlap the 376 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_dsa_parameter_search(out: *mut u8, out_len: usize, used: *mut [u64; 1], rand: *const u8, rand_len: usize, scratch: *mut u64, scratch_len: usize, state: *mut [u64; 4]) -> u32 {
     core::arch::naked_asm!(
-        r"sub sp, sp, #128
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #16
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #24]
+str lr, [r12, #0]
+ldr lr, [sp, #28]
+str lr, [r12, #4]
+ldr lr, [sp, #32]
+str lr, [r12, #8]
+ldr lr, [sp, #36]
+str lr, [r12, #12]
+ldr lr, [sp, #20]
+sub sp, sp, #128
 ldr r12, [sp]
 mov r12, #0
 add r12, sp, #0
@@ -25969,6 +26233,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #16
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_sha256_compress = sym super::sha256::vg_sha256_compress::vg_sha256_compress,

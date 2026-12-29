@@ -18,9 +18,12 @@ public import VerifiedGarbage.Proof.Ffdh.Arm.SharedCheckPrivateInstances
 public import VerifiedGarbage.Proof.Ffdh.Arm.SharedCheckPublicInstances
 public import VerifiedGarbage.Proof.Ffdh.Arm.SharedDeriveInstances
 public import VerifiedGarbage.Proof.Ffdh.Arm.SharedExchangeInstances
+public import VerifiedGarbage.Proof.Ffdh.Local
 public import VerifiedGarbage.Proof.Ffdh.ParameterPublic
+public import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 public import VerifiedGarbage.Proof.Framework.Arm.ScrubFill
 public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
+public import VerifiedGarbage.Proof.Framework.Arm.StackRoom
 public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Proof.Framework.GetElem
 public import VerifiedGarbage.Proof.Framework.Mem
@@ -45,6 +48,7 @@ import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Omega
 meta import VerifiedGarbage.Impl.Ffdh.Arm.Init
+meta import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 meta import VerifiedGarbage.Proof.Framework.Arm.Taint
 meta import VerifiedGarbage.Proof.Framework.Contract
 meta import VerifiedGarbage.TCB.Arm.Target
@@ -835,7 +839,7 @@ end VG.Proof.Ffdh.Arm.Scrub
 
 namespace VG.Proof.Ffdh.Arm.Fn
 
-open VG VG.Arm VG.Arm.Scrub
+open VG VG.Arm VG.Arm.Scrub VG.Arm.Rec
 
 /-- `vg_ffdh_key_generation_init`. -/
 theorem keyInit : VerifiedScrubbed target Impl.Ffdh.Arm.Fn.keyInit (Spec.Ffdh.keyInitContract abi) 32 :=
@@ -862,65 +866,79 @@ open VG.Proof.Bignum.Arm in
 /-- `vg_ffdh_check_domain`, with the Montgomery product `b`. -/
 theorem checkDomain (b : MontBackend) :
     VerifiedScrubbed target (Impl.Ffdh.Arm.Fn.checkDomain (SharedCheckDomain.calledCode b))
-      (Spec.Ffdh.checkDomainContract (abi.withConsts Impl.Ffdh.Arm.VettedGroups.tableConsts) 176) 32 :=
-  verifiedScrubbedAll (api := Spec.Ffdh.checkDomainApi)
+      (Spec.Ffdh.checkDomainContract (abi.withConsts Impl.Ffdh.Arm.VettedGroups.tableConsts) (176 + 16)) 32 :=
+  framedAll (api := Spec.Ffdh.checkDomainApi)
     { code := SharedCheckDomain.calledCode b, verified := SharedCheckDomain.called_verified b }
     Scrub.checkDomainOut (scrubSideF_of (Scrub.checkDomainOk b) Scrub.frameOk_176 _)
+    (Proof.Ffdh.checkDomain_local _)
+    (sat_grow (.consts _) Proof.Ffdh.Arm.SharedCheckDomain.sat)
 
 open VG.Proof.Bignum.Arm in
 /-- `vg_ffdh_check_private`, with the Montgomery product `b`. -/
 theorem checkPrivate (b : MontBackend) :
     VerifiedScrubbed target (Impl.Ffdh.Arm.Fn.checkPrivate (SharedCheckPrivate.calledCode b))
-      (Spec.Ffdh.checkPrivateContract abi 176) 32 :=
-  verifiedScrubbedAll (api := Spec.Ffdh.checkPrivateApi)
+      (Spec.Ffdh.checkPrivateContract abi (176 + 32)) 32 :=
+  framedAll (api := Spec.Ffdh.checkPrivateApi)
     { code := SharedCheckPrivate.calledCode b, verified := SharedCheckPrivate.called_verified b }
     Scrub.checkPrivateOut (scrubSideF_of (Scrub.checkPrivateOk b) Scrub.frameOk_176 _)
+    (Proof.Ffdh.checkPrivate_local _)
+    (sat_grow .plain Proof.Ffdh.Arm.SharedCheckPrivate.sat)
 
 open VG.Proof.Bignum.Arm in
 /-- `vg_ffdh_check_public`, with the Montgomery product `b`. -/
 theorem checkPublic (b : MontBackend) :
     VerifiedScrubbed target (Impl.Ffdh.Arm.Fn.checkPublic (SharedCheckPublic.calledCode b))
-      (Spec.Ffdh.checkPublicContract abi 176) 32 :=
-  verifiedScrubbedAll (api := Spec.Ffdh.checkPublicApi)
+      (Spec.Ffdh.checkPublicContract abi (176 + 24)) 32 :=
+  framedAll (api := Spec.Ffdh.checkPublicApi)
     { code := SharedCheckPublic.calledCode b, verified := SharedCheckPublic.called_verified b }
     Scrub.checkPublicOut (scrubSideF_of (Scrub.checkPublicOk b) Scrub.frameOk_176 _)
+    (Proof.Ffdh.checkPublic_local _)
+    (sat_grow .plain Proof.Ffdh.Arm.sharedCheckPublic_sat)
 
 open VG.Proof.Bignum.Arm in
 /-- `vg_ffdh_derive_public`, with the Montgomery product `b`. -/
 theorem derivePublic (b : MontBackend) :
     VerifiedScrubbed target (Impl.Ffdh.Arm.Fn.derivePublic (SharedDerive.calledCode b))
-      (Spec.Ffdh.derivePublicContract abi 176) 32 :=
-  verifiedScrubbedAll (api := Spec.Ffdh.derivePublicApi)
+      (Spec.Ffdh.derivePublicContract abi (176 + 32)) 32 :=
+  framedAll (api := Spec.Ffdh.derivePublicApi)
     { code := SharedDerive.calledCode b, verified := SharedDerive.called_verified b }
     Scrub.derivePublicOut (scrubSideF_of (Scrub.deriveOk b) Scrub.frameOk_176 _)
+    (Proof.Ffdh.derivePublic_local _)
+    (sat_grow .plain Proof.Ffdh.Arm.SharedDerive.sat)
 
 open VG.Proof.Bignum.Arm in
 /-- `vg_ffdh_exchange`, with the Montgomery product `b`. -/
 theorem exchange (b : MontBackend) :
     VerifiedScrubbed target (Impl.Ffdh.Arm.Fn.exchange (SharedExchange.calledCode b))
-      (Spec.Ffdh.exchangeContract abi 176) 32 :=
-  verifiedScrubbedAll (api := Spec.Ffdh.exchangeApi)
+      (Spec.Ffdh.exchangeContract abi (176 + 40)) 32 :=
+  framedAll (api := Spec.Ffdh.exchangeApi)
     { code := SharedExchange.calledCode b, verified := SharedExchange.called_verified b }
     Scrub.exchangeOut (scrubSideF_of (Scrub.exchangeOk b) Scrub.frameOk_176 _)
+    (Proof.Ffdh.exchange_local _)
+    (sat_grow .plain Proof.Ffdh.Arm.SharedExchange.sat)
 
 open VG.Proof.Bignum.Arm in
 /-- `vg_ffdh_generate_key_precompute`, with the Montgomery product `b`. -/
 theorem generationPrecompute (b : MontBackend) :
     VerifiedScrubbed target (Impl.Ffdh.Arm.Fn.generationPrecompute (combPrecomputeCalledCode b))
-      (Spec.Ffdh.generationPrecomputeContract (abi.withConsts Impl.Ffdh.Arm.VettedGroups.tableConsts) 176) 32 :=
-  verifiedScrubbedAll (api := Spec.Ffdh.generationPrecomputeApi)
+      (Spec.Ffdh.generationPrecomputeContract (abi.withConsts Impl.Ffdh.Arm.VettedGroups.tableConsts) (176 + 24)) 32 :=
+  framedAll (api := Spec.Ffdh.generationPrecomputeApi)
     { code := combPrecomputeCalledCode b, verified := combPrecomputeCalled_verified b }
     Scrub.generationPrecomputeOut (scrubSideF_of (Scrub.precomputeOk b) Scrub.frameOk_176 _)
+    (Proof.Ffdh.generationPrecompute_local _)
+    (sat_grow (.consts _) Proof.Ffdh.Arm.combPrecompute_sat)
 
 open VG.Proof.Bignum.Arm in
 /-- `vg_ffdh_generate_key_search_cached`, with the Montgomery product `b`. -/
 theorem cachedKeySearch (b : MontBackend) :
     VerifiedScrubbed target (Impl.Ffdh.Arm.Fn.cachedKeySearch (KeySearch.calledCode (CachedKeyGenerate.backend b)))
-      (Spec.Ffdh.cachedKeySearchContract abi 240) 32 :=
-  verifiedScrubbedAll (api := Spec.Ffdh.cachedKeySearchApi)
+      (Spec.Ffdh.cachedKeySearchContract abi (240 + 56)) 32 :=
+  framedAll (api := Spec.Ffdh.cachedKeySearchApi)
     { code := KeySearch.calledCode (CachedKeyGenerate.backend b)
       verified := KeySearch.verified (CachedKeyGenerate.backend b) }
     Scrub.cachedKeySearchOut (scrubSideF_of (Scrub.cachedSearchOk b) Scrub.frameOk_240 _)
+    (Proof.Ffdh.cachedKeySearch_local _)
+    (sat_grow .plain Proof.Ffdh.Arm.KeySearch.cached_sat)
 
 open VG.Proof.MillerRabin.Arm VG.Proof.Bignum.Arm in
 /-- `vg_ffdh_generate_parameters`, with the Miller–Rabin round `v` and the
@@ -929,20 +947,22 @@ theorem sievedParameterSearch_asked (v : RoundImpl) (b : MontBackend) :
     VerifiedScrubbed target
       (Impl.Ffdh.Arm.Fn.sievedParameterSearchBody (Impl.Ffdh.Arm.ParameterSearch.code
         (.call (parameterBackend v b).candidateName (parameterBackend v b).candidate)))
-      ParameterSearch.searchContract 32 :=
-  verifiedScrubbedAll (api := Proof.Ffdh.sievedParameterSearchAskedApi)
+      (Proof.Ffdh.sievedParameterSearchAskedContract ParameterSearch.searchAbi (280 + 32)) 32 :=
+  framedAll (api := Proof.Ffdh.sievedParameterSearchAskedApi)
     { code := Impl.Ffdh.Arm.ParameterSearch.code
         (.call (parameterBackend v b).candidateName (parameterBackend v b).candidate)
       consts := Impl.Ffdh.Arm.ParameterCandidate.trialConsts
       verified := ParameterSearch.verified (parameterBackend v b) }
     Scrub.sievedParameterSearchOut (scrubSideF_of (Scrub.parameterSearchOk v b) Scrub.frameOk_280 _)
+    (Proof.Ffdh.sievedParameterSearchAsked_local _)
+    (sat_grow (.consts _) Proof.Ffdh.Arm.ParameterSearch.search_sat)
 
 open VG.Proof.MillerRabin.Arm VG.Proof.Bignum.Arm in
 theorem sievedParameterSearch (v : RoundImpl) (b : MontBackend) :
     VerifiedScrubbed target
       (Impl.Ffdh.Arm.Fn.sievedParameterSearch (Impl.Ffdh.Arm.ParameterSearch.code
         (.call (parameterBackend v b).candidateName (parameterBackend v b).candidate)))
-      (Spec.Ffdh.sievedParameterSearchContract ParameterSearch.searchAbi 280) 32 :=
+      (Spec.Ffdh.sievedParameterSearchContract ParameterSearch.searchAbi (280 + 32)) 32 :=
   VG.Arm.verifiedScrubbed_align 5 (Proof.Ffdh.sievedParameterSearch_imp (sievedParameterSearch_asked v b) id)
 
 open VG.Proof.MillerRabin.Arm VG.Proof.Bignum.Arm in
@@ -950,7 +970,7 @@ theorem sievedParameterSearch_public (v : RoundImpl) (b : MontBackend) :
     Spec.Ffdh.sievedParameterSearchOut.Of ParameterSearch.searchAbi
       (Impl.Ffdh.Arm.Fn.sievedParameterSearch (Impl.Ffdh.Arm.ParameterSearch.code
         (.call (parameterBackend v b).candidateName (parameterBackend v b).candidate)))
-      (Spec.Ffdh.sievedParameterSearchContract ParameterSearch.searchAbi 280) :=
+      (Spec.Ffdh.sievedParameterSearchContract ParameterSearch.searchAbi (280 + 32)) :=
   VG.Arm.publicOut_align 5 (Proof.Ffdh.sievedParameterSearch_public (sievedParameterSearch_asked v b))
 
 end VG.Proof.Ffdh.Arm.Fn

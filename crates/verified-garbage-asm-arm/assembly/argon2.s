@@ -5,6 +5,41 @@
 // gives.
 
 vg_argon2:
+	push {r11, lr}
+	add r11, sp, #0
+	sub sp, sp, #56
+	ldr r12, [sp]
+	mov r12, #0
+	add r12, sp, #0
+	ldr lr, [sp, #64]
+	str lr, [r12, #0]
+	ldr lr, [sp, #68]
+	str lr, [r12, #4]
+	ldr lr, [sp, #72]
+	str lr, [r12, #8]
+	ldr lr, [sp, #76]
+	str lr, [r12, #12]
+	ldr lr, [sp, #80]
+	str lr, [r12, #16]
+	ldr lr, [sp, #84]
+	str lr, [r12, #20]
+	ldr lr, [sp, #88]
+	str lr, [r12, #24]
+	ldr lr, [sp, #92]
+	str lr, [r12, #28]
+	ldr lr, [sp, #96]
+	str lr, [r12, #32]
+	ldr lr, [sp, #100]
+	str lr, [r12, #36]
+	ldr lr, [sp, #104]
+	str lr, [r12, #40]
+	ldr lr, [sp, #108]
+	str lr, [r12, #44]
+	ldr lr, [sp, #112]
+	str lr, [r12, #48]
+	ldr lr, [sp, #116]
+	str lr, [r12, #52]
+	ldr lr, [sp, #60]
 	push {r0, r1, r2, r3}
 	push {r3, r4, r5, r6, r7, r8, r9, r10, r11, lr}
 	sub sp, sp, #144
@@ -3740,5 +3775,7 @@ vg_argon2:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	add sp, sp, #56
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6

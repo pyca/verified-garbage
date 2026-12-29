@@ -1,16 +1,20 @@
 module
 
 public import VerifiedGarbage.Proof.Argon2.Arm.Derive.Verified
+public import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
-import VerifiedGarbage.Proof.Framework.Offset
-import VerifiedGarbage.Proof.Framework.Lit
+public import VerifiedGarbage.Proof.Framework.EntryLocal
 import VerifiedGarbage.Proof.Argon2.Arm.CompressLit
-meta import VerifiedGarbage.Proof.Argon2.Arm.Derive.Verified
-meta import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
-meta import VerifiedGarbage.Proof.Framework.Offset
-meta import VerifiedGarbage.Proof.Framework.Lit
-meta import VerifiedGarbage.Proof.Argon2.Arm.CompressLit
 import VerifiedGarbage.Proof.Framework.ForallLength
+import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.Framework.Offset
+meta import VerifiedGarbage.Proof.Argon2.Arm.CompressLit
+meta import VerifiedGarbage.Proof.Argon2.Arm.Derive.Verified
+meta import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
+meta import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
+meta import VerifiedGarbage.Proof.Framework.EntryLocal
+meta import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.Framework.Offset
 
 /-!
 # Argon2 on ARMv7, without secret residue
@@ -50,20 +54,26 @@ theorem deriveOut :
       have := Nat.mod_le outLen.toNat (2 ^ 32)
       exact (ho _ (Offset.contains_base _ (by simp only [Elem.size] at *; omega_arith) (by omega_arith))).symm
 
+theorem derive_local : LocalContract abi Spec.Argon2.deriveSig fun n => Spec.Argon2.deriveContract abi n := by
+  arm_entry_local [Spec.Argon2.deriveSig]
+
 theorem deriveSide : scrubSideF Impl.Argon2.Arm.Derive.derive 240 [] = true := by lit_decide
 
 end VG.Proof.Argon2.Arm.Scrub
 
 namespace VG.Proof.Argon2.Arm.Fn
 
-open VG VG.Arm VG.Arm.Scrub
+open VG VG.Arm VG.Arm.Scrub VG.Arm.Rec
 
 /-- `vg_argon2`. -/
 theorem derive :
-    VerifiedScrubbed target Impl.Argon2.Arm.Fn.derive (Spec.Argon2.deriveContract abi 240) 0 :=
-  verifiedScrubbedAll (api := Spec.Argon2.deriveApi)
+    VerifiedScrubbed target Impl.Argon2.Arm.Fn.derive (Spec.Argon2.deriveContract abi (240 + 64)) 0 :=
+  framedAll (api := Spec.Argon2.deriveApi)
     { code := Impl.Argon2.Arm.Derive.derive
       verified := Proof.Argon2.Arm.Derive.deriveShared_verified }
     Scrub.deriveOut Scrub.deriveSide
+    Scrub.derive_local
+    (by arm_frame_sat [0, 0, 0, 0, 0, 1, 8, 1, 1, 0, 0, 0, 0, 0, 8, 0, 0, 4] using
+      ⟨by decide, by decide, by decide, by decide, by decide⟩)
 
 end VG.Proof.Argon2.Arm.Fn

@@ -1,59 +1,60 @@
 module
 
 public import VerifiedGarbage.Impl.Ffdh.Arm.CombPrecompute
-public import VerifiedGarbage.Proof.Ffdh.Arm.VettedBoundInstance
-public import VerifiedGarbage.Proof.Bignum.Arm.MontBackend
+public import VerifiedGarbage.Impl.Ffdh.Arm.VettedGroups
 public import VerifiedGarbage.Proof.Bignum.Arm.DoubleBackend
+public import VerifiedGarbage.Proof.Bignum.Arm.MontBackend
+public import VerifiedGarbage.Proof.Ffdh.Arm.CombPrecomputeCore
+public import VerifiedGarbage.Proof.Ffdh.Arm.CombPrecomputeMainCT
+public import VerifiedGarbage.Proof.Ffdh.Arm.Context
+public import VerifiedGarbage.Proof.Ffdh.Arm.Frame
+public import VerifiedGarbage.Proof.Ffdh.Arm.VettedBoundInstance
+public import VerifiedGarbage.Proof.Ffdh.Arm.VettedGroupsEnvironment
+public import VerifiedGarbage.Proof.Framework.Arm.StackRoom
+public import VerifiedGarbage.Proof.Framework.RelCT
 public import VerifiedGarbage.Spec.Ffdh.CachedKeyGenerationContract
 public import VerifiedGarbage.TCB.Arm.Target
-public import VerifiedGarbage.Proof.Ffdh.Arm.CombPrecomputeMainCT
-import VerifiedGarbage.Proof.Ffdh.GenerationPrecompute
-import VerifiedGarbage.Proof.Bignum.ExportEncoding
-import VerifiedGarbage.Proof.Bignum.Octets
-import VerifiedGarbage.Proof.Framework.AddrArith
-import VerifiedGarbage.Proof.Framework.Offset
-import VerifiedGarbage.Proof.Framework.GetElem
+import Batteries.Logic
+import Init.Core
 import Mathlib.Tactic.Ring
 import VerifiedGarbage.Proof.Bignum.Arm.LayoutPreserved
-import VerifiedGarbage.Spec.Rsa.Contract
-import VerifiedGarbage.Proof.Ffdh.Arm.CombPrecomputeMontgomeryOutCT
-public import VerifiedGarbage.Proof.Ffdh.Arm.CombPrecomputeCore
-import VerifiedGarbage.Proof.Ffdh.Arm.CombPrecomputeInitialCT
-import VerifiedGarbage.Proof.Rsa.FixedBaseCombTable
-import VerifiedGarbage.Proof.Framework.Block
-import VerifiedGarbage.Proof.Ffdh.Arm.CachedSamplePolicy
-import VerifiedGarbage.Proof.Ffdh.Arm.Branch
-import VerifiedGarbage.Proof.Ffdh.Domain
-import VerifiedGarbage.Proof.Framework.Arm.StackScratchConsts
-import VerifiedGarbage.Proof.Framework.Sig
-import VerifiedGarbage.Proof.Framework.Arm.Contract
-public import VerifiedGarbage.Proof.Ffdh.Arm.Context
-import Init.Core
-public import VerifiedGarbage.Impl.Ffdh.Arm.VettedGroups
-import VerifiedGarbage.Proof.Ffdh.Arm.FrameCT
-import VerifiedGarbage.Proof.Ffdh.Arm.EntryStore
-import VerifiedGarbage.Proof.Ffdh.Arm.Block
 import VerifiedGarbage.Proof.Bignum.Arm.StackCT
-import VerifiedGarbage.Proof.Framework.Arm.Syms
-import VerifiedGarbage.Proof.Ffdh.Arm.VettedGroupsConsts
-public import VerifiedGarbage.Proof.Ffdh.Arm.VettedGroupsEnvironment
+import VerifiedGarbage.Proof.Bignum.ExportEncoding
+import VerifiedGarbage.Proof.Bignum.Octets
+import VerifiedGarbage.Proof.Ffdh.Arm.Block
+import VerifiedGarbage.Proof.Ffdh.Arm.Branch
+import VerifiedGarbage.Proof.Ffdh.Arm.CachedSamplePolicy
+import VerifiedGarbage.Proof.Ffdh.Arm.CombPrecomputeInitialCT
+import VerifiedGarbage.Proof.Ffdh.Arm.CombPrecomputeMontgomeryOutCT
+import VerifiedGarbage.Proof.Ffdh.Arm.EntryStore
+import VerifiedGarbage.Proof.Ffdh.Arm.FrameCT
+import VerifiedGarbage.Proof.Ffdh.Arm.StackCT
 import VerifiedGarbage.Proof.Ffdh.Arm.VettedGroupsBytes
-import VerifiedGarbage.Proof.Framework.OffsetBelow
+import VerifiedGarbage.Proof.Ffdh.Arm.VettedGroupsConsts
+import VerifiedGarbage.Proof.Ffdh.Domain
+import VerifiedGarbage.Proof.Ffdh.GenerationPrecompute
+import VerifiedGarbage.Proof.Framework.AddrArith
+import VerifiedGarbage.Proof.Framework.Arm.Contract
 import VerifiedGarbage.Proof.Framework.Arm.Exec
-import VerifiedGarbage.Proof.Rsa.BytesFrame
-public import VerifiedGarbage.Proof.Ffdh.Arm.Frame
+import VerifiedGarbage.Proof.Framework.Arm.StackScratchConsts
+import VerifiedGarbage.Proof.Framework.Arm.Syms
+import VerifiedGarbage.Proof.Framework.Arm.Taint
+import VerifiedGarbage.Proof.Framework.Block
 import VerifiedGarbage.Proof.Framework.ConstMem
 import VerifiedGarbage.Proof.Framework.Contract
+import VerifiedGarbage.Proof.Framework.GetElem
 import VerifiedGarbage.Proof.Framework.Lit
-import Batteries.Logic
-meta import VerifiedGarbage.Proof.Framework.Contract
-meta import VerifiedGarbage.TCB.Arm.Target
-public import VerifiedGarbage.Proof.Framework.RelCT
-import VerifiedGarbage.Proof.Ffdh.Arm.StackCT
+import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.OffsetBelow
 import VerifiedGarbage.Proof.Framework.RelCTAssoc
-import VerifiedGarbage.Proof.Framework.Arm.Taint
+import VerifiedGarbage.Proof.Framework.Sig
+import VerifiedGarbage.Proof.Rsa.BytesFrame
+import VerifiedGarbage.Proof.Rsa.FixedBaseCombTable
+import VerifiedGarbage.Spec.Rsa.Contract
 meta import VerifiedGarbage.Impl.Ffdh.Arm.CombPrecompute
 meta import VerifiedGarbage.Proof.Framework.Arm.Taint
+meta import VerifiedGarbage.Proof.Framework.Contract
+meta import VerifiedGarbage.TCB.Arm.Target
 
 /-! ### `Ffdh.Arm.CombPrecomputeEntryCT`, which only this module used -/
 
@@ -170,8 +171,8 @@ private theorem attemptSat_domain (W : List (BitVec 64)) :
   exact small i (List.mem_range.mp hi)
 
 private theorem satAux (W : List (BitVec 64)) (length : W.length = 2218) :
-    ∃ s, (Spec.Ffdh.generationPrecomputeContract (abi.withConsts [(tableSym, W)]) 176).pre s := by
-  refine ⟨attemptSat W, pre_consts.mpr ⟨?_, ?_⟩⟩
+    ∃ s, (Spec.Ffdh.generationPrecomputeContract (abi.withConsts [(tableSym, W)]) 176).pre s ∧ Rec.Room 1024 s := by
+  refine ⟨attemptSat W, pre_consts.mpr ⟨?_, ?_⟩, show Rec.Room 1024 (attemptSat []) by decide⟩
   · have args (i : Nat) (hi : i < 3) := attemptSat_arg W hi
     sig_pre [Spec.Ffdh.generationPrecomputeContract, Spec.Ffdh.generationPrecomputeSig, Spec.Ffdh.pLenValid, Spec.Ffdh.domainLenValid, Spec.Ffdh.generationPrecomputedWords, Spec.Rsa.FixedBaseComb.precomputedWords, Spec.Rsa.modulusWords, Spec.Rsa.scratchWords, abi,
       argRegs, reduceClassify, Loc.val, State.addr]
@@ -214,7 +215,7 @@ private theorem satAux (W : List (BitVec 64)) (length : W.length = 2218) :
         exact Region.disjoint_of_sep (by decide)
 
 theorem combPrecompute_sat :
-    ∃ s, (Spec.Ffdh.generationPrecomputeContract (abi.withConsts tableConsts) 176).pre s :=
+    ∃ s, (Spec.Ffdh.generationPrecomputeContract (abi.withConsts tableConsts) 176).pre s ∧ Rec.Room 1024 s :=
   satAux tableWords VettedGroups.tableWords_length
 
 end VG.Proof.Ffdh.Arm
@@ -1018,7 +1019,7 @@ theorem combPrecompute_verified (backend : MontBackend) :
       (VG.Impl.Bignum.Arm.MontCall.op backend.name backend.mul) backend.dbl VettedBound.code)
       (Spec.Ffdh.generationPrecomputeContract (abi.withConsts tableConsts) 176) :=
   ⟨combPrecompute_correct backend,
-    combPrecompute_contract_ct backend (CombBuilder.main_ct backend),combPrecompute_sat⟩
+    combPrecompute_contract_ct backend (CombBuilder.main_ct backend), combPrecompute_sat.imp fun _ h => h.1⟩
 
 /-- The caller transform is part of the registered initializer. -/
 def combPrecomputeCalledCode (backend : MontBackend) : Prog isa :=

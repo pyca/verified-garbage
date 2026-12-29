@@ -5,6 +5,19 @@
 // gives.
 
 vg_ffdh_generate_key_precompute_umaal:
+	push {r11, lr}
+	add r11, sp, #0
+	sub sp, sp, #16
+	ldr r12, [sp]
+	mov r12, #0
+	add r12, sp, #0
+	ldr lr, [sp, #24]
+	str lr, [r12, #0]
+	ldr lr, [sp, #28]
+	str lr, [r12, #4]
+	ldr lr, [sp, #32]
+	str lr, [r12, #8]
+	ldr lr, [sp, #20]
 	push {r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}
 	sub sp, sp, #72
 	ldr r12, [sp]
@@ -718,10 +731,41 @@ vg_ffdh_generate_key_precompute_umaal:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	add sp, sp, #16
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_ffdh_generate_key_search_cached_umaal:
+	push {r11, lr}
+	add r11, sp, #0
+	sub sp, sp, #48
+	ldr r12, [sp]
+	mov r12, #0
+	add r12, sp, #0
+	ldr lr, [sp, #56]
+	str lr, [r12, #0]
+	ldr lr, [sp, #60]
+	str lr, [r12, #4]
+	ldr lr, [sp, #64]
+	str lr, [r12, #8]
+	ldr lr, [sp, #68]
+	str lr, [r12, #12]
+	ldr lr, [sp, #72]
+	str lr, [r12, #16]
+	ldr lr, [sp, #76]
+	str lr, [r12, #20]
+	ldr lr, [sp, #80]
+	str lr, [r12, #24]
+	ldr lr, [sp, #84]
+	str lr, [r12, #28]
+	ldr lr, [sp, #88]
+	str lr, [r12, #32]
+	ldr lr, [sp, #92]
+	str lr, [r12, #36]
+	ldr lr, [sp, #96]
+	str lr, [r12, #40]
+	ldr lr, [sp, #52]
 	push {r4, r9, r10, r11, r12, lr}
 	ldr r4, [sp, #56]
 	str r0, [r4, #40]
@@ -972,10 +1016,25 @@ vg_ffdh_generate_key_search_cached_umaal:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	add sp, sp, #48
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_ffdh_generate_key_precompute:
+	push {r11, lr}
+	add r11, sp, #0
+	sub sp, sp, #16
+	ldr r12, [sp]
+	mov r12, #0
+	add r12, sp, #0
+	ldr lr, [sp, #24]
+	str lr, [r12, #0]
+	ldr lr, [sp, #28]
+	str lr, [r12, #4]
+	ldr lr, [sp, #32]
+	str lr, [r12, #8]
+	ldr lr, [sp, #20]
 	push {r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}
 	sub sp, sp, #72
 	ldr r12, [sp]
@@ -1689,10 +1748,41 @@ vg_ffdh_generate_key_precompute:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	add sp, sp, #16
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_ffdh_generate_key_search_cached:
+	push {r11, lr}
+	add r11, sp, #0
+	sub sp, sp, #48
+	ldr r12, [sp]
+	mov r12, #0
+	add r12, sp, #0
+	ldr lr, [sp, #56]
+	str lr, [r12, #0]
+	ldr lr, [sp, #60]
+	str lr, [r12, #4]
+	ldr lr, [sp, #64]
+	str lr, [r12, #8]
+	ldr lr, [sp, #68]
+	str lr, [r12, #12]
+	ldr lr, [sp, #72]
+	str lr, [r12, #16]
+	ldr lr, [sp, #76]
+	str lr, [r12, #20]
+	ldr lr, [sp, #80]
+	str lr, [r12, #24]
+	ldr lr, [sp, #84]
+	str lr, [r12, #28]
+	ldr lr, [sp, #88]
+	str lr, [r12, #32]
+	ldr lr, [sp, #92]
+	str lr, [r12, #36]
+	ldr lr, [sp, #96]
+	str lr, [r12, #40]
+	ldr lr, [sp, #52]
 	push {r4, r9, r10, r11, r12, lr}
 	ldr r4, [sp, #56]
 	str r0, [r4, #40]
@@ -1943,10 +2033,29 @@ vg_ffdh_generate_key_search_cached:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	add sp, sp, #48
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_ffdh_derive_public_umaal:
+	push {r11, lr}
+	add r11, sp, #0
+	sub sp, sp, #24
+	ldr r12, [sp]
+	mov r12, #0
+	add r12, sp, #0
+	ldr lr, [sp, #32]
+	str lr, [r12, #0]
+	ldr lr, [sp, #36]
+	str lr, [r12, #4]
+	ldr lr, [sp, #40]
+	str lr, [r12, #8]
+	ldr lr, [sp, #44]
+	str lr, [r12, #12]
+	ldr lr, [sp, #48]
+	str lr, [r12, #16]
+	ldr lr, [sp, #28]
 	push {r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}
 	sub sp, sp, #72
 	ldr r12, [sp]
@@ -2572,10 +2681,29 @@ vg_ffdh_derive_public_umaal:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	add sp, sp, #24
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_ffdh_derive_public:
+	push {r11, lr}
+	add r11, sp, #0
+	sub sp, sp, #24
+	ldr r12, [sp]
+	mov r12, #0
+	add r12, sp, #0
+	ldr lr, [sp, #32]
+	str lr, [r12, #0]
+	ldr lr, [sp, #36]
+	str lr, [r12, #4]
+	ldr lr, [sp, #40]
+	str lr, [r12, #8]
+	ldr lr, [sp, #44]
+	str lr, [r12, #12]
+	ldr lr, [sp, #48]
+	str lr, [r12, #16]
+	ldr lr, [sp, #28]
 	push {r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}
 	sub sp, sp, #72
 	ldr r12, [sp]
@@ -3201,10 +3329,21 @@ vg_ffdh_derive_public:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	add sp, sp, #24
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_ffdh_check_domain_umaal:
+	push {r11, lr}
+	add r11, sp, #0
+	sub sp, sp, #8
+	ldr r12, [sp]
+	mov r12, #0
+	add r12, sp, #0
+	ldr lr, [sp, #16]
+	str lr, [r12, #0]
+	ldr lr, [sp, #12]
 	push {r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}
 	sub sp, sp, #72
 	ldr r12, [sp]
@@ -4413,10 +4552,29 @@ vg_ffdh_check_domain_umaal:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	add sp, sp, #8
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_ffdh_check_private_umaal:
+	push {r11, lr}
+	add r11, sp, #0
+	sub sp, sp, #24
+	ldr r12, [sp]
+	mov r12, #0
+	add r12, sp, #0
+	ldr lr, [sp, #32]
+	str lr, [r12, #0]
+	ldr lr, [sp, #36]
+	str lr, [r12, #4]
+	ldr lr, [sp, #40]
+	str lr, [r12, #8]
+	ldr lr, [sp, #44]
+	str lr, [r12, #12]
+	ldr lr, [sp, #48]
+	str lr, [r12, #16]
+	ldr lr, [sp, #28]
 	push {r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}
 	sub sp, sp, #72
 	ldr r12, [sp]
@@ -5334,10 +5492,25 @@ vg_ffdh_check_private_umaal:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	add sp, sp, #24
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_ffdh_check_public_umaal:
+	push {r11, lr}
+	add r11, sp, #0
+	sub sp, sp, #16
+	ldr r12, [sp]
+	mov r12, #0
+	add r12, sp, #0
+	ldr lr, [sp, #24]
+	str lr, [r12, #0]
+	ldr lr, [sp, #28]
+	str lr, [r12, #4]
+	ldr lr, [sp, #32]
+	str lr, [r12, #8]
+	ldr lr, [sp, #20]
 	push {r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}
 	sub sp, sp, #72
 	ldr r12, [sp]
@@ -5858,10 +6031,21 @@ vg_ffdh_check_public_umaal:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	add sp, sp, #16
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_ffdh_check_domain:
+	push {r11, lr}
+	add r11, sp, #0
+	sub sp, sp, #8
+	ldr r12, [sp]
+	mov r12, #0
+	add r12, sp, #0
+	ldr lr, [sp, #16]
+	str lr, [r12, #0]
+	ldr lr, [sp, #12]
 	push {r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}
 	sub sp, sp, #72
 	ldr r12, [sp]
@@ -7070,10 +7254,29 @@ vg_ffdh_check_domain:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	add sp, sp, #8
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_ffdh_check_private:
+	push {r11, lr}
+	add r11, sp, #0
+	sub sp, sp, #24
+	ldr r12, [sp]
+	mov r12, #0
+	add r12, sp, #0
+	ldr lr, [sp, #32]
+	str lr, [r12, #0]
+	ldr lr, [sp, #36]
+	str lr, [r12, #4]
+	ldr lr, [sp, #40]
+	str lr, [r12, #8]
+	ldr lr, [sp, #44]
+	str lr, [r12, #12]
+	ldr lr, [sp, #48]
+	str lr, [r12, #16]
+	ldr lr, [sp, #28]
 	push {r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}
 	sub sp, sp, #72
 	ldr r12, [sp]
@@ -7991,10 +8194,25 @@ vg_ffdh_check_private:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	add sp, sp, #24
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_ffdh_check_public:
+	push {r11, lr}
+	add r11, sp, #0
+	sub sp, sp, #16
+	ldr r12, [sp]
+	mov r12, #0
+	add r12, sp, #0
+	ldr lr, [sp, #24]
+	str lr, [r12, #0]
+	ldr lr, [sp, #28]
+	str lr, [r12, #4]
+	ldr lr, [sp, #32]
+	str lr, [r12, #8]
+	ldr lr, [sp, #20]
 	push {r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}
 	sub sp, sp, #72
 	ldr r12, [sp]
@@ -8515,10 +8733,33 @@ vg_ffdh_check_public:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	add sp, sp, #16
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_ffdh_exchange_umaal:
+	push {r11, lr}
+	add r11, sp, #0
+	sub sp, sp, #32
+	ldr r12, [sp]
+	mov r12, #0
+	add r12, sp, #0
+	ldr lr, [sp, #40]
+	str lr, [r12, #0]
+	ldr lr, [sp, #44]
+	str lr, [r12, #4]
+	ldr lr, [sp, #48]
+	str lr, [r12, #8]
+	ldr lr, [sp, #52]
+	str lr, [r12, #12]
+	ldr lr, [sp, #56]
+	str lr, [r12, #16]
+	ldr lr, [sp, #60]
+	str lr, [r12, #20]
+	ldr lr, [sp, #64]
+	str lr, [r12, #24]
+	ldr lr, [sp, #36]
 	push {r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}
 	sub sp, sp, #72
 	ldr r12, [sp]
@@ -8951,10 +9192,33 @@ vg_ffdh_exchange_umaal:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	add sp, sp, #32
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_ffdh_exchange:
+	push {r11, lr}
+	add r11, sp, #0
+	sub sp, sp, #32
+	ldr r12, [sp]
+	mov r12, #0
+	add r12, sp, #0
+	ldr lr, [sp, #40]
+	str lr, [r12, #0]
+	ldr lr, [sp, #44]
+	str lr, [r12, #4]
+	ldr lr, [sp, #48]
+	str lr, [r12, #8]
+	ldr lr, [sp, #52]
+	str lr, [r12, #12]
+	ldr lr, [sp, #56]
+	str lr, [r12, #16]
+	ldr lr, [sp, #60]
+	str lr, [r12, #20]
+	ldr lr, [sp, #64]
+	str lr, [r12, #24]
+	ldr lr, [sp, #36]
 	push {r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}
 	sub sp, sp, #72
 	ldr r12, [sp]
@@ -9387,6 +9651,8 @@ vg_ffdh_exchange:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	add sp, sp, #32
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
@@ -9551,6 +9817,25 @@ vg_ffdh_parameter_generation_init:
 
 vg_ffdh_generate_parameters_umaal:
 	.p2align 5
+	push {r11, lr}
+	add r11, sp, #0
+	sub sp, sp, #24
+	ldr r12, [sp]
+	mov r12, #0
+	add r12, sp, #0
+	ldr lr, [sp, #32]
+	str lr, [r12, #0]
+	ldr lr, [sp, #36]
+	str lr, [r12, #4]
+	ldr lr, [sp, #40]
+	str lr, [r12, #8]
+	ldr lr, [sp, #44]
+	str lr, [r12, #12]
+	ldr lr, [sp, #48]
+	str lr, [r12, #16]
+	ldr lr, [sp, #52]
+	str lr, [r12, #20]
+	ldr lr, [sp, #28]
 	push {r4, r9, r10, r11, r12, lr}
 	ldr r4, [sp, #44]
 	str r0, [r4, #40]
@@ -9791,11 +10076,32 @@ vg_ffdh_generate_parameters_umaal:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	add sp, sp, #24
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_ffdh_generate_parameters:
 	.p2align 5
+	push {r11, lr}
+	add r11, sp, #0
+	sub sp, sp, #24
+	ldr r12, [sp]
+	mov r12, #0
+	add r12, sp, #0
+	ldr lr, [sp, #32]
+	str lr, [r12, #0]
+	ldr lr, [sp, #36]
+	str lr, [r12, #4]
+	ldr lr, [sp, #40]
+	str lr, [r12, #8]
+	ldr lr, [sp, #44]
+	str lr, [r12, #12]
+	ldr lr, [sp, #48]
+	str lr, [r12, #16]
+	ldr lr, [sp, #52]
+	str lr, [r12, #20]
+	ldr lr, [sp, #28]
 	push {r4, r9, r10, r11, r12, lr}
 	ldr r4, [sp, #44]
 	str r0, [r4, #40]
@@ -10036,5 +10342,7 @@ vg_ffdh_generate_parameters:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	add sp, sp, #24
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6

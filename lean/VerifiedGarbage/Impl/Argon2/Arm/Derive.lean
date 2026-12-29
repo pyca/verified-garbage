@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.Argon2.Arm.Fill
 public import VerifiedGarbage.Impl.Argon2.Arm.MemoryInit
+public import VerifiedGarbage.Impl.Frame.Arm
 public import VerifiedGarbage.Impl.Scrub.Arm
 
 /-!
@@ -86,7 +87,8 @@ namespace VG.Impl.Argon2.Arm.Fn
 
 open VG.Arm VG.Impl.Scrub.Arm
 
-/-- `vg_argon2`, with its cleanup. -/
-def derive : Prog isa := scrubAll 0 240 Derive.derive
+/-- `vg_argon2`, with its cleanup, in a frame that holds its frame record and
+copies of its stack arguments (`Impl.Frame.Arm.framed`). -/
+def derive : Prog isa := Impl.Frame.Arm.framed 14 (scrubAll 0 240 Derive.derive)
 
 end VG.Impl.Argon2.Arm.Fn

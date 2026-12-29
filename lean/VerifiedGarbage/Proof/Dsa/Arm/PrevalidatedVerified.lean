@@ -1,11 +1,12 @@
 module
 
 public import VerifiedGarbage.Proof.Dsa.Arm.PrevalidatedCT
-public import VerifiedGarbage.Proof.Framework.Contract
-public import VerifiedGarbage.Proof.Framework.Arm.Contract
-public import VerifiedGarbage.TCB.Arm.Target
-public import VerifiedGarbage.Proof.Dsa.Validation
 public import VerifiedGarbage.Proof.Dsa.Arm.Verified
+public import VerifiedGarbage.Proof.Dsa.Validation
+public import VerifiedGarbage.Proof.Framework.Arm.Contract
+public import VerifiedGarbage.Proof.Framework.Arm.StackRoom
+public import VerifiedGarbage.Proof.Framework.Contract
+public import VerifiedGarbage.TCB.Arm.Target
 
 /-!
 # DSA public-key validation and prevalidated verification on 32-bit ARM: `Verified`
@@ -93,13 +94,13 @@ theorem prevalidatedPre_of {s : State} (h : (Spec.Dsa.verifyContract Arm.abi 0).
   sig_split h
   sig_and_intros <;> with_reducible assumption
 
-theorem prevSat_ok : ∃ s, (Spec.Dsa.verifyPrevalidatedContract Arm.abi 0).pre s := by
+theorem prevSat_ok : ∃ s, (Spec.Dsa.verifyPrevalidatedContract Arm.abi 0).pre s ∧ Rec.Room 8192 s := by
   have ho : ∃ s, (Spec.Dsa.verifyContract Arm.abi 0).pre s ∧ s = prevSat := by
     sig_implies_sat [Spec.Dsa.verifyContract, Spec.Dsa.verifySig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
       Arm.Loc.val, Arm.State.addr, Arm.stackArgAddr, BitVec.add_zero]
       [prevSat, verifySat, Arm.stackArg, Arm.stackArgAddr, Mem.readW, Mem.read] using prevSat
   obtain ⟨s, h, rfl⟩ := ho
-  refine ⟨_, prevalidatedPre_of h ?_⟩
+  refine ⟨_, prevalidatedPre_of h ?_, by decide⟩
   rw [prevSat_key]
   exact VG.Proof.Dsa.validKeyWitness_valid
 
@@ -122,6 +123,6 @@ theorem prevalidated_verified :
         sig_implies_pub [Spec.Dsa.verifyPrevalidatedContract, Spec.Dsa.verifySig, prevArm, verifyArm, verifyLeak,
           verifyRes, arg, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val, Arm.State.addr,
           Arm.stackArgAddr, BitVec.add_zero]
-      sat := prevSat_ok }
+      sat := prevSat_ok.imp fun _ h => h.1 }
 
 end VG.Proof.Dsa.Arm

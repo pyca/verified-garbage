@@ -1,67 +1,68 @@
 module
 
-public import VerifiedGarbage.Spec.Ffdh.Contract
-public import VerifiedGarbage.TCB.Arm.Target
-public import VerifiedGarbage.Proof.Framework.Contract
-public import VerifiedGarbage.Proof.Bignum.Arm.MontBackend
-public import VerifiedGarbage.Proof.Bignum.Arm.DoubleBackend
+public import Init.Data.BitVec.Basic
 public import VerifiedGarbage.Impl.Bignum.Arm.MontCall
 public import VerifiedGarbage.Impl.Ffdh.Arm.SharedCheckPrivate
-public import VerifiedGarbage.Proof.Ffdh.Arm.DomainCallMemory
+public import VerifiedGarbage.Proof.Bignum.Arm.ArithmeticReady
+public import VerifiedGarbage.Proof.Bignum.Arm.DoubleBackend
+public import VerifiedGarbage.Proof.Bignum.Arm.MontBackend
+public import VerifiedGarbage.Proof.Ffdh.Arm.CheckPublicBody
 public import VerifiedGarbage.Proof.Ffdh.Arm.CheckPublicPre
-public import VerifiedGarbage.Proof.Ffdh.Arm.PrivateSpec
+public import VerifiedGarbage.Proof.Ffdh.Arm.Context
+public import VerifiedGarbage.Proof.Ffdh.Arm.DomainCallMemory
+public import VerifiedGarbage.Proof.Ffdh.Arm.DomainSharedPrepareAt
+public import VerifiedGarbage.Proof.Ffdh.Arm.Frame
 public import VerifiedGarbage.Proof.Ffdh.Arm.IncomingWord
-public import VerifiedGarbage.Proof.Ffdh.Arm.SharedCheckPublicInstances
+public import VerifiedGarbage.Proof.Ffdh.Arm.Octets
+public import VerifiedGarbage.Proof.Ffdh.Arm.PrepareStack
+public import VerifiedGarbage.Proof.Ffdh.Arm.PrivateSpec
 public import VerifiedGarbage.Proof.Ffdh.Arm.ScalarRange
 public import VerifiedGarbage.Proof.Ffdh.Arm.ScalarRangeCT
-public import VerifiedGarbage.Proof.Ffdh.Arm.Context
-public import VerifiedGarbage.Proof.Ffdh.Arm.Octets
-public import VerifiedGarbage.Proof.Ffdh.Arm.Frame
-public import VerifiedGarbage.Proof.Ffdh.Arm.CheckPublicBody
-public import VerifiedGarbage.Proof.Ffdh.Arm.PrepareStack
-public import VerifiedGarbage.Proof.Bignum.Arm.ArithmeticReady
+public import VerifiedGarbage.Proof.Ffdh.Arm.SharedCheckPublicInstances
+public import VerifiedGarbage.Proof.Framework.Arm.StackRoom
+public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Proof.Framework.Mem
 public import VerifiedGarbage.Proof.Framework.RelCT
-public import Init.Data.BitVec.Basic
-public import VerifiedGarbage.Proof.Ffdh.Arm.DomainSharedPrepareAt
-import VerifiedGarbage.Proof.Ffdh.Arm.DomainNormalizedPrepareAtCT
-import VerifiedGarbage.Proof.Ffdh.Arm.SharedCheckPublicPower
-import VerifiedGarbage.Proof.Ffdh.Arm.EntryStore
+public import VerifiedGarbage.Spec.Ffdh.Contract
+public import VerifiedGarbage.TCB.Arm.Target
+import Batteries.Logic
+import VerifiedGarbage.Proof.Bignum.Arm.KeepsLayout
+import VerifiedGarbage.Proof.Bignum.Arm.PcEntry
+import VerifiedGarbage.Proof.Bignum.Arm.SmallConst
+import VerifiedGarbage.Proof.Bignum.Arm.TwoExpMontgomery
+import VerifiedGarbage.Proof.Bignum.Arm.TwoExpMontgomeryCT
+import VerifiedGarbage.Proof.Bignum.Arm.TwoExpShared
+import VerifiedGarbage.Proof.Bignum.Arm.WindowBlocksCT
+import VerifiedGarbage.Proof.Bignum.Arm.WindowCall
+import VerifiedGarbage.Proof.Bignum.Octets
 import VerifiedGarbage.Proof.Ffdh.Arm.Block
 import VerifiedGarbage.Proof.Ffdh.Arm.Branch
 import VerifiedGarbage.Proof.Ffdh.Arm.BranchCT
-import VerifiedGarbage.Proof.Ffdh.Arm.Head
-import VerifiedGarbage.Proof.Ffdh.Arm.HeadCT
-import VerifiedGarbage.Proof.Ffdh.Arm.QTest
-import VerifiedGarbage.Proof.Ffdh.Arm.ImportAt
-import VerifiedGarbage.Proof.Ffdh.Arm.ImportAtCT
+import VerifiedGarbage.Proof.Ffdh.Arm.DomainNormalizedPrepareAtCT
+import VerifiedGarbage.Proof.Ffdh.Arm.EntryStore
 import VerifiedGarbage.Proof.Ffdh.Arm.Equal
 import VerifiedGarbage.Proof.Ffdh.Arm.EqualCT
-import VerifiedGarbage.Proof.Ffdh.Arm.Range
-import VerifiedGarbage.Proof.Ffdh.Arm.RangeCT
 import VerifiedGarbage.Proof.Ffdh.Arm.FlagCT
 import VerifiedGarbage.Proof.Ffdh.Arm.FrameCT
-import VerifiedGarbage.Proof.Ffdh.Arm.StackCT
+import VerifiedGarbage.Proof.Ffdh.Arm.Head
+import VerifiedGarbage.Proof.Ffdh.Arm.HeadCT
+import VerifiedGarbage.Proof.Ffdh.Arm.ImportAt
+import VerifiedGarbage.Proof.Ffdh.Arm.ImportAtCT
 import VerifiedGarbage.Proof.Ffdh.Arm.PowerAtCT
-import VerifiedGarbage.Proof.Bignum.Arm.KeepsLayout
-import VerifiedGarbage.Proof.Bignum.Arm.TwoExpShared
-import VerifiedGarbage.Proof.Bignum.Arm.WindowCall
-import VerifiedGarbage.Proof.Bignum.Arm.TwoExpMontgomery
-import VerifiedGarbage.Proof.Bignum.Arm.TwoExpMontgomeryCT
-import VerifiedGarbage.Proof.Bignum.Octets
-import VerifiedGarbage.Proof.Framework.Offset
-import VerifiedGarbage.Proof.Framework.OffsetBelow
+import VerifiedGarbage.Proof.Ffdh.Arm.QTest
+import VerifiedGarbage.Proof.Ffdh.Arm.Range
+import VerifiedGarbage.Proof.Ffdh.Arm.RangeCT
+import VerifiedGarbage.Proof.Ffdh.Arm.SharedCheckPublicPower
+import VerifiedGarbage.Proof.Ffdh.Arm.StackCT
 import VerifiedGarbage.Proof.Framework.AddrArith
-import VerifiedGarbage.Proof.Framework.RelCTAssoc
-import VerifiedGarbage.Proof.Framework.Block
-import VerifiedGarbage.Proof.Framework.Sig
 import VerifiedGarbage.Proof.Framework.Arm.Contract
 import VerifiedGarbage.Proof.Framework.Arm.Exec
+import VerifiedGarbage.Proof.Framework.Block
 import VerifiedGarbage.Proof.Framework.Lit
-import Batteries.Logic
-import VerifiedGarbage.Proof.Bignum.Arm.WindowBlocksCT
-import VerifiedGarbage.Proof.Bignum.Arm.PcEntry
-import VerifiedGarbage.Proof.Bignum.Arm.SmallConst
+import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.OffsetBelow
+import VerifiedGarbage.Proof.Framework.RelCTAssoc
+import VerifiedGarbage.Proof.Framework.Sig
 
 /-! # `vg_ffdh_check_private` on ARMv7, generic over the RSA Montgomery product
 
@@ -1278,13 +1279,15 @@ private def privateSat : State where
   rd := [⟨0x1000, 128⟩, ⟨0x2000, 64⟩, ⟨0x2100, 1⟩, ⟨0x8000, 20⟩]
   wr := [⟨0x3000, 8448⟩]
 
-theorem sat : ∃ s, (Spec.Ffdh.checkPrivateContract abi 176).pre s := by
+theorem sat : ∃ s, (Spec.Ffdh.checkPrivateContract abi 176).pre s ∧ Rec.Room 1024 s := by
+  refine Exists.imp (p := fun s => (Spec.Ffdh.checkPrivateContract abi 176).pre s ∧ s = privateSat)
+    (fun _ ⟨h, e⟩ => ⟨h, e ▸ by decide⟩) ?_
   sig_implies_sat [Spec.Ffdh.checkPrivateContract, Spec.Ffdh.checkPrivateSig, Spec.Ffdh.pLenValid, Spec.Ffdh.domainLenValid, abi, argRegs, reduceClassify, Loc.val, State.addr]
     [privateSat, stackArg, stackArgAddr, Mem.readW, Mem.read, Spec.Rsa.scratchWords] using privateSat
 
 theorem verified (backend : MontBackend) :
     Verified target (code backend) (Spec.Ffdh.checkPrivateContract abi 176) :=
-  ⟨correct backend, contract_ct backend, sat⟩
+  ⟨correct backend, contract_ct backend, sat.imp fun _ h => h.1⟩
 
 /-- The code with the product's rewriting of its callers. -/
 def calledCode (b : MontBackend) : Prog isa := b.caller.code (code b)
