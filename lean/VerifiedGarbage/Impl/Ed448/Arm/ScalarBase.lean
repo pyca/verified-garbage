@@ -18,8 +18,8 @@ slot by itself), additions and subtractions (calls of the `vg_gf448_r16_*`
 functions), the constant-time swap, the inversion, the full reduction of
 slot 1 and its output. Points are the specification's projective
 coordinates `(X : Y : Z)`. As in X448, `r0` holds the working space, `r6`
-the limb mask, `r8` the output's address and `r10` the link register; the
-callee-saved registers are saved in the working space's first 32 bytes.
+the limb mask, `r8` the counters and `r10` the output's address; `r4`–`r10`
+and the link register are saved in the working space's first 32 bytes.
 
 Every slot is initialized: `R` (slots 0–2) to the neutral point
 `(0 : 1 : 1)`, `Q` (slots 8–10) to the base point (of which only `Z = 1`, in
@@ -35,7 +35,7 @@ apart, selected into `Q`'s `x` and `y` (slots 8 and 9), and `T = R + Q`
 (§5.2.4's addition, into slots 3–5) copied into `R`. The selection scans
 every entry (`combSelect`), from the static `combSym` (the entries' limbs packed
 two to a word, `combWords`): in four passes, one for each half of `x` and of
-`y`, every entry's seven words of the half are ORed into the registers `r1`–`r8`
+`y`, every entry's seven words of the half are ORed into the registers `r1`–`r7`
 under the mask of the entry's index being the row's (`selCand`), and then
 unpacked into the slot (`selUnpack`), so the same instructions run whatever the
 bits.
@@ -81,12 +81,11 @@ def initSlot (i : Nat) : List Instr := (List.range 28).flatMap (initStep i)
 /-- Every slot set to its initial value. -/
 def initSlots : List Instr := .mov .r4 (.imm 0) :: (List.range 22).flatMap initSlot
 
-/-- The callee-saved registers saved at the working space (`r2`), the
-output's address into `r8`, the link register into `r10`, the working space
-into `r0`, the limb mask into `r6`, and the slots initialized. -/
+/-- The registers of `saved` saved at the working space (`r2`), the
+output's address into `r10`, the working space into `r0`, the limb mask into `r6`, and the slots initialized. -/
 def baseEntry : List Instr :=
   .mov .r3 (.reg .r2) :: (List.range 8).map (fun i => .str (saved[i]!) .r3 (4 * i)) ++
-    [.mov .r8 (.reg .r0), .mov .r10 (.reg .lr), .mov .r0 (.reg .r3), .movw .r6 65535] ++ initSlots
+    [.mov .r10 (.reg .r0), .mov .r0 (.reg .r3), .movw .r6 65535] ++ initSlots
 
 /-! ## The scalar's bits -/
 
@@ -95,13 +94,13 @@ def baseBitJ (j : Nat) : List Instr :=
   [.mov .r2 (if j = 0 then .reg .r3 else .shifted .r3 .lsr j),
     .dp .and .r2 .r2 (.imm 1), .strb .r2 .r7 (BITS + j)]
 
-/-- Byte `r11` of the scalar (at `r1`) expanded to bytes `BITS + 8 r11 + j`. -/
+/-- Byte `r8` of the scalar (at `r1`) expanded to bytes `BITS + 8 r8 + j`. -/
 def baseBitsBody : List Instr :=
-  [.dp .add .r7 .r1 (.reg .r11), .ldrb .r3 .r7 0, .dp .add .r7 .r0 (.shifted .r11 .lsl 3)] ++
-    (List.range 8).flatMap baseBitJ ++ [.dp .add .r11 .r11 (.imm 1), .cmp .r11 (.imm 57)]
+  [.dp .add .r7 .r1 (.reg .r8), .ldrb .r3 .r7 0, .dp .add .r7 .r0 (.shifted .r8 .lsl 3)] ++
+    (List.range 8).flatMap baseBitJ ++ [.dp .add .r8 .r8 (.imm 1), .cmp .r8 (.imm 57)]
 
 /-- All 456 bits of the scalar. -/
-def baseBits : Prog isa := .seq (.block [.mov .r11 (.imm 0)]) (.loop (.block baseBitsBody) .ne)
+def baseBits : Prog isa := .seq (.block [.mov .r8 (.imm 0)]) (.loop (.block baseBitsBody) .ne)
 
 /-! ## The point formulas -/
 
@@ -136,9 +135,9 @@ def combLimb (i c j : Nat) : Nat :=
   (if c = 0 then (Comb.entry i).1.val else (Comb.entry i).2.val) / 2 ^ (16 * j) % 65536
 
 /-- The row's index into `r5`: bits `t`, `t + 114`, `t + 228` and `t + 342` of the scalar
-(`t = r11`), as `b₀ + 2 b₁ + 4 b₂ + 8 b₃`. -/
+(`t = r8`), as `b₀ + 2 b₁ + 4 b₂ + 8 b₃`. -/
 def combDigit : List Instr :=
-  [.dp .add .r7 .r0 (.reg .r11), .ldrb .r5 .r7 (BITS + 342),
+  [.dp .add .r7 .r0 (.reg .r8), .ldrb .r5 .r7 (BITS + 342),
     .ldrb .r3 .r7 (BITS + 228), .dp .add .r5 .r3 (.shifted .r5 .lsl 1),
     .ldrb .r3 .r7 (BITS + 114), .dp .add .r5 .r3 (.shifted .r5 .lsl 1),
     .ldrb .r3 .r7 BITS, .dp .add .r5 .r3 (.shifted .r5 .lsl 1)]
@@ -223,14 +222,14 @@ def combSelectCall : Prog isa := .call "vg_ed448_comb_select" combSelect
 /-- `T` (slots 3–5) into `R` (slots 0–2). -/
 def takeOps : List Op := [.copy (slot 0) (slot 3), .copy (slot 1) (slot 4), .copy (slot 2) (slot 5)]
 
-/-- One row `t = r11 - 1`, from the top: `R = 2R`, the table entry of the row's bits selected
+/-- One row `t = r8 - 1`, from the top: `R = 2R`, the table entry of the row's bits selected
 into `Q`, `R = R + Q`, and the counter compared with zero. -/
 def combStep (u : Bool) : Prog isa :=
-  .seq (.block [.dp .sub .r11 .r11 (.imm 1)]) <| .seq (ops u doubleOps) <|
-  .seq (.block combDigit) <| .seq combSelectCall <| .seq (ops u (addOps ++ takeOps)) (.block [.cmp .r11 (.imm 0)])
+  .seq (.block [.dp .sub .r8 .r8 (.imm 1)]) <| .seq (ops u doubleOps) <|
+  .seq (.block combDigit) <| .seq combSelectCall <| .seq (ops u (addOps ++ takeOps)) (.block [.cmp .r8 (.imm 0)])
 
 /-- The 114 rows, from 113 down to 0. -/
-def combLoop (u : Bool) : Prog isa := .seq (.block [.movw .r11 114]) (.loop (combStep u) .ne)
+def combLoop (u : Bool) : Prog isa := .seq (.block [.movw .r8 114]) (.loop (combStep u) .ne)
 
 /-! ## The encoding -/
 
@@ -241,11 +240,11 @@ def signBit : List Instr :=
 /-- `1/Z` into slot 21, `y = Y/Z` into slot 4 and `x = X/Z` into slot 1; `x`
 fully reduced and its low bit kept; `y` copied into slot 1, fully reduced and
 written to the output's first 56 bytes, and the bit as the top bit of its
-57th; then the link register and the callee-saved registers restored. -/
+57th; then the registers of `saved` restored. -/
 def baseEncode (u : Bool) : Prog isa :=
   .seq (invert u) <| .seq (ops u [.mul (slot 4) (slot 1) (slot 21), .mul X2 (slot 0) (slot 21)]) <|
     .block (freeze ++ signBit ++ Impl.X448.Arm.copy X2 (slot 4) ++ freeze ++
-      (List.range 28).flatMap packLimb ++ [.strb .r9 .r8 56, .mov .lr (.reg .r10)] ++
+      [.mov .r12 (.reg .r10)] ++ (List.range 28).flatMap packLimb ++ [.strb .r9 .r12 56] ++
       (List.range 8).map fun i => ld (saved[i]!) (4 * i))
 
 /-- `vg_ed448_scalar_base(out = r0, scalar = r1, scratch = r2)`. -/

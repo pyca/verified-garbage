@@ -15,13 +15,13 @@ Field elements and their arithmetic are X448's on this target, as for
 base-point multiplication (`ScalarBase.lean`): twenty-eight 16-bit limbs in
 the 128-byte slots of the working space, with `r0` the working space and
 `r6` the limb mask; multiplications, additions and subtractions are calls of
-the `vg_gf448_r16_*` functions, which change `r1`–`r3`, `r12` and `lr` (and
-so the link register is kept at `LR`) but keep `r8`, `r10` and `r11`. The
-pointer to the public key stays in `r8` until the decoding loop; the one to the
+the `vg_gf448_r16_*` functions, which change `r1`–`r3`, `r12` and `lr`
+but keep `r8`, `r9` and `r10`. The
+pointer to the public key stays in `r10` until the decoding loop; the one to the
 signature is in `r12`, which `decode` reads only before its first call.
 
 Everything is computed whatever the inputs, and the checks are accumulated
-in `r10` (`BAD`), which stays 0 exactly when every one passes: each check
+in `r9` (`BAD`), which stays 0 exactly when every one passes: each check
 ORs into it a word that is 0 if and only if it passes. X448's full reduction,
 a call of `vg_gf448_r16_freeze` (`freezeCall`), works on slot 1 alone, which is kept free for it: `Q`'s `Y` is in slot 21
 (between the decodings and the comparison, where nothing is reduced, slot 1
@@ -54,7 +54,7 @@ holds the `Z` of a multiple of `-A`).
   signature and the challenge are public (a verification may leak its
   inputs), so the window's entry is only added where the digit is not zero,
   and loaded from the digit's address: the byte of the bit of `S` and the
-  digit is loaded into `r8`, which the field functions never write, and the
+  digit is loaded into `r10`, which the field functions never write, and the
   branch and the address are on it.
 * `R` is copied into slots 8–9 (`B` is no longer needed), `Q` and `R` are
   doubled twice (a loop, `vdouble`), and compared: `X_Q Z_R = X_R Z_Q` and `Y_Q Z_R = Y_R Z_Q`,
@@ -85,13 +85,10 @@ def RY : Nat := 2992
 /-- The bits of `S` and `k`, one byte per bit. -/
 def VBITS : Nat := 3104
 
-/-- The link register, which the calls change. -/
-def LR : Nat := 3560
-
 /-! ## Checks -/
 
 /-- `BAD |= r3`. -/
-def orBad : List Instr := [.dp .orr .r10 .r10 (.reg .r3)]
+def orBad : List Instr := [.dp .orr .r9 .r9 (.reg .r3)]
 
 /-- `BAD |= 0` exactly when limb `i` of slot 1 is that of the slot at `a`. -/
 def diffLimb (a i : Nat) : List Instr :=
@@ -183,7 +180,7 @@ mask of `x`'s low bit differing from the sign bit. -/
 def decodeSign (xo : Nat) : Prog isa :=
   .seq (.block (copy X2 (slot xo))) <| .seq freezeCall <| .block (orLimbs ++
     [.dp .sub .r2 .r2 (.imm 1), .mov .r2 (.shifted .r2 .lsr 31), ld .r3 SIGN,
-      .dp .and .r2 .r2 (.reg .r3), .dp .orr .r10 .r10 (.reg .r2),
+      .dp .and .r2 .r2 (.reg .r3), .dp .orr .r9 .r9 (.reg .r2),
       ld .r2 X2, .dp .and .r2 .r2 (.imm 1), .dp .eor .r2 .r2 (.reg .r3), .mov .r5 (.imm 0),
       .dp .sub .r5 .r5 (.reg .r2)] ++ cswap (slot xo) (slot 12))
 
@@ -225,40 +222,40 @@ def vtake : List Op := [.copy (slot 0) (slot 3), .copy (slot 21) (slot 4), .copy
 below 16, that sum to `k` weighted by the powers of two: a set bit that no window covers opens a
 window of four bits there, whose digit is those bits' value, and the other three digits of the
 window are zero. Byte `t` at `VBITS`, the bit of `S` plus twice the bit of `k`, becomes the bit
-of `S` plus twice the digit. The recoding reads one bit a step (`recBit`): `r11` counts the bits
-read, `r8` holds the weight of the next bit in the window in hand (zero with none: 2, 4, 8 and
+of `S` plus twice the digit. The recoding reads one bit a step (`recBit`): `r8` counts the bits
+read, `r10` holds the weight of the next bit in the window in hand (zero with none: 2, 4, 8 and
 then none again), `r7` the byte of that window's digit so far and `r5` the address of that
 byte, less `VBITS`. With no window, the bit is the digit, so the byte stays, and opens a window
 if it is set; with one, the digit is zero and the bit, at its weight, is added to the window's
 digit, whose byte is stored again: the bytes below the bits read are those of their digits, and
 nothing is left to do after the last. `k` is public, and so are the digits. -/
 
-/-- The address of byte `r11`, less `VBITS`, into `r3`, the byte (the bit of `S`, plus twice
+/-- The address of byte `r8`, less `VBITS`, into `r3`, the byte (the bit of `S`, plus twice
 that of `k`) into `r1`, and Z set with no window in hand. -/
 def recHead : List Instr :=
-  [.dp .add .r3 .r0 (.reg .r11), .ldrb .r1 .r3 VBITS, .cmp .r8 (.imm 0)]
+  [.dp .add .r3 .r0 (.reg .r8), .ldrb .r1 .r3 VBITS, .cmp .r10 (.imm 0)]
 
 /-- No window in hand: the bit of `k` is the digit, so the byte stays; it is a window's first,
 with the weight 2 next, if it is set. -/
-def recOpen : List Instr := [.mov .r7 (.reg .r1), .dp .and .r8 .r1 (.imm 2), .mov .r5 (.reg .r3)]
+def recOpen : List Instr := [.mov .r7 (.reg .r1), .dp .and .r10 .r1 (.imm 2), .mov .r5 (.reg .r3)]
 
 /-- A window in hand: the digit is zero, so the byte keeps the bit of `S` alone, and the bit of
-`k` is added to the window's digit at the weight `r8` (to its byte, at twice that), which
+`k` is added to the window's digit at the weight `r10` (to its byte, at twice that), which
 doubles, and is none after 8. -/
 def recGrow : List Instr :=
   [.dp .and .r2 .r1 (.imm 1), .strb .r2 .r3 VBITS, .mov .r2 (.shifted .r1 .lsr 1),
-    .dp .sub .r2 .r2 (.imm 1), .dp .bic .r2 .r8 (.reg .r2), .dp .add .r7 .r7 (.shifted .r2 .lsl 1),
-    .strb .r7 .r5 VBITS, .mov .r8 (.shifted .r8 .lsl 1), .dp .and .r8 .r8 (.imm 15)]
+    .dp .sub .r2 .r2 (.imm 1), .dp .bic .r2 .r10 (.reg .r2), .dp .add .r7 .r7 (.shifted .r2 .lsl 1),
+    .strb .r7 .r5 VBITS, .mov .r10 (.shifted .r10 .lsl 1), .dp .and .r10 .r10 (.imm 15)]
 
 /-- The next bit; Z is set after bit 455. -/
-def recNext : List Instr := [.dp .add .r11 .r11 (.imm 1), .cmp .r11 (.imm 456)]
+def recNext : List Instr := [.dp .add .r8 .r8 (.imm 1), .cmp .r8 (.imm 456)]
 
-/-- One bit, of byte `r11`. -/
+/-- One bit, of byte `r8`. -/
 def recBit : Prog isa :=
   .seq (.block recHead) (.seq (.ite .eq (.block recOpen) (.block recGrow)) (.block recNext))
 
 /-- No bit read, no window, and a window's address that is in the bytes. -/
-def recInit : List Instr := [.mov .r11 (.imm 0), .mov .r8 (.imm 0), .mov .r5 (.reg .r0)]
+def recInit : List Instr := [.mov .r8 (.imm 0), .mov .r10 (.imm 0), .mov .r5 (.reg .r0)]
 
 /-- `k`'s digits in place of its bits, in the bytes at `VBITS`. -/
 def vrecode : Prog isa := .seq (.block recInit) (.loop recBit .ne)
@@ -277,11 +274,11 @@ def toEntry (o a : Nat) : List Instr :=
 def fromEntry (o a : Nat) : List Instr :=
   (List.range 28).flatMap fun i => [.ldr .r3 .r12 (a + 4 * i), st .r3 (o + 4 * i)]
 
-/-- `Q` (slots 0, 21, 2) to the entry at byte `r11` of the working space; then `r11` moved to the
+/-- `Q` (slots 0, 21, 2) to the entry at byte `r8` of the working space; then `r8` moved to the
 next entry, and Z set after the last. -/
 def ventryStore : List Instr :=
-  [.dp .add .r12 .r0 (.reg .r11)] ++ toEntry 0 (slot 0) ++ toEntry 128 (slot 21) ++ toEntry 256 (slot 2) ++
-    [.dp .add .r11 .r11 (.imm 384), .movw .r3 (BitVec.ofNat 16 (VTAB + 8 * 384)), .cmp .r11 (.reg .r3)]
+  [.dp .add .r12 .r0 (.reg .r8)] ++ toEntry 0 (slot 0) ++ toEntry 128 (slot 21) ++ toEntry 256 (slot 2) ++
+    [.dp .add .r8 .r8 (.imm 384), .movw .r3 (BitVec.ofNat 16 (VTAB + 8 * 384)), .cmp .r8 (.reg .r3)]
 
 /-- `Q = -A` (slots 6, 7 and 10, whose `Z` is 1) and its copy with `Z` in slot 1. -/
 def vtableQ : List Op :=
@@ -290,7 +287,7 @@ def vtableQ : List Op :=
 /-- `Q = -A`, the table's first entry, and `[2](-A)` in slots 6, 7 and 1. -/
 def vtableInit (u : Bool) : Prog isa :=
   .seq (ops u vtableQ) <|
-  .seq (.block ([.movw .r11 (BitVec.ofNat 16 VTAB)] ++ ventryStore)) (ops u (doubleAt 6 7 1))
+  .seq (.block ([.movw .r8 (BitVec.ofNat 16 VTAB)] ++ ventryStore)) (ops u (doubleAt 6 7 1))
 
 /-- The next entry: `Q = Q + [2](-A)`, stored. -/
 def vtableStep (u : Bool) : Prog isa := .seq (ops u (addAt 6 7 1 ++ vtake)) (.block ventryStore)
@@ -306,14 +303,14 @@ def vtable (u : Bool) : Prog isa :=
 
 /-! ### The sum -/
 
-/-- The counter moved down to the bit `t = r11`, and the byte of bit `t` of `S` (its bit 0) and
-of digit `t` of `k` (above it) into `r8`. -/
+/-- The counter moved down to the bit `t = r8`, and the byte of bit `t` of `S` (its bit 0) and
+of digit `t` of `k` (above it) into `r10`. -/
 def vload : List Instr :=
-  [.dp .sub .r11 .r11 (.imm 1), .dp .add .r7 .r0 (.reg .r11), .ldrb .r8 .r7 VBITS]
+  [.dp .sub .r8 .r8 (.imm 1), .dp .add .r7 .r0 (.reg .r8), .ldrb .r10 .r7 VBITS]
 
-/-- The digit of `k` in `r8` (above its bit 0) into `r3`, and `Z` clear exactly when it is not
+/-- The digit of `k` in `r10` (above its bit 0) into `r3`, and `Z` clear exactly when it is not
 zero. -/
-def vtest : List Instr := [.mov .r3 (.shifted .r8 .lsr 1), .cmp .r3 (.imm 0)]
+def vtest : List Instr := [.mov .r3 (.shifted .r10 .lsr 1), .cmp .r3 (.imm 0)]
 
 /-- `r12` = the address of the entry of the odd digit `r3`, entry `(r3 - 1) / 2`: 192 bytes a
 unit of the digit, from `VTAB - 192`. -/
@@ -325,19 +322,19 @@ def ventryAddr : List Instr :=
 def ventryLoad : List Instr :=
   ventryAddr ++ fromEntry (slot 6) 0 ++ fromEntry (slot 7) 128 ++ fromEntry X2 256
 
-/-- `Q = Q +` the table's entry of the digit of `k` in `r8`, if the digit is not zero. -/
+/-- `Q = Q +` the table's entry of the digit of `k` in `r10`, if the digit is not zero. -/
 def vaddIf (u : Bool) : Prog isa :=
   .seq (.block vtest)
     (.ite .ne (.seq (.block ventryLoad) (ops u (addAt 6 7 1 ++ vtake))) (.block []))
 
-/-- `Z` clear exactly when `r11 < 114`: the bit is a row of the comb. -/
+/-- `Z` clear exactly when `r8 < 114`: the bit is a row of the comb. -/
 def vrowTest : List Instr :=
-  [.dp .sub .r3 .r11 (.imm 114), .mov .r3 (.shifted .r3 .lsr 31), .cmp .r3 (.imm 0)]
+  [.dp .sub .r3 .r8 (.imm 114), .mov .r3 (.shifted .r3 .lsr 31), .cmp .r3 (.imm 0)]
 
-/-- The index of row `t = r11` of the comb of `S` into `r5` (`combDigit`): bits `t`, `t + 114`,
+/-- The index of row `t = r8` of the comb of `S` into `r5` (`combDigit`): bits `t`, `t + 114`,
 `t + 228` and `t + 342` of `S`, each bit 0 of its byte at `VBITS`. -/
 def vcombDigit : List Instr :=
-  [.dp .add .r7 .r0 (.reg .r11),
+  [.dp .add .r7 .r0 (.reg .r8),
     .ldrb .r5 .r7 (VBITS + 342), .dp .and .r5 .r5 (.imm 1),
     .ldrb .r3 .r7 (VBITS + 228), .dp .and .r3 .r3 (.imm 1), .dp .add .r5 .r3 (.shifted .r5 .lsl 1),
     .ldrb .r3 .r7 (VBITS + 114), .dp .and .r3 .r3 (.imm 1), .dp .add .r5 .r3 (.shifted .r5 .lsl 1),
@@ -349,65 +346,65 @@ def vcombIf (u : Bool) : Prog isa :=
   .seq (.block vrowTest)
     (.ite .ne (.seq (.block vcombDigit) (.seq combSelectCall (ops u (addAt 8 9 10 ++ vtake)))) (.block []))
 
-/-- A bit, with its byte in `r8`: `Q` doubled, the comb's entry added in the comb's rows, the
+/-- A bit, with its byte in `r10`: `Q` doubled, the comb's entry added in the comb's rows, the
 entry of `k`'s digit added if the digit is not zero, and the counter compared with zero. -/
 def vdoubleAdd (u : Bool) : Prog isa :=
-  .seq (ops u (doubleAt 0 21 2)) <| .seq (vcombIf u) <| .seq (vaddIf u) (.block [.cmp .r11 (.imm 0)])
+  .seq (ops u (doubleAt 0 21 2)) <| .seq (vcombIf u) <| .seq (vaddIf u) (.block [.cmp .r8 (.imm 0)])
 
-/-- One bit `t = r11 - 1`, from the top. -/
+/-- One bit `t = r8 - 1`, from the top. -/
 def vstep (u : Bool) : Prog isa := .seq (.block vload) (vdoubleAdd u)
 
 /-- The 456 bits, from 455 down to 0. -/
-def vloop (u : Bool) : Prog isa := .seq (.block [.movw .r11 456]) (.loop (vstep u) .ne)
+def vloop (u : Bool) : Prog isa := .seq (.block [.movw .r8 456]) (.loop (vstep u) .ne)
 
 /-! ## The function -/
 
-/-- Bit `j` of the bytes of `S` (in `r3`) and `k` (in `r9`) to `VBITS + j`
+/-- Bit `j` of the bytes of `S` (in `r3`) and `k` (in `r5`) to `VBITS + j`
 from `r7`, as bit 0 and bit 1. -/
 def vbitJ (j : Nat) : List Instr :=
   [.mov .r1 (if j = 0 then .reg .r3 else .shifted .r3 .lsr j), .dp .and .r1 .r1 (.imm 1),
-    .mov .r4 (if j = 0 then .reg .r9 else .shifted .r9 .lsr j), .dp .and .r4 .r4 (.imm 1),
+    .mov .r4 (if j = 0 then .reg .r5 else .shifted .r5 .lsr j), .dp .and .r4 .r4 (.imm 1),
     .dp .add .r1 .r1 (.shifted .r4 .lsl 1), .strb .r1 .r7 (VBITS + j)]
 
-/-- Byte `r11` of `S` (at `r12 + 57`) and of `k` (at `r2`) expanded to bytes
-`VBITS + 8 r11 + j`. -/
+/-- Byte `r8` of `S` (at `r12 + 57`) and of `k` (at `r2`) expanded to bytes
+`VBITS + 8 r8 + j`. -/
 def vbitsBody : List Instr :=
-  [.dp .add .r7 .r12 (.reg .r11), .ldrb .r3 .r7 57, .dp .add .r7 .r2 (.reg .r11), .ldrb .r9 .r7 0,
-    .dp .add .r7 .r0 (.shifted .r11 .lsl 3)] ++
-    (List.range 8).flatMap vbitJ ++ [.dp .add .r11 .r11 (.imm 1), .cmp .r11 (.imm 57)]
+  [.dp .add .r7 .r12 (.reg .r8), .ldrb .r3 .r7 57, .dp .add .r7 .r2 (.reg .r8), .ldrb .r5 .r7 0,
+    .dp .add .r7 .r0 (.shifted .r8 .lsl 3)] ++
+    (List.range 8).flatMap vbitJ ++ [.dp .add .r8 .r8 (.imm 1), .cmp .r8 (.imm 57)]
 
 /-- All 456 bits of `S` and `k`. -/
-def vbits : Prog isa := .seq (.block [.mov .r11 (.imm 0)]) (.loop (.block vbitsBody) .ne)
+def vbits : Prog isa := .seq (.block [.mov .r8 (.imm 0)]) (.loop (.block vbitsBody) .ne)
 
-/-- The callee-saved registers saved at the working space (`r3`), the
-pointers to `A` and the signature into `r8` and `r12`, the working space into
-`r0`, the limb mask into `r6`, and the link register saved at `LR`. -/
+/-- The registers of `saved` saved at the working space (`r3`), the
+pointers to `A` and the signature into `r10` and `r12`, the working space into
+`r0`, and the limb mask into `r6`. -/
 def ventry : List Instr :=
   (List.range 8).map (fun i => .str (saved[i]!) .r3 (4 * i)) ++
-    [.mov .r8 (.reg .r0), .mov .r10 (.reg .lr), .mov .r0 (.reg .r3), .movw .r6 65535,
-      .mov .r12 (.reg .r1), st .lr LR]
+    [.mov .r10 (.reg .r0), .mov .r0 (.reg .r3), .movw .r6 65535,
+      .mov .r12 (.reg .r1)]
 
 /-- `BAD = 0`, the check of `S`, and the slots initialized as for base-point
 multiplication, with `Q`'s `Y` (1) in slot 21. -/
-def vstart : List Instr := [.mov .r10 (.imm 0)] ++ sCheck ++ initSlots ++ copy (slot 21) X2
+def vstart : List Instr := [.mov .r9 (.imm 0)] ++ sCheck ++ initSlots ++ copy (slot 21) X2
 
 /-- `Q` (slots 0, 21 and 2) and `R` (slots 8–10) doubled twice: a loop of two
-iterations, counted by `r11`, each doubling both. -/
+iterations, counted by `r8`, each doubling both. -/
 def vdouble (u : Bool) : Prog isa :=
-  .seq (.block [.movw .r11 2])
+  .seq (.block [.movw .r8 2])
     (.loop (.seq (ops u (doubleAt 0 21 2 ++ doubleAt 8 9 10))
-      (.block [.dp .sub .r11 .r11 (.imm 1), .cmp .r11 (.imm 0)])) .ne)
+      (.block [.dp .sub .r8 .r8 (.imm 1), .cmp .r8 (.imm 0)])) .ne)
 
 /-- One decoding, of the point at `r12` into slots 6–7 (which `decode` reads only before its first
-call), after slots 6–7 are kept at `RX` and `RY`; then `r12 := r8`, `r8 := r0`, and `Z` set
-exactly when `r8` was the working space. -/
+call), after slots 6–7 are kept at `RX` and `RY`; then `r12 := r10`, `r10 := r0`, and `Z` set
+exactly when `r10` was the working space. -/
 def vdecodeBody (u : Bool) : Prog isa :=
   .seq (.block (copy RX (slot 6) ++ copy RY (slot 7))) <| .seq (decode u .r12 6 7) <|
-    .block [.mov .r12 (.reg .r8), .mov .r11 (.reg .r8), .mov .r8 (.reg .r0), .subs .r11 .r11 (.reg .r0)]
+    .block [.mov .r12 (.reg .r10), .mov .r8 (.reg .r10), .mov .r10 (.reg .r0), .subs .r8 .r8 (.reg .r0)]
 
-/-- `R` (at `r12`) decoded, then `A` (at `r8`, which the field arithmetic preserves): one copy of
+/-- `R` (at `r12`) decoded, then `A` (at `r10`, which the field arithmetic preserves): one copy of
 `decode`, in a loop whose first pass moves `A`'s pointer into `r12` and the working space's into
-`r8`, which is not the working space before it (`A` lies outside it) and is after: `Z` ends the
+`r10`, which is not the working space before it (`A` lies outside it) and is after: `Z` ends the
 loop after the second. `A` ends in slots 6–7 and `R` at `RX` and `RY`. -/
 def vdecode (u : Bool) : Prog isa := .loop (vdecodeBody u) .ne
 
@@ -415,23 +412,23 @@ def vdecode (u : Bool) : Prog isa := .loop (vdecodeBody u) .ne
 def vR : List Instr := copy (slot 8) RX ++ copy (slot 9) RY
 
 /-- One comparison: slot 0 times slot 10 against slot 8 times slot 2 (`BAD |= 0` exactly when they
-are equal); then slots 21 and 9 copied into 0 and 8, for the second pass, and `r11` moved down. -/
+are equal); then slots 21 and 9 copied into 0 and 8, for the second pass, and `r8` moved down. -/
 def vcmp (u : Bool) : Prog isa :=
   .seq (ops u [.mul (slot 12) (slot 0) (slot 10), .mul (slot 13) (slot 8) (slot 2)]) <|
   .seq (eqSlots (slot 12) (slot 13)) <|
   .seq (ops u [.copy (slot 0) (slot 21), .copy (slot 8) (slot 9)])
-    (.block [.dp .sub .r11 .r11 (.imm 1), .cmp .r11 (.imm 0)])
+    (.block [.dp .sub .r8 .r8 (.imm 1), .cmp .r8 (.imm 0)])
 
-/-- `r0 = (BAD == 0)`, and the callee-saved registers and the link register restored. -/
+/-- `r0 = (BAD == 0)`, and the registers of `saved` restored. -/
 def vresult : List Instr :=
-  [.dp .sub .r1 .r10 (.imm 1), .mov .r1 (.shifted .r1 .lsr 31)] ++
-    (List.range 8).map (fun i => ld (saved[i]!) (4 * i)) ++ [ld .lr LR, .mov .r0 (.reg .r1)]
+  [.dp .sub .r1 .r9 (.imm 1), .mov .r1 (.shifted .r1 .lsr 31)] ++
+    (List.range 8).map (fun i => ld (saved[i]!) (4 * i)) ++ [.mov .r0 (.reg .r1)]
 
 /-- `[4]Q` and `[4]R` compared (`BAD |= 0` exactly when they are the same
 point): `X_Q Z_R = X_R Z_Q`, then `Y_Q Z_R = Y_R Z_Q`, by two passes of `vcmp`,
-counted by `r11`; then `vresult`. -/
+counted by `r8`; then `vresult`. -/
 def vfinish (u : Bool) : Prog isa :=
-  .seq (vdouble u) <| .seq (.block [.movw .r11 2]) <| .seq (.loop (vcmp u) .ne) (.block vresult)
+  .seq (vdouble u) <| .seq (.block [.movw .r8 2]) <| .seq (.loop (vcmp u) .ne) (.block vresult)
 
 /-- What comes before `k`'s digits, the table and the loop over the bits: the entry, the bits of
 `S` and `k`, the check of `S`, `R` and `A` decoded, and `A` negated. -/

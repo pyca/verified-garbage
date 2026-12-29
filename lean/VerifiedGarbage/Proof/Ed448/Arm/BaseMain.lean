@@ -91,15 +91,15 @@ theorem baseByteBits_ok {s : State} {base : Addr} (hs : Scr s base) {i : Nat} (h
     ⟨fun _ hj => by omega, Outside.refl _ _ _ _, Keeps.refl _ _⟩
 
 def baseBitHead : List Instr :=
-  [.dp .add .r7 .r1 (.reg .r11), .ldrb .r3 .r7 0, .dp .add .r7 .r0 (.shifted .r11 .lsl 3)]
+  [.dp .add .r7 .r1 (.reg .r8), .ldrb .r3 .r7 0, .dp .add .r7 .r0 (.shifted .r8 .lsl 3)]
 
-def baseBitTail : List Instr := [.dp .add .r11 .r11 (.imm 1), .cmp .r11 (.imm 57)]
+def baseBitTail : List Instr := [.dp .add .r8 .r8 (.imm 1), .cmp .r8 (.imm 57)]
 
-def baseBitRegs : List Reg := [.r3, .r2, .r11, .r7]
+def baseBitRegs : List Reg := [.r3, .r2, .r8, .r7]
 
 theorem baseBitHead_ok {s : State} {k : Addr} (hk : State.addr (s.gpr .r1) = k)
     (hfit : (s.gpr .r1).toNat + 57 ≤ 2 ^ 32) {i : Nat} (hi : i < 57)
-    (hb : s.gpr .r11 = BitVec.ofNat 32 i) (hkr : InRegions (s.rd ++ s.wr) (off k i) 1) :
+    (hb : s.gpr .r8 = BitVec.ofNat 32 i) (hkr : InRegions (s.rd ++ s.wr) (off k i) 1) :
     WP isa (.block baseBitHead) s fun t =>
       t.gpr .r3 = (s.mem (off k i)).setWidth 32 ∧
       t.gpr .r7 = t.gpr .r0 + BitVec.ofNat 32 (8 * i) ∧
@@ -107,15 +107,15 @@ theorem baseBitHead_ok {s : State} {k : Addr} (hk : State.addr (s.gpr .r1) = k)
   unfold baseBitHead
   refine VG.Proof.X25519.Arm.wp_dp (VG.Proof.X25519.Arm.op2_reg _ _) fun t ht => ?_
   have ea : State.addr (t.gpr .r7 + BitVec.ofNat 32 0) = off k i := by
-    rw [ht.gpr]; change State.addr (s.gpr .r1 + s.gpr .r11 + BitVec.ofNat 32 0) = _
+    rw [ht.gpr]; change State.addr (s.gpr .r1 + s.gpr .r8 + BitVec.ofNat 32 0) = _
     rw [BitVec.add_zero, hb, addr_add (by omega_using [hfit, hi]), hk]
   refine VG.Proof.X25519.Arm.wp_ldrb (by decide) ea (by rw [ht.rd, ht.wr]; exact hkr) fun u hu => ?_
   refine VG.Proof.X25519.Arm.wp_dp (VG.Proof.X25519.Arm.op2_lsl (by decide)) fun v hv =>
     WP.block_nil ⟨?_, ?_, ?_, ?_⟩
   · rw [hv.other .r3 (by decide), hu.gpr, ht.mem]
   · rw [hv.gpr, hv.other .r0 (by decide)]
-    change u.gpr .r0 + u.gpr .r11 <<< 3 = _
-    rw [hu.other .r11 (by decide), ht.other .r11 (by decide), hb]
+    change u.gpr .r0 + u.gpr .r8 <<< 3 = _
+    rw [hu.other .r8 (by decide), ht.other .r8 (by decide), hb]
     apply congrArg (u.gpr .r0 + ·)
     apply BitVec.eq_of_toNat_eq
     simp only [BitVec.toNat_shiftLeft, BitVec.toNat_ofNat, Nat.shiftLeft_eq]
@@ -123,10 +123,10 @@ theorem baseBitHead_ok {s : State} {k : Addr} (hk : State.addr (s.gpr .r1) = k)
   · exact hv.mem.trans (hu.mem.trans ht.mem)
   · exact rest_keeps ((ht.rest (by decide)).trans ((hu.rest (by decide)).trans (hv.rest (by decide))))
 
-theorem baseBitTail_ok {s : State} {i : Nat} (hi : i < 57) (hb : s.gpr .r11 = BitVec.ofNat 32 i) :
+theorem baseBitTail_ok {s : State} {i : Nat} (hi : i < 57) (hb : s.gpr .r8 = BitVec.ofNat 32 i) :
     WP isa (.block baseBitTail) s fun t =>
-      t.gpr .r11 = BitVec.ofNat 32 (i + 1) ∧ t.z = decide (i + 1 = 57) ∧
-      t.mem = s.mem ∧ Keeps [.r11] s t := by
+      t.gpr .r8 = BitVec.ofNat 32 (i + 1) ∧ t.z = decide (i + 1 = 57) ∧
+      t.mem = s.mem ∧ Keeps [.r8] s t := by
   have check : ∀ n < 57,
       ((BitVec.ofNat 32 n + (1 : BitVec 32) - (57 : BitVec 32)) == 0) = decide (n + 1 = 57) :=
     by decide +kernel
@@ -134,18 +134,18 @@ theorem baseBitTail_ok {s : State} {i : Nat} (hi : i < 57) (hb : s.gpr .r11 = Bi
   refine VG.Proof.X25519.Arm.wp_dp (VG.Proof.X25519.Arm.op2_imm (by decide)) fun t ht => ?_
   refine VG.Proof.X25519.Arm.wp_cmp (VG.Proof.X25519.Arm.op2_imm (by decide)) fun u hu hz =>
     WP.block_nil ⟨?_, ?_, ?_, ?_⟩
-  · rw [hu.gpr, ht.gpr]; change s.gpr .r11 + BitVec.ofNat 32 1 = _
+  · rw [hu.gpr, ht.gpr]; change s.gpr .r8 + BitVec.ofNat 32 1 = _
     rw [hb, ← BitVec.ofNat_add]
-  · rw [hz, ht.gpr]; change ((s.gpr .r11 + 1 - 57) == 0) = _
+  · rw [hz, ht.gpr]; change ((s.gpr .r8 + 1 - 57) == 0) = _
     rw [hb]; exact check i hi
   · exact hu.mem.trans ht.mem
   · exact rest_keeps ((ht.rest (by decide)).trans (hu.rest _))
 
 theorem baseBitsBody_ok {s : State} {base k : Addr} (hs : Scr s base) (hk : State.addr (s.gpr .r1) = k)
     (hfit : (s.gpr .r1).toNat + 57 ≤ 2 ^ 32) {i : Nat} (hi : i < 57)
-    (hb : s.gpr .r11 = BitVec.ofNat 32 i) (hkr : InRegions (s.rd ++ s.wr) (off k i) 1) :
+    (hb : s.gpr .r8 = BitVec.ofNat 32 i) (hkr : InRegions (s.rd ++ s.wr) (off k i) 1) :
     WP isa (.block baseBitsBody) s fun t =>
-      t.gpr .r11 = BitVec.ofNat 32 (i + 1) ∧ t.z = decide (i + 1 = 57) ∧ Keeps baseBitRegs s t ∧
+      t.gpr .r8 = BitVec.ofNat 32 (i + 1) ∧ t.z = decide (i + 1 = 57) ∧ Keeps baseBitRegs s t ∧
       (∀ j < 8, t.mem (off base (BITS + (8 * i + j))) =
         BitVec.ofNat 8 (((s.mem (off k i)).toNat >>> j) &&& 1)) ∧
       Outside base (BITS + 8 * i) 8 s.mem t.mem := by
@@ -154,7 +154,7 @@ theorem baseBitsBody_ok {s : State} {base k : Addr} (hs : Scr s base) (hk : Stat
   refine WP.mono (baseBitHead_ok hk hfit hi hb hkr) fun t ⟨ta, tp, tm, tk⟩ => ?_
   rw [WP.block_append_iff]
   refine WP.mono (baseByteBits_ok (hs.of_keeps tk (by decide)) hi tp ta) fun u ⟨uf, um, uk⟩ => ?_
-  have ub : u.gpr .r11 = BitVec.ofNat 32 i := (uk.1 _ (by decide)).trans ((tk.1 _ (by decide)).trans hb)
+  have ub : u.gpr .r8 = BitVec.ofNat 32 i := (uk.1 _ (by decide)).trans ((tk.1 _ (by decide)).trans hb)
   refine WP.mono (baseBitTail_ok hi ub) fun v ⟨vb, vz, vm, vk⟩ => ?_
   refine ⟨vb, vz, ?_, ?_, ?_⟩
   · refine (tk.mono ?_).trans ((uk.mono ?_).trans (vk.mono ?_))
@@ -170,7 +170,7 @@ structure BitsInv (base k : Addr) (s₀ s : State) (i : Nat) : Prop where
   scr : Scr s base
   r1 : State.addr (s.gpr .r1) = k
   fit : (s.gpr .r1).toNat + 57 ≤ 2 ^ 32
-  r11 : s.gpr .r11 = BitVec.ofNat 32 i
+  r8 : s.gpr .r8 = BitVec.ofNat 32 i
   gpr : ∀ r, r ∉ baseBitRegs → s.gpr r = s₀.gpr r
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
@@ -189,7 +189,7 @@ theorem baseBitsLoop_ok {s₀ : State} {base k : Addr}
     (fun m (s : State) => ∃ i, m = 57 - i ∧ i < 57 ∧ BitsInv base k s₀ s i) ?_ (57 - i) s
     ⟨i, rfl, hi, hb⟩
   rintro m s ⟨i, rfl, hi, hb⟩
-  refine WP.mono (baseBitsBody_ok hb.scr hb.r1 hb.fit hi hb.r11 (by rw [hb.rd, hb.wr]; exact hkr i hi))
+  refine WP.mono (baseBitsBody_ok hb.scr hb.r1 hb.fit hi hb.r8 (by rw [hb.rd, hb.wr]; exact hkr i hi))
     fun s' ⟨b', z', keep', bits', o'⟩ => ?_
   obtain ⟨g', rd', wr'⟩ := keep'
   have hbyte : s.mem (k + BitVec.ofNat 64 i) = s₀.mem (k + BitVec.ofNat 64 i) :=
@@ -234,7 +234,7 @@ theorem baseBits_ok {s : State} {base k : Addr} (hs : Scr s base) (hk : State.ad
       ∀ t < 456, s'.mem (off base (BITS + t)) =
         BitVec.ofNat 8 ((decodeLE (bytesAt s.mem k 57) >>> t) &&& 1) := by
   unfold baseBits
-  refine WP.seq (WP.mono (show WP isa (.block [.mov .r11 (.imm 0)]) s
+  refine WP.seq (WP.mono (show WP isa (.block [.mov .r8 (.imm 0)]) s
       (fun s' => BitsInv base k s s' 0) by
     refine VG.Proof.X25519.Arm.wp_mov (VG.Proof.X25519.Arm.op2_imm (by decide))
       fun t ht => WP.block_nil ?_
@@ -320,16 +320,14 @@ theorem scalarBase_comb {s : State} (h : BasePre s) :
   generalize s.setReg .r3 (s.gpr .r2) = u at hu su ⊢
   refine VG.Proof.X25519.Arm.WP.append (WP.mono_syms (setupHead_ok (s := u) (base := base) (by rw [hu.gpr, hbase])
     (by rw [hu.wr]; exact hw₀) (by rw [hu.gpr]; exact h.f2)) fun v hv sv => And.intro hv sv)
-    fun v ⟨⟨hsv, rv, rl, svv, ov, kv⟩, sv⟩ => ?_
+    fun v ⟨⟨hsv, rv, svv, ov, kv⟩, sv⟩ => ?_
   refine WP.mono_syms (initSlots_ok hsv) fun w ⟨lw, ow, kw⟩ sw => ?_
   have hsw : Scr w base := hsv.of_keeps kw (by decide)
-  have kuw : Keeps [.r3, .r8, .r10, .r0, .r6, .r4] s w :=
+  have kuw : Keeps [.r3, .r10, .r0, .r6, .r4] s w :=
     (rest_keeps (hu.rest (by decide))).trans ((kv.mono (by decide)).trans (kw.mono (by decide)))
   have r1w : w.gpr .r1 = s.gpr .r1 := kuw.1 _ (by decide)
-  have r12w : w.gpr .r8 = s.gpr .r0 := by
+  have r10w : w.gpr .r10 = s.gpr .r0 := by
     rw [kw.1 _ (by decide), rv, hu.other _ (by decide)]
-  have r10w : w.gpr .r10 = s.gpr .lr := by
-    rw [kw.1 _ (by decide), rl, hu.other _ (by decide)]
   have mw : ∀ x, 8192 ≤ ofs base x → w.mem x = s.mem x := fun x hx => by
     rw [ow x (Or.inr (by omega_using [hx])), ov x (Or.inr (by omega_using [hx])), hu.mem]
   have bw : bytesAt w.mem (State.addr (s.gpr .r1)) 57 = bytesAt s.mem (State.addr (s.gpr .r1)) 57 := by
@@ -370,7 +368,7 @@ theorem scalarBase_comb {s : State} (h : BasePre s) :
   -- The loop.
   refine WP.seq (WP.mono (combLoop_ok (s₀ := x) (s := x) bitsx tx rfl apart (fun s' h1 h2 h3 h4 h5 h6 => ?_))
     fun y hy => ?_)
-  · have k' : Keeps (.r11 :: workRegs) x s' :=
+  · have k' : Keeps (.r8 :: workRegs) x s' :=
       ⟨fun r hr => h2 r (fun e => hr (by subst r; exact List.mem_cons_self)), h4, h5⟩
     refine ⟨hsx.of_keeps k' (by decide), h3 ▸ bx, k', h1, h3 ▸ Outside2.refl _ _ _ _ _ _, ?_, ?_, ?_, h6⟩
     · rw [h3]; simp only [pt, ex]
@@ -385,16 +383,14 @@ theorem scalarBase_comb {s : State} (h : BasePre s) :
       rfl
     · rw [h3, ex]; exact Proof.X448.toFe_self _
   -- The encoding.
-  have r12y : y.gpr .r8 = s.gpr .r0 := by
-    rw [hy.regs.1 _ (by decide), gx _ (by decide), r12w]
-  have r10y : y.gpr .r10 = s.gpr .lr := by
+  have r10y : y.gpr .r10 = s.gpr .r0 := by
     rw [hy.regs.1 _ (by decide), gx _ (by decide), r10w]
   have wry : y.wr = s.wr := by rw [hy.regs.2.2, wrx, kuw.2.2]
   have svy : Saved base s.gpr y.mem :=
     (svw.outside ox (by decide)).outside2 hy.mem (by decide) (by decide)
-  refine WP.mono (baseEncode_ok hy.scr hy.bounded (q := State.addr (s.gpr .r0)) (by rw [r12y])
-    (by rw [r12y]; exact h.f0) (by rw [wry, h.wr]; simp) (hbase ▸ h.out_ws) svy)
-    fun t ⟨bt, rt, _, lt, _⟩ => ?_
+  refine WP.mono (baseEncode_ok hy.scr hy.bounded (q := State.addr (s.gpr .r0)) (by rw [r10y])
+    (by rw [r10y]; exact h.f0) (by rw [wry, h.wr]; simp) (hbase ▸ h.out_ws) svy)
+    fun t ⟨bt, rt, ky, _⟩ => ?_
   refine ⟨fun r hr => ?_, ?_⟩
   · simp only [preserved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -405,7 +401,7 @@ theorem scalarBase_comb {s : State} (h : BasePre s) :
     · exact rt 4 (by decide)
     · exact rt 5 (by decide)
     · exact rt 6 (by decide)
+    · exact (ky.1 _ (by decide)).trans ((hy.regs.1 _ (by decide)).trans ((gx _ (by decide)).trans (kuw.1 _ (by decide))))
     · exact rt 7 (by decide)
-    · exact lt.trans r10y
   · rw [bt]
     exact congrArg Spec.Ed448.encodePoint hy.r
