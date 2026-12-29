@@ -51,9 +51,9 @@ theorem jointLookup_relCT {c : Joint.Cfg} {C : Curve} {base T : Addr} {size u v 
     RelCT isa (fun s t =>
       FieldPair c.K.M base size C.p (·∈jointSlots c) (jointLive c) E s t ∧
       (JointCore c C base size Q u v (JointGenerator c C base size G T) A s ∧
-        s.gpr .x2=jointGCell c u j ∧ (c.gw=9 → s.gpr .x3=(FastNaf.wbyte u (2*j+1)).setWidth 64)) ∧
+        s.gpr .x2=jointGCell c u j ∧ (c.gw=8 → s.gpr .x3=(FastNaf.wbyte8 u (2*j+1)).setWidth 64)) ∧
       (JointCore c C base size Q u v (JointGenerator c C base size G T) A t ∧
-        t.gpr .x2=jointGCell c u j ∧ (c.gw=9 → t.gpr .x3=(FastNaf.wbyte u (2*j+1)).setWidth 64)))
+        t.gpr .x2=jointGCell c u j ∧ (c.gw=8 → t.gpr .x3=(FastNaf.wbyte8 u (2*j+1)).setWidth 64)))
       (.block (Joint.fixedIndex c++Joint.fixedLoad c))
       (fun s t => ∃ E',FieldPair c.K.M base size C.p (·∈jointSlots c)
         ([c.K.E.x,c.K.E.y,c.K.E.z]++jointLive c) E' s t) := by
@@ -63,7 +63,7 @@ theorem jointLookup_relCT {c : Joint.Cfg} {C : Curve} {base T : Addr} {size u v 
   apply jointFieldWrite_relCT (F:=F) hL.layout.lay hc.lookup
   · intro s t hp ps pt
     refine ⟨⟨hp.sp,fun r hr => ?_⟩,?_⟩
-    · by_cases h9 : c.gw=9
+    · by_cases h9 : c.gw=8
       · simp only [Taint.mem_ofRegs,jointGPub,h9,ite_true,List.mem_cons,List.not_mem_nil,or_false] at hr
         rcases hr with rfl | rfl | rfl
         · exact hp.left.scr.x0.trans hp.right.scr.x0.symm

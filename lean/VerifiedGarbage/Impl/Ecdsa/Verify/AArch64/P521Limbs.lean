@@ -21,7 +21,7 @@ open VG.Impl.Ecdh.AArch64.P521Window (table part)
 open VG.Impl.Fe58.AArch64.Area (at_ near)
 
 /-- The digits of both scalars. -/
-def prep : Prog isa := .seq (PubNafWide.prep9 P521Joint.K (p521Compact.sl U)) (PubNafWide.prepP P521Joint.K (p521Compact.sl V))
+def prep : Prog isa := .seq (PubNafWide.prep8 P521Joint.K (p521Compact.sl U)) (PubNafWide.prepP P521Joint.K (p521Compact.sl V))
 
 /-- Where `r` and the flag wait while the area is where their slots are. -/
 def R' : Nat := p521Compact.sl EXPP

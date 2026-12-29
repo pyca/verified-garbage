@@ -222,16 +222,16 @@ namespace JointGenerator
 theorem coordinates (hc : CfgOk p256)
     (hT : CombOkW p256.C 9 1 Impl.P256.p256G9 Impl.P256.p256G9Start)
     {s : State} {T : Addr} (ht : TblMem s T P256Joint.p256v.combWords)
-    (a : Nat) (ha : 1≤a) (ha32 : a≤128) :
+    (a : Nat) (ha : 1≤a) (ha32 : a≤64) :
     wordsVal s.mem (T+BitVec.ofNat 64 (64*(a-1))) 0 4=p256.mont (combAt Impl.P256.p256G9 0 (2*a-2)).1 ∧
     wordsVal s.mem (T+BitVec.ofNat 64 (64*(a-1))) 32 4=p256.mont (combAt Impl.P256.p256G9 0 (2*a-2)).2 := by
-  have he := tbl_entry (n:=4) (R:=p256.R) (p:=p256.C.p) (H:=128) (J:=1)
-    ht rfl (oddRows_rows hT.len hT.lenH (by decide)) (j:=0) (m:=a-1) (by decide) (by omega)
+  have he := tbl_entry (n:=4) (R:=p256.R) (p:=p256.C.p) (H:=64) (J:=1)
+    ht rfl (oddRows_rows (J := 1) rfl (firstRow_rows (n := 128) hT.len hT.lenH (by decide) (by decide)) (by decide)) (j:=0) (m:=a-1) (by decide) (by omega)
     (Nat.lt_trans (mont_lt hc _) hc.p_lt) (Nat.lt_trans (mont_lt hc _) hc.p_lt)
   simp only [Nat.zero_mul,BitVec.add_zero,Nat.reduceMul] at he
   rw [wordsVal_addr,wordsVal_addr,Nat.add_zero]
-  rw [show P256Joint.p256v.tbl=oddRows Impl.P256.p256G9 from rfl,oddRows_combAt,
-    show 2*(a-1)=2*a-2 from by omega_using []] at he
+  rw [show P256Joint.p256v.tbl=oddRows (firstRow 128 Impl.P256.p256G9) from rfl,oddRows_combAt,
+    firstRow_combAt _ (by omega_using [ha, ha32]),show 2*(a-1)=2*a-2 from by omega_using []] at he
   exact he
 
 theorem of_table (hc : CfgOk p256) (hC : Law p256.C)
@@ -241,26 +241,26 @@ theorem of_table (hc : CfgOk p256) (hC : Law p256.C)
       8192≤ofs base (T+BitVec.ofNat 64 (8*i)+BitVec.ofNat 64 b))
     (hsym : s.syms P256Joint.cfg.tsym=T) :
     Weierstrass.AArch64.JointGenerator P256Joint.cfg p256.C base 8192 (G p256.C) T s := by
-  have hlen : P256Joint.p256v.combWords.length=1024 :=
-    tcombWords_length (n:=4) (R:=p256.R) (p:=p256.C.p) (H:=128) rfl (oddRows_rows hT.len hT.lenH (by decide))
+  have hlen : P256Joint.p256v.combWords.length=512 :=
+    tcombWords_length (n:=4) (R:=p256.R) (p:=p256.C.p) (H:=64) rfl (oddRows_rows (J := 1) rfl (firstRow_rows (n := 128) hT.len hT.lenH (by decide) (by decide)) (by decide))
   refine ⟨hsym,?_,?_,?_,?_⟩
   · intro a ha ha32 i hi
-    change a≤128 at ha32
+    change a≤64 at ha32
     rw [Offset.add_add]
     obtain ⟨r,hr,hreg⟩ := ht.rd
     exact ⟨r,hr,Region.contains_off hreg (by rw [hlen]; omega_using [hi, ha32])⟩
   · intro a ha ha32 i hi b hb
-    change a≤128 at ha32
+    change a≤64 at ha32
     rw [Offset.add_add T (64*(a-1)) (8*i)]
     have hd : 64*(a-1)+8*i=8*(8*(a-1)+i) := by omega_using []
     rw [hd]
     exact hout _ (by rw [hlen]; omega_using [hi, ha32]) b hb
   · intro a ha ha32
-    change a≤128 at ha32
+    change a≤64 at ha32
     rw [(coordinates hc hT ht a ha ha32).1,(coordinates hc hT ht a ha ha32).2]
     exact ⟨mont_lt hc _,mont_lt hc _⟩
   · intro a ha ha32
-    change a≤128 at ha32
+    change a≤64 at ha32
     rw [(coordinates hc hT ht a ha ha32).1,(coordinates hc hT ht a ha ha32).2]
     have hx := toM_cmont hc.toPointCfgOk (combAt Impl.P256.p256G9 0 (2*a-2)).1
     have hy := toM_cmont hc.toPointCfgOk (combAt Impl.P256.p256G9 0 (2*a-2)).2

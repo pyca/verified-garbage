@@ -21,8 +21,13 @@ theorem fastMagnitude_bound (w k j : Nat) : FastNaf.magnitude w k j≤255 := by
   by_cases h9 : w=9
   · subst h9
     simpa only [FastNaf.magnitude,FastNaf.ne_9_7,ite_true,ite_false] using FastNaf9.magnitude_le k j
+  by_cases h8 : w=8
+  · subst h8
+    have h := FastNaf8.magnitude_le k j
+    simp only [FastNaf.magnitude,FastNaf.ne_8_7,FastNaf.ne_8_9,ite_true,ite_false]
+    omega_arith
   · have h := Naf5.magnitude_le k j
-    simp only [FastNaf.magnitude,h7,h9,ite_false]
+    simp only [FastNaf.magnitude,h7,h9,h8,ite_false]
     omega_arith
 
 theorem fastDigit_eq (w k j : Nat) : FastNaf.digit w k j=
@@ -33,7 +38,11 @@ theorem fastDigit_eq (w k j : Nat) : FastNaf.digit w k j=
   · subst h9
     simp only [FastNaf.digit,FastNaf.negative,FastNaf.magnitude,FastNaf.ne_9_7,ite_true,ite_false,
       FastNaf9.digit]
-  · simp only [FastNaf.digit,FastNaf.negative,FastNaf.magnitude,h7,h9,ite_false,Naf5.digit]
+  by_cases h8 : w=8
+  · subst h8
+    simp only [FastNaf.digit,FastNaf.negative,FastNaf.magnitude,FastNaf.ne_8_7,FastNaf.ne_8_9,ite_true,ite_false,
+      FastNaf8.digit]
+  · simp only [FastNaf.digit,FastNaf.negative,FastNaf.magnitude,h7,h9,h8,ite_false,Naf5.digit]
 
 theorem fastWord_toNat (w k j : Nat) :
     (BitVec.ofInt 64 (FastNaf.digit w k j)).toNat =
@@ -115,10 +124,10 @@ theorem fastShift7_value (a b c d e : BitVec 64) :
   omega_arith
 
 /-- Five adjacent extract-right instructions implement a whole-number shift. -/
-theorem fastShift9_value (a b c d e : BitVec 64) :
-    nafVal5 ((b++a).extractLsb' 9 64) ((c++b).extractLsb' 9 64)
-      ((d++c).extractLsb' 9 64) ((e++d).extractLsb' 9 64) (e>>>9) = nafVal5 a b c d e/512 := by
-  have extr (hi lo : BitVec 64) : ((hi++lo).extractLsb' 9 64).toNat = lo.toNat/512+2^55*(hi.toNat%512) := by
+theorem fastShift8_value (a b c d e : BitVec 64) :
+    nafVal5 ((b++a).extractLsb' 8 64) ((c++b).extractLsb' 8 64)
+      ((d++c).extractLsb' 8 64) ((e++d).extractLsb' 8 64) (e>>>8) = nafVal5 a b c d e/256 := by
+  have extr (hi lo : BitVec 64) : ((hi++lo).extractLsb' 8 64).toNat = lo.toNat/256+2^56*(hi.toNat%256) := by
     rw [BitVec.extractLsb'_toNat,BitVec.toNat_append,←Nat.shiftLeft_add_eq_or_of_lt lo.isLt,
       Nat.shiftLeft_eq,Nat.shiftRight_eq_div_pow]
     have := hi.isLt; have := lo.isLt
@@ -126,14 +135,14 @@ theorem fastShift9_value (a b c d e : BitVec 64) :
   simp only [nafVal5,extr,BitVec.toNat_ushiftRight,Nat.shiftRight_eq_div_pow]
   omega_arith
 
-theorem fastShift_value (w : Nat) (hw : w=1 ∨ w=5 ∨ w=7 ∨ w=9) (a b c d e : BitVec 64) :
+theorem fastShift_value (w : Nat) (hw : w=1 ∨ w=5 ∨ w=7 ∨ w=8) (a b c d e : BitVec 64) :
     nafVal5 ((b++a).extractLsb' w 64) ((c++b).extractLsb' w 64)
       ((d++c).extractLsb' w 64) ((e++d).extractLsb' w 64) (e>>>w) = nafVal5 a b c d e/2^w := by
   rcases hw with rfl | rfl | rfl | rfl
   · exact nafShift5_value ..
   · exact fastShift5_value ..
   · exact fastShift7_value ..
-  · exact fastShift9_value ..
+  · exact fastShift8_value ..
 
 
 end VG.Proof.Weierstrass.AArch64

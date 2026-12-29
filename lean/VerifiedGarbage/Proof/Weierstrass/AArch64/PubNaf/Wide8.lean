@@ -4,7 +4,7 @@ public import VerifiedGarbage.Impl.Weierstrass.AArch64.PubNafWide
 public import VerifiedGarbage.Proof.Weierstrass.AArch64.PubNaf.PrepTiming
 public import VerifiedGarbage.Proof.Weierstrass.FastNaf
 public import VerifiedGarbage.Proof.Weierstrass.PackedNaf
-import VerifiedGarbage.Proof.Weierstrass.AArch64.FastNaf9
+import VerifiedGarbage.Proof.Weierstrass.AArch64.FastNaf8
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 import VerifiedGarbage.Proof.Weierstrass.AArch64.Loop
 import VerifiedGarbage.Proof.Framework.Mem
@@ -18,7 +18,7 @@ import VerifiedGarbage.Proof.Mont.AArch64.Chain
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
 import VerifiedGarbage.Proof.Framework.AddrArith
 meta import VerifiedGarbage.Proof.Weierstrass.AArch64.PubNaf.PrepTiming
-meta import VerifiedGarbage.Proof.Weierstrass.AArch64.FastNaf9
+meta import VerifiedGarbage.Proof.Weierstrass.AArch64.FastNaf8
 meta import VerifiedGarbage.Proof.Weierstrass.AArch64.FastNafArith
 meta import VerifiedGarbage.Proof.Weierstrass.AArch64.FastNafExec
 meta import VerifiedGarbage.Proof.Weierstrass.AArch64.BytesLen
@@ -27,10 +27,10 @@ meta import VerifiedGarbage.Proof.Mont.AArch64.Chain
 meta import VerifiedGarbage.Proof.Framework.AArch64.Exec
 meta import VerifiedGarbage.Proof.Framework.AddrArith
 
-/-! # The public width-nine recoding of a scalar of `n` words
+/-! # The public width-eight recoding of a scalar of `n` words
 
-`PubNafWide.prep9` writes the `64 n + 1` digits of width nine of the scalar as sixteen-bit words:
-the multiword subtract-and-shift loop of width seven, choosing its digit by the mask `511`. -/
+`PubNafWide.prep8` writes the `64 n + 1` digits of width eight of the scalar as sixteen-bit words:
+the multiword subtract-and-shift loop of width seven, choosing its digit by the mask `255`. -/
 
 @[expose] public section
 namespace VG.Proof.Weierstrass.AArch64.PubNafWide
@@ -39,26 +39,26 @@ open VG.Impl.Weierstrass.AArch64.PubNafWide
 open VG.Proof.Mont.AArch64 VG.Proof.Mont VG.Proof.Weierstrass VG.Proof.Weierstrass.AArch64 PubNaf
 open VG.Proof.Ed25519.AArch64 (Keeps Keeps.trans Keeps.mono read_x)
 
-def fastRaw9 (x : BitVec 64) : BitVec 64 :=
-  if x &&& 1=0 then 0 else (x &&& 511)-(((x &&& 511) &&& 256) <<< 1)
+def fastRaw8 (x : BitVec 64) : BitVec 64 :=
+  if x &&& 1=0 then 0 else (x &&& 255)-(((x &&& 255) &&& 128) <<< 1)
 
-theorem fastRaw9_eq {x : BitVec 64} {k j : Nat}
-    (hx : x.toNat%512=FastNaf.residual 9 k j%512) : fastRaw9 x=BitVec.ofInt 64 (FastNaf.digit 9 k j) := by
+theorem fastRaw8_eq {x : BitVec 64} {k j : Nat}
+    (hx : x.toNat%256=FastNaf.residual 8 k j%256) : fastRaw8 x=BitVec.ofInt 64 (FastNaf.digit 8 k j) := by
   obtain he : x &&& 1=0 ↔ x.toNat%2=0 := by
     rw [←BitVec.toNat_inj]
     change x.toNat &&& 1=0 ↔ x.toNat%2=0
     rw [Nat.and_one_is_mod]
   by_cases h : x.toNat%2=0
-  · have hm := (FastNaf.magnitude_zero_iff 9 k j).mpr (by omega_using [hx, h])
-    rw [fastRaw9,ite_eq_left (he.mpr h),fastDigit_eq,hm]
+  · have hm := (FastNaf.magnitude_zero_iff 8 k j).mpr (by omega_using [hx, h])
+    rw [fastRaw8,ite_eq_left (he.mpr h),fastDigit_eq,hm]
     split <;> rfl
-  · rw [fastRaw9,ite_eq_right (fun h' => h (he.mp h'))]
-    exact fastChoice9_eq x k j hx (by omega_using [hx, h])
+  · rw [fastRaw8,ite_eq_right (fun h' => h (he.mp h'))]
+    exact fastChoice8_eq x k j hx (by omega_using [hx, h])
 
-/-- The digit of width nine of the scalar's low word `x5`, into `x2`. -/
-theorem chooseDigit9_ok {n : Nat} (hR : Regs n) (s : State) (h0 : s.gpr (cst n 0) = 511)
-    (h1 : s.gpr (cst n 1) = 256) (h3 : s.gpr (cst n 3) = 1) :
-    WP isa (chooseDigit n) s fun t => t.gpr .x2 = fastRaw9 (s.gpr .x5) ∧ Keeps [.x1, .x2, .x3] s t := by
+/-- The digit of width eight of the scalar's low word `x5`, into `x2`. -/
+theorem chooseDigit8_ok {n : Nat} (hR : Regs n) (s : State) (h0 : s.gpr (cst n 0) = 255)
+    (h1 : s.gpr (cst n 1) = 128) (h3 : s.gpr (cst n 3) = 1) :
+    WP isa (chooseDigit n) s fun t => t.gpr .x2 = fastRaw8 (s.gpr .x5) ∧ Keeps [.x1, .x2, .x3] s t := by
   obtain ⟨a1, a2, a3, -, -⟩ := hR.cst_ne (i := 1) (by decide)
   rw [chooseDigit]
   refine WP.seq ?_
@@ -70,7 +70,7 @@ theorem chooseDigit9_ok {n : Nat} (hR : Regs n) (s : State) (h0 : s.gpr (cst n 0
     · simp only [eval, read_x, RegUpd.gpr_write, ite_true, BitVec.setWidth_eq, Size.bits]
       simpa only [Option.some.injEq, bne_eq_false_iff_eq] using h
     refine WP.mono (movz0_ok _ .x2) fun t ⟨ht, kt⟩ => ?_
-    refine ⟨by rw [ht, fastRaw9, ite_eq_left h], ?_, kt.mem, kt.rd, kt.wr, kt.sp⟩
+    refine ⟨by rw [ht, fastRaw8, ite_eq_left h], ?_, kt.mem, kt.rd, kt.wr, kt.sp⟩
     intro r hr
     obtain hr' : r ≠ .x1 ∧ r ≠ .x2 ∧ r ≠ .x3 := by simpa using hr
     rw [kt.gpr r (by simpa using hr'.2.1)]
@@ -81,7 +81,7 @@ theorem chooseDigit9_ok {n : Nat} (hR : Regs n) (s : State) (h0 : s.gpr (cst n 0
     obtain ⟨b1, -, -, -, -⟩ := hR.cst_ne (i := 0) (by decide)
     apply WP.of_runBlock
     simp only [runBlock_cons, runStep_some, runBlock_nil, exec, read_x, RegUpd.gpr_write,
-      BitVec.setWidth_eq, Option.some.injEq, exists_eq_left', fastRaw9, h, ite_false,
+      BitVec.setWidth_eq, Option.some.injEq, exists_eq_left', fastRaw8, h, ite_false,
       reduceCtorEq, ite_true, b1, a1, a2, h0, h1, show 1 < Size.x.bits from by decide]
     refine ⟨rfl, fun r hr => ?_, rfl, rfl, rfl, rfl⟩
     simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
@@ -161,28 +161,28 @@ theorem subtractShiftW_ok {n : Nat} (hR : Regs n) (s : State) (w k j : Nat)
   · exact ((((ka.mono (by sub_regs)).trans (kb.mono (by sub_regs))).trans (kc.mono (by sub_regs))).trans
       (kd.mono (by sub_regs))).trans (kt.mono (by sub_regs))
 
-structure PrepSt9 (n : Nat) (base : Addr) (size bits k j : Nat) (s : State) : Prop where
+structure PrepSt8 (n : Nat) (base : Addr) (size bits k j : Nat) (s : State) : Prop where
   scr : Scr s base size
-  value : regsVal s (limbs n) = FastNaf.residual 9 k j
-  mask : s.gpr (cst n 0) = 511
-  sign : s.gpr (cst n 1) = 256
+  value : regsVal s (limbs n) = FastNaf.residual 8 k j
+  mask : s.gpr (cst n 0) = 255
+  sign : s.gpr (cst n 1) = 128
   zero : s.gpr (cst n 2) = 0
   one : s.gpr (cst n 3) = 1
   count : s.gpr .x19 = BitVec.ofNat 64 (64 * n + 1 - j)
   ptr : s.gpr .x20 = off base (bits + 2 * j)
-  digits : ∀ i < 2 * j, s.mem (off base (bits + i)) = FastNaf.wbyte k i
+  digits : ∀ i < 2 * j, s.mem (off base (bits + i)) = FastNaf.wbyte8 k i
 
 /-- The digit in `x2` as a word at `x20`, which moves to the next word. -/
-theorem digitStore9_ok {s : State} {base : Addr} {size bits k j : Nat}
+theorem digitStore8_ok {s : State} {base : Addr} {size bits k j : Nat}
     (hs : Scr s base size) (hbj : bits + 2 * j + 2 ≤ size)
     (hp : s.gpr .x20 = off base (bits + 2 * j))
-    (hd : s.gpr .x2 = BitVec.ofInt 64 (FastNaf.digit 9 k j)) :
-    WP isa (.block store9) s fun t =>
+    (hd : s.gpr .x2 = BitVec.ofInt 64 (FastNaf.digit 8 k j)) :
+    WP isa (.block store8) s fun t =>
       t.gpr .x20 = off base (bits + 2 * (j + 1)) ∧
-      t.mem = (s.mem.writeW (off base (bits + 2 * j)) (FastNaf.wbyte k (2 * j))).writeW
-        (off base (bits + 2 * j + 1)) (FastNaf.wbyte k (2 * j + 1)) ∧ KeepRegs [.x3, .x20] s t := by
-  rw [store9, WP.block_append_iff]
-  refine WP.mono (fastStore9_ok hs hbj hp hd) fun a ⟨ma, ka⟩ => ?_
+      t.mem = (s.mem.writeW (off base (bits + 2 * j)) (FastNaf.wbyte8 k (2 * j))).writeW
+        (off base (bits + 2 * j + 1)) (FastNaf.wbyte8 k (2 * j + 1)) ∧ KeepRegs [.x3, .x20] s t := by
+  rw [store8, WP.block_append_iff]
+  refine WP.mono (fastStore8_ok hs hbj hp hd) fun a ⟨ma, ka⟩ => ?_
   obtain pa : a.gpr .x20 = off base (bits + 2 * j) := (ka.gpr _ (by decide)).trans hp
   refine WP.mono (addImm_ok _ (d := .x20) (n := .x20) (imm := 2) (by decide)) fun t ⟨ht, kt⟩ => ?_
   refine ⟨?_, by rw [kt.mem, ma], ⟨fun r hr => ?_, kt.rd.trans ka.rd, kt.wr.trans ka.wr,
@@ -192,10 +192,10 @@ theorem digitStore9_ok {s : State} {base : Addr} {size bits k j : Nat}
   · have hr' : r ≠ .x3 ∧ r ≠ .x20 := by simpa using hr
     rw [kt.gpr r (by simpa using hr'.2), ka.gpr r (by simpa using hr'.1)]
 
-theorem prepStep9_ok {n : Nat} (hR : Regs n) {s : State} {base : Addr} {size bits k j : Nat}
-    (hI : PrepSt9 n base size bits k j s) (hb : bits + 2 * (64 * n + 1) ≤ size) (hj : j < 64 * n + 1)
-    (hv : FastNaf.residual 9 k j ≤ 2 ^ (64 * n)) :
-    WP isa (prepStep9 n) s fun t => PrepSt9 n base size bits k (j + 1) t ∧
+theorem prepStep8_ok {n : Nat} (hR : Regs n) {s : State} {base : Addr} {size bits k j : Nat}
+    (hI : PrepSt8 n base size bits k j s) (hb : bits + 2 * (64 * n + 1) ≤ size) (hj : j < 64 * n + 1)
+    (hv : FastNaf.residual 8 k j ≤ 2 ^ (64 * n)) :
+    WP isa (prepStep8 n) s fun t => PrepSt8 n base size bits k (j + 1) t ∧
       KeepRegs (clobs n) s t ∧ Outside base bits (2 * (64 * n + 1)) s.mem t.mem := by
   obtain cn : ∀ {i}, i < 4 → cst n i ∉ [Reg.x1, .x2, .x3] ∧ cst n i ∉ [Reg.x3, .x20] ∧
       cst n i ∉ Reg.x3 :: limbs n ∧ cst n i ∉ [Reg.x19] := fun hi => by
@@ -207,24 +207,24 @@ theorem prepStep9_ok {n : Nat} (hR : Regs n) {s : State} {base : Addr} {size bit
     have := hR.limb_ne hr
     simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at this ⊢
     exact ⟨⟨this.2.1, this.2.2.1, this.2.2.2.1⟩, this.2.2.2.1, this.2.2.2.2.2.2.2.2⟩
-  rw [prepStep9]
-  refine WP.seq (WP.mono (chooseDigit9_ok hR s hI.mask hI.sign hI.one) fun a ⟨ha, ka⟩ => ?_)
-  obtain va : regsVal a (limbs n) = FastNaf.residual 9 k j :=
+  rw [prepStep8]
+  refine WP.seq (WP.mono (chooseDigit8_ok hR s hI.mask hI.sign hI.one) fun a ⟨ha, ka⟩ => ?_)
+  obtain va : regsVal a (limbs n) = FastNaf.residual 8 k j :=
     (regsVal_congr fun r hr => ka.gpr r (ln r hr).1).trans hI.value
-  obtain da : a.gpr .x2 = BitVec.ofInt 64 (FastNaf.digit 9 k j) := by
-    rw [ha]; apply fastRaw9_eq
+  obtain da : a.gpr .x2 = BitVec.ofInt 64 (FastNaf.digit 8 k j) := by
+    rw [ha]; apply fastRaw8_eq
     have hh := hI.value
     rw [limbs_eq hR, regsVal] at hh
     omega_arith
   obtain pa : a.gpr .x20 = off base (bits + 2 * j) := (ka.gpr _ (by decide)).trans hI.ptr
   obtain sa := hI.scr.of_keeps ka (by decide)
   rw [List.append_assoc, WP.block_append_iff]
-  refine WP.mono (digitStore9_ok sa (by omega_arith) pa da) fun b ⟨pb, mb, kb⟩ => ?_
+  refine WP.mono (digitStore8_ok sa (by omega_arith) pa da) fun b ⟨pb, mb, kb⟩ => ?_
   obtain sb := sa.of_keepRegs kb (by decide)
-  obtain vb : regsVal b (limbs n) = FastNaf.residual 9 k j :=
+  obtain vb : regsVal b (limbs n) = FastNaf.residual 8 k j :=
     (regsVal_congr fun r hr => kb.gpr r (ln r hr).2).trans va
   rw [WP.block_append_iff]
-  refine WP.mono (subtractShiftW_ok hR b 9 k j
+  refine WP.mono (subtractShiftW_ok hR b 8 k j
     (by rw [kb.gpr _ (cn (by decide)).2.1, ka.gpr _ (cn (by decide)).1, hI.zero])
     (by rw [kb.gpr .x2 (by decide)]; exact da) vb hv) fun c ⟨vc, kc⟩ => ?_
   obtain pc : c.gpr .x20 = off base (bits + 2 * (j + 1)) := (kc.gpr _ (by
@@ -237,13 +237,13 @@ theorem prepStep9_ok {n : Nat} (hR : Regs n) {s : State} {base : Addr} {size bit
   have hle := hR.le
   refine WP.mono (decCounter_ok c (by omega_arith) (by omega_arith) cc) fun t ⟨ct, kt⟩ => ?_
   obtain st := sc.of_keeps kt (by decide)
-  obtain mt : t.mem = (s.mem.writeW (off base (bits + 2 * j)) (FastNaf.wbyte k (2 * j))).writeW
-      (off base (bits + 2 * j + 1)) (FastNaf.wbyte k (2 * j + 1)) := by
+  obtain mt : t.mem = (s.mem.writeW (off base (bits + 2 * j)) (FastNaf.wbyte8 k (2 * j))).writeW
+      (off base (bits + 2 * j + 1)) (FastNaf.wbyte8 k (2 * j + 1)) := by
     rw [kt.mem, kc.mem, mb, ka.mem]
   have hnw := hI.scr.nowrap
-  obtain O0 := writeW8_outside s.mem base (FastNaf.wbyte k (2 * j)) (d := bits + 2 * j) (by omega_arith)
-  obtain O1 := writeW8_outside (s.mem.writeW (off base (bits + 2 * j)) (FastNaf.wbyte k (2 * j))) base
-    (FastNaf.wbyte k (2 * j + 1)) (d := bits + 2 * j + 1) (by omega_arith)
+  obtain O0 := writeW8_outside s.mem base (FastNaf.wbyte8 k (2 * j)) (d := bits + 2 * j) (by omega_arith)
+  obtain O1 := writeW8_outside (s.mem.writeW (off base (bits + 2 * j)) (FastNaf.wbyte8 k (2 * j))) base
+    (FastNaf.wbyte8 k (2 * j + 1)) (d := bits + 2 * j + 1) (by omega_arith)
   obtain hoff : ∀ i, i < 2 * (64 * n + 1) → ofs base (off base (bits + i)) = bits + i :=
     fun i hi => ofs_off0 base (by omega_arith)
   obtain keepC : ∀ {i}, i < 4 → t.gpr (cst n i) = s.gpr (cst n i) := fun hi => by
@@ -282,11 +282,11 @@ theorem prepStep9_ok {n : Nat} (hR : Regs n) {s : State} {base : Addr} {size bit
   · rw [mt]
     exact (O0.mono (by omega_arith) (by omega_arith)).trans (O1.mono (by omega_arith) (by omega_arith))
 
-theorem init9_ok (K : WinCfg) (hR : Regs K.M.n) {s : State} {base : Addr} {size src : Nat}
+theorem init8_ok (K : WinCfg) (hR : Regs K.M.n) {s : State} {base : Addr} {size src : Nat}
     (hs : Scr s base size) (hsrc : src + 8 * K.M.n ≤ size) (hsrc8 : src % 8 = 0)
     (hbits : K.bits < 4096) :
-    WP isa (.block (prepInit9 K src)) s fun t =>
-      PrepSt9 K.M.n base size K.bits (wordsVal s.mem base src K.M.n) 0 t ∧
+    WP isa (.block (prepInit8 K src)) s fun t =>
+      PrepSt8 K.M.n base size K.bits (wordsVal s.mem base src K.M.n) 0 t ∧
       KeepRegs (clobs K.M.n) s t ∧ t.mem = s.mem := by
   obtain hlow : (low K.M.n).Nodup := by
     have := (List.nodup_append.mp hR.nodup).1
@@ -294,7 +294,7 @@ theorem init9_ok (K : WinCfg) (hR : Regs K.M.n) {s : State} {base : Addr} {size 
     exact (List.nodup_append.mp this).1
   obtain hlx0 : Reg.x0 ∉ low K.M.n := fun h =>
     hR.limb_ne (r := .x0) (List.mem_append_left _ h) (by simp)
-  rw [prepInit9, WP.block_append_iff, loads_eq]
+  rw [prepInit8, WP.block_append_iff, loads_eq]
   refine WP.mono (loadsR_ok (low K.M.n) hs.ptr (a := src) (by rw [hR.len]; omega_arith) hsrc8 hlow hlx0)
     fun a ⟨va, ka, _⟩ => ?_
   obtain sa := hs.of_keeps ka hlx0
@@ -307,9 +307,9 @@ theorem init9_ok (K : WinCfg) (hR : Regs K.M.n) {s : State} {base : Addr} {size 
   rw [← List.singleton_append, WP.block_append_iff]
   refine WP.mono (movzW_ok a (top K.M.n) 0) fun b ⟨db, kb⟩ => ?_
   rw [← List.singleton_append, WP.block_append_iff]
-  refine WP.mono (movzW_ok b (cst K.M.n 0) 511) fun c ⟨dc, kc⟩ => ?_
+  refine WP.mono (movzW_ok b (cst K.M.n 0) 255) fun c ⟨dc, kc⟩ => ?_
   rw [← List.singleton_append, WP.block_append_iff]
-  refine WP.mono (movzW_ok c (cst K.M.n 1) 256) fun d ⟨dd, kd⟩ => ?_
+  refine WP.mono (movzW_ok c (cst K.M.n 1) 128) fun d ⟨dd, kd⟩ => ?_
   rw [← List.singleton_append, WP.block_append_iff]
   refine WP.mono (movzW_ok d (cst K.M.n 2) 0) fun e ⟨de, ke⟩ => ?_
   rw [← List.singleton_append, WP.block_append_iff]
@@ -328,10 +328,10 @@ theorem init9_ok (K : WinCfg) (hR : Regs K.M.n) {s : State} {base : Addr} {size 
   obtain tTop : t.gpr (top K.M.n) = 0 := by
     rw [kt.gpr _ (ne t20), kg.gpr _ (ne t19), kf.gpr _ (ne t3), ke.gpr _ (ne t2), kd.gpr _ (ne t1),
       kc.gpr _ (ne t0), db]; rfl
-  obtain tC0 : t.gpr (cst K.M.n 0) = 511 := by
+  obtain tC0 : t.gpr (cst K.M.n 0) = 255 := by
     rw [kt.gpr _ (ne (cx 0 (by decide)).2), kg.gpr _ (ne (cx 0 (by decide)).1), kf.gpr _ (ne c03),
       ke.gpr _ (ne c02), kd.gpr _ (ne c01), dc]; rfl
-  obtain tC1 : t.gpr (cst K.M.n 1) = 256 := by
+  obtain tC1 : t.gpr (cst K.M.n 1) = 128 := by
     rw [kt.gpr _ (ne (cx 1 (by decide)).2), kg.gpr _ (ne (cx 1 (by decide)).1), kf.gpr _ (ne c13),
       ke.gpr _ (ne c12), dd]; rfl
   obtain tC2 : t.gpr (cst K.M.n 2) = 0 := by
@@ -370,27 +370,27 @@ theorem init9_ok (K : WinCfg) (hR : Regs K.M.n) {s : State} {base : Addr} {size 
   · rw [kt.sp, kg.sp, kf.sp, ke.sp, kd.sp, kc.sp, kb.sp, ka.sp]
 
 
-/-- `prep9` writes the `64 n + 1` digits of width nine of the scalar of `n` words at `src`. -/
-theorem prep9_ok (K : WinCfg) (hR : Regs K.M.n) {s : State} {base : Addr} {size src : Nat}
+/-- `prep8` writes the `64 n + 1` digits of width eight of the scalar of `n` words at `src`. -/
+theorem prep8_ok (K : WinCfg) (hR : Regs K.M.n) {s : State} {base : Addr} {size src : Nat}
     (hs : Scr s base size) (hsrc : src + 8 * K.M.n ≤ size) (hsrc8 : src % 8 = 0)
     (hbits : K.bits < 4096) (hb : K.bits + 2 * (64 * K.M.n + 1) ≤ size) :
-    WP isa (prep9 K src) s fun t =>
-      PrepSt9 K.M.n base size K.bits (wordsVal s.mem base src K.M.n) (64 * K.M.n + 1) t ∧
+    WP isa (prep8 K src) s fun t =>
+      PrepSt8 K.M.n base size K.bits (wordsVal s.mem base src K.M.n) (64 * K.M.n + 1) t ∧
       KeepRegs (clobs K.M.n) s t ∧ Outside base K.bits (2 * (64 * K.M.n + 1)) s.mem t.mem := by
   let k := wordsVal s.mem base src K.M.n
   obtain hk : k < 2 ^ (64 * K.M.n) := wordsVal_lt ..
   have hle := hR.le
   let D := 64 * K.M.n + 1
-  let I (m : Nat) (t : State) := PrepSt9 K.M.n base size K.bits k (D - m) t ∧
+  let I (m : Nat) (t : State) := PrepSt8 K.M.n base size K.bits k (D - m) t ∧
     KeepRegs (clobs K.M.n) s t ∧ Outside base K.bits (2 * D) s.mem t.mem
-  rw [prep9]
-  refine WP.seq (WP.mono (init9_ok K hR hs hsrc hsrc8 hbits) fun a ⟨ia, ka, ma⟩ => ?_)
+  rw [prep8]
+  refine WP.seq (WP.mono (init8_ok K hR hs hsrc hsrc8 hbits) fun a ⟨ia, ka, ma⟩ => ?_)
   refine countLoop_ok (Inv := I) (n := D) (by omega_arith) ?_ ?_ (by omega_arith) ?_
   · intro m t hm hmD hI
-    obtain hp := FastNaf.residual_boundB 9 (B := 64 * K.M.n) (Nat.le_of_lt hk) (j := D - m) (by omega_arith)
-    obtain hp' : FastNaf.residual 9 k (D - m) ≤ 2 ^ (64 * K.M.n) :=
+    obtain hp := FastNaf.residual_boundB 8 (B := 64 * K.M.n) (Nat.le_of_lt hk) (j := D - m) (by omega_arith)
+    obtain hp' : FastNaf.residual 8 k (D - m) ≤ 2 ^ (64 * K.M.n) :=
       Nat.le_trans hp (Nat.pow_le_pow_right (by decide) (by omega_arith))
-    refine WP.mono (prepStep9_ok hR hI.1 hb (by omega_arith) hp') fun u ⟨iu, ku, ou⟩ => ?_
+    refine WP.mono (prepStep8_ok hR hI.1 hb (by omega_arith) hp') fun u ⟨iu, ku, ou⟩ => ?_
     obtain he : D - (m - 1) = D - m + 1 := by omega_arith
     refine ⟨⟨?_, hI.2.1.trans ku, hI.2.2.trans ou⟩, ?_⟩
     · rw [he]; exact iu
@@ -407,7 +407,7 @@ end VG.Proof.Weierstrass.AArch64.PubNafWide
 end
 
 /-!
-# Timing of the public recoding of width nine
+# Timing of the public recoding of width eight
 
 Two runs recoding the same scalar leak the same trace (`prep_relCT`): every
 iteration branches and addresses by the residual, the constants, the count
@@ -426,20 +426,20 @@ open VG.Proof.Mont.AArch64 VG.Proof.Mont VG.Proof.Weierstrass VG.Proof.Weierstra
 open VG.Proof.Ed25519.AArch64 (read_x)
 
 /-- The recoding's pieces whose timing taint tracking checks. -/
-structure Prep9Checks (K : WinCfg) (src : Nat) : Prop where
+structure Prep8Checks (K : WinCfg) (src : Nat) : Prop where
   init : ConstantTime isa (fun _ => True) (AArch64.Taint.Agree (Taint.ofRegs [.x0]))
-    (.block (prepInit9 K src))
+    (.block (prepInit8 K src))
   step : ConstantTime isa (fun _ => True) (AArch64.Taint.Agree (Taint.ofRegs (prepPublic K.M.n)))
-    (prepStep9 K.M.n)
+    (prepStep8 K.M.n)
 
 /-- Two runs at the same point of the same recoding. -/
-structure Prep9Pair (n : Nat) (base : Addr) (size bits k j : Nat) (s t : State) : Prop where
-  left : PrepSt9 n base size bits k j s
-  right : PrepSt9 n base size bits k j t
+structure Prep8Pair (n : Nat) (base : Addr) (size bits k j : Nat) (s t : State) : Prop where
+  left : PrepSt8 n base size bits k j s
+  right : PrepSt8 n base size bits k j t
   sp : s.sp = t.sp
 
-theorem Prep9Pair.public {n : Nat} {base : Addr} {size bits k j : Nat} {s t : State}
-    (h : Prep9Pair n base size bits k j s t) :
+theorem Prep8Pair.public {n : Nat} {base : Addr} {size bits k j : Nat} {s t : State}
+    (h : Prep8Pair n base size bits k j s t) :
     AArch64.Taint.Agree (Taint.ofRegs (prepPublic n)) s t := by
   have hv := regsVal_inj (h.left.value.trans h.right.value.symm)
   refine ⟨h.sp, fun r hr => ?_⟩
@@ -455,37 +455,37 @@ theorem Prep9Pair.public {n : Nat} {base : Addr} {size bits k j : Nat} {s t : St
   · exact h.left.zero.trans h.right.zero.symm
   · exact h.left.one.trans h.right.one.symm
 
-theorem prepStep9_relCT {K : WinCfg} {src : Nat} (hR : Regs K.M.n) (hc : Prep9Checks K src)
+theorem prepStep8_relCT {K : WinCfg} {src : Nat} (hR : Regs K.M.n) (hc : Prep8Checks K src)
     {base : Addr} {size k j : Nat} (hb : K.bits + 2 * (64 * K.M.n + 1) ≤ size) (hj : j < 64 * K.M.n + 1)
-    (hv : FastNaf.residual 9 k j ≤ 2 ^ (64 * K.M.n)) :
-    RelCT isa (Prep9Pair K.M.n base size K.bits k j) (prepStep9 K.M.n)
-      (Prep9Pair K.M.n base size K.bits k (j + 1)) := by
+    (hv : FastNaf.residual 8 k j ≤ 2 ^ (64 * K.M.n)) :
+    RelCT isa (Prep8Pair K.M.n base size K.bits k j) (prepStep8 K.M.n)
+      (Prep8Pair K.M.n base size K.bits k (j + 1)) := by
   intro s t ts tt s' t' hp es et
-  obtain ⟨_, _, xs, is, ks, _⟩ := prepStep9_ok hR hp.left hb hj hv
-  obtain ⟨_, _, xt, it, kt, _⟩ := prepStep9_ok hR hp.right hb hj hv
+  obtain ⟨_, _, xs, is, ks, _⟩ := prepStep8_ok hR hp.left hb hj hv
+  obtain ⟨_, _, xt, it, kt, _⟩ := prepStep8_ok hR hp.right hb hj hv
   obtain ⟨_, rfl⟩ := Exec.det es xs
   obtain ⟨_, rfl⟩ := Exec.det et xt
   exact ⟨hc.step _ _ _ _ _ _ trivial trivial hp.public es et, is, it,
     ks.sp.trans (hp.sp.trans kt.sp.symm)⟩
 
-theorem prepLoop9_relCT {K : WinCfg} {src : Nat} (hR : Regs K.M.n) (hc : Prep9Checks K src)
+theorem prepLoop8_relCT {K : WinCfg} {src : Nat} (hR : Regs K.M.n) (hc : Prep8Checks K src)
     {base : Addr} {size k : Nat} (hb : K.bits + 2 * (64 * K.M.n + 1) ≤ size)
     (hk : k < 2 ^ (64 * K.M.n)) :
-    RelCT isa (Prep9Pair K.M.n base size K.bits k 0) (.loop (prepStep9 K.M.n) (.nonzero .x .x19))
+    RelCT isa (Prep8Pair K.M.n base size K.bits k 0) (.loop (prepStep8 K.M.n) (.nonzero .x .x19))
       (fun _ _ => True) := by
   have hle := hR.le
   let D := 64 * K.M.n + 1
-  let I := fun m s t => 1 ≤ m ∧ m ≤ D ∧ Prep9Pair K.M.n base size K.bits k (D - m) s t
-  have step : ∀ m, RelCT isa (I m) (prepStep9 K.M.n) (fun s t =>
+  let I := fun m s t => 1 ≤ m ∧ m ≤ D ∧ Prep8Pair K.M.n base size K.bits k (D - m) s t
+  have step : ∀ m, RelCT isa (I m) (prepStep8 K.M.n) (fun s t =>
       eval (.nonzero .x .x19) s = eval (.nonzero .x .x19) t ∧
       (eval (.nonzero .x .x19) s = some false → True) ∧
       (eval (.nonzero .x .x19) s = some true → ∃ n < m, I n s t)) := by
     intro m
     by_cases hm : 1 ≤ m ∧ m ≤ D
-    · have hp := FastNaf.residual_boundB 9 (B := 64 * K.M.n) (Nat.le_of_lt hk) (j := D - m) (by omega_using [hm])
-      have hv : FastNaf.residual 9 k (D - m) ≤ 2 ^ (64 * K.M.n) :=
+    · have hp := FastNaf.residual_boundB 8 (B := 64 * K.M.n) (Nat.le_of_lt hk) (j := D - m) (by omega_using [hm])
+      have hv : FastNaf.residual 8 k (D - m) ≤ 2 ^ (64 * K.M.n) :=
         Nat.le_trans hp (Nat.pow_le_pow_right (by decide) (by omega_using []))
-      refine (prepStep9_relCT hR hc hb (j := D - m) (by omega_using [hm]) hv).mono
+      refine (prepStep8_relCT hR hc hb (j := D - m) (by omega_using [hm]) hv).mono
         (P' := I m) (fun _ _ h => h.2.2) ?_
       intro s t hp
       have s19 : s.gpr .x19 = BitVec.ofNat 64 (m - 1) := by rw [hp.left.count]; congr 1; omega_using [hm]
@@ -500,21 +500,21 @@ theorem prepLoop9_relCT {K : WinCfg} {src : Nat} (hR : Regs K.M.n) (hc : Prep9Ch
   exact (RelCT.loop I step D).mono (fun _ _ h => ⟨by omega_using [], Nat.le_refl _, by simpa [D] using h⟩)
     (fun _ _ h => h)
 
-/-- The recoding of width nine of the same scalar in two runs leaks the same trace. -/
-theorem prep9_relCT (K : WinCfg) (hR : Regs K.M.n) {base : Addr} {size src : Nat}
+/-- The recoding of width eight of the same scalar in two runs leaks the same trace. -/
+theorem prep8_relCT (K : WinCfg) (hR : Regs K.M.n) {base : Addr} {size src : Nat}
     (hsrc : src + 8 * K.M.n ≤ size) (hsrc8 : src % 8 = 0) (hbits : K.bits < 4096)
-    (hb : K.bits + 2 * (64 * K.M.n + 1) ≤ size) (hc : Prep9Checks K src) :
+    (hb : K.bits + 2 * (64 * K.M.n + 1) ≤ size) (hc : Prep8Checks K src) :
     RelCT isa (fun s t => Scr s base size ∧ Scr t base size ∧ s.sp = t.sp ∧
       wordsVal s.mem base src K.M.n = wordsVal t.mem base src K.M.n)
-      (prep9 K src) (fun _ _ => True) := by
+      (prep8 K src) (fun _ _ => True) := by
   intro s t ts tt s' t' hp es et
   have hi : RelCT isa (fun a b => Scr a base size ∧ Scr b base size ∧ a.sp = b.sp ∧
       wordsVal a.mem base src K.M.n = wordsVal s.mem base src K.M.n ∧
       wordsVal b.mem base src K.M.n = wordsVal s.mem base src K.M.n)
-      (.block (prepInit9 K src)) (Prep9Pair K.M.n base size K.bits (wordsVal s.mem base src K.M.n) 0) := by
+      (.block (prepInit8 K src)) (Prep8Pair K.M.n base size K.bits (wordsVal s.mem base src K.M.n) 0) := by
     intro a b ta tb a' b' hab ea eb
-    obtain ⟨_, _, xa, ia, ka, _⟩ := init9_ok K hR hab.1 hsrc hsrc8 hbits
-    obtain ⟨_, _, xb, ib, kb, _⟩ := init9_ok K hR hab.2.1 hsrc hsrc8 hbits
+    obtain ⟨_, _, xa, ia, ka, _⟩ := init8_ok K hR hab.1 hsrc hsrc8 hbits
+    obtain ⟨_, _, xb, ib, kb, _⟩ := init8_ok K hR hab.2.1 hsrc hsrc8 hbits
     obtain ⟨_, rfl⟩ := Exec.det ea xa
     obtain ⟨_, rfl⟩ := Exec.det eb xb
     rw [hab.2.2.2.1] at ia
@@ -524,8 +524,8 @@ theorem prep9_relCT (K : WinCfg) (hR : Regs K.M.n) {base : Addr} {size src : Nat
       intro r hr; simp only [Taint.mem_ofRegs, List.mem_singleton] at hr; subst r
       exact hab.1.x0.trans hab.2.1.x0.symm
     exact ⟨hc.init _ _ _ _ _ _ trivial trivial pub ea eb, ia, ib, ka.sp.trans (hab.2.2.1.trans kb.sp.symm)⟩
-  rw [prep9] at es et
-  exact (RelCT.seq hi (prepLoop9_relCT hR hc hb (wordsVal_lt ..))) _ _ _ _ _ _
+  rw [prep8] at es et
+  exact (RelCT.seq hi (prepLoop8_relCT hR hc hb (wordsVal_lt ..))) _ _ _ _ _ _
     ⟨hp.1, hp.2.1, hp.2.2.1, rfl, hp.2.2.2.symm⟩ es et
 
 end VG.Proof.Weierstrass.AArch64.PubNafWide
@@ -533,9 +533,9 @@ end VG.Proof.Weierstrass.AArch64.PubNafWide
 end
 
 /-!
-# The digits of width five beside those of width nine
+# The digits of width five beside those of width eight
 
-`PubNafWide.prepP` writes another scalar's digits of width five into the words of `prep9`. -/
+`PubNafWide.prepP` writes another scalar's digits of width five into the words of `prep8`. -/
 
 @[expose] public section
 
@@ -558,7 +558,7 @@ structure PrepStP (n : Nat) (base : Addr) (size bits u k j : Nat) (s : State) : 
   one : s.gpr (cst n 3) = 1
   count : s.gpr .x19 = BitVec.ofNat 64 (64 * n + 1 - j)
   ptr : s.gpr .x20 = off base (bits + 2 * j)
-  digits : ∀ i < 2 * (64 * n + 1), s.mem (off base (bits + i)) = if i / 2 < j then FastNaf.pbyte u k i else FastNaf.wbyte u i
+  digits : ∀ i < 2 * (64 * n + 1), s.mem (off base (bits + i)) = if i / 2 < j then FastNaf.pbyte u k i else FastNaf.wbyte8 u i
 
 theorem packed_word (b : BitVec 8) (x : BitVec 64) :
     ((b.setWidth 64 &&& 1#64 ||| x <<< 1).setWidth 8 : BitVec 8) = x.setWidth 8 <<< 1 ||| (b &&& 1#8) := by
@@ -572,7 +572,7 @@ theorem packed_word (b : BitVec 8) (x : BitVec 64) :
 /-- The digit in `x2` above the lowest bit of the high byte of the word at `x20`, which moves to the next word. -/
 theorem digitStoreP_ok {n : Nat} (hR : Regs n) {s : State} {base : Addr} {size bits u k j : Nat}
     (hs : Scr s base size) (hbj : bits + 2 * j + 2 ≤ size) (h1 : s.gpr (cst n 3) = 1)
-    (hp : s.gpr .x20 = off base (bits + 2 * j)) (hm : s.mem (off base (bits + 2 * j + 1)) = FastNaf.wbyte u (2 * j + 1))
+    (hp : s.gpr .x20 = off base (bits + 2 * j)) (hm : s.mem (off base (bits + 2 * j + 1)) = FastNaf.wbyte8 u (2 * j + 1))
     (hd : s.gpr .x2 = BitVec.ofInt 64 (Naf5.digit k j)) :
     WP isa (.block (storeP n)) s fun t =>
       t.gpr .x20 = off base (bits + 2 * (j + 1)) ∧
@@ -582,22 +582,22 @@ theorem digitStoreP_ok {n : Nat} (hR : Regs n) {s : State} {base : Addr} {size b
   have o1 : off base (bits + 2 * j) + BitVec.ofNat 64 1 = off base (bits + 2 * j + 1) := by rw [off, off, Offset.add_add]
   have hw : InRegions s.wr (off base (bits + 2 * j + 1)) 1 := ⟨_, hs.wr, hs.contains (by omega_arith) (by decide)⟩
   have hr : InRegions (s.rd ++ s.wr) (off base (bits + 2 * j + 1)) 1 := ⟨_, List.mem_append_right _ hs.wr, hs.contains (by omega_arith) (by decide)⟩
-  have hv : (BitVec.setWidth 8 (BitVec.ofInt 64 (Naf5.digit k j)) <<< 1 ||| (FastNaf.wbyte u (2 * j + 1) &&& 1#8)) = FastNaf.pbyte u k (2 * j + 1) := by
+  have hv : (BitVec.setWidth 8 (BitVec.ofInt 64 (Naf5.digit k j)) <<< 1 ||| (FastNaf.wbyte8 u (2 * j + 1) &&& 1#8)) = FastNaf.pbyte u k (2 * j + 1) := by
     rw [FastNaf.pbyte, ite_eq_right (by omega), show (2 * j + 1) / 2 = j by omega, ← BitVec.ofNat_toNat, nafByte_word]
     rfl
   apply WP.of_runBlock
   simp only [storeP, runBlock_cons, runBlock_nil, runStep_some, exec, addr, State.load, State.store, read_x, RegUpd.gpr_write, RegUpd.mem_write, RegUpd.rd_write, RegUpd.wr_write,
     BitVec.setWidth_eq, Nat.mod_one, hp, o1, hr, hw, hd, h1, ha, show (1 : Nat) < 4096 * 1 by decide, show 1 < Size.x.bits by decide, show (2 : Nat) < 4096 by decide, true_and, ite_true, ite_false, reduceCtorEq, Option.bind_some, Option.map_some,
     Option.some.injEq, exists_eq_left']
-  have hb : s.mem.read (off base (bits + 2 * j + 1)) 1 = FastNaf.wbyte u (2 * j + 1) := by
+  have hb : s.mem.read (off base (bits + 2 * j + 1)) 1 = FastNaf.wbyte8 u (2 * j + 1) := by
     rw [← hm]; exact BitVec.eq_of_toNat_eq (by simp [VG.Mem.read, BitVec.toNat_append])
   refine ⟨?_, ?_, fun r hr => ?_, rfl, rfl, rfl⟩
   · simp only [off, Offset.add_add]
     exact congrArg (fun n => base + BitVec.ofNat 64 n) (by omega)
   · congr 1
     rw [← hv, ← packed_word, State.read, RegUpd.gpr_write_self, BitVec.setWidth_eq, hb]
-    rw [show BitVec.setWidth 64 (BitVec.setWidth 32 (FastNaf.wbyte u (2 * j + 1))) = BitVec.setWidth 64 (FastNaf.wbyte u (2 * j + 1)) from
-      BitVec.eq_of_toNat_eq (by simp only [BitVec.toNat_setWidth]; have := (FastNaf.wbyte u (2 * j + 1)).isLt; omega_arith)]
+    rw [show BitVec.setWidth 64 (BitVec.setWidth 32 (FastNaf.wbyte8 u (2 * j + 1))) = BitVec.setWidth 64 (FastNaf.wbyte8 u (2 * j + 1)) from
+      BitVec.eq_of_toNat_eq (by simp only [BitVec.toNat_setWidth]; have := (FastNaf.wbyte8 u (2 * j + 1)).isLt; omega_arith)]
     exact (BitVec.setWidth_setWidth_of_le _ (show 8 ≤ 32 by decide)).trans (BitVec.setWidth_eq _).symm
   · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
     simp only [RegUpd.gpr_write, hr.1, hr.2.1, hr.2.2, ite_false]
@@ -697,7 +697,7 @@ theorem prepStepP_ok {n : Nat} (hR : Regs n) {s : State} {base : Addr} {size bit
     exact O1.mono (by omega_arith) (by omega_arith)
 
 /-- Before the first digit. -/
-theorem PrepStP.of_init {n : Nat} {base : Addr} {size bits u k : Nat} {s : State} (hu : ∀ i < 2 * (64 * n + 1), s.mem (off base (bits + i)) = FastNaf.wbyte u i)
+theorem PrepStP.of_init {n : Nat} {base : Addr} {size bits u k : Nat} {s : State} (hu : ∀ i < 2 * (64 * n + 1), s.mem (off base (bits + i)) = FastNaf.wbyte8 u i)
     (h : PrepSt n base size bits k 0 s) : PrepStP n base size bits u k 0 s :=
   ⟨h.scr, h.value, h.mask, h.sign, h.zero, h.one, h.count, h.ptr, fun i hi => (hu i hi).trans (ite_eq_right (Nat.not_lt_zero _)).symm⟩
 
@@ -705,7 +705,7 @@ theorem PrepStP.of_init {n : Nat} {base : Addr} {size bits u k : Nat} {s : State
 theorem prepP_ok (K : WinCfg) (hR : Regs K.M.n) {s : State} {base : Addr} {size src u : Nat}
     (hs : Scr s base size) (hsrc : src + 8 * K.M.n ≤ size) (hsrc8 : src % 8 = 0)
     (hbits : K.bits < 4096) (hb : K.bits + 2 * (64 * K.M.n + 1) ≤ size)
-    (hu : ∀ i < 2 * (64 * K.M.n + 1), s.mem (off base (K.bits + i)) = FastNaf.wbyte u i) :
+    (hu : ∀ i < 2 * (64 * K.M.n + 1), s.mem (off base (K.bits + i)) = FastNaf.wbyte8 u i) :
     WP isa (prepP K src) s fun t =>
       PrepStP K.M.n base size K.bits u (wordsVal s.mem base src K.M.n) (64 * K.M.n + 1) t ∧
       KeepRegs (.x4 :: clobs K.M.n) s t ∧ Outside base K.bits (2 * (64 * K.M.n + 1)) s.mem t.mem := by
@@ -814,15 +814,15 @@ theorem prepP_relCT (K : WinCfg) (hR : Regs K.M.n) {base : Addr} {size src u : N
     (hb : K.bits + 2 * (64 * K.M.n + 1) ≤ size) (hc : PrepPChecks K src) :
     RelCT isa (fun s t => Scr s base size ∧ Scr t base size ∧ s.sp = t.sp ∧
       wordsVal s.mem base src K.M.n = wordsVal t.mem base src K.M.n ∧
-      (∀ i < 2 * (64 * K.M.n + 1), s.mem (off base (K.bits + i)) = FastNaf.wbyte u i) ∧
-      (∀ i < 2 * (64 * K.M.n + 1), t.mem (off base (K.bits + i)) = FastNaf.wbyte u i))
+      (∀ i < 2 * (64 * K.M.n + 1), s.mem (off base (K.bits + i)) = FastNaf.wbyte8 u i) ∧
+      (∀ i < 2 * (64 * K.M.n + 1), t.mem (off base (K.bits + i)) = FastNaf.wbyte8 u i))
       (prepP K src) (fun _ _ => True) := by
   intro s t ts tt s' t' hp es et
   have hi : RelCT isa (fun a b => Scr a base size ∧ Scr b base size ∧ a.sp = b.sp ∧
       wordsVal a.mem base src K.M.n = wordsVal s.mem base src K.M.n ∧
       wordsVal b.mem base src K.M.n = wordsVal s.mem base src K.M.n ∧
-      (∀ i < 2 * (64 * K.M.n + 1), a.mem (off base (K.bits + i)) = FastNaf.wbyte u i) ∧
-      (∀ i < 2 * (64 * K.M.n + 1), b.mem (off base (K.bits + i)) = FastNaf.wbyte u i))
+      (∀ i < 2 * (64 * K.M.n + 1), a.mem (off base (K.bits + i)) = FastNaf.wbyte8 u i) ∧
+      (∀ i < 2 * (64 * K.M.n + 1), b.mem (off base (K.bits + i)) = FastNaf.wbyte8 u i))
       (.block (prepInit K src)) (PrepPPair K.M.n base size K.bits u (wordsVal s.mem base src K.M.n) 0) := by
     intro a b ta tb a' b' hab ea eb
     obtain ⟨_, _, xa, ia, ka, ma⟩ := PubNaf.init_ok K hR hab.1 hsrc hsrc8 hbits

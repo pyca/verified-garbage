@@ -203,10 +203,10 @@ def tv (C : Curve) (n : Nat) (base : Addr) (m : Mem) (x : Nat) : Fe C := toM C.p
 /-- The table of the generator's odd multiples, as words outside the working space. -/
 structure TG (base T : Addr) (s : State) : Prop where
   sym : s.syms "VG_P521_GTAB" = T
-  rd : ∀ i < 128, ∀ k < 18, InRegions (s.rd ++ s.wr) (gA T i k) 8
-  out : ∀ i < 128, ∀ k < 18, ∀ c < 8, SZ ≤ ofs base (gA T i k + BitVec.ofNat 64 c)
-  lt : ∀ i < 128, wordsVal s.mem (T + BitVec.ofNat 64 (144 * i)) 0 9 < C.p ∧ wordsVal s.mem (T + BitVec.ofNat 64 (144 * i)) 72 9 < C.p
-  pt : ∀ i < 128, InvJ C (tv C 9 (T + BitVec.ofNat 64 (144 * i)) s.mem 0) (tv C 9 (T + BitVec.ofNat 64 (144 * i)) s.mem 72) 1 (mul (2 * i + 1) (G C))
+  rd : ∀ i < 64, ∀ k < 18, InRegions (s.rd ++ s.wr) (gA T i k) 8
+  out : ∀ i < 64, ∀ k < 18, ∀ c < 8, SZ ≤ ofs base (gA T i k + BitVec.ofNat 64 c)
+  lt : ∀ i < 64, wordsVal s.mem (T + BitVec.ofNat 64 (144 * i)) 0 9 < C.p ∧ wordsVal s.mem (T + BitVec.ofNat 64 (144 * i)) 72 9 < C.p
+  pt : ∀ i < 64, InvJ C (tv C 9 (T + BitVec.ofNat 64 (144 * i)) s.mem 0) (tv C 9 (T + BitVec.ofNat 64 (144 * i)) s.mem 72) 1 (mul (2 * i + 1) (G C))
 
 /-- What it starts from. -/
 structure Or (p : Pm) (o : State) : Prop where
@@ -739,7 +739,7 @@ theorem loadG_eq : P521Joint.loadG = .block (([.addImm .x .x5 .x2 0] : List Inst
 theorem preG_ok {s : State} {T : Addr} {y z x i : Nat} {n : Bool} (hy : y < 256 ∧ y % 2 = 1) (hz : z = 2 * x + if n then 1 else 0) (hi : (if n then 256 - y else y) / 2 = i)
     (h5 : s.gpr .x5 = BitVec.ofNat 64 y) (h2 : s.gpr .x2 = BitVec.ofNat 64 z) (ht : s.syms "VG_P521_GTAB" = T) :
     WP isa (.block preG) s fun t => t.gpr .x16 = T + BitVec.ofNat 64 (144 * i) ∧ Keeps [.x2, .x3, .x4, .x16] s t := by
-  have e1 := mag9_bv y hy.1 hy.2 n
+  have e1 := mag8_bv y hy.1 hy.2 n
   rw [← sgn1 x n, ← hz, hi, BitVec.and_comm _ 1#64] at e1
   apply WP.of_runBlock
   simp only [preG, P521Joint.index, List.cons_append, List.nil_append, runBlock_cons, runStep_some, runBlock_nil, exec, read_x, RegUpd.gpr_write, syms_write, BitVec.setWidth_eq, Size.bits, h5, h2, ht,
@@ -751,23 +751,23 @@ theorem preG_ok {s : State} {T : Addr} {y z x i : Nat} {n : Bool} (hy : y < 256 
   · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hq
     simp only [RegUpd.gpr_write, hq.1, hq.2, ite_false]
 
-theorem TG.word {base T : Addr} {s t : State} (h : TG base T s) {W : List (Nat × Nat)} (u : Unch base W s.mem t.mem) (hW : ∀ w ∈ W, w.1 + w.2 ≤ SZ) {i k : Nat} (hi : i < 128) (hk : k < 18) :
+theorem TG.word {base T : Addr} {s t : State} (h : TG base T s) {W : List (Nat × Nat)} (u : Unch base W s.mem t.mem) (hW : ∀ w ∈ W, w.1 + w.2 ≤ SZ) {i k : Nat} (hi : i < 64) (hk : k < 18) :
     word t.mem (T + BitVec.ofNat 64 (144 * i)) (8 * k) = word s.mem (T + BitVec.ofNat 64 (144 * i)) (8 * k) :=
   Mem.readW_congr fun b hb => u _ fun w hw => .inr (Nat.le_trans (hW w hw) (h.out i hi k hk b hb))
 
 theorem TG.unch {base T : Addr} {s t : State} (h : TG base T s) {W : List (Nat × Nat)} (u : Unch base W s.mem t.mem) (hW : ∀ w ∈ W, w.1 + w.2 ≤ SZ) (hr : t.rd = s.rd ∧ t.wr = s.wr) (hy : t.syms = s.syms) : TG base T t := by
-  have v0 (i : Nat) (hi : i < 128) : wordsVal t.mem (T + BitVec.ofNat 64 (144 * i)) 0 9 = wordsVal s.mem (T + BitVec.ofNat 64 (144 * i)) 0 9 :=
+  have v0 (i : Nat) (hi : i < 64) : wordsVal t.mem (T + BitVec.ofNat 64 (144 * i)) 0 9 = wordsVal s.mem (T + BitVec.ofNat 64 (144 * i)) 0 9 :=
     wordsVal_of_words₂ _ _ _ fun k hk => by simpa only [Nat.zero_add] using h.word u hW hi (k := k) (by omega)
-  have v1 (i : Nat) (hi : i < 128) : wordsVal t.mem (T + BitVec.ofNat 64 (144 * i)) 72 9 = wordsVal s.mem (T + BitVec.ofNat 64 (144 * i)) 72 9 :=
+  have v1 (i : Nat) (hi : i < 64) : wordsVal t.mem (T + BitVec.ofNat 64 (144 * i)) 72 9 = wordsVal s.mem (T + BitVec.ofNat 64 (144 * i)) 72 9 :=
     wordsVal_of_words₂ _ _ _ fun k hk => by simpa only [Nat.mul_add] using h.word u hW hi (k := 9 + k) (by omega)
   refine ⟨hy ▸ h.sym, fun i hi k hk => by rw [hr.1, hr.2]; exact h.rd i hi k hk, h.out, fun i hi => ?_, fun i hi => ?_⟩
   · rw [v0 i hi, v1 i hi]; exact h.lt i hi
   · rw [tv_keep (v0 i hi), tv_keep (v1 i hi)]; exact h.pt i hi
 
 theorem loadG_ok (H : Crv C) {p : Pm} {r : F3} {X : (Reg → BitVec 64) → Prop} {o s : State} (h : At p (rW r) X o s) {j : Nat}
-    (hm : FastNaf.magnitude 9 p.u j ≠ 0) (h5 : s.gpr .x5 = BitVec.ofNat 64 (FastNaf.byte 9 p.u j).toNat) (h2 : s.gpr .x2 = BitVec.ofNat 64 (FastNaf.pbyte p.u p.v (2 * j + 1)).toNat) :
-    WP isa (.block (preG ++ Joint.loadWords K.E.x 18)) s fun t => (t.gpr .x0 = p.base ∧ Un s t) ∧ Unch p.base FW s.mem t.mem ∧ Hold p.base (rW r ++ eW (xyOf (mul (FastNaf.magnitude 9 p.u j) (G C)))) t.mem := by
-  obtain ⟨i, hy, hi, hi', em⟩ := dig_y9 hm
+    (hm : FastNaf.magnitude 8 p.u j ≠ 0) (h5 : s.gpr .x5 = BitVec.ofNat 64 (FastNaf.byte 8 p.u j).toNat) (h2 : s.gpr .x2 = BitVec.ofNat 64 (FastNaf.pbyte p.u p.v (2 * j + 1)).toNat) :
+    WP isa (.block (preG ++ Joint.loadWords K.E.x 18)) s fun t => (t.gpr .x0 = p.base ∧ Un s t) ∧ Unch p.base FW s.mem t.mem ∧ Hold p.base (rW r ++ eW (xyOf (mul (FastNaf.magnitude 8 p.u j) (G C)))) t.mem := by
+  obtain ⟨i, hy, hi, hi', em⟩ := dig_y8 hm
   have hs := h.scr
   have g := h.org.g.unch h.mem (by decide) ⟨h.rw_.1, h.rw_.2.1⟩ h.sy
   rw [WP.block_append_iff]
@@ -936,7 +936,7 @@ theorem ct_x19 {f : Reg → BitVec 64} (h : f .x0 = p.base) (k : Xj j f) : ∀ r
   · exact h
   · exact k
 
-theorem readG_D (hj : j < 522) : D (.block P521Joint.readG) (At p W (Xj j)) (At p W (X2 j (FastNaf.byte 9 p.u j).toNat)) :=
+theorem readG_D (hj : j < 522) : D (.block P521Joint.readG) (At p W (Xj j)) (At p W (X2 j (FastNaf.byte 8 p.u j).toNat)) :=
   D.at (rs := [.x0, .x19]) (VG.Taint.constantTime (A := taintS ["VG_P521_GTAB"]) (Taint.ofRegs [.x0, .x19]) (fun _ _ _ _ h => h) (by taint_decide)) _ (fun _ h k => ct_x19 h k)
     fun _ _ h => h.regs (rs := [.x2, .x16]) (by decide) (WP.mono (h.word h.x hj (by decide)) fun _ ⟨a, k⟩ => ⟨k, (k.gpr _ (by decide)).trans h.x, by rw [a, Nat.add_zero, FastNaf.pbyte_lo]⟩)
 
@@ -961,12 +961,12 @@ theorem signQ_D (hj : j < 522) : D (.block P521Joint.signQ) (At p W (Xj j)) (At 
       refine WP.mono (h.word h.x hj (by decide)) fun t ⟨a, k⟩ => WP.mono (shr_ok t .x3 .x2 (by decide)) fun u ⟨b, l⟩ => ?_
       exact ⟨(k.mono (by decide)).trans (l.mono (by decide)), (l.gpr _ (by decide)).trans ((k.gpr _ (by decide)).trans h.x), by rw [b, a, (lsr_hi _ _ _).2]; simp only [decide_eq_true_eq]⟩)
 
-theorem signG_D (hj : j < 522) : D (.block P521Joint.signG) (At p W (Xj j)) (At p W (X3 j (FastNaf.negative 9 p.u j))) :=
+theorem signG_D (hj : j < 522) : D (.block P521Joint.signG) (At p W (Xj j)) (At p W (X3 j (FastNaf.negative 8 p.u j))) :=
   D.at (rs := [.x0, .x19]) (VG.Taint.constantTime (A := taintS ["VG_P521_GTAB"]) (Taint.ofRegs [.x0, .x19]) (fun _ _ _ _ h => h) (by taint_decide)) _ (fun _ h k => ct_x19 h k)
     fun _ _ h => h.regs (rs := [.x2, .x16, .x3]) (by decide) (by
       rw [P521Joint.signG, WP.block_append_iff]
       refine WP.mono (h.word h.x hj (by decide)) fun t ⟨a, k⟩ => ?_
-      have e := sgn1 ((FastNaf.byte 5 p.v j).toNat % 128) (FastNaf.negative 9 p.u j)
+      have e := sgn1 ((FastNaf.byte 5 p.v j).toNat % 128) (FastNaf.negative 8 p.u j)
       rw [← FastNaf.pbyte_hi, BitVec.and_comm] at e
       apply WP.of_runBlock
       simp only [runBlock_cons, runStep_some, runBlock_nil, exec, read_x, a, show 16 * 0 < 64 by decide, Size.bits, ite_true, Option.some.injEq, exists_eq_left', RegUpd.gpr_write, reduceCtorEq, ite_false, BitVec.setWidth_eq]
@@ -1018,10 +1018,10 @@ theorem mov_ok (t : State) (d n : Reg) : WP isa (.block [.addImm .x d n 0]) t fu
 /-- The digit's byte in `x5`, its sign's in `x2`. -/
 abbrev X5 (j y z : Nat) (g : Reg → BitVec 64) : Prop := Xj j g ∧ g .x5 = BitVec.ofNat 64 y ∧ g .x2 = BitVec.ofNat 64 z
 
-theorem loadG_D (H : Crv C) {r : F3} (hj : j < 522) (h0 : FastNaf.magnitude 9 p.u j ≠ 0) :
-    D P521Joint.loadG (At p (rW r) (X2 j (FastNaf.byte 9 p.u j).toNat)) (At p (rW r ++ eW (xyOf (mul (FastNaf.magnitude 9 p.u j) (G C)))) (Xj j)) := by
+theorem loadG_D (H : Crv C) {r : F3} (hj : j < 522) (h0 : FastNaf.magnitude 8 p.u j ≠ 0) :
+    D P521Joint.loadG (At p (rW r) (X2 j (FastNaf.byte 8 p.u j).toNat)) (At p (rW r ++ eW (xyOf (mul (FastNaf.magnitude 8 p.u j) (G C)))) (Xj j)) := by
   rw [loadG_eq, ← List.append_assoc]
-  refine D.append (J := At p (rW r) (X5 j (FastNaf.byte 9 p.u j).toNat (FastNaf.pbyte p.u p.v (2 * j + 1)).toNat)) ?_ ?_
+  refine D.append (J := At p (rW r) (X5 j (FastNaf.byte 8 p.u j).toNat (FastNaf.pbyte p.u p.v (2 * j + 1)).toNat)) ?_ ?_
   · refine D.at (rs := [.x0, .x19]) (VG.Taint.constantTime (A := taintS ["VG_P521_GTAB"]) (Taint.ofRegs [.x0, .x19]) (fun _ _ _ _ h => h) (by taint_decide)) _ (fun _ h k => ct_x19 h k.1)
       fun o s h => h.regs (rs := [.x5, .x2, .x16]) (by decide) ?_
     rw [WP.block_append_iff]
@@ -1030,7 +1030,7 @@ theorem loadG_D (H : Crv C) {r : F3} (hj : j < 522) (h0 : FastNaf.magnitude 9 p.
     refine WP.mono (word_ok (z := FastNaf.pbyte p.u p.v (2 * j + 1)) (h.scr.of_keeps ka (by decide)) x19 hj (by decide) (by rw [ka.mem]; exact h.byte (by omega))) fun b ⟨b2, kb⟩ => ?_
     exact ⟨(ka.mono (by decide)).trans (kb.mono (by decide)), (kb.gpr _ (by decide)).trans x19, (kb.gpr _ (by decide)).trans (a5.trans h.x.2), b2⟩
   · refine D.at (rs := [.x0, .x5, .x2]) (VG.Taint.constantTime (A := taintS ["VG_P521_GTAB"]) (Taint.ofRegs [.x0, .x5, .x2]) (fun _ _ _ _ h => h) (by taint_decide))
-      (fun r => if r = .x0 then p.base else if r = .x5 then BitVec.ofNat 64 (FastNaf.byte 9 p.u j).toNat else BitVec.ofNat 64 (FastNaf.pbyte p.u p.v (2 * j + 1)).toNat) (fun f h k q hq => ?_)
+      (fun r => if r = .x0 then p.base else if r = .x5 then BitVec.ofNat 64 (FastNaf.byte 8 p.u j).toNat else BitVec.ofNat 64 (FastNaf.pbyte p.u p.v (2 * j + 1)).toNat) (fun f h k q hq => ?_)
       fun o s h => h.wp (WP.mono (wp_x19 (by decide +kernel) (loadG_ok H h h0 h.x.2.1 h.x.2.2)) fun t ⟨⟨a, b, c⟩, d⟩ => ⟨a, b, c, d.trans h.x.1⟩)
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
     rcases hq with rfl | rfl | rfl
@@ -1095,7 +1095,7 @@ end
 /-- The sum's triple after both digits of a position. -/
 noncomputable def dsR (p : Pm) (r : F3) (j : Nat) : F3 :=
   digR p (digR p r ((FastNaf.byte 5 p.v j).toNat % 128) (sgE (decide (64 ≤ (FastNaf.byte 5 p.v j).toNat % 128)) (xyOf (mul (FastNaf.magnitude 5 p.v j) p.P))))
-    (FastNaf.byte 9 p.u j).toNat (sgE (FastNaf.negative 9 p.u j) (xyOf (mul (FastNaf.magnitude 9 p.u j) (G C))))
+    (FastNaf.byte 8 p.u j).toNat (sgE (FastNaf.negative 8 p.u j) (xyOf (mul (FastNaf.magnitude 8 p.u j) (G C))))
 
 /-- The sum's triple where `j` digits are left, from the top. -/
 noncomputable def rS (p : Pm) (j : Nat) : F3 := dsR p (if j < 521 then dblJF (rS p (j + 1)).1 (rS p (j + 1)).2.1 (rS p (j + 1)).2.2 else (0, 1, 0)) j
@@ -1117,11 +1117,11 @@ theorem point_inv (H : Crv C) {P : Point C} {w k j : Nat} {n : Bool} (hn : FastN
   | true => exact hi.negY
   | false => exact hi
 
-theorem byte9_zero (k j : Nat) : (FastNaf.byte 9 k j).toNat = 0 ↔ FastNaf.magnitude 9 k j = 0 := by
-  have l : FastNaf.magnitude 9 k j ≤ 255 := FastNaf9.magnitude_le k j
-  have h0 := FastNaf.negative_magnitude_pos 9 k j
+theorem byte8_zero (k j : Nat) : (FastNaf.byte 8 k j).toNat = 0 ↔ FastNaf.magnitude 8 k j = 0 := by
+  have l : FastNaf.magnitude 8 k j ≤ 127 := FastNaf8.magnitude_le k j
+  have h0 := FastNaf.negative_magnitude_pos 8 k j
   rw [FastNaf.byte_toNat]
-  cases hn : FastNaf.negative 9 k j
+  cases hn : FastNaf.negative 8 k j
   · simp only [Bool.false_eq_true, ite_false]
   · have := h0 hn
     simp only [ite_true]; omega
@@ -1136,36 +1136,36 @@ include hc ck H h1 hP hP0 hG hG0
 
 theorem digits_D {j : Nat} (hj : j < 522) {r : F3} {A : Point C} (hA : onCurve C A = true) :
     D P521Joint.digits (fun o t => At p (rW r) (Xj j) o t ∧ Js r A)
-      fun o t => At p (rW (dsR p r j)) (Xj j) o t ∧ Js (dsR p r j) (add (add A (FastNaf.point C p.P 5 p.v j)) (FastNaf.point C (G C) 9 p.u j)) := by
+      fun o t => At p (rW (dsR p r j)) (Xj j) o t ∧ Js (dsR p r j) (add (add A (FastNaf.point C p.P 5 p.v j)) (FastNaf.point C (G C) 8 p.u j)) := by
   have nz {P : Point C} (hP : onCurve C P = true) (hP0 : P ≠ .infinity) {w k : Nat} (hl : FastNaf.magnitude w k j < C.n) (hm : FastNaf.magnitude w k j ≠ 0) : mul (FastNaf.magnitude w k j) P ≠ .infinity := fun e => by
     have h1 := Nat.le_of_dvd (by omega) (H.ord P hP hP0 _ e)
     omega
   have l5 : FastNaf.magnitude 5 p.v j < C.n := by have := FastNaf.magnitude_le (.inl rfl : FastNaf.Width 5) p.v j; have := H.n1; omega
-  have l9 : FastNaf.magnitude 9 p.u j < C.n := by have : FastNaf.magnitude 9 p.u j ≤ 255 := FastNaf9.magnitude_le p.u j; have := H.n9; omega
+  have l9 : FastNaf.magnitude 8 p.u j < C.n := by have : FastNaf.magnitude 8 p.u j ≤ 127 := FastNaf8.magnitude_le p.u j; have := H.n9; omega
   have cQ := FastNaf.onCurve_point H.law hP 5 p.v j
   refine D_callVec (by rw [← Code.allInstrs_eq]; decide +kernel) (D.seq
     (digit_D hc ck H.law H.am3 h1 (by omega) (readQ_D hj) (fun h => loadQ_D H fun e => h ((FastNaf.byte5_mod _ _).mpr e)) (signQ_D hj) hA cQ
       (fun h => ?_) fun h => point_zero ((FastNaf.byte5_mod _ _).mp h))
-    (digit_D hc ck H.law H.am3 h1 (BitVec.isLt _) (readG_D hj) (fun h => loadG_D H hj fun e => h ((byte9_zero _ _).mpr e)) (signG_D hj) (H.law.onCurve_add hA cQ) (FastNaf.onCurve_point H.law hG 9 p.u j)
-      (fun h => point_inv H rfl (nz hG hG0 l9 fun e => h ((byte9_zero _ _).mpr e))) fun h => point_zero ((byte9_zero _ _).mp h))) (fun o s h => ⟨h.1.same rfl rfl ⟨rfl, rfl, rfl⟩ rfl rfl ⟨rfl, rfl, rfl⟩, h.2⟩)
+    (digit_D hc ck H.law H.am3 h1 (BitVec.isLt _) (readG_D hj) (fun h => loadG_D H hj fun e => h ((byte8_zero _ _).mpr e)) (signG_D hj) (H.law.onCurve_add hA cQ) (FastNaf.onCurve_point H.law hG 8 p.u j)
+      (fun h => point_inv H rfl (nz hG hG0 l9 fun e => h ((byte8_zero _ _).mpr e))) fun h => point_zero ((byte8_zero _ _).mp h))) (fun o s h => ⟨h.1.same rfl rfl ⟨rfl, rfl, rfl⟩ rfl rfl ⟨rfl, rfl, rfl⟩, h.2⟩)
       fun o t w h => ⟨h.1.same rfl rfl ⟨rfl, rfl, rfl⟩ rfl rfl ⟨rfl, rfl, rfl⟩, h.2⟩
   have hm : FastNaf.magnitude 5 p.v j ≠ 0 := fun e => h ((FastNaf.byte5_mod _ _).mpr e)
   obtain ⟨y, _, e, -, -, -, -, -, en⟩ := FastNaf.byte5_ok hm
   exact point_inv H (by rw [e]; exact en) (nz hP hP0 l5 hm)
 
 /-- The states of the loop. -/
-abbrev Lp (p : Pm) (j : Nat) (o s : State) : Prop := (At p (rW (rS p j)) (Xj j) o s ∧ Js (rS p j) (jointPoint (G C) p.P p.u p.v j 9)) ∧ j ≤ 521
+abbrev Lp (p : Pm) (j : Nat) (o s : State) : Prop := (At p (rW (rS p j)) (Xj j) o s ∧ Js (rS p j) (jointPoint (G C) p.P p.u p.v j 8)) ∧ j ≤ 521
 
 theorem step_D (j : Nat) : D P521Joint.step (Lp p (j + 1)) fun o t => Lp p j o t ∧ (t.gpr .x19 = 0 ↔ j = 0) := by
   refine D.pure fun hj => D.pure fun hi => ?_
-  have hA := jointPoint_curve H.law hG hP p.u p.v (j + 1) 9
+  have hA := jointPoint_curve H.law hG hP p.u p.v (j + 1) 8
   have e : rS p j = dsR p (dblJF (rS p (j + 1)).1 (rS p (j + 1)).2.1 (rS p (j + 1)).2.2) j := by rw [rS, ite_eq_left (by omega)]
   refine D.seq (J := At p (rW (rS p (j + 1))) (Xj j)) (D.at (rs := [.x0, .x19]) (VG.Taint.constantTime (A := taintS ["VG_P521_GTAB"]) (Taint.ofRegs [.x0, .x19]) (fun _ _ _ _ h => h) (by taint_decide)) _ (fun _ h k => ct_x19 h k)
     fun o s h => h.regs (rs := [.x19]) (by decide) (WP.mono (decCounter_ok s (j := j + 1) (by omega) (by omega) h.x) fun t ⟨a, k⟩ => ⟨k, a⟩))
     (D.seq (J := fun o t => At p (rW (dblJF (rS p (j + 1)).1 (rS p (j + 1)).2.1 (rS p (j + 1)).2.2)) (Xj j) o t ∧ Js (dblJF (rS p (j + 1)).1 (rS p (j + 1)).2.1 (rS p (j + 1)).2.2) _)
       ((dbl_D hc ck _ j).mono (fun _ _ h => h) fun _ _ h => ⟨h, hi.dbl H.law H.am3 hA⟩)
       ((digits_D hc ck H h1 hP hP0 hG hG0 (by omega) (H.law.onCurve_add hA hA)).mono (fun _ _ h => h) fun o t h => ?_))
-  rw [← e, jointPoint_step H.law hG hP p.u p.v j 9] at h
+  rw [← e, jointPoint_step H.law hG hP p.u p.v j 8] at h
   refine ⟨⟨h, by omega⟩, ?_⟩
   rw [show t.gpr .x19 = _ from h.1.x]
   refine ⟨fun e => ?_, fun e => by rw [e]; rfl⟩
@@ -1177,8 +1177,8 @@ theorem step_D (j : Nat) : D P521Joint.step (Lp p (j + 1)) fun o t => Lp p j o t
 theorem first_D (hu : p.u < 2 ^ 521) (hv : p.v < 2 ^ 521) : D P521Joint.digits (At p (rW (0, 1, 0)) (Xj 521)) (Lp p 521) := by
   refine (digits_D hc ck H h1 hP hP0 hG hG0 (j := 521) (r := (0, 1, 0)) (A := .infinity) (by decide) rfl).mono (fun _ _ h => ⟨h, .inl ⟨rfl, rfl⟩⟩) fun o t h => ⟨?_, by decide⟩
   rw [rS, ite_eq_right (by decide)]
-  have e := jointPoint_step H.law hG hP p.u p.v 521 9
-  rw [jointPoint_topB (G C) p.P hu hv 9] at e
+  have e := jointPoint_step H.law hG hP p.u p.v 521 8
+  rw [jointPoint_topB (G C) p.P hu hv 8] at e
   rw [← e]
   exact h
 
@@ -1254,7 +1254,7 @@ include ck H h1 hP hP0 hG0
 omit hP hP0 hG0 in
 theorem finish_D : D (PubNaf.finish K) (Lp p 0) fun o t => ∃ r : F3, At p (rW r) (fun _ => True) o t ∧ Rep C r.1 r.2.1 r.2.2 (add (mul p.u (G C)) (mul p.v p.P)) := by
   refine fcD (a := p.base) (S := p.S) ck.finish (fun o s h => ⟨h.1.1.rw_.2.2.trans h.1.1.org.sp, h.1.1.x0⟩) fun o s ⟨⟨h, i⟩, _⟩ => ?_
-  rw [jointPoint_zero (G C) p.P p.u p.v 9] at i
+  rw [jointPoint_zero (G C) p.P p.u p.v 8] at i
   obtain ⟨g, F⟩ := h.org.fixed h.mem
   have hh := h.hold hc
   have m (n : Nat) {w : Nat × Fe C} (e : (rW (rS p 0))[n]? = some w) : w ∈ cW ++ rW (rS p 0) := List.mem_append_right _ (List.mem_of_getElem? e)

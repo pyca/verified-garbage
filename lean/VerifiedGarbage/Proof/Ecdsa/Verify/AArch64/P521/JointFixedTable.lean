@@ -33,21 +33,21 @@ theorem odds_length {α : Type} : ∀ l : List α, (P521Joint.odds l).length = (
   | [a] => by simp [P521Joint.odds]
   | a :: b :: l => by simp only [P521Joint.odds, List.length_cons, odds_length l]; omega
 
-theorem gpoints_rows : ∀ j < 1, (P521Joint.gpoints.getD j []).length = 128 := fun j hj => by
+theorem gpoints_rows : ∀ j < 1, (P521Joint.gpoints.getD j []).length = 64 := fun j hj => by
   rw [show j = 0 by omega]
-  exact (odds_length _).trans (by rw [Proof.P521.p521G9_rows 0 (by decide)])
+  exact (odds_length _).trans (by rw [List.length_take, Proof.P521.p521G9_rows 0 (by decide)]; decide)
 
-theorem gwords_length : P521Joint.gwords.length = 2304 :=
-  tcombWords_length (n := 9) (R := p521.R) (p := p521.C.p) (H := 128) (J := 1) rfl gpoints_rows
+theorem gwords_length : P521Joint.gwords.length = 1152 :=
+  tcombWords_length (n := 9) (R := p521.R) (p := p521.C.p) (H := 64) (J := 1) rfl gpoints_rows
 
 theorem gwords_coordinates (hc : CfgOk p521)
     {s : State} {T : Addr} (ht : TblMem s T P521Joint.gwords)
-    (a : Nat) (ha : 1≤a) (ha32 : a≤128) :
+    (a : Nat) (ha : 1≤a) (ha32 : a≤64) :
     wordsVal s.mem (T+BitVec.ofNat 64 (144*(a-1))) 0 9=p521.mont (combAt Impl.P521.p521G9 0 (2*a-2)).1 ∧
     wordsVal s.mem (T+BitVec.ofNat 64 (144*(a-1))) 72 9=p521.mont (combAt Impl.P521.p521G9 0 (2*a-2)).2 := by
   have e : combAt P521Joint.gpoints 0 (a-1) = combAt Impl.P521.p521G9 0 (2*a-2) := by
-    rw [show 2*a-2 = 2*(a-1) from by omega_using []]; exact odds_getD _ _ _
-  have he := tbl_entry (n:=9) (R:=p521.R) (p:=p521.C.p) (H:=128) (J:=1)
+    rw [show 2*a-2 = 2*(a-1) from by omega_using []]; exact (odds_getD _ _ _).trans (getD_take _ _ (by omega))
+  have he := tbl_entry (n:=9) (R:=p521.R) (p:=p521.C.p) (H:=64) (J:=1)
     ht rfl gpoints_rows (j:=0) (m:=a-1) (by decide) (by omega)
     (by rw [e]; exact Nat.lt_trans (mont_lt hc _) (by decide +kernel)) (by rw [e]; exact Nat.lt_trans (mont_lt hc _) (by decide +kernel))
   simp only [Nat.zero_mul,BitVec.add_zero,Nat.reduceMul,e] at he
@@ -57,7 +57,7 @@ theorem gwords_coordinates (hc : CfgOk p521)
 /-- Entry `a - 1` of the table: `[2 a - 1]G`, its coordinates below `p`. -/
 theorem gwords_entry (hc : CfgOk p521) (hC : Law p521.C)
     (hT : CombOkW p521.C 9 1 Impl.P521.p521G9 Impl.P521.p521G9Start)
-    {s : State} {T : Addr} (ht : TblMem s T P521Joint.gwords) (a : Nat) (ha : 1≤a) (ha128 : a≤128) :
+    {s : State} {T : Addr} (ht : TblMem s T P521Joint.gwords) (a : Nat) (ha : 1≤a) (ha128 : a≤64) :
     (wordsVal s.mem (T+BitVec.ofNat 64 (144*(a-1))) 0 9<p521.C.p ∧ wordsVal s.mem (T+BitVec.ofNat 64 (144*(a-1))) 72 9<p521.C.p) ∧
     InvJ p521.C
       (toM p521.C.p (@HPow.hPow Nat Nat Nat (@instHPow Nat Nat (@instPowNat Nat instNatPowNat)) 2 (64*9)) (wordsVal s.mem (T+BitVec.ofNat 64 (144*(a-1))) 0 9))

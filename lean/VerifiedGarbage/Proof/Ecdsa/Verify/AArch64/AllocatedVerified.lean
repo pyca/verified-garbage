@@ -99,7 +99,7 @@ meta import VerifiedGarbage.Proof.Framework.RegionsSub
 meta import VerifiedGarbage.Proof.Weierstrass.AArch64.Forward.Snapshot
 meta import VerifiedGarbage.Proof.Weierstrass.CombLay
 public import VerifiedGarbage.Proof.Weierstrass.AArch64.JointFixedTiming
-public import VerifiedGarbage.Proof.Weierstrass.AArch64.FastNaf9
+public import VerifiedGarbage.Proof.Weierstrass.AArch64.FastNaf8
 import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.AllocatedFixedDigitTiming
 import VerifiedGarbage.Proof.Weierstrass.AArch64.JointFixedDigitTiming
 meta import VerifiedGarbage.Proof.Weierstrass.AArch64.JointFixedTiming
@@ -159,7 +159,7 @@ meta import VerifiedGarbage.Proof.Weierstrass.AArch64.TCombSelectV
 meta import VerifiedGarbage.Proof.Framework.AArch64.Call
 meta import VerifiedGarbage.Proof.Framework.RelCTAssoc
 meta import VerifiedGarbage.Proof.Weierstrass.AArch64.NafInvariant
-meta import VerifiedGarbage.Proof.Weierstrass.AArch64.FastNaf9
+meta import VerifiedGarbage.Proof.Weierstrass.AArch64.FastNaf8
 public import VerifiedGarbage.Proof.Weierstrass.AArch64.InvEarlyTiming
 meta import VerifiedGarbage.Proof.Weierstrass.AArch64.InvEarlyTiming
 public import VerifiedGarbage.Impl.NatPairs
@@ -1081,11 +1081,11 @@ end
 
 end
 
-/-! ### `Weierstrass.AArch64.FastNaf9Timing`, which only this module used -/
+/-! ### `Weierstrass.AArch64.FastNaf8Timing`, which only this module used -/
 
 section
 
-/-! The width-nine recoder's constant time. -/
+/-! The width-eight recoder's constant time. -/
 
 @[expose] public section
 
@@ -1093,19 +1093,19 @@ namespace VG.Proof.Weierstrass.AArch64
 open VG VG.AArch64 VG.Impl.Weierstrass VG.Impl.Weierstrass.AArch64 VG.Proof.Mont.AArch64 VG.Proof.Mont
 open VG.Proof.Ed25519.AArch64 (read_x)
 
-structure FastPrep9Checks (K : WinCfg) (src : Nat) : Prop where
+structure FastPrep8Checks (K : WinCfg) (src : Nat) : Prop where
   init : ConstantTime isa (fun _ => True) (AArch64.Taint.Agree (Taint.ofRegs [.x0]))
-    (.block (Impl.Weierstrass.AArch64.FastNaf.init K src 9 ++ Impl.Weierstrass.AArch64.FastNaf.clear9 K))
+    (.block (Impl.Weierstrass.AArch64.FastNaf.init K src 8 ++ Impl.Weierstrass.AArch64.FastNaf.clear8 K))
   step : ConstantTime isa (fun _ => True) (AArch64.Taint.Agree (Taint.ofRegs fastPrepPublic))
-    Impl.Weierstrass.AArch64.FastNaf.step9
+    Impl.Weierstrass.AArch64.FastNaf.step8
 
-structure FastPrep9Pair (base : Addr) (size bits k j : Nat) (s t : State) : Prop where
-  left : FastPrep9State base size bits k j s
-  right : FastPrep9State base size bits k j t
+structure FastPrep8Pair (base : Addr) (size bits k j : Nat) (s t : State) : Prop where
+  left : FastPrep8State base size bits k j s
+  right : FastPrep8State base size bits k j t
   sp : s.sp=t.sp
 
-theorem FastPrep9Pair.public {base : Addr} {size bits k j : Nat} {s t : State}
-    (h : FastPrep9Pair base size bits k j s t) : AArch64.Taint.Agree (Taint.ofRegs fastPrepPublic) s t := by
+theorem FastPrep8Pair.public {base : Addr} {size bits k j : Nat} {s t : State}
+    (h : FastPrep8Pair base size bits k j s t) : AArch64.Taint.Agree (Taint.ofRegs fastPrepPublic) s t := by
   have hv := nafVal5_inj (h.left.value.trans h.right.value.symm)
   refine ⟨h.sp,?_⟩
   intro r hr
@@ -1123,61 +1123,61 @@ theorem FastPrep9Pair.public {base : Addr} {size bits k j : Nat} {s t : State}
   · exact h.left.one.trans h.right.one.symm
   · exact h.left.ptr.trans h.right.ptr.symm
 
-theorem fastPrep9Step_relCT {K : WinCfg} {src : Nat} (hc : FastPrep9Checks K src)
+theorem fastPrep9Step_relCT {K : WinCfg} {src : Nat} (hc : FastPrep8Checks K src)
     {base : Addr} {size k j : Nat} (hb : K.bits+520≤size) (hj : j<257)
-    (hv : FastNaf.residual 9 k j≤2^256) :
-    RelCT isa (FastPrep9Pair base size K.bits k j) Impl.Weierstrass.AArch64.FastNaf.step9
-      (fun s t => FastPrep9Pair base size K.bits k (fastNext9 k j) s t ∧
-        (s.gpr .x19=0 ↔ FastNaf.residual 9 k (fastNext9 k j)=0) ∧
-        (t.gpr .x19=0 ↔ FastNaf.residual 9 k (fastNext9 k j)=0)) := by
+    (hv : FastNaf.residual 8 k j≤2^256) :
+    RelCT isa (FastPrep8Pair base size K.bits k j) Impl.Weierstrass.AArch64.FastNaf.step8
+      (fun s t => FastPrep8Pair base size K.bits k (fastNext8 k j) s t ∧
+        (s.gpr .x19=0 ↔ FastNaf.residual 8 k (fastNext8 k j)=0) ∧
+        (t.gpr .x19=0 ↔ FastNaf.residual 8 k (fastNext8 k j)=0)) := by
   intro s t ts tt s' t' hp es et
-  obtain ⟨_,_,xs,is,ks,_,zs⟩ := fastStep9_ok hp.left hb hj hv
-  obtain ⟨_,_,xt,it,kt,_,zt⟩ := fastStep9_ok hp.right hb hj hv
+  obtain ⟨_,_,xs,is,ks,_,zs⟩ := fastStep8_ok hp.left hb hj hv
+  obtain ⟨_,_,xt,it,kt,_,zt⟩ := fastStep8_ok hp.right hb hj hv
   obtain ⟨_,rfl⟩ := Exec.det es xs
   obtain ⟨_,rfl⟩ := Exec.det et xt
   exact ⟨hc.step _ _ _ _ _ _ trivial trivial hp.public es et,
     ⟨is,it,ks.sp.trans (hp.sp.trans kt.sp.symm)⟩,zs,zt⟩
 
-theorem fastPrep9Loop_relCT {K : WinCfg} {src : Nat} (hc : FastPrep9Checks K src)
+theorem fastPrep9Loop_relCT {K : WinCfg} {src : Nat} (hc : FastPrep8Checks K src)
     {base : Addr} {size k : Nat} (hb : K.bits+520≤size) (hk : k<2^256) :
-    RelCT isa (FastPrep9Pair base size K.bits k 0)
-      (.loop Impl.Weierstrass.AArch64.FastNaf.step9 (.nonzero .x .x19)) (fun _ _ => True) := by
-  let I := fun n s t => ∃ j,j<257 ∧ n=257-j ∧ FastPrep9Pair base size K.bits k j s t
-  have step : ∀ n,RelCT isa (I n) Impl.Weierstrass.AArch64.FastNaf.step9 (fun s t =>
+    RelCT isa (FastPrep8Pair base size K.bits k 0)
+      (.loop Impl.Weierstrass.AArch64.FastNaf.step8 (.nonzero .x .x19)) (fun _ _ => True) := by
+  let I := fun n s t => ∃ j,j<257 ∧ n=257-j ∧ FastPrep8Pair base size K.bits k j s t
+  have step : ∀ n,RelCT isa (I n) Impl.Weierstrass.AArch64.FastNaf.step8 (fun s t =>
       eval (.nonzero .x .x19) s=eval (.nonzero .x .x19) t ∧
       (eval (.nonzero .x .x19) s=some false → True) ∧
       (eval (.nonzero .x .x19) s=some true → ∃ m<n,I m s t)) := by
     intro n s t ts tt s' t' ⟨j,hj,hn,hp⟩ es et
-    have hv : FastNaf.residual 9 k j≤2^256 := Nat.le_trans
-      (FastNaf.residual_boundB 9 (Nat.le_of_lt hk) (j:=j) (by omega_using [hj]))
+    have hv : FastNaf.residual 8 k j≤2^256 := Nat.le_trans
+      (FastNaf.residual_boundB 8 (Nat.le_of_lt hk) (j:=j) (by omega_using [hj]))
       (Nat.pow_le_pow_right (by decide) (by omega_using []))
     obtain ⟨he,ip,zs,zt⟩ := fastPrep9Step_relCT hc hb hj hv _ _ _ _ _ _ hp es et
     refine ⟨he,by rw [fastCount_eval zs,fastCount_eval zt],fun _ => trivial,fun hcnd => ?_⟩
-    have hz : FastNaf.residual 9 k (fastNext9 k j)≠0 := by
+    have hz : FastNaf.residual 8 k (fastNext8 k j)≠0 := by
       rw [fastCount_eval zs] at hcnd
       exact of_decide_eq_true (Option.some.inj hcnd)
-    have hj' : fastNext9 k j<257 := by
+    have hj' : fastNext8 k j<257 := by
       by_contra h
       exact hz (FastNaf.residual_zero_ge hk (by omega_using [h]))
-    refine ⟨257-fastNext9 k j,?_,fastNext9 k j,hj',rfl,ip⟩
-    have : j<fastNext9 k j := by unfold fastNext9; split <;> omega_using []
+    refine ⟨257-fastNext8 k j,?_,fastNext8 k j,hj',rfl,ip⟩
+    have : j<fastNext8 k j := by unfold fastNext8; split <;> omega_using []
     omega_using [hn, hj', this]
   exact (RelCT.loop I step 257).mono (fun _ _ h => ⟨0,by decide,rfl,h⟩) (fun _ _ h => h)
 
-theorem fastPrep9_relCT (K : WinCfg)
+theorem fastPrep8_relCT (K : WinCfg)
     {base : Addr} {size src : Nat} (hsrc : src+32≤size) (hsrc8 : src%8=0)
-    (hbits : K.bits<4096) (hbits8 : K.bits%8=0) (hb : K.bits+520≤size) (hc : FastPrep9Checks K src) :
+    (hbits : K.bits<4096) (hbits8 : K.bits%8=0) (hb : K.bits+520≤size) (hc : FastPrep8Checks K src) :
     RelCT isa (fun s t => Scr s base size ∧ Scr t base size ∧ s.sp=t.sp ∧
       wordsVal s.mem base src 4=wordsVal t.mem base src 4)
-      (Impl.Weierstrass.AArch64.FastNaf.prep9 K src) (fun _ _ => True) := by
+      (Impl.Weierstrass.AArch64.FastNaf.prep8 K src) (fun _ _ => True) := by
   intro s t ts tt s' t' hp es et
   have hi : RelCT isa (fun a b => Scr a base size ∧ Scr b base size ∧ a.sp=b.sp ∧
       wordsVal a.mem base src 4=wordsVal s.mem base src 4 ∧ wordsVal b.mem base src 4=wordsVal s.mem base src 4)
-      (.block (Impl.Weierstrass.AArch64.FastNaf.init K src 9 ++ Impl.Weierstrass.AArch64.FastNaf.clear9 K))
-      (FastPrep9Pair base size K.bits (wordsVal s.mem base src 4) 0) := by
+      (.block (Impl.Weierstrass.AArch64.FastNaf.init K src 8 ++ Impl.Weierstrass.AArch64.FastNaf.clear8 K))
+      (FastPrep8Pair base size K.bits (wordsVal s.mem base src 4) 0) := by
     intro a b ta tb a' b' hab ea eb
-    obtain ⟨_,_,xa,ia,ka,_⟩ := fastSetup9_ok K hab.1 hsrc hsrc8 hbits hbits8 hb
-    obtain ⟨_,_,xb,ib,kb,_⟩ := fastSetup9_ok K hab.2.1 hsrc hsrc8 hbits hbits8 hb
+    obtain ⟨_,_,xa,ia,ka,_⟩ := fastSetup8_ok K hab.1 hsrc hsrc8 hbits hbits8 hb
+    obtain ⟨_,_,xb,ib,kb,_⟩ := fastSetup8_ok K hab.2.1 hsrc hsrc8 hbits hbits8 hb
     obtain ⟨_,rfl⟩ := Exec.det ea xa
     obtain ⟨_,rfl⟩ := Exec.det eb xb
     rw [hab.2.2.2.1] at ia
@@ -1229,7 +1229,7 @@ theorem jointFixed_checks : JointFixedChecks P256Joint.cfg where
   mixed := jointMixed_checks
   copy := by jac_field_ct
 
-theorem jointGPrep_checks : FastPrep9Checks P256Joint.cfg.G (p256.sl U) where
+theorem jointGPrep_checks : FastPrep8Checks P256Joint.cfg.G (p256.sl U) where
   init := by jac_reg_ct [.x0]
   step := by jac_reg_ct [.x0,.x5,.x6,.x7,.x8,.x9,.x10,.x11,.x12,.x13,.x20]
 
@@ -1555,14 +1555,14 @@ theorem jointPrep_trace {base : Addr} :
   intro s t ts tt s' t' ⟨hs,ht,hsp,hu,hv⟩ es et
   cases es with | seq gs qs =>
     cases et with | seq gt qt =>
-      have e9 : Joint.gPrep P256Joint.cfg (p256.sl U)=FastNaf.prep9 P256Joint.cfg.G (p256.sl U) := rfl
+      have e9 : Joint.gPrep P256Joint.cfg (p256.sl U)=FastNaf.prep8 P256Joint.cfg.G (p256.sl U) := rfl
       rw [e9] at gs gt
-      have hg := (fastPrep9_relCT P256Joint.cfg.G
+      have hg := (fastPrep8_relCT P256Joint.cfg.G
         (by decide) (by decide) (by decide) (by decide) (by decide) jointGPrep_checks
         _ _ _ _ _ _ ⟨hs,ht,hsp,hu⟩ gs gt).1
-      obtain ⟨_,_,xs,ps,ks,os⟩ := fastPrep9_ok P256Joint.cfg.G hs
+      obtain ⟨_,_,xs,ps,ks,os⟩ := fastPrep8_ok P256Joint.cfg.G hs
         (src:=p256.sl U) (by decide) (by decide) (by decide) (by decide) (by decide)
-      obtain ⟨_,_,xt,pt,kt,ot⟩ := fastPrep9_ok P256Joint.cfg.G ht
+      obtain ⟨_,_,xt,pt,kt,ot⟩ := fastPrep8_ok P256Joint.cfg.G ht
         (src:=p256.sl U) (by decide) (by decide) (by decide) (by decide) (by decide)
       obtain ⟨_,rfl⟩ := Exec.det gs xs
       obtain ⟨_,rfl⟩ := Exec.det gt xt
@@ -1875,7 +1875,7 @@ section
 /-!
 # ECDSA verification over P-256 on AArch64 with its own table: the contract
 
-`Contract.lean`'s contract with the verifier's table of `[m]G`, `m = 1 … 256`
+`Contract.lean`'s contract with the verifier's table of `[m]G`, `m = 1, 3 … 127`
 (`P256Joint.p256v`, in the static `VG_P256_GTAB`) in place of the comb's: the
 facts of `Proof.Ecdsa.verifyContract Spec.Ecdsa.P256.inst` with those constants, by name,
 and the precondition the proofs are written against (`VPreG`).
@@ -1900,11 +1900,12 @@ def TblHeldG (s : State) (wr : List Region) : Prop :=
 theorem p256v_combConsts :
     P256Joint.p256v.combConsts = [(P256Joint.p256v.tsym, P256Joint.p256v.combWords)] := rfl
 
-/-- The table has `256 · 8` words. -/
-theorem p256v_combWords_length : P256Joint.p256v.combWords.length = 1024 :=
+/-- The table has `64 · 8` words. -/
+theorem p256v_combWords_length : P256Joint.p256v.combWords.length = 512 :=
   (Proof.Weierstrass.tcombWords_length (n := 4) (R := 2 ^ 256) (p := Spec.P256.curve.p)
-    (H := 128) (tbl := Impl.Weierstrass.oddRows Impl.P256.p256G9) rfl
-    (Proof.Weierstrass.oddRows_rows Proof.P256.p256G9_length Proof.P256.p256G9_rows (by decide))).trans rfl
+    (H := 64) (tbl := Impl.Weierstrass.oddRows (Impl.Weierstrass.firstRow 128 Impl.P256.p256G9)) rfl
+    (Proof.Weierstrass.oddRows_rows (J := 1) rfl (Proof.Weierstrass.firstRow_rows (n := 128) Proof.P256.p256G9_length
+      Proof.P256.p256G9_rows (by decide) (by decide)) (by decide))).trans rfl
 
 /-- The memory of the contract's witness: the table at `0x100000`. -/
 @[irreducible] def satMemG : Mem := constMem 0x100000 P256Joint.p256v.combWords
@@ -1959,7 +1960,7 @@ def satStateG : State where
     | .x0 => 0x1000 | .x1 => 0x2000 | .x2 => 0x3000 | .x3 => 0x8000 | _ => 0
   sp := 0x20000
   mem := satMemG
-  rd := [⟨0x1000, 65⟩, ⟨0x2000, 32⟩, ⟨0x3000, 64⟩, ⟨0x100000, 8192⟩]
+  rd := [⟨0x1000, 65⟩, ⟨0x2000, 32⟩, ⟨0x3000, 64⟩, ⟨0x100000, 4096⟩]
   wr := [⟨0x8000, 8192⟩]
   syms _ := 0x100000
 

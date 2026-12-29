@@ -489,8 +489,8 @@ vg_ecdsa_p384_verify:
 	ldr x9, [x0, #1728]
 	ldr x10, [x0, #1736]
 	movz x11, #0, lsl #0
-	movz x12, #511, lsl #0
-	movz x13, #256, lsl #0
+	movz x12, #255, lsl #0
+	movz x13, #128, lsl #0
 	movz x14, #0, lsl #0
 	movz x15, #1, lsl #0
 	movz x19, #385, lsl #0

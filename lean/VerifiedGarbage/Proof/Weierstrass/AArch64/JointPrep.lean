@@ -2,7 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.Weierstrass.AArch64.Joint
 import VerifiedGarbage.Proof.Weierstrass.AArch64.FastNafPrep
-import VerifiedGarbage.Proof.Weierstrass.AArch64.FastNaf9
+import VerifiedGarbage.Proof.Weierstrass.AArch64.FastNaf8
 public import VerifiedGarbage.Proof.Weierstrass.AArch64.JointInvariant
 public import VerifiedGarbage.Proof.Weierstrass.Unch
 public import VerifiedGarbage.Proof.Weierstrass.AArch64.NafPrep
@@ -25,11 +25,11 @@ theorem jointGPrep_ok (c : Joint.Cfg) {s : State} {base : Addr} {size u : Nat}
       Scr t base size ∧
       (∀ j<jointGLen c,t.mem (off base (c.gBits+j))=jointGByte c (wordsVal s.mem base u 4) j) ∧
       KeepRegs nafPrepClob s t ∧ Outside base c.gBits (jointGSpan c) s.mem t.mem := by
-  by_cases h9 : c.gw=9
+  by_cases h9 : c.gw=8
   · have hspan : jointGSpan c=520 := by rw [jointGSpan,ite_eq_left h9]
     rw [hspan] at hgb ⊢
     rw [Joint.gPrep,ite_eq_left h9]
-    refine WP.mono (fastPrep9_ok c.G hs hu hu8 hg hg8 hgb) fun t ⟨pt,kt,ot⟩ => ⟨pt.scr,?_,kt,ot⟩
+    refine WP.mono (fastPrep8_ok c.G hs hu hu8 hg hg8 hgb) fun t ⟨pt,kt,ot⟩ => ⟨pt.scr,?_,kt,ot⟩
     intro j hj
     rw [jointGLen,ite_eq_left h9] at hj
     rw [jointGByte,ite_eq_left h9]

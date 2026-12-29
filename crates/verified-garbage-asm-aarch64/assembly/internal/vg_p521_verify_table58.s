@@ -18,8 +18,8 @@ vg_p521_verify_table58:
 	ldr x12, [x0, #2568]
 	ldr x13, [x0, #2576]
 	movz x14, #0, lsl #0
-	movz x15, #511, lsl #0
-	movz x21, #256, lsl #0
+	movz x15, #255, lsl #0
+	movz x21, #128, lsl #0
 	movz x22, #0, lsl #0
 	movz x23, #1, lsl #0
 	movz x19, #577, lsl #0

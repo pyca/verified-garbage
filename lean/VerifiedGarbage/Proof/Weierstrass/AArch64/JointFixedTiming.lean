@@ -43,9 +43,9 @@ end
 namespace VG.Proof.Weierstrass.AArch64
 open VG VG.AArch64 VG.Impl.Weierstrass.AArch64
 
-/-- The registers the table lookup's address depends on: the digit's byte, and for width nine its
+/-- The registers the table lookup's address depends on: the digit's byte, and for width eight its
 high byte. -/
-def jointGPub (c : Joint.Cfg) : List Reg := if c.gw=9 then [.x0,.x2,.x3] else [.x0,.x2]
+def jointGPub (c : Joint.Cfg) : List Reg := if c.gw=8 then [.x0,.x2,.x3] else [.x0,.x2]
 
 structure JointFixedChecks (c : Joint.Cfg) : Prop where
   lookup : ConstantTime isa (fun _ => True) (AArch64.Taint.AgreeS [c.tsym] (Taint.ofRegs (jointGPub c)))

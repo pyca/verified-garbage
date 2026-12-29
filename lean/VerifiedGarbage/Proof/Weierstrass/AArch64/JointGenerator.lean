@@ -14,8 +14,8 @@ open VG VG.AArch64 VG.Impl.Mont VG.Impl.Weierstrass VG.Impl.Weierstrass.AArch64
 open VG.Proof.Mont VG.Proof.Mont.AArch64 Spec.Weierstrass
 
 /-- The odd multiples `2 a - 1` of the generator the digits read: `a ≤ 32` for width seven,
-`a ≤ 128` for width nine. -/
-def jointGRows (c : Joint.Cfg) : Nat := if c.gw=9 then 128 else 32
+`a ≤ 64` for width eight. -/
+def jointGRows (c : Joint.Cfg) : Nat := if c.gw=8 then 64 else 32
 
 /-- The generator's table: its odd multiples, the only ones that the NAF digits read. -/
 structure JointGenerator (c : Joint.Cfg) (C : Curve) (base : Addr) (size : Nat)

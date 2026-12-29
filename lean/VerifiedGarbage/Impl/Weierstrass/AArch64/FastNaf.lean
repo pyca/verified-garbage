@@ -2,7 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.Weierstrass.AArch64.NafPrep
 
-/-! Sparse public NAF recoding: width five and seven into bytes, width nine into sixteen-bit
+/-! Sparse public NAF recoding: width five and seven into bytes, width eight into sixteen-bit
 words stored a byte at a time. -/
 
 @[expose] public section
@@ -45,20 +45,20 @@ def prep (K : WinCfg) (src w : Nat) : Prog isa :=
 /-- The sixteen-bit digit in `x2`, little-endian, a byte at a time. -/
 def store16 : List Instr := [.strb .x2 .x20 0,.lsr .x .x3 .x2 8,.strb .x3 .x20 1]
 
-def odd9 : List Instr :=
-  choose ++ store16 ++ Naf.subtractShift.take 7 ++ shift 9 ++ ([.addImm .x .x20 .x20 18] : List Instr)
+def odd8 : List Instr :=
+  choose ++ store16 ++ Naf.subtractShift.take 7 ++ shift 8 ++ ([.addImm .x .x20 .x20 16] : List Instr)
 
-def even9 : List Instr := shift 1 ++ ([.addImm .x .x20 .x20 2] : List Instr)
+def even8 : List Instr := shift 1 ++ ([.addImm .x .x20 .x20 2] : List Instr)
 
-def step9 : Prog isa :=
+def step8 : Prog isa :=
   .seq (.block [.logic .and .x .x1 .x5 .x13]) <|
-  .seq (.ite (.nonzero .x .x1) (.block odd9) (.block even9)) (.block remain)
+  .seq (.ite (.nonzero .x .x1) (.block odd8) (.block even8)) (.block remain)
 
 /-- The 257 sixteen-bit digits' bytes, zeroed. -/
-def clear9 (K : WinCfg) : List Instr :=
+def clear8 (K : WinCfg) : List Instr :=
   (List.range 65).map fun i => st .x12 (K.bits+8*i)
 
-/-- The width-nine digits of the scalar at `src`, as sixteen-bit words at `K.bits`. -/
-def prep9 (K : WinCfg) (src : Nat) : Prog isa :=
-  .seq (.block (init K src 9 ++ clear9 K)) (.loop step9 (.nonzero .x .x19))
+/-- The width-eight digits of the scalar at `src`, as sixteen-bit words at `K.bits`. -/
+def prep8 (K : WinCfg) (src : Nat) : Prog isa :=
+  .seq (.block (init K src 8 ++ clear8 K)) (.loop step8 (.nonzero .x .x19))
 end VG.Impl.Weierstrass.AArch64.FastNaf

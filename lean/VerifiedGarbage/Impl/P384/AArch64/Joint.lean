@@ -6,7 +6,7 @@ public import VerifiedGarbage.Impl.P384.AArch64.Window
 # P-384 on AArch64, not in Montgomery's form: the joint multiplication
 
 `[u]G + [v]Q`, for public scalars, from their signed digits, which are below the area: those of `v` are bytes, of width five,
-and those of `u` are words of 16 bits, of width nine. The table of `Q`'s odd multiples is the window method's.
+and those of `u` are words of 16 bits, of width eight. The table of `Q`'s odd multiples is the window method's.
 
 The additions are those of distinct points. If a sum's `Z` is zero, the two points were equal or opposite, which is all public,
 and then the sum is a doubling or infinity.
