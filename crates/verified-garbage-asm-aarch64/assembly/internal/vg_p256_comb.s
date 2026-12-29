@@ -8,22 +8,26 @@ vg_p256_comb:
 	stp x29, x30, [sp, #-16]!
 	add x29, sp, #0
 	mov v29.d[1], x30
-	movz x1, #27991, lsl #0
-	movk x1, #33230, lsl #16
-	movk x1, #6814, lsl #32
-	movk x1, #34339, lsl #48
+	movz x1, #10220, lsl #0
+	movk x1, #28606, lsl #16
+	movk x1, #4205, lsl #32
+	movk x1, #18628, lsl #48
 	str x1, [x0, #800]
-	movz x1, #12477, lsl #0
-	movk x1, #11380, lsl #16
-	movk x1, #33449, lsl #32
-	movk x1, #8588, lsl #48
+	movz x1, #18774, lsl #0
+	movk x1, #28650, lsl #16
+	movk x1, #26637, lsl #32
+	movk x1, #53775, lsl #48
 	str x1, [x0, #808]
-	movz x1, #32768, lsl #48
+	movn x1, #1, lsl #0
+	movk x1, #32767, lsl #48
 	str x1, [x0, #816]
-	movz x1, #65535, lsl #0
-	movk x1, #32767, lsl #16
+	movz x1, #4, lsl #0
+	movk x1, #32768, lsl #16
+	movk x1, #65531, lsl #32
+	movk x1, #32767, lsl #48
 	str x1, [x0, #824]
-	str xzr, [x0, #832]
+	movz x1, #132, lsl #0
+	str x1, [x0, #832]
 	ldr x8, [x0, #1056]
 	ldr x9, [x0, #1064]
 	ldr x10, [x0, #1072]
@@ -76,24 +80,37 @@ vg_p256_comb:
 	and x2, x2, x5
 	strb w2, [x17, #1511]
 	cbnz x19, 20b
-	movz x19, #0, lsl #0
-	movz x16, #4, lsl #0
+	movz x21, #3, lsl #0
+	movz x19, #10, lsl #0
+	movz x16, #24, lsl #0
 	mul x16, x19, x16
 	add x16, x0, x16
+	add x16, x16, x21
 	movz x2, #0, lsl #0
 	add x2, x2, x2
-	ldrb w4, [x16, #1757]
+	ldrb w4, [x16, #1520]
 	add x2, x2, x4
-	ldrb w3, [x16, #1759]
+	add x2, x2, x2
+	ldrb w4, [x16, #1516]
+	add x2, x2, x4
+	add x2, x2, x2
+	ldrb w4, [x16, #1512]
+	add x2, x2, x4
+	add x2, x2, x2
+	ldrb w4, [x16, #1508]
+	add x2, x2, x4
+	add x2, x2, x2
+	ldrb w4, [x16, #1504]
+	add x2, x2, x4
+	ldrb w3, [x16, #1524]
 	sub x3, x3, #1
-	lsr x3, x3, #63
+	lsr x3, x3, #59
 	eor x2, x2, x3
 	add x2, x2, #1
-	movz x19, #336, lsl #0
 	movz x7, #0, lsl #0
 	adrp x16, {VG_P256_COMB}
 	add x16, x16, {VG_P256_COMB}
-	movz x17, #128, lsl #0
+	movz x17, #2048, lsl #0
 	mul x17, x19, x17
 	add x16, x16, x17
 	movz x5, #1, lsl #0
@@ -117,7 +134,7 @@ vg_p256_comb:
 	movz x6, #65534, lsl #0
 	movk x6, #65535, lsl #16
 	mov v3.d[1], x6
-	movz x17, #1, lsl #0
+	movz x17, #16, lsl #0
 21:
 	add v17.2d, v17.2d, v28.2d
 	cmeq v16.2d, v17.2d, v19.2d
@@ -164,7 +181,6 @@ vg_p256_comb:
 	movk x6, #65535, lsl #16
 	csel x6, x6, x7, hs
 	str x6, [x0, #792]
-	movz x19, #0, lsl #0
 	movz x7, #0, lsl #0
 	ldr x8, [x0, #160]
 	ldr x9, [x0, #168]
@@ -195,10 +211,11 @@ vg_p256_comb:
 	str x9, [x0, #456]
 	str x10, [x0, #464]
 	str x11, [x0, #472]
-	movz x16, #4, lsl #0
+	movz x16, #24, lsl #0
 	mul x16, x19, x16
 	add x16, x0, x16
-	ldrb w3, [x16, #1759]
+	add x16, x16, x21
+	ldrb w3, [x16, #1524]
 	sub x3, x3, #1
 	ldr x1, [x0, #736]
 	ldr x2, [x0, #448]
@@ -256,27 +273,28 @@ vg_p256_comb:
 	str x1, [x0, #624]
 	ldr x1, [x0, #792]
 	str x1, [x0, #632]
-	movz x19, #20, lsl #0
-	movz x16, #12, lsl #0
+	sub x19, x19, #1
+	movz x16, #24, lsl #0
 	mul x16, x19, x16
 	add x16, x0, x16
+	add x16, x16, x21
 	movz x2, #0, lsl #0
 	add x2, x2, x2
-	ldrb w4, [x16, #1513]
+	ldrb w4, [x16, #1520]
 	add x2, x2, x4
 	add x2, x2, x2
-	ldrb w4, [x16, #1511]
+	ldrb w4, [x16, #1516]
 	add x2, x2, x4
 	add x2, x2, x2
-	ldrb w4, [x16, #1509]
+	ldrb w4, [x16, #1512]
 	add x2, x2, x4
 	add x2, x2, x2
-	ldrb w4, [x16, #1507]
+	ldrb w4, [x16, #1508]
 	add x2, x2, x4
 	add x2, x2, x2
-	ldrb w4, [x16, #1505]
+	ldrb w4, [x16, #1504]
 	add x2, x2, x4
-	ldrb w3, [x16, #1515]
+	ldrb w3, [x16, #1524]
 	sub x3, x3, #1
 	lsr x3, x3, #59
 	eor x2, x2, x3
@@ -385,10 +403,11 @@ vg_p256_comb:
 	str x9, [x0, #456]
 	str x10, [x0, #464]
 	str x11, [x0, #472]
-	movz x16, #12, lsl #0
+	movz x16, #24, lsl #0
 	mul x16, x19, x16
 	add x16, x0, x16
-	ldrb w3, [x16, #1515]
+	add x16, x16, x21
+	ldrb w3, [x16, #1524]
 	sub x3, x3, #1
 	ldr x1, [x0, #736]
 	ldr x2, [x0, #448]
@@ -415,31 +434,34 @@ vg_p256_comb:
 	eor x1, x1, x2
 	str x1, [x0, #760]
 23:
+24:
 	sub x19, x19, #1
-	movz x16, #12, lsl #0
+	movz x16, #24, lsl #0
 	mul x16, x19, x16
 	add x16, x0, x16
+	add x16, x16, x21
 	movz x2, #0, lsl #0
 	add x2, x2, x2
-	ldrb w4, [x16, #1513]
+	ldrb w4, [x16, #1520]
 	add x2, x2, x4
 	add x2, x2, x2
-	ldrb w4, [x16, #1511]
+	ldrb w4, [x16, #1516]
 	add x2, x2, x4
 	add x2, x2, x2
-	ldrb w4, [x16, #1509]
+	ldrb w4, [x16, #1512]
 	add x2, x2, x4
 	add x2, x2, x2
-	ldrb w4, [x16, #1507]
+	ldrb w4, [x16, #1508]
 	add x2, x2, x4
 	add x2, x2, x2
-	ldrb w4, [x16, #1505]
+	ldrb w4, [x16, #1504]
 	add x2, x2, x4
-	ldrb w3, [x16, #1515]
+	ldrb w3, [x16, #1524]
 	sub x3, x3, #1
 	lsr x3, x3, #59
 	eor x2, x2, x3
 	add x2, x2, #1
+	add x3, x21, #0
 	adrp x21, {VG_P256_COMB}
 	add x21, x21, {VG_P256_COMB}
 	movz x17, #2048, lsl #0
@@ -449,6 +471,7 @@ vg_p256_comb:
 	dup v19.2d, x2
 	dup v28.2d, x5
 	add v18.2d, v28.2d, v28.2d
+	add x19, x19, x3, lsl #12
 	mov v29.d[0], x30
 	bl {vg_p256_comb_madd}
 	umov x30, v29.d[0]
@@ -456,6 +479,8 @@ vg_p256_comb:
 	str q1, [x0, #720]
 	str q2, [x0, #736]
 	str q3, [x0, #752]
+	lsr x21, x19, #12
+	ubfx x19, x19, #0, #12
 	movz x7, #0, lsl #0
 	ldr x8, [x0, #160]
 	ldr x9, [x0, #168]
@@ -486,10 +511,11 @@ vg_p256_comb:
 	str x9, [x0, #456]
 	str x10, [x0, #464]
 	str x11, [x0, #472]
-	movz x16, #12, lsl #0
+	movz x16, #24, lsl #0
 	mul x16, x19, x16
 	add x16, x0, x16
-	ldrb w3, [x16, #1515]
+	add x16, x16, x21
+	ldrb w3, [x16, #1524]
 	sub x3, x3, #1
 	ldr x1, [x0, #736]
 	ldr x2, [x0, #448]
@@ -515,10 +541,115 @@ vg_p256_comb:
 	and x2, x2, x3
 	eor x1, x1, x2
 	str x1, [x0, #760]
-	cbnz x19, 23b
+	cbnz x19, 24b
+	sub x21, x21, #1
+	movz x19, #10, lsl #0
+	movz x16, #24, lsl #0
+	mul x16, x19, x16
+	add x16, x0, x16
+	add x16, x16, x21
+	movz x2, #0, lsl #0
+	add x2, x2, x2
+	ldrb w4, [x16, #1520]
+	add x2, x2, x4
+	add x2, x2, x2
+	ldrb w4, [x16, #1516]
+	add x2, x2, x4
+	add x2, x2, x2
+	ldrb w4, [x16, #1512]
+	add x2, x2, x4
+	add x2, x2, x2
+	ldrb w4, [x16, #1508]
+	add x2, x2, x4
+	add x2, x2, x2
+	ldrb w4, [x16, #1504]
+	add x2, x2, x4
+	ldrb w3, [x16, #1524]
+	sub x3, x3, #1
+	lsr x3, x3, #59
+	eor x2, x2, x3
+	add x2, x2, #1
+	add x3, x21, #0
+	adrp x21, {VG_P256_COMB}
+	add x21, x21, {VG_P256_COMB}
+	movz x17, #2048, lsl #0
+	mul x17, x19, x17
+	add x21, x21, x17
+	movz x5, #1, lsl #0
+	dup v19.2d, x2
+	dup v28.2d, x5
+	add v18.2d, v28.2d, v28.2d
+	add x19, x19, x3, lsl #12
 	mov v29.d[0], x30
 	bl {vg_p256_comb_madd}
 	umov x30, v29.d[0]
+	str q0, [x0, #704]
+	str q1, [x0, #720]
+	str q2, [x0, #736]
+	str q3, [x0, #752]
+	lsr x21, x19, #12
+	ubfx x19, x19, #0, #12
+	movz x7, #0, lsl #0
+	ldr x8, [x0, #160]
+	ldr x9, [x0, #168]
+	ldr x10, [x0, #176]
+	ldr x11, [x0, #184]
+	ldr x2, [x0, #736]
+	subs x8, x8, x2
+	ldr x2, [x0, #744]
+	sbcs x9, x9, x2
+	ldr x2, [x0, #752]
+	sbcs x10, x10, x2
+	ldr x2, [x0, #760]
+	sbcs x11, x11, x2
+	sbc x17, x7, x7
+	ldr x2, [x0, #64]
+	and x2, x2, x17
+	adds x8, x8, x2
+	ldr x2, [x0, #72]
+	and x2, x2, x17
+	adcs x9, x9, x2
+	ldr x2, [x0, #80]
+	and x2, x2, x17
+	adcs x10, x10, x2
+	ldr x2, [x0, #88]
+	and x2, x2, x17
+	adcs x11, x11, x2
+	str x8, [x0, #448]
+	str x9, [x0, #456]
+	str x10, [x0, #464]
+	str x11, [x0, #472]
+	movz x16, #24, lsl #0
+	mul x16, x19, x16
+	add x16, x0, x16
+	add x16, x16, x21
+	ldrb w3, [x16, #1524]
+	sub x3, x3, #1
+	ldr x1, [x0, #736]
+	ldr x2, [x0, #448]
+	eor x2, x2, x1
+	and x2, x2, x3
+	eor x1, x1, x2
+	str x1, [x0, #736]
+	ldr x1, [x0, #744]
+	ldr x2, [x0, #456]
+	eor x2, x2, x1
+	and x2, x2, x3
+	eor x1, x1, x2
+	str x1, [x0, #744]
+	ldr x1, [x0, #752]
+	ldr x2, [x0, #464]
+	eor x2, x2, x1
+	and x2, x2, x3
+	eor x1, x1, x2
+	str x1, [x0, #752]
+	ldr x1, [x0, #760]
+	ldr x2, [x0, #472]
+	eor x2, x2, x1
+	and x2, x2, x3
+	eor x1, x1, x2
+	str x1, [x0, #760]
+	add x19, x19, x21, lsl #12
 	movz x7, #0, lsl #0
 	ldr x8, [x0, #544]
 	ldr x9, [x0, #552]
@@ -2013,280 +2144,37 @@ vg_p256_comb:
 	str x9, [x0, #552]
 	str x10, [x0, #560]
 	str x11, [x0, #568]
-	movz x19, #0, lsl #0
-	movz x16, #4, lsl #0
-	mul x16, x19, x16
-	add x16, x0, x16
-	movz x2, #0, lsl #0
-	add x2, x2, x2
-	ldrb w4, [x16, #1756]
-	add x2, x2, x4
-	ldrb w3, [x16, #1758]
-	sub x3, x3, #1
-	lsr x3, x3, #63
-	eor x2, x2, x3
-	add x2, x2, #1
-	movz x19, #336, lsl #0
-	movz x7, #0, lsl #0
-	adrp x16, {VG_P256_COMB}
-	add x16, x16, {VG_P256_COMB}
-	movz x17, #128, lsl #0
-	mul x17, x19, x17
-	add x16, x16, x17
-	movz x5, #1, lsl #0
-	movz x1, #0, lsl #0
-	dup v19.2d, x2
-	dup v28.2d, x5
-	add v18.2d, v28.2d, v28.2d
-	movi v17.2d, #0
-	movi v0.2d, #0
-	movi v1.2d, #0
-	movz x6, #1, lsl #0
-	mov v2.d[0], x6
-	movz x6, #65535, lsl #32
-	movk x6, #65535, lsl #48
-	mov v2.d[1], x6
-	movz x6, #65535, lsl #0
-	movk x6, #65535, lsl #16
-	movk x6, #65535, lsl #32
-	movk x6, #65535, lsl #48
-	mov v3.d[0], x6
-	movz x6, #65534, lsl #0
-	movk x6, #65535, lsl #16
-	mov v3.d[1], x6
-	movz x17, #1, lsl #0
-24:
-	add v17.2d, v17.2d, v28.2d
-	cmeq v16.2d, v17.2d, v19.2d
-	ldr q20, [x16, #0]
-	ldr q21, [x16, #16]
-	ldr q22, [x16, #32]
-	ldr q23, [x16, #48]
-	bit v0.16b, v20.16b, v16.16b
-	bit v1.16b, v21.16b, v16.16b
-	bit v2.16b, v22.16b, v16.16b
-	bit v3.16b, v23.16b, v16.16b
-	add v17.2d, v17.2d, v28.2d
-	cmeq v16.2d, v17.2d, v19.2d
-	ldr q20, [x16, #64]
-	ldr q21, [x16, #80]
-	ldr q22, [x16, #96]
-	ldr q23, [x16, #112]
-	bit v0.16b, v20.16b, v16.16b
-	bit v1.16b, v21.16b, v16.16b
-	bit v2.16b, v22.16b, v16.16b
-	bit v3.16b, v23.16b, v16.16b
-	add x16, x16, #128
-	sub x17, x17, #1
-	cbnz x17, 24b
-	str q0, [x0, #704]
-	str q1, [x0, #720]
-	str q2, [x0, #736]
-	str q3, [x0, #752]
-	subs x4, x2, x5
-	movz x6, #1, lsl #0
-	csel x6, x6, x7, hs
-	str x6, [x0, #768]
-	movz x6, #65535, lsl #32
-	movk x6, #65535, lsl #48
-	csel x6, x6, x7, hs
-	str x6, [x0, #776]
-	movz x6, #65535, lsl #0
-	movk x6, #65535, lsl #16
-	movk x6, #65535, lsl #32
-	movk x6, #65535, lsl #48
-	csel x6, x6, x7, hs
-	str x6, [x0, #784]
-	movz x6, #65534, lsl #0
-	movk x6, #65535, lsl #16
-	csel x6, x6, x7, hs
-	str x6, [x0, #792]
-	movz x19, #0, lsl #0
-	movz x7, #0, lsl #0
-	ldr x8, [x0, #160]
-	ldr x9, [x0, #168]
-	ldr x10, [x0, #176]
-	ldr x11, [x0, #184]
-	ldr x2, [x0, #736]
-	subs x8, x8, x2
-	ldr x2, [x0, #744]
-	sbcs x9, x9, x2
-	ldr x2, [x0, #752]
-	sbcs x10, x10, x2
-	ldr x2, [x0, #760]
-	sbcs x11, x11, x2
-	sbc x17, x7, x7
-	ldr x2, [x0, #64]
-	and x2, x2, x17
-	adds x8, x8, x2
-	ldr x2, [x0, #72]
-	and x2, x2, x17
-	adcs x9, x9, x2
-	ldr x2, [x0, #80]
-	and x2, x2, x17
-	adcs x10, x10, x2
-	ldr x2, [x0, #88]
-	and x2, x2, x17
-	adcs x11, x11, x2
-	str x8, [x0, #448]
-	str x9, [x0, #456]
-	str x10, [x0, #464]
-	str x11, [x0, #472]
-	movz x16, #4, lsl #0
-	mul x16, x19, x16
-	add x16, x0, x16
-	ldrb w3, [x16, #1758]
-	sub x3, x3, #1
-	ldr x1, [x0, #736]
-	ldr x2, [x0, #448]
-	eor x2, x2, x1
-	and x2, x2, x3
-	eor x1, x1, x2
-	str x1, [x0, #736]
-	ldr x1, [x0, #744]
-	ldr x2, [x0, #456]
-	eor x2, x2, x1
-	and x2, x2, x3
-	eor x1, x1, x2
-	str x1, [x0, #744]
-	ldr x1, [x0, #752]
-	ldr x2, [x0, #464]
-	eor x2, x2, x1
-	and x2, x2, x3
-	eor x1, x1, x2
-	str x1, [x0, #752]
-	ldr x1, [x0, #760]
-	ldr x2, [x0, #472]
-	eor x2, x2, x1
-	and x2, x2, x3
-	eor x1, x1, x2
-	str x1, [x0, #760]
-	movz x19, #20, lsl #0
-	movz x16, #12, lsl #0
-	mul x16, x19, x16
-	add x16, x0, x16
-	movz x2, #0, lsl #0
-	add x2, x2, x2
-	ldrb w4, [x16, #1512]
-	add x2, x2, x4
-	add x2, x2, x2
-	ldrb w4, [x16, #1510]
-	add x2, x2, x4
-	add x2, x2, x2
-	ldrb w4, [x16, #1508]
-	add x2, x2, x4
-	add x2, x2, x2
-	ldrb w4, [x16, #1506]
-	add x2, x2, x4
-	add x2, x2, x2
-	ldrb w4, [x16, #1504]
-	add x2, x2, x4
-	ldrb w3, [x16, #1514]
-	sub x3, x3, #1
-	lsr x3, x3, #59
-	eor x2, x2, x3
-	add x2, x2, #1
-	adrp x21, {VG_P256_COMB}
-	add x21, x21, {VG_P256_COMB}
-	movz x17, #2048, lsl #0
-	mul x17, x19, x17
-	add x21, x21, x17
-	movz x5, #1, lsl #0
-	dup v19.2d, x2
-	dup v28.2d, x5
-	add v18.2d, v28.2d, v28.2d
-	mov v29.d[0], x30
-	bl {vg_p256_comb_madd}
-	umov x30, v29.d[0]
-	str q0, [x0, #704]
-	str q1, [x0, #720]
-	str q2, [x0, #736]
-	str q3, [x0, #752]
-	movz x7, #0, lsl #0
-	ldr x8, [x0, #160]
-	ldr x9, [x0, #168]
-	ldr x10, [x0, #176]
-	ldr x11, [x0, #184]
-	ldr x2, [x0, #736]
-	subs x8, x8, x2
-	ldr x2, [x0, #744]
-	sbcs x9, x9, x2
-	ldr x2, [x0, #752]
-	sbcs x10, x10, x2
-	ldr x2, [x0, #760]
-	sbcs x11, x11, x2
-	sbc x17, x7, x7
-	ldr x2, [x0, #64]
-	and x2, x2, x17
-	adds x8, x8, x2
-	ldr x2, [x0, #72]
-	and x2, x2, x17
-	adcs x9, x9, x2
-	ldr x2, [x0, #80]
-	and x2, x2, x17
-	adcs x10, x10, x2
-	ldr x2, [x0, #88]
-	and x2, x2, x17
-	adcs x11, x11, x2
-	str x8, [x0, #448]
-	str x9, [x0, #456]
-	str x10, [x0, #464]
-	str x11, [x0, #472]
-	movz x16, #12, lsl #0
-	mul x16, x19, x16
-	add x16, x0, x16
-	ldrb w3, [x16, #1514]
-	sub x3, x3, #1
-	ldr x1, [x0, #736]
-	ldr x2, [x0, #448]
-	eor x2, x2, x1
-	and x2, x2, x3
-	eor x1, x1, x2
-	str x1, [x0, #736]
-	ldr x1, [x0, #744]
-	ldr x2, [x0, #456]
-	eor x2, x2, x1
-	and x2, x2, x3
-	eor x1, x1, x2
-	str x1, [x0, #744]
-	ldr x1, [x0, #752]
-	ldr x2, [x0, #464]
-	eor x2, x2, x1
-	and x2, x2, x3
-	eor x1, x1, x2
-	str x1, [x0, #752]
-	ldr x1, [x0, #760]
-	ldr x2, [x0, #472]
-	eor x2, x2, x1
-	and x2, x2, x3
-	eor x1, x1, x2
-	str x1, [x0, #760]
+	lsr x21, x19, #12
+	ubfx x19, x19, #0, #12
+	cbnz x21, 23b
 25:
 	sub x19, x19, #1
-	movz x16, #12, lsl #0
+	movz x16, #24, lsl #0
 	mul x16, x19, x16
 	add x16, x0, x16
+	add x16, x16, x21
 	movz x2, #0, lsl #0
 	add x2, x2, x2
-	ldrb w4, [x16, #1512]
+	ldrb w4, [x16, #1520]
 	add x2, x2, x4
 	add x2, x2, x2
-	ldrb w4, [x16, #1510]
+	ldrb w4, [x16, #1516]
+	add x2, x2, x4
+	add x2, x2, x2
+	ldrb w4, [x16, #1512]
 	add x2, x2, x4
 	add x2, x2, x2
 	ldrb w4, [x16, #1508]
 	add x2, x2, x4
 	add x2, x2, x2
-	ldrb w4, [x16, #1506]
-	add x2, x2, x4
-	add x2, x2, x2
 	ldrb w4, [x16, #1504]
 	add x2, x2, x4
-	ldrb w3, [x16, #1514]
+	ldrb w3, [x16, #1524]
 	sub x3, x3, #1
 	lsr x3, x3, #59
 	eor x2, x2, x3
 	add x2, x2, #1
+	add x3, x21, #0
 	adrp x21, {VG_P256_COMB}
 	add x21, x21, {VG_P256_COMB}
 	movz x17, #2048, lsl #0
@@ -2296,6 +2184,7 @@ vg_p256_comb:
 	dup v19.2d, x2
 	dup v28.2d, x5
 	add v18.2d, v28.2d, v28.2d
+	add x19, x19, x3, lsl #12
 	mov v29.d[0], x30
 	bl {vg_p256_comb_madd}
 	umov x30, v29.d[0]
@@ -2303,6 +2192,8 @@ vg_p256_comb:
 	str q1, [x0, #720]
 	str q2, [x0, #736]
 	str q3, [x0, #752]
+	lsr x21, x19, #12
+	ubfx x19, x19, #0, #12
 	movz x7, #0, lsl #0
 	ldr x8, [x0, #160]
 	ldr x9, [x0, #168]
@@ -2333,10 +2224,11 @@ vg_p256_comb:
 	str x9, [x0, #456]
 	str x10, [x0, #464]
 	str x11, [x0, #472]
-	movz x16, #12, lsl #0
+	movz x16, #24, lsl #0
 	mul x16, x19, x16
 	add x16, x0, x16
-	ldrb w3, [x16, #1514]
+	add x16, x16, x21
+	ldrb w3, [x16, #1524]
 	sub x3, x3, #1
 	ldr x1, [x0, #736]
 	ldr x2, [x0, #448]
@@ -2363,9 +2255,111 @@ vg_p256_comb:
 	eor x1, x1, x2
 	str x1, [x0, #760]
 	cbnz x19, 25b
+	movz x16, #24, lsl #0
+	mul x16, x19, x16
+	add x16, x0, x16
+	add x16, x16, x21
+	movz x2, #0, lsl #0
+	add x2, x2, x2
+	ldrb w4, [x16, #1520]
+	add x2, x2, x4
+	add x2, x2, x2
+	ldrb w4, [x16, #1516]
+	add x2, x2, x4
+	add x2, x2, x2
+	ldrb w4, [x16, #1512]
+	add x2, x2, x4
+	add x2, x2, x2
+	ldrb w4, [x16, #1508]
+	add x2, x2, x4
+	add x2, x2, x2
+	ldrb w4, [x16, #1504]
+	add x2, x2, x4
+	ldrb w3, [x16, #1524]
+	sub x3, x3, #1
+	lsr x3, x3, #59
+	eor x2, x2, x3
+	add x2, x2, #1
+	add x3, x21, #0
+	adrp x21, {VG_P256_COMB}
+	add x21, x21, {VG_P256_COMB}
+	movz x17, #2048, lsl #0
+	mul x17, x19, x17
+	add x21, x21, x17
+	movz x5, #1, lsl #0
+	dup v19.2d, x2
+	dup v28.2d, x5
+	add v18.2d, v28.2d, v28.2d
+	add x19, x19, x3, lsl #12
 	mov v29.d[0], x30
 	bl {vg_p256_comb_madd}
 	umov x30, v29.d[0]
+	str q0, [x0, #704]
+	str q1, [x0, #720]
+	str q2, [x0, #736]
+	str q3, [x0, #752]
+	lsr x21, x19, #12
+	ubfx x19, x19, #0, #12
+	movz x7, #0, lsl #0
+	ldr x8, [x0, #160]
+	ldr x9, [x0, #168]
+	ldr x10, [x0, #176]
+	ldr x11, [x0, #184]
+	ldr x2, [x0, #736]
+	subs x8, x8, x2
+	ldr x2, [x0, #744]
+	sbcs x9, x9, x2
+	ldr x2, [x0, #752]
+	sbcs x10, x10, x2
+	ldr x2, [x0, #760]
+	sbcs x11, x11, x2
+	sbc x17, x7, x7
+	ldr x2, [x0, #64]
+	and x2, x2, x17
+	adds x8, x8, x2
+	ldr x2, [x0, #72]
+	and x2, x2, x17
+	adcs x9, x9, x2
+	ldr x2, [x0, #80]
+	and x2, x2, x17
+	adcs x10, x10, x2
+	ldr x2, [x0, #88]
+	and x2, x2, x17
+	adcs x11, x11, x2
+	str x8, [x0, #448]
+	str x9, [x0, #456]
+	str x10, [x0, #464]
+	str x11, [x0, #472]
+	movz x16, #24, lsl #0
+	mul x16, x19, x16
+	add x16, x0, x16
+	add x16, x16, x21
+	ldrb w3, [x16, #1524]
+	sub x3, x3, #1
+	ldr x1, [x0, #736]
+	ldr x2, [x0, #448]
+	eor x2, x2, x1
+	and x2, x2, x3
+	eor x1, x1, x2
+	str x1, [x0, #736]
+	ldr x1, [x0, #744]
+	ldr x2, [x0, #456]
+	eor x2, x2, x1
+	and x2, x2, x3
+	eor x1, x1, x2
+	str x1, [x0, #744]
+	ldr x1, [x0, #752]
+	ldr x2, [x0, #464]
+	eor x2, x2, x1
+	and x2, x2, x3
+	eor x1, x1, x2
+	str x1, [x0, #752]
+	ldr x1, [x0, #760]
+	ldr x2, [x0, #472]
+	eor x2, x2, x1
+	and x2, x2, x3
+	eor x1, x1, x2
+	str x1, [x0, #760]
 	movz x7, #0, lsl #0
 	ldr x4, [x0, #608]
 	ldr x5, [x0, #616]

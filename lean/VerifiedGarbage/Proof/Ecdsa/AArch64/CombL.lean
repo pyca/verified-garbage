@@ -172,8 +172,35 @@ private theorem combLW_cover {w nc st : Nat} (hN : w * (st * nc) ≤ 64 * c.n + 
 
 /-! ## The comb computes `[k]G` -/
 
-theorem combL_ok (hc : BaseCfgOk c) (hC : Law c.C) {w nc st r q : Nat} {P : Point c.C}
-    (h : CombLOk c w nc st r q P) : CombCorrect c (CombL.comb c w nc st r) := by
+/-- What the comb's facts give the comb of `TCombLoop.lean`. -/
+theorem CombLOk.hcomb (hc : BaseCfgOk c) (hC : Law c.C) {w nc st r q : Nat} {P : Point c.C}
+    (h : CombLOk c w nc st r q P) : HCombL (CombL.cfgL c w nc st) c.C (size c) nc st P c.tbl := by
+  have hN := h.N
+  have hNN : w * (st * nc) = nc * w * st := by rw [← Nat.mul_assoc, Nat.mul_comm (w * st), Nat.mul_assoc]
+  have hJ1 : 1 ≤ st * nc := Nat.mul_pos h.st1 h.nc1
+  exact ⟨⟨layL hc h.w49 hJ1 (by omega_using [hNN, hN]), combAL hc w nc st, hC, hc.p_lt, rfl, h.ws, h.n8, combCfg_exy c⟩,
+    ⟨h.hamb, unitMod_pow_two hc.p_odd _, mont_lt hc 1, (toM_cmont hc 1).trans rfl⟩,
+    zDvd_of_ord hC h.hamb.onP h.hamb.ord (Window5.ne_inf_of_dbl h.hamb.dbl) h.npr, rfl, h.nc1, h.st1, h.sum, h.quiet⟩
+
+/-- `k + c₀` and its bits, then `loop`, which from what they leave computes the comb's sum over the bits
+where its additions are exact. -/
+theorem combWith_ok (hc : BaseCfgOk c) (hC : Law c.C) {w nc st r q : Nat} {P : Point c.C}
+    (h : CombLOk c w nc st r q P) {loop : Prog isa}
+    (hloop : ∀ {base : Addr} {T : Addr} {s : State} {B : Nat} {g : Prop}, Scr s base (size c) →
+      ModOkA (CombL.cfgL c w nc st).M (size c) c.C.p s.mem base →
+      HFixedL (CombL.cfgL c w nc st) c.C base (size c) s B T
+        (tcombWords (CombL.cfgL c w nc st).M.n (2 ^ (64 * (CombL.cfgL c w nc st).M.n)) c.C.p c.tbl) →
+      (g → SafeDown c.C B (CombL.cfgL c w nc st).w nc st) →
+      WP isa loop s fun s' => KeepRegs (tcombClob (CombL.cfgL c w nc st).M.n) s s' ∧
+        Unch base (tcombW (CombL.cfgL c w nc st)) s.mem s'.mem ∧
+        ModOkA (CombL.cfgL c w nc st).M (size c) c.C.p s'.mem base ∧
+        (∀ x ∈ [(CombL.cfgL c w nc st).A.x, (CombL.cfgL c w nc st).A.y, (CombL.cfgL c w nc st).A.z],
+          wordsVal s'.mem base x (CombL.cfgL c w nc st).M.n < c.C.p) ∧
+        (g → Rep c.C (tmv c.C (CombL.cfgL c w nc st).M.n base s' (CombL.cfgL c w nc st).A.x)
+          (tmv c.C (CombL.cfgL c w nc st).M.n base s' (CombL.cfgL c w nc st).A.y)
+          (tmv c.C (CombL.cfgL c w nc st).M.n base s' (CombL.cfgL c w nc st).A.z)
+          (zmul (hHi B (CombL.cfgL c w nc st).w st nc 0) P))) :
+    CombCorrect c (CombL.combWith c w nc st r loop) := by
   intro base k T s hs hm hf' hk
   have hf : HFixed c base s T := hf'.hfixed
   obtain ⟨hkK, -⟩ := hk
@@ -198,7 +225,7 @@ theorem combL_ok (hc : BaseCfgOk c) (hC : Law c.C) {w nc st r q : Nat} {P : Poin
     rw [← Nat.pow_succ]; exact Nat.pow_le_pow_right (by decide) (by omega_arith)
   obtain hn1 : 0 < c.C.n := by have := hc.n_odd; omega_using [this]
   have hfit := h.fit
-  unfold CombL.comb
+  unfold CombL.combWith
   -- `k + c₀` in `T0`'s and `T1`'s slots.
   refine WP.seq (WP.mono_syms (addConst_ok hs (n := c.n) (src := c.sl K) (dst := c.sl T0)
     (c := CombL.c0 c w nc st r) h0 h7 (by omega_arith) (by omega_arith) (sl_mod8 c _) (sl_mod8 c _)
@@ -244,7 +271,6 @@ theorem combL_ok (hc : BaseCfgOk c) (hC : Law c.C) {w nc st r q : Nat} {P : Poin
   have hout := hf.out
   rw [hcw] at hTM hout
   -- What the comb reads.
-  obtain hone : toM c.C.p (2 ^ (64 * c.n)) (c.mont 1) = 1 := by rw [toM_cmont hc]; rfl
   obtain hF : HFixedL (CombL.cfgL c w nc st) c.C base (size c) s₂ (k + CombL.c0 c w nc st r) T
       (tcombWords (CombL.cfgL c w nc st).M.n (2 ^ (64 * (CombL.cfgL c w nc st).M.n)) c.C.p c.tbl) := by
     refine ⟨?_, fun x hx => ?_, ?_, fun q hq => ?_, by rw [sy₂, sy₁]; exact hf.tsym,
@@ -264,12 +290,7 @@ theorem combL_ok (hc : BaseCfgOk c) (hC : Law c.C) {w nc st r q : Nat} {P : Poin
       change s₂.mem (off base (bitsAt c.n 0 + q)) = _
       exact b₂ q (by omega_arith)
   -- The comb.
-  obtain hJ1 : 1 ≤ st * nc := Nat.mul_pos h.st1 h.nc1
-  obtain hZ : HCombL (CombL.cfgL c w nc st) c.C (size c) nc st P c.tbl :=
-    ⟨⟨layL hc h.w49 hJ1 (by omega_using [hNN, hN]), combAL hc w nc st, hC, hc.p_lt, rfl, h.ws, h.n8, combCfg_exy c⟩,
-      ⟨h.hamb, unitMod_pow_two hc.p_odd _, mont_lt hc 1, hone⟩,
-      zDvd_of_ord hC h.hamb.onP h.hamb.ord (Window5.ne_inf_of_dbl h.hamb.dbl) h.npr, rfl, h.nc1, h.st1, h.sum, h.quiet⟩
-  refine WP.mono (VG.Proof.Weierstrass.AArch64.combL_ok (g := 1 ≤ k ∧ k < c.C.n) hZ hs₂ hM₂ hF
+  refine WP.mono (hloop (g := 1 ≤ k ∧ k < c.C.n) hs₂ hM₂ hF
       (fun ⟨h1, h2⟩ => safeDown_of_topDownOk hn1 hc.n_odd h.nc1 (by omega_using [hws]) h.st1 h.safe hfit h.nle h1 h2))
     fun s' ⟨K', U', M', L', R'⟩ => ⟨K₂.trans K',
       combLW_cover (by omega_using [hNN, hN]) (U₂.trans U'), M', L', fun h0 hlt => ?_⟩
@@ -280,5 +301,10 @@ theorem combL_ok (hc : BaseCfgOk c) (hC : Law c.C) {w nc st r q : Nat} {P : Poin
   rw [hHi_zero, hB, hamb_final_mod hC h.hamb.onP h.hamb.dbl h.hamb.ord (k := k) (by omega_using [hB, hfit, hlt])
     h.nle (Nat.mul_pos (Nat.mul_pos h.nc1 (by omega_using [hws])) h.st1) hc.n_odd (Nat.add_mul_mod_self_right ..)] at R''
   exact R''
+
+theorem combL_ok (hc : BaseCfgOk c) (hC : Law c.C) {w nc st r q : Nat} {P : Point c.C}
+    (h : CombLOk c w nc st r q P) : CombCorrect c (CombL.comb c w nc st r) :=
+  combWith_ok hc hC h fun hs hM hF hsafe =>
+    VG.Proof.Weierstrass.AArch64.combL_ok (h.hcomb hc hC) hs hM hF hsafe
 
 end VG.Proof.Ecdsa.AArch64

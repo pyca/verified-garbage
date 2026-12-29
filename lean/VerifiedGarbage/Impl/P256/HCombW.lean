@@ -1,8 +1,8 @@
 module
 
-public import VerifiedGarbage.Impl.P256.HComb6Table
+public import VerifiedGarbage.Impl.P256.HCombSTable
 public import VerifiedGarbage.Impl.Ecdsa.P256.AArch64
-public import VerifiedGarbage.Impl.Ecdsa.AArch64.CombW
+public import VerifiedGarbage.Impl.Ecdsa.AArch64.CombLW
 public import VerifiedGarbage.Impl.Ecdsa.AArch64.CombCall
 public import VerifiedGarbage.Impl.EcKey.AArch64
 public import VerifiedGarbage.Impl.Weierstrass.AArch64.Forward
@@ -10,9 +10,8 @@ public import VerifiedGarbage.Impl.P256.VerifyArithmetic
 
 /-! # P-256's fixed-base comb on AArch64: the XYZZ comb with woven additions
 
-Signing and public keys share `vg_p256_comb`: Hamburg's signed comb in two rounds of 21 full
-combs of 6 teeth and a top comb of 2 (`CombW.comb`), over the one table `Impl.P256.hcomb6`,
-every mixed addition a call of `vg_p256_comb_madd`, the forwarded addition woven with the
+Signing and public keys share `vg_p256_comb`: Hamburg's signed comb in 4 rounds of 11 combs of 6
+teeth (`CombLW.comb`), over the one table `Impl.P256.hcombS`, every mixed addition a call of `vg_p256_comb_madd`, the forwarded addition woven with the
 selection of the entry added next (`TCombCfg.maddCallW`). The doubling and the conversion are
 forwarded field programs too (`program`).
 -/
@@ -23,10 +22,10 @@ namespace VG.Impl.P256.HCombW
 open VG VG.AArch64 VG.Impl.Mont VG.Impl.Ecdsa.AArch64 VG.Impl.Weierstrass VG.Impl.Weierstrass.AArch64
 
 /-- P-256 with the comb's table. -/
-def combCfg : Cfg := { p256 with tbl := VG.Impl.P256.hcomb6, start := (0, 0) }
+def combCfg : Cfg := { p256 with tbl := VG.Impl.P256.hcombS, start := (0, 0) }
 
-/-- The comb's configuration: 21 full combs of 6 teeth. -/
-abbrev K : TCombCfg := CombW.cfg combCfg 6 21
+/-- The comb's configuration: 4 rounds of 11 combs of 6 teeth. -/
+abbrev K : TCombCfg := CombL.cfgL combCfg 6 11 4
 
 /-- The comb's field programs: the mixed addition, the doubling and the conversion. -/
 inductive Kind where
@@ -54,7 +53,7 @@ def mixed : List Instr := Forward.optimize (fprog K.M (maddZIP K.S K.A K.E K.zzz
 def madd : Prog isa := K.maddCallW "vg_p256_comb_madd" mixed
 
 /-- The comb: the body of `vg_p256_comb`, `[k]G` for the scalar at `K`'s slot. -/
-def combBody : Prog isa := CombW.comb combCfg Impl.Ecdsa.AArch64.K 6 21 2 madd program
+def combBody : Prog isa := CombLW.comb combCfg 6 11 4 5 madd program
 
 /-- `[k]G`, by a call of `vg_p256_comb`, which keeps its return address in lane 1 of `v29`. -/
 def comb : Prog isa := combCall "vg_p256_comb" (.lane .v29) combBody
