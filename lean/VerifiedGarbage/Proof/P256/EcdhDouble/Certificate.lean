@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.P256.EcdhDouble
 public import VerifiedGarbage.Proof.P256.VerifyAllocated.Case
+import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.AllocatedCall
 import VerifiedGarbage.Proof.Weierstrass.AArch64.Forward.Kernel
 public import VerifiedGarbage.Proof.Framework.AArch64.Taint
 import VerifiedGarbage.Proof.Weierstrass.AArch64.Forward.Snapshot
@@ -89,18 +90,34 @@ open VG.Proof.Mont VG.Proof.Mont.AArch64 VG.Proof.Weierstrass.AArch64
 
 theorem refine {base : Addr} {s : State} (hs : Scr s base 8192) {Q : State → Prop}
     (hq : WP isa (.block original) s Q) :
-    WP isa Impl.P256.EcdhDouble.program s fun t => ∃ u,Q u ∧
+    WP isa (.block Impl.P256.EcdhDouble.code) s fun t => ∃ u,Q u ∧
       (∀ off,observe off → off%8=0 → off+8≤8192 →
         word t.mem base off=word u.mem base off) ∧
       AllocatedFrame allocatedRegs base VG.Proof.P256.VerifyAllocated.work s t := by
   exact WP.mono (checked.refine (word s.mem base) (by decide) hs (initial_rel inputs s base)
     leftBound rightBound hq) fun _ ⟨u,hu,hw,hk,hm⟩ => ⟨u,hu,hw,hk.mono clob,hm.cover writes⟩
 
-theorem ct : ConstantTime isa (fun _ => True) (AArch64.Taint.Agree (Taint.ofRegs [.x0]))
-    Impl.P256.EcdhDouble.program := by
-  change ConstantTime isa _ _ (.block optimized)
+theorem link : ∀ i ∈ instrs (Code.block optimized : Prog isa), vclobbers i .v29 = false := by
+  have h : (Code.block optimized : Prog isa).allInstrs (fun i => !vclobbers i .v29) = true := by
+    rw [optimized_lit]; decide +kernel
+  rw [Code.allInstrs_eq] at h
+  intro i hi
+  simpa only [Bool.not_eq_true'] using List.all_eq_true.mp h i hi
+
+theorem block_ct : ConstantTime isa (fun _ => True) (AArch64.Taint.Agree (Taint.ofRegs [.x0]))
+    (.block optimized) := by
   rw [optimized_lit]
   exact VG.Taint.constantTime (A:=taint) (hc:=.block (List.replicate 5 (Taint.ofRegs [.x0])))
     (Taint.ofRegs [.x0]) (fun _ _ _ _ h => h) (by decide +kernel)
+
+theorem ct : ConstantTime isa (fun _ => True) (AArch64.Taint.Agree (Taint.ofRegs [.x0]))
+    Impl.P256.EcdhDouble.program := fun _ _ _ _ _ _ _ _ h e₁ e₂ =>
+  (VG.Proof.Ecdsa.Verify.AArch64.AllocatedCall.call_relCT (P := AArch64.Taint.Agree (Taint.ofRegs [.x0]))
+    (Q := fun _ _ => True)
+    (fun k₁ k₂ _ _ ⟨hsp, hr⟩ => ⟨by rw [k₁.sp, k₂.sp, hsp], fun r hr' => by
+      have hx : r = .x0 := by simpa [Taint.mem_ofRegs] using hr'
+      rw [k₁.gpr _ (by rw [hx]; decide), k₂.gpr _ (by rw [hx]; decide), hr r hr']⟩)
+    (fun _ _ _ _ _ => trivial)
+    (fun _ _ _ _ _ _ h e₁ e₂ => ⟨block_ct _ _ _ _ _ _ trivial trivial h e₁ e₂, trivial⟩) _ _ _ _ _ _ h e₁ e₂).1
 
 end VG.Proof.P256.EcdhDouble.Certificate
