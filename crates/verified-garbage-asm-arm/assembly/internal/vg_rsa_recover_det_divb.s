@@ -5,7 +5,7 @@
 // gives.
 
 vg_rsa_recover_det_divb:
-	mov r5, lr
+	mov r6, lr
 	mov r0, #37
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -16,16 +16,16 @@ vg_rsa_recover_det_divb:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 20:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
@@ -42,16 +42,16 @@ vg_rsa_recover_det_divb:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 21:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
@@ -91,9 +91,9 @@ vg_rsa_recover_det_divb:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	ldr r11, [r8, #88]
+	ldr r5, [r8, #88]
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 23:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
@@ -116,16 +116,16 @@ vg_rsa_recover_det_divb:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 24:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
@@ -178,9 +178,9 @@ vg_rsa_recover_det_divb:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 26:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
@@ -199,9 +199,9 @@ vg_rsa_recover_det_divb:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 27:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
@@ -220,9 +220,9 @@ vg_rsa_recover_det_divb:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 28:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
@@ -245,9 +245,9 @@ vg_rsa_recover_det_divb:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 29:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
@@ -266,9 +266,9 @@ vg_rsa_recover_det_divb:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 210:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
@@ -295,9 +295,9 @@ vg_rsa_recover_det_divb:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 212:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
@@ -317,9 +317,9 @@ vg_rsa_recover_det_divb:
 	add r10, r10, #160
 	mov r12, r10
 	sub lr, lr, r1, lsr #2
-	mov r11, #0
+	mov r5, #0
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 213:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
@@ -338,9 +338,9 @@ vg_rsa_recover_det_divb:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	ldr r11, [r8, #148]
+	ldr r5, [r8, #148]
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 214:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
@@ -363,9 +363,9 @@ vg_rsa_recover_det_divb:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 215:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
@@ -384,9 +384,9 @@ vg_rsa_recover_det_divb:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 216:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
@@ -406,9 +406,9 @@ vg_rsa_recover_det_divb:
 	add r10, r10, #160
 	mov r12, r10
 	sub lr, lr, r1, lsr #2
-	mov r11, #0
+	mov r5, #0
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 217:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
@@ -427,9 +427,9 @@ vg_rsa_recover_det_divb:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	ldr r11, [r8, #148]
+	ldr r5, [r8, #148]
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 218:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
@@ -452,9 +452,9 @@ vg_rsa_recover_det_divb:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 219:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
@@ -473,6 +473,6 @@ vg_rsa_recover_det_divb:
 	lsr r1, r1, #31
 	cmp r1, #0
 	bne 211b
-	mov lr, r5
+	mov lr, r6
 	bx lr
 	.p2align 6

@@ -55,14 +55,14 @@ vg_rsa_window_exp_umaal:
 	str r12, [r0, #220]
 	mov r1, #0
 	str r1, [r0, #228]
-	mov r11, #1
+	mov r5, #1
 	ldr r12, [r0, #112]
 	ldr lr, [r0, #48]
 	add lr, lr, lr
 	ldr r0, [r0, #220]
 	mov r10, r0
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 21:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
@@ -85,14 +85,14 @@ vg_rsa_window_exp_umaal:
 	add r1, r1, #1
 	str r1, [r0, #228]
 	cmp r1, #8
-	mov r11, #1
+	mov r5, #1
 	ldr r12, [r0, #104]
 	ldr lr, [r0, #48]
 	add lr, lr, lr
 	ldr r0, [r0, #220]
 	mov r10, r0
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 22:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
@@ -115,14 +115,14 @@ vg_rsa_window_exp_umaal:
 	add r1, r1, #1
 	str r1, [r0, #228]
 	cmp r1, #8
-	mov r11, #1
+	mov r5, #1
 	ldr r10, [r0, #72]
 	ldr r12, [r0, #104]
 	ldr lr, [r0, #48]
 	add lr, lr, lr
 	ldr r0, [r0, #72]
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 23:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
@@ -150,14 +150,14 @@ vg_rsa_window_exp_umaal:
 	mov r0, r4
 	add r12, sp, #0
 	str r0, [r12, #0]
-	mov r11, #1
+	mov r5, #1
 	ldr r12, [r0, #72]
 	ldr lr, [r0, #48]
 	add lr, lr, lr
 	ldr r0, [r0, #220]
 	mov r10, r0
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 25:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
@@ -228,16 +228,16 @@ vg_rsa_window_exp_umaal:
 210:
 	ldr r1, [r0, #196]
 	ldr r2, [r0, #228]
-	eor r11, r1, r2
-	sub r11, r11, #1
-	lsr r11, r11, #31
+	eor r5, r1, r2
+	sub r5, r5, #1
+	lsr r5, r5, #31
 	ldr r10, [r0, #72]
 	ldr r12, [r0, #220]
 	ldr lr, [r0, #48]
 	add lr, lr, lr
 	ldr r0, [r0, #72]
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 211:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
@@ -303,16 +303,16 @@ vg_rsa_window_exp_umaal:
 212:
 	ldr r1, [r0, #196]
 	ldr r2, [r0, #228]
-	eor r11, r1, r2
-	sub r11, r11, #1
-	lsr r11, r11, #31
+	eor r5, r1, r2
+	sub r5, r5, #1
+	lsr r5, r5, #31
 	ldr r10, [r0, #72]
 	ldr r12, [r0, #220]
 	ldr lr, [r0, #48]
 	add lr, lr, lr
 	ldr r0, [r0, #72]
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 213:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]

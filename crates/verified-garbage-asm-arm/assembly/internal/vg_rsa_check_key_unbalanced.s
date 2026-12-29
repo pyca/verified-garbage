@@ -5,8 +5,8 @@
 // gives.
 
 vg_rsa_check_key_unbalanced:
-	mov r5, lr
-	add r9, r11, #3
+	str lr, [r8, #76]
+	add r9, r10, #3
 	lsr r9, r9, #2
 	add r7, r9, #2
 	lsl r7, r7, #2
@@ -30,9 +30,9 @@ vg_rsa_check_key_unbalanced:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 20:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
@@ -51,9 +51,9 @@ vg_rsa_check_key_unbalanced:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 21:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
@@ -92,11 +92,11 @@ vg_rsa_check_key_unbalanced:
 23:
 	ldr r0, [r8, #0]
 	ldr lr, [r8, #16]
-	mov r11, #0
+	mov r5, #0
 24:
 	ldr r4, [r0, #0]
-	orr r3, r11, r4, lsl #1
-	lsr r11, r4, #31
+	orr r3, r5, r4, lsl #1
+	lsr r5, r4, #31
 	str r3, [r0, #0]
 	add r0, r0, #4
 	subs lr, lr, #1
@@ -106,8 +106,8 @@ vg_rsa_check_key_unbalanced:
 	add lr, lr, #1
 25:
 	ldr r4, [r0, #0]
-	orr r3, r11, r4, lsl #1
-	lsr r11, r4, #31
+	orr r3, r5, r4, lsl #1
+	lsr r5, r4, #31
 	str r3, [r0, #0]
 	add r0, r0, #4
 	subs lr, lr, #1
@@ -119,16 +119,16 @@ vg_rsa_check_key_unbalanced:
 	ldr r7, [r8, #16]
 	add r7, r7, #1
 	mov lr, r7
-	mov r11, #0
+	mov r5, #0
 26:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
@@ -142,7 +142,7 @@ vg_rsa_check_key_unbalanced:
 	mov r0, r9
 	mov lr, r7
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 27:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
@@ -157,8 +157,8 @@ vg_rsa_check_key_unbalanced:
 	bne 27b
 	ldr r0, [r8, #0]
 	ldr r3, [r0, #0]
-	eor r11, r11, #1
-	add r3, r3, r11
+	eor r5, r5, #1
+	add r3, r3, r5
 	str r3, [r0, #0]
 	subs r6, r6, #1
 	bne 23b
@@ -227,9 +227,9 @@ vg_rsa_check_key_unbalanced:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 210:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
@@ -255,9 +255,9 @@ vg_rsa_check_key_unbalanced:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 211:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
@@ -283,23 +283,23 @@ vg_rsa_check_key_unbalanced:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 212:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 212b
-	str r11, [r8, #116]
+	str r5, [r8, #116]
 	ldr r1, [r8, #120]
 	ldr r2, [r8, #116]
 	and r1, r1, r2
@@ -314,9 +314,9 @@ vg_rsa_check_key_unbalanced:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 213:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
@@ -335,9 +335,9 @@ vg_rsa_check_key_unbalanced:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 214:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
@@ -352,9 +352,9 @@ vg_rsa_check_key_unbalanced:
 	add r10, r8, #160
 	add r12, r8, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 215:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
@@ -379,9 +379,9 @@ vg_rsa_check_key_unbalanced:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	ldr r11, [r8, #104]
+	ldr r5, [r8, #104]
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 217:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
@@ -402,16 +402,16 @@ vg_rsa_check_key_unbalanced:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 218:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
@@ -428,16 +428,16 @@ vg_rsa_check_key_unbalanced:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 219:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
@@ -454,23 +454,23 @@ vg_rsa_check_key_unbalanced:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 220:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 220b
-	str r11, [r8, #108]
+	str r5, [r8, #108]
 	mov r0, #18
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -481,9 +481,9 @@ vg_rsa_check_key_unbalanced:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	ldr r11, [r8, #108]
+	ldr r5, [r8, #108]
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 221:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
@@ -504,16 +504,16 @@ vg_rsa_check_key_unbalanced:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 222:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
@@ -530,16 +530,16 @@ vg_rsa_check_key_unbalanced:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 223:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
@@ -556,23 +556,23 @@ vg_rsa_check_key_unbalanced:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 224:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 224b
-	str r11, [r8, #108]
+	str r5, [r8, #108]
 	mov r0, #17
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -583,9 +583,9 @@ vg_rsa_check_key_unbalanced:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	ldr r11, [r8, #108]
+	ldr r5, [r8, #108]
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 225:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
@@ -598,12 +598,12 @@ vg_rsa_check_key_unbalanced:
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 225b
-	mov r11, #0
+	mov r5, #0
 	mov r0, #16
 	mla r0, r0, r7, r8
 	add r0, r0, #160
 	add r1, r0, r9, lsl #2
-	str r11, [r1, #0]
+	str r5, [r1, #0]
 	mov lr, r9
 226:
 	ldr r3, [r0, #0]
@@ -652,23 +652,23 @@ vg_rsa_check_key_unbalanced:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 228:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 228b
-	str r11, [r8, #116]
+	str r5, [r8, #116]
 	ldr r1, [r8, #120]
 	ldr r2, [r8, #116]
 	and r1, r1, r2
@@ -683,9 +683,9 @@ vg_rsa_check_key_unbalanced:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 229:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
@@ -704,9 +704,9 @@ vg_rsa_check_key_unbalanced:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 230:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
@@ -721,9 +721,9 @@ vg_rsa_check_key_unbalanced:
 	add r10, r8, #160
 	add r12, r8, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 231:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
@@ -748,9 +748,9 @@ vg_rsa_check_key_unbalanced:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	ldr r11, [r8, #104]
+	ldr r5, [r8, #104]
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 233:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
@@ -771,16 +771,16 @@ vg_rsa_check_key_unbalanced:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 234:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
@@ -797,16 +797,16 @@ vg_rsa_check_key_unbalanced:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 235:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
@@ -823,23 +823,23 @@ vg_rsa_check_key_unbalanced:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 236:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 236b
-	str r11, [r8, #108]
+	str r5, [r8, #108]
 	mov r0, #18
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -850,9 +850,9 @@ vg_rsa_check_key_unbalanced:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	ldr r11, [r8, #108]
+	ldr r5, [r8, #108]
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 237:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
@@ -873,16 +873,16 @@ vg_rsa_check_key_unbalanced:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 238:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
@@ -899,16 +899,16 @@ vg_rsa_check_key_unbalanced:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 239:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
@@ -925,23 +925,23 @@ vg_rsa_check_key_unbalanced:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 240:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 240b
-	str r11, [r8, #108]
+	str r5, [r8, #108]
 	mov r0, #17
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -952,9 +952,9 @@ vg_rsa_check_key_unbalanced:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	ldr r11, [r8, #108]
+	ldr r5, [r8, #108]
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 241:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
@@ -967,12 +967,12 @@ vg_rsa_check_key_unbalanced:
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 241b
-	mov r11, #0
+	mov r5, #0
 	mov r0, #16
 	mla r0, r0, r7, r8
 	add r0, r0, #160
 	add r1, r0, r9, lsl #2
-	str r11, [r1, #0]
+	str r5, [r1, #0]
 	mov lr, r9
 242:
 	ldr r3, [r0, #0]
@@ -1021,23 +1021,23 @@ vg_rsa_check_key_unbalanced:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 244:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 244b
-	str r11, [r8, #116]
+	str r5, [r8, #116]
 	ldr r1, [r8, #120]
 	ldr r2, [r8, #116]
 	and r1, r1, r2
@@ -1052,9 +1052,9 @@ vg_rsa_check_key_unbalanced:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 245:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
@@ -1073,9 +1073,9 @@ vg_rsa_check_key_unbalanced:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 246:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
@@ -1090,9 +1090,9 @@ vg_rsa_check_key_unbalanced:
 	add r10, r8, #160
 	add r12, r8, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 247:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
@@ -1117,9 +1117,9 @@ vg_rsa_check_key_unbalanced:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	ldr r11, [r8, #104]
+	ldr r5, [r8, #104]
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 249:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
@@ -1140,16 +1140,16 @@ vg_rsa_check_key_unbalanced:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 250:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
@@ -1166,16 +1166,16 @@ vg_rsa_check_key_unbalanced:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 251:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
@@ -1192,23 +1192,23 @@ vg_rsa_check_key_unbalanced:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 252:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 252b
-	str r11, [r8, #108]
+	str r5, [r8, #108]
 	mov r0, #18
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -1219,9 +1219,9 @@ vg_rsa_check_key_unbalanced:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	ldr r11, [r8, #108]
+	ldr r5, [r8, #108]
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 253:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
@@ -1242,16 +1242,16 @@ vg_rsa_check_key_unbalanced:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 254:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
@@ -1268,16 +1268,16 @@ vg_rsa_check_key_unbalanced:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 255:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
@@ -1294,23 +1294,23 @@ vg_rsa_check_key_unbalanced:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 256:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 256b
-	str r11, [r8, #108]
+	str r5, [r8, #108]
 	mov r0, #17
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -1321,9 +1321,9 @@ vg_rsa_check_key_unbalanced:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	ldr r11, [r8, #108]
+	ldr r5, [r8, #108]
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 257:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
@@ -1336,12 +1336,12 @@ vg_rsa_check_key_unbalanced:
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 257b
-	mov r11, #0
+	mov r5, #0
 	mov r0, #16
 	mla r0, r0, r7, r8
 	add r0, r0, #160
 	add r1, r0, r9, lsl #2
-	str r11, [r1, #0]
+	str r5, [r1, #0]
 	mov lr, r9
 258:
 	ldr r3, [r0, #0]
@@ -1390,23 +1390,23 @@ vg_rsa_check_key_unbalanced:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 260:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 260b
-	str r11, [r8, #116]
+	str r5, [r8, #116]
 	ldr r1, [r8, #120]
 	ldr r2, [r8, #116]
 	and r1, r1, r2
@@ -1421,9 +1421,9 @@ vg_rsa_check_key_unbalanced:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 261:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
@@ -1442,9 +1442,9 @@ vg_rsa_check_key_unbalanced:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 262:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
@@ -1483,11 +1483,11 @@ vg_rsa_check_key_unbalanced:
 264:
 	ldr r0, [r8, #0]
 	ldr lr, [r8, #16]
-	mov r11, #0
+	mov r5, #0
 265:
 	ldr r4, [r0, #0]
-	orr r3, r11, r4, lsl #1
-	lsr r11, r4, #31
+	orr r3, r5, r4, lsl #1
+	lsr r5, r4, #31
 	str r3, [r0, #0]
 	add r0, r0, #4
 	subs lr, lr, #1
@@ -1497,8 +1497,8 @@ vg_rsa_check_key_unbalanced:
 	add lr, lr, #1
 266:
 	ldr r4, [r0, #0]
-	orr r3, r11, r4, lsl #1
-	lsr r11, r4, #31
+	orr r3, r5, r4, lsl #1
+	lsr r5, r4, #31
 	str r3, [r0, #0]
 	add r0, r0, #4
 	subs lr, lr, #1
@@ -1510,16 +1510,16 @@ vg_rsa_check_key_unbalanced:
 	ldr r7, [r8, #16]
 	add r7, r7, #1
 	mov lr, r7
-	mov r11, #0
+	mov r5, #0
 267:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
@@ -1533,7 +1533,7 @@ vg_rsa_check_key_unbalanced:
 	mov r0, r9
 	mov lr, r7
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 268:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
@@ -1548,8 +1548,8 @@ vg_rsa_check_key_unbalanced:
 	bne 268b
 	ldr r0, [r8, #0]
 	ldr r3, [r0, #0]
-	eor r11, r11, #1
-	add r3, r3, r11
+	eor r5, r5, #1
+	add r3, r3, r5
 	str r3, [r0, #0]
 	subs r6, r6, #1
 	bne 264b
@@ -1593,9 +1593,9 @@ vg_rsa_check_key_unbalanced:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 270:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
@@ -1614,9 +1614,9 @@ vg_rsa_check_key_unbalanced:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 271:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
@@ -1655,11 +1655,11 @@ vg_rsa_check_key_unbalanced:
 273:
 	ldr r0, [r8, #0]
 	ldr lr, [r8, #16]
-	mov r11, #0
+	mov r5, #0
 274:
 	ldr r4, [r0, #0]
-	orr r3, r11, r4, lsl #1
-	lsr r11, r4, #31
+	orr r3, r5, r4, lsl #1
+	lsr r5, r4, #31
 	str r3, [r0, #0]
 	add r0, r0, #4
 	subs lr, lr, #1
@@ -1669,8 +1669,8 @@ vg_rsa_check_key_unbalanced:
 	add lr, lr, #1
 275:
 	ldr r4, [r0, #0]
-	orr r3, r11, r4, lsl #1
-	lsr r11, r4, #31
+	orr r3, r5, r4, lsl #1
+	lsr r5, r4, #31
 	str r3, [r0, #0]
 	add r0, r0, #4
 	subs lr, lr, #1
@@ -1682,16 +1682,16 @@ vg_rsa_check_key_unbalanced:
 	ldr r7, [r8, #16]
 	add r7, r7, #1
 	mov lr, r7
-	mov r11, #0
+	mov r5, #0
 276:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
@@ -1705,7 +1705,7 @@ vg_rsa_check_key_unbalanced:
 	mov r0, r9
 	mov lr, r7
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 277:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
@@ -1720,8 +1720,8 @@ vg_rsa_check_key_unbalanced:
 	bne 277b
 	ldr r0, [r8, #0]
 	ldr r3, [r0, #0]
-	eor r11, r11, #1
-	add r3, r3, r11
+	eor r5, r5, #1
+	add r3, r3, r5
 	str r3, [r0, #0]
 	subs r6, r6, #1
 	bne 273b
@@ -1755,6 +1755,6 @@ vg_rsa_check_key_unbalanced:
 	ldr r2, [r8, #116]
 	and r1, r1, r2
 	str r1, [r8, #120]
-	mov lr, r5
+	ldr lr, [r8, #76]
 	bx lr
 	.p2align 6

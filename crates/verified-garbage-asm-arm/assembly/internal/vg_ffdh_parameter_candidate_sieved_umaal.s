@@ -233,35 +233,35 @@ vg_ffdh_parameter_candidate_sieved_umaal:
 	mov r0, #2
 	b 222f
 221:
-	movw r11, #:lower16:({VG_FFDH_TRIAL_PRIMES}
-	movt r11, #:upper16:({VG_FFDH_TRIAL_PRIMES}
+	movw r9, #:lower16:({VG_FFDH_TRIAL_PRIMES}
+	movt r9, #:upper16:({VG_FFDH_TRIAL_PRIMES}
 2:
-	add r11, pc
+	add r9, pc
 3:
-	mov r11, r11
-	mov r11, r11
-	mov r11, r11
-	mov r11, r11
-	mov r11, r11
-	add r11, r11, #0
-	add r11, r11, #0
-	add r11, r11, #0
-	add r11, r11, #0
-	add r11, r11, #0
-	add r11, r11, #0
-	add r11, r11, #0
-	add r11, r11, #0
-	add r11, r11, #0
-	add r11, r11, #0
-	add r11, r11, #0
-	add r11, r11, #0
-	mov r10, r11
-	ldr r11, [sp, #12]
-	subs r11, r11, #129
-	mov r11, #0
-	adc r11, r11, #0
-	lsl r11, r11, #9
-	add r11, r11, #512
+	mov r9, r9
+	mov r9, r9
+	mov r9, r9
+	mov r9, r9
+	mov r9, r9
+	add r9, r9, #0
+	add r9, r9, #0
+	add r9, r9, #0
+	add r9, r9, #0
+	add r9, r9, #0
+	add r9, r9, #0
+	add r9, r9, #0
+	add r9, r9, #0
+	add r9, r9, #0
+	add r9, r9, #0
+	add r9, r9, #0
+	add r9, r9, #0
+	mov r10, r9
+	ldr r9, [sp, #12]
+	subs r9, r9, #129
+	mov r9, #0
+	adc r9, r9, #0
+	lsl r9, r9, #9
+	add r9, r9, #512
 	mov r1, #0
 	add r12, sp, #0
 	str r1, [r12, #64]
@@ -269,8 +269,8 @@ vg_ffdh_parameter_candidate_sieved_umaal:
 	ldr r1, [sp, #64]
 	cmp r1, #0
 	beq 225f
-	add r10, r10, r11, lsl #2
-	subs r11, r11, r11
+	add r10, r10, r9, lsl #2
+	subs r9, r9, r9
 	b 226f
 225:
 	ldr r7, [r10, #0]
@@ -341,7 +341,7 @@ vg_ffdh_parameter_candidate_sieved_umaal:
 	str r1, [r12, #64]
 233:
 	add r10, r10, #4
-	subs r11, r11, #1
+	subs r9, r9, #1
 226:
 	bne 224b
 	ldr r1, [sp, #64]
