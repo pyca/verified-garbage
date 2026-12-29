@@ -18,11 +18,13 @@
 /// * `seed` must be random bytes from an approved RBG (FIPS 204 §3.6.1), or a seed so generated before.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `pk`, `sk` and `scratch` must not overlap each other or `seed` (distinct Rust objects never do).
-/// * None of `seed`, `pk`, `sk` and `scratch` may overlap the 40 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `seed`, `pk`, `sk` and `scratch` may overlap the 48 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa87_keygen(seed: *const [u8; 32], pk: *mut [u8; 2592], sk: *mut [u8; 4896], scratch: *mut [u64; 5376]) -> u32 {
     core::arch::naked_asm!(
-        r"str r4, [r3, #840]
+        r"push {{r11, lr}}
+add r11, sp, #0
+str r4, [r3, #840]
 str r5, [r3, #844]
 str r6, [r3, #848]
 str r7, [r3, #852]
@@ -3509,6 +3511,7 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
@@ -3540,11 +3543,13 @@ bx lr
 /// * `scratch` must be valid for reads and writes of 1408 bytes.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `tr` and `scratch` must not overlap each other or `pk` (distinct Rust objects never do).
-/// * None of `pk`, `tr` and `scratch` may overlap the 8 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `pk`, `tr` and `scratch` may overlap the 16 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa87_pk_tr(pk: *const [u8; 2592], tr: *mut [u8; 64], scratch: *mut [u64; 176]) {
     core::arch::naked_asm!(
-        r"str r4, [r2, #840]
+        r"push {{r11, lr}}
+add r11, sp, #0
+str r4, [r2, #840]
 str r5, [r2, #844]
 str r6, [r2, #848]
 str r7, [r2, #852]
@@ -3659,6 +3664,7 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
@@ -3680,11 +3686,13 @@ bx lr
 /// * `scratch` must be valid for reads and writes of 13312 bytes.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `prepared` and `scratch` must not overlap each other or `pk` (distinct Rust objects never do).
-/// * None of `pk`, `prepared` and `scratch` may overlap the 48 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `pk`, `prepared` and `scratch` may overlap the 56 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa87_prepare_verifying_key_matrix(pk: *const [u8; 2592], prepared: *mut [u64; 8520], scratch: *mut [u64; 1664]) {
     core::arch::naked_asm!(
-        r"push {{r4, r7, r8, lr}}
+        r"push {{r11, lr}}
+add r11, sp, #0
+push {{r4, r7, r8, lr}}
 mov r4, r0
 mov r8, r1
 mov r7, r2
@@ -4985,6 +4993,7 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_mldsa_unpack_t1 = sym super::mldsa44::vg_mldsa_unpack_t1::vg_mldsa_unpack_t1,
@@ -5007,11 +5016,13 @@ bx lr
 /// * `*prepared` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `prepared` and `scratch` must not overlap each other or `sk` (distinct Rust objects never do).
-/// * None of `sk`, `prepared` and `scratch` may overlap the 48 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `prepared` and `scratch` may overlap the 56 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa87_prepare_signing_key_matrix(sk: *const [u8; 4896], prepared: *mut [u64; 8808], scratch: *mut [u64; 1664]) {
     core::arch::naked_asm!(
-        r"push {{r4, r7, r8, lr}}
+        r"push {{r11, lr}}
+add r11, sp, #0
+push {{r4, r7, r8, lr}}
 mov r4, r0
 mov r8, r1
 mov r7, r2
@@ -6376,6 +6387,7 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_mldsa_bit_unpack = sym super::mldsa44::vg_mldsa_bit_unpack::vg_mldsa_bit_unpack,
@@ -6401,11 +6413,20 @@ bx lr
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
 /// * `scratch` is working space: what it holds on return depends only on public values and on what it held on entry, so it holds no intermediate value of signing that the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `mu`, `rnd` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `sk`, `mu`, `rnd`, `sig` and `scratch` may overlap the 72 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `mu`, `rnd`, `sig` and `scratch` may overlap the 88 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa87_sign(sk: *const [u8; 4896], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 4627], scratch: *mut [u64; 15232]) -> u32 {
     core::arch::naked_asm!(
-        r"push {{r4, r5, r6, lr}}
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #16]
+str lr, [r12, #0]
+ldr lr, [sp, #12]
+push {{r4, r5, r6, lr}}
 sub sp, sp, #8
 ldr r12, [sp]
 mov r12, #0
@@ -6453,6 +6474,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #8
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_mldsa87_sign_entry = sym super::mldsa87::vg_mldsa87_sign_entry::vg_mldsa87_sign_entry,
@@ -6478,11 +6501,20 @@ bx lr
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
 /// * `scratch` is working space: what it holds on return depends only on public values and on what it held on entry, so it holds no intermediate value of signing that the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `mu`, `rnd` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `sk`, `mu`, `rnd`, `sig` and `scratch` may overlap the 72 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `mu`, `rnd`, `sig` and `scratch` may overlap the 88 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa87_sign_prepared_matrix(sk: *const [u64; 8808], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 4627], scratch: *mut [u64; 7168]) -> u32 {
     core::arch::naked_asm!(
-        r"push {{r4, r5, r6, lr}}
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #16]
+str lr, [r12, #0]
+ldr lr, [sp, #12]
+push {{r4, r5, r6, lr}}
 sub sp, sp, #8
 ldr r12, [sp]
 mov r12, #0
@@ -6530,6 +6562,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #8
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_mldsa87_sign_prepared_matrix_entry = sym super::mldsa87::vg_mldsa87_sign_prepared_matrix_entry::vg_mldsa87_sign_prepared_matrix_entry,
@@ -6555,11 +6589,26 @@ bx lr
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
 /// * `scratch` is working space: what it holds on return depends only on public values and on what it held on entry, so it holds no intermediate value of signing that the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx`, `rnd` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the 88 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the 112 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa87_sign_message(sk: *const [u8; 4896], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 4627], scratch: *mut [u64; 15360]) -> u32 {
     core::arch::naked_asm!(
-        r"push {{r4, r5, r6, lr}}
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #16
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #24]
+str lr, [r12, #0]
+ldr lr, [sp, #28]
+str lr, [r12, #4]
+ldr lr, [sp, #32]
+str lr, [r12, #8]
+ldr lr, [sp, #36]
+str lr, [r12, #12]
+ldr lr, [sp, #20]
+push {{r4, r5, r6, lr}}
 sub sp, sp, #16
 ldr r12, [sp]
 mov r12, #0
@@ -6617,6 +6666,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #16
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_mldsa87_sign_message_core = sym super::mldsa87::vg_mldsa87_sign_message_core::vg_mldsa87_sign_message_core,
@@ -6643,11 +6694,26 @@ bx lr
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
 /// * `scratch` is working space: what it holds on return depends only on public values and on what it held on entry, so it holds no intermediate value of signing that the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx`, `rnd` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the 88 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the 112 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa87_sign_message_prepared_matrix(sk: *const [u64; 8808], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 4627], scratch: *mut [u64; 7296]) -> u32 {
     core::arch::naked_asm!(
-        r"push {{r4, r5, r6, lr}}
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #16
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #24]
+str lr, [r12, #0]
+ldr lr, [sp, #28]
+str lr, [r12, #4]
+ldr lr, [sp, #32]
+str lr, [r12, #8]
+ldr lr, [sp, #36]
+str lr, [r12, #12]
+ldr lr, [sp, #20]
+push {{r4, r5, r6, lr}}
 sub sp, sp, #16
 ldr r12, [sp]
 mov r12, #0
@@ -6705,6 +6771,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #16
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_mldsa87_sign_message_prepared_matrix_core = sym super::mldsa87::vg_mldsa87_sign_message_prepared_matrix_core::vg_mldsa87_sign_message_prepared_matrix_core,
@@ -6728,11 +6796,24 @@ bx lr
 /// * `sk` must have been written by `vg_mldsa87_keygen`.
 /// * `scratch` is working space: what it holds on return depends only on public values and on what it held on entry, so it holds no intermediate value of signing that the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the 120 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the 144 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa87_sign_message_deterministic(sk: *const [u8; 4896], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 4627], scratch: *mut [u64; 15360]) -> u32 {
     core::arch::naked_asm!(
-        r"push {{r4, r5, r6, lr}}
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #16
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #24]
+str lr, [r12, #0]
+ldr lr, [sp, #28]
+str lr, [r12, #4]
+ldr lr, [sp, #32]
+str lr, [r12, #8]
+ldr lr, [sp, #20]
+push {{r4, r5, r6, lr}}
 sub sp, sp, #16
 ldr r12, [sp]
 mov r12, #0
@@ -6783,6 +6864,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #16
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_mldsa87_sign_message_wiped = sym super::mldsa87::vg_mldsa87_sign_message_wiped::vg_mldsa87_sign_message_wiped,
@@ -6807,11 +6890,24 @@ bx lr
 /// * `*sk` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` is working space: what it holds on return depends only on public values and on what it held on entry, so it holds no intermediate value of signing that the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the 120 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the 144 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa87_sign_message_prepared_deterministic_matrix(sk: *const [u64; 8808], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 4627], scratch: *mut [u64; 7296]) -> u32 {
     core::arch::naked_asm!(
-        r"push {{r4, r5, r6, lr}}
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #16
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #24]
+str lr, [r12, #0]
+ldr lr, [sp, #28]
+str lr, [r12, #4]
+ldr lr, [sp, #32]
+str lr, [r12, #8]
+ldr lr, [sp, #20]
+push {{r4, r5, r6, lr}}
 sub sp, sp, #16
 ldr r12, [sp]
 mov r12, #0
@@ -6862,6 +6958,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #16
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_mldsa87_sign_message_prepared_matrix_wiped = sym super::mldsa87::vg_mldsa87_sign_message_prepared_matrix_wiped::vg_mldsa87_sign_message_prepared_matrix_wiped,
@@ -6883,11 +6981,13 @@ bx lr
 /// * `scratch` must be valid for reads and writes of 53248 bytes.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` must not overlap `pk`, `mu` or `sig` (distinct Rust objects never do).
-/// * None of `pk`, `mu`, `sig` and `scratch` may overlap the 56 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `pk`, `mu`, `sig` and `scratch` may overlap the 64 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa87_verify(pk: *const [u8; 2592], mu: *const [u8; 64], sig: *const [u8; 4627], scratch: *mut [u64; 6656]) -> u32 {
     core::arch::naked_asm!(
-        r"push {{r4, lr}}
+        r"push {{r11, lr}}
+add r11, sp, #0
+push {{r4, lr}}
 mov r4, lr
 movw r12, #0
 movt r12, #0
@@ -6921,6 +7021,7 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_mldsa87_verify_with_cache = sym super::mldsa87::vg_mldsa87_verify_with_cache::vg_mldsa87_verify_with_cache,
@@ -6942,11 +7043,13 @@ bx lr
 /// * `pk` must have been written by `vg_mldsa87_prepare_verifying_key_matrix`, and not changed since.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` must not overlap `pk`, `mu` or `sig` (distinct Rust objects never do).
-/// * None of `pk`, `mu`, `sig` and `scratch` may overlap the 56 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `pk`, `mu`, `sig` and `scratch` may overlap the 64 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa87_verify_prepared_matrix(pk: *const [u64; 8520], mu: *const [u8; 64], sig: *const [u8; 4627], scratch: *mut [u64; 3456]) -> u32 {
     core::arch::naked_asm!(
-        r"push {{r4, lr}}
+        r"push {{r11, lr}}
+add r11, sp, #0
+push {{r4, lr}}
 mov r4, lr
 movw r12, #2592
 movt r12, #0
@@ -6990,6 +7093,7 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_mldsa87_verify_with_cache = sym super::mldsa87::vg_mldsa87_verify_with_cache::vg_mldsa87_verify_with_cache,
@@ -7013,11 +7117,26 @@ bx lr
 /// * `*tr` must equal SHAKE256(`*pk`, 64 bytes).
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` must not overlap `pk`, `msg`, `ctx`, `sig`, `tr` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `pk`, `msg`, `ctx`, `sig`, `scratch` and `tr` may overlap the 56 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `pk`, `msg`, `ctx`, `sig`, `scratch` and `tr` may overlap the 80 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa87_verify_message_cached(pk: *const [u8; 2592], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 4627], scratch: *mut [u64; 6784], tr: *const [u8; 64]) -> u32 {
     core::arch::naked_asm!(
-        r"ldr r12, [sp, #0]
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #16
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #24]
+str lr, [r12, #0]
+ldr lr, [sp, #28]
+str lr, [r12, #4]
+ldr lr, [sp, #32]
+str lr, [r12, #8]
+ldr lr, [sp, #36]
+str lr, [r12, #12]
+ldr lr, [sp, #20]
+ldr r12, [sp, #0]
 lsr r12, r12, #8
 cmp r12, #0
 bne 20f
@@ -7199,6 +7318,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #16
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
@@ -7226,11 +7347,26 @@ bx lr
 /// * `*tr` must equal SHAKE256 of the public key that `*pk` begins with, 64 bytes.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` must not overlap `pk`, `msg`, `ctx`, `sig`, `tr` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `pk`, `msg`, `ctx`, `sig`, `scratch` and `tr` may overlap the 56 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `pk`, `msg`, `ctx`, `sig`, `scratch` and `tr` may overlap the 80 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa87_verify_message_prepared_matrix(pk: *const [u64; 8520], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 4627], scratch: *mut [u64; 3584], tr: *const [u8; 64]) -> u32 {
     core::arch::naked_asm!(
-        r"ldr r12, [sp, #0]
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #16
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #24]
+str lr, [r12, #0]
+ldr lr, [sp, #28]
+str lr, [r12, #4]
+ldr lr, [sp, #32]
+str lr, [r12, #8]
+ldr lr, [sp, #36]
+str lr, [r12, #12]
+ldr lr, [sp, #20]
+ldr r12, [sp, #0]
 lsr r12, r12, #8
 cmp r12, #0
 bne 20f
@@ -7412,6 +7548,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #16
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,

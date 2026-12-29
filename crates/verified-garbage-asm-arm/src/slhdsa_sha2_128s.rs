@@ -18,11 +18,13 @@
 /// * `seeds` must be random bytes from an approved RBG (FIPS 205 §3.1), or seeds so generated before.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 205 §3.1).
 /// * `sk`, `pk` and `scratch` must not overlap each other or `seeds` (distinct Rust objects never do).
-/// * None of `seeds`, `sk`, `pk` and `scratch` may wrap around the end of the address space (no Rust object does).
+/// * None of `seeds`, `sk`, `pk` and `scratch` may overlap the 8 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_slhdsa_sha2_128s_keygen(seeds: *const [u8; 48], sk: *mut [u8; 64], pk: *mut [u8; 32], scratch: *mut [u64; 8192]) {
     core::arch::naked_asm!(
-        r"str r4, [r3, #1280]
+        r"push {{r11, lr}}
+add r11, sp, #0
+str r4, [r3, #1280]
 str r5, [r3, #1284]
 str r6, [r3, #1288]
 str r7, [r3, #1292]
@@ -234,6 +236,7 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_sha256_compress = sym super::sha256::vg_sha256_compress::vg_sha256_compress,
@@ -259,11 +262,26 @@ bx lr
 /// * `addrnd` must point to fresh random bytes (FIPS 205 §3.1), or to bytes `2n` to `3n - 1` of `*sk` (`PK.seed`) for deterministic signing.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 205 §3.1).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx`, `addrnd` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `addrnd`, `sig` and `scratch` may overlap the 16 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `msg`, `ctx`, `addrnd`, `sig` and `scratch` may overlap the 40 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_slhdsa_sha2_128s_sign(sk: *const [u8; 64], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, addrnd: *const [u8; 16], sig: *mut [u8; 7856], scratch: *mut [u64; 8192]) -> u32 {
     core::arch::naked_asm!(
-        r"ldr r12, [sp, #0]
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #16
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #24]
+str lr, [r12, #0]
+ldr lr, [sp, #28]
+str lr, [r12, #4]
+ldr lr, [sp, #32]
+str lr, [r12, #8]
+ldr lr, [sp, #36]
+str lr, [r12, #12]
+ldr lr, [sp, #20]
+ldr r12, [sp, #0]
 lsr r12, r12, #8
 cmp r12, #0
 bne 20f
@@ -930,6 +948,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #16
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_sha256_init_core = sym super::sha256::vg_sha256_init_core::vg_sha256_init_core,
@@ -957,11 +977,24 @@ bx lr
 /// * `sk` must have been written by `vg_slhdsa_sha2_128s_keygen`.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 205 §3.1).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the 40 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the 88 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_slhdsa_sha2_128s_sign_deterministic(sk: *const [u8; 64], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 7856], scratch: *mut [u64; 8192]) -> u32 {
     core::arch::naked_asm!(
-        r"sub sp, sp, #24
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #16
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #24]
+str lr, [r12, #0]
+ldr lr, [sp, #28]
+str lr, [r12, #4]
+ldr lr, [sp, #32]
+str lr, [r12, #8]
+ldr lr, [sp, #20]
+sub sp, sp, #24
 ldr r12, [sp]
 mov r12, #0
 add r12, sp, #0
@@ -977,11 +1010,13 @@ str lr, [r12, #12]
 bl {vg_slhdsa_sha2_128s_sign}
 ldr lr, [sp, #16]
 add sp, sp, #24
-sub sp, sp, #40
+sub sp, sp, #64
 ldr r12, [sp]
 mov r12, #0
 add r12, sp, #0
 mov r2, #0
+mov r3, #2
+20:
 str r2, [r12, #0]
 str r2, [r12, #4]
 str r2, [r12, #8]
@@ -990,14 +1025,17 @@ str r2, [r12, #16]
 str r2, [r12, #20]
 str r2, [r12, #24]
 str r2, [r12, #28]
-str r2, [r12, #32]
-str r2, [r12, #36]
-add sp, sp, #40
+add r12, r12, #32
+subs r3, r3, #1
+bne 20b
+add sp, sp, #64
 mov r1, #0
 mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #16
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_slhdsa_sha2_128s_sign = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_sign,
@@ -1019,11 +1057,26 @@ bx lr
 /// * `scratch` must be valid for reads and writes of 65536 bytes.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 205 §3.1).
 /// * `scratch` must not overlap `pk`, `msg`, `ctx`, `sig` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `pk`, `msg`, `ctx`, `sig` and `scratch` may overlap the 16 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `pk`, `msg`, `ctx`, `sig` and `scratch` may overlap the 40 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_slhdsa_sha2_128s_verify(pk: *const [u8; 32], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const u8, sig_len: usize, scratch: *mut [u64; 8192]) -> u32 {
     core::arch::naked_asm!(
-        r"ldr r12, [sp, #0]
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #16
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #24]
+str lr, [r12, #0]
+ldr lr, [sp, #28]
+str lr, [r12, #4]
+ldr lr, [sp, #32]
+str lr, [r12, #8]
+ldr lr, [sp, #36]
+str lr, [r12, #12]
+ldr lr, [sp, #20]
+ldr r12, [sp, #0]
 lsr r12, r12, #8
 cmp r12, #0
 bne 20f
@@ -1475,6 +1528,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #16
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_sha256_init_core = sym super::sha256::vg_sha256_init_core::vg_sha256_init_core,
