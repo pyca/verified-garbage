@@ -81,6 +81,17 @@ theorem tail_atom {xy : Nat → Nat → Fin p × Fin p} {B v l : Nat} (hv : v < 
     show (4 * v + l) % 4 = l by omega, half_res _ (by omega),
     show (4 * (v % 3) + l) % 4 = l by omega, show (4 * (v % 3) + l) / 4 = v % 3 by omega]
 
+/-- `tail_atom` of the three results of half `h`, each stated without the list. -/
+theorem tail_atoms {xy : Nat → Nat → Fin p × Fin p} {B h l : Nat} (hh : h < 2) (hl : l < 4) :
+    EtO xy B (4 * (3 * h) + l) = (P521Tree8.HV.D (EH xy B h) 0 l).1 ∧
+    EtO xy B (4 * (3 * h + 1) + l) = (P521Tree8.HV.D (EH xy B h) 0 l).2 ∧
+    EtO xy B (4 * (3 * h + 2) + l) = P521Tree8.HV.G4 (EH xy B h) l := by
+  refine ⟨(tail_atom (by omega) hl).trans ?_, (tail_atom (by omega) hl).trans ?_, (tail_atom (by omega) hl).trans ?_⟩
+  · rw [show 3 * h / 3 = h by omega, show 3 * h % 3 = 0 by omega, List.getD_cons_zero]
+  · rw [show (3 * h + 1) / 3 = h by omega, show (3 * h + 1) % 3 = 1 by omega, List.getD_cons_succ, List.getD_cons_zero]
+  · rw [show (3 * h + 2) / 3 = h by omega, show (3 * h + 2) % 3 = 2 by omega, List.getD_cons_succ, List.getD_cons_succ,
+      List.getD_cons_zero]
+
 /-- Half `h`'s leaves are the digits of round `h`. -/
 theorem half_leaves {xy : Nat → Nat → Fin p × Fin p} {P : Point Cv} (hL : Law Cv)
     (hent : ∀ c < 44, ∀ e < 32, Rep Cv (xy c e).1 (xy c e).2 1 (zmul (hVal 6 2 c e) P)) {B h : Nat} (hh : h < 2) :
@@ -116,10 +127,7 @@ theorem res8_ok {xy : Nat → Nat → Fin p × Fin p} {P : Point Cv} (h : Terms.
   have r2 := r1 (E₀ := EH xy (k + VG.Proof.P521.hc0) 0) (E₁ := EH xy (k + VG.Proof.P521.hc0) 1)
   have r4 := r2 (Et := fun v l => EtO xy (k + VG.Proof.P521.hc0) (4 * v + l))
     (half_leaves h.law hent (by decide)) (half_leaves h.law hent (by decide))
-  have r5 := r4 (fun l hl => ⟨tail_atom (v := 0) (by decide) hl, tail_atom (v := 1) (by decide) hl,
-      tail_atom (v := 2) (by decide) hl⟩)
-    (fun l hl => ⟨tail_atom (v := 3) (by decide) hl, tail_atom (v := 4) (by decide) hl,
-      tail_atom (v := 5) (by decide) hl⟩)
+  have r5 := r4 (fun l hl => tail_atoms (h := 0) (by decide) hl) (fun l hl => tail_atoms (h := 1) (by decide) hl)
   refine Exists.elim r5 fun W hWa => ?_
   refine ⟨W, hWa.1, fun i hi => ?_, hWa.2.2⟩
   exact (hfin i (by omega)).trans ((tail_vals _ i (by omega)).trans (hWa.2.1 i hi))
