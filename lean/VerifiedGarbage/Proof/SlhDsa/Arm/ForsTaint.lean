@@ -17,7 +17,7 @@ registers that address memory and count the loops say (`taint_decide`), for
 each of the four parameter sets (`VSet`; the code reads `n`, `a` and `k`):
 the prologue from the arguments `r0` and `r1`; the rest from `scratch`
 (`r4`) and some of the tree `t` (`r7`), its signature (`r8`), the subtree's
-first leaf (`r9`), the leaf (`r10`) and `t·2^a` (`r11`); not from `kp`
+first leaf (`r9`) and the leaf (`r10`); not from `kp`
 (`r5`) or the tree's index (`r6`), which reach only stored values and masks.
 `ForsCT` relates two runs through them.
 -/
@@ -39,7 +39,7 @@ variable {p : Params} (hv : VSet p)
 include hv
 
 theorem ck_front : Ck [.r0, .r1] (.seq (.block Fors.pro) (.seq (Fors.indices p.a p.k)
-    (.block ([.mov .r7 (.imm 0), .mov .r11 (.imm 0)] : List Instr)))) := by
+    (.block ([.mov .r7 (.imm 0)] : List Instr)))) := by
   rcases hv with rfl | rfl | rfl | rfl <;> exact ⟨_, by taint_decide⟩
 
 theorem ck_tree0 : Ck [.r4, .r7, .r8] (.seq (.block ([.dp .add .r0 .r4 (.shifted .r7 .lsl 2),
@@ -47,7 +47,7 @@ theorem ck_tree0 : Ck [.r4, .r7, .r8] (.seq (.block ([.dp .add .r0 .r4 (.shifted
     (.seq (Impl.Words.Arm.zeroLoop .r12 .r0 .r1 (p.n / 4) (p.a + 1)) (.block ([.mov .r9 (.imm 0)] : List Instr)))) := by
   rcases hv with rfl | rfl | rfl | rfl <;> exact ⟨_, by taint_decide⟩
 
-theorem ck_leaf1 : Ck [.r4, .r9, .r10, .r11] (.seq (.block (([.dp .add .r0 .r11 (.reg .r9),
+theorem ck_leaf1 : Ck [.r4, .r7, .r9, .r10] (.seq (.block (([.dp .add .r0 .r9 (.shifted .r7 .lsl p.a),
       .dp .add .r0 .r0 (.reg .r10)] : List Instr) ++ lea .r2 .r4 (Layout.laneA 0) ++ ([.mov .r3 (.imm 4)] : List Instr)))
     (.loop (.block (Fors.setupStep ⟨p.n, p.len⟩)) .ne)) := by
   rcases hv with rfl | rfl | rfl | rfl <;> exact ⟨_, by taint_decide⟩
@@ -67,8 +67,8 @@ theorem ck_leaf3 : Ck [.r4, .r10] (.seq (.block (([mov .r0 .r10] : List Instr) +
       (.block (([.dp .add .r10 .r10 (.imm 4)] : List Instr) ++ subsI .r1 .r10 (2 ^ Fors.s p.a) .r2)))) := by
   rcases hv with rfl | rfl | rfl | rfl <;> exact ⟨_, by taint_decide⟩
 
-theorem ck_subA : Ck [.r4, .r8, .r9, .r11] (.block (([.dp .add .r3 .r8 (.imm (BitVec.ofNat 32 p.n)),
-    .dp .add .r0 .r11 (.reg .r9)] : List Instr) ++ Tree.setParams (.reg .r9) (.reg .r0) (.imm 3) (.reg .r5) (.reg .r6) ++
+theorem ck_subA : Ck [.r4, .r7, .r8, .r9] (.block (([.dp .add .r3 .r8 (.imm (BitVec.ofNat 32 p.n)),
+    .dp .add .r0 .r9 (.shifted .r7 .lsl p.a)] : List Instr) ++ Tree.setParams (.reg .r9) (.reg .r0) (.imm 3) (.reg .r5) (.reg .r6) ++
     ([mov .r0 .r4] : List Instr) ++ movI .r1 (2 ^ Fors.s p.a) ++ ([.mov .r2 (.imm 0)] : List Instr))) := by
   rcases hv with rfl | rfl | rfl | rfl <;> exact ⟨_, by taint_decide⟩
 
@@ -80,7 +80,7 @@ theorem ck_subR : Ck [.r4, .r9] (.block (([.mov .r0 (.shifted .r9 .lsr (Fors.s p
 theorem ck_nextSub : Ck [.r9] (.block (addI .r9 (2 ^ Fors.s p.a) .r0 ++ subsI .r0 .r9 (2 ^ p.a) .r1)) := by
   rcases hv with rfl | rfl | rfl | rfl <;> exact ⟨_, by taint_decide⟩
 
-theorem ck_topA : Ck [.r4, .r8, .r11] (Fors.topA ⟨p.n, p.len⟩ p.a) := by
+theorem ck_topA : Ck [.r4, .r7, .r8] (Fors.topA ⟨p.n, p.len⟩ p.a) := by
   rcases hv with rfl | rfl | rfl | rfl <;> exact ⟨_, by taint_decide⟩
 
 theorem ck_topR : Ck [.r4, .r7] (.block (([mov .r0 .r7] : List Instr) ++ mulN p.n .r0 ++ ([.dp .add .r0 .r0 (.reg .r4)] : List Instr) ++
@@ -88,7 +88,7 @@ theorem ck_topR : Ck [.r4, .r7] (.block (([mov .r0 .r7] : List Instr) ++ mulN p.
     copyWords .r0 0 .r1 0 (p.n / 4))) := by
   rcases hv with rfl | rfl | rfl | rfl <;> exact ⟨_, by taint_decide⟩
 
-theorem ck_treeEnd : Ck [.r7, .r8, .r11] (.block (addI .r8 ((p.a + 1) * p.n) .r0 ++ addI .r11 (2 ^ p.a) .r0 ++
+theorem ck_treeEnd : Ck [.r7, .r8] (.block (addI .r8 ((p.a + 1) * p.n) .r0 ++
     ([.dp .add .r7 .r7 (.imm 1), .cmp .r7 (.imm (BitVec.ofNat 32 p.k))] : List Instr))) := by
   rcases hv with rfl | rfl | rfl | rfl <;> exact ⟨_, by taint_decide⟩
 

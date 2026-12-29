@@ -122,13 +122,13 @@ str r12, [r4, #2808]
 ldr r12, [r0, #12]
 str r12, [r4, #2812]
 mov r10, #0
-mov r11, r5
+mov r9, r5
 24:
 mov r2, r10
 lsl r2, r2, #4
 add r2, r2, r6
 add r2, r2, #560
-and r0, r11, #1
+and r0, r9, #1
 cmp r0, #0
 beq 25f
 ldr r12, [r4, #2800]
@@ -165,8 +165,8 @@ str r12, [r4, #2788]
 add r0, r10, #1
 rev r12, r0
 str r12, [r4, #2792]
-lsr r11, r11, #1
-rev r12, r11
+lsr r9, r9, #1
+rev r12, r9
 str r12, [r4, #2796]
 add r0, r4, #2752
 mov r1, #128

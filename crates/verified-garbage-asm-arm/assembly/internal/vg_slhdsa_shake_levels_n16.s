@@ -15,12 +15,11 @@ vg_slhdsa_shake_levels_n16:
 	str r11, [r0, #1244]
 	str lr, [r0, #1248]
 	mov r4, r0
-	add r5, r4, #12096
 	mov r8, r1
 	mov r7, r2
 	mov r6, r3
 	ldr r10, [r4, #1272]
-	ldr r11, [r4, #1256]
+	ldr r5, [r4, #1256]
 	ldr r0, [r4, #1260]
 	lsr r0, r0, #1
 	str r0, [r4, #1276]
@@ -29,7 +28,7 @@ vg_slhdsa_shake_levels_n16:
 	mov r0, r7
 21:
 	lsr r10, r10, #1
-	lsr r11, r11, #1
+	lsr r5, r5, #1
 	ldr r1, [r4, #1276]
 	lsr r1, r1, #1
 	str r1, [r4, #1276]
@@ -39,9 +38,9 @@ vg_slhdsa_shake_levels_n16:
 22:
 	eor r3, r10, #1
 	mov r9, #0
-	mov r0, r5
+	add r0, r4, #12096
 23:
-	add r1, r11, r9
+	add r1, r5, r9
 	eor r1, r1, r3
 	sub r1, r1, #1
 	lsr r1, r1, #31
@@ -79,7 +78,8 @@ vg_slhdsa_shake_levels_n16:
 	add r1, r1, r9
 	mov r2, r9
 	lsl r2, r2, #4
-	add r2, r5, r2, lsl #1
+	add r2, r4, r2, lsl #1
+	add r2, r2, #12096
 	add lr, r4, #2752
 	mov r3, #4
 25:
@@ -121,7 +121,8 @@ vg_slhdsa_shake_levels_n16:
 	bl {vg_slhdsa_shake_thash4_n16}
 	mov r0, r9
 	lsl r0, r0, #4
-	add r0, r0, r5
+	add r0, r0, r4
+	add r0, r0, #12096
 	add r1, r4, #2800
 	mov r2, #4
 26:
@@ -145,7 +146,7 @@ vg_slhdsa_shake_levels_n16:
 	add r6, r6, #16
 	add r7, r7, #1
 	lsr r10, r10, #1
-	lsr r11, r11, #1
+	lsr r5, r5, #1
 	ldr r1, [r4, #1276]
 	lsr r1, r1, #1
 	str r1, [r4, #1276]

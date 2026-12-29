@@ -83,7 +83,7 @@ def stubs (n : Nat) : List (VG.Taint.RSum isa taint.T) := [stubSum, ⟨outStub n
 
 def body' : Prog isa :=
   .seq (.block row)
-    (.seq (.ite .eq (.seq permStub (.block [mov .r11 .r4])) (.block [])) (.block [.cmp .r10 (.imm 0)]))
+    (.seq (.ite .eq (.seq permStub (.block [mov .lr .r4])) (.block [])) (.block [.cmp .r10 (.imm 0)]))
 
 def short' (n : Nat) : Prog isa := .seq (absorbS n) (.seq (outStub n) (.block (next n)))
 

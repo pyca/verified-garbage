@@ -580,7 +580,7 @@ structure CInv (s₀ : State) (i : Nat) (K : Spec.Sha3.State) (s₁ : State) (n 
   r1 : s.gpr .r1 = scr s₀
   r9 : s.gpr .r9 = op s₀ + BitVec.ofNat 32 (i + 8 * n)
   r10 : s.gpr .r10 = s₀.gpr .r1
-  r11 : s.gpr .r11 = BitVec.ofNat 32 (outn s₀ - i)
+  lr : s.gpr .lr = BitVec.ofNat 32 (outn s₀ - i)
   masks : Masks s
   bytes : ∀ x < 8 * n, s.mem (oA s₀ + BitVec.ofNat 64 (i + x)) = byteOf K x
   frame : Frame [⟨oA s₀ + BitVec.ofNat 64 i, 8 * n⟩] s₁.mem s.mem
@@ -595,7 +595,7 @@ theorem CInv.of_flags {s₀ : State} {i : Nat} {K : Spec.Sha3.State} {s₁ : Sta
   r1 := by rw [u.gpr]; exact h.r1
   r9 := by rw [u.gpr]; exact h.r9
   r10 := by rw [u.gpr]; exact h.r10
-  r11 := by rw [u.gpr]; exact h.r11
+  lr := by rw [u.gpr]; exact h.lr
   masks := by have := h.masks; unfold Masks at this ⊢; rw [u.gpr]; exact this
   bytes := by rw [u.mem]; exact h.bytes
   frame := by rw [u.mem]; exact h.frame
@@ -639,7 +639,7 @@ theorem copy_step {s₀ : State} (hp : Pre s₀) {i : Nat} (hi : i + rt s₀ ≤
     sp := by rw [u₂.sp, sp', hX.sp], r0 := by rw [u₂.other _ (by decide), go _ (by decide), hX.r0],
     r1 := by rw [u₂.other _ (by decide), g1, hX.r1], r9 := ?_,
     r10 := by rw [u₂.other _ (by decide), go _ (by decide), hX.r10],
-    r11 := by rw [u₂.other _ (by decide), go _ (by decide), hX.r11],
+    lr := by rw [u₂.other _ (by decide), go _ (by decide), hX.lr],
     masks := ⟨by rw [u₂.other _ (by decide), go _ (by decide), m4],
       by rw [u₂.other _ (by decide), go _ (by decide), m5],
       by rw [u₂.other _ (by decide), go _ (by decide), m6],
@@ -707,7 +707,7 @@ theorem sblock_ok {s₀ : State} (hp : Pre s₀) {i k : Nat} {s : State} (hS : S
   have hX₀ : CInv s₀ i (iterF (k + 1) (S₀ s₀)) s₂ 0 s₂ := {
     le := Nat.zero_le _, rd := by rw [rd₂, rd₁, hS.rd], wr := by rw [wr₂, wr₁, hS.wr],
     sp := by rw [sp₂, sp₁, hS.sp], r0 := g0.trans r0₁, r1 := g1,
-    r9 := by rw [h9, Nat.mul_zero, Nat.add_zero], r10 := h10, r11 := h11, masks := hm,
+    r9 := by rw [h9, Nat.mul_zero, Nat.add_zero], r10 := h10, lr := h11, masks := hm,
     bytes := fun x hx => absurd hx (Nat.not_lt_zero _), frame := Frame.refl _ _ }
   refine WP.seq (WP.mono (ladder_ok (P := CInv s₀ i (iterF (k + 1) (S₀ s₀)) s₂) (rt := rt s₀)
     (fun a s h => by rw [h.r10]; exact (ofNat_toNat32 _).symm) (fun a s s' h u => h.of_flags u)
@@ -719,8 +719,8 @@ theorem sblock_ok {s₀ : State} (hp : Pre s₀) {i k : Nat} {s : State} (hS : S
   refine bulkStore_ok hX.r1 (fun d hd => hp.scr_in hX.wr hd)
     fun s₄ e11 o₄ m₄ rd₄ wr₄ sp₄ => ?_
   have e9 : s₃.gpr .r9 = op s₀ + BitVec.ofNat 32 (i + rt s₀) := by rw [hX.r9, hn]
-  have el : s₃.gpr .r11 - s₃.gpr .r10 = BitVec.ofNat 32 (outn s₀ - (i + rt s₀)) := by
-    rw [hX.r11, hX.r10, ← ofNat_toNat32 (s₀.gpr .r1),
+  have el : s₃.gpr .lr - s₃.gpr .r10 = BitVec.ofNat 32 (outn s₀ - (i + rt s₀)) := by
+    rw [hX.lr, hX.r10, ← ofNat_toNat32 (s₀.gpr .r1),
       sub_ofNat32 (show rt s₀ ≤ outn s₀ - i by omega_using [hgt]), Nat.sub_sub]
   rw [el] at e11
   rw [el, hX.r10, e9] at m₄
@@ -728,11 +728,11 @@ theorem sblock_ok {s₀ : State} (hp : Pre s₀) {i k : Nat} {s : State} (hS : S
   refine wp_geq (d := .r12) (n := .r10) (x := BitVec.ofNat 32 (rt s₀))
     (y := BitVec.ofNat 32 (outn s₀ - (i + rt s₀))) (by decide) (by decide)
     (by rw [o₄ _ (by decide), hX.r10]; exact (ofNat_toNat32 _).symm)
-    (fun s' h => by rw [op2_reg, h .r11 (by decide), e11]) fun s₅ g₅ o₅ m₅ rd₅ wr₅ sp₅ => ?_
+    (fun s' h => by rw [op2_reg, h .lr (by decide), e11]) fun s₅ g₅ o₅ m₅ rd₅ wr₅ sp₅ => ?_
   refine wp_cmp (op2_imm (by decide)) fun s₆ u₆ hz => WP.block_nil ⟨?_, ?_⟩
   · have em : s₆.mem = storeVars s₃.mem (scr s₀) (s₀.gpr .r1) (op s₀ + BitVec.ofNat 32 (i + rt s₀))
         (BitVec.ofNat 32 (outn s₀ - (i + rt s₀))) := by rw [u₆.mem, m₅, m₄]
-    have eg : ∀ r, r ≠ .r12 → r ≠ .r2 → r ≠ .r11 → s₆.gpr r = s₃.gpr r := fun r a b c => by
+    have eg : ∀ r, r ≠ .r12 → r ≠ .r2 → r ≠ .lr → s₆.gpr r = s₃.gpr r := fun r a b c => by
       rw [u₆.gpr, o₅ r a b, o₄ r c]
     have klo : ∀ d, d + 4 ≤ 532 → s₆.mem.readW (A (scr s₀) d) 32 = s₁.mem.readW (A (scr s₀) d) 32 :=
       fun d hd => by

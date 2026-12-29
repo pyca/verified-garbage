@@ -1429,10 +1429,10 @@ variable {s : State} {scr : BitVec 32} (h1 : s.gpr .r1 = scr)
   (hin : ∀ d, d + 4 ≤ 640 → InRegions s.wr (A scr d) 4) {rest : List Instr} {Q : State → Prop}
 include h1 hin
 
-/-- `bulkLoad`: the masks, and the variables in `r9`, `r10` and `r11`. -/
+/-- `bulkLoad`: the masks, and the variables in `r9`, `r10` and `lr`. -/
 theorem bulkLoad_ok
     (k : ∀ s', Masks s' → s'.gpr .r9 = s.mem.readW (A scr vPtr) 32 →
-      s'.gpr .r10 = s.mem.readW (A scr vRate) 32 → s'.gpr .r11 = s.mem.readW (A scr vLeft) 32 →
+      s'.gpr .r10 = s.mem.readW (A scr vRate) 32 → s'.gpr .lr = s.mem.readW (A scr vLeft) 32 →
       s'.gpr .r0 = s.gpr .r0 → s'.gpr .r1 = scr → s'.mem = s.mem → s'.rd = s.rd → s'.wr = s.wr →
       s'.sp = s.sp → WP isa (.block rest) s' Q) :
     WP isa (.block (bulkLoad ++ rest)) s Q := by
@@ -1467,8 +1467,8 @@ theorem bulkLoad_ok
 
 /-- `bulkStore`: a block taken off the bytes left, and the variables stored. -/
 theorem bulkStore_ok
-    (k : ∀ s', s'.gpr .r11 = s.gpr .r11 - s.gpr .r10 → (∀ r, r ≠ .r11 → s'.gpr r = s.gpr r) →
-      s'.mem = storeVars s.mem scr (s.gpr .r10) (s.gpr .r9) (s.gpr .r11 - s.gpr .r10) →
+    (k : ∀ s', s'.gpr .lr = s.gpr .lr - s.gpr .r10 → (∀ r, r ≠ .lr → s'.gpr r = s.gpr r) →
+      s'.mem = storeVars s.mem scr (s.gpr .r10) (s.gpr .r9) (s.gpr .lr - s.gpr .r10) →
       s'.rd = s.rd → s'.wr = s.wr → s'.sp = s.sp → WP isa (.block rest) s' Q) :
     WP isa (.block (bulkStore ++ rest)) s Q := by
   unfold bulkStore

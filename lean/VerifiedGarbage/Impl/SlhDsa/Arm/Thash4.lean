@@ -45,11 +45,11 @@ every lane (`rcStores`) and where no other code but `vg_keccak_f1600`,
 which stores the same constants there, writes. Both keep `r4`–`r11`, which
 hold the code's variables: `r4` = `work`, `r5` = the lane's address, `r6` =
 `stride`, `r7` = `len`, `r8` = the lanes left, `r9` = the position in the
-message, `r10` = the bytes left, `r11` = the row's address (`work + 8j`).
+message, `r10` = the bytes left; `lr` = the row's address (`work + 8j`).
 The caller's values of `r5`–`r11`, and the return address, which each call
 replaces, are saved in `work[712..744)` and restored at the end.
 
-The absorption of a short message uses `r0`, `r1` and `r9`–`r11` for the
+The absorption of a short message uses `r0`, `r1`, `r9` and `r10` for the
 masks of the exchanges, and `lr` for the state's lane, as `r4`–`r8` hold
 the variables; `r5` and `r7` (counting down) step through the message, and
 are set back after it.
@@ -85,7 +85,7 @@ def restore : List Instr := saved.zipIdx.map fun (r, i) => .ldr r .r4 (oSave + 4
 
 /-- The state zeroed, and the absorption started at the lane's message. -/
 def start : List Instr :=
-  zeroWords .r4 0 50 ++ [mov .r9 .r5, mov .r10 .r7, mov .r11 .r4]
+  zeroWords .r4 0 50 ++ [mov .r9 .r5, mov .r10 .r7, mov .lr .r4]
 
 /-- The permutation of the state at `work`. -/
 def perm : Prog isa :=
@@ -93,20 +93,20 @@ def perm : Prog isa :=
 
 /-- A row: the next eight bytes of the message XORed into it; advance. -/
 def row : List Instr :=
-  [.ldr .r0 .r9 0, .ldr .r1 .r11 0, .dp .eor .r1 .r1 (.reg .r0), .str .r1 .r11 0,
-    .ldr .r0 .r9 4, .ldr .r1 .r11 4, .dp .eor .r1 .r1 (.reg .r0), .str .r1 .r11 4,
-    .dp .add .r9 .r9 (.imm 8), .dp .add .r11 .r11 (.imm 8), .dp .sub .r10 .r10 (.imm 8),
-    .dp .sub .r0 .r11 (.reg .r4), .cmp .r0 (.imm 136)]
+  [.ldr .r0 .r9 0, .ldr .r1 .lr 0, .dp .eor .r1 .r1 (.reg .r0), .str .r1 .lr 0,
+    .ldr .r0 .r9 4, .ldr .r1 .lr 4, .dp .eor .r1 .r1 (.reg .r0), .str .r1 .lr 4,
+    .dp .add .r9 .r9 (.imm 8), .dp .add .lr .lr (.imm 8), .dp .sub .r10 .r10 (.imm 8),
+    .dp .sub .r0 .lr (.reg .r4), .cmp .r0 (.imm 136)]
 
 /-- The loop's body: a row, the permutation if it completed the block, and
 Z set once no bytes are left. -/
 def body : Prog isa :=
   .seq (.block row)
-    (.seq (.ite .eq (.seq perm (.block [mov .r11 .r4])) (.block [])) (.block [.cmp .r10 (.imm 0)]))
+    (.seq (.ite .eq (.seq perm (.block [mov .lr .r4])) (.block [])) (.block [.cmp .r10 (.imm 0)]))
 
 /-- The padding: `0x1f` XORed into the byte at the row, `0x80` into byte 135. -/
 def pad : List Instr :=
-  [.ldrb .r0 .r11 0, .dp .eor .r0 .r0 (.imm 0x1f), .strb .r0 .r11 0,
+  [.ldrb .r0 .lr 0, .dp .eor .r0 .r0 (.imm 0x1f), .strb .r0 .lr 0,
     .ldrb .r0 .r4 135, .dp .eor .r0 .r0 (.imm 0x80), .strb .r0 .r4 135]
 
 /-! ### A message shorter than a block
@@ -119,7 +119,7 @@ message's lanes (`step`) stores each lane interleaved but not rotated, and
 the words are rotated afterwards (`rotLane`), each lane by its own code, up
 to lane `m`, the last that is not zero (`tailRot`):
 
-* `absorbPre n`: the masks of the exchanges in `r0`, `r1` and `r9`–`r11`
+* `absorbPre n`: the masks of the exchanges in `r0`, `r1`, `r9` and `r10`
   (`r4`–`r8` hold the variables), lanes `lo n` to 24 zeroed, `lr` at the
   state's first lane;
 * `step`, `m` times: a lane of the message at `r5`, interleaved
@@ -143,11 +143,18 @@ def shortTest (n : Nat) : List Instr :=
   [.dp .sub .r2 .r7 (.imm (BitVec.ofNat 32 (8 * lo n))), .mvn .r3 (.imm 0),
     .subs .r2 .r2 (.imm (BitVec.ofNat 32 (136 - 8 * lo n))), .adc .r3 .r3 (.imm 0), .cmp .r3 (.imm 0)]
 
-/-- The exchanges of `Impl.Sha3.Arm.swaps`, with their masks in `r0`, `r1`,
-`r9`, `r10` and `r11`. -/
+open Impl.Sha3.Arm (L H X) in
+/-- The first exchange of `Impl.Sha3.Arm.swaps`, of the high half of `L` with
+the low half of `H`. It needs no mask: the shift that brings their XOR to
+the low half of `X` drops the rest. -/
+def swap16 : List Instr :=
+  [.dp .eor X L (.shifted H .ror 16), .mov X (.shifted X .lsr 16), .dp .eor H H (.reg X),
+    .dp .eor L L (.shifted X .ror 16)]
+
+/-- The other exchanges of `Impl.Sha3.Arm.swaps`, with their masks in `r0`,
+`r1`, `r9` and `r10`. -/
 def swapsT : List (Nat × Reg × BitVec 32) :=
-  [(16, .r0, 0x0000ffff), (8, .r1, 0x00ff00ff), (4, .r9, 0x0f0f0f0f), (2, .r10, 0x33333333),
-    (1, .r11, 0x55555555)]
+  [(8, .r0, 0x00ff00ff), (4, .r1, 0x0f0f0f0f), (2, .r9, 0x33333333), (1, .r10, 0x55555555)]
 
 /-- The masks, in their registers. -/
 def masksT : List Instr := swapsT.flatMap fun (_, m, v) => Impl.Sha3.Arm.const32 m v
@@ -162,7 +169,7 @@ def absorbPre (n : Nat) : List Instr := zeroPre n ++ [.dp .add .lr .r4 (.imm (Bi
 open Impl.Sha3.Arm (L H X xswap) in
 /-- The lane at `r5`, interleaved but not rotated, to `lr`. -/
 def laneRaw : List Instr :=
-  ([.ldr L .r5 0, .ldr H .r5 4] : List Instr) ++ swapsT.flatMap (fun (k, m, _) => xswap k m) ++
+  ([.ldr L .r5 0, .ldr H .r5 4] : List Instr) ++ swap16 ++ swapsT.flatMap (fun (k, m, _) => xswap k m) ++
     [.str L .lr 0, .str H .lr 4]
 
 /-- A lane, and the next; Z set after the last. -/

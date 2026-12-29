@@ -19,7 +19,7 @@ prologue from the arguments `r0`–`r2`; a chain's head from `scratch`
 address from `r4` and the step `r8`; a chain's end from `r4`, `r7` and `r9`;
 the WOTS⁺ public key's blocks from `r4` and `r5`; the first part of a
 height, which branches on `idx`'s bit, from `r4`, `sig` (`r6`), the height
-`r10` and `⌊idx / 2^z⌋` (`r11`), all public in verification; the end from
+`r10` and `⌊idx / 2^z⌋` (`r9`), all public in verification; the end from
 `r4`. The digit a chain starts from is loaded from memory, which the analysis
 treats as secret: the relational proof gives its value, and relates the
 branch on it (`VerifyXmssCT`). Also the registers each block without calls
@@ -62,13 +62,13 @@ def wpkC (p : Params) : List Instr :=
 def pathU (p : Params) : Prog isa :=
   .seq (.seq (.block ([mov .r2 .r10] ++ mulN p.n .r2 ++
       [.dp .add .r2 .r2 (.reg .r6)] ++ addI .r2 (p.len * p.n) .r3 ++
-      [.dp .and .r0 .r11 (.imm 1), .cmp .r0 (.imm 0)]))
+      [.dp .and .r0 .r9 (.imm 1), .cmp .r0 (.imm 0)]))
     (.ite .eq
         (.block (copyWords .r4 (msgA p + p.n) .r2 0 (p.n / 4)))
         (.block (copyWords .r4 (msgA p + p.n) .r4 (msgA p) (p.n / 4) ++ copyWords .r4 (msgA p) .r2 0 (p.n / 4)))))
     (.block (setField .r4 (adrsA p 16) 2 ++ setField .r4 (adrsA p 20) 0 ++
           [.dp .add .r0 .r10 (.imm 1)] ++ setFieldR .r4 (adrsA p 24) .r0 ++
-          [.mov .r11 (.shifted .r11 .lsr 1)] ++ setFieldR .r4 (adrsA p 28) .r11))
+          [.mov .r9 (.shifted .r9 .lsr 1)] ++ setFieldR .r4 (adrsA p 28) .r9))
 
 /-- The end of a height. -/
 def pathE (p : Params) : List Instr := [.dp .add .r10 .r10 (.imm 1), .cmp .r10 (.imm (BitVec.ofNat 32 p.hp))]
@@ -106,10 +106,10 @@ theorem wo_wpkF : writesOnly [.r1, .r12] (.block (wpkF p)) = true := by
 theorem ck_wpkC : Ck [.r4] (.block (wpkC p)) := by
   rcases hp with rfl | rfl | rfl | rfl <;> exact ⟨_, by taint_decide⟩
 
-theorem ck_pathU : Ck [.r4, .r6, .r10, .r11] (pathU p) := by
+theorem ck_pathU : Ck [.r4, .r6, .r10, .r9] (pathU p) := by
   rcases hp with rfl | rfl | rfl | rfl <;> exact ⟨_, by taint_decide⟩
 
-theorem wo_pathU : writesOnly [.r0, .r2, .r3, .r11, .r12] (pathU p) = true := by
+theorem wo_pathU : writesOnly [.r0, .r2, .r3, .r9, .r12] (pathU p) = true := by
   rcases hp with rfl | rfl | rfl | rfl <;> decide
 
 theorem ck_pathE : Ck [] (.block (pathE p)) := by
@@ -122,6 +122,6 @@ end
 
 theorem ck_stepE : Ck [] (.block [.dp .add .r8 .r8 (.imm 1), .cmp .r8 (.imm 15)]) := ⟨_, by taint_decide⟩
 
-theorem ck_pstart : Ck [] (.block [.mov .r10 (.imm 0), mov .r11 .r5]) := ⟨_, by taint_decide⟩
+theorem ck_pstart : Ck [] (.block [.mov .r10 (.imm 0), mov .r9 .r5]) := ⟨_, by taint_decide⟩
 
 end VG.Proof.SlhDsa.Arm.VerifyXmss

@@ -707,7 +707,7 @@ structure XInv (s₀ : State) (c : Nat) (K : Spec.Sha3.State) (s₁ : State) (n 
   r1 : s.gpr .r1 = scr s₀
   r9 : s.gpr .r9 = dp s₀ + BitVec.ofNat 32 (c + 8 * n)
   r10 : s.gpr .r10 = s₀.gpr .r1
-  r11 : s.gpr .r11 = BitVec.ofNat 32 (len s₀ - c)
+  lr : s.gpr .lr = BitVec.ofNat 32 (len s₀ - c)
   masks : Masks s
   words : ∀ j < 21, ∀ h < 2, s.mem.readW (wordAddr (scr s₀) (2 * j + h)) 32 =
     stw (if j < n then K[j]! ^^^ rd64 s₀.mem (dp s₀) (c + 8 * j) else K[j]!) j h
@@ -723,7 +723,7 @@ theorem XInv.of_flags {s₀ : State} {c : Nat} {K : Spec.Sha3.State} {s₁ : Sta
   r1 := by rw [u.gpr]; exact h.r1
   r9 := by rw [u.gpr]; exact h.r9
   r10 := by rw [u.gpr]; exact h.r10
-  r11 := by rw [u.gpr]; exact h.r11
+  lr := by rw [u.gpr]; exact h.lr
   masks := by have := h.masks; unfold Masks at this ⊢; rw [u.gpr]; exact this
   words := by rw [u.mem]; exact h.words
   frame := by rw [u.mem]; exact h.frame
@@ -772,7 +772,7 @@ theorem xor_step {s₀ : State} (hp : Pre s₀) {c : Nat} (hc : c + rt s₀ ≤ 
     sp := by rw [u₂.sp, sp', hX.sp], r0 := by rw [u₂.other _ (by decide), go _ (by decide), hX.r0],
     r1 := by rw [u₂.other _ (by decide), g1, hX.r1], r9 := ?_,
     r10 := by rw [u₂.other _ (by decide), go _ (by decide), hX.r10],
-    r11 := by rw [u₂.other _ (by decide), go _ (by decide), hX.r11],
+    lr := by rw [u₂.other _ (by decide), go _ (by decide), hX.lr],
     masks := ⟨by rw [u₂.other _ (by decide), go _ (by decide), m4],
       by rw [u₂.other _ (by decide), go _ (by decide), m5],
       by rw [u₂.other _ (by decide), go _ (by decide), m6],
@@ -819,7 +819,7 @@ theorem block_ok {s₀ : State} (hp : Pre s₀) {c : Nat} {s : State} (hB : BInv
   have hX₀ : XInv s₀ c K s₁ 0 s₁ := {
     le := Nat.zero_le _, rd := rd₁.trans hB.rd, wr := wr₁.trans hB.wr, sp := sp₁.trans hB.sp,
     r0 := g0.trans hB.r0, r1 := g1, r9 := by rw [h9, Nat.mul_zero, Nat.add_zero], r10 := h10,
-    r11 := h11, masks := hm,
+    lr := h11, masks := hm,
     words := fun j hj h hh => by
       rw [m₁, ite_eq_right (Nat.not_lt_zero _)]; exact hK j (by omega_using [hj]) h hh,
     frame := Frame.refl _ _ }
@@ -847,8 +847,8 @@ theorem block_ok {s₀ : State} (hp : Pre s₀) {c : Nat} {s : State} (hB : BInv
   refine bulkStore_ok hX.r1 (fun d hd => hp.scr_in hX.wr hd)
     fun s₃ e11 o₃ m₃ rd₃ wr₃ sp₃ => WP.block_nil ?_
   have e9 : s₂.gpr .r9 = dp s₀ + BitVec.ofNat 32 (c + rt s₀) := by rw [hX.r9, hn]
-  have el : s₂.gpr .r11 - s₂.gpr .r10 = BitVec.ofNat 32 (len s₀ - (c + rt s₀)) := by
-    rw [hX.r11, hX.r10, ← ofNat_toNat32 (s₀.gpr .r1),
+  have el : s₂.gpr .lr - s₂.gpr .r10 = BitVec.ofNat 32 (len s₀ - (c + rt s₀)) := by
+    rw [hX.lr, hX.r10, ← ofNat_toNat32 (s₀.gpr .r1),
       sub_ofNat32 (show rt s₀ ≤ len s₀ - c by omega_using [hc]), Nat.sub_sub]
   rw [el, hX.r10, e9] at m₃
   have hH₃ : Hi (scr s₀) s₀.gpr (s₀.gpr .r1) (dp s₀ + BitVec.ofNat 32 (c + rt s₀))
