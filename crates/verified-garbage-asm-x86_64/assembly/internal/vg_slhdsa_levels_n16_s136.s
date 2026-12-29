@@ -51,112 +51,49 @@ vg_slhdsa_levels_n16_s136:
 	shr r15, 1
 	mov r13d, 0
 22:
-	mov r10, r14
-	add r10, 1
-	mov r9, QWORD PTR [rbx+3008]
-	mov rcx, r10
-	shr r9, cl
-	add r9, r13
 	mov rsi, r13
 	shl rsi, 4
 	add rsi, rsi
 	add rsi, r12
+	mov r10, r14
+	add r10, 1
+	mov rdx, QWORD PTR [rbx+3008]
+	mov rcx, r10
+	shr rdx, cl
+	mov rcx, rdx
+	mov r9, r13
+	mov r11, rbx
+23:
 	mov rdx, QWORD PTR [rbx+3016]
 	mov eax, edx
 	bswap eax
-	mov DWORD PTR [rbx+3328], eax
+	mov DWORD PTR [r11+3328], eax
 	mov rdx, QWORD PTR [rbx+3024]
 	mov eax, edx
 	bswap eax
-	mov DWORD PTR [rbx+3332], eax
+	mov DWORD PTR [r11+3332], eax
 	mov eax, r10d
 	bswap eax
-	mov DWORD PTR [rbx+3336], eax
-	mov r11, r9
-	add r11, 0
-	mov eax, r11d
+	mov DWORD PTR [r11+3336], eax
+	mov rdx, rcx
+	add rdx, r9
+	mov eax, edx
 	bswap eax
-	mov DWORD PTR [rbx+3340], eax
+	mov DWORD PTR [r11+3340], eax
 	mov rax, QWORD PTR [rsi]
-	mov QWORD PTR [rbx+3344], rax
+	mov QWORD PTR [r11+3344], rax
 	mov rax, QWORD PTR [rsi+8]
-	mov QWORD PTR [rbx+3352], rax
+	mov QWORD PTR [r11+3352], rax
 	mov rax, QWORD PTR [rsi+16]
-	mov QWORD PTR [rbx+3360], rax
+	mov QWORD PTR [r11+3360], rax
 	mov rax, QWORD PTR [rsi+24]
-	mov QWORD PTR [rbx+3368], rax
-	mov rdx, QWORD PTR [rbx+3016]
-	mov eax, edx
-	bswap eax
-	mov DWORD PTR [rbx+3456], eax
-	mov rdx, QWORD PTR [rbx+3024]
-	mov eax, edx
-	bswap eax
-	mov DWORD PTR [rbx+3460], eax
-	mov eax, r10d
-	bswap eax
-	mov DWORD PTR [rbx+3464], eax
-	mov r11, r9
-	add r11, 1
-	mov eax, r11d
-	bswap eax
-	mov DWORD PTR [rbx+3468], eax
-	mov rax, QWORD PTR [rsi+32]
-	mov QWORD PTR [rbx+3472], rax
-	mov rax, QWORD PTR [rsi+40]
-	mov QWORD PTR [rbx+3480], rax
-	mov rax, QWORD PTR [rsi+48]
-	mov QWORD PTR [rbx+3488], rax
-	mov rax, QWORD PTR [rsi+56]
-	mov QWORD PTR [rbx+3496], rax
-	mov rdx, QWORD PTR [rbx+3016]
-	mov eax, edx
-	bswap eax
-	mov DWORD PTR [rbx+3584], eax
-	mov rdx, QWORD PTR [rbx+3024]
-	mov eax, edx
-	bswap eax
-	mov DWORD PTR [rbx+3588], eax
-	mov eax, r10d
-	bswap eax
-	mov DWORD PTR [rbx+3592], eax
-	mov r11, r9
-	add r11, 2
-	mov eax, r11d
-	bswap eax
-	mov DWORD PTR [rbx+3596], eax
-	mov rax, QWORD PTR [rsi+64]
-	mov QWORD PTR [rbx+3600], rax
-	mov rax, QWORD PTR [rsi+72]
-	mov QWORD PTR [rbx+3608], rax
-	mov rax, QWORD PTR [rsi+80]
-	mov QWORD PTR [rbx+3616], rax
-	mov rax, QWORD PTR [rsi+88]
-	mov QWORD PTR [rbx+3624], rax
-	mov rdx, QWORD PTR [rbx+3016]
-	mov eax, edx
-	bswap eax
-	mov DWORD PTR [rbx+3712], eax
-	mov rdx, QWORD PTR [rbx+3024]
-	mov eax, edx
-	bswap eax
-	mov DWORD PTR [rbx+3716], eax
-	mov eax, r10d
-	bswap eax
-	mov DWORD PTR [rbx+3720], eax
-	mov r11, r9
-	add r11, 3
-	mov eax, r11d
-	bswap eax
-	mov DWORD PTR [rbx+3724], eax
-	mov rax, QWORD PTR [rsi+96]
-	mov QWORD PTR [rbx+3728], rax
-	mov rax, QWORD PTR [rsi+104]
-	mov QWORD PTR [rbx+3736], rax
-	mov rax, QWORD PTR [rsi+112]
-	mov QWORD PTR [rbx+3744], rax
-	mov rax, QWORD PTR [rsi+120]
-	mov QWORD PTR [rbx+3752], rax
+	mov QWORD PTR [r11+3368], rax
+	add rsi, 32
+	add r11, 128
+	add r9, 1
+	mov rax, r9
+	and rax, 3
+	jne 23b
 	mov rdi, rbx
 	add rdi, 3296
 	mov esi, 128
@@ -168,23 +105,20 @@ vg_slhdsa_levels_n16_s136:
 	mov rdx, r13
 	shl rdx, 4
 	add rdx, r12
-	mov rax, QWORD PTR [rbx+3344]
+	mov r9, r13
+	mov r11, rbx
+24:
+	mov rax, QWORD PTR [r11+3344]
 	mov QWORD PTR [rdx], rax
-	mov rax, QWORD PTR [rbx+3352]
+	mov rax, QWORD PTR [r11+3352]
 	mov QWORD PTR [rdx+8], rax
-	mov rax, QWORD PTR [rbx+3472]
-	mov QWORD PTR [rdx+16], rax
-	mov rax, QWORD PTR [rbx+3480]
-	mov QWORD PTR [rdx+24], rax
-	mov rax, QWORD PTR [rbx+3600]
-	mov QWORD PTR [rdx+32], rax
-	mov rax, QWORD PTR [rbx+3608]
-	mov QWORD PTR [rdx+40], rax
-	mov rax, QWORD PTR [rbx+3728]
-	mov QWORD PTR [rdx+48], rax
-	mov rax, QWORD PTR [rbx+3736]
-	mov QWORD PTR [rdx+56], rax
-	add r13, 4
+	add rdx, 16
+	add r11, 128
+	add r9, 1
+	mov rax, r9
+	and rax, 3
+	jne 24b
+	mov r13, r9
 	cmp r13, r15
 	jb 22b
 	mov rax, QWORD PTR [rbx+2968]

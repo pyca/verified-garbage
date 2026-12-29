@@ -3,7 +3,8 @@ module
 -- separate module: the blocks of `forsPk`, a stage of its proof rebuilt only when it changes
 
 public import VerifiedGarbage.Proof.SlhDsa.X86_64.VerifyPkXmss
-public import VerifiedGarbage.Proof.SlhDsa.X86_64.VerifyPkForsLanes
+public import VerifiedGarbage.Proof.SlhDsa.X86_64.VerifyPkLanes
+public import VerifiedGarbage.Proof.SlhDsa.X86_64.VerifyPkChain
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.SlhDsa.X86_64.LevelsCorrect
@@ -46,17 +47,6 @@ theorem shl_add_nat {x y a : Nat} (h : x * 2 ^ a + y < 2 ^ 64) :
   simp only [BitVec.toNat_add, BitVec.toNat_shiftLeft, BitVec.toNat_ofNat, Nat.shiftLeft_eq]
   rw [Nat.mod_eq_of_lt hx, Nat.mod_eq_of_lt (show x * 2 ^ a < 2 ^ 64 by omega),
     Nat.mod_eq_of_lt (show y < 2 ^ 64 by omega), Nat.add_comm]
-
-/-- `imul r64, r64, imm32`: the low 64 bits of the product. -/
-theorem wp_imul3 {s : State} {d r : Reg} {v : BitVec 32} {is : List Instr} {Q : State → Prop}
-    (k : ∀ s', Upd s s' d (s.gpr r * v.signExtend 64) → WP isa (.block is) s' Q) :
-    WP isa (.block (.imul3 d r v :: is)) s Q := by
-  refine Proof.Sha3.X86_64.WP.cons (s' := execImul3 d r v s) rfl (k _ ?_)
-  have e : BitVec.ofInt 64 ((s.gpr r).toInt * (v.signExtend 64).toInt) = s.gpr r * v.signExtend 64 := by
-    simp only [BitVec.ofInt_mul, BitVec.ofInt_toInt]
-  simp only [execImul3]
-  rw [← e]
-  exact Proof.Sha3.X86_64.Upd.withFlags _ _ _ _ _ _ _
 
 /-- For the tree `t` in `r8`, its leaf number `t·2^a + I t` (`I t` the index at
 `oFidx + 8t`) in `r11`, and its signature, `sig + n·t·(a + 1)` (`sig` in
@@ -296,7 +286,7 @@ pair, height 0 and tree index the leaf `t·2^a + I t` of its tree
 theorem leafLane_ok {p : Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (ha1 : 1 ≤ p.a) (ha : p.a ≤ 14)
     (hk : p.k ≤ 35) {k' t₀ kp : Nat} (hk' : k' < 4) (ht₀ : t₀ < p.k) (hkp : kp < 2 ^ 32)
     {s : State} {S sig : Addr} {I : Nat → Nat} {Q : State → Prop}
-    (hr : LaneRegs p S t₀ k' s) (h12 : s.gpr .r12 = BitVec.ofNat 64 kp) (h14 : s.gpr .r14 = sig)
+    (hr : LaneRegs p.k S t₀ k' s) (h12 : s.gpr .r12 = BitVec.ofNat 64 kp) (h14 : s.gpr .r14 = sig)
     (hI : ∀ t < p.k, s.mem.readW (at' S (Layout.oFidx + 8 * t)) 64 = BitVec.ofNat 64 (I t))
     (hIa : ∀ t < p.k, I t < 2 ^ p.a)
     (hw : (⟨S, 2 ^ 16⟩ : Region) ∈ s.wr) (hsr : (⟨sig, p.forsSigLen⟩ : Region) ∈ s.rd)
@@ -430,11 +420,11 @@ theorem leafLane_ok {p : Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (ha1 
         (F₆.sub (hsub (by omega) (by omega))))))
 
 /-- Lane `k`'s leaf number. -/
-abbrev lOf (p : Params) (I : Nat → Nat) (t₀ k' : Nat) : Nat := tOf p t₀ k' * 2 ^ p.a + I (tOf p t₀ k')
+abbrev lOf (p : Params) (I : Nat → Nat) (t₀ k' : Nat) : Nat := tOf p.k t₀ k' * 2 ^ p.a + I (tOf p.k t₀ k')
 
 /-- Lane `k`'s private key value. -/
 abbrev skOf (p : Params) (m : Mem) (sig : Addr) (t₀ k' : Nat) : List Byte :=
-  bytesAt m (sig + BitVec.ofNat 64 (p.n * (tOf p t₀ k' * (p.a + 1)))) p.n
+  bytesAt m (sig + BitVec.ofNat 64 (p.n * (tOf p.k t₀ k' * (p.a + 1)))) p.n
 
 /-- The parts of the lanes `A` the leaves write. -/
 def laneR (p : Params) (S : Addr) : List Region :=
@@ -533,9 +523,9 @@ theorem lvstep {p : Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (ha1 : 1 �
     (hIa : ∀ t < p.k, I t < 2 ^ p.a)
     (hw : (⟨S, 2 ^ 16⟩ : Region) ∈ s₀.wr) (hsr : (⟨sig, p.forsSigLen⟩ : Region) ∈ s₀.rd)
     (hsfit : sig.toNat + p.forsSigLen ≤ 2 ^ 64) (hss : Region.Disjoint ⟨sig, p.forsSigLen⟩ ⟨S, 2 ^ 16⟩)
-    (hu : LvInv p S sig kp t₀ I s₀ K u) (hr : LaneRegs p S t₀ K u) :
+    (hu : LvInv p S sig kp t₀ I s₀ K u) (hr : LaneRegs p.k S t₀ K u) :
     WP isa (.block (Impl.SlhDsa.X86_64.Verify.leafLane p)) u fun u' =>
-      LvInv p S sig kp t₀ I s₀ (K + 1) u' ∧ LaneRegs p S t₀ K u' := by
+      LvInv p S sig kp t₀ I s₀ (K + 1) u' ∧ LaneRegs p.k S t₀ K u' := by
   have hn32 : p.n ≤ 32 := by omega_using [hn]
   have eA : ∀ c, Layout.laneA c = 3296 + 128 * c := fun c => rfl
   have hR : ∀ {o l : Nat}, o + l ≤ 2 ^ 16 → (o + l ≤ 3296 ∨ 3808 ≤ o) → ∀ r ∈ laneR p S, Region.Disjoint ⟨at' S o, l⟩ r :=
@@ -559,7 +549,7 @@ theorem lvstep {p : Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (ha1 : 1 �
     fun h₁ h₂ r hr => by
       simp only [List.mem_singleton] at hr; subst hr
       rw [eA] at h₂ ⊢; exact Offset.disjoint S (by omega) (by omega) (by omega)
-  have hsl := forsSig_le (p := p) (t := tOf p t₀ K) (by simp only [tOf]; omega) (Nat.zero_le p.a)
+  have hsl := forsSig_le (p := p) (t := tOf p.k t₀ K) (by simp only [tOf]; omega) (Nat.zero_le p.a)
   rw [Nat.mul_zero, Nat.add_zero] at hsl
   have hsig : skOf p u.mem sig t₀ K = skOf p s₀.mem sig t₀ K :=
     bytesAt_frame hu.frame (hsigR hsl) (by omega)
@@ -588,12 +578,12 @@ theorem lvlanes_ok {p : Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (ha1 :
     (hIa : ∀ t < p.k, I t < 2 ^ p.a)
     (hw : (⟨S, 2 ^ 16⟩ : Region) ∈ s.wr) (hsr : (⟨sig, p.forsSigLen⟩ : Region) ∈ s.rd)
     (hsfit : sig.toNat + p.forsSigLen ≤ 2 ^ 64) (hss : Region.Disjoint ⟨sig, p.forsSigLen⟩ ⟨S, 2 ^ 16⟩) :
-    WP isa (Impl.SlhDsa.X86_64.Verify.overLanes p (.block (Impl.SlhDsa.X86_64.Verify.leafLane p))) s
+    WP isa (Impl.SlhDsa.X86_64.Verify.overLanes p.k (Impl.SlhDsa.X86_64.Fors.var 0) (.block (Impl.SlhDsa.X86_64.Verify.leafLane p))) s
       (LvInv p S sig kp t₀ I s 4) :=
-  overLanes_ok hk1 hk ht₀ (P := LvInv p S sig kp t₀ I s)
+  overLanes_ok hk1 (by omega) ht₀ (P := LvInv p S sig kp t₀ I s)
     (fun _ _ _ g m r w h => ⟨fun x hx => (g x hx).trans (h.gpr x hx), r.trans h.rd, w.trans h.wr, by rw [m]; exact h.frame,
       by rw [m]; exact h.done⟩)
-    (fun _ hK _ hu hr => lvstep hn ha1 ha hk hK ht₀ hkp h12 h14 hI hIa hw hsr hsfit hss hu hr) hbx hv0 hw
+    (fun _ hK _ hu hr => lvstep hn ha1 ha hk hK ht₀ hkp h12 h14 hI hIa hw hsr hsfit hss hu hr) (by decide) hbx hv0 hw
     ⟨fun _ _ => rfl, rfl, rfl, Frame.refl _ _, fun _ h => absurd h (Nat.not_lt_zero _)⟩
 
 /-- A lane's message after the leaves' or a height's call: `PK.seed`, `a16`,
@@ -760,7 +750,7 @@ theorem upFields_ok {p : Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) {k' z
 /-- The authentication path's node `z` of lane `k`'s tree, at
 `sig + n·(t·(a + 1) + 1) + z·n`. -/
 abbrev authOf (p : Params) (m : Mem) (sig : Addr) (t₀ k' z : Nat) : List Byte :=
-  bytesAt m (sig + BitVec.ofNat 64 (p.n * (tOf p t₀ k' * (p.a + 1) + 1) + z * p.n)) p.n
+  bytesAt m (sig + BitVec.ofNat 64 (p.n * (tOf p.k t₀ k' * (p.a + 1) + 1) + z * p.n)) p.n
 
 /-- Lane `k`'s message at height `z` (`forsUpLane`): its node and the
 authentication path's node `z`, in the order bit `z` of its leaf says; and
@@ -768,7 +758,7 @@ its address's height `z + 1` and tree index `⌊L / 2^(z+1)⌋`. -/
 theorem upLane_ok {p : Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (ha1 : 1 ≤ p.a) (ha : p.a ≤ 14)
     (hk : p.k ≤ 35) {k' t₀ z : Nat} (hk' : k' < 4) (ht₀ : t₀ < p.k) (hz : z < p.a)
     {s : State} {S sig : Addr} {I : Nat → Nat} {Q : State → Prop}
-    (hr : LaneRegs p S t₀ k' s) (h14 : s.gpr .r14 = sig)
+    (hr : LaneRegs p.k S t₀ k' s) (h14 : s.gpr .r14 = sig)
     (hv1 : s.mem.readW (at' S (Layout.oVar 2 1)) 64 = BitVec.ofNat 64 z)
     (hI : ∀ t < p.k, s.mem.readW (at' S (Layout.oFidx + 8 * t)) 64 = BitVec.ofNat 64 (I t))
     (hIa : ∀ t < p.k, I t < 2 ^ p.a)

@@ -23,8 +23,8 @@ digits (rows 20 to 22), and the words that every lane shares (row 23).
 which gives the private key values, and then with `WOTS_HASH` and the hash
 addresses 0 to 14. Each time it captures the values of the lanes whose digit
 is the number of steps done, under a mask. Then `out` takes the chains
-one at a time: it puts the captured values in the lanes `A`, for
-`Wots.capture` to select the signature's, and then the ends, for `Wots.toB`.
+one at a time, and for each lane selects the signature's value from the
+captured one, and copies the end to the lane `B` (`Wots.outLanes`).
 In the last group the lanes of chain indices from `len` on compute values
 that nothing reads.
 
@@ -38,8 +38,8 @@ of the half with the words of these rounds and of the other. The constants of
 the rounds are after the shared words (row 23), copied from the table that the
 implementation of SHA-256 with SHA-NI has.
 
-Registers: as `Wots.lean`'s, and `r8` = the rows (`out`: plus 16 bytes for
-each chain done), `r9` = the table of SHA-256's constants, `rax` = the offset
+Registers: as `Wots.lean`'s, and `r8` = the rows (`out`: plus 4 bytes for
+each lane done), `r9` = the table of SHA-256's constants, `rax` = the offset
 in it of the 8 rounds being done, `r10` = the lane in `prep`, and then the
 chain index after the group; `r14` counts the steps. The vector registers 0 to 7 hold the working
 variables, and 8 to 11 temporaries.
@@ -261,21 +261,21 @@ def Vec.prep : List Instr :=
   [.mov .r8 (.reg .rbx), .alu .add .r8 (.imm 63), .alu .and .r8 (.imm (BitVec.ofInt 32 (-64)))] ++
     V.prepShared ++ (List.range 4).flatMap V.prepSeed ++ [.mov32 .r10 (.imm 0)]
 
-/-- The four lanes' values of the chain at `r8` in rows `r` to `r + 3`, to
-the messages of the lanes `A`. -/
-def Vec.toA (r : Nat) : List Instr :=
-  (List.range 4).flatMap fun k => (List.range 4).flatMap fun w =>
-    [.mov32 .rax (.mem (at_ .r8 (V.at (r + w) k))), .bswap32 .rax,
-      .store32 (at_ .rbx (Layout.laneA k + 48 + 4 * w)) .rax]
+/-- The value in rows `r` to `r + 3` of the lane at `r8`, to its message in
+`B` (from `r14`). -/
+def Vec.toB (r : Nat) : List Instr :=
+  (List.range 4).flatMap fun w =>
+    [.mov32 .rax (.mem (at_ .r8 (V.at (r + w) 0))), .bswap32 .rax,
+      .store32 (at_ .r14 (Layout.laneB 0 + 48 + 4 * w)) .rax]
 
 /-- `SLH-DSA-SHA2-128s`'s layout. -/
 def L : Layout := ⟨16, 35⟩
 
 /-- Chain `i` of the four key pairs: the signature's value, the ends to the
 lanes `B`, and `i + 1`, setting ZF after the group. -/
-def Vec.out : List Instr :=
-  [.movzx8 .r14 Wots.digitOp] ++ V.toA 16 ++ Wots.capture L ++ V.toA 0 ++ Wots.toB L ++
-    [.alu .add .r8 (.imm 16), .alu .add .r13 (.imm 1), .alu .cmp .r13 (.reg .r10)]
+def Vec.out : Prog isa :=
+  .seq (Wots.outLanes L (V.toB 16) (V.toB 0 ++ [.alu .add .r8 (.imm 4)]))
+    (.block [.alu .add .r13 (.imm 1), .alu .cmp .r13 (.reg .r10)])
 
 /-- `r10 ← min(i + G, len)`. -/
 def Vec.bound : List Instr :=
@@ -290,11 +290,11 @@ def Vec.group : Prog isa :=
     (.seq (.loop (.block V.prepLane) .ne)
       (.seq (.loop V.step .ne)
         (.seq (.block V.bound)
-          (.seq (.loop (.block V.out) .ne) (.block [.vop .vzeroupper, .alu .cmp .r13 (.imm (BitVec.ofNat 32 L.len))])))))
+          (.seq (.loop V.out .ne) (.block [.vop .vzeroupper, .alu .cmp .r13 (.imm (BitVec.ofNat 32 L.len))])))))
 
 /-- The prologue and the chains: a function of its own, since it is the same
 for every `thash4`. -/
-def Vec.chains : Prog isa := .seq (.block (Wots.pro ++ Wots.setup L)) (.loop V.group .ne)
+def Vec.chains : Prog isa := .seq (Wots.start L) (.loop V.group .ne)
 
 /-- `wotsLeaves4`, calling the `thash4` named `t4name`, whose code is `t4`,
 for the public keys. -/

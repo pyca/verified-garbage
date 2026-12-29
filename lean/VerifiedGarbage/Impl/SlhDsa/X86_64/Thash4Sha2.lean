@@ -22,7 +22,9 @@ the hash value to `work[ST]`, builds the lane's blocks in `work[BUF]`
 (`build`), calls the variant's compression function, which updates the hash
 value with the `nb` blocks (`r15`), and writes the hash value's first four
 words, big-endian, to the lane's output (`out`). It finds the pointers of the
-call from `r8` (`work`).
+call from `r8` (`work`). With a compression function of two messages at once
+(`Compress2.lean`), `thash4x2` builds the blocks of two lanes, the second's
+hash value and blocks after the first's, before each call.
 
 `build` stores the blocks 16 bytes at a time, as the compression functions
 load them: a load of bytes that several shorter stores have just written has to
@@ -49,7 +51,8 @@ open VG.X86_64
 open VG.Impl.Sha3.X86_64 (at_)
 
 /-- Where things are in `work`: the lane's blocks (10 blocks, the most a
-message `LenOk` allows takes), its hash value, the saved registers and the
+message `LenOk` allows takes) and its hash value, each with room for a second
+lane's after it, the saved registers and the
 compression function's working space. -/
 def oBuf : Nat := 0
 def oSt : Nat := 1280
@@ -144,6 +147,28 @@ def next : List Instr := [.alu .add .r12 (.reg .r13), .alu .add .rbx (.imm 1), .
 /-- `thash4` with the compression function `code` named `name`. -/
 def thash4 (name : String) (code : Prog isa) : Prog isa :=
   .seq (.block pro) (.seq (.loop (lane name code next) .ne) (.block epi))
+
+/-! ## Two lanes at a time -/
+
+/-- `rdi ← work + ST`, `rsi ← work + BUF`, `rdx ← nb`: the arguments of a
+compression function of two messages (`compress2(states, blocks, n)`), whose
+hash values are at `ST` and `ST + 32` and whose blocks at `BUF` and
+`BUF + 640`. -/
+def args2 : List Instr :=
+  [.mov .rdi (.reg .r8), .alu .add .rdi (.imm (BitVec.ofNat 32 oSt)), .mov .rsi (.reg .r8), .mov .rdx (.reg .r15)]
+
+/-- The lanes in `r12` and, after it, `r9`: their blocks, a call of the
+compression function `code` named `name`, which keeps `r8` and `r9`, their
+outputs; then the next two, setting ZF after the last. -/
+def pair (name : String) (code : Prog isa) : Prog isa :=
+  .seq (build .r12 oSt oBuf) (.seq (.block [.mov .r9 (.reg .r12), .alu .add .r9 (.reg .r13)])
+    (.seq (build .r9 (oSt + 32) (oBuf + 640)) (.seq (.block args2) (.seq (.call name code)
+      (.block (out .r12 oSt ++ (out .r9 (oSt + 32) ++
+        [.mov .r12 (.reg .r9), .alu .add .r12 (.reg .r13), .alu .add .rbx (.imm 1), .alu .cmp .rbx (.imm 2)])))))))
+
+/-- `thash4` with the compression function `code` of two messages named `name`. -/
+def thash4x2 (name : String) (code : Prog isa) : Prog isa :=
+  .seq (.block pro) (.seq (.loop (pair name code) .ne) (.block epi))
 
 /-- `thash1`, with `thash4`'s arguments and working space, does what it does
 for lane 0 and leaves the others as they are. -/

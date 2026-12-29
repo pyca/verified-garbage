@@ -145,19 +145,18 @@ theorem ct_tree0 (hr : Agree P [.x19, .x23, .x24]) :
   rcases hA with ⟨hn, ha, -⟩ | ⟨hn, ha, -⟩ | ⟨hn, ha, -⟩ | ⟨hn, ha, -⟩ | ⟨hn, ha, -⟩ | ⟨hn, ha, -⟩ <;>
     simp only [hn, ha] <;> exact taintR _ hr (by taint_decide)
 
-omit hz in
 /-- The subtree roots to the nodes, and the parameters and arguments of
 `levels` above the subtrees. -/
 theorem ct_top (hr : Agree P [.x19, .x24, .x27]) :
-    RelCT isa P (.block (copyWords .x19 Layout.oN .x19 Layout.oRoots (2 ^ (p.a - s p.a) * (⟨p.n, p.len⟩ : Layout).n / 8) ++
-      ([.addImm .x .x10 .x24 ((⟨p.n, p.len⟩ : Layout).n + s p.a * (⟨p.n, p.len⟩ : Layout).n)] : List Instr) ++
+    RelCT isa P (.seq (Impl.SlhDsa.AArch64.Fors.copyRoots ⟨p.n, p.len⟩ p.a) (.block (([.addImm .x .x10 .x24 ((⟨p.n, p.len⟩ : Layout).n + s p.a * (⟨p.n, p.len⟩ : Layout).n)] : List Instr) ++
       Impl.SlhDsa.AArch64.Tree.setParams (.imm 0) (.reg .x27) (.imm 3) (.reg .x20) ++
       ([Impl.SlhDsa.AArch64.Thash4.mov .x0 .x19] : List Instr) ++ lea .x1 .x19 Layout.oN ++
       movV .x2 (2 ^ (p.a - s p.a)) ++
       ([.movz .x .x3 (BitVec.ofNat 16 (s p.a)) 0, Impl.SlhDsa.AArch64.Thash4.mov .x4 .x10,
-        Impl.SlhDsa.AArch64.Thash4.mov .x5 .x21] : List Instr))) fun _ _ => True := by
+        Impl.SlhDsa.AArch64.Thash4.mov .x5 .x21] : List Instr)))) fun _ _ => True := by
+  have hl := hz.len
   rcases hA with ⟨hn, ha, -⟩ | ⟨hn, ha, -⟩ | ⟨hn, ha, -⟩ | ⟨hn, ha, -⟩ | ⟨hn, ha, -⟩ | ⟨hn, ha, -⟩ <;>
-    simp only [hn, ha] <;> exact taintR _ hr (by taint_decide)
+    simp only [hl, hn, ha] <;> exact taintR _ hr (by taint_decide)
 
 /-- The tree's root to lane 0 of the lanes `B`. -/
 theorem ct_rootB (hr : Agree P [.x19, .x23]) :

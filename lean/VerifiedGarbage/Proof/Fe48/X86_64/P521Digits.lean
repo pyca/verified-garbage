@@ -42,13 +42,13 @@ def PV (k : Nat) := RP ([1, 3].getD (k % 2) 0) (if k < 2 then 0 else 1)
 def PS (k : Nat) := nadd (PU k) (PV k)
 
 /-- Every chord of round `r`'s tree in lane `l`. -/
-def roundOk (n l r : Nat) : Bool :=
+noncomputable def roundOk (n l r : Nat) : Bool :=
   (List.range 5).all (fun j => pairOk n (leaf l r (2 * j)) (leaf l r (2 * j + 1))) &&
   (List.range 3).all (fun j => pairOk n (L1 l r (2 * j)) (L1 l r (2 * j + 1))) &&
   pairOk n (L2 l r 0) (L2 l r 1) && pairOk n (L3 l r 0) (L3 l r 1)
 
 /-- The first joins, and the second's points. -/
-def joinOk (n : Nat) : Bool :=
+noncomputable def joinOk (n : Nat) : Bool :=
   (List.range 4).all (fun k => pairOk n (PU k) (PV k) && wchk n (PS k))
 
 end W

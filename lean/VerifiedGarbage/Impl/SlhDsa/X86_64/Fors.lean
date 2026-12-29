@@ -83,39 +83,48 @@ def indices : Prog isa :=
 /-- The prologue and the indices. -/
 def front : Prog isa := .seq (.block pro) (indices a k)
 
-/-- Lane `k'`'s address for leaf `j + k'` of the subtree (`r11` its index in
-the sequence of all trees' leaves) with the type `ty`. -/
-def leafAdrs (ty : Nat) (k' : Nat) : List Instr :=
-  setField .rbx (Layout.laneA k' + L.adrsOff + 16) ty ++ setFieldR .rbx (Layout.laneA k' + L.adrsOff + 20) .r12 ++
-    setField .rbx (Layout.laneA k' + L.adrsOff + 24) 0 ++
-    [.mov .r11 (.reg .r10), .alu .add .r11 (.imm (BitVec.ofNat 32 k'))] ++
-    setFieldR .rbx (Layout.laneA k' + L.adrsOff + 28) .r11
+/-- A lane's address (from `r11`) for `PRF`, for leaf `u·2^s + j + k` (`r9`)
+of the tree, whose hash address is its index in the sequence of all trees'
+leaves; and its message `SK.seed`. -/
+def skLane : List Instr :=
+  setField .r11 (Layout.laneA 0 + L.adrsOff + 16) 6 ++ setFieldR .r11 (Layout.laneA 0 + L.adrsOff + 20) .r12 ++
+    setField .r11 (Layout.laneA 0 + L.adrsOff + 24) 0 ++
+    [.mov .r10 (.mem (var 4)), .alu .add .r10 (.reg .r9)] ++ setFieldR .r11 (Layout.laneA 0 + L.adrsOff + 28) .r10 ++
+    copyWords .r11 (Layout.laneA 0 + L.msgOff) .rbx Layout.oSkSeed (L.n / 8)
 
-/-- Lane `k'`'s private key value XORed into the signature's (at `rsi`)
-under the mask of `u·2^s + j + k' = index` (`rdx` = `u·2^s + j`). -/
-def captureSk (k' : Nat) : List Instr :=
-  [.mov .rax (.reg .rdx), .alu .add .rax (.imm (BitVec.ofNat 32 k')), .alu .xor .rax (.reg .r13),
+/-- A lane's private key value XORed into the signature's (at `rsi`) under
+the mask of `u·2^s + j + k = index` (`r9` the former), and the type
+`FORS_TREE` for the leaf. -/
+def captureLane : List Instr :=
+  [.mov .rax (.reg .r9), .alu .xor .rax (.reg .r13),
     .alu .sub .rax (.imm 1), .shift .shr .rax 63, .mov32 .rdi (.imm 0), .alu .sub .rdi (.reg .rax)] ++
-  (List.range (L.n / 8)).flatMap fun w =>
-    [.mov .rax (.mem (at_ .rbx (Layout.laneA k' + L.msgOff + 8 * w))), .alu .and .rax (.reg .rdi),
-      .alu .xor .rax (.mem (at_ .rsi (8 * w))), .store (at_ .rsi (8 * w)) .rax]
+  (List.range (L.n / 8)).flatMap (fun w =>
+    [.mov .rax (.mem (at_ .r11 (Layout.laneA 0 + L.msgOff + 8 * w))), .alu .and .rax (.reg .rdi),
+      .alu .xor .rax (.mem (at_ .rsi (8 * w))), .store (at_ .rsi (8 * w)) .rax]) ++
+  setField .r11 (Layout.laneA 0 + L.adrsOff + 16) 3
+
+/-- `init`, and `c` for each of the four lanes, with the leaf `u·2^s + j + k`
+of the tree in `r9` and the lane in `r11`. -/
+def leafLanes (init c : List Instr) : Prog isa :=
+  .seq (.block (init ++ [.mov .r9 (.mem (var 2)), .alu .add .r9 (.mem (var 3)), .mov .r11 (.reg .rbx)]))
+    (Wots.laneLoop (c ++ [Wots.nextA .r11]))
+
+/-- The leaves to the nodes `j` to `j + 3`; then `j + 4`, setting CF while
+below `2^s`. -/
+def leafOut : Prog isa :=
+  .seq (.block ([.mov .rdx (.mem (var 3))] ++ Wots.mulN L.n .rdx .rcx ++
+      [.alu .add .rdx (.reg .rbx), .mov .r9 (.mem (var 3)), .mov .r11 (.reg .rbx)]))
+    (.seq (Wots.laneLoop (copyWords .rdx Layout.oN .r11 (Layout.laneA 0 + L.msgOff) (L.n / 8) ++
+        [.alu .add .rdx (.imm (BitVec.ofNat 32 L.n)), Wots.nextA .r11]))
+      (.block [.store (var 3) .r9, .alu .cmp .r9 (.imm (BitVec.ofNat 32 (2 ^ s a)))]))
 
 /-- Four leaves `j` to `j + 3` of the subtree: the private key values, their
-capture, the leaves to the nodes; then `j + 4`, setting CF while below `2^s`. -/
+capture, the leaves to the nodes. -/
 def leafBody : Prog isa :=
-  .seq (.block ([.mov .r10 (.mem (var 4)), .alu .add .r10 (.mem (var 2)), .alu .add .r10 (.mem (var 3))] ++
-      (List.range 4).flatMap (fun k' => leafAdrs L 6 k' ++
-        copyWords .rbx (Layout.laneA k' + L.msgOff) .rbx Layout.oSkSeed (L.n / 8))))
+  .seq (leafLanes [] (skLane L))
     (.seq (thashCall L t4name t4 Layout.oA Layout.strideA (2 * L.n + 32))
-      (.seq (.block ([.mov .rsi (.mem (var 1)), .mov .rdx (.mem (var 2)), .alu .add .rdx (.mem (var 3))] ++
-          (List.range 4).flatMap (captureSk L) ++
-          (List.range 4).flatMap (fun k' => setField .rbx (Layout.laneA k' + L.adrsOff + 16) 3)))
-        (.seq (thashCall L t4name t4 Layout.oA Layout.strideA (2 * L.n + 32))
-          (.block ([.mov .rdx (.mem (var 3))] ++ Wots.mulN L.n .rdx .rcx ++ [.alu .add .rdx (.reg .rbx)] ++
-            (List.range 4).flatMap (fun k' =>
-              copyWords .rdx (Layout.oN + L.n * k') .rbx (Layout.laneA k' + L.msgOff) (L.n / 8)) ++
-            [.mov .rax (.mem (var 3)), .alu .add .rax (.imm 4), .store (var 3) .rax,
-              .alu .cmp .rax (.imm (BitVec.ofNat 32 (2 ^ s a)))])))))
+      (.seq (leafLanes [.mov .rsi (.mem (var 1))] (captureLane L))
+        (.seq (thashCall L t4name t4 Layout.oA Layout.strideA (2 * L.n + 32)) (leafOut L a))))
 
 /-- The `2^s` leaves of the subtree, four at a time: a function of its own,
 whose place another that computes them can take (`subtreeBody`'s `lv`). -/

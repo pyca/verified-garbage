@@ -4,6 +4,7 @@ module
 
 public import VerifiedGarbage.Proof.SlhDsa.X86_64.VerifyPkForsV
 public import VerifiedGarbage.Proof.SlhDsa.X86_64.LevelsCT
+public import VerifiedGarbage.Proof.SlhDsa.X86_64.VerifyPkLanesCT
 public meta import VerifiedGarbage.Proof.SlhDsa.X86_64.VerifyPkForsV
 public meta import VerifiedGarbage.Proof.SlhDsa.X86_64.LevelsCT
 import VerifiedGarbage.Proof.Framework.KernelRfl
@@ -181,25 +182,10 @@ end
 section
 variable {P : State → State → Prop}
 
-/-- Code run for each lane, in two runs: that code in two runs at the same lane. -/
-theorem overLanes_rel {p : Params} (hk1 : 1 ≤ p.k) (hk : p.k ≤ 35) {S : Addr} {t₀ : Nat} (ht₀ : t₀ < p.k) {c : Prog isa}
-    {I : Nat → State → Prop} {A : State → Prop} (hI : Stable I)
-    (hA : ∀ s, A s → I 0 s ∧ s.gpr .rbx = S ∧ s.mem.readW (at' S (Layout.oVar 2 0)) 64 = BitVec.ofNat 64 t₀ ∧
-      (⟨S, 2 ^ 16⟩ : Region) ∈ s.wr)
-    (hct : ∀ K < 4, RelCT isa (fun a b => (I K a ∧ LaneRegs p S t₀ K a) ∧ (I K b ∧ LaneRegs p S t₀ K b)) c fun _ _ => True)
-    (hc : ∀ K < 4, ∀ u, I K u → LaneRegs p S t₀ K u → WP isa c u fun u' => I (K + 1) u' ∧ LaneRegs p S t₀ K u') :
-    RelCT isa (fun a b => A a ∧ A b) (Impl.SlhDsa.X86_64.Verify.overLanes p c) fun _ _ => True := by
-  have h₀ : ∀ s, A s → WP isa (.block [.mov .r8 (.mem (Impl.SlhDsa.X86_64.Fors.var 0)), .mov .rdi (.reg .rbx)]) s
-      fun u => I 0 u ∧ LaneRegs p S t₀ 0 u := fun s h => by
-    obtain ⟨hi, hbx, hv, hw⟩ := hA s h
-    exact WP.mono (laneStart_ok ht₀ hbx hv hw) fun _ ⟨hr, g, m, r, e⟩ => ⟨hI _ _ _ g m r e hi, hr⟩
-  refine Levels.relSeq (Levels.taintR [.rbx] (fun a b ⟨ha, hb⟩ r hr => by
-    simp only [List.mem_singleton] at hr; subst hr; rw [(hA a ha).2.1, (hA b hb).2.1]) (by taint_decide)) h₀ h₀ ?_
-  have hp := lanePass_ok hk1 hk ht₀ hI hc
-  refine count_rel (fun K hK => ?_) hp hp (by decide)
-  exact Levels.relSeq (B₁ := fun _ => True) (B₂ := fun _ => True) (hct K hK) (fun u h => WP.mono (hc K hK u h.1 h.2) fun _ _ => trivial)
-    (fun u h => WP.mono (hc K hK u h.1 h.2) fun _ _ => trivial)
-    (Levels.taintR [] (fun _ _ _ _ h => absurd h List.not_mem_nil) (hc := .block []) (by kernel_rfl))
+/-- The registers of the first lane. -/
+theorem ct_start (h : ∀ x y, P x y → ∀ r ∈ [Reg.rbx], x.gpr r = y.gpr r) :
+    RelCT isa P (.block [.mov .r8 (.mem (Impl.SlhDsa.X86_64.Fors.var 0)), .mov .rdi (.reg .rbx)]) fun _ _ => True :=
+  Levels.taintR _ h (by taint_decide)
 
 /-- Variable 1 ← 0. -/
 theorem ct_v1z (h : ∀ x y, P x y → ∀ r ∈ [Reg.rbx], x.gpr r = y.gpr r) :

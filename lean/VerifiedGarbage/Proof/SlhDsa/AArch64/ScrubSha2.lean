@@ -116,14 +116,14 @@ theorem fors_depth (V : Sha2Impl) (set : String) :
 
 theorem keyGen_scrubbed (V : Sha2Impl) :
     VerifiedScrubbed AArch64.target (Impl.SlhDsa.AArch64.Fn.keyGenSha2Shared sha2_128s (V.fns "128s") V.C.name "128s")
-      (keyGenSha2_128sApi.contract (AArch64.abi.withFns V.kgTargets) 192) 0 := by
+      (keyGenSha2_128sApi.contract (AArch64.abi.withFns V.kgTargets) 224) 0 := by
   have hv := KeyGen.keyGen_verified (.inr rfl) (xmssV V "128s") (KeyGen.xmss_depthF (.inr rfl) _ V.t4Side V.wSide)
     (Sha2Mid.prep_ok V.C rfl rfl) (Sha2Hash.prep_ct V.C)
   have hs := KeyGen.keyGen_sideF (.inr rfl) (V.fns "128s").toFns V.t4Side V.wSide (prep_side V.C)
   unfold Impl.SlhDsa.AArch64.Fn.keyGenSha2Shared
-  refine Shared.keyGen_gen (F := 48) (W := 176) ?_ (by decide) rfl (by decide) hv hs.1 (by omega) (KeyGen.keyGen_plainF (.inr rfl) _ V.t4Side V.wSide (prep_plain V)) ⟨KeyGen.kgSat sha2_128s, ?_⟩ _ _
+  refine Shared.keyGen_gen (F := 48) ?_ (by decide) (by decide) hv hs.1 (by omega) (KeyGen.keyGen_plainF (.inr rfl) _ V.t4Side V.wSide (prep_plain V)) ⟨KeyGen.kgSat sha2_128s, ?_⟩ _ _
   · change Impl.Sha3.AArch64.frameDS 3 0 = 48; decide
-  · change (keyGenContract sha2_128s AArch64.abi 192).pre _
+  · change (keyGenContract sha2_128s AArch64.abi 224).pre _
     sig_pre [keyGenContract, keyGenSig, AArch64.abi, VG.AArch64.argRegs, KeyGen.kgSat]
     sig_and_intros
     all_goals first | rfl | (apply Region.disjoint_of_sep; decide) | decide
@@ -312,7 +312,7 @@ theorem sign_both (V : Sha2Impl) :
         (signSha2_128sApi.contract (AArch64.abi.withFns V.targets) 224) 32 := by
   have hs := sign_side V "128s"
   unfold Impl.SlhDsa.AArch64.Fn.signSha2Shared
-  refine Shared.sign_gen (F := 64) (W := 208) ?_ (by decide) rfl (by decide) (sign_direct V) hs.1 (by omega) (sign_plain V "128s") ⟨Sign.sgSat sha2_128s, ?_⟩ _ _
+  refine Shared.sign_gen (F := 64) ?_ (by decide) (by decide) (sign_direct V) hs.1 (by omega) (sign_plain V "128s") ⟨Sign.sgSat sha2_128s, ?_⟩ _ _
   · change Impl.Sha3.AArch64.frameDS 5 0 = 64; decide
   · change (signContract sha2_128s AArch64.abi 224).pre _
     sig_pre [signContract, signSig, AArch64.abi, VG.AArch64.argRegs, Sign.sgSat]
@@ -403,7 +403,7 @@ theorem verify_plain (V : Sha2Impl) (set : String) :
 theorem verify_scrubbed (V : Sha2Impl) :
     VerifiedScrubbed AArch64.target
       (Impl.SlhDsa.AArch64.Fn.verifySha2Shared sha2_128s (V.fns "128s") (V.vfns "128s") V.C.name "128s")
-      (verifySha2_128sApi.contract (AArch64.abi.withFns V.vTargets) 208) 32 := by
+      (verifySha2_128sApi.contract (AArch64.abi.withFns V.vTargets) 224) 32 := by
   have hv : Verified AArch64.target (Impl.SlhDsa.AArch64.Sha2.verify sha2_128s (V.fns "128s") (V.vfns "128s"))
       (Spec.SlhDsa.verifyContract sha2_128s AArch64.abi 64) :=
     Verified.of_correct (VerifyTop.verify2_correct V.C rfl V.T rfl rfl _ rfl)
@@ -413,7 +413,7 @@ theorem verify_scrubbed (V : Sha2Impl) :
   unfold Impl.SlhDsa.AArch64.Fn.verifySha2Shared
   refine Shared.verify_gen ?_ hv hs.1 (by omega) (verify_plain V "128s") ⟨VerifyTop.verifySat sha2_128s, ?_⟩ _
   · change Impl.Sha3.AArch64.frameDS 5 0 = 64; decide
-  · change (verifyContract sha2_128s AArch64.abi 208).pre _
+  · change (verifyContract sha2_128s AArch64.abi 224).pre _
     sig_pre [verifyContract, verifySig, AArch64.abi, VG.AArch64.argRegs, VerifyTop.verifySat]
     sig_and_intros
     all_goals first | rfl | (apply Region.disjoint_of_sep; decide) | decide
@@ -425,7 +425,7 @@ theorem signDet_scrubbed (V : Sha2Impl) :
       (signDeterministicSha2_128sApi.contract (AArch64.abi.withFns V.targets) 224) 32 := by
   obtain ⟨hs, hd⟩ := sign_side V "128s"
   unfold Impl.SlhDsa.AArch64.Fn.detSha2Shared
-  refine Shared.det_body (F := 64) (W := 208) (.inr rfl) ?_ (by decide) rfl (by decide) (sign_both V).1 hs hd ⟨SignDet.dgSat sha2_128s, ?_⟩ _ _
+  refine Shared.det_body (F := 64) (.inr rfl) ?_ (by decide) (by decide) (sign_both V).1 hs hd ⟨SignDet.dgSat sha2_128s, ?_⟩ _ _
   · change Impl.Sha3.AArch64.frameDS 5 0 = 64; decide
   · change (signDeterministicContract sha2_128s AArch64.abi 224).pre _
     sig_pre [signDeterministicContract, signDeterministicSig, AArch64.abi, VG.AArch64.argRegs, SignDet.dgSat]

@@ -216,22 +216,14 @@ vg_slhdsa_fors_128s_shared:
 	movz x10, #4096, lsl #0
 	sub x9, x25, x10
 	cbnz x9, 22b
-	ldr q16, [x19, #29120]
-	str q16, [x19, #12480]
-	ldr q16, [x19, #29136]
-	str q16, [x19, #12496]
-	ldr q16, [x19, #29152]
-	str q16, [x19, #12512]
-	ldr q16, [x19, #29168]
-	str q16, [x19, #12528]
-	ldr q16, [x19, #29184]
-	str q16, [x19, #12544]
-	ldr q16, [x19, #29200]
-	str q16, [x19, #12560]
-	ldr q16, [x19, #29216]
-	str q16, [x19, #12576]
-	ldr q16, [x19, #29232]
-	str q16, [x19, #12592]
+	add x9, x19, #0
+26:
+	ldr q16, [x9, #29120]
+	str q16, [x9, #12480]
+	add x9, x9, #16
+	sub x10, x9, x19
+	sub x10, x10, #128
+	cbnz x10, 26b
 	add x10, x24, #160
 	movz x9, #0, lsl #0
 	str x9, [x19, #1496]

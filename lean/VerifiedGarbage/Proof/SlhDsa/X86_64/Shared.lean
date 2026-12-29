@@ -5,7 +5,7 @@ public import VerifiedGarbage.Impl.SlhDsa.X86_64.Shared
 public import VerifiedGarbage.Proof.SlhDsa.X86_64.ScrubKeyGen
 public import VerifiedGarbage.Proof.Framework.X86_64.ForwardRegs
 public import VerifiedGarbage.Proof.Framework.X86_64.SlotCalls
-public import VerifiedGarbage.Proof.Framework.X86_64.ScrubVclear
+public import VerifiedGarbage.Proof.Framework.X86_64.ScrubClearAll
 import VerifiedGarbage.Proof.SlhDsa.X86_64.ScrubKeyGenLit
 import VerifiedGarbage.Proof.Framework.Lit
 meta import VerifiedGarbage.Proof.SlhDsa.X86_64.ScrubKeyGenLit
@@ -20,7 +20,7 @@ meta import VerifiedGarbage.Proof.Framework.X86_64.ScrubCall
 above the stack pointer on entry to the shared code (`slotC_slotted`), so
 what is verified of `c`, which calls `t` by name, is verified of the entry
 that calls the shared code with `t`'s address in its frame
-(`goVerifiedScrubbedSlottedRCall`).
+(`Scrubber.goSlottedR`).
 -/
 
 @[expose] public section
@@ -144,16 +144,16 @@ abbrev fnsOf {p : Params} (V : ShakeImpl p) (set : String) : Impl.SlhDsa.X86_64.
   fnsShared p (t4Name p.n V.T.sfx) V.T.code V.wotsName V.wots V.leavesName V.leaves set
 
 theorem keyGen_side {p : Params} (V : ShakeImpl p) (set : String) {a : Prog isa}
-    (ha : stubCallee a VecLevel.sse.level ShakeImpl.room 48 = true)
+    (ha : stubCallee a VecLevel.sse.level ShakeImpl.room 80 = true)
     (hf : Fill V.T.level.level ShakeImpl.room a (Impl.SlhDsa.X86_64.Shake.keyGen p (fnsOf V set))) :
-    calleeSide (Impl.SlhDsa.X86_64.Shake.keyGen p (fnsOf V set)) V.T.level.level 48 = true :=
+    calleeSide (Impl.SlhDsa.X86_64.Shake.keyGen p (fnsOf V set)) V.T.level.level 80 = true :=
   calleeSide_of_fill hf (by cases V.T.level <;> decide) ha
 
 theorem keyGen_scrubbed_of {p : Params} (hp : KeyGen.Shake6 p) (V : ShakeImpl p) (module name set : String)
-    (hside : calleeSide (Impl.SlhDsa.X86_64.Shake.keyGen p (fnsOf V set)) V.T.level.level 48 = true) :
+    (hside : calleeSide (Impl.SlhDsa.X86_64.Shake.keyGen p (fnsOf V set)) V.T.level.level 80 = true) :
     VerifiedScrubbed target (Impl.SlhDsa.X86_64.Shared.keyGen V.T.level p (fnsOf V set) set)
-      ((keyGenApi p module name).contract (X86_64.abi.withFns (shakeNames (fnsOf V set))) (184 + 16)) 0 :=
-  goVerifiedScrubbedSlottedRCall (sig := keyGenSig p) (stack := 48) (bytes := 128) (j := 14) V.T.level
+      ((keyGenApi p module name).contract (X86_64.abi.withFns (shakeNames (fnsOf V set))) 232) 0 :=
+  (scrubber_shared V.T.level (rb := 0) (by decide)).goSlottedR (sig := keyGenSig p) (stack := 80) (bytes := 128) (j := 14)
     (KeyGen.keyGen_verified hp V.T rfl V.W (by have := V.T.stack_le; omega) (by decide))
     (slotShake_slotted _ 14 [] _) (KeyGen.spSafe_of_nosp (KeyGen.keyGen_nosp hp.sz V.T rfl V.W)) hside
     (by show 4 ≤ 6; decide) rfl (by simp only [List.length_cons, List.length_nil]; decide) (by decide)
@@ -178,7 +178,7 @@ theorem keyGen_scrubbed_of {p : Params} (hp : KeyGen.Shake6 p) (V : ShakeImpl p)
         show (Spec.Sha3.bytesAt m₂ sk p.skLen, Spec.Sha3.bytesAt m₂ pk p.pkLen) = _
         rw [KeyGen.bytesAt_of (Nat.le_refl _) hb.2.1, KeyGen.bytesAt_of (Nat.le_refl _) hb.2.2.1]
         exact h)
-    (KeyGen.keyGen_verified hp V.T (f := fnsOf V set) rfl V.W (stack := 200) (by have := V.T.stack_le; omega) (by decide)).2.2
+    (KeyGen.keyGen_verified hp V.T (f := fnsOf V set) rfl V.W (stack := 232) (by have := V.T.stack_le; omega) (by decide)).2.2
     (fun f hf vs m₁ m₂ hl _ hb _ => by
       obtain rfl := Option.some.inj hf
       match_len vs, hl with
@@ -192,7 +192,7 @@ theorem keyGen_scrubbed_of {p : Params} (hp : KeyGen.Shake6 p) (V : ShakeImpl p)
         rw [KeyGen.bytesAt_of (Nat.le_refl _) hb.1])
 
 theorem keyGen_sideAll {p : Params} (hp : KeyGen.Shake6 p) (V : ShakeImpl p) (set : String) :
-    calleeSide (Impl.SlhDsa.X86_64.Shake.keyGen p (fnsOf V set)) V.T.level.level 48 = true := by
+    calleeSide (Impl.SlhDsa.X86_64.Shake.keyGen p (fnsOf V set)) V.T.level.level 80 = true := by
   have := V.T.side
   have := V.wside
   rcases hp with rfl | rfl | rfl | rfl | rfl | rfl
@@ -205,28 +205,28 @@ theorem keyGen_sideAll {p : Params} (hp : KeyGen.Shake6 p) (V : ShakeImpl p) (se
 
 theorem keyGen_scrubbed {p : Params} (hp : KeyGen.Shake6 p) (V : ShakeImpl p) (module name set : String) :
     VerifiedScrubbed target (Impl.SlhDsa.X86_64.Shared.keyGen V.T.level p (fnsOf V set) set)
-      ((keyGenApi p module name).contract (X86_64.abi.withFns (shakeNames (fnsOf V set))) (184 + 16)) 0 :=
+      ((keyGenApi p module name).contract (X86_64.abi.withFns (shakeNames (fnsOf V set))) 232) 0 :=
   keyGen_scrubbed_of hp V module name set (keyGen_sideAll hp V set)
 
 theorem keyGen_spSafe {p : Params} (hp : KeyGen.Shake6 p) (V : ShakeImpl p) (set : String) :
     (Impl.SlhDsa.X86_64.Shared.keyGen V.T.level p (fnsOf V set) set).all (fun i => !isa.writesSp i) = true := by
   unfold Impl.SlhDsa.X86_64.Shared.keyGen
-  exact goFramed_spSafe (scrubKsCall_spSafe (forwardAt_spSafe ((slotShake_slotted _ 14 [] _).all (fun _ => rfl)
+  exact goFramed_spSafe (scrubAllShared_spSafe (forwardAt_spSafe ((slotShake_slotted _ 14 [] _).all (fun _ => rfl)
     (KeyGen.spSafe_of_nosp (KeyGen.keyGen_nosp hp.sz V.T rfl V.W)))))
 
 theorem keyGen128s_scrubbed (V : ShakeImpl shake_128s) :
     VerifiedScrubbed target (Impl.SlhDsa.X86_64.Shared.keyGen V.T.level shake_128s (fnsOf V "128s") "128s")
-      (keyGenShake_128sApi.contract (X86_64.abi.withFns (shakeNames (fnsOf V "128s"))) (184 + 16)) 0 :=
+      (keyGenShake_128sApi.contract (X86_64.abi.withFns (shakeNames (fnsOf V "128s"))) 232) 0 :=
   keyGen_scrubbed (.inl rfl) V _ _ "128s"
 
 theorem keyGen128f_scrubbed (V : ShakeImpl shake_128f) :
     VerifiedScrubbed target (Impl.SlhDsa.X86_64.Shared.keyGen V.T.level shake_128f (fnsOf V "128f") "128f")
-      (keyGenShake_128fApi.contract (X86_64.abi.withFns (shakeNames (fnsOf V "128f"))) (184 + 16)) 0 :=
+      (keyGenShake_128fApi.contract (X86_64.abi.withFns (shakeNames (fnsOf V "128f"))) 232) 0 :=
   keyGen_scrubbed (.inr (.inl rfl)) V _ _ "128f"
 
 theorem keyGen256s_scrubbed (V : ShakeImpl shake_256s) :
     VerifiedScrubbed target (Impl.SlhDsa.X86_64.Shared.keyGen V.T.level shake_256s (fnsOf V "256s") "256s")
-      (keyGenShake_256sApi.contract (X86_64.abi.withFns (shakeNames (fnsOf V "256s"))) (184 + 16)) 0 :=
+      (keyGenShake_256sApi.contract (X86_64.abi.withFns (shakeNames (fnsOf V "256s"))) 232) 0 :=
   keyGen_scrubbed (.inr (.inr (.inr (.inr (.inl rfl))))) V _ _ "256s"
 
 end VG.Proof.SlhDsa.X86_64.Shared

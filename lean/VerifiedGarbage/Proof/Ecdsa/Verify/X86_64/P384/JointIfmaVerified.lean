@@ -409,6 +409,14 @@ theorem jw_frame : FrameLayout p384v (jwpWr (jwQO p384xNoAdx) publicJointF (p384
   constructor
   all_goals first | (unfold VG.Proof.Ecdsa.X86_64.FixedOk; decide +kernel) | decide +kernel
 
+/-! The code whose timing `jw_checks` checks, which the literals of the whole function hold only as part of others. -/
+
+materialize_code mul4L := Impl.Fe48.X86_64.P384.mul4 .avx2
+materialize_code addOrSetL := Impl.Fe48.X86_64.P384.addOrSet .avx2
+materialize_code dblL := Impl.Fe48.X86_64.P384.dbl .avx2
+materialize_code vtabL := Impl.Fe48.X86_64.P384.vtab jM 7 (Impl.Ecdh.X86_64.Cfg.invJACall p384xNoAdx) rInv .avx2
+materialize_code outRL := Impl.Fe48.X86_64.P384.outR jM (2 * (2 ^ (64 * publicJointF.K.M.n) * 2 ^ (64 * publicJointF.K.M.n)) % Cv.p) .avx2
+
 theorem jw_checks : JChecks .avx2 jM cM (Impl.Ecdh.X86_64.Cfg.invJACall p384xNoAdx)
     (2 * (2 ^ (64 * publicJointF.K.M.n) * 2 ^ (64 * publicJointF.K.M.n)) % Cv.p) rInv where
   tab := VG.Taint.constantTime (A := taint) (Taint.ofRegs [.rdi]) (fun _ _ _ _ h => h) (by taint_decide)

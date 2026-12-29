@@ -53,13 +53,48 @@ open VG.Proof.SlhDsa.Arm.Hash (HashPub hashM_ct)
 open VG.Proof.SlhDsa.Arm.Sign (msgA msgL ctxA ctxL scrB SCR STK Only12 PubE)
 open VG.Proof.SlhDsa.Arm.TopTaint (Set4)
 
+/-! ## The digest's hash uses no frame but the sponge functions' -/
+
+theorem absorb_codeOk : CodeOk Impl.MlKem.Arm.absorbCall 8 :=
+  CodeOk.push (n := 0) (CodeOk.call ⟨by lit_decide, by lit_decide⟩)
+
+theorem pad_codeOk : CodeOk Impl.MlKem.Arm.padCall 8 :=
+  (CodeOk.push (n := 0) (CodeOk.call ⟨by lit_decide, by lit_decide⟩)).mono (by decide)
+
+theorem squeeze_codeOk : CodeOk Impl.MlKem.Arm.squeezeCall 8 :=
+  CodeOk.push (n := 0) (CodeOk.call ⟨by lit_decide, by lit_decide⟩)
+
+theorem blk8 (is : List Instr) (h : fpOk (.block is) = true := by block_fp) :
+    CodeOk (.block is) 8 := (CodeOk.block is h).mono (by decide)
+
+theorem hashM_codeOk (p : Params) (xs : List Impl.SlhDsa.Arm.Shake.Arg) (dst : Impl.SlhDsa.Arm.Shake.Arg)
+    (len : Nat) : CodeOk (Impl.SlhDsa.Arm.Shake.hashM' p xs dst len) 8 := by
+  have kabs : ∀ src l pos, CodeOk (Impl.SlhDsa.Arm.Shake.kabs src l pos) 8 := fun _ _ _ =>
+    CodeOk.seq (blk8 _) absorb_codeOk
+  have tail : CodeOk (.seq (Impl.SlhDsa.Arm.Shake.kabs (.scr Layout.oHdr) (.imm 2) (.imm (p.n * xs.length)))
+      (.seq (Impl.SlhDsa.Arm.Shake.kabs (.reg .r7) (.reg .r8) .ret)
+        (.seq (Impl.SlhDsa.Arm.Shake.kabs (.reg .r5) (.reg .r6) .ret)
+          (.seq (Impl.SlhDsa.Arm.Shake.kpad .ret) (Impl.SlhDsa.Arm.Shake.ksqz dst len))))) 8 :=
+    CodeOk.seq (kabs _ _ _) (CodeOk.seq (kabs _ _ _) (CodeOk.seq (kabs _ _ _)
+      (CodeOk.seq (CodeOk.seq (blk8 _) pad_codeOk) (CodeOk.seq (blk8 _) squeeze_codeOk))))
+  have fold : ∀ (l : List (Impl.SlhDsa.Arm.Shake.Arg × Nat)) (c : Prog isa), CodeOk c 8 →
+      CodeOk (l.foldr (fun (x, i) c => .seq (Impl.SlhDsa.Arm.Shake.kabs x (.imm p.n) (.imm (p.n * i))) c) c) 8 := by
+    intro l
+    induction l with
+    | nil => intro c h; exact h
+    | cons a l ih =>
+      intro c h
+      obtain ⟨x, i⟩ := a
+      exact CodeOk.seq (kabs _ _ _) (ih c h)
+  unfold Impl.SlhDsa.Arm.Shake.hashM' Impl.SlhDsa.Arm.Shake.zeroState Impl.Words.Arm.zeroLoop
+  exact CodeOk.seq (CodeOk.seq (blk8 _) (CodeOk.seq (blk8 _) (CodeOk.loop (blk8 _)))) (fold _ _ tail)
+
 /-! ## SHAKE's body -/
 
 /-- The digest's hash does not write `r11`. -/
 theorem hashD_fp (p : Params) : noFp (Impl.SlhDsa.Arm.Shake.hashM' p
-    [.reg .r10, .scr Layout.oPkSeed, .scr Layout.oPkRoot] (.scr Layout.oDigest) p.m) = true := by
-  have : noFp Impl.MlKem.Arm.absorbCall = true := by lit_decide
-  code_fp
+    [.reg .r10, .scr Layout.oPkSeed, .scr Layout.oPkRoot] (.scr Layout.oDigest) p.m) = true :=
+  noFp_of_fpOk (fpOk_of_calleeOk (hashM_codeOk _ _ _ _).2)
 
 /-- The body of `verify` (SHAKE). -/
 theorem body_ok {p : Params} (hp : VS p) (hd : encodable (BitVec.ofNat 32 p.d) = true) (hsh : p.family = .shake)
@@ -175,40 +210,6 @@ theorem verify_verified {p : Params} (hS4 : Set4 p) (hsh : p.family = .shake) {f
     (verify_ct hS4 (vs_of hS4) (enc_d hS4) hsh g hF) (vg_implies hS4)
 
 /-! ## Without secret residue -/
-
-theorem absorb_codeOk : CodeOk Impl.MlKem.Arm.absorbCall 8 :=
-  CodeOk.push (n := 0) (CodeOk.call ⟨by lit_decide, by lit_decide⟩)
-
-theorem pad_codeOk : CodeOk Impl.MlKem.Arm.padCall 8 :=
-  (CodeOk.push (n := 0) (CodeOk.call ⟨by lit_decide, by lit_decide⟩)).mono (by decide)
-
-theorem squeeze_codeOk : CodeOk Impl.MlKem.Arm.squeezeCall 8 :=
-  CodeOk.push (n := 0) (CodeOk.call ⟨by lit_decide, by lit_decide⟩)
-
-theorem blk8 (is : List Instr) (h : fpOk (.block is) = true := by block_fp) :
-    CodeOk (.block is) 8 := (CodeOk.block is h).mono (by decide)
-
-theorem hashM_codeOk (p : Params) (xs : List Impl.SlhDsa.Arm.Shake.Arg) (dst : Impl.SlhDsa.Arm.Shake.Arg)
-    (len : Nat) : CodeOk (Impl.SlhDsa.Arm.Shake.hashM' p xs dst len) 8 := by
-  have kabs : ∀ src l pos, CodeOk (Impl.SlhDsa.Arm.Shake.kabs src l pos) 8 := fun _ _ _ =>
-    CodeOk.seq (blk8 _) absorb_codeOk
-  have tail : CodeOk (.seq (Impl.SlhDsa.Arm.Shake.kabs (.scr Layout.oHdr) (.imm 2) (.imm (p.n * xs.length)))
-      (.seq (Impl.SlhDsa.Arm.Shake.kabs (.reg .r7) (.reg .r8) .ret)
-        (.seq (Impl.SlhDsa.Arm.Shake.kabs (.reg .r5) (.reg .r6) .ret)
-          (.seq (Impl.SlhDsa.Arm.Shake.kpad .ret) (Impl.SlhDsa.Arm.Shake.ksqz dst len))))) 8 :=
-    CodeOk.seq (kabs _ _ _) (CodeOk.seq (kabs _ _ _) (CodeOk.seq (kabs _ _ _)
-      (CodeOk.seq (CodeOk.seq (blk8 _) pad_codeOk) (CodeOk.seq (blk8 _) squeeze_codeOk))))
-  have fold : ∀ (l : List (Impl.SlhDsa.Arm.Shake.Arg × Nat)) (c : Prog isa), CodeOk c 8 →
-      CodeOk (l.foldr (fun (x, i) c => .seq (Impl.SlhDsa.Arm.Shake.kabs x (.imm p.n) (.imm (p.n * i))) c) c) 8 := by
-    intro l
-    induction l with
-    | nil => intro c h; exact h
-    | cons a l ih =>
-      intro c h
-      obtain ⟨x, i⟩ := a
-      exact CodeOk.seq (kabs _ _ _) (ih c h)
-  unfold Impl.SlhDsa.Arm.Shake.hashM' Impl.SlhDsa.Arm.Shake.zeroState Impl.Words.Arm.zeroLoop
-  exact CodeOk.seq (CodeOk.seq (blk8 _) (CodeOk.seq (blk8 _) (CodeOk.loop (blk8 _)))) (fold _ _ tail)
 
 /-- The lanes' `PK.seed` and addresses, in loops, use no frame. -/
 theorem lanes_codeOkVerify (p : Params) {n : Nat}

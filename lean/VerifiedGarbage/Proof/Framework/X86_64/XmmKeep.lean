@@ -261,9 +261,17 @@ def parkMeet (f : Bool × Bool → Bool × Bool) (L : Bool × Bool) : Bool × Bo
 
 /-- Where the value is after a loop whose body takes it from `L` to `f L`: from a place that
 the body keeps, found in two rounds of `parkMeet`, else nowhere. -/
-def parkLoop (f : Bool × Bool → Bool × Bool) (L : Bool × Bool) : Bool × Bool :=
+def parkRounds (f : Bool × Bool → Bool × Bool) (L : Bool × Bool) : Bool × Bool :=
   let L₂ := parkMeet f (parkMeet f L)
   if (L₂.1 = true → (f L₂).1 = true) ∧ (L₂.2 = true → (f L₂).2 = true) then f L₂ else (false, false)
+
+/-- `parkRounds`, which a body that keeps all of `L` need not run: the kernel then follows the body
+once, not once a round, and those of nested loops not once for each round of every loop around them. -/
+def parkLoop (f : Bool × Bool → Bool × Bool) (L : Bool × Bool) : Bool × Bool :=
+  match f L with
+  | (a, b) => match (!L.1 || a) && (!L.2 || b) with
+    | true => (a, b)
+    | false => parkRounds f L
 
 /-- Where the value is after a block, from `(a, b)`: each step's places are evaluated before the
 next, and a block stops once it has lost the value. -/
@@ -372,12 +380,22 @@ theorem parkMeet_fix {f : Bool × Bool → Bool × Bool} {L : Bool × Bool}
   obtain ⟨h₁, h₂⟩ := h
   cases a <;> cases b <;> simp_all [parkMeet]
 
-theorem parkLoop_fix {f : Bool × Bool → Bool × Bool} {L : Bool × Bool}
-    (h : (L.1 = true → (f L).1 = true) ∧ (L.2 = true → (f L).2 = true)) : parkLoop f L = f L := by
-  simp only [parkLoop, parkMeet_fix h]
+theorem parkRounds_fix {f : Bool × Bool → Bool × Bool} {L : Bool × Bool}
+    (h : (L.1 = true → (f L).1 = true) ∧ (L.2 = true → (f L).2 = true)) : parkRounds f L = f L := by
+  simp only [parkRounds, parkMeet_fix h]
   split
   · rfl
   · contradiction
+
+theorem parkLoop_eq (f : Bool × Bool → Bool × Bool) (L : Bool × Bool) : parkLoop f L = parkRounds f L := by
+  unfold parkLoop
+  split
+  rename_i a b e
+  split
+  · rename_i h
+    rw [parkRounds_fix, e]
+    simpa only [e, Bool.and_eq_true, Bool.or_eq_true, Bool.not_eq_true', ← Bool.not_eq_true, ← Decidable.imp_iff_not_or] using h
+  · rfl
 
 theorem ParkH.meet2 {x : XReg} {r : Reg} {v : BitVec 64} {f : Bool × Bool → Bool × Bool} {L : Bool × Bool} {s : State}
     (h : ParkH x r v L s) : ParkH x r v (parkMeet f (parkMeet f L)) s :=
@@ -401,17 +419,17 @@ theorem exec_parkCode {x : XReg} {r : Reg} (hr : r ≠ .rsp) {v : BitVec 64} {c 
       (fun e => by simp only [parkCode, Bool.and_eq_true] at e; exact e.2)
   | @loopExit b _ _ _ _ _ _ ih =>
     intro L hp
-    simp only [parkCode, parkLoop]
+    simp only [parkCode, parkLoop_eq, parkRounds]
     split
     · exact ih (hp.meet2 (f := parkCode x r b))
     · exact ParkH.bot
   | @loopNext b _ _ _ _ _ _ _ _ _ ih₁ ih₂ =>
     intro L hp
-    simp only [parkCode, parkLoop]
+    simp only [parkCode, parkLoop_eq, parkRounds]
     split
     · rename_i hc
       have h₂ := ih₂ ((ih₁ (hp.meet2 (f := parkCode x r b))).weaken hc.1 hc.2)
-      simp only [parkCode, parkLoop_fix hc] at h₂
+      simp only [parkCode, parkLoop_eq, parkRounds_fix hc] at h₂
       exact h₂
     · exact ParkH.bot
   | @call _ _ _ s₁ _ _ _ hc₁ _ hr' ih =>
