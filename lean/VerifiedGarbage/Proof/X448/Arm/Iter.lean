@@ -29,7 +29,7 @@ open VG VG.Arm VG.Impl.X448.Arm
 variable {fv : Bool}
 
 def stepPre : List Instr :=
-  [.dp .sub .r11 .r11 (.imm 1), .dp .add .r7 .r0 (.reg .r11), .ldrb .r3 .r7 BITS,
+  [.dp .sub .r8 .r8 (.imm 1), .dp .add .r7 .r0 (.reg .r8), .ldrb .r3 .r7 BITS,
     ld .r2 SWAP, .dp .eor .r2 .r2 (.reg .r3), st .r3 SWAP,
     .mov .r5 (.imm 0), .dp .sub .r5 .r5 (.reg .r2)]
 
@@ -38,15 +38,15 @@ theorem mask_xor : ∀ a < 2, ∀ b < 2,
       mask (decide (a ^^^ b = 1)) := by decide
 
 theorem stepPre_ok {s : State} {base : Addr} (hs : Scr s base) {t : Nat} (ht : t < 448)
-    (hb : s.gpr .r11 = BitVec.ofNat 32 (t + 1)) {kt sw0 : Nat} (hk : kt < 2) (hsw : sw0 < 2)
+    (hb : s.gpr .r8 = BitVec.ofNat 32 (t + 1)) {kt sw0 : Nat} (hk : kt < 2) (hsw : sw0 < 2)
     (hbit : s.mem (off base (BITS + t)) = BitVec.ofNat 8 kt)
     (hswap : word s.mem base SWAP = BitVec.ofNat 32 sw0) :
     WP isa (.block stepPre) s fun s' =>
-      s'.gpr .r11 = BitVec.ofNat 32 t ∧ s'.gpr .r5 = mask (decide (sw0 ^^^ kt = 1)) ∧
-      (∀ r, r ∉ [.r11, .r3, .r2, .r5, .r7] → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
+      s'.gpr .r8 = BitVec.ofNat 32 t ∧ s'.gpr .r5 = mask (decide (sw0 ^^^ kt = 1)) ∧
+      (∀ r, r ∉ [.r8, .r3, .r2, .r5, .r7] → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
       s'.mem = s.mem.writeW (off base SWAP) (BitVec.ofNat 32 kt) := by
-  have hb' : s.gpr .r11 - (1 : BitVec 32) = BitVec.ofNat 32 t := by
-    change s.gpr .r11 - BitVec.ofNat 32 1 = _
+  have hb' : s.gpr .r8 - (1 : BitVec 32) = BitVec.ofNat 32 t := by
+    change s.gpr .r8 - BitVec.ofNat 32 1 = _
     rw [hb, BitVec.ofNat_add, BitVec.add_sub_cancel]
   have hin := hs.read (d := BITS + t) (n := 1) (by simp only [BITS]; omega_using [ht])
   have hr := hs.read (d := SWAP) (n := 4) (by decide)
@@ -125,7 +125,7 @@ theorem swaps_ok {s : State} {base : Addr} (hs : Scr s base) (hb : BoundedEnv s.
     ⟨tk.trans uk, ub, by rw [ue, te]⟩
 
 theorem counter_zero {s : State} {n : Nat} (hn : n < 2 ^ 32)
-    (hc : s.gpr .r11 = BitVec.ofNat 32 n) : (s.gpr .r11 == 0) = decide (n = 0) := by
+    (hc : s.gpr .r8 = BitVec.ofNat 32 n) : (s.gpr .r8 == 0) = decide (n = 0) := by
   rw [hc]
   rcases Nat.eq_zero_or_pos n with rfl | h
   · rfl
@@ -140,8 +140,8 @@ theorem counter_zero {s : State} {n : Nat} (hn : n < 2 ^ 32)
 structure LInv (base : Addr) (k : Nat) (u : Spec.X448.Fe) (s₀ s : State) (n : Nat) : Prop where
   scr : Scr s base
   bounded : BoundedEnv s.mem base
-  regs : Keeps (.r11 :: workRegs) s₀ s
-  r11 : s.gpr .r11 = BitVec.ofNat 32 n
+  regs : Keeps (.r8 :: workRegs) s₀ s
+  r8 : s.gpr .r8 = BitVec.ofNat 32 n
   mem : Outside2 base 32 2848 ACC 512 s₀.mem s.mem
   x1 : E s.mem base 0 = u
   x2 : E s.mem base 1 = (ladderAfter k u n).x2
@@ -156,7 +156,7 @@ theorem ofs_off' (base : Addr) {d : Nat} (h : d < 2 ^ 64) : ofs base (off base d
 theorem stepBody_ok {s₀ s : State} {base : Addr} {k : Nat} {u : Spec.X448.Fe} {n : Nat} (hn : n < 448)
     (hbits : ∀ t < 448, s₀.mem (off base (BITS + t)) = BitVec.ofNat 8 (bit k t))
     (hi : LInv base k u s₀ s (n + 1)) :
-    WP isa (stepBody fv) s fun t => LInv base k u s₀ t n ∧ (t.gpr .r11 == 0) = decide (n = 0) := by
+    WP isa (stepBody fv) s fun t => LInv base k u s₀ t n ∧ (t.gpr .r8 == 0) = decide (n = 0) := by
   have hs := hi.scr
   have bitval : s.mem (off base (BITS + n)) = BitVec.ofNat 8 (bit k n) := by
     rw [hi.mem _ (by rw [ofs_off' base (by simp only [BITS]; omega_using [hn])]; simp only [BITS]; omega_using [])
@@ -165,7 +165,7 @@ theorem stepBody_ok {s₀ s : State} {base : Addr} {k : Nat} {u : Spec.X448.Fe} 
   rw [stepBody, WP.seq_iff,
     show stepHead = stepPre ++ (cswap X2 X3 ++ cswap Z2 Z3) by
       simp only [stepHead, stepPre, List.append_assoc], WP.block_append_iff]
-  refine WP.mono (stepPre_ok hs hn hi.r11 (by have := bit_le k n; omega_using [this])
+  refine WP.mono (stepPre_ok hs hn hi.r8 (by have := bit_le k n; omega_using [this])
     (by have := ladderAfter_swap_le k u (n := n + 1) (by omega_using [hn]); omega_using [this]) bitval hi.swap)
     fun s₁ ⟨b₁, c₁, g₁, rd₁, wr₁, m₁⟩ => ?_
   have hs₁ : Scr s₁ base := ⟨by rw [g₁ _ (by decide)]; exact hs.r0, (g₁ _ (by decide)).trans hs.mask,
@@ -184,7 +184,7 @@ theorem stepBody_ok {s₀ s : State} {base : Addr} {k : Nat} {u : Spec.X448.Fe} 
   rw [← stepFields_impl]
   refine WP.mono (ops_ok (k₂.scr hs₁) bb₂ stepFields) fun s₃ ⟨k₃, bb₃, e₃⟩ => ?_
   have core := k₂.trans k₃
-  have b₃ : s₃.gpr .r11 = BitVec.ofNat 32 n := (core.regs.1 _ (by decide)).trans b₁
+  have b₃ : s₃.gpr .r8 = BitVec.ofNat 32 n := (core.regs.1 _ (by decide)).trans b₁
   have vals := stepEnv_eval (E s.mem base) (ladderAfter k u (n + 1)) k u n
     hi.x1 hi.x2 hi.z2 hi.x3 hi.z3
   have e₄ : E s₃.mem base = stepEnv (decide ((ladderAfter k u (n + 1)).swap ^^^ bit k n = 1))
@@ -195,7 +195,7 @@ theorem stepBody_ok {s₀ s : State} {base : Addr} {k : Nat} {u : Spec.X448.Fe} 
   · refine hi.regs.trans ⟨?_, core.regs.2.1.trans rd₁, core.regs.2.2.trans wr₁⟩
     intro r hr
     have hwork : r ∉ workRegs := fun h => hr (List.mem_cons_of_mem _ h)
-    have hpre : r ∉ [Reg.r11, .r3, .r2, .r5, .r7] := by
+    have hpre : r ∉ [Reg.r8, .r3, .r2, .r5, .r7] := by
       simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]
       exact ⟨fun h => hr (by subst r; decide), fun h => hr (by subst r; decide),
         fun h => hr (by subst r; decide), fun h => hr (by subst r; decide),
@@ -217,7 +217,7 @@ theorem LInv.of_flags {base : Addr} {k n : Nat} {u : Spec.X448.Fe} {s0 s t : Sta
       ht.wr ▸ h.scr.wr, by rw [ht.gpr]; exact h.scr.nowrap⟩
   · exact ⟨fun r hr => by rw [ht.gpr]; exact h.regs.1 r hr,
       ht.rd.trans h.regs.2.1, ht.wr.trans h.regs.2.2⟩
-  · rw [ht.gpr]; exact h.r11
+  · rw [ht.gpr]; exact h.r8
 
 theorem step_ok {s0 s : State} {base : Addr} {k : Nat} {u : Spec.X448.Fe} {n : Nat} (hn : n < 448)
     (hbits : ∀ t < 448, s0.mem (off base (BITS + t)) = BitVec.ofNat 8 (bit k t))
@@ -228,7 +228,7 @@ theorem step_ok {s0 s : State} {base : Addr} {k : Nat} {u : Spec.X448.Fe} {n : N
   refine VG.Proof.X25519.Arm.wp_cmp (VG.Proof.X25519.Arm.op2_imm (by decide))
     fun u hu he => WP.block_nil ⟨ht.of_flags hu, ?_⟩
   rw [he]
-  change (t.gpr .r11 - BitVec.ofNat 32 0 == 0) = _
+  change (t.gpr .r8 - BitVec.ofNat 32 0 == 0) = _
   rw [BitVec.sub_zero]
   exact hz
 

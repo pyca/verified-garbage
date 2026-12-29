@@ -29,9 +29,9 @@ open VG.Impl.X448.Arm (slot ACC saved ld ops Op)
 variable {fv : Bool}
 
 /-- `r1 = (r10 == 0)`. -/
-theorem isZeroR1_ok {s : State} (h12 : (s.gpr .r10).toNat < 65536) :
-    WP isa (.block [.dp .sub .r1 .r10 (.imm 1), .mov .r1 (.shifted .r1 .lsr 31)]) s fun t =>
-      t.gpr .r1 = (if s.gpr .r10 = 0 then 1 else 0) ∧ t.mem = s.mem ∧ Keeps [.r1] s t := by
+theorem isZeroR1_ok {s : State} (h12 : (s.gpr .r9).toNat < 65536) :
+    WP isa (.block [.dp .sub .r1 .r9 (.imm 1), .mov .r1 (.shifted .r1 .lsr 31)]) s fun t =>
+      t.gpr .r1 = (if s.gpr .r9 = 0 then 1 else 0) ∧ t.mem = s.mem ∧ Keeps [.r1] s t := by
   refine VG.Proof.X25519.Arm.wp_dp (VG.Proof.X25519.Arm.op2_imm (by decide)) fun u hu => ?_
   refine VG.Proof.X25519.Arm.wp_mov (VG.Proof.X25519.Arm.op2_lsr (by decide)) fun t ht =>
     WP.block_nil ⟨?_, by rw [ht.mem, hu.mem], rest_keeps ((hu.rest (by decide)).trans (ht.rest (by decide)))⟩
@@ -67,20 +67,20 @@ theorem double2_eval (e : Env) :
 
 /-- `[2]Q` and `[2]R`, a step of `vdouble` with `k + 1` left. -/
 theorem vdoubleStep_ok {s : State} {base : Addr} (hs : Scr s base) (hb : BoundedEnv s.mem base) {k : Nat}
-    (hk : k < 2 ^ 16) (he : s.gpr .r11 = BitVec.ofNat 32 (k + 1)) :
+    (hk : k < 2 ^ 16) (he : s.gpr .r8 = BitVec.ofNat 32 (k + 1)) :
     WP isa (.seq (ops fv (doubleAt 0 21 2 ++ doubleAt 8 9 10))
-      (.block [.dp .sub .r11 .r11 (.imm 1), .cmp .r11 (.imm 0)])) s fun t =>
-      t.gpr .r11 = BitVec.ofNat 32 k ∧ isa.eval .ne t = some (!decide (k = 0)) ∧
-      Keeps (.r11 :: workRegs) s t ∧ Outside2 base 64 2816 ACC 512 s.mem t.mem ∧ BoundedEnv t.mem base ∧
+      (.block [.dp .sub .r8 .r8 (.imm 1), .cmp .r8 (.imm 0)])) s fun t =>
+      t.gpr .r8 = BitVec.ofNat 32 k ∧ isa.eval .ne t = some (!decide (k = 0)) ∧
+      Keeps (.r8 :: workRegs) s t ∧ Outside2 base 64 2816 ACC 512 s.mem t.mem ∧ BoundedEnv t.mem base ∧
       pt (E t.mem base) 0 21 2 = double (pt (E s.mem base) 0 21 2) ∧
       pt (E t.mem base) 8 9 10 = double (pt (E s.mem base) 8 9 10) := by
   rw [show doubleAt 0 21 2 ++ doubleAt 8 9 10 = (doubleF 0 21 2 ++ doubleF 8 9 10).map FieldOp.impl from rfl]
   refine ops_seq hs hb _ fun u ku bu eu => ?_
-  refine VG.Proof.X25519.Arm.WP.append (decR11_ok (t := k) (by rw [ku.regs.1 _ (by decide), he]))
+  refine VG.Proof.X25519.Arm.WP.append (decCounter8_ok (t := k) (by rw [ku.regs.1 _ (by decide), he]))
     fun v ⟨ev, gv, mv, rv, wv⟩ => ?_
   refine VG.Proof.X25519.Arm.wp_cmp (VG.Proof.X25519.Arm.op2_imm (by decide)) fun t vt hz => WP.block_nil ?_
   obtain ⟨d1, d2⟩ := double2_eval (E s.mem base)
-  have et : t.gpr .r11 = BitVec.ofNat 32 k := by rw [vt.gpr, ev]
+  have et : t.gpr .r8 = BitVec.ofNat 32 k := by rw [vt.gpr, ev]
   refine ⟨et, ?_, ⟨fun r hr => ?_, ?_, ?_⟩, by rw [vt.mem, mv]; exact ku.mem, by rw [vt.mem, mv]; exact bu,
     by rw [vt.mem, mv, eu]; exact d1, by rw [vt.mem, mv, eu]; exact d2⟩
   · simp only [eval, hz, ev]
@@ -92,14 +92,14 @@ theorem vdoubleStep_ok {s : State} {base : Addr} (hs : Scr s base) (hb : Bounded
 
 /-- `[4]Q` and `[4]R`. -/
 theorem vdouble_ok {s : State} {base : Addr} (hs : Scr s base) (hb : BoundedEnv s.mem base) :
-    WP isa (vdouble fv) s fun t => Keeps (.r11 :: workRegs) s t ∧ Outside2 base 64 2816 ACC 512 s.mem t.mem ∧
+    WP isa (vdouble fv) s fun t => Keeps (.r8 :: workRegs) s t ∧ Outside2 base 64 2816 ACC 512 s.mem t.mem ∧
       BoundedEnv t.mem base ∧ pt (E t.mem base) 0 21 2 = double (double (pt (E s.mem base) 0 21 2)) ∧
       pt (E t.mem base) 8 9 10 = double (double (pt (E s.mem base) 8 9 10)) := by
   unfold vdouble
   refine WP.seq (WP.mono (setCounter_ok s 2 (by decide)) fun s₁ ⟨e₁, g₁, m₁, r₁, w₁⟩ => ?_)
-  have k₁ : Keeps (.r11 :: workRegs) s s₁ := ⟨fun r hr => g₁ r (fun h => hr (by simp [h])), r₁, w₁⟩
-  refine WP.loop (M := isa) (fun m (t : State) => 1 ≤ m ∧ m ≤ 2 ∧ t.gpr .r11 = BitVec.ofNat 32 m ∧
-      Keeps (.r11 :: workRegs) s t ∧ Outside2 base 64 2816 ACC 512 s.mem t.mem ∧ BoundedEnv t.mem base ∧
+  have k₁ : Keeps (.r8 :: workRegs) s s₁ := ⟨fun r hr => g₁ r (fun h => hr (by simp [h])), r₁, w₁⟩
+  refine WP.loop (M := isa) (fun m (t : State) => 1 ≤ m ∧ m ≤ 2 ∧ t.gpr .r8 = BitVec.ofNat 32 m ∧
+      Keeps (.r8 :: workRegs) s t ∧ Outside2 base 64 2816 ACC 512 s.mem t.mem ∧ BoundedEnv t.mem base ∧
       pt (E t.mem base) 0 21 2 = (if m = 2 then id else double) (pt (E s.mem base) 0 21 2) ∧
       pt (E t.mem base) 8 9 10 = (if m = 2 then id else double) (pt (E s.mem base) 8 9 10)) ?_ 2 s₁
     ⟨by decide, by decide, e₁, k₁, by rw [m₁]; exact Outside2.refl _ _ _ _ _ _, m₁ ▸ hb, by rw [m₁]; rfl,
@@ -108,7 +108,7 @@ theorem vdouble_ok {s : State} {base : Addr} (hs : Scr s base) (hb : BoundedEnv 
   obtain ⟨k, rfl⟩ : ∃ k, m = k + 1 := ⟨m - 1, by omega_using [h1]⟩
   refine WP.mono (vdoubleStep_ok (hs.of_keeps kt (by decide)) bt (by omega_using [h2]) et)
     fun u ⟨eu, zu, ku, ou, bu, qu, ru⟩ => ?_
-  have ku' : Keeps (.r11 :: workRegs) s u := kt.trans ku
+  have ku' : Keeps (.r8 :: workRegs) s u := kt.trans ku
   have ou' := ot.trans ou
   rw [zu]
   rcases Nat.eq_zero_or_pos k with rfl | hk
@@ -120,48 +120,42 @@ theorem vdouble_ok {s : State} {base : Addr} (hs : Scr s base) (hb : BoundedEnv 
     refine .inr ⟨rfl, 1, by omega_using [], by omega_using [], by omega_using [], eu, ku', ou', bu, by rw [qu, qt]; rfl,
       by rw [ru, rt]; rfl⟩
 
-/-- `vresult`: `r0 = (BAD == 0)`, the callee-saved registers and the link register restored. -/
+/-- `vresult`: `r0 = (BAD == 0)`, the registers of `saved` restored. -/
 theorem vresult_ok {s : State} {base : Addr} (hs : Scr s base)
-    {g : Reg → BitVec 32} (hsv : Saved base g s.mem) (h12 : (s.gpr .r10).toNat < 65536) :
+    {g : Reg → BitVec 32} (hsv : Saved base g s.mem) (h12 : (s.gpr .r9).toNat < 65536) :
     WP isa (.block vresult) s fun t =>
-      t.gpr .r0 = (if s.gpr .r10 = 0 then 1 else 0) ∧
-      (∀ i < 8, t.gpr (saved[i]!) = g (saved[i]!)) ∧ t.gpr .lr = word s.mem base LR ∧
-      (∀ r, r ∉ .lr :: .r0 :: .r1 :: saved → t.gpr r = s.gpr r) := by
+      t.gpr .r0 = (if s.gpr .r9 = 0 then 1 else 0) ∧
+      (∀ i < 8, t.gpr (saved[i]!) = g (saved[i]!)) ∧
+      (∀ r, r ∉ .r0 :: .r1 :: saved → t.gpr r = s.gpr r) := by
   unfold vresult
   simp only [List.append_assoc]
   refine VG.Proof.X25519.Arm.WP.append (isZeroR1_ok h12) fun s2 ⟨r2, m2, k2⟩ => ?_
   have hs2 := hs.of_keeps k2 (by decide)
   have sv2 : Saved base g s2.mem := by rw [m2]; exact hsv
   refine VG.Proof.X25519.Arm.WP.append (restore_ok hs2 sv2) fun s3 ⟨r3, m3, k3⟩ => ?_
-  refine VG.Proof.X25519.Arm.wp_ldr (a := off base LR) (by decide)
-    (by rw [k3.1 _ (by decide)]; exact hs2.ea (by decide))
-    (by rw [k3.2.1, k3.2.2]; exact hs2.read (by decide)) fun s4 h4 => ?_
-  refine VG.Proof.X25519.Arm.wp_mov (VG.Proof.X25519.Arm.op2_reg _ _) fun t ht => WP.block_nil ⟨?_, ?_, ?_, ?_⟩
-  · rw [ht.gpr, h4.other _ (by decide), k3.1 _ (by decide), r2]
+  refine VG.Proof.X25519.Arm.wp_mov (VG.Proof.X25519.Arm.op2_reg _ _) fun t ht => WP.block_nil ⟨?_, ?_, ?_⟩
+  · rw [ht.gpr, k3.1 _ (by decide), r2]
   · intro i hi
-    rw [ht.other _ (by revert i; decide), h4.other _ (by revert i; decide), r3 i hi]
-  · rw [ht.other _ (by decide), h4.gpr, m3, m2]
+    rw [ht.other _ (by revert i; decide), r3 i hi]
   · intro r hr
-    have a0 : ∀ x ∈ [Reg.lr], x ∈ .lr :: .r0 :: .r1 :: saved := by decide
-    have a1 : ∀ x ∈ [Reg.r0], x ∈ .lr :: .r0 :: .r1 :: saved := by decide
-    have a2 : ∀ x ∈ saved, x ∈ .lr :: .r0 :: .r1 :: saved := by decide
-    have a3 : ∀ x ∈ [Reg.r1], x ∈ .lr :: .r0 :: .r1 :: saved := by decide
-    rw [ht.other r (fun h => hr (a1 r (h ▸ List.mem_singleton_self _))),
-      h4.other r (fun h => hr (a0 r (h ▸ List.mem_singleton_self _))), k3.1 r (fun h => hr (a2 r h)),
+    have a1 : ∀ x ∈ [Reg.r0], x ∈ .r0 :: .r1 :: saved := by decide
+    have a2 : ∀ x ∈ saved, x ∈ .r0 :: .r1 :: saved := by decide
+    have a3 : ∀ x ∈ [Reg.r1], x ∈ .r0 :: .r1 :: saved := by decide
+    rw [ht.other r (fun h => hr (a1 r (h ▸ List.mem_singleton_self _))),  k3.1 r (fun h => hr (a2 r h)),
       k2.1 r (fun h => hr (a3 r h))]
 
 /-- One pass of the comparison, `k + 1` left: `c = 0` exactly when slot 0 times slot 10 is slot 8
 times slot 2, ORed into `BAD`; slots 21 and 9 copied into 0 and 8. -/
 theorem vcmp_ok {s : State} {base : Addr} (hs : Scr s base) (hb : BoundedEnv s.mem base) {k : Nat}
-    (hk : k < 2) (he : s.gpr .r11 = BitVec.ofNat 32 (k + 1)) :
+    (hk : k < 2) (he : s.gpr .r8 = BitVec.ofNat 32 (k + 1)) :
     WP isa (vcmp fv) s fun t =>
-      t.gpr .r11 = BitVec.ofNat 32 k ∧ isa.eval .ne t = some (!decide (k = 0)) ∧
-      Keeps (.r10 :: .r11 :: workRegs) s t ∧ Outside2 base 64 2816 ACC 512 s.mem t.mem ∧
+      t.gpr .r8 = BitVec.ofNat 32 k ∧ isa.eval .ne t = some (!decide (k = 0)) ∧
+      Keeps (.r9 :: .r8 :: workRegs) s t ∧ Outside2 base 64 2816 ACC 512 s.mem t.mem ∧
       BoundedEnv t.mem base ∧ E t.mem base 0 = E s.mem base 21 ∧ E t.mem base 8 = E s.mem base 9 ∧
       (∀ i : Index, i.val = 2 ∨ i.val = 9 ∨ i.val = 10 ∨ i.val = 21 → E t.mem base i = E s.mem base i) ∧
       ∃ c : BitVec 32, c.toNat < 65536 ∧
         (c = 0 ↔ E s.mem base 0 * E s.mem base 10 = E s.mem base 8 * E s.mem base 2) ∧
-        t.gpr .r10 = s.gpr .r10 ||| c := by
+        t.gpr .r9 = s.gpr .r9 ||| c := by
   unfold vcmp
   rw [show ([.mul (slot 12) (slot 0) (slot 10), .mul (slot 13) (slot 8) (slot 2)] : List Op) =
     ([.mul 12 0 10, .mul 13 8 2] : List FieldOp).map FieldOp.impl from rfl]
@@ -177,9 +171,9 @@ theorem vcmp_ok {s : State} {base : Addr} (hs : Scr s base) (hb : BoundedEnv s.m
   rw [show ([.copy (slot 0) (slot 21), .copy (slot 8) (slot 9)] : List Op) =
     ([.copy 0 21, .copy 8 9] : List FieldOp).map FieldOp.impl from rfl]
   refine ops_seq hs2 b2 _ fun s3 k3 b3 e3 => ?_
-  have r11₃ : s3.gpr .r11 = BitVec.ofNat 32 (k + 1) := by
+  have r8₃ : s3.gpr .r8 = BitVec.ofNat 32 (k + 1) := by
     rw [k3.regs.1 _ (by decide), kw2.1 _ (by decide), k1.regs.1 _ (by decide), he]
-  refine VG.Proof.X25519.Arm.WP.append (decR11_ok (t := k) r11₃) fun v ⟨ev, gv, mv, rv, wv⟩ => ?_
+  refine VG.Proof.X25519.Arm.WP.append (decCounter8_ok (t := k) r8₃) fun v ⟨ev, gv, mv, rv, wv⟩ => ?_
   refine VG.Proof.X25519.Arm.wp_cmp (VG.Proof.X25519.Arm.op2_imm (by decide)) fun t vt hz => WP.block_nil ?_
   have e30 : E s3.mem base 0 = E s2.mem base 21 := by
     rw [e3]; simp only [applyOps, FieldOp.apply, opCopy, Fun.update_of_ne (by decide : (0 : Index) ≠ 8),
@@ -196,8 +190,8 @@ theorem vcmp_ok {s : State} {base : Addr} (hs : Scr s base) (hb : BoundedEnv s.m
   · simp only [eval, hz, ev]
     change some (!(BitVec.ofNat 32 k - BitVec.ofNat 32 0 == 0)) = _
     rw [BitVec.sub_zero, ofNat32_beq_zero (by omega_using [hk])]
-  · have a1 : ∀ x ∈ workRegs, x ∈ .r10 :: .r11 :: workRegs := by decide
-    have a2 : ∀ x ∈ Reg.r10 :: workRegs, x ∈ .r10 :: .r11 :: workRegs := by decide
+  · have a1 : ∀ x ∈ workRegs, x ∈ .r9 :: .r8 :: workRegs := by decide
+    have a2 : ∀ x ∈ Reg.r9 :: workRegs, x ∈ .r9 :: .r8 :: workRegs := by decide
     rw [vt.gpr, gv r (fun h => hr (by subst h; decide)), k3.regs.1 r (fun h => hr (a1 r h)),
       kw2.1 r (fun h => hr (a2 r h)), k1.regs.1 r (fun h => hr (a1 r h))]
   · rw [vt.rd, rv, k3.regs.2.1, kw2.2.1, k1.regs.2.1]
@@ -222,16 +216,16 @@ theorem WP.loop2 {M : ISA} {b : Prog M} {c : M.Cond} {s : M.State} {Q : M.State 
   exact ⟨_, _, Exec.loopNext e₁ hc₁ (Exec.loopExit e₂ hc₂), q⟩
 
 theorem vfinish_ok {s : State} {base : Addr} (hs : Scr s base) (hb : BoundedEnv s.mem base)
-    {g : Reg → BitVec 32} (hsv : Saved base g s.mem) (h12 : (s.gpr .r10).toNat < 65536) :
+    {g : Reg → BitVec 32} (hsv : Saved base g s.mem) (h12 : (s.gpr .r9).toNat < 65536) :
     WP isa (vfinish fv) s fun t =>
-      t.gpr .r0 = (if s.gpr .r10 = 0 ∧ Spec.Ed448.pointEqual (double (double (pt (E s.mem base) 0 21 2)))
+      t.gpr .r0 = (if s.gpr .r9 = 0 ∧ Spec.Ed448.pointEqual (double (double (pt (E s.mem base) 0 21 2)))
         (double (double (pt (E s.mem base) 8 9 10))) = true then 1 else 0) ∧
-      (∀ i < 8, t.gpr (saved[i]!) = g (saved[i]!)) ∧ t.gpr .lr = word s.mem base LR ∧
-      (∀ r, r ∉ .lr :: .r0 :: .r1 :: .r10 :: .r11 :: workRegs ++ saved → t.gpr r = s.gpr r) := by
+      (∀ i < 8, t.gpr (saved[i]!) = g (saved[i]!)) ∧
+      (∀ r, r ∉ .r0 :: .r1 :: .r9 :: .r8 :: workRegs ++ saved → t.gpr r = s.gpr r) := by
   unfold vfinish
   refine WP.seq (WP.mono (vdouble_ok hs hb) fun sd ⟨kd, od, bd, qd, rd⟩ => ?_)
   refine WP.seq (WP.mono (setCounter_ok sd 2 (by decide)) fun s1 ⟨e1, g1, m1, r1, w1⟩ => ?_)
-  have kd1 : Keeps (.r11 :: workRegs) s s1 :=
+  have kd1 : Keeps (.r8 :: workRegs) s s1 :=
     kd.trans ⟨fun r hr => g1 r (fun h => hr (by subst h; exact List.mem_cons_self)), r1, w1⟩
   have hs1 := hs.of_keeps kd1 (by decide)
   refine WP.seq (WP.loop2 ?_)
@@ -242,15 +236,15 @@ theorem vfinish_ok {s : State} {base : Addr} (hs : Scr s base) (hb : BoundedEnv 
   refine WP.mono (vcmp_ok (hs1.of_keeps ku (by decide)) bu (k := 0) (by decide) eu)
     fun s3 ⟨_, z3, k3, o3, _, _, _, _, c', hcl', hcz', hcb'⟩ => ⟨by rw [z3]; rfl, ?_⟩
   have hs3 := (hs1.of_keeps ku (by decide)).of_keeps k3 (by decide)
-  have r10 : s3.gpr .r10 = s.gpr .r10 ||| c ||| c' := by
+  have r10 : s3.gpr .r9 = s.gpr .r9 ||| c ||| c' := by
     rw [hcb', hcb, kd1.1 _ (by decide)]
-  have h12' : (s3.gpr .r10).toNat < 65536 := by
+  have h12' : (s3.gpr .r9).toNat < 65536 := by
     rw [r10, BitVec.toNat_or, BitVec.toNat_or]
     exact Nat.or_lt_two_pow (n := 16) (Nat.or_lt_two_pow (n := 16) h12 hcl) hcl'
   have sv3 : Saved base g s3.mem :=
     ((hsv.outside2 od (by decide) (by decide)).outside2 (by rw [← m1]; exact ou) (by decide)
       (by decide)).outside2 o3 (by decide) (by decide)
-  refine WP.mono (vresult_ok hs3 sv3 h12') fun t ⟨rt, st, lt, gt⟩ => ⟨?_, st, ?_, fun r hr => ?_⟩
+  refine WP.mono (vresult_ok hs3 sv3 h12') fun t ⟨rt, st, gt⟩ => ⟨?_, st, fun r hr => ?_⟩
   · rw [rt]
     refine ite_congr (propext ?_) (fun _ => rfl) (fun _ => rfl)
     rw [r10]
@@ -259,13 +253,11 @@ theorem vfinish_ok {s : State} {base : Addr} (hs : Scr s base) (hb : BoundedEnv 
     rw [u0, u8, uk 10 (by decide), uk 2 (by decide), m1, ← qd, ← rd]
     simp only [Spec.Ed448.pointEqual, pt, Bool.and_eq_true, beq_iff_eq, and_assoc]
     exact Iff.rfl
-  · rw [lt, o3.word (by decide) (by decide) (by decide), ou.word (by decide) (by decide) (by decide), m1,
-      od.word (by decide) (by decide) (by decide)]
-  · have a1 : ∀ x ∈ Reg.r10 :: .r11 :: workRegs, x ∈ .lr :: .r0 :: .r1 :: .r10 :: .r11 :: workRegs ++ saved := by
+  · have a1 : ∀ x ∈ Reg.r9 :: .r8 :: workRegs, x ∈ .r0 :: .r1 :: .r9 :: .r8 :: workRegs ++ saved := by
       decide
-    have a3 : ∀ x ∈ Reg.r11 :: workRegs, x ∈ .lr :: .r0 :: .r1 :: .r10 :: .r11 :: workRegs ++ saved := by
+    have a3 : ∀ x ∈ Reg.r8 :: workRegs, x ∈ .r0 :: .r1 :: .r9 :: .r8 :: workRegs ++ saved := by
       decide
-    have a0 : ∀ x ∈ Reg.lr :: .r0 :: .r1 :: saved, x ∈ .lr :: .r0 :: .r1 :: .r10 :: .r11 :: workRegs ++ saved := by
+    have a0 : ∀ x ∈ Reg.r0 :: .r1 :: saved, x ∈ .r0 :: .r1 :: .r9 :: .r8 :: workRegs ++ saved := by
       decide
     rw [gt r (fun h => hr (a0 r h)), k3.1 r (fun h => hr (a1 r h)), ku.1 r (fun h => hr (a1 r h)),
       kd1.1 r (fun h => hr (a3 r h))]

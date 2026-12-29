@@ -12,72 +12,70 @@ vg_ed448_verify_equation:
 	str r8, [r3, #16]
 	str r9, [r3, #20]
 	str r10, [r3, #24]
-	str r11, [r3, #28]
-	mov r8, r0
-	mov r10, lr
+	str lr, [r3, #28]
+	mov r10, r0
 	mov r0, r3
 	movw r6, #65535
 	mov r12, r1
-	str lr, [r0, #3560]
-	mov r11, #0
+	mov r8, #0
 20:
-	add r7, r12, r11
+	add r7, r12, r8
 	ldrb r3, [r7, #57]
-	add r7, r2, r11
-	ldrb r9, [r7, #0]
-	add r7, r0, r11, lsl #3
+	add r7, r2, r8
+	ldrb r5, [r7, #0]
+	add r7, r0, r8, lsl #3
 	mov r1, r3
 	and r1, r1, #1
-	mov r4, r9
+	mov r4, r5
 	and r4, r4, #1
 	add r1, r1, r4, lsl #1
 	strb r1, [r7, #3104]
 	lsr r1, r3, #1
 	and r1, r1, #1
-	lsr r4, r9, #1
+	lsr r4, r5, #1
 	and r4, r4, #1
 	add r1, r1, r4, lsl #1
 	strb r1, [r7, #3105]
 	lsr r1, r3, #2
 	and r1, r1, #1
-	lsr r4, r9, #2
+	lsr r4, r5, #2
 	and r4, r4, #1
 	add r1, r1, r4, lsl #1
 	strb r1, [r7, #3106]
 	lsr r1, r3, #3
 	and r1, r1, #1
-	lsr r4, r9, #3
+	lsr r4, r5, #3
 	and r4, r4, #1
 	add r1, r1, r4, lsl #1
 	strb r1, [r7, #3107]
 	lsr r1, r3, #4
 	and r1, r1, #1
-	lsr r4, r9, #4
+	lsr r4, r5, #4
 	and r4, r4, #1
 	add r1, r1, r4, lsl #1
 	strb r1, [r7, #3108]
 	lsr r1, r3, #5
 	and r1, r1, #1
-	lsr r4, r9, #5
+	lsr r4, r5, #5
 	and r4, r4, #1
 	add r1, r1, r4, lsl #1
 	strb r1, [r7, #3109]
 	lsr r1, r3, #6
 	and r1, r1, #1
-	lsr r4, r9, #6
+	lsr r4, r5, #6
 	and r4, r4, #1
 	add r1, r1, r4, lsl #1
 	strb r1, [r7, #3110]
 	lsr r1, r3, #7
 	and r1, r1, #1
-	lsr r4, r9, #7
+	lsr r4, r5, #7
 	and r4, r4, #1
 	add r1, r1, r4, lsl #1
 	strb r1, [r7, #3111]
-	add r11, r11, #1
-	cmp r11, #57
+	add r8, r8, #1
+	cmp r8, #57
 	bne 20b
-	mov r10, #0
+	mov r9, #0
 	ldrb r3, [r12, #57]
 	ldrb r4, [r12, #58]
 	add r3, r3, r4, lsl #8
@@ -389,7 +387,7 @@ vg_ed448_verify_equation:
 	lsr r5, r3, #16
 	ldrb r3, [r12, #113]
 	orr r3, r3, r5
-	orr r10, r10, r3
+	orr r9, r9, r3
 	mov r4, #0
 	str r4, [r0, #64]
 	str r4, [r0, #68]
@@ -1379,7 +1377,7 @@ vg_ed448_verify_equation:
 	lsr r2, r3, #7
 	str r2, [r0, #32]
 	and r3, r3, #127
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #960]
 	str r3, [r0, #192]
 	ldr r3, [r0, #964]
@@ -1442,115 +1440,115 @@ vg_ed448_verify_equation:
 	ldr r3, [r0, #192]
 	ldr r2, [r0, #960]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #196]
 	ldr r2, [r0, #964]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #200]
 	ldr r2, [r0, #968]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #204]
 	ldr r2, [r0, #972]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #208]
 	ldr r2, [r0, #976]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #212]
 	ldr r2, [r0, #980]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #216]
 	ldr r2, [r0, #984]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #220]
 	ldr r2, [r0, #988]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #224]
 	ldr r2, [r0, #992]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #228]
 	ldr r2, [r0, #996]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #232]
 	ldr r2, [r0, #1000]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #236]
 	ldr r2, [r0, #1004]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #240]
 	ldr r2, [r0, #1008]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #244]
 	ldr r2, [r0, #1012]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #248]
 	ldr r2, [r0, #1016]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #252]
 	ldr r2, [r0, #1020]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #256]
 	ldr r2, [r0, #1024]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #260]
 	ldr r2, [r0, #1028]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #264]
 	ldr r2, [r0, #1032]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #268]
 	ldr r2, [r0, #1036]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #272]
 	ldr r2, [r0, #1040]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #276]
 	ldr r2, [r0, #1044]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #280]
 	ldr r2, [r0, #1048]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #284]
 	ldr r2, [r0, #1052]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #288]
 	ldr r2, [r0, #1056]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #292]
 	ldr r2, [r0, #1060]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #296]
 	ldr r2, [r0, #1064]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #300]
 	ldr r2, [r0, #1068]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	movw r1, #1600
 	movw r2, #960
 	movw r3, #960
@@ -1655,14 +1653,14 @@ vg_ed448_verify_equation:
 	str r3, [r0, #1960]
 	ldr r3, [r0, #1708]
 	str r3, [r0, #1964]
-	movw r11, #1
+	movw r8, #1
 22:
 	movw r1, #1856
 	movw r2, #1856
 	movw r3, #1856
 	ldr r12, [sp, #220]
 	blx r12
-	subs r11, r11, #1
+	subs r8, r8, #1
 	bne 22b
 	movw r1, #1856
 	movw r2, #1856
@@ -1725,14 +1723,14 @@ vg_ed448_verify_equation:
 	str r3, [r0, #2088]
 	ldr r3, [r0, #1964]
 	str r3, [r0, #2092]
-	movw r11, #2
+	movw r8, #2
 23:
 	movw r1, #1984
 	movw r2, #1984
 	movw r3, #1984
 	ldr r12, [sp, #220]
 	blx r12
-	subs r11, r11, #1
+	subs r8, r8, #1
 	bne 23b
 	movw r1, #1984
 	movw r2, #1984
@@ -1795,14 +1793,14 @@ vg_ed448_verify_equation:
 	str r3, [r0, #2216]
 	ldr r3, [r0, #2092]
 	str r3, [r0, #2220]
-	movw r11, #4
+	movw r8, #4
 24:
 	movw r1, #2112
 	movw r2, #2112
 	movw r3, #2112
 	ldr r12, [sp, #220]
 	blx r12
-	subs r11, r11, #1
+	subs r8, r8, #1
 	bne 24b
 	movw r1, #2112
 	movw r2, #2112
@@ -1865,14 +1863,14 @@ vg_ed448_verify_equation:
 	str r3, [r0, #2344]
 	ldr r3, [r0, #2220]
 	str r3, [r0, #2348]
-	movw r11, #8
+	movw r8, #8
 25:
 	movw r1, #2240
 	movw r2, #2240
 	movw r3, #2240
 	ldr r12, [sp, #220]
 	blx r12
-	subs r11, r11, #1
+	subs r8, r8, #1
 	bne 25b
 	movw r1, #2240
 	movw r2, #2240
@@ -1935,14 +1933,14 @@ vg_ed448_verify_equation:
 	str r3, [r0, #2472]
 	ldr r3, [r0, #2348]
 	str r3, [r0, #2476]
-	movw r11, #16
+	movw r8, #16
 26:
 	movw r1, #2368
 	movw r2, #2368
 	movw r3, #2368
 	ldr r12, [sp, #220]
 	blx r12
-	subs r11, r11, #1
+	subs r8, r8, #1
 	bne 26b
 	movw r1, #2368
 	movw r2, #2368
@@ -2005,14 +2003,14 @@ vg_ed448_verify_equation:
 	str r3, [r0, #2600]
 	ldr r3, [r0, #2476]
 	str r3, [r0, #2604]
-	movw r11, #32
+	movw r8, #32
 27:
 	movw r1, #2496
 	movw r2, #2496
 	movw r3, #2496
 	ldr r12, [sp, #220]
 	blx r12
-	subs r11, r11, #1
+	subs r8, r8, #1
 	bne 27b
 	movw r1, #2496
 	movw r2, #2496
@@ -2075,84 +2073,84 @@ vg_ed448_verify_equation:
 	str r3, [r0, #2728]
 	ldr r3, [r0, #2604]
 	str r3, [r0, #2732]
-	movw r11, #64
+	movw r8, #64
 28:
 	movw r1, #2624
 	movw r2, #2624
 	movw r3, #2624
 	ldr r12, [sp, #220]
 	blx r12
-	subs r11, r11, #1
+	subs r8, r8, #1
 	bne 28b
 	movw r1, #2624
 	movw r2, #2624
 	movw r3, #2496
 	ldr r12, [sp, #220]
 	blx r12
-	movw r11, #64
+	movw r8, #64
 29:
 	movw r1, #2624
 	movw r2, #2624
 	movw r3, #2624
 	ldr r12, [sp, #220]
 	blx r12
-	subs r11, r11, #1
+	subs r8, r8, #1
 	bne 29b
 	movw r1, #2624
 	movw r2, #2624
 	movw r3, #2496
 	ldr r12, [sp, #220]
 	blx r12
-	movw r11, #16
+	movw r8, #16
 210:
 	movw r1, #2624
 	movw r2, #2624
 	movw r3, #2624
 	ldr r12, [sp, #220]
 	blx r12
-	subs r11, r11, #1
+	subs r8, r8, #1
 	bne 210b
 	movw r1, #2624
 	movw r2, #2624
 	movw r3, #2240
 	ldr r12, [sp, #220]
 	blx r12
-	movw r11, #8
+	movw r8, #8
 211:
 	movw r1, #2624
 	movw r2, #2624
 	movw r3, #2624
 	ldr r12, [sp, #220]
 	blx r12
-	subs r11, r11, #1
+	subs r8, r8, #1
 	bne 211b
 	movw r1, #2624
 	movw r2, #2624
 	movw r3, #2112
 	ldr r12, [sp, #220]
 	blx r12
-	movw r11, #4
+	movw r8, #4
 212:
 	movw r1, #2624
 	movw r2, #2624
 	movw r3, #2624
 	ldr r12, [sp, #220]
 	blx r12
-	subs r11, r11, #1
+	subs r8, r8, #1
 	bne 212b
 	movw r1, #2624
 	movw r2, #2624
 	movw r3, #1984
 	ldr r12, [sp, #220]
 	blx r12
-	movw r11, #2
+	movw r8, #2
 213:
 	movw r1, #2624
 	movw r2, #2624
 	movw r3, #2624
 	ldr r12, [sp, #220]
 	blx r12
-	subs r11, r11, #1
+	subs r8, r8, #1
 	bne 213b
 	movw r1, #2624
 	movw r2, #2624
@@ -2215,28 +2213,28 @@ vg_ed448_verify_equation:
 	str r3, [r0, #296]
 	ldr r3, [r0, #2732]
 	str r3, [r0, #300]
-	movw r11, #1
+	movw r8, #1
 214:
 	movw r1, #192
 	movw r2, #192
 	movw r3, #192
 	ldr r12, [sp, #220]
 	blx r12
-	subs r11, r11, #1
+	subs r8, r8, #1
 	bne 214b
 	movw r1, #192
 	movw r2, #192
 	movw r3, #1600
 	ldr r12, [sp, #220]
 	blx r12
-	movw r11, #223
+	movw r8, #223
 215:
 	movw r1, #192
 	movw r2, #192
 	movw r3, #192
 	ldr r12, [sp, #220]
 	blx r12
-	subs r11, r11, #1
+	subs r8, r8, #1
 	bne 215b
 	movw r1, #192
 	movw r2, #192
@@ -2435,115 +2433,115 @@ vg_ed448_verify_equation:
 	ldr r3, [r0, #192]
 	ldr r2, [r0, #1600]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #196]
 	ldr r2, [r0, #1604]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #200]
 	ldr r2, [r0, #1608]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #204]
 	ldr r2, [r0, #1612]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #208]
 	ldr r2, [r0, #1616]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #212]
 	ldr r2, [r0, #1620]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #216]
 	ldr r2, [r0, #1624]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #220]
 	ldr r2, [r0, #1628]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #224]
 	ldr r2, [r0, #1632]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #228]
 	ldr r2, [r0, #1636]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #232]
 	ldr r2, [r0, #1640]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #236]
 	ldr r2, [r0, #1644]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #240]
 	ldr r2, [r0, #1648]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #244]
 	ldr r2, [r0, #1652]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #248]
 	ldr r2, [r0, #1656]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #252]
 	ldr r2, [r0, #1660]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #256]
 	ldr r2, [r0, #1664]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #260]
 	ldr r2, [r0, #1668]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #264]
 	ldr r2, [r0, #1672]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #268]
 	ldr r2, [r0, #1676]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #272]
 	ldr r2, [r0, #1680]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #276]
 	ldr r2, [r0, #1684]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #280]
 	ldr r2, [r0, #1688]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #284]
 	ldr r2, [r0, #1692]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #288]
 	ldr r2, [r0, #1696]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #292]
 	ldr r2, [r0, #1700]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #296]
 	ldr r2, [r0, #1704]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #300]
 	ldr r2, [r0, #1708]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	movw r1, #1600
 	movw r2, #832
 	movw r3, #832
@@ -2670,7 +2668,7 @@ vg_ed448_verify_equation:
 	lsr r2, r2, #31
 	ldr r3, [r0, #32]
 	and r2, r2, r3
-	orr r10, r10, r2
+	orr r9, r9, r2
 	ldr r2, [r0, #192]
 	and r2, r2, #1
 	eor r2, r2, r3
@@ -2900,40 +2898,40 @@ vg_ed448_verify_equation:
 	eor r2, r2, r4
 	str r3, [r0, #940]
 	str r2, [r0, #1708]
-	mov r12, r8
-	mov r11, r8
-	mov r8, r0
-	subs r11, r11, r0
+	mov r12, r10
+	mov r8, r10
+	mov r10, r0
+	subs r8, r8, r0
 	bne 21b
 	movw r1, #832
 	movw r2, #64
 	movw r3, #832
 	bl {vg_gf448_r16_sub}
-	mov r11, #0
 	mov r8, #0
+	mov r10, #0
 	mov r5, r0
 216:
-	add r3, r0, r11
+	add r3, r0, r8
 	ldrb r1, [r3, #3104]
-	cmp r8, #0
+	cmp r10, #0
 	beq 217f
 	and r2, r1, #1
 	strb r2, [r3, #3104]
 	lsr r2, r1, #1
 	sub r2, r2, #1
-	bic r2, r8, r2
+	bic r2, r10, r2
 	add r7, r7, r2, lsl #1
 	strb r7, [r5, #3104]
-	lsl r8, r8, #1
-	and r8, r8, #15
+	lsl r10, r10, #1
+	and r10, r10, #15
 	b 218f
 217:
 	mov r7, r1
-	and r8, r1, #2
+	and r10, r1, #2
 	mov r5, r3
 218:
-	add r11, r11, #1
-	cmp r11, #456
+	add r8, r8, #1
+	cmp r8, #456
 	bne 216b
 	ldr r3, [r0, #832]
 	str r3, [r0, #64]
@@ -3159,8 +3157,8 @@ vg_ed448_verify_equation:
 	str r3, [r0, #296]
 	ldr r3, [r0, #1452]
 	str r3, [r0, #300]
-	movw r11, #4096
-	add r12, r0, r11
+	movw r8, #4096
+	add r12, r0, r8
 	ldr r3, [r0, #64]
 	str r3, [r12, #0]
 	ldr r3, [r0, #68]
@@ -3329,9 +3327,9 @@ vg_ed448_verify_equation:
 	str r3, [r12, #360]
 	ldr r3, [r0, #428]
 	str r3, [r12, #364]
-	add r11, r11, #384
+	add r8, r8, #384
 	movw r3, #7168
-	cmp r11, r3
+	cmp r8, r3
 	movw r1, #1600
 	movw r2, #832
 	movw r3, #960
@@ -3648,7 +3646,7 @@ vg_ed448_verify_equation:
 	str r3, [r0, #424]
 	ldr r3, [r0, #812]
 	str r3, [r0, #428]
-	add r12, r0, r11
+	add r12, r0, r8
 	ldr r3, [r0, #64]
 	str r3, [r12, #0]
 	ldr r3, [r0, #68]
@@ -3817,9 +3815,9 @@ vg_ed448_verify_equation:
 	str r3, [r12, #360]
 	ldr r3, [r0, #428]
 	str r3, [r12, #364]
-	add r11, r11, #384
+	add r8, r8, #384
 	movw r3, #7168
-	cmp r11, r3
+	cmp r8, r3
 	bne 219b
 	movw r1, #64
 	movw r2, #64
@@ -3937,11 +3935,11 @@ vg_ed448_verify_equation:
 	str r3, [r0, #424]
 	ldr r3, [r0, #1452]
 	str r3, [r0, #428]
-	movw r11, #456
+	movw r8, #456
 220:
-	sub r11, r11, #1
-	add r7, r0, r11
-	ldrb r8, [r7, #3104]
+	sub r8, r8, #1
+	add r7, r0, r8
+	ldrb r10, [r7, #3104]
 	movw r1, #1600
 	movw r2, #64
 	movw r3, #2752
@@ -4001,13 +3999,13 @@ vg_ed448_verify_equation:
 	movw r3, #2240
 	ldr r12, [sp, #220]
 	blx r12
-	sub r3, r11, #114
+	sub r3, r8, #114
 	lsr r3, r3, #31
 	cmp r3, #0
 	bne 221f
 	b 222f
 221:
-	add r7, r0, r11
+	add r7, r0, r8
 	ldrb r5, [r7, #3446]
 	and r5, r5, #1
 	ldrb r3, [r7, #3332]
@@ -4277,7 +4275,7 @@ vg_ed448_verify_equation:
 	ldr r3, [r0, #812]
 	str r3, [r0, #428]
 222:
-	lsr r3, r8, #1
+	lsr r3, r10, #1
 	cmp r3, #0
 	bne 223f
 	b 224f
@@ -4711,7 +4709,7 @@ vg_ed448_verify_equation:
 	ldr r3, [r0, #812]
 	str r3, [r0, #428]
 224:
-	cmp r11, #0
+	cmp r8, #0
 	bne 220b
 	ldr r3, [r0, #2880]
 	str r3, [r0, #1088]
@@ -4825,7 +4823,7 @@ vg_ed448_verify_equation:
 	str r3, [r0, #1320]
 	ldr r3, [r0, #3100]
 	str r3, [r0, #1324]
-	movw r11, #2
+	movw r8, #2
 225:
 	movw r1, #1600
 	movw r2, #64
@@ -4945,10 +4943,10 @@ vg_ed448_verify_equation:
 	movw r3, #2240
 	ldr r12, [sp, #220]
 	blx r12
-	sub r11, r11, #1
-	cmp r11, #0
+	sub r8, r8, #1
+	cmp r8, #0
 	bne 225b
-	movw r11, #2
+	movw r8, #2
 226:
 	movw r1, #1600
 	movw r2, #64
@@ -5137,115 +5135,115 @@ vg_ed448_verify_equation:
 	ldr r3, [r0, #192]
 	ldr r2, [r0, #1600]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #196]
 	ldr r2, [r0, #1604]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #200]
 	ldr r2, [r0, #1608]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #204]
 	ldr r2, [r0, #1612]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #208]
 	ldr r2, [r0, #1616]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #212]
 	ldr r2, [r0, #1620]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #216]
 	ldr r2, [r0, #1624]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #220]
 	ldr r2, [r0, #1628]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #224]
 	ldr r2, [r0, #1632]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #228]
 	ldr r2, [r0, #1636]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #232]
 	ldr r2, [r0, #1640]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #236]
 	ldr r2, [r0, #1644]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #240]
 	ldr r2, [r0, #1648]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #244]
 	ldr r2, [r0, #1652]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #248]
 	ldr r2, [r0, #1656]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #252]
 	ldr r2, [r0, #1660]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #256]
 	ldr r2, [r0, #1664]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #260]
 	ldr r2, [r0, #1668]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #264]
 	ldr r2, [r0, #1672]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #268]
 	ldr r2, [r0, #1676]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #272]
 	ldr r2, [r0, #1680]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #276]
 	ldr r2, [r0, #1684]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #280]
 	ldr r2, [r0, #1688]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #284]
 	ldr r2, [r0, #1692]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #288]
 	ldr r2, [r0, #1696]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #292]
 	ldr r2, [r0, #1700]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #296]
 	ldr r2, [r0, #1704]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #300]
 	ldr r2, [r0, #1708]
 	eor r3, r3, r2
-	orr r10, r10, r3
+	orr r9, r9, r3
 	ldr r3, [r0, #2752]
 	str r3, [r0, #64]
 	ldr r3, [r0, #2756]
@@ -5358,10 +5356,10 @@ vg_ed448_verify_equation:
 	str r3, [r0, #1192]
 	ldr r3, [r0, #1324]
 	str r3, [r0, #1196]
-	sub r11, r11, #1
-	cmp r11, #0
+	sub r8, r8, #1
+	cmp r8, #0
 	bne 226b
-	sub r1, r10, #1
+	sub r1, r9, #1
 	lsr r1, r1, #31
 	ldr r4, [r0, #0]
 	ldr r5, [r0, #4]
@@ -5370,8 +5368,7 @@ vg_ed448_verify_equation:
 	ldr r8, [r0, #16]
 	ldr r9, [r0, #20]
 	ldr r10, [r0, #24]
-	ldr r11, [r0, #28]
-	ldr lr, [r0, #3560]
+	ldr lr, [r0, #28]
 	mov r0, r1
 	bx lr
 	.p2align 6

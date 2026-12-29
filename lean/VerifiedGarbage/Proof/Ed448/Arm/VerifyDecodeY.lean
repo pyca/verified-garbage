@@ -91,14 +91,14 @@ theorem signByte_ok {s : State} {base q : Addr} (hs : Scr s base) {p : Reg}
 
 /-- `decodeY p yo`. -/
 theorem decodeY_ok {s : State} {base q : Addr} (hs : Scr s base) (hb : BoundedEnv s.mem base)
-    {p : Reg} (hp : p = .r8 ∨ p = .r12) (hq : State.addr (s.gpr p) = q) (hfit : (s.gpr p).toNat + 57 ≤ 2 ^ 32)
+    {p : Reg} (hp : p = .r10 ∨ p = .r12) (hq : State.addr (s.gpr p) = q) (hfit : (s.gpr p).toNat + 57 ≤ 2 ^ 32)
     (hr : ∀ j < 57, InRegions (s.rd ++ s.wr) (q + BitVec.ofNat 64 j) 1)
     (hd : ∀ j < 57, 8192 ≤ ofs base (q + BitVec.ofNat 64 j)) (yo : Index) (hyo : yo ≠ 1) :
     WP isa (decodeY p yo.val) s fun t =>
       VKeep base s t ∧ BoundedEnv t.mem base ∧
       word t.mem base SIGN = BitVec.ofNat 32 ((s.mem (q + BitVec.ofNat 64 56)).toNat / 128) ∧
       BadUpd ((s.mem (q + BitVec.ofNat 64 56)).toNat % 128 = 0 ∧ valN (decoded s.mem q) 28 < Spec.X448.P)
-        (s.gpr .r10) (t.gpr .r10) ∧
+        (s.gpr .r9) (t.gpr .r9) ∧
       E t.mem base yo = Proof.X448.toFe (valN (decoded s.mem q) 28) ∧
       (∀ i : Index, i ≠ 1 → i ≠ yo → E t.mem base i = E s.mem base i) := by
   obtain sy := slot_range yo
@@ -153,8 +153,8 @@ theorem decodeY_ok {s : State} {base q : Addr} (hs : Scr s base) (hb : BoundedEn
     obtain syi := slot_sep hiy
     rw [tm, m5.limbs s1i (by omega_using [hA, si]) hj, m4.limbs (by omega_using [s1i]) (by omega_using [si]) hj, m3,
       o2.limbs (Or.inr (by simp only [SIGN]; omega_using [si])) (by omega_using [si]) hj, m1.limbs (by omega_using [syi]) (by omega_using [si]) hj]
-  obtain r10 : s5.gpr .r10 = s3.gpr .r10 := by rw [k5.1 _ (by decide), k4.1 _ (by decide)]
-  obtain r10' : s2.gpr .r10 = s.gpr .r10 := by rw [k2.1 _ (by decide), k1.1 _ (by decide)]
+  obtain r10 : s5.gpr .r9 = s3.gpr .r9 := by rw [k5.1 _ (by decide), k4.1 _ (by decide)]
+  obtain r10' : s2.gpr .r9 = s.gpr .r9 := by rw [k2.1 _ (by decide), k1.1 _ (by decide)]
   refine ⟨⟨?_, ?_⟩, fun i j hj => ?_, ?_, ?_, ?_, fun i h1 hy => ?_⟩
   · refine (((k1.mono ?_).trans ((k2.mono ?_).trans ((k3.mono ?_).trans ((k4.mono ?_).trans
       (k5.mono ?_))))).trans (tk.mono ?_)) <;> intro r hr <;> revert r <;> decide
