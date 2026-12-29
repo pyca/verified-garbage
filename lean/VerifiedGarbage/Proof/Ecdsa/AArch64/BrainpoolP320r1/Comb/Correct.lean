@@ -58,7 +58,7 @@ theorem cfg_ok (hI : InvSounds) : BaseCfgOk combCfg :=
 /-- The comb's facts: its table checked by `Proof.BrainpoolP320r1.hcombSOk`, and every addition by
 `Proof.BrainpoolP320r1.hcombSSafe`. -/
 private theorem combLOk (hC : Law Spec.BrainpoolP320r1.curve) :
-    CombLOk combCfg 6 5 11 0 319 (ptN Spec.BrainpoolP320r1.curve Proof.BrainpoolP320r1.hcombP) where
+    CombLOk combCfg 7 6 8 0 319 (ptN Spec.BrainpoolP320r1.curve Proof.BrainpoolP320r1.hcombP) where
   hamb := Proof.BrainpoolP320r1.hcombSOk hC
   w49 := by decide
   nc1 := by decide
