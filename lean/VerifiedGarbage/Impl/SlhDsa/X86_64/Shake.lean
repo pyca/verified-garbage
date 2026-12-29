@@ -49,6 +49,9 @@ structure Fns where
   wotsName : String
   /-- The code of `wotsName`, which computes four leaves. -/
   wots : Prog isa
+  leavesName : String
+  /-- The code of `leavesName`, which computes the leaves of a subtree of FORS. -/
+  leaves : Prog isa
   levelsName : String
   xmssName : String
   forsName : String
@@ -59,7 +62,7 @@ variable (p : Params) (f : Fns)
 over the `thash4` `t4` whose names end with `sfx` (`""` for the baseline,
 `"_avx2"`, …): `vg_slhdsa_shake_thash4_n16{sfx}`, `vg_slhdsa_wots4_n16{sfx}` and
 `vg_slhdsa_levels_n16{sfx}` for `n = 16`, which every parameter set of that `n`
-shares, and `vg_slhdsa_xmss_{set}{sfx}` and
+shares, and `vg_slhdsa_forsleaves_{set}{sfx}`, `vg_slhdsa_xmss_{set}{sfx}` and
 `vg_slhdsa_fors_{set}{sfx}`. All but `thash4`'s are the names of SHA2's functions
 too (`Sha2.Fns.ofVariant`): once they call `thash4` through a slot
 (`Shared.lean`), nothing in their code depends on the hash family. -/
@@ -68,6 +71,8 @@ def Fns.ofVariant (sfx : String) (t4 : Prog isa) (set : String) : Fns where
   t4 := t4
   wotsName := s!"vg_slhdsa_wots4_n{p.n}{sfx}"
   wots := Wots.wotsLeaves4 ⟨p.n, p.len⟩ s!"vg_slhdsa_shake_thash4_n{p.n}{sfx}" t4
+  leavesName := s!"vg_slhdsa_forsleaves_{set}{sfx}"
+  leaves := Fors.leaves ⟨p.n, p.len⟩ p.a s!"vg_slhdsa_shake_thash4_n{p.n}{sfx}" t4
   levelsName := s!"vg_slhdsa_levels_n{p.n}{sfx}"
   xmssName := s!"vg_slhdsa_xmss_{set}{sfx}"
   forsName := s!"vg_slhdsa_fors_{set}{sfx}"
@@ -78,7 +83,7 @@ def layout : Layout := ⟨p.n, p.len⟩
 /-- The code of `levels`, `xmssTree` and `forsSign` for `p`. -/
 def levelsCode : Prog isa := Tree.levels (layout p) f.t4name f.t4
 def xmssCode : Prog isa := Xmss.xmssTree (layout p) p.hp f.t4name f.wotsName f.levelsName f.wots f.t4
-def forsCode : Prog isa := Fors.forsSign (layout p) p.a p.k f.t4name f.levelsName f.t4
+def forsCode : Prog isa := Fors.forsSign (layout p) p.a p.k f.t4name f.leavesName f.levelsName f.t4 f.leaves
 
 /-- Where key generation and signing save the callee-saved registers: past the
 signature at `oSigTmp` (at most `(67 + 9)·32 = 2432` bytes), which

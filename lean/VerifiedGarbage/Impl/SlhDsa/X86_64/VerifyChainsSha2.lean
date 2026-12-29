@@ -59,12 +59,7 @@ def Vec.vstep : Prog isa :=
 shares: the layer and tree addresses of lane `A`, compressed; the type
 `WOTS_HASH` (0); the padding and length. -/
 def Vec.vpro : List Instr :=
-  let a := Layout.laneA 0 + 16
-  [.mov .r8 (.reg .rbx), .alu .add .r8 (.imm 63), .alu .and .r8 (.imm (BitVec.ofInt 32 (-64))),
-    .mov .rax (.mem (at_ .rbx (a + 8))), .bswap .rax, .movzx8 .rcx (at_ .rbx (a + 3)), .shift .shl .rcx 24,
-    .mov .rdx (.reg .rax), .shift .shr .rdx 40, .alu .or .rcx (.reg .rdx), .store32 (V.shared uW0) .rcx,
-    .mov .rdx (.reg .rax), .shift .shr .rdx 8, .store32 (V.shared uW1) .rdx,
-    .shift .shl .rax 24, .store32 (V.shared uW2) .rax,
+  V.head ++ [.shift .shl .rax 24, .store32 (V.shared uW2) .rax,
     .mov32 .rax (.imm 0x8000), .store32 (V.shared uPad) .rax, .mov32 .rax (.imm 816), .store32 (V.shared uLen) .rax,
     .mov32 .r11 (.imm 0)]
 

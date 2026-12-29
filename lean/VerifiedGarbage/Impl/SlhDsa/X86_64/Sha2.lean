@@ -41,17 +41,21 @@ variable (p : Params) (f : Fns)
 
 /-- The functions of the parameter set `p`, named `set`, over the `thash4`
 `t4` whose name ends with `t4sfx`, the code `wots` that computes four leaves
-with the `thash4` of a name, whose name ends with `wsfx`, and the compression
+with the `thash4` of a name, whose name ends with `wsfx`, the code `leaves`
+that computes the leaves of a subtree of FORS with it, whose name ends with
+`lsfx`, and the compression
 function `cCode` named `cName`: `vg_slhdsa_sha2_thash4_n16{t4sfx}`,
-`vg_slhdsa_sha2_wots4_n16{wsfx}`, and, as `Shake.Fns.ofVariant` names them for
+`vg_slhdsa_sha2_wots4_n16{wsfx}`, `vg_slhdsa_sha2_forsleaves_{set}{lsfx}`, and, as `Shake.Fns.ofVariant` names them for
 SHAKE, whose code they share, `vg_slhdsa_levels_n16{sfx}`, … and, with `wsfx`
-`""`, `vg_slhdsa_wots4_n16`. -/
-def Fns.ofVariant (sfx t4sfx wsfx : String) (t4 : Prog isa) (wots : String → Prog isa) (set : String) (cName : String) (cCode : Prog isa)
+`""`, `vg_slhdsa_wots4_n16`, and with `lsfx` `""`, `vg_slhdsa_forsleaves_{set}`. -/
+def Fns.ofVariant (sfx t4sfx wsfx lsfx : String) (t4 : Prog isa) (wots leaves : String → Prog isa) (set : String) (cName : String) (cCode : Prog isa)
     (hs : Impl.Pbkdf2.Md.X86_64.Stream) : Fns where
   t4name := s!"vg_slhdsa_sha2_thash4_n{p.n}{t4sfx}"
   t4 := t4
   wotsName := if wsfx = "" then s!"vg_slhdsa_wots4_n{p.n}" else s!"vg_slhdsa_sha2_wots4_n{p.n}{wsfx}"
   wots := wots s!"vg_slhdsa_sha2_thash4_n{p.n}{t4sfx}"
+  leavesName := if lsfx = "" then s!"vg_slhdsa_forsleaves_{set}" else s!"vg_slhdsa_sha2_forsleaves_{set}{lsfx}"
+  leaves := leaves s!"vg_slhdsa_sha2_thash4_n{p.n}{t4sfx}"
   levelsName := s!"vg_slhdsa_levels_n{p.n}{sfx}"
   xmssName := s!"vg_slhdsa_xmss_{set}{sfx}"
   forsName := s!"vg_slhdsa_fors_{set}{sfx}"
@@ -252,7 +256,7 @@ def vfnsOf (set sfx t1sfx chsfx : String) (t1 : Prog isa) (chains : String → P
 /-- The chains of a signature, four at a time, over the `thash4` named
 `t4name`, whose code is `t4`. -/
 def chains4 (t4name : String) (t4 : Prog isa) : Prog isa :=
-  Verify.wotsChains p ⟨t4name, t4, "", .block [], "", "", ""⟩
+  Verify.wotsChains p ⟨t4name, t4, "", .block [], "", .block [], "", "", ""⟩
 
 /-- The frame's prologue: SHAKE's but for the round constants, then the
 mid-state's arguments. -/

@@ -170,15 +170,18 @@ def Vec.join (r : Nat) (hi lo : XReg) : List Instr :=
   [V.shl .xmm8 hi 16, V.shr .xmm9 lo 16, V.or .xmm8 .xmm8 .xmm9, V.store (V.row r) .xmm8]
 
 /-- The words of the message: the compressed address (`W₀` to the upper half
-of `W₅`), the value (rows 0 to 3, read first), and the padding. -/
+of `W₅`), the value (rows 0 to 3, read first), and the padding. The hash
+address is the shared one or a lane's own, in the lower half of row 21: FORS's
+index of a node (`ForsSha2.lean`). The other is zero. -/
 def Vec.message : List Instr :=
   (List.range 4).map (fun k => V.load (var 0 k) (V.row k)) ++
-  [V.shr .xmm8 .xmm0 16, V.bcst .xmm9 (V.shared uHash), V.or .xmm8 .xmm8 .xmm9, V.store (V.row 5) .xmm8] ++
+  [V.shr .xmm8 .xmm0 16, V.bcst .xmm9 (V.shared uHash), V.or .xmm8 .xmm8 .xmm9, V.load .xmm9 (V.row 21), V.shl .xmm9 .xmm9 16,
+    V.or .xmm8 .xmm8 .xmm9, V.store (V.row 5) .xmm8] ++
   V.join 6 .xmm0 .xmm1 ++ V.join 7 .xmm1 .xmm2 ++ V.join 8 .xmm2 .xmm3 ++
   [V.shl .xmm8 .xmm3 16, V.bcst .xmm9 (V.shared uPad), V.or .xmm8 .xmm8 .xmm9, V.store (V.row 9) .xmm8] ++
   V.share uW0 0 ++ V.share uW1 1 ++
   [V.bcst .xmm8 (V.shared uW2), V.store (V.row 2) .xmm8, V.load .xmm8 (V.row 20), V.store (V.row 3) .xmm8,
-    V.load .xmm8 (V.row 21), V.store (V.row 4) .xmm8, V.xor .xmm8 .xmm8 .xmm8] ++
+    V.load .xmm8 (V.row 21), V.shr .xmm8 .xmm8 16, V.shl .xmm8 .xmm8 16, V.store (V.row 4) .xmm8, V.xor .xmm8 .xmm8 .xmm8] ++
   (List.range 5).map (fun k => V.store (V.row (10 + k)) .xmm8) ++ V.share uLen 15
 
 /-- The value of every lane, from its hash with the shared words and its
@@ -209,6 +212,16 @@ def Vec.step : Prog isa :=
   .seq (.call V.hname V.hash) (.block (V.capture ++ V.next))
 
 /-! ## A group of chain indices -/
+
+/-- The rows at the first multiple of 64 bytes, and the shared words of the
+layer and tree addresses of lane `A`, compressed, but for the last byte, which
+is the lowest of `rax`: for `VerifyChainsSha2.lean` and `ForsSha2.lean`. -/
+def Vec.head : List Instr :=
+  let a := Layout.laneA 0 + 16
+  [.mov .r8 (.reg .rbx), .alu .add .r8 (.imm 63), .alu .and .r8 (.imm (BitVec.ofInt 32 (-64))),
+    .mov .rax (.mem (at_ .rbx (a + 8))), .bswap .rax, .movzx8 .rcx (at_ .rbx (a + 3)), .shift .shl .rcx 24,
+    .mov .rdx (.reg .rax), .shift .shr .rdx 40, .alu .or .rcx (.reg .rdx), .store32 (V.shared uW0) .rcx,
+    .mov .rdx (.reg .rax), .shift .shr .rdx 8, .store32 (V.shared uW1) .rdx]
 
 /-- The words that every lane shares: the layer and tree addresses of lane
 `A`, compressed; the type `WOTS_PRF`; the hash address 0; no steps done. -/

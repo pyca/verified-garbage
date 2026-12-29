@@ -38,19 +38,19 @@ open VG.Proof.SlhDsa.X86_64.KeyGen (spSafe_of_nosp)
 
 /-- `forsSign` over `T`, as SHA2's `sign` calls it. -/
 def forsFn2 (T : Thash4Impl sha2_128s.family sha2_128s.n) {f : Impl.SlhDsa.X86_64.Shake.Fns}
-    (ht : f.t4 = T.code) : ForsFn sha2_128s (Impl.SlhDsa.X86_64.Shake.forsCode sha2_128s f) where
+    (ht : f.t4 = T.code) (Lv : Fors.LeavesFn sha2_128s T f.leaves) : ForsFn sha2_128s (Impl.SlhDsa.X86_64.Shake.forsCode sha2_128s f) where
   stack := T.stack + 24
   correct := by
     rw [forsCode_eq T ht]
-    exact Fors.fors_correct ⟨KeyGenSha2.famOk_128s, by decide⟩ T _ _ (Nat.le_refl _) (by have := T.stack_le; omega)
+    exact Fors.fors_correct ⟨KeyGenSha2.famOk_128s, by decide⟩ T Lv _ _ _ (Nat.le_refl _) (by have := T.stack_le; omega)
   ct := by
     rw [forsCode_eq T ht]
-    exact Fors.fors_ct ⟨KeyGenSha2.famOk_128s, by decide⟩ T _ _ (Nat.le_refl _) (by have := T.stack_le; omega)
+    exact Fors.fors_ct ⟨KeyGenSha2.famOk_128s, by decide⟩ T Lv _ _ _ (Nat.le_refl _) (by have := T.stack_le; omega)
   nosp := by
     rw [forsCode_eq T ht]
-    exact Fors.fors_nospT ⟨KeyGenSha2.famOk_128s, by decide⟩ T _ _
+    exact Fors.fors_nospT ⟨KeyGenSha2.famOk_128s, by decide⟩ T Lv _ _ _
   depth := by
-    rw [forsCode_eq T ht, Fors.fors_depth]
+    rw [forsCode_eq T ht, Fors.fors_depth _ _ _ _ _ _ _ Lv.depth]
     have := T.depth_le; omega
 
 /-! ## The stack pointer -/
@@ -91,7 +91,7 @@ theorem signBody2_nosp (V : Sha2Impl) (set : String) :
     (Levels.nosp_seq (hashR2_nosp hH.initSp hH.updSp hH.finSp) (Levels.nosp_seq
       (hashD2_nosp hH.initSp hH.updSp hH.finSp)
       (signTail_nosp (.inr (.inr (.inr (.inr (.inr (.inr rfl)))))) KeyGenSha2.sz_128s V.T rfl (V.W _)
-        (forsFn2 V.T rfl).nosp))))
+        (forsFn2 V.T rfl (V.Lv _)).nosp))))
   kernel_rfl
 
 theorem sign2_spSafe (V : Sha2Impl) (set : String) :

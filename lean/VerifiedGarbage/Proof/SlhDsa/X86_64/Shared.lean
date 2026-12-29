@@ -27,7 +27,7 @@ that calls the shared code with `t`'s address in its frame
 namespace VG.Proof.SlhDsa.X86_64.Shared
 
 open VG VG.X86_64 VG.X86_64.Scrub
-open VG.Impl.SlhDsa.X86_64.Shared (pushBytes slotC slotCL slotCW slotShake shakeNames wotsSlotted fnsShared t4Name)
+open VG.Impl.SlhDsa.X86_64.Shared (pushBytes slotC slotCL slotCW slotShake shakeNames slotShakeS shakeNamesS wotsSlotted fnsShared t4Name)
 open VG.Impl.Scrub.X86_64 (VecLevel)
 open VG.Spec.SlhDsa
 
@@ -91,6 +91,23 @@ theorem slotShake_slotted (f : Impl.SlhDsa.X86_64.Shake.Fns) (m : Nat) (xs : Lis
     obtain ⟨rfl, rfl⟩ := h
     simp
 
+/-- As `slotShake_slotted`, for signing. -/
+theorem slotShakeS_slotted (f : Impl.SlhDsa.X86_64.Shake.Fns) (m : Nat) (xs : List String) (c : Prog isa) :
+    Slotted (slotOffs m (xs ++ shakeNamesS f)) 0 c (slotShakeS f (8 * (m + xs.length + 1)) c) := by
+  have e : slotOffs m (xs ++ shakeNamesS f) =
+      slotOffs m xs ++ [(8 * (m + xs.length + 1), f.t4name), (8 * (m + xs.length + 1) + 8, wotsSlotted f.wotsName),
+        (8 * (m + xs.length + 1) + 16, wotsSlotted f.leavesName)] := by
+    simp only [slotOffs, shakeNamesS, List.zipIdx_append, List.map_append, List.zipIdx_cons, List.zipIdx_nil, List.map_cons,
+      List.map_nil, List.append_cancel_left_eq, List.cons.injEq, Prod.mk.injEq, and_true]
+    omega
+  rw [e]
+  refine slotCW_slotted (fun t t' j h => ?_) (fun t j h => ?_) c 0
+  · simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at h
+    rcases h with ⟨-, rfl, rfl⟩ | ⟨-, rfl, rfl⟩ <;> simp
+  · simp only [List.mem_singleton, Prod.mk.injEq] at h
+    obtain ⟨rfl, rfl⟩ := h
+    simp
+
 /-- `slotC` makes the calls of `t` calls through `t`'s slot `j`. -/
 theorem slotC_slotted' {slots : List (Nat × String)} {t : String} {j : Nat} (hm : (j, t) ∈ slots) (c : Prog isa)
     (d : Nat) : Slotted slots d c (slotC t j d c) :=
@@ -123,7 +140,7 @@ theorem frameCall_side {k n N b : Nat} {l : List Instr} {name : String} {body : 
 /-- The functions of key generation over `T`, for the parameter set named
 `set`, by the names of the shared code. -/
 abbrev fnsOf {p : Params} (V : ShakeImpl p) (set : String) : Impl.SlhDsa.X86_64.Shake.Fns :=
-  fnsShared p (t4Name p.n V.T.sfx) V.T.code V.wotsName V.wots set
+  fnsShared p (t4Name p.n V.T.sfx) V.T.code V.wotsName V.wots V.leavesName V.leaves set
 
 theorem keyGen_side {p : Params} (V : ShakeImpl p) (set : String) {a : Prog isa}
     (ha : stubCallee a VecLevel.sse.level ShakeImpl.room 48 = true)
