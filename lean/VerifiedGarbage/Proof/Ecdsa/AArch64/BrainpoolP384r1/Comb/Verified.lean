@@ -69,9 +69,9 @@ def TblHeld (s : State) (wr : List Region) : Prop :=
   (s.syms combCfg.tsym).toNat + 8 * combCfg.combWords.length ≤ 2 ^ 64 ∧
   ∀ r ∈ wr, Region.Disjoint ⟨s.syms combCfg.tsym, 8 * combCfg.combWords.length⟩ r
 
-/-- `combCfg.combWords` has `5 · 64 · 12` words. -/
-theorem combCfg_combWords_length : combCfg.combWords.length = 3840 :=
-  (combWords_length_rows (nc := 5) (H := 64) (by decide) (by decide)).trans rfl
+/-- `combCfg.combWords` has `7 · 64 · 12` words. -/
+theorem combCfg_combWords_length : combCfg.combWords.length = 5376 :=
+  (combWords_length_rows (nc := 7) (H := 64) (by decide) (by decide)).trans rfl
 
 /-- The memory of the contracts' witnesses: the tables at `0x100000`
 (irreducible: unfolding it in a definitional check would evaluate the

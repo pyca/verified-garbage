@@ -38,7 +38,8 @@ vg_brainpoolp384r1_comb:
 	movk x1, #28862, lsl #32
 	movk x1, #47523, lsl #48
 	str x1, [x0, #1208]
-	str xzr, [x0, #1216]
+	movz x1, #127, lsl #0
+	str x1, [x0, #1216]
 	ldr x8, [x0, #1552]
 	ldr x9, [x0, #1560]
 	ldr x10, [x0, #1568]
@@ -99,10 +100,10 @@ vg_brainpoolp384r1_comb:
 	and x2, x2, x5
 	strb w2, [x17, #2231]
 	cbnz x19, 20b
-	movz x21, #11, lsl #0
+	movz x21, #8, lsl #0
 21:
 	sub x21, x21, #1
-	sub x5, x21, #10
+	sub x5, x21, #7
 	add x19, x21, #0
 	cbz x5, 22f
 	mov v31.d[1], x30
@@ -195,33 +196,33 @@ vg_brainpoolp384r1_comb:
 	umov x25, v27.d[1]
 22:
 	add x21, x19, #0
-	movz x19, #5, lsl #0
+	movz x19, #7, lsl #0
 23:
 	sub x19, x19, #1
-	movz x16, #77, lsl #0
+	movz x16, #56, lsl #0
 	mul x16, x19, x16
 	add x16, x0, x16
 	add x16, x16, x21
 	movz x2, #0, lsl #0
 	add x2, x2, x2
-	ldrb w4, [x16, #2279]
+	ldrb w4, [x16, #2264]
 	add x2, x2, x4
 	add x2, x2, x2
-	ldrb w4, [x16, #2268]
+	ldrb w4, [x16, #2256]
 	add x2, x2, x4
 	add x2, x2, x2
-	ldrb w4, [x16, #2257]
+	ldrb w4, [x16, #2248]
 	add x2, x2, x4
 	add x2, x2, x2
-	ldrb w4, [x16, #2246]
+	ldrb w4, [x16, #2240]
 	add x2, x2, x4
 	add x2, x2, x2
-	ldrb w4, [x16, #2235]
+	ldrb w4, [x16, #2232]
 	add x2, x2, x4
 	add x2, x2, x2
 	ldrb w4, [x16, #2224]
 	add x2, x2, x4
-	ldrb w3, [x16, #2290]
+	ldrb w3, [x16, #2272]
 	sub x3, x3, #1
 	lsr x3, x3, #58
 	eor x2, x2, x3
@@ -391,11 +392,11 @@ vg_brainpoolp384r1_comb:
 	str x11, [x0, #664]
 	str x12, [x0, #672]
 	str x13, [x0, #680]
-	movz x16, #77, lsl #0
+	movz x16, #56, lsl #0
 	mul x16, x19, x16
 	add x16, x0, x16
 	add x16, x16, x21
-	ldrb w3, [x16, #2290]
+	ldrb w3, [x16, #2272]
 	sub x3, x3, #1
 	ldr x1, [x0, #1072]
 	ldr x2, [x0, #640]
@@ -434,7 +435,7 @@ vg_brainpoolp384r1_comb:
 	eor x1, x1, x2
 	str x1, [x0, #1112]
 	add x5, x19, x21
-	sub x5, x5, #14
+	sub x5, x5, #13
 	add x19, x19, x21, lsl #12
 	cbz x5, 25f
 	mov v31.d[1], x30

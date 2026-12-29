@@ -8,48 +8,47 @@ vg_brainpoolp512r1_comb:
 	stp x29, x30, [sp, #-16]!
 	add x29, sp, #0
 	mov v29.d[1], x30
-	movz x1, #33870, lsl #0
-	movk x1, #27886, lsl #16
-	movk x1, #44123, lsl #32
-	movk x1, #61967, lsl #48
+	movz x1, #32715, lsl #0
+	movk x1, #45483, lsl #16
+	movk x1, #13502, lsl #32
+	movk x1, #9532, lsl #48
 	str x1, [x0, #1536]
-	movz x1, #31255, lsl #0
-	movk x1, #55257, lsl #16
-	movk x1, #11466, lsl #32
-	movk x1, #47051, lsl #48
+	movz x1, #4753, lsl #0
+	movk x1, #31697, lsl #16
+	movk x1, #5695, lsl #32
+	movk x1, #28967, lsl #48
 	str x1, [x0, #1544]
-	movz x1, #43754, lsl #0
-	movk x1, #48270, lsl #16
-	movk x1, #64395, lsl #32
-	movk x1, #12290, lsl #48
+	movz x1, #63452, lsl #0
+	movk x1, #16425, lsl #16
+	movk x1, #53107, lsl #32
+	movk x1, #24380, lsl #48
 	str x1, [x0, #1552]
-	movz x1, #4105, lsl #0
-	movk x1, #42224, lsl #16
-	movk x1, #51373, lsl #32
-	movk x1, #32526, lsl #48
+	movz x1, #27891, lsl #0
+	movk x1, #22955, lsl #16
+	movk x1, #53727, lsl #32
+	movk x1, #54624, lsl #48
 	str x1, [x0, #1560]
-	movz x1, #55451, lsl #0
-	movk x1, #39447, lsl #16
-	movk x1, #61005, lsl #32
-	movk x1, #51989, lsl #48
+	movz x1, #31687, lsl #0
+	movk x1, #51174, lsl #16
+	movk x1, #12698, lsl #32
+	movk x1, #38094, lsl #48
 	str x1, [x0, #1568]
-	movz x1, #7579, lsl #0
-	movk x1, #57287, lsl #16
-	movk x1, #53214, lsl #32
-	movk x1, #54653, lsl #48
+	movz x1, #5880, lsl #0
+	movk x1, #9755, lsl #16
+	movk x1, #47398, lsl #32
+	movk x1, #6759, lsl #48
 	str x1, [x0, #1576]
-	movz x1, #54865, lsl #0
-	movk x1, #8136, lsl #16
-	movk x1, #30245, lsl #32
-	movk x1, #7739, lsl #48
+	movz x1, #508, lsl #0
+	movk x1, #58907, lsl #16
+	movk x1, #36008, lsl #32
+	movk x1, #24597, lsl #48
 	str x1, [x0, #1584]
-	movz x1, #36790, lsl #0
-	movk x1, #1302, lsl #16
-	movk x1, #63509, lsl #32
-	movk x1, #534, lsl #48
+	movz x1, #7610, lsl #0
+	movk x1, #37387, lsl #16
+	movk x1, #12579, lsl #32
+	movk x1, #10897, lsl #48
 	str x1, [x0, #1592]
-	movz x1, #4103, lsl #0
-	str x1, [x0, #1600]
+	str xzr, [x0, #1600]
 	ldr x8, [x0, #2048]
 	ldr x9, [x0, #2056]
 	ldr x10, [x0, #2064]
@@ -118,10 +117,10 @@ vg_brainpoolp512r1_comb:
 	and x2, x2, x5
 	strb w2, [x17, #2951]
 	cbnz x19, 20b
-	movz x21, #15, lsl #0
+	movz x21, #16, lsl #0
 21:
 	sub x21, x21, #1
-	sub x5, x21, #14
+	sub x5, x21, #15
 	add x19, x21, #0
 	cbz x5, 22f
 	mov v31.d[1], x30
@@ -210,41 +209,44 @@ vg_brainpoolp512r1_comb:
 	umov x24, v30.d[1]
 22:
 	add x21, x19, #0
-	movz x19, #5, lsl #0
+	movz x19, #4, lsl #0
 23:
 	sub x19, x19, #1
-	movz x16, #105, lsl #0
+	movz x16, #128, lsl #0
 	mul x16, x19, x16
 	add x16, x0, x16
 	add x16, x16, x21
 	movz x2, #0, lsl #0
 	add x2, x2, x2
-	ldrb w4, [x16, #3019]
+	ldrb w4, [x16, #3040]
 	add x2, x2, x4
 	add x2, x2, x2
-	ldrb w4, [x16, #3004]
+	ldrb w4, [x16, #3024]
 	add x2, x2, x4
 	add x2, x2, x2
-	ldrb w4, [x16, #2989]
+	ldrb w4, [x16, #3008]
 	add x2, x2, x4
 	add x2, x2, x2
-	ldrb w4, [x16, #2974]
+	ldrb w4, [x16, #2992]
 	add x2, x2, x4
 	add x2, x2, x2
-	ldrb w4, [x16, #2959]
+	ldrb w4, [x16, #2976]
+	add x2, x2, x4
+	add x2, x2, x2
+	ldrb w4, [x16, #2960]
 	add x2, x2, x4
 	add x2, x2, x2
 	ldrb w4, [x16, #2944]
 	add x2, x2, x4
-	ldrb w3, [x16, #3034]
+	ldrb w3, [x16, #3056]
 	sub x3, x3, #1
-	lsr x3, x3, #58
+	lsr x3, x3, #57
 	eor x2, x2, x3
 	add x2, x2, #1
 	movz x7, #0, lsl #0
 	adrp x16, {VG_BRAINPOOLP512R1_HCOMB}
 	add x16, x16, {VG_BRAINPOOLP512R1_HCOMB}
-	movz x17, #8192, lsl #0
+	movz x17, #16384, lsl #0
 	mul x17, x19, x17
 	add x16, x16, x17
 	movz x5, #1, lsl #0
@@ -297,7 +299,7 @@ vg_brainpoolp512r1_comb:
 	movk x6, #25159, lsl #32
 	movk x6, #21794, lsl #48
 	mov v7.d[1], x6
-	movz x17, #32, lsl #0
+	movz x17, #64, lsl #0
 24:
 	add v17.2d, v17.2d, v28.2d
 	cmeq v16.2d, v17.2d, v19.2d
@@ -453,11 +455,11 @@ vg_brainpoolp512r1_comb:
 	str x13, [x0, #872]
 	str x14, [x0, #880]
 	str x15, [x0, #888]
-	movz x16, #105, lsl #0
+	movz x16, #128, lsl #0
 	mul x16, x19, x16
 	add x16, x0, x16
 	add x16, x16, x21
-	ldrb w3, [x16, #3034]
+	ldrb w3, [x16, #3056]
 	sub x3, x3, #1
 	ldr x1, [x0, #1408]
 	ldr x2, [x0, #832]
