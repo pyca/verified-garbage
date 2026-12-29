@@ -11,7 +11,7 @@ import VerifiedGarbage.Proof.Weierstrass.TCombWords
 import VerifiedGarbage.Proof.Ecdsa.X86_64.CombLays
 import VerifiedGarbage.Proof.Ecdsa.X86_64.MulFn
 import VerifiedGarbage.Proof.Weierstrass.X86_64.SpillUnch
-import VerifiedGarbage.Proof.P521.HComb6
+import VerifiedGarbage.Proof.P521.HComb64
 import VerifiedGarbage.Proof.P521.Point
 import VerifiedGarbage.Proof.P521.Order
 public import VerifiedGarbage.Proof.Ecdsa.X86_64.Layout
@@ -84,7 +84,7 @@ theorem tm9 {n : Nat} (hn : n = 9) {base : Addr} {s : State} {x : Nat} : tmv Cv 
 
 /-! ## The signed comb (`p521xs`) -/
 
-theorem p521xs_combConsts : p521xs.combConsts = [("VG_P521_HCOMB6", p521sW)] := by
+theorem p521xs_combConsts : p521xs.combConsts = [("VG_P521_HCOMB64", p521sW)] := by
   have e := p521s_combConsts
   unfold Cfg.combConsts Cfg.combWords Cfg.R at e ⊢
   rw [show p521xs.comb = p521s.comb from rfl, show p521xs.gtab = p521s.gtab from rfl, show p521xs.C = p521s.C from rfl,
@@ -136,15 +136,15 @@ theorem p521xs_ok (hI : InvSounds) (hII : InvSoundsI) : CfgOk p521xs where
   even _ h := absurd h (by decide)
 
 /-- The signed comb's entries. -/
-def xyS (c e : Nat) : Fin p × Fin p := (Fin.ofNat p (combAt Impl.P521.hcomb6 c e).1, Fin.ofNat p (combAt Impl.P521.hcomb6 c e).2)
+def xyS (c e : Nat) : Fin p × Fin p := (Fin.ofNat p (combAt Impl.P521.hcomb64 c e).1, Fin.ofNat p (combAt Impl.P521.hcomb64 c e).2)
 
-theorem hcomb6_shape : Impl.P521.hcomb6.length = 44 ∧ ∀ c < 44, (Impl.P521.hcomb6.getD c []).length = 32 :=
-  Proof.Weierstrass.hamb_shape_of_check Proof.P521.hcomb6Checks
+theorem hcomb64_shape : Impl.P521.hcomb64.length = 22 ∧ ∀ c < 22, (Impl.P521.hcomb64.getD c []).length = 32 :=
+  Proof.Weierstrass.hamb_shape_of_check Proof.P521.hcomb64Checks
 
-theorem htab_of {base T : Addr} {s : State} (hs : s.syms "VG_P521_HCOMB6" = T) (hp : p % 2 = 1) (hl : p < 2 ^ (64 * 9))
-    (hT : TblMem s T (tcombWords 9 (2 ^ (64 * 9)) p Impl.P521.hcomb6))
-    (hlen : (tcombWords 9 (2 ^ (64 * 9)) p Impl.P521.hcomb6).length = 25344)
-    (hout : ∀ i < (tcombWords 9 (2 ^ (64 * 9)) p Impl.P521.hcomb6).length, ∀ b < 8, 8192 ≤ ofs base (T + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)) :
+theorem htab_of {base T : Addr} {s : State} (hs : s.syms "VG_P521_HCOMB64" = T) (hp : p % 2 = 1) (hl : p < 2 ^ (64 * 9))
+    (hT : TblMem s T (tcombWords 9 (2 ^ (64 * 9)) p Impl.P521.hcomb64))
+    (hlen : (tcombWords 9 (2 ^ (64 * 9)) p Impl.P521.hcomb64).length = 12672)
+    (hout : ∀ i < (tcombWords 9 (2 ^ (64 * 9)) p Impl.P521.hcomb64).length, ∀ b < 8, 8192 ≤ ofs base (T + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)) :
     HTab base T xyS s := by
   rw [hlen] at hout
   refine ⟨hs, by have := hT.rd; rw [hlen] at this; exact this, fun i hi => ?_, fun j hj e he => ?_⟩
@@ -152,7 +152,7 @@ theorem htab_of {base T : Addr} {s : State} (hs : s.syms "VG_P521_HCOMB6" = T) (
     rw [Offset.add_add, Nat.div_add_mod] at this
     exact this
   · have hx : ∀ x, x * 2 ^ (64 * 9) % p < p := fun x => Nat.mod_lt _ (by omega_using [hp])
-    obtain ⟨ex, ey⟩ := tbl_entry hT hcomb6_shape.1 hcomb6_shape.2 hj he (Nat.lt_trans (hx _) hl) (Nat.lt_trans (hx _) hl)
+    obtain ⟨ex, ey⟩ := tbl_entry hT hcomb64_shape.1 hcomb64_shape.2 hj he (Nat.lt_trans (hx _) hl) (Nat.lt_trans (hx _) hl)
     rw [tbl_at, show j * (16 * 9 * 32) + 16 * 9 * e = 4608 * j + 144 * e by omega_using []] at ex
     rw [tbl_at, show j * (16 * 9 * 32) + (16 * 9 * e + 8 * 9) = 4608 * j + 144 * e + 72 by omega_using []] at ey
     have hR := unitMod_pow_two hp (64 * 9)
@@ -161,9 +161,9 @@ theorem htab_of {base T : Addr} {s : State} (hs : s.syms "VG_P521_HCOMB6" = T) (
     generalize 2 ^ (64 * 9) = R at ex ey hR ⊢
     exact mont_xy hR h0 ex ey
 
-theorem hent_of (hL : Law Spec.P521.curve) : ∀ c < 44, ∀ e < 32,
-    Rep Cv (xyS c e).1 (xyS c e).2 1 (zmul (hVal 6 2 c e) (ptN Cv Proof.P521.hcomb6P)) := fun c hc e he => by
-  rw [(Proof.P521.hcomb6Ok hL).entry c hc e (by decide +revert)]
+theorem hent_of (hL : Law Spec.P521.curve) : ∀ c < 22, ∀ e < 32,
+    Rep Cv (xyS c e).1 (xyS c e).2 1 (zmul (hVal 6 4 c e) (ptN Cv Proof.P521.hcomb6P)) := fun c hc e he => by
+  rw [(Proof.P521.hcomb64Ok hL).entry c hc e (by decide +revert)]
   exact rep_affine' hL _ _
 
 theorem n9S : p521xs.n = 9 := rfl
@@ -177,18 +177,18 @@ def CombAt (P : Prog isa) (W : List (Nat × Nat)) (base : Addr) (k : Nat) (s : S
     (0 < k → k < Cv.n → Rep Cv (tm base t.mem 1072) (tm base t.mem 1144) (tm base t.mem 1216) (mul k (G Cv)))
 
 /-- `[k]G` by any comb (`mulBaseWith`, its calls inlined), from any state with the constants, its table at
-`VG_P521_HCOMB6` and the scalar at `K`, given what the comb does once the callee-saved registers are saved:
+`VG_P521_HCOMB64` and the scalar at `K`, given what the comb does once the callee-saved registers are saved:
 `[k]G` at `R`, below `p`, writing only what the comb does and `ACC`'s slot. -/
 theorem mulBaseWith_ok {cmb : Prog isa} {W : List (Nat × Nat)} (hW : ∀ w ∈ W, 2224 ≤ w.1 ∨ w.1 + w.2 ≤ 2152)
     (hI : InvSounds) (hII : InvSoundsI) (hL : Law Spec.P521.curve)
     {base : Addr} {s : State} {g : Reg → BitVec 64} (hs : Scr s base wide) (hF : Fixed p521xs base g s.mem)
-    (hTM : TblMem s (s.syms "VG_P521_HCOMB6") (p521xs.combWords p521h.d))
+    (hTM : TblMem s (s.syms "VG_P521_HCOMB64") (p521xs.combWords p521h.d))
     (hout : ∀ i < (p521xs.combWords p521h.d).length, ∀ b < 8,
-      wide ≤ ofs base (s.syms "VG_P521_HCOMB6" + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b))
+      wide ≤ ofs base (s.syms "VG_P521_HCOMB64" + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b))
     {k : Nat} (hkv : wordsVal s.mem base 2296 9 = k)
     (hcmb : ∀ s₁, Scr s₁ base 8192 → s₁.wr = s.wr → ModOkW p521xs.MP' 8192 p s₁.mem base →
-      HTab base (s.syms "VG_P521_HCOMB6") xyS s₁ →
-      (∀ c < 44, ∀ e < 32, Rep Cv (xyS c e).1 (xyS c e).2 1 (zmul (hVal 6 2 c e) (ptN Cv Proof.P521.hcomb6P))) →
+      HTab base (s.syms "VG_P521_HCOMB64") xyS s₁ →
+      (∀ c < 22, ∀ e < 32, Rep Cv (xyS c e).1 (xyS c e).2 1 (zmul (hVal 6 4 c e) (ptN Cv Proof.P521.hcomb6P))) →
       wordsVal s₁.mem base 2296 9 = k → CombAt cmb W base k s₁) :
     WP isa (.seq (.block (Spill.saveCode .rdi p521xs.mulBaseSaved ++ ([.movqR .rsi .xmm10] : List Instr))) (.seq cmb
       (.block (Spill.restoreCode .rdi p521xs.mulBaseSaved)))) s fun s' =>
@@ -213,7 +213,7 @@ theorem mulBaseWith_ok {cmb : Prog isa} {W : List (Nat × Nat)} (hW : ∀ w ∈ 
   have hs₁ : Scr s₁ base wide := ⟨by rw [g₁ _ (by decide)]; exact hs.rdi, by rw [wr₁]; exact hs.wr, hn⟩
   have F₁ := hF.unch hc.n10 (show Scr s base size from hs.mono (by decide)).nowrap (by unfold FixedOk; decide) U₁
   have hTM₁ := hTM.of_unch (s' := s₁) (by rw [rd₁, wr₁]) U₁ (by decide) hout
-  have hlen : (tcombWords 9 (2 ^ (64 * 9)) p p521h.d.tbl).length = 25344 := by
+  have hlen : (tcombWords 9 (2 ^ (64 * 9)) p p521h.d.tbl).length = 12672 := by
     have e := p521sW_length
     dsimp only [p521sW] at e
     rw [words9 (c := p521s) rfl rfl rfl p521h.d] at e

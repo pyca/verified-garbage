@@ -40,8 +40,8 @@ public import VerifiedGarbage.Proof.Framework.ConstMem
 public import VerifiedGarbage.TCB.Sig
 import VerifiedGarbage.Proof.Weierstrass.TCombWords
 import VerifiedGarbage.Proof.P521.Comb75
-public import VerifiedGarbage.Proof.P521.HComb6
-public import VerifiedGarbage.Proof.P521.HComb6Safe
+public import VerifiedGarbage.Proof.P521.HComb64
+public import VerifiedGarbage.Proof.P521.HComb64Safe
 import VerifiedGarbage.Proof.Ecdsa.X86_64.MulBaseH
 import VerifiedGarbage.Proof.Framework.Omega
 meta import VerifiedGarbage.Impl.Ecdsa.P521.X86_64
@@ -49,7 +49,7 @@ meta import VerifiedGarbage.Proof.Framework.ConstMem
 meta import VerifiedGarbage.TCB.Sig
 meta import VerifiedGarbage.Proof.Weierstrass.TCombWords
 meta import VerifiedGarbage.Proof.P521.Comb75
-meta import VerifiedGarbage.Proof.P521.HComb6
+meta import VerifiedGarbage.Proof.P521.HComb64
 meta import VerifiedGarbage.Proof.Framework.Omega
 
 /-! ### `Ecdsa.X86_64.P521.Tables`, which this module and modules that import it used -/
@@ -121,31 +121,31 @@ theorem satMem_held : ∀ i < p521W.length,
   unfold satMem
   exact constMem_held _ _ (by rw [p521W_length]; omega_using [])
 
-/-! The signed comb's table (`p521s`, `Impl.P521.hcomb6`), as the comb's. -/
+/-! The signed comb's table (`p521s`, `Impl.P521.hcomb64`), as the comb's. -/
 
 open VG.Impl.Ecdsa.X86_64 (p521s p521h)
 
 /-- The words of the signed comb's table. -/
 abbrev p521sW : List (BitVec 64) := p521s.combWords p521h.d
 
-theorem p521s_combConsts : p521s.combConsts = [("VG_P521_HCOMB6", p521sW)] := rfl
+theorem p521s_combConsts : p521s.combConsts = [("VG_P521_HCOMB64", p521sW)] := rfl
 
-/-- The signed comb's table at the static `VG_P521_HCOMB6`, held, not
+/-- The signed comb's table at the static `VG_P521_HCOMB64`, held, not
 wrapping around, and apart from the regions `wr`. -/
 def TblHeldS (s : State) (wr : List Region) : Prop :=
-  (∀ i < p521sW.length, s.mem.readW (s.syms "VG_P521_HCOMB6" + BitVec.ofNat 64 (8 * i)) 64 = p521sW.getD i 0) ∧
-  (s.syms "VG_P521_HCOMB6").toNat + 202752 ≤ 2 ^ 64 ∧
-  ∀ r ∈ wr, Region.Disjoint ⟨s.syms "VG_P521_HCOMB6", 202752⟩ r
+  (∀ i < p521sW.length, s.mem.readW (s.syms "VG_P521_HCOMB64" + BitVec.ofNat 64 (8 * i)) 64 = p521sW.getD i 0) ∧
+  (s.syms "VG_P521_HCOMB64").toNat + 101376 ≤ 2 ^ 64 ∧
+  ∀ r ∈ wr, Region.Disjoint ⟨s.syms "VG_P521_HCOMB64", 101376⟩ r
 
-/-- `p521sW` has `44 · 32 · 18` words. -/
-theorem p521sW_length : p521sW.length = 25344 :=
+/-- `p521sW` has `22 · 32 · 18` words. -/
+theorem p521sW_length : p521sW.length = 12672 :=
   (Proof.Weierstrass.tcombWords_length (n := p521s.n) (R := p521s.R) (p := p521s.C.p) (H := 32)
-    (tbl := Impl.P521.hcomb6) (Proof.Weierstrass.hamb_shape_of_check Proof.P521.hcomb6Checks).1
-    (Proof.Weierstrass.hamb_shape_of_check Proof.P521.hcomb6Checks).2).trans rfl
+    (tbl := Impl.P521.hcomb64) (Proof.Weierstrass.hamb_shape_of_check Proof.P521.hcomb64Checks).1
+    (Proof.Weierstrass.hamb_shape_of_check Proof.P521.hcomb64Checks).2).trans rfl
 
-/-- The table's region, `8 · 25344` bytes at the static's address. -/
+/-- The table's region, `8 · 12672` bytes at the static's address. -/
 theorem p521s_constRegions (f : String → BitVec 64) :
-    Abi.constRegions f [("VG_P521_HCOMB6", p521sW)] = [⟨f "VG_P521_HCOMB6", 202752⟩] := by
+    Abi.constRegions f [("VG_P521_HCOMB64", p521sW)] = [⟨f "VG_P521_HCOMB64", 101376⟩] := by
   rw [constRegions_single, p521sW_length]
 
 /-- The memory of the contracts' witnesses: the table at `0x100000`. -/
@@ -210,7 +210,7 @@ def signX86_64 : Contract X86_64.isa where
     s₁.syms "VG_P521_COMB" = s₂.syms "VG_P521_COMB"
 
 /-- `signX86_64` with the signed comb's table at the static
-`VG_P521_HCOMB6`: the contract of `vg_ecdsa_p521_sign` (`p521s`). -/
+`VG_P521_HCOMB64`: the contract of `vg_ecdsa_p521_sign` (`p521s`). -/
 def signX86_64S : Contract X86_64.isa where
   pre s :=
     let out : Region := ⟨s.gpr .rdi, 132⟩
@@ -219,7 +219,7 @@ def signX86_64S : Contract X86_64.isa where
     let k : Region := ⟨s.gpr .rcx, 66⟩
     let scratch : Region := ⟨s.gpr .r8, 8192⟩
     let ret : Region := ⟨s.gpr .rsp, 8⟩
-    s.rd = [d, digest, k, ⟨s.syms "VG_P521_HCOMB6", 202752⟩] ∧ s.wr = [out, scratch] ∧
+    s.rd = [d, digest, k, ⟨s.syms "VG_P521_HCOMB64", 101376⟩] ∧ s.wr = [out, scratch] ∧
       out.Disjoint scratch ∧ out.Disjoint d ∧ out.Disjoint digest ∧ out.Disjoint k ∧
       d.Disjoint scratch ∧ digest.Disjoint scratch ∧ k.Disjoint scratch ∧
       ret.Disjoint out ∧ ret.Disjoint scratch ∧
@@ -227,7 +227,7 @@ def signX86_64S : Contract X86_64.isa where
   post := signX86_64.post
   pub s₁ s₂ := s₁.gpr .rsp = s₂.gpr .rsp ∧ s₁.gpr .rdi = s₂.gpr .rdi ∧ s₁.gpr .rsi = s₂.gpr .rsi ∧
     s₁.gpr .rdx = s₂.gpr .rdx ∧ s₁.gpr .rcx = s₂.gpr .rcx ∧ s₁.gpr .r8 = s₂.gpr .r8 ∧
-    s₁.syms "VG_P521_HCOMB6" = s₂.syms "VG_P521_HCOMB6"
+    s₁.syms "VG_P521_HCOMB64" = s₂.syms "VG_P521_HCOMB64"
 
 end VG.Proof.Ecdsa.X86_64.P521
 
@@ -368,14 +368,14 @@ theorem p521s_c0 : p521s.hcombC0 p521h.d p521h.s = Proof.P521.hc0 := by decide +
 
 theorem p521s_N : p521s.hcombN p521h.d p521h.s = 528 := by decide +kernel
 
-theorem p521s_nc : p521s.hcombNc p521h.d p521h.s = 44 := by decide +kernel
+theorem p521s_nc : p521s.hcombNc p521h.d p521h.s = 22 := by decide +kernel
 
 /-- What the proof of `vg_p521_mul_base` needs of the signed comb: none of its
-additions fails for any `k < n` (`Proof.P521.hcomb6Safe`), so it fixes no
-scalar. -/
+additions fails for any `k < n` but `986863` and `n - 986863`
+(`Proof.P521.hcomb64Safe`), whose results it sets. -/
 theorem p521s_hfacts (hL : Law Spec.P521.curve) (hO : PrimeOrder Spec.P521.curve) :
     HCombJFacts p521s p521h (ptN Spec.P521.curve Proof.P521.hcomb6P) where
-  hamb := by rw [p521s_nc]; exact Proof.P521.hcomb6Ok hL
+  hamb := by rw [p521s_nc]; exact Proof.P521.hcomb64Ok hL
   gtab := rfl
   s2 := by decide
   sa := by decide
@@ -386,10 +386,15 @@ theorem p521s_hfacts (hL : Law Spec.P521.curve) (hO : PrimeOrder Spec.P521.curve
   nlt := by decide +kernel
   am3 := fun _ => by unfold AM3; decide +kernel
   ord := hO
-  fix f hf := absurd hf List.not_mem_nil
-  hsafe k hk _ := by
+  fix f hf := by
+    simp only [p521h, List.mem_cons, List.not_mem_nil, or_false] at hf
+    rcases hf with rfl | rfl
+    · exact ⟨by decide +kernel, by decide +kernel, by decide +kernel, Proof.P521.mulGk hL⟩
+    · exact ⟨by decide +kernel, by decide +kernel, by decide +kernel, Proof.P521.mulNGk hL⟩
+  hsafe k hk hf := by
     rw [p521s_c0, p521s_N, p521s_nc]
-    exact Proof.P521.hcomb6Safe hk
+    exact Proof.P521.hcomb64Safe hk (fun h => hf _ List.mem_cons_self h.symm)
+      (fun h => hf _ (List.mem_cons_of_mem _ List.mem_cons_self) h.symm)
 
 theorem p521s_tbls (hL : Law Spec.P521.curve) (hO : PrimeOrder Spec.P521.curve) : CombTbls p521s := by
   refine ⟨fun _ h => (by cases h), fun _ h => ?_⟩
@@ -461,10 +466,10 @@ theorem sign_x86 (hL : Law Spec.P521.curve) (hO : PrimeOrder Spec.P521.curve)
 /-- Constant time by taint tracking, which follows the calls: `rsp` is
 public, as the return addresses they store are. -/
 theorem sign_ct : ConstantTime isa signX86_64S.pre signX86_64S.pub signP521 := by
-  obtain ⟨_, hc⟩ : ∃ h, ((taintSym ["VG_P521_HCOMB6"]).check
+  obtain ⟨_, hc⟩ : ∃ h, ((taintSym ["VG_P521_HCOMB64"]).check
       (Taint.ofRegs [.rdi, .rsi, .rdx, .rcx, .r8, .rsp]) signP521 h).isSome = true := by
     taint_decide_sum [Proof.P521.X86_64.combHLSum, Proof.P521.X86_64.invPSumS]
-  refine VG.Taint.constantTime (A := taintSym ["VG_P521_HCOMB6"])
+  refine VG.Taint.constantTime (A := taintSym ["VG_P521_HCOMB64"])
     (Taint.ofRegs [.rdi, .rsi, .rdx, .rcx, .r8, .rsp]) ?_ hc
   exact fun _ _ _ _ ⟨h0, h1, h2, h3, h4, h5, hsy⟩ => ⟨Taint.agree_ofRegs fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr

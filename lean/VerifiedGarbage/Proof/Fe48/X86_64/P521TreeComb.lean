@@ -129,8 +129,8 @@ theorem HdW.wider {t : State} {q k : Nat} {hi lo hi' lo' : Int} {v : Fin p} (h :
   omega
 
 /-- The entry of digit `j` and its sign. -/
-def entJ (xy : Nat → Nat → Fin p × Fin p) (B j : Nat) : Fin p × Fin p := xy (j % 44) (hIdx B 6 2 (j % 44) (j / 44))
-def sgJ (B j : Nat) : Bool := !hTop B 6 2 (j % 44) (j / 44)
+def entJ (xy : Nat → Nat → Fin p × Fin p) (B j : Nat) : Fin p × Fin p := xy (dC j) (hIdx B 6 4 (dC j) (dR j))
+def sgJ (B j : Nat) : Bool := !hTop B 6 4 (dC j) (dR j)
 
 /-- The leafCode's coordinate `c` of digit `j`: the entry, negated by its sign. -/
 def lv (xy : Nat → Nat → Fin p × Fin p) (B j c : Nat) : Fin p :=
@@ -182,10 +182,10 @@ theorem kblk_ok (s : State) (d : Nat) (i1 : (BitVec.ofNat 32 d).signExtend 64 = 
 
 theorem _root_.VG.Proof.Fe48.X86_64.VsL.syms' {P : Par} {s₀ s : State} (h : VsL P s₀ s) : s.syms = s₀.syms := by rw [← h.eq]; rfl
 
-theorem HTab.mv {T : Addr} {xy : Nat → Nat → Fin p × Fin p} {s t : State} (h : HTab base T xy s) (hF : Far24 base T 202752)
+theorem HTab.mv {T : Addr} {xy : Nat → Nat → Fin p × Fin p} {s t : State} (h : HTab base T xy s) (hF : Far24 base T 101376)
     (hrd : t.rd = s.rd) (hwr : t.wr = s.wr) {W : List (Nat × Nat)} (hU : Unch base W s.mem t.mem)
     (hW : ∀ w ∈ W, w.1 + w.2 ≤ 24576) (hs : t.syms = s.syms) : HTab base T xy t :=
-  have hw : ∀ {a n : Nat}, a + 8 * n ≤ 202752 → wordsVal t.mem T a n = wordsVal s.mem T a n := fun {a n} ha =>
+  have hw : ∀ {a n : Nat}, a + 8 * n ≤ 101376 → wordsVal t.mem T a n = wordsVal s.mem T a n := fun {a n} ha =>
     VG.Proof.Fe48.X86_64.Comb.words_eq n a a fun _ _ => hF.word hU hW (by omega)
   ⟨by rw [hs]; exact h.sym, by rw [hrd, hwr]; exact h.rd, h.far, fun j hj e he => by
     rw [hw (by omega), hw (by omega)]; exact h.val j hj e he⟩
@@ -196,13 +196,14 @@ section Result
 attribute [local irreducible] VG.Spec.P521.p
 
 theorem leaf_pt {xy : Nat → Nat → Fin p × Fin p} {P : Point Cv} (hL : Law Cv)
-    (hent : ∀ c < 44, ∀ e < 32, Rep Cv (xy c e).1 (xy c e).2 1 (zmul (hVal 6 2 c e) P)) {B r j : Nat} (hj : j < 44) :
-    zmul (hDig B 6 2 j r) P = @Point.affine Cv (lv xy B (44 * r + j) 0) (lv xy B (44 * r + j) 1) := by
-  have h := Rep.eq_affine hL (dig_rep (B := B) hent r hj)
-  have e1 : (44 * r + j) % 44 = j := by omega
-  have e2 : (44 * r + j) / 44 = r := by omega
+    (hent : ∀ c < 22, ∀ e < 32, Rep Cv (xy c e).1 (xy c e).2 1 (zmul (hVal 6 4 c e) P)) {B r j : Nat} (hj : j < 44) :
+    zmul (hDig B 6 4 (j / 2) (r + 2 * (j % 2))) P = @Point.affine Cv (lv xy B (44 * r + j) 0) (lv xy B (44 * r + j) 1) := by
+  have h := Rep.eq_affine hL (dig_rep hent B (j := 44 * r + j))
+  have e1 : dC (44 * r + j) = j / 2 := by unfold dC; omega
+  have e2 : dR (44 * r + j) = r + 2 * (j % 2) := by unfold dR; omega
+  rw [e1, e2] at h
   rw [h]
-  simp only [lv, entJ, sgJ, e1, e2, VG.Proof.Weierstrass.OddComb.sgn, ↓reduceIte, Nat.one_ne_zero]
+  simp only [lv, entJ, sgJ, ↓reduceIte, Nat.one_ne_zero]
   rfl
 
 /-! ## Sequences -/

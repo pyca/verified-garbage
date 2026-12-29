@@ -267,18 +267,41 @@ theorem half_wp {E₀ : Nat → Nat → Fin m} {s : BS} (h : ∀ v < 22, Val E�
 
 /-! ## The tail -/
 
+/-- Four times a point, whose scale is `z`, and its scale, as `quad` computes them. -/
+def quadV (a : Fin m × Fin m) (z : Fin m) : (Fin m × Fin m) × Fin m :=
+  (dblV (dblV a.1 a.2 (z * z)).1 (dblV a.1 a.2 (z * z)).2 (z * a.2 * (z * a.2)), z * a.2 * (dblV a.1 a.2 (z * z)).2)
+
+theorem quad_wp {E₀ : Nat → Nat → Fin m} {s : BS} {a : Pt} {z : Nat} {o : Nat → Fin m × Fin m} {Z : Nat → Fin m}
+    (hx : Val E₀ s a.x fun k => (o k).1) (hn : Val E₀ s a.n fun k => (o k).2) (hz : Val E₀ s z Z) :
+    Wp E₀ (quad a z) s (fun r s' => Val E₀ s' r.1.x (fun k => (quadV (o k) (Z k)).1.1) ∧
+      Val E₀ s' r.1.n (fun k => (quadV (o k) (Z k)).1.2) ∧ Val E₀ s' r.2 (fun k => (quadV (o k) (Z k)).2)) := by
+  unfold quad
+  refine Wp.bind (sqr_wp hz.lin) fun c s₁ e₁ hc => ?_
+  refine Wp.bind (dbl_wp (hx.mono e₁) (hn.mono e₁) hc) fun d s₂ e₂ ⟨hdx, hdn⟩ => ?_
+  refine Wp.bind (mul_wp (hz.mono (e₁.trans e₂)).lin (hn.mono (e₁.trans e₂)).lin) fun z1 s₃ e₃ hz1 => ?_
+  refine Wp.bind (sqr_wp hz1.lin) fun c1 s₄ e₄ hc1 => ?_
+  refine Wp.bind (dbl_wp (hdx.mono (e₃.trans e₄)) (hdn.mono (e₃.trans e₄)) hc1) fun e s₅ e₅ ⟨hex, hen⟩ => ?_
+  refine Wp.bind (mul_wp (hz1.mono (e₄.trans e₅)).lin (hdn.mono (e₃.trans (e₄.trans e₅))).lin) fun z2 s₆ e₆ hz2 => ?_
+  exact Wp.pure ⟨hex.mono e₆, hen.mono e₆, hz2⟩
+
 namespace Tl
 variable (E₀ : Nat → Nat → Fin m)
 
-/-- The product of both rounds' scales, the product of the other lanes', and all of them. -/
-def Pp (k : Nat) : Fin m := E₀ 2 k * E₀ 5 k
+/-- The halves' sums of lanes 0 and 2, of lanes 1 and 3, and their scales. -/
+def Up := gat (fun k => (E₀ 0 k, E₀ 1 k)) (fun k => (E₀ 3 k, E₀ 4 k)) [0, 2]
+def Vp := gat (fun k => (E₀ 0 k, E₀ 1 k)) (fun k => (E₀ 3 k, E₀ 4 k)) [1, 3]
+def Zu (k : Nat) : Fin m := (gat (fun k => (E₀ 2 k, E₀ 2 k)) (fun k => (E₀ 5 k, E₀ 5 k)) [0, 2] k).1
+def Zv (k : Nat) : Fin m := (gat (fun k => (E₀ 2 k, E₀ 2 k)) (fun k => (E₀ 5 k, E₀ 5 k)) [1, 3] k).1
+/-- The second four times. -/
+def Qv (k : Nat) := quadV (Vp E₀ k) (Zv E₀ k)
+
+/-- The product of both scales, the product of the other lanes', and all of them. -/
+def Pp (k : Nat) : Fin m := Zu E₀ k * (Qv E₀ k).2
 def Lo := othL (Pp E₀)
 def All (k : Nat) : Fin m := Pp E₀ k * Lo E₀ k
-/-- Each round's sum at the scale `All`. -/
-def P0 (k : Nat) : Fin m × Fin m := liftV (E₀ 0 k, E₀ 1 k) (Lo E₀ k * E₀ 5 k)
-def P1 (k : Nat) : Fin m × Fin m := liftV (E₀ 3 k, E₀ 4 k) (Lo E₀ k * E₀ 2 k)
-def U := gat (P0 E₀) (P1 E₀) [0, 2]
-def Vv := gat (P0 E₀) (P1 E₀) [1, 3]
+/-- Each sum at the scale `All`. -/
+def U (k : Nat) : Fin m × Fin m := liftV (Up E₀ k) (Lo E₀ k * (Qv E₀ k).2)
+def Vv (k : Nat) : Fin m × Fin m := liftV (Qv E₀ k).1 (Lo E₀ k * Zu E₀ k)
 def d1 (k : Nat) : Fin m := (Vv E₀ k).1 - (U E₀ k).1
 def H1 (k : Nat) : Fin m := d1 E₀ k * othL (d1 E₀) k
 def S (k : Nat) : Fin m × Fin m := chV (U E₀ k) (Vv E₀ k) (othL (d1 E₀) k) (H1 E₀ k)
@@ -305,22 +328,31 @@ end Tl
 theorem tail_wp {E₀ : Nat → Nat → Fin m} {s : BS} (h : ∀ v < 6, Val E₀ s v (E₀ v)) :
     Wp E₀ tail s (fun r s' => Val E₀ s' r (Tl.fin E₀)) := by
   unfold tail
-  refine Wp.bind (mul_wp (h 2 (by decide)).lin (h 5 (by decide)).lin) fun p s₀ e₀ hp => ?_
-  refine Wp.bind (others_wp hp) fun ⟨l, all⟩ s₁ e₁ ⟨hl, hall⟩ => ?_
+  refine Wp.bind (gather_wp (a := ⟨0, 1⟩) (b := ⟨3, 4⟩) (o0 := fun k => (E₀ 0 k, E₀ 1 k)) (o1 := fun k => (E₀ 3 k, E₀ 4 k))
+    (h 0 (by decide)) (h 1 (by decide)) (h 3 (by decide)) (h 4 (by decide)) [0, 2] [1, 3]
+    (fun i hi => (pk_lt i hi).1) (fun i hi => (pk_lt i hi).2)) fun ⟨u₀, v₀⟩ s₀ e₀ ⟨hu₀x, hu₀n, hv₀x, hv₀n⟩ => ?_
+  dsimp only at hu₀x hu₀n hv₀x hv₀n ⊢
+  refine Wp.bind (gather_wp (a := ⟨2, 2⟩) (b := ⟨5, 5⟩) (o0 := fun k => (E₀ 2 k, E₀ 2 k)) (o1 := fun k => (E₀ 5 k, E₀ 5 k))
+    ((h 2 (by decide)).mono e₀) ((h 2 (by decide)).mono e₀) ((h 5 (by decide)).mono e₀) ((h 5 (by decide)).mono e₀) [0, 2] [1, 3]
+    (fun i hi => (pk_lt i hi).1) (fun i hi => (pk_lt i hi).2)) fun ⟨zu, zv⟩ s₁ e₁ ⟨hzu, _, hzv, _⟩ => ?_
+  dsimp only at hzu hzv ⊢
+  replace hzu : Val E₀ s₁ zu.x (Tl.Zu E₀) := hzu
+  refine Wp.bind (quad_wp (o := Tl.Vp E₀) (Z := Tl.Zv E₀) (hv₀x.mono e₁) (hv₀n.mono e₁) hzv)
+    fun ⟨v₁, zv₁⟩ s₂ e₂ ⟨hv₁x, hv₁n, hzv₁⟩ => ?_
+  dsimp only at hv₁x hv₁n hzv₁ ⊢
+  refine Wp.bind (mul_wp (hzu.mono e₂).lin hzv₁.lin) fun p s₃ e₃ hp => ?_
+  refine Wp.bind (others_wp hp) fun ⟨l, all⟩ s₄ e₄ ⟨hl, hall⟩ => ?_
   dsimp only at hl hall ⊢
-  replace hl : Val E₀ s₁ l (Tl.Lo E₀) := hl
-  replace hall : Val E₀ s₁ all (Tl.All E₀) := hall
-  have e01 := e₀.trans e₁
-  refine Wp.bind (mul_wp hl.lin ((h 5 (by decide)).mono e01).lin) fun l0 s₁' e₁' hl0 => ?_
-  refine Wp.bind (mul_wp (hl.mono e₁').lin ((h 2 (by decide)).mono (e01.trans e₁')).lin) fun l1 s₁'' e₁'' hl1 => ?_
-  have eA := e01.trans (e₁'.trans e₁'')
-  refine Wp.bind (lift_wp (a := ⟨0, 1⟩) ((h 0 (by decide)).mono eA) ((h 1 (by decide)).mono eA) (hl0.mono e₁''))
-    fun p0 s₃ e₃ ⟨hp0x, hp0n⟩ => ?_
-  refine Wp.bind (lift_wp (a := ⟨3, 4⟩) ((h 3 (by decide)).mono (eA.trans e₃)) ((h 4 (by decide)).mono (eA.trans e₃))
-    (hl1.mono e₃)) fun p1 s₄ e₄ ⟨hp1x, hp1n⟩ => ?_
-  refine Wp.bind (gather_wp (o0 := Tl.P0 E₀) (o1 := Tl.P1 E₀) (hp0x.mono e₄) (hp0n.mono e₄) hp1x hp1n [0, 2] [1, 3]
-    (fun i hi => (pk_lt i hi).1) (fun i hi => (pk_lt i hi).2)) fun ⟨u, v⟩ s₅ e₅ ⟨hux, hun, hvx, hvn⟩ => ?_
-  dsimp only at hux hun hvx hvn ⊢
+  replace hl : Val E₀ s₄ l (Tl.Lo E₀) := hl
+  replace hall : Val E₀ s₄ all (Tl.All E₀) := hall
+  refine Wp.bind (mul_wp hl.lin (hzv₁.mono (e₃.trans e₄)).lin) fun l0 s₁' e₁' hl0 => ?_
+  refine Wp.bind (mul_wp (hl.mono e₁').lin (hzu.mono (e₂.trans (e₃.trans (e₄.trans e₁')))).lin) fun l1 s₁'' e₁'' hl1 => ?_
+  have eA := e₃.trans (e₄.trans (e₁'.trans e₁''))
+  refine Wp.bind (lift_wp (hu₀x.mono (e₁.trans (e₂.trans eA))) (hu₀n.mono (e₁.trans (e₂.trans eA))) (hl0.mono e₁''))
+    fun u s₃' e₃' ⟨hux, hun⟩ => ?_
+  refine Wp.bind (lift_wp (hv₁x.mono (eA.trans e₃')) (hv₁n.mono (eA.trans e₃')) (hl1.mono e₃')) fun v s₅ e₅ ⟨hvx, hvn⟩ => ?_
+  replace hux := hux.mono e₅
+  replace hun := hun.mono e₅
   refine Wp.bind (joinAll_wp (oa := Tl.U E₀) (ob := Tl.Vv E₀) hux hun hvx hvn) fun ⟨sv, h1⟩ s₆ e₆ ⟨hsx, hsn, hh1⟩ => ?_
   dsimp only at hsx hsn hh1 ⊢
   refine Wp.bind (gather_wp (o0 := Tl.S E₀) (o1 := Tl.S E₀) hsx hsn hsx hsn [0, 2] [1, 3]
@@ -331,7 +363,7 @@ theorem tail_wp {E₀ : Nat → Nat → Fin m} {s : BS} (h : ∀ v < 6, Val E₀
   dsimp only at hwx hwn hh2 ⊢
   replace hwx : Val E₀ s₈ w.x (fun k => (Tl.W E₀ k).1) := hwx
   replace hwn : Val E₀ s₈ w.n (fun k => (Tl.W E₀ k).2) := hwn
-  have e38 := e₁'.trans (e₁''.trans (e₃.trans (e₄.trans (e₅.trans (e₆.trans (e₇.trans e₈))))))
+  have e38 := e₁'.trans (e₁''.trans (e₃'.trans (e₅.trans (e₆.trans (e₇.trans e₈)))))
   refine Wp.bind (mul_wp (hall.mono e38).lin (hh1.mono (e₇.trans e₈)).lin2x) fun g1 s₉ e₉ hg1 => ?_
   refine Wp.bind (mul_wp hg1.lin (hh2.mono e₉).lin2x) fun g2 s₁₀ e₁₀ hg2 => ?_
   replace hg2 : Val E₀ s₁₀ g2 (Tl.Gg2 E₀) := hg2
@@ -402,14 +434,34 @@ theorem half_pts (hC : Law C) (h2 : (2 : Fe C) ≠ 0) (E₀ : Nat → Nat → Fe
   rw [e] at hd
   exact ⟨hd.1, hd⟩
 
+/-- Four times a point. -/
+def quadPt (P : Point C) : Point C :=
+  Spec.Weierstrass.add (Spec.Weierstrass.add P P) (Spec.Weierstrass.add P P)
+
+/-- A doubling at its scale. -/
+theorem dblV_scl (hC : Law C) (ha : (Fin.ofNat C.p C.a : Fe C) = -3) (h2 : (2 : Fe C) ≠ 0) {x n z : Fe C} {P : Point C}
+    (h : Scl C x n z P) (hy : afy P ≠ 0) :
+    Scl C (dblV x n (z * z)).1 (dblV x n (z * z)).2 (z * n) (Spec.Weierstrass.add P P) := by
+  obtain ⟨eP, hX, hN⟩ := scl_affine h
+  have hd := dbl_scl hC ha h2 (Z := 1) (C' := z * z) (X := x) (N := n) h.1 hC.one_ne_zero hy
+    (by rw [Fin.mul_one, Fin.mul_one]; exact hX) (by simp only [Fin.mul_one]; exact hN) (by simp only [Fin.mul_one])
+  rw [← eP, Fin.mul_one] at hd
+  rw [dblV_eq]; exact hd
+
+theorem quadV_scl (hC : Law C) (ha : (Fin.ofNat C.p C.a : Fe C) = -3) (h2 : (2 : Fe C) ≠ 0) {a : Fe C × Fe C} {z : Fe C}
+    {P : Point C} (h : Scl C a.1 a.2 z P) (hy : afy P ≠ 0) (hy2 : afy (Spec.Weierstrass.add P P) ≠ 0) :
+    Scl C (quadV a z).1.1 (quadV a z).1.2 (quadV a z).2 (quadPt P) :=
+  dblV_scl hC ha h2 (dblV_scl hC ha h2 h hy) hy2
+
 namespace TlP
 variable (T0 T1 : Nat → Point C)
 def PU (k : Nat) : Point C := if k < 2 then T0 ([0, 2].getD (k % 2) 0) else T1 ([0, 2].getD (k % 2) 0)
-def PV (k : Nat) : Point C := if k < 2 then T0 ([1, 3].getD (k % 2) 0) else T1 ([1, 3].getD (k % 2) 0)
+def PO (k : Nat) : Point C := if k < 2 then T0 ([1, 3].getD (k % 2) 0) else T1 ([1, 3].getD (k % 2) 0)
+def PV (k : Nat) : Point C := quadPt (PO T0 T1 k)
 def PS (k : Nat) : Point C := negPt (Spec.Weierstrass.add (PU T0 T1 k) (PV T0 T1 k))
 def PU2 (k : Nat) : Point C := if k < 2 then PS T0 T1 ([0, 2].getD (k % 2) 0) else PS T0 T1 ([0, 2].getD (k % 2) 0)
 def PV2 (k : Nat) : Point C := if k < 2 then PS T0 T1 ([1, 3].getD (k % 2) 0) else PS T0 T1 ([1, 3].getD (k % 2) 0)
-/-- Lane 0: round 0's sum over all lanes; lane 1: round 1's. -/
+/-- Lane 0: half 0's sum over all lanes; lane 1: half 1's. -/
 def PW (k : Nat) : Point C := negPt (Spec.Weierstrass.add (PU2 T0 T1 k) (PV2 T0 T1 k))
 /-- The comb's point, `2 A₁ + A₀`. -/
 def JP : Point C := Spec.Weierstrass.add (Spec.Weierstrass.add (PW T0 T1 1) (PW T0 T1 1)) (PW T0 T1 0)
@@ -420,27 +472,40 @@ end TlP
 theorem tail_pts (hC : Law C) (ha : (Fin.ofNat C.p C.a : Fe C) = -3) (h2 : (2 : Fe C) ≠ 0)
     (E₀ : Nat → Nat → Fe C) (T0 T1 : Nat → Point C)
     (h0 : ∀ k < 4, Scl C (E₀ 0 k) (E₀ 1 k) (E₀ 2 k) (T0 k)) (h1 : ∀ k < 4, Scl C (E₀ 3 k) (E₀ 4 k) (E₀ 5 k) (T1 k))
+    (ho1 : ∀ k < 4, afy (TlP.PO T0 T1 k) ≠ 0)
+    (ho2 : ∀ k < 4, afy (Spec.Weierstrass.add (TlP.PO T0 T1 k) (TlP.PO T0 T1 k)) ≠ 0)
     (hj1 : ∀ k < 4, afx (TlP.PU T0 T1 k) ≠ afx (TlP.PV T0 T1 k))
     (hj2 : ∀ k < 2, afx (TlP.PU2 T0 T1 k) ≠ afx (TlP.PV2 T0 T1 k))
     (hy : afy (TlP.PW T0 T1 1) ≠ 0)
     (hx : afx (Spec.Weierstrass.add (TlP.PW T0 T1 1) (TlP.PW T0 T1 1)) ≠ afx (TlP.PW T0 T1 0)) :
     ∃ W : Fe C, W ≠ 0 ∧ (∀ k < 3, Tl.fin E₀ k = [afx (TlP.JP T0 T1) * W, afy (TlP.JP T0 T1) * W, W].getD k 0) ∧
       TlP.JP T0 T1 = .affine (afx (TlP.JP T0 T1)) (afy (TlP.JP T0 T1)) := by
-  have hPp : ∀ l < 4, Tl.Pp E₀ l ≠ 0 := fun l hl => hC.mul_ne_zero (h0 l hl).1 (h1 l hl).1
+  have gs (ks : List Nat) (hks : ∀ x ∈ ks, x < 4) (k : Nat) :
+      Scl C (gat (fun k => (E₀ 0 k, E₀ 1 k)) (fun k => (E₀ 3 k, E₀ 4 k)) ks k).1
+        (gat (fun k => (E₀ 0 k, E₀ 1 k)) (fun k => (E₀ 3 k, E₀ 4 k)) ks k).2
+        (gat (fun k => (E₀ 2 k, E₀ 2 k)) (fun k => (E₀ 5 k, E₀ 5 k)) ks k).1
+        (if k < 2 then T0 (ks.getD (k % 2) 0) else T1 (ks.getD (k % 2) 0)) := by
+    unfold gat
+    split
+    · exact h0 _ (getD4_lt _ hks _)
+    · exact h1 _ (getD4_lt _ hks _)
+  have hUp : ∀ k, Scl C (Tl.Up E₀ k).1 (Tl.Up E₀ k).2 (Tl.Zu E₀ k) (TlP.PU T0 T1 k) := gs [0, 2] (by decide)
+  have hVp : ∀ k, Scl C (Tl.Vp E₀ k).1 (Tl.Vp E₀ k).2 (Tl.Zv E₀ k) (TlP.PO T0 T1 k) := gs [1, 3] (by decide)
+  have hQv : ∀ k < 4, Scl C (Tl.Qv E₀ k).1.1 (Tl.Qv E₀ k).1.2 (Tl.Qv E₀ k).2 (TlP.PV T0 T1 k) := fun k hk =>
+    quadV_scl hC ha h2 (hVp k) (ho1 k hk) (ho2 k hk)
+  have hPp : ∀ l < 4, Tl.Pp E₀ l ≠ 0 := fun l hl => hC.mul_ne_zero (hUp l).1 (hQv l hl).1
   have hLo : ∀ k, Tl.Lo E₀ k ≠ 0 := othL_ne hC hPp
   generalize hF : Tl.Pp E₀ 0 * Tl.Pp E₀ 1 * Tl.Pp E₀ 2 * Tl.Pp E₀ 3 = F
   have hAll : ∀ k < 4, Tl.All E₀ k = F := fun k hk => (othL_mul _ k hk).trans hF
-  have hP0 : ∀ l < 4, Scl C (Tl.P0 E₀ l).1 (Tl.P0 E₀ l).2 F (T0 l) := fun l hl => by
-    have h := (h0 l hl).lift hC (hC.mul_ne_zero (hLo l) (h1 l hl).1)
-    rwa [show E₀ 2 l * (Tl.Lo E₀ l * E₀ 5 l) = F by rw [← hAll l hl]; simp only [Tl.All, Tl.Pp]; grind] at h
-  have hP1 : ∀ l < 4, Scl C (Tl.P1 E₀ l).1 (Tl.P1 E₀ l).2 F (T1 l) := fun l hl => by
-    have h := (h1 l hl).lift hC (hC.mul_ne_zero (hLo l) (h0 l hl).1)
-    rwa [show E₀ 5 l * (Tl.Lo E₀ l * E₀ 2 l) = F by rw [← hAll l hl]; simp only [Tl.All, Tl.Pp]; grind] at h
-  have hU : ∀ k, Scl C (Tl.U E₀ k).1 (Tl.U E₀ k).2 F (TlP.PU T0 T1 k) := gat_scl hP0 hP1 [0, 2] (by decide)
-  have hV : ∀ k, Scl C (Tl.Vv E₀ k).1 (Tl.Vv E₀ k).2 F (TlP.PV T0 T1 k) := gat_scl hP0 hP1 [1, 3] (by decide)
+  have hU : ∀ l < 4, Scl C (Tl.U E₀ l).1 (Tl.U E₀ l).2 F (TlP.PU T0 T1 l) := fun l hl => by
+    have h := (hUp l).lift hC (hC.mul_ne_zero (hLo l) (hQv l hl).1)
+    rwa [show Tl.Zu E₀ l * (Tl.Lo E₀ l * (Tl.Qv E₀ l).2) = F by rw [← hAll l hl]; simp only [Tl.All, Tl.Pp]; grind] at h
+  have hV : ∀ l < 4, Scl C (Tl.Vv E₀ l).1 (Tl.Vv E₀ l).2 F (TlP.PV T0 T1 l) := fun l hl => by
+    have h := (hQv l hl).lift hC (hC.mul_ne_zero (hLo l) (hUp l).1)
+    rwa [show (Tl.Qv E₀ l).2 * (Tl.Lo E₀ l * Tl.Zu E₀ l) = F by rw [← hAll l hl]; simp only [Tl.All, Tl.Pp]; grind] at h
   -- the first join
-  have hd1 : ∀ l < 4, Tl.d1 E₀ l ≠ 0 := fun l hl => scl_sub_ne hC (hU l) (hV l) (hj1 l hl)
-  have hS' := fun k (hk : k < 4) => alone_pts hC h2 (othL_ne hC hd1 k) (hU k) (hV k) (hj1 k hk)
+  have hd1 : ∀ l < 4, Tl.d1 E₀ l ≠ 0 := fun l hl => scl_sub_ne hC (hU l hl) (hV l hl) (hj1 l hl)
+  have hS' := fun k (hk : k < 4) => alone_pts hC h2 (othL_ne hC hd1 k) (hU k hk) (hV k hk) (hj1 k hk)
   generalize hH : Tl.d1 E₀ 0 * Tl.d1 E₀ 1 * Tl.d1 E₀ 2 * Tl.d1 E₀ 3 = H at *
   have hH1 : ∀ k < 4, Tl.H1 E₀ k = H := fun k hk => (othL_mul _ k hk).trans hH
   have hS : ∀ k < 4, Scl C (Tl.S E₀ k).1 (Tl.S E₀ k).2 ((H + H) * F) (TlP.PS T0 T1 k) := fun k hk => by

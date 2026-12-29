@@ -5,10 +5,10 @@ public import VerifiedGarbage.Impl.Fe48.X86_64.P521Tree
 /-!
 # The P-521 comb of eight lanes as statements on vectors
 
-`P521Tree.comb`'s sums on eight lanes: the two halves of 512-bit vectors are lanes of one round each, and run the same
-statements (`half`): lane `l` of half `r` sums the entries of the combs `l + 4 t` (`t < 11`) of round `r`, by
+`P521Tree.comb`'s sums on eight lanes: the two halves of 512-bit vectors run the same statements
+(`half`): lane `l` of half `r` sums the entries of the combs `l / 2 + 2 t` (`t < 11`) of round `r + 2 (l % 2)`, by
 chords over common denominators (`P384Tree.levelF`), a level of one pair by a chord alone (`levelH`). Then, on four
-lanes, both rounds' sums are brought to one scale (`tail`) and joined as `P521Tree.comb` joins them.
+lanes (`tail`), the sums of rounds 2 and 3 are taken four times, and all are brought to one scale and joined.
 
 Written as statements on vectors of four field elements (`P384Tree.CSt`), which is what the programs of slots run.
 Nothing here is trusted: what the statements compute is proved from `P384Tree.run` (`Proof/`).
@@ -67,20 +67,30 @@ def half : B (Pt × Nat) := do
 /-- The halves' statements, latest first, and the variables of their sum and scale. -/
 def halfProg : List CSt × Pt × Nat := ((half.run { next := 22 }).2.body, (half.run { next := 22 }).1)
 
-/-- The rounds' sums, `x` and `n` in the variables `0`, `1` (round 0) and `3`, `4` (round 1), at the scales in `2` and
-`5`: the variable whose lanes 0 to 2 are `x Z`, `y` and `Z³` of their sum, as `P521Tree.comb` gives it. -/
+/-- Four times `a`, whose scale is `z`, and its scale. -/
+def quad (a : Pt) (z : Nat) : B (Pt × Nat) := do
+  let c ← sqr (V z)
+  let d ← dbl a c
+  let z1 ← mul (V z) (V a.n)
+  let c1 ← sqr (V z1)
+  let e ← dbl d c1
+  let z2 ← mul (V z1) (V d.n)
+  return (e, z2)
+
+/-- The halves' sums, `x` and `n` in the variables `0`, `1` (half 0) and `3`, `4` (half 1), at the scales in `2` and
+`5`: the variable whose lanes 0 to 2 are `x Z`, `y` and `Z³` of the comb's sum. Lanes 1 and 3 of each half are of
+rounds two above lanes 0 and 2, so they count four times. -/
 def tail : B Nat := do
-  let a0 : Pt := ⟨0, 1⟩
-  let a1 : Pt := ⟨3, 4⟩
-  -- one scale: each round's sum times the other's scale and the product of the other lanes'
-  let p ← mul (V 2) (V 5)
+  let (u, v) ← gather ⟨0, 1⟩ ⟨3, 4⟩ [0, 2] [1, 3]
+  let (zu, zv) ← gather ⟨2, 2⟩ ⟨5, 5⟩ [0, 2] [1, 3]
+  let (v, zv) ← quad v zv.x
+  -- one scale: each sum times the other's scale and the product of the other lanes'
+  let p ← mul (V zu.x) (V zv)
   let (l, all) ← others p
-  let l0 ← mul (V l) (V 5)
-  let l1 ← mul (V l) (V 2)
-  let a0 ← lift a0 l0
-  let a1 ← lift a1 l1
-  -- from here as `P521Tree.comb`
-  let (u, v) ← gather a0 a1 [0, 2] [1, 3]
+  let l0 ← mul (V l) (V zv)
+  let l1 ← mul (V l) (V zu.x)
+  let u ← lift u l0
+  let v ← lift v l1
   let (s, h1) ← joinAll u v
   let (u, v) ← gather s s [0, 2] [1, 3]
   let (w, h2) ← joinPair u v

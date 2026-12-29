@@ -62,12 +62,12 @@ materialize_code invP
 taint_summary combGSum : (taintSym ["VG_P521_COMB"]) τL combG
 taint_summary invPSum : (taintSym ["VG_P521_COMB"]) τI invP
 
-/-- The signed comb's loop over the combs of both rounds. -/
-def combHL : Prog isa := .loop ((p521s.combCfgHJ p521h).stepHJI 2 44) .ne
+/-- The signed comb's loop over the combs of every round. -/
+def combHL : Prog isa := .loop ((p521s.combCfgHJ p521h).stepHJI 4 22) .ne
 
 materialize_code combHL
 
-taint_summary combHLSum : (taintSym ["VG_P521_HCOMB6"]) τL combHL
-taint_summary invPSumS : (taintSym ["VG_P521_HCOMB6"]) τI invP
+taint_summary combHLSum : (taintSym ["VG_P521_HCOMB64"]) τL combHL
+taint_summary invPSumS : (taintSym ["VG_P521_HCOMB64"]) τI invP
 
 end VG.Proof.P521.X86_64

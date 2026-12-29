@@ -92,9 +92,9 @@ theorem tail_atoms {xy : Nat → Nat → Fin p × Fin p} {B h l : Nat} (hh : h <
   · rw [show (3 * h + 2) / 3 = h by omega, show (3 * h + 2) % 3 = 2 by omega, List.getD_cons_succ, List.getD_cons_succ,
       List.getD_cons_zero]
 
-/-- Half `h`'s leaves are the digits of round `h`. -/
+/-- Half `h`'s leaves are its digits. -/
 theorem half_leaves {xy : Nat → Nat → Fin p × Fin p} {P : Point Cv} (hL : Law Cv)
-    (hent : ∀ c < 44, ∀ e < 32, Rep Cv (xy c e).1 (xy c e).2 1 (zmul (hVal 6 2 c e) P)) {B h : Nat} (hh : h < 2) :
+    (hent : ∀ c < 22, ∀ e < 32, Rep Cv (xy c e).1 (xy c e).2 1 (zmul (hVal 6 4 c e) P)) {B h : Nat} (hh : h < 2) :
     ∀ l < 4, ∀ t < 11, P521Tree.LP (P521Tree8.HV.o (EH xy B h)) l t =
       zmul (Terms.wsum B (P521Digits.W.leaf l h t)) P := by
   intro l hl t ht
@@ -105,14 +105,15 @@ theorem half_leaves {xy : Nat → Nat → Fin p × Fin p} {P : Point Cv} (hL : L
     show 44 * h + 4 * ((4 * (2 * t + 1) + l) / 8) + (4 * (2 * t + 1) + l) % 4 = 44 * h + (l + 4 * t) by omega,
     show (4 * (2 * t) + l) / 4 % 2 = 0 by omega, show (4 * (2 * t + 1) + l) / 4 % 2 = 1 by omega,
     P521Digits.wsum_leaf]
-  exact (leaf_pt hL hent (by omega)).symm
+  have e := (leaf_pt hL hent (B := B) (r := h) (j := l + 4 * t) (by omega)).symm
+  rwa [show (l + 4 * t) / 2 = l / 2 + 2 * t by omega, show (l + 4 * t) % 2 = l % 2 by omega] at e
 
 /-- The comb's atoms give `[k]G` at a nonzero scale `W`. -/
 theorem res8_ok {xy : Nat → Nat → Fin p × Fin p} {P : Point Cv} (h : Terms.Half Cv P)
     (hordP : mul Cv.n P = .infinity) (ha : AM3 Cv)
-    (hent : ∀ c < 44, ∀ e < 32, Rep Cv (xy c e).1 (xy c e).2 1 (zmul (hVal 6 2 c e) P))
+    (hent : ∀ c < 22, ∀ e < 32, Rep Cv (xy c e).1 (xy c e).2 1 (zmul (hVal 6 4 c e) P))
     {k : Nat} (hk0 : 0 < k) (hk : k < Cv.n) :
-    ∃ W : Fe Cv, W ≠ 0 ∧ (∀ i < 3, evF (EtO xy (k + VG.Proof.P521.hc0)) (P521Tail.hS8.getD i []) =
+    ∃ W : Fe Cv, W ≠ 0 ∧ (∀ i < 3, evF (EtO xy (k + VG.Proof.P521.hc0)) (P521Tail.hS10.getD i []) =
       [afx (mul k (G Cv)) * W, afy (mul k (G Cv)) * W, W].getD i 0) ∧
       mul k (G Cv) = .affine (afx (mul k (G Cv))) (afy (mul k (G Cv))) := by
   have hZ : ∀ a, P521Tail.zAt a = true → EtO xy (k + VG.Proof.P521.hc0) a = 0 := fun a ha => by
@@ -150,9 +151,9 @@ open VG.Impl.Fe48.X86_64.P521.Comb (KC)
 theorem comb8_ok {M : Impl.Mont.Mod} (h : VG.Proof.Fe48.X86_64.P521.MP M)
     (htI : (VG.Impl.Fe48.X86_64.P521.toW M).inlineAll = (VG.Impl.Fe48.X86_64.P521.toW M).inline)
     {T : Addr} {xy : Nat → Nat → Fin p × Fin p} {P : Point Cv} {s : State} (hs : Scr s base 8192)
-    (hS : Scr s base 24576) (hF : Far24 base T 202752) (hM : ModOkW M 8192 p s.mem base) (hT : HTab base T xy s)
+    (hS : Scr s base 24576) (hF : Far24 base T 101376) (hM : ModOkW M 8192 p s.mem base) (hT : HTab base T xy s)
     (hH : Terms.Half Cv P) (hordP : mul Cv.n P = .infinity) (ha : AM3 Cv)
-    (hent : ∀ c < 44, ∀ e < 32, Rep Cv (xy c e).1 (xy c e).2 1 (zmul (hVal 6 2 c e) P))
+    (hent : ∀ c < 22, ∀ e < 32, Rep Cv (xy c e).1 (xy c e).2 1 (zmul (hVal 6 4 c e) P))
     {k : Nat} (hk : wordsVal s.mem base 2296 9 = k) :
     WP isa (combCode M).inlineAll s fun t => KeepRegs (powClob 9) s t ∧ Unch base fW8 s.mem t.mem ∧
       ModOkW M 8192 p t.mem base ∧ (∀ a ∈ [1072, 1144, 1216], wordsVal t.mem base a 9 < p) ∧

@@ -247,10 +247,10 @@ theorem stageMid_ok {t : State} {base : Addr} (hs : Scr t base wide) :
 theorem stageB_ok (hI : InvSounds) (hII : InvSoundsI) (hc : BaseCfgOk p521vxc) (hL : Weierstrass.Law Spec.P521.curve)
     {s t : State} {base : Addr} {g : Reg → BitVec 64}
     (hTb : ∀ w : State, w.rd = s.rd → w.syms = s.syms → Unch base [(0, 24576)] s.mem w.mem →
-      TblMem w (w.syms "VG_P521_HCOMB6") (p521xs.combWords p521h.d) ∧
+      TblMem w (w.syms "VG_P521_HCOMB64") (p521xs.combWords p521h.d) ∧
         (∀ i < (p521xs.combWords p521h.d).length, ∀ b < 8,
-        wide ≤ ofs base (w.syms "VG_P521_HCOMB6" + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)) ∧
-        Far24 base (w.syms "VG_P521_HCOMB6") 202752)
+        wide ≤ ofs base (w.syms "VG_P521_HCOMB64" + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)) ∧
+        Far24 base (w.syms "VG_P521_HCOMB64") 101376)
     (hs : Scr t base wide) (hZ : Scr t base 24576) (hrd : t.rd = s.rd) (hsy : t.syms = s.syms) (F : Fixed p521vxc base g t.mem)
     (U : Unch base combAW s.mem t.mem) :
     WP isa (.seq (.block comb521Mid) mulBaseP521Ifma.inlineAll) t fun w =>
@@ -521,10 +521,10 @@ theorem pointsC_ok (hI : InvSounds) (hII : InvSoundsI) (hc : BaseCfgOk p521vxc)
     {s₀ s : State} {g : Reg → BitVec 64} (h : Mid p521vxc s₀ (s₀.gpr .rcx) g s) (hZ : Scr s (s₀.gpr .rcx) 24576)
     (hG : ConstsG (s₀.gpr .rcx) s)
     (hTb : ∀ w : State, w.rd = s.rd → w.syms = s.syms → Unch (s₀.gpr .rcx) [(0, 24576)] s.mem w.mem →
-      TblMem w (w.syms "VG_P521_HCOMB6") (p521xs.combWords p521h.d) ∧
+      TblMem w (w.syms "VG_P521_HCOMB64") (p521xs.combWords p521h.d) ∧
         (∀ i < (p521xs.combWords p521h.d).length, ∀ b < 8,
-        wide ≤ ofs (s₀.gpr .rcx) (w.syms "VG_P521_HCOMB6" + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)) ∧
-        Far24 (s₀.gpr .rcx) (w.syms "VG_P521_HCOMB6") 202752)
+        wide ≤ ofs (s₀.gpr .rcx) (w.syms "VG_P521_HCOMB64" + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)) ∧
+        Far24 (s₀.gpr .rcx) (w.syms "VG_P521_HCOMB64") 101376)
     {Q : Point p521vxc.C} (hQ : onCurve p521vxc.C Q = true)
     (hq : Rep p521vxc.C (tmv p521vxc.C p521vxc.n (s₀.gpr .rcx) s (p521vxc.sl PX))
       (tmv p521vxc.C p521vxc.n (s₀.gpr .rcx) s (p521vxc.sl PY))

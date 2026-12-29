@@ -6,9 +6,9 @@ public import VerifiedGarbage.Impl.Fe48.X86_64.P521Comb
 # P-521 on x86-64 with AVX512_IFMA: the signed comb's look-up
 
 The look-up of an entry for a secret scalar (`point`), which the comb of eight lanes uses (`P521Comb8.lean`), from
-Hamburg's signed comb's table (`VG_P521_HCOMB6`: 44 combs of 6 teeth 2 bits apart, 32 entries each) for
-`B = k + (2^528 - 1 - n) / 2`. Digit `j < 44` is comb `j`'s in round 0, and digit `44 + c` comb `c`'s in round 1, both
-read from the words of `B` at `KD` (`digit`).
+Hamburg's signed comb's table (`VG_P521_HCOMB64`: 22 combs of 6 teeth 4 bits apart, 32 entries each) for
+`B = k + (2^528 - 1 - n) / 2`. Digit `44 h + 2 c + e` (`h`, `e < 2`, `c < 22`) is comb `c`'s in round `h + 2 e`, read
+from the words of `B` at `KD` (`digit`): two sums, one for each `h`, take the digits below and above 44.
 -/
 
 @[expose] public section
@@ -30,28 +30,28 @@ def c0 : Nat := (2 ^ 528 - 1 - Spec.P521.curve.n) / 2
 
 /-! ## The entries -/
 
-/-- Digit `rbx` (`rbx < 88`): comb `c = rbx mod 44` of round `i` (`1` if
-`rbx ≥ 44`), whose teeth are the bits `12 c + i + 2 j` (`j < 6`) of `B` at
-`KD`: the twelve bits from `12 c + i` (as `booth` reads its window), their
-even ones gathered into six (`0x555`, `0x333`, `0xF0F`, `0xFF`). The entry,
-from 1, into `rax`: the low teeth `l + 1` if the top tooth is set, else
-`32 - l`; and `r9` all ones if it is clear (the entry is negated). -/
+/-- Digit `rbx = 44 h + 2 c + e` (`rbx < 88`): comb `c` of round `h + 2 e`,
+whose teeth are the bits `24 c + h + 2 e + 4 j` (`j < 6`) of `B` at `KD`: the
+word from byte `3 c`, shifted by `h + 2 e`, and its bits `4 j` gathered into
+six (`0x30303`, `0x3000F`, `0x3F`). The entry, from 1, into `rax`: the low
+teeth `l + 1` if the top tooth is set, else `32 - l`; and `r9` all ones if it
+is clear (the entry is negated). -/
 def digit : List Instr :=
   [.mov .rax (.reg .rbx), .alu .sub .rax (.imm 44), .alu .sbb .rcx (.reg .rcx), .mov .rdx (.reg .rcx),
     .alu .add .rdx (.imm 1), .alu .and .rcx (.imm 44), .alu .add .rax (.reg .rcx),
-    .mov .rcx (.reg .rax), .shift .shl .rcx 1, .alu .add .rcx (.reg .rax), .shift .shl .rcx 2, .alu .add .rcx (.reg .rdx),
-    .mov .rdx (.reg .rcx), .shift .shr .rdx 3, .alu .add .rdx (.reg .rdi), .mov .rax (.mem (at_ .rdx KD)),
-    .alu .and .rcx (.imm 7), .shiftCl .shr .rax, .alu .and .rax (.imm 0x555),
-    .mov .rdx (.reg .rax), .shift .shr .rdx 1, .alu .or .rax (.reg .rdx), .alu .and .rax (.imm 0x333),
-    .mov .rdx (.reg .rax), .shift .shr .rdx 2, .alu .or .rax (.reg .rdx), .alu .and .rax (.imm 0xF0F),
-    .mov .rdx (.reg .rax), .shift .shr .rdx 4, .alu .or .rax (.reg .rdx), .alu .and .rax (.imm 0xFF),
+    .mov .rcx (.reg .rax), .alu .and .rcx (.imm 1), .shift .shl .rcx 1, .alu .add .rcx (.reg .rdx),
+    .shift .shr .rax 1, .mov .rdx (.reg .rax), .alu .add .rdx (.reg .rax), .alu .add .rdx (.reg .rax),
+    .alu .add .rdx (.reg .rdi), .mov .rax (.mem (at_ .rdx KD)), .shiftCl .shr .rax, .alu .and .rax (.imm 0x111111),
+    .mov .rdx (.reg .rax), .shift .shr .rdx 3, .alu .or .rax (.reg .rdx), .alu .and .rax (.imm 0x30303),
+    .mov .rdx (.reg .rax), .shift .shr .rdx 6, .alu .or .rax (.reg .rdx), .alu .and .rax (.imm 0x3000F),
+    .mov .rdx (.reg .rax), .shift .shr .rdx 12, .alu .or .rax (.reg .rdx), .alu .and .rax (.imm 0x3F),
     .mov .rdx (.reg .rax), .shift .shr .rdx 5, .alu .sub .rdx (.imm 1), .mov .r9 (.reg .rdx),
     .alu .and .rdx (.imm 31), .alu .and .rax (.imm 31), .alu .xor .rax (.reg .rdx), .alu .add .rax (.imm 1)]
 
-/-- `rdx` at the table of comb `rbx mod 44` (`rbx < 88`). -/
+/-- `rdx` at the table of digit `rbx`'s comb, `(rbx mod 44) / 2` (`rbx < 88`). -/
 def table : List Instr :=
   [.mov .rax (.reg .rbx), .alu .sub .rax (.imm 44), .alu .sbb .rcx (.reg .rcx), .alu .and .rcx (.imm 44),
-    .alu .add .rax (.reg .rcx), .mov32 .rcx (.imm 4608), .mul .rcx, .leaSym .rdx "VG_P521_HCOMB6",
+    .alu .add .rax (.reg .rcx), .alu .and .rax (.imm 62), .mov32 .rcx (.imm 2304), .mul .rcx, .leaSym .rdx "VG_P521_HCOMB64",
     .alu .add .rdx (.reg .rax)]
 
 /-- The four entries that the high bits choose to `E4`, then the one that the low bits do to `EN`. -/

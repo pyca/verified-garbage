@@ -36,7 +36,7 @@ open VG.Proof.Mont VG.Proof.Mont.X86_64
 open VG.Proof.Fe48.X86_64.Wide (eR)
 open VG.Proof.Fe48.X86_64 VG.Proof.Fe48.X86_64.Comb VG.Proof.Fe48.X86_64.P521 VG.Proof.P256.X86_64.Ifma
 open VG.Proof.Fe48.X86_64.P521.Comb (CR eW)
-open VG.Proof.Fe48.X86_64.P521.HComb (point_okL LeafE Far24 HTab.next24 qv_xr HEnt HTab)
+open VG.Proof.Fe48.X86_64.P521.HComb (point_okL LeafE Far24 HTab.next24 qv_xr HEnt HTab dC dR)
 open VG.Proof.Fe48.X86_64.P521Tree (st2_ok word_wr_ne xr_inj off_ofNat)
 open VG.Impl.Rsa.X86_64.CrtIfma (at_ vreg)
 open VG.Spec.P521 (p)
@@ -202,7 +202,7 @@ theorem lane_ok {xy : Nat → Nat → Fin p × Fin p} {B : Nat} {s : State} {m0 
   have hdg : dg j l < 88 := by simp only [dg, hl, ↓reduceIte]; omega
   refine WP.seq (WP.mono (point_okL hc hI hdg hb) fun a ⟨ka, ua, _, X, Y, hXY, hX, hY, ex, ey⟩ => ?_)
   let G : Nat → Nat → BitVec 64 × BitVec 64 := fun l' i => if l' = l then (BitVec.ofNat 64 (lim X i),
-    (BitVec.ofNat 64 (lim Y i) ^^^ sg (!hTop B 6 2 (dg j l % 44) (dg j l / 44))) - sg (!hTop B 6 2 (dg j l % 44) (dg j l / 44))) else F l' i
+    (BitVec.ofNat 64 (lim Y i) ^^^ sg (!hTop B 6 4 (dC (dg j l)) (dR (dg j l)))) - sg (!hTop B 6 4 (dC (dg j l)) (dR (dg j l)))) else F l' i
   have hp' : Part base (eW ++ [(D, 1408)]) D G m0 a.mem (11 * l) :=
     Part.congr (Part.point hp ua (by omega) hD) fun l' i _ hn => by
       have : l' ≠ l := by omega
@@ -236,7 +236,7 @@ structure LaneI (xy : Nat → Nat → Fin p × Fin p) (B j D : Nat) (s : State) 
   unch : Unch base (eW ++ [(D, 1408)]) s.mem t.mem
   part : ∃ G, (∀ l < n, LeafE xy B (dg j l) (G l)) ∧ Part base (eW ++ [(D, 1408)]) D G s.mem t.mem (11 * n)
 
-theorem lane_step {xy : Nat → Nat → Fin p × Fin p} {B j D n : Nat} {s t : State} (hT : Far24 base T 202752)
+theorem lane_step {xy : Nat → Nat → Fin p × Fin p} {B j D n : Nat} {s t : State} (hT : Far24 base T 101376)
     (hn : n < 8) (hj : j + 4 ≤ 44) (hr : s.gpr .r15 = off base D) (hD : LeafOk D)
     (h : LaneI (base := base) (T := T) xy B j D s n t) :
     WP isa (.seq HComb.point.inline (.block (storeL n))) t (LaneI (base := base) (T := T) xy B j D s (n + 1)) := by
@@ -272,7 +272,7 @@ theorem lane_step {xy : Nat → Nat → Fin p × Fin p} {B j D n : Nat} {s t : S
 
 theorem point_inl : HComb.point.inlineAll = HComb.point.inline := rfl
 
-theorem lanes_ok {xy : Nat → Nat → Fin p × Fin p} {B j D : Nat} {s : State} (hT : Far24 base T 202752)
+theorem lanes_ok {xy : Nat → Nat → Fin p × Fin p} {B j D : Nat} {s : State} (hT : Far24 base T 101376)
     (hj : j + 4 ≤ 44) (hr : s.gpr .r15 = off base D) (hD : LeafOk D) :
     ∀ n l, l + n ≤ 8 → ∀ {t : State}, LaneI (base := base) (T := T) xy B j D s l t →
       WP isa (VG.Impl.Fe48.X86_64.P521Comb8.lanes l n).inlineAll t (LaneI (base := base) (T := T) xy B j D s (l + n))
@@ -287,7 +287,7 @@ theorem lanes_ok {xy : Nat → Nat → Fin p × Fin p} {B j D : Nat} {s : State}
     rw [show l + (n + 2) = l + 1 + (n + 1) by omega]
     exact lanes_ok hT hj hr hD (n + 1) (l + 1) (by omega) ha
 
-theorem leaf_ok {xy : Nat → Nat → Fin p × Fin p} {B j D : Nat} {s : State} (hT : Far24 base T 202752)
+theorem leaf_ok {xy : Nat → Nat → Fin p × Fin p} {B j D : Nat} {s : State} (hT : Far24 base T 101376)
     (hc : CR base s) (hI : HEnt base T xy B s) (hS : Scr s base 24576) (hj : j + 4 ≤ 44)
     (hb : s.gpr .rbx = BitVec.ofNat 64 j) (hr : s.gpr .r15 = off base D) (hD : LeafOk D) :
     WP isa leafCode.inlineAll s (LaneI (base := base) (T := T) xy B j D s 8) := by
@@ -357,7 +357,7 @@ structure LoopI8 (xy : Nat → Nat → Fin p × Fin p) (B j D N : Nat) (s : Stat
   unch : Unch base (eW ++ [(D, 1408 * i)]) s.mem t.mem
   leaves : ∀ q < i, LeafAt8 xy B base t.mem (D + 1408 * q) (j + 4 * q)
 
-theorem leaves_ok {xy : Nat → Nat → Fin p × Fin p} {B j D N : Nat} {s : State} (hT : Far24 base T 202752)
+theorem leaves_ok {xy : Nat → Nat → Fin p × Fin p} {B j D N : Nat} {s : State} (hT : Far24 base T 101376)
     (hN : 0 < N) (hj : j + 4 * N ≤ 44) (hD : ∀ q < N, LeafOk (D + 1408 * q))
     (h0 : LoopI8 (base := base) (T := T) xy B j D N s 0 s) :
     WP isa leaves.inlineAll s (LoopI8 (base := base) (T := T) xy B j D N s N) := by

@@ -169,7 +169,7 @@ theorem cp_view {m mt : Mem} (hU : Unch base (eW ++ [(3328, 1408 * 2)] ++ (eW ++
     exact hx
 
 theorem front8_ok {xy : Nat → Nat → Fin p × Fin p} {s : State} (hs : Scr s base 8192) (hS : Scr s base 24576)
-    (hF : Far24 base T 202752) (hT : HTab base T xy s) {B : Nat} (hB : wordsVal s.mem base 2296 9 + c0 = B) :
+    (hF : Far24 base T 101376) (hT : HTab base T xy s) {B : Nat} (hB : wordsVal s.mem base 2296 9 + c0 = B) :
     WP isa (.seq (.block P521Comb8.init) (.seq leaves.inlineAll (.seq (.block P521Comb8.mid) leaves.inlineAll))) s
       fun d => CR base d ∧ HEnt base T xy B d ∧ Scr d base 24576 ∧ d.gpr .rbx = BitVec.ofNat 64 36 ∧
       (∀ q < 9, LeafAt8 xy B base d.mem (leafD q) (4 * q)) ∧

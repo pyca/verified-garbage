@@ -166,7 +166,7 @@ theorem implies :
     exact ⟨h0, h1, h2, h3, hs⟩
   sat := ⟨satState, sat_spec⟩
 
-/-! The contract with the signed comb's table at `VG_P521_HCOMB6` (`p521s`),
+/-! The contract with the signed comb's table at `VG_P521_HCOMB64` (`p521s`),
 which `vg_ec_p521_public_key` runs. -/
 
 def pkX86_64S : Contract X86_64.isa where
@@ -175,13 +175,13 @@ def pkX86_64S : Contract X86_64.isa where
     let d : Region := ⟨s.gpr .rsi, 66⟩
     let scratch : Region := ⟨s.gpr .rdx, 8192⟩
     let ret : Region := ⟨s.gpr .rsp, 8⟩
-    s.rd = [d, ⟨s.syms "VG_P521_HCOMB6", 202752⟩] ∧ s.wr = [out, scratch] ∧
+    s.rd = [d, ⟨s.syms "VG_P521_HCOMB64", 101376⟩] ∧ s.wr = [out, scratch] ∧
       out.Disjoint scratch ∧ out.Disjoint d ∧ d.Disjoint scratch ∧
       ret.Disjoint out ∧ ret.Disjoint scratch ∧
       (s.gpr .rdi).toNat + 133 ≤ 2 ^ 64 ∧ (s.gpr .rdx).toNat + 8192 ≤ 2 ^ 64 ∧ TblHeldS s [out, scratch, ret]
   post := pkX86_64.post
   pub s₁ s₂ := s₁.gpr .rsp = s₂.gpr .rsp ∧ s₁.gpr .rdi = s₂.gpr .rdi ∧ s₁.gpr .rsi = s₂.gpr .rsi ∧
-    s₁.gpr .rdx = s₂.gpr .rdx ∧ s₁.syms "VG_P521_HCOMB6" = s₂.syms "VG_P521_HCOMB6"
+    s₁.gpr .rdx = s₂.gpr .rdx ∧ s₁.syms "VG_P521_HCOMB64" = s₂.syms "VG_P521_HCOMB64"
 
 /-- A state satisfying the precondition. -/
 def satStateS : State where
@@ -193,13 +193,13 @@ def satStateS : State where
   sf := none
   of := none
   mem := satMemS
-  rd := [⟨0x2000, 66⟩, ⟨0x100000, 202752⟩]
+  rd := [⟨0x2000, 66⟩, ⟨0x100000, 101376⟩]
   wr := [⟨0x1000, 133⟩, ⟨0x8000, 8192⟩]
   syms _ := 0x100000
 
 /-- The shared contract's precondition, from its facts. -/
 theorem spec_preS {s : State}
-    (hrd : s.rd = [⟨s.gpr .rsi, 66⟩, ⟨s.syms "VG_P521_HCOMB6", 202752⟩])
+    (hrd : s.rd = [⟨s.gpr .rsi, 66⟩, ⟨s.syms "VG_P521_HCOMB64", 101376⟩])
     (hw : s.wr = [⟨s.gpr .rdi, 133⟩, ⟨s.gpr .rdx, 8192⟩])
     (h1 : Region.Disjoint ⟨s.gpr .rdi, 133⟩ ⟨s.gpr .rsi, 66⟩)
     (h2 : Region.Disjoint ⟨s.gpr .rdi, 133⟩ ⟨s.gpr .rdx, 8192⟩)
@@ -209,7 +209,7 @@ theorem spec_preS {s : State}
     (f0 : (s.gpr .rdi).toNat + 133 ≤ 2 ^ 64) (f1 : (s.gpr .rsi).toNat + 66 ≤ 2 ^ 64)
     (f2 : (s.gpr .rdx).toNat + 8192 ≤ 2 ^ 64)
     (ht : TblHeldS s [⟨s.gpr .rdi, 133⟩, ⟨s.gpr .rdx, 8192⟩, ⟨s.gpr .rsp, 8⟩])
-    (hal : (s.syms "VG_P521_HCOMB6").toNat % 64 = 0) :
+    (hal : (s.syms "VG_P521_HCOMB64").toNat % 64 = 0) :
     (Spec.EcKey.P521.inst.publicKeyContract (X86_64.abi.withConsts p521s.combConsts)).pre s := by
   sig_pre [Spec.EcKey.P521.inst, Spec.EcKey.Instance.publicKeyContract,
     Spec.EcKey.Instance.publicKeySig, Spec.P521.curve, Spec.EcKey.scratchWords, X86_64.abi,
@@ -221,7 +221,7 @@ theorem spec_preS {s : State}
 
 theorem sat_specS : (Spec.EcKey.P521.inst.publicKeyContract (X86_64.abi.withConsts p521s.combConsts)).pre
     satStateS := by
-  have held : ∀ i < p521sW.length, satStateS.mem.readW (satStateS.syms "VG_P521_HCOMB6" +
+  have held : ∀ i < p521sW.length, satStateS.mem.readW (satStateS.syms "VG_P521_HCOMB64" +
       BitVec.ofNat 64 (8 * i)) 64 = p521sW.getD i 0 := satMemS_held
   refine spec_preS rfl rfl (Region.disjoint_of_sep (by decide))
     (Region.disjoint_of_sep (by decide)) (Region.disjoint_of_sep (by decide))
@@ -375,10 +375,10 @@ theorem pk_x86 (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.PrimeOrd
       · exact hrs) (by decide)
 
 theorem pk_ct : ConstantTime isa pkX86_64S.pre pkX86_64S.pub publicKeyP521 := by
-  obtain ⟨_, hc⟩ : ∃ h, ((taintSym ["VG_P521_HCOMB6"]).check
+  obtain ⟨_, hc⟩ : ∃ h, ((taintSym ["VG_P521_HCOMB64"]).check
       (Taint.ofRegs [.rdi, .rsi, .rdx, .rsp]) publicKeyP521 h).isSome = true := by
     taint_decide_sum [Proof.P521.X86_64.combHLSum, Proof.P521.X86_64.invPSumS]
-  refine VG.Taint.constantTime (A := taintSym ["VG_P521_HCOMB6"]) (Taint.ofRegs [.rdi, .rsi, .rdx, .rsp]) ?_ hc
+  refine VG.Taint.constantTime (A := taintSym ["VG_P521_HCOMB64"]) (Taint.ofRegs [.rdi, .rsi, .rdx, .rsp]) ?_ hc
   exact fun _ _ _ _ ⟨h0, h1, h2, h3, hsy⟩ => ⟨Taint.agree_ofRegs fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl
@@ -389,7 +389,7 @@ theorem pk_ct : ConstantTime isa pkX86_64S.pre pkX86_64S.pub publicKeyP521 := by
 
 theorem sat_spec16S :
     (Spec.EcKey.P521.inst.publicKeyContract (X86_64.abi.withConsts p521s.combConsts) 16).pre satStateS := by
-  have held : ∀ i < p521sW.length, satStateS.mem.readW (satStateS.syms "VG_P521_HCOMB6" +
+  have held : ∀ i < p521sW.length, satStateS.mem.readW (satStateS.syms "VG_P521_HCOMB64" +
       BitVec.ofNat 64 (8 * i)) 64 = p521sW.getD i 0 := satMemS_held
   sig_pre [Spec.EcKey.P521.inst, Spec.EcKey.Instance.publicKeyContract,
     Spec.EcKey.Instance.publicKeySig, Spec.P521.curve, Spec.EcKey.scratchWords, X86_64.abi,
@@ -425,17 +425,20 @@ theorem pk_verified (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.Pri
     fun _ _ _ _ h => Sig.rsp_of_pub (pub_consts.mp h).1
 
 /-- What is proven with 8 KiB of working space holds with the contract's. -/
-theorem pk_widen {c : Prog isa}
-    (h : Verified X86_64.target c (Spec.EcKey.P521.inst.publicKeyContract (X86_64.abi.withConsts p521s.combConsts) 16)) :
-    Verified X86_64.target c (Spec.EcKey.P521.inst.publicKeyContract (X86_64.abi.withConsts p521s.combConsts) 16
+theorem pk_widen {st : Nat} {c : Prog isa}
+    (h : Verified X86_64.target c (Spec.EcKey.P521.inst.publicKeyContract (X86_64.abi.withConsts p521s.combConsts) st))
+    (hsat : ∃ s, (Spec.EcKey.P521.inst.publicKeyContract (X86_64.abi.withConsts p521s.combConsts) st
+      Spec.EcKey.P521.wideScratchWords).pre s := by
+        exact VG.X86_64.sat_constsOf [] (by decide) (by decide) (by decide +kernel) (by decide +kernel)
+          (VG.X86_64.tablesOk_one p521sW_length (by decide)) (by first | trivial | (rw [Curry.apply_const]; trivial))) :
+    Verified X86_64.target c (Spec.EcKey.P521.inst.publicKeyContract (X86_64.abi.withConsts p521s.combConsts) st
       Spec.EcKey.P521.wideScratchWords) :=
   have hN := Proof.Ecdh.X86_64.narrows.withConsts p521s.combConsts
   Verified.widen h (fun s => Proof.Ecdh.narrowWr Spec.EcKey.scratchWords s.wr)
     (fun _ hs => (Proof.EcKey.pre_narrow hN (by decide) hs).2)
     (fun _ hs => (Proof.EcKey.pre_narrow hN (by decide) hs).1)
     (fun _ _ _ h => Proof.EcKey.post_narrow hN h) (fun _ _ _ _ h => Proof.EcKey.pub_narrow hN h)
-    (by exact VG.X86_64.sat_constsOf [] (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-          (VG.X86_64.tablesOk_one p521sW_length (by decide)) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+    hsat
 
 theorem publicKey_codeSp : publicKeyP521S.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
   Code.spSafe_of_bits rfl (Code.allInstrs_of_inlineOkNB pkS_checks)

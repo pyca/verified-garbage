@@ -196,7 +196,7 @@ def MidW (w : Nat × Nat) : Prop :=
 
 instance (w : Nat × Nat) : Decidable (MidW w) := by unfold MidW; infer_instance
 
-theorem MI.mv {xy : Nat → Nat → Fin p × Fin p} {B : Nat} {d t u : State} (hF : Far24 base T 202752)
+theorem MI.mv {xy : Nat → Nat → Fin p × Fin p} {B : Nat} {d t u : State} (hF : Far24 base T 101376)
     (h : MI (base := base) (T := T) xy B d t) {L : List Reg} (k : KeepRegs L t u) (hL : ∀ r ∈ L, r ∈ Lm)
     (hsy : u.syms = t.syms) {W : List (Nat × Nat)} (hU : Unch base W t.mem u.mem) (hW : ∀ w ∈ W, MidW w) :
     MI (base := base) (T := T) xy B d u := by
@@ -229,7 +229,7 @@ theorem segM {xy : Nat → Nat → Fin p × Fin p} {B : Nat} {l : List P521C6.St
     (hz : (Halves.wideC zName (half l)).isSome = true) {K K' : List EntS} {S S' : List (List Tm)}
     (hrun : ∀ h < 2, ∀ {t : State}, TI (Eh xy B h) t K S t →
       WP isa (P521Half.steps P521Half.CS P521Half.mulKLit l).inlineAll t (TI (Eh xy B h) t K' S'))
-    {d a : State} (hF : Far24 base T 202752) (hM : MI (base := base) (T := T) xy B d a) (hA : At W8 base a)
+    {d a : State} (hF : Far24 base T 101376) (hM : MI (base := base) (T := T) xy B d a) (hA : At W8 base a)
     (hK : ∀ h < 2, HoldsW UW 0 11 (hview base W8 h a) K fun i => evF (Eh xy B h) (S.getD i [])) :
     WP isa (halfZ l).inlineAll a fun b => MI (base := base) (T := T) xy B d b ∧
       (∀ h < 2, HoldsW UW 0 11 (hview base W8 h b) K' fun i => evF (Eh xy B h) (S'.getD i [])) ∧
@@ -252,7 +252,7 @@ theorem lateBlk_ok (s : State) (v : Nat) (i2 : (BitVec.ofNat 32 (2 * v)).signExt
   xrun [i1, i2]
 
 /-- A late leaf, at `2 v`, then the masks and pointers reset. -/
-theorem lateM {xy : Nat → Nat → Fin p × Fin p} {B : Nat} {d b : State} (hF : Far24 base T 202752)
+theorem lateM {xy : Nat → Nat → Fin p × Fin p} {B : Nat} {d b : State} (hF : Far24 base T 101376)
     (hM : MI (base := base) (T := T) xy B d b) {v j : Nat} (hj : j + 4 ≤ 44) (hb : b.gpr .rbx = BitVec.ofNat 64 j)
     (hv : 8768 ≤ 2 * v ∧ 2 * v + 1408 ≤ 24576)
     (i2 : (BitVec.ofNat 32 (2 * v)).signExtend 64 = BitVec.ofNat 64 (2 * v)) :
@@ -304,7 +304,7 @@ theorem leafD_v (q : Nat) (hq : q < 9) : leafD q = 2 * (leafD q / 2) ∧ leafD q
 open VG.Proof.Fe48.X86_64.P521Half (hO hO_ok hK0 hS0 hE2 hT2 hK3 hS3 hE4 hT4 hK5 hS5 hK12 hS12 run0 run1 run2) in
 open VG.Impl.Fe48.X86_64.P521Comb8 (halfZ late reset) in
 /-- The halves' code, with leaves 9 and 10 between its parts. -/
-theorem mid8_ok {xy : Nat → Nat → Fin p × Fin p} {B : Nat} {d : State} (hF : Far24 base T 202752)
+theorem mid8_ok {xy : Nat → Nat → Fin p × Fin p} {B : Nat} {d : State} (hF : Far24 base T 101376)
     (hc : CR base d) (he : HEnt base T xy B d) (hS : Scr d base 24576) (hb : d.gpr .rbx = BitVec.ofNat 64 36)
     (hL : ∀ q < 9, LeafAt8 xy B base d.mem (leafD q) (4 * q))
     (hcw : ∀ h < 2, ∀ j < 44, word (hmem base W8 h d.mem) base (P521Half.CS + 8 * j) = BitVec.ofNat 64 (cwN >>> (64 * j)))

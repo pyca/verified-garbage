@@ -191,7 +191,7 @@ theorem tailBack_ok {M : Impl.Mont.Mod} (h : VG.Proof.Fe48.X86_64.P521.MP M)
         (.seq (.block (P521Tree.setR10 KC)) (VG.Impl.Fe48.X86_64.P521.toW M).inlineAll)) i
       fun t => KeepRegs (powClob 9) i t ∧ Unch base (zTr ++ VG.Proof.Fe48.X86_64.P521.wW) i.mem t.mem ∧
         ModOkW M 8192 p t.mem base ∧ (∀ a ∈ [1072, 1144, 1216], wordsVal t.mem base a 9 < p) ∧
-        (∀ k < 3, tm base t.mem (1072 + 72 * k) = 2 * evF E (P521Tail.hS8.getD k [])) := by
+        (∀ k < 3, tm base t.mem (1072 + 72 * k) = 2 * evF E (P521Tail.hS10.getD k [])) := by
   have nw := s8.nowrap
   refine WP.seq (WP.mono_syms (P521Tail.runT E hok hT) fun j ⟨Vj, _, _, Hj⟩ yj => ?_)
   have dj : j.gpr .rdi = base := Vj.rdi.trans s8.rdi
@@ -201,11 +201,11 @@ theorem tailBack_ok {M : Impl.Mont.Mod} (h : VG.Proof.Fe48.X86_64.P521.MP M)
   have Uu : Unch base zTr i.mem u.mem := by rw [um]; exact Uj
   have su : Scr u base 8192 := ⟨du, by rw [ku.wr, Vj.wr]; exact s8.wr, nw⟩
   have cu : CR base u := ⟨su, ka.unch Uu (by decide), by rw [u10, dj]; rfl⟩
-  have Hu : HoldsW UW 0 11 u P521Tail.hK8 fun idx => evF E (P521Tail.hS8.getD idx []) :=
+  have Hu : HoldsW UW 0 11 u P521Tail.hK10 fun idx => evF E (P521Tail.hS10.getD idx []) :=
     holdsW_vk vu um ((ku.gpr .rdi (by decide))) Hj
-  have H4 : ∀ l < 4, HdW UW 0 11 u ⟨0, l, 16777217, 0⟩ (evF E (P521Tail.hS8.getD l [])) :=
+  have H4 : ∀ l < 4, HdW UW 0 11 u ⟨0, l, 16777217, 0⟩ (evF E (P521Tail.hS10.getD l [])) :=
     fun l hl => by
-      have := Hu l (by simp only [P521Tail.hK8, List.length_cons, List.length_nil]; omega)
+      have := Hu l (by simp only [P521Tail.hK10, List.length_cons, List.length_nil]; omega)
       rcases (by omega : l = 0 ∨ l = 1 ∨ l = 2 ∨ l = 3) with rfl | rfl | rfl | rfl <;> exact this
   have hMu : ModOkW M 8192 p u.mem base := hM.unch Uu (by rw [h.n, h.mo]; decide) nw
   rw [htI]
