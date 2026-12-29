@@ -550,3 +550,7 @@ pub(crate) mod vg_slhdsa_xmss_128f_s128;
 #[rustfmt::skip]
 #[path = "internal/vg_slhdsa_xmsspk_128f_s104.rs"]
 pub(crate) mod vg_slhdsa_xmsspk_128f_s104;
+
+#[rustfmt::skip]
+#[path = "internal/vg_slhdsa_zero_sponge.rs"]
+pub(crate) mod vg_slhdsa_zero_sponge;

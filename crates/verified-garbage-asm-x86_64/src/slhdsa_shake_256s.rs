@@ -516,6 +516,10 @@ pub(crate) mod vg_slhdsa_forspk_256s_s104;
 pub(crate) mod vg_slhdsa_levels_n32_s136;
 
 #[rustfmt::skip]
+#[path = "internal/vg_slhdsa_seed_lanes_n32.rs"]
+pub(crate) mod vg_slhdsa_seed_lanes_n32;
+
+#[rustfmt::skip]
 #[path = "internal/vg_slhdsa_shake_256s_keygen_shared.rs"]
 pub(crate) mod vg_slhdsa_shake_256s_keygen_shared;
 
@@ -550,6 +554,10 @@ pub(crate) mod vg_slhdsa_shake_thash4_n32_avx512vl;
 #[rustfmt::skip]
 #[path = "internal/vg_slhdsa_shake_wots8_n32_s136.rs"]
 pub(crate) mod vg_slhdsa_shake_wots8_n32_s136;
+
+#[rustfmt::skip]
+#[path = "internal/vg_slhdsa_tree_lanes_n32.rs"]
+pub(crate) mod vg_slhdsa_tree_lanes_n32;
 
 #[rustfmt::skip]
 #[path = "internal/vg_slhdsa_wots4_n32_s136.rs"]
