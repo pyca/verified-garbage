@@ -1417,33 +1417,10 @@ vg_ecdsa_secp256k1_verify:
 	mov QWORD PTR [rdi+1352], r9
 	mov QWORD PTR [rdi+1360], r10
 	mov QWORD PTR [rdi+1368], r11
-	mov r8, QWORD PTR [rdi+1152]
-	mov r9, QWORD PTR [rdi+1160]
-	mov r10, QWORD PTR [rdi+1168]
-	mov r11, QWORD PTR [rdi+1176]
-	xor r12d, r12d
-	add r8, QWORD PTR [rdi+992]
-	adc r9, QWORD PTR [rdi+1000]
-	adc r10, QWORD PTR [rdi+1008]
-	adc r11, QWORD PTR [rdi+1016]
-	adc r12, 0
-	mov rax, r8
-	sub rax, QWORD PTR [rdi+64]
-	mov rcx, r9
-	sbb rcx, QWORD PTR [rdi+72]
-	mov rdx, r10
-	sbb rdx, QWORD PTR [rdi+80]
-	mov rsi, r11
-	sbb rsi, QWORD PTR [rdi+88]
-	sbb r12, 0
-	cmovae r8, rax
-	cmovae r9, rcx
-	cmovae r10, rdx
-	cmovae r11, rsi
-	mov QWORD PTR [rdi+1152], r8
-	mov QWORD PTR [rdi+1160], r9
-	mov QWORD PTR [rdi+1168], r10
-	mov QWORD PTR [rdi+1176], r11
+	mov r14d, 1152
+	mov r15d, 992
+	mov r13d, 1152
+	call {vg_secp256k1_add_at}
 	mov r14, 1152
 	mov r15, 576
 	call {vg_secp256k1_mul_p}

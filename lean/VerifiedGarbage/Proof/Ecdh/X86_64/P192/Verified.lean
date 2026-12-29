@@ -52,6 +52,8 @@ meta import VerifiedGarbage.Proof.Framework.Contract
 meta import VerifiedGarbage.Spec.EcKey.P192
 meta import VerifiedGarbage.Spec.Ecdh.Generic
 meta import VerifiedGarbage.Proof.Framework.GetElem
+import VerifiedGarbage.Proof.P192.X86_64.Shared
+import VerifiedGarbage.Proof.Framework.X86_64.OutlineVerified
 
 /-! ### `Ecdh.X86_64.P192.Contract`, which only this module used -/
 
@@ -247,14 +249,18 @@ theorem ecdh_patch (s b : State) (hv : Mem) (u : Nat → BitVec 64)
     (by rw [hwr]; simp) (by decide)
   simpa only [ecdhX86_64, State.patch_gpr, EcKey.bytesAt_patch hb] using hp
 
+theorem ecdhS_inlineOk : exchangeP192S.InlineOkN 3 = true := by lit_decide
+
 theorem ecdh_verified (hL : Weierstrass.Law Spec.P192.curve) (hI : Weierstrass.X86_64.InvSounds) :
-    Verified X86_64.target exchangeP192 (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P192.inst X86_64.abi 24) :=
-  Verified.of_inlineAll_ct ecdh_inlineOk (by decide) (ecdh_x86 hL hI) ecdh_ct implies24
+    Verified X86_64.target exchangeP192S (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P192.inst X86_64.abi 24) :=
+  Verified.outlined ecdh_inlineOk ecdhS_inlineOk (Proof.P192.X86_64.Shared.same exchangeP192 (fun _ h => absurd h List.not_mem_nil)) (by decide)
+    (ecdh_x86 hL hI) ecdh_ct implies24
     (fun _ h => Sig.clearN_of_pre (d := 2) h) ecdh_patch
+    fun _ _ _ _ h => Sig.rsp_of_pub h
 
 /-! ## Without secret residue -/
 
-theorem exchange_codeSp : exchangeP192.all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+theorem exchange_codeSp : exchangeP192S.all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
 
 /-- `vg_ecdh_p192` as emitted (`Impl.Ecdh.X86_64.Fn.exchangeP192`), its cleanup included,
@@ -262,7 +268,7 @@ meets its contract in constant time and returns without secret residue. -/
 theorem exchange_scrubbed.body (hL : Weierstrass.Law Spec.P192.curve) (hI : Weierstrass.X86_64.InvSounds) :
     VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeP192.body (Spec.Ecdh.P192.exchangeApi.contract X86_64.abi 24) 32 :=
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ecdh.P192.exchangeApi)
-    { code := exchangeP192
+    { code := exchangeP192S
       stack := 24
       verified := ecdh_verified hL hI
       spSafe := exchange_codeSp } .sse (VG.Proof.EcKey.X86_64.Scrub.exchangeOut _ _)
@@ -270,7 +276,7 @@ theorem exchange_scrubbed.body (hL : Weierstrass.Law Spec.P192.curve) (hI : Weie
 /-- `exchange_scrubbed.body` in a frame with a record. -/
 theorem exchange_scrubbed (hL : Weierstrass.Law Spec.P192.curve) (hI : Weierstrass.X86_64.InvSounds) :
     VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeP192 (Spec.Ecdh.P192.exchangeApi.contract X86_64.abi (24 + 16)) 32 :=
-  X86_64.Scrub.framed_scrubKs (c := exchangeP192) (n := 24) (exchange_scrubbed.body hL hI)
+  X86_64.Scrub.framed_scrubKs (c := exchangeP192S) (n := 24) (exchange_scrubbed.body hL hI)
     ((VG.Proof.EcKey.X86_64.Scrub.exchangeOut _ _)) (exchange_codeSp) (by lit_decide) (Nat.le_refl _) (by lit_decide)
     (hsat := by exact VG.X86_64.sat_regsOf [] (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
 
