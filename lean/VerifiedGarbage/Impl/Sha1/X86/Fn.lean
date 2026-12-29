@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.X86
 public import VerifiedGarbage.Impl.Sha1.X86.Stream
 public import VerifiedGarbage.Impl.MdStream.X86.Digest
 public import VerifiedGarbage.Impl.Scrub.X86
@@ -32,17 +33,26 @@ open VG.X86
 /-- `vg_sha1_init`, as emitted. -/
 def init : Prog isa := Impl.Scrub.X86.scrub 0 Stream.init
 
-/-- `vg_sha1_digest` over the streaming functions `H`, as emitted. -/
-def digest (H : Impl.Pbkdf2.Stream.X86.Hash) : Prog isa :=
+/-- `digest` without its frame record. -/
+def digestBody (H : Impl.Pbkdf2.Stream.X86.Hash) : Prog isa :=
   Impl.Scrub.X86.scrubSel 0 (48 + Impl.MdStream.X86.Digest.dframe H) Impl.MdStream.X86.Digest.selWords
     (Impl.MdStream.X86.Digest.digest H)
 
-/-- `vg_sha1_update` over a backend's streaming `update` `c`, as emitted. -/
-def update (c : Prog isa) : Prog isa :=
+/-- `vg_sha1_digest` over the streaming functions `H`, as emitted. -/
+def digest (H : Impl.Pbkdf2.Stream.X86.Hash) : Prog isa := Impl.Frame.X86.framed 3 (digestBody H)
+
+/-- `update` without its frame record. -/
+def updateBody (c : Prog isa) : Prog isa :=
   Impl.Scrub.X86.scrubAll 0 (20 + 188) (Impl.StackScratch.X86.withStackScratch 188 5 c)
 
-/-- `vg_sha1_finalize` over a backend's streaming `finalize` `c`, as emitted. -/
-def finalize (c : Prog isa) : Prog isa :=
+/-- `vg_sha1_update` over a backend's streaming `update` `c`, as emitted. -/
+def update (c : Prog isa) : Prog isa := Impl.Frame.X86.framedWiped 5 (updateBody c)
+
+/-- `finalize` without its frame record. -/
+def finalizeBody (c : Prog isa) : Prog isa :=
   Impl.Scrub.X86.scrubAll 0 (20 + 184) (Impl.StackScratch.X86.withStackScratch 184 4 c)
+
+/-- `vg_sha1_finalize` over a backend's streaming `finalize` `c`, as emitted. -/
+def finalize (c : Prog isa) : Prog isa := Impl.Frame.X86.framedWiped 4 (finalizeBody c)
 
 end VG.Impl.Sha1.X86.Fn

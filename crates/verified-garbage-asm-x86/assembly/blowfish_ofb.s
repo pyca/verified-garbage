@@ -5,6 +5,18 @@
 // gives.
 
 vg_blowfish_ofb_ssse3:
+	push ebp
+	mov ebp, esp
+	lea esp, [esp-28]
+	test byte ptr [esp], 0
+	mov eax, DWORD PTR [esp+36]
+	mov DWORD PTR [esp+4], eax
+	mov eax, DWORD PTR [esp+40]
+	mov DWORD PTR [esp+8], eax
+	mov eax, DWORD PTR [esp+44]
+	mov DWORD PTR [esp+12], eax
+	mov eax, DWORD PTR [esp+48]
+	mov DWORD PTR [esp+16], eax
 	lea esp, [esp-452]
 	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+456]
@@ -131,10 +143,28 @@ vg_blowfish_ofb_ssse3:
 	pxor xmm5, xmm5
 	pxor xmm6, xmm6
 	pxor xmm7, xmm7
+	mov DWORD PTR [esp+4], ecx
+	mov DWORD PTR [esp+8], ecx
+	mov DWORD PTR [esp+12], ecx
+	mov DWORD PTR [esp+16], ecx
+	lea esp, [esp+28]
+	pop ebp
 	ret
 	.p2align 6
 
 vg_blowfish_ofb:
+	push ebp
+	mov ebp, esp
+	lea esp, [esp-28]
+	test byte ptr [esp], 0
+	mov eax, DWORD PTR [esp+36]
+	mov DWORD PTR [esp+4], eax
+	mov eax, DWORD PTR [esp+40]
+	mov DWORD PTR [esp+8], eax
+	mov eax, DWORD PTR [esp+44]
+	mov DWORD PTR [esp+12], eax
+	mov eax, DWORD PTR [esp+48]
+	mov DWORD PTR [esp+16], eax
 	lea esp, [esp-112]
 	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+116]
@@ -248,10 +278,28 @@ vg_blowfish_ofb:
 	pxor xmm5, xmm5
 	pxor xmm6, xmm6
 	pxor xmm7, xmm7
+	mov DWORD PTR [esp+4], ecx
+	mov DWORD PTR [esp+8], ecx
+	mov DWORD PTR [esp+12], ecx
+	mov DWORD PTR [esp+16], ecx
+	lea esp, [esp+28]
+	pop ebp
 	ret
 	.p2align 6
 
 vg_blowfish_ofb_final_ssse3:
+	push ebp
+	mov ebp, esp
+	lea esp, [esp-28]
+	test byte ptr [esp], 0
+	mov eax, DWORD PTR [esp+36]
+	mov DWORD PTR [esp+4], eax
+	mov eax, DWORD PTR [esp+40]
+	mov DWORD PTR [esp+8], eax
+	mov eax, DWORD PTR [esp+44]
+	mov DWORD PTR [esp+12], eax
+	mov eax, DWORD PTR [esp+48]
+	mov DWORD PTR [esp+16], eax
 	lea esp, [esp-452]
 	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+456]
@@ -400,10 +448,28 @@ vg_blowfish_ofb_final_ssse3:
 	pxor xmm5, xmm5
 	pxor xmm6, xmm6
 	pxor xmm7, xmm7
+	mov DWORD PTR [esp+4], ecx
+	mov DWORD PTR [esp+8], ecx
+	mov DWORD PTR [esp+12], ecx
+	mov DWORD PTR [esp+16], ecx
+	lea esp, [esp+28]
+	pop ebp
 	ret
 	.p2align 6
 
 vg_blowfish_ofb_final:
+	push ebp
+	mov ebp, esp
+	lea esp, [esp-28]
+	test byte ptr [esp], 0
+	mov eax, DWORD PTR [esp+36]
+	mov DWORD PTR [esp+4], eax
+	mov eax, DWORD PTR [esp+40]
+	mov DWORD PTR [esp+8], eax
+	mov eax, DWORD PTR [esp+44]
+	mov DWORD PTR [esp+12], eax
+	mov eax, DWORD PTR [esp+48]
+	mov DWORD PTR [esp+16], eax
 	lea esp, [esp-112]
 	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+116]
@@ -539,5 +605,11 @@ vg_blowfish_ofb_final:
 	pxor xmm5, xmm5
 	pxor xmm6, xmm6
 	pxor xmm7, xmm7
+	mov DWORD PTR [esp+4], ecx
+	mov DWORD PTR [esp+8], ecx
+	mov DWORD PTR [esp+12], ecx
+	mov DWORD PTR [esp+16], ecx
+	lea esp, [esp+28]
+	pop ebp
 	ret
 	.p2align 6

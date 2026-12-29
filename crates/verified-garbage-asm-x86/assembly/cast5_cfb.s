@@ -5,6 +5,20 @@
 // gives.
 
 vg_cast5_cfb64_encrypt_ssse3:
+	push ebp
+	mov ebp, esp
+	lea esp, [esp-28]
+	test byte ptr [esp], 0
+	mov eax, DWORD PTR [esp+36]
+	mov DWORD PTR [esp+4], eax
+	mov eax, DWORD PTR [esp+40]
+	mov DWORD PTR [esp+8], eax
+	mov eax, DWORD PTR [esp+44]
+	mov DWORD PTR [esp+12], eax
+	mov eax, DWORD PTR [esp+48]
+	mov DWORD PTR [esp+16], eax
+	mov eax, DWORD PTR [esp+52]
+	mov DWORD PTR [esp+20], eax
 	lea esp, [esp-664]
 	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+668]
@@ -485,10 +499,31 @@ vg_cast5_cfb64_encrypt_ssse3:
 	pxor xmm5, xmm5
 	pxor xmm6, xmm6
 	pxor xmm7, xmm7
+	mov DWORD PTR [esp+4], ecx
+	mov DWORD PTR [esp+8], ecx
+	mov DWORD PTR [esp+12], ecx
+	mov DWORD PTR [esp+16], ecx
+	mov DWORD PTR [esp+20], ecx
+	lea esp, [esp+28]
+	pop ebp
 	ret
 	.p2align 6
 
 vg_cast5_cfb64_encrypt:
+	push ebp
+	mov ebp, esp
+	lea esp, [esp-28]
+	test byte ptr [esp], 0
+	mov eax, DWORD PTR [esp+36]
+	mov DWORD PTR [esp+4], eax
+	mov eax, DWORD PTR [esp+40]
+	mov DWORD PTR [esp+8], eax
+	mov eax, DWORD PTR [esp+44]
+	mov DWORD PTR [esp+12], eax
+	mov eax, DWORD PTR [esp+48]
+	mov DWORD PTR [esp+16], eax
+	mov eax, DWORD PTR [esp+52]
+	mov DWORD PTR [esp+20], eax
 	lea esp, [esp-332]
 	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+336]
@@ -607,10 +642,31 @@ vg_cast5_cfb64_encrypt:
 	pxor xmm5, xmm5
 	pxor xmm6, xmm6
 	pxor xmm7, xmm7
+	mov DWORD PTR [esp+4], ecx
+	mov DWORD PTR [esp+8], ecx
+	mov DWORD PTR [esp+12], ecx
+	mov DWORD PTR [esp+16], ecx
+	mov DWORD PTR [esp+20], ecx
+	lea esp, [esp+28]
+	pop ebp
 	ret
 	.p2align 6
 
 vg_cast5_cfb64_decrypt_ssse3:
+	push ebp
+	mov ebp, esp
+	lea esp, [esp-28]
+	test byte ptr [esp], 0
+	mov eax, DWORD PTR [esp+36]
+	mov DWORD PTR [esp+4], eax
+	mov eax, DWORD PTR [esp+40]
+	mov DWORD PTR [esp+8], eax
+	mov eax, DWORD PTR [esp+44]
+	mov DWORD PTR [esp+12], eax
+	mov eax, DWORD PTR [esp+48]
+	mov DWORD PTR [esp+16], eax
+	mov eax, DWORD PTR [esp+52]
+	mov DWORD PTR [esp+20], eax
 	lea esp, [esp-920]
 	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+924]
@@ -1291,10 +1347,31 @@ vg_cast5_cfb64_decrypt_ssse3:
 	pxor xmm5, xmm5
 	pxor xmm6, xmm6
 	pxor xmm7, xmm7
+	mov DWORD PTR [esp+4], ecx
+	mov DWORD PTR [esp+8], ecx
+	mov DWORD PTR [esp+12], ecx
+	mov DWORD PTR [esp+16], ecx
+	mov DWORD PTR [esp+20], ecx
+	lea esp, [esp+28]
+	pop ebp
 	ret
 	.p2align 6
 
 vg_cast5_cfb64_decrypt:
+	push ebp
+	mov ebp, esp
+	lea esp, [esp-28]
+	test byte ptr [esp], 0
+	mov eax, DWORD PTR [esp+36]
+	mov DWORD PTR [esp+4], eax
+	mov eax, DWORD PTR [esp+40]
+	mov DWORD PTR [esp+8], eax
+	mov eax, DWORD PTR [esp+44]
+	mov DWORD PTR [esp+12], eax
+	mov eax, DWORD PTR [esp+48]
+	mov DWORD PTR [esp+16], eax
+	mov eax, DWORD PTR [esp+52]
+	mov DWORD PTR [esp+20], eax
 	lea esp, [esp-332]
 	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+336]
@@ -1413,10 +1490,31 @@ vg_cast5_cfb64_decrypt:
 	pxor xmm5, xmm5
 	pxor xmm6, xmm6
 	pxor xmm7, xmm7
+	mov DWORD PTR [esp+4], ecx
+	mov DWORD PTR [esp+8], ecx
+	mov DWORD PTR [esp+12], ecx
+	mov DWORD PTR [esp+16], ecx
+	mov DWORD PTR [esp+20], ecx
+	lea esp, [esp+28]
+	pop ebp
 	ret
 	.p2align 6
 
 vg_cast5_cfb64_encrypt_final_ssse3:
+	push ebp
+	mov ebp, esp
+	lea esp, [esp-28]
+	test byte ptr [esp], 0
+	mov eax, DWORD PTR [esp+36]
+	mov DWORD PTR [esp+4], eax
+	mov eax, DWORD PTR [esp+40]
+	mov DWORD PTR [esp+8], eax
+	mov eax, DWORD PTR [esp+44]
+	mov DWORD PTR [esp+12], eax
+	mov eax, DWORD PTR [esp+48]
+	mov DWORD PTR [esp+16], eax
+	mov eax, DWORD PTR [esp+52]
+	mov DWORD PTR [esp+20], eax
 	lea esp, [esp-664]
 	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+668]
@@ -1919,10 +2017,31 @@ vg_cast5_cfb64_encrypt_final_ssse3:
 	pxor xmm5, xmm5
 	pxor xmm6, xmm6
 	pxor xmm7, xmm7
+	mov DWORD PTR [esp+4], ecx
+	mov DWORD PTR [esp+8], ecx
+	mov DWORD PTR [esp+12], ecx
+	mov DWORD PTR [esp+16], ecx
+	mov DWORD PTR [esp+20], ecx
+	lea esp, [esp+28]
+	pop ebp
 	ret
 	.p2align 6
 
 vg_cast5_cfb64_encrypt_final:
+	push ebp
+	mov ebp, esp
+	lea esp, [esp-28]
+	test byte ptr [esp], 0
+	mov eax, DWORD PTR [esp+36]
+	mov DWORD PTR [esp+4], eax
+	mov eax, DWORD PTR [esp+40]
+	mov DWORD PTR [esp+8], eax
+	mov eax, DWORD PTR [esp+44]
+	mov DWORD PTR [esp+12], eax
+	mov eax, DWORD PTR [esp+48]
+	mov DWORD PTR [esp+16], eax
+	mov eax, DWORD PTR [esp+52]
+	mov DWORD PTR [esp+20], eax
 	lea esp, [esp-332]
 	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+336]
@@ -2063,10 +2182,31 @@ vg_cast5_cfb64_encrypt_final:
 	pxor xmm5, xmm5
 	pxor xmm6, xmm6
 	pxor xmm7, xmm7
+	mov DWORD PTR [esp+4], ecx
+	mov DWORD PTR [esp+8], ecx
+	mov DWORD PTR [esp+12], ecx
+	mov DWORD PTR [esp+16], ecx
+	mov DWORD PTR [esp+20], ecx
+	lea esp, [esp+28]
+	pop ebp
 	ret
 	.p2align 6
 
 vg_cast5_cfb64_decrypt_final_ssse3:
+	push ebp
+	mov ebp, esp
+	lea esp, [esp-28]
+	test byte ptr [esp], 0
+	mov eax, DWORD PTR [esp+36]
+	mov DWORD PTR [esp+4], eax
+	mov eax, DWORD PTR [esp+40]
+	mov DWORD PTR [esp+8], eax
+	mov eax, DWORD PTR [esp+44]
+	mov DWORD PTR [esp+12], eax
+	mov eax, DWORD PTR [esp+48]
+	mov DWORD PTR [esp+16], eax
+	mov eax, DWORD PTR [esp+52]
+	mov DWORD PTR [esp+20], eax
 	lea esp, [esp-664]
 	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+668]
@@ -2569,10 +2709,31 @@ vg_cast5_cfb64_decrypt_final_ssse3:
 	pxor xmm5, xmm5
 	pxor xmm6, xmm6
 	pxor xmm7, xmm7
+	mov DWORD PTR [esp+4], ecx
+	mov DWORD PTR [esp+8], ecx
+	mov DWORD PTR [esp+12], ecx
+	mov DWORD PTR [esp+16], ecx
+	mov DWORD PTR [esp+20], ecx
+	lea esp, [esp+28]
+	pop ebp
 	ret
 	.p2align 6
 
 vg_cast5_cfb64_decrypt_final:
+	push ebp
+	mov ebp, esp
+	lea esp, [esp-28]
+	test byte ptr [esp], 0
+	mov eax, DWORD PTR [esp+36]
+	mov DWORD PTR [esp+4], eax
+	mov eax, DWORD PTR [esp+40]
+	mov DWORD PTR [esp+8], eax
+	mov eax, DWORD PTR [esp+44]
+	mov DWORD PTR [esp+12], eax
+	mov eax, DWORD PTR [esp+48]
+	mov DWORD PTR [esp+16], eax
+	mov eax, DWORD PTR [esp+52]
+	mov DWORD PTR [esp+20], eax
 	lea esp, [esp-332]
 	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+336]
@@ -2713,5 +2874,12 @@ vg_cast5_cfb64_decrypt_final:
 	pxor xmm5, xmm5
 	pxor xmm6, xmm6
 	pxor xmm7, xmm7
+	mov DWORD PTR [esp+4], ecx
+	mov DWORD PTR [esp+8], ecx
+	mov DWORD PTR [esp+12], ecx
+	mov DWORD PTR [esp+16], ecx
+	mov DWORD PTR [esp+20], ecx
+	lea esp, [esp+28]
+	pop ebp
 	ret
 	.p2align 6

@@ -1,5 +1,8 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
+public import VerifiedGarbage.Proof.Seed.X86.Local
+meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 public import VerifiedGarbage.Impl.Seed.X86.AesNiWide
 public import VerifiedGarbage.Impl.Seed.X86.AesNiWideFn
 public import VerifiedGarbage.Impl.StackScratch.X86
@@ -488,19 +491,21 @@ theorem cfbDecryptOut (stack : Nat) : PostOut (Spec.Seed.cfbDecryptContract X86.
 contract in constant time and returns without secret residue. -/
 theorem cbcDecryptChained_scrubbed :
     VerifiedScrubbed X86.target Impl.Seed.X86.AesNiWide.Fn.cbcDecryptChained
-      (Spec.Seed.cbcDecryptChainedContract X86.abi 744) 0 :=
-  verifiedScrubbedSel (api := Spec.Seed.cbcDecryptChainedApi) (W := 744)
-    { code := Impl.StackScratch.X86.withStackScratchWiped 740 4 178 Impl.Seed.X86.AesNiWide.cbcDecryptChained
-      verified := Proof.Seed.X86.AesNiWide.Modes.cbcDecryptChained_framed }
-    Impl.Seed.X86.AesNiWide.Fn.modeWords (cbcDecryptOut _) (by decide) ⟨_, by taint_decide_ct⟩
+      (Spec.Seed.cbcDecryptChainedContract X86.abi (744 + 32)) 0 :=
+  framedWipedOf cbcDecryptChained_local (by x86_frame_sat) <|
+    verifiedScrubbedSel (api := Spec.Seed.cbcDecryptChainedApi) (W := 744)
+      { code := Impl.StackScratch.X86.withStackScratchWiped 740 4 178 Impl.Seed.X86.AesNiWide.cbcDecryptChained
+        verified := Proof.Seed.X86.AesNiWide.Modes.cbcDecryptChained_framed }
+      Impl.Seed.X86.AesNiWide.Fn.modeWords (cbcDecryptOut _) (by decide) ⟨_, by taint_decide_ct⟩
 
 /-- `Spec.Seed.cfbDecryptApi` as emitted (`Impl.Seed.X86.AesNiWide.Fn.cfbDecrypt`) meets its contract in
 constant time and returns without secret residue. -/
 theorem cfbDecrypt_scrubbed :
-    VerifiedScrubbed X86.target Impl.Seed.X86.AesNiWide.Fn.cfbDecrypt (Spec.Seed.cfbDecryptContract X86.abi 744) 0 :=
-  verifiedScrubbedSel (api := Spec.Seed.cfbDecryptApi) (W := 744)
-    { code := Impl.StackScratch.X86.withStackScratchWiped 740 4 178 Impl.Seed.X86.AesNiWide.cfbDecrypt
-      verified := Proof.Seed.X86.AesNiWide.Modes.cfbDecrypt_framed }
-    Impl.Seed.X86.AesNiWide.Fn.modeWords (cfbDecryptOut _) (by decide) ⟨_, by taint_decide_ct⟩
+    VerifiedScrubbed X86.target Impl.Seed.X86.AesNiWide.Fn.cfbDecrypt (Spec.Seed.cfbDecryptContract X86.abi (744 + 32)) 0 :=
+  framedWipedOf cfbDecrypt_local (by x86_frame_sat) <|
+    verifiedScrubbedSel (api := Spec.Seed.cfbDecryptApi) (W := 744)
+      { code := Impl.StackScratch.X86.withStackScratchWiped 740 4 178 Impl.Seed.X86.AesNiWide.cfbDecrypt
+        verified := Proof.Seed.X86.AesNiWide.Modes.cfbDecrypt_framed }
+      Impl.Seed.X86.AesNiWide.Fn.modeWords (cfbDecryptOut _) (by decide) ⟨_, by taint_decide_ct⟩
 
 end VG.Proof.Seed.X86.AesNiWide.Scrub

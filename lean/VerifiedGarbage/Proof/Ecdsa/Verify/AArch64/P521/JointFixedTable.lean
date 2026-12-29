@@ -1,6 +1,7 @@
 module
 
-public import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.JointFixedSource
+public import VerifiedGarbage.Impl.Ecdsa.Verify.AArch64.P521Joint
+public import VerifiedGarbage.Proof.Weierstrass.Jac
 public import VerifiedGarbage.Proof.Weierstrass.AArch64.TComb
 public import VerifiedGarbage.Proof.Weierstrass.CombW
 public import VerifiedGarbage.Proof.Ecdsa.AArch64.Layout
@@ -39,8 +40,7 @@ theorem gpoints_rows : ∀ j < 1, (P521Joint.gpoints.getD j []).length = 128 := 
 theorem gwords_length : P521Joint.gwords.length = 2304 :=
   tcombWords_length (n := 9) (R := p521.R) (p := p521.C.p) (H := 128) (J := 1) rfl gpoints_rows
 
-namespace FixedGenerator
-theorem coordinates (hc : CfgOk p521)
+theorem gwords_coordinates (hc : CfgOk p521)
     {s : State} {T : Addr} (ht : TblMem s T P521Joint.gwords)
     (a : Nat) (ha : 1≤a) (ha32 : a≤128) :
     wordsVal s.mem (T+BitVec.ofNat 64 (144*(a-1))) 0 9=p521.mont (combAt Impl.P521.p521G9 0 (2*a-2)).1 ∧
@@ -55,14 +55,14 @@ theorem coordinates (hc : CfgOk p521)
   exact he
 
 /-- Entry `a - 1` of the table: `[2 a - 1]G`, its coordinates below `p`. -/
-theorem entry (hc : CfgOk p521) (hC : Law p521.C)
+theorem gwords_entry (hc : CfgOk p521) (hC : Law p521.C)
     (hT : CombOkW p521.C 9 1 Impl.P521.p521G9 Impl.P521.p521G9Start)
     {s : State} {T : Addr} (ht : TblMem s T P521Joint.gwords) (a : Nat) (ha : 1≤a) (ha128 : a≤128) :
     (wordsVal s.mem (T+BitVec.ofNat 64 (144*(a-1))) 0 9<p521.C.p ∧ wordsVal s.mem (T+BitVec.ofNat 64 (144*(a-1))) 72 9<p521.C.p) ∧
     InvJ p521.C
       (toM p521.C.p (@HPow.hPow Nat Nat Nat (@instHPow Nat Nat (@instPowNat Nat instNatPowNat)) 2 (64*9)) (wordsVal s.mem (T+BitVec.ofNat 64 (144*(a-1))) 0 9))
       (toM p521.C.p (@HPow.hPow Nat Nat Nat (@instHPow Nat Nat (@instPowNat Nat instNatPowNat)) 2 (64*9)) (wordsVal s.mem (T+BitVec.ofNat 64 (144*(a-1))) 72 9)) 1 (mul (2*a-1) (G p521.C)) := by
-  rw [(coordinates hc ht a ha ha128).1,(coordinates hc ht a ha ha128).2]
+  rw [(gwords_coordinates hc ht a ha ha128).1,(gwords_coordinates hc ht a ha ha128).2]
   refine ⟨⟨mont_lt hc _,mont_lt hc _⟩,?_⟩
   have hx := toM_cmont hc.toBaseCfgOk (combAt Impl.P521.p521G9 0 (2*a-2)).1
   have hy := toM_cmont hc.toBaseCfgOk (combAt Impl.P521.p521G9 0 (2*a-2)).2
@@ -74,36 +74,4 @@ theorem entry (hc : CfgOk p521) (hC : Law p521.C)
   rw [hp]
   exact InvJ.affine hC _ _
 
-theorem of_table (hc : CfgOk p521) (hC : Law p521.C)
-    (hT : CombOkW p521.C 9 1 Impl.P521.p521G9 Impl.P521.p521G9Start)
-    {s : State} {T base : Addr} (ht : TblMem s T P521Joint.gwords)
-    (hout : ∀ i<P521Joint.gwords.length,∀ b<8,
-      8192≤ofs base (T+BitVec.ofNat 64 (8*i)+BitVec.ofNat 64 b))
-    (hsym : s.syms "VG_P521_GTAB"=T) :
-    FixedGenerator p521.C base 8192 (G p521.C) T s := by
-  have hlen := gwords_length
-  refine ⟨hsym,?_,?_,?_,?_⟩
-  · intro a ha ha32 i hi
-    rw [Offset.add_add]
-    obtain ⟨r,hr,hreg⟩ := ht.rd
-    exact ⟨r,hr,Region.contains_off hreg (by rw [hlen]; omega_using [ha32, hi])⟩
-  · intro a ha ha32 i hi b hb
-    rw [Offset.add_add T (144*(a-1)) (8*i)]
-    have hd : 144*(a-1)+8*i=8*(18*(a-1)+i) := by omega_using []
-    rw [hd]
-    exact hout _ (by rw [hlen]; omega_using [ha32, hi]) b hb
-  · intro a ha ha32
-    exact (entry hc hC hT ht a ha (by omega)).1
-  · intro a ha ha32
-    exact (entry hc hC hT ht a ha (by omega)).2
-
-theorem of_pre (hc : CfgOk p521) (hC : Law p521.C)
-    (hT : CombOkW p521.C 9 1 Impl.P521.p521G9 Impl.P521.p521G9Start)
-    {s : State} {T base : Addr} (ht : TblPreW (size p521) P521Joint.gwords s T base)
-    (hsym : s.syms "VG_P521_GTAB"=T) :
-    FixedGenerator p521.C base 8192 (G p521.C) T s := by
-  obtain ⟨hm,ho⟩ := tbl_of ht rfl (Unch.refl _ _ _)
-  exact of_table hc hC hT hm ho hsym
-
-end FixedGenerator
 end VG.Proof.Ecdsa.Verify.AArch64.P521.Joint

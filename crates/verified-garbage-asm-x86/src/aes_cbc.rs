@@ -70,16 +70,16 @@ pub const VG_AES_CBC_DECRYPT_AESNI_FEATURES: verified_garbage_cpu::Features = ve
 /// * `rounds` must be 10, 12 or 14.
 /// * On return each byte of `scratch` is unchanged or zero.
 /// * `iv`, `data` and `scratch` must not overlap each other, `schedule` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `schedule`, `iv`, `data` and `scratch` may overlap the return address on the stack or the 72 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv`, `data` and `scratch` may overlap the return address on the stack or the 104 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `aes` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_cbc_decrypt_aesni(schedule: *const [u8; 240], rounds: usize, iv: *mut [u8; 16], data: *mut [u8; 16], n: usize, scratch: *mut [u64; 272]) {
     core::arch::naked_asm!(
-        r#".base64 "jWQk1PYEJACLRCQwiQQki0QkNIlEJASLRCQ4iUQkCItEJDyJRCQMi0QkQIlEJBCLRCREiUQkFA=="
+        r#".base64 "VYnljWQk5PYEJACLRCQkiUQkBItEJCiJRCQIi0QkLIlEJAyLRCQwiUQkEItEJDSJRCQUi0QkOIlEJBiNZCTU9gQkAItEJDCJBCSLRCQ0iUQkBItEJDiJRCQIi0QkPIlEJAyLRCRAiUQkEItEJESJRCQU"
 call {vg_aes_cbc_decrypt_unwiped_aesni}
 .base64 "iUQkGIlUJByLRCREiQQkuPAAAACJRCQE"
 call {vg_zeroize_core}
-.base64 "i0QkGItUJByNZCQsZg/vwLkAAAAAjWQkuPYEJADzD38EJPMPf0QkEPMPf0QkIPMPf0QkMIlMJECJTCREjWQkSLgAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
+.base64 "i0QkGItUJByNZCQsZg/vwLkAAAAAjWQkuPYEJADzD38EJPMPf0QkEPMPf0QkIPMPf0QkMIlMJECJTCREjWQkSLgAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//jWQkHF3D"
 .p2align 6"#,
         vg_aes_cbc_decrypt_unwiped_aesni = sym super::aes_cbc::vg_aes_cbc_decrypt_unwiped_aesni::vg_aes_cbc_decrypt_unwiped_aesni,
         vg_zeroize_core = sym super::zeroize::vg_zeroize_core::vg_zeroize_core,
@@ -104,16 +104,16 @@ pub const VG_AES_CBC_ENCRYPT_SSSE3_FEATURES: verified_garbage_cpu::Features = ve
 /// * `rounds` must be 10, 12 or 14.
 /// * On return each byte of `scratch` is unchanged or zero.
 /// * `iv`, `data` and `scratch` must not overlap each other, `schedule` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `schedule`, `iv`, `data` and `scratch` may overlap the return address on the stack or the 72 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv`, `data` and `scratch` may overlap the return address on the stack or the 104 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `ssse3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_cbc_encrypt_ssse3(schedule: *const [u8; 240], rounds: usize, iv: *mut [u8; 16], data: *mut [u8; 16], n: usize, scratch: *mut [u64; 272]) {
     core::arch::naked_asm!(
-        r#".base64 "jWQk1PYEJACLRCQwiQQki0QkNIlEJASLRCQ4iUQkCItEJDyJRCQMi0QkQIlEJBCLRCREiUQkFA=="
+        r#".base64 "VYnljWQk5PYEJACLRCQkiUQkBItEJCiJRCQIi0QkLIlEJAyLRCQwiUQkEItEJDSJRCQUi0QkOIlEJBiNZCTU9gQkAItEJDCJBCSLRCQ0iUQkBItEJDiJRCQIi0QkPIlEJAyLRCRAiUQkEItEJESJRCQU"
 call {vg_aes_cbc_encrypt_unwiped_ssse3}
 .base64 "iUQkGIlUJByLRCREiQQkuOABAACJRCQE"
 call {vg_zeroize_core}
-.base64 "i0QkGItUJByNZCQsZg/vwLkAAAAAjWQkuPYEJADzD38EJPMPf0QkEPMPf0QkIPMPf0QkMIlMJECJTCREjWQkSLgAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
+.base64 "i0QkGItUJByNZCQsZg/vwLkAAAAAjWQkuPYEJADzD38EJPMPf0QkEPMPf0QkIPMPf0QkMIlMJECJTCREjWQkSLgAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//jWQkHF3D"
 .p2align 6"#,
         vg_aes_cbc_encrypt_unwiped_ssse3 = sym super::aes_cbc::vg_aes_cbc_encrypt_unwiped_ssse3::vg_aes_cbc_encrypt_unwiped_ssse3,
         vg_zeroize_core = sym super::zeroize::vg_zeroize_core::vg_zeroize_core,
@@ -138,12 +138,12 @@ pub const VG_AES_CBC_DECRYPT_SSSE3_FEATURES: verified_garbage_cpu::Features = ve
 /// * `rounds` must be 10, 12 or 14.
 /// * On return each byte of `scratch` is unchanged or zero.
 /// * `iv`, `data` and `scratch` must not overlap each other, `schedule` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `schedule`, `iv`, `data` and `scratch` may overlap the return address on the stack or the 1156 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv`, `data` and `scratch` may overlap the return address on the stack or the 1188 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `ssse3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_cbc_decrypt_ssse3(schedule: *const [u8; 240], rounds: usize, iv: *mut [u8; 16], data: *mut [u8; 16], n: usize, scratch: *mut [u64; 272]) {
     core::arch::naked_asm!(
-        r#".base64 "jWQk1PYEJACLRCQwiQQki0QkNIlEJASLRCQ4iUQkCItEJDyJRCQMi0QkQIlEJBCLRCREiUQkFA=="
+        r#".base64 "VYnljWQk5PYEJACLRCQkiUQkBItEJCiJRCQIi0QkLIlEJAyLRCQwiUQkEItEJDSJRCQUi0QkOIlEJBiNZCTU9gQkAItEJDCJBCSLRCQ0iUQkBItEJDiJRCQIi0QkPIlEJAyLRCRAiUQkEItEJESJRCQU"
 call {vg_aes_cbc_decrypt_unwiped_ssse3}
 .base64 "iUQkGIlUJByLRCREiQQkuNACAACJRCQE"
 call {vg_zeroize_core}
@@ -151,7 +151,7 @@ call {vg_zeroize_core}
 20:
 .base64 "g+lA8w9/AfMPf0EQ8w9/QSDzD39BMDnh"
 jne 20b
-.base64 "uQAAAACNpCSEBAAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
+.base64 "uQAAAACNpCSEBAAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/+NZCQcXcM="
 .p2align 6"#,
         vg_aes_cbc_decrypt_unwiped_ssse3 = sym super::aes_cbc::vg_aes_cbc_decrypt_unwiped_ssse3::vg_aes_cbc_decrypt_unwiped_ssse3,
         vg_zeroize_core = sym super::zeroize::vg_zeroize_core::vg_zeroize_core,
@@ -173,15 +173,15 @@ jne 20b
 /// * `rounds` must be 10, 12 or 14.
 /// * On return each byte of `scratch` is unchanged or zero.
 /// * `iv`, `data` and `scratch` must not overlap each other, `schedule` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `schedule`, `iv`, `data` and `scratch` may overlap the return address on the stack or the 72 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv`, `data` and `scratch` may overlap the return address on the stack or the 104 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_cbc_encrypt(schedule: *const [u8; 240], rounds: usize, iv: *mut [u8; 16], data: *mut [u8; 16], n: usize, scratch: *mut [u64; 272]) {
     core::arch::naked_asm!(
-        r#".base64 "jWQk1PYEJACLRCQwiQQki0QkNIlEJASLRCQ4iUQkCItEJDyJRCQMi0QkQIlEJBCLRCREiUQkFA=="
+        r#".base64 "VYnljWQk5PYEJACLRCQkiUQkBItEJCiJRCQIi0QkLIlEJAyLRCQwiUQkEItEJDSJRCQUi0QkOIlEJBiNZCTU9gQkAItEJDCJBCSLRCQ0iUQkBItEJDiJRCQIi0QkPIlEJAyLRCRAiUQkEItEJESJRCQU"
 call {vg_aes_cbc_encrypt_unwiped}
 .base64 "iUQkGIlUJByLRCREiQQkuAAIAACJRCQE"
 call {vg_zeroize_core}
-.base64 "i0QkGItUJByNZCQsZg/vwLkAAAAAjWQkuPYEJADzD38EJPMPf0QkEPMPf0QkIPMPf0QkMIlMJECJTCREjWQkSLgAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
+.base64 "i0QkGItUJByNZCQsZg/vwLkAAAAAjWQkuPYEJADzD38EJPMPf0QkEPMPf0QkIPMPf0QkMIlMJECJTCREjWQkSLgAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//jWQkHF3D"
 .p2align 6"#,
         vg_aes_cbc_encrypt_unwiped = sym super::aes_cbc::vg_aes_cbc_encrypt_unwiped::vg_aes_cbc_encrypt_unwiped,
         vg_zeroize_core = sym super::zeroize::vg_zeroize_core::vg_zeroize_core,
@@ -203,11 +203,11 @@ call {vg_zeroize_core}
 /// * `rounds` must be 10, 12 or 14.
 /// * On return each byte of `scratch` is unchanged or zero.
 /// * `iv`, `data` and `scratch` must not overlap each other, `schedule` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `schedule`, `iv`, `data` and `scratch` may overlap the return address on the stack or the 1156 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv`, `data` and `scratch` may overlap the return address on the stack or the 1188 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_cbc_decrypt(schedule: *const [u8; 240], rounds: usize, iv: *mut [u8; 16], data: *mut [u8; 16], n: usize, scratch: *mut [u64; 272]) {
     core::arch::naked_asm!(
-        r#".base64 "jWQk1PYEJACLRCQwiQQki0QkNIlEJASLRCQ4iUQkCItEJDyJRCQMi0QkQIlEJBCLRCREiUQkFA=="
+        r#".base64 "VYnljWQk5PYEJACLRCQkiUQkBItEJCiJRCQIi0QkLIlEJAyLRCQwiUQkEItEJDSJRCQUi0QkOIlEJBiNZCTU9gQkAItEJDCJBCSLRCQ0iUQkBItEJDiJRCQIi0QkPIlEJAyLRCRAiUQkEItEJESJRCQU"
 call {vg_aes_cbc_decrypt_unwiped}
 .base64 "iUQkGIlUJByLRCREiQQkuAAIAACJRCQE"
 call {vg_zeroize_core}
@@ -215,7 +215,7 @@ call {vg_zeroize_core}
 20:
 .base64 "g+lA8w9/AfMPf0EQ8w9/QSDzD39BMDnh"
 jne 20b
-.base64 "uQAAAACNpCSEBAAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
+.base64 "uQAAAACNpCSEBAAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/+NZCQcXcM="
 .p2align 6"#,
         vg_aes_cbc_decrypt_unwiped = sym super::aes_cbc::vg_aes_cbc_decrypt_unwiped::vg_aes_cbc_decrypt_unwiped,
         vg_zeroize_core = sym super::zeroize::vg_zeroize_core::vg_zeroize_core,

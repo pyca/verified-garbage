@@ -17,11 +17,11 @@
 /// * `outer` must be valid for reads and writes of 192 bytes.
 /// * `key` must be valid for reads of `key_len` bytes.
 /// * `inner` and `outer` must not overlap each other or `key` (distinct Rust objects never do).
-/// * None of `inner`, `outer` and `key` may overlap the arguments on the stack, overlap the return address on the stack or the 3508 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `inner`, `outer` and `key` may overlap the arguments on the stack, overlap the return address on the stack or the 3540 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_hmac_sha512_224_init(inner: *mut [u8; 192], outer: *mut [u8; 192], key: *const u8, key_len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "i0QkED2BAAAA"
+        r#".base64 "VYnljWQk5PYEJACLRCQkiUQkBItEJCiJRCQIi0QkLIlEJAyLRCQwiUQkEItEJBA9gQAAAA=="
 jae 20f
 .base64 "jaQkmPj///YEJACLhCRsBwAAiUQkBIuEJHAHAACJRCQIi4QkdAcAAIlEJAyLhCR4BwAAiUQkEIngg8AYiUQkFItEJBSJmBABAACJsBQBAACJuBgBAACLXCQEi3QkCFM="
 call {vg_sha512_224_init_core}
@@ -43,7 +43,7 @@ call {vg_sha512_compress}
 26:
 .base64 "g+lA8w9/AfMPf0EQ8w9/QSDzD39BMDnh"
 jne 26b
-.base64 "uQAAAACNpCS0DQAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
+.base64 "uQAAAACNpCS0DQAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/+JTCQEiUwkCIlMJAyJTCQQjWQkHF3D"
 20:
 .base64 "jaQkmPL///YEJACLhCRsDQAAiUQkBIuEJHANAACJRCQIi4QkdA0AAIlEJAyLhCR4DQAAiUQkEIngg8AYiUQkFItEJBSJmFAHAACJsFQHAACJuFgHAACJw4tMJBCB+YEAAAA="
 jae 24f
@@ -86,11 +86,11 @@ jmp 21b
 /// * `out` must be valid for reads and writes of 28 bytes.
 /// * The contents of `inner` on return are unspecified.
 /// * `inner` and `out` must not overlap each other or `outer` (distinct Rust objects never do).
-/// * None of `inner`, `outer` and `out` may overlap the arguments on the stack, overlap the return address on the stack or the 1948 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `inner`, `outer` and `out` may overlap the arguments on the stack, overlap the return address on the stack or the 1980 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_hmac_sha512_224_finalize(inner: *mut [u8; 192], outer: *const [u8; 192], count: u64, out: *mut [u8; 28]) {
     core::arch::naked_asm!(
-        r#".base64 "jaQklPj///YEJACLhCRwBwAAiUQkBIuEJHQHAACJRCQIi4QkeAcAAIlEJAyLhCR8BwAAiUQkEIuEJIAHAACJRCQUieCDwByJRCQYi0QkGImYEAEAAImwFAEAAIm4GAEAAInHi1wkBIt0JAiLRCQMi0wkEIn6gcIgAQAAV1JRUFM="
+        r#".base64 "VYnljWQk5PYEJACLRCQkiUQkBItEJCiJRCQIi0QkLIlEJAyLRCQwiUQkEItEJDSJRCQUjaQklPj///YEJACLhCRwBwAAiUQkBIuEJHQHAACJRCQIi4QkeAcAAIlEJAyLhCR8BwAAiUQkEIuEJIAHAACJRCQUieCDwByJRCQYi0QkGImYEAEAAImwFAEAAIm4GAEAAInHi1wkBIt0JAiLRCQMi0wkEIn6gcIgAQAAV1JRUFM="
 call {vg_sha512_finalize_scratch}
 .base64 "WFhYWFiLDokLi04EiUsEi04IiUsIi04MiUsMi04QiUsQi04UiUsUi04YiUsYi04ciUsci04giUsgi04kiUski04oiUsoi04siUssi04wiUswi040iUs0i044iUs4i048iUs8i48gAQAAiUtAi48kAQAAiUtEi48oAQAAiUtIi48sAQAAiUtMi48wAQAAiUtQi480AQAAiUtUi484AQAAiUtYuYAAAACJS1y5AAAAAIlLYLkAAAAAiUtkuQAAAACJS2i5AAAAAIlLbLkAAAAAiUtwuQAAAACJS3S5AAAAAIlLeLkAAAAAiUt8uQAAAACJi4AAAAC5AAAAAImLhAAAALkAAAAAiYuIAAAAuQAAAACJi4wAAAC5AAAAAImLkAAAALkAAAAAiYuUAAAAuQAAAACJi5gAAAC5AAAAAImLnAAAALkAAAAAiYugAAAAuQAAAACJi6QAAAC5AAAAAImLqAAAALkAAAAAiYusAAAAuQAAAACJi7AAAAC5AAAAAImLtAAAALkAAAAAiYu4AAAAuQAABOCJi7wAAACJ2IPAQLkBAAAAV1FQUw=="
 call {vg_sha512_compress}
@@ -98,7 +98,7 @@ call {vg_sha512_compress}
 20:
 .base64 "g+lA8w9/AfMPf0EQ8w9/QSDzD39BMDnh"
 jne 20b
-.base64 "uQAAAACNpCScBwAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
+.base64 "uQAAAACNpCScBwAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/+JTCQEiUwkCIlMJAyJTCQQiUwkFI1kJBxdww=="
 .p2align 6"#,
         vg_sha512_finalize_scratch = sym super::sha512::vg_sha512_finalize_scratch::vg_sha512_finalize_scratch,
         vg_sha512_compress = sym super::sha512::vg_sha512_compress::vg_sha512_compress,

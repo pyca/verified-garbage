@@ -15,8 +15,14 @@ public import VerifiedGarbage.Proof.Weierstrass.AArch64.P521Literals
 meta import VerifiedGarbage.Proof.Weierstrass.AArch64.P521Literals
 public import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.PubNafTiming
 meta import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.PubNafTiming
-public import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.PackedLayout
-meta import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.PackedLayout
+public import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.Fallback
+meta import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.Fallback
+public import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.AllocatedPrefix
+meta import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.AllocatedPrefix
+public import VerifiedGarbage.Impl.Ecdsa.Verify.AArch64.P521Limbs
+meta import VerifiedGarbage.Impl.Ecdsa.Verify.AArch64.P521Limbs
+public import VerifiedGarbage.Proof.Weierstrass.AArch64.PubNaf.Wide9
+meta import VerifiedGarbage.Proof.Weierstrass.AArch64.PubNaf.Wide9
 meta import VerifiedGarbage.Proof.Weierstrass.PrimeOrder
 meta import VerifiedGarbage.Impl.Ecdsa.Verify.P521.AArch64
 meta import VerifiedGarbage.Proof.Framework.AArch64.TaintSym
@@ -93,7 +99,8 @@ meta import VerifiedGarbage.Proof.Weierstrass.CoZTable
 meta import VerifiedGarbage.Proof.Weierstrass.WinJacMath
 meta import VerifiedGarbage.Proof.Weierstrass.MulContract
 public import VerifiedGarbage.Impl.Ecdsa.P521.AArch64
-public import VerifiedGarbage.Impl.Ecdsa.Verify.AArch64.PackedNaf
+public import VerifiedGarbage.Impl.Weierstrass.AArch64.PubNaf
+public import VerifiedGarbage.Impl.Ecdsa.Verify.AArch64
 
 /-!
 # ECDSA verification over P-521 on AArch64: what taint tracking checks
@@ -133,21 +140,21 @@ taint_summary mulNSum : LaneTaint.taint (LaneTaint.ofRegs [.x0, .x1, .x2, .x3])
   keeping (LaneTaint.ofRegs [.x0, .x20]) passing (LaneTaint.ofRegs [.x19])
 
 taint_summary validateSum : LaneTaint.taint (LaneTaint.ofRegs [.x0])
-  (Impl.Ecdh.AArch64.Cfg.validate p521)
+  (Impl.Ecdh.AArch64.Cfg.validate p521Compact)
   keeping (LaneTaint.ofRegs [.x0, .x20]) passing (LaneTaint.ofRegs [.x19])
   using mulPSum mulNSum sqrPSum
 taint_summary scalarsSum : LaneTaint.taint (LaneTaint.ofRegs [.x0])
-  (Impl.Ecdsa.Verify.AArch64.Cfg.scalars p521)
+  (Impl.Ecdsa.Verify.AArch64.Cfg.scalars p521Compact)
   keeping (LaneTaint.ofRegs [.x0, .x20]) passing (LaneTaint.ofRegs [.x19])
   using mulPSum mulNSum sqrPSum
 /- The inversion moves `x0` (`abFn`) and brings it back: it is public as its value is, not as
 kept. -/
 taint_summary nPowSum : LaneTaint.taint (LaneTaint.ofRegs [.x0])
-  p521.nPow
+  p521Compact.nPow
   keeping (LaneTaint.ofRegs [.x20])
   using mulPSum mulNSum sqrPSum
 taint_summary uvSum : LaneTaint.taint (LaneTaint.ofRegs [.x0])
-  (Impl.Ecdsa.Verify.AArch64.Cfg.uv p521)
+  (Impl.Ecdsa.Verify.AArch64.Cfg.uv p521Compact)
   keeping (LaneTaint.ofRegs [.x0, .x20]) passing (LaneTaint.ofRegs [.x19])
   using mulPSum mulNSum sqrPSum
 
@@ -157,15 +164,15 @@ macro "reg_ct" rs:term : tactic => `(tactic|
   exact VG.Taint.constantTime_of_exists (A := LaneTaint.taint) (Taint.ofRegs $rs, LaneTaint.empty)
     (fun _ _ _ _ h => LaneTaint.agree_initial h) (by taint_decide_sum [mulPSum, mulNSum, sqrPSum]))
 
-/-- The window method's slots, which the public NAF uses. -/
-abbrev Kq := packedQ p521
-
 /-- The sums' and differences' functions of an addition of a digit's multiple keep the lane of `v28` with the link. -/
-theorem add_lin : LinKeeps P521Joint.lin Kq.M (VG.Impl.Weierstrass.CachedJac.headAt Kq.S Kq.D Kq.E Kq.R.y Kq.R.z) ∧
-    LinKeeps P521Joint.lin Kq.M (VG.Impl.Weierstrass.jacTail Kq.S Kq.D Kq.E Kq.R) := by
+theorem add_lin : LinKeeps P521Joint.lin P521Joint.K.M (VG.Impl.Weierstrass.CachedJac.headAt P521Joint.K.S P521Joint.K.D P521Joint.K.E P521Joint.K.R.y P521Joint.K.R.z) ∧
+    LinKeeps P521Joint.lin P521Joint.K.M (VG.Impl.Weierstrass.jacTail P521Joint.K.S P521Joint.K.D P521Joint.K.E P521Joint.K.R) := by
   constructor <;> (unfold LinKeeps; decide +kernel)
 
-theorem add_checks : AddCChecks Kq P521Joint.lin Kq.D Kq.E Kq.R := {
+/-- What the fallback takes from taint tracking. -/
+theorem fallback_checks : Fallback.Ck where
+  dbl := by reg_ct [.x0]
+  add := {
     zero := by
       intro a ha
       simp only [List.mem_cons, List.not_mem_nil, or_false] at ha
@@ -176,62 +183,22 @@ theorem add_checks : AddCChecks Kq P521Joint.lin Kq.D Kq.E Kq.R := {
     tail := by reg_ct [.x0]
     infinity := by reg_ct [.x0]
     lin := add_lin }
-
-theorem table_lin : PubNaf.TableLin Kq (some P521Joint.lin) where
-  dblu := fun G h => by obtain rfl := Option.some.inj h; decide +kernel
-  zaddu := fun G h => by obtain rfl := Option.some.inj h; decide +kernel
-
-theorem dblu_keep : ∀ r ∈ [Reg.x19, .x20], ∀ {s t tr},
-    Exec isa (WinCfg.linProg (some P521Joint.lin) Kq.M (PubNaf.dbluOps Kq)) s tr t → t.gpr r = s.gpr r := by
-  -- Both registers in one evaluation of the code.
-  have h : ([Reg.x19, .x20].all fun r => topAll (keepsReg r) (WinCfg.linProg (some P521Joint.lin) Kq.M (PubNaf.dbluOps Kq)) &&
-      ((WinCfg.linProg (some P521Joint.lin) Kq.M (PubNaf.dbluOps Kq)).calls.all fun nb =>
-        (straight nb.2).any (restores r) || nb.2.allInstrs (keepsReg r))) = true := by decide +kernel
-  intro r hr s t tr he
-  have hh := List.all_eq_true.mp h r hr
-  rw [Bool.and_eq_true] at hh
-  simp only [List.mem_cons,List.not_mem_nil,or_false] at hr
-  rcases hr with rfl | rfl <;> exact gpr_top (by decide) he hh.1 hh.2
-
-theorem zaddu_keep : ∀ r ∈ [Reg.x19, .x20], ∀ {s t tr},
-    Exec isa (WinCfg.linProg (some P521Joint.lin) Kq.M (PubNaf.zadduOps Kq)) s tr t → t.gpr r = s.gpr r := by
-  -- Both registers in one evaluation of the code.
-  have h : ([Reg.x19, .x20].all fun r => topAll (keepsReg r) (WinCfg.linProg (some P521Joint.lin) Kq.M (PubNaf.zadduOps Kq)) &&
-      ((WinCfg.linProg (some P521Joint.lin) Kq.M (PubNaf.zadduOps Kq)).calls.all fun nb =>
-        (straight nb.2).any (restores r) || nb.2.allInstrs (keepsReg r))) = true := by decide +kernel
-  intro r hr s t tr he
-  have hh := List.all_eq_true.mp h r hr
-  rw [Bool.and_eq_true] at hh
-  simp only [List.mem_cons,List.not_mem_nil,or_false] at hr
-  rcases hr with rfl | rfl <;> exact gpr_top (by decide) he hh.1 hh.2
-
-theorem window_checks : PubNaf.WindowChecks Kq (some P521Joint.lin) 521 where
-  table := {
-    lin := table_lin
-    copyP := by reg_ct [.x0]
-    ptr := by reg_ct [.x0]
-    store := by reg_ct [.x0, .x20]
-    set := by reg_ct [.x0, .x20]
-    dblu := by reg_ct [.x0]
-    zaddu := by reg_ct [.x0]
-    bump := by reg_ct [.x0, .x19, .x20]
-    keepD := dblu_keep
-    keep := zaddu_keep }
-  cache := by reg_ct [.x0]
-  infinity := by reg_ct [.x0]
-  counter := by reg_ct [.x0]
-  step := {
-    dec := by reg_ct [.x0, .x19]
-    digit := {
-      read := by reg_ct [.x0, .x19]
-      lookup := by reg_ct [.x0, .x2]
-      sign := by reg_ct [.x0, .x19]
-      neg := by reg_ct [.x0]
-      copy := by reg_ct [.x0] } }
   finish := by reg_ct [.x0]
 
-theorem prep_checks : PubNaf.PrepChecks Kq (p521.sl V) where
+theorem prep9_checks : PubNafWide.Prep9Checks P521Joint.K (p521Compact.sl U) where
   init := by reg_ct [.x0]
-  step := by reg_ct (PubNaf.prepPublic Kq.M.n)
+  step := by reg_ct (PubNaf.prepPublic 9)
+
+theorem prepP_checks : PubNafWide.PrepPChecks P521Joint.K (p521Compact.sl V) where
+  init := by reg_ct [.x0]
+  step := by reg_ct (PubNaf.prepPublic 9)
+
+theorem before_ct : ConstantTime isa (fun _ => True)
+    (AArch64.Taint.Agree (Taint.ofRegs [.x0, .x1, .x2, .x3])) (jointPrefix p521Compact) :=
+  VG.Taint.constantTime_of_exists (A := LaneTaint.taint) (Taint.ofRegs [.x0, .x1, .x2, .x3], LaneTaint.empty)
+    (fun _ _ _ _ h => LaneTaint.agree_initial h)
+    (by taint_decide_sum [mulPSum, mulNSum, sqrPSum, validateSum, scalarsSum, nPowSum, uvSum])
+
+theorem tail_ct : FieldCT (Impl.Ecdsa.Verify.AArch64.Cfg.tail p521Compact) := by reg_ct [.x0]
 
 end VG.Proof.Ecdsa.Verify.AArch64.P521

@@ -5,6 +5,7 @@ meta import VerifiedGarbage.Proof.Ecdsa.Verify.Contract
 public import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.Lit
 public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Spec.Ecdsa.P521
+public import VerifiedGarbage.Spec.EcKey.P521
 public import VerifiedGarbage.Spec.Ecdsa.Verify.Generic
 public import VerifiedGarbage.Impl.AArch64Instrs
 public import VerifiedGarbage.Proof.Weierstrass.AArch64.Forward.P256Bounds
@@ -47,17 +48,18 @@ theorem verify_ct (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.Prime
     (hI : Weierstrass.AArch64.InvSounds)
     (hT : Weierstrass.CombOkW Spec.P521.curve 9 1 Impl.P521.p521G9 Impl.P521.p521G9Start) :
     ConstantTime isa
-      (Proof.Ecdsa.verifyContract Spec.Ecdsa.P521.inst (AArch64.abi.withConsts P521Joint.consts)).pre
-      (Proof.Ecdsa.verifyContract Spec.Ecdsa.P521.inst (AArch64.abi.withConsts P521Joint.consts)).pub verifyP521 := by
+      (Proof.Ecdsa.verifyContract Spec.Ecdsa.P521.inst (words := Spec.EcKey.P521.compactScratchWords) (AArch64.abi.withConsts P521Joint.consts)).pre
+      (Proof.Ecdsa.verifyContract Spec.Ecdsa.P521.inst (words := Spec.EcKey.P521.compactScratchWords) (AArch64.abi.withConsts P521Joint.consts)).pub verifyP521 := by
   intro s₁ s₂ t₁ t₂ s₁' s₂' pre₁ pre₂ pub e₁ e₂
-  exact Limbs.verify_ct (p521_ok hI) (VG.Proof.Ecdh.AArch64.P521.crv hL hO (p521_ok hI).am3) hT _ _ _ _ _ _
+  exact Limbs.verify_ct (p521_ok hI) (VG.Proof.Ecdh.AArch64.P521.crv hL hO (p521_ok hI).am3) hT
+    ((p521_ok hI).toBaseCfgOk.withRoom (r := .compact) (by decide)) _ _ _ _ _ _
     (pre_of (implies.pre _ pre₁)) (pre_of (implies.pre _ pre₂)) (jacPublic_of_spec pub) e₁ e₂
 
 theorem verify_verified (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.PrimeOrder Spec.P521.curve)
     (hI : Weierstrass.AArch64.InvSounds)
     (hT : Weierstrass.CombOkW Spec.P521.curve 9 1 Impl.P521.p521G9 Impl.P521.p521G9Start) :
     Verified AArch64.target verifyP521
-      (Proof.Ecdsa.verifyContract Spec.Ecdsa.P521.inst (AArch64.abi.withConsts P521Joint.consts)) := by
+      (Proof.Ecdsa.verifyContract Spec.Ecdsa.P521.inst (words := Spec.EcKey.P521.compactScratchWords) (AArch64.abi.withConsts P521Joint.consts)) := by
   refine ⟨fun s hs => ?_, verify_ct hL hO hI hT, implies.sat⟩
   obtain ⟨t, s', he, ha, hp⟩ := verify_a64 hL hO hI hT verify_keepsV s (implies.pre _ hs)
   exact ⟨t, s', he, ha, implies.post s s' hs hp⟩
@@ -70,7 +72,8 @@ theorem verifyHash_verified (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierst
     (hT : Weierstrass.CombOkW Spec.P521.curve 9 1 Impl.P521.p521G9 Impl.P521.p521G9Start) :
     Verified AArch64.target
       (Impl.Ecdsa.AArch64.VerifyHash.verifyHash Spec.Ecdsa.P521.inst.curve.len true verifyP521)
-      (Spec.Ecdsa.P521.inst.verifyHashContract (AArch64.abi.withConsts P521Joint.consts) 80) :=
+      (Spec.Ecdsa.P521.inst.verifyHashContract (AArch64.abi.withConsts P521Joint.consts) 80
+        Spec.EcKey.P521.compactScratchWords) :=
   Hash.verifyHash_verified_cons Proof.Ecdsa.Verify.p521_len (by decide) (verify_verified hL hO hI hT)
     (by taint_decide) (Hash.hashSat_cons (by decide) sat_spec (by decide) fun r hr => by
       simp only [satState, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr

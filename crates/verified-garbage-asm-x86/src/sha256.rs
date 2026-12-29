@@ -17,12 +17,12 @@ pub const VG_SHA256_DIGEST_SHANI_FEATURES: verified_garbage_cpu::Features = veri
 /// * `data` must be valid for reads of `len` bytes.
 /// * `out` must be valid for reads and writes of 32 bytes.
 /// * `out` must not overlap `data` or the arguments on the stack (distinct Rust objects never do).
-/// * Neither `data` nor `out` may overlap the return address on the stack or the 372 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `data` nor `out` may overlap the return address on the stack or the 404 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `ssse3` and `sha` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha256_digest_shani(data: *const u8, len: usize, out: *mut [u8; 32]) {
     core::arch::naked_asm!(
-        r#".base64 "jaQkvP7///YEJACLhCRIAQAAiUQkBIuEJEwBAACJRCQIi4QkUAEAAIlEJAyJ4IPAFIlEJBCLRCQQiZigAAAAibCkAAAAibioAAAAicOJ34HHsAAAAFc="
+        r#".base64 "VYnljWQk5PYEJACLRCQkiUQkBItEJCiJRCQIi0QkLIlEJAyNpCS8/v//9gQkAIuEJEgBAACJRCQEi4QkTAEAAIlEJAiLhCRQAQAAiUQkDIngg8AUiUQkEItEJBCJmKAAAACJsKQAAACJuKgAAACJw4nfgcewAAAAVw=="
 call {vg_sha256_init_core}
 .base64 "WLgAAAAAvgAAAACLTCQIi1QkBFNRUlBWVw=="
 call {vg_sha256_update_scratch_shani}
@@ -32,7 +32,7 @@ call {vg_sha256_finalize_scratch_shani}
 20:
 .base64 "idgByA+2kBABAACJ8AHIiBCDwQGD+SA="
 jne 20b
-.base64 "idiLmKAAAACLsKQAAACLuKgAAABmD+/AuQAAAADzD39EJBTzD39EJCTzD39EJDTzD39EJETzD39EJFTzD39EJGTzD39EJHTzD3+EJIQAAADzD3+EJJQAAADzD3+EJKQAAADzD3+EJLQAAADzD3+EJMQAAADzD3+EJNQAAADzD3+EJOQAAADzD3+EJPQAAADzD3+EJAQBAADzD3+EJBQBAADzD3+EJCQBAADzD3+EJDQBAACNpCREAQAAjaQkjP7///YEJAC5AAAAAIkMJIlMJASJTCQIiUwkDIlMJBCJTCQUiUwkGIlMJByJTCQgiUwkJIlMJCiJTCQsiUwkMIlMJDSJTCQ4iUwkPIlMJECNpCR0AQAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
+.base64 "idiLmKAAAACLsKQAAACLuKgAAABmD+/AuQAAAADzD39EJBTzD39EJCTzD39EJDTzD39EJETzD39EJFTzD39EJGTzD39EJHTzD3+EJIQAAADzD3+EJJQAAADzD3+EJKQAAADzD3+EJLQAAADzD3+EJMQAAADzD3+EJNQAAADzD3+EJOQAAADzD3+EJPQAAADzD3+EJAQBAADzD3+EJBQBAADzD3+EJCQBAADzD3+EJDQBAACNpCREAQAAjaQkjP7///YEJAC5AAAAAIkMJIlMJASJTCQIiUwkDIlMJBCJTCQUiUwkGIlMJByJTCQgiUwkJIlMJCiJTCQsiUwkMIlMJDSJTCQ4iUwkPIlMJECNpCR0AQAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/+NZCQcXcM="
 .p2align 6"#,
         vg_sha256_init_core = sym super::sha256::vg_sha256_init_core::vg_sha256_init_core,
         vg_sha256_update_scratch_shani = sym super::sha256::vg_sha256_update_scratch_shani::vg_sha256_update_scratch_shani,
@@ -51,11 +51,11 @@ jne 20b
 /// * `data` must be valid for reads of `len` bytes.
 /// * `out` must be valid for reads and writes of 32 bytes.
 /// * `out` must not overlap `data` or the arguments on the stack (distinct Rust objects never do).
-/// * Neither `data` nor `out` may overlap the return address on the stack or the 372 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `data` nor `out` may overlap the return address on the stack or the 404 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha256_digest(data: *const u8, len: usize, out: *mut [u8; 32]) {
     core::arch::naked_asm!(
-        r#".base64 "jaQkvP7///YEJACLhCRIAQAAiUQkBIuEJEwBAACJRCQIi4QkUAEAAIlEJAyJ4IPAFIlEJBCLRCQQiZigAAAAibCkAAAAibioAAAAicOJ34HHsAAAAFc="
+        r#".base64 "VYnljWQk5PYEJACLRCQkiUQkBItEJCiJRCQIi0QkLIlEJAyNpCS8/v//9gQkAIuEJEgBAACJRCQEi4QkTAEAAIlEJAiLhCRQAQAAiUQkDIngg8AUiUQkEItEJBCJmKAAAACJsKQAAACJuKgAAACJw4nfgcewAAAAVw=="
 call {vg_sha256_init_core}
 .base64 "WLgAAAAAvgAAAACLTCQIi1QkBFNRUlBWVw=="
 call {vg_sha256_update_scratch}
@@ -65,7 +65,7 @@ call {vg_sha256_finalize_scratch}
 20:
 .base64 "idgByA+2kBABAACJ8AHIiBCDwQGD+SA="
 jne 20b
-.base64 "idiLmKAAAACLsKQAAACLuKgAAABmD+/AuQAAAADzD39EJBTzD39EJCTzD39EJDTzD39EJETzD39EJFTzD39EJGTzD39EJHTzD3+EJIQAAADzD3+EJJQAAADzD3+EJKQAAADzD3+EJLQAAADzD3+EJMQAAADzD3+EJNQAAADzD3+EJOQAAADzD3+EJPQAAADzD3+EJAQBAADzD3+EJBQBAADzD3+EJCQBAADzD3+EJDQBAACNpCREAQAAjaQkjP7///YEJAC5AAAAAIkMJIlMJASJTCQIiUwkDIlMJBCJTCQUiUwkGIlMJByJTCQgiUwkJIlMJCiJTCQsiUwkMIlMJDSJTCQ4iUwkPIlMJECNpCR0AQAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
+.base64 "idiLmKAAAACLsKQAAACLuKgAAABmD+/AuQAAAADzD39EJBTzD39EJCTzD39EJDTzD39EJETzD39EJFTzD39EJGTzD39EJHTzD3+EJIQAAADzD3+EJJQAAADzD3+EJKQAAADzD3+EJLQAAADzD3+EJMQAAADzD3+EJNQAAADzD3+EJOQAAADzD3+EJPQAAADzD3+EJAQBAADzD3+EJBQBAADzD3+EJCQBAADzD3+EJDQBAACNpCREAQAAjaQkjP7///YEJAC5AAAAAIkMJIlMJASJTCQIiUwkDIlMJBCJTCQUiUwkGIlMJByJTCQgiUwkJIlMJCiJTCQsiUwkMIlMJDSJTCQ4iUwkPIlMJECNpCR0AQAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/+NZCQcXcM="
 .p2align 6"#,
         vg_sha256_init_core = sym super::sha256::vg_sha256_init_core::vg_sha256_init_core,
         vg_sha256_update_scratch = sym super::sha256::vg_sha256_update_scratch::vg_sha256_update_scratch,
@@ -87,12 +87,12 @@ pub const VG_SHA224_DIGEST_SHANI_FEATURES: verified_garbage_cpu::Features = veri
 /// * `data` must be valid for reads of `len` bytes.
 /// * `out` must be valid for reads and writes of 28 bytes.
 /// * `out` must not overlap `data` or the arguments on the stack (distinct Rust objects never do).
-/// * Neither `data` nor `out` may overlap the return address on the stack or the 372 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `data` nor `out` may overlap the return address on the stack or the 404 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `ssse3` and `sha` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha224_digest_shani(data: *const u8, len: usize, out: *mut [u8; 28]) {
     core::arch::naked_asm!(
-        r#".base64 "jaQkvP7///YEJACLhCRIAQAAiUQkBIuEJEwBAACJRCQIi4QkUAEAAIlEJAyJ4IPAFIlEJBCLRCQQiZigAAAAibCkAAAAibioAAAAicOJ34HHsAAAAFc="
+        r#".base64 "VYnljWQk5PYEJACLRCQkiUQkBItEJCiJRCQIi0QkLIlEJAyNpCS8/v//9gQkAIuEJEgBAACJRCQEi4QkTAEAAIlEJAiLhCRQAQAAiUQkDIngg8AUiUQkEItEJBCJmKAAAACJsKQAAACJuKgAAACJw4nfgcewAAAAVw=="
 call {vg_sha224_init_core}
 .base64 "WLgAAAAAvgAAAACLTCQIi1QkBFNRUlBWVw=="
 call {vg_sha256_update_scratch_shani}
@@ -102,7 +102,7 @@ call {vg_sha256_finalize_scratch_shani}
 20:
 .base64 "idgByA+2kBABAACJ8AHIiBCDwQGD+Rw="
 jne 20b
-.base64 "idiLmKAAAACLsKQAAACLuKgAAABmD+/AuQAAAADzD39EJBTzD39EJCTzD39EJDTzD39EJETzD39EJFTzD39EJGTzD39EJHTzD3+EJIQAAADzD3+EJJQAAADzD3+EJKQAAADzD3+EJLQAAADzD3+EJMQAAADzD3+EJNQAAADzD3+EJOQAAADzD3+EJPQAAADzD3+EJAQBAADzD3+EJBQBAADzD3+EJCQBAADzD3+EJDQBAACNpCREAQAAjaQkjP7///YEJAC5AAAAAIkMJIlMJASJTCQIiUwkDIlMJBCJTCQUiUwkGIlMJByJTCQgiUwkJIlMJCiJTCQsiUwkMIlMJDSJTCQ4iUwkPIlMJECNpCR0AQAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
+.base64 "idiLmKAAAACLsKQAAACLuKgAAABmD+/AuQAAAADzD39EJBTzD39EJCTzD39EJDTzD39EJETzD39EJFTzD39EJGTzD39EJHTzD3+EJIQAAADzD3+EJJQAAADzD3+EJKQAAADzD3+EJLQAAADzD3+EJMQAAADzD3+EJNQAAADzD3+EJOQAAADzD3+EJPQAAADzD3+EJAQBAADzD3+EJBQBAADzD3+EJCQBAADzD3+EJDQBAACNpCREAQAAjaQkjP7///YEJAC5AAAAAIkMJIlMJASJTCQIiUwkDIlMJBCJTCQUiUwkGIlMJByJTCQgiUwkJIlMJCiJTCQsiUwkMIlMJDSJTCQ4iUwkPIlMJECNpCR0AQAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/+NZCQcXcM="
 .p2align 6"#,
         vg_sha224_init_core = sym super::ecdsa_brainpoolp224r1::vg_sha224_init_core::vg_sha224_init_core,
         vg_sha256_update_scratch_shani = sym super::sha256::vg_sha256_update_scratch_shani::vg_sha256_update_scratch_shani,
@@ -121,11 +121,11 @@ jne 20b
 /// * `data` must be valid for reads of `len` bytes.
 /// * `out` must be valid for reads and writes of 28 bytes.
 /// * `out` must not overlap `data` or the arguments on the stack (distinct Rust objects never do).
-/// * Neither `data` nor `out` may overlap the return address on the stack or the 372 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `data` nor `out` may overlap the return address on the stack or the 404 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha224_digest(data: *const u8, len: usize, out: *mut [u8; 28]) {
     core::arch::naked_asm!(
-        r#".base64 "jaQkvP7///YEJACLhCRIAQAAiUQkBIuEJEwBAACJRCQIi4QkUAEAAIlEJAyJ4IPAFIlEJBCLRCQQiZigAAAAibCkAAAAibioAAAAicOJ34HHsAAAAFc="
+        r#".base64 "VYnljWQk5PYEJACLRCQkiUQkBItEJCiJRCQIi0QkLIlEJAyNpCS8/v//9gQkAIuEJEgBAACJRCQEi4QkTAEAAIlEJAiLhCRQAQAAiUQkDIngg8AUiUQkEItEJBCJmKAAAACJsKQAAACJuKgAAACJw4nfgcewAAAAVw=="
 call {vg_sha224_init_core}
 .base64 "WLgAAAAAvgAAAACLTCQIi1QkBFNRUlBWVw=="
 call {vg_sha256_update_scratch}
@@ -135,7 +135,7 @@ call {vg_sha256_finalize_scratch}
 20:
 .base64 "idgByA+2kBABAACJ8AHIiBCDwQGD+Rw="
 jne 20b
-.base64 "idiLmKAAAACLsKQAAACLuKgAAABmD+/AuQAAAADzD39EJBTzD39EJCTzD39EJDTzD39EJETzD39EJFTzD39EJGTzD39EJHTzD3+EJIQAAADzD3+EJJQAAADzD3+EJKQAAADzD3+EJLQAAADzD3+EJMQAAADzD3+EJNQAAADzD3+EJOQAAADzD3+EJPQAAADzD3+EJAQBAADzD3+EJBQBAADzD3+EJCQBAADzD3+EJDQBAACNpCREAQAAjaQkjP7///YEJAC5AAAAAIkMJIlMJASJTCQIiUwkDIlMJBCJTCQUiUwkGIlMJByJTCQgiUwkJIlMJCiJTCQsiUwkMIlMJDSJTCQ4iUwkPIlMJECNpCR0AQAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
+.base64 "idiLmKAAAACLsKQAAACLuKgAAABmD+/AuQAAAADzD39EJBTzD39EJCTzD39EJDTzD39EJETzD39EJFTzD39EJGTzD39EJHTzD3+EJIQAAADzD3+EJJQAAADzD3+EJKQAAADzD3+EJLQAAADzD3+EJMQAAADzD3+EJNQAAADzD3+EJOQAAADzD3+EJPQAAADzD3+EJAQBAADzD3+EJBQBAADzD3+EJCQBAADzD3+EJDQBAACNpCREAQAAjaQkjP7///YEJAC5AAAAAIkMJIlMJASJTCQIiUwkDIlMJBCJTCQUiUwkGIlMJByJTCQgiUwkJIlMJCiJTCQsiUwkMIlMJDSJTCQ4iUwkPIlMJECNpCR0AQAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/+NZCQcXcM="
 .p2align 6"#,
         vg_sha224_init_core = sym super::ecdsa_brainpoolp224r1::vg_sha224_init_core::vg_sha224_init_core,
         vg_sha256_update_scratch = sym super::sha256::vg_sha256_update_scratch::vg_sha256_update_scratch,
@@ -197,12 +197,12 @@ pub const VG_SHA256_UPDATE_SHANI_FEATURES: verified_garbage_cpu::Features = veri
 /// * `state` must be valid for reads and writes of 96 bytes.
 /// * `data` must be valid for reads of `len` bytes.
 /// * `state` must not overlap `data` (distinct Rust objects never do).
-/// * Neither `state` nor `data` may overlap the arguments on the stack, overlap the return address on the stack or the 208 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `data` may overlap the arguments on the stack, overlap the return address on the stack or the 240 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `ssse3` and `sha` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha256_update_shani(state: *mut [u8; 96], count: u64, data: *const u8, len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "jaQkRP////YEJACLhCTAAAAAiUQkBIuEJMQAAACJRCQIi4QkyAAAAIlEJAyLhCTMAAAAiUQkEIuEJNAAAACJRCQUieCDwByJRCQYi0QkGIlYcIlwdIl4eItcJASLVCQQi3QkFIt8JAiD5z8="
+        r#".base64 "VYnljWQk5PYEJACLRCQkiUQkBItEJCiJRCQIi0QkLIlEJAyLRCQwiUQkEItEJDSJRCQUjaQkRP////YEJACLhCTAAAAAiUQkBIuEJMQAAACJRCQIi4QkyAAAAIlEJAyLhCTMAAAAiUQkEIuEJNAAAACJRCQUieCDwByJRCQYi0QkGIlYcIlwdIl4eItcJASLVCQQi3QkFIt8JAiD5z8="
 20:
 .base64 "hf8="
 je 21f
@@ -260,7 +260,7 @@ call {vg_sha256_compress_shani}
 .base64 "WFhYWIn6vwAAAAC5AQAAAIXJ"
 218:
 jne 20b
-.base64 "i0QkGItYcItwdIt4eI2kJLwAAABmD+/AjaQkMP////YEJADzD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQPMPf0QkUPMPf0QkYPMPf0QkcPMPf4QkgAAAAPMPf4QkkAAAAPMPf4QkoAAAAPMPf4QksAAAAPMPf4QkwAAAAI2kJNAAAAC4AAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
+.base64 "i0QkGItYcItwdIt4eI2kJLwAAABmD+/AjaQkMP////YEJADzD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQPMPf0QkUPMPf0QkYPMPf0QkcPMPf4QkgAAAAPMPf4QkkAAAAPMPf4QkoAAAAPMPf4QksAAAAPMPf4QkwAAAAI2kJNAAAAC4AAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/4lMJASJTCQIiUwkDIlMJBCJTCQUjWQkHF3D"
 .p2align 6"#,
         vg_sha256_compress_shani = sym super::sha256::vg_sha256_compress_shani::vg_sha256_compress_shani,
     )
@@ -283,12 +283,12 @@ pub const VG_SHA256_FINALIZE_SHANI_FEATURES: verified_garbage_cpu::Features = ve
 /// * `out` must be valid for reads and writes of 32 bytes.
 /// * The contents of `state` on return are unspecified.
 /// * `state` and `out` must not overlap each other (distinct Rust objects never do).
-/// * Neither `state` nor `out` may overlap the arguments on the stack, overlap the return address on the stack or the 204 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `out` may overlap the arguments on the stack, overlap the return address on the stack or the 236 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `ssse3` and `sha` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha256_finalize_shani(state: *mut [u8; 96], count: u64, out: *mut [u8; 32]) {
     core::arch::naked_asm!(
-        r#".base64 "jaQkSP////YEJACLhCS8AAAAiUQkBIuEJMAAAACJRCQIi4QkxAAAAIlEJAyLhCTIAAAAiUQkEIngg8AYiUQkFItEJBSJWHCJcHSJeHiLXCQEi3wkCIPnP4naAfq5gAAAAIhKIIPHAb4AAAAAg/85"
+        r#".base64 "VYnljWQk5PYEJACLRCQkiUQkBItEJCiJRCQIi0QkLIlEJAyLRCQwiUQkEI2kJEj////2BCQAi4QkvAAAAIlEJASLhCTAAAAAiUQkCIuEJMQAAACJRCQMi4QkyAAAAIlEJBCJ4IPAGIlEJBSLRCQUiVhwiXB0iXh4i1wkBIt8JAiD5z+J2gH6uYAAAACISiCDxwG+AAAAAIP/OQ=="
 jae 20f
 jmp 21f
 20:
@@ -317,7 +317,7 @@ jmp 28f
 call {vg_sha256_compress_shani}
 .base64 "WFhYWL8AAAAAg+4B"
 je 22b
-.base64 "i0QkEIsLD8mJCItLBA/JiUgEi0sID8mJSAiLSwwPyYlIDItLEA/JiUgQi0sUD8mJSBSLSxgPyYlIGItLHA/JiUgci0QkFItYcItwdIt4eI2kJLgAAABmD+/AuQAAAACNpCQ0////9gQkAPMPfwQk8w9/RCQQ8w9/RCQg8w9/RCQw8w9/RCRA8w9/RCRQ8w9/RCRg8w9/RCRw8w9/hCSAAAAA8w9/hCSQAAAA8w9/hCSgAAAA8w9/hCSwAAAAiYwkwAAAAImMJMQAAACJjCTIAAAAjaQkzAAAALgAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
+.base64 "i0QkEIsLD8mJCItLBA/JiUgEi0sID8mJSAiLSwwPyYlIDItLEA/JiUgQi0sUD8mJSBSLSxgPyYlIGItLHA/JiUgci0QkFItYcItwdIt4eI2kJLgAAABmD+/AuQAAAACNpCQ0////9gQkAPMPfwQk8w9/RCQQ8w9/RCQg8w9/RCQw8w9/RCRA8w9/RCRQ8w9/RCRg8w9/RCRw8w9/hCSAAAAA8w9/hCSQAAAA8w9/hCSgAAAA8w9/hCSwAAAAiYwkwAAAAImMJMQAAACJjCTIAAAAjaQkzAAAALgAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//iUwkBIlMJAiJTCQMiUwkEI1kJBxdww=="
 .p2align 6"#,
         vg_sha256_compress_shani = sym super::sha256::vg_sha256_compress_shani::vg_sha256_compress_shani,
     )
@@ -338,12 +338,12 @@ pub const VG_SHA224_FINALIZE_SHANI_FEATURES: verified_garbage_cpu::Features = ve
 /// * `out` must be valid for reads and writes of 28 bytes.
 /// * The contents of `state` on return are unspecified.
 /// * `state` and `out` must not overlap each other or the arguments on the stack (distinct Rust objects never do).
-/// * Neither `state` nor `out` may overlap the return address on the stack or the 204 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `out` may overlap the return address on the stack or the 236 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `ssse3` and `sha` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha224_finalize_shani(state: *mut [u8; 96], count: u64, out: *mut [u8; 28]) {
     core::arch::naked_asm!(
-        r#".base64 "jaQkSP////YEJACLhCS8AAAAiUQkBIuEJMAAAACJRCQIi4QkxAAAAIlEJAyLhCTIAAAAiUQkEIngg8AYiUQkFItEJBSJWHCJcHSJeHiLXCQEi3wkCIPnP4naAfq5gAAAAIhKIIPHAb4AAAAAg/85"
+        r#".base64 "VYnljWQk5PYEJACLRCQkiUQkBItEJCiJRCQIi0QkLIlEJAyLRCQwiUQkEI2kJEj////2BCQAi4QkvAAAAIlEJASLhCTAAAAAiUQkCIuEJMQAAACJRCQMi4QkyAAAAIlEJBCJ4IPAGIlEJBSLRCQUiVhwiXB0iXh4i1wkBIt8JAiD5z+J2gH6uYAAAACISiCDxwG+AAAAAIP/OQ=="
 jae 20f
 jmp 21f
 20:
@@ -372,7 +372,7 @@ jmp 28f
 call {vg_sha256_compress_shani}
 .base64 "WFhYWL8AAAAAg+4B"
 je 22b
-.base64 "i0QkEIsLD8mJCItLBA/JiUgEi0sID8mJSAiLSwwPyYlIDItLEA/JiUgQi0sUD8mJSBSLSxgPyYlIGItEJBSLWHCLcHSLeHiNpCS4AAAAZg/vwLkAAAAAjaQkNP////YEJADzD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQPMPf0QkUPMPf0QkYPMPf0QkcPMPf4QkgAAAAPMPf4QkkAAAAPMPf4QkoAAAAPMPf4QksAAAAImMJMAAAACJjCTEAAAAiYwkyAAAAI2kJMwAAAC4AAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
+.base64 "i0QkEIsLD8mJCItLBA/JiUgEi0sID8mJSAiLSwwPyYlIDItLEA/JiUgQi0sUD8mJSBSLSxgPyYlIGItEJBSLWHCLcHSLeHiNpCS4AAAAZg/vwLkAAAAAjaQkNP////YEJADzD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQPMPf0QkUPMPf0QkYPMPf0QkcPMPf4QkgAAAAPMPf4QkkAAAAPMPf4QkoAAAAPMPf4QksAAAAImMJMAAAACJjCTEAAAAiYwkyAAAAI2kJMwAAAC4AAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/41kJBxdww=="
 .p2align 6"#,
         vg_sha256_compress_shani = sym super::sha256::vg_sha256_compress_shani::vg_sha256_compress_shani,
     )
@@ -391,11 +391,11 @@ je 22b
 /// * `state` must be valid for reads and writes of 96 bytes.
 /// * `data` must be valid for reads of `len` bytes.
 /// * `state` must not overlap `data` (distinct Rust objects never do).
-/// * Neither `state` nor `data` may overlap the arguments on the stack, overlap the return address on the stack or the 208 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `data` may overlap the arguments on the stack, overlap the return address on the stack or the 240 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha256_update(state: *mut [u8; 96], count: u64, data: *const u8, len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "jaQkRP////YEJACLhCTAAAAAiUQkBIuEJMQAAACJRCQIi4QkyAAAAIlEJAyLhCTMAAAAiUQkEIuEJNAAAACJRCQUieCDwByJRCQYi0QkGIlYcIlwdIl4eItcJASLVCQQi3QkFIt8JAiD5z8="
+        r#".base64 "VYnljWQk5PYEJACLRCQkiUQkBItEJCiJRCQIi0QkLIlEJAyLRCQwiUQkEItEJDSJRCQUjaQkRP////YEJACLhCTAAAAAiUQkBIuEJMQAAACJRCQIi4QkyAAAAIlEJAyLhCTMAAAAiUQkEIuEJNAAAACJRCQUieCDwByJRCQYi0QkGIlYcIlwdIl4eItcJASLVCQQi3QkFIt8JAiD5z8="
 20:
 .base64 "hf8="
 je 21f
@@ -453,7 +453,7 @@ call {vg_sha256_compress}
 .base64 "WFhYWIn6vwAAAAC5AQAAAIXJ"
 218:
 jne 20b
-.base64 "i0QkGItYcItwdIt4eI2kJLwAAABmD+/AjaQkMP////YEJADzD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQPMPf0QkUPMPf0QkYPMPf0QkcPMPf4QkgAAAAPMPf4QkkAAAAPMPf4QkoAAAAPMPf4QksAAAAPMPf4QkwAAAAI2kJNAAAAC4AAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
+.base64 "i0QkGItYcItwdIt4eI2kJLwAAABmD+/AjaQkMP////YEJADzD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQPMPf0QkUPMPf0QkYPMPf0QkcPMPf4QkgAAAAPMPf4QkkAAAAPMPf4QkoAAAAPMPf4QksAAAAPMPf4QkwAAAAI2kJNAAAAC4AAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/4lMJASJTCQIiUwkDIlMJBCJTCQUjWQkHF3D"
 .p2align 6"#,
         vg_sha256_compress = sym super::sha256::vg_sha256_compress::vg_sha256_compress,
     )
@@ -473,11 +473,11 @@ jne 20b
 /// * `out` must be valid for reads and writes of 32 bytes.
 /// * The contents of `state` on return are unspecified.
 /// * `state` and `out` must not overlap each other (distinct Rust objects never do).
-/// * Neither `state` nor `out` may overlap the arguments on the stack, overlap the return address on the stack or the 204 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `out` may overlap the arguments on the stack, overlap the return address on the stack or the 236 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha256_finalize(state: *mut [u8; 96], count: u64, out: *mut [u8; 32]) {
     core::arch::naked_asm!(
-        r#".base64 "jaQkSP////YEJACLhCS8AAAAiUQkBIuEJMAAAACJRCQIi4QkxAAAAIlEJAyLhCTIAAAAiUQkEIngg8AYiUQkFItEJBSJWHCJcHSJeHiLXCQEi3wkCIPnP4naAfq5gAAAAIhKIIPHAb4AAAAAg/85"
+        r#".base64 "VYnljWQk5PYEJACLRCQkiUQkBItEJCiJRCQIi0QkLIlEJAyLRCQwiUQkEI2kJEj////2BCQAi4QkvAAAAIlEJASLhCTAAAAAiUQkCIuEJMQAAACJRCQMi4QkyAAAAIlEJBCJ4IPAGIlEJBSLRCQUiVhwiXB0iXh4i1wkBIt8JAiD5z+J2gH6uYAAAACISiCDxwG+AAAAAIP/OQ=="
 jae 20f
 jmp 21f
 20:
@@ -506,7 +506,7 @@ jmp 28f
 call {vg_sha256_compress}
 .base64 "WFhYWL8AAAAAg+4B"
 je 22b
-.base64 "i0QkEIsLD8mJCItLBA/JiUgEi0sID8mJSAiLSwwPyYlIDItLEA/JiUgQi0sUD8mJSBSLSxgPyYlIGItLHA/JiUgci0QkFItYcItwdIt4eI2kJLgAAABmD+/AuQAAAACNpCQ0////9gQkAPMPfwQk8w9/RCQQ8w9/RCQg8w9/RCQw8w9/RCRA8w9/RCRQ8w9/RCRg8w9/RCRw8w9/hCSAAAAA8w9/hCSQAAAA8w9/hCSgAAAA8w9/hCSwAAAAiYwkwAAAAImMJMQAAACJjCTIAAAAjaQkzAAAALgAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
+.base64 "i0QkEIsLD8mJCItLBA/JiUgEi0sID8mJSAiLSwwPyYlIDItLEA/JiUgQi0sUD8mJSBSLSxgPyYlIGItLHA/JiUgci0QkFItYcItwdIt4eI2kJLgAAABmD+/AuQAAAACNpCQ0////9gQkAPMPfwQk8w9/RCQQ8w9/RCQg8w9/RCQw8w9/RCRA8w9/RCRQ8w9/RCRg8w9/RCRw8w9/hCSAAAAA8w9/hCSQAAAA8w9/hCSgAAAA8w9/hCSwAAAAiYwkwAAAAImMJMQAAACJjCTIAAAAjaQkzAAAALgAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//iUwkBIlMJAiJTCQMiUwkEI1kJBxdww=="
 .p2align 6"#,
         vg_sha256_compress = sym super::sha256::vg_sha256_compress::vg_sha256_compress,
     )
@@ -524,11 +524,11 @@ je 22b
 /// * `out` must be valid for reads and writes of 28 bytes.
 /// * The contents of `state` on return are unspecified.
 /// * `state` and `out` must not overlap each other or the arguments on the stack (distinct Rust objects never do).
-/// * Neither `state` nor `out` may overlap the return address on the stack or the 204 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `out` may overlap the return address on the stack or the 236 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha224_finalize(state: *mut [u8; 96], count: u64, out: *mut [u8; 28]) {
     core::arch::naked_asm!(
-        r#".base64 "jaQkSP////YEJACLhCS8AAAAiUQkBIuEJMAAAACJRCQIi4QkxAAAAIlEJAyLhCTIAAAAiUQkEIngg8AYiUQkFItEJBSJWHCJcHSJeHiLXCQEi3wkCIPnP4naAfq5gAAAAIhKIIPHAb4AAAAAg/85"
+        r#".base64 "VYnljWQk5PYEJACLRCQkiUQkBItEJCiJRCQIi0QkLIlEJAyLRCQwiUQkEI2kJEj////2BCQAi4QkvAAAAIlEJASLhCTAAAAAiUQkCIuEJMQAAACJRCQMi4QkyAAAAIlEJBCJ4IPAGIlEJBSLRCQUiVhwiXB0iXh4i1wkBIt8JAiD5z+J2gH6uYAAAACISiCDxwG+AAAAAIP/OQ=="
 jae 20f
 jmp 21f
 20:
@@ -557,7 +557,7 @@ jmp 28f
 call {vg_sha256_compress}
 .base64 "WFhYWL8AAAAAg+4B"
 je 22b
-.base64 "i0QkEIsLD8mJCItLBA/JiUgEi0sID8mJSAiLSwwPyYlIDItLEA/JiUgQi0sUD8mJSBSLSxgPyYlIGItEJBSLWHCLcHSLeHiNpCS4AAAAZg/vwLkAAAAAjaQkNP////YEJADzD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQPMPf0QkUPMPf0QkYPMPf0QkcPMPf4QkgAAAAPMPf4QkkAAAAPMPf4QkoAAAAPMPf4QksAAAAImMJMAAAACJjCTEAAAAiYwkyAAAAI2kJMwAAAC4AAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
+.base64 "i0QkEIsLD8mJCItLBA/JiUgEi0sID8mJSAiLSwwPyYlIDItLEA/JiUgQi0sUD8mJSBSLSxgPyYlIGItEJBSLWHCLcHSLeHiNpCS4AAAAZg/vwLkAAAAAjaQkNP////YEJADzD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQPMPf0QkUPMPf0QkYPMPf0QkcPMPf4QkgAAAAPMPf4QkkAAAAPMPf4QkoAAAAPMPf4QksAAAAImMJMAAAACJjCTEAAAAiYwkyAAAAI2kJMwAAAC4AAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/41kJBxdww=="
 .p2align 6"#,
         vg_sha256_compress = sym super::sha256::vg_sha256_compress::vg_sha256_compress,
     )

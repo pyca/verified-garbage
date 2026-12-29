@@ -1,5 +1,8 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
+public import VerifiedGarbage.Proof.Camellia.X86.Local
+meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 public import VerifiedGarbage.Proof.Framework.X86.Scrub
 public import VerifiedGarbage.Proof.Framework.X86.ScrubProved
 public import VerifiedGarbage.Proof.Framework.X86.ScrubSel
@@ -191,21 +194,34 @@ theorem ctrFinalOut (stack : Nat) : PostOut (ctrFinalContract X86.abi stack) (ct
 
 /-! ## `vg_camellia_ctr_final` as emitted -/
 
+theorem ctrFinal_frameable (c : CtrFinal.CtrImpl) :
+    Frameable (Impl.StackScratch.X86.withStackScratchWiped 60 5 8 (Impl.Camellia.X86.ctrFinal c.name c.code)) [] 1696 := by
+  refine ⟨Proof.Camellia.X86.CtrFinal.ctrFinal_framed_spSafe c, ?_, ?_⟩
+  · have := Proof.Camellia.X86.CtrFinal.ctrFinal_stack c
+    simp only [Impl.StackScratch.X86.withStackScratchWiped, Impl.StackScratch.X86.withStackScratch, stackUse,
+      wipeL_stackUse, frameBytes, Nat.max_zero, Nat.zero_max]
+    exact Nat.add_le_add_right this 60
+  · have hw : inames (Impl.StackScratch.X86.wipeL (8 + 4 * 5) 8) = [] := by decide
+    simp [Impl.StackScratch.X86.withStackScratchWiped, Impl.StackScratch.X86.withStackScratch, inames, hw,
+      Impl.Camellia.X86.ctrFinal, Impl.Camellia.X86.ctrFinalTail, Impl.Camellia.X86.ctrCall, c.direct]
+
 /-- `Spec.Camellia.ctrFinalApi` as emitted (`Impl.Camellia.X86.Fn.ctrFinal`), calling the
 implementation `c` of `vg_camellia_ctr`'s code, meets its contract in constant time and returns
 without secret residue. -/
 theorem ctrFinal_scrubbed (c : CtrFinal.CtrImpl) :
     VerifiedScrubbed X86.target (Impl.Camellia.X86.Fn.ctrFinal c.name c.code c.words)
-      (Spec.Camellia.ctrFinalContract X86.abi 1664) 0 :=
-  verifiedScrubbedSel (api := Spec.Camellia.ctrFinalApi) (W := 1664)
-    { code := Impl.StackScratch.X86.withStackScratchWiped 60 5 8 (Impl.Camellia.X86.ctrFinal c.name c.code)
-      verified := Proof.Camellia.X86.CtrFinal.ctrFinal_framed c
-      spSafe := Proof.Camellia.X86.CtrFinal.ctrFinal_framed_spSafe c }
-    c.words (ctrFinalOut _) c.wordsOk c.residue
+      (Spec.Camellia.ctrFinalContract X86.abi (1696 + 32)) 0 :=
+  framedWipedOf ctrFinal_local (by x86_frame_sat)
+    (hc := (ctrFinal_frameable c).scrubSel (by decide) _ _) <|
+    verifiedScrubbedSel (api := Spec.Camellia.ctrFinalApi) (W := 1696)
+      { code := Impl.StackScratch.X86.withStackScratchWiped 60 5 8 (Impl.Camellia.X86.ctrFinal c.name c.code)
+        verified := Proof.Camellia.X86.CtrFinal.ctrFinal_framed c
+        spSafe := Proof.Camellia.X86.CtrFinal.ctrFinal_framed_spSafe c }
+      c.words (ctrFinalOut _) c.wordsOk c.residue
 
 /-- `spSafe` of the function as emitted, which its registration states. -/
 theorem ctrFinal_spSafeF (c : CtrFinal.CtrImpl) :
     (Impl.Camellia.X86.Fn.ctrFinal c.name c.code c.words).all (fun i => !isa.writesSp i) = true :=
-  scrubSel_spSafe (Proof.Camellia.X86.CtrFinal.ctrFinal_framed_spSafe c)
+  framedWiped_spSafe (scrubSel_spSafe (Proof.Camellia.X86.CtrFinal.ctrFinal_framed_spSafe c))
 
 end VG.Proof.Camellia.X86.Scrub

@@ -36,8 +36,8 @@ def variant : Proof.Camellia.X86.CtrFinal.CtrImpl where
   ct := Proof.Camellia.X86.Sse.Scrub.ctr_fnK.2.1
   nosp := NoSp.of_all (by unfold Impl.Camellia.X86.Sse.Fn.ctr; lit_decide)
   stack := by unfold Impl.Camellia.X86.Sse.Fn.ctr; lit_decide
+  direct := by unfold Impl.Camellia.X86.Sse.Fn.ctr; lit_decide
   spSafe := Code.all_of_spTest (by unfold Impl.Camellia.X86.Sse.Fn.ctr; lit_decide)
-  fp := by unfold Impl.Camellia.X86.Sse.Fn.ctr; lit_decide
   suffix := ""
   features := []
   words := Impl.Camellia.X86.Sse.Fn.ctrFinalWords

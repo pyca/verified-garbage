@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.X86
 public import VerifiedGarbage.Impl.AesGcm.X86
 public import VerifiedGarbage.Impl.CmacAes.Stream.X86
 public import VerifiedGarbage.Impl.Scrub.X86
@@ -362,12 +363,18 @@ namespace VG.Impl.AesCcm.X86.Fn
 open VG.X86
 open Impl.StackScratch.X86 (withStackScratch)
 
-/-- `vg_aes_ccm_seal` over the counter-mode function `c`, of the variant `sfx`, as emitted. -/
-def «seal» (c : Impl.Aes.X86.Ctr32) (sfx : String) : Prog isa :=
+/-- `«seal»` without its frame record. -/
+def sealBody (c : Impl.Aes.X86.Ctr32) (sfx : String) : Prog isa :=
   Impl.Scrub.X86.scrubAll 0 2668 (withStackScratch 2608 10 (Impl.AesCcm.X86.«seal» c sfx))
 
-/-- `vg_aes_ccm_open` over the counter-mode function `c`, of the variant `sfx`, as emitted. -/
-def «open» (c : Impl.Aes.X86.Ctr32) (sfx : String) : Prog isa :=
+/-- `vg_aes_ccm_seal` over the counter-mode function `c`, of the variant `sfx`, as emitted. -/
+def «seal» (c : Impl.Aes.X86.Ctr32) (sfx : String) : Prog isa := Impl.Frame.X86.framedWiped 10 (sealBody c sfx)
+
+/-- `«open»` without its frame record. -/
+def openBody (c : Impl.Aes.X86.Ctr32) (sfx : String) : Prog isa :=
   Impl.Scrub.X86.scrubAll 32 2668 (withStackScratch 2608 10 (Impl.AesCcm.X86.«open» c sfx))
+
+/-- `vg_aes_ccm_open` over the counter-mode function `c`, of the variant `sfx`, as emitted. -/
+def «open» (c : Impl.Aes.X86.Ctr32) (sfx : String) : Prog isa := Impl.Frame.X86.framedWiped 10 (openBody c sfx)
 
 end VG.Impl.AesCcm.X86.Fn

@@ -35,11 +35,11 @@ pub(crate) unsafe extern "C" fn vg_sm3_init(state: *mut [u8; 96]) {
 /// * `state` must be valid for reads and writes of 96 bytes.
 /// * `data` must be valid for reads of `len` bytes.
 /// * `state` must not overlap `data` (distinct Rust objects never do).
-/// * Neither `state` nor `data` may overlap the arguments on the stack, overlap the return address on the stack or the 208 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `data` may overlap the arguments on the stack, overlap the return address on the stack or the 240 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sm3_update(state: *mut [u8; 96], count: u64, data: *const u8, len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "jaQkRP////YEJACLhCTAAAAAiUQkBIuEJMQAAACJRCQIi4QkyAAAAIlEJAyLhCTMAAAAiUQkEIuEJNAAAACJRCQUieCDwByJRCQYi0QkGIlYcIlwdIl4eItcJASLVCQQi3QkFIt8JAiD5z8="
+        r#".base64 "VYnljWQk5PYEJACLRCQkiUQkBItEJCiJRCQIi0QkLIlEJAyLRCQwiUQkEItEJDSJRCQUjaQkRP////YEJACLhCTAAAAAiUQkBIuEJMQAAACJRCQIi4QkyAAAAIlEJAyLhCTMAAAAiUQkEIuEJNAAAACJRCQUieCDwByJRCQYi0QkGIlYcIlwdIl4eItcJASLVCQQi3QkFIt8JAiD5z8="
 20:
 .base64 "hf8="
 je 21f
@@ -97,7 +97,7 @@ call {vg_sm3_compress}
 .base64 "WFhYWIn6vwAAAAC5AQAAAIXJ"
 218:
 jne 20b
-.base64 "i0QkGItYcItwdIt4eI2kJLwAAABmD+/AjaQkMP////YEJADzD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQPMPf0QkUPMPf0QkYPMPf0QkcPMPf4QkgAAAAPMPf4QkkAAAAPMPf4QkoAAAAPMPf4QksAAAAPMPf4QkwAAAAI2kJNAAAAC4AAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
+.base64 "i0QkGItYcItwdIt4eI2kJLwAAABmD+/AjaQkMP////YEJADzD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQPMPf0QkUPMPf0QkYPMPf0QkcPMPf4QkgAAAAPMPf4QkkAAAAPMPf4QkoAAAAPMPf4QksAAAAPMPf4QkwAAAAI2kJNAAAAC4AAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/4lMJASJTCQIiUwkDIlMJBCJTCQUjWQkHF3D"
 .p2align 6"#,
         vg_sm3_compress = sym super::sm3::vg_sm3_compress::vg_sm3_compress,
     )
@@ -117,11 +117,11 @@ jne 20b
 /// * `out` must be valid for reads and writes of 32 bytes.
 /// * The contents of `state` on return are unspecified.
 /// * `state` and `out` must not overlap each other (distinct Rust objects never do).
-/// * Neither `state` nor `out` may overlap the arguments on the stack, overlap the return address on the stack or the 204 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `out` may overlap the arguments on the stack, overlap the return address on the stack or the 236 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sm3_finalize(state: *mut [u8; 96], count: u64, out: *mut [u8; 32]) {
     core::arch::naked_asm!(
-        r#".base64 "jaQkSP////YEJACLhCS8AAAAiUQkBIuEJMAAAACJRCQIi4QkxAAAAIlEJAyLhCTIAAAAiUQkEIngg8AYiUQkFItEJBSJWHCJcHSJeHiLXCQEi3wkCIPnP4naAfq5gAAAAIhKIIPHAb4AAAAAg/85"
+        r#".base64 "VYnljWQk5PYEJACLRCQkiUQkBItEJCiJRCQIi0QkLIlEJAyLRCQwiUQkEI2kJEj////2BCQAi4QkvAAAAIlEJASLhCTAAAAAiUQkCIuEJMQAAACJRCQMi4QkyAAAAIlEJBCJ4IPAGIlEJBSLRCQUiVhwiXB0iXh4i1wkBIt8JAiD5z+J2gH6uYAAAACISiCDxwG+AAAAAIP/OQ=="
 jae 20f
 jmp 21f
 20:
@@ -150,7 +150,7 @@ jmp 28f
 call {vg_sm3_compress}
 .base64 "WFhYWL8AAAAAg+4B"
 je 22b
-.base64 "i0QkEIsLD8mJCItLBA/JiUgEi0sID8mJSAiLSwwPyYlIDItLEA/JiUgQi0sUD8mJSBSLSxgPyYlIGItLHA/JiUgci0QkFItYcItwdIt4eI2kJLgAAABmD+/AuQAAAACNpCQ0////9gQkAPMPfwQk8w9/RCQQ8w9/RCQg8w9/RCQw8w9/RCRA8w9/RCRQ8w9/RCRg8w9/RCRw8w9/hCSAAAAA8w9/hCSQAAAA8w9/hCSgAAAA8w9/hCSwAAAAiYwkwAAAAImMJMQAAACJjCTIAAAAjaQkzAAAALgAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
+.base64 "i0QkEIsLD8mJCItLBA/JiUgEi0sID8mJSAiLSwwPyYlIDItLEA/JiUgQi0sUD8mJSBSLSxgPyYlIGItLHA/JiUgci0QkFItYcItwdIt4eI2kJLgAAABmD+/AuQAAAACNpCQ0////9gQkAPMPfwQk8w9/RCQQ8w9/RCQg8w9/RCQw8w9/RCRA8w9/RCRQ8w9/RCRg8w9/RCRw8w9/hCSAAAAA8w9/hCSQAAAA8w9/hCSgAAAA8w9/hCSwAAAAiYwkwAAAAImMJMQAAACJjCTIAAAAjaQkzAAAALgAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//iUwkBIlMJAiJTCQMiUwkEI1kJBxdww=="
 .p2align 6"#,
         vg_sm3_compress = sym super::sm3::vg_sm3_compress::vg_sm3_compress,
     )

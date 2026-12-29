@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.X86
 public import VerifiedGarbage.Impl.Cast5.X86.Ssse3
 public import VerifiedGarbage.Impl.Modes.X86.Wide
 public import VerifiedGarbage.Impl.Modes.X86.Ecb
@@ -286,23 +287,35 @@ def ecbWords : List Nat := [1, 2, 3, 4, 5, 6, 7, 230]
 /-- Those of the 928 bytes of CBC and CFB64 decryption. -/
 def words : List Nat := [1, 2, 3, 4, 5, 6, 7, 8, 231]
 
+/-- `ecbEncrypt` without its frame record. -/
+def ecbEncryptBody : Prog isa :=
+  Impl.Scrub.X86.scrubSel 0 924 ecbWords (Impl.StackScratch.X86.withStackScratchWiped 916 4 222 (ecb true))
+
 /-- `Spec.Cast5.ecbEncryptApi`'s function as emitted: the working space is
 its own, in a frame, and the caller's `scratch`, the fifth argument, is not
 used. -/
-def ecbEncrypt : Prog isa :=
-  Impl.Scrub.X86.scrubSel 0 924 ecbWords (Impl.StackScratch.X86.withStackScratchWiped 916 4 222 (ecb true))
+def ecbEncrypt : Prog isa := Impl.Frame.X86.framed 5 ecbEncryptBody
 
-/-- `Spec.Cast5.ecbDecryptApi`'s function as emitted. -/
-def ecbDecrypt : Prog isa :=
+/-- `ecbDecrypt` without its frame record. -/
+def ecbDecryptBody : Prog isa :=
   Impl.Scrub.X86.scrubSel 0 924 ecbWords (Impl.StackScratch.X86.withStackScratchWiped 916 4 222 (ecb false))
 
-/-- `Spec.Cast5.cbcDecryptChainedApi`'s function as emitted. -/
-def cbcDecryptChained : Prog isa :=
+/-- `Spec.Cast5.ecbDecryptApi`'s function as emitted. -/
+def ecbDecrypt : Prog isa := Impl.Frame.X86.framed 5 ecbDecryptBody
+
+/-- `cbcDecryptChained` without its frame record. -/
+def cbcDecryptChainedBody : Prog isa :=
   Impl.Scrub.X86.scrubSel 0 928 words (Impl.StackScratch.X86.withStackScratchWiped 920 5 222 Wide.cbcDecryptChained)
 
-/-- `Spec.Cast5.cfbDecryptApi`'s function as emitted. -/
-def cfbDecrypt : Prog isa :=
+/-- `Spec.Cast5.cbcDecryptChainedApi`'s function as emitted. -/
+def cbcDecryptChained : Prog isa := Impl.Frame.X86.framedWiped 5 cbcDecryptChainedBody
+
+/-- `cfbDecrypt` without its frame record. -/
+def cfbDecryptBody : Prog isa :=
   Impl.Scrub.X86.scrubSel 0 928 words (Impl.StackScratch.X86.withStackScratchWiped 920 5 222 Wide.cfbDecrypt)
+
+/-- `Spec.Cast5.cfbDecryptApi`'s function as emitted. -/
+def cfbDecrypt : Prog isa := Impl.Frame.X86.framedWiped 5 cfbDecryptBody
 
 end Fn
 

@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.X86
 public import VerifiedGarbage.Impl.AesXts.X86
 public import VerifiedGarbage.Impl.Scrub.X86
 
@@ -166,10 +167,16 @@ namespace VG.Impl.AesXts.X86Unit.Fn
 open VG.X86
 open VG.Impl.Aes.X86 (Blocks)
 
+/-- `encrypt` without its frame record. -/
+def encryptBody (f : Blocks) : Prog isa := Impl.Scrub.X86.scrubAll 0 52 (Impl.AesXts.X86Unit.encrypt f)
+
 /-- `vg_aes_xts_encrypt_unit` over the whole-block function `f`, as emitted. -/
-def encrypt (f : Blocks) : Prog isa := Impl.Scrub.X86.scrubAll 0 52 (Impl.AesXts.X86Unit.encrypt f)
+def encrypt (f : Blocks) : Prog isa := Impl.Frame.X86.framed 7 (encryptBody f)
+
+/-- `decrypt` without its frame record. -/
+def decryptBody (e d : Blocks) : Prog isa := Impl.Scrub.X86.scrubAll 0 52 (Impl.AesXts.X86Unit.decrypt e d)
 
 /-- `vg_aes_xts_decrypt_unit` over the whole-block functions `e` and `d`, as emitted. -/
-def decrypt (e d : Blocks) : Prog isa := Impl.Scrub.X86.scrubAll 0 52 (Impl.AesXts.X86Unit.decrypt e d)
+def decrypt (e d : Blocks) : Prog isa := Impl.Frame.X86.framed 7 (decryptBody e d)
 
 end VG.Impl.AesXts.X86Unit.Fn

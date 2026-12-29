@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.X86
 public import VerifiedGarbage.Impl.Sha3.X86.Stream
 public import VerifiedGarbage.Impl.StackScratch.X86
 public import VerifiedGarbage.Impl.Scrub.X86
@@ -113,16 +114,28 @@ namespace VG.Impl.Sha3.X86.Fn
 
 open VG.X86
 
+/-- `update` without its frame record. -/
+def updateBody (rate : Nat) : Prog isa := Impl.Scrub.X86.scrubAll 32 704 (Instances.absorb rate)
+
 /-- `vg_<f>_update` at rate `rate`, as emitted. -/
-def update (rate : Nat) : Prog isa := Impl.Scrub.X86.scrubAll 32 704 (Instances.absorb rate)
+def update (rate : Nat) : Prog isa := Impl.Frame.X86.framedWiped 4 (updateBody rate)
+
+/-- `finalize` without its frame record. -/
+def finalizeBody (rate len : Nat) : Prog isa := Impl.Scrub.X86.scrubAll 0 680 (Instances.finalize rate len)
 
 /-- SHA-3's `vg_<f>_finalize` at rate `rate`, of `len` bytes, as emitted. -/
-def finalize (rate len : Nat) : Prog isa := Impl.Scrub.X86.scrubAll 0 680 (Instances.finalize rate len)
+def finalize (rate len : Nat) : Prog isa := Impl.Frame.X86.framedWiped 3 (finalizeBody rate len)
+
+/-- `xofFinalize` without its frame record. -/
+def xofFinalizeBody (rate : Nat) : Prog isa := Impl.Scrub.X86.scrubAll 0 676 (Instances.xofFinalize rate)
 
 /-- SHAKE's `vg_<f>_finalize` at rate `rate`, as emitted. -/
-def xofFinalize (rate : Nat) : Prog isa := Impl.Scrub.X86.scrubAll 0 676 (Instances.xofFinalize rate)
+def xofFinalize (rate : Nat) : Prog isa := Impl.Frame.X86.framedWiped 2 (xofFinalizeBody rate)
+
+/-- `xofSqueeze` without its frame record. -/
+def xofSqueezeBody (rate : Nat) : Prog isa := Impl.Scrub.X86.scrubAll 32 680 (Instances.xofSqueeze rate)
 
 /-- SHAKE's `vg_<f>_squeeze` at rate `rate`, as emitted. -/
-def xofSqueeze (rate : Nat) : Prog isa := Impl.Scrub.X86.scrubAll 32 680 (Instances.xofSqueeze rate)
+def xofSqueeze (rate : Nat) : Prog isa := Impl.Frame.X86.framedWiped 4 (xofSqueezeBody rate)
 
 end VG.Impl.Sha3.X86.Fn

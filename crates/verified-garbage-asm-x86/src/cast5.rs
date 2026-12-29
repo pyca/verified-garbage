@@ -20,12 +20,12 @@ pub const VG_CAST5_EXPAND_KEY_SSSE3_FEATURES: verified_garbage_cpu::Features = v
 /// * `key_len` must be in 5..=16.
 /// * The contents of `scratch` on return are unspecified.
 /// * `schedule` and `scratch` must not overlap each other, `key` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `key`, `schedule` and `scratch` may overlap the return address on the stack or the 888 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `key`, `schedule` and `scratch` may overlap the return address on the stack or the 920 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `ssse3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_cast5_expand_key_ssse3(key: *const u8, key_len: usize, schedule: *mut [u8; 128], scratch: *mut [u64; 32]) {
     core::arch::naked_asm!(
-        r#".base64 "jaQkkPz///YEJACLhCR0AwAAiUQkBIuEJHgDAACJRCQIi4QkfAMAAIlEJAyJ4IPAFIlEJBCLRCQQiVhAiXhIiXBEicaLfCQEi1wkCItUJAy5AAAAAIlOEIlOFIlOGIlOHIPAEA=="
+        r#".base64 "VYnljWQk5PYEJACLRCQkiUQkBItEJCiJRCQIi0QkLIlEJAyLRCQwiUQkEI2kJJD8///2BCQAi4QkdAMAAIlEJASLhCR4AwAAiUQkCIuEJHwDAACJRCQMieCDwBSJRCQQi0QkEIlYQIl4SIlwRInGi3wkBItcJAiLVCQMuQAAAACJThCJThSJThiJThyDwBA="
 20:
 .base64 "D7YPiAiDxwGDwAGD6wE="
 jne 20b
@@ -66,7 +66,7 @@ call {vg_cast5_key_lookup_ssse3}
 call {vg_cast5_key_lookup_ssse3}
 .base64 "i4YoAwAAM4bsAgAAM4a0AgAAM4ZwAgAAM4ZcAgAAiUcwi4YgAwAAM4bkAgAAM4a8AgAAM4Z4AgAAM4asAgAAiUc0i4YYAwAAM4bcAgAAM4bEAgAAM4aAAgAAM4bwAgAAiUc4i4YQAwAAM4bUAgAAM4bMAgAAM4aIAgAAM4ZEAwAAiUc8g8dAg+sB"
 jne 21b
-.base64 "i15Ai35Ii3ZEZg/vwLkAAAAA8w9/RCQU8w9/RCQk8w9/RCQ08w9/RCRE8w9/RCRU8w9/RCRk8w9/RCR08w9/hCSEAAAA8w9/hCSUAAAA8w9/hCSkAAAA8w9/hCS0AAAA8w9/hCTEAAAA8w9/hCTUAAAA8w9/hCTkAAAA8w9/hCT0AAAA8w9/hCQEAQAA8w9/hCQUAQAA8w9/hCQkAQAA8w9/hCQ0AQAA8w9/hCREAQAA8w9/hCRUAQAA8w9/hCRkAQAA8w9/hCR0AQAA8w9/hCSEAQAA8w9/hCSUAQAA8w9/hCSkAQAA8w9/hCS0AQAA8w9/hCTEAQAA8w9/hCTUAQAA8w9/hCTkAQAA8w9/hCT0AQAA8w9/hCQEAgAA8w9/hCQUAgAA8w9/hCQkAgAA8w9/hCQ0AgAA8w9/hCREAgAA8w9/hCRUAgAA8w9/hCRkAgAA8w9/hCR0AgAA8w9/hCSEAgAA8w9/hCSUAgAA8w9/hCSkAgAA8w9/hCS0AgAA8w9/hCTEAgAA8w9/hCTUAgAA8w9/hCTkAgAA8w9/hCT0AgAA8w9/hCQEAwAA8w9/hCQUAwAA8w9/hCQkAwAA8w9/hCQ0AwAA8w9/hCREAwAA8w9/hCRUAwAAjaQkcAMAAI2kJIj8///2BCQAuQAAAACJTCQEiUwkCIlMJAyJTCQQiUwkFIlMJBiJjCRsAwAAiYwkcAMAAImMJHQDAACNpCR4AwAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
+.base64 "i15Ai35Ii3ZEZg/vwLkAAAAA8w9/RCQU8w9/RCQk8w9/RCQ08w9/RCRE8w9/RCRU8w9/RCRk8w9/RCR08w9/hCSEAAAA8w9/hCSUAAAA8w9/hCSkAAAA8w9/hCS0AAAA8w9/hCTEAAAA8w9/hCTUAAAA8w9/hCTkAAAA8w9/hCT0AAAA8w9/hCQEAQAA8w9/hCQUAQAA8w9/hCQkAQAA8w9/hCQ0AQAA8w9/hCREAQAA8w9/hCRUAQAA8w9/hCRkAQAA8w9/hCR0AQAA8w9/hCSEAQAA8w9/hCSUAQAA8w9/hCSkAQAA8w9/hCS0AQAA8w9/hCTEAQAA8w9/hCTUAQAA8w9/hCTkAQAA8w9/hCT0AQAA8w9/hCQEAgAA8w9/hCQUAgAA8w9/hCQkAgAA8w9/hCQ0AgAA8w9/hCREAgAA8w9/hCRUAgAA8w9/hCRkAgAA8w9/hCR0AgAA8w9/hCSEAgAA8w9/hCSUAgAA8w9/hCSkAgAA8w9/hCS0AgAA8w9/hCTEAgAA8w9/hCTUAgAA8w9/hCTkAgAA8w9/hCT0AgAA8w9/hCQEAwAA8w9/hCQUAwAA8w9/hCQkAwAA8w9/hCQ0AwAA8w9/hCREAwAA8w9/hCRUAwAAjaQkcAMAAI2kJIj8///2BCQAuQAAAACJTCQEiUwkCIlMJAyJTCQQiUwkFIlMJBiJjCRsAwAAiYwkcAMAAImMJHQDAACNpCR4AwAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/+NZCQcXcM="
 .p2align 6"#,
         vg_cast5_key_lookup_ssse3 = sym super::cast5::vg_cast5_key_lookup_ssse3::vg_cast5_key_lookup_ssse3,
     )
@@ -86,11 +86,11 @@ jne 21b
 /// * `key_len` must be in 5..=16.
 /// * The contents of `scratch` on return are unspecified.
 /// * `schedule` and `scratch` must not overlap each other, `key` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `key`, `schedule` and `scratch` may overlap the return address on the stack or the 8 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `key`, `schedule` and `scratch` may overlap the return address on the stack or the 40 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_cast5_expand_key(key: *const u8, key_len: usize, schedule: *mut [u8; 128], scratch: *mut [u64; 32]) {
     core::arch::naked_asm!(
-        r#".base64 "i0QkEIlYQIl4SIlwRInGi3wkBItcJAiLVCQMuQAAAACJThCJThSJThiJThyDwBA="
+        r#".base64 "VYnljWQk5PYEJACLRCQkiUQkBItEJCiJRCQIi0QkLIlEJAyLRCQwiUQkEItEJBCJWECJeEiJcESJxot8JASLXCQIi1QkDLkAAAAAiU4QiU4UiU4YiU4cg8AQ"
 20:
 .base64 "D7YPiAiDxwGDwAGD6wE="
 jne 20b
@@ -178,7 +178,7 @@ call {vg_cast5_scan5678}
 call {vg_cast5_scan5678}
 .base64 "8w9/DosGM0YEM0YIM0YMM0YwiUc8g8dAg+sB"
 jne 21b
-.base64 "i15Ai35Ii3ZEuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
+.base64 "i15Ai35Ii3ZEuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/+NZCQcXcM="
 .p2align 6"#,
         vg_cast5_scan5678 = sym super::cast5::vg_cast5_scan5678::vg_cast5_scan5678,
     )
@@ -201,12 +201,12 @@ pub const VG_CAST5_ECB_ENCRYPT_SSSE3_FEATURES: verified_garbage_cpu::Features = 
 /// * `rounds` must be 12 or 16.
 /// * The contents of `scratch` on return are unspecified.
 /// * `data` and `scratch` must not overlap each other, `schedule` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `schedule`, `data` and `scratch` may overlap the return address on the stack or the 924 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `data` and `scratch` may overlap the return address on the stack or the 956 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `ssse3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_cast5_ecb_encrypt_ssse3(schedule: *const [u8; 128], rounds: usize, data: *mut [u8; 8], n: usize, scratch: *mut [u64; 32]) {
     core::arch::naked_asm!(
-        r#".base64 "jaQkbPz///YEJACLhCSYAwAAiUQkBIuEJJwDAACJRCQIi4QkoAMAAIlEJAyLhCSkAwAAiUQkEIngg8AYiUQkFItEJBSJmFADAACJsFQDAACJuFgDAACJx4tEJAyJh2ADAACLRCQQiYdkAwAAi4dkAwAAg/gQ"
+        r#".base64 "VYnljWQk5PYEJACLRCQkiUQkBItEJCiJRCQIi0QkLIlEJAyLRCQwiUQkEItEJDSJRCQUjaQkbPz///YEJACLhCSYAwAAiUQkBIuEJJwDAACJRCQIi4QkoAMAAIlEJAyLhCSkAwAAiUQkEIngg8AYiUQkFItEJBSJmFADAACJsFQDAACJuFgDAACJx4tEJAyJh2ADAACLRCQQiYdkAwAAi4dkAwAAg/gQ"
 jb 20f
 21:
 .base64 "i7dgAwAAi5dkAwAAiwaJB4tGBIlHBItGCIlHCItGDIlHDItGEIlHEItGFIlHFItGGIlHGItGHIlHHItGIIlHIItGJIlHJItGKIlHKItGLIlHLItGMIlHMItGNIlHNItGOIlHOItGPIlHPItGQIlHQItGRIlHRItGSIlHSItGTIlHTItGUIlHUItGVIlHVItGWIlHWItGXIlHXItGYIlHYItGZIlHZItGaIlHaItGbIlHbItGcIlHcItGdIlHdItGeIlHeItGfIlHfIn+i3wkBItEJAiJhggBAAC4AAAAAImGAAEAALgBAAAAiYYEAQAA"
@@ -246,7 +246,7 @@ call {vg_cast5_crypt_blocks16_ssse3}
 .base64 "ifeLt2ADAACLl2QDAACLB4kGi0cEiUYEg8YIg+oBibdgAwAAiZdkAwAA"
 jne 29b
 28:
-.base64 "i59QAwAAi7dUAwAAi79YAwAAZg/vwLkAAAAA8w9/RCQY8w9/RCQo8w9/RCQ48w9/RCRI8w9/RCRY8w9/RCRo8w9/RCR48w9/hCSIAAAA8w9/hCSYAAAA8w9/hCSoAAAA8w9/hCS4AAAA8w9/hCTIAAAA8w9/hCTYAAAA8w9/hCToAAAA8w9/hCT4AAAA8w9/hCQIAQAA8w9/hCQYAQAA8w9/hCQoAQAA8w9/hCQ4AQAA8w9/hCRIAQAA8w9/hCRYAQAA8w9/hCRoAQAA8w9/hCR4AQAA8w9/hCSIAQAA8w9/hCSYAQAA8w9/hCSoAQAA8w9/hCS4AQAA8w9/hCTIAQAA8w9/hCTYAQAA8w9/hCToAQAA8w9/hCT4AQAA8w9/hCQIAgAA8w9/hCQYAgAA8w9/hCQoAgAA8w9/hCQ4AgAA8w9/hCRIAgAA8w9/hCRYAgAA8w9/hCRoAgAA8w9/hCR4AgAA8w9/hCSIAgAA8w9/hCSYAgAA8w9/hCSoAgAA8w9/hCS4AgAA8w9/hCTIAgAA8w9/hCTYAgAA8w9/hCToAgAA8w9/hCT4AgAA8w9/hCQIAwAA8w9/hCQYAwAA8w9/hCQoAwAA8w9/hCQ4AwAA8w9/hCRIAwAA8w9/hCRYAwAA8w9/hCRoAwAA8w9/hCR4AwAAiYwkiAMAAImMJIwDAACNpCSUAwAAjaQkZPz///YEJAC5AAAAAIlMJASJTCQIiUwkDIlMJBCJTCQUiUwkGIlMJByJjCSYAwAAjaQknAMAALgAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
+.base64 "i59QAwAAi7dUAwAAi79YAwAAZg/vwLkAAAAA8w9/RCQY8w9/RCQo8w9/RCQ48w9/RCRI8w9/RCRY8w9/RCRo8w9/RCR48w9/hCSIAAAA8w9/hCSYAAAA8w9/hCSoAAAA8w9/hCS4AAAA8w9/hCTIAAAA8w9/hCTYAAAA8w9/hCToAAAA8w9/hCT4AAAA8w9/hCQIAQAA8w9/hCQYAQAA8w9/hCQoAQAA8w9/hCQ4AQAA8w9/hCRIAQAA8w9/hCRYAQAA8w9/hCRoAQAA8w9/hCR4AQAA8w9/hCSIAQAA8w9/hCSYAQAA8w9/hCSoAQAA8w9/hCS4AQAA8w9/hCTIAQAA8w9/hCTYAQAA8w9/hCToAQAA8w9/hCT4AQAA8w9/hCQIAgAA8w9/hCQYAgAA8w9/hCQoAgAA8w9/hCQ4AgAA8w9/hCRIAgAA8w9/hCRYAgAA8w9/hCRoAgAA8w9/hCR4AgAA8w9/hCSIAgAA8w9/hCSYAgAA8w9/hCSoAgAA8w9/hCS4AgAA8w9/hCTIAgAA8w9/hCTYAgAA8w9/hCToAgAA8w9/hCT4AgAA8w9/hCQIAwAA8w9/hCQYAwAA8w9/hCQoAwAA8w9/hCQ4AwAA8w9/hCRIAwAA8w9/hCRYAwAA8w9/hCRoAwAA8w9/hCR4AwAAiYwkiAMAAImMJIwDAACNpCSUAwAAjaQkZPz///YEJAC5AAAAAIlMJASJTCQIiUwkDIlMJBCJTCQUiUwkGIlMJByJjCSYAwAAjaQknAMAALgAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//jWQkHF3D"
 .p2align 6"#,
         vg_cast5_crypt_blocks16_ssse3 = sym super::cast5::vg_cast5_crypt_blocks16_ssse3::vg_cast5_crypt_blocks16_ssse3,
     )
@@ -266,11 +266,11 @@ jne 29b
 /// * `rounds` must be 12 or 16.
 /// * The contents of `scratch` on return are unspecified.
 /// * `data` and `scratch` must not overlap each other, `schedule` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `schedule`, `data` and `scratch` may overlap the return address on the stack or the 4 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `data` and `scratch` may overlap the return address on the stack or the 36 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_cast5_ecb_encrypt(schedule: *const [u8; 128], rounds: usize, data: *mut [u8; 8], n: usize, scratch: *mut [u64; 32]) {
     core::arch::naked_asm!(
-        r#".base64 "i0QkFIlYIIl4KIlwJInGi0wkBItUJAiLfCQMi1wkEIlOMIlWNIl+OIlePIP7AA=="
+        r#".base64 "VYnljWQk5PYEJACLRCQkiUQkBItEJCiJRCQIi0QkLIlEJAyLRCQwiUQkEItEJDSJRCQUi0QkFIlYIIl4KIlwJInGi0wkBItUJAiLfCQMi1wkEIlOMIlWNIl+OIlePIP7AA=="
 je 20f
 21:
 .base64 "i1Y4iwoPyYlOSItaBA/Li1YwiVZAi040wekCg8EBiU5Ei040g/kQ"
@@ -326,7 +326,7 @@ jne 28b
 .base64 "i1Y4i0Ywi040i348D8uJGoteSA/LiVoEiVY4iUYwiU40iX48i1Y4g8IIiVY4i1Y8g+oBiVY8"
 jne 21b
 20:
-.base64 "i14gi34oi3YkuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
+.base64 "i14gi34oi3YkuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/+NZCQcXcM="
 .p2align 6"#,
         VG_CAST5_S1234_STEPS = sym super::consts::VG_CAST5_S1234_STEPS,
     )
@@ -349,12 +349,12 @@ pub const VG_CAST5_ECB_DECRYPT_SSSE3_FEATURES: verified_garbage_cpu::Features = 
 /// * `rounds` must be 12 or 16.
 /// * The contents of `scratch` on return are unspecified.
 /// * `data` and `scratch` must not overlap each other, `schedule` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `schedule`, `data` and `scratch` may overlap the return address on the stack or the 924 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `data` and `scratch` may overlap the return address on the stack or the 956 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `ssse3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_cast5_ecb_decrypt_ssse3(schedule: *const [u8; 128], rounds: usize, data: *mut [u8; 8], n: usize, scratch: *mut [u64; 32]) {
     core::arch::naked_asm!(
-        r#".base64 "jaQkbPz///YEJACLhCSYAwAAiUQkBIuEJJwDAACJRCQIi4QkoAMAAIlEJAyLhCSkAwAAiUQkEIngg8AYiUQkFItEJBSJmFADAACJsFQDAACJuFgDAACJx4tEJAyJh2ADAACLRCQQiYdkAwAAi4dkAwAAg/gQ"
+        r#".base64 "VYnljWQk5PYEJACLRCQkiUQkBItEJCiJRCQIi0QkLIlEJAyLRCQwiUQkEItEJDSJRCQUjaQkbPz///YEJACLhCSYAwAAiUQkBIuEJJwDAACJRCQIi4QkoAMAAIlEJAyLhCSkAwAAiUQkEIngg8AYiUQkFItEJBSJmFADAACJsFQDAACJuFgDAACJx4tEJAyJh2ADAACLRCQQiYdkAwAAi4dkAwAAg/gQ"
 jb 20f
 21:
 .base64 "i7dgAwAAi5dkAwAAiwaJB4tGBIlHBItGCIlHCItGDIlHDItGEIlHEItGFIlHFItGGIlHGItGHIlHHItGIIlHIItGJIlHJItGKIlHKItGLIlHLItGMIlHMItGNIlHNItGOIlHOItGPIlHPItGQIlHQItGRIlHRItGSIlHSItGTIlHTItGUIlHUItGVIlHVItGWIlHWItGXIlHXItGYIlHYItGZIlHZItGaIlHaItGbIlHbItGcIlHcItGdIlHdItGeIlHeItGfIlHfIn+i3wkBItEJAiJhggBAACD6AGJhgABAAC4/////4mGBAEAAA=="
@@ -394,7 +394,7 @@ call {vg_cast5_crypt_blocks16_ssse3}
 .base64 "ifeLt2ADAACLl2QDAACLB4kGi0cEiUYEg8YIg+oBibdgAwAAiZdkAwAA"
 jne 29b
 28:
-.base64 "i59QAwAAi7dUAwAAi79YAwAAZg/vwLkAAAAA8w9/RCQY8w9/RCQo8w9/RCQ48w9/RCRI8w9/RCRY8w9/RCRo8w9/RCR48w9/hCSIAAAA8w9/hCSYAAAA8w9/hCSoAAAA8w9/hCS4AAAA8w9/hCTIAAAA8w9/hCTYAAAA8w9/hCToAAAA8w9/hCT4AAAA8w9/hCQIAQAA8w9/hCQYAQAA8w9/hCQoAQAA8w9/hCQ4AQAA8w9/hCRIAQAA8w9/hCRYAQAA8w9/hCRoAQAA8w9/hCR4AQAA8w9/hCSIAQAA8w9/hCSYAQAA8w9/hCSoAQAA8w9/hCS4AQAA8w9/hCTIAQAA8w9/hCTYAQAA8w9/hCToAQAA8w9/hCT4AQAA8w9/hCQIAgAA8w9/hCQYAgAA8w9/hCQoAgAA8w9/hCQ4AgAA8w9/hCRIAgAA8w9/hCRYAgAA8w9/hCRoAgAA8w9/hCR4AgAA8w9/hCSIAgAA8w9/hCSYAgAA8w9/hCSoAgAA8w9/hCS4AgAA8w9/hCTIAgAA8w9/hCTYAgAA8w9/hCToAgAA8w9/hCT4AgAA8w9/hCQIAwAA8w9/hCQYAwAA8w9/hCQoAwAA8w9/hCQ4AwAA8w9/hCRIAwAA8w9/hCRYAwAA8w9/hCRoAwAA8w9/hCR4AwAAiYwkiAMAAImMJIwDAACNpCSUAwAAjaQkZPz///YEJAC5AAAAAIlMJASJTCQIiUwkDIlMJBCJTCQUiUwkGIlMJByJjCSYAwAAjaQknAMAALgAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
+.base64 "i59QAwAAi7dUAwAAi79YAwAAZg/vwLkAAAAA8w9/RCQY8w9/RCQo8w9/RCQ48w9/RCRI8w9/RCRY8w9/RCRo8w9/RCR48w9/hCSIAAAA8w9/hCSYAAAA8w9/hCSoAAAA8w9/hCS4AAAA8w9/hCTIAAAA8w9/hCTYAAAA8w9/hCToAAAA8w9/hCT4AAAA8w9/hCQIAQAA8w9/hCQYAQAA8w9/hCQoAQAA8w9/hCQ4AQAA8w9/hCRIAQAA8w9/hCRYAQAA8w9/hCRoAQAA8w9/hCR4AQAA8w9/hCSIAQAA8w9/hCSYAQAA8w9/hCSoAQAA8w9/hCS4AQAA8w9/hCTIAQAA8w9/hCTYAQAA8w9/hCToAQAA8w9/hCT4AQAA8w9/hCQIAgAA8w9/hCQYAgAA8w9/hCQoAgAA8w9/hCQ4AgAA8w9/hCRIAgAA8w9/hCRYAgAA8w9/hCRoAgAA8w9/hCR4AgAA8w9/hCSIAgAA8w9/hCSYAgAA8w9/hCSoAgAA8w9/hCS4AgAA8w9/hCTIAgAA8w9/hCTYAgAA8w9/hCToAgAA8w9/hCT4AgAA8w9/hCQIAwAA8w9/hCQYAwAA8w9/hCQoAwAA8w9/hCQ4AwAA8w9/hCRIAwAA8w9/hCRYAwAA8w9/hCRoAwAA8w9/hCR4AwAAiYwkiAMAAImMJIwDAACNpCSUAwAAjaQkZPz///YEJAC5AAAAAIlMJASJTCQIiUwkDIlMJBCJTCQUiUwkGIlMJByJjCSYAwAAjaQknAMAALgAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//jWQkHF3D"
 .p2align 6"#,
         vg_cast5_crypt_blocks16_ssse3 = sym super::cast5::vg_cast5_crypt_blocks16_ssse3::vg_cast5_crypt_blocks16_ssse3,
     )
@@ -414,11 +414,11 @@ jne 29b
 /// * `rounds` must be 12 or 16.
 /// * The contents of `scratch` on return are unspecified.
 /// * `data` and `scratch` must not overlap each other, `schedule` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `schedule`, `data` and `scratch` may overlap the return address on the stack or the 4 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `data` and `scratch` may overlap the return address on the stack or the 36 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_cast5_ecb_decrypt(schedule: *const [u8; 128], rounds: usize, data: *mut [u8; 8], n: usize, scratch: *mut [u64; 32]) {
     core::arch::naked_asm!(
-        r#".base64 "i0QkFIlYIIl4KIlwJInGi0wkBItUJAiLfCQMi1wkEIlOMIlWNIl+OIlePIP7AA=="
+        r#".base64 "VYnljWQk5PYEJACLRCQkiUQkBItEJCiJRCQIi0QkLIlEJAyLRCQwiUQkEItEJDSJRCQUi0QkFIlYIIl4KIlwJInGi0wkBItUJAiLfCQMi1wkEIlOMIlWNIl+OIlePIP7AA=="
 je 20f
 21:
 .base64 "i1Y4iwoPyYlOSItaBA/Li1Y0AdIB0otOMAHKg+oEiVZAi040wekCg8EBiU5Ei040g/kQ"
@@ -473,7 +473,7 @@ jne 25b
 .base64 "i1Y4i0Ywi040i348D8uJGoteSA/LiVoEiVY4iUYwiU40iX48i1Y4g8IIiVY4i1Y8g+oBiVY8"
 jne 21b
 20:
-.base64 "i14gi34oi3YkuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
+.base64 "i14gi34oi3YkuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/+NZCQcXcM="
 .p2align 6"#,
         VG_CAST5_S1234_STEPS = sym super::consts::VG_CAST5_S1234_STEPS,
     )

@@ -1,5 +1,8 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
+public import VerifiedGarbage.Proof.Md5.Local
+meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 public import VerifiedGarbage.Impl.Md5.X86.Stream
 public import VerifiedGarbage.Impl.StackScratch.X86
 public import VerifiedGarbage.Proof.Framework.Contract
@@ -216,21 +219,23 @@ theorem init_scrubbed : VerifiedScrubbed target Impl.Md5.X86.Fn.init (initContra
 /-- `vg_md5_update` as emitted (`Impl.Md5.X86.Fn.update`) meets its contract in constant
 time and returns without secret residue. -/
 theorem update_scrubbed :
-    VerifiedScrubbed target Impl.Md5.X86.Fn.update (updateContract X86.abi (20 + 140)) 0 :=
-  verifiedScrubbedAll (api := Spec.Md5.updateApi)
-    { code := Impl.StackScratch.X86.withStackScratch 140 5 Impl.Md5.X86.Stream.update
-      stack := 20 + 140
-      verified := Shared.update }
-    (updateOut _)
+    VerifiedScrubbed target Impl.Md5.X86.Fn.update (updateContract X86.abi (20 + 140 + 32)) 0 :=
+  framedWipedOf (Proof.Md5.update_local X86.abi) (by x86_frame_sat) <|
+    verifiedScrubbedAll (api := Spec.Md5.updateApi)
+      { code := Impl.StackScratch.X86.withStackScratch 140 5 Impl.Md5.X86.Stream.update
+        stack := 20 + 140
+        verified := Shared.update }
+      (updateOut _)
 
 /-- `vg_md5_finalize` as emitted (`Impl.Md5.X86.Fn.finalize`) meets its contract in
 constant time and returns without secret residue. -/
 theorem finalize_scrubbed :
-    VerifiedScrubbed target Impl.Md5.X86.Fn.finalize (finalizeContract X86.abi (20 + 136)) 0 :=
-  verifiedScrubbedAll (api := Spec.Md5.finalizeApi)
-    { code := Impl.StackScratch.X86.withStackScratch 136 4 Impl.Md5.X86.Stream.finalize
-      stack := 20 + 136
-      verified := Shared.finalize }
-    (finalizeOut _)
+    VerifiedScrubbed target Impl.Md5.X86.Fn.finalize (finalizeContract X86.abi (20 + 136 + 32)) 0 :=
+  framedWipedOf (Proof.Md5.finalize_local X86.abi) (by x86_frame_sat) <|
+    verifiedScrubbedAll (api := Spec.Md5.finalizeApi)
+      { code := Impl.StackScratch.X86.withStackScratch 136 4 Impl.Md5.X86.Stream.finalize
+        stack := 20 + 136
+        verified := Shared.finalize }
+      (finalizeOut _)
 
 end VG.Proof.Md5.X86.Scrub

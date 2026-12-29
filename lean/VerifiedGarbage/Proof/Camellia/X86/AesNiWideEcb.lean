@@ -1,4 +1,7 @@
 module
+public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
+public import VerifiedGarbage.Proof.Camellia.X86.Local
+meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 public import VerifiedGarbage.Proof.Camellia.Scratch
 public import VerifiedGarbage.Proof.Camellia.X86.AesNiWideModes
 public import VerifiedGarbage.Proof.Camellia.X86.Scrub
@@ -287,23 +290,25 @@ open VG.X86.Scrub in
 its contract in constant time and returns without secret residue. -/
 theorem ecbEncrypt_scrubbed :
     VerifiedScrubbed X86.target Impl.Camellia.X86.AesNiWide.Fn.ecbEncrypt
-      (Spec.Camellia.ecbContract X86.abi .encrypt 888) 0 :=
-  verifiedScrubbedSel (api := Spec.Camellia.ecbEncryptApi) (W := 888)
-    { code := Impl.StackScratch.X86.withStackScratchWiped 884 4 214 (ecb .encrypt)
-      verified := ecb_framed .encrypt }
-    Impl.Camellia.X86.AesNiWide.Fn.ecbWords (Proof.Camellia.X86.Scrub.ecbOut _ _) (by decide)
-    ⟨_, by taint_decide_ct⟩
+      (Spec.Camellia.ecbContract X86.abi .encrypt (888 + 32)) 0 :=
+  framedOf ecb_local (by x86_frame_sat) <|
+    verifiedScrubbedSel (api := Spec.Camellia.ecbEncryptApi) (W := 888)
+      { code := Impl.StackScratch.X86.withStackScratchWiped 884 4 214 (ecb .encrypt)
+        verified := ecb_framed .encrypt }
+      Impl.Camellia.X86.AesNiWide.Fn.ecbWords (Proof.Camellia.X86.Scrub.ecbOut _ _) (by decide)
+      ⟨_, by taint_decide_ct⟩
 
 open VG.X86.Scrub in
 /-- `Spec.Camellia.ecbDecryptApi` as emitted (`Impl.Camellia.X86.AesNiWide.Fn.ecbDecrypt`) meets
 its contract in constant time and returns without secret residue. -/
 theorem ecbDecrypt_scrubbed :
     VerifiedScrubbed X86.target Impl.Camellia.X86.AesNiWide.Fn.ecbDecrypt
-      (Spec.Camellia.ecbContract X86.abi .decrypt 888) 0 :=
-  verifiedScrubbedSel (api := Spec.Camellia.ecbDecryptApi) (W := 888)
-    { code := Impl.StackScratch.X86.withStackScratchWiped 884 4 214 (ecb .decrypt)
-      verified := ecb_framed .decrypt }
-    Impl.Camellia.X86.AesNiWide.Fn.ecbWords (Proof.Camellia.X86.Scrub.ecbOut _ _) (by decide)
-    ⟨_, by taint_decide_ct⟩
+      (Spec.Camellia.ecbContract X86.abi .decrypt (888 + 32)) 0 :=
+  framedOf ecb_local (by x86_frame_sat) <|
+    verifiedScrubbedSel (api := Spec.Camellia.ecbDecryptApi) (W := 888)
+      { code := Impl.StackScratch.X86.withStackScratchWiped 884 4 214 (ecb .decrypt)
+        verified := ecb_framed .decrypt }
+      Impl.Camellia.X86.AesNiWide.Fn.ecbWords (Proof.Camellia.X86.Scrub.ecbOut _ _) (by decide)
+      ⟨_, by taint_decide_ct⟩
 
 end VG.Proof.Camellia.X86.AesNiWide.Ecb

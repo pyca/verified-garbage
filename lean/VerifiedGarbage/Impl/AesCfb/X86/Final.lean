@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.X86
 public import VerifiedGarbage.Impl.AesCfb.X86
 public import VerifiedGarbage.Impl.Modes.X86.SeqFinal
 public import VerifiedGarbage.Impl.Scrub.X86
@@ -114,24 +115,36 @@ open VG.X86
 open VG.Impl.Aes.X86 (Blocks)
 open Impl.StackScratch.X86 (withStackScratchWiped)
 
+/-- `encrypt` without its frame record. -/
+def encryptBody (whole : Prog isa) : Prog isa := Impl.Scrub.X86.scrubAll 0 24 whole
+
 /-- `vg_aes_cfb128_encrypt` with the whole-block code `whole` (`encrypt`
 around a block function, or `encryptChain`), as emitted. -/
-def encrypt (whole : Prog isa) : Prog isa := Impl.Scrub.X86.scrubAll 0 24 whole
+def encrypt (whole : Prog isa) : Prog isa := Impl.Frame.X86.framed 6 (encryptBody whole)
+
+/-- `decrypt` without its frame record. -/
+def decryptBody (whole : Prog isa) (k : Nat) : Prog isa := Impl.Scrub.X86.scrubAll 0 k whole
 
 /-- `vg_aes_cfb128_decrypt` with the whole-block code `whole` (`decrypt`
 around a block function, or `decryptNi`), which uses `k` bytes of stack, as
 emitted. -/
-def decrypt (whole : Prog isa) (k : Nat) : Prog isa := Impl.Scrub.X86.scrubAll 0 k whole
+def decrypt (whole : Prog isa) (k : Nat) : Prog isa := Impl.Frame.X86.framed 6 (decryptBody whole k)
+
+/-- `encryptFinal` without its frame record. -/
+def encryptFinalBody (whole : Prog isa) (b : Blocks) (sfx : String) : Prog isa :=
+  Impl.Scrub.X86.scrubAll 0 100 (withStackScratchWiped 48 6 4 (Impl.AesCfb.X86.encryptFinal whole b sfx))
 
 /-- `vg_aes_cfb128_encrypt_final` with the whole-block code `whole` and the
 block function `b`, of the variant `sfx`, as emitted. -/
-def encryptFinal (whole : Prog isa) (b : Blocks) (sfx : String) : Prog isa :=
-  Impl.Scrub.X86.scrubAll 0 100 (withStackScratchWiped 48 6 4 (Impl.AesCfb.X86.encryptFinal whole b sfx))
+def encryptFinal (whole : Prog isa) (b : Blocks) (sfx : String) : Prog isa := Impl.Frame.X86.framed 6 (encryptFinalBody whole b sfx)
+
+/-- `decryptFinal` without its frame record. -/
+def decryptFinalBody (whole : Prog isa) (b : Blocks) (sfx : String) (k : Nat) : Prog isa :=
+  Impl.Scrub.X86.scrubAll 0 (28 + k + 48) (withStackScratchWiped 48 6 4 (Impl.AesCfb.X86.decryptFinal whole b sfx))
 
 /-- `vg_aes_cfb128_decrypt_final` with the whole-block code `whole`, which
 uses `k` bytes of stack, and the block function `b`, of the variant `sfx`, as
 emitted. -/
-def decryptFinal (whole : Prog isa) (b : Blocks) (sfx : String) (k : Nat) : Prog isa :=
-  Impl.Scrub.X86.scrubAll 0 (28 + k + 48) (withStackScratchWiped 48 6 4 (Impl.AesCfb.X86.decryptFinal whole b sfx))
+def decryptFinal (whole : Prog isa) (b : Blocks) (sfx : String) (k : Nat) : Prog isa := Impl.Frame.X86.framed 6 (decryptFinalBody whole b sfx k)
 
 end VG.Impl.AesCfb.X86.Fn

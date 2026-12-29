@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.X86
 public import VerifiedGarbage.Impl.ChaCha20.X86.Callee
 public import VerifiedGarbage.Impl.Scrub.X86
 
@@ -180,7 +181,10 @@ def init : Prog isa := Impl.Scrub.X86.scrub 0 Stream.init
 /-- `vg_chacha20_set_nonce`, as emitted. -/
 def setNonce : Prog isa := Impl.Scrub.X86.scrub 0 Stream.setNonce
 
+/-- `apply` without its frame record. -/
+def applyBody (c : Callee) : Prog isa := Impl.Scrub.X86.scrubAll 32 32 (Stream.apply c)
+
 /-- `vg_chacha20_apply`, calling the implementation `c` of `vg_chacha20_xor`, as emitted. -/
-def apply (c : Callee) : Prog isa := Impl.Scrub.X86.scrubAll 32 32 (Stream.apply c)
+def apply (c : Callee) : Prog isa := Impl.Frame.X86.framedWiped 3 (applyBody c)
 
 end VG.Impl.ChaCha20.X86.Fn

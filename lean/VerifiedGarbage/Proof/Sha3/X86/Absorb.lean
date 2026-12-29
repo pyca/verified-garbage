@@ -1,5 +1,8 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
+public import VerifiedGarbage.Proof.Sha3.Local
+meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 public import VerifiedGarbage.Proof.Sha3.X86.Instances
 public import VerifiedGarbage.Proof.Framework.X86.StackScratch
 public import VerifiedGarbage.Proof.Framework.X86.Scrub
@@ -92,11 +95,12 @@ theorem absorb_sha3_224 : Verified X86.target (Impl.Sha3.X86.Instances.absorb Sp
 constant time and returns without secret residue. -/
 theorem update_sha3_224_scrubbed :
     VerifiedScrubbed target (Impl.Sha3.X86.Fn.update Spec.Sha3.hashSha3_224.rate)
-      (Spec.Sha3.updateContract X86.abi Spec.Sha3.hashSha3_224.rate 704) 32 :=
-  verifiedScrubbedAll (api := Spec.Sha3.updateSha3_224Api)
-    { code := Impl.Sha3.X86.Instances.absorb Spec.Sha3.hashSha3_224.rate
-      verified := absorb_sha3_224 }
-    (absorbOut _ _)
+      (Spec.Sha3.updateContract X86.abi Spec.Sha3.hashSha3_224.rate (704 + 32)) 32 :=
+  framedWipedOf (Proof.Sha3.update_local X86.abi _) (by x86_frame_sat) <|
+    verifiedScrubbedAll (api := Spec.Sha3.updateSha3_224Api)
+      { code := Impl.Sha3.X86.Instances.absorb Spec.Sha3.hashSha3_224.rate
+        verified := absorb_sha3_224 }
+      (absorbOut _ _)
 
 theorem absorbSat_sha3_256 : ∃ s, (Spec.Sha3.updateContract X86.abi Spec.Sha3.hashSha3_256.rate 704).pre s := by
   implies_sat [Spec.Sha3.updateContract, Spec.Sha3.updateSig, Spec.Sha3.updatePre, Spec.Sha3.updatePost,
@@ -117,11 +121,12 @@ theorem absorb_sha3_256 : Verified X86.target (Impl.Sha3.X86.Instances.absorb Sp
 constant time and returns without secret residue. -/
 theorem update_sha3_256_scrubbed :
     VerifiedScrubbed target (Impl.Sha3.X86.Fn.update Spec.Sha3.hashSha3_256.rate)
-      (Spec.Sha3.updateContract X86.abi Spec.Sha3.hashSha3_256.rate 704) 32 :=
-  verifiedScrubbedAll (api := Spec.Sha3.updateSha3_256Api)
-    { code := Impl.Sha3.X86.Instances.absorb Spec.Sha3.hashSha3_256.rate
-      verified := absorb_sha3_256 }
-    (absorbOut _ _)
+      (Spec.Sha3.updateContract X86.abi Spec.Sha3.hashSha3_256.rate (704 + 32)) 32 :=
+  framedWipedOf (Proof.Sha3.update_local X86.abi _) (by x86_frame_sat) <|
+    verifiedScrubbedAll (api := Spec.Sha3.updateSha3_256Api)
+      { code := Impl.Sha3.X86.Instances.absorb Spec.Sha3.hashSha3_256.rate
+        verified := absorb_sha3_256 }
+      (absorbOut _ _)
 
 theorem absorbSat_sha3_384 : ∃ s, (Spec.Sha3.updateContract X86.abi Spec.Sha3.hashSha3_384.rate 704).pre s := by
   implies_sat [Spec.Sha3.updateContract, Spec.Sha3.updateSig, Spec.Sha3.updatePre, Spec.Sha3.updatePost,
@@ -142,11 +147,12 @@ theorem absorb_sha3_384 : Verified X86.target (Impl.Sha3.X86.Instances.absorb Sp
 constant time and returns without secret residue. -/
 theorem update_sha3_384_scrubbed :
     VerifiedScrubbed target (Impl.Sha3.X86.Fn.update Spec.Sha3.hashSha3_384.rate)
-      (Spec.Sha3.updateContract X86.abi Spec.Sha3.hashSha3_384.rate 704) 32 :=
-  verifiedScrubbedAll (api := Spec.Sha3.updateSha3_384Api)
-    { code := Impl.Sha3.X86.Instances.absorb Spec.Sha3.hashSha3_384.rate
-      verified := absorb_sha3_384 }
-    (absorbOut _ _)
+      (Spec.Sha3.updateContract X86.abi Spec.Sha3.hashSha3_384.rate (704 + 32)) 32 :=
+  framedWipedOf (Proof.Sha3.update_local X86.abi _) (by x86_frame_sat) <|
+    verifiedScrubbedAll (api := Spec.Sha3.updateSha3_384Api)
+      { code := Impl.Sha3.X86.Instances.absorb Spec.Sha3.hashSha3_384.rate
+        verified := absorb_sha3_384 }
+      (absorbOut _ _)
 
 theorem absorbSat_sha3_512 : ∃ s, (Spec.Sha3.updateContract X86.abi Spec.Sha3.hashSha3_512.rate 704).pre s := by
   implies_sat [Spec.Sha3.updateContract, Spec.Sha3.updateSig, Spec.Sha3.updatePre, Spec.Sha3.updatePost,
@@ -167,11 +173,12 @@ theorem absorb_sha3_512 : Verified X86.target (Impl.Sha3.X86.Instances.absorb Sp
 constant time and returns without secret residue. -/
 theorem update_sha3_512_scrubbed :
     VerifiedScrubbed target (Impl.Sha3.X86.Fn.update Spec.Sha3.hashSha3_512.rate)
-      (Spec.Sha3.updateContract X86.abi Spec.Sha3.hashSha3_512.rate 704) 32 :=
-  verifiedScrubbedAll (api := Spec.Sha3.updateSha3_512Api)
-    { code := Impl.Sha3.X86.Instances.absorb Spec.Sha3.hashSha3_512.rate
-      verified := absorb_sha3_512 }
-    (absorbOut _ _)
+      (Spec.Sha3.updateContract X86.abi Spec.Sha3.hashSha3_512.rate (704 + 32)) 32 :=
+  framedWipedOf (Proof.Sha3.update_local X86.abi _) (by x86_frame_sat) <|
+    verifiedScrubbedAll (api := Spec.Sha3.updateSha3_512Api)
+      { code := Impl.Sha3.X86.Instances.absorb Spec.Sha3.hashSha3_512.rate
+        verified := absorb_sha3_512 }
+      (absorbOut _ _)
 
 theorem absorbSat_shake128 : ∃ s, (Spec.Sha3.updateContract X86.abi Spec.Sha3.xofShake128.rate 704).pre s := by
   implies_sat [Spec.Sha3.updateContract, Spec.Sha3.updateSig, Spec.Sha3.updatePre, Spec.Sha3.updatePost,
@@ -192,10 +199,11 @@ theorem absorb_shake128 : Verified X86.target (Impl.Sha3.X86.Instances.absorb Sp
 constant time and returns without secret residue. -/
 theorem update_shake128_scrubbed :
     VerifiedScrubbed target (Impl.Sha3.X86.Fn.update Spec.Sha3.xofShake128.rate)
-      (Spec.Sha3.updateContract X86.abi Spec.Sha3.xofShake128.rate 704) 32 :=
-  verifiedScrubbedAll (api := Spec.Sha3.updateShake128Api)
-    { code := Impl.Sha3.X86.Instances.absorb Spec.Sha3.xofShake128.rate
-      verified := absorb_shake128 }
-    (absorbOut _ _)
+      (Spec.Sha3.updateContract X86.abi Spec.Sha3.xofShake128.rate (704 + 32)) 32 :=
+  framedWipedOf (Proof.Sha3.update_local X86.abi _) (by x86_frame_sat) <|
+    verifiedScrubbedAll (api := Spec.Sha3.updateShake128Api)
+      { code := Impl.Sha3.X86.Instances.absorb Spec.Sha3.xofShake128.rate
+        verified := absorb_shake128 }
+      (absorbOut _ _)
 
 end VG.Proof.Sha3.X86.Absorb

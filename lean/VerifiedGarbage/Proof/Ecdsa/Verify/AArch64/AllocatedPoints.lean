@@ -652,8 +652,8 @@ theorem finalState_of_allocated {s₀ s t : State} {base : Addr} {g : Reg → Bi
   refine ⟨hs,hw.trans h.wr,hr.trans h.rd,h.fixed.unch (by decide) h.scr.nowrap point_fixed hu,
     ?_,?_,?_,hz,?_,?_,hx⟩
   · rw [hu.word (by decide +kernel) (by decide)]; exact h.flag
-  · rw [same RM' (by simp)]; exact h.rm_lt
-  · change toM _ _ (sv p256 base t RM')=_
+  · intro _; rw [same RM' (by simp)]; exact h.rm_lt
+  · intro _; change toM _ _ (sv p256 base t RM')=_
     rw [same RM' (by simp)]; exact h.rm
   · exact unch_whole (h.unch.trans hu) (by
       intro w hw

@@ -1,5 +1,8 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
+public import VerifiedGarbage.Proof.Modes.Local
+meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 public import VerifiedGarbage.Impl.AesOfb.X86
 public import VerifiedGarbage.Impl.AesOfb.X86.Final
 public import VerifiedGarbage.Impl.StackScratch.X86
@@ -459,34 +462,40 @@ theorem final_scrub (v : BlocksImpl) :
 meets its contract in constant time and returns without secret residue. -/
 theorem ofb_scrubbed (v : BlocksImpl) :
     VerifiedScrubbed X86.target (Impl.AesOfb.X86.Fn.crypt (cryptCode v))
-      (Spec.Ofb.aesContract X86.abi 24) 0 :=
-  verifiedScrubbedAll (api := Spec.Ofb.aesApi) {
-      suffix := v.suffix
-      code := cryptCode v
-      verified := Proof.AesOfb.keyed (cryptCode_verified v)
-      spSafe := cryptCode_spSafe v }
-    (ofbOut _) (W := 24) (hs := crypt_scrub v)
+      (Spec.Ofb.aesContract X86.abi (24 + 32)) 0 :=
+  framedOf (Modes.ofb_local X86.abi) (by x86_frame_sat)
+    (hc := (Frameable.of_scrub (crypt_scrub v) (cryptCode_spSafe v)).scrubAll _) <|
+    verifiedScrubbedAll (api := Spec.Ofb.aesApi) {
+        suffix := v.suffix
+        code := cryptCode v
+        verified := Proof.AesOfb.keyed (cryptCode_verified v)
+        spSafe := cryptCode_spSafe v }
+      (ofbOut _) (W := 24) (hs := crypt_scrub v)
 
 /-- `vg_aes_ofb_final` over `v` as emitted (`Impl.AesOfb.X86.Fn.cryptFinal`)
 meets its contract in constant time and returns without secret residue. -/
 theorem ofbFinal_scrubbed (v : BlocksImpl) :
     VerifiedScrubbed X86.target (Impl.AesOfb.X86.Fn.cryptFinal (cryptCode v) v.enc v.suffix)
-      (Spec.Ofb.aesFinalContract X86.abi 100) 0 :=
-  verifiedScrubbedAll (api := Spec.Ofb.aesFinalApi) {
-      suffix := v.suffix
-      code := withStackScratchWiped 48 6 4 (Impl.AesOfb.X86.cryptFinal (cryptCode v) v.enc v.suffix)
-      verified := Proof.AesOfb.final_keyed (cryptFinal_framed v)
-      spSafe := cryptFinal_framed_spSafe v }
-    (ofbFinalOut _) (W := 100) (hs := final_scrub v)
+      (Spec.Ofb.aesFinalContract X86.abi (100 + 32)) 0 :=
+  framedOf (Modes.ofbFinal_local X86.abi) (by x86_frame_sat)
+    (hc := (Frameable.of_scrub (final_scrub v) (cryptFinal_framed_spSafe v)).scrubAll _) <|
+    verifiedScrubbedAll (api := Spec.Ofb.aesFinalApi) {
+        suffix := v.suffix
+        code := withStackScratchWiped 48 6 4 (Impl.AesOfb.X86.cryptFinal (cryptCode v) v.enc v.suffix)
+        verified := Proof.AesOfb.final_keyed (cryptFinal_framed v)
+        spSafe := cryptFinal_framed_spSafe v }
+      (ofbFinalOut _) (W := 100) (hs := final_scrub v)
 
 /-- `Impl.AesOfb.X86.Fn.crypt` writes `esp` only in its frames and calls. -/
 theorem ofb_fnSpSafe (v : BlocksImpl) :
     (Impl.AesOfb.X86.Fn.crypt (cryptCode v)).all (fun i => !X86.isa.writesSp i) = true :=
-  scrubAll_spSafe (cryptCode_spSafe v)
+  X86.Scrub.framed_spSafe <|
+    scrubAll_spSafe (cryptCode_spSafe v)
 
 /-- `Impl.AesOfb.X86.Fn.cryptFinal` writes `esp` only in its frames and calls. -/
 theorem ofbFinal_fnSpSafe (v : BlocksImpl) :
     (Impl.AesOfb.X86.Fn.cryptFinal (cryptCode v) v.enc v.suffix).all (fun i => !X86.isa.writesSp i) = true :=
-  scrubAll_spSafe (cryptFinal_framed_spSafe v)
+  X86.Scrub.framed_spSafe <|
+    scrubAll_spSafe (cryptFinal_framed_spSafe v)
 
 end VG.Proof.AesOfb.X86.Scrub

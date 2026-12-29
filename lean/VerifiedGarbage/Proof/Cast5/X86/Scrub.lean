@@ -1,5 +1,8 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
+public import VerifiedGarbage.Proof.Cast5.X86.Local
+meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 public import VerifiedGarbage.Proof.Framework.X86.Scrub
 public import VerifiedGarbage.Proof.Framework.X86.ScrubProved
 public import VerifiedGarbage.Proof.Framework.X86.ScrubSel
@@ -228,116 +231,129 @@ theorem ofbFinalOut (stack : Nat) :
 /-- The residue analyses of the functions' code, in one kernel evaluation
 (`taint_decide_ct_all`), which analyses the code they share once. -/
 theorem residue :
-    rtaint.Ends (RTaint.init 8 0) Impl.Cast5.X86.Fn.expandKey (RTaint.done 0) ∧
-    rtaint.Ends (RTaint.init 4 0) Impl.Cast5.X86.Fn.ecbEncrypt (RTaint.done 0) ∧
-    rtaint.Ends (RTaint.init 4 0) Impl.Cast5.X86.Fn.ecbDecrypt (RTaint.done 0) ∧
-    rtaint.Ends (RTaint.init 340 0) Impl.Cast5.X86.Fn.cbcEncryptChained (RTaint.done 0) ∧
-    rtaint.Ends (RTaint.init 340 0) Impl.Cast5.X86.Fn.cbcDecryptChained (RTaint.done 0) ∧
-    rtaint.Ends (RTaint.init 340 0) Impl.Cast5.X86.Fn.cfbEncrypt (RTaint.done 0) ∧
-    rtaint.Ends (RTaint.init 340 0) Impl.Cast5.X86.Fn.cfbDecrypt (RTaint.done 0) ∧
-    rtaint.Ends (RTaint.init 340 0) Impl.Cast5.X86.Fn.cfbEncryptFinal (RTaint.done 0) ∧
-    rtaint.Ends (RTaint.init 340 0) Impl.Cast5.X86.Fn.cfbDecryptFinal (RTaint.done 0) ∧
-    rtaint.Ends (RTaint.init 340 0) Impl.Cast5.X86.Fn.ofb (RTaint.done 0) ∧
-    rtaint.Ends (RTaint.init 340 0) Impl.Cast5.X86.Fn.ofbFinal (RTaint.done 0) := by
+    rtaint.Ends (RTaint.init 8 0) Impl.Cast5.X86.Fn.expandKeyBody (RTaint.done 0) ∧
+    rtaint.Ends (RTaint.init 4 0) Impl.Cast5.X86.Fn.ecbEncryptBody (RTaint.done 0) ∧
+    rtaint.Ends (RTaint.init 4 0) Impl.Cast5.X86.Fn.ecbDecryptBody (RTaint.done 0) ∧
+    rtaint.Ends (RTaint.init 340 0) Impl.Cast5.X86.Fn.cbcEncryptChainedBody (RTaint.done 0) ∧
+    rtaint.Ends (RTaint.init 340 0) Impl.Cast5.X86.Fn.cbcDecryptChainedBody (RTaint.done 0) ∧
+    rtaint.Ends (RTaint.init 340 0) Impl.Cast5.X86.Fn.cfbEncryptBody (RTaint.done 0) ∧
+    rtaint.Ends (RTaint.init 340 0) Impl.Cast5.X86.Fn.cfbDecryptBody (RTaint.done 0) ∧
+    rtaint.Ends (RTaint.init 340 0) Impl.Cast5.X86.Fn.cfbEncryptFinalBody (RTaint.done 0) ∧
+    rtaint.Ends (RTaint.init 340 0) Impl.Cast5.X86.Fn.cfbDecryptFinalBody (RTaint.done 0) ∧
+    rtaint.Ends (RTaint.init 340 0) Impl.Cast5.X86.Fn.ofbBody (RTaint.done 0) ∧
+    rtaint.Ends (RTaint.init 340 0) Impl.Cast5.X86.Fn.ofbFinalBody (RTaint.done 0) := by
   taint_decide_ct_all
 
 /-- `Spec.Cast5.expandKeyApi` as emitted (`Impl.Cast5.X86.Fn.expandKey`) meets its contract
 in constant time and returns without secret residue. -/
 theorem expandKey_scrubbed :
-    VerifiedScrubbed X86.target Impl.Cast5.X86.Fn.expandKey (Spec.Cast5.expandKeyContract (X86.abi.withConsts Impl.Cast5.X86.xKeyConsts) 8) 0 :=
-  verifiedScrubbedSel (api := Spec.Cast5.expandKeyApi) (W := 8)
-    { code := Impl.Cast5.X86.expandKey
-      verified := Proof.Cast5.X86.expandKey_verified }
-    Impl.Cast5.X86.Fn.noWords (expandKeyOut _) (by decide) residue.1
+    VerifiedScrubbed X86.target Impl.Cast5.X86.Fn.expandKey (Spec.Cast5.expandKeyContract (X86.abi.withConsts Impl.Cast5.X86.xKeyConsts) (8 + 32)) 0 :=
+  framedOf expandKey_local (by x86_frame_sat) <|
+    verifiedScrubbedSel (api := Spec.Cast5.expandKeyApi) (W := 8)
+      { code := Impl.Cast5.X86.expandKey
+        verified := Proof.Cast5.X86.expandKey_verified }
+      Impl.Cast5.X86.Fn.noWords (expandKeyOut _) (by decide) residue.1
 
 /-- `Spec.Cast5.ecbEncryptApi` as emitted (`Impl.Cast5.X86.Fn.ecbEncrypt`) meets its contract
 in constant time and returns without secret residue. -/
 theorem ecbEncrypt_scrubbed :
-    VerifiedScrubbed X86.target Impl.Cast5.X86.Fn.ecbEncrypt (Spec.Cast5.ecbEncryptContract (X86.abi.withConsts Impl.Cast5.X86.xEcbConsts) 4) 0 :=
-  verifiedScrubbedSel (api := Spec.Cast5.ecbEncryptApi) (W := 4)
-    { code := Impl.Cast5.X86.ecbEncrypt
-      verified := Proof.Cast5.ecbEncrypt_keyed Proof.Cast5.X86.ecbEncrypt_verified }
-    Impl.Cast5.X86.Fn.noWords (ecbOut .encrypt _) (by decide) residue.2.1
+    VerifiedScrubbed X86.target Impl.Cast5.X86.Fn.ecbEncrypt (Spec.Cast5.ecbEncryptContract (X86.abi.withConsts Impl.Cast5.X86.xEcbConsts) (4 + 32)) 0 :=
+  framedOf ecbEncrypt_local (by x86_frame_sat)
+    (hK := ⟨Spec.Cast5.ecbPre _, Spec.Cast5.ecbPost .encrypt _, none, rfl⟩) <|
+    verifiedScrubbedSel (api := Spec.Cast5.ecbEncryptApi) (W := 4)
+      { code := Impl.Cast5.X86.ecbEncrypt
+        verified := Proof.Cast5.ecbEncrypt_keyed Proof.Cast5.X86.ecbEncrypt_verified }
+      Impl.Cast5.X86.Fn.noWords (ecbOut .encrypt _) (by decide) residue.2.1
 
 /-- `Spec.Cast5.ecbDecryptApi` as emitted (`Impl.Cast5.X86.Fn.ecbDecrypt`) meets its contract
 in constant time and returns without secret residue. -/
 theorem ecbDecrypt_scrubbed :
-    VerifiedScrubbed X86.target Impl.Cast5.X86.Fn.ecbDecrypt (Spec.Cast5.ecbDecryptContract (X86.abi.withConsts Impl.Cast5.X86.xEcbConsts) 4) 0 :=
-  verifiedScrubbedSel (api := Spec.Cast5.ecbDecryptApi) (W := 4)
-    { code := Impl.Cast5.X86.ecbDecrypt
-      verified := Proof.Cast5.ecbDecrypt_keyed Proof.Cast5.X86.ecbDecrypt_verified }
-    Impl.Cast5.X86.Fn.noWords (ecbOut .decrypt _) (by decide) residue.2.2.1
+    VerifiedScrubbed X86.target Impl.Cast5.X86.Fn.ecbDecrypt (Spec.Cast5.ecbDecryptContract (X86.abi.withConsts Impl.Cast5.X86.xEcbConsts) (4 + 32)) 0 :=
+  framedOf ecbDecrypt_local (by x86_frame_sat)
+    (hK := ⟨Spec.Cast5.ecbPre _, Spec.Cast5.ecbPost .decrypt _, none, rfl⟩) <|
+    verifiedScrubbedSel (api := Spec.Cast5.ecbDecryptApi) (W := 4)
+      { code := Impl.Cast5.X86.ecbDecrypt
+        verified := Proof.Cast5.ecbDecrypt_keyed Proof.Cast5.X86.ecbDecrypt_verified }
+      Impl.Cast5.X86.Fn.noWords (ecbOut .decrypt _) (by decide) residue.2.2.1
 
 /-- `Spec.Cast5.cbcEncryptChainedApi` as emitted (`Impl.Cast5.X86.Fn.cbcEncryptChained`) meets its contract
 in constant time and returns without secret residue. -/
 theorem cbcEncryptChained_scrubbed :
-    VerifiedScrubbed X86.target Impl.Cast5.X86.Fn.cbcEncryptChained (Spec.Cast5.cbcEncryptChainedContract (X86.abi.withConsts Impl.Cast5.X86.xEcbConsts) 340) 0 :=
-  verifiedScrubbedSel (api := Spec.Cast5.cbcEncryptChainedApi) (W := 340)
-    { code := Impl.StackScratch.X86.withStackScratchWiped 332 5 76 Impl.Cast5.X86.Modes.cbcEncryptChained
-      verified := Proof.Cast5.cbcEncryptChained_keyed Proof.Cast5.X86.ModeFns.cbcEncryptChained_framed }
-    Impl.Cast5.X86.Fn.modeWords (cbcEncryptOut _) (by decide) residue.2.2.2.1
+    VerifiedScrubbed X86.target Impl.Cast5.X86.Fn.cbcEncryptChained (Spec.Cast5.cbcEncryptChainedContract (X86.abi.withConsts Impl.Cast5.X86.xEcbConsts) (340 + 32)) 0 :=
+  framedWipedOf cbcEncryptChained_local (by x86_frame_sat) <|
+    verifiedScrubbedSel (api := Spec.Cast5.cbcEncryptChainedApi) (W := 340)
+      { code := Impl.StackScratch.X86.withStackScratchWiped 332 5 76 Impl.Cast5.X86.Modes.cbcEncryptChained
+        verified := Proof.Cast5.cbcEncryptChained_keyed Proof.Cast5.X86.ModeFns.cbcEncryptChained_framed }
+      Impl.Cast5.X86.Fn.modeWords (cbcEncryptOut _) (by decide) residue.2.2.2.1
 
 /-- `Spec.Cast5.cbcDecryptChainedApi` as emitted (`Impl.Cast5.X86.Fn.cbcDecryptChained`) meets its contract
 in constant time and returns without secret residue. -/
 theorem cbcDecryptChained_scrubbed :
-    VerifiedScrubbed X86.target Impl.Cast5.X86.Fn.cbcDecryptChained (Spec.Cast5.cbcDecryptChainedContract (X86.abi.withConsts Impl.Cast5.X86.xEcbConsts) 340) 0 :=
-  verifiedScrubbedSel (api := Spec.Cast5.cbcDecryptChainedApi) (W := 340)
-    { code := Impl.StackScratch.X86.withStackScratchWiped 332 5 76 Impl.Cast5.X86.Modes.cbcDecryptChained
-      verified := Proof.Cast5.cbcDecryptChained_keyed Proof.Cast5.X86.ModeFns.cbcDecryptChained_framed }
-    Impl.Cast5.X86.Fn.modeWords (cbcDecryptOut _) (by decide) residue.2.2.2.2.1
+    VerifiedScrubbed X86.target Impl.Cast5.X86.Fn.cbcDecryptChained (Spec.Cast5.cbcDecryptChainedContract (X86.abi.withConsts Impl.Cast5.X86.xEcbConsts) (340 + 32)) 0 :=
+  framedWipedOf cbcDecryptChained_local (by x86_frame_sat) <|
+    verifiedScrubbedSel (api := Spec.Cast5.cbcDecryptChainedApi) (W := 340)
+      { code := Impl.StackScratch.X86.withStackScratchWiped 332 5 76 Impl.Cast5.X86.Modes.cbcDecryptChained
+        verified := Proof.Cast5.cbcDecryptChained_keyed Proof.Cast5.X86.ModeFns.cbcDecryptChained_framed }
+      Impl.Cast5.X86.Fn.modeWords (cbcDecryptOut _) (by decide) residue.2.2.2.2.1
 
 /-- `Spec.Cast5.cfbEncryptApi` as emitted (`Impl.Cast5.X86.Fn.cfbEncrypt`) meets its contract
 in constant time and returns without secret residue. -/
 theorem cfbEncrypt_scrubbed :
-    VerifiedScrubbed X86.target Impl.Cast5.X86.Fn.cfbEncrypt (Spec.Cast5.cfbEncryptContract (X86.abi.withConsts Impl.Cast5.X86.xEcbConsts) 340) 0 :=
-  verifiedScrubbedSel (api := Spec.Cast5.cfbEncryptApi) (W := 340)
-    { code := Impl.StackScratch.X86.withStackScratchWiped 332 5 76 Impl.Cast5.X86.Modes.cfbEncrypt
-      verified := Proof.Cast5.cfbEncrypt_keyed Proof.Cast5.X86.ModeFns.cfbEncrypt_framed }
-    Impl.Cast5.X86.Fn.modeWords (cfbEncryptOut _) (by decide) residue.2.2.2.2.2.1
+    VerifiedScrubbed X86.target Impl.Cast5.X86.Fn.cfbEncrypt (Spec.Cast5.cfbEncryptContract (X86.abi.withConsts Impl.Cast5.X86.xEcbConsts) (340 + 32)) 0 :=
+  framedWipedOf cfbEncrypt_local (by x86_frame_sat) <|
+    verifiedScrubbedSel (api := Spec.Cast5.cfbEncryptApi) (W := 340)
+      { code := Impl.StackScratch.X86.withStackScratchWiped 332 5 76 Impl.Cast5.X86.Modes.cfbEncrypt
+        verified := Proof.Cast5.cfbEncrypt_keyed Proof.Cast5.X86.ModeFns.cfbEncrypt_framed }
+      Impl.Cast5.X86.Fn.modeWords (cfbEncryptOut _) (by decide) residue.2.2.2.2.2.1
 
 /-- `Spec.Cast5.cfbDecryptApi` as emitted (`Impl.Cast5.X86.Fn.cfbDecrypt`) meets its contract
 in constant time and returns without secret residue. -/
 theorem cfbDecrypt_scrubbed :
-    VerifiedScrubbed X86.target Impl.Cast5.X86.Fn.cfbDecrypt (Spec.Cast5.cfbDecryptContract (X86.abi.withConsts Impl.Cast5.X86.xEcbConsts) 340) 0 :=
-  verifiedScrubbedSel (api := Spec.Cast5.cfbDecryptApi) (W := 340)
-    { code := Impl.StackScratch.X86.withStackScratchWiped 332 5 76 Impl.Cast5.X86.Modes.cfbDecrypt
-      verified := Proof.Cast5.cfbDecrypt_keyed Proof.Cast5.X86.ModeFns.cfbDecrypt_framed }
-    Impl.Cast5.X86.Fn.modeWords (cfbDecryptOut _) (by decide) residue.2.2.2.2.2.2.1
+    VerifiedScrubbed X86.target Impl.Cast5.X86.Fn.cfbDecrypt (Spec.Cast5.cfbDecryptContract (X86.abi.withConsts Impl.Cast5.X86.xEcbConsts) (340 + 32)) 0 :=
+  framedWipedOf cfbDecrypt_local (by x86_frame_sat) <|
+    verifiedScrubbedSel (api := Spec.Cast5.cfbDecryptApi) (W := 340)
+      { code := Impl.StackScratch.X86.withStackScratchWiped 332 5 76 Impl.Cast5.X86.Modes.cfbDecrypt
+        verified := Proof.Cast5.cfbDecrypt_keyed Proof.Cast5.X86.ModeFns.cfbDecrypt_framed }
+      Impl.Cast5.X86.Fn.modeWords (cfbDecryptOut _) (by decide) residue.2.2.2.2.2.2.1
 
 /-- `Spec.Cast5.cfbEncryptFinalApi` as emitted (`Impl.Cast5.X86.Fn.cfbEncryptFinal`) meets its contract
 in constant time and returns without secret residue. -/
 theorem cfbEncryptFinal_scrubbed :
-    VerifiedScrubbed X86.target Impl.Cast5.X86.Fn.cfbEncryptFinal (Spec.Cast5.cfbEncryptFinalContract (X86.abi.withConsts Impl.Cast5.X86.xEcbConsts) 340) 0 :=
-  verifiedScrubbedSel (api := Spec.Cast5.cfbEncryptFinalApi) (W := 340)
-    { code := Impl.StackScratch.X86.withStackScratchWiped 332 5 76 Impl.Cast5.X86.Modes.cfbEncryptFinal
-      verified := Proof.Cast5.cfbEncryptFinal_keyed Proof.Cast5.X86.FbFinal.cfbEncryptFinal_framed }
-    Impl.Cast5.X86.Fn.modeWords (cfbEncryptFinalOut _) (by decide) residue.2.2.2.2.2.2.2.1
+    VerifiedScrubbed X86.target Impl.Cast5.X86.Fn.cfbEncryptFinal (Spec.Cast5.cfbEncryptFinalContract (X86.abi.withConsts Impl.Cast5.X86.xEcbConsts) (340 + 32)) 0 :=
+  framedWipedOf cfbEncryptFinal_local (by x86_frame_sat) <|
+    verifiedScrubbedSel (api := Spec.Cast5.cfbEncryptFinalApi) (W := 340)
+      { code := Impl.StackScratch.X86.withStackScratchWiped 332 5 76 Impl.Cast5.X86.Modes.cfbEncryptFinal
+        verified := Proof.Cast5.cfbEncryptFinal_keyed Proof.Cast5.X86.FbFinal.cfbEncryptFinal_framed }
+      Impl.Cast5.X86.Fn.modeWords (cfbEncryptFinalOut _) (by decide) residue.2.2.2.2.2.2.2.1
 
 /-- `Spec.Cast5.cfbDecryptFinalApi` as emitted (`Impl.Cast5.X86.Fn.cfbDecryptFinal`) meets its contract
 in constant time and returns without secret residue. -/
 theorem cfbDecryptFinal_scrubbed :
-    VerifiedScrubbed X86.target Impl.Cast5.X86.Fn.cfbDecryptFinal (Spec.Cast5.cfbDecryptFinalContract (X86.abi.withConsts Impl.Cast5.X86.xEcbConsts) 340) 0 :=
-  verifiedScrubbedSel (api := Spec.Cast5.cfbDecryptFinalApi) (W := 340)
-    { code := Impl.StackScratch.X86.withStackScratchWiped 332 5 76 Impl.Cast5.X86.Modes.cfbDecryptFinal
-      verified := Proof.Cast5.cfbDecryptFinal_keyed Proof.Cast5.X86.FbFinal.cfbDecryptFinal_framed }
-    Impl.Cast5.X86.Fn.modeWords (cfbDecryptFinalOut _) (by decide) residue.2.2.2.2.2.2.2.2.1
+    VerifiedScrubbed X86.target Impl.Cast5.X86.Fn.cfbDecryptFinal (Spec.Cast5.cfbDecryptFinalContract (X86.abi.withConsts Impl.Cast5.X86.xEcbConsts) (340 + 32)) 0 :=
+  framedWipedOf cfbDecryptFinal_local (by x86_frame_sat) <|
+    verifiedScrubbedSel (api := Spec.Cast5.cfbDecryptFinalApi) (W := 340)
+      { code := Impl.StackScratch.X86.withStackScratchWiped 332 5 76 Impl.Cast5.X86.Modes.cfbDecryptFinal
+        verified := Proof.Cast5.cfbDecryptFinal_keyed Proof.Cast5.X86.FbFinal.cfbDecryptFinal_framed }
+      Impl.Cast5.X86.Fn.modeWords (cfbDecryptFinalOut _) (by decide) residue.2.2.2.2.2.2.2.2.1
 
 /-- `Spec.Cast5.ofbApi` as emitted (`Impl.Cast5.X86.Fn.ofb`) meets its contract
 in constant time and returns without secret residue. -/
 theorem ofb_scrubbed :
-    VerifiedScrubbed X86.target Impl.Cast5.X86.Fn.ofb (Spec.Cast5.ofbContract (X86.abi.withConsts Impl.Cast5.X86.xEcbConsts) 340) 0 :=
-  verifiedScrubbedSel (api := Spec.Cast5.ofbApi) (W := 340)
-    { code := Impl.StackScratch.X86.withStackScratchWiped 332 5 76 Impl.Cast5.X86.Modes.ofb
-      verified := Proof.Cast5.ofb_keyed Proof.Cast5.X86.ModeFns.ofb_framed }
-    Impl.Cast5.X86.Fn.modeWords (ofbOut _) (by decide) residue.2.2.2.2.2.2.2.2.2.1
+    VerifiedScrubbed X86.target Impl.Cast5.X86.Fn.ofb (Spec.Cast5.ofbContract (X86.abi.withConsts Impl.Cast5.X86.xEcbConsts) (340 + 32)) 0 :=
+  framedWipedOf ofb_local (by x86_frame_sat) <|
+    verifiedScrubbedSel (api := Spec.Cast5.ofbApi) (W := 340)
+      { code := Impl.StackScratch.X86.withStackScratchWiped 332 5 76 Impl.Cast5.X86.Modes.ofb
+        verified := Proof.Cast5.ofb_keyed Proof.Cast5.X86.ModeFns.ofb_framed }
+      Impl.Cast5.X86.Fn.modeWords (ofbOut _) (by decide) residue.2.2.2.2.2.2.2.2.2.1
 
 /-- `Spec.Cast5.ofbFinalApi` as emitted (`Impl.Cast5.X86.Fn.ofbFinal`) meets its contract
 in constant time and returns without secret residue. -/
 theorem ofbFinal_scrubbed :
-    VerifiedScrubbed X86.target Impl.Cast5.X86.Fn.ofbFinal (Spec.Cast5.ofbFinalContract (X86.abi.withConsts Impl.Cast5.X86.xEcbConsts) 340) 0 :=
-  verifiedScrubbedSel (api := Spec.Cast5.ofbFinalApi) (W := 340)
-    { code := Impl.StackScratch.X86.withStackScratchWiped 332 5 76 Impl.Cast5.X86.Modes.ofbFinal
-      verified := Proof.Cast5.ofbFinal_keyed Proof.Cast5.X86.FbFinal.ofbFinal_framed }
-    Impl.Cast5.X86.Fn.modeWords (ofbFinalOut _) (by decide) residue.2.2.2.2.2.2.2.2.2.2
+    VerifiedScrubbed X86.target Impl.Cast5.X86.Fn.ofbFinal (Spec.Cast5.ofbFinalContract (X86.abi.withConsts Impl.Cast5.X86.xEcbConsts) (340 + 32)) 0 :=
+  framedWipedOf ofbFinal_local (by x86_frame_sat) <|
+    verifiedScrubbedSel (api := Spec.Cast5.ofbFinalApi) (W := 340)
+      { code := Impl.StackScratch.X86.withStackScratchWiped 332 5 76 Impl.Cast5.X86.Modes.ofbFinal
+        verified := Proof.Cast5.ofbFinal_keyed Proof.Cast5.X86.FbFinal.ofbFinal_framed }
+      Impl.Cast5.X86.Fn.modeWords (ofbFinalOut _) (by decide) residue.2.2.2.2.2.2.2.2.2.2
 
 end VG.Proof.Cast5.X86.Scrub

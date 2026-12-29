@@ -35,11 +35,11 @@ pub(crate) unsafe extern "C" fn vg_md5_init(state: *mut [u8; 80]) {
 /// * `state` must be valid for reads and writes of 80 bytes.
 /// * `data` must be valid for reads of `len` bytes.
 /// * `state` must not overlap `data` (distinct Rust objects never do).
-/// * Neither `state` nor `data` may overlap the arguments on the stack, overlap the return address on the stack or the 160 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `data` may overlap the arguments on the stack, overlap the return address on the stack or the 192 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_md5_update(state: *mut [u8; 80], count: u64, data: *const u8, len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "jaQkdP////YEJACLhCSQAAAAiUQkBIuEJJQAAACJRCQIi4QkmAAAAIlEJAyLhCScAAAAiUQkEIuEJKAAAACJRCQUieCDwByJRCQYi0QkGIlYQIlwRIl4SItcJASLVCQQi3QkFIt8JAiD5z8="
+        r#".base64 "VYnljWQk5PYEJACLRCQkiUQkBItEJCiJRCQIi0QkLIlEJAyLRCQwiUQkEItEJDSJRCQUjaQkdP////YEJACLhCSQAAAAiUQkBIuEJJQAAACJRCQIi4QkmAAAAIlEJAyLhCScAAAAiUQkEIuEJKAAAACJRCQUieCDwByJRCQYi0QkGIlYQIlwRIl4SItcJASLVCQQi3QkFIt8JAiD5z8="
 20:
 .base64 "hf8="
 je 21f
@@ -97,7 +97,7 @@ call {vg_md5_compress}
 .base64 "WFhYWIn6vwAAAAC5AQAAAIXJ"
 218:
 jne 20b
-.base64 "i0QkGItYQItwRIt4SI2kJIwAAABmD+/AjaQkYP////YEJADzD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQPMPf0QkUPMPf0QkYPMPf0QkcPMPf4QkgAAAAPMPf4QkkAAAAI2kJKAAAAC4AAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
+.base64 "i0QkGItYQItwRIt4SI2kJIwAAABmD+/AjaQkYP////YEJADzD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQPMPf0QkUPMPf0QkYPMPf0QkcPMPf4QkgAAAAPMPf4QkkAAAAI2kJKAAAAC4AAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/4lMJASJTCQIiUwkDIlMJBCJTCQUjWQkHF3D"
 .p2align 6"#,
         vg_md5_compress = sym super::md5::vg_md5_compress::vg_md5_compress,
     )
@@ -117,11 +117,11 @@ jne 20b
 /// * `out` must be valid for reads and writes of 16 bytes.
 /// * The contents of `state` on return are unspecified.
 /// * `state` and `out` must not overlap each other (distinct Rust objects never do).
-/// * Neither `state` nor `out` may overlap the arguments on the stack, overlap the return address on the stack or the 156 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `out` may overlap the arguments on the stack, overlap the return address on the stack or the 188 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_md5_finalize(state: *mut [u8; 80], count: u64, out: *mut [u8; 16]) {
     core::arch::naked_asm!(
-        r#".base64 "jaQkeP////YEJACLhCSMAAAAiUQkBIuEJJAAAACJRCQIi4QklAAAAIlEJAyLhCSYAAAAiUQkEIngg8AYiUQkFItEJBSJWECJcESJeEiLXCQEi3wkCIPnP4naAfq5gAAAAIhKEIPHAb4AAAAAg/85"
+        r#".base64 "VYnljWQk5PYEJACLRCQkiUQkBItEJCiJRCQIi0QkLIlEJAyLRCQwiUQkEI2kJHj////2BCQAi4QkjAAAAIlEJASLhCSQAAAAiUQkCIuEJJQAAACJRCQMi4QkmAAAAIlEJBCJ4IPAGIlEJBSLRCQUiVhAiXBEiXhIi1wkBIt8JAiD5z+J2gH6uYAAAACIShCDxwG+AAAAAIP/OQ=="
 jae 20f
 jmp 21f
 20:
@@ -150,7 +150,7 @@ jmp 28f
 call {vg_md5_compress}
 .base64 "WFhYWL8AAAAAg+4B"
 je 22b
-.base64 "i0QkEIsLiQiLSwSJSASLSwiJSAiLSwyJSAyLRCQUi1hAi3BEi3hIjaQkiAAAAGYP78C5AAAAAI2kJGT////2BCQA8w9/BCTzD39EJBDzD39EJCDzD39EJDDzD39EJEDzD39EJFDzD39EJGDzD39EJHDzD3+EJIAAAACJjCSQAAAAiYwklAAAAImMJJgAAACNpCScAAAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
+.base64 "i0QkEIsLiQiLSwSJSASLSwiJSAiLSwyJSAyLRCQUi1hAi3BEi3hIjaQkiAAAAGYP78C5AAAAAI2kJGT////2BCQA8w9/BCTzD39EJBDzD39EJCDzD39EJDDzD39EJEDzD39EJFDzD39EJGDzD39EJHDzD3+EJIAAAACJjCSQAAAAiYwklAAAAImMJJgAAACNpCScAAAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/+JTCQEiUwkCIlMJAyJTCQQjWQkHF3D"
 .p2align 6"#,
         vg_md5_compress = sym super::md5::vg_md5_compress::vg_md5_compress,
     )

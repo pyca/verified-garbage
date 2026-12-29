@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.X86
 public import VerifiedGarbage.Impl.Seed.X86.AesNiWide
 public import VerifiedGarbage.Impl.Modes.X86.Ecb
 public import VerifiedGarbage.Impl.StackScratch.X86
@@ -50,13 +51,19 @@ def ecbEncWords : List Nat := [1, 2, 3, 4, 5, 184]
 /-- And ECB decryption: where the core calls the block function, too. -/
 def ecbDecWords : List Nat := [0, 1, 2, 3, 4, 5, 184]
 
-/-- `Spec.Seed.ecbEncryptApi`'s function as emitted. -/
-def ecbEncrypt : Prog isa :=
+/-- `ecbEncrypt` without its frame record. -/
+def ecbEncryptBody : Prog isa :=
   Impl.Scrub.X86.scrubSel 0 740 ecbEncWords (Impl.StackScratch.X86.withStackScratchWiped 736 3 178 (ecb .encrypt))
 
-/-- `Spec.Seed.ecbDecryptApi`'s function as emitted. -/
-def ecbDecrypt : Prog isa :=
+/-- `Spec.Seed.ecbEncryptApi`'s function as emitted. -/
+def ecbEncrypt : Prog isa := Impl.Frame.X86.framedWiped 3 ecbEncryptBody
+
+/-- `ecbDecrypt` without its frame record. -/
+def ecbDecryptBody : Prog isa :=
   Impl.Scrub.X86.scrubSel 0 740 ecbDecWords (Impl.StackScratch.X86.withStackScratchWiped 736 3 178 (ecb .decrypt))
+
+/-- `Spec.Seed.ecbDecryptApi`'s function as emitted. -/
+def ecbDecrypt : Prog isa := Impl.Frame.X86.framedWiped 3 ecbDecryptBody
 
 end Fn
 

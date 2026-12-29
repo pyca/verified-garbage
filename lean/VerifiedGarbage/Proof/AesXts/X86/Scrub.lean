@@ -1,5 +1,8 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
+public import VerifiedGarbage.Proof.Modes.Local
+meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 public import VerifiedGarbage.Proof.Framework.X86.ScrubCall
 public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Proof.AesXts.X86.Unit.Verified
@@ -116,35 +119,41 @@ theorem decrypt_scrub (v : XtsImpl) : scrubFSide (Impl.AesXts.X86Unit.decrypt v.
 meets its contract in constant time and returns without secret residue. -/
 theorem encryptUnit_scrubbed (v : XtsImpl) :
     VerifiedScrubbed X86.target (Impl.AesXts.X86Unit.Fn.encrypt v.enc)
-      (Spec.Xts.aesEncryptUnitContract X86.abi 52) 0 :=
-  verifiedScrubbedAll (api := Spec.Xts.aesEncryptUnitApi) {
-      suffix := v.suffix
-      code := Impl.AesXts.X86Unit.encrypt v.enc
-      verified := Unit.encrypt_verified v
-      spSafe := Unit.encrypt_spSafe v }
-    (encryptUnitOut _) (W := 52) (hs := encrypt_scrub v)
+      (Spec.Xts.aesEncryptUnitContract X86.abi (52 + 48)) 0 :=
+  framedOf (Modes.xtsEncrypt_local X86.abi) (by x86_frame_sat [0, 0, 10, 0, 0, 16])
+    (hc := (Frameable.of_scrub (encrypt_scrub v) (Unit.encrypt_spSafe v)).scrubAll _) <|
+    verifiedScrubbedAll (api := Spec.Xts.aesEncryptUnitApi) {
+        suffix := v.suffix
+        code := Impl.AesXts.X86Unit.encrypt v.enc
+        verified := Unit.encrypt_verified v
+        spSafe := Unit.encrypt_spSafe v }
+      (encryptUnitOut _) (W := 52) (hs := encrypt_scrub v)
 
 /-- `vg_aes_xts_decrypt_unit` over `v` as emitted (`Impl.AesXts.X86Unit.Fn.decrypt`)
 meets its contract in constant time and returns without secret residue. -/
 theorem decryptUnit_scrubbed (v : XtsImpl) :
     VerifiedScrubbed X86.target (Impl.AesXts.X86Unit.Fn.decrypt v.enc v.dec)
-      (Spec.Xts.aesDecryptUnitContract X86.abi 52) 0 :=
-  verifiedScrubbedAll (api := Spec.Xts.aesDecryptUnitApi) {
-      suffix := v.suffix
-      code := Impl.AesXts.X86Unit.decrypt v.enc v.dec
-      verified := Unit.decrypt_verified v
-      spSafe := Unit.decrypt_spSafe v }
-    (decryptUnitOut _) (W := 52) (hs := decrypt_scrub v)
+      (Spec.Xts.aesDecryptUnitContract X86.abi (52 + 48)) 0 :=
+  framedOf (Modes.xtsDecrypt_local X86.abi) (by x86_frame_sat [0, 0, 10, 0, 0, 16])
+    (hc := (Frameable.of_scrub (decrypt_scrub v) (Unit.decrypt_spSafe v)).scrubAll _) <|
+    verifiedScrubbedAll (api := Spec.Xts.aesDecryptUnitApi) {
+        suffix := v.suffix
+        code := Impl.AesXts.X86Unit.decrypt v.enc v.dec
+        verified := Unit.decrypt_verified v
+        spSafe := Unit.decrypt_spSafe v }
+      (decryptUnitOut _) (W := 52) (hs := decrypt_scrub v)
 
 /-- `Impl.AesXts.X86Unit.Fn.encrypt` writes `esp` only in its frames and calls. -/
 theorem encryptUnit_fnSpSafe (v : XtsImpl) :
     (Impl.AesXts.X86Unit.Fn.encrypt v.enc).all (fun i => !X86.isa.writesSp i) = true :=
-  scrubAll_spSafe (Unit.encrypt_spSafe v)
+  X86.Scrub.framed_spSafe <|
+    scrubAll_spSafe (Unit.encrypt_spSafe v)
 
 /-- `Impl.AesXts.X86Unit.Fn.decrypt` writes `esp` only in its frames and calls. -/
 theorem decryptUnit_fnSpSafe (v : XtsImpl) :
     (Impl.AesXts.X86Unit.Fn.decrypt v.enc v.dec).all
       (fun i => !X86.isa.writesSp i) = true :=
-  scrubAll_spSafe (Unit.decrypt_spSafe v)
+  X86.Scrub.framed_spSafe <|
+    scrubAll_spSafe (Unit.decrypt_spSafe v)
 
 end VG.Proof.AesXts.X86.Scrub

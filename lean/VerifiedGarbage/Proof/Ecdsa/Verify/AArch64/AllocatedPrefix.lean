@@ -67,7 +67,7 @@ structure InverseInput (c : Cfg) (s₀ : State) (base : Addr) (s : State) : Prop
   lt : wordsVal s.mem base (c.sl KM) c.n<c.C.n
   val : toM c.C.n (2^(64*c.n)) (wordsVal s.mem base (c.sl KM) c.n)=Fin.ofNat c.C.n (sigS c s₀)
 
-theorem scalarInput_ok (hc : CfgOk c) {s₀ : State} {base : Addr} {g : Reg → BitVec 64} {s : State}
+theorem scalarInput_ok (hc : BaseCfgOk c) {s₀ : State} {base : Addr} {g : Reg → BitVec 64} {s : State}
     (hF : Front c s₀ base g s) :
     WP isa (.seq (Impl.Ecdsa.Verify.AArch64.Cfg.scalars c) (.block [])) s (InverseInput c s₀ base) := by
   have h0 := hc.n0
@@ -112,7 +112,7 @@ def beforeInverse (c : Cfg) : Prog isa :=
   .seq (Impl.Ecdh.AArch64.Cfg.validate c) <|
   .seq (Impl.Ecdsa.Verify.AArch64.Cfg.scalars c) (.block [])
 
-theorem beforeInverse_ok (hc : CfgOk c) {ts : String} {ws : List (BitVec 64)} {s₀ : State}
+theorem beforeInverse_ok (hc : BaseCfgOk c) {ts : String} {ws : List (BitVec 64)} {s₀ : State}
     (hp : VPreT c ts ws s₀) :
     WP isa (beforeInverse c) s₀ (InverseInput c s₀ (s₀.gpr .x3)) := by
   exact front_ok hc hp.front fun _ _ _ hf => scalarInput_ok hc hf
@@ -167,7 +167,7 @@ def LastPost (c : Cfg) (s₀ : State) (base : Addr) (g : Reg → BitVec 64) (s s
       Fin.ofNat c.C.n xo = Fin.ofNat c.C.n (sigR c s₀) then 1 else 0
 
 /-- Any proven joint multiplication can feed the final check (`last`), from the state that the verifier prefix ends in. -/
-theorem points_last_ok (hc : CfgOk c) {ts : String} {ws : List (BitVec 64)} (hC : Law c.C) (points last : Prog isa)
+theorem points_last_ok (hc : BaseCfgOk c) {ts : String} {ws : List (BitVec 64)} (hC : Law c.C) (points last : Prog isa)
     (hpoints : ∀ {s₀ : State} {base : Addr} {g : Reg → BitVec 64} {s : State},
       Mid c s₀ base g s → TblPreW (size c) ws s₀ (s₀.syms ts) base →
       ∀ {P : Point c.C},onCurve c.C P=true →
@@ -237,7 +237,7 @@ theorem points_last_ok (hc : CfgOk c) {ts : String} {ws : List (BitVec 64)} (hC 
   · rw [ite_eq_right (fun h' => h (hiff.mp (of_decide_eq_true h'))), ite_eq_right h]
 
 /-- Any proven joint multiplication can feed the unchanged verifier prefix and final check. -/
-theorem verify_of_joint (hc : CfgOk c) {ts : String} {ws : List (BitVec 64)} (hC : Law c.C) (points program : Prog isa)
+theorem verify_of_joint (hc : BaseCfgOk c) {ts : String} {ws : List (BitVec 64)} (hC : Law c.C) (points program : Prog isa)
     (heq : program =
       .seq (.block (Impl.Ecdsa.Verify.AArch64.Cfg.args c)) (.seq (.seq (c.setupP (some D))
       (.seq (bits (c.sl K) (bitsAt c.n 0) (8*c.n)) (.block [])))
@@ -285,13 +285,13 @@ def jointPrefix (c : Cfg) : Prog isa :=
   .seq (Impl.Ecdsa.Verify.AArch64.Cfg.scalars c) <| .seq c.nPow <|
   .seq (Impl.Ecdsa.Verify.AArch64.Cfg.uv c) (.block [])
 
-theorem jointPrefix_saved {c : Cfg} (hc : CfgOk c) {ts : String} {ws : List (BitVec 64)} {s₀ : State}
+theorem jointPrefix_saved {c : Cfg} (hc : BaseCfgOk c) {ts : String} {ws : List (BitVec 64)} {s₀ : State}
     (hp : VPreT c ts ws s₀) :
     WP isa (jointPrefix c) s₀ fun t => ∃ g,(∀ r∈Cfg.saved.map Prod.fst,g r=s₀.gpr r) ∧ Mid c s₀ (s₀.gpr .x3) g t := by
   refine front_ok hc hp.front fun g s₁ hg hF => mid_ok hc hF fun s₂ hM => ?_
   exact WP.block_nil ⟨g,hg,hM⟩
 
-theorem jointPrefix_ok {c : Cfg} (hc : CfgOk c) {ts : String} {ws : List (BitVec 64)} {s₀ : State}
+theorem jointPrefix_ok {c : Cfg} (hc : BaseCfgOk c) {ts : String} {ws : List (BitVec 64)} {s₀ : State}
     (hp : VPreT c ts ws s₀) :
     WP isa (jointPrefix c) s₀ fun t => ∃ g,Mid c s₀ (s₀.gpr .x3) g t := by
   exact WP.mono (jointPrefix_saved hc hp) fun _ ⟨g,_,hM⟩ => ⟨g,hM⟩
@@ -335,7 +335,7 @@ theorem withPoints_cut {c : Cfg} {points : Prog isa} {s s' : State} {t : List Le
                     exact ⟨_,_,_,_,_,pre,ep,et,by simp only [List.append_nil,List.append_assoc]⟩
 
 /-- Its leakage, from that of the sum between two states that the public inputs determine. -/
-theorem ct_of_points {c : Cfg} (hc : CfgOk c) {ts : String} {ws : List (BitVec 64)} {points program : Prog isa} (heq : program = withPoints c points)
+theorem ct_of_points {c : Cfg} (hc : BaseCfgOk c) {ts : String} {ws : List (BitVec 64)} {points program : Prog isa} (heq : program = withPoints c points)
     (hbefore : ConstantTime isa (fun _ => True) (AArch64.Taint.Agree (Taint.ofRegs [.x0, .x1, .x2, .x3])) (jointPrefix c))
     (hpoints : ∀ s₀ t₀, VPreT c ts ws s₀ → VPreT c ts ws t₀ → RelCT isa (JointBoundaryT c ts s₀ t₀) points (AArch64.Taint.Agree (Taint.ofRegs [.x0])))
     (htail : FieldCT (Impl.Ecdsa.Verify.AArch64.Cfg.tail c)) : ConstantTime isa (VPreT c ts ws) (JacPublicT c ts) program := by

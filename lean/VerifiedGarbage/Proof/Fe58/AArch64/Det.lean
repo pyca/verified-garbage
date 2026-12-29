@@ -59,9 +59,9 @@ theorem D.ite {b : Bool} {q : Cond} (hb : ∀ x s, I x s → eval q s = some b) 
 
 theorem eval_nz (r : Reg) (s : State) : isa.eval (.nonzero .x r) s = some (s.gpr r != 0) := congrArg (fun x : BitVec 64 => some (x != 0)) (BitVec.setWidth_eq _)
 
-/-- A loop that counts down in `T0`. -/
-theorem D.loop {I : Nat → σ → State → Prop} (h : ∀ j, D c (I (j + 1)) fun x t => I j x t ∧ (t.gpr T0 = 0 ↔ j = 0)) (n : Nat) : D (.loop c (.nonzero .x T0)) (I (n + 1)) (I 0) := by
-  have ev {j : Nat} {t : State} (h : t.gpr T0 = 0 ↔ j = 0) : isa.eval (.nonzero .x T0) t = some (decide (j ≠ 0)) := by
+/-- A loop that counts down in `r`. -/
+theorem D.loop {r : Reg} {I : Nat → σ → State → Prop} (h : ∀ j, D c (I (j + 1)) fun x t => I j x t ∧ (t.gpr r = 0 ↔ j = 0)) (n : Nat) : D (.loop c (.nonzero .x r)) (I (n + 1)) (I 0) := by
+  have ev {j : Nat} {t : State} (h : t.gpr r = 0 ↔ j = 0) : isa.eval (.nonzero .x r) t = some (decide (j ≠ 0)) := by
     rw [eval_nz]
     by_cases hj : j = 0
     · rw [h.mpr hj, hj]; rfl

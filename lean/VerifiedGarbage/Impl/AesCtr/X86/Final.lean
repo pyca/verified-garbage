@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.X86
 public import VerifiedGarbage.Impl.AesCtr.X86
 public import VerifiedGarbage.Impl.AesCfb.X86.Final
 public import VerifiedGarbage.Impl.Scrub.X86
@@ -101,11 +102,17 @@ open VG.X86
 open VG.Impl.Aes.X86 (Blocks Ctr32)
 open Impl.StackScratch.X86 (withStackScratchWiped)
 
+/-- `crypt32` without its frame record. -/
+def crypt32Body (c : Ctr32) : Prog isa := Impl.Scrub.X86.scrubAll 0 32 (Impl.AesCtr.X86.crypt32 c)
+
 /-- `vg_aes_ctr` over the counter-mode function `c`, as emitted. -/
-def crypt32 (c : Ctr32) : Prog isa := Impl.Scrub.X86.scrubAll 0 32 (Impl.AesCtr.X86.crypt32 c)
+def crypt32 (c : Ctr32) : Prog isa := Impl.Frame.X86.framed 6 (crypt32Body c)
+
+/-- `cryptFinal` without its frame record. -/
+def cryptFinalBody (b : Blocks) (sfx : String) : Prog isa :=
+  Impl.Scrub.X86.scrubAll 0 116 (withStackScratchWiped 64 6 8 (Impl.AesCtr.X86.cryptFinal b sfx))
 
 /-- `vg_aes_ctr_final` over the block function `b`, of the variant `sfx`, as emitted. -/
-def cryptFinal (b : Blocks) (sfx : String) : Prog isa :=
-  Impl.Scrub.X86.scrubAll 0 116 (withStackScratchWiped 64 6 8 (Impl.AesCtr.X86.cryptFinal b sfx))
+def cryptFinal (b : Blocks) (sfx : String) : Prog isa := Impl.Frame.X86.framed 6 (cryptFinalBody b sfx)
 
 end VG.Impl.AesCtr.X86.Fn

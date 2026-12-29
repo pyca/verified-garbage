@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.X86
 public import VerifiedGarbage.Impl.Blowfish.X86
 public import VerifiedGarbage.Impl.Modes.X86.SeqFinal
 public import VerifiedGarbage.Impl.Modes.CbcChained
@@ -285,33 +286,54 @@ def words : List Nat := [1, 2, 3, 4, 5, 6, 7, 114]
 /-- Those of the 424 bytes of key expansion. -/
 def keyWords : List Nat := [1, 2, 3, 4, 5, 6, 103, 104, 105]
 
-/-- `Spec.Blowfish.cbcEncryptChainedApi`'s function as emitted. -/
-def cbcEncryptChained : Prog isa :=
+/-- `cbcEncryptChained` without its frame record. -/
+def cbcEncryptChainedBody : Prog isa :=
   Impl.Scrub.X86.scrubSel 0 460 words (Impl.StackScratch.X86.withStackScratchWiped 452 4 106 Ssse3.cbcEncryptChained)
 
-/-- `Spec.Blowfish.ofbApi`'s function as emitted. -/
-def ofb : Prog isa :=
+/-- `Spec.Blowfish.cbcEncryptChainedApi`'s function as emitted. -/
+def cbcEncryptChained : Prog isa := Impl.Frame.X86.framedWiped 4 cbcEncryptChainedBody
+
+/-- `ofb` without its frame record. -/
+def ofbBody : Prog isa :=
   Impl.Scrub.X86.scrubSel 0 460 words (Impl.StackScratch.X86.withStackScratchWiped 452 4 106 Ssse3.ofb)
 
-/-- `Spec.Blowfish.cfbEncryptApi`'s function as emitted. -/
-def cfbEncrypt : Prog isa :=
+/-- `Spec.Blowfish.ofbApi`'s function as emitted. -/
+def ofb : Prog isa := Impl.Frame.X86.framedWiped 4 ofbBody
+
+/-- `cfbEncrypt` without its frame record. -/
+def cfbEncryptBody : Prog isa :=
   Impl.Scrub.X86.scrubSel 0 460 words (Impl.StackScratch.X86.withStackScratchWiped 452 4 106 Ssse3.cfbEncrypt)
 
-/-- `Spec.Blowfish.cfbEncryptFinalApi`'s function as emitted. -/
-def cfbEncryptFinal : Prog isa :=
+/-- `Spec.Blowfish.cfbEncryptApi`'s function as emitted. -/
+def cfbEncrypt : Prog isa := Impl.Frame.X86.framedWiped 4 cfbEncryptBody
+
+/-- `cfbEncryptFinal` without its frame record. -/
+def cfbEncryptFinalBody : Prog isa :=
   Impl.Scrub.X86.scrubSel 0 460 words (Impl.StackScratch.X86.withStackScratchWiped 452 4 106 Ssse3.cfbEncryptFinal)
 
-/-- `Spec.Blowfish.cfbDecryptFinalApi`'s function as emitted. -/
-def cfbDecryptFinal : Prog isa :=
+/-- `Spec.Blowfish.cfbEncryptFinalApi`'s function as emitted. -/
+def cfbEncryptFinal : Prog isa := Impl.Frame.X86.framedWiped 4 cfbEncryptFinalBody
+
+/-- `cfbDecryptFinal` without its frame record. -/
+def cfbDecryptFinalBody : Prog isa :=
   Impl.Scrub.X86.scrubSel 0 460 words (Impl.StackScratch.X86.withStackScratchWiped 452 4 106 Ssse3.cfbDecryptFinal)
 
-/-- `Spec.Blowfish.ofbFinalApi`'s function as emitted. -/
-def ofbFinal : Prog isa :=
+/-- `Spec.Blowfish.cfbDecryptFinalApi`'s function as emitted. -/
+def cfbDecryptFinal : Prog isa := Impl.Frame.X86.framedWiped 4 cfbDecryptFinalBody
+
+/-- `ofbFinal` without its frame record. -/
+def ofbFinalBody : Prog isa :=
   Impl.Scrub.X86.scrubSel 0 460 words (Impl.StackScratch.X86.withStackScratchWiped 452 4 106 Ssse3.ofbFinal)
 
-/-- `Spec.Blowfish.expandKeyApi`'s function as emitted. -/
-def expandKey : Prog isa :=
+/-- `Spec.Blowfish.ofbFinalApi`'s function as emitted. -/
+def ofbFinal : Prog isa := Impl.Frame.X86.framedWiped 4 ofbFinalBody
+
+/-- `expandKey` without its frame record. -/
+def expandKeyBody : Prog isa :=
   Impl.Scrub.X86.scrubSel 0 424 keyWords (Impl.StackScratch.X86.withStackScratchWiped 416 3 96 Ssse3.expandKey)
+
+/-- `Spec.Blowfish.expandKeyApi`'s function as emitted. -/
+def expandKey : Prog isa := Impl.Frame.X86.framed 3 expandKeyBody
 
 end Fn
 

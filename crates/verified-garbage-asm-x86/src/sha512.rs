@@ -90,11 +90,11 @@ pub(crate) unsafe extern "C" fn vg_sha512_256_init(state: *mut [u8; 192]) {
 /// * `state` must be valid for reads and writes of 192 bytes.
 /// * `data` must be valid for reads of `len` bytes.
 /// * `state` must not overlap `data` or the arguments on the stack (distinct Rust objects never do).
-/// * Neither `state` nor `data` may overlap the return address on the stack or the 1424 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `data` may overlap the return address on the stack or the 1456 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha512_update(state: *mut [u8; 192], count: u64, data: *const u8, len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "jaQkhPr///YEJACLhCSABQAAiUQkBIuEJIQFAACJRCQIi4QkiAUAAIlEJAyLhCSMBQAAiUQkEIuEJJAFAACJRCQUieCDwByJRCQYi0QkGImY4AAAAImw5AAAAIm46AAAAItcJASLVCQQi3QkFIt8JAiD538="
+        r#".base64 "VYnljWQk5PYEJACLRCQkiUQkBItEJCiJRCQIi0QkLIlEJAyLRCQwiUQkEItEJDSJRCQUjaQkhPr///YEJACLhCSABQAAiUQkBIuEJIQFAACJRCQIi4QkiAUAAIlEJAyLhCSMBQAAiUQkEIuEJJAFAACJRCQUieCDwByJRCQYi0QkGImY4AAAAImw5AAAAIm46AAAAItcJASLVCQQi3QkFIt8JAiD538="
 20:
 .base64 "hf8="
 je 21f
@@ -156,7 +156,7 @@ jne 20b
 219:
 .base64 "g+lA8w9/AfMPf0EQ8w9/QSDzD39BMDnh"
 jne 219b
-.base64 "uQAAAACNpCSQBQAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
+.base64 "uQAAAACNpCSQBQAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/+NZCQcXcM="
 .p2align 6"#,
         vg_sha512_compress = sym super::sha512::vg_sha512_compress::vg_sha512_compress,
     )
@@ -175,11 +175,11 @@ jne 219b
 /// * `count` must be the exact length of the message: messages of 2⁶⁴ bytes or more are not supported.
 /// * The contents of `state` on return are unspecified.
 /// * `state` and `out` must not overlap each other or the arguments on the stack (distinct Rust objects never do).
-/// * Neither `state` nor `out` may overlap the return address on the stack or the 1420 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `out` may overlap the return address on the stack or the 1452 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha512_finalize(state: *mut [u8; 192], count: u64, out: *mut [u8; 64]) {
     core::arch::naked_asm!(
-        r#".base64 "jaQkiPr///YEJACLhCR8BQAAiUQkBIuEJIAFAACJRCQIi4QkhAUAAIlEJAyLhCSIBQAAiUQkEIngg8AYiUQkFItEJBSJmOAAAACJsOQAAACJuOgAAACLXCQEi3wkCIPnf4naAfq5gAAAAIhKQIPHAb4AAAAAg/9x"
+        r#".base64 "VYnljWQk5PYEJACLRCQkiUQkBItEJCiJRCQIi0QkLIlEJAyLRCQwiUQkEI2kJIj6///2BCQAi4QkfAUAAIlEJASLhCSABQAAiUQkCIuEJIQFAACJRCQMi4QkiAUAAIlEJBCJ4IPAGIlEJBSLRCQUiZjgAAAAibDkAAAAibjoAAAAi1wkBIt8JAiD53+J2gH6uYAAAACISkCDxwG+AAAAAIP/cQ=="
 jae 20f
 jmp 21f
 20:
@@ -212,7 +212,7 @@ je 22b
 29:
 .base64 "g+lA8w9/AfMPf0EQ8w9/QSDzD39BMDnh"
 jne 29b
-.base64 "uQAAAACNpCSMBQAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
+.base64 "uQAAAACNpCSMBQAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/+NZCQcXcM="
 .p2align 6"#,
         vg_sha512_compress = sym super::sha512::vg_sha512_compress::vg_sha512_compress,
     )
@@ -231,11 +231,11 @@ jne 29b
 /// * `count` must be the exact length of the message: messages of 2⁶⁴ bytes or more are not supported.
 /// * The contents of `state` on return are unspecified.
 /// * `state` and `out` must not overlap each other or the arguments on the stack (distinct Rust objects never do).
-/// * Neither `state` nor `out` may overlap the return address on the stack or the 1420 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `out` may overlap the return address on the stack or the 1452 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha384_finalize(state: *mut [u8; 192], count: u64, out: *mut [u8; 48]) {
     core::arch::naked_asm!(
-        r#".base64 "jaQkiPr///YEJACLhCR8BQAAiUQkBIuEJIAFAACJRCQIi4QkhAUAAIlEJAyLhCSIBQAAiUQkEIngg8AYiUQkFItEJBSJmOAAAACJsOQAAACJuOgAAACLXCQEi3wkCIPnf4naAfq5gAAAAIhKQIPHAb4AAAAAg/9x"
+        r#".base64 "VYnljWQk5PYEJACLRCQkiUQkBItEJCiJRCQIi0QkLIlEJAyLRCQwiUQkEI2kJIj6///2BCQAi4QkfAUAAIlEJASLhCSABQAAiUQkCIuEJIQFAACJRCQMi4QkiAUAAIlEJBCJ4IPAGIlEJBSLRCQUiZjgAAAAibDkAAAAibjoAAAAi1wkBIt8JAiD53+J2gH6uYAAAACISkCDxwG+AAAAAIP/cQ=="
 jae 20f
 jmp 21f
 20:
@@ -268,7 +268,7 @@ je 22b
 29:
 .base64 "g+lA8w9/AfMPf0EQ8w9/QSDzD39BMDnh"
 jne 29b
-.base64 "uQAAAACNpCSMBQAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
+.base64 "uQAAAACNpCSMBQAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/+NZCQcXcM="
 .p2align 6"#,
         vg_sha512_compress = sym super::sha512::vg_sha512_compress::vg_sha512_compress,
     )
@@ -287,11 +287,11 @@ jne 29b
 /// * `count` must be the exact length of the message: messages of 2⁶⁴ bytes or more are not supported.
 /// * The contents of `state` on return are unspecified.
 /// * `state` and `out` must not overlap each other or the arguments on the stack (distinct Rust objects never do).
-/// * Neither `state` nor `out` may overlap the return address on the stack or the 1420 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `out` may overlap the return address on the stack or the 1452 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha512_256_finalize(state: *mut [u8; 192], count: u64, out: *mut [u8; 32]) {
     core::arch::naked_asm!(
-        r#".base64 "jaQkiPr///YEJACLhCR8BQAAiUQkBIuEJIAFAACJRCQIi4QkhAUAAIlEJAyLhCSIBQAAiUQkEIngg8AYiUQkFItEJBSJmOAAAACJsOQAAACJuOgAAACLXCQEi3wkCIPnf4naAfq5gAAAAIhKQIPHAb4AAAAAg/9x"
+        r#".base64 "VYnljWQk5PYEJACLRCQkiUQkBItEJCiJRCQIi0QkLIlEJAyLRCQwiUQkEI2kJIj6///2BCQAi4QkfAUAAIlEJASLhCSABQAAiUQkCIuEJIQFAACJRCQMi4QkiAUAAIlEJBCJ4IPAGIlEJBSLRCQUiZjgAAAAibDkAAAAibjoAAAAi1wkBIt8JAiD53+J2gH6uYAAAACISkCDxwG+AAAAAIP/cQ=="
 jae 20f
 jmp 21f
 20:
@@ -324,7 +324,7 @@ je 22b
 29:
 .base64 "g+lA8w9/AfMPf0EQ8w9/QSDzD39BMDnh"
 jne 29b
-.base64 "uQAAAACNpCSMBQAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
+.base64 "uQAAAACNpCSMBQAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/+NZCQcXcM="
 .p2align 6"#,
         vg_sha512_compress = sym super::sha512::vg_sha512_compress::vg_sha512_compress,
     )
@@ -343,11 +343,11 @@ jne 29b
 /// * `count` must be the exact length of the message: messages of 2⁶⁴ bytes or more are not supported.
 /// * The contents of `state` on return are unspecified.
 /// * `state` and `out` must not overlap each other or the arguments on the stack (distinct Rust objects never do).
-/// * Neither `state` nor `out` may overlap the return address on the stack or the 1420 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `out` may overlap the return address on the stack or the 1452 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha512_224_finalize(state: *mut [u8; 192], count: u64, out: *mut [u8; 28]) {
     core::arch::naked_asm!(
-        r#".base64 "jaQkiPr///YEJACLhCR8BQAAiUQkBIuEJIAFAACJRCQIi4QkhAUAAIlEJAyLhCSIBQAAiUQkEIngg8AYiUQkFItEJBSJmOAAAACJsOQAAACJuOgAAACLXCQEi3wkCIPnf4naAfq5gAAAAIhKQIPHAb4AAAAAg/9x"
+        r#".base64 "VYnljWQk5PYEJACLRCQkiUQkBItEJCiJRCQIi0QkLIlEJAyLRCQwiUQkEI2kJIj6///2BCQAi4QkfAUAAIlEJASLhCSABQAAiUQkCIuEJIQFAACJRCQMi4QkiAUAAIlEJBCJ4IPAGIlEJBSLRCQUiZjgAAAAibDkAAAAibjoAAAAi1wkBIt8JAiD53+J2gH6uYAAAACISkCDxwG+AAAAAIP/cQ=="
 jae 20f
 jmp 21f
 20:
@@ -380,7 +380,7 @@ je 22b
 29:
 .base64 "g+lA8w9/AfMPf0EQ8w9/QSDzD39BMDnh"
 jne 29b
-.base64 "uQAAAACNpCSMBQAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
+.base64 "uQAAAACNpCSMBQAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/+NZCQcXcM="
 .p2align 6"#,
         vg_sha512_compress = sym super::sha512::vg_sha512_compress::vg_sha512_compress,
     )
@@ -397,11 +397,11 @@ jne 29b
 /// * `data` must be valid for reads of `len` bytes.
 /// * `out` must be valid for reads and writes of 48 bytes.
 /// * `out` must not overlap `data` or the arguments on the stack (distinct Rust objects never do).
-/// * Neither `data` nor `out` may overlap the return address on the stack or the 612 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `data` nor `out` may overlap the return address on the stack or the 644 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha384_digest(data: *const u8, len: usize, out: *mut [u8; 48]) {
     core::arch::naked_asm!(
-        r#".base64 "jaQkzP3///YEJACLhCQ4AgAAiUQkBIuEJDwCAACJRCQIi4QkQAIAAIlEJAyJ4IPAFIlEJBCLRCQQiZgQAQAAibAUAQAAibgYAQAAicOJ34HHIAEAAFc="
+        r#".base64 "VYnljWQk5PYEJACLRCQkiUQkBItEJCiJRCQIi0QkLIlEJAyNpCTM/f//9gQkAIuEJDgCAACJRCQEi4QkPAIAAIlEJAiLhCRAAgAAiUQkDIngg8AUiUQkEItEJBCJmBABAACJsBQBAACJuBgBAACJw4nfgccgAQAAVw=="
 call {vg_sha384_init_core}
 .base64 "WLgAAAAAvgAAAACLTCQIi1QkBFNRUlBWVw=="
 call {vg_sha512_update_scratch}
@@ -411,7 +411,7 @@ call {vg_sha512_finalize_scratch}
 20:
 .base64 "idgByA+2kOABAACJ8AHIiBCDwQGD+TA="
 jne 20b
-.base64 "idiLmBABAACLsBQBAACLuBgBAABmD+/AuQAAAADzD39EJBTzD39EJCTzD39EJDTzD39EJETzD39EJFTzD39EJGTzD39EJHTzD3+EJIQAAADzD3+EJJQAAADzD3+EJKQAAADzD3+EJLQAAADzD3+EJMQAAADzD3+EJNQAAADzD3+EJOQAAADzD3+EJPQAAADzD3+EJAQBAADzD3+EJBQBAADzD3+EJCQBAADzD3+EJDQBAADzD3+EJEQBAADzD3+EJFQBAADzD3+EJGQBAADzD3+EJHQBAADzD3+EJIQBAADzD3+EJJQBAADzD3+EJKQBAADzD3+EJLQBAADzD3+EJMQBAADzD3+EJNQBAADzD3+EJOQBAADzD3+EJPQBAADzD3+EJAQCAADzD3+EJBQCAADzD3+EJCQCAACNpCQ0AgAAZg/vwLkAAAAAjaQknP3///YEJADzD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQPMPf0QkUPMPf0QkYPMPf0QkcPMPf4QkgAAAAPMPf4QkkAAAAPMPf4QkoAAAAPMPf4QksAAAAPMPf4QkwAAAAPMPf4Qk0AAAAPMPf4Qk4AAAAPMPf4Qk8AAAAPMPf4QkAAEAAPMPf4QkEAEAAPMPf4QkIAEAAPMPf4QkMAEAAPMPf4QkQAEAAPMPf4QkUAEAAPMPf4QkYAEAAPMPf4QkcAEAAPMPf4QkgAEAAPMPf4QkkAEAAPMPf4QkoAEAAPMPf4QksAEAAPMPf4QkwAEAAPMPf4Qk0AEAAPMPf4Qk4AEAAPMPf4Qk8AEAAPMPf4QkAAIAAPMPf4QkEAIAAPMPf4QkIAIAAPMPf4QkMAIAAPMPf4QkQAIAAPMPf4QkUAIAAImMJGACAACNpCRkAgAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
+.base64 "idiLmBABAACLsBQBAACLuBgBAABmD+/AuQAAAADzD39EJBTzD39EJCTzD39EJDTzD39EJETzD39EJFTzD39EJGTzD39EJHTzD3+EJIQAAADzD3+EJJQAAADzD3+EJKQAAADzD3+EJLQAAADzD3+EJMQAAADzD3+EJNQAAADzD3+EJOQAAADzD3+EJPQAAADzD3+EJAQBAADzD3+EJBQBAADzD3+EJCQBAADzD3+EJDQBAADzD3+EJEQBAADzD3+EJFQBAADzD3+EJGQBAADzD3+EJHQBAADzD3+EJIQBAADzD3+EJJQBAADzD3+EJKQBAADzD3+EJLQBAADzD3+EJMQBAADzD3+EJNQBAADzD3+EJOQBAADzD3+EJPQBAADzD3+EJAQCAADzD3+EJBQCAADzD3+EJCQCAACNpCQ0AgAAZg/vwLkAAAAAjaQknP3///YEJADzD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQPMPf0QkUPMPf0QkYPMPf0QkcPMPf4QkgAAAAPMPf4QkkAAAAPMPf4QkoAAAAPMPf4QksAAAAPMPf4QkwAAAAPMPf4Qk0AAAAPMPf4Qk4AAAAPMPf4Qk8AAAAPMPf4QkAAEAAPMPf4QkEAEAAPMPf4QkIAEAAPMPf4QkMAEAAPMPf4QkQAEAAPMPf4QkUAEAAPMPf4QkYAEAAPMPf4QkcAEAAPMPf4QkgAEAAPMPf4QkkAEAAPMPf4QkoAEAAPMPf4QksAEAAPMPf4QkwAEAAPMPf4Qk0AEAAPMPf4Qk4AEAAPMPf4Qk8AEAAPMPf4QkAAIAAPMPf4QkEAIAAPMPf4QkIAIAAPMPf4QkMAIAAPMPf4QkQAIAAPMPf4QkUAIAAImMJGACAACNpCRkAgAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/+NZCQcXcM="
 .p2align 6"#,
         vg_sha384_init_core = sym super::ecdsa_brainpoolp224r1::vg_sha384_init_core::vg_sha384_init_core,
         vg_sha512_update_scratch = sym super::sha512::vg_sha512_update_scratch::vg_sha512_update_scratch,
@@ -430,11 +430,11 @@ jne 20b
 /// * `data` must be valid for reads of `len` bytes.
 /// * `out` must be valid for reads and writes of 64 bytes.
 /// * `out` must not overlap `data` or the arguments on the stack (distinct Rust objects never do).
-/// * Neither `data` nor `out` may overlap the return address on the stack or the 612 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `data` nor `out` may overlap the return address on the stack or the 644 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha512_digest(data: *const u8, len: usize, out: *mut [u8; 64]) {
     core::arch::naked_asm!(
-        r#".base64 "jaQkzP3///YEJACLhCQ4AgAAiUQkBIuEJDwCAACJRCQIi4QkQAIAAIlEJAyJ4IPAFIlEJBCLRCQQiZgQAQAAibAUAQAAibgYAQAAicOJ34HHIAEAAFc="
+        r#".base64 "VYnljWQk5PYEJACLRCQkiUQkBItEJCiJRCQIi0QkLIlEJAyNpCTM/f//9gQkAIuEJDgCAACJRCQEi4QkPAIAAIlEJAiLhCRAAgAAiUQkDIngg8AUiUQkEItEJBCJmBABAACJsBQBAACJuBgBAACJw4nfgccgAQAAVw=="
 call {vg_sha512_init_core}
 .base64 "WLgAAAAAvgAAAACLTCQIi1QkBFNRUlBWVw=="
 call {vg_sha512_update_scratch}
@@ -444,7 +444,7 @@ call {vg_sha512_finalize_scratch}
 20:
 .base64 "idgByA+2kOABAACJ8AHIiBCDwQGD+UA="
 jne 20b
-.base64 "idiLmBABAACLsBQBAACLuBgBAABmD+/AuQAAAADzD39EJBTzD39EJCTzD39EJDTzD39EJETzD39EJFTzD39EJGTzD39EJHTzD3+EJIQAAADzD3+EJJQAAADzD3+EJKQAAADzD3+EJLQAAADzD3+EJMQAAADzD3+EJNQAAADzD3+EJOQAAADzD3+EJPQAAADzD3+EJAQBAADzD3+EJBQBAADzD3+EJCQBAADzD3+EJDQBAADzD3+EJEQBAADzD3+EJFQBAADzD3+EJGQBAADzD3+EJHQBAADzD3+EJIQBAADzD3+EJJQBAADzD3+EJKQBAADzD3+EJLQBAADzD3+EJMQBAADzD3+EJNQBAADzD3+EJOQBAADzD3+EJPQBAADzD3+EJAQCAADzD3+EJBQCAADzD3+EJCQCAACNpCQ0AgAAZg/vwLkAAAAAjaQknP3///YEJADzD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQPMPf0QkUPMPf0QkYPMPf0QkcPMPf4QkgAAAAPMPf4QkkAAAAPMPf4QkoAAAAPMPf4QksAAAAPMPf4QkwAAAAPMPf4Qk0AAAAPMPf4Qk4AAAAPMPf4Qk8AAAAPMPf4QkAAEAAPMPf4QkEAEAAPMPf4QkIAEAAPMPf4QkMAEAAPMPf4QkQAEAAPMPf4QkUAEAAPMPf4QkYAEAAPMPf4QkcAEAAPMPf4QkgAEAAPMPf4QkkAEAAPMPf4QkoAEAAPMPf4QksAEAAPMPf4QkwAEAAPMPf4Qk0AEAAPMPf4Qk4AEAAPMPf4Qk8AEAAPMPf4QkAAIAAPMPf4QkEAIAAPMPf4QkIAIAAPMPf4QkMAIAAPMPf4QkQAIAAPMPf4QkUAIAAImMJGACAACNpCRkAgAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
+.base64 "idiLmBABAACLsBQBAACLuBgBAABmD+/AuQAAAADzD39EJBTzD39EJCTzD39EJDTzD39EJETzD39EJFTzD39EJGTzD39EJHTzD3+EJIQAAADzD3+EJJQAAADzD3+EJKQAAADzD3+EJLQAAADzD3+EJMQAAADzD3+EJNQAAADzD3+EJOQAAADzD3+EJPQAAADzD3+EJAQBAADzD3+EJBQBAADzD3+EJCQBAADzD3+EJDQBAADzD3+EJEQBAADzD3+EJFQBAADzD3+EJGQBAADzD3+EJHQBAADzD3+EJIQBAADzD3+EJJQBAADzD3+EJKQBAADzD3+EJLQBAADzD3+EJMQBAADzD3+EJNQBAADzD3+EJOQBAADzD3+EJPQBAADzD3+EJAQCAADzD3+EJBQCAADzD3+EJCQCAACNpCQ0AgAAZg/vwLkAAAAAjaQknP3///YEJADzD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQPMPf0QkUPMPf0QkYPMPf0QkcPMPf4QkgAAAAPMPf4QkkAAAAPMPf4QkoAAAAPMPf4QksAAAAPMPf4QkwAAAAPMPf4Qk0AAAAPMPf4Qk4AAAAPMPf4Qk8AAAAPMPf4QkAAEAAPMPf4QkEAEAAPMPf4QkIAEAAPMPf4QkMAEAAPMPf4QkQAEAAPMPf4QkUAEAAPMPf4QkYAEAAPMPf4QkcAEAAPMPf4QkgAEAAPMPf4QkkAEAAPMPf4QkoAEAAPMPf4QksAEAAPMPf4QkwAEAAPMPf4Qk0AEAAPMPf4Qk4AEAAPMPf4Qk8AEAAPMPf4QkAAIAAPMPf4QkEAIAAPMPf4QkIAIAAPMPf4QkMAIAAPMPf4QkQAIAAPMPf4QkUAIAAImMJGACAACNpCRkAgAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/+NZCQcXcM="
 .p2align 6"#,
         vg_sha512_init_core = sym super::sha512::vg_sha512_init_core::vg_sha512_init_core,
         vg_sha512_update_scratch = sym super::sha512::vg_sha512_update_scratch::vg_sha512_update_scratch,
@@ -463,11 +463,11 @@ jne 20b
 /// * `data` must be valid for reads of `len` bytes.
 /// * `out` must be valid for reads and writes of 28 bytes.
 /// * `out` must not overlap `data` or the arguments on the stack (distinct Rust objects never do).
-/// * Neither `data` nor `out` may overlap the return address on the stack or the 612 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `data` nor `out` may overlap the return address on the stack or the 644 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha512_224_digest(data: *const u8, len: usize, out: *mut [u8; 28]) {
     core::arch::naked_asm!(
-        r#".base64 "jaQkzP3///YEJACLhCQ4AgAAiUQkBIuEJDwCAACJRCQIi4QkQAIAAIlEJAyJ4IPAFIlEJBCLRCQQiZgQAQAAibAUAQAAibgYAQAAicOJ34HHIAEAAFc="
+        r#".base64 "VYnljWQk5PYEJACLRCQkiUQkBItEJCiJRCQIi0QkLIlEJAyNpCTM/f//9gQkAIuEJDgCAACJRCQEi4QkPAIAAIlEJAiLhCRAAgAAiUQkDIngg8AUiUQkEItEJBCJmBABAACJsBQBAACJuBgBAACJw4nfgccgAQAAVw=="
 call {vg_sha512_224_init_core}
 .base64 "WLgAAAAAvgAAAACLTCQIi1QkBFNRUlBWVw=="
 call {vg_sha512_update_scratch}
@@ -477,7 +477,7 @@ call {vg_sha512_finalize_scratch}
 20:
 .base64 "idgByA+2kOABAACJ8AHIiBCDwQGD+Rw="
 jne 20b
-.base64 "idiLmBABAACLsBQBAACLuBgBAABmD+/AuQAAAADzD39EJBTzD39EJCTzD39EJDTzD39EJETzD39EJFTzD39EJGTzD39EJHTzD3+EJIQAAADzD3+EJJQAAADzD3+EJKQAAADzD3+EJLQAAADzD3+EJMQAAADzD3+EJNQAAADzD3+EJOQAAADzD3+EJPQAAADzD3+EJAQBAADzD3+EJBQBAADzD3+EJCQBAADzD3+EJDQBAADzD3+EJEQBAADzD3+EJFQBAADzD3+EJGQBAADzD3+EJHQBAADzD3+EJIQBAADzD3+EJJQBAADzD3+EJKQBAADzD3+EJLQBAADzD3+EJMQBAADzD3+EJNQBAADzD3+EJOQBAADzD3+EJPQBAADzD3+EJAQCAADzD3+EJBQCAADzD3+EJCQCAACNpCQ0AgAAZg/vwLkAAAAAjaQknP3///YEJADzD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQPMPf0QkUPMPf0QkYPMPf0QkcPMPf4QkgAAAAPMPf4QkkAAAAPMPf4QkoAAAAPMPf4QksAAAAPMPf4QkwAAAAPMPf4Qk0AAAAPMPf4Qk4AAAAPMPf4Qk8AAAAPMPf4QkAAEAAPMPf4QkEAEAAPMPf4QkIAEAAPMPf4QkMAEAAPMPf4QkQAEAAPMPf4QkUAEAAPMPf4QkYAEAAPMPf4QkcAEAAPMPf4QkgAEAAPMPf4QkkAEAAPMPf4QkoAEAAPMPf4QksAEAAPMPf4QkwAEAAPMPf4Qk0AEAAPMPf4Qk4AEAAPMPf4Qk8AEAAPMPf4QkAAIAAPMPf4QkEAIAAPMPf4QkIAIAAPMPf4QkMAIAAPMPf4QkQAIAAPMPf4QkUAIAAImMJGACAACNpCRkAgAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
+.base64 "idiLmBABAACLsBQBAACLuBgBAABmD+/AuQAAAADzD39EJBTzD39EJCTzD39EJDTzD39EJETzD39EJFTzD39EJGTzD39EJHTzD3+EJIQAAADzD3+EJJQAAADzD3+EJKQAAADzD3+EJLQAAADzD3+EJMQAAADzD3+EJNQAAADzD3+EJOQAAADzD3+EJPQAAADzD3+EJAQBAADzD3+EJBQBAADzD3+EJCQBAADzD3+EJDQBAADzD3+EJEQBAADzD3+EJFQBAADzD3+EJGQBAADzD3+EJHQBAADzD3+EJIQBAADzD3+EJJQBAADzD3+EJKQBAADzD3+EJLQBAADzD3+EJMQBAADzD3+EJNQBAADzD3+EJOQBAADzD3+EJPQBAADzD3+EJAQCAADzD3+EJBQCAADzD3+EJCQCAACNpCQ0AgAAZg/vwLkAAAAAjaQknP3///YEJADzD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQPMPf0QkUPMPf0QkYPMPf0QkcPMPf4QkgAAAAPMPf4QkkAAAAPMPf4QkoAAAAPMPf4QksAAAAPMPf4QkwAAAAPMPf4Qk0AAAAPMPf4Qk4AAAAPMPf4Qk8AAAAPMPf4QkAAEAAPMPf4QkEAEAAPMPf4QkIAEAAPMPf4QkMAEAAPMPf4QkQAEAAPMPf4QkUAEAAPMPf4QkYAEAAPMPf4QkcAEAAPMPf4QkgAEAAPMPf4QkkAEAAPMPf4QkoAEAAPMPf4QksAEAAPMPf4QkwAEAAPMPf4Qk0AEAAPMPf4Qk4AEAAPMPf4Qk8AEAAPMPf4QkAAIAAPMPf4QkEAIAAPMPf4QkIAIAAPMPf4QkMAIAAPMPf4QkQAIAAPMPf4QkUAIAAImMJGACAACNpCRkAgAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/+NZCQcXcM="
 .p2align 6"#,
         vg_sha512_224_init_core = sym super::sha512::vg_sha512_224_init_core::vg_sha512_224_init_core,
         vg_sha512_update_scratch = sym super::sha512::vg_sha512_update_scratch::vg_sha512_update_scratch,
@@ -496,11 +496,11 @@ jne 20b
 /// * `data` must be valid for reads of `len` bytes.
 /// * `out` must be valid for reads and writes of 32 bytes.
 /// * `out` must not overlap `data` or the arguments on the stack (distinct Rust objects never do).
-/// * Neither `data` nor `out` may overlap the return address on the stack or the 612 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `data` nor `out` may overlap the return address on the stack or the 644 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha512_256_digest(data: *const u8, len: usize, out: *mut [u8; 32]) {
     core::arch::naked_asm!(
-        r#".base64 "jaQkzP3///YEJACLhCQ4AgAAiUQkBIuEJDwCAACJRCQIi4QkQAIAAIlEJAyJ4IPAFIlEJBCLRCQQiZgQAQAAibAUAQAAibgYAQAAicOJ34HHIAEAAFc="
+        r#".base64 "VYnljWQk5PYEJACLRCQkiUQkBItEJCiJRCQIi0QkLIlEJAyNpCTM/f//9gQkAIuEJDgCAACJRCQEi4QkPAIAAIlEJAiLhCRAAgAAiUQkDIngg8AUiUQkEItEJBCJmBABAACJsBQBAACJuBgBAACJw4nfgccgAQAAVw=="
 call {vg_sha512_256_init_core}
 .base64 "WLgAAAAAvgAAAACLTCQIi1QkBFNRUlBWVw=="
 call {vg_sha512_update_scratch}
@@ -510,7 +510,7 @@ call {vg_sha512_finalize_scratch}
 20:
 .base64 "idgByA+2kOABAACJ8AHIiBCDwQGD+SA="
 jne 20b
-.base64 "idiLmBABAACLsBQBAACLuBgBAABmD+/AuQAAAADzD39EJBTzD39EJCTzD39EJDTzD39EJETzD39EJFTzD39EJGTzD39EJHTzD3+EJIQAAADzD3+EJJQAAADzD3+EJKQAAADzD3+EJLQAAADzD3+EJMQAAADzD3+EJNQAAADzD3+EJOQAAADzD3+EJPQAAADzD3+EJAQBAADzD3+EJBQBAADzD3+EJCQBAADzD3+EJDQBAADzD3+EJEQBAADzD3+EJFQBAADzD3+EJGQBAADzD3+EJHQBAADzD3+EJIQBAADzD3+EJJQBAADzD3+EJKQBAADzD3+EJLQBAADzD3+EJMQBAADzD3+EJNQBAADzD3+EJOQBAADzD3+EJPQBAADzD3+EJAQCAADzD3+EJBQCAADzD3+EJCQCAACNpCQ0AgAAZg/vwLkAAAAAjaQknP3///YEJADzD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQPMPf0QkUPMPf0QkYPMPf0QkcPMPf4QkgAAAAPMPf4QkkAAAAPMPf4QkoAAAAPMPf4QksAAAAPMPf4QkwAAAAPMPf4Qk0AAAAPMPf4Qk4AAAAPMPf4Qk8AAAAPMPf4QkAAEAAPMPf4QkEAEAAPMPf4QkIAEAAPMPf4QkMAEAAPMPf4QkQAEAAPMPf4QkUAEAAPMPf4QkYAEAAPMPf4QkcAEAAPMPf4QkgAEAAPMPf4QkkAEAAPMPf4QkoAEAAPMPf4QksAEAAPMPf4QkwAEAAPMPf4Qk0AEAAPMPf4Qk4AEAAPMPf4Qk8AEAAPMPf4QkAAIAAPMPf4QkEAIAAPMPf4QkIAIAAPMPf4QkMAIAAPMPf4QkQAIAAPMPf4QkUAIAAImMJGACAACNpCRkAgAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
+.base64 "idiLmBABAACLsBQBAACLuBgBAABmD+/AuQAAAADzD39EJBTzD39EJCTzD39EJDTzD39EJETzD39EJFTzD39EJGTzD39EJHTzD3+EJIQAAADzD3+EJJQAAADzD3+EJKQAAADzD3+EJLQAAADzD3+EJMQAAADzD3+EJNQAAADzD3+EJOQAAADzD3+EJPQAAADzD3+EJAQBAADzD3+EJBQBAADzD3+EJCQBAADzD3+EJDQBAADzD3+EJEQBAADzD3+EJFQBAADzD3+EJGQBAADzD3+EJHQBAADzD3+EJIQBAADzD3+EJJQBAADzD3+EJKQBAADzD3+EJLQBAADzD3+EJMQBAADzD3+EJNQBAADzD3+EJOQBAADzD3+EJPQBAADzD3+EJAQCAADzD3+EJBQCAADzD3+EJCQCAACNpCQ0AgAAZg/vwLkAAAAAjaQknP3///YEJADzD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQPMPf0QkUPMPf0QkYPMPf0QkcPMPf4QkgAAAAPMPf4QkkAAAAPMPf4QkoAAAAPMPf4QksAAAAPMPf4QkwAAAAPMPf4Qk0AAAAPMPf4Qk4AAAAPMPf4Qk8AAAAPMPf4QkAAEAAPMPf4QkEAEAAPMPf4QkIAEAAPMPf4QkMAEAAPMPf4QkQAEAAPMPf4QkUAEAAPMPf4QkYAEAAPMPf4QkcAEAAPMPf4QkgAEAAPMPf4QkkAEAAPMPf4QkoAEAAPMPf4QksAEAAPMPf4QkwAEAAPMPf4Qk0AEAAPMPf4Qk4AEAAPMPf4Qk8AEAAPMPf4QkAAIAAPMPf4QkEAIAAPMPf4QkIAIAAPMPf4QkMAIAAPMPf4QkQAIAAPMPf4QkUAIAAImMJGACAACNpCRkAgAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/+NZCQcXcM="
 .p2align 6"#,
         vg_sha512_256_init_core = sym super::sha512::vg_sha512_256_init_core::vg_sha512_256_init_core,
         vg_sha512_update_scratch = sym super::sha512::vg_sha512_update_scratch::vg_sha512_update_scratch,

@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.X86
 public import VerifiedGarbage.Impl.Md5.X86
 public import VerifiedGarbage.Impl.MdStream.X86
 public import VerifiedGarbage.Impl.StackScratch.X86
@@ -66,12 +67,18 @@ open VG.X86
 /-- `vg_md5_init`, as emitted. -/
 def init : Prog isa := Impl.Scrub.X86.scrub 0 Stream.init
 
-/-- `vg_md5_update`, as emitted. -/
-def update : Prog isa :=
+/-- `update` without its frame record. -/
+def updateBody : Prog isa :=
   Impl.Scrub.X86.scrubAll 0 160 (Impl.StackScratch.X86.withStackScratch 140 5 Stream.update)
 
-/-- `vg_md5_finalize`, as emitted. -/
-def finalize : Prog isa :=
+/-- `vg_md5_update`, as emitted. -/
+def update : Prog isa := Impl.Frame.X86.framedWiped 5 updateBody
+
+/-- `finalize` without its frame record. -/
+def finalizeBody : Prog isa :=
   Impl.Scrub.X86.scrubAll 0 156 (Impl.StackScratch.X86.withStackScratch 136 4 Stream.finalize)
+
+/-- `vg_md5_finalize`, as emitted. -/
+def finalize : Prog isa := Impl.Frame.X86.framedWiped 4 finalizeBody
 
 end VG.Impl.Md5.X86.Fn

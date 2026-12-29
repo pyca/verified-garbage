@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.X86
 public import VerifiedGarbage.Impl.Sha512.X86.Stream
 public import VerifiedGarbage.Impl.MdStream.X86.Digest
 public import VerifiedGarbage.Impl.Scrub.X86
@@ -28,8 +29,11 @@ def hash (D : Nat) (initN : String) (iv : Spec.Sha512.HashValue) : Impl.Pbkdf2.S
   ⟨128, 192, D, 64, 34, initN, Stream.init iv, "vg_sha512_update_scratch", Stream.update,
     "vg_sha512_finalize_scratch", Stream.finalize⟩
 
-/-- `vg_<f>_digest` of the first `D` bytes of the final hash value from `iv`, as emitted. -/
-def digest (D : Nat) (initN : String) (iv : Spec.Sha512.HashValue) : Prog isa :=
+/-- `digest` without its frame record. -/
+def digestBody (D : Nat) (initN : String) (iv : Spec.Sha512.HashValue) : Prog isa :=
   Impl.Scrub.X86.scrubAll 0 612 (Impl.MdStream.X86.Digest.digest (hash D initN iv))
+
+/-- `vg_<f>_digest` of the first `D` bytes of the final hash value from `iv`, as emitted. -/
+def digest (D : Nat) (initN : String) (iv : Spec.Sha512.HashValue) : Prog isa := Impl.Frame.X86.framed 3 (digestBody D initN iv)
 
 end VG.Impl.Sha512.X86.Fn

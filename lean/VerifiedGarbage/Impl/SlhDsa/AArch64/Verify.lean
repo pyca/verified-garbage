@@ -300,10 +300,11 @@ structure VFns where
   forsPkName : String
   xmssPkName : String
 
-/-- The verification trees are shared by all hash variants of `set`. -/
+/-- The verification trees are shared by all hash variants of `set`, of both
+hash families: their code is the same. -/
 def VFns.ofVariant (set _sfx : String) : VFns where
-  forsPkName := s!"vg_slhdsa_shake_forspk_{set}_shared"
-  xmssPkName := s!"vg_slhdsa_shake_xmsspk_{set}_shared"
+  forsPkName := s!"vg_slhdsa_forspk_{set}_shared"
+  xmssPkName := s!"vg_slhdsa_xmsspk_{set}_shared"
 
 variable (g : VFns)
 

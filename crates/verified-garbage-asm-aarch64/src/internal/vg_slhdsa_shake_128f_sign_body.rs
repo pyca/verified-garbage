@@ -43,7 +43,7 @@ cbnz x9, 20f
 .inst 0xf9066e6c,0xb916f26d,0xb916f66e,0xf90b7e6c,0xb90d526d,0xb90d566e,0xf906ae6c,0xb91f926d
 .inst 0xb91f966e,0xf90fce6c,0xb90dd26d,0xb90dd66e,0xf906ee6c,0xb928326d,0xb928366e,0xf9141e6c
 .inst 0x91000260,0x91004321,0x910002e2
-bl {vg_slhdsa_shake_fors_128f_shared}
+bl {vg_slhdsa_fors_128f_shared}
 .inst 0xd2800015,0x913a0334
 22:
 .inst 0xdac00ecc,0x5ac00aad,0xd280000e,0xb90c526d,0xb90c566e,0xf9062e6c,0xb90e526d,0xb90e566e
@@ -61,7 +61,7 @@ b 21f
 21:
 .inst 0xa8c17bfd,0xd65f03c0
 .p2align 6",
-        vg_slhdsa_shake_fors_128f_shared = sym crate::slhdsa_shake_128f::vg_slhdsa_shake_fors_128f_shared::vg_slhdsa_shake_fors_128f_shared,
+        vg_slhdsa_fors_128f_shared = sym crate::slhdsa_shake_128f::vg_slhdsa_fors_128f_shared::vg_slhdsa_fors_128f_shared,
         vg_slhdsa_shake_xmss_128f_shared = sym crate::slhdsa_shake_128f::vg_slhdsa_shake_xmss_128f_shared::vg_slhdsa_shake_xmss_128f_shared,
     )
 }

@@ -1,5 +1,8 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
+public import VerifiedGarbage.Proof.Cast5.X86.Local
+meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 public import VerifiedGarbage.Impl.Cast5.X86.Ssse3Key
 public import VerifiedGarbage.Proof.Cast5.X86.KeyVerified
 public import VerifiedGarbage.Proof.Cast5.X86.Ssse3WideCore
@@ -1506,10 +1509,11 @@ theorem expandKeyOut (stack : Nat) :
 /-- `Spec.Cast5.expandKeyApi` as emitted (`Impl.Cast5.X86.Ssse3.Key.Fn.expandKey`) meets its contract in
 constant time and returns without secret residue. -/
 theorem expandKey_scrubbed :
-    VerifiedScrubbed X86.target Fn.expandKey (Spec.Cast5.expandKeyContract X86.abi 888) 0 :=
-  verifiedScrubbedSel (api := Spec.Cast5.expandKeyApi) (W := 888)
-    { code := Impl.StackScratch.X86.withStackScratchWiped 880 3 212 Impl.Cast5.X86.Ssse3.Key.expandKey
-      verified := expandKey_api }
-    Fn.words (expandKeyOut _) (by decide) ⟨_, by taint_decide_ct⟩
+    VerifiedScrubbed X86.target Fn.expandKey (Spec.Cast5.expandKeyContract X86.abi (888 + 32)) 0 :=
+  framedOf (expandKey_local (cs := [])) (by x86_frame_sat) <|
+    verifiedScrubbedSel (api := Spec.Cast5.expandKeyApi) (W := 888)
+      { code := Impl.StackScratch.X86.withStackScratchWiped 880 3 212 Impl.Cast5.X86.Ssse3.Key.expandKey
+        verified := expandKey_api }
+      Fn.words (expandKeyOut _) (by decide) ⟨_, by taint_decide_ct⟩
 
 end VG.Proof.Cast5.X86.Ssse3.Key

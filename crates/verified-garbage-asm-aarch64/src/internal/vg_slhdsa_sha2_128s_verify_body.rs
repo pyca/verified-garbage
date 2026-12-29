@@ -44,14 +44,14 @@ bl {vg_sha256_init}
 .inst 0xb916f66e,0xf90b7e6c,0xb90d526d,0xb90d566e,0xf906ae6c,0xb91f926d,0xb91f966e,0xf90fce6c
 .inst 0xb90dd26d,0xb90dd66e,0xf906ee6c,0xb928326d,0xb928366e,0xf9141e6c,0x91000260,0x91004301
 .inst 0x910002e2
-bl {vg_slhdsa_sha2_forspk_128s_shared}
+bl {vg_slhdsa_forspk_128s_shared}
 .inst 0xd2800015,0x912dc314
 22:
 .inst 0xdac00ecc,0x5ac00aad,0xd280000e,0xb90c526d,0xb90c566e,0xf9062e6c,0xb90e526d,0xb90e566e
 .inst 0xf9072e6c,0xb90cd26d,0xb90cd66e,0xf9066e6c,0xb916f26d,0xb916f66e,0xf90b7e6c,0xb90d526d
 .inst 0xb90d566e,0xf906ae6c,0xb91f926d,0xb91f966e,0xf90fce6c,0xb90dd26d,0xb90dd66e,0xf906ee6c
 .inst 0xb928326d,0xb928366e,0xf9141e6c,0x91000260,0x910002e1,0x91000282
-bl {vg_slhdsa_sha2_xmsspk_128s_shared}
+bl {vg_slhdsa_xmsspk_128s_shared}
 .inst 0x910b0294,0xd2803feb,0x8a0b02d7,0xd349fed6,0x910006b5,0xd1001ea9
 cbnz x9, 22b
 .inst 0xd2800009,0xf943e26a,0xf943726b,0xca0b014a,0xaa0a0129,0xf943e66a,0xf943766b,0xca0b014a
@@ -64,7 +64,7 @@ b 21f
 .inst 0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_sha256_init = sym crate::sha256::vg_sha256_init,
-        vg_slhdsa_sha2_forspk_128s_shared = sym crate::slhdsa_sha2_128s::vg_slhdsa_sha2_forspk_128s_shared::vg_slhdsa_sha2_forspk_128s_shared,
-        vg_slhdsa_sha2_xmsspk_128s_shared = sym crate::slhdsa_sha2_128s::vg_slhdsa_sha2_xmsspk_128s_shared::vg_slhdsa_sha2_xmsspk_128s_shared,
+        vg_slhdsa_forspk_128s_shared = sym crate::slhdsa_sha2_128s::vg_slhdsa_forspk_128s_shared::vg_slhdsa_forspk_128s_shared,
+        vg_slhdsa_xmsspk_128s_shared = sym crate::slhdsa_sha2_128s::vg_slhdsa_xmsspk_128s_shared::vg_slhdsa_xmsspk_128s_shared,
     )
 }

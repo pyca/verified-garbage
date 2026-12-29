@@ -1,5 +1,8 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
+public import VerifiedGarbage.Proof.Modes.Local
+meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 public import VerifiedGarbage.Proof.Framework.X86.ScrubCall
 public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Proof.AesCfb8.X86.Groups
@@ -116,34 +119,40 @@ theorem decrypt_scrub (v : BlocksImpl) : scrubFSide (Impl.AesCfb8.X86.decrypt v.
 meets its contract in constant time and returns without secret residue. -/
 theorem encrypt_scrubbed (v : BlocksImpl) :
     VerifiedScrubbed X86.target (Impl.AesCfb8.X86.Fn.encrypt v.enc)
-      (Spec.Cfb8.aesEncryptContract X86.abi 24) 0 :=
-  verifiedScrubbedAll (api := Spec.Cfb8.aesEncryptApi) {
-      suffix := v.suffix
-      code := Impl.AesCfb8.X86.encrypt v.enc
-      verified := Proof.AesCfb8.encrypt_keyed (encrypt_verified v)
-      spSafe := encrypt_spSafe v }
-    (encryptOut _) (W := 24) (hs := encrypt_scrub v)
+      (Spec.Cfb8.aesEncryptContract X86.abi (24 + 32)) 0 :=
+  framedOf (Modes.cfb8Encrypt_local X86.abi) (by x86_frame_sat)
+    (hc := (Frameable.of_scrub (encrypt_scrub v) (encrypt_spSafe v)).scrubAll _) <|
+    verifiedScrubbedAll (api := Spec.Cfb8.aesEncryptApi) {
+        suffix := v.suffix
+        code := Impl.AesCfb8.X86.encrypt v.enc
+        verified := Proof.AesCfb8.encrypt_keyed (encrypt_verified v)
+        spSafe := encrypt_spSafe v }
+      (encryptOut _) (W := 24) (hs := encrypt_scrub v)
 
 /-- `vg_aes_cfb8_decrypt` over `v` as emitted (`Impl.AesCfb8.X86.Fn.decrypt`)
 meets its contract in constant time and returns without secret residue. -/
 theorem decrypt_scrubbed (v : BlocksImpl) :
     VerifiedScrubbed X86.target (Impl.AesCfb8.X86.Fn.decrypt v.enc)
-      (Spec.Cfb8.aesDecryptContract X86.abi 1108) 0 :=
-  verifiedScrubbedAll (api := Spec.Cfb8.aesDecryptApi) {
-      suffix := v.suffix
-      code := Impl.AesCfb8.X86.decrypt v.enc
-      verified := Groups.decrypt_verified v
-      spSafe := Groups.decrypt_spSafe v }
-    (decryptOut _) (W := 1108) (hs := decrypt_scrub v)
+      (Spec.Cfb8.aesDecryptContract X86.abi (1108 + 32)) 0 :=
+  framedOf (Modes.cfb8Decrypt_local X86.abi) (by x86_frame_sat)
+    (hc := (Frameable.of_scrub (decrypt_scrub v) (Groups.decrypt_spSafe v)).scrubAll _) <|
+    verifiedScrubbedAll (api := Spec.Cfb8.aesDecryptApi) {
+        suffix := v.suffix
+        code := Impl.AesCfb8.X86.decrypt v.enc
+        verified := Groups.decrypt_verified v
+        spSafe := Groups.decrypt_spSafe v }
+      (decryptOut _) (W := 1108) (hs := decrypt_scrub v)
 
 /-- `Impl.AesCfb8.X86.Fn.encrypt` writes `esp` only in its frames and calls. -/
 theorem encrypt_fnSpSafe (v : BlocksImpl) :
     (Impl.AesCfb8.X86.Fn.encrypt v.enc).all (fun i => !X86.isa.writesSp i) = true :=
-  scrubAll_spSafe (encrypt_spSafe v)
+  X86.Scrub.framed_spSafe <|
+    scrubAll_spSafe (encrypt_spSafe v)
 
 /-- `Impl.AesCfb8.X86.Fn.decrypt` writes `esp` only in its frames and calls. -/
 theorem decrypt_fnSpSafe (v : BlocksImpl) :
     (Impl.AesCfb8.X86.Fn.decrypt v.enc).all (fun i => !X86.isa.writesSp i) = true :=
-  scrubAll_spSafe (Groups.decrypt_spSafe v)
+  X86.Scrub.framed_spSafe <|
+    scrubAll_spSafe (Groups.decrypt_spSafe v)
 
 end VG.Proof.AesCfb8.X86.Scrub

@@ -1,5 +1,8 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
+public import VerifiedGarbage.Proof.Modes.Local
+meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 public import VerifiedGarbage.Proof.Framework.X86.ScrubCall
 public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Proof.AesSiv.X86.Verified
@@ -222,51 +225,60 @@ theorem decrypt_scrub (v : Ctr32Impl) :
 meets its contract in constant time and returns without secret residue. -/
 theorem init_scrubbed (v : Ctr32Impl) :
     VerifiedScrubbed X86.target (Impl.AesSiv.X86.Fn.init v.expand v.callee v.suffix)
-      (Spec.Siv.initContract X86.abi 2632) 0 :=
-  verifiedScrubbedAll (api := Spec.Siv.initApi) {
-      suffix := v.suffix
-      code := withStackScratch 2580 3 (Impl.AesSiv.X86.initCore v.expand v.callee v.suffix)
-      verified := init_framed v
-      spSafe := Proof.CmacAes.Stream.X86.withStackScratch_spSafe (init_spSafe v) }
-    (initOut _) (W := 2632) (hs := init_scrub v)
+      (Spec.Siv.initContract X86.abi (2632 + 32)) 0 :=
+  framedWipedOf (Modes.sivInit_local X86.abi) (by x86_frame_sat)
+    (hc := (Frameable.of_scrub (init_scrub v) (Proof.CmacAes.Stream.X86.withStackScratch_spSafe (init_spSafe v))).scrubAll _) <|
+    verifiedScrubbedAll (api := Spec.Siv.initApi) {
+        suffix := v.suffix
+        code := withStackScratch 2580 3 (Impl.AesSiv.X86.initCore v.expand v.callee v.suffix)
+        verified := init_framed v
+        spSafe := Proof.CmacAes.Stream.X86.withStackScratch_spSafe (init_spSafe v) }
+      (initOut _) (W := 2632) (hs := init_scrub v)
 
 /-- `vg_aes_siv_encrypt` over `v` as emitted (`Impl.AesSiv.X86.Fn.encrypt`)
 meets its contract in constant time and returns without secret residue. -/
 theorem encrypt_scrubbed (v : Ctr32Impl) :
     VerifiedScrubbed X86.target (Impl.AesSiv.X86.Fn.encrypt v.callee v.suffix)
-      (Spec.Siv.encryptContract X86.abi 2672) 0 :=
-  verifiedScrubbedAll (api := Spec.Siv.encryptApi) {
-      suffix := v.suffix
-      code := withStackScratch 2612 7 (Impl.AesSiv.X86.encrypt v.callee v.suffix)
-      verified := Proof.AesSiv.encrypt_keyed (encrypt_framed v)
-      spSafe := Proof.CmacAes.Stream.X86.withStackScratch_spSafe (encrypt_spSafe v) }
-    (encryptOut _) (W := 2672) (hs := encrypt_scrub v)
+      (Spec.Siv.encryptContract X86.abi (2672 + 48)) 0 :=
+  framedWipedOf (Modes.sivEncrypt_local X86.abi) (by x86_frame_sat)
+    (hc := (Frameable.of_scrub (encrypt_scrub v) (Proof.CmacAes.Stream.X86.withStackScratch_spSafe (encrypt_spSafe v))).scrubAll _) <|
+    verifiedScrubbedAll (api := Spec.Siv.encryptApi) {
+        suffix := v.suffix
+        code := withStackScratch 2612 7 (Impl.AesSiv.X86.encrypt v.callee v.suffix)
+        verified := Proof.AesSiv.encrypt_keyed (encrypt_framed v)
+        spSafe := Proof.CmacAes.Stream.X86.withStackScratch_spSafe (encrypt_spSafe v) }
+      (encryptOut _) (W := 2672) (hs := encrypt_scrub v)
 
 /-- `vg_aes_siv_decrypt` over `v` as emitted (`Impl.AesSiv.X86.Fn.decrypt`)
 meets its contract in constant time and returns without secret residue. -/
 theorem decrypt_scrubbed (v : Ctr32Impl) :
     VerifiedScrubbed X86.target (Impl.AesSiv.X86.Fn.decrypt v.callee v.suffix)
-      (Spec.Siv.decryptContract X86.abi 2672) 32 :=
-  verifiedScrubbedAll (api := Spec.Siv.decryptApi) {
-      suffix := v.suffix
-      code := withStackScratch 2612 7 (Impl.AesSiv.X86.decrypt v.callee v.suffix)
-      verified := Proof.AesSiv.decrypt_keyed (decrypt_framed v)
-      spSafe := Proof.CmacAes.Stream.X86.withStackScratch_spSafe (decrypt_spSafe v) }
-    (decryptOut _) (W := 2672) (hs := decrypt_scrub v)
+      (Spec.Siv.decryptContract X86.abi (2672 + 48)) 32 :=
+  framedWipedOf (Modes.sivDecrypt_local X86.abi) (by x86_frame_sat)
+    (hc := (Frameable.of_scrub (decrypt_scrub v) (Proof.CmacAes.Stream.X86.withStackScratch_spSafe (decrypt_spSafe v))).scrubAll _) <|
+    verifiedScrubbedAll (api := Spec.Siv.decryptApi) {
+        suffix := v.suffix
+        code := withStackScratch 2612 7 (Impl.AesSiv.X86.decrypt v.callee v.suffix)
+        verified := Proof.AesSiv.decrypt_keyed (decrypt_framed v)
+        spSafe := Proof.CmacAes.Stream.X86.withStackScratch_spSafe (decrypt_spSafe v) }
+      (decryptOut _) (W := 2672) (hs := decrypt_scrub v)
 
 /-- `Impl.AesSiv.X86.Fn.init` writes `esp` only in its frames and calls. -/
 theorem init_fnSpSafe (v : Ctr32Impl) :
     (Impl.AesSiv.X86.Fn.init v.expand v.callee v.suffix).all (fun i => !X86.isa.writesSp i) = true :=
-  scrubAll_spSafe (Proof.CmacAes.Stream.X86.withStackScratch_spSafe (init_spSafe v))
+  X86.Scrub.framedWiped_spSafe <|
+    scrubAll_spSafe (Proof.CmacAes.Stream.X86.withStackScratch_spSafe (init_spSafe v))
 
 /-- `Impl.AesSiv.X86.Fn.encrypt` writes `esp` only in its frames and calls. -/
 theorem encrypt_fnSpSafe (v : Ctr32Impl) :
     (Impl.AesSiv.X86.Fn.encrypt v.callee v.suffix).all (fun i => !X86.isa.writesSp i) = true :=
-  scrubAll_spSafe (Proof.CmacAes.Stream.X86.withStackScratch_spSafe (encrypt_spSafe v))
+  X86.Scrub.framedWiped_spSafe <|
+    scrubAll_spSafe (Proof.CmacAes.Stream.X86.withStackScratch_spSafe (encrypt_spSafe v))
 
 /-- `Impl.AesSiv.X86.Fn.decrypt` writes `esp` only in its frames and calls. -/
 theorem decrypt_fnSpSafe (v : Ctr32Impl) :
     (Impl.AesSiv.X86.Fn.decrypt v.callee v.suffix).all (fun i => !X86.isa.writesSp i) = true :=
-  scrubAll_spSafe (Proof.CmacAes.Stream.X86.withStackScratch_spSafe (decrypt_spSafe v))
+  X86.Scrub.framedWiped_spSafe <|
+    scrubAll_spSafe (Proof.CmacAes.Stream.X86.withStackScratch_spSafe (decrypt_spSafe v))
 
 end VG.Proof.AesSiv.X86.Scrub

@@ -18,12 +18,12 @@ pub const VG_CMAC_AES_INIT_AESNI_FEATURES: verified_garbage_cpu::Features = veri
 /// * `key` must be valid for reads of `key_len` bytes.
 /// * `key_len` must be 16, 24 or 32.
 /// * `state` must not overlap `key` or the arguments on the stack (distinct Rust objects never do).
-/// * Neither `state` nor `key` may overlap the return address on the stack or the 2376 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `key` may overlap the return address on the stack or the 2408 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `aes` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_cmac_aes_init_aesni(state: *mut [u64; 38], key: *const u8, key_len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "jaQk7Pb///YEJACLhCQYCQAAiUQkBIuEJBwJAACJRCQIi4QkIAkAAIlEJAyJ4IPAFIlEJBCLRCQQiZiACAAAibCECAAAibiICAAAi0QkCItMJAyLVCQEi1wkEFNSUVA="
+        r#".base64 "VYnljWQk5PYEJACLRCQkiUQkBItEJCiJRCQIi0QkLIlEJAyNpCTs9v//9gQkAIuEJBgJAACJRCQEi4QkHAkAAIlEJAiLhCQgCQAAiUQkDIngg8AUiUQkEItEJBCJmIAIAACJsIQIAACJuIgIAACLRCQIi0wkDItUJASLXCQQU1JRUA=="
 call {vg_aes_expand_key_scratch_aesni}
 .base64 "WFhYWItEJASLTCQMwekCg8EGicKBwvAAAACLXCQQU1JRUA=="
 call {vg_cmac_aes_subkeys_aesni}
@@ -31,7 +31,7 @@ call {vg_cmac_aes_subkeys_aesni}
 20:
 .base64 "g+lA8w9/AfMPf0EQ8w9/QSDzD39BMDnh"
 jne 20b
-.base64 "uQAAAACNpCRICQAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
+.base64 "uQAAAACNpCRICQAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/+NZCQcXcM="
 .p2align 6"#,
         vg_aes_expand_key_scratch_aesni = sym super::aes::vg_aes_expand_key_scratch_aesni::vg_aes_expand_key_scratch_aesni,
         vg_cmac_aes_subkeys_aesni = sym super::cmac_aes::vg_cmac_aes_subkeys_aesni::vg_cmac_aes_subkeys_aesni,
@@ -53,12 +53,12 @@ pub const VG_CMAC_AES_ABSORB_AESNI_FEATURES: verified_garbage_cpu::Features = ve
 /// * `data` must be valid for reads of `len` bytes.
 /// * `rounds` must be 10, 12 or 14.
 /// * `state` must not overlap `data` or the arguments on the stack (distinct Rust objects never do).
-/// * Neither `state` nor `data` may overlap the return address on the stack or the 2396 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `data` may overlap the return address on the stack or the 2428 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `aes` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_cmac_aes_absorb_aesni(state: *mut [u64; 38], rounds: usize, count: u64, data: *const u8, len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "jaQk4Pb///YEJACLhCQkCQAAiUQkBIuEJCgJAACJRCQIi4QkLAkAAIlEJAyLhCQwCQAAiUQkEIuEJDQJAACJRCQUi4QkOAkAAIlEJBiJ4IPAIIlEJByLRCQciZiACAAAibCECAAAibiICAAAi0QkDItMJBAJwQ=="
+        r#".base64 "VYnljWQk5PYEJACLRCQkiUQkBItEJCiJRCQIi0QkLIlEJAyLRCQwiUQkEItEJDSJRCQUi0QkOIlEJBiNpCTg9v//9gQkAIuEJCQJAACJRCQEi4QkKAkAAIlEJAiLhCQsCQAAiUQkDIuEJDAJAACJRCQQi4QkNAkAAIlEJBSLhCQ4CQAAiUQkGIngg8AgiUQkHItEJByJmIAIAACJsIQIAACJuIgIAACLRCQMi0wkEAnB"
 je 20f
 .base64 "g+gBg+APg8AB"
 20:
@@ -116,7 +116,7 @@ jne 214b
 215:
 .base64 "g+lA8w9/AfMPf0EQ8w9/QSDzD39BMDnh"
 jne 215b
-.base64 "uQAAAACNpCRcCQAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
+.base64 "uQAAAACNpCRcCQAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/+NZCQcXcM="
 .p2align 6"#,
         vg_cmac_aes_update_aesni = sym super::cmac_aes::vg_cmac_aes_update_aesni::vg_cmac_aes_update_aesni,
     )
@@ -138,12 +138,12 @@ pub const VG_CMAC_AES_FINISH_AESNI_FEATURES: verified_garbage_cpu::Features = ve
 /// * `rounds` must be 10, 12 or 14.
 /// * The contents of `state` on return are unspecified.
 /// * `state` and `out` must not overlap each other or the arguments on the stack (distinct Rust objects never do).
-/// * Neither `state` nor `out` may overlap the return address on the stack or the 2392 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `out` may overlap the return address on the stack or the 2424 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `aes` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_cmac_aes_finish_aesni(state: *mut [u64; 38], rounds: usize, count: u64, out: *mut [u8; 16]) {
     core::arch::naked_asm!(
-        r#".base64 "jaQk5Pb///YEJACLhCQgCQAAiUQkBIuEJCQJAACJRCQIi4QkKAkAAIlEJAyLhCQsCQAAiUQkEIuEJDAJAACJRCQUieCDwByJRCQYi0QkGImYgAgAAImwhAgAAIm4iAgAAIt0JASBxhABAACLfCQUuRAAAACFyQ=="
+        r#".base64 "VYnljWQk5PYEJACLRCQkiUQkBItEJCiJRCQIi0QkLIlEJAyLRCQwiUQkEItEJDSJRCQUjaQk5Pb///YEJACLhCQgCQAAiUQkBIuEJCQJAACJRCQIi4QkKAkAAIlEJAyLhCQsCQAAiUQkEIuEJDAJAACJRCQUieCDwByJRCQYi0QkGImYgAgAAImwhAgAAIm4iAgAAIt0JASBxhABAACLfCQUuRAAAACFyQ=="
 je 20f
 21:
 .base64 "D7YGiAeDxgGDxwGD6QE="
@@ -159,7 +159,7 @@ call {vg_cmac_aes_finalize_aesni}
 23:
 .base64 "g+lA8w9/AfMPf0EQ8w9/QSDzD39BMDnh"
 jne 23b
-.base64 "uQAAAACNpCRYCQAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
+.base64 "uQAAAACNpCRYCQAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/+NZCQcXcM="
 .p2align 6"#,
         vg_cmac_aes_finalize_aesni = sym super::cmac_aes::vg_cmac_aes_finalize_aesni::vg_cmac_aes_finalize_aesni,
     )
@@ -180,12 +180,12 @@ pub const VG_CMAC_AES_INIT_SSSE3_FEATURES: verified_garbage_cpu::Features = veri
 /// * `key` must be valid for reads of `key_len` bytes.
 /// * `key_len` must be 16, 24 or 32.
 /// * `state` must not overlap `key` or the arguments on the stack (distinct Rust objects never do).
-/// * Neither `state` nor `key` may overlap the return address on the stack or the 2376 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `key` may overlap the return address on the stack or the 2408 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `ssse3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_cmac_aes_init_ssse3(state: *mut [u64; 38], key: *const u8, key_len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "jaQk7Pb///YEJACLhCQYCQAAiUQkBIuEJBwJAACJRCQIi4QkIAkAAIlEJAyJ4IPAFIlEJBCLRCQQiZiACAAAibCECAAAibiICAAAi0QkCItMJAyLVCQEi1wkEFNSUVA="
+        r#".base64 "VYnljWQk5PYEJACLRCQkiUQkBItEJCiJRCQIi0QkLIlEJAyNpCTs9v//9gQkAIuEJBgJAACJRCQEi4QkHAkAAIlEJAiLhCQgCQAAiUQkDIngg8AUiUQkEItEJBCJmIAIAACJsIQIAACJuIgIAACLRCQIi0wkDItUJASLXCQQU1JRUA=="
 call {vg_aes_expand_key_scratch}
 .base64 "WFhYWItEJASLTCQMwekCg8EGicKBwvAAAACLXCQQU1JRUA=="
 call {vg_cmac_aes_subkeys_ssse3}
@@ -193,7 +193,7 @@ call {vg_cmac_aes_subkeys_ssse3}
 20:
 .base64 "g+lA8w9/AfMPf0EQ8w9/QSDzD39BMDnh"
 jne 20b
-.base64 "uQAAAACNpCRICQAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
+.base64 "uQAAAACNpCRICQAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/+NZCQcXcM="
 .p2align 6"#,
         vg_aes_expand_key_scratch = sym super::aes::vg_aes_expand_key_scratch::vg_aes_expand_key_scratch,
         vg_cmac_aes_subkeys_ssse3 = sym super::cmac_aes::vg_cmac_aes_subkeys_ssse3::vg_cmac_aes_subkeys_ssse3,
@@ -215,12 +215,12 @@ pub const VG_CMAC_AES_ABSORB_SSSE3_FEATURES: verified_garbage_cpu::Features = ve
 /// * `data` must be valid for reads of `len` bytes.
 /// * `rounds` must be 10, 12 or 14.
 /// * `state` must not overlap `data` or the arguments on the stack (distinct Rust objects never do).
-/// * Neither `state` nor `data` may overlap the return address on the stack or the 2396 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `data` may overlap the return address on the stack or the 2428 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `ssse3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_cmac_aes_absorb_ssse3(state: *mut [u64; 38], rounds: usize, count: u64, data: *const u8, len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "jaQk4Pb///YEJACLhCQkCQAAiUQkBIuEJCgJAACJRCQIi4QkLAkAAIlEJAyLhCQwCQAAiUQkEIuEJDQJAACJRCQUi4QkOAkAAIlEJBiJ4IPAIIlEJByLRCQciZiACAAAibCECAAAibiICAAAi0QkDItMJBAJwQ=="
+        r#".base64 "VYnljWQk5PYEJACLRCQkiUQkBItEJCiJRCQIi0QkLIlEJAyLRCQwiUQkEItEJDSJRCQUi0QkOIlEJBiNpCTg9v//9gQkAIuEJCQJAACJRCQEi4QkKAkAAIlEJAiLhCQsCQAAiUQkDIuEJDAJAACJRCQQi4QkNAkAAIlEJBSLhCQ4CQAAiUQkGIngg8AgiUQkHItEJByJmIAIAACJsIQIAACJuIgIAACLRCQMi0wkEAnB"
 je 20f
 .base64 "g+gBg+APg8AB"
 20:
@@ -278,7 +278,7 @@ jne 214b
 215:
 .base64 "g+lA8w9/AfMPf0EQ8w9/QSDzD39BMDnh"
 jne 215b
-.base64 "uQAAAACNpCRcCQAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
+.base64 "uQAAAACNpCRcCQAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/+NZCQcXcM="
 .p2align 6"#,
         vg_cmac_aes_update_ssse3 = sym super::cmac_aes::vg_cmac_aes_update_ssse3::vg_cmac_aes_update_ssse3,
     )
@@ -300,12 +300,12 @@ pub const VG_CMAC_AES_FINISH_SSSE3_FEATURES: verified_garbage_cpu::Features = ve
 /// * `rounds` must be 10, 12 or 14.
 /// * The contents of `state` on return are unspecified.
 /// * `state` and `out` must not overlap each other or the arguments on the stack (distinct Rust objects never do).
-/// * Neither `state` nor `out` may overlap the return address on the stack or the 2392 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `out` may overlap the return address on the stack or the 2424 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `ssse3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_cmac_aes_finish_ssse3(state: *mut [u64; 38], rounds: usize, count: u64, out: *mut [u8; 16]) {
     core::arch::naked_asm!(
-        r#".base64 "jaQk5Pb///YEJACLhCQgCQAAiUQkBIuEJCQJAACJRCQIi4QkKAkAAIlEJAyLhCQsCQAAiUQkEIuEJDAJAACJRCQUieCDwByJRCQYi0QkGImYgAgAAImwhAgAAIm4iAgAAIt0JASBxhABAACLfCQUuRAAAACFyQ=="
+        r#".base64 "VYnljWQk5PYEJACLRCQkiUQkBItEJCiJRCQIi0QkLIlEJAyLRCQwiUQkEItEJDSJRCQUjaQk5Pb///YEJACLhCQgCQAAiUQkBIuEJCQJAACJRCQIi4QkKAkAAIlEJAyLhCQsCQAAiUQkEIuEJDAJAACJRCQUieCDwByJRCQYi0QkGImYgAgAAImwhAgAAIm4iAgAAIt0JASBxhABAACLfCQUuRAAAACFyQ=="
 je 20f
 21:
 .base64 "D7YGiAeDxgGDxwGD6QE="
@@ -321,7 +321,7 @@ call {vg_cmac_aes_finalize_ssse3}
 23:
 .base64 "g+lA8w9/AfMPf0EQ8w9/QSDzD39BMDnh"
 jne 23b
-.base64 "uQAAAACNpCRYCQAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
+.base64 "uQAAAACNpCRYCQAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/+NZCQcXcM="
 .p2align 6"#,
         vg_cmac_aes_finalize_ssse3 = sym super::cmac_aes::vg_cmac_aes_finalize_ssse3::vg_cmac_aes_finalize_ssse3,
     )
@@ -339,11 +339,11 @@ jne 23b
 /// * `key` must be valid for reads of `key_len` bytes.
 /// * `key_len` must be 16, 24 or 32.
 /// * `state` must not overlap `key` or the arguments on the stack (distinct Rust objects never do).
-/// * Neither `state` nor `key` may overlap the return address on the stack or the 2376 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `key` may overlap the return address on the stack or the 2408 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_cmac_aes_init(state: *mut [u64; 38], key: *const u8, key_len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "jaQk7Pb///YEJACLhCQYCQAAiUQkBIuEJBwJAACJRCQIi4QkIAkAAIlEJAyJ4IPAFIlEJBCLRCQQiZiACAAAibCECAAAibiICAAAi0QkCItMJAyLVCQEi1wkEFNSUVA="
+        r#".base64 "VYnljWQk5PYEJACLRCQkiUQkBItEJCiJRCQIi0QkLIlEJAyNpCTs9v//9gQkAIuEJBgJAACJRCQEi4QkHAkAAIlEJAiLhCQgCQAAiUQkDIngg8AUiUQkEItEJBCJmIAIAACJsIQIAACJuIgIAACLRCQIi0wkDItUJASLXCQQU1JRUA=="
 call {vg_aes_expand_key_scratch}
 .base64 "WFhYWItEJASLTCQMwekCg8EGicKBwvAAAACLXCQQU1JRUA=="
 call {vg_cmac_aes_subkeys}
@@ -351,7 +351,7 @@ call {vg_cmac_aes_subkeys}
 20:
 .base64 "g+lA8w9/AfMPf0EQ8w9/QSDzD39BMDnh"
 jne 20b
-.base64 "uQAAAACNpCRICQAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
+.base64 "uQAAAACNpCRICQAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/+NZCQcXcM="
 .p2align 6"#,
         vg_aes_expand_key_scratch = sym super::aes::vg_aes_expand_key_scratch::vg_aes_expand_key_scratch,
         vg_cmac_aes_subkeys = sym super::cmac_aes::vg_cmac_aes_subkeys::vg_cmac_aes_subkeys,
@@ -370,11 +370,11 @@ jne 20b
 /// * `data` must be valid for reads of `len` bytes.
 /// * `rounds` must be 10, 12 or 14.
 /// * `state` must not overlap `data` or the arguments on the stack (distinct Rust objects never do).
-/// * Neither `state` nor `data` may overlap the return address on the stack or the 2396 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `data` may overlap the return address on the stack or the 2428 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_cmac_aes_absorb(state: *mut [u64; 38], rounds: usize, count: u64, data: *const u8, len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "jaQk4Pb///YEJACLhCQkCQAAiUQkBIuEJCgJAACJRCQIi4QkLAkAAIlEJAyLhCQwCQAAiUQkEIuEJDQJAACJRCQUi4QkOAkAAIlEJBiJ4IPAIIlEJByLRCQciZiACAAAibCECAAAibiICAAAi0QkDItMJBAJwQ=="
+        r#".base64 "VYnljWQk5PYEJACLRCQkiUQkBItEJCiJRCQIi0QkLIlEJAyLRCQwiUQkEItEJDSJRCQUi0QkOIlEJBiNpCTg9v//9gQkAIuEJCQJAACJRCQEi4QkKAkAAIlEJAiLhCQsCQAAiUQkDIuEJDAJAACJRCQQi4QkNAkAAIlEJBSLhCQ4CQAAiUQkGIngg8AgiUQkHItEJByJmIAIAACJsIQIAACJuIgIAACLRCQMi0wkEAnB"
 je 20f
 .base64 "g+gBg+APg8AB"
 20:
@@ -432,7 +432,7 @@ jne 214b
 215:
 .base64 "g+lA8w9/AfMPf0EQ8w9/QSDzD39BMDnh"
 jne 215b
-.base64 "uQAAAACNpCRcCQAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
+.base64 "uQAAAACNpCRcCQAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/+NZCQcXcM="
 .p2align 6"#,
         vg_cmac_aes_update = sym super::cmac_aes::vg_cmac_aes_update::vg_cmac_aes_update,
     )
@@ -451,11 +451,11 @@ jne 215b
 /// * `rounds` must be 10, 12 or 14.
 /// * The contents of `state` on return are unspecified.
 /// * `state` and `out` must not overlap each other or the arguments on the stack (distinct Rust objects never do).
-/// * Neither `state` nor `out` may overlap the return address on the stack or the 2392 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `out` may overlap the return address on the stack or the 2424 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_cmac_aes_finish(state: *mut [u64; 38], rounds: usize, count: u64, out: *mut [u8; 16]) {
     core::arch::naked_asm!(
-        r#".base64 "jaQk5Pb///YEJACLhCQgCQAAiUQkBIuEJCQJAACJRCQIi4QkKAkAAIlEJAyLhCQsCQAAiUQkEIuEJDAJAACJRCQUieCDwByJRCQYi0QkGImYgAgAAImwhAgAAIm4iAgAAIt0JASBxhABAACLfCQUuRAAAACFyQ=="
+        r#".base64 "VYnljWQk5PYEJACLRCQkiUQkBItEJCiJRCQIi0QkLIlEJAyLRCQwiUQkEItEJDSJRCQUjaQk5Pb///YEJACLhCQgCQAAiUQkBIuEJCQJAACJRCQIi4QkKAkAAIlEJAyLhCQsCQAAiUQkEIuEJDAJAACJRCQUieCDwByJRCQYi0QkGImYgAgAAImwhAgAAIm4iAgAAIt0JASBxhABAACLfCQUuRAAAACFyQ=="
 je 20f
 21:
 .base64 "D7YGiAeDxgGDxwGD6QE="
@@ -471,7 +471,7 @@ call {vg_cmac_aes_finalize}
 23:
 .base64 "g+lA8w9/AfMPf0EQ8w9/QSDzD39BMDnh"
 jne 23b
-.base64 "uQAAAACNpCRYCQAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
+.base64 "uQAAAACNpCRYCQAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/+NZCQcXcM="
 .p2align 6"#,
         vg_cmac_aes_finalize = sym super::cmac_aes::vg_cmac_aes_finalize::vg_cmac_aes_finalize,
     )

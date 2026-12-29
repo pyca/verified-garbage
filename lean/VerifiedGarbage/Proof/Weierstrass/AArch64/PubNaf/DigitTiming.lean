@@ -125,7 +125,6 @@ end
 
 end
 
-
 /-!
 # Timing of the public NAF's digits
 
@@ -448,30 +447,6 @@ def AddCT (K : WinCfg) (C : Curve) (base : Addr) (size : Nat) (add : Prog isa) :
   ∀ E : Nat → Fe C, E K.R.y = E K.E.z * E K.E.z → E K.R.z = E K.E.z * (E K.E.z * E K.E.z) →
     RelCT isa (FieldPair K.M base size C.p (· ∈ winSlots K) (entryW K ++ digitLive K) E) add
       (fun s t => ∃ E', FieldPair K.M base size C.p (· ∈ winSlots K) (loopLive K) E' s t)
-
-/-- `addC`'s, for a doubling that leaks nothing more. -/
-theorem addC_ct {K : WinCfg} {C : Curve} {base : Addr} {size : Nat}
-    (hL : NafLay K size) (hm : UnitMod C.p (2^(64*K.M.n))) (hone : K.one < C.p) {F : WinCfg.LinFns}
-    (hc : AddCChecks K F K.D K.E K.R)
-    {dbl : Prog isa} (hd : ∀ E, RelCT isa (FieldPair K.M base size C.p (· ∈ winSlots K) (loopLive K) E) dbl
-      (fun s t => ∃ E', FieldPair K.M base size C.p (· ∈ winSlots K) (loopLive K) E' s t)) :
-    AddCT K C base size (addC K F dbl K.D K.E K.R) := by
-  intro E e2 e3
-  have hW := hL.win
-  obtain ⟨-, a2, -, -, -, -, -, -⟩ := rcbApart_naf hW
-  have sl := winJ_sl (o := K.R) (p := K.D) (q := K.E) (R_other K)
-    (fun x hx => List.mem_append_right _ (D_other K x hx)) (fun x hx => List.mem_append_right _ (E_other K x hx))
-  have hRV : ∀ x ∈ rcbR K.S K.D K.E, x ∈ entryW K ++ digitLive K := by
-    intro x hx
-    simp only [rcbR, List.mem_cons, List.not_mem_nil, or_false] at hx
-    rcases hx with h | h | h | h | h | h | h | h <;> subst h <;>
-      simp [digitLive, entryW, jacCoords, winRo]
-  exact addCB_relCT hW.lay hL.al.al hm a2 sl.1 (hL.al.low sl.2.2)
-    hRV (by simp [entryW]) (by simp [entryW]) e2 e3 hone hc (L := loopLive K) (fun x hx => by
-      simp only [loopLive, jacCoords, digitLive, List.mem_append] at hx ⊢
-      rcases hx with hx | hx
-      · exact Or.inr (Or.inr (Or.inl hx))
-      · exact Or.inl hx) hd
 
 /-- A nonzero digit's sum, its byte in `x2`. -/
 theorem digitNonzero_relCT {K : WinCfg} {C : Curve} {base : Addr} {size k j : Nat}

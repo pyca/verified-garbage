@@ -21,9 +21,8 @@ namespace VG.Impl.Fe58.AArch64
 
 open VG VG.AArch64
 
-/-- Where the digits are, below the area: the byte before digit 0 of `v`, and two bytes before digit 0 of `u`. -/
-def QD : Nat := 4096 - 3304 + 1
-def GD : Nat := 4096 - 1072 + 2
+/-- Where the digits are, below the area: two bytes before those of position 0. -/
+def GD : Nat := 1112 + 2
 
 /-- A word that says whether the accumulator is set. -/
 def FL : Nat := 1080
@@ -34,9 +33,10 @@ def SG : Nat := 1088
 /-- The count, whose loop goes over the digits from the top. -/
 def count : List Instr := [.umov .x T0 .v8 1]
 
-/-- The digit's byte in `B 0`, for the count in `T0`, and in `B 1` whether the accumulator is set. -/
-def byte (d : Nat) : List Instr :=
-  [.movz .x T1 (BitVec.ofNat 16 d) 0, .sub .x T1 .x0 T1, .add .x T1 T1 T0, .ldrb (B 0) T1 0, .ldr .x (B 1) .x0 FL]
+/-- `v`'s digit, seven bits, in `B 0`, for the count in `T0`, and in `B 1` whether the accumulator is set. -/
+def byte : List Instr :=
+  [.movz .x T1 (BitVec.ofNat 16 GD) 0, .sub .x T1 .x0 T1, .add .x T1 T1 T0, .add .x T1 T1 T0, .ldrb (B 0) T1 1, .lsr .x (B 0) (B 0) 1,
+    .ldr .x (B 1) .x0 FL]
 
 /-- The low byte of `u`'s digit in `B 0`, its high byte in `T0`, and in `B 1` whether the accumulator is set. -/
 def byteG : List Instr :=
@@ -45,12 +45,12 @@ def byteG : List Instr :=
 
 /-- The entry's number, half the digit's magnitude, in `T1`, and `B 0` as `neg` takes it: 8 for a positive digit, and 0 for a negative one. -/
 def mag : List Instr :=
-  [.lsr .x T0 (B 0) 7, .lsr .x T1 (B 0) 1, .movz .x AL 0 0, .sub .x AL AL T0, .logic .eor .x T1 T1 AL, .movz .x AL 63 0, .logic .and .x T1 T1 AL,
+  [.lsr .x T0 (B 0) 6, .lsr .x T1 (B 0) 1, .movz .x AL 0 0, .sub .x AL AL T0, .logic .eor .x T1 T1 AL, .movz .x AL 63 0, .logic .and .x T1 T1 AL,
     .movz .x AL 1 0, .sub .x T0 AL T0, .lsl .x (B 0) T0 3]
 
-/-- The same for a digit of width nine, whose sign is bit 7 of its high byte, in `T0`. -/
+/-- The same for a digit of width nine, whose sign is bit 0 of its high byte, in `T0`. -/
 def mag9 : List Instr :=
-  [.lsr .x T0 T0 7, .lsr .x T1 (B 0) 1, .movz .x AL 0 0, .sub .x AL AL T0, .logic .eor .x T1 T1 AL, .movz .x AL 127 0, .logic .and .x T1 T1 AL,
+  [.movz .x AL 1 0, .logic .and .x T0 T0 AL, .lsr .x T1 (B 0) 1, .movz .x AL 0 0, .sub .x AL AL T0, .logic .eor .x T1 T1 AL, .movz .x AL 127 0, .logic .and .x T1 T1 AL,
     .movz .x AL 1 0, .sub .x T0 AL T0, .lsl .x (B 0) T0 3]
 
 /-- `Q`'s entry in slots 13 and 14. -/
@@ -79,7 +79,7 @@ def dblE : Prog isa := .seq (.block (turn ++ [.ldr .x (B 1) .x0 FL])) (.ite (.no
 
 /-- A digit of each scalar, after a doubling. -/
 def jbody : Prog isa :=
-  .seq dblE <| .seq (digitE (byte QD) mag entQ) <| .seq (digitE byteG mag9 entG)
+  .seq dblE <| .seq (digitE byte mag entQ) <| .seq (digitE byteG mag9 entG)
     (.block [.umov .x T0 .v8 1, .subImm .x T0 T0 1, .vop (.ins .d2 .v8 1 T0)])
 
 /-- The accumulator's coordinates zero. -/

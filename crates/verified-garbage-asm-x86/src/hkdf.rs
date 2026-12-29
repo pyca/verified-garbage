@@ -19,16 +19,16 @@
 /// * The other contents of `key` on return are unspecified; all of them may contain secrets.
 /// * `hmac` is a table of HMAC over the hash function HKDF uses: the one of `VG.Spec.Mgf1.hashes` at the index in its first word of data (the HMAC tables of this crate, `fn_tables`, say which they name).
 /// * `key` must not overlap `prk` or `hmac` (distinct Rust objects never do).
-/// * None of `prk`, `key` and `hmac` may overlap the arguments on the stack, overlap the return address on the stack or the 3524 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `prk`, `key` and `hmac` may overlap the arguments on the stack, overlap the return address on the stack or the 3556 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * `hmac` must be the `as_ptr()` of one of the `Hmac` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_hkdf_key(prk: *const u8, prk_len: usize, key: *mut [u8; 384], hmac: *const [usize; 6]) {
     core::arch::naked_asm!(
-        r#".base64 "jaQkoPL///YEJACJHCSJdCQEiXwkCIuEJHANAACLvCRsDQAAif6BxsAAAACLlCRkDQAAi4wkaA0AAInjg8MQU1FSVleLhCSEDQAAiwD/0FhYWFhYixwki3QkBIt8JAiNpCRgDQAAZg/vwLkAAAAAjaQkPPL///YEJACJjCTADQAAieGBwcANAAA="
+        r#".base64 "VYnljWQk5PYEJACLRCQkiUQkBItEJCiJRCQIi0QkLIlEJAyLRCQwiUQkEI2kJKDy///2BCQAiRwkiXQkBIl8JAiLhCRwDQAAi7wkbA0AAIn+gcbAAAAAi5QkZA0AAIuMJGgNAACJ44PDEFNRUlZXi4QkhA0AAIsA/9BYWFhYWIscJIt0JASLfCQIjaQkYA0AAGYP78C5AAAAAI2kJDzy///2BCQAiYwkwA0AAInhgcHADQAA"
 20:
 .base64 "g+lA8w9/AfMPf0EQ8w9/QSDzD39BMDnh"
 jne 20b
-.base64 "uQAAAACNpCTEDQAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
+.base64 "uQAAAACNpCTEDQAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/+JTCQEiUwkCIlMJAyJTCQQjWQkHF3D"
 .p2align 6"#,
     )
 }
@@ -50,16 +50,16 @@ jne 20b
 /// * `prk_len` must be the digest length of the hash function `hmac` names.
 /// * `hmac` is a table of HMAC over the hash function HKDF uses: the one of `VG.Spec.Mgf1.hashes` at the index in its first word of data (the HMAC tables of this crate, `fn_tables`, say which they name).
 /// * `prk` must not overlap `salt`, `ikm` or `hmac` (distinct Rust objects never do).
-/// * None of `salt`, `ikm`, `prk` and `hmac` may overlap the arguments on the stack, overlap the return address on the stack or the 3912 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `salt`, `ikm`, `prk` and `hmac` may overlap the arguments on the stack, overlap the return address on the stack or the 3960 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * `hmac` must be the `as_ptr()` of one of the `Hmac` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_hkdf_extract(salt: *const u8, salt_len: usize, ikm: *const u8, ikm_len: usize, prk: *mut u8, prk_len: usize, hmac: *const [usize; 6]) {
     core::arch::naked_asm!(
-        r#".base64 "jaQkHPH///YEJACJHCSJdCQEiXwkCIuEJAAPAACLSBSJTCQQieeDxxSJ5oHG1AAAAIuUJOgOAACLjCTsDgAAieOBw5QBAABTUVJWV4uEJBQPAACLAP/QWFhYWFiJ54PHFIt0JBC4AAAAAIuUJPAOAACLjCT0DgAAieOBw5QBAABTUVJQVleLhCQYDwAAi0AE/9BYWFhYWFiJ4oPCFInmgcbUAAAAi0QkEAOEJPQOAAC5AAAAAIu8JPgOAACJ44HDlAEAAFNXUVBWUouEJBgPAACLQAj/0FhYWFhYWIscJIt0JASLfCQIjaQk5A4AAGYP78C5AAAAAI2kJLjw///2BCQAiYwkQA8AAImMJEQPAACJ4YHBQA8AAA=="
+        r#".base64 "VYnljWQk1PYEJACLRCQ0iUQkBItEJDiJRCQIi0QkPIlEJAyLRCRAiUQkEItEJESJRCQUi0QkSIlEJBiLRCRMiUQkHI2kJBzx///2BCQAiRwkiXQkBIl8JAiLhCQADwAAi0gUiUwkEInng8cUieaBxtQAAACLlCToDgAAi4wk7A4AAInjgcOUAQAAU1FSVleLhCQUDwAAiwD/0FhYWFhYieeDxxSLdCQQuAAAAACLlCTwDgAAi4wk9A4AAInjgcOUAQAAU1FSUFZXi4QkGA8AAItABP/QWFhYWFhYieKDwhSJ5oHG1AAAAItEJBADhCT0DgAAuQAAAACLvCT4DgAAieOBw5QBAABTV1FQVlKLhCQYDwAAi0AI/9BYWFhYWFiLHCSLdCQEi3wkCI2kJOQOAABmD+/AuQAAAACNpCS48P//9gQkAImMJEAPAACJjCREDwAAieGBwUAPAAA="
 20:
 .base64 "g+lA8w9/AfMPf0EQ8w9/QSDzD39BMDnh"
 jne 20b
-.base64 "uQAAAACNpCRIDwAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
+.base64 "uQAAAACNpCRIDwAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/+JTCQEiUwkCIlMJAyJTCQQiUwkFIlMJBiJTCQcjWQkLF3D"
 .p2align 6"#,
     )
 }
@@ -82,12 +82,12 @@ jne 20b
 /// * `*key` must hold HMAC's streaming states keyed with a pseudorandom key for the hash function `hmac` names, as `vg_hkdf_key` with the same table writes them; otherwise what is written to `out` is unspecified.
 /// * `hmac` is a table of HMAC over the hash function HKDF uses: the one of `VG.Spec.Mgf1.hashes` at the index in its first word of data (the HMAC tables of this crate, `fn_tables`, say which they name).
 /// * `out` must not overlap `key`, `info` or `hmac` (distinct Rust objects never do).
-/// * None of `key`, `info`, `out` and `hmac` may overlap the arguments on the stack, overlap the return address on the stack or the 2248 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `key`, `info`, `out` and `hmac` may overlap the arguments on the stack, overlap the return address on the stack or the 2280 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * `hmac` must be the `as_ptr()` of one of the `Hmac` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_hkdf_expand(key: *const [u8; 384], info: *const u8, info_len: usize, out: *mut u8, out_len: usize, hmac: *const [usize; 6]) {
     core::arch::naked_asm!(
-        r#".base64 "jaQkhPf///YEJACJHCSJdCQEiXwkCIuEJJQIAACLSBCJTCQQi0gUiUwkFLkBAAAAiUwkGIuMJIwIAACJTCQguQAAAACJTCQki4wkkAgAAIlMJByFyQ=="
+        r#".base64 "VYnljWQk5PYEJACLRCQkiUQkBItEJCiJRCQIi0QkLIlEJAyLRCQwiUQkEItEJDSJRCQUi0QkOIlEJBiNpCSE9///9gQkAIkcJIl0JASJfCQIi4QklAgAAItIEIlMJBCLSBSJTCQUuQEAAACJTCQYi4wkjAgAAIlMJCC5AAAAAIlMJCSLjCSQCAAAiUwkHIXJ"
 jne 20f
 jmp 21f
 20:
@@ -113,7 +113,7 @@ jne 22b
 27:
 .base64 "g+lA8w9/AfMPf0EQ8w9/QSDzD39BMDnh"
 jne 27b
-.base64 "uQAAAACNpCTICAAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
+.base64 "uQAAAACNpCTICAAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/+JTCQEiUwkCIlMJAyJTCQQiUwkFIlMJBiNZCQcXcM="
 .p2align 6"#,
     )
 }

@@ -100,6 +100,16 @@ vg_chacha20_set_nonce:
 	.p2align 6
 
 vg_chacha20_apply_ssse3:
+	push ebp
+	mov ebp, esp
+	lea esp, [esp-28]
+	test byte ptr [esp], 0
+	mov eax, DWORD PTR [esp+36]
+	mov DWORD PTR [esp+4], eax
+	mov eax, DWORD PTR [esp+40]
+	mov DWORD PTR [esp+8], eax
+	mov eax, DWORD PTR [esp+44]
+	mov DWORD PTR [esp+12], eax
 	mov eax, DWORD PTR [esp+4]
 	mov ecx, DWORD PTR [eax+128]
 	mov edx, DWORD PTR [eax+132]
@@ -228,10 +238,25 @@ vg_chacha20_apply_ssse3:
 	pxor xmm5, xmm5
 	pxor xmm6, xmm6
 	pxor xmm7, xmm7
+	mov DWORD PTR [esp+4], ecx
+	mov DWORD PTR [esp+8], ecx
+	mov DWORD PTR [esp+12], ecx
+	lea esp, [esp+28]
+	pop ebp
 	ret
 	.p2align 6
 
 vg_chacha20_apply:
+	push ebp
+	mov ebp, esp
+	lea esp, [esp-28]
+	test byte ptr [esp], 0
+	mov eax, DWORD PTR [esp+36]
+	mov DWORD PTR [esp+4], eax
+	mov eax, DWORD PTR [esp+40]
+	mov DWORD PTR [esp+8], eax
+	mov eax, DWORD PTR [esp+44]
+	mov DWORD PTR [esp+12], eax
 	mov eax, DWORD PTR [esp+4]
 	mov ecx, DWORD PTR [eax+128]
 	mov edx, DWORD PTR [eax+132]
@@ -360,5 +385,10 @@ vg_chacha20_apply:
 	pxor xmm5, xmm5
 	pxor xmm6, xmm6
 	pxor xmm7, xmm7
+	mov DWORD PTR [esp+4], ecx
+	mov DWORD PTR [esp+8], ecx
+	mov DWORD PTR [esp+12], ecx
+	lea esp, [esp+28]
+	pop ebp
 	ret
 	.p2align 6

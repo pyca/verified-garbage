@@ -1478,8 +1478,8 @@ theorem final_state {base : Addr} {s₀ s t : State} {g : Reg → BitVec 64} {P 
     hM.fixed.unch hc.n10 hn (by unfold FixedOk work loopWork addWork entryWork; jd c) h.mem,?_,?_,?_,?_,?_,?_,?_⟩
   · rw [h.mem.word (by jd c) (by omega_using [flagBound])]
     exact hM.flag
-  · rw [r]; exact hM.rm_lt
-  · rw [r]; exact hM.rm
+  · rw [r]; exact fun _ => hM.rm_lt
+  · rw [r]; exact fun _ => hM.rm
   · exact hp.1 _ (by jd c)
   · exact (hM.unch.trans h.mem).cover (by
       intro w hw

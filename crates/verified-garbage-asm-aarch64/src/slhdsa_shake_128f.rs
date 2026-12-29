@@ -628,6 +628,14 @@ pub(crate) mod vg_keccak_f1600_x2_sha3_apple;
 pub(crate) mod vg_keccak_f1600_x2half_x1_sha3;
 
 #[rustfmt::skip]
+#[path = "internal/vg_slhdsa_fors_128f_shared.rs"]
+pub(crate) mod vg_slhdsa_fors_128f_shared;
+
+#[rustfmt::skip]
+#[path = "internal/vg_slhdsa_forspk_128f_shared.rs"]
+pub(crate) mod vg_slhdsa_forspk_128f_shared;
+
+#[rustfmt::skip]
 #[path = "internal/vg_slhdsa_shake_128f_det_body.rs"]
 pub(crate) mod vg_slhdsa_shake_128f_det_body;
 
@@ -650,18 +658,6 @@ pub(crate) mod vg_slhdsa_shake_128f_sign_entry;
 #[rustfmt::skip]
 #[path = "internal/vg_slhdsa_shake_128f_verify_body.rs"]
 pub(crate) mod vg_slhdsa_shake_128f_verify_body;
-
-#[rustfmt::skip]
-#[path = "internal/vg_slhdsa_shake_fors_128f_shared.rs"]
-pub(crate) mod vg_slhdsa_shake_fors_128f_shared;
-
-#[rustfmt::skip]
-#[path = "internal/vg_slhdsa_shake_forspk_128f_shared.rs"]
-pub(crate) mod vg_slhdsa_shake_forspk_128f_shared;
-
-#[rustfmt::skip]
-#[path = "internal/vg_slhdsa_shake_levels_n16_shared.rs"]
-pub(crate) mod vg_slhdsa_shake_levels_n16_shared;
 
 #[rustfmt::skip]
 #[path = "internal/vg_slhdsa_shake_thash2_n16.rs"]
@@ -696,5 +692,5 @@ pub(crate) mod vg_slhdsa_shake_wots4_n16_shared;
 pub(crate) mod vg_slhdsa_shake_xmss_128f_shared;
 
 #[rustfmt::skip]
-#[path = "internal/vg_slhdsa_shake_xmsspk_128f_shared.rs"]
-pub(crate) mod vg_slhdsa_shake_xmsspk_128f_shared;
+#[path = "internal/vg_slhdsa_xmsspk_128f_shared.rs"]
+pub(crate) mod vg_slhdsa_xmsspk_128f_shared;

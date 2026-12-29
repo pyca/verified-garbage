@@ -25,12 +25,12 @@ pub const VG_AES_GCM_SIV_SEAL_AESNI_PCLMUL_FEATURES: verified_garbage_cpu::Featu
 /// * `tag` must be valid for reads and writes of 16 bytes.
 /// * `rounds` must be 10 or 14.
 /// * `data` and `tag` must not overlap each other, `schedule`, `nonce` or `aad` (distinct Rust objects never do).
-/// * None of `schedule`, `nonce`, `aad`, `data` and `tag` may overlap the arguments on the stack, overlap the return address on the stack or the 2888 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `nonce`, `aad`, `data` and `tag` may overlap the arguments on the stack, overlap the return address on the stack or the 2936 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `ssse3`, `aes` and `pclmulqdq` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_gcm_siv_seal_aesni_pclmul(schedule: *const [u8; 240], rounds: usize, nonce: *const [u8; 12], aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *mut [u8; 16]) {
     core::arch::naked_asm!(
-        r#".base64 "jaQk2PT///YEJACLhCQsCwAAiUQkBIuEJDALAACJRCQIi4QkNAsAAIlEJAyLhCQ4CwAAiUQkEIuEJDwLAACJRCQUi4QkQAsAAIlEJBiLhCRECwAAiUQkHIuEJEgLAACJRCQgieCDwCiJRCQki0QkJImYgAAAAImwhAAAAIm4iAAAAInGi0QkBImGkAAAAItEJAiJhpQAAACLRCQMiYaYAAAAi0QkEImGnAAAAItEJBSJhqAAAACLRCQYiYakAAAAi0QkHImGqAAAAItEJCCJhqwAAAC4AAAAAImGtAAAAA=="
+        r#".base64 "VYnljWQk1PYEJACLRCQ0iUQkBItEJDiJRCQIi0QkPIlEJAyLRCRAiUQkEItEJESJRCQUi0QkSIlEJBiLRCRMiUQkHItEJFCJRCQgjaQk2PT///YEJACLhCQsCwAAiUQkBIuEJDALAACJRCQIi4QkNAsAAIlEJAyLhCQ4CwAAiUQkEIuEJDwLAACJRCQUi4QkQAsAAIlEJBiLhCRECwAAiUQkHIuEJEgLAACJRCQgieCDwCiJRCQki0QkJImYgAAAAImwhAAAAIm4iAAAAInGi0QkBImGkAAAAItEJAiJhpQAAACLRCQMiYaYAAAAi0QkEImGnAAAAItEJBSJhqAAAACLRCQYiYakAAAAi0QkHImGqAAAAItEJCCJhqwAAAC4AAAAAImGtAAAAA=="
 20:
 .base64 "i4aYAAAAiwiLUASLWAiJTnSJVniJXnyLhrQAAACJRnC4AAAAAImG4AAAAImG5AAAAImG6AAAAImG7AAAAIuGkAAAAIuOlAAAAInyg8JwifOBw+AAAAC/AQAAAIHGAAMAAFNWV1NSUVA="
 call {vg_aes_ctr32_to_aesni}
@@ -173,7 +173,7 @@ jne 233b
 234:
 .base64 "g+lA8w9/AfMPf0EQ8w9/QSDzD39BMDnh"
 jne 234b
-.base64 "uQAAAACNpCRICwAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
+.base64 "uQAAAACNpCRICwAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/+JTCQEiUwkCIlMJAyJTCQQiUwkFIlMJBiJTCQciUwkII1kJCxdww=="
 .p2align 6"#,
         vg_aes_ctr32_to_aesni = sym super::aes::vg_aes_ctr32_to_aesni::vg_aes_ctr32_to_aesni,
         vg_aes_expand_key_scratch_aesni = sym super::aes::vg_aes_expand_key_scratch_aesni::vg_aes_expand_key_scratch_aesni,
@@ -203,12 +203,12 @@ pub const VG_AES_GCM_SIV_OPEN_AESNI_PCLMUL_FEATURES: verified_garbage_cpu::Featu
 /// * `tag` must be valid for reads of 16 bytes.
 /// * `rounds` must be 10 or 14.
 /// * `data` must not overlap `schedule`, `nonce`, `aad` or `tag` (distinct Rust objects never do).
-/// * None of `schedule`, `nonce`, `aad`, `data` and `tag` may overlap the arguments on the stack, overlap the return address on the stack or the 2888 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `nonce`, `aad`, `data` and `tag` may overlap the arguments on the stack, overlap the return address on the stack or the 2936 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `aes`, `ssse3` and `pclmulqdq` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_gcm_siv_open_aesni_pclmul(schedule: *const [u8; 240], rounds: usize, nonce: *const [u8; 12], aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *const [u8; 16]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "jaQk2PT///YEJACLhCQsCwAAiUQkBIuEJDALAACJRCQIi4QkNAsAAIlEJAyLhCQ4CwAAiUQkEIuEJDwLAACJRCQUi4QkQAsAAIlEJBiLhCRECwAAiUQkHIuEJEgLAACJRCQgieCDwCiJRCQki0QkJImYgAAAAImwhAAAAIm4iAAAAInGi0QkBImGkAAAAItEJAiJhpQAAACLRCQMiYaYAAAAi0QkEImGnAAAAItEJBSJhqAAAACLRCQYiYakAAAAi0QkHImGqAAAAItEJCCJhqwAAACLvqwAAACLB4tPBItXCItfDIkGiU4EiVYIiV4MuAAAAACJhrQAAAA="
+        r#".base64 "VYnljWQk1PYEJACLRCQ0iUQkBItEJDiJRCQIi0QkPIlEJAyLRCRAiUQkEItEJESJRCQUi0QkSIlEJBiLRCRMiUQkHItEJFCJRCQgjaQk2PT///YEJACLhCQsCwAAiUQkBIuEJDALAACJRCQIi4QkNAsAAIlEJAyLhCQ4CwAAiUQkEIuEJDwLAACJRCQUi4QkQAsAAIlEJBiLhCRECwAAiUQkHIuEJEgLAACJRCQgieCDwCiJRCQki0QkJImYgAAAAImwhAAAAIm4iAAAAInGi0QkBImGkAAAAItEJAiJhpQAAACLRCQMiYaYAAAAi0QkEImGnAAAAItEJBSJhqAAAACLRCQYiYakAAAAi0QkHImGqAAAAItEJCCJhqwAAACLvqwAAACLB4tPBItXCItfDIkGiU4EiVYIiV4MuAAAAACJhrQAAAA="
 20:
 .base64 "i4aYAAAAiwiLUASLWAiJTnSJVniJXnyLhrQAAACJRnC4AAAAAImG4AAAAImG5AAAAImG6AAAAImG7AAAAIuGkAAAAIuOlAAAAInyg8JwifOBw+AAAAC/AQAAAIHGAAMAAFNWV1NSUVA="
 call {vg_aes_ctr32_to_aesni}
@@ -374,7 +374,7 @@ jne 240b
 241:
 .base64 "g+lA8w9/AfMPf0EQ8w9/QSDzD39BMDnh"
 jne 241b
-.base64 "uQAAAACNpCRICwAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
+.base64 "uQAAAACNpCRICwAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//iUwkBIlMJAiJTCQMiUwkEIlMJBSJTCQYiUwkHIlMJCCNZCQsXcM="
 .p2align 6"#,
         vg_aes_ctr32_to_aesni = sym super::aes::vg_aes_ctr32_to_aesni::vg_aes_ctr32_to_aesni,
         vg_aes_expand_key_scratch_aesni = sym super::aes::vg_aes_expand_key_scratch_aesni::vg_aes_expand_key_scratch_aesni,
@@ -404,12 +404,12 @@ pub const VG_AES_GCM_SIV_SEAL_AESNI_FEATURES: verified_garbage_cpu::Features = v
 /// * `tag` must be valid for reads and writes of 16 bytes.
 /// * `rounds` must be 10 or 14.
 /// * `data` and `tag` must not overlap each other, `schedule`, `nonce` or `aad` (distinct Rust objects never do).
-/// * None of `schedule`, `nonce`, `aad`, `data` and `tag` may overlap the arguments on the stack, overlap the return address on the stack or the 2888 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `nonce`, `aad`, `data` and `tag` may overlap the arguments on the stack, overlap the return address on the stack or the 2936 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `aes` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_gcm_siv_seal_aesni(schedule: *const [u8; 240], rounds: usize, nonce: *const [u8; 12], aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *mut [u8; 16]) {
     core::arch::naked_asm!(
-        r#".base64 "jaQk2PT///YEJACLhCQsCwAAiUQkBIuEJDALAACJRCQIi4QkNAsAAIlEJAyLhCQ4CwAAiUQkEIuEJDwLAACJRCQUi4QkQAsAAIlEJBiLhCRECwAAiUQkHIuEJEgLAACJRCQgieCDwCiJRCQki0QkJImYgAAAAImwhAAAAIm4iAAAAInGi0QkBImGkAAAAItEJAiJhpQAAACLRCQMiYaYAAAAi0QkEImGnAAAAItEJBSJhqAAAACLRCQYiYakAAAAi0QkHImGqAAAAItEJCCJhqwAAAC4AAAAAImGtAAAAA=="
+        r#".base64 "VYnljWQk1PYEJACLRCQ0iUQkBItEJDiJRCQIi0QkPIlEJAyLRCRAiUQkEItEJESJRCQUi0QkSIlEJBiLRCRMiUQkHItEJFCJRCQgjaQk2PT///YEJACLhCQsCwAAiUQkBIuEJDALAACJRCQIi4QkNAsAAIlEJAyLhCQ4CwAAiUQkEIuEJDwLAACJRCQUi4QkQAsAAIlEJBiLhCRECwAAiUQkHIuEJEgLAACJRCQgieCDwCiJRCQki0QkJImYgAAAAImwhAAAAIm4iAAAAInGi0QkBImGkAAAAItEJAiJhpQAAACLRCQMiYaYAAAAi0QkEImGnAAAAItEJBSJhqAAAACLRCQYiYakAAAAi0QkHImGqAAAAItEJCCJhqwAAAC4AAAAAImGtAAAAA=="
 20:
 .base64 "i4aYAAAAiwiLUASLWAiJTnSJVniJXnyLhrQAAACJRnC4AAAAAImG4AAAAImG5AAAAImG6AAAAImG7AAAAIuGkAAAAIuOlAAAAInyg8JwifOBw+AAAAC/AQAAAIHGAAMAAFNWV1NSUVA="
 call {vg_aes_ctr32_to_aesni}
@@ -552,7 +552,7 @@ jne 233b
 234:
 .base64 "g+lA8w9/AfMPf0EQ8w9/QSDzD39BMDnh"
 jne 234b
-.base64 "uQAAAACNpCRICwAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
+.base64 "uQAAAACNpCRICwAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/+JTCQEiUwkCIlMJAyJTCQQiUwkFIlMJBiJTCQciUwkII1kJCxdww=="
 .p2align 6"#,
         vg_aes_ctr32_to_aesni = sym super::aes::vg_aes_ctr32_to_aesni::vg_aes_ctr32_to_aesni,
         vg_aes_expand_key_scratch_aesni = sym super::aes::vg_aes_expand_key_scratch_aesni::vg_aes_expand_key_scratch_aesni,
@@ -582,12 +582,12 @@ pub const VG_AES_GCM_SIV_OPEN_AESNI_FEATURES: verified_garbage_cpu::Features = v
 /// * `tag` must be valid for reads of 16 bytes.
 /// * `rounds` must be 10 or 14.
 /// * `data` must not overlap `schedule`, `nonce`, `aad` or `tag` (distinct Rust objects never do).
-/// * None of `schedule`, `nonce`, `aad`, `data` and `tag` may overlap the arguments on the stack, overlap the return address on the stack or the 2888 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `nonce`, `aad`, `data` and `tag` may overlap the arguments on the stack, overlap the return address on the stack or the 2936 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `aes` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_gcm_siv_open_aesni(schedule: *const [u8; 240], rounds: usize, nonce: *const [u8; 12], aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *const [u8; 16]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "jaQk2PT///YEJACLhCQsCwAAiUQkBIuEJDALAACJRCQIi4QkNAsAAIlEJAyLhCQ4CwAAiUQkEIuEJDwLAACJRCQUi4QkQAsAAIlEJBiLhCRECwAAiUQkHIuEJEgLAACJRCQgieCDwCiJRCQki0QkJImYgAAAAImwhAAAAIm4iAAAAInGi0QkBImGkAAAAItEJAiJhpQAAACLRCQMiYaYAAAAi0QkEImGnAAAAItEJBSJhqAAAACLRCQYiYakAAAAi0QkHImGqAAAAItEJCCJhqwAAACLvqwAAACLB4tPBItXCItfDIkGiU4EiVYIiV4MuAAAAACJhrQAAAA="
+        r#".base64 "VYnljWQk1PYEJACLRCQ0iUQkBItEJDiJRCQIi0QkPIlEJAyLRCRAiUQkEItEJESJRCQUi0QkSIlEJBiLRCRMiUQkHItEJFCJRCQgjaQk2PT///YEJACLhCQsCwAAiUQkBIuEJDALAACJRCQIi4QkNAsAAIlEJAyLhCQ4CwAAiUQkEIuEJDwLAACJRCQUi4QkQAsAAIlEJBiLhCRECwAAiUQkHIuEJEgLAACJRCQgieCDwCiJRCQki0QkJImYgAAAAImwhAAAAIm4iAAAAInGi0QkBImGkAAAAItEJAiJhpQAAACLRCQMiYaYAAAAi0QkEImGnAAAAItEJBSJhqAAAACLRCQYiYakAAAAi0QkHImGqAAAAItEJCCJhqwAAACLvqwAAACLB4tPBItXCItfDIkGiU4EiVYIiV4MuAAAAACJhrQAAAA="
 20:
 .base64 "i4aYAAAAiwiLUASLWAiJTnSJVniJXnyLhrQAAACJRnC4AAAAAImG4AAAAImG5AAAAImG6AAAAImG7AAAAIuGkAAAAIuOlAAAAInyg8JwifOBw+AAAAC/AQAAAIHGAAMAAFNWV1NSUVA="
 call {vg_aes_ctr32_to_aesni}
@@ -753,7 +753,7 @@ jne 240b
 241:
 .base64 "g+lA8w9/AfMPf0EQ8w9/QSDzD39BMDnh"
 jne 241b
-.base64 "uQAAAACNpCRICwAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
+.base64 "uQAAAACNpCRICwAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//iUwkBIlMJAiJTCQMiUwkEIlMJBSJTCQYiUwkHIlMJCCNZCQsXcM="
 .p2align 6"#,
         vg_aes_ctr32_to_aesni = sym super::aes::vg_aes_ctr32_to_aesni::vg_aes_ctr32_to_aesni,
         vg_aes_expand_key_scratch_aesni = sym super::aes::vg_aes_expand_key_scratch_aesni::vg_aes_expand_key_scratch_aesni,
@@ -783,12 +783,12 @@ pub const VG_AES_GCM_SIV_SEAL_SSSE3_PCLMUL_FEATURES: verified_garbage_cpu::Featu
 /// * `tag` must be valid for reads and writes of 16 bytes.
 /// * `rounds` must be 10 or 14.
 /// * `data` and `tag` must not overlap each other, `schedule`, `nonce` or `aad` (distinct Rust objects never do).
-/// * None of `schedule`, `nonce`, `aad`, `data` and `tag` may overlap the arguments on the stack, overlap the return address on the stack or the 2888 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `nonce`, `aad`, `data` and `tag` may overlap the arguments on the stack, overlap the return address on the stack or the 2936 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `ssse3` and `pclmulqdq` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_gcm_siv_seal_ssse3_pclmul(schedule: *const [u8; 240], rounds: usize, nonce: *const [u8; 12], aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *mut [u8; 16]) {
     core::arch::naked_asm!(
-        r#".base64 "jaQk2PT///YEJACLhCQsCwAAiUQkBIuEJDALAACJRCQIi4QkNAsAAIlEJAyLhCQ4CwAAiUQkEIuEJDwLAACJRCQUi4QkQAsAAIlEJBiLhCRECwAAiUQkHIuEJEgLAACJRCQgieCDwCiJRCQki0QkJImYgAAAAImwhAAAAIm4iAAAAInGi0QkBImGkAAAAItEJAiJhpQAAACLRCQMiYaYAAAAi0QkEImGnAAAAItEJBSJhqAAAACLRCQYiYakAAAAi0QkHImGqAAAAItEJCCJhqwAAAC4AAAAAImGtAAAAA=="
+        r#".base64 "VYnljWQk1PYEJACLRCQ0iUQkBItEJDiJRCQIi0QkPIlEJAyLRCRAiUQkEItEJESJRCQUi0QkSIlEJBiLRCRMiUQkHItEJFCJRCQgjaQk2PT///YEJACLhCQsCwAAiUQkBIuEJDALAACJRCQIi4QkNAsAAIlEJAyLhCQ4CwAAiUQkEIuEJDwLAACJRCQUi4QkQAsAAIlEJBiLhCRECwAAiUQkHIuEJEgLAACJRCQgieCDwCiJRCQki0QkJImYgAAAAImwhAAAAIm4iAAAAInGi0QkBImGkAAAAItEJAiJhpQAAACLRCQMiYaYAAAAi0QkEImGnAAAAItEJBSJhqAAAACLRCQYiYakAAAAi0QkHImGqAAAAItEJCCJhqwAAAC4AAAAAImGtAAAAA=="
 20:
 .base64 "i4aYAAAAiwiLUASLWAiJTnSJVniJXnyLhrQAAACJRnC4AAAAAImG4AAAAImG5AAAAImG6AAAAImG7AAAAIuGkAAAAIuOlAAAAInyg8JwifOBw+AAAAC/AQAAAIHGAAMAAFNWV1NSUVA="
 call {vg_aes_ctr32_to_ssse3}
@@ -897,7 +897,7 @@ jne 222b
 223:
 .base64 "g+lA8w9/AfMPf0EQ8w9/QSDzD39BMDnh"
 jne 223b
-.base64 "uQAAAACNpCRICwAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
+.base64 "uQAAAACNpCRICwAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/+JTCQEiUwkCIlMJAyJTCQQiUwkFIlMJBiJTCQciUwkII1kJCxdww=="
 .p2align 6"#,
         vg_aes_ctr32_to_ssse3 = sym super::aes::vg_aes_ctr32_to_ssse3::vg_aes_ctr32_to_ssse3,
         vg_aes_expand_key_scratch = sym super::aes::vg_aes_expand_key_scratch::vg_aes_expand_key_scratch,
@@ -927,12 +927,12 @@ pub const VG_AES_GCM_SIV_OPEN_SSSE3_PCLMUL_FEATURES: verified_garbage_cpu::Featu
 /// * `tag` must be valid for reads of 16 bytes.
 /// * `rounds` must be 10 or 14.
 /// * `data` must not overlap `schedule`, `nonce`, `aad` or `tag` (distinct Rust objects never do).
-/// * None of `schedule`, `nonce`, `aad`, `data` and `tag` may overlap the arguments on the stack, overlap the return address on the stack or the 2888 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `nonce`, `aad`, `data` and `tag` may overlap the arguments on the stack, overlap the return address on the stack or the 2936 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `ssse3` and `pclmulqdq` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_gcm_siv_open_ssse3_pclmul(schedule: *const [u8; 240], rounds: usize, nonce: *const [u8; 12], aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *const [u8; 16]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "jaQk2PT///YEJACLhCQsCwAAiUQkBIuEJDALAACJRCQIi4QkNAsAAIlEJAyLhCQ4CwAAiUQkEIuEJDwLAACJRCQUi4QkQAsAAIlEJBiLhCRECwAAiUQkHIuEJEgLAACJRCQgieCDwCiJRCQki0QkJImYgAAAAImwhAAAAIm4iAAAAInGi0QkBImGkAAAAItEJAiJhpQAAACLRCQMiYaYAAAAi0QkEImGnAAAAItEJBSJhqAAAACLRCQYiYakAAAAi0QkHImGqAAAAItEJCCJhqwAAACLvqwAAACLB4tPBItXCItfDIkGiU4EiVYIiV4MuAAAAACJhrQAAAA="
+        r#".base64 "VYnljWQk1PYEJACLRCQ0iUQkBItEJDiJRCQIi0QkPIlEJAyLRCRAiUQkEItEJESJRCQUi0QkSIlEJBiLRCRMiUQkHItEJFCJRCQgjaQk2PT///YEJACLhCQsCwAAiUQkBIuEJDALAACJRCQIi4QkNAsAAIlEJAyLhCQ4CwAAiUQkEIuEJDwLAACJRCQUi4QkQAsAAIlEJBiLhCRECwAAiUQkHIuEJEgLAACJRCQgieCDwCiJRCQki0QkJImYgAAAAImwhAAAAIm4iAAAAInGi0QkBImGkAAAAItEJAiJhpQAAACLRCQMiYaYAAAAi0QkEImGnAAAAItEJBSJhqAAAACLRCQYiYakAAAAi0QkHImGqAAAAItEJCCJhqwAAACLvqwAAACLB4tPBItXCItfDIkGiU4EiVYIiV4MuAAAAACJhrQAAAA="
 20:
 .base64 "i4aYAAAAiwiLUASLWAiJTnSJVniJXnyLhrQAAACJRnC4AAAAAImG4AAAAImG5AAAAImG6AAAAImG7AAAAIuGkAAAAIuOlAAAAInyg8JwifOBw+AAAAC/AQAAAIHGAAMAAFNWV1NSUVA="
 call {vg_aes_ctr32_to_ssse3}
@@ -1064,7 +1064,7 @@ jne 229b
 230:
 .base64 "g+lA8w9/AfMPf0EQ8w9/QSDzD39BMDnh"
 jne 230b
-.base64 "uQAAAACNpCRICwAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
+.base64 "uQAAAACNpCRICwAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//iUwkBIlMJAiJTCQMiUwkEIlMJBSJTCQYiUwkHIlMJCCNZCQsXcM="
 .p2align 6"#,
         vg_aes_ctr32_to_ssse3 = sym super::aes::vg_aes_ctr32_to_ssse3::vg_aes_ctr32_to_ssse3,
         vg_aes_expand_key_scratch = sym super::aes::vg_aes_expand_key_scratch::vg_aes_expand_key_scratch,
@@ -1094,12 +1094,12 @@ pub const VG_AES_GCM_SIV_SEAL_SSSE3_FEATURES: verified_garbage_cpu::Features = v
 /// * `tag` must be valid for reads and writes of 16 bytes.
 /// * `rounds` must be 10 or 14.
 /// * `data` and `tag` must not overlap each other, `schedule`, `nonce` or `aad` (distinct Rust objects never do).
-/// * None of `schedule`, `nonce`, `aad`, `data` and `tag` may overlap the arguments on the stack, overlap the return address on the stack or the 2888 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `nonce`, `aad`, `data` and `tag` may overlap the arguments on the stack, overlap the return address on the stack or the 2936 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `ssse3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_gcm_siv_seal_ssse3(schedule: *const [u8; 240], rounds: usize, nonce: *const [u8; 12], aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *mut [u8; 16]) {
     core::arch::naked_asm!(
-        r#".base64 "jaQk2PT///YEJACLhCQsCwAAiUQkBIuEJDALAACJRCQIi4QkNAsAAIlEJAyLhCQ4CwAAiUQkEIuEJDwLAACJRCQUi4QkQAsAAIlEJBiLhCRECwAAiUQkHIuEJEgLAACJRCQgieCDwCiJRCQki0QkJImYgAAAAImwhAAAAIm4iAAAAInGi0QkBImGkAAAAItEJAiJhpQAAACLRCQMiYaYAAAAi0QkEImGnAAAAItEJBSJhqAAAACLRCQYiYakAAAAi0QkHImGqAAAAItEJCCJhqwAAAC4AAAAAImGtAAAAA=="
+        r#".base64 "VYnljWQk1PYEJACLRCQ0iUQkBItEJDiJRCQIi0QkPIlEJAyLRCRAiUQkEItEJESJRCQUi0QkSIlEJBiLRCRMiUQkHItEJFCJRCQgjaQk2PT///YEJACLhCQsCwAAiUQkBIuEJDALAACJRCQIi4QkNAsAAIlEJAyLhCQ4CwAAiUQkEIuEJDwLAACJRCQUi4QkQAsAAIlEJBiLhCRECwAAiUQkHIuEJEgLAACJRCQgieCDwCiJRCQki0QkJImYgAAAAImwhAAAAIm4iAAAAInGi0QkBImGkAAAAItEJAiJhpQAAACLRCQMiYaYAAAAi0QkEImGnAAAAItEJBSJhqAAAACLRCQYiYakAAAAi0QkHImGqAAAAItEJCCJhqwAAAC4AAAAAImGtAAAAA=="
 20:
 .base64 "i4aYAAAAiwiLUASLWAiJTnSJVniJXnyLhrQAAACJRnC4AAAAAImG4AAAAImG5AAAAImG6AAAAImG7AAAAIuGkAAAAIuOlAAAAInyg8JwifOBw+AAAAC/AQAAAIHGAAMAAFNWV1NSUVA="
 call {vg_aes_ctr32_to_ssse3}
@@ -1208,7 +1208,7 @@ jne 222b
 223:
 .base64 "g+lA8w9/AfMPf0EQ8w9/QSDzD39BMDnh"
 jne 223b
-.base64 "uQAAAACNpCRICwAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
+.base64 "uQAAAACNpCRICwAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/+JTCQEiUwkCIlMJAyJTCQQiUwkFIlMJBiJTCQciUwkII1kJCxdww=="
 .p2align 6"#,
         vg_aes_ctr32_to_ssse3 = sym super::aes::vg_aes_ctr32_to_ssse3::vg_aes_ctr32_to_ssse3,
         vg_aes_expand_key_scratch = sym super::aes::vg_aes_expand_key_scratch::vg_aes_expand_key_scratch,
@@ -1238,12 +1238,12 @@ pub const VG_AES_GCM_SIV_OPEN_SSSE3_FEATURES: verified_garbage_cpu::Features = v
 /// * `tag` must be valid for reads of 16 bytes.
 /// * `rounds` must be 10 or 14.
 /// * `data` must not overlap `schedule`, `nonce`, `aad` or `tag` (distinct Rust objects never do).
-/// * None of `schedule`, `nonce`, `aad`, `data` and `tag` may overlap the arguments on the stack, overlap the return address on the stack or the 2888 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `nonce`, `aad`, `data` and `tag` may overlap the arguments on the stack, overlap the return address on the stack or the 2936 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `ssse3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_gcm_siv_open_ssse3(schedule: *const [u8; 240], rounds: usize, nonce: *const [u8; 12], aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *const [u8; 16]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "jaQk2PT///YEJACLhCQsCwAAiUQkBIuEJDALAACJRCQIi4QkNAsAAIlEJAyLhCQ4CwAAiUQkEIuEJDwLAACJRCQUi4QkQAsAAIlEJBiLhCRECwAAiUQkHIuEJEgLAACJRCQgieCDwCiJRCQki0QkJImYgAAAAImwhAAAAIm4iAAAAInGi0QkBImGkAAAAItEJAiJhpQAAACLRCQMiYaYAAAAi0QkEImGnAAAAItEJBSJhqAAAACLRCQYiYakAAAAi0QkHImGqAAAAItEJCCJhqwAAACLvqwAAACLB4tPBItXCItfDIkGiU4EiVYIiV4MuAAAAACJhrQAAAA="
+        r#".base64 "VYnljWQk1PYEJACLRCQ0iUQkBItEJDiJRCQIi0QkPIlEJAyLRCRAiUQkEItEJESJRCQUi0QkSIlEJBiLRCRMiUQkHItEJFCJRCQgjaQk2PT///YEJACLhCQsCwAAiUQkBIuEJDALAACJRCQIi4QkNAsAAIlEJAyLhCQ4CwAAiUQkEIuEJDwLAACJRCQUi4QkQAsAAIlEJBiLhCRECwAAiUQkHIuEJEgLAACJRCQgieCDwCiJRCQki0QkJImYgAAAAImwhAAAAIm4iAAAAInGi0QkBImGkAAAAItEJAiJhpQAAACLRCQMiYaYAAAAi0QkEImGnAAAAItEJBSJhqAAAACLRCQYiYakAAAAi0QkHImGqAAAAItEJCCJhqwAAACLvqwAAACLB4tPBItXCItfDIkGiU4EiVYIiV4MuAAAAACJhrQAAAA="
 20:
 .base64 "i4aYAAAAiwiLUASLWAiJTnSJVniJXnyLhrQAAACJRnC4AAAAAImG4AAAAImG5AAAAImG6AAAAImG7AAAAIuGkAAAAIuOlAAAAInyg8JwifOBw+AAAAC/AQAAAIHGAAMAAFNWV1NSUVA="
 call {vg_aes_ctr32_to_ssse3}
@@ -1375,7 +1375,7 @@ jne 229b
 230:
 .base64 "g+lA8w9/AfMPf0EQ8w9/QSDzD39BMDnh"
 jne 230b
-.base64 "uQAAAACNpCRICwAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
+.base64 "uQAAAACNpCRICwAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//iUwkBIlMJAiJTCQMiUwkEIlMJBSJTCQYiUwkHIlMJCCNZCQsXcM="
 .p2align 6"#,
         vg_aes_ctr32_to_ssse3 = sym super::aes::vg_aes_ctr32_to_ssse3::vg_aes_ctr32_to_ssse3,
         vg_aes_expand_key_scratch = sym super::aes::vg_aes_expand_key_scratch::vg_aes_expand_key_scratch,
@@ -1402,11 +1402,11 @@ jne 230b
 /// * `tag` must be valid for reads and writes of 16 bytes.
 /// * `rounds` must be 10 or 14.
 /// * `data` and `tag` must not overlap each other, `schedule`, `nonce` or `aad` (distinct Rust objects never do).
-/// * None of `schedule`, `nonce`, `aad`, `data` and `tag` may overlap the arguments on the stack, overlap the return address on the stack or the 2888 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `nonce`, `aad`, `data` and `tag` may overlap the arguments on the stack, overlap the return address on the stack or the 2936 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_gcm_siv_seal(schedule: *const [u8; 240], rounds: usize, nonce: *const [u8; 12], aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *mut [u8; 16]) {
     core::arch::naked_asm!(
-        r#".base64 "jaQk2PT///YEJACLhCQsCwAAiUQkBIuEJDALAACJRCQIi4QkNAsAAIlEJAyLhCQ4CwAAiUQkEIuEJDwLAACJRCQUi4QkQAsAAIlEJBiLhCRECwAAiUQkHIuEJEgLAACJRCQgieCDwCiJRCQki0QkJImYgAAAAImwhAAAAIm4iAAAAInGi0QkBImGkAAAAItEJAiJhpQAAACLRCQMiYaYAAAAi0QkEImGnAAAAItEJBSJhqAAAACLRCQYiYakAAAAi0QkHImGqAAAAItEJCCJhqwAAAC4AAAAAImGtAAAAA=="
+        r#".base64 "VYnljWQk1PYEJACLRCQ0iUQkBItEJDiJRCQIi0QkPIlEJAyLRCRAiUQkEItEJESJRCQUi0QkSIlEJBiLRCRMiUQkHItEJFCJRCQgjaQk2PT///YEJACLhCQsCwAAiUQkBIuEJDALAACJRCQIi4QkNAsAAIlEJAyLhCQ4CwAAiUQkEIuEJDwLAACJRCQUi4QkQAsAAIlEJBiLhCRECwAAiUQkHIuEJEgLAACJRCQgieCDwCiJRCQki0QkJImYgAAAAImwhAAAAIm4iAAAAInGi0QkBImGkAAAAItEJAiJhpQAAACLRCQMiYaYAAAAi0QkEImGnAAAAItEJBSJhqAAAACLRCQYiYakAAAAi0QkHImGqAAAAItEJCCJhqwAAAC4AAAAAImGtAAAAA=="
 20:
 .base64 "i4aYAAAAiwiLUASLWAiJTnSJVniJXnyLhrQAAACJRnC4AAAAAImG4AAAAImG5AAAAImG6AAAAImG7AAAAIuGkAAAAIuOlAAAAInyg8JwifOBw+AAAAC/AQAAAIHGAAMAAFNWV1NSUVA="
 call {vg_aes_ctr32_to}
@@ -1515,7 +1515,7 @@ jne 222b
 223:
 .base64 "g+lA8w9/AfMPf0EQ8w9/QSDzD39BMDnh"
 jne 223b
-.base64 "uQAAAACNpCRICwAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
+.base64 "uQAAAACNpCRICwAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/+JTCQEiUwkCIlMJAyJTCQQiUwkFIlMJBiJTCQciUwkII1kJCxdww=="
 .p2align 6"#,
         vg_aes_ctr32_to = sym super::aes::vg_aes_ctr32_to::vg_aes_ctr32_to,
         vg_aes_expand_key_scratch = sym super::aes::vg_aes_expand_key_scratch::vg_aes_expand_key_scratch,
@@ -1542,11 +1542,11 @@ jne 223b
 /// * `tag` must be valid for reads of 16 bytes.
 /// * `rounds` must be 10 or 14.
 /// * `data` must not overlap `schedule`, `nonce`, `aad` or `tag` (distinct Rust objects never do).
-/// * None of `schedule`, `nonce`, `aad`, `data` and `tag` may overlap the arguments on the stack, overlap the return address on the stack or the 2888 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `nonce`, `aad`, `data` and `tag` may overlap the arguments on the stack, overlap the return address on the stack or the 2936 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_gcm_siv_open(schedule: *const [u8; 240], rounds: usize, nonce: *const [u8; 12], aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *const [u8; 16]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "jaQk2PT///YEJACLhCQsCwAAiUQkBIuEJDALAACJRCQIi4QkNAsAAIlEJAyLhCQ4CwAAiUQkEIuEJDwLAACJRCQUi4QkQAsAAIlEJBiLhCRECwAAiUQkHIuEJEgLAACJRCQgieCDwCiJRCQki0QkJImYgAAAAImwhAAAAIm4iAAAAInGi0QkBImGkAAAAItEJAiJhpQAAACLRCQMiYaYAAAAi0QkEImGnAAAAItEJBSJhqAAAACLRCQYiYakAAAAi0QkHImGqAAAAItEJCCJhqwAAACLvqwAAACLB4tPBItXCItfDIkGiU4EiVYIiV4MuAAAAACJhrQAAAA="
+        r#".base64 "VYnljWQk1PYEJACLRCQ0iUQkBItEJDiJRCQIi0QkPIlEJAyLRCRAiUQkEItEJESJRCQUi0QkSIlEJBiLRCRMiUQkHItEJFCJRCQgjaQk2PT///YEJACLhCQsCwAAiUQkBIuEJDALAACJRCQIi4QkNAsAAIlEJAyLhCQ4CwAAiUQkEIuEJDwLAACJRCQUi4QkQAsAAIlEJBiLhCRECwAAiUQkHIuEJEgLAACJRCQgieCDwCiJRCQki0QkJImYgAAAAImwhAAAAIm4iAAAAInGi0QkBImGkAAAAItEJAiJhpQAAACLRCQMiYaYAAAAi0QkEImGnAAAAItEJBSJhqAAAACLRCQYiYakAAAAi0QkHImGqAAAAItEJCCJhqwAAACLvqwAAACLB4tPBItXCItfDIkGiU4EiVYIiV4MuAAAAACJhrQAAAA="
 20:
 .base64 "i4aYAAAAiwiLUASLWAiJTnSJVniJXnyLhrQAAACJRnC4AAAAAImG4AAAAImG5AAAAImG6AAAAImG7AAAAIuGkAAAAIuOlAAAAInyg8JwifOBw+AAAAC/AQAAAIHGAAMAAFNWV1NSUVA="
 call {vg_aes_ctr32_to}
@@ -1678,7 +1678,7 @@ jne 229b
 230:
 .base64 "g+lA8w9/AfMPf0EQ8w9/QSDzD39BMDnh"
 jne 230b
-.base64 "uQAAAACNpCRICwAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
+.base64 "uQAAAACNpCRICwAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//iUwkBIlMJAiJTCQMiUwkEIlMJBSJTCQYiUwkHIlMJCCNZCQsXcM="
 .p2align 6"#,
         vg_aes_ctr32_to = sym super::aes::vg_aes_ctr32_to::vg_aes_ctr32_to,
         vg_aes_expand_key_scratch = sym super::aes::vg_aes_expand_key_scratch::vg_aes_expand_key_scratch,

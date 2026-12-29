@@ -5,6 +5,22 @@
 // gives.
 
 vg_aes_ctr_aesni:
+	push ebp
+	mov ebp, esp
+	lea esp, [esp-28]
+	test byte ptr [esp], 0
+	mov eax, DWORD PTR [esp+36]
+	mov DWORD PTR [esp+4], eax
+	mov eax, DWORD PTR [esp+40]
+	mov DWORD PTR [esp+8], eax
+	mov eax, DWORD PTR [esp+44]
+	mov DWORD PTR [esp+12], eax
+	mov eax, DWORD PTR [esp+48]
+	mov DWORD PTR [esp+16], eax
+	mov eax, DWORD PTR [esp+52]
+	mov DWORD PTR [esp+20], eax
+	mov eax, DWORD PTR [esp+56]
+	mov DWORD PTR [esp+24], eax
 	mov eax, DWORD PTR [esp+24]
 	mov DWORD PTR [eax+2064], ebx
 	mov DWORD PTR [eax+2068], esi
@@ -108,10 +124,28 @@ vg_aes_ctr_aesni:
 	pxor xmm5, xmm5
 	pxor xmm6, xmm6
 	pxor xmm7, xmm7
+	lea esp, [esp+28]
+	pop ebp
 	ret
 	.p2align 6
 
 vg_aes_ctr_ssse3:
+	push ebp
+	mov ebp, esp
+	lea esp, [esp-28]
+	test byte ptr [esp], 0
+	mov eax, DWORD PTR [esp+36]
+	mov DWORD PTR [esp+4], eax
+	mov eax, DWORD PTR [esp+40]
+	mov DWORD PTR [esp+8], eax
+	mov eax, DWORD PTR [esp+44]
+	mov DWORD PTR [esp+12], eax
+	mov eax, DWORD PTR [esp+48]
+	mov DWORD PTR [esp+16], eax
+	mov eax, DWORD PTR [esp+52]
+	mov DWORD PTR [esp+20], eax
+	mov eax, DWORD PTR [esp+56]
+	mov DWORD PTR [esp+24], eax
 	mov eax, DWORD PTR [esp+24]
 	mov DWORD PTR [eax+2064], ebx
 	mov DWORD PTR [eax+2068], esi
@@ -215,10 +249,28 @@ vg_aes_ctr_ssse3:
 	pxor xmm5, xmm5
 	pxor xmm6, xmm6
 	pxor xmm7, xmm7
+	lea esp, [esp+28]
+	pop ebp
 	ret
 	.p2align 6
 
 vg_aes_ctr:
+	push ebp
+	mov ebp, esp
+	lea esp, [esp-28]
+	test byte ptr [esp], 0
+	mov eax, DWORD PTR [esp+36]
+	mov DWORD PTR [esp+4], eax
+	mov eax, DWORD PTR [esp+40]
+	mov DWORD PTR [esp+8], eax
+	mov eax, DWORD PTR [esp+44]
+	mov DWORD PTR [esp+12], eax
+	mov eax, DWORD PTR [esp+48]
+	mov DWORD PTR [esp+16], eax
+	mov eax, DWORD PTR [esp+52]
+	mov DWORD PTR [esp+20], eax
+	mov eax, DWORD PTR [esp+56]
+	mov DWORD PTR [esp+24], eax
 	mov eax, DWORD PTR [esp+24]
 	mov DWORD PTR [eax+2064], ebx
 	mov DWORD PTR [eax+2068], esi
@@ -322,10 +374,28 @@ vg_aes_ctr:
 	pxor xmm5, xmm5
 	pxor xmm6, xmm6
 	pxor xmm7, xmm7
+	lea esp, [esp+28]
+	pop ebp
 	ret
 	.p2align 6
 
 vg_aes_ctr_final_aesni:
+	push ebp
+	mov ebp, esp
+	lea esp, [esp-28]
+	test byte ptr [esp], 0
+	mov eax, DWORD PTR [esp+36]
+	mov DWORD PTR [esp+4], eax
+	mov eax, DWORD PTR [esp+40]
+	mov DWORD PTR [esp+8], eax
+	mov eax, DWORD PTR [esp+44]
+	mov DWORD PTR [esp+12], eax
+	mov eax, DWORD PTR [esp+48]
+	mov DWORD PTR [esp+16], eax
+	mov eax, DWORD PTR [esp+52]
+	mov DWORD PTR [esp+20], eax
+	mov eax, DWORD PTR [esp+56]
+	mov DWORD PTR [esp+24], eax
 	lea esp, [esp-64]
 	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+68]
@@ -448,10 +518,28 @@ vg_aes_ctr_final_aesni:
 	pxor xmm5, xmm5
 	pxor xmm6, xmm6
 	pxor xmm7, xmm7
+	lea esp, [esp+28]
+	pop ebp
 	ret
 	.p2align 6
 
 vg_aes_ctr_final_ssse3:
+	push ebp
+	mov ebp, esp
+	lea esp, [esp-28]
+	test byte ptr [esp], 0
+	mov eax, DWORD PTR [esp+36]
+	mov DWORD PTR [esp+4], eax
+	mov eax, DWORD PTR [esp+40]
+	mov DWORD PTR [esp+8], eax
+	mov eax, DWORD PTR [esp+44]
+	mov DWORD PTR [esp+12], eax
+	mov eax, DWORD PTR [esp+48]
+	mov DWORD PTR [esp+16], eax
+	mov eax, DWORD PTR [esp+52]
+	mov DWORD PTR [esp+20], eax
+	mov eax, DWORD PTR [esp+56]
+	mov DWORD PTR [esp+24], eax
 	lea esp, [esp-64]
 	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+68]
@@ -574,10 +662,28 @@ vg_aes_ctr_final_ssse3:
 	pxor xmm5, xmm5
 	pxor xmm6, xmm6
 	pxor xmm7, xmm7
+	lea esp, [esp+28]
+	pop ebp
 	ret
 	.p2align 6
 
 vg_aes_ctr_final:
+	push ebp
+	mov ebp, esp
+	lea esp, [esp-28]
+	test byte ptr [esp], 0
+	mov eax, DWORD PTR [esp+36]
+	mov DWORD PTR [esp+4], eax
+	mov eax, DWORD PTR [esp+40]
+	mov DWORD PTR [esp+8], eax
+	mov eax, DWORD PTR [esp+44]
+	mov DWORD PTR [esp+12], eax
+	mov eax, DWORD PTR [esp+48]
+	mov DWORD PTR [esp+16], eax
+	mov eax, DWORD PTR [esp+52]
+	mov DWORD PTR [esp+20], eax
+	mov eax, DWORD PTR [esp+56]
+	mov DWORD PTR [esp+24], eax
 	lea esp, [esp-64]
 	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+68]
@@ -700,5 +806,7 @@ vg_aes_ctr_final:
 	pxor xmm5, xmm5
 	pxor xmm6, xmm6
 	pxor xmm7, xmm7
+	lea esp, [esp+28]
+	pop ebp
 	ret
 	.p2align 6
