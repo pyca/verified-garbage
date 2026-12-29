@@ -7,8 +7,12 @@ import VerifiedGarbage.Proof.Framework.AArch64.Call
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
 public import VerifiedGarbage.Proof.RsaKeyGen.Table
+import VerifiedGarbage.Proof.Framework.KernelRfl
 import VerifiedGarbage.Proof.Framework.Lit
 meta import VerifiedGarbage.Impl.RsaKeyGen.Primes
+meta import VerifiedGarbage.Impl.RsaKeyGen.AArch64.Candidate
+import VerifiedGarbage.Proof.Framework.AArch64.Lit
+meta import VerifiedGarbage.Proof.Framework.AArch64.Lit
 meta import VerifiedGarbage.Proof.Framework.Lit
 meta import VerifiedGarbage.Proof.RsaKeyGen.Table
 
@@ -338,10 +342,18 @@ def tabPack : Nat := slots.foldr (fun x a => x + 65536 * a) 0
 materialize_value tabPack
 
 /-- Entry `i` of it. -/
-noncomputable def packEntry (i : Nat) : Nat := if i < 1024 then tabPack.lit / 2 ^ (16 * i) % 65536 else 0
+noncomputable def packEntry (i : Nat) : Nat := Nat.mod (Nat.div tabPack.lit (Nat.pow 2 (Nat.mul 16 i))) 65536
 
 theorem slots_pack : slots = (List.range 1024).map packEntry := by
   unfold slots packEntry; rw [primes.lit_eq]; decide +kernel
+
+theorem digit_eq_zero {a n i : Nat} (h : a < Nat.pow 2 (Nat.mul 16 n)) (hi : n ≤ i) :
+    Nat.mod (Nat.div a (Nat.pow 2 (Nat.mul 16 i))) 65536 = 0 := by
+  have := Nat.lt_of_lt_of_le h (Nat.pow_le_pow_right (by decide) (Nat.mul_le_mul_left 16 hi))
+  exact congrArg (Nat.mod · 65536) (Nat.div_eq_of_lt this)
+
+theorem tabPack_lt : tabPack.lit < Nat.pow 2 (Nat.mul 16 1024) :=
+  Nat.le_of_ble_eq_true (by kernel_rfl)
 
 theorem tabEntry_pack : tabEntry = packEntry := by
   funext i
@@ -350,20 +362,38 @@ theorem tabEntry_pack : tabEntry = packEntry := by
   by_cases hi : i < 1024
   · rw [List.getElem?_range hi]; rfl
   · rw [List.getElem?_eq_none (by rw [List.length_range]; omega_using [hi])]
-    unfold packEntry
-    rw [ite_eq_right hi]
-    rfl
+    exact (digit_eq_zero tabPack_lt (Nat.le_of_not_lt hi)).symm
 
-theorem simLen_ok : simLen tabOps 0 = true := by
-  unfold tabOps tabNibs tabNib tabPrev tabWord
-  rw [tabEntry_pack]
-  decide +kernel
+/-! The literals of the operations and of the code read the table from the number. -/
+
+noncomputable abbrev _root_.VG.Impl.RsaKeyGen.tabEntry.lit : Nat → Nat := packEntry
+theorem _root_.VG.Impl.RsaKeyGen.tabEntry.lit_eq : tabEntry = tabEntry.lit := tabEntry_pack
+
+/-- Word `i` of the table. -/
+noncomputable def packWord (i : Nat) : Nat :=
+  packEntry (4 * i) + packEntry (4 * i + 1) * 2 ^ 16 + packEntry (4 * i + 2) * 2 ^ 32 + packEntry (4 * i + 3) * 2 ^ 48
+
+theorem tabWord_pack (i : Nat) : tabWord i = packWord i := by unfold tabWord packWord; rw [tabEntry_pack]
+
+/-- The one word that `tabOps` has written out, a literal of its own: comparing it with `tabWord` unfolded, the kernel
+would evaluate both. -/
+noncomputable def rawWord.lit : Nat := packWord 127
+theorem rawWord.lit_eq : tabWord 127 = rawWord.lit := tabWord_pack 127
+
+meta section
+deriving instance Lean.ToExpr for TabOp
+end
+
+materialize_value tabOps
+materialize_code tabWrite
+
+theorem simLen_ok : simLen tabOps 0 = true := by lit_decide
 
 theorem simTab_eq : simTab tabOps [] (BitVec.ofNat 64 tabOnes) =
     (List.range 256).map fun i => BitVec.ofNat 64 (tabWord i) := by
-  unfold tabOps tabNibs tabNib tabPrev tabWord
+  unfold tabWord
   rw [tabEntry_pack]
-  decide +kernel
+  lit_decide
 
 /-- The table at `T` (in `x9`). -/
 theorem tabWrite_ok {s : State} {B : Addr} {Z T : Nat} (hs : Scr s B Z) (hT : T + 2048 ≤ Z)

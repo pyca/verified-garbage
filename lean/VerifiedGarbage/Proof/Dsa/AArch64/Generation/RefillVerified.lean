@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Proof.MillerRabin.AArch64.Backend
 public import VerifiedGarbage.Proof.Dsa.AArch64.ProbablePrime.CT
 import VerifiedGarbage.Proof.Framework.Sig
+import VerifiedGarbage.Proof.RsaKeyGen.AArch64.TrialTable
 import VerifiedGarbage.Proof.Framework.EntryLocal
 public import VerifiedGarbage.Proof.Framework.AArch64.Recorded
 import VerifiedGarbage.Proof.Framework.Offset

@@ -92,12 +92,15 @@ theorem findSpec_some {v : Val} : ∀ {n i : Nat}, findSpec v n = some i → i <
     · cases h; exact ⟨Nat.lt_succ_self _, ‹_›⟩
     · obtain ⟨h1, h2⟩ := findSpec_some h; exact ⟨Nat.lt_succ_of_lt h1, h2⟩
 
+/-- Lane `i` of generation `g + 1`, or the term `v` of generation `g`. -/
+def GL.next (g : Nat) (v : Val) : Option Nat → GL
+  | some i => .val (g + 1) ⟨Forms.atom i, [], false⟩
+  | none => .val g v
+
 /-- A term of generation `g` that is lane `i` of its round's output is lane
 `i` of generation `g + 1`. -/
 def GL.norm : GL → GL
-  | .val g v => match findSpec v 25 with
-    | some i => .val (g + 1) ⟨[64 * i], [], false⟩
-    | none => .val g v
+  | .val g v => .next g v (findSpec v 25)
   | x => x
 
 /-- `vpternlogq` of quadwords of `d`, `a` and `b` (the destination and the
@@ -147,15 +150,17 @@ def Gens (St : Nat → KState) (rc : Nat → Lane) : Prop := ∀ g, St (g + 1) =
 theorem GL.den_norm (hG : Gens St rc) {a : GL} {x : BitVec 64} (ha : a.Den St rc x) : a.norm.Den St rc x := by
   cases a with
   | val g v =>
-    simp only [GL.norm]
-    split
-    · rename_i i hi
-      obtain ⟨hi, hs⟩ := findSpec_some hi
-      simp only [GL.Den] at *
-      rw [ha, ← hs, Proof.Sha3.Zmm.spec_den _ _ (Nat.mod_lt _ (by decide)) (by omega_using [hi])]
-      simp only [Val.den, Proof.Sha3.Zmm.linD, Proof.Sha3.Zmm.andsD, Proof.Sha3.Zmm.term_lane, Bool.cond_false,
-        Proof.Sha3.Zmm.xz, hG g, Proof.Sha3.getElem!_eq _ hi, Proof.Sha3.outState, Vector.getElem_ofFn]
+    have hn : ∀ i, findSpec v 25 = some i → i < 25 ∧ spec (i % 5) (i / 5) = v := fun i => findSpec_some
+    show (GL.next g v (findSpec v 25)).Den St rc x
+    generalize findSpec v 25 = o at hn ⊢
+    rcases o with _ | i
     · exact ha
+    · obtain ⟨hi, hs⟩ := hn i rfl
+      show x = Val.den (St (g + 1)) (rc (g + 1)) ⟨Forms.atom i, [], false⟩
+      rw [show x = Val.den (St g) (rc g) v from ha, ← hs,
+        Proof.Sha3.Zmm.spec_den _ _ (Nat.mod_lt _ (by decide)) (by omega_using [hi])]
+      simp only [Val.den, Proof.Sha3.Zmm.linD_atom, Proof.Sha3.Zmm.andsD, Bool.cond_false,
+        Proof.Sha3.Zmm.xz, hG g, Proof.Sha3.getElem!_eq _ hi, Proof.Sha3.outState, Vector.getElem_ofFn]
   | cst c => exact ha
   | junk => trivial
 
@@ -291,7 +296,7 @@ def maskOf (k : Nat) : Nat :=
 def MasksIn (s : State) : Prop := ∀ k, 2 ≤ k → k < 6 → s.kreg (kr k) = BitVec.ofNat 64 (maskOf k)
 
 /-- The round constant of round `j` of the body, and zeros. -/
-def rcLanes (j : Nat) : List GL := lanes fun q => if q = 0 then .val j ⟨[], [], true⟩ else .cst 0
+def rcLanes (j : Nat) : List GL := lanes fun q => if q = 0 then .val j ⟨0, [], true⟩ else .cst 0
 
 /-- Constant vector `k` of the table, and the first words of the next. -/
 def cLanes (k : Nat) : List GL := lanes fun j => .cst (tbl.getD (5 * k + j) 0).toNat
@@ -555,7 +560,7 @@ theorem step_iota (hG : Gens St rc) {d j : Nat} (hd : d < 32) (h8 : s.gpr .r8 = 
   refine GL.den_xor (hm.get' d hq) ?_
   rw [rcLanes, lanes_get _ hq]
   split
-  · subst_vars; simp only [GL.Den, Val.den, Proof.Sha3.Zmm.linD, Proof.Sha3.Zmm.andsD, Bool.cond_true, zx,
+  · subst_vars; simp only [GL.Den, Val.den, Proof.Sha3.Zmm.linD_zero, Proof.Sha3.Zmm.andsD, Bool.cond_true, zx,
       Nat.add_zero, h0]
   · simp only [GL.Den, hz q (by omega_using [‹¬q = 0›]) hq]; rfl
 
@@ -620,7 +625,7 @@ end
 def pinned : List (Nat × Nat) := [(8, 0), (6, 1), (5, 2), (7, 3)]
 
 /-- Lane `i` of generation `g`. -/
-def atom (g i : Nat) : GL := .val g ⟨[64 * i], [], false⟩
+def atom (g i : Nat) : GL := .val g ⟨Forms.atom i, [], false⟩
 
 /-- Quadword `j` of line `r` of generation `g`: lane `(j, Y r j)`. -/
 def lineAt (g r j : Nat) : GL := atom g (j + 5 * Y r j)
@@ -660,12 +665,12 @@ section
 variable {St : Nat → KState} {rc : Nat → Lane}
 
 theorem atom_den {g i : Nat} {x : BitVec 64} : (atom g i).Den St rc x ↔ x = (St g)[i]! := by
-  simp only [atom, GL.Den, Val.den, Proof.Sha3.Zmm.linD, Proof.Sha3.Zmm.andsD, Proof.Sha3.Zmm.term_lane,
+  simp only [atom, GL.Den, Val.den, Proof.Sha3.Zmm.linD_atom, Proof.Sha3.Zmm.andsD,
     Bool.cond_false, Proof.Sha3.Zmm.xz]
 
 theorem lineAt_den {g r j : Nat} {x : BitVec 64} :
     (lineAt g r j).Den St rc x ↔ x = (St g)[j + 5 * Y r j]! := by
-  simp only [lineAt, atom, GL.Den, Val.den, Proof.Sha3.Zmm.linD, Proof.Sha3.Zmm.andsD, Proof.Sha3.Zmm.term_lane,
+  simp only [lineAt, atom, GL.Den, Val.den, Proof.Sha3.Zmm.linD_atom, Proof.Sha3.Zmm.andsD,
     Bool.cond_false, Proof.Sha3.Zmm.xz]
 
 theorem cLanes_den {k j : Nat} (hj : j < 8) {x : BitVec 64} :
