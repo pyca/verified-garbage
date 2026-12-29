@@ -4,7 +4,7 @@ public import VerifiedGarbage.Proof.SlhDsa.X86_64.Shared
 public import VerifiedGarbage.Proof.SlhDsa.X86_64.ScrubVerify
 import VerifiedGarbage.Proof.SlhDsa.X86_64.ScrubVerifyLit
 import VerifiedGarbage.Proof.Framework.Lit
-import VerifiedGarbage.Proof.Framework.X86_64.ForwardSlotsG
+import VerifiedGarbage.Proof.Framework.X86_64.ScrubVclear
 meta import VerifiedGarbage.Proof.SlhDsa.X86_64.ScrubVerifyLit
 meta import VerifiedGarbage.Proof.Framework.Lit
 meta import VerifiedGarbage.Proof.Framework.X86_64.Lit
@@ -53,7 +53,7 @@ theorem verify_scrubbed_of {p : Params} (hp : VerifyTop.S6 p) (V : ShakeImpl p) 
     (hside : calleeSide (Impl.SlhDsa.X86_64.Verify.verify p (fnsOf V set) (vfns V set)) V.T.level.level 120 = true) :
     VerifiedScrubbed target (Impl.SlhDsa.X86_64.Shared.verify V.T.level p (fnsOf V set) set)
       ((verifyApi p module name).contract (X86_64.abi.withFns [t4Name p.n V.T.sfx]) 168) 32 :=
-  goVerifiedScrubbedSlottedG (sig := verifySig p) (stack := 120) (bytes := 24) V.T.level
+  goVerifiedScrubbedSlottedGCall (sig := verifySig p) (stack := 120) (bytes := 24) V.T.level
     (VerifyTop.verify_verified hp (f := fnsOf V set) V.T rfl (hV := vfns_ok hp V set (by decide) (by decide)) (st := 40) (by have := V.T.stack_le; omega)
       (by decide))
     (slotC_slotted (m := 2) _ 0) (VerifyTop.verify_spSafe hp V.T rfl (vfns_ok hp V set (st := 40) (by decide) (by decide))) hside
@@ -107,7 +107,7 @@ theorem verify_scrubbed {p : Params} (hp : VerifyTop.S6 p) (V : ShakeImpl p) (mo
 
 theorem verify_spSafe {p : Params} (hp : VerifyTop.S6 p) (V : ShakeImpl p) (set : String) :
     (Impl.SlhDsa.X86_64.Shared.verify V.T.level p (fnsOf V set) set).all (fun i => !isa.writesSp i) = true :=
-  goFramed_spSafe <| scrubKs_spSafe (forwardS_spSafeG ((slotC_slotted (m := 2) _ 0).all (fun _ => rfl)
+  goFramed_spSafe <| scrubKsCall_spSafe (forwardS_spSafeG ((slotC_slotted (m := 2) _ 0).all (fun _ => rfl)
     (VerifyTop.verify_spSafe hp V.T rfl (vfns_ok hp V set (st := 40) (by decide) (by decide)))))
 
 /-! The parameter sets, as their registrations name them. -/

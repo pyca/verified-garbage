@@ -131,7 +131,7 @@ call {vg_clear_vector_evex}
 }
 
 /// The CPU features `vg_slhdsa_shake_128f_verify_avx512vl` requires (`Artifact.features`).
-pub const VG_SLHDSA_SHAKE_128F_VERIFY_AVX512VL_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX512VL);
+pub const VG_SLHDSA_SHAKE_128F_VERIFY_AVX512VL_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX512VL);
 
 /// SLH-DSA-SHAKE-128f verification, `slh_verify(M, SIG, ctx, PK)` (FIPS 205 Algorithm 24): with the public key `*pk`, the `msg_len` bytes of the message at `msg`, the `ctx_len` bytes of the context string at `ctx` and the `sig_len` bytes of the signature at `sig`, returns 1 if the signature is valid, and 0 if it is not, if `ctx_len` is greater than 255, or if `sig_len` is not the length of a signature.
 ///
@@ -149,7 +149,7 @@ pub const VG_SLHDSA_SHAKE_128F_VERIFY_AVX512VL_FEATURES: verified_garbage_cpu::F
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 205 §3.1).
 /// * `scratch` must not overlap `pk`, `msg`, `ctx`, `sig` or the arguments on the stack (distinct Rust objects never do).
 /// * None of `pk`, `msg`, `ctx`, `sig` and `scratch` may overlap the return address on the stack or the 168 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
-/// * The CPU must support the `avx`, `avx512f`, `avx2` and `avx512vl` target features.
+/// * The CPU must support the `avx`, `avx2`, `avx512f` and `avx512vl` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_slhdsa_shake_128f_verify_avx512vl(pk: *const [u8; 32], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const u8, sig_len: usize, scratch: *mut [u64; 8192]) -> u32 {
     core::arch::naked_asm!(
@@ -157,9 +157,12 @@ pub(crate) unsafe extern "sysv64" fn vg_slhdsa_shake_128f_verify_avx512vl(pk: *c
 lea rax, [rip + {vg_slhdsa_shake_thash4_n16_avx512vl}]
 .base64 "SIlEJBA="
 call {vg_slhdsa_shake_128f_verify_shared}
-.base64 "SIPEGMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiB7JAAAAD2BCQAxf5/RCRwxf5/RCRQxf5/RCQwxf5/RCQQ8w9/BCRIgcSQAAAASIPECInAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
+.base64 "SIPEGA=="
+call {vg_clear_vector_evex}
+.base64 "RTHbSIPsCPYEJABMiRwkSIHskAAAAPYEJADF/n9EJHDF/n9EJFDF/n9EJDDF/n9EJBDzD38EJEiBxJAAAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
 .p2align 6"#,
         vg_slhdsa_shake_128f_verify_shared = sym super::slhdsa_shake_128f::vg_slhdsa_shake_128f_verify_shared::vg_slhdsa_shake_128f_verify_shared,
+        vg_clear_vector_evex = sym super::mldsa44::vg_clear_vector_evex::vg_clear_vector_evex,
         vg_slhdsa_shake_thash4_n16_avx512vl = sym super::slhdsa_shake_128f::vg_slhdsa_shake_thash4_n16_avx512vl::vg_slhdsa_shake_thash4_n16_avx512vl,
     )
 }
@@ -318,9 +321,12 @@ pub(crate) unsafe extern "sysv64" fn vg_slhdsa_shake_128f_verify_avx2(pk: *const
 lea rax, [rip + {vg_slhdsa_shake_thash4_n16_avx2}]
 .base64 "SIlEJBA="
 call {vg_slhdsa_shake_128f_verify_shared}
-.base64 "SIPEGMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiB7JAAAAD2BCQAxf5/RCRwxf5/RCRQxf5/RCQwxf5/RCQQ8w9/BCRIgcSQAAAASIPECInAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
+.base64 "SIPEGA=="
+call {vg_clear_vector_avx}
+.base64 "RTHbSIPsCPYEJABMiRwkSIHskAAAAPYEJADF/n9EJHDF/n9EJFDF/n9EJDDF/n9EJBDzD38EJEiBxJAAAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
 .p2align 6"#,
         vg_slhdsa_shake_128f_verify_shared = sym super::slhdsa_shake_128f::vg_slhdsa_shake_128f_verify_shared::vg_slhdsa_shake_128f_verify_shared,
+        vg_clear_vector_avx = sym super::mldsa44::vg_clear_vector_avx::vg_clear_vector_avx,
         vg_slhdsa_shake_thash4_n16_avx2 = sym super::slhdsa_shake_128f::vg_slhdsa_shake_thash4_n16_avx2::vg_slhdsa_shake_thash4_n16_avx2,
     )
 }
@@ -463,9 +469,12 @@ pub(crate) unsafe extern "sysv64" fn vg_slhdsa_shake_128f_verify(pk: *const [u8;
 lea rax, [rip + {vg_slhdsa_shake_thash4_n16}]
 .base64 "SIlEJBA="
 call {vg_slhdsa_shake_128f_verify_shared}
-.base64 "SIPEGGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7JAAAAD2BCQA8w9/hCSAAAAA8w9/RCRw8w9/RCRg8w9/RCRQ8w9/RCRA8w9/RCQw8w9/RCQg8w9/RCQQ8w9/BCRIgcSQAAAASIPECInAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
+.base64 "SIPEGA=="
+call {vg_clear_vector_sse}
+.base64 "RTHbSIPsCPYEJABMiRwkSIHskAAAAPYEJADzD3+EJIAAAADzD39EJHDzD39EJGDzD39EJFDzD39EJEDzD39EJDDzD39EJCDzD39EJBDzD38EJEiBxJAAAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
 .p2align 6"#,
         vg_slhdsa_shake_128f_verify_shared = sym super::slhdsa_shake_128f::vg_slhdsa_shake_128f_verify_shared::vg_slhdsa_shake_128f_verify_shared,
+        vg_clear_vector_sse = sym super::mldsa44::vg_clear_vector_sse::vg_clear_vector_sse,
         vg_slhdsa_shake_thash4_n16 = sym super::slhdsa_shake_128f::vg_slhdsa_shake_thash4_n16::vg_slhdsa_shake_thash4_n16,
     )
 }

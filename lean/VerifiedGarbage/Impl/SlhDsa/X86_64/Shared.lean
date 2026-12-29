@@ -13,8 +13,8 @@ entry for each function: it puts `T`'s address in a frame
 and signing (`slotShake`), and calls code that is the same for every
 implementation, which calls `thash4` through that slot (`call qword ptr [rsp + d]`) and every other function it
 calls by a name of its own (`slotC`). The entry's cleanup is over the stack its
-frame and its calls add too; key generation's and signing's clear the vector
-registers by a call of one function that clears them (`scrubAllCall`).
+frame and its calls add too, and clears the vector
+registers by a call of the one function that clears them (`scrubAllCall`).
 
 `slotC t j d c` is `c`, run `d` bytes below the stack pointer on entry to the
 shared code, whose slot is `j` bytes above it, with every call of `t` made
@@ -30,7 +30,7 @@ do not call `t`, such as the Keccak sponge, stay as they are.
 namespace VG.Impl.SlhDsa.X86_64.Shared
 
 open VG.X86_64
-open VG.Impl.Scrub.X86_64 (VecLevel scrubAll scrubAllCall)
+open VG.Impl.Scrub.X86_64 (VecLevel scrubAllCall)
 
 /-- The bytes of stack the push of a frame of SLH-DSA's code takes: `push`
 of registers or `sub rsp`. `none` for any other push, whose frame `slotC`
@@ -175,7 +175,7 @@ def signDeterministic (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Shake.Fns) (s
 call, with its two stack arguments and `thash4`'s address in a frame of 24
 bytes, of `vg_slhdsa_shake_{set}_verify_shared`. -/
 def verify.body (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Shake.Fns) (set : String) : Prog isa :=
-  scrubAll v 32 152 (ForwardCall.X86_64.forwardSG 24 16 2 [f.t4name] s!"vg_slhdsa_shake_{set}_verify_shared"
+  scrubAllCall v 32 152 (ForwardCall.X86_64.forwardSG 24 16 2 [f.t4name] s!"vg_slhdsa_shake_{set}_verify_shared"
     (slotC f.t4name 24 0 (Verify.verify p f (Verify.VFns.ofVariant p f set ""))))
 
 /-- `verify.body` in a frame record of Go's shape (`goFramed`), above which its stack
@@ -285,7 +285,7 @@ def signDeterministicSha2 (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Sha2.Fns)
 
 /-- `vg_slhdsa_sha2_{set}_verify{sfx}`, as emitted: as SHAKE's. -/
 def verifySha2.body (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Sha2.Fns) (g : Sha2.VFns) (set sfx : String) : Prog isa :=
-  scrubAll v 32 192 (ForwardCall.X86_64.forwardSG 64 16 2 (sha2NamesV f g) s!"vg_slhdsa_sha2_{set}_verify_shared"
+  scrubAllCall v 32 192 (ForwardCall.X86_64.forwardSG 64 16 2 (sha2NamesV f g) s!"vg_slhdsa_sha2_{set}_verify_shared"
     (slotSha2 (sha2Chains g) (sha2TargetsV f g) sfx 24 (Sha2.verify p f g.toVFns)))
 
 /-- `verifySha2.body` in a frame record of Go's shape (`goFramed`), above which its stack
