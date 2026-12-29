@@ -67,7 +67,7 @@ open VG.Spec.Gcm (Block blockAt)
 
 /-- What `finTag` needs, in a run from `s₀`. -/
 def FT (na : Nat) (s₀ : State) (c st w sp k8 : BitVec 32) (s : State) : Prop :=
-  ∃ k7, Env c st w sp k7 k8 s ∧ ArgsKeep na s₀ s
+  ∃ fp, Env c st w sp fp k8 s ∧ ArgsKeep na s₀ s
 
 section
 variable {c st w sp : BitVec 32} (L : Lay c st w sp)
@@ -88,11 +88,11 @@ theorem finTag_rel [VG.Proof.Gcm.Arm.GhashLaw] {na : Nat} (hna : 2 ≤ na) {o : 
   let GA : State → State → Prop := fun t₀ s => FT na t₀ c st w sp k8 s ∧
     s.z = decide ((arg t₀ 1 ++ arg t₀ 0).toNat = 0)
   have runA : ∀ {t₀ s : State}, FT na t₀ c st w sp k8 s → t₀.sp.toNat + 4 * na ≤ 2 ^ 32 → args t₀ na ∈ t₀.rd →
-      WP isa (.block tlenZero) s (GA t₀) := fun {t₀ s} ⟨k7, he, hk⟩ f i => by
+      WP isa (.block tlenZero) s (GA t₀) := fun {t₀ s} ⟨fp, he, hk⟩ f i => by
     obtain ⟨i2, v2⟩ := hk.at f i 0 (by omega_using [hna]) (show 4 * 0 = 0 from rfl)
     obtain ⟨i3, v3⟩ := hk.at f i 1 (by omega_using [hna]) (show 4 * 1 = 4 from rfl)
     refine WP.of_runBlock ⟨_, by simp only [tlenZero]; arun [i2, v2, i3, v3], ?_⟩
-    refine ⟨⟨k7, he.keep (fun r hr => by
+    refine ⟨⟨fp, he.keep (fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl | rfl <;> simp [gpr_setReg, gpr_subFlags]) rfl rfl rfl,
       hk.of_eq rfl rfl rfl rfl⟩, ?_⟩
@@ -109,18 +109,18 @@ theorem finTag_rel [VG.Proof.Gcm.Arm.GhashLaw] {na : Nat} (hna : 2 ≤ na) {o : 
   let GB : State → State → Prop := fun t₀ s => FT na t₀ c st w sp k8 s ∧ s.gpr .r6 = v t₀
   have runB : ∀ {t₀ s : State}, GA t₀ s → t₀.sp.toNat + 4 * na ≤ 2 ^ 32 → args t₀ na ∈ t₀.rd →
       WP isa (.ite .eq (.block [.mov .r6 (.reg .r8)]) (.block [.ldrSp .r6 0])) s (GB t₀) :=
-    fun {t₀ s} ⟨⟨k7, he, hk⟩, hz⟩ f i => by
+    fun {t₀ s} ⟨⟨fp, he, hk⟩, hz⟩ f i => by
     refine WP.ite _ (eval_eq' hz) (fun ht => ?_) (fun hf₀ => ?_)
     · have h8 := he.r8
       refine WP.of_runBlock ⟨_, by arun [], ?_⟩
-      refine ⟨⟨k7, he.keep (fun r hr => by
+      refine ⟨⟨fp, he.keep (fun r hr => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
         rcases hr with rfl | rfl | rfl | rfl | rfl <;> simp [gpr_setReg]) rfl rfl rfl, hk.of_eq rfl rfl rfl rfl⟩, ?_⟩
       have : (arg t₀ 1 ++ arg t₀ 0).toNat = 0 := by simpa using ht
       simp only [v]; rw [ite_eq_left this]; simp [gpr_setReg, h8]
     · obtain ⟨i2, v2⟩ := hk.at f i 0 (by omega_using [hna]) (show 4 * 0 = 0 from rfl)
       refine WP.of_runBlock ⟨_, by arun [i2, v2], ?_⟩
-      refine ⟨⟨k7, he.keep (fun r hr => by
+      refine ⟨⟨fp, he.keep (fun r hr => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
         rcases hr with rfl | rfl | rfl | rfl | rfl <;> simp [gpr_setReg]) rfl rfl rfl, hk.of_eq rfl rfl rfl rfl⟩, ?_⟩
       have : (arg t₀ 1 ++ arg t₀ 0).toNat ≠ 0 := by simpa using hf₀
@@ -144,9 +144,9 @@ theorem finTag_rel [VG.Proof.Gcm.Arm.GhashLaw] {na : Nat} (hna : 2 ≤ na) {o : 
   let GC : State → State → Prop := fun t₀ s => FT na t₀ c st w sp k8 s ∧
     s.gpr .r6 = BitVec.ofNat 32 ((v s₀).toNat % 16)
   have runC : ∀ {t₀ s : State}, v t₀ = v s₀ → GB t₀ s → WP isa (.block [.dp .and .r6 .r6 (imm 15)]) s (GC t₀) :=
-    fun {t₀ s} e ⟨⟨k7, he, hk⟩, h6⟩ => by
+    fun {t₀ s} e ⟨⟨fp, he, hk⟩, h6⟩ => by
     refine WP.of_runBlock ⟨_, by arun [], ?_⟩
-    refine ⟨⟨k7, he.keep (fun r hr => by
+    refine ⟨⟨fp, he.keep (fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl | rfl <;> simp [gpr_setReg]) rfl rfl rfl, hk.of_eq rfl rfl rfl rfl⟩, ?_⟩
     simp only [gpr_setReg, ite_true, h6, and15, e]
@@ -159,46 +159,46 @@ theorem finTag_rel [VG.Proof.Gcm.Arm.GhashLaw] {na : Nat} (hna : 2 ≤ na) {o : 
   refine cC.seq ?_
   -- the buffered bytes padded
   have runF : ∀ {t₀ s : State}, t₀.sp.toNat + 4 * na ≤ 2 ^ 32 → (∀ r ∈ tagFrame st w sp o, (args t₀ na).Disjoint r) →
-      GC t₀ s → WP isa (flush 16) s (FT na t₀ c st w sp k8) := fun {t₀ s} f hA₀ ⟨⟨k7, he, hk⟩, h6⟩ => by
+      GC t₀ s → WP isa (flush 16) s (FT na t₀ c st w sp k8) := fun {t₀ s} f hA₀ ⟨⟨fp, he, hk⟩, h6⟩ => by
     have hq := Nat.mod_lt (v s₀).toNat (show 16 > 0 by decide)
     refine WP.mono (WP.with_rdwr (flush_ok L (yo := 16) (.inr rfl) (x := List.replicate ((v s₀).toNat % 16) 0)
       (H := blockAt s.mem (State.addr c + BitVec.ofNat 64 240)) ⟨he, rfl⟩ (by simp [h6, Nat.mod_eq_of_lt hq])))
-      fun s' ⟨fl, rd, wr, sp'⟩ => ⟨k7, fl.env, hk.frame f fl.frame (disj_sub hA₀ tFrame_sub) sp' rd wr⟩
+      fun s' ⟨fl, rd, wr, sp'⟩ => ⟨fp, fl.env, hk.frame f fl.frame (disj_sub hA₀ tFrame_sub) sp' rd wr⟩
   have cF := rel_wp (F := GC s₀) (F' := GC s₀') (G := FT na s₀ c st w sp k8) (G' := FT na s₀' c st w sp k8)
     (rel_of_ct (flush_ct L (yo := 16) (.inr rfl) (q := (v s₀).toNat % 16) (Nat.mod_lt _ (by decide)))
-      (fun s ⟨⟨k7, he, _⟩, h6⟩ => ⟨k7, _, he, h6⟩) (fun s ⟨⟨k7, he, _⟩, h6⟩ => ⟨k7, _, he, h6⟩))
+      (fun s ⟨⟨fp, he, _⟩, h6⟩ => ⟨fp, _, he, h6⟩) (fun s ⟨⟨fp, he, _⟩, h6⟩ => ⟨fp, _, he, h6⟩))
     (fun s h => runF hf hA h) (fun s h => runF hf' hA' h)
   refine cF.seq ?_
   -- the lengths
   have runD : ∀ {t₀ s : State}, t₀.sp.toNat + 4 * na ≤ 2 ^ 32 → args t₀ na ∈ t₀.rd → FT na t₀ c st w sp k8 s →
-      WP isa (.block [.mov .r4 (.reg .r8), .mov .r5 (.reg .r7), .ldrSp .r6 0, .ldrSp .r7 4]) s
+      WP isa (.block [.mov .r4 (.reg .r8), .ldrSp .r6 0, .ldrSp .r12 4]) s
         (FT na t₀ c st w sp k8) :=
-    fun {t₀ s} f i ⟨k7, he, hk⟩ => by
+    fun {t₀ s} f i ⟨fp, he, hk⟩ => by
     obtain ⟨j0, w0⟩ := hk.at f i 0 (by omega_using [hna]) (show 4 * 0 = 0 from rfl)
     obtain ⟨j1, w1⟩ := hk.at f i 1 (by omega_using [hna]) (show 4 * 1 = 4 from rfl)
     refine WP.of_runBlock ⟨_, by arun [j0, w0, j1, w1], ?_⟩
-    exact ⟨_, he.set7 (k7' := arg t₀ 1) (by simp [gpr_setReg, w1]) (fun r hr => by
+    exact ⟨_, he.keep (fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl | rfl <;> simp [gpr_setReg]) rfl rfl rfl, hk.of_eq rfl rfl rfl rfl⟩
+      rcases hr with rfl | rfl | rfl | rfl | rfl <;> simp [gpr_setReg]) rfl rfl rfl, hk.of_eq rfl rfl rfl rfl⟩
   have cD := rel_agree (F := FT na s₀ c st w sp k8) (F' := FT na s₀' c st w sp k8) (G := FT na s₀ c st w sp k8)
     (G' := FT na s₀' c st w sp k8) (argTaint [] (4 * 2))
-    (c := .block [.mov .r4 (.reg .r8), .mov .r5 (.reg .r7), .ldrSp .r6 0, .ldrSp .r7 4])
+    (c := .block [.mov .r4 (.reg .r8), .ldrSp .r6 0, .ldrSp .r12 4])
     (fun s s' ⟨_, _, k⟩ ⟨_, _, k'⟩ => ag k k') ⟨_, by taint_decide⟩
     (fun s h => runD hf hin h) (fun s h => runD hf' hin' h)
-  exact cD.seq (rel_of_ct (tag_ct L ho) (fun s ⟨k7, he, _⟩ => ⟨k7, he⟩) (fun s ⟨k7, he, _⟩ => ⟨k7, he⟩))
+  exact cD.seq (rel_of_ct (tag_ct L ho) (fun s ⟨fp, he, _⟩ => ⟨fp, he⟩) (fun s ⟨fp, he, _⟩ => ⟨fp, he⟩))
 
 end
 
-/-- `tagOut ta` in a run from `t₀`, with the tag at its stack argument `ti`: what follows needs only `r11`. -/
-theorem tagOut_wp {c st w sp k7 k8 : BitVec 32} (L : Lay c st w sp) {n ti ta : Nat} (hti : ti < n) (hta : ta = 8 ∨ ta = 12)
+/-- `tagOut ta` in a run from `t₀`, with the tag at its stack argument `ti`: what follows needs only `r7`. -/
+theorem tagOut_wp {c st w sp fp k8 : BitVec 32} (L : Lay c st w sp) {n ti ta : Nat} (hti : ti < n) (hta : ta = 8 ∨ ta = 12)
     (eta : 4 * ti = ta) {t₀ s : State}
-    (he : Env c st w sp k7 k8 s) (hk : ArgsKeep n t₀ s) (hf : t₀.sp.toNat + 4 * n ≤ 2 ^ 32)
+    (he : Env c st w sp fp k8 s) (hk : ArgsKeep n t₀ s) (hf : t₀.sp.toNat + 4 * n ≤ 2 ^ 32)
     (hin : args t₀ n ∈ t₀.rd) (hTw : (⟨State.addr (arg t₀ ti), 16⟩ : Region) ∈ t₀.wr)
     (hTf : (arg t₀ ti).toNat + 16 ≤ 2 ^ 32) (hTd : (⟨State.addr (arg t₀ ti), 16⟩ : Region).Disjoint ⟨State.addr w, 16⟩) :
-    WP isa (.block (tagOut ta)) s fun s' => s'.gpr .r11 = w := by
+    WP isa (.block (tagOut ta)) s fun s' => s'.gpr .r7 = w := by
   obtain ⟨i4, v4⟩ := hk.at hf hin ti hti eta
   obtain ⟨s', run, -, -, g, -⟩ := tagOut_ok L he hta i4 v4 (by rw [hk.wr]; exact covers_of_mem hTw) hTf hTd
-  exact WP.of_runBlock ⟨s', run, by rw [g _ (by decide) (by decide), he.r11]⟩
+  exact WP.of_runBlock ⟨s', run, by rw [g _ (by decide) (by decide), he.r7]⟩
 
 theorem fin_hw {n wi : Nat} {t : State} (ht : finPre n wi t) : ∀ r ∈ t.wr, (args t n).Disjoint r := ht.2.1.2.2
 
@@ -228,14 +228,14 @@ theorem streamFinish_rel [VG.Proof.Gcm.Arm.GhashLaw] {s₀ s₀' : State} (h0 : 
     (fun s e => by rw [e]; exact fin1_wp h0₄ (by decide) (by decide) fun _ h => h)
     (fun s e => by rw [e]; exact fin1_wp h0₄' (by decide) (by decide) fun _ h => h)
   let G : State → State → Prop := fun t₀ s =>
-    (∃ k7 k8, Env (s₀.gpr .r0) (s₀.gpr .r1) (arg s₀ 3) s₀.sp k7 k8 s) ∧ ArgsKeep 4 t₀ s
+    (∃ fp k8, Env (s₀.gpr .r0) (s₀.gpr .r1) (arg s₀ 3) s₀.sp fp k8 s) ∧ ArgsKeep 4 t₀ s
   have tg : ∀ {t₀ : State}, finPre 4 3 t₀ → t₀.sp = s₀.sp → arg t₀ 3 = arg s₀ 3 → t₀.gpr .r0 = s₀.gpr .r0 →
       t₀.gpr .r1 = s₀.gpr .r1 → ∀ s, SF1 4 3 t₀ s → WP isa (finTag 0) s (G t₀) := fun {t₀} ht e0 e3 er0 er1 s h1 =>
     WP.mono (fin_tag ht (by decide) h1 (.inl rfl) (a := List.replicate ((t₀.gpr .r2).toNat % 16) 0)
       (ct := List.replicate (arg t₀ 1 ++ arg t₀ 0).toNat 0) (by simp) (by simp)) fun s' h => by
-      obtain ⟨k7, he⟩ := h.env
+      have he := h.env
       rw [e0, e3, er0, er1] at he
-      exact ⟨⟨k7, _, he⟩, h.args⟩
+      exact ⟨⟨_, _, he⟩, h.args⟩
   have b := rel_wp (F := SF1 4 3 s₀) (F' := SF1 4 3 s₀') (G := G s₀) (G' := G s₀')
     (finTag_rel L (na := 4) (by decide) (o := 0) (.inl rfl) (k8 := s₀.gpr .r2) spf q₀ qa (fin_hw h0₄) (fin_hw h0₄')
       h0₄.1.2 h0₄'.1.2 (fin_argsTag h0₄ (.inl rfl))
@@ -245,18 +245,18 @@ theorem streamFinish_rel [VG.Proof.Gcm.Arm.GhashLaw] {s₀ s₀' : State} (h0 : 
       fun _ _ h => h)
     (tg h0₄ rfl rfl rfl rfl) (tg h0₄' q₀.symm (qa 3 (by decide)).symm q₁.symm q₂.symm)
   -- the tag copied out
-  let W : State → Prop := fun s => s.gpr .r11 = arg s₀ 3
+  let W : State → Prop := fun s => s.gpr .r7 = arg s₀ 3
   obtain ⟨hrd, hwr, -, -, -, -, -, -, tW, -, -, -, -, -, -, -, -, fT, -⟩ := h0
   obtain ⟨-, hwr', -, -, -, -, -, -, tW', -, -, -, -, -, -, -, -, fT', -⟩ := h0'
-  have c := rel_agree (F := G s₀) (F' := G s₀') (G := W) (G' := W) (argTaint [.r11] (4 * 4)) (c := .block (tagOut 8))
+  have c := rel_agree (F := G s₀) (F' := G s₀') (G := W) (G' := W) (argTaint [.r7] (4 * 4)) (c := .block (tagOut 8))
     (fun s s' ⟨⟨_, _, he⟩, hk⟩ ⟨⟨_, _, he'⟩, hk'⟩ => hk.agree hk' q₀ spf qa (fin_hw h0₄) (fin_hw h0₄') fun r hr => by
-      simp only [List.mem_singleton] at hr; subst hr; rw [he.r11, he'.r11]) ⟨_, by taint_decide⟩
+      simp only [List.mem_singleton] at hr; subst hr; rw [he.r7, he'.r7]) ⟨_, by taint_decide⟩
     (fun s ⟨⟨_, _, he⟩, hk⟩ => tagOut_wp L (ti := 2) (by decide) (.inl rfl) rfl he hk spf h0₄.1.2
       (by rw [hwr]; simp) fT (tW.sub_right (Region.sub_prefix (by decide))))
     (fun s ⟨⟨_, _, he⟩, hk⟩ => tagOut_wp L (ti := 2) (by decide) (.inl rfl) rfl he hk spf' h0₄'.1.2
       (by rw [hwr']; simp) fT' (by rw [qa 3 (by decide)]; exact tW'.sub_right (Region.sub_prefix (by decide))))
-  obtain ⟨_, hB⟩ : ∃ h, (taint.check (Taint.ofRegs [.r11]) (.block restore) h).isSome = true := ⟨_, by taint_decide⟩
-  have d := RelCT.taint (A := taint) (P := fun s₁ s₂ => W s₁ ∧ W s₂) (c := .block restore) (Taint.ofRegs [.r11])
+  obtain ⟨_, hB⟩ : ∃ h, (taint.check (Taint.ofRegs [.r7]) (.block restore) h).isSome = true := ⟨_, by taint_decide⟩
+  have d := RelCT.taint (A := taint) (P := fun s₁ s₂ => W s₁ ∧ W s₂) (c := .block restore) (Taint.ofRegs [.r7])
     (fun s₁ s₂ ⟨h₁, h₂⟩ => Taint.agree_ofRegs fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; rw [h₁, h₂]) hB
   exact a.seq (b.seq (c.seq d))
@@ -320,24 +320,24 @@ theorem ld6_wp {s : State} {ti off : Nat} (hti : ti < na) (eoff : 4 * ti = off) 
     (h5 : (arg t₀ ti).toNat = tl) (h : FT na t₀ c st w sp k8 s) :
     WP isa (.block [.ldrSp .r6 off]) s (P6 na c st w sp k8 tl t₀) := by
   subst h5
-  obtain ⟨k7, he, hk⟩ := h
+  obtain ⟨fp, he, hk⟩ := h
   obtain ⟨i5, v5⟩ := hk.at hf hin ti hti eoff
   refine WP.of_runBlock ⟨_, by rcases hoff with rfl | rfl <;> arun [i5, v5], ?_⟩
-  refine ⟨⟨k7, he.keep (fun r hr => by
+  refine ⟨⟨fp, he.keep (fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl <;> simp [gpr_setReg]) rfl rfl rfl, hk.of_eq rfl rfl rfl rfl⟩, ?_⟩
   simp [gpr_setReg, v5]
 
 theorem tlo_wp {s : State} (htl : tl < 2 ^ 32) (h : P6 na c st w sp k8 tl t₀ s) :
     WP isa tagLenOk s fun s' => P6 na c st w sp k8 tl t₀ s' ∧ s'.z = !Spec.Gcm.tagLenOk tl := by
-  obtain ⟨⟨k7, he, hk⟩, h6⟩ := h
-  refine WP.mono (tagLenOk_ok h6 htl) fun s' ⟨hz, g, k⟩ => ⟨⟨⟨k7, he.keep (fun r hr => by
+  obtain ⟨⟨fp, he, hk⟩, h6⟩ := h
+  refine WP.mono (tagLenOk_ok h6 htl) fun s' ⟨hz, g, k⟩ => ⟨⟨⟨fp, he.keep (fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl <;> exact g _ (by decide)) k.sp k.rd k.wr,
     hk.of_eq k.mem k.sp k.rd k.wr⟩, by rw [g _ (by decide), h6]⟩, hz⟩
 
-theorem mov0_wp {s : State} (h : s.gpr .r11 = w) :
-    WP isa (.block [.mov .r0 (imm 0)]) s fun s' => s'.gpr .r11 = w :=
+theorem mov0_wp {s : State} (h : s.gpr .r7 = w) :
+    WP isa (.block [.mov .r0 (imm 0)]) s fun s' => s'.gpr .r7 = w :=
   WP.of_runBlock ⟨_, by arun [], by simp [gpr_setReg, h]⟩
 
 variable (L : Lay c st w sp)
@@ -351,11 +351,11 @@ theorem recv_wp {s : State} {ti ta : Nat} (hti : ti < na) (hta : ta = 8 ∨ ta =
     (hTd : (⟨State.addr (arg t₀ ti), tl⟩ : Region).Disjoint ⟨State.addr w + BitVec.ofNat 64 256, 16⟩)
     (h1 : 1 ≤ tl) (h16 : tl ≤ 16) (h : P6 na c st w sp k8 tl t₀ s) :
     WP isa (recv ta) s (P6 na c st w sp k8 tl t₀) := by
-  obtain ⟨⟨k7, he, hk⟩, h6⟩ := h
+  obtain ⟨⟨fp, he, hk⟩, h6⟩ := h
   obtain ⟨i4, v4⟩ := hk.at hf hin ti hti eta
   refine WP.mono (recv_ok L he hta i4 v4 (by rw [hk.rd, hk.wr]; exact covers_of_mem (List.mem_append_left _ hTr))
     hTf hTd h6 h1 h16) fun s' ⟨_, hf₄, g₄, rd₄, wr₄, sp₄⟩ => ?_
-  refine ⟨⟨k7, he.keep (fun r hr => by
+  refine ⟨⟨fp, he.keep (fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl | rfl <;> exact g₄ _ (by decide) (by decide) (by decide) (by decide)
         (by decide)) sp₄ rd₄ wr₄,
@@ -365,17 +365,17 @@ theorem recv_wp {s : State} {ti ta : Nat} (hti : ti < na) (hta : ta = 8 ∨ ta =
 theorem ft_wp [VG.Proof.Gcm.Arm.GhashLaw] {s : State} (hna : 2 ≤ na) (hf : t₀.sp.toNat + 4 * na ≤ 2 ^ 32) (hin : args t₀ na ∈ t₀.rd)
     (hA : ∀ r ∈ tagFrame st w sp 0, (args t₀ na).Disjoint r)
     (h : FT na t₀ c st w sp k8 s) : WP isa (finTag 0) s (FT na t₀ c st w sp k8) := by
-  obtain ⟨k7, he, hk⟩ := h
-  exact WP.mono (finTag_ok L hna (.inl rfl) he hk hf hin hA rfl
+  obtain ⟨fp, he, hk⟩ := h
+  exact WP.mono (finTag_ok L hna (.inl rfl) he rfl hk hf hin hA rfl
     (a := List.replicate (k8.toNat % 16) 0) (ct := List.replicate (arg t₀ 1 ++ arg t₀ 0).toNat 0)
-    (by simp) (by simp)) fun s' h => ⟨h.env.choose, h.env.choose_spec, h.args⟩
+    (by simp) (by simp)) fun s' h => ⟨fp, h.env, h.args⟩
 
 theorem cmp_wp {s : State} (hf : t₀.sp.toNat + 4 * na ≤ 2 ^ 32) {o : Nat} (ho : o = 0 ∨ o = 112)
     (hD : (args t₀ na).Disjoint ⟨State.addr w + BitVec.ofNat 64 240, 16⟩) (h1 : 1 ≤ tl) (h16 : tl ≤ 16)
     (h : P6 na c st w sp k8 tl t₀ s) : WP isa (cmp o) s (P7 na c st w sp k8 t₀) := by
-  obtain ⟨⟨k7, he, hk⟩, h6⟩ := h
+  obtain ⟨⟨fp, he, hk⟩, h6⟩ := h
   refine WP.mono (cmp_ok L he ho h6 h1 h16) fun s' ⟨h0, hf₇, g₇, rd₇, wr₇, sp₇⟩ => ?_
-  refine ⟨⟨k7, he.keep (fun r hr => by
+  refine ⟨⟨fp, he.keep (fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl | rfl <;> exact g₇ _ (by decide) (by decide) (by decide) (by decide)
         (by decide)) sp₇ rd₇ wr₇,
@@ -412,8 +412,8 @@ theorem streamVerify_rel [VG.Proof.Gcm.Arm.GhashLaw] {s₀ s₀' : State} (h0 : 
   let FT₀ := fun t₀ => FT 5 t₀ (s₀.gpr .r0) (s₀.gpr .r1) (arg s₀ 4) s₀.sp (s₀.gpr .r2)
   let P7₀ := P7 5 (s₀.gpr .r0) (s₀.gpr .r1) (arg s₀ 4) s₀.sp (s₀.gpr .r2)
   let P3 : State → State → Prop := fun t₀ s => P6₀ t₀ s ∧ s.z = !Spec.Gcm.tagLenOk (arg s₀ 3).toNat
-  let W : State → Prop := fun s => s.gpr .r11 = arg s₀ 4
-  have r11 : ∀ {t₀ s}, FT₀ t₀ s → s.gpr .r11 = arg s₀ 4 := fun h => h.choose_spec.1.r11
+  let W : State → Prop := fun s => s.gpr .r7 = arg s₀ 4
+  have r11 : ∀ {t₀ s}, FT₀ t₀ s → s.gpr .r7 = arg s₀ 4 := fun h => h.choose_spec.1.r7
   -- the entry, and the tag length
   have a := rel_agree (F := fun s => s = s₀) (F' := fun s => s = s₀') (G := P6₀ s₀) (G' := P6₀ s₀')
     (argTaint [.r0, .r1, .r2, .r3] (4 * 5)) (c := .block (finEntry 16 ++ [.ldrSp .r6 12]))
@@ -448,7 +448,7 @@ theorem streamVerify_rel [VG.Proof.Gcm.Arm.GhashLaw] {s₀ s₀' : State} (h0 : 
     · have hok : Spec.Gcm.tagLenOk (arg s₀ 3).toNat = true := by simpa using hb
       obtain ⟨t1, t16⟩ := tagLenOk_bounds hok
       have x1 := rel_agree (F := P3 s₀) (F' := P3 s₀') (G := P6₀ s₀) (G' := P6₀ s₀')
-        (argTaint [.r6, .r11] (4 * 5)) (c := recv 8)
+        (argTaint [.r6, .r7] (4 * 5)) (c := recv 8)
         (fun s s' h h' => h.1.1.choose_spec.2.agree h'.1.1.choose_spec.2 q₀ spf qa (fin_hw h0₅) (fin_hw h0₅')
           fun r hr => by
             simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -470,10 +470,10 @@ theorem streamVerify_rel [VG.Proof.Gcm.Arm.GhashLaw] {s₀ s₀' : State} (h0 : 
           (by simp)) ⟨_, by taint_decide⟩
         (fun s h => ld6_wp (ti := 3) (by decide) rfl (.inl rfl) spf hin rfl h)
         (fun s h => ld6_wp (ti := 3) (by decide) rfl (.inl rfl) spf' hin' h5' h)
-      obtain ⟨_, c4⟩ : ∃ h, (taint.check (Taint.ofRegs [.r6, .r11]) (cmp 0) h).isSome = true :=
+      obtain ⟨_, c4⟩ : ∃ h, (taint.check (Taint.ofRegs [.r6, .r7]) (cmp 0) h).isSome = true :=
         ⟨_, by taint_decide⟩
       have x4 := rel_wp (F := P6₀ s₀) (F' := P6₀ s₀') (G := W) (G' := W)
-        (RelCT.taint (A := taint) (Taint.ofRegs [.r6, .r11]) (fun s₁ s₂ h => Taint.agree_ofRegs fun r hr => by
+        (RelCT.taint (A := taint) (Taint.ofRegs [.r6, .r7]) (fun s₁ s₂ h => Taint.agree_ofRegs fun r hr => by
           simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
           rcases hr with rfl | rfl
           · rw [h.1.2, h.2.2]
@@ -481,8 +481,8 @@ theorem streamVerify_rel [VG.Proof.Gcm.Arm.GhashLaw] {s₀ s₀' : State} (h0 : 
         (fun s h => WP.mono (cmp_wp L spf (.inl rfl) (hD (by decide)) t1 t16 h) fun _ h => r11 h.1)
         (fun s h => WP.mono (cmp_wp L spf' (.inl rfl) (hD' (by decide)) t1 t16 h) fun _ h => r11 h.1)
       exact x1.seq (x2.seq (x3.seq x4))
-  obtain ⟨_, hB⟩ : ∃ h, (taint.check (Taint.ofRegs [.r11]) (.block restore) h).isSome = true := ⟨_, by taint_decide⟩
-  have d := RelCT.taint (A := taint) (P := fun s₁ s₂ => W s₁ ∧ W s₂) (c := .block restore) (Taint.ofRegs [.r11])
+  obtain ⟨_, hB⟩ : ∃ h, (taint.check (Taint.ofRegs [.r7]) (.block restore) h).isSome = true := ⟨_, by taint_decide⟩
+  have d := RelCT.taint (A := taint) (P := fun s₁ s₂ => W s₁ ∧ W s₂) (c := .block restore) (Taint.ofRegs [.r7])
     (fun s₁ s₂ h => Taint.agree_ofRegs fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; rw [h.1, h.2]) hB
   exact a.seq (b.seq (mid.seq d))
@@ -567,15 +567,15 @@ theorem j0_wpI [VG.Proof.Gcm.Arm.GhashLaw] (h : onePre na wi t₀) (ec : t₀.gp
   subst ec ew esp
   have L := oneLay h
   have spf := h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
-  obtain ⟨k7, he, hk⟩ := hs
+  obtain ⟨fp, he, hk⟩ := hs
   have hp := h
   obtain ⟨hrd, -, -, -, -, dnW, -, -, -, -, -, -, bn, -, -, -, -, fn, -⟩ := hp
-  have ji : J0In (t₀.gpr .r0) (oSt t₀ wi) (arg t₀ wi) t₀.sp k7 k8
+  have ji : J0In (t₀.gpr .r0) (oSt t₀ wi) (arg t₀ wi) t₀.sp fp k8
       (blockAt s.mem (State.addr (t₀.gpr .r0) + BitVec.ofNat 64 240)) (t₀.gpr .r1) (t₀.gpr .r2).toNat s :=
     ⟨he, rfl, h4, by rw [h5]; simp, ⟨by rw [hk.rd, hk.wr]; exact covers_of_mem (List.mem_append_left _ hrd.2.1),
       (t₀.gpr .r2).isLt, fn, oSt_disj h dnW, dnW, bn⟩⟩
   exact ⟨⟨_, _, _, ji⟩, WP.mono (WP.with_rdwr (j0_ok L ji)) fun s' ⟨jo, rd', wr', sp'⟩ =>
-    ⟨jo.env.choose, jo.env.choose_spec, hk.frame spf jo.frame (one_argsJ0 h) sp' rd' wr'⟩⟩
+    ⟨fp, jo.env, hk.frame spf jo.frame (one_argsJ0 h) sp' rd' wr'⟩⟩
 
 variable {st : BitVec 32}
 
@@ -583,11 +583,11 @@ theorem b1_wpI (hf : t₀.sp.toNat + 4 * na ≤ 2 ^ 32) (hin : args t₀ na ∈ 
     (hs : FT na t₀ c st w sp k8 s) :
     WP isa (.block [.mov .r4 (.reg .r8), .ldrSp .r5 0, .mov .r6 (imm 0)]) s fun s' => FT na t₀ c st w sp k8 s' ∧
       s'.gpr .r4 = k8 ∧ s'.gpr .r5 = arg t₀ 0 ∧ s'.gpr .r6 = BitVec.ofNat 32 0 := by
-  obtain ⟨k7, he, hk⟩ := hs
+  obtain ⟨fp, he, hk⟩ := hs
   have h8 := he.r8
   obtain ⟨a0, v0⟩ := hk.at hf hin 0 (by omega_arith) (show 4 * 0 = 0 from rfl)
   refine WP.of_runBlock ⟨_, by arun [a0, v0], ?_⟩
-  refine ⟨⟨k7, he.keep (fun r hr => by
+  refine ⟨⟨fp, he.keep (fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl <;> simp [gpr_setReg]) rfl rfl rfl, hk.of_eq rfl rfl rfl rfl⟩,
     ?_, ?_, ?_⟩
@@ -599,10 +599,10 @@ theorem b2_wpI (hf : t₀.sp.toNat + 4 * na ≤ 2 ^ 32) (hin : args t₀ na ∈ 
     (hs : FT na t₀ c st w sp k8 s) :
     WP isa (.block [.ldrSp .r6 0, .dp .and .r6 .r6 (imm 15)]) s fun s' => FT na t₀ c st w sp k8 s' ∧
       s'.gpr .r6 = BitVec.ofNat 32 ((arg t₀ 0).toNat % 16) := by
-  obtain ⟨k7, he, hk⟩ := hs
+  obtain ⟨fp, he, hk⟩ := hs
   obtain ⟨b1, w1⟩ := hk.at hf hin 0 (by omega_arith) (show 4 * 0 = 0 from rfl)
   refine WP.of_runBlock ⟨_, by arun [b1, w1], ?_⟩
-  refine ⟨⟨k7, he.keep (fun r hr => by
+  refine ⟨⟨fp, he.keep (fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl <;> simp [gpr_setReg]) rfl rfl rfl, hk.of_eq rfl rfl rfl rfl⟩, ?_⟩
   simp only [gpr_setReg, ite_true, w1, and15]
@@ -611,33 +611,33 @@ theorem b3_wpI (hf : t₀.sp.toNat + 4 * na ≤ 2 ^ 32) (hin : args t₀ na ∈ 
     (hs : FT na t₀ c st w sp k8 s) :
     WP isa (.block [.ldrSp .r6 8, .dp .and .r6 .r6 (imm 15)]) s fun s' => FT na t₀ c st w sp k8 s' ∧
       s'.gpr .r6 = BitVec.ofNat 32 ((arg t₀ 2).toNat % 16) := by
-  obtain ⟨k7, he, hk⟩ := hs
+  obtain ⟨fp, he, hk⟩ := hs
   obtain ⟨b3, w3⟩ := hk.at hf hin 2 (by omega_arith) (show 4 * 2 = 8 from rfl)
   refine WP.of_runBlock ⟨_, by arun [b3, w3], ?_⟩
-  refine ⟨⟨k7, he.keep (fun r hr => by
+  refine ⟨⟨fp, he.keep (fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl <;> simp [gpr_setReg]) rfl rfl rfl, hk.of_eq rfl rfl rfl rfl⟩, ?_⟩
   simp only [gpr_setReg, ite_true, w3, and15]
 
 theorem b4_wpI (hf : t₀.sp.toNat + 4 * na ≤ 2 ^ 32) (hin : args t₀ na ∈ t₀.rd) (hn : 5 ≤ na) {s : State}
     (hs : FT na t₀ c st w sp k8 s) :
-    WP isa (.block [.ldrSp .r4 0, .mov .r5 (imm 0), .ldrSp .r6 8, .mov .r7 (imm 0)]) s
+    WP isa (.block [.ldrSp .r4 0, .mov .r5 (imm 0), .ldrSp .r6 8, .mov .r12 (imm 0)]) s
       (FT na t₀ c st w sp k8) := by
-  obtain ⟨k7, he, hk⟩ := hs
+  obtain ⟨fp, he, hk⟩ := hs
   obtain ⟨j1, w1⟩ := hk.at hf hin 0 (by omega_arith) (show 4 * 0 = 0 from rfl)
   obtain ⟨j3, w3⟩ := hk.at hf hin 2 (by omega_arith) (show 4 * 2 = 8 from rfl)
   refine WP.of_runBlock ⟨_, by arun [j1, w1, j3, w3], ?_⟩
-  exact ⟨_, he.set7 (k7' := BitVec.ofNat 32 0) (by simp [gpr_setReg]) (fun r hr => by
+  exact ⟨_, he.keep (fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl <;> simp [gpr_setReg]) rfl rfl rfl, hk.of_eq rfl rfl rfl rfl⟩
+    rcases hr with rfl | rfl | rfl | rfl | rfl <;> simp [gpr_setReg]) rfl rfl rfl, hk.of_eq rfl rfl rfl rfl⟩
 
 theorem da_wpI (hf : t₀.sp.toNat + 4 * na ≤ 2 ^ 32) (hin : args t₀ na ∈ t₀.rd) (hn : 5 ≤ na) {s : State}
     (hs : FT na t₀ c st w sp k8 s) :
     WP isa (.block dataArgs) s fun s' => FT na t₀ c st w sp k8 s' ∧
       s'.gpr .r4 = arg t₀ 1 ∧ s'.gpr .r5 = arg t₀ 2 ∧ s'.gpr .r6 = BitVec.ofNat 32 0 := by
-  obtain ⟨k7, he, hk⟩ := hs
+  obtain ⟨fp, he, hk⟩ := hs
   obtain ⟨s', run, h4, h5, h6, g, k⟩ := dataArgs_run hk hf hin hn
-  exact WP.of_runBlock ⟨s', run, ⟨k7, he.keep (fun r hr => by
+  exact WP.of_runBlock ⟨s', run, ⟨fp, he.keep (fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl <;> exact g _ (by decide) (by decide) (by decide)) k.sp k.rd k.wr,
     hk.of_eq k.mem k.sp k.rd k.wr⟩, h4, h5, h6⟩
@@ -649,19 +649,19 @@ theorem abs_wpI [VG.Proof.Gcm.Arm.GhashLaw] (hf : t₀.sp.toNat + 4 * na ≤ 2 ^
     {D : BitVec 32} {n : Nat} (hd : DataOk st w sp t₀ D n) {s : State} (hs : FT na t₀ c st w sp k8 s)
     (h4 : s.gpr .r4 = D) (h5 : s.gpr .r5 = BitVec.ofNat 32 n) (h6 : s.gpr .r6 = BitVec.ofNat 32 0) :
     AbsI c st w sp 16 D n 0 s ∧ WP isa (absorb 16) s (FT na t₀ c st w sp k8) := by
-  obtain ⟨k7, he, hk⟩ := hs
-  have ai : AbsIn c st w sp k7 k8 16 (blockAt s.mem (State.addr c + BitVec.ofNat 64 240)) []
+  obtain ⟨fp, he, hk⟩ := hs
+  have ai : AbsIn c st w sp fp k8 16 (blockAt s.mem (State.addr c + BitVec.ofNat 64 240)) []
       D n s := ⟨he, h4, h5, by rw [h6]; rfl, hd.of_eq hk.rd hk.wr, rfl⟩
   exact ⟨⟨_, _, _, _, rfl, ai⟩, WP.mono (WP.with_rdwr (absorb_ok L (.inr rfl) ai)) fun s' ⟨ab, rd', wr', sp'⟩ =>
-    ⟨k7, ab.env, hk.frame hf ab.frame (disj_sub hJ abs16_sub) sp' rd' wr'⟩⟩
+    ⟨fp, ab.env, hk.frame hf ab.frame (disj_sub hJ abs16_sub) sp' rd' wr'⟩⟩
 
 theorem fl_wpI [VG.Proof.Gcm.Arm.GhashLaw] (hf : t₀.sp.toNat + 4 * na ≤ 2 ^ 32) (hJ : ∀ r ∈ j0Frame st w sp, (args t₀ na).Disjoint r)
     {q : Nat} (hq : q < 16) {s : State} (hs : FT na t₀ c st w sp k8 s) (h6 : s.gpr .r6 = BitVec.ofNat 32 q) :
     WP isa (flush 16) s (FT na t₀ c st w sp k8) := by
-  obtain ⟨k7, he, hk⟩ := hs
+  obtain ⟨fp, he, hk⟩ := hs
   exact WP.mono (WP.with_rdwr (flush_ok L (yo := 16) (.inr rfl) (x := List.replicate q 0)
     (H := blockAt s.mem (State.addr c + BitVec.ofNat 64 240)) ⟨he, rfl⟩ (by simp [h6, Nat.mod_eq_of_lt hq])))
-    fun s' ⟨fl, rd', wr', sp'⟩ => ⟨k7, fl.env, hk.frame hf fl.frame (disj_sub hJ t16_sub) sp' rd' wr'⟩
+    fun s' ⟨fl, rd', wr', sp'⟩ => ⟨fp, fl.env, hk.frame hf fl.frame (disj_sub hJ t16_sub) sp' rd' wr'⟩
 
 theorem cr_wpI (hf : t₀.sp.toNat + 4 * na ≤ 2 ^ 32) {D : BitVec 32} {n : Nat} (hd : DataOk st w sp t₀ D n)
     (hwD : Covers [⟨State.addr D, n⟩] t₀.wr) (hcD : (⟨State.addr c, 256⟩ : Region).Disjoint ⟨State.addr D, n⟩)
@@ -669,18 +669,18 @@ theorem cr_wpI (hf : t₀.sp.toNat + 4 * na ≤ 2 ^ 32) {D : BitVec 32} {n : Nat
     (hs : FT na t₀ c st w sp k8 s) (h4 : s.gpr .r4 = D) (h5 : s.gpr .r5 = BitVec.ofNat 32 n)
     (h6 : s.gpr .r6 = BitVec.ofNat 32 0) :
     CrI c st w sp k8 D n 0 s ∧ WP isa crypt s (FT na t₀ c st w sp k8) := by
-  obtain ⟨k7, he, hk⟩ := hs
-  have ci : CrIn c st w sp k7 k8 (blockAt s.mem (State.addr st + BitVec.ofNat 64 48)) 0 D n s :=
+  obtain ⟨fp, he, hk⟩ := hs
+  have ci : CrIn c st w sp fp k8 (blockAt s.mem (State.addr st + BitVec.ofNat 64 48)) 0 D n s :=
     ⟨he, h4, h5, by rw [h6], ⟨hd.of_eq hk.rd hk.wr, by rw [hk.wr]; exact hwD, hcD⟩⟩
   exact ⟨⟨_, _, _, rfl, ci⟩, WP.mono (WP.with_rdwr (crypt_ok L ci)) fun s' ⟨co, rd', wr', sp'⟩ =>
-    ⟨k7, co.env, hk.frame hf co.frame hA sp' rd' wr'⟩⟩
+    ⟨fp, co.env, hk.frame hf co.frame hA sp' rd' wr'⟩⟩
 
 theorem tg_wpI [VG.Proof.Gcm.Arm.GhashLaw] (hf : t₀.sp.toNat + 4 * na ≤ 2 ^ 32) {o : Nat} (ho : o = 0 ∨ o = 112)
     (hT : ∀ r ∈ tagFrame st w sp o, (args t₀ na).Disjoint r) {s : State}
     (hs : FT na t₀ c st w sp k8 s) : WP isa (tag o) s (FT na t₀ c st w sp k8) := by
-  obtain ⟨k7, he, hk⟩ := hs
+  obtain ⟨fp, he, hk⟩ := hs
   exact WP.mono (WP.with_rdwr (tag_ok L ho he rfl rfl)) fun s' ⟨tg, rd', wr', sp'⟩ =>
-    ⟨k7, tg.env, hk.frame hf tg.frame hT sp' rd' wr'⟩
+    ⟨fp, tg.env, hk.frame hf tg.frame hT sp' rd' wr'⟩
 
 end
 
@@ -767,7 +767,7 @@ theorem oneAad_rel [VG.Proof.Gcm.Arm.GhashLaw] :
     (fun s h => WP.mono (b2_wpI spf' hin' hn h) fun s' ⟨y₁, y₂⟩ => ⟨y₁, by rw [y₂, qa 0 (by omega_arith)]⟩)
   have x5 := rel_wp (F := B2 s₀) (F' := B2 s₀') (G := OF na wi s₀ s₀) (G' := OF na wi s₀ s₀')
     (rel_of_ct (flush_ct L (yo := 16) (.inr rfl) (q := (arg s₀ 0).toNat % 16) (Nat.mod_lt _ (by decide)))
-      (fun s ⟨⟨k7, he, _⟩, h6⟩ => ⟨k7, _, he, h6⟩) (fun s ⟨⟨k7, he, _⟩, h6⟩ => ⟨k7, _, he, h6⟩))
+      (fun s ⟨⟨fp, he, _⟩, h6⟩ => ⟨fp, _, he, h6⟩) (fun s ⟨⟨fp, he, _⟩, h6⟩ => ⟨fp, _, he, h6⟩))
     (fun s h => fl_wpI L spf hJ (Nat.mod_lt _ (by decide)) h.1 h.2)
     (fun s h => fl_wpI L spf' hJ' (Nat.mod_lt _ (by decide)) h.1 h.2)
   exact x1.seq (x2.seq (x3.seq (x4.seq x5)))
@@ -855,7 +855,7 @@ theorem oneTag_rel [VG.Proof.Gcm.Arm.GhashLaw] {o : Nat} (ho : o = 0 ∨ o = 112
     (fun s h => WP.mono (b3_wpI spf' hin' hn h) fun s' ⟨y₁, y₂⟩ => ⟨y₁, by rw [y₂, qa 2 (by omega_arith)]⟩)
   have x4 := rel_wp (F := B3 s₀) (F' := B3 s₀') (G := OF na wi s₀ s₀) (G' := OF na wi s₀ s₀')
     (rel_of_ct (flush_ct L (yo := 16) (.inr rfl) (q := (arg s₀ 2).toNat % 16) (Nat.mod_lt _ (by decide)))
-      (fun s ⟨⟨k7, he, _⟩, h6⟩ => ⟨k7, _, he, h6⟩) (fun s ⟨⟨k7, he, _⟩, h6⟩ => ⟨k7, _, he, h6⟩))
+      (fun s ⟨⟨fp, he, _⟩, h6⟩ => ⟨fp, _, he, h6⟩) (fun s ⟨⟨fp, he, _⟩, h6⟩ => ⟨fp, _, he, h6⟩))
     (fun s h => fl_wpI L spf hJ (Nat.mod_lt _ (by decide)) h.1 h.2)
     (fun s h => fl_wpI L spf' hJ' (Nat.mod_lt _ (by decide)) h.1 h.2)
   have x5 := rel_wp (F := OF na wi s₀ s₀) (F' := OF na wi s₀ s₀') (G := OF na wi s₀ s₀) (G' := OF na wi s₀ s₀')
@@ -863,7 +863,7 @@ theorem oneTag_rel [VG.Proof.Gcm.Arm.GhashLaw] {o : Nat} (ho : o = 0 ∨ o = 112
       (fun s h => h.choose_spec.2))
     (fun s h => b4_wpI spf hin hn h) (fun s h => b4_wpI spf' hin' hn h)
   have x6 := rel_wp (F := OF na wi s₀ s₀) (F' := OF na wi s₀ s₀') (G := OF na wi s₀ s₀) (G' := OF na wi s₀ s₀')
-    (rel_of_ct (tag_ct L ho) (fun s ⟨k7, he, _⟩ => ⟨k7, he⟩) (fun s ⟨k7, he, _⟩ => ⟨k7, he⟩))
+    (rel_of_ct (tag_ct L ho) (fun s ⟨fp, he, _⟩ => ⟨fp, he⟩) (fun s ⟨fp, he, _⟩ => ⟨fp, he⟩))
     (fun s h => tg_wpI L spf ho hT h) (fun s h => tg_wpI L spf' ho hT' h)
   exact x1.seq (x2.seq (x3.seq (x4.seq (x5.seq x6))))
 

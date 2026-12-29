@@ -22,14 +22,14 @@ def frameArgs : List Instr :=
   orderedFrameArgs 2608 7 fun slot => ([0, 1, 4, 5, 6, 2, 3] : List Nat)[slot]!
 
 def setup : List Instr :=
-  [.ldrSp .r7 20, .ldrSp .r0 24, .str .r0 .r11 rO,
-   .mov .r0 (imm 0), .str .r0 .r11 (rO + 4)]
+  [.ldrSp .r0 20, .str .r0 .r7 (rO + 8), .ldrSp .r0 24, .str .r0 .r7 rO,
+   .mov .r0 (imm 0), .str .r0 .r7 (rO + 4)]
 
 def pieceArgs : List Instr :=
-  [.ldr .r4 .r7 0, .ldr .r5 .r7 4, addI .r7 .r7 8,
-   .ldr .r0 .r11 (rO + 4), .ldrSp .r2 8, .dp .add .r2 .r2 (.reg .r0),
+  [.ldr .r1 .r7 (rO + 8), .ldr .r4 .r1 0, .ldr .r5 .r1 4, addI .r1 .r1 8, .str .r1 .r7 (rO + 8),
+   .ldr .r0 .r7 (rO + 4), .ldrSp .r2 8, .dp .add .r2 .r2 (.reg .r0),
    .dp .and .r6 .r0 (imm 15),
-   .dp .add .r0 .r0 (.reg .r5), .str .r0 .r11 (rO + 4),
+   .dp .add .r0 .r0 (.reg .r5), .str .r0 .r7 (rO + 4),
    .cmp .r5 (imm 0)]
 
 /-- Consume an existing keystream suffix, advancing both plaintext and
@@ -51,10 +51,10 @@ def nonempty : Prog isa :=
   .ite .eq (.block []) (.seq (.block [.cmp .r6 (imm 0)]) piece)
 
 def advance : List Instr :=
-  [.ldr .r0 .r11 rO, .subs .r0 .r0 (imm 1), .str .r0 .r11 rO]
+  [.ldr .r0 .r7 rO, .subs .r0 .r0 (imm 1), .str .r0 .r7 rO]
 
 def pieces : Prog isa :=
-  .seq (.block [.ldr .r0 .r11 rO, .cmp .r0 (imm 0)]) (.ite .eq (.block [])
+  .seq (.block [.ldr .r0 .r7 rO, .cmp .r0 (imm 0)]) (.ite .eq (.block [])
     (.loop (.seq (.block pieceArgs) (.seq nonempty (.block advance))) .ne))
 
 def body : Prog isa :=

@@ -49,23 +49,23 @@ open VG.Proof.Gcm (Ctr xorKs)
 
 /-- A buffer of `n` bytes at `D` that the code may read and write, apart from
 the context, the state, `W` and the stack below `sp`. -/
-structure DataW (c st w sp k7 k8 : BitVec 32) (s : State) (D : BitVec 32) (n : Nat) : Prop where
+structure DataW (c st w sp fp k8 : BitVec 32) (s : State) (D : BitVec 32) (n : Nat) : Prop where
   ok : DataOk st w sp s D n
   wr : Covers [⟨State.addr D, n⟩] s.wr
   ctx : (⟨State.addr c, 256⟩ : Region).Disjoint ⟨State.addr D, n⟩
 
-theorem DataW.of_eq {c st w sp k7 k8 : BitVec 32} {s s' : State} {D : BitVec 32} {n : Nat}
-    (h : DataW c st w sp k7 k8 s D n) (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr) : DataW c st w sp k7 k8 s' D n :=
+theorem DataW.of_eq {c st w sp fp k8 : BitVec 32} {s s' : State} {D : BitVec 32} {n : Nat}
+    (h : DataW c st w sp fp k8 s D n) (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr) : DataW c st w sp fp k8 s' D n :=
   ⟨h.ok.of_eq hrd hwr, by rw [hwr]; exact h.wr, h.ctx⟩
 
-theorem DataW.sub {c st w sp k7 k8 : BitVec 32} {s : State} {D : BitVec 32} {n : Nat} (h : DataW c st w sp k7 k8 s D n)
-    {j k : Nat} (hjk : j + k ≤ n) (hk : 0 < k) : DataW c st w sp k7 k8 s (D + BitVec.ofNat 32 j) k := by
+theorem DataW.sub {c st w sp fp k8 : BitVec 32} {s : State} {D : BitVec 32} {n : Nat} (h : DataW c st w sp fp k8 s D n)
+    {j k : Nat} (hjk : j + k ≤ n) (hk : 0 < k) : DataW c st w sp fp k8 s (D + BitVec.ofNat 32 j) k := by
   have ha := h.ok.addr (j := j) (by omega_using [hjk, hk])
   have hs : Region.Sub ⟨State.addr D + BitVec.ofNat 64 j, k⟩ ⟨State.addr D, n⟩ := Offset.sub_base _ hjk
   exact ⟨h.ok.sub hjk hk, by rw [ha]; exact covers_off h.wr hjk h.ok.lt, by rw [ha]; exact h.ctx.sub_right hs⟩
 
-theorem DataW.take {c st w sp k7 k8 : BitVec 32} {s : State} {D : BitVec 32} {n : Nat} (h : DataW c st w sp k7 k8 s D n)
-    {k : Nat} (hk : k ≤ n) : DataW c st w sp k7 k8 s D k :=
+theorem DataW.take {c st w sp fp k8 : BitVec 32} {s : State} {D : BitVec 32} {n : Nat} (h : DataW c st w sp fp k8 s D n)
+    {k : Nat} (hk : k ≤ n) : DataW c st w sp fp k8 s D k :=
   ⟨h.ok.take hk, covers_prefix h.wr hk, h.ctx.sub_right (Region.sub_prefix hk)⟩
 
 /-- The cipher of the key schedule in the context. -/
@@ -77,22 +77,22 @@ abbrev crFrame (st w sp D : BitVec 32) (n : Nat) : List Region :=
     below sp]
 
 /-- Before `crypt`: `P` bytes of text so far, `n` bytes at `D` to go. -/
-structure CrIn (c st w sp k7 k8 : BitVec 32) (icb : Block) (P : Nat) (D : BitVec 32) (n : Nat) (s : State) :
+structure CrIn (c st w sp fp k8 : BitVec 32) (icb : Block) (P : Nat) (D : BitVec 32) (n : Nat) (s : State) :
     Prop where
-  env : Env c st w sp k7 k8 s
+  env : Env c st w sp fp k8 s
   r4 : s.gpr .r4 = D
   r5 : s.gpr .r5 = BitVec.ofNat 32 n
   r6 : s.gpr .r6 = BitVec.ofNat 32 (P % 16)
-  data : DataW c st w sp k7 k8 s D n
+  data : DataW c st w sp fp k8 s D n
 
 /-- Part of the way: `j` bytes done, from `m₀`. -/
-structure CrMid (c st w sp k7 k8 : BitVec 32) (icb : Block) (P : Nat) (D : BitVec 32) (n : Nat) (m₀ : Mem)
+structure CrMid (c st w sp fp k8 : BitVec 32) (icb : Block) (P : Nat) (D : BitVec 32) (n : Nat) (m₀ : Mem)
     (j : Nat) (s : State) : Prop where
-  env : Env c st w sp k7 k8 s
+  env : Env c st w sp fp k8 s
   le : j ≤ n
   r4 : s.gpr .r4 = D + BitVec.ofNat 32 j
   r5 : s.gpr .r5 = BitVec.ofNat 32 (n - j)
-  data : DataW c st w sp k7 k8 s D n
+  data : DataW c st w sp fp k8 s D n
   ctr : Ctr m₀ (State.addr st + BitVec.ofNat 64 48) (State.addr st + BitVec.ofNat 64 64) (ciphOf m₀ (State.addr c))
       icb P →
     Ctr s.mem (State.addr st + BitVec.ofNat 64 48) (State.addr st + BitVec.ofNat 64 64) (ciphOf m₀ (State.addr c))
@@ -105,9 +105,9 @@ structure CrMid (c st w sp k7 k8 : BitVec 32) (icb : Block) (P : Nat) (D : BitVe
   frame : Frame (crFrame st w sp D n) m₀ s.mem
 
 /-- After `crypt`. -/
-structure CrOut (c st w sp k7 k8 : BitVec 32) (icb : Block) (P : Nat) (D : BitVec 32) (n : Nat) (m₀ : Mem)
+structure CrOut (c st w sp fp k8 : BitVec 32) (icb : Block) (P : Nat) (D : BitVec 32) (n : Nat) (m₀ : Mem)
     (s : State) : Prop where
-  env : Env c st w sp k7 k8 s
+  env : Env c st w sp fp k8 s
   ctr : Ctr m₀ (State.addr st + BitVec.ofNat 64 48) (State.addr st + BitVec.ofNat 64 64) (ciphOf m₀ (State.addr c))
       icb P →
     Ctr s.mem (State.addr st + BitVec.ofNat 64 48) (State.addr st + BitVec.ofNat 64 64) (ciphOf m₀ (State.addr c))
@@ -118,10 +118,10 @@ structure CrOut (c st w sp k7 k8 : BitVec 32) (icb : Block) (P : Nat) (D : BitVe
   frame : Frame (crFrame st w sp D n) m₀ s.mem
 
 section
-variable {c st w sp k7 k8 : BitVec 32} (L : Lay c st w sp)
+variable {c st w sp fp k8 : BitVec 32} (L : Lay c st w sp)
 include L
 
-theorem ctx_crFrame {s : State} {D : BitVec 32} {n : Nat} (hd : DataW c st w sp k7 k8 s D n) :
+theorem ctx_crFrame {s : State} {D : BitVec 32} {n : Nat} (hd : DataW c st w sp fp k8 s D n) :
     ∀ r ∈ crFrame st w sp D n, (⟨State.addr c, 256⟩ : Region).Disjoint r := by
   intro r hr
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -170,7 +170,7 @@ section
 # SM4-GCM on ARMv7: the tag (`tag o`)
 
 Untrusted: everything here is checked by Lean. `tag o` absorbs the lengths
-block of `r5:r4` and `r7:r6` bytes, copies the accumulator `S` to `W + o`
+block of `r5:r4` and `r12:r6` bytes, copies the accumulator `S` to `W + o`
 and XORs `CIPH_K(J₀)` into it with `vg_sm4_ctr32`, from the counter block
 `J₀` at the state (`tag_ok`).
 -/
@@ -194,17 +194,17 @@ abbrev tagFrame (st w sp : BitVec 32) (o : Nat) : List Region :=
 
 /-- After `tag o`, from `m₀`: the tag of the accumulator `Y` (before the
 lengths block) and the counter block `J`. -/
-structure TagOut (c st w sp k7 k8 : BitVec 32) (o : Nat) (H Y J : Block) (aLen cLen : Nat) (m₀ : Mem) (s : State) :
+structure TagOut (c st w sp fp k8 : BitVec 32) (o : Nat) (H Y J : Block) (aLen cLen : Nat) (m₀ : Mem) (s : State) :
     Prop where
-  env : Env c st w sp k7 k8 s
+  env : Env c st w sp fp k8 s
   out : bytesAt s.mem (State.addr w + BitVec.ofNat 64 o) 16 =
     toBytes (ghashFrom H Y [ofBytes (lensBlock aLen cLen)] ^^^ ciphOf m₀ (State.addr c) J)
   frame : Frame (tagFrame st w sp o) m₀ s.mem
 
 /-- After the lengths block: what the arguments of the call need. -/
-structure TagMid (c st w sp k7 k8 : BitVec 32) (H Y J : Block) (aLen cLen : Nat) (m₀ : Mem) (s : State) :
+structure TagMid (c st w sp fp k8 : BitVec 32) (H Y J : Block) (aLen cLen : Nat) (m₀ : Mem) (s : State) :
     Prop where
-  env : Env c st w sp k7 k8 s
+  env : Env c st w sp fp k8 s
   hY : blockAt s.mem (State.addr st + BitVec.ofNat 64 16) = ghashFrom H Y [ofBytes (lensBlock aLen cLen)]
   hJ : blockAt s.mem (State.addr st) = J
   hc : ciphOf s.mem (State.addr c) = ciphOf m₀ (State.addr c)
@@ -216,14 +216,14 @@ theorem bytesAt_copy4 (m : Mem) (p q : Addr) :
   rw [Cmac.bytesAt_store4, Cmac.le4_readW, Cmac.le4_readW, Cmac.le4_readW, Cmac.le4_readW, ← Cmac.bytesAt_split4]
 
 section
-variable {c st w sp k7 k8 : BitVec 32} (L : Lay c st w sp)
+variable {c st w sp fp k8 : BitVec 32} (L : Lay c st w sp)
 include L
 
 /-- The lengths block absorbed, before the copy. -/
-theorem tagLens_ok [VG.Proof.Gcm.Arm.GhashLaw] {H J : Block} {s : State} (he : Env c st w sp k7 k8 s)
+theorem tagLens_ok [VG.Proof.Gcm.Arm.GhashLaw] {H J : Block} {s : State} (he : Env c st w sp fp k8 s)
     (hH : blockAt s.mem (State.addr c + BitVec.ofNat 64 240) = H) (hJ : blockAt s.mem (State.addr st) = J) :
-    WP isa (lens 16) s (TagMid c st w sp k7 k8 H (blockAt s.mem (State.addr st + BitVec.ofNat 64 16)) J
-      (s.gpr .r5 ++ s.gpr .r4).toNat (s.gpr .r7 ++ s.gpr .r6).toNat s.mem) := by
+    WP isa (lens 16) s (TagMid c st w sp fp k8 H (blockAt s.mem (State.addr st + BitVec.ofNat 64 16)) J
+      (s.gpr .r5 ++ s.gpr .r4).toNat (s.gpr .r12 ++ s.gpr .r6).toNat s.mem) := by
   refine WP.mono (lens_ok L (yo := 16) (.inr rfl) he hH) fun s₁ ⟨he₁, _, hY₁, f₁⟩ => ?_
   have dJ : ∀ r ∈ Proof.Sm4Gcm.Arm.tFrame st w sp 16, (⟨State.addr st, 16⟩ : Region).Disjoint r := by
     intro r hr
@@ -248,7 +248,7 @@ theorem sepW {m : Mem} {a b : Addr} {v : BitVec 32} (h : (⟨a, 4⟩ : Region).D
   Mem.readW_writeW_sep (h.sep (Region.contains_self _ _) (Region.contains_self _ _)) (by decide)
 
 /-- The accumulator copied to `W + o`, and the arguments of `vg_sm4_ctr32`. -/
-theorem tagArgs_ok {o : Nat} (ho : o = 0 ∨ o = 112) {s : State} (he : Env c st w sp k7 k8 s) :
+theorem tagArgs_ok {o : Nat} (ho : o = 0 ∨ o = 112) {s : State} (he : Env c st w sp fp k8 s) :
     ∃ s', runBlock isa (tagArgs o) s = some s' ∧
       s'.mem = store4 s.mem (State.addr w + BitVec.ofNat 64 o) (s.mem.readW (State.addr st + BitVec.ofNat 64 16) 32)
         (s.mem.readW (State.addr st + BitVec.ofNat 64 16 + BitVec.ofNat 64 4) 32)
@@ -258,7 +258,7 @@ theorem tagArgs_ok {o : Nat} (ho : o = 0 ∨ o = 112) {s : State} (he : Env c st
       s'.gpr .r12 = BitVec.ofNat 32 1 ∧
       (∀ r, r ≠ .r0 → r ≠ .r2 → r ≠ .r3 → r ≠ .r12 → s'.gpr r = s.gpr r) ∧
       s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp := by
-  have h9 := he.r9; have h10 := he.r10; have h11 := he.r11
+  have h9 := he.r9; have h10 := he.r10; have h11 := he.r7
   have hoW : o + 16 ≤ 16 ∨ (96 ≤ o ∧ o + 16 ≤ 768) := by omega_arith
   have r₀ := he.perm.stR (show 16 + 4 ≤ 80 by decide)
   have r₁ := he.perm.stR (show 20 + 4 ≤ 80 by decide)
@@ -297,7 +297,7 @@ theorem tagArgs_ok {o : Nat} (ho : o = 0 ∨ o = 112) {s : State} (he : Env c st
   all_goals rfl
 
 /-- The arguments of `vg_sm4_ctr32` on the tag at `W + o`, with the counter block `J₀` at the state. -/
-theorem ctrTag_mk {o : Nat} (ho : o = 0 ∨ o = 112) {s : State} (he : Env c st w sp k7 k8 s)
+theorem ctrTag_mk {o : Nat} (ho : o = 0 ∨ o = 112) {s : State} (he : Env c st w sp fp k8 s)
     (h0 : s.gpr .r0 = c) (h2 : s.gpr .r2 = st)
     (h3 : s.gpr .r3 = w + BitVec.ofNat 32 o) (h12 : s.gpr .r12 = BitVec.ofNat 32 1) :
     CtrCall s c st (w + BitVec.ofNat 32 o) 1 := by
@@ -321,13 +321,13 @@ theorem ctrTag_mk {o : Nat} (ho : o = 0 ∨ o = 112) {s : State} (he : Env c st 
 
 /-- The copy and the call of `vg_sm4_ctr32` on it. -/
 theorem tagCall_ok {o : Nat} (ho : o = 0 ∨ o = 112) {H Y J : Block} {aLen cLen : Nat} {m₀ : Mem} {s : State}
-    (h : TagMid c st w sp k7 k8 H Y J aLen cLen m₀ s) :
-    WP isa (.seq (.block (tagArgs o)) ctrCall) s (TagOut c st w sp k7 k8 o H Y J aLen cLen m₀) := by
+    (h : TagMid c st w sp fp k8 H Y J aLen cLen m₀ s) :
+    WP isa (.seq (.block (tagArgs o)) ctrCall) s (TagOut c st w sp fp k8 o H Y J aLen cLen m₀) := by
   have he := h.env
   have hoW : o + 16 ≤ 16 ∨ (96 ≤ o ∧ o + 16 ≤ 768) := by omega_arith
   obtain ⟨s₂, run₂, hm₂, h0, h2, h3, h12, hg₂, hrd₂, hwr₂, hsp₂⟩ := tagArgs_ok L ho he
   refine WP.seq (WP.of_runBlock ⟨s₂, run₂, ?_⟩)
-  have he₂ : Env c st w sp k7 k8 s₂ := he.keep (fun r hr => by
+  have he₂ : Env c st w sp fp k8 s₂ := he.keep (fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl <;>
       exact hg₂ _ (by decide) (by decide) (by decide) (by decide)) hsp₂ hrd₂ hwr₂
@@ -369,10 +369,10 @@ theorem tagCall_ok {o : Nat} (ho : o = 0 ∨ o = 112) {H Y J : Block} {aLen cLen
       · exact ⟨_, by simp, fun _ h => h⟩
 
 /-- `tag o`, for `o` of 0 or 112. -/
-theorem tag_ok [VG.Proof.Gcm.Arm.GhashLaw] {o : Nat} (ho : o = 0 ∨ o = 112) {H J : Block} {s : State} (he : Env c st w sp k7 k8 s)
+theorem tag_ok [VG.Proof.Gcm.Arm.GhashLaw] {o : Nat} (ho : o = 0 ∨ o = 112) {H J : Block} {s : State} (he : Env c st w sp fp k8 s)
     (hH : blockAt s.mem (State.addr c + BitVec.ofNat 64 240) = H) (hJ : blockAt s.mem (State.addr st) = J) :
-    WP isa (tag o) s (TagOut c st w sp k7 k8 o H (blockAt s.mem (State.addr st + BitVec.ofNat 64 16)) J
-      (s.gpr .r5 ++ s.gpr .r4).toNat (s.gpr .r7 ++ s.gpr .r6).toNat s.mem) :=
+    WP isa (tag o) s (TagOut c st w sp fp k8 o H (blockAt s.mem (State.addr st + BitVec.ofNat 64 16)) J
+      (s.gpr .r5 ++ s.gpr .r4).toNat (s.gpr .r12 ++ s.gpr .r6).toNat s.mem) :=
   WP.seq (WP.mono (tagLens_ok L he hH hJ) fun _ hm => tagCall_ok L ho hm)
 
 end
@@ -733,9 +733,9 @@ abbrev absFrame (st w sp : BitVec 32) (yo : Nat) : List Region :=
 
 /-- Before `absorb yo`: GHASH has absorbed `x` (with hash subkey `H`), and
 `r4`, `r5`, `r6` hold the data, its length and `len(x) mod 16`. -/
-structure AbsIn (c st w sp k7 k8 : BitVec 32) (yo : Nat) (H : Block) (x : List Byte) (D : BitVec 32) (n : Nat)
+structure AbsIn (c st w sp fp k8 : BitVec 32) (yo : Nat) (H : Block) (x : List Byte) (D : BitVec 32) (n : Nat)
     (s : State) : Prop where
-  env : Env c st w sp k7 k8 s
+  env : Env c st w sp fp k8 s
   r4 : s.gpr .r4 = D
   r5 : s.gpr .r5 = BitVec.ofNat 32 n
   r6 : s.gpr .r6 = BitVec.ofNat 32 (x.length % 16)
@@ -743,9 +743,9 @@ structure AbsIn (c st w sp k7 k8 : BitVec 32) (yo : Nat) (H : Block) (x : List B
   hH : blockAt s.mem (State.addr c + BitVec.ofNat 64 240) = H
 
 /-- Part of the way: `j` bytes absorbed, from `m₀`. -/
-structure AbsMid (c st w sp k7 k8 : BitVec 32) (yo : Nat) (H : Block) (x : List Byte) (D : BitVec 32) (n : Nat)
+structure AbsMid (c st w sp fp k8 : BitVec 32) (yo : Nat) (H : Block) (x : List Byte) (D : BitVec 32) (n : Nat)
     (m₀ : Mem) (j : Nat) (s : State) : Prop where
-  env : Env c st w sp k7 k8 s
+  env : Env c st w sp fp k8 s
   le : j ≤ n
   r4 : s.gpr .r4 = D + BitVec.ofNat 32 j
   r5 : s.gpr .r5 = BitVec.ofNat 32 (n - j)
@@ -758,15 +758,15 @@ structure AbsMid (c st w sp k7 k8 : BitVec 32) (yo : Nat) (H : Block) (x : List 
   frame : Frame (absFrame st w sp yo) m₀ s.mem
 
 /-- After: everything absorbed, from `x₀` absorbed in `m₀` to `x`. -/
-structure AbsOut (c st w sp k7 k8 : BitVec 32) (yo : Nat) (H : Block) (x₀ x : List Byte) (m₀ : Mem) (s : State) :
+structure AbsOut (c st w sp fp k8 : BitVec 32) (yo : Nat) (H : Block) (x₀ x : List Byte) (m₀ : Mem) (s : State) :
     Prop where
-  env : Env c st w sp k7 k8 s
+  env : Env c st w sp fp k8 s
   abs : Absorbed m₀ (State.addr st + BitVec.ofNat 64 yo) (State.addr st + BitVec.ofNat 64 32) H x₀ →
     Absorbed s.mem (State.addr st + BitVec.ofNat 64 yo) (State.addr st + BitVec.ofNat 64 32) H x
   frame : Frame (absFrame st w sp yo) m₀ s.mem
 
 section
-variable {c st w sp k7 k8 : BitVec 32} (L : Lay c st w sp) {yo : Nat} (hyo : yo = 0 ∨ yo = 16)
+variable {c st w sp fp k8 : BitVec 32} (L : Lay c st w sp) {yo : Nat} (hyo : yo = 0 ∨ yo = 16)
 include L hyo
 
 omit L in
@@ -811,9 +811,9 @@ end
 
 /-- After `headPre`: `k = min (16 - o, n)` bytes copied into the buffer, the
 arguments advanced, and `Z` set iff the buffer is full. -/
-structure HeadMid (c st w sp k7 k8 : BitVec 32) (yo : Nat) (H : Block) (x : List Byte) (D : BitVec 32) (n : Nat)
+structure HeadMid (c st w sp fp k8 : BitVec 32) (yo : Nat) (H : Block) (x : List Byte) (D : BitVec 32) (n : Nat)
     (m₀ : Mem) (k : Nat) (s : State) : Prop where
-  env : Env c st w sp k7 k8 s
+  env : Env c st w sp fp k8 s
   kmin : k = min (16 - x.length % 16) n
   k1 : 1 ≤ k
   k16 : x.length % 16 + k ≤ 16
@@ -831,13 +831,13 @@ structure HeadMid (c st w sp k7 k8 : BitVec 32) (yo : Nat) (H : Block) (x : List
   fw : Frame [⟨State.addr st + BitVec.ofNat 64 (32 + x.length % 16), k⟩] m₀ s.mem
 
 section
-variable {c st w sp k7 k8 : BitVec 32} (L : Lay c st w sp) {yo : Nat} (hyo : yo = 0 ∨ yo = 16)
+variable {c st w sp fp k8 : BitVec 32} (L : Lay c st w sp) {yo : Nat} (hyo : yo = 0 ∨ yo = 16)
 include L hyo
 
 /-- Filling the buffer: `minLen`, the copy and the comparison with 16. -/
 theorem headPre_ok {H : Block} {x : List Byte} {D : BitVec 32} {n : Nat} {s : State}
-    (h : AbsIn c st w sp k7 k8 yo H x D n s) (hn : n ≠ 0) (ho : x.length % 16 ≠ 0) :
-    WP isa headPre s (fun s' => ∃ k, HeadMid c st w sp k7 k8 yo H x D n s.mem k s') := by
+    (h : AbsIn c st w sp fp k8 yo H x D n s) (hn : n ≠ 0) (ho : x.length % 16 ≠ 0) :
+    WP isa headPre s (fun s' => ∃ k, HeadMid c st w sp fp k8 yo H x D n s.mem k s') := by
   obtain hlt : x.length % 16 < 16 := Nat.mod_lt _ (by decide)
   have hn32 : n < 2 ^ 32 := h.data.lt32
   have he := h.env
@@ -913,14 +913,14 @@ theorem headPre_ok {H : Block} {x : List Byte} {D : BitVec 32} {n : Nat} {s : St
 end
 
 section
-variable {c st w sp k7 k8 : BitVec 32} (L : Lay c st w sp) {yo : Nat} (hyo : yo = 0 ∨ yo = 16)
+variable {c st w sp fp k8 : BitVec 32} (L : Lay c st w sp) {yo : Nat} (hyo : yo = 0 ∨ yo = 16)
 include L hyo
 
 /-- After `headPre`: the buffer absorbed if full. -/
 theorem headPost_ok [VG.Proof.Gcm.Arm.GhashLaw] {H : Block} {x : List Byte} {D : BitVec 32} {n : Nat} {m₀ : Mem} {k : Nat} {s : State}
-    (h : HeadMid c st w sp k7 k8 yo H x D n m₀ k s) :
+    (h : HeadMid c st w sp fp k8 yo H x D n m₀ k s) :
     WP isa (.ite .eq (ghash1 yo .r10 32) (.block [])) s
-      (fun s' => ∃ j, j = k ∧ AbsMid c st w sp k7 k8 yo H x D n m₀ j s') := by
+      (fun s' => ∃ j, j = k ∧ AbsMid c st w sp fp k8 yo H x D n m₀ j s') := by
   have he := h.env
   obtain hk1 := h.k1; have hk16 := h.k16; have hkn := h.kn; have hkm := h.kmin
   obtain hdk := length_bytesAt m₀ (State.addr D) k
@@ -955,16 +955,16 @@ theorem headPost_ok [VG.Proof.Gcm.Arm.GhashLaw] {H : Block} {x : List Byte} {D :
 
 /-- Filling the buffer. -/
 theorem head_ok [VG.Proof.Gcm.Arm.GhashLaw] {H : Block} {x : List Byte} {D : BitVec 32} {n : Nat} {s : State}
-    (h : AbsIn c st w sp k7 k8 yo H x D n s) (hn : n ≠ 0) (ho : x.length % 16 ≠ 0) :
+    (h : AbsIn c st w sp fp k8 yo H x D n s) (hn : n ≠ 0) (ho : x.length % 16 ≠ 0) :
     WP isa (absorbHead yo) s (fun s' => ∃ j, j = min (16 - x.length % 16) n ∧
-      AbsMid c st w sp k7 k8 yo H x D n s.mem j s') :=
+      AbsMid c st w sp fp k8 yo H x D n s.mem j s') :=
   WP.seq (WP.mono (headPre_ok L hyo h hn ho) fun _ ⟨_, hm⟩ =>
     WP.mono (headPost_ok L hyo hm) fun _ ⟨j, hj, h'⟩ => ⟨j, hj.trans hm.kmin, h'⟩)
 
 end
 
 section
-variable {c st w sp k7 k8 : BitVec 32} (L : Lay c st w sp) {yo : Nat} (hyo : yo = 0 ∨ yo = 16)
+variable {c st w sp fp k8 : BitVec 32} (L : Lay c st w sp) {yo : Nat} (hyo : yo = 0 ∨ yo = 16)
 include L hyo
 
 omit L hyo in
@@ -994,16 +994,16 @@ theorem split_ok {s : State} {D : BitVec 32} {n j : Nat} (hj : j ≤ n) (hn : n 
 
 /-- The whole blocks. -/
 theorem whole_ok [VG.Proof.Gcm.Arm.GhashLaw] {H : Block} {x : List Byte} {D : BitVec 32} {n : Nat} {m₀ : Mem} {j : Nat} {s : State}
-    (h : AbsMid c st w sp k7 k8 yo H x D n m₀ j s) (hm₀ : bytesAt s.mem (State.addr D) n = bytesAt m₀ (State.addr D) n) :
+    (h : AbsMid c st w sp fp k8 yo H x D n m₀ j s) (hm₀ : bytesAt s.mem (State.addr D) n = bytesAt m₀ (State.addr D) n) :
     WP isa (absorbWhole yo) s (fun s' => ∃ j', j' = j + 16 * ((n - j) / 16) ∧
-      AbsMid c st w sp k7 k8 yo H x D n m₀ j' s' ∧ n - j' < 16) := by
+      AbsMid c st w sp fp k8 yo H x D n m₀ j' s' ∧ n - j' < 16) := by
   have hn' := h.data.lt32
   have he := h.env
   obtain ⟨s₁, run₁, h2, h3, h4, h5, hz, hg₁, hk₁⟩ := split_ok h.le hn' h.r4 h.r5
   generalize hnb : (n - j) / 16 = nb at h3 h4 h5 hz
   obtain h16 : 16 * nb ≤ n - j := by omega_arith
   refine WP.seq (WP.of_runBlock ⟨s₁, run₁, ?_⟩)
-  obtain he₁ : Env c st w sp k7 k8 s₁ := he.keep (fun r hr => by
+  obtain he₁ : Env c st w sp fp k8 s₁ := he.keep (fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl <;> exact hg₁ _ (by decide) (by decide) (by decide) (by decide) (by decide)
       (by decide)) hk₁.sp hk₁.rd hk₁.wr
@@ -1016,9 +1016,9 @@ theorem whole_ok [VG.Proof.Gcm.Arm.GhashLaw] {H : Block} {x : List Byte} {D : Bi
   · have h0 : nb ≠ 0 := by simpa using hf
     obtain hw : (x.length + j) % 16 = 0 := h.whole.resolve_left (by omega_arith)
     obtain hdj := h.data.sub (j := j) (k := 16 * nb) (by omega_arith) (by omega_arith)
-    obtain h9 := he₁.r9; have h10 := he₁.r10; have h11 := he₁.r11
+    obtain h9 := he₁.r9; have h10 := he₁.r10; have h11 := he₁.r7
     obtain ⟨s₂, run₂, h0', h1', h12', hg₂, hk₂⟩ : ∃ s₂, runBlock isa
-        [addI .r0 .r9 hO, addI .r1 .r10 yo, addI .r12 .r11 scrO] s₁ = some s₂ ∧
+        [addI .r0 .r9 hO, addI .r1 .r10 yo, addI .r12 .r7 scrO] s₁ = some s₂ ∧
         s₂.gpr .r0 = c + BitVec.ofNat 32 240 ∧ s₂.gpr .r1 = st + BitVec.ofNat 32 yo ∧
         s₂.gpr .r12 = w + BitVec.ofNat 32 512 ∧
         (∀ r, r ≠ .r0 → r ≠ .r1 → r ≠ .r12 → s₂.gpr r = s₁.gpr r) ∧ Keeps s₁ s₂ := by
@@ -1030,7 +1030,7 @@ theorem whole_ok [VG.Proof.Gcm.Arm.GhashLaw] {H : Block} {x : List Byte} {D : Bi
       · intro r a b d; simp [gpr_setReg, a, b, d]
       · exact ⟨rfl, rfl, rfl, rfl⟩
     refine WP.seq (WP.of_runBlock ⟨s₂, run₂, ?_⟩)
-    obtain he₂ : Env c st w sp k7 k8 s₂ := he₁.keep (fun r hr => by
+    obtain he₂ : Env c st w sp fp k8 s₂ := he₁.keep (fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl | rfl <;> exact hg₂ _ (by decide) (by decide) (by decide)) hk₂.sp hk₂.rd hk₂.wr
     obtain eD := h.data.addr (j := j) (by omega_arith)
@@ -1075,14 +1075,14 @@ theorem whole_ok [VG.Proof.Gcm.Arm.GhashLaw] {H : Block} {x : List Byte} {D : Bi
 
 /-- The last bytes, buffered. -/
 theorem tail_ok {H : Block} {x : List Byte} {D : BitVec 32} {n : Nat} {m₀ : Mem} {j : Nat} {s : State}
-    (h : AbsMid c st w sp k7 k8 yo H x D n m₀ j s) (hj : n - j < 16)
+    (h : AbsMid c st w sp fp k8 yo H x D n m₀ j s) (hj : n - j < 16)
     (hm₀ : bytesAt s.mem (State.addr D) n = bytesAt m₀ (State.addr D) n) :
-    WP isa absorbTail s (AbsOut c st w sp k7 k8 yo H x (x ++ bytesAt m₀ (State.addr D) n) m₀) := by
+    WP isa absorbTail s (AbsOut c st w sp fp k8 yo H x (x ++ bytesAt m₀ (State.addr D) n) m₀) := by
   have hn' := h.data.lt32
   have he := h.env
   obtain ⟨s₁, run₁, hz, hg₁, hm₁, hrd₁, hwr₁, hsp₁⟩ := cmp0_ok s .r5 h.r5 (by omega_arith)
   refine WP.seq (WP.of_runBlock ⟨s₁, run₁, ?_⟩)
-  obtain he₁ : Env c st w sp k7 k8 s₁ := he.keep (fun r _ => by rw [hg₁]) hsp₁ hrd₁ hwr₁
+  obtain he₁ : Env c st w sp fp k8 s₁ := he.keep (fun r _ => by rw [hg₁]) hsp₁ hrd₁ hwr₁
   refine WP.ite (decide (n - j = 0)) (eval_eq' hz) (fun ht => ?_) (fun hf => ?_)
   · have h0 : j = n := by have := h.le; simp at ht; omega_arith
     subst h0
@@ -1144,7 +1144,7 @@ theorem tail_ok {H : Block} {x : List Byte} {D : BitVec 32} {n : Nat} {m₀ : Me
 
 omit L hyo in
 theorem AbsIn.keep {H : Block} {x : List Byte} {D : BitVec 32} {n : Nat} {s s' : State}
-    (h : AbsIn c st w sp k7 k8 yo H x D n s) (hg : s'.gpr = s.gpr) (hk : Keeps s s') : AbsIn c st w sp k7 k8 yo H x D n s' where
+    (h : AbsIn c st w sp fp k8 yo H x D n s) (hg : s'.gpr = s.gpr) (hk : Keeps s s') : AbsIn c st w sp fp k8 yo H x D n s' where
   env := h.env.keep (fun r _ => by rw [hg]) hk.sp hk.rd hk.wr
   r4 := by rw [hg]; exact h.r4
   r5 := by rw [hg]; exact h.r5
@@ -1154,14 +1154,14 @@ theorem AbsIn.keep {H : Block} {x : List Byte} {D : BitVec 32} {n : Nat} {s s' :
 
 omit L in
 theorem AbsMid.data_eq {H : Block} {x : List Byte} {D : BitVec 32} {n : Nat} {m₀ : Mem} {j : Nat} {s : State}
-    (h : AbsMid c st w sp k7 k8 yo H x D n m₀ j s) : bytesAt s.mem (State.addr D) n = bytesAt m₀ (State.addr D) n :=
+    (h : AbsMid c st w sp fp k8 yo H x D n m₀ j s) : bytesAt s.mem (State.addr D) n = bytesAt m₀ (State.addr D) n :=
   bytesAt_frame h.frame (data_absFrame hyo h.data) (by have := h.data.lt; omega_arith)
 
 /-- After the first test: the buffer filled if it holds bytes. -/
 theorem absorbFill_ok [VG.Proof.Gcm.Arm.GhashLaw] {H : Block} {x : List Byte} {D : BitVec 32} {n : Nat} {s : State}
-    (h : AbsIn c st w sp k7 k8 yo H x D n s) (h0 : n ≠ 0) :
+    (h : AbsIn c st w sp fp k8 yo H x D n s) (h0 : n ≠ 0) :
     WP isa (absorbFill yo) s (fun s' => ∃ j, j = (if x.length % 16 = 0 then 0 else min (16 - x.length % 16) n) ∧
-      AbsMid c st w sp k7 k8 yo H x D n s.mem j s') := by
+      AbsMid c st w sp fp k8 yo H x D n s.mem j s') := by
   obtain ⟨s₂, run₂, hz₂, hg₂, hm₂, hrd₂, hwr₂, hsp₂⟩ := cmp0_ok s .r6 h.r6
     (by have := Nat.mod_lt x.length (show 16 > 0 by decide); omega_arith)
   obtain h₂ := h.keep hg₂ ⟨hm₂, hrd₂, hwr₂, hsp₂⟩
@@ -1177,8 +1177,8 @@ theorem absorbFill_ok [VG.Proof.Gcm.Arm.GhashLaw] {H : Block} {x : List Byte} {D
 
 /-- `absorb yo`. -/
 theorem absorb_ok [VG.Proof.Gcm.Arm.GhashLaw] {H : Block} {x : List Byte} {D : BitVec 32} {n : Nat} {s : State}
-    (h : AbsIn c st w sp k7 k8 yo H x D n s) :
-    WP isa (absorb yo) s (AbsOut c st w sp k7 k8 yo H x (x ++ bytesAt s.mem (State.addr D) n) s.mem) := by
+    (h : AbsIn c st w sp fp k8 yo H x D n s) :
+    WP isa (absorb yo) s (AbsOut c st w sp fp k8 yo H x (x ++ bytesAt s.mem (State.addr D) n) s.mem) := by
   have hn' := h.data.lt32
   obtain ⟨s₁, run₁, hz, hg₁, hm₁, hrd₁, hwr₁, hsp₁⟩ := cmp0_ok s .r5 h.r5 hn'
   obtain h₁ := h.keep hg₁ ⟨hm₁, hrd₁, hwr₁, hsp₁⟩
@@ -1209,7 +1209,7 @@ Untrusted: everything here is checked by Lean. `j0` writes `J₀` for the
 12-byte nonce (`j012_ok`), and otherwise GHASH of the nonce padded with
 zeros and the lengths block, with `absorb`, `flush` and `lens` on the
 accumulator at the state's first block (`j0hash_ok`), the nonce's length
-kept in `r7`. `initState` then zeroes the accumulator and writes the first
+kept at the state's offset 64. `initState` then zeroes the accumulator and writes the first
 counter block `inc₃₂(J₀)` (`initState_ok`).
 -/
 
@@ -1250,23 +1250,23 @@ abbrev j0Frame (st w sp : BitVec 32) : List Region :=
   [⟨State.addr st, 80⟩, ⟨State.addr w + BitVec.ofNat 64 96, 16⟩, ⟨State.addr w + BitVec.ofNat 64 512, 256⟩, below sp]
 
 /-- Before `j0`: the `n`-byte nonce at `Np`. -/
-structure J0In (c st w sp k7 k8 : BitVec 32) (H : Block) (Np : BitVec 32) (n : Nat) (s : State) : Prop where
-  env : Env c st w sp k7 k8 s
+structure J0In (c st w sp fp k8 : BitVec 32) (H : Block) (Np : BitVec 32) (n : Nat) (s : State) : Prop where
+  env : Env c st w sp fp k8 s
   hH : blockAt s.mem (State.addr c + BitVec.ofNat 64 240) = H
   r4 : s.gpr .r4 = Np
   r5 : s.gpr .r5 = BitVec.ofNat 32 n
   data : DataOk st w sp s Np n
 
-/-- `J₀` written, from `m₀`, with some value of `r7`. -/
-structure J0Mid (c st w sp k8 : BitVec 32) (H : Block) (iv : List Byte) (m₀ : Mem) (s : State) : Prop where
-  env : ∃ k7, Env c st w sp k7 k8 s
+/-- `J₀` written, from `m₀`. -/
+structure J0Mid (c st w sp fp k8 : BitVec 32) (H : Block) (iv : List Byte) (m₀ : Mem) (s : State) : Prop where
+  env : Env c st w sp fp k8 s
   hH : blockAt s.mem (State.addr c + BitVec.ofNat 64 240) = H
   j0 : blockAt s.mem (State.addr st) = Spec.Gcm.j0 H iv
   frame : Frame (j0Frame st w sp) m₀ s.mem
 
 /-- After `j0`: `J₀`, the accumulator zeroed and the first counter block. -/
-structure J0Out (c st w sp k8 : BitVec 32) (H : Block) (iv : List Byte) (m₀ : Mem) (s : State) : Prop where
-  env : ∃ k7, Env c st w sp k7 k8 s
+structure J0Out (c st w sp fp k8 : BitVec 32) (H : Block) (iv : List Byte) (m₀ : Mem) (s : State) : Prop where
+  env : Env c st w sp fp k8 s
   hH : blockAt s.mem (State.addr c + BitVec.ofNat 64 240) = H
   j0 : blockAt s.mem (State.addr st) = Spec.Gcm.j0 H iv
   y : blockAt s.mem (State.addr st + BitVec.ofNat 64 16) = 0
@@ -1274,7 +1274,7 @@ structure J0Out (c st w sp k8 : BitVec 32) (H : Block) (iv : List Byte) (m₀ : 
   frame : Frame (j0Frame st w sp) m₀ s.mem
 
 section
-variable {c st w sp k7 k8 : BitVec 32} (L : Lay c st w sp)
+variable {c st w sp fp k8 : BitVec 32} (L : Lay c st w sp)
 include L
 
 omit L in
@@ -1285,8 +1285,8 @@ theorem st_j0Frame {m m' : Mem} {d k : Nat} (h : Frame [⟨State.addr st + BitVe
     exact ⟨_, List.mem_cons_self .., Lay.stSub hk⟩
 
 /-- `J₀` of a 12-byte nonce. -/
-theorem j012_ok {H : Block} {Np : BitVec 32} {s : State} (h : J0In c st w sp k7 k8 H Np 12 s) :
-    WP isa (.block j012) s (J0Mid c st w sp k8 H (bytesAt s.mem (State.addr Np) 12) s.mem) := by
+theorem j012_ok {H : Block} {Np : BitVec 32} {s : State} (h : J0In c st w sp fp k8 H Np 12 s) :
+    WP isa (.block j012) s (J0Mid c st w sp fp k8 H (bytesAt s.mem (State.addr Np) 12) s.mem) := by
   have he := h.env
   have h10 := he.r10
   have hd := h.data
@@ -1316,10 +1316,10 @@ theorem j012_ok {H : Block} {Np : BitVec 32} {s : State} (h : J0In c st w sp k7 
   refine WP.of_runBlock ⟨s', run, ?_⟩
   obtain f : Frame [⟨State.addr st + BitVec.ofNat 64 0, 16⟩] s.mem s'.mem := by
     rw [hm]; simpa using Cmac.frame_store4 (m := s.mem) (State.addr st) _ _ _ _
-  refine ⟨⟨k7, he.keep (fun r hr => by
+  refine ⟨he.keep (fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl | rfl <;> exact hg _ (by decide) (by decide) (by decide) (by decide))
-      hsp hrd hwr⟩, ?_, ?_, st_j0Frame f (by decide)⟩
+      hsp hrd hwr, ?_, ?_, st_j0Frame f (by decide)⟩
   · rw [blockAt_frame f fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact L.ctx_st (by decide) (by decide), h.hH]
   · have hb : bytesAt s.mem (State.addr Np) 12 = bytesAt s.mem (State.addr Np) 4 ++
@@ -1330,9 +1330,9 @@ theorem j012_ok {H : Block} {Np : BitVec 32} {s : State} (h : J0In c st w sp k7 
       Cmac.le4_readW, Cmac.le4_readW, le4_one, hb]
 
 /-- The first counter block, and the accumulator zeroed. -/
-theorem initState_ok {H : Block} {iv : List Byte} {m₀ : Mem} {s : State} (h : J0Mid c st w sp k8 H iv m₀ s) :
-    WP isa (.block initState) s (J0Out c st w sp k8 H iv m₀) := by
-  obtain ⟨k7', he⟩ := h.env
+theorem initState_ok {H : Block} {iv : List Byte} {m₀ : Mem} {s : State} (h : J0Mid c st w sp fp k8 H iv m₀ s) :
+    WP isa (.block initState) s (J0Out c st w sp fp k8 H iv m₀) := by
+  have he := h.env
   have h10 := he.r10
   obtain r₀ := he.perm.stR (show 0 + 4 ≤ 80 by decide)
   obtain r₁ := he.perm.stR (show 4 + 4 ≤ 80 by decide)
@@ -1396,11 +1396,11 @@ theorem initState_ok {H : Block} {iv : List Byte} {m₀ : Mem} {s : State} (h : 
         simp only [List.mem_singleton] at hr; subst hr
         simpa using Lay.st_st (st := st) (a := 0) (n := 16) (d := 48) (k := 16) (.inl (by decide)) (by decide)
           (by decide))]
-  refine ⟨⟨k7', he.keep (fun r hr => by
+  refine ⟨he.keep (fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl | rfl <;>
         rw [hg _ (by decide), hg₁ _ (by decide) (by decide) (by decide) (by decide)])
-      (hsp.trans hsp₁) (hrd.trans hrd₁) (hwr.trans hwr₁)⟩, ?_, by rw [hJ, h.j0], ?_, ?_,
+      (hsp.trans hsp₁) (hrd.trans hrd₁) (hwr.trans hwr₁), ?_, by rw [hJ, h.j0], ?_, ?_,
     h.frame.trans (st_j0Frame ff (by decide))⟩
   · rw [blockAt_frame ff (fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact L.ctx_st (by decide) (by decide)), h.hH]
@@ -1415,7 +1415,7 @@ theorem initState_ok {H : Block} {iv : List Byte} {m₀ : Mem} {s : State} (h : 
 end
 
 section
-variable {c st w sp k7 k8 : BitVec 32} (L : Lay c st w sp)
+variable {c st w sp fp k8 : BitVec 32} (L : Lay c st w sp)
 include L
 
 omit L in
@@ -1438,15 +1438,36 @@ theorem t_j0Frame {m m' : Mem} (h : Frame (tFrame st w sp 0) m m') : Frame (j0Fr
     · exact ⟨_, by simp, fun _ h => h⟩
     · exact ⟨_, by simp, fun _ h => h⟩
 
+/-- The nonce's length, at the state's offset 64, is outside what `absorb` writes. -/
+theorem len_absFrame : ∀ r ∈ absFrame st w sp 0, (⟨State.addr st + BitVec.ofNat 64 64, 4⟩ : Region).Disjoint r := by
+  intro r hr
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl | rfl | rfl
+  · exact Lay.st_st (.inr (by decide)) (by decide) (by decide)
+  · exact Lay.st_st (.inr (by decide)) (by decide) (by decide)
+  · exact L.st_w (by decide) (.inr ⟨by decide, by decide⟩)
+  · exact (L.stk_st (by decide)).symm
+
+/-- … and what `flush` writes. -/
+theorem len_tFrame : ∀ r ∈ tFrame st w sp 0, (⟨State.addr st + BitVec.ofNat 64 64, 4⟩ : Region).Disjoint r := by
+  intro r hr
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl | rfl | rfl
+  · exact Lay.st_st (.inr (by decide)) (by decide) (by decide)
+  · exact L.st_w (by decide) (.inr ⟨by decide, by decide⟩)
+  · exact L.st_w (by decide) (.inr ⟨by decide, by decide⟩)
+  · exact (L.stk_st (by decide)).symm
+
 /-- The first block of `j0hash`: the accumulator at the state zeroed, the
-nonce's length kept in `r7`. -/
-theorem j0zero_ok {H : Block} {Np : BitVec 32} {n : Nat} {s : State} (h : J0In c st w sp k7 k8 H Np n s) :
+nonce's length kept where the keystream block will be. -/
+theorem j0zero_ok {H : Block} {Np : BitVec 32} {n : Nat} {s : State} (h : J0In c st w sp fp k8 H Np n s) :
     WP isa (.block [.mov .r0 (imm 0), .str .r0 .r10 0, .str .r0 .r10 4, .str .r0 .r10 8, .str .r0 .r10 12,
-      .mov .r7 (.reg .r5), .mov .r6 (imm 0)]) s
-      (fun s' => AbsIn c st w sp (BitVec.ofNat 32 n) k8 0 H [] Np n s' ∧
+      .str .r5 .r10 64, .mov .r6 (imm 0)]) s
+      (fun s' => AbsIn c st w sp fp k8 0 H [] Np n s' ∧
         blockAt s'.mem (State.addr st + BitVec.ofNat 64 0) = 0 ∧
         bytesAt s'.mem (State.addr Np) n = bytesAt s.mem (State.addr Np) n ∧
-        Frame [⟨State.addr st, 16⟩] s.mem s'.mem) := by
+        s'.mem.readW (State.addr st + BitVec.ofNat 64 64) 32 = BitVec.ofNat 32 n ∧
+        Frame [⟨State.addr st, 16⟩, ⟨State.addr st + BitVec.ofNat 64 64, 4⟩] s.mem s'.mem) := by
   have he := h.env
   have hd := h.data
   have h10 := he.r10
@@ -1455,81 +1476,105 @@ theorem j0zero_ok {H : Block} {Np : BitVec 32} {n : Nat} {s : State} (h : J0In c
   obtain z₂ := he.perm.stW (show 8 + 4 ≤ 80 by decide)
   obtain z₃ := he.perm.stW (show 12 + 4 ≤ 80 by decide)
   simp only [add_ofNat_zero] at z₀
-  obtain ⟨s₁, run₁, hm₁, h6, h7, hg₁, hrd₁, hwr₁, hsp₁⟩ : ∃ s₁, runBlock isa [.mov .r0 (imm 0), .str .r0 .r10 0,
-      .str .r0 .r10 4, .str .r0 .r10 8, .str .r0 .r10 12, .mov .r7 (.reg .r5), .mov .r6 (imm 0)] s = some s₁ ∧
-      s₁.mem = store4 s.mem (State.addr st) 0 0 0 0 ∧ s₁.gpr .r6 = BitVec.ofNat 32 0 ∧
-      s₁.gpr .r7 = BitVec.ofNat 32 n ∧ (∀ r, r ≠ .r0 → r ≠ .r6 → r ≠ .r7 → s₁.gpr r = s.gpr r) ∧
+  obtain z₄ := he.perm.stW (show 64 + 4 ≤ 80 by decide)
+  obtain ⟨s₁, run₁, hm₁, h6, hg₁, hrd₁, hwr₁, hsp₁⟩ : ∃ s₁, runBlock isa [.mov .r0 (imm 0), .str .r0 .r10 0,
+      .str .r0 .r10 4, .str .r0 .r10 8, .str .r0 .r10 12, .str .r5 .r10 64, .mov .r6 (imm 0)] s = some s₁ ∧
+      s₁.mem = (store4 s.mem (State.addr st) 0 0 0 0).writeW (State.addr st + BitVec.ofNat 64 64) (BitVec.ofNat 32 n) ∧
+      s₁.gpr .r6 = BitVec.ofNat 32 0 ∧ (∀ r, r ≠ .r0 → r ≠ .r6 → s₁.gpr r = s.gpr r) ∧
       s₁.rd = s.rd ∧ s₁.wr = s.wr ∧ s₁.sp = s.sp := by
-    refine ⟨_, by arun [h10, add_ofNat_zero, L.stA, z₀, z₁, z₂, z₃], ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-    · simp only [mem_setReg, mem_store, store4_eq]; rfl
+    refine ⟨_, by arun [h10, add_ofNat_zero, L.stA, z₀, z₁, z₂, z₃, z₄], ?_, ?_, ?_, ?_, ?_, ?_⟩
+    · simp only [mem_setReg, mem_store, store4_eq, ← h.r5]; rfl
     · simp [gpr_setReg]
-    · simp [gpr_setReg, h.r5]
-    · intro r a b d; simp [gpr_setReg, a, b, d]
+    · intro r a b; simp [gpr_setReg, a, b]
     all_goals rfl
   refine WP.of_runBlock ⟨s₁, run₁, ?_⟩
-  obtain he₁ := he.set7 h7 (fun r hr => by
+  have he₁ := he.keep (fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl <;> exact hg₁ _ (by decide) (by decide) (by decide)) hsp₁ hrd₁ hwr₁
-  obtain f₁ : Frame [⟨State.addr st, 16⟩] s.mem s₁.mem := by rw [hm₁]; exact Cmac.frame_store4 _ _ _ _ _
-  obtain dD : ∀ r ∈ [(⟨State.addr st, 16⟩ : Region)], (⟨State.addr Np, n⟩ : Region).Disjoint r := by
-    intro r hr; simp only [List.mem_singleton] at hr; subst hr
-    exact hd.st.sub_right (Region.sub_prefix (by decide))
-  refine ⟨⟨he₁, by rw [hg₁ _ (by decide) (by decide) (by decide), h.r4],
-    by rw [hg₁ _ (by decide) (by decide) (by decide), h.r5], h6, hd.of_eq hrd₁ hwr₁, ?_⟩, ?_,
-    bytesAt_frame f₁ dD (by have := hd.lt; omega_using [this]), f₁⟩
+    rcases hr with rfl | rfl | rfl | rfl | rfl <;> exact hg₁ _ (by decide) (by decide)) hsp₁ hrd₁ hwr₁
+  obtain f₀ : Frame [⟨State.addr st, 16⟩] s.mem (store4 s.mem (State.addr st) 0 0 0 0) :=
+    Cmac.frame_store4 _ _ _ _ _
+  obtain fl : Frame [⟨State.addr st + BitVec.ofNat 64 64, 4⟩] (store4 s.mem (State.addr st) 0 0 0 0) s₁.mem := by
+    rw [hm₁]; exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ _)
+  obtain f₁ : Frame [⟨State.addr st, 16⟩, ⟨State.addr st + BitVec.ofNat 64 64, 4⟩] s.mem s₁.mem :=
+    (f₀.mono fun r hr => by simp only [List.mem_singleton] at hr; subst hr; simp).trans
+      (fl.mono fun r hr => by simp only [List.mem_singleton] at hr; subst hr; simp)
+  obtain dD : ∀ r ∈ [(⟨State.addr st, 16⟩ : Region), ⟨State.addr st + BitVec.ofNat 64 64, 4⟩],
+      (⟨State.addr Np, n⟩ : Region).Disjoint r := by
+    intro r hr; simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl
+    · exact hd.st.sub_right (Region.sub_prefix (by decide))
+    · exact hd.st.sub_right (Lay.stSub (by decide))
+  refine ⟨⟨he₁, by rw [hg₁ _ (by decide) (by decide), h.r4],
+    by rw [hg₁ _ (by decide) (by decide), h.r5], h6, hd.of_eq hrd₁ hwr₁, ?_⟩, ?_,
+    bytesAt_frame f₁ dD (by have := hd.lt; omega_using [this]),
+    by rw [hm₁, Mem.readW_writeW_self32], f₁⟩
   · rw [blockAt_frame f₁ (fun r hr => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl
+      · simpa using L.ctx_st (a := 240) (n := 16) (d := 0) (k := 16) (by decide) (by decide)
+      · exact L.ctx_st (by decide) (by decide)), h.hH]
+  · rw [blockAt_frame fl (fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
-      simpa using L.ctx_st (a := 240) (n := 16) (d := 0) (k := 16) (by decide) (by decide)), h.hH]
-  · rw [add_ofNat_zero, blockAt, hm₁, Cmac.bytesAt_store4, Cmac.le4_zero]; decide
+      exact Lay.st_st (.inl (by decide)) (by decide) (by decide)), add_ofNat_zero, blockAt, Cmac.bytesAt_store4,
+      Cmac.le4_zero]
+    decide
 
 /-- `J₀` of a nonce of any length but 12: GHASH of the nonce padded and of
 the lengths block. -/
-theorem j0hash_ok [VG.Proof.Gcm.Arm.GhashLaw] {H : Block} {Np : BitVec 32} {n : Nat} {s : State} (h : J0In c st w sp k7 k8 H Np n s)
+theorem j0hash_ok [VG.Proof.Gcm.Arm.GhashLaw] {H : Block} {Np : BitVec 32} {n : Nat} {s : State} (h : J0In c st w sp fp k8 H Np n s)
     (hn : n ≠ 12) :
-    WP isa j0hash s (J0Mid c st w sp k8 H (bytesAt s.mem (State.addr Np) n) s.mem) := by
+    WP isa j0hash s (J0Mid c st w sp fp k8 H (bytesAt s.mem (State.addr Np) n) s.mem) := by
   have hd := h.data
   have hlt := hd.lt32
-  refine WP.seq (WP.mono (j0zero_ok L h) fun s₁ ⟨hai, hY₁, hiv, f₁⟩ => ?_)
+  refine WP.seq (WP.mono (j0zero_ok L h) fun s₁ ⟨hai, hY₁, hiv, hl₁, f₁⟩ => ?_)
   refine WP.seq (WP.mono (absorb_ok L (yo := 0) (.inl rfl) hai) fun s₂ ho => ?_)
   rw [List.nil_append, hiv] at ho
   obtain hab₂ := ho.abs (Proof.Gcm.absorbed_nil H hY₁)
   have he₂ := ho.env
   obtain hH₂ : blockAt s₂.mem (State.addr c + BitVec.ofNat 64 240) = H := by
     rw [blockAt_frame ho.frame (ctx_absFrame L (.inl rfl)), hai.hH]
-  obtain ⟨s₃, run₃, h6₃, hg₃, hk₃⟩ : ∃ s₃, runBlock isa [.dp .and .r6 .r7 (imm 15)] s₂ = some s₃ ∧
+  obtain hl₂ : s₂.mem.readW (State.addr st + BitVec.ofNat 64 64) 32 = BitVec.ofNat 32 n := by
+    rw [ho.frame.readW (Region.contains_self _ _) (fun r hr => len_absFrame L r hr) (by decide), hl₁]
+  have h10₂ := he₂.r10
+  obtain rl₂ := he₂.perm.stR (show 64 + 4 ≤ 80 by decide)
+  obtain ⟨s₃, run₃, h6₃, hg₃, hk₃⟩ : ∃ s₃, runBlock isa [.ldr .r6 .r10 64, .dp .and .r6 .r6 (imm 15)] s₂ = some s₃ ∧
       s₃.gpr .r6 = BitVec.ofNat 32 (n % 16) ∧ (∀ r, r ≠ .r6 → s₃.gpr r = s₂.gpr r) ∧ Keeps s₂ s₃ := by
     obtain hand := and15 (BitVec.ofNat 32 n)
     rw [toNat32 hlt] at hand
-    refine ⟨_, by arun [], ?_, ?_, ?_⟩
-    · simp only [gpr_setReg, ite_true, he₂.r7, hand]
+    refine ⟨_, by arun [h10₂, L.stA, rl₂], ?_, ?_, ?_⟩
+    · simp only [gpr_setReg, ite_true, hl₂, hand]
     · intro r a; simp [gpr_setReg, a]
     · exact ⟨rfl, rfl, rfl, rfl⟩
   refine WP.seq (WP.of_runBlock ⟨s₃, run₃, ?_⟩)
-  obtain he₃ := he₂.keep (fun r hr => by
+  have he₃ := he₂.keep (fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl <;> exact hg₃ _ (by decide)) hk₃.sp hk₃.rd hk₃.wr
   refine WP.seq (WP.mono (flush_ok L (yo := 0) (.inl rfl) (x := bytesAt s.mem (State.addr Np) n) ⟨he₃, by
     rw [hk₃.mem, hH₂]⟩ (by rw [h6₃, length_bytesAt])) fun s₄ hf => ?_)
   have he₄ := hf.env
+  obtain hl₄ : s₄.mem.readW (State.addr st + BitVec.ofNat 64 64) 32 = BitVec.ofNat 32 n := by
+    rw [hf.frame.readW (Region.contains_self _ _) (fun r hr => len_tFrame L r hr) (by decide), hk₃.mem, hl₂]
+  have h10₄ := he₄.r10
+  obtain rl₄ := he₄.perm.stR (show 64 + 4 ≤ 80 by decide)
   obtain ⟨s₅, run₅, h4₅, h5₅, h6₅, h7₅, hg₅, hk₅⟩ : ∃ s₅, runBlock isa [.mov .r4 (imm 0), .mov .r5 (imm 0),
-      .mov .r6 (.reg .r7), .mov .r7 (imm 0)] s₄ = some s₅ ∧
-      s₅.gpr .r4 = 0 ∧ s₅.gpr .r5 = 0 ∧ s₅.gpr .r6 = BitVec.ofNat 32 n ∧ s₅.gpr .r7 = 0 ∧
-      (∀ r, r ≠ .r4 → r ≠ .r5 → r ≠ .r6 → r ≠ .r7 → s₅.gpr r = s₄.gpr r) ∧ Keeps s₄ s₅ := by
-    refine ⟨_, by arun [], ?_, ?_, ?_, ?_, ?_, ?_⟩
+      .ldr .r6 .r10 64, .mov .r12 (imm 0)] s₄ = some s₅ ∧
+      s₅.gpr .r4 = 0 ∧ s₅.gpr .r5 = 0 ∧ s₅.gpr .r6 = BitVec.ofNat 32 n ∧ s₅.gpr .r12 = 0 ∧
+      (∀ r, r ≠ .r4 → r ≠ .r5 → r ≠ .r6 → r ≠ .r12 → s₅.gpr r = s₄.gpr r) ∧ Keeps s₄ s₅ := by
+    refine ⟨_, by arun [h10₄, L.stA, rl₄], ?_, ?_, ?_, ?_, ?_, ?_⟩
     · simp [gpr_setReg]
     · simp [gpr_setReg]
-    · simp [gpr_setReg, he₄.r7]
+    · simp [gpr_setReg, hl₄]
     · simp [gpr_setReg]
     · intro r a b d e; simp [gpr_setReg, a, b, d, e]
     · exact ⟨rfl, rfl, rfl, rfl⟩
   refine WP.seq (WP.of_runBlock ⟨s₅, run₅, ?_⟩)
-  obtain he₅ := he₄.set7 h7₅ (fun r hr => by
+  have he₅ := he₄.keep (fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl <;> exact hg₅ _ (by decide) (by decide) (by decide) (by decide))
+    rcases hr with rfl | rfl | rfl | rfl | rfl <;> exact hg₅ _ (by decide) (by decide) (by decide) (by decide))
     hk₅.sp hk₅.rd hk₅.wr
   refine WP.mono (lens_ok L (yo := 0) (.inl rfl) (H := H) he₅ (by rw [hk₅.mem]; exact hf.hH))
     fun s₆ ⟨he₆, hH₆, hY₆, f₆⟩ => ?_
-  refine ⟨⟨_, he₆⟩, hH₆, ?_, ?_⟩
+  refine ⟨he₆, hH₆, ?_, ?_⟩
   · have hw := (hf.abs (by rw [hk₃.mem]; exact hab₂)).whole_eq (by
       simp only [List.length_append, length_bytesAt, Proof.Gcm.length_zeros]; exact Proof.Gcm.length_pad_mod n)
     rw [length_bytesAt] at hw
@@ -1538,8 +1583,10 @@ theorem j0hash_ok [VG.Proof.Gcm.Arm.GhashLaw] {H : Block} {Np : BitVec 32} {n : 
         rw [Proof.Gcm.toNat_append, toNat32 hlt]; simp, hk₅.mem, hw] at hY₆
     rw [Proof.Gcm.j0_eq H (by rw [length_bytesAt]; exact hn), length_bytesAt, ← hY₆, add_ofNat_zero]
   · have g₁ : Frame (j0Frame st w sp) s.mem s₁.mem := f₁.sub fun r hr => by
-      simp only [List.mem_singleton] at hr; subst hr
-      exact ⟨_, List.mem_cons_self .., Region.sub_prefix (by decide)⟩
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl
+      · exact ⟨_, List.mem_cons_self .., Region.sub_prefix (by decide)⟩
+      · exact ⟨_, List.mem_cons_self .., Lay.stSub (by decide)⟩
     obtain g₄ := t_j0Frame hf.frame
     obtain g₆ := t_j0Frame f₆
     rw [hk₃.mem] at g₄
@@ -1547,11 +1594,11 @@ theorem j0hash_ok [VG.Proof.Gcm.Arm.GhashLaw] {H : Block} {Np : BitVec 32} {n : 
     exact ((g₁.trans (abs_j0Frame ho.frame)).trans g₄).trans g₆
 
 /-- `j0`: the streaming state's `J₀`, accumulator and first counter block. -/
-theorem j0_ok [VG.Proof.Gcm.Arm.GhashLaw] {H : Block} {Np : BitVec 32} {n : Nat} {s : State} (h : J0In c st w sp k7 k8 H Np n s) :
-    WP isa j0 s (J0Out c st w sp k8 H (bytesAt s.mem (State.addr Np) n) s.mem) := by
+theorem j0_ok [VG.Proof.Gcm.Arm.GhashLaw] {H : Block} {Np : BitVec 32} {n : Nat} {s : State} (h : J0In c st w sp fp k8 H Np n s) :
+    WP isa j0 s (J0Out c st w sp fp k8 H (bytesAt s.mem (State.addr Np) n) s.mem) := by
   have hlt := h.data.lt32
   obtain ⟨s₁, run₁, hz, hg₁, hm₁, hrd₁, hwr₁, hsp₁⟩ := cmpk_ok s .r5 h.r5 hlt (k := 12) (by decide) (by decide)
-  obtain h₁ : J0In c st w sp k7 k8 H Np n s₁ :=
+  obtain h₁ : J0In c st w sp fp k8 H Np n s₁ :=
     ⟨h.env.keep (fun r _ => by rw [hg₁]) hsp₁ hrd₁ hwr₁, by rw [hm₁]; exact h.hH, by rw [hg₁]; exact h.r4,
       by rw [hg₁]; exact h.r5, h.data.of_eq hrd₁ hwr₁⟩
   refine WP.seq (WP.of_runBlock ⟨s₁, run₁, ?_⟩)
@@ -1574,7 +1621,7 @@ end
 # SM4-GCM on ARMv7: what every function does
 
 Untrusted: everything here is checked by Lean. Each function saves our
-caller's `r4`–`r11` and `lr` at `W + 128` (`save_ok`) and restores them
+caller's `r4`–`r10` and `lr` at `W + 128` (`save_ok`) and restores them
 (`restore_ok`, `exit_ok`); the pieces it runs in between never write there.
 
 The postconditions quantify over what the state represents (the nonce, the
@@ -1636,7 +1683,7 @@ theorem saveMem_slot (m : Mem) (B : Addr) (g : Reg → BitVec 32) {r : Reg} {d :
     (saveMem m B g saved).readW (B + BitVec.ofNat 64 d) 32 = g r := by
   simp only [saved, List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at h
   rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
-    ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
+    ⟨rfl, rfl⟩ <;>
   simp (disch := decide) only [saved, saveMem, Mem.readW_writeW_self32, readW_writeW_save]
 
 /-- Saving the registers at `b + 128`, where `b` holds `W`. -/
@@ -1663,7 +1710,7 @@ theorem SavedAt.frame {m m' : Mem} {w : BitVec 32} {s₀ : State} (h : SavedAt m
     (fun r hr => (hd r hr).sub_left hs) (by decide), h p hp]
 
 /-- The end of every function: our caller's registers restored. -/
-theorem restore_ok {s s₀ : State} {w : BitVec 32} (h11 : s.gpr .r11 = w) (hfit : w.toNat + 768 ≤ 2 ^ 32)
+theorem restore_ok {s s₀ : State} {w : BitVec 32} (h7 : s.gpr .r7 = w) (h11 : s.gpr .r11 = s₀.gpr .r11) (hfit : w.toNat + 768 ≤ 2 ^ 32)
     (hr : Covers [⟨State.addr w, 768⟩] (s.rd ++ s.wr)) (hs : SavedAt s.mem w s₀) (hsp : s.sp = s₀.sp) :
     WP isa (.block restore) s fun s' => abiPreserved s₀ s' ∧ s'.mem = s.mem ∧ s'.gpr .r0 = s.gpr .r0 ∧
       s'.rd = s.rd ∧ s'.wr = s.wr := by
@@ -1676,20 +1723,19 @@ theorem restore_ok {s s₀ : State} {w : BitVec 32} (h11 : s.gpr .r11 = w) (hfit
   have r₅ := in_off hr (show 144 + 4 ≤ 768 by decide) (by decide)
   have r₆ := in_off hr (show 148 + 4 ≤ 768 by decide) (by decide)
   have r₇ := in_off hr (show 152 + 4 ≤ 768 by decide) (by decide)
-  have r₈ := in_off hr (show 156 + 4 ≤ 768 by decide) (by decide)
   have r₉ := in_off hr (show 160 + 4 ≤ 768 by decide) (by decide)
   have e : ∀ p ∈ saved, s.mem.readW (State.addr w + BitVec.ofNat 64 p.2) 32 = s₀.gpr p.1 := hs
   have e₁ := e (.r4, 128) (by simp [saved]); have e₂ := e (.r5, 132) (by simp [saved])
   have e₃ := e (.r6, 136) (by simp [saved]); have e₄ := e (.r7, 140) (by simp [saved])
   have e₅ := e (.r8, 144) (by simp [saved]); have e₆ := e (.r9, 148) (by simp [saved])
-  have e₇ := e (.r10, 152) (by simp [saved]); have e₈ := e (.r11, 156) (by simp [saved])
+  have e₇ := e (.r10, 152) (by simp [saved])
   have e₉ := e (.lr, 160) (by simp [saved])
-  simp only at e₁ e₂ e₃ e₄ e₅ e₆ e₇ e₈ e₉
-  refine WP.of_runBlock ⟨_, by simp only [restore, restored, List.map]; arun [h11, hA, r₁, r₂, r₃, r₄, r₅, r₆, r₇,
-    r₈, r₉], ⟨fun r hr => ?_, ?_⟩, ?_, ?_, ?_, ?_⟩
+  simp only at e₁ e₂ e₃ e₄ e₅ e₆ e₇ e₉
+  refine WP.of_runBlock ⟨_, by simp only [restore, restored, List.map]; arun [h7, hA, r₁, r₂, r₃, r₄, r₅, r₆, r₇,
+    r₉], ⟨fun r hr => ?_, ?_⟩, ?_, ?_, ?_, ?_⟩
   · simp only [preserved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-      simp [gpr_setReg, e₁, e₂, e₃, e₄, e₅, e₆, e₇, e₈, e₉]
+      simp [gpr_setReg, h11, e₁, e₂, e₃, e₄, e₅, e₆, e₇, e₉]
   all_goals first | rfl | simp [gpr_setReg, sp_setReg, mem_setReg, rd_setReg, wr_setReg, hsp]
 
 /-- The layout, from disjointness of the context, the state, `W` and the stack. -/
@@ -1738,7 +1784,7 @@ theorem saved_j0Frame : ∀ r ∈ j0Frame st w sp, (savedR w).Disjoint r := by
   · exact Lay.w_w (.inl (by decide)) (by decide) (by decide)
   · exact (L.stk_w (by decide)).symm
 
-theorem saved_crFrame {c k7 k8 : BitVec 32} {s : State} {D : BitVec 32} {n : Nat} (hd : DataW c st w sp k7 k8 s D n) :
+theorem saved_crFrame {c fp k8 : BitVec 32} {s : State} {D : BitVec 32} {n : Nat} (hd : DataW c st w sp fp k8 s D n) :
     ∀ r ∈ crFrame st w sp D n, (savedR w).Disjoint r := by
   intro r hr
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
