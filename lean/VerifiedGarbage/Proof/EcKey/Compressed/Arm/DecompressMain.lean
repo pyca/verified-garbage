@@ -1,5 +1,7 @@
 module
 
+import VerifiedGarbage.Proof.Ecdsa.Arm.SavedAbi
+public import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 import VerifiedGarbage.Proof.Weierstrass.Words
 import VerifiedGarbage.Proof.EcKey.Compressed.Decode
 public import VerifiedGarbage.Impl.EcKey.Compressed.Arm.Decompress
@@ -1419,24 +1421,13 @@ theorem decompressUpTo_ok (c : Cfg) (hc : CfgOk c)
 /-- `vg_ec_<curve>_decompress_public_key`, under a contract that lists the
 table of constants. -/
 theorem decompress_correct (c : Cfg) (hc : CfgOk c)
+    (hfp : noFp (Impl.EcKey.Compressed.Arm.decompress c) = true)
     (root : Fe c.C → Fe c.C) (hroot : CandidateCorrect c root) {K : List (String × List (BitVec 64))}
     (hK : (c.constSym, c.constTbl) ∈ K) (s : State) (hs' : ((decompressContract c.C root).withTablesArm K).pre s) :
     ∃ t s', Exec isa (Impl.EcKey.Compressed.Arm.decompress c) s t s' ∧
       abiPreserved s s' ∧ ((decompressContract c.C root).withTablesArm K).post s s' := by
   obtain ⟨t, s', he, hpost, hsave, hsp⟩ := (show WP isa (Impl.EcKey.Compressed.Arm.decompress c) s _ from
     WP.seq (WP.mono (decompressUpTo_ok c hc root hroot hK s hs') fun _ h => h.2))
-  refine ⟨t, s', he, ⟨?_, hsp⟩, hpost⟩
-  intro r hr
-  simp only [preserved, List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact hsave (.r4, 0) (by decide)
-  · exact hsave (.r5, 4) (by decide)
-  · exact hsave (.r6, 8) (by decide)
-  · exact hsave (.r7, 12) (by decide)
-  · exact hsave (.r8, 16) (by decide)
-  · exact hsave (.r9, 20) (by decide)
-  · exact hsave (.r10, 24) (by decide)
-  · exact hsave (.r11, 28) (by decide)
-  · exact hsave (.lr, 32) (by decide)
+  exact ⟨t, s', he, Ecdsa.Arm.abi_of_saved hsave (Exec.fp hfp he) hsp, hpost⟩
 
 end VG.Proof.EcKey.Compressed.Arm

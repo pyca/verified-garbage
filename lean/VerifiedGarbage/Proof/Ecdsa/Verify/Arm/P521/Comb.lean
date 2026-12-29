@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 public import VerifiedGarbage.Proof.Ecdsa.Verify.Contract
 meta import VerifiedGarbage.Proof.Ecdsa.Verify.Contract
 public import VerifiedGarbage.Impl.Ecdsa.Arm.VerifyHash
@@ -249,7 +250,7 @@ theorem combVerifyWith_verified (hC : Weierstrass.Law Spec.P521.curve) (um : Boo
   refine Verified.of_correct (k := combVerifyLocal um) (fun s hs => ?_) hct
     ⟨fun _ h => combVerify_pre h,?_,?_,⟨combVerifySat um,combVerify_sat um⟩⟩
   · obtain ⟨tr,t,exec,keep,post⟩ := combVerify_ok hC hs
-    exact ⟨tr,t,exec,VG.Proof.Ecdsa.Arm.abi_of_saved keep.saved keep.sp,post⟩
+    exact ⟨tr,t,exec,VG.Proof.Ecdsa.Arm.abi_of_saved keep.saved (Exec.fp (by cases um <;> lit_decide) exec) keep.sp,post⟩
   · intro s t _ post
     sig_post [combVerifySpec,Spec.Ecdsa.P521.inst,Proof.Ecdsa.verifyContract,
       Proof.Ecdsa.verifySig,Spec.P521.curve,Spec.Ecdsa.scratchWords,abi,argRegs,reduceClassify,

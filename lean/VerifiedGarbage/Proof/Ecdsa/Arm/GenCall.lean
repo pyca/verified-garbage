@@ -36,13 +36,13 @@ open VG.Proof.Weierstrass.Arm.TComb (TableMem outside_frame)
 variable {c : Cfg}
 
 theorem genSaved_eq (o : Nat) : genSaved o = [(.r4, o), (.r5, o + 4), (.r6, o + 8),
-    (.r7, o + 12), (.r8, o + 16), (.r9, o + 20), (.r10, o + 24), (.r11, o + 28), (.lr, o + 32)] := rfl
+    (.r7, o + 12), (.r8, o + 16), (.r9, o + 20), (.r10, o + 24), (.lr, o + 32)] := rfl
 
 theorem genSaved_bounds {o : Nat} (ho : o + 36 ≤ 4096) : ∀ p ∈ genSaved o, p.2 + 4 ≤ size := by
   have hsz : size = 4096 := rfl
   rw [genSaved_eq]; intro p hp
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> dsimp only <;> omega_using [ho, hsz]
+  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> dsimp only <;> omega_using [ho, hsz]
 
 theorem genSaved_pairwise (o : Nat) :
     (genSaved o).Pairwise (fun p q => p.2 + 4 ≤ q.2 ∨ q.2 + 4 ≤ p.2) := by
@@ -54,13 +54,13 @@ theorem genSaved_regs (o : Nat) : ((genSaved o).map Prod.fst).Nodup ∧ ∀ p �
   rw [genSaved_eq]
   refine ⟨by simp only [List.map_cons, List.map_nil]; decide, fun p hp => ?_⟩
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp
+  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp
 
 /-- The registers' words lie in `o`'s 36 bytes. -/
 theorem genSaved_in (o : Nat) : ∀ p ∈ genSaved o, o ≤ p.2 ∧ p.2 + 4 ≤ o + 36 := by
   rw [genSaved_eq]; intro p hp
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> dsimp only <;> omega_using []
+  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> dsimp only <;> omega_using []
 
 /-- `vg_<curve>_mul_g` (`genFnOf o body`), from the working space at `r0`
 (`base`), its `8192` bytes the only memory it may write: it returns with the
@@ -110,10 +110,16 @@ theorem genFnOf_ok {o : Nat} {W : List (Nat × Nat)} {body : Prog isa} {Q : Stat
   refine ⟨⟨fun r hr => ?_, by rw [K₄.sp, K₃.sp, K₂.sp, u₁.sp]⟩, ?_,
     by rw [K₄.rd, K₃.rd, K₂.rd, u₁.rd], by rw [K₄.wr, K₃.wr, K₂.wr, u₁.wr], ?_,
     hQ M₄ Q₃⟩
-  · obtain hp : ∃ d, (r, d) ∈ genSaved o := by
+  · by_cases h11 : r = .r11
+    · subst h11
+      rw [K₄.gpr _ (by simp only [genSaved_eq, List.map_cons, List.map_nil]; decide),
+        K₃.gpr _ (by decide), K₂.gpr _ (by decide), u₁.other _ (by decide)]
+    obtain hp : ∃ d, (r, d) ∈ genSaved o := by
       simp only [preserved, List.mem_cons, List.not_mem_nil, or_false] at hr
       rw [genSaved_eq]
-      rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+      rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | h | rfl
+      rotate_left 7
+      · exact absurd h h11
       all_goals
         exact ⟨_, by repeat (first | exact List.mem_cons_self | apply List.mem_cons_of_mem)⟩
     obtain ⟨d, hd⟩ := hp

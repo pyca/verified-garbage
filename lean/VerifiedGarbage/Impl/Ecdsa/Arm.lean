@@ -232,9 +232,10 @@ functions (`invFn`), else inline. -/
 def inv (P : PowCfg) (S : Impl.Weierstrass.Mont.Modulus) : Prog isa :=
   if c.invFn then c.invCall P S else pow P S c.umaal
 
-/-- The callee-saved registers, and where they are saved. -/
+/-- The callee-saved registers but `r11`, which nothing writes, and where
+they are saved. -/
 def saved : List (Reg × Nat) :=
-  [(.r4, 0), (.r5, 4), (.r6, 8), (.r7, 12), (.r8, 16), (.r9, 20), (.r10, 24), (.r11, 28), (.lr, 32)]
+  [(.r4, 0), (.r5, 4), (.r6, 8), (.r7, 12), (.r8, 16), (.r9, 20), (.r10, 24), (.lr, 32)]
 
 /-- Where the setup keeps the pointer `out`, past the saved registers: no
 register is free to hold it through the calls (`lr` is the calls', and `r10`

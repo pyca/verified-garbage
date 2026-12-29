@@ -740,10 +740,14 @@ structure RfcCurve where
   coreCT : ConstantTime isa (coreK E coreConsts).pre (coreK E coreConsts).pub coreC
   /-- It uses no stack. -/
   coreStack : VG.Arm.FrameStack.armStack coreC = 0
+  /-- It does not write `r11`. -/
+  coreFp : noFp coreC = true
   /-- The name of the body, which calls `core` by its address. -/
   bodyN : String
   /-- The taint checks of the curve's blocks. -/
   blk : RfcT (cfgC E big sh)
+  /-- The body does not write `r11` outside the functions it calls. -/
+  bodyFp : noFp (cfgC E big sh).body = true
 
 namespace RfcCurve
 

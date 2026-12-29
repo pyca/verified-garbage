@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 public import VerifiedGarbage.Impl.EcKey.P256.Arm
 public import VerifiedGarbage.Impl.EcKey.P256.ArmFn
 public import VerifiedGarbage.Impl.Ecdsa.P256.ArmComb
@@ -265,7 +266,7 @@ theorem combPkWith_verified (hC : Weierstrass.Law Spec.P256.curve) (u : Bool)
   refine Verified.of_correct (k := combPkLocal u) (fun s hs => ?_) hct
     ⟨fun _ h => combPk_pre h,?_,?_,combPk_sat u⟩
   · obtain ⟨tr,t,exec,keep,post⟩ := combPk_ok hC hs
-    exact ⟨tr,t,exec,VG.Proof.Ecdsa.Arm.abi_of_saved keep.saved keep.sp,post⟩
+    exact ⟨tr,t,exec,VG.Proof.Ecdsa.Arm.abi_of_saved keep.saved (Exec.fp (by cases u <;> lit_decide) exec) keep.sp,post⟩
   · intro s t _ post
     sig_post [combPkSpec,Spec.EcKey.P256.inst,Spec.EcKey.Instance.publicKeyContract,
       Spec.EcKey.Instance.publicKeySig,Spec.P256.curve,Spec.EcKey.scratchWords,abi,argRegs,reduceClassify,

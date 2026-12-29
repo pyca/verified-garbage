@@ -16,7 +16,7 @@ Products and the sums `b + 121665 a` are folded at bit 255, so they are below
 works in every register but `r0` and the frame pointer `r11`, so the ladder
 keeps its counter, the last bit of the scalar and `out` in memory:
 
-* `[0, 36)`: the saved `r4`–`r11` and `lr`; `OUT`, `CNT` and `SWAP`;
+* `[0, 32)`: the saved `r4`–`r10` and `lr`; `OUT`, `CNT` and `SWAP`;
 * `x1, x2, z2, x3, z3`, the ladder's temporaries and the inversion's result,
   32 bytes each (`X1`, …), and the low half of a product (`ACC`);
 * the bits of the scalar (`BITS` of the baseline, which `bits` writes: byte
@@ -201,12 +201,12 @@ def invert : Prog isa :=
 
 /-- The callee-saved registers, saved at `4i` of the working space. -/
 def savedReg : Nat → Reg
-  | 0 => .r4 | 1 => .r5 | 2 => .r6 | 3 => .r7 | 4 => .r8 | 5 => .r9 | 6 => .r10 | 7 => .r11 | _ => .lr
+  | 0 => .r4 | 1 => .r5 | 2 => .r6 | 3 => .r7 | 4 => .r8 | 5 => .r9 | 6 => .r10 | _ => .lr
 
 /-- Saves the registers (with the working space in `r3`), then `out` into
 `r12` and the working space into `r0`. -/
 def setup : List Instr :=
-  (List.range 9).flatMap (fun i => [.str (savedReg i) .r3 (4 * i)]) ++
+  (List.range 8).flatMap (fun i => [.str (savedReg i) .r3 (4 * i)]) ++
   ([.mov .r12 (.reg .r0), .mov .r0 (.reg .r3)] : List Instr)
 
 /-- Word `k` of `u` (bytes `4k` to `4k + 3` at `r2`, the top bit masked) into
@@ -243,7 +243,7 @@ def output : List Instr :=
   (List.range 8).flatMap (fun k => [.ldr (xr k) .r0 (X2 + 4 * k)]) ++ freeze ++
   ([.ldr .r1 .r0 OUT] : List Instr) ++ (List.range 8).flatMap outStep
 
-def restore : List Instr := (List.range 9).flatMap fun i => [.ldr (savedReg i) .r0 (4 * i)]
+def restore : List Instr := (List.range 8).flatMap fun i => [.ldr (savedReg i) .r0 (4 * i)]
 
 /-- `vg_x25519_umaal`. -/
 def x25519Umaal : Prog isa :=
