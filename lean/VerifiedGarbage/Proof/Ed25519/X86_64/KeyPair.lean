@@ -928,7 +928,7 @@ def satState : State where
   sf := none
   of := none
   mem := PublicKey.satMemPE
-  rd := [⟨0x3000, 32⟩, ⟨0x100000, 40448⟩]
+  rd := [⟨0x3000, 32⟩, ⟨0x100000, 20480⟩]
   wr := [⟨0x1000, 32⟩, ⟨0x2000, 64⟩, ⟨0x4000, 8192⟩]
   syms _ := 0x100000
 

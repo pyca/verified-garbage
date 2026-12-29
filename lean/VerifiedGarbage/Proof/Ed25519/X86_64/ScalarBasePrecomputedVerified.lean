@@ -428,7 +428,7 @@ def baseSatStateT : State where
   sf := none
   of := none
   mem := combSatMem
-  rd := [⟨0x2000, 32⟩, ⟨0x100000, 40448⟩]
+  rd := [⟨0x2000, 32⟩, ⟨0x100000, 20480⟩]
   wr := [⟨0x1000, 32⟩, ⟨0x3000, 8192⟩]
   syms _ := 0x100000
 

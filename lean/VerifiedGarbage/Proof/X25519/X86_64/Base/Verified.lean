@@ -559,7 +559,7 @@ theorem x25519Base_ok [DivstepInv] (s : State) (hs : baseLocal.pre s) :
 
 /-- The shared contract's precondition, from its facts. -/
 theorem base_spec_pre {s : State}
-    (hrd : s.rd = [⟨s.gpr .rsi, 32⟩, ⟨s.syms combSym, 40448⟩])
+    (hrd : s.rd = [⟨s.gpr .rsi, 32⟩, ⟨s.syms combSym, 20480⟩])
     (hw : s.wr = [⟨s.gpr .rdi, 32⟩, ⟨s.gpr .rdx, 8192⟩])
     (h1 : Region.Disjoint ⟨s.gpr .rdi, 32⟩ ⟨s.gpr .rsi, 32⟩)
     (h2 : Region.Disjoint ⟨s.gpr .rdi, 32⟩ ⟨s.gpr .rdx, 8192⟩)
@@ -616,7 +616,7 @@ theorem base_implies :
 
 /-- The shared contract's precondition with 8 bytes of stack, from its facts. -/
 theorem base_spec_pre8 {s : State}
-    (hrd : s.rd = [⟨s.gpr .rsi, 32⟩, ⟨s.syms combSym, 40448⟩])
+    (hrd : s.rd = [⟨s.gpr .rsi, 32⟩, ⟨s.syms combSym, 20480⟩])
     (hw : s.wr = [⟨s.gpr .rdi, 32⟩, ⟨s.gpr .rdx, 8192⟩])
     (h1 : Region.Disjoint ⟨s.gpr .rdi, 32⟩ ⟨s.gpr .rsi, 32⟩)
     (h2 : Region.Disjoint ⟨s.gpr .rdi, 32⟩ ⟨s.gpr .rdx, 8192⟩)
@@ -629,7 +629,7 @@ theorem base_spec_pre8 {s : State}
     (f0 : (s.gpr .rdi).toNat + 32 ≤ 2 ^ 64) (f1 : (s.gpr .rsi).toNat + 32 ≤ 2 ^ 64)
     (f2 : (s.gpr .rdx).toNat + 8192 ≤ 2 ^ 64) (hsp : 8 ≤ (s.gpr .rsp).toNat)
     (ht : CombHeld s [⟨s.gpr .rdi, 32⟩, ⟨s.gpr .rdx, 8192⟩, ⟨s.gpr .rsp, 8⟩])
-    (hq : Region.Disjoint ⟨s.syms combSym, 40448⟩ ⟨s.gpr .rsp - 8#64, 8⟩)
+    (hq : Region.Disjoint ⟨s.syms combSym, 20480⟩ ⟨s.gpr .rsp - 8#64, 8⟩)
     (hal : (s.syms combSym).toNat % 64 = 0) :
     (Spec.X25519.x25519BaseContract (X86_64.abi.withConsts combConsts) 8).pre s := by
   sig_pre [Spec.X25519.x25519BaseContract, Spec.X25519.x25519BaseSig,
@@ -675,7 +675,7 @@ theorem base_verified_of {c : Prog isa} (hc : c.InlineOk = true)
 
 /-- The shared contract's precondition with 16 bytes of stack, from its facts. -/
 theorem base_spec_pre16 {s : State}
-    (hrd : s.rd = [⟨s.gpr .rsi, 32⟩, ⟨s.syms combSym, 40448⟩])
+    (hrd : s.rd = [⟨s.gpr .rsi, 32⟩, ⟨s.syms combSym, 20480⟩])
     (hw : s.wr = [⟨s.gpr .rdi, 32⟩, ⟨s.gpr .rdx, 8192⟩])
     (h1 : Region.Disjoint ⟨s.gpr .rdi, 32⟩ ⟨s.gpr .rsi, 32⟩)
     (h2 : Region.Disjoint ⟨s.gpr .rdi, 32⟩ ⟨s.gpr .rdx, 8192⟩)
@@ -688,7 +688,7 @@ theorem base_spec_pre16 {s : State}
     (f0 : (s.gpr .rdi).toNat + 32 ≤ 2 ^ 64) (f1 : (s.gpr .rsi).toNat + 32 ≤ 2 ^ 64)
     (f2 : (s.gpr .rdx).toNat + 8192 ≤ 2 ^ 64) (hsp : 16 ≤ (s.gpr .rsp).toNat)
     (ht : CombHeld s [⟨s.gpr .rdi, 32⟩, ⟨s.gpr .rdx, 8192⟩, ⟨s.gpr .rsp, 8⟩])
-    (hq : Region.Disjoint ⟨s.syms combSym, 40448⟩ ⟨s.gpr .rsp - 16#64, 16⟩)
+    (hq : Region.Disjoint ⟨s.syms combSym, 20480⟩ ⟨s.gpr .rsp - 16#64, 16⟩)
     (hal : (s.syms combSym).toNat % 64 = 0) :
     (Spec.X25519.x25519BaseContract (X86_64.abi.withConsts combConsts) 16).pre s := by
   sig_pre [Spec.X25519.x25519BaseContract, Spec.X25519.x25519BaseSig,
