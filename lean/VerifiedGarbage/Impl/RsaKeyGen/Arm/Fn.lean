@@ -1,7 +1,8 @@
 module
 
-public import VerifiedGarbage.Impl.RsaKeyGen.Arm.KeyInit
+public import VerifiedGarbage.Impl.Frame.Arm
 public import VerifiedGarbage.Impl.RsaKeyGen.Arm.Generate
+public import VerifiedGarbage.Impl.RsaKeyGen.Arm.KeyInit
 public import VerifiedGarbage.Impl.Scrub.Arm
 
 /-!
@@ -15,6 +16,8 @@ where its frames and those of the prime search, the candidate test and the
 key's assembly kept the candidates and the key (`scrubAll`). It takes the code
 it calls, the prime search over an implementation of the Miller–Rabin round,
 as its registration maps over them.
+Each exported function that makes a call runs in a frame that holds its frame
+record and copies of its stack arguments (`Impl.Frame.Arm.framed`).
 -/
 
 @[expose] public section
@@ -28,6 +31,7 @@ def generateInit : Prog isa := scrub 32 KeyInit.init
 
 /-- `vg_rsa_generate`, calling the prime search `search` and the key's
 assembly `key`. -/
-def generate (search key : Prog isa) : Prog isa := scrubAll 32 304 (Generate.code search key)
+def generate (search key : Prog isa) : Prog isa :=
+  Impl.Frame.Arm.framed 4 (scrubAll 32 304 (Generate.code search key))
 
 end VG.Impl.RsaKeyGen.Arm.Fn

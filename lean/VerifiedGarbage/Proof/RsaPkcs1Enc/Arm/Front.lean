@@ -1,39 +1,43 @@
 module
 
-public import VerifiedGarbage.Proof.RsaPkcs1Enc.Contract
 public import VerifiedGarbage.Impl.RsaPkcs1Enc.Arm.Front
-public import VerifiedGarbage.Proof.RsaPkcs1Enc.Arm.DecPrecomputed
-public import VerifiedGarbage.Proof.RsaPkcs1Sig.Arm.Entry
-public import VerifiedGarbage.Proof.RsaPss.Arm.Step
-public import VerifiedGarbage.Proof.RsaPss.Arm.CtBase
-public import VerifiedGarbage.Spec.RsaPkcs1Enc.Contract
-public import VerifiedGarbage.Proof.Framework.Sig
-public import VerifiedGarbage.Proof.RsaPss.Arm.CtSel
-public import VerifiedGarbage.Proof.RsaPkcs1Enc.Arm.Fn
+public import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
-public import VerifiedGarbage.Proof.Rsa.Arm.ScrubOut
+public import VerifiedGarbage.Proof.Framework.Arm.StackRoom
+public import VerifiedGarbage.Proof.Framework.Sig
 public import VerifiedGarbage.Proof.Rsa.Arm.ScrubCode
+public import VerifiedGarbage.Proof.Rsa.Arm.ScrubOut
+public import VerifiedGarbage.Proof.RsaPkcs1Enc.Arm.DecPrecomputed
+public import VerifiedGarbage.Proof.RsaPkcs1Enc.Arm.Fn
+public import VerifiedGarbage.Proof.RsaPkcs1Enc.Contract
+public import VerifiedGarbage.Proof.RsaPkcs1Enc.Local
+public import VerifiedGarbage.Proof.RsaPkcs1Sig.Arm.Entry
+public import VerifiedGarbage.Proof.RsaPss.Arm.CtBase
+public import VerifiedGarbage.Proof.RsaPss.Arm.CtSel
+public import VerifiedGarbage.Proof.RsaPss.Arm.Step
+public import VerifiedGarbage.Spec.RsaPkcs1Enc.Contract
+import VerifiedGarbage.Proof.Framework.AddrArith
+import VerifiedGarbage.Proof.Framework.Arm.Exec
+import VerifiedGarbage.Proof.Framework.Arm.RegUpd
+import VerifiedGarbage.Proof.Framework.Contract
+import VerifiedGarbage.Proof.Framework.Covers
+import VerifiedGarbage.Proof.Framework.ForallLength
+import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.Framework.Mem
+import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.MdStream.Arm.Common
+import VerifiedGarbage.Proof.Pbkdf2.Stream.Arm.Common
+import VerifiedGarbage.Proof.Rsa.Arm.PrivImpl
+import VerifiedGarbage.Proof.Rsa.BytesFrame
 import VerifiedGarbage.Proof.RsaOaep.Arm.Calls
+import VerifiedGarbage.Proof.RsaPkcs1Sig.Arm.Callees
 import VerifiedGarbage.Proof.RsaPkcs1Sig.Arm.Mem
 import VerifiedGarbage.Proof.RsaPkcs1Sig.Arm.Vp
-import VerifiedGarbage.Proof.RsaPkcs1Sig.Arm.Callees
-import VerifiedGarbage.Proof.Framework.Arm.RegUpd
-import VerifiedGarbage.Proof.Framework.Arm.Exec
-import VerifiedGarbage.Proof.Framework.Offset
-import VerifiedGarbage.Proof.Framework.AddrArith
-import VerifiedGarbage.Proof.Framework.Covers
-import VerifiedGarbage.Proof.Framework.Contract
-import VerifiedGarbage.Proof.Rsa.BytesFrame
-import VerifiedGarbage.Proof.Rsa.Arm.PrivImpl
-import all Init.Data.Nat.Bitwise.Basic
 import VerifiedGarbage.Proof.RsaPss.Arm.VfPass
-import VerifiedGarbage.Proof.Framework.Mem
-import VerifiedGarbage.Proof.Pbkdf2.Stream.Arm.Common
-import VerifiedGarbage.Proof.MdStream.Arm.Common
-import VerifiedGarbage.Proof.Framework.Lit
+import all Init.Data.Nat.Bitwise.Basic
 meta import VerifiedGarbage.Impl.RsaPkcs1Enc.Arm.Front
+meta import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 meta import VerifiedGarbage.Proof.RsaPkcs1Enc.Contract
-import VerifiedGarbage.Proof.Framework.ForallLength
 
 /-!
 # RSAES-PKCS1-v1_5 decryption with the message first, on ARMv7
@@ -1458,7 +1462,7 @@ theorem body_vp {c : Prog isa} (hv : Verified target c cK) (hst : FrameStack.arm
 
 /-! ## The function -/
 
-theorem satisfiable : ∃ s, spec.pre s := by
+theorem satisfiable : ∃ s, spec.pre s ∧ VG.Arm.Rec.Room 4096 s := by
   open Proof.RsaPkcs1Enc.Arm.Dec in
   have p11 : BitVec.setWidth 64 (stackArg preState 7) = 0x4200 := by decide
   have p13 : BitVec.setWidth 64 (stackArg preState 9) = 0x4300 := by decide
@@ -1467,7 +1471,7 @@ theorem satisfiable : ∃ s, spec.pre s := by
   have l12 : (stackArg preState 8).toNat = 32 := by decide
   have l14 : (stackArg preState 10).toNat = 32 := by decide
   have l24 : (stackArg preState 20).toNat = 24 := by decide
-  refine ⟨preState, ?_⟩
+  refine ⟨preState, ?_, by decide⟩
   sig_pre [Spec.RsaPkcs1Enc.decryptPrecomputedContract, Spec.RsaPkcs1Enc.decryptPrecomputedSig,
     abi, argRegs, reduceClassify, Loc.val, State.addr]
   sig_and_intros
@@ -1547,7 +1551,7 @@ theorem code_ct : ConstantTime isa spec.pre spec.pub (Impl.RsaPkcs1Enc.Arm.Front
 `vg_rsa_pkcs1_decrypt_precomputed_body` by `name`. -/
 theorem front_verified : Verified target (Impl.RsaPkcs1Enc.Arm.Front.code name c) spec :=
   ⟨fun _ h => let ⟨t, s', he, hq⟩ := code_ok hv hst name h; ⟨t, s', he, hq.1, hq.2⟩, code_ct hv hst name,
-    satisfiable⟩
+    satisfiable.imp fun _ h => h.1⟩
 
 end
 
@@ -1555,7 +1559,7 @@ end
 
 section
 
-open VG.Arm.Scrub VG.Proof.Rsa.Arm.Scrub
+open VG.Arm.Scrub VG.Arm.Rec VG.Proof.Rsa.Arm.Scrub
 open VG.Proof.Rsa.Arm (CrtImpl privCodeP)
 
 /-- The name of `vg_rsa_pkcs1_decrypt_precomputed_body`'s code before its
@@ -1608,11 +1612,13 @@ contract in constant time and returns without secret residue. -/
 theorem front_scrubbed (v : CrtImpl) :
     VerifiedScrubbed target
       (Impl.RsaPkcs1Enc.Arm.Fn.decryptPrecomputed (bodyName v) (Proof.RsaPkcs1Enc.Arm.Dec.decryptCodeP v))
-      (Spec.RsaPkcs1Enc.decryptPrecomputedContract abi 3824) 32 :=
-  verifiedScrubbedAll (api := Spec.RsaPkcs1Enc.decryptPrecomputedApi)
+      (Spec.RsaPkcs1Enc.decryptPrecomputedContract abi (3824 + 96)) 32 :=
+  framedAll (api := Spec.RsaPkcs1Enc.decryptPrecomputedApi)
     { code := Impl.RsaPkcs1Enc.Arm.Front.code (bodyName v) (Proof.RsaPkcs1Enc.Arm.Dec.decryptCodeP v)
       verified := front_verified (Proof.RsaPkcs1Enc.Arm.Dec.decryptPrecomputed_verified v) (dec_ok v).1 (bodyName v) }
     (frontOut _) (scrubSideF_of (front_ok (dec_ok v)) frameOk_3824 _)
+    (Proof.RsaPkcs1Enc.decryptPrecomputed_local _)
+    (sat_grow .plain satisfiable)
 
 end
 

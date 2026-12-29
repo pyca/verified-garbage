@@ -1,16 +1,19 @@
 module
 
-public import VerifiedGarbage.Proof.RsaPkcs1Enc.RandomPublic
 public import VerifiedGarbage.Impl.RsaPkcs1Enc.Arm.Fn
+public import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
-public import VerifiedGarbage.Proof.Rsa.Arm.ScrubOut
-public import VerifiedGarbage.Proof.Rsa.Arm.ScrubCode
 public import VerifiedGarbage.Proof.Rsa.Arm.PublicOfCrt
+public import VerifiedGarbage.Proof.Rsa.Arm.ScrubCode
+public import VerifiedGarbage.Proof.Rsa.Arm.ScrubOut
 public import VerifiedGarbage.Proof.RsaPkcs1Enc.Arm.DecPrecomputed
 public import VerifiedGarbage.Proof.RsaPkcs1Enc.Arm.RndVerified
-import VerifiedGarbage.Proof.Framework.Lit
+public import VerifiedGarbage.Proof.RsaPkcs1Enc.Local
+public import VerifiedGarbage.Proof.RsaPkcs1Enc.RandomPublic
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.ForallLength
+import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 
 /-!
 # RSAES-PKCS1-v1_5 on ARMv7, as emitted
@@ -114,7 +117,7 @@ end VG.Proof.RsaPkcs1Enc.Arm.Scrub
 
 namespace VG.Proof.RsaPkcs1Enc.Arm.Fn
 
-open VG VG.Arm VG.Arm.Scrub VG.Proof.Rsa.Arm VG.Proof.RsaPkcs1Enc.Arm.Scrub
+open VG VG.Arm VG.Arm.Scrub VG.Arm.Rec VG.Proof.Rsa.Arm VG.Proof.RsaPkcs1Enc.Arm.Scrub
 
 /-- `vg_rsa_pkcs1_encrypt_random`, calling `vg_rsa_pkcs1_encrypt_precomputed`
 over `v`'s public operation, by the name `encName`. -/
@@ -122,25 +125,28 @@ theorem encryptRandom_asked (encName : String) (v : CrtImpl) :
     VerifiedScrubbed target
       (Impl.RsaPkcs1Enc.Arm.Fn.encryptRandom encName
         (Impl.RsaPkcs1Enc.Arm.Precomputed.code (pdOfCrt v).name (pdOfCrt v).code))
-      (Proof.RsaPkcs1Enc.encryptRandomAskedContract abi 2368) 32 :=
-  verifiedScrubbedAll (api := Proof.RsaPkcs1Enc.encryptRandomAskedApi)
+      (Proof.RsaPkcs1Enc.encryptRandomAskedContract abi (2368 + 56)) 32 :=
+  framedAll (api := Proof.RsaPkcs1Enc.encryptRandomAskedApi)
     { code := Impl.RsaPkcs1Enc.Arm.Random.code encName
         (Impl.RsaPkcs1Enc.Arm.Precomputed.code (pdOfCrt v).name (pdOfCrt v).code)
       verified := randomVerified encName (pdOfCrt v) }
     (encryptRandomOut _) (scrubSideF_of (random_ok (precomputed_ok v.pdOk)) frameOk_2320 _)
+    (Proof.RsaPkcs1Enc.encryptRandomAsked_local _)
+    (by arm_frame_sat [0, 64, 0, 0, 64, 0, 1, 0, 0, 0, 0, 0, 112, 0, 16] using
+      ⟨⟨by decide, by decide⟩, by decide, by decide, by decide, by decide, by decide, by decide, by decide⟩)
 
 theorem encryptRandom (encName : String) (v : CrtImpl) :
     VerifiedScrubbed target
       (Impl.RsaPkcs1Enc.Arm.Fn.encryptRandom encName
         (Impl.RsaPkcs1Enc.Arm.Precomputed.code (pdOfCrt v).name (pdOfCrt v).code))
-      (Spec.RsaPkcs1Enc.encryptRandomContract abi 2368) 32 :=
+      (Spec.RsaPkcs1Enc.encryptRandomContract abi (2368 + 56)) 32 :=
   encryptRandom_imp (encryptRandom_asked encName v) id
 
 theorem encryptRandom_public (encName : String) (v : CrtImpl) :
     Spec.RsaPkcs1Enc.encryptRandomOut.Of abi
       (Impl.RsaPkcs1Enc.Arm.Fn.encryptRandom encName
         (Impl.RsaPkcs1Enc.Arm.Precomputed.code (pdOfCrt v).name (pdOfCrt v).code))
-      (Spec.RsaPkcs1Enc.encryptRandomContract abi 2368) :=
+      (Spec.RsaPkcs1Enc.encryptRandomContract abi (2368 + 56)) :=
   Proof.RsaPkcs1Enc.encryptRandom_public (encryptRandom_asked encName v)
 
 end VG.Proof.RsaPkcs1Enc.Arm.Fn

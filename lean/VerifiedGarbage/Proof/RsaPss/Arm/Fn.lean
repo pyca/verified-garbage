@@ -1,17 +1,23 @@
 module
 
 public import VerifiedGarbage.Impl.RsaPss.Arm.Fn
+public import VerifiedGarbage.Proof.Framework.Arm.FramedFlat
+public import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
-public import VerifiedGarbage.Proof.Rsa.Arm.ScrubOut
-public import VerifiedGarbage.Proof.Rsa.Arm.ScrubCode
-public import VerifiedGarbage.Proof.Rsa.Arm.ScrubTab
-public import VerifiedGarbage.Proof.Rsa.Arm.ScrubSlot
+public import VerifiedGarbage.Proof.Framework.Arm.StackRoom
 public import VerifiedGarbage.Proof.Rsa.Arm.PublicOfCrt
+public import VerifiedGarbage.Proof.Rsa.Arm.ScrubCode
+public import VerifiedGarbage.Proof.Rsa.Arm.ScrubOut
+public import VerifiedGarbage.Proof.Rsa.Arm.ScrubSlot
+public import VerifiedGarbage.Proof.Rsa.Arm.ScrubTab
 public import VerifiedGarbage.Proof.RsaPss.Arm.Inst
-import all Init.Data.Nat.Bitwise.Basic
+public import VerifiedGarbage.Proof.RsaPss.Local
 import VerifiedGarbage.Proof.Framework.Contract
-import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.ForallLength
+import VerifiedGarbage.Proof.Framework.Lit
+import all Init.Data.Nat.Bitwise.Basic
+meta import VerifiedGarbage.Proof.Framework.Arm.FramedFlat
+meta import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 
 /-!
 # RSASSA-PSS on ARMv7, as emitted
@@ -279,7 +285,7 @@ theorem wrapped_verified {mvs : List MVar} {vs : List TVar} (hok : OK mvs vs) (v
     (let ⟨_, hw⟩ := List.exists_mem_of_ne_nil _ hok.2.2.2.1
       let ⟨_, hwg⟩ := List.exists_mem_of_ne_nil _ hok.2.2.2.2
       let ⟨s, h⟩ := sign_satP hw hwg hok.2.2.1
-      ⟨s, Proof.Rsa.Arm.Scrub.contract_pre_stack_leT (n := stackBytes + (8 + Impl.Arm.wrapBytes 22)) (by decide) h⟩)
+      ⟨s, Proof.Rsa.Arm.Scrub.contract_pre_stack_leT (n := stackBytes + (8 + Impl.Arm.wrapBytes 22)) (by decide) h.1⟩)
 
 end VG.Proof.RsaPss.Arm.Sg
 
@@ -351,7 +357,7 @@ end VG.Proof.RsaPss.Arm.Scrub
 
 namespace VG.Proof.RsaPss.Arm.Fn
 
-open VG VG.Arm VG.Arm.Scrub VG.Proof.Rsa.Arm.Scrub VG.Proof.RsaPss.Arm.Scrub
+open VG VG.Arm VG.Arm.Scrub VG.Arm.Rec VG.Proof.Rsa.Arm.Scrub VG.Proof.RsaPss.Arm.Scrub
 open VG.Proof.Rsa.Arm (CrtImpl privNameP privCodeP pdOfCrt)
 open VG.Proof.HashTable.Arm (TVar)
 open VG.Proof.MdHashTable.Arm (MVar)
@@ -365,22 +371,38 @@ theorem signPrecomputed {mvs : List MVar} {vs : List TVar} (hok : OK mvs vs) (v 
         (privCodeP v))
       (Spec.RsaPss.signPrecomputedMdTableContract
         ((abi.withFns [privNameP v]).withTables Spec.RsaPss.signPrecomputedMdTableSig
-          [("hash", MdHashTable.Arm.tables mvs), ("mgf1", HashTable.Arm.tables vs)]) 3776) 32 :=
+          [("hash", MdHashTable.Arm.tables mvs), ("mgf1", HashTable.Arm.tables vs)]) (3776 + 96)) 32 :=
   have hm := MdHashTable.Arm.fnsOf_scrub (names_tableFns mvs vs).1
   have hg := HashTable.Arm.fnsOf_scrub (names_tableFns mvs vs).2
   have hb := sign_okT (T := [privNameP v] ++
       tableFns [("hash", MdHashTable.Arm.tables mvs), ("mgf1", HashTable.Arm.tables vs)])
     (fns_right hm.1) (fns_right hm.2.1) (fns_right hm.2.2) (fns_right hg.1) (fns_right hg.2.1) (fns_right hg.2.2)
     (privCodeP_ok v) (List.mem_append_left _ (List.mem_singleton_self _))
-  verifiedScrubbedAllFns (A := abi) (fns := [privNameP v])
-    (ts := [("hash", MdHashTable.Arm.tables mvs), ("mgf1", HashTable.Arm.tables vs)])
-    (sig := Spec.RsaPss.signPrecomputedMdTableSig) ScrubAbi.plain
-    (Verified.stack_leF (by decide) (Proof.RsaPss.Arm.Sg.wrapped_verified hok v hb.1)
-      (let ⟨_, hw⟩ := List.exists_mem_of_ne_nil _ hok.2.2.2.1
-       let ⟨_, hwg⟩ := List.exists_mem_of_ne_nil _ hok.2.2.2.2
-       let ⟨s, h⟩ := Proof.RsaPss.Arm.Sg.sign_satP hw hwg hok.2.2.1; ⟨s, h⟩))
-    (signOut _ _ _ _) (Nat.le_trans (CodeOkT.sigWrap (k := 22) hb).1 (by decide)) frameOk_3776
-    (fnsCall_of (CodeOkT.sigWrap hb)) rfl
+  framedOf
+    (K := fun n => Spec.RsaPss.signPrecomputedMdTableContract
+      ((abi.withFns [privNameP v]).withTables Spec.RsaPss.signPrecomputedMdTableSig
+        [("hash", MdHashTable.Arm.tables mvs), ("mgf1", HashTable.Arm.tables vs)]) n)
+    (Proof.RsaPss.signPrecomputedMdTable_local _)
+    (by
+      obtain ⟨_, hw⟩ := List.exists_mem_of_ne_nil _ hok.2.2.2.1
+      obtain ⟨_, hwg⟩ := List.exists_mem_of_ne_nil _ hok.2.2.2.2
+      obtain ⟨s, h⟩ := sat_grow (K := fun n => Spec.RsaPss.signPrecomputedMdTableContract
+          (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig
+            [("hash", MdHashTable.Arm.tables mvs), ("mgf1", HashTable.Arm.tables vs)]) n) (N := 3776 + 96)
+        (.tables .plain _ _) (Proof.RsaPss.Arm.Sg.sign_satP hw hwg hok.2.2.1)
+      exact ⟨s, h⟩)
+    (hA := Proof.Rsa.Arm.Scrub.fnsTables_abi _ (by decide) _ _ _ (fits_of (Proof.RsaPss.Arm.Sg.tablesFit mvs vs)))
+    (hc := by
+      exact .of_fnsCall (Nat.le_trans (CodeOkT.sigWrap (k := 22) hb).1 (by decide)) (fnsCall_of (CodeOkT.sigWrap hb)) _) <|
+    verifiedScrubbedAllFns (A := abi) (fns := [privNameP v])
+      (ts := [("hash", MdHashTable.Arm.tables mvs), ("mgf1", HashTable.Arm.tables vs)])
+      (sig := Spec.RsaPss.signPrecomputedMdTableSig) ScrubAbi.plain
+      (Verified.stack_leF (by decide) (Proof.RsaPss.Arm.Sg.wrapped_verified hok v hb.1)
+        (let ⟨_, hw⟩ := List.exists_mem_of_ne_nil _ hok.2.2.2.1
+         let ⟨_, hwg⟩ := List.exists_mem_of_ne_nil _ hok.2.2.2.2
+         let ⟨s, h⟩ := Proof.RsaPss.Arm.Sg.sign_satP hw hwg hok.2.2.1; ⟨s, h.1⟩))
+      (signOut _ _ _ _) (Nat.le_trans (CodeOkT.sigWrap (k := 22) hb).1 (by decide)) frameOk_3776
+      (fnsCall_of (CodeOkT.sigWrap hb)) rfl
 
 /-- `vg_rsa_pss_verify_precomputed`, with the hash function any of the
 tables of `mvs` and MGF1's any of `vs`, calling `v`'s public operation: the
@@ -391,17 +413,32 @@ theorem verifyPrecomputed {mvs : List MVar} {vs : List TVar} (hok : OK mvs vs) (
         (pdOfCrt v).name (pdOfCrt v).code)
       (Spec.RsaPss.verifyPrecomputedMdTableContract
         ((abi.withFns [(pdOfCrt v).name]).withTables Spec.RsaPss.verifyPrecomputedMdTableSig
-          [("hash", MdHashTable.Arm.tables mvs), ("mgf1", HashTable.Arm.tables vs)]) 344) 32 :=
+          [("hash", MdHashTable.Arm.tables mvs), ("mgf1", HashTable.Arm.tables vs)]) (344 + 56)) 32 :=
   have hm := MdHashTable.Arm.fnsOf_scrub (names_tableFns mvs vs).1
   have hg := HashTable.Arm.fnsOf_scrub (names_tableFns mvs vs).2
   have hb := verify_okT (T := [(pdOfCrt v).name] ++
       tableFns [("hash", MdHashTable.Arm.tables mvs), ("mgf1", HashTable.Arm.tables vs)])
     (fns_right hm.1) (fns_right hm.2.1) (fns_right hm.2.2) (fns_right hg.1) (fns_right hg.2.1) (fns_right hg.2.2)
     v.pdOk (List.mem_append_left _ (List.mem_singleton_self _))
-  verifiedScrubbedAllFns (A := abi) (fns := [(pdOfCrt v).name])
-    (ts := [("hash", MdHashTable.Arm.tables mvs), ("mgf1", HashTable.Arm.tables vs)])
-    (sig := Spec.RsaPss.verifyPrecomputedMdTableSig) ScrubAbi.plain
-    (Proof.RsaPss.Arm.Vf.wrapped_verified hok (pdOfCrt v) hb.1)
-    (verifyOut _ _ _ _) (CodeOkT.sigWrap (k := 12) hb).1 frameOk_344 (fnsCall_of (CodeOkT.sigWrap hb)) rfl
+  framedOf
+    (K := fun n => Spec.RsaPss.verifyPrecomputedMdTableContract
+      ((abi.withFns [(pdOfCrt v).name]).withTables Spec.RsaPss.verifyPrecomputedMdTableSig
+        [("hash", MdHashTable.Arm.tables mvs), ("mgf1", HashTable.Arm.tables vs)]) n)
+    (Proof.RsaPss.verifyPrecomputedMdTable_local _)
+    (by
+      obtain ⟨_, hw⟩ := List.exists_mem_of_ne_nil _ hok.2.2.2.1
+      obtain ⟨_, hwg⟩ := List.exists_mem_of_ne_nil _ hok.2.2.2.2
+      obtain ⟨s, h⟩ := sat_grow (K := fun n => Spec.RsaPss.verifyPrecomputedMdTableContract
+          (abi.withTables Spec.RsaPss.verifyPrecomputedMdTableSig
+            [("hash", MdHashTable.Arm.tables mvs), ("mgf1", HashTable.Arm.tables vs)]) n) (N := 344 + 56)
+        (.tables .plain _ _) (Proof.RsaPss.Arm.Vf.verify_sat hw hwg hok.2.2.1)
+      exact ⟨s, h⟩)
+    (hA := Proof.Rsa.Arm.Scrub.fnsTables_abi _ (by decide) _ _ _ (fits_of (Proof.RsaPss.Arm.Vf.tablesFit mvs vs)))
+    (hc := by exact .of_fnsCall (CodeOkT.sigWrap (k := 12) hb).1 (fnsCall_of (CodeOkT.sigWrap hb)) _) <|
+    verifiedScrubbedAllFns (A := abi) (fns := [(pdOfCrt v).name])
+      (ts := [("hash", MdHashTable.Arm.tables mvs), ("mgf1", HashTable.Arm.tables vs)])
+      (sig := Spec.RsaPss.verifyPrecomputedMdTableSig) ScrubAbi.plain
+      (Proof.RsaPss.Arm.Vf.wrapped_verified hok (pdOfCrt v) hb.1)
+      (verifyOut _ _ _ _) (CodeOkT.sigWrap (k := 12) hb).1 frameOk_344 (fnsCall_of (CodeOkT.sigWrap hb)) rfl
 
 end VG.Proof.RsaPss.Arm.Fn

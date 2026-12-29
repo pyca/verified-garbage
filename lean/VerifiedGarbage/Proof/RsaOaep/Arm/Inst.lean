@@ -1,8 +1,7 @@
 module
 
-import VerifiedGarbage.Proof.Rsa.Arm.Stage.VPSlot
 public import VerifiedGarbage.Proof.Framework.Arm.SigWrap
-public import VerifiedGarbage.Proof.RsaPkcs1Sig.Arm.Slot
+public import VerifiedGarbage.Proof.Framework.Arm.StackRoom
 public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Proof.HashTable.Arm
 public import VerifiedGarbage.Proof.Rsa.Contract
@@ -13,6 +12,7 @@ public import VerifiedGarbage.Proof.RsaOaep.Arm.DecVerified
 public import VerifiedGarbage.Proof.RsaOaep.Arm.EncEm
 public import VerifiedGarbage.Proof.RsaOaep.Arm.MgfSlots
 public import VerifiedGarbage.Proof.RsaPkcs1Sig.Arm.Callees
+public import VerifiedGarbage.Proof.RsaPkcs1Sig.Arm.Slot
 public import VerifiedGarbage.Proof.RsaPss.Arm.CtBase
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Arm.Exec
@@ -21,6 +21,7 @@ import VerifiedGarbage.Proof.Framework.Arm.Syms
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.RelCTAssoc
 import VerifiedGarbage.Proof.Mgf1.Bytes
+import VerifiedGarbage.Proof.Rsa.Arm.Stage.VPSlot
 import VerifiedGarbage.Proof.RsaOaep.Arm.Calls
 import VerifiedGarbage.Proof.RsaOaep.Arm.LabelT
 import VerifiedGarbage.Proof.RsaPkcs1Sig.Arm.Mem
@@ -983,12 +984,13 @@ def satState (D : Nat) : State where
 
 theorem encrypt_sat {vs : List TVar} {w : TVar} (hw : w ∈ vs) (hl : (names vs).length < 2 ^ 24) :
     ∃ s, (Spec.RsaOaep.encryptMdTablesContract
-      (abi.withTables Spec.RsaOaep.encryptMdTablesSig [("hash", tables vs), ("mgf1", tables vs)]) 352).pre s := by
+      (abi.withTables Spec.RsaOaep.encryptMdTablesSig [("hash", tables vs), ("mgf1", tables vs)]) 352).pre s ∧ VG.Arm.Rec.Room 2048 s := by
   obtain hha : ∀ s : State, Spec.MdHashTable.hashAt 32 (withTable s vs w).mem (State.addr (0x300000 : BitVec 32)) =
       some w.g.G := fun s => hashAt_tableOf (by decide) (held_tableOf (by decide) (withTable_held s vs w)).2.1
   obtain hl' : w.g.G.len ∈ Impl.RsaOaep.Arm.lens := w.g.glen ▸ w.g.lens
   generalize hDd : w.g.G.len = D at hl'
-  refine ⟨withTable (satState D) vs w, ?_⟩
+  refine ⟨withTable (satState D) vs w, ?_,
+    (show ∀ D ∈ Impl.RsaOaep.Arm.lens, VG.Arm.Rec.Room 2048 (satState D) by decide) D hl'⟩
   obtain hA : ∀ D ∈ Impl.RsaOaep.Arm.lens, ∀ j < 14, (stackArgAddr (satState D) j).toNat + 4 ≤ 0x300000 := by decide
   obtain hA' := hA D hl'
   obtain a0 : stackArg (withTable (satState D) vs w) 0 = 0x2100 :=

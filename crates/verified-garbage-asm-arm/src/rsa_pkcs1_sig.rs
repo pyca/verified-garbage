@@ -36,13 +36,58 @@ pub const VG_RSA_PKCS1_SIGN_PRECOMPUTED_UMAAL_FEATURES: verified_garbage_cpu::Fe
 /// * `pre_len` must be `2 * ⌈n_len / 8⌉ + max(2, ⌈p_len / 8⌉) + max(2, ⌈q_len / 8⌉)`.
 /// * `pre` must hold what `vg_rsa_private_precompute` wrote for `n`, `p` and `q` (returning 1), and not have changed since.
 /// * `out` and `scratch` must not overlap each other, `n`, `e`, `digest`, `p`, `q`, `dp`, `dq`, `qinv`, `pre` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `n`, `e`, `digest`, `p`, `q`, `dp`, `dq`, `qinv`, `scratch` and `pre` may overlap the 4752 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `n`, `e`, `digest`, `p`, `q`, `dp`, `dq`, `qinv`, `scratch` and `pre` may overlap the 4840 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `umaal` target feature.
 #[cfg(any(target_os = "linux", target_os = "android", target_os = "freebsd", target_os = "netbsd", target_os = "openbsd"))]
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_pkcs1_sign_precomputed_umaal(out: *mut u8, out_len: usize, n: *const u8, n_len: usize, e: *const u8, e_len: usize, hash: u32, digest: *const u8, digest_len: usize, p: *const u8, p_len: usize, q: *const u8, q_len: usize, dp: *const u8, dp_len: usize, dq: *const u8, dq_len: usize, qinv: *const u8, qinv_len: usize, scratch: *mut u64, scratch_len: usize, pre: *const u64, pre_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r"push {{r10, lr}}
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #80
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #88]
+str lr, [r12, #0]
+ldr lr, [sp, #92]
+str lr, [r12, #4]
+ldr lr, [sp, #96]
+str lr, [r12, #8]
+ldr lr, [sp, #100]
+str lr, [r12, #12]
+ldr lr, [sp, #104]
+str lr, [r12, #16]
+ldr lr, [sp, #108]
+str lr, [r12, #20]
+ldr lr, [sp, #112]
+str lr, [r12, #24]
+ldr lr, [sp, #116]
+str lr, [r12, #28]
+ldr lr, [sp, #120]
+str lr, [r12, #32]
+ldr lr, [sp, #124]
+str lr, [r12, #36]
+ldr lr, [sp, #128]
+str lr, [r12, #40]
+ldr lr, [sp, #132]
+str lr, [r12, #44]
+ldr lr, [sp, #136]
+str lr, [r12, #48]
+ldr lr, [sp, #140]
+str lr, [r12, #52]
+ldr lr, [sp, #144]
+str lr, [r12, #56]
+ldr lr, [sp, #148]
+str lr, [r12, #60]
+ldr lr, [sp, #152]
+str lr, [r12, #64]
+ldr lr, [sp, #156]
+str lr, [r12, #68]
+ldr lr, [sp, #160]
+str lr, [r12, #72]
+ldr lr, [sp, #84]
+push {{r10, lr}}
 sub sp, sp, #80
 ldr r12, [sp]
 mov r12, #0
@@ -141,6 +186,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #80
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_rsa_pkcs1_sign_precomputed_body = sym super::rsa::vg_rsa_pkcs1_sign_precomputed_body::vg_rsa_pkcs1_sign_precomputed_body,
@@ -177,13 +224,38 @@ pub const VG_RSA_PKCS1_VERIFY_PRECOMPUTED_UMAAL_FEATURES: verified_garbage_cpu::
 /// * `pre_len` must be `2 * ⌈n_len / 8⌉`.
 /// * For the result to be signature verification's, `pre` must hold what `vg_rsa_public_precompute` wrote for `n` (returning 1).
 /// * `scratch` must not overlap `n`, `e`, `digest`, `sig`, `pre` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `n`, `e`, `digest`, `sig`, `scratch` and `pre` may overlap the 2288 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `n`, `e`, `digest`, `sig`, `scratch` and `pre` may overlap the 2336 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `umaal` target feature.
 #[cfg(any(target_os = "linux", target_os = "android", target_os = "freebsd", target_os = "netbsd", target_os = "openbsd"))]
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_pkcs1_verify_precomputed_umaal(n: *const u8, n_len: usize, e: *const u8, e_len: usize, hash: u32, digest: *const u8, digest_len: usize, sig: *const u8, sig_len: usize, scratch: *mut u64, scratch_len: usize, pre: *const u64, pre_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r"push {{r10, lr}}
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #40
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #48]
+str lr, [r12, #0]
+ldr lr, [sp, #52]
+str lr, [r12, #4]
+ldr lr, [sp, #56]
+str lr, [r12, #8]
+ldr lr, [sp, #60]
+str lr, [r12, #12]
+ldr lr, [sp, #64]
+str lr, [r12, #16]
+ldr lr, [sp, #68]
+str lr, [r12, #20]
+ldr lr, [sp, #72]
+str lr, [r12, #24]
+ldr lr, [sp, #76]
+str lr, [r12, #28]
+ldr lr, [sp, #80]
+str lr, [r12, #32]
+ldr lr, [sp, #44]
+push {{r10, lr}}
 sub sp, sp, #40
 ldr r12, [sp]
 mov r12, #0
@@ -243,6 +315,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #40
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_rsa_pkcs1_verify_precomputed_body = sym super::rsa::vg_rsa_pkcs1_verify_precomputed_body::vg_rsa_pkcs1_verify_precomputed_body,
@@ -280,13 +354,38 @@ pub const VG_RSA_PKCS1_RECOVER_PRECOMPUTED_UMAAL_FEATURES: verified_garbage_cpu:
 /// * `pre_len` must be `2 * ⌈n_len / 8⌉`.
 /// * For the result to be recovery's, `pre` must hold what `vg_rsa_public_precompute` wrote for `n` (returning 1).
 /// * `out` and `scratch` must not overlap each other, `n`, `e`, `sig`, `pre` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `n`, `e`, `sig`, `scratch` and `pre` may overlap the 2288 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `n`, `e`, `sig`, `scratch` and `pre` may overlap the 2336 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `umaal` target feature.
 #[cfg(any(target_os = "linux", target_os = "android", target_os = "freebsd", target_os = "netbsd", target_os = "openbsd"))]
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_pkcs1_recover_precomputed_umaal(out: *mut u8, out_len: usize, n: *const u8, n_len: usize, e: *const u8, e_len: usize, hash: u32, sig: *const u8, sig_len: usize, scratch: *mut u64, scratch_len: usize, pre: *const u64, pre_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r"push {{r10, lr}}
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #40
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #48]
+str lr, [r12, #0]
+ldr lr, [sp, #52]
+str lr, [r12, #4]
+ldr lr, [sp, #56]
+str lr, [r12, #8]
+ldr lr, [sp, #60]
+str lr, [r12, #12]
+ldr lr, [sp, #64]
+str lr, [r12, #16]
+ldr lr, [sp, #68]
+str lr, [r12, #20]
+ldr lr, [sp, #72]
+str lr, [r12, #24]
+ldr lr, [sp, #76]
+str lr, [r12, #28]
+ldr lr, [sp, #80]
+str lr, [r12, #32]
+ldr lr, [sp, #44]
+push {{r10, lr}}
 sub sp, sp, #40
 ldr r12, [sp]
 mov r12, #0
@@ -346,6 +445,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #40
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_rsa_pkcs1_recover_precomputed_body = sym super::rsa::vg_rsa_pkcs1_recover_precomputed_body::vg_rsa_pkcs1_recover_precomputed_body,
@@ -382,11 +483,56 @@ bx lr
 /// * `pre_len` must be `2 * ⌈n_len / 8⌉ + max(2, ⌈p_len / 8⌉) + max(2, ⌈q_len / 8⌉)`.
 /// * `pre` must hold what `vg_rsa_private_precompute` wrote for `n`, `p` and `q` (returning 1), and not have changed since.
 /// * `out` and `scratch` must not overlap each other, `n`, `e`, `digest`, `p`, `q`, `dp`, `dq`, `qinv`, `pre` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `n`, `e`, `digest`, `p`, `q`, `dp`, `dq`, `qinv`, `scratch` and `pre` may overlap the 4752 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `n`, `e`, `digest`, `p`, `q`, `dp`, `dq`, `qinv`, `scratch` and `pre` may overlap the 4840 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_pkcs1_sign_precomputed(out: *mut u8, out_len: usize, n: *const u8, n_len: usize, e: *const u8, e_len: usize, hash: u32, digest: *const u8, digest_len: usize, p: *const u8, p_len: usize, q: *const u8, q_len: usize, dp: *const u8, dp_len: usize, dq: *const u8, dq_len: usize, qinv: *const u8, qinv_len: usize, scratch: *mut u64, scratch_len: usize, pre: *const u64, pre_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r"push {{r10, lr}}
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #80
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #88]
+str lr, [r12, #0]
+ldr lr, [sp, #92]
+str lr, [r12, #4]
+ldr lr, [sp, #96]
+str lr, [r12, #8]
+ldr lr, [sp, #100]
+str lr, [r12, #12]
+ldr lr, [sp, #104]
+str lr, [r12, #16]
+ldr lr, [sp, #108]
+str lr, [r12, #20]
+ldr lr, [sp, #112]
+str lr, [r12, #24]
+ldr lr, [sp, #116]
+str lr, [r12, #28]
+ldr lr, [sp, #120]
+str lr, [r12, #32]
+ldr lr, [sp, #124]
+str lr, [r12, #36]
+ldr lr, [sp, #128]
+str lr, [r12, #40]
+ldr lr, [sp, #132]
+str lr, [r12, #44]
+ldr lr, [sp, #136]
+str lr, [r12, #48]
+ldr lr, [sp, #140]
+str lr, [r12, #52]
+ldr lr, [sp, #144]
+str lr, [r12, #56]
+ldr lr, [sp, #148]
+str lr, [r12, #60]
+ldr lr, [sp, #152]
+str lr, [r12, #64]
+ldr lr, [sp, #156]
+str lr, [r12, #68]
+ldr lr, [sp, #160]
+str lr, [r12, #72]
+ldr lr, [sp, #84]
+push {{r10, lr}}
 sub sp, sp, #80
 ldr r12, [sp]
 mov r12, #0
@@ -485,6 +631,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #80
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_rsa_pkcs1_sign_precomputed_body = sym super::rsa::vg_rsa_pkcs1_sign_precomputed_body::vg_rsa_pkcs1_sign_precomputed_body,
@@ -517,11 +665,36 @@ bx lr
 /// * `pre_len` must be `2 * ⌈n_len / 8⌉`.
 /// * For the result to be signature verification's, `pre` must hold what `vg_rsa_public_precompute` wrote for `n` (returning 1).
 /// * `scratch` must not overlap `n`, `e`, `digest`, `sig`, `pre` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `n`, `e`, `digest`, `sig`, `scratch` and `pre` may overlap the 2288 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `n`, `e`, `digest`, `sig`, `scratch` and `pre` may overlap the 2336 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_pkcs1_verify_precomputed(n: *const u8, n_len: usize, e: *const u8, e_len: usize, hash: u32, digest: *const u8, digest_len: usize, sig: *const u8, sig_len: usize, scratch: *mut u64, scratch_len: usize, pre: *const u64, pre_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r"push {{r10, lr}}
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #40
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #48]
+str lr, [r12, #0]
+ldr lr, [sp, #52]
+str lr, [r12, #4]
+ldr lr, [sp, #56]
+str lr, [r12, #8]
+ldr lr, [sp, #60]
+str lr, [r12, #12]
+ldr lr, [sp, #64]
+str lr, [r12, #16]
+ldr lr, [sp, #68]
+str lr, [r12, #20]
+ldr lr, [sp, #72]
+str lr, [r12, #24]
+ldr lr, [sp, #76]
+str lr, [r12, #28]
+ldr lr, [sp, #80]
+str lr, [r12, #32]
+ldr lr, [sp, #44]
+push {{r10, lr}}
 sub sp, sp, #40
 ldr r12, [sp]
 mov r12, #0
@@ -581,6 +754,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #40
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_rsa_pkcs1_verify_precomputed_body = sym super::rsa::vg_rsa_pkcs1_verify_precomputed_body::vg_rsa_pkcs1_verify_precomputed_body,
@@ -614,11 +789,36 @@ bx lr
 /// * `pre_len` must be `2 * ⌈n_len / 8⌉`.
 /// * For the result to be recovery's, `pre` must hold what `vg_rsa_public_precompute` wrote for `n` (returning 1).
 /// * `out` and `scratch` must not overlap each other, `n`, `e`, `sig`, `pre` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `n`, `e`, `sig`, `scratch` and `pre` may overlap the 2288 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `n`, `e`, `sig`, `scratch` and `pre` may overlap the 2336 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_pkcs1_recover_precomputed(out: *mut u8, out_len: usize, n: *const u8, n_len: usize, e: *const u8, e_len: usize, hash: u32, sig: *const u8, sig_len: usize, scratch: *mut u64, scratch_len: usize, pre: *const u64, pre_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r"push {{r10, lr}}
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #40
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #48]
+str lr, [r12, #0]
+ldr lr, [sp, #52]
+str lr, [r12, #4]
+ldr lr, [sp, #56]
+str lr, [r12, #8]
+ldr lr, [sp, #60]
+str lr, [r12, #12]
+ldr lr, [sp, #64]
+str lr, [r12, #16]
+ldr lr, [sp, #68]
+str lr, [r12, #20]
+ldr lr, [sp, #72]
+str lr, [r12, #24]
+ldr lr, [sp, #76]
+str lr, [r12, #28]
+ldr lr, [sp, #80]
+str lr, [r12, #32]
+ldr lr, [sp, #44]
+push {{r10, lr}}
 sub sp, sp, #40
 ldr r12, [sp]
 mov r12, #0
@@ -678,6 +878,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #40
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_rsa_pkcs1_recover_precomputed_body = sym super::rsa::vg_rsa_pkcs1_recover_precomputed_body::vg_rsa_pkcs1_recover_precomputed_body,

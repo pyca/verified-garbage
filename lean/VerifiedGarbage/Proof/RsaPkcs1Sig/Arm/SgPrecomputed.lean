@@ -1,18 +1,19 @@
 module
 
-public import VerifiedGarbage.Proof.RsaPkcs1Sig.Arm.SgBody
-public import VerifiedGarbage.Proof.Rsa.Arm.PrivImpl
+public import VerifiedGarbage.Proof.Framework.Arm.SigWrap
+public import VerifiedGarbage.Proof.Framework.Arm.StackRoom
 public import VerifiedGarbage.Proof.Framework.Arm.ViaReg
 public import VerifiedGarbage.Proof.Framework.Arm.ViaSlot
-public import VerifiedGarbage.Proof.Framework.Arm.SigWrap
-import VerifiedGarbage.Proof.RsaPkcs1Sig.Arm.Mem
-import VerifiedGarbage.Proof.RsaPkcs1Sig.Arm.Slot
-import VerifiedGarbage.Proof.Rsa.Arm.ScrubOut
-import VerifiedGarbage.Proof.Framework.Offset
-import VerifiedGarbage.Proof.Rsa.BytesFrame
-import VerifiedGarbage.Proof.RsaPkcs1Sig.Arm.PrivCall
-public import VerifiedGarbage.Proof.Rsa.PreKey
 public import VerifiedGarbage.Proof.Framework.Contract
+public import VerifiedGarbage.Proof.Rsa.Arm.PrivImpl
+public import VerifiedGarbage.Proof.Rsa.PreKey
+public import VerifiedGarbage.Proof.RsaPkcs1Sig.Arm.SgBody
+import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Rsa.Arm.ScrubOut
+import VerifiedGarbage.Proof.Rsa.BytesFrame
+import VerifiedGarbage.Proof.RsaPkcs1Sig.Arm.Mem
+import VerifiedGarbage.Proof.RsaPkcs1Sig.Arm.PrivCall
+import VerifiedGarbage.Proof.RsaPkcs1Sig.Arm.Slot
 
 /-! # `vg_rsa_pkcs1_sign_precomputed` on ARMv7
 
@@ -73,14 +74,14 @@ theorem preState_key : Spec.Rsa.privatePrecompute (Spec.Rsa.bytesAt preState.mem
 theorem map_toNat_inj {w : Nat} {a b : List (BitVec w)} (h : a.map (·.toNat) = b.map (·.toNat)) : a = b :=
   (List.map_inj_right (fun _ _ h => BitVec.toNat_inj.1 h)).1 h
 
-theorem satisfiablePre : ∃ s, (Spec.RsaPkcs1Sig.signPrecomputedContract abi 4752).pre s := by
+theorem satisfiablePre : ∃ s, (Spec.RsaPkcs1Sig.signPrecomputedContract abi 4752).pre s ∧ VG.Arm.Rec.Room 8192 s := by
   have p5 : BitVec.setWidth 64 (stackArg preState 5) = 0x4200 := by decide
   have p7 : BitVec.setWidth 64 (stackArg preState 7) = 0x4300 := by decide
   have p17 : BitVec.setWidth 64 (stackArg preState 17) = 0x4800 := by decide
   have l6 : (stackArg preState 6).toNat = 32 := by decide
   have l8 : (stackArg preState 8).toNat = 32 := by decide
   have l18 : (stackArg preState 18).toNat = 24 := by decide
-  refine ⟨preState, ?_⟩
+  refine ⟨preState, ?_, by decide⟩
   sig_pre [Spec.RsaPkcs1Sig.signPrecomputedContract, Spec.RsaPkcs1Sig.signPrecomputedSig,
     Spec.RsaPkcs1Sig.signSig, abi, argRegs, reduceClassify, Loc.val, State.addr]
   sig_and_intros
@@ -321,7 +322,7 @@ theorem code_ctP (v : Proof.Rsa.Arm.CrtImpl) :
 theorem satP (n : String) :
     ∃ s, (Spec.RsaPkcs1Sig.signPrecomputedContract (abi.withFns [n])
       (stackBytes + (8 + Impl.Arm.wrapBytes 19))).pre s :=
-  let ⟨s, h⟩ := satisfiablePre; ⟨s, h⟩
+  let ⟨s, h⟩ := satisfiablePre; ⟨s, h.1⟩
 
 /-! ## The wrapper -/
 

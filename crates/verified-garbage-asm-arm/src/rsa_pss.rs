@@ -42,7 +42,7 @@ pub const VG_RSA_PSS_SIGN_PRECOMPUTED_UMAAL_FEATURES: verified_garbage_cpu::Feat
 /// * `hash` names the hash function of the digest and of the encoding: the one of `VG.Spec.Mgf1.hashes` at the index in its first word of data (the hash functions' `MdHash` tables of this crate, `fn_tables`, say which they name).
 /// * `mgf1` names MGF1's hash function: the one of `VG.Spec.Mgf1.hashes` at the index in its first word of data (the hash functions' tables of this crate, `fn_tables`, say which they name).
 /// * `out` and `scratch` must not overlap each other, `n`, `e`, `p`, `q`, `dp`, `dq`, `qinv`, `digest`, `salt`, `hash`, `mgf1`, `pre` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `n`, `e`, `p`, `q`, `dp`, `dq`, `qinv`, `digest`, `salt`, `scratch`, `hash`, `mgf1` and `pre` may overlap the 3776 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `n`, `e`, `p`, `q`, `dp`, `dq`, `qinv`, `digest`, `salt`, `scratch`, `hash`, `mgf1` and `pre` may overlap the 3872 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * `hash` must be the `as_ptr()` of one of the `MdHash` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 /// * `mgf1` must be the `as_ptr()` of one of the `MdHash` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 /// * The CPU must support the `umaal` target feature.
@@ -50,7 +50,58 @@ pub const VG_RSA_PSS_SIGN_PRECOMPUTED_UMAAL_FEATURES: verified_garbage_cpu::Feat
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_pss_sign_precomputed_umaal(out: *mut u8, out_len: usize, n: *const u8, n_len: usize, e: *const u8, e_len: usize, p: *const u8, p_len: usize, q: *const u8, q_len: usize, dp: *const u8, dp_len: usize, dq: *const u8, dq_len: usize, qinv: *const u8, qinv_len: usize, digest: *const u8, digest_len: usize, salt: *const u8, salt_len: usize, scratch: *mut u64, scratch_len: usize, hash: *const [usize; 11], mgf1: *const [usize; 11], pre: *const u64, pre_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r"push {{r10, lr}}
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #88
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #96]
+str lr, [r12, #0]
+ldr lr, [sp, #100]
+str lr, [r12, #4]
+ldr lr, [sp, #104]
+str lr, [r12, #8]
+ldr lr, [sp, #108]
+str lr, [r12, #12]
+ldr lr, [sp, #112]
+str lr, [r12, #16]
+ldr lr, [sp, #116]
+str lr, [r12, #20]
+ldr lr, [sp, #120]
+str lr, [r12, #24]
+ldr lr, [sp, #124]
+str lr, [r12, #28]
+ldr lr, [sp, #128]
+str lr, [r12, #32]
+ldr lr, [sp, #132]
+str lr, [r12, #36]
+ldr lr, [sp, #136]
+str lr, [r12, #40]
+ldr lr, [sp, #140]
+str lr, [r12, #44]
+ldr lr, [sp, #144]
+str lr, [r12, #48]
+ldr lr, [sp, #148]
+str lr, [r12, #52]
+ldr lr, [sp, #152]
+str lr, [r12, #56]
+ldr lr, [sp, #156]
+str lr, [r12, #60]
+ldr lr, [sp, #160]
+str lr, [r12, #64]
+ldr lr, [sp, #164]
+str lr, [r12, #68]
+ldr lr, [sp, #168]
+str lr, [r12, #72]
+ldr lr, [sp, #172]
+str lr, [r12, #76]
+ldr lr, [sp, #176]
+str lr, [r12, #80]
+ldr lr, [sp, #180]
+str lr, [r12, #84]
+ldr lr, [sp, #92]
+push {{r10, lr}}
 sub sp, sp, #88
 ldr r12, [sp]
 mov r12, #0
@@ -132,6 +183,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #88
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_rsa_pss_sign_precomputed_body = sym super::rsa_pss::vg_rsa_pss_sign_precomputed_body::vg_rsa_pss_sign_precomputed_body,
@@ -170,7 +223,7 @@ pub const VG_RSA_PSS_VERIFY_PRECOMPUTED_UMAAL_FEATURES: verified_garbage_cpu::Fe
 /// * `hash` names the hash function of the digest and of the encoding: the one of `VG.Spec.Mgf1.hashes` at the index in its first word of data (the hash functions' `MdHash` tables of this crate, `fn_tables`, say which they name).
 /// * `mgf1` names MGF1's hash function: the one of `VG.Spec.Mgf1.hashes` at the index in its first word of data (the hash functions' tables of this crate, `fn_tables`, say which they name).
 /// * `scratch` must not overlap `n`, `e`, `digest`, `sig`, `pre`, `hash`, `mgf1` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `n`, `e`, `digest`, `sig`, `scratch`, `pre`, `hash` and `mgf1` may overlap the 344 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `n`, `e`, `digest`, `sig`, `scratch`, `pre`, `hash` and `mgf1` may overlap the 400 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * `hash` must be the `as_ptr()` of one of the `MdHash` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 /// * `mgf1` must be the `as_ptr()` of one of the `MdHash` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 /// * The CPU must support the `umaal` target feature.
@@ -178,7 +231,38 @@ pub const VG_RSA_PSS_VERIFY_PRECOMPUTED_UMAAL_FEATURES: verified_garbage_cpu::Fe
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_pss_verify_precomputed_umaal(n: *const u8, n_len: usize, e: *const u8, e_len: usize, digest: *const u8, digest_len: usize, sig: *const u8, sig_len: usize, salt_len: usize, any_salt_len: u32, scratch: *mut u64, scratch_len: usize, pre: *const u64, pre_len: usize, hash: *const [usize; 11], mgf1: *const [usize; 11]) -> u32 {
     core::arch::naked_asm!(
-        r"push {{r10, lr}}
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #48
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #56]
+str lr, [r12, #0]
+ldr lr, [sp, #60]
+str lr, [r12, #4]
+ldr lr, [sp, #64]
+str lr, [r12, #8]
+ldr lr, [sp, #68]
+str lr, [r12, #12]
+ldr lr, [sp, #72]
+str lr, [r12, #16]
+ldr lr, [sp, #76]
+str lr, [r12, #20]
+ldr lr, [sp, #80]
+str lr, [r12, #24]
+ldr lr, [sp, #84]
+str lr, [r12, #28]
+ldr lr, [sp, #88]
+str lr, [r12, #32]
+ldr lr, [sp, #92]
+str lr, [r12, #36]
+ldr lr, [sp, #96]
+str lr, [r12, #40]
+ldr lr, [sp, #100]
+str lr, [r12, #44]
+ldr lr, [sp, #52]
+push {{r10, lr}}
 sub sp, sp, #48
 ldr r12, [sp]
 mov r12, #0
@@ -246,6 +330,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #48
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_rsa_pss_verify_precomputed_body = sym super::rsa_pss::vg_rsa_pss_verify_precomputed_body::vg_rsa_pss_verify_precomputed_body,
@@ -288,13 +374,64 @@ bx lr
 /// * `hash` names the hash function of the digest and of the encoding: the one of `VG.Spec.Mgf1.hashes` at the index in its first word of data (the hash functions' `MdHash` tables of this crate, `fn_tables`, say which they name).
 /// * `mgf1` names MGF1's hash function: the one of `VG.Spec.Mgf1.hashes` at the index in its first word of data (the hash functions' tables of this crate, `fn_tables`, say which they name).
 /// * `out` and `scratch` must not overlap each other, `n`, `e`, `p`, `q`, `dp`, `dq`, `qinv`, `digest`, `salt`, `hash`, `mgf1`, `pre` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `n`, `e`, `p`, `q`, `dp`, `dq`, `qinv`, `digest`, `salt`, `scratch`, `hash`, `mgf1` and `pre` may overlap the 3776 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `n`, `e`, `p`, `q`, `dp`, `dq`, `qinv`, `digest`, `salt`, `scratch`, `hash`, `mgf1` and `pre` may overlap the 3872 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * `hash` must be the `as_ptr()` of one of the `MdHash` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 /// * `mgf1` must be the `as_ptr()` of one of the `MdHash` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_pss_sign_precomputed(out: *mut u8, out_len: usize, n: *const u8, n_len: usize, e: *const u8, e_len: usize, p: *const u8, p_len: usize, q: *const u8, q_len: usize, dp: *const u8, dp_len: usize, dq: *const u8, dq_len: usize, qinv: *const u8, qinv_len: usize, digest: *const u8, digest_len: usize, salt: *const u8, salt_len: usize, scratch: *mut u64, scratch_len: usize, hash: *const [usize; 11], mgf1: *const [usize; 11], pre: *const u64, pre_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r"push {{r10, lr}}
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #88
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #96]
+str lr, [r12, #0]
+ldr lr, [sp, #100]
+str lr, [r12, #4]
+ldr lr, [sp, #104]
+str lr, [r12, #8]
+ldr lr, [sp, #108]
+str lr, [r12, #12]
+ldr lr, [sp, #112]
+str lr, [r12, #16]
+ldr lr, [sp, #116]
+str lr, [r12, #20]
+ldr lr, [sp, #120]
+str lr, [r12, #24]
+ldr lr, [sp, #124]
+str lr, [r12, #28]
+ldr lr, [sp, #128]
+str lr, [r12, #32]
+ldr lr, [sp, #132]
+str lr, [r12, #36]
+ldr lr, [sp, #136]
+str lr, [r12, #40]
+ldr lr, [sp, #140]
+str lr, [r12, #44]
+ldr lr, [sp, #144]
+str lr, [r12, #48]
+ldr lr, [sp, #148]
+str lr, [r12, #52]
+ldr lr, [sp, #152]
+str lr, [r12, #56]
+ldr lr, [sp, #156]
+str lr, [r12, #60]
+ldr lr, [sp, #160]
+str lr, [r12, #64]
+ldr lr, [sp, #164]
+str lr, [r12, #68]
+ldr lr, [sp, #168]
+str lr, [r12, #72]
+ldr lr, [sp, #172]
+str lr, [r12, #76]
+ldr lr, [sp, #176]
+str lr, [r12, #80]
+ldr lr, [sp, #180]
+str lr, [r12, #84]
+ldr lr, [sp, #92]
+push {{r10, lr}}
 sub sp, sp, #88
 ldr r12, [sp]
 mov r12, #0
@@ -376,6 +513,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #88
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_rsa_pss_sign_precomputed_body = sym super::rsa_pss::vg_rsa_pss_sign_precomputed_body::vg_rsa_pss_sign_precomputed_body,
@@ -410,13 +549,44 @@ bx lr
 /// * `hash` names the hash function of the digest and of the encoding: the one of `VG.Spec.Mgf1.hashes` at the index in its first word of data (the hash functions' `MdHash` tables of this crate, `fn_tables`, say which they name).
 /// * `mgf1` names MGF1's hash function: the one of `VG.Spec.Mgf1.hashes` at the index in its first word of data (the hash functions' tables of this crate, `fn_tables`, say which they name).
 /// * `scratch` must not overlap `n`, `e`, `digest`, `sig`, `pre`, `hash`, `mgf1` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `n`, `e`, `digest`, `sig`, `scratch`, `pre`, `hash` and `mgf1` may overlap the 344 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `n`, `e`, `digest`, `sig`, `scratch`, `pre`, `hash` and `mgf1` may overlap the 400 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * `hash` must be the `as_ptr()` of one of the `MdHash` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 /// * `mgf1` must be the `as_ptr()` of one of the `MdHash` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_pss_verify_precomputed(n: *const u8, n_len: usize, e: *const u8, e_len: usize, digest: *const u8, digest_len: usize, sig: *const u8, sig_len: usize, salt_len: usize, any_salt_len: u32, scratch: *mut u64, scratch_len: usize, pre: *const u64, pre_len: usize, hash: *const [usize; 11], mgf1: *const [usize; 11]) -> u32 {
     core::arch::naked_asm!(
-        r"push {{r10, lr}}
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #48
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #56]
+str lr, [r12, #0]
+ldr lr, [sp, #60]
+str lr, [r12, #4]
+ldr lr, [sp, #64]
+str lr, [r12, #8]
+ldr lr, [sp, #68]
+str lr, [r12, #12]
+ldr lr, [sp, #72]
+str lr, [r12, #16]
+ldr lr, [sp, #76]
+str lr, [r12, #20]
+ldr lr, [sp, #80]
+str lr, [r12, #24]
+ldr lr, [sp, #84]
+str lr, [r12, #28]
+ldr lr, [sp, #88]
+str lr, [r12, #32]
+ldr lr, [sp, #92]
+str lr, [r12, #36]
+ldr lr, [sp, #96]
+str lr, [r12, #40]
+ldr lr, [sp, #100]
+str lr, [r12, #44]
+ldr lr, [sp, #52]
+push {{r10, lr}}
 sub sp, sp, #48
 ldr r12, [sp]
 mov r12, #0
@@ -484,6 +654,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #48
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_rsa_pss_verify_precomputed_body = sym super::rsa_pss::vg_rsa_pss_verify_precomputed_body::vg_rsa_pss_verify_precomputed_body,
