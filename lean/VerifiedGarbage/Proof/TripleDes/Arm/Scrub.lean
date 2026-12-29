@@ -791,12 +791,12 @@ def cfbPost (s s' : State) : Prop :=
 
 theorem cfb_ok (s : State) (hs : (wideC cfbPost).pre s) :
     ∃ t s', Exec isa cfbDecrypt s t s' ∧ abiPreserved s s' ∧ (wideC cfbPost).post s s' := by
-  obtain ⟨t, s', he, hp, out, ivo⟩ := wide_wp (fun h => cfbBatch_ok h) (wideC_fn hs)
+  obtain ⟨t, s', he, hp, out, ivo⟩ := wide_wp (by lit_decide) (fun h => cfbBatch_ok h) (wideC_fn hs)
   exact ⟨t, s', he, ⟨hp, Exec.sp he⟩, cfb_spec _ _ _ _ _ _ out ivo⟩
 
 theorem cbc_ok (s : State) (hs : (wideC cbcPost).pre s) :
     ∃ t s', Exec isa cbcDecrypt s t s' ∧ abiPreserved s s' ∧ (wideC cbcPost).post s s' := by
-  obtain ⟨t, s', he, hp, out, ivo⟩ := wide_wp (fun h => cbcBatch_ok h) (wideC_fn hs)
+  obtain ⟨t, s', he, hp, out, ivo⟩ := wide_wp (by lit_decide) (fun h => cbcBatch_ok h) (wideC_fn hs)
   exact ⟨t, s', he, ⟨hp, Exec.sp he⟩, cbc_spec _ _ _ _ _ _ out ivo⟩
 
 /-! ## Constant time -/

@@ -21,8 +21,7 @@ vg_sm4_ecb:
 	str r8, [r12, #1424]
 	str r9, [r12, #1428]
 	str r10, [r12, #1432]
-	str r11, [r12, #1436]
-	str lr, [r12, #1440]
+	str lr, [r12, #1436]
 	mov r8, r12
 	mov r12, r0
 	cmp r3, #0
@@ -206,8 +205,7 @@ vg_sm4_ecb:
 	ldr r8, [r12, #1424]
 	ldr r9, [r12, #1428]
 	ldr r10, [r12, #1432]
-	ldr r11, [r12, #1436]
-	ldr lr, [r12, #1440]
+	ldr lr, [r12, #1436]
 	add sp, sp, #1472
 	bx lr
 	.p2align 6

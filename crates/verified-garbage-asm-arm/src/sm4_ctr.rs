@@ -37,8 +37,7 @@ str r7, [r12, #1468]
 str r8, [r12, #1472]
 str r9, [r12, #1476]
 str r10, [r12, #1480]
-str r11, [r12, #1484]
-str lr, [r12, #1488]
+str lr, [r12, #1484]
 mov r8, r12
 mov r4, r0
 mov r5, r1
@@ -115,8 +114,7 @@ str r7, [r0, #1420]
 str r8, [r0, #1424]
 str r9, [r0, #1428]
 str r10, [r0, #1432]
-str r11, [r0, #1436]
-str lr, [r0, #1440]
+str lr, [r0, #1436]
 mov r8, r0
 bl {vg_sm4_crypt8}
 mov r12, r8
@@ -127,8 +125,7 @@ ldr r7, [r12, #1420]
 ldr r8, [r12, #1424]
 ldr r9, [r12, #1428]
 ldr r10, [r12, #1432]
-ldr r11, [r12, #1436]
-ldr lr, [r12, #1440]
+ldr lr, [r12, #1436]
 add r0, r8, #256
 mov r1, r10
 25:
@@ -171,8 +168,7 @@ ldr r7, [r12, #1468]
 ldr r8, [r12, #1472]
 ldr r9, [r12, #1476]
 ldr r10, [r12, #1480]
-ldr r11, [r12, #1484]
-ldr lr, [r12, #1488]
+ldr lr, [r12, #1484]
 add sp, sp, #1520
 sub sp, sp, #1520
 ldr r12, [sp]
@@ -245,8 +241,7 @@ str r7, [r12, #12]
 str r8, [r12, #16]
 str r9, [r12, #20]
 str r10, [r12, #24]
-str r11, [r12, #28]
-str lr, [r12, #32]
+str lr, [r12, #28]
 mov r4, r0
 mov r6, r1
 and r8, r3, #15
@@ -288,8 +283,7 @@ ldr r7, [r12, #12]
 ldr r8, [r12, #16]
 ldr r9, [r12, #20]
 ldr r10, [r12, #24]
-ldr r11, [r12, #28]
-ldr lr, [r12, #32]
+ldr lr, [r12, #28]
 add sp, sp, #64
 sub sp, sp, #1584
 ldr r12, [sp]

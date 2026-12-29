@@ -143,8 +143,7 @@ vg_aes_ctr_final:
 	str r8, [r12, #16]
 	str r9, [r12, #20]
 	str r10, [r12, #24]
-	str r11, [r12, #28]
-	str lr, [r12, #32]
+	str lr, [r12, #28]
 	mov r4, r0
 	mov r5, r1
 	mov r6, r2
@@ -196,8 +195,7 @@ vg_aes_ctr_final:
 	ldr r8, [r12, #16]
 	ldr r9, [r12, #20]
 	ldr r10, [r12, #24]
-	ldr r11, [r12, #28]
-	ldr lr, [r12, #32]
+	ldr lr, [r12, #28]
 	add sp, sp, #72
 	sub sp, sp, #88
 	ldr r12, [sp]

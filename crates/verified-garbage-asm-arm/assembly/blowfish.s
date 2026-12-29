@@ -16,8 +16,7 @@ vg_blowfish_expand_key:
 	str r8, [r3, #16]
 	str r9, [r3, #20]
 	str r10, [r3, #24]
-	str r11, [r3, #28]
-	str lr, [r3, #32]
+	str lr, [r3, #28]
 	movw r9, #:lower16:({VG_BLOWFISH_INIT}
 	movt r9, #:upper16:({VG_BLOWFISH_INIT}
 2:
@@ -774,8 +773,7 @@ vg_blowfish_expand_key:
 	ldr r8, [r3, #16]
 	ldr r9, [r3, #20]
 	ldr r10, [r3, #24]
-	ldr r11, [r3, #28]
-	ldr lr, [r3, #32]
+	ldr lr, [r3, #28]
 	add sp, sp, #96
 	sub sp, sp, #96
 	ldr r12, [sp]
@@ -817,8 +815,7 @@ vg_blowfish_ecb_encrypt:
 	str r8, [r3, #16]
 	str r9, [r3, #20]
 	str r10, [r3, #24]
-	str r11, [r3, #28]
-	str lr, [r3, #32]
+	str lr, [r3, #28]
 	str r1, [r3, #36]
 	str r2, [r3, #40]
 	cmp r2, #0
@@ -1154,8 +1151,7 @@ vg_blowfish_ecb_encrypt:
 	ldr r8, [r3, #16]
 	ldr r9, [r3, #20]
 	ldr r10, [r3, #24]
-	ldr r11, [r3, #28]
-	ldr lr, [r3, #32]
+	ldr lr, [r3, #28]
 	add sp, sp, #256
 	sub sp, sp, #256
 	ldr r12, [sp]
@@ -1197,8 +1193,7 @@ vg_blowfish_ecb_decrypt:
 	str r8, [r3, #16]
 	str r9, [r3, #20]
 	str r10, [r3, #24]
-	str r11, [r3, #28]
-	str lr, [r3, #32]
+	str lr, [r3, #28]
 	str r1, [r3, #36]
 	str r2, [r3, #40]
 	cmp r2, #0
@@ -1534,8 +1529,7 @@ vg_blowfish_ecb_decrypt:
 	ldr r8, [r3, #16]
 	ldr r9, [r3, #20]
 	ldr r10, [r3, #24]
-	ldr r11, [r3, #28]
-	ldr lr, [r3, #32]
+	ldr lr, [r3, #28]
 	add sp, sp, #256
 	sub sp, sp, #256
 	ldr r12, [sp]

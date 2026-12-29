@@ -116,7 +116,7 @@ def oOff : Nat := 40
 
 /-- The saved registers and their offsets in the scratch buffer. -/
 def saved : List (Reg × Nat) :=
-  [(.r4, 0), (.r5, 4), (.r6, 8), (.r7, 12), (.r9, 20), (.r10, 24), (.r11, 28), (.lr, 32), (.r8, 16)]
+  [(.r4, 0), (.r5, 4), (.r6, 8), (.r7, 12), (.r9, 20), (.r10, 24), (.lr, 32), (.r8, 16)]
 
 /-- Restores them, with `r8` (restored last) the scratch buffer. -/
 def restore : List Instr := saved.map fun (r, d) => .ldr r .r8 d

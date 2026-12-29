@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 public import VerifiedGarbage.Impl.AesCfb.Arm.Final
 public import VerifiedGarbage.Proof.AesCfb.Final
 public import VerifiedGarbage.Proof.AesCfb.Spec
@@ -895,10 +896,10 @@ theorem Done.arg {M : Mode} {s₀ : State} (hp : FPre s₀) {s : State} (h : Don
     · exact hp.sv_arg.symm
     · exact hp.stk_arg.symm
 
-theorem preserved_saved : ∀ r ∈ preserved, r ∈ finalSaved.map Prod.fst := by decide
+theorem preserved_saved : ∀ r ∈ preserved, r ∈ finalSaved.map Prod.fst ∨ r = .r11 := by decide
 
 theorem final_end_wp {M : Mode} {s₀ : State} (hp : FPre s₀) {s : State} (h : Done M s₀ s) :
-    WP isa (.block finalEnd) s fun s' => abiPreserved s₀ s' ∧ s'.mem = s.mem := by
+    WP isa (.block finalEnd) s fun s' => (s'.gpr .r11 = s₀.gpr .r11 → abiPreserved s₀ s') ∧ s'.mem = s.mem := by
   show WP isa (.block (.ldrSp .r12 8 :: finalRestore)) s _
   refine wp_ldrSp (a := stackArgAddr s₀ 2) (by decide) (by rw [h.sp]; rfl)
     (by rw [h.rd, h.wr]; exact hp.arg_in (by decide)) fun s₁ u₁ => ?_
@@ -919,19 +920,20 @@ theorem final_end_wp {M : Mode} {s₀ : State} (hp : FPre s₀) {s : State} (h :
     (by rw [r12]; omega_using [sv]) (fun d _ hd => ?_) hs) fun s' ⟨g, _, m, _, _, sp⟩ => ?_
   · rw [u₁.rd, u₁.wr, h.rd, h.wr, r12]
     exact ⟨fSv s₀, by simp [hp.wr], Offset.contains_base _ (by omega_using [hd]) (by omega_using [hd])⟩
-  · exact ⟨⟨fun r hr => Spill.restored_reg g (preserved_saved r hr), by rw [sp, u₁.sp, h.sp]⟩, by rw [m, u₁.mem]⟩
+  · exact ⟨fun fp => ⟨Spill.restored_fp g fp preserved_saved, by rw [sp, u₁.sp, h.sp]⟩, by rw [m, u₁.mem]⟩
 
 /-! ## The whole function -/
 
 theorem final_wp {M : Mode} {name : String} {whole : Prog isa}
     (hv : ∀ s, (modeArm M).pre s → ∃ t s', Exec isa whole s t s' ∧ abiPreserved s s' ∧ (modeArm M).post s s')
-    (hd : armStack whole = 8) {s₀ : State} (hp : FPre s₀) :
+    (hd : armStack whole = 8) (hfp : noFp (final name whole) = true) {s₀ : State} (hp : FPre s₀) :
     WP isa (final name whole) s₀ fun s' => abiPreserved s₀ s' ∧ ∃ s₁, Done M s₀ s₁ ∧ s'.mem = s₁.mem := by
+  refine WP.of_fp hfp ?_
   refine WP.seq (WP.mono (final_setup_wp hp) fun s₁ h₁ => ?_)
   refine WP.seq (WP.mono (whole_wp hv hd hp h₁) fun s₂ h₂ => ?_)
   refine WP.seq (WP.mono (final_test_wp h₂) fun s₃ ⟨h₃, z₃⟩ => ?_)
   refine WP.seq (WP.mono (final_mid_wp hp h₃ z₃) fun s₄ h₄ => ?_)
-  exact WP.mono (final_end_wp hp h₄) fun _ ⟨g, m⟩ => ⟨g, s₄, h₄, m⟩
+  exact WP.mono (final_end_wp hp h₄) fun _ ⟨g, m⟩ fp => ⟨g fp, s₄, h₄, m⟩
 
 /-- The specification's results, from what the function leaves. -/
 theorem final_post {enc : Bool} {s₀ s₁ s' : State} (h : Done (cfbMode enc) s₀ s₁) (hm : s'.mem = s₁.mem) :
@@ -949,9 +951,9 @@ theorem final_post {enc : Bool} {s₀ s₁ s' : State} (h : Done (cfbMode enc) s
 theorem final_correct {enc : Bool} {name : String} {whole : Prog isa}
     (hv : ∀ s, (modeArm (cfbMode enc)).pre s →
       ∃ t s', Exec isa whole s t s' ∧ abiPreserved s s' ∧ (modeArm (cfbMode enc)).post s s')
-    (hd : armStack whole = 8) (s : State) (hs : (finalArm enc).pre s) :
+    (hd : armStack whole = 8) (hfp : noFp (final name whole) = true) (s : State) (hs : (finalArm enc).pre s) :
     ∃ t s', Exec isa (final name whole) s t s' ∧ abiPreserved s s' ∧ (finalArm enc).post s s' := by
-  obtain ⟨t, s', he, hg, s₁, h₁, hm⟩ := final_wp (M := cfbMode enc) hv hd (FPre.of hs)
+  obtain ⟨t, s', he, hg, s₁, h₁, hm⟩ := final_wp (M := cfbMode enc) hv hd hfp (FPre.of hs)
   exact ⟨t, s', he, hg, final_post h₁ hm⟩
 
 
@@ -1192,13 +1194,13 @@ theorem decrypt_stack : armStack decrypt = 8 := by
   decide
 
 theorem encryptFinal_verified : Verified Arm.target encryptFinal (finalScratchContract true) :=
-  Verified.of_correct (final_correct (fun _ hs => AesCbc.Arm.wholeK_wp encBody_ok hs) encrypt_stack)
+  Verified.of_correct (final_correct (fun _ hs => AesCbc.Arm.wholeK_wp encBody_ok hs) encrypt_stack (by lit_decide))
     (final_ct (enc := true) (fun _ hs => AesCbc.Arm.wholeK_wp encBody_ok hs)
       (AesCbc.Arm.wholeK_ct encBody_ok encBody_ct) encrypt_stack)
     (final_implies true)
 
 theorem decryptFinal_verified : Verified Arm.target decryptFinal (finalScratchContract false) :=
-  Verified.of_correct (final_correct (fun _ hs => decrypt_wp hs) decrypt_stack)
+  Verified.of_correct (final_correct (fun _ hs => decrypt_wp hs) decrypt_stack (by lit_decide))
     (final_ct (enc := false) (fun _ hs => decrypt_wp hs) decrypt_ct decrypt_stack)
     (final_implies false)
 

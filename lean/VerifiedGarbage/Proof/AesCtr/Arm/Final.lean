@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 public import VerifiedGarbage.Impl.AesCtr.Arm.Final
 public import VerifiedGarbage.Proof.AesCtr.Final
 public import VerifiedGarbage.Proof.AesCtr.Spec
@@ -973,7 +974,8 @@ theorem final_mid_wp {s₀ : State} (hp : CPre s₀) {s : State} (h : Whole AesC
 /-! ## Restoring the registers -/
 
 theorem final_end_wp {s₀ : State} (hp : CPre s₀) {s : State} (h : Done s₀ s) :
-    WP isa (.block finalEnd) s fun s' => abiPreserved s₀ s' ∧ s'.mem = s.mem := by
+    WP isa (.block finalEnd) s fun s' => s'.gpr .r11 = s₀.gpr .r11 →
+      abiPreserved s₀ s' ∧ s'.mem = s.mem := by
   show WP isa (.block (.ldrSp .r12 8 :: finalRestore)) s _
   refine wp_ldrSp (a := stackArgAddr s₀ 2) (by decide) (by rw [h.sp]; rfl)
     (by rw [h.rd, h.wr]; exact hp.arg_in (by decide)) fun s₁ u₁ => ?_
@@ -997,17 +999,18 @@ theorem final_end_wp {s₀ : State} (hp : CPre s₀) {s : State} (h : Done s₀ 
     (by rw [r12]; omega_using [sv]) (fun d _ hd => ?_) hs) fun s' ⟨g, _, m, _, _, sp⟩ => ?_
   · rw [u₁.rd, u₁.wr, h.rd, h.wr, r12]
     exact ⟨cSv s₀, by simp [hp.wr], Offset.contains_base _ (by omega_using [hd]) (by omega_using [hd])⟩
-  · exact ⟨⟨fun r hr => Spill.restored_reg g (preserved_saved r hr), by rw [sp, u₁.sp, h.sp]⟩, by rw [m, u₁.mem]⟩
+  · exact fun fp => ⟨⟨Spill.restored_fp g fp preserved_saved, by rw [sp, u₁.sp, h.sp]⟩, by rw [m, u₁.mem]⟩
 
 /-! ## The whole function -/
 
 theorem final_wp {s₀ : State} (hp : CPre s₀) :
     WP isa cryptFinal s₀ fun s' => abiPreserved s₀ s' ∧ ∃ s₁, Done s₀ s₁ ∧ s'.mem = s₁.mem := by
+  refine WP.of_fp (by lit_decide) ?_
   refine WP.seq (WP.mono (final_setup_wp hp) fun s₁ h₁ => ?_)
   refine WP.seq (WP.mono (whole_wp hp h₁) fun s₂ h₂ => ?_)
   refine WP.seq (WP.mono (final_test_wp h₂) fun s₃ ⟨h₃, z₃⟩ => ?_)
   refine WP.seq (WP.mono (final_mid_wp hp h₃ z₃) fun s₄ h₄ => ?_)
-  exact WP.mono (final_end_wp hp h₄) fun _ ⟨g, m⟩ => ⟨g, s₄, h₄, m⟩
+  exact WP.mono (final_end_wp hp h₄) fun _ h fp => ⟨(h fp).1, s₄, h₄, (h fp).2⟩
 
 /-- `Spec.Ctr.CryptFinal`, from what the function leaves. -/
 theorem final_post {s₀ s₁ s' : State} (h : Done s₀ s₁) (hm : s'.mem = s₁.mem) : ctrFinalArm.post s₀ s' := by

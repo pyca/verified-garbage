@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 public import VerifiedGarbage.Proof.Sm4.Scratch
 public import VerifiedGarbage.Proof.Framework.Arm.Taint
 import VerifiedGarbage.Proof.Framework.Arm.RegScratch
@@ -741,7 +742,7 @@ theorem ekHead_ok {s₀ : State} (hp : expandKeyArm.pre s₀) :
     rw [b₈]; exact Region.sub_prefix (by omega_arith)
 
 theorem expandKey_wp {s₀ : State} (hp : expandKeyArm.pre s₀) :
-    WP isa expandKey s₀ fun s' => (∀ i < 9, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧ expandKeyArm.post s₀ s' := by
+    WP isa expandKey s₀ fun s' => (∀ i < 8, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧ expandKeyArm.post s₀ s' := by
   obtain ⟨s₁, e₁, h₁⟩ := ekHead_ok hp
   obtain ⟨hrd, hwr, dKS, dKB, dSB, fitK, fitS, fitB⟩ := hp
   let b := s₀.gpr .r2
@@ -831,8 +832,8 @@ theorem expandKey_correct (s : State) (hs : expandKeyArm.pre s) :
   · exact h₁ 4 (by omega_using [])
   · exact h₁ 5 (by omega_using [])
   · exact h₁ 6 (by omega_using [])
+  · exact VG.Arm.Exec.fp (by lit_decide) he
   · exact h₁ 7 (by omega_using [])
-  · exact h₁ 8 (by omega_using [])
 
 /-- A state satisfying the precondition. -/
 def expandKeySat : State where

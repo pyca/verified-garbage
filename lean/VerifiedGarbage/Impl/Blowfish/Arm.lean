@@ -28,7 +28,7 @@ the third (a branch on the number of lookups).
 
 Registers: the schedule at `r0` (`sch`), the halves in `r1` (xL) and `r2`
 (xR), F in `lr`; `r12` points into the P-array, and `r3` holds the working
-space, where the functions keep our caller's `r4`–`r11` and `lr` and their
+space, where the functions keep our caller's `r4`–`r10` and `lr` and their
 own pointer and counter (during F, `r12` holds it).
 
 `cipher` is the block function: the halves in `r1` and `r2`, the schedule
@@ -164,9 +164,9 @@ def cipher (up : Bool) : Prog isa :=
 
 /-! ## Our caller's registers, in the working space at `r3` -/
 
+/-- Not `r11`, the frame pointer, which the functions leave alone. -/
 def saved : List (Reg × Nat) :=
-  [(.r4, 0), (.r5, 4), (.r6, 8), (.r7, 12), (.r8, 16), (.r9, 20), (.r10, 24), (.r11, 28),
-   (.lr, 32)]
+  [(.r4, 0), (.r5, 4), (.r6, 8), (.r7, 12), (.r8, 16), (.r9, 20), (.r10, 24), (.lr, 28)]
 
 /-- Save them, through `r3`, the working space. -/
 def save : List Instr := saved.map fun p => .str p.1 .r3 p.2

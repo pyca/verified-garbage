@@ -18,8 +18,7 @@ vg_triple_des_ecb_decrypt_core:
 	str r8, [r3, #336]
 	str r9, [r3, #340]
 	str r10, [r3, #344]
-	str r11, [r3, #348]
-	str lr, [r3, #352]
+	str lr, [r3, #348]
 21:
 	lsr r12, r2, #5
 	cmp r12, #0
@@ -74,8 +73,7 @@ vg_triple_des_ecb_decrypt_core:
 	ldr r8, [r3, #336]
 	ldr r9, [r3, #340]
 	ldr r10, [r3, #344]
-	ldr r11, [r3, #348]
-	ldr lr, [r3, #352]
+	ldr lr, [r3, #348]
 20:
 	add sp, sp, #1024
 	bx lr

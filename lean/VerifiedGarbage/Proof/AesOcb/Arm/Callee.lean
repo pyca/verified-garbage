@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 import VerifiedGarbage.Proof.AesOcb.Arm.Env
 public import VerifiedGarbage.Proof.Aes.Arm.Blocks
 public import VerifiedGarbage.Impl.AesOcb.Arm
@@ -68,7 +69,7 @@ def encF : BlkFn where
   name := "vg_aes_encrypt_blocks"
   code := Impl.Aes.Arm.encryptBlocks
   f := Spec.Aes.cipher
-  correct := Proof.Aes.Arm.Ecb.blocks_correct Proof.Aes.Arm.Ecb.encrypt2_cryptOk
+  correct := Proof.Aes.Arm.Ecb.blocks_correct Proof.Aes.Arm.Ecb.encrypt2_cryptOk (by lit_decide)
   ct := Proof.Aes.Arm.Ecb.encryptBlocks_ct
   noCalls := enc_noCalls
 
@@ -77,7 +78,7 @@ def decF : BlkFn where
   name := "vg_aes_decrypt_blocks"
   code := Impl.Aes.Arm.decryptBlocks
   f := Spec.Aes.invCipher
-  correct := Proof.Aes.Arm.Ecb.blocks_correct Proof.Aes.Arm.Ecb.decrypt2_cryptOk
+  correct := Proof.Aes.Arm.Ecb.blocks_correct Proof.Aes.Arm.Ecb.decrypt2_cryptOk (by lit_decide)
   ct := Proof.Aes.Arm.Ecb.decryptBlocks_ct
   noCalls := dec_noCalls
 

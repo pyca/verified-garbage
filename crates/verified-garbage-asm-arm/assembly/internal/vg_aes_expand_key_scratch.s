@@ -12,8 +12,7 @@ vg_aes_expand_key_scratch:
 	str r8, [r3, #144]
 	str r9, [r3, #148]
 	str r10, [r3, #152]
-	str r11, [r3, #156]
-	str lr, [r3, #160]
+	str lr, [r3, #156]
 	mov r8, r3
 	mov r9, r0
 	mov r10, r2
@@ -436,7 +435,6 @@ vg_aes_expand_key_scratch:
 	ldr r8, [r12, #144]
 	ldr r9, [r12, #148]
 	ldr r10, [r12, #152]
-	ldr r11, [r12, #156]
-	ldr lr, [r12, #160]
+	ldr lr, [r12, #156]
 	bx lr
 	.p2align 6

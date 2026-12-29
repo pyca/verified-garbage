@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 public import VerifiedGarbage.Impl.Rc2.Arm.Block
 public import VerifiedGarbage.Impl.Rc2.Arm.Cbc
 public import VerifiedGarbage.Proof.Framework.Arm.Inline
@@ -89,6 +90,7 @@ theorem cipher_rounds (d : Spec.Rc2.Direction) (k : Spec.Rc2.Schedule) (b : Spec
 theorem block_correct (d : Spec.Rc2.Direction) (s : State) (hs : (blockContract d).pre s) :
     WP isa (blockCode d) s (fun s' => (∀ r ∈ preserved, s'.gpr r = s.gpr r) ∧ (blockContract d).post s s') := by
   obtain ⟨hrd, hwr, keySep, dataSep, keyFit, dataFit, scratchFit⟩ := hs
+  refine WP.of_fp (by cases d <;> lit_decide) ?_
   unfold blockCode
   refine WP.seq ?_
   rw [WP.block_append_iff, blockSave_eq]
@@ -152,16 +154,10 @@ theorem block_correct (d : Spec.Rc2.Direction) (s : State) (hs : (blockContract 
     (fun d _ hd => by
       rw [rd₄, wr₄, regs₄ .r2 (by decide), hrd, hwr]
       exact ⟨⟨State.addr (s.gpr .r2), 256⟩, by simp, Offset.contains_base _ (by omega_using [hd]) (by omega_using [hd])⟩) saved₄)
-  intro s₅ h₅
+  intro s₅ h₅ fp
   have finalMem : s₅.mem = s₁.mem.writeW (State.addr (s.gpr .r1)) (pack v) := h₅.2.2.1.trans mem₄
   constructor
-  · intro r hr
-    by_cases hm : r ∈ (slotsOf blockSaved).map Prod.fst
-    · exact Spill.restored_reg h₅.1 hm
-    · rw [h₅.2.1 _ hm]
-      have covered : ∀ r ∈ preserved,
-          r ∈ (slotsOf blockSaved).map Prod.fst ∨ r ∉ roundWrites := by decide
-      exact regs₄ r ((covered r hr).resolve_left hm)
+  · exact Spill.restored_fp h₅.1 fp (by decide)
   · change Spec.Rc2.blockAt s₅.mem (State.addr (s.gpr .r1)) = _
     rw [finalMem, blockAt_write64, cipher_rounds]
 

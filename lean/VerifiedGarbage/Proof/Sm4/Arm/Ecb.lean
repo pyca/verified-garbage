@@ -86,7 +86,7 @@ theorem ecbWith_wp (sr : Reg) (kt : Prog isa) (dir : Dir) {s₀ : State}
     (hk : ∀ s₁, SchedPre s₁ (s₀.gpr sr) (s₀.gpr .r0) → s₁.gpr .r12 = s₀.gpr .r0 →
       (∀ r, r ≠ sb → r ≠ .r12 → s₁.gpr r = s₀.gpr r) →
       WP isa kt s₁ (KeysPost s₁ (s₀.gpr sr) (s₀.gpr .r0) dir)) :
-    WP isa (ecbWith sr kt) s₀ fun s' => (∀ i < 9, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧
+    WP isa (ecbWith sr kt) s₀ fun s' => (∀ i < 8, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧
       Spec.Sm4.blocksAt s'.mem (State.addr (s₀.gpr .r1)) (s₀.gpr .r2).toNat =
         Spec.Sm4.ecb (Spec.Sm4.scheduleAt s₀.mem (State.addr (s₀.gpr .r0))) (specDirArm dir)
           (Spec.Sm4.blocksAt s₀.mem (State.addr (s₀.gpr .r1)) (s₀.gpr .r2).toNat) := by

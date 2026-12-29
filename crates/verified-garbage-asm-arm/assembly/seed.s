@@ -18,8 +18,7 @@ vg_seed_expand_key:
 	str r8, [r2, #720]
 	str r9, [r2, #724]
 	str r10, [r2, #728]
-	str r11, [r2, #732]
-	str lr, [r2, #736]
+	str lr, [r2, #732]
 	mov r8, r2
 	mov r9, r1
 	ldr r4, [r0, #0]
@@ -378,8 +377,7 @@ vg_seed_expand_key:
 	ldr r8, [r12, #720]
 	ldr r9, [r12, #724]
 	ldr r10, [r12, #728]
-	ldr r11, [r12, #732]
-	ldr lr, [r12, #736]
+	ldr lr, [r12, #732]
 	add sp, sp, #752
 	sub sp, sp, #752
 	ldr r12, [sp]

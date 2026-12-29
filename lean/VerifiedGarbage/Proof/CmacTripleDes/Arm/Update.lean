@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 import VerifiedGarbage.Proof.Cmac.Frame
 public import VerifiedGarbage.Proof.CmacTripleDes.Arm.Block
 public import VerifiedGarbage.Proof.Framework.Bswap
@@ -153,7 +154,7 @@ theorem savedMem_slot (s₀ : State) (S : BitVec 32) {r : Reg} {d : Nat} (h : (r
 
 /-- The registers but `r10`, and where they are saved. -/
 def saved8 : List (Reg × Nat) :=
-  [(.r4, 52), (.r5, 56), (.r6, 60), (.r7, 64), (.r8, 68), (.r9, 72), (.r11, 76), (.lr, 80)]
+  [(.r4, 52), (.r5, 56), (.r6, 60), (.r7, 64), (.r8, 68), (.r9, 72), (.lr, 80)]
 
 theorem saved_eq : saved = saved8 ++ [(.r10, 84)] := rfl
 
@@ -174,11 +175,14 @@ saved. -/
 theorem restored {s₀ s s' : State} {S : BitVec 32}
     (hm : ∀ d, 52 ≤ d → d + 4 ≤ 88 →
       s.mem.readW (State.addr S + BitVec.ofNat 64 d) 32 = (savedMem s₀ S).readW (State.addr S + BitVec.ofNat 64 d) 32)
-    (h : ∀ p ∈ saved, s'.gpr p.1 = s.mem.readW (State.addr S + BitVec.ofNat 64 p.2) 32) (hsp : s'.sp = s₀.sp) :
-    abiPreserved s₀ s' := by
+    (h : ∀ p ∈ saved, s'.gpr p.1 = s.mem.readW (State.addr S + BitVec.ofNat 64 p.2) 32) (hsp : s'.sp = s₀.sp)
+    (fp : s'.gpr .r11 = s₀.gpr .r11) : abiPreserved s₀ s' := by
   refine ⟨fun r hr => ?_, hsp⟩
-  have hk : ∀ r ∈ preserved, r ∈ saved.map Prod.fst := by decide
-  obtain ⟨p, hp, rfl⟩ := List.mem_map.mp (hk r hr)
+  have hk : ∀ r ∈ preserved, r ∈ saved.map Prod.fst ∨ r = .r11 := by decide
+  rcases hk r hr with hr | rfl
+  swap
+  · exact fp
+  obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hr
   have hb := saved_bound _ hp
   rw [h _ hp, hm p.2 hb.1 hb.2, savedMem_slot s₀ S hp]
 
@@ -666,12 +670,14 @@ theorem mid_wp {s₀ : State} (hp : UPre s₀) {s₁ : State} (h : LInv s₀ 0 s
     exact loop_ok hp (by omega_using [hn]) h
 
 theorem epilogue_wp {s₀ : State} (hp : UPre s₀) {s₂ : State} (h₂ : LInv s₀ (N s₀) s₂) :
-    WP isa (.block restore) s₂ fun s' => abiPreserved s₀ s' ∧ updateArm.post s₀ s' := by
+    WP isa (.block restore) s₂ fun s' =>
+      s'.gpr .r11 = s₀.gpr .r11 → abiPreserved s₀ s' ∧ updateArm.post s₀ s' := by
   have hsc := hp.scr_fit
-  refine WP.mono (restore_ok h₂.r10 (by omega_using [hsc]) fun d h₁ h₂' => ?_) fun s' ⟨hl, sp', m', _, _⟩ => ⟨?_, ?_⟩
+  refine WP.mono (restore_ok h₂.r10 (by omega_using [hsc]) fun d h₁ h₂' => ?_) fun s' ⟨hl, sp', m', _, _⟩ => ?_
   · rw [h₂.rd, h₂.wr, hp.rd, hp.wr]
     exact in_rw (r := scrR s₀) (by simp) (Offset.contains_base _ (by omega_using [h₂']) (by omega_using [h₂']))
-  · refine restored (S := S s₀) (fun d h₁ h₂' => ?_) hl (by rw [sp', h₂.sp])
+  refine fun fp => ⟨?_, ?_⟩
+  · refine restored (S := S s₀) (fun d h₁ h₂' => ?_) hl (by rw [sp', h₂.sp]) fp
     refine h₂.frame.readW (r := ⟨State.addr (S s₀) + BitVec.ofNat 64 d, 4⟩) (Region.contains_self _ _)
       (fun r hr => ?_) (by decide)
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -686,6 +692,7 @@ theorem epilogue_wp {s₀ : State} (hp : UPre s₀) {s₂ : State} (h₂ : LInv 
 theorem update_wp {s₀ : State} (h0 : updateArm.pre s₀) :
     WP isa update s₀ fun s' => abiPreserved s₀ s' ∧ updateArm.post s₀ s' := by
   obtain hp := UPre.of h0
+  refine WP.of_fp (by lit_decide) ?_
   exact WP.seq (WP.mono (prologue_wp hp) fun s₁ ⟨h₁, z₁⟩ =>
     WP.seq (WP.mono (mid_wp hp h₁ z₁) fun _ h₂ => epilogue_wp hp h₂))
 

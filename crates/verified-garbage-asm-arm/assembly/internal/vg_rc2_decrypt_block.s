@@ -12,8 +12,7 @@ vg_rc2_decrypt_block:
 	str r8, [r2, #16]
 	str r9, [r2, #20]
 	str r10, [r2, #24]
-	str r11, [r2, #28]
-	str lr, [r2, #32]
+	str lr, [r2, #28]
 	ldrb r4, [r1, #0]
 	ldrb r12, [r1, #1]
 	orr r4, r4, r12, lsl #8
@@ -2261,7 +2260,6 @@ vg_rc2_decrypt_block:
 	ldr r8, [r2, #16]
 	ldr r9, [r2, #20]
 	ldr r10, [r2, #24]
-	ldr r11, [r2, #28]
-	ldr lr, [r2, #32]
+	ldr lr, [r2, #28]
 	bx lr
 	.p2align 6

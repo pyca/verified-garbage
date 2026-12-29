@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 public import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.Arm.Taint
 import VerifiedGarbage.Proof.Framework.Arm.Contract
@@ -156,7 +157,7 @@ theorem prepareBody_wp {s₀ : State} {b sched : BitVec 32} (hw : ScrIn s₀.wr 
     (hK : (⟨State.addr sched, 128⟩ : Region) ∈ s₀.rd ++ s₀.wr)
     (fitK : sched.toNat + 128 ≤ 2 ^ 32)
     (dKS : Region.Disjoint ⟨State.addr sched, 128⟩ ⟨State.addr b, 4 * slots⟩) :
-    WP isa prepareKeys s₀ fun s' => (∀ i < 9, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧
+    WP isa prepareKeys s₀ fun s' => (∀ i < 8, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧
       s'.rd = s₀.rd ∧ s'.wr = s₀.wr ∧ s'.sp = s₀.sp ∧
       Frame [⟨State.addr b, 4 * slots⟩] s₀.mem s'.mem ∧
       WordsAt s'.mem b (Spec.Sm4.scheduleAt s₀.mem (State.addr sched)) (dirOf (s₀.gpr .r1)) := by
@@ -217,7 +218,7 @@ theorem prepared_byte {b : BitVec 32} (hfit : b.toNat + 4 * slots ≤ 2 ^ 32)
 /-- The cipher transforms the eight buffered blocks, preserving its key table. -/
 theorem cryptBody_wp {s₀ : State} {b : BitVec 32} (hw : ScrIn s₀.wr b)
     (hb : s₀.gpr .r0 = b) {k : Spec.Sm4.Schedule} {d : Dir} (hr : ReadyAt d s₀.mem b k) :
-    WP isa cryptPrepared s₀ fun s' => (∀ i < 9, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧
+    WP isa cryptPrepared s₀ fun s' => (∀ i < 8, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧
       s'.rd = s₀.rd ∧ s'.wr = s₀.wr ∧ s'.sp = s₀.sp ∧
       Frame [⟨State.addr b, 4 * slots⟩] s₀.mem s'.mem ∧ ReadyAt d s'.mem b k ∧
       ∀ j < 8, Spec.Sm4.blockAt s'.mem (State.addr b + BitVec.ofNat 64 (4 * tailSlot + 16 * j)) =
@@ -317,8 +318,8 @@ theorem prep_widen {c : Prog isa} {s s' : State} {b : BitVec 32} {len : Nat} {t 
   change Exec isa c s t (s'.withRegions s.rd s.wr) at h
   exact h
 
-theorem prepared_abi {s s' : State} (h : ∀ i < 9, s'.gpr (sreg i) = s.gpr (sreg i))
-    (hsp : s'.sp = s.sp) : abiPreserved s s' := by
+theorem prepared_abi {s s' : State} (h : ∀ i < 8, s'.gpr (sreg i) = s.gpr (sreg i))
+    (fp : s'.gpr .r11 = s.gpr .r11) (hsp : s'.sp = s.sp) : abiPreserved s s' := by
   refine ⟨fun r hr => ?_, hsp⟩
   simp only [preserved, List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -329,8 +330,8 @@ theorem prepared_abi {s s' : State} (h : ∀ i < 9, s'.gpr (sreg i) = s.gpr (sre
   · exact h 4 (by omega_using [])
   · exact h 5 (by omega_using [])
   · exact h 6 (by omega_using [])
+  · exact fp
   · exact h 7 (by omega_using [])
-  · exact h 8 (by omega_using [])
 
 theorem prepared_keeps_outside {m m' : Mem} {b : BitVec 32} {len : Nat}
     (hf : Frame [⟨State.addr b, 4 * slots⟩] m m') (fit : b.toNat + len * 8 ≤ 2 ^ 32)
@@ -365,7 +366,7 @@ theorem prepared_prep_correct (s : State) (hs : prepArm.pre s) :
   obtain ⟨t, s', he, hg, -, -, hsp, hf, hwords⟩ := prepareBody_wp hw rfl rfl
     (by simp [prepNarrow, rd]) fitK (sep.sub_right (Region.sub_prefix hl))
   have he' := prep_widen wr hl he
-  refine ⟨t, s'.withRegions s.rd s.wr, he', prepared_abi hg hsp, ?_, fun i hi hout => ?_⟩
+  refine ⟨t, s'.withRegions s.rd s.wr, he', prepared_abi hg (VG.Arm.Exec.fp (by lit_decide) he') hsp, ?_, fun i hi hout => ?_⟩
   · apply holds_of_words hw.fit
     rw [ofSpecDir_directionOf]
     exact hwords
@@ -409,7 +410,7 @@ theorem prepared_crypt_correct (s : State) (hs : cryptArm.pre s) :
   obtain ⟨t, s', he, hg, -, -, hsp, hf, hR, -⟩ :=
     cryptBody_wp hw rfl (readyAt_of_words hwords)
   have he' := prep_widen wr hl he
-  refine ⟨t, s'.withRegions s.rd s.wr, he', prepared_abi hg hsp, fun k d h => ?_, fun i hi hout => ?_⟩
+  refine ⟨t, s'.withRegions s.rd s.wr, he', prepared_abi hg (VG.Arm.Exec.fp (by lit_decide) he') hsp, fun k d h => ?_, fun i hi hout => ?_⟩
   · obtain ⟨t₂, s₂, he₂, -, -, -, -, -, -, hb₂⟩ :=
       cryptBody_wp hw rfl (readyAt_of_words (words_of_holds hw.fit h))
     obtain ⟨-, rfl⟩ := Exec.det he he₂

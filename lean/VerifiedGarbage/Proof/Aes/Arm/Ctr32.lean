@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 public import VerifiedGarbage.Proof.Aes.Arm.Group
 public import VerifiedGarbage.Proof.Aes.Arm.Layers
 public import VerifiedGarbage.Spec.Gcm.Contract
@@ -748,32 +749,32 @@ open VG.Proof.Aes (ctrBlock_byte toBytes_getD block_ext toBytes_blockAt blockAt_
 
 /-- The callee-saved registers the code uses, in the order of `savedRegs`. -/
 def sreg : Nat → Reg
-  | 0 => .r4 | 1 => .r5 | 2 => .r6 | 3 => .r7 | 4 => .r8 | 5 => .r9 | 6 => .r10 | 7 => .r11
+  | 0 => .r4 | 1 => .r5 | 2 => .r6 | 3 => .r7 | 4 => .r8 | 5 => .r9 | 6 => .r10
   | _ => .lr
 
 def saveCfg (b : Reg) : Cfg := { base := b, slots := 41, ext := b, exts := 0 }
 
 def saveEnv : Env Nat :=
-  { reg := fun r => (List.range 9).find? (fun i => sreg i == r), slot := fun _ => none }
+  { reg := fun r => (List.range 8).find? (fun i => sreg i == r), slot := fun _ => none }
 
-def savePost (e : Env Nat) : Bool := (List.range 9).all fun i => e.slot (32 + i) == some i
+def savePost (e : Env Nat) : Bool := (List.range 8).all fun i => e.slot (32 + i) == some i
 
 theorem save_check12 :
     check (names 32) (saveCfg .r12) (fun _ => none) (saveRegs .r12) saveEnv savePost = true := by
   decide +kernel
 
 def restoreEnv : Env Nat :=
-  { reg := fun _ => none, slot := fun k => if 32 ≤ k ∧ k < 41 then some (k - 32) else none }
+  { reg := fun _ => none, slot := fun k => if 32 ≤ k ∧ k < 40 then some (k - 32) else none }
 
-def restorePost (e : Env Nat) : Bool := (List.range 9).all fun i => e.reg (sreg i) == some i
+def restorePost (e : Env Nat) : Bool := (List.range 8).all fun i => e.reg (sreg i) == some i
 
 theorem restore_check :
     check (names 32) (saveCfg .r12) (fun _ => none) (restoreRegs .r12) restoreEnv restorePost = true := by
   decide +kernel
 
-/-- The saved registers are in slots 32–40. -/
+/-- The saved registers are in slots 32–39. -/
 def Saved (s₀ : State) (B : Addr) (m : Mem) : Prop :=
-  ∀ i < 9, m.readW (slotA B (32 + i)) 32 = s₀.gpr (sreg i)
+  ∀ i < 8, m.readW (slotA B (32 + i)) 32 = s₀.gpr (sreg i)
 
 theorem saveCfg_ok {s : State} {b : BitVec 32} {br : Reg} {L : Nat} (hL : 4 * 41 ≤ L)
     (hw : (⟨State.addr b, L⟩ : Region) ∈ s.wr)
@@ -810,7 +811,7 @@ theorem save_ok {s : State} {b : BitVec 32} {br : Reg} {L : Nat} (hL : 4 * 41 �
 
 theorem restore_ok {s₀ s : State} {b : BitVec 32} {L : Nat} (hL : 4 * 41 ≤ L)
     (hw : (⟨State.addr b, L⟩ : Region) ∈ s.wr) (hfit : b.toNat + L ≤ 2 ^ 32) (hb : s.gpr .r12 = b) (hs : Saved s₀ (State.addr b) s.mem) :
-    ∃ s', runBlock isa (restoreRegs .r12) s = some s' ∧ (∀ i < 9, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧
+    ∃ s', runBlock isa (restoreRegs .r12) s = some s' ∧ (∀ i < 8, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧
       Frame [⟨State.addr b, 4 * 41⟩] s.mem s'.mem := by
   obtain ⟨e', he, hpost⟩ := of_check _ _ _ restore_check
   let V : Nat → BitVec 32 := fun i => s₀.gpr (sreg i)
@@ -1231,7 +1232,7 @@ theorem dstSave_wp {to : Bool} {s : State} {b : BitVec 32} (hb : s.gpr sb = b)
         (by rw [u₂.rd, u₁.rd]) (by rw [u₂.wr, u₁.wr]) (by rw [u₂.sp, u₁.sp])
 
 abbrev CtrResult (to : Bool) (s₀ s' : State) : Prop :=
-      (∀ i < 9, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧
+      (∀ i < 8, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧
       Spec.Gcm.blocksAt s'.mem (State.addr (tP s₀ to)) (nB s₀) =
         Spec.Gcm.ctr32 (Spec.Gcm.aesWith (s₀.gpr .r1).toNat
             (Spec.Aes.bytesAt s₀.mem (State.addr (s₀.gpr .r0)) (16 * ((s₀.gpr .r1).toNat + 1))))
@@ -1582,7 +1583,8 @@ theorem correct {to : Bool} {s₀ : State} (hp : Pre to s₀) :
     WP isa (Impl.Aes.Arm.ctr32Gen to) s₀ (CtrResult to s₀) :=
   WP.seq (WP.mono (correctStages hp) fun _ h => WP.seq (WP.mono h fun _ q => q.2))
 
-theorem preserved_of {s s' : State} (h₁ : ∀ i < 9, s'.gpr (sreg i) = s.gpr (sreg i)) (hsp : s'.sp = s.sp) :
+theorem preserved_of {s s' : State} (h₁ : ∀ i < 8, s'.gpr (sreg i) = s.gpr (sreg i))
+    (fp : s'.gpr .r11 = s.gpr .r11) (hsp : s'.sp = s.sp) :
     abiPreserved s s' := by
   refine ⟨fun r hr => ?_, hsp⟩
   simp only [preserved, List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -1594,18 +1596,18 @@ theorem preserved_of {s s' : State} (h₁ : ∀ i < 9, s'.gpr (sreg i) = s.gpr (
   · exact h₁ 4 (by omega_arith)
   · exact h₁ 5 (by omega_arith)
   · exact h₁ 6 (by omega_arith)
+  · exact fp
   · exact h₁ 7 (by omega_arith)
-  · exact h₁ 8 (by omega_arith)
 
 theorem ctr32_correct (s : State) (hs : Proof.Aes.ctr32Arm.pre s) :
     ∃ t s', Exec isa Impl.Aes.Arm.ctr32 s t s' ∧ abiPreserved s s' ∧ Proof.Aes.ctr32Arm.post s s' := by
   obtain ⟨t, s', he, h₁, h₂, h₃⟩ := correct (pre_of hs)
-  exact ⟨t, s', he, preserved_of h₁ (Exec.sp he), h₂, h₃⟩
+  exact ⟨t, s', he, preserved_of h₁ (Exec.fp (by lit_decide) he) (Exec.sp he), h₂, h₃⟩
 
 theorem ctr32To_correct (s : State) (hs : Proof.Aes.ctr32ToArm.pre s) :
     ∃ t s', Exec isa Impl.Aes.Arm.ctr32To s t s' ∧ abiPreserved s s' ∧ Proof.Aes.ctr32ToArm.post s s' := by
   obtain ⟨t, s', he, h₁, h₂, h₃⟩ := correct (preTo_of hs)
-  exact ⟨t, s', he, preserved_of h₁ (Exec.sp he), h₂, h₃⟩
+  exact ⟨t, s', he, preserved_of h₁ (Exec.fp (by lit_decide) he) (Exec.sp he), h₂, h₃⟩
 
 /-! ## Constant time -/
 

@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 public import VerifiedGarbage.Proof.TripleDes.Arm.Bitsliced.Ecb
 public import VerifiedGarbage.Impl.TripleDes.Arm.Wide
 import VerifiedGarbage.Proof.Framework.Mem
@@ -1162,7 +1163,7 @@ theorem wsaved_slots : Spill.Slots 360 396 Impl.TripleDes.Arm.Wide.saved := by d
 
 theorem wsaved_restorable : Spill.Restorable .r3 Impl.TripleDes.Arm.Wide.saved := by decide
 
-theorem wsaved_regs : ∀ r ∈ preserved, r ∈ Impl.TripleDes.Arm.Wide.saved.map Prod.fst := by decide
+theorem wsaved_regs : ∀ r ∈ preserved, r ∈ Impl.TripleDes.Arm.Wide.saved.map Prod.fst ∨ r = .r11 := by decide
 
 theorem wsaved_ne : ∀ p ∈ Impl.TripleDes.Arm.Wide.saved, p.1 ≠ .r12 := by decide
 
@@ -1204,7 +1205,7 @@ theorem exec_ldrSp {s : State} {t : Reg} {off : Nat} (ho : off < 4096)
     exec (.ldrSp t off) s = some (s.setReg t (s.mem.readW (State.addr (s.sp + BitVec.ofNat 32 off)) 32)) := by
   simp only [reduceExec, ho, ite_true, State.load32, h, Option.map_some]
 
-theorem wide_wp {F : Schedule → Block → Block → Nat → Byte} {batch : Prog isa}
+theorem wide_wp {F : Schedule → Block → Block → Nat → Byte} {batch : Prog isa} (hfp : noFp (wide batch) = true)
     (hb : ∀ {s : State} {Sb D I : BitVec 32} {n : Nat}, WidePre s Sb D I n →
       WP isa batch s (WidePost s Sb D I n (min n 32) F)) {s : State} (hp : WideFn s) :
     WP isa (wide batch) s fun s' => (∀ r ∈ preserved, s'.gpr r = s.gpr r) ∧
@@ -1221,6 +1222,7 @@ theorem wide_wp {F : Schedule → Block → Block → Nat → Byte} {batch : Pro
   generalize hB : stackArg s 0 = B at wr ks is ds fS
   have hNlt : N < 2 ^ 32 := by rw [← hN]; exact (s.gpr .r3).isLt
   have inScr : (⟨State.addr B, 1024⟩ : Region) ∈ s.wr := by rw [wr]; simp
+  refine WP.of_fp hfp ?_
   unfold wide enter
   -- the working space's address
   apply WP.seq; apply WP.seq
@@ -1303,7 +1305,7 @@ theorem wide_wp {F : Schedule → Block → Block → Nat → Byte} {batch : Pro
     rw [r3u, J.wr, twr']
     exact ⟨_, List.mem_append_right _ inScr, Offset.contains_base _ (by omega_using [ho]) (by omega_using [ho])⟩
   refine WP.mono (Spill.restore_block_ok wsaved_slots wsaved_restorable (by rw [r3u]; omega_using [fS]) hinu svu)
-    fun s' ⟨g', _, m', _⟩ => ⟨Spill.restored_of g' wsaved_regs, fun q hq r hr => ?_, ?_⟩
+    fun s' ⟨g', _, m', _⟩ fp => ⟨Spill.restored_fp g' fp wsaved_regs, fun q hq r hr => ?_, ?_⟩
   -- the schedule, the data and the chaining value were as on entry
   all_goals
     have eK : scheduleAt t.mem (State.addr (s.gpr .r0)) = scheduleAt s.mem (State.addr (s.gpr .r0)) :=

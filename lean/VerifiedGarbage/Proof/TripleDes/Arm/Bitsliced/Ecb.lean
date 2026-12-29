@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 public import VerifiedGarbage.Spec.TripleDes
 public import VerifiedGarbage.Proof.TripleDes.Bytes
 import VerifiedGarbage.Proof.Framework.Mem
@@ -1093,7 +1094,7 @@ theorem saved_slots : Spill.Slots 320 356 saved := by decide
 
 theorem saved_restorable : Spill.Restorable .r3 saved := by decide
 
-theorem saved_regs : ∀ r ∈ preserved, r ∈ saved.map Prod.fst := by decide
+theorem saved_regs : ∀ r ∈ preserved, r ∈ saved.map Prod.fst ∨ r = .r11 := by decide
 
 theorem ecb_wp (d : Direction) {s : State} (hp : EcbPre s) :
     WP isa (Impl.TripleDes.Arm.Bitslice.ecb d) s fun s' => (∀ r ∈ preserved, s'.gpr r = s.gpr r) ∧
@@ -1108,6 +1109,7 @@ theorem ecb_wp (d : Direction) {s : State} (hp : EcbPre s) :
   have hsched : Sched s (s.gpr .r0) := ⟨by rw [rd]; simp, fitK, kb⟩
   have hdata : Data s (s.gpr .r1) N :=
     ⟨fun x hx => in_off (by rw [wr]; simp) fitD hx (by decide), fitD, db⟩
+  refine WP.of_fp (by cases d <;> lit_decide) ?_
   unfold Impl.TripleDes.Arm.Bitslice.ecb
   apply WP.seq
   have e₁ := exec_cmp (s := s) (n := .r2) (o := .imm 0) (op2_imm (by decide))
@@ -1128,7 +1130,7 @@ theorem ecb_wp (d : Direction) {s : State} (hp : EcbPre s) :
       exact beq_eq_false_iff_ne.mpr this
   refine WP.ite _ (by rw [show isa.eval .eq s₁ = some s₁.z from rfl, z]) (fun h0 => ?_) (fun h1 => ?_)
   · have h0 : N = 0 := by simpa using h0
-    exact WP.block_nil ⟨fun _ _ => rfl, fun b hb => by omega_using [hb, h0]⟩
+    exact WP.block_nil fun _ => ⟨fun _ _ => rfl, fun b hb => by omega_using [hb, h0]⟩
   · have h1 : 1 ≤ N := by
       have : ¬ N = 0 := by simpa using h1
       omega_using [this]
@@ -1166,8 +1168,8 @@ theorem ecb_wp (d : Direction) {s : State} (hp : EcbPre s) :
       exact ⟨_, List.mem_append_right _ hroom.frame,
         Offset.contains_base _ (by omega_using [ho]) (by omega_using [ho])⟩
     refine WP.mono (Spill.restore_block_ok saved_slots saved_restorable
-      (by rw [r3₃]; omega_using [fitB]) hin₃ sv₃) fun s₄ ⟨g₄, _, m₄, _⟩ =>
-      ⟨Spill.restored_of g₄ saved_regs, fun b hb => ?_⟩
+      (by rw [r3₃]; omega_using [fitB]) hin₃ sv₃) fun s₄ ⟨g₄, _, m₄, _⟩ fp =>
+      ⟨Spill.restored_fp g₄ fp saved_regs, fun b hb => ?_⟩
     rw [m₄, L.out b hb]
     have eb : blockAt s₂.mem (wAt (State.addr (s.gpr .r1)) b) =
         blockAt s.mem (wAt (State.addr (s.gpr .r1)) b) :=

@@ -13,8 +13,7 @@ vg_camellia_ecb_encrypt_keys:
 	str r8, [r12, #2488]
 	str r9, [r12, #2492]
 	str r10, [r12, #2496]
-	str r11, [r12, #2500]
-	str lr, [r12, #2504]
+	str lr, [r12, #2500]
 	mov r8, r12
 	mov r12, r0
 	cmp r1, #18
@@ -125,7 +124,6 @@ vg_camellia_ecb_encrypt_keys:
 	ldr r8, [r12, #2488]
 	ldr r9, [r12, #2492]
 	ldr r10, [r12, #2496]
-	ldr r11, [r12, #2500]
-	ldr lr, [r12, #2504]
+	ldr lr, [r12, #2500]
 	bx lr
 	.p2align 6

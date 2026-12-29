@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 public import VerifiedGarbage.Proof.CmacTripleDes.Arm.RoundLit
 public import VerifiedGarbage.Impl.CmacTripleDes.Arm
 public import VerifiedGarbage.Proof.Framework.Arm.Call
@@ -926,6 +927,7 @@ theorem blockSaved_slots : Spill.Slots 132 160 blockSaved := by decide
 theorem blockFn_wp {s : State} (hp : FnPre s) :
     WP isa blockFn s fun s' => (∀ r ∈ preserved, s'.gpr r = s.gpr r) ∧
       s'.gpr .r0 ++ s'.gpr .r1 = tdes (sch s) (s.gpr .r0 ++ s.gpr .r1) := by
+  refine WP.of_fp (by lit_decide) ?_
   obtain hin : ∀ d, 132 ≤ d → d + 4 ≤ 160 →
       InRegions s.wr (State.addr (s.gpr .r10) + BitVec.ofNat 64 d) 4 := fun d h₁ h₂ => by
     rw [hp.wr]
@@ -953,12 +955,13 @@ theorem blockFn_wp {s : State} (hp : FnPre s) :
       rw [same₂.rd, same₂.wr, rd₁, wr₁, r10₂]
       obtain ⟨r, hr, hc⟩ := hin d h₁ h₂
       exact ⟨r, List.mem_append_right _ hr, hc⟩) (by rw [r10₂]; exact sv₂))
-    fun s₃ ⟨hl, ho, _, _, _, _⟩ => ⟨fun r hr => ?_, ?_⟩
+    fun s₃ ⟨hl, ho, _, _, _, _⟩ fp => ⟨fun r hr => ?_, ?_⟩
   · by_cases hm : r ∈ blockSaved.map Prod.fst
     · exact Spill.restored_reg hl hm
     · rw [ho r hm]
-      obtain key : ∀ r ∈ preserved, r ∉ blockSaved.map Prod.fst → r = .r9 ∨ r = .r10 := by decide
-      rcases key r hr hm with rfl | rfl
+      obtain key : ∀ r ∈ preserved, r ∉ blockSaved.map Prod.fst → r = .r11 ∨ r = .r9 ∨ r = .r10 := by decide
+      rcases key r hr hm with rfl | rfl | rfl
+      · rw [← ho _ hm, fp]
       · rw [r9₂, g₁]
       · exact r10₂
   · obtain hsch : sch s₁ = sch s := by

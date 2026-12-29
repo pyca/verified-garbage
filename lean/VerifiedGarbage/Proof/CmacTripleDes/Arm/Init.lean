@@ -1045,6 +1045,7 @@ theorem dbl_wp {s : State} {d : Nat} {a : Addr} {rest : List Instr} {Q : State �
 theorem init_wp {s₀ : State} (h0 : initArm.pre s₀) :
     WP isa init s₀ fun s' => abiPreserved s₀ s' ∧ initArm.post s₀ s' := by
   obtain hp := IPre.of h0
+  refine WP.of_fp (by lit_decide) ?_
   have sf := hp.scr_fit
   have of := hp.out_fit
   refine WP.seq (WP.mono (initPre_wp hp) fun s₁ h₁ => ?_)
@@ -1150,7 +1151,7 @@ theorem init_wp {s₀ : State} (h0 : initArm.pre s₀) :
       (oC 8 (by decide))).writeW (by simp) _ (oC 12 (by decide))
   refine WP.mono (restore_ok r10₁₀ (by omega_arith) fun d h₁' h₂' => by
       rw [rdwr₁₀]; exact in_rw (r := iscrR s₀) (by simp) (Offset.contains_base _ (by omega_arith) (by omega_arith)))
-    fun s' ⟨hl, sp', m', _, _⟩ => ⟨restored (S := Sc s₀) (fun d h₁' h₂' => ?_) hl ?_, ?_, ?_⟩
+    fun s' ⟨hl, sp', m', _, _⟩ fp => ⟨restored (S := Sc s₀) (fun d h₁' h₂' => ?_) hl ?_ fp, ?_, ?_⟩
   · refine F₁₀.readW (r := ⟨State.addr (Sc s₀) + BitVec.ofNat 64 d, 4⟩) (Region.contains_self _ _)
       (fun r hr => ?_) (by decide)
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr

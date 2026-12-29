@@ -63,7 +63,7 @@ def slots : Nat := lrSlot + 1
 /-- The callee-saved registers, and their slots. -/
 def savedRegs : List (Reg × Nat) :=
   [(.r4, savedSlot), (.r5, savedSlot + 1), (.r6, savedSlot + 2), (.r7, savedSlot + 3), (.r8, savedSlot + 4),
-   (.r9, savedSlot + 5), (.r10, savedSlot + 6), (.r11, savedSlot + 7), (.lr, savedSlot + 8)]
+   (.r9, savedSlot + 5), (.r10, savedSlot + 6), (.lr, savedSlot + 7)]
 
 /-- Save and restore them, with the scratch buffer's base in `b`. -/
 def saveRegs (b : Reg) : List Instr := savedRegs.map fun (r, k) => .str r b (4 * k)

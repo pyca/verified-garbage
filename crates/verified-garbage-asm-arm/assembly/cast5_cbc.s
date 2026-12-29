@@ -31,7 +31,6 @@ vg_cast5_cbc_encrypt_chained:
 	str r7, [r12, #12]
 	str r9, [r12, #20]
 	str r10, [r12, #24]
-	str r11, [r12, #28]
 	str lr, [r12, #32]
 	str r8, [r12, #16]
 	mov r4, r0
@@ -81,7 +80,6 @@ vg_cast5_cbc_encrypt_chained:
 	ldr r7, [r8, #12]
 	ldr r9, [r8, #20]
 	ldr r10, [r8, #24]
-	ldr r11, [r8, #28]
 	ldr lr, [r8, #32]
 	ldr r8, [r8, #16]
 	add sp, sp, #328
@@ -146,7 +144,6 @@ vg_cast5_cbc_decrypt_chained:
 	str r7, [r12, #12]
 	str r9, [r12, #20]
 	str r10, [r12, #24]
-	str r11, [r12, #28]
 	str lr, [r12, #32]
 	str r8, [r12, #16]
 	mov r4, r0
@@ -200,7 +197,6 @@ vg_cast5_cbc_decrypt_chained:
 	ldr r7, [r8, #12]
 	ldr r9, [r8, #20]
 	ldr r10, [r8, #24]
-	ldr r11, [r8, #28]
 	ldr lr, [r8, #32]
 	ldr r8, [r8, #16]
 	add sp, sp, #328

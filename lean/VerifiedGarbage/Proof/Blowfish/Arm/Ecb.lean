@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 import VerifiedGarbage.Proof.Blowfish.Blocks
 public import VerifiedGarbage.Proof.Framework.Arm.Spill
 import VerifiedGarbage.Proof.Framework.Arm.Bytes
@@ -1291,12 +1292,11 @@ theorem restore_run {u : State} {g : Reg → BitVec 32}
     (fit : (u.gpr .r3).toNat + 36 ≤ 2 ^ 32)
     (hin : ∀ d, d + 4 ≤ 36 → InRegions (u.rd ++ u.wr) (State.addr (u.gpr .r3) + BitVec.ofNat 64 d) 4)
     (hsv : Spill.Saved u.mem (State.addr (u.gpr .r3)) g saved) :
-    WP isa (.block restore) u fun t => (∀ r ∈ preserved, t.gpr r = g r) ∧ t.mem = u.mem := by
+    WP isa (.block restore) u fun t =>
+      (t.gpr .r11 = g .r11 → ∀ r ∈ preserved, t.gpr r = g r) ∧ t.mem = u.mem := by
   rw [restore_eq]
   refine WP.mono (Spill.restore_block_ok saved_slots saved_restorable fit (fun d _ h => hin d h) hsv)
-    fun t ⟨ht, _, hm, _⟩ => ⟨fun r hr => ?_, hm⟩
-  have : r ∈ saved.map Prod.fst := by revert r; decide
-  exact Spill.restored_reg ht this
+    fun t ⟨ht, _, hm, _⟩ => ⟨fun fp => Spill.restored_fp ht fp (by decide), hm⟩
 
 theorem ecb_blocks (K : Schedule) (up : Bool) (m m' : Mem) (D : Addr) (n : Nat)
     (h : ∀ b < n, blockAt m' (wAt D b) = blockOut K up (blockAt m (wAt D b))) :
@@ -1317,6 +1317,7 @@ structure EcbPost (s : State) (up : Bool) (t : State) : Prop where
 theorem ecb_correct {s : State} (h : EcbPre s) (up : Bool) : WP isa (Impl.Blowfish.Arm.ecb up) s (EcbPost s up) := by
   have H := h
   obtain ⟨hrd, hwr, kd, kb, db, fK, fD, fB⟩ := H
+  refine WP.of_fp (by cases up <;> decide) ?_
   obtain bR : (⟨State.addr (s.gpr .r3), 256⟩ : Region) ∈ s.wr := by
     rw [hwr]; exact List.mem_cons_of_mem _ List.mem_cons_self
   obtain subB : Region.Sub ⟨State.addr (s.gpr .r3) + BitVec.ofNat 64 36, 8⟩ ⟨State.addr (s.gpr .r3), 256⟩ :=
@@ -1370,10 +1371,11 @@ theorem ecb_correct {s : State} (h : EcbPre s) (up : Bool) : WP isa (Impl.Blowfi
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; subst hr
       exact List.mem_cons_of_mem _ List.mem_cons_self
   -- the end
-  obtain fin : ∀ u, EInv s up (s.gpr .r2).toNat u → WP isa (.block restore) u (EcbPost s up) := fun u I => by
+  obtain fin : ∀ u, EInv s up (s.gpr .r2).toNat u → WP isa (.block restore) u fun t =>
+      t.gpr .r11 = s.gpr .r11 → EcbPost s up t := fun u I => by
     refine WP.mono (restore_run (u := u) (by rw [I.r3]; omega_arith) (fun d hd => ?_) (by rw [I.r3]; exact I.saved))
-      fun t ⟨tr, tm⟩ =>
-      ⟨tr, ecb_blocks _ _ _ _ _ _ fun b hb => by rw [tm]; exact I.done b hb⟩
+      fun t ⟨tr, tm⟩ fp =>
+      ⟨tr fp, ecb_blocks _ _ _ _ _ _ fun b hb => by rw [tm]; exact I.done b hb⟩
     rw [I.rd, I.wr, hrd, hwr, I.r3]
     exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self),
       Offset.contains_base _ (by omega_arith) (by omega_arith)⟩

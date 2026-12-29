@@ -40,8 +40,7 @@ def ivOff : Nat := 356
 /-- The registers the code saves, and their offsets in the working space,
 past the words the batches use. -/
 def saved : List (Reg × Nat) :=
-  [(.r4, 360), (.r5, 364), (.r6, 368), (.r7, 372), (.r8, 376), (.r9, 380), (.r10, 384), (.r11, 388),
-   (.lr, 392)]
+  [(.r4, 360), (.r5, 364), (.r6, 368), (.r7, 372), (.r8, 376), (.r9, 380), (.r10, 384), (.lr, 388)]
 
 /-- The arguments where the batches have them; Z is set if there are no blocks. -/
 def args : List Instr :=

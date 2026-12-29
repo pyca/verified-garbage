@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 public import VerifiedGarbage.Impl.TripleDes.Arm.ExpandKey
 public import VerifiedGarbage.Proof.Framework.Arm.Linear
 public import VerifiedGarbage.Proof.Framework.Arm.Spill
@@ -1500,6 +1501,7 @@ open VG VG.Arm
  theorem expand_correct (s : State) (hs : contract.pre s) :
     WP isa Impl.TripleDes.Arm.Key.expandKey s (fun s' => (∀ r ∈ preserved, s'.gpr r = s.gpr r) ∧ contract.post s s') := by
   obtain ⟨hrd, hwr, keyOutput, keyScratch, outputScratch, valid, keyFit, outputFit, scratchFit⟩ := hs
+  refine WP.of_fp (by lit_decide) ?_
   have scratchWrites : ∀ i < 9, InRegions s.wr ((State.addr (s.gpr .r3)) + BitVec.ofNat 64 (4 * i)) 4 := by
     intro i hi
     rw [hwr]
@@ -1544,7 +1546,7 @@ open VG VG.Arm
     obtain ⟨r, hr, hc⟩ := scratchWrites i hi
     exact ⟨r, List.mem_append_right _ hr, hc⟩
   apply WP.mono (restore_ok s s₂ saved₂ (by rw [g₂ .r3 (by decide)]; omega_using [scratchFit]) scratchReads)
-  intro s₃ h₃
+  intro s₃ h₃ fp
   have scratchFrame : Frame [⟨(State.addr (s.gpr .r3)), 512⟩] s.mem s₁.mem := h₁.2.2.2.2.sub (by
     intro r hr
     obtain rfl := List.mem_singleton.mp hr
@@ -1553,9 +1555,10 @@ open VG VG.Arm
     scratchFrame (by have bound := (s.gpr .r1).isLt; omega_using [bound]) (by simpa using keyScratch)
   constructor
   · intro r hr
-    have kept : ∀ r ∈ preserved, r ∈ Impl.TripleDes.Arm.Key.savedRegs ∨ r ∈ keyKept := by decide
-    rcases kept r hr with saved | other
+    have kept : ∀ r ∈ preserved, r ∈ Impl.TripleDes.Arm.Key.savedRegs ∨ r = .r11 ∨ r ∈ keyKept := by decide
+    rcases kept r hr with saved | rfl | other
     · exact h₃.1 r saved
+    · exact fp
     · exact (h₃.2.reg r (by revert other; cases r <;> decide)).trans (g₂ r other)
   · have result := h₂.schedule
     simp only [g₁] at result
