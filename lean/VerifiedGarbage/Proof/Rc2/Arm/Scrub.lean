@@ -1,7 +1,9 @@
 module
 
 public import VerifiedGarbage.Impl.Rc2.Arm.Fn
+public import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
+public import VerifiedGarbage.Proof.Framework.EntryLocal
 public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Proof.Rc2.Arm.Cbc.Chained
 public import VerifiedGarbage.Proof.Rc2.Arm.Stream.Common
@@ -15,8 +17,10 @@ import VerifiedGarbage.Proof.Rc2.Arm.Stream.Verified
 import VerifiedGarbage.Proof.Rc2.CbcScratch
 import VerifiedGarbage.Proof.Rc2.Scratch
 meta import VerifiedGarbage.Impl.Rc2.Arm.Fn
+meta import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 meta import VerifiedGarbage.Proof.Framework.Arm.Lit
 meta import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
+meta import VerifiedGarbage.Proof.Framework.EntryLocal
 meta import VerifiedGarbage.Proof.Framework.Lit
 meta import VerifiedGarbage.Proof.Framework.Registration
 meta import VerifiedGarbage.Proof.Rc2.Arm.Cbc.Chained
@@ -156,34 +160,44 @@ end VG.Proof.Rc2.Arm.Scrub
 
 namespace VG.Proof.Rc2.Arm.Fn
 
-open VG VG.Arm VG.Arm.Scrub VG.Arm.FrameStack
+open VG VG.Arm VG.Arm.Scrub VG.Arm.FrameStack VG.Arm.Rec
 open VG.Impl.Rc2 (piConsts)
+
+theorem cbcInit_local : LocalContract (Arm.abi.withConsts piConsts) Spec.Rc2.cbcInitSig fun n =>
+    Spec.Rc2.cbcInitContract (Arm.abi.withConsts piConsts) n := by
+  arm_entry_local [Spec.Rc2.cbcInitSig]
+
+theorem cbcEncryptChained_local : LocalContract Arm.abi Spec.Rc2.cbcChainedSig fun n => Spec.Rc2.cbcEncryptChainedContract Arm.abi n := by
+  arm_entry_local [Spec.Rc2.cbcChainedSig]
+
+theorem cbcDecryptChained_local : LocalContract Arm.abi Spec.Rc2.cbcChainedSig fun n => Spec.Rc2.cbcDecryptChainedContract Arm.abi n := by
+  arm_entry_local [Spec.Rc2.cbcChainedSig]
 
 /-- `vg_rc2_cbc_init`. -/
 theorem cbcInit :
-    VerifiedScrubbed target Impl.Rc2.Arm.Fn.cbcInit (Spec.Rc2.cbcInitContract (Arm.abi.withConsts piConsts) 600) 32 :=
-  verifiedScrubbedAll (api := Spec.Rc2.cbcInitApi)
+    VerifiedScrubbed target Impl.Rc2.Arm.Fn.cbcInit (Spec.Rc2.cbcInitContract (Arm.abi.withConsts piConsts) (600 + 16)) 32 :=
+  framedOf cbcInit_local (by arm_frame_sat) (verifiedScrubbedAll (api := Spec.Rc2.cbcInitApi)
     { code := Impl.StackScratch.Arm.withStackScratch 592 2 Impl.Rc2.Arm.Stream.init
       verified := Proof.Rc2.Arm.Stream.init_framed }
     Scrub.cbcInitOut
-    (scrubSideF_of Scrub.cbcInit_code (by decide) _)
+    (scrubSideF_of Scrub.cbcInit_code (by decide) _))
 
 /-- `vg_rc2_cbc_encrypt_chained`. -/
 theorem cbcEncryptChained :
-    VerifiedScrubbed target Impl.Rc2.Arm.Fn.cbcEncryptChained (Spec.Rc2.cbcEncryptChainedContract Arm.abi 528) 0 :=
-  verifiedScrubbedAll (api := Spec.Rc2.cbcEncryptChainedApi)
+    VerifiedScrubbed target Impl.Rc2.Arm.Fn.cbcEncryptChained (Spec.Rc2.cbcEncryptChainedContract Arm.abi (528 + 8)) 0 :=
+  framedOf cbcEncryptChained_local (by arm_frame_sat) (verifiedScrubbedAll (api := Spec.Rc2.cbcEncryptChainedApi)
     { code := Impl.StackScratch.Arm.withStackScratch 528 0 Impl.Rc2.Arm.Cbc.encrypt
       verified := Proof.Rc2.Arm.Cbc.encryptChained_framed }
     Scrub.cbcEncryptChainedOut
-    (scrubSideF_of Scrub.cbcEncryptChained_code (by decide) _)
+    (scrubSideF_of Scrub.cbcEncryptChained_code (by decide) _))
 
 /-- `vg_rc2_cbc_decrypt_chained`. -/
 theorem cbcDecryptChained :
-    VerifiedScrubbed target Impl.Rc2.Arm.Fn.cbcDecryptChained (Spec.Rc2.cbcDecryptChainedContract Arm.abi 528) 0 :=
-  verifiedScrubbedAll (api := Spec.Rc2.cbcDecryptChainedApi)
+    VerifiedScrubbed target Impl.Rc2.Arm.Fn.cbcDecryptChained (Spec.Rc2.cbcDecryptChainedContract Arm.abi (528 + 8)) 0 :=
+  framedOf cbcDecryptChained_local (by arm_frame_sat) (verifiedScrubbedAll (api := Spec.Rc2.cbcDecryptChainedApi)
     { code := Impl.StackScratch.Arm.withStackScratch 528 0 Impl.Rc2.Arm.Cbc.decrypt
       verified := Proof.Rc2.Arm.Cbc.decryptChained_framed }
     Scrub.cbcDecryptChainedOut
-    (scrubSideF_of Scrub.cbcDecryptChained_code (by decide) _)
+    (scrubSideF_of Scrub.cbcDecryptChained_code (by decide) _))
 
 end VG.Proof.Rc2.Arm.Fn

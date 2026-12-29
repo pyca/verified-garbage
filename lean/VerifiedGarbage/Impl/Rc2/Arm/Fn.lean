@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.Arm
 public import VerifiedGarbage.Impl.Rc2.Arm.Stream
 public import VerifiedGarbage.Impl.Rc2.Arm.Cbc
 public import VerifiedGarbage.Impl.StackScratch.Arm
@@ -12,7 +13,9 @@ Each function's code, which keeps its working space in a frame and leaves it
 as it is (`withStackScratch`), followed by its cleanup (`scrubAll`,
 `Impl/Scrub/Arm.lean`): the stack its contract reserves, where its frames
 were, zeroed in a loop, and the registers a callee may change, but its
-result, set to constants.
+result, set to constants. All of it runs in a frame that holds the
+function's frame record and copies of its stack arguments
+(`Impl.Frame.Arm.framed`).
 `Proof/Rc2/Arm/Scrub.lean` states that each returns without secret residue.
 -/
 
@@ -20,15 +23,18 @@ result, set to constants.
 
 namespace VG.Impl.Rc2.Arm.Fn
 
-open VG.Arm VG.Impl.Scrub.Arm
+open VG.Arm VG.Impl.Scrub.Arm VG.Impl.Frame.Arm
 
 /-- `vg_rc2_cbc_init`. -/
-def cbcInit : Prog isa := scrubAll 32 600 (Impl.StackScratch.Arm.withStackScratch 592 2 Impl.Rc2.Arm.Stream.init)
+def cbcInit : Prog isa :=
+  framed 2 (scrubAll 32 600 (Impl.StackScratch.Arm.withStackScratch 592 2 Impl.Rc2.Arm.Stream.init))
 
 /-- `vg_rc2_cbc_encrypt_chained`. -/
-def cbcEncryptChained : Prog isa := scrubAll 0 528 (Impl.StackScratch.Arm.withStackScratch 528 0 Impl.Rc2.Arm.Cbc.encrypt)
+def cbcEncryptChained : Prog isa :=
+  framed 0 (scrubAll 0 528 (Impl.StackScratch.Arm.withStackScratch 528 0 Impl.Rc2.Arm.Cbc.encrypt))
 
 /-- `vg_rc2_cbc_decrypt_chained`. -/
-def cbcDecryptChained : Prog isa := scrubAll 0 528 (Impl.StackScratch.Arm.withStackScratch 528 0 Impl.Rc2.Arm.Cbc.decrypt)
+def cbcDecryptChained : Prog isa :=
+  framed 0 (scrubAll 0 528 (Impl.StackScratch.Arm.withStackScratch 528 0 Impl.Rc2.Arm.Cbc.decrypt))
 
 end VG.Impl.Rc2.Arm.Fn
