@@ -176,28 +176,28 @@ theorem cbcDecryptChained_local : LocalContract Arm.abi Spec.Rc2.cbcChainedSig f
 /-- `vg_rc2_cbc_init`. -/
 theorem cbcInit :
     VerifiedScrubbed target Impl.Rc2.Arm.Fn.cbcInit (Spec.Rc2.cbcInitContract (Arm.abi.withConsts piConsts) (600 + 16)) 32 :=
-  framedOf cbcInit_local (by arm_frame_sat) (verifiedScrubbedAll (api := Spec.Rc2.cbcInitApi)
+  framedAll (api := Spec.Rc2.cbcInitApi)
     { code := Impl.StackScratch.Arm.withStackScratch 592 2 Impl.Rc2.Arm.Stream.init
       verified := Proof.Rc2.Arm.Stream.init_framed }
     Scrub.cbcInitOut
-    (scrubSideF_of Scrub.cbcInit_code (by decide) _))
+    (scrubSideF_of Scrub.cbcInit_code (by decide) _) cbcInit_local
 
 /-- `vg_rc2_cbc_encrypt_chained`. -/
 theorem cbcEncryptChained :
     VerifiedScrubbed target Impl.Rc2.Arm.Fn.cbcEncryptChained (Spec.Rc2.cbcEncryptChainedContract Arm.abi (528 + 8)) 0 :=
-  framedOf cbcEncryptChained_local (by arm_frame_sat) (verifiedScrubbedAll (api := Spec.Rc2.cbcEncryptChainedApi)
+  framedAll (api := Spec.Rc2.cbcEncryptChainedApi)
     { code := Impl.StackScratch.Arm.withStackScratch 528 0 Impl.Rc2.Arm.Cbc.encrypt
       verified := Proof.Rc2.Arm.Cbc.encryptChained_framed }
     Scrub.cbcEncryptChainedOut
-    (scrubSideF_of Scrub.cbcEncryptChained_code (by decide) _))
+    (scrubSideF_of Scrub.cbcEncryptChained_code (by decide) _) cbcEncryptChained_local
 
 /-- `vg_rc2_cbc_decrypt_chained`. -/
 theorem cbcDecryptChained :
     VerifiedScrubbed target Impl.Rc2.Arm.Fn.cbcDecryptChained (Spec.Rc2.cbcDecryptChainedContract Arm.abi (528 + 8)) 0 :=
-  framedOf cbcDecryptChained_local (by arm_frame_sat) (verifiedScrubbedAll (api := Spec.Rc2.cbcDecryptChainedApi)
+  framedAll (api := Spec.Rc2.cbcDecryptChainedApi)
     { code := Impl.StackScratch.Arm.withStackScratch 528 0 Impl.Rc2.Arm.Cbc.decrypt
       verified := Proof.Rc2.Arm.Cbc.decryptChained_framed }
     Scrub.cbcDecryptChainedOut
-    (scrubSideF_of Scrub.cbcDecryptChained_code (by decide) _))
+    (scrubSideF_of Scrub.cbcDecryptChained_code (by decide) _) cbcDecryptChained_local
 
 end VG.Proof.Rc2.Arm.Fn

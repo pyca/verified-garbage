@@ -231,6 +231,21 @@ theorem framedOf (hl : LocalContract A sig K) (hsat : ∃ s, (K N).pre s) (h : V
   rw [hk] at h hsat ⊢
   exact h.framedArm hA.move hloc hc.depth hM (fun s₁ s₂ hp n hn => hA.fns s₁ s₂ hp n (hc.calls n hn)) hp hsat
 
+/-- `Scrub.verifiedScrubbedAll` in a frame with a frame record: `r`'s code, whose frames use at most the `n` bytes
+of stack its contract reserves (`scrubSideF`), with its cleanup (`scrubAll`) meets the contract `K` of `argDrop m`
+bytes more. -/
+theorem framedAll {api : Api} (r : Unscrubbed api target) {n : Nat} (hpost : Scrub.PostOut r.contract rb)
+    (hs : scrubSideF r.code n r.tables = true)
+    (hl : LocalContract A api.sig K) (hsat : ∃ s, (K N).pre s := by arm_frame_sat)
+    (hA : A = (abi.withConsts r.consts).withTables api.sig r.tables := by rfl) (hK : r.contract = K n := by rfl) (hW : r.stack = n := by rfl)
+    (hN : N = n + argDrop m := by decide) (hm : slotsOk api.sig m = true := by decide) (hM : argFrame m < 256 := by decide)
+    (hp : slotsPublic api.sig m = true := by decide) (ht : tablesFit api.sig.params r.tables = true := by decide)
+    (hb : api.sig.retBits target.abi.ptrBits = rb := by rfl) :
+    VerifiedScrubbed target (framed m (scrubAll rb n r.code)) (K N) rb := by
+  subst hA
+  exact framedOf hl hsat (hK ▸ Scrub.verifiedScrubbedAll r hpost hs hW hb)
+    (FrameAbi.tables (FrameAbi.consts _ _ hm) _ ht) (Frameable.scrubAll (Frameable.of_scrub hs) rb) hN hM hp
+
 /-- `framedOf` for a function that other verified code calls: that it meets its contract. -/
 theorem verified_framed (hl : LocalContract A sig K) (hsat : ∃ s, (K N).pre s) (h : Verified target c (K W))
     (hA : FrameAbi A sig j m fs := by arm_frame_abi) (hc : Frameable c fs W := by arm_frameable)
