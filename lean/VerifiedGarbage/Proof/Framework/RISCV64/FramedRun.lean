@@ -189,8 +189,9 @@ theorem sub16 (sp x : Addr) {k n : Nat} (hk : k + n ≤ 16)
   simp only [Region.Contains] at hx ⊢
   bv_omega
 
+-- Not `:= rfl`, so that `simp` rewrites with it and leaves the kernel no states to compare.
 theorem State.write_withMem (s : State) (m : Mem) (r : Reg) (v : BitVec 64) :
-    (s.withMem m).write r v = (s.write r v).withMem m := rfl
+    (s.withMem m).write r v = (s.write r v).withMem m := by cases s; rfl
 
 /-- A frame's pop, of the 16 bytes at the stack pointer none of which is in
 `X`, runs the same with other bytes in `X`. -/
@@ -209,7 +210,8 @@ theorem pop_withMem {j : Instr} {s₁ s₂ s' : State} (h : isa.pop j s₁ s₂ 
     refine ⟨_, ?_, hm.lose _ _ _⟩
     rw [hc.1] at r8
     simp only [isa, pop, State.withMem_sp, State.withMem_wr, hc, and_self, ite_true, State.withMem_mem, ← r8]
-    simp only [State.write_withMem, State.withMem]
+    simp only [State.write_withMem]
+    rfl
   case popRa r =>
     split at h <;> [rename_i hc; cases h]
     cases h
@@ -217,13 +219,14 @@ theorem pop_withMem {j : Instr} {s₁ s₂ s' : State} (h : isa.pop j s₁ s₂ 
     rw [hc.2.1] at r0 r8
     simp only [isa, pop, State.withMem_sp, State.withMem_wr, hc, ne_eq, not_false_eq_true, and_self, ite_true,
       State.withMem_mem, ← r8, ← r0]
-    simp only [State.write_withMem, State.withMem]
+    simp only [State.write_withMem]
+    rfl
   case free bytes =>
     split at h <;> [rename_i hc; cases h]
     cases h
     refine ⟨_, ?_, hm.lose _ _ _⟩
     simp only [isa, pop, State.withMem_sp, State.withMem_wr, hc, and_self, ite_true, State.withMem_mem]
-    simp only [State.write_withMem, State.withMem]
+    rfl
   case freeDyn =>
     split at h
     · rename_i b v hd
@@ -234,7 +237,7 @@ theorem pop_withMem {j : Instr} {s₁ s₂ s' : State} (h : isa.pop j s₁ s₂ 
       rw [hc.2.1] at r0 h4
       simp only [isa, pop, State.withMem_sp, State.withMem_wr, hd, State.withMem_mem, ← r0, hc, h4, and_self,
         ite_true]
-      simp only [State.write_withMem, State.withMem]
+      rfl
     · cases h
 
 theorem call_withMem {s s₁ : State} (h : isa.call s = some s₁) (m : Mem) :
