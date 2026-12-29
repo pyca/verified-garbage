@@ -312,7 +312,7 @@ theorem entry_ok (hF : FP p) {σ : State} {S sig : Addr} (c : Ctx p σ S sig) {p
   have h19 : t₃.gpr .x19 = S := by rw [o₃.get .x19, o₂.get .x19, e₁, BitVec.add_zero]; exact hS
   have hw₃ : (⟨S, 65536⟩ : Region) ∈ t₃.wr := by rw [o₃.wr, o₂.wr, o₁.wr]; exact hwS
   have hm₃ : t₃.mem = m₁ := by rw [o₃.mem, o₂.mem, o₁.mem]
-  refine Fors.indices_ok hF.a hF.k8 (by have := hF.k; omega) hF.ka h19 hw₃ fun t₄ ix => ?_
+  refine Fors.indices_ok hF.a1 hF.a (by have := hF.k8; omega) (by have := hF.k; omega) hF.ka h19 hw₃ fun t₄ ix => ?_
   rw [← List.append_nil (Impl.SlhDsa.AArch64.movV _ _)]
   refine movV_ok (by have := hF.k; omega) fun t₅ o₅ e₅ => WP.block_nil ?_
   have hfi : Frame [⟨at' S Layout.oFidx, 8 * p.k⟩] m₁ t₅.mem := by rw [o₅.mem, ← hm₃]; exact ix.frame

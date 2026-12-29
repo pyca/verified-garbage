@@ -81,7 +81,7 @@ theorem front_ok (hA : As p) (hz : Sz p) {σ : State} {S SG : Addr} {pk a16 : Li
   have h24 : t₄.gpr .x24 = SG := by rw [u₄.other _ (by decide), u₃.gpr, u₂.other _ (by decide), k₁.get .x1, hG]
   have h20 : t₄.gpr .x20 = σ.gpr .x2 := by rw [u₄.gpr, u₃.other _ (by decide), u₂.other _ (by decide), k₁.get .x2]
   have hw₄ : t₄.wr = σ.wr := by rw [k₄.wr, k₁.wr]
-  refine indices_ok ha14 hA.k8 (by omega) (by omega) h19 (by rw [hw₄]; exact hwS) fun v hv => ?_
+  refine indices_ok (by omega) ha14 (by omega) (by omega) (by omega) h19 (by rw [hw₄]; exact hwS) fun v hv => ?_
   refine wp_movz fun w₁ u₅ => wp_movz fun w₂ u₆ => WP.block_nil ?_
   have k₆ : Keep [.x23, .x27] v w₂ := ((upK u₅).trans (upK u₆)).mono (by simp)
   have hm₆ : w₂.mem = v.mem := by rw [u₆.mem, u₅.mem]
