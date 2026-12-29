@@ -44,12 +44,12 @@ def selHeadL (K : TCombCfg) : List Instr :=
   .vop (.movi0 (selL K.M.n).idx) :: (List.range K.M.n).flatMap (selInit (K.one <<< (64 * K.M.n)) K.M.n) ++
     ([.movz .x .x17 (BitVec.ofNat 16 (K.H / 2)) 0] : List Instr)
 
-/-- The entry at `x16 + o` in the accumulators if its index is the magnitude
+/-- The entry at `tb + o` (`x16`) in the accumulators if its index is the magnitude
 (`v19`). -/
-def selEntryL (K : TCombCfg) (o : Nat) : List Instr :=
+def selEntryL (K : TCombCfg) (o : Nat) (tb : Reg := .x16) : List Instr :=
   let G := selL K.M.n
   ([.vop (.add .d2 G.idx G.idx .v28), .vop (.cmeq .d2 G.mask G.idx .v19)] : List Instr) ++
-    (List.range K.M.n).map (fun i => .ldrq (G.ld.getD i .v20) .x16 (o + 16 * i)) ++
+    (List.range K.M.n).map (fun i => .ldrq (G.ld.getD i .v20) tb (o + 16 * i)) ++
     (List.range K.M.n).map (fun i => .vop (.bsel .bit (G.acc.getD i .v0) (G.ld.getD i .v20) G.mask))
 
 /-- Two entries, and `x16` at the next. -/
