@@ -48,9 +48,9 @@ materialize_code rootCheckMinusBlockAdx := (.block (fieldEqual Impl.X25519.X86_6
 materialize_code negateBlock := (.block (fieldCode Impl.X25519.X86_64.baseline [.const 5 0, .sub 0 5 0]) : Prog isa)
 materialize_code negateBlockAdx := (.block (fieldCode Impl.X25519.X86_64.adx [.const 5 0, .sub 0 5 0]) : Prog isa)
 materialize_code rootAdjustBlock :=
-  (.block (fieldCode Impl.X25519.X86_64.baseline [.const 18 Spec.Ed25519.sqrtM1, .mul 0 0 18]) : Prog isa)
+  (.block (fieldCodeSaved Impl.X25519.X86_64.baseline [.const 18 Spec.Ed25519.sqrtM1, .mul 0 0 18]) : Prog isa)
 materialize_code rootAdjustBlockAdx :=
-  (.block (fieldCode Impl.X25519.X86_64.adx [.const 18 Spec.Ed25519.sqrtM1, .mul 0 0 18]) : Prog isa)
+  (.block (fieldCodeSaved Impl.X25519.X86_64.adx [.const 18 Spec.Ed25519.sqrtM1, .mul 0 0 18]) : Prog isa)
 materialize_code successBlock := (.block (recoverSuccess Impl.X25519.X86_64.baseline) : Prog isa)
 materialize_code successBlockAdx := (.block (recoverSuccess Impl.X25519.X86_64.adx) : Prog isa)
 materialize_code pointEqualFirst := (.block (fieldCode Impl.X25519.X86_64.baseline pointEqualOps ++ fieldEqual Impl.X25519.X86_64.baseline 8 9) : Prog isa)
