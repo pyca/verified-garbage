@@ -12,7 +12,11 @@
 pub(crate) unsafe extern "sysv64" fn vg_slhdsa_sha2_wots4_n16_avx512_s136() {
     core::arch::naked_asm!(
         r#"call {vg_slhdsa_sha2_wots4_chains_n16_avx512}
-.base64 "SInfSIHH4A4AAL6gCAAAumACAABIiflIg8EwSYnY/5QkiAAAAEyJ4kjB4gRIAdpIgcJgMQAASIuDEA8AAEiJAkiLgxgPAABIiUIISIuDsBcAAEiJQhBIi4O4FwAASIlCGEiLg1AgAABIiUIgSIuDWCAAAEiJQihIi4PwKAAASIlCMEiLg/goAABIiUI4TIu7gAkAAEyLs3gJAABMi6twCQAATIujaAkAAEiLm2AJAADD"
+.base64 "SInfSIHH4A4AAL6gCAAAumACAABIiflIg8EwSYnY/5QkiAAAAEyJ4kjB4gRIAdpIgcJgMQAASYnaTYnh"
+20:
+.base64 "SYuCEA8AAEiJAkmLghgPAABIiUIISIPCEEmBwqAIAABJg8EBTInISIPgAw=="
+jne 20b
+.base64 "TIu7gAkAAEyLs3gJAABMi6twCQAATIujaAkAAEiLm2AJAADD"
 .p2align 6"#,
         vg_slhdsa_sha2_wots4_chains_n16_avx512 = sym crate::slhdsa_sha2_128s::vg_slhdsa_sha2_wots4_chains_n16_avx512::vg_slhdsa_sha2_wots4_chains_n16_avx512,
     )
