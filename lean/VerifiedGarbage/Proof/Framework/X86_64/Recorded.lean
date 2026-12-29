@@ -54,8 +54,6 @@ def Supp (lo : Nat) (p : Addr) (α : Ghost) : Prop := ∀ x, α x ≠ none → l
 def Clr (lo : Nat) (p : Addr) (s : State) : Prop :=
   ∀ r ∈ s.rd ++ s.wr, ∀ x, r.Contains x 1 → ¬ (lo ≤ x.toNat ∧ x.toNat < p.toNat)
 
-theorem ov_none (m : Mem) : ov (fun _ => none) m = m := rfl
-
 theorem ov_eq {α : Ghost} {m : Mem} {x : Addr} (h : α x = none) : ov α m x = m x := by
   simp only [ov, h, Option.getD_none]
 
@@ -69,11 +67,6 @@ theorem Supp.none {lo : Nat} {p : Addr} {α : Ghost} (h : Supp lo p α) {x : Add
     α x = none := by
   by_contra hn
   exact absurd (h x hn).2 (Nat.not_lt.mpr hx)
-
-theorem Supp.none_lo {lo : Nat} {p : Addr} {α : Ghost} (h : Supp lo p α) {x : Addr} (hx : x.toNat < lo) :
-    α x = Option.none := by
-  by_contra hn
-  exact absurd (h x hn).1 (Nat.not_le.mpr hx)
 
 theorem Clr.congr {lo : Nat} {p : Addr} {s s' : State} (h : Clr lo p s) (hr : s'.rd = s.rd) (hw : s'.wr = s.wr) :
     Clr lo p s' := by
@@ -138,20 +131,6 @@ theorem lose_mix {β : Ghost} {m : Mem} {a : Addr} {n : Nat} {W V : Nat → BitV
         have := hβ x hb
         exact hx (by bv_omega)
       simp only [h, ite_false, this, lose, hx]
-
-/-- `mixU`'s unknowns leave in a frame the bytes `β` says. -/
-theorem lose_mix_some {β : Ghost} {a : Addr} {n : Nat} {W V : Nat → BitVec 64} (hn : n % 8 = 0)
-    (ha : a.toNat + n < 2 ^ 64) (hβ : ∀ x, β x ≠ none → x.toNat < a.toNat + n) (m : Mem) {x : Addr} (hx : (x - a).toNat < n)
-    (hx' : β x ≠ none) : lose m a n (mixU β a n W V) x = (β x).getD 0 := by
-  have h := congrFun (lose_mix (m := m) (W := W) (V := V) hn ha hβ) x
-  have h₁ : ov (β.below a) m x = m x := ov_eq (Ghost.below_none (by bv_omega))
-  obtain ⟨b, hb⟩ := Option.ne_none_iff_exists'.mp hx'
-  simp only [ov, hb, Option.getD_some] at h ⊢
-  rw [← h]
-  simp only [lose, hx, ite_true]
-  split
-  · exact h₁.symm
-  · rfl
 
 /-! ## Blocks run with the ghost -/
 
@@ -275,12 +254,6 @@ theorem execBlock_src {lo : Nat} {p g : BitVec 64} {α : Ghost} (hα : Supp lo p
   cases execBlock isa is τ with
   | none => rfl
   | some q => rfl
-
-theorem addrs_src {p g : BitVec 64} {α : Ghost} {i : Instr} (hi : plainI i = true) (τ : State) (U : Nat → BitVec 64) :
-    addrs i (τ.src p g α U) = addrs i τ := by
-  simp only [plainI, Bool.and_eq_true] at hi
-  rw [State.src, addrs_setQ hi.2, addrs_setQ hi.1, gh_full]
-  exact addrs_patch_of (by cases i <;> first | rfl | cases hi.1)
 
 /-! ## Code with frame records in the functions it calls -/
 
@@ -1240,140 +1213,6 @@ theorem icall_gh {lo : Nat} {p : Addr} {α : Ghost} (hα : Supp lo p α) (hlo : 
   | callm m => exact load64_patch (hC.clear hlo) _
   | _ => rfl
 
-theorem Sim₀.icall {i : Instr} {n : String} {b b' x x' : Prog isa} {σ₀ σ₁ σ₂ σ₀' : State} {t : List Leak}
-    (_hi : isa.icall i σ₀ = some (isa.fnAddr σ₀ n)) (hc : isa.call σ₀ = some σ₁) (h : Sim₀ b b' σ₁ t) (e : Exec isa b σ₁ t σ₂)
-    (_hr : isa.ret σ₁ σ₂ = some σ₀') (hs : SpSafe b) (hs' : SpSafe b') :
-    Sim₀ (.icall i n b x) (.icall i n b' x') σ₀ ((isa.addrs i σ₀).map .addr ++ .addr (isa.fnAddr σ₀ n) ::
-      ((isa.callAddrs σ₀).map .addr ++ t ++ (isa.retAddrs σ₂).map .addr)) := by
-  rw [call_callEntry] at hc; cases hc
-  intro lo hlo
-  simp only [Code.x86_64Depth] at hlo
-  replace hlo : lo + (b'.x86_64Depth + 8) ≤ (σ₀.gpr .rsp).toNat := by omega
-  have hp₁ : (σ₀.callEntry.gpr .rsp).toNat = (σ₀.gpr .rsp).toNat - 8 := by
-    rw [State.callEntry_rsp]; bv_omega
-  obtain ⟨t', k, hin⟩ := h lo (by rw [hp₁]; omega)
-  refine ⟨(isa.addrs i σ₀).map .addr ++ .addr (isa.fnAddr σ₀ n) ::
-    ((isa.callAddrs σ₀).map .addr ++ t' ++ (isa.retAddrs σ₂).map .addr), k + 1, fun f W V β hβ => ?_⟩
-  obtain ⟨U, α, hα, hin⟩ := hin f (fun m => W (m + 1)) V (β.below (σ₀.callEntry.gpr .rsp)) hβ.below
-  let hv := holeMem β (σ₀.gpr .rsp) (W 0)
-  let U₀ : Nat → BitVec 64 := fun m => if m = 0 then hv.readW (σ₀.gpr .rsp - 8) 64 else U (m - 1)
-  refine ⟨U₀, α, hα.mono (by omega),
-    fun τ σ' hτ hf hW hC hS e' => ?_⟩
-  have hCH : Clear (hole (σ₀.gpr .rsp)) τ := hC.clear_hole (by omega)
-  generalize ht : (isa.addrs i σ₀).map Leak.addr ++ .addr (isa.fnAddr σ₀ n) ::
-    ((isa.callAddrs σ₀).map Leak.addr ++ t ++ (isa.retAddrs σ₂).map Leak.addr) = T at e'
-  cases e' with
-  | icallNext hi₂ hne₂ x₂ =>
-    exfalso
-    obtain ⟨a₂, rest, hi₂', ht₂⟩ := UpperLock.icall_trace x₂
-    rw [hi₂] at hi₂'; cases hi₂'
-    rw [ht₂] at ht
-    obtain ⟨-, ht⟩ := UpperLock.append_cancel (by simp only [List.length_map]; exact addrs_length _ _ _) ht
-    simp only [List.cons.injEq, Leak.addr.injEq] at ht
-    apply hne₂
-    rw [← ht.1]; show σ₀.syms n = τ.syms n; exact hS n (List.mem_cons_self ..)
-  | @icall _ _ _ _ _ s₁' s₂' _ tb hi' hc' b₂ hr' =>
-    rw [call_callEntry] at hc'; cases hc'
-    simp only [List.append_assoc] at ht
-    replace ht := ht.symm
-    obtain ⟨hai, ht⟩ := UpperLock.append_cancel (by simp only [List.length_map]; exact addrs_length _ _ _) ht
-    simp only [List.cons.injEq] at ht
-    obtain ⟨-, ht⟩ := ht
-    have h₀ : (isa.callAddrs (τ.gh α U₀)).map Leak.addr = (isa.callAddrs σ₀).map Leak.addr := by
-      simp only [gh_gpr, hτ]
-    rw [h₀] at ht
-    have ht' := List.append_cancel_left ht
-    have hs₁ : ((τ.gh α U₀).callEntry).gpr .rsp = σ₀.callEntry.gpr .rsp := by
-      simp only [State.callEntry_rsp, gh_gpr, hτ]
-    obtain rfl := (Exec.trace_prefix e _ _ b₂ hs (fun m hm => by
-      rw [UpperLock.call_syms (call_callEntry _), UpperLock.call_syms (call_callEntry _), gh_syms,
-        hS m (by simp [UpperLock.inames, hm])]) hs₁.symm ht'.symm)
-    have h₃ := List.append_cancel_left ht'
-    -- the source's state after the call, as the target's with the hole overlaid
-    have hτ₁ : (τ.gh α U₀).callEntry =
-        (τ.callEntry.over (hole (σ₀.gpr .rsp)) hv).gh α U := by
-      simp only [U₀, State.callEntry, State.gh, State.over, State.patch, hτ, ite_true]
-      congr 1
-      · rw [writeW_readW_hole]
-        funext x
-        simp only [ov, overlay, hole_contains, Mem.writeW, Mem.write]
-        split
-        · rename_i hx
-          have := hlo
-          rw [hα.none (by rw [State.callEntry_rsp]; bv_omega)]; rfl
-        · rfl
-    rw [hτ₁] at b₂ hr'
-    have hrsp₁ : (τ.callEntry.over (hole (σ₀.gpr .rsp)) hv).gpr .rsp = σ₀.callEntry.gpr .rsp := by
-      simp only [State.over_gpr, State.callEntry_rsp, hτ]
-    obtain ⟨τ₂', eb, rfl, hW₂⟩ := hin (τ.callEntry.over (hole (σ₀.gpr .rsp)) hv) s₂' hrsp₁
-      (by rw [State.over_gpr, State.callEntry_gpr _ (by decide), hf])
-      (by simp only [State.over_unknowns, State.callEntry, hW])
-      ((hC.congr rfl rfl).mono (Nat.le_refl _) (by rw [hp₁]; omega))
-      (fun m hm => by
-        show σ₀.syms m = τ.syms m
-        exact hS m (by simp [UpperLock.inames, hm])) b₂
-    have hd : b'.x86_64Depth < 2 ^ 64 := by have := (σ₀.gpr .rsp).isLt; omega
-    have hB : (below (τ.callEntry.over (hole (σ₀.gpr .rsp)) hv |>.gpr .rsp) b'.x86_64Depth).Disjoint
-        (hole (σ₀.gpr .rsp)) := by
-      intro x hx hx'
-      rw [hrsp₁, State.callEntry_rsp] at hx
-      simp only [Region.Contains] at hx
-      rw [hole_contains] at hx'
-      bv_omega
-    have ex := Exec.over (hv := τ.callEntry.mem) eb hs' hd hCH hB
-    rw [State.over_over, State.over_self] at ex
-    have hsp₂ := Exec.rsp hs' eb
-    have hfr := Exec.stackFrame hs' eb hd
-    simp only [isa, ret] at hr'
-    split at hr' <;> [skip; cases hr']
-    cases hr'
-    refine ⟨(τ₂'.over (hole (σ₀.gpr .rsp)) τ.callEntry.mem).setReg .rsp (τ₂'.gpr .rsp + 8), ?_, ?_, ?_⟩
-    · have hret : isa.ret τ.callEntry (τ₂'.over (hole (σ₀.gpr .rsp)) τ.callEntry.mem) =
-          some ((τ₂'.over (hole (σ₀.gpr .rsp)) τ.callEntry.mem).setReg .rsp (τ₂'.gpr .rsp + 8)) := by
-        simp only [isa, ret, State.over_gpr, State.over_mem]
-        refine ite_eq_left ⟨by rw [hsp₂]; rfl, ?_⟩
-        rw [hsp₂, State.over_gpr, State.callEntry_rsp, hτ, overlay_hole_readW, ← hτ]
-      have hit : isa.icall i τ = some (isa.fnAddr τ n) := by
-        rw [← icall_gh (hα.mono (by omega)) (by omega) hC]; exact hi'
-      have hx := Exec.icall (next := x') hit (call_callEntry τ) ex hret
-      have e₂ := Exec.rsp hs e
-      have htr : (isa.addrs i τ).map Leak.addr ++ .addr (isa.fnAddr τ n) :: ((isa.callAddrs τ).map Leak.addr ++ t' ++
-          (isa.retAddrs (τ₂'.over (hole (σ₀.gpr .rsp)) τ.callEntry.mem)).map Leak.addr) =
-          (isa.addrs i σ₀).map Leak.addr ++ .addr (isa.fnAddr σ₀ n) ::
-            ((isa.callAddrs σ₀).map Leak.addr ++ t' ++ (isa.retAddrs σ₂).map Leak.addr) := by
-        rw [← addrs_gh (leaksLoad_icall hit) τ α U₀, hai]
-        have hn : isa.fnAddr τ n = isa.fnAddr σ₀ n := (hS n (List.mem_cons_self ..)).symm
-        rw [hn]
-        simp only [State.over_gpr, hτ, hsp₂, e₂, hrsp₁]
-      rwa [htr] at hx
-    · rw [gh_gpr, setReg_gh]
-      apply gh_over
-      funext x
-      simp only [State.setReg, ov, overlay, Ghost.below]
-      by_cases hx : (hole (σ₀.gpr .rsp)).Contains x 1
-      · have hnb : ¬ x.toNat < (σ₀.callEntry.gpr .rsp).toNat := by
-          rw [hole_contains] at hx; rw [State.callEntry_rsp]; bv_omega
-        have hm : τ₂'.mem x = hv x := by
-          rw [hfr x (by
-            intro r hr
-            simp only [List.mem_append, List.mem_singleton] at hr
-            rcases hr with hr | rfl
-            · exact fun hc => hCH r (List.mem_append_right _ hr) x hc hx
-            · exact fun hc => hB x hc hx)]
-          simp only [State.over_mem, overlay, hx, ite_true]
-        simp only [hnb, ite_false, hx, ite_true, Option.getD_none, hm, hv, holeMem, ov]
-        congr 1
-        rw [hole_contains] at hx
-        simp only [State.callEntry, Mem.writeW, Mem.write, hτ, hW, hx, ite_true, show 64 / 8 = 8 from rfl]
-      · simp only [hx, ite_false]
-        split
-        · rfl
-        · rename_i hlt
-          rw [hβ.none (by rw [hole_contains] at hx; rw [State.callEntry_rsp] at hlt; bv_omega)]
-    · funext m
-      simp only [State.setReg, State.over_unknowns, hW₂, Nat.add_assoc]
-
-
 theorem Sim₀.icallNext {i : Instr} {n n' : String} {b b' b₁ b₁' x x' : Prog isa} {σ₀ σ₀' : State} {a : Addr}
     {t : List Leak} (hi : isa.icall i σ₀ = some a) (hne : a ≠ isa.fnAddr σ₀ n)
     (h : Sim₀ (.icall i n' b₁ x) (.icall i n' b₁' x') σ₀ t) (e : Exec isa (.icall i n' b₁ x) σ₀ t σ₀') :
@@ -1406,10 +1245,6 @@ below `p`, but what the target's call stored at `a - 8` where `β` says
 nothing. -/
 def retGhost (β : Ghost) (a p : Addr) (w : BitVec 64) : Ghost := fun x =>
   if (hole a).Contains x 1 then some (holeMem β a w x) else β.below p x
-
-theorem src_over (s : State) (H : Region) (m : Mem) (p g : BitVec 64) (β β' : Ghost) (V : Nat → BitVec 64)
-    (h : ov β' s.mem = ov β (overlay H m s.mem)) : s.src p g β' V = (s.over H m).src p g β V := by
-  simp only [State.src]; rw [gh_over s H m β β' V h]
 
 /-- What a released record at `a` that held `f` leaves in its bytes. -/
 def recBytes (a f : BitVec 64) (W : Nat → BitVec 64) : Mem := lose (Mem.writeW (fun _ => 0) a f) a 8 W
@@ -1809,201 +1644,6 @@ theorem icall_src {lo : Nat} {p : Addr} {α : Ghost} (hα : Supp lo p α) (hlo :
     rw [e₁, e₂, gh_patch hα hlo]
     exact load64_patch (hC.clear hlo) _
 
-theorem SimP.icall {i : Instr} {n : String} {b b' x x' : Prog isa} {σ₀ σ₁ σ₂ σ₀' : State} {t : List Leak}
-    (hpi : plainT i = true) (_hi : isa.icall i σ₀ = some (isa.fnAddr σ₀ n)) (hc : isa.call σ₀ = some σ₁) (h : SimP b b' σ₁ t) (e : Exec isa b σ₁ t σ₂)
-    (_hr : isa.ret σ₁ σ₂ = some σ₀') (hs : SpSafe b) (hs' : SpSafe b') :
-    SimP (.icall i n b x) (.icall i n b' x') σ₀ ((isa.addrs i σ₀).map .addr ++ .addr (isa.fnAddr σ₀ n) ::
-      ((isa.callAddrs σ₀).map .addr ++ t ++ (isa.retAddrs σ₂).map .addr)) := by
-  rw [call_callEntry] at hc; cases hc
-  intro lo a hlo ha
-  simp only [Code.x86_64Depth] at hlo
-  replace hlo : lo + (b'.x86_64Depth + 8) ≤ a.toNat := by omega
-  have hp₁ : (σ₀.callEntry.gpr .rsp).toNat = (σ₀.gpr .rsp).toNat - 8 := by
-    rw [State.callEntry_rsp]; bv_omega
-  have ha₁ : (a - 8).toNat = a.toNat - 8 := by bv_omega
-  obtain ⟨t', k, hin⟩ := h lo (a - 8) (by rw [ha₁]; omega) (by rw [ha₁, hp₁]; omega)
-  refine ⟨(isa.addrs i σ₀).map .addr ++ .addr (isa.fnAddr σ₀ n) ::
-    ([Leak.addr (a - 8)] ++ t' ++ [Leak.addr (a - 8)]), k + 1, fun f g W V β hβ hT => ?_⟩
-  let βi := retGhost β (a) (σ₀.callEntry.gpr .rsp) (W 0)
-  have hβi : Supp lo (σ₀.callEntry.gpr .rsp) βi := fun x hx => by
-    simp only [βi, retGhost] at hx
-    split at hx
-    · rename_i hh; rw [hole_contains] at hh; rw [hp₁]; bv_omega
-    · exact hβ.below x hx
-  have hTi : Tot (a - 8) (σ₀.callEntry.gpr .rsp) βi := fun x h₁ h₂ => by
-    simp only [βi, retGhost]
-    split
-    · exact Option.some_ne_none _
-    · rename_i hh
-      rw [hole_contains] at hh
-      simp only [Ghost.below, show x.toNat < (σ₀.callEntry.gpr .rsp).toNat from h₂, ite_true]
-      exact hT x (by bv_omega) (by omega)
-  obtain ⟨U, αi, hα, hTα, hin⟩ := hin f g (fun m => W (m + 1)) V βi hβi hTi
-  let hv := holeMem β (σ₀.gpr .rsp) (W 0)
-  let U₀ : Nat → BitVec 64 := fun m => if m = 0 then hv.readW (σ₀.gpr .rsp - 8) 64 else U (m - 1)
-  let α : Ghost := fun x => if (hole (σ₀.gpr .rsp)).Contains x 1 then some 0 else αi x
-  have hαS : Supp lo (σ₀.gpr .rsp) α := fun x hx => by
-    simp only [α] at hx
-    split at hx
-    · rename_i hh; rw [hole_contains] at hh; bv_omega
-    · have := hα x hx; omega
-  have hαT : Tot a (σ₀.gpr .rsp) α := fun x h₁ h₂ => by
-    simp only [α]
-    split
-    · exact Option.some_ne_none _
-    · rename_i hh; rw [hole_contains] at hh
-      exact hTα x (by omega) (by rw [hp₁]; bv_omega)
-  refine ⟨U₀, α, hαS, hαT, fun τ σ' hτ hf hW hC hS e' => ?_⟩
-  have hCH : Clear (hole (σ₀.gpr .rsp)) τ := hC.clear_hole (by omega)
-  generalize ht : (isa.addrs i σ₀).map Leak.addr ++ .addr (isa.fnAddr σ₀ n) ::
-    ((isa.callAddrs σ₀).map Leak.addr ++ t ++ (isa.retAddrs σ₂).map Leak.addr) = T at e'
-  cases e' with
-  | icallNext hi₂ hne₂ x₂ =>
-    exfalso
-    obtain ⟨a₂, rest, hi₂', ht₂⟩ := UpperLock.icall_trace x₂
-    rw [hi₂] at hi₂'; cases hi₂'
-    rw [ht₂] at ht
-    obtain ⟨-, ht⟩ := UpperLock.append_cancel (by simp only [List.length_map]; exact addrs_length _ _ _) ht
-    simp only [List.cons.injEq, Leak.addr.injEq] at ht
-    apply hne₂
-    rw [← ht.1]; show σ₀.syms n = τ.syms n; exact hS n (List.mem_cons_self ..)
-  | @icall _ _ _ _ _ s₁' s₂' _ tb hi' hc' b₂ hr' =>
-    rw [call_callEntry] at hc'; cases hc'
-    simp only [List.append_assoc] at ht
-    replace ht := ht.symm
-    obtain ⟨hai, ht⟩ := UpperLock.append_cancel (by simp only [List.length_map]; exact addrs_length _ _ _) ht
-    simp only [List.cons.injEq] at ht
-    obtain ⟨-, ht⟩ := ht
-    have ht' := List.append_cancel_left ht
-    have hs₁ : ((τ.src (σ₀.gpr .rsp) g α U₀).callEntry).gpr .rsp = σ₀.callEntry.gpr .rsp := by
-      simp only [State.callEntry_rsp, src_gpr_rsp]
-    obtain rfl := (Exec.trace_prefix e _ _ b₂ hs (fun m hm => by
-      rw [UpperLock.call_syms (call_callEntry _), UpperLock.call_syms (call_callEntry _), src_syms,
-        hS m (by simp [UpperLock.inames, hm])]) hs₁.symm ht'.symm)
-    have hτ₁ : (τ.src (σ₀.gpr .rsp) g α U₀).callEntry =
-        (τ.callEntry.over (hole (σ₀.gpr .rsp)) hv).src (σ₀.callEntry.gpr .rsp) g αi U := by
-      refine eq_src (by simp only [State.callEntry_rsp, src_gpr_rsp])
-        (by rw [State.callEntry_gpr _ (by decide), src_gpr_rbp])
-        (by funext m; simp [State.callEntry, U₀]) ?_
-        (fun r h₁ h₂ => by
-          rw [State.callEntry_gpr _ h₁, src_gpr, State.over_gpr, State.callEntry_gpr _ h₁, ite_eq_right h₂,
-            ite_eq_right h₁])
-        rfl
-      simp only [State.callEntry_mem, src_gpr_rsp, src_mem, src_unknowns, U₀, ite_true, State.over_mem]
-      rw [writeW_readW_hole]
-      funext x
-      simp only [ov, overlay, hole_contains, Mem.writeW, Mem.write, hτ]
-      split
-      · rename_i hx
-        have := hlo
-        rw [hα.none (by rw [hp₁]; bv_omega)]; rfl
-      · rename_i hx
-        simp only [α, hole_contains, hx, ite_false]
-        split
-        · rename_i hx'
-          obtain ⟨v, hv'⟩ := Option.ne_none_iff_exists'.mp (hTα x (by bv_omega) (by rw [hp₁]; bv_omega))
-          simp only [hv', Option.getD_some]
-        · rfl
-    rw [hτ₁] at b₂ hr'
-    have hrsp₁ : (τ.callEntry.over (hole (σ₀.gpr .rsp)) hv).gpr .rsp = a - 8 := by
-      simp only [State.over_gpr, State.callEntry_rsp, hτ]
-    obtain ⟨τ₂', eb, rfl, hW₂, hf₂, hA₂⟩ := hin (τ.callEntry.over (hole (σ₀.gpr .rsp)) hv) s₂' hrsp₁
-      (by rw [State.over_gpr, State.callEntry_gpr _ (by decide), hf])
-      (by simp only [State.over_unknowns, State.callEntry, hW])
-      ((hC.congr rfl rfl).mono (Nat.le_refl _) (by rw [hp₁]; omega))
-      (fun m hm => by
-        show σ₀.syms m = τ.syms m
-        exact hS m (by simp [UpperLock.inames, hm])) b₂
-    have hd : b'.x86_64Depth < 2 ^ 64 := by have := (σ₀.gpr .rsp).isLt; omega
-    have hB : (below (τ.callEntry.over (hole (σ₀.gpr .rsp)) hv |>.gpr .rsp) b'.x86_64Depth).Disjoint
-        (hole (σ₀.gpr .rsp)) := by
-      intro x hx hx'
-      rw [hrsp₁] at hx
-      simp only [Region.Contains] at hx
-      rw [hole_contains] at hx'
-      bv_omega
-    have ex := Exec.over (hv := τ.callEntry.mem) eb hs' hd hCH hB
-    rw [State.over_over, State.over_self] at ex
-    have hfr := Exec.stackFrame hs' eb hd
-    have hkeep : ∀ x, (∀ r ∈ τ.wr, ¬ r.Contains x 1) → ¬ (below (a - 8) b'.x86_64Depth).Contains x 1 →
-        τ₂'.mem x = (τ.callEntry.over (hole (σ₀.gpr .rsp)) hv).mem x := fun x h₁ h₂ =>
-      hfr x (by
-        intro r hr
-        simp only [List.mem_append, List.mem_singleton] at hr
-        rcases hr with hr | rfl
-        · exact h₁ r hr
-        · rw [hrsp₁]; exact h₂)
-    -- a byte of the frame between the two stack pointers
-    have hkeep' : ∀ x, lo ≤ x.toNat → x.toNat < (σ₀.gpr .rsp).toNat → a.toNat - 8 ≤ x.toNat →
-        τ₂'.mem x = (τ.callEntry.over (hole (σ₀.gpr .rsp)) hv).mem x := fun x h₁ h₂ h₃ =>
-      hkeep x (fun r hr hx => hC r (List.mem_append_right _ hr) x hx ⟨h₁, h₂⟩)
-        (by simp only [Region.Contains]; bv_omega)
-    simp only [isa, ret] at hr'
-    split at hr' <;> [skip; cases hr']
-    cases hr'
-    refine ⟨(τ₂'.over (hole (σ₀.gpr .rsp)) τ.callEntry.mem).setReg .rsp (τ₂'.gpr .rsp + 8), ?_, ?_, ?_, ?_, ?_⟩
-    · have hret : isa.ret τ.callEntry (τ₂'.over (hole (σ₀.gpr .rsp)) τ.callEntry.mem) =
-          some ((τ₂'.over (hole (σ₀.gpr .rsp)) τ.callEntry.mem).setReg .rsp (τ₂'.gpr .rsp + 8)) := by
-        simp only [isa, ret, State.over_gpr, State.over_mem]
-        refine ite_eq_left ⟨by rw [hA₂, State.callEntry_rsp, hτ], ?_⟩
-        rw [hA₂, State.callEntry_rsp, hτ]
-        refine Mem.readW_congr fun j hj => ?_
-        have hj8 : j < 8 := by simpa using hj
-        have hnh : ¬ (hole (σ₀.gpr .rsp)).Contains (a - 8 + BitVec.ofNat 64 j) 1 := by
-          rw [hole_contains]; bv_omega
-        simp only [overlay, hnh, ite_false]
-        rw [hkeep' _ (by bv_omega) (by bv_omega) (by bv_omega)]
-        simp only [State.over_mem, overlay, hnh, ite_false]
-      have hit : isa.icall i τ = some (isa.fnAddr τ n) := by
-        rw [← icall_src hαS (by omega) hC hpi]; exact hi'
-      have hx := Exec.icall (next := x') hit (call_callEntry τ) ex hret
-      have htr : (isa.addrs i τ).map Leak.addr ++ .addr (isa.fnAddr τ n) :: ((isa.callAddrs τ).map Leak.addr ++ t' ++
-          (isa.retAddrs (τ₂'.over (hole (σ₀.gpr .rsp)) τ.callEntry.mem)).map Leak.addr) =
-          (isa.addrs i σ₀).map Leak.addr ++ .addr (isa.fnAddr σ₀ n) ::
-            ([Leak.addr (a - 8)] ++ t' ++ [Leak.addr (a - 8)]) := by
-        rw [show isa.addrs i τ = isa.addrs i (τ.src (σ₀.gpr .rsp) g α U₀) from
-          (addrs_srcT hpi τ U₀).symm, hai]
-        have hn : isa.fnAddr τ n = isa.fnAddr σ₀ n := (hS n (List.mem_cons_self ..)).symm
-        rw [hn]
-        simp only [State.over_gpr, hτ, hA₂, List.map_cons, List.map_nil]
-      rwa [htr] at hx
-    · refine eq_src (by simp only [State.setReg, ite_true, src_gpr_rsp, State.callEntry_rsp, BitVec.sub_add_cancel])
-        (by simp only [State.setReg, src_gpr_rbp]; rfl) rfl ?_
-        (fun r h₁ h₂ => by simp only [State.setReg, h₁, ite_false, src_gpr, h₂, State.over_gpr]) rfl
-      simp only [State.setReg, src_mem, State.over_mem]
-      funext x
-      simp only [ov, overlay]
-      by_cases hxp : (hole (σ₀.gpr .rsp)).Contains x 1
-      · have hx' := hxp
-        rw [hole_contains] at hx'
-        have hβx : βi x = none := by
-          simp only [βi, retGhost, hole_contains, show ¬ (x - (a - 8)).toNat < 8 by bv_omega, ite_false]
-          exact Ghost.below_none (by rw [hp₁]; bv_omega)
-        rw [hβx, hkeep' x (by bv_omega) (by bv_omega) (by bv_omega)]
-        simp only [hxp, ite_true, Option.getD_none, State.over_mem, overlay, hv, holeMem, ov]
-        obtain ⟨v, hv'⟩ := Option.ne_none_iff_exists'.mp (hT x (by bv_omega) (by bv_omega))
-        simp only [hv', Option.getD_some]
-      · simp only [hxp, ite_false]
-        by_cases hxa : (hole a).Contains x 1
-        · have hx' := hxa
-          rw [hole_contains] at hx'
-          simp only [βi, retGhost, hxa, ite_true, Option.getD_some, holeMem, ov]
-          rw [hkeep' x (by bv_omega) (by bv_omega) (by bv_omega)]
-          simp only [State.over_mem, overlay, hxp, ite_false, State.callEntry_mem, hτ, hW]
-          congr 1
-          simp only [Mem.writeW, Mem.write, hx', ite_true, show 64 / 8 = 8 from rfl]
-        · simp only [βi, retGhost, hxa, ite_false, Ghost.below]
-          split
-          · rfl
-          · rename_i hlt
-            rw [hole_contains] at hxp
-            rw [hβ.none (by rw [hp₁] at hlt; bv_omega)]
-    · funext m
-      simp only [State.setReg, State.over_unknowns, hW₂, Nat.add_assoc]
-    · simp only [State.setReg, State.over_gpr, hf₂]; rfl
-    · simp only [State.setReg, ite_true, State.over_gpr, hA₂, BitVec.sub_add_cancel]
-
-
 theorem SimP.icallNext {i : Instr} {n n' : String} {b b' b₁ b₁' x x' : Prog isa} {σ₀ σ₀' : State} {a : Addr}
     {t : List Leak} (hpi : plainT i = true) (hi : isa.icall i σ₀ = some a) (hne : a ≠ isa.fnAddr σ₀ n)
     (h : SimP (.icall i n' b₁ x) (.icall i n' b₁' x') σ₀ t) (e : Exec isa (.icall i n' b₁ x) σ₀ t σ₀') :
@@ -2151,7 +1791,7 @@ theorem fEnd_with (s u : State) (H : Region) (m : Mem) (p g q x : BitVec 64) (α
         unknowns := ((FramedP.fEnd s (u.over H m)).setReg .rsp x).unknowns,
         rd := ((FramedP.fEnd s (u.over H m)).setReg .rsp x).rd,
         wr := ((FramedP.fEnd s (u.over H m)).setReg .rsp x).wr } =
-      (FramedP.fEnd s (u.over H m)).setReg .rsp x := rfl
+      (FramedP.fEnd s (u.over H m)).setReg .rsp x := by rfl
 
 /-- The end of the step of a call that adds a record: from the run of the
 callee's body, the run of the recorded call, and how its end relates to the

@@ -41,7 +41,6 @@ noncomputable def scrubSide (c : Prog isa) (W rb : Nat) (cl : Clear) (ts : List 
 
 /- What the kernel evaluates of a function's code for its cleanup and its frame records. -/
 kernel_fn @Code.aarch64Depth, @noIcall, @Impl.Frame.AArch64.plain
-kernel_fn sideAll fun i => !i.writesDit, recAll fun i => !i.writesDit
 kernel_fn scrubSide
 
 theorem keeps_of_side {c : Prog isa} {W rb : Nat} {cl : Clear} {ts : List (String × List FnTable)}

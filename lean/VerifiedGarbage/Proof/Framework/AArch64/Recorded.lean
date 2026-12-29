@@ -1492,7 +1492,7 @@ theorem arg_fp {i : Instr} (h : (plainI i || argI i) = true) (j : Nat) : (shiftI
   rcases Bool.or_eq_true_iff.mp h with h | h
   · rw [shiftI_plain h]; exact plain_fp h
   · obtain ⟨t, off, rfl, ht, -⟩ := argI_cases h
-    simp_all [shiftI, Instr.usesFp, dstOf]
+    exact ht
 
 theorem blr_of_icall {i : Instr} {s : State} {a : Addr} (h : isa.icall i s = some a) : ∃ r, i = .blr r := by
   cases i <;> first | exact ⟨_, rfl⟩ | (cases h; done)
@@ -3161,7 +3161,7 @@ theorem leafBlock_fp {n : Nat} : ∀ {is : List Instr} {S : List Nat}, leafBlock
     rcases leafBlock_cons h with ⟨r, off, rfl, hf, -, h⟩ | ⟨r, off, rfl, hf, -, h⟩ | ⟨hi, h⟩ <;>
       (rcases List.mem_cons.mp hk with rfl | hk <;> [skip; exact leafBlock_fp h k hk])
     · rfl
-    · simp only [Instr.usesFp, dstOf, hf]
+    · exact hf
     · exact regI_fp hi
 
 /-- `plain` code keeps the frame pointer. -/

@@ -24,10 +24,6 @@ namespace VG.AArch64
 
 open VG.Impl.Frame.AArch64 VG.AArch64.Scrub
 
-theorem goFnOk_of_goOk {n : String} {b : Prog isa} (h : goOk 0 (.call n b) = true) : goFnOk b = true := by
-  rw [goOk_call] at h
-  exact ((Bool.and_eq_true _ _).mp h).2
-
 theorem goFnOk_two {b : Prog isa} (h₁ : dataOf b % 16 = 0) (h₂ : dataOf b ≤ 208) (h₃ : goOk (dataOf b) b = true) :
     goFnOk (framed (framed b)) = true := by
   simp only [framed, goFnOk, h₁, h₂, h₃, beq_self_eq_true, decide_true, Bool.and_true]
@@ -60,10 +56,7 @@ theorem slotI_of_noDit {i : Instr} (h : slotNoDitK i = true) : slotI i = true �
   · cases h
   rename_i hn
   have e : i.writesDit = i.usesFp := by
-    unfold Instr.writesDit
-    split
-    · exact absurd rfl (hn _)
-    · rfl
+    cases i <;> first | rfl | exact absurd rfl (hn _)
   refine ⟨h, ?_⟩
   rw [e]
   unfold slotI at h
@@ -72,6 +65,17 @@ theorem slotI_of_noDit {i : Instr} (h : slotNoDitK i = true) : slotI i = true �
     · rw [Bool.and_eq_true] at h
       first | exact h.1 | rfl
   · rw [plain_fp h]; rfl
+
+/-- `plainI`, as a function whose own match `inline_match%` closes. -/
+def plainM : Instr → Bool
+  | .msrDitImm _ => true
+  | i => plainI i
+
+/-- `plainI`, with its cases closed (`inline_match%`). -/
+def plainK : Instr → Bool := inline_match% plainM plainI
+
+theorem plainK_fn : plainK = plainI := funext fun i => by
+  cases i <;> first | rfl | (rename_i op; cases op <;> rfl)
 
 /-- The frame of a function's frame record. -/
 def isRecord : Instr → Instr → Bool
@@ -308,14 +312,6 @@ decreasing_by all_goals simp_wf; omega_arith
 
 /-! ## `Code.fillCallsI` -/
 
-theorem dataOf_fillCallsI (n : String) (b : Prog isa) : ∀ e : Prog isa, dataOf (Code.fillCallsI n b e) = dataOf e
-  | .block _ => rfl
-  | .seq x y | .ite _ x y => by simp only [Code.fillCallsI, dataOf, dataOf_fillCallsI n b x, dataOf_fillCallsI n b y]
-  | .loop x _ => dataOf_fillCallsI n b x
-  | .call _ _ => by unfold Code.fillCallsI; split <;> rfl
-  | .frame i x _ => by cases i <;> simp only [Code.fillCallsI, dataOf, dataOf_fillCallsI n b x]
-  | .icall .. => by unfold Code.fillCallsI; split <;> rfl
-
 theorem fillCallsI_of_calls {n : String} {b : Prog isa} :
     ∀ e : Prog isa, calls e = false → Code.fillCallsI n b e = e
   | .block _, _ => rfl
@@ -325,44 +321,6 @@ theorem fillCallsI_of_calls {n : String} {b : Prog isa} :
   | .loop x _, h | .frame _ x _, h => by simp only [Code.fillCallsI, fillCallsI_of_calls x h]
   | .call .., h | .icall .., h => by cases h
 
-theorem goOk_fillCallsI {n : String} {b : Prog isa} (hb : goOk 0 (.call n b) = true) :
-    ∀ (e : Prog isa) (k : Nat), goOk k e = true → goOk k (Code.fillCallsI n b e) = true
-  | .block _, _, h => h
-  | .seq x y, k, h => by
-    simp only [goOk, Bool.and_eq_true] at h
-    simp only [Code.fillCallsI, goOk, dataOf_fillCallsI, goOk_fillCallsI hb x k h.1.1,
-      goOk_fillCallsI hb y k h.1.2, h.2, Bool.and_true]
-  | .ite _ x y, k, h => by
-    simp only [goOk, Bool.and_eq_true] at h
-    simp only [Code.fillCallsI, goOk, goOk_fillCallsI hb x k h.1.2, goOk_fillCallsI hb y k h.2, h.1.1, Bool.and_true]
-  | .loop x _, k, h => by
-    simp only [goOk, Bool.and_eq_true] at h
-    simp only [Code.fillCallsI, goOk, dataOf_fillCallsI, goOk_fillCallsI hb x k h.1.2, h.1.1, h.2, Bool.and_true]
-  | .frame i x j, k, h => by
-    unfold goOk at h
-    split at h <;> rename_i e <;> cases e
-    · simp only [Bool.and_eq_true] at h
-      simp only [Code.fillCallsI, goOk, goOk_fillCallsI hb x _ h.2, h.1.1, h.1.2, Bool.and_true]
-    · cases h
-  | .call m x, k, h => by
-    rw [goOk_call, Bool.and_eq_true] at h
-    obtain rfl := beq_iff_eq.mp h.1
-    unfold Code.fillCallsI
-    split
-    · exact hb
-    · rw [goOk_call, goFnOk_map (f := Code.fillCallsI n b) (fun _ _ _ => by rw [Code.fillCallsI])
-        (fun _ _ => by rw [Code.fillCallsI]) (fun _ => by rw [Code.fillCallsI]) (dataOf_fillCallsI n b)
-        fillCallsI_of_calls (fun b' k _ h => goOk_fillCallsI hb b' k h) h.2]
-      rfl
-  | .icall i m x y, k, h => by
-    rw [goOk_icall] at h
-    simp only [Bool.and_eq_true] at h
-    obtain rfl := beq_iff_eq.mp h.1.1.1
-    have hy := goOk_fillCallsI hb y 0 h.2
-    unfold Code.fillCallsI
-    split
-    · rw [goOk_icall, goFnOk_of_goOk hb, h.1.2, hy]; rfl
-    · rw [goOk_icall, h.1.1.2, h.1.2, hy]; rfl
 termination_by e => sizeOf e
 decreasing_by all_goals simp_wf; omega_arith
 
@@ -371,7 +329,7 @@ decreasing_by all_goals simp_wf; omega_arith
 /-- Whether `toGo` knows the frames of `recordCalls d c (lf := true)`: what `plain` asks, of code that loads
 nothing through the stack pointer, in which at most `d` functions without a record are nested in one another. -/
 def recOk : Nat → Prog isa → Bool
-  | _, .block is => is.all plainI
+  | _, .block is => is.all plainK
   | d, .seq a b => recOk d a && recOk d b
   | d, .ite c a b => plainC c && recOk d a && recOk d b
   | d, .loop b c => plainC c && recOk d b
@@ -383,6 +341,8 @@ def recOk : Nat → Prog isa → Bool
     plainT i && recOk d b && recOk d nx
   | d, .icall i _ b nx => plainT i && ((!calls b || decide (0 < d)) && recOk (d - 1) b) && recOk d nx
   | _, .frame .. => false
+
+kernel_fn recOk
 
 theorem recOk_mono : ∀ {c : Prog isa} {d e : Nat}, d ≤ e → recOk d c = true → recOk e c = true := by
   intro c d e hd h
@@ -454,7 +414,7 @@ theorem plain_of_recOk {c : Prog isa} {d : Nat} (h : recOk d c = true) : plain c
     rw [List.all_eq_true] at h ⊢
     exact fun i hi => by rw [h i hi]; rfl
   fun_induction recOk d c with
-  | case1 => exact hb h
+  | case1 => rw [plainK_fn] at h; exact hb h
   | case2 _ _ _ ih₁ ih₂ =>
     rw [Bool.and_eq_true] at h
     rw [plain, ih₁ h.1, ih₂ h.2]; rfl
@@ -484,19 +444,6 @@ theorem isLeaf_of_recOk {c : Prog isa} {d : Nat} (h : recOk d c = true) : isLeaf
   split
   · cases h
   · rfl
-
-theorem dataOf_of_recOk : ∀ {c : Prog isa} {d : Nat}, recOk d c = true → dataOf c = 0
-  | .block _, _, _ | .call .., _, _ | .icall .., _, _ => rfl
-  | .seq a b, _, h => by
-    rw [recOk, Bool.and_eq_true] at h
-    rw [dataOf, dataOf_of_recOk h.1, dataOf_of_recOk h.2]; rfl
-  | .ite _ a b, _, h => by
-    rw [recOk, Bool.and_eq_true, Bool.and_eq_true] at h
-    rw [dataOf, dataOf_of_recOk h.1.2, dataOf_of_recOk h.2]; rfl
-  | .loop b _, _, h => by
-    rw [recOk, Bool.and_eq_true] at h
-    exact (dataOf_of_recOk h.2 : dataOf b = 0)
-  | .frame .., _, h => by cases h
 
 theorem shifted_plain {is : List Instr} (h : is.all plainI = true) : ∀ j, shifted j is = is
   | 0 => rfl
@@ -566,6 +513,7 @@ private theorem goOk_rec {d j : Nat} {g : Prog isa → Prog isa} {fi : String �
   intro h
   cases c with
   | block is =>
+    rw [recOk, plainK_fn] at h
     rw [hb, shifted_plain h]
     exact ⟨rfl, all_slotI_of_plain h⟩
   | seq a b =>
