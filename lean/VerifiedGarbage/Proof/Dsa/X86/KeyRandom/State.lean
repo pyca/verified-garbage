@@ -29,12 +29,12 @@ abbrev rResult (s₀ : State) : Spec.Dsa.GenerateKeyResult :=
 /-- The callee-saved registers, in their slots. -/
 def Saved (s₀ : State) (m : Mem) : Prop :=
   slot m (rBase s₀) oSaveEbx = s₀.gpr .ebx ∧ slot m (rBase s₀) oSaveEsi = s₀.gpr .esi ∧
-    slot m (rBase s₀) oSaveEdi = s₀.gpr .edi ∧ slot m (rBase s₀) oSaveEbp = s₀.gpr .ebp
+    slot m (rBase s₀) oSaveEdi = s₀.gpr .edi
 
 theorem Saved.of_slots {s₀ : State} {m m' : Mem} (h : Saved s₀ m)
-    (he : ∀ d, 44 ≤ d → d + 4 ≤ 60 → slot m' (rBase s₀) d = slot m (rBase s₀) d) : Saved s₀ m' :=
+    (he : ∀ d, 44 ≤ d → d + 4 ≤ 56 → slot m' (rBase s₀) d = slot m (rBase s₀) d) : Saved s₀ m' :=
   ⟨(he _ (by decide) (by decide)).trans h.1, (he _ (by decide) (by decide)).trans h.2.1,
-    (he _ (by decide) (by decide)).trans h.2.2.1, (he _ (by decide) (by decide)).trans h.2.2.2⟩
+    (he _ (by decide) (by decide)).trans h.2.2⟩
 
 /-! ## What the call keeps -/
 

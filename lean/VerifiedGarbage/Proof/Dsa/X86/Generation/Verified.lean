@@ -21,6 +21,8 @@ import VerifiedGarbage.Proof.Dsa.X86.PowCallFrame
 import VerifiedGarbage.Proof.RsaKeyGen.X86.KeyNoSpBase
 public import VerifiedGarbage.Proof.Variants.Sha1.X86
 public import VerifiedGarbage.Proof.Variants.Sha256.X86
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
+public import VerifiedGarbage.Proof.RsaKeyGen.X86.CandidateNoSpLoop
 
 /-! ### `Dsa.X86.Generation.TopCT`, which only this module used -/
 
@@ -350,7 +352,7 @@ end
 namespace VG.Proof.Dsa.X86.Generation
 open VG VG.X86 VG.X86.Wp VG.Proof.Mont VG.Proof.Mont.X86 VG.Proof.Dsa.X86
 open VG.Impl.Dsa.X86.Generation
-open VG.Proof.Mont.X86.Compact renaming enteredFp → entered, savedRegistersFp → savedRegisters
+open VG.Proof.Mont.X86.Compact (entered savedRegisters)
 
 theorem map_toNat_inj : ∀ {l₁ l₂ : List Byte}, l₁.map (fun x => x.toNat) = l₂.map (fun x => x.toNat) → l₁ = l₂
   | [], [], _ => rfl
@@ -959,6 +961,146 @@ end Geo
 
 end VG.Proof.Dsa.X86.Generation
 
+/-! # Parameter generation never writes EBP
+
+The `NoSp` proofs above with `ebp` for `esp`. -/
+
+namespace VG.Proof.Dsa.X86.Generation.Fp
+open VG VG.X86 VG.Proof.RsaKeyGen.X86.CandidateNoFp
+open VG.Impl.Dsa.X86.Generation
+
+private theorem checked {c : Prog isa} (H : NoFpI c) : c.allInstrs (fun i => !Taint.clobbers i .ebp) = true :=
+  VG.Proof.RsaKeyGen.X86.CandidateNoFp.checked H
+
+theorem storeW_mem {dst : Reg} {o : Nat} {xs : List Byte} {n : Nat} {i : Instr}
+    (h : i ∈ Impl.Pbkdf2.Md.X86.storeW dst o xs n) : Taint.clobbers i .ebp = false := by
+  obtain ⟨k, _, hk⟩ := List.mem_flatMap.mp h
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
+  rcases hk with rfl | rfl <;> rfl
+
+theorem hashTo_fp (H : Impl.Pbkdf2.Md.X86.Hash) (iv : List (BitVec 32)) (n : Nat) (hc : NoFpI H.compC)
+    (hout : ∀ i ∈ H.out, Taint.clobbers i .ebp = false) {dst : List Instr}
+    (hd : ∀ i ∈ dst, Taint.clobbers i .ebp = false) : NoFpI (hashTo H iv n dst) := by
+  unfold VG.Impl.Dsa.X86.Generation.hashTo
+  simp only [seqs]
+  refine sequence ?_ (sequence ?_ ?_)
+  · intro i hi
+    simp only [instrs, ivStore, scr, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hi
+    rcases hi with (((((rfl | rfl) | h) | h) | (rfl | rfl)) | (rfl | rfl))
+    all_goals first | rfl | exact storeW_mem h
+  · apply NoFpI.of_all
+    simp only [Impl.MdStream.X86.compressAt, Impl.MdStream.X86.compressWith, Code.allInstrs, checked hc]
+    rfl
+  · intro i hi
+    simp only [instrs, scr, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hi
+    rcases hi with ((rfl | rfl) | h) | h
+    all_goals first | rfl | exact hd i h | exact hout i h
+
+theorem scrS_fp (dyn : Bool) (d : Reg) (hd : d ≠ .ebp) (i v : Nat) :
+    ∀ x ∈ scrS dyn d i v, Taint.clobbers x .ebp = false := by
+  intro x hx
+  simp only [scrS, List.mem_cons, List.not_mem_nil, or_false] at hx
+  rcases hx with rfl | rfl <;> cases d <;> first | rfl | exact absurd rfl hd
+
+theorem test_fp (name : String) {callee : Prog isa} (C : NoFpI callee) : NoFpI (test name callee) := by
+  apply NoFpI.of_all
+  simp only [test, seqs, Code.allInstrs, checked C]
+  rfl
+
+theorem check_call_fp (dyn : Bool) (pLen qLen chkWords : Nat) (name : String) {callee : Prog isa} (C : NoFpI callee) :
+    NoFpI (check dyn pLen qLen chkWords name callee) := by
+  apply NoFpI.of_all
+  cases dyn <;> simp only [check, seqs, Code.allInstrs, checked C] <;> rfl
+
+theorem pArith_fp (dyn : Bool) (pLen qLen : Nat) : NoFpI (pArith dyn pLen qLen) := by
+  apply NoFpI.of_all
+  cases dyn <;> rfl
+
+theorem pow_body_fp (n e : Nat) : noFp (Impl.Dsa.X86.Pow.body n e) = true := by
+  unfold Impl.Dsa.X86.Pow.body Impl.Dsa.X86.Pow.core; split <;> exact rfl
+
+theorem pow_fp (n e : Nat) : NoFpI (Impl.Dsa.X86.Pow.call n e) := by
+  apply NoFpI.of_all
+  simp only [Impl.Dsa.X86.Pow.call, Code.allInstrs, checked (noFp_instrs (pow_body_fp n e))]
+  rfl
+
+/-- What the shared body calls of its two geometries. -/
+def SNoFp : Sel → Prop
+  | none => True
+  | some (a, b) => NoFpI a.pCode ∧ NoFpI b.pCode
+
+namespace Geo
+variable {g : Geo} (hc : NoFpI g.H.compC) (hout : ∀ i ∈ g.H.out, Taint.clobbers i .ebp = false)
+  (hq : NoFpI g.qCode) (hp : NoFpI g.pCode) (hk : NoFpI g.checkCode)
+include hc hout
+
+omit hc hout in
+theorem seedIn_fp (g : Geo) : NoFpI g.seedIn := NoFpI.of_all (by rfl)
+
+theorem qPart_fp (hq : NoFpI g.qCode) (S : Sel) : NoFpI (g.qPart S) := by
+  apply NoFpI.of_all
+  cases S <;> simp only [Geo.qPart, Geo.qShape, seqs, Code.allInstrs, checked (seedIn_fp g),
+    checked (hashTo_fp _ _ _ hc hout (scrS_fp _ .eax (by decide) _ _)), checked (test_fp _ hq)] <;> rfl
+
+theorem pHash_fp : NoFpI g.pHash := by
+  apply NoFpI.of_all
+  simp only [Geo.pHash, seqs, Code.allInstrs, checked (seedIn_fp g),
+    checked (hashTo_fp _ _ _ hc hout (dst := [.mov .eax (.reg .esi)]) (by decide))]
+  rfl
+
+theorem pX_fp (S : Sel) : NoFpI (g.pX S) := by
+  apply NoFpI.of_all
+  cases S <;> simp only [Geo.pX, Geo.xLow, Geo.pNext, seqs, Code.allInstrs, checked (pHash_fp hc hout)] <;> rfl
+
+theorem pAttempt_fp (hp : NoFpI g.pCode) {S : Sel} (hS : SNoFp S) : NoFpI (g.pAttempt S) := by
+  apply NoFpI.of_all
+  cases S with
+  | none =>
+    simp only [Geo.pAttempt, Geo.pTest, seqs, Code.allInstrs, checked (pX_fp hc hout _), checked (pArith_fp _ _ _),
+      checked (test_fp _ hp)]
+    rfl
+  | some ab =>
+    obtain ⟨a, b⟩ := ab
+    obtain ⟨ha, hb⟩ := hS
+    simp only [Geo.pAttempt, Geo.pTest, testBy, testCall, seqs, Code.allInstrs, checked (pX_fp hc hout _),
+      checked (pArith_fp _ _ _), checked ha, checked hb]
+    rfl
+
+theorem pPart_fp (hp : NoFpI g.pCode) {S : Sel} (hS : SNoFp S) : NoFpI (g.pPart S) := by
+  apply NoFpI.of_all
+  cases S <;> simp only [Geo.pPart, Geo.pAdvance, seqs, Code.allInstrs, checked (pAttempt_fp hc hout hp hS)] <;> rfl
+
+omit hc hout in
+theorem gStep_fp (g : Geo) (S : Sel) : NoFpI (g.gStep S) := by
+  apply NoFpI.of_all
+  cases S with
+  | none => simp only [Geo.gStep, Geo.gPowS, Geo.gPow, seqs, Code.allInstrs, checked (pow_fp _ _)]; rfl
+  | some ab =>
+    obtain ⟨a, b⟩ := ab
+    simp only [Geo.gStep, Geo.gPowS, Geo.gPow, seqs, Code.allInstrs, checked (pow_fp _ _)]
+    rfl
+
+omit hc hout in
+theorem gPart_fp (g : Geo) (S : Sel) : NoFpI (g.gPart S) := by
+  apply NoFpI.of_all
+  cases S <;> simp only [Geo.gPart, seqs, Code.allInstrs, checked (gStep_fp g _)] <;> rfl
+
+theorem attempt_fp (hq : NoFpI g.qCode) (hp : NoFpI g.pCode) (hk : NoFpI g.checkCode) {S : Sel} (hS : SNoFp S) :
+    NoFpI (g.attempt S) := by
+  apply NoFpI.of_all
+  cases S <;> simp only [Geo.attempt, Geo.gWindow, Geo.gShort, seqs, Code.allInstrs, checked (qPart_fp hc hout hq _),
+    checked (pPart_fp hc hout hp hS), checked (gPart_fp g _), checked (check_call_fp _ _ _ _ _ hk)] <;> rfl
+
+theorem generate_fp (hq : NoFpI g.qCode) (hp : NoFpI g.pCode) (hk : NoFpI g.checkCode) {S : Sel} (hS : SNoFp S) :
+    NoFpI (g.generate S) := by
+  apply NoFpI.of_all
+  cases S <;> simp only [Geo.generate, Geo.search, Geo.finish, Geo.outPart, Geo.ranOut, Geo.accepted, Geo.exhausted,
+    Geo.results, seqs, Code.allInstrs, checked (attempt_fp hc hout hq hp hk hS)] <;> rfl
+
+end Geo
+
+end VG.Proof.Dsa.X86.Generation.Fp
+
 end
 
 end
@@ -976,10 +1118,16 @@ open VG.Impl.Dsa.X86.Generation
 
 theorem body_noSp {g1 a b : Geo} {name : String} (n1 : NoSp (g1.generate none))
     (n2 : NoSp (a.generate (some (a, b)))) :
-    NoSp (.seq (.seq (.block entry) (dispatch name g1 a b)) (.block VG.Impl.Mont.X86.Compact.restoreRegsFp)) := by
+    NoSp (.seq (.seq (.block entry) (dispatch name g1 a b)) (.block VG.Impl.Mont.X86.Compact.restoreRegs)) := by
   apply NoSp.of_all
   simp only [dispatch, callShared, seqs, Code.allInstrs, checked n1, checked n2]
   rfl
+
+theorem body_fp {g1 a b : Geo} {name : String} (n1 : noFp (g1.generate none) = true)
+    (n2 : noFp (a.generate (some (a, b))) = true) : noFp (.seq (.block entry) (dispatch name g1 a b)) = true :=
+  noFp_seq rfl (noFp_seq rfl (noFp_seq rfl (noFp_ite n1
+    (noFp_seq rfl (noFp_frame rfl (noFp_seq rfl (noFp_frame rfl (noFp_seq rfl
+      (noFp_frame rfl (noFp_call n2) rfl)) rfl)) rfl)))))
 
 theorem callShared_noSp {a b : Geo} {name : String} (n2 : NoSp (a.generate (some (a, b)))) :
     NoSp (callShared name (a.generate (some (a, b)))) := by
@@ -1003,6 +1151,17 @@ theorem generate256_noSp (v256 : Proof.Sha256.X86.Variants.Backend) (v : RoundIm
   Geo.generate_noSp v256.cmpSp sha256_outNoSp (geo2Ok v256 v).qNoSp (geo2Ok v256 v).pNoSp (geo2Ok v256 v).cNoSp
     ⟨(geo2Ok v256 v).pNoSp, (geo3Ok v256 v).pNoSp⟩
 
+theorem generate1_fp (v1 : Proof.Sha1.X86.Variants.Backend) (v : RoundImpl) :
+    noFp ((geo1 v1 v).generate none) = true :=
+  (Fp.Geo.generate_fp (S := none) (noFp_instrs v1.cmpFp) sha1_outFp (noFp_instrs (geo1Ok v1 v).qFp)
+    (noFp_instrs (geo1Ok v1 v).pFp) (noFp_instrs (geo1Ok v1 v).cFp) trivial).toFp
+
+theorem generate256_fp (v256 : Proof.Sha256.X86.Variants.Backend) (v : RoundImpl) :
+    noFp ((geo256 256 v256 v).generate (sel256 v256 v)) = true :=
+  (Fp.Geo.generate_fp (S := sel256 v256 v) (noFp_instrs v256.cmpFp) sha256_outFp (noFp_instrs (geo2Ok v256 v).qFp)
+    (noFp_instrs (geo2Ok v256 v).pFp) (noFp_instrs (geo2Ok v256 v).cFp)
+    ⟨noFp_instrs (geo2Ok v256 v).pFp, noFp_instrs (geo3Ok v256 v).pFp⟩).toFp
+
 theorem generate256_stack (v256 : Proof.Sha256.X86.Variants.Backend) (v : RoundImpl) :
     stackUse ((geo256 256 v256 v).generate (sel256 v256 v)) ≤ 196 :=
   Geo.generate_stack (geo2Ok v256 v).qStack (geo2Ok v256 v).pStack (geo2Ok v256 v).cStack v256.cmpStack
@@ -1015,7 +1174,7 @@ theorem share256 (v256 : Proof.Sha256.X86.Variants.Backend) (v : RoundImpl) :
 theorem verified (v1 : Proof.Sha1.X86.Variants.Backend) (v256 : Proof.Sha256.X86.Variants.Backend) (v : RoundImpl) :
     Verified target (code (sharedName v256 v) (geo1 v1 v) (geo256 256 v256 v) (geo256 384 v256 v)) genContract :=
   ⟨correct (geo1Ok v1 v) (geo2Ok v256 v) (geo3Ok v256 v) rfl rfl rfl (share256 v256 v)
-      (body_noSp (generate1_noSp v1 v) (generate256_noSp v256 v)) (generate256_stack v256 v),
+      (body_fp (generate1_fp v1 v) (generate256_fp v256 v)) (body_noSp (generate1_noSp v1 v) (generate256_noSp v256 v)) (generate256_stack v256 v),
     constantTime (geo1Ok v1 v) (geo2Ok v256 v) (geo3Ok v256 v) rfl rfl rfl (share256 v256 v)
       (callShared_noSp (generate256_noSp v256 v)) (generate256_stack v256 v), satisfiable⟩
 
@@ -1030,7 +1189,7 @@ theorem code_all (v1 : Proof.Sha1.X86.Variants.Backend) (v256 : Proof.Sha256.X86
   simp only [code, Code.allInstrs]
   obtain inner : Code.allInstrs (fun i => !isa.writesSp i)
       (.seq (.seq (.block entry) (dispatch (sharedName v256 v) (geo1 v1 v) (geo256 256 v256 v) (geo256 384 v256 v)))
-        (.block VG.Impl.Mont.X86.Compact.restoreRegsFp)) = true := by
+        (.block VG.Impl.Mont.X86.Compact.restoreRegs)) = true := by
     rw [Code.allInstrs_eq, List.all_eq_true]
     intro i hi
     rw [writesSp_false (hb i hi)]

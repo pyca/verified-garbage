@@ -24,8 +24,4 @@ def arg (i : Nat) : MemOp := at_ .esp (20 + 4 * i)
 def restoreRegs : List Instr :=
   [.mov .edi (.mem (at_ .esp 0)), .mov .esi (.mem (at_ .esp 4))]
 
-/-- `restoreRegs` and `ebp`, for a frame that also saves `ebp` (`[ebx, ebp, esi, edi]`):
-code that calls functions that still write it. -/
-def restoreRegsFp : List Instr := restoreRegs ++ [.mov .ebp (.mem (at_ .esp 8))]
-
 end VG.Impl.Mont.X86.Compact

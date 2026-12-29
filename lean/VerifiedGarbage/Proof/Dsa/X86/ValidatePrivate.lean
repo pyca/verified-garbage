@@ -13,6 +13,7 @@ public import VerifiedGarbage.Proof.Dsa.X86.StackFrame
 public import VerifiedGarbage.Proof.Framework.X86.Spill
 public import VerifiedGarbage.Proof.Framework.Semantics
 public import VerifiedGarbage.Proof.Mont.X86.PowerStep
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 import VerifiedGarbage.Proof.Weierstrass.X86.CallOps
 import VerifiedGarbage.Proof.Dsa.PrivateKeyWitness
 import VerifiedGarbage.Proof.Dsa.X86.ABIResources
@@ -300,6 +301,7 @@ theorem privateValidatingOperation_spec {s : State} (A : PrivateValidatingABI s)
       StackOutside (s.gpr .esp) (argumentPointer s 4) ((arg s 5).toNat * 8) s.mem sf.mem ∧
       sf.rd = s.rd ∧ sf.wr = s.wr := by
   have sz : 8272 ≤ (arg s 5).toNat * 8 := by have H : 15712 ≤ (arg s 5).toNat * 8 := A.used; omega_using [H]
+  refine WP.of_fp (show noFp PrevalidatedSign.validate = true by lit_decide) ?_
   unfold PrevalidatedSign.validate Core.sequence
   dsimp only [List.foldr]
   refine WP.seq (WP.mono (privateValidatingEntry_ok A) fun t I => ?_)
@@ -317,7 +319,7 @@ theorem privateValidatingOperation_spec {s : State} (A : PrivateValidatingABI s)
   have Esp : v.gpr .esp = s.gpr .esp := (K.1 _ (by decide)).trans (J.installed.keeps.1 _ (by decide))
   refine WP.seq (WP.mono (entryRestore_ok (J.installed.scr.of_keeps K (by decide)) sz
     (Saved s.gpr J.installed.saved)) fun sf R => WP.block_nil ?_)
-  refine ⟨?_, restored_abi R Esp (outside_return Ov A.retScratch A.stackLow), ?_, ?_, ?_⟩
+  refine fun hbp => ⟨?_, restored_abi R Esp (outside_return Ov A.retScratch A.stackLow) hbp, ?_, ?_, ?_⟩
   · rw [R.other .eax (by decide)]; exact Value
   · rw [R.mem]; exact Ov
   · rw [R.rd, K.2.1, J.installed.keeps.2.1]

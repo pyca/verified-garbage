@@ -17,8 +17,9 @@ open VG VG.X86 VG.Impl.Mont.X86 VG.Impl.Dsa.Layout
 
 def argument (i : Nat) : MemOp := at_ .esp (4 + 4 * i)
 
+/-- The callee-saved registers but `ebp`, which no instruction writes. -/
 def savedRegisters : List (Reg × Nat) :=
-  [(.ebx, Layout.saved), (.ebp, Layout.saved + 4), (.esi, Layout.saved + 8), (.edi, Layout.saved + 12)]
+  [(.ebx, Layout.saved), (.esi, Layout.saved + 4), (.edi, Layout.saved + 8)]
 
 def save : List Instr := savedRegisters.map fun (reg, d) => .store (at_ .eax d) reg
 

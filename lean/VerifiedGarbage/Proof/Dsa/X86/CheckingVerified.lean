@@ -24,6 +24,7 @@ public import VerifiedGarbage.Spec.Dsa.Derive
 public import VerifiedGarbage.Spec.Rsa
 public import VerifiedGarbage.Spec.Rsa.Contract
 public import VerifiedGarbage.Spec.RsaKeyGen
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 import VerifiedGarbage.Proof.Bignum.ByteWords
 import VerifiedGarbage.Proof.Dsa.X86.ABIResources
 import VerifiedGarbage.Proof.Dsa.X86.EntrySave
@@ -207,7 +208,8 @@ namespace VG.Proof.Dsa.X86
 open VG VG.X86 VG.Proof.Mont VG.Proof.Mont.X86 VG.Proof.Mont.X86.Dynamic
 open VG.Impl.Dsa.Layout VG.Impl.Dsa.X86
 
-theorem checkingOperationWith_spec (sized : Nat → Nat → Prog isa) (Invariant : State → Mem → Prop)
+theorem checkingOperationWith_spec (sized : Nat → Nat → Prog isa)
+    (hfp : noFp (Generate.checkParametersWith sized) = true) (Invariant : State → Mem → Prop)
     (installed : ∀ {s t : State} (_ : CheckingABI s),
       Installed (argumentPointer s 4) ((arg s 5).toNat*8) Generate.checkArguments 0 2 3 s t →
       WP isa (sized (arg s 2).toNat (arg s 3).toNat) t fun sf =>
@@ -228,6 +230,7 @@ theorem checkingOperationWith_spec (sized : Nat → Nat → Prog isa) (Invariant
       (Spec.Dsa.checkParametersBytes (arg s 2).toNat (arg s 3).toNat
         (Spec.Rsa.bytesAt s.mem (argumentPointer s 0) (arg s 1).toNat)=true → Invariant s sf.mem) := by
   have sz : 8272 ≤ (arg s 5).toNat * 8 := by have H : 15712 ≤ (arg s 5).toNat * 8 := A.used; omega_using [H]
+  refine WP.of_fp hfp ?_
   unfold Generate.checkParametersWith Core.sequence
   dsimp only [List.foldr]
   refine WP.seq (WP.mono (checkingEntry_ok A) fun t I => ?_)
@@ -244,7 +247,7 @@ theorem checkingOperationWith_spec (sized : Nat → Nat → Prog isa) (Invariant
   have Esp : v.gpr .esp = s.gpr .esp := (K.1 _ (by decide)).trans (J.keeps.1 _ (by decide))
   refine WP.seq (WP.mono (entryRestore_ok (J.scr.of_keeps K (by decide)) sz (Saved s.gpr J.saved))
     fun sf R => WP.block_nil ?_)
-  refine ⟨?_, restored_abi R Esp (outside_return Ov A.retScratch A.stackLow), ?_, ?_, ?_, by rw [R.mem]; exact Inv⟩
+  refine fun hbp => ⟨?_, restored_abi R Esp (outside_return Ov A.retScratch A.stackLow) hbp, ?_, ?_, ?_, by rw [R.mem]; exact Inv⟩
   · rw [R.other .eax (by decide)]; exact Value
   · rw [R.mem]; exact Ov
   · rw [R.rd, K.2.1, J.keeps.2.1]
@@ -257,7 +260,7 @@ theorem checkingOperation_spec {s : State} (A : CheckingABI s) :
       abiPreserved s sf ∧
       StackOutside (s.gpr .esp) (argumentPointer s 4) ((arg s 5).toNat * 8) s.mem sf.mem ∧
       sf.rd = s.rd ∧ sf.wr = s.wr := by
-  refine WP.mono (checkingOperationWith_spec Generate.checkSized (fun _ _ => True) ?_ A) ?_
+  refine WP.mono (checkingOperationWith_spec Generate.checkSized (by lit_decide) (fun _ _ => True) ?_ A) ?_
   · intro s t A I
     exact WP.mono (checkingInstalled_spec A I) fun sf ⟨V,K,O,S⟩ =>
       ⟨V,K,(fun a ha hs => O a (by have := A.used; omega_using [ha, this]) hs), (fun _ => trivial), S⟩

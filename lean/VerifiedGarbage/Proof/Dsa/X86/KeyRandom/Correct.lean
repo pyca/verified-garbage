@@ -8,6 +8,7 @@ public import VerifiedGarbage.Proof.Dsa.X86.KeyRandom.InvokeTiming
 public import VerifiedGarbage.Proof.Dsa.X86.KeyRandom.Result
 public import VerifiedGarbage.Proof.Dsa.X86.KeyRandom.State
 public import VerifiedGarbage.Proof.Mont.Words32
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 import VerifiedGarbage.Proof.Dsa.RandomTraceResult
 import VerifiedGarbage.Proof.Dsa.X86.KeyRandom.Copy
 import VerifiedGarbage.Proof.Dsa.X86.KeyRandom.Entry
@@ -549,12 +550,12 @@ theorem finalBlock_ct : RelCT isa (Two ReadyAt)
     (.block (clearNonce ++ ([.mov .edx (.mem (KeyRandom.arg aUsed)), .mov .eax (.mem (sp oUsed)),
       .store (at_ .edx 0) .eax, .mov .eax (.imm 0), .store (at_ .edx 4) .eax,
       .mov .ebx (.mem (sp oSaveEbx)), .mov .esi (.mem (sp oSaveEsi)),
-      .mov .edi (.mem (sp oSaveEdi)), .mov .ebp (.mem (sp oSaveEbp)),
+      .mov .edi (.mem (sp oSaveEdi)),
       .mov .eax (.mem (sp oStatus))] : List Instr))) fun _ _ => True := by
   show RelCT isa _ (.block ((clearNonce ++ [.mov .edx (.mem (KeyRandom.arg aUsed))]) ++
     [.mov .eax (.mem (sp oUsed)), .store (at_ .edx 0) .eax, .mov .eax (.imm 0), .store (at_ .edx 4) .eax,
       .mov .ebx (.mem (sp oSaveEbx)), .mov .esi (.mem (sp oSaveEsi)),
-      .mov .edi (.mem (sp oSaveEdi)), .mov .ebp (.mem (sp oSaveEbp)),
+      .mov .edi (.mem (sp oSaveEdi)),
       .mov .eax (.mem (sp oStatus))])) _
   apply RelCT.block_append
   refine RelCT.seq (two_piece (Ψ := fun p => At (fun s₀ t => Ready s₀ t ∧ t.gpr .edx = X86.arg s₀ 2) p.1)
@@ -614,7 +615,7 @@ theorem checked_step {I : State → Mem → Prop} (C : CheckInvoke I) {s₀ : St
       (allocated KeyRandom.frameBytes s₀) (CheckedState I s₀) := by
   have h0 := alloc_ready A
   refine WP.seq (WP.block_append (WP.mono (entry_ok h0 (allocated_gpr _ _ (by decide))
-    (allocated_gpr _ _ (by decide)) (allocated_gpr _ _ (by decide)) (allocated_gpr _ _ (by decide)))
+    (allocated_gpr _ _ (by decide)) (allocated_gpr _ _ (by decide)))
     fun t ⟨ht, saved, used, status, _⟩ => ?_))
   change WP isa (.block (checkArgs ++ [])) t _
   refine CheckCall.checkArgs_ok A ht fun u hu mu ku => WP.block_nil ?_
@@ -672,7 +673,7 @@ theorem bodyWith_ct {I : State → Mem → Prop} (C : CheckInvoke I) (D : Derive
       WP isa (.block (entry ++ checkArgs)) (allocated KeyRandom.frameBytes s)
         fun t => Ready s t ∧ CheckCall.CallSlots s t := by
     refine WP.block_append (WP.mono (entry_ok (alloc_ready A) (allocated_gpr _ _ (by decide))
-      (allocated_gpr _ _ (by decide)) (allocated_gpr _ _ (by decide)) (allocated_gpr _ _ (by decide)))
+      (allocated_gpr _ _ (by decide)) (allocated_gpr _ _ (by decide)))
       fun t ⟨h, _⟩ => checkArgs_step A h)
   obtain ⟨r₁, sl₁⟩ := post_of_exec (entrySlots A₁) en₁
   obtain ⟨r₂, sl₂⟩ := post_of_exec (entrySlots A₂) en₂
@@ -819,7 +820,7 @@ theorem bodyWith_ok {I : State → Mem → Prop} (C : CheckInvoke I) (D : Derive
   have h0 := alloc_ready A
   unfold bodyWith
   refine WP.seq (WP.block_append (WP.mono (entry_ok h0 (allocated_gpr _ _ (by decide))
-    (allocated_gpr _ _ (by decide)) (allocated_gpr _ _ (by decide)) (allocated_gpr _ _ (by decide)))
+    (allocated_gpr _ _ (by decide)) (allocated_gpr _ _ (by decide)))
     fun t ⟨ht, saved, used, status, _⟩ => ?_))
   change WP isa (.block (checkArgs ++ [])) t _
   refine CheckCall.checkArgs_ok A ht fun u hu mu ku => WP.block_nil ?_
@@ -876,6 +877,15 @@ theorem bodyWith_noSp (check derive : Prog isa) (C : NoSp check) (D : NoSp deriv
                 (.of_all (by decide +kernel)))))))))
       (.of_all (by decide +kernel)))))
 
+theorem bodyWith_fp (check derive : Prog isa) (C : noFp check = true) (D : noFp derive = true) :
+    noFp (bodyWith check derive) = true := by
+  unfold bodyWith generateWith sampledWith
+  exact noFp_seq (by decide +kernel) (noFp_seq C (noFp_seq (by decide +kernel) (noFp_seq
+    (noFp_ite (by decide +kernel) (noFp_seq (by decide +kernel) (noFp_seq (by decide +kernel)
+      (noFp_ite (by decide +kernel) (noFp_seq (by decide +kernel) (noFp_seq (by decide +kernel)
+        (noFp_ite (noFp_seq (by decide +kernel) (noFp_seq D (by decide +kernel))) (by decide +kernel))))))))
+    (by decide +kernel))))
+
 /-- What the body leaves holds whatever the stack's bytes are and the unknowns. -/
 theorem Finished.release {s₀ u : State} (A : KeyABI s₀) (hF : Finished s₀ u) {m : Mem}
     (fl : Frame [rStack s₀] u.mem m) (uu : Nat → BitVec 32) :
@@ -891,7 +901,7 @@ theorem Finished.release {s₀ u : State} (A : KeyABI s₀) (hF : Finished s₀ 
       (fun r hr => by
         rw [List.mem_singleton.mp hr]
         exact (A.stackUsedWide.sub_right (Offset.sub_base _ hd)).symm) (by decide)
-  refine ⟨hF.ready.congr (rs := []) ⟨fun _ _ => rfl, rfl, rfl⟩ fl, hF.eax, hF.ebx, hF.esi, hF.edi, hF.ebp,
+  refine ⟨hF.ready.congr (rs := []) ⟨fun _ _ => rfl, rfl, rfl⟩ fl, hF.eax, hF.ebx, hF.esi, hF.edi,
     ?_, ?_, ?_⟩
   · rw [← hF.out]
     exact VG.Proof.Dsa.X86.rBytes_frame fl (fun r hr => by rw [List.mem_singleton.mp hr]; exact A.stackOutWide.symm)
@@ -900,15 +910,17 @@ theorem Finished.release {s₀ u : State} (A : KeyABI s₀) (hF : Finished s₀ 
   · rw [← hF.usedHi]; exact slot_eq 4 (by decide)
 
 theorem codeWith_ok {I : State → Mem → Prop} (C : CheckInvoke I) (D : DeriveInvoke I)
-    (stable : StableScratch I) (nc : NoSp C.code) (nd : NoSp D.code) {s₀ : State} (A : KeyABI s₀) :
-    WP isa (codeWith C.code D.code) s₀ fun s' => ∃ u, Finished s₀ u ∧ s' = freed KeyRandom.frameBytes u := by
+    (stable : StableScratch I) (nc : NoSp C.code) (nd : NoSp D.code)
+    (fc : noFp C.code = true) (fd : noFp D.code = true) {s₀ : State} (A : KeyABI s₀) :
+    WP isa (codeWith C.code D.code) s₀ fun s' => ∃ u, (Finished s₀ u ∧ u.gpr .ebp = s₀.gpr .ebp) ∧ s' = freed KeyRandom.frameBytes u := by
   obtain hsub : Region.Sub (below (s₀.gpr .esp) KeyRandom.frameBytes) (rStack s₀) := by
     show Region.Sub ⟨(s₀.gpr .esp - BitVec.ofNat 32 KeyRandom.frameBytes).setWidth 64, KeyRandom.frameBytes⟩ _
     rw [alloc_base A, rBase, rLow_off]; exact Offset.sub_base _ (by decide)
   exact WP.alloc ⟨by decide, by decide, by decide⟩ (by have := A.stackLow; unfold KeyRandom.frameBytes; omega_using [this])
-    (bodyWith_noSp C.code D.code nc nd) (bodyWith_ok C D stable A) fun u m uu hu fl =>
-      ⟨_, hu.release A (fl.sub fun r hr => ⟨rStack s₀, List.mem_singleton_self _, by
-        rw [List.mem_singleton.mp hr]; exact hsub⟩) uu, rfl⟩
+    (bodyWith_noSp C.code D.code nc nd) (WP.gpr (bodyWith_ok C D stable A)
+      (noFp_instrs (bodyWith_fp C.code D.code fc fd))) fun u m uu hu fl =>
+      ⟨_, ⟨hu.1.release A (fl.sub fun r hr => ⟨rStack s₀, List.mem_singleton_self _, by
+        rw [List.mem_singleton.mp hr]; exact hsub⟩) uu, hu.2.trans (allocated_gpr _ _ (by decide))⟩, rfl⟩
 
 theorem freed_esp_eq {s₀ u : State} (A : KeyABI s₀) (h : Ready s₀ u) :
     (freed KeyRandom.frameBytes u).gpr .esp = s₀.gpr .esp := by
@@ -926,18 +938,19 @@ theorem freed_esp_eq {s₀ u : State} (A : KeyABI s₀) (h : Ready s₀ u) :
 
 /-- `vg_dsa_generate_key` meets its contract. -/
 theorem generateKeyWith_correct {I : State → Mem → Prop} (C : CheckInvoke I) (D : DeriveInvoke I)
-    (stable : StableScratch I) (nc : NoSp C.code) (nd : NoSp D.code) (s : State) (hpre : (Spec.Dsa.generateKeyContract abi 232).pre s) :
+    (stable : StableScratch I) (nc : NoSp C.code) (nd : NoSp D.code)
+    (fc : noFp C.code = true) (fd : noFp D.code = true) (s : State) (hpre : (Spec.Dsa.generateKeyContract abi 232).pre s) :
     ∃ t s', Exec isa (codeWith C.code D.code) s t s' ∧ abiPreserved s s' ∧
       (Spec.Dsa.generateKeyContract abi 232).post s s' := by
   have A := keyABI_of hpre
-  obtain ⟨t, s', he, u, hF, rfl⟩ := codeWith_ok C D stable nc nd A
+  obtain ⟨t, s', he, u, ⟨hF, hbp⟩, rfl⟩ := codeWith_ok C D stable nc nd fc fd A
   refine ⟨t, _, he, ⟨fun r hr => ?_, ?_⟩, ?_⟩
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl
     · rw [freed_gpr _ _ (by decide)]; exact hF.ebx
     · rw [freed_gpr _ _ (by decide)]; exact hF.esi
     · rw [freed_gpr _ _ (by decide)]; exact hF.edi
-    · rw [freed_gpr _ _ (by decide)]; exact hF.ebp
+    · rw [freed_gpr _ _ (by decide)]; exact hbp
     · exact freed_esp_eq A hF.ready
   · show u.mem.readW _ 32 = _
     have hs := A.stackLow

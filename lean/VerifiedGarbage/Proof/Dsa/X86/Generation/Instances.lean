@@ -1731,6 +1731,10 @@ theorem body_fp {mont round : Prog isa} (Hm : noFp mont = true) (Hr : noFp round
     (montName roundName : String) : noFp (body bits montName mont roundName round) = true :=
   (body_noSpF (noFp_instrs Hm) (noFp_instrs Hr) bits montName roundName).toFp
 
+theorem code_fp {mont round : Prog isa} (Hm : noFp mont = true) (Hr : noFp round = true) (bits : Nat)
+    (montName roundName : String) : noFp (code bits montName mont roundName round) = true :=
+  noFp_frame rfl (noFp_seq (body_fp Hm Hr bits montName roundName) rfl) rfl
+
 end VG.Proof.Dsa.X86.ProbablePrime.Fp
 
 end
@@ -2051,7 +2055,8 @@ def geoOk {pLen qLen : Nat} {H : Impl.Pbkdf2.Md.X86.Hash} {iv : List (BitVec 32)
       (.block (scr .ebx sState ++ ([.mov .eax (.reg .esi)] : List Instr) ++ H.out)) fun _ _ => True)
     (outCtA : RelCT isa (VG.X86.Taint.Agree (τS true [.esp, .edi]))
       (.block (scr .ebx sState ++ scrS true .eax iQ 0 ++ H.out)) fun _ _ => True)
-    (outNoSp : ∀ i ∈ H.out, Taint.clobbers i .esp = false) :
+    (outNoSp : ∀ i ∈ H.out, Taint.clobbers i .esp = false)
+    (outFp : ∀ i ∈ H.out, Taint.clobbers i .ebp = false) :
     GeoOk (geo pLen qLen H iv v) where
   lengths := lengths
   hash := hash
@@ -2061,19 +2066,23 @@ def geoOk {pLen qLen : Nat} {H : Impl.Pbkdf2.Md.X86.Hash} {iv : List (BitVec 32)
   qv := ProbablePrime.verified VG.Proof.Mont.X86.Sse2.prepared_verified compact_noSp compact_stack v.verified v.noSp
     v.stack compact_fp v.fp (8 * qLen) qWide qNarrow qWhole
   qNoSp := ProbablePrime.code_noSp compact_noSp v.noSp _ _ _
+  qFp := ProbablePrime.Fp.code_fp compact_fp v.fp _ _ _
   qStack := ProbablePrime.code_stack compact_stack v.stack _ _ _
   pv := ProbablePrime.verified VG.Proof.Mont.X86.Sse2.prepared_verified compact_noSp compact_stack v.verified v.noSp
     v.stack compact_fp v.fp (8 * pLen) pWide pNarrow pWhole
   pNoSp := ProbablePrime.code_noSp compact_noSp v.noSp _ _ _
+  pFp := ProbablePrime.Fp.code_fp compact_fp v.fp _ _ _
   pStack := ProbablePrime.code_stack compact_stack v.stack _ _ _
   cv := Proof.Dsa.X86.Comb.checking_verified
   cNoSp := Proof.Dsa.X86.Comb.check_noSp
+  cFp := Proof.Dsa.X86.Comb.check_fp
   cStack := Proof.Dsa.X86.Comb.check_depth
   prepCt := prepCt
   outCt := outCt
   outCtS := outCtS
   outCtA := outCtA
   outNoSp := outNoSp
+  outFp := outFp
 
 /-- 1024/160, with SHA-1. -/
 abbrev geo1 (v1 : Proof.Sha1.X86.Variants.Backend) (v : RoundImpl) : Geo :=
@@ -2133,18 +2142,24 @@ theorem sha256_outCtA : RelCT isa (VG.X86.Taint.Agree (τS true [.esp, .edi]))
 
 theorem sha1_outNoSp : ∀ i ∈ Impl.Sha1.X86.Stream.params.out, Taint.clobbers i .esp = false := by decide
 
+theorem sha1_outFp : ∀ i ∈ Impl.Sha1.X86.Stream.params.out, Taint.clobbers i .ebp = false := by decide
+
 theorem sha256_outNoSp : ∀ i ∈ Impl.Sha256.X86.Stream.params.out, Taint.clobbers i .esp = false := by decide
+
+theorem sha256_outFp : ∀ i ∈ Impl.Sha256.X86.Stream.params.out, Taint.clobbers i .ebp = false := by decide
 
 def geo1Ok (v1 : Proof.Sha1.X86.Variants.Backend) (v : RoundImpl) : GeoOk (geo1 v1 v) :=
   geoOk v (sha1_hashOk v1) (.inl ⟨rfl, rfl⟩) rfl (fun _ => rfl) (prepCt := sha1_prepCt) (outCt := sha1_outCt) (outCtS := sha1_outCtS)
-    (outCtA := sha1_outCtA) (outNoSp := sha1_outNoSp)
+    (outCtA := sha1_outCtA) (outNoSp := sha1_outNoSp) (outFp := sha1_outFp)
 
 def geo2Ok (v256 : Proof.Sha256.X86.Variants.Backend) (v : RoundImpl) : GeoOk (geo256 256 v256 v) :=
   geoOk v (sha256_hashOk v256) (.inr (.inl ⟨rfl, rfl⟩)) rfl (fun _ => rfl) (prepCt := sha256_prepCt)
-    (outCt := sha256_outCt) (outCtS := sha256_outCtS) (outCtA := sha256_outCtA) (outNoSp := sha256_outNoSp)
+    (outCt := sha256_outCt) (outCtS := sha256_outCtS) (outCtA := sha256_outCtA)
+    (outNoSp := sha256_outNoSp) (outFp := sha256_outFp)
 
 def geo3Ok (v256 : Proof.Sha256.X86.Variants.Backend) (v : RoundImpl) : GeoOk (geo256 384 v256 v) :=
   geoOk v (sha256_hashOk v256) (.inr (.inr ⟨rfl, rfl⟩)) rfl (fun _ => rfl) (prepCt := sha256_prepCt)
-    (outCt := sha256_outCt) (outCtS := sha256_outCtS) (outCtA := sha256_outCtA) (outNoSp := sha256_outNoSp)
+    (outCt := sha256_outCt) (outCtS := sha256_outCtS) (outCtA := sha256_outCtA)
+    (outNoSp := sha256_outNoSp) (outFp := sha256_outFp)
 
 end VG.Proof.Dsa.X86.Generation

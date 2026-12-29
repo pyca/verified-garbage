@@ -7,6 +7,7 @@ public import VerifiedGarbage.Proof.Dsa.X86.RandomSample
 import VerifiedGarbage.Proof.Mont.X86.Instr
 import VerifiedGarbage.Proof.Framework.Offset
 public import VerifiedGarbage.Proof.Dsa.SignContractWith
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 import VerifiedGarbage.Proof.Framework.AddrArith
 
 /-! ### `Dsa.X86.RandomAttemptState`, which this module and modules that import it used -/
@@ -43,6 +44,7 @@ structure SignFn where
   valid : Nat → Nat → List Byte → Bool
   verified : Verified X86.target code (signContractWith valid X86.abi 112)
   noSp : NoSp code
+  fp : noFp code = true
   depth : stackUse code ≤ 112
 
 /-- The signer's validity of the wrapper's key. -/
@@ -254,12 +256,12 @@ abbrev rResult (s₀ : State) : Spec.Dsa.RandomSignResult :=
 /-- The callee-saved registers, in their slots. -/
 def Saved (s₀ : State) (m : Mem) : Prop :=
   slot m (rBase s₀) oSaveEbx = s₀.gpr .ebx ∧ slot m (rBase s₀) oSaveEsi = s₀.gpr .esi ∧
-    slot m (rBase s₀) oSaveEdi = s₀.gpr .edi ∧ slot m (rBase s₀) oSaveEbp = s₀.gpr .ebp
+    slot m (rBase s₀) oSaveEdi = s₀.gpr .edi
 
 theorem Saved.of_slots {s₀ : State} {m m' : Mem} (h : Saved s₀ m)
-    (he : ∀ d, 44 ≤ d → d + 4 ≤ 60 → slot m' (rBase s₀) d = slot m (rBase s₀) d) : Saved s₀ m' :=
+    (he : ∀ d, 44 ≤ d → d + 4 ≤ 56 → slot m' (rBase s₀) d = slot m (rBase s₀) d) : Saved s₀ m' :=
   ⟨(he _ (by decide) (by decide)).trans h.1, (he _ (by decide) (by decide)).trans h.2.1,
-    (he _ (by decide) (by decide)).trans h.2.2.1, (he _ (by decide) (by decide)).trans h.2.2.2⟩
+    (he _ (by decide) (by decide)).trans h.2.2⟩
 
 /-- The spec's signing from `used` on, with `fuel` attempts left, gives the
 overall result. -/

@@ -15,7 +15,7 @@ open VG VG.X86 VG.Impl.Mont.X86 KeyRandom
 
 def entry : List Instr :=
   [.store (sp oSaveEbx) .ebx, .store (sp oSaveEsi) .esi,
-    .store (sp oSaveEdi) .edi, .store (sp oSaveEbp) .ebp,
+    .store (sp oSaveEdi) .edi,
     .mov .eax (.imm 0), .store (sp oUsed) .eax, .store (sp oStatus) .eax]
 
 def copyArg (j i : Nat) : List Instr :=
@@ -57,8 +57,7 @@ def finish : Prog isa :=
       (.block (clearNonce ++ [.mov .edx (.mem (arg aUsed)), .mov .eax (.mem (sp oUsed)),
         .store (at_ .edx 0) .eax, .mov .eax (.imm 0), .store (at_ .edx 4) .eax,
         .mov .ebx (.mem (sp oSaveEbx)), .mov .esi (.mem (sp oSaveEsi)),
-        .mov .edi (.mem (sp oSaveEdi)), .mov .ebp (.mem (sp oSaveEbp)),
-        .mov .eax (.mem (sp oStatus))])))
+        .mov .edi (.mem (sp oSaveEdi)), .mov .eax (.mem (sp oStatus))])))
 
 def bodyWith (check derive : Prog isa) : Prog isa :=
   .seq (.block (entry ++ checkArgs))

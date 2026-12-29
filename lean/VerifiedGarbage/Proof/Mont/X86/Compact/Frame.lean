@@ -37,28 +37,6 @@ theorem restore_ok {s : State} {edi esi : BitVec 32}
   · rw [T.other .edi (by decide), A.gpr]
   · exact (A.keeps.mono (by decide)).widen T.keeps
 
-/-- `restore_ok`, and `ebp` from the frame's third word (`restoreRegsFp`). -/
-theorem restoreFp_ok {s : State} {edi esi ebp : BitVec 32}
-    (readEdi : readSrc s (.mem (at_ .esp 0)) = some edi)
-    (readEsi : readSrc s (.mem (at_ .esp 4)) = some esi)
-    (readEbp : readSrc s (.mem (at_ .esp 8)) = some ebp) :
-    WP isa (.block Compact.restoreRegsFp) s fun t =>
-      t.gpr .edi = edi ∧ t.gpr .esi = esi ∧ t.gpr .ebp = ebp ∧
-      t.mem = s.mem ∧ Keeps [.edi, .esi, .ebp] s t := by
-  unfold Compact.restoreRegsFp Compact.restoreRegs
-  refine wp_movS readEdi fun a A _ => ?_
-  have readEsiA : readSrc a (.mem (at_ .esp 4)) = some esi := by
-    rw [VG.Proof.Mont.X86.Dynamic.readSrc_upd A (by decide)]; exact readEsi
-  refine wp_movS readEsiA fun b B _ => ?_
-  have readEbpB : readSrc b (.mem (at_ .esp 8)) = some ebp := by
-    rw [VG.Proof.Mont.X86.Dynamic.readSrc_upd B (by decide),
-      VG.Proof.Mont.X86.Dynamic.readSrc_upd A (by decide)]; exact readEbp
-  refine wp_movS readEbpB fun t T _ => WP.block_nil ?_
-  refine ⟨?_, ?_, T.gpr, T.mem.trans (B.mem.trans A.mem), ?_⟩
-  · rw [T.other .edi (by decide), B.other .edi (by decide), A.gpr]
-  · rw [T.other .esi (by decide), B.gpr]
-  · exact ((A.keeps.mono (by decide)).widen B.keeps).widen T.keeps
-
 end VG.Proof.Mont.X86.Compact
 
 end
@@ -75,10 +53,6 @@ open VG VG.X86 VG.X86.Wp VG.Impl.Mont.X86 VG.Proof.Mont VG.Proof.Mont.X86
 and `edi`. -/
 def savedRegisters : List Reg := [.ebx, .ebx, .esi, .edi]
 def entered (s : State) : State := pushed savedRegisters s
-
-/-- The words of a frame that also saves `ebp` (`Compact.restoreRegsFp`). -/
-def savedRegistersFp : List Reg := [.ebx, .ebp, .esi, .edi]
-def enteredFp (s : State) : State := pushed savedRegistersFp s
 
 theorem popped_four_value (s : State) :
     (popped .ebx 4 s).gpr .ebx = s.mem.readW ((s.gpr .esp + 12).setWidth 64) 32 := by
