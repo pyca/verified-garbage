@@ -178,10 +178,10 @@ macro_rules! slhdsa_tests {
 
         /// Each function once, with as little work as it can do, for a CPU
         /// that is emulated (`ci/cpu_tests.py`'s `slhdsa_once`), on which the
-        /// other tests take too long: key generation; signing, if
-        /// `$sign_once` (otherwise it only refuses a context string that is
-        /// too long); and verification, of that signature or of one that is
-        /// not valid.
+        /// other tests take too long: key generation; signing, both
+        /// deterministic and hedged, if `$sign_once` (otherwise it only
+        /// refuses a context string that is too long); and verification, of
+        /// that signature or of one that is not valid.
         #[test]
         fn once() {
             let key = SigningKey::from_seed(&[7; 3 * $n]);
@@ -194,6 +194,10 @@ macro_rules! slhdsa_tests {
             if $sign_once {
                 let sig = key.sign_deterministic(b"message", b"").unwrap();
                 assert_eq!(pk.verify(b"message", b"", &sig), Ok(()));
+                // Deterministic signing is hedged signing with `PK.seed` as
+                // the randomness (FIPS 205 Algorithm 22).
+                let addrnd = pk.as_bytes()[..$n].try_into().unwrap();
+                assert_eq!(key.sign_with_randomness(b"message", b"", &addrnd), Ok(sig));
             } else {
                 let sig = [0u8; VerifyingKey::SIGNATURE_SIZE];
                 assert_eq!(pk.verify(b"message", b"", &sig), Err(InvalidSignature));
