@@ -1,5 +1,7 @@
 module
 
+import VerifiedGarbage.Proof.Framework.TaintShare
+meta import VerifiedGarbage.Proof.Framework.TaintShare
 import VerifiedGarbage.Proof.Ed448.X86_64.BaseMain
 public import VerifiedGarbage.Proof.Ed448.X86_64.FieldVariant
 meta import VerifiedGarbage.Proof.Ed448.X86_64.FieldVariant
@@ -88,6 +90,6 @@ theorem scalarBaseFlat_ct (v : Impl.Ed448.X86_64.FieldVariant) :
     ConstantTime isa scalarBaseLocal.pre scalarBaseLocal.pub (scalarBaseWith v.mulField v.bodies
       (Impl.X448.X86_64.invertCall v.field v.powName [OUT]).inline) := by
   cases v <;> exact VG.Taint.constantTime (A := taint) scalarBaseτ
-    (fun _ _ h₁ h₂ hp => scalarBase_agree h₁ h₂ hp) (by taint_decide)
+    (fun _ _ h₁ h₂ hp => scalarBase_agree h₁ h₂ hp) (by taint_decide_shared)
 
 end VG.Proof.Ed448.X86_64

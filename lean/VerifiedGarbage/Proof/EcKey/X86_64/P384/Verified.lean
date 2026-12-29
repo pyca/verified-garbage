@@ -1,5 +1,7 @@
 module
 
+import VerifiedGarbage.Proof.Framework.TaintShare
+meta import VerifiedGarbage.Proof.Framework.TaintShare
 public import VerifiedGarbage.Proof.Framework.X86_64.InstrBits
 public import VerifiedGarbage.Proof.P384.X86_64.Shared
 import VerifiedGarbage.Proof.Framework.X86_64.OutlineVerified
@@ -430,7 +432,7 @@ theorem pk_ct_inline : ConstantTime isa pkX86_64S.pre pkX86_64S.pub publicKeyP38
     (fun s₁ s₂ u h => by simp only [State.patch, overlay_self]; exact h) ?_
   refine VG.Taint.constantTime (A := rbound ["VG_P384_HCOMB64"]) (RTaint.startB pkTB 2, [])
     (fun s₁ s₂ h₁ h₂ ⟨hp, hu⟩ => RTaint.startB_agree (pkTB_agree h₁ h₂ hp) (fun n hn => ?_) hp.1 hu
-      (by rw [h₁.2.1, h₂.2.1, hp.2.1, hp.2.2.2.1]) (fun h => by cases h)) (by taint_decide)
+      (by rw [h₁.2.1, h₂.2.1, hp.2.1, hp.2.2.2.1]) (fun h => by cases h)) (by taint_decide_shared)
   simp only [List.mem_singleton] at hn
   subst hn
   exact hp.2.2.2.2
