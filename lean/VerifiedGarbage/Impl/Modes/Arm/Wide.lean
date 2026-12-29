@@ -98,7 +98,7 @@ def wbuf : List Instr := [.addSp .r12 0]
 number of rounds (if any), the buffer's or the data's blocks, `n = G`, and
 the constant argument (if any). -/
 def wcallArgs (onW : Bool) (G : Nat) : List Instr :=
-  mov .r0 .r4 :: ((if c.rounds then [mov .r1 .r11] else []) ++
+  mov .r0 .r4 :: ((if c.rounds then [mov .r1 .r10] else []) ++
     [mov c.dReg (if onW then .r12 else .r6), .mov c.nReg (.imm (BitVec.ofNat 32 G))]) ++ c.arg3Code
 
 /-- Z is set if no group of `2 ^ lg` blocks is left. -/

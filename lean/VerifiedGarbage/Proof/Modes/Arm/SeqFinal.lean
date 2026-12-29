@@ -119,7 +119,7 @@ structure FInv (c : Core) (S : CoreSpec c) (M : Mode) (s₀ : State) (k : Nat) (
   r6 : s.gpr .r6 = Dp c s₀ + BitVec.ofNat 32 (c.bs * k)
   r7 : s.gpr .r7 = BitVec.ofNat 32 (N c s₀ - c.bs * k)
   r8 : s.gpr .r8 = Sc c s₀
-  r11 : c.rounds = true → s.gpr .r11 = Rp s₀
+  r10 : c.rounds = true → s.gpr .r10 = Rp s₀
   sp : s.sp = s₀.sp
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
@@ -185,7 +185,7 @@ theorem FInv.of_linv {c : Core} {S : CoreSpec c} {M : Mode} {s₀ s : State} (h 
   obtain hb : ∀ i < N c s₀, s.mem (State.addr (Dp c s₀) + BitVec.ofNat 64 i) =
       s₀.mem (State.addr (Dp c s₀) + BitVec.ofNat 64 i) := fun i hi =>
     byte_of_blocksOf1 (m := s.mem) (m' := s₀.mem) hd hi
-  refine ⟨h.r4, h.r5, by rw [h.r6, Nat.mul_zero, Nat.mul_zero], by rw [h.r7, Nat.mul_zero], h.r8, h.r11, h.sp,
+  refine ⟨h.r4, h.r5, by rw [h.r6, Nat.mul_zero, Nat.mul_zero], by rw [h.r7, Nat.mul_zero], h.r8, h.r10, h.sp,
     h.rd, h.wr, Nat.zero_le _, h.frame, ?_, bytesAt_congr_of hb (by have := nF_rF c s₀; omega_using [this]), ?_, ?_⟩
   · rw [rKF_zero, List.drop_zero, List.nil_append]
     exact blocksOf_congr_of hb (nF_le c s₀)
@@ -196,7 +196,7 @@ theorem FInv.of_linv {c : Core} {S : CoreSpec c} {M : Mode} {s₀ s : State} (h 
 
 /-- What the arguments of a call on the chaining block leave, from `s`
 with the schedule `K` in `r4`, the scratch buffer `Sb` in `r8` and the
-number of rounds `R` (if any) in `r11`. -/
+number of rounds `R` (if any) in `r10`. -/
 structure ArgsA (c : Core) (K R Sb : BitVec 32) (s s₂ : State) : Prop where
   regs : ∀ x, x ≠ .r0 → x ≠ .r1 → x ≠ .r2 → x ≠ .r3 → x ≠ .r12 → s₂.gpr x = s.gpr x
   r0 : s₂.gpr .r0 = K
@@ -211,7 +211,7 @@ structure ArgsA (c : Core) (K R Sb : BitVec 32) (s s₂ : State) : Prop where
   r12 : c.stackScratch ≠ 0 → s₂.gpr .r12 = Sb + BitVec.ofNat 32 c.csOff
 
 theorem callArgsO_wp {c : Core} (S : CoreSpec c) {s : State} {K R Sb : BitVec 32} (h4 : s.gpr .r4 = K)
-    (h8 : s.gpr .r8 = Sb) (h11 : c.rounds = true → s.gpr .r11 = R) :
+    (h8 : s.gpr .r8 = Sb) (h11 : c.rounds = true → s.gpr .r10 = R) :
     WP isa (.block (c.callArgs .o)) s (ArgsA c K R Sb s) := by
   obtain enc : encodable (BitVec.ofNat 32 oOff) = true := by
     show encodable (BitVec.ofNat 32 40) = true; decide
@@ -385,7 +385,7 @@ structure XInv (s₀ : State) (K R : BitVec 32) (r : Nat) (j : Nat) (s : State) 
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
   sp : s.sp = s₀.sp
-  gpr : ∀ x, x ≠ .r0 → x ≠ .r6 → x ≠ .r7 → x ≠ .r9 → x ≠ .r10 → s.gpr x = s₀.gpr x
+  gpr : ∀ x, x ≠ .r0 → x ≠ .r6 → x ≠ .r7 → x ≠ .r9 → x ≠ .r3 → s.gpr x = s₀.gpr x
 
 /-- The byte loop, done. -/
 structure XDone (s₀ : State) (K R : BitVec 32) (r : Nat) (s : State) : Prop where
@@ -394,7 +394,7 @@ structure XDone (s₀ : State) (K R : BitVec 32) (r : Nat) (s : State) : Prop wh
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
   sp : s.sp = s₀.sp
-  gpr : ∀ x, x ≠ .r0 → x ≠ .r6 → x ≠ .r7 → x ≠ .r9 → x ≠ .r10 → s.gpr x = s₀.gpr x
+  gpr : ∀ x, x ≠ .r0 → x ≠ .r6 → x ≠ .r7 → x ≠ .r9 → x ≠ .r3 → s.gpr x = s₀.gpr x
 
 theorem add0_32 (p : BitVec 32) : p + BitVec.ofNat 32 0 = p := BitVec.add_zero p
 
@@ -456,7 +456,7 @@ theorem xorByte_wp {s₀ : State} {K R : BitVec 32} {r : Nat} (hp : XPre s₀ K 
   obtain rd₇ : s₇.rd = s₀.rd := by rw [u₇.rd, u₆.rd, u₅.rd, u₄.rd, u₃.rd, u₂.rd, u₁.rd, hi.rd]
   obtain wr₇ : s₇.wr = s₀.wr := by rw [u₇.wr, u₆.wr, u₅.wr, u₄.wr, u₃.wr, u₂.wr, u₁.wr, hi.wr]
   obtain sp₇ : s₇.sp = s₀.sp := by rw [u₇.sp, u₆.sp, u₅.sp, u₄.sp, u₃.sp, u₂.sp, u₁.sp, hi.sp]
-  obtain g₇ : ∀ x, x ≠ .r0 → x ≠ .r6 → x ≠ .r7 → x ≠ .r9 → x ≠ .r10 → s₇.gpr x = s₀.gpr x :=
+  obtain g₇ : ∀ x, x ≠ .r0 → x ≠ .r6 → x ≠ .r7 → x ≠ .r9 → x ≠ .r3 → s₇.gpr x = s₀.gpr x :=
     fun x a b d e f => by
       rw [u₇.other _ d, u₆.other _ b, u₅.other _ a, u₄.gpr, u₃.other _ e, u₂.other _ f, u₁.other _ e,
         hi.gpr x a b d e f]
@@ -592,7 +592,7 @@ include hp
 /-- The call of a segment, on the chaining block. -/
 theorem call_seg {k : Nat} {s : State} (h : FInv c S M s₀ k s) (hsy : s.syms = s₀.syms) :
     WP isa (.block (c.callArgs .o)) s fun s₂ => WP isa c.callStep s₂ (CallDone c S M s₀ k s) := by
-  refine VG.Arm.WP.mono_syms (callArgsO_wp S h.r4 h.r8 h.r11) fun s₂ a sy₂ => ?_
+  refine VG.Arm.WP.mono_syms (callArgsO_wp S h.r4 h.r8 h.r10) fun s₂ a sy₂ => ?_
   obtain f₂ : Frame [dataF c s₀, scrR c s₀, belowR S s₀] s₀.mem s₂.mem := by rw [a.mem]; exact h.frame0
   obtain sp₂ : s₂.sp = s₀.sp := by rw [a.sp, h.sp]
   refine WP.mono (call_wp S (hp.callPreO sp₂ (by rw [a.rd, h.rd]) (by rw [a.wr, h.wr]) (sy₂.trans hsy) f₂ a))
@@ -788,7 +788,7 @@ theorem whole_seg (hM : FinalOk c M) {k : Nat} (hk : c.bs * (k + 1) ≤ N c s₀
     · rw [u₈.other _ (by decide), u₇.gpr, h₆.regs _ (by decide) (by decide), r6, VG.Offset.add_add, Nat.mul_succ]
     · rw [u₈.other _ (by decide), u₇.other _ (by decide), h₆.regs _ (by decide) (by decide), r8]
     · rw [u₈.other _ (by decide), u₇.other _ (by decide), h₆.regs _ (by decide) (by decide),
-        g _ (by decide) (by decide) (by decide), h.r11 hr]
+        g _ (by decide) (by decide) (by decide), h.r10 hr]
     · rw [u₈.sp, u₇.sp, h₆.sp, cd.sp]
     · rw [u₈.rd, u₇.rd, h₆.rd, cd.rd]
     · rw [u₈.wr, u₇.wr, h₆.wr, cd.wr]

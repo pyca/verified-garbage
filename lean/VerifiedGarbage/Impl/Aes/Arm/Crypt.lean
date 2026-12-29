@@ -59,25 +59,25 @@ def keyRot1 : List Instr :=
   ([0, 1] : List Nat).flatMap (fun c =>
     [eorR t0 (kw c) (kw (c + 2)), .mov t0 (lsrOp t0 16), .dp .eor (kw c) (kw c) (rorOp t0 16),
      .dp .eor (kw (c + 2)) (kw (c + 2)) (rorOp t0 16)]) ++
-  imm32 t1 0xFF00FF00 ++
-  ([eorR (q 0) (kw 0) (kw 3), andR (q 0) (q 0) t1] : List Instr) ++
+  imm32 (q 2) 0xFF00FF00 ++
+  ([eorR (q 0) (kw 0) (kw 3), andR (q 0) (q 0) (q 2)] : List Instr) ++
   ([3, 2, 1] : List Nat).flatMap (fun c =>
-    [eorR t0 (kw c) (kw (c - 1)), andR t0 t0 t1, eorR (kw c) (kw c) t0]) ++
+    [eorR t0 (kw c) (kw (c - 1)), andR t0 t0 (q 2), eorR (kw c) (kw c) t0]) ++
   ([eorR (kw 0) (kw 0) (q 0)] : List Instr)
 
 /-- Row `r` moved `2 r` columns further. -/
 def keyRot2 : List Instr :=
-  imm32 t1 0xFF00FF00 ++ ([0, 1] : List Nat).flatMap fun c =>
-    [eorR t0 (kw c) (kw (c + 2)), andR t0 t0 t1, eorR (kw c) (kw c) t0, eorR (kw (c + 2)) (kw (c + 2)) t0]
+  imm32 (q 2) 0xFF00FF00 ++ ([0, 1] : List Nat).flatMap fun c =>
+    [eorR t0 (kw c) (kw (c + 2)), andR t0 t0 (q 2), eorR (kw c) (kw c) t0, eorR (kw (c + 2)) (kw (c + 2)) t0]
 
 /-- The words to slices, in both blocks' places: the index bits of slices 2
 and 1 of the bits exchanged with those of the columns, after which a word has
 two slices, in its even and its odd bits. -/
 def keySpread : List Instr :=
-  imm32 t1 (idxMask 2) ++ swapMove (kw 0) (kw 2) 4 ++ swapMove (kw 1) (kw 3) 4 ++
-  imm32 t1 (idxMask 1) ++ swapMove (kw 0) (kw 1) 2 ++ swapMove (kw 2) (kw 3) 2 ++
-  imm32 t1 (idxMask 0) ++ (List.range 4).flatMap fun n =>
-    [andR (q (2 * n)) (kw n) t1, eorR (kw n) (kw n) (q (2 * n)),
+  imm32 (q 0) (idxMask 2) ++ swapMove (q 0) (kw 0) (kw 2) 4 ++ swapMove (q 0) (kw 1) (kw 3) 4 ++
+  imm32 (q 0) (idxMask 1) ++ swapMove (q 0) (kw 0) (kw 1) 2 ++ swapMove (q 0) (kw 2) (kw 3) 2 ++
+  imm32 t0 (idxMask 0) ++ (List.range 4).flatMap fun n =>
+    [andR (q (2 * n)) (kw n) t0, eorR (kw n) (kw n) (q (2 * n)),
      .dp .eor (q (2 * n)) (q (2 * n)) (rorOp (q (2 * n)) 31), .dp .eor (kw n) (kw n) (lsrOp (kw n) 1)]
 
 /-- The slices to the round key at `kp`. -/
@@ -117,7 +117,7 @@ def encTop : List Instr :=
 
 /-- If round 2 is not the last, the rest of it, round 3, and SubBytes of round 4. -/
 def encMid : List Instr :=
-  mixColumns 2 ++ addKey 64 q q ++ subBytes ++ mixColumns 3 ++ ldKp ++ addKey 96 q q ++
+  mixColumns 2 ++ ldKp ++ addKey 64 q q ++ subBytes ++ mixColumns 3 ++ ldKp ++ addKey 96 q q ++
   subBytes ++ testLast 128
 
 /-- If round 4 is not the last, the rest of it, and on to the next four. -/

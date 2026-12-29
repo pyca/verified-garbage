@@ -60,7 +60,7 @@ def prologue : List Instr :=
   [.ldr t0 .r2 0, .str t0 .r12 (4 * cW 0), .ldr t0 .r2 4, .str t0 .r12 (4 * cW 1),
    .ldr t0 .r2 8, .str t0 .r12 (4 * cW 2),
    .ldr t0 .r2 12, .rev t0 t0, .str t0 .r12 (4 * cNum),
-   .ldrSp t1 0, .dp .add t0 t0 (.reg t1), .rev t0 t0, .str t0 .r2 12]
+   .ldrSp .lr 0, .dp .add t0 t0 (.reg .lr), .rev t0 t0, .str t0 .r2 12]
 
 /-- The last round key's places to `kp` and `r12`, the number of round keys to
 `lr`, and the data's pointer to `r8`. -/
@@ -74,17 +74,17 @@ def keyStep : List Instr :=
 
 def keyBody : Prog isa := .seq keyFront (.block keyStep)
 
-/-- The first round key to `r12`, the data's pointer to `r10`, `n` to `r11`
-and the scratch buffer's base to `sb`. -/
+/-- The first round key's address stays in `kp`; the data's pointer to `r10`,
+`n` to `r12` and the scratch buffer's base to `sb`. -/
 def keyDone : List Instr :=
-  [.dp .add .r12 kp (.imm 32), movR .r10 .r8, .ldrSp .r11 0, .ldrSp sb 4]
+  [.dp .add kp kp (.imm 32), movR .r10 .r8, .ldrSp .r12 0, .ldrSp sb 4]
 
 /-! ## Groups -/
 
 def groupSave : List Instr :=
-  [stS dSlot .r10, stS lSlot .r11, stS fkSlot .r12, movR kp .r12]
+  [stS dSlot .r10, stS lSlot .r12, stS fkSlot kp]
 
-def groupLoad : List Instr := [ldS .r10 dSlot, ldS .r11 lSlot, ldS .r12 fkSlot]
+def groupLoad : List Instr := [ldS .r10 dSlot, ldS .r12 lSlot, ldS .lr fkSlot]
 
 /-- Counter block `b` of the group. -/
 def ctrBlock (b : Nat) : List Instr :=
@@ -99,34 +99,36 @@ def ctrBlocks : List Instr :=
 if it is not the source's. -/
 def dstReg (to : Bool) : Reg := if to then kp else .r10
 def dstLoad (to : Bool) : List Instr := if to then [ldS kp dstSlot] else []
-def dstSave (to : Bool) : List Instr := if to then [ldS kp (savedSlot + 2), stS dstSlot kp] else []
+def dstSave (to : Bool) : List Instr := if to then [ldS .lr (savedSlot + 2), stS dstSlot .lr] else []
 def dstStep (to : Bool) : List Instr :=
   if to then [.dp .add kp kp (.imm 32), stS dstSlot kp] else []
 
-/-- Word `k` of the group, with the keystream XORed in. -/
+/-- Word `k` of the group, with the keystream XORed in. The first round key's
+address is in `lr`, so the scratch buffer's base makes room for the word
+(`groupG` loads it again). -/
 def xorWord (to : Bool) (k : Nat) : List Instr :=
-  [.ldr .lr .r10 (4 * k), eorR .lr .lr (q (2 * (k % 4) + k / 4)), .str .lr (dstReg to) (4 * k)]
+  [.ldr sb .r10 (4 * k), eorR sb sb (q (2 * (k % 4) + k / 4)), .str sb (dstReg to) (4 * k)]
 
 def xorFullG (to : Bool) : List Instr :=
   (List.range 8).flatMap (xorWord to) ++
-  ([.dp .add .r10 .r10 (.imm 32), .dp .sub .r11 .r11 (.imm 2)] : List Instr)
+  ([.dp .add .r10 .r10 (.imm 32), .dp .sub .r12 .r12 (.imm 2)] : List Instr)
 
 def xorTailG (to : Bool) : List Instr :=
-  (List.range 4).flatMap (xorWord to) ++ ([.mov .r11 (.imm 0)] : List Instr)
+  (List.range 4).flatMap (xorWord to) ++ ([.mov .r12 (.imm 0)] : List Instr)
 
 def groupG (to : Bool) : Prog isa :=
   .seq (.block (groupSave ++ ctrBlocks))
     (.seq encrypt2
-      (.seq (.block (groupLoad ++ ([.mov kp (lsrOp .r11 1), .cmp kp (.imm 0)] : List Instr) ++ dstLoad to))
+      (.seq (.block (groupLoad ++ ([.mov kp (lsrOp .r12 1), .cmp kp (.imm 0)] : List Instr) ++ dstLoad to))
         (.seq (.ite .ne (.block (xorFullG to)) (.block (xorTailG to)))
-          (.block (dstStep to ++ ([.cmp .r11 (.imm 0)] : List Instr))))))
+          (.block (([.ldrSp sb 4] : List Instr) ++ dstStep to ++ ([movR kp .lr, .cmp .r12 (.imm 0)] : List Instr))))))
 
 /-! ## The whole function -/
 
 def ctr32Gen (to : Bool) : Prog isa :=
   .seq (.block (prologue ++ keySetup))
     (.seq (.loop keyBody .ne)
-      (.seq (.block (keyDone ++ dstSave to ++ ([.cmp .r11 (.imm 0)] : List Instr)))
+      (.seq (.block (keyDone ++ dstSave to ++ ([.cmp .r12 (.imm 0)] : List Instr)))
         (.seq (.ite .eq (.block []) (.loop (groupG to) .ne)) (.block (.ldrSp .r12 4 :: restoreRegs .r12)))))
 
 def ctr32 : Prog isa := ctr32Gen false
