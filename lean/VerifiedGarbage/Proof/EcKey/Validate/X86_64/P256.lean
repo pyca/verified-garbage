@@ -31,6 +31,11 @@ public import VerifiedGarbage.Proof.Framework.X86_64.CallInline
 meta import VerifiedGarbage.Proof.Framework.X86_64.CallInline
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.InvSpec
 meta import VerifiedGarbage.Proof.Weierstrass.X86_64.InvSpec
+public import VerifiedGarbage.Impl.EcKey.P256.X86_64.Points
+meta import VerifiedGarbage.Impl.EcKey.P256.X86_64.Points
+import VerifiedGarbage.Proof.P256.X86_64.Shared
+import VerifiedGarbage.Proof.Framework.X86_64.OutlineVerified
+public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
 
 /-! # P256: instantiate the shared encoded-point validation proof -/
 
@@ -46,6 +51,15 @@ abbrev code (adx : Bool) : Prog isa := Impl.EcKey.Validate.X86_64.validate (Inve
 
 materialize_shared baseline := code false
 materialize_shared accelerated := code true
+
+/-- `code`, its repeated code shared. -/
+abbrev codeS (adx : Bool) : Prog isa := (code adx).shareP256
+
+materialize_shared baselineS := codeS false
+materialize_shared acceleratedS := codeS true
+
+theorem inlineOkS (adx : Bool) : (codeS adx).InlineOkN 2 = true := by
+  cases adx <;> lit_decide
 
 theorem inlineOk (adx : Bool) : (code adx).InlineOk = true := by
   cases adx <;> lit_decide
@@ -71,53 +85,54 @@ theorem ct (adx : Bool) : ConstantTime isa (keyContract Spec.P256.curve).pre
        exact hsp)
     | taint_decide
 
-theorem sat : ∃ s, (Spec.EcKey.P256.inst.validatePublicKeyContract abi 8).pre s := by
+theorem sat : ∃ s, (Spec.EcKey.P256.inst.validatePublicKeyContract abi 16).pre s := by
   sig_implies_sat [Spec.EcKey.P256.inst, Spec.EcKey.Instance.validatePublicKeyContract,
     Spec.EcKey.Instance.validatePublicKeySig, Spec.P256.curve, Spec.EcKey.scratchWords,
     abi, argRegs, satState] [satState] using (satState Spec.P256.curve.len)
 
 theorem verified (hI : InvSounds) (adx : Bool) :
-    Verified target (code adx) (Spec.EcKey.P256.inst.validatePublicKeyContract abi 8) := by
+    Verified target (codeS adx) (Spec.EcKey.P256.inst.validatePublicKeyContract abi 16) := by
   have hc := (Inverse.cfg_ok hI adx).toBaseCfgOk
-  refine Verified.of_inline_ct (inlineOk adx)
+  refine Verified.outlined_inline (inlineOk adx) (inlineOkS adx) (Proof.P256.X86_64.Shared.same (code adx))
     (by simpa only [Inverse.cfg_C] using (correct (Inverse.cfg adx) hc (inlineOk adx) (hmx adx) (hfp adx))) (ct adx)
-    (implies Spec.EcKey.P256.inst sat) (fun _ hs => Sig.clear_of_pre hs) ?_
+    (implies Spec.EcKey.P256.inst sat) (fun _ hs => Sig.clearN_of_pre (d := 1) hs) ?_
+    fun _ _ _ _ h => Sig.rsp_of_pub h
   intro s b hv u _ hp
   simpa only [keyContract, State.patch_gpr] using hp
 
 /-! ## Without secret residue -/
 
-theorem codeSp (adx : Bool) : (code adx).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+theorem codeSp (adx : Bool) : (codeS adx).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   cases adx <;> sp_safe
 
-/-- `vg_ec_p256_validate_public_key`, or its `_adx` variant, as emitted (`Impl.EcKey.Validate.X86_64.Fn.validate`), its cleanup
+/-- `vg_ec_p256_validate_public_key`, or its `_adx` variant, as emitted (`Impl.EcKey.P256.X86_64.Fn.validate`), its cleanup
 included, meets its contract in constant time and returns without secret residue. -/
 theorem scrubbed.body (hI : InvSounds) (adx : Bool) :
-    VerifiedScrubbed target (Impl.EcKey.Validate.X86_64.Fn.validate.body (Inverse.cfg adx)) (Spec.EcKey.P256.inst.validatePublicKeyApi.contract abi 8) 32 := by
+    VerifiedScrubbed target (Impl.EcKey.P256.X86_64.Fn.validate.body (Inverse.cfg adx)) (Spec.EcKey.P256.inst.validatePublicKeyApi.contract abi 16) 32 := by
   cases adx <;>
   exact X86_64.Scrub.verifiedScrubbedAll (api := Spec.EcKey.P256.inst.validatePublicKeyApi)
-    { code := code _
+    { code := codeS _
       verified := verified hI _
-      stack := 8
+      stack := 16
       spSafe := codeSp _ } .sse (EcKey.X86_64.Scrub.validateOut _ _)
 
 /-- `scrubbed.body` in a frame with a record. -/
 theorem scrubbed (hI : InvSounds) (adx : Bool) :
-    VerifiedScrubbed target (Impl.EcKey.Validate.X86_64.Fn.validate (Inverse.cfg adx))
-      (Spec.EcKey.P256.inst.validatePublicKeyApi.contract abi (8 + 16)) 32 := by
+    VerifiedScrubbed target (Impl.EcKey.P256.X86_64.Fn.validate (Inverse.cfg adx))
+      (Spec.EcKey.P256.inst.validatePublicKeyApi.contract abi (16 + 16)) 32 := by
   cases adx
-  · exact X86_64.Scrub.framed_scrubKs (c := code false) (n := 8) (scrubbed.body hI false)
+  · exact X86_64.Scrub.framed_scrubKs (c := codeS false) (n := 16) (scrubbed.body hI false)
       ((EcKey.X86_64.Scrub.validateOut _ _)) (codeSp false) (by lit_decide) (Nat.le_refl _) (by lit_decide)
       (hsat := by exact VG.X86_64.sat_regsOf [] (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
-  · exact X86_64.Scrub.framed_scrubKs (c := code true) (n := 8) (scrubbed.body hI true)
+  · exact X86_64.Scrub.framed_scrubKs (c := codeS true) (n := 16) (scrubbed.body hI true)
       ((EcKey.X86_64.Scrub.validateOut _ _)) (codeSp true) (by lit_decide) (Nat.le_refl _) (by lit_decide)
       (hsat := by exact VG.X86_64.sat_regsOf [] (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
 
 theorem spSafe (adx : Bool) :
-    (Impl.EcKey.Validate.X86_64.Fn.validate (Inverse.cfg adx)).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
-  unfold Impl.EcKey.Validate.X86_64.Fn.validate
+    (Impl.EcKey.P256.X86_64.Fn.validate (Inverse.cfg adx)).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+  unfold Impl.EcKey.P256.X86_64.Fn.validate
   refine VG.X86_64.Scrub.framed_spSafe ?_
-  unfold Impl.EcKey.Validate.X86_64.Fn.validate.body
+  unfold Impl.EcKey.P256.X86_64.Fn.validate.body
   exact X86_64.Scrub.scrubKs_spSafe (codeSp adx)
 
 end VG.Proof.EcKey.Validate.X86_64.P256

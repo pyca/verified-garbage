@@ -25,5 +25,6 @@ As `Lit.lean`, for the code whose window method's loop is in vectors.
 namespace VG
 
 materialize_code Impl.Ecdh.X86_64.exchangeP256Ifma
+materialize_code Impl.Ecdh.X86_64.exchangeP256IfmaS
 
 end VG

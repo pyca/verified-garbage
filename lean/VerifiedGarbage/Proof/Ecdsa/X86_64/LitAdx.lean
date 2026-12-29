@@ -26,5 +26,6 @@ As `Lit.lean`, for the code that multiplies with BMI2 and ADX.
 namespace VG
 
 materialize_code Impl.Ecdsa.X86_64.signP256Adx
+materialize_code Impl.Ecdsa.X86_64.signP256AdxS
 
 end VG

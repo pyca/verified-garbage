@@ -16,25 +16,39 @@
 /// * `scratch` must be valid for reads and writes of 8192 bytes.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `out` and `scratch` must not overlap each other or `d` (distinct Rust objects never do).
-/// * None of `out`, `d` and `scratch` may overlap the return address on the stack or the 32 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `d` and `scratch` may overlap the return address on the stack or the 40 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ec_p256_public_key(out: *mut [u8; 65], d: *const [u8; 32], scratch: *mut [u64; 1024]) -> u32 {
     core::arch::naked_asm!(
         r#".base64 "VUiJ5VNJidBIifFIifI="
 call {vg_p256_setup}
 call {vg_p256_mul_base}
-.base64 "SItHQEiJh2ACAABIi0dISImHaAIAAEiLR1BIiYdwAgAASItHWEiJh3gCAABIi4dAAgAASImHgAIAAEiLh0gCAABIiYeIAgAASIuHUAIAAEiJh5ACAABIi4dYAgAASImHmAIAALgBAAAASImHgAAAAEi4AAAUAAAADABIiYcABAAASLgAAAAAAADo/0iJhwgEAABIuP//7/////v/SImHEAQAAEi4///r////CwBIiYcYBAAA"
+.base64 "Qb5gAgAAQb9AAAAA"
+call {vg_p256_copy}
+.base64 "Qb6AAgAAQb9AAgAA"
+call {vg_p256_copy}
+.base64 "uAEAAABIiYeAAAAASLgAABQAAAAMAEiJhwAEAABIuAAAAAAAAOj/SImHCAQAAEi4///v////+/9IiYcQBAAASLj//+v///8LAEiJhxgEAAA="
 call {vg_inv4}
-.base64 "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"
+.base64 "Qb4AAgAASb/gAwAAAAAEgA=="
+call {vg_p256_mul_at}
+.base64 "Qb6ABAAASb/AAAAAAAAEoA=="
+call {vg_p256_mul_at}
+.base64 "Qb4gAgAASb/gAwAAAAAFAA=="
+call {vg_p256_mul_at}
+.base64 "Qb4ABQAASb/AAAAAAAAFoA=="
+call {vg_p256_mul_at}
+.base64 "SIuXQAQAAEgrV2BIi5dIBAAASBtXaEiLl1AEAABIG1dwSIuXWAQAAEgbV3hIGcBIi5dABAAASAuXSAQAAEgLl1AEAABIC5dYBAAAMclIKdFIGdJIIcJIi4fABQAASCHQSImHwAUAAEiLl0ACAABIC5dIAgAASAuXUAIAAEgLl1gCAAAxyUgp0UgZ0kiLh8AFAABIIdBIiYfABQAAZkwPftZIi4/ABQAAuAQAAABIIciIBkiLh6AEAABIIchID8hIiUYZSIuHqAQAAEghyEgPyEiJRhFIi4ewBAAASCHISA/ISIlGCUiLh7gEAABIIchID8hIiUYBSIuHoAUAAEghyEgPyEiJRjlIi4eoBQAASCHISA/ISIlGMUiLh7AFAABIIchID8hIiUYpSIuHuAUAAEghyEgPyEiJRiFIichIg+ABSIsfTItnEEyLbxhMi3cgTIt/KGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7BD2BCQA8w9/BCRIg8QQSIPECInAMckx0jH2Mf9FMcBFMclFMdJbXcM="
 .p2align 6"#,
         vg_p256_setup = sym super::ec_p256::vg_p256_setup::vg_p256_setup,
         vg_p256_mul_base = sym super::ec_p256::vg_p256_mul_base::vg_p256_mul_base,
+        vg_p256_copy = sym super::ec_p256::vg_p256_copy::vg_p256_copy,
         vg_inv4 = sym super::ec_brainpoolp224r1::vg_inv4::vg_inv4,
+        vg_p256_mul_at = sym super::ec_p256::vg_p256_mul_at::vg_p256_mul_at,
     )
 }
 
 /// The CPU features `vg_ec_p256_public_key_adx` requires (`Artifact.features`).
-pub const VG_EC_P256_PUBLIC_KEY_ADX_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::BMI2 | verified_garbage_cpu::feature::ADX | verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX2);
+pub const VG_EC_P256_PUBLIC_KEY_ADX_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::BMI2 | verified_garbage_cpu::feature::ADX);
 
 /// P-256 public-key derivation (FIPS 186-5 §A.2, SP 800-56A §5.6.1.2): writes the public key `Q = dG` of the private key `d` at `d` (32 bytes, most significant first) to `*out`, in the uncompressed form of SEC 1 §2.3.3 (`04`, then `x` and `y` in 32 bytes each, most significant first), and returns 1; or, if `d` is not in `[1, n-1]`, writes zeros and returns 0.
 ///
@@ -49,23 +63,41 @@ pub const VG_EC_P256_PUBLIC_KEY_ADX_FEATURES: verified_garbage_cpu::Features = v
 /// * `scratch` must be valid for reads and writes of 8192 bytes.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `out` and `scratch` must not overlap each other or `d` (distinct Rust objects never do).
-/// * None of `out`, `d` and `scratch` may overlap the return address on the stack or the 32 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
-/// * The CPU must support the `bmi2`, `adx`, `avx` and `avx2` target features.
+/// * None of `out`, `d` and `scratch` may overlap the return address on the stack or the 40 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `avx`, `avx2`, `bmi2` and `adx` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ec_p256_public_key_adx(out: *mut [u8; 65], d: *const [u8; 32], scratch: *mut [u64; 1024]) -> u32 {
     core::arch::naked_asm!(
         r#".base64 "VUiJ5VNJidBIifFIifI="
 call {vg_p256_setup}
 call {vg_p256_mul_base_adx}
-.base64 "SItHQEiJh2ACAABIi0dISImHaAIAAEiLR1BIiYdwAgAASItHWEiJh3gCAABIi4dAAgAASImHgAIAAEiLh0gCAABIiYeIAgAASIuHUAIAAEiJh5ACAABIi4dYAgAASImHmAIAALgBAAAASImHgAAAAEi4AAAUAAAADABIiYcABAAASLgAAAAAAADo/0iJhwgEAABIuP//7/////v/SImHEAQAAEi4///r////CwBIiYcYBAAA"
+.base64 "Qb5gAgAAQb9AAAAA"
+call {vg_p256_copy}
+.base64 "Qb6AAgAAQb9AAgAA"
+call {vg_p256_copy}
+.base64 "uAEAAABIiYeAAAAASLgAABQAAAAMAEiJhwAEAABIuAAAAAAAAOj/SImHCAQAAEi4///v////+/9IiYcQBAAASLj//+v///8LAEiJhxgEAAA="
 call {vg_inv4}
-.base64 "SIuXAAIAADH2xGK79o/gAwAAxGL79pfoAwAAZkwPOPbIxGL79p/wAwAAZkwPOPbQxGL79qf4AwAAZkwPOPbYZkwPOPbmSIuXCAIAADH2xOL79o/gAwAA80wPOPbIZkwPOPbRxOL79o/oAwAA80wPOPbQZkwPOPbZxOL79o/wAwAA80wPOPbYZkwPOPbhxGL79q/4AwAA80wPOPbgZkwPOPbu80wPOPbuSIuXEAIAADH2xOL79o/gAwAA80wPOPbQZkwPOPbZxOL79o/oAwAA80wPOPbYZkwPOPbhxOL79o/wAwAA80wPOPbgZkwPOPbpxGL79rf4AwAA80wPOPboZkwPOPb280wPOPb2SIuXGAIAADH2xOL79o/gAwAA80wPOPbYZkwPOPbhxOL79o/oAwAA80wPOPbgZkwPOPbpxOL79o/wAwAA80wPOPboZkwPOPbxxGL79r/4AwAA80wPOPbwZkwPOPb+80wPOPb+TInCTInASMHgIEyJxkjB7iBIuQEAAAD/////xGLz9sFJAcFJEfJJEctJg9AATInKTInISMHgIEyJzkjB7iBIuQEAAAD/////xGLz9slJAcJJEfNJEchJg9EATInSTInQSMHgIEyJ1kjB7iBIuQEAAAD/////xGLz9tFJAcNJEfBJEclJg9IATInaTInYSMHgIEyJ3kjB7iBIuQEAAAD/////xGLz9tlJAcBJEfFJEcpJg9MATQHETRHNTRHWTRHfQbgAAAAASYPQAEyJ4EgrR0BMielIG09ITInySBtXUEyJ/kgbd1hJg9gATA9D4EwPQ+lMD0PyTA9D/kyJp4AEAABMia+IBAAATIm3kAQAAEyJv5gEAABIi5eABAAAMfbEYrv2j8AAAADEYvv2l8gAAABmTA849sjEYvv2n9AAAABmTA849tDEYvv2p9gAAABmTA849thmTA849uZIi5eIBAAAMfbE4vv2j8AAAADzTA849shmTA849tHE4vv2j8gAAADzTA849tBmTA849tnE4vv2j9AAAADzTA849thmTA849uHEYvv2r9gAAADzTA849uBmTA849u7zTA849u5Ii5eQBAAAMfbE4vv2j8AAAADzTA849tBmTA849tnE4vv2j8gAAADzTA849thmTA849uHE4vv2j9AAAADzTA849uBmTA849unEYvv2t9gAAADzTA849uhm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"
+.base64 "Sb/gAwAAAAIAAA=="
+call {vg_p256_mul_at_adx}
+.base64 "TImngAQAAEyJr4gEAABMibeQBAAATIm/mAQAAEm/wAAAAIAEAAA="
+call {vg_p256_mul_at_adx}
+.base64 "TImnoAQAAEyJr6gEAABMibewBAAATIm/uAQAAEm/4AMAACACAAA="
+call {vg_p256_mul_at_adx}
+.base64 "TImnAAUAAEyJrwgFAABMibcQBQAATIm/GAUAAEm/wAAAAAAFAAA="
+call {vg_p256_mul_at_adx}
+.base64 "TImnoAUAAEyJr6gFAABMibewBQAATIm/uAUAAEiLl0AEAABIK1dgSIuXSAQAAEgbV2hIi5dQBAAASBtXcEiLl1gEAABIG1d4SBnASIuXQAQAAEgLl0gEAABIC5dQBAAASAuXWAQAADHJSCnRSBnSSCHCSIuHwAUAAEgh0EiJh8AFAABIi5dAAgAASAuXSAIAAEgLl1ACAABIC5dYAgAAMclIKdFIGdJIi4fABQAASCHQSImHwAUAAGZMD37WSIuPwAUAALgEAAAASCHIiAZIi4egBAAASCHISA/ISIlGGUiLh6gEAABIIchID8hIiUYRSIuHsAQAAEghyEgPyEiJRglIi4e4BAAASCHISA/ISIlGAUiLh6AFAABIIchID8hIiUY5SIuHqAUAAEghyEgPyEiJRjFIi4ewBQAASCHISA/ISIlGKUiLh7gFAABIIchID8hIiUYhSInISIPgAUiLH0yLZxBMi28YTIt3IEyLfyjF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIg+wI9gQkAEyJHCRIg+wQ9gQkAPMPfwQkSIPEEEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSW13D"
 .p2align 6"#,
         vg_p256_setup = sym super::ec_p256::vg_p256_setup::vg_p256_setup,
         vg_p256_mul_base_adx = sym super::ec_p256::vg_p256_mul_base_adx::vg_p256_mul_base_adx,
+        vg_p256_copy = sym super::ec_p256::vg_p256_copy::vg_p256_copy,
         vg_inv4 = sym super::ec_brainpoolp224r1::vg_inv4::vg_inv4,
+        vg_p256_mul_at_adx = sym super::ec_p256::vg_p256_mul_at_adx::vg_p256_mul_at_adx,
     )
 }
+
+#[rustfmt::skip]
+#[path = "internal/vg_p256_add_at.rs"]
+pub(crate) mod vg_p256_add_at;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p256_comb_dbl.rs"]
@@ -88,6 +120,18 @@ pub(crate) mod vg_p256_comb_madd_adx;
 pub(crate) mod vg_p256_comb_maddp_adx;
 
 #[rustfmt::skip]
+#[path = "internal/vg_p256_copy.rs"]
+pub(crate) mod vg_p256_copy;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p256_mul_at.rs"]
+pub(crate) mod vg_p256_mul_at;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p256_mul_at_adx.rs"]
+pub(crate) mod vg_p256_mul_at_adx;
+
+#[rustfmt::skip]
 #[path = "internal/vg_p256_mul_base.rs"]
 pub(crate) mod vg_p256_mul_base;
 
@@ -96,5 +140,21 @@ pub(crate) mod vg_p256_mul_base;
 pub(crate) mod vg_p256_mul_base_adx;
 
 #[rustfmt::skip]
+#[path = "internal/vg_p256_select.rs"]
+pub(crate) mod vg_p256_select;
+
+#[rustfmt::skip]
 #[path = "internal/vg_p256_setup.rs"]
 pub(crate) mod vg_p256_setup;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p256_square_at_adx.rs"]
+pub(crate) mod vg_p256_square_at_adx;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p256_sub_at.rs"]
+pub(crate) mod vg_p256_sub_at;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p256_sub_at_adx.rs"]
+pub(crate) mod vg_p256_sub_at_adx;

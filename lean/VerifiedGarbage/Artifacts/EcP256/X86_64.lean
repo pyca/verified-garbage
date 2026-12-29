@@ -79,21 +79,21 @@ open VG.Proof.P256.X86_64 (hasLaw)
 
 def artifacts : List (Artifact X86_64.target) := [
   Spec.EcKey.P256.inst.compressPublicKeyApi.artifact X86_64.target
-    { code := Impl.EcKey.Compressed.X86_64.Fn.compress Impl.Ecdsa.X86_64.p256
+    { code := Impl.EcKey.P256.X86_64.Fn.compress Impl.Ecdsa.X86_64.p256
       verified := Proof.EcKey.Compressed.X86_64.P256.scrubbed hasLaw.inv false
       spSafe := Proof.EcKey.Compressed.X86_64.P256.spSafe false },
   Spec.EcKey.P256.inst.decompressPublicKeyApi.artifact X86_64.target
-    { code := Impl.EcKey.Compressed.X86_64.Fn.decompress Impl.Ecdsa.X86_64.p256
+    { code := Impl.EcKey.P256.X86_64.Fn.decompress Impl.Ecdsa.X86_64.p256
       verified := Proof.EcKey.Compressed.X86_64.P256Decompress.scrubbed hasLaw.law hasLaw.inv false
       spSafe := Proof.EcKey.Compressed.X86_64.P256Decompress.spSafe false },
   Spec.EcKey.P256.inst.compressPublicKeyApi.artifact X86_64.target
     { suffix := "_adx"
-      code := Impl.EcKey.Compressed.X86_64.Fn.compress Impl.Ecdsa.X86_64.p256x
+      code := Impl.EcKey.P256.X86_64.Fn.compress Impl.Ecdsa.X86_64.p256x
       verified := Proof.EcKey.Compressed.X86_64.P256.scrubbed hasLaw.inv true
       spSafe := Proof.EcKey.Compressed.X86_64.P256.spSafe true },
   Spec.EcKey.P256.inst.decompressPublicKeyApi.artifact X86_64.target
     { suffix := "_adx"
-      code := Impl.EcKey.Compressed.X86_64.Fn.decompress Impl.Ecdsa.X86_64.p256x
+      code := Impl.EcKey.P256.X86_64.Fn.decompress Impl.Ecdsa.X86_64.p256x
       verified := Proof.EcKey.Compressed.X86_64.P256Decompress.scrubbed hasLaw.law hasLaw.inv true
       spSafe := Proof.EcKey.Compressed.X86_64.P256Decompress.spSafe true }]
 
@@ -106,12 +106,12 @@ open VG.Proof.P256.X86_64 (hasLaw)
 
 def artifacts : List (Artifact X86_64.target) := [
   Spec.EcKey.P256.inst.validatePublicKeyApi.artifact X86_64.target
-    { code := Impl.EcKey.Validate.X86_64.Fn.validate Impl.Ecdsa.X86_64.p256
+    { code := Impl.EcKey.P256.X86_64.Fn.validate Impl.Ecdsa.X86_64.p256
       verified := Proof.EcKey.Validate.X86_64.P256.scrubbed hasLaw.inv false
       spSafe := Proof.EcKey.Validate.X86_64.P256.spSafe false },
   Spec.EcKey.P256.inst.validatePublicKeyApi.artifact X86_64.target
     { suffix := "_adx"
-      code := Impl.EcKey.Validate.X86_64.Fn.validate Impl.Ecdsa.X86_64.p256x
+      code := Impl.EcKey.P256.X86_64.Fn.validate Impl.Ecdsa.X86_64.p256x
       verified := Proof.EcKey.Validate.X86_64.P256.scrubbed hasLaw.inv true
       spSafe := Proof.EcKey.Validate.X86_64.P256.spSafe true }]
 
