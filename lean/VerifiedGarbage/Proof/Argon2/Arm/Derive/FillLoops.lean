@@ -72,10 +72,10 @@ theorem FB.store {st : FillState} {s t : State} (h : FB s₀ st s) (it : Inv s�
 
 omit hp in
 theorem FB.of_only {st : FillState} {s t : State} {ds : List Reg} (h : FB s₀ st s) (o : Only ds s t)
-    (h11 : Reg.r11 ∉ ds) : FB s₀ st t :=
-  ⟨h.inv.only o h11, h.pr.of_mem o.mem, by rw [o.mem]; exact h.mem⟩
+    (hbase : Reg.r8 ∉ ds) : FB s₀ st t :=
+  ⟨h.inv.only o hbase, h.pr.of_mem o.mem, by rw [o.mem]; exact h.mem⟩
 
-/-- `[r11, #d] += 1`, compared with `r1`, loaded by `ld`. -/
+/-- `[r8, #d] += 1`, compared with `r1`, loaded by `ld`. -/
 theorem advanceTail_ok {s : State} (h : Inv s₀ s) {d n : Nat} (hd : d + 4 ≤ 144)
     (hn : lw s₀ s d = BitVec.ofNat 32 n) (hn' : n + 1 < 2 ^ 32) {B : Nat} (hB : B < 2 ^ 32)
     {tail : List Instr}
@@ -99,7 +99,7 @@ theorem advanceTail_ok {s : State} (h : Inv s₀ s) {d n : Nat} (hd : d + 4 ≤ 
   · rw [o.gpr r (fun e => hr (by simp at e; simp [e])), g₃, u₂.other _ (fun e => hr (by simp [e])),
       u₁.other _ (fun e => hr (by simp [e]))]
 
-/-- `advance d o`: `[r11, #d] += 1`, compared with `[r11, #o]`. -/
+/-- `advance d o`: `[r8, #d] += 1`, compared with `[r8, #o]`. -/
 theorem advance_ok {s : State} (h : Inv s₀ s) {d n : Nat} (hd : d + 4 ≤ 144) (hn : lw s₀ s d = BitVec.ofNat 32 n)
     (hn' : n + 1 < 2 ^ 32) {o B : Nat} (ho : o < 4096) (hB : B < 2 ^ 32)
     (hin : ∀ t : State, Inv s₀ t → InRegions (t.rd ++ t.wr) (State.addr (E s₀ + BitVec.ofNat 32 o)) 4)
@@ -110,7 +110,7 @@ theorem advance_ok {s : State} (h : Inv s₀ s) {d n : Nat} (hd : d + 4 ≤ 144)
       VG.Arm.eval .ne t = some (!decide (n + 1 = B)) ∧ ∀ r ∉ [Reg.r0, .r1], t.gpr r = s.gpr r := by
   unfold Impl.Argon2.Arm.Derive.advance
   refine advanceTail_ok hp h hd hn hn' hB fun t it mt at' => ?_
-  refine wp_ldr ho (by rw [it.r11]) (hin t it) fun t₁ u₁ => wp_cmp (op2_reg _ _) fun u f z => WP.block_nil
+  refine wp_ldr ho (by rw [it.r8]) (hin t it) fun t₁ u₁ => wp_cmp (op2_reg _ _) fun u f z => WP.block_nil
     ⟨((Only.of_upd u₁).trans (Only.of_fupd f)).mono (by simp), ?_⟩
   rw [z, u₁.other _ (by decide), at', u₁.gpr,
     show t.mem.readW (State.addr (E s₀ + BitVec.ofNat 32 o)) 32 = lw s₀ t o from rfl, hsrc t it mt]

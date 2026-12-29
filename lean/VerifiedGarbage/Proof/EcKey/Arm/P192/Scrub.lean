@@ -1,5 +1,7 @@
 module
 
+public import VerifiedGarbage.Proof.Ecdsa.Arm.OutCT
+meta import VerifiedGarbage.Proof.Ecdsa.Arm.OutCT
 public import VerifiedGarbage.Impl.EcKey.P192.Arm
 public import VerifiedGarbage.Impl.EcKey.P192.ArmFn
 public import VerifiedGarbage.Impl.Ecdsa.P192.ArmComb
@@ -182,13 +184,19 @@ theorem combPk_pre {u : Bool} {s : State} (h : (combPkSpec u).pre s) : combPkPre
     (List.mem_append_right _ (List.mem_singleton_self _)) ?_⟩,hk⟩
   rw [wr]; exact List.mem_cons_of_mem _ (List.mem_singleton_self _)
 
-theorem combPk_ok (hC : Law Spec.P192.curve) {u : Bool} {s₀ : State} (hp : combPkPre u s₀) :
-    WP isa (publicKeyP192CombWith u) s₀ fun t => PkKeep (p192With u) s₀ t ∧ PkPost (p192With u) s₀ t := by
+/-- The public key up to its result: `out` is in `lr`, and the rest writes the point. -/
+theorem combPkUpTo_ok (hC : Law Spec.P192.curve) {u : Bool} {s₀ : State} (hp : combPkPre u s₀) :
+    WP isa (piece (publicKeyP192CombWith u) 0) s₀ fun t => OutPub (ptr s₀ .r2) (s₀.gpr .r0) t ∧
+      WP isa (piece (publicKeyP192CombWith u) 1) t fun t => PkKeep (p192With u) s₀ t ∧ PkPost (p192With u) s₀ t := by
   have member : (p192Comb.tsym,p192CombWords)∈combPkK u := List.mem_cons_self
   have ht := tableMem_of_consts hp.2 member
   have hd := table_disjoint_of_consts hp.2 member
     (show (⟨ptr s₀ .r2,8192⟩ : Region)∈s₀.wr by rw [hp.1.wr]; simp)
-  exact publicKeyWith_ok (p192With_ok u) hC hp.1 fun _ S sy => comb_generator_stage hC S sy ht rfl hd
+  exact publicKeyUpTo_ok (p192With_ok u) hC hp.1 fun _ S sy => comb_generator_stage hC S sy ht rfl hd
+
+theorem combPk_ok (hC : Law Spec.P192.curve) {u : Bool} {s₀ : State} (hp : combPkPre u s₀) :
+    WP isa (publicKeyP192CombWith u) s₀ fun t => PkKeep (p192With u) s₀ t ∧ PkPost (p192With u) s₀ t :=
+  WP.seq (WP.mono (combPkUpTo_ok hC hp) fun _ h => h.2)
 
 def combPkPub (u : Bool) (s t : State) : Prop :=
   pkArm.pub s t ∧ s.syms p192Comb.tsym=t.syms p192Comb.tsym ∧ s.syms (p192With u).constSym=t.syms (p192With u).constSym
@@ -206,13 +214,15 @@ theorem combPk_agree {u : Bool} {s t : State} (h : combPkPub u s t) :
     rcases hn with rfl|rfl
     exacts [sy,sy']
 
-theorem combPk_ct : ConstantTime isa (combPkPre false) (combPkPub false) publicKeyP192Comb :=
-  VG.Taint.constantTime (A := taintSym [p192Comb.tsym,(p192With false).constSym]) (Taint.ofRegs [.r0,.r1,.r2])
-    (fun _ _ _ _ h => combPk_agree h) (by native_taint_decide)
+theorem combPk_ct (hC : Law Spec.P192.curve) : ConstantTime isa (combPkPre false) (combPkPub false) publicKeyP192Comb :=
+  constantTime_out (A := taintSym [p192Comb.tsym,(p192With false).constSym]) (Taint.ofRegs [.r0,.r1,.r2])
+    (fun _ _ _ _ h => combPk_agree h) (fun _ _ h => ⟨congrArg State.addr h.1.2.2.2, h.1.2.1⟩) rfl
+    (fun _ h => WP.mono (combPkUpTo_ok hC h) fun _ h => h.1) (by native_taint_decide) (by native_taint_decide)
 
-theorem combPkU_ct : ConstantTime isa (combPkPre true) (combPkPub true) publicKeyP192CombU :=
-  VG.Taint.constantTime (A := taintSymU [p192Comb.tsym,(p192With true).constSym]) (Taint.ofRegs [.r0,.r1,.r2])
-    (fun _ _ _ _ h => combPk_agree h) (by taint_decide)
+theorem combPkU_ct (hC : Law Spec.P192.curve) : ConstantTime isa (combPkPre true) (combPkPub true) publicKeyP192CombU :=
+  constantTime_out (A := taintSymU [p192Comb.tsym,(p192With true).constSym]) (Taint.ofRegs [.r0,.r1,.r2])
+    (fun _ _ _ _ h => combPk_agree h) (fun _ _ h => ⟨congrArg State.addr h.1.2.2.2, h.1.2.1⟩) rfl
+    (fun _ h => WP.mono (combPkUpTo_ok hC h) fun _ h => h.1) (by taint_decide) (by taint_decide)
 
 /-- The comb's table at `0x100000`, then the setup's constants. -/
 @[irreducible] def combPkMem (u : Bool) : Mem := constMem 0x100000 (p192CombWords ++ (p192With u).constTbl)
@@ -289,11 +299,11 @@ theorem combPkWith_verified (hC : Weierstrass.Law Spec.P192.curve) (u : Bool)
 
 theorem combPk_verified (hC : Weierstrass.Law Spec.P192.curve) :
     Verified Arm.target publicKeyP192Comb (combPkSpec false) :=
-  combPkWith_verified hC false combPk_ct
+  combPkWith_verified hC false (combPk_ct hC)
 
 theorem combPkU_verified (hC : Weierstrass.Law Spec.P192.curve) :
     Verified Arm.target publicKeyP192CombU (combPkSpec true) :=
-  combPkWith_verified hC true combPkU_ct
+  combPkWith_verified hC true (combPkU_ct hC)
 
 end VG.Proof.EcKey.Arm.P192
 

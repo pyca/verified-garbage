@@ -52,8 +52,8 @@ theorem ct_top1 {P : State → State → Prop} (h : ∀ x y, P x y → ∀ r ∈
       .mov32 .rax (.imm 0), .alu .cmp .r8 (.imm 256)]) fun _ _ => True :=
   Levels.taintR _ h (by taint_decide)
 
-theorem ct_zero {P : State → State → Prop} (h : ∀ x y, P x y → ∀ r ∈ [Reg.rbx], x.gpr r = y.gpr r) :
-    RelCT isa P (.block Impl.SlhDsa.X86_64.Shake.zeroState) fun _ _ => True :=
+theorem ct_zero {P : State → State → Prop} (h : ∀ x y, P x y → ∀ r ∈ [Reg.rsp, .rbx], x.gpr r = y.gpr r) :
+    RelCT isa P Impl.SlhDsa.X86_64.Shake.zeroCall fun _ _ => True :=
   Levels.taintR _ h (by taint_decide)
 
 theorem ct_res1 {P : State → State → Prop} :
@@ -126,11 +126,11 @@ theorem ct_args (as : List Impl.SlhDsa.X86_64.Shake.Arg)
     rcases has with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact Levels.taintR _ h (by taint_decide)
 
 theorem ct_b2 (h : ∀ x y, P x y → ∀ r ∈ [Reg.rsp, .rbx], x.gpr r = y.gpr r) :
-    RelCT isa P (.block (Impl.SlhDsa.X86_64.Verify.vParseIdx p ++
-        ([.mov32 .r10 (.imm 0), .mov .r9 (.mem (Impl.SlhDsa.X86_64.Verify.vvar 0))] : List Instr) ++
-        Impl.SlhDsa.X86_64.Shake.treeLanes p .r10 .r9 ++ ([.mov .rdi (.reg .rbx),
+    RelCT isa P (.seq (.block (Impl.SlhDsa.X86_64.Verify.vParseIdx p ++
+        ([.mov32 .r10 (.imm 0), .mov .r9 (.mem (Impl.SlhDsa.X86_64.Verify.vvar 0))] : List Instr)))
+        (.seq (Impl.SlhDsa.X86_64.Shake.treeCall p) (.block [.mov .rdi (.reg .rbx),
           .mov .rsi (.mem (Impl.SlhDsa.X86_64.Shake.stk Impl.SlhDsa.X86_64.Verify.fVSig)),
-          .alu .add .rsi (.imm (BitVec.ofNat 32 p.n)), .mov .rdx (.mem (Impl.SlhDsa.X86_64.Verify.vvar 1))] : List Instr)))
+          .alu .add .rsi (.imm (BitVec.ofNat 32 p.n)), .mov .rdx (.mem (Impl.SlhDsa.X86_64.Verify.vvar 1))])))
       fun _ _ => True := by
   rcases hS with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact Levels.taintR _ h (by taint_decide)
 
@@ -141,11 +141,11 @@ theorem ct_b3 (h : ∀ x y, P x y → ∀ r ∈ [Reg.rsp, .rbx], x.gpr r = y.gpr
       fun _ _ => True := by
   rcases hS with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact Levels.taintR _ h (by taint_decide)
 
-theorem ct_lb1 (h : ∀ x y, P x y → ∀ r ∈ [Reg.rbx], x.gpr r = y.gpr r) :
-    RelCT isa P (.block (([.mov .r10 (.mem (Impl.SlhDsa.X86_64.Verify.vvar 2)),
-        .mov .r9 (.mem (Impl.SlhDsa.X86_64.Verify.vvar 0))] : List Instr) ++ Impl.SlhDsa.X86_64.Shake.treeLanes p .r10 .r9 ++
-        ([.mov .rdi (.reg .rbx), .mov .rsi (.mem (Impl.SlhDsa.X86_64.Verify.vvar 1)),
-          .mov .rdx (.mem (Impl.SlhDsa.X86_64.Verify.vvar 3))] : List Instr))) fun _ _ => True := by
+theorem ct_lb1 (h : ∀ x y, P x y → ∀ r ∈ [Reg.rsp, .rbx], x.gpr r = y.gpr r) :
+    RelCT isa P (.seq (.block [.mov .r10 (.mem (Impl.SlhDsa.X86_64.Verify.vvar 2)),
+        .mov .r9 (.mem (Impl.SlhDsa.X86_64.Verify.vvar 0))]) (.seq (Impl.SlhDsa.X86_64.Shake.treeCall p)
+        (.block [.mov .rdi (.reg .rbx), .mov .rsi (.mem (Impl.SlhDsa.X86_64.Verify.vvar 1)),
+          .mov .rdx (.mem (Impl.SlhDsa.X86_64.Verify.vvar 3))]))) fun _ _ => True := by
   rcases hS with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact Levels.taintR _ h (by taint_decide)
 
 theorem ct_lb2 (h : ∀ x y, P x y → ∀ r ∈ [Reg.rbx], x.gpr r = y.gpr r) :

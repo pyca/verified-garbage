@@ -148,7 +148,7 @@ theorem invSetup_ok {s0 s : State} {X₁ X₂ : Nat} (h : StC1 s0 X₁ X₂ s) :
   · rw [Z8, M8] at e9
     have := cvM_pos s0
     obtain l := val32_lt t.mem (State.addr (cvB s0)) (arr (cvW s0) aNM) (cvW s0)
-    rcases (by omega_arith : (t.gpr .r11).toNat = 0 ∨ (t.gpr .r11).toNat = 1) with e | e <;> rw [e] at e9 <;> omega_arith
+    rcases (by omega_arith : (t.gpr .r5).toNat = 0 ∨ (t.gpr .r5).toNat = 1) with e | e <;> rw [e] at e9 <;> omega_arith
   · rw [K1 _ (by decide) (by decide)]; exact z0.2.2.1
   · rw [k9.num (by decide) (by simp) (fit _ (by decide)), e8, k8'.num (by decide) (by simp) (fit _ (by decide)),
       k7.num (by decide) (by simp) (fit _ (by decide)), k6.num (by decide) (by simp) (fit _ (by decide)),

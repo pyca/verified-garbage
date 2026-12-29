@@ -31,7 +31,7 @@ open VG VG.Arm VG.Impl.Bignum.Arm VG.Proof.Mont
 open VG.Proof.X25519.Arm (Rest Upd Mupd wp_ldr wp_str wp_dp wp_mov wp_subs op2_imm op2_reg ofNat_beq_zero dpVal)
 
 /-- What `maskRow` may change: its pointers, count, carry and scratch. -/
-abbrev maskRowClobbers : List Reg := [.r0, .r2, .r3, .r4, .r10, .r11, .r12, .lr]
+abbrev maskRowClobbers : List Reg := [.r0, .r2, .r3, .r4, .r10, .r5, .r12, .lr]
 
 /-- The mask's multiplier: `1` for all ones, `0` for zero. -/
 abbrev mbit (m : BitVec 32) : BitVec 32 := BitVec.ofNat 32 (m.toNat / (2 ^ 32 - 1))
@@ -57,9 +57,9 @@ structure MaskRowInv (s0 : State) (base : BitVec 32) (o b n i : Nat) (s : State)
   count : s.gpr .lr = BitVec.ofNat 32 (n - i)
   zero : s.gpr .r10 = 0
   outside : Outside (State.addr base) o (4 * i) s0.mem s.mem
-  value : val32 s.mem (State.addr base) o i + 2 ^ (32 * i) * (s.gpr .r11).toNat =
+  value : val32 s.mem (State.addr base) o i + 2 ^ (32 * i) * (s.gpr .r5).toNat =
     val32 s0.mem (State.addr base) o i + (mbit (s0.gpr .r1)).toNat * val32 s0.mem (State.addr base) b i +
-      (s0.gpr .r11).toNat
+      (s0.gpr .r5).toNat
   rest : Rest maskRowClobbers s0 s
 
 /-- `adds; adc` twice: the sum of three words as a word and a carry. -/
@@ -114,20 +114,20 @@ theorem maskWord_ok {s0 s : State} {base : BitVec 32} {size o b n i : Nat}
   obtain m7 : s7.mem = s.mem := by rw [u7.mem, u6.mem, u5.mem, u4.mem, u3.mem, u2.mem, u1.mem]
   obtain r3t : t.gpr .r3 = s7.gpr .r3 := by
     rw [u11.other _ (by decide), u10.other _ (by decide), u9.other _ (by decide), u8.gpr]
-  obtain r11t : t.gpr .r11 = s7.gpr .r11 := by
+  obtain r11t : t.gpr .r5 = s7.gpr .r5 := by
     rw [u11.other _ (by decide), u10.other _ (by decide), u9.other _ (by decide), u8.gpr]
   obtain mt : t.mem = s.mem.writeW (off (State.addr base) (o + 4 * i)) (t.gpr .r3) := by
     rw [u11.mem, u10.mem, u9.mem, u8.mem, m7, r3t]
-  obtain hv : (t.gpr .r3).toNat + (t.gpr .r11).toNat * 2 ^ 32 =
+  obtain hv : (t.gpr .r3).toNat + (t.gpr .r5).toNat * 2 ^ 32 =
       (mbit (s0.gpr .r1)).toNat * w32 s.mem (State.addr base) (b + 4 * i) +
-        w32 s.mem (State.addr base) (o + 4 * i) + (s.gpr .r11).toNat := by
+        w32 s.mem (State.addr base) (o + 4 * i) + (s.gpr .r5).toNat := by
     obtain e3 : s3.gpr .r2 = s.mem.readW (off (State.addr base) (b + 4 * i)) 32 &&& s0.gpr .r1 := by
       rw [u3.gpr, dpVal, u2.other _ (by decide), u1.gpr, u2.other _ (by decide), u1.other _ (by decide), r1s]
     obtain e2 : s3.gpr .r3 = s.mem.readW (off (State.addr base) (o + 4 * i)) 32 := by
       rw [u3.other _ (by decide), u2.gpr, u1.mem]
     obtain e10 : s4.gpr .r10 = 0 := by
       rw [u4.other _ (by decide), u3.other _ (by decide), u2.other _ (by decide), u1.other _ (by decide), inv.zero]
-    obtain e11 : s5.gpr .r11 = s.gpr .r11 := by
+    obtain e11 : s5.gpr .r5 = s.gpr .r5 := by
       rw [u5.other _ (by decide), u4.other _ (by decide), u3.other _ (by decide), u2.other _ (by decide),
         u1.other _ (by decide)]
     rw [r3t, r11t, u7.gpr, u7.other _ (by decide), c6, u6.gpr, u6.other _ (by decide), u5.gpr,
@@ -136,7 +136,7 @@ theorem maskWord_ok {s0 s : State} {base : BitVec 32} {size o b n i : Nat}
     rw [← and_mask hm (s.mem.readW (off (State.addr base) (b + 4 * i)) 32)]
     omega_using []
   obtain ⟨outside, value⟩ := row_value_step_of (x := mbit (s0.gpr .r1)) ctx inv.outside inv.value hi mt hv
-  obtain keep : ∀ r, r ∉ ([.r2, .r3, .r4, .r11] : List Reg) → s8.gpr r = s.gpr r := fun r hr => by
+  obtain keep : ∀ r, r ∉ ([.r2, .r3, .r4, .r5] : List Reg) → s8.gpr r = s.gpr r := fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
     rw [u8.gpr, u7.other _ hr.2.2.2, u6.other _ hr.2.1, u5.other _ hr.2.2.1, u4.other _ hr.2.1, u3.other _ hr.1,
       u2.other _ hr.2.1, u1.other _ hr.1]
@@ -173,9 +173,9 @@ theorem maskRow_ok (s : State) {base : BitVec 32} {size o b n : Nat}
     WP isa maskRow s fun t =>
       t.gpr .r0 = base + BitVec.ofNat 32 (o + 4 * n) ∧ t.gpr .r12 = base + BitVec.ofNat 32 (b + 4 * n) ∧
       Outside (State.addr base) o (4 * n) s.mem t.mem ∧ t.gpr .r1 = s.gpr .r1 ∧
-      val32 t.mem (State.addr base) o n + 2 ^ (32 * n) * (t.gpr .r11).toNat =
+      val32 t.mem (State.addr base) o n + 2 ^ (32 * n) * (t.gpr .r5).toNat =
         val32 s.mem (State.addr base) o n +
-          (s.gpr .r1).toNat / (2 ^ 32 - 1) * val32 s.mem (State.addr base) b n + (s.gpr .r11).toNat ∧
+          (s.gpr .r1).toNat / (2 ^ 32 - 1) * val32 s.mem (State.addr base) b n + (s.gpr .r5).toNat ∧
       Rest maskRowClobbers s t := by
   rw [maskRow, WP.seq_iff]
   refine wp_mov (op2_imm (by decide)) fun s1 u1 => WP.block_nil ?_

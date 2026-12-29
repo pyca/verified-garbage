@@ -180,7 +180,7 @@ theorem checkLtPC_ok (c : Cfg) {s : State} {base : Addr} {size : Nat} (hs : Scr 
     WP isa (Impl.Ecdh.Arm.Cfg.checkLtPC c off) s fun s' =>
       flagW c base s' = flagW c base s &&&
         mask32 (wordsVal s.mem base (off + c.sl E) c.n < wordsVal s.mem base (c.sl MP) c.n) ∧
-      Rest [.r0, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10] s s' ∧ Outside base (c.sl FLAG) 4 s.mem s'.mem := by
+      Rest [.r0, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .lr] s s' ∧ Outside base (c.sl FLAG) 4 s.mem s'.mem := by
   refine WP.seq (wp_dp (op2_imm henc) fun s₀ u₀ => WP.block_nil ?_)
   obtain K₀ : Rest [.r9] s s₀ := u₀.rest (by simp)
   obtain hs₀ := hs.of_rest K₀ (by decide)
@@ -190,15 +190,9 @@ theorem checkLtPC_ok (c : Cfg) {s : State} {base : Addr} {size : Nat} (hs : Scr 
   refine wp_chkCall (checkLtPR_writes c) fun u R M =>
     WP.mono (checkLtPR_ok c (hs₀.of_rest R (by decide))
       (by rw [R.gpr _ (by decide), R.gpr _ (by decide)]; exact h9₀) ha ha' hm hf)
-      fun t ⟨F, k, O⟩ t' k' m' hl => by
-      obtain L : Rest [.r0, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .lr] s t' :=
-        (K₀.mono (by simp)).trans ((R.mono (by simp)).trans ((k.mono (by simp)).trans (k'.mono (by simp))))
-      refine ⟨?_, ⟨fun r hr => ?_, L.rd, L.wr, L.sp⟩, by rw [m', ← m₀, ← M]; exact O⟩
-      · simp only [flagW] at F ⊢
-        rw [m', F, M, m₀]
-      · by_cases hlr : r = .lr
-        · subst hlr; exact hl.trans (u₀.other _ (by decide))
-        · exact L.gpr r (by revert hr hlr; cases r <;> decide)
+      fun t ⟨F, k, O⟩ =>
+      ⟨by simp only [flagW] at F ⊢; rw [F, M, m₀],
+        (K₀.mono (by simp)).trans ((R.mono (by simp)).trans (k.mono (by simp))), by rw [← m₀, ← M]; exact O⟩
 
 /-! ## Zero -/
 
@@ -296,7 +290,7 @@ theorem peer_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size) 
     (hin : (⟨State.addr (s.gpr q), 1 + 2 * c.C.len⟩ : Region) ∈ s.rd ++ s.wr)
     (hd : Region.Disjoint ⟨State.addr (s.gpr q), 1 + 2 * c.C.len⟩ ⟨base, size⟩) (hmp : sv c base s MP = c.C.p) :
     WP isa (Impl.Ecdh.Arm.Cfg.peerAt c q) s fun s' =>
-      Scr s' base size ∧ Rest [.r0, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10] s s' ∧
+      Scr s' base size ∧ Rest [.r0, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .lr] s s' ∧
       Unch base (slW c [R2P, BP, E, QY] ++ [(c.sl FLAG, 4)]) s.mem s'.mem ∧
       sv c base s' R2P = c.R * c.R % c.C.p ∧ sv c base s' BP = c.mont c.C.b ∧
       sv c base s' E = ofBytes (Spec.Ecdsa.bytesAt s.mem (State.addr (s.gpr q) + BitVec.ofNat 64 1) c.C.len) ∧

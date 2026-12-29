@@ -31,5 +31,6 @@ checked once here instead.
 namespace VG
 
 materialize_code Impl.Ecdsa.X86_64.signP256
+materialize_code Impl.Ecdsa.X86_64.signP256S
 
 end VG

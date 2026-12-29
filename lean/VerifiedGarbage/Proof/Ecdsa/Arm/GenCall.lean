@@ -17,11 +17,9 @@ The comb (`Cfg.hGenA`, `hGenC`, `hGenUW`) as a function of its own,
 the verification call (`callGen`) rather than each holding a copy of it.
 
 `genFnOf_ok`: the function, from the working space at `r0`, keeps the
-callee-saved registers in `o`'s 36 bytes (`r10` in `lr`, which the comb's own
-calls keep) and does what its body does, if the body changes neither those
-bytes nor `lr`, `r12` and `sp`. `callGen_ok`: its call gives what the body
-gives in place (`GeneratorPost`), the working space at `r12` again and `lr`
-back from `r10`, for a body that writes only `W` (`GeneratorPostW`), apart
+callee-saved registers and `lr` in `o`'s 36 bytes and does what its body does, if the body changes neither those
+bytes nor `r12` and `sp`. `callGen_ok`: its call gives what the body
+gives in place (`GeneratorPost`), the working space at `r12` again, for a body that writes only `W` (`GeneratorPostW`), apart
 from `o`'s bytes, both of which lie within what the generator may write.
 -/
 
@@ -38,13 +36,13 @@ open VG.Proof.Weierstrass.Arm.TComb (TableMem outside_frame)
 variable {c : Cfg}
 
 theorem genSaved_eq (o : Nat) : genSaved o = [(.r4, o), (.r5, o + 4), (.r6, o + 8),
-    (.r7, o + 12), (.r8, o + 16), (.r9, o + 20), (.r11, o + 28), (.lr, o + 32)] := rfl
+    (.r7, o + 12), (.r8, o + 16), (.r9, o + 20), (.r10, o + 24), (.r11, o + 28), (.lr, o + 32)] := rfl
 
 theorem genSaved_bounds {o : Nat} (ho : o + 36 ≤ 4096) : ∀ p ∈ genSaved o, p.2 + 4 ≤ size := by
   have hsz : size = 4096 := rfl
   rw [genSaved_eq]; intro p hp
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> dsimp only <;> omega_using [ho, hsz]
+  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> dsimp only <;> omega_using [ho, hsz]
 
 theorem genSaved_pairwise (o : Nat) :
     (genSaved o).Pairwise (fun p q => p.2 + 4 ≤ q.2 ∨ q.2 + 4 ≤ p.2) := by
@@ -56,19 +54,19 @@ theorem genSaved_regs (o : Nat) : ((genSaved o).map Prod.fst).Nodup ∧ ∀ p �
   rw [genSaved_eq]
   refine ⟨by simp only [List.map_cons, List.map_nil]; decide, fun p hp => ?_⟩
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp
+  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp
 
 /-- The registers' words lie in `o`'s 36 bytes. -/
 theorem genSaved_in (o : Nat) : ∀ p ∈ genSaved o, o ≤ p.2 ∧ p.2 + 4 ≤ o + 36 := by
   rw [genSaved_eq]; intro p hp
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> dsimp only <;> omega_using []
+  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> dsimp only <;> omega_using []
 
 /-- `vg_<curve>_mul_g` (`genFnOf o body`), from the working space at `r0`
 (`base`), its `8192` bytes the only memory it may write: it returns with the
 callee-saved registers and `sp` kept and `r12 = ws`, having changed only `o`'s
 36 bytes and what the body changes, with what the body leaves (`Q`, of the
-memory), for a body that keeps `lr`, `r12`, `sp` and `o`'s bytes. -/
+memory), for a body that keeps `r12`, `sp` and `o`'s bytes. -/
 theorem genFnOf_ok {o : Nat} {W : List (Nat × Nat)} {body : Prog isa} {Q : State → Prop}
     (ho : o + 36 ≤ 4096) (hoW : ∀ w ∈ W, o + 36 ≤ w.1 ∨ w.1 + w.2 ≤ o)
     (hQ : ∀ {t t' : State}, t'.mem = t.mem → Q t → Q t')
@@ -84,20 +82,13 @@ theorem genFnOf_ok {o : Nat} {W : List (Nat × Nat)} {body : Prog isa} {Q : Stat
     ⟨by rw [u₁.gpr]; exact hb, ⟨8192, by decide, by decide, by rw [u₁.wr]; exact hf.wr⟩,
       by omega_using [hfit, hsz], by decide⟩
   rw [genFnOf]
-  refine WP.seq (WP.mono_syms (Q := fun s₂₀ => ∃ s₁, Upd s s₁ wb (s.gpr .r0) ∧ Rest [] s₁ s₂₀ ∧
-      Outs base ((genSaved o).map fun p => (p.2, 4)) s₁.mem s₂₀.mem ∧
-      ∀ p ∈ genSaved o, s₂₀.mem.readW (off base p.2) 32 = s₁.gpr p.1)
+  refine WP.seq (WP.mono_syms (Q := fun s₂ => ∃ s₁, Upd s s₁ wb (s.gpr .r0) ∧ Rest [] s₁ s₂ ∧
+      Outs base ((genSaved o).map fun p => (p.2, 4)) s₁.mem s₂.mem ∧
+      ∀ p ∈ genSaved o, s₂.mem.readW (off base p.2) 32 = s₁.gpr p.1)
     (wp_mov (op2_reg _ _) fun s₁ u₁ => WP.mono (strs_ok (hs₁ u₁) (genSaved o) (genSaved_bounds ho)
-      (genSaved_pairwise o)) fun s₂₀ h => ⟨s₁, u₁, h⟩)
-    fun s₂₀ ⟨s₁, u₁, K₂₀, O₂₀, V₂₀⟩ sy₂₀ => ?_)
+      (genSaved_pairwise o)) fun s₂ h => ⟨s₁, u₁, h⟩)
+    fun s₂ ⟨s₁, u₁, K₂, O₂, V₂⟩ sy₂ => ?_)
   obtain hf₁ : Far s₁ base 8192 := ⟨by rw [u₁.wr]; exact hf.wr, hfit⟩
-  refine WP.seq (WP.mono_syms (Q := fun s₂ => Upd s₂₀ s₂ .lr (s₂₀.gpr .r10))
-    (wp_mov (op2_reg _ _) fun s₂ u₂ => WP.block_nil u₂) fun s₂ u₂ sy₂ => ?_)
-  obtain K₂ : Rest [.lr] s₁ s₂ := (K₂₀.mono fun _ h => absurd h List.not_mem_nil).trans (u₂.rest (by simp))
-  obtain O₂ : Outs base ((genSaved o).map fun p => (p.2, 4)) s₁.mem s₂.mem := by rw [u₂.mem]; exact O₂₀
-  obtain V₂ : ∀ p ∈ genSaved o, s₂.mem.readW (off base p.2) 32 = s₁.gpr p.1 := fun p hp => by
-    rw [u₂.mem]; exact V₂₀ p hp
-  obtain l₂ : s₂.gpr .lr = s.gpr .r10 := by rw [u₂.gpr, K₂₀.gpr _ (by simp), u₁.other _ (by decide)]
   obtain hs₂ := (hs₁ u₁).of_rest K₂ (by decide)
   obtain hf₂ := hf₁.of_rest K₂
   obtain U₂ : Unch base [(o, 36)] s.mem s₂.mem := by
@@ -106,11 +97,8 @@ theorem genFnOf_ok {o : Nat} {W : List (Nat × Nat)} {body : Prog isa} {Q : Stat
       obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hw
       exact ⟨(o, 36), List.mem_singleton_self _, (genSaved_in o p hp).1, (genSaved_in o p hp).2⟩
   refine WP.seq (WP.mono (hB hs₂ hf₂ (by rw [K₂.rd, u₁.rd]) (by rw [K₂.wr, u₁.wr])
-    (by rw [sy₂, sy₂₀]) U₂) fun s₃₀ ⟨K₃, U₃₀, Q₃₀⟩ => ?_)
-  refine WP.seq (wp_mov (op2_reg _ _) fun s₃ u₃ => WP.block_nil ?_)
-  obtain l₃ : s₃.gpr .r10 = s.gpr .r10 := by rw [u₃.gpr, K₃.gpr _ (by decide), l₂]
-  obtain U₃ : Unch base W s₂.mem s₃.mem := by rw [u₃.mem]; exact U₃₀
-  obtain hs₃ := (hs₂.of_rest K₃ (by decide)).of_rest (u₃.rest (ws := [.r10]) (by simp)) (by decide)
+    sy₂ U₂) fun s₃ ⟨K₃, U₃, Q₃⟩ => ?_)
+  obtain hs₃ := hs₂.of_rest K₃ (by decide)
   refine WP.mono (ldrs_ok hs₃ (genSaved o) (genSaved_bounds ho) (genSaved_regs o).1 (genSaved_regs o).2)
     fun s₄ ⟨M₄, K₄, V₄⟩ => ?_
   obtain kept : ∀ p ∈ genSaved o, s₃.mem.readW (off base p.2) 32 = s₂.mem.readW (off base p.2) 32 := by
@@ -119,22 +107,19 @@ theorem genFnOf_ok {o : Nat} {W : List (Nat × Nat)} {body : Prog isa} {Q : Stat
       (by have := genSaved_bounds ho p hp; omega_arith)
     obtain ⟨h1, h2⟩ := genSaved_in o p hp
     rcases hoW w hw with h | h <;> [exact .inl (by omega_arith); exact .inr (by omega_arith)]
-  refine ⟨⟨fun r hr => ?_, by rw [K₄.sp, u₃.sp, K₃.sp, K₂.sp, u₁.sp]⟩, ?_,
-    by rw [K₄.rd, u₃.rd, K₃.rd, K₂.rd, u₁.rd], by rw [K₄.wr, u₃.wr, K₃.wr, K₂.wr, u₁.wr], ?_,
-    hQ (by rw [M₄, u₃.mem]) Q₃₀⟩
-  · by_cases h10 : r = .r10
-    · subst h10
-      rw [K₄.gpr _ (by simp only [genSaved_eq, List.map_cons, List.map_nil]; decide), l₃]
-    obtain hp : ∃ d, (r, d) ∈ genSaved o := by
+  refine ⟨⟨fun r hr => ?_, by rw [K₄.sp, K₃.sp, K₂.sp, u₁.sp]⟩, ?_,
+    by rw [K₄.rd, K₃.rd, K₂.rd, u₁.rd], by rw [K₄.wr, K₃.wr, K₂.wr, u₁.wr], ?_,
+    hQ M₄ Q₃⟩
+  · obtain hp : ∃ d, (r, d) ∈ genSaved o := by
       simp only [preserved, List.mem_cons, List.not_mem_nil, or_false] at hr
       rw [genSaved_eq]
       rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-      all_goals first | exact absurd rfl h10 |
+      all_goals
         exact ⟨_, by repeat (first | exact List.mem_cons_self | apply List.mem_cons_of_mem)⟩
     obtain ⟨d, hd⟩ := hp
     rw [V₄ _ hd, kept _ hd, V₂ _ hd, u₁.other _ (by
       intro h; subst h; simp [preserved] at hr)]
-  · rw [K₄.gpr _ (by simp only [genSaved_eq, List.map_cons, List.map_nil]; decide), u₃.other _ (by decide),
+  · rw [K₄.gpr _ (by simp only [genSaved_eq, List.map_cons, List.map_nil]; decide),
       K₃.gpr _ (by decide), K₂.gpr _ (by decide), u₁.gpr]
   · rw [M₄]
     exact U₂.trans U₃
@@ -171,15 +156,12 @@ theorem callGen_ok {o : Nat} {W : List (Nat × Nat)} {body : Prog isa} (name : S
       WP isa body s₂ (GeneratorPostW c base k W s₂)) :
     WP isa (callGen name (genFnOf o body)) s (GeneratorPost c base k s) := by
   rw [callGen]
-  refine WP.seq (WP.mono_syms (Q := fun s₄ => Rest [.r10, .r0] s s₄ ∧ s₄.gpr .r10 = s.gpr .lr ∧
-      s₄.gpr .r0 = s.gpr .r12 ∧ s₄.mem = s.mem)
-    (wp_mov (op2_reg _ _) fun s₃ u₃ => wp_mov (op2_reg _ _) fun s₄ u₄ => WP.block_nil
-      ⟨(u₃.rest (by simp)).trans (u₄.rest (by simp)), by rw [u₄.other _ (by decide), u₃.gpr],
-        by rw [u₄.gpr, u₃.other _ (by decide)], by rw [u₄.mem, u₃.mem]⟩)
-    fun s₄ ⟨k₄, g10, g0, m₄⟩ sy₄ => ?_)
+  refine WP.seq (WP.mono_syms (Q := fun s₄ => Rest [.r0] s s₄ ∧ s₄.gpr .r0 = s.gpr .r12 ∧ s₄.mem = s.mem)
+    (wp_mov (op2_reg _ _) fun s₄ u₄ => WP.block_nil ⟨u₄.rest (by simp), u₄.gpr, u₄.mem⟩)
+    fun s₄ ⟨k₄, g0, m₄⟩ sy₄ => ?_)
   obtain hb : ∀ t : State, t.gpr .r0 = s.gpr .r12 → State.addr (t.gpr .r0) = base := fun t h => by
     rw [h]; exact hs.wb
-  refine WP.seq (WP.callCalls (k := ⟨fun t => t.gpr .r0 = s.gpr .r12 ∧ t.rd = s.rd ∧ t.wr = s.wr ∧
+  refine WP.callCalls (k := ⟨fun t => t.gpr .r0 = s.gpr .r12 ∧ t.rd = s.rd ∧ t.wr = s.wr ∧
         t.mem = s.mem ∧ t.syms = s.syms,
       fun t t' => t'.gpr .r12 = t.gpr .r0 ∧ Unch base ((o, 36) :: W) t.mem t'.mem ∧ GenOut c base k t',
       fun _ _ => True, none⟩)
@@ -195,25 +177,21 @@ theorem callGen_ok {o : Nat} {W : List (Nat × Nat)} {body : Prog isa} (name : S
     ⟨by rw [State.withRegions_gpr, State.callEntry_gpr _ (by decide), g0],
       by rw [State.withRegions_rd, k₄.rd], by rw [State.withRegions_wr, k₄.wr],
       by rw [State.withRegions_mem, State.callEntry_mem, m₄], by rw [← sy₄]; rfl⟩
-    (Covers.refl _) (Covers.refl _) ?_ hnf)
+    (Covers.refl _) (Covers.refl _) ?_ hnf
   intro s₇ r₇ w₇ p₇ _ hp₇ _ ⟨R, U, G⟩
   simp only [State.withRegions_mem, State.callEntry_mem, State.withRegions_gpr] at R U G
   rw [State.callEntry_gpr _ (by decide), g0] at R
-  refine wp_mov (op2_reg _ _) fun s₈ u₈ => WP.block_nil ?_
-  have hm : s₈.mem = s₇.mem := u₈.mem
-  refine GeneratorPostW.post (W := (o, 36) :: W) (fun w hw => ?_) ⟨⟨fun r hr => ?_, by rw [u₈.rd, r₇, k₄.rd],
-    by rw [u₈.wr, w₇, k₄.wr], by rw [u₈.sp, p₇, k₄.sp]⟩, by rw [hm, ← m₄]; exact U, ?_⟩
+  refine GeneratorPostW.post (W := (o, 36) :: W) (fun w hw => ?_) ⟨⟨fun r hr => ?_, by rw [r₇, k₄.rd],
+    by rw [w₇, k₄.wr], by rw [p₇, k₄.sp]⟩, by rw [← m₄]; exact U, ?_⟩
   · rcases List.mem_cons.mp hw with rfl | hw
     · exact hoC
     · exact hWC w hw
-  · by_cases hlr : r = .lr
-    · subst hlr
-      rw [u₈.gpr, hp₇ _ (by decide) (by decide), g10]
-    by_cases h12 : r = .r12
-    · subst h12
-      rw [u₈.other _ (by decide), R]
-    exfalso; apply hr; revert hlr h12; cases r <;> simp [powClob, VG.Proof.Mont.Arm.clob]
-  · exact GenOut.of_mem (t := s₇.withRegions s₄.rd s₄.wr) (by rw [hm, State.withRegions_mem]) G
+  · by_cases h12 : r = .r12
+    · subst h12; exact R
+    by_cases h11 : r = .r11
+    · subst h11; rw [hp₇ _ (by decide) (by decide), k₄.gpr _ (by decide)]
+    exfalso; apply hr; revert h11 h12; cases r <;> simp [powClob, VG.Proof.Mont.Arm.clob]
+  · exact GenOut.of_mem (t := s₇.withRegions s₄.rd s₄.wr) (by rw [State.withRegions_mem]) G
 
 /-- `callGen_ok` for a comb whose correctness (`hB`) is that of a state with
 the working space at `r12`, the constants, the table and `k` at `K`: the

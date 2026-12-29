@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.Ecdsa.X86_64.CombGeneral
 public import VerifiedGarbage.Impl.BrainpoolP320r1.HComb2Table
+public import VerifiedGarbage.Impl.BrainpoolP320r1.X86_64.Shared
 
 /-! # brainpoolP320r1 on x86-64
 
@@ -53,5 +54,8 @@ the comb (`Cfg.signGW`), with its products in functions. -/
 def signBrainpoolP320r1 : Prog isa :=
   brainpoolp320r1SF.signGW (.seq (brainpoolp320r1SF.hPrepT brainpoolp320r1Comb 2 4 (brainpoolp320r1SF.sl K))
     brainpoolp320r1CombG)
+
+/-- `signBrainpoolP320r1`, its repeated code shared. -/
+def signBrainpoolP320r1S : Prog isa := signBrainpoolP320r1.shareBrainpoolP320r1
 
 end VG.Impl.Ecdsa.X86_64

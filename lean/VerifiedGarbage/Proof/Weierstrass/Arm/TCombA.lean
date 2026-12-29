@@ -180,7 +180,7 @@ theorem opsCallW_ok {S : Impl.Weierstrass.Mont.Modulus} {m k : Nat} [NeZero m] (
     (hM : VG.Proof.Weierstrass.Arm.Mont.ModOk k m) (hodd : m % 2 = 1) (hk6 : k ≤ 6) (nm : String) {ops : List FOp}
     {R : List Nat} (hO : OpsOkW R ops) {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
     (hf : Far s base 8192) (hlt : ∀ x ∈ R, wordsVal s.mem base (enc k false x) k < m) {u : Bool} :
-    WP isa (opsCall S nm ops u) s fun s' => Rest [.r10, .r0, .r1, .r2, .r3] s s' ∧
+    WP isa (opsCall S nm ops u) s fun s' => Rest [.lr, .r0, .r1, .r2, .r3] s s' ∧
       Outs base [(Impl.Weierstrass.Point.oAt k, 6 * Impl.Weierstrass.Point.elemBytes k),
         (Impl.Weierstrass.Point.ownAt k, 4096 - Impl.Weierstrass.Point.ownAt k)] s.mem s'.mem ∧
       (∀ x, x + 8 * k ≤ Impl.Weierstrass.Point.ownAt k →
@@ -192,11 +192,10 @@ theorem opsCallW_ok {S : Impl.Weierstrass.Mont.Modulus} {m k : Nat} [NeZero m] (
   dsimp only at hm hk
   subst hm hk
   rw [opsCall]
-  refine WP.seq (wp_mov (op2_reg _ _) fun s₁ u₁ => wp_mov (op2_reg _ _) fun s₂ u₂ => WP.block_nil ?_)
-  obtain k₂ : Rest [.r10, .r0] s s₂ := (u₁.rest (by simp)).trans (u₂.rest (by simp))
-  obtain m₂ : s₂.mem = s.mem := by rw [u₂.mem, u₁.mem]
-  obtain g10 : s₂.gpr .r10 = s.gpr .lr := by rw [u₂.other _ (by decide), u₁.gpr]
-  obtain g0 : s₂.gpr .r0 = s.gpr .r12 := by rw [u₂.gpr, u₁.other _ (by decide)]
+  refine WP.seq (wp_mov (op2_reg _ _) fun s₂ u₂ => WP.block_nil ?_)
+  obtain k₂ : Rest [.r0] s s₂ := u₂.rest (by simp)
+  obtain m₂ : s₂.mem = s.mem := u₂.mem
+  obtain g0 : s₂.gpr .r0 = s.gpr .r12 := u₂.gpr
   obtain hf₂ : Far s₂ base 8192 := hf.of_rest k₂
   obtain hcov : Covers [⟨base, 8192⟩] s₂.wr := by
     obtain h := hf₂.write (d := 0) (n := 8192) (by omega_using [])
@@ -204,7 +203,7 @@ theorem opsCallW_ok {S : Impl.Weierstrass.Mont.Modulus} {m k : Nat} [NeZero m] (
     exact Covers.one h
   obtain e0 : ∀ t : State, t.gpr .r0 = s.gpr .r12 → State.addr (t.gpr .r0) = base := fun t h => by
     rw [h]; exact hs.wb
-  refine WP.seq (WP.callCalls (k := ⟨fun t => PrePt k' m' false t ∧
+  refine WP.callCalls (k := ⟨fun t => PrePt k' m' false t ∧
         (∀ x ∈ R, wordsVal t.mem (State.addr (t.gpr .r0)) (enc k' false x) k' < m') ∧
         t.gpr .r0 = s.gpr .r12 ∧ t.mem = s.mem,
       fun t t' => Outs (State.addr (t.gpr .r0)) [(Impl.Weierstrass.Point.oAt k', 6 * Impl.Weierstrass.Point.elemBytes k'),
@@ -236,26 +235,20 @@ theorem opsCallW_ok {S : Impl.Weierstrass.Mont.Modulus} {m k : Nat} [NeZero m] (
         exact hlt x hx,
       by rw [State.withRegions_gpr, State.callEntry_gpr _ (by decide), g0],
       by rw [State.withRegions_mem, State.callEntry_mem, m₂]⟩
-    (Covers.right hcov) hcov ?_ (fnOps_noFrames _ _ _ u))
+    (Covers.right hcov) hcov ?_ (fnOps_noFrames _ _ _ u)
   intro s₇ r₇ w₇ p₇ _ hp₇ _ ⟨O, R', Kp, L⟩
   simp only [State.withRegions_mem, State.callEntry_mem, m₂, State.withRegions_gpr] at O R' Kp L
   rw [State.callEntry_gpr _ (by decide), g0] at R'
   rw [State.callEntry_gpr _ (by decide), e0 _ g0] at O Kp L
-  refine wp_mov (op2_reg _ _) fun s₈ u₈ => WP.block_nil ?_
-  have hm : s₈.mem = s₇.mem := u₈.mem
-  refine ⟨⟨fun r hr => ?_, by rw [u₈.rd, r₇, k₂.rd], by rw [u₈.wr, w₇, k₂.wr],
-    by rw [u₈.sp, p₇, k₂.sp]⟩, by rw [hm]; exact O, fun x h1 h2 => by rw [hm]; exact Kp x h1 h2,
-    fun j hj hv => ⟨by rw [hm]; exact (L j hj hv).1, by rw [hm]; exact (L j hj hv).2⟩⟩
+  refine ⟨⟨fun r hr => ?_, by rw [r₇, k₂.rd], by rw [w₇, k₂.wr],
+    by rw [p₇, k₂.sp]⟩, O, Kp, L⟩
   simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-  obtain ⟨h10, h0, h1, h2, h3⟩ := hr
-  by_cases hlr : r = .lr
-  · subst hlr
-    rw [u₈.gpr, hp₇ _ (by decide) (by decide), g10]
+  obtain ⟨hlr, h0, h1, h2, h3⟩ := hr
   by_cases h12 : r = .r12
   · subst h12
-    rw [u₈.other _ (by decide), R']
-  obtain hpres : r ∈ preserved := by revert h10 h0 h1 h2 h3 h12 hlr; cases r <;> decide
-  rw [u₈.other _ hlr, hp₇ r hpres hlr, k₂.gpr r (by simp [h10, h0])]
+    exact R'
+  obtain hpres : r ∈ preserved := by revert h0 h1 h2 h3 h12 hlr; cases r <;> decide
+  rw [hp₇ r hpres hlr, k₂.gpr r (by simp [h0])]
 
 /-! ## The branches of a comb's step -/
 
@@ -288,12 +281,12 @@ end
 section
 variable {K : TCombCfg} {C : Curve} {P : Point C} {tbl : List (List (Nat × Nat))} {st hb : Nat}
 
-/-- What a round keeps at every comb: the inputs, `r11 = j`, the registers
+/-- What a round keeps at every comb: the inputs, `r10 = j`, the registers
 and memory but `powClob` and `writes` since `s₀`. -/
 structure ABase (K : TCombCfg) (C : Curve) (tbl : List (List (Nat × Nat))) (base T : Addr) (B hb st : Nat)
     (s₀ : State) (j : Nat) (s : State) : Prop where
   inp : HCurveInputs K C tbl base T B hb st s
-  r11 : s.gpr .r11 = BitVec.ofNat 32 j
+  r10 : s.gpr .r10 = BitVec.ofNat 32 j
   keep : Rest powClob s₀ s
   unch : Unch base (writes K) s₀.mem s.mem
 
@@ -301,7 +294,7 @@ theorem ABase.next (h : HConfigR K C P tbl st hb) {base T : Addr} {B : Nat} {s�
     (hd : Region.Disjoint ⟨T, 8 * (tableWords K C tbl).length⟩ ⟨base, 4096⟩)
     (I : ABase K C tbl base T B hb st s₀ j s) (k : Rest powClob s t)
     (U : Unch base (loopWrites K) s.mem t.mem)
-    (g : t.gpr .r11 = BitVec.ofNat 32 j') (sy : t.syms = s.syms) : ABase K C tbl base T B hb st s₀ j' t :=
+    (g : t.gpr .r10 = BitVec.ofNat 32 j') (sy : t.syms = s.syms) : ABase K C tbl base T B hb st s₀ j' t :=
   ⟨h.keep I.inp hd k (by decide) U sy, g, I.keep.trans k,
     (I.unch.trans (U.cover h.layout.loop_cover)).cover fun w hw => ⟨w, by
       simpa only [List.mem_append, or_self] using hw, Nat.le_refl _, Nat.le_refl _⟩⟩
@@ -517,7 +510,7 @@ theorem callW4_ok (h : Layout K) (hq : K.qBase = Impl.Weierstrass.Point.qAt K.L.
     (hs : Scr s base 4096) (hf : Far s base 8192) (hm : K.F.m = C.p) (hn : K.F.k = K.L.M.n)
     (hM : VG.Proof.Weierstrass.Arm.Mont.ModOk K.L.M.n C.p) (nm : String) {R : List Nat} {ops : List FOp}
     (hO : OpsOkW R ops) (hlt : ∀ x ∈ R, wordsVal s.mem base (enc K.L.M.n false x) K.L.M.n < C.p) :
-    WP isa (opsCall K.F nm ops K.u) s fun t => Rest [.r10, .r0, .r1, .r2, .r3] s t ∧
+    WP isa (opsCall K.F nm ops K.u) s fun t => Rest [.lr, .r0, .r1, .r2, .r3] s t ∧
       Unch base (loopWrites K) s.mem t.mem ∧
       PV K t.mem base K.L.R = PV K s.mem base K.L.R ∧ PV K t.mem base K.Q = PV K s.mem base K.Q ∧
       ((∀ op ∈ ops, 3 ≤ op.out) → PV K t.mem base K.O = PV K s.mem base K.O) ∧
@@ -629,7 +622,7 @@ section
 variable {K : TCombCfg} {C : Curve} {P : Point C} {tbl : List (List (Nat × Nat))} {st hb : Nat}
 
 /-- The registers the comb's additions change. -/
-abbrev cl : List Reg := [.r4, .r10, .r0, .r1, .r2, .r3]
+abbrev cl : List Reg := [.r4, .lr, .r0, .r1, .r2, .r3]
 
 end
 

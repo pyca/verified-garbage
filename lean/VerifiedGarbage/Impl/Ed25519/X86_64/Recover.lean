@@ -32,9 +32,14 @@ def rootInputOps (o : Slot) : List FieldOp := recoverPrepOps ++ [.sqr 10 9, .mul
 def recoverFinishOps : List FieldOp := [
   .const 5 0, .sub 12 5 6, .mul 0 6 9, .mul 0 0 15, .mul 11 7 0, .mul 11 11 0]
 
+/-- `ops`, which do not write slot 21, with `rbx` kept there, so that they can be calls that write it. -/
+def fieldCodeSaved (fld : Arith) (ops : List FieldOp) : List Instr :=
+  ([.store (Impl.X25519.X86_64.sc (offset 21)) .rbx] : List Instr) ++ (fieldCode fld ops ++
+    ([.mov .rbx (.mem (Impl.X25519.X86_64.sc (offset 21)))] : List Instr))
+
 /-- The candidate `u v³ (u v⁷)^((p - 5) / 8)` into slot 0, with the power in slot 15. -/
 def recoverCandidate (fld : Arith) : Prog isa :=
-  .block (fieldCode fld (recoverPrepOps ++ recoverFinishOps))
+  .block (fieldCodeSaved fld (recoverPrepOps ++ recoverFinishOps))
 
 /-- Slots `o` and `o'` become slots `a` and `a'` squared `n` times, the two runs of squarings
 interleaved (`rbx` counts them). -/

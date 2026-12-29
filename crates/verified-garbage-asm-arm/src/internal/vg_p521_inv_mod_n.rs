@@ -13,7 +13,7 @@ pub(crate) unsafe extern "C" fn vg_p521_inv_mod_n() {
     core::arch::naked_asm!(
         r"mov r12, r0
 str lr, [r12, #2080]
-mov lr, r10
+str r10, [r12, #2084]
 ldr r4, [r12, #856]
 str r4, [r12, #2152]
 ldr r4, [r12, #860]
@@ -50,140 +50,136 @@ ldr r4, [r12, #920]
 str r4, [r12, #2216]
 ldr r4, [r12, #924]
 str r4, [r12, #2220]
-mov r11, #576
+mov r10, #576
 20:
-sub r11, r11, #1
-mov r10, lr
+sub r10, r10, #1
 mov r0, r12
 movw r1, #2152
 movw r2, #2152
 movw r3, #2152
 bl {vg_p521_mul_mod_n}
-mov lr, r10
-mov r10, lr
 mov r0, r12
 movw r1, #2224
 movw r2, #2152
 movw r3, #2728
 bl {vg_p521_mul_mod_n}
-mov lr, r10
-add r4, r12, r11
+add r4, r12, r10
 add r4, r4, #4096
 ldrb r4, [r4, #1152]
 mov r5, #0
-sub r10, r5, r4
+sub lr, r5, r4
 ldr r4, [r12, #2152]
 ldr r5, [r12, #2224]
 eor r5, r5, r4
-and r5, r5, r10
+and r5, r5, lr
 eor r4, r4, r5
 str r4, [r12, #2152]
 ldr r4, [r12, #2156]
 ldr r5, [r12, #2228]
 eor r5, r5, r4
-and r5, r5, r10
+and r5, r5, lr
 eor r4, r4, r5
 str r4, [r12, #2156]
 ldr r4, [r12, #2160]
 ldr r5, [r12, #2232]
 eor r5, r5, r4
-and r5, r5, r10
+and r5, r5, lr
 eor r4, r4, r5
 str r4, [r12, #2160]
 ldr r4, [r12, #2164]
 ldr r5, [r12, #2236]
 eor r5, r5, r4
-and r5, r5, r10
+and r5, r5, lr
 eor r4, r4, r5
 str r4, [r12, #2164]
 ldr r4, [r12, #2168]
 ldr r5, [r12, #2240]
 eor r5, r5, r4
-and r5, r5, r10
+and r5, r5, lr
 eor r4, r4, r5
 str r4, [r12, #2168]
 ldr r4, [r12, #2172]
 ldr r5, [r12, #2244]
 eor r5, r5, r4
-and r5, r5, r10
+and r5, r5, lr
 eor r4, r4, r5
 str r4, [r12, #2172]
 ldr r4, [r12, #2176]
 ldr r5, [r12, #2248]
 eor r5, r5, r4
-and r5, r5, r10
+and r5, r5, lr
 eor r4, r4, r5
 str r4, [r12, #2176]
 ldr r4, [r12, #2180]
 ldr r5, [r12, #2252]
 eor r5, r5, r4
-and r5, r5, r10
+and r5, r5, lr
 eor r4, r4, r5
 str r4, [r12, #2180]
 ldr r4, [r12, #2184]
 ldr r5, [r12, #2256]
 eor r5, r5, r4
-and r5, r5, r10
+and r5, r5, lr
 eor r4, r4, r5
 str r4, [r12, #2184]
 ldr r4, [r12, #2188]
 ldr r5, [r12, #2260]
 eor r5, r5, r4
-and r5, r5, r10
+and r5, r5, lr
 eor r4, r4, r5
 str r4, [r12, #2188]
 ldr r4, [r12, #2192]
 ldr r5, [r12, #2264]
 eor r5, r5, r4
-and r5, r5, r10
+and r5, r5, lr
 eor r4, r4, r5
 str r4, [r12, #2192]
 ldr r4, [r12, #2196]
 ldr r5, [r12, #2268]
 eor r5, r5, r4
-and r5, r5, r10
+and r5, r5, lr
 eor r4, r4, r5
 str r4, [r12, #2196]
 ldr r4, [r12, #2200]
 ldr r5, [r12, #2272]
 eor r5, r5, r4
-and r5, r5, r10
+and r5, r5, lr
 eor r4, r4, r5
 str r4, [r12, #2200]
 ldr r4, [r12, #2204]
 ldr r5, [r12, #2276]
 eor r5, r5, r4
-and r5, r5, r10
+and r5, r5, lr
 eor r4, r4, r5
 str r4, [r12, #2204]
 ldr r4, [r12, #2208]
 ldr r5, [r12, #2280]
 eor r5, r5, r4
-and r5, r5, r10
+and r5, r5, lr
 eor r4, r4, r5
 str r4, [r12, #2208]
 ldr r4, [r12, #2212]
 ldr r5, [r12, #2284]
 eor r5, r5, r4
-and r5, r5, r10
+and r5, r5, lr
 eor r4, r4, r5
 str r4, [r12, #2212]
 ldr r4, [r12, #2216]
 ldr r5, [r12, #2288]
 eor r5, r5, r4
-and r5, r5, r10
+and r5, r5, lr
 eor r4, r4, r5
 str r4, [r12, #2216]
 ldr r4, [r12, #2220]
 ldr r5, [r12, #2292]
 eor r5, r5, r4
-and r5, r5, r10
+and r5, r5, lr
 eor r4, r4, r5
 str r4, [r12, #2220]
-cmp r11, #0
+cmp r10, #0
 bne 20b
-mov r10, lr
 ldr lr, [r12, #2080]
+ldr r10, [r12, #2084]
 bx lr
 .p2align 6",
         vg_p521_mul_mod_n = sym crate::ec_p521::vg_p521_mul_mod_n::vg_p521_mul_mod_n,

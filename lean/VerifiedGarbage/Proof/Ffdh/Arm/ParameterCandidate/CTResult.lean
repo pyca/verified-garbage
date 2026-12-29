@@ -383,7 +383,7 @@ private theorem countTail_ct : RelCT isa KeyRegEq (.block VG.Impl.Ffdh.Arm.Param
     (keyRegs_taint_ct countTail_taint (by decide) (by decide)))
 
 theorem halfCountStep_ct : RelCT isa KeyRegEq VG.Impl.Ffdh.Arm.ParameterCandidate.halfCountStep KeyRegEq :=
-  (keyRegs_stack_ct (stackOnly_ct [.mov .r11 (.imm 0)] rfl) (by decide) (by decide)).seq
+  (keyRegs_stack_ct (stackOnly_ct [.mov .r5 (.imm 0)] rfl) (by decide) (by decide)).seq
     ((keyRegs_taint_ct half29_taint (by decide) (by decide)).seq
       (countTail_ct.seq (RelCT.block_nil (fun _ _ h => h))))
 
@@ -1572,7 +1572,7 @@ private structure RangeEnd (p : DrawPoint) (s : State) : Prop where
   more : p.passed < p.params.checks
   ready : ArithmeticReady p.params.base p.params.capacity p.params.words s
   input : numAt s.mem (State.addr p.params.base) p.params.words 1 = witnessValue p.params p.used
-  flag : (s.gpr .r11).toNat = if decide (1 < witnessValue p.params p.used ∧ witnessValue p.params p.used < p.params.modulus - 1) then 1 else 0
+  flag : (s.gpr .r5).toNat = if decide (1 < witnessValue p.params p.used ∧ witnessValue p.params p.used < p.params.modulus - 1) then 1 else 0
 
 private theorem rangeEnd_ok (p : DrawPoint) (s : State) (h : DrawMore p s) :
     WP isa VG.Impl.Ffdh.Arm.ParameterCandidate.drawRange s (RangeEnd p) := by
@@ -1592,8 +1592,8 @@ private structure DrawCompared (p : DrawPoint) (s : State) : Prop where
   zero : s.z = !(decide (1 < witnessValue p.params p.used ∧ witnessValue p.params p.used < p.params.modulus - 1))
 
 private theorem drawCompared_ok (p : DrawPoint) (s : State) (h : RangeEnd p s) :
-    WP isa (.block [.cmp .r11 (.imm 0)]) s (DrawCompared p) := by
-  refine WP.mono (cmpWord_ok .r11 h.flag) ?_
+    WP isa (.block [.cmp .r5 (.imm 0)]) s (DrawCompared p) := by
+  refine WP.mono (cmpWord_ok .r5 h.flag) ?_
   rintro t ⟨⟨zero, mem⟩, rest⟩
   exact ⟨h.state.after_memory mem rest, h.more,
     h.ready.of_mem mem rest ((rest.gpr .r0 (by simp)).trans h.ready.ptr), by rw [mem]; exact h.input, zero⟩
@@ -1602,7 +1602,7 @@ theorem draw_ct (b : VG.Proof.Bignum.Arm.MontBackend) (v : RoundImpl) : RelCT is
     (VG.Impl.Ffdh.Arm.ParameterCandidate.draw (VG.Impl.Bignum.Arm.MontCall.op b.name b.mul) v.name v.code) (fun _ _ => True) := by
   have range : RelCT isa (Two DrawMore) VG.Impl.Ffdh.Arm.ParameterCandidate.drawRange (Two RangeEnd) :=
     two_post (drawRange_ct.mono (fun _ _ h => two_mono (fun _ _ h => h.1) h) (fun _ _ h => h)) rangeEnd_ok
-  have compare : RelCT isa (Two RangeEnd) (.block [.cmp .r11 (.imm 0)]) (Two DrawCompared) :=
+  have compare : RelCT isa (Two RangeEnd) (.block [.cmp .r5 (.imm 0)]) (Two DrawCompared) :=
     two_post ((stackOnly_ct _ rfl).mono (fun _ _ ⟨_, _, _, sp⟩ => sp) (fun _ _ _ => trivial)) drawCompared_ok
   have choice : RelCT isa (Two DrawCompared)
       (.ite .eq (.block [.mov .r3 (.imm 4), .cmp .r3 (.imm 4)])

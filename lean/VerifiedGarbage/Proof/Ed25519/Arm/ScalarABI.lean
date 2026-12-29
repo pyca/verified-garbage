@@ -45,13 +45,13 @@ theorem scalarSave_ok {s : State} {base : Reg} (h3 : s.gpr base = b) (hfit : b.t
 
 theorem scalarRestore_ok {s : State} (hc : Ctx b s) {g : Reg → BitVec 32} (hs : ScalarSaved (State.addr b) g s.mem) :
     WP isa (.block scalarRestore) s fun s' => (∀ i < 8, s'.gpr (scalarSavedReg i) = g (scalarSavedReg i)) ∧
-      Rest [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11] s s' ∧ s'.mem = s.mem := by
-  have hsr : ∀ i < 8, scalarSavedReg i ∈ [Reg.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11] := by decide
+      Rest [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .lr] s s' ∧ s'.mem = s.mem := by
+  have hsr : ∀ i < 8, scalarSavedReg i ∈ [Reg.r4, .r5, .r6, .r7, .r8, .r9, .r10, .lr] := by decide
   have hinj : ∀ i < 8, ∀ j < 8, scalarSavedReg i = scalarSavedReg j → i = j := by decide
   have h0 : ∀ i < 8, scalarSavedReg i ≠ .r0 := by decide
   refine WP.mono (wp_range_flatMap (M := isa)
     (fun n s' => (∀ i < n, s'.gpr (scalarSavedReg i) = g (scalarSavedReg i)) ∧
-      Rest [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11] s s' ∧ s'.mem = s.mem)
+      Rest [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .lr] s s' ∧ s'.mem = s.mem)
     (fun n s' hn ⟨hl, hr, hm⟩ => ?_) 8 (Nat.le_refl _) s
     ⟨fun _ h => absurd h (Nat.not_lt_zero _), Rest.refl _ _, rfl⟩) fun s' h => h
   refine ldr0_ok (hc.of_rest hr (by decide)) (d := 4 * n) (by omega_using [hn]) fun s1 u1 =>

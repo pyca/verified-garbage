@@ -11,6 +11,7 @@ import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.SlhDsa.Lemmas
 import VerifiedGarbage.Proof.Framework.X86_64.Avx
+import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 
 /-!
 # SLH-DSA (SHAKE) on x86-64: `forsSign`, its calls of `thash4`, four leaves
@@ -300,7 +301,7 @@ theorem wp_addm {d : Reg} {m : MemOp} {a : Addr} (ha : s.ea m = a) (hin : InRegi
   refine Proof.Sha3.X86_64.WP.cons ?_ (k _ (Proof.Sha3.X86_64.Upd.flags s d (s.gpr d + s.mem.readW a 64)
     (2 ^ 64 ≤ (s.gpr d).toNat + (s.mem.readW a 64).toNat)
     (addOverflow (s.gpr d) (s.mem.readW a 64) (s.gpr d + s.mem.readW a 64)) _))
-  simp [exec, execAlu, readSrc, State.load64, ha, hin]
+  simp [reduceExec, execAlu, readSrc, State.load64, ha, hin]
 
 end
 

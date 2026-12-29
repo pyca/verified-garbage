@@ -88,8 +88,8 @@ theorem body_ok (s : State) {base table : BitVec 32} {len w M g N d j : Nat}
   have tableU : CombTable table w M g N u := by
     exact ⟨h.table.positive,h.table.fits,by rw [restU.rd,restU.wr]; exact h.table.readable,
       fun digit hd => by rw [memU]; exact h.table.values digit hd⟩
-  have bitV : (v.gpr .r11).toNat≤1 := by
-    rw [restV.gpr .r11 (by simp),bit]; split <;> decide
+  have bitV : (v.gpr .r5).toNat≤1 := by
+    rw [restV.gpr .r5 (by simp),bit]; split <;> decide
   rw [WP.seq_iff]
   have selection := select_ok v readyU tableU h.separate memV (rest_round restV) hj
     p0 p10 p12 count bitV
@@ -98,7 +98,7 @@ theorem body_ok (s : State) {base table : BitVec 32} {len w M g N d j : Nat}
   rw [WP.seq_iff]
   refine WP.mono hy ?_
   rintro y ⟨readyY,value,outside,_,frameY,restY⟩
-  rw [restV.gpr .r11 (by simp),bit,memU] at value
+  rw [restV.gpr .r5 (by simp),bit,memU] at value
   rw [memU] at outside frameY
   have allRestY := (rest_round restU).trans restY
   have tableY := table_after_frame h.table h.separate frameY allRestY
@@ -295,7 +295,7 @@ structure SelectInput (base table : BitVec 32) (len w M g N d j : Nat) (s : Stat
   p10 : s.gpr .r10=base+BitVec.ofNat 32 (arrAt w 1)
   p12 : s.gpr .r12=table+BitVec.ofNat 32 (8*w*j)
   count : s.gpr .lr=BitVec.ofNat 32 (2*w)
-  bit : (s.gpr .r11).toNat≤1
+  bit : (s.gpr .r5).toNat≤1
   source : ∃ s0, Inv base table len w M g N d j s0 ∧ s.mem=s0.mem ∧ Rest roundClobbers s0 s
 
 theorem head_ok (s : State) {base table : BitVec 32} {len w M g N d j : Nat}
@@ -308,7 +308,7 @@ theorem head_ok (s : State) {base table : BitVec 32} {len w M g N d j : Nat}
   refine WP.mono (args_ok u (entryPtr:=table+BitVec.ofNat 32 (8*w*j)) readyU (by rw [memU]; exact h.entry)) ?_
   rintro v ⟨p0,p10,p12,count,memV,restV⟩
   refine ⟨p0,p10,p12,count,?_,s,h,memV.trans memU,(rest_round restU).trans (rest_round restV)⟩
-  rw [restV.gpr .r11 (by simp),bit]
+  rw [restV.gpr .r5 (by simp),bit]
   split <;> decide
 
 theorem selection_ready (s : State) {base table : BitVec 32} {len w M g N d j : Nat}
@@ -516,7 +516,7 @@ section
 namespace VG.Proof.Bignum.Arm.CombDigit
 open VG VG.Arm VG.Proof.X25519.Arm
 
-abbrev loadClobbers : List Reg := [.r2,.r11,.r12]
+abbrev loadClobbers : List Reg := [.r2,.r3,.r12]
 
 structure Source (src : BitVec 32) (bs : List Byte) (s : State) : Prop where
   fits : src.toNat + bs.length ≤ 2^32
@@ -528,7 +528,7 @@ theorem load_ok (s : State) {src : BitVec 32} {bs : List Byte} {k : Nat}
     (ptr : s.gpr .r4 = src) (length : s.gpr .r5 = BitVec.ofNat 32 bs.length)
     (index : s.gpr .r9 = BitVec.ofNat 32 k) (indexFit : k < 2^32) :
     WP isa (.block VG.Impl.Bignum.Arm.CombDigit.load) s fun t =>
-      t.gpr .r11 = (bs[bs.length-1-k/8]'(by omega_using [bound])).setWidth 32 ∧
+      t.gpr .r3 = (bs[bs.length-1-k/8]'(by omega_using [bound])).setWidth 32 ∧
       t.gpr .r2 = BitVec.ofNat 32 (k%8) ∧ t.z = decide (k%8=0) ∧
       t.mem = s.mem ∧ Rest loadClobbers s t := by
   have quotient : BitVec.ofNat 32 k >>> 3 = BitVec.ofNat 32 (k/8) := by
@@ -575,7 +575,7 @@ theorem load_ok (s : State) {src : BitVec 32} {bs : List Byte} {k : Nat}
     change e.gpr .r9 &&& 7 = _
     rw [five.other .r9 (by decide),kept.gpr .r9 (by decide),index,rem]
   refine ⟨?_,(congrArg (fun f => f .r2) seven.gpr).trans count,?_,?_,?_⟩
-  · rw [seven.gpr,six.other .r11 (by decide),five.gpr]
+  · rw [seven.gpr,six.other .r3 (by decide),five.gpr]
     rw [four.mem,three.mem,two.mem,one.mem,source.bytes _ (by omega_using [bound])]
   · rw [zero,count]
     change (BitVec.ofNat 32 (k%8) - BitVec.ofNat 32 0 == 0) = _
@@ -719,9 +719,9 @@ theorem saveDigit_ok {base source table : BitVec 32} {len w bytes N M g E i : Na
     (A : TwoExp.Montgomery base len w P regions) (s : State)
     (h : Power base len w M g E s) (hp : P s) (controls : Controls base source table bytes N s)
     (counter : Counter base i s) :
-    WP isa (.block [.str .r11 .r0 196]) s fun t =>
+    WP isa (.block [.str .r3 .r0 196]) s fun t =>
       Power base len w M g E t ∧ P t ∧ Controls base source table bytes N t ∧ Counter base i t ∧
-      t.mem.readW (off (State.addr base) 196) 32=s.gpr .r11 ∧
+      t.mem.readW (off (State.addr base) 196) 32=s.gpr .r3 ∧
       Frame regions s.mem t.mem ∧ Rest roundClobbers s t := by
   have size : 256≤8*len := by
     have fits := h.ready.width ▸ h.ready.layout.2.2.1
@@ -733,7 +733,7 @@ theorem saveDigit_ok {base source table : BitVec 32} {len w bytes N M g E i : Na
   have rest : Rest roundClobbers s t := (update.rest []).mono (by decide)
   obtain ⟨powerT,frame⟩ := h.after_header (d:=196) (by decide) (by decide) update.mem (update.rest [])
     ((update.rest []).gpr .r0 (by decide) |>.trans h.ready.ptr)
-  have outside := writeW32_outside s.mem (State.addr base) (d:=196) (s.gpr .r11) (by decide)
+  have outside := writeW32_outside s.mem (State.addr base) (d:=196) (s.gpr .r3) (by decide)
   rw [←update.mem] at outside
   have controlsT : Controls base source table bytes N t := by
     refine ⟨?_,?_,?_,?_,?_⟩
@@ -821,9 +821,9 @@ open VG VG.Arm VG.Proof.X25519.Arm
 
 private theorem step_ok (s : State) {k : Nat} (positive : 0 < k) (fit : k < 2^32)
     (count : s.gpr .r2 = BitVec.ofNat 32 k) :
-    WP isa (.block [.mov .r11 (.shifted .r11 .lsr 1), .subs .r2 .r2 (.imm 1)]) s fun t =>
-      t.gpr .r11 = s.gpr .r11 >>> 1 ∧ t.gpr .r2 = BitVec.ofNat 32 (k-1) ∧
-      t.z = decide (k=1) ∧ t.mem = s.mem ∧ Rest [.r2,.r11] s t := by
+    WP isa (.block [.mov .r3 (.shifted .r3 .lsr 1), .subs .r2 .r2 (.imm 1)]) s fun t =>
+      t.gpr .r3 = s.gpr .r3 >>> 1 ∧ t.gpr .r2 = BitVec.ofNat 32 (k-1) ∧
+      t.z = decide (k=1) ∧ t.mem = s.mem ∧ Rest [.r2,.r3] s t := by
   refine wp_mov (by rfl) fun u one => ?_
   refine wp_subs (op2_imm (by decide)) fun t two zero => WP.block_nil ?_
   have mid : u.gpr .r2 = BitVec.ofNat 32 k := (one.other .r2 (by decide)).trans count
@@ -831,7 +831,7 @@ private theorem step_ok (s : State) {k : Nat} (positive : 0 < k) (fit : k < 2^32
     rw [mid]
     change BitVec.ofNat 32 k - BitVec.ofNat 32 1 = BitVec.ofNat 32 (k-1)
     exact BitVec.ofNat_sub_ofNat_of_le k 1 (by decide) (by omega)
-  refine ⟨(two.other .r11 (by decide)).trans one.gpr, two.gpr.trans sub, ?_,
+  refine ⟨(two.other .r3 (by decide)).trans one.gpr, two.gpr.trans sub, ?_,
     two.mem.trans one.mem, (one.rest (by simp)).trans (two.rest (by simp))⟩
   rw [zero,sub,ofNat_beq_zero (by omega)]
   exact decide_eq_decide.mpr (by omega)
@@ -839,16 +839,16 @@ private theorem step_ok (s : State) {k : Nat} (positive : 0 < k) (fit : k < 2^32
 theorem shift_ok (s : State) {n : Nat} (positive : 0 < n) (fit : n < 2^32)
     (count : s.gpr .r2 = BitVec.ofNat 32 n) :
     WP isa VG.Impl.Bignum.Arm.CombDigit.shift s fun t =>
-      t.gpr .r11 = s.gpr .r11 >>> n ∧ t.gpr .r2 = 0 ∧ t.mem = s.mem ∧ Rest [.r2,.r11] s t := by
+      t.gpr .r3 = s.gpr .r3 >>> n ∧ t.gpr .r2 = 0 ∧ t.mem = s.mem ∧ Rest [.r2,.r3] s t := by
   let I := fun k t => 0 < k ∧ k ≤ n ∧ t.gpr .r2 = BitVec.ofNat 32 k ∧
-    t.gpr .r11 = s.gpr .r11 >>> (n-k) ∧ t.mem = s.mem ∧ Rest [.r2,.r11] s t
+    t.gpr .r3 = s.gpr .r3 >>> (n-k) ∧ t.mem = s.mem ∧ Rest [.r2,.r3] s t
   unfold VG.Impl.Bignum.Arm.CombDigit.shift
   refine WP.loop (M := isa) I ?_ n s ⟨positive,by omega,count,by simp,rfl,Rest.refl _ _⟩
   intro k t h
   obtain ⟨positiveK,leK,countK,word,mem,rest⟩ := h
   refine WP.mono (step_ok t positiveK (by omega) countK) ?_
   rintro u ⟨wordU,countU,zeroU,memU,restU⟩
-  have next : u.gpr .r11 = s.gpr .r11 >>> (n-(k-1)) := by
+  have next : u.gpr .r3 = s.gpr .r3 >>> (n-(k-1)) := by
     rw [wordU,word,←BitVec.shiftRight_add]
     congr 1
     omega
@@ -874,7 +874,7 @@ end
 namespace VG.Proof.Bignum.Arm.CombDigit
 open VG VG.Arm VG.Proof.X25519.Arm
 
-abbrev bitClobbers : List Reg := [.r2,.r11,.r12]
+abbrev bitClobbers : List Reg := [.r2,.r3,.r12]
 
 theorem Source.of_mem {src : BitVec 32} {bs : List Byte} {s t : State} {rs : List Reg}
     (h : Source src bs s) (mem : t.mem=s.mem) (rest : Rest rs s t) : Source src bs t := by
@@ -894,7 +894,7 @@ private theorem shiftedBit (b : Byte) (r : Nat) :
 private theorem optionalShift_ok (s : State) {r : Nat} (bound : r<8)
     (count : s.gpr .r2=BitVec.ofNat 32 r) (zero : s.z=decide (r=0)) :
     WP isa (.ite .ne VG.Impl.Bignum.Arm.CombDigit.shift (.block [])) s fun t =>
-      t.gpr .r11=s.gpr .r11>>>r ∧ t.mem=s.mem ∧ Rest [.r2,.r11] s t := by
+      t.gpr .r3=s.gpr .r3>>>r ∧ t.mem=s.mem ∧ Rest [.r2,.r3] s t := by
   by_cases h : r=0
   · subst r
     have run : Exec isa (.ite .ne VG.Impl.Bignum.Arm.CombDigit.shift (.block [])) s
@@ -910,7 +910,7 @@ theorem bit_ok (s : State) {src : BitVec 32} {bs : List Byte} {k N : Nat}
     (ptr : s.gpr .r4=src) (length : s.gpr .r5=BitVec.ofNat 32 bs.length)
     (index : s.gpr .r9=BitVec.ofNat 32 k) (width : s.gpr .r8=BitVec.ofNat 32 N) :
     WP isa VG.Impl.Bignum.Arm.CombDigit.bit s fun t =>
-      t.gpr .r11=BitVec.ofNat 32 (if h:k<N then
+      t.gpr .r3=BitVec.ofNat 32 (if h:k<N then
         (bs[bs.length-1-k/8]'(by omega_using [widthBound, h])).toNat / 2^(k%8) % 2 else 0) ∧
       t.mem=s.mem ∧ Rest bitClobbers s t := by
   unfold VG.Impl.Bignum.Arm.CombDigit.bit
@@ -932,7 +932,7 @@ theorem bit_ok (s : State) {src : BitVec 32} {bs : List Byte} {k N : Nat}
       refine wp_dp (op2_imm (by decide)) fun t last => WP.block_nil ?_
       refine ⟨?_,last.mem.trans (memZ.trans (memV.trans memU)),?_⟩
       · rw [last.gpr]
-        change z.gpr .r11 &&& 1 = _
+        change z.gpr .r3 &&& 1 = _
         rw [shifted,byte,shiftedBit]
         simp only [dite_eq_left inside]
       · exact (((restU.mono (by decide)).trans restV).trans
@@ -965,7 +965,7 @@ section
 namespace VG.Proof.Bignum.Arm.CombDigit
 open VG VG.Arm VG.Proof.X25519.Arm
 
-abbrev clobbers : List Reg := [.r2,.r9,.r10,.r11,.r12]
+abbrev clobbers : List Reg := [.r2,.r9,.r10,.r3,.r12]
 
 def value (bs : List Byte) (N k : Nat) : Nat :=
   if k<N then ((bs.getD (bs.length-1-k/8) 0).toNat / 2^(k%8)) % 2 else 0
@@ -1007,7 +1007,7 @@ theorem tooth_ok (s : State) {src : BitVec 32} {bs : List Byte} {k N d a j : Nat
   rw [WP.seq_iff]
   refine WP.mono (bit_ok s source widthBound size indexFit widthFit ptr length index width) ?_
   rintro u ⟨bit,memU,restU⟩
-  have result : u.gpr .r11=BitVec.ofNat 32 (value bs N k) := by
+  have result : u.gpr .r3=BitVec.ofNat 32 (value bs N k) := by
     rw [bit]
     congr 1
     unfold value
@@ -1015,8 +1015,8 @@ theorem tooth_ok (s : State) {src : BitVec 32} {bs : List Byte} {k N d a j : Nat
     · rw [←List.getElem_eq_getD 0]
     · rfl
   have old : u.gpr .r10=BitVec.ofNat 32 a := (restU.gpr .r10 (by decide)).trans digit
-  have operand : (if j=0 then Op2.reg .r11 else .shifted .r11 .lsl j).eval u =
-      some (u.gpr .r11<<<j) := by
+  have operand : (if j=0 then Op2.reg .r3 else .shifted .r3 .lsl j).eval u =
+      some (u.gpr .r3<<<j) := by
     by_cases h : j=0
     · subst j; simp [Op2.eval]
     · simp only [ite_eq_right h,Op2.eval]
@@ -1029,7 +1029,7 @@ theorem tooth_ok (s : State) {src : BitVec 32} {bs : List Byte} {k N d a j : Nat
     rw [one.other .r9 (by decide),one.other .r7 (by decide),restU.gpr .r9 (by decide),
       restU.gpr .r7 (by decide),index,stride,←BitVec.ofNat_add]
   · rw [two.other .r10 (by decide),one.gpr]
-    change u.gpr .r10 ||| (u.gpr .r11<<<j)=_
+    change u.gpr .r10 ||| (u.gpr .r3<<<j)=_
     rw [old,result,appendBit digitBound (value_lt _ _ _) tooth]
   · exact ((restU.mono (by decide)).trans (one.rest (by decide))).trans
       (two.rest (by decide))
@@ -1076,8 +1076,8 @@ theorem code_ok (s : State) {src : BitVec 32} {bs : List Byte} {N i d : Nat}
     (row : s.gpr .r6=BitVec.ofNat 32 i) (stride : s.gpr .r7=BitVec.ofNat 32 d)
     (width : s.gpr .r8=BitVec.ofNat 32 N) :
     WP isa VG.Impl.Bignum.Arm.CombDigit.code s fun t =>
-      t.gpr .r11=BitVec.ofNat 32 (prefixValue bs N i d 5) ∧
-      (t.gpr .r11).toNat<32 ∧ t.mem=s.mem ∧ Rest clobbers s t := by
+      t.gpr .r3=BitVec.ofNat 32 (prefixValue bs N i d 5) ∧
+      (t.gpr .r3).toNat<32 ∧ t.mem=s.mem ∧ Rest clobbers s t := by
   have step (j : Nat) (hj : j<5) (t : State) (h : GatherInv s bs N i d j t) :
       WP isa (VG.Impl.Bignum.Arm.CombDigit.tooth j) t (GatherInv s bs N i d (j+1)) := by
     have posBound : j*d≤5*d := Nat.mul_le_mul_right d (by omega_using [hj])
@@ -1115,7 +1115,7 @@ theorem code_ok (s : State) {src : BitVec 32} {bs : List Byte} {N i d : Nat}
   refine WP.mono (step 4 (by decide) s4 h4) ?_
   intro s5 h5
   refine wp_mov (op2_reg _ _) fun t last => WP.block_nil ?_
-  have result : t.gpr .r11=BitVec.ofNat 32 (prefixValue bs N i d 5) := last.gpr.trans h5.digit
+  have result : t.gpr .r3=BitVec.ofNat 32 (prefixValue bs N i d 5) := last.gpr.trans h5.digit
   have bounded : prefixValue bs N i d 5<32 := prefixValue_lt bs N i d 5
   refine ⟨result,?_,last.mem.trans h5.mem,h5.rest.trans (last.rest (by decide))⟩
   rw [result,BitVec.toNat_ofNat,Nat.mod_eq_of_lt (by omega_using [bounded])]
@@ -1165,8 +1165,8 @@ theorem code_digit_ok (s : State) {src : BitVec 32} {bs : List Byte} {N i : Nat}
     (stride : s.gpr .r7=BitVec.ofNat 32 (Spec.Rsa.FixedBaseComb.rows N))
     (width : s.gpr .r8=BitVec.ofNat 32 N) :
     WP isa VG.Impl.Bignum.Arm.CombDigit.code s fun t =>
-      t.gpr .r11=BitVec.ofNat 32 (VG.Proof.Rsa.FixedBaseComb.digit N (Spec.Rsa.os2ip bs) i) ∧
-      (t.gpr .r11).toNat<32 ∧ t.mem=s.mem ∧ VG.Proof.X25519.Arm.Rest clobbers s t := by
+      t.gpr .r3=BitVec.ofNat 32 (VG.Proof.Rsa.FixedBaseComb.digit N (Spec.Rsa.os2ip bs) i) ∧
+      (t.gpr .r3).toNat<32 ∧ t.mem=s.mem ∧ VG.Proof.X25519.Arm.Rest clobbers s t := by
   simpa only [prefixValue_eq_digit bs N i widthBound bound] using
     code_ok s source widthBound size positions widthFit ptr length row stride width
 
@@ -1190,8 +1190,8 @@ theorem gather_ok {base source table : BitVec 32} {len w N M g E i : Nat} {bs : 
     (bound : Spec.Rsa.os2ip bs<2^N) :
     WP isa (.seq (.block VG.Impl.Bignum.Arm.CombExp.digitArgs) VG.Impl.Bignum.Arm.CombDigit.code) s fun t =>
       Power base len w M g E t ∧ P t ∧ Controls base source table bs.length N t ∧ Counter base (i+1) t ∧
-      t.gpr .r11=BitVec.ofNat 32 (VG.Proof.Rsa.FixedBaseComb.digit N (Spec.Rsa.os2ip bs) i) ∧
-      (t.gpr .r11).toNat<32 ∧ t.mem=s.mem ∧ Rest roundClobbers s t := by
+      t.gpr .r3=BitVec.ofNat 32 (VG.Proof.Rsa.FixedBaseComb.digit N (Spec.Rsa.os2ip bs) i) ∧
+      (t.gpr .r3).toNat<32 ∧ t.mem=s.mem ∧ Rest roundClobbers s t := by
   rw [WP.seq_iff]
   refine WP.mono (digitArgs_ok s h.ready controls counter fits) ?_
   rintro u ⟨src,byteLen,row,stride,width,memU,restU⟩
@@ -1336,7 +1336,7 @@ open VG VG.Arm
 
 private structure GatheredInput (base source table : BitVec 32) (len w bytes N M g E i digit : Nat)
     (P : State→Prop) (s : State) : Prop extends RowInput base source table len w bytes N M g E i P s where
-  value : s.gpr .r11=BitVec.ofNat 32 digit
+  value : s.gpr .r3=BitVec.ofNat 32 digit
   bound : digit<32
 
 private theorem gathered_ok (backend : MontBackend) (base source table sp : BitVec 32)
@@ -1361,7 +1361,7 @@ private theorem savedScan_ok (backend : MontBackend) (base source table sp : Bit
     (len w bytes N M g E i digit : Nat) (bs : List Byte)
     (s : State) (h : GatheredInput base source table len w bytes N M g E i digit
       (Persistent base source table sp len w M g N bs) s) :
-    WP isa (.block [.str .r11 .r0 196]) s (CombScan.Input base table len w M g N digit) := by
+    WP isa (.block [.str .r3 .r0 196]) s (CombScan.Input base table len w M g N digit) := by
   let A := arithmetic backend base source table sp len w M g N bs
   refine WP.mono (saveDigit_ok A s h.power h.persistent h.controls h.counter) ?_
   rintro t ⟨power,p,controls,_,digitValue,_,_⟩
@@ -1370,7 +1370,7 @@ private theorem savedScan_ok (backend : MontBackend) (base source table sp : Bit
     digitValue.trans h.value,controls.tablePtr⟩
 
 private theorem save_ct : RelCT isa (fun s t => s.gpr .r0=t.gpr .r0)
-    (.block [.str .r11 .r0 196]) (fun _ _ => True) := by
+    (.block [.str .r3 .r0 196]) (fun _ _ => True) := by
   apply RelCT.taint (A:=taint) (Taint.ofRegs [.r0]) _ (by taint_decide)
   intro s t h
   exact Taint.agree_ofRegs (by intro r hr; simp only [List.mem_singleton] at hr; subst r; exact h)

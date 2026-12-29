@@ -44,7 +44,10 @@ sub r4, r6, r0
 sub r0, r0, #1
 movw r1, #1
 add r5, r6, #127
+mov r6, r7
 bl {vg_rc2_pi_loop}
+mov r7, r6
+sub r6, r5, #127
 22:
 mov r9, r7
 lsl r9, r9, #29
@@ -113,7 +116,8 @@ cmp r0, r6
 bne 217f
 b 218f
 217:
-mov r4, r7
+add r4, r6, #128
+sub r4, r4, r0
 mvn r1, #0
 mov r5, r6
 bl {vg_rc2_pi_loop}

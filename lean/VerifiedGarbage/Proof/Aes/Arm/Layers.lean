@@ -390,6 +390,9 @@ theorem noMem_ok (s : State) : Ok noMem s where
   slots := by simp only [noMem]; have := (s.gpr sb).isLt; omega_using [this]
   sep k hk := by simp [noMem] at hk
 
+/-- Slot 0, where the MixColumns of odd forms keep a word. -/
+def mixMem : Cfg := { base := sb, slots := 1, ext := sb, exts := 0 }
+
 /-- The slices `r j` hold input words `j`. -/
 def rIns (r : Nat → Reg) : List (Reg × Nat) := (List.range 8).map fun k => (r k, k)
 
@@ -398,22 +401,22 @@ def rOuts (r : Nat → Reg) (g : Nat → Nat → List Nat) : List (Reg × (Nat �
   (List.range 8).map fun j => (r j, g j)
 
 /-- The check of a linear layer from `a j` to `d j`. -/
-noncomputable def linCheck (is : List Instr) (a d : Nat → Reg) (g : Nat → Nat → List Nat) : Bool :=
-  check (lanes 32 8) noMem (linExt 0) is (linEnv (rIns a)) (linPost 8 (rOuts d g))
+noncomputable def linCheck (is : List Instr) (a d : Nat → Reg) (g : Nat → Nat → List Nat) (c : Cfg := noMem) : Bool :=
+  check (lanes 32 8) c (linExt 0) is (linEnv (rIns a)) (linPost 8 (rOuts d g))
 
 theorem ortho_check : linCheck ortho q q orthoG = true := by decide +kernel
 theorem sr2Words_check : linCheck sr2Words q q sr2WordsG = true := by decide +kernel
-theorem mix0_check : linCheck (Impl.Aes.Arm.mixColumns 0) p q (linG 0 mcWords) = true := by decide +kernel
-theorem mix1_check : linCheck (Impl.Aes.Arm.mixColumns 1) p q (linG 1 mcWords) = true := by decide +kernel
-theorem mix2_check : linCheck (Impl.Aes.Arm.mixColumns 2) p q (linG 2 mcWords) = true := by decide +kernel
-theorem mix3_check : linCheck (Impl.Aes.Arm.mixColumns 3) p q (linG 3 mcWords) = true := by decide +kernel
-theorem inv0_check : linCheck (Impl.Aes.Arm.invMixColumns 0) p q (linG 0 invMcWords) = true := by decide +kernel
-theorem inv1_check : linCheck (Impl.Aes.Arm.invMixColumns 1) p q (linG 1 invMcWords) = true := by decide +kernel
-theorem inv2_check : linCheck (Impl.Aes.Arm.invMixColumns 2) p q (linG 2 invMcWords) = true := by decide +kernel
-theorem inv3_check : linCheck (Impl.Aes.Arm.invMixColumns 3) p q (linG 3 invMcWords) = true := by decide +kernel
+theorem mix0_check : linCheck (Impl.Aes.Arm.mixColumns 0) p q (linG 0 mcWords) mixMem = true := by decide +kernel
+theorem mix1_check : linCheck (Impl.Aes.Arm.mixColumns 1) p q (linG 1 mcWords) mixMem = true := by decide +kernel
+theorem mix2_check : linCheck (Impl.Aes.Arm.mixColumns 2) p q (linG 2 mcWords) mixMem = true := by decide +kernel
+theorem mix3_check : linCheck (Impl.Aes.Arm.mixColumns 3) p q (linG 3 mcWords) mixMem = true := by decide +kernel
+theorem inv0_check : linCheck (Impl.Aes.Arm.invMixColumns 0) p q (linG 0 invMcWords) mixMem = true := by decide +kernel
+theorem inv1_check : linCheck (Impl.Aes.Arm.invMixColumns 1) p q (linG 1 invMcWords) mixMem = true := by decide +kernel
+theorem inv2_check : linCheck (Impl.Aes.Arm.invMixColumns 2) p q (linG 2 invMcWords) mixMem = true := by decide +kernel
+theorem inv3_check : linCheck (Impl.Aes.Arm.invMixColumns 3) p q (linG 3 invMcWords) mixMem = true := by decide +kernel
 
 theorem mix_check {f : Nat} (hf : f < 4) :
-    linCheck (Impl.Aes.Arm.mixColumns f) p q (linG f mcWords) = true := by
+    linCheck (Impl.Aes.Arm.mixColumns f) p q (linG f mcWords) mixMem = true := by
   rcases f with _ | _ | _ | _ | f
   · exact mix0_check
   · exact mix1_check
@@ -422,7 +425,7 @@ theorem mix_check {f : Nat} (hf : f < 4) :
   · omega_using [hf]
 
 theorem inv_check {f : Nat} (hf : f < 4) :
-    linCheck (Impl.Aes.Arm.invMixColumns f) p q (linG f invMcWords) = true := by
+    linCheck (Impl.Aes.Arm.invMixColumns f) p q (linG f invMcWords) mixMem = true := by
   rcases f with _ | _ | _ | _ | f
   · exact inv0_check
   · exact inv1_check
@@ -438,27 +441,40 @@ theorem frame_nil {m m' : Mem} {a : Addr} (h : Frame [⟨a, 4 * 0⟩] m m') : m'
     simp only [List.mem_singleton] at hr; subst hr
     simp [Region.Contains] at hc
 
-/-- A linear layer that the check accepts. -/
+/-- A linear layer that the check accepts, with the memory it may use. -/
+theorem linMem_ok {is : List Instr} {a d : Nat → Reg} {g : Nat → Nat → List Nat} {c : Cfg} (hc : c.exts = 0)
+    (hchk : linCheck is a d g c = true) {s : State} (hok : Ok c s) :
+    ∃ s', runBlock isa is s = some s' ∧
+      (∀ j < 8, ∀ x < 32, (s'.gpr (d j)).getLsbD x = Straight.xorBits (fun k => s.gpr (a k)) (g j x)) ∧
+      s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧ Frame [slotRegion c s] s.mem s'.mem ∧
+      (∀ r, (is.all fun i => !clobbers i r) = true → s'.gpr r = s.gpr r) := by
+  obtain ⟨s', hs', hout, hrd, hwr, hsp, hoth, hfr⟩ := linear_ok hchk hok (fun k => s.gpr (a k))
+    (fun r i hri => by
+      simp only [rIns, List.mem_map, List.mem_range, Prod.mk.injEq] at hri
+      obtain ⟨i, hi, rfl, rfl⟩ := hri
+      exact ⟨by omega_using [hi], rfl⟩) (fun j hj => by rw [hc] at hj; exact absurd hj (Nat.not_lt_zero _))
+  have hmem : ∀ j < 8, (d j, g j) ∈ rOuts d g := fun j hj => by
+    simp only [rOuts, List.mem_map, List.mem_range]; exact ⟨j, hj, rfl⟩
+  exact ⟨s', hs', fun j hj x hx => hout _ _ (hmem j hj) x hx, hrd, hwr, hsp, hfr, hoth⟩
+
+/-- A linear layer that the check accepts, on registers alone. -/
 theorem lin_ok {is : List Instr} {a d : Nat → Reg} {g : Nat → Nat → List Nat}
     (hchk : linCheck is a d g = true) (s : State) :
     ∃ s', runBlock isa is s = some s' ∧
       (∀ j < 8, ∀ x < 32, (s'.gpr (d j)).getLsbD x = Straight.xorBits (fun k => s.gpr (a k)) (g j x)) ∧
       s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧ s'.mem = s.mem ∧
       (∀ r, (is.all fun i => !clobbers i r) = true → s'.gpr r = s.gpr r) := by
-  obtain ⟨s', hs', hout, hrd, hwr, hsp, hoth, hfr⟩ := linear_ok hchk (noMem_ok s) (fun k => s.gpr (a k))
-    (fun r i hri => by
-      simp only [rIns, List.mem_map, List.mem_range, Prod.mk.injEq] at hri
-      obtain ⟨i, hi, rfl, rfl⟩ := hri
-      exact ⟨by omega_using [hi], rfl⟩) (fun j hj => by simp [noMem] at hj)
-  have hmem : ∀ j < 8, (d j, g j) ∈ rOuts d g := fun j hj => by
-    simp only [rOuts, List.mem_map, List.mem_range]; exact ⟨j, hj, rfl⟩
-  exact ⟨s', hs', fun j hj x hx => hout _ _ (hmem j hj) x hx, hrd, hwr, hsp, frame_nil hfr, hoth⟩
+  obtain ⟨s', h1, h2, h3, h4, h5, h6, h7⟩ := linMem_ok rfl hchk (noMem_ok s)
+  exact ⟨s', h1, h2, h3, h4, h5, frame_nil h6, h7⟩
 
 /-- The words of the state's registers. -/
 abbrev Q (s : State) (i : Nat) : BitVec 32 := s.gpr (q i)
 
-/-- The registers `ortho` (and the key setup's layers) may write. -/
-def orthoWrites : List Reg := [.r0, .r1, .r2, .r3, .r4, .r5, .r6, .r7, .r10, .r11]
+/-- The registers `ortho` may write. -/
+def orthoWrites : List Reg := [.r0, .r1, .r2, .r3, .r4, .r5, .r6, .r7, .r10, .r12]
+
+/-- The registers the key setup's layers write. -/
+def keyLinWrites : List Reg := [.r0, .r1, .r2, .r3, .r4, .r5, .r6, .r7, .r10]
 
 theorem ortho_writes : ∀ r, r ∉ orthoWrites → (ortho.all fun i => !clobbers i r) = true := by
   intro r; cases r <;> decide +kernel
@@ -485,25 +501,25 @@ theorem sr2Words_ok (s : State) :
   · revert hr; cases r <;> decide +kernel
 
 theorem mix_keeps : ∀ f < 4, ((Impl.Aes.Arm.mixColumns f).all fun i => !clobbers i sb) = true ∧
-    (f % 2 = 0 → ((Impl.Aes.Arm.mixColumns f).all fun i => !clobbers i kp) = true) := by decide +kernel
+    (f = 0 → ((Impl.Aes.Arm.mixColumns f).all fun i => !clobbers i kp) = true) := by decide +kernel
 
 theorem invMix_keeps : ∀ f < 4, ((Impl.Aes.Arm.invMixColumns f).all fun i => !clobbers i sb) = true := by
   decide +kernel
 
-theorem mix_ok {f : Nat} (hf : f < 4) (s : State) :
+theorem mix_ok {f : Nat} (hf : f < 4) {s : State} (hok : Ok mixMem s) :
     ∃ s', runBlock isa (Impl.Aes.Arm.mixColumns f) s = some s' ∧
       (∀ S, BsRel f (fun j => s.gpr (p j)) S → BsRel f (Q s') fun b => Spec.Aes.mixColumns (S b)) ∧
-      s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧ s'.mem = s.mem ∧ s'.gpr sb = s.gpr sb ∧
-      (f % 2 = 0 → s'.gpr kp = s.gpr kp) := by
-  obtain ⟨s', hs', hout, hrd, hwr, hsp, hm, hoth⟩ := lin_ok (mix_check hf) s
+      s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧ Frame [slotRegion mixMem s] s.mem s'.mem ∧ s'.gpr sb = s.gpr sb ∧
+      (f = 0 → s'.gpr kp = s.gpr kp) := by
+  obtain ⟨s', hs', hout, hrd, hwr, hsp, hm, hoth⟩ := linMem_ok rfl (mix_check hf) hok
   exact ⟨s', hs', fun S hS => bs_linear hf mc_lin hout hS, hrd, hwr, hsp, hm, hoth sb (mix_keeps f hf).1,
     fun h => hoth kp ((mix_keeps f hf).2 h)⟩
 
-theorem invMix_ok {f : Nat} (hf : f < 4) (s : State) :
+theorem invMix_ok {f : Nat} (hf : f < 4) {s : State} (hok : Ok mixMem s) :
     ∃ s', runBlock isa (Impl.Aes.Arm.invMixColumns f) s = some s' ∧
       (∀ S, BsRel f (fun j => s.gpr (p j)) S → BsRel f (Q s') fun b => Spec.Aes.invMixColumns (S b)) ∧
-      s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧ s'.mem = s.mem ∧ s'.gpr sb = s.gpr sb := by
-  obtain ⟨s', hs', hout, hrd, hwr, hsp, hm, hoth⟩ := lin_ok (inv_check hf) s
+      s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧ Frame [slotRegion mixMem s] s.mem s'.mem ∧ s'.gpr sb = s.gpr sb := by
+  obtain ⟨s', hs', hout, hrd, hwr, hsp, hm, hoth⟩ := linMem_ok rfl (inv_check hf) hok
   exact ⟨s', hs', fun S hS => bs_linear hf invMc_lin hout hS, hrd, hwr, hsp, hm, hoth sb (invMix_keeps f hf)⟩
 
 end VG.Proof.Aes.Arm

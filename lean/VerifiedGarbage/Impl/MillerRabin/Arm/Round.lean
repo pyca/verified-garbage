@@ -124,7 +124,7 @@ def tabCopyArgs : List Instr :=
 
 def tabCopyStore : Prog isa :=
   .seq (.block (tabCopyArgs ++ ptr .r10 aY ++ ptr .r12 aY ++
-    [.mov .lr (.reg .r9), .mov .r11 (.imm 0)])) copyWords
+    [.mov .lr (.reg .r9), .mov .r5 (.imm 0)])) copyWords
 
 def tabCopy : Prog isa := .seq (.block [.ldr .lr .r8 sK]) tabCopyStore
 

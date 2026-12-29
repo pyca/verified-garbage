@@ -40,8 +40,8 @@ def argumentsFor (cached : Bool) : List Instr := arguments ++ if cached then [
 def argumentBytes (cached : Bool) : Nat := if cached then 40 else 32
 
 def terminal (status : Nat) : List Instr := [
-  .mov .r10 (.imm 0), .mov .r11 (.imm (BitVec.ofNat 32 status)),
-  stf .r10 0, stf .r10 1, stf .r10 3, .str .r10 .r4 28, stf .r11 14]
+  .mov .r10 (.imm 0), .mov .lr (.imm (BitVec.ofNat 32 status)),
+  stf .r10 0, stf .r10 1, stf .r10 3, .str .r10 .r4 28, stf .lr 14]
 
 def zeroOutput (slot : Nat) : Prog isa := .seq (.block [
   ldf .r0 slot, ldf .lr 2, .mov .r2 (.imm 0)]) Domain.GenerateKey.zeros
@@ -50,20 +50,20 @@ def zeroOutputs : Prog isa := .seq (zeroOutput 5) (zeroOutput 6)
 def exhausted : Prog isa := .seq (.block (terminal 3)) zeroOutputs
 
 def advanceLoads : List Instr := [
-  .mov .r9 (.reg .r0), ldf .r10 2, ldf .r11 9, ldf .r12 10, ldf .r3 11]
+  .mov .r9 (.reg .r0), ldf .r10 2, ldf .lr 9, ldf .r12 10, ldf .r3 11]
 
 def advanceUpdate : List Instr := [
-  .dp .add .r11 .r11 (.reg .r10), .dp .sub .r12 .r12 (.reg .r10), .dp .add .r3 .r3 (.reg .r10),
-  stf .r11 9, stf .r12 10, stf .r3 11]
+  .dp .add .lr .lr (.reg .r10), .dp .sub .r12 .r12 (.reg .r10), .dp .add .r3 .r3 (.reg .r10),
+  stf .lr 9, stf .r12 10, stf .r3 11]
 
 def advance : List Instr := advanceLoads ++ advanceUpdate
 
 def rejectedScalar : List Instr := [
-  ldf .r10 1, .dp .sub .r10 .r10 (.imm 1), .mov .r11 (.imm 4), stf .r10 1, stf .r11 14]
+  ldf .r10 1, .dp .sub .r10 .r10 (.imm 1), .mov .lr (.imm 4), stf .r10 1, stf .lr 14]
 
 def rejectedPublic : List Instr := [
-  ldf .r10 0, .dp .sub .r10 .r10 (.imm 1), .mov .r11 (.imm 128), .mov .r12 (.imm 4),
-  stf .r10 0, stf .r11 1, stf .r12 14]
+  ldf .r10 0, .dp .sub .r10 .r10 (.imm 1), .mov .lr (.imm 128), .mov .r12 (.imm 4),
+  stf .r10 0, stf .lr 1, stf .r12 14]
 
 def classify : Prog isa := .seq (.block (advance ++ [.cmp .r9 (.imm 1)]))
   (.ite .eq (.block (terminal 1)) (.seq (.block [.cmp .r9 (.imm 2)])
@@ -71,12 +71,12 @@ def classify : Prog isa := .seq (.block (advance ++ [.cmp .r9 (.imm 1)]))
       (.ite .eq (.block rejectedPublic) exhausted)))))
 
 def request : Prog isa := .seq (.block [
-  ldf .r10 2, .mov .r11 (.imm 0), stf .r10 3, .str .r11 .r4 28, stf .r11 14]) zeroOutputs
+  ldf .r10 2, .mov .lr (.imm 0), stf .r10 3, .str .lr .r4 28, stf .lr 14]) zeroOutputs
 
 /-- Turn the public unsigned length comparison into a branch flag. -/
 def room : List Instr := [
-  ldf .r9 10, ldf .r10 2, .subs .r11 .r9 (.reg .r10), .mov .r11 (.imm 0),
-  .adc .r11 .r11 (.imm 0), .cmp .r11 (.imm 0)]
+  ldf .r9 10, ldf .r10 2, .subs .lr .r9 (.reg .r10), .mov .lr (.imm 0),
+  .adc .lr .lr (.imm 0), .cmp .lr (.imm 0)]
 
 def attemptRunFor (cached : Bool) (attempt : Prog isa) : Prog isa :=
   .frame (.alloc (argumentBytes cached))

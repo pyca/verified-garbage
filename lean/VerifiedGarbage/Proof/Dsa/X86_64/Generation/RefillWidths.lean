@@ -374,7 +374,7 @@ theorem forwardFns_run {name u f p : String} {body : Prog isa} (hk : 6 ≤ (sig.
   have hex : Exec isa (forwardFns bytes (nStack sig) (Impl.Dsa.X86_64.ParameterSearch.fnAddrs u f p) name body)
       s _ _ :=
     Exec.frame hpush (Exec.seq (Exec.block hrun') (Exec.call (name := name) (call_callEntry w') hw hret)) hpop
-  simp only [isa, addrs, List.map_nil, List.nil_append, List.append_nil, allocState_rsp',
+  simp only [isa, reduceAddrs, List.map_nil, List.nil_append, List.append_nil, allocState_rsp',
     List.map_cons, State.withRegions_gpr, hrsp₃, hw'rsp] at hex
   have h8 : s₃.gpr .rsp + 8 = s.gpr .rsp - BitVec.ofNat 64 bytes := by
     rw [hrsp₃, BitVec.sub_add_cancel]

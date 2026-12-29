@@ -21,7 +21,7 @@ call rather than for every block. A call on no blocks prepares no keys.
 
 The keys wait in the callee's working space, at the end of the mode's
 scratch buffer, which nothing else writes; the preparation, like every
-call, keeps `r4`–`r8` and `r11`.
+call, keeps `r4`–`r8` and `r10`.
 -/
 
 @[expose] public section
@@ -51,7 +51,7 @@ variable (c : Core)
 /-- The arguments of the keys' preparation: the schedule, the number of
 rounds (if any), and the callee's working space. -/
 def keysArgs : List Instr :=
-  mov .r0 .r4 :: ((if c.rounds then [mov .r1 .r11] else []) ++
+  mov .r0 .r4 :: ((if c.rounds then [mov .r1 .r10] else []) ++
     [.dp .add c.dReg .r8 (.imm (BitVec.ofNat 32 c.csOff))])
 
 /-- The keys prepared in the callee's working space. -/

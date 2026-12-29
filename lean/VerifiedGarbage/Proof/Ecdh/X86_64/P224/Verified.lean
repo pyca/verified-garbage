@@ -48,6 +48,10 @@ meta import VerifiedGarbage.Proof.Framework.Contract
 meta import VerifiedGarbage.Spec.EcKey.P224
 meta import VerifiedGarbage.Spec.Ecdh.Generic
 meta import VerifiedGarbage.Proof.Framework.GetElem
+public import VerifiedGarbage.Impl.P224.X86_64.Shared
+import VerifiedGarbage.Proof.P224.X86_64.Shared
+public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
+import VerifiedGarbage.Proof.Framework.X86_64.OutlineVerified
 
 /-! ### `Ecdh.X86_64.P224.Contract`, which only this module used -/
 
@@ -218,47 +222,49 @@ theorem ecdh_ct : ConstantTime isa ecdhX86_64.pre ecdhX86_64.pub exchangeP224 :=
   · exact h4
   · exact h0
 
-/-- The contract with 8 bytes of stack, for the calls' return address. -/
-theorem implies8 :
-    ecdhX86_64.Implies (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P224.inst X86_64.abi 8) :=
-  implies.stack8_abi (by
+/-- The contract with 16 bytes of stack, for the calls' return addresses. -/
+theorem implies16 :
+    ecdhX86_64.Implies (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P224.inst X86_64.abi 16) :=
+  implies.stack16_abi (by
     sig_implies_sat [Spec.EcKey.P224.inst, Spec.Ecdh.Instance.exchangeContract,
       Spec.Ecdh.Instance.exchangeSig, Spec.P224.curve, Spec.EcKey.scratchWords, X86_64.abi,
       X86_64.argRegs, satState] [satState] using satState)
 
-/-- The output is apart from the calls' return address. -/
+/-- The output is apart from the calls' return addresses. -/
 theorem ecdh_patch (s b : State) (hv : Mem) (u : Nat → BitVec 64)
-    (hs : (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P224.inst X86_64.abi 8).pre s)
-    (hp : ecdhX86_64.post s b) : ecdhX86_64.post s (b.patch (hole (s.gpr .rsp)) hv u) := by
-  obtain ⟨-, hwr, -⟩ := implies8.pre s hs
-  have hb := Clear.wr_bytes (Sig.clear_of_pre hs) (p := s.gpr .rdi) (n := 28)
+    (hs : (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P224.inst X86_64.abi 16).pre s)
+    (hp : ecdhX86_64.post s b) : ecdhX86_64.post s (b.patch (holeN (s.gpr .rsp) 2) hv u) := by
+  obtain ⟨-, hwr, -⟩ := implies16.pre s hs
+  have hb := Clear.wr_bytes (Sig.clearN_of_pre (d := 1) hs) (p := s.gpr .rdi) (n := 28)
     (by rw [hwr]; simp) (by decide)
   simpa only [ecdhX86_64, State.patch_gpr, EcKey.bytesAt_patch hb] using hp
 
+theorem ecdhS_inlineOk : exchangeP224S.InlineOkN 2 = true := by lit_decide
+
 theorem ecdh_verified (hL : Weierstrass.Law Spec.P224.curve) (hI : Weierstrass.X86_64.InvSounds) :
-    Verified X86_64.target exchangeP224 (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P224.inst X86_64.abi 8) :=
-  Verified.of_inline_ct ecdh_inlineOk (ecdh_x86 hL hI) ecdh_ct implies8
-    (fun _ h => Sig.clear_of_pre h) ecdh_patch
+    Verified X86_64.target exchangeP224S (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P224.inst X86_64.abi 16) :=
+  Verified.outlined_inline ecdh_inlineOk ecdhS_inlineOk (Proof.P224.X86_64.Shared.same exchangeP224) (ecdh_x86 hL hI) ecdh_ct implies16
+    (fun _ h => Sig.clearN_of_pre (d := 1) h) ecdh_patch fun _ _ _ _ h => Sig.rsp_of_pub h
 
 /-! ## Without secret residue -/
 
-theorem exchange_codeSp : exchangeP224.all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+theorem exchange_codeSp : exchangeP224S.all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
 
 /-- `vg_ecdh_p224` as emitted (`Impl.Ecdh.X86_64.Fn.exchangeP224`), its cleanup included,
 meets its contract in constant time and returns without secret residue. -/
 theorem exchange_scrubbed.body (hL : Weierstrass.Law Spec.P224.curve) (hI : Weierstrass.X86_64.InvSounds) :
-    VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeP224.body (Spec.Ecdh.P224.exchangeApi.contract X86_64.abi 8) 32 :=
+    VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeP224.body (Spec.Ecdh.P224.exchangeApi.contract X86_64.abi 16) 32 :=
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ecdh.P224.exchangeApi)
-    { code := exchangeP224
-      stack := 8
+    { code := exchangeP224S
+      stack := 16
       verified := ecdh_verified hL hI
       spSafe := exchange_codeSp } .sse (VG.Proof.EcKey.X86_64.Scrub.exchangeOut _ _)
 
 /-- `exchange_scrubbed.body` in a frame with a record. -/
 theorem exchange_scrubbed (hL : Weierstrass.Law Spec.P224.curve) (hI : Weierstrass.X86_64.InvSounds) :
-    VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeP224 (Spec.Ecdh.P224.exchangeApi.contract X86_64.abi (8 + 16)) 32 :=
-  X86_64.Scrub.framed_scrubKs (c := exchangeP224) (n := 8) (exchange_scrubbed.body hL hI)
+    VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeP224 (Spec.Ecdh.P224.exchangeApi.contract X86_64.abi (16 + 16)) 32 :=
+  X86_64.Scrub.framed_scrubKs (c := exchangeP224S) (n := 16) (exchange_scrubbed.body hL hI)
     ((VG.Proof.EcKey.X86_64.Scrub.exchangeOut _ _)) (exchange_codeSp) (by lit_decide) (Nat.le_refl _) (by lit_decide)
     (hsat := by exact VG.X86_64.sat_regsOf [] (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
 

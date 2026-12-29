@@ -4,6 +4,7 @@ module
 
 public import VerifiedGarbage.Proof.SlhDsa.X86_64.SignTopBody
 import VerifiedGarbage.Proof.Framework.Omega
+import VerifiedGarbage.Proof.Framework.X86_64.ReduceClobbers
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.SlhDsa.X86_64.KeyGen
 import VerifiedGarbage.Proof.SlhDsa.X86_64.LevelsBase
@@ -63,14 +64,28 @@ theorem hsFold_tree {p : Params} {M skSeed pkSeed : List Byte} {T I : Nat} (hT :
     exact Nat.lt_of_le_of_lt (by simp only [hsStep, Nat.shiftRight_eq_div_pow]; exact Nat.div_le_self _ _)
       (hsFold_tree hT k)
 
-/-- The first block of a layer. -/
-abbrev lblock (p : Params) : List Instr :=
-  [.mov .r10 (.mem (var 2)), .mov .r9 (.mem (var 0))] ++ Impl.SlhDsa.X86_64.Shake.treeLanes p .r10 .r9 ++
-    [.mov .rdi (.reg .rbx), .mov .rsi (.mem (var 1)), .mov .rdx (.mem (var 3))]
+/-- The code before a layer's XMSS signature. -/
+abbrev lblock (p : Params) : Prog isa :=
+  .seq (.block [.mov .r10 (.mem (var 2)), .mov .r9 (.mem (var 0))]) (.seq (Impl.SlhDsa.X86_64.Shake.treeCall p)
+    (.block [.mov .rdi (.reg .rbx), .mov .rsi (.mem (var 1)), .mov .rdx (.mem (var 3))]))
 
-theorem lblock_nm (p : Params) : (Code.block (lblock p) : Prog isa).allInstrs (fun i => !loadsMxcsr i) = true := by
-  simp [Code.allInstrs_eq, instrs, lblock, Impl.SlhDsa.X86_64.Shake.treeLanes, Impl.SlhDsa.X86_64.setField,
-    Impl.SlhDsa.X86_64.setFieldR, List.all_flatMap, loadsMxcsr]
+theorem lblock_nm (p : Params) : (lblock p).allInstrs (fun i => !loadsMxcsr i) = true := by
+  simp [Code.allInstrs_eq, instrs, lblock, Impl.SlhDsa.X86_64.Shake.treeCall, Impl.SlhDsa.X86_64.Shake.treeLanes,
+    Impl.SlhDsa.X86_64.setField, Impl.SlhDsa.X86_64.setFieldR, List.all_flatMap, loadsMxcsr]
+
+/-- What the code before a layer's XMSS signature leaves, from `t`. -/
+abbrev LPost (L : SL) (g : Reg → BitVec 64) (m₀ : Mem) (j T : Nat) (t t' : State) : Prop :=
+  Ctx L g m₀ t' ∧ Adr L t'.mem (Proof.SlhDsa.layerTree j T) ∧ t'.gpr .rdi = L.S ∧
+    t'.gpr .rsi = t.mem.readW (L.var 1) 64 ∧ t'.gpr .rdx = t.mem.readW (L.var 3) 64 ∧
+    Frame [KeyGen.lanesR L.S, below L.SP 8] t.mem t'.mem
+
+/-- Bytes of `scratch` apart from the lanes are apart from what it changes. -/
+theorem lframe_scr (hL : L.Ok) {o l : Nat} (h : o + l ≤ 65536) (h' : o + l ≤ 3296 ∨ 12640 ≤ o) :
+    ∀ r ∈ [KeyGen.lanesR L.S, below L.SP 8], Region.Disjoint ⟨at' L.S o, l⟩ r := fun r hr => by
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl
+  · exact Levels.disj_scr L.S (by simp only [Layout.oA]; omega) h (by simp only [Layout.oA]; omega)
+  · exact patch_scr hL h _ (List.mem_singleton_self _)
 
 theorem lblock_ok {p : Params} (hL : L.Ok) (hn : L.n = p.n) {t : State} (hc : Ctx L g m₀ t) {j T : Nat}
     (hj : j < 2 ^ 32) (hT : T < 2 ^ 64)
@@ -78,13 +93,16 @@ theorem lblock_ok {p : Params} (hL : L.Ok) (hn : L.n = p.n) {t : State} (hc : Ct
     {Q : State → Prop}
     (k : ∀ t', Ctx L g m₀ t' → Adr L t'.mem (Proof.SlhDsa.layerTree j T) → t'.gpr .rdi = L.S →
       t'.gpr .rsi = t.mem.readW (L.var 1) 64 → t'.gpr .rdx = t.mem.readW (L.var 3) 64 →
-      Frame [KeyGen.lanesR L.S] t.mem t'.mem → MxEq t t' → Q t') :
-    WP isa (.block (lblock p)) t Q := by
-  refine WP.mono_mx (lblock_nm p) (Q := fun t' => Ctx L g m₀ t' ∧ _ ∧ _ ∧ _ ∧ _ ∧ _) ?_
+      Frame [KeyGen.lanesR L.S, below L.SP 8] t.mem t'.mem → MxEq t t' → Q t') :
+    WP isa (lblock p) t Q := by
+  refine WP.mono_mx (lblock_nm p) (wp_flat hL hc.rd hc.wr hc.rsp (Q' := LPost L g m₀ j T t) (Q := LPost L g m₀ j T t) rfl
+    (Setup.lanes_inl p (by simp [reduceClobbers, reduceDstOf]) (by simp [reduceClobbers, reduceDstOf])) ?_
+    fun b hv u ⟨a, b', c, d, e, f⟩ => ⟨a.patch hL hv u, b'.patch hL hv u, c, d, e,
+      f.trans ((patch_frame L b hv u).mono fun r hr => by simp only [List.mem_singleton] at hr; simp [hr])⟩)
     fun t' ⟨a, b, c, d, e, f⟩ hm => k t' a b c d e f (MxEq.of_eq hm)
   have nc : ∀ {r : Reg}, r = .r10 ∨ r = .r9 ∨ r = .rdi ∨ r = .rsi ∨ r = .rdx → ∀ x ∈ calleeSaved, x ≠ r :=
     fun {r} hr x hx => by rcases hr with rfl | rfl | rfl | rfl | rfl <;> (intro e; subst e; revert hx; decide)
-  simp only [List.append_assoc, List.cons_append, List.nil_append]
+  simp only [Impl.SlhDsa.X86_64.Shake.treeCall, Code.straight, List.cons_append, List.nil_append]
   refine wp_loadVar hc (by decide) fun t₁ u₁ => wp_loadVar (hc.regs u₁.rd u₁.wr u₁.mem fun r hr => u₁.other r
     (nc (.inl rfl) r hr)) (by decide) fun t₂ u₂ => ?_
   have hc₂ : Ctx L g m₀ t₂ := (hc.regs u₁.rd u₁.wr u₁.mem fun r hr => u₁.other r (nc (.inl rfl) r hr)).regs
@@ -107,7 +125,8 @@ theorem lblock_ok {p : Params} (hL : L.Ok) (hn : L.n = p.n) {t : State} (hc : Ct
   have hm₆ : t₆.mem = t₃.mem := by rw [u₆.mem, u₅.mem, u₄.mem]
   refine ⟨hc₆, by rw [hm₆]; exact ha₃, by rw [u₆.other _ (by decide), u₅.other _ (by decide), u₄.gpr, hc₃.rbx],
     by rw [u₆.other _ (by decide), u₅.gpr, u₄.mem, hv 1 (by decide)],
-    by rw [u₆.gpr, u₅.mem, u₄.mem, hv 3 (by decide)], by rw [hm₆]; exact hf₃⟩
+    by rw [u₆.gpr, u₅.mem, u₄.mem, hv 3 (by decide)],
+    by rw [hm₆]; exact hf₃.mono fun r hr => by simp only [List.mem_singleton] at hr; simp [hr]⟩
 
 /-! ## A layer -/
 
@@ -145,18 +164,16 @@ theorem layer_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Impl
   -- the lanes keep the signature and `oMsg`
   have hsig₁ : ∀ {a : Addr} {l : Nat}, Region.Sub ⟨a, l⟩ L.SIG → l ≤ 2 ^ 64 → bytesAt t₁.mem a l = bytesAt t.mem a l :=
     fun hs hl => bytesAt_frame hf₁ (fun r hr => by
-      simp only [List.mem_singleton] at hr; subst hr
-      exact (hL.sSig.symm.sub_left hs).sub_right (lanesR_scr hL)) hl
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl
+      · exact (hL.sSig.symm.sub_left hs).sub_right (lanesR_scr hL)
+      · exact ((hL.cs_sig.sub_left hL.below8).sub_right hs).symm) hl
   have hmsg₁ : bytesAt t₁.mem (at' L.S Layout.oMsg) p.n = bytesAt t.mem (at' L.S Layout.oMsg) p.n :=
-    bytesAt_frame hf₁ (fun r hr => by
-      simp only [List.mem_singleton] at hr; subst hr
-      exact Levels.disj_scr L.S (by simp only [Layout.oA, show Layout.oMsg = 30496 from rfl]; omega)
-        (by simp only [show Layout.oMsg = 30496 from rfl]; omega) (by simp only [Layout.oA]; omega)) (by omega)
+    bytesAt_frame hf₁ (lframe_scr hL (by simp only [show Layout.oMsg = 30496 from rfl]; omega)
+      (by simp only [show Layout.oMsg = 30496 from rfl]; omega)) (by omega)
   have hv₁ : ∀ i < 4, t₁.mem.readW (L.var i) 64 = t.mem.readW (L.var i) 64 := fun i hi' => by
-    rw [Thash4Avx.readW_frame hf₁ fun r hr => by
-      simp only [List.mem_singleton] at hr; subst hr
-      exact Levels.disj_scr L.S (by simp only [Layout.oA, show oKgSave = 34080 from rfl]; omega)
-        (by rw [show oKgSave = 34080 from rfl]; omega) (by simp only [Layout.oA]; omega)]
+    rw [Thash4Avx.readW_frame hf₁ (lframe_scr hL (by rw [show oKgSave = 34080 from rfl]; omega)
+      (by rw [show oKgSave = 34080 from rfl]; omega))]
   refine WP.seq (xmssCall_ok hP.fam T ht W hP.hz hP.hh hst (by have := hL.st62; omega) hL hn
     (o := p.n + p.forsSigLen + j * p.xmssSigLen) (by rw [Nat.add_assoc, ← Nat.succ_mul]; exact hsl)
     (by rw [Nat.add_assoc, ← Nat.succ_mul]; exact hlt) hc₁ ha₁ hIj h1 h2 h3

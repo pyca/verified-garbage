@@ -67,30 +67,44 @@ structure Perm (c w : BitVec 32) (s : State) : Prop where
 
 /-- The registers holding the rounds `R`, the key context and `W`, the stack
 pointer, and what the state may access. -/
-structure Env (c w sp : BitVec 32) (R : Nat) (s : State) : Prop where
+structure Env (c w sp fp : BitVec 32) (R : Nat) (s : State) : Prop where
   r9 : s.gpr .r9 = BitVec.ofNat 32 R
   r10 : s.gpr .r10 = c
-  r11 : s.gpr .r11 = w
+  r7 : s.gpr .r7 = w
+  r11 : s.gpr .r11 = fp
   sp : s.sp = sp
   perm : Perm c w s
 
 theorem Perm.of_eq {c w : BitVec 32} {s s' : State} (h : Perm c w s) (hrd : s'.rd = s.rd)
     (hwr : s'.wr = s.wr) : Perm c w s' := ⟨by rw [hrd, hwr]; exact h.c, by rw [hwr]; exact h.w⟩
 
-/-- An environment, after code that keeps `r9`–`r11`, `sp` and the permissions. -/
-theorem Env.keep {c w sp : BitVec 32} {R : Nat} {s s' : State} (h : Env c w sp R s)
-    (hg : ∀ r ∈ [Reg.r9, .r10, .r11], s'.gpr r = s.gpr r) (hsp : s'.sp = s.sp) (hrd : s'.rd = s.rd)
-    (hwr : s'.wr = s.wr) : Env c w sp R s' :=
-  ⟨by rw [hg _ (by simp), h.r9], by rw [hg _ (by simp), h.r10], by rw [hg _ (by simp), h.r11],
+/-- An environment, after code that keeps `r7`, `r9`–`r11`, `sp` and the permissions. -/
+theorem Env.keep {c w sp fp : BitVec 32} {R : Nat} {s s' : State} (h : Env c w sp fp R s)
+    (hg : ∀ r ∈ [Reg.r7, .r9, .r10, .r11], s'.gpr r = s.gpr r) (hsp : s'.sp = s.sp) (hrd : s'.rd = s.rd)
+    (hwr : s'.wr = s.wr) : Env c w sp fp R s' :=
+  ⟨by rw [hg _ (by simp), h.r9], by rw [hg _ (by simp), h.r10], by rw [hg _ (by simp), h.r7], by rw [hg _ (by simp), h.r11],
     by rw [hsp, h.sp], h.perm.of_eq hrd hwr⟩
 
+/-- An environment, with `r11` holding whatever it holds. -/
+theorem Env.self {c w sp fp : BitVec 32} {R : Nat} {s : State} (h : Env c w sp fp R s) :
+    Env c w sp (s.gpr .r11) R s := { h with r11 := rfl }
+
+/-- The registers holding the rounds, the key context and `W`, whatever
+`r11` holds (it may differ between two runs). -/
+abbrev EnvC (c w sp : BitVec 32) (R : Nat) (s : State) : Prop := Env c w sp (s.gpr .r11) R s
+
+/-- `Env.keep`, with `r11` holding whatever it holds. -/
+theorem Env.keepSelf {c w sp fp : BitVec 32} {R : Nat} {s s' : State} (h : Env c w sp fp R s)
+    (hg : ∀ r ∈ [Reg.r7, .r9, .r10, .r11], s'.gpr r = s.gpr r) (hsp : s'.sp = s.sp) (hrd : s'.rd = s.rd)
+    (hwr : s'.wr = s.wr) : Env c w sp (s'.gpr .r11) R s' := (h.keep hg hsp hrd hwr).self
+
 /-- After code that keeps the callee-saved registers (but `lr`). -/
-theorem Env.of_saved {c w sp : BitVec 32} {R : Nat} {s s' : State} (h : Env c w sp R s)
+theorem Env.of_saved {c w sp fp : BitVec 32} {R : Nat} {s s' : State} (h : Env c w sp fp R s)
     (hg : ∀ r ∈ preserved, r ≠ .lr → s'.gpr r = s.gpr r) (hsp : s'.sp = s.sp) (hrd : s'.rd = s.rd)
-    (hwr : s'.wr = s.wr) : Env c w sp R s' :=
+    (hwr : s'.wr = s.wr) : Env c w sp fp R s' :=
   h.keep (fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl <;> exact hg _ (by decide) (by decide)) hsp hrd hwr
+    rcases hr with rfl | rfl | rfl | rfl <;> exact hg _ (by decide) (by decide)) hsp hrd hwr
 
 namespace Lay
 
@@ -100,7 +114,7 @@ theorem wSub {W : Addr} {d n : Nat} (h : d + n ≤ 2576) : Region.Sub ⟨W + Bit
 theorem cSub {C : Addr} {d n : Nat} (h : d + n ≤ 512) : Region.Sub ⟨C + BitVec.ofNat 64 d, n⟩ ⟨C, 512⟩ :=
   Offset.sub_base _ h
 
-variable {c w sp : BitVec 32} (L : Lay c w sp)
+variable {c w sp fp : BitVec 32} (L : Lay c w sp)
 include L
 
 /-- An offset into `W`, as a 64-bit address. -/
@@ -429,7 +443,7 @@ open VG.Proof.CmacAes.Arm (zeroBlk zeroBlk_ok)
 open VG.Proof.CmacAes.Stream.Arm (blw16)
 open VG.Proof.MdStream.Arm (wp_mov op2_imm)
 
-theorem zero16_eq (d : Nat) : zero16 d = .mov .r12 (imm 0) :: zeroBlk .r12 .r11 d := rfl
+theorem zero16_eq (d : Nat) : zero16 d = .mov .r12 (imm 0) :: zeroBlk .r12 .r7 d := rfl
 
 /-! ## Lengths -/
 
@@ -462,14 +476,14 @@ abbrev macR (w sp : BitVec 32) : List Region :=
   [⟨State.addr w + BitVec.ofNat 64 stOff, 16⟩, scrR w, blw sp]
 
 section
-variable {c w sp : BitVec 32} {R : Nat} (L : Lay c w sp)
+variable {c w sp fp : BitVec 32} {R : Nat} (L : Lay c w sp)
 include L
 
 /-! ## The calls' arguments -/
 
 /-- A call of `vg_cmac_aes_update` with the context's key schedule, the
 state at `W + st`, `n` blocks at `D` and the working space at `W + 256`. -/
-theorem uargs_of {s : State} (he : Env c w sp R s) (hR : R = 10 ∨ R = 12 ∨ R = 14) {st : Nat}
+theorem uargs_of {s : State} (he : Env c w sp fp R s) (hR : R = 10 ∨ R = 12 ∨ R = 14) {st : Nat}
     (hst : st + 16 ≤ 256) {D : BitVec 32} {n : Nat} (hn : 16 * n < 2 ^ 32) (fD : D.toNat + 16 * n ≤ 2 ^ 32)
     (dC : (⟨State.addr D, 16 * n⟩ : Region).Disjoint ⟨State.addr w + BitVec.ofNat 64 st, 16⟩)
     (dS : (⟨State.addr D, 16 * n⟩ : Region).Disjoint (scrR w))
@@ -497,7 +511,7 @@ theorem uargs_of {s : State} (he : Env c w sp R s) (hR : R = 10 ∨ R = 12 ∨ R
 
 /-- A call of `vg_cmac_aes_finalize` with the context as its key, the state
 at `W + st`, the `n` last bytes at `D` and the working space at `W + 256`. -/
-theorem fargs_of {s : State} (he : Env c w sp R s) (hR : R = 10 ∨ R = 12 ∨ R = 14) {st : Nat}
+theorem fargs_of {s : State} (he : Env c w sp fp R s) (hR : R = 10 ∨ R = 12 ∨ R = 14) {st : Nat}
     (hst : st + 16 ≤ 256 ∨ (2432 ≤ st ∧ st + 16 ≤ 2576)) {D : BitVec 32} {n : Nat} (hn : n ≤ 16) (fD : D.toNat + n ≤ 2 ^ 32)
     (dC : (⟨State.addr D, n⟩ : Region).Disjoint ⟨State.addr w + BitVec.ofNat 64 st, 16⟩)
     (dS : (⟨State.addr D, n⟩ : Region).Disjoint (scrR w))
@@ -525,7 +539,7 @@ theorem fargs_of {s : State} (he : Env c w sp R s) (hR : R = 10 ∨ R = 12 ∨ R
 
 /-! ## Zeroing a block of `W` -/
 
-theorem zero16_ok {s : State} (he : Env c w sp R s) {d : Nat} (hd : d + 16 ≤ 2576) {is : List Instr}
+theorem zero16_ok {s : State} (he : Env c w sp fp R s) {d : Nat} (hd : d + 16 ≤ 2576) {is : List Instr}
     {Q : State → Prop}
     (k : ∀ s', (∀ r, r ≠ .r12 → s'.gpr r = s.gpr r) →
       s'.mem = Proof.Cmac.zero4 s.mem (State.addr w + BitVec.ofNat 64 d) → s'.rd = s.rd → s'.wr = s.wr →
@@ -533,19 +547,19 @@ theorem zero16_ok {s : State} (he : Env c w sp R s) {d : Nat} (hd : d + 16 ≤ 2
     WP isa (.block (zero16 d ++ is)) s Q := by
   rw [zero16_eq, List.cons_append]
   refine wp_mov (op2_imm (by decide)) fun s₁ u₁ => ?_
-  obtain h11 : s₁.gpr .r11 = w := by rw [u₁.other _ (by decide), he.r11]
-  refine zeroBlk_ok (by rw [u₁.gpr]; rfl) (by omega_arith) (by rw [h11]; have := L.ww; omega_arith)
-    (by rw [h11, u₁.wr]; exact he.perm.wC hd) fun s₂ g₂ m₂ rd₂ wr₂ sp₂ => ?_
-  refine k s₂ (fun r hr => by rw [g₂, u₁.other _ hr]) (by rw [m₂, h11, u₁.mem]) (by rw [rd₂, u₁.rd])
+  obtain hw7 : s₁.gpr .r7 = w := by rw [u₁.other _ (by decide), he.r7]
+  refine zeroBlk_ok (by rw [u₁.gpr]; rfl) (by omega_arith) (by rw [hw7]; have := L.ww; omega_arith)
+    (by rw [hw7, u₁.wr]; exact he.perm.wC hd) fun s₂ g₂ m₂ rd₂ wr₂ sp₂ => ?_
+  refine k s₂ (fun r hr => by rw [g₂, u₁.other _ hr]) (by rw [m₂, hw7, u₁.mem]) (by rw [rd₂, u₁.rd])
     (by rw [wr₂, u₁.wr]) (by rw [sp₂, u₁.sp])
 
 /-! ## `cmacOf` -/
 
 /-- `cmacPre`: the state zeroed, `16 nb` in `r4`, and the arguments of the
 update. -/
-theorem cmacPre_ok {s : State} (he : Env c w sp R s) (hR : R = 10 ∨ R = 12 ∨ R = 14) {P : BitVec 32}
+theorem cmacPre_ok {s : State} (he : Env c w sp fp R s) (hR : R = 10 ∨ R = 12 ∨ R = 14) {P : BitVec 32}
     {n : Nat} (hP : Buf w sp s P n) (hn : n < 2 ^ 32) (h6 : s.gpr .r6 = P) (h5 : s.gpr .r5 = BitVec.ofNat 32 n) :
-    WP isa (cmacPre stOff) s fun s' => Env c w sp R s' ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
+    WP isa (cmacPre stOff) s fun s' => Env c w sp fp R s' ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
       (∀ r, r ≠ .r0 → r ≠ .r1 → r ≠ .r2 → r ≠ .r3 → r ≠ .r4 → r ≠ .r12 → r ≠ .lr → s'.gpr r = s.gpr r) ∧
       s'.gpr .r4 = BitVec.ofNat 32 (Spec.Cmac.chainedLen 16 n) ∧
       UArgs s' c (w + BitVec.ofNat 32 stOff) P (w + BitVec.ofNat 32 256) R (Spec.Cmac.chainedLen 16 n / 16) ∧
@@ -565,49 +579,49 @@ theorem cmacPre_ok {s : State} (he : Env c w sp R s) (hR : R = 10 ∨ R = 12 ∨
     · intro r a; simp [gpr_setReg, a]
     · exact ⟨rfl, rfl, rfl, rfl⟩
   refine WP.of_runBlock ⟨s₂, run₂, ?_⟩
-  obtain he₂ : Env c w sp R s₂ := he.keep (fun r hr => by
+  obtain he₂ : Env c w sp fp R s₂ := he.keep (fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl <;> rw [g₂ _ (by decide), g₁ _ (by decide)])
+    rcases hr with rfl | rfl | rfl | rfl <;> rw [g₂ _ (by decide), g₁ _ (by decide)])
     (by rw [k₂.sp, sp₁]) (by rw [k₂.rd, rd₁]) (by rw [k₂.wr, wr₁])
   obtain h5₂ : s₂.gpr .r5 = BitVec.ofNat 32 n := by rw [g₂ _ (by decide), g₁ _ (by decide), h5]
   obtain h6₂ : s₂.gpr .r6 = P := by rw [g₂ _ (by decide), g₁ _ (by decide), h6]
   -- `r4 := 16 nb`, in both branches.
-  obtain last : ∀ s₃ : State, Env c w sp R s₃ → s₃.rd = s.rd → s₃.wr = s.wr →
+  obtain last : ∀ s₃ : State, Env c w sp fp R s₃ → s₃.rd = s.rd → s₃.wr = s.wr →
       (∀ r, r ≠ .r4 → s₃.gpr r = s₂.gpr r) → s₃.mem = s₂.mem →
       s₃.gpr .r4 = BitVec.ofNat 32 (Spec.Cmac.chainedLen 16 n) →
       WP isa (.block (macArgs stOff ++ [mov .r3 .r6, .mov .r12 (.shifted .r4 .lsr 4)])) s₃ fun s' =>
-        Env c w sp R s' ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
+        Env c w sp fp R s' ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
         (∀ r, r ≠ .r0 → r ≠ .r1 → r ≠ .r2 → r ≠ .r3 → r ≠ .r4 → r ≠ .r12 → r ≠ .lr → s'.gpr r = s.gpr r) ∧
         s'.gpr .r4 = BitVec.ofNat 32 (Spec.Cmac.chainedLen 16 n) ∧
         UArgs s' c (w + BitVec.ofNat 32 stOff) P (w + BitVec.ofNat 32 256) R (Spec.Cmac.chainedLen 16 n / 16) ∧
         s'.mem = Proof.Cmac.zero4 s.mem (State.addr w + BitVec.ofNat 64 stOff) := by
     intro s₃ he₃ rd₃ wr₃ g₃ m₃ h4₃
     obtain h6₃ : s₃.gpr .r6 = P := by rw [g₃ _ (by decide), h6₂]
-    refine WP.of_runBlock ⟨_, by simp only [macArgs, csOff, stOff, mov]; arun [he₃.r9, he₃.r10, he₃.r11], ?_⟩
+    refine WP.of_runBlock ⟨_, by simp only [macArgs, csOff, stOff, mov]; arun [he₃.r9, he₃.r10, he₃.r7], ?_⟩
     obtain hsh : BitVec.ofNat 32 (Spec.Cmac.chainedLen 16 n) >>> 4 =
         BitVec.ofNat 32 (Spec.Cmac.chainedLen 16 n / 16) := shr4 (by omega_arith)
     obtain hq := hP.take hcl
     refine ⟨he₃.keep (fun r hr => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-        rcases hr with rfl | rfl | rfl <;> simp [gpr_setReg]) rfl rfl rfl, rd₃, wr₃,
+        rcases hr with rfl | rfl | rfl | rfl <;> simp [gpr_setReg]) rfl rfl rfl, rd₃, wr₃,
       fun r a b c' d e f g => by
         simp only [gpr_setReg, a, b, c', d, f, g, ite_false, reduceCtorEq, ne_eq, not_false_eq_true]
         rw [g₃ r e, g₂ r e, g₁ r f], by simp [gpr_setReg, h4₃], ?_, by simp [mem_setReg, m₃, k₂.mem, m₁]⟩
-    refine uargs_of L ?_ hR (st := stOff) (by decide)
+    refine uargs_of (fp := fp) L ?_ hR (st := stOff) (by decide)
       (n := Spec.Cmac.chainedLen 16 n / 16) (by omega_arith) (by rw [hcd]; exact hq.fit) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     · exact he₃.keep (fun r hr => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-        rcases hr with rfl | rfl | rfl <;> simp [gpr_setReg]) rfl rfl rfl
+        rcases hr with rfl | rfl | rfl | rfl <;> simp [gpr_setReg]) rfl rfl rfl
     · rw [hcd]; exact hq.w.sub_right (Lay.wSub (by decide))
     · rw [hcd]; exact hq.w.sub_right (Lay.wSub (by decide))
     · rw [hcd]; exact hq.stk
     · rw [hcd]; simp only [rd_setReg, rd₃, wr_setReg, wr₃]; exact hq.rd
     · simp [gpr_setReg, he₃.r10]
     · simp [gpr_setReg, he₃.r9]
-    · simp [gpr_setReg, he₃.r11]
+    · simp [gpr_setReg, he₃.r7]
     · simp [gpr_setReg, h6₃]
     · simp [gpr_setReg, h4₃, hsh]
-    · simp [gpr_setReg, he₃.r11]
+    · simp [gpr_setReg, he₃.r7]
   by_cases h0 : n = 0
   · subst h0
     refine WP.seq (WP.ite true (eval_eq' (by rw [hz₂]; rfl)) (fun _ => WP.block_nil ?_) (fun h => by cases h))
@@ -630,49 +644,49 @@ theorem cmacPre_ok {s : State} (he : Env c w sp R s) (hR : R = 10 ∨ R = 12 ∨
     refine WP.of_runBlock ⟨s₃, run₃, ?_⟩
     exact last s₃ (he₂.keep (fun r hr => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-        rcases hr with rfl | rfl | rfl <;> exact g₃ _ (by decide)) k₃.sp k₃.rd k₃.wr)
+        rcases hr with rfl | rfl | rfl | rfl <;> exact g₃ _ (by decide)) k₃.sp k₃.rd k₃.wr)
       (by rw [k₃.rd, k₂.rd, rd₁]) (by rw [k₃.wr, k₂.wr, wr₁]) g₃ k₃.mem h4₃
 
 /-- `cmacMid`: the arguments of `vg_cmac_aes_finalize` for the last bytes. -/
-theorem cmacMid_ok {s₂ : State} (he₂ : Env c w sp R s₂) (hR : R = 10 ∨ R = 12 ∨ R = 14) {P : BitVec 32} {n : Nat}
+theorem cmacMid_ok {s₂ : State} (he₂ : Env c w sp fp R s₂) (hR : R = 10 ∨ R = 12 ∨ R = 14) {P : BitVec 32} {n : Nat}
     (hn : n < 2 ^ 32)
     (hq : Buf w sp s₂ (P + BitVec.ofNat 32 (Spec.Cmac.chainedLen 16 n)) (n - Spec.Cmac.chainedLen 16 n))
     (h4₂ : s₂.gpr .r4 = BitVec.ofNat 32 (Spec.Cmac.chainedLen 16 n)) (h5₂ : s₂.gpr .r5 = BitVec.ofNat 32 n)
     (h6₂ : s₂.gpr .r6 = P) :
-    ∃ s₃, runBlock isa (cmacMid stOff) s₂ = some s₃ ∧ Env c w sp R s₃ ∧
+    ∃ s₃, runBlock isa (cmacMid stOff) s₂ = some s₃ ∧ Env c w sp fp R s₃ ∧
       (∀ r, r ≠ .r0 → r ≠ .r1 → r ≠ .r2 → r ≠ .r3 → r ≠ .r12 → r ≠ .lr → s₃.gpr r = s₂.gpr r) ∧ Keeps s₂ s₃ ∧
       FArgs s₃ c (w + BitVec.ofNat 32 stOff) (P + BitVec.ofNat 32 (Spec.Cmac.chainedLen 16 n))
         (w + BitVec.ofNat 32 256) (n - Spec.Cmac.chainedLen 16 n) R := by
   obtain hcl := chainedLen_le n
   obtain hrest := chainedLen_rest n
-  refine ⟨_, by simp only [cmacMid, macArgs, csOff, stOff, mov]; arun [he₂.r9, he₂.r10, he₂.r11], ?_⟩
+  refine ⟨_, by simp only [cmacMid, macArgs, csOff, stOff, mov]; arun [he₂.r9, he₂.r10, he₂.r7], ?_⟩
   obtain es : BitVec.ofNat 32 n - BitVec.ofNat 32 (Spec.Cmac.chainedLen 16 n) =
       BitVec.ofNat 32 (n - Spec.Cmac.chainedLen 16 n) := ofNat_sub32 hcl hn
   refine ⟨he₂.keep (fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl <;> simp [gpr_setReg]) rfl rfl rfl,
+      rcases hr with rfl | rfl | rfl | rfl <;> simp [gpr_setReg]) rfl rfl rfl,
     fun r a b c' d e f => by simp [gpr_setReg, a, b, c', d, e, f], ⟨rfl, rfl, rfl, rfl⟩, ?_⟩
-  refine fargs_of L ?_ hR (st := stOff) (by decide)
+  refine fargs_of (fp := fp) L ?_ hR (st := stOff) (by decide)
     (n := n - Spec.Cmac.chainedLen 16 n) hrest hq.fit ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
   · exact he₂.keep (fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl <;> simp [gpr_setReg]) rfl rfl rfl
+      rcases hr with rfl | rfl | rfl | rfl <;> simp [gpr_setReg]) rfl rfl rfl
   · exact hq.w.sub_right (Lay.wSub (by decide))
   · exact hq.w.sub_right (Lay.wSub (by decide))
   · exact hq.stk
   · exact hq.rd
   · simp [gpr_setReg, he₂.r10]
   · simp [gpr_setReg, he₂.r9]
-  · simp [gpr_setReg, he₂.r11]
+  · simp [gpr_setReg, he₂.r7]
   · simp [gpr_setReg, h6₂, h4₂]
   · simp [gpr_setReg, h5₂, h4₂, es]
-  · simp [gpr_setReg, he₂.r11]
+  · simp [gpr_setReg, he₂.r7]
 
 /-- `AES-CMAC(K1, S)` into the state at `W + 176`, for the string `S` (`n`
 bytes at `P`, in `r6` and `r5`). -/
-theorem cmacOf_ok {s : State} (he : Env c w sp R s) (hR : R = 10 ∨ R = 12 ∨ R = 14) {P : BitVec 32}
+theorem cmacOf_ok {s : State} (he : Env c w sp fp R s) (hR : R = 10 ∨ R = 12 ∨ R = 14) {P : BitVec 32}
     {n : Nat} (hP : Buf w sp s P n) (hn : n < 2 ^ 32) (h6 : s.gpr .r6 = P) (h5 : s.gpr .r5 = BitVec.ofNat 32 n) :
-    WP isa (cmacOf stOff) s fun s' => Env c w sp R s' ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
+    WP isa (cmacOf stOff) s fun s' => Env c w sp fp R s' ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
       (∀ r ∈ preserved, r ≠ .r4 → r ≠ .lr → s'.gpr r = s.gpr r) ∧
       Frame (macR w sp) s.mem s'.mem ∧
       bytesAt s'.mem (State.addr w + BitVec.ofNat 64 stOff) 16 =

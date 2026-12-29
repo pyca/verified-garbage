@@ -540,8 +540,8 @@ vg_aes_cfb128_encrypt_final:
 	mov r7, r8
 21:
 	ldrb r9, [r6, #0]
-	ldrb r10, [r0, #0]
-	eor r9, r9, r10
+	ldrb r3, [r0, #0]
+	eor r9, r9, r3
 	strb r9, [r6, #0]
 	add r0, r0, #1
 	add r6, r6, #1
@@ -639,8 +639,8 @@ vg_aes_cfb128_decrypt_final:
 	mov r7, r8
 21:
 	ldrb r9, [r6, #0]
-	ldrb r10, [r0, #0]
-	eor r9, r9, r10
+	ldrb r3, [r0, #0]
+	eor r9, r9, r3
 	strb r9, [r6, #0]
 	add r0, r0, #1
 	add r6, r6, #1

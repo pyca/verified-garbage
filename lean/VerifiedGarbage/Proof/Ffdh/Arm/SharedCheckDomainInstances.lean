@@ -268,7 +268,7 @@ theorem divides_ok (backend : MontBackend) (s : State) {p : Inputs} {slots : Lis
     (h0 : 0 ∈ slots) (h24 : 24 ∈ slots) (h32 : 32 ∈ slots) (h60 : 60 ∈ slots)
     (hasQ : p.hasQ = true) (large : 1 < p.Q) (odd : p.Q % 2 = 1) :
     WP isa (VG.Impl.Ffdh.Arm.SharedCheckDomain.divides (mop backend) backend.dbl) s fun t => Context p slots t ∧
-      t.gpr .r11 = (if p.P % p.Q = 1 then 1 else 0) ∧
+      t.gpr .r5 = (if p.P % p.Q = 1 then 1 else 0) ∧
       Frame (domainPrepareWrites p s) s.mem t.mem ∧ Rest roundClobbers s t := by
   have op0 : Operand 0 := by simp [Operand, Proof.Rsa.Mont.aAcc, Proof.Rsa.Mont.aTmp]
   have op1 : Operand 1 := by simp [Operand, Proof.Rsa.Mont.aAcc, Proof.Rsa.Mont.aTmp]
@@ -457,7 +457,7 @@ theorem main_ok (backend : MontBackend) (s : State) {p : Inputs} {slots : List N
   refine WP.mono (inRange_ok v readyV op1 (by decide) (by rw [modV]; exact odd)) ?_
   rintro w ⟨readyW, flag, arraysW, frameW, restW⟩
   rw [y, modV] at flag
-  change w.gpr .r11 = (if 1 < Spec.Rsa.os2ip yb ∧ Spec.Rsa.os2ip yb < p.P - 1 then 1 else 0) at flag
+  change w.gpr .r5 = (if 1 < Spec.Rsa.os2ip yb ∧ Spec.Rsa.os2ip yb < p.P - 1 then 1 else 0) at flag
   have contextW := contextV.after_workspace frameW restW readyW.ptr (fun d hd => (stableSlots_at stable hd).1)
   have modW := (arraysW 0 op0 (by decide)).trans modV
   have r2W := (arraysW 4 op4 (by decide)).trans r2V
@@ -554,7 +554,7 @@ theorem body_ok (backend : MontBackend) (s : State) {p : Inputs} {slots : List N
   refine WP.mono (VettedGroups.code_ok s h h24 h28 h32 table) ?_
   rintro u ⟨context, cap, memU, restU⟩
   rw [WP.seq_iff]
-  refine WP.mono (VettedGroups.zero_test u .r11) ?_
+  refine WP.mono (VettedGroups.zero_test u .r5) ?_
   rintro v ⟨⟨zero, memV⟩, restV⟩
   have value : v.z = (BitVec.ofNat 32 (recognize groups p.k p.dom) == 0) := by
     rw [zero, cap]
@@ -943,16 +943,16 @@ theorem generator_ct (backend : MontBackend) {p : Inputs} {slots : List Nat}
   exact relCT_chain (domainSharedPrepareAt24_ct backend stable h0 h24 h32 large odd) wp wp
     ((sharedCheckPublicSubgroup_ct backend stable h56 h60 h32 hasQ p.gLength odd).seq finishFlag_ct)
 
-/-- With the status flag `flag` in r11. -/
+/-- With the status flag `flag` in r5. -/
 structure Flagged (p : Inputs) (slots : List Nat) (flag : BitVec 32) (s : State) : Prop where
   context : Context p slots s
   calls : DomainCallMemory p s
-  result : s.gpr .r11 = flag
+  result : s.gpr .r5 = flag
 
 theorem Flagged.after_mem {p : Inputs} {slots : List Nat} {flag : BitVec 32} {s t : State}
     (h : Flagged p slots flag s) (mem : t.mem = s.mem) (rest : Rest [] s t) : Flagged p slots flag t :=
   ⟨h.context.of_mem mem rest ((rest.gpr .r0 (by simp)).trans h.context.ptr), h.calls.after rest,
-    (rest.gpr .r11 (by simp)).trans h.result⟩
+    (rest.gpr .r5 (by simp)).trans h.result⟩
 
 theorem dividesThen_ct (backend : MontBackend) {p : Inputs} {slots : List Nat}
     (stable : stableSlots slots = true) (h0 : 0 ∈ slots) (h24 : 24 ∈ slots) (h32 : 32 ∈ slots)
@@ -1053,7 +1053,7 @@ structure Imported (p : Inputs) (slots : List Nat) (yb : List Byte) (s : State) 
 
 structure Ranged (p : Inputs) (slots : List Nat) (yb : List Byte) (s : State) : Prop extends
     SharedSubgroupInput p slots 56 yb s where
-  flag : s.gpr .r11 = if 1 < Spec.Rsa.os2ip yb ∧ Spec.Rsa.os2ip yb < p.P - 1 then 1 else 0
+  flag : s.gpr .r5 = if 1 < Spec.Rsa.os2ip yb ∧ Spec.Rsa.os2ip yb < p.P - 1 then 1 else 0
 
 theorem main_ct (backend : MontBackend) {p : Inputs} {slots : List Nat}
     (stable : stableSlots slots = true) (h0 : 0 ∈ slots) (h24 : 24 ∈ slots) (h28 : 28 ∈ slots)
@@ -1192,7 +1192,7 @@ theorem body_ct (backend : MontBackend) {p : Inputs} {slots : List Nat}
       s.sp = t.sp ∧ s.syms tableSym = t.syms tableSym)
       (VG.Impl.Ffdh.Arm.SharedCheckDomain.body (mop backend) (wcall backend) backend.dbl) (fun _ _ => True) := by
   let Q := fun s : State => (Context p slots s ∧ DomainCallMemory p s) ∧
-    s.gpr .r11 = BitVec.ofNat 32 (recognize groups p.k p.dom)
+    s.gpr .r5 = BitVec.ofNat 32 (recognize groups p.k p.dom)
   let R := fun s : State => (Context p slots s ∧ DomainCallMemory p s) ∧
     s.z = (BitVec.ofNat 32 (recognize groups p.k p.dom) == 0)
   have scan (s : State) (h : (Context p slots s ∧ DomainCallMemory p s) ∧

@@ -374,7 +374,7 @@ theorem step₂ {i i' : Instr} {s₁ s₂ a₁ a₂ : State} (d₁ : DataInv ds 
     refine ⟨?_, ?_, ?_⟩
     · simp only [reduceExec, readSrc, l₁, Option.map_some]
     · simp only [reduceExec, readSrc, l₂, Option.map_some]
-    · simp only [addrs, srcAddrs, ea_slot d₁.rsp, ea_slot d₂.rsp]
+    · simp only [reduceAddrs, srcAddrs, ea_slot d₁.rsp, ea_slot d₂.rsp]
   | @imm32 j r v hm hr =>
     have l₁ := d₁.slot hm
     have l₂ := d₂.slot hm
@@ -383,7 +383,7 @@ theorem step₂ {i i' : Instr} {s₁ s₂ a₁ a₂ : State} (d₁ : DataInv ds 
     refine ⟨?_, ?_, ?_⟩
     · simp only [reduceExec, readSrc, l₁, Option.map_some, State.setReg32]
     · simp only [reduceExec, readSrc, l₂, Option.map_some, State.setReg32]
-    · simp only [addrs, srcAddrs, ea_slot d₁.rsp, ea_slot d₂.rsp]
+    · simp only [reduceAddrs, srcAddrs, ea_slot d₁.rsp, ea_slot d₂.rsp]
 
 /-- Two runs of a block that leak the same are two runs of the block with
 slots, to the same states, that leak the same. -/

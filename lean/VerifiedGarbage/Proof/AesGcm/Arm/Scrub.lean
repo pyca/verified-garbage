@@ -251,8 +251,8 @@ theorem openToEnd_wp {s₀ s : State} (ho : OPre true s₀) (ob : OB true s₀ s
   have hin : args s₀ (oNa true) ∈ s₀.rd := h'.1.2.2.2
   obtain ⟨dw, -, -, -, -, -, fD, -⟩ := ho.dst
   have r0 := ob.r0
-  obtain ⟨⟨k7, he⟩, sv, hk, op⟩ := ob
-  refine WP.seq (WP.mono (restore_ok he.r11 fW (covers_left he.perm.w) sv he.sp) fun s₅ hh => ?_)
+  obtain ⟨he, sv, hk, op⟩ := ob
+  refine WP.seq (WP.mono (restore_ok he.r7 he.r11 fW (covers_left he.perm.w) sv he.sp) fun s₅ hh => ?_)
   obtain ⟨ab, m₅, r0₅, rd₅, wr₅⟩ := hh
   have hk₅ : ArgsKeep (oNa true) s₀ s₅ := hk.of_eq m₅ (ab.2.trans he.sp.symm) rd₅ wr₅
   refine WP.seq (WP.mono (cmpR0_ok s₅) fun t ⟨tm, tg, tsp, tz, trd, twr⟩ => ?_)
@@ -301,8 +301,8 @@ theorem openTo_wp [VG.Proof.Gcm.Arm.GhashLaw] {s₀ : State} (h : openToArm.pre 
 theorem restore_OE {t s : State} (ho : OPre true t) (ob : OB true t s) : WP isa (.block restore) s (OE t) := by
   have fW := ho.one.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
   have r0 := ob.r0
-  obtain ⟨⟨k7, he⟩, sv, hk, -⟩ := ob
-  exact WP.mono (restore_ok he.r11 fW (covers_left he.perm.w) sv he.sp) fun s₅ ⟨ab, m₅, r0₅, rd₅, wr₅⟩ =>
+  obtain ⟨he, sv, hk, -⟩ := ob
+  exact WP.mono (restore_ok he.r7 he.r11 fW (covers_left he.perm.w) sv he.sp) fun s₅ ⟨ab, m₅, r0₅, rd₅, wr₅⟩ =>
     ⟨hk.of_eq m₅ (ab.2.trans he.sp.symm) rd₅ wr₅, by rw [r0₅, r0]⟩
 
 /-- Whether the result is 0, which is public. -/
@@ -321,11 +321,11 @@ theorem openTo_rel [VG.Proof.Gcm.Arm.GhashLaw] {s₀ s₀' : State} (h0 : openTo
   have spf := ho.one.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
   have e8 : arg s₀' 8 = arg s₀ 8 := (qa 8 (by decide)).symm
   -- the registers restored
-  obtain ⟨_, hB⟩ : ∃ h, (taint.check (Taint.ofRegs [.r11]) (.block restore) h).isSome = true := ⟨_, by taint_decide⟩
+  obtain ⟨_, hB⟩ : ∃ h, (taint.check (Taint.ofRegs [.r7]) (.block restore) h).isSome = true := ⟨_, by taint_decide⟩
   have d1 := rel_wp (F := OB true s₀) (F' := OB true s₀') (G := OE s₀) (G' := OE s₀')
-    (RelCT.taint (A := taint) (Taint.ofRegs [.r11]) (fun s₁ s₂ h => Taint.agree_ofRegs fun r hr => by
+    (RelCT.taint (A := taint) (Taint.ofRegs [.r7]) (fun s₁ s₂ h => Taint.agree_ofRegs fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
-      rw [h.1.env.choose_spec.r11, h.2.env.choose_spec.r11]; exact e8.symm) hB)
+      rw [h.1.env.r7, h.2.env.r7]; exact e8.symm) hB)
     (fun s ob => restore_OE ho ob) (fun s ob => restore_OE ho' ob)
   -- whether the result is 0
   let b := (openResG true s₀).isSome

@@ -30,7 +30,7 @@ adds the third, with a last conditional subtraction.
 Every step runs for all limbs, independent of their values: no branch but on
 the loop counter `r10`, and every address a pointer plus a constant or the
 counter. The working space's base is in `r0` and the limb mask `0xffff` in
-`r6`; the callee-saved registers are saved in its first 32 bytes, and the
+`r6`; the callee-saved registers and `lr` are saved in its first 32 bytes, and the
 addresses of the output and the arguments from byte 32 (`OUT`).
 -/
 
@@ -77,11 +77,11 @@ def foldHead (o : Nat) : List Instr :=
     .dp .add .r1 .r1 (.shifted .r2 .lsl 2), .mov .r5 (.imm 0)]
 
 /-- Limb `k` of `l + h c` before carrying, into `r3`: the chunk `w` (in
-`r11`) or the limb below of the remainder at `o` (the top one masked to 14
+`r8`) or the limb below of the remainder at `o` (the top one masked to 14
 bits), plus `h` (in `r1`) times limb `k` of `c` below limb 14. -/
 def foldSrc (o k : Nat) : List Instr :=
   if k = 0 then
-    [.movw .r2 (BitVec.ofNat 16 (cLimb 0)), .mul .r2 .r1 .r2, .dp .add .r3 .r11 (.reg .r2)]
+    [.movw .r2 (BitVec.ofNat 16 (cLimb 0)), .mul .r2 .r1 .r2, .dp .add .r3 .r8 (.reg .r2)]
   else if k < 14 then
     [.ldr .r3 .r0 (o + 4 * (k - 1)), .movw .r2 (BitVec.ofNat 16 (cLimb k)), .mul .r2 .r1 .r2,
       .dp .add .r3 .r3 (.reg .r2)]
@@ -110,22 +110,21 @@ def reduceT (o : Nat) : List Instr :=
   [.mov .r5 (.imm 0)] ++ carryPass .r0 o csubSrc ++
     [.mov .r9 (.imm 0), .dp .sub .r9 .r9 (.reg .r5)] ++ (List.range 28).flatMap (selectStep o)
 
-/-- The remainder at `o` and the chunk in `r11` folded and reduced. -/
+/-- The remainder at `o` and the chunk in `r8` folded and reduced. -/
 def step (o : Nat) : List Instr := fold o ++ reduceT o
 
 /-- `vg_ed448_scalar_step`, `step RA`: every chunk of every input and of the
 product is folded into the remainder at `RA` by a call of it. A call leaves
-unknown values in `r12` and `lr`: the callers keep their pointers in `r7`
-and their return address in `r8`. -/
+unknown values in `r12` and `lr`: the callers keep their pointers in `r7`. -/
 def stepCall : Prog isa := .call "vg_ed448_scalar_step" (.block (step RA))
 
 /-! ## Reducing an input -/
 
-/-- The next two bytes from the top of the input at `r7` into `r11`
+/-- The next two bytes from the top of the input at `r7` into `r8`
 (`r10` counts its bytes down). -/
 def readBytes : List Instr :=
-  [.dp .sub .r10 .r10 (.imm 2), .dp .add .r2 .r7 (.reg .r10), .ldrb .r11 .r2 0, .ldrb .r3 .r2 1,
-    .dp .add .r11 .r11 (.shifted .r3 .lsl 8)]
+  [.dp .sub .r10 .r10 (.imm 2), .dp .add .r2 .r7 (.reg .r10), .ldrb .r8 .r2 0, .ldrb .r3 .r2 1,
+    .dp .add .r8 .r8 (.shifted .r3 .lsl 8)]
 
 def byteStep : Prog isa := .seq (.block readBytes) (.seq stepCall (.block [.cmp .r10 (.imm 0)]))
 
@@ -149,13 +148,13 @@ def copyR (o : Nat) : List Instr :=
 
 /-! ## Entry and exit -/
 
-/-- The callee-saved registers `r4`–`r11`. -/
+/-- The callee-saved registers `r4`–`r10`, and `lr`. -/
 abbrev savedReg : Nat → Reg := Impl.X25519.Arm.savedReg
 
-/-- The callee-saved registers saved at `[b]`. -/
+/-- The registers `savedReg` saved at `[b]`. -/
 def saveAt (b : Reg) : List Instr := (List.range 8).flatMap fun i => [.str (savedReg i) b (4 * i)]
 
-/-- The callee-saved registers restored from the working space. -/
+/-- The registers `savedReg` restored from the working space. -/
 def restore : List Instr := (List.range 8).flatMap fun i => [.ldr (savedReg i) .r0 (4 * i)]
 
 /-- Limb `k` of the remainder at `o` as two bytes at `r12`. -/
@@ -174,8 +173,8 @@ def finish (o : Nat) : List Instr := .ldr .r12 .r0 OUT :: output o
 /-- `vg_ed448_scalar_reduce(out = r0, wide = r1, scratch = r2)`. -/
 def scalarReduce : Prog isa :=
   .seq (.block (saveAt .r2 ++ [.str .r0 .r2 OUT, .mov .r0 (.reg .r2), .mov .r7 (.reg .r1),
-    .movw .r6 0xffff, .mov .r8 (.reg .lr)])) <|
-  .seq reduce114 (.block (.mov .lr (.reg .r8) :: finish RA))
+    .movw .r6 0xffff])) <|
+  .seq reduce114 (.block (finish RA))
 
 /-! ## Multiply-add -/
 
@@ -185,10 +184,10 @@ def argReg : Nat → Reg
 
 /-- The working space (the stack argument) into `r12`, the callee-saved
 registers and the arguments `out`, `r`, `k` and `s` saved there (from
-`OUT`), its base into `r0`, and the return address into `r8`. -/
+`OUT`), and its base into `r0`. -/
 def mulAddArgs : List Instr :=
   [.ldrSp .r12 0] ++ saveAt .r12 ++ (List.range 4).flatMap (fun i => [.str (argReg i) .r12 (OUT + 4 * i)]) ++
-    [.mov .r0 (.reg .r12), .movw .r6 0xffff, .mov .r8 (.reg .lr)]
+    [.mov .r0 (.reg .r12), .movw .r6 0xffff]
 
 /-- The remainder at `o` of the 57 bytes at the address saved at `off`:
 reduced at `RA`, then copied to `o`. -/
@@ -207,10 +206,10 @@ def product : Prog isa := .seq (.block mulPre) (.loop (.block (row SK SS)) .ne)
 def addSrc (k : Nat) : List Instr :=
   [.ldr .r3 .r0 (RA + 4 * k), .ldr .r2 .r0 (SR + 4 * k), .dp .add .r3 .r3 (.reg .r2)]
 
-/-- The next limb of the product from the top into `r11` (`r10` counts its
+/-- The next limb of the product from the top into `r8` (`r10` counts its
 bytes down). -/
 def readLimb : List Instr :=
-  [.dp .sub .r10 .r10 (.imm 4), .dp .add .r2 .r0 (.reg .r10), .ldr .r11 .r2 ACC]
+  [.dp .sub .r10 .r10 (.imm 4), .dp .add .r2 .r0 (.reg .r10), .ldr .r8 .r2 ACC]
 
 def limbStep : Prog isa := .seq (.block readLimb) (.seq stepCall (.block [.cmp .r10 (.imm 0)]))
 
@@ -230,6 +229,6 @@ calls of the product's reduction, which change `r12`. -/
 def scalarMulAdd : Prog isa :=
   .seq (.block mulAddArgs) <| .seq inputs <| .seq (.block [.ldr .r12 .r0 OUT]) <| .seq product <|
     .seq (.block [.mov .r7 (.reg .r12)]) <| .seq reduceProduct <|
-    .block ([.mov .r12 (.reg .r7)] ++ addPass ++ reduceT RA ++ .mov .lr (.reg .r8) :: output RA)
+    .block ([.mov .r12 (.reg .r7)] ++ addPass ++ reduceT RA ++ output RA)
 
 end VG.Impl.Ed448.Arm

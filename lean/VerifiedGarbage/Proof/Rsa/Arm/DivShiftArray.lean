@@ -16,13 +16,13 @@ theorem shiftArray_ok {g : Geometry} {s : State} (h : Context g s) (i : Fin 4)
     (hi : i = 0 ∨ i = 1)
     (ptr : s.gpr .r0 = g.base + BitVec.ofNat 32 (g.offsets i))
     (count : s.gpr .lr = BitVec.ofNat 32 (g.words i))
-    (carry : (s.gpr .r11).toNat ≤ 1) :
+    (carry : (s.gpr .r5).toNat ≤ 1) :
     WP isa shiftLeft s fun t =>
-      g.value t.mem i = (2 * g.value s.mem i + (s.gpr .r11).toNat) % 2 ^ (32 * g.words i) ∧
-      (t.gpr .r11).toNat = (2 * g.value s.mem i + (s.gpr .r11).toNat) / 2 ^ (32 * g.words i) ∧
-      (t.gpr .r11).toNat ≤ 1 ∧ Context g t ∧
+      g.value t.mem i = (2 * g.value s.mem i + (s.gpr .r5).toNat) % 2 ^ (32 * g.words i) ∧
+      (t.gpr .r5).toNat = (2 * g.value s.mem i + (s.gpr .r5).toNat) / 2 ^ (32 * g.words i) ∧
+      (t.gpr .r5).toNat ≤ 1 ∧ Context g t ∧
       Outside (State.addr g.base) (g.offsets i) (4 * g.words i) s.mem t.mem ∧
-      Rest [.r0, .r3, .r4, .r11, .lr] s t := by
+      Rest [.r0, .r3, .r4, .r5, .lr] s t := by
   have ctx : ShiftLeftCtx s g.base g.size (g.offsets i) (g.words i) :=
     ⟨h.workspace.nowrap, h.fits i, h.workspace.writable⟩
   have positive : 0 < g.words i := by

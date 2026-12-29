@@ -31,7 +31,7 @@ def aScratchLen : Nat := 6
 `q_len`-byte scalar. -/
 def copyHeader : List Instr :=
   [ld .r1 (arg aRand), ld .r0 oUsed, .dp .add .r1 .r1 (.reg .r0), ld .r2 oWidth,
-    .dp .add .r4 .r11 (.imm (BitVec.ofNat 32 oNonce)), ld .r0 (arg aQLen), .dp .add .r4 .r4 (.reg .r0),
+    .dp .add .r4 .r10 (.imm (BitVec.ofNat 32 oNonce)), ld .r0 (arg aQLen), .dp .add .r4 .r4 (.reg .r0),
     .dp .sub .r4 .r4 (.reg .r2)]
 
 def copyInit : List Instr := copyHeader ++ copyFirst

@@ -9,6 +9,7 @@ import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.SlhDsa.X86_64.LevelsBase
 import VerifiedGarbage.Proof.SlhDsa.X86_64.LevelsMain
 import VerifiedGarbage.Proof.SlhDsa.X86_64.LevelsCorrect
+import VerifiedGarbage.Proof.SlhDsa.X86_64.ZeroLoop
 
 /-!
 # SLH-DSA (SHAKE) on x86-64: `xmssTree`, the whole function
@@ -43,33 +44,9 @@ theorem setWidth_ofNat32 {x : Nat} (h : x < 2 ^ 32) : (BitVec.ofNat 32 x).setWid
   apply BitVec.eq_of_toNat_eq
   rw [BitVec.toNat_setWidth, BitVec.toNat_ofNat, BitVec.toNat_ofNat]; omega
 
-/-- The stores of zeros from `r10 = AU`, `w` words of the buffer `⟨sig, X⟩`. -/
-theorem zero_ok {sig AU : Addr} {X d w : Nat} {t₀ : State} (hAU : AU = sig + BitVec.ofNat 64 d)
-    (h10 : t₀.gpr .r10 = AU) (hax : t₀.gpr .rax = 0) (hw : (⟨sig, X⟩ : Region) ∈ t₀.wr) (hX : d + 8 * w ≤ X)
-    (hf : sig.toNat + X ≤ 2 ^ 64) :
-    WP isa (.block ((List.range w).map fun i => Instr.store (Impl.Sha3.X86_64.at_ .r10 (8 * i)) .rax)) t₀
-      fun t => t.gpr = t₀.gpr ∧ t.rd = t₀.rd ∧ t.wr = t₀.wr ∧ (∀ i < 8 * w, t.mem (AU + BitVec.ofNat 64 i) = 0) ∧
-        Frame [⟨AU, 8 * w⟩] t₀.mem t.mem := by
-  refine WP.mono (Levels.wp_rangeMap (P := fun j t => t.gpr = t₀.gpr ∧ t.rd = t₀.rd ∧ t.wr = t₀.wr ∧
-      (∀ i < 8 * j, t.mem (AU + BitVec.ofNat 64 i) = 0) ∧ Frame [⟨AU, 8 * w⟩] t₀.mem t.mem) w
-    ⟨rfl, rfl, rfl, fun _ h => absurd h (by omega), Frame.refl _ _⟩ fun j hj t ⟨g, r, wr, z, f⟩ => ?_) fun _ h => h
-  have hX' : (8 * j + 8) ≤ 8 * w := by omega
-  refine wp_store (a := AU + BitVec.ofNat 64 (8 * j)) (by rw [ea_at, g, h10]) (by
-      rw [wr]
-      refine ⟨_, hw, ?_⟩
-      rw [hAU, add_add]
-      exact Offset.contains_base sig (by omega) (by omega)) fun t' g' m' r' w' => WP.block_nil ?_
-  refine ⟨by rw [g', g], by rw [r', r], by rw [w', wr], fun i hi => ?_, ?_⟩
-  · rw [m', Levels.byte_write8' _ _ (by omega) (by omega)]
-    split
-    · rw [g, hax]; simp
-    · exact z i (by omega)
-  · rw [m']
-    exact f.writeW (List.mem_singleton_self _) _ (Offset.contains_base AU (by omega) (by omega))
-
 /-- `levels`'s precondition at a call from `v`: the `2^h′` leaves at `oN`,
 the authentication path at `AU`. -/
-theorem levels_pre (hn : Levels.Ns p.n) (hhp : 1 ≤ p.hp) (hhp9 : p.hp ≤ 9) {stack stk : Nat}
+theorem levels_pre (hn : Levels.Ns p.n) (hhp : 3 ≤ p.hp) (hhp9 : p.hp ≤ 9) {stack stk : Nat}
     (hst : stk + 8 ≤ stack) (hs : stack < 2 ^ 63) {σ v : State} {S sig AU : Addr} {X d : Nat}
     (hR : Regions stack σ S [] ⟨sig, X⟩) (hAU : AU = sig + BitVec.ofNat 64 d) (hX : d + p.hp * p.n ≤ X)
     (h1 : v.gpr .rdi = S) (h2 : v.gpr .rsi = at' S Layout.oN) (h3 : v.gpr .rdx = BitVec.ofNat 64 (2 ^ p.hp))
@@ -116,7 +93,7 @@ theorem levels_pre (hn : Levels.Ns p.n) (hhp : 1 ≤ p.hp) (hhp9 : p.hp ≤ 9) {
   · rw [hg _ (by decide), hg _ (by decide), h1, h5, hlog]
     exact regions_call hR hsub (by
       have := hR.out_fit
-      have h16 : 1 ≤ p.hp * p.n := Nat.mul_pos hhp (by omega_using [hn])
+      have h16 : 1 ≤ p.hp * p.n := Nat.mul_pos (by omega) (by omega_using [hn])
       simp only at this ⊢
       rw [hAU]; show (at' sig d).toNat + _ ≤ _; rw [Levels.toNat_at (by omega)]; omega) hsp hst (by omega)
   · rw [hg _ (by decide), h1, State.withRegions_mem]
@@ -124,20 +101,11 @@ theorem levels_pre (hn : Levels.Ns p.n) (hhp : 1 ≤ p.hp) (hhp9 : p.hp ≤ 9) {
   · rw [hg _ (by decide), hg _ (by decide), h1, h2] at e
     exact absurd e (Offset.add_ofNat_ne S (by decide) (by decide) (by decide))
 
-/-- The heights block, as `heights` has it. -/
-abbrev hbCode (L : Layout) (hp : Nat) : List Instr :=
-  [.mov .r10 (.reg .r13), .alu .add .r10 (.imm (BitVec.ofNat 32 (L.len * L.n))), .mov32 .rax (.imm 0)] ++
-    (List.range (hp * L.n / 8)).map (fun w => .store (Impl.Sha3.X86_64.at_ .r10 (8 * w)) .rax) ++
-    Impl.SlhDsa.X86_64.Tree.setParams (.imm 0) (.imm 0) (.imm 2) (.imm 0) ++
-    [.mov .rdi (.reg .rbx), .mov .rsi (.reg .rbx), .alu .add .rsi (.imm (BitVec.ofNat 32 Layout.oN)),
-      .mov32 .rdx (.imm (BitVec.ofNat 32 (2 ^ hp))), .mov32 .rcx (.imm 0), .mov .r8 (.reg .r10),
-      .mov .r9 (.reg .r12)]
-
 theorem heights_nm (L : Layout) (hp : Nat) :
-    (Code.block (hbCode L hp) : Prog isa).allInstrs (fun i => !loadsMxcsr i) = true := by
-  simp [hbCode, Code.allInstrs_eq, instrs, Impl.SlhDsa.X86_64.Tree.setParams, loadsMxcsr]
+    (Impl.SlhDsa.X86_64.Xmss.heightArgs L hp).allInstrs (fun i => !loadsMxcsr i) = true := by
+  simp [Impl.SlhDsa.X86_64.Xmss.heightArgs, Impl.SlhDsa.X86_64.zeroLoop, Code.allInstrs_eq, instrs, Impl.SlhDsa.X86_64.Tree.setParams, loadsMxcsr]
 
-/-- After the heights block, before the call of `levels`. -/
+/-- After `heightArgs`, before the call of `levels`. -/
 structure HB (p : Params) (u v : State) (S AU : Addr) : Prop where
   rdi : v.gpr .rdi = S
   rsi : v.gpr .rsi = at' S Layout.oN
@@ -154,14 +122,14 @@ structure HB (p : Params) (u v : State) (S AU : Addr) : Prop where
   vars : ∀ i, 5 ≤ i → i ≤ 8 → varAt v.mem S 4 i = if i = 7 then 2 else 0
   frame : Frame [⟨AU, p.hp * p.n⟩, ⟨at' S (Layout.oVar 4 5), 32⟩] u.mem v.mem
 
-/-- The heights block: the authentication path zeroed, `levels`'s parameters
-and arguments. -/
-theorem hblock_ok (hz : Wots4.Sz p) (hhp9 : p.hp ≤ 9) {u : State} {S sig : Addr}
+/-- `heightArgs`: the authentication path zeroed, `levels`'s parameters and
+arguments. -/
+theorem hblock_ok (hz : Wots4.Sz p) (hhp : 3 ≤ p.hp) (hhp9 : p.hp ≤ 9) {u : State} {S sig : Addr}
     (hbx : u.gpr .rbx = S) (h13 : u.gpr .r13 = sig) (hwS : (⟨S, 2 ^ 16⟩ : Region) ∈ u.wr)
     (hws : (⟨sig, p.xmssSigLen⟩ : Region) ∈ u.wr) (hf : sig.toNat + p.xmssSigLen ≤ 2 ^ 64)
     (hAd : Region.Disjoint ⟨sig, p.xmssSigLen⟩ ⟨S, Layout.oSigTmp⟩) {Q : State → Prop}
     (k : ∀ v, HB p u v S (sig + BitVec.ofNat 64 (p.len * p.n)) → Q v) :
-    WP isa (.block (hbCode (Wots4.L p) p.hp)) u Q := by
+    WP isa (Impl.SlhDsa.X86_64.Xmss.heightArgs (Wots4.L p) p.hp) u Q := by
   have hn32 := hz.n32
   have hn8 := hz.n8
   have hl := hz.len
@@ -174,10 +142,10 @@ theorem hblock_ok (hz : Wots4.Sz p) (hhp9 : p.hp ≤ 9) {u : State} {S sig : Add
     omega
   have eV : ∀ i, Layout.oVar 4 i = 2960 + 8 * i := fun _ => rfl
   refine WP.mono_mx (heights_nm (Wots4.L p) p.hp) (Q := fun v => v.mxcsr = u.mxcsr → Q v) ?_ fun _ h hm => h hm
-  simp only [hbCode, List.append_assoc, List.cons_append, List.nil_append]
-  refine wp_mov fun t₁ e₁ => wp_addi fun t₂ e₂ => wp_mov32i fun t₃ e₃ => ?_
+  unfold Impl.SlhDsa.X86_64.Xmss.heightArgs
+  refine WP.seq (wp_mov fun t₁ e₁ => wp_addi fun t₂ e₂ => wp_mov32i fun t₃ e₃ => WP.block_nil ?_)
   have h10 : t₃.gpr .r10 = sig + BitVec.ofNat 64 (p.len * p.n) := by
-    rw [e₃.other _ (by decide), e₂.gpr, e₁.gpr, h13, sx_ofNat (by omega)]
+    rw [e₃.other _ (by decide), e₂.gpr, e₁.gpr, h13, sx_ofNat (show p.len * p.n < 2 ^ 31 by omega)]
   have hax : t₃.gpr .rax = 0 := by rw [e₃.gpr]; decide
   have hm₃ : t₃.mem = u.mem := by rw [e₃.mem, e₂.mem, e₁.mem]
   have hw₃ : t₃.wr = u.wr := by rw [e₃.wr, e₂.wr, e₁.wr]
@@ -186,10 +154,13 @@ theorem hblock_ok (hz : Wots4.Sz p) (hhp9 : p.hp ≤ 9) {u : State} {S sig : Add
     rw [e₃.other _ h₁, e₂.other _ h₂, e₁.other _ h₂]
   have hX : p.len * p.n + 8 * (p.hp * p.n / 8) ≤ p.xmssSigLen := by
     rw [hw8]; simp only [Params.xmssSigLen, Nat.add_mul]; omega
-  refine WP.block_append (WP.mono (zero_ok rfl h10 hax (by rw [hw₃]; exact hws) hX hf)
-    fun t₄ ⟨g₄, r₄, w₄, z₄, f₄⟩ => ?_)
+  have h16 : 16 ≤ p.hp * p.n :=
+    Nat.le_trans (by omega_using [hz.nv]) (Nat.mul_le_mul_right p.n (show 1 ≤ p.hp by omega))
+  have h288 : p.hp * p.n ≤ 9 * 32 := Nat.mul_le_mul hhp9 hn32
+  refine WP.seq (WP.mono (Levels.zeroLoop_ok (by decide) rfl h10 hax (w := p.hp * p.n / 8) (by omega) (by omega)
+    (by rw [hw₃]; exact hws) hX hf) fun t₄ ⟨g₄, r₄, w₄, _, z₄, f₄⟩ => ?_)
   rw [hw8] at z₄ f₄
-  have hbx₄ : t₄.gpr .rbx = S := by rw [g₄, hg₃ _ (by decide) (by decide), hbx]
+  have hbx₄ : t₄.gpr .rbx = S := by rw [g₄ _ (by decide), hg₃ _ (by decide) (by decide), hbx]
   have hwS₄ : (⟨S, 2 ^ 16⟩ : Region) ∈ t₄.wr := by rw [w₄, hw₃]; exact hwS
   simp only [Impl.SlhDsa.X86_64.Tree.setParams, List.cons_append, List.nil_append]
   refine wp_movi fun t₅ e₅ => wp_store (a := at' S (Layout.oVar 4 5))
@@ -237,11 +208,11 @@ theorem hblock_ok (hz : Wots4.Sz p) (hhp9 : p.hp ≤ 9) {u : State} {S sig : Add
       setWidth_ofNat32 (by omega)]
   · rw [e₁₉.other _ (by decide), e₁₈.other _ (by decide), e₁₇.gpr]; decide
   · rw [e₁₉.other _ (by decide), e₁₈.gpr, e₁₇.other _ (by decide), e₁₆.other _ (by decide), e₁₅.other _ (by decide),
-      e₁₄.other _ (by decide), e₁₃.other _ (by decide), hg₁₂ _ (by decide), g₄, h10]
+      e₁₄.other _ (by decide), e₁₃.other _ (by decide), hg₁₂ _ (by decide), g₄ _ (by decide), h10]
   · rw [e₁₉.gpr, e₁₈.other _ (by decide), e₁₇.other _ (by decide), e₁₆.other _ (by decide), e₁₅.other _ (by decide),
-      e₁₄.other _ (by decide), e₁₃.other _ (by decide), hg₁₂ _ (by decide), g₄, hg₃ _ (by decide) (by decide)]
+      e₁₄.other _ (by decide), e₁₃.other _ (by decide), hg₁₂ _ (by decide), g₄ _ (by decide), hg₃ _ (by decide) (by decide)]
   · rw [e₁₉.other _ h₈, e₁₈.other _ h₇, e₁₇.other _ h₆, e₁₆.other _ h₅, e₁₅.other _ h₄, e₁₄.other _ h₄,
-      e₁₃.other _ h₃, hg₁₂ _ h₁, g₄, hg₃ _ h₁ h₂]
+      e₁₃.other _ h₃, hg₁₂ _ h₁, g₄ _ h₆, hg₃ _ h₁ h₂]
   · rw [e₁₉.rd, e₁₈.rd, e₁₇.rd, e₁₆.rd, e₁₅.rd, e₁₄.rd, e₁₃.rd, r₁₂, e₁₁.rd, r₁₀, e₉.rd, r₈, e₇.rd, r₆, e₅.rd, r₄, hd₃]
   · rw [e₁₉.wr, e₁₈.wr, e₁₇.wr, e₁₆.wr, e₁₅.wr, e₁₄.wr, e₁₃.wr, w₁₂, e₁₁.wr, w₁₀, e₉.wr, w₈, e₇.wr, w₆, e₅.wr, w₄, hw₃]
   · rw [hm₁₉, hfp _ fun r hr => ?_]
@@ -292,7 +263,7 @@ theorem env_frame (hn32 : p.n ≤ 32) {m m' : Mem} {S : Addr} {pk a : List Byte}
 theorem hu_disj (hn32 : p.n ≤ 32) {S sig sp AU : Addr} {o l c stk X d : Nat}
     (hsig : Region.Disjoint ⟨sig, X⟩ ⟨S, Layout.oSigTmp⟩) (hAU : AU = sig + BitVec.ofNat 64 d)
     (hAX : d + p.hp * p.n ≤ X) (hstk : (below sp stk).Disjoint ⟨S, 2 ^ 16⟩)
-    (hc : Layout.oN + (c + 8) * p.n ≤ 2 ^ 16) (ho : 2528 ≤ o ∧ o + l ≤ 2912) :
+    (hc : Layout.oN + c * p.n ≤ 2 ^ 16) (ho : 2528 ≤ o ∧ o + l ≤ 2912) :
     ∀ r ∈ levelsChanges p S (at' S Layout.oN) c ++ [⟨AU, p.hp * p.n⟩, below sp stk, ⟨at' S (Layout.oVar 4 5), 32⟩],
       Region.Disjoint ⟨at' S o, l⟩ r := by
   have eN : Layout.oN = 12640 := rfl
@@ -334,7 +305,7 @@ structure HPost (p : Params) (stack : Nat) (σ : State) (S sig : Addr) (pk a sk 
 
 /-- The heights: the call of `levels` on the leaves. -/
 theorem heights_ok (hz : Wots4.Sz p) (T : Thash4Impl p.family p.n) (t4name ln : String) {stack : Nat}
-    (hst : T.stack + 24 ≤ stack) (hs63 : stack < 2 ^ 63) (hhp : 2 ≤ p.hp) (hhp9 : p.hp ≤ 9)
+    (hst : T.stack + 24 ≤ stack) (hs63 : stack < 2 ^ 63) (hhp : 3 ≤ p.hp) (hhp9 : p.hp ≤ 9)
     {σ : State} {S sig : Addr} {pk a sk M : List Byte}
     (hR : Regions stack σ S [] ⟨sig, p.xmssSigLen⟩) (hidx : (σ.gpr .rsi).toNat < 2 ^ 32)
     {u : State} (hI : LInv p stack σ S sig pk a sk M (2 ^ (p.hp - 2)) u) :
@@ -362,7 +333,7 @@ theorem heights_ok (hz : Wots4.Sz p) (T : Thash4Impl p.family p.n) (t4name ln : 
   have hpn : p.hp * p.n ≤ 288 := Nat.mul_le_mul hhp9 hn32
   obtain ⟨AU, hAU⟩ : ∃ AU, AU = sig + BitVec.ofNat 64 (p.len * p.n) := ⟨_, rfl⟩
   unfold Impl.SlhDsa.X86_64.Xmss.heights
-  refine WP.seq (hblock_ok hz hhp9 hI.bx hI.r13 (by rw [hI.wr]; exact hwS) (by rw [hI.wr]; exact hws) hR.out_fit
+  refine WP.seq (hblock_ok hz hhp hhp9 hI.bx hI.r13 (by rw [hI.wr]; exact hwS) (by rw [hI.wr]; exact hws) hR.out_fit
     hsigd fun v hv => ?_)
   rw [← hAU] at hv
   have hsp : v.gpr .rsp = σ.gpr .rsp := by
@@ -419,7 +390,7 @@ theorem heights_ok (hz : Wots4.Sz p) (T : Thash4Impl p.family p.n) (t4name ln : 
     have h := Offset.disjoint sig (d := 0) (n := p.len * p.n) (e := p.len * p.n) (k := p.hp * p.n) (.inl (by omega))
       (by have := hR.out_fit; simp only at this; omega) (by have := hR.out_fit; simp only at this; omega)
     rwa [← Levels.scr0 sig, ← hAU] at h
-  have hcapN : Layout.oN + (2 ^ p.hp + 8) * p.n ≤ Layout.oSigTmp := by omega
+  have hcapN : Layout.oN + 2 ^ p.hp * p.n ≤ Layout.oSigTmp := by rw [Nat.add_mul] at hcap; omega
   have hbel : Region.Sub (below (σ.gpr .rsp - 8) (T.stack + 16)) (below (σ.gpr .rsp) (T.stack + 24)) :=
     fun x hx => below_sub (sp := σ.gpr .rsp) (a := T.stack + 16 + 8) (by omega) (by omega) x (below_callee _ _ x hx)
   have FU : Frame (levelsChanges p S (at' S Layout.oN) (2 ^ p.hp) ++ [⟨AU, p.hp * p.n⟩,
@@ -495,7 +466,7 @@ theorem heights_ok (hz : Wots4.Sz p) (T : Thash4Impl p.family p.n) (t4name ln : 
     · exact ⟨_, by simp [changes], fun _ h => h⟩
     · exact ⟨⟨at' S Layout.oVars, 768⟩, by simp [changes], Offset.sub S (by decide) (by decide)⟩
     · exact ⟨⟨at' S Layout.oN, 32 * Layout.nodeSlots⟩, by simp [changes], Region.sub_prefix (by
-        rw [show Layout.nodeSlots = 520 from rfl]; omega)⟩
+        rw [Nat.add_mul] at hcap; rw [show Layout.nodeSlots = 520 from rfl]; omega)⟩
     · exact ⟨⟨sig, p.xmssSigLen⟩, by simp, hAUs⟩
     · exact ⟨below (σ.gpr .rsp) stack, by simp, below_sub (by omega) (by omega)⟩
     · exact ⟨⟨at' S Layout.oVars, 768⟩, by simp [changes], Offset.sub S (by decide) (by decide)⟩
@@ -531,7 +502,7 @@ theorem tail_nm (n : Nat) :
 /-- `xmssTree`, from its precondition: its postcondition and the calling convention. -/
 theorem xmss_wp (hz : Wots4.Sz p) (T : Thash4Impl p.family p.n) {wc : Prog isa} (W : Wots4.WotsFn p T wc)
     (t4name wn ln : String) {stack : Nat}
-    (hst : T.stack + 24 ≤ stack) (hs63 : stack < 2 ^ 63) (hhp : 2 ≤ p.hp) (hhp9 : p.hp ≤ 9) {s : State}
+    (hst : T.stack + 24 ≤ stack) (hs63 : stack < 2 ^ 63) (hhp : 3 ≤ p.hp) (hhp9 : p.hp ≤ 9) {s : State}
     (hpre : (xmssContract p stack).pre s) :
     WP isa (Impl.SlhDsa.X86_64.Xmss.xmssTree (Wots4.L p) p.hp t4name wn ln wc T.code) s fun s' =>
       abiPreserved s s' ∧ (xmssContract p stack).post s s' := by
@@ -609,7 +580,7 @@ theorem xmss_wp (hz : Wots4.Sz p) (T : Thash4Impl p.family p.n) {wc : Prog isa} 
 /-- The first part of `Verified`. -/
 theorem xmss_correct (hz : Wots4.Sz p) (T : Thash4Impl p.family p.n) {wc : Prog isa} (W : Wots4.WotsFn p T wc)
     (t4name wn ln : String) {stack : Nat}
-    (hst : T.stack + 24 ≤ stack) (hs63 : stack < 2 ^ 63) (hhp : 2 ≤ p.hp) (hhp9 : p.hp ≤ 9) :
+    (hst : T.stack + 24 ≤ stack) (hs63 : stack < 2 ^ 63) (hhp : 3 ≤ p.hp) (hhp9 : p.hp ≤ 9) :
     ∀ s, (xmssContract p stack).pre s → ∃ t s',
       Exec isa (Impl.SlhDsa.X86_64.Xmss.xmssTree (Wots4.L p) p.hp t4name wn ln wc T.code) s t s' ∧
       abiPreserved s s' ∧ (xmssContract p stack).post s s' := fun s h => by

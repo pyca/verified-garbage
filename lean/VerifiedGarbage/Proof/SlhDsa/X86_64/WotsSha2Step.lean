@@ -55,12 +55,13 @@ def joinOps (r : Nat) (hi lo : XReg) : List VOp :=
 
 def messageOps : List VOp :=
   (List.range 4).map (fun k => .load (var 0 k) k) ++
-  [.shr .xmm8 .xmm0, .shared .xmm9 uHash, .or .xmm8 .xmm8 .xmm9, .store 5 .xmm8] ++
+  [.shr .xmm8 .xmm0, .shared .xmm9 uHash, .or .xmm8 .xmm8 .xmm9, .load .xmm9 21, .shl .xmm9 .xmm9,
+    .or .xmm8 .xmm8 .xmm9, .store 5 .xmm8] ++
   joinOps 6 .xmm0 .xmm1 ++ joinOps 7 .xmm1 .xmm2 ++ joinOps 8 .xmm2 .xmm3 ++
   [.shl .xmm8 .xmm3, .shared .xmm9 uPad, .or .xmm8 .xmm8 .xmm9, .store 9 .xmm8] ++
   [.shared .xmm8 uW0, .store 0 .xmm8] ++ [.shared .xmm8 uW1, .store 1 .xmm8] ++
-  [.shared .xmm8 uW2, .store 2 .xmm8, .load .xmm8 20, .store 3 .xmm8, .load .xmm8 21, .store 4 .xmm8,
-    .xor .xmm8 .xmm8 .xmm8] ++
+  [.shared .xmm8 uW2, .store 2 .xmm8, .load .xmm8 20, .store 3 .xmm8, .load .xmm8 21, .shr .xmm8 .xmm8, .shl .xmm8 .xmm8,
+    .store 4 .xmm8, .xor .xmm8 .xmm8 .xmm8] ++
   (List.range 5).map (fun k => .store (10 + k) .xmm8) ++ [.shared .xmm8 uLen, .store 15 .xmm8]
 
 def captureOps : List VOp :=
@@ -359,7 +360,7 @@ theorem schedule8_sem {E : Env} {H : HashValue} {M : Block} {m₀ : Nat → Word
 
 /-- The block that a lane compresses: `ADRSᶜ ‖ value`, and the padding. -/
 def msg (E : Env) (m : Nat → Word) : Block := fun i =>
-  [E.sh uW0, E.sh uW1, E.sh uW2, m 20, m 21, m 0 >>> 16 ||| E.sh uHash, m 0 <<< 16 ||| m 1 >>> 16, m 1 <<< 16 ||| m 2 >>> 16,
+  [E.sh uW0, E.sh uW1, E.sh uW2, m 20, m 21 >>> 16 <<< 16, m 0 >>> 16 ||| E.sh uHash ||| m 21 <<< 16, m 0 <<< 16 ||| m 1 >>> 16, m 1 <<< 16 ||| m 2 >>> 16,
     m 2 <<< 16 ||| m 3 >>> 16, m 3 <<< 16 ||| E.sh uPad, 0, 0, 0, 0, 0, E.sh uLen].getD i 0
 
 /-- An operation that stores only to rows below `n`. -/
@@ -397,11 +398,11 @@ theorem message_sem (E : Env) (L : Lane) (H : HashValue) (hm : ∀ k, (h : k < 8
     | 7, _ => rfl
     | 8, _ => rfl
     | 9, _ => rfl
-    | 10, _ => exact BitVec.xor_self (x := L.m 21)
-    | 11, _ => exact BitVec.xor_self (x := L.m 21)
-    | 12, _ => exact BitVec.xor_self (x := L.m 21)
-    | 13, _ => exact BitVec.xor_self (x := L.m 21)
-    | 14, _ => exact BitVec.xor_self (x := L.m 21)
+    | 10, _ => exact BitVec.xor_self (x := L.m 21 >>> 16 <<< 16)
+    | 11, _ => exact BitVec.xor_self (x := L.m 21 >>> 16 <<< 16)
+    | 12, _ => exact BitVec.xor_self (x := L.m 21 >>> 16 <<< 16)
+    | 13, _ => exact BitVec.xor_self (x := L.m 21 >>> 16 <<< 16)
+    | 14, _ => exact BitVec.xor_self (x := L.m 21 >>> 16 <<< 16)
     | 15, _ => rfl
     | n + 16, h => exact absurd h (Nat.not_lt.mpr (Nat.le_add_left ..))
   · exact ⟨⟨hm 0 (by decide), hm 1 (by decide), hm 2 (by decide), hm 3 (by decide)⟩, hm 4 (by decide), hm 5 (by decide),

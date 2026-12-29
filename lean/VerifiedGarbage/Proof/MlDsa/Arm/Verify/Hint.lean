@@ -666,7 +666,7 @@ end
 
 The primitives verification calls, verified with at most `S` bytes of stack
 (`VPrimsOk`); and the hint `h` of the signature, unpacked to polynomials `0,
-…, k - 1`, with `r11` 1 if it is well formed and 0 if not (`hint_piece`).
+…, k - 1`, with `r9` 1 if it is well formed and 0 if not (`hint_piece`).
 -/
 
 @[expose] public section
@@ -731,7 +731,7 @@ theorem pk_slice {p : Params} {STK : Nat} {σ s : State} (h : VC p kf STK σ s) 
 /-- After the hint. -/
 structure V1 (p : Params) (kf : KeyForm) (STK : Nat) (σ s : State) : Prop where
   vc : VC p kf STK σ s
-  r11 : s.gpr .r11 = flag (hintOf p σ).isSome
+  r9 : s.gpr .r9 = flag (hintOf p σ).isSome
   hint : ∀ h, hintOf p σ = some h → HintIs s.mem ((vlay p kf STK σ).A 0 (oP 0)) p.k h
 
 section
@@ -771,7 +771,7 @@ theorem hbu_ok' {σ s : State} (h : VC p kf STK σ s) :
     exact hm.2
 
 theorem hbu_piece :
-    VPiece p kf STK (fun σ s => VC p kf STK σ s ∧ s.gpr .r11 = 1) (H1 p kf STK)
+    VPiece p kf STK (fun σ s => VC p kf STK σ s ∧ s.gpr .r9 = 1) (H1 p kf STK)
       (hintUnpackAt P (.r6, oHint p) (p.ω + p.k) p.ω (pH 0) (256 * p.k)) := by
   refine ⟨fun σ s _ h => hbu_ok' hP hF hS h.1, ?_⟩
   unfold hintUnpackAt
@@ -786,15 +786,15 @@ theorem hbu_piece :
   rw [sig_slice h₁.1 (by rw [hF.sig]), pub.2.2.2.2.2.2.2.1, vlay_pub pub, sig_slice h₂.1 (by rw [hF.sig])]
 
 omit hP hF hS in
-theorem mov11_piece : VPiece p kf STK (H1 p kf STK) (V1 p kf STK) (.block [.mov .r11 (.reg .r0)]) := by
+theorem mov11_piece : VPiece p kf STK (H1 p kf STK) (V1 p kf STK) (.block [.mov .r9 (.reg .r0)]) := by
   refine ⟨fun σ s _ h => ?_, vrel7 (fun _ _ h => h.vc) (by native_taint_decide)⟩
   apply WP.of_runBlock
   simp only [runBlock_cons, runStep_some, runBlock_nil, isa, exec, Op2.eval, Option.map_some, Option.some.injEq,
     exists_eq_left']
-  exact ⟨h.vc.r11 _, by rw [gpr_setReg_self]; exact h.r0, h.hint⟩
+  exact ⟨h.vc.r9 _, by rw [gpr_setReg_self]; exact h.r0, h.hint⟩
 
 theorem hint_piece :
-    VPiece p kf STK (fun σ s => VC p kf STK σ s ∧ s.gpr .r11 = 1) (V1 p kf STK) (hint P p) :=
+    VPiece p kf STK (fun σ s => VC p kf STK σ s ∧ s.gpr .r9 = 1) (V1 p kf STK) (hint P p) :=
   (hbu_piece hP hF hS).seq mov11_piece
 
 end

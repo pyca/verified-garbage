@@ -24,7 +24,7 @@ open VG.Proof.Sm4.Prepared (Holds)
 open VG.Proof.Sm4.Arm.BatchGroup
 
 structure CopyPost (s : State) (P Q : Addr) (s' : State) : Prop where
-  regs : ∀ r, r ≠ .r9 → r ≠ .r10 → s'.gpr r = s.gpr r
+  regs : ∀ r, r ≠ .r9 → r ≠ .r3 → s'.gpr r = s.gpr r
   rd : s'.rd = s.rd
   wr : s'.wr = s.wr
   sp : s'.sp = s.sp
@@ -71,7 +71,7 @@ theorem counterOut_wp {s : State} {B I : BitVec 32} (h : ChainPre s B I) :
     h.hi, Covers.right wc, h.sep.sub_right h.counterSub⟩
 
 structure SetupPost (s : State) (B I : BitVec 32) (K : Spec.Sm4.Schedule) (n : Nat) (s' : State) : Prop where
-  regs : ∀ r, r ≠ .r9 → r ≠ .r10 → s'.gpr r = s.gpr r
+  regs : ∀ r, r ≠ .r9 → r ≠ .r3 → s'.gpr r = s.gpr r
   rd : s'.rd = s.rd
   wr : s'.wr = s.wr
   sp : s'.sp = s.sp

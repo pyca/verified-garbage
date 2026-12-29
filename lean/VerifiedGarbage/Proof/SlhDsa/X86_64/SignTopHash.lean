@@ -299,17 +299,28 @@ theorem zero_ok₀ {L : SL} (hL : L.Ok) {g : Reg → BitVec 64} {m₀ : Mem} {t 
     rw [Levels.at_add]
     exact hz i hi
 
-theorem zero_nm : (Code.block Impl.SlhDsa.X86_64.Shake.zeroState : Prog isa).allInstrs (fun i => !loadsMxcsr i) = true := by
-  simp [Code.allInstrs_eq, instrs, Impl.SlhDsa.X86_64.Shake.zeroState, List.all_map, loadsMxcsr]
+theorem zero_nm : Impl.SlhDsa.X86_64.Shake.zeroCall.allInstrs (fun i => !loadsMxcsr i) = true := by
+  simp [Code.allInstrs_eq, instrs, Impl.SlhDsa.X86_64.Shake.zeroCall, Impl.SlhDsa.X86_64.Shake.zeroState, List.all_map, loadsMxcsr]
 
 theorem zero_ok {L : SL} (hL : L.Ok) {g : Reg → BitVec 64} {m₀ : Mem} {t : State} (hc : Ctx L g m₀ t)
     {Q : State → Prop}
     (k : ∀ t', Ctx L g m₀ t' → stateAt t'.mem (at' L.S Layout.oStream) = Spec.Sha3.zero →
-      Frame [stR L] t.mem t'.mem → MxEq t t' → Q t') :
-    WP isa (.block Impl.SlhDsa.X86_64.Shake.zeroState) t Q :=
-  WP.mono_mx zero_nm (zero_ok₀ hL hc (Q := fun t' => Ctx L g m₀ t' ∧
-      stateAt t'.mem (at' L.S Layout.oStream) = Spec.Sha3.zero ∧ Frame [stR L] t.mem t'.mem)
-    fun _ a b c => ⟨a, b, c⟩) fun t' ⟨a, b, c⟩ hm => k t' a b c (MxEq.of_eq hm)
+      Frame [stR L, below L.SP 8] t.mem t'.mem → MxEq t t' → Q t') :
+    WP isa Impl.SlhDsa.X86_64.Shake.zeroCall t Q := by
+  refine WP.mono_mx zero_nm (Q := fun t' => Ctx L g m₀ t' ∧
+      stateAt t'.mem (at' L.S Layout.oStream) = Spec.Sha3.zero ∧ Frame [stR L, below L.SP 8] t.mem t'.mem)
+    (wp_flat hL hc.rd hc.wr hc.rsp (Q' := fun t' => Ctx L g m₀ t' ∧
+      stateAt t'.mem (at' L.S Layout.oStream) = Spec.Sha3.zero ∧ Frame [stR L] t.mem t'.mem) rfl Setup.zero_inl
+      (zero_ok₀ hL hc fun _ a b c => ⟨a, b, c⟩) fun b hv u ⟨h₁, h₂, h₃⟩ => ⟨h₁.patch hL hv u, ?_,
+        (h₃.mono fun r hr => by simp only [List.mem_singleton] at hr; simp [hr]).trans
+          ((patch_frame L b hv u).mono fun r hr => by simp only [List.mem_singleton] at hr; simp [hr])⟩)
+    fun t' ⟨a, b, c⟩ hm => k t' a b c (MxEq.of_eq hm)
+  rw [← h₂]
+  apply Vector.ext
+  intro i hi
+  simp only [Spec.Sha3.stateAt, Vector.getElem_ofFn]
+  rw [Levels.at_add]
+  exact patch_read hL (by rw [oStream_eq]; omega) hv u
 
 /-! ## The calls -/
 
@@ -493,9 +504,11 @@ theorem ksqz_ok (hst : 8 ≤ L.st) {dst : Arg} (hd : ArgOk dst) {len : Nat} (hle
 
 /-! ## `hashM'` -/
 
-theorem sub_st (L : SL) (X : Region) : ∀ x ∈ [stR L], ∃ y ∈ [sAll L, X, below L.SP 16], Region.Sub x y := by
-  intro x hx; simp only [List.mem_singleton] at hx; subst hx
-  exact ⟨_, by simp, sub_sAll L (Nat.le_refl _) (by omega)⟩
+theorem sub_st (L : SL) (X : Region) : ∀ x ∈ [stR L, below L.SP 8], ∃ y ∈ [sAll L, X, below L.SP 16], Region.Sub x y := by
+  intro x hx; simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+  rcases hx with rfl | rfl
+  · exact ⟨_, by simp, sub_sAll L (Nat.le_refl _) (by omega)⟩
+  · exact ⟨below L.SP 16, by simp, below_sub (by omega) (by omega)⟩
 
 theorem sub_call (L : SL) (X : Region) :
     ∀ x ∈ [stR L, swR L, below L.SP 16], ∃ y ∈ [sAll L, X, below L.SP 16], Region.Sub x y := by
@@ -687,8 +700,10 @@ theorem hashD_ok {p : Spec.SlhDsa.Params} (hn : L.n = p.n) (hm : p.m ≤ 64) (hs
     rw [Proof.Sha3.rep_nil, hz]
   have hb₀ : bytesAt t₀.mem L.sig p.n = bytesAt t.mem L.sig p.n :=
     bytesAt_frame hf₀ (fun r hr => by
-      simp only [List.mem_singleton] at hr; subst hr
-      exact (hL.sSig.symm.sub_left hsig).sub_right (hL.scr_sub (by rw [oStream_eq]; omega))) (by omega)
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl
+      · exact (hL.sSig.symm.sub_left hsig).sub_right (hL.scr_sub (by rw [oStream_eq]; omega))
+      · exact ((hL.cs_sig.sub_left hL.below8).sub_right hsig).symm) (by omega)
   -- `R`
   refine WP.seq (kabs_ok hL hc₀ hst (src := .slot Impl.SlhDsa.X86_64.Shake.fSig) (len := .imm p.n)
     (pos := .imm (p.n * 0)) (by dsimp only [ArgOk]; decide) (by show _ < 2 ^ 31; omega) (by show _ < 2 ^ 31; omega)

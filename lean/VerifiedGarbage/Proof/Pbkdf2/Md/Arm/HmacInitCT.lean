@@ -195,12 +195,12 @@ structure KR (H : Hash) (sc : Nat) (s₀ s : State) : Prop where
   sp : s.sp = s₀.sp
   r5 : s.gpr .r5 = outer s₀
   r7 : s.gpr .r7 = op s₀
-  r11 : s.gpr .r11 = scr s₀
+  r10 : s.gpr .r10 = scr s₀
   saved : SavedRegs H.st (scr s₀) s₀ s.mem
   frame : Frame [inR H s₀, opR H s₀, scR sc s₀, below s₀] s₀.mem s.mem
 
 /-- The registers `KR` fixes. -/
-abbrev kregs : List Reg := [.r5, .r7, .r11]
+abbrev kregs : List Reg := [.r5, .r7, .r10]
 
 theorem kregs_pres : ∀ r ∈ kregs, r ∈ preserved ∧ r ≠ .lr := by decide
 
@@ -212,7 +212,7 @@ theorem KR.keep {s s' : State} (h : KR H sc s₀ s) (hrd : s'.rd = s.rd) (hwr : 
     (hf : Frame rs s.mem s'.mem) (hs : ∀ r ∈ rs, (saveR H.st (scr s₀)).Disjoint r)
     (hsub : ∀ r ∈ rs, ∃ r' ∈ [inR H s₀, opR H s₀, scR sc s₀, below s₀], Region.Sub r r') : KR H sc s₀ s' :=
   ⟨hrd.trans h.rd, hwr.trans h.wr, hsp.trans h.sp, (hg _ (by simp)).trans h.r5,
-    (hg _ (by simp)).trans h.r7, (hg _ (by simp)).trans h.r11, h.saved.frame H.st hf hs,
+    (hg _ (by simp)).trans h.r7, (hg _ (by simp)).trans h.r10, h.saved.frame H.st hf hs,
     h.frame.trans (hf.sub hsub)⟩
 
 theorem KR.upd {s s' : State} (h : KR H sc s₀ s) {d : Reg} (hd : d ∉ kregs) {v : BitVec 32}
@@ -262,7 +262,7 @@ theorem pro_ok : WP isa (.block H.finPrologue) s₀ fun s => KR H sc s₀ s ∧ 
     f₂'.readW (r := ⟨stackArgAddr s₀ 0, 4⟩) (Region.contains_self _ _) (by
       simp only [List.mem_singleton]; rintro r rfl
       exact (hp.a_s.sub_left (Region.sub_prefix (by omega_arith))).sub_right (save_sub hp)) (by decide)
-  obtain k : ∀ r, r ≠ .r5 → r ≠ .r7 → r ≠ .r11 → r ≠ .r12 → s₅.gpr r = s₀.gpr r :=
+  obtain k : ∀ r, r ≠ .r5 → r ≠ .r7 → r ≠ .r10 → r ≠ .r12 → s₅.gpr r = s₀.gpr r :=
     fun r h5 h7 h11 h12 => by rw [u₅.other r h11, u₄.other r h7, u₃.other r h5, e₂ r h12]
   refine ⟨⟨by rw [u₅.rd, u₄.rd, u₃.rd, rd₂, u₁.rd], by rw [u₅.wr, u₄.wr, u₃.wr, wr₂, u₁.wr],
     by rw [u₅.sp, u₄.sp, u₃.sp, hsp₂],
@@ -317,7 +317,7 @@ theorem finArgs {t : State} (hk : KR H sc s₀ t) (h0 : t.gpr .r0 = inn s₀)
 
 /-- The call's arguments: the count still in `r2:r3`. -/
 theorem fin1Args_ok {s : State} (hk : KR H sc s₀ s) (h0 : s.gpr .r0 = inn s₀) :
-    WP isa (.block (([] : List Instr) ++ [] ++ scrAt .r1 H.blkO ++ ([.mov .r12 (.reg .r11)] : List Instr))) s
+    WP isa (.block (([] : List Instr) ++ [] ++ scrAt .r1 H.blkO ++ ([.mov .r12 (.reg .r10)] : List Instr))) s
       fun t => KR H sc s₀ t ∧ FinArgs hH.stream t (inn s₀) (blk H s₀) (scr s₀) ∧ count t = count s ∧
         t.mem = s.mem := by
   obtain hf := hp.fits; have := hH.sizes.W
@@ -331,8 +331,8 @@ theorem fin1Args_ok {s : State} (hk : KR H sc s₀ s) (h0 : s.gpr .r0 = inn s₀
   obtain k₂ : KR H sc s₀ s₂ := k₁.upd (by decide) u₂
   refine ⟨k₂, finArgs hH hp k₂ ?_ ?_ ?_, ?_, by rw [u₂.mem, m₁]⟩
   · rw [u₂.other _ (by decide), g₁ _ (by decide) (by decide), h0]
-  · rw [u₂.other _ (by decide), d₁, hk.r11]
-  · rw [u₂.gpr, g₁ _ (by decide) (by decide), hk.r11]
+  · rw [u₂.other _ (by decide), d₁, hk.r10]
+  · rw [u₂.gpr, g₁ _ (by decide) (by decide), hk.r10]
   · simp only [count, u₂.other _ (show Reg.r2 ≠ .r12 by decide), g₁ _ (show Reg.r2 ≠ .r1 by decide)
       (show Reg.r2 ≠ .r12 by decide), u₂.other _ (show Reg.r3 ≠ .r12 by decide),
       g₁ _ (show Reg.r3 ≠ .r1 by decide) (show Reg.r3 ≠ .r12 by decide)]
@@ -417,9 +417,9 @@ theorem mid_ok {md : Md H.B H.N H.L} (hR : md.Reloc)
   refine wp_mov (op2_reg _ _) fun s₁ u₁ => ?_
   refine scrAt_ok (by simp only [Hash.hvO, buf_eq H]; omega_using [hz_W]) fun s₂ g₂ d₂ m₂ rd₂ wr₂ sp₂ =>
     scrAt_ok (by simp only [Hash.blkO, buf_eq H]; omega_using [hz_W, hz_N64]) fun s₃ g₃ d₃ m₃ rd₃ wr₃ sp₃ => ?_
-  obtain r11₁ : s₁.gpr .r11 = scr s₀ := by rw [u₁.other _ (by decide), hk.r11]
-  obtain r0₃ : s₃.gpr .r0 = hv H s₀ := by rw [g₃ _ (by decide) (by decide), d₂, r11₁]
-  obtain r6₃ : s₃.gpr .r6 = blk H s₀ := by rw [d₃, g₂ _ (by decide) (by decide), r11₁]
+  obtain r10₁ : s₁.gpr .r10 = scr s₀ := by rw [u₁.other _ (by decide), hk.r10]
+  obtain r0₃ : s₃.gpr .r0 = hv H s₀ := by rw [g₃ _ (by decide) (by decide), d₂, r10₁]
+  obtain r6₃ : s₃.gpr .r6 = blk H s₀ := by rw [d₃, g₂ _ (by decide) (by decide), r10₁]
   obtain r5₃ : s₃.gpr .r5 = outer s₀ := by
     rw [g₃ _ (by decide) (by decide), g₂ _ (by decide) (by decide), u₁.other _ (by decide), hk.r5]
   obtain k₃ : KR H sc s₀ s₃ := (hk.upd (by decide) u₁).keep (by rw [rd₃, rd₂]) (by rw [wr₃, wr₂])
@@ -489,7 +489,7 @@ theorem mid_ok {md : Md H.B H.N H.L} (hR : md.Reloc)
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl | rfl <;> decide))
       fM (fun r hr => (hb_kr hz hp r hr).1) (fun r hr => (hb_kr hz hp r hr).2),
     by rw [hG _ (by decide), r0₃], by rw [hG _ (by decide), g₃ _ (by decide) (by decide),
-      g₂ _ (by decide) (by decide), u₁.gpr, hk.r11], by rw [hG _ (by decide), r6₃]⟩,
+      g₂ _ (by decide) (by decide), u₁.gpr, hk.r10], by rw [hG _ (by decide), r6₃]⟩,
     m₃' ▸ fM, ?_, ?_, ?_⟩
   · refine hR _ _ _ _ fun i hi => ?_
     rw [f₄₆.bytes (R := ⟨hvA H s₀, H.N⟩) (fun r hr => by simp at hr; subst hr; exact dHB) (by show H.N ≤ 2 ^ 64; omega_using [hz_N64]) hi, m₄,
@@ -583,7 +583,7 @@ theorem out_ok {md : Md H.B H.N H.L} (ho : OutOk md H.out) {s : State} (h : KR' 
   obtain ⟨sR, _, pR⟩ := wr_mem hp
   obtain hdl := md.digest_length (md.stateAt s.mem (hvA H s₀))
   -- The restore, after code that writes `out` and maybe the block.
-  obtain fin : ∀ s₁ : State, s₁.gpr .r11 = scr s₀ → s₁.rd = s.rd → s₁.wr = s.wr → s₁.sp = s.sp →
+  obtain fin : ∀ s₁ : State, s₁.gpr .r10 = scr s₀ → s₁.rd = s.rd → s₁.wr = s.wr → s₁.sp = s.sp →
       SavedRegs H.st (scr s₀) s₀ s₁.mem →
       bytesAt s₁.mem (State.addr (op s₀)) H.D = (md.digest (md.stateAt s.mem (hvA H s₀))).take H.D →
       WP isa (.block H.st.restore) s₁ fun s' => abiPreserved s₀ s' ∧
@@ -631,7 +631,7 @@ theorem out_ok {md : Md H.B H.N H.L} (ho : OutOk md H.out) {s : State} (h : KR' 
       rw [m₁]; exact writeBytes_frame _ _ _ (by rw [hdl]; exact Region.contains_self _ _)
     obtain f₂ : Frame [opR H s₀] s₁.mem s₂.mem := by
       rw [m₂]; exact writeBytes_frame _ _ _ (by rw [bytesAt_length]; exact Region.contains_self _ _)
-    refine fin s₂ (by rw [g₂ _ (by decide), g₁ _ (by decide) (by decide), h.r11]) (rd₂.trans rd₁)
+    refine fin s₂ (by rw [g₂ _ (by decide), g₁ _ (by decide) (by decide), h.r10]) (rd₂.trans rd₁)
       (wr₂.trans wr₁) (sp₂.trans sp₁) ((h.saved.frame H.st f₁ fun r hr => by
         simp only [List.mem_singleton] at hr; subst hr; exact sdisj (by simp)).frame H.st f₂ fun r hr => by
           simp only [List.mem_singleton] at hr; subst hr; exact sdisj (by simp)) ?_
@@ -651,7 +651,7 @@ theorem out_ok {md : Md H.B H.N H.L} (ho : OutOk md H.out) {s : State} (h : KR' 
     rw [u₁.gpr, h.r7, u₁.other _ (by decide), h.r0, ahv, u₁.mem] at m₂
     obtain f₂ : Frame [opR H s₀] s.mem s₂.mem := by
       rw [m₂]; exact writeBytes_frame _ _ _ (by rw [hdl, ← eDN]; exact Region.contains_self _ _)
-    refine fin s₂ (by rw [g₂ _ (by decide) (by decide), u₁.other _ (by decide), h.r11]) (rd₂.trans u₁.rd)
+    refine fin s₂ (by rw [g₂ _ (by decide) (by decide), u₁.other _ (by decide), h.r10]) (rd₂.trans u₁.rd)
       (wr₂.trans u₁.wr) (sp₂.trans u₁.sp) (h.saved.frame H.st f₂ fun r hr => by
         simp only [List.mem_singleton] at hr; subst hr; exact sdisj (by simp)) ?_
     rw [m₂, eDN, bytesAt_writeBytes_self' hdl (hz.N_lt64), List.take_of_length_le (by rw [hdl])]
@@ -718,14 +718,14 @@ open VG.Proof.Pbkdf2.Md.Arm
 open VG.Proof.Pbkdf2.Stream.Arm (finG count FinArgs fin_rel)
 
 /-- The registers the blocks after the outer hash value is set up use. -/
-abbrev regsO : List Reg := [.r0, .r3, .r5, .r6, .r7, .r11]
+abbrev regsO : List Reg := [.r0, .r3, .r5, .r6, .r7, .r10]
 
 /-- The taint checks of the pieces of `finalize` between its calls, which
 depend on the hash function's sizes, its length field and its digest. -/
 structure Checks (H : Hash) : Prop where
   pro : ∃ hc, (taint.check (argTaint [.r0, .r1, .r2, .r3] 8) (.block H.finPrologue) hc).isSome = true
   fin1 : ∃ hc, (taint.check (Taint.ofRegs kregs)
-    (.block (([] : List Instr) ++ [] ++ scrAt .r1 H.blkO ++ [.mov .r12 (.reg .r11)])) hc).isSome = true
+    (.block (([] : List Instr) ++ [] ++ scrAt .r1 H.blkO ++ [.mov .r12 (.reg .r10)])) hc).isSome = true
   mid : ∃ hc, (taint.check (Taint.ofRegs kregs) (.block H.finMid) hc).isSome = true
   out : ∃ hc, (taint.check (Taint.ofRegs regsO) (.block H.finOut) hc).isSome = true
 
@@ -749,7 +749,7 @@ theorem kr_agree (hq : PubEq s₀ s₀') {s s' : State} (h : KR H sc s₀ s) (h'
   rcases hr with rfl | rfl | rfl
   · rw [h.r5, h'.r5, outer, outer, hq.r1]
   · rw [h.r7, h'.r7, op, op, hq.a0]
-  · rw [h.r11, h'.r11, scr, scr, hq.a1]
+  · rw [h.r10, h'.r10, scr, scr, hq.a1]
 
 theorem kr'_agree (hq : PubEq s₀ s₀') {s s' : State} (h : KR' H sc s₀ s) (h' : KR' H sc s₀' s') :
     ∀ r ∈ regsO, s.gpr r = s'.gpr r := by
@@ -1173,12 +1173,12 @@ structure KR (H : Hash) (sc : Nat) (s₀ s : State) : Prop where
   sp : s.sp = s₀.sp
   r4 : s.gpr .r4 = inn s₀
   r5 : s.gpr .r5 = out s₀
-  r11 : s.gpr .r11 = scr s₀
+  r10 : s.gpr .r10 = scr s₀
   saved : SavedRegs H.st (scr s₀) s₀ s.mem
   frame : Frame (wrs H sc s₀) s₀.mem s.mem
 
 /-- The registers `KR` fixes. -/
-abbrev kregs : List Reg := [.r4, .r5, .r11]
+abbrev kregs : List Reg := [.r4, .r5, .r10]
 
 theorem kregs_pres : ∀ r ∈ kregs, r ∈ preserved ∧ r ≠ .lr := by decide
 
@@ -1190,7 +1190,7 @@ theorem KR.keep {s s' : State} (h : KR H sc s₀ s) (hrd : s'.rd = s.rd) (hwr : 
     (hf : Frame rs s.mem s'.mem) (hs : ∀ r ∈ rs, (saveR H.st (scr s₀)).Disjoint r)
     (hsub : ∀ r ∈ rs, ∃ r' ∈ wrs H sc s₀, Region.Sub r r') : KR H sc s₀ s' :=
   ⟨hrd.trans h.rd, hwr.trans h.wr, hsp.trans h.sp, (hg _ (by simp)).trans h.r4,
-    (hg _ (by simp)).trans h.r5, (hg _ (by simp)).trans h.r11, h.saved.frame H.st hf hs,
+    (hg _ (by simp)).trans h.r5, (hg _ (by simp)).trans h.r10, h.saved.frame H.st hf hs,
     h.frame.trans (hf.sub hsub)⟩
 
 theorem KR.upd {s s' : State} (h : KR H sc s₀ s) {d : Reg} (hd : d ∉ kregs) {v : BitVec 32}
@@ -1453,7 +1453,7 @@ theorem opad_ok {s : State} (hk : KR H sc s₀ s) :
         exact (hp.o_s.symm.sub_left (save_sub hz hp)).sub_right sBO)
       (by simp only [List.mem_singleton]; rintro r rfl; exact ⟨_, by simp, sBO⟩),
     by rw [u₆.other _ (by decide), u₅.other _ (by decide), u₄.gpr, g _ (by decide) (by decide), hk.r4],
-    by rw [u₆.gpr, u₅.other _ (by decide), u₄.other _ (by decide), g _ (by decide) (by decide), hk.r11],
+    by rw [u₆.gpr, u₅.other _ (by decide), u₄.other _ (by decide), g _ (by decide) (by decide), hk.r10],
     by rw [u₆.other _ (by decide), u₅.gpr, u₄.other _ (by decide), g _ (by decide) (by decide), hk.r4],
     by rw [u₆.mem, u₅.mem, u₄.mem, m₃]⟩
 
@@ -1621,7 +1621,7 @@ theorem correct :
     (by rw [xorPad_length, ← xorPad_length _ ipad, hKl]) bO₈ (by rw [e₉, vO₈])
   -- The end.
   obtain hsc : ⟨State.addr (scr s₀), 8 * sc⟩ ∈ s₉.wr := by rw [k₉.wr, hp.wr]; simp
-  refine WP.mono (restore_ok H.st k₉.r11 hW k₉.saved hsc (by omega_arith) nw) fun s' ⟨hm, _, _, hsp, hg, _⟩ => ?_
+  refine WP.mono (restore_ok H.st k₉.r10 hW k₉.saved hsc (by omega_arith) nw) fun s' ⟨hm, _, _, hsp, hg, _⟩ => ?_
   refine ⟨⟨fun r hr => hg r (preserved_saved r hr), by rw [hsp, k₉.sp]⟩, ?_⟩
   show hH.SH.Repr s'.mem (State.addr (inn s₀)) _ ∧ hH.SH.Repr s'.mem (State.addr (out s₀)) _
   rw [hm]
@@ -1658,7 +1658,7 @@ open VG.Proof.Pbkdf2.Stream.Arm (initG init_rel covers_one)
 
 /-- The registers that the pieces between the calls use, which hold our
 variables: `inner`, `outer`, the key and its length, and `scratch`. -/
-abbrev regsK : List Reg := [.r4, .r5, .r6, .r7, .r11]
+abbrev regsK : List Reg := [.r4, .r5, .r6, .r7, .r10]
 
 /-- The taint checks of the pieces of `init` between its calls, which
 depend on the hash function's sizes. -/
@@ -1688,7 +1688,7 @@ theorem kr_agree (hq : PubEq s₀ s₀') {s s' : State} (h : KR H sc s₀ s) (h'
   rcases hr with rfl | rfl | rfl
   · rw [h.r4, h'.r4, inn, inn, hq.r0]
   · rw [h.r5, h'.r5, out, out, hq.r1]
-  · rw [h.r11, h'.r11, scr, scr, hq.a0]
+  · rw [h.r10, h'.r10, scr, scr, hq.a0]
 
 /-- `KR`, with the key and its length in `r6` and `r7`. -/
 def KK (H : Hash) (sc : Nat) (s₀ s : State) : Prop :=

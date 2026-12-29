@@ -239,16 +239,16 @@ section
 variable {P : CP} {E : State → Prop} {A : State → Nat → Nat} {L : List Nat} {V : State → Nat → Nat}
   {LS : List Nat}
 
-/-- `r11 := 0`. -/
-theorem St.pmov11 (cert : Cert (.block [.mov .r11 (.imm 0)])) : VP (St P E A L V LS) (.block [.mov .r11 (.imm 0)])
-    (fun σ s => St P E A L V LS σ s ∧ s.gpr .r11 = 0) :=
+/-- `r5 := 0`. -/
+theorem St.pmov11 (cert : Cert (.block [.mov .r5 (.imm 0)])) : VP (St P E A L V LS) (.block [.mov .r5 (.imm 0)])
+    (fun σ s => St P E A L V LS σ s ∧ s.gpr .r5 = 0) :=
   VP.kv cert (fun _ _ h => h.2.2) fun σ s ⟨e, h, hw⟩ =>
-    wp_mov (op2_imm (by decide)) fun t u => WP.block_nil ⟨⟨e, h.of_rest (u.rest (ws := [.r11]) (by simp)) u.mem,
+    wp_mov (op2_imm (by decide)) fun t u => WP.block_nil ⟨⟨e, h.of_rest (u.rest (ws := [.r5]) (by simp)) u.mem,
       hw.of_upd u (by decide) (by decide) (by decide)⟩, u.gpr⟩
 
-/-- `half j` with `r11 = 0`: `[j] := [j] / 2`. -/
+/-- `half j` with `r5 = 0`: `[j] := [j] / 2`. -/
 theorem St.phalf {j : Nat} (cert : Cert (half j)) (hj : j ∈ L) :
-    VP (fun σ s => St P E A L V LS σ s ∧ s.gpr .r11 = 0) (half j)
+    VP (fun σ s => St P E A L V LS σ s ∧ s.gpr .r5 = 0) (half j)
       (St P E (fun σ => upd (A σ) j (A σ j / 2)) (j :: L) V LS) :=
   VP.kv cert (fun _ _ h => h.1.2.2) fun σ s ⟨⟨e, h, hw⟩, r11⟩ => by
     have hj' := h.live_lt j hj

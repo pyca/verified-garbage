@@ -132,8 +132,8 @@ theorem sCheck_ok {s : State} {base q : Addr} (hs : Scr s base)
     (hr : ∀ j < 57, InRegions (s.rd ++ s.wr) (q + BitVec.ofNat 64 j) 1)
     (hd : ∀ j < 57, 8192 ≤ ofs base (q + BitVec.ofNat 64 j)) :
     WP isa (.block sCheck) s fun t =>
-      BadUpd (Spec.Ed448.decodeLE (Spec.Ed448.bytesAt s.mem q 57) < Spec.Ed448.L) (s.gpr .r10) (t.gpr .r10) ∧
-        Outside base TMP 112 s.mem t.mem ∧ Keeps [.r3, .r4, .r2, .r5, .r10] s t := by
+      BadUpd (Spec.Ed448.decodeLE (Spec.Ed448.bytesAt s.mem q 57) < Spec.Ed448.L) (s.gpr .r9) (t.gpr .r9) ∧
+        Outside base TMP 112 s.mem t.mem ∧ Keeps [.r3, .r4, .r2, .r5, .r9] s t := by
   unfold sCheck
   simp only [List.append_assoc]
   refine VG.Proof.X25519.Arm.WP.append (sLimbs_ok hs hq hfit (fun j hj => hr j (by omega_using [hj]))
@@ -196,13 +196,13 @@ theorem sCheck_ok {s : State} {base q : Addr} (hs : Scr s base)
       refine ⟨BitVec.eq_of_toNat_eq ?_, ?_⟩
       · rw [BitVec.toNat_setWidth, Nat.mod_eq_of_lt (by omega_using [])]; exact h2
       · rw [h1]
-  · have r10w : w.gpr .r10 = s.gpr .r10 := by
-      rw [hw.other .r10 (by decide), hv.other .r10 (by decide), uk.1 .r10 (by decide),
-        tk.1 .r10 (by decide)]
+  · have r10w : w.gpr .r9 = s.gpr .r9 := by
+      rw [hw.other .r9 (by decide), hv.other .r9 (by decide), uk.1 .r9 (by decide),
+        tk.1 .r9 (by decide)]
     rw [r10w] at xb
     exact xb
   · rw [xm, hw.mem, hv.mem]; exact tm.trans um
-  · refine (tk.mono ?_).trans ((uk.mono ?_).trans ((rest_keeps ((hv.rest (ws := [.r3, .r4, .r2, .r5, .r10])
+  · refine (tk.mono ?_).trans ((uk.mono ?_).trans ((rest_keeps ((hv.rest (ws := [.r3, .r4, .r2, .r5, .r9])
       (by decide)).trans (hw.rest (by decide)))).trans (xk.mono ?_))) <;> decide
 
 end VG.Proof.Ed448.Arm

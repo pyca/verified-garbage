@@ -119,8 +119,7 @@ vg_brainpoolp512r1_mul_mod_n:
 	adcs x15, x15, x2
 	adcs x21, x21, x7
 	mul x1, x8, x6
-	ldr x3, [x0, #3968]
-	mul x2, x1, x3
+	sub x2, x7, x8
 	adds x8, x8, x2
 	ldr x3, [x0, #3976]
 	mul x2, x1, x3
@@ -213,8 +212,7 @@ vg_brainpoolp512r1_mul_mod_n:
 	adcs x21, x21, x2
 	adcs x22, x22, x7
 	mul x1, x9, x6
-	ldr x3, [x0, #3968]
-	mul x2, x1, x3
+	sub x2, x7, x9
 	adds x9, x9, x2
 	ldr x3, [x0, #3976]
 	mul x2, x1, x3
@@ -307,8 +305,7 @@ vg_brainpoolp512r1_mul_mod_n:
 	adcs x22, x22, x2
 	adcs x8, x8, x7
 	mul x1, x10, x6
-	ldr x3, [x0, #3968]
-	mul x2, x1, x3
+	sub x2, x7, x10
 	adds x10, x10, x2
 	ldr x3, [x0, #3976]
 	mul x2, x1, x3
@@ -401,8 +398,7 @@ vg_brainpoolp512r1_mul_mod_n:
 	adcs x8, x8, x2
 	adcs x9, x9, x7
 	mul x1, x11, x6
-	ldr x3, [x0, #3968]
-	mul x2, x1, x3
+	sub x2, x7, x11
 	adds x11, x11, x2
 	ldr x3, [x0, #3976]
 	mul x2, x1, x3
@@ -495,8 +491,7 @@ vg_brainpoolp512r1_mul_mod_n:
 	adcs x9, x9, x2
 	adcs x10, x10, x7
 	mul x1, x12, x6
-	ldr x3, [x0, #3968]
-	mul x2, x1, x3
+	sub x2, x7, x12
 	adds x12, x12, x2
 	ldr x3, [x0, #3976]
 	mul x2, x1, x3
@@ -589,8 +584,7 @@ vg_brainpoolp512r1_mul_mod_n:
 	adcs x10, x10, x2
 	adcs x11, x11, x7
 	mul x1, x13, x6
-	ldr x3, [x0, #3968]
-	mul x2, x1, x3
+	sub x2, x7, x13
 	adds x13, x13, x2
 	ldr x3, [x0, #3976]
 	mul x2, x1, x3
@@ -683,8 +677,7 @@ vg_brainpoolp512r1_mul_mod_n:
 	adcs x11, x11, x2
 	adcs x12, x12, x7
 	mul x1, x14, x6
-	ldr x3, [x0, #3968]
-	mul x2, x1, x3
+	sub x2, x7, x14
 	adds x14, x14, x2
 	ldr x3, [x0, #3976]
 	mul x2, x1, x3
@@ -777,8 +770,7 @@ vg_brainpoolp512r1_mul_mod_n:
 	adcs x12, x12, x2
 	adcs x13, x13, x7
 	mul x1, x15, x6
-	ldr x3, [x0, #3968]
-	mul x2, x1, x3
+	sub x2, x7, x15
 	adds x15, x15, x2
 	ldr x3, [x0, #3976]
 	mul x2, x1, x3

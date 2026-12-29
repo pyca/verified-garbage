@@ -11,8 +11,8 @@ open VG VG.Arm VG.Impl.Bignum.Arm
 
 def step : Prog isa :=
   .seq (.block [.ldr .r2 .r12 0]) (.seq (.block rowProduct)
-    (.seq (.block [.ldr .r5 .r0 4])
-      (.seq (.block (addWord .r5 ++ addCarry)) (.block [.str .r3 .r0 0]))))
+    (.seq (.block [.ldr .r2 .r0 4])
+      (.seq (.block (addWord .r2 ++ addCarry)) (.block [.str .r3 .r0 0]))))
 
 def body : Prog isa := .seq step (.block rowAdvance)
 

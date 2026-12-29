@@ -6,6 +6,7 @@ public import VerifiedGarbage.Impl.NatPairs
 public import VerifiedGarbage.Spec.Ecdsa.P256
 public import VerifiedGarbage.Proof.Ecdsa.Arm.Layout
 public import VerifiedGarbage.Proof.Ecdsa.Arm.Main
+public import VerifiedGarbage.Proof.Ecdsa.Arm.OutCT
 public import VerifiedGarbage.Proof.Ecdsa.Arm.P256.Umaal
 public import VerifiedGarbage.Impl.Ecdsa.P256.ArmComb
 public import VerifiedGarbage.Proof.Framework.Arm.StackScratchConsts
@@ -20,6 +21,7 @@ import VerifiedGarbage.Proof.Framework.Arm.TaintUmaal
 import VerifiedGarbage.Proof.Framework.NativeTaintCore
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.PlainSimp
+meta import VerifiedGarbage.Proof.Ecdsa.Arm.OutCT
 meta import VerifiedGarbage.Proof.Ecdsa.Arm.P256.Umaal
 meta import VerifiedGarbage.Proof.Ecdsa.Arm.P256.CombLit
 meta import VerifiedGarbage.Proof.Framework.Arm.TaintSym
@@ -59,20 +61,30 @@ theorem combSign_agree {u : Bool} {s t : State} (hs : combSignPre u s) (ht : com
     rcases hn with rfl|rfl
     exacts [pub.2.1,pub.2.2]⟩
 
-theorem combSign_ct : ConstantTime isa (combSignPre false) (combSignPub false) signP256Comb :=
-  VG.Taint.constantTime (A := taintSym [p256Comb.tsym,(p256With false).constSym]) τ₁
-    (fun _ _ hs ht pub => combSign_agree hs ht pub) (by native_taint_decide)
-
-theorem combSignU_ct : ConstantTime isa (combSignPre true) (combSignPub true) signP256CombU :=
-  VG.Taint.constantTime (A := taintSymU [p256Comb.tsym,(p256With true).constSym]) τ₁
-    (fun _ _ hs ht pub => combSign_agree hs ht pub) (by taint_decide)
-
-theorem combSign_ok (hC : Law Spec.P256.curve) {u : Bool} {s₀ : State} (hp : combSignPre u s₀) :
-    WP isa (signP256CombWith u) s₀ fun t => SignKeep (p256With u) s₀ t ∧ SignPost (p256With u) s₀ t := by
+/-- Signing up to its result: `out` is in `lr`, and the rest writes the signature. -/
+theorem combSignUpTo_ok (hC : Law Spec.P256.curve) {u : Bool} {s₀ : State} (hp : combSignPre u s₀) :
+    WP isa (piece (signP256CombWith u) 0) s₀ fun t => OutPub (scPtr s₀) (s₀.gpr .r0) t ∧
+      WP isa (piece (signP256CombWith u) 1) t fun t => SignKeep (p256With u) s₀ t ∧ SignPost (p256With u) s₀ t := by
   have member : (p256Comb.tsym,p256CombWords)∈combSignK u := List.mem_cons_self
   have ht := tableMem_of_consts hp.2 member
   have hd := table_disjoint_of_consts hp.2 member
     (show scR s₀∈s₀.wr by rw [hp.1.wr]; simp)
-  exact signWith_ok (p256With_ok u) hC hp.1 fun _ S sy => comb_generator_stage hC S sy ht rfl hd
+  exact signUpTo_ok (p256With_ok u) hC hp.1 fun _ S sy => comb_generator_stage hC S sy ht rfl hd
+
+theorem combSign_ok (hC : Law Spec.P256.curve) {u : Bool} {s₀ : State} (hp : combSignPre u s₀) :
+    WP isa (signP256CombWith u) s₀ fun t => SignKeep (p256With u) s₀ t ∧ SignPost (p256With u) s₀ t :=
+  WP.seq (WP.mono (combSignUpTo_ok hC hp) fun _ h => h.2)
+
+theorem combSign_ct (hC : Law Spec.P256.curve) : ConstantTime isa (combSignPre false) (combSignPub false) signP256Comb :=
+  constantTime_out (A := taintSym [p256Comb.tsym,(p256With false).constSym]) τ₁
+    (fun _ _ hs ht pub => combSign_agree hs ht pub)
+    (fun _ _ pub => ⟨congrArg State.addr pub.1.2.2.2.2.2, pub.1.2.1⟩) rfl
+    (fun _ h => WP.mono (combSignUpTo_ok hC h) fun _ h => h.1) (by native_taint_decide) (by native_taint_decide)
+
+theorem combSignU_ct (hC : Law Spec.P256.curve) : ConstantTime isa (combSignPre true) (combSignPub true) signP256CombU :=
+  constantTime_out (A := taintSymU [p256Comb.tsym,(p256With true).constSym]) τ₁
+    (fun _ _ hs ht pub => combSign_agree hs ht pub)
+    (fun _ _ pub => ⟨congrArg State.addr pub.1.2.2.2.2.2, pub.1.2.1⟩) rfl
+    (fun _ h => WP.mono (combSignUpTo_ok hC h) fun _ h => h.1) (by taint_decide) (by taint_decide)
 
 end VG.Proof.Ecdsa.Arm.P256

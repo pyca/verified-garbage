@@ -24,8 +24,7 @@ str r7, [r12, #120]
 str r8, [r12, #124]
 str r9, [r12, #128]
 str r10, [r12, #132]
-str r11, [r12, #136]
-str lr, [r12, #140]
+str lr, [r12, #136]
 str r0, [r12, #80]
 str r1, [r12, #84]
 str r2, [r12, #88]
@@ -75,18 +74,18 @@ ldr lr, [r0, #60]
 str lr, [r12, #60]
 add r0, r0, #64
 str r0, [r12, #84]
-ldr r11, [r12, #80]
-ldr r0, [r11, #0]
-ldr r1, [r11, #4]
-ldr r2, [r11, #8]
-ldr r3, [r11, #12]
-ldr r4, [r11, #16]
+ldr r8, [r12, #80]
+ldr r0, [r8, #0]
+ldr r1, [r8, #4]
+ldr r2, [r8, #8]
+ldr r3, [r8, #12]
+ldr r4, [r8, #16]
 ror r4, r4, #25
-ldr r5, [r11, #20]
+ldr r5, [r8, #20]
 ror r5, r5, #25
-ldr r6, [r11, #24]
+ldr r6, [r8, #24]
 ror r6, r6, #25
-ldr r7, [r11, #28]
+ldr r7, [r8, #28]
 ror r7, r7, #25
 movw lr, #58983
 movt lr, #27145
@@ -100,22 +99,23 @@ str lr, [r12, #72]
 movw lr, #62778
 movt lr, #42319
 str lr, [r12, #76]
-movw r8, #32593
-movt r8, #3666
-ldr lr, [r12, #92]
-eor r8, r8, lr, ror #24
-movw r9, #35995
-movt r9, #1384
-ldr lr, [r12, #96]
-eor r9, r9, lr, ror #24
+movw r10, #6491
+movt r10, #57549
+ldr lr, [r12, #104]
+eor r10, r10, lr, ror #24
+str r10, [r12, #144]
 movw r10, #43807
 movt r10, #33753
 ldr lr, [r12, #100]
 eor r10, r10, lr, ror #24
-movw r11, #6491
-movt r11, #57549
-ldr lr, [r12, #104]
-eor r11, r11, lr, ror #24
+movw r9, #35995
+movt r9, #1384
+ldr lr, [r12, #96]
+eor r9, r9, lr, ror #24
+movw r8, #32593
+movt r8, #3666
+ldr lr, [r12, #92]
+eor r8, r8, lr, ror #24
 ldr lr, [r12, #0]
 add r0, r0, r4, ror #7
 add r0, r0, lr
@@ -158,32 +158,34 @@ eor r10, r2, r10, ror #16
 add lr, lr, r10, ror #8
 eor r6, lr, r6, ror #12
 str lr, [r12, #72]
+str r10, [r12, #140]
+ldr r10, [r12, #144]
 ldr lr, [r12, #24]
 add r3, r3, r7, ror #7
 add r3, r3, lr
-eor r11, r3, r11, ror #8
+eor r10, r3, r10, ror #8
 ldr lr, [r12, #28]
 add r3, r3, lr
 ldr lr, [r12, #76]
-add lr, lr, r11, ror #16
+add lr, lr, r10, ror #16
 eor r7, lr, r7, ror #7
 add r3, r3, r7, ror #12
-eor r11, r3, r11, ror #16
-add lr, lr, r11, ror #8
+eor r10, r3, r10, ror #16
+add lr, lr, r10, ror #8
 eor r7, lr, r7, ror #12
 str lr, [r12, #76]
 ldr lr, [r12, #32]
 add r0, r0, r5, ror #7
 add r0, r0, lr
-eor r11, r0, r11, ror #8
+eor r10, r0, r10, ror #8
 ldr lr, [r12, #36]
 add r0, r0, lr
 ldr lr, [r12, #72]
-add lr, lr, r11, ror #16
+add lr, lr, r10, ror #16
 eor r5, lr, r5, ror #7
 add r0, r0, r5, ror #12
-eor r11, r0, r11, ror #16
-add lr, lr, r11, ror #8
+eor r10, r0, r10, ror #16
+add lr, lr, r10, ror #8
 eor r5, lr, r5, ror #12
 str lr, [r12, #72]
 ldr lr, [r12, #40]
@@ -214,6 +216,8 @@ eor r9, r2, r9, ror #16
 add lr, lr, r9, ror #8
 eor r7, lr, r7, ror #12
 str lr, [r12, #64]
+str r10, [r12, #144]
+ldr r10, [r12, #140]
 ldr lr, [r12, #56]
 add r3, r3, r4, ror #7
 add r3, r3, lr
@@ -270,32 +274,34 @@ eor r10, r2, r10, ror #16
 add lr, lr, r10, ror #8
 eor r6, lr, r6, ror #12
 str lr, [r12, #72]
+str r10, [r12, #140]
+ldr r10, [r12, #144]
 ldr lr, [r12, #52]
 add r3, r3, r7, ror #7
 add r3, r3, lr
-eor r11, r3, r11, ror #8
+eor r10, r3, r10, ror #8
 ldr lr, [r12, #24]
 add r3, r3, lr
 ldr lr, [r12, #76]
-add lr, lr, r11, ror #16
+add lr, lr, r10, ror #16
 eor r7, lr, r7, ror #7
 add r3, r3, r7, ror #12
-eor r11, r3, r11, ror #16
-add lr, lr, r11, ror #8
+eor r10, r3, r10, ror #16
+add lr, lr, r10, ror #8
 eor r7, lr, r7, ror #12
 str lr, [r12, #76]
 ldr lr, [r12, #4]
 add r0, r0, r5, ror #7
 add r0, r0, lr
-eor r11, r0, r11, ror #8
+eor r10, r0, r10, ror #8
 ldr lr, [r12, #48]
 add r0, r0, lr
 ldr lr, [r12, #72]
-add lr, lr, r11, ror #16
+add lr, lr, r10, ror #16
 eor r5, lr, r5, ror #7
 add r0, r0, r5, ror #12
-eor r11, r0, r11, ror #16
-add lr, lr, r11, ror #8
+eor r10, r0, r10, ror #16
+add lr, lr, r10, ror #8
 eor r5, lr, r5, ror #12
 str lr, [r12, #72]
 ldr lr, [r12, #0]
@@ -326,6 +332,8 @@ eor r9, r2, r9, ror #16
 add lr, lr, r9, ror #8
 eor r7, lr, r7, ror #12
 str lr, [r12, #64]
+str r10, [r12, #144]
+ldr r10, [r12, #140]
 ldr lr, [r12, #20]
 add r3, r3, r4, ror #7
 add r3, r3, lr
@@ -382,32 +390,34 @@ eor r10, r2, r10, ror #16
 add lr, lr, r10, ror #8
 eor r6, lr, r6, ror #12
 str lr, [r12, #72]
+str r10, [r12, #140]
+ldr r10, [r12, #144]
 ldr lr, [r12, #60]
 add r3, r3, r7, ror #7
 add r3, r3, lr
-eor r11, r3, r11, ror #8
+eor r10, r3, r10, ror #8
 ldr lr, [r12, #52]
 add r3, r3, lr
 ldr lr, [r12, #76]
-add lr, lr, r11, ror #16
+add lr, lr, r10, ror #16
 eor r7, lr, r7, ror #7
 add r3, r3, r7, ror #12
-eor r11, r3, r11, ror #16
-add lr, lr, r11, ror #8
+eor r10, r3, r10, ror #16
+add lr, lr, r10, ror #8
 eor r7, lr, r7, ror #12
 str lr, [r12, #76]
 ldr lr, [r12, #40]
 add r0, r0, r5, ror #7
 add r0, r0, lr
-eor r11, r0, r11, ror #8
+eor r10, r0, r10, ror #8
 ldr lr, [r12, #56]
 add r0, r0, lr
 ldr lr, [r12, #72]
-add lr, lr, r11, ror #16
+add lr, lr, r10, ror #16
 eor r5, lr, r5, ror #7
 add r0, r0, r5, ror #12
-eor r11, r0, r11, ror #16
-add lr, lr, r11, ror #8
+eor r10, r0, r10, ror #16
+add lr, lr, r10, ror #8
 eor r5, lr, r5, ror #12
 str lr, [r12, #72]
 ldr lr, [r12, #12]
@@ -438,6 +448,8 @@ eor r9, r2, r9, ror #16
 add lr, lr, r9, ror #8
 eor r7, lr, r7, ror #12
 str lr, [r12, #64]
+str r10, [r12, #144]
+ldr r10, [r12, #140]
 ldr lr, [r12, #36]
 add r3, r3, r4, ror #7
 add r3, r3, lr
@@ -494,32 +506,34 @@ eor r10, r2, r10, ror #16
 add lr, lr, r10, ror #8
 eor r6, lr, r6, ror #12
 str lr, [r12, #72]
+str r10, [r12, #140]
+ldr r10, [r12, #144]
 ldr lr, [r12, #44]
 add r3, r3, r7, ror #7
 add r3, r3, lr
-eor r11, r3, r11, ror #8
+eor r10, r3, r10, ror #8
 ldr lr, [r12, #56]
 add r3, r3, lr
 ldr lr, [r12, #76]
-add lr, lr, r11, ror #16
+add lr, lr, r10, ror #16
 eor r7, lr, r7, ror #7
 add r3, r3, r7, ror #12
-eor r11, r3, r11, ror #16
-add lr, lr, r11, ror #8
+eor r10, r3, r10, ror #16
+add lr, lr, r10, ror #8
 eor r7, lr, r7, ror #12
 str lr, [r12, #76]
 ldr lr, [r12, #8]
 add r0, r0, r5, ror #7
 add r0, r0, lr
-eor r11, r0, r11, ror #8
+eor r10, r0, r10, ror #8
 ldr lr, [r12, #24]
 add r0, r0, lr
 ldr lr, [r12, #72]
-add lr, lr, r11, ror #16
+add lr, lr, r10, ror #16
 eor r5, lr, r5, ror #7
 add r0, r0, r5, ror #12
-eor r11, r0, r11, ror #16
-add lr, lr, r11, ror #8
+eor r10, r0, r10, ror #16
+add lr, lr, r10, ror #8
 eor r5, lr, r5, ror #12
 str lr, [r12, #72]
 ldr lr, [r12, #20]
@@ -550,6 +564,8 @@ eor r9, r2, r9, ror #16
 add lr, lr, r9, ror #8
 eor r7, lr, r7, ror #12
 str lr, [r12, #64]
+str r10, [r12, #144]
+ldr r10, [r12, #140]
 ldr lr, [r12, #60]
 add r3, r3, r4, ror #7
 add r3, r3, lr
@@ -606,32 +622,34 @@ eor r10, r2, r10, ror #16
 add lr, lr, r10, ror #8
 eor r6, lr, r6, ror #12
 str lr, [r12, #72]
+str r10, [r12, #140]
+ldr r10, [r12, #144]
 ldr lr, [r12, #40]
 add r3, r3, r7, ror #7
 add r3, r3, lr
-eor r11, r3, r11, ror #8
+eor r10, r3, r10, ror #8
 ldr lr, [r12, #60]
 add r3, r3, lr
 ldr lr, [r12, #76]
-add lr, lr, r11, ror #16
+add lr, lr, r10, ror #16
 eor r7, lr, r7, ror #7
 add r3, r3, r7, ror #12
-eor r11, r3, r11, ror #16
-add lr, lr, r11, ror #8
+eor r10, r3, r10, ror #16
+add lr, lr, r10, ror #8
 eor r7, lr, r7, ror #12
 str lr, [r12, #76]
 ldr lr, [r12, #56]
 add r0, r0, r5, ror #7
 add r0, r0, lr
-eor r11, r0, r11, ror #8
+eor r10, r0, r10, ror #8
 ldr lr, [r12, #4]
 add r0, r0, lr
 ldr lr, [r12, #72]
-add lr, lr, r11, ror #16
+add lr, lr, r10, ror #16
 eor r5, lr, r5, ror #7
 add r0, r0, r5, ror #12
-eor r11, r0, r11, ror #16
-add lr, lr, r11, ror #8
+eor r10, r0, r10, ror #16
+add lr, lr, r10, ror #8
 eor r5, lr, r5, ror #12
 str lr, [r12, #72]
 ldr lr, [r12, #44]
@@ -662,6 +680,8 @@ eor r9, r2, r9, ror #16
 add lr, lr, r9, ror #8
 eor r7, lr, r7, ror #12
 str lr, [r12, #64]
+str r10, [r12, #144]
+ldr r10, [r12, #140]
 ldr lr, [r12, #12]
 add r3, r3, r4, ror #7
 add r3, r3, lr
@@ -718,32 +738,34 @@ eor r10, r2, r10, ror #16
 add lr, lr, r10, ror #8
 eor r6, lr, r6, ror #12
 str lr, [r12, #72]
+str r10, [r12, #140]
+ldr r10, [r12, #144]
 ldr lr, [r12, #32]
 add r3, r3, r7, ror #7
 add r3, r3, lr
-eor r11, r3, r11, ror #8
+eor r10, r3, r10, ror #8
 ldr lr, [r12, #12]
 add r3, r3, lr
 ldr lr, [r12, #76]
-add lr, lr, r11, ror #16
+add lr, lr, r10, ror #16
 eor r7, lr, r7, ror #7
 add r3, r3, r7, ror #12
-eor r11, r3, r11, ror #16
-add lr, lr, r11, ror #8
+eor r10, r3, r10, ror #16
+add lr, lr, r10, ror #8
 eor r7, lr, r7, ror #12
 str lr, [r12, #76]
 ldr lr, [r12, #16]
 add r0, r0, r5, ror #7
 add r0, r0, lr
-eor r11, r0, r11, ror #8
+eor r10, r0, r10, ror #8
 ldr lr, [r12, #52]
 add r0, r0, lr
 ldr lr, [r12, #72]
-add lr, lr, r11, ror #16
+add lr, lr, r10, ror #16
 eor r5, lr, r5, ror #7
 add r0, r0, r5, ror #12
-eor r11, r0, r11, ror #16
-add lr, lr, r11, ror #8
+eor r10, r0, r10, ror #16
+add lr, lr, r10, ror #8
 eor r5, lr, r5, ror #12
 str lr, [r12, #72]
 ldr lr, [r12, #28]
@@ -774,6 +796,8 @@ eor r9, r2, r9, ror #16
 add lr, lr, r9, ror #8
 eor r7, lr, r7, ror #12
 str lr, [r12, #64]
+str r10, [r12, #144]
+ldr r10, [r12, #140]
 ldr lr, [r12, #4]
 add r3, r3, r4, ror #7
 add r3, r3, lr
@@ -830,32 +854,34 @@ eor r10, r2, r10, ror #16
 add lr, lr, r10, ror #8
 eor r6, lr, r6, ror #12
 str lr, [r12, #72]
+str r10, [r12, #140]
+ldr r10, [r12, #144]
 ldr lr, [r12, #16]
 add r3, r3, r7, ror #7
 add r3, r3, lr
-eor r11, r3, r11, ror #8
+eor r10, r3, r10, ror #8
 ldr lr, [r12, #40]
 add r3, r3, lr
 ldr lr, [r12, #76]
-add lr, lr, r11, ror #16
+add lr, lr, r10, ror #16
 eor r7, lr, r7, ror #7
 add r3, r3, r7, ror #12
-eor r11, r3, r11, ror #16
-add lr, lr, r11, ror #8
+eor r10, r3, r10, ror #16
+add lr, lr, r10, ror #8
 eor r7, lr, r7, ror #12
 str lr, [r12, #76]
 ldr lr, [r12, #0]
 add r0, r0, r5, ror #7
 add r0, r0, lr
-eor r11, r0, r11, ror #8
+eor r10, r0, r10, ror #8
 ldr lr, [r12, #28]
 add r0, r0, lr
 ldr lr, [r12, #72]
-add lr, lr, r11, ror #16
+add lr, lr, r10, ror #16
 eor r5, lr, r5, ror #7
 add r0, r0, r5, ror #12
-eor r11, r0, r11, ror #16
-add lr, lr, r11, ror #8
+eor r10, r0, r10, ror #16
+add lr, lr, r10, ror #8
 eor r5, lr, r5, ror #12
 str lr, [r12, #72]
 ldr lr, [r12, #24]
@@ -886,6 +912,8 @@ eor r9, r2, r9, ror #16
 add lr, lr, r9, ror #8
 eor r7, lr, r7, ror #12
 str lr, [r12, #64]
+str r10, [r12, #144]
+ldr r10, [r12, #140]
 ldr lr, [r12, #32]
 add r3, r3, r4, ror #7
 add r3, r3, lr
@@ -942,32 +970,34 @@ eor r10, r2, r10, ror #16
 add lr, lr, r10, ror #8
 eor r6, lr, r6, ror #12
 str lr, [r12, #72]
+str r10, [r12, #140]
+ldr r10, [r12, #144]
 ldr lr, [r12, #12]
 add r3, r3, r7, ror #7
 add r3, r3, lr
-eor r11, r3, r11, ror #8
+eor r10, r3, r10, ror #8
 ldr lr, [r12, #36]
 add r3, r3, lr
 ldr lr, [r12, #76]
-add lr, lr, r11, ror #16
+add lr, lr, r10, ror #16
 eor r7, lr, r7, ror #7
 add r3, r3, r7, ror #12
-eor r11, r3, r11, ror #16
-add lr, lr, r11, ror #8
+eor r10, r3, r10, ror #16
+add lr, lr, r10, ror #8
 eor r7, lr, r7, ror #12
 str lr, [r12, #76]
 ldr lr, [r12, #20]
 add r0, r0, r5, ror #7
 add r0, r0, lr
-eor r11, r0, r11, ror #8
+eor r10, r0, r10, ror #8
 ldr lr, [r12, #0]
 add r0, r0, lr
 ldr lr, [r12, #72]
-add lr, lr, r11, ror #16
+add lr, lr, r10, ror #16
 eor r5, lr, r5, ror #7
 add r0, r0, r5, ror #12
-eor r11, r0, r11, ror #16
-add lr, lr, r11, ror #8
+eor r10, r0, r10, ror #16
+add lr, lr, r10, ror #8
 eor r5, lr, r5, ror #12
 str lr, [r12, #72]
 ldr lr, [r12, #60]
@@ -998,6 +1028,8 @@ eor r9, r2, r9, ror #16
 add lr, lr, r9, ror #8
 eor r7, lr, r7, ror #12
 str lr, [r12, #64]
+str r10, [r12, #144]
+ldr r10, [r12, #140]
 ldr lr, [r12, #8]
 add r3, r3, r4, ror #7
 add r3, r3, lr
@@ -1054,32 +1086,34 @@ eor r10, r2, r10, ror #16
 add lr, lr, r10, ror #8
 eor r6, lr, r6, ror #12
 str lr, [r12, #72]
+str r10, [r12, #140]
+ldr r10, [r12, #144]
 ldr lr, [r12, #0]
 add r3, r3, r7, ror #7
 add r3, r3, lr
-eor r11, r3, r11, ror #8
+eor r10, r3, r10, ror #8
 ldr lr, [r12, #32]
 add r3, r3, lr
 ldr lr, [r12, #76]
-add lr, lr, r11, ror #16
+add lr, lr, r10, ror #16
 eor r7, lr, r7, ror #7
 add r3, r3, r7, ror #12
-eor r11, r3, r11, ror #16
-add lr, lr, r11, ror #8
+eor r10, r3, r10, ror #16
+add lr, lr, r10, ror #8
 eor r7, lr, r7, ror #12
 str lr, [r12, #76]
 ldr lr, [r12, #48]
 add r0, r0, r5, ror #7
 add r0, r0, lr
-eor r11, r0, r11, ror #8
+eor r10, r0, r10, ror #8
 ldr lr, [r12, #8]
 add r0, r0, lr
 ldr lr, [r12, #72]
-add lr, lr, r11, ror #16
+add lr, lr, r10, ror #16
 eor r5, lr, r5, ror #7
 add r0, r0, r5, ror #12
-eor r11, r0, r11, ror #16
-add lr, lr, r11, ror #8
+eor r10, r0, r10, ror #16
+add lr, lr, r10, ror #8
 eor r5, lr, r5, ror #12
 str lr, [r12, #72]
 ldr lr, [r12, #52]
@@ -1110,6 +1144,8 @@ eor r9, r2, r9, ror #16
 add lr, lr, r9, ror #8
 eor r7, lr, r7, ror #12
 str lr, [r12, #64]
+str r10, [r12, #144]
+ldr r10, [r12, #140]
 ldr lr, [r12, #40]
 add r3, r3, r4, ror #7
 add r3, r3, lr
@@ -1166,32 +1202,34 @@ eor r10, r2, r10, ror #16
 add lr, lr, r10, ror #8
 eor r6, lr, r6, ror #12
 str lr, [r12, #72]
+str r10, [r12, #140]
+ldr r10, [r12, #144]
 ldr lr, [r12, #4]
 add r3, r3, r7, ror #7
 add r3, r3, lr
-eor r11, r3, r11, ror #8
+eor r10, r3, r10, ror #8
 ldr lr, [r12, #20]
 add r3, r3, lr
 ldr lr, [r12, #76]
-add lr, lr, r11, ror #16
+add lr, lr, r10, ror #16
 eor r7, lr, r7, ror #7
 add r3, r3, r7, ror #12
-eor r11, r3, r11, ror #16
-add lr, lr, r11, ror #8
+eor r10, r3, r10, ror #16
+add lr, lr, r10, ror #8
 eor r7, lr, r7, ror #12
 str lr, [r12, #76]
 ldr lr, [r12, #60]
 add r0, r0, r5, ror #7
 add r0, r0, lr
-eor r11, r0, r11, ror #8
+eor r10, r0, r10, ror #8
 ldr lr, [r12, #44]
 add r0, r0, lr
 ldr lr, [r12, #72]
-add lr, lr, r11, ror #16
+add lr, lr, r10, ror #16
 eor r5, lr, r5, ror #7
 add r0, r0, r5, ror #12
-eor r11, r0, r11, ror #16
-add lr, lr, r11, ror #8
+eor r10, r0, r10, ror #16
+add lr, lr, r10, ror #8
 eor r5, lr, r5, ror #12
 str lr, [r12, #72]
 ldr lr, [r12, #36]
@@ -1222,6 +1260,8 @@ eor r9, r2, r9, ror #16
 add lr, lr, r9, ror #8
 eor r7, lr, r7, ror #12
 str lr, [r12, #64]
+str r10, [r12, #144]
+ldr r10, [r12, #140]
 ldr lr, [r12, #52]
 add r3, r3, r4, ror #7
 add r3, r3, lr
@@ -1239,7 +1279,8 @@ str lr, [r12, #68]
 eor r4, r4, r8, ror #1
 eor r5, r5, r9, ror #1
 eor r6, r6, r10, ror #1
-eor r7, r7, r11, ror #1
+ldr lr, [r12, #144]
+eor r7, r7, lr, ror #1
 ldr r8, [r12, #80]
 ldr r9, [r12, #84]
 ldr r10, [r12, #88]
@@ -1294,8 +1335,7 @@ ldr r7, [r12, #120]
 ldr r8, [r12, #124]
 ldr r9, [r12, #128]
 ldr r10, [r12, #132]
-ldr r11, [r12, #136]
-ldr lr, [r12, #140]
+ldr lr, [r12, #136]
 bx lr
 .p2align 6",
     )

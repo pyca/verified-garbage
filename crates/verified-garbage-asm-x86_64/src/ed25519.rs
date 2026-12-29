@@ -4,7 +4,7 @@
 #![allow(dead_code)]
 
 /// The CPU features `vg_ed25519_verify_shani_ifma` requires (`Artifact.features`).
-pub const VG_ED25519_VERIFY_SHANI_IFMA_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::SHA512 | verified_garbage_cpu::feature::BMI2 | verified_garbage_cpu::feature::ADX | verified_garbage_cpu::feature::AVX512IFMA | verified_garbage_cpu::feature::AVX512VL);
+pub const VG_ED25519_VERIFY_SHANI_IFMA_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::SHA512 | verified_garbage_cpu::feature::AVX512IFMA | verified_garbage_cpu::feature::AVX512VL | verified_garbage_cpu::feature::BMI2 | verified_garbage_cpu::feature::ADX);
 
 /// Ed25519 verification (RFC 8032 §5.1.7): returns 1 if the 64-byte signature at `signature` verifies for the 32-byte public key at `pk` and the `len` bytes at `message`, and 0 otherwise. Uses pure Ed25519, with no context or prehash. Checks canonical point encodings, S < L, and `[S]B = R + [k]A` with the challenge k = SHA-512(R || A || M) reduced modulo L, as in RFC 8032 §6. No additional subgroup or small-order check is imposed. Contract: `VG.Spec.Ed25519.verifyContract`. Not constant time: timing may depend on the public key, message and signature.
 ///
@@ -18,8 +18,8 @@ pub const VG_ED25519_VERIFY_SHANI_IFMA_FEATURES: verified_garbage_cpu::Features 
 /// * `scratch` must be valid for reads and writes of 8192 bytes.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `scratch` must not overlap `pk`, `message` or `signature` (distinct Rust objects never do).
-/// * None of `pk`, `message`, `signature` and `scratch` may overlap the return address on the stack or the 200 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
-/// * The CPU must support the `avx`, `avx2`, `sha512`, `bmi2`, `adx`, `avx512ifma` and `avx512vl` target features.
+/// * None of `pk`, `message`, `signature` and `scratch` may overlap the return address on the stack or the 208 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `avx`, `avx2`, `sha512`, `avx512ifma`, `avx512vl`, `bmi2` and `adx` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ed25519_verify_shani_ifma(pk: *const [u8; 32], message: *const u8, len: usize, signature: *const [u8; 64], scratch: *mut [u64; 1024]) -> u32 {
     core::arch::naked_asm!(
@@ -37,7 +37,7 @@ call {vg_sha512_finalize_scratch_shani}
 call {vg_ed25519_scalar_reduce}
 .base64 "McBIiUQkIEiJRCQoSIlEJDBIiUQkOEiLvCSgAAAASIu0JIgAAABIieJIi4wkgAAAAA=="
 call {vg_ed25519_verify_equation_ifma}
-.base64 "QVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCPYEJABMiRwkSIHssAAAAPYEJADF/n+EJJAAAADF/n9EJHDF/n9EJFDF/n9EJDDF/n9EJBDzD38EJEiBxLAAAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0ltdww=="
+.base64 "QVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCPYEJABMiRwkSIHsuAAAAPYEJADF/n+EJJgAAADF/n9EJHjF/n9EJFjF/n9EJDjF/n9EJBjzD39EJAhMiRwkSIHEuAAAAEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSW13D"
 .p2align 6"#,
         vg_sha512_init_core = sym super::sha512::vg_sha512_init_core::vg_sha512_init_core,
         vg_sha512_update_scratch_shani = sym super::sha512::vg_sha512_update_scratch_shani::vg_sha512_update_scratch_shani,
@@ -159,7 +159,7 @@ pub const VG_ED25519_VERIFY_SHANI_ADX_FEATURES: verified_garbage_cpu::Features =
 /// * `scratch` must be valid for reads and writes of 8192 bytes.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `scratch` must not overlap `pk`, `message` or `signature` (distinct Rust objects never do).
-/// * None of `pk`, `message`, `signature` and `scratch` may overlap the return address on the stack or the 200 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `pk`, `message`, `signature` and `scratch` may overlap the return address on the stack or the 208 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx2`, `sha512`, `bmi2` and `adx` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ed25519_verify_shani_adx(pk: *const [u8; 32], message: *const u8, len: usize, signature: *const [u8; 64], scratch: *mut [u64; 1024]) -> u32 {
@@ -178,7 +178,7 @@ call {vg_sha512_finalize_scratch_shani}
 call {vg_ed25519_scalar_reduce}
 .base64 "McBIiUQkIEiJRCQoSIlEJDBIiUQkOEiLvCSgAAAASIu0JIgAAABIieJIi4wkgAAAAA=="
 call {vg_ed25519_verify_equation_adx}
-.base64 "QVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCPYEJABMiRwkSIHssAAAAPYEJADF/n+EJJAAAADF/n9EJHDF/n9EJFDF/n9EJDDF/n9EJBDzD38EJEiBxLAAAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0ltdww=="
+.base64 "QVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCPYEJABMiRwkSIHsuAAAAPYEJADF/n+EJJgAAADF/n9EJHjF/n9EJFjF/n9EJDjF/n9EJBjzD39EJAhMiRwkSIHEuAAAAEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSW13D"
 .p2align 6"#,
         vg_sha512_init_core = sym super::sha512::vg_sha512_init_core::vg_sha512_init_core,
         vg_sha512_update_scratch_shani = sym super::sha512::vg_sha512_update_scratch_shani::vg_sha512_update_scratch_shani,
@@ -300,7 +300,7 @@ pub const VG_ED25519_VERIFY_SHANI_FEATURES: verified_garbage_cpu::Features = ver
 /// * `scratch` must be valid for reads and writes of 8192 bytes.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `scratch` must not overlap `pk`, `message` or `signature` (distinct Rust objects never do).
-/// * None of `pk`, `message`, `signature` and `scratch` may overlap the return address on the stack or the 200 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `pk`, `message`, `signature` and `scratch` may overlap the return address on the stack or the 208 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx2` and `sha512` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ed25519_verify_shani(pk: *const [u8; 32], message: *const u8, len: usize, signature: *const [u8; 64], scratch: *mut [u64; 1024]) -> u32 {
@@ -319,7 +319,7 @@ call {vg_sha512_finalize_scratch_shani}
 call {vg_ed25519_scalar_reduce}
 .base64 "McBIiUQkIEiJRCQoSIlEJDBIiUQkOEiLvCSgAAAASIu0JIgAAABIieJIi4wkgAAAAA=="
 call {vg_ed25519_verify_equation}
-.base64 "QVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCPYEJABMiRwkSIHssAAAAPYEJADF/n+EJJAAAADF/n9EJHDF/n9EJFDF/n9EJDDF/n9EJBDzD38EJEiBxLAAAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0ltdww=="
+.base64 "QVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCPYEJABMiRwkSIHsuAAAAPYEJADF/n+EJJgAAADF/n9EJHjF/n9EJFjF/n9EJDjF/n9EJBjzD39EJAhMiRwkSIHEuAAAAEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSW13D"
 .p2align 6"#,
         vg_sha512_init_core = sym super::sha512::vg_sha512_init_core::vg_sha512_init_core,
         vg_sha512_update_scratch_shani = sym super::sha512::vg_sha512_update_scratch_shani::vg_sha512_update_scratch_shani,
@@ -427,7 +427,7 @@ jne 20b
 }
 
 /// The CPU features `vg_ed25519_verify_avx2_ifma` requires (`Artifact.features`).
-pub const VG_ED25519_VERIFY_AVX2_IFMA_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::BMI1 | verified_garbage_cpu::feature::BMI2 | verified_garbage_cpu::feature::ADX | verified_garbage_cpu::feature::AVX512IFMA | verified_garbage_cpu::feature::AVX512VL);
+pub const VG_ED25519_VERIFY_AVX2_IFMA_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::BMI1 | verified_garbage_cpu::feature::BMI2 | verified_garbage_cpu::feature::AVX512IFMA | verified_garbage_cpu::feature::AVX512VL | verified_garbage_cpu::feature::ADX);
 
 /// Ed25519 verification (RFC 8032 §5.1.7): returns 1 if the 64-byte signature at `signature` verifies for the 32-byte public key at `pk` and the `len` bytes at `message`, and 0 otherwise. Uses pure Ed25519, with no context or prehash. Checks canonical point encodings, S < L, and `[S]B = R + [k]A` with the challenge k = SHA-512(R || A || M) reduced modulo L, as in RFC 8032 §6. No additional subgroup or small-order check is imposed. Contract: `VG.Spec.Ed25519.verifyContract`. Not constant time: timing may depend on the public key, message and signature.
 ///
@@ -441,8 +441,8 @@ pub const VG_ED25519_VERIFY_AVX2_IFMA_FEATURES: verified_garbage_cpu::Features =
 /// * `scratch` must be valid for reads and writes of 8192 bytes.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `scratch` must not overlap `pk`, `message` or `signature` (distinct Rust objects never do).
-/// * None of `pk`, `message`, `signature` and `scratch` may overlap the return address on the stack or the 200 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
-/// * The CPU must support the `avx`, `avx2`, `bmi1`, `bmi2`, `adx`, `avx512ifma` and `avx512vl` target features.
+/// * None of `pk`, `message`, `signature` and `scratch` may overlap the return address on the stack or the 208 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `avx`, `avx2`, `bmi1`, `bmi2`, `avx512ifma`, `avx512vl` and `adx` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ed25519_verify_avx2_ifma(pk: *const [u8; 32], message: *const u8, len: usize, signature: *const [u8; 64], scratch: *mut [u64; 1024]) -> u32 {
     core::arch::naked_asm!(
@@ -460,7 +460,7 @@ call {vg_sha512_finalize_scratch_avx2}
 call {vg_ed25519_scalar_reduce}
 .base64 "McBIiUQkIEiJRCQoSIlEJDBIiUQkOEiLvCSgAAAASIu0JIgAAABIieJIi4wkgAAAAA=="
 call {vg_ed25519_verify_equation_ifma}
-.base64 "QVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCPYEJABMiRwkSIHssAAAAPYEJADF/n+EJJAAAADF/n9EJHDF/n9EJFDF/n9EJDDF/n9EJBDzD38EJEiBxLAAAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0ltdww=="
+.base64 "QVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCPYEJABMiRwkSIHsuAAAAPYEJADF/n+EJJgAAADF/n9EJHjF/n9EJFjF/n9EJDjF/n9EJBjzD39EJAhMiRwkSIHEuAAAAEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSW13D"
 .p2align 6"#,
         vg_sha512_init_core = sym super::sha512::vg_sha512_init_core::vg_sha512_init_core,
         vg_sha512_update_scratch_avx2 = sym super::sha512::vg_sha512_update_scratch_avx2::vg_sha512_update_scratch_avx2,
@@ -582,7 +582,7 @@ pub const VG_ED25519_VERIFY_AVX2_ADX_FEATURES: verified_garbage_cpu::Features = 
 /// * `scratch` must be valid for reads and writes of 8192 bytes.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `scratch` must not overlap `pk`, `message` or `signature` (distinct Rust objects never do).
-/// * None of `pk`, `message`, `signature` and `scratch` may overlap the return address on the stack or the 200 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `pk`, `message`, `signature` and `scratch` may overlap the return address on the stack or the 208 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx2`, `bmi1`, `bmi2` and `adx` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ed25519_verify_avx2_adx(pk: *const [u8; 32], message: *const u8, len: usize, signature: *const [u8; 64], scratch: *mut [u64; 1024]) -> u32 {
@@ -601,7 +601,7 @@ call {vg_sha512_finalize_scratch_avx2}
 call {vg_ed25519_scalar_reduce}
 .base64 "McBIiUQkIEiJRCQoSIlEJDBIiUQkOEiLvCSgAAAASIu0JIgAAABIieJIi4wkgAAAAA=="
 call {vg_ed25519_verify_equation_adx}
-.base64 "QVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCPYEJABMiRwkSIHssAAAAPYEJADF/n+EJJAAAADF/n9EJHDF/n9EJFDF/n9EJDDF/n9EJBDzD38EJEiBxLAAAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0ltdww=="
+.base64 "QVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCPYEJABMiRwkSIHsuAAAAPYEJADF/n+EJJgAAADF/n9EJHjF/n9EJFjF/n9EJDjF/n9EJBjzD39EJAhMiRwkSIHEuAAAAEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSW13D"
 .p2align 6"#,
         vg_sha512_init_core = sym super::sha512::vg_sha512_init_core::vg_sha512_init_core,
         vg_sha512_update_scratch_avx2 = sym super::sha512::vg_sha512_update_scratch_avx2::vg_sha512_update_scratch_avx2,
@@ -723,7 +723,7 @@ pub const VG_ED25519_VERIFY_AVX2_FEATURES: verified_garbage_cpu::Features = veri
 /// * `scratch` must be valid for reads and writes of 8192 bytes.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `scratch` must not overlap `pk`, `message` or `signature` (distinct Rust objects never do).
-/// * None of `pk`, `message`, `signature` and `scratch` may overlap the return address on the stack or the 200 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `pk`, `message`, `signature` and `scratch` may overlap the return address on the stack or the 208 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx2`, `bmi1` and `bmi2` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ed25519_verify_avx2(pk: *const [u8; 32], message: *const u8, len: usize, signature: *const [u8; 64], scratch: *mut [u64; 1024]) -> u32 {
@@ -742,7 +742,7 @@ call {vg_sha512_finalize_scratch_avx2}
 call {vg_ed25519_scalar_reduce}
 .base64 "McBIiUQkIEiJRCQoSIlEJDBIiUQkOEiLvCSgAAAASIu0JIgAAABIieJIi4wkgAAAAA=="
 call {vg_ed25519_verify_equation}
-.base64 "QVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCPYEJABMiRwkSIHssAAAAPYEJADF/n+EJJAAAADF/n9EJHDF/n9EJFDF/n9EJDDF/n9EJBDzD38EJEiBxLAAAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0ltdww=="
+.base64 "QVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCPYEJABMiRwkSIHsuAAAAPYEJADF/n+EJJgAAADF/n9EJHjF/n9EJFjF/n9EJDjF/n9EJBjzD39EJAhMiRwkSIHEuAAAAEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSW13D"
 .p2align 6"#,
         vg_sha512_init_core = sym super::sha512::vg_sha512_init_core::vg_sha512_init_core,
         vg_sha512_update_scratch_avx2 = sym super::sha512::vg_sha512_update_scratch_avx2::vg_sha512_update_scratch_avx2,
@@ -850,7 +850,7 @@ jne 20b
 }
 
 /// The CPU features `vg_ed25519_verify_ifma` requires (`Artifact.features`).
-pub const VG_ED25519_VERIFY_IFMA_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::BMI2 | verified_garbage_cpu::feature::ADX | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX512IFMA | verified_garbage_cpu::feature::AVX512VL);
+pub const VG_ED25519_VERIFY_IFMA_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX512IFMA | verified_garbage_cpu::feature::AVX512VL | verified_garbage_cpu::feature::BMI2 | verified_garbage_cpu::feature::ADX);
 
 /// Ed25519 verification (RFC 8032 §5.1.7): returns 1 if the 64-byte signature at `signature` verifies for the 32-byte public key at `pk` and the `len` bytes at `message`, and 0 otherwise. Uses pure Ed25519, with no context or prehash. Checks canonical point encodings, S < L, and `[S]B = R + [k]A` with the challenge k = SHA-512(R || A || M) reduced modulo L, as in RFC 8032 §6. No additional subgroup or small-order check is imposed. Contract: `VG.Spec.Ed25519.verifyContract`. Not constant time: timing may depend on the public key, message and signature.
 ///
@@ -864,8 +864,8 @@ pub const VG_ED25519_VERIFY_IFMA_FEATURES: verified_garbage_cpu::Features = veri
 /// * `scratch` must be valid for reads and writes of 8192 bytes.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `scratch` must not overlap `pk`, `message` or `signature` (distinct Rust objects never do).
-/// * None of `pk`, `message`, `signature` and `scratch` may overlap the return address on the stack or the 200 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
-/// * The CPU must support the `avx`, `bmi2`, `adx`, `avx2`, `avx512ifma` and `avx512vl` target features.
+/// * None of `pk`, `message`, `signature` and `scratch` may overlap the return address on the stack or the 208 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `avx`, `avx2`, `avx512ifma`, `avx512vl`, `bmi2` and `adx` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ed25519_verify_ifma(pk: *const [u8; 32], message: *const u8, len: usize, signature: *const [u8; 64], scratch: *mut [u64; 1024]) -> u32 {
     core::arch::naked_asm!(
@@ -883,7 +883,7 @@ call {vg_sha512_finalize_scratch}
 call {vg_ed25519_scalar_reduce}
 .base64 "McBIiUQkIEiJRCQoSIlEJDBIiUQkOEiLvCSgAAAASIu0JIgAAABIieJIi4wkgAAAAA=="
 call {vg_ed25519_verify_equation_ifma}
-.base64 "QVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCPYEJABMiRwkSIHssAAAAPYEJADF/n+EJJAAAADF/n9EJHDF/n9EJFDF/n9EJDDF/n9EJBDzD38EJEiBxLAAAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0ltdww=="
+.base64 "QVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbxfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCPYEJABMiRwkSIHsuAAAAPYEJADF/n+EJJgAAADF/n9EJHjF/n9EJFjF/n9EJDjF/n9EJBjzD39EJAhMiRwkSIHEuAAAAEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSW13D"
 .p2align 6"#,
         vg_sha512_init_core = sym super::sha512::vg_sha512_init_core::vg_sha512_init_core,
         vg_sha512_update_scratch = sym super::sha512::vg_sha512_update_scratch::vg_sha512_update_scratch,
@@ -1005,7 +1005,7 @@ pub const VG_ED25519_VERIFY_ADX_FEATURES: verified_garbage_cpu::Features = verif
 /// * `scratch` must be valid for reads and writes of 8192 bytes.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `scratch` must not overlap `pk`, `message` or `signature` (distinct Rust objects never do).
-/// * None of `pk`, `message`, `signature` and `scratch` may overlap the return address on the stack or the 200 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `pk`, `message`, `signature` and `scratch` may overlap the return address on the stack or the 208 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `bmi2` and `adx` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ed25519_verify_adx(pk: *const [u8; 32], message: *const u8, len: usize, signature: *const [u8; 64], scratch: *mut [u64; 1024]) -> u32 {
@@ -1024,7 +1024,7 @@ call {vg_sha512_finalize_scratch}
 call {vg_ed25519_scalar_reduce}
 .base64 "McBIiUQkIEiJRCQoSIlEJDBIiUQkOEiLvCSgAAAASIu0JIgAAABIieJIi4wkgAAAAA=="
 call {vg_ed25519_verify_equation_adx}
-.base64 "QVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIHssAAAAPYEJADzD3+EJKAAAADzD3+EJJAAAADzD3+EJIAAAADzD39EJHDzD39EJGDzD39EJFDzD39EJEDzD39EJDDzD39EJCDzD39EJBDzD38EJEiBxLAAAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0ltdww=="
+.base64 "QVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIHsuAAAAPYEJADzD3+EJKgAAADzD3+EJJgAAADzD3+EJIgAAADzD39EJHjzD39EJGjzD39EJFjzD39EJEjzD39EJDjzD39EJCjzD39EJBjzD39EJAhMiRwkSIHEuAAAAEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSW13D"
 .p2align 6"#,
         vg_sha512_init_core = sym super::sha512::vg_sha512_init_core::vg_sha512_init_core,
         vg_sha512_update_scratch = sym super::sha512::vg_sha512_update_scratch::vg_sha512_update_scratch,
@@ -1143,7 +1143,7 @@ jne 20b
 /// * `scratch` must be valid for reads and writes of 8192 bytes.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `scratch` must not overlap `pk`, `message` or `signature` (distinct Rust objects never do).
-/// * None of `pk`, `message`, `signature` and `scratch` may overlap the return address on the stack or the 200 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `pk`, `message`, `signature` and `scratch` may overlap the return address on the stack or the 208 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ed25519_verify(pk: *const [u8; 32], message: *const u8, len: usize, signature: *const [u8; 64], scratch: *mut [u64; 1024]) -> u32 {
     core::arch::naked_asm!(
@@ -1161,7 +1161,7 @@ call {vg_sha512_finalize_scratch}
 call {vg_ed25519_scalar_reduce}
 .base64 "McBIiUQkIEiJRCQoSIlEJDBIiUQkOEiLvCSgAAAASIu0JIgAAABIieJIi4wkgAAAAA=="
 call {vg_ed25519_verify_equation}
-.base64 "QVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIHssAAAAPYEJADzD3+EJKAAAADzD3+EJJAAAADzD3+EJIAAAADzD39EJHDzD39EJGDzD39EJFDzD39EJEDzD39EJDDzD39EJCDzD39EJBDzD38EJEiBxLAAAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0ltdww=="
+.base64 "QVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0FbZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIHsuAAAAPYEJADzD3+EJKgAAADzD3+EJJgAAADzD3+EJIgAAADzD39EJHjzD39EJGjzD39EJFjzD39EJEjzD39EJDjzD39EJCjzD39EJBjzD39EJAhMiRwkSIHEuAAAAEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSW13D"
 .p2align 6"#,
         vg_sha512_init_core = sym super::sha512::vg_sha512_init_core::vg_sha512_init_core,
         vg_sha512_update_scratch = sym super::sha512::vg_sha512_update_scratch::vg_sha512_update_scratch,
@@ -1281,6 +1281,14 @@ pub(crate) mod vg_ed25519_point_decode;
 pub(crate) mod vg_ed25519_point_decode_adx;
 
 #[rustfmt::skip]
+#[path = "internal/vg_ed25519_point_equal.rs"]
+pub(crate) mod vg_ed25519_point_equal;
+
+#[rustfmt::skip]
+#[path = "internal/vg_ed25519_point_equal_adx.rs"]
+pub(crate) mod vg_ed25519_point_equal_adx;
+
+#[rustfmt::skip]
 #[path = "internal/vg_ed25519_public_key_expanded.rs"]
 pub(crate) mod vg_ed25519_public_key_expanded;
 
@@ -1301,6 +1309,14 @@ pub(crate) mod vg_ed25519_r64_add_affine_ext;
 pub(crate) mod vg_ed25519_r64_add_affine_ext_adx;
 
 #[rustfmt::skip]
+#[path = "internal/vg_ed25519_r64_add_cached_core.rs"]
+pub(crate) mod vg_ed25519_r64_add_cached_core;
+
+#[rustfmt::skip]
+#[path = "internal/vg_ed25519_r64_add_cached_core_adx.rs"]
+pub(crate) mod vg_ed25519_r64_add_cached_core_adx;
+
+#[rustfmt::skip]
 #[path = "internal/vg_ed25519_r64_add_cached_ext.rs"]
 pub(crate) mod vg_ed25519_r64_add_cached_ext;
 
@@ -1315,6 +1331,14 @@ pub(crate) mod vg_ed25519_r64_add_cached_proj;
 #[rustfmt::skip]
 #[path = "internal/vg_ed25519_r64_add_cached_proj_adx.rs"]
 pub(crate) mod vg_ed25519_r64_add_cached_proj_adx;
+
+#[rustfmt::skip]
+#[path = "internal/vg_ed25519_r64_double_chain.rs"]
+pub(crate) mod vg_ed25519_r64_double_chain;
+
+#[rustfmt::skip]
+#[path = "internal/vg_ed25519_r64_double_chain_adx.rs"]
+pub(crate) mod vg_ed25519_r64_double_chain_adx;
 
 #[rustfmt::skip]
 #[path = "internal/vg_ed25519_r64_double_ext.rs"]
@@ -1357,9 +1381,61 @@ pub(crate) mod vg_ed25519_verify_equation_adx;
 pub(crate) mod vg_ed25519_verify_equation_ifma;
 
 #[rustfmt::skip]
+#[path = "internal/vg_ed25519_verify_recode.rs"]
+pub(crate) mod vg_ed25519_verify_recode;
+
+#[rustfmt::skip]
+#[path = "internal/vg_ed25519_verify_table.rs"]
+pub(crate) mod vg_ed25519_verify_table;
+
+#[rustfmt::skip]
+#[path = "internal/vg_ed25519_verify_table_adx.rs"]
+pub(crate) mod vg_ed25519_verify_table_adx;
+
+#[rustfmt::skip]
+#[path = "internal/vg_gf25519_add_at.rs"]
+pub(crate) mod vg_gf25519_add_at;
+
+#[rustfmt::skip]
+#[path = "internal/vg_gf25519_add_lazy_at.rs"]
+pub(crate) mod vg_gf25519_add_lazy_at;
+
+#[rustfmt::skip]
 #[path = "internal/vg_gf25519_divsteps14.rs"]
 pub(crate) mod vg_gf25519_divsteps14;
 
 #[rustfmt::skip]
+#[path = "internal/vg_gf25519_mul2_at.rs"]
+pub(crate) mod vg_gf25519_mul2_at;
+
+#[rustfmt::skip]
+#[path = "internal/vg_gf25519_mul2_at_adx.rs"]
+pub(crate) mod vg_gf25519_mul2_at_adx;
+
+#[rustfmt::skip]
+#[path = "internal/vg_gf25519_mul_at.rs"]
+pub(crate) mod vg_gf25519_mul_at;
+
+#[rustfmt::skip]
+#[path = "internal/vg_gf25519_mul_at_adx.rs"]
+pub(crate) mod vg_gf25519_mul_at_adx;
+
+#[rustfmt::skip]
 #[path = "internal/vg_gf25519_r64_invert.rs"]
 pub(crate) mod vg_gf25519_r64_invert;
+
+#[rustfmt::skip]
+#[path = "internal/vg_gf25519_sqr_at.rs"]
+pub(crate) mod vg_gf25519_sqr_at;
+
+#[rustfmt::skip]
+#[path = "internal/vg_gf25519_sqr_at_adx.rs"]
+pub(crate) mod vg_gf25519_sqr_at_adx;
+
+#[rustfmt::skip]
+#[path = "internal/vg_gf25519_sub_at.rs"]
+pub(crate) mod vg_gf25519_sub_at;
+
+#[rustfmt::skip]
+#[path = "internal/vg_gf25519_sub_lazy_at.rs"]
+pub(crate) mod vg_gf25519_sub_lazy_at;

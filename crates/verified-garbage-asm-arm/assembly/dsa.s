@@ -94,28 +94,28 @@ vg_dsa_sign_random_prevalidated_umaal:
 	str r10, [r12, #24]
 	str r11, [r12, #28]
 	str lr, [r12, #32]
-	mov r11, r12
-	str r0, [r11, #96]
-	str r1, [r11, #100]
-	str r2, [r11, #104]
-	str r3, [r11, #108]
+	mov r10, r12
+	str r0, [r10, #96]
+	str r1, [r10, #100]
+	str r2, [r10, #104]
+	str r3, [r10, #108]
 	mov r0, #0
-	str r0, [r11, #36]
+	str r0, [r10, #36]
 	mov r0, #8
-	str r0, [r11, #40]
+	str r0, [r10, #40]
 	mov r0, #0
-	str r0, [r11, #64]
-	str r0, [r11, #68]
-	str r0, [r11, #72]
-	str r0, [r11, #76]
-	str r0, [r11, #80]
-	str r0, [r11, #84]
-	str r0, [r11, #88]
-	str r0, [r11, #92]
-	ldr r1, [r11, #108]
-	ldr r0, [r11, #116]
+	str r0, [r10, #64]
+	str r0, [r10, #68]
+	str r0, [r10, #72]
+	str r0, [r10, #76]
+	str r0, [r10, #80]
+	str r0, [r10, #84]
+	str r0, [r10, #88]
+	str r0, [r10, #92]
+	ldr r1, [r10, #108]
+	ldr r0, [r10, #116]
 	add r1, r1, r0
-	ldr r2, [r11, #120]
+	ldr r2, [r10, #120]
 	mov r3, #0
 	mov r4, #0
 20:
@@ -135,14 +135,14 @@ vg_dsa_sign_random_prevalidated_umaal:
 	add r1, r1, #1
 	subs r2, r2, #1
 	bne 20b
-	ldr r1, [r11, #108]
-	ldr r0, [r11, #116]
+	ldr r1, [r10, #108]
+	ldr r0, [r10, #116]
 	add r1, r1, r0
-	ldr r0, [r11, #120]
+	ldr r0, [r10, #120]
 	add r1, r1, r0
 	sub r1, r1, r3
-	str r1, [r11, #48]
-	str r3, [r11, #52]
+	str r1, [r10, #48]
+	str r3, [r10, #52]
 	mov r5, #255
 	lsr r0, r4, #7
 	cmp r0, #0
@@ -193,7 +193,7 @@ vg_dsa_sign_random_prevalidated_umaal:
 217:
 	mov r5, #1
 218:
-	str r5, [r11, #56]
+	str r5, [r10, #56]
 	lsr r0, r3, #1
 	lsr r7, r4, #1
 	orr r0, r0, r7
@@ -208,29 +208,29 @@ vg_dsa_sign_random_prevalidated_umaal:
 	beq 221f
 223:
 	mov r0, #128
-	str r0, [r11, #44]
+	str r0, [r10, #44]
 	mov r0, #4
-	str r0, [r11, #60]
+	str r0, [r10, #60]
 224:
-	ldr r0, [r11, #136]
-	ldr r7, [r11, #36]
+	ldr r0, [r10, #136]
+	ldr r7, [r10, #36]
 	sub r0, r0, r7
-	ldr r7, [r11, #52]
+	ldr r7, [r10, #52]
 	subs r0, r0, r7
 	mov r0, #0
 	adc r0, r0, #0
 	cmp r0, #0
 	beq 225f
-	ldr r1, [r11, #132]
-	ldr r0, [r11, #36]
+	ldr r1, [r10, #132]
+	ldr r0, [r10, #36]
 	add r1, r1, r0
-	ldr r2, [r11, #52]
-	add r4, r11, #64
-	ldr r0, [r11, #120]
+	ldr r2, [r10, #52]
+	add r4, r10, #64
+	ldr r0, [r10, #120]
 	add r4, r4, r0
 	sub r4, r4, r2
 	ldrb r0, [r1, #0]
-	ldr r7, [r11, #56]
+	ldr r7, [r10, #56]
 	and r0, r0, r7
 	strb r0, [r4, #0]
 	add r1, r1, #1
@@ -247,15 +247,15 @@ vg_dsa_sign_random_prevalidated_umaal:
 	subs r2, r2, #1
 	bne 229b
 228:
-	ldr r0, [r11, #36]
-	ldr r7, [r11, #52]
+	ldr r0, [r10, #36]
+	ldr r7, [r10, #52]
 	add r0, r0, r7
-	str r0, [r11, #36]
-	add r4, r11, #64
-	ldr r0, [r11, #120]
+	str r0, [r10, #36]
+	add r4, r10, #64
+	ldr r0, [r10, #120]
 	add r4, r4, r0
-	ldr r1, [r11, #48]
-	ldr r2, [r11, #52]
+	ldr r1, [r10, #48]
+	ldr r2, [r10, #52]
 	add r1, r1, r2
 	mov r3, #0
 	mov r6, #0
@@ -278,76 +278,77 @@ vg_dsa_sign_random_prevalidated_umaal:
 	and r3, r3, r0
 	cmp r3, #0
 	bne 231f
-	ldr r0, [r11, #44]
+	ldr r0, [r10, #44]
 	subs r0, r0, #1
-	str r0, [r11, #44]
+	str r0, [r10, #44]
 	beq 233f
 	b 234f
 233:
-	str r0, [r11, #60]
+	str r0, [r10, #60]
 234:
 	b 232f
 231:
 	mov r0, #1
-	str r0, [r11, #60]
+	str r0, [r10, #60]
 232:
 	b 226f
 225:
 	mov r0, #2
-	str r0, [r11, #60]
+	str r0, [r10, #60]
 226:
-	ldr r0, [r11, #60]
+	ldr r0, [r10, #60]
 	cmp r0, #4
 	beq 224b
-	ldr r0, [r11, #60]
+	ldr r0, [r10, #60]
 	cmp r0, #1
 	beq 235f
 	b 236f
 235:
-	ldr r0, [r11, #96]
-	ldr r1, [r11, #100]
-	ldr r2, [r11, #108]
-	ldr r3, [r11, #112]
-	ldr r4, [r11, #116]
-	add r5, r11, #64
-	ldr r6, [r11, #120]
-	ldr r7, [r11, #124]
-	ldr r8, [r11, #128]
-	ldr r9, [r11, #140]
-	ldr r10, [r11, #144]
+	ldr r0, [r10, #96]
+	ldr r1, [r10, #100]
+	ldr r2, [r10, #108]
+	ldr r3, [r10, #112]
+	ldr r4, [r10, #116]
+	add r5, r10, #64
+	ldr r6, [r10, #120]
+	ldr r7, [r10, #124]
+	ldr r8, [r10, #128]
+	ldr r9, [r10, #140]
+	ldr r10, [r10, #144]
 	push {r4, r5, r6, r7, r8, r9, r10, r11}
 	bl {vg_dsa_sign_prevalidated_umaal}
 	ldr r4, [sp], #32
-	str r0, [r11, #60]
+	add r10, sp, #0
+	str r0, [r10, #60]
 	cmp r0, #0
 	beq 237f
 	b 238f
 237:
-	ldr r0, [r11, #40]
+	ldr r0, [r10, #40]
 	subs r0, r0, #1
-	str r0, [r11, #40]
+	str r0, [r10, #40]
 	bne 239f
 	b 240f
 239:
 	mov r0, #4
-	str r0, [r11, #60]
+	str r0, [r10, #60]
 240:
 238:
 236:
-	ldr r0, [r11, #60]
+	ldr r0, [r10, #60]
 	cmp r0, #4
 	beq 223b
 	b 222f
 221:
-	str r0, [r11, #60]
+	str r0, [r10, #60]
 222:
-	ldr r0, [r11, #60]
+	ldr r0, [r10, #60]
 	cmp r0, #1
 	bne 241f
 	b 242f
 241:
-	ldr r1, [r11, #96]
-	ldr r2, [r11, #100]
+	ldr r1, [r10, #96]
+	ldr r2, [r10, #100]
 	mov r0, #0
 243:
 	strb r0, [r1, #0]
@@ -356,29 +357,29 @@ vg_dsa_sign_random_prevalidated_umaal:
 	bne 243b
 242:
 	mov r0, #0
-	str r0, [r11, #64]
-	str r0, [r11, #68]
-	str r0, [r11, #72]
-	str r0, [r11, #76]
-	str r0, [r11, #80]
-	str r0, [r11, #84]
-	str r0, [r11, #88]
-	str r0, [r11, #92]
-	ldr r4, [r11, #104]
-	ldr r0, [r11, #36]
+	str r0, [r10, #64]
+	str r0, [r10, #68]
+	str r0, [r10, #72]
+	str r0, [r10, #76]
+	str r0, [r10, #80]
+	str r0, [r10, #84]
+	str r0, [r10, #88]
+	str r0, [r10, #92]
+	ldr r4, [r10, #104]
+	ldr r0, [r10, #36]
 	str r0, [r4, #0]
 	mov r0, #0
 	str r0, [r4, #4]
-	ldr r0, [r11, #60]
-	ldr r4, [r11, #0]
-	ldr r5, [r11, #4]
-	ldr r6, [r11, #8]
-	ldr r7, [r11, #12]
-	ldr r8, [r11, #16]
-	ldr r9, [r11, #20]
-	ldr r10, [r11, #24]
-	ldr lr, [r11, #32]
-	ldr r11, [r11, #28]
+	ldr r0, [r10, #60]
+	ldr r4, [r10, #0]
+	ldr r5, [r10, #4]
+	ldr r6, [r10, #8]
+	ldr r7, [r10, #12]
+	ldr r8, [r10, #16]
+	ldr r9, [r10, #20]
+	ldr r11, [r10, #28]
+	ldr lr, [r10, #32]
+	ldr r10, [r10, #24]
 	add sp, sp, #112
 	sub sp, sp, #144
 	ldr r12, [sp]
@@ -524,9 +525,9 @@ vg_dsa_validate_private_key_umaal:
 	bl {vg_dsa_range_20_264_288}
 	mov r0, r12
 	bl {vg_dsa_range_20_264_304}
-	ldr r11, [r12, #64]
+	ldr r10, [r12, #64]
 	movw r8, #252
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #512
@@ -539,9 +540,9 @@ vg_dsa_validate_private_key_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 222b
-	ldr r11, [r12, #72]
+	ldr r10, [r12, #72]
 	movw r8, #252
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #2368
 	add r10, r12, r10
 	movw r9, #2624
@@ -554,9 +555,9 @@ vg_dsa_validate_private_key_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 223b
-	ldr r11, [r12, #80]
+	ldr r10, [r12, #80]
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #3160
 	add r10, r12, r10
 	movw r9, #3180
@@ -577,18 +578,18 @@ vg_dsa_validate_private_key_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 225b
-	mov r11, r12
+	mov r10, r12
 	mov r0, r12
 	movw r1, #1022
 	bl {vg_dsa_pow_32_5_umaal}
-	mov r12, r11
-	movw r11, #14944
-	add r11, r12, r11
+	mov r12, r10
+	movw r10, #14944
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #252
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #2632
 	add r10, r12, r10
 	movw r9, #2888
@@ -628,9 +629,9 @@ vg_dsa_validate_private_key_umaal:
 	bl {vg_dsa_range_32_264_288}
 	mov r0, r12
 	bl {vg_dsa_range_32_264_304}
-	ldr r11, [r12, #64]
+	ldr r10, [r12, #64]
 	movw r8, #380
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #640
@@ -643,9 +644,9 @@ vg_dsa_validate_private_key_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 229b
-	ldr r11, [r12, #72]
+	ldr r10, [r12, #72]
 	movw r8, #380
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #3392
 	add r10, r12, r10
 	movw r9, #3776
@@ -658,9 +659,9 @@ vg_dsa_validate_private_key_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 230b
-	ldr r11, [r12, #80]
+	ldr r10, [r12, #80]
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #4568
 	add r10, r12, r10
 	movw r9, #4600
@@ -681,18 +682,18 @@ vg_dsa_validate_private_key_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 232b
-	mov r11, r12
+	mov r10, r12
 	mov r0, r12
 	movw r1, #1502
 	bl {vg_dsa_pow_48_8_umaal}
-	mov r12, r11
-	movw r11, #14944
-	add r11, r12, r11
+	mov r12, r10
+	movw r10, #14944
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #380
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #3784
 	add r10, r12, r10
 	movw r9, #4168
@@ -732,9 +733,9 @@ vg_dsa_validate_private_key_umaal:
 	bl {vg_dsa_range_32_264_288}
 	mov r0, r12
 	bl {vg_dsa_range_32_264_304}
-	ldr r11, [r12, #64]
+	ldr r10, [r12, #64]
 	movw r8, #252
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #512
@@ -747,9 +748,9 @@ vg_dsa_validate_private_key_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 236b
-	ldr r11, [r12, #72]
+	ldr r10, [r12, #72]
 	movw r8, #252
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #2368
 	add r10, r12, r10
 	movw r9, #2624
@@ -762,9 +763,9 @@ vg_dsa_validate_private_key_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 237b
-	ldr r11, [r12, #80]
+	ldr r10, [r12, #80]
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #3160
 	add r10, r12, r10
 	movw r9, #3192
@@ -785,18 +786,18 @@ vg_dsa_validate_private_key_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 239b
-	mov r11, r12
+	mov r10, r12
 	mov r0, r12
 	movw r1, #1022
 	bl {vg_dsa_pow_32_8_umaal}
-	mov r12, r11
-	movw r11, #14944
-	add r11, r12, r11
+	mov r12, r10
+	movw r10, #14944
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #252
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #2632
 	add r10, r12, r10
 	movw r9, #2888
@@ -836,9 +837,9 @@ vg_dsa_validate_private_key_umaal:
 	bl {vg_dsa_range_28_264_288}
 	mov r0, r12
 	bl {vg_dsa_range_28_264_304}
-	ldr r11, [r12, #64]
+	ldr r10, [r12, #64]
 	movw r8, #252
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #512
@@ -851,9 +852,9 @@ vg_dsa_validate_private_key_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 243b
-	ldr r11, [r12, #72]
+	ldr r10, [r12, #72]
 	movw r8, #252
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #2368
 	add r10, r12, r10
 	movw r9, #2624
@@ -866,9 +867,9 @@ vg_dsa_validate_private_key_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 244b
-	ldr r11, [r12, #80]
+	ldr r10, [r12, #80]
 	movw r8, #24
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #3160
 	add r10, r12, r10
 	movw r9, #3188
@@ -889,18 +890,18 @@ vg_dsa_validate_private_key_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 246b
-	mov r11, r12
+	mov r10, r12
 	mov r0, r12
 	movw r1, #1022
 	bl {vg_dsa_pow_32_7_umaal}
-	mov r12, r11
-	movw r11, #14944
-	add r11, r12, r11
+	mov r12, r10
+	movw r10, #14944
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #252
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #2632
 	add r10, r12, r10
 	movw r9, #2888
@@ -940,9 +941,9 @@ vg_dsa_validate_private_key_umaal:
 	bl {vg_dsa_range_20_264_288}
 	mov r0, r12
 	bl {vg_dsa_range_20_264_304}
-	ldr r11, [r12, #64]
+	ldr r10, [r12, #64]
 	movw r8, #124
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #384
@@ -955,9 +956,9 @@ vg_dsa_validate_private_key_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 250b
-	ldr r11, [r12, #72]
+	ldr r10, [r12, #72]
 	movw r8, #124
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #1344
 	add r10, r12, r10
 	movw r9, #1472
@@ -970,9 +971,9 @@ vg_dsa_validate_private_key_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 251b
-	ldr r11, [r12, #80]
+	ldr r10, [r12, #80]
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #1752
 	add r10, r12, r10
 	movw r9, #1772
@@ -993,18 +994,18 @@ vg_dsa_validate_private_key_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 253b
-	mov r11, r12
+	mov r10, r12
 	mov r0, r12
 	movw r1, #542
 	bl {vg_dsa_pow_16_5_umaal}
-	mov r12, r11
-	movw r11, #14944
-	add r11, r12, r11
+	mov r12, r10
+	movw r10, #14944
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #124
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #1480
 	add r10, r12, r10
 	movw r9, #1608
@@ -1155,9 +1156,9 @@ vg_dsa_derive_key_umaal:
 	bl {vg_dsa_parameters_256_20_umaal}
 	mov r0, r12
 	bl {vg_dsa_range_20_264_304}
-	ldr r11, [r12, #64]
+	ldr r10, [r12, #64]
 	movw r8, #252
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #512
@@ -1170,9 +1171,9 @@ vg_dsa_derive_key_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 222b
-	ldr r11, [r12, #72]
+	ldr r10, [r12, #72]
 	movw r8, #252
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #2368
 	add r10, r12, r10
 	movw r9, #2624
@@ -1185,9 +1186,9 @@ vg_dsa_derive_key_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 223b
-	ldr r11, [r12, #88]
+	ldr r10, [r12, #88]
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #3160
 	add r10, r12, r10
 	movw r9, #3180
@@ -1208,18 +1209,18 @@ vg_dsa_derive_key_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 225b
-	mov r11, r12
+	mov r10, r12
 	mov r0, r12
 	movw r1, #1022
 	bl {vg_dsa_pow_32_5_umaal}
-	mov r12, r11
-	movw r11, #15328
-	add r11, r12, r11
+	mov r12, r10
+	movw r10, #15328
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #252
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #2632
 	add r10, r12, r10
 	movw r9, #2888
@@ -1273,14 +1274,14 @@ vg_dsa_derive_key_umaal:
 	and r0, r0, #1
 	b 221f
 220:
-	ldr r11, [r12, #96]
+	ldr r10, [r12, #96]
 	movw r4, #808
-	add lr, r11, r4
+	add lr, r10, r4
 	mov r4, #0
 230:
-	strb r4, [r11, #0]
-	add r11, r11, #1
-	cmp r11, lr
+	strb r4, [r10, #0]
+	add r10, r10, #1
+	cmp r10, lr
 	bne 230b
 	mov r0, #0
 221:
@@ -1296,9 +1297,9 @@ vg_dsa_derive_key_umaal:
 	bl {vg_dsa_parameters_384_32_umaal}
 	mov r0, r12
 	bl {vg_dsa_range_32_264_304}
-	ldr r11, [r12, #64]
+	ldr r10, [r12, #64]
 	movw r8, #380
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #640
@@ -1311,9 +1312,9 @@ vg_dsa_derive_key_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 233b
-	ldr r11, [r12, #72]
+	ldr r10, [r12, #72]
 	movw r8, #380
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #3392
 	add r10, r12, r10
 	movw r9, #3776
@@ -1326,9 +1327,9 @@ vg_dsa_derive_key_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 234b
-	ldr r11, [r12, #88]
+	ldr r10, [r12, #88]
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #4568
 	add r10, r12, r10
 	movw r9, #4600
@@ -1349,18 +1350,18 @@ vg_dsa_derive_key_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 236b
-	mov r11, r12
+	mov r10, r12
 	mov r0, r12
 	movw r1, #1502
 	bl {vg_dsa_pow_48_8_umaal}
-	mov r12, r11
-	movw r11, #15328
-	add r11, r12, r11
+	mov r12, r10
+	movw r10, #15328
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #380
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #3784
 	add r10, r12, r10
 	movw r9, #4168
@@ -1414,14 +1415,14 @@ vg_dsa_derive_key_umaal:
 	and r0, r0, #1
 	b 232f
 231:
-	ldr r11, [r12, #96]
+	ldr r10, [r12, #96]
 	movw r4, #1216
-	add lr, r11, r4
+	add lr, r10, r4
 	mov r4, #0
 241:
-	strb r4, [r11, #0]
-	add r11, r11, #1
-	cmp r11, lr
+	strb r4, [r10, #0]
+	add r10, r10, #1
+	cmp r10, lr
 	bne 241b
 	mov r0, #0
 232:
@@ -1437,9 +1438,9 @@ vg_dsa_derive_key_umaal:
 	bl {vg_dsa_parameters_256_32_umaal}
 	mov r0, r12
 	bl {vg_dsa_range_32_264_304}
-	ldr r11, [r12, #64]
+	ldr r10, [r12, #64]
 	movw r8, #252
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #512
@@ -1452,9 +1453,9 @@ vg_dsa_derive_key_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 244b
-	ldr r11, [r12, #72]
+	ldr r10, [r12, #72]
 	movw r8, #252
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #2368
 	add r10, r12, r10
 	movw r9, #2624
@@ -1467,9 +1468,9 @@ vg_dsa_derive_key_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 245b
-	ldr r11, [r12, #88]
+	ldr r10, [r12, #88]
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #3160
 	add r10, r12, r10
 	movw r9, #3192
@@ -1490,18 +1491,18 @@ vg_dsa_derive_key_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 247b
-	mov r11, r12
+	mov r10, r12
 	mov r0, r12
 	movw r1, #1022
 	bl {vg_dsa_pow_32_8_umaal}
-	mov r12, r11
-	movw r11, #15328
-	add r11, r12, r11
+	mov r12, r10
+	movw r10, #15328
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #252
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #2632
 	add r10, r12, r10
 	movw r9, #2888
@@ -1555,14 +1556,14 @@ vg_dsa_derive_key_umaal:
 	and r0, r0, #1
 	b 243f
 242:
-	ldr r11, [r12, #96]
+	ldr r10, [r12, #96]
 	movw r4, #832
-	add lr, r11, r4
+	add lr, r10, r4
 	mov r4, #0
 252:
-	strb r4, [r11, #0]
-	add r11, r11, #1
-	cmp r11, lr
+	strb r4, [r10, #0]
+	add r10, r10, #1
+	cmp r10, lr
 	bne 252b
 	mov r0, #0
 243:
@@ -1578,9 +1579,9 @@ vg_dsa_derive_key_umaal:
 	bl {vg_dsa_parameters_256_28_umaal}
 	mov r0, r12
 	bl {vg_dsa_range_28_264_304}
-	ldr r11, [r12, #64]
+	ldr r10, [r12, #64]
 	movw r8, #252
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #512
@@ -1593,9 +1594,9 @@ vg_dsa_derive_key_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 255b
-	ldr r11, [r12, #72]
+	ldr r10, [r12, #72]
 	movw r8, #252
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #2368
 	add r10, r12, r10
 	movw r9, #2624
@@ -1608,9 +1609,9 @@ vg_dsa_derive_key_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 256b
-	ldr r11, [r12, #88]
+	ldr r10, [r12, #88]
 	movw r8, #24
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #3160
 	add r10, r12, r10
 	movw r9, #3188
@@ -1631,18 +1632,18 @@ vg_dsa_derive_key_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 258b
-	mov r11, r12
+	mov r10, r12
 	mov r0, r12
 	movw r1, #1022
 	bl {vg_dsa_pow_32_7_umaal}
-	mov r12, r11
-	movw r11, #15328
-	add r11, r12, r11
+	mov r12, r10
+	movw r10, #15328
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #252
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #2632
 	add r10, r12, r10
 	movw r9, #2888
@@ -1696,14 +1697,14 @@ vg_dsa_derive_key_umaal:
 	and r0, r0, #1
 	b 254f
 253:
-	ldr r11, [r12, #96]
+	ldr r10, [r12, #96]
 	movw r4, #824
-	add lr, r11, r4
+	add lr, r10, r4
 	mov r4, #0
 263:
-	strb r4, [r11, #0]
-	add r11, r11, #1
-	cmp r11, lr
+	strb r4, [r10, #0]
+	add r10, r10, #1
+	cmp r10, lr
 	bne 263b
 	mov r0, #0
 254:
@@ -1719,9 +1720,9 @@ vg_dsa_derive_key_umaal:
 	bl {vg_dsa_parameters_128_20_umaal}
 	mov r0, r12
 	bl {vg_dsa_range_20_264_304}
-	ldr r11, [r12, #64]
+	ldr r10, [r12, #64]
 	movw r8, #124
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #384
@@ -1734,9 +1735,9 @@ vg_dsa_derive_key_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 266b
-	ldr r11, [r12, #72]
+	ldr r10, [r12, #72]
 	movw r8, #124
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #1344
 	add r10, r12, r10
 	movw r9, #1472
@@ -1749,9 +1750,9 @@ vg_dsa_derive_key_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 267b
-	ldr r11, [r12, #88]
+	ldr r10, [r12, #88]
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #1752
 	add r10, r12, r10
 	movw r9, #1772
@@ -1772,18 +1773,18 @@ vg_dsa_derive_key_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 269b
-	mov r11, r12
+	mov r10, r12
 	mov r0, r12
 	movw r1, #542
 	bl {vg_dsa_pow_16_5_umaal}
-	mov r12, r11
-	movw r11, #15328
-	add r11, r12, r11
+	mov r12, r10
+	movw r10, #15328
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #124
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #1480
 	add r10, r12, r10
 	movw r9, #1608
@@ -1837,14 +1838,14 @@ vg_dsa_derive_key_umaal:
 	and r0, r0, #1
 	b 265f
 264:
-	ldr r11, [r12, #96]
+	ldr r10, [r12, #96]
 	movw r4, #424
-	add lr, r11, r4
+	add lr, r10, r4
 	mov r4, #0
 274:
-	strb r4, [r11, #0]
-	add r11, r11, #1
-	cmp r11, lr
+	strb r4, [r10, #0]
+	add r10, r10, #1
+	cmp r10, lr
 	bne 274b
 	mov r0, #0
 265:
@@ -1880,38 +1881,38 @@ vg_dsa_generate_key_umaal:
 	str r10, [r12, #24]
 	str r11, [r12, #28]
 	str lr, [r12, #32]
-	mov r11, r12
-	str r0, [r11, #96]
-	str r1, [r11, #100]
-	str r2, [r11, #104]
-	str r3, [r11, #108]
+	mov r10, r12
+	str r0, [r10, #96]
+	str r1, [r10, #100]
+	str r2, [r10, #104]
+	str r3, [r10, #108]
 	mov r0, #0
-	str r0, [r11, #36]
-	str r0, [r11, #60]
-	ldr r0, [r11, #108]
-	ldr r1, [r11, #112]
-	ldr r2, [r11, #116]
-	ldr r3, [r11, #120]
-	ldr r4, [r11, #132]
-	ldr r5, [r11, #136]
+	str r0, [r10, #36]
+	str r0, [r10, #60]
+	ldr r0, [r10, #108]
+	ldr r1, [r10, #112]
+	ldr r2, [r10, #116]
+	ldr r3, [r10, #120]
+	ldr r4, [r10, #132]
+	ldr r5, [r10, #136]
 	push {r4, r5, r6, r7, r8, r9, r10, r11}
 	bl {vg_dsa_check_parameters_umaal}
 	ldr r4, [sp], #32
 	cmp r0, #0
 	beq 20f
 	mov r0, #0
-	str r0, [r11, #64]
-	str r0, [r11, #68]
-	str r0, [r11, #72]
-	str r0, [r11, #76]
-	str r0, [r11, #80]
-	str r0, [r11, #84]
-	str r0, [r11, #88]
-	str r0, [r11, #92]
-	ldr r1, [r11, #108]
-	ldr r0, [r11, #116]
+	str r0, [r10, #64]
+	str r0, [r10, #68]
+	str r0, [r10, #72]
+	str r0, [r10, #76]
+	str r0, [r10, #80]
+	str r0, [r10, #84]
+	str r0, [r10, #88]
+	str r0, [r10, #92]
+	ldr r1, [r10, #108]
+	ldr r0, [r10, #116]
 	add r1, r1, r0
-	ldr r2, [r11, #120]
+	ldr r2, [r10, #120]
 	mov r3, #0
 	mov r4, #0
 21:
@@ -1931,14 +1932,14 @@ vg_dsa_generate_key_umaal:
 	add r1, r1, #1
 	subs r2, r2, #1
 	bne 21b
-	ldr r1, [r11, #108]
-	ldr r0, [r11, #116]
+	ldr r1, [r10, #108]
+	ldr r0, [r10, #116]
 	add r1, r1, r0
-	ldr r0, [r11, #120]
+	ldr r0, [r10, #120]
 	add r1, r1, r0
 	sub r1, r1, r3
-	str r1, [r11, #48]
-	str r3, [r11, #52]
+	str r1, [r10, #48]
+	str r3, [r10, #52]
 	mov r5, #255
 	lsr r0, r4, #7
 	cmp r0, #0
@@ -1989,7 +1990,7 @@ vg_dsa_generate_key_umaal:
 218:
 	mov r5, #1
 219:
-	str r5, [r11, #56]
+	str r5, [r10, #56]
 	lsr r0, r3, #1
 	lsr r7, r4, #1
 	orr r0, r0, r7
@@ -2001,29 +2002,29 @@ vg_dsa_generate_key_umaal:
 	mov r0, #0
 221:
 	mov r0, #128
-	str r0, [r11, #44]
+	str r0, [r10, #44]
 	mov r0, #4
-	str r0, [r11, #60]
+	str r0, [r10, #60]
 222:
-	ldr r0, [r11, #128]
-	ldr r7, [r11, #36]
+	ldr r0, [r10, #128]
+	ldr r7, [r10, #36]
 	sub r0, r0, r7
-	ldr r7, [r11, #52]
+	ldr r7, [r10, #52]
 	subs r0, r0, r7
 	mov r0, #0
 	adc r0, r0, #0
 	cmp r0, #0
 	beq 223f
-	ldr r1, [r11, #124]
-	ldr r0, [r11, #36]
+	ldr r1, [r10, #124]
+	ldr r0, [r10, #36]
 	add r1, r1, r0
-	ldr r2, [r11, #52]
-	add r4, r11, #64
-	ldr r0, [r11, #120]
+	ldr r2, [r10, #52]
+	add r4, r10, #64
+	ldr r0, [r10, #120]
 	add r4, r4, r0
 	sub r4, r4, r2
 	ldrb r0, [r1, #0]
-	ldr r7, [r11, #56]
+	ldr r7, [r10, #56]
 	and r0, r0, r7
 	strb r0, [r4, #0]
 	add r1, r1, #1
@@ -2040,15 +2041,15 @@ vg_dsa_generate_key_umaal:
 	subs r2, r2, #1
 	bne 227b
 226:
-	ldr r0, [r11, #36]
-	ldr r7, [r11, #52]
+	ldr r0, [r10, #36]
+	ldr r7, [r10, #52]
 	add r0, r0, r7
-	str r0, [r11, #36]
-	add r4, r11, #64
-	ldr r0, [r11, #120]
+	str r0, [r10, #36]
+	add r4, r10, #64
+	ldr r0, [r10, #120]
 	add r4, r4, r0
-	ldr r1, [r11, #48]
-	ldr r2, [r11, #52]
+	ldr r1, [r10, #48]
+	ldr r2, [r10, #52]
 	add r1, r1, r2
 	mov r3, #0
 	mov r6, #0
@@ -2071,54 +2072,54 @@ vg_dsa_generate_key_umaal:
 	and r3, r3, r0
 	cmp r3, #0
 	bne 229f
-	ldr r0, [r11, #44]
+	ldr r0, [r10, #44]
 	subs r0, r0, #1
-	str r0, [r11, #44]
+	str r0, [r10, #44]
 	beq 231f
 	b 232f
 231:
-	str r0, [r11, #60]
+	str r0, [r10, #60]
 232:
 	b 230f
 229:
 	mov r0, #1
-	str r0, [r11, #60]
+	str r0, [r10, #60]
 230:
 	b 224f
 223:
 	mov r0, #2
-	str r0, [r11, #60]
+	str r0, [r10, #60]
 224:
-	ldr r0, [r11, #60]
+	ldr r0, [r10, #60]
 	cmp r0, #4
 	beq 222b
-	ldr r0, [r11, #60]
+	ldr r0, [r10, #60]
 	cmp r0, #1
 	beq 233f
 	b 234f
 233:
-	ldr r0, [r11, #96]
-	ldr r1, [r11, #100]
-	ldr r2, [r11, #108]
-	ldr r3, [r11, #112]
-	ldr r4, [r11, #116]
-	add r5, r11, #64
-	ldr r6, [r11, #120]
-	ldr r7, [r11, #132]
-	ldr r8, [r11, #136]
+	ldr r0, [r10, #96]
+	ldr r1, [r10, #100]
+	ldr r2, [r10, #108]
+	ldr r3, [r10, #112]
+	ldr r4, [r10, #116]
+	add r5, r10, #64
+	ldr r6, [r10, #120]
+	ldr r7, [r10, #132]
+	ldr r8, [r10, #136]
 	push {r4, r5, r6, r7, r8, r9, r10, r11}
 	bl {vg_dsa_derive_key_checked_umaal}
 	ldr r4, [sp], #32
-	str r0, [r11, #60]
+	str r0, [r10, #60]
 234:
 20:
-	ldr r0, [r11, #60]
+	ldr r0, [r10, #60]
 	cmp r0, #1
 	bne 235f
 	b 236f
 235:
-	ldr r1, [r11, #96]
-	ldr r2, [r11, #100]
+	ldr r1, [r10, #96]
+	ldr r2, [r10, #100]
 	mov r0, #0
 237:
 	strb r0, [r1, #0]
@@ -2127,29 +2128,29 @@ vg_dsa_generate_key_umaal:
 	bne 237b
 236:
 	mov r0, #0
-	str r0, [r11, #64]
-	str r0, [r11, #68]
-	str r0, [r11, #72]
-	str r0, [r11, #76]
-	str r0, [r11, #80]
-	str r0, [r11, #84]
-	str r0, [r11, #88]
-	str r0, [r11, #92]
-	ldr r4, [r11, #104]
-	ldr r0, [r11, #36]
+	str r0, [r10, #64]
+	str r0, [r10, #68]
+	str r0, [r10, #72]
+	str r0, [r10, #76]
+	str r0, [r10, #80]
+	str r0, [r10, #84]
+	str r0, [r10, #88]
+	str r0, [r10, #92]
+	ldr r4, [r10, #104]
+	ldr r0, [r10, #36]
 	str r0, [r4, #0]
 	mov r0, #0
 	str r0, [r4, #4]
-	ldr r0, [r11, #60]
-	ldr r4, [r11, #0]
-	ldr r5, [r11, #4]
-	ldr r6, [r11, #8]
-	ldr r7, [r11, #12]
-	ldr r8, [r11, #16]
-	ldr r9, [r11, #20]
-	ldr r10, [r11, #24]
-	ldr lr, [r11, #32]
-	ldr r11, [r11, #28]
+	ldr r0, [r10, #60]
+	ldr r4, [r10, #0]
+	ldr r5, [r10, #4]
+	ldr r6, [r10, #8]
+	ldr r7, [r10, #12]
+	ldr r8, [r10, #16]
+	ldr r9, [r10, #20]
+	ldr r11, [r10, #28]
+	ldr lr, [r10, #32]
+	ldr r10, [r10, #24]
 	add sp, sp, #112
 	sub sp, sp, #144
 	ldr r12, [sp]
@@ -2283,13 +2284,13 @@ vg_dsa_validate_public_key_umaal:
 	ldr r4, [r12, #116]
 	cmp r4, #0
 	beq 220f
-	mov r11, r12
+	mov r10, r12
 	mov r0, r12
 	movw r1, #2048
 	ldr r2, [r12, #64]
 	movw r3, #788
 	bl {vg_dsa_public_validate_256_20_umaal}
-	mov r12, r11
+	mov r12, r10
 	ldr r0, [r12, #116]
 	and r0, r0, #1
 	b 221f
@@ -2304,13 +2305,13 @@ vg_dsa_validate_public_key_umaal:
 	ldr r4, [r12, #116]
 	cmp r4, #0
 	beq 222f
-	mov r11, r12
+	mov r10, r12
 	mov r0, r12
 	movw r1, #2048
 	ldr r2, [r12, #64]
 	movw r3, #1184
 	bl {vg_dsa_public_validate_384_32_umaal}
-	mov r12, r11
+	mov r12, r10
 	ldr r0, [r12, #116]
 	and r0, r0, #1
 	b 223f
@@ -2325,13 +2326,13 @@ vg_dsa_validate_public_key_umaal:
 	ldr r4, [r12, #116]
 	cmp r4, #0
 	beq 224f
-	mov r11, r12
+	mov r10, r12
 	mov r0, r12
 	movw r1, #2048
 	ldr r2, [r12, #64]
 	movw r3, #800
 	bl {vg_dsa_public_validate_256_32_umaal}
-	mov r12, r11
+	mov r12, r10
 	ldr r0, [r12, #116]
 	and r0, r0, #1
 	b 225f
@@ -2346,13 +2347,13 @@ vg_dsa_validate_public_key_umaal:
 	ldr r4, [r12, #116]
 	cmp r4, #0
 	beq 226f
-	mov r11, r12
+	mov r10, r12
 	mov r0, r12
 	movw r1, #2048
 	ldr r2, [r12, #64]
 	movw r3, #796
 	bl {vg_dsa_public_validate_256_28_umaal}
-	mov r12, r11
+	mov r12, r10
 	ldr r0, [r12, #116]
 	and r0, r0, #1
 	b 227f
@@ -2367,13 +2368,13 @@ vg_dsa_validate_public_key_umaal:
 	ldr r4, [r12, #116]
 	cmp r4, #0
 	beq 228f
-	mov r11, r12
+	mov r10, r12
 	mov r0, r12
 	movw r1, #2048
 	ldr r2, [r12, #64]
 	movw r3, #404
 	bl {vg_dsa_public_validate_128_20_umaal}
-	mov r12, r11
+	mov r12, r10
 	ldr r0, [r12, #116]
 	and r0, r0, #1
 	b 229f
@@ -2510,9 +2511,9 @@ vg_dsa_verify_prevalidated_umaal:
 	bl {vg_dsa_range_20_264_296}
 	mov r0, r12
 	bl {vg_dsa_range_20_264_s}
-	ldr r11, [r12, #68]
+	ldr r10, [r12, #68]
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #276
@@ -2527,11 +2528,11 @@ vg_dsa_verify_prevalidated_umaal:
 	bne 222b
 	mov r4, #0
 	str r4, [r10, #0]
-	ldr r11, [r12, #84]
+	ldr r10, [r12, #84]
 	ldr r4, [r12, #104]
-	add r11, r11, r4
+	add r10, r10, r4
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #512
 	add r10, r12, r10
 	movw r9, #532
@@ -2546,10 +2547,10 @@ vg_dsa_verify_prevalidated_umaal:
 	bne 223b
 	mov r4, #0
 	str r4, [r10, #0]
-	movw r11, #14912
-	add r11, r12, r11
+	movw r10, #14912
+	add r10, r12, r10
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #608
 	add r10, r12, r10
 	movw r9, #628
@@ -2564,18 +2565,18 @@ vg_dsa_verify_prevalidated_umaal:
 	bne 224b
 	mov r4, #0
 	str r4, [r10, #0]
-	mov r11, r12
+	mov r10, r12
 	mov r0, r12
 	movw r1, #152
 	bl {vg_dsa_pow_3_5_umaal}
-	mov r12, r11
-	movw r11, #14784
-	add r11, r12, r11
+	mov r12, r10
+	movw r10, #14784
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #544
 	add r10, r12, r10
 	movw r9, #564
@@ -2589,9 +2590,9 @@ vg_dsa_verify_prevalidated_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 225b
-	ldr r11, [r12, #68]
+	ldr r10, [r12, #68]
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #276
@@ -2606,23 +2607,23 @@ vg_dsa_verify_prevalidated_umaal:
 	bne 226b
 	mov r4, #0
 	str r4, [r10, #0]
-	ldr r11, [r12, #92]
+	ldr r10, [r12, #92]
 	ldr lr, [r12, #112]
-	add lr, lr, r11
-	mov r2, r11
-	sub r3, lr, r11
-	mov r11, r12
+	add lr, lr, r10
+	mov r2, r10
+	sub r3, lr, r10
+	mov r10, r12
 	mov r0, r12
 	movw r1, #152
 	bl {vg_dsa_reduce_3}
-	mov r12, r11
-	movw r11, #14880
-	add r11, r12, r11
+	mov r12, r10
+	movw r10, #14880
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #544
 	add r10, r12, r10
 	movw r9, #564
@@ -2636,9 +2637,9 @@ vg_dsa_verify_prevalidated_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 227b
-	ldr r11, [r12, #68]
+	ldr r10, [r12, #68]
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #276
@@ -2653,10 +2654,10 @@ vg_dsa_verify_prevalidated_umaal:
 	bne 228b
 	mov r4, #0
 	str r4, [r10, #0]
-	movw r11, #14880
-	add r11, r12, r11
+	movw r10, #14880
+	add r10, r12, r10
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #512
 	add r10, r12, r10
 	movw r9, #532
@@ -2671,10 +2672,10 @@ vg_dsa_verify_prevalidated_umaal:
 	bne 229b
 	mov r4, #0
 	str r4, [r10, #0]
-	movw r11, #14784
-	add r11, r12, r11
+	movw r10, #14784
+	add r10, r12, r10
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #608
 	add r10, r12, r10
 	movw r9, #628
@@ -2689,18 +2690,18 @@ vg_dsa_verify_prevalidated_umaal:
 	bne 230b
 	mov r4, #0
 	str r4, [r10, #0]
-	mov r11, r12
+	mov r10, r12
 	mov r0, r12
 	movw r1, #152
 	bl {vg_dsa_mulmod_3_umaal}
-	mov r12, r11
-	movw r11, #14816
-	add r11, r12, r11
+	mov r12, r10
+	movw r10, #14816
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #544
 	add r10, r12, r10
 	movw r9, #564
@@ -2714,9 +2715,9 @@ vg_dsa_verify_prevalidated_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 231b
-	ldr r11, [r12, #68]
+	ldr r10, [r12, #68]
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #276
@@ -2731,9 +2732,9 @@ vg_dsa_verify_prevalidated_umaal:
 	bne 232b
 	mov r4, #0
 	str r4, [r10, #0]
-	ldr r11, [r12, #84]
+	ldr r10, [r12, #84]
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #512
 	add r10, r12, r10
 	movw r9, #532
@@ -2748,10 +2749,10 @@ vg_dsa_verify_prevalidated_umaal:
 	bne 233b
 	mov r4, #0
 	str r4, [r10, #0]
-	movw r11, #14784
-	add r11, r12, r11
+	movw r10, #14784
+	add r10, r12, r10
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #608
 	add r10, r12, r10
 	movw r9, #628
@@ -2766,18 +2767,18 @@ vg_dsa_verify_prevalidated_umaal:
 	bne 234b
 	mov r4, #0
 	str r4, [r10, #0]
-	mov r11, r12
+	mov r10, r12
 	mov r0, r12
 	movw r1, #152
 	bl {vg_dsa_mulmod_3_umaal}
-	mov r12, r11
-	movw r11, #14848
-	add r11, r12, r11
+	mov r12, r10
+	movw r10, #14848
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #544
 	add r10, r12, r10
 	movw r9, #564
@@ -2791,9 +2792,9 @@ vg_dsa_verify_prevalidated_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 235b
-	ldr r11, [r12, #76]
+	ldr r10, [r12, #76]
 	movw r8, #252
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #7648
 	add r10, r12, r10
 	movw r9, #7904
@@ -2806,10 +2807,10 @@ vg_dsa_verify_prevalidated_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 236b
-	movw r11, #14848
-	add r11, r12, r11
+	movw r10, #14848
+	add r10, r12, r10
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #7912
 	add r10, r12, r10
 	movw r9, #7932
@@ -2830,9 +2831,9 @@ vg_dsa_verify_prevalidated_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 238b
-	ldr r11, [r12, #64]
+	ldr r10, [r12, #64]
 	movw r8, #252
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #512
@@ -2845,9 +2846,9 @@ vg_dsa_verify_prevalidated_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 239b
-	ldr r11, [r12, #72]
+	ldr r10, [r12, #72]
 	movw r8, #252
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #2368
 	add r10, r12, r10
 	movw r9, #2624
@@ -2860,10 +2861,10 @@ vg_dsa_verify_prevalidated_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 240b
-	movw r11, #14816
-	add r11, r12, r11
+	movw r10, #14816
+	add r10, r12, r10
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #3160
 	add r10, r12, r10
 	movw r9, #3180
@@ -2889,10 +2890,10 @@ vg_dsa_verify_prevalidated_umaal:
 	movw r1, #1022
 	bl {vg_dsa_context_32_umaal}
 	mov r12, r4
-	mov r11, r12
+	mov r10, r12
 	mov r0, r12
 	bl {vg_dsa_table2_32_umaal}
-	mov r12, r11
+	mov r12, r10
 	movw lr, #48
 243:
 	movw r1, #7912
@@ -2969,18 +2970,18 @@ vg_dsa_verify_prevalidated_umaal:
 	orr r2, r2, r6
 	subs lr, lr, #1
 	bne 243b
-	mov r11, r12
+	mov r10, r12
 	mov r0, r12
 	movw r1, #80
 	bl {vg_dsa_pow2_32_8_umaal}
-	mov r12, r11
-	movw r11, #14944
-	add r11, r12, r11
+	mov r12, r10
+	movw r10, #14944
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #252
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #2632
 	add r10, r12, r10
 	movw r9, #2888
@@ -2994,9 +2995,9 @@ vg_dsa_verify_prevalidated_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 244b
-	ldr r11, [r12, #68]
+	ldr r10, [r12, #68]
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #276
@@ -3011,24 +3012,24 @@ vg_dsa_verify_prevalidated_umaal:
 	bne 245b
 	mov r4, #0
 	str r4, [r10, #0]
-	movw r11, #14944
-	add r11, r12, r11
+	movw r10, #14944
+	add r10, r12, r10
 	movw lr, #256
-	add lr, lr, r11
-	mov r2, r11
-	sub r3, lr, r11
-	mov r11, r12
+	add lr, lr, r10
+	mov r2, r10
+	sub r3, lr, r10
+	mov r10, r12
 	mov r0, r12
 	movw r1, #152
 	bl {vg_dsa_reduce_3}
-	mov r12, r11
-	movw r11, #14816
-	add r11, r12, r11
+	mov r12, r10
+	movw r10, #14816
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #544
 	add r10, r12, r10
 	movw r9, #564
@@ -3064,9 +3065,9 @@ vg_dsa_verify_prevalidated_umaal:
 	bl {vg_dsa_range_32_264_296}
 	mov r0, r12
 	bl {vg_dsa_range_32_264_s}
-	ldr r11, [r12, #68]
+	ldr r10, [r12, #68]
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #288
@@ -3079,11 +3080,11 @@ vg_dsa_verify_prevalidated_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 249b
-	ldr r11, [r12, #84]
+	ldr r10, [r12, #84]
 	ldr r4, [r12, #104]
-	add r11, r11, r4
+	add r10, r10, r4
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #576
 	add r10, r12, r10
 	movw r9, #608
@@ -3096,10 +3097,10 @@ vg_dsa_verify_prevalidated_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 250b
-	movw r11, #14912
-	add r11, r12, r11
+	movw r10, #14912
+	add r10, r12, r10
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #696
 	add r10, r12, r10
 	movw r9, #728
@@ -3112,18 +3113,18 @@ vg_dsa_verify_prevalidated_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 251b
-	mov r11, r12
+	mov r10, r12
 	mov r0, r12
 	movw r1, #182
 	bl {vg_dsa_pow_4_8_umaal}
-	mov r12, r11
-	movw r11, #14784
-	add r11, r12, r11
+	mov r12, r10
+	movw r10, #14784
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #616
 	add r10, r12, r10
 	movw r9, #648
@@ -3137,9 +3138,9 @@ vg_dsa_verify_prevalidated_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 252b
-	ldr r11, [r12, #68]
+	ldr r10, [r12, #68]
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #288
@@ -3152,23 +3153,23 @@ vg_dsa_verify_prevalidated_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 253b
-	ldr r11, [r12, #92]
+	ldr r10, [r12, #92]
 	ldr lr, [r12, #112]
-	add lr, lr, r11
-	mov r2, r11
-	sub r3, lr, r11
-	mov r11, r12
+	add lr, lr, r10
+	mov r2, r10
+	sub r3, lr, r10
+	mov r10, r12
 	mov r0, r12
 	movw r1, #182
 	bl {vg_dsa_reduce_4}
-	mov r12, r11
-	movw r11, #14880
-	add r11, r12, r11
+	mov r12, r10
+	movw r10, #14880
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #616
 	add r10, r12, r10
 	movw r9, #648
@@ -3182,9 +3183,9 @@ vg_dsa_verify_prevalidated_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 254b
-	ldr r11, [r12, #68]
+	ldr r10, [r12, #68]
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #288
@@ -3197,10 +3198,10 @@ vg_dsa_verify_prevalidated_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 255b
-	movw r11, #14880
-	add r11, r12, r11
+	movw r10, #14880
+	add r10, r12, r10
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #576
 	add r10, r12, r10
 	movw r9, #608
@@ -3213,10 +3214,10 @@ vg_dsa_verify_prevalidated_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 256b
-	movw r11, #14784
-	add r11, r12, r11
+	movw r10, #14784
+	add r10, r12, r10
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #696
 	add r10, r12, r10
 	movw r9, #728
@@ -3229,18 +3230,18 @@ vg_dsa_verify_prevalidated_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 257b
-	mov r11, r12
+	mov r10, r12
 	mov r0, r12
 	movw r1, #182
 	bl {vg_dsa_mulmod_4_umaal}
-	mov r12, r11
-	movw r11, #14816
-	add r11, r12, r11
+	mov r12, r10
+	movw r10, #14816
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #616
 	add r10, r12, r10
 	movw r9, #648
@@ -3254,9 +3255,9 @@ vg_dsa_verify_prevalidated_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 258b
-	ldr r11, [r12, #68]
+	ldr r10, [r12, #68]
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #288
@@ -3269,9 +3270,9 @@ vg_dsa_verify_prevalidated_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 259b
-	ldr r11, [r12, #84]
+	ldr r10, [r12, #84]
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #576
 	add r10, r12, r10
 	movw r9, #608
@@ -3284,10 +3285,10 @@ vg_dsa_verify_prevalidated_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 260b
-	movw r11, #14784
-	add r11, r12, r11
+	movw r10, #14784
+	add r10, r12, r10
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #696
 	add r10, r12, r10
 	movw r9, #728
@@ -3300,18 +3301,18 @@ vg_dsa_verify_prevalidated_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 261b
-	mov r11, r12
+	mov r10, r12
 	mov r0, r12
 	movw r1, #182
 	bl {vg_dsa_mulmod_4_umaal}
-	mov r12, r11
-	movw r11, #14848
-	add r11, r12, r11
+	mov r12, r10
+	movw r10, #14848
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #616
 	add r10, r12, r10
 	movw r9, #648
@@ -3325,9 +3326,9 @@ vg_dsa_verify_prevalidated_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 262b
-	ldr r11, [r12, #76]
+	ldr r10, [r12, #76]
 	movw r8, #380
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #11232
 	add r10, r12, r10
 	movw r9, #11616
@@ -3340,10 +3341,10 @@ vg_dsa_verify_prevalidated_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 263b
-	movw r11, #14848
-	add r11, r12, r11
+	movw r10, #14848
+	add r10, r12, r10
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #11624
 	add r10, r12, r10
 	movw r9, #11656
@@ -3364,9 +3365,9 @@ vg_dsa_verify_prevalidated_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 265b
-	ldr r11, [r12, #64]
+	ldr r10, [r12, #64]
 	movw r8, #380
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #640
@@ -3379,9 +3380,9 @@ vg_dsa_verify_prevalidated_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 266b
-	ldr r11, [r12, #72]
+	ldr r10, [r12, #72]
 	movw r8, #380
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #3392
 	add r10, r12, r10
 	movw r9, #3776
@@ -3394,10 +3395,10 @@ vg_dsa_verify_prevalidated_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 267b
-	movw r11, #14816
-	add r11, r12, r11
+	movw r10, #14816
+	add r10, r12, r10
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #4568
 	add r10, r12, r10
 	movw r9, #4600
@@ -3423,660 +3424,676 @@ vg_dsa_verify_prevalidated_umaal:
 	movw r1, #1502
 	bl {vg_dsa_context_48_umaal}
 	mov r12, r4
-	movw r11, #3784
-	add r11, r12, r11
+	movw lr, #3784
+	add lr, r12, lr
 	movw r10, #3000
 	add r10, r12, r10
 	movw r9, #3384
 	add r9, r12, r9
 270:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 270b
-	movw r11, #4176
-	add r11, r12, r11
+	movw lr, #4176
+	add lr, r12, lr
 	movw r10, #2608
 	add r10, r12, r10
 	movw r9, #2992
 	add r9, r12, r9
 271:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 271b
-	mov r11, r12
+	mov r0, r12
 	bl {vg_dsa_mul_48_umaal}
-	movw r11, #4960
-	add r11, r12, r11
+	mov r12, r0
+	movw lr, #4960
+	add lr, r12, lr
 	movw r10, #3784
 	add r10, r12, r10
 	movw r9, #4168
 	add r9, r12, r9
 272:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 272b
-	movw r11, #3784
-	add r11, r12, r11
+	movw lr, #3784
+	add lr, r12, lr
 	movw r10, #3392
 	add r10, r12, r10
 	movw r9, #3776
 	add r9, r12, r9
 273:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 273b
-	movw r11, #4176
-	add r11, r12, r11
+	movw lr, #4176
+	add lr, r12, lr
 	movw r10, #3000
 	add r10, r12, r10
 	movw r9, #3384
 	add r9, r12, r9
 274:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 274b
-	mov r11, r12
+	mov r0, r12
 	bl {vg_dsa_mul_48_umaal}
-	movw r11, #5352
-	add r11, r12, r11
+	mov r12, r0
+	movw lr, #5352
+	add lr, r12, lr
 	movw r10, #3784
 	add r10, r12, r10
 	movw r9, #4168
 	add r9, r12, r9
 275:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 275b
-	movw r11, #3784
-	add r11, r12, r11
+	movw lr, #3784
+	add lr, r12, lr
 	movw r10, #11232
 	add r10, r12, r10
 	movw r9, #11616
 	add r9, r12, r9
 276:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 276b
-	movw r11, #4176
-	add r11, r12, r11
+	movw lr, #4176
+	add lr, r12, lr
 	movw r10, #3000
 	add r10, r12, r10
 	movw r9, #3384
 	add r9, r12, r9
 277:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 277b
-	mov r11, r12
+	mov r0, r12
 	bl {vg_dsa_mul_48_umaal}
-	movw r11, #6528
-	add r11, r12, r11
+	mov r12, r0
+	movw lr, #6528
+	add lr, r12, lr
 	movw r10, #3784
 	add r10, r12, r10
 	movw r9, #4168
 	add r9, r12, r9
 278:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 278b
-	movw r11, #3784
-	add r11, r12, r11
+	movw lr, #3784
+	add lr, r12, lr
 	movw r10, #5352
 	add r10, r12, r10
 	movw r9, #5736
 	add r9, r12, r9
 279:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 279b
-	movw r11, #4176
-	add r11, r12, r11
+	movw lr, #4176
+	add lr, r12, lr
 	movw r10, #5352
 	add r10, r12, r10
 	movw r9, #5736
 	add r9, r12, r9
 280:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 280b
-	mov r11, r12
+	mov r0, r12
 	bl {vg_dsa_mul_48_umaal}
-	movw r11, #5744
-	add r11, r12, r11
+	mov r12, r0
+	movw lr, #5744
+	add lr, r12, lr
 	movw r10, #3784
 	add r10, r12, r10
 	movw r9, #4168
 	add r9, r12, r9
 281:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 281b
-	movw r11, #3784
-	add r11, r12, r11
+	movw lr, #3784
+	add lr, r12, lr
 	movw r10, #5744
 	add r10, r12, r10
 	movw r9, #6128
 	add r9, r12, r9
 282:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 282b
-	movw r11, #4176
-	add r11, r12, r11
+	movw lr, #4176
+	add lr, r12, lr
 	movw r10, #5352
 	add r10, r12, r10
 	movw r9, #5736
 	add r9, r12, r9
 283:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 283b
-	mov r11, r12
+	mov r0, r12
 	bl {vg_dsa_mul_48_umaal}
-	movw r11, #6136
-	add r11, r12, r11
+	mov r12, r0
+	movw lr, #6136
+	add lr, r12, lr
 	movw r10, #3784
 	add r10, r12, r10
 	movw r9, #4168
 	add r9, r12, r9
 284:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 284b
-	movw r11, #3784
-	add r11, r12, r11
+	movw lr, #3784
+	add lr, r12, lr
 	movw r10, #6528
 	add r10, r12, r10
 	movw r9, #6912
 	add r9, r12, r9
 285:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 285b
-	movw r11, #4176
-	add r11, r12, r11
+	movw lr, #4176
+	add lr, r12, lr
 	movw r10, #5352
 	add r10, r12, r10
 	movw r9, #5736
 	add r9, r12, r9
 286:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 286b
-	mov r11, r12
+	mov r0, r12
 	bl {vg_dsa_mul_48_umaal}
-	movw r11, #6920
-	add r11, r12, r11
+	mov r12, r0
+	movw lr, #6920
+	add lr, r12, lr
 	movw r10, #3784
 	add r10, r12, r10
 	movw r9, #4168
 	add r9, r12, r9
 287:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 287b
-	movw r11, #3784
-	add r11, r12, r11
+	movw lr, #3784
+	add lr, r12, lr
 	movw r10, #6528
 	add r10, r12, r10
 	movw r9, #6912
 	add r9, r12, r9
 288:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 288b
-	movw r11, #4176
-	add r11, r12, r11
+	movw lr, #4176
+	add lr, r12, lr
 	movw r10, #5744
 	add r10, r12, r10
 	movw r9, #6128
 	add r9, r12, r9
 289:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 289b
-	mov r11, r12
+	mov r0, r12
 	bl {vg_dsa_mul_48_umaal}
-	movw r11, #7312
-	add r11, r12, r11
+	mov r12, r0
+	movw lr, #7312
+	add lr, r12, lr
 	movw r10, #3784
 	add r10, r12, r10
 	movw r9, #4168
 	add r9, r12, r9
 290:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 290b
-	movw r11, #3784
-	add r11, r12, r11
+	movw lr, #3784
+	add lr, r12, lr
 	movw r10, #6528
 	add r10, r12, r10
 	movw r9, #6912
 	add r9, r12, r9
 291:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 291b
-	movw r11, #4176
-	add r11, r12, r11
+	movw lr, #4176
+	add lr, r12, lr
 	movw r10, #6136
 	add r10, r12, r10
 	movw r9, #6520
 	add r9, r12, r9
 292:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 292b
-	mov r11, r12
+	mov r0, r12
 	bl {vg_dsa_mul_48_umaal}
-	movw r11, #7704
-	add r11, r12, r11
+	mov r12, r0
+	movw lr, #7704
+	add lr, r12, lr
 	movw r10, #3784
 	add r10, r12, r10
 	movw r9, #4168
 	add r9, r12, r9
 293:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 293b
-	movw r11, #3784
-	add r11, r12, r11
+	movw lr, #3784
+	add lr, r12, lr
 	movw r10, #6528
 	add r10, r12, r10
 	movw r9, #6912
 	add r9, r12, r9
 294:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 294b
-	movw r11, #4176
-	add r11, r12, r11
+	movw lr, #4176
+	add lr, r12, lr
 	movw r10, #6528
 	add r10, r12, r10
 	movw r9, #6912
 	add r9, r12, r9
 295:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 295b
-	mov r11, r12
+	mov r0, r12
 	bl {vg_dsa_mul_48_umaal}
-	movw r11, #8096
-	add r11, r12, r11
+	mov r12, r0
+	movw lr, #8096
+	add lr, r12, lr
 	movw r10, #3784
 	add r10, r12, r10
 	movw r9, #4168
 	add r9, r12, r9
 296:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 296b
-	movw r11, #3784
-	add r11, r12, r11
+	movw lr, #3784
+	add lr, r12, lr
 	movw r10, #8096
 	add r10, r12, r10
 	movw r9, #8480
 	add r9, r12, r9
 297:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 297b
-	movw r11, #4176
-	add r11, r12, r11
+	movw lr, #4176
+	add lr, r12, lr
 	movw r10, #5352
 	add r10, r12, r10
 	movw r9, #5736
 	add r9, r12, r9
 298:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 298b
-	mov r11, r12
+	mov r0, r12
 	bl {vg_dsa_mul_48_umaal}
-	movw r11, #8488
-	add r11, r12, r11
+	mov r12, r0
+	movw lr, #8488
+	add lr, r12, lr
 	movw r10, #3784
 	add r10, r12, r10
 	movw r9, #4168
 	add r9, r12, r9
 299:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 299b
-	movw r11, #3784
-	add r11, r12, r11
+	movw lr, #3784
+	add lr, r12, lr
 	movw r10, #8096
 	add r10, r12, r10
 	movw r9, #8480
 	add r9, r12, r9
 2100:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2100b
-	movw r11, #4176
-	add r11, r12, r11
+	movw lr, #4176
+	add lr, r12, lr
 	movw r10, #5744
 	add r10, r12, r10
 	movw r9, #6128
 	add r9, r12, r9
 2101:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2101b
-	mov r11, r12
+	mov r0, r12
 	bl {vg_dsa_mul_48_umaal}
-	movw r11, #8880
-	add r11, r12, r11
+	mov r12, r0
+	movw lr, #8880
+	add lr, r12, lr
 	movw r10, #3784
 	add r10, r12, r10
 	movw r9, #4168
 	add r9, r12, r9
 2102:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2102b
-	movw r11, #3784
-	add r11, r12, r11
+	movw lr, #3784
+	add lr, r12, lr
 	movw r10, #8096
 	add r10, r12, r10
 	movw r9, #8480
 	add r9, r12, r9
 2103:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2103b
-	movw r11, #4176
-	add r11, r12, r11
+	movw lr, #4176
+	add lr, r12, lr
 	movw r10, #6136
 	add r10, r12, r10
 	movw r9, #6520
 	add r9, r12, r9
 2104:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2104b
-	mov r11, r12
+	mov r0, r12
 	bl {vg_dsa_mul_48_umaal}
-	movw r11, #9272
-	add r11, r12, r11
+	mov r12, r0
+	movw lr, #9272
+	add lr, r12, lr
 	movw r10, #3784
 	add r10, r12, r10
 	movw r9, #4168
 	add r9, r12, r9
 2105:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2105b
-	movw r11, #3784
-	add r11, r12, r11
+	movw lr, #3784
+	add lr, r12, lr
 	movw r10, #8096
 	add r10, r12, r10
 	movw r9, #8480
 	add r9, r12, r9
 2106:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2106b
-	movw r11, #4176
-	add r11, r12, r11
+	movw lr, #4176
+	add lr, r12, lr
 	movw r10, #6528
 	add r10, r12, r10
 	movw r9, #6912
 	add r9, r12, r9
 2107:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2107b
-	mov r11, r12
+	mov r0, r12
 	bl {vg_dsa_mul_48_umaal}
-	movw r11, #9664
-	add r11, r12, r11
+	mov r12, r0
+	movw lr, #9664
+	add lr, r12, lr
 	movw r10, #3784
 	add r10, r12, r10
 	movw r9, #4168
 	add r9, r12, r9
 2108:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2108b
-	movw r11, #3784
-	add r11, r12, r11
+	movw lr, #3784
+	add lr, r12, lr
 	movw r10, #9664
 	add r10, r12, r10
 	movw r9, #10048
 	add r9, r12, r9
 2109:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2109b
-	movw r11, #4176
-	add r11, r12, r11
+	movw lr, #4176
+	add lr, r12, lr
 	movw r10, #5352
 	add r10, r12, r10
 	movw r9, #5736
 	add r9, r12, r9
 2110:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2110b
-	mov r11, r12
+	mov r0, r12
 	bl {vg_dsa_mul_48_umaal}
-	movw r11, #10056
-	add r11, r12, r11
+	mov r12, r0
+	movw lr, #10056
+	add lr, r12, lr
 	movw r10, #3784
 	add r10, r12, r10
 	movw r9, #4168
 	add r9, r12, r9
 2111:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2111b
-	movw r11, #3784
-	add r11, r12, r11
+	movw lr, #3784
+	add lr, r12, lr
 	movw r10, #9664
 	add r10, r12, r10
 	movw r9, #10048
 	add r9, r12, r9
 2112:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2112b
-	movw r11, #4176
-	add r11, r12, r11
+	movw lr, #4176
+	add lr, r12, lr
 	movw r10, #5744
 	add r10, r12, r10
 	movw r9, #6128
 	add r9, r12, r9
 2113:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2113b
-	mov r11, r12
+	mov r0, r12
 	bl {vg_dsa_mul_48_umaal}
-	movw r11, #10448
-	add r11, r12, r11
+	mov r12, r0
+	movw lr, #10448
+	add lr, r12, lr
 	movw r10, #3784
 	add r10, r12, r10
 	movw r9, #4168
 	add r9, r12, r9
 2114:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2114b
-	movw r11, #3784
-	add r11, r12, r11
+	movw lr, #3784
+	add lr, r12, lr
 	movw r10, #9664
 	add r10, r12, r10
 	movw r9, #10048
 	add r9, r12, r9
 2115:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2115b
-	movw r11, #4176
-	add r11, r12, r11
+	movw lr, #4176
+	add lr, r12, lr
 	movw r10, #6136
 	add r10, r12, r10
 	movw r9, #6520
 	add r9, r12, r9
 2116:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2116b
-	mov r11, r12
+	mov r0, r12
 	bl {vg_dsa_mul_48_umaal}
-	movw r11, #10840
-	add r11, r12, r11
+	mov r12, r0
+	movw lr, #10840
+	add lr, r12, lr
 	movw r10, #3784
 	add r10, r12, r10
 	movw r9, #4168
 	add r9, r12, r9
 2117:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2117b
 	movw r10, #1040
@@ -5190,13 +5207,13 @@ vg_dsa_verify_prevalidated_umaal:
 	add r1, r1, #4
 	cmp r10, r9
 	bne 2164b
-	movw r11, #14944
-	add r11, r12, r11
+	movw r10, #14944
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #380
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #3784
 	add r10, r12, r10
 	movw r9, #4168
@@ -5210,9 +5227,9 @@ vg_dsa_verify_prevalidated_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 2165b
-	ldr r11, [r12, #68]
+	ldr r10, [r12, #68]
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #288
@@ -5225,24 +5242,24 @@ vg_dsa_verify_prevalidated_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 2166b
-	movw r11, #14944
-	add r11, r12, r11
+	movw r10, #14944
+	add r10, r12, r10
 	movw lr, #384
-	add lr, lr, r11
-	mov r2, r11
-	sub r3, lr, r11
-	mov r11, r12
+	add lr, lr, r10
+	mov r2, r10
+	sub r3, lr, r10
+	mov r10, r12
 	mov r0, r12
 	movw r1, #182
 	bl {vg_dsa_reduce_4}
-	mov r12, r11
-	movw r11, #14816
-	add r11, r12, r11
+	mov r12, r10
+	movw r10, #14816
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #616
 	add r10, r12, r10
 	movw r9, #648
@@ -5278,9 +5295,9 @@ vg_dsa_verify_prevalidated_umaal:
 	bl {vg_dsa_range_32_264_296}
 	mov r0, r12
 	bl {vg_dsa_range_32_264_s}
-	ldr r11, [r12, #68]
+	ldr r10, [r12, #68]
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #288
@@ -5293,11 +5310,11 @@ vg_dsa_verify_prevalidated_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 2170b
-	ldr r11, [r12, #84]
+	ldr r10, [r12, #84]
 	ldr r4, [r12, #104]
-	add r11, r11, r4
+	add r10, r10, r4
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #576
 	add r10, r12, r10
 	movw r9, #608
@@ -5310,10 +5327,10 @@ vg_dsa_verify_prevalidated_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 2171b
-	movw r11, #14912
-	add r11, r12, r11
+	movw r10, #14912
+	add r10, r12, r10
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #696
 	add r10, r12, r10
 	movw r9, #728
@@ -5326,18 +5343,18 @@ vg_dsa_verify_prevalidated_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 2172b
-	mov r11, r12
+	mov r10, r12
 	mov r0, r12
 	movw r1, #182
 	bl {vg_dsa_pow_4_8_umaal}
-	mov r12, r11
-	movw r11, #14784
-	add r11, r12, r11
+	mov r12, r10
+	movw r10, #14784
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #616
 	add r10, r12, r10
 	movw r9, #648
@@ -5351,9 +5368,9 @@ vg_dsa_verify_prevalidated_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 2173b
-	ldr r11, [r12, #68]
+	ldr r10, [r12, #68]
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #288
@@ -5366,23 +5383,23 @@ vg_dsa_verify_prevalidated_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 2174b
-	ldr r11, [r12, #92]
+	ldr r10, [r12, #92]
 	ldr lr, [r12, #112]
-	add lr, lr, r11
-	mov r2, r11
-	sub r3, lr, r11
-	mov r11, r12
+	add lr, lr, r10
+	mov r2, r10
+	sub r3, lr, r10
+	mov r10, r12
 	mov r0, r12
 	movw r1, #182
 	bl {vg_dsa_reduce_4}
-	mov r12, r11
-	movw r11, #14880
-	add r11, r12, r11
+	mov r12, r10
+	movw r10, #14880
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #616
 	add r10, r12, r10
 	movw r9, #648
@@ -5396,9 +5413,9 @@ vg_dsa_verify_prevalidated_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 2175b
-	ldr r11, [r12, #68]
+	ldr r10, [r12, #68]
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #288
@@ -5411,10 +5428,10 @@ vg_dsa_verify_prevalidated_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 2176b
-	movw r11, #14880
-	add r11, r12, r11
+	movw r10, #14880
+	add r10, r12, r10
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #576
 	add r10, r12, r10
 	movw r9, #608
@@ -5427,10 +5444,10 @@ vg_dsa_verify_prevalidated_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 2177b
-	movw r11, #14784
-	add r11, r12, r11
+	movw r10, #14784
+	add r10, r12, r10
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #696
 	add r10, r12, r10
 	movw r9, #728
@@ -5443,18 +5460,18 @@ vg_dsa_verify_prevalidated_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 2178b
-	mov r11, r12
+	mov r10, r12
 	mov r0, r12
 	movw r1, #182
 	bl {vg_dsa_mulmod_4_umaal}
-	mov r12, r11
-	movw r11, #14816
-	add r11, r12, r11
+	mov r12, r10
+	movw r10, #14816
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #616
 	add r10, r12, r10
 	movw r9, #648
@@ -5468,9 +5485,9 @@ vg_dsa_verify_prevalidated_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 2179b
-	ldr r11, [r12, #68]
+	ldr r10, [r12, #68]
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #288
@@ -5483,9 +5500,9 @@ vg_dsa_verify_prevalidated_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 2180b
-	ldr r11, [r12, #84]
+	ldr r10, [r12, #84]
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #576
 	add r10, r12, r10
 	movw r9, #608
@@ -5498,10 +5515,10 @@ vg_dsa_verify_prevalidated_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 2181b
-	movw r11, #14784
-	add r11, r12, r11
+	movw r10, #14784
+	add r10, r12, r10
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #696
 	add r10, r12, r10
 	movw r9, #728
@@ -5514,18 +5531,18 @@ vg_dsa_verify_prevalidated_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 2182b
-	mov r11, r12
+	mov r10, r12
 	mov r0, r12
 	movw r1, #182
 	bl {vg_dsa_mulmod_4_umaal}
-	mov r12, r11
-	movw r11, #14848
-	add r11, r12, r11
+	mov r12, r10
+	movw r10, #14848
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #616
 	add r10, r12, r10
 	movw r9, #648
@@ -5539,9 +5556,9 @@ vg_dsa_verify_prevalidated_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 2183b
-	ldr r11, [r12, #76]
+	ldr r10, [r12, #76]
 	movw r8, #252
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #7648
 	add r10, r12, r10
 	movw r9, #7904
@@ -5554,10 +5571,10 @@ vg_dsa_verify_prevalidated_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 2184b
-	movw r11, #14848
-	add r11, r12, r11
+	movw r10, #14848
+	add r10, r12, r10
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #7912
 	add r10, r12, r10
 	movw r9, #7944
@@ -5578,9 +5595,9 @@ vg_dsa_verify_prevalidated_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 2186b
-	ldr r11, [r12, #64]
+	ldr r10, [r12, #64]
 	movw r8, #252
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #512
@@ -5593,9 +5610,9 @@ vg_dsa_verify_prevalidated_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 2187b
-	ldr r11, [r12, #72]
+	ldr r10, [r12, #72]
 	movw r8, #252
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #2368
 	add r10, r12, r10
 	movw r9, #2624
@@ -5608,10 +5625,10 @@ vg_dsa_verify_prevalidated_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 2188b
-	movw r11, #14816
-	add r11, r12, r11
+	movw r10, #14816
+	add r10, r12, r10
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #3160
 	add r10, r12, r10
 	movw r9, #3192
@@ -5637,22 +5654,22 @@ vg_dsa_verify_prevalidated_umaal:
 	movw r1, #1022
 	bl {vg_dsa_context_32_umaal}
 	mov r12, r4
-	mov r11, r12
+	mov r10, r12
 	mov r0, r12
 	bl {vg_dsa_table2_32_umaal}
-	mov r12, r11
-	mov r11, r12
+	mov r12, r10
+	mov r10, r12
 	mov r0, r12
 	movw r1, #128
 	bl {vg_dsa_pow2_32_8_umaal}
-	mov r12, r11
-	movw r11, #14944
-	add r11, r12, r11
+	mov r12, r10
+	movw r10, #14944
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #252
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #2632
 	add r10, r12, r10
 	movw r9, #2888
@@ -5666,9 +5683,9 @@ vg_dsa_verify_prevalidated_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 2191b
-	ldr r11, [r12, #68]
+	ldr r10, [r12, #68]
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #288
@@ -5681,24 +5698,24 @@ vg_dsa_verify_prevalidated_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 2192b
-	movw r11, #14944
-	add r11, r12, r11
+	movw r10, #14944
+	add r10, r12, r10
 	movw lr, #256
-	add lr, lr, r11
-	mov r2, r11
-	sub r3, lr, r11
-	mov r11, r12
+	add lr, lr, r10
+	mov r2, r10
+	sub r3, lr, r10
+	mov r10, r12
 	mov r0, r12
 	movw r1, #182
 	bl {vg_dsa_reduce_4}
-	mov r12, r11
-	movw r11, #14816
-	add r11, r12, r11
+	mov r12, r10
+	movw r10, #14816
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #616
 	add r10, r12, r10
 	movw r9, #648
@@ -5734,9 +5751,9 @@ vg_dsa_verify_prevalidated_umaal:
 	bl {vg_dsa_range_28_264_296}
 	mov r0, r12
 	bl {vg_dsa_range_28_264_s}
-	ldr r11, [r12, #68]
+	ldr r10, [r12, #68]
 	movw r8, #24
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #284
@@ -5751,11 +5768,11 @@ vg_dsa_verify_prevalidated_umaal:
 	bne 2196b
 	mov r4, #0
 	str r4, [r10, #0]
-	ldr r11, [r12, #84]
+	ldr r10, [r12, #84]
 	ldr r4, [r12, #104]
-	add r11, r11, r4
+	add r10, r10, r4
 	movw r8, #24
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #576
 	add r10, r12, r10
 	movw r9, #604
@@ -5770,10 +5787,10 @@ vg_dsa_verify_prevalidated_umaal:
 	bne 2197b
 	mov r4, #0
 	str r4, [r10, #0]
-	movw r11, #14912
-	add r11, r12, r11
+	movw r10, #14912
+	add r10, r12, r10
 	movw r8, #24
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #696
 	add r10, r12, r10
 	movw r9, #724
@@ -5788,18 +5805,18 @@ vg_dsa_verify_prevalidated_umaal:
 	bne 2198b
 	mov r4, #0
 	str r4, [r10, #0]
-	mov r11, r12
+	mov r10, r12
 	mov r0, r12
 	movw r1, #182
 	bl {vg_dsa_pow_4_7_umaal}
-	mov r12, r11
-	movw r11, #14784
-	add r11, r12, r11
+	mov r12, r10
+	movw r10, #14784
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #24
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #616
 	add r10, r12, r10
 	movw r9, #644
@@ -5813,9 +5830,9 @@ vg_dsa_verify_prevalidated_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 2199b
-	ldr r11, [r12, #68]
+	ldr r10, [r12, #68]
 	movw r8, #24
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #284
@@ -5830,23 +5847,23 @@ vg_dsa_verify_prevalidated_umaal:
 	bne 2200b
 	mov r4, #0
 	str r4, [r10, #0]
-	ldr r11, [r12, #92]
+	ldr r10, [r12, #92]
 	ldr lr, [r12, #112]
-	add lr, lr, r11
-	mov r2, r11
-	sub r3, lr, r11
-	mov r11, r12
+	add lr, lr, r10
+	mov r2, r10
+	sub r3, lr, r10
+	mov r10, r12
 	mov r0, r12
 	movw r1, #182
 	bl {vg_dsa_reduce_4}
-	mov r12, r11
-	movw r11, #14880
-	add r11, r12, r11
+	mov r12, r10
+	movw r10, #14880
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #24
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #616
 	add r10, r12, r10
 	movw r9, #644
@@ -5860,9 +5877,9 @@ vg_dsa_verify_prevalidated_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 2201b
-	ldr r11, [r12, #68]
+	ldr r10, [r12, #68]
 	movw r8, #24
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #284
@@ -5877,10 +5894,10 @@ vg_dsa_verify_prevalidated_umaal:
 	bne 2202b
 	mov r4, #0
 	str r4, [r10, #0]
-	movw r11, #14880
-	add r11, r12, r11
+	movw r10, #14880
+	add r10, r12, r10
 	movw r8, #24
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #576
 	add r10, r12, r10
 	movw r9, #604
@@ -5895,10 +5912,10 @@ vg_dsa_verify_prevalidated_umaal:
 	bne 2203b
 	mov r4, #0
 	str r4, [r10, #0]
-	movw r11, #14784
-	add r11, r12, r11
+	movw r10, #14784
+	add r10, r12, r10
 	movw r8, #24
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #696
 	add r10, r12, r10
 	movw r9, #724
@@ -5913,18 +5930,18 @@ vg_dsa_verify_prevalidated_umaal:
 	bne 2204b
 	mov r4, #0
 	str r4, [r10, #0]
-	mov r11, r12
+	mov r10, r12
 	mov r0, r12
 	movw r1, #182
 	bl {vg_dsa_mulmod_4_umaal}
-	mov r12, r11
-	movw r11, #14816
-	add r11, r12, r11
+	mov r12, r10
+	movw r10, #14816
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #24
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #616
 	add r10, r12, r10
 	movw r9, #644
@@ -5938,9 +5955,9 @@ vg_dsa_verify_prevalidated_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 2205b
-	ldr r11, [r12, #68]
+	ldr r10, [r12, #68]
 	movw r8, #24
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #284
@@ -5955,9 +5972,9 @@ vg_dsa_verify_prevalidated_umaal:
 	bne 2206b
 	mov r4, #0
 	str r4, [r10, #0]
-	ldr r11, [r12, #84]
+	ldr r10, [r12, #84]
 	movw r8, #24
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #576
 	add r10, r12, r10
 	movw r9, #604
@@ -5972,10 +5989,10 @@ vg_dsa_verify_prevalidated_umaal:
 	bne 2207b
 	mov r4, #0
 	str r4, [r10, #0]
-	movw r11, #14784
-	add r11, r12, r11
+	movw r10, #14784
+	add r10, r12, r10
 	movw r8, #24
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #696
 	add r10, r12, r10
 	movw r9, #724
@@ -5990,18 +6007,18 @@ vg_dsa_verify_prevalidated_umaal:
 	bne 2208b
 	mov r4, #0
 	str r4, [r10, #0]
-	mov r11, r12
+	mov r10, r12
 	mov r0, r12
 	movw r1, #182
 	bl {vg_dsa_mulmod_4_umaal}
-	mov r12, r11
-	movw r11, #14848
-	add r11, r12, r11
+	mov r12, r10
+	movw r10, #14848
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #24
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #616
 	add r10, r12, r10
 	movw r9, #644
@@ -6015,9 +6032,9 @@ vg_dsa_verify_prevalidated_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 2209b
-	ldr r11, [r12, #76]
+	ldr r10, [r12, #76]
 	movw r8, #252
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #7648
 	add r10, r12, r10
 	movw r9, #7904
@@ -6030,10 +6047,10 @@ vg_dsa_verify_prevalidated_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 2210b
-	movw r11, #14848
-	add r11, r12, r11
+	movw r10, #14848
+	add r10, r12, r10
 	movw r8, #24
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #7912
 	add r10, r12, r10
 	movw r9, #7940
@@ -6054,9 +6071,9 @@ vg_dsa_verify_prevalidated_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 2212b
-	ldr r11, [r12, #64]
+	ldr r10, [r12, #64]
 	movw r8, #252
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #512
@@ -6069,9 +6086,9 @@ vg_dsa_verify_prevalidated_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 2213b
-	ldr r11, [r12, #72]
+	ldr r10, [r12, #72]
 	movw r8, #252
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #2368
 	add r10, r12, r10
 	movw r9, #2624
@@ -6084,10 +6101,10 @@ vg_dsa_verify_prevalidated_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 2214b
-	movw r11, #14816
-	add r11, r12, r11
+	movw r10, #14816
+	add r10, r12, r10
 	movw r8, #24
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #3160
 	add r10, r12, r10
 	movw r9, #3188
@@ -6113,10 +6130,10 @@ vg_dsa_verify_prevalidated_umaal:
 	movw r1, #1022
 	bl {vg_dsa_context_32_umaal}
 	mov r12, r4
-	mov r11, r12
+	mov r10, r12
 	mov r0, r12
 	bl {vg_dsa_table2_32_umaal}
-	mov r12, r11
+	mov r12, r10
 	movw lr, #16
 2217:
 	movw r1, #7912
@@ -6193,18 +6210,18 @@ vg_dsa_verify_prevalidated_umaal:
 	orr r2, r2, r6
 	subs lr, lr, #1
 	bne 2217b
-	mov r11, r12
+	mov r10, r12
 	mov r0, r12
 	movw r1, #112
 	bl {vg_dsa_pow2_32_8_umaal}
-	mov r12, r11
-	movw r11, #14944
-	add r11, r12, r11
+	mov r12, r10
+	movw r10, #14944
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #252
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #2632
 	add r10, r12, r10
 	movw r9, #2888
@@ -6218,9 +6235,9 @@ vg_dsa_verify_prevalidated_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 2218b
-	ldr r11, [r12, #68]
+	ldr r10, [r12, #68]
 	movw r8, #24
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #284
@@ -6235,24 +6252,24 @@ vg_dsa_verify_prevalidated_umaal:
 	bne 2219b
 	mov r4, #0
 	str r4, [r10, #0]
-	movw r11, #14944
-	add r11, r12, r11
+	movw r10, #14944
+	add r10, r12, r10
 	movw lr, #256
-	add lr, lr, r11
-	mov r2, r11
-	sub r3, lr, r11
-	mov r11, r12
+	add lr, lr, r10
+	mov r2, r10
+	sub r3, lr, r10
+	mov r10, r12
 	mov r0, r12
 	movw r1, #182
 	bl {vg_dsa_reduce_4}
-	mov r12, r11
-	movw r11, #14816
-	add r11, r12, r11
+	mov r12, r10
+	movw r10, #14816
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #24
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #616
 	add r10, r12, r10
 	movw r9, #644
@@ -6288,9 +6305,9 @@ vg_dsa_verify_prevalidated_umaal:
 	bl {vg_dsa_range_20_264_296}
 	mov r0, r12
 	bl {vg_dsa_range_20_264_s}
-	ldr r11, [r12, #68]
+	ldr r10, [r12, #68]
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #276
@@ -6305,11 +6322,11 @@ vg_dsa_verify_prevalidated_umaal:
 	bne 2223b
 	mov r4, #0
 	str r4, [r10, #0]
-	ldr r11, [r12, #84]
+	ldr r10, [r12, #84]
 	ldr r4, [r12, #104]
-	add r11, r11, r4
+	add r10, r10, r4
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #512
 	add r10, r12, r10
 	movw r9, #532
@@ -6324,10 +6341,10 @@ vg_dsa_verify_prevalidated_umaal:
 	bne 2224b
 	mov r4, #0
 	str r4, [r10, #0]
-	movw r11, #14912
-	add r11, r12, r11
+	movw r10, #14912
+	add r10, r12, r10
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #608
 	add r10, r12, r10
 	movw r9, #628
@@ -6342,18 +6359,18 @@ vg_dsa_verify_prevalidated_umaal:
 	bne 2225b
 	mov r4, #0
 	str r4, [r10, #0]
-	mov r11, r12
+	mov r10, r12
 	mov r0, r12
 	movw r1, #152
 	bl {vg_dsa_pow_3_5_umaal}
-	mov r12, r11
-	movw r11, #14784
-	add r11, r12, r11
+	mov r12, r10
+	movw r10, #14784
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #544
 	add r10, r12, r10
 	movw r9, #564
@@ -6367,9 +6384,9 @@ vg_dsa_verify_prevalidated_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 2226b
-	ldr r11, [r12, #68]
+	ldr r10, [r12, #68]
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #276
@@ -6384,23 +6401,23 @@ vg_dsa_verify_prevalidated_umaal:
 	bne 2227b
 	mov r4, #0
 	str r4, [r10, #0]
-	ldr r11, [r12, #92]
+	ldr r10, [r12, #92]
 	ldr lr, [r12, #112]
-	add lr, lr, r11
-	mov r2, r11
-	sub r3, lr, r11
-	mov r11, r12
+	add lr, lr, r10
+	mov r2, r10
+	sub r3, lr, r10
+	mov r10, r12
 	mov r0, r12
 	movw r1, #152
 	bl {vg_dsa_reduce_3}
-	mov r12, r11
-	movw r11, #14880
-	add r11, r12, r11
+	mov r12, r10
+	movw r10, #14880
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #544
 	add r10, r12, r10
 	movw r9, #564
@@ -6414,9 +6431,9 @@ vg_dsa_verify_prevalidated_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 2228b
-	ldr r11, [r12, #68]
+	ldr r10, [r12, #68]
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #276
@@ -6431,10 +6448,10 @@ vg_dsa_verify_prevalidated_umaal:
 	bne 2229b
 	mov r4, #0
 	str r4, [r10, #0]
-	movw r11, #14880
-	add r11, r12, r11
+	movw r10, #14880
+	add r10, r12, r10
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #512
 	add r10, r12, r10
 	movw r9, #532
@@ -6449,10 +6466,10 @@ vg_dsa_verify_prevalidated_umaal:
 	bne 2230b
 	mov r4, #0
 	str r4, [r10, #0]
-	movw r11, #14784
-	add r11, r12, r11
+	movw r10, #14784
+	add r10, r12, r10
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #608
 	add r10, r12, r10
 	movw r9, #628
@@ -6467,18 +6484,18 @@ vg_dsa_verify_prevalidated_umaal:
 	bne 2231b
 	mov r4, #0
 	str r4, [r10, #0]
-	mov r11, r12
+	mov r10, r12
 	mov r0, r12
 	movw r1, #152
 	bl {vg_dsa_mulmod_3_umaal}
-	mov r12, r11
-	movw r11, #14816
-	add r11, r12, r11
+	mov r12, r10
+	movw r10, #14816
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #544
 	add r10, r12, r10
 	movw r9, #564
@@ -6492,9 +6509,9 @@ vg_dsa_verify_prevalidated_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 2232b
-	ldr r11, [r12, #68]
+	ldr r10, [r12, #68]
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #276
@@ -6509,9 +6526,9 @@ vg_dsa_verify_prevalidated_umaal:
 	bne 2233b
 	mov r4, #0
 	str r4, [r10, #0]
-	ldr r11, [r12, #84]
+	ldr r10, [r12, #84]
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #512
 	add r10, r12, r10
 	movw r9, #532
@@ -6526,10 +6543,10 @@ vg_dsa_verify_prevalidated_umaal:
 	bne 2234b
 	mov r4, #0
 	str r4, [r10, #0]
-	movw r11, #14784
-	add r11, r12, r11
+	movw r10, #14784
+	add r10, r12, r10
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #608
 	add r10, r12, r10
 	movw r9, #628
@@ -6544,18 +6561,18 @@ vg_dsa_verify_prevalidated_umaal:
 	bne 2235b
 	mov r4, #0
 	str r4, [r10, #0]
-	mov r11, r12
+	mov r10, r12
 	mov r0, r12
 	movw r1, #152
 	bl {vg_dsa_mulmod_3_umaal}
-	mov r12, r11
-	movw r11, #14848
-	add r11, r12, r11
+	mov r12, r10
+	movw r10, #14848
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #544
 	add r10, r12, r10
 	movw r9, #564
@@ -6569,9 +6586,9 @@ vg_dsa_verify_prevalidated_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 2236b
-	ldr r11, [r12, #76]
+	ldr r10, [r12, #76]
 	movw r8, #124
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #4064
 	add r10, r12, r10
 	movw r9, #4192
@@ -6584,10 +6601,10 @@ vg_dsa_verify_prevalidated_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 2237b
-	movw r11, #14848
-	add r11, r12, r11
+	movw r10, #14848
+	add r10, r12, r10
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #4200
 	add r10, r12, r10
 	movw r9, #4220
@@ -6608,9 +6625,9 @@ vg_dsa_verify_prevalidated_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 2239b
-	ldr r11, [r12, #64]
+	ldr r10, [r12, #64]
 	movw r8, #124
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #384
@@ -6623,9 +6640,9 @@ vg_dsa_verify_prevalidated_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 2240b
-	ldr r11, [r12, #72]
+	ldr r10, [r12, #72]
 	movw r8, #124
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #1344
 	add r10, r12, r10
 	movw r9, #1472
@@ -6638,10 +6655,10 @@ vg_dsa_verify_prevalidated_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 2241b
-	movw r11, #14816
-	add r11, r12, r11
+	movw r10, #14816
+	add r10, r12, r10
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #1752
 	add r10, r12, r10
 	movw r9, #1772
@@ -6667,660 +6684,676 @@ vg_dsa_verify_prevalidated_umaal:
 	movw r1, #542
 	bl {vg_dsa_context_16_umaal}
 	mov r12, r4
-	movw r11, #1480
-	add r11, r12, r11
+	movw lr, #1480
+	add lr, r12, lr
 	movw r10, #1208
 	add r10, r12, r10
 	movw r9, #1336
 	add r9, r12, r9
 2244:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2244b
-	movw r11, #1616
-	add r11, r12, r11
+	movw lr, #1616
+	add lr, r12, lr
 	movw r10, #1072
 	add r10, r12, r10
 	movw r9, #1200
 	add r9, r12, r9
 2245:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2245b
-	mov r11, r12
+	mov r0, r12
 	bl {vg_dsa_mul_16_umaal}
-	movw r11, #1888
-	add r11, r12, r11
+	mov r12, r0
+	movw lr, #1888
+	add lr, r12, lr
 	movw r10, #1480
 	add r10, r12, r10
 	movw r9, #1608
 	add r9, r12, r9
 2246:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2246b
-	movw r11, #1480
-	add r11, r12, r11
+	movw lr, #1480
+	add lr, r12, lr
 	movw r10, #1344
 	add r10, r12, r10
 	movw r9, #1472
 	add r9, r12, r9
 2247:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2247b
-	movw r11, #1616
-	add r11, r12, r11
+	movw lr, #1616
+	add lr, r12, lr
 	movw r10, #1208
 	add r10, r12, r10
 	movw r9, #1336
 	add r9, r12, r9
 2248:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2248b
-	mov r11, r12
+	mov r0, r12
 	bl {vg_dsa_mul_16_umaal}
-	movw r11, #2024
-	add r11, r12, r11
+	mov r12, r0
+	movw lr, #2024
+	add lr, r12, lr
 	movw r10, #1480
 	add r10, r12, r10
 	movw r9, #1608
 	add r9, r12, r9
 2249:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2249b
-	movw r11, #1480
-	add r11, r12, r11
+	movw lr, #1480
+	add lr, r12, lr
 	movw r10, #4064
 	add r10, r12, r10
 	movw r9, #4192
 	add r9, r12, r9
 2250:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2250b
-	movw r11, #1616
-	add r11, r12, r11
+	movw lr, #1616
+	add lr, r12, lr
 	movw r10, #1208
 	add r10, r12, r10
 	movw r9, #1336
 	add r9, r12, r9
 2251:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2251b
-	mov r11, r12
+	mov r0, r12
 	bl {vg_dsa_mul_16_umaal}
-	movw r11, #2432
-	add r11, r12, r11
+	mov r12, r0
+	movw lr, #2432
+	add lr, r12, lr
 	movw r10, #1480
 	add r10, r12, r10
 	movw r9, #1608
 	add r9, r12, r9
 2252:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2252b
-	movw r11, #1480
-	add r11, r12, r11
+	movw lr, #1480
+	add lr, r12, lr
 	movw r10, #2024
 	add r10, r12, r10
 	movw r9, #2152
 	add r9, r12, r9
 2253:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2253b
-	movw r11, #1616
-	add r11, r12, r11
+	movw lr, #1616
+	add lr, r12, lr
 	movw r10, #2024
 	add r10, r12, r10
 	movw r9, #2152
 	add r9, r12, r9
 2254:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2254b
-	mov r11, r12
+	mov r0, r12
 	bl {vg_dsa_mul_16_umaal}
-	movw r11, #2160
-	add r11, r12, r11
+	mov r12, r0
+	movw lr, #2160
+	add lr, r12, lr
 	movw r10, #1480
 	add r10, r12, r10
 	movw r9, #1608
 	add r9, r12, r9
 2255:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2255b
-	movw r11, #1480
-	add r11, r12, r11
+	movw lr, #1480
+	add lr, r12, lr
 	movw r10, #2160
 	add r10, r12, r10
 	movw r9, #2288
 	add r9, r12, r9
 2256:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2256b
-	movw r11, #1616
-	add r11, r12, r11
+	movw lr, #1616
+	add lr, r12, lr
 	movw r10, #2024
 	add r10, r12, r10
 	movw r9, #2152
 	add r9, r12, r9
 2257:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2257b
-	mov r11, r12
+	mov r0, r12
 	bl {vg_dsa_mul_16_umaal}
-	movw r11, #2296
-	add r11, r12, r11
+	mov r12, r0
+	movw lr, #2296
+	add lr, r12, lr
 	movw r10, #1480
 	add r10, r12, r10
 	movw r9, #1608
 	add r9, r12, r9
 2258:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2258b
-	movw r11, #1480
-	add r11, r12, r11
+	movw lr, #1480
+	add lr, r12, lr
 	movw r10, #2432
 	add r10, r12, r10
 	movw r9, #2560
 	add r9, r12, r9
 2259:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2259b
-	movw r11, #1616
-	add r11, r12, r11
+	movw lr, #1616
+	add lr, r12, lr
 	movw r10, #2024
 	add r10, r12, r10
 	movw r9, #2152
 	add r9, r12, r9
 2260:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2260b
-	mov r11, r12
+	mov r0, r12
 	bl {vg_dsa_mul_16_umaal}
-	movw r11, #2568
-	add r11, r12, r11
+	mov r12, r0
+	movw lr, #2568
+	add lr, r12, lr
 	movw r10, #1480
 	add r10, r12, r10
 	movw r9, #1608
 	add r9, r12, r9
 2261:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2261b
-	movw r11, #1480
-	add r11, r12, r11
+	movw lr, #1480
+	add lr, r12, lr
 	movw r10, #2432
 	add r10, r12, r10
 	movw r9, #2560
 	add r9, r12, r9
 2262:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2262b
-	movw r11, #1616
-	add r11, r12, r11
+	movw lr, #1616
+	add lr, r12, lr
 	movw r10, #2160
 	add r10, r12, r10
 	movw r9, #2288
 	add r9, r12, r9
 2263:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2263b
-	mov r11, r12
+	mov r0, r12
 	bl {vg_dsa_mul_16_umaal}
-	movw r11, #2704
-	add r11, r12, r11
+	mov r12, r0
+	movw lr, #2704
+	add lr, r12, lr
 	movw r10, #1480
 	add r10, r12, r10
 	movw r9, #1608
 	add r9, r12, r9
 2264:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2264b
-	movw r11, #1480
-	add r11, r12, r11
+	movw lr, #1480
+	add lr, r12, lr
 	movw r10, #2432
 	add r10, r12, r10
 	movw r9, #2560
 	add r9, r12, r9
 2265:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2265b
-	movw r11, #1616
-	add r11, r12, r11
+	movw lr, #1616
+	add lr, r12, lr
 	movw r10, #2296
 	add r10, r12, r10
 	movw r9, #2424
 	add r9, r12, r9
 2266:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2266b
-	mov r11, r12
+	mov r0, r12
 	bl {vg_dsa_mul_16_umaal}
-	movw r11, #2840
-	add r11, r12, r11
+	mov r12, r0
+	movw lr, #2840
+	add lr, r12, lr
 	movw r10, #1480
 	add r10, r12, r10
 	movw r9, #1608
 	add r9, r12, r9
 2267:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2267b
-	movw r11, #1480
-	add r11, r12, r11
+	movw lr, #1480
+	add lr, r12, lr
 	movw r10, #2432
 	add r10, r12, r10
 	movw r9, #2560
 	add r9, r12, r9
 2268:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2268b
-	movw r11, #1616
-	add r11, r12, r11
+	movw lr, #1616
+	add lr, r12, lr
 	movw r10, #2432
 	add r10, r12, r10
 	movw r9, #2560
 	add r9, r12, r9
 2269:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2269b
-	mov r11, r12
+	mov r0, r12
 	bl {vg_dsa_mul_16_umaal}
-	movw r11, #2976
-	add r11, r12, r11
+	mov r12, r0
+	movw lr, #2976
+	add lr, r12, lr
 	movw r10, #1480
 	add r10, r12, r10
 	movw r9, #1608
 	add r9, r12, r9
 2270:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2270b
-	movw r11, #1480
-	add r11, r12, r11
+	movw lr, #1480
+	add lr, r12, lr
 	movw r10, #2976
 	add r10, r12, r10
 	movw r9, #3104
 	add r9, r12, r9
 2271:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2271b
-	movw r11, #1616
-	add r11, r12, r11
+	movw lr, #1616
+	add lr, r12, lr
 	movw r10, #2024
 	add r10, r12, r10
 	movw r9, #2152
 	add r9, r12, r9
 2272:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2272b
-	mov r11, r12
+	mov r0, r12
 	bl {vg_dsa_mul_16_umaal}
-	movw r11, #3112
-	add r11, r12, r11
+	mov r12, r0
+	movw lr, #3112
+	add lr, r12, lr
 	movw r10, #1480
 	add r10, r12, r10
 	movw r9, #1608
 	add r9, r12, r9
 2273:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2273b
-	movw r11, #1480
-	add r11, r12, r11
+	movw lr, #1480
+	add lr, r12, lr
 	movw r10, #2976
 	add r10, r12, r10
 	movw r9, #3104
 	add r9, r12, r9
 2274:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2274b
-	movw r11, #1616
-	add r11, r12, r11
+	movw lr, #1616
+	add lr, r12, lr
 	movw r10, #2160
 	add r10, r12, r10
 	movw r9, #2288
 	add r9, r12, r9
 2275:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2275b
-	mov r11, r12
+	mov r0, r12
 	bl {vg_dsa_mul_16_umaal}
-	movw r11, #3248
-	add r11, r12, r11
+	mov r12, r0
+	movw lr, #3248
+	add lr, r12, lr
 	movw r10, #1480
 	add r10, r12, r10
 	movw r9, #1608
 	add r9, r12, r9
 2276:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2276b
-	movw r11, #1480
-	add r11, r12, r11
+	movw lr, #1480
+	add lr, r12, lr
 	movw r10, #2976
 	add r10, r12, r10
 	movw r9, #3104
 	add r9, r12, r9
 2277:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2277b
-	movw r11, #1616
-	add r11, r12, r11
+	movw lr, #1616
+	add lr, r12, lr
 	movw r10, #2296
 	add r10, r12, r10
 	movw r9, #2424
 	add r9, r12, r9
 2278:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2278b
-	mov r11, r12
+	mov r0, r12
 	bl {vg_dsa_mul_16_umaal}
-	movw r11, #3384
-	add r11, r12, r11
+	mov r12, r0
+	movw lr, #3384
+	add lr, r12, lr
 	movw r10, #1480
 	add r10, r12, r10
 	movw r9, #1608
 	add r9, r12, r9
 2279:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2279b
-	movw r11, #1480
-	add r11, r12, r11
+	movw lr, #1480
+	add lr, r12, lr
 	movw r10, #2976
 	add r10, r12, r10
 	movw r9, #3104
 	add r9, r12, r9
 2280:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2280b
-	movw r11, #1616
-	add r11, r12, r11
+	movw lr, #1616
+	add lr, r12, lr
 	movw r10, #2432
 	add r10, r12, r10
 	movw r9, #2560
 	add r9, r12, r9
 2281:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2281b
-	mov r11, r12
+	mov r0, r12
 	bl {vg_dsa_mul_16_umaal}
-	movw r11, #3520
-	add r11, r12, r11
+	mov r12, r0
+	movw lr, #3520
+	add lr, r12, lr
 	movw r10, #1480
 	add r10, r12, r10
 	movw r9, #1608
 	add r9, r12, r9
 2282:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2282b
-	movw r11, #1480
-	add r11, r12, r11
+	movw lr, #1480
+	add lr, r12, lr
 	movw r10, #3520
 	add r10, r12, r10
 	movw r9, #3648
 	add r9, r12, r9
 2283:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2283b
-	movw r11, #1616
-	add r11, r12, r11
+	movw lr, #1616
+	add lr, r12, lr
 	movw r10, #2024
 	add r10, r12, r10
 	movw r9, #2152
 	add r9, r12, r9
 2284:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2284b
-	mov r11, r12
+	mov r0, r12
 	bl {vg_dsa_mul_16_umaal}
-	movw r11, #3656
-	add r11, r12, r11
+	mov r12, r0
+	movw lr, #3656
+	add lr, r12, lr
 	movw r10, #1480
 	add r10, r12, r10
 	movw r9, #1608
 	add r9, r12, r9
 2285:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2285b
-	movw r11, #1480
-	add r11, r12, r11
+	movw lr, #1480
+	add lr, r12, lr
 	movw r10, #3520
 	add r10, r12, r10
 	movw r9, #3648
 	add r9, r12, r9
 2286:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2286b
-	movw r11, #1616
-	add r11, r12, r11
+	movw lr, #1616
+	add lr, r12, lr
 	movw r10, #2160
 	add r10, r12, r10
 	movw r9, #2288
 	add r9, r12, r9
 2287:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2287b
-	mov r11, r12
+	mov r0, r12
 	bl {vg_dsa_mul_16_umaal}
-	movw r11, #3792
-	add r11, r12, r11
+	mov r12, r0
+	movw lr, #3792
+	add lr, r12, lr
 	movw r10, #1480
 	add r10, r12, r10
 	movw r9, #1608
 	add r9, r12, r9
 2288:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2288b
-	movw r11, #1480
-	add r11, r12, r11
+	movw lr, #1480
+	add lr, r12, lr
 	movw r10, #3520
 	add r10, r12, r10
 	movw r9, #3648
 	add r9, r12, r9
 2289:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2289b
-	movw r11, #1616
-	add r11, r12, r11
+	movw lr, #1616
+	add lr, r12, lr
 	movw r10, #2296
 	add r10, r12, r10
 	movw r9, #2424
 	add r9, r12, r9
 2290:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2290b
-	mov r11, r12
+	mov r0, r12
 	bl {vg_dsa_mul_16_umaal}
-	movw r11, #3928
-	add r11, r12, r11
+	mov r12, r0
+	movw lr, #3928
+	add lr, r12, lr
 	movw r10, #1480
 	add r10, r12, r10
 	movw r9, #1608
 	add r9, r12, r9
 2291:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2291b
 	movw r10, #528
@@ -8410,13 +8443,13 @@ vg_dsa_verify_prevalidated_umaal:
 	add r1, r1, #4
 	cmp r10, r9
 	bne 2338b
-	movw r11, #14944
-	add r11, r12, r11
+	movw r10, #14944
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #124
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #1480
 	add r10, r12, r10
 	movw r9, #1608
@@ -8430,9 +8463,9 @@ vg_dsa_verify_prevalidated_umaal:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 2339b
-	ldr r11, [r12, #68]
+	ldr r10, [r12, #68]
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #276
@@ -8447,24 +8480,24 @@ vg_dsa_verify_prevalidated_umaal:
 	bne 2340b
 	mov r4, #0
 	str r4, [r10, #0]
-	movw r11, #14944
-	add r11, r12, r11
+	movw r10, #14944
+	add r10, r12, r10
 	movw lr, #128
-	add lr, lr, r11
-	mov r2, r11
-	sub r3, lr, r11
-	mov r11, r12
+	add lr, lr, r10
+	mov r2, r10
+	sub r3, lr, r10
+	mov r10, r12
 	mov r0, r12
 	movw r1, #152
 	bl {vg_dsa_reduce_3}
-	mov r12, r11
-	movw r11, #14816
-	add r11, r12, r11
+	mov r12, r10
+	movw r10, #14816
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #544
 	add r10, r12, r10
 	movw r9, #564
@@ -8518,28 +8551,28 @@ vg_dsa_sign_random_prevalidated:
 	str r10, [r12, #24]
 	str r11, [r12, #28]
 	str lr, [r12, #32]
-	mov r11, r12
-	str r0, [r11, #96]
-	str r1, [r11, #100]
-	str r2, [r11, #104]
-	str r3, [r11, #108]
+	mov r10, r12
+	str r0, [r10, #96]
+	str r1, [r10, #100]
+	str r2, [r10, #104]
+	str r3, [r10, #108]
 	mov r0, #0
-	str r0, [r11, #36]
+	str r0, [r10, #36]
 	mov r0, #8
-	str r0, [r11, #40]
+	str r0, [r10, #40]
 	mov r0, #0
-	str r0, [r11, #64]
-	str r0, [r11, #68]
-	str r0, [r11, #72]
-	str r0, [r11, #76]
-	str r0, [r11, #80]
-	str r0, [r11, #84]
-	str r0, [r11, #88]
-	str r0, [r11, #92]
-	ldr r1, [r11, #108]
-	ldr r0, [r11, #116]
+	str r0, [r10, #64]
+	str r0, [r10, #68]
+	str r0, [r10, #72]
+	str r0, [r10, #76]
+	str r0, [r10, #80]
+	str r0, [r10, #84]
+	str r0, [r10, #88]
+	str r0, [r10, #92]
+	ldr r1, [r10, #108]
+	ldr r0, [r10, #116]
 	add r1, r1, r0
-	ldr r2, [r11, #120]
+	ldr r2, [r10, #120]
 	mov r3, #0
 	mov r4, #0
 20:
@@ -8559,14 +8592,14 @@ vg_dsa_sign_random_prevalidated:
 	add r1, r1, #1
 	subs r2, r2, #1
 	bne 20b
-	ldr r1, [r11, #108]
-	ldr r0, [r11, #116]
+	ldr r1, [r10, #108]
+	ldr r0, [r10, #116]
 	add r1, r1, r0
-	ldr r0, [r11, #120]
+	ldr r0, [r10, #120]
 	add r1, r1, r0
 	sub r1, r1, r3
-	str r1, [r11, #48]
-	str r3, [r11, #52]
+	str r1, [r10, #48]
+	str r3, [r10, #52]
 	mov r5, #255
 	lsr r0, r4, #7
 	cmp r0, #0
@@ -8617,7 +8650,7 @@ vg_dsa_sign_random_prevalidated:
 217:
 	mov r5, #1
 218:
-	str r5, [r11, #56]
+	str r5, [r10, #56]
 	lsr r0, r3, #1
 	lsr r7, r4, #1
 	orr r0, r0, r7
@@ -8632,29 +8665,29 @@ vg_dsa_sign_random_prevalidated:
 	beq 221f
 223:
 	mov r0, #128
-	str r0, [r11, #44]
+	str r0, [r10, #44]
 	mov r0, #4
-	str r0, [r11, #60]
+	str r0, [r10, #60]
 224:
-	ldr r0, [r11, #136]
-	ldr r7, [r11, #36]
+	ldr r0, [r10, #136]
+	ldr r7, [r10, #36]
 	sub r0, r0, r7
-	ldr r7, [r11, #52]
+	ldr r7, [r10, #52]
 	subs r0, r0, r7
 	mov r0, #0
 	adc r0, r0, #0
 	cmp r0, #0
 	beq 225f
-	ldr r1, [r11, #132]
-	ldr r0, [r11, #36]
+	ldr r1, [r10, #132]
+	ldr r0, [r10, #36]
 	add r1, r1, r0
-	ldr r2, [r11, #52]
-	add r4, r11, #64
-	ldr r0, [r11, #120]
+	ldr r2, [r10, #52]
+	add r4, r10, #64
+	ldr r0, [r10, #120]
 	add r4, r4, r0
 	sub r4, r4, r2
 	ldrb r0, [r1, #0]
-	ldr r7, [r11, #56]
+	ldr r7, [r10, #56]
 	and r0, r0, r7
 	strb r0, [r4, #0]
 	add r1, r1, #1
@@ -8671,15 +8704,15 @@ vg_dsa_sign_random_prevalidated:
 	subs r2, r2, #1
 	bne 229b
 228:
-	ldr r0, [r11, #36]
-	ldr r7, [r11, #52]
+	ldr r0, [r10, #36]
+	ldr r7, [r10, #52]
 	add r0, r0, r7
-	str r0, [r11, #36]
-	add r4, r11, #64
-	ldr r0, [r11, #120]
+	str r0, [r10, #36]
+	add r4, r10, #64
+	ldr r0, [r10, #120]
 	add r4, r4, r0
-	ldr r1, [r11, #48]
-	ldr r2, [r11, #52]
+	ldr r1, [r10, #48]
+	ldr r2, [r10, #52]
 	add r1, r1, r2
 	mov r3, #0
 	mov r6, #0
@@ -8702,76 +8735,77 @@ vg_dsa_sign_random_prevalidated:
 	and r3, r3, r0
 	cmp r3, #0
 	bne 231f
-	ldr r0, [r11, #44]
+	ldr r0, [r10, #44]
 	subs r0, r0, #1
-	str r0, [r11, #44]
+	str r0, [r10, #44]
 	beq 233f
 	b 234f
 233:
-	str r0, [r11, #60]
+	str r0, [r10, #60]
 234:
 	b 232f
 231:
 	mov r0, #1
-	str r0, [r11, #60]
+	str r0, [r10, #60]
 232:
 	b 226f
 225:
 	mov r0, #2
-	str r0, [r11, #60]
+	str r0, [r10, #60]
 226:
-	ldr r0, [r11, #60]
+	ldr r0, [r10, #60]
 	cmp r0, #4
 	beq 224b
-	ldr r0, [r11, #60]
+	ldr r0, [r10, #60]
 	cmp r0, #1
 	beq 235f
 	b 236f
 235:
-	ldr r0, [r11, #96]
-	ldr r1, [r11, #100]
-	ldr r2, [r11, #108]
-	ldr r3, [r11, #112]
-	ldr r4, [r11, #116]
-	add r5, r11, #64
-	ldr r6, [r11, #120]
-	ldr r7, [r11, #124]
-	ldr r8, [r11, #128]
-	ldr r9, [r11, #140]
-	ldr r10, [r11, #144]
+	ldr r0, [r10, #96]
+	ldr r1, [r10, #100]
+	ldr r2, [r10, #108]
+	ldr r3, [r10, #112]
+	ldr r4, [r10, #116]
+	add r5, r10, #64
+	ldr r6, [r10, #120]
+	ldr r7, [r10, #124]
+	ldr r8, [r10, #128]
+	ldr r9, [r10, #140]
+	ldr r10, [r10, #144]
 	push {r4, r5, r6, r7, r8, r9, r10, r11}
 	bl {vg_dsa_sign_prevalidated}
 	ldr r4, [sp], #32
-	str r0, [r11, #60]
+	add r10, sp, #0
+	str r0, [r10, #60]
 	cmp r0, #0
 	beq 237f
 	b 238f
 237:
-	ldr r0, [r11, #40]
+	ldr r0, [r10, #40]
 	subs r0, r0, #1
-	str r0, [r11, #40]
+	str r0, [r10, #40]
 	bne 239f
 	b 240f
 239:
 	mov r0, #4
-	str r0, [r11, #60]
+	str r0, [r10, #60]
 240:
 238:
 236:
-	ldr r0, [r11, #60]
+	ldr r0, [r10, #60]
 	cmp r0, #4
 	beq 223b
 	b 222f
 221:
-	str r0, [r11, #60]
+	str r0, [r10, #60]
 222:
-	ldr r0, [r11, #60]
+	ldr r0, [r10, #60]
 	cmp r0, #1
 	bne 241f
 	b 242f
 241:
-	ldr r1, [r11, #96]
-	ldr r2, [r11, #100]
+	ldr r1, [r10, #96]
+	ldr r2, [r10, #100]
 	mov r0, #0
 243:
 	strb r0, [r1, #0]
@@ -8780,29 +8814,29 @@ vg_dsa_sign_random_prevalidated:
 	bne 243b
 242:
 	mov r0, #0
-	str r0, [r11, #64]
-	str r0, [r11, #68]
-	str r0, [r11, #72]
-	str r0, [r11, #76]
-	str r0, [r11, #80]
-	str r0, [r11, #84]
-	str r0, [r11, #88]
-	str r0, [r11, #92]
-	ldr r4, [r11, #104]
-	ldr r0, [r11, #36]
+	str r0, [r10, #64]
+	str r0, [r10, #68]
+	str r0, [r10, #72]
+	str r0, [r10, #76]
+	str r0, [r10, #80]
+	str r0, [r10, #84]
+	str r0, [r10, #88]
+	str r0, [r10, #92]
+	ldr r4, [r10, #104]
+	ldr r0, [r10, #36]
 	str r0, [r4, #0]
 	mov r0, #0
 	str r0, [r4, #4]
-	ldr r0, [r11, #60]
-	ldr r4, [r11, #0]
-	ldr r5, [r11, #4]
-	ldr r6, [r11, #8]
-	ldr r7, [r11, #12]
-	ldr r8, [r11, #16]
-	ldr r9, [r11, #20]
-	ldr r10, [r11, #24]
-	ldr lr, [r11, #32]
-	ldr r11, [r11, #28]
+	ldr r0, [r10, #60]
+	ldr r4, [r10, #0]
+	ldr r5, [r10, #4]
+	ldr r6, [r10, #8]
+	ldr r7, [r10, #12]
+	ldr r8, [r10, #16]
+	ldr r9, [r10, #20]
+	ldr r11, [r10, #28]
+	ldr lr, [r10, #32]
+	ldr r10, [r10, #24]
 	add sp, sp, #112
 	sub sp, sp, #144
 	ldr r12, [sp]
@@ -8948,9 +8982,9 @@ vg_dsa_validate_private_key:
 	bl {vg_dsa_range_20_264_288}
 	mov r0, r12
 	bl {vg_dsa_range_20_264_304}
-	ldr r11, [r12, #64]
+	ldr r10, [r12, #64]
 	movw r8, #252
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #512
@@ -8963,9 +8997,9 @@ vg_dsa_validate_private_key:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 222b
-	ldr r11, [r12, #72]
+	ldr r10, [r12, #72]
 	movw r8, #252
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #2368
 	add r10, r12, r10
 	movw r9, #2624
@@ -8978,9 +9012,9 @@ vg_dsa_validate_private_key:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 223b
-	ldr r11, [r12, #80]
+	ldr r10, [r12, #80]
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #3160
 	add r10, r12, r10
 	movw r9, #3180
@@ -9001,18 +9035,18 @@ vg_dsa_validate_private_key:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 225b
-	mov r11, r12
+	mov r10, r12
 	mov r0, r12
 	movw r1, #1022
 	bl {vg_dsa_pow_32_5}
-	mov r12, r11
-	movw r11, #14944
-	add r11, r12, r11
+	mov r12, r10
+	movw r10, #14944
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #252
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #2632
 	add r10, r12, r10
 	movw r9, #2888
@@ -9052,9 +9086,9 @@ vg_dsa_validate_private_key:
 	bl {vg_dsa_range_32_264_288}
 	mov r0, r12
 	bl {vg_dsa_range_32_264_304}
-	ldr r11, [r12, #64]
+	ldr r10, [r12, #64]
 	movw r8, #380
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #640
@@ -9067,9 +9101,9 @@ vg_dsa_validate_private_key:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 229b
-	ldr r11, [r12, #72]
+	ldr r10, [r12, #72]
 	movw r8, #380
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #3392
 	add r10, r12, r10
 	movw r9, #3776
@@ -9082,9 +9116,9 @@ vg_dsa_validate_private_key:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 230b
-	ldr r11, [r12, #80]
+	ldr r10, [r12, #80]
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #4568
 	add r10, r12, r10
 	movw r9, #4600
@@ -9105,18 +9139,18 @@ vg_dsa_validate_private_key:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 232b
-	mov r11, r12
+	mov r10, r12
 	mov r0, r12
 	movw r1, #1502
 	bl {vg_dsa_pow_48_8}
-	mov r12, r11
-	movw r11, #14944
-	add r11, r12, r11
+	mov r12, r10
+	movw r10, #14944
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #380
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #3784
 	add r10, r12, r10
 	movw r9, #4168
@@ -9156,9 +9190,9 @@ vg_dsa_validate_private_key:
 	bl {vg_dsa_range_32_264_288}
 	mov r0, r12
 	bl {vg_dsa_range_32_264_304}
-	ldr r11, [r12, #64]
+	ldr r10, [r12, #64]
 	movw r8, #252
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #512
@@ -9171,9 +9205,9 @@ vg_dsa_validate_private_key:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 236b
-	ldr r11, [r12, #72]
+	ldr r10, [r12, #72]
 	movw r8, #252
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #2368
 	add r10, r12, r10
 	movw r9, #2624
@@ -9186,9 +9220,9 @@ vg_dsa_validate_private_key:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 237b
-	ldr r11, [r12, #80]
+	ldr r10, [r12, #80]
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #3160
 	add r10, r12, r10
 	movw r9, #3192
@@ -9209,18 +9243,18 @@ vg_dsa_validate_private_key:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 239b
-	mov r11, r12
+	mov r10, r12
 	mov r0, r12
 	movw r1, #1022
 	bl {vg_dsa_pow_32_8}
-	mov r12, r11
-	movw r11, #14944
-	add r11, r12, r11
+	mov r12, r10
+	movw r10, #14944
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #252
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #2632
 	add r10, r12, r10
 	movw r9, #2888
@@ -9260,9 +9294,9 @@ vg_dsa_validate_private_key:
 	bl {vg_dsa_range_28_264_288}
 	mov r0, r12
 	bl {vg_dsa_range_28_264_304}
-	ldr r11, [r12, #64]
+	ldr r10, [r12, #64]
 	movw r8, #252
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #512
@@ -9275,9 +9309,9 @@ vg_dsa_validate_private_key:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 243b
-	ldr r11, [r12, #72]
+	ldr r10, [r12, #72]
 	movw r8, #252
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #2368
 	add r10, r12, r10
 	movw r9, #2624
@@ -9290,9 +9324,9 @@ vg_dsa_validate_private_key:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 244b
-	ldr r11, [r12, #80]
+	ldr r10, [r12, #80]
 	movw r8, #24
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #3160
 	add r10, r12, r10
 	movw r9, #3188
@@ -9313,18 +9347,18 @@ vg_dsa_validate_private_key:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 246b
-	mov r11, r12
+	mov r10, r12
 	mov r0, r12
 	movw r1, #1022
 	bl {vg_dsa_pow_32_7}
-	mov r12, r11
-	movw r11, #14944
-	add r11, r12, r11
+	mov r12, r10
+	movw r10, #14944
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #252
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #2632
 	add r10, r12, r10
 	movw r9, #2888
@@ -9364,9 +9398,9 @@ vg_dsa_validate_private_key:
 	bl {vg_dsa_range_20_264_288}
 	mov r0, r12
 	bl {vg_dsa_range_20_264_304}
-	ldr r11, [r12, #64]
+	ldr r10, [r12, #64]
 	movw r8, #124
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #384
@@ -9379,9 +9413,9 @@ vg_dsa_validate_private_key:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 250b
-	ldr r11, [r12, #72]
+	ldr r10, [r12, #72]
 	movw r8, #124
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #1344
 	add r10, r12, r10
 	movw r9, #1472
@@ -9394,9 +9428,9 @@ vg_dsa_validate_private_key:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 251b
-	ldr r11, [r12, #80]
+	ldr r10, [r12, #80]
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #1752
 	add r10, r12, r10
 	movw r9, #1772
@@ -9417,18 +9451,18 @@ vg_dsa_validate_private_key:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 253b
-	mov r11, r12
+	mov r10, r12
 	mov r0, r12
 	movw r1, #542
 	bl {vg_dsa_pow_16_5}
-	mov r12, r11
-	movw r11, #14944
-	add r11, r12, r11
+	mov r12, r10
+	movw r10, #14944
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #124
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #1480
 	add r10, r12, r10
 	movw r9, #1608
@@ -9579,9 +9613,9 @@ vg_dsa_derive_key:
 	bl {vg_dsa_parameters_256_20}
 	mov r0, r12
 	bl {vg_dsa_range_20_264_304}
-	ldr r11, [r12, #64]
+	ldr r10, [r12, #64]
 	movw r8, #252
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #512
@@ -9594,9 +9628,9 @@ vg_dsa_derive_key:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 222b
-	ldr r11, [r12, #72]
+	ldr r10, [r12, #72]
 	movw r8, #252
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #2368
 	add r10, r12, r10
 	movw r9, #2624
@@ -9609,9 +9643,9 @@ vg_dsa_derive_key:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 223b
-	ldr r11, [r12, #88]
+	ldr r10, [r12, #88]
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #3160
 	add r10, r12, r10
 	movw r9, #3180
@@ -9632,18 +9666,18 @@ vg_dsa_derive_key:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 225b
-	mov r11, r12
+	mov r10, r12
 	mov r0, r12
 	movw r1, #1022
 	bl {vg_dsa_pow_32_5}
-	mov r12, r11
-	movw r11, #15328
-	add r11, r12, r11
+	mov r12, r10
+	movw r10, #15328
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #252
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #2632
 	add r10, r12, r10
 	movw r9, #2888
@@ -9697,14 +9731,14 @@ vg_dsa_derive_key:
 	and r0, r0, #1
 	b 221f
 220:
-	ldr r11, [r12, #96]
+	ldr r10, [r12, #96]
 	movw r4, #808
-	add lr, r11, r4
+	add lr, r10, r4
 	mov r4, #0
 230:
-	strb r4, [r11, #0]
-	add r11, r11, #1
-	cmp r11, lr
+	strb r4, [r10, #0]
+	add r10, r10, #1
+	cmp r10, lr
 	bne 230b
 	mov r0, #0
 221:
@@ -9720,9 +9754,9 @@ vg_dsa_derive_key:
 	bl {vg_dsa_parameters_384_32}
 	mov r0, r12
 	bl {vg_dsa_range_32_264_304}
-	ldr r11, [r12, #64]
+	ldr r10, [r12, #64]
 	movw r8, #380
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #640
@@ -9735,9 +9769,9 @@ vg_dsa_derive_key:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 233b
-	ldr r11, [r12, #72]
+	ldr r10, [r12, #72]
 	movw r8, #380
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #3392
 	add r10, r12, r10
 	movw r9, #3776
@@ -9750,9 +9784,9 @@ vg_dsa_derive_key:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 234b
-	ldr r11, [r12, #88]
+	ldr r10, [r12, #88]
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #4568
 	add r10, r12, r10
 	movw r9, #4600
@@ -9773,18 +9807,18 @@ vg_dsa_derive_key:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 236b
-	mov r11, r12
+	mov r10, r12
 	mov r0, r12
 	movw r1, #1502
 	bl {vg_dsa_pow_48_8}
-	mov r12, r11
-	movw r11, #15328
-	add r11, r12, r11
+	mov r12, r10
+	movw r10, #15328
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #380
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #3784
 	add r10, r12, r10
 	movw r9, #4168
@@ -9838,14 +9872,14 @@ vg_dsa_derive_key:
 	and r0, r0, #1
 	b 232f
 231:
-	ldr r11, [r12, #96]
+	ldr r10, [r12, #96]
 	movw r4, #1216
-	add lr, r11, r4
+	add lr, r10, r4
 	mov r4, #0
 241:
-	strb r4, [r11, #0]
-	add r11, r11, #1
-	cmp r11, lr
+	strb r4, [r10, #0]
+	add r10, r10, #1
+	cmp r10, lr
 	bne 241b
 	mov r0, #0
 232:
@@ -9861,9 +9895,9 @@ vg_dsa_derive_key:
 	bl {vg_dsa_parameters_256_32}
 	mov r0, r12
 	bl {vg_dsa_range_32_264_304}
-	ldr r11, [r12, #64]
+	ldr r10, [r12, #64]
 	movw r8, #252
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #512
@@ -9876,9 +9910,9 @@ vg_dsa_derive_key:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 244b
-	ldr r11, [r12, #72]
+	ldr r10, [r12, #72]
 	movw r8, #252
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #2368
 	add r10, r12, r10
 	movw r9, #2624
@@ -9891,9 +9925,9 @@ vg_dsa_derive_key:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 245b
-	ldr r11, [r12, #88]
+	ldr r10, [r12, #88]
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #3160
 	add r10, r12, r10
 	movw r9, #3192
@@ -9914,18 +9948,18 @@ vg_dsa_derive_key:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 247b
-	mov r11, r12
+	mov r10, r12
 	mov r0, r12
 	movw r1, #1022
 	bl {vg_dsa_pow_32_8}
-	mov r12, r11
-	movw r11, #15328
-	add r11, r12, r11
+	mov r12, r10
+	movw r10, #15328
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #252
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #2632
 	add r10, r12, r10
 	movw r9, #2888
@@ -9979,14 +10013,14 @@ vg_dsa_derive_key:
 	and r0, r0, #1
 	b 243f
 242:
-	ldr r11, [r12, #96]
+	ldr r10, [r12, #96]
 	movw r4, #832
-	add lr, r11, r4
+	add lr, r10, r4
 	mov r4, #0
 252:
-	strb r4, [r11, #0]
-	add r11, r11, #1
-	cmp r11, lr
+	strb r4, [r10, #0]
+	add r10, r10, #1
+	cmp r10, lr
 	bne 252b
 	mov r0, #0
 243:
@@ -10002,9 +10036,9 @@ vg_dsa_derive_key:
 	bl {vg_dsa_parameters_256_28}
 	mov r0, r12
 	bl {vg_dsa_range_28_264_304}
-	ldr r11, [r12, #64]
+	ldr r10, [r12, #64]
 	movw r8, #252
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #512
@@ -10017,9 +10051,9 @@ vg_dsa_derive_key:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 255b
-	ldr r11, [r12, #72]
+	ldr r10, [r12, #72]
 	movw r8, #252
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #2368
 	add r10, r12, r10
 	movw r9, #2624
@@ -10032,9 +10066,9 @@ vg_dsa_derive_key:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 256b
-	ldr r11, [r12, #88]
+	ldr r10, [r12, #88]
 	movw r8, #24
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #3160
 	add r10, r12, r10
 	movw r9, #3188
@@ -10055,18 +10089,18 @@ vg_dsa_derive_key:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 258b
-	mov r11, r12
+	mov r10, r12
 	mov r0, r12
 	movw r1, #1022
 	bl {vg_dsa_pow_32_7}
-	mov r12, r11
-	movw r11, #15328
-	add r11, r12, r11
+	mov r12, r10
+	movw r10, #15328
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #252
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #2632
 	add r10, r12, r10
 	movw r9, #2888
@@ -10120,14 +10154,14 @@ vg_dsa_derive_key:
 	and r0, r0, #1
 	b 254f
 253:
-	ldr r11, [r12, #96]
+	ldr r10, [r12, #96]
 	movw r4, #824
-	add lr, r11, r4
+	add lr, r10, r4
 	mov r4, #0
 263:
-	strb r4, [r11, #0]
-	add r11, r11, #1
-	cmp r11, lr
+	strb r4, [r10, #0]
+	add r10, r10, #1
+	cmp r10, lr
 	bne 263b
 	mov r0, #0
 254:
@@ -10143,9 +10177,9 @@ vg_dsa_derive_key:
 	bl {vg_dsa_parameters_128_20}
 	mov r0, r12
 	bl {vg_dsa_range_20_264_304}
-	ldr r11, [r12, #64]
+	ldr r10, [r12, #64]
 	movw r8, #124
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #384
@@ -10158,9 +10192,9 @@ vg_dsa_derive_key:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 266b
-	ldr r11, [r12, #72]
+	ldr r10, [r12, #72]
 	movw r8, #124
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #1344
 	add r10, r12, r10
 	movw r9, #1472
@@ -10173,9 +10207,9 @@ vg_dsa_derive_key:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 267b
-	ldr r11, [r12, #88]
+	ldr r10, [r12, #88]
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #1752
 	add r10, r12, r10
 	movw r9, #1772
@@ -10196,18 +10230,18 @@ vg_dsa_derive_key:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 269b
-	mov r11, r12
+	mov r10, r12
 	mov r0, r12
 	movw r1, #542
 	bl {vg_dsa_pow_16_5}
-	mov r12, r11
-	movw r11, #15328
-	add r11, r12, r11
+	mov r12, r10
+	movw r10, #15328
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #124
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #1480
 	add r10, r12, r10
 	movw r9, #1608
@@ -10261,14 +10295,14 @@ vg_dsa_derive_key:
 	and r0, r0, #1
 	b 265f
 264:
-	ldr r11, [r12, #96]
+	ldr r10, [r12, #96]
 	movw r4, #424
-	add lr, r11, r4
+	add lr, r10, r4
 	mov r4, #0
 274:
-	strb r4, [r11, #0]
-	add r11, r11, #1
-	cmp r11, lr
+	strb r4, [r10, #0]
+	add r10, r10, #1
+	cmp r10, lr
 	bne 274b
 	mov r0, #0
 265:
@@ -10304,38 +10338,38 @@ vg_dsa_generate_key:
 	str r10, [r12, #24]
 	str r11, [r12, #28]
 	str lr, [r12, #32]
-	mov r11, r12
-	str r0, [r11, #96]
-	str r1, [r11, #100]
-	str r2, [r11, #104]
-	str r3, [r11, #108]
+	mov r10, r12
+	str r0, [r10, #96]
+	str r1, [r10, #100]
+	str r2, [r10, #104]
+	str r3, [r10, #108]
 	mov r0, #0
-	str r0, [r11, #36]
-	str r0, [r11, #60]
-	ldr r0, [r11, #108]
-	ldr r1, [r11, #112]
-	ldr r2, [r11, #116]
-	ldr r3, [r11, #120]
-	ldr r4, [r11, #132]
-	ldr r5, [r11, #136]
+	str r0, [r10, #36]
+	str r0, [r10, #60]
+	ldr r0, [r10, #108]
+	ldr r1, [r10, #112]
+	ldr r2, [r10, #116]
+	ldr r3, [r10, #120]
+	ldr r4, [r10, #132]
+	ldr r5, [r10, #136]
 	push {r4, r5, r6, r7, r8, r9, r10, r11}
 	bl {vg_dsa_check_parameters}
 	ldr r4, [sp], #32
 	cmp r0, #0
 	beq 20f
 	mov r0, #0
-	str r0, [r11, #64]
-	str r0, [r11, #68]
-	str r0, [r11, #72]
-	str r0, [r11, #76]
-	str r0, [r11, #80]
-	str r0, [r11, #84]
-	str r0, [r11, #88]
-	str r0, [r11, #92]
-	ldr r1, [r11, #108]
-	ldr r0, [r11, #116]
+	str r0, [r10, #64]
+	str r0, [r10, #68]
+	str r0, [r10, #72]
+	str r0, [r10, #76]
+	str r0, [r10, #80]
+	str r0, [r10, #84]
+	str r0, [r10, #88]
+	str r0, [r10, #92]
+	ldr r1, [r10, #108]
+	ldr r0, [r10, #116]
 	add r1, r1, r0
-	ldr r2, [r11, #120]
+	ldr r2, [r10, #120]
 	mov r3, #0
 	mov r4, #0
 21:
@@ -10355,14 +10389,14 @@ vg_dsa_generate_key:
 	add r1, r1, #1
 	subs r2, r2, #1
 	bne 21b
-	ldr r1, [r11, #108]
-	ldr r0, [r11, #116]
+	ldr r1, [r10, #108]
+	ldr r0, [r10, #116]
 	add r1, r1, r0
-	ldr r0, [r11, #120]
+	ldr r0, [r10, #120]
 	add r1, r1, r0
 	sub r1, r1, r3
-	str r1, [r11, #48]
-	str r3, [r11, #52]
+	str r1, [r10, #48]
+	str r3, [r10, #52]
 	mov r5, #255
 	lsr r0, r4, #7
 	cmp r0, #0
@@ -10413,7 +10447,7 @@ vg_dsa_generate_key:
 218:
 	mov r5, #1
 219:
-	str r5, [r11, #56]
+	str r5, [r10, #56]
 	lsr r0, r3, #1
 	lsr r7, r4, #1
 	orr r0, r0, r7
@@ -10425,29 +10459,29 @@ vg_dsa_generate_key:
 	mov r0, #0
 221:
 	mov r0, #128
-	str r0, [r11, #44]
+	str r0, [r10, #44]
 	mov r0, #4
-	str r0, [r11, #60]
+	str r0, [r10, #60]
 222:
-	ldr r0, [r11, #128]
-	ldr r7, [r11, #36]
+	ldr r0, [r10, #128]
+	ldr r7, [r10, #36]
 	sub r0, r0, r7
-	ldr r7, [r11, #52]
+	ldr r7, [r10, #52]
 	subs r0, r0, r7
 	mov r0, #0
 	adc r0, r0, #0
 	cmp r0, #0
 	beq 223f
-	ldr r1, [r11, #124]
-	ldr r0, [r11, #36]
+	ldr r1, [r10, #124]
+	ldr r0, [r10, #36]
 	add r1, r1, r0
-	ldr r2, [r11, #52]
-	add r4, r11, #64
-	ldr r0, [r11, #120]
+	ldr r2, [r10, #52]
+	add r4, r10, #64
+	ldr r0, [r10, #120]
 	add r4, r4, r0
 	sub r4, r4, r2
 	ldrb r0, [r1, #0]
-	ldr r7, [r11, #56]
+	ldr r7, [r10, #56]
 	and r0, r0, r7
 	strb r0, [r4, #0]
 	add r1, r1, #1
@@ -10464,15 +10498,15 @@ vg_dsa_generate_key:
 	subs r2, r2, #1
 	bne 227b
 226:
-	ldr r0, [r11, #36]
-	ldr r7, [r11, #52]
+	ldr r0, [r10, #36]
+	ldr r7, [r10, #52]
 	add r0, r0, r7
-	str r0, [r11, #36]
-	add r4, r11, #64
-	ldr r0, [r11, #120]
+	str r0, [r10, #36]
+	add r4, r10, #64
+	ldr r0, [r10, #120]
 	add r4, r4, r0
-	ldr r1, [r11, #48]
-	ldr r2, [r11, #52]
+	ldr r1, [r10, #48]
+	ldr r2, [r10, #52]
 	add r1, r1, r2
 	mov r3, #0
 	mov r6, #0
@@ -10495,54 +10529,54 @@ vg_dsa_generate_key:
 	and r3, r3, r0
 	cmp r3, #0
 	bne 229f
-	ldr r0, [r11, #44]
+	ldr r0, [r10, #44]
 	subs r0, r0, #1
-	str r0, [r11, #44]
+	str r0, [r10, #44]
 	beq 231f
 	b 232f
 231:
-	str r0, [r11, #60]
+	str r0, [r10, #60]
 232:
 	b 230f
 229:
 	mov r0, #1
-	str r0, [r11, #60]
+	str r0, [r10, #60]
 230:
 	b 224f
 223:
 	mov r0, #2
-	str r0, [r11, #60]
+	str r0, [r10, #60]
 224:
-	ldr r0, [r11, #60]
+	ldr r0, [r10, #60]
 	cmp r0, #4
 	beq 222b
-	ldr r0, [r11, #60]
+	ldr r0, [r10, #60]
 	cmp r0, #1
 	beq 233f
 	b 234f
 233:
-	ldr r0, [r11, #96]
-	ldr r1, [r11, #100]
-	ldr r2, [r11, #108]
-	ldr r3, [r11, #112]
-	ldr r4, [r11, #116]
-	add r5, r11, #64
-	ldr r6, [r11, #120]
-	ldr r7, [r11, #132]
-	ldr r8, [r11, #136]
+	ldr r0, [r10, #96]
+	ldr r1, [r10, #100]
+	ldr r2, [r10, #108]
+	ldr r3, [r10, #112]
+	ldr r4, [r10, #116]
+	add r5, r10, #64
+	ldr r6, [r10, #120]
+	ldr r7, [r10, #132]
+	ldr r8, [r10, #136]
 	push {r4, r5, r6, r7, r8, r9, r10, r11}
 	bl {vg_dsa_derive_key_checked}
 	ldr r4, [sp], #32
-	str r0, [r11, #60]
+	str r0, [r10, #60]
 234:
 20:
-	ldr r0, [r11, #60]
+	ldr r0, [r10, #60]
 	cmp r0, #1
 	bne 235f
 	b 236f
 235:
-	ldr r1, [r11, #96]
-	ldr r2, [r11, #100]
+	ldr r1, [r10, #96]
+	ldr r2, [r10, #100]
 	mov r0, #0
 237:
 	strb r0, [r1, #0]
@@ -10551,29 +10585,29 @@ vg_dsa_generate_key:
 	bne 237b
 236:
 	mov r0, #0
-	str r0, [r11, #64]
-	str r0, [r11, #68]
-	str r0, [r11, #72]
-	str r0, [r11, #76]
-	str r0, [r11, #80]
-	str r0, [r11, #84]
-	str r0, [r11, #88]
-	str r0, [r11, #92]
-	ldr r4, [r11, #104]
-	ldr r0, [r11, #36]
+	str r0, [r10, #64]
+	str r0, [r10, #68]
+	str r0, [r10, #72]
+	str r0, [r10, #76]
+	str r0, [r10, #80]
+	str r0, [r10, #84]
+	str r0, [r10, #88]
+	str r0, [r10, #92]
+	ldr r4, [r10, #104]
+	ldr r0, [r10, #36]
 	str r0, [r4, #0]
 	mov r0, #0
 	str r0, [r4, #4]
-	ldr r0, [r11, #60]
-	ldr r4, [r11, #0]
-	ldr r5, [r11, #4]
-	ldr r6, [r11, #8]
-	ldr r7, [r11, #12]
-	ldr r8, [r11, #16]
-	ldr r9, [r11, #20]
-	ldr r10, [r11, #24]
-	ldr lr, [r11, #32]
-	ldr r11, [r11, #28]
+	ldr r0, [r10, #60]
+	ldr r4, [r10, #0]
+	ldr r5, [r10, #4]
+	ldr r6, [r10, #8]
+	ldr r7, [r10, #12]
+	ldr r8, [r10, #16]
+	ldr r9, [r10, #20]
+	ldr r11, [r10, #28]
+	ldr lr, [r10, #32]
+	ldr r10, [r10, #24]
 	add sp, sp, #112
 	sub sp, sp, #144
 	ldr r12, [sp]
@@ -10707,13 +10741,13 @@ vg_dsa_validate_public_key:
 	ldr r4, [r12, #116]
 	cmp r4, #0
 	beq 220f
-	mov r11, r12
+	mov r10, r12
 	mov r0, r12
 	movw r1, #2048
 	ldr r2, [r12, #64]
 	movw r3, #788
 	bl {vg_dsa_public_validate_256_20}
-	mov r12, r11
+	mov r12, r10
 	ldr r0, [r12, #116]
 	and r0, r0, #1
 	b 221f
@@ -10728,13 +10762,13 @@ vg_dsa_validate_public_key:
 	ldr r4, [r12, #116]
 	cmp r4, #0
 	beq 222f
-	mov r11, r12
+	mov r10, r12
 	mov r0, r12
 	movw r1, #2048
 	ldr r2, [r12, #64]
 	movw r3, #1184
 	bl {vg_dsa_public_validate_384_32}
-	mov r12, r11
+	mov r12, r10
 	ldr r0, [r12, #116]
 	and r0, r0, #1
 	b 223f
@@ -10749,13 +10783,13 @@ vg_dsa_validate_public_key:
 	ldr r4, [r12, #116]
 	cmp r4, #0
 	beq 224f
-	mov r11, r12
+	mov r10, r12
 	mov r0, r12
 	movw r1, #2048
 	ldr r2, [r12, #64]
 	movw r3, #800
 	bl {vg_dsa_public_validate_256_32}
-	mov r12, r11
+	mov r12, r10
 	ldr r0, [r12, #116]
 	and r0, r0, #1
 	b 225f
@@ -10770,13 +10804,13 @@ vg_dsa_validate_public_key:
 	ldr r4, [r12, #116]
 	cmp r4, #0
 	beq 226f
-	mov r11, r12
+	mov r10, r12
 	mov r0, r12
 	movw r1, #2048
 	ldr r2, [r12, #64]
 	movw r3, #796
 	bl {vg_dsa_public_validate_256_28}
-	mov r12, r11
+	mov r12, r10
 	ldr r0, [r12, #116]
 	and r0, r0, #1
 	b 227f
@@ -10791,13 +10825,13 @@ vg_dsa_validate_public_key:
 	ldr r4, [r12, #116]
 	cmp r4, #0
 	beq 228f
-	mov r11, r12
+	mov r10, r12
 	mov r0, r12
 	movw r1, #2048
 	ldr r2, [r12, #64]
 	movw r3, #404
 	bl {vg_dsa_public_validate_128_20}
-	mov r12, r11
+	mov r12, r10
 	ldr r0, [r12, #116]
 	and r0, r0, #1
 	b 229f
@@ -10934,9 +10968,9 @@ vg_dsa_verify_prevalidated:
 	bl {vg_dsa_range_20_264_296}
 	mov r0, r12
 	bl {vg_dsa_range_20_264_s}
-	ldr r11, [r12, #68]
+	ldr r10, [r12, #68]
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #276
@@ -10951,11 +10985,11 @@ vg_dsa_verify_prevalidated:
 	bne 222b
 	mov r4, #0
 	str r4, [r10, #0]
-	ldr r11, [r12, #84]
+	ldr r10, [r12, #84]
 	ldr r4, [r12, #104]
-	add r11, r11, r4
+	add r10, r10, r4
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #512
 	add r10, r12, r10
 	movw r9, #532
@@ -10970,10 +11004,10 @@ vg_dsa_verify_prevalidated:
 	bne 223b
 	mov r4, #0
 	str r4, [r10, #0]
-	movw r11, #14912
-	add r11, r12, r11
+	movw r10, #14912
+	add r10, r12, r10
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #608
 	add r10, r12, r10
 	movw r9, #628
@@ -10988,18 +11022,18 @@ vg_dsa_verify_prevalidated:
 	bne 224b
 	mov r4, #0
 	str r4, [r10, #0]
-	mov r11, r12
+	mov r10, r12
 	mov r0, r12
 	movw r1, #152
 	bl {vg_dsa_pow_3_5}
-	mov r12, r11
-	movw r11, #14784
-	add r11, r12, r11
+	mov r12, r10
+	movw r10, #14784
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #544
 	add r10, r12, r10
 	movw r9, #564
@@ -11013,9 +11047,9 @@ vg_dsa_verify_prevalidated:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 225b
-	ldr r11, [r12, #68]
+	ldr r10, [r12, #68]
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #276
@@ -11030,23 +11064,23 @@ vg_dsa_verify_prevalidated:
 	bne 226b
 	mov r4, #0
 	str r4, [r10, #0]
-	ldr r11, [r12, #92]
+	ldr r10, [r12, #92]
 	ldr lr, [r12, #112]
-	add lr, lr, r11
-	mov r2, r11
-	sub r3, lr, r11
-	mov r11, r12
+	add lr, lr, r10
+	mov r2, r10
+	sub r3, lr, r10
+	mov r10, r12
 	mov r0, r12
 	movw r1, #152
 	bl {vg_dsa_reduce_3}
-	mov r12, r11
-	movw r11, #14880
-	add r11, r12, r11
+	mov r12, r10
+	movw r10, #14880
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #544
 	add r10, r12, r10
 	movw r9, #564
@@ -11060,9 +11094,9 @@ vg_dsa_verify_prevalidated:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 227b
-	ldr r11, [r12, #68]
+	ldr r10, [r12, #68]
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #276
@@ -11077,10 +11111,10 @@ vg_dsa_verify_prevalidated:
 	bne 228b
 	mov r4, #0
 	str r4, [r10, #0]
-	movw r11, #14880
-	add r11, r12, r11
+	movw r10, #14880
+	add r10, r12, r10
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #512
 	add r10, r12, r10
 	movw r9, #532
@@ -11095,10 +11129,10 @@ vg_dsa_verify_prevalidated:
 	bne 229b
 	mov r4, #0
 	str r4, [r10, #0]
-	movw r11, #14784
-	add r11, r12, r11
+	movw r10, #14784
+	add r10, r12, r10
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #608
 	add r10, r12, r10
 	movw r9, #628
@@ -11113,18 +11147,18 @@ vg_dsa_verify_prevalidated:
 	bne 230b
 	mov r4, #0
 	str r4, [r10, #0]
-	mov r11, r12
+	mov r10, r12
 	mov r0, r12
 	movw r1, #152
 	bl {vg_dsa_mulmod_3}
-	mov r12, r11
-	movw r11, #14816
-	add r11, r12, r11
+	mov r12, r10
+	movw r10, #14816
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #544
 	add r10, r12, r10
 	movw r9, #564
@@ -11138,9 +11172,9 @@ vg_dsa_verify_prevalidated:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 231b
-	ldr r11, [r12, #68]
+	ldr r10, [r12, #68]
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #276
@@ -11155,9 +11189,9 @@ vg_dsa_verify_prevalidated:
 	bne 232b
 	mov r4, #0
 	str r4, [r10, #0]
-	ldr r11, [r12, #84]
+	ldr r10, [r12, #84]
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #512
 	add r10, r12, r10
 	movw r9, #532
@@ -11172,10 +11206,10 @@ vg_dsa_verify_prevalidated:
 	bne 233b
 	mov r4, #0
 	str r4, [r10, #0]
-	movw r11, #14784
-	add r11, r12, r11
+	movw r10, #14784
+	add r10, r12, r10
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #608
 	add r10, r12, r10
 	movw r9, #628
@@ -11190,18 +11224,18 @@ vg_dsa_verify_prevalidated:
 	bne 234b
 	mov r4, #0
 	str r4, [r10, #0]
-	mov r11, r12
+	mov r10, r12
 	mov r0, r12
 	movw r1, #152
 	bl {vg_dsa_mulmod_3}
-	mov r12, r11
-	movw r11, #14848
-	add r11, r12, r11
+	mov r12, r10
+	movw r10, #14848
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #544
 	add r10, r12, r10
 	movw r9, #564
@@ -11215,9 +11249,9 @@ vg_dsa_verify_prevalidated:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 235b
-	ldr r11, [r12, #76]
+	ldr r10, [r12, #76]
 	movw r8, #252
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #7648
 	add r10, r12, r10
 	movw r9, #7904
@@ -11230,10 +11264,10 @@ vg_dsa_verify_prevalidated:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 236b
-	movw r11, #14848
-	add r11, r12, r11
+	movw r10, #14848
+	add r10, r12, r10
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #7912
 	add r10, r12, r10
 	movw r9, #7932
@@ -11254,9 +11288,9 @@ vg_dsa_verify_prevalidated:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 238b
-	ldr r11, [r12, #64]
+	ldr r10, [r12, #64]
 	movw r8, #252
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #512
@@ -11269,9 +11303,9 @@ vg_dsa_verify_prevalidated:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 239b
-	ldr r11, [r12, #72]
+	ldr r10, [r12, #72]
 	movw r8, #252
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #2368
 	add r10, r12, r10
 	movw r9, #2624
@@ -11284,10 +11318,10 @@ vg_dsa_verify_prevalidated:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 240b
-	movw r11, #14816
-	add r11, r12, r11
+	movw r10, #14816
+	add r10, r12, r10
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #3160
 	add r10, r12, r10
 	movw r9, #3180
@@ -11313,10 +11347,10 @@ vg_dsa_verify_prevalidated:
 	movw r1, #1022
 	bl {vg_dsa_context_32}
 	mov r12, r4
-	mov r11, r12
+	mov r10, r12
 	mov r0, r12
 	bl {vg_dsa_table2_32}
-	mov r12, r11
+	mov r12, r10
 	movw lr, #48
 243:
 	movw r1, #7912
@@ -11393,18 +11427,18 @@ vg_dsa_verify_prevalidated:
 	orr r2, r2, r6
 	subs lr, lr, #1
 	bne 243b
-	mov r11, r12
+	mov r10, r12
 	mov r0, r12
 	movw r1, #80
 	bl {vg_dsa_pow2_32_8}
-	mov r12, r11
-	movw r11, #14944
-	add r11, r12, r11
+	mov r12, r10
+	movw r10, #14944
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #252
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #2632
 	add r10, r12, r10
 	movw r9, #2888
@@ -11418,9 +11452,9 @@ vg_dsa_verify_prevalidated:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 244b
-	ldr r11, [r12, #68]
+	ldr r10, [r12, #68]
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #276
@@ -11435,24 +11469,24 @@ vg_dsa_verify_prevalidated:
 	bne 245b
 	mov r4, #0
 	str r4, [r10, #0]
-	movw r11, #14944
-	add r11, r12, r11
+	movw r10, #14944
+	add r10, r12, r10
 	movw lr, #256
-	add lr, lr, r11
-	mov r2, r11
-	sub r3, lr, r11
-	mov r11, r12
+	add lr, lr, r10
+	mov r2, r10
+	sub r3, lr, r10
+	mov r10, r12
 	mov r0, r12
 	movw r1, #152
 	bl {vg_dsa_reduce_3}
-	mov r12, r11
-	movw r11, #14816
-	add r11, r12, r11
+	mov r12, r10
+	movw r10, #14816
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #544
 	add r10, r12, r10
 	movw r9, #564
@@ -11488,9 +11522,9 @@ vg_dsa_verify_prevalidated:
 	bl {vg_dsa_range_32_264_296}
 	mov r0, r12
 	bl {vg_dsa_range_32_264_s}
-	ldr r11, [r12, #68]
+	ldr r10, [r12, #68]
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #288
@@ -11503,11 +11537,11 @@ vg_dsa_verify_prevalidated:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 249b
-	ldr r11, [r12, #84]
+	ldr r10, [r12, #84]
 	ldr r4, [r12, #104]
-	add r11, r11, r4
+	add r10, r10, r4
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #576
 	add r10, r12, r10
 	movw r9, #608
@@ -11520,10 +11554,10 @@ vg_dsa_verify_prevalidated:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 250b
-	movw r11, #14912
-	add r11, r12, r11
+	movw r10, #14912
+	add r10, r12, r10
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #696
 	add r10, r12, r10
 	movw r9, #728
@@ -11536,18 +11570,18 @@ vg_dsa_verify_prevalidated:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 251b
-	mov r11, r12
+	mov r10, r12
 	mov r0, r12
 	movw r1, #182
 	bl {vg_dsa_pow_4_8}
-	mov r12, r11
-	movw r11, #14784
-	add r11, r12, r11
+	mov r12, r10
+	movw r10, #14784
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #616
 	add r10, r12, r10
 	movw r9, #648
@@ -11561,9 +11595,9 @@ vg_dsa_verify_prevalidated:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 252b
-	ldr r11, [r12, #68]
+	ldr r10, [r12, #68]
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #288
@@ -11576,23 +11610,23 @@ vg_dsa_verify_prevalidated:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 253b
-	ldr r11, [r12, #92]
+	ldr r10, [r12, #92]
 	ldr lr, [r12, #112]
-	add lr, lr, r11
-	mov r2, r11
-	sub r3, lr, r11
-	mov r11, r12
+	add lr, lr, r10
+	mov r2, r10
+	sub r3, lr, r10
+	mov r10, r12
 	mov r0, r12
 	movw r1, #182
 	bl {vg_dsa_reduce_4}
-	mov r12, r11
-	movw r11, #14880
-	add r11, r12, r11
+	mov r12, r10
+	movw r10, #14880
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #616
 	add r10, r12, r10
 	movw r9, #648
@@ -11606,9 +11640,9 @@ vg_dsa_verify_prevalidated:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 254b
-	ldr r11, [r12, #68]
+	ldr r10, [r12, #68]
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #288
@@ -11621,10 +11655,10 @@ vg_dsa_verify_prevalidated:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 255b
-	movw r11, #14880
-	add r11, r12, r11
+	movw r10, #14880
+	add r10, r12, r10
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #576
 	add r10, r12, r10
 	movw r9, #608
@@ -11637,10 +11671,10 @@ vg_dsa_verify_prevalidated:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 256b
-	movw r11, #14784
-	add r11, r12, r11
+	movw r10, #14784
+	add r10, r12, r10
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #696
 	add r10, r12, r10
 	movw r9, #728
@@ -11653,18 +11687,18 @@ vg_dsa_verify_prevalidated:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 257b
-	mov r11, r12
+	mov r10, r12
 	mov r0, r12
 	movw r1, #182
 	bl {vg_dsa_mulmod_4}
-	mov r12, r11
-	movw r11, #14816
-	add r11, r12, r11
+	mov r12, r10
+	movw r10, #14816
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #616
 	add r10, r12, r10
 	movw r9, #648
@@ -11678,9 +11712,9 @@ vg_dsa_verify_prevalidated:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 258b
-	ldr r11, [r12, #68]
+	ldr r10, [r12, #68]
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #288
@@ -11693,9 +11727,9 @@ vg_dsa_verify_prevalidated:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 259b
-	ldr r11, [r12, #84]
+	ldr r10, [r12, #84]
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #576
 	add r10, r12, r10
 	movw r9, #608
@@ -11708,10 +11742,10 @@ vg_dsa_verify_prevalidated:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 260b
-	movw r11, #14784
-	add r11, r12, r11
+	movw r10, #14784
+	add r10, r12, r10
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #696
 	add r10, r12, r10
 	movw r9, #728
@@ -11724,18 +11758,18 @@ vg_dsa_verify_prevalidated:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 261b
-	mov r11, r12
+	mov r10, r12
 	mov r0, r12
 	movw r1, #182
 	bl {vg_dsa_mulmod_4}
-	mov r12, r11
-	movw r11, #14848
-	add r11, r12, r11
+	mov r12, r10
+	movw r10, #14848
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #616
 	add r10, r12, r10
 	movw r9, #648
@@ -11749,9 +11783,9 @@ vg_dsa_verify_prevalidated:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 262b
-	ldr r11, [r12, #76]
+	ldr r10, [r12, #76]
 	movw r8, #380
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #11232
 	add r10, r12, r10
 	movw r9, #11616
@@ -11764,10 +11798,10 @@ vg_dsa_verify_prevalidated:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 263b
-	movw r11, #14848
-	add r11, r12, r11
+	movw r10, #14848
+	add r10, r12, r10
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #11624
 	add r10, r12, r10
 	movw r9, #11656
@@ -11788,9 +11822,9 @@ vg_dsa_verify_prevalidated:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 265b
-	ldr r11, [r12, #64]
+	ldr r10, [r12, #64]
 	movw r8, #380
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #640
@@ -11803,9 +11837,9 @@ vg_dsa_verify_prevalidated:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 266b
-	ldr r11, [r12, #72]
+	ldr r10, [r12, #72]
 	movw r8, #380
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #3392
 	add r10, r12, r10
 	movw r9, #3776
@@ -11818,10 +11852,10 @@ vg_dsa_verify_prevalidated:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 267b
-	movw r11, #14816
-	add r11, r12, r11
+	movw r10, #14816
+	add r10, r12, r10
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #4568
 	add r10, r12, r10
 	movw r9, #4600
@@ -11847,660 +11881,676 @@ vg_dsa_verify_prevalidated:
 	movw r1, #1502
 	bl {vg_dsa_context_48}
 	mov r12, r4
-	movw r11, #3784
-	add r11, r12, r11
+	movw lr, #3784
+	add lr, r12, lr
 	movw r10, #3000
 	add r10, r12, r10
 	movw r9, #3384
 	add r9, r12, r9
 270:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 270b
-	movw r11, #4176
-	add r11, r12, r11
+	movw lr, #4176
+	add lr, r12, lr
 	movw r10, #2608
 	add r10, r12, r10
 	movw r9, #2992
 	add r9, r12, r9
 271:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 271b
-	mov r11, r12
+	mov r0, r12
 	bl {vg_dsa_mul_48}
-	movw r11, #4960
-	add r11, r12, r11
+	mov r12, r0
+	movw lr, #4960
+	add lr, r12, lr
 	movw r10, #3784
 	add r10, r12, r10
 	movw r9, #4168
 	add r9, r12, r9
 272:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 272b
-	movw r11, #3784
-	add r11, r12, r11
+	movw lr, #3784
+	add lr, r12, lr
 	movw r10, #3392
 	add r10, r12, r10
 	movw r9, #3776
 	add r9, r12, r9
 273:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 273b
-	movw r11, #4176
-	add r11, r12, r11
+	movw lr, #4176
+	add lr, r12, lr
 	movw r10, #3000
 	add r10, r12, r10
 	movw r9, #3384
 	add r9, r12, r9
 274:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 274b
-	mov r11, r12
+	mov r0, r12
 	bl {vg_dsa_mul_48}
-	movw r11, #5352
-	add r11, r12, r11
+	mov r12, r0
+	movw lr, #5352
+	add lr, r12, lr
 	movw r10, #3784
 	add r10, r12, r10
 	movw r9, #4168
 	add r9, r12, r9
 275:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 275b
-	movw r11, #3784
-	add r11, r12, r11
+	movw lr, #3784
+	add lr, r12, lr
 	movw r10, #11232
 	add r10, r12, r10
 	movw r9, #11616
 	add r9, r12, r9
 276:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 276b
-	movw r11, #4176
-	add r11, r12, r11
+	movw lr, #4176
+	add lr, r12, lr
 	movw r10, #3000
 	add r10, r12, r10
 	movw r9, #3384
 	add r9, r12, r9
 277:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 277b
-	mov r11, r12
+	mov r0, r12
 	bl {vg_dsa_mul_48}
-	movw r11, #6528
-	add r11, r12, r11
+	mov r12, r0
+	movw lr, #6528
+	add lr, r12, lr
 	movw r10, #3784
 	add r10, r12, r10
 	movw r9, #4168
 	add r9, r12, r9
 278:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 278b
-	movw r11, #3784
-	add r11, r12, r11
+	movw lr, #3784
+	add lr, r12, lr
 	movw r10, #5352
 	add r10, r12, r10
 	movw r9, #5736
 	add r9, r12, r9
 279:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 279b
-	movw r11, #4176
-	add r11, r12, r11
+	movw lr, #4176
+	add lr, r12, lr
 	movw r10, #5352
 	add r10, r12, r10
 	movw r9, #5736
 	add r9, r12, r9
 280:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 280b
-	mov r11, r12
+	mov r0, r12
 	bl {vg_dsa_mul_48}
-	movw r11, #5744
-	add r11, r12, r11
+	mov r12, r0
+	movw lr, #5744
+	add lr, r12, lr
 	movw r10, #3784
 	add r10, r12, r10
 	movw r9, #4168
 	add r9, r12, r9
 281:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 281b
-	movw r11, #3784
-	add r11, r12, r11
+	movw lr, #3784
+	add lr, r12, lr
 	movw r10, #5744
 	add r10, r12, r10
 	movw r9, #6128
 	add r9, r12, r9
 282:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 282b
-	movw r11, #4176
-	add r11, r12, r11
+	movw lr, #4176
+	add lr, r12, lr
 	movw r10, #5352
 	add r10, r12, r10
 	movw r9, #5736
 	add r9, r12, r9
 283:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 283b
-	mov r11, r12
+	mov r0, r12
 	bl {vg_dsa_mul_48}
-	movw r11, #6136
-	add r11, r12, r11
+	mov r12, r0
+	movw lr, #6136
+	add lr, r12, lr
 	movw r10, #3784
 	add r10, r12, r10
 	movw r9, #4168
 	add r9, r12, r9
 284:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 284b
-	movw r11, #3784
-	add r11, r12, r11
+	movw lr, #3784
+	add lr, r12, lr
 	movw r10, #6528
 	add r10, r12, r10
 	movw r9, #6912
 	add r9, r12, r9
 285:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 285b
-	movw r11, #4176
-	add r11, r12, r11
+	movw lr, #4176
+	add lr, r12, lr
 	movw r10, #5352
 	add r10, r12, r10
 	movw r9, #5736
 	add r9, r12, r9
 286:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 286b
-	mov r11, r12
+	mov r0, r12
 	bl {vg_dsa_mul_48}
-	movw r11, #6920
-	add r11, r12, r11
+	mov r12, r0
+	movw lr, #6920
+	add lr, r12, lr
 	movw r10, #3784
 	add r10, r12, r10
 	movw r9, #4168
 	add r9, r12, r9
 287:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 287b
-	movw r11, #3784
-	add r11, r12, r11
+	movw lr, #3784
+	add lr, r12, lr
 	movw r10, #6528
 	add r10, r12, r10
 	movw r9, #6912
 	add r9, r12, r9
 288:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 288b
-	movw r11, #4176
-	add r11, r12, r11
+	movw lr, #4176
+	add lr, r12, lr
 	movw r10, #5744
 	add r10, r12, r10
 	movw r9, #6128
 	add r9, r12, r9
 289:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 289b
-	mov r11, r12
+	mov r0, r12
 	bl {vg_dsa_mul_48}
-	movw r11, #7312
-	add r11, r12, r11
+	mov r12, r0
+	movw lr, #7312
+	add lr, r12, lr
 	movw r10, #3784
 	add r10, r12, r10
 	movw r9, #4168
 	add r9, r12, r9
 290:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 290b
-	movw r11, #3784
-	add r11, r12, r11
+	movw lr, #3784
+	add lr, r12, lr
 	movw r10, #6528
 	add r10, r12, r10
 	movw r9, #6912
 	add r9, r12, r9
 291:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 291b
-	movw r11, #4176
-	add r11, r12, r11
+	movw lr, #4176
+	add lr, r12, lr
 	movw r10, #6136
 	add r10, r12, r10
 	movw r9, #6520
 	add r9, r12, r9
 292:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 292b
-	mov r11, r12
+	mov r0, r12
 	bl {vg_dsa_mul_48}
-	movw r11, #7704
-	add r11, r12, r11
+	mov r12, r0
+	movw lr, #7704
+	add lr, r12, lr
 	movw r10, #3784
 	add r10, r12, r10
 	movw r9, #4168
 	add r9, r12, r9
 293:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 293b
-	movw r11, #3784
-	add r11, r12, r11
+	movw lr, #3784
+	add lr, r12, lr
 	movw r10, #6528
 	add r10, r12, r10
 	movw r9, #6912
 	add r9, r12, r9
 294:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 294b
-	movw r11, #4176
-	add r11, r12, r11
+	movw lr, #4176
+	add lr, r12, lr
 	movw r10, #6528
 	add r10, r12, r10
 	movw r9, #6912
 	add r9, r12, r9
 295:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 295b
-	mov r11, r12
+	mov r0, r12
 	bl {vg_dsa_mul_48}
-	movw r11, #8096
-	add r11, r12, r11
+	mov r12, r0
+	movw lr, #8096
+	add lr, r12, lr
 	movw r10, #3784
 	add r10, r12, r10
 	movw r9, #4168
 	add r9, r12, r9
 296:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 296b
-	movw r11, #3784
-	add r11, r12, r11
+	movw lr, #3784
+	add lr, r12, lr
 	movw r10, #8096
 	add r10, r12, r10
 	movw r9, #8480
 	add r9, r12, r9
 297:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 297b
-	movw r11, #4176
-	add r11, r12, r11
+	movw lr, #4176
+	add lr, r12, lr
 	movw r10, #5352
 	add r10, r12, r10
 	movw r9, #5736
 	add r9, r12, r9
 298:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 298b
-	mov r11, r12
+	mov r0, r12
 	bl {vg_dsa_mul_48}
-	movw r11, #8488
-	add r11, r12, r11
+	mov r12, r0
+	movw lr, #8488
+	add lr, r12, lr
 	movw r10, #3784
 	add r10, r12, r10
 	movw r9, #4168
 	add r9, r12, r9
 299:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 299b
-	movw r11, #3784
-	add r11, r12, r11
+	movw lr, #3784
+	add lr, r12, lr
 	movw r10, #8096
 	add r10, r12, r10
 	movw r9, #8480
 	add r9, r12, r9
 2100:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2100b
-	movw r11, #4176
-	add r11, r12, r11
+	movw lr, #4176
+	add lr, r12, lr
 	movw r10, #5744
 	add r10, r12, r10
 	movw r9, #6128
 	add r9, r12, r9
 2101:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2101b
-	mov r11, r12
+	mov r0, r12
 	bl {vg_dsa_mul_48}
-	movw r11, #8880
-	add r11, r12, r11
+	mov r12, r0
+	movw lr, #8880
+	add lr, r12, lr
 	movw r10, #3784
 	add r10, r12, r10
 	movw r9, #4168
 	add r9, r12, r9
 2102:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2102b
-	movw r11, #3784
-	add r11, r12, r11
+	movw lr, #3784
+	add lr, r12, lr
 	movw r10, #8096
 	add r10, r12, r10
 	movw r9, #8480
 	add r9, r12, r9
 2103:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2103b
-	movw r11, #4176
-	add r11, r12, r11
+	movw lr, #4176
+	add lr, r12, lr
 	movw r10, #6136
 	add r10, r12, r10
 	movw r9, #6520
 	add r9, r12, r9
 2104:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2104b
-	mov r11, r12
+	mov r0, r12
 	bl {vg_dsa_mul_48}
-	movw r11, #9272
-	add r11, r12, r11
+	mov r12, r0
+	movw lr, #9272
+	add lr, r12, lr
 	movw r10, #3784
 	add r10, r12, r10
 	movw r9, #4168
 	add r9, r12, r9
 2105:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2105b
-	movw r11, #3784
-	add r11, r12, r11
+	movw lr, #3784
+	add lr, r12, lr
 	movw r10, #8096
 	add r10, r12, r10
 	movw r9, #8480
 	add r9, r12, r9
 2106:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2106b
-	movw r11, #4176
-	add r11, r12, r11
+	movw lr, #4176
+	add lr, r12, lr
 	movw r10, #6528
 	add r10, r12, r10
 	movw r9, #6912
 	add r9, r12, r9
 2107:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2107b
-	mov r11, r12
+	mov r0, r12
 	bl {vg_dsa_mul_48}
-	movw r11, #9664
-	add r11, r12, r11
+	mov r12, r0
+	movw lr, #9664
+	add lr, r12, lr
 	movw r10, #3784
 	add r10, r12, r10
 	movw r9, #4168
 	add r9, r12, r9
 2108:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2108b
-	movw r11, #3784
-	add r11, r12, r11
+	movw lr, #3784
+	add lr, r12, lr
 	movw r10, #9664
 	add r10, r12, r10
 	movw r9, #10048
 	add r9, r12, r9
 2109:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2109b
-	movw r11, #4176
-	add r11, r12, r11
+	movw lr, #4176
+	add lr, r12, lr
 	movw r10, #5352
 	add r10, r12, r10
 	movw r9, #5736
 	add r9, r12, r9
 2110:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2110b
-	mov r11, r12
+	mov r0, r12
 	bl {vg_dsa_mul_48}
-	movw r11, #10056
-	add r11, r12, r11
+	mov r12, r0
+	movw lr, #10056
+	add lr, r12, lr
 	movw r10, #3784
 	add r10, r12, r10
 	movw r9, #4168
 	add r9, r12, r9
 2111:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2111b
-	movw r11, #3784
-	add r11, r12, r11
+	movw lr, #3784
+	add lr, r12, lr
 	movw r10, #9664
 	add r10, r12, r10
 	movw r9, #10048
 	add r9, r12, r9
 2112:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2112b
-	movw r11, #4176
-	add r11, r12, r11
+	movw lr, #4176
+	add lr, r12, lr
 	movw r10, #5744
 	add r10, r12, r10
 	movw r9, #6128
 	add r9, r12, r9
 2113:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2113b
-	mov r11, r12
+	mov r0, r12
 	bl {vg_dsa_mul_48}
-	movw r11, #10448
-	add r11, r12, r11
+	mov r12, r0
+	movw lr, #10448
+	add lr, r12, lr
 	movw r10, #3784
 	add r10, r12, r10
 	movw r9, #4168
 	add r9, r12, r9
 2114:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2114b
-	movw r11, #3784
-	add r11, r12, r11
+	movw lr, #3784
+	add lr, r12, lr
 	movw r10, #9664
 	add r10, r12, r10
 	movw r9, #10048
 	add r9, r12, r9
 2115:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2115b
-	movw r11, #4176
-	add r11, r12, r11
+	movw lr, #4176
+	add lr, r12, lr
 	movw r10, #6136
 	add r10, r12, r10
 	movw r9, #6520
 	add r9, r12, r9
 2116:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2116b
-	mov r11, r12
+	mov r0, r12
 	bl {vg_dsa_mul_48}
-	movw r11, #10840
-	add r11, r12, r11
+	mov r12, r0
+	movw lr, #10840
+	add lr, r12, lr
 	movw r10, #3784
 	add r10, r12, r10
 	movw r9, #4168
 	add r9, r12, r9
 2117:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2117b
 	movw r10, #1040
@@ -14104,13 +14154,13 @@ vg_dsa_verify_prevalidated:
 	add r1, r1, #4
 	cmp r8, r9
 	bne 2174b
-	movw r11, #14944
-	add r11, r12, r11
+	movw r10, #14944
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #380
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #3784
 	add r10, r12, r10
 	movw r9, #4168
@@ -14124,9 +14174,9 @@ vg_dsa_verify_prevalidated:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 2175b
-	ldr r11, [r12, #68]
+	ldr r10, [r12, #68]
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #288
@@ -14139,24 +14189,24 @@ vg_dsa_verify_prevalidated:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 2176b
-	movw r11, #14944
-	add r11, r12, r11
+	movw r10, #14944
+	add r10, r12, r10
 	movw lr, #384
-	add lr, lr, r11
-	mov r2, r11
-	sub r3, lr, r11
-	mov r11, r12
+	add lr, lr, r10
+	mov r2, r10
+	sub r3, lr, r10
+	mov r10, r12
 	mov r0, r12
 	movw r1, #182
 	bl {vg_dsa_reduce_4}
-	mov r12, r11
-	movw r11, #14816
-	add r11, r12, r11
+	mov r12, r10
+	movw r10, #14816
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #616
 	add r10, r12, r10
 	movw r9, #648
@@ -14192,9 +14242,9 @@ vg_dsa_verify_prevalidated:
 	bl {vg_dsa_range_32_264_296}
 	mov r0, r12
 	bl {vg_dsa_range_32_264_s}
-	ldr r11, [r12, #68]
+	ldr r10, [r12, #68]
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #288
@@ -14207,11 +14257,11 @@ vg_dsa_verify_prevalidated:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 2180b
-	ldr r11, [r12, #84]
+	ldr r10, [r12, #84]
 	ldr r4, [r12, #104]
-	add r11, r11, r4
+	add r10, r10, r4
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #576
 	add r10, r12, r10
 	movw r9, #608
@@ -14224,10 +14274,10 @@ vg_dsa_verify_prevalidated:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 2181b
-	movw r11, #14912
-	add r11, r12, r11
+	movw r10, #14912
+	add r10, r12, r10
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #696
 	add r10, r12, r10
 	movw r9, #728
@@ -14240,18 +14290,18 @@ vg_dsa_verify_prevalidated:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 2182b
-	mov r11, r12
+	mov r10, r12
 	mov r0, r12
 	movw r1, #182
 	bl {vg_dsa_pow_4_8}
-	mov r12, r11
-	movw r11, #14784
-	add r11, r12, r11
+	mov r12, r10
+	movw r10, #14784
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #616
 	add r10, r12, r10
 	movw r9, #648
@@ -14265,9 +14315,9 @@ vg_dsa_verify_prevalidated:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 2183b
-	ldr r11, [r12, #68]
+	ldr r10, [r12, #68]
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #288
@@ -14280,23 +14330,23 @@ vg_dsa_verify_prevalidated:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 2184b
-	ldr r11, [r12, #92]
+	ldr r10, [r12, #92]
 	ldr lr, [r12, #112]
-	add lr, lr, r11
-	mov r2, r11
-	sub r3, lr, r11
-	mov r11, r12
+	add lr, lr, r10
+	mov r2, r10
+	sub r3, lr, r10
+	mov r10, r12
 	mov r0, r12
 	movw r1, #182
 	bl {vg_dsa_reduce_4}
-	mov r12, r11
-	movw r11, #14880
-	add r11, r12, r11
+	mov r12, r10
+	movw r10, #14880
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #616
 	add r10, r12, r10
 	movw r9, #648
@@ -14310,9 +14360,9 @@ vg_dsa_verify_prevalidated:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 2185b
-	ldr r11, [r12, #68]
+	ldr r10, [r12, #68]
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #288
@@ -14325,10 +14375,10 @@ vg_dsa_verify_prevalidated:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 2186b
-	movw r11, #14880
-	add r11, r12, r11
+	movw r10, #14880
+	add r10, r12, r10
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #576
 	add r10, r12, r10
 	movw r9, #608
@@ -14341,10 +14391,10 @@ vg_dsa_verify_prevalidated:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 2187b
-	movw r11, #14784
-	add r11, r12, r11
+	movw r10, #14784
+	add r10, r12, r10
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #696
 	add r10, r12, r10
 	movw r9, #728
@@ -14357,18 +14407,18 @@ vg_dsa_verify_prevalidated:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 2188b
-	mov r11, r12
+	mov r10, r12
 	mov r0, r12
 	movw r1, #182
 	bl {vg_dsa_mulmod_4}
-	mov r12, r11
-	movw r11, #14816
-	add r11, r12, r11
+	mov r12, r10
+	movw r10, #14816
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #616
 	add r10, r12, r10
 	movw r9, #648
@@ -14382,9 +14432,9 @@ vg_dsa_verify_prevalidated:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 2189b
-	ldr r11, [r12, #68]
+	ldr r10, [r12, #68]
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #288
@@ -14397,9 +14447,9 @@ vg_dsa_verify_prevalidated:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 2190b
-	ldr r11, [r12, #84]
+	ldr r10, [r12, #84]
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #576
 	add r10, r12, r10
 	movw r9, #608
@@ -14412,10 +14462,10 @@ vg_dsa_verify_prevalidated:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 2191b
-	movw r11, #14784
-	add r11, r12, r11
+	movw r10, #14784
+	add r10, r12, r10
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #696
 	add r10, r12, r10
 	movw r9, #728
@@ -14428,18 +14478,18 @@ vg_dsa_verify_prevalidated:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 2192b
-	mov r11, r12
+	mov r10, r12
 	mov r0, r12
 	movw r1, #182
 	bl {vg_dsa_mulmod_4}
-	mov r12, r11
-	movw r11, #14848
-	add r11, r12, r11
+	mov r12, r10
+	movw r10, #14848
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #616
 	add r10, r12, r10
 	movw r9, #648
@@ -14453,9 +14503,9 @@ vg_dsa_verify_prevalidated:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 2193b
-	ldr r11, [r12, #76]
+	ldr r10, [r12, #76]
 	movw r8, #252
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #7648
 	add r10, r12, r10
 	movw r9, #7904
@@ -14468,10 +14518,10 @@ vg_dsa_verify_prevalidated:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 2194b
-	movw r11, #14848
-	add r11, r12, r11
+	movw r10, #14848
+	add r10, r12, r10
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #7912
 	add r10, r12, r10
 	movw r9, #7944
@@ -14492,9 +14542,9 @@ vg_dsa_verify_prevalidated:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 2196b
-	ldr r11, [r12, #64]
+	ldr r10, [r12, #64]
 	movw r8, #252
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #512
@@ -14507,9 +14557,9 @@ vg_dsa_verify_prevalidated:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 2197b
-	ldr r11, [r12, #72]
+	ldr r10, [r12, #72]
 	movw r8, #252
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #2368
 	add r10, r12, r10
 	movw r9, #2624
@@ -14522,10 +14572,10 @@ vg_dsa_verify_prevalidated:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 2198b
-	movw r11, #14816
-	add r11, r12, r11
+	movw r10, #14816
+	add r10, r12, r10
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #3160
 	add r10, r12, r10
 	movw r9, #3192
@@ -14551,22 +14601,22 @@ vg_dsa_verify_prevalidated:
 	movw r1, #1022
 	bl {vg_dsa_context_32}
 	mov r12, r4
-	mov r11, r12
+	mov r10, r12
 	mov r0, r12
 	bl {vg_dsa_table2_32}
-	mov r12, r11
-	mov r11, r12
+	mov r12, r10
+	mov r10, r12
 	mov r0, r12
 	movw r1, #128
 	bl {vg_dsa_pow2_32_8}
-	mov r12, r11
-	movw r11, #14944
-	add r11, r12, r11
+	mov r12, r10
+	movw r10, #14944
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #252
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #2632
 	add r10, r12, r10
 	movw r9, #2888
@@ -14580,9 +14630,9 @@ vg_dsa_verify_prevalidated:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 2201b
-	ldr r11, [r12, #68]
+	ldr r10, [r12, #68]
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #288
@@ -14595,24 +14645,24 @@ vg_dsa_verify_prevalidated:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 2202b
-	movw r11, #14944
-	add r11, r12, r11
+	movw r10, #14944
+	add r10, r12, r10
 	movw lr, #256
-	add lr, lr, r11
-	mov r2, r11
-	sub r3, lr, r11
-	mov r11, r12
+	add lr, lr, r10
+	mov r2, r10
+	sub r3, lr, r10
+	mov r10, r12
 	mov r0, r12
 	movw r1, #182
 	bl {vg_dsa_reduce_4}
-	mov r12, r11
-	movw r11, #14816
-	add r11, r12, r11
+	mov r12, r10
+	movw r10, #14816
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #616
 	add r10, r12, r10
 	movw r9, #648
@@ -14648,9 +14698,9 @@ vg_dsa_verify_prevalidated:
 	bl {vg_dsa_range_28_264_296}
 	mov r0, r12
 	bl {vg_dsa_range_28_264_s}
-	ldr r11, [r12, #68]
+	ldr r10, [r12, #68]
 	movw r8, #24
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #284
@@ -14665,11 +14715,11 @@ vg_dsa_verify_prevalidated:
 	bne 2206b
 	mov r4, #0
 	str r4, [r10, #0]
-	ldr r11, [r12, #84]
+	ldr r10, [r12, #84]
 	ldr r4, [r12, #104]
-	add r11, r11, r4
+	add r10, r10, r4
 	movw r8, #24
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #576
 	add r10, r12, r10
 	movw r9, #604
@@ -14684,10 +14734,10 @@ vg_dsa_verify_prevalidated:
 	bne 2207b
 	mov r4, #0
 	str r4, [r10, #0]
-	movw r11, #14912
-	add r11, r12, r11
+	movw r10, #14912
+	add r10, r12, r10
 	movw r8, #24
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #696
 	add r10, r12, r10
 	movw r9, #724
@@ -14702,18 +14752,18 @@ vg_dsa_verify_prevalidated:
 	bne 2208b
 	mov r4, #0
 	str r4, [r10, #0]
-	mov r11, r12
+	mov r10, r12
 	mov r0, r12
 	movw r1, #182
 	bl {vg_dsa_pow_4_7}
-	mov r12, r11
-	movw r11, #14784
-	add r11, r12, r11
+	mov r12, r10
+	movw r10, #14784
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #24
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #616
 	add r10, r12, r10
 	movw r9, #644
@@ -14727,9 +14777,9 @@ vg_dsa_verify_prevalidated:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 2209b
-	ldr r11, [r12, #68]
+	ldr r10, [r12, #68]
 	movw r8, #24
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #284
@@ -14744,23 +14794,23 @@ vg_dsa_verify_prevalidated:
 	bne 2210b
 	mov r4, #0
 	str r4, [r10, #0]
-	ldr r11, [r12, #92]
+	ldr r10, [r12, #92]
 	ldr lr, [r12, #112]
-	add lr, lr, r11
-	mov r2, r11
-	sub r3, lr, r11
-	mov r11, r12
+	add lr, lr, r10
+	mov r2, r10
+	sub r3, lr, r10
+	mov r10, r12
 	mov r0, r12
 	movw r1, #182
 	bl {vg_dsa_reduce_4}
-	mov r12, r11
-	movw r11, #14880
-	add r11, r12, r11
+	mov r12, r10
+	movw r10, #14880
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #24
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #616
 	add r10, r12, r10
 	movw r9, #644
@@ -14774,9 +14824,9 @@ vg_dsa_verify_prevalidated:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 2211b
-	ldr r11, [r12, #68]
+	ldr r10, [r12, #68]
 	movw r8, #24
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #284
@@ -14791,10 +14841,10 @@ vg_dsa_verify_prevalidated:
 	bne 2212b
 	mov r4, #0
 	str r4, [r10, #0]
-	movw r11, #14880
-	add r11, r12, r11
+	movw r10, #14880
+	add r10, r12, r10
 	movw r8, #24
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #576
 	add r10, r12, r10
 	movw r9, #604
@@ -14809,10 +14859,10 @@ vg_dsa_verify_prevalidated:
 	bne 2213b
 	mov r4, #0
 	str r4, [r10, #0]
-	movw r11, #14784
-	add r11, r12, r11
+	movw r10, #14784
+	add r10, r12, r10
 	movw r8, #24
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #696
 	add r10, r12, r10
 	movw r9, #724
@@ -14827,18 +14877,18 @@ vg_dsa_verify_prevalidated:
 	bne 2214b
 	mov r4, #0
 	str r4, [r10, #0]
-	mov r11, r12
+	mov r10, r12
 	mov r0, r12
 	movw r1, #182
 	bl {vg_dsa_mulmod_4}
-	mov r12, r11
-	movw r11, #14816
-	add r11, r12, r11
+	mov r12, r10
+	movw r10, #14816
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #24
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #616
 	add r10, r12, r10
 	movw r9, #644
@@ -14852,9 +14902,9 @@ vg_dsa_verify_prevalidated:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 2215b
-	ldr r11, [r12, #68]
+	ldr r10, [r12, #68]
 	movw r8, #24
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #284
@@ -14869,9 +14919,9 @@ vg_dsa_verify_prevalidated:
 	bne 2216b
 	mov r4, #0
 	str r4, [r10, #0]
-	ldr r11, [r12, #84]
+	ldr r10, [r12, #84]
 	movw r8, #24
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #576
 	add r10, r12, r10
 	movw r9, #604
@@ -14886,10 +14936,10 @@ vg_dsa_verify_prevalidated:
 	bne 2217b
 	mov r4, #0
 	str r4, [r10, #0]
-	movw r11, #14784
-	add r11, r12, r11
+	movw r10, #14784
+	add r10, r12, r10
 	movw r8, #24
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #696
 	add r10, r12, r10
 	movw r9, #724
@@ -14904,18 +14954,18 @@ vg_dsa_verify_prevalidated:
 	bne 2218b
 	mov r4, #0
 	str r4, [r10, #0]
-	mov r11, r12
+	mov r10, r12
 	mov r0, r12
 	movw r1, #182
 	bl {vg_dsa_mulmod_4}
-	mov r12, r11
-	movw r11, #14848
-	add r11, r12, r11
+	mov r12, r10
+	movw r10, #14848
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #24
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #616
 	add r10, r12, r10
 	movw r9, #644
@@ -14929,9 +14979,9 @@ vg_dsa_verify_prevalidated:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 2219b
-	ldr r11, [r12, #76]
+	ldr r10, [r12, #76]
 	movw r8, #252
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #7648
 	add r10, r12, r10
 	movw r9, #7904
@@ -14944,10 +14994,10 @@ vg_dsa_verify_prevalidated:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 2220b
-	movw r11, #14848
-	add r11, r12, r11
+	movw r10, #14848
+	add r10, r12, r10
 	movw r8, #24
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #7912
 	add r10, r12, r10
 	movw r9, #7940
@@ -14968,9 +15018,9 @@ vg_dsa_verify_prevalidated:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 2222b
-	ldr r11, [r12, #64]
+	ldr r10, [r12, #64]
 	movw r8, #252
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #512
@@ -14983,9 +15033,9 @@ vg_dsa_verify_prevalidated:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 2223b
-	ldr r11, [r12, #72]
+	ldr r10, [r12, #72]
 	movw r8, #252
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #2368
 	add r10, r12, r10
 	movw r9, #2624
@@ -14998,10 +15048,10 @@ vg_dsa_verify_prevalidated:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 2224b
-	movw r11, #14816
-	add r11, r12, r11
+	movw r10, #14816
+	add r10, r12, r10
 	movw r8, #24
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #3160
 	add r10, r12, r10
 	movw r9, #3188
@@ -15027,10 +15077,10 @@ vg_dsa_verify_prevalidated:
 	movw r1, #1022
 	bl {vg_dsa_context_32}
 	mov r12, r4
-	mov r11, r12
+	mov r10, r12
 	mov r0, r12
 	bl {vg_dsa_table2_32}
-	mov r12, r11
+	mov r12, r10
 	movw lr, #16
 2227:
 	movw r1, #7912
@@ -15107,18 +15157,18 @@ vg_dsa_verify_prevalidated:
 	orr r2, r2, r6
 	subs lr, lr, #1
 	bne 2227b
-	mov r11, r12
+	mov r10, r12
 	mov r0, r12
 	movw r1, #112
 	bl {vg_dsa_pow2_32_8}
-	mov r12, r11
-	movw r11, #14944
-	add r11, r12, r11
+	mov r12, r10
+	movw r10, #14944
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #252
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #2632
 	add r10, r12, r10
 	movw r9, #2888
@@ -15132,9 +15182,9 @@ vg_dsa_verify_prevalidated:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 2228b
-	ldr r11, [r12, #68]
+	ldr r10, [r12, #68]
 	movw r8, #24
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #284
@@ -15149,24 +15199,24 @@ vg_dsa_verify_prevalidated:
 	bne 2229b
 	mov r4, #0
 	str r4, [r10, #0]
-	movw r11, #14944
-	add r11, r12, r11
+	movw r10, #14944
+	add r10, r12, r10
 	movw lr, #256
-	add lr, lr, r11
-	mov r2, r11
-	sub r3, lr, r11
-	mov r11, r12
+	add lr, lr, r10
+	mov r2, r10
+	sub r3, lr, r10
+	mov r10, r12
 	mov r0, r12
 	movw r1, #182
 	bl {vg_dsa_reduce_4}
-	mov r12, r11
-	movw r11, #14816
-	add r11, r12, r11
+	mov r12, r10
+	movw r10, #14816
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #24
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #616
 	add r10, r12, r10
 	movw r9, #644
@@ -15202,9 +15252,9 @@ vg_dsa_verify_prevalidated:
 	bl {vg_dsa_range_20_264_296}
 	mov r0, r12
 	bl {vg_dsa_range_20_264_s}
-	ldr r11, [r12, #68]
+	ldr r10, [r12, #68]
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #276
@@ -15219,11 +15269,11 @@ vg_dsa_verify_prevalidated:
 	bne 2233b
 	mov r4, #0
 	str r4, [r10, #0]
-	ldr r11, [r12, #84]
+	ldr r10, [r12, #84]
 	ldr r4, [r12, #104]
-	add r11, r11, r4
+	add r10, r10, r4
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #512
 	add r10, r12, r10
 	movw r9, #532
@@ -15238,10 +15288,10 @@ vg_dsa_verify_prevalidated:
 	bne 2234b
 	mov r4, #0
 	str r4, [r10, #0]
-	movw r11, #14912
-	add r11, r12, r11
+	movw r10, #14912
+	add r10, r12, r10
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #608
 	add r10, r12, r10
 	movw r9, #628
@@ -15256,18 +15306,18 @@ vg_dsa_verify_prevalidated:
 	bne 2235b
 	mov r4, #0
 	str r4, [r10, #0]
-	mov r11, r12
+	mov r10, r12
 	mov r0, r12
 	movw r1, #152
 	bl {vg_dsa_pow_3_5}
-	mov r12, r11
-	movw r11, #14784
-	add r11, r12, r11
+	mov r12, r10
+	movw r10, #14784
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #544
 	add r10, r12, r10
 	movw r9, #564
@@ -15281,9 +15331,9 @@ vg_dsa_verify_prevalidated:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 2236b
-	ldr r11, [r12, #68]
+	ldr r10, [r12, #68]
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #276
@@ -15298,23 +15348,23 @@ vg_dsa_verify_prevalidated:
 	bne 2237b
 	mov r4, #0
 	str r4, [r10, #0]
-	ldr r11, [r12, #92]
+	ldr r10, [r12, #92]
 	ldr lr, [r12, #112]
-	add lr, lr, r11
-	mov r2, r11
-	sub r3, lr, r11
-	mov r11, r12
+	add lr, lr, r10
+	mov r2, r10
+	sub r3, lr, r10
+	mov r10, r12
 	mov r0, r12
 	movw r1, #152
 	bl {vg_dsa_reduce_3}
-	mov r12, r11
-	movw r11, #14880
-	add r11, r12, r11
+	mov r12, r10
+	movw r10, #14880
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #544
 	add r10, r12, r10
 	movw r9, #564
@@ -15328,9 +15378,9 @@ vg_dsa_verify_prevalidated:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 2238b
-	ldr r11, [r12, #68]
+	ldr r10, [r12, #68]
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #276
@@ -15345,10 +15395,10 @@ vg_dsa_verify_prevalidated:
 	bne 2239b
 	mov r4, #0
 	str r4, [r10, #0]
-	movw r11, #14880
-	add r11, r12, r11
+	movw r10, #14880
+	add r10, r12, r10
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #512
 	add r10, r12, r10
 	movw r9, #532
@@ -15363,10 +15413,10 @@ vg_dsa_verify_prevalidated:
 	bne 2240b
 	mov r4, #0
 	str r4, [r10, #0]
-	movw r11, #14784
-	add r11, r12, r11
+	movw r10, #14784
+	add r10, r12, r10
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #608
 	add r10, r12, r10
 	movw r9, #628
@@ -15381,18 +15431,18 @@ vg_dsa_verify_prevalidated:
 	bne 2241b
 	mov r4, #0
 	str r4, [r10, #0]
-	mov r11, r12
+	mov r10, r12
 	mov r0, r12
 	movw r1, #152
 	bl {vg_dsa_mulmod_3}
-	mov r12, r11
-	movw r11, #14816
-	add r11, r12, r11
+	mov r12, r10
+	movw r10, #14816
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #544
 	add r10, r12, r10
 	movw r9, #564
@@ -15406,9 +15456,9 @@ vg_dsa_verify_prevalidated:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 2242b
-	ldr r11, [r12, #68]
+	ldr r10, [r12, #68]
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #276
@@ -15423,9 +15473,9 @@ vg_dsa_verify_prevalidated:
 	bne 2243b
 	mov r4, #0
 	str r4, [r10, #0]
-	ldr r11, [r12, #84]
+	ldr r10, [r12, #84]
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #512
 	add r10, r12, r10
 	movw r9, #532
@@ -15440,10 +15490,10 @@ vg_dsa_verify_prevalidated:
 	bne 2244b
 	mov r4, #0
 	str r4, [r10, #0]
-	movw r11, #14784
-	add r11, r12, r11
+	movw r10, #14784
+	add r10, r12, r10
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #608
 	add r10, r12, r10
 	movw r9, #628
@@ -15458,18 +15508,18 @@ vg_dsa_verify_prevalidated:
 	bne 2245b
 	mov r4, #0
 	str r4, [r10, #0]
-	mov r11, r12
+	mov r10, r12
 	mov r0, r12
 	movw r1, #152
 	bl {vg_dsa_mulmod_3}
-	mov r12, r11
-	movw r11, #14848
-	add r11, r12, r11
+	mov r12, r10
+	movw r10, #14848
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #544
 	add r10, r12, r10
 	movw r9, #564
@@ -15483,9 +15533,9 @@ vg_dsa_verify_prevalidated:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 2246b
-	ldr r11, [r12, #76]
+	ldr r10, [r12, #76]
 	movw r8, #124
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #4064
 	add r10, r12, r10
 	movw r9, #4192
@@ -15498,10 +15548,10 @@ vg_dsa_verify_prevalidated:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 2247b
-	movw r11, #14848
-	add r11, r12, r11
+	movw r10, #14848
+	add r10, r12, r10
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #4200
 	add r10, r12, r10
 	movw r9, #4220
@@ -15522,9 +15572,9 @@ vg_dsa_verify_prevalidated:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 2249b
-	ldr r11, [r12, #64]
+	ldr r10, [r12, #64]
 	movw r8, #124
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #384
@@ -15537,9 +15587,9 @@ vg_dsa_verify_prevalidated:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 2250b
-	ldr r11, [r12, #72]
+	ldr r10, [r12, #72]
 	movw r8, #124
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #1344
 	add r10, r12, r10
 	movw r9, #1472
@@ -15552,10 +15602,10 @@ vg_dsa_verify_prevalidated:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 2251b
-	movw r11, #14816
-	add r11, r12, r11
+	movw r10, #14816
+	add r10, r12, r10
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #1752
 	add r10, r12, r10
 	movw r9, #1772
@@ -15581,660 +15631,676 @@ vg_dsa_verify_prevalidated:
 	movw r1, #542
 	bl {vg_dsa_context_16}
 	mov r12, r4
-	movw r11, #1480
-	add r11, r12, r11
+	movw lr, #1480
+	add lr, r12, lr
 	movw r10, #1208
 	add r10, r12, r10
 	movw r9, #1336
 	add r9, r12, r9
 2254:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2254b
-	movw r11, #1616
-	add r11, r12, r11
+	movw lr, #1616
+	add lr, r12, lr
 	movw r10, #1072
 	add r10, r12, r10
 	movw r9, #1200
 	add r9, r12, r9
 2255:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2255b
-	mov r11, r12
+	mov r0, r12
 	bl {vg_dsa_mul_16}
-	movw r11, #1888
-	add r11, r12, r11
+	mov r12, r0
+	movw lr, #1888
+	add lr, r12, lr
 	movw r10, #1480
 	add r10, r12, r10
 	movw r9, #1608
 	add r9, r12, r9
 2256:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2256b
-	movw r11, #1480
-	add r11, r12, r11
+	movw lr, #1480
+	add lr, r12, lr
 	movw r10, #1344
 	add r10, r12, r10
 	movw r9, #1472
 	add r9, r12, r9
 2257:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2257b
-	movw r11, #1616
-	add r11, r12, r11
+	movw lr, #1616
+	add lr, r12, lr
 	movw r10, #1208
 	add r10, r12, r10
 	movw r9, #1336
 	add r9, r12, r9
 2258:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2258b
-	mov r11, r12
+	mov r0, r12
 	bl {vg_dsa_mul_16}
-	movw r11, #2024
-	add r11, r12, r11
+	mov r12, r0
+	movw lr, #2024
+	add lr, r12, lr
 	movw r10, #1480
 	add r10, r12, r10
 	movw r9, #1608
 	add r9, r12, r9
 2259:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2259b
-	movw r11, #1480
-	add r11, r12, r11
+	movw lr, #1480
+	add lr, r12, lr
 	movw r10, #4064
 	add r10, r12, r10
 	movw r9, #4192
 	add r9, r12, r9
 2260:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2260b
-	movw r11, #1616
-	add r11, r12, r11
+	movw lr, #1616
+	add lr, r12, lr
 	movw r10, #1208
 	add r10, r12, r10
 	movw r9, #1336
 	add r9, r12, r9
 2261:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2261b
-	mov r11, r12
+	mov r0, r12
 	bl {vg_dsa_mul_16}
-	movw r11, #2432
-	add r11, r12, r11
+	mov r12, r0
+	movw lr, #2432
+	add lr, r12, lr
 	movw r10, #1480
 	add r10, r12, r10
 	movw r9, #1608
 	add r9, r12, r9
 2262:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2262b
-	movw r11, #1480
-	add r11, r12, r11
+	movw lr, #1480
+	add lr, r12, lr
 	movw r10, #2024
 	add r10, r12, r10
 	movw r9, #2152
 	add r9, r12, r9
 2263:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2263b
-	movw r11, #1616
-	add r11, r12, r11
+	movw lr, #1616
+	add lr, r12, lr
 	movw r10, #2024
 	add r10, r12, r10
 	movw r9, #2152
 	add r9, r12, r9
 2264:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2264b
-	mov r11, r12
+	mov r0, r12
 	bl {vg_dsa_mul_16}
-	movw r11, #2160
-	add r11, r12, r11
+	mov r12, r0
+	movw lr, #2160
+	add lr, r12, lr
 	movw r10, #1480
 	add r10, r12, r10
 	movw r9, #1608
 	add r9, r12, r9
 2265:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2265b
-	movw r11, #1480
-	add r11, r12, r11
+	movw lr, #1480
+	add lr, r12, lr
 	movw r10, #2160
 	add r10, r12, r10
 	movw r9, #2288
 	add r9, r12, r9
 2266:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2266b
-	movw r11, #1616
-	add r11, r12, r11
+	movw lr, #1616
+	add lr, r12, lr
 	movw r10, #2024
 	add r10, r12, r10
 	movw r9, #2152
 	add r9, r12, r9
 2267:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2267b
-	mov r11, r12
+	mov r0, r12
 	bl {vg_dsa_mul_16}
-	movw r11, #2296
-	add r11, r12, r11
+	mov r12, r0
+	movw lr, #2296
+	add lr, r12, lr
 	movw r10, #1480
 	add r10, r12, r10
 	movw r9, #1608
 	add r9, r12, r9
 2268:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2268b
-	movw r11, #1480
-	add r11, r12, r11
+	movw lr, #1480
+	add lr, r12, lr
 	movw r10, #2432
 	add r10, r12, r10
 	movw r9, #2560
 	add r9, r12, r9
 2269:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2269b
-	movw r11, #1616
-	add r11, r12, r11
+	movw lr, #1616
+	add lr, r12, lr
 	movw r10, #2024
 	add r10, r12, r10
 	movw r9, #2152
 	add r9, r12, r9
 2270:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2270b
-	mov r11, r12
+	mov r0, r12
 	bl {vg_dsa_mul_16}
-	movw r11, #2568
-	add r11, r12, r11
+	mov r12, r0
+	movw lr, #2568
+	add lr, r12, lr
 	movw r10, #1480
 	add r10, r12, r10
 	movw r9, #1608
 	add r9, r12, r9
 2271:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2271b
-	movw r11, #1480
-	add r11, r12, r11
+	movw lr, #1480
+	add lr, r12, lr
 	movw r10, #2432
 	add r10, r12, r10
 	movw r9, #2560
 	add r9, r12, r9
 2272:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2272b
-	movw r11, #1616
-	add r11, r12, r11
+	movw lr, #1616
+	add lr, r12, lr
 	movw r10, #2160
 	add r10, r12, r10
 	movw r9, #2288
 	add r9, r12, r9
 2273:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2273b
-	mov r11, r12
+	mov r0, r12
 	bl {vg_dsa_mul_16}
-	movw r11, #2704
-	add r11, r12, r11
+	mov r12, r0
+	movw lr, #2704
+	add lr, r12, lr
 	movw r10, #1480
 	add r10, r12, r10
 	movw r9, #1608
 	add r9, r12, r9
 2274:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2274b
-	movw r11, #1480
-	add r11, r12, r11
+	movw lr, #1480
+	add lr, r12, lr
 	movw r10, #2432
 	add r10, r12, r10
 	movw r9, #2560
 	add r9, r12, r9
 2275:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2275b
-	movw r11, #1616
-	add r11, r12, r11
+	movw lr, #1616
+	add lr, r12, lr
 	movw r10, #2296
 	add r10, r12, r10
 	movw r9, #2424
 	add r9, r12, r9
 2276:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2276b
-	mov r11, r12
+	mov r0, r12
 	bl {vg_dsa_mul_16}
-	movw r11, #2840
-	add r11, r12, r11
+	mov r12, r0
+	movw lr, #2840
+	add lr, r12, lr
 	movw r10, #1480
 	add r10, r12, r10
 	movw r9, #1608
 	add r9, r12, r9
 2277:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2277b
-	movw r11, #1480
-	add r11, r12, r11
+	movw lr, #1480
+	add lr, r12, lr
 	movw r10, #2432
 	add r10, r12, r10
 	movw r9, #2560
 	add r9, r12, r9
 2278:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2278b
-	movw r11, #1616
-	add r11, r12, r11
+	movw lr, #1616
+	add lr, r12, lr
 	movw r10, #2432
 	add r10, r12, r10
 	movw r9, #2560
 	add r9, r12, r9
 2279:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2279b
-	mov r11, r12
+	mov r0, r12
 	bl {vg_dsa_mul_16}
-	movw r11, #2976
-	add r11, r12, r11
+	mov r12, r0
+	movw lr, #2976
+	add lr, r12, lr
 	movw r10, #1480
 	add r10, r12, r10
 	movw r9, #1608
 	add r9, r12, r9
 2280:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2280b
-	movw r11, #1480
-	add r11, r12, r11
+	movw lr, #1480
+	add lr, r12, lr
 	movw r10, #2976
 	add r10, r12, r10
 	movw r9, #3104
 	add r9, r12, r9
 2281:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2281b
-	movw r11, #1616
-	add r11, r12, r11
+	movw lr, #1616
+	add lr, r12, lr
 	movw r10, #2024
 	add r10, r12, r10
 	movw r9, #2152
 	add r9, r12, r9
 2282:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2282b
-	mov r11, r12
+	mov r0, r12
 	bl {vg_dsa_mul_16}
-	movw r11, #3112
-	add r11, r12, r11
+	mov r12, r0
+	movw lr, #3112
+	add lr, r12, lr
 	movw r10, #1480
 	add r10, r12, r10
 	movw r9, #1608
 	add r9, r12, r9
 2283:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2283b
-	movw r11, #1480
-	add r11, r12, r11
+	movw lr, #1480
+	add lr, r12, lr
 	movw r10, #2976
 	add r10, r12, r10
 	movw r9, #3104
 	add r9, r12, r9
 2284:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2284b
-	movw r11, #1616
-	add r11, r12, r11
+	movw lr, #1616
+	add lr, r12, lr
 	movw r10, #2160
 	add r10, r12, r10
 	movw r9, #2288
 	add r9, r12, r9
 2285:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2285b
-	mov r11, r12
+	mov r0, r12
 	bl {vg_dsa_mul_16}
-	movw r11, #3248
-	add r11, r12, r11
+	mov r12, r0
+	movw lr, #3248
+	add lr, r12, lr
 	movw r10, #1480
 	add r10, r12, r10
 	movw r9, #1608
 	add r9, r12, r9
 2286:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2286b
-	movw r11, #1480
-	add r11, r12, r11
+	movw lr, #1480
+	add lr, r12, lr
 	movw r10, #2976
 	add r10, r12, r10
 	movw r9, #3104
 	add r9, r12, r9
 2287:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2287b
-	movw r11, #1616
-	add r11, r12, r11
+	movw lr, #1616
+	add lr, r12, lr
 	movw r10, #2296
 	add r10, r12, r10
 	movw r9, #2424
 	add r9, r12, r9
 2288:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2288b
-	mov r11, r12
+	mov r0, r12
 	bl {vg_dsa_mul_16}
-	movw r11, #3384
-	add r11, r12, r11
+	mov r12, r0
+	movw lr, #3384
+	add lr, r12, lr
 	movw r10, #1480
 	add r10, r12, r10
 	movw r9, #1608
 	add r9, r12, r9
 2289:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2289b
-	movw r11, #1480
-	add r11, r12, r11
+	movw lr, #1480
+	add lr, r12, lr
 	movw r10, #2976
 	add r10, r12, r10
 	movw r9, #3104
 	add r9, r12, r9
 2290:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2290b
-	movw r11, #1616
-	add r11, r12, r11
+	movw lr, #1616
+	add lr, r12, lr
 	movw r10, #2432
 	add r10, r12, r10
 	movw r9, #2560
 	add r9, r12, r9
 2291:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2291b
-	mov r11, r12
+	mov r0, r12
 	bl {vg_dsa_mul_16}
-	movw r11, #3520
-	add r11, r12, r11
+	mov r12, r0
+	movw lr, #3520
+	add lr, r12, lr
 	movw r10, #1480
 	add r10, r12, r10
 	movw r9, #1608
 	add r9, r12, r9
 2292:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2292b
-	movw r11, #1480
-	add r11, r12, r11
+	movw lr, #1480
+	add lr, r12, lr
 	movw r10, #3520
 	add r10, r12, r10
 	movw r9, #3648
 	add r9, r12, r9
 2293:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2293b
-	movw r11, #1616
-	add r11, r12, r11
+	movw lr, #1616
+	add lr, r12, lr
 	movw r10, #2024
 	add r10, r12, r10
 	movw r9, #2152
 	add r9, r12, r9
 2294:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2294b
-	mov r11, r12
+	mov r0, r12
 	bl {vg_dsa_mul_16}
-	movw r11, #3656
-	add r11, r12, r11
+	mov r12, r0
+	movw lr, #3656
+	add lr, r12, lr
 	movw r10, #1480
 	add r10, r12, r10
 	movw r9, #1608
 	add r9, r12, r9
 2295:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2295b
-	movw r11, #1480
-	add r11, r12, r11
+	movw lr, #1480
+	add lr, r12, lr
 	movw r10, #3520
 	add r10, r12, r10
 	movw r9, #3648
 	add r9, r12, r9
 2296:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2296b
-	movw r11, #1616
-	add r11, r12, r11
+	movw lr, #1616
+	add lr, r12, lr
 	movw r10, #2160
 	add r10, r12, r10
 	movw r9, #2288
 	add r9, r12, r9
 2297:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2297b
-	mov r11, r12
+	mov r0, r12
 	bl {vg_dsa_mul_16}
-	movw r11, #3792
-	add r11, r12, r11
+	mov r12, r0
+	movw lr, #3792
+	add lr, r12, lr
 	movw r10, #1480
 	add r10, r12, r10
 	movw r9, #1608
 	add r9, r12, r9
 2298:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2298b
-	movw r11, #1480
-	add r11, r12, r11
+	movw lr, #1480
+	add lr, r12, lr
 	movw r10, #3520
 	add r10, r12, r10
 	movw r9, #3648
 	add r9, r12, r9
 2299:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2299b
-	movw r11, #1616
-	add r11, r12, r11
+	movw lr, #1616
+	add lr, r12, lr
 	movw r10, #2296
 	add r10, r12, r10
 	movw r9, #2424
 	add r9, r12, r9
 2300:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2300b
-	mov r11, r12
+	mov r0, r12
 	bl {vg_dsa_mul_16}
-	movw r11, #3928
-	add r11, r12, r11
+	mov r12, r0
+	movw lr, #3928
+	add lr, r12, lr
 	movw r10, #1480
 	add r10, r12, r10
 	movw r9, #1608
 	add r9, r12, r9
 2301:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 2301b
 	movw r10, #528
@@ -17814,13 +17880,13 @@ vg_dsa_verify_prevalidated:
 	add r1, r1, #4
 	cmp r8, r9
 	bne 2358b
-	movw r11, #14944
-	add r11, r12, r11
+	movw r10, #14944
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #124
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #1480
 	add r10, r12, r10
 	movw r9, #1608
@@ -17834,9 +17900,9 @@ vg_dsa_verify_prevalidated:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 2359b
-	ldr r11, [r12, #68]
+	ldr r10, [r12, #68]
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #276
@@ -17851,24 +17917,24 @@ vg_dsa_verify_prevalidated:
 	bne 2360b
 	mov r4, #0
 	str r4, [r10, #0]
-	movw r11, #14944
-	add r11, r12, r11
+	movw r10, #14944
+	add r10, r12, r10
 	movw lr, #128
-	add lr, lr, r11
-	mov r2, r11
-	sub r3, lr, r11
-	mov r11, r12
+	add lr, lr, r10
+	mov r2, r10
+	sub r3, lr, r10
+	mov r10, r12
 	mov r0, r12
 	movw r1, #152
 	bl {vg_dsa_reduce_3}
-	mov r12, r11
-	movw r11, #14816
-	add r11, r12, r11
+	mov r12, r10
+	movw r10, #14816
+	add r10, r12, r10
 	mov r4, #0
 	sub r4, r4, #1
 	mov r3, r4
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #544
 	add r10, r12, r10
 	movw r9, #564
@@ -18354,11 +18420,11 @@ vg_dsa_parameter_search_umaal:
 230:
 	ldr r0, [r8, #0]
 	ldr lr, [r8, #16]
-	mov r11, #0
+	mov r5, #0
 231:
 	ldr r4, [r0, #0]
-	orr r3, r11, r4, lsl #1
-	lsr r11, r4, #31
+	orr r3, r5, r4, lsl #1
+	lsr r5, r4, #31
 	str r3, [r0, #0]
 	add r0, r0, #4
 	subs lr, lr, #1
@@ -18368,8 +18434,8 @@ vg_dsa_parameter_search_umaal:
 	add lr, lr, #1
 232:
 	ldr r4, [r0, #0]
-	orr r3, r11, r4, lsl #1
-	lsr r11, r4, #31
+	orr r3, r5, r4, lsl #1
+	lsr r5, r4, #31
 	str r3, [r0, #0]
 	add r0, r0, #4
 	subs lr, lr, #1
@@ -18381,16 +18447,16 @@ vg_dsa_parameter_search_umaal:
 	ldr r7, [r8, #16]
 	add r7, r7, #1
 	mov lr, r7
-	mov r11, #0
+	mov r5, #0
 233:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
@@ -18404,7 +18470,7 @@ vg_dsa_parameter_search_umaal:
 	mov r0, r9
 	mov lr, r7
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 234:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
@@ -18419,8 +18485,8 @@ vg_dsa_parameter_search_umaal:
 	bne 234b
 	ldr r0, [r8, #0]
 	ldr r3, [r0, #0]
-	eor r11, r11, #1
-	add r3, r3, r11
+	eor r5, r5, #1
+	add r3, r3, r5
 	str r3, [r0, #0]
 	subs r6, r6, #1
 	bne 230b
@@ -18436,16 +18502,16 @@ vg_dsa_parameter_search_umaal:
 	add r12, r8, r7
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 235:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
@@ -18466,9 +18532,9 @@ vg_dsa_parameter_search_umaal:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	ldr r11, [r8, #120]
+	ldr r5, [r8, #120]
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 236:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
@@ -18491,16 +18557,16 @@ vg_dsa_parameter_search_umaal:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 237:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
@@ -18517,9 +18583,9 @@ vg_dsa_parameter_search_umaal:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 238:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
@@ -18540,9 +18606,9 @@ vg_dsa_parameter_search_umaal:
 	add r10, r8, #160
 	add r12, r8, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 239:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
@@ -18745,23 +18811,23 @@ vg_dsa_parameter_search_umaal:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 265:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 265b
-	str r11, [r8, #124]
+	str r5, [r8, #124]
 	mov r0, #14
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -18772,23 +18838,23 @@ vg_dsa_parameter_search_umaal:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 266:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 266b
-	str r11, [r8, #128]
+	str r5, [r8, #128]
 	ldr r1, [r8, #124]
 	ldr r2, [r8, #128]
 	and r1, r1, r2
@@ -18862,23 +18928,23 @@ vg_dsa_parameter_search_umaal:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 272:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 272b
-	str r11, [r8, #136]
+	str r5, [r8, #136]
 	ldr r1, [r8, #136]
 	cmp r1, #0
 	beq 273f
@@ -19587,11 +19653,11 @@ vg_dsa_parameter_search_umaal:
 2125:
 	ldr r0, [r8, #0]
 	ldr lr, [r8, #16]
-	mov r11, #0
+	mov r5, #0
 2126:
 	ldr r4, [r0, #0]
-	orr r3, r11, r4, lsl #1
-	lsr r11, r4, #31
+	orr r3, r5, r4, lsl #1
+	lsr r5, r4, #31
 	str r3, [r0, #0]
 	add r0, r0, #4
 	subs lr, lr, #1
@@ -19601,8 +19667,8 @@ vg_dsa_parameter_search_umaal:
 	add lr, lr, #1
 2127:
 	ldr r4, [r0, #0]
-	orr r3, r11, r4, lsl #1
-	lsr r11, r4, #31
+	orr r3, r5, r4, lsl #1
+	lsr r5, r4, #31
 	str r3, [r0, #0]
 	add r0, r0, #4
 	subs lr, lr, #1
@@ -19614,16 +19680,16 @@ vg_dsa_parameter_search_umaal:
 	ldr r7, [r8, #16]
 	add r7, r7, #1
 	mov lr, r7
-	mov r11, #0
+	mov r5, #0
 2128:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
@@ -19637,7 +19703,7 @@ vg_dsa_parameter_search_umaal:
 	mov r0, r9
 	mov lr, r7
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 2129:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
@@ -19652,8 +19718,8 @@ vg_dsa_parameter_search_umaal:
 	bne 2129b
 	ldr r0, [r8, #0]
 	ldr r3, [r0, #0]
-	eor r11, r11, #1
-	add r3, r3, r11
+	eor r5, r5, #1
+	add r3, r3, r5
 	str r3, [r0, #0]
 	subs r6, r6, #1
 	bne 2125b
@@ -19669,16 +19735,16 @@ vg_dsa_parameter_search_umaal:
 	add r12, r8, r7
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 2130:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
@@ -19699,9 +19765,9 @@ vg_dsa_parameter_search_umaal:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	ldr r11, [r8, #120]
+	ldr r5, [r8, #120]
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 2131:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
@@ -19724,16 +19790,16 @@ vg_dsa_parameter_search_umaal:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 2132:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
@@ -19750,9 +19816,9 @@ vg_dsa_parameter_search_umaal:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 2133:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
@@ -19773,9 +19839,9 @@ vg_dsa_parameter_search_umaal:
 	add r10, r8, #160
 	add r12, r8, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 2134:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
@@ -19978,23 +20044,23 @@ vg_dsa_parameter_search_umaal:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 2160:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 2160b
-	str r11, [r8, #124]
+	str r5, [r8, #124]
 	mov r0, #14
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -20005,23 +20071,23 @@ vg_dsa_parameter_search_umaal:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 2161:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 2161b
-	str r11, [r8, #128]
+	str r5, [r8, #128]
 	ldr r1, [r8, #124]
 	ldr r2, [r8, #128]
 	and r1, r1, r2
@@ -20095,23 +20161,23 @@ vg_dsa_parameter_search_umaal:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 2167:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 2167b
-	str r11, [r8, #136]
+	str r5, [r8, #136]
 	ldr r1, [r8, #136]
 	cmp r1, #0
 	beq 2168f
@@ -20785,11 +20851,11 @@ vg_dsa_parameter_search_umaal:
 2220:
 	ldr r0, [r8, #0]
 	ldr lr, [r8, #16]
-	mov r11, #0
+	mov r5, #0
 2221:
 	ldr r4, [r0, #0]
-	orr r3, r11, r4, lsl #1
-	lsr r11, r4, #31
+	orr r3, r5, r4, lsl #1
+	lsr r5, r4, #31
 	str r3, [r0, #0]
 	add r0, r0, #4
 	subs lr, lr, #1
@@ -20799,8 +20865,8 @@ vg_dsa_parameter_search_umaal:
 	add lr, lr, #1
 2222:
 	ldr r4, [r0, #0]
-	orr r3, r11, r4, lsl #1
-	lsr r11, r4, #31
+	orr r3, r5, r4, lsl #1
+	lsr r5, r4, #31
 	str r3, [r0, #0]
 	add r0, r0, #4
 	subs lr, lr, #1
@@ -20812,16 +20878,16 @@ vg_dsa_parameter_search_umaal:
 	ldr r7, [r8, #16]
 	add r7, r7, #1
 	mov lr, r7
-	mov r11, #0
+	mov r5, #0
 2223:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
@@ -20835,7 +20901,7 @@ vg_dsa_parameter_search_umaal:
 	mov r0, r9
 	mov lr, r7
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 2224:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
@@ -20850,8 +20916,8 @@ vg_dsa_parameter_search_umaal:
 	bne 2224b
 	ldr r0, [r8, #0]
 	ldr r3, [r0, #0]
-	eor r11, r11, #1
-	add r3, r3, r11
+	eor r5, r5, #1
+	add r3, r3, r5
 	str r3, [r0, #0]
 	subs r6, r6, #1
 	bne 2220b
@@ -20867,16 +20933,16 @@ vg_dsa_parameter_search_umaal:
 	add r12, r8, r7
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 2225:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
@@ -20897,9 +20963,9 @@ vg_dsa_parameter_search_umaal:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	ldr r11, [r8, #120]
+	ldr r5, [r8, #120]
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 2226:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
@@ -20922,16 +20988,16 @@ vg_dsa_parameter_search_umaal:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 2227:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
@@ -20948,9 +21014,9 @@ vg_dsa_parameter_search_umaal:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 2228:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
@@ -20971,9 +21037,9 @@ vg_dsa_parameter_search_umaal:
 	add r10, r8, #160
 	add r12, r8, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 2229:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
@@ -21176,23 +21242,23 @@ vg_dsa_parameter_search_umaal:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 2255:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 2255b
-	str r11, [r8, #124]
+	str r5, [r8, #124]
 	mov r0, #14
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -21203,23 +21269,23 @@ vg_dsa_parameter_search_umaal:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 2256:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 2256b
-	str r11, [r8, #128]
+	str r5, [r8, #128]
 	ldr r1, [r8, #124]
 	ldr r2, [r8, #128]
 	and r1, r1, r2
@@ -21293,23 +21359,23 @@ vg_dsa_parameter_search_umaal:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 2262:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 2262b
-	str r11, [r8, #136]
+	str r5, [r8, #136]
 	ldr r1, [r8, #136]
 	cmp r1, #0
 	beq 2263f
@@ -22089,11 +22155,11 @@ vg_dsa_parameter_search:
 230:
 	ldr r0, [r8, #0]
 	ldr lr, [r8, #16]
-	mov r11, #0
+	mov r5, #0
 231:
 	ldr r4, [r0, #0]
-	orr r3, r11, r4, lsl #1
-	lsr r11, r4, #31
+	orr r3, r5, r4, lsl #1
+	lsr r5, r4, #31
 	str r3, [r0, #0]
 	add r0, r0, #4
 	subs lr, lr, #1
@@ -22103,8 +22169,8 @@ vg_dsa_parameter_search:
 	add lr, lr, #1
 232:
 	ldr r4, [r0, #0]
-	orr r3, r11, r4, lsl #1
-	lsr r11, r4, #31
+	orr r3, r5, r4, lsl #1
+	lsr r5, r4, #31
 	str r3, [r0, #0]
 	add r0, r0, #4
 	subs lr, lr, #1
@@ -22116,16 +22182,16 @@ vg_dsa_parameter_search:
 	ldr r7, [r8, #16]
 	add r7, r7, #1
 	mov lr, r7
-	mov r11, #0
+	mov r5, #0
 233:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
@@ -22139,7 +22205,7 @@ vg_dsa_parameter_search:
 	mov r0, r9
 	mov lr, r7
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 234:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
@@ -22154,8 +22220,8 @@ vg_dsa_parameter_search:
 	bne 234b
 	ldr r0, [r8, #0]
 	ldr r3, [r0, #0]
-	eor r11, r11, #1
-	add r3, r3, r11
+	eor r5, r5, #1
+	add r3, r3, r5
 	str r3, [r0, #0]
 	subs r6, r6, #1
 	bne 230b
@@ -22171,16 +22237,16 @@ vg_dsa_parameter_search:
 	add r12, r8, r7
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 235:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
@@ -22201,9 +22267,9 @@ vg_dsa_parameter_search:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	ldr r11, [r8, #120]
+	ldr r5, [r8, #120]
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 236:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
@@ -22226,16 +22292,16 @@ vg_dsa_parameter_search:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 237:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
@@ -22252,9 +22318,9 @@ vg_dsa_parameter_search:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 238:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
@@ -22275,9 +22341,9 @@ vg_dsa_parameter_search:
 	add r10, r8, #160
 	add r12, r8, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 239:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
@@ -22480,23 +22546,23 @@ vg_dsa_parameter_search:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 265:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 265b
-	str r11, [r8, #124]
+	str r5, [r8, #124]
 	mov r0, #14
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -22507,23 +22573,23 @@ vg_dsa_parameter_search:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 266:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 266b
-	str r11, [r8, #128]
+	str r5, [r8, #128]
 	ldr r1, [r8, #124]
 	ldr r2, [r8, #128]
 	and r1, r1, r2
@@ -22597,23 +22663,23 @@ vg_dsa_parameter_search:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 272:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 272b
-	str r11, [r8, #136]
+	str r5, [r8, #136]
 	ldr r1, [r8, #136]
 	cmp r1, #0
 	beq 273f
@@ -23322,11 +23388,11 @@ vg_dsa_parameter_search:
 2125:
 	ldr r0, [r8, #0]
 	ldr lr, [r8, #16]
-	mov r11, #0
+	mov r5, #0
 2126:
 	ldr r4, [r0, #0]
-	orr r3, r11, r4, lsl #1
-	lsr r11, r4, #31
+	orr r3, r5, r4, lsl #1
+	lsr r5, r4, #31
 	str r3, [r0, #0]
 	add r0, r0, #4
 	subs lr, lr, #1
@@ -23336,8 +23402,8 @@ vg_dsa_parameter_search:
 	add lr, lr, #1
 2127:
 	ldr r4, [r0, #0]
-	orr r3, r11, r4, lsl #1
-	lsr r11, r4, #31
+	orr r3, r5, r4, lsl #1
+	lsr r5, r4, #31
 	str r3, [r0, #0]
 	add r0, r0, #4
 	subs lr, lr, #1
@@ -23349,16 +23415,16 @@ vg_dsa_parameter_search:
 	ldr r7, [r8, #16]
 	add r7, r7, #1
 	mov lr, r7
-	mov r11, #0
+	mov r5, #0
 2128:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
@@ -23372,7 +23438,7 @@ vg_dsa_parameter_search:
 	mov r0, r9
 	mov lr, r7
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 2129:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
@@ -23387,8 +23453,8 @@ vg_dsa_parameter_search:
 	bne 2129b
 	ldr r0, [r8, #0]
 	ldr r3, [r0, #0]
-	eor r11, r11, #1
-	add r3, r3, r11
+	eor r5, r5, #1
+	add r3, r3, r5
 	str r3, [r0, #0]
 	subs r6, r6, #1
 	bne 2125b
@@ -23404,16 +23470,16 @@ vg_dsa_parameter_search:
 	add r12, r8, r7
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 2130:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
@@ -23434,9 +23500,9 @@ vg_dsa_parameter_search:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	ldr r11, [r8, #120]
+	ldr r5, [r8, #120]
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 2131:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
@@ -23459,16 +23525,16 @@ vg_dsa_parameter_search:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 2132:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
@@ -23485,9 +23551,9 @@ vg_dsa_parameter_search:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 2133:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
@@ -23508,9 +23574,9 @@ vg_dsa_parameter_search:
 	add r10, r8, #160
 	add r12, r8, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 2134:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
@@ -23713,23 +23779,23 @@ vg_dsa_parameter_search:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 2160:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 2160b
-	str r11, [r8, #124]
+	str r5, [r8, #124]
 	mov r0, #14
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -23740,23 +23806,23 @@ vg_dsa_parameter_search:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 2161:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 2161b
-	str r11, [r8, #128]
+	str r5, [r8, #128]
 	ldr r1, [r8, #124]
 	ldr r2, [r8, #128]
 	and r1, r1, r2
@@ -23830,23 +23896,23 @@ vg_dsa_parameter_search:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 2167:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 2167b
-	str r11, [r8, #136]
+	str r5, [r8, #136]
 	ldr r1, [r8, #136]
 	cmp r1, #0
 	beq 2168f
@@ -24520,11 +24586,11 @@ vg_dsa_parameter_search:
 2220:
 	ldr r0, [r8, #0]
 	ldr lr, [r8, #16]
-	mov r11, #0
+	mov r5, #0
 2221:
 	ldr r4, [r0, #0]
-	orr r3, r11, r4, lsl #1
-	lsr r11, r4, #31
+	orr r3, r5, r4, lsl #1
+	lsr r5, r4, #31
 	str r3, [r0, #0]
 	add r0, r0, #4
 	subs lr, lr, #1
@@ -24534,8 +24600,8 @@ vg_dsa_parameter_search:
 	add lr, lr, #1
 2222:
 	ldr r4, [r0, #0]
-	orr r3, r11, r4, lsl #1
-	lsr r11, r4, #31
+	orr r3, r5, r4, lsl #1
+	lsr r5, r4, #31
 	str r3, [r0, #0]
 	add r0, r0, #4
 	subs lr, lr, #1
@@ -24547,16 +24613,16 @@ vg_dsa_parameter_search:
 	ldr r7, [r8, #16]
 	add r7, r7, #1
 	mov lr, r7
-	mov r11, #0
+	mov r5, #0
 2223:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
@@ -24570,7 +24636,7 @@ vg_dsa_parameter_search:
 	mov r0, r9
 	mov lr, r7
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 2224:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
@@ -24585,8 +24651,8 @@ vg_dsa_parameter_search:
 	bne 2224b
 	ldr r0, [r8, #0]
 	ldr r3, [r0, #0]
-	eor r11, r11, #1
-	add r3, r3, r11
+	eor r5, r5, #1
+	add r3, r3, r5
 	str r3, [r0, #0]
 	subs r6, r6, #1
 	bne 2220b
@@ -24602,16 +24668,16 @@ vg_dsa_parameter_search:
 	add r12, r8, r7
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 2225:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
@@ -24632,9 +24698,9 @@ vg_dsa_parameter_search:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	ldr r11, [r8, #120]
+	ldr r5, [r8, #120]
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 2226:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
@@ -24657,16 +24723,16 @@ vg_dsa_parameter_search:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 2227:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
@@ -24683,9 +24749,9 @@ vg_dsa_parameter_search:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 2228:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
@@ -24706,9 +24772,9 @@ vg_dsa_parameter_search:
 	add r10, r8, #160
 	add r12, r8, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 2229:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
@@ -24911,23 +24977,23 @@ vg_dsa_parameter_search:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 2255:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 2255b
-	str r11, [r8, #124]
+	str r5, [r8, #124]
 	mov r0, #14
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -24938,23 +25004,23 @@ vg_dsa_parameter_search:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 2256:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 2256b
-	str r11, [r8, #128]
+	str r5, [r8, #128]
 	ldr r1, [r8, #124]
 	ldr r2, [r8, #128]
 	and r1, r1, r2
@@ -25028,23 +25094,23 @@ vg_dsa_parameter_search:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 2262:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 2262b
-	str r11, [r8, #136]
+	str r5, [r8, #136]
 	ldr r1, [r8, #136]
 	cmp r1, #0
 	beq 2263f

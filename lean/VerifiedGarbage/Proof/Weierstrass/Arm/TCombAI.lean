@@ -374,12 +374,12 @@ end
 section
 variable {K : TCombCfg} {C : Curve} {P : Point C} {tbl : List (List (Nat × Nat))} {st hb bAt : Nat} {A : Pt}
 
-/-- What a round keeps at every comb: the inputs, `r11 = j`, the registers
+/-- What a round keeps at every comb: the inputs, `r10 = j`, the registers
 and memory but `powClob` and the comb's writes since `s₀`. -/
 structure ABaseI (K : TCombCfg) (C : Curve) (tbl : List (List (Nat × Nat))) (base T : Addr) (B hb st bAt : Nat)
     (A : Pt) (s₀ : State) (j : Nat) (s : State) : Prop where
   inp : HCurveInputsI K C tbl base T B hb st bAt s
-  r11 : s.gpr .r11 = BitVec.ofNat 32 j
+  r10 : s.gpr .r10 = BitVec.ofNat 32 j
   keep : Rest powClob s₀ s
   unch : Unch base (lwA K A) s₀.mem s.mem
 
@@ -388,7 +388,7 @@ theorem ABaseI.next (h : HConfigI K C P tbl st hb bAt) (hA : AccOk K bAt A) {bas
     (hd : Region.Disjoint ⟨T, 8 * (tableWords K C tbl).length⟩ ⟨base, 4096⟩)
     (I : ABaseI K C tbl base T B hb st bAt A s₀ j s) (k : Rest powClob s t)
     (U : Unch base (lwA K A) s.mem t.mem)
-    (g : t.gpr .r11 = BitVec.ofNat 32 j') (sy : t.syms = s.syms) : ABaseI K C tbl base T B hb st bAt A s₀ j' t :=
+    (g : t.gpr .r10 = BitVec.ofNat 32 j') (sy : t.syms = s.syms) : ABaseI K C tbl base T B hb st bAt A s₀ j' t :=
   ⟨keepA h hA I.inp hd k (by decide) U sy, g, I.keep.trans k, unch_lwA I.unch U⟩
 
 theorem R_ne_Q (hA : AccOk K bAt A) : ∀ x ∈ [K.L.R.x, K.L.R.y, K.L.R.z], ∀ y ∈ [K.Q.x, K.Q.y, K.Q.z], x ≠ y :=

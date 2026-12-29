@@ -208,8 +208,8 @@ theorem wp_stS' {t : Reg} {k : Nat} (hb : s.gpr sb = b) (hscr : (⟨State.addr b
 
 end
 
-/-- The registers `subWord` may change: the state's. -/
-def qRegs : List Reg := [.r0, .r1, .r2, .r3, .r4, .r5, .r6, .r7]
+/-- The registers `subWord` may change: the state's but `r4`, which it restores. -/
+def qRegs : List Reg := [.r0, .r1, .r2, .r3, .r5, .r6, .r7, .r11]
 
 theorem lslot_frame (B : Addr) {k : Nat} (h1 : 42 ≤ k) (h2 : k < 46) :
     (⟨B + BitVec.ofNat 64 168, 16⟩ : Region).Contains (slotA B k) (32 / 8) :=
@@ -231,7 +231,7 @@ theorem subWord_wp {s : State} {b : BitVec 32} (hb : s.gpr sb = b)
     (by decide) fun s₄ u₄ => ?_
   obtain g₄ : s₄.gpr = s.gpr := by rw [u₄.gpr, u₃.gpr, u₂.gpr, u₁.gpr]
   obtain wr₄ : s₄.wr = s.wr := by rw [u₄.wr, u₃.wr, u₂.wr, u₁.wr]
-  obtain m₄ : s₄.mem = (((s.mem.writeW (slotA B 42) (s.gpr .r10)).writeW (slotA B 43) (s.gpr .r11)).writeW
+  obtain m₄ : s₄.mem = (((s.mem.writeW (slotA B 42) (s.gpr .r10)).writeW (slotA B 43) (s.gpr .r4)).writeW
       (slotA B 44) (s.gpr .r12)).writeW (slotA B 45) (s.gpr .lr) := by
     simp only [u₄.mem, u₃.mem, u₂.mem, u₁.mem, u₃.gpr, u₂.gpr, u₁.gpr, B]
   obtain hb₄ : s₄.gpr sb = b := by rw [g₄, hb]
@@ -265,7 +265,7 @@ theorem subWord_wp {s : State} {b : BitVec 32} (hb : s.gpr sb = b)
       rw [lslot 42 (by omega_arith) (by omega_arith), m₄, readW_writeW_slot _ _ (by decide) (by decide) (by decide),
         readW_writeW_slot _ _ (by decide) (by decide) (by decide),
         readW_writeW_slot _ _ (by decide) (by decide) (by decide), Mem.readW_writeW_self32]
-    obtain e₂ : s₇.mem.readW (slotA B 43) 32 = s.gpr .r11 := by
+    obtain e₂ : s₇.mem.readW (slotA B 43) 32 = s.gpr .r4 := by
       rw [lslot 43 (by omega_arith) (by omega_arith), m₄, readW_writeW_slot _ _ (by decide) (by decide) (by decide),
         readW_writeW_slot _ _ (by decide) (by decide) (by decide), Mem.readW_writeW_self32]
     obtain e₃ : s₇.mem.readW (slotA B 44) 32 = s.gpr .r12 := by
@@ -275,7 +275,7 @@ theorem subWord_wp {s : State} {b : BitVec 32} (hb : s.gpr sb = b)
       rw [lslot 45 (by omega_arith) (by omega_arith), m₄, Mem.readW_writeW_self32]
     by_cases h10 : r = .r10
     · subst h10; rw [u₁₁.other _ (by decide), u₁₀.other _ (by decide), u₉.other _ (by decide), u₈.gpr, e₁]
-    by_cases h11 : r = .r11
+    by_cases h11 : r = .r4
     · subst h11; rw [u₁₁.other _ (by decide), u₁₀.other _ (by decide), u₉.gpr, u₈.mem, e₂]
     by_cases h12 : r = .r12
     · subst h12; rw [u₁₁.other _ (by decide), u₁₀.gpr, u₉.mem, u₈.mem, e₃]
@@ -463,7 +463,7 @@ structure WInv (s₀ : State) (S B : BitVec 32) (kl : List Byte) (nk i : Nat) (s
   r10 : s.gpr .r10 = S + BitVec.ofNat 32 (4 * i)
   r9 : s.gpr .r9 = S + BitVec.ofNat 32 (4 * (i - nk))
   r12 : s.gpr .r12 = BitVec.ofNat 32 nk
-  r11 : s.gpr .r11 = BitVec.ofNat 32 (i % nk)
+  r4 : s.gpr .r4 = BitVec.ofNat 32 (i % nk)
   lr : s.gpr .lr = BitVec.ofNat 32 (4 * (nk + 7) - i)
   r8 : s.gpr sb = B
   temp : ∀ t < 4, (s.gpr (q 0)).extractLsb' (8 * t) 8 = (kw kl nk (i - 1)).getD t 0
@@ -499,7 +499,7 @@ theorem WInv.fupd {s₀ : State} {S B : BitVec 32} {kl : List Byte} {nk i : Nat}
     (hi : WInv s₀ S B kl nk i s) (f : Fupd s s') : WInv s₀ S B kl nk i s' :=
   { hi with
     r10 := by rw [f.gpr]; exact hi.r10, r9 := by rw [f.gpr]; exact hi.r9
-    r12 := by rw [f.gpr]; exact hi.r12, r11 := by rw [f.gpr]; exact hi.r11
+    r12 := by rw [f.gpr]; exact hi.r12, r4 := by rw [f.gpr]; exact hi.r4
     lr := by rw [f.gpr]; exact hi.lr, r8 := by rw [f.gpr]; exact hi.r8
     temp := by rw [f.gpr]; exact hi.temp, rd := by rw [f.rd]; exact hi.rd
     wr := by rw [f.wr]; exact hi.wr, sp := by rw [f.sp]; exact hi.sp
@@ -556,9 +556,9 @@ theorem rot_wp {s₀ : State} {S B : BitVec 32} {kl : List Byte} {nk i : Nat} (h
   · rw [m₃, Mem.readW_writeW_self32, rc₂, rcNext_rcW _ (rot_lt h3 hn h0), div_pred_zero h3 hi1 h0]
 
 theorem temp_wp {s₀ : State} {S B : BitVec 32} {kl : List Byte} {nk i : Nat} (hs : WSetup s₀ S B kl nk)
-    {s : State} (hi : WInv s₀ S B kl nk i s) (hz : s.z = (s.gpr .r11 - 0 == 0)) :
+    {s : State} (hi : WInv s₀ S B kl nk i s) (hz : s.z = (s.gpr .r4 - 0 == 0)) :
     WP isa (.ite .eq (.block rotWordStep)
-      (.seq (.block [.dp .sub (q 1) .r11 (.imm 4), .dp .sub (q 2) .r12 (.imm 8),
+      (.seq (.block [.dp .sub (q 1) .r4 (.imm 4), .dp .sub (q 2) .r12 (.imm 8),
           .dp .orr (q 1) (q 1) (.reg (q 2)), .cmp (q 1) (.imm 0)])
         (.ite .eq (.block subWord) (.block [])))) s (Mid B kl nk i s) := by
   have h3 := hs.nk3
@@ -567,14 +567,14 @@ theorem temp_wp {s₀ : State} {S B : BitVec 32} {kl : List Byte} {nk i : Nat} (
   obtain hlen := kw_length hs.len hnk (i - 1)
   obtain e0 : ∀ x : BitVec 32, x - (0 : BitVec 32) = x := fun x => by bv_omega
   obtain hev : Arm.eval .eq s = some (decide (i % nk = 0)) := by
-    simp only [Arm.eval, hz, hi.r11, e0, VG.Proof.MdStream.Arm.ofNat_beq_zero (show i % nk < 2 ^ 32 by omega_arith)]
+    simp only [Arm.eval, hz, hi.r4, e0, VG.Proof.MdStream.Arm.ofNat_beq_zero (show i % nk < 2 ^ 32 by omega_arith)]
   refine WP.ite _ hev (fun hb => rot_wp hs hi (by simpa using hb)) (fun hb => ?_)
   obtain h0 : i % nk ≠ 0 := by simpa using hb
   refine WP.seq (wp_sub (op2_imm (by decide)) fun s₁ u₁ => wp_sub (op2_imm (by decide)) fun s₂ u₂ =>
     wp_orr (op2_reg _ _) fun s₃ u₃ => wp_cmp (op2_imm (by decide)) fun s₄ f₄ z₄ => WP.block_nil ?_)
   obtain hev₄ : Arm.eval .eq s₄ = some (decide (i % nk = 4 ∧ nk = 8)) := by
     simp only [Arm.eval, z₄, u₃.gpr, u₂.gpr, u₂.other (q 1) (by decide), u₁.gpr, u₁.other .r12 (by decide),
-      hi.r11, hi.r12]
+      hi.r4, hi.r12]
     rw [chk_beq (by omega_arith) (by omega_arith)]
   obtain g₄ : ∀ r, r ∉ qRegs → s₄.gpr r = s.gpr r := fun r hr => by
     have : r ≠ q 1 ∧ r ≠ q 2 := by revert hr; cases r <;> decide
@@ -698,7 +698,7 @@ theorem word_ok {s₀ : State} {S B : BitVec 32} {kl : List Byte} {nk i : Nat} (
   refine WP.seq (WP.mono (temp_wp hs hi₁ (by rw [z₁, f₁.gpr])) fun s₂ hm => ?_)
   obtain r9₂ : s₂.gpr .r9 = S + BitVec.ofNat 32 (4 * (i - nk)) := (hm.keep _ (by decide)).trans hi₁.r9
   obtain r10₂ : s₂.gpr .r10 = S + BitVec.ofNat 32 (4 * i) := (hm.keep _ (by decide)).trans hi₁.r10
-  obtain r11₂ : s₂.gpr .r11 = BitVec.ofNat 32 (i % nk) := (hm.keep _ (by decide)).trans hi₁.r11
+  obtain r4₂ : s₂.gpr .r4 = BitVec.ofNat 32 (i % nk) := (hm.keep _ (by decide)).trans hi₁.r4
   obtain r12₂ : s₂.gpr .r12 = BitVec.ofNat 32 nk := (hm.keep _ (by decide)).trans hi₁.r12
   obtain lr₂ : s₂.gpr .lr = BitVec.ofNat 32 (4 * (nk + 7) - i) := (hm.keep _ (by decide)).trans hi₁.lr
   obtain r8₂ : s₂.gpr sb = B := (hm.keep _ (by decide)).trans hi₁.r8
@@ -714,23 +714,23 @@ theorem word_ok {s₀ : State} {S B : BitVec 32} {kl : List Byte} {nk i : Nat} (
     (by rw [u₄.wr, u₃.wr]; exact ⟨_, hwS, c_off240 _ (by omega_arith)⟩) fun s₅ u₅ => ?_
   refine wp_add (op2_imm (by decide)) fun s₆ u₆ => wp_add (op2_imm (by decide)) fun s₇ u₇ =>
     wp_add (op2_imm (by decide)) fun s₈ u₈ => wp_cmp (op2_reg _ _) fun s₉ f₉ z₉ => WP.block_nil ?_
-  obtain r11₉ : s₉.gpr .r11 = BitVec.ofNat 32 (i % nk) + 1 := by
+  obtain r4₉ : s₉.gpr .r4 = BitVec.ofNat 32 (i % nk) + 1 := by
     rw [f₉.gpr, u₈.gpr, u₇.other _ (by decide), u₆.other _ (by decide), u₅.gpr, u₄.other _ (by decide),
-      u₃.other _ (by decide), r11₂]
+      u₃.other _ (by decide), r4₂]
   obtain r12₉ : s₉.gpr .r12 = BitVec.ofNat 32 nk := by
     rw [f₉.gpr, u₈.other _ (by decide), u₇.other _ (by decide), u₆.other _ (by decide), u₅.gpr,
       u₄.other _ (by decide), u₃.other _ (by decide), r12₂]
   obtain hev₉ : Arm.eval .eq s₉ = some (decide (i % nk + 1 = nk)) := by
-    simp only [Arm.eval, z₉, u₈.gpr, u₇.other .r11 (by decide), u₆.other .r11 (by decide), u₅.gpr,
-      u₄.other .r11 (by decide), u₃.other .r11 (by decide), r11₂, u₈.other .r12 (by decide),
+    simp only [Arm.eval, z₉, u₈.gpr, u₇.other .r4 (by decide), u₆.other .r4 (by decide), u₅.gpr,
+      u₄.other .r4 (by decide), u₃.other .r4 (by decide), r4₂, u₈.other .r12 (by decide),
       u₇.other .r12 (by decide), u₆.other .r12 (by decide), u₄.other .r12 (by decide),
       u₃.other .r12 (by decide), r12₂]
     rw [next_beq hmod (by omega_arith)]
-  -- `r11 := (i + 1) mod Nk`.
+  -- `r4 := (i + 1) mod Nk`.
   refine WP.seq (WP.mono (Q := fun (s₁₀ : State) =>
-      s₁₀.gpr .r11 = BitVec.ofNat 32 ((i + 1) % nk) ∧ (∀ r, r ≠ .r11 → s₁₀.gpr r = s₉.gpr r) ∧
+      s₁₀.gpr .r4 = BitVec.ofNat 32 ((i + 1) % nk) ∧ (∀ r, r ≠ .r4 → s₁₀.gpr r = s₉.gpr r) ∧
       s₁₀.mem = s₉.mem ∧ s₁₀.rd = s₉.rd ∧ s₁₀.wr = s₉.wr ∧ s₁₀.sp = s₉.sp) ?_
-    fun s₁₀ ⟨r11₁₀, o₁₀, m₁₀, rd₁₀, wr₁₀, sp₁₀⟩ => ?_)
+    fun s₁₀ ⟨r4₁₀, o₁₀, m₁₀, rd₁₀, wr₁₀, sp₁₀⟩ => ?_)
   · refine WP.ite _ hev₉ (fun hb => ?_) (fun hb => ?_)
     · refine wp_mov (op2_imm (by decide)) fun s₁₀ u₁₀ =>
         WP.block_nil ⟨?_, u₁₀.other, u₁₀.mem, u₁₀.rd, u₁₀.wr, u₁₀.sp⟩
@@ -742,7 +742,7 @@ theorem word_ok {s₀ : State} {S B : BitVec 32} {kl : List Byte} {nk i : Nat} (
       obtain h1 : (i + 1) % nk = i % nk + 1 := by
         have : i % nk + 1 < nk := by simp at hb; omega_arith
         rw [Nat.add_mod, Nat.mod_eq_of_lt (show 1 < nk by omega_arith), Nat.mod_eq_of_lt this]
-      rw [r11₉, h1, BitVec.ofNat_add]
+      rw [r4₉, h1, BitVec.ofNat_add]
       rfl
   -- `lr := lr − 1`.
   refine wp_subs (op2_imm (by decide)) fun s₁₁ u₁₁ z₁₁ => WP.block_nil ?_
@@ -760,7 +760,7 @@ theorem word_ok {s₀ : State} {S B : BitVec 32} {kl : List Byte} {nk i : Nat} (
       u₃.other _ (by decide), storeMem]
   obtain ⟨sched', fr, sv, rc⟩ := store_facts hs hi₁ hm
   rw [← mem₁₁] at sched' fr sv rc
-  obtain keep : ∀ r, r ≠ .lr → r ≠ .r11 → r ≠ .r10 → r ≠ .r9 → r ≠ q 0 → r ≠ q 1 →
+  obtain keep : ∀ r, r ≠ .lr → r ≠ .r4 → r ≠ .r10 → r ≠ .r9 → r ≠ q 0 → r ≠ q 1 →
       s₁₁.gpr r = s₂.gpr r := fun r h1 h2 h3 h4 h5 h6 => by
     rw [u₁₁.other _ h1, o₁₀ _ h2, f₉.gpr, u₈.other _ h2, u₇.other _ h3, u₆.other _ h4, u₅.gpr,
       u₄.other _ h5, u₃.other _ h6]
@@ -783,7 +783,7 @@ theorem word_ok {s₀ : State} {S B : BitVec 32} {kl : List Byte} {nk i : Nat} (
         u₆.gpr, u₅.gpr, u₄.other _ (by decide), u₃.other _ (by decide), r9₂, add_four,
         show 4 * (i - nk) + 4 = 4 * (i + 1 - nk) by omega_arith]
     · rw [keep _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), r12₂]
-    · rw [u₁₁.other _ (by decide), r11₁₀]
+    · rw [u₁₁.other _ (by decide), r4₁₀]
     · rw [lr₁₁, Nat.sub_sub]
     · intro t ht
       have := sched' (4 * i + t) (by omega_arith)
@@ -1036,7 +1036,7 @@ theorem ek_correct {s₀ : State} (hp : Proof.Aes.expandKeyArm.pre s₀) :
         rw [u₉.gpr, u₈.other _ (by decide), u₇.other _ (by decide), u₆.other _ (by decide),
           u₅.other _ (by decide), u₄.gpr, u₃.other _ (by decide), r1₂]
         rcases hK with rfl | rfl | rfl <;> decide
-      r11 := by
+      r4 := by
         rw [u₉.gpr, u₈.other _ (by decide), u₇.other _ (by decide), u₆.other _ (by decide), u₅.gpr,
           Nat.mod_self]; rfl
       lr := by

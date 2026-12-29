@@ -13,7 +13,7 @@ pub(crate) unsafe extern "C" fn vg_brainpoolp512r1_inv_mod_p() {
     core::arch::naked_asm!(
         r"mov r12, r0
 str lr, [r12, #1856]
-mov lr, r10
+str r10, [r12, #1860]
 ldr r4, [r12, #384]
 str r4, [r12, #1920]
 ldr r4, [r12, #388]
@@ -46,128 +46,124 @@ ldr r4, [r12, #440]
 str r4, [r12, #1976]
 ldr r4, [r12, #444]
 str r4, [r12, #1980]
-mov r11, #512
+mov r10, #512
 20:
-sub r11, r11, #1
-mov r10, lr
+sub r10, r10, #1
 mov r0, r12
 movw r1, #1920
 movw r2, #1920
 movw r3, #1920
 bl {vg_brainpoolp512r1_mul_mod_p}
-mov lr, r10
-mov r10, lr
 mov r0, r12
 movw r1, #1984
 movw r2, #1920
 movw r3, #1088
 bl {vg_brainpoolp512r1_mul_mod_p}
-mov lr, r10
-add r4, r12, r11
+add r4, r12, r10
 add r4, r4, #4096
 ldrb r4, [r4, #512]
 mov r5, #0
-sub r10, r5, r4
+sub lr, r5, r4
 ldr r4, [r12, #1920]
 ldr r5, [r12, #1984]
 eor r5, r5, r4
-and r5, r5, r10
+and r5, r5, lr
 eor r4, r4, r5
 str r4, [r12, #1920]
 ldr r4, [r12, #1924]
 ldr r5, [r12, #1988]
 eor r5, r5, r4
-and r5, r5, r10
+and r5, r5, lr
 eor r4, r4, r5
 str r4, [r12, #1924]
 ldr r4, [r12, #1928]
 ldr r5, [r12, #1992]
 eor r5, r5, r4
-and r5, r5, r10
+and r5, r5, lr
 eor r4, r4, r5
 str r4, [r12, #1928]
 ldr r4, [r12, #1932]
 ldr r5, [r12, #1996]
 eor r5, r5, r4
-and r5, r5, r10
+and r5, r5, lr
 eor r4, r4, r5
 str r4, [r12, #1932]
 ldr r4, [r12, #1936]
 ldr r5, [r12, #2000]
 eor r5, r5, r4
-and r5, r5, r10
+and r5, r5, lr
 eor r4, r4, r5
 str r4, [r12, #1936]
 ldr r4, [r12, #1940]
 ldr r5, [r12, #2004]
 eor r5, r5, r4
-and r5, r5, r10
+and r5, r5, lr
 eor r4, r4, r5
 str r4, [r12, #1940]
 ldr r4, [r12, #1944]
 ldr r5, [r12, #2008]
 eor r5, r5, r4
-and r5, r5, r10
+and r5, r5, lr
 eor r4, r4, r5
 str r4, [r12, #1944]
 ldr r4, [r12, #1948]
 ldr r5, [r12, #2012]
 eor r5, r5, r4
-and r5, r5, r10
+and r5, r5, lr
 eor r4, r4, r5
 str r4, [r12, #1948]
 ldr r4, [r12, #1952]
 ldr r5, [r12, #2016]
 eor r5, r5, r4
-and r5, r5, r10
+and r5, r5, lr
 eor r4, r4, r5
 str r4, [r12, #1952]
 ldr r4, [r12, #1956]
 ldr r5, [r12, #2020]
 eor r5, r5, r4
-and r5, r5, r10
+and r5, r5, lr
 eor r4, r4, r5
 str r4, [r12, #1956]
 ldr r4, [r12, #1960]
 ldr r5, [r12, #2024]
 eor r5, r5, r4
-and r5, r5, r10
+and r5, r5, lr
 eor r4, r4, r5
 str r4, [r12, #1960]
 ldr r4, [r12, #1964]
 ldr r5, [r12, #2028]
 eor r5, r5, r4
-and r5, r5, r10
+and r5, r5, lr
 eor r4, r4, r5
 str r4, [r12, #1964]
 ldr r4, [r12, #1968]
 ldr r5, [r12, #2032]
 eor r5, r5, r4
-and r5, r5, r10
+and r5, r5, lr
 eor r4, r4, r5
 str r4, [r12, #1968]
 ldr r4, [r12, #1972]
 ldr r5, [r12, #2036]
 eor r5, r5, r4
-and r5, r5, r10
+and r5, r5, lr
 eor r4, r4, r5
 str r4, [r12, #1972]
 ldr r4, [r12, #1976]
 ldr r5, [r12, #2040]
 eor r5, r5, r4
-and r5, r5, r10
+and r5, r5, lr
 eor r4, r4, r5
 str r4, [r12, #1976]
 ldr r4, [r12, #1980]
 ldr r5, [r12, #2044]
 eor r5, r5, r4
-and r5, r5, r10
+and r5, r5, lr
 eor r4, r4, r5
 str r4, [r12, #1980]
-cmp r11, #0
+cmp r10, #0
 bne 20b
-mov r10, lr
 ldr lr, [r12, #1856]
+ldr r10, [r12, #1860]
 bx lr
 .p2align 6",
         vg_brainpoolp512r1_mul_mod_p = sym crate::ec_brainpoolp512r1::vg_brainpoolp512r1_mul_mod_p::vg_brainpoolp512r1_mul_mod_p,

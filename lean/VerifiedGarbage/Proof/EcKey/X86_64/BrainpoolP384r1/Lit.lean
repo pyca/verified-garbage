@@ -21,5 +21,6 @@ namespace VG.Proof.EcKey.X86_64.BrainpoolP384r1
 open VG.Impl.EcKey.X86_64
 
 materialize_code publicKeyBrainpoolP384r1
+materialize_code publicKeyBrainpoolP384r1S
 
 end VG.Proof.EcKey.X86_64.BrainpoolP384r1

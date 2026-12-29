@@ -513,16 +513,16 @@ theorem Two.lay : lay s₂ K = lay s₁ K := by
 
 /-- The registers that hold pointers are the same in both runs. -/
 theorem Two.regs {a b : State} (ha : KEnv K s₁ a) (hb : KEnv K s₂ b) :
-    ∀ r ∈ [Reg.r4, .r5, .r6, .r7], a.gpr r = b.gpr r := by
+    ∀ r ∈ [Reg.r4, .r8, .r6, .r7], a.gpr r = b.gpr r := by
   intro r hr
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl
   · rw [ha.r4, hb.r4]; exact two.r0
-  · rw [ha.r5, hb.r5]; exact two.r1
+  · rw [ha.r8, hb.r8]; exact two.r1
   · rw [ha.r6, hb.r6]; exact two.r2
   · rw [ha.ctx.r7, hb.ctx.r7, two.lay]
 
-theorem Two.sub {rs : List Reg} (hs : ∀ r ∈ rs, r ∈ [Reg.r4, .r5, .r6, .r7]) {a b : State} (ha : KEnv K s₁ a)
+theorem Two.sub {rs : List Reg} (hs : ∀ r ∈ rs, r ∈ [Reg.r4, .r8, .r6, .r7]) {a b : State} (ha : KEnv K s₁ a)
     (hb : KEnv K s₂ b) : ∀ r ∈ rs, a.gpr r = b.gpr r := fun r hr => two.regs ha hb r (hs r hr)
 
 theorem Two.spE {a b : State} (ha : KEnv K s₁ a) (hb : KEnv K s₂ b) : a.sp = b.sp := by

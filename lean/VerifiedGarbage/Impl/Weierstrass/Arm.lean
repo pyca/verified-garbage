@@ -19,13 +19,13 @@ whose base is in `r12`; a point is three slots, projective coordinates
   such as the complete addition `rcb`, one after the other.
 * `ladder`: `[k]G` by double-and-add from the top bit, 256 times (or as many
   bits as the table has): `D = R + R`, `S = D + G` and `R = D` or `S` by a
-  mask of the bit (in `r10`), so every iteration does the same.
+  mask of the bit (in `lr`), so every iteration does the same.
 * `pow`: `x^e` by square-and-multiply over the bits of a public exponent,
   also always multiplying and selecting by a mask, so that one loop serves
   every exponent.
 * `bits`: the bits of a little-endian number in a slot, one byte each.
 
-The loops count down in `r11`, which the arithmetic keeps. The only
+The loops count down in `r10`, which the arithmetic keeps. The only
 branches are on it and on the multiplications' counter, and every
 address is `r12` plus a constant, or plus a counter: nothing but `r12` may
 affect timing.
@@ -61,14 +61,15 @@ def fprog (S : Impl.Weierstrass.Mont.Modulus) (ops : List FOp) (u : Bool := fals
   progs (ops.map (opCodeOf S u (Mont.mulFnWith u S.k S.m) (Mont.addFnWith u S.k S.m)
     (Mont.subFnWith u S.k S.m)))
 
-/-- `[o] = [a]` if the mask `r10` is zero, `[b]` if it is all ones, `k`
-32-bit words, through `r4` and `r5`. -/
-def sel : Nat → Nat → Nat → Nat → List Instr
-  | 0, _, _, _ => []
-  | k + 1, o, a, b => [.ldr .r4 wb a, .ldr .r5 wb b, .dp .eor .r5 .r5 (.reg .r4), .dp .and .r5 .r5 (.reg .r10),
-      .dp .eor .r4 .r4 (.reg .r5), .str .r4 wb o] ++ sel k (o + 4) (a + 4) (b + 4)
+/-- `[o] = [a]` if the mask `m` (`lr`, or what is given) is zero, `[b]` if it
+is all ones, `k` 32-bit words, through `r4` and `r5`. -/
+def sel (k o a b : Nat) (m : Reg := .lr) : List Instr :=
+  match k with
+  | 0 => []
+  | k + 1 => [.ldr .r4 wb a, .ldr .r5 wb b, .dp .eor .r5 .r5 (.reg .r4), .dp .and .r5 .r5 (.reg m),
+      .dp .eor .r4 .r4 (.reg .r5), .str .r4 wb o] ++ sel k (o + 4) (a + 4) (b + 4) m
 
-/-- `o = a` or `b`, a point of `n`-word coordinates, by the mask `r10`. -/
+/-- `o = a` or `b`, a point of `n`-word coordinates, by the mask `lr`. -/
 def selPt (n : Nat) (o a b : Pt) : List Instr :=
   sel (2 * n) o.x a.x b.x ++ sel (2 * n) o.y a.y b.y ++ sel (2 * n) o.z a.z b.z
 
@@ -81,19 +82,19 @@ def copy : Nat → Nat → Nat → List Instr
 (`d ≥ 4096`), which then takes `d - 4096`. -/
 def far (r : Reg) (d : Nat) : List Instr := if d < 4096 then [] else [.dp .add r r (.imm 4096)]
 
-/-- The mask `r10 = -[r12 + r11 + d]` of the bit of iteration `r11`,
+/-- The mask `lr = -[r12 + r10 + d]` of the bit of iteration `r10`,
 through `r4` and `r5`. -/
 def bitMask (d : Nat) : List Instr :=
-  [.dp .add .r4 wb (.reg .r11)] ++ far .r4 d ++ [.ldrb .r4 .r4 (d % 4096), .mov .r5 (.imm 0),
-    .dp .sub .r10 .r5 (.reg .r4)]
+  [.dp .add .r4 wb (.reg .r10)] ++ far .r4 d ++ [.ldrb .r4 .r4 (d % 4096), .mov .r5 (.imm 0),
+    .dp .sub .lr .r5 (.reg .r4)]
 
-/-- `r11 -= 1`. -/
-def decCounter : Instr := .dp .sub .r11 .r11 (.imm 1)
+/-- `r10 -= 1`. -/
+def decCounter : Instr := .dp .sub .r10 .r10 (.imm 1)
 
-/-- `Z` for the loop: whether `r11` is zero. -/
-def testCounter : Instr := .cmp .r11 (.imm 0)
+/-- `Z` for the loop: whether `r10` is zero. -/
+def testCounter : Instr := .cmp .r10 (.imm 0)
 
-/-- One iteration of the ladder, for the bit `t = r11 - 1`: `D = R + R`,
+/-- One iteration of the ladder, for the bit `t = r10 - 1`: `D = R + R`,
 `T = D + G`, then `R = T` if bit `t` is set, else `D`, modulo `S`. -/
 def ladderBody (L : LadderCfg) (S : Impl.Weierstrass.Mont.Modulus) (u : Bool := false) : Prog isa :=
   .seq (.block [decCounter]) <| .seq (fprog S (rcb L.S L.R L.R L.D) u) <|
@@ -103,10 +104,10 @@ def ladderBody (L : LadderCfg) (S : Impl.Weierstrass.Mont.Modulus) (u : Bool := 
 /-- The ladder over the bits `nbits - 1` down to 0, from `R` as set up by the
 caller (the point at infinity). -/
 def ladder (L : LadderCfg) (S : Impl.Weierstrass.Mont.Modulus) (u : Bool := false) : Prog isa :=
-  .seq (.block [.mov .r11 (.imm (BitVec.ofNat 32 L.nbits))]) (.loop (ladderBody L S u) .ne)
+  .seq (.block [.mov .r10 (.imm (BitVec.ofNat 32 L.nbits))]) (.loop (ladderBody L S u) .ne)
 
 /-- One iteration: `acc = acc²`, `tmp = acc · base`, and `acc = tmp` if the
-exponent's bit `r11 - 1` is set, modulo `S`. -/
+exponent's bit `r10 - 1` is set, modulo `S`. -/
 def powBody (P : PowCfg) (S : Impl.Weierstrass.Mont.Modulus) (u : Bool := false) : Prog isa :=
   .seq (.block [decCounter]) <| .seq (Mont.mulCall S P.acc P.acc P.acc u) <|
   .seq (Mont.mulCall S P.tmp P.acc P.base u) <|
@@ -114,11 +115,11 @@ def powBody (P : PowCfg) (S : Impl.Weierstrass.Mont.Modulus) (u : Bool := false)
 
 /-- `[acc] = [base]^e` (in Montgomery form), from the top bit of `e`. -/
 def pow (P : PowCfg) (S : Impl.Weierstrass.Mont.Modulus) (u : Bool := false) : Prog isa :=
-  .seq (.block (copy (2 * P.M.n) P.acc P.one ++ [.mov .r11 (.imm (BitVec.ofNat 32 P.nbits))]))
+  .seq (.block (copy (2 * P.M.n) P.acc P.one ++ [.mov .r10 (.imm (BitVec.ofNat 32 P.nbits))]))
     (.loop (powBody P S u) .ne)
 
-/-- Byte `j` of the table for byte `r11` of the number: bit `j` of `r4`,
-stored at `[r5 + dst + j]`, where `r5 = r12 + 8 r11`, through `r7`. -/
+/-- Byte `j` of the table for byte `r10` of the number: bit `j` of `r4`,
+stored at `[r5 + dst + j]`, where `r5 = r12 + 8 r10`, through `r7`. -/
 def bitJ (dst j : Nat) : List Instr :=
   (if j = 0 then [.dp .and .r7 .r4 (.imm 1)] else [.mov .r7 (.shifted .r4 .lsr j), .dp .and .r7 .r7 (.imm 1)]) ++
     [.strb .r7 .r5 (dst % 4096 + j)]
@@ -127,28 +128,28 @@ def bitJ (dst j : Nat) : List Instr :=
 `src`: byte `8i + j` is bit `j` of byte `i` (so byte `t` is bit `t`), from
 the top byte down (`r5` past 4096 more if the table is: `far`). -/
 def bits (src dst nbytes : Nat) : Prog isa :=
-  .seq (.block [.mov .r11 (.imm (BitVec.ofNat 32 nbytes))]) (.loop (.block (
-    [decCounter, .dp .add .r4 wb (.reg .r11), .ldrb .r4 .r4 src, .dp .add .r5 wb (.shifted .r11 .lsl 3)] ++
+  .seq (.block [.mov .r10 (.imm (BitVec.ofNat 32 nbytes))]) (.loop (.block (
+    [decCounter, .dp .add .r4 wb (.reg .r10), .ldrb .r4 .r4 src, .dp .add .r5 wb (.shifted .r10 .lsl 3)] ++
     far .r5 dst ++ (List.range 8).flatMap (bitJ dst) ++ [testCounter])) .ne)
 
-/-- Word `j` of `copyTbl`'s slot: `[r9 + dst + 8 j] = [r10 + 8 j]`, its two
+/-- Word `j` of `copyTbl`'s slot: `[r9 + dst + 8 j] = [lr + 8 j]`, its two
 halves through `r4` and `r5`. -/
 def copyWord (dst j : Nat) : List Instr :=
-  [.ldr .r4 .r10 (8 * j), .ldr .r5 .r10 (8 * j + 4), .str .r4 .r9 (dst + 8 * j), .str .r5 .r9 (dst + 8 * j + 4)]
+  [.ldr .r4 .lr (8 * j), .ldr .r5 .lr (8 * j + 4), .str .r4 .r9 (dst + 8 * j), .str .r5 .r9 (dst + 8 * j + 4)]
 
-/-- One slot of `copyTbl`'s loop: its `n` 64-bit words, from `r10` to
+/-- One slot of `copyTbl`'s loop: its `n` 64-bit words, from `lr` to
 `r9 + dst`, straight-line, then both pointers on by the slot's `8 n` bytes. -/
 def copyTblBody (n dst : Nat) : List Instr :=
   [decCounter] ++ (List.range n).flatMap (copyWord dst) ++
-    [.dp .add .r10 .r10 (.imm (BitVec.ofNat 32 (8 * n))), .dp .add .r9 .r9 (.imm (BitVec.ofNat 32 (8 * n))),
+    [.dp .add .lr .lr (.imm (BitVec.ofNat 32 (8 * n))), .dp .add .r9 .r9 (.imm (BitVec.ofNat 32 (8 * n))),
       testCounter]
 
 /-- `[r12 + dst]`, `k` slots of `n` 64-bit words each, from the table of
-constants `sym` (`0 < k`): its address to `r10` (`adrSym`), `r9 = r12`, and
-a loop of `k` iterations (`r11`), each copying a slot, from the first up. In
+constants `sym` (`0 < k`): its address to `lr` (`adrSym`), `r9 = r12`, and
+a loop of `k` iterations (`r10`), each copying a slot, from the first up. In
 place of a run of immediates per word, as `setConst` writes them. -/
 def copyTbl (sym : String) (n k dst : Nat) : Prog isa :=
-  .seq (.block [.adrSym .r10 sym, .mov .r9 (.reg wb), .mov .r11 (.imm (BitVec.ofNat 32 k))])
+  .seq (.block [.adrSym .lr sym, .mov .r9 (.reg wb), .mov .r10 (.imm (BitVec.ofNat 32 k))])
     (.loop (.block (copyTblBody n dst)) .ne)
 
 /-! ## Numbers as bytes -/

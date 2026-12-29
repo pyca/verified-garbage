@@ -135,7 +135,7 @@ theorem pRowG_ok {o x Y : Nat} {L LW LS : List Nat} (c : RCfg o x Y L LW) {σ s 
   refine wp_mov (op2_imm (by decide)) fun u U10 => WP.block_nil ?_
   obtain hu : Ws u P.B P.Z P.W 22 := hv9.of_upd U10 (by decide) (by decide) (by decide)
   obtain mu : u.mem = s.mem := by rw [U10.mem, U9.mem, m8]
-  obtain restU : Rest [.r0, .r1, .r2, .r3, .r11, .r12, .lr] s u :=
+  obtain restU : Rest [.r0, .r1, .r2, .r3, .r5, .r12, .lr] s u :=
     ((r1.mono (by decide)).trans ((U2.rest (by decide)).trans (U3.rest (by decide)))).trans
       (((r4.mono (by decide)).trans ((U5.rest (by decide)).trans (U6.rest (by decide)))).trans
         ((r7.mono (by decide)).trans ((U8.rest (by decide)).trans ((U9.rest (by decide)).trans (U10.rest (by decide))))))
@@ -155,7 +155,7 @@ theorem pRowG_ok {o x Y : Nat} {L LW LS : List Nat} (c : RCfg o x Y L LW) {σ s 
       BitVec.ofNat_sub_ofNat_of_le _ _ (by omega_using [hR, hi, wl]) (by omega_using [hR, hi, eW])]
   obtain q1 : (u.gpr .r1).toNat = w32 s.mem (State.addr P.B) (arr P.W Y + 4 * i) := by
     rw [U10.other _ (by decide), U9.gpr, m8]
-  obtain q11 : (u.gpr .r11).toNat = 0 := by rw [U10.gpr]; rfl
+  obtain q11 : (u.gpr .r5).toNat = 0 := by rw [U10.gpr]; rfl
   obtain rc : RowCtx u P.B P.Z (arr P.W o + 4 * i) (arr P.W x) (P.W - i) :=
     ⟨nw, by omega_using [hR, hi, eW, fo], by omega_using [fx], by omega_using [dox], hu.writable⟩
   -- The row.

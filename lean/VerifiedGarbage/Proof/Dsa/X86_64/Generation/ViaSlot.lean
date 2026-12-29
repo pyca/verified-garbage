@@ -86,7 +86,7 @@ theorem exec_slotLoad {d : Nat} {s a : State} {t : List Leak}
 theorem addrs_slotLoad {d : Nat} {s₁ s₂ : State} (h : s₁.gpr .rsp = s₂.gpr .rsp) :
     isa.addrs (.mov .rax (.mem (Impl.Mgf1.X86_64.sp d))) s₁ =
       isa.addrs (.mov .rax (.mem (Impl.Mgf1.X86_64.sp d))) s₂ := by
-  simp only [addrs, srcAddrs, State.ea, Impl.Mgf1.X86_64.sp, h]
+  simp only [reduceAddrs, srcAddrs, State.ea, Impl.Mgf1.X86_64.sp, h]
 
 /-- Two runs of the call by the address in a frame word, from states with
 the same stack pointer that agree on `n`'s address, are two runs of the

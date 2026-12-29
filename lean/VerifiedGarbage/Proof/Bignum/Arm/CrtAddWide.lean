@@ -32,7 +32,7 @@ open VG.Proof.X25519.Arm (Rest wp_dp wp_mov op2_imm dpVal)
 
 theorem crt_addWideScalars_ok (s : State) {w : Nat} (count : s.gpr .lr = BitVec.ofNat 32 (4 * w + 2)) :
     WP isa (.block addWideScalars) s fun t => t.gpr .lr = BitVec.ofNat 32 (4 * w) ∧
-      t.gpr .r1 = 1 ∧ t.gpr .r11 = 0 ∧ t.mem = s.mem ∧ Rest [.r1, .r11, .lr] s t := by
+      t.gpr .r1 = 1 ∧ t.gpr .r5 = 0 ∧ t.mem = s.mem ∧ Rest [.r1, .r5, .lr] s t := by
   unfold addWideScalars
   refine wp_dp (op2_imm (by decide)) fun u a => ?_
   refine wp_mov (op2_imm (by decide)) fun v b => ?_
@@ -60,8 +60,8 @@ theorem crt_addWideArgs_ok (s : State) {base dst src : BitVec 32} {size w : Nat}
     (output : s.mem.readW (off (State.addr base) 232) 32 = dst)
     (input : s.mem.readW (off (State.addr base) 240) 32 = src) :
     WP isa addWideArgs s fun t => t.gpr .r0 = dst ∧ t.gpr .r12 = src ∧
-      t.gpr .lr = BitVec.ofNat 32 (4 * w) ∧ t.gpr .r1 = 1 ∧ t.gpr .r11 = 0 ∧
-      t.mem = s.mem ∧ Rest [.r0, .r1, .r3, .r11, .r12, .lr] s t := by
+      t.gpr .lr = BitVec.ofNat 32 (4 * w) ∧ t.gpr .r1 = 1 ∧ t.gpr .r5 = 0 ∧
+      t.mem = s.mem ∧ Rest [.r0, .r1, .r3, .r5, .r12, .lr] s t := by
   rw [addWideArgs, WP.seq_iff]
   refine wp_ldr (a := off (State.addr base) 240) (by decide)
     (by rw [ptr]; exact addr_add (by have := ws.nowrap; omega_using [fit, this])) (ws.read fit) fun u a => WP.block_nil ?_
@@ -119,7 +119,7 @@ theorem crt_addWide_ok (s : State) {base : BitVec 32} {size o b w : Nat}
     ⟨h.row.nowrap, h.row.outFits, h.row.inFits, h.row.separate,
       by rw [restU.wr]; exact h.row.writable⟩
   have fits : val32 u.mem (State.addr base) o (4 * w + 2) +
-      (u.gpr .r1).toNat * val32 u.mem (State.addr base) b (4 * w) + (u.gpr .r11).toNat < 2 ^ (32 * (4 * w + 2)) := by
+      (u.gpr .r1).toNat * val32 u.mem (State.addr base) b (4 * w) + (u.gpr .r5).toNat < 2 ^ (32 * (4 * w + 2)) := by
     rw [one, zero, memU]
     change _ + 1 * _ + 0 < _
     simpa only [Nat.one_mul, Nat.add_zero] using h.sumFits

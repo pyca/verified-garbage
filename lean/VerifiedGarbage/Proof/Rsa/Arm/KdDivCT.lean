@@ -202,7 +202,7 @@ theorem mulRow_ok {s0 v : State} {B : BitVec 32} {Z w N o x y Y i : Nat} (I : Mu
     omega_using [this]
   obtain q1 : (u.gpr .r1).toNat = w32 v.mem (State.addr B) (arr w x + 4 * i) := by
     rw [U10.other _ (by decide), U9.gpr, U8.mem, m7, U6.mem, U5.mem, m4, U3.mem, U2.mem, m1]
-  obtain q11 : (u.gpr .r11).toNat = 0 := by rw [U10.gpr]; rfl
+  obtain q11 : (u.gpr .r5).toNat = 0 := by rw [U10.gpr]; rfl
   obtain rc : RowCtx u B Z (arr w o + 4 * i) (arr w y) (w / 2 + 1) :=
     ⟨h.nowrap, by omega_using [hwe, hi, hR, this, nw, fo, fy, fx, go, gy, gx, doy, dox, hz'], by omega_using [hwe, hR, this, nw, fo, fy, fx, go, gy, gx, doy, dox, hz'], by omega_using [hi, hR, doy], by rw [restU.wr]; exact h.writable⟩
   rw [WP.seq_iff]
@@ -454,7 +454,7 @@ structure MulTaint (o x y : Nat) (n : Option Nat := none) : Prop where
   rowB : ∃ hc, (VG.Taint.check taint (Taint.ofRegs [.r0, .r2, .r7, .r8, .r9])
     (.seq (.block ([.dp .add .r0 .r0 (.reg .r2)] ++ ptr .r12 y ++
       [.mov .lr (.shifted .r9 .lsr 1), .dp .add .lr .lr (.imm 1)] ++ ptr .r1 x ++
-      [.dp .add .r1 .r1 (.reg .r2), .ldr .r1 .r1 0, .mov .r11 (.imm 0)]))
+      [.dp .add .r1 .r1 (.reg .r2), .ldr .r1 .r1 0, .mov .r5 (.imm 0)]))
     (.seq VG.Impl.Bignum.Arm.row (.block (ctx ++ [.ldr .r0 .r8 sJ, .dp .add .r0 .r0 (.imm 4), .str .r0 .r8 sJ] ++
       rowsEnd n)))) hc).isSome = true
 
@@ -496,7 +496,7 @@ theorem mulLo_ct {B : BitVec 32} {Z w N o x y : Nat} {n : Option Nat} (T : MulTa
     v.z = decide (i + 1 = rowsN n w)
   let RowB := (.seq (.block ([.dp .add .r0 .r0 (.reg .r2)] ++ ptr .r12 y ++
       [.mov .lr (.shifted .r9 .lsr 1), .dp .add .lr .lr (.imm 1)] ++ ptr .r1 x ++
-      [.dp .add .r1 .r1 (.reg .r2), .ldr .r1 .r1 0, .mov .r11 (.imm 0)]))
+      [.dp .add .r1 .r1 (.reg .r2), .ldr .r1 .r1 0, .mov .r5 (.imm 0)]))
     (.seq VG.Impl.Bignum.Arm.row (.block (ctx ++ [.ldr .r0 .r8 sJ, .dp .add .r0 .r0 (.imm 4), .str .r0 .r8 sJ] ++
       rowsEnd n))) : Prog isa)
   let QA (σ : State) (u : State) := (Ws u B Z w N ∧ u.gpr .r0 = B + BitVec.ofNat 32 (arr w o) ∧
@@ -587,16 +587,16 @@ abbrev winA (r : Nat) : List Instr := ptr .r0 r ++ [.ldr .r1 .r8 sJ]
 /-- `mulSubW` after its first block. -/
 abbrev msRest (nm : Nat) : Prog isa :=
   .seq (.block ([.dp .add .r0 .r0 (.reg .r1)] ++ ptr .r12 nm ++
-    [.mov .lr (.shifted .r9 .lsr 1), .ldr .r1 .r8 sQ, .mov .r11 (.imm 0)]))
-  (.seq VG.Impl.Bignum.Arm.row (.block ([.ldr .r2 .r0 0, .dp .add .r2 .r2 (.reg .r11), .dp .sub .r2 .r2 (.reg .r1),
+    [.mov .lr (.shifted .r9 .lsr 1), .ldr .r1 .r8 sQ, .mov .r5 (.imm 0)]))
+  (.seq VG.Impl.Bignum.Arm.row (.block ([.ldr .r2 .r0 0, .dp .add .r2 .r2 (.reg .r5), .dp .sub .r2 .r2 (.reg .r1),
     .str .r2 .r0 0, .mov .r2 (.shifted .r2 .lsr 31), .str .r2 .r8 sC] ++ ctx)))
 
 /-- `addBackW` after its first block. -/
 abbrev abRest (m : Nat) (qo : Option Nat) : Prog isa :=
   .seq (.block (digitOf qo ++ [.dp .add .r0 .r0 (.reg .r1)] ++ ptr .r12 m ++
     [.mov .lr (.shifted .r9 .lsr 1), .ldr .r1 .r8 sC, .mov .r2 (.imm 0), .dp .sub .r1 .r2 (.reg .r1),
-      .mov .r11 (.imm 0)]))
-  (.seq VG.Impl.Bignum.Arm.maskRow (.block [.ldr .r2 .r0 0, .dp .add .r2 .r2 (.reg .r11), .str .r2 .r0 0]))
+      .mov .r5 (.imm 0)]))
+  (.seq VG.Impl.Bignum.Arm.maskRow (.block [.ldr .r2 .r0 0, .dp .add .r2 .r2 (.reg .r5), .str .r2 .r0 0]))
 
 theorem mulSubW_eq (r nm : Nat) : mulSubW r nm = .seq (.block (winA r)) (msRest nm) := rfl
 theorem addBackW_eq (r m : Nat) (qo : Option Nat) : addBackW r m qo = .seq (.block (winA r)) (abRest m qo) := rfl

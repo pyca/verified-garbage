@@ -24,4 +24,7 @@ def ifmaPoints : Prog isa :=
 
 def jointVerifyP256Ifma : Prog isa := Cfg.jointVerifyWith p256vx ifmaPoints
 
+/-- `jointVerifyP256Ifma`, its repeated code shared. -/
+def jointVerifyP256IfmaS : Prog isa := jointVerifyP256Ifma.shareP256
+
 end VG.Impl.Ecdsa.Verify.X86_64

@@ -572,10 +572,10 @@ theorem rel_masks {s : State} (hm : Masks s) (slot : Nat → Option (Nat × Nat)
 
 /-- The registers that the lanes of a block leave alone, but the pointers. -/
 def keeps (is : List Instr) : Bool :=
-  [Reg.r0, .r4, .r5, .r6, .r7, .r8, .r10, .r11].all fun r => is.all fun i => !clobbers i r
+  [Reg.r0, .r4, .r5, .r6, .r7, .r8, .r10, .lr].all fun r => is.all fun i => !clobbers i r
 
 theorem keeps_gpr {is : List Instr} (h : keeps is = true) :
-    ∀ r ∈ [Reg.r0, .r4, .r5, .r6, .r7, .r8, .r10, .r11], (is.all fun i => !clobbers i r) = true :=
+    ∀ r ∈ [Reg.r0, .r4, .r5, .r6, .r7, .r8, .r10, .lr], (is.all fun i => !clobbers i r) = true :=
   fun r hr => List.all_eq_true.mp h r hr
 
 /-- The runs of lanes between the rates: the blocks of `Spec.Sha3.rates` are
@@ -646,7 +646,7 @@ theorem xorSeg_ok {a b : Nat} (hp : (a, b) ∈ segs) {s : State} (hok : Ok (cfgX
               s.mem.readW (wordAddr (s.gpr .r9) (2 * (j - a))) 32) j h
         else s.mem.readW (wordAddr (s.gpr .r1) (2 * j + h)) 32) ∧
       s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧ s'.gpr .r1 = s.gpr .r1 ∧ s'.gpr .r9 = s.gpr .r9 ∧
-      (∀ r ∈ [Reg.r0, .r4, .r5, .r6, .r7, .r8, .r10, .r11], s'.gpr r = s.gpr r) ∧
+      (∀ r ∈ [Reg.r0, .r4, .r5, .r6, .r7, .r8, .r10, .lr], s'.gpr r = s.gpr r) ∧
       Frame [⟨State.addr (s.gpr .r1), 168⟩] s.mem s'.mem := by
   obtain ⟨-, -, hn⟩ := segs_ok _ hp
   have hc := xorSeg_check _ hp
@@ -746,7 +746,7 @@ theorem copySeg_ok {a b : Nat} (hp : (a, b) ∈ segs) {s : State} {K : KState}
       (∀ i < b - a, (s'.mem.readW (wordAddr (s.gpr .r9) (2 * i + 1)) 32 ++
         s'.mem.readW (wordAddr (s.gpr .r9) (2 * i)) 32 : BitVec 64) = K[a + i]!) ∧
       s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧ s'.gpr .r9 = s.gpr .r9 ∧ s'.gpr .r1 = s.gpr .r1 ∧
-      (∀ r ∈ [Reg.r0, .r4, .r5, .r6, .r7, .r8, .r10, .r11], s'.gpr r = s.gpr r) ∧
+      (∀ r ∈ [Reg.r0, .r4, .r5, .r6, .r7, .r8, .r10, .lr], s'.gpr r = s.gpr r) ∧
       Frame [⟨State.addr (s.gpr .r9), 4 * (2 * (b - a))⟩] s.mem s'.mem := by
   obtain ⟨hab, hb, -⟩ := segs_ok _ hp
   have hc := copySeg_check _ hp

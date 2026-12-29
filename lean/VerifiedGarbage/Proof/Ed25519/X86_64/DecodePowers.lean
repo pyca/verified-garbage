@@ -83,6 +83,7 @@ section
 namespace VG.Proof.Ed25519.X86_64
 
 open VG VG.X86_64 VG.Impl.Ed25519.X86_64
+open VG.Proof.X25519.X86_64 (off ea_sc Keeps Outside)
 
 variable {fld : Arith} [EdArith fld]
 
@@ -109,6 +110,58 @@ private theorem recoverFinish_eval (e : Env) :
     evalOps recoverFinishOps e 12 = 0 - e 6 := by
   exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
+/-- `fieldCodeSaved` runs as `fieldCode` does, from an environment that may differ in slot 21; it keeps `rbx`. -/
+theorem fieldCodeSaved_ok {s : State} {base : Addr} (hs : Scratch s base) (ops : List FieldOp)
+    (ho : ops.all (fun op => op.out != 21) = true) :
+    WP isa (.block (fieldCodeSaved fld ops)) s fun t => Keep base s t ∧
+      ∃ e : Env, (∀ o, o ≠ 21 → e o = env s.mem base o) ∧ env t.mem base = evalOps ops e := by
+  have hw : InRegions s.wr (off base (offset 21)) 8 :=
+    ⟨_, hs.wr, Offset.contains_base _ (by decide) (by decide)⟩
+  have hsave : WP isa (.block [.store (Impl.X25519.X86_64.sc (offset 21)) .rbx]) s fun a =>
+      a.mem = s.mem.writeW (off base (offset 21)) (s.gpr .rbx) ∧ (∀ r, a.gpr r = s.gpr r) ∧
+        a.rd = s.rd ∧ a.wr = s.wr := by
+    apply WP.of_runBlock
+    simp only [runBlock_cons, runStep_some, runBlock_nil, exec, State.store64, ea_sc, hs.rdi, hw,
+      ite_true, Option.some.injEq, exists_eq_left']
+    exact ⟨trivial, fun _ => trivial, trivial, trivial⟩
+  rw [fieldCodeSaved, WP.block_append_iff]
+  refine WP.mono hsave fun a ⟨am, ag, ar, aw⟩ => ?_
+  have ao : Outside base (offset 21) 8 s.mem a.mem := by
+    rw [am]; exact Proof.X25519.X86_64.writeW_outside _ _ _ (by decide)
+  have ak : Keep base s a := ⟨fun r _ => ag r, ar, aw, ao.mono (by decide) (by decide)⟩
+  rw [WP.block_append_iff]
+  refine WP.mono (fieldCodeWide_frame (hs.of_keep ak) ops) fun b ⟨kb, eb, fb⟩ => ?_
+  have hb := (hs.of_keep ak).of_keep kb
+  have bv : b.mem.readW (off base (offset 21)) 64 = s.gpr .rbx := by
+    have e : b.mem.readW (off base (offset 21)) 64 = a.mem.readW (off base (offset 21)) 64 :=
+      Mem.readW_congr fun i hi => fb _ fun op hop => by
+        have h21 : op.out ≠ 21 := by simpa using List.all_eq_true.mp ho op hop
+        have hv : op.out.val ≠ 21 := fun h => h21 (Fin.ext h)
+        have hl := op.out.isLt
+        have h8 : i < 8 := hi
+        have e21 : offset 21 = 736 := rfl
+        rw [e21, Proof.X25519.X86_64.ofs_off base (by omega_using [h8])]
+        simp only [offset]
+        omega_using [hv, hl, h8]
+    rw [e, am]; exact Mem.readW_writeW_self64 _ _ _
+  have hr : InRegions (b.rd ++ b.wr) (off base (offset 21)) 8 :=
+    ⟨_, List.mem_append_right _ hb.wr, Offset.contains_base _ (by decide) (by decide)⟩
+  have hload : WP isa (.block [.mov .rbx (.mem (Impl.X25519.X86_64.sc (offset 21)))]) b fun t =>
+      t.gpr .rbx = s.gpr .rbx ∧ Keeps [.rbx] b t := by
+    apply WP.of_runBlock
+    simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, State.load64, ea_sc, hb.rdi, hr,
+      ite_true, Option.map_some, Option.some.injEq, exists_eq_left', bv,
+      RegUpd.gpr_setReg_self]
+    exact ⟨trivial, fun r hr => RegUpd.gpr_setReg_of_ne _ _ (by simpa only [List.mem_singleton] using hr), rfl, rfl, rfl⟩
+  refine WP.mono hload fun t ⟨tb, kt⟩ => ?_
+  refine ⟨⟨fun r hr => ?_, kt.2.2.1.trans (kb.rd.trans ar), kt.2.2.2.trans (kb.wr.trans aw), ?_⟩,
+    env a.mem base, fun o ho => ?_, by rw [kt.2.1]; exact eb⟩
+  · by_cases h : r = .rbx
+    · rw [h]; exact tb
+    · rw [kt.1 r (by simpa only [List.mem_singleton] using h), kb.gpr r hr, ag]
+  · rw [kt.2.1]; exact ak.mem.trans kb.mem
+  · rw [env_update 21 (ao.mono (Nat.le_refl _) (by decide)), Fun.update_of_ne ho]
+
 /-- The candidate, from the power in slot 15 (`hp`). -/
 theorem recoverCandidate_ok {s : State} {base : Addr} (hs : Scratch s base)
     (hp : env s.mem base 15 = rootPow (env s.mem base 1)) :
@@ -120,12 +173,13 @@ theorem recoverCandidate_ok {s : State} {base : Addr} (hs : Scratch s base)
       env t.mem base 11 = rootV (env s.mem base 1) * rootX (env s.mem base 1) * rootX (env s.mem base 1) ∧
       env t.mem base 12 = 0 - rootU (env s.mem base 1) := by
   rw [recoverCandidate]
-  refine WP.mono (fieldCodeWide_ok hs (recoverPrepOps ++ recoverFinishOps)) fun t ⟨kt, vt⟩ => ?_
-  have ve : env t.mem base = evalOps recoverFinishOps (evalOps recoverPrepOps (env s.mem base)) := by
+  refine WP.mono (fieldCodeSaved_ok hs (recoverPrepOps ++ recoverFinishOps) (by decide)) fun t ⟨kt, e, he, vt⟩ => ?_
+  rw [← he 15 (by decide), ← he 1 (by decide)] at hp
+  rw [← he 1 (by decide)]
+  have ve : env t.mem base = evalOps recoverFinishOps (evalOps recoverPrepOps e) := by
     rw [vt, evalOps, List.foldl_append]; rfl
-  obtain ⟨ay, au, av, av3, ap⟩ := recoverPrep_eval (env s.mem base)
-  have bx : evalOps recoverPrepOps (env s.mem base) 6 * evalOps recoverPrepOps (env s.mem base) 9 *
-      evalOps recoverPrepOps (env s.mem base) 15 = rootX (env s.mem base 1) := by
+  obtain ⟨ay, au, av, av3, ap⟩ := recoverPrep_eval e
+  have bx : evalOps recoverPrepOps e 6 * evalOps recoverPrepOps e 9 * evalOps recoverPrepOps e 15 = rootX (e 1) := by
     rw [au, av3, ap, hp]
     rfl
   refine ⟨kt, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -219,11 +273,11 @@ theorem recoverPoint_ok {s : State} {base : Addr} (hs : Scratch s base)
       0 - rootU (env s.mem base 1))) (by change d.zf = _; rw [dz, ce 11 (by decide), ce 12 (by decide), avx, anu])
     · intro ht
       have ht' := of_decide_eq_true ht
-      refine WP.seq (WP.mono (fieldCodeWide_ok (hs.of_keep kacd) [.const 18 Spec.Ed25519.sqrtM1, .mul 0 0 18])
-        fun e ⟨ke, ve⟩ => ?_)
+      refine WP.seq (WP.mono (fieldCodeSaved_ok (hs.of_keep kacd) [.const 18 Spec.Ed25519.sqrtM1, .mul 0 0 18]
+        (by decide)) fun e ⟨ke, f, hf, ve⟩ => ?_)
       have ex : env e.mem base 0 = rootX (env s.mem base 1) * Spec.Ed25519.sqrtM1 := by
-        rw [ve]; change env d.mem base 0 * Spec.Ed25519.sqrtM1 = _; rw [dx]
-      have ey : env e.mem base 1 = env s.mem base 1 := by rw [ve]; exact dy
+        rw [ve]; change f 0 * Spec.Ed25519.sqrtM1 = _; rw [hf 0 (by decide), dx]
+      have ey : env e.mem base 1 = env s.mem base 1 := by rw [ve]; exact (hf 1 (by decide)).trans dy
       have kacde := kacd.trans ke
       refine WP.mono (sign_known (hs.of_keep kacde) b ((kacde.gpr _ (by decide)).trans hb)
         _ _ ex ey) fun t ⟨kt, tr⟩ => ?_

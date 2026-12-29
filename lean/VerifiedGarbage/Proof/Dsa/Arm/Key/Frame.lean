@@ -146,7 +146,7 @@ end
 /-!
 # The randomized signer's frame on 32-bit ARM
 
-`r11` holds the frame's base `B` (`RF`): its `frameBytes` bytes are writable
+`r10` holds the frame's base `B` (`RF`): its `frameBytes` bytes are writable
 and the caller's stack arguments above them readable, all below `2³²`.
 Slots and arguments are 32-bit words at offsets from `B` (`slot`). From
 the entry state `s₀`, the frame lies 32 bytes above the lowest byte of stack
@@ -164,17 +164,17 @@ open VG.Proof.X25519.Arm (Rest Upd Mupd Fupd wp_ldr wp_str wp_ldrb wp_strb)
 
 /-- The frame and the arguments above it. -/
 structure RF (s : State) (B : Addr) : Prop where
-  base : State.addr (s.gpr .r11) = B
+  base : State.addr (s.gpr .r10) = B
   wr : (⟨B, frameBytes⟩ : Region) ∈ s.wr
   args : (⟨off B frameBytes, 28⟩ : Region) ∈ s.rd
   nowrap : B.toNat + frameBytes + 28 ≤ 2 ^ 32
 
-theorem RF.toNat {s : State} {B : Addr} (h : RF s B) : (s.gpr .r11).toNat = B.toNat := by
+theorem RF.toNat {s : State} {B : Addr} (h : RF s B) : (s.gpr .r10).toNat = B.toNat := by
   rw [← h.base, VG.Proof.X25519.Arm.addr_toNat]
 
-/-- `[r11 + d]`. -/
+/-- `[r10 + d]`. -/
 theorem RF.ea {s : State} {B : Addr} (h : RF s B) {d : Nat} (hd : d < frameBytes + 28) :
-    State.addr (s.gpr .r11 + BitVec.ofNat 32 d) = off B d := by
+    State.addr (s.gpr .r10 + BitVec.ofNat 32 d) = off B d := by
   rw [VG.Arm.addr_add (by have := h.nowrap; have := h.toNat; omega_arith), h.base]
 
 theorem RF.read {s : State} {B : Addr} (h : RF s B) {d n : Nat} (hd : d + n ≤ frameBytes) :
@@ -194,8 +194,8 @@ theorem RF.readArg {s : State} {B : Addr} (h : RF s B) {j : Nat} (hj : j < 7) :
   exact Offset.contains_base _ (by omega_using [hj]) (by omega_using [hj])
 
 theorem RF.of_rest {ws : List Reg} {s s' : State} {B : Addr} (h : RF s B) (R : Rest ws s s')
-    (h11 : .r11 ∉ ws) : RF s' B :=
-  ⟨by rw [R.gpr _ h11]; exact h.base, R.wr ▸ h.wr, R.rd ▸ h.args, h.nowrap⟩
+    (hr10 : .r10 ∉ ws) : RF s' B :=
+  ⟨by rw [R.gpr _ hr10]; exact h.base, R.wr ▸ h.wr, R.rd ▸ h.args, h.nowrap⟩
 
 /-- The 32-bit word at offset `d` of `B`. -/
 abbrev slot (m : Mem) (B : Addr) (d : Nat) : BitVec 32 := m.readW (off B d) 32
@@ -282,14 +282,14 @@ structure RReady (s₀ t : State) : Prop where
   wr : t.wr = ⟨rBase s₀, frameBytes⟩ :: s₀.wr
   frame : Frame (rWrites s₀) s₀.mem t.mem
 
-/-- Registers but `r11` and memory within the stack change. -/
+/-- Registers but `r10` and memory within the stack change. -/
 theorem RReady.congr {s₀ t t' : State} {ws : List Reg} (h : RReady s₀ t) (R : Rest ws t t')
-    (hm : Frame [rStack s₀] t.mem t'.mem) (h11 : .r11 ∉ ws := by decide) : RReady s₀ t' :=
-  ⟨h.rf.of_rest R h11, R.sp.trans h.sp, R.rd.trans h.rd, R.wr.trans h.wr,
+    (hm : Frame [rStack s₀] t.mem t'.mem) (hr10 : .r10 ∉ ws := by decide) : RReady s₀ t' :=
+  ⟨h.rf.of_rest R hr10, R.sp.trans h.sp, R.rd.trans h.rd, R.wr.trans h.wr,
     h.frame.trans (hm.mono fun r hr => by simp only [List.mem_singleton] at hr; subst hr; simp [rWrites])⟩
 
 theorem RReady.upd {s₀ t t' : State} {d : Reg} {v : BitVec 32} (h : RReady s₀ t) (u : Upd t t' d v)
-    (hd : d ≠ .r11 := by decide) : RReady s₀ t' :=
+    (hd : d ≠ .r10 := by decide) : RReady s₀ t' :=
   h.congr (ws := [d]) (u.rest (List.mem_singleton_self _)) (by rw [u.mem]; exact Frame.refl _ _)
     (by simpa using hd.symm)
 
@@ -339,26 +339,26 @@ theorem slot_outs {B : Addr} {rs : List (Nat × Nat)} {m m' : Mem} (h : Outs B r
 section
 variable {s₀ t : State} {is : List Instr} {Q : State → Prop}
 
-/-- `ldr r, [r11, #d]`, a slot of the frame. -/
+/-- `ldr r, [r10, #d]`, a slot of the frame. -/
 theorem wp_ld (h : RReady s₀ t) {r : Reg} {d : Nat} (hd : d + 4 ≤ frameBytes)
     (k : ∀ u, Upd t u r (slot t.mem (rBase s₀) d) → WP isa (.block is) u Q) :
     WP isa (.block (ld r d :: is)) t Q :=
   wp_ldr (by unfold frameBytes at hd; omega_using [hd]) (h.rf.ea (by omega_using [hd])) (h.rf.read hd) k
 
-/-- `ldr r, [r11, #arg j]`, the caller's stack argument `j`. -/
+/-- `ldr r, [r10, #arg j]`, the caller's stack argument `j`. -/
 theorem wp_ldArg (A : KeyABI s₀) (h : RReady s₀ t) {r : Reg} {j : Nat} (hj : j < 7)
     (k : ∀ u, Upd t u r (stackArg s₀ j) → WP isa (.block is) u Q) :
     WP isa (.block (ld r (Random.arg j) :: is)) t Q :=
   wp_ldr (by unfold Random.arg frameBytes; omega_using [hj]) (h.rf.ea (by unfold Random.arg; omega_using [hj])) (h.rf.readArg hj)
     fun u v => k u (by rw [← h.arg A hj]; exact v)
 
-/-- `str r, [r11, #d]`, a slot of the frame. -/
+/-- `str r, [r10, #d]`, a slot of the frame. -/
 theorem wp_st (h : RReady s₀ t) {r : Reg} {d : Nat} (hd : d + 4 ≤ frameBytes)
     (k : ∀ u, Mupd t u (t.mem.writeW (off (rBase s₀) d) (t.gpr r)) → RReady s₀ u → WP isa (.block is) u Q) :
     WP isa (.block (st r d :: is)) t Q :=
   wp_str (by unfold frameBytes at hd; omega_using [hd]) (h.rf.ea (by omega_using [hd])) (h.rf.write hd) fun u v => k u v (h.mupd v hd)
 
-/-- `str r, [r11, #d]`, keeping the flags. -/
+/-- `str r, [r10, #d]`, keeping the flags. -/
 theorem wp_stF (h : RReady s₀ t) {r : Reg} {d : Nat} (hd : d + 4 ≤ frameBytes)
     (k : ∀ u, Mupd t u (t.mem.writeW (off (rBase s₀) d) (t.gpr r)) → RReady s₀ u → u.z = t.z → u.c = t.c →
       WP isa (.block is) u Q) :

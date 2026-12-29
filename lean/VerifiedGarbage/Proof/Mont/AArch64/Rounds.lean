@@ -289,14 +289,14 @@ theorem BRegs.keep {s s' : State} {base : Addr} {b n : Nat} (h : BRegs s base b 
 word of `m'`. -/
 def ConstOk (M : Mod) (s : State) : Prop :=
   match M.red with
-  | .general => s.gpr .x6 = M.minv
+  | .general => is224 M = false → s.gpr .x6 = M.minv
   | .friendly ws => ∀ v, firstGen ws = some v → s.gpr .x6 = BitVec.ofNat 64 v
 
 theorem ConstOk.keep {M : Mod} {s s' : State} (h : ConstOk M s) (h6 : s'.gpr .x6 = s.gpr .x6) :
     ConstOk M s' := by
   unfold ConstOk at h ⊢
   cases hr : M.red with
-  | general => rw [hr] at h; exact h6.trans h
+  | general => rw [hr] at h; exact fun hc => h6.trans (h hc)
   | friendly ws => rw [hr] at h; exact fun v hv => h6.trans (h v hv)
 
 theorem bWords_length (b : Nat) : ∀ j k, (bWords b j k).length = k
@@ -914,6 +914,215 @@ theorem near_ok {s : State} {M : Mod} {m i : Nat} {lo hi : BitVec 16} (hok : M.o
     rw [ht, t0, hS, show ((0 : BitVec 64)).toNat = 0 from rfl]
     omega
 
+/-! ### The reduction by P-224's `p` -/
+
+/-- `x1 = -t₀`, and its product by `2³²` in `x2` and `x3`. -/
+theorem head224_ok (s : State) {w0 : Reg} (hz : s.gpr .x7 = 0) :
+    WP isa (.block [.sub .x .x1 .x7 w0, .lsl .x .x2 .x1 32, .lsr .x .x3 .x1 32]) s fun t =>
+      (t.gpr .x1).toNat = (2 ^ 64 - (s.gpr w0).toNat) % 2 ^ 64 ∧
+      (t.gpr .x2).toNat + 2 ^ 64 * (t.gpr .x3).toNat = 2 ^ 32 * (t.gpr .x1).toNat ∧
+      Keeps [.x1, .x2, .x3] s t := by
+  apply WP.of_runBlock
+  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, read_x, show 32 < Size.x.bits from by decide, ite_true,
+    Option.some.injEq, exists_eq_left']
+  refine ⟨?_, ?_, fun r hr => ?_, rfl, rfl, rfl, rfl⟩
+  · rw [RegUpd.gpr_write_of_ne _ _ _ (by decide), RegUpd.gpr_write_of_ne _ _ _ (by decide), RegUpd.gpr_write_self,
+      BitVec.setWidth_eq, hz, BitVec.toNat_sub]
+    have h0 : (0 : BitVec 64).toNat = 0 := rfl
+    rw [h0, Nat.add_zero]
+  · simp only [RegUpd.gpr_write, reduceCtorEq, ite_false, ite_true, BitVec.setWidth_eq, BitVec.toNat_shiftLeft, BitVec.toNat_ushiftRight, Nat.shiftLeft_eq,
+      Nat.shiftRight_eq_div_pow]
+    have := (s.gpr .x7 - s.gpr w0).isLt
+    omega
+  · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+    rw [RegUpd.gpr_write_of_ne _ _ _ hr.2.2, RegUpd.gpr_write_of_ne _ _ _ hr.2.1, RegUpd.gpr_write_of_ne _ _ _ hr.1]
+
+theorem arith224 {s0 s1 s2 s3 s4 s5 a0 a1 a2 a3 a4 a5 b1 b2 b3 b4 b5 u l h y0 y1 y2 y3 y4 y5 x1 x2 x3 x4 x5 : Nat}
+    (v0 : a0 + 2 ^ 64 * y0 = s0 + u) (v1 : a1 + 2 ^ 64 * y1 = s1 + y0) (v2 : a2 + 2 ^ 64 * y2 = s2 + y1)
+    (v3 : a3 + 2 ^ 64 * y3 = s3 + l + y2) (v4 : a4 + 2 ^ 64 * y4 = s4 + h + y3) (v5 : a5 + 2 ^ 64 * y5 = s5 + y4)
+    (w1 : b1 + l = a1 + 2 ^ 64 * x1) (w2 : b2 + h + x1 = a2 + 2 ^ 64 * x2) (w3 : b3 + x2 = a3 + 2 ^ 64 * x3)
+    (w4 : b4 + x3 = a4 + 2 ^ 64 * x4) (w5 : b5 + x4 = a5 + 2 ^ 64 * x5) (hlh : l + 2 ^ 64 * h = 2 ^ 32 * u)
+    (l0 : a0 < 2 ^ 64) (l1 : b1 < 2 ^ 64) (l2 : b2 < 2 ^ 64) (l3 : b3 < 2 ^ 64) (l4 : b4 < 2 ^ 64) (l5 : b5 < 2 ^ 64)
+    (hlt : s0 + 2 ^ 64 * (s1 + 2 ^ 64 * (s2 + 2 ^ 64 * (s3 + 2 ^ 64 * (s4 + 2 ^ 64 * s5)))) + 2 ^ 224 * u + u < 2 ^ 384) :
+    a0 + 2 ^ 64 * (b1 + 2 ^ 64 * (b2 + 2 ^ 64 * (b3 + 2 ^ 64 * (b4 + 2 ^ 64 * b5)))) =
+      s0 + 2 ^ 64 * (s1 + 2 ^ 64 * (s2 + 2 ^ 64 * (s3 + 2 ^ 64 * (s4 + 2 ^ 64 * s5)))) + u * (2 ^ 224 - 2 ^ 96 + 1) := by
+  have key : a0 + 2 ^ 64 * (b1 + 2 ^ 64 * (b2 + 2 ^ 64 * (b3 + 2 ^ 64 * (b4 + 2 ^ 64 * b5)))) + 2 ^ 96 * u + 2 ^ 384 * y5 =
+      s0 + 2 ^ 64 * (s1 + 2 ^ 64 * (s2 + 2 ^ 64 * (s3 + 2 ^ 64 * (s4 + 2 ^ 64 * s5)))) + 2 ^ 224 * u + u + 2 ^ 384 * x5 := by
+    omega
+  clear v0 v1 v2 v3 v4 v5 w1 w2 w3 w4 w5 hlh
+  omega
+
+/-- The window after the reduction by `red224`. -/
+theorem red224_ok {s : State} {w0 w1 w2 w3 w4 w5 : Reg} (hf : Fresh [w0, w1, w2, w3, w4, w5])
+    (hz : s.gpr .x7 = 0) {u : Nat} (hu : u = (2 ^ 64 - (s.gpr w0).toNat) % 2 ^ 64)
+    (hlt : regsVal s [w0, w1, w2, w3, w4, w5] + 2 ^ 224 * u + u < 2 ^ 384) :
+    WP isa (.block (red224 [w0, w1, w2, w3, w4, w5])) s fun t =>
+      (t.gpr w0).toNat = 0 ∧
+      regsVal t [w0, w1, w2, w3, w4, w5] = regsVal s [w0, w1, w2, w3, w4, w5] + u * (2 ^ 224 - 2 ^ 96 + 1) ∧
+      Keeps [.x1, .x2, .x3, w0, w1, w2, w3, w4, w5] s t := by
+  obtain ⟨hnd, hr⟩ := hf
+  have hq : ∀ q ∈ [w0, w1, w2, w3, w4, w5], q ≠ .x1 ∧ q ≠ .x2 ∧ q ≠ .x3 ∧ q ≠ .x7 := fun q hq => by
+    have := hr q hq
+    simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at this
+    exact ⟨this.2.1, this.2.2.1, this.2.2.2.1, this.2.2.2.2.2.2.2.1⟩
+  clear hr
+  simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq] at hq
+  obtain ⟨⟨r01, r02, r03, r07⟩, ⟨r11, r12, r13, r17⟩, ⟨r21, r22, r23, r27⟩, ⟨r31, r32, r33, r37⟩, ⟨r41, r42, r43, r47⟩,
+    ⟨r51, r52, r53, r57⟩⟩ := hq
+  simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or, List.nodup_nil, and_true,
+    not_false_eq_true] at hnd
+  obtain ⟨⟨n01, n02, n03, n04, n05⟩, ⟨n12, n13, n14, n15⟩, ⟨n23, n24, n25⟩, ⟨n34, n35⟩, n45⟩ := hnd
+  have p2 : ∀ q ∈ [w0, w1, w2, w3, w4, w5], Reg.x2 ≠ q ∧ Reg.x3 ≠ q ∧ Reg.x7 ≠ q := by
+    simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
+    exact ⟨⟨r02.symm, r03.symm, r07.symm⟩, ⟨r12.symm, r13.symm, r17.symm⟩, ⟨r22.symm, r23.symm, r27.symm⟩,
+      ⟨r32.symm, r33.symm, r37.symm⟩, ⟨r42.symm, r43.symm, r47.symm⟩, ⟨r52.symm, r53.symm, r57.symm⟩⟩
+  have m01 := Ne.symm n01
+  have m02 := Ne.symm n02
+  have m03 := Ne.symm n03
+  have m04 := Ne.symm n04
+  have m05 := Ne.symm n05
+  have m12 := Ne.symm n12
+  have m13 := Ne.symm n13
+  have m14 := Ne.symm n14
+  have m15 := Ne.symm n15
+  have m23 := Ne.symm n23
+  have m24 := Ne.symm n24
+  have m25 := Ne.symm n25
+  have m34 := Ne.symm n34
+  have m35 := Ne.symm n35
+  have m45 := Ne.symm n45
+  simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq] at p2
+  obtain ⟨⟨p02, p03, p07⟩, ⟨p12, p13, p17⟩, ⟨p22, p23, p27⟩, ⟨p32, p33, p37⟩, ⟨p42, p43, p47⟩, ⟨p52, p53, p57⟩⟩ := p2
+  rw [red224, show ([.sub .x .x1 .x7 w0, .lsl .x .x2 .x1 32, .lsr .x .x3 .x1 32,
+      .adds .x w0 w0 .x1, .adcs .x w1 w1 .x7, .adcs .x w2 w2 .x7, .adcs .x w3 w3 .x2, .adcs .x w4 w4 .x3,
+      .adcs .x w5 w5 .x7, .subs .x w1 w1 .x2, .sbcs .x w2 w2 .x3, .sbcs .x w3 w3 .x7, .sbcs .x w4 w4 .x7,
+      .sbcs .x w5 w5 .x7] : List Instr) =
+      [.sub .x .x1 .x7 w0, .lsl .x .x2 .x1 32, .lsr .x .x3 .x1 32] ++
+      ([.adds .x w0 w0 .x1] ++ ([.adcs .x w1 w1 .x7] ++ ([.adcs .x w2 w2 .x7] ++ ([.adcs .x w3 w3 .x2] ++
+      ([.adcs .x w4 w4 .x3] ++ ([.adcs .x w5 w5 .x7] ++ ([.subs .x w1 w1 .x2] ++ ([.sbcs .x w2 w2 .x3] ++
+      ([.sbcs .x w3 w3 .x7] ++ ([.sbcs .x w4 w4 .x7] ++ [.sbcs .x w5 w5 .x7])))))))))) from rfl]
+  rw [WP.block_append_iff]
+  refine WP.mono (head224_ok s (w0 := w0) hz) fun a ⟨a1, a2, ka⟩ => ?_
+  have za : a.gpr .x7 = 0 := (ka.gpr _ (by decide)).trans hz
+  rw [WP.block_append_iff]
+  refine WP.mono (addOp_ok a true w0 .x1) fun b ⟨b0, kb⟩ => ?_
+  have zb : b.gpr .x7 = 0 := (kb.gpr _ (by simp [*])).trans za
+  rw [WP.block_append_iff]
+  refine WP.mono (addZ_ok b w1 zb) fun c ⟨c1, kc⟩ => ?_
+  have zc : c.gpr .x7 = 0 := (kc.gpr _ (by simp [*])).trans zb
+  rw [WP.block_append_iff]
+  refine WP.mono (addZ_ok c w2 zc) fun d ⟨d2, kd⟩ => ?_
+  have zd : d.gpr .x7 = 0 := (kd.gpr _ (by simp [*])).trans zc
+  rw [WP.block_append_iff]
+  refine WP.mono (addOp_ok d false w3 .x2) fun e ⟨e3, ke⟩ => ?_
+  have ze : e.gpr .x7 = 0 := (ke.gpr _ (by simp [*])).trans zd
+  rw [WP.block_append_iff]
+  refine WP.mono (addOp_ok e false w4 .x3) fun f ⟨f4, kf⟩ => ?_
+  have zf : f.gpr .x7 = 0 := (kf.gpr _ (by simp [*])).trans ze
+  rw [WP.block_append_iff]
+  refine WP.mono (addZ_ok f w5 zf) fun g ⟨g5, kg⟩ => ?_
+  have zg : g.gpr .x7 = 0 := (kg.gpr _ (by simp [*])).trans zf
+  rw [WP.block_append_iff]
+  refine WP.mono (subc_ok g w1 w1 .x2 true (c := true) rfl) fun h ⟨h1, hc, kh⟩ => ?_
+  have v1 := sub_borrow (g.gpr w1) (g.gpr .x2) true
+  rw [← h1, ← hc] at v1
+  have zh : h.gpr .x7 = 0 := (kh.gpr _ (by simp [*])).trans zg
+  rw [WP.block_append_iff]
+  refine WP.mono (subc_ok h w2 w2 .x3 false (c := h.c) rfl) fun i ⟨i2, ic, ki⟩ => ?_
+  have v2 := sub_borrow (h.gpr w2) (h.gpr .x3) h.c
+  rw [← i2, ← ic] at v2
+  have zi : i.gpr .x7 = 0 := (ki.gpr _ (by simp [*])).trans zh
+  rw [WP.block_append_iff]
+  refine WP.mono (subZ_ok i w3 zi) fun j ⟨j3, kj⟩ => ?_
+  have zj : j.gpr .x7 = 0 := (kj.gpr _ (by simp [*])).trans zi
+  rw [WP.block_append_iff]
+  refine WP.mono (subZ_ok j w4 zj) fun k ⟨k4, kk⟩ => ?_
+  have zk : k.gpr .x7 = 0 := (kk.gpr _ (by simp [*])).trans zj
+  refine WP.mono (subZ_ok k w5 zk) fun t ⟨t5, kt⟩ => ?_
+  have K1 : Keeps [w1, w2, w3, w4, w5] b t :=
+    (kc.mono (by simp)).trans ((kd.mono (by simp)).trans ((ke.mono (by simp)).trans ((kf.mono (by simp)).trans
+      ((kg.mono (by simp)).trans ((kh.mono (by simp)).trans ((ki.mono (by simp)).trans ((kj.mono (by simp)).trans
+        ((kk.mono (by simp)).trans (kt.mono (by simp))))))))))
+  have t0 : t.gpr w0 = b.gpr w0 := K1.gpr _ (by simp [*])
+  have t1 : t.gpr w1 = h.gpr w1 := by
+    rw [kt.gpr _ (by simp [*]), kk.gpr _ (by simp [*]), kj.gpr _ (by simp [*]), ki.gpr _ (by simp [*])]
+  have t2 : t.gpr w2 = i.gpr w2 := by
+    rw [kt.gpr _ (by simp [*]), kk.gpr _ (by simp [*]), kj.gpr _ (by simp [*])]
+  have t3 : t.gpr w3 = j.gpr w3 := by rw [kt.gpr _ (by simp [*]), kk.gpr _ (by simp [*])]
+  have t4 : t.gpr w4 = k.gpr w4 := by rw [kt.gpr _ (by simp [*])]
+  have s0 : a.gpr w0 = s.gpr w0 := ka.gpr _ (by simp [*])
+  have s1 : b.gpr w1 = s.gpr w1 := by rw [kb.gpr _ (by simp [*]), ka.gpr _ (by simp [*])]
+  have s2 : c.gpr w2 = s.gpr w2 := by rw [kc.gpr _ (by simp [*]), kb.gpr _ (by simp [*]), ka.gpr _ (by simp [*])]
+  have s3 : d.gpr w3 = s.gpr w3 := by
+    rw [kd.gpr _ (by simp [*]), kc.gpr _ (by simp [*]), kb.gpr _ (by simp [*]), ka.gpr _ (by simp [*])]
+  have s4 : e.gpr w4 = s.gpr w4 := by
+    rw [ke.gpr _ (by simp [*]), kd.gpr _ (by simp [*]), kc.gpr _ (by simp [*]), kb.gpr _ (by simp [*]), ka.gpr _ (by simp [*])]
+  have s5 : f.gpr w5 = s.gpr w5 := by
+    rw [kf.gpr _ (by simp [*]), ke.gpr _ (by simp [*]), kd.gpr _ (by simp [*]), kc.gpr _ (by simp [*]),
+      kb.gpr _ (by simp [*]), ka.gpr _ (by simp [*])]
+  have d2' : d.gpr .x2 = a.gpr .x2 := by rw [kd.gpr _ (by simp [*]), kc.gpr _ (by simp [*]), kb.gpr _ (by simp [*])]
+  have e3' : e.gpr .x3 = a.gpr .x3 := by
+    rw [ke.gpr _ (by simp [*]), kd.gpr _ (by simp [*]), kc.gpr _ (by simp [*]), kb.gpr _ (by simp [*])]
+  have g2' : g.gpr .x2 = a.gpr .x2 := by
+    rw [kg.gpr _ (by simp [*]), kf.gpr _ (by simp [*]), ke.gpr _ (by simp [*]), d2']
+  have h3' : h.gpr .x3 = a.gpr .x3 := by
+    rw [kh.gpr _ (by simp [*]), kg.gpr _ (by simp [*]), kf.gpr _ (by simp [*]), e3']
+  have g1 : g.gpr w1 = c.gpr w1 := by
+    rw [kg.gpr _ (by simp [*]), kf.gpr _ (by simp [*]), ke.gpr _ (by simp [*]), kd.gpr _ (by simp [*])]
+  have h2 : h.gpr w2 = d.gpr w2 := by
+    rw [kh.gpr _ (by simp [*]), kg.gpr _ (by simp [*]), kf.gpr _ (by simp [*]), ke.gpr _ (by simp [*])]
+  have i3 : i.gpr w3 = e.gpr w3 := by
+    rw [ki.gpr _ (by simp [*]), kh.gpr _ (by simp [*]), kg.gpr _ (by simp [*]), kf.gpr _ (by simp [*])]
+  have j4 : j.gpr w4 = f.gpr w4 := by
+    rw [kj.gpr _ (by simp [*]), ki.gpr _ (by simp [*]), kh.gpr _ (by simp [*]), kg.gpr _ (by simp [*])]
+  have k5 : k.gpr w5 = g.gpr w5 := by
+    rw [kk.gpr _ (by simp [*]), kj.gpr _ (by simp [*]), ki.gpr _ (by simp [*]), kh.gpr _ (by simp [*])]
+  have a1' : (a.gpr .x1).toNat = u := a1.trans hu.symm
+  rw [a1'] at a2
+  simp only [ite_true, Nat.add_zero, a1', s0] at b0
+  rw [s1] at c1
+  rw [s2] at d2
+  simp only [Bool.false_eq_true, ite_false, s3, d2'] at e3
+  simp only [Bool.false_eq_true, ite_false, s4, e3'] at f4
+  rw [s5] at g5
+  simp only [Bool.toNat_false, Bool.not_true, Nat.add_zero, g1, g2'] at v1
+  rw [h2, h3'] at v2
+  rw [i3] at j3
+  rw [j4] at k4
+  rw [k5] at t5
+  have w0lt := (s.gpr w0).isLt
+  have blt := (b.gpr w0).isLt
+  refine ⟨?_, ?_, ?_⟩
+  · rw [t0]; omega
+  · simp only [regsVal, Nat.mul_zero, Nat.add_zero] at hlt ⊢
+    rw [t0, t1, t2, t3, t4]
+    exact arith224 b0 c1 d2 e3 f4 g5 v1 v2 j3 k4 t5 a2 blt (h.gpr w1).isLt (i.gpr w2).isLt (j.gpr w3).isLt
+      (k.gpr w4).isLt (t.gpr w5).isLt hlt
+  · exact (ka.mono (by simp)).trans ((kb.mono (by simp)).trans (K1.mono (by simp)))
+
+theorem is224_eq {M : Mod} {m : Nat} (hok : M.ok m = true) (h : is224 M = true) :
+    M.n = 4 ∧ m = 2 ^ 224 - 2 ^ 96 + 1 := by
+  simp only [is224, Bool.and_eq_true, beq_iff_eq] at h
+  exact ⟨h.1, (Mod.ok_fnMod hok h.2).symm⟩
+
+/-- The reduction by `red224`: `S += u m`, whose low word is zero. -/
+theorem p224_ok {s : State} {M : Mod} {m i : Nat} (hok : M.ok m = true) (hc : is224 M = true)
+    (hz : s.gpr .x7 = 0) (hT : regsVal s (wins M.n i) < 2 ^ 321) :
+    WP isa (.block (red224 (wins M.n i))) s fun t => ∃ u, u < 2 ^ 64 ∧
+      regsVal t (wins M.n i) = regsVal s (wins M.n i) + u * m ∧ (t.gpr (win M.n i 0)).toNat = 0 ∧
+      Keeps (.x1 :: .x2 :: .x3 :: wins M.n i) s t := by
+  obtain ⟨hn, hm⟩ := is224_eq hok hc
+  have hf := fresh_wins (show M.n < 10 by omega) i
+  have hl : (wins M.n i).length = 6 := by rw [wins_length, hn]
+  have hcons := wins_cons M.n i
+  generalize wins M.n i = ws at *
+  obtain ⟨w0, w1, w2, w3, w4, w5, rfl⟩ : ∃ a b c d e f, ws = [a, b, c, d, e, f] := by
+    match ws, hl with
+    | [a, b, c, d, e, f], _ => exact ⟨a, b, c, d, e, f, rfl⟩
+  rw [← (List.cons.inj hcons).1]
+  have hul : (2 ^ 64 - (s.gpr w0).toNat) % 2 ^ 64 < 2 ^ 64 := Nat.mod_lt _ (by decide)
+  refine WP.mono (red224_ok hf hz rfl (by omega)) fun t ⟨t0, e, k⟩ => ⟨_, hul, by rw [e, hm], t0, k⟩
+
 /-- Round `i` of the multiplication, with `x7 = 0`, `[b]`'s words in
 `bRegs` and the reduction's constant in `x6`: `2⁶⁴ T' = T + a_i B + u m`,
 and `T' < 2m` if `T < 2m`. -/
@@ -954,17 +1163,33 @@ theorem round_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {
     simp only [regsVal, h0, Nat.mul_zero, Nat.add_zero, Nat.zero_add]
   cases hr : M.red with
   | general =>
-    obtain h6' : s.gpr .x6 = M.minv := by unfold ConstOk at h6; rw [hr] at h6; exact h6
-    rw [show round M ra rb a b i = prodRow M ra rb a b i ++ (match nearC M with
+    obtain h6' : is224 M = false → s.gpr .x6 = M.minv := by unfold ConstOk at h6; rw [hr] at h6; exact h6
+    rw [show round M ra rb a b i = prodRow M ra rb a b i ++ (if is224 M then red224 (wins M.n i) else match nearC M with
         | some (lo, hi) => redNear lo hi (wins M.n i)
-        | none => ([.mul .x .x1 (win M.n i 0) .x6] : List Instr) ++ row .x0 .x1 (wins M.n i) (mWords M.mo 0 M.n)) by
+        | none => ([.mul .x .x1 (win M.n i 0) .x6] : List Instr) ++ rowRed .x0 .x1 (wins M.n i) (mWords M.mo 0 M.n)) by
       simp only [round, hr, List.cons_append, List.nil_append]
       rcases nearC M with _ | ⟨_, _⟩ <;> rfl, WP.block_append_iff]
     refine WP.mono (prodRow_ok hs hn hpa hpb hrb ha hb ha8 hb8 hz hBR hm' hok hB hT h0) fun s₂ ⟨e₂, k₂⟩ => ?_
     obtain hs₂ := hs.of_keeps k₂ (by simp [n0])
     obtain hz₂ : s₂.gpr .x7 = 0 := by rw [k₂.gpr _ (by simp [n7]), hz]
+    cases h2 : is224 M with
+    | true =>
+      rw [ite_eq_left rfl]
+      have hn4 := (is224_eq hok h2).1
+      rw [hn4] at hm'
+      refine WP.mono (p224_ok hok h2 hz₂ (by
+        rw [e₂]; have : (2 ^ 64 - 1) * m < 2 ^ 320 := by omega_using [hm']
+        omega_using [hT, hAB, hm', this])) fun s₄ ⟨u, hu, e₄, hlow, k₄⟩ => ?_
+      have hum : u * m ≤ (2 ^ 64 - 1) * m := Nat.mul_le_mul (by omega_using [hu]) (Nat.le_refl _)
+      rw [e₂] at e₄
+      refine ⟨⟨u, by rw [hrot s₄ hlow, e₄]⟩, ?_, k₂.trans k₄⟩
+      have : 2 ^ 64 * regsVal s₄ (wins M.n (i + 1)) < 2 ^ 64 * (2 * m) := by
+        rw [hrot s₄ hlow, e₄]; omega_using [hT, hAB, hum]
+      exact Nat.lt_of_mul_lt_mul_left this
+    | false =>
+    rw [ite_eq_right (by decide)]
     obtain h6₂ : s₂.gpr .x6 = M.minv := by
-      rw [k₂.gpr _ (by simp [n6]), h6']
+      rw [k₂.gpr _ (by simp [n6]), h6' h2]
     cases hc : nearC M with
     | some lh =>
       obtain ⟨lo, hi⟩ := lh
@@ -993,20 +1218,24 @@ theorem round_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {
       obtain hum : (s₃.gpr .x1).toNat * m ≤ (2 ^ 64 - 1) * m := Nat.mul_le_mul (by omega_using []) (Nat.le_refl _)
       obtain hRM : rwVal s₃ base (mWords M.mo 0 M.n) = m := by
         rw [rwVal_mWords, hmem₃, Nat.mul_zero, Nat.add_zero, hm]
-      refine WP.mono (row_ok hs₃.ptr hz₃ (rowOkM hn hmo hmo8 i) (by decide) (by decide) n0 (by rw [mWords_length, hlen]; omega_using []) (by
-          rw [hT₃, e₂, hRM, hlen, hP]; omega_using [hT, hmP, hAB, hum])) fun s₄ ⟨e₄, k₄⟩ => ?_
-      rw [hT₃, e₂, hRM] at e₄
-      -- The low word is zero.
-      obtain ht0₂ : (regsVal s₂ (wins M.n i)) % 2 ^ 64 = (s₂.gpr (win M.n i 0)).toNat := by
-        rw [hcons, regsVal]; omega_using []
-      obtain h₄ : (regsVal s₄ (wins M.n i)) % 2 ^ 64 = (s₄.gpr (win M.n i 0)).toNat := by
-        rw [hcons, regsVal]; omega_using []
-      obtain hlow : (s₄.gpr (win M.n i 0)).toNat = 0 := by
+      obtain hsum : (regsVal s₃ (wins M.n i) + (s₃.gpr .x1).toNat * rwVal s₃ base (mWords M.mo 0 M.n)) % 2 ^ 64 = 0 := by
+        obtain ht0₂ : (regsVal s₂ (wins M.n i)) % 2 ^ 64 = (s₂.gpr (win M.n i 0)).toNat := by
+          rw [hcons, regsVal]; omega_using []
         obtain h := mont_low (s₂.gpr (win M.n i 0)).toNat M.minv.toNat m hinv
         rw [h6₂] at u₃
         rw [← u₃] at h
-        rw [← h₄, e₄]
-        omega_using [e₂, ht0₂, h]
+        rw [hT₃, hRM]
+        omega_using [ht0₂, h]
+      refine WP.mono (rowRed_ok hs₃.ptr hz₃ (rowOkM hn hmo hmo8 i) (by decide) (by decide) n0 (by rw [mWords_length, hlen]; omega_using []) (by
+          rw [hT₃, e₂, hRM, hlen, hP]; omega_using [hT, hmP, hAB, hum])
+          (by obtain hn0 : 0 < M.n := Nat.pos_of_ne_zero fun h => by rw [h] at hm'; omega_using [hm', hB]
+              obtain ⟨k, hk⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt hn0)
+              rw [hk]; exact ⟨_, _, rfl⟩) hsum) fun s₄ ⟨e₄, k₄⟩ => ?_
+      obtain hlow : (s₄.gpr (win M.n i 0)).toNat = 0 := by
+        obtain h₄ : (regsVal s₄ (wins M.n i)) % 2 ^ 64 = (s₄.gpr (win M.n i 0)).toNat := by
+          rw [hcons, regsVal]; omega_using []
+        rw [← h₄, e₄]; exact hsum
+      rw [hT₃, e₂, hRM] at e₄
       refine ⟨⟨(s₃.gpr .x1).toNat, by rw [hrot s₄ hlow, e₄]⟩, ?_, ?_⟩
       · have : 2 ^ 64 * regsVal s₄ (wins M.n (i + 1)) < 2 ^ 64 * (2 * m) := by
           rw [hrot s₄ hlow, e₄]; omega_using [hT, hAB, hum]

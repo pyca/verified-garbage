@@ -28,10 +28,10 @@ structure SelectCtx (s : State) (base : BitVec 32) (size o a b n : Nat) : Prop w
 theorem selectAlias_value_step {s0 s t : State} {base : BitVec 32} {size o a b n i : Nat}
     (ctx : SelectCtx s0 base size o a b n) (inv : SelectInv s0 base o a b n i s) (hi : i < n)
     (hm : t.mem = s.mem.writeW (off (State.addr base) (o + 4 * i))
-      (if (s.gpr .r11).toNat = 0 then s.mem.readW (off (State.addr base) (a + 4 * i)) 32
+      (if (s.gpr .r5).toNat = 0 then s.mem.readW (off (State.addr base) (a + 4 * i)) 32
         else s.mem.readW (off (State.addr base) (b + 4 * i)) 32)) :
     Outside (State.addr base) o (4 * (i + 1)) s0.mem t.mem ∧
-      val32 t.mem (State.addr base) o (i + 1) = if (s0.gpr .r11).toNat = 0 then
+      val32 t.mem (State.addr base) o (i + 1) = if (s0.gpr .r5).toNat = 0 then
         val32 s0.mem (State.addr base) a (i + 1) else val32 s0.mem (State.addr base) b (i + 1) := by
   have hn := ctx.nowrap
   have ho := ctx.outFits
@@ -41,13 +41,13 @@ theorem selectAlias_value_step {s0 s t : State} {base : BitVec 32} {size o a b n
   have sb := ctx.sepB
   have aold := inv.outside.w32 (d := a + 4 * i) (by omega_using [hi, sa]) (by omega_using [hi, hn, ha])
   have bold := inv.outside.w32 (d := b + 4 * i) (by omega_using [hi, sb]) (by omega_using [hi, hn, hb])
-  have bit := inv.rest.gpr .r11 (by simp [selectLoopClobbers])
+  have bit := inv.rest.gpr .r5 (by simp [selectLoopClobbers])
   have wr := writeW32_outside s.mem (State.addr base) (d := o + 4 * i)
-    (if (s.gpr .r11).toNat = 0 then s.mem.readW (off (State.addr base) (a + 4 * i)) 32
+    (if (s.gpr .r5).toNat = 0 then s.mem.readW (off (State.addr base) (a + 4 * i)) 32
       else s.mem.readW (off (State.addr base) (b + 4 * i)) 32) (by omega_using [hi, hn, ho])
   rw [← hm] at wr
   have low := wr.val32 (d := o) (k := i) (by omega_using []) (by omega_using [hi, hn, ho])
-  have top : w32 t.mem (State.addr base) (o + 4 * i) = if (s0.gpr .r11).toNat = 0 then
+  have top : w32 t.mem (State.addr base) (o + 4 * i) = if (s0.gpr .r5).toNat = 0 then
       w32 s0.mem (State.addr base) (a + 4 * i) else w32 s0.mem (State.addr base) (b + 4 * i) := by
     rw [hm, w32_write_self, bit]
     split

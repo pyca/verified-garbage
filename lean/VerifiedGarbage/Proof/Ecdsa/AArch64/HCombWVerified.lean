@@ -11,15 +11,14 @@ public import VerifiedGarbage.Spec.Ecdsa.P256
 
 import VerifiedGarbage.Proof.Ecdsa.AArch64.HCombWContract
 import VerifiedGarbage.Proof.Ecdsa.AArch64.CombCall
-public import VerifiedGarbage.Proof.Ecdsa.AArch64.CombW
-public import VerifiedGarbage.Proof.Weierstrass.AArch64.TCombHW
+public import VerifiedGarbage.Proof.Ecdsa.AArch64.CombLW
+public import VerifiedGarbage.Proof.Weierstrass.AArch64.TCombLoopW
 public import VerifiedGarbage.Proof.Weierstrass.Law
 public import VerifiedGarbage.Proof.Ecdsa.Contract
 import VerifiedGarbage.Proof.Framework.AArch64.Recorded
 import VerifiedGarbage.Proof.EcKey.Local
 import VerifiedGarbage.Proof.Weierstrass.AArch64.Forward.HCombWProduction
-import VerifiedGarbage.Proof.Weierstrass.HambTop
-import VerifiedGarbage.Proof.P256.HComb6
+import VerifiedGarbage.Proof.P256.HCombS
 import VerifiedGarbage.Proof.P256.Order
 import VerifiedGarbage.Proof.P256.Prime
 import VerifiedGarbage.Proof.Ecdsa.AArch64.Verified
@@ -27,10 +26,9 @@ import VerifiedGarbage.Proof.Weierstrass.AArch64.WindowBase
 
 /-! # P-256's woven comb on AArch64: `[k]G`, and public keys
 
-The comb (`Impl.P256.HCombW.combBody`) is `CombW.comb` of two rounds of 21 full combs of 6 teeth
-and a top comb of 2 over `Impl.P256.hcomb6`, checked by `Proof.P256.hcomb6Rows` (`combW_ok`),
-its last addition of distinct points for every `k < n` (`safe62_of_checks`); its woven
-addition's code is checked here by evaluation (`hcombw_checks`). -/
+The comb (`Impl.P256.HCombW.combBody`) is `CombLW.comb` of 4 rounds of 11 combs of 6 teeth over
+`Impl.P256.hcombS`, checked by `Proof.P256.hcombSOk` (`combLW_ok`), its additions of distinct
+points for every `k < n` (`Proof.P256.hcombSSafe`); its woven addition's code is checked here by evaluation (`hcombw_checks`). -/
 
 @[expose] public section
 
@@ -47,35 +45,30 @@ theorem hcombw_checks : HWChecks Impl.P256.HCombW.K 8192 Impl.P256.HCombW.mixed 
   · rw [Impl.P256.HCombW.mixed_lit]; decide +kernel
   · rw [Impl.P256.HCombW.mixed_lit]; decide +kernel
 
-/-- The negations of the entries write no vector register. -/
-theorem hcombw_negv : ∀ i < 2, (Impl.P256.HCombW.K.hnegY 2 i).all (fun x => (vdstOf x).isNone) = true := by
-  decide
-
-/-- The comb's facts: its table checked by `Proof.P256.hcomb6Rows`, and its last addition of
-distinct points for every `k < n` (`safe62_of_checks`). -/
-private theorem combZOk (hC : Law Spec.P256.curve) :
-    CombZOk combCfg 21 2 (ptN Spec.P256.curve Proof.P256.hcomb6P) where
-  len := by decide
-  hamb := hambOk_of_gRows (Proof.P256.hcomb6Rows hC) (nf := 21) (w := 6) (by decide) (by decide)
-  top := hRows_top hC (Proof.P256.hcomb6Rows hC) (nf := 21) (b := 126) (t := 2) (by decide) (by decide)
-  tb := by decide
-  nfb := by decide
+/-- The comb's facts: its table checked by `Proof.P256.hcombSOk`, and every addition by
+`Proof.P256.hcombSSafe`. -/
+private theorem combLOk (hC : Law Spec.P256.curve) :
+    CombLOk combCfg 6 11 4 5 256 (ptN Spec.P256.curve Proof.P256.hcomb2P) where
+  hamb := Proof.P256.hcombSOk hC
+  w49 := by decide
+  nc1 := by decide
+  st1 := by decide
+  sum := by decide
+  ws := by decide
   N := by decide
-  n2 := by decide +kernel
+  fit := by decide +kernel
   nle := by decide +kernel
   n8 := by decide
+  quiet := by unfold Quiet; decide +kernel
   npr := Proof.P256.n_prime
-  safe := by
-    rw [show Impl.Ecdsa.AArch64.CombZ.c0 combCfg 21 2 =
-      13479973330436769029640167161636514720752401848517662473422308797783 by decide +kernel]
-    exact safe62_of_checks (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  safe := Proof.P256.hcombSSafe
 
 /-- The woven comb satisfies the scalar-multiplication interface. -/
 theorem hcombw_body_correct (hL : Law Spec.P256.curve) (hI : InvSounds) :
     CombCorrect combCfg Impl.P256.HCombW.combBody := by
   unfold Impl.P256.HCombW.combBody Impl.P256.HCombW.madd
-  exact combW_ok (combCfg_ok hI).toBaseCfgOk hL (combZOk hL) (by decide)
-    (Forward.HCombW.compiler_correct (by decide)) Impl.P256.HCombW.program_mixed hcombw_checks hcombw_negv
+  exact combLW_ok (combCfg_ok hI).toBaseCfgOk hL (combLOk hL) (by decide) (by decide)
+    (Forward.HCombW.compiler_correct (by decide)) Impl.P256.HCombW.program_mixed hcombw_checks (by decide)
     ((Forward.HCombW.compiler_correct (by decide)).on _ _) (fun _ h => absurd h List.not_mem_nil)
 
 /-- So does a call of `vg_p256_comb` (`combCorrect_call`). -/

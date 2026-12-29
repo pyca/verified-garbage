@@ -15,9 +15,13 @@ four products of a word go to four independent carry chains:
 
 * `r1 = a₀`, `r2 = q₀` (the quotient of row `i`), carries `r7` (product) and
   `r8` (cancellation);
-* `r9 = a₁`, `r10 = q₁`, carries `r5` and `r11`;
-* `r0` the accumulator, `r12` `b`, `r4` `m`, `lr` the count, `r6` the word
-  in flight and `r3` the word of `b` or `m` multiplied into it.
+* `r9 = a₁`, `r10 = q₁`, carries `r5` and `lr`;
+* `r0` the accumulator, `r12` `b`, `r4` `m`, `r6` the word in flight and
+  `r3` the word of `b` or `m` multiplied into it.
+
+That is every register but the frame pointer, so the count of words left is
+in memory: the accumulator's words `j` and `j + 1` are spent when the loop
+is about to store word `j`, and the count is in word `j + 1`.
 
 The loop is the `n - 2` middle words, two an iteration; `first` does the
 first words of both rows and `top` the last.
@@ -39,12 +43,12 @@ open VG VG.Arm
 
 /-- Enter with the temporary in `r0`: the two words of `a`, the count, the
 pointers to `b`, `m` and the accumulator, the inverse (twice: each quotient
-register is the inverse until it is multiplied), and clear carries. -/
+register is the inverse until it is multiplied), and clear carries (`lr`, the
+last one, holds the count until `first` stores it). -/
 def args : List Instr :=
   [.ldr .r3 .r0 16, .ldr .r1 .r3 0, .ldr .r9 .r3 4, .ldr .lr .r0 0,
    .ldr .r12 .r0 4, .ldr .r4 .r0 8, .ldr .r2 .r0 12, .mov .r10 (.reg .r2),
-   .ldr .r0 .r0 28, .mov .r7 (.imm 0), .mov .r8 (.imm 0), .mov .r5 (.imm 0),
-   .mov .r11 (.imm 0)]
+   .ldr .r0 .r0 28, .mov .r7 (.imm 0), .mov .r8 (.imm 0), .mov .r5 (.imm 0)]
 
 /-- `r6 += [p + k] · s + c`, the high word to the carry `c`, through `r3`. -/
 def macAt (p : Reg) (k : Nat) (c s : Reg) : Prog isa :=
@@ -52,25 +56,30 @@ def macAt (p : Reg) (k : Nat) (c s : Reg) : Prog isa :=
 
 /-- Row `i` at word `j + 1` and row `i + 1` at word `j`, with `r0`, `r12`
 and `r4` at word `j - 1` less `k`: the accumulator's word `j + 1` in, row
-`i + 1`'s word `j - 1` out. -/
-def step (k : Nat) : Prog isa :=
+`i + 1`'s word `j - 1` in `r6`. -/
+def macs (k : Nat) : Prog isa :=
   .seq (.block [.ldr .r6 .r0 (k + 8)]) <|
   .seq (macAt .r12 (k + 8) .r7 .r1) <|
   .seq (macAt .r4 (k + 8) .r8 .r2) <|
-  .seq (macAt .r12 (k + 4) .r5 .r9) <|
-  .seq (macAt .r4 (k + 4) .r11 .r10) <|
-    .block [.str .r6 .r0 k]
+  .seq (macAt .r12 (k + 4) .r5 .r9)
+    (macAt .r4 (k + 4) .lr .r10)
 
+def step (k : Nat) : Prog isa := .seq (macs k) (.block [.str .r6 .r0 k])
+
+/-- Store the iteration's second word where the count was, advance the
+pointers two words and store the count, less two, for the next iteration. -/
 def advance : List Instr :=
-  [.dp .add .r0 .r0 (.imm 8), .dp .add .r12 .r12 (.imm 8),
-   .dp .add .r4 .r4 (.imm 8), .subs .lr .lr (.imm 2)]
+  [.ldr .r3 .r0 4, .str .r6 .r0 4, .dp .add .r0 .r0 (.imm 8),
+   .dp .add .r12 .r12 (.imm 8), .dp .add .r4 .r4 (.imm 8),
+   .subs .r3 .r3 (.imm 2), .str .r3 .r0 4]
 
-def body : Prog isa := .seq (step 0) (.seq (step 4) (.block advance))
+def body : Prog isa := .seq (step 0) (.seq (macs 4) (.block advance))
 
 def loop : Prog isa := .loop body .ne
 
 /-- Row `i` at words 0 and 1 and row `i + 1` at word 0, each quotient from
-the low word it cancels; the cancelled words are discarded. -/
+the low word it cancels; the cancelled words are discarded. The loop's count
+goes to the accumulator's word 1, once that is loaded. -/
 def first : Prog isa :=
   .seq (.block [.ldr .r6 .r0 0]) <|
   .seq (macAt .r12 0 .r7 .r1) <|
@@ -81,8 +90,8 @@ def first : Prog isa :=
   .seq (macAt .r4 4 .r8 .r2) <|
   .seq (macAt .r12 0 .r5 .r9) <|
   .seq (.block [.mul .r10 .r10 .r6]) <|
-  .seq (macAt .r4 0 .r11 .r10) <|
-    .block [.dp .sub .lr .lr (.imm 2)]
+  .seq (.block [.dp .sub .lr .lr (.imm 2), .str .lr .r0 4, .mov .lr (.imm 0)])
+    (macAt .r4 0 .lr .r10)
 
 /-- The tops of both rows. Row `i`'s top is the accumulator's words `n` and
 `n + 1` plus its carries, in `r4:r3` (`addWord`); row `i + 1` takes word
@@ -95,10 +104,10 @@ def top : Prog isa :=
   .seq (.block (addWord .r7)) <|
   .seq (.block (addWord .r8)) <|
   .seq (.block [.umaal .r3 .r5 .r1 .r9]) <|
-  .seq (.block [.umaal .r3 .r11 .r2 .r10]) <|
+  .seq (.block [.umaal .r3 .lr .r2 .r10]) <|
   .seq (.block [.str .r3 .r0 0, .mov .r3 (.reg .r4), .mov .r4 (.imm 0)]) <|
   .seq (.block (addWord .r5)) <|
-  .seq (.block (addWord .r11)) <|
+  .seq (.block (addWord .lr)) <|
     .block [.str .r3 .r0 4, .str .r4 .r0 8, .dp .add .r0 .r0 (.imm 12)]
 
 def code : Prog isa := .seq first (.seq loop top)

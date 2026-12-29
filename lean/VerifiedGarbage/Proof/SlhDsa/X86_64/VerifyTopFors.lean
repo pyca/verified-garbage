@@ -39,6 +39,13 @@ def Adr (L : VL) (m : Mem) (a16 : List Byte) : Prop :=
 
 variable {L : VL} {g : Reg → BitVec 64} {m₀ : Mem}
 
+theorem Adr.patch (hL : L.Ok) {b : State} {a16 : List Byte} (h : Adr L b.mem a16) (hv : Mem) (u : Nat → BitVec 64) :
+    Adr L (b.patch (hole L.SP) hv u).mem a16 := fun k hk => by
+  have := hL.n32
+  have e1 : Layout.laneA k = 3296 + 128 * k := rfl
+  have e2 : Layout.laneB k = 3808 + 2208 * k := rfl
+  exact ⟨(patch_bytes hL (by omega) hv u).trans (h k hk).1, (patch_bytes hL (by omega) hv u).trans (h k hk).2⟩
+
 theorem Ctx.env {p : Params} (hfs : L.fam = p.family) (hn : L.n = p.n) {t : State} (hc : Ctx L g m₀ t) {a16 : List Byte} (ha : Adr L t.mem a16) :
     Env p t.mem L.S (bytesAt m₀ L.pk L.n) a16 := by
   refine ⟨by show (Thash4Fam.of p.family).Tab _ _ _; rw [← hfs]; exact hc.rc, fun k hk => ?_, fun k hk => ?_, fun k hk => ?_, fun k hk => ?_⟩ <;>

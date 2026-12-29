@@ -194,7 +194,7 @@ theorem crt_installAcceptance_ct : RelCT isa
     simp only [State.setReg, ite_true, h.1, h.2]
     exact ⟨trivial, trivial⟩
   have store : RelCT isa (fun s t => s.gpr .r0 = t.gpr .r0 ∧ s.gpr .r12 = t.gpr .r12)
-      (.block [.ldr .r11 .r12 0, .str .r11 .r0 212]) (fun _ _ => True) := by
+      (.block [.ldr .r5 .r12 0, .str .r5 .r0 212]) (fun _ _ => True) := by
     apply RelCT.taint (A := taint) (Taint.ofRegs [.r0, .r12]) _ (by taint_decide)
     intro s t h
     apply Taint.agree_ofRegs
@@ -204,7 +204,7 @@ theorem crt_installAcceptance_ct : RelCT isa
     · exact h.1
     · exact h.2
   exact RelCT.block_append (M := isa) (l₁ := [.addSp .r12 48])
-    (l₂ := [.ldr .r11 .r12 0, .str .r11 .r0 212]) (addr.seq store)
+    (l₂ := [.ldr .r5 .r12 0, .str .r5 .r0 212]) (addr.seq store)
 
 end VG.Proof.Bignum.Arm
 

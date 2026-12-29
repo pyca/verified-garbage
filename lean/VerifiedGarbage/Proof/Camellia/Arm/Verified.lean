@@ -173,7 +173,7 @@ namespace VG.Proof.Camellia.Arm
 
 open VG VG.Arm VG.Arm.Straight VG.Impl.Camellia.Arm
 open VG.Bitslice (lanes)
-open VG.Impl.Aes.Arm (q sb t0 t1 u7 kp ldS stS)
+open VG.Impl.Aes.Arm (q sb t0 t1 kp ldS stS)
 open VG.Proof.Sm4.Arm (linPostG linG_ok)
 open VG.Proof.Camellia (byteOf_wordAt)
 
@@ -232,22 +232,22 @@ theorem ok_entry {s : State} {b : BitVec 32} {e : Nat} (hs : Scr s b) (hk : AtEn
 
 theorem keyPlanes_all (w : Nat) (hw : w = 0 ∨ w = 1) :
     (layerKeep.all fun r => (keyPlanes w).all fun i => !clobbers i r) = true ∧
-    ((keyPlanes w).all fun i => !clobbers i u7) = true ∧
+    ((keyPlanes w).all fun i => !clobbers i .r12) = true ∧
     ((keyPlanes w).all fun i => !clobbers i .lr) = true ∧
     ((keyPlanes w).all fun i => !clobbers i (q 4)) = true := by
   rcases hw with rfl | rfl <;> decide +kernel
 
 /-- The registers the table's construction writes. -/
-def keyWrites : List Reg := [q 4, q 5, t1, u7, .lr]
+def keyWrites : List Reg := [q 4, q 5, t0, .r12, .lr]
 
 theorem keyPlanes_dst (w : Nat) (hw : w = 0 ∨ w = 1) :
-    ((keyPlanes w).all fun i => (dsts i).all fun r => r == q 5 || r == t1) = true := by
+    ((keyPlanes w).all fun i => (dsts i).all fun r => r == q 5 || r == t0) = true := by
   rcases hw with rfl | rfl <;> decide +kernel
 
 theorem keyPlanes_keep (w : Nat) (hw : w = 0 ∨ w = 1) (r : Reg) (hr : r ∉ keyWrites) :
     ((keyPlanes w).all fun i => !clobbers i r) = true := by
   obtain h5 : r ≠ q 5 := fun h => hr (by rw [h]; decide)
-  obtain h11 : r ≠ t1 := fun h => hr (by rw [h]; decide)
+  obtain h11 : r ≠ t0 := fun h => hr (by rw [h]; decide)
   refine List.all_eq_true.mpr fun i hi => ?_
   rw [clobbers_eq_false_of_all (List.all_eq_true.mp (keyPlanes_dst w hw) i hi)
     (by simp [h5, h11])]
@@ -259,7 +259,7 @@ theorem keyPlanes_step {s : State} {b : BitVec 32} {e w : Nat} (hs : Scr s b)
     ∃ s', runBlock isa (keyPlanes w) s = some s' ∧
       (∀ j < 8, ∀ p < 32, (entryW s'.mem b e (8 * w + j)).getLsbD p = (s.gpr (q 4)).getLsbD (8 * (p / 8) + j)) ∧
       (∀ j < 16, j < 8 * w ∨ 8 * w + 8 ≤ j → entryW s'.mem b e j = entryW s.mem b e j) ∧
-      (∀ r, r ∉ keyWrites → s'.gpr r = s.gpr r) ∧ s'.gpr u7 = s.gpr u7 ∧ s'.gpr .lr = s.gpr .lr ∧
+      (∀ r, r ∉ keyWrites → s'.gpr r = s.gpr r) ∧ s'.gpr .r12 = s.gpr .r12 ∧ s'.gpr .lr = s.gpr .lr ∧
       s'.gpr (q 4) = s.gpr (q 4) ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
       Frame [⟨State.addr (b + BitVec.ofNat 32 (4 * (keySlot + 16 * e))), 64⟩] s.mem s'.mem := by
   obtain hchk : check (lanes 32 10) entryCfg (linExt 0) (keyPlanes w) keyEnv
@@ -321,10 +321,10 @@ theorem KeyPre.entry_sep {s : State} {b sched : BitVec 32} (h : KeyPre s b sched
 /-- One subkey: the two words of schedule word `w + d / 8`, at `[r12 + d]`,
 to entry `e`. -/
 theorem keyOne_step {s : State} {b sched : BitVec 32} {d e w : Nat} (hd : d = 0 ∨ d = 8)
-    (hk : KeyPre s b sched) (hr : s.gpr u7 = sched + BitVec.ofNat 32 (8 * w)) (hw : w + d / 8 < 34)
+    (hk : KeyPre s b sched) (hr : s.gpr .r12 = sched + BitVec.ofNat 32 (8 * w)) (hw : w + d / 8 < 34)
     (hkp : AtEntry s b e) (he : e < 34) :
     ∃ s', runBlock isa (keyOne d) s = some s' ∧ AtEntry s' b (e + 1) ∧
-      (∀ r, r ∉ keyWrites → r ≠ kp → s'.gpr r = s.gpr r) ∧ s'.gpr u7 = s.gpr u7 ∧
+      (∀ r, r ∉ keyWrites → r ≠ kp → s'.gpr r = s.gpr r) ∧ s'.gpr .r12 = s.gpr .r12 ∧
       s'.gpr .lr = s.gpr .lr ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ Frame [entryRegion b e] s.mem s'.mem ∧
       EntryOk s'.mem b e (Spec.Camellia.wordAt s.mem (State.addr sched + BitVec.ofNat 64 (8 * (w + d / 8)))) := by
   have hs := hk.scr
@@ -340,7 +340,7 @@ theorem keyOne_step {s : State} {b sched : BitVec 32} {d e w : Nat} (hd : d = 0 
   obtain ⟨s₂, e₂, p₂, o₂, g₂, u₂, l₂, q₂, rd₂, wr₂, f₂⟩ := keyPlanes_step (w := 0) (e := e) hs₁
     (by rw [AtEntry, k₁.gpr _ (by decide)]; exact hkp) he (.inl rfl)
   -- The second word.
-  obtain hr₂ : s₂.gpr .r12 = s.gpr .r12 := by rw [show (Reg.r12) = u7 from rfl, u₂, k₁.gpr _ (by decide)]
+  obtain hr₂ : s₂.gpr .r12 = s.gpr .r12 := by rw [u₂, k₁.gpr _ (by decide)]
   obtain hin₄ : InRegions (s₂.rd ++ s₂.wr) (State.addr (s₂.gpr .r12 + BitVec.ofNat 32 (d + 4))) 4 := by
     rw [hr₂, hr', rd₂, wr₂, k₁.rd, k₁.wr]; exact hk.word_in (by omega_arith)
   obtain hm₂ : s₂.mem.readW (State.addr (s₂.gpr .r12 + BitVec.ofNat 32 (d + 4))) 32 =
@@ -435,7 +435,7 @@ structure KeyInv (s₀ : State) (b sched : BitVec 32) (e₀ N : Nat) (wk : Nat �
     (k : Nat) (s : State) : Prop where
   pre : KeyPre s b sched
   kpos : AtEntry s b (e₀ + k)
-  r12 : s.gpr u7 = sched + BitVec.ofNat 32 (8 * wk k)
+  r12 : s.gpr .r12 = sched + BitVec.ofNat 32 (8 * wk k)
   cnt : s.gpr .lr = BitVec.ofNat 32 (N - k)
   ent : ∀ i < e₀ + k, EntryOk s.mem b i (F i)
   frame : Frame [tableRegion b] s₀.mem s.mem
@@ -491,7 +491,7 @@ theorem keyLoop_wp {s₀ s : State} {b sched : BitVec 32} {e₀ N : Nat} {wk : N
     · rw [RegUpd.wr_setReg, subFlags_wr, wr₂, wr₁]
     · have : AtEntry s₃ b (e₀ + k + 1) := by rw [AtEntry, o₃ _ (by decide), o₂ _ (by decide)]; exact kp₁
       simpa only [Nat.add_assoc] using this
-    · rw [o₃ _ (by decide), show u7 = Reg.r12 from rfl, r₂, show Reg.r12 = u7 from rfl, u₁, hi.r12, hstep k hk]
+    · rw [o₃ _ (by decide), r₂, u₁, hi.r12, hstep k hk]
     · by_cases he : i = e₀ + k
       · subst he
         obtain hw' : Spec.Camellia.wordAt s.mem (State.addr sched + BitVec.ofNat 64 (8 * (wk k + 0 / 8))) =
@@ -565,7 +565,7 @@ theorem exec_movImm {s : State} {d : Reg} {v : BitVec 32} (he : encodable v = tr
   simp only [exec, Op2.eval, he, ↓reduceIte, Option.map_some]
 
 theorem encKeys_wp {s₀ : State} {b sched : BitVec 32} {g : Nat} (hg : g = 3 ∨ g = 4) (hk : KeyPre s₀ b sched)
-    (hr : s₀.gpr u7 = sched) (hl : s₀.gpr .lr = BitVec.ofNat 32 (8 * g + 2)) :
+    (hr : s₀.gpr .r12 = sched) (hl : s₀.gpr .lr = BitVec.ofNat 32 (8 * g + 2)) :
     WP isa encKeys s₀ (KeysPost s₀ b sched g id) := by
   obtain hg4 : g ≤ 4 := by omega_arith
   let s₂ := s₀.setReg kp (s₀.gpr sb + BitVec.ofNat 32 (4 * keySlot))
@@ -594,10 +594,10 @@ theorem encKeys_wp {s₀ : State} {b sched : BitVec 32} {g : Nat} (hg : g = 3 �
 /-- `keyOne_step` within the construction of a table from `s₀`. -/
 theorem keyOne_inv {s₀ s : State} {b sched : BitVec 32} {d e w : Nat} (hd : d = 0 ∨ d = 8)
     (hk : KeyPre s b sched) (hkp : AtEntry s b e) (he : e < 34)
-    (hr : s.gpr u7 = sched + BitVec.ofNat 32 (8 * w)) (hw : w + d / 8 < 34)
+    (hr : s.gpr .r12 = sched + BitVec.ofNat 32 (8 * w)) (hw : w + d / 8 < 34)
     (hf : Frame [tableRegion b] s₀.mem s.mem) :
     ∃ s', runBlock isa (keyOne d) s = some s' ∧ KeyPre s' b sched ∧ AtEntry s' b (e + 1) ∧
-      (∀ r, r ∉ keyWrites → r ≠ kp → s'.gpr r = s.gpr r) ∧ s'.gpr u7 = s.gpr u7 ∧
+      (∀ r, r ∉ keyWrites → r ≠ kp → s'.gpr r = s.gpr r) ∧ s'.gpr .r12 = s.gpr .r12 ∧
       s'.gpr .lr = s.gpr .lr ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ Frame [tableRegion b] s₀.mem s'.mem ∧
       EntryOk s'.mem b e (Spec.Camellia.wordAt s₀.mem (State.addr sched + BitVec.ofNat 64 (8 * (w + d / 8)))) ∧
       (∀ i < 34, i ≠ e → ∀ j < 16, entryW s'.mem b i j = entryW s.mem b i j) := by
@@ -612,7 +612,7 @@ theorem keyOne_inv {s₀ s : State} {b sched : BitVec 32} {d e w : Nat} (hd : d 
     exact E'
 
 theorem decKeys_wp {s₀ : State} {b sched : BitVec 32} {g : Nat} (hg : g = 3 ∨ g = 4) (hk : KeyPre s₀ b sched)
-    (hr : s₀.gpr u7 = sched + BitVec.ofNat 32 (8 * (8 * g))) (hl : s₀.gpr .lr = BitVec.ofNat 32 (8 * g - 2)) :
+    (hr : s₀.gpr .r12 = sched + BitVec.ofNat 32 (8 * (8 * g))) (hl : s₀.gpr .lr = BitVec.ofNat 32 (8 * g - 2)) :
     WP isa decKeys s₀ (KeysPost s₀ b sched g (Camellia.decPerm g)) := by
   obtain hg4 : g ≤ 4 := by omega_arith
   obtain hg3 : 3 ≤ g := by omega_arith
@@ -625,16 +625,16 @@ theorem decKeys_wp {s₀ : State} {b sched : BitVec 32} {g : Nat} (hg : g = 3 �
   obtain hk₂ : KeyPre s₂ b sched := hk.congr (by rw [RegUpd.gpr_setReg_of_ne _ _ (by decide)]) rfl rfl
   obtain hkp₂ : AtEntry s₂ b 0 := by
     rw [AtEntry, RegUpd.gpr_setReg_self, hk.base]; rfl
-  obtain hr₂ : s₂.gpr u7 = sched + BitVec.ofNat 32 (8 * (8 * g)) := by
+  obtain hr₂ : s₂.gpr .r12 = sched + BitVec.ofNat 32 (8 * (8 * g)) := by
     rw [RegUpd.gpr_setReg_of_ne _ _ (by decide), hr]
   obtain ⟨s₃, e₃, hk₃, kp₃, o₃, u₃, l₃, rd₃, wr₃, hf₃, E₃, -⟩ :=
     keyOne_inv (s₀ := s₀) (d := 0) (Or.inl rfl) hk₂ hkp₂ (by omega_arith) hr₂ (by omega_arith) (Frame.refl _ _)
   obtain ⟨s₄, e₄, hk₄, kp₄, o₄, u₄, l₄, rd₄, wr₄, hf₄, E₄, P₄⟩ :=
     keyOne_inv (s₀ := s₀) (d := 8) (Or.inr rfl) hk₃ kp₃ (by omega_arith) (by rw [u₃, hr₂]) (by omega_arith) hf₃
   obtain ⟨s₆, e₆, r₆, o₆, m₆, rd₆, wr₆⟩ := stepR12_ok s₄ .sub (.inr rfl)
-  obtain hr₆ : s₆.gpr u7 = sched + BitVec.ofNat 32 (8 * (8 * g - 1)) := by
-    rw [show u7 = Reg.r12 from rfl, r₆]
-    simp only [show (Reg.r12) = u7 from rfl, u₄, u₃, hr₂]
+  obtain hr₆ : s₆.gpr .r12 = sched + BitVec.ofNat 32 (8 * (8 * g - 1)) := by
+    rw [r₆]
+    simp only [u₄, u₃, hr₂]
     have := sub8 sched (w := 8 * g - 1)
     rwa [show 8 * g - 1 + 1 = 8 * g by omega_arith] at this
   obtain hl₆ : s₆.gpr .lr = BitVec.ofNat 32 (8 * g - 2) := by
@@ -674,9 +674,9 @@ theorem decKeys_wp {s₀ : State} {b sched : BitVec 32} {g : Nat} (hg : g = 3 �
       show 8 * g + 1 - (2 + k) = 8 * g - 1 - k by omega_arith]
   -- `kw1`, `kw2` to entries `8 g` and `8 g + 1`.
   obtain ⟨s₇, e₇, r₇, o₇, m₇, rd₇, wr₇⟩ := stepR12_ok s .sub (.inr rfl)
-  obtain hr₇ : s₇.gpr u7 = sched + BitVec.ofNat 32 (8 * 0) := by
-    rw [show u7 = Reg.r12 from rfl, r₇]
-    simp only [show (Reg.r12) = u7 from rfl, h.r12, show 8 * g - 1 - (8 * g - 2) = 0 + 1 by omega_arith]
+  obtain hr₇ : s₇.gpr .r12 = sched + BitVec.ofNat 32 (8 * 0) := by
+    rw [r₇]
+    simp only [h.r12, show 8 * g - 1 - (8 * g - 2) = 0 + 1 by omega_arith]
     exact sub8 sched
   obtain hk₇ : KeyPre s₇ b sched := h.pre.congr (o₇ _ (by decide)) rd₇ wr₇
   obtain hkp₇ : AtEntry s₇ b (8 * g) := by
@@ -1163,7 +1163,7 @@ namespace VG.Proof.Camellia.Arm
 open VG VG.Arm VG.Arm.Straight VG.Impl.Camellia.Arm
 open VG.Proof.Camellia (DInv outF blocksAt_of_dinv ecb_eq outF_spec schedWords_getD dirPerm dirPerm_lt
   wordAt_frame)
-open VG.Impl.Aes.Arm (q sb t0 t1 u7 kp movR ldS stS)
+open VG.Impl.Aes.Arm (q sb t0 t1 kp movR ldS stS)
 
 /-- The specification's direction. -/
 def specDir : Dir → Spec.Camellia.Direction
@@ -1207,8 +1207,8 @@ def r12Of : Dir → Nat → Nat
 
 theorem groupConsts_ok (dir : Dir) {g : Nat} (hg : g = 3 ∨ g = 4) (s : State) :
     ∃ s', runBlock isa (groupConsts dir g) s = some s' ∧ s'.gpr .lr = BitVec.ofNat 32 (cntOf dir g) ∧
-      s'.gpr u7 = s.gpr u7 + BitVec.ofNat 32 (r12Of dir g) ∧
-      (∀ r, r ≠ .lr → r ≠ u7 → s'.gpr r = s.gpr r) ∧ s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
+      s'.gpr .r12 = s.gpr .r12 + BitVec.ofNat 32 (r12Of dir g) ∧
+      (∀ r, r ≠ .lr → r ≠ .r12 → s'.gpr r = s.gpr r) ∧ s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
       s'.sp = s.sp := by
   cases dir
   · refine ⟨s.setReg .lr (BitVec.ofNat 32 (8 * g + 2)), ?_, RegUpd.gpr_setReg_self _ _ _, ?_,
@@ -1222,12 +1222,12 @@ theorem groupConsts_ok (dir : Dir) {g : Nat} (hg : g = 3 ∨ g = 4) (s : State) 
       rfl⟩
     · rw [groupConsts, runBlock_cons, exec_addImm (by rcases hg with rfl | rfl <;> decide), runStep_some,
         runBlock_cons, exec_movImm (by rcases hg with rfl | rfl <;> decide), runStep_some, runBlock_nil]
-    · rw [RegUpd.gpr_setReg_of_ne _ _ (by decide), show u7 = Reg.r12 from rfl, RegUpd.gpr_setReg_self]; rfl
+    · rw [RegUpd.gpr_setReg_of_ne _ _ (by decide), RegUpd.gpr_setReg_self]; rfl
 
 /-- `KeysPost` from the state after `groupConsts`, which wrote only `lr` and `r12`. -/
 theorem KeysPost.of_consts {s₀ s₁ s : State} {b sched : BitVec 32} {g : Nat} {perm : Nat → Nat}
     (h : KeysPost s₁ b sched g perm s) (hm : s₁.mem = s₀.mem) (hrd : s₁.rd = s₀.rd) (hwr : s₁.wr = s₀.wr)
-    (ho : ∀ r, r ≠ .lr → r ≠ u7 → s₁.gpr r = s₀.gpr r) : KeysPost s₀ b sched g perm s :=
+    (ho : ∀ r, r ≠ .lr → r ≠ .r12 → s₁.gpr r = s₀.gpr r) : KeysPost s₀ b sched g perm s :=
   ⟨h.pre, fun i hi => hm ▸ h.ent i hi, hm ▸ h.frame,
     fun r h1 h2 => by
       rw [h.regs r h1 h2, ho r (fun h => h1 (by subst h; decide)) (fun h => h1 (by subst h; decide))],
@@ -1246,14 +1246,14 @@ theorem endAddr_ok {s : State} {b : BitVec 32} {g : Nat} (hk : AtEntry s b (8 * 
       show 4 * keySlot + 64 * (8 * g + 2) - 128 = 4 * keySlot + 512 * g by rw [keySlot_eq]; omega_arith]
 
 theorem keys_wp (dir : Dir) {s₀ : State} {b sched : BitVec 32} {g : Nat} (hg : g = 3 ∨ g = 4)
-    (hz : isa.eval .eq s₀ = some (decide (g = 3))) (hk : KeyPre s₀ b sched) (hr : s₀.gpr u7 = sched) :
+    (hz : isa.eval .eq s₀ = some (decide (g = 3))) (hk : KeyPre s₀ b sched) (hr : s₀.gpr .r12 = sched) :
     WP isa (keys dir) s₀ fun s => ∃ s₁, KeysPost s₀ b sched g (permOf dir g) s₁ ∧
       s.gpr .lr = b + BitVec.ofNat 32 (4 * keySlot + 512 * g) ∧ s.mem = s₁.mem ∧
       (∀ r, r ≠ .lr → s.gpr r = s₁.gpr r) ∧ s.rd = s₁.rd ∧ s.wr = s₁.wr ∧ s.sp = s₀.sp := by
   unfold keys
   refine WP.seq (WP.mono (M := isa) (Q := fun s₁ => s₁.gpr .lr = BitVec.ofNat 32 (cntOf dir g) ∧
-      s₁.gpr u7 = s₀.gpr u7 + BitVec.ofNat 32 (r12Of dir g) ∧
-      (∀ r, r ≠ .lr → r ≠ u7 → s₁.gpr r = s₀.gpr r) ∧ s₁.mem = s₀.mem ∧ s₁.rd = s₀.rd ∧ s₁.wr = s₀.wr ∧
+      s₁.gpr .r12 = s₀.gpr .r12 + BitVec.ofNat 32 (r12Of dir g) ∧
+      (∀ r, r ≠ .lr → r ≠ .r12 → s₁.gpr r = s₀.gpr r) ∧ s₁.mem = s₀.mem ∧ s₁.rd = s₀.rd ∧ s₁.wr = s₀.wr ∧
       s₁.sp = s₀.sp)
     (WP.ite (decide (g = 3)) hz (fun h => ?_) (fun h => ?_)) fun s₁ h₁ => ?_)
   · obtain rfl : g = 3 := by simpa using h

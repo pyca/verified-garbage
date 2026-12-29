@@ -18,8 +18,8 @@ vg_blake2b_compress:
 	str r8, [r3, #144]
 	str r9, [r3, #148]
 	str r10, [r3, #152]
-	str r11, [r3, #156]
-	str lr, [r3, #160]
+	str lr, [r3, #156]
+	str r2, [r3, #160]
 	mov r6, #0
 	str r6, [r3, #176]
 	str r6, [r3, #180]
@@ -153,7 +153,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #64]
 	ldr r9, [r3, #68]
 	ldr r10, [r3, #96]
-	ldr r11, [r3, #100]
+	ldr r2, [r3, #100]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #0]
@@ -161,8 +161,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -176,23 +176,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #0]
 	str r5, [r3, #4]
-	str r11, [r3, #32]
+	str r2, [r3, #32]
 	str r7, [r3, #36]
 	str r8, [r3, #64]
 	str r9, [r3, #68]
@@ -205,7 +205,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #72]
 	ldr r9, [r3, #76]
 	ldr r10, [r3, #104]
-	ldr r11, [r3, #108]
+	ldr r2, [r3, #108]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #16]
@@ -213,8 +213,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -228,23 +228,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #8]
 	str r5, [r3, #12]
-	str r11, [r3, #40]
+	str r2, [r3, #40]
 	str r7, [r3, #44]
 	str r8, [r3, #72]
 	str r9, [r3, #76]
@@ -257,7 +257,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #80]
 	ldr r9, [r3, #84]
 	ldr r10, [r3, #112]
-	ldr r11, [r3, #116]
+	ldr r2, [r3, #116]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #32]
@@ -265,8 +265,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -280,23 +280,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #16]
 	str r5, [r3, #20]
-	str r11, [r3, #48]
+	str r2, [r3, #48]
 	str r7, [r3, #52]
 	str r8, [r3, #80]
 	str r9, [r3, #84]
@@ -309,7 +309,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #88]
 	ldr r9, [r3, #92]
 	ldr r10, [r3, #120]
-	ldr r11, [r3, #124]
+	ldr r2, [r3, #124]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #48]
@@ -317,8 +317,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -332,23 +332,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #24]
 	str r5, [r3, #28]
-	str r11, [r3, #56]
+	str r2, [r3, #56]
 	str r7, [r3, #60]
 	str r8, [r3, #88]
 	str r9, [r3, #92]
@@ -361,7 +361,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #80]
 	ldr r9, [r3, #84]
 	ldr r10, [r3, #120]
-	ldr r11, [r3, #124]
+	ldr r2, [r3, #124]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #64]
@@ -369,8 +369,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -384,23 +384,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #0]
 	str r5, [r3, #4]
-	str r11, [r3, #40]
+	str r2, [r3, #40]
 	str r7, [r3, #44]
 	str r8, [r3, #80]
 	str r9, [r3, #84]
@@ -413,7 +413,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #88]
 	ldr r9, [r3, #92]
 	ldr r10, [r3, #96]
-	ldr r11, [r3, #100]
+	ldr r2, [r3, #100]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #80]
@@ -421,8 +421,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -436,23 +436,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #8]
 	str r5, [r3, #12]
-	str r11, [r3, #48]
+	str r2, [r3, #48]
 	str r7, [r3, #52]
 	str r8, [r3, #88]
 	str r9, [r3, #92]
@@ -465,7 +465,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #64]
 	ldr r9, [r3, #68]
 	ldr r10, [r3, #104]
-	ldr r11, [r3, #108]
+	ldr r2, [r3, #108]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #96]
@@ -473,8 +473,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -488,23 +488,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #16]
 	str r5, [r3, #20]
-	str r11, [r3, #56]
+	str r2, [r3, #56]
 	str r7, [r3, #60]
 	str r8, [r3, #64]
 	str r9, [r3, #68]
@@ -517,7 +517,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #72]
 	ldr r9, [r3, #76]
 	ldr r10, [r3, #112]
-	ldr r11, [r3, #116]
+	ldr r2, [r3, #116]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #112]
@@ -525,8 +525,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -540,23 +540,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #24]
 	str r5, [r3, #28]
-	str r11, [r3, #32]
+	str r2, [r3, #32]
 	str r7, [r3, #36]
 	str r8, [r3, #72]
 	str r9, [r3, #76]
@@ -569,7 +569,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #64]
 	ldr r9, [r3, #68]
 	ldr r10, [r3, #96]
-	ldr r11, [r3, #100]
+	ldr r2, [r3, #100]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #112]
@@ -577,8 +577,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -592,23 +592,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #0]
 	str r5, [r3, #4]
-	str r11, [r3, #32]
+	str r2, [r3, #32]
 	str r7, [r3, #36]
 	str r8, [r3, #64]
 	str r9, [r3, #68]
@@ -621,7 +621,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #72]
 	ldr r9, [r3, #76]
 	ldr r10, [r3, #104]
-	ldr r11, [r3, #108]
+	ldr r2, [r3, #108]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #32]
@@ -629,8 +629,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -644,23 +644,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #8]
 	str r5, [r3, #12]
-	str r11, [r3, #40]
+	str r2, [r3, #40]
 	str r7, [r3, #44]
 	str r8, [r3, #72]
 	str r9, [r3, #76]
@@ -673,7 +673,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #80]
 	ldr r9, [r3, #84]
 	ldr r10, [r3, #112]
-	ldr r11, [r3, #116]
+	ldr r2, [r3, #116]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #72]
@@ -681,8 +681,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -696,23 +696,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #16]
 	str r5, [r3, #20]
-	str r11, [r3, #48]
+	str r2, [r3, #48]
 	str r7, [r3, #52]
 	str r8, [r3, #80]
 	str r9, [r3, #84]
@@ -725,7 +725,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #88]
 	ldr r9, [r3, #92]
 	ldr r10, [r3, #120]
-	ldr r11, [r3, #124]
+	ldr r2, [r3, #124]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #104]
@@ -733,8 +733,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -748,23 +748,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #24]
 	str r5, [r3, #28]
-	str r11, [r3, #56]
+	str r2, [r3, #56]
 	str r7, [r3, #60]
 	str r8, [r3, #88]
 	str r9, [r3, #92]
@@ -777,7 +777,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #80]
 	ldr r9, [r3, #84]
 	ldr r10, [r3, #120]
-	ldr r11, [r3, #124]
+	ldr r2, [r3, #124]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #8]
@@ -785,8 +785,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -800,23 +800,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #0]
 	str r5, [r3, #4]
-	str r11, [r3, #40]
+	str r2, [r3, #40]
 	str r7, [r3, #44]
 	str r8, [r3, #80]
 	str r9, [r3, #84]
@@ -829,7 +829,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #88]
 	ldr r9, [r3, #92]
 	ldr r10, [r3, #96]
-	ldr r11, [r3, #100]
+	ldr r2, [r3, #100]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #0]
@@ -837,8 +837,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -852,23 +852,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #8]
 	str r5, [r3, #12]
-	str r11, [r3, #48]
+	str r2, [r3, #48]
 	str r7, [r3, #52]
 	str r8, [r3, #88]
 	str r9, [r3, #92]
@@ -881,7 +881,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #64]
 	ldr r9, [r3, #68]
 	ldr r10, [r3, #104]
-	ldr r11, [r3, #108]
+	ldr r2, [r3, #108]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #88]
@@ -889,8 +889,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -904,23 +904,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #16]
 	str r5, [r3, #20]
-	str r11, [r3, #56]
+	str r2, [r3, #56]
 	str r7, [r3, #60]
 	str r8, [r3, #64]
 	str r9, [r3, #68]
@@ -933,7 +933,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #72]
 	ldr r9, [r3, #76]
 	ldr r10, [r3, #112]
-	ldr r11, [r3, #116]
+	ldr r2, [r3, #116]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #40]
@@ -941,8 +941,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -956,23 +956,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #24]
 	str r5, [r3, #28]
-	str r11, [r3, #32]
+	str r2, [r3, #32]
 	str r7, [r3, #36]
 	str r8, [r3, #72]
 	str r9, [r3, #76]
@@ -985,7 +985,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #64]
 	ldr r9, [r3, #68]
 	ldr r10, [r3, #96]
-	ldr r11, [r3, #100]
+	ldr r2, [r3, #100]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #88]
@@ -993,8 +993,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -1008,23 +1008,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #0]
 	str r5, [r3, #4]
-	str r11, [r3, #32]
+	str r2, [r3, #32]
 	str r7, [r3, #36]
 	str r8, [r3, #64]
 	str r9, [r3, #68]
@@ -1037,7 +1037,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #72]
 	ldr r9, [r3, #76]
 	ldr r10, [r3, #104]
-	ldr r11, [r3, #108]
+	ldr r2, [r3, #108]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #96]
@@ -1045,8 +1045,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -1060,23 +1060,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #8]
 	str r5, [r3, #12]
-	str r11, [r3, #40]
+	str r2, [r3, #40]
 	str r7, [r3, #44]
 	str r8, [r3, #72]
 	str r9, [r3, #76]
@@ -1089,7 +1089,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #80]
 	ldr r9, [r3, #84]
 	ldr r10, [r3, #112]
-	ldr r11, [r3, #116]
+	ldr r2, [r3, #116]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #40]
@@ -1097,8 +1097,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -1112,23 +1112,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #16]
 	str r5, [r3, #20]
-	str r11, [r3, #48]
+	str r2, [r3, #48]
 	str r7, [r3, #52]
 	str r8, [r3, #80]
 	str r9, [r3, #84]
@@ -1141,7 +1141,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #88]
 	ldr r9, [r3, #92]
 	ldr r10, [r3, #120]
-	ldr r11, [r3, #124]
+	ldr r2, [r3, #124]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #120]
@@ -1149,8 +1149,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -1164,23 +1164,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #24]
 	str r5, [r3, #28]
-	str r11, [r3, #56]
+	str r2, [r3, #56]
 	str r7, [r3, #60]
 	str r8, [r3, #88]
 	str r9, [r3, #92]
@@ -1193,7 +1193,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #80]
 	ldr r9, [r3, #84]
 	ldr r10, [r3, #120]
-	ldr r11, [r3, #124]
+	ldr r2, [r3, #124]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #80]
@@ -1201,8 +1201,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -1216,23 +1216,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #0]
 	str r5, [r3, #4]
-	str r11, [r3, #40]
+	str r2, [r3, #40]
 	str r7, [r3, #44]
 	str r8, [r3, #80]
 	str r9, [r3, #84]
@@ -1245,7 +1245,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #88]
 	ldr r9, [r3, #92]
 	ldr r10, [r3, #96]
-	ldr r11, [r3, #100]
+	ldr r2, [r3, #100]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #24]
@@ -1253,8 +1253,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -1268,23 +1268,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #8]
 	str r5, [r3, #12]
-	str r11, [r3, #48]
+	str r2, [r3, #48]
 	str r7, [r3, #52]
 	str r8, [r3, #88]
 	str r9, [r3, #92]
@@ -1297,7 +1297,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #64]
 	ldr r9, [r3, #68]
 	ldr r10, [r3, #104]
-	ldr r11, [r3, #108]
+	ldr r2, [r3, #108]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #56]
@@ -1305,8 +1305,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -1320,23 +1320,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #16]
 	str r5, [r3, #20]
-	str r11, [r3, #56]
+	str r2, [r3, #56]
 	str r7, [r3, #60]
 	str r8, [r3, #64]
 	str r9, [r3, #68]
@@ -1349,7 +1349,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #72]
 	ldr r9, [r3, #76]
 	ldr r10, [r3, #112]
-	ldr r11, [r3, #116]
+	ldr r2, [r3, #116]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #72]
@@ -1357,8 +1357,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -1372,23 +1372,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #24]
 	str r5, [r3, #28]
-	str r11, [r3, #32]
+	str r2, [r3, #32]
 	str r7, [r3, #36]
 	str r8, [r3, #72]
 	str r9, [r3, #76]
@@ -1401,7 +1401,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #64]
 	ldr r9, [r3, #68]
 	ldr r10, [r3, #96]
-	ldr r11, [r3, #100]
+	ldr r2, [r3, #100]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #56]
@@ -1409,8 +1409,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -1424,23 +1424,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #0]
 	str r5, [r3, #4]
-	str r11, [r3, #32]
+	str r2, [r3, #32]
 	str r7, [r3, #36]
 	str r8, [r3, #64]
 	str r9, [r3, #68]
@@ -1453,7 +1453,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #72]
 	ldr r9, [r3, #76]
 	ldr r10, [r3, #104]
-	ldr r11, [r3, #108]
+	ldr r2, [r3, #108]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #24]
@@ -1461,8 +1461,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -1476,23 +1476,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #8]
 	str r5, [r3, #12]
-	str r11, [r3, #40]
+	str r2, [r3, #40]
 	str r7, [r3, #44]
 	str r8, [r3, #72]
 	str r9, [r3, #76]
@@ -1505,7 +1505,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #80]
 	ldr r9, [r3, #84]
 	ldr r10, [r3, #112]
-	ldr r11, [r3, #116]
+	ldr r2, [r3, #116]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #104]
@@ -1513,8 +1513,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -1528,23 +1528,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #16]
 	str r5, [r3, #20]
-	str r11, [r3, #48]
+	str r2, [r3, #48]
 	str r7, [r3, #52]
 	str r8, [r3, #80]
 	str r9, [r3, #84]
@@ -1557,7 +1557,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #88]
 	ldr r9, [r3, #92]
 	ldr r10, [r3, #120]
-	ldr r11, [r3, #124]
+	ldr r2, [r3, #124]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #88]
@@ -1565,8 +1565,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -1580,23 +1580,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #24]
 	str r5, [r3, #28]
-	str r11, [r3, #56]
+	str r2, [r3, #56]
 	str r7, [r3, #60]
 	str r8, [r3, #88]
 	str r9, [r3, #92]
@@ -1609,7 +1609,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #80]
 	ldr r9, [r3, #84]
 	ldr r10, [r3, #120]
-	ldr r11, [r3, #124]
+	ldr r2, [r3, #124]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #16]
@@ -1617,8 +1617,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -1632,23 +1632,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #0]
 	str r5, [r3, #4]
-	str r11, [r3, #40]
+	str r2, [r3, #40]
 	str r7, [r3, #44]
 	str r8, [r3, #80]
 	str r9, [r3, #84]
@@ -1661,7 +1661,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #88]
 	ldr r9, [r3, #92]
 	ldr r10, [r3, #96]
-	ldr r11, [r3, #100]
+	ldr r2, [r3, #100]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #40]
@@ -1669,8 +1669,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -1684,23 +1684,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #8]
 	str r5, [r3, #12]
-	str r11, [r3, #48]
+	str r2, [r3, #48]
 	str r7, [r3, #52]
 	str r8, [r3, #88]
 	str r9, [r3, #92]
@@ -1713,7 +1713,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #64]
 	ldr r9, [r3, #68]
 	ldr r10, [r3, #104]
-	ldr r11, [r3, #108]
+	ldr r2, [r3, #108]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #32]
@@ -1721,8 +1721,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -1736,23 +1736,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #16]
 	str r5, [r3, #20]
-	str r11, [r3, #56]
+	str r2, [r3, #56]
 	str r7, [r3, #60]
 	str r8, [r3, #64]
 	str r9, [r3, #68]
@@ -1765,7 +1765,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #72]
 	ldr r9, [r3, #76]
 	ldr r10, [r3, #112]
-	ldr r11, [r3, #116]
+	ldr r2, [r3, #116]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #120]
@@ -1773,8 +1773,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -1788,23 +1788,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #24]
 	str r5, [r3, #28]
-	str r11, [r3, #32]
+	str r2, [r3, #32]
 	str r7, [r3, #36]
 	str r8, [r3, #72]
 	str r9, [r3, #76]
@@ -1817,7 +1817,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #64]
 	ldr r9, [r3, #68]
 	ldr r10, [r3, #96]
-	ldr r11, [r3, #100]
+	ldr r2, [r3, #100]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #72]
@@ -1825,8 +1825,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -1840,23 +1840,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #0]
 	str r5, [r3, #4]
-	str r11, [r3, #32]
+	str r2, [r3, #32]
 	str r7, [r3, #36]
 	str r8, [r3, #64]
 	str r9, [r3, #68]
@@ -1869,7 +1869,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #72]
 	ldr r9, [r3, #76]
 	ldr r10, [r3, #104]
-	ldr r11, [r3, #108]
+	ldr r2, [r3, #108]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #40]
@@ -1877,8 +1877,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -1892,23 +1892,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #8]
 	str r5, [r3, #12]
-	str r11, [r3, #40]
+	str r2, [r3, #40]
 	str r7, [r3, #44]
 	str r8, [r3, #72]
 	str r9, [r3, #76]
@@ -1921,7 +1921,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #80]
 	ldr r9, [r3, #84]
 	ldr r10, [r3, #112]
-	ldr r11, [r3, #116]
+	ldr r2, [r3, #116]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #16]
@@ -1929,8 +1929,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -1944,23 +1944,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #16]
 	str r5, [r3, #20]
-	str r11, [r3, #48]
+	str r2, [r3, #48]
 	str r7, [r3, #52]
 	str r8, [r3, #80]
 	str r9, [r3, #84]
@@ -1973,7 +1973,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #88]
 	ldr r9, [r3, #92]
 	ldr r10, [r3, #120]
-	ldr r11, [r3, #124]
+	ldr r2, [r3, #124]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #80]
@@ -1981,8 +1981,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -1996,23 +1996,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #24]
 	str r5, [r3, #28]
-	str r11, [r3, #56]
+	str r2, [r3, #56]
 	str r7, [r3, #60]
 	str r8, [r3, #88]
 	str r9, [r3, #92]
@@ -2025,7 +2025,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #80]
 	ldr r9, [r3, #84]
 	ldr r10, [r3, #120]
-	ldr r11, [r3, #124]
+	ldr r2, [r3, #124]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #112]
@@ -2033,8 +2033,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -2048,23 +2048,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #0]
 	str r5, [r3, #4]
-	str r11, [r3, #40]
+	str r2, [r3, #40]
 	str r7, [r3, #44]
 	str r8, [r3, #80]
 	str r9, [r3, #84]
@@ -2077,7 +2077,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #88]
 	ldr r9, [r3, #92]
 	ldr r10, [r3, #96]
-	ldr r11, [r3, #100]
+	ldr r2, [r3, #100]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #88]
@@ -2085,8 +2085,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -2100,23 +2100,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #8]
 	str r5, [r3, #12]
-	str r11, [r3, #48]
+	str r2, [r3, #48]
 	str r7, [r3, #52]
 	str r8, [r3, #88]
 	str r9, [r3, #92]
@@ -2129,7 +2129,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #64]
 	ldr r9, [r3, #68]
 	ldr r10, [r3, #104]
-	ldr r11, [r3, #108]
+	ldr r2, [r3, #108]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #48]
@@ -2137,8 +2137,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -2152,23 +2152,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #16]
 	str r5, [r3, #20]
-	str r11, [r3, #56]
+	str r2, [r3, #56]
 	str r7, [r3, #60]
 	str r8, [r3, #64]
 	str r9, [r3, #68]
@@ -2181,7 +2181,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #72]
 	ldr r9, [r3, #76]
 	ldr r10, [r3, #112]
-	ldr r11, [r3, #116]
+	ldr r2, [r3, #116]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #24]
@@ -2189,8 +2189,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -2204,23 +2204,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #24]
 	str r5, [r3, #28]
-	str r11, [r3, #32]
+	str r2, [r3, #32]
 	str r7, [r3, #36]
 	str r8, [r3, #72]
 	str r9, [r3, #76]
@@ -2233,7 +2233,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #64]
 	ldr r9, [r3, #68]
 	ldr r10, [r3, #96]
-	ldr r11, [r3, #100]
+	ldr r2, [r3, #100]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #16]
@@ -2241,8 +2241,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -2256,23 +2256,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #0]
 	str r5, [r3, #4]
-	str r11, [r3, #32]
+	str r2, [r3, #32]
 	str r7, [r3, #36]
 	str r8, [r3, #64]
 	str r9, [r3, #68]
@@ -2285,7 +2285,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #72]
 	ldr r9, [r3, #76]
 	ldr r10, [r3, #104]
-	ldr r11, [r3, #108]
+	ldr r2, [r3, #108]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #48]
@@ -2293,8 +2293,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -2308,23 +2308,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #8]
 	str r5, [r3, #12]
-	str r11, [r3, #40]
+	str r2, [r3, #40]
 	str r7, [r3, #44]
 	str r8, [r3, #72]
 	str r9, [r3, #76]
@@ -2337,7 +2337,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #80]
 	ldr r9, [r3, #84]
 	ldr r10, [r3, #112]
-	ldr r11, [r3, #116]
+	ldr r2, [r3, #116]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #0]
@@ -2345,8 +2345,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -2360,23 +2360,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #16]
 	str r5, [r3, #20]
-	str r11, [r3, #48]
+	str r2, [r3, #48]
 	str r7, [r3, #52]
 	str r8, [r3, #80]
 	str r9, [r3, #84]
@@ -2389,7 +2389,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #88]
 	ldr r9, [r3, #92]
 	ldr r10, [r3, #120]
-	ldr r11, [r3, #124]
+	ldr r2, [r3, #124]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #64]
@@ -2397,8 +2397,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -2412,23 +2412,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #24]
 	str r5, [r3, #28]
-	str r11, [r3, #56]
+	str r2, [r3, #56]
 	str r7, [r3, #60]
 	str r8, [r3, #88]
 	str r9, [r3, #92]
@@ -2441,7 +2441,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #80]
 	ldr r9, [r3, #84]
 	ldr r10, [r3, #120]
-	ldr r11, [r3, #124]
+	ldr r2, [r3, #124]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #32]
@@ -2449,8 +2449,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -2464,23 +2464,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #0]
 	str r5, [r3, #4]
-	str r11, [r3, #40]
+	str r2, [r3, #40]
 	str r7, [r3, #44]
 	str r8, [r3, #80]
 	str r9, [r3, #84]
@@ -2493,7 +2493,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #88]
 	ldr r9, [r3, #92]
 	ldr r10, [r3, #96]
-	ldr r11, [r3, #100]
+	ldr r2, [r3, #100]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #56]
@@ -2501,8 +2501,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -2516,23 +2516,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #8]
 	str r5, [r3, #12]
-	str r11, [r3, #48]
+	str r2, [r3, #48]
 	str r7, [r3, #52]
 	str r8, [r3, #88]
 	str r9, [r3, #92]
@@ -2545,7 +2545,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #64]
 	ldr r9, [r3, #68]
 	ldr r10, [r3, #104]
-	ldr r11, [r3, #108]
+	ldr r2, [r3, #108]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #120]
@@ -2553,8 +2553,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -2568,23 +2568,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #16]
 	str r5, [r3, #20]
-	str r11, [r3, #56]
+	str r2, [r3, #56]
 	str r7, [r3, #60]
 	str r8, [r3, #64]
 	str r9, [r3, #68]
@@ -2597,7 +2597,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #72]
 	ldr r9, [r3, #76]
 	ldr r10, [r3, #112]
-	ldr r11, [r3, #116]
+	ldr r2, [r3, #116]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #8]
@@ -2605,8 +2605,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -2620,23 +2620,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #24]
 	str r5, [r3, #28]
-	str r11, [r3, #32]
+	str r2, [r3, #32]
 	str r7, [r3, #36]
 	str r8, [r3, #72]
 	str r9, [r3, #76]
@@ -2649,7 +2649,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #64]
 	ldr r9, [r3, #68]
 	ldr r10, [r3, #96]
-	ldr r11, [r3, #100]
+	ldr r2, [r3, #100]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #96]
@@ -2657,8 +2657,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -2672,23 +2672,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #0]
 	str r5, [r3, #4]
-	str r11, [r3, #32]
+	str r2, [r3, #32]
 	str r7, [r3, #36]
 	str r8, [r3, #64]
 	str r9, [r3, #68]
@@ -2701,7 +2701,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #72]
 	ldr r9, [r3, #76]
 	ldr r10, [r3, #104]
-	ldr r11, [r3, #108]
+	ldr r2, [r3, #108]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #8]
@@ -2709,8 +2709,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -2724,23 +2724,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #8]
 	str r5, [r3, #12]
-	str r11, [r3, #40]
+	str r2, [r3, #40]
 	str r7, [r3, #44]
 	str r8, [r3, #72]
 	str r9, [r3, #76]
@@ -2753,7 +2753,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #80]
 	ldr r9, [r3, #84]
 	ldr r10, [r3, #112]
-	ldr r11, [r3, #116]
+	ldr r2, [r3, #116]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #112]
@@ -2761,8 +2761,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -2776,23 +2776,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #16]
 	str r5, [r3, #20]
-	str r11, [r3, #48]
+	str r2, [r3, #48]
 	str r7, [r3, #52]
 	str r8, [r3, #80]
 	str r9, [r3, #84]
@@ -2805,7 +2805,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #88]
 	ldr r9, [r3, #92]
 	ldr r10, [r3, #120]
-	ldr r11, [r3, #124]
+	ldr r2, [r3, #124]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #32]
@@ -2813,8 +2813,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -2828,23 +2828,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #24]
 	str r5, [r3, #28]
-	str r11, [r3, #56]
+	str r2, [r3, #56]
 	str r7, [r3, #60]
 	str r8, [r3, #88]
 	str r9, [r3, #92]
@@ -2857,7 +2857,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #80]
 	ldr r9, [r3, #84]
 	ldr r10, [r3, #120]
-	ldr r11, [r3, #124]
+	ldr r2, [r3, #124]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #0]
@@ -2865,8 +2865,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -2880,23 +2880,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #0]
 	str r5, [r3, #4]
-	str r11, [r3, #40]
+	str r2, [r3, #40]
 	str r7, [r3, #44]
 	str r8, [r3, #80]
 	str r9, [r3, #84]
@@ -2909,7 +2909,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #88]
 	ldr r9, [r3, #92]
 	ldr r10, [r3, #96]
-	ldr r11, [r3, #100]
+	ldr r2, [r3, #100]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #48]
@@ -2917,8 +2917,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -2932,23 +2932,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #8]
 	str r5, [r3, #12]
-	str r11, [r3, #48]
+	str r2, [r3, #48]
 	str r7, [r3, #52]
 	str r8, [r3, #88]
 	str r9, [r3, #92]
@@ -2961,7 +2961,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #64]
 	ldr r9, [r3, #68]
 	ldr r10, [r3, #104]
-	ldr r11, [r3, #108]
+	ldr r2, [r3, #108]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #72]
@@ -2969,8 +2969,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -2984,23 +2984,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #16]
 	str r5, [r3, #20]
-	str r11, [r3, #56]
+	str r2, [r3, #56]
 	str r7, [r3, #60]
 	str r8, [r3, #64]
 	str r9, [r3, #68]
@@ -3013,7 +3013,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #72]
 	ldr r9, [r3, #76]
 	ldr r10, [r3, #112]
-	ldr r11, [r3, #116]
+	ldr r2, [r3, #116]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #64]
@@ -3021,8 +3021,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -3036,23 +3036,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #24]
 	str r5, [r3, #28]
-	str r11, [r3, #32]
+	str r2, [r3, #32]
 	str r7, [r3, #36]
 	str r8, [r3, #72]
 	str r9, [r3, #76]
@@ -3065,7 +3065,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #64]
 	ldr r9, [r3, #68]
 	ldr r10, [r3, #96]
-	ldr r11, [r3, #100]
+	ldr r2, [r3, #100]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #104]
@@ -3073,8 +3073,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -3088,23 +3088,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #0]
 	str r5, [r3, #4]
-	str r11, [r3, #32]
+	str r2, [r3, #32]
 	str r7, [r3, #36]
 	str r8, [r3, #64]
 	str r9, [r3, #68]
@@ -3117,7 +3117,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #72]
 	ldr r9, [r3, #76]
 	ldr r10, [r3, #104]
-	ldr r11, [r3, #108]
+	ldr r2, [r3, #108]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #56]
@@ -3125,8 +3125,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -3140,23 +3140,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #8]
 	str r5, [r3, #12]
-	str r11, [r3, #40]
+	str r2, [r3, #40]
 	str r7, [r3, #44]
 	str r8, [r3, #72]
 	str r9, [r3, #76]
@@ -3169,7 +3169,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #80]
 	ldr r9, [r3, #84]
 	ldr r10, [r3, #112]
-	ldr r11, [r3, #116]
+	ldr r2, [r3, #116]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #96]
@@ -3177,8 +3177,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -3192,23 +3192,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #16]
 	str r5, [r3, #20]
-	str r11, [r3, #48]
+	str r2, [r3, #48]
 	str r7, [r3, #52]
 	str r8, [r3, #80]
 	str r9, [r3, #84]
@@ -3221,7 +3221,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #88]
 	ldr r9, [r3, #92]
 	ldr r10, [r3, #120]
-	ldr r11, [r3, #124]
+	ldr r2, [r3, #124]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #24]
@@ -3229,8 +3229,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -3244,23 +3244,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #24]
 	str r5, [r3, #28]
-	str r11, [r3, #56]
+	str r2, [r3, #56]
 	str r7, [r3, #60]
 	str r8, [r3, #88]
 	str r9, [r3, #92]
@@ -3273,7 +3273,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #80]
 	ldr r9, [r3, #84]
 	ldr r10, [r3, #120]
-	ldr r11, [r3, #124]
+	ldr r2, [r3, #124]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #40]
@@ -3281,8 +3281,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -3296,23 +3296,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #0]
 	str r5, [r3, #4]
-	str r11, [r3, #40]
+	str r2, [r3, #40]
 	str r7, [r3, #44]
 	str r8, [r3, #80]
 	str r9, [r3, #84]
@@ -3325,7 +3325,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #88]
 	ldr r9, [r3, #92]
 	ldr r10, [r3, #96]
-	ldr r11, [r3, #100]
+	ldr r2, [r3, #100]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #120]
@@ -3333,8 +3333,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -3348,23 +3348,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #8]
 	str r5, [r3, #12]
-	str r11, [r3, #48]
+	str r2, [r3, #48]
 	str r7, [r3, #52]
 	str r8, [r3, #88]
 	str r9, [r3, #92]
@@ -3377,7 +3377,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #64]
 	ldr r9, [r3, #68]
 	ldr r10, [r3, #104]
-	ldr r11, [r3, #108]
+	ldr r2, [r3, #108]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #64]
@@ -3385,8 +3385,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -3400,23 +3400,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #16]
 	str r5, [r3, #20]
-	str r11, [r3, #56]
+	str r2, [r3, #56]
 	str r7, [r3, #60]
 	str r8, [r3, #64]
 	str r9, [r3, #68]
@@ -3429,7 +3429,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #72]
 	ldr r9, [r3, #76]
 	ldr r10, [r3, #112]
-	ldr r11, [r3, #116]
+	ldr r2, [r3, #116]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #16]
@@ -3437,8 +3437,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -3452,23 +3452,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #24]
 	str r5, [r3, #28]
-	str r11, [r3, #32]
+	str r2, [r3, #32]
 	str r7, [r3, #36]
 	str r8, [r3, #72]
 	str r9, [r3, #76]
@@ -3481,7 +3481,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #64]
 	ldr r9, [r3, #68]
 	ldr r10, [r3, #96]
-	ldr r11, [r3, #100]
+	ldr r2, [r3, #100]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #48]
@@ -3489,8 +3489,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -3504,23 +3504,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #0]
 	str r5, [r3, #4]
-	str r11, [r3, #32]
+	str r2, [r3, #32]
 	str r7, [r3, #36]
 	str r8, [r3, #64]
 	str r9, [r3, #68]
@@ -3533,7 +3533,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #72]
 	ldr r9, [r3, #76]
 	ldr r10, [r3, #104]
-	ldr r11, [r3, #108]
+	ldr r2, [r3, #108]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #112]
@@ -3541,8 +3541,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -3556,23 +3556,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #8]
 	str r5, [r3, #12]
-	str r11, [r3, #40]
+	str r2, [r3, #40]
 	str r7, [r3, #44]
 	str r8, [r3, #72]
 	str r9, [r3, #76]
@@ -3585,7 +3585,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #80]
 	ldr r9, [r3, #84]
 	ldr r10, [r3, #112]
-	ldr r11, [r3, #116]
+	ldr r2, [r3, #116]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #88]
@@ -3593,8 +3593,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -3608,23 +3608,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #16]
 	str r5, [r3, #20]
-	str r11, [r3, #48]
+	str r2, [r3, #48]
 	str r7, [r3, #52]
 	str r8, [r3, #80]
 	str r9, [r3, #84]
@@ -3637,7 +3637,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #88]
 	ldr r9, [r3, #92]
 	ldr r10, [r3, #120]
-	ldr r11, [r3, #124]
+	ldr r2, [r3, #124]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #0]
@@ -3645,8 +3645,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -3660,23 +3660,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #24]
 	str r5, [r3, #28]
-	str r11, [r3, #56]
+	str r2, [r3, #56]
 	str r7, [r3, #60]
 	str r8, [r3, #88]
 	str r9, [r3, #92]
@@ -3689,7 +3689,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #80]
 	ldr r9, [r3, #84]
 	ldr r10, [r3, #120]
-	ldr r11, [r3, #124]
+	ldr r2, [r3, #124]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #96]
@@ -3697,8 +3697,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -3712,23 +3712,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #0]
 	str r5, [r3, #4]
-	str r11, [r3, #40]
+	str r2, [r3, #40]
 	str r7, [r3, #44]
 	str r8, [r3, #80]
 	str r9, [r3, #84]
@@ -3741,7 +3741,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #88]
 	ldr r9, [r3, #92]
 	ldr r10, [r3, #96]
-	ldr r11, [r3, #100]
+	ldr r2, [r3, #100]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #104]
@@ -3749,8 +3749,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -3764,23 +3764,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #8]
 	str r5, [r3, #12]
-	str r11, [r3, #48]
+	str r2, [r3, #48]
 	str r7, [r3, #52]
 	str r8, [r3, #88]
 	str r9, [r3, #92]
@@ -3793,7 +3793,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #64]
 	ldr r9, [r3, #68]
 	ldr r10, [r3, #104]
-	ldr r11, [r3, #108]
+	ldr r2, [r3, #108]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #8]
@@ -3801,8 +3801,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -3816,23 +3816,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #16]
 	str r5, [r3, #20]
-	str r11, [r3, #56]
+	str r2, [r3, #56]
 	str r7, [r3, #60]
 	str r8, [r3, #64]
 	str r9, [r3, #68]
@@ -3845,7 +3845,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #72]
 	ldr r9, [r3, #76]
 	ldr r10, [r3, #112]
-	ldr r11, [r3, #116]
+	ldr r2, [r3, #116]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #80]
@@ -3853,8 +3853,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -3868,23 +3868,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #24]
 	str r5, [r3, #28]
-	str r11, [r3, #32]
+	str r2, [r3, #32]
 	str r7, [r3, #36]
 	str r8, [r3, #72]
 	str r9, [r3, #76]
@@ -3897,7 +3897,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #64]
 	ldr r9, [r3, #68]
 	ldr r10, [r3, #96]
-	ldr r11, [r3, #100]
+	ldr r2, [r3, #100]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #80]
@@ -3905,8 +3905,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -3920,23 +3920,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #0]
 	str r5, [r3, #4]
-	str r11, [r3, #32]
+	str r2, [r3, #32]
 	str r7, [r3, #36]
 	str r8, [r3, #64]
 	str r9, [r3, #68]
@@ -3949,7 +3949,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #72]
 	ldr r9, [r3, #76]
 	ldr r10, [r3, #104]
-	ldr r11, [r3, #108]
+	ldr r2, [r3, #108]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #64]
@@ -3957,8 +3957,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -3972,23 +3972,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #8]
 	str r5, [r3, #12]
-	str r11, [r3, #40]
+	str r2, [r3, #40]
 	str r7, [r3, #44]
 	str r8, [r3, #72]
 	str r9, [r3, #76]
@@ -4001,7 +4001,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #80]
 	ldr r9, [r3, #84]
 	ldr r10, [r3, #112]
-	ldr r11, [r3, #116]
+	ldr r2, [r3, #116]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #56]
@@ -4009,8 +4009,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -4024,23 +4024,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #16]
 	str r5, [r3, #20]
-	str r11, [r3, #48]
+	str r2, [r3, #48]
 	str r7, [r3, #52]
 	str r8, [r3, #80]
 	str r9, [r3, #84]
@@ -4053,7 +4053,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #88]
 	ldr r9, [r3, #92]
 	ldr r10, [r3, #120]
-	ldr r11, [r3, #124]
+	ldr r2, [r3, #124]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #8]
@@ -4061,8 +4061,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -4076,23 +4076,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #24]
 	str r5, [r3, #28]
-	str r11, [r3, #56]
+	str r2, [r3, #56]
 	str r7, [r3, #60]
 	str r8, [r3, #88]
 	str r9, [r3, #92]
@@ -4105,7 +4105,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #80]
 	ldr r9, [r3, #84]
 	ldr r10, [r3, #120]
-	ldr r11, [r3, #124]
+	ldr r2, [r3, #124]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #120]
@@ -4113,8 +4113,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -4128,23 +4128,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #0]
 	str r5, [r3, #4]
-	str r11, [r3, #40]
+	str r2, [r3, #40]
 	str r7, [r3, #44]
 	str r8, [r3, #80]
 	str r9, [r3, #84]
@@ -4157,7 +4157,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #88]
 	ldr r9, [r3, #92]
 	ldr r10, [r3, #96]
-	ldr r11, [r3, #100]
+	ldr r2, [r3, #100]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #72]
@@ -4165,8 +4165,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -4180,23 +4180,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #8]
 	str r5, [r3, #12]
-	str r11, [r3, #48]
+	str r2, [r3, #48]
 	str r7, [r3, #52]
 	str r8, [r3, #88]
 	str r9, [r3, #92]
@@ -4209,7 +4209,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #64]
 	ldr r9, [r3, #68]
 	ldr r10, [r3, #104]
-	ldr r11, [r3, #108]
+	ldr r2, [r3, #108]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #24]
@@ -4217,8 +4217,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -4232,23 +4232,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #16]
 	str r5, [r3, #20]
-	str r11, [r3, #56]
+	str r2, [r3, #56]
 	str r7, [r3, #60]
 	str r8, [r3, #64]
 	str r9, [r3, #68]
@@ -4261,7 +4261,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #72]
 	ldr r9, [r3, #76]
 	ldr r10, [r3, #112]
-	ldr r11, [r3, #116]
+	ldr r2, [r3, #116]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #104]
@@ -4269,8 +4269,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -4284,23 +4284,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #24]
 	str r5, [r3, #28]
-	str r11, [r3, #32]
+	str r2, [r3, #32]
 	str r7, [r3, #36]
 	str r8, [r3, #72]
 	str r9, [r3, #76]
@@ -4313,7 +4313,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #64]
 	ldr r9, [r3, #68]
 	ldr r10, [r3, #96]
-	ldr r11, [r3, #100]
+	ldr r2, [r3, #100]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #0]
@@ -4321,8 +4321,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -4336,23 +4336,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #0]
 	str r5, [r3, #4]
-	str r11, [r3, #32]
+	str r2, [r3, #32]
 	str r7, [r3, #36]
 	str r8, [r3, #64]
 	str r9, [r3, #68]
@@ -4365,7 +4365,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #72]
 	ldr r9, [r3, #76]
 	ldr r10, [r3, #104]
-	ldr r11, [r3, #108]
+	ldr r2, [r3, #108]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #16]
@@ -4373,8 +4373,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -4388,23 +4388,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #8]
 	str r5, [r3, #12]
-	str r11, [r3, #40]
+	str r2, [r3, #40]
 	str r7, [r3, #44]
 	str r8, [r3, #72]
 	str r9, [r3, #76]
@@ -4417,7 +4417,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #80]
 	ldr r9, [r3, #84]
 	ldr r10, [r3, #112]
-	ldr r11, [r3, #116]
+	ldr r2, [r3, #116]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #32]
@@ -4425,8 +4425,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -4440,23 +4440,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #16]
 	str r5, [r3, #20]
-	str r11, [r3, #48]
+	str r2, [r3, #48]
 	str r7, [r3, #52]
 	str r8, [r3, #80]
 	str r9, [r3, #84]
@@ -4469,7 +4469,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #88]
 	ldr r9, [r3, #92]
 	ldr r10, [r3, #120]
-	ldr r11, [r3, #124]
+	ldr r2, [r3, #124]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #48]
@@ -4477,8 +4477,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -4492,23 +4492,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #24]
 	str r5, [r3, #28]
-	str r11, [r3, #56]
+	str r2, [r3, #56]
 	str r7, [r3, #60]
 	str r8, [r3, #88]
 	str r9, [r3, #92]
@@ -4521,7 +4521,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #80]
 	ldr r9, [r3, #84]
 	ldr r10, [r3, #120]
-	ldr r11, [r3, #124]
+	ldr r2, [r3, #124]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #64]
@@ -4529,8 +4529,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -4544,23 +4544,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #0]
 	str r5, [r3, #4]
-	str r11, [r3, #40]
+	str r2, [r3, #40]
 	str r7, [r3, #44]
 	str r8, [r3, #80]
 	str r9, [r3, #84]
@@ -4573,7 +4573,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #88]
 	ldr r9, [r3, #92]
 	ldr r10, [r3, #96]
-	ldr r11, [r3, #100]
+	ldr r2, [r3, #100]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #80]
@@ -4581,8 +4581,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -4596,23 +4596,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #8]
 	str r5, [r3, #12]
-	str r11, [r3, #48]
+	str r2, [r3, #48]
 	str r7, [r3, #52]
 	str r8, [r3, #88]
 	str r9, [r3, #92]
@@ -4625,7 +4625,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #64]
 	ldr r9, [r3, #68]
 	ldr r10, [r3, #104]
-	ldr r11, [r3, #108]
+	ldr r2, [r3, #108]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #96]
@@ -4633,8 +4633,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -4648,23 +4648,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #16]
 	str r5, [r3, #20]
-	str r11, [r3, #56]
+	str r2, [r3, #56]
 	str r7, [r3, #60]
 	str r8, [r3, #64]
 	str r9, [r3, #68]
@@ -4677,7 +4677,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #72]
 	ldr r9, [r3, #76]
 	ldr r10, [r3, #112]
-	ldr r11, [r3, #116]
+	ldr r2, [r3, #116]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #112]
@@ -4685,8 +4685,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -4700,23 +4700,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #24]
 	str r5, [r3, #28]
-	str r11, [r3, #32]
+	str r2, [r3, #32]
 	str r7, [r3, #36]
 	str r8, [r3, #72]
 	str r9, [r3, #76]
@@ -4729,7 +4729,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #64]
 	ldr r9, [r3, #68]
 	ldr r10, [r3, #96]
-	ldr r11, [r3, #100]
+	ldr r2, [r3, #100]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #112]
@@ -4737,8 +4737,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -4752,23 +4752,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #0]
 	str r5, [r3, #4]
-	str r11, [r3, #32]
+	str r2, [r3, #32]
 	str r7, [r3, #36]
 	str r8, [r3, #64]
 	str r9, [r3, #68]
@@ -4781,7 +4781,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #72]
 	ldr r9, [r3, #76]
 	ldr r10, [r3, #104]
-	ldr r11, [r3, #108]
+	ldr r2, [r3, #108]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #32]
@@ -4789,8 +4789,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -4804,23 +4804,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #8]
 	str r5, [r3, #12]
-	str r11, [r3, #40]
+	str r2, [r3, #40]
 	str r7, [r3, #44]
 	str r8, [r3, #72]
 	str r9, [r3, #76]
@@ -4833,7 +4833,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #80]
 	ldr r9, [r3, #84]
 	ldr r10, [r3, #112]
-	ldr r11, [r3, #116]
+	ldr r2, [r3, #116]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #72]
@@ -4841,8 +4841,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -4856,23 +4856,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #16]
 	str r5, [r3, #20]
-	str r11, [r3, #48]
+	str r2, [r3, #48]
 	str r7, [r3, #52]
 	str r8, [r3, #80]
 	str r9, [r3, #84]
@@ -4885,7 +4885,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #88]
 	ldr r9, [r3, #92]
 	ldr r10, [r3, #120]
-	ldr r11, [r3, #124]
+	ldr r2, [r3, #124]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #104]
@@ -4893,8 +4893,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -4908,23 +4908,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #24]
 	str r5, [r3, #28]
-	str r11, [r3, #56]
+	str r2, [r3, #56]
 	str r7, [r3, #60]
 	str r8, [r3, #88]
 	str r9, [r3, #92]
@@ -4937,7 +4937,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #80]
 	ldr r9, [r3, #84]
 	ldr r10, [r3, #120]
-	ldr r11, [r3, #124]
+	ldr r2, [r3, #124]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #8]
@@ -4945,8 +4945,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -4960,23 +4960,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #0]
 	str r5, [r3, #4]
-	str r11, [r3, #40]
+	str r2, [r3, #40]
 	str r7, [r3, #44]
 	str r8, [r3, #80]
 	str r9, [r3, #84]
@@ -4989,7 +4989,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #88]
 	ldr r9, [r3, #92]
 	ldr r10, [r3, #96]
-	ldr r11, [r3, #100]
+	ldr r2, [r3, #100]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #0]
@@ -4997,8 +4997,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -5012,23 +5012,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #8]
 	str r5, [r3, #12]
-	str r11, [r3, #48]
+	str r2, [r3, #48]
 	str r7, [r3, #52]
 	str r8, [r3, #88]
 	str r9, [r3, #92]
@@ -5041,7 +5041,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #64]
 	ldr r9, [r3, #68]
 	ldr r10, [r3, #104]
-	ldr r11, [r3, #108]
+	ldr r2, [r3, #108]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #88]
@@ -5049,8 +5049,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -5064,23 +5064,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #16]
 	str r5, [r3, #20]
-	str r11, [r3, #56]
+	str r2, [r3, #56]
 	str r7, [r3, #60]
 	str r8, [r3, #64]
 	str r9, [r3, #68]
@@ -5093,7 +5093,7 @@ vg_blake2b_compress:
 	ldr r8, [r3, #72]
 	ldr r9, [r3, #76]
 	ldr r10, [r3, #112]
-	ldr r11, [r3, #116]
+	ldr r2, [r3, #116]
 	adds r4, r4, r6
 	adc r5, r5, r7
 	ldr r12, [r1, #40]
@@ -5101,8 +5101,8 @@ vg_blake2b_compress:
 	adds r4, r4, r12
 	adc r5, r5, lr
 	eor r10, r10, r4
-	eor r11, r11, r5
-	adds r8, r8, r11
+	eor r2, r2, r5
+	adds r8, r8, r2
 	adc r9, r9, r10
 	eor r6, r6, r8
 	eor r7, r7, r9
@@ -5116,23 +5116,23 @@ vg_blake2b_compress:
 	adc r5, r5, r7
 	adds r4, r4, r6
 	adc r5, r5, lr
-	eor r11, r11, r4
+	eor r2, r2, r4
 	eor r10, r10, r5
-	lsr r6, r11, #16
+	lsr r6, r2, #16
 	eor r6, r6, r10, lsl #16
 	lsr r10, r10, #16
-	eor r10, r10, r11, lsl #16
+	eor r10, r10, r2, lsl #16
 	adds r8, r8, r6
 	adc r9, r9, r10
 	eor r12, r12, r8
 	eor r7, r7, r9
-	lsr r11, r7, #31
-	eor r11, r11, r12, lsl #1
+	lsr r2, r7, #31
+	eor r2, r2, r12, lsl #1
 	lsl r7, r7, #1
 	eor r7, r7, r12, lsr #31
 	str r4, [r3, #24]
 	str r5, [r3, #28]
-	str r11, [r3, #32]
+	str r2, [r3, #32]
 	str r7, [r3, #36]
 	str r8, [r3, #72]
 	str r9, [r3, #76]
@@ -5234,6 +5234,7 @@ vg_blake2b_compress:
 	eor r5, r5, r9
 	str r4, [r0, #56]
 	str r5, [r0, #60]
+	ldr r2, [r3, #160]
 	ldr r4, [r3, #168]
 	ldr r5, [r3, #172]
 	ldr r6, [r3, #176]
@@ -5247,6 +5248,7 @@ vg_blake2b_compress:
 	str r6, [r3, #176]
 	add r1, r1, #128
 	subs r2, r2, #1
+	str r2, [r3, #160]
 	bne 21b
 20:
 	ldr r4, [r3, #128]
@@ -5256,7 +5258,6 @@ vg_blake2b_compress:
 	ldr r8, [r3, #144]
 	ldr r9, [r3, #148]
 	ldr r10, [r3, #152]
-	ldr r11, [r3, #156]
-	ldr lr, [r3, #160]
+	ldr lr, [r3, #156]
 	bx lr
 	.p2align 6

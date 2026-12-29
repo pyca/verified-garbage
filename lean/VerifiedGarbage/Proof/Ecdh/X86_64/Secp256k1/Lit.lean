@@ -21,5 +21,6 @@ namespace VG.Proof.Ecdh.X86_64.Secp256k1
 open VG.Impl.Ecdh.X86_64
 
 materialize_code exchangeSecp256k1
+materialize_code exchangeSecp256k1S
 
 end VG.Proof.Ecdh.X86_64.Secp256k1

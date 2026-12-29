@@ -846,6 +846,14 @@ theorem c4code {p : Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (hl : p.le
     Impl.SlhDsa.X86_64.Verify.stepBody, Impl.SlhDsa.X86_64.Verify.restoreLane, Impl.SlhDsa.X86_64.Verify.chainLanes,
     Impl.SlhDsa.X86_64.Verify.chainSig, Impl.SlhDsa.X86_64.Shake.layout, hl, cp_n, cp_len hn]
 
+theorem wotsChains_depth {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (h : f.t4.depth ≤ 1) :
+    (Impl.SlhDsa.X86_64.Verify.wotsChains p f).depth ≤ 3 := by
+  simp only [Impl.SlhDsa.X86_64.Verify.wotsChains, Impl.SlhDsa.X86_64.Verify.chainGroup,
+    Impl.SlhDsa.X86_64.Verify.chainRest, Impl.SlhDsa.X86_64.Verify.permTable, Impl.SlhDsa.X86_64.Verify.permDigit,
+    Impl.SlhDsa.X86_64.Verify.stepBody, Impl.SlhDsa.X86_64.Verify.restoreLane, Impl.SlhDsa.X86_64.thashCall, Code.depth,
+    Nat.max_le]
+  omega_using [h]
+
 /-- `wotsChains` is what `xmssPk` needs of its chains. -/
 theorem chains4_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Impl p.family p.n) (ht : f.t4 = T.code)
     (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (hl : p.len = 2 * p.n + 3) (hfam : FamOk p)
@@ -922,12 +930,6 @@ theorem chains4_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Im
       Impl.SlhDsa.X86_64.Verify.chainSig, Impl.SlhDsa.X86_64.setField, Impl.SlhDsa.X86_64.setFieldR, instrs, hT,
       List.all_append, List.all_flatMap, Levels.mulN_nm, Levels.copyWords_nm, Bool.and_true]
     simp [loadsMxcsr]
-  · have hd := T.depth_le
-    rw [← ht] at hd
-    simp only [Impl.SlhDsa.X86_64.Verify.wotsChains, Impl.SlhDsa.X86_64.Verify.chainGroup,
-      Impl.SlhDsa.X86_64.Verify.chainRest, Impl.SlhDsa.X86_64.Verify.permTable, Impl.SlhDsa.X86_64.Verify.permDigit,
-      Impl.SlhDsa.X86_64.Verify.stepBody, Impl.SlhDsa.X86_64.Verify.restoreLane, Impl.SlhDsa.X86_64.thashCall, Code.depth,
-      Nat.max_le]
-    omega_using [hd]
+  · exact Nat.le_succ_of_le (wotsChains_depth (by rw [ht]; exact T.depth_le))
 
 end VG.Proof.SlhDsa.X86_64.XmssCT

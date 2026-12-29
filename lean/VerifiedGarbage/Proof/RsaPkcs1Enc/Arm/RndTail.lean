@@ -447,7 +447,7 @@ theorem request_wp (h : R5 P σ s) (he : P.rl ≠ P.pl + 128) : WP isa (.block r
   refine wp_dp (op2_reg _ _) fun t7 u7 => ?_
   refine wp_dp (op2_reg _ _) fun t8 u8 => ?_
   refine wp_mov (op2_imm (by decide)) fun t9 u9 => ?_
-  obtain r := (((((((((u1.rest (ws := [.r9, .r10, .r11]) (by simp)).trans (u2.rest (by simp))).trans
+  obtain r := (((((((((u1.rest (ws := [.r9, .r10, .r12]) (by simp)).trans (u2.rest (by simp))).trans
     (u3.rest (by simp))).trans (u4.rest (by simp))).trans (u5.rest (by simp))).trans (u6.rest (by simp))).trans
     (u7.rest (by simp))).trans (u8.rest (by simp))).trans (u9.rest (by simp)))
   obtain m9 : t9.mem = s.mem := by
@@ -468,13 +468,13 @@ theorem request_wp (h : R5 P σ s) (he : P.rl ≠ P.pl + 128) : WP isa (.block r
     rw [u7.other _ (by decide), u6.other _ (by decide), c5]
   obtain v5 : t5.gpr .r10 = (BitVec.ofNat 32 (P.pl + 128) - BitVec.ofNat 32 (P.pl + P.rl - cnt P σ (N P))) >>> 31 - 1 := by
     rw [u5.gpr, dpVal, u4.gpr, u3.gpr, dpVal, c2, v2]
-  obtain v6 : t6.gpr .r11 = BitVec.ofNat 32 (P.pl + P.rl - cnt P σ (N P)) - BitVec.ofNat 32 (P.pl + 128) := by
+  obtain v6 : t6.gpr .r12 = BitVec.ofNat 32 (P.pl + P.rl - cnt P σ (N P)) - BitVec.ofNat 32 (P.pl + 128) := by
     rw [u6.gpr, dpVal, u5.other _ (by decide), u4.other _ (by decide), u3.other _ (by decide), v2, c5]
-  obtain q11 : t9.gpr .r11 = BitVec.ofNat 32 (min (P.pl + P.rl - cnt P σ (N P)) (P.pl + 128)) := by
+  obtain q11 : t9.gpr .r12 = BitVec.ofNat 32 (min (P.pl + P.rl - cnt P σ (N P)) (P.pl + 128)) := by
     rw [u9.other _ (by decide), u8.gpr, dpVal, u7.gpr, dpVal, v6, u6.other _ (by decide), v5, c7]
     exact minSel (by omega_using [hrl, hpl]) (by omega_using [hpl])
   have q10 : t9.gpr .r10 = 0 := u9.gpr
-  have g9 : ∀ x : Reg, x ∉ [Reg.r9, .r10, .r11] → t9.gpr x = s.gpr x := r.gpr
+  have g9 : ∀ x : Reg, x ∉ [Reg.r9, .r10, .r12] → t9.gpr x = s.gpr x := r.gpr
   refine wp_strT s9 (by rw [g9 _ (by decide), r7]) (d := 0) (by decide) fun ta sa ma => ?_
   refine wp_strT sa (by rw [ma.gpr, g9 _ (by decide), r7]) (d := 4) (by decide) fun tb sb mb => ?_
   refine wp_strT sb (by rw [mb.gpr, ma.gpr, g9 _ (by decide), r7]) (d := 8) (by decide) fun tc sc mc => ?_
@@ -482,7 +482,7 @@ theorem request_wp (h : R5 P σ s) (he : P.rl ≠ P.pl + 128) : WP isa (.block r
     fun td sd md => ?_
   refine wp_mov (op2_imm (by decide)) fun te ue => WP.block_nil ⟨⟨hs.1, sd.2.of_rest (ue.rest (ws := [.r0])
     (by simp)) ue.mem⟩, ⟨min (P.pl + P.rl - cnt P σ (N P)) (P.pl + 128), ?_, ?_⟩, ?_⟩
-  · have e := tape4 t9.mem (State.addr P.tape) 0 0 (t9.gpr .r11) 0
+  · have e := tape4 t9.mem (State.addr P.tape) 0 0 (t9.gpr .r12) 0
     rw [ue.mem, md.mem, mc.mem, mb.mem, ma.mem, mc.gpr, mb.gpr, ma.gpr, q10, hu]
     obtain ⟨e0, e1, e2, e3⟩ := e
     exact wordsAt_tape (by decide) (by omega_using [hpl]) ⟨e0, e1, e2.trans q11, e3⟩

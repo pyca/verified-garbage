@@ -92,19 +92,19 @@ structure RestHead (p : Prm) (t t' : State) : Prop where
   wr : t'.wr = t.wr
 
 theorem restHead_ok {p : Prm} (L : Lay p) {t : State} (E : Env p t) :
-    WP isa (.seq (.block (xorB .r11 .r10 .r11 ofsO 240 ofsO ++ copy16 ofsO tmpO)) (encOne tmpO)) t
+    WP isa (.seq (.block (xorB .r7 .r10 .r7 ofsO 240 ofsO ++ copy16 ofsO tmpO)) (encOne tmpO)) t
       (RestHead p t) := by
   have fw := L.ww
   have fk := L.kw
-  refine WP.seq (WP.block_append (WP.mono (xorB_wp (s := t) (pb := .r11) (qb := .r10) (cb := .r11) (pd := ofsO)
+  refine WP.seq (WP.block_append (WP.mono (xorB_wp (s := t) (pb := .r7) (qb := .r10) (cb := .r7) (pd := ofsO)
     (qd := 240) (cd := ofsO) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-    (by decide) (by decide) (by rw [E.r11]; simp only [ofsO]; omega_arith) (by rw [E.r10]; omega_arith)
-    (by rw [E.r11]; simp only [ofsO]; omega_arith) (by rw [E.r11]; exact E.perm.wCR (by decide))
-    (by rw [E.r10]; exact E.perm.kC (by decide)) (by rw [E.r11]; exact E.perm.wC (by decide))) fun t₁ R₁ => ?_))
-  rw [E.r11, E.r10] at R₁
+    (by decide) (by decide) (by rw [E.r7]; simp only [ofsO]; omega_arith) (by rw [E.r10]; omega_arith)
+    (by rw [E.r7]; simp only [ofsO]; omega_arith) (by rw [E.r7]; exact E.perm.wCR (by decide))
+    (by rw [E.r10]; exact E.perm.kC (by decide)) (by rw [E.r7]; exact E.perm.wC (by decide))) fun t₁ R₁ => ?_))
+  rw [E.r7, E.r10] at R₁
   obtain E₁ : Env p t₁ := E.of_others R₁.gpr R₁.sp R₁.rd R₁.wr
-  refine WP.mono (copy16_wp (t := t₁) (W := State.addr p.W) (sO := ofsO) (dO := tmpO) (by rw [E₁.r11])
-    (by decide) (by decide) (by rw [E₁.r11]; omega_arith) (by decide) (by decide) (E₁.perm.wCR (by decide))
+  refine WP.mono (copy16_wp (t := t₁) (W := State.addr p.W) (sO := ofsO) (dO := tmpO) (by rw [E₁.r7])
+    (by decide) (by decide) (by rw [E₁.r7]; omega_arith) (by decide) (by decide) (E₁.perm.wCR (by decide))
     (E₁.perm.wC (by decide))) fun t₂ R₂ => ?_
   obtain E₂ : Env p t₂ := E₁.of_others R₂.gpr R₂.sp R₂.rd R₂.wr
   obtain kOW : (⟨State.addr p.W + BitVec.ofNat 64 ofsO, 16⟩ : Region).Disjoint ⟨State.addr p.K + BitVec.ofNat 64 240, 16⟩ :=
@@ -155,11 +155,11 @@ theorem xorW_wp {p : Prm} (L : Lay p) {t : State} (E : Env p t) {s d : Nat} (hs 
     WP isa (.block (xorW s d)) t (Ran [.r0, .r1] (Proof.Cmac.xor4Mem t.mem (State.addr p.W + BitVec.ofNat 64 d)
       (State.addr p.W + BitVec.ofNat 64 d) (State.addr p.W + BitVec.ofNat 64 s)) t) := by
   have fw := L.ww
-  have := xorB_wp (s := t) (pb := .r11) (qb := .r11) (cb := .r11) (pd := d) (qd := s) (cd := d) (by decide)
+  have := xorB_wp (s := t) (pb := .r7) (qb := .r7) (cb := .r7) (pd := d) (qd := s) (cd := d) (by decide)
     (by decide) (by decide) (by decide) (by decide) (by decide) (by omega_arith) (by omega_arith) (by omega_arith)
-    (by rw [E.r11]; omega_arith) (by rw [E.r11]; omega_arith) (by rw [E.r11]; omega_arith) (by rw [E.r11]; exact E.perm.wCR hd)
-    (by rw [E.r11]; exact E.perm.wCR hs) (by rw [E.r11]; exact E.perm.wC hd)
-  rw [E.r11] at this
+    (by rw [E.r7]; omega_arith) (by rw [E.r7]; omega_arith) (by rw [E.r7]; omega_arith) (by rw [E.r7]; exact E.perm.wCR hd)
+    (by rw [E.r7]; exact E.perm.wCR hs) (by rw [E.r7]; exact E.perm.wC hd)
+  rw [E.r7] at this
   exact this
 
 theorem xorW_val {p : Prm} (L : Lay p) (m : Mem) {s d : Nat} (h : s + 16 ≤ d ∨ d + 16 ≤ s) (hs : s + 16 ≤ 2560)
@@ -204,7 +204,7 @@ theorem xorPad_ok {p : Prm} (L : Lay p) {s : State} (E : Env p s) {a r : Nat} (T
   obtain fw := L.ww; have := L.dw; have := T.fit; have := L.n_lt; have := T.lt
   obtain he : encodable (BitVec.ofNat 32 112) = true := by decide
   unfold xorPad
-  refine WP.seq (WP.of_runBlock ⟨_, by orun [he, E.r11, h4, h5], ?_⟩)
+  refine WP.seq (WP.of_runBlock ⟨_, by orun [he, E.r7, h4, h5], ?_⟩)
   refine WP.mono (xorLoop_ok _ (S := p.W + BitVec.ofNat 32 tmpO) (D := p.D + BitVec.ofNat 32 a) (n := r)
     ⟨by simp [gpr_setReg, tmpO], by simp [gpr_setReg, h4], by simp [gpr_setReg, h5], T.pos, by omega_arith,
       by rw [L.wN (by decide)]; simp only [tmpO]; omega_arith, by rw [T.toNat L]; omega_arith,
@@ -369,7 +369,7 @@ theorem tag_ok {p : Prm} (L : Lay p) {t : State} (E : Env p t) {d : Nat} (hd : d
     fun h h' q hq => by simp only [List.mem_singleton] at hq; subst hq; exact L.w_w h h' (by decide)
   unfold tag
   refine WP.seq (WP.block_append (WP.block_append (WP.mono (copy16_wp (t := t) (W := State.addr p.W) (sO := ckO)
-    (dO := tmpO) (by rw [E.r11]) (by decide) (by decide) (by rw [E.r11]; omega_arith) (by decide) (by decide)
+    (dO := tmpO) (by rw [E.r7]) (by decide) (by decide) (by rw [E.r7]; omega_arith) (by decide) (by decide)
     (E.perm.wCR (by decide)) (E.perm.wC (by decide))) fun t₁ R₁ => ?_)))
   obtain E₁ := E.of_others R₁.gpr R₁.sp R₁.rd R₁.wr
   refine WP.mono (xorW_wp L E₁ (s := ofsO) (d := tmpO) (by decide) (by decide)) fun t₂ R₂ => ?_
@@ -395,7 +395,7 @@ theorem tag_ok {p : Prm} (L : Lay p) {t : State} (E : Env p t) {d : Nat} (hd : d
   refine WP.seq (WP.mono (encOne_ok L E₃ (d := tmpO) (by decide) (by decide)) fun t₄ C₄ => ?_)
   obtain E₄ := C₄.env E₃
   refine WP.block_append (WP.mono (copy16_wp (t := t₄) (W := State.addr p.W) (sO := tmpO) (dO := d)
-    (by rw [E₄.r11]) (by decide) (by omega_arith) (by rw [E₄.r11]; omega_arith) (by decide) (by omega_arith) (E₄.perm.wCR (by decide))
+    (by rw [E₄.r7]) (by decide) (by omega_arith) (by rw [E₄.r7]; omega_arith) (by decide) (by omega_arith) (E₄.perm.wCR (by decide))
     (E₄.perm.wC (by omega_arith))) fun t₅ R₅ => ?_)
   obtain E₅ := E₄.of_others R₅.gpr R₅.sp R₅.rd R₅.wr
   refine WP.mono (xorW_wp L E₅ (s := sumO) (d := d) (by decide) (by omega_arith)) fun t₆ R₆ => ?_

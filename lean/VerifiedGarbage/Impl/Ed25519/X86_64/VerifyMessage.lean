@@ -4,7 +4,7 @@ public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
 public import VerifiedGarbage.Impl.Ed25519.X86_64.PublicKey
 public import VerifiedGarbage.Impl.Sha512.X86_64.Stream
 public import VerifiedGarbage.Spec.Sha512.Contract
-public import VerifiedGarbage.Impl.Ed25519.X86_64.Verify
+public import VerifiedGarbage.Impl.Ed25519.X86_64.VerifyShared
 public import VerifiedGarbage.Impl.Frame.X86_64
 
 /-!
@@ -93,7 +93,7 @@ def body (fld : Arith) (win : Prog isa) (fs : String) (f : Callee) (suffix : Str
     (.seq (.block extendChallenge)
       (callWith equationArgs ("vg_ed25519_verify_equation" ++ fs) (verifyEquation fld win))))
 
-/-- Five saved arguments and sixteen hash/scalar words; calls use 16 more bytes.
+/-- Five saved arguments and sixteen hash/scalar words; calls use 24 more bytes.
 The field multiplications are `fld` and the windows `win`, those of
 `vg_ed25519_verify_equation` with the suffix `fs`. -/
 def code (fld : Arith) (win : Prog isa) (fs : String) (f : Callee) (suffix : String) : Prog isa :=
@@ -110,7 +110,7 @@ open VG.X86_64
 open VG.Impl.Scrub.X86_64 (scrubAll)
 
 /-- `vg_ed25519_verify`, with the SHA-512 compression `f` and the field arithmetic `fld`, its vector registers cleared at the level `lv`, as emitted: its code, then its cleanup. -/
-def verify.body (lv : VG.Impl.Scrub.X86_64.VecLevel) (fld : Arith) (win : Prog isa) (fs : String) (f : Impl.Sha512.X86_64.Stream.Callee) (suffix : String) : Prog isa := scrubAll lv 32 184 (_root_.VG.Impl.Ed25519.X86_64.VerifyMessage.code fld win fs f suffix)
+def verify.body (lv : VG.Impl.Scrub.X86_64.VecLevel) (fld : Arith) (win : Prog isa) (fs : String) (f : Impl.Sha512.X86_64.Stream.Callee) (suffix : String) : Prog isa := scrubAll lv 32 192 (_root_.VG.Impl.Ed25519.X86_64.VerifyMessage.code fld win fs f suffix)
 
 /-- `verify.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
 def verify (lv : VG.Impl.Scrub.X86_64.VecLevel) (fld : Arith) (win : Prog isa) (fs : String) (f : Impl.Sha512.X86_64.Stream.Callee) (suffix : String) : Prog isa :=

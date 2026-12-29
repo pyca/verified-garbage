@@ -116,7 +116,7 @@ def verifyHead (c : Cfg) (generator : Prog isa) : Prog isa :=
 
 /-- `verifyWith` after the call. -/
 def verifyTail (c : Cfg) : Prog isa :=
-  .seq (.block [.mov .lr (.reg .r10)]) <| .seq (Impl.Ecdsa.Verify.Arm.Cfg.sum c) <|
+  .seq (Impl.Ecdsa.Verify.Arm.Cfg.sum c) <|
   .seq (c.inv c.powP c.SP) (Impl.Ecdsa.Verify.Arm.Cfg.final c)
 
 /-- `vg_<curve>_mul_public`'s name. -/
@@ -133,8 +133,7 @@ theorem verifyWith_eqv {C : Impl.Weierstrass.Mul.Curve} (hm : c.mul = some C) (g
         Impl.Ecdsa.Verify.Arm.Cfg.scalars c, c.inv c.powN c.SN, Impl.Ecdsa.Verify.Arm.Cfg.uv c]
         (.seq (seqs [Impl.Ecdsa.Verify.Arm.Cfg.scalarAt c U, generator,
             .block (Impl.Ecdsa.Verify.Arm.Cfg.save c), Impl.Ecdsa.Verify.Arm.Cfg.scalarAt c V]
-          (.seq (.seq (.block (c.callMulArgs PX PY))
-            (.seq (.call (pubName c C) c.pubFn) (.block [.mov .lr (.reg .r10)])))
+          (.seq (.seq (.block (c.callMulArgs PX PY)) (.call (pubName c C) c.pubFn))
             (Impl.Ecdsa.Verify.Arm.Cfg.sum c)))
           (.seq (c.inv c.powP c.SP) (Impl.Ecdsa.Verify.Arm.Cfg.final c))) := by
     unfold Impl.Ecdsa.Verify.Arm.Cfg.verifyWith Impl.Ecdsa.Verify.Arm.Cfg.backWith
@@ -149,7 +148,7 @@ theorem verifyWith_eqv {C : Impl.Weierstrass.Mul.Curve} (hm : c.mul = some C) (g
       Impl.Ecdsa.Verify.Arm.Cfg.scalarAt c U, generator, .block (Impl.Ecdsa.Verify.Arm.Cfg.save c),
       Impl.Ecdsa.Verify.Arm.Cfg.scalarAt c V] (.block (c.callMulArgs PX PY))
       (.seq (.call (pubName c C) c.pubFn) (verifyTail c))).trans (Eqv.assoc _ _ _).symm)
-  exact (Eqv.assoc _ _ _).trans ((Eqv.assoc _ _ _).trans (Eqv.seq_right (Eqv.assoc _ _ _)))
+  exact (Eqv.assoc _ _ _).trans (Eqv.assoc _ _ _)
 
 /-! ## What the call finds -/
 
@@ -294,7 +293,7 @@ theorem verifyWith_ct (hc : CfgOk c) (hC : Law c.C) {C : Impl.Weierstrass.Mul.Cu
   have hw : ∀ s₀, Pre s₀ → WP isa (.seq (verifyHead c generator) (.call (pubName c C) c.pubFn)) s₀
       fun s' => s'.gpr .r12 = s₀.gpr .r3 := fun s₀ hp =>
     WP.seq (WP.mono (hwp s₀ hp) fun s₄ ⟨sm, s, hM, pts, M⟩ =>
-      WP.mono (callMulCall_ok (pubFn_ok hc hC) _ (hc.pubNf C hm) pts.scr pts.far M pts.fixed.mp
+      WP.mono (callMulCall_ok (mulFnOf_fnOk hc (pubBody_bodyOk hc hC)) _ (hc.pubNf C hm) pts.scr pts.far M pts.fixed.mp
         pts.fixed.ap pts.fixed.b3p pts.fixed.onep pts.fixed.zero pts.px_lt pts.py_lt
         (peerPt_onCurve hc _ _ _) pts.rep (by
           rw [pts.k (by rw [hm]; rfl)]; exact Nat.lt_trans hM.v_lt hc.n_enc))

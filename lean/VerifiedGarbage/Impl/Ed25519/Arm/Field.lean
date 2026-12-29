@@ -78,7 +78,7 @@ def pointDoubleOps : List FieldOp := [
   .sub 12 9 8, .sub 13 10 12, .add 14 8 9, .mul 0 11 13, .mul 1 12 14, .mul 2 13 12]
 
 /-- `T = EH` of the doubling just before (`pointDoubleOps`): one product, inlined, as its callers
-keep counters in `r10` and `r11`, which a call of the product saves and restores. -/
+keep a counter in `r10`, which a call of the product saves and restores. -/
 def doubleTOps : List FieldOp := [.mul 3 11 14]
 
 def pointDouble (umaal : Bool) : Prog isa := fieldCode umaal pointDoubleOps

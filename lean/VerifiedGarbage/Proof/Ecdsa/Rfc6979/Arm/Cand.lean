@@ -30,7 +30,7 @@ section
 
 `b`, and `‖ d ‖ h` if `full`, at `scratch + 3792` (`msg_ok`): the byte `b`
 (`strb_ok`), then the private key (`r5`) and `h`, from the frame at `fHo`,
-each copied to `scratch` (`r11`) by `copyBytes` (`copyB_ok`).
+each copied to `scratch` (`r10`) by `copyBytes` (`copyB_ok`).
 -/
 
 @[expose] public section
@@ -56,12 +56,12 @@ theorem setw8 (b : Nat) : (BitVec.ofNat 32 b).setWidth 8 = BitVec.ofNat 8 b := b
 
 /-- The byte `b` stored at `scratch + o`, through `r0`. -/
 theorem strb_raw (hL : L.Ok) {u : State} (hc : Ctx L g m₀ u) {b o : Nat} (hb : b < 2) (ho : o < 4096) :
-    WP isa (.block [.mov .r0 (.imm (BitVec.ofNat 32 b)), .strb .r0 .r11 o]) u fun u' =>
+    WP isa (.block [.mov .r0 (.imm (BitVec.ofNat 32 b)), .strb .r0 .r10 o]) u fun u' =>
       u'.rd = u.rd ∧ u'.wr = u.wr ∧ u'.sp = u.sp ∧ (∀ r, r ≠ .r0 → u'.gpr r = u.gpr r) ∧
       u'.mem = u.mem.writeW (State.addr L.scr + BitVec.ofNat 64 o) (BitVec.ofNat 8 b) :=
   wp_movS (op2_imm (by rcases (by omega_arith : b = 0 ∨ b = 1) with rfl | rfl <;> decide)) fun s₁ u₁ =>
     wp_strb (a := State.addr L.scr + BitVec.ofNat 64 o) ho
-      (by rw [u₁.other _ (by decide), hc.r11]; exact scrA hL (by omega_arith))
+      (by rw [u₁.other _ (by decide), hc.r10]; exact scrA hL (by omega_arith))
       (by rw [u₁.wr]; exact hc.inScrW (by omega_arith)) fun s₂ m₂ =>
       WP.block_nil ⟨by rw [m₂.rd, u₁.rd], by rw [m₂.wr, u₁.wr], by rw [m₂.sp, u₁.sp],
         fun r hr => by rw [m₂.gpr, u₁.other _ hr], by rw [m₂.mem, u₁.mem, u₁.gpr, setw8]⟩
@@ -69,7 +69,7 @@ theorem strb_raw (hL : L.Ok) {u : State} (hc : Ctx L g m₀ u) {b o : Nat} (hb :
 /-- The same, with `Ctx` kept. -/
 theorem strb_ok (hL : L.Ok) {u : State} (hc : Ctx L g m₀ u) {b o : Nat} (hb : b < 2) (ho : o + 1 ≤ 8192)
     (ho' : o < 4096) :
-    WP isa (.block [.mov .r0 (.imm (BitVec.ofNat 32 b)), .strb .r0 .r11 o]) u fun u' =>
+    WP isa (.block [.mov .r0 (.imm (BitVec.ofNat 32 b)), .strb .r0 .r10 o]) u fun u' =>
       Ctx L g m₀ u' ∧ (∀ r, r ≠ .r0 → u'.gpr r = u.gpr r) ∧
       u'.mem = u.mem.writeW (State.addr L.scr + BitVec.ofNat 64 o) (BitVec.ofNat 8 b) :=
   WP.mono_syms (strb_raw hL hc hb ho') fun u' ⟨hrd, hwr, hsp, hg, hm⟩ sy => by
@@ -84,12 +84,12 @@ theorem copyB_ok (hL : L.Ok) {u : State} (hc : Ctx L g m₀ u) {src : Reg} {S : 
     (hsn : S.toNat + so + Q ≤ 2 ^ 32)
     (hr : ∀ j, j + 4 ≤ Q → InRegions (u.rd ++ u.wr) (State.addr S + BitVec.ofNat 64 (so + j)) 4)
     (hsep : Region.Disjoint ⟨State.addr S + BitVec.ofNat 64 so, Q⟩ ⟨State.addr L.scr + BitVec.ofNat 64 d, Q⟩) :
-    WP isa (.block (Cfg.copyBytes Q src so .r11 d)) u fun u' => Ctx L g m₀ u' ∧
+    WP isa (.block (Cfg.copyBytes Q src so .r10 d)) u fun u' => Ctx L g m₀ u' ∧
       (∀ r, r ≠ .r0 → u'.gpr r = u.gpr r) ∧ Frame [⟨State.addr L.scr + BitVec.ofNat 64 d, Q⟩] u.mem u'.mem ∧
       Spec.Sha256.bytesAt u'.mem (State.addr L.scr + BitVec.ofNat 64 d) Q =
         Spec.Sha256.bytesAt u.mem (State.addr S + BitVec.ofNat 64 so) Q := by
   have := hL.nc
-  refine WP.mono_syms (copyBytes_ok (by decide) hsr hsep hsn (by omega_arith) hso hd h4 hs hc.r11 hr
+  refine WP.mono_syms (copyBytes_ok (by decide) hsr hsep hsn (by omega_arith) hso hd h4 hs hc.r10 hr
     fun j hj => hc.inScrW (by omega_arith))
     fun u' ⟨hrd, hwr, hsp, hg, hf, hb⟩ sy => ?_
   exact ⟨hc.keep hL hrd hwr hsp (fun r hr => hg r (ptr_r0 r hr)) hf
@@ -697,7 +697,7 @@ theorem candTop_ok (hL : L.Ok) (hW : P.R.big = true) (hsh : P.R.sh ≠ 0) (hsh8 
   rw [Cfg.candTop, hbc, ite_eq_left_of_eq_true _ _ (eq_self true), hsc]
   exact WP.mono (conv_ok hL hW hc (o := fT) (s := P.R.sh) (by decide) (by decide) (by decide) (by omega_arith)
     (by omega_arith)) fun u₂ ⟨hc₂, g₂, hf₂, hb₂⟩ =>
-      ⟨hc₂, hf₂, hb₂, g₂ _ (by decide) (by decide) (by decide) (by decide) (by decide)⟩
+      ⟨hc₂, hf₂, hb₂, g₂ _ (by decide) (by decide) (by decide) (by decide)⟩
 
 /-- The candidate: `nV` successive `V = HMAC_K(V)`, and `k`, whose number is
 `bits2int` of their concatenation, where `core` reads it. -/

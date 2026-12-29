@@ -44,19 +44,19 @@ theorem subWord_ok (s : State) (d borrow a b : Reg) (hd : d ≠ borrow) :
       | exact MacFrame.subFlags _ _ _ _
 
 /-- A two-stage subtraction propagates a one-bit borrow without overflow. -/
-theorem subBorrow_ok (s : State) (hc : (s.gpr .r11).toNat ≤ 1) :
+theorem subBorrow_ok (s : State) (hc : (s.gpr .r5).toNat ≤ 1) :
     WP isa (.block subBorrow) s fun t =>
-      (t.gpr .r3).toNat + (s.gpr .r2).toNat + (s.gpr .r11).toNat =
-        (s.gpr .r1).toNat + 2 ^ 32 * (t.gpr .r11).toNat ∧
-      (t.gpr .r11).toNat ≤ 1 ∧ MacFrame [.r3, .r4, .r5, .r11] s t := by
+      (t.gpr .r3).toNat + (s.gpr .r2).toNat + (s.gpr .r5).toNat =
+        (s.gpr .r1).toNat + 2 ^ 32 * (t.gpr .r5).toNat ∧
+      (t.gpr .r5).toNat ≤ 1 ∧ MacFrame [.r3, .r4, .r5] s t := by
   apply WP.of_runBlock
   simp only [subBorrow, runBlock_cons, runStep_some, exec, Op2.eval,
     Option.map_some, show encodable (0 : BitVec 32) = true from rfl,
     show encodable (1 : BitVec 32) = true from rfl,
     show encodable (3 : BitVec 32) = true from rfl, ↓reduceIte,
     gpr_setReg_self, gpr_setReg_of_ne _ _ (by decide : Reg.r3 ≠ .r4),
-    gpr_setReg_of_ne _ _ (by decide : Reg.r11 ≠ .r3),
-    gpr_setReg_of_ne _ _ (by decide : Reg.r11 ≠ .r4), c_setReg]
+    gpr_setReg_of_ne _ _ (by decide : Reg.r5 ≠ .r3),
+    gpr_setReg_of_ne _ _ (by decide : Reg.r5 ≠ .r4), c_setReg]
   refine ⟨_, rfl, ?value, ?bound, ?frame⟩
   case frame =>
     repeat first
@@ -68,7 +68,7 @@ theorem subBorrow_ok (s : State) (hc : (s.gpr .r11).toNat ≤ 1) :
     have ha := (s.gpr .r1).isLt
     have hb := (s.gpr .r2).isLt
     by_cases h1 : (s.gpr .r2).toNat ≤ (s.gpr .r1).toNat <;>
-      by_cases h2 : (s.gpr .r11).toNat ≤ (s.gpr .r1 - s.gpr .r2).toNat <;>
+      by_cases h2 : (s.gpr .r5).toNat ≤ (s.gpr .r1 - s.gpr .r2).toNat <;>
       simp only [h1, h2, decide_true, decide_false, ite_true, ite_false, Bool.false_eq_true] <;>
       dsimp <;> simp only [BitVec.toNat_sub] at h2 ⊢ <;> omega_arith
 

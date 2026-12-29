@@ -74,7 +74,7 @@ theorem FInv.agree {k : Nat} {s₁ s₂ : State} (h₁ : FInv c S M s₀ k s₁)
     simp only [↓reduceIte, List.mem_cons, List.not_mem_nil, or_false] at hr'
     rcases hr' with h | h | h | h | h | rfl
     all_goals try (subst h; exact h5 _ (by simp))
-    rw [h₁.r11 hr, h₂.r11 hr, pub_R hq]
+    rw [h₁.r10 hr, h₂.r10 hr, pub_R hq]
 
 end
 
@@ -124,9 +124,9 @@ theorem seg_ct (hT : FinalTaint c M) (k : Nat) :
     (F' := fun s => c.bs * k < N c s₀' ∧ FInv c S M s₀' k s ∧ s.syms = s₀'.syms)
     (G := AfterArgs c S M s₀ k) (G' := AfterArgs c S M s₀' k) (Taint.ofRegs (loopRegs c))
     (fun _ _ h h' => Taint.agree_ofRegs (FInv.agree hq h.2.1 h'.2.1)) hT.pre
-    (fun _ h => VG.Arm.WP.mono_syms (callArgsO_wp S h.2.1.r4 h.2.1.r8 h.2.1.r11) fun _ x sy =>
+    (fun _ h => VG.Arm.WP.mono_syms (callArgsO_wp S h.2.1.r4 h.2.1.r8 h.2.1.r10) fun _ x sy =>
       ⟨_, h.2.1, x, sy.trans h.2.2⟩)
-    (fun _ h => VG.Arm.WP.mono_syms (callArgsO_wp S h.2.1.r4 h.2.1.r8 h.2.1.r11) fun _ x sy =>
+    (fun _ h => VG.Arm.WP.mono_syms (callArgsO_wp S h.2.1.r4 h.2.1.r8 h.2.1.r10) fun _ x sy =>
       ⟨_, h.2.1, x, sy.trans h.2.2⟩)
   -- The call, with the same regions in both runs.
   let rd : List Region := [⟨State.addr (Kp s₀), S.keyLen⟩]

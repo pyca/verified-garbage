@@ -98,8 +98,8 @@ theorem setFlag_tr {p : Params} (h3 : Ok3 p) {P : State → State → Prop} (hP 
     exact VG.Proof.MlKem.Arm.taint_prog [.r4] (fun x y h r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact hP x y h) (by native_taint_decide)
 
-/-- Two runs with the key's flag in `r11`, the same in both. -/
-abbrev RAEnd (p : Params) (D : Nat) : State → State → Prop := RR p D (AEnd p D) fun x y => x.gpr .r11 = y.gpr .r11
+/-- Two runs with the key's flag in `r9`, the same in both. -/
+abbrev RAEnd (p : Params) (D : Nat) : State → State → Prop := RR p D (AEnd p D) fun x y => x.gpr .r9 = y.gpr .r9
 
 section
 variable {p : Params} {D : Nat}
@@ -140,8 +140,8 @@ theorem sign_ct {P : Prims} (hP : PrimsOk P D) (h3 : Ok3 p) :
       (setFlag_tr h3 fun x y h => (h.lrel fun _ _ h => h).regs (.r4, keyLen p) (by simp [sgR, sgW])))
       (fun _ _ h => h) fun x y ⟨⟨σ₁, σ₂, p₁, p₂, hpub, h₁, h₂⟩, _⟩ =>
         ⟨⟨σ₁, σ₂, p₁, p₂, hpub, h₁, h₂⟩, by
-          show x.gpr .r11 = y.gpr .r11
-          rw [h₁.r11, h₂.r11]; exact congrArg (BitVec.setWidth 32) hpub.2.2.2.2.2.2.2⟩))) ?_
+          show x.gpr .r9 = y.gpr .r9
+          rw [h₁.r9, h₂.r9]; exact congrArg (BitVec.setWidth 32) hpub.2.2.2.2.2.2.2⟩))) ?_
   refine RelCT.seq (Q := fun _ _ => True) (R := fun (x y : State) => ∀ r ∈ [Reg.r7], x.gpr r = y.gpr r) ?_
     (VG.Proof.MlKem.Arm.taint_prog [.r7] (fun x y h => h) (by native_taint_decide))
   unfold ifOk
@@ -150,10 +150,10 @@ theorem sign_ct {P : Prims} (hP : PrimsOk P D) (h3 : Ok3 p) :
     fun x y h => lrel_r7 (h.lrel fun _ _ h => h.st))
     (RelCT.mono nil_tr (fun _ _ h => h) fun x y h =>
       ifOk_r7 (I := AEnd p D) (fun _ _ h => h.st) (E := fun _ _ => True)
-        (C := fun x₀ => x₀.gpr .r11 = 0)
+        (C := fun x₀ => x₀.gpr .r9 = 0)
         (by obtain ⟨x₀, y₀, R, hx, hy, h0⟩ := h; exact ⟨x₀, y₀, rr_rs R, hx, hy, h0⟩))
-  have e₁ := r11_one i₁.r01 hne
-  have e₂ : y₀.gpr .r11 = 1 := h15 ▸ e₁
+  have e₁ := r9_one i₁.r01 hne
+  have e₂ : y₀.gpr .r9 = 1 := h15 ▸ e₁
   have m₁ := i₁.im e₁
   have m₂ := i₂.im e₂
   exact ⟨σ₁, σ₂, p₁, p₂, hpub, pub_leq hpub (expandA_max m₁.ok) (expandA_max m₂.ok), m₁.step hPx st0, m₂.step hPy st0⟩

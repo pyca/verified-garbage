@@ -16,8 +16,9 @@ caller-saved, runs the field program the code inlined (`dblOps`,
 8–15 the temporaries), and restores them. It uses no stack and never writes
 `rdi`, every address is `rdi` plus a constant, and it has no branch: only the
 pointer may affect timing. Verification calls `_double_ext` for its table and
-both additions; its chain of doublings stays inline, so `_double_proj` is not
-registered on x86-64. The comb of the base-point multiplications calls
+both additions, which share the code before the product for `T`, and has a
+function of its own for its chain of doublings (`VerifyShared.lean`), so
+`_double_proj` is not registered on x86-64. The comb of the base-point multiplications calls
 `_double_ext` for its doublings and `_add_affine_ext` for its additions of
 affine table entries.
 -/

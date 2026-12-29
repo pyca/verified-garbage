@@ -309,10 +309,10 @@ theorem rg_eq {m n : Nat} (h : rg m = rg n) : m % 9 = n % 9 :=
 
 theorem rg_of_mod {m n : Nat} (h : m % 9 = n % 9) : rg m = rg n := by rw [rg_mod m, rg_mod n, h]
 
-theorem rg_ne9 : ∀ i < 9, Reg.r0 ≠ rg i ∧ Reg.r1 ≠ rg i ∧ Reg.r2 ≠ rg i ∧ Reg.r12 ≠ rg i ∧ Reg.lr ≠ rg i := by
+theorem rg_ne9 : ∀ i < 9, Reg.r0 ≠ rg i ∧ Reg.r1 ≠ rg i ∧ Reg.r2 ≠ rg i ∧ Reg.r12 ≠ rg i := by
   decide
 
-theorem rg_ne (n : Nat) : Reg.r0 ≠ rg n ∧ Reg.r1 ≠ rg n ∧ Reg.r2 ≠ rg n ∧ Reg.r12 ≠ rg n ∧ Reg.lr ≠ rg n := by
+theorem rg_ne (n : Nat) : Reg.r0 ≠ rg n ∧ Reg.r1 ≠ rg n ∧ Reg.r2 ≠ rg n ∧ Reg.r12 ≠ rg n := by
   rw [rg_mod n]; exact rg_ne9 _ (Nat.mod_lt _ (by decide))
 
 /-! ## The fold at bit 255 -/
@@ -342,13 +342,13 @@ theorem fold19_num {x : Nat → Nat} (hx : x 7 < 2 ^ 32) (hlo : val32 x 7 < 2 ^ 
   omega_arith
 
 theorem fold19_ok {X : Nat → Reg} {c : Reg} (hinj : ∀ i < 8, ∀ j < 8, X i = X j → i = j)
-    (hX : ∀ j < 8, Reg.r12 ≠ X j ∧ Reg.lr ≠ X j ∧ c ≠ X j) (hc : c ≠ .r12 ∧ c ≠ .lr)
+    (hX : ∀ j < 8, Reg.r12 ≠ X j ∧ Reg.r2 ≠ X j ∧ c ≠ X j) (hc : c ≠ .r12 ∧ c ≠ .r2)
     {s : State} {cv : Nat} (hcv : (s.gpr c).toNat = cv) (hb : cv < 2 ^ 26) :
     WP isa (.block (fold19 X c)) s fun s' =>
       val32 (fun k => (s'.gpr (X k)).toNat) 8 % P =
         (val32 (fun k => (s.gpr (X k)).toNat) 8 + 2 ^ 256 * cv) % P ∧
       val32 (fun k => (s'.gpr (X k)).toNat) 8 < 2 * P ∧
-      (∀ r, r ≠ .r12 → r ≠ .lr → (∀ j < 8, r ≠ X j) → s'.gpr r = s.gpr r) ∧
+      (∀ r, r ≠ .r12 → r ≠ .r2 → (∀ j < 8, r ≠ X j) → s'.gpr r = s.gpr r) ∧
       s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp := by
   have h7 := hX 7 (by decide)
   have hx7 := (s.gpr (X 7)).isLt
@@ -363,14 +363,14 @@ theorem fold19_ok {X : Nat → Reg} {c : Reg} (hinj : ∀ i < 8, ∀ j < 8, X i 
     show (s1.gpr .r12 + s1.gpr c <<< 1).toNat = _
     rw [u1.gpr, u1.other c hc.1, BitVec.toNat_add, toNat_shr, toNat_shl, hcv]
     omega_arith
-  have e4 : (s4.gpr .lr).toNat = 3 * ((s.gpr (X 7)).toNat / 2 ^ 31 + 2 * cv) := by
+  have e4 : (s4.gpr .r2).toNat = 3 * ((s.gpr (X 7)).toNat / 2 ^ 31 + 2 * cv) := by
     rw [u4.gpr]
     show (s3.gpr .r12 + s3.gpr .r12 <<< 1).toNat = _
     rw [u3.other _ h7.1, BitVec.toNat_add, toNat_shl, e2]
     omega_arith
   have e5 : (s5.gpr .r12).toNat = 19 * ((s.gpr (X 7)).toNat / 2 ^ 31 + 2 * cv) := by
     rw [u5.gpr]
-    show (s4.gpr .lr + s4.gpr .r12 <<< 4).toNat = _
+    show (s4.gpr .r2 + s4.gpr .r12 <<< 4).toNat = _
     rw [BitVec.toNat_add, toNat_shl, e4, u4.other .r12 (by decide), u3.other .r12 h7.1, e2]
     omega_arith
   have e3 : (s3.gpr (X 7)).toNat = (s.gpr (X 7)).toNat % 2 ^ 31 := by
@@ -387,7 +387,7 @@ theorem fold19_ok {X : Nat → Reg} {c : Reg} (hinj : ∀ i < 8, ∀ j < 8, X i 
     · subst h; rw [e3]; simp only [ite_true]
     · simp only [h, ite_false]
       rw [u3.other _ (fun e => h (hinj k hk 7 (by decide) e)), u2.other _ hk'.1.symm, u1.other _ hk'.1.symm]
-  refine WP.mono (uchain_ok (X := X) (C := .r12) (N := .lr) (M := fun _ => .lr) (T := []) (pre := fun _ => [])
+  refine WP.mono (uchain_ok (X := X) (C := .r12) (N := .r2) (M := fun _ => .r2) (T := []) (pre := fun _ => [])
     (nv := 0) (mv := fun _ => 0)
     (xv := fun k => if k = 7 then (s.gpr (X 7)).toNat % 2 ^ 31 else (s.gpr (X k)).toNat)
     (cin := 19 * ((s.gpr (X 7)).toNat / 2 ^ 31 + 2 * cv)) (fun j hj => (hX j hj).1.symm)
@@ -583,7 +583,7 @@ theorem mul_ok {o a c : Nat} (ho : o + 32 ≤ 4096) (ha : a + 32 ≤ ACC) (hb : 
     have k11 : Kp s10 s11 := h11.kp List.not_mem_nil (by decide) fun _ _ => (rg_ne _).1
     refine WP.append (fold19_ok (X := fun k => rg (k + 8)) (c := .r1)
       (fun j hj j' hj' e => by have := rg_eq e; omega_using [this, hj, hj'])
-      (fun j _ => ⟨(rg_ne _).2.2.2.1, (rg_ne _).2.2.2.2, (rg_ne _).2.1⟩) (by decide) h11.c hc38)
+      (fun j _ => ⟨(rg_ne _).2.2.2, (rg_ne _).2.2.1, (rg_ne _).2.1⟩) (by decide) h11.c hc38)
       fun s12 ⟨hval, hle, hkeep, hm12, hrd, hwr, hsp⟩ => ?_
     have k12 : Kp s11 s12 := ⟨hkeep _ (by decide) (by decide) fun _ _ => (rg_ne _).1, hrd, hwr, hsp⟩
     have hc12 : Ctx b s12 := k12.ctx (k11.ctx (k10.ctx hc8))
@@ -628,8 +628,7 @@ open VG.Proof.X25519 (fold256)
 
 theorem xr_inj : ∀ i < 8, ∀ j < 8, xr i = xr j → i = j := by decide
 
-theorem xr_ne (n : Nat) : Reg.r0 ≠ xr n ∧ Reg.r1 ≠ xr n ∧ Reg.r2 ≠ xr n ∧ Reg.r3 ≠ xr n ∧ Reg.r12 ≠ xr n ∧
-    Reg.lr ≠ xr n := by
+theorem xr_ne (n : Nat) : Reg.r0 ≠ xr n ∧ Reg.r1 ≠ xr n ∧ Reg.r2 ≠ xr n ∧ Reg.r3 ≠ xr n ∧ Reg.r12 ≠ xr n := by
   unfold xr; split <;> decide
 
 theorem xr_inj' {i j : Nat} (hi : i < 8) (hj : j < i) : xr i ≠ xr j := fun e =>
@@ -794,13 +793,13 @@ theorem fixup_ok {K : BitVec 32} (hK : encodable K = true) {s : State} {c1 : Nat
     (pre := fun _ => []) (nv := 1)
     (mv := fun k => if k = 0 then (1 - c1) * (2 ^ 32 - 1 - K.toNat) else (1 - c1) * (2 ^ 32 - 1))
     (xv := fun k => (s.gpr (xr k)).toNat) (cin := 0)
-    (fun j _ => (xr_ne j).2.2.2.2.1.symm) (fun _ _ => List.not_mem_nil) List.not_mem_nil xr_inj
+    (fun j _ => (xr_ne j).2.2.2.2.symm) (fun _ _ => List.not_mem_nil) List.not_mem_nil xr_inj
     (by rw [u3.gpr]; rfl)
     fun k hk t ht => WP.block_nil ⟨?_, ?_, ?_, fun _ _ _ => rfl, rfl, rfl, rfl, rfl⟩) fun s4 h4 =>
       ⟨⟨uc 1 (fun k => if k = 0 then (1 - c1) * (2 ^ 32 - 1 - K.toNat) else (1 - c1) * (2 ^ 32 - 1))
         (fun k => (s.gpr (xr k)).toNat) 0 8, ?_⟩, ?_, ?_⟩
-  · rw [ht.keep _ List.not_mem_nil (xr_ne k).2.2.2.2.1.symm fun j hj => xr_inj' hk hj,
-      u3.other _ (xr_ne k).2.2.2.2.1.symm, u2.other _ (xr_ne k).2.2.2.1.symm, u1.other _ (xr_ne k).2.1.symm]
+  · rw [ht.keep _ List.not_mem_nil (xr_ne k).2.2.2.2.symm fun j hj => xr_inj' hk hj,
+      u3.other _ (xr_ne k).2.2.2.2.symm, u2.other _ (xr_ne k).2.2.2.1.symm, u1.other _ (xr_ne k).2.1.symm]
   · rw [ht.keep _ List.not_mem_nil (by decide) fun j _ => (xr_ne j).2.2.1, u3.other _ (by decide),
       u2.other _ (by decide), u1.other _ (by decide), h2]; rfl
   · by_cases h : k = 0
@@ -918,7 +917,7 @@ theorem addA24_ok {o c a : Nat} (ho : o + 32 ≤ 4096) (hc' : c + 32 ≤ 4096) (
       (fun k => wd s.mem (State.addr b) (c + 4 * k)) 0 8 < 2 ^ 26 := by omega_arith
   have k4 : Kp s3 s4 := h4.kp (by decide) (by decide) fun j _ => (xr_ne j).1
   refine WP.append (fold19_ok (X := xr) (c := .r1) xr_inj
-    (fun j _ => ⟨(xr_ne j).2.2.2.2.1, (xr_ne j).2.2.2.2.2, (xr_ne j).2.1⟩) (by decide) h4.c hc26)
+    (fun j _ => ⟨(xr_ne j).2.2.2.2, (xr_ne j).2.2.1, (xr_ne j).2.1⟩) (by decide) h4.c hc26)
     fun s5 ⟨hval, hlt, hkeep, hm5, hrd, hwr, hsp⟩ => ?_
   have k5 : Kp s4 s5 := ⟨hkeep _ (by decide) (by decide) fun j _ => (xr_ne j).1, hrd, hwr, hsp⟩
   have hm5' : s5.mem = s.mem := by rw [hm5, h4.mem, hm3]
@@ -955,11 +954,11 @@ theorem freeze_ok {s : State} (hv : val32 (fun k => (s.gpr (xr k)).toNat) 8 < 2 
   refine wp_mov (op2_imm (by decide)) fun s1 u1 => wp_mov (op2_imm (by decide)) fun s2 u2 => ?_
   refine WP.append (uchain_ok (X := xr) (C := .r12) (N := .r3) (M := fun _ => .r3) (T := []) (pre := fun _ => [])
     (nv := 0) (mv := fun _ => 0) (xv := fun k => (s.gpr (xr k)).toNat) (cin := 19)
-    (fun j _ => (xr_ne j).2.2.2.2.1.symm) (fun _ _ => List.not_mem_nil) List.not_mem_nil xr_inj
+    (fun j _ => (xr_ne j).2.2.2.2.symm) (fun _ _ => List.not_mem_nil) List.not_mem_nil xr_inj
     (by rw [u2.other _ (by decide), u1.gpr]; rfl)
     fun k hk t ht => WP.block_nil ⟨?_, ?_, ?_, fun _ _ _ => rfl, rfl, rfl, rfl, rfl⟩) fun s3 h3 => ?_
-  · rw [ht.keep _ List.not_mem_nil (xr_ne k).2.2.2.2.1.symm fun j hj => xr_inj' hk hj,
-      u2.other _ (xr_ne k).2.2.2.1.symm, u1.other _ (xr_ne k).2.2.2.2.1.symm]
+  · rw [ht.keep _ List.not_mem_nil (xr_ne k).2.2.2.2.symm fun j hj => xr_inj' hk hj,
+      u2.other _ (xr_ne k).2.2.2.1.symm, u1.other _ (xr_ne k).2.2.2.2.symm]
   · rw [ht.keep _ List.not_mem_nil (by decide) fun j _ => (xr_ne j).2.2.2.1, u2.gpr]; rfl
   · rw [ht.keep _ List.not_mem_nil (by decide) fun j _ => (xr_ne j).2.2.2.1, u2.gpr]; rfl
   have hy := uc_val8 0 (fun _ => 0) (fun k => (s.gpr (xr k)).toNat) 19

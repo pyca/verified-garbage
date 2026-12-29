@@ -11,7 +11,7 @@ import VerifiedGarbage.Proof.X448.Arm.Carry
 # Ed448 verification's equation on ARMv7: decoding `R` and `A`
 
 `vdecode_ok`: `vdecode` decodes the point at `r12` (`R`), then the one at
-`r8` (`A`), each into slots 6–7 (`decode_ok`), with one copy of `decode` in a
+`r10` (`A`), each into slots 6–7 (`decode_ok`), with one copy of `decode` in a
 loop of two passes,
 after keeping slots 6–7 at `RX` and `RY` (`stash_ok`): `A` ends in slots 6–7
 and `R` at `RX` and `RY`, and `BAD` records both checks. Its writes are in the
@@ -97,18 +97,18 @@ theorem DFrame.bytes {base q : Addr} {m m' : Mem} (h : DFrame base m m')
     have := hf j (List.mem_range.mp hj)
     exact h _ (Or.inr (by omega_using [this])) (Or.inr (by simp only [ACC]; omega_using [this]))
 
-/-- The end of an iteration: `r12 := r8`, `r8 := r0`, and `Z` set exactly when `r8` was `r0`. -/
+/-- The end of an iteration: `r12 := r8`, `r8 := r0`, and `Z` set exactly when `r10` was `r0`. -/
 theorem vnext_ok (s : State) :
-    WP isa (.block [.mov .r12 (.reg .r8), .mov .r11 (.reg .r8), .mov .r8 (.reg .r0),
-      .subs .r11 .r11 (.reg .r0)]) s fun t =>
-      t.gpr .r12 = s.gpr .r8 ∧ t.gpr .r8 = s.gpr .r0 ∧ t.z = (s.gpr .r8 - s.gpr .r0 == 0) ∧
-      t.mem = s.mem ∧ Keeps [.r8, .r11, .r12] s t := by
+    WP isa (.block [.mov .r12 (.reg .r10), .mov .r8 (.reg .r10), .mov .r10 (.reg .r0),
+      .subs .r8 .r8 (.reg .r0)]) s fun t =>
+      t.gpr .r12 = s.gpr .r10 ∧ t.gpr .r10 = s.gpr .r0 ∧ t.z = (s.gpr .r10 - s.gpr .r0 == 0) ∧
+      t.mem = s.mem ∧ Keeps [.r10, .r8, .r12] s t := by
   refine wp_mov (op2_reg _ _) fun t ht => wp_mov (op2_reg _ _) fun u hu => ?_
   refine wp_mov (op2_reg _ _) fun v hv => wp_subs (op2_reg _ _) fun w hw hz => WP.block_nil ⟨?_, ?_, ?_, ?_, ?_⟩
   · rw [hw.other _ (by decide), hv.other _ (by decide), hu.other _ (by decide), ht.gpr]
   · rw [hw.other _ (by decide), hv.gpr, hu.other _ (by decide), ht.other _ (by decide)]
-  · rw [hz, hv.other .r11 (by decide), hu.gpr, hv.other .r0 (by decide), hu.other .r0 (by decide),
-      ht.other .r8 (by decide), ht.other .r0 (by decide)]
+  · rw [hz, hv.other .r8 (by decide), hu.gpr, hv.other .r0 (by decide), hu.other .r0 (by decide),
+      ht.other .r10 (by decide), ht.other .r0 (by decide)]
   · rw [hw.mem, hv.mem, hu.mem, ht.mem]
   · exact rest_keeps ((ht.rest (by decide)).trans ((hu.rest (by decide)).trans ((hv.rest (by decide)).trans
       (hw.rest (by decide)))))
@@ -119,12 +119,12 @@ theorem vdecodeBody_ok (hR : RecoverOk) {s : State} {base q : Addr} (hs : Scr s 
     (hb : BoundedEnv s.mem base) (hin : DecIn s base q .r12)
     (h10 : E s.mem base 10 = 1) (h11 : E s.mem base 11 = Spec.Ed448.d) :
     WP isa (vdecodeBody fv) s fun t =>
-      Keeps (.r8 :: .r10 :: .r11 :: workRegs) s t ∧ DFrame base s.mem t.mem ∧
+      Keeps (.r10 :: .r9 :: .r8 :: workRegs) s t ∧ DFrame base s.mem t.mem ∧
       BoundedEnv t.mem base ∧
-      t.gpr .r12 = s.gpr .r8 ∧ t.gpr .r8 = s.gpr .r0 ∧ t.z = (s.gpr .r8 - s.gpr .r0 == 0) ∧
+      t.gpr .r12 = s.gpr .r10 ∧ t.gpr .r10 = s.gpr .r0 ∧ t.z = (s.gpr .r10 - s.gpr .r0 == 0) ∧
       (∀ i < 28, limbs t.mem base RX i = limbs s.mem base (slot 6) i) ∧
       (∀ i < 28, limbs t.mem base RY i = limbs s.mem base (slot 7) i) ∧
-      BadUpd ((decodePoint (bytesAt s.mem q 57)).isSome) (s.gpr .r10) (t.gpr .r10) ∧
+      BadUpd ((decodePoint (bytesAt s.mem q 57)).isSome) (s.gpr .r9) (t.gpr .r9) ∧
       (∀ a, decodePoint (bytesAt s.mem q 57) = some a →
         E t.mem base 6 = a.X ∧ E t.mem base 7 = a.Y ∧ a.Z = 1) ∧
       (∀ i : Index, i ≠ 6 → i ≠ 7 → (i.val = 0 ∨ i.val = 2 ∨ (8 ≤ i.val ∧ i.val ≤ 11) ∨ i.val = 21) →
@@ -146,9 +146,9 @@ theorem vdecodeBody_ok (hR : RecoverOk) {s : State} {base q : Addr} (hs : Scr s 
   rw [byt1] at c2 v2
   -- the pointers
   refine WP.mono (vnext_ok s2) fun t ⟨t12, t8, tz, tm, tk⟩ => ?_
-  have k12 : Keeps (.r8 :: .r10 :: .r11 :: workRegs) s s2 :=
+  have k12 : Keeps (.r10 :: .r9 :: .r8 :: workRegs) s s2 :=
     (k1.mono (by decide)).trans (k2.regs.mono (by decide))
-  have r8₂ : s2.gpr .r8 = s.gpr .r8 := (k2.regs.1 _ (by decide)).trans (k1.1 _ (by decide))
+  have r8₂ : s2.gpr .r10 = s.gpr .r10 := (k2.regs.1 _ (by decide)).trans (k1.1 _ (by decide))
   have r0₂ : s2.gpr .r0 = s.gpr .r0 := k12.1 _ (by decide)
   refine ⟨k12.trans (tk.mono (by decide)), ?_, by rw [tm]; exact b2, by rw [t12, r8₂], by rw [t8, r0₂],
     by rw [tz, r8₂, r0₂], fun i hi => ?_, fun i hi => ?_, ?_, fun a ha => by rw [tm]; exact v2 a ha,
@@ -158,7 +158,7 @@ theorem vdecodeBody_ok (hR : RecoverOk) {s : State} {base q : Addr} (hs : Scr s 
       (VKeep.dframe k2)
   · rw [tm, limbs_above k2.mem (by decide) (by decide) hi]; exact x1 i hi
   · rw [tm, limbs_above k2.mem (by decide) (by decide) hi]; exact y1 i hi
-  · rw [tk.1 _ (by decide), ← k1.1 .r10 (by decide)]; exact c2
+  · rw [tk.1 _ (by decide), ← k1.1 .r9 (by decide)]; exact c2
   · rw [tm, e2 i h6 h7 (by omega_using [hi]), e1]
 
 /-- A loop whose body runs twice. -/
@@ -168,17 +168,17 @@ theorem WP.loop2 {M : ISA} {b : Prog M} {c : M.Cond} {s : M.State} {Q : M.State 
   obtain ⟨t₁, s₁, e₁, hc₁, t₂, s₂, e₂, hc₂, q⟩ := h
   exact ⟨_, _, Exec.loopNext e₁ hc₁ (Exec.loopExit e₂ hc₂), q⟩
 
-/-- `R` (at `r12`) and then `A` (at `r8`) decoded: `A` into slots 6–7, `R` at `RX` and `RY`. The
+/-- `R` (at `r12`) and then `A` (at `r10`) decoded: `A` into slots 6–7, `R` at `RX` and `RY`. The
 loop's first pass ends with `Z` clear, since `A` lies outside the working space, and the second
 with `Z` set. -/
 theorem vdecode_ok (hR : RecoverOk) {s : State} {base qR qA : Addr} (hs : Scr s base)
-    (hb : BoundedEnv s.mem base) (inR : DecIn s base qR .r12) (inA : DecIn s base qA .r8)
+    (hb : BoundedEnv s.mem base) (inR : DecIn s base qR .r12) (inA : DecIn s base qA .r10)
     (h10 : E s.mem base 10 = 1) (h11 : E s.mem base 11 = Spec.Ed448.d) :
     WP isa (vdecode fv) s fun t =>
-      Keeps (.r8 :: .r10 :: .r11 :: workRegs) s t ∧ DFrame base s.mem t.mem ∧
+      Keeps (.r10 :: .r9 :: .r8 :: workRegs) s t ∧ DFrame base s.mem t.mem ∧
       BoundedEnv t.mem base ∧
       BadUpd ((decodePoint (bytesAt s.mem qR 57)).isSome ∧ (decodePoint (bytesAt s.mem qA 57)).isSome)
-        (s.gpr .r10) (t.gpr .r10) ∧
+        (s.gpr .r9) (t.gpr .r9) ∧
       (∀ a, decodePoint (bytesAt s.mem qA 57) = some a →
         E t.mem base 6 = a.X ∧ E t.mem base 7 = a.Y ∧ a.Z = 1) ∧
       (∀ r, decodePoint (bytesAt s.mem qR 57) = some r →
@@ -186,13 +186,13 @@ theorem vdecode_ok (hR : RecoverOk) {s : State} {base qR qA : Addr} (hs : Scr s 
       Bounded t.mem base RX ∧ Bounded t.mem base RY ∧
       (∀ i : Index, i ≠ 6 → i ≠ 7 → (i.val = 0 ∨ i.val = 2 ∨ (8 ≤ i.val ∧ i.val ≤ 11) ∨ i.val = 21) →
         E t.mem base i = E s.mem base i) := by
-  have hne : (s.gpr .r8 - s.gpr .r0 == 0) = false := by
+  have hne : (s.gpr .r10 - s.gpr .r0 == 0) = false := by
     have hf := inA.far 0 (by decide)
     rw [BitVec.add_zero, ← inA.addr, ← hs.r0] at hf
     simp only [beq_eq_false_iff_ne, ne_eq]
     intro h
-    have e : s.gpr .r8 = s.gpr .r0 := by
-      have h' : s.gpr .r8 - s.gpr .r0 = 0 := by simpa using h
+    have e : s.gpr .r10 = s.gpr .r0 := by
+      have h' : s.gpr .r10 - s.gpr .r0 = 0 := by simpa using h
       bv_omega
     simp only [ofs, e, BitVec.sub_self] at hf
     exact absurd hf (by decide)

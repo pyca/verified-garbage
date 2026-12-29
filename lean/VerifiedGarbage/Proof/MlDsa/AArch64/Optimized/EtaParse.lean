@@ -30,6 +30,7 @@ import VerifiedGarbage.Proof.MlDsa.AArch64.Arith.Basic
 import VerifiedGarbage.Proof.MlKem.AArch64.Common
 import VerifiedGarbage.Proof.MlDsa.KeyGen.Poly
 import VerifiedGarbage.Proof.MlDsa.AArch64.Call.Entry
+import VerifiedGarbage.Proof.Framework.AArch64.Reduce
 public meta import VerifiedGarbage.Proof.Framework.AArch64.Taint
 meta import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.EtaParse
 meta import VerifiedGarbage.Proof.Framework.AArch64.Lit
@@ -385,7 +386,7 @@ theorem wp_umovx {d : Reg} {n : VReg} {i : Nat} (hi : i < 2)
     (k : ∀ t, Only [d] s t → t.v = s.v → t.gpr d = vdword (s.v n) i → WP isa (.block is) t Q) :
     WP isa (.block (.umov .x d n i :: is)) s Q :=
   VG.Proof.MlKem.AArch64.WP.cons (s' := s.write .x d ((s.v n).extractLsb' (64 * i) 64))
-    (by simp [exec, Size.bits, show i * 64 < 128 by omega]) (k _ (only_write _ _ _ _) rfl (by simp [State.write, vdword, Size.bits]))
+    (by simp [reduceExec, Size.bits, show i * 64 < 128 by omega]) (k _ (only_write _ _ _ _) rfl (by simp [State.write, vdword, Size.bits]))
 
 theorem dword_word (x : BitVec 128) {i j : Nat} (hj : j < 2) : (vdword x i).extractLsb' (32 * j) 32 = vword x (2 * i + j) := by
   apply BitVec.eq_of_getLsbD_eq
@@ -1016,7 +1017,7 @@ theorem load_ok {k n : Nat} (hk : k + n ≤ 17) (h5 : s.gpr .x5 = s.syms name)
     rw [load, List.range_succ, List.map_append, List.append_assoc]
     refine ih (by omega) fun t ht hv => ?_
     have hx : exec (.ldrqTbl (treg (k + n)) .x5 (16 * (k + n)) name words) t = some (t.setV (treg (k + n)) (tval (k + n))) := by
-      simp only [exec]
+      simp only [reduceExec]
       rw [ite_eq_left ⟨by rw [ht.gpr, ht.syms, h5], by omega, by omega, by rw [words_length]; omega⟩, tval,
         show 16 * (k + n) / 8 = 2 * (k + n) by omega]
     refine VG.Proof.MlKem.AArch64.WP.cons hx (hQ _ ⟨ht.gpr, ht.mem, ⟨fun r h => congrFun ht.gpr r, ht.keep.rd, ht.keep.wr, ht.keep.sp, fun r hr => ?_⟩, ht.syms⟩ ?_)

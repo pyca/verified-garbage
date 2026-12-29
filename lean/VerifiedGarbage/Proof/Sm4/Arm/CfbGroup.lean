@@ -28,7 +28,7 @@ def inputBlock (m : Mem) (B D : BitVec 32) (k : Nat) : List Byte :=
   if k = 0 then bytesAt m (counterAddr B) 16 else bytesAt m (dataAddr D (k - 1)) 16
 
 structure BatchPost (s : State) (B D : BitVec 32) (K : Spec.Sm4.Schedule) (g : Nat) (s' : State) : Prop where
-  regs : ∀ r ∈ [.r4, .r5, .r7, .r8, .r11], s'.gpr r = s.gpr r
+  regs : ∀ r ∈ [.r4, .r5, .r7, .r8, .r10], s'.gpr r = s.gpr r
   data : s'.gpr .r6 = D + BitVec.ofNat 32 (16 * g)
   rd : s'.rd = s.rd
   wr : s'.wr = s.wr
@@ -44,7 +44,7 @@ structure BatchPost (s : State) (B D : BitVec 32) (K : Spec.Sm4.Schedule) (g : N
 
 theorem batch_wp {s : State} {B D : BitVec 32} {K : Spec.Sm4.Schedule} {g : Nat}
     (hg : 1 ≤ g) (hg8 : g ≤ 8) (hB : s.gpr sb = B) (hD : s.gpr .r6 = D)
-    (hG : s.gpr .r11 = BitVec.ofNat 32 g)
+    (hG : s.gpr .r10 = BitVec.ofNat 32 g)
     (fitB : B.toNat + 4 * BatchCtr.totalSlots ≤ 2 ^ 32) (fitD : D.toNat + 16 * g ≤ 2 ^ 32)
     (hw : Covers [⟨State.addr B, 4 * BatchCtr.totalSlots⟩] s.wr)
     (wd : Covers [⟨State.addr D, 16 * g⟩] s.wr)
@@ -54,7 +54,7 @@ theorem batch_wp {s : State} {B D : BitVec 32} {K : Spec.Sm4.Schedule} {g : Nat}
   refine WP.seq (WP.mono (CfbFill.fill_wp ⟨hB, hD, hG, fitB, fitD, hw, wd, sep⟩ hg hg8) fun s₁ f₁ => ?_)
   have sb₁ : s₁.gpr sb = B := (f₁.regs _ (by decide) (by decide)).trans hB
   have r6₁ : s₁.gpr .r6 = D := (f₁.regs _ (by decide) (by decide)).trans hD
-  have r11₁ : s₁.gpr .r11 = BitVec.ofNat 32 g :=
+  have r10₁ : s₁.gpr .r10 = BitVec.ofNat 32 g :=
     (f₁.regs _ (by decide) (by decide)).trans hG
   have hH₁ : Holds layout s₁.mem (State.addr B) K .encrypt := table_frame hH f₁.frame fun r hr => by
     simp only [CfbFill.regions, List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -88,7 +88,7 @@ theorem batch_wp {s : State} {B D : BitVec 32} {K : Spec.Sm4.Schedule} {g : Nat}
     fun s₂ ⟨c₂, table₂, ecb₂⟩ => ?_)
   have sb₂ : s₂.gpr sb = B := (c₂.regs _ (by decide) (by decide)).trans sb₁
   have r6₂ : s₂.gpr .r6 = D := (c₂.regs _ (by decide) (by decide)).trans r6₁
-  have r11₂ : s₂.gpr .r11 = BitVec.ofNat 32 g := (c₂.regs _ (by decide) (by decide)).trans r11₁
+  have r10₂ : s₂.gpr .r10 = BitVec.ofNat 32 g := (c₂.regs _ (by decide) (by decide)).trans r10₁
   have c₂wide : Frame [⟨State.addr B, 4 * BatchCtr.totalSlots⟩] s₁.mem s₂.mem :=
     c₂.frame.sub fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
@@ -118,7 +118,7 @@ theorem batch_wp {s : State} {B D : BitVec 32} {K : Spec.Sm4.Schedule} {g : Nat}
     intro r hr
     simp only [List.mem_singleton] at hr; subst hr
     exact sep.sub_left (Offset.sub_base _ (by omega_using [hk]))
-  refine WP.mono (xor_wp hg hg8 sb₂ r6₂ r11₂ fitB fitD
+  refine WP.mono (xor_wp hg hg8 sb₂ r6₂ r10₂ fitB fitD
     (by rw [c₂.wr, f₁.wr]; exact hw) (by rw [c₂.wr, f₁.wr]; exact wd) sep) fun s₃ x₃ => ?_
   have table₃ : Holds layout s₃.mem (State.addr B) K .encrypt := table_frame table₂ x₃.frame fun r hr => by
     simp only [List.mem_singleton] at hr; subst hr
@@ -186,8 +186,8 @@ theorem group_wp {s : State} {B D : BitVec 32} {K : Spec.Sm4.Schedule} {n : Nat}
     (by rw [wr₁]; exact hw) wd₁ (sep.sub_left (Region.sub_prefix (by omega_using [])))
     (by rw [m₁]; exact hH)) fun s₂ b₂ => ?_)
   have n₂ : s₂.gpr .r7 = BitVec.ofNat 32 n := (b₂.regs _ (by simp)).trans n₁
-  have g₂ : s₂.gpr .r11 = BitVec.ofNat 32 (min n 8) := (b₂.regs _ (by simp)).trans g₁
-  obtain ⟨s₃, e₃, r₃, z₃, o₃, m₃, rd₃, wr₃, sp₃⟩ := subsR_ok s₂ .r7 .r7 .r11
+  have g₂ : s₂.gpr .r10 = BitVec.ofNat 32 (min n 8) := (b₂.regs _ (by simp)).trans g₁
+  obtain ⟨s₃, e₃, r₃, z₃, o₃, m₃, rd₃, wr₃, sp₃⟩ := subsR_ok s₂ .r7 .r7 .r10
   refine WP.of_runBlock ⟨s₃, e₃, fun r hr => ?_, ?_, ?_, ?_,
     rd₃.trans (b₂.rd.trans rd₁), wr₃.trans (b₂.wr.trans wr₁), sp₃.trans (b₂.sp.trans sp₁), ?_, ?_, ?_, ?_⟩
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr

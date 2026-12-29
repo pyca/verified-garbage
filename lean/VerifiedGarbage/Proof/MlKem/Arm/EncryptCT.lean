@@ -223,7 +223,7 @@ theorem rowSum_ct {transpose : Bool} (hp₁ : RowPre K L ρ v₁ i fl₁ s₀₁
       WP isa (.block [.mov .r10 (.imm 0)]) s₁ (RowInv K L transpose ρ v i fl s₀ 0) :=
     fun {v fl s₀} hp s₁ ⟨k₁, z₁⟩ => WP.mono (movc_ok .r10 (N := 0) (by decide)) fun s₂ ⟨k₂, g₂, m₂⟩ =>
       ⟨((k₁.x _).subL hp.ctx (by kdecide)).trans ((k₂.weaken (by simp)).mono (fun _ h => absurd h List.not_mem_nil)),
-        g₂, by rw [k₂.cs .r11 (by decide) (by decide) (by decide), k₁.cs .r11 (by decide) (by decide), hp.r11]
+        g₂, by rw [k₂.cs .r5 (by decide) (by decide) (by decide), k₁.cs .r5 (by decide) (by decide), hp.r5]
                simp [okRow],
         by rw [m₂]; exact z₁⟩
   refine RelCT.seq (R := fun a b => RowInv K L transpose ρ v₁ i fl₁ s₀₁ 0 a ∧ RowInv K L transpose ρ v₂ i fl₂ s₀₂ 0 b)

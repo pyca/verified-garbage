@@ -545,7 +545,7 @@ shared contract implies), the layout of the function's buffers (`sk`, `mu`,
 `r8`), what holds of the state throughout (`Top`: the permissions and the
 stack pointer of entry, the pointers in their registers, and the caller's
 `r4`–`r11` and `lr` saved in `scratch`), the prologue (`pro_ok`), the return
-(`topEnd_ok`), branches on `r11` (`ifOkElse_ok`, `ifOkElse_tr`) and sequences
+(`topEnd_ok`), branches on `r9` (`ifOkElse_ok`, `ifOkElse_tr`) and sequences
 of pieces indexed by a number (`seqR_ok`, `seqR_tr`).
 -/
 
@@ -621,7 +621,6 @@ abbrev sgB (p : Params) : List (Reg × Nat) := sgR p ++ sgW p
 /-- What the function keeps in each register of `bases`, from its entry state. -/
 def ptrOf (σ : State) : Reg → BitVec 32
   | .r7 => stackArg σ 0
-  | .r9 => σ.gpr .r9
   | .r4 => σ.gpr .r0
   | .r5 => σ.gpr .r1
   | .r6 => σ.gpr .r2
@@ -755,7 +754,7 @@ theorem pro_ok {p : Params} {D : Nat} {σ : State} (hp : (signK p D).pre σ) :
   refine ⟨⟨by simp [h₂.rd, hrd₁], by simp [h₂.wr, hwr₁], by simp [h₂.sp, hsp₁], fun r hr => ?_, fun i hi => ?_, ?_⟩,
     ?_⟩
   · simp only [bases, List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl
+    rcases hr with rfl | rfl | rfl | rfl | rfl
     all_goals simp [ptrOf, g12, g]
   · simp only [pa, ite_true, ite_false, reduceCtorEq, g12]
     rw [BitVec.add_assoc, ← BitVec.ofNat_add, Mem.readW_writeW_sep (Offset.sep _ (by simp only [oSV]; omega_arith)
@@ -776,11 +775,11 @@ theorem pro_ok {p : Params} {D : Nat} {σ : State} (hp : (signK p D).pre σ) :
 
 theorem topEnd_ok {σ s : State} (h : Top σ s) (hin : InRegions (s.rd ++ s.wr) (pa s (sc oSV)) 36)
     (hfit : (s.gpr .r7).toNat + 876 ≤ 2 ^ 32) :
-    WP isa (.block Impl.MlKem.Arm.topEnd) s fun s' => s'.gpr .r0 = s.gpr .r11 ∧
+    WP isa (.block (Impl.MlKem.Arm.topEnd .r9)) s fun s' => s'.gpr .r0 = s.gpr .r9 ∧
       (∀ r ∈ preserved, s'.gpr r = σ.gpr r) ∧ s'.mem = s.mem ∧ s'.sp = s.sp := by
   rw [Impl.MlKem.Arm.topEnd, List.append_assoc, WP.block_append_iff]
-  have hk : WP isa (.block [.mov .r0 (.reg .r11), .mov .r3 (.reg .r7)]) s fun s' =>
-      s'.gpr .r0 = s.gpr .r11 ∧ s'.gpr .r3 = s.gpr .r7 ∧ s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
+  have hk : WP isa (.block [.mov .r0 (.reg .r9), .mov .r3 (.reg .r7)]) s fun s' =>
+      s'.gpr .r0 = s.gpr .r9 ∧ s'.gpr .r3 = s.gpr .r7 ∧ s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
       s'.sp = s.sp := by
     run_block []
   refine WP.mono hk fun s₁ ⟨r0, r3, m₁, rd₁, wr₁, sp₁⟩ => ?_
@@ -815,14 +814,14 @@ theorem topEnd_ok {σ s : State} (h : Top σ s) (hin : InRegions (s.rd ++ s.wr) 
   · rw [m, h₂.mem, m₁]
   · rw [sp, h₂.sp, sp₁]
 
-/-! ## Branches on `r11` -/
+/-! ## Branches on `r9` -/
 
-/-- The comparison of `r11` with 0 writes only the flags. -/
+/-- The comparison of `r9` with 0 writes only the flags. -/
 theorem cmp11_ok (s : State) (D : Nat) :
-    WP isa (.block [.cmp .r11 (.imm 0)]) s fun s₁ => PPostB D s s₁ [] ∧ CS s s₁ ∧ s₁.mem = s.mem ∧
-      s₁.z = (s.gpr .r11 == 0) := by
-  have h : WP isa (.block [.cmp .r11 (.imm 0)]) s fun s₁ => s₁.gpr = s.gpr ∧ s₁.mem = s.mem ∧ s₁.rd = s.rd ∧
-      s₁.wr = s.wr ∧ s₁.sp = s.sp ∧ s₁.z = (s.gpr .r11 == 0) := by
+    WP isa (.block [.cmp .r9 (.imm 0)]) s fun s₁ => PPostB D s s₁ [] ∧ CS s s₁ ∧ s₁.mem = s.mem ∧
+      s₁.z = (s.gpr .r9 == 0) := by
+  have h : WP isa (.block [.cmp .r9 (.imm 0)]) s fun s₁ => s₁.gpr = s.gpr ∧ s₁.mem = s.mem ∧ s₁.rd = s.rd ∧
+      s₁.wr = s.wr ∧ s₁.sp = s.sp ∧ s₁.z = (s.gpr .r9 == 0) := by
     run_block []
     simp
   refine WP.mono h fun s₁ ⟨g, m, rd, wr, sp, z⟩ => ?_
@@ -830,31 +829,31 @@ theorem cmp11_ok (s : State) (D : Nat) :
   exact ⟨PostB.of_cs hcs rd wr sp (by rw [m]; exact Frame.refl _ _), hcs, m, z⟩
 
 theorem ifOkElse_ok {D : Nat} {t e : Prog isa} {s : State} {Q : State → Prop}
-    (ht : ∀ s₁, PPostB D s s₁ [] → CS s s₁ → s₁.mem = s.mem → s.gpr .r11 ≠ 0 → WP isa t s₁ Q)
-    (he : ∀ s₁, PPostB D s s₁ [] → CS s s₁ → s₁.mem = s.mem → s.gpr .r11 = 0 → WP isa e s₁ Q) :
+    (ht : ∀ s₁, PPostB D s s₁ [] → CS s s₁ → s₁.mem = s.mem → s.gpr .r9 ≠ 0 → WP isa t s₁ Q)
+    (he : ∀ s₁, PPostB D s s₁ [] → CS s s₁ → s₁.mem = s.mem → s.gpr .r9 = 0 → WP isa e s₁ Q) :
     WP isa (ifOkElse t e) s Q := by
   unfold ifOkElse
   refine WP.seq (WP.mono (cmp11_ok s D) fun s₁ ⟨hP, hcs, hm, hz⟩ => ?_)
-  refine WP.ite (M := isa) (!(s.gpr .r11 == 0)) (show some (!s₁.z) = _ by rw [hz]) (fun hb => ?_) fun hb => ?_
+  refine WP.ite (M := isa) (!(s.gpr .r9 == 0)) (show some (!s₁.z) = _ by rw [hz]) (fun hb => ?_) fun hb => ?_
   · exact ht s₁ hP hcs hm (by simpa using hb)
   · exact he s₁ hP hcs hm (by simpa using hb)
 
 theorem ifOkElse_tr {D : Nat} {t e : Prog isa} {P Q : State → State → Prop}
-    (hq : ∀ x y, P x y → x.gpr .r11 = y.gpr .r11)
+    (hq : ∀ x y, P x y → x.gpr .r9 = y.gpr .r9)
     (ht : RelCT isa (fun x y => ∃ x₀ y₀, P x₀ y₀ ∧ (PPostB D x₀ x [] ∧ CS x₀ x ∧ x.mem = x₀.mem) ∧
-      (PPostB D y₀ y [] ∧ CS y₀ y ∧ y.mem = y₀.mem) ∧ x₀.gpr .r11 ≠ 0) t Q)
+      (PPostB D y₀ y [] ∧ CS y₀ y ∧ y.mem = y₀.mem) ∧ x₀.gpr .r9 ≠ 0) t Q)
     (he : RelCT isa (fun x y => ∃ x₀ y₀, P x₀ y₀ ∧ (PPostB D x₀ x [] ∧ CS x₀ x ∧ x.mem = x₀.mem) ∧
-      (PPostB D y₀ y [] ∧ CS y₀ y ∧ y.mem = y₀.mem) ∧ x₀.gpr .r11 = 0) e Q) :
+      (PPostB D y₀ y [] ∧ CS y₀ y ∧ y.mem = y₀.mem) ∧ x₀.gpr .r9 = 0) e Q) :
     RelCT isa P (ifOkElse t e) Q := by
   unfold ifOkElse
   refine RelCT.seq (postDep (block_nomem_tr fun i hi s => by
       simp only [List.mem_singleton] at hi; subst hi; rfl)
-    (F := fun x x₁ => (PPostB D x x₁ [] ∧ CS x x₁ ∧ x₁.mem = x.mem) ∧ x₁.z = (x.gpr .r11 == 0))
+    (F := fun x x₁ => (PPostB D x x₁ [] ∧ CS x x₁ ∧ x₁.mem = x.mem) ∧ x₁.z = (x.gpr .r9 == 0))
     (fun x y _ => ⟨WP.mono (cmp11_ok x D) fun _ h => ⟨⟨h.1, h.2.1, h.2.2.1⟩, h.2.2.2⟩,
       WP.mono (cmp11_ok y D) fun _ h => ⟨⟨h.1, h.2.1, h.2.2.1⟩, h.2.2.2⟩⟩)
     (Q := fun x₁ y₁ => ∃ x₀ y₀, P x₀ y₀ ∧
-      ((PPostB D x₀ x₁ [] ∧ CS x₀ x₁ ∧ x₁.mem = x₀.mem) ∧ x₁.z = (x₀.gpr .r11 == 0)) ∧
-      ((PPostB D y₀ y₁ [] ∧ CS y₀ y₁ ∧ y₁.mem = y₀.mem) ∧ y₁.z = (y₀.gpr .r11 == 0)))
+      ((PPostB D x₀ x₁ [] ∧ CS x₀ x₁ ∧ x₁.mem = x₀.mem) ∧ x₁.z = (x₀.gpr .r9 == 0)) ∧
+      ((PPostB D y₀ y₁ [] ∧ CS y₀ y₁ ∧ y₁.mem = y₀.mem) ∧ y₁.z = (y₀.gpr .r9 == 0)))
     fun x y _ _ hp h1 h2 => ⟨x, y, hp, h1, h2⟩) (RelCT.ite ?_ ?_ ?_)
   · rintro x₁ y₁ ⟨x₀, y₀, hp, ⟨_, hx⟩, ⟨_, hy⟩⟩
     show some (!x₁.z) = some (!y₁.z)
@@ -883,14 +882,14 @@ theorem seqR_ok {f : Nat → Prog isa} {I : Nat → State → Prop} :
     exact seqR_ok n (a + 1) (fun k hk hk' => h k (by omega_arith) (by omega_arith)) s₁ h₁
 
 /-- `seqOk`: each piece from `I k` to `I (k + 1)`, and `I k` kept by the
-test of `r11` after it; it ends in `I k` after the last piece, or after the
+test of `r9` after it; it ends in `I k` after the last piece, or after the
 first that leaves `r15 = 0`. -/
 theorem seqOk_ok {D : Nat} {f : Nat → Prog isa} {I : Nat → State → Prop} :
     ∀ (n a : Nat), (∀ k, a < k → k ≤ a + n → ∀ s s₁, I k s → PPostB D s s₁ [] →
         CS s s₁ → s₁.mem = s.mem → I k s₁) →
       (∀ k, a ≤ k → k < a + n → ∀ s, I k s → WP isa (f k) s (I (k + 1))) →
       ∀ s, I a s → WP isa (seqOk f a n) s fun s' => ∃ k, a ≤ k ∧ k ≤ a + n ∧ I k s' ∧
-        (k = a + n ∨ (s'.gpr .r11) = 0)
+        (k = a + n ∨ (s'.gpr .r9) = 0)
   | 0, a, _, _, s, hs => WP.block_nil ⟨a, Nat.le_refl _, by omega_using [], hs, .inl rfl⟩
   | n + 1, a, hst, h, s, hs => by
     rw [seqOk]

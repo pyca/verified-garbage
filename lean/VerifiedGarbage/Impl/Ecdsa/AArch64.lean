@@ -190,7 +190,8 @@ def MP' : Mod where
   minv := BitVec.ofNat 64 (minv c.C.p)
   red := Red.ofModulus c.n c.C.p
   tight := tightOk c.n c.C.p
-  fnMod := if c.C.p = 0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffefffffc2f then some c.C.p else none
+  fnMod := if c.C.p = 0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffefffffc2f ∨ c.C.p = 2 ^ 224 - 2 ^ 96 + 1 then
+    some c.C.p else none
 def MN' : Mod where
   n := c.n
   mo := c.sl MN

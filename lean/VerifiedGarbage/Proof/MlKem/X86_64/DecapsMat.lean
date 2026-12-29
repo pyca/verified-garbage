@@ -94,7 +94,7 @@ theorem testWord_run (F : Nat) (s : State) (hin : InRegions (s.rd ++ s.wr) (s.gp
     simp only [State.ea, BitVec.ofInt_natCast]
   refine ⟨?u, ?h1, ⟨?h2, ?h3, ?h4, ?h5, ?h6⟩, ?h7⟩
   case h1 =>
-    simp only [execBlock, testWord, reduceExec, readSrc, ea, addrs, srcAddrs, State.load64, hin, ↓reduceIte]
+    simp only [execBlock, testWord, reduceExec, readSrc, ea, reduceAddrs, srcAddrs, State.load64, hin, ↓reduceIte]
     rfl
   case h3 => rfl
   case h4 => rfl

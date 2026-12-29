@@ -36,7 +36,7 @@ theorem scalarUpper_ok (s : State) {p : Inputs} {slots : List Nat}
     WP isa (VG.Impl.Ffdh.Arm.Domain.withQ
       (.seq (VG.Impl.Ffdh.Arm.Domain.importAt 6 60 32) (VG.Impl.Bignum.Arm.arrayCompare 1 6))
       (VG.Impl.Ffdh.Arm.belowP 1)) s fun t => Context p slots t ∧ ArithmeticReady p.base p.len p.w t ∧
-      t.gpr .r11 = (if numAt s.mem (State.addr p.base) p.w 1 < scalarBound p then 1 else 0) ∧
+      t.gpr .r5 = (if numAt s.mem (State.addr p.base) p.w 1 < scalarBound p then 1 else 0) ∧
       (∀ a ∈ [0, 1, 4], numAt t.mem (State.addr p.base) p.w a = numAt s.mem (State.addr p.base) p.w a) ∧
       t.mem.readW (off (State.addr p.base) 136) 32 = s.mem.readW (off (State.addr p.base) 136) 32 ∧
       Frame [⟨State.addr p.base, 8 * p.len⟩] s.mem t.mem ∧ VG.Proof.X25519.Arm.Rest roundClobbers s t := by
@@ -118,7 +118,7 @@ theorem scalarRange_ok (s : State) {p : Inputs} {slots : List Nat}
     (modulus : numAt s.mem (State.addr p.base) p.w 0 = p.P) (odd : p.P % 2 = 1) :
     WP isa VG.Impl.Ffdh.Arm.Domain.CheckPrivate.scalarRange s fun t => Context p slots t ∧
       ArithmeticReady p.base p.len p.w t ∧
-      t.gpr .r11 = scalarValidFlag p (numAt s.mem (State.addr p.base) p.w 1) ∧
+      t.gpr .r5 = scalarValidFlag p (numAt s.mem (State.addr p.base) p.w 1) ∧
       (∀ a ∈ [0, 1, 4], numAt t.mem (State.addr p.base) p.w a = numAt s.mem (State.addr p.base) p.w a) ∧
       Frame [⟨State.addr p.base, 8 * p.len⟩] s.mem t.mem ∧ VG.Proof.X25519.Arm.Rest roundClobbers s t := by
   have op0 : Operand 0 := by simp [Operand, Proof.Rsa.Mont.aAcc, Proof.Rsa.Mont.aTmp]

@@ -74,6 +74,7 @@ def raw : List Instr := steps.flatMap Step.code
 
 def code : List Instr := EcdhAllocatedCode.double
 
-def program : Prog isa := .block code
+/-- The doubling as a function, which ECDH and verification share. -/
+def program : Prog isa := .call "vg_p256_dbl" (pointFn (.block code) .v29)
 
 end VG.Impl.P256.EcdhDouble

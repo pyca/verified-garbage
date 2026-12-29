@@ -1,5 +1,7 @@
 module
 
+public import VerifiedGarbage.Proof.Ecdsa.Arm.OutCT
+meta import VerifiedGarbage.Proof.Ecdsa.Arm.OutCT
 public import VerifiedGarbage.Impl.Ecdh.P224.Arm
 public import VerifiedGarbage.Impl.Ecdh.P224.ArmFn
 public import VerifiedGarbage.Proof.Ecdh.Arm.Main
@@ -177,13 +179,17 @@ theorem agreeC {u : Bool} {s t : State} (h : (ecdhAC u).pub s t) :
     VG.Arm.Taint.Agree τ₀ s t ∧ ∀ n ∈ (p224With u).constsK.map Prod.fst, s.syms n = t.syms n :=
   ⟨agree_τ₀ h.1, withTablesArm_syms h⟩
 
-theorem ecdh_ct : ConstantTime isa (ecdhAC false).pre (ecdhAC false).pub exchangeP224 :=
-  VG.Taint.constantTime (A := taintSym [(p224With false).constSym]) τ₀ (fun _ _ _ _ h => agreeC h)
-    (by native_taint_decide)
+theorem ecdh_ct (hL : Weierstrass.Law Spec.P224.curve) : ConstantTime isa (ecdhAC false).pre (ecdhAC false).pub exchangeP224 :=
+  constantTime_out (A := taintSym [(p224With false).constSym]) τ₀ (fun _ _ _ _ h => agreeC h)
+    (fun _ _ h => ⟨congrArg State.addr h.1.2.2.2.2, h.1.2.1⟩) rfl
+    (fun _ h => WP.mono (exchangeUpTo_ok (p224With_ok false) hL (pre_of h.1 h.2)) fun _ h => h.1)
+    (by native_taint_decide) (by native_taint_decide)
 
-theorem ecdhU_ct : ConstantTime isa (ecdhAC true).pre (ecdhAC true).pub exchangeP224U :=
-  VG.Taint.constantTime (A := taintSymU [(p224With true).constSym]) τ₀ (fun _ _ _ _ h => agreeC h)
-    (by native_taint_decide)
+theorem ecdhU_ct (hL : Weierstrass.Law Spec.P224.curve) : ConstantTime isa (ecdhAC true).pre (ecdhAC true).pub exchangeP224U :=
+  constantTime_out (A := taintSymU [(p224With true).constSym]) τ₀ (fun _ _ _ _ h => agreeC h)
+    (fun _ _ h => ⟨congrArg State.addr h.1.2.2.2.2, h.1.2.1⟩) rfl
+    (fun _ h => WP.mono (exchangeUpTo_ok (p224With_ok true) hL (pre_of h.1 h.2)) fun _ h => h.1)
+    (by native_taint_decide) (by native_taint_decide)
 
 /-- A state satisfying the precondition. -/
 def satState : State where
@@ -252,12 +258,12 @@ theorem ecdhWith_verified (hL : Weierstrass.Law Spec.P224.curve) (u : Bool)
 theorem ecdh_verified (hL : Weierstrass.Law Spec.P224.curve) :
     Verified Arm.target exchangeP224
       (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P224.inst (Arm.abi.withConsts (p224With false).constsK)) :=
-  ecdhWith_verified hL false ecdh_ct
+  ecdhWith_verified hL false (ecdh_ct hL)
 
 theorem ecdhU_verified (hL : Weierstrass.Law Spec.P224.curve) :
     Verified Arm.target exchangeP224U
       (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P224.inst (Arm.abi.withConsts (p224With true).constsK)) :=
-  ecdhWith_verified hL true ecdhU_ct
+  ecdhWith_verified hL true (ecdhU_ct hL)
 
 end VG.Proof.Ecdh.Arm.P224
 

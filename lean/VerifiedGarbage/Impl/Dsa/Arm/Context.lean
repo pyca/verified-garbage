@@ -8,7 +8,7 @@ public import VerifiedGarbage.Impl.Dsa.HelperLayout
 Setup leaves the result slot unused. Save r4–r10 and lr in its first 32
 bytes (extending into the product slot for the smallest widths), so nested
 calls preserve the arithmetic helpers' register saves in the header.
-The caller keeps its workspace in r4 across the call; r11 stays untouched.
+The caller keeps its workspace in r4 across the call, as DSA's functions keep theirs in r10 across a call.
 
 The setup's time depends on the modulus, some of whose bits choose where
 its doublings start (`rSquared`): DSA's moduli p and q are public, and each

@@ -14,8 +14,9 @@ exponentiation's table, and the second base and exponent of a product of two
 powers. All offsets depend only on the public width.
 
 The counts of the doublings, of the setup's squarings and of the exponent's
-windows are in `lr`, and the table's next entry and the count of a window's
-squarings in `r11`: the arithmetic leaves both alone.
+squarings (or, for a product of two powers, its windows) and the table's next
+entry are in `lr`, which the arithmetic leaves alone. `r11`, the frame
+pointer, is never written.
 -/
 
 @[expose] public section
@@ -167,36 +168,38 @@ def shiftUp : Nat → Nat → List Instr
 def window (n expWords : Nat) : List Instr :=
   ptr .r1 (expS n) ++ (.mov .r2 (.imm 0) :: shiftUp expWords 0)
 
-/-- The `k` words at `[src]` to `[r11]`, which moves past them. -/
+/-- The `k` words at `[src]` to `[lr]`, which moves past them. -/
 def copyOut (k src : Nat) : Prog isa :=
   .seq (.block (ptr .r10 src ++ ptr .r9 (src + 4 * k)))
-    (ptrLoop .r10 [.ldr .r5 .r10 0, .str .r5 .r11 0, bump .r10 4, bump .r11 4])
+    (ptrLoop .r10 [.ldr .r5 .r10 0, .str .r5 .lr 0, bump .r10 4, bump .lr 4])
 
-/-- An entry of the table, the power in `[prodS]`, and the next power. -/
+/-- An entry of the table at `lr`, the power in `[prodS]`, and the next power;
+`Z` is whether it was the last of the sixteen. -/
 def tableStep (n : Nat) : Prog isa :=
   .seq (copyOut (2 * n) (prodS n)) <|
   .seq (mul umaal (contextMod n) invO (accS n) (prodS n) (prodS n) (baseS n))
-    (.block [bump .r11 8, .subs .lr .lr (.imm 1)])
+    (.block (bump .lr 8 :: (ptr .r10 (tabS n 16) ++ [.cmp .lr (.reg .r10)])))
 
 /-- The table: the sixteen powers of the base, which is encoded. -/
 def table (n : Nat) : Prog isa :=
   .seq (mul umaal (contextMod n) invO (accS n) (prodS n) (rrS n) (oneS n)) <|
   .seq (mul umaal (contextMod n) invO (accS n) (baseS n) (baseS n) (rrS n)) <|
-  .seq (.block (ptr .r11 (tabS n 0) ++ [.mov .lr (.imm 16)])) (.loop (tableStep umaal n) .ne)
+  .seq (.block (ptr .lr (tabS n 0))) (.loop (tableStep umaal n) .ne)
 
-/-- The result squared four times, counted in `r11`. -/
+/-- The result squared, and `lr` counted down, until `lr` is a multiple of
+four: four times, from a multiple of four. -/
 def squareFour (n : Nat) : Prog isa :=
-  .seq (.block [.mov .r11 (.imm 4)])
-    (.loop (.seq (mul umaal (contextMod n) invO (accS n) (resS n) (resS n) (resS n))
-      (.block [.subs .r11 .r11 (.imm 1)])) .ne)
+  .loop (.seq (mul umaal (contextMod n) invO (accS n) (resS n) (resS n) (resS n))
+    (.block [.dp .sub .lr .lr (.imm 1), .dp .and .r4 .lr (.imm 3), .cmp .r4 (.imm 0)])) .ne
 
-/-- A window: the result to the sixteenth power, times the window's power. -/
+/-- A window: the result to the sixteenth power, times the window's power;
+`Z` is whether `lr`, the squarings left, is zero. -/
 def windowStep (n expWords : Nat) : Prog isa :=
   .seq (squareFour umaal n) <|
   .seq (.block (window n expWords)) <|
   .seq (scan n) <|
   .seq (mul umaal (contextMod n) invO (accS n) (resS n) (resS n) (prodS n))
-    (.block [.subs .lr .lr (.imm 1)])
+    (.block [.cmp .lr (.imm 0)])
 
 /-! ## A product of two powers
 
@@ -223,9 +226,10 @@ def window2 (n expWords : Nat) : Prog isa :=
   .seq (.block (windowTwo (expS n) expWords)) (.block [.dp .orr .r2 .r2 (.reg .r6)])
 
 /-- `vg_dsa_mul_{n}`: `[resS] = [resS] [prodS] R⁻¹ mod m`, with the working
-space's base in `r11`, which a call keeps (a call may change `r12`). -/
+space's base in `r0`, on entry and on return (a call may change `r12`). -/
 def mulFn (n : Nat) : Prog isa :=
-  .seq (.block [.mov .r12 (.reg .r11)]) (mul umaal (contextMod n) invO (accS n) (resS n) (resS n) (prodS n))
+  .seq (.block [.mov .r12 (.reg .r0)]) <|
+  .seq (mul umaal (contextMod n) invO (accS n) (resS n) (resS n) (prodS n)) (.block [.mov .r0 (.reg .r12)])
 
 def mulFnName (n : Nat) : String := s!"vg_dsa_mul_{n}" ++ suffix umaal
 
@@ -233,10 +237,10 @@ def mulFnName (n : Nat) : String := s!"vg_dsa_mul_{n}" ++ suffix umaal
 are copied into the result's and the product's slots, which the table's
 products leave unused, and the product out of the first. -/
 def mulC (n o a b : Nat) : Prog isa :=
-  .seq (.block (ptr .r11 (resS n))) <| .seq (copyOut (2 * n) a) <|
-  .seq (.block (ptr .r11 (prodS n))) <| .seq (copyOut (2 * n) b) <|
-  .seq (.block [.mov .r11 (.reg .r12)]) <| .seq (.call (mulFnName umaal n) (mulFn umaal n)) <|
-  .seq (.block (ptr .r11 o)) (copyOut (2 * n) (resS n))
+  .seq (.block (ptr .lr (resS n))) <| .seq (copyOut (2 * n) a) <|
+  .seq (.block (ptr .lr (prodS n))) <| .seq (copyOut (2 * n) b) <|
+  .seq (.block [.mov .r0 (.reg .r12)]) <| .seq (.call (mulFnName umaal n) (mulFn umaal n)) <|
+  .seq (.block (.mov .r12 (.reg .r0) :: ptr .lr o)) (copyOut (2 * n) (resS n))
 
 /-- The table's entries that are products of two others: `(k, a, b)` for
 entry `k`, the product of entries `a` and `b`. -/

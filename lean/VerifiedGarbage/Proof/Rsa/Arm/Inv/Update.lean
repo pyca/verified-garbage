@@ -33,12 +33,63 @@ open VG.Proof.X25519.Arm (Rest ofNat_beq_zero)
 theorem sub_shl1 (x : BitVec 32) : x - (x <<< 1) = 0 - x := by
   rw [shl1]; bv_omega
 
+theorem and_one_cases (x : BitVec 32) : x &&& 1 = 0 ∨ x &&& 1 = 1 := by
+  obtain h : (x &&& 1).toNat = x.toNat % 2 := by
+    rw [BitVec.toNat_and, show (1 : BitVec 32).toNat = 1 from rfl, Nat.and_one_is_mod]
+  rcases Nat.mod_two_eq_zero_or_one x.toNat with e | e
+  · exact .inl (BitVec.eq_of_toNat_eq (h.trans e))
+  · exact .inr (BitVec.eq_of_toNat_eq (h.trans e))
+
+theorem top_bit_cases (x : BitVec 32) : x >>> 31 = 0 ∨ x >>> 31 = 1 := by
+  obtain h := x.isLt
+  rcases (by rw [BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow]; omega_arith :
+    (x >>> 31).toNat = 0 ∨ (x >>> 31).toNat = 1) with e | e
+  · exact .inl (BitVec.eq_of_toNat_eq e)
+  · exact .inr (BitVec.eq_of_toNat_eq e)
+
+/-- `x` negated under a mask and masked is `x` times `0`, `1` or `-1`. -/
+theorem sel_mul (d g x y : BitVec 32) (hg : g = 0 ∨ g = 1) (hd : d = 0 ∨ d = 1) :
+    (g + (((d - 1) * g) <<< (1 : Nat))) * x + y = y + (((x ^^^ ((d - 1) &&& (0 - g))) - ((d - 1) &&& (0 - g))) &&& (0 - g)) := by
+  rw [BitVec.add_comm _ y]
+  congr 1
+  obtain n1 : (0 : BitVec 32) - 1 = BitVec.allOnes 32 := by decide
+  obtain z1 : (1 : BitVec 32) - 1 = 0#32 := by decide
+  obtain z0 : (0 : BitVec 32) - 0 = 0#32 := by decide
+  obtain a1 : BitVec.allOnes 32 = -1#32 := by decide
+  rcases hg with rfl | rfl
+  · obtain e : (0 : BitVec 32) + (((d - 1) * 0) <<< (1 : Nat)) = 0#32 := by
+      rw [show (d - 1) * (0 : BitVec 32) = 0#32 from BitVec.mul_zero]; decide
+    rw [e, z0, BitVec.zero_mul, BitVec.and_zero]
+  · rcases hd with rfl | rfl
+    · rw [show (1 : BitVec 32) + (((0 - 1 : BitVec 32) * (1 : BitVec 32)) <<< (1 : Nat)) = -1#32 by decide, n1]
+      simp only [BitVec.and_allOnes, BitVec.xor_allOnes, BitVec.neg_mul, BitVec.one_mul]
+      rw [a1]
+      bv_omega
+    · rw [show (1 : BitVec 32) + (((1 - 1 : BitVec 32) * (1 : BitVec 32)) <<< (1 : Nat)) = 1#32 by decide, n1, z1, BitVec.zero_and, BitVec.xor_zero,
+        BitVec.sub_zero, BitVec.and_allOnes, BitVec.one_mul]
+
+theorem sel_and (d g : BitVec 32) (hg : g = 0 ∨ g = 1) : (d - 1) * g = (d - 1) &&& (0 - g) := by
+  rcases hg with rfl | rfl
+  · rw [show (d - 1) * (0 : BitVec 32) = 0#32 from BitVec.mul_zero, show (0 : BitVec 32) - 0 = 0#32 by decide,
+      BitVec.and_zero]
+  · rw [show (0 : BitVec 32) - 1 = BitVec.allOnes 32 by decide, BitVec.and_allOnes]; exact BitVec.mul_one _
+
+/-- `wstep` with the row of `f` added to `g`'s as a product by `0`, `1` or `-1`. -/
+theorem wstep_mul (w : WSt) {S T : BitVec 32} (hS : S = (w.D >>> 31 - 1) * (w.G &&& 1))
+    (hT : T = (w.G &&& 1) + (S <<< (1 : Nat))) :
+    (⟨(w.D ^^^ S) - S + 2, w.F + ((T * w.F + w.G) &&& S), (T * w.F + w.G) >>> 1, (w.U + ((T * w.U + w.Q) &&& S)) <<< 1,
+      (w.V + ((T * w.V + w.R) &&& S)) <<< 1, T * w.U + w.Q, T * w.V + w.R⟩ : WSt) = wstep w := by
+  obtain m := fun x y => sel_mul (w.D >>> 31) (w.G &&& 1) x y (and_one_cases _) (top_bit_cases _)
+  subst hS hT
+  simp only [m]
+  simp only [sel_and _ _ (and_one_cases w.G), wstep]
+
 /-- The window's words in a state. -/
 def win (s : State) : WSt :=
   ⟨s.gpr .r0, s.gpr .r1, s.gpr .r2, s.gpr .r3, s.gpr .r4, s.gpr .r5, s.gpr .r10⟩
 
 /-- The registers the divsteps write. -/
-abbrev wRegs : List Reg := [.r0, .r1, .r2, .r3, .r4, .r5, .r6, .r10, .r11, .r12, .lr]
+abbrev wRegs : List Reg := [.r0, .r1, .r2, .r3, .r4, .r5, .r6, .r10, .r12, .lr]
 
 theorem wbody_run (s : State) : ∃ t, runBlock isa wbody s = some t ∧ win t = wstep (win s) ∧
     t.gpr .r6 = s.gpr .r6 - 1 ∧ t.z = ((s.gpr .r6 - 1) &&& 31 == 0) ∧ Rest wRegs s t ∧ t.mem = s.mem := by
@@ -57,14 +108,15 @@ theorem wbody_run (s : State) : ∃ t, runBlock isa wbody s = some t ∧ win t =
     reduceExec, Op2.eval, Option.map_some, e0, e1, e2, e31, s1, s31, ↓reduceIte, Option.some.injEq] at ht
   subst ht
   refine ⟨_, run, ?_, ?_, ?_, ⟨fun r hr => ?_, rfl, rfl, rfl⟩, rfl⟩
-  · simp only [win, wstep, subFlags, gpr_setReg, reduceCtorEq, ↓reduceIte, sub_shl1]
+  · rw [← wstep_mul (win s) rfl rfl]
+    simp only [win, subFlags, gpr_setReg, reduceCtorEq, ↓reduceIte]
   · simp only [subFlags, gpr_setReg, reduceCtorEq, ↓reduceIte]
   · simp only [subFlags, gpr_setReg, reduceCtorEq, ↓reduceIte]
     obtain z0 : ∀ x : BitVec 32, x - (0 : BitVec 32) = x := fun x => by simp
     rw [z0]
   · simp only [wRegs, List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-    obtain ⟨h0, h1, h2, h3, h4, h5, h6, h10, h11, h12, hl⟩ := hr
-    simp only [subFlags, gpr_setReg, h0, h1, h2, h3, h4, h5, h6, h10, h11, h12, hl, ↓reduceIte]
+    obtain ⟨h0, h1, h2, h3, h4, h5, h6, h10, h12, hl⟩ := hr
+    simp only [subFlags, gpr_setReg, h0, h1, h2, h3, h4, h5, h6, h10, h12, hl, ↓reduceIte]
 
 theorem ofNat_sub_one_and31 {b j : Nat} (hj : j < 30) (hb : 32 * b + 30 < 2 ^ 32) :
     (BitVec.ofNat 32 (32 * b + 30 - j) - 1) = BitVec.ofNat 32 (32 * b + 30 - (j + 1)) ∧

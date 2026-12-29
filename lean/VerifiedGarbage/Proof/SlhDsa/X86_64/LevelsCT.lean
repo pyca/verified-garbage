@@ -609,7 +609,7 @@ theorem pro_hi {stack : Nat} {s : State} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 3
     have eNS : Layout.nodeSlots = 520 := rfl
     rcases hno' with rfl | rfl
     · have := hcN hno; rw [hcnt] at this; omega
-    · have := hcR hno; rw [hcnt] at this; omega
+    · have := hcR hno; rw [hcnt] at this; rw [Nat.add_mul]; omega
   have hwS : (⟨S, 2 ^ 16⟩ : Region) ∈ s.wr := by rw [hR.wr_eq]; simp [scratchLen]
   have hwA : (⟨s.gpr .r8, h * p.n⟩ : Region) ∈ s.wr := by rw [hR.wr_eq]; simp
   have ha : a₀.length = 16 := by rw [← hE₀.adrsA 0 (by decide)]; simp [bytesAt]
@@ -694,7 +694,7 @@ theorem levels_ct (T : Thash4Impl p.family p.n) (name : String) (hn : p.n = 16 �
     have eNS : Layout.nodeSlots = 520 := rfl
     rcases hno₂ with e | e
     · have := hcN (by rw [hno₁, e]); rw [hcnt] at this; rw [e]; omega
-    · have := hcR (by rw [hno₁, e]); rw [hcnt] at this; rw [e]; omega
+    · have := hcR (by rw [hno₁, e]); rw [hcnt] at this; rw [e, Nat.add_mul]; omega
   have hWA : (⟨s₁.gpr .r8, h * p.n⟩ : Region) ∈ W := by rw [eW]; simp
   have hct : RelCT isa (fun a b =>
       LPub p stack S (s₁.gpr .rsi) (s₁.gpr .rdx) (s₁.gpr .rcx) (s₁.gpr .r8) (s₁.gpr .rsp) a ∧
@@ -780,17 +780,17 @@ theorem lS_toNat : lS.toNat = 2 ^ 63 + 0x100000 := by decide
 bytes at `scratch + 1600`, zeros elsewhere. -/
 def lmem (p : Params) : Mem := tabMem ((famOf p).sat p.n) lS
 
-/-- A state satisfying the precondition of `levels`: two nodes of height 0 in `nodes`, one height. -/
+/-- A state satisfying the precondition of `levels`: eight nodes of height 0 in `nodes`, three heights. -/
 def lsat (p : Params) : State where
   gpr r := match r with
-    | .rdi => lS | .rsi => at' lS Layout.oN | .rdx => 2 | .r8 => lAU | .rsp => lsp | _ => 0
+    | .rdi => lS | .rsi => at' lS Layout.oN | .rdx => 8 | .r8 => lAU | .rsp => lsp | _ => 0
   cf := none
   zf := none
   sf := none
   of := none
   mem := lmem p
   rd := []
-  wr := [⟨lS, scratchLen⟩, ⟨lAU, 1 * p.n⟩]
+  wr := [⟨lS, scratchLen⟩, ⟨lAU, 3 * p.n⟩]
 
 theorem lmem_at {o : Nat} (h : o < 2 ^ 16) : (at' lS o).toNat = 2 ^ 63 + 0x100000 + o := by
   rw [at', BitVec.toNat_add, lS_toNat, BitVec.toNat_ofNat]; omega
@@ -812,23 +812,23 @@ theorem lsat_rc : (famOf p).Tab (List.replicate p.n 0) (lmem p) lS := (famOf p).
 
 theorem lsat_pre (hn : Ns p.n) {stack : Nat} (hs63 : stack < 2 ^ 63) : (levelsContract p stack).pre (lsat p) := by
   have hn32 : p.n ≤ 32 := by omega_using [hn]
-  have hh : heightsOf (lsat p) = 1 := by
-    show Nat.log2 (BitVec.toNat (2 : BitVec 64)) = 1
-    rw [show BitVec.toNat (2 : BitVec 64) = 2 ^ 1 from rfl, Nat.log2_two_pow]
+  have hh : heightsOf (lsat p) = 3 := by
+    show Nat.log2 (BitVec.toNat (8 : BitVec 64)) = 3
+    rw [show BitVec.toNat (8 : BitVec 64) = 2 ^ 3 from rfl, Nat.log2_two_pow]
   have hLA : ∀ k, Layout.laneA k = 3296 + 128 * k := fun _ => rfl
   have hLB : ∀ k, Layout.laneB k = 3808 + 2208 * k := fun _ => rfl
   have hv : ∀ i, Layout.oVar 4 i = 2960 + 8 * i := fun _ => rfl
   have eT : Layout.oSigTmp = 31648 := rfl
-  have hAs : Region.Disjoint ⟨lAU, p.n⟩ ⟨lS, Layout.oSigTmp⟩ :=
+  have hAs : Region.Disjoint ⟨lAU, 3 * p.n⟩ ⟨lS, Layout.oSigTmp⟩ :=
     Offset.disjoint lsp (.inr (by rw [eT]; omega)) (by omega) (by rw [eT]; omega)
   refine ⟨⟨rfl, by rw [hh]; rfl,
-    by show lS.toNat + scratchLen ≤ 2 ^ 64; rw [lS_toNat]; decide, ?_, by rw [hh, Nat.one_mul]; exact hAs, fun _ h => absurd h List.not_mem_nil,
+    by show lS.toNat + scratchLen ≤ 2 ^ 64; rw [lS_toNat]; decide, ?_, by rw [hh]; exact hAs, fun _ h => absurd h List.not_mem_nil,
     fun _ h => absurd h List.not_mem_nil, ?_, ?_, fun _ h => absurd h List.not_mem_nil, ?_, ?_,
     fun _ h => absurd h List.not_mem_nil⟩, ⟨List.replicate p.n 0, List.replicate 16 0, lsat_rc, fun k hk => ?_,
-    fun k hk => ?_, fun k hk => ?_, fun k hk => ?_⟩, .inl rfl, by rw [hh], by rw [hh]; show (0 : BitVec 64).toNat + 1 ≤ 14; decide,
-    by rw [hh]; show (2 : BitVec 64).toNat = 2 ^ 1; decide,
-    fun _ => by show (2 + 8) * p.n ≤ 32 * Layout.nodeSlots; simp only [Layout.nodeSlots]; omega,
-    fun _ => by show (2 + 8) * p.n ≤ 1024; omega, by show (0 : BitVec 64).toNat < 2 ^ 32; decide,
+    fun k hk => ?_, fun k hk => ?_, fun k hk => ?_⟩, .inl rfl, by rw [hh], by rw [hh]; show (0 : BitVec 64).toNat + 3 ≤ 14; decide,
+    by rw [hh]; show (8 : BitVec 64).toNat = 2 ^ 3; decide,
+    fun _ => by show (8 + 8) * p.n ≤ 32 * Layout.nodeSlots; simp only [Layout.nodeSlots]; omega,
+    fun _ => by show 8 * p.n ≤ 1024; omega, by show (0 : BitVec 64).toNat < 2 ^ 32; decide,
     by simp only [varAt]; rw [show (lsat p).mem = lmem p from rfl, show (lsat p).gpr .rdi = lS from rfl,
       lread_zero (by rw [hv]; omega) (by rw [hv]; omega)]; decide,
     by simp only [varAt]; rw [show (lsat p).mem = lmem p from rfl, show (lsat p).gpr .rdi = lS from rfl,
@@ -837,14 +837,14 @@ theorem lsat_pre (hn : Ns p.n) {stack : Nat} (hs63 : stack < 2 ^ 63) : (levelsCo
       lread_zero (by rw [hv]; omega) (by rw [hv]; omega)]; decide,
     by simp only [varAt]; rw [show (lsat p).mem = lmem p from rfl, show (lsat p).gpr .rdi = lS from rfl,
       lread_zero (by rw [hv]; omega) (by rw [hv]; omega)]; decide⟩
-  · rw [hh, Nat.one_mul]; show (lsp + BitVec.ofNat 64 0x200000).toNat + p.n ≤ 2 ^ 64
+  · rw [hh]; show (lsp + BitVec.ofNat 64 0x200000).toNat + 3 * p.n ≤ 2 ^ 64
     have : (lsp + BitVec.ofNat 64 0x200000).toNat = 2 ^ 63 + 0x200000 := by decide
     omega
   · exact (Offset.disjoint_base lsp (k := 8) (by omega) (by rw [show scratchLen = 65536 from rfl]; omega)).symm
-  · rw [hh, Nat.one_mul]; exact (Offset.disjoint_base lsp (k := 8) (by omega) (by omega)).symm
+  · rw [hh]; exact (Offset.disjoint_base lsp (k := 8) (by omega) (by omega)).symm
   · exact (Offset.disjoint_below lsp (n := stack) (d := 0x100000) (k := scratchLen) (by rw [show scratchLen = 65536 from rfl]; omega)).symm
-  · rw [hh, Nat.one_mul]
-    exact (Offset.disjoint_below lsp (n := stack) (d := 0x200000) (k := p.n) (by omega)).symm
+  · rw [hh]
+    exact (Offset.disjoint_below lsp (n := stack) (d := 0x200000) (k := 3 * p.n) (by omega)).symm
   · exact (lbytes_zero (by rw [hLA]; omega) (by rw [hLA]; omega))
   · exact (lbytes_zero (by rw [hLB]; omega) (by rw [hLB]; omega))
   · exact (lbytes_zero (by rw [hLA]; omega) (by rw [hLA]; omega))

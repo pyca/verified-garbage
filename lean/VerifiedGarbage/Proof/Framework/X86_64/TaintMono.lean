@@ -5,6 +5,7 @@ public import VerifiedGarbage.Proof.Framework.TaintSum
 public import VerifiedGarbage.Proof.Framework.RegSetOrder
 import VerifiedGarbage.Proof.Framework.Mem
 import VerifiedGarbage.Proof.Framework.RegionsSub
+import VerifiedGarbage.Proof.Framework.X86_64.ReduceClobbers
 meta import VerifiedGarbage.Proof.Framework.X86_64.Taint
 meta import VerifiedGarbage.Proof.Framework.TaintSum
 meta import VerifiedGarbage.Proof.Framework.RegSetOrder
@@ -1105,7 +1106,7 @@ theorem ne_of_dst {i : Instr} {d : Reg} {j : Nat} (hd : dstOf i = some d) (hc : 
     RegIdx.idx d ≠ j := by
   intro e
   have := hc d e
-  cases i <;> simp_all [clobbers, dstOf]
+  cases i <;> simp_all [reduceClobbers, reduceDstOf]
 
 theorem ne_of_clobbers {i : Instr} {d : Reg} {j : Nat} (hd : clobbers i d = true) (hc : NoWrite i j) :
     RegIdx.idx d ≠ j := by
@@ -1133,8 +1134,8 @@ theorem step_bits {σ σ' : T} {i : Instr} (hs : step σ i = some σ') {j : Nat}
   case mul q =>
     simp only [reduceStep, Option.some.injEq, mulStep] at hs
     subst hs
-    have h₁ := ne_of_clobbers (d := .rax) (by simp [clobbers]) hc
-    have h₂ := ne_of_clobbers (d := .rdx) (by simp [clobbers]) hc
+    have h₁ := ne_of_clobbers (d := .rax) (by simp [reduceClobbers]) hc
+    have h₂ := ne_of_clobbers (d := .rdx) (by simp [reduceClobbers]) hc
     split
     · exact bit_insert _ (bit_insert _ hr)
     · exact bit_erase h₂ (bit_erase h₁ hr)
@@ -1143,8 +1144,8 @@ theorem step_bits {σ σ' : T} {i : Instr} (hs : step σ i = some σ') {j : Nat}
     split at hs <;> [skip; cases hs]
     simp only [Option.some.injEq, mulxStep] at hs
     subst hs
-    have h₁ := ne_of_clobbers (d := hi) (by simp [clobbers]) hc
-    have h₂ := ne_of_clobbers (d := lo) (by simp [clobbers]) hc
+    have h₁ := ne_of_clobbers (d := hi) (by simp [reduceClobbers]) hc
+    have h₂ := ne_of_clobbers (d := lo) (by simp [reduceClobbers]) hc
     split
     · exact bit_insert _ (bit_insert _ hr)
     · exact bit_erase h₁ (bit_erase h₂ hr)

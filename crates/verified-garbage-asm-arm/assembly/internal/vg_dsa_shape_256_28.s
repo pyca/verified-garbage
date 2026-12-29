@@ -6,9 +6,9 @@
 
 vg_dsa_shape_256_28:
 	mov r12, r0
-	ldr r11, [r12, #64]
+	ldr r10, [r12, #64]
 	movw r8, #252
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #512
@@ -67,7 +67,7 @@ vg_dsa_shape_256_28:
 	mov r4, #0
 	sub r4, r4, #1
 	eor r2, r2, r4
-	mov r11, r2
+	mov r8, r2
 	movw r10, #3160
 	add r10, r12, r10
 	movw r9, #3416
@@ -111,7 +111,7 @@ vg_dsa_shape_256_28:
 	cmp r10, r9
 	bne 24b
 	sub r2, r3, #1
-	and r2, r2, r11
+	and r2, r2, r8
 	str r2, [r12, #8]
 	movw r10, #3160
 	add r10, r12, r10
@@ -159,8 +159,8 @@ vg_dsa_shape_256_28:
 	mov r4, #0
 	sub r4, r4, #1
 	eor r2, r2, r4
-	mov r11, r2
-	mov r2, r11
+	mov r8, r2
+	mov r2, r8
 	str r2, [r12, #12]
 	mov r2, #0
 	str r2, [r12, #16]
@@ -168,9 +168,9 @@ vg_dsa_shape_256_28:
 	add r10, r12, r10
 	ldr r4, [r10, #0]
 	str r4, [r12, #32]
-	ldr r11, [r12, #68]
+	ldr r10, [r12, #68]
 	movw r8, #24
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #284
@@ -231,7 +231,7 @@ vg_dsa_shape_256_28:
 	mov r4, #0
 	sub r4, r4, #1
 	eor r2, r2, r4
-	mov r11, r2
+	mov r8, r2
 	movw r10, #696
 	add r10, r12, r10
 	movw r9, #728
@@ -275,7 +275,7 @@ vg_dsa_shape_256_28:
 	cmp r10, r9
 	bne 211b
 	sub r2, r3, #1
-	and r2, r2, r11
+	and r2, r2, r8
 	str r2, [r12, #20]
 	movw r10, #696
 	add r10, r12, r10
@@ -323,7 +323,7 @@ vg_dsa_shape_256_28:
 	mov r4, #0
 	sub r4, r4, #1
 	eor r2, r2, r4
-	mov r11, r2
+	mov r8, r2
 	movw r10, #696
 	add r10, r12, r10
 	movw r9, #728
@@ -367,7 +367,7 @@ vg_dsa_shape_256_28:
 	cmp r10, r9
 	bne 215b
 	sub r2, r3, #1
-	and r2, r2, r11
+	and r2, r2, r8
 	str r2, [r12, #24]
 	movw r10, #696
 	add r10, r12, r10
@@ -415,8 +415,8 @@ vg_dsa_shape_256_28:
 	mov r4, #0
 	sub r4, r4, #1
 	eor r2, r2, r4
-	mov r11, r2
-	mov r2, r11
+	mov r8, r2
+	mov r2, r8
 	str r2, [r12, #28]
 	movw r10, #256
 	add r10, r12, r10

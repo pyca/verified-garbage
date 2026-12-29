@@ -20,9 +20,8 @@ words; `n = 4` for the 256-bit curves), from the code of
 `Impl/Weierstrass/Arm.lean`, as on x86 (`Impl/Ecdsa/X86.lean`):
 
 1. the working space's base goes to `r12`, the callee-saved registers
-   `r4`–`r11` and `lr` are saved in its first 36 bytes, and `out` goes to
-   `lr`, which nothing else uses (so `out` stays known to be public through
-   the computation's stores of secrets); `k`, `d`
+   `r4`–`r11` and `lr` are saved in its first 36 bytes, and `out` in the
+   next 4 (`outAt`); `k`, `d`
    and the hash are read big-endian into slots, and the constants (the
    moduli, `a`, `3b`, `G` and Montgomery's ones in Montgomery form,
    `R² mod n`, and the exponents `p - 2` and `n - 2`) are copied from the
@@ -207,8 +206,8 @@ signature, the public key, ECDH and verification share, rather than the power
 inline: for every curve but P-256, whose code is kept as it is. -/
 def invFn : Bool := c.SP.curve != "p256"
 
-/-- Where `vg_<curve>_inv_mod_<p|n>` keeps its return address: the first word
-of `T5`, which no caller of an inversion holds anything in across it. -/
+/-- Where `vg_<curve>_inv_mod_<p|n>` keeps its return address and `r10`: the
+first two words of `T5`, which no caller of an inversion holds anything in across it. -/
 def invSave : Nat := c.sl T5
 
 /-- `vg_<curve>_inv_mod_<p|n>`'s name (`S`'s), or with `umaal` its `_umaal`
@@ -217,19 +216,16 @@ def invName (S : Impl.Weierstrass.Mont.Modulus) : String :=
   S.fn "inv" ++ if c.umaal then "_umaal" else ""
 
 /-- `vg_<curve>_inv_mod_<p|n>`: `[acc] = [base]^e` (`pow P S`), from the
-working space at `r0`, its return address kept in `invSave` and the caller's
-`lr`, passed in `r10`, kept in `lr` (which `pow` keeps, as the calls of the
-field arithmetic do) and returned in `r10`, as `vg_<curve>_mul` does. -/
+working space at `r0`, its return address and `r10`, in which `pow` counts,
+kept in `invSave`. -/
 def invFnOf (P : PowCfg) (S : Impl.Weierstrass.Mont.Modulus) : Prog isa :=
-  .seq (.block [.mov wb (.reg .r0)]) <| .seq (.block [.str .lr wb c.invSave]) <|
-  .seq (.block [.mov .lr (.reg .r10)]) <| .seq (pow P S c.umaal) <|
-  .seq (.block [.mov .r10 (.reg .lr)]) (.block [.ldr .lr wb c.invSave])
+  .seq (.block [.mov wb (.reg .r0), .str .lr wb c.invSave, .str .r10 wb (c.invSave + 4)]) <|
+  .seq (pow P S c.umaal) (.block [.ldr .lr wb c.invSave, .ldr .r10 wb (c.invSave + 4)])
 
-/-- `pow P S` by a call of `vg_<curve>_inv_mod_<p|n>`: `lr` kept in `r10` and
-the working space passed in `r0`. -/
+/-- `pow P S` by a call of `vg_<curve>_inv_mod_<p|n>`, the working space passed
+in `r0`; the call changes `lr`. -/
 def invCall (P : PowCfg) (S : Impl.Weierstrass.Mont.Modulus) : Prog isa :=
-  .seq (.block [.mov .r10 (.reg .lr), .mov .r0 (.reg wb)]) <|
-  .seq (.call (c.invName S) (c.invFnOf P S)) (.block [.mov .lr (.reg .r10)])
+  .seq (.block [.mov .r0 (.reg wb)]) (.call (c.invName S) (c.invFnOf P S))
 
 /-- An inversion, `pow P S`: by a call (`invCall`) if the curve has the
 functions (`invFn`), else inline. -/
@@ -239,6 +235,17 @@ def inv (P : PowCfg) (S : Impl.Weierstrass.Mont.Modulus) : Prog isa :=
 /-- The callee-saved registers, and where they are saved. -/
 def saved : List (Reg × Nat) :=
   [(.r4, 0), (.r5, 4), (.r6, 8), (.r7, 12), (.r8, 16), (.r9, 20), (.r10, 24), (.r11, 28), (.lr, 32)]
+
+/-- Where the setup keeps the pointer `out`, past the saved registers: no
+register is free to hold it through the calls (`lr` is the calls', and `r10`
+counts in the loops), so the functions that write to `out` read it back at
+the end (`outLoad`). -/
+def outAt : Nat := 36
+
+/-- `lr = out`, from where the setup kept it. A piece of its own: that it is
+public, though it is read from the working space, is a fact of the proof
+(`Proof/Ecdsa/Arm/OutCT.lean`), not of the taint analysis. -/
+def outLoad : Prog isa := .block [.ldr .lr wb outAt]
 
 /-- The constants, and `R = (0 : 1 : 0)`: slots and values. -/
 def consts : List (Nat × Nat) :=
@@ -278,12 +285,12 @@ def shiftCode : Option Nat → List Instr
   | some i => if c.sh = 0 then [] else shrWords c.n (c.sl i) c.sh
 
 /-- The working space from its argument to `r12`; saves the callee-saved
-registers there and moves `out` to `lr`; reads `k`, `d` and the hash (`len`
+registers and `out` there; reads `k`, `d` and the hash (`len`
 bytes each) from the registers `A` names, and shifts the slot `A.hs` holding
 a hash; stores the constants; and sets `R = (0 : 1 : 0)` and the flag (a
 word) to all ones. -/
 def setupWith (A : Args) : Prog isa :=
-  .seq (.block ([scStart A] ++ saveCode ++ ([.mov .lr (.reg .r0)] : List Instr) ++
+  .seq (.block ([scStart A] ++ saveCode ++ ([.str .r0 wb outAt] : List Instr) ++
     loadBytes c.C.len c.n (c.sl K) A.k ++ loadBytes c.C.len c.n (c.sl D) A.d ++
     loadBytes c.C.len c.n (c.sl E) A.e ++ c.shiftCode A.hs)) <|
   .seq c.constsCode (.block [.mov .r4 (.imm 0), .dp .sub .r4 .r4 (.imm 1), .str .r4 wb (c.sl FLAG)])
@@ -306,11 +313,10 @@ def tablesBody : Prog isa :=
 
 /-- `tablesBody` as the function `vg_ec<64 n>_bit_tables` (`bitsTag`), which every function
 that runs the setup calls: its code depends only on `n` and the slots, so the curves of `n` words
-share it (the emitter checks that every call of a name is of the same code). `lr` (`out`) is kept
-in `r6`, the working space is passed in `r8`, and the argument registers `r0`-`r3` are left. -/
+share it (the emitter checks that every call of a name is of the same code). The working space is
+passed in `r8`, and the argument registers `r0`-`r3` are left. -/
 def tablesC : Prog isa :=
-  .seq (.block [.mov .r6 (.reg .lr), .mov .r8 (.reg wb)]) <|
-  .seq (.call ("vg_ec" ++ bitsTag c.n ++ "_bit_tables") c.tablesBody) (.block [.mov .lr (.reg .r6)])
+  .seq (.block [.mov .r8 (.reg wb)]) (.call ("vg_ec" ++ bitsTag c.n ++ "_bit_tables") c.tablesBody)
 
 /-- `setupWith A`, then the tables of `k`, `p - 2` and `n - 2` (`tablesC`). -/
 def setupTables (A : Args) : Prog isa := .seq (c.setupWith A) c.tablesC
@@ -348,12 +354,11 @@ def andFlag : List Instr :=
 def checkRange (a : Nat) : List Instr :=
   c.ltN a ++ ([.mov .r9 (.reg .r5)] : List Instr) ++ c.nonzero a ++ ([.dp .and .r5 .r5 (.reg .r9)] : List Instr) ++ c.andFlag
 
-/-- `is` as the function `nm`, which every caller of the same code shares: `lr` (which can hold an
-argument) is kept in `r10`, and the working space is passed in `r0`, which the function moves back to
-`r12` (a call changes it); `is` writes neither `lr` nor `r12`. -/
+/-- `is` as the function `nm`, which every caller of the same code shares: the working space is
+passed in `r0`, which the function moves back to `r12` (a call changes it, and `lr`); `is` writes
+neither `lr` nor `r12`. -/
 def chkCall (nm : String) (is : List Instr) : Prog isa :=
-  .seq (.block [.mov .r10 (.reg .lr), .mov .r0 (.reg wb)])
-    (.seq (.call nm (.block (.mov wb (.reg .r0) :: is))) (.block [.mov .lr (.reg .r10)]))
+  .seq (.block [.mov .r0 (.reg wb)]) (.call nm (.block (.mov wb (.reg .r0) :: is)))
 
 /-- `checkRange a`, as the function `vg_ec<64 n>_check_range_<tag>`, `tag` naming the slot `a`:
 its code depends only on `n` and the slots, so the curves of `n` words share it (the emitter checks
@@ -391,15 +396,20 @@ def scalar : Prog isa :=
     Mont.addCall c.SN (c.sl TT) (c.sl TT) (c.sl EM) c.umaal,
     Mont.mulCall c.SN (c.sl SM) (c.sl ACC) (c.sl TT) c.umaal,
     Mont.mulCall c.SN (c.sl SS) (c.sl SM) (c.sl ONE) c.umaal,
-    .block (c.checkNonzero (c.sl SS) ++ c.finish)]
+    .block (c.checkNonzero (c.sl SS))]
 
-/-- `vg_ecdsa_<curve>_sign`. -/
-def signWith (generator : Prog isa) : Prog isa :=
+/-- `vg_ecdsa_<curve>_sign` up to its result, with `out` in `lr`. -/
+def signUpTo (generator : Prog isa) : Prog isa :=
   .seq (c.setupTables .sign) <|
   .seq generator <|
   .seq (c.inv c.powP c.SP) <|
   .seq c.middle <|
-  .seq (c.inv c.powN c.SN) c.scalar
+  .seq (c.inv c.powN c.SN) <|
+  .seq c.scalar outLoad
+
+/-- `vg_ecdsa_<curve>_sign`. -/
+def signWith (generator : Prog isa) : Prog isa :=
+  .seq (c.signUpTo generator) (.block c.finish)
 
 
 /-! ## `vg_<curve>_mul`
@@ -424,18 +434,15 @@ first two slots and the number `k` at `K`'s slot, in windows of `winW` bits:
    * `D = R + T` by the complete addition of the curve (`winAdd`), copied
      to `R`.
 
-The counters are `r11` (which the field arithmetic keeps; its bits from 16
+The counters are `r10` (which the field arithmetic keeps; its bits from 16
 on count the pairs of doublings) and, in the scan, `r7`; every address is `r12` plus a constant or a multiple of a counter.
-The function keeps the callee-saved registers `r4`–`r9`, `r11` and `lr`
-past the numbered slots (slot 45's place, the start of the contract's tail,
-below the field arithmetic's own working space), and `r10` in `lr`, which
-the calls of the field arithmetic keep in registers alone (so a public
-`r10`, such as a caller's `out`, stays known to be public through the stores
-of secrets in memory); it returns with `r12` the working space. -/
+The function keeps the callee-saved registers and `lr` past the numbered
+slots (slot 45's place, the start of the contract's tail, below the field
+arithmetic's own working space); it returns with `r12` the working space. -/
 
-/-- Where `vg_<curve>_mul` keeps the callee-saved registers but `r10`: past
-the numbered slots. -/
-def mulSaved : List (Reg × Nat) := (saved.filter (·.1 != .r10)).map fun (r, d) => (r, c.sl nslots + d)
+/-- Where `vg_<curve>_mul` and `vg_<curve>_mul_public` keep the callee-saved
+registers and `lr`: past the numbered slots. -/
+def mulSaved : List (Reg × Nat) := saved.map fun (r, d) => (r, c.sl nslots + d)
 
 /-- The bits of a window: four, or three for coordinates of more than six
 words, whose sixteen multiples would not fit the working space past the
@@ -472,7 +479,7 @@ def winK : TCombCfg :=
   { L := c.ladderCfg, F := c.SP, w := c.winW, J := c.winJ, tsym := "", start := (0, 0), one := c.sl ONEP,
     zero := c.sl ZERO, neg := c.sl TMP, u := c.umaal }
 
-/-- The window `r11` of the scalar, into `r9`: of the bits it has, for the
+/-- The window `r10` of the scalar, into `r9`: of the bits it has, for the
 last one. -/
 def winDigit : Prog isa :=
   .seq (.block c.winK.windowIndex) <| .seq (.block c.winK.lastTest) <|
@@ -484,24 +491,24 @@ def winDbls : Nat → Pt → Pt → Prog isa
   | 0, p, _ => fprog c.SP (fromJ c.rcbSlots p c.zeroPt (c.pt RX RY RZ)) c.umaal
   | k + 1, p, q => .seq (fprog c.SP (c.winDbl c.rcbSlots p q) c.umaal) (winDbls k q p)
 
-/-- One in `r11` past its bits from 16 on, which count the pairs of
+/-- One in `r10` past its bits from 16 on, which count the pairs of
 doublings left (`winDblsL`) above the window's index, below `2^16`. -/
 def pairOne : Nat := 2 ^ 16
 
 /-- A pair of doublings, from the Jacobian `D` into `T` and back, then one
-pair fewer: `r11 -= 2^16`, and `Z` set once `r11`'s bits from 16 on are
+pair fewer: `r10 -= 2^16`, and `Z` set once `r10`'s bits from 16 on are
 zero. -/
 def winPair : Prog isa :=
   .seq (fprog c.SP (c.winDbl c.rcbSlots (c.pt DX DY DZ) (c.pt TX TY TZ)) c.umaal) <|
   .seq (fprog c.SP (c.winDbl c.rcbSlots (c.pt TX TY TZ) (c.pt DX DY DZ)) c.umaal) <|
-    .block [.dp .sub .r11 .r11 (.imm (BitVec.ofNat 32 pairOne)), .mov .r4 (.shifted .r11 .lsr 16),
+    .block [.dp .sub .r10 .r10 (.imm (BitVec.ofNat 32 pairOne)), .mov .r4 (.shifted .r10 .lsr 16),
       .cmp .r4 (.imm 0)]
 
 /-- `winDbls winW` from `D` as a loop: `winW / 2` pairs of doublings
-(`winPair`), counted in `r11`'s bits from 16 on, then `winDbls` of the
+(`winPair`), counted in `r10`'s bits from 16 on, then `winDbls` of the
 rest. -/
 def winDblsL : Prog isa :=
-  .seq (.block [.dp .add .r11 .r11 (.imm (BitVec.ofNat 32 (c.winW / 2 * pairOne)))]) <|
+  .seq (.block [.dp .add .r10 .r10 (.imm (BitVec.ofNat 32 (c.winW / 2 * pairOne)))]) <|
   .seq (.loop c.winPair .ne) (c.winDbls (c.winW % 2) (c.pt DX DY DZ) (c.pt TX TY TZ))
 
 /-- The `winW` doublings from the Jacobian `D`, then `R` in projective
@@ -514,10 +521,10 @@ and `T`, back to `R`, then `Y = 1` where `Z` is zero. -/
 def winQuad : Prog isa :=
   .seq (fprog c.SP (toJ c.rcbSlots (c.pt RX RY RZ) c.zeroPt (c.pt DX DY DZ)) c.umaal) <|
   .seq c.winDblsW
-    (.block (c.nonzero (c.sl RZ) ++ ([.mov .r10 (.reg .r5)] : List Instr) ++
+    (.block (c.nonzero (c.sl RZ) ++ ([.mov .lr (.reg .r5)] : List Instr) ++
       sel (2 * c.n) (c.sl RY) (c.sl ONEP) (c.sl RY)))
 
-/-- One window: `r11 -= 1`, `R = 2^winW R`, the entry `T` of the window, and
+/-- One window: `r10 -= 1`, `R = 2^winW R`, the entry `T` of the window, and
 `R = R + T`. -/
 def winStep : Prog isa :=
   .seq (.block [decCounter]) <| .seq c.winQuad <| .seq c.winDigit <|
@@ -525,19 +532,19 @@ def winStep : Prog isa :=
   .seq (fprog c.SP (c.winAdd c.rcbSlots (c.pt RX RY RZ) (c.pt TX TY TZ) (c.pt DX DY DZ)) c.umaal)
     (.block (Point.copyPt c.n (c.pt RX RY RZ) (c.pt DX DY DZ) ++ [testCounter]))
 
-/-- Entry `r11 + 1` of the table: `T = D + Q`, stored, and `D = T`; then
-`r11 += 1`, and `Z` set once every entry is there. -/
+/-- Entry `r10 + 1` of the table: `T = D + Q`, stored, and `D = T`; then
+`r10 += 1`, and `Z` set once every entry is there. -/
 def winBuildStep : Prog isa :=
   .seq (fprog c.SP (c.winAddM c.rcbSlots (c.pt DX DY DZ) (c.pt RX RY ONEP) (c.pt TX TY TZ)) c.umaal) <|
   .block (entryPtr (c.winTbl + 24 * c.n) (24 * c.n) ++ storePt c.n 0 (c.pt TX TY TZ) ++
     Point.copyPt c.n (c.pt DX DY DZ) (c.pt TX TY TZ) ++
-    ([.dp .add .r11 .r11 (.imm 1), .cmp .r11 (.imm (BitVec.ofNat 32 (2 ^ c.winW - 1)))] : List Instr))
+    ([.dp .add .r10 .r10 (.imm 1), .cmp .r10 (.imm (BitVec.ofNat 32 (2 ^ c.winW - 1)))] : List Instr))
 
 /-- The table: `O`, `Q`, then `[e]Q` for `e` from 2. -/
 def winBuild : Prog isa :=
   .seq (.block (farPtr .r5 c.winTbl ++ storePt c.n 0 (c.pt ZERO ONEP ZERO) ++
     storePt c.n (24 * c.n) (c.pt RX RY ONEP) ++ Point.copyPt c.n (c.pt DX DY DZ) (c.pt RX RY ONEP) ++
-    ([.mov .r11 (.imm 1)] : List Instr)))
+    ([.mov .r10 (.imm 1)] : List Instr)))
     (.loop c.winBuildStep .ne)
 
 /-- `vg_<curve>_mul`'s body: the table of `k`'s bits, the table of the
@@ -547,17 +554,15 @@ def mulBody : Prog isa :=
   .seq (bits (c.sl K) (bitsAt c.n 0) (8 * c.n)) <|
   .seq c.winBuild <|
   .seq (.block (Point.copyPt c.n (c.pt RX RY RZ) (c.pt ZERO ONEP ZERO) ++
-    ([.mov .r11 (.imm (BitVec.ofNat 32 c.winJ))] : List Instr)))
+    ([.mov .r10 (.imm (BitVec.ofNat 32 c.winJ))] : List Instr)))
     (.loop c.winStep .ne)
 
 /-- A function of `vg_<curve>_mul`'s arguments around `body`: the working
-space from `r0` to `r12`, the callee-saved registers kept around the body
-(`mulSaved`, and `r10` in `lr`). -/
+space from `r0` to `r12`, the callee-saved registers and `lr` kept around the
+body (`mulSaved`), so that it may change them. -/
 def mulFnOf (body : Prog isa) : Prog isa :=
   .seq (.block (.mov wb (.reg .r0) :: c.mulSaved.map fun (r, d) => .str r wb d)) <|
-  .seq (.block [.mov .lr (.reg .r10)]) <|
-  .seq body <|
-  .seq (.block [.mov .r10 (.reg .lr)]) (.block (c.mulSaved.map fun (r, d) => .ldr r wb d))
+  .seq body (.block (c.mulSaved.map fun (r, d) => .ldr r wb d))
 
 /-- `vg_<curve>_mul`: `mulBody` in `mulFnOf`. -/
 def mulFn : Prog isa := c.mulFnOf c.mulBody
@@ -587,8 +592,7 @@ neither point is the point at infinity and they have distinct `x` (both `Z`
 and `H = X₂Z₁² - X₁Z₂²` are not zero), and else the complete addition, on
 the points in projective coordinates (`pubSlow`). Both the table and the
 digits add by calls of one function, `vg_<curve>_mul_public_add`
-(`pubAddFn`, `pubAddCall`), so `lr` is not kept across the body: `pubFn`
-keeps it, and `r10`, in memory.
+(`pubAddFn`, `pubAddCall`), which keeps its return address in memory.
 
 The code between two branches on `k` or `Q` is one definition
 (`pubAddHead`, `pubTableLoad`, `pubStepHead`, …), a piece with no such
@@ -601,7 +605,7 @@ def pubBits : Nat := 8 * c.C.len
 /-- `Y = 1` where `Z = 0`, for the point `p`: the point at infinity as
 `(0 : 1 : 0)`. -/
 def pubFixY (p : Pt) : List Instr :=
-  c.nonzero p.z ++ ([.mov .r10 (.reg .r5)] : List Instr) ++ sel (2 * c.n) p.y (c.sl ONEP) p.y
+  c.nonzero p.z ++ ([.mov .lr (.reg .r5)] : List Instr) ++ sel (2 * c.n) p.y (c.sl ONEP) p.y
 
 /-- `o = p + q` for any Jacobian `p` and `q` by the complete addition: `p`
 in projective coordinates in `o`, `q` in `p`, their sum in `q`, and it in
@@ -627,18 +631,22 @@ it may change. -/
 def pubAdd (p q o : Pt) : Prog isa :=
   .seq (c.pubAddHead p q) (.ite .ne (fprog c.SP (jacTail c.rcbSlots p q o) c.umaal) (c.pubSlow p q o))
 
+/-- Where `vg_<curve>_mul_public_add` keeps its return address: after the
+registers `vg_<curve>_mul_public` keeps (`mulSaved`). -/
+def pubAddSave : Nat := c.sl nslots + 36
+
 /-- The function `vg_<curve>_mul_public_add`: `R = D + T` by `pubAdd`, the
-working space passed in `r0`. -/
+working space passed in `r0`, its return address kept in `pubAddSave`. -/
 def pubAddFn : Prog isa :=
-  .seq (.block [.mov wb (.reg .r0)]) (c.pubAdd (c.pt DX DY DZ) (c.pt TX TY TZ) (c.pt RX RY RZ))
+  .seq (.block [.mov wb (.reg .r0), .str .lr wb c.pubAddSave]) <|
+  .seq (c.pubAdd (c.pt DX DY DZ) (c.pt TX TY TZ) (c.pt RX RY RZ)) (.block [.ldr .lr wb c.pubAddSave])
 
 /-- `vg_<curve>_mul_public_add`'s name, or with `umaal` its `_umaal` variant's. -/
 def pubAddName : String :=
   s!"vg_{c.SP.curve}_mul_public_add" ++ if c.umaal then "_umaal" else ""
 
 /-- `R = D + T` by a call of `vg_<curve>_mul_public_add`, on the working
-space at `r12`: `vg_<curve>_mul_public`'s body keeps nothing in `lr`, which
-the call changes (`pubFn`). -/
+space at `r12`; the call changes `lr`. -/
 def pubAddCall : Prog isa :=
   .seq (.block [.mov .r0 (.reg wb)]) (.call c.pubAddName c.pubAddFn)
 
@@ -646,25 +654,25 @@ def pubAddCall : Prog isa :=
 def pubTableLoad : List Instr :=
   farPtr .r5 (bitsAt c.n 0) ++ loadPt c.n 0 (c.pt TX TY TZ) ++ Point.copyPt c.n (c.pt DX DY DZ) (c.pt RX RY RZ)
 
-/-- `R` stored as entry `r11` of the table; `r11 += 1`, and `Z` set once the
+/-- `R` stored as entry `r10` of the table; `r10 += 1`, and `Z` set once the
 eight entries are there. -/
 def pubTableStore : List Instr :=
   entryPtr c.winTbl (24 * c.n) ++ storePt c.n 0 (c.pt RX RY RZ) ++
-    ([.dp .add .r11 .r11 (.imm 1), .cmp .r11 (.imm 8)] : List Instr)
+    ([.dp .add .r10 .r10 (.imm 1), .cmp .r10 (.imm 8)] : List Instr)
 
-/-- Entry `r11` of the table: `R = R + [2]Q`, through `D`, stored. -/
+/-- Entry `r10` of the table: `R = R + [2]Q`, through `D`, stored. -/
 def pubTableStep : Prog isa :=
   .seq (.block c.pubTableLoad) <|
   .seq c.pubAddCall (.block c.pubTableStore)
 
 /-- The table's start: `Q = (x : y : 1)` stored as entry 0, `[2]Q` in the
-table of bits' place, and `r11 = 1`. -/
+table of bits' place, and `r10 = 1`. -/
 def pubTableInit : Prog isa :=
   .seq (.block (copy (2 * c.n) (c.sl RZ) (c.sl ONEP) ++ farPtr .r5 c.winTbl ++
     storePt c.n 0 (c.pt RX RY RZ))) <|
   .seq (fprog c.SP (c.winDbl c.rcbSlots (c.pt RX RY RZ) (c.pt DX DY DZ)) c.umaal)
     (.block (farPtr .r5 (bitsAt c.n 0) ++ storePt c.n 0 (c.pt DX DY DZ) ++
-      ([.mov .r11 (.imm 1)] : List Instr)))
+      ([.mov .r10 (.imm 1)] : List Instr)))
 
 /-- The table: `[2e + 1]Q` for `e` from 1, after `pubTableInit`. -/
 def pubTable : Prog isa := .seq c.pubTableInit (.loop c.pubTableStep .ne)
@@ -672,17 +680,17 @@ def pubTable : Prog isa := .seq c.pubTableInit (.loop c.pubTableStep .ne)
 /-- The entry of the odd digit `r9` into `p`. -/
 def pubEntry (p : Pt) : List Instr := digitEntry c.winTbl (12 * c.n) ++ loadPt c.n 0 p
 
-/-- One position of the search for the top digit: the position `r11` moved
+/-- One position of the search for the top digit: the position `r10` moved
 down and its digit loaded. `Z` is clear while the digit is zero and a
 position is left. -/
 def pubTopStep : Prog isa :=
   .seq (.block (decCounter :: digitLoad (bitsAt c.n 0)))
     (.ite .eq (.block [testCounter]) (.block [.cmp .r9 (.reg .r9)]))
 
-/-- `r11` = the highest position whose digit is not zero (0 if every digit
+/-- `r10` = the highest position whose digit is not zero (0 if every digit
 is zero), and `r9` = its digit. -/
 def pubTop : Prog isa :=
-  .seq (.block [.movw .r11 (BitVec.ofNat 16 c.pubBits)]) (.loop c.pubTopStep .ne)
+  .seq (.block [.movw .r10 (BitVec.ofNat 16 c.pubBits)]) (.loop c.pubTopStep .ne)
 
 /-- The sum's start: the entry of the top digit `r9`, or the point at
 infinity if it is zero. -/
@@ -691,14 +699,14 @@ def pubStart : Prog isa :=
   .ite .ne (.block (c.pubEntry (c.pt RX RY RZ)))
     (.block (Point.copyPt c.n (c.pt RX RY RZ) (c.pt ZERO ONEP ZERO)))
 
-/-- A digit's start: `r11 -= 1`, `D = 2R`, and the digit into `r9`, `Z` set if
+/-- A digit's start: `r10 -= 1`, `D = 2R`, and the digit into `r9`, `Z` set if
 it is zero. -/
 def pubStepHead : Prog isa :=
   .seq (.block [decCounter]) <|
   .seq (fprog c.SP (c.winDbl c.rcbSlots (c.pt RX RY RZ) (c.pt DX DY DZ)) c.umaal)
     (.block (digitLoad (bitsAt c.n 0)))
 
-/-- One digit: `r11 -= 1`, `D = 2R`, and `R = D + T` for the digit's entry
+/-- One digit: `r10 -= 1`, `D = 2R`, and `R = D + T` for the digit's entry
 `T`, or `R = D` if the digit is zero. `Z` is set after digit 0. -/
 def pubStep : Prog isa :=
   .seq c.pubStepHead <|
@@ -721,28 +729,19 @@ def pubBody : Prog isa :=
   .seq (.block [testCounter]) <|
   .seq (.ite .ne (.loop c.pubStep .ne) (.block [])) c.pubFinal
 
-/-- Where `vg_<curve>_mul_public` keeps the callee-saved registers: where
-`vg_<curve>_mul` does, and `r10` too (`saved`). -/
-def pubSaved : List (Reg × Nat) := saved.map fun (r, d) => (r, c.sl nslots + d)
+/-- `vg_<curve>_mul_public`: `pubBody` in `mulFnOf`. -/
+def pubFn : Prog isa := c.mulFnOf c.pubBody
 
-/-- `vg_<curve>_mul_public`: `pubBody`, from the working space at `r0` to
-`r12`, with the callee-saved registers and `lr` kept around it in
-`pubSaved`, so that the body may change `lr` (`pubAddCall`). -/
-def pubFn : Prog isa :=
-  .seq (.block (.mov wb (.reg .r0) :: c.pubSaved.map fun (r, d) => .str r wb d)) <|
-  .seq c.pubBody (.block (c.pubSaved.map fun (r, d) => .ldr r wb d))
-
-/-- The point at `px`, `py` copied to `R`'s first two slots, `lr` kept in
-`r10` across the call to come, as the calls of the point and Montgomery
-functions do, and the working space in `r0`. -/
+/-- The point at `px`, `py` copied to `R`'s first two slots, and the working
+space in `r0` for the call to come. -/
 def callMulArgs (px py : Nat) : List Instr :=
   copy (2 * c.n) (c.sl RX) (c.sl px) ++ copy (2 * c.n) (c.sl RY) (c.sl py) ++
-    [.mov .r10 (.reg .lr), .mov .r0 (.reg wb)]
+    [.mov .r0 (.reg wb)]
 
 /-- A call of the function `fn`, of `vg_<curve>_mul`'s arguments, named
 `name`, on the point at `px`, `py`. -/
 def callMul (name : String) (fn : Prog isa) (px py : Nat) : Prog isa :=
-  .seq (.block (c.callMulArgs px py)) <| .seq (.call name fn) (.block [.mov .lr (.reg .r10)])
+  .seq (.block (c.callMulArgs px py)) (.call name fn)
 
 /-- A call of `vg_<curve>_mul` (`C`'s) on the point at `px`, `py`. -/
 def mulAt (C : Impl.Weierstrass.Mul.Curve) (px py : Nat) : Prog isa :=

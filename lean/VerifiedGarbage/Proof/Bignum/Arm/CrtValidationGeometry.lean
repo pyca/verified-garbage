@@ -1258,7 +1258,7 @@ open VG.Proof.X25519.Arm (Rest)
 theorem crt_checkProduct_ok (s : State) {base : BitVec 32} {size len o a d w : Nat}
     (h : CrtCheckProductInput base size len o a d w s) :
     WP isa checkProduct s fun t =>
-      t.gpr .r11 = (if val32 s.mem (State.addr base) a (4 * w + 2) =
+      t.gpr .r5 = (if val32 s.mem (State.addr base) a (4 * w + 2) =
         Proof.Rsa.Mont.numAt s.mem (State.addr base) w 0 then 1 else 0) ∧
       Outs (State.addr base) [(d, 4 * (4 * w + 2)), (o, 4 * (4 * w + 2))] s.mem t.mem ∧
       Frame [⟨State.addr base, size⟩] s.mem t.mem ∧ t.gpr .r0 = base ∧ Rest roundClobbers s t := by
@@ -1383,7 +1383,7 @@ theorem crt_validateProductWith_ok (s : State) {base : BitVec 32} {size len prod
     {count : List Instr} (h : CrtValidateInput base size len product cmp pad a b cp cq w s)
     (hc : CountFrom count base size m n s) (hm : 0 < m) (hm' : m ≤ 2 * w) (hn : 0 < n) (hn' : n ≤ 2 * w) :
     WP isa (validateProductWith count) s fun t =>
-      t.gpr .r11 = (if val32 s.mem (State.addr base) a m * val32 s.mem (State.addr base) b n =
+      t.gpr .r5 = (if val32 s.mem (State.addr base) a m * val32 s.mem (State.addr base) b n =
         Proof.Rsa.Mont.numAt s.mem (State.addr base) w 0 then 1 else 0) ∧
       Outs (State.addr base) [(128, 20), (product, 4 * (4 * w + 2)),
         (pad, 4 * (4 * w + 2)), (cmp, 4 * (4 * w + 2))] s.mem t.mem ∧
@@ -1406,7 +1406,7 @@ theorem crt_validateProductWith_ok (s : State) {base : BitVec 32} {size len prod
 theorem crt_validateProduct_ok (s : State) {base : BitVec 32} {size len product cmp pad a b cp cq w : Nat}
     (h : CrtValidateInput base size len product cmp pad a b cp cq w s) :
     WP isa validateProduct s fun t =>
-      t.gpr .r11 = (if val32 s.mem (State.addr base) a (2 * w) * val32 s.mem (State.addr base) b (2 * w) =
+      t.gpr .r5 = (if val32 s.mem (State.addr base) a (2 * w) * val32 s.mem (State.addr base) b (2 * w) =
         Proof.Rsa.Mont.numAt s.mem (State.addr base) w 0 then 1 else 0) ∧
       Outs (State.addr base) [(128, 20), (product, 4 * (4 * w + 2)),
         (pad, 4 * (4 * w + 2)), (cmp, 4 * (4 * w + 2))] s.mem t.mem ∧

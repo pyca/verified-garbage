@@ -87,7 +87,7 @@ vg_keccak_absorb_scratch:
 	movt r8, #21845
 	ldr r9, [r1, #536]
 	ldr r10, [r1, #532]
-	ldr r11, [r1, #540]
+	ldr lr, [r1, #540]
 	ldr r2, [r9, #0]
 	ldr r3, [r9, #4]
 	eor r12, r3, r2, lsr #16
@@ -693,10 +693,10 @@ vg_keccak_absorb_scratch:
 212:
 211:
 210:
-	sub r11, r11, r10
+	sub lr, lr, r10
 	str r9, [r1, #536]
 	str r10, [r1, #532]
-	str r11, [r1, #540]
+	str lr, [r1, #540]
 	bl {vg_keccak_f1600_rounds}
 	ldr r2, [r1, #540]
 	ldr r3, [r1, #532]

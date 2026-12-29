@@ -24,7 +24,7 @@ planes in the bytes that use them, which a masked exchange of neighbouring
 planes makes. The S-box runs on the left word's eight planes, then on the
 right word's.
 
-The scratch buffer at `r8` holds, in 4-byte slots: all ones and the
+The scratch buffer at `r8` holds, in 4-byte slots: the
 S-box's spills (0–31); the left word's S-box output during a round
 (32–39); the planes of `D1` (40–55) and `D2` (56–71); the table of the
 bitsliced subkeys, sixteen planes each, in the order the rounds use them

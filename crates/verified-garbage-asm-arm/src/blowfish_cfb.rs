@@ -54,12 +54,12 @@ add r1, r8, #40
 mov r2, #1
 bl {vg_blowfish_ecb_encrypt_entry}
 ldr r9, [r6, #0]
-ldr r10, [r8, #40]
-eor r9, r9, r10
+ldr r3, [r8, #40]
+eor r9, r9, r3
 str r9, [r6, #0]
 ldr r9, [r6, #4]
-ldr r10, [r8, #44]
-eor r9, r9, r10
+ldr r3, [r8, #44]
+eor r9, r9, r3
 str r9, [r6, #4]
 ldr r9, [r6, #0]
 str r9, [r8, #40]
@@ -169,12 +169,12 @@ add r1, r8, #40
 mov r2, #1
 bl {vg_blowfish_ecb_encrypt_entry}
 ldr r9, [r6, #0]
-ldr r10, [r8, #40]
-eor r9, r9, r10
+ldr r3, [r8, #40]
+eor r9, r9, r3
 str r9, [r6, #0]
 ldr r9, [r6, #4]
-ldr r10, [r8, #44]
-eor r9, r9, r10
+ldr r3, [r8, #44]
+eor r9, r9, r3
 str r9, [r6, #4]
 ldr r9, [r8, #48]
 str r9, [r8, #40]
@@ -283,12 +283,12 @@ lsr r9, r7, #3
 cmp r9, #0
 beq 22f
 ldr r9, [r6, #0]
-ldr r10, [r8, #40]
-eor r9, r9, r10
+ldr r3, [r8, #40]
+eor r9, r9, r3
 str r9, [r6, #0]
 ldr r9, [r6, #4]
-ldr r10, [r8, #44]
-eor r9, r9, r10
+ldr r3, [r8, #44]
+eor r9, r9, r3
 str r9, [r6, #4]
 ldr r9, [r6, #0]
 str r9, [r8, #40]
@@ -301,8 +301,8 @@ b 23f
 add r0, r8, #40
 24:
 ldrb r9, [r6, #0]
-ldrb r10, [r0, #0]
-eor r9, r9, r10
+ldrb r3, [r0, #0]
+eor r9, r9, r3
 strb r9, [r6, #0]
 add r0, r0, #1
 add r6, r6, #1
@@ -414,12 +414,12 @@ str r9, [r8, #48]
 ldr r9, [r6, #4]
 str r9, [r8, #52]
 ldr r9, [r6, #0]
-ldr r10, [r8, #40]
-eor r9, r9, r10
+ldr r3, [r8, #40]
+eor r9, r9, r3
 str r9, [r6, #0]
 ldr r9, [r6, #4]
-ldr r10, [r8, #44]
-eor r9, r9, r10
+ldr r3, [r8, #44]
+eor r9, r9, r3
 str r9, [r6, #4]
 ldr r9, [r8, #48]
 str r9, [r8, #40]
@@ -432,8 +432,8 @@ b 23f
 add r0, r8, #40
 24:
 ldrb r9, [r6, #0]
-ldrb r10, [r0, #0]
-eor r9, r9, r10
+ldrb r3, [r0, #0]
+eor r9, r9, r3
 strb r9, [r6, #0]
 add r0, r0, #1
 add r6, r6, #1

@@ -24,7 +24,7 @@ namespace VG.Impl.SlhDsa.X86_64.Sha2
 open VG.X86_64
 open VG.Impl.Sha3.X86_64 (at_)
 open VG.Spec.SlhDsa (Params)
-open VG.Impl.SlhDsa.X86_64.Shake (kgSave kgRestore seedLanes treeLanes writeKeys xmssCode)
+open VG.Impl.SlhDsa.X86_64.Shake (kgSave kgRestore seedLanes treeLanes seedCall treeCall writeKeys xmssCode)
 
 /-- The internal functions of a SHA2 parameter set's code: the SHAKE code's
 (`thash4` and the functions above it) and the compression function of
@@ -41,18 +41,24 @@ variable (p : Params) (f : Fns)
 
 /-- The functions of the parameter set `p`, named `set`, over the `thash4`
 `t4` whose name ends with `t4sfx`, the code `wots` that computes four leaves
-with the `thash4` of a name, whose name ends with `wsfx`, and the compression
+with the `thash4` of a name, whose name ends with `wsfx`, the code `leaves`
+that computes the leaves of a subtree of FORS with it, whose name ends with
+`lsfx`, and the compression
 function `cCode` named `cName`: `vg_slhdsa_sha2_thash4_n16{t4sfx}`,
-`vg_slhdsa_sha2_wots4_n16{wsfx}`, `vg_slhdsa_sha2_levels_n16{sfx}`, … as `Shake.Fns.ofVariant` names them for SHAKE. -/
-def Fns.ofVariant (sfx t4sfx wsfx : String) (t4 : Prog isa) (wots : String → Prog isa) (set : String) (cName : String) (cCode : Prog isa)
+`vg_slhdsa_sha2_wots4_n16{wsfx}`, `vg_slhdsa_sha2_forsleaves_{set}{lsfx}`, and, as `Shake.Fns.ofVariant` names them for
+SHAKE, whose code they share, `vg_slhdsa_levels_n16{sfx}`, … and, with `wsfx`
+`""`, `vg_slhdsa_wots4_n16`, and with `lsfx` `""`, `vg_slhdsa_forsleaves_{set}`. -/
+def Fns.ofVariant (sfx t4sfx wsfx lsfx : String) (t4 : Prog isa) (wots leaves : String → Prog isa) (set : String) (cName : String) (cCode : Prog isa)
     (hs : Impl.Pbkdf2.Md.X86_64.Stream) : Fns where
   t4name := s!"vg_slhdsa_sha2_thash4_n{p.n}{t4sfx}"
   t4 := t4
-  wotsName := s!"vg_slhdsa_sha2_wots4_n{p.n}{wsfx}"
+  wotsName := if wsfx = "" then s!"vg_slhdsa_wots4_n{p.n}" else s!"vg_slhdsa_sha2_wots4_n{p.n}{wsfx}"
   wots := wots s!"vg_slhdsa_sha2_thash4_n{p.n}{t4sfx}"
-  levelsName := s!"vg_slhdsa_sha2_levels_n{p.n}{sfx}"
-  xmssName := s!"vg_slhdsa_sha2_xmss_{set}{sfx}"
-  forsName := s!"vg_slhdsa_sha2_fors_{set}{sfx}"
+  leavesName := if lsfx = "" then s!"vg_slhdsa_forsleaves_{set}" else s!"vg_slhdsa_sha2_forsleaves_{set}{lsfx}"
+  leaves := leaves s!"vg_slhdsa_sha2_thash4_n{p.n}{t4sfx}"
+  levelsName := s!"vg_slhdsa_levels_n{p.n}{sfx}"
+  xmssName := s!"vg_slhdsa_xmss_{set}{sfx}"
+  forsName := s!"vg_slhdsa_fors_{set}{sfx}"
   cName := cName
   cCode := cCode
   hs := hs
@@ -80,25 +86,28 @@ def midPrep : List Instr :=
       .alu .add .rsi (.imm (BitVec.ofNat 32 oBlk)), .mov32 .rdx (.imm 1), .mov .rcx (.reg .rbx),
       .alu .add .rcx (.imm (BitVec.ofNat 32 oCScr))]
 
+/-- `midPrep` as a function, which key generation, signing and verification call. -/
+def midCall : Prog isa := .call s!"vg_slhdsa_sha2_mid_prep_n{p.n}" (.block (midPrep p))
+
 /-! ## Key generation -/
 
 /-- The prologue: the registers saved, the keys and the lanes' `PK.seed`,
 and the mid-state's arguments. -/
-def kgPro : List Instr :=
-  kgSave .rcx ++ [.mov .rbx (.reg .rcx), .mov .r12 (.reg .rsi), .mov .r13 (.reg .rdx)] ++
-    (List.range 3).flatMap (fun c => copyWords .rbx (Layout.oKeys + 32 * c) .rdi (p.n * c) (p.n / 8)) ++
-    seedLanes p ++ midPrep p
+def kgPro : Prog isa :=
+  .seq (.block (kgSave .rcx ++ [.mov .rbx (.reg .rcx), .mov .r12 (.reg .rsi), .mov .r13 (.reg .rdx)] ++
+    (List.range 3).flatMap (fun c => copyWords .rbx (Layout.oKeys + 32 * c) .rdi (p.n * c) (p.n / 8))))
+    (.seq (seedCall p) (midCall p))
 
 /-- After the mid-state: the lanes' addresses and the arguments of `xmssTree`. -/
-def kgTree : List Instr :=
-  [.mov32 .r10 (.imm (BitVec.ofNat 32 (p.d - 1))), .mov32 .r9 (.imm 0)] ++ treeLanes p .r10 .r9 ++
-    [.mov .rdi (.reg .rbx), .mov32 .rsi (.imm 0xffffffff), .mov .rdx (.reg .rbx),
-      .alu .add .rdx (.imm (BitVec.ofNat 32 Layout.oSigTmp))]
+def kgTree : Prog isa :=
+  .seq (.block [.mov32 .r10 (.imm (BitVec.ofNat 32 (p.d - 1))), .mov32 .r9 (.imm 0)]) (.seq (treeCall p)
+    (.block [.mov .rdi (.reg .rbx), .mov32 .rsi (.imm 0xffffffff), .mov .rdx (.reg .rbx),
+      .alu .add .rdx (.imm (BitVec.ofNat 32 Layout.oSigTmp))]))
 
 /-- `keygen` for `p`. -/
 def keyGen : Prog isa :=
-  .seq (.block (kgPro p)) (.seq (.call f.cName f.cCode)
-    (.seq (.block (kgTree p)) (.seq (.call f.xmssName (xmssCode p f.toFns))
+  .seq (kgPro p) (.seq (.call f.cName f.cCode)
+    (.seq (kgTree p) (.seq (.call f.xmssName (xmssCode p f.toFns))
       (.block (copyWords .rbx Layout.oPkRoot .rbx Layout.oMsg (p.n / 8) ++ writeKeys p ++ kgRestore)))))
 
 /-! ## Signing
@@ -199,15 +208,15 @@ def hashD (fR : Nat) : Prog isa :=
 
 /-- The frame's prologue: SHAKE's but for the round constants, then the
 mid-state's arguments. -/
-def signPro : List Instr :=
-  [.store8 (stk (fHdr + 1)) .r8, .mov .rdi (.mem (stk fScr))] ++ kgSave .rdi ++
+def signPro : Prog isa :=
+  .seq (.block ([.store8 (stk (fHdr + 1)) .r8, .mov .rdi (.mem (stk fScr))] ++ kgSave .rdi ++
     [.mov .rbx (.reg .rdi), .mov .rsi (.mem (stk fKey))] ++
-    (List.range 4).flatMap (fun c => copyWords .rbx (Layout.oKeys + 32 * c) .rsi (p.n * c) (p.n / 8)) ++
-    seedLanes p ++ midPrep p
+    (List.range 4).flatMap (fun c => copyWords .rbx (Layout.oKeys + 32 * c) .rsi (p.n * c) (p.n / 8))))
+    (.seq (seedCall p) (midCall p))
 
 /-- The body of the frame. -/
 def signBody : Prog isa :=
-  .seq (.block (signPro p)) (.seq (.call f.cName f.cCode)
+  .seq (signPro p) (.seq (.call f.cName f.cCode)
     (.seq (hashR p f) (.seq (hashD p f fSig) (signTail p f.toFns))))
 
 /-- `sign` for `p`. -/
@@ -227,34 +236,39 @@ one that computes the chains of a WOTS⁺ signature. -/
 structure VFns extends Verify.VFns where
   chainsName : String
 
+/-- The name of the function of the chains whose name ends with `chsfx`: with
+`""`, SHAKE's (`Verify.VFns.ofVariant`), whose code it shares. -/
+def chainsNameOf (chsfx : String) : String :=
+  if chsfx = "" then s!"vg_slhdsa_chains_n{p.n}" else s!"vg_slhdsa_sha2_chains_n{p.n}{chsfx}"
+
 /-- Those for the parameter set `p`, named `set`, and the variant whose suffix
 is `sfx`: `thash1`, whose name ends with `t1sfx`, and the function of the
 chains, the code `chains` makes over the `thash4` of a name, whose name ends
 with `chsfx`. -/
 def vfnsOf (set sfx t1sfx chsfx : String) (t1 : Prog isa) (chains : String → Prog isa) : VFns where
-  forsPkName := s!"vg_slhdsa_sha2_forspk_{set}{sfx}"
+  forsPkName := s!"vg_slhdsa_forspk_{set}{sfx}"
   xmssPkName := s!"vg_slhdsa_sha2_xmsspk_{set}{sfx}"
   t1name := s!"vg_slhdsa_sha2_thash1_n{p.n}{t1sfx}"
   t1 := t1
-  chains := .call s!"vg_slhdsa_sha2_chains_n{p.n}{chsfx}" (chains f.t4name)
-  chainsName := s!"vg_slhdsa_sha2_chains_n{p.n}{chsfx}"
+  chains := .call (chainsNameOf p chsfx) (chains f.t4name)
+  chainsName := chainsNameOf p chsfx
 
 /-- The chains of a signature, four at a time, over the `thash4` named
 `t4name`, whose code is `t4`. -/
 def chains4 (t4name : String) (t4 : Prog isa) : Prog isa :=
-  Verify.wotsChains p ⟨t4name, t4, "", .block [], "", "", ""⟩
+  Verify.wotsChains p ⟨t4name, t4, "", .block [], "", .block [], "", "", ""⟩
 
 /-- The frame's prologue: SHAKE's but for the round constants, then the
 mid-state's arguments. -/
-def verifyPro : List Instr :=
-  [.store8 (stk (fHdr + 1)) .r8, .mov .rdi (.mem (stk fScr)), .mov .rsi (.mem (stk fKey))] ++
+def verifyPro : Prog isa :=
+  .seq (.block ([.store8 (stk (fHdr + 1)) .r8, .mov .rdi (.mem (stk fScr)), .mov .rsi (.mem (stk fKey))] ++
     kgSave .rdi ++ [.mov .rbx (.reg .rdi)] ++
-    (List.range 2).flatMap (fun c => copyWords .rbx (Layout.oPkSeed + 32 * c) .rsi (p.n * c) (p.n / 8)) ++
-    seedLanes p ++ midPrep p
+    (List.range 2).flatMap (fun c => copyWords .rbx (Layout.oPkSeed + 32 * c) .rsi (p.n * c) (p.n / 8))))
+    (.seq (seedCall p) (midCall p))
 
 /-- The body of verification's frame. -/
 def verifyBody (g : Verify.VFns) : Prog isa :=
-  .seq (.block (verifyPro p)) (.seq (.call f.cName f.cCode) (.seq (hashD p f fVSig) (verifyTail p f.toFns g)))
+  .seq (verifyPro p) (.seq (.call f.cName f.cCode) (.seq (hashD p f fVSig) (verifyTail p f.toFns g)))
 
 /-- `verify` for `p`. -/
 def verify (g : Verify.VFns) : Prog isa := verifyWith p (verifyBody p f g)

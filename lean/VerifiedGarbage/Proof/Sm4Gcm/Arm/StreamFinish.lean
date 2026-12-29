@@ -62,9 +62,9 @@ theorem or_zero_iff (lo hi : BitVec 32) : (lo ||| hi).toNat = 0 ↔ (hi ++ lo).t
     subst h1 h2; rfl
 
 /-- After `textAbsorb`, from `m₀`: GHASH has absorbed `x`. -/
-structure TaOut (c st w sp k7 k8 : BitVec 32) (s₀ : State) (H : Block) (x₀ x : List Byte) (m₀ : Mem) (s : State) :
+structure TaOut (c st w sp fp k8 : BitVec 32) (s₀ : State) (H : Block) (x₀ x : List Byte) (m₀ : Mem) (s : State) :
     Prop where
-  env : Env c st w sp k7 k8 s
+  env : Env c st w sp fp k8 s
   args : ArgsKeep 5 s₀ s
   hH : blockAt s.mem (State.addr c + BitVec.ofNat 64 240) = H
   abs : Absorbed m₀ (State.addr st + BitVec.ofNat 64 16) (State.addr st + BitVec.ofNat 64 32) H x₀ →
@@ -72,7 +72,7 @@ structure TaOut (c st w sp k7 k8 : BitVec 32) (s₀ : State) (H : Block) (x₀ x
   frame : Frame (taFrame st w sp) m₀ s.mem
 
 section
-variable {c st w sp k7 k8 : BitVec 32} (L : Lay c st w sp)
+variable {c st w sp fp k8 : BitVec 32} (L : Lay c st w sp)
 include L
 
 omit L in
@@ -87,13 +87,13 @@ theorem t_taFrame {m m' : Mem} (h : Frame (tFrame st w sp 16) m m') : Frame (taF
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl <;> simp
 
-theorem textAbsorb_ok [VG.Proof.Gcm.Arm.GhashLaw] {s₀ s : State} {H : Block} {a ct : List Byte} (he : Env c st w sp k7 k8 s)
+theorem textAbsorb_ok [VG.Proof.Gcm.Arm.GhashLaw] {s₀ s : State} {H : Block} {a ct : List Byte} (he : Env c st w sp fp k8 s)
     (hk : ArgsKeep 5 s₀ s) (hf : s₀.sp.toNat + 4 * 5 ≤ 2 ^ 32) (hin : args s₀ 5 ∈ s₀.rd)
     (hA : ∀ r ∈ taFrame st w sp, (args s₀ 5).Disjoint r)
     (hH : blockAt s.mem (State.addr c + BitVec.ofNat 64 240) = H)
     (hd : DataOk st w sp s (arg s₀ 2) (arg s₀ 3).toNat)
     (ha : a.length % 16 = k8.toNat % 16) (hP : (arg s₀ 1 ++ arg s₀ 0).toNat = ct.length) :
-    WP isa textAbsorb s (TaOut c st w sp k7 k8 s₀ H (ghashInput a ct)
+    WP isa textAbsorb s (TaOut c st w sp fp k8 s₀ H (ghashInput a ct)
       (ghashInput a (ct ++ bytesAt s.mem (State.addr (arg s₀ 2)) (arg s₀ 3).toNat)) s.mem) := by
   have hn := (arg s₀ 3).isLt
   obtain ⟨i5, v5⟩ := hk.at hf hin 3 (by decide) (show 4 * 3 = 12 from rfl)
@@ -143,7 +143,7 @@ theorem textAbsorb_ok [VG.Proof.Gcm.Arm.GhashLaw] {s₀ s : State} {H : Block} {
     · simp only [x', hc, ite_false, Proof.Gcm.ghashInput_of_ne hc, List.length_append, Proof.Gcm.length_zeros]
       have := Proof.Gcm.length_pad_mod a.length; omega_arith
   have hlt := Nat.mod_lt a.length (show 16 > 0 by decide)
-  have mid : WP isa (.ite .eq firstFlush (.block [])) s₂ fun s₄ => Env c st w sp k7 k8 s₄ ∧ ArgsKeep 5 s₀ s₄ ∧
+  have mid : WP isa (.ite .eq firstFlush (.block [])) s₂ fun s₄ => Env c st w sp fp k8 s₄ ∧ ArgsKeep 5 s₀ s₄ ∧
       blockAt s₄.mem (State.addr c + BitVec.ofNat 64 240) = H ∧
       (Absorbed s.mem (State.addr st + BitVec.ofNat 64 16) (State.addr st + BitVec.ofNat 64 32) H (ghashInput a ct) →
         Absorbed s₄.mem (State.addr st + BitVec.ofNat 64 16) (State.addr st + BitVec.ofNat 64 32) H x') ∧
@@ -198,7 +198,7 @@ theorem textAbsorb_ok [VG.Proof.Gcm.Arm.GhashLaw] {s₀ s : State} {H : Block} {
   have hk₅ := hk₄.of_eq hK₅.mem hK₅.sp hK₅.rd hK₅.wr
   have hrd₅ : s₅.rd = s.rd := hk₅.rd.trans hk.rd.symm
   have hwr₅ : s₅.wr = s.wr := hk₅.wr.trans hk.wr.symm
-  have hai : AbsIn c st w sp k7 k8 16 H x' (arg s₀ 2) (arg s₀ 3).toNat s₅ :=
+  have hai : AbsIn c st w sp fp k8 16 H x' (arg s₀ 2) (arg s₀ 3).toNat s₅ :=
     ⟨he₅, h4₅, by rw [h5₅]; simp, by rw [h6₅, hx', lowTo_mod16 hP], hd.of_eq hrd₅ hwr₅, by rw [hK₅.mem]; exact hH₄⟩
   refine WP.mono (WP.with_rdwr (absorb_ok L (.inr rfl) hai)) fun s₆ hh => ?_
   obtain ⟨ho, rd₆, wr₆, sp₆⟩ := hh
@@ -276,9 +276,9 @@ theorem t_tagFrame {st w sp : BitVec 32} {o : Nat} {m m' : Mem} (h : Frame (tFra
     Frame (tagFrame st w sp o) m m' := h.sub tFrame_sub
 
 /-- After `finTag o`, from `m₀`, for additional data of `ah:k8` bytes. -/
-structure FinOut (c st w sp ah k8 : BitVec 32) (na : Nat) (s₀ : State) (o : Nat) (H : Block) (a ct : List Byte)
+structure FinOut (c st w sp fp ah k8 : BitVec 32) (na : Nat) (s₀ : State) (o : Nat) (H : Block) (a ct : List Byte)
     (m₀ : Mem) (s : State) : Prop where
-  env : ∃ k7, Env c st w sp k7 k8 s
+  env : Env c st w sp fp k8 s
   args : ArgsKeep na s₀ s
   out : Absorbed m₀ (State.addr st + BitVec.ofNat 64 16) (State.addr st + BitVec.ofNat 64 32) H (ghashInput a ct) →
     bytesAt s.mem (State.addr w + BitVec.ofNat 64 o) 16 =
@@ -287,15 +287,15 @@ structure FinOut (c st w sp ah k8 : BitVec 32) (na : Nat) (s₀ : State) (o : Na
   frame : Frame (tagFrame st w sp o) m₀ s.mem
 
 section
-variable {c st w sp k7 k8 : BitVec 32} (L : Lay c st w sp)
+variable {c st w sp fp ah k8 : BitVec 32} (L : Lay c st w sp)
 include L
 
 theorem finTag_ok [VG.Proof.Gcm.Arm.GhashLaw] {na : Nat} (hna : 2 ≤ na) {s₀ s : State} {o : Nat} (ho : o = 0 ∨ o = 112) {H : Block}
-    {a ct : List Byte} (he : Env c st w sp k7 k8 s) (hk : ArgsKeep na s₀ s) (hf : s₀.sp.toNat + 4 * na ≤ 2 ^ 32)
+    {a ct : List Byte} (he : Env c st w sp fp k8 s) (h5 : s.gpr .r5 = ah) (hk : ArgsKeep na s₀ s) (hf : s₀.sp.toNat + 4 * na ≤ 2 ^ 32)
     (hin : args s₀ na ∈ s₀.rd) (hA : ∀ r ∈ tagFrame st w sp o, (args s₀ na).Disjoint r)
     (hH : blockAt s.mem (State.addr c + BitVec.ofNat 64 240) = H)
     (ha : a.length % 16 = k8.toNat % 16) (hP : (arg s₀ 1 ++ arg s₀ 0).toNat = ct.length) :
-    WP isa (finTag o) s (FinOut c st w sp k7 k8 na s₀ o H a ct s.mem) := by
+    WP isa (finTag o) s (FinOut c st w sp fp ah k8 na s₀ o H a ct s.mem) := by
   have hlt := Nat.mod_lt (ghashInput a ct).length (show 16 > 0 by decide)
   obtain ⟨i2, v2⟩ := hk.at hf hin 0 (by omega_arith) (show 4 * 0 = 0 from rfl)
   obtain ⟨i3, v3⟩ := hk.at hf hin 1 (by omega_arith) (show 4 * 1 = 4 from rfl)
@@ -352,29 +352,30 @@ theorem finTag_ok [VG.Proof.Gcm.Arm.GhashLaw] {na : Nat} (hna : 2 ≤ na) {s₀ 
   rw [hK₀₃.mem] at hf₄
   -- the lengths
   have w0 := hfl.env.r8
-  have w1 := hfl.env.r7
+  have w1 : s₄.gpr .r5 = ah := by
+    rw [hfl.r5, hg₃ _ (by decide), hg₂ _ (by decide), hg₁ _ (by decide) (by decide), h5]
   obtain ⟨j2, w2⟩ := hk₄.at hf hin 0 (by omega_arith) (show 4 * 0 = 0 from rfl)
   obtain ⟨j3, w3⟩ := hk₄.at hf hin 1 (by omega_arith) (show 4 * 1 = 4 from rfl)
-  obtain ⟨s₅, run₅, h4₅, h5₅, h6₅, h7₅, hg₅, hK₅⟩ : ∃ s₅, runBlock isa [.mov .r4 (.reg .r8), .mov .r5 (.reg .r7),
-      .ldrSp .r6 0, .ldrSp .r7 4] s₄ = some s₅ ∧ s₅.gpr .r4 = k8 ∧ s₅.gpr .r5 = k7 ∧ s₅.gpr .r6 = arg s₀ 0 ∧
-      s₅.gpr .r7 = arg s₀ 1 ∧ (∀ r, r ≠ .r4 → r ≠ .r5 → r ≠ .r6 → r ≠ .r7 → s₅.gpr r = s₄.gpr r) ∧ Keeps s₄ s₅ := by
+  obtain ⟨s₅, run₅, h4₅, h5₅, h6₅, h7₅, hg₅, hK₅⟩ : ∃ s₅, runBlock isa [.mov .r4 (.reg .r8),
+      .ldrSp .r6 0, .ldrSp .r12 4] s₄ = some s₅ ∧ s₅.gpr .r4 = k8 ∧ s₅.gpr .r5 = ah ∧ s₅.gpr .r6 = arg s₀ 0 ∧
+      s₅.gpr .r12 = arg s₀ 1 ∧ (∀ r, r ≠ .r4 → r ≠ .r6 → r ≠ .r12 → s₅.gpr r = s₄.gpr r) ∧ Keeps s₄ s₅ := by
     refine ⟨_, by arun [j2, w2, j3, w3], ?_, ?_, ?_, ?_, ?_, ?_⟩
     · simp [gpr_setReg, w0]
     · simp [gpr_setReg, w1]
     · simp [gpr_setReg, w2]
     · simp [gpr_setReg, w3]
-    · intro r a b d e; simp [gpr_setReg, a, b, d, e]
+    · intro r a b d; simp [gpr_setReg, a, b, d]
     · exact ⟨rfl, rfl, rfl, rfl⟩
   refine WP.seq (WP.of_runBlock ⟨s₅, run₅, ?_⟩)
-  have he₅ := hfl.env.set7 h7₅ (fun r hr => by
+  have he₅ := hfl.env.keep (fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl <;> exact hg₅ _ (by decide) (by decide) (by decide) (by decide))
+    rcases hr with rfl | rfl | rfl | rfl | rfl <;> exact hg₅ _ (by decide) (by decide) (by decide))
     hK₅.sp hK₅.rd hK₅.wr
   have hk₅ := hk₄.of_eq hK₅.mem hK₅.sp hK₅.rd hK₅.wr
   refine WP.mono (WP.with_rdwr (tag_ok L ho he₅ (H := H) (by rw [hK₅.mem]; exact hfl.hH) rfl)) fun s₆ hh => ?_
   obtain ⟨tg, rd₆, wr₆, sp₆⟩ := hh
   rw [h4₅, h5₅, h6₅, h7₅, hP, hK₅.mem] at tg
-  refine ⟨⟨_, tg.env⟩, hk₄.frame hf tg.frame hA (sp₆.trans hK₅.sp) (rd₆.trans hK₅.rd) (wr₆.trans hK₅.wr), fun hab => ?_, ?_⟩
+  refine ⟨tg.env, hk₄.frame hf tg.frame hA (sp₆.trans hK₅.sp) (rd₆.trans hK₅.rd) (wr₆.trans hK₅.wr), fun hab => ?_, ?_⟩
   · rw [tg.out]
     have hw := (hfl.abs (by rw [hK₀₃.mem]; exact hab)).whole_eq (by
       simp only [List.length_append, Proof.Gcm.length_zeros]; exact Proof.Gcm.length_pad_mod _)
@@ -430,13 +431,13 @@ open VG.Spec.Gcm (Block blockAt blocksAt)
 open VG.Proof.Gcm (Ctr xorKs)
 
 section
-variable {c st w sp k7 k8 : BitVec 32} (L : Lay c st w sp)
+variable {c st w sp fp k8 : BitVec 32} (L : Lay c st w sp)
 include L
 
 /-- The rest of the keystream block. -/
 theorem cryptHead_ok {icb : Block} {P : Nat} {D : BitVec 32} {n : Nat} {s : State}
-    (h : CrIn c st w sp k7 k8 icb P D n s) (hn : n ≠ 0) (hP : P % 16 ≠ 0) :
-    WP isa cryptHead s (fun s' => ∃ j, j = min (16 - P % 16) n ∧ CrMid c st w sp k7 k8 icb P D n s.mem j s') := by
+    (h : CrIn c st w sp fp k8 icb P D n s) (hn : n ≠ 0) (hP : P % 16 ≠ 0) :
+    WP isa cryptHead s (fun s' => ∃ j, j = min (16 - P % 16) n ∧ CrMid c st w sp fp k8 icb P D n s.mem j s') := by
   obtain hlt : P % 16 < 16 := Nat.mod_lt _ (by decide)
   have hn' := h.data.ok.lt32
   have he := h.env
@@ -487,7 +488,7 @@ theorem cryptHead_ok {icb : Block} {P : Nat} {D : BitVec 32} {n : Nat} {s : Stat
       ((h.data.take hkn).ok.st.sub_right (Lay.stSub (by decide))).symm⟩
   obtain g : ∀ r, r ≠ .r0 → r ≠ .r1 → r ≠ .r2 → r ≠ .r3 → r ≠ .r12 → r ≠ .r4 → r ≠ .r5 → s₃.gpr r = s.gpr r :=
     fun r a b c d e f i => by rw [lo.other r a b c d e, hg₂ r b c f i, hg r d e]
-  obtain he₃ : Env c st w sp k7 k8 s₃ := he.keep (fun r hr => by
+  obtain he₃ : Env c st w sp fp k8 s₃ := he.keep (fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl <;>
       exact g _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
@@ -546,7 +547,7 @@ theorem splitCtr_ok {s : State} {D : BitVec 32} {n j : Nat} (hj : j ≤ n) (hn :
 
 omit L in
 /-- The arguments of `vg_sm4_ctr32` for the whole blocks. -/
-theorem wholeArgs_ok {s : State} (he : Env c st w sp k7 k8 s) :
+theorem wholeArgs_ok {s : State} (he : Env c st w sp fp k8 s) :
     ∃ s', runBlock isa [.mov .r0 (.reg .r9), addI .r2 .r10 48] s = some s' ∧
       s'.gpr .r0 = c ∧ s'.gpr .r2 = st + BitVec.ofNat 32 48 ∧
       (∀ r, r ≠ .r0 → r ≠ .r2 → s'.gpr r = s.gpr r) ∧ Keeps s s' := by
@@ -558,10 +559,10 @@ theorem wholeArgs_ok {s : State} (he : Env c st w sp k7 k8 s) :
   · exact ⟨rfl, rfl, rfl, rfl⟩
 
 /-- The arguments of `vg_sm4_ctr32` on `nb` whole blocks at `D + j`. -/
-theorem ctrWhole_mk {D : BitVec 32} {j nb : Nat} {s : State} (he : Env c st w sp k7 k8 s)
+theorem ctrWhole_mk {D : BitVec 32} {j nb : Nat} {s : State} (he : Env c st w sp fp k8 s)
     (h0 : s.gpr .r0 = c) (h2 : s.gpr .r2 = st + BitVec.ofNat 32 48)
     (h3 : s.gpr .r3 = D + BitVec.ofNat 32 j) (h12 : s.gpr .r12 = BitVec.ofNat 32 nb)
-    (hdj : DataW c st w sp k7 k8 s (D + BitVec.ofNat 32 j) (16 * nb)) :
+    (hdj : DataW c st w sp fp k8 s (D + BitVec.ofNat 32 j) (16 * nb)) :
     CtrCall s c (st + BitVec.ofNat 32 48) (D + BitVec.ofNat 32 j) nb := by
   obtain eC := L.stA (d := 48) (by decide)
   have hk := he.sp
@@ -579,7 +580,7 @@ theorem ctrWhole_mk {D : BitVec 32} {j nb : Nat} {s : State} (he : Env c st w sp
   · exact covers_cons (he.perm.stC (by decide)) hdj.wr
 
 /-- The arguments of `vg_sm4_ctr32` on the keystream block. -/
-theorem ctrTail_mk {s : State} (he : Env c st w sp k7 k8 s)
+theorem ctrTail_mk {s : State} (he : Env c st w sp fp k8 s)
     (h0 : s.gpr .r0 = c) (h2 : s.gpr .r2 = st + BitVec.ofNat 32 48)
     (h3 : s.gpr .r3 = st + BitVec.ofNat 32 64) (h12 : s.gpr .r12 = BitVec.ofNat 32 1) :
     CtrCall s c (st + BitVec.ofNat 32 48) (st + BitVec.ofNat 32 64) 1 := by
@@ -601,8 +602,8 @@ theorem ctrTail_mk {s : State} (he : Env c st w sp k7 k8 s)
 
 /-- Whole blocks. -/
 theorem cryptWhole_ok {icb : Block} {P : Nat} {D : BitVec 32} {n : Nat} {m₀ : Mem} {j : Nat} {s : State}
-    (h : CrMid c st w sp k7 k8 icb P D n m₀ j s) (hc : ciphOf s.mem (State.addr c) = ciphOf m₀ (State.addr c)) :
-    WP isa cryptWhole s (fun s' => ∃ j', j' = j + 16 * ((n - j) / 16) ∧ CrMid c st w sp k7 k8 icb P D n m₀ j' s' ∧
+    (h : CrMid c st w sp fp k8 icb P D n m₀ j s) (hc : ciphOf s.mem (State.addr c) = ciphOf m₀ (State.addr c)) :
+    WP isa cryptWhole s (fun s' => ∃ j', j' = j + 16 * ((n - j) / 16) ∧ CrMid c st w sp fp k8 icb P D n m₀ j' s' ∧
       n - j' < 16) := by
   have hn' := h.data.ok.lt32
   have he := h.env
@@ -610,11 +611,11 @@ theorem cryptWhole_ok {icb : Block} {P : Nat} {D : BitVec 32} {n : Nat} {m₀ : 
   generalize hnb : (n - j) / 16 = nb at h12 h4 h5 hz
   obtain h16 : 16 * nb ≤ n - j := by omega_arith
   refine WP.seq (WP.of_runBlock ⟨s₁, run₁, ?_⟩)
-  obtain he₁ : Env c st w sp k7 k8 s₁ := he.keep (fun r hr => by
+  obtain he₁ : Env c st w sp fp k8 s₁ := he.keep (fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl <;> exact hg₁ _ (by decide) (by decide) (by decide) (by decide) (by decide)
       (by decide)) hk₁.sp hk₁.rd hk₁.wr
-  obtain hd₁ : DataW c st w sp k7 k8 s₁ D n := h.data.of_eq hk₁.rd hk₁.wr
+  obtain hd₁ : DataW c st w sp fp k8 s₁ D n := h.data.of_eq hk₁.rd hk₁.wr
   refine WP.ite (decide (nb = 0)) (eval_eq' hz) (fun ht => ?_) (fun hf => ?_)
   · have h0 : nb = 0 := by simpa using ht
     subst h0
@@ -627,7 +628,7 @@ theorem cryptWhole_ok {icb : Block} {P : Nat} {D : BitVec 32} {n : Nat} {m₀ : 
     obtain eD := h.data.ok.addr (j := j) (by omega_arith)
     obtain ⟨s₂, run₂, h0', h2', hg₂, hk₂⟩ := wholeArgs_ok he₁
     refine WP.seq (WP.of_runBlock ⟨s₂, run₂, ?_⟩)
-    obtain he₂ : Env c st w sp k7 k8 s₂ := he₁.keep (fun r hr => by
+    obtain he₂ : Env c st w sp fp k8 s₂ := he₁.keep (fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl | rfl <;> exact hg₂ _ (by decide) (by decide))
       hk₂.sp hk₂.rd hk₂.wr
@@ -695,14 +696,14 @@ theorem cryptWhole_ok {icb : Block} {P : Nat} {D : BitVec 32} {n : Nat} {m₀ : 
       · exact ⟨_, by simp, fun _ h => h⟩
 
 /-- The keystream block zeroed and the arguments of `vg_sm4_ctr32` on it. -/
-theorem tailArgs_ok {s : State} (he : Env c st w sp k7 k8 s) :
+theorem tailArgs_ok {s : State} (he : Env c st w sp fp k8 s) :
     ∃ s', runBlock isa tailArgs s = some s' ∧
       s'.mem = Cmac.store4 s.mem (State.addr st + BitVec.ofNat 64 64) 0 0 0 0 ∧
       s'.gpr .r0 = c ∧ s'.gpr .r2 = st + BitVec.ofNat 32 48 ∧
       s'.gpr .r3 = st + BitVec.ofNat 32 64 ∧ s'.gpr .r12 = BitVec.ofNat 32 1 ∧
       (∀ r, r ≠ .r0 → r ≠ .r2 → r ≠ .r3 → r ≠ .r12 → s'.gpr r = s.gpr r) ∧
       s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp := by
-  obtain h9 := he.r9; have h10 := he.r10; have h11 := he.r11
+  obtain h9 := he.r9; have h10 := he.r10; have h11 := he.r7
   obtain w₀ := he.perm.stW (show 64 + 4 ≤ 80 by decide)
   obtain w₁ := he.perm.stW (show 68 + 4 ≤ 80 by decide)
   obtain w₂ := he.perm.stW (show 72 + 4 ≤ 80 by decide)
@@ -717,10 +718,10 @@ theorem tailArgs_ok {s : State} (he : Env c st w sp k7 k8 s) :
   all_goals rfl
 
 /-- The last bytes' keystream block, from `vg_sm4_ctr32`. -/
-structure TailKs (c st w sp k7 k8 : BitVec 32) (icb : Block) (P : Nat) (D : BitVec 32) (n : Nat) (m₀ : Mem)
+structure TailKs (c st w sp fp k8 : BitVec 32) (icb : Block) (P : Nat) (D : BitVec 32) (n : Nat) (m₀ : Mem)
     (j : Nat) (s₀ s : State) : Prop where
-  mid : CrMid c st w sp k7 k8 icb P D n m₀ j s₀
-  env : Env c st w sp k7 k8 s
+  mid : CrMid c st w sp fp k8 icb P D n m₀ j s₀
+  env : Env c st w sp fp k8 s
   r4 : s.gpr .r4 = D + BitVec.ofNat 32 j
   r5 : s.gpr .r5 = BitVec.ofNat 32 (n - j)
   ks : blockAt s.mem (State.addr st + BitVec.ofNat 64 64) =
@@ -734,12 +735,12 @@ structure TailKs (c st w sp k7 k8 : BitVec 32) (icb : Block) (P : Nat) (D : BitV
 
 /-- The new keystream block. -/
 theorem tailKs_ok {icb : Block} {P : Nat} {D : BitVec 32} {n : Nat} {m₀ : Mem} {j : Nat} {s : State}
-    (h : CrMid c st w sp k7 k8 icb P D n m₀ j s) (hc : ciphOf s.mem (State.addr c) = ciphOf m₀ (State.addr c)) :
-    WP isa (.seq (.block tailArgs) ctrCall) s (TailKs c st w sp k7 k8 icb P D n m₀ j s) := by
+    (h : CrMid c st w sp fp k8 icb P D n m₀ j s) (hc : ciphOf s.mem (State.addr c) = ciphOf m₀ (State.addr c)) :
+    WP isa (.seq (.block tailArgs) ctrCall) s (TailKs c st w sp fp k8 icb P D n m₀ j s) := by
   have he := h.env
   obtain ⟨s₂, run₂, hm₂, h0, h2, h3, h12, hg₂, hrd₂, hwr₂, hsp₂⟩ := tailArgs_ok L he
   refine WP.seq (WP.of_runBlock ⟨s₂, run₂, ?_⟩)
-  obtain he₂ : Env c st w sp k7 k8 s₂ := he.keep (fun r hr => by
+  obtain he₂ : Env c st w sp fp k8 s₂ := he.keep (fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl <;>
       exact hg₂ _ (by decide) (by decide) (by decide) (by decide)) hsp₂ hrd₂ hwr₂
@@ -778,9 +779,9 @@ theorem tailKs_ok {icb : Block} {P : Nat} {D : BitVec 32} {n : Nat} {m₀ : Mem}
 
 /-- The last bytes XORed with the new keystream block. -/
 theorem tailXor_ok {icb : Block} {P : Nat} {D : BitVec 32} {n : Nat} {m₀ : Mem} {j : Nat} {s₀ s : State}
-    (h : TailKs c st w sp k7 k8 icb P D n m₀ j s₀ s) (hj : n - j < 16) (h0 : n - j ≠ 0) :
+    (h : TailKs c st w sp fp k8 icb P D n m₀ j s₀ s) (hj : n - j < 16) (h0 : n - j ≠ 0) :
     WP isa (.seq (.block [addI .r1 .r10 64, .mov .r2 (.reg .r4), .mov .r3 (.reg .r5)]) xorLoop) s
-      (CrOut c st w sp k7 k8 icb P D n m₀) := by
+      (CrOut c st w sp fp k8 icb P D n m₀) := by
   have hm := h.mid
   have hn' := hm.data.ok.lt32
   obtain hw : (P + j) % 16 = 0 := hm.whole.resolve_left h0
@@ -868,15 +869,15 @@ theorem tailXor_ok {icb : Block} {P : Nat} {D : BitVec 32} {n : Nat} {m₀ : Mem
 
 /-- The last bytes, with a new keystream block. -/
 theorem cryptTail_ok {icb : Block} {P : Nat} {D : BitVec 32} {n : Nat} {m₀ : Mem} {j : Nat} {s : State}
-    (h : CrMid c st w sp k7 k8 icb P D n m₀ j s) (hj : n - j < 16)
+    (h : CrMid c st w sp fp k8 icb P D n m₀ j s) (hj : n - j < 16)
     (hc : ciphOf s.mem (State.addr c) = ciphOf m₀ (State.addr c)) :
-    WP isa cryptTail s (CrOut c st w sp k7 k8 icb P D n m₀) := by
+    WP isa cryptTail s (CrOut c st w sp fp k8 icb P D n m₀) := by
   have hn' := h.data.ok.lt32
   have he := h.env
   obtain ⟨s₁, run₁, hz, hg₁, hm₁, hrd₁, hwr₁, hsp₁⟩ := cmp0_ok s .r5 h.r5 (by omega_arith)
   refine WP.seq (WP.of_runBlock ⟨s₁, run₁, ?_⟩)
-  obtain he₁ : Env c st w sp k7 k8 s₁ := he.keep (fun r _ => by rw [hg₁]) hsp₁ hrd₁ hwr₁
-  obtain h₁ : CrMid c st w sp k7 k8 icb P D n m₀ j s₁ :=
+  obtain he₁ : Env c st w sp fp k8 s₁ := he.keep (fun r _ => by rw [hg₁]) hsp₁ hrd₁ hwr₁
+  obtain h₁ : CrMid c st w sp fp k8 icb P D n m₀ j s₁ :=
     ⟨he₁, h.le, (by rw [hg₁]; exact h.r4), (by rw [hg₁]; exact h.r5),
       h.data.of_eq hrd₁ hwr₁, (fun hc₀ => by rw [hm₁]; exact h.ctr hc₀), (fun hc₀ => by rw [hm₁]; exact h.done hc₀),
       (by rw [hm₁]; exact h.rest), h.whole, (by rw [hm₁]; exact h.frame)⟩
@@ -888,20 +889,20 @@ theorem cryptTail_ok {icb : Block} {P : Nat} {D : BitVec 32} {n : Nat} {m₀ : M
     exact WP.seq (WP.mono (tailKs_ok L h₁ (by rw [hm₁]; exact hc)) fun _ ht => tailXor_ok L ht hj h0)
 
 theorem CrMid.ciph {icb : Block} {P : Nat} {D : BitVec 32} {n : Nat} {m₀ : Mem} {j : Nat} {s : State}
-    (h : CrMid c st w sp k7 k8 icb P D n m₀ j s) : ciphOf s.mem (State.addr c) = ciphOf m₀ (State.addr c) :=
+    (h : CrMid c st w sp fp k8 icb P D n m₀ j s) : ciphOf s.mem (State.addr c) = ciphOf m₀ (State.addr c) :=
   ciph_frame h.frame (ctx_crFrame L h.data)
 
 omit L in
 theorem CrIn.keep {icb : Block} {P : Nat} {D : BitVec 32} {n : Nat} {s s' : State}
-    (h : CrIn c st w sp k7 k8 icb P D n s) (hg : s'.gpr = s.gpr) (hk : Keeps s s') : CrIn c st w sp k7 k8 icb P D n s' :=
+    (h : CrIn c st w sp fp k8 icb P D n s) (hg : s'.gpr = s.gpr) (hk : Keeps s s') : CrIn c st w sp fp k8 icb P D n s' :=
   ⟨h.env.keep (fun r _ => by rw [hg]) hk.sp hk.rd hk.wr, by rw [hg]; exact h.r4, by rw [hg]; exact h.r5,
     by rw [hg]; exact h.r6, h.data.of_eq hk.rd hk.wr⟩
 
 /-- The rest of the keystream block first, if there is one. -/
 theorem cryptFill_ok {icb : Block} {P : Nat} {D : BitVec 32} {n : Nat} {s : State}
-    (h : CrIn c st w sp k7 k8 icb P D n s) (h0 : n ≠ 0) :
+    (h : CrIn c st w sp fp k8 icb P D n s) (h0 : n ≠ 0) :
     WP isa cryptFill s (fun s' => ∃ j, j = (if P % 16 = 0 then 0 else min (16 - P % 16) n) ∧
-      CrMid c st w sp k7 k8 icb P D n s.mem j s') := by
+      CrMid c st w sp fp k8 icb P D n s.mem j s') := by
   obtain ⟨s₂, run₂, hz₂, hg₂, hm₂, hrd₂, hwr₂, hsp₂⟩ := cmp0_ok s .r6 h.r6
     (by have := Nat.mod_lt P (show 16 > 0 by decide); omega_arith)
   obtain h₂ := h.keep hg₂ ⟨hm₂, hrd₂, hwr₂, hsp₂⟩
@@ -918,8 +919,8 @@ theorem cryptFill_ok {icb : Block} {P : Nat} {D : BitVec 32} {n : Nat} {s : Stat
 
 /-- `crypt`. -/
 theorem crypt_ok {icb : Block} {P : Nat} {D : BitVec 32} {n : Nat} {s : State}
-    (h : CrIn c st w sp k7 k8 icb P D n s) :
-    WP isa crypt s (CrOut c st w sp k7 k8 icb P D n s.mem) := by
+    (h : CrIn c st w sp fp k8 icb P D n s) :
+    WP isa crypt s (CrOut c st w sp fp k8 icb P D n s.mem) := by
   have hn' := h.data.ok.lt32
   obtain ⟨s₁, run₁, hz, hg₁, hm₁, hrd₁, hwr₁, hsp₁⟩ := cmp0_ok s .r5 h.r5 hn'
   obtain h₁ := h.keep hg₁ ⟨hm₁, hrd₁, hwr₁, hsp₁⟩
@@ -971,7 +972,7 @@ theorem scLay {s₀ : State} (h : streamCryptPre s₀) : Lay (s₀.gpr .r0) (s�
 
 /-- After the entry, from `s₀`. -/
 structure SC1 (s₀ s₁ : State) : Prop where
-  env : Env (s₀.gpr .r0) (s₀.gpr .r1) (arg s₀ 4) s₀.sp (s₀.gpr .r7) (s₀.gpr .r2) s₁
+  env : Env (s₀.gpr .r0) (s₀.gpr .r1) (arg s₀ 4) s₀.sp (s₀.gpr .r11) (s₀.gpr .r2) s₁
   args : ArgsKeep 5 s₀ s₁
   saved : SavedAt s₁.mem (arg s₀ 4) s₀
   frame : Frame [savedR (arg s₀ 4)] s₀.mem s₁.mem
@@ -1022,19 +1023,19 @@ variable {s₀ : State} (h : streamCryptPre s₀)
 include h
 
 /-- The data, as `crypt` needs it. -/
-theorem sc_dataW {k7 : BitVec 32} {s : State} (hk : ArgsKeep 5 s₀ s) :
-    DataW (s₀.gpr .r0) (s₀.gpr .r1) (arg s₀ 4) s₀.sp k7 (s₀.gpr .r2) s (arg s₀ 2) (arg s₀ 3).toNat := by
+theorem sc_dataW {fp : BitVec 32} {s : State} (hk : ArgsKeep 5 s₀ s) :
+    DataW (s₀.gpr .r0) (s₀.gpr .r1) (arg s₀ 4) s₀.sp fp (s₀.gpr .r2) s (arg s₀ 2) (arg s₀ 3).toNat := by
   obtain ⟨hrd, hwr, -, dcD, -, dsD, -, -, dDW, -, -, -, -, bD, -, -, -, fD, -, -, -⟩ := h
   obtain hD : Covers [⟨State.addr (arg s₀ 2), (arg s₀ 3).toNat⟩] s.wr := by
     rw [hk.wr, hwr]; exact covers_of_mem (by simp)
   exact ⟨⟨covers_left hD, (arg s₀ 3).isLt, fD, dsD.symm, dDW, bD⟩, hD, dcD⟩
 
 /-- The input of `crypt`, for `P` bytes of text so far. -/
-theorem sc_crIn {k7 : BitVec 32} {s : State} (he : Env (s₀.gpr .r0) (s₀.gpr .r1) (arg s₀ 4) s₀.sp k7 (s₀.gpr .r2) s)
+theorem sc_crIn {fp : BitVec 32} {s : State} (he : Env (s₀.gpr .r0) (s₀.gpr .r1) (arg s₀ 4) s₀.sp fp (s₀.gpr .r2) s)
     (hk : ArgsKeep 5 s₀ s) (h4 : s.gpr .r4 = arg s₀ 2) (h5 : s.gpr .r5 = arg s₀ 3)
     (h6 : s.gpr .r6 = BitVec.ofNat 32 ((arg s₀ 0).toNat % 16)) (icb : Block) {P : Nat}
     (hP : (arg s₀ 1 ++ arg s₀ 0).toNat = P) :
-    CrIn (s₀.gpr .r0) (s₀.gpr .r1) (arg s₀ 4) s₀.sp k7 (s₀.gpr .r2) icb P (arg s₀ 2) (arg s₀ 3).toNat s :=
+    CrIn (s₀.gpr .r0) (s₀.gpr .r1) (arg s₀ 4) s₀.sp fp (s₀.gpr .r2) icb P (arg s₀ 2) (arg s₀ 3).toNat s :=
   ⟨he, h4, by rw [h5]; simp, by rw [h6, lowTo_mod16 hP], sc_dataW h hk⟩
 
 /-- The stack arguments are apart from what the pieces write. -/
@@ -1067,7 +1068,7 @@ section
 variable {c st w sp : BitVec 32} (L : Lay c st w sp)
 include L
 
-theorem stp_crFrame {k7 k8 : BitVec 32} {s : State} {D : BitVec 32} {n : Nat} (hd : DataW c st w sp k7 k8 s D n)
+theorem stp_crFrame {fp k8 : BitVec 32} {s : State} {D : BitVec 32} {n : Nat} (hd : DataW c st w sp fp k8 s D n)
     {d k : Nat} (h1 : d + k ≤ 48) :
     ∀ r ∈ crFrame st w sp D n, (⟨State.addr st + BitVec.ofNat 64 d, k⟩ : Region).Disjoint r := by
   intro r hr
@@ -1184,7 +1185,7 @@ theorem enc_run [VG.Proof.Gcm.Arm.GhashLaw] {s₀ : State} (h : streamCryptPre s
   refine WP.seq (WP.block_append (sc1_wp h fun s₁ h1 => ?_))
   obtain ⟨s₂, run₂, h4, h5, h6, hg₂, hK₂⟩ := textArgs_run h1.args spf hin
   refine WP.of_runBlock ⟨s₂, run₂, ?_⟩
-  obtain he₂ := h1.env.keep (fun r hr => by
+  have he₂ := h1.env.keep (fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl <;> exact hg₂ _ (by decide) (by decide) (by decide)) hK₂.sp hK₂.rd hK₂.wr
   obtain hk₂ := h1.args.of_eq hK₂.mem hK₂.sp hK₂.rd hK₂.wr
@@ -1193,7 +1194,7 @@ theorem enc_run [VG.Proof.Gcm.Arm.GhashLaw] {s₀ : State} (h : streamCryptPre s
   refine WP.seq (WP.mono (WP.with_rdwr (crypt_ok L ci)) fun s₃ hh => ?_)
   obtain ⟨co, rd₃, wr₃, sp₃⟩ := hh
   obtain hk₃ := hk₂.frame spf co.frame (sc_argsCr h) sp₃ rd₃ wr₃
-  obtain hd₃ := (sc_dataW (k7 := s₀.gpr .r7) h hk₃).ok
+  obtain hd₃ := (sc_dataW (fp := s₀.gpr .r11) h hk₃).ok
   obtain f₂ : Frame [savedR (arg s₀ 4)] s₀.mem s₂.mem := by rw [hK₂.mem]; exact h1.frame
   obtain hH₃ : blockAt s₃.mem (State.addr (s₀.gpr .r0) + BitVec.ofNat 64 240) = ctxH s₀.mem (State.addr (s₀.gpr .r0)) := by
     rw [blockAt_frame co.frame (fun r hr => (ctx_crFrame L hd₂ r hr).sub_left (Lay.ctxSub (by decide))),
@@ -1204,7 +1205,7 @@ theorem enc_run [VG.Proof.Gcm.Arm.GhashLaw] {s₀ : State} (h : streamCryptPre s
   obtain sv₄ : SavedAt s₄.mem (arg s₀ 4) s₀ :=
     (((hK₂.mem ▸ h1.saved : SavedAt s₂.mem (arg s₀ 4) s₀)).frame co.frame (saved_crFrame L hd₂)).frame ta.frame
       (saved_taFrame L)
-  refine WP.mono (restore_ok ta.env.r11 fW (covers_left ta.env.perm.w) sv₄ ta.env.sp) fun s' hh => ⟨hh.1, ?_⟩
+  refine WP.mono (restore_ok ta.env.r7 ta.env.r11 fW (covers_left ta.env.perm.w) sv₄ ta.env.sp) fun s' hh => ⟨hh.1, ?_⟩
   have hm : s'.mem = s₄.mem := hh.2.1
   obtain hc : ciphOf s₂.mem (State.addr (s₀.gpr .r0)) = ctxCiph s₀.mem (State.addr (s₀.gpr .r0)) :=
     ciph_keep f₂ (ctx_saved L)
@@ -1255,7 +1256,7 @@ theorem dec_run [VG.Proof.Gcm.Arm.GhashLaw] {s₀ : State} (h : streamCryptPre s
   have fW := h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
   obtain hin : args s₀ 5 ∈ s₀.rd := by rw [h.1]; simp
   refine WP.seq (sc1_wp h fun s₁ h1 => ?_)
-  obtain hd₁ := (sc_dataW (k7 := s₀.gpr .r7) h h1.args).ok
+  obtain hd₁ := (sc_dataW (fp := s₀.gpr .r11) h h1.args).ok
   obtain hH₁ : blockAt s₁.mem (State.addr (s₀.gpr .r0) + BitVec.ofNat 64 240) = ctxH s₀.mem (State.addr (s₀.gpr .r0)) :=
     ctxH_keep h1.frame (ctx_saved L)
   refine WP.seq (WP.mono (WP.with_rdwr (textAbsorb_ok L h1.env h1.args spf hin (sc_argsTa h) hH₁ hd₁ ha hP))
@@ -1263,7 +1264,7 @@ theorem dec_run [VG.Proof.Gcm.Arm.GhashLaw] {s₀ : State} (h : streamCryptPre s
   obtain ⟨ta, rd₂, wr₂, sp₂⟩ := hh
   obtain ⟨s₃, run₃, h4, h5, h6, hg₃, hK₃⟩ := textArgs_run ta.args spf hin
   refine WP.seq (WP.of_runBlock ⟨s₃, run₃, ?_⟩)
-  obtain he₃ := ta.env.keep (fun r hr => by
+  have he₃ := ta.env.keep (fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl <;> exact hg₃ _ (by decide) (by decide) (by decide)) hK₃.sp hK₃.rd hK₃.wr
   obtain hk₃ := ta.args.of_eq hK₃.mem hK₃.sp hK₃.rd hK₃.wr
@@ -1274,7 +1275,7 @@ theorem dec_run [VG.Proof.Gcm.Arm.GhashLaw] {s₀ : State} (h : streamCryptPre s
   obtain f₃ : Frame (taFrame (s₀.gpr .r1) (arg s₀ 4) s₀.sp) s₁.mem s₃.mem := by rw [hK₃.mem]; exact ta.frame
   obtain sv₄ : SavedAt s₄.mem (arg s₀ 4) s₀ :=
     ((h1.saved.frame f₃ (saved_taFrame L))).frame co.frame (saved_crFrame L hd₃)
-  refine WP.mono (restore_ok co.env.r11 fW (covers_left co.env.perm.w) sv₄ co.env.sp) fun s' hh => ⟨hh.1, ?_⟩
+  refine WP.mono (restore_ok co.env.r7 co.env.r11 fW (covers_left co.env.perm.w) sv₄ co.env.sp) fun s' hh => ⟨hh.1, ?_⟩
   have hm : s'.mem = s₄.mem := hh.2.1
   obtain hc : ciphOf s₃.mem (State.addr (s₀.gpr .r0)) = ctxCiph s₀.mem (State.addr (s₀.gpr .r0)) := by
     rw [ciph_keep f₃ (ctx_taFrame L)]; exact ciph_keep h1.frame (ctx_saved L)
@@ -1416,11 +1417,11 @@ theorem toNat_of_eq {x : BitVec 64} {L : Nat} (h : x = BitVec.ofNat 64 L) : x.to
   rw [h, BitVec.toNat_ofNat]
 
 section
-variable {c st w sp k7 k8 : BitVec 32} (L : Lay c st w sp)
+variable {c st w sp fp k8 : BitVec 32} (L : Lay c st w sp)
 include L
 
 /-- `tagOut ta`: the tag at `W` copied to `T`, the stack argument at `[sp + ta]`. -/
-theorem tagOut_ok {s : State} (he : Env c st w sp k7 k8 s) {ta : Nat} (hta : ta = 8 ∨ ta = 12) {T : BitVec 32}
+theorem tagOut_ok {s : State} (he : Env c st w sp fp k8 s) {ta : Nat} (hta : ta = 8 ∨ ta = 12) {T : BitVec 32}
     (hTi : InRegions (s.rd ++ s.wr) (State.addr (s.sp + BitVec.ofNat 32 ta)) 4)
     (hTv : s.mem.readW (State.addr (s.sp + BitVec.ofNat 32 ta)) 32 = T)
     (hTw : Covers [⟨State.addr T, 16⟩] s.wr) (hTf : T.toNat + 16 ≤ 2 ^ 32)
@@ -1428,7 +1429,7 @@ theorem tagOut_ok {s : State} (he : Env c st w sp k7 k8 s) {ta : Nat} (hta : ta 
     ∃ s', runBlock isa (tagOut ta) s = some s' ∧ bytesAt s'.mem (State.addr T) 16 = bytesAt s.mem (State.addr w) 16 ∧
       Frame [⟨State.addr T, 16⟩] s.mem s'.mem ∧ (∀ r, r ≠ .r0 → r ≠ .r1 → s'.gpr r = s.gpr r) ∧
       s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp := by
-  have h11 := he.r11
+  have h11 := he.r7
   have eW : ∀ d, d < 768 → State.addr (w + BitVec.ofNat 32 d) = State.addr w + BitVec.ofNat 64 d :=
     fun d hd => L.wA hd
   have eT : ∀ d, d < 16 → State.addr (T + BitVec.ofNat 32 d) = State.addr T + BitVec.ofNat 64 d :=
@@ -1476,7 +1477,8 @@ theorem finLay {s₀ : State} (h : finPre n wi s₀) : Lay (s₀.gpr .r0) (s₀.
 
 /-- After the entry, from `s₀`. -/
 structure SF1 (n wi : Nat) (s₀ s₁ : State) : Prop where
-  env : Env (s₀.gpr .r0) (s₀.gpr .r1) (arg s₀ wi) s₀.sp (s₀.gpr .r3) (s₀.gpr .r2) s₁
+  env : Env (s₀.gpr .r0) (s₀.gpr .r1) (arg s₀ wi) s₀.sp (s₀.gpr .r11) (s₀.gpr .r2) s₁
+  r5 : s₁.gpr .r5 = s₀.gpr .r3
   args : ArgsKeep n s₀ s₁
   saved : SavedAt s₁.mem (arg s₀ wi) s₀
   frame : Frame [savedR (arg s₀ wi)] s₀.mem s₁.mem
@@ -1495,7 +1497,7 @@ theorem fin1_wp {s₀ : State} (h : finPre n wi s₀) (hn : wi < n) (hwi : 4 * w
   refine entry_ok (off := 4 * wi) hwi ha fW hW fun s₁ g12 g rd wr sp sv fr => ?_
   have hk : ArgsKeep n s₀ s₁ := (ArgsKeep.refl n s₀).frame spf fr hA sp rd wr
   refine WP.of_runBlock ⟨_, by arun [], ?_⟩
-  refine k _ ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ⟨?_, ?_, ?_⟩⟩, ?_, sv, fr⟩
+  refine k _ ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ⟨?_, ?_, ?_⟩⟩, ?_, ?_, sv, fr⟩
   any_goals (simp [gpr_setReg, g, g12]; done)
   · simp [gpr_setReg, g, g12]; rfl
   · exact sp
@@ -1521,11 +1523,11 @@ theorem fin_argsTag {s₀ : State} (h : finPre n wi s₀) {o : Nat} (ho : o = 0 
 theorem fin_tag [VG.Proof.Gcm.Arm.GhashLaw] {s₀ s₁ : State} (h : finPre n wi s₀) (hn : 2 ≤ n) (h1 : SF1 n wi s₀ s₁) {o : Nat}
     (ho : o = 0 ∨ o = 112) {a ct : List Byte} (ha : a.length % 16 = (s₀.gpr .r2).toNat % 16)
     (hP : (arg s₀ 1 ++ arg s₀ 0).toNat = ct.length) :
-    WP isa (finTag o) s₁ (FinOut (s₀.gpr .r0) (s₀.gpr .r1) (arg s₀ wi) s₀.sp (s₀.gpr .r3) (s₀.gpr .r2) n s₀ o
+    WP isa (finTag o) s₁ (FinOut (s₀.gpr .r0) (s₀.gpr .r1) (arg s₀ wi) s₀.sp (s₀.gpr .r11) (s₀.gpr .r3) (s₀.gpr .r2) n s₀ o
       (ctxH s₀.mem (State.addr (s₀.gpr .r0))) a ct s₁.mem) := by
   have L := finLay h
   have spf := h.2.2.2.2.2.2.2.2.2.2.2.2.2.2
-  exact finTag_ok L hn ho h1.env h1.args spf h.1.2 (fin_argsTag h ho)
+  exact finTag_ok L hn ho h1.env h1.r5 h1.args spf h.1.2 (fin_argsTag h ho)
     (ctxH_keep h1.frame (ctx_saved L)) ha hP
 
 /-- The tag, for a state that represents `a` and `ct`, from a memory `m₀` that
@@ -1533,7 +1535,7 @@ differs from the entry's only apart from the context and the state. -/
 theorem fin_out {s₀ s : State} {m₀ : Mem} {rs : List Region} (hf₀ : Frame rs s₀.mem m₀)
     (hdc : ∀ r ∈ rs, (⟨State.addr (s₀.gpr .r0), 256⟩ : Region).Disjoint r)
     (hds : ∀ r ∈ rs, (⟨State.addr (s₀.gpr .r1), 80⟩ : Region).Disjoint r) {o : Nat} {iv a ct : List Byte}
-    (hf : FinOut (s₀.gpr .r0) (s₀.gpr .r1) (arg s₀ wi) s₀.sp (s₀.gpr .r3) (s₀.gpr .r2) n s₀ o
+    (hf : FinOut (s₀.gpr .r0) (s₀.gpr .r1) (arg s₀ wi) s₀.sp (s₀.gpr .r11) (s₀.gpr .r3) (s₀.gpr .r2) n s₀ o
       (ctxH s₀.mem (State.addr (s₀.gpr .r0))) a ct m₀ s)
     (hs : StreamRepr s₀.mem (State.addr (s₀.gpr .r1)) (ctxCiph s₀.mem (State.addr (s₀.gpr .r0)))
       (ctxH s₀.mem (State.addr (s₀.gpr .r0))) iv a ct) (hl : (s₀.gpr .r3 ++ s₀.gpr .r2) = BitVec.ofNat 64 a.length) :
@@ -1574,7 +1576,7 @@ theorem streamFinish_wp [VG.Proof.Gcm.Arm.GhashLaw] {s₀ : State} (h : streamFi
             (ctxH s₀.mem (State.addr (s₀.gpr .r0))) iv a ct := fun ha hP =>
     WP.seq (fin1_wp (wi := 3) h' (by decide) (by decide) fun s₁ h1 =>
       WP.seq (WP.mono (fin_tag h' (by decide) h1 (.inl rfl) ha hP) fun s₂ hf => by
-        obtain ⟨k7, he⟩ := hf.env
+        have he := hf.env
         obtain ⟨i4, v4⟩ := hf.args.at spf hin 2 (by decide) (show 4 * 2 = 8 from rfl)
         obtain ⟨s₃, run₃, hb₃, hf₃, g₃, rd₃, wr₃, sp₃⟩ := tagOut_ok L he (.inl rfl) i4 v4
           (by rw [hf.args.wr]; exact hTw) fT (by simpa using dW (d := 0) (k := 16) (by decide))
@@ -1583,7 +1585,7 @@ theorem streamFinish_wp [VG.Proof.Gcm.Arm.GhashLaw] {s₀ : State} (h : streamFi
           simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
           rcases hr with rfl | rfl | rfl | rfl | rfl <;> exact g₃ _ (by decide) (by decide)) sp₃ rd₃ wr₃
         have sv₂ := h1.saved.frame hf.frame (saved_tagFrame L (.inl rfl))
-        exact WP.mono (restore_ok he₃.r11 fW (covers_left he₃.perm.w)
+        exact WP.mono (restore_ok he₃.r7 he₃.r11 fW (covers_left he₃.perm.w)
           (sv₂.frame hf₃ (fun r hr => by
             simp only [List.mem_singleton] at hr; subst hr; exact (dW (by decide)).symm)) he₃.sp)
           fun s' hh => ⟨hh.1, fun iv hs hl => by

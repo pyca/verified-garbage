@@ -32,13 +32,13 @@ open VG.Spec.Gcm (Block blockAt blocksAt aesWith)
 open VG.Proof.Gcm (Ctr xorKs)
 
 section
-variable {c st w sp k7 k8 : BitVec 32} (L : Lay c st w sp)
+variable {c st w sp fp k8 : BitVec 32} (L : Lay c st w sp)
 include L
 
 /-- The rest of the keystream block. -/
 theorem cryptHead_ok {R : Nat} {icb : Block} {P : Nat} {D : BitVec 32} {n : Nat} {s : State}
-    (h : CrIn c st w sp k7 k8 R icb P D n s) (hn : n ≠ 0) (hP : P % 16 ≠ 0) :
-    WP isa cryptHead s (fun s' => ∃ j, j = min (16 - P % 16) n ∧ CrMid c st w sp k7 k8 R icb P D n s.mem j s') := by
+    (h : CrIn c st w sp fp k8 R icb P D n s) (hn : n ≠ 0) (hP : P % 16 ≠ 0) :
+    WP isa cryptHead s (fun s' => ∃ j, j = min (16 - P % 16) n ∧ CrMid c st w sp fp k8 R icb P D n s.mem j s') := by
   obtain hlt : P % 16 < 16 := Nat.mod_lt _ (by decide)
   have hn' := h.data.ok.lt32
   have he := h.env
@@ -89,7 +89,7 @@ theorem cryptHead_ok {R : Nat} {icb : Block} {P : Nat} {D : BitVec 32} {n : Nat}
       ((h.data.take hkn).ok.st.sub_right (Lay.stSub (by decide))).symm⟩
   obtain g : ∀ r, r ≠ .r0 → r ≠ .r1 → r ≠ .r2 → r ≠ .r3 → r ≠ .r12 → r ≠ .r4 → r ≠ .r5 → s₃.gpr r = s.gpr r :=
     fun r a b c d e f i => by rw [lo.other r a b c d e, hg₂ r b c f i, hg r d e]
-  obtain he₃ : Env c st w sp k7 k8 s₃ := he.keep (fun r hr => by
+  obtain he₃ : Env c st w sp fp k8 s₃ := he.keep (fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl <;>
       exact g _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
@@ -150,12 +150,12 @@ theorem splitCtr_ok {s : State} {D : BitVec 32} {n j : Nat} (hj : j ≤ n) (hn :
 
 omit L in
 /-- The arguments of `vg_aes_ctr32` for the whole blocks. -/
-theorem wholeArgs_ok {s : State} (he : Env c st w sp k7 k8 s) :
-    ∃ s', runBlock isa [.mov .r0 (.reg .r9), .mov .r1 (.reg .r8), addI .r2 .r10 48, addI .lr .r11 scrO, .mov .r6 (.reg .r3)] s = some s' ∧
+theorem wholeArgs_ok {s : State} (he : Env c st w sp fp k8 s) :
+    ∃ s', runBlock isa [.mov .r0 (.reg .r9), .mov .r1 (.reg .r8), addI .r2 .r10 48, addI .lr .r7 scrO, .mov .r6 (.reg .r3)] s = some s' ∧
       s'.gpr .r0 = c ∧ s'.gpr .r1 = s.gpr .r8 ∧ s'.gpr .r2 = st + BitVec.ofNat 32 48 ∧
       s'.gpr .lr = w + BitVec.ofNat 32 512 ∧ s'.gpr .r6 = s.gpr .r3 ∧
       (∀ r, r ≠ .r0 → r ≠ .r1 → r ≠ .r2 → r ≠ .lr → r ≠ .r6 → s'.gpr r = s.gpr r) ∧ Keeps s s' := by
-  obtain h9 := he.r9; have h10 := he.r10; have h11 := he.r11
+  obtain h9 := he.r9; have h10 := he.r10; have h11 := he.r7
   refine ⟨_, by arun [], ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · simp [gpr_setReg, h9]
   · simp [gpr_setReg]
@@ -166,11 +166,11 @@ theorem wholeArgs_ok {s : State} (he : Env c st w sp k7 k8 s) :
   · exact ⟨rfl, rfl, rfl, rfl⟩
 
 /-- The arguments of `vg_aes_ctr32` on `nb` whole blocks at `D + j`. -/
-theorem ctrWhole_mk {R : Nat} {D : BitVec 32} {j nb : Nat} {s : State} (he : Env c st w sp k7 k8 s)
+theorem ctrWhole_mk {R : Nat} {D : BitVec 32} {j nb : Nat} {s : State} (he : Env c st w sp fp k8 s)
     (h0 : s.gpr .r0 = c) (h1 : s.gpr .r1 = BitVec.ofNat 32 R) (h2 : s.gpr .r2 = st + BitVec.ofNat 32 48)
     (h3 : s.gpr .r3 = D + BitVec.ofNat 32 j) (h12 : s.gpr .r12 = BitVec.ofNat 32 nb)
     (hlr : s.gpr .lr = w + BitVec.ofNat 32 512) (hR : R = 10 ∨ R = 12 ∨ R = 14)
-    (hdj : DataW c st w sp k7 k8 s (D + BitVec.ofNat 32 j) (16 * nb)) :
+    (hdj : DataW c st w sp fp k8 s (D + BitVec.ofNat 32 j) (16 * nb)) :
     CtrCall s c (st + BitVec.ofNat 32 48) (D + BitVec.ofNat 32 j) (w + BitVec.ofNat 32 512) R nb := by
   obtain eC := L.stA (d := 48) (by decide)
   obtain eS := L.wA (d := 512) (by decide)
@@ -194,7 +194,7 @@ theorem ctrWhole_mk {R : Nat} {D : BitVec 32} {j nb : Nat} {s : State} (he : Env
   · exact covers_cons (he.perm.stC (by decide)) (covers_cons hdj.wr (he.perm.wC (by decide)))
 
 /-- The arguments of `vg_aes_ctr32` on the keystream block. -/
-theorem ctrTail_mk {R : Nat} {s : State} (he : Env c st w sp k7 k8 s)
+theorem ctrTail_mk {R : Nat} {s : State} (he : Env c st w sp fp k8 s)
     (h0 : s.gpr .r0 = c) (h1 : s.gpr .r1 = BitVec.ofNat 32 R) (h2 : s.gpr .r2 = st + BitVec.ofNat 32 48)
     (h3 : s.gpr .r3 = st + BitVec.ofNat 32 64) (h12 : s.gpr .r12 = BitVec.ofNat 32 1)
     (hlr : s.gpr .lr = w + BitVec.ofNat 32 512) (hR : R = 10 ∨ R = 12 ∨ R = 14) :
@@ -223,8 +223,8 @@ theorem ctrTail_mk {R : Nat} {s : State} (he : Env c st w sp k7 k8 s)
 
 /-- Whole blocks. -/
 theorem cryptWhole_ok {R : Nat} {icb : Block} {P : Nat} {D : BitVec 32} {n : Nat} {m₀ : Mem} {j : Nat} {s : State}
-    (h : CrMid c st w sp k7 k8 R icb P D n m₀ j s) (hc : ciphOf s.mem (State.addr c) R = ciphOf m₀ (State.addr c) R) :
-    WP isa (cryptWholeG false) s (fun s' => ∃ j', j' = j + 16 * ((n - j) / 16) ∧ CrMid c st w sp k7 k8 R icb P D n m₀ j' s' ∧
+    (h : CrMid c st w sp fp k8 R icb P D n m₀ j s) (hc : ciphOf s.mem (State.addr c) R = ciphOf m₀ (State.addr c) R) :
+    WP isa (cryptWholeG false) s (fun s' => ∃ j', j' = j + 16 * ((n - j) / 16) ∧ CrMid c st w sp fp k8 R icb P D n m₀ j' s' ∧
       n - j' < 16) := by
   have hn' := h.data.ok.lt32
   have he := h.env
@@ -232,11 +232,11 @@ theorem cryptWhole_ok {R : Nat} {icb : Block} {P : Nat} {D : BitVec 32} {n : Nat
   generalize hnb : (n - j) / 16 = nb at h12 h4 h5 hz
   obtain h16 : 16 * nb ≤ n - j := by omega_arith
   refine WP.seq (WP.of_runBlock ⟨s₁, run₁, ?_⟩)
-  obtain he₁ : Env c st w sp k7 k8 s₁ := he.keep (fun r hr => by
+  obtain he₁ : Env c st w sp fp k8 s₁ := he.keep (fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl <;> exact hg₁ _ (by decide) (by decide) (by decide) (by decide) (by decide)
       (by decide)) hk₁.sp hk₁.rd hk₁.wr
-  obtain hd₁ : DataW c st w sp k7 k8 s₁ D n := h.data.of_eq hk₁.rd hk₁.wr
+  obtain hd₁ : DataW c st w sp fp k8 s₁ D n := h.data.of_eq hk₁.rd hk₁.wr
   obtain r8₁ : s₁.gpr .r8 = BitVec.ofNat 32 R := by
     rw [hg₁ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), h.r8]
   refine WP.ite (decide (nb = 0)) (eval_eq' hz) (fun ht => ?_) (fun hf => ?_)
@@ -251,7 +251,7 @@ theorem cryptWhole_ok {R : Nat} {icb : Block} {P : Nat} {D : BitVec 32} {n : Nat
     obtain eD := h.data.ok.addr (j := j) (by omega_arith)
     obtain ⟨s₂, run₂, h0', h1', h2', hlr', h6', hg₂, hk₂⟩ := wholeArgs_ok he₁
     refine WP.seq (WP.of_runBlock ⟨s₂, run₂, ?_⟩)
-    obtain he₂ : Env c st w sp k7 k8 s₂ := he₁.keep (fun r hr => by
+    obtain he₂ : Env c st w sp fp k8 s₂ := he₁.keep (fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl | rfl <;> exact hg₂ _ (by decide) (by decide) (by decide) (by decide) (by decide))
       hk₂.sp hk₂.rd hk₂.wr
@@ -360,10 +360,10 @@ theorem ctr_whole_to {m m' : Mem} {cb ks sp tp : Addr} {ciph : Block → Block} 
 /-- Out of place, the whole blocks with `vg_aes_ctr32_to`, and the
 destination advanced past them. -/
 theorem cryptWholeTo_ok {R : Nat} {icb : Block} {P : Nat} {S T : BitVec 32} {n : Nat} {m₀ : Mem} {j : Nat}
-    {s : State} (h : CrMidG true c st w sp k7 k8 R icb P S T n m₀ j s)
+    {s : State} (h : CrMidG true c st w sp fp k8 R icb P S T n m₀ j s)
     (hc : ciphOf s.mem (State.addr c) R = ciphOf m₀ (State.addr c) R) :
     WP isa (cryptWholeG true) s (fun s' => ∃ j', j' = j + 16 * ((n - j) / 16) ∧
-      CrMidG true c st w sp k7 k8 R icb P S T n m₀ j' s' ∧ n - j' < 16) := by
+      CrMidG true c st w sp fp k8 R icb P S T n m₀ j' s' ∧ n - j' < 16) := by
   have hn' := h.data.ok.lt32
   have he := h.env
   obtain ⟨dST, sp12, bc, bst, bw, bS, bT⟩ := h.mode
@@ -371,11 +371,11 @@ theorem cryptWholeTo_ok {R : Nat} {icb : Block} {P : Nat} {S T : BitVec 32} {n :
   generalize hnb : (n - j) / 16 = nb at h12 h4 h5 hz
   obtain h16 : 16 * nb ≤ n - j := by omega_arith
   refine WP.seq (WP.of_runBlock ⟨s₁, run₁, ?_⟩)
-  obtain he₁ : Env c st w sp k7 k8 s₁ := he.keep (fun r hr => by
+  obtain he₁ : Env c st w sp fp k8 s₁ := he.keep (fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl <;> exact hg₁ _ (by decide) (by decide) (by decide) (by decide) (by decide)
       (by decide)) hk₁.sp hk₁.rd hk₁.wr
-  obtain hd₁ : DataW c st w sp k7 k8 s₁ T n := h.data.of_eq hk₁.rd hk₁.wr
+  obtain hd₁ : DataW c st w sp fp k8 s₁ T n := h.data.of_eq hk₁.rd hk₁.wr
   obtain hs₁ : DataOk st w sp s₁ S n := h.src.of_eq hk₁.rd hk₁.wr
   obtain r8₁ : s₁.gpr .r8 = BitVec.ofNat 32 R := by
     rw [hg₁ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), h.r8]
@@ -395,18 +395,18 @@ theorem cryptWholeTo_ok {R : Nat} {icb : Block} {P : Nat} {S T : BitVec 32} {n :
     obtain eD := h.data.ok.addr (j := j) (by omega_arith)
     obtain eS := h.src.addr (j := j) (by omega_arith)
     obtain ⟨s₂, run₂, h0', h1', h2', hg₂, hk₂⟩ : ∃ s₂, runBlock isa
-        [.mov .r2 (.reg .r6), .mov .r0 (.reg .r12), addI .r1 .r11 scrO] s₁ = some s₂ ∧
+        [.mov .r2 (.reg .r6), .mov .r0 (.reg .r12), addI .r1 .r7 scrO] s₁ = some s₂ ∧
         s₂.gpr .r0 = BitVec.ofNat 32 nb ∧ s₂.gpr .r1 = w + BitVec.ofNat 32 512 ∧
         s₂.gpr .r2 = T + BitVec.ofNat 32 j ∧
         (∀ r, r ≠ .r0 → r ≠ .r1 → r ≠ .r2 → s₂.gpr r = s₁.gpr r) ∧ Keeps s₁ s₂ := by
       refine ⟨_, by arun [], ?_, ?_, ?_, ?_, ?_⟩
       · simp [gpr_setReg, h12]
-      · simp [gpr_setReg, he₁.r11]
+      · simp [gpr_setReg, he₁.r7]
       · simp [gpr_setReg, r6₁]
       · intro r a b d; simp [gpr_setReg, a, b, d]
       · exact ⟨rfl, rfl, rfl, rfl⟩
     refine WP.seq (WP.of_runBlock ⟨s₂, run₂, ?_⟩)
-    obtain he₂ : Env c st w sp k7 k8 s₂ := he₁.keep (fun r hr => by
+    obtain he₂ : Env c st w sp fp k8 s₂ := he₁.keep (fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl | rfl <;> exact hg₂ _ (by decide) (by decide) (by decide))
       hk₂.sp hk₂.rd hk₂.wr
@@ -538,10 +538,10 @@ theorem cryptWholeTo_ok {R : Nat} {icb : Block} {P : Nat} {S T : BitVec 32} {n :
 
 /-- Whole blocks, in place or out of place. -/
 theorem cryptWholeG_ok {to : Bool} {R : Nat} {icb : Block} {P : Nat} {S T : BitVec 32} {n : Nat} {m₀ : Mem}
-    {j : Nat} {s : State} (h : CrMidG to c st w sp k7 k8 R icb P S T n m₀ j s)
+    {j : Nat} {s : State} (h : CrMidG to c st w sp fp k8 R icb P S T n m₀ j s)
     (hc : ciphOf s.mem (State.addr c) R = ciphOf m₀ (State.addr c) R) :
     WP isa (cryptWholeG to) s (fun s' => ∃ j', j' = j + 16 * ((n - j) / 16) ∧
-      CrMidG to c st w sp k7 k8 R icb P S T n m₀ j' s' ∧ n - j' < 16) := by
+      CrMidG to c st w sp fp k8 R icb P S T n m₀ j' s' ∧ n - j' < 16) := by
   cases to
   · have e : S = T := h.mode
     subst e
@@ -549,7 +549,7 @@ theorem cryptWholeG_ok {to : Bool} {R : Nat} {icb : Block} {P : Nat} {S T : BitV
   · exact cryptWholeTo_ok L h hc
 
 /-- The keystream block zeroed and the arguments of `vg_aes_ctr32` on it. -/
-theorem tailArgs_ok {s : State} (he : Env c st w sp k7 k8 s) :
+theorem tailArgs_ok {s : State} (he : Env c st w sp fp k8 s) :
     ∃ s', runBlock isa tailArgs s = some s' ∧
       s'.mem = Cmac.store4 s.mem (State.addr st + BitVec.ofNat 64 64) 0 0 0 0 ∧
       s'.gpr .r0 = c ∧ s'.gpr .r1 = s.gpr .r8 ∧ s'.gpr .r2 = st + BitVec.ofNat 32 48 ∧
@@ -557,7 +557,7 @@ theorem tailArgs_ok {s : State} (he : Env c st w sp k7 k8 s) :
       s'.gpr .lr = w + BitVec.ofNat 32 512 ∧
       (∀ r, r ≠ .r0 → r ≠ .r1 → r ≠ .r2 → r ≠ .r3 → r ≠ .r12 → r ≠ .lr → s'.gpr r = s.gpr r) ∧
       s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp := by
-  obtain h9 := he.r9; have h10 := he.r10; have h11 := he.r11
+  obtain h9 := he.r9; have h10 := he.r10; have h11 := he.r7
   obtain w₀ := he.perm.stW (show 64 + 4 ≤ 80 by decide)
   obtain w₁ := he.perm.stW (show 68 + 4 ≤ 80 by decide)
   obtain w₂ := he.perm.stW (show 72 + 4 ≤ 80 by decide)
@@ -574,10 +574,10 @@ theorem tailArgs_ok {s : State} (he : Env c st w sp k7 k8 s) :
   all_goals rfl
 
 /-- The last bytes' keystream block, from `vg_aes_ctr32`. -/
-structure TailKs (to : Bool) (c st w sp k7 k8 : BitVec 32) (R : Nat) (icb : Block) (P : Nat) (S T : BitVec 32)
+structure TailKs (to : Bool) (c st w sp fp k8 : BitVec 32) (R : Nat) (icb : Block) (P : Nat) (S T : BitVec 32)
     (n : Nat) (m₀ : Mem) (j : Nat) (s₀ s : State) : Prop where
-  mid : CrMidG to c st w sp k7 k8 R icb P S T n m₀ j s₀
-  env : Env c st w sp k7 k8 s
+  mid : CrMidG to c st w sp fp k8 R icb P S T n m₀ j s₀
+  env : Env c st w sp fp k8 s
   r4 : s.gpr .r4 = S + BitVec.ofNat 32 j
   r5 : s.gpr .r5 = BitVec.ofNat 32 (n - j)
   r6 : to = true → s.gpr .r6 = T + BitVec.ofNat 32 j
@@ -593,13 +593,13 @@ structure TailKs (to : Bool) (c st w sp k7 k8 : BitVec 32) (R : Nat) (icb : Bloc
 
 /-- The new keystream block. -/
 theorem tailKs_ok {to : Bool} {R : Nat} {icb : Block} {P : Nat} {S T : BitVec 32} {n : Nat} {m₀ : Mem} {j : Nat}
-    {s : State} (h : CrMidG to c st w sp k7 k8 R icb P S T n m₀ j s)
+    {s : State} (h : CrMidG to c st w sp fp k8 R icb P S T n m₀ j s)
     (hc : ciphOf s.mem (State.addr c) R = ciphOf m₀ (State.addr c) R) :
-    WP isa (.seq (.block tailArgs) ctrFrame) s (TailKs to c st w sp k7 k8 R icb P S T n m₀ j s) := by
+    WP isa (.seq (.block tailArgs) ctrFrame) s (TailKs to c st w sp fp k8 R icb P S T n m₀ j s) := by
   have he := h.env
   obtain ⟨s₂, run₂, hm₂, h0, h1, h2, h3, h12, hlr, hg₂, hrd₂, hwr₂, hsp₂⟩ := tailArgs_ok L he
   refine WP.seq (WP.of_runBlock ⟨s₂, run₂, ?_⟩)
-  obtain he₂ : Env c st w sp k7 k8 s₂ := he.keep (fun r hr => by
+  obtain he₂ : Env c st w sp fp k8 s₂ := he.keep (fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl <;>
       exact hg₂ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)) hsp₂ hrd₂ hwr₂
@@ -654,10 +654,10 @@ theorem ne_xsrc {to : Bool} {r : Reg} (h₂ : r ≠ .r2) (h₄ : r ≠ .r4) : r 
 /-- The last bytes of the source, at `S + j`, XORed with the new keystream
 block and written to `T + j` (in place, `S = T`), in one pass. -/
 theorem tailXor_ok {to : Bool} {R : Nat} {icb : Block} {P : Nat} {S T : BitVec 32} {n : Nat} {m₀ : Mem} {j : Nat}
-    {s₀ s : State} (h : TailKs to c st w sp k7 k8 R icb P S T n m₀ j s₀ s) (hj : n - j < 16) (h0 : n - j ≠ 0)
+    {s₀ s : State} (h : TailKs to c st w sp fp k8 R icb P S T n m₀ j s₀ s) (hj : n - j < 16) (h0 : n - j ≠ 0)
     (hb : bytesAt s.mem (State.addr S + BitVec.ofNat 64 j) (n - j) =
       bytesAt m₀ (State.addr S + BitVec.ofNat 64 j) (n - j)) :
-    WP isa (tailXor to) s (CrOutG to c st w sp k7 k8 R icb P S T n m₀) := by
+    WP isa (tailXor to) s (CrOutG to c st w sp fp k8 R icb P S T n m₀) := by
   have hm := h.mid
   have hn' := hm.data.ok.lt32
   obtain hw : (P + j) % 16 = 0 := hm.whole.resolve_left h0
@@ -768,15 +768,15 @@ theorem tailXor_ok {to : Bool} {R : Nat} {icb : Block} {P : Nat} {S T : BitVec 3
 
 /-- The last bytes, with a new keystream block. -/
 theorem cryptTail_ok {to : Bool} {R : Nat} {icb : Block} {P : Nat} {S T : BitVec 32} {n : Nat} {m₀ : Mem} {j : Nat}
-    {s : State} (h : CrMidG to c st w sp k7 k8 R icb P S T n m₀ j s) (hj : n - j < 16)
+    {s : State} (h : CrMidG to c st w sp fp k8 R icb P S T n m₀ j s) (hj : n - j < 16)
     (hc : ciphOf s.mem (State.addr c) R = ciphOf m₀ (State.addr c) R) :
-    WP isa (cryptTailG to) s (CrOutG to c st w sp k7 k8 R icb P S T n m₀) := by
+    WP isa (cryptTailG to) s (CrOutG to c st w sp fp k8 R icb P S T n m₀) := by
   have hn' := h.data.ok.lt32
   have he := h.env
   obtain ⟨s₁, run₁, hz, hg₁, hm₁, hrd₁, hwr₁, hsp₁⟩ := cmp0_ok s .r5 h.r5 (by omega_arith)
   refine WP.seq (WP.of_runBlock ⟨s₁, run₁, ?_⟩)
-  obtain he₁ : Env c st w sp k7 k8 s₁ := he.keep (fun r _ => by rw [hg₁]) hsp₁ hrd₁ hwr₁
-  obtain h₁ : CrMidG to c st w sp k7 k8 R icb P S T n m₀ j s₁ :=
+  obtain he₁ : Env c st w sp fp k8 s₁ := he.keep (fun r _ => by rw [hg₁]) hsp₁ hrd₁ hwr₁
+  obtain h₁ : CrMidG to c st w sp fp k8 R icb P S T n m₀ j s₁ :=
     ⟨he₁, h.le, (by rw [hg₁]; exact h.r4), (by rw [hg₁]; exact h.r5), (by rw [hg₁]; exact h.r8), h.rounds,
       h.data.of_eq hrd₁ hwr₁, (fun hc₀ => by rw [hm₁]; exact h.ctr hc₀), (fun hc₀ => by rw [hm₁]; exact h.done hc₀),
       (by rw [hm₁]; exact h.rest), h.whole, (by rw [hm₁]; exact h.frame), fun ht => by rw [hg₁]; exact h.r6 ht,
@@ -800,21 +800,21 @@ theorem cryptTail_ok {to : Bool} {R : Nat} {icb : Block} {P : Nat} {S T : BitVec
     · exact ssk.symm
 
 theorem CrMidG.ciph {to : Bool} {R : Nat} {icb : Block} {P : Nat} {S T : BitVec 32} {n : Nat} {m₀ : Mem} {j : Nat}
-    {s : State} (h : CrMidG to c st w sp k7 k8 R icb P S T n m₀ j s) :
+    {s : State} (h : CrMidG to c st w sp fp k8 R icb P S T n m₀ j s) :
     ciphOf s.mem (State.addr c) R = ciphOf m₀ (State.addr c) R :=
   ciph_frame h.frame (ctx_crFrameG L h.data h.mode) h.rounds
 
 omit L in
 theorem CrIn.keep {R : Nat} {icb : Block} {P : Nat} {D : BitVec 32} {n : Nat} {s s' : State}
-    (h : CrIn c st w sp k7 k8 R icb P D n s) (hg : s'.gpr = s.gpr) (hk : Keeps s s') : CrIn c st w sp k7 k8 R icb P D n s' :=
+    (h : CrIn c st w sp fp k8 R icb P D n s) (hg : s'.gpr = s.gpr) (hk : Keeps s s') : CrIn c st w sp fp k8 R icb P D n s' :=
   ⟨h.env.keep (fun r _ => by rw [hg]) hk.sp hk.rd hk.wr, by rw [hg]; exact h.r4, by rw [hg]; exact h.r5,
     by rw [hg]; exact h.r6, by rw [hg]; exact h.r8, h.rounds, h.data.of_eq hk.rd hk.wr⟩
 
 /-- The rest of the keystream block first, if there is one. -/
 theorem cryptFill_ok {R : Nat} {icb : Block} {P : Nat} {D : BitVec 32} {n : Nat} {s : State}
-    (h : CrIn c st w sp k7 k8 R icb P D n s) (h0 : n ≠ 0) :
+    (h : CrIn c st w sp fp k8 R icb P D n s) (h0 : n ≠ 0) :
     WP isa cryptFill s (fun s' => ∃ j, j = (if P % 16 = 0 then 0 else min (16 - P % 16) n) ∧
-      CrMid c st w sp k7 k8 R icb P D n s.mem j s') := by
+      CrMid c st w sp fp k8 R icb P D n s.mem j s') := by
   obtain ⟨s₂, run₂, hz₂, hg₂, hm₂, hrd₂, hwr₂, hsp₂⟩ := cmp0_ok s .r6 h.r6
     (by have := Nat.mod_lt P (show 16 > 0 by decide); omega_arith)
   obtain h₂ := h.keep hg₂ ⟨hm₂, hrd₂, hwr₂, hsp₂⟩
@@ -831,8 +831,8 @@ theorem cryptFill_ok {R : Nat} {icb : Block} {P : Nat} {D : BitVec 32} {n : Nat}
 
 /-- `crypt`. -/
 theorem crypt_ok {R : Nat} {icb : Block} {P : Nat} {D : BitVec 32} {n : Nat} {s : State}
-    (h : CrIn c st w sp k7 k8 R icb P D n s) :
-    WP isa crypt s (CrOut c st w sp k7 k8 R icb P D n s.mem) := by
+    (h : CrIn c st w sp fp k8 R icb P D n s) :
+    WP isa crypt s (CrOut c st w sp fp k8 R icb P D n s.mem) := by
   have hn' := h.data.ok.lt32
   obtain ⟨s₁, run₁, hz, hg₁, hm₁, hrd₁, hwr₁, hsp₁⟩ := cmp0_ok s .r5 h.r5 hn'
   obtain h₁ := h.keep hg₁ ⟨hm₁, hrd₁, hwr₁, hsp₁⟩
@@ -851,12 +851,12 @@ theorem crypt_ok {R : Nat} {icb : Block} {P : Nat} {D : BitVec 32} {n : Nat} {s 
 /-- `cryptTo`: out of place, from a whole number of blocks of text so far
 (`r6` holds the destination). -/
 theorem cryptTo_from_ok {R : Nat} {icb : Block} {P : Nat} {S T : BitVec 32} {n j : Nat} {m : Mem} {s : State}
-    (h : CrMidG true c st w sp k7 k8 R icb P S T n m j s) :
-    WP isa cryptTo s (CrOutG true c st w sp k7 k8 R icb P S T n m) := by
+    (h : CrMidG true c st w sp fp k8 R icb P S T n m j s) :
+    WP isa cryptTo s (CrOutG true c st w sp fp k8 R icb P S T n m) := by
   have hn' := h.data.ok.lt32
   obtain ⟨s₁, run₁, hz, hg₁, hm₁, hrd₁, hwr₁, hsp₁⟩ := cmp0_ok s .r5 h.r5 (by omega)
   refine WP.seq (WP.of_runBlock ⟨s₁, run₁, ?_⟩)
-  obtain h₁ : CrMidG true c st w sp k7 k8 R icb P S T n m j s₁ :=
+  obtain h₁ : CrMidG true c st w sp fp k8 R icb P S T n m j s₁ :=
     ⟨h.env.keep (fun r _ => by rw [hg₁]) hsp₁ hrd₁ hwr₁, h.le, (by rw [hg₁]; exact h.r4),
       (by rw [hg₁]; exact h.r5), (by rw [hg₁]; exact h.r8), h.rounds,
       h.data.of_eq hrd₁ hwr₁, (fun hc₀ => by rw [hm₁]; exact h.ctr hc₀), (fun hc₀ => by rw [hm₁]; exact h.done hc₀),
@@ -873,8 +873,8 @@ theorem cryptTo_from_ok {R : Nat} {icb : Block} {P : Nat} {S T : BitVec 32} {n j
 /-- `cryptTo`: out of place, from a whole number of blocks of text so far
 (`r6` holds the destination). -/
 theorem cryptTo_ok {R : Nat} {icb : Block} {P : Nat} {S T : BitVec 32} {n : Nat} {s : State}
-    (h : CrMidG true c st w sp k7 k8 R icb P S T n s.mem 0 s) :
-    WP isa cryptTo s (CrOutG true c st w sp k7 k8 R icb P S T n s.mem) :=
+    (h : CrMidG true c st w sp fp k8 R icb P S T n s.mem 0 s) :
+    WP isa cryptTo s (CrOutG true c st w sp fp k8 R icb P S T n s.mem) :=
   cryptTo_from_ok L h
 
 end

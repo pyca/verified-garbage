@@ -31,7 +31,7 @@ str r9, [r12, #20]
 str r10, [r12, #24]
 str r11, [r12, #28]
 str lr, [r12, #32]
-mov lr, r0
+str r0, [r12, #36]
 ldr r4, [r1, #28]
 rev r4, r4
 str r4, [r12, #1056]
@@ -104,42 +104,40 @@ str r4, [r12, #1144]
 ldr r4, [r1, #0]
 rev r4, r4
 str r4, [r12, #1148]
-movw r10, #:lower16:({VG_SECP256K1_FRAME_CONSTS} - (2f + 2 * (3f - 2f)))
-movt r10, #:upper16:({VG_SECP256K1_FRAME_CONSTS} - (2f + 2 * (3f - 2f)))
+movw lr, #:lower16:({VG_SECP256K1_FRAME_CONSTS} - (2f + 2 * (3f - 2f)))
+movt lr, #:upper16:({VG_SECP256K1_FRAME_CONSTS} - (2f + 2 * (3f - 2f)))
 2:
-add r10, pc
+add lr, pc
 3:
 mov r9, r12
-mov r11, #17
+mov r10, #17
 20:
-sub r11, r11, #1
-ldr r4, [r10, #0]
-ldr r5, [r10, #4]
+sub r10, r10, #1
+ldr r4, [lr, #0]
+ldr r5, [lr, #4]
 str r4, [r9, #64]
 str r5, [r9, #68]
-ldr r4, [r10, #8]
-ldr r5, [r10, #12]
+ldr r4, [lr, #8]
+ldr r5, [lr, #12]
 str r4, [r9, #72]
 str r5, [r9, #76]
-ldr r4, [r10, #16]
-ldr r5, [r10, #20]
+ldr r4, [lr, #16]
+ldr r5, [lr, #20]
 str r4, [r9, #80]
 str r5, [r9, #84]
-ldr r4, [r10, #24]
-ldr r5, [r10, #28]
+ldr r4, [lr, #24]
+ldr r5, [lr, #28]
 str r4, [r9, #88]
 str r5, [r9, #92]
-add r10, r10, #32
+add lr, lr, #32
 add r9, r9, #32
-cmp r11, #0
+cmp r10, #0
 bne 20b
 mov r4, #0
 sub r4, r4, #1
 str r4, [r12, #1472]
-mov r6, lr
 mov r8, r12
 bl {vg_ec256_bit_tables}
-mov lr, r6
 movw r4, #37025
 movt r4, #14
 str r4, [r12, #1312]
@@ -248,82 +246,58 @@ ldr r4, [r12, #1472]
 and r4, r4, r5
 str r4, [r12, #1472]
 add r9, r12, #0
-mov r10, lr
 mov r0, r12
 bl {vg_ec256_check_lt_p}
-mov lr, r10
 add r9, r12, #96
-mov r10, lr
 mov r0, r12
 bl {vg_ec256_check_lt_p}
-mov lr, r10
-mov r10, lr
 mov r0, r12
 movw r1, #1152
 movw r2, #1120
 movw r3, #1312
 bl {vg_secp256k1_mul_mod_p}
-mov lr, r10
-mov r10, lr
 mov r0, r12
 movw r1, #1184
 movw r2, #1216
 movw r3, #1312
 bl {vg_secp256k1_mul_mod_p}
-mov lr, r10
-mov r10, lr
 mov r0, r12
 movw r1, #1248
 movw r2, #1184
 movw r3, #1184
 bl {vg_secp256k1_mul_mod_p}
-mov lr, r10
-mov r10, lr
 mov r0, r12
 movw r1, #1376
 movw r2, #1152
 movw r3, #1152
 bl {vg_secp256k1_mul_mod_p}
-mov lr, r10
-mov r10, lr
 mov r0, r12
 movw r1, #1408
 movw r2, #1376
 movw r3, #1152
 bl {vg_secp256k1_mul_mod_p}
-mov lr, r10
-mov r10, lr
 mov r0, r12
 movw r1, #1376
 movw r2, #256
 movw r3, #1152
 bl {vg_secp256k1_mul_mod_p}
-mov lr, r10
-mov r10, lr
 mov r0, r12
 movw r1, #1280
 movw r2, #1408
 movw r3, #1376
 bl {vg_secp256k1_add_mod_p}
-mov lr, r10
-mov r10, lr
 mov r0, r12
 movw r1, #1408
 movw r2, #1280
 movw r3, #1344
 bl {vg_secp256k1_add_mod_p}
-mov lr, r10
-mov r10, lr
 mov r0, r12
 movw r1, #1376
 movw r2, #1248
 movw r3, #1408
 bl {vg_secp256k1_sub_mod_p}
-mov lr, r10
-mov r6, lr
 mov r0, r12
 bl {vg_ec256_select_on_curve}
-mov lr, r6
 ldr r4, [r12, #1280]
 str r4, [r12, #512]
 ldr r4, [r12, #1284]
@@ -356,32 +330,22 @@ ldr r4, [r12, #1464]
 str r4, [r12, #568]
 ldr r4, [r12, #1468]
 str r4, [r12, #572]
-mov r10, lr
 mov r0, r12
 bl {vg_secp256k1_mul}
-mov lr, r10
-mov r10, lr
 mov r0, r12
 bl {vg_secp256k1_inv_mod_p}
-mov lr, r10
-mov r10, lr
 mov r0, r12
 movw r1, #1152
 movw r2, #512
 movw r3, #992
 bl {vg_secp256k1_mul_mod_p}
-mov lr, r10
-mov r10, lr
 mov r0, r12
 movw r1, #1184
 movw r2, #1152
 movw r3, #192
 bl {vg_secp256k1_mul_mod_p}
-mov lr, r10
-mov r10, lr
 mov r0, r12
 bl {vg_ec256_check_range_d}
-mov lr, r10
 ldr r5, [r12, #576]
 ldr r4, [r12, #580]
 orr r5, r5, r4
@@ -406,6 +370,7 @@ sub r5, r5, r4
 ldr r4, [r12, #1472]
 and r4, r4, r5
 str r4, [r12, #1472]
+ldr lr, [r12, #36]
 ldr r10, [r12, #1472]
 ldr r4, [r12, #1184]
 and r4, r4, r10
@@ -503,7 +468,7 @@ str r9, [r12, #20]
 str r10, [r12, #24]
 str r11, [r12, #28]
 str lr, [r12, #32]
-mov lr, r0
+str r0, [r12, #36]
 ldr r4, [r1, #28]
 rev r4, r4
 str r4, [r12, #1056]
@@ -576,42 +541,40 @@ str r4, [r12, #1144]
 ldr r4, [r1, #0]
 rev r4, r4
 str r4, [r12, #1148]
-movw r10, #:lower16:({VG_SECP256K1_FRAME_CONSTS} - (2f + 2 * (3f - 2f)))
-movt r10, #:upper16:({VG_SECP256K1_FRAME_CONSTS} - (2f + 2 * (3f - 2f)))
+movw lr, #:lower16:({VG_SECP256K1_FRAME_CONSTS} - (2f + 2 * (3f - 2f)))
+movt lr, #:upper16:({VG_SECP256K1_FRAME_CONSTS} - (2f + 2 * (3f - 2f)))
 2:
-add r10, pc
+add lr, pc
 3:
 mov r9, r12
-mov r11, #17
+mov r10, #17
 20:
-sub r11, r11, #1
-ldr r4, [r10, #0]
-ldr r5, [r10, #4]
+sub r10, r10, #1
+ldr r4, [lr, #0]
+ldr r5, [lr, #4]
 str r4, [r9, #64]
 str r5, [r9, #68]
-ldr r4, [r10, #8]
-ldr r5, [r10, #12]
+ldr r4, [lr, #8]
+ldr r5, [lr, #12]
 str r4, [r9, #72]
 str r5, [r9, #76]
-ldr r4, [r10, #16]
-ldr r5, [r10, #20]
+ldr r4, [lr, #16]
+ldr r5, [lr, #20]
 str r4, [r9, #80]
 str r5, [r9, #84]
-ldr r4, [r10, #24]
-ldr r5, [r10, #28]
+ldr r4, [lr, #24]
+ldr r5, [lr, #28]
 str r4, [r9, #88]
 str r5, [r9, #92]
-add r10, r10, #32
+add lr, lr, #32
 add r9, r9, #32
-cmp r11, #0
+cmp r10, #0
 bne 20b
 mov r4, #0
 sub r4, r4, #1
 str r4, [r12, #1472]
-mov r6, lr
 mov r8, r12
 bl {vg_ec256_bit_tables}
-mov lr, r6
 movw r4, #37025
 movt r4, #14
 str r4, [r12, #1312]
@@ -720,82 +683,58 @@ ldr r4, [r12, #1472]
 and r4, r4, r5
 str r4, [r12, #1472]
 add r9, r12, #0
-mov r10, lr
 mov r0, r12
 bl {vg_ec256_check_lt_p}
-mov lr, r10
 add r9, r12, #96
-mov r10, lr
 mov r0, r12
 bl {vg_ec256_check_lt_p}
-mov lr, r10
-mov r10, lr
 mov r0, r12
 movw r1, #1152
 movw r2, #1120
 movw r3, #1312
 bl {vg_secp256k1_mul_mod_p_umaal}
-mov lr, r10
-mov r10, lr
 mov r0, r12
 movw r1, #1184
 movw r2, #1216
 movw r3, #1312
 bl {vg_secp256k1_mul_mod_p_umaal}
-mov lr, r10
-mov r10, lr
 mov r0, r12
 movw r1, #1248
 movw r2, #1184
 movw r3, #1184
 bl {vg_secp256k1_mul_mod_p_umaal}
-mov lr, r10
-mov r10, lr
 mov r0, r12
 movw r1, #1376
 movw r2, #1152
 movw r3, #1152
 bl {vg_secp256k1_mul_mod_p_umaal}
-mov lr, r10
-mov r10, lr
 mov r0, r12
 movw r1, #1408
 movw r2, #1376
 movw r3, #1152
 bl {vg_secp256k1_mul_mod_p_umaal}
-mov lr, r10
-mov r10, lr
 mov r0, r12
 movw r1, #1376
 movw r2, #256
 movw r3, #1152
 bl {vg_secp256k1_mul_mod_p_umaal}
-mov lr, r10
-mov r10, lr
 mov r0, r12
 movw r1, #1280
 movw r2, #1408
 movw r3, #1376
 bl {vg_secp256k1_add_mod_p_umaal}
-mov lr, r10
-mov r10, lr
 mov r0, r12
 movw r1, #1408
 movw r2, #1280
 movw r3, #1344
 bl {vg_secp256k1_add_mod_p_umaal}
-mov lr, r10
-mov r10, lr
 mov r0, r12
 movw r1, #1376
 movw r2, #1248
 movw r3, #1408
 bl {vg_secp256k1_sub_mod_p_umaal}
-mov lr, r10
-mov r6, lr
 mov r0, r12
 bl {vg_ec256_select_on_curve}
-mov lr, r6
 ldr r4, [r12, #1280]
 str r4, [r12, #512]
 ldr r4, [r12, #1284]
@@ -828,32 +767,22 @@ ldr r4, [r12, #1464]
 str r4, [r12, #568]
 ldr r4, [r12, #1468]
 str r4, [r12, #572]
-mov r10, lr
 mov r0, r12
 bl {vg_secp256k1_mul_umaal}
-mov lr, r10
-mov r10, lr
 mov r0, r12
 bl {vg_secp256k1_inv_mod_p_umaal}
-mov lr, r10
-mov r10, lr
 mov r0, r12
 movw r1, #1152
 movw r2, #512
 movw r3, #992
 bl {vg_secp256k1_mul_mod_p_umaal}
-mov lr, r10
-mov r10, lr
 mov r0, r12
 movw r1, #1184
 movw r2, #1152
 movw r3, #192
 bl {vg_secp256k1_mul_mod_p_umaal}
-mov lr, r10
-mov r10, lr
 mov r0, r12
 bl {vg_ec256_check_range_d}
-mov lr, r10
 ldr r5, [r12, #576]
 ldr r4, [r12, #580]
 orr r5, r5, r4
@@ -878,6 +807,7 @@ sub r5, r5, r4
 ldr r4, [r12, #1472]
 and r4, r4, r5
 str r4, [r12, #1472]
+ldr lr, [r12, #36]
 ldr r10, [r12, #1472]
 ldr r4, [r12, #1184]
 and r4, r4, r10

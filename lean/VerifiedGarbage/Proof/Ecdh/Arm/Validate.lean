@@ -181,7 +181,7 @@ theorem curve_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size)
 
 theorem select_eq (c : Cfg) : Impl.Ecdh.Arm.Cfg.select c =
     .ldr .r10 wb (c.sl FLAG) ::
-    (sel (2 * c.n) (c.sl PX) (c.sl GX) (c.sl QXM) ++ sel (2 * c.n) (c.sl PY) (c.sl GY) (c.sl QYM)) := by
+    (sel (2 * c.n) (c.sl PX) (c.sl GX) (c.sl QXM) .r10 ++ sel (2 * c.n) (c.sl PY) (c.sl GY) (c.sl QYM) .r10) := by
   simp only [Impl.Ecdh.Arm.Cfg.select, List.cons_append, List.nil_append]
 
 theorem select_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size) {P : Prop} [Decidable P]
@@ -205,12 +205,12 @@ theorem select_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size
   obtain hs₁ := hs.of_rest k₁ (by decide)
   obtain hc₁ : s₁.gpr .r10 = if decide P then BitVec.allOnes 32 else 0 := by
     rw [u₁.gpr, ← flagW, hf]; simp only [mask32, decide_eq_true_eq]
-  refine VG.Proof.X25519.Arm.WP.append (sel_ok (decide P) (2 * c.n) hs₁ hc₁ (hle (i := PX) (by decide))
+  refine VG.Proof.X25519.Arm.WP.append (selBy_ok (by decide) (decide P) (2 * c.n) hs₁ hc₁ (hle (i := PX) (by decide))
     (hle (i := GX) (by decide)) (hle (i := QXM) (by decide)) (hap (by decide)) (hap (by decide)))
     fun s₂ ⟨e₂, k₂, O₂⟩ => ?_
   obtain hs₂ := hs₁.of_rest k₂ (by decide)
   obtain hc₂ : s₂.gpr .r10 = if decide P then BitVec.allOnes 32 else 0 := by rw [k₂.gpr _ (by decide), hc₁]
-  refine WP.mono (sel_ok (decide P) (2 * c.n) hs₂ hc₂ (hle (i := PY) (by decide))
+  refine WP.mono (selBy_ok (by decide) (decide P) (2 * c.n) hs₂ hc₂ (hle (i := PY) (by decide))
     (hle (i := GY) (by decide)) (hle (i := QYM) (by decide)) (hap (by decide)) (hap (by decide)))
     fun s₃ ⟨e₃, k₃, O₃⟩ => ?_
   have hm₁ : s₁.mem = s.mem := u₁.mem
@@ -235,8 +235,8 @@ theorem select_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size
 
 `zeroSel` ands the mask of `W1` being zero into the flag (`checkZero_ok`) and
 selects the point (`select_ok`): `zeroSel_ok`. `zeroSelC` runs it inline (for
-P-256) or as the function `vg_ec<64 n>_select_on_curve` (`chkCall6`), which
-keeps `lr` in `r6`: `zeroSelC_ok`. -/
+P-256) or as the function `vg_ec<64 n>_select_on_curve` (`chkCall`):
+`zeroSelC_ok`. -/
 
 theorem zeroSel_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size) {Q : Prop} [Decidable Q]
     (hQ : flagW c base s &&& mask32 (sv c base s W1 = 0) = mask32 Q) :
@@ -264,57 +264,40 @@ theorem zeroSel_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base siz
   · rw [px, q₄ (i := QXM) (by decide) (by decide), q₄ (i := GX) (by decide) (by decide)]
   · rw [py, q₄ (i := QYM) (by decide) (by decide), q₄ (i := GY) (by decide) (by decide)]
 
+theorem sel_writes (k o a b : Nat) : writesOnly chkRegs (.block (sel k o a b .r10)) = true := by
+  induction k generalizing o a b with
+  | zero => rfl
+  | succ k ih =>
+    rw [sel]
+    simp only [writesOnly, instrs, List.all_append, Bool.and_eq_true] at ih ⊢
+    exact ⟨rfl, ih _ _ _⟩
+
+theorem zeroSel_writes (c : Cfg) : writesOnly chkRegs (.block (Impl.Ecdh.Arm.Cfg.zeroSel c)) = true := by
+  have h₁ := sel_writes (2 * c.n) (c.sl PX) (c.sl GX) (c.sl QXM)
+  have h₂ := sel_writes (2 * c.n) (c.sl PY) (c.sl GY) (c.sl QYM)
+  simp only [writesOnly, instrs] at h₁ h₂
+  simp only [writesOnly, instrs, Impl.Ecdh.Arm.Cfg.zeroSel, Impl.Ecdh.Arm.Cfg.select, List.all_append, h₁, h₂,
+    Bool.and_true]
+  simp [Impl.Ecdh.Arm.Cfg.checkZero, Cfg.nonzero, Cfg.andFlag, dsts, dstOf, List.all_flatMap, -List.all_eq_true] <;> simp
+
 theorem zeroSelC_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size) {Q : Prop} [Decidable Q]
     (hQ : flagW c base s &&& mask32 (sv c base s W1 = 0) = mask32 Q) :
     WP isa (Impl.Ecdh.Arm.Cfg.zeroSelC c) s fun s' =>
-      Scr s' base size ∧ Rest [.r0, .r4, .r5, .r6, .r10] s s' ∧
+      Scr s' base size ∧ Rest [.r0, .r4, .r5, .r10, .lr] s s' ∧
       Unch base ([(c.sl FLAG, 4)] ++ slW c [PX, PY]) s.mem s'.mem ∧ flagW c base s' = mask32 Q ∧
       sv c base s' PX = (if Q then sv c base s QXM else sv c base s GX) ∧
       sv c base s' PY = (if Q then sv c base s QYM else sv c base s GY) := by
-  have hn := hs.nowrap
   unfold Impl.Ecdh.Arm.Cfg.zeroSelC
   split
   case isFalse =>
     exact WP.mono (zeroSel_ok hc hs hQ) fun s' ⟨h₁, k, h₂⟩ => ⟨h₁, k.mono (by decide), h₂⟩
-  rw [Impl.Ecdh.Arm.Cfg.chkCall6]
-  refine WP.seq (VG.Proof.X25519.Arm.wp_mov (VG.Proof.X25519.Arm.op2_reg _ _) fun s₁ u₁ =>
-    VG.Proof.X25519.Arm.wp_mov (VG.Proof.X25519.Arm.op2_reg _ _) fun s₂ u₂ => WP.block_nil ?_)
-  refine WP.seq (WP.callBody ?_)
-  refine VG.Proof.X25519.Arm.wp_mov (VG.Proof.X25519.Arm.op2_reg _ _) fun s₃ u₃ => ?_
-  obtain g12 : s₃.gpr .r12 = s.gpr .r12 := by
-    rw [u₃.gpr, State.callEntry_gpr _ (by decide), u₂.gpr, u₁.other _ (by decide)]
-  obtain hs₃ : Scr s₃ base size := ⟨by rw [g12]; exact hs.wb,
-    by rw [u₃.wr, State.callEntry_wr, u₂.wr, u₁.wr]; exact hs.wr, hn, hs.small⟩
-  obtain M₃ : s₃.mem = s.mem := by rw [u₃.mem, State.callEntry_mem, u₂.mem, u₁.mem]
-  obtain hQ₃ : flagW c base s₃ &&& mask32 (sv c base s₃ W1 = 0) = mask32 Q := by
-    simp only [flagW, sv, M₃]; exact hQ
-  refine WP.mono (zeroSel_ok hc hs₃ hQ₃) fun s₄ ⟨hs₄, k₄, U₄, f₄, px, py⟩ => ⟨?_, ?_⟩
-  · rw [k₄.gpr _ (by decide), u₃.other _ (by decide)]
-  refine VG.Proof.X25519.Arm.wp_mov (VG.Proof.X25519.Arm.op2_reg _ _) fun s₅ u₅ => WP.block_nil ?_
-  obtain M₅ : s₅.mem = s₄.mem := u₅.mem
-  obtain l₅ : s₅.gpr .lr = s.gpr .lr := by
-    rw [u₅.gpr, k₄.gpr _ (by decide), u₃.other _ (by decide), State.callEntry_gpr _ (by decide),
-      u₂.other _ (by decide), u₁.gpr]
-  obtain K₁₂ : Rest [.r6, .r0] s s₂ := (u₁.rest (by simp)).trans (u₂.rest (by simp))
-  refine ⟨hs₄.of_rest (u₅.rest (ws := [.lr]) (by simp)) (by decide), ⟨fun r hr => ?_, ?_, ?_, ?_⟩,
-    by rw [M₅, ← M₃]; exact U₄, by simp only [flagW, M₅]; exact f₄,
-    by simp only [sv, M₅, ← M₃]; exact px, by simp only [sv, M₅, ← M₃]; exact py⟩
-  · by_cases hl : r = .lr
-    · subst hl; exact l₅
-    by_cases h12 : r = .r12
-    · subst h12
-      rw [u₅.other _ (by decide), k₄.gpr _ (by decide)]
-      exact g12
-    obtain hr4 : r ∉ [Reg.r4, .r5, .r10] := fun h => hr (by
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at h ⊢; rcases h with h | h | h <;> simp [h])
-    obtain hr' : r ∉ [Reg.r6, .r0] := fun h => hr (by
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at h ⊢; rcases h with h | h <;> simp [h])
-    rw [u₅.other _ hl, k₄.gpr _ hr4, u₃.other _ h12,
-      State.callEntry_gpr _ (by simp only [linkRegs, List.mem_cons, List.not_mem_nil, or_false, not_or]; exact ⟨h12, hl⟩),
-      K₁₂.gpr _ hr']
-  · rw [u₅.rd, k₄.rd, u₃.rd, State.callEntry_rd, K₁₂.rd]
-  · rw [u₅.wr, k₄.wr, u₃.wr, State.callEntry_wr, K₁₂.wr]
-  · rw [u₅.sp, k₄.sp, u₃.sp, State.callEntry_sp, K₁₂.sp]
+  refine wp_chkCall (zeroSel_writes c) fun u R M => ?_
+  obtain hQu : flagW c base u &&& mask32 (sv c base u W1 = 0) = mask32 Q := by
+    simp only [flagW, sv, M]; exact hQ
+  refine WP.mono (zeroSel_ok hc (hs.of_rest R (by decide)) hQu) fun t ⟨ht, k, U, f, px, py⟩ =>
+    ⟨ht, (R.mono (by decide)).trans (k.mono (by decide)), by rw [← M]; exact U, f, ?_, ?_⟩
+  · simp only [sv, ← M]; exact px
+  · simp only [sv, ← M]; exact py
 
 /-! ## The whole validation -/
 

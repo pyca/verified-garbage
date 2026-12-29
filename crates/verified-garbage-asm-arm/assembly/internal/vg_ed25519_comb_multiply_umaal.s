@@ -73,11 +73,11 @@ vg_ed25519_comb_multiply_umaal:
 	strb r1, [r0, #2078]
 	ldrb r1, [r12, #31]
 	strb r1, [r0, #2079]
-	movw r11, #0
+	movw r10, #0
 20:
-	add r12, r0, r11
+	add r12, r0, r10
 	ldrb r3, [r12, #2048]
-	lsl r2, r11, #3
+	lsl r2, r10, #3
 	add r2, r0, r2
 	and r4, r3, #1
 	strb r4, [r2, #2560]
@@ -102,8 +102,8 @@ vg_ed25519_comb_multiply_umaal:
 	lsr r4, r3, #7
 	and r4, r4, #1
 	strb r4, [r2, #2567]
-	add r11, r11, #1
-	cmp r11, #32
+	add r10, r10, #1
+	cmp r10, #32
 	bne 20b
 	movw r3, #0
 	str r3, [r0, #1408]
@@ -394,8 +394,8 @@ vg_ed25519_comb_multiply_umaal:
 	movw r3, #21492
 	str r3, [r0, #1404]
 	ldrb r9, [r0, #2815]
-	mov r10, #0
-	sub r9, r10, r9
+	mov r8, #0
+	sub r9, r8, r9
 	ldr r2, [r0, #64]
 	ldr r3, [r0, #1152]
 	eor r4, r2, r3
@@ -908,127 +908,127 @@ vg_ed25519_comb_multiply_umaal:
 	eor r3, r3, r4
 	str r2, [r0, #316]
 	str r3, [r0, #1404]
-	movw r11, #5
+	movw r10, #5
 21:
 22:
-	add r12, r0, r11
-	ldrb r10, [r12, #2564]
+	add r12, r0, r10
+	ldrb r8, [r12, #2564]
 	ldrb r2, [r12, #2563]
-	add r10, r10, r10
-	add r10, r10, r2
+	add r8, r8, r8
+	add r8, r8, r2
 	ldrb r2, [r12, #2562]
-	add r10, r10, r10
-	add r10, r10, r2
+	add r8, r8, r8
+	add r8, r8, r2
 	ldrb r2, [r12, #2561]
-	add r10, r10, r10
-	add r10, r10, r2
+	add r8, r8, r8
+	add r8, r8, r2
 	ldrb r2, [r12, #2560]
-	add r10, r10, r10
-	add r10, r10, r2
-	sub r10, r10, #16
-	lsr r5, r10, #31
+	add r8, r8, r8
+	add r8, r8, r2
+	sub r8, r8, #16
+	lsr r5, r8, #31
 	mov r9, #0
 	sub r5, r9, r5
 	str r5, [r0, #56]
-	eor r10, r10, r5
-	sub r10, r10, r5
-	sub r9, r10, #1
+	eor r8, r8, r5
+	sub r8, r8, r5
+	sub r9, r8, #1
 	lsr r9, r9, #31
 	str r9, [r0, #2944]
 	str r9, [r0, #3008]
 	mov r9, #0
 	str r9, [r0, #3072]
-	eor r9, r10, #1
+	eor r9, r8, #1
 	sub r9, r9, #1
 	lsr r9, r9, #31
 	mov r1, #0
 	sub r9, r1, r9
 	str r9, [r0, #2880]
-	eor r9, r10, #2
+	eor r9, r8, #2
 	sub r9, r9, #1
 	lsr r9, r9, #31
 	mov r1, #0
 	sub r9, r1, r9
 	str r9, [r0, #2884]
-	eor r9, r10, #3
+	eor r9, r8, #3
 	sub r9, r9, #1
 	lsr r9, r9, #31
 	mov r1, #0
 	sub r9, r1, r9
 	str r9, [r0, #2888]
-	eor r9, r10, #4
+	eor r9, r8, #4
 	sub r9, r9, #1
 	lsr r9, r9, #31
 	mov r1, #0
 	sub r9, r1, r9
 	str r9, [r0, #2892]
-	eor r9, r10, #5
+	eor r9, r8, #5
 	sub r9, r9, #1
 	lsr r9, r9, #31
 	mov r1, #0
 	sub r9, r1, r9
 	str r9, [r0, #2896]
-	eor r9, r10, #6
+	eor r9, r8, #6
 	sub r9, r9, #1
 	lsr r9, r9, #31
 	mov r1, #0
 	sub r9, r1, r9
 	str r9, [r0, #2900]
-	eor r9, r10, #7
+	eor r9, r8, #7
 	sub r9, r9, #1
 	lsr r9, r9, #31
 	mov r1, #0
 	sub r9, r1, r9
 	str r9, [r0, #2904]
-	eor r9, r10, #8
+	eor r9, r8, #8
 	sub r9, r9, #1
 	lsr r9, r9, #31
 	mov r1, #0
 	sub r9, r1, r9
 	str r9, [r0, #2908]
-	eor r9, r10, #9
+	eor r9, r8, #9
 	sub r9, r9, #1
 	lsr r9, r9, #31
 	mov r1, #0
 	sub r9, r1, r9
 	str r9, [r0, #2912]
-	eor r9, r10, #10
+	eor r9, r8, #10
 	sub r9, r9, #1
 	lsr r9, r9, #31
 	mov r1, #0
 	sub r9, r1, r9
 	str r9, [r0, #2916]
-	eor r9, r10, #11
+	eor r9, r8, #11
 	sub r9, r9, #1
 	lsr r9, r9, #31
 	mov r1, #0
 	sub r9, r1, r9
 	str r9, [r0, #2920]
-	eor r9, r10, #12
+	eor r9, r8, #12
 	sub r9, r9, #1
 	lsr r9, r9, #31
 	mov r1, #0
 	sub r9, r1, r9
 	str r9, [r0, #2924]
-	eor r9, r10, #13
+	eor r9, r8, #13
 	sub r9, r9, #1
 	lsr r9, r9, #31
 	mov r1, #0
 	sub r9, r1, r9
 	str r9, [r0, #2928]
-	eor r9, r10, #14
+	eor r9, r8, #14
 	sub r9, r9, #1
 	lsr r9, r9, #31
 	mov r1, #0
 	sub r9, r1, r9
 	str r9, [r0, #2932]
-	eor r9, r10, #15
+	eor r9, r8, #15
 	sub r9, r9, #1
 	lsr r9, r9, #31
 	mov r1, #0
 	sub r9, r1, r9
 	str r9, [r0, #2936]
-	eor r9, r10, #16
+	eor r9, r8, #16
 	sub r9, r9, #1
 	lsr r9, r9, #31
 	mov r1, #0
@@ -1040,14 +1040,14 @@ vg_ed25519_comb_multiply_umaal:
 	add r12, pc
 3:
 	movw r9, #205
-	mul r9, r9, r11
+	mul r9, r9, r10
 	lsr r9, r9, #11
 	movw r1, #1536
 	mul r9, r9, r1
 	add r12, r12, r9
-	mov r10, r0
 23:
-	ldr r1, [r10, #2944]
+	add lr, r0, r10, lsr #10
+	ldr r1, [lr, #2944]
 	mov r2, #0
 	mov r3, #0
 	mov r4, #0
@@ -1455,51 +1455,53 @@ vg_ed25519_comb_multiply_umaal:
 	ldr r9, [r12, #1468]
 	and r9, r9, lr
 	orr r8, r8, r9
+	add lr, r0, r10, lsr #10
 	lsl r9, r1, #16
 	lsr r9, r9, #16
-	str r9, [r10, #320]
+	str r9, [lr, #320]
 	lsr r1, r1, #16
-	str r1, [r10, #324]
+	str r1, [lr, #324]
 	lsl r9, r2, #16
 	lsr r9, r9, #16
-	str r9, [r10, #328]
+	str r9, [lr, #328]
 	lsr r2, r2, #16
-	str r2, [r10, #332]
+	str r2, [lr, #332]
 	lsl r9, r3, #16
 	lsr r9, r9, #16
-	str r9, [r10, #336]
+	str r9, [lr, #336]
 	lsr r3, r3, #16
-	str r3, [r10, #340]
+	str r3, [lr, #340]
 	lsl r9, r4, #16
 	lsr r9, r9, #16
-	str r9, [r10, #344]
+	str r9, [lr, #344]
 	lsr r4, r4, #16
-	str r4, [r10, #348]
+	str r4, [lr, #348]
 	lsl r9, r5, #16
 	lsr r9, r9, #16
-	str r9, [r10, #352]
+	str r9, [lr, #352]
 	lsr r5, r5, #16
-	str r5, [r10, #356]
+	str r5, [lr, #356]
 	lsl r9, r6, #16
 	lsr r9, r9, #16
-	str r9, [r10, #360]
+	str r9, [lr, #360]
 	lsr r6, r6, #16
-	str r6, [r10, #364]
+	str r6, [lr, #364]
 	lsl r9, r7, #16
 	lsr r9, r9, #16
-	str r9, [r10, #368]
+	str r9, [lr, #368]
 	lsr r7, r7, #16
-	str r7, [r10, #372]
+	str r7, [lr, #372]
 	lsl r9, r8, #16
 	lsr r9, r9, #16
-	str r9, [r10, #376]
+	str r9, [lr, #376]
 	lsr r8, r8, #16
-	str r8, [r10, #380]
+	str r8, [lr, #380]
 	add r12, r12, #32
-	add r10, r10, #64
-	sub r9, r10, r0
-	cmp r9, #192
+	add r10, r10, #65536
+	lsr r9, r10, #16
+	cmp r9, #3
 	bne 23b
+	sub r10, r10, #196608
 	movw r6, #65535
 	mov r8, #38
 	mov r5, #0
@@ -4752,18 +4754,18 @@ vg_ed25519_comb_multiply_umaal:
 	ldr r3, [r9, #0]
 	add r3, r3, r4
 	str r3, [r9, #0]
-	add r11, r11, #10
-	movw r10, #205
-	mul r10, r10, r11
-	lsr r10, r10, #11
-	and r9, r11, #1
-	add r10, r10, r9
-	cmp r10, #26
+	add r10, r10, #10
+	movw r8, #205
+	mul r8, r8, r10
+	lsr r8, r8, #11
+	and r9, r10, #1
+	add r8, r8, r9
+	cmp r8, #26
 	bne 22b
-	and r10, r11, #1
-	cmp r10, #0
+	and r9, r10, #1
+	cmp r9, #0
 	bne 211f
-	cmp r11, #260
+	cmp r10, #260
 	b 212f
 211:
 	movw r10, #5
@@ -4953,8 +4955,8 @@ vg_ed25519_comb_multiply_umaal:
 	ldr r3, [r9, #0]
 	add r3, r3, r4
 	str r3, [r9, #0]
-	movw r11, #0
-	cmp r11, #1
+	movw r10, #0
+	cmp r10, #1
 212:
 	bne 21b
 	movw r12, #8176

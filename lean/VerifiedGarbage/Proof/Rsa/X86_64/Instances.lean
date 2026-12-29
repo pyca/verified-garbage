@@ -47,6 +47,7 @@ import VerifiedGarbage.Proof.Bignum.X86_64.Ifma.Main
 import VerifiedGarbage.Proof.Rsa.X86_64.IfmaLit
 public import VerifiedGarbage.Proof.Rsa.X86_64.CallMont
 public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
+public import VerifiedGarbage.Proof.Framework.X86_64.InstrBits
 public import VerifiedGarbage.Proof.Framework.Nf
 public import VerifiedGarbage.Impl.Rsa.X86_64.KeyCalls
 import VerifiedGarbage.Proof.Bignum.X86_64.CallPost
@@ -140,10 +141,12 @@ theorem cv_nf : (Impl.Rsa.X86_64.KeyCalls.CrtValues.codeCall.joinCallsTo "vg_div
     CrtValues.code.nf := by kernel_rfl
 
 /-- `vg_rsa_crt_values`, given the checks of its code that the registration file evaluates. -/
-theorem cv_verified [InvLaw] (hc : Impl.Rsa.X86_64.KeyCalls.CrtValues.codeCall.InlineOkN 3 = true)
-    (hmx : CrtValues.code.allInstrs (fun i => !loadsMxcsr i) = true) (hfp : noFp CrtValues.code = true) :
+theorem cv_verified [InvLaw] (hc : Impl.Rsa.X86_64.KeyCalls.CrtValues.codeCall.InlineOkNB 3 (bMx + bSp + bFp) = true) :
     Verified target Impl.Rsa.X86_64.KeyCalls.CrtValues.codeCall (Spec.Rsa.crtValuesContract abi 24) :=
-  Verified.of_inlineAll hc (by decide)
+  have ha := Rd.allInstrs_of_join_nf cv_nf (Code.allInstrs_of_inlineOkNB hc)
+  have hmx := Code.noMx_of_bits (m := bMx + bSp + bFp) rfl ha
+  have hfp := Code.all_of_allInstrs (Code.noRbp_of_bits (m := bMx + bSp + bFp) rfl ha)
+  Verified.of_inlineAll (Code.inlineOkN_of_B hc) (by decide)
     (fun s hs => let ⟨t, s', e, h⟩ := cvCode_correct hmx hfp s hs; ⟨t, s', Rd.exec_of_join_nf cv_nf e, h⟩)
     (ConstantTime.of_same (Rd.sameRuns_of_join_nf cv_nf)
       (fun s hs => let ⟨t, s', e, _⟩ := cvCode_correct hmx hfp s hs; ⟨t, s', e⟩) cvCode_constantTime) cv_implies
@@ -273,10 +276,12 @@ open VG VG.X86_64 VG.Impl.Rsa.X86_64.CheckKey
 theorem key_nf : Impl.Rsa.X86_64.KeyCalls.CheckKey.codeCall.inlineAll.nf = code.nf := by kernel_rfl
 
 /-- `vg_rsa_check_key`, given the checks of its code that the registration file evaluates. -/
-theorem key_verified (hc : Impl.Rsa.X86_64.KeyCalls.CheckKey.codeCall.InlineOkN 2 = true)
-    (hmx : code.allInstrs (fun i => !loadsMxcsr i) = true) (hfp : noFp code = true) :
+theorem key_verified (hc : Impl.Rsa.X86_64.KeyCalls.CheckKey.codeCall.InlineOkNB 2 (bMx + bSp + bFp) = true) :
     Verified target Impl.Rsa.X86_64.KeyCalls.CheckKey.codeCall (Spec.Rsa.checkKeyContract abi 16) :=
-  Verified.of_inlineAll hc (by decide)
+  have ha := Rd.allInstrs_of_nf key_nf (Code.allInstrs_of_inlineOkNB hc)
+  have hmx := Code.noMx_of_bits (m := bMx + bSp + bFp) rfl ha
+  have hfp := Code.all_of_allInstrs (Code.noRbp_of_bits (m := bMx + bSp + bFp) rfl ha)
+  Verified.of_inlineAll (Code.inlineOkN_of_B hc) (by decide)
     (fun s hs => let ⟨t, s', e, h⟩ := keyCode_correct hmx hfp s hs; ⟨t, s', (Exec.iff_of_nf_eq key_nf).mpr e, h⟩)
     (ConstantTime.of_nf_eq key_nf keyCode_constantTime)
     key_implies (fun _ h => Sig.clearN_of_pre (d := 1) h) (fun _ _ _ _ _ hp => hp) (fun _ _ _ _ h => Sig.rsp_of_pub h)
@@ -301,33 +306,42 @@ namespace VG.Proof.Rsa.X86_64.Instances
 
 open VG.X86_64 VG.Proof.Rsa.X86_64
 
+theorem precompute_checks : (Impl.Rsa.X86_64.Precompute.code Proof.Rsa.X86_64.CallMont.base.mm).InlineOkB (bMx + bSp + bFp) = true := by decide +kernel
+
 theorem precompute_verified :
     Verified target (Impl.Rsa.X86_64.Precompute.code Proof.Rsa.X86_64.CallMont.base.mm)
       (Spec.Rsa.publicPrecomputeContract abi 8) :=
-  pc_call_verified Proof.Bignum.X86_64.Mont.fnBase (Proof.Bignum.X86_64.R2Impl.words _)
-    (by decide +kernel) rfl (by decide +kernel) (by decide +kernel)
+  pc_call_verified Proof.Bignum.X86_64.Mont.fnBase (Proof.Bignum.X86_64.R2Impl.words _) precompute_checks rfl
+
+theorem precomputeAdx_checks : (Impl.Rsa.X86_64.Precompute.code Proof.Rsa.X86_64.CallMont.adx.mm
+      (Impl.Bignum.X86_64.R2Adx.choice Proof.Rsa.X86_64.CallMont.adx.mm)).InlineOkB (bMx + bSp + bFp) = true := by decide +kernel
 
 theorem precomputeAdx_verified :
     Verified target (Impl.Rsa.X86_64.Precompute.code Proof.Rsa.X86_64.CallMont.adx.mm
       (Impl.Bignum.X86_64.R2Adx.choice Proof.Rsa.X86_64.CallMont.adx.mm))
       (Spec.Rsa.publicPrecomputeContract abi 8) :=
-  pc_call_verified Proof.Bignum.X86_64.Mont.fnAdx (Proof.Bignum.X86_64.R2Impl.adx _)
-    (by decide +kernel) rfl (by decide +kernel) (by decide +kernel)
+  pc_call_verified Proof.Bignum.X86_64.Mont.fnAdx (Proof.Bignum.X86_64.R2Impl.adx _) precomputeAdx_checks rfl
+
+theorem crtValues_checks : Impl.Rsa.X86_64.KeyCalls.CrtValues.codeCall.InlineOkNB 3 (bMx + bSp + bFp) = true := by decide +kernel
 
 theorem crtValues_verified :
     Verified target (Impl.Rsa.X86_64.KeyCalls.CrtValues.codeCall)
       (Spec.Rsa.crtValuesContract abi 24) :=
-  cv_verified (by lit_decide) (by decide +kernel) (by decide +kernel)
+  cv_verified crtValues_checks
+
+theorem checkKey_checks : Impl.Rsa.X86_64.KeyCalls.CheckKey.codeCall.InlineOkNB 2 (bMx + bSp + bFp) = true := by decide +kernel
 
 theorem checkKey_verified :
     Verified target (Impl.Rsa.X86_64.KeyCalls.CheckKey.codeCall)
       (Spec.Rsa.checkKeyContract abi 16) :=
-  Key.key_verified (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  Key.key_verified checkKey_checks
+
+theorem recoverDet_checks : Impl.Rsa.X86_64.KeyCalls.RecoverDet.codeCall.InlineOkNB 2 (bMx + bSp + bFp) = true := by decide +kernel
 
 /-- `vg_rsa_recover_primes_det`, with the batched inverse's instance. -/
 theorem recoverDet_verified :
     Verified target Impl.Rsa.X86_64.KeyCalls.RecoverDet.codeCall (Spec.Rsa.recoverPrimesDetContract abi 16) :=
-  Rd.rd_verified (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  Rd.rd_verified recoverDet_checks
 
 end VG.Proof.Rsa.X86_64.Instances
 
@@ -344,7 +358,8 @@ namespace VG.Proof.Rsa.X86_64.Scrubbed
 open VG.X86_64 VG.X86_64.Scrub VG.Impl.Rsa.X86_64
 
 theorem publicPrecompute_codeSp :
-    (Precompute.code Fn.mmBase).all (fun i => !isa.writesSp i) = true := by sp_safe
+    (Precompute.code Fn.mmBase).all (fun i => !isa.writesSp i) = true :=
+  Code.spSafe_of_bits (m := bMx + bSp + bFp) rfl (Code.allInstrs_of_inlineOkB Proof.Rsa.X86_64.Instances.precompute_checks)
 
 theorem publicPrecompute_scrubbed.body :
     VerifiedScrubbed target Fn.publicPrecompute.body (Spec.Rsa.publicPrecomputeApi.contract X86_64.abi 8) 32 :=
@@ -367,8 +382,8 @@ theorem publicPrecompute_spSafe : Fn.publicPrecompute.all (fun i => !isa.writesS
   exact scrubKs_spSafe publicPrecompute_codeSp
 
 theorem publicPrecomputeAdx_codeSp :
-    (Precompute.code Fn.mmAdx (Impl.Bignum.X86_64.R2Adx.choice Fn.mmAdx)).all (fun i => !isa.writesSp i) = true := by
-  sp_safe
+    (Precompute.code Fn.mmAdx (Impl.Bignum.X86_64.R2Adx.choice Fn.mmAdx)).all (fun i => !isa.writesSp i) = true :=
+  Code.spSafe_of_bits (m := bMx + bSp + bFp) rfl (Code.allInstrs_of_inlineOkB Proof.Rsa.X86_64.Instances.precomputeAdx_checks)
 
 theorem publicPrecomputeAdx_scrubbed.body :
     VerifiedScrubbed target Fn.publicPrecomputeAdx.body (Spec.Rsa.publicPrecomputeApi.contract X86_64.abi 8) 32 :=
@@ -492,7 +507,8 @@ theorem privatePrecomputeAdx_scrubbed :
 theorem privatePrecomputeAdx_spSafe : Fn.privatePrecomputeAdx.all (fun i => !isa.writesSp i) = true :=
   goFramed_spSafe <| scrubKs_spSafe (forwardS_spSafeG ((privatePrecompute_slotted _ _).all (fun _ => rfl) privatePrecomputeAdx_codeSp))
 
-theorem crtValues_codeSp : KeyCalls.CrtValues.codeCall.all (fun i => !isa.writesSp i) = true := by sp_safe
+theorem crtValues_codeSp : KeyCalls.CrtValues.codeCall.all (fun i => !isa.writesSp i) = true :=
+  Code.spSafe_of_bits (m := bMx + bSp + bFp) rfl (Code.allInstrs_of_inlineOkNB Proof.Rsa.X86_64.Instances.crtValues_checks)
 
 /-- `vg_rsa_crt_values`'s contract reads the memory on entry only within its buffers. -/
 theorem crtValues_local :
@@ -516,7 +532,8 @@ theorem crtValues_scrubbed :
 theorem crtValues_spSafe : Fn.crtValues.all (fun i => !isa.writesSp i) = true :=
   goFramed_spSafe (scrubKs_spSafe (forward_spSafeG crtValues_codeSp))
 
-theorem recoverPrimesDet_codeSp : KeyCalls.RecoverDet.codeCall.all (fun i => !isa.writesSp i) = true := by sp_safe
+theorem recoverPrimesDet_codeSp : KeyCalls.RecoverDet.codeCall.all (fun i => !isa.writesSp i) = true :=
+  Code.spSafe_of_bits (m := bMx + bSp + bFp) rfl (Code.allInstrs_of_inlineOkNB Proof.Rsa.X86_64.Instances.recoverDet_checks)
 
 theorem recoverPrimesDet_local :
     LocalContract X86_64.abi Spec.Rsa.recoverPrimesDetSig
@@ -541,7 +558,8 @@ theorem recoverPrimesDet_scrubbed :
 theorem recoverPrimesDet_spSafe : Fn.recoverPrimesDet.all (fun i => !isa.writesSp i) = true :=
   goFramed_spSafe (scrubKs_spSafe (forward_spSafeG recoverPrimesDet_codeSp))
 
-theorem checkKey_codeSp : KeyCalls.CheckKey.codeCall.all (fun i => !isa.writesSp i) = true := by sp_safe
+theorem checkKey_codeSp : KeyCalls.CheckKey.codeCall.all (fun i => !isa.writesSp i) = true :=
+  Code.spSafe_of_bits (m := bMx + bSp + bFp) rfl (Code.allInstrs_of_inlineOkNB Proof.Rsa.X86_64.Instances.checkKey_checks)
 
 theorem checkKey_local :
     LocalContract X86_64.abi Spec.Rsa.checkKeySig fun n => Spec.Rsa.checkKeyContract X86_64.abi n := by

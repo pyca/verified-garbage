@@ -30,7 +30,7 @@ def saveLast (j : Nat) : List Instr := (List.range 4).flatMap (copyWord .r5 .r6 
 
 def fillSteps (j : Nat) : Nat → Prog isa
   | 0 => .block []
-  | n + 1 => .seq (.block (copyLane j ++ [.cmp .r11 (.imm (BitVec.ofNat 32 (j + 1)))]))
+  | n + 1 => .seq (.block (copyLane j ++ [.cmp .r10 (.imm (BitVec.ofNat 32 (j + 1)))]))
       (.ite .eq (.block (saveLast j)) (fillSteps (j + 1) n))
 
 def fill : Prog isa := fillSteps 0 8
@@ -46,11 +46,11 @@ def xorPrefix : Nat → Prog isa
 
 def chooseXor (j : Nat) : Nat → Prog isa
   | 0 => .block []
-  | n + 1 => .seq (.block [.cmp .r11 (.imm (BitVec.ofNat 32 (j + 1)))])
+  | n + 1 => .seq (.block [.cmp .r10 (.imm (BitVec.ofNat 32 (j + 1)))])
       (.ite .eq (xorPrefix j) (chooseXor (j + 1) n))
 
 def advance : List Instr :=
-  [.mov .r0 (.shifted .r11 .lsl 4), .dp .add .r6 .r6 (.reg .r0), .subs .r7 .r7 (.reg .r11)]
+  [.mov .r0 (.shifted .r10 .lsl 4), .dp .add .r6 .r6 (.reg .r0), .subs .r7 .r7 (.reg .r10)]
 
 def batch : Prog isa := .seq fill
   (.seq BatchCtr.crypt (.seq (chooseXor 0 8) (.block BatchCtr.copyCounterIn)))

@@ -50,12 +50,12 @@ theorem hps_128s : XmssTree.Hps sha2_128s.hp := by decide
 section
 variable {P : State → State → Prop}
 
-theorem ct_pro (hr : ∀ x y, P x y → ∀ r ∈ [Reg.rdi, .rcx], x.gpr r = y.gpr r) :
-    RelCT isa P (.block (kgPro sha2_128s)) fun _ _ => True :=
+theorem ct_pro (hr : ∀ x y, P x y → ∀ r ∈ [Reg.rdi, .rcx, .rsp], x.gpr r = y.gpr r) :
+    RelCT isa P (kgPro sha2_128s) fun _ _ => True :=
   Levels.taintR _ hr (by taint_decide)
 
-theorem ct_tree (hr : ∀ x y, P x y → ∀ r ∈ [Reg.rbx], x.gpr r = y.gpr r) :
-    RelCT isa P (.block (kgTree sha2_128s)) fun _ _ => True :=
+theorem ct_tree (hr : ∀ x y, P x y → ∀ r ∈ [Reg.rbx, .rsp], x.gpr r = y.gpr r) :
+    RelCT isa P (kgTree sha2_128s) fun _ _ => True :=
   Levels.taintR _ hr (by taint_decide)
 
 theorem ct_tail (hr : ∀ x y, P x y → ∀ r ∈ [Reg.rbx, .r12, .r13], x.gpr r = y.gpr r) :
@@ -107,12 +107,13 @@ theorem keyGen_ct (T : Thash4Impl sha2_128s.family sha2_128s.n) {f : Impl.SlhDsa
     unfold Impl.SlhDsa.X86_64.Sha2.keyGen
     rw [hcode]
     refine Levels.relSeq (ct_pro fun x y ⟨hx, hy⟩ r hr => ?_)
-      (fun x hx => by rw [hx]; exact pro1_ok rfl hz hK₁ hS₁ rfl)
-      (fun y hy => by rw [hy]; exact pro1_ok rfl hz hK₂ hS₂ rfl) ?_
+      (fun x hx => by rw [hx]; exact pro1_ok rfl hz (by omega) hs63 hK₁ hS₁ rfl)
+      (fun y hy => by rw [hy]; exact pro1_ok rfl hz (by omega) hs63 hK₂ hS₂ rfl) ?_
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl
+      rcases hr with rfl | rfl | rfl
       · rw [hx, hy, p1]
       · rw [hx, hy, p4]
+      · rw [hx, hy, p5]
     refine Levels.relSeq (RelCT.call hc.verified hc.ct [⟨at' S oBlk, 64 * 1⟩] [⟨at' S oMid, 32⟩, ⟨at' S oCScr, so⟩]
       fun x y ⟨hx, hy⟩ => ?_)
       (fun x hx => call1 hso hc (by omega) hs63 hK₁ hS₁ hx) (fun y hy => call1 hso hc (by omega) hs63 hK₂ hS₂ hy) ?_
@@ -133,9 +134,12 @@ theorem keyGen_ct (T : Thash4Impl sha2_128s.family sha2_128s.n) {f : Impl.SlhDsa
         State.callEntry_gpr _ (by decide), State.callEntry_gpr _ (by decide), di₁, di₂, si₁, si₂, dx₁, dx₂, cx₁, cx₂]
       exact ⟨rfl, rfl, rfl, rfl⟩
     refine Levels.relSeq (ct_tree fun x y ⟨hx, hy⟩ r hr => ?_)
-      (fun x hx => tree_ok rfl rfl (by decide) (by rw [hK₁.wr, hS₁]; simp [scratchLen]) hx.1 hx.2)
-      (fun y hy => tree_ok rfl rfl (by decide) (by rw [hK₂.wr, hS₂]; simp [scratchLen]) hy.1 hy.2) ?_
-    · simp only [List.mem_singleton] at hr; subst hr; rw [hx.1.bx, hy.1.bx]
+      (fun x hx => tree_ok rfl rfl (by decide) (by rw [hK₁.wr, hS₁]; simp [scratchLen]) (hK₁.clear (by omega) hs63) hx.1 hx.2)
+      (fun y hy => tree_ok rfl rfl (by decide) (by rw [hK₂.wr, hS₂]; simp [scratchLen]) (hK₂.clear (by omega) hs63) hy.1 hy.2) ?_
+    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl
+      · rw [hx.1.bx, hy.1.bx]
+      · rw [hx.1.sp, hy.1.sp, p5]
     refine Levels.relSeq (RelCT.call (XmssTree.xmss_correct hz T W f.t4name f.wotsName f.levelsName (stack := stack - 8)
         (by omega) (by omega) (by decide) (by decide))
       (XmssTree.xmss_ct hz T W f.t4name f.wotsName f.levelsName (stack := stack - 8) (by omega) (by omega) hh)

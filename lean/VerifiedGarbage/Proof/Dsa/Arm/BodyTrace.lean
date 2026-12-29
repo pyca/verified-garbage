@@ -430,8 +430,8 @@ theorem outBlock_ok {u : State} {base : Addr} {size qLen : Nat} (wu : Ws u base 
     (hq : qLen < 2 ^ 16) (second : Bool) :
     WP isa (.block (SignVerify.outputPointer qLen second ++
       ([.ldr .r3 .r12 (Impl.Dsa.Arm.Layout.field .mask)] : List Instr))) u
-      fun w => w.gpr .r11 = pointerValue base u (.input .out) + BitVec.ofNat 32 (if second then qLen else 0) ∧
-        Rest [.r3, .r4, .r11] u w ∧ w.mem = u.mem := by
+      fun w => w.gpr .r10 = pointerValue base u (.input .out) + BitVec.ofNat 32 (if second then qLen else 0) ∧
+        Rest [.r3, .r4, .r10] u w ∧ w.mem = u.mem := by
   have fm : Impl.Dsa.Arm.Layout.field .mask = 116 := rfl
   simp only [SignVerify.outputPointer, List.append_assoc]
   refine VG.Proof.X25519.Arm.WP.append (pointer_ok wu hz (p := .input .out)
@@ -440,13 +440,13 @@ theorem outBlock_ok {u : State} {base : Addr} {size qLen : Nat} (wu : Ws u base 
   cases second
   · simp only [Bool.false_eq_true, ↓reduceIte, List.nil_append]
     exact wp_ldr (by decide) (w₁s.ea12 (by omega_arith)) (w₁s.read (by omega_arith)) fun w u₂ => WP.block_nil
-      ⟨by rw [u₂.other .r11 (by decide), P₁]; exact (BitVec.add_zero _).symm,
+      ⟨by rw [u₂.other .r10 (by decide), P₁]; exact (BitVec.add_zero _).symm,
         (R₁.mono (by decide)).trans (u₂.rest (by decide)), by rw [u₂.mem, M₁]⟩
   · simp only [↓reduceIte, List.cons_append, List.nil_append]
     refine wp_movw fun w₂ u₂ => wp_dp (op2_reg _ _) fun w₃ u₃ => ?_
     have w₃s := (w₁s.of_upd u₂ (by decide)).of_upd u₃ (by decide)
     exact wp_ldr (by decide) (w₃s.ea12 (by omega_arith)) (w₃s.read (by omega_arith)) fun w u₄ => WP.block_nil
-      ⟨by rw [u₄.other .r11 (by decide), u₃.gpr, dpVal, u₂.other .r11 (by decide), u₂.gpr, P₁, movw_ofNat hq],
+      ⟨by rw [u₄.other .r10 (by decide), u₃.gpr, dpVal, u₂.other .r10 (by decide), u₂.gpr, P₁, movw_ofNat hq],
         (((R₁.mono (by decide)).trans (u₂.rest (by decide))).trans (u₃.rest (by decide))).trans (u₄.rest (by decide)),
         by rw [u₄.mem, u₃.mem, u₂.mem, M₁]⟩
 

@@ -123,6 +123,45 @@ theorem seq_ite {c : M.Cond} {th el r : Prog M} {s₁ s₂ : M.State} (hc : M.ev
           have H := he c₁ _ _ _ _ (.seq x₁ b₁) (.seq x₂ b₂)
           simp only [List.cons_append, H]
 
+/-- A loop: an invariant for each run, with the same measure in both, which
+says when the loop ends. -/
+theorem loop {b : Prog M} {c : M.Cond} {I₁ I₂ : Nat → M.State → Prop}
+    (hb : ∀ k s₁ s₂, I₁ k s₁ → I₂ k s₂ → SameTrace M b s₁ s₂)
+    (h₁ : ∀ k s, I₁ k s → WP M b s fun t => M.eval c t = some (decide (k ≠ 0)) ∧ (k ≠ 0 → I₁ (k - 1) t))
+    (h₂ : ∀ k s, I₂ k s → WP M b s fun t => M.eval c t = some (decide (k ≠ 0)) ∧ (k ≠ 0 → I₂ (k - 1) t))
+    (k : Nat) {s₁ s₂ : M.State} (i₁ : I₁ k s₁) (i₂ : I₂ k s₂) : SameTrace M (.loop b c) s₁ s₂ := by
+  intro tr₁ tr₂ t₁ t₂ e₁ e₂
+  induction k generalizing s₁ s₂ tr₁ tr₂ with
+  | zero =>
+    obtain ⟨_, _, f₁, g₁, -⟩ := h₁ _ _ i₁
+    obtain ⟨_, _, f₂, g₂, -⟩ := h₂ _ _ i₂
+    cases e₁ with
+    | loopExit a₁ _ =>
+      cases e₂ with
+      | loopExit a₂ _ => rw [hb _ _ _ i₁ i₂ _ _ _ _ a₁ a₂]
+      | loopNext a₂ c₂ _ =>
+        obtain ⟨-, rfl⟩ := Exec.det a₂ f₂
+        rw [g₂] at c₂; cases c₂
+    | loopNext a₁ c₁ _ =>
+      obtain ⟨-, rfl⟩ := Exec.det a₁ f₁
+      rw [g₁] at c₁; cases c₁
+  | succ k ih =>
+    obtain ⟨_, _, f₁, g₁, n₁⟩ := h₁ _ _ i₁
+    obtain ⟨_, _, f₂, g₂, n₂⟩ := h₂ _ _ i₂
+    cases e₁ with
+    | loopExit a₁ c₁ =>
+      obtain ⟨-, rfl⟩ := Exec.det a₁ f₁
+      rw [g₁] at c₁; cases c₁
+    | loopNext a₁ _ r₁ =>
+      cases e₂ with
+      | loopExit a₂ c₂ =>
+        obtain ⟨-, rfl⟩ := Exec.det a₂ f₂
+        rw [g₂] at c₂; cases c₂
+      | loopNext a₂ _ r₂ =>
+        obtain ⟨-, rfl⟩ := Exec.det a₁ f₁
+        obtain ⟨-, rfl⟩ := Exec.det a₂ f₂
+        rw [hb _ _ _ i₁ i₂ _ _ _ _ a₁ a₂, ih (n₁ (Nat.succ_ne_zero k)) (n₂ (Nat.succ_ne_zero k)) _ _ r₁ r₂]
+
 theorem constantTime {Pre : M.State → Prop} {Pub : M.State → M.State → Prop} {c : Prog M}
     (h : ∀ s₁ s₂, Pre s₁ → Pre s₂ → Pub s₁ s₂ → SameTrace M c s₁ s₂) : ConstantTime M Pre Pub c :=
   fun _ _ _ _ _ _ h₁ h₂ hp e₁ e₂ => h _ _ h₁ h₂ hp _ _ _ _ e₁ e₂

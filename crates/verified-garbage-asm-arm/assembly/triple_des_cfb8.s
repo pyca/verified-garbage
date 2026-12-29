@@ -44,8 +44,8 @@ vg_triple_des_cfb8_encrypt:
 	mov r2, #1
 	bl {vg_triple_des_ecb_encrypt_core}
 	ldrb r9, [r6, #0]
-	ldrb r10, [r8, #48]
-	eor r9, r9, r10
+	ldrb r3, [r8, #48]
+	eor r9, r9, r3
 	strb r9, [r6, #0]
 	ldrb r9, [r8, #41]
 	strb r9, [r8, #40]
@@ -165,8 +165,8 @@ vg_triple_des_cfb8_decrypt:
 	ldrb r9, [r6, #0]
 	strb r9, [r8, #47]
 	ldrb r9, [r6, #0]
-	ldrb r10, [r8, #48]
-	eor r9, r9, r10
+	ldrb r3, [r8, #48]
+	eor r9, r9, r3
 	strb r9, [r6, #0]
 	add r6, r6, #1
 	subs r7, r7, #1

@@ -77,6 +77,20 @@ def finished (p : SearchPublic) (m : Mem) (r : PrimeSearchResult) : Mem :=
   writeSlots (writeSlots m (State.addr p.stp) (stateWords p r)) (State.addr p.up)
     [(0, BitVec.ofNat 32 r.used), (1, 0)]
 
+/-- The request and the status, packed in one word. -/
+theorem pack_shr {q s : Nat} (hq : q < 2 ^ 25) (hs : s < 8) :
+    BitVec.ofNat 32 (8 * q + s) >>> 3 = BitVec.ofNat 32 q := by
+  apply BitVec.eq_of_toNat_eq
+  rw [BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow]
+  simp only [BitVec.toNat_ofNat]
+  omega_using [hq, hs]
+
+theorem pack_and {q s : Nat} (hs : s < 8) : BitVec.ofNat 32 (8 * q + s) &&& 7 = BitVec.ofNat 32 s := by
+  apply BitVec.eq_of_toNat_eq
+  rw [BitVec.toNat_and, show (7 : BitVec 32).toNat = 2 ^ 3 - 1 from rfl, Nat.and_two_pow_sub_one_eq_mod]
+  simp only [BitVec.toNat_ofNat]
+  omega_using [hs]
+
 theorem results_ok {p : SearchPublic} {o s : State} {final : PrimeSearchResult} (h : SearchDone p o final s) :
     WP isa (.block results) s fun t =>
       (t.gpr .r0 = BitVec.ofNat 32 final.status ∧ t.mem = finished p s.mem final) ∧
@@ -97,9 +111,11 @@ theorem results_ok {p : SearchPublic} {o s : State} {final : PrimeSearchResult} 
     ⟨inUsed o, by rw [h.wr, hi.wr]; simp [inWrites], by rw [eU]; exact Offset.contains_base _ hd (by omega_using [hd])⟩
   have c7 : pushBytes + 0 + 4 * 7 < 4096 := by decide
   have stp : stackArg o 7 = p.stp := by rw [← hi.2]; rfl
+  have req := h.request_lt
+  have st := (status_lt final).1
   unfold results arg finished stateWords writeSlots
   ffrun [h.arg_addr 7, h.arg_read (j := 7) (by decide), h.arg_value (j := 7) (by decide), stp, c7,
-    h.r5, h.r6, h.r8, h.r9, h.r10, h.r11, aT 0 (by decide), aT 4 (by decide), aT 8 (by decide), aT 12 (by decide),
+    h.r5, h.r6, h.r8, h.r9, h.r10, pack_shr req (Nat.lt_trans st (by decide)), pack_and (Nat.lt_trans st (by decide)), aT 0 (by decide), aT 4 (by decide), aT 8 (by decide), aT 12 (by decide),
     aT 16 (by decide), aT 20 (by decide), aT 24 (by decide), aT 28 (by decide), aU 0 (by decide), aU 4 (by decide),
     wT 0 (by decide), wT 4 (by decide), wT 8 (by decide), wT 12 (by decide), wT 16 (by decide), wT 20 (by decide),
     wT 24 (by decide), wT 28 (by decide), wU 0 (by decide), wU 4 (by decide), shl32' p.len 15 (by omega_using [hv]),
@@ -419,12 +435,12 @@ theorem cont_iff {p : SearchPublic} {T : List Nat} {q : Pt} {o : State} (hi : Se
 
 /-- The registers a loop state fixes. -/
 theorem live_pins (p : SearchPublic) (T : List Nat) :
-    Pins (LiveCT p T) [.r4, .r5, .r6, .r7, .r8, .r9, .r11] := by
+    Pins (LiveCT p T) [.r4, .r5, .r6, .r7, .r8, .r9, .r10] := by
   rintro q s₁ s₂ ⟨_, _, h₁, _⟩ ⟨_, _, h₂, _⟩ r hr
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
   exacts [h₁.r4.trans h₂.r4.symm, h₁.r5.trans h₂.r5.symm, h₁.r6.trans h₂.r6.symm, h₁.r7.trans h₂.r7.symm,
-    h₁.r8.trans h₂.r8.symm, h₁.r9.trans h₂.r9.symm, h₁.r11.trans h₂.r11.symm]
+    h₁.r8.trans h₂.r8.symm, h₁.r9.trans h₂.r9.symm, h₁.r10.trans h₂.r10.symm]
 
 end VG.Proof.RsaKeyGen.Arm.Search
 
@@ -722,7 +738,7 @@ def HeadCT (p : SearchPublic) (T : List Nat) (q : Pt) (t : State) : Prop :=
 
 theorem AfterCT.keep {p : SearchPublic} {T : List Nat} {q : Pt} {s t : State} (h : AfterCT p T q s)
     {ws : List Reg} (k : Rest ws s t) (hm : t.mem = s.mem) (syms : t.syms = s.syms)
-    (hws : ∀ r ∈ [Reg.r4, .r5, .r6, .r7, .r8, .r9, .r11], r ∉ ws := by decide) (h0 : t.gpr .r0 = s.gpr .r0) :
+    (hws : ∀ r ∈ [Reg.r4, .r5, .r6, .r7, .r8, .r9, .r10], r ∉ ws := by decide) (h0 : t.gpr .r0 = s.gpr .r0) :
     AfterCT p T q t := by
   obtain ⟨o, hT, hl, hf, hk, hr, hp⟩ := h
   refine ⟨o, hT, hl.keep k hm syms hws, hf, hk, hr, ?_⟩

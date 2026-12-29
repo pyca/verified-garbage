@@ -24,18 +24,18 @@ structure SelectInv (s0 : State) (base : BitVec 32) (o a b n i : Nat) (s : State
   bPtr : s.gpr .r12 = base + BitVec.ofNat 32 (b + 4 * i)
   count : s.gpr .lr = BitVec.ofNat 32 (n - i)
   outside : Outside (State.addr base) o (4 * i) s0.mem s.mem
-  value : val32 s.mem (State.addr base) o i = if (s0.gpr .r11).toNat = 0 then
+  value : val32 s.mem (State.addr base) o i = if (s0.gpr .r5).toNat = 0 then
     val32 s0.mem (State.addr base) a i else val32 s0.mem (State.addr base) b i
-  mask : s.gpr .r4 = 0 - s.gpr .r11
+  mask : s.gpr .r4 = 0 - s.gpr .r5
   rest : Rest selectLoopClobbers s0 s
 
 theorem select_value_step {s0 s t : State} {base : BitVec 32} {size o a b n i : Nat}
     (ctx : SubCtx s0 base size o a b n) (inv : SelectInv s0 base o a b n i s) (hi : i < n)
     (hm : t.mem = s.mem.writeW (off (State.addr base) (o + 4 * i))
-      (if (s.gpr .r11).toNat = 0 then s.mem.readW (off (State.addr base) (a + 4 * i)) 32
+      (if (s.gpr .r5).toNat = 0 then s.mem.readW (off (State.addr base) (a + 4 * i)) 32
         else s.mem.readW (off (State.addr base) (b + 4 * i)) 32)) :
     Outside (State.addr base) o (4 * (i + 1)) s0.mem t.mem ∧
-      val32 t.mem (State.addr base) o (i + 1) = if (s0.gpr .r11).toNat = 0 then
+      val32 t.mem (State.addr base) o (i + 1) = if (s0.gpr .r5).toNat = 0 then
         val32 s0.mem (State.addr base) a (i + 1) else val32 s0.mem (State.addr base) b (i + 1) := by
   have hn := ctx.nowrap
   have ho := ctx.outFits
@@ -45,13 +45,13 @@ theorem select_value_step {s0 s t : State} {base : BitVec 32} {size o a b n i : 
   have sb := ctx.sepB
   have aold := inv.outside.w32 (d := a + 4 * i) (by omega_arith) (by omega_arith)
   have bold := inv.outside.w32 (d := b + 4 * i) (by omega_arith) (by omega_arith)
-  have bit := inv.rest.gpr .r11 (by simp [selectLoopClobbers])
+  have bit := inv.rest.gpr .r5 (by simp [selectLoopClobbers])
   have wr := writeW32_outside s.mem (State.addr base) (d := o + 4 * i)
-    (if (s.gpr .r11).toNat = 0 then s.mem.readW (off (State.addr base) (a + 4 * i)) 32
+    (if (s.gpr .r5).toNat = 0 then s.mem.readW (off (State.addr base) (a + 4 * i)) 32
       else s.mem.readW (off (State.addr base) (b + 4 * i)) 32) (by omega_arith)
   rw [← hm] at wr
   have low := wr.val32 (d := o) (k := i) (by omega_arith) (by omega_arith)
-  have top : w32 t.mem (State.addr base) (o + 4 * i) = if (s0.gpr .r11).toNat = 0 then
+  have top : w32 t.mem (State.addr base) (o + 4 * i) = if (s0.gpr .r5).toNat = 0 then
       w32 s0.mem (State.addr base) (a + 4 * i) else w32 s0.mem (State.addr base) (b + 4 * i) := by
     rw [hm, w32_write_self, bit]
     split

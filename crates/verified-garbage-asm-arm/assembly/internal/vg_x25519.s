@@ -12,7 +12,7 @@ vg_x25519:
 	str r8, [r3, #16]
 	str r9, [r3, #20]
 	str r10, [r3, #24]
-	str r11, [r3, #28]
+	str lr, [r3, #28]
 	mov r12, r0
 	mov r0, r3
 	ldrb r4, [r2, #0]
@@ -200,11 +200,11 @@ vg_x25519:
 	strb r5, [r0, #1282]
 	mov r5, #1
 	strb r5, [r0, #1534]
-	mov r11, #255
+	mov lr, #255
 	mov r10, #0
 21:
-	sub r11, r11, #1
-	add r1, r0, r11
+	sub lr, lr, #1
+	add r1, r0, lr
 	ldrb r1, [r1, #1280]
 	eor r10, r10, r1
 	mov r9, #0
@@ -5904,7 +5904,7 @@ vg_x25519:
 	ldr r3, [r0, #192]
 	add r3, r3, r5
 	str r3, [r0, #192]
-	cmp r11, #0
+	cmp lr, #0
 	bne 21b
 	mov r9, #0
 	sub r9, r9, r10
@@ -7617,6 +7617,6 @@ vg_x25519:
 	ldr r8, [r0, #16]
 	ldr r9, [r0, #20]
 	ldr r10, [r0, #24]
-	ldr r11, [r0, #28]
+	ldr lr, [r0, #28]
 	bx lr
 	.p2align 6

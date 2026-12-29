@@ -28,7 +28,7 @@ variable (K : TCombCfg)
 def addI : Prog isa :=
   .seq (fprog K.F (rcb K.L.S K.L.R K.Q K.L.D) K.u) (.block (copyPt K.L.M.n K.L.R K.L.D))
 
-/-- An iteration: `r11 -= 1`, the entry, the addition, and the counter's test. -/
+/-- An iteration: `r10 -= 1`, the entry, the addition, and the counter's test. -/
 def stepI : Prog isa :=
   .seq (.block [decCounter]) <| .seq K.entry <| .seq K.addI (.block [testCounter])
 
@@ -36,7 +36,7 @@ def stepI : Prog isa :=
 ladder's, which the setup writes). -/
 def combI : Prog isa :=
   .seq (.block (setConst K.L.M.n K.L.R.x K.start.1 ++ setConst K.L.M.n K.L.R.y K.start.2 ++
-    setConst K.L.M.n K.L.R.z K.one ++ [.mov .r11 (.imm (BitVec.ofNat 32 K.J))]))
+    setConst K.L.M.n K.L.R.z K.one ++ [.mov .r10 (.imm (BitVec.ofNat 32 K.J))]))
     (.loop K.stepI .ne)
 
 end TCombCfg

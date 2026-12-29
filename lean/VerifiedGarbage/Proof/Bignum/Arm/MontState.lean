@@ -52,7 +52,7 @@ namespace VG.Proof.Bignum.Arm.DownRow
 open VG VG.Arm VG.Impl.Bignum.Arm VG.Proof.Mont
 open VG.Proof.X25519.Arm (Rest)
 
-abbrev loopClobbers : List Reg := [.r0, .r2, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12, .lr]
+abbrev loopClobbers : List Reg := [.r0, .r2, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .r12, .lr]
 
 /-- The arrays are disjoint subranges of a writable workspace within the
 32-bit address space. No access uses the pointers past the arrays. -/
@@ -71,14 +71,14 @@ structure Inv (s0 : State) (base : BitVec 32) (o b n i : Nat) (s : State) : Prop
   inPtr : s.gpr .r12 = base + BitVec.ofNat 32 (b + 4 * i)
   count : s.gpr .lr = BitVec.ofNat 32 (n - i)
   outside : Outside (State.addr base) o (4 * i) s0.mem s.mem
-  value : val32 s.mem (State.addr base) o i + 2 ^ (32 * i) * (s.gpr .r11).toNat =
+  value : val32 s.mem (State.addr base) o i + 2 ^ (32 * i) * (s.gpr .r5).toNat =
     val32 s0.mem (State.addr base) (o + 4) i + (s0.gpr .r1).toNat * val32 s0.mem (State.addr base) b i +
-      (s0.gpr .r11).toNat
+      (s0.gpr .r5).toNat
   rest : Rest loopClobbers s0 s
 
 /-- What one step of the row's loop may change: the scalar's halves in `r1`
 and `r10`, and the mask in `r9`, stay for the whole loop. -/
-abbrev stepClobbers : List Reg := [.r0, .r2, .r3, .r4, .r5, .r6, .r7, .r8, .r11, .r12, .lr]
+abbrev stepClobbers : List Reg := [.r0, .r2, .r3, .r4, .r5, .r6, .r7, .r8, .r12, .lr]
 
 /-- `Inv` inside the loop, from the state `s0` after the scalar `x` is
 split: the same pointers, counter and value, `x` for the scalar. -/
@@ -89,9 +89,9 @@ structure LoopInv (s0 : State) (x : BitVec 32) (base : BitVec 32) (o b n i : Nat
   inPtr : s.gpr .r12 = base + BitVec.ofNat 32 (b + 4 * i)
   count : s.gpr .lr = BitVec.ofNat 32 (n - i)
   outside : Outside (State.addr base) o (4 * i) s0.mem s.mem
-  value : val32 s.mem (State.addr base) o i + 2 ^ (32 * i) * (s.gpr .r11).toNat =
+  value : val32 s.mem (State.addr base) o i + 2 ^ (32 * i) * (s.gpr .r5).toNat =
     val32 s0.mem (State.addr base) (o + 4) i + x.toNat * val32 s0.mem (State.addr base) b i +
-      (s0.gpr .r11).toNat
+      (s0.gpr .r5).toNat
   rest : Rest stepClobbers s0 s
 
 /-- Form the effective address of a word anywhere in the workspace. -/
@@ -116,17 +116,17 @@ invariant's memory facts alone. -/
 theorem value_step_of {s0 s t : State} {x base : BitVec 32} {size o b n i : Nat}
     (ctx : Ctx s0 base size o b n)
     (houtside : Outside (State.addr base) o (4 * i) s0.mem s.mem)
-    (hvalue : val32 s.mem (State.addr base) o i + 2 ^ (32 * i) * (s.gpr .r11).toNat =
+    (hvalue : val32 s.mem (State.addr base) o i + 2 ^ (32 * i) * (s.gpr .r5).toNat =
       val32 s0.mem (State.addr base) (o + 4) i + x.toNat * val32 s0.mem (State.addr base) b i +
-        (s0.gpr .r11).toNat) (hi : i < n)
+        (s0.gpr .r5).toNat) (hi : i < n)
     (hm : t.mem = s.mem.writeW (off (State.addr base) (o + 4 * i)) (t.gpr .r3))
-    (hv : (t.gpr .r3).toNat + (t.gpr .r11).toNat * 2 ^ 32 =
+    (hv : (t.gpr .r3).toNat + (t.gpr .r5).toNat * 2 ^ 32 =
       x.toNat * w32 s.mem (State.addr base) (b + 4 * i) +
-        w32 s.mem (State.addr base) (o + 4 + 4 * i) + (s.gpr .r11).toNat) :
+        w32 s.mem (State.addr base) (o + 4 + 4 * i) + (s.gpr .r5).toNat) :
     Outside (State.addr base) o (4 * (i + 1)) s0.mem t.mem ∧
-      val32 t.mem (State.addr base) o (i + 1) + 2 ^ (32 * (i + 1)) * (t.gpr .r11).toNat =
+      val32 t.mem (State.addr base) o (i + 1) + 2 ^ (32 * (i + 1)) * (t.gpr .r5).toNat =
         val32 s0.mem (State.addr base) (o + 4) (i + 1) +
-          x.toNat * val32 s0.mem (State.addr base) b (i + 1) + (s0.gpr .r11).toNat := by
+          x.toNat * val32 s0.mem (State.addr base) b (i + 1) + (s0.gpr .r5).toNat := by
   have hn := ctx.nowrap
   have ho := ctx.outFits
   have hb := ctx.inFits
@@ -149,13 +149,13 @@ theorem value_step_of {s0 s t : State} {x base : BitVec 32} {size o b n i : Nat}
 theorem value_step {s0 s t : State} {x base : BitVec 32} {size o b n i : Nat}
     (ctx : Ctx s0 base size o b n) (inv : LoopInv s0 x base o b n i s) (hi : i < n)
     (hm : t.mem = s.mem.writeW (off (State.addr base) (o + 4 * i)) (t.gpr .r3))
-    (hv : (t.gpr .r3).toNat + (t.gpr .r11).toNat * 2 ^ 32 =
+    (hv : (t.gpr .r3).toNat + (t.gpr .r5).toNat * 2 ^ 32 =
       x.toNat * w32 s.mem (State.addr base) (b + 4 * i) +
-        w32 s.mem (State.addr base) (o + 4 + 4 * i) + (s.gpr .r11).toNat) :
+        w32 s.mem (State.addr base) (o + 4 + 4 * i) + (s.gpr .r5).toNat) :
     Outside (State.addr base) o (4 * (i + 1)) s0.mem t.mem ∧
-      val32 t.mem (State.addr base) o (i + 1) + 2 ^ (32 * (i + 1)) * (t.gpr .r11).toNat =
+      val32 t.mem (State.addr base) o (i + 1) + 2 ^ (32 * (i + 1)) * (t.gpr .r5).toNat =
         val32 s0.mem (State.addr base) (o + 4) (i + 1) +
-          x.toNat * val32 s0.mem (State.addr base) b (i + 1) + (s0.gpr .r11).toNat :=
+          x.toNat * val32 s0.mem (State.addr base) b (i + 1) + (s0.gpr .r5).toNat :=
   value_step_of ctx inv.outside inv.value hi hm hv
 
 end VG.Proof.Bignum.Arm.DownRow
@@ -186,9 +186,9 @@ theorem step_ok (s : State) (a acc b : Addr) (x : BitVec 32)
     (haccRead : InRegions (s.rd ++ s.wr) acc 4)
     (hread : InRegions (s.rd ++ s.wr) b 4) (hwrite : InRegions s.wr a 4) :
     WP isa (VG.Impl.Bignum.Arm.DownRow.step) s fun t =>
-      (t.gpr .r3).toNat + (t.gpr .r11).toNat * 2 ^ 32 =
+      (t.gpr .r3).toNat + (t.gpr .r5).toNat * 2 ^ 32 =
         x.toNat * (s.mem.readW b 32).toNat +
-          (s.mem.readW acc 32).toNat + (s.gpr .r11).toNat ∧
+          (s.mem.readW acc 32).toNat + (s.gpr .r5).toNat ∧
       t.mem = s.mem.writeW a (t.gpr .r3) ∧ Rest rowClobbers s t := by
   rw [VG.Impl.Bignum.Arm.DownRow.step, WP.seq_iff]
   refine wp_ldr (by decide) hb hread fun s1 u1 => WP.block_nil ?_
@@ -202,18 +202,18 @@ theorem step_ok (s : State) (a acc b : Addr) (x : BitVec 32)
   refine wp_ldr (a := acc) (by decide) (by rw [ptr2]; exact hacc)
     (by rw [frame2.rd, frame2.wr, u1.rd, u1.wr]; exact haccRead) fun s3 u3 => WP.block_nil ?_
   obtain mem3 : s3.mem = s.mem := u3.mem.trans (frame2.mem.trans u1.mem)
-  obtain acc3 : s3.gpr .r5 = s.mem.readW acc 32 := by rw [u3.gpr, frame2.mem, u1.mem]
-  obtain carry3 : s3.gpr .r11 = s.gpr .r11 :=
-    (u3.other .r11 (by decide)).trans ((frame2.regs .r11 (by decide)).trans (u1.other .r11 (by decide)))
+  obtain acc3 : s3.gpr .r2 = s.mem.readW acc 32 := by rw [u3.gpr, frame2.mem, u1.mem]
+  obtain carry3 : s3.gpr .r5 = s.gpr .r5 :=
+    (u3.other .r5 (by decide)).trans ((frame2.regs .r5 (by decide)).trans (u1.other .r5 (by decide)))
   obtain prod3 : (s3.gpr .r3).toNat + (s3.gpr .r4).toNat * 2 ^ 32 =
       x.toNat * (s.mem.readW b 32).toNat := by
     rw [u3.other .r3 (by decide), u3.other .r4 (by decide), prod, u1.gpr]
-  obtain hb := mac_bound x (s.mem.readW b 32) (s.mem.readW acc 32) (s.gpr .r11)
+  obtain hb := mac_bound x (s.mem.readW b 32) (s.mem.readW acc 32) (s.gpr .r5)
   rw [WP.seq_iff]
   apply WP.block_append_iff.mpr
-  refine WP.mono (addWord_ok s3 .r5 (by rw [prod3, acc3]; omega)) ?_
+  refine WP.mono (addWord_ok s3 .r2 (by rw [prod3, acc3]; omega)) ?_
   rintro s4 ⟨sum4, frame4⟩
-  obtain carry4 : s4.gpr .r11 = s.gpr .r11 := (frame4.regs .r11 (by decide)).trans carry3
+  obtain carry4 : s4.gpr .r5 = s.gpr .r5 := (frame4.regs .r5 (by decide)).trans carry3
   refine WP.mono (addCarry_ok s4 (by rw [sum4, prod3, acc3, carry4]; exact hb)) ?_
   rintro s5 ⟨sum5, frame5⟩
   obtain ptr5 : s5.gpr .r0 = s.gpr .r0 :=
@@ -222,13 +222,13 @@ theorem step_ok (s : State) (a acc b : Addr) (x : BitVec 32)
   refine wp_str (a := a) (by decide) (by rw [ptr5]; exact ha)
     (by rw [frame5.wr, frame4.wr, u3.wr, frame2.wr, u1.wr]; exact hwrite) fun s6 u6 => WP.block_nil ?_
   obtain out6 : s6.gpr .r3 = s5.gpr .r3 := congrFun u6.gpr .r3
-  obtain carry6 : s6.gpr .r11 = s5.gpr .r11 := congrFun u6.gpr .r11
+  obtain carry6 : s6.gpr .r5 = s5.gpr .r5 := congrFun u6.gpr .r5
   refine ⟨?_, ?_, ?_⟩
   · rw [out6, carry6, sum5, sum4, prod3, acc3, carry4]
   · rw [u6.mem, frame5.mem, frame4.mem, mem3, out6]
   · have r2 : Rest rowClobbers s1 s2 := ⟨fun r hr => frame2.regs r (by
         intro h; apply hr; simp only [List.mem_cons, List.not_mem_nil, or_false] at h ⊢
-        rcases h with h | h | h | h | h | h | h <;> simp [h]), frame2.rd, frame2.wr, frame2.sp⟩
+        rcases h with h | h | h | h | h | h <;> simp [h]), frame2.rd, frame2.wr, frame2.sp⟩
     obtain r4 : Rest rowClobbers s3 s4 := ⟨fun r hr => frame4.regs r (by
         intro h; apply hr; simp only [List.mem_cons, List.not_mem_nil, or_false] at h ⊢
         rcases h with h | h <;> simp [h]), frame4.rd, frame4.wr, frame4.sp⟩
@@ -301,7 +301,7 @@ theorem body_ok {s0 s : State} {x base : BitVec 32} {size o b n i : Nat}
     rw [Offset.add_add]
     congr 1
   · rw [mem]; exact outside
-  · rw [mem, k2.gpr .r11 (by decide)]; exact value
+  · rw [mem, k2.gpr .r5 (by decide)]; exact value
   · refine inv.rest.trans ((k1.mono ?_).trans (k2.mono ?_))
     all_goals decide
   · rw [zero, count1]
@@ -370,7 +370,7 @@ theorem code_ok (s : State) {base : BitVec 32} {size o b n : Nat}
   · rw [hu.other .r12 (by decide)]; exact ht.inPtr
   · rw [hu.other .lr (by decide)]; exact ht.count
   · rw [hu.mem,←mem1]; exact ht.outside
-  · rw [hu.mem,hu.other .r11 (by decide),←mem1,←rest1.gpr .r11 (by decide)]
+  · rw [hu.mem,hu.other .r5 (by decide),←mem1,←rest1.gpr .r5 (by decide)]
     exact ht.value
   · refine ⟨fun r hr => ?_,?_,?_,?_⟩
     · by_cases e : r=.r1
@@ -403,14 +403,14 @@ theorem first_ok (s : State) {base : BitVec 32} {size acc mod n : Nat}
     (ws : Workspace s base size) (accFit : acc+4≤size) (modFit : mod+4≤size)
     (positive : 0<n) (ptr : s.gpr .r0=base+BitVec.ofNat 32 acc)
     (source : s.gpr .r12=base+BitVec.ofNat 32 mod)
-    (count : s.gpr .lr=BitVec.ofNat 32 n) (carry : s.gpr .r11=0)
+    (count : s.gpr .lr=BitVec.ofNat 32 n) (carry : s.gpr .r5=0)
     (cancel : ((s.gpr .r1).toNat*w32 s.mem (State.addr base) mod+
       w32 s.mem (State.addr base) acc)%2^32=0) :
     WP isa VG.Impl.Bignum.Arm.FusedReduction.first s fun t =>
       t.gpr .r0=base+BitVec.ofNat 32 acc ∧
       t.gpr .r12=base+BitVec.ofNat 32 (mod+4) ∧
       t.gpr .lr=BitVec.ofNat 32 (n-1) ∧ t.gpr .r1=s.gpr .r1 ∧
-      2^32*(t.gpr .r11).toNat=(s.gpr .r1).toNat*w32 s.mem (State.addr base) mod+
+      2^32*(t.gpr .r5).toNat=(s.gpr .r1).toNat*w32 s.mem (State.addr base) mod+
         w32 s.mem (State.addr base) acc ∧
       t.mem=s.mem ∧ Rest roundClobbers s t := by
   rw [VG.Impl.Bignum.Arm.FusedReduction.first, WP.seq_iff]
@@ -439,7 +439,7 @@ theorem first_ok (s : State) {base : BitVec 32} {size acc mod n : Nat}
     (frame.regs .r12 (by decide)).trans ((restU.gpr .r12 (by decide)).trans source)
   obtain lr : v.gpr .lr=BitVec.ofNat 32 n :=
     (frame.regs .lr (by decide)).trans ((restU.gpr .lr (by decide)).trans count)
-  rw [restU.gpr .r1 (by decide),input,accumulator,restU.gpr .r11 (by decide),carry] at value
+  rw [restU.gpr .r1 (by decide),input,accumulator,restU.gpr .r5 (by decide),carry] at value
   simp only [show (0:BitVec 32).toNat=0 from rfl,Nat.add_zero] at value
   obtain high : 2^32*(v.gpr .r4).toNat=(s.gpr .r1).toNat*w32 s.mem (State.addr base) mod+
       w32 s.mem (State.addr base) acc := by
@@ -461,7 +461,7 @@ theorem first_ok (s : State) {base : BitVec 32} {size acc mod n : Nat}
   · rw [ht.gpr,hb.other .lr (by decide),ha.other .lr (by decide),lr]
     exact BitVec.ofNat_sub_ofNat_of_le n 1 (by decide) positive
   · rw [ht.other .r1 (by decide),hb.other .r1 (by decide),ha.other .r1 (by decide)]; exact r1
-  · rw [ht.other .r11 (by decide),hb.other .r11 (by decide),ha.gpr]; exact high
+  · rw [ht.other .r5 (by decide),hb.other .r5 (by decide),ha.gpr]; exact high
   · rw [ht.mem,hb.mem,ha.mem,frame.mem,memU]
   · exact kept.trans ((ha.rest (by decide)).trans
       ((hb.rest (by decide)).trans (ht.rest (by decide))))
@@ -485,11 +485,11 @@ theorem top_ok (s : State) {base : BitVec 32} {size d : Nat}
     (ws : Workspace s base size) (fit : d+12≤size)
     (ptr : s.gpr .r0=base+BitVec.ofNat 32 d)
     (bound : w32 s.mem (State.addr base) (d+4)+2^32*w32 s.mem (State.addr base) (d+8)+
-      (s.gpr .r11).toNat<2^64) :
+      (s.gpr .r5).toNat<2^64) :
     WP isa VG.Impl.Bignum.Arm.FusedReduction.top s fun t =>
       (t.gpr .r3).toNat+2^32*(t.gpr .r4).toNat=
         w32 s.mem (State.addr base) (d+4)+2^32*w32 s.mem (State.addr base) (d+8)+
-          (s.gpr .r11).toNat ∧
+          (s.gpr .r5).toNat ∧
       t.mem=(s.mem.writeW (off (State.addr base) d) (t.gpr .r3)).writeW
         (off (State.addr base) (d+4)) (t.gpr .r4) ∧
       t.gpr .r0=base+BitVec.ofNat 32 (d+8) ∧ Rest [.r0,.r3,.r4] s t := by
@@ -507,9 +507,9 @@ theorem top_ok (s : State) {base : BitVec 32} {size d : Nat}
       k.mem.trans h.mem,(h.rest (by decide)).trans (k.rest (by decide))⟩
   refine WP.mono loads ?_
   rintro u ⟨low,high,memU,restU⟩
-  obtain carry : u.gpr .r11=s.gpr .r11 := restU.gpr .r11 (by decide)
+  obtain carry : u.gpr .r5=s.gpr .r5 := restU.gpr .r5 (by decide)
   rw [WP.seq_iff]
-  refine WP.mono (addWord_ok u .r11 (by rw [low,high,carry];dsimp only [w32] at bound;omega)) ?_
+  refine WP.mono (addWord_ok u .r5 (by rw [low,high,carry];dsimp only [w32] at bound;omega)) ?_
   rintro v ⟨value,frame⟩
   obtain pv : v.gpr .r0=base+BitVec.ofNat 32 d :=
     (frame.regs .r0 (by decide)).trans ((restU.gpr .r0 (by decide)).trans ptr)
@@ -570,7 +570,7 @@ theorem code_ok (s : State) {base : BitVec 32} {size acc mod n : Nat}
     (separate : acc+4*(n+2)≤mod ∨ mod+4*n≤acc)
     (ptr : s.gpr .r0=base+BitVec.ofNat 32 acc)
     (source : s.gpr .r12=base+BitVec.ofNat 32 mod)
-    (count : s.gpr .lr=BitVec.ofNat 32 n) (carry : s.gpr .r11=0)
+    (count : s.gpr .lr=BitVec.ofNat 32 n) (carry : s.gpr .r5=0)
     (cancel : ((s.gpr .r1).toNat*w32 s.mem (State.addr base) mod+
       w32 s.mem (State.addr base) acc)%2^32=0)
     (capacity : val32 s.mem (State.addr base) acc (n+2)+
@@ -594,8 +594,8 @@ theorem code_ok (s : State) {base : BitVec 32} {size acc mod n : Nat}
   let H := val32 s.mem (State.addr base) (acc+4*n) 2
   let L := val32 s.mem (State.addr base) (acc+4) (n-1)
   let Q := (s.gpr .r1).toNat
-  obtain rowValue : val32 v.mem (State.addr base) acc (n-1)+P*(v.gpr .r11).toNat=
-      L+Q*val32 s.mem (State.addr base) (mod+4) (n-1)+(u.gpr .r11).toNat := by
+  obtain rowValue : val32 v.mem (State.addr base) acc (n-1)+P*(v.gpr .r5).toNat=
+      L+Q*val32 s.mem (State.addr base) (mod+4) (n-1)+(u.gpr .r5).toNat := by
     simpa only [memU,scalarU] using row.value
   obtain accSplit : val32 s.mem (State.addr base) acc (n+2)=
       w32 s.mem (State.addr base) acc+2^32*(L+P*H) := by
@@ -608,7 +608,7 @@ theorem code_ok (s : State) {base : BitVec 32} {size acc mod n : Nat}
     calc
       _ = val32 s.mem (State.addr base) mod ((n-1)+1) := by congr 1;omega_arith
       _ = _ := rfl
-  obtain total : 2^32*(val32 v.mem (State.addr base) acc (n-1)+P*(H+(v.gpr .r11).toNat))=
+  obtain total : 2^32*(val32 v.mem (State.addr base) acc (n-1)+P*(H+(v.gpr .r5).toNat))=
       val32 s.mem (State.addr base) acc (n+2)+Q*val32 s.mem (State.addr base) mod n :=
     quotient_value accSplit modSplit first rowValue rfl
   obtain power : 2^32*(P*2^64)=2^(32*(n+2)) := by
@@ -616,11 +616,11 @@ theorem code_ok (s : State) {base : BitVec 32} {size acc mod n : Nat}
     rw [←Nat.pow_add,←Nat.pow_add]
     congr 1
     omega_arith
-  obtain topBound : H+(v.gpr .r11).toNat<2^64 := by
+  obtain topBound : H+(v.gpr .r5).toNat<2^64 := by
     have cap := capacity
     change _+Q*_< _ at cap
     rw [←total,←power] at cap
-    obtain small : 2^32*(P*(H+(v.gpr .r11).toNat))<2^32*(P*2^64) :=
+    obtain small : 2^32*(P*(H+(v.gpr .r5).toNat))<2^32*(P*2^64) :=
       Nat.lt_of_le_of_lt (Nat.mul_le_mul_left _ (Nat.le_add_left _ _)) cap
     exact Nat.lt_of_mul_lt_mul_left (Nat.lt_of_mul_lt_mul_left small)
   obtain outside : Outside (State.addr base) acc (4*(n-1)) s.mem v.mem := by
@@ -644,7 +644,7 @@ theorem code_ok (s : State) {base : BitVec 32} {size acc mod n : Nat}
       simpa only [VG.Proof.X25519.Arm.addr_toNat] using ws.nowrap
     obtain ⟨outTop,whole⟩ := rowCarry_memory (base:=State.addr base) (n:=n-1)
       nowrap (by omega_arith) memT
-    obtain topEquation : (t.gpr .r3).toNat+2^32*(t.gpr .r4).toNat=H+(v.gpr .r11).toNat := by
+    obtain topEquation : (t.gpr .r3).toNat+2^32*(t.gpr .r4).toNat=H+(v.gpr .r5).toNat := by
       obtain lo := oldTop 0 (by decide)
       obtain hi := oldTop 1 (by decide)
       simp only [Nat.mul_zero,Nat.add_zero,Nat.mul_one] at lo hi

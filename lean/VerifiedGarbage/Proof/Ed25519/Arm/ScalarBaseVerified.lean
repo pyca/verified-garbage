@@ -23,8 +23,8 @@ import VerifiedGarbage.Proof.Ed25519.Arm.InitFields
 meta import VerifiedGarbage.Proof.Ed25519.Arm.InitFields
 public import VerifiedGarbage.TCB.Arm.Target
 meta import VerifiedGarbage.TCB.Arm.Target
-public import VerifiedGarbage.Proof.Ed25519.Arm.ScalarFinish
-meta import VerifiedGarbage.Proof.Ed25519.Arm.ScalarFinish
+public import VerifiedGarbage.Proof.Ed25519.Arm.ScalarABI
+meta import VerifiedGarbage.Proof.Ed25519.Arm.ScalarABI
 import VerifiedGarbage.Proof.Ed25519.Arm.ScalarCodec
 meta import VerifiedGarbage.Proof.Ed25519.Arm.ScalarCodec
 public import VerifiedGarbage.Proof.Ed25519.Arm.ScalarBaseCTLit
@@ -189,32 +189,32 @@ materialize_code combStepUmaal := combStep true
 materialize_code passEndPlain := passEnd false
 materialize_code passEndUmaal := passEnd true
 
-/-- A step from public `r0`, counter `r11` and table address: the digits only reach masks. -/
+/-- A step from public `r0`, counter `r10` and table address: the digits only reach masks. -/
 theorem combStep_ct (b T : BitVec 32) (i : Nat) :
     CT (fun x y => CombRun b T i x ∧ CombRun b T i y) (combStep umaal) (fun _ _ => True) := by
   cases umaal <;>
-    [apply RelCT.taint (A := taintSym [combSym]) (Taint.ofRegs [.r0, .r11]) _ (by native_taint_decide);
-      apply RelCT.taint (A := taintSymU [combSym]) (Taint.ofRegs [.r0, .r11]) _ (by taint_decide)]
+    [apply RelCT.taint (A := taintSym [combSym]) (Taint.ofRegs [.r0, .r10]) _ (by native_taint_decide);
+      apply RelCT.taint (A := taintSymU [combSym]) (Taint.ofRegs [.r0, .r10]) _ (by taint_decide)]
   all_goals
     rintro x y ⟨⟨_, _, _, _, hx⟩, ⟨_, _, _, _, hy⟩⟩
     refine ⟨Taint.agree_ofRegs fun r hr => ?_, fun n hn => ?_⟩
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl
       · exact hx.ctx.r0.trans hy.ctx.r0.symm
-      · exact hx.r11.trans hy.r11.symm
+      · exact hx.r10.trans hy.r10.symm
     · rw [List.mem_singleton.mp hn, hx.syms, hy.syms]
 
-/-- A pass's end from public `r0` and counter `r11`: the doublings and the counter. -/
+/-- A pass's end from public `r0` and counter `r10`: the doublings and the counter. -/
 theorem passEnd_ct (b T : BitVec 32) :
     CT (fun x y => ∃ i, CombRun b T i x ∧ CombRun b T i y) (passEnd umaal) (fun _ _ => True) := by
   cases umaal <;>
-    [apply ctRegsS [.r0, .r11] _ (by taint_decide_sum [doubleSum]); apply ctRegsU [.r0, .r11] _ (by taint_decide)]
+    [apply ctRegsS [.r0, .r10] _ (by taint_decide_sum [doubleSum]); apply ctRegsU [.r0, .r10] _ (by taint_decide)]
   all_goals
     rintro x y ⟨_, ⟨_, _, _, _, hx⟩, ⟨_, _, _, _, hy⟩⟩ r hr
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl
     · exact hx.ctx.r0.trans hy.ctx.r0.symm
-    · exact hx.r11.trans hy.r11.symm
+    · exact hx.r10.trans hy.r10.symm
 
 private theorem stepMore_fact : ∀ i < 51, (stepMore i = false → i + 2 = 52 - i % 2) ∧
     (stepMore i = true → i + 2 < 51 ∧ (52 - (i + 2)) / 2 < (52 - i) / 2) := by decide
@@ -463,43 +463,29 @@ theorem scalarBaseSetup_ok {s : State} (h : ScalarBasePre s) :
       Ctx (s.gpr .r2) t ∧ t.gpr .r12 = s.gpr .r1 ∧
       ScalarSaved (State.addr (s.gpr .r2)) s.gpr t.mem ∧
       t.mem.readW (State.addr (s.gpr .r2) + BitVec.ofNat 64 48) 32 = s.gpr .r0 ∧
-      t.mem.readW (State.addr (s.gpr .r2) + BitVec.ofNat 64 LRS) 32 = s.gpr .lr ∧
       Rest [.r0, .r12] s t ∧ Frame [⟨State.addr (s.gpr .r2), 8192⟩] s.mem t.mem := by
   have hw : (⟨State.addr (s.gpr .r2), 8192⟩ : Region) ∈ s.wr := by rw [h.wr]; simp
   rw [scalarBaseSetup]
-  simp only [List.append_assoc]
   refine WP.append (scalarSave_ok rfl h.f2 hw) fun u ⟨su, fu, gu, ku⟩ => ?_
   refine wp_str (a := State.addr (s.gpr .r2) + BitVec.ofNat 64 48) (by decide)
     (by rw [gu]; exact addr_add (by have := h.f2; omega_using [this]))
     (by rw [ku.wr]; exact in_base hw (by decide) (by decide)) fun v hv => ?_
-  refine wp_mov (op2_reg _ _) fun w hw' => ?_
-  have kw : Rest [.r0] s w := (ku.mono (by decide)).trans ((hv.rest _).trans (hw'.rest (by decide)))
-  have hcw : Ctx (s.gpr .r2) w := ⟨by rw [hw'.gpr, hv.gpr, gu], h.f2, by rw [kw.wr]; exact hw⟩
-  show WP isa (.block ((scratchAddr LRS ++ ([.str .lr .r12 0] : List Instr)) ++
-    ([.mov .r12 (.reg .r1)] : List Instr))) w _
-  refine WP.append (saveLr_ok hcw) fun x ⟨xr, xm⟩ => ?_
-  refine wp_mov (op2_reg _ _) fun t ht => WP.block_nil ?_
-  have kt : Rest [.r0, .r12] s t :=
-    (kw.mono (by decide)).trans ((xr.mono (by decide)).trans (ht.rest (by decide)))
-  have mt : t.mem = (u.mem.writeW (State.addr (s.gpr .r2) + BitVec.ofNat 64 48) (s.gpr .r0)).writeW
-      (State.addr (s.gpr .r2) + BitVec.ofNat 64 LRS) (s.gpr .lr) := by
-    rw [ht.mem, xm, kw.gpr _ (by decide), hw'.mem, hv.mem, gu]
-  have hS : LRS = 8172 := rfl
-  refine ⟨⟨?_, h.f2, by rw [kt.wr]; exact hw⟩, ?_, ?_, ?_, ?_, kt, ?_⟩
-  · rw [ht.other _ (by decide), xr.gpr _ (by decide)]; exact hcw.r0
-  · rw [ht.gpr, xr.gpr _ (by decide), hw'.other _ (by decide), hv.gpr, gu]
+  refine wp_mov (op2_reg _ _) fun w hw' => wp_mov (op2_reg _ _) fun t ht => WP.block_nil ?_
+  have kt : Rest [.r0, .r12] s t := (ku.mono (by decide)).trans ((hv.rest _).trans
+    ((hw'.rest (by decide)).trans (ht.rest (by decide))))
+  have mt : t.mem = u.mem.writeW (State.addr (s.gpr .r2) + BitVec.ofNat 64 48) (s.gpr .r0) := by
+    rw [ht.mem, hw'.mem, hv.mem, gu]
+  refine ⟨⟨?_, h.f2, by rw [kt.wr]; exact hw⟩, ?_, ?_, ?_, kt, ?_⟩
+  · rw [ht.other _ (by decide), hw'.gpr, hv.gpr, gu]
+  · rw [ht.gpr, hw'.other _ (by decide), hv.gpr, gu]
   · intro i hi
-    rw [mt, Mem.readW_writeW_sep (Offset.sep _ (d := 4 * i) (e := LRS) (n := 4) (k := 4) (by omega_using [hS, hi]) (by omega_using [hi])
-      (by omega_using [hS])) (by decide), Mem.readW_writeW_sep (Offset.sep _ (d := 4 * i) (e := 48) (n := 4) (k := 4)
+    rw [mt, Mem.readW_writeW_sep (Offset.sep _ (d := 4 * i) (e := 48) (n := 4) (k := 4)
       (by omega_using [hi]) (by omega_using [hi]) (by omega_using [])) (by decide)]
     exact su i hi
-  · rw [mt, Mem.readW_writeW_sep (Offset.sep _ (d := 48) (e := LRS) (n := 4) (k := 4) (by omega_using [hS]) (by omega_using [])
-      (by omega_using [hS])) (by decide), Mem.readW_writeW_self32]
   · rw [mt, Mem.readW_writeW_self32]
   · rw [mt]
-    exact ((fu.sub fun r hr => ⟨_, List.mem_singleton_self _, by
+    exact (fu.sub fun r hr => ⟨_, List.mem_singleton_self _, by
       rw [List.mem_singleton.mp hr]; exact Region.sub_prefix (by decide)⟩).writeW
-      (List.mem_singleton_self _) _ (Offset.contains_base _ (by decide) (by decide))).writeW
       (List.mem_singleton_self _) _ (Offset.contains_base _ (by decide) (by decide))
 
 end VG.Proof.Ed25519.Arm
@@ -535,7 +521,7 @@ theorem scalarBaseSetup_ct (b p out T : BitVec 32) :
     · exact h.1.2.2.2.1.trans h.2.2.2.2.1.symm
   · intro s ⟨h, ho, hp, hb, hT⟩
     have hs := ScalarBasePre.of h
-    refine WP.mono_syms (scalarBaseSetup_ok hs) fun t ⟨hc, hptr, _, hout, _, hr, hf⟩ syt => ?_
+    refine WP.mono_syms (scalarBaseSetup_ok hs) fun t ⟨hc, hptr, _, hout, hr, hf⟩ syt => ?_
     have hi : (⟨State.addr (s.gpr .r1), 32⟩ : Region) ∈ s.rd ++ s.wr := by rw [hs.rd]; simp
     have ht : BaseWorkCTPre (s.gpr .r2) (s.gpr .r1) (s.gpr .r0) (s.syms combSym) t := by
       refine ⟨⟨hc, hptr, hs.f1, ?_, hs.scalar_ws, hs.tbl_of (by rw [hr.rd, hr.wr]) hf, by rw [syt],
@@ -559,7 +545,7 @@ theorem scalarBaseFinish_ct (b out : BitVec 32) :
     CT (fun x y => BaseFinishCTPre b out x ∧ BaseFinishCTPre b out y)
       (.block scalarBaseFinish) (fun _ _ => True) := by
   have hh : CT (fun x y => BaseFinishCTPre b out x ∧ BaseFinishCTPre b out y)
-      (.block ((scratchAddr LRS ++ ([.ldr .lr .r12 0] : List Instr)) ++ ([.ldr .r12 .r0 48] : List Instr)))
+      (.block [.ldr .r12 .r0 48])
       (fun x y => (x.gpr .r0 = b ∧ x.gpr .r12 = out) ∧ (y.gpr .r0 = b ∧ y.gpr .r12 = out)) := by
     apply ctBoth
     · apply ctRegs [.r0] _ (by native_taint_decide)
@@ -568,11 +554,9 @@ theorem scalarBaseFinish_ct (b out : BitVec 32) :
       subst r
       exact h.1.1.r0.trans h.2.1.r0.symm
     · intro s ⟨hc, ho⟩
-      refine WP.append (loadLr_ok hc) fun u ⟨ur, um, _⟩ => ?_
-      refine ldr0_ok (hc.of_rest ur (by decide)) (by decide) fun t ht => WP.block_nil ?_
-      exact ⟨(ht.other _ (by decide)).trans ((ur.gpr _ (by decide)).trans hc.r0), ht.gpr.trans (um ▸ ho)⟩
-  change CT _ (.block (((scratchAddr LRS ++ ([.ldr .lr .r12 0] : List Instr)) ++
-    ([.ldr .r12 .r0 48] : List Instr)) ++ (packField FR 0 ++ scalarRestore))) _
+      refine ldr0_ok hc (by decide) fun t ht => WP.block_nil ?_
+      exact ⟨(ht.other _ (by decide)).trans hc.r0, ht.gpr.trans ho⟩
+  change CT _ (.block (([.ldr .r12 .r0 48] : List Instr) ++ (packField FR 0 ++ scalarRestore))) _
   refine ctBlockAppend hh ?_
   apply ctRegs [.r0, .r12] _ (by native_taint_decide)
   intro x y h r hr
@@ -601,29 +585,23 @@ section
 namespace VG.Proof.Ed25519.Arm
 open VG VG.Arm VG.Impl.Ed25519.Arm VG.Proof.X25519.Arm
 
+abbrev scalarFinishClob : List Reg := [.r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .r12, .lr]
+
 theorem scalarBaseFinish_ok {b p : BitVec 32} {s : State} (hc : Ctx b s)
     (hl : Lim s.mem (State.addr b) FR) (hp : s.mem.readW (State.addr b + BitVec.ofNat 64 48) 32 = p)
     (hfit : p.toNat + 32 ≤ 2 ^ 32) (hw : (⟨State.addr p, 32⟩ : Region) ∈ s.wr)
     (hsep : (⟨State.addr p, 32⟩ : Region).Disjoint ⟨State.addr b, 8192⟩)
     {g : Reg → BitVec 32} (hs : ScalarSaved (State.addr b) g s.mem) :
     WP isa (.block scalarBaseFinish) s fun t =>
-      (∀ i < 8, t.gpr (scalarSavedReg i) = g (scalarSavedReg i)) ∧ Rest (.lr :: scalarFinishClob) s t ∧
-      t.gpr .lr = s.mem.readW (State.addr b + BitVec.ofNat 64 LRS) 32 ∧
+      (∀ i < 8, t.gpr (scalarSavedReg i) = g (scalarSavedReg i)) ∧ Rest scalarFinishClob s t ∧
       Frame [⟨State.addr p, 32⟩] s.mem t.mem ∧
       Spec.Ed25519.bytesAt t.mem (State.addr p) 32 = Spec.Ed25519.encodeLE 32 (V s.mem (State.addr b) FR) := by
-  change WP isa (.block ((scratchAddr LRS ++ ([.ldr .lr .r12 0] : List Instr)) ++
-    (.ldr .r12 .r0 48 :: (packField FR 0 ++ scalarRestore)))) s _
-  refine WP.append (loadLr_ok hc) fun s0 ⟨r0', m0, l0⟩ => ?_
-  have hc0 : Ctx b s0 := hc.of_rest r0' (by decide)
-  rw [← m0] at hl hp hs l0
-  rw [← m0]
-  have hw0 : (⟨State.addr p, 32⟩ : Region) ∈ s0.wr := by rw [r0'.wr]; exact hw
-  clear hw
-  refine ldr0_ok hc0 (by decide) fun u hu => ?_
-  have hcu := hc0.of_rest (hu.rest (ws := [.r12]) (by decide)) (by decide)
+  change WP isa (.block (.ldr .r12 .r0 48 :: (packField FR 0 ++ scalarRestore))) s _
+  refine ldr0_ok hc (by decide) fun u hu => ?_
+  have hcu := hc.of_rest (hu.rest (ws := [.r12]) (by decide)) (by decide)
   refine WP.append (packField_ok (p := p) (a := FR) (dst := 0) hcu (by decide) (hu.mem ▸ hl) (by decide)
     (hu.gpr.trans hp) (by omega_using [hfit])
-    (fun i hi => by rw [hu.wr]; simpa only [Nat.zero_add] using in_base hw0 (by omega_using [hi]) (by omega_using [hi]))
+    (fun i hi => by rw [hu.wr]; simpa only [Nat.zero_add] using in_base hw (by omega_using [hi]) (by omega_using [hi]))
     (by simpa only [BitVec.add_zero] using
       hsep.symm.sub_left (Offset.sub_base _ (by decide : FR + 64 ≤ 8192))))
     fun v ⟨kv, fv, vv⟩ => ?_
@@ -633,9 +611,7 @@ theorem scalarBaseFinish_ok {b p : BitVec 32} {s : State} (hc : Ctx b s)
       rw [List.mem_singleton.mp hr, BitVec.add_zero]
       exact hsep.symm.sub_left (Offset.sub_base _ (by omega_using [hi]))
   refine WP.mono (scalarRestore_ok hcv hs') fun t ⟨saved, kt, mt⟩ => ?_
-  refine ⟨saved, (r0'.mono (by decide)).trans ((hu.rest (by decide)).trans ((kv.mono (by decide)).trans
-    (kt.mono (by decide)))), ?_, ?_, ?_⟩
-  · rw [kt.gpr _ (by decide), kv.gpr _ (by decide), hu.other _ (by decide), l0]
+  refine ⟨saved, (hu.rest (by decide)).trans ((kv.mono (by decide)).trans (kt.mono (by decide))), ?_, ?_⟩
   · rw [mt, ← hu.mem]; simpa only [BitVec.add_zero] using fv
   · rw [mt, scalar_packed_encode, ← hu.mem]
     have e : packedV v.mem (State.addr p) = V u.mem (State.addr b) FR := by
@@ -654,7 +630,7 @@ variable {umaal : Bool}
 theorem scalarBase_correct {s : State} (h : ScalarBasePre s) :
     WP isa (scalarBase umaal) s fun t => abiPreserved s t ∧ scalarBaseLocal.post s t := by
   refine VG.Arm.wp_align.mpr ?_
-  refine WP.seq (WP.mono_syms (scalarBaseSetup_ok h) fun u ⟨hcu, pu, su, ou, lu, ku, fu⟩ syu => ?_)
+  refine WP.seq (WP.mono_syms (scalarBaseSetup_ok h) fun u ⟨hcu, pu, su, ou, ku, fu⟩ syu => ?_)
   have input : (⟨State.addr (s.gpr .r1), 32⟩ : Region) ∈ s.rd ++ s.wr := by rw [h.rd]; simp
   refine WP.seq (WP.mono (scalarBaseEngine_ok hcu pu h.f1
     (fun n hn => by rw [ku.rd, ku.wr]; exact in_base input (by omega_using [hn]) (by omega_using [hn])) h.scalar_ws
@@ -667,7 +643,7 @@ theorem scalarBase_correct {s : State} (h : ScalarBasePre s) :
   have ov : v.mem.readW (State.addr (s.gpr .r2) + BitVec.ofNat 64 48) 32 = s.gpr .r0 :=
     (kv.word 48 (.inl rfl) (by decide)).trans ou
   refine WP.mono (scalarBaseFinish_ok (kv.ctx hcu) lv ov h.f0
-    (by rw [kv.rest.wr, ku.wr, h.wr]; simp) h.out_ws sv) fun t ⟨gt, kt, lt, _, bt⟩ => ?_
+    (by rw [kv.rest.wr, ku.wr, h.wr]; simp) h.out_ws sv) fun t ⟨gt, kt, _, bt⟩ => ?_
   refine ⟨⟨fun r hr => ?_, by rw [kt.sp, kv.rest.sp, ku.sp]⟩, ?_⟩
   · simp only [preserved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -678,8 +654,8 @@ theorem scalarBase_correct {s : State} (h : ScalarBasePre s) :
     · exact gt 4 (by decide)
     · exact gt 5 (by decide)
     · exact gt 6 (by decide)
+    · rw [kt.gpr _ (by decide), kv.rest.gpr _ (by decide), ku.gpr _ (by decide)]
     · exact gt 7 (by decide)
-    · rw [lt, kv.word LRS (.inr (by decide)) (by decide), lu]
   · have hb : Spec.Ed25519.bytesAt u.mem (State.addr (s.gpr .r1)) 32 =
         Spec.Ed25519.bytesAt s.mem (State.addr (s.gpr .r1)) 32 := by
       unfold Spec.Ed25519.bytesAt

@@ -22,9 +22,9 @@ vg_miller_rabin_round_umaal:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 20:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
@@ -59,9 +59,9 @@ vg_miller_rabin_round_umaal:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 21:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
@@ -80,9 +80,9 @@ vg_miller_rabin_round_umaal:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 22:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
@@ -135,9 +135,9 @@ vg_miller_rabin_round_umaal:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 24:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
@@ -160,9 +160,9 @@ vg_miller_rabin_round_umaal:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 25:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
@@ -189,9 +189,9 @@ vg_miller_rabin_round_umaal:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 26:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
@@ -295,9 +295,9 @@ vg_miller_rabin_round_umaal:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 211:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
@@ -322,9 +322,9 @@ vg_miller_rabin_round_umaal:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	ldr r11, [r8, #88]
+	ldr r5, [r8, #88]
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 212:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
@@ -353,9 +353,9 @@ vg_miller_rabin_round_umaal:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	ldr r11, [r8, #88]
+	ldr r5, [r8, #88]
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 213:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
@@ -384,9 +384,9 @@ vg_miller_rabin_round_umaal:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	ldr r11, [r8, #88]
+	ldr r5, [r8, #88]
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 214:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
@@ -415,9 +415,9 @@ vg_miller_rabin_round_umaal:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	ldr r11, [r8, #88]
+	ldr r5, [r8, #88]
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 215:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
@@ -446,9 +446,9 @@ vg_miller_rabin_round_umaal:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	ldr r11, [r8, #88]
+	ldr r5, [r8, #88]
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 216:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
@@ -477,9 +477,9 @@ vg_miller_rabin_round_umaal:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	ldr r11, [r8, #88]
+	ldr r5, [r8, #88]
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 217:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
@@ -508,9 +508,9 @@ vg_miller_rabin_round_umaal:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	ldr r11, [r8, #88]
+	ldr r5, [r8, #88]
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 218:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
@@ -539,9 +539,9 @@ vg_miller_rabin_round_umaal:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	ldr r11, [r8, #88]
+	ldr r5, [r8, #88]
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 219:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
@@ -570,9 +570,9 @@ vg_miller_rabin_round_umaal:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	ldr r11, [r8, #88]
+	ldr r5, [r8, #88]
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 220:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
@@ -601,9 +601,9 @@ vg_miller_rabin_round_umaal:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	ldr r11, [r8, #88]
+	ldr r5, [r8, #88]
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 221:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
@@ -632,9 +632,9 @@ vg_miller_rabin_round_umaal:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	ldr r11, [r8, #88]
+	ldr r5, [r8, #88]
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 222:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
@@ -663,9 +663,9 @@ vg_miller_rabin_round_umaal:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	ldr r11, [r8, #88]
+	ldr r5, [r8, #88]
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 223:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
@@ -694,9 +694,9 @@ vg_miller_rabin_round_umaal:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	ldr r11, [r8, #88]
+	ldr r5, [r8, #88]
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 224:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
@@ -725,9 +725,9 @@ vg_miller_rabin_round_umaal:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	ldr r11, [r8, #88]
+	ldr r5, [r8, #88]
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 225:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
@@ -756,9 +756,9 @@ vg_miller_rabin_round_umaal:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	ldr r11, [r8, #88]
+	ldr r5, [r8, #88]
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 226:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
@@ -781,9 +781,9 @@ vg_miller_rabin_round_umaal:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 227:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]

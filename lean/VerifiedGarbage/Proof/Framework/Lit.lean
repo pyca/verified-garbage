@@ -196,20 +196,35 @@ meta partial def reaches (targets : NameSet) (mods : Array Name) (first : Nat) (
   return r
 
 /-- `e` with the applications of the constants `p` holds of unfolded, again
-in what they unfold to. A plain `Expr.replace`, which visits each shared
-subterm once: the goals of `rw_lit` carry large literals (a hint of
-`taint_decide`) that have nothing to unfold. -/
+in what they unfold to, but not in the subterms `stop` holds of. Each distinct
+subterm is visited once and what it becomes is one object, also across what
+different constants unfold to: a function's code is in many of them, and
+whatever walks the result walks each copy again. -/
 meta partial def unfoldWhere (env : Environment) (p : Name → Bool) (e : Expr)
     (stop : Expr → Bool := fun _ => false) : Expr :=
-  e.replace fun t => if stop t then some t else match t.getAppFn with
-    | .const c ls =>
-      if p c then match env.find? c with
-        | some (.defnInfo d) =>
-          some (unfoldWhere env p ((d.value.instantiateLevelParams d.levelParams ls).betaRev
-            t.getAppRevArgs) stop)
-        | _ => none
-      else none
-    | _ => none
+  (go e).run' {}
+where
+  go (t : Expr) : StateM (Std.HashMap Expr Expr) Expr := do
+    if t.isAtomic && !t.isConst then return t
+    if let some r := (← get)[t]? then return r
+    let r ← if stop t then pure t else
+      match unfold? t with
+      | some u => go u
+      | none => match t with
+        | .app f a => do pure (t.updateApp! (← go f) (← go a))
+        | .lam _ d b _ => do pure (t.updateLambdaE! (← go d) (← go b))
+        | .forallE _ d b _ => do pure (t.updateForallE! (← go d) (← go b))
+        | .letE _ d v b _ => do pure (t.updateLetE! (← go d) (← go v) (← go b))
+        | .mdata _ b => do pure (t.updateMData! (← go b))
+        | .proj _ _ b => do pure (t.updateProj! (← go b))
+        | _ => pure t
+    modify (·.insert t r)
+    return r
+  unfold? (t : Expr) : Option Expr := do
+    let .const c ls := t.getAppFn | none
+    guard (p c)
+    let some (.defnInfo d) := env.find? c | none
+    return (d.value.instantiateLevelParams d.levelParams ls).betaRev t.getAppRevArgs
 
 /-- The maximal closed subterms of `e` whose head is a definition that leads
 to code with a literal (`reaches`), or one of them, given the names of the

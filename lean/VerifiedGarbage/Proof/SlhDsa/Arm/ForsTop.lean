@@ -43,15 +43,13 @@ structure TR (hE : Entry p σ S SG KP pk a16 sk) (t : Nat) (x : State) : Prop wh
   r6 : x.gpr .r6 = BitVec.ofNat 32 (ixOf σ S p t)
   r7 : x.gpr .r7 = BitVec.ofNat 32 t
   r8 : x.gpr .r8 = SG + BitVec.ofNat 32 (t * tsl p)
-  r11 : x.gpr .r11 = BitVec.ofNat 32 (t * 2 ^ p.a)
 
 /-- The registers `TR` fixes. -/
-abbrev trRegs : List Reg := [.r6, .r7, .r8, .r11]
+abbrev trRegs : List Reg := [.r6, .r7, .r8]
 
 theorem TR.of {hE : Entry p σ S SG KP pk a16 sk} {t : Nat} {x x' : State} (h : TR hE t x) (hb : Base hE x')
     (hg : ∀ g ∈ trRegs, x'.gpr g = x.gpr g) : TR hE t x' :=
-  ⟨hb, by rw [hg _ (by decide), h.r6], by rw [hg _ (by decide), h.r7], by rw [hg _ (by decide), h.r8],
-    by rw [hg _ (by decide), h.r11]⟩
+  ⟨hb, by rw [hg _ (by decide), h.r6], by rw [hg _ (by decide), h.r7], by rw [hg _ (by decide), h.r8]⟩
 
 /-! ## A copy of words in a loop -/
 
@@ -218,17 +216,18 @@ theorem topA_ok (hP : FP p) (hE : Entry p σ S SG KP pk a16 sk) {t : Nat} (ht : 
   have hb₃ := hb₂.mono hP c.rd c.wr c.sp (c.gpr _ (by decide) (by decide) (by decide) (by decide))
     (c.gpr _ (by decide) (by decide) (by decide) (by decide)) cf (fun r hr => by
       rw [List.mem_singleton.mp hr]; exact wok_nodes S SG (by flay) (by flay))
-  refine wp_movr fun y₄ u₄ => addI_ok (by decide) fun y₅ u₅ => ?_
-  have hb₅ := (hb₃.upd u₄ (by decide) (by decide)).same u₅.keep.rd u₅.keep.wr u₅.keep.sp u₅.mem
-    (u₅.other _ (by decide) (by decide)) (u₅.other _ (by decide) (by decide))
+  refine wp_movr fun y₄ u₄ => addI_ok (by decide) fun y₅' u₅' =>
+    wp_mov (eval_lsl hP.a31) fun y₅ u₅ => ?_
+  have hb₅ := ((hb₃.upd u₄ (by decide) (by decide)).same u₅'.keep.rd u₅'.keep.wr u₅'.keep.sp u₅'.mem
+    (u₅'.other _ (by decide) (by decide)) (u₅'.other _ (by decide) (by decide))).upd u₅ (by decide) (by decide)
   refine params_ok hP hE hb₅ _ _ _ _ _ (by intro h; cases h) (by intro h; cases h) (by intro h; cases h)
     (by intro h; cases h) fun y₆ hb₆ g₆ e₀ e₁ e₂ e₃ e₄ f₆ => ?_
   refine wp_movr fun y₇ u₇ => movI_ok fun y₈ u₈ => movI_ok fun y₉ u₉ => WP.block_nil ?_
   have hb₉ := ((hb₆.upd u₇ (by decide) (by decide)).upd u₈ (by decide) (by decide)).upd u₉ (by decide) (by decide)
   have m9 : y₉.mem = y₆.mem := by rw [u₉.mem, u₈.mem, u₇.mem]
-  have m5 : y₅.mem = y₃.mem := by rw [u₅.mem, u₄.mem]
+  have m5 : y₅.mem = y₃.mem := by rw [u₅.mem, u₅'.mem, u₄.mem]
   have g5 : ∀ g, g ≠ .r0 → g ≠ .r1 → g ≠ .r3 → g ≠ .r12 → y₅.gpr g = x.gpr g := fun g h0 h1 h3 h12 => by
-    rw [u₅.other _ h3 h12, u₄.other _ h3, c.gpr _ h0 h1 h3 h12, u₂.other _ h1, u₁.other _ h0]
+    rw [u₅.other _ h0, u₅'.other _ h3 h12, u₄.other _ h3, c.gpr _ h0 h1 h3 h12, u₂.other _ h1, u₁.other _ h0]
   have g9 : ∀ g, g ≠ .r0 → g ≠ .r1 → g ≠ .r2 → g ≠ .r3 → g ≠ .r12 → y₉.gpr g = x.gpr g :=
     fun g h0 h1 h2 h3 h12 => by rw [u₉.other _ h2, u₈.other _ h1, u₇.other _ h0, g₆ _ h12, g5 _ h0 h1 h3 h12]
   have rg : ∀ g ∈ trRegs, y₉.gpr g = x.gpr g := fun g hg => g9 g (by revert hg; revert g; decide)
@@ -236,15 +235,19 @@ theorem topA_ok (hP : FP p) (hE : Entry p σ S SG KP pk a16 sk) {t : Nat} (ht : 
     (by revert hg; revert g; decide)
   have hk := hP.k33
   refine ⟨hx.of hb₉ rg, rg, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun i hi => ?_, ?_⟩
-  · rw [u₉.other _ (by decide), u₈.other _ (by decide), u₇.gpr, g₆ _ (by decide), u₅.other _ (by decide) (by decide),
-      u₄.other _ (by decide), c.gpr _ (by decide) (by decide) (by decide) (by decide), hb₂.r4]
+  · rw [u₉.other _ (by decide), u₈.other _ (by decide), u₇.gpr, g₆ _ (by decide), hb₅.r4]
   · rw [u₉.other _ (by decide), u₈.gpr]
   · rw [u₉.gpr]
-  · rw [u₉.other _ (by decide), u₈.other _ (by decide), u₇.other _ (by decide), g₆ _ (by decide), u₅.gpr, u₄.gpr,
+  · rw [u₉.other _ (by decide), u₈.other _ (by decide), u₇.other _ (by decide), g₆ _ (by decide), u₅.other _ (by decide),
+      u₅'.gpr, u₄.gpr,
       c.gpr _ (by decide) (by decide) (by decide) (by decide), u₂.other _ (by decide), u₁.other _ (by decide), hx.r8, BitVec.add_assoc,
       ← BitVec.ofNat_add, Nat.add_assoc]
   · rw [m9, e₀]; rfl
-  · rw [m9, e₁]; simp only [srcVal]; rw [g5 _ (by decide) (by decide) (by decide) (by decide), hx.r11]
+  · rw [m9, e₁]; simp only [srcVal]
+    rw [u₅.gpr, u₅'.other _ (by decide) (by decide), u₄.other _ (by decide),
+      c.gpr _ (by decide) (by decide) (by decide) (by decide), u₂.other _ (by decide), u₁.other _ (by decide), hx.r7,
+      ← BitVec.zero_add (_ <<< _)]
+    exact (treeLeaf 0 t p.a)
   · rw [m9, e₂]; rfl
   · rw [m9, e₃]; simp only [srcVal]; rw [g5 _ (by decide) (by decide) (by decide) (by decide), hx.base.r5]
   · rw [m9, e₄]; simp only [srcVal]; rw [g5 _ (by decide) (by decide) (by decide) (by decide), hx.r6]

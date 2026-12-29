@@ -12,8 +12,8 @@ open VG VG.Arm
 -- The same public-bound scanner used by GenerateKey, in its r4/r6 registers.
 def advance : Prog isa := .block [
   .dp .add .r4 .r4 (.imm 1), .dp .sub .r6 .r6 (.imm 1),
-  .mov .r11 (.imm 1), .cmp .r11 (.imm 0)]
-def stop : Prog isa := .block [.mov .r11 (.imm 0), .cmp .r11 (.imm 0)]
+  .mov .r12 (.imm 1), .cmp .r12 (.imm 0)]
+def stop : Prog isa := .block [.mov .r12 (.imm 0), .cmp .r12 (.imm 0)]
 def step : Prog isa := .seq (.block [.ldrb .r3 .r4 0, .cmp .r3 (.imm 0)])
   (.ite .eq (.seq (.block [.cmp .r6 (.imm 1)]) (.ite .ne advance stop)) stop)
 def scan : Prog isa := .loop step .ne

@@ -43,87 +43,87 @@ mov lr, #26
 add r9, r8, #288
 22:
 ldr r4, [r12, #0]
-movw r11, #257
-movt r11, #257
-and r5, r11, r4
+movw r10, #257
+movt r10, #257
+and r5, r10, r4
 eor r5, r5, r5, ror #31
 eor r5, r5, r5, ror #30
 eor r5, r5, r5, ror #28
 str r5, [r9, #0]
-and r5, r11, r4, lsr #1
+and r5, r10, r4, lsr #1
 eor r5, r5, r5, ror #31
 eor r5, r5, r5, ror #30
 eor r5, r5, r5, ror #28
 str r5, [r9, #4]
-and r5, r11, r4, lsr #2
+and r5, r10, r4, lsr #2
 eor r5, r5, r5, ror #31
 eor r5, r5, r5, ror #30
 eor r5, r5, r5, ror #28
 str r5, [r9, #8]
-and r5, r11, r4, lsr #3
+and r5, r10, r4, lsr #3
 eor r5, r5, r5, ror #31
 eor r5, r5, r5, ror #30
 eor r5, r5, r5, ror #28
 str r5, [r9, #12]
-and r5, r11, r4, lsr #4
+and r5, r10, r4, lsr #4
 eor r5, r5, r5, ror #31
 eor r5, r5, r5, ror #30
 eor r5, r5, r5, ror #28
 str r5, [r9, #16]
-and r5, r11, r4, lsr #5
+and r5, r10, r4, lsr #5
 eor r5, r5, r5, ror #31
 eor r5, r5, r5, ror #30
 eor r5, r5, r5, ror #28
 str r5, [r9, #20]
-and r5, r11, r4, lsr #6
+and r5, r10, r4, lsr #6
 eor r5, r5, r5, ror #31
 eor r5, r5, r5, ror #30
 eor r5, r5, r5, ror #28
 str r5, [r9, #24]
-and r5, r11, r4, lsr #7
+and r5, r10, r4, lsr #7
 eor r5, r5, r5, ror #31
 eor r5, r5, r5, ror #30
 eor r5, r5, r5, ror #28
 str r5, [r9, #28]
 ldr r4, [r12, #4]
-movw r11, #257
-movt r11, #257
-and r5, r11, r4
+movw r10, #257
+movt r10, #257
+and r5, r10, r4
 eor r5, r5, r5, ror #31
 eor r5, r5, r5, ror #30
 eor r5, r5, r5, ror #28
 str r5, [r9, #32]
-and r5, r11, r4, lsr #1
+and r5, r10, r4, lsr #1
 eor r5, r5, r5, ror #31
 eor r5, r5, r5, ror #30
 eor r5, r5, r5, ror #28
 str r5, [r9, #36]
-and r5, r11, r4, lsr #2
+and r5, r10, r4, lsr #2
 eor r5, r5, r5, ror #31
 eor r5, r5, r5, ror #30
 eor r5, r5, r5, ror #28
 str r5, [r9, #40]
-and r5, r11, r4, lsr #3
+and r5, r10, r4, lsr #3
 eor r5, r5, r5, ror #31
 eor r5, r5, r5, ror #30
 eor r5, r5, r5, ror #28
 str r5, [r9, #44]
-and r5, r11, r4, lsr #4
+and r5, r10, r4, lsr #4
 eor r5, r5, r5, ror #31
 eor r5, r5, r5, ror #30
 eor r5, r5, r5, ror #28
 str r5, [r9, #48]
-and r5, r11, r4, lsr #5
+and r5, r10, r4, lsr #5
 eor r5, r5, r5, ror #31
 eor r5, r5, r5, ror #30
 eor r5, r5, r5, ror #28
 str r5, [r9, #52]
-and r5, r11, r4, lsr #6
+and r5, r10, r4, lsr #6
 eor r5, r5, r5, ror #31
 eor r5, r5, r5, ror #30
 eor r5, r5, r5, ror #28
 str r5, [r9, #56]
-and r5, r11, r4, lsr #7
+and r5, r10, r4, lsr #7
 eor r5, r5, r5, ror #31
 eor r5, r5, r5, ror #30
 eor r5, r5, r5, ror #28

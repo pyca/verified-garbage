@@ -34,7 +34,7 @@ section
 
 Untrusted: everything here is checked by Lean. The rows of `mulBody` are
 X25519's (`row_ok`), but with the operands through pointers: `a_i` at `r10`,
-which moves up a word a row, and `b` at `r11` (`mulRow_ok`, the invariant
+which moves up a word a row, and `b` at `r12` (`mulRow_ok`, the invariant
 `MulInv`: after `i` rows, `acc[0, i + 16)` holds the limbs of `x_{<i} · y`);
 `r8` keeps the pointer to the result.
 -/
@@ -46,7 +46,7 @@ namespace VG.Proof.Ed25519.Arm
 open VG VG.Arm VG.Impl.Ed25519.Arm VG.Proof.X25519.Arm
 
 /-- The registers the product changes. -/
-abbrev mulClob : List Reg := [.r1, .r2, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11]
+abbrev mulClob : List Reg := [.r1, .r2, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .r12]
 
 /-- After `i` rows of the product of `[x]` and `[y]` into `[o]`, from `s0`. -/
 structure MulInv (e : Nat) (b : BitVec 32) (o x y : Nat) (s0 : State) (i : Nat) (s : State) : Prop where
@@ -57,7 +57,7 @@ structure MulInv (e : Nat) (b : BitVec 32) (o x y : Nat) (s0 : State) (i : Nat) 
   r8 : s.gpr .r8 = b + BitVec.ofNat 32 o
   r9 : s.gpr .r9 = BitVec.ofNat 32 (16 - i)
   r10 : s.gpr .r10 = b + BitVec.ofNat 32 (x + 4 * i)
-  r11 : s.gpr .r11 = b + BitVec.ofNat 32 y
+  r12 : s.gpr .r12 = b + BitVec.ofNat 32 y
   frame : Frame [⟨State.addr b + BitVec.ofNat 64 ACC, 128⟩] s0.mem s.mem
   lt : ∀ k < i + 16, accw ACC s.mem (State.addr b) k < 65536
   val : val16 (accw ACC s.mem (State.addr b)) (i + 16) =
@@ -95,7 +95,7 @@ theorem mulSetup_ok {o x y : Nat} {s : State}
       u1.gpr, e0, h1]; rfl
   · rw [hr7.gpr .r10 (by decide), u4.other _ (by decide), u3.other _ (by decide), u2.gpr,
       u1.other _ (by decide), u1.other _ (by decide), e0, h2]; rfl
-  · rw [hr7.gpr .r11 (by decide), u4.other _ (by decide), u3.gpr, u2.other _ (by decide),
+  · rw [hr7.gpr .r12 (by decide), u4.other _ (by decide), u3.gpr, u2.other _ (by decide),
       u2.other _ (by decide), u1.other _ (by decide), u1.other _ (by decide), e0, h3]; rfl
   · rw [hm7, ← (show s4.mem = s.mem by rw [u4.mem, u3.mem, u2.mem, u1.mem])]
     exact hf5.sub fun r hr => ⟨_, List.mem_singleton_self _, by
@@ -126,7 +126,7 @@ theorem mulRow_ok {o x y : Nat} (hx : x + 64 ≤ ACC) (hy : y + 64 ≤ ACC) {s0 
   obtain e1 : (s2.gpr .r1).toNat = limb s0.mem (State.addr b) x i := by
     rw [u2.other _ (by decide), u1.gpr, ← hframe0 x hx i hi]; rfl
   obtain e7 : s2.gpr .r7 = b + BitVec.ofNat 32 (4 * i) := by rw [hr2.gpr _ (by decide), h.r7]
-  obtain e11 : s2.gpr .r11 = b + BitVec.ofNat 32 y := by rw [hr2.gpr _ (by decide), h.r11]
+  obtain e11 : s2.gpr .r12 = b + BitVec.ofNat 32 y := by rw [hr2.gpr _ (by decide), h.r12]
   obtain P7 : State.addr (s2.gpr .r7) = State.addr b + BitVec.ofNat 64 (4 * i) := by
     rw [e7]; exact addr_add (by omega_arith)
   obtain h7fit : (s2.gpr .r7).toNat + ACC + 64 ≤ 2 ^ 32 := by
@@ -221,7 +221,7 @@ theorem mulRow_ok {o x y : Nat} (hx : x + 64 ≤ ACC) (hy : y + 64 ≤ ACC) {s0 
     refine ⟨⟨hc3.of_rest ((u4.rest [.r7, .r9, .r10]).trans ((u5.rest (by decide)).trans
         ((u5'.rest (by decide)).trans (u6.rest (by decide))))) (by decide),
       h.rest.trans (hr6.mono (by decide)), by rw [hr6.gpr _ (by decide), h.r6], ?_,
-      by rw [hr6.gpr _ (by decide), h.r8], hr9, ?_, by rw [hr6.gpr _ (by decide), h.r11], ?_,
+      by rw [hr6.gpr _ (by decide), h.r8], hr9, ?_, by rw [hr6.gpr _ (by decide), h.r12], ?_,
       fun k hk => ?_, ?_⟩, ?_⟩
     · rw [u6.other _ (by decide), u5'.other _ (by decide), u5.gpr, u4.gpr, e7']
       show b + BitVec.ofNat 32 (4 * i) + BitVec.ofNat 32 4 = _
@@ -1299,9 +1299,9 @@ section
 
 Untrusted: everything here is checked by Lean. `mulFn_ok`: `mulBody_ok`
 (with `umaal`, `mulBodyU_ok`: `mulBodyFn_ok`, `Proof/Ed25519/Arm/FieldProg.lean`)
-between saving the callee-saved registers the body changes (`r4`–`r11`) at
+between saving the callee-saved registers the body changes (`r4`–`r10`) at
 `SAVE` and restoring them (`Spill`): the function changes no register but
-`r1`–`r3` and no memory but the result's and its own working space (`ACC`
+`r1`–`r3` and `r12` and no memory but the result's and its own working space (`ACC`
 and `SAVE`).
 -/
 
@@ -1321,7 +1321,7 @@ theorem mulSaved_ok : Spill.Slots SAVE (SAVE + 32) mulSaved := by decide
 theorem mulSaved_restorable : Spill.Restorable .r0 mulSaved := by decide
 
 /-- The registers `vg_gf25519_r16_mul` changes. -/
-abbrev mulFnClob : List Reg := [.r1, .r2, .r3]
+abbrev mulFnClob : List Reg := [.r1, .r2, .r3, .r12]
 
 theorem mulClob_split : ∀ r, r ∉ mulFnClob → r ∉ mulSaved.map Prod.fst → r ∉ mulClob := by
   intro r; cases r <;> decide
@@ -1575,7 +1575,7 @@ theorem mulCall_ok {b : BitVec 32} {s : State} (hc : Ctx b s) (hl : AllLim s.mem
   rw [hm3] at hF hV
   refine ⟨⟨⟨fun q hq => ?_, hrd.trans hr3.rd, hwr.trans hr3.wr, hsp.trans hr3.sp⟩, hF⟩, hL, hV⟩
   have h3 : q ∉ ([.r1, .r2, .r3] : List Reg) := by revert hq; cases q <;> decide
-  have hR' := hR.gpr q h3
+  have hR' := hR.gpr q (by revert hq; cases q <;> decide)
   simp only [State.withRegions_gpr] at hR'
   rw [hR', State.callEntry_gpr _ (by revert hq; cases q <;> decide), hr3.gpr q h3]
 

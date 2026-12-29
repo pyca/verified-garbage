@@ -36,16 +36,17 @@ open VG.Proof.SlhDsa.X86_64.KeyGenSha2 (h0Byte blkByte midRaw_ok midCall_ok)
 open VG.Proof.Sha256 (md)
 open VG.Proof.MdStream.X86_64 (CalleeOk)
 
-theorem signPro_nm (p : Params) : (Code.block (signPro p) : Prog isa).allInstrs (fun i => !loadsMxcsr i) = true := by
-  simp [Code.allInstrs_eq, instrs, signPro, midPrep, kgSave, seedLanes, copyWords, List.all_flatMap, List.all_map,
-    loadsMxcsr]
+theorem signPro_nm (p : Params) : (signPro p).allInstrs (fun i => !loadsMxcsr i) = true := by
+  simp [Code.allInstrs_eq, instrs, signPro, Impl.SlhDsa.X86_64.Shake.seedCall, Impl.SlhDsa.X86_64.Sha2.midCall, midPrep,
+    kgSave, seedLanes, copyWords, List.all_flatMap, List.all_map, loadsMxcsr]
 
-theorem signPro_eq (p : Params) : signPro p =
+theorem signPro_eq (p : Params) : (signPro p).straight =
     (([.store8 (stk (fHdr + 1)) .r8, .mov .rdi (.mem (stk fScr))] : List Instr) ++ kgSave .rdi ++
       ([.mov .rbx (.reg .rdi), .mov .rsi (.mem (stk fKey))] : List Instr) ++ ([] : List Instr) ++
       (List.range 4).flatMap (fun c => copyWords .rbx (Layout.oKeys + 32 * c) .rsi (p.n * c) (p.n / 8)) ++
       seedLanes p) ++ midPrep p := by
-  simp only [signPro, List.append_assoc, List.nil_append, List.cons_append]
+  simp only [signPro, Impl.SlhDsa.X86_64.Shake.seedCall, Impl.SlhDsa.X86_64.Sha2.midCall, Code.straight, List.append_assoc,
+    List.nil_append, List.cons_append]
 
 variable {L : SL} {g : Reg → BitVec 64} {m₀ : Mem}
 
@@ -58,11 +59,14 @@ abbrev Pro2 (L : SL) (g : Reg → BitVec 64) (m₀ : Mem) (t : State) : Prop :=
 
 /-- SHA2's prologue: `Pro2`. -/
 theorem pro2Blk_ok {p : Params} (hL : L.Ok) (hn : L.n = p.n) (h16 : p.n = 16) {u : State}
-    (hu : Pushed L g m₀ u) : WP isa (.block (signPro p)) u (Pro2 L g m₀) := by
+    (hu : Pushed L g m₀ u) : WP isa (signPro p) u (Pro2 L g m₀) := by
   have hn16 : L.n = 16 := hn.trans h16
   have o' : oMid = 1600 := rfl
   have ob : oBlk = 30560 := rfl
   have oc : oCScr = 30624 := rfl
+  refine wp_flat hL hu.rd hu.wr hu.rsp (Q' := Pro2 L g m₀) rfl (Setup.signPro_inl p) ?_
+    fun _ hv u' ⟨h0, a, b, c, d, c1, c2⟩ => ⟨h0.patch hL hv u', a, b, c, d,
+      KeyGenSha2.cont_patch hL.below8_scr (by omega) c1 hv u', KeyGenSha2.cont_patch hL.below8_scr (by omega) c2 hv u'⟩
   rw [signPro_eq]
   refine WP.block_append (WP.mono (pro_okT hL hn (tbl := []) (Tb := fun _ => True)
     (fun _ _ _ => WP.block_nil ⟨fun _ _ => rfl, rfl, rfl, trivial, Frame.refl _ _⟩) (fun _ _ _ _ => trivial) hu)
@@ -104,7 +108,7 @@ theorem pro2_ok {p : Params} (hL : L.Ok) (hn : L.n = p.n) (h16 : p.n = 16) (hfam
     (_hst : 8 ≤ L.st) {so : Nat} (hso : so ≤ 560) {name : String} {code : Prog isa}
     (hc : CalleeOk (P := Proof.Sha256.X86_64.Stream.paramsS so) md code)
     (hcm : code.allInstrs (fun i => !loadsMxcsr i) = true) {u : State} (hu : Pushed L g m₀ u) :
-    WP isa (.seq (.block (signPro p)) (.call name code)) u fun t => Ctx L g m₀ t ∧ MxEq u t :=
+    WP isa (.seq (signPro p) (.call name code)) u fun t => Ctx L g m₀ t ∧ MxEq u t :=
   WP.seq (WP.mono_mx (signPro_nm p) (pro2Blk_ok hL hn h16 hu) fun _ h₁ mx₁ =>
     WP.mono_mx (c := .call name code) hcm (pro2Call_ok hL (hn.trans h16) hfam hso hc h₁) fun _ h mx => ⟨h, MxEq.of_eq (mx.trans mx₁)⟩)
 

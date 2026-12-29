@@ -2131,7 +2131,7 @@ theorem run {c : Prog isa} {s : State} {t : List Leak} {u : State} (hn : 8 ≤ (
   have e := Exec.frame hp₁ (Exec.seq (Exec.block hb) hbody) hq
   have ht : fTrace (s.gpr .rsp) t = (isa.addrs (.push [.rbp]) s).map Leak.addr ++ ([] ++ t) ++
       (isa.addrs (.pop .rbp 1) (wide s u)).map Leak.addr := by
-    simp only [fTrace, addrs, List.length_singleton, List.range_one, List.map_cons, List.map_nil,
+    simp only [fTrace, reduceAddrs, List.length_singleton, List.range_one, List.map_cons, List.map_nil,
       wide, State.withRegions_gpr, State.over_gpr, List.nil_append, hsp]
     simp
   rw [ht]; exact e

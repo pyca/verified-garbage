@@ -10,6 +10,7 @@ import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Block
 import VerifiedGarbage.Proof.Sha3.Arith
 import VerifiedGarbage.Proof.MdStream.AArch64.Common
+import VerifiedGarbage.Proof.Framework.AArch64.Reduce
 
 /-!
 # SLH-DSA on AArch64: SHA2's `thash4`, the pieces of the code
@@ -121,29 +122,29 @@ variable {is : List Instr} {s : State} {Q : State → Prop}
 theorem wp_lsl {d n : Reg} {sh : Nat} (h : sh < 64)
     (k : ∀ s', Upd s s' d (s.gpr n <<< sh) → WP isa (.block is) s' Q) :
     WP isa (.block (.lsl .x d n sh :: is)) s Q :=
-  WP.cons (s' := s.write .x d (s.gpr n <<< sh)) (by simp [exec, h, State.read]) (k _ (Upd.write64 _ _ _))
+  WP.cons (s' := s.write .x d (s.gpr n <<< sh)) (by simp [reduceExec, h, State.read]) (k _ (Upd.write64 _ _ _))
 
 theorem wp_movk {d : Reg} {imm : BitVec 16} {hw : Nat} (h : 16 * hw < 64)
     (k : ∀ s', Upd s s' d ((s.gpr d &&& ~~~((0xFFFF : BitVec 64) <<< (16 * hw))) ||| (imm.setWidth 64 <<< (16 * hw))) →
       WP isa (.block is) s' Q) :
     WP isa (.block (.movk .x d imm hw :: is)) s Q :=
   WP.cons (s' := s.write .x d ((s.gpr d &&& ~~~((0xFFFF : BitVec 64) <<< (16 * hw))) ||| (imm.setWidth 64 <<< (16 * hw))))
-    (by simp [exec, h, State.read]) (k _ (Upd.write64 _ _ _))
+    (by simp [reduceExec, h, State.read]) (k _ (Upd.write64 _ _ _))
 
 theorem wp_rev {d n : Reg} (k : ∀ s', Upd s s' d (rev64 (s.gpr n)) → WP isa (.block is) s' Q) :
     WP isa (.block (.rev d n :: is)) s Q :=
-  WP.cons (s' := s.write .x d (rev64 (s.gpr n))) (by simp [exec, State.read]) (k _ (Upd.write64 _ _ _))
+  WP.cons (s' := s.write .x d (rev64 (s.gpr n))) (by simp [reduceExec, State.read]) (k _ (Upd.write64 _ _ _))
 
 theorem wp_rev32 {d n : Reg} (k : ∀ s', Upd s s' d ((rev32 ((s.gpr n).setWidth 32)).setWidth 64) → WP isa (.block is) s' Q) :
     WP isa (.block (.rev32 d n :: is)) s Q :=
-  WP.cons (s' := s.write .w d (rev32 ((s.gpr n).setWidth 32))) (by simp [exec, State.read]) (k _ (Upd.write _ _ _ _))
+  WP.cons (s' := s.write .w d (rev32 ((s.gpr n).setWidth 32))) (by simp [reduceExec, State.read]) (k _ (Upd.write _ _ _ _))
 
 theorem wp_ldrw {t n : Reg} {off : Nat} {a : Addr} (ho : off % 4 = 0 ∧ off < 4096 * 4)
     (ha : s.gpr n + BitVec.ofNat 64 off = a) (hin : InRegions (s.rd ++ s.wr) a 4)
     (k : ∀ s', Upd s s' t ((s.mem.readW a 32).setWidth 64) → WP isa (.block is) s' Q) :
     WP isa (.block (.ldr .w t n off :: is)) s Q := by
   refine WP.cons (s' := s.write .w t (s.mem.readW a 32)) ?_ (k _ (Upd.write _ _ _ _))
-  simp only [exec, addr, Size.bytes, ho, and_self, ite_true, ha, Option.bind_some, State.load, hin,
+  simp only [reduceExec, addr, Size.bytes, ho, and_self, ite_true, ha, Option.bind_some, State.load, hin,
     Option.map_some, Mem.readW]
   try rfl
 
@@ -152,7 +153,7 @@ theorem wp_strw {t n : Reg} {off : Nat} {a : Addr} (ho : off % 4 = 0 ∧ off < 4
     (k : ∀ s', Mupd s s' (s.mem.writeW a ((s.gpr t).setWidth 32)) → WP isa (.block is) s' Q) :
     WP isa (.block (.str .w t n off :: is)) s Q := by
   refine WP.cons (s' := { s with mem := s.mem.writeW a ((s.gpr t).setWidth 32) }) ?_ (k _ ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩)
-  simp only [exec, addr, Size.bytes, ho, and_self, ite_true, ha, Option.bind_some, State.store, hout,
+  simp only [reduceExec, addr, Size.bytes, ho, and_self, ite_true, ha, Option.bind_some, State.store, hout,
     Mem.writeW, State.read]
   try rfl
 

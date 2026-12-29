@@ -24,20 +24,19 @@ def recognize : List Group → Nat → List Byte → Nat
 def tableSym : String := "VG_FFDH_VETTED_GROUPS"
 def tableConsts : List (String × List (BitVec 64)) := [(tableSym, tableWords)]
 
-/-- The table pointer advances over each record once. The existing RSA
+/-- The table pointer stays at a record until the next one is tried. The existing RSA
 byte comparator preserves the public outer-loop registers. -/
 def header : List Instr :=
-  [.ldr .r5 .r4 0, .ldr .r11 .r4 4, .dp .add .r4 .r4 (.imm 8),
-   .cmp .r5 (.reg .r6), .dp .add .r5 .r5 (.shifted .r5 .lsl 1), .mov .r2 (.imm 1)]
+  [.ldr .r5 .r4 0, .cmp .r5 (.reg .r6), .dp .add .r5 .r5 (.shifted .r5 .lsl 1), .mov .r2 (.imm 1)]
 
 def compareArgs : List Instr :=
-  [.mov .r0 (.reg .r9), .mov .r1 (.reg .r4), .mov .lr (.reg .r10), .mov .r2 (.imm 0)]
+  [.mov .r0 (.reg .r9), .dp .add .r1 .r4 (.imm 8), .mov .lr (.reg .r10), .mov .r2 (.imm 0)]
 
 def compare : Prog isa := .seq (.block compareArgs) VG.Impl.Bignum.Arm.compareBytes
 
-def matched : List Instr := [.mov .r7 (.imm 0)]
+def matched : List Instr := [.ldr .r5 .r4 4, .mov .r7 (.imm 0)]
 def next : List Instr :=
-  [.mov .r11 (.imm 0), .dp .add .r4 .r4 (.reg .r5), .subs .r7 .r7 (.imm 1)]
+  [.dp .add .r4 .r4 (.reg .r5), .dp .add .r4 .r4 (.imm 8), .mov .r5 (.imm 0), .subs .r7 .r7 (.imm 1)]
 
 def finish : Prog isa :=
   .seq (.block [.cmp .r2 (.imm 0)])
@@ -48,7 +47,7 @@ def step : Prog isa :=
 
 def loop : Prog isa := .loop step .ne
 
-/-- Return the vetted cap in r11, zero when no complete domain matches.
+/-- Return the vetted cap in r5, zero when no complete domain matches.
 The workspace pointer r0 is restored and memory is unchanged. -/
 def entry : List Instr :=
   [.mov .r8 (.reg .r0), .ldrSp .r9 24, .ldrSp .r10 28,

@@ -500,7 +500,7 @@ theorem nil_regs {R : State → State → Prop} : ∀ x y, R x y → ∀ r ∈ (
 
 /-- The first block of a try, as the taint analysis sees it. -/
 abbrev tsgn (η : Nat) : List Instr :=
-  [.dp .sub .r11 .r12 (.imm (BitVec.ofNat 32 (rbBound η))), .mov .r11 (.shifted .r11 .lsr 31), .cmp .r11 (.imm 0)]
+  [.dp .sub .lr .r12 (.imm (BitVec.ofNat 32 (rbBound η))), .mov .lr (.shifted .lr .lsr 31), .cmp .lr (.imm 0)]
 
 section
 variable {P : Sp} {σ₁ σ₂ : State} (hp₁ : SpOk P σ₁) (hp₂ : SpOk P σ₂) {η : Nat} (hη : η = 2 ∨ η = 4)
@@ -985,7 +985,7 @@ theorem trHash_piece {p : Params} (hF : PFacts p) {STK : Nat} :
 /-! ## The return -/
 
 theorem epi_ok {p : Params} (hF : PFacts p) {STK : Nat} {σ s : State} (h : KFin p STK σ s) :
-    WP isa (.block topEnd) s fun s' =>
+    WP isa (.block (topEnd .r9)) s fun s' =>
       Arm.target.abiPreserved σ s' ∧ (Spec.MlDsa.keyGenContract p Arm.abi STK).post σ s' := by
   obtain ⟨A, S, R, h, htr⟩ := h
   have hs := h.kc.site
@@ -999,7 +999,7 @@ theorem epi_ok {p : Params} (hF : PFacts p) {STK : Nat} {σ s : State} (h : KFin
     simp only [Lay.A, add_ofNat_zero]; rfl
   have e4 : BitVec.setWidth 64 (σ.gpr .r2) = (lay p STK σ).A 4 0 := by
     simp only [Lay.A, add_ofNat_zero]; rfl
-  rw [setWidth_append32, r0, h.r11, m', e3, e4, pk_bytes hF h, sk_bytes hF h htr]
+  rw [setWidth_append32, r0, h.r9, m', e3, e4, pk_bytes hF h, sk_bytes hF h htr]
   exact Proof.MlDsa.KeyGen.outcome_keyGen (by have := hF.l; omega_arith)
     (by have := h.good; rwa [Nat.add_zero, Nat.mul_comm] at this)
 
@@ -1010,7 +1010,7 @@ theorem ktaint7 {p : Params} {STK : Nat} {c : Prog isa} {hc : VG.Taint.Hint VG.A
 theorem epi_piece {p : Params} (hF : PFacts p) {STK : Nat} :
     KPiece p STK (KFin p STK)
       (fun σ s => Arm.target.abiPreserved σ s ∧ (Spec.MlDsa.keyGenContract p Arm.abi STK).post σ s)
-      (.block topEnd) :=
+      (.block (topEnd .r9)) :=
   ⟨fun _ _ _ h => epi_ok hF h, rel_of (ktaint7 (by native_taint_decide))
     fun _ _ _ _ _ _ pub ⟨_, _, _, h₁, _⟩ ⟨_, _, _, h₂, _⟩ => kc_two pub h₁.kc h₂.kc⟩
 

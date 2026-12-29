@@ -241,7 +241,7 @@ theorem crossRound_ct {k : Nat} (hk : k + 2 ≤ n) :
       have := env.count; have := env.fits; have := env.nowrap
       refine WP.mono (crossCarry_ok s env.workspace (by omega_arith) g0) ?_
       rintro t ⟨mt, rt⟩
-      have O := writeW32_outside s.mem (State.addr base) (d := o + 4 * len) (s.gpr .r11) (by omega)
+      have O := writeW32_outside s.mem (State.addr base) (d := o + 4 * len) (s.gpr .r5) (by omega)
       rw [← mt] at O
       exact ⟨rt.sp.trans sp, m0, inv, env.next (Outs.of_outside (O.mono (o' := M) (n' := 4 * (2 * n + 8))
         (by omega_using []) (by omega_using [hk])) (by simp)) rt⟩

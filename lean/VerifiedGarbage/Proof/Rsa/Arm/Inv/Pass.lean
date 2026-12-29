@@ -625,15 +625,21 @@ theorem tw_le (p : Pass) (row : Bool) (j : Nat) : ∀ L : List TSpec, tw p row j
 
 end Pass
 
-/-- What a pass needs at its start `σ`: the workspace (`Gk` but `r9`), its sources pointing at their
+/-- `Gk` but for `r8`. -/
+theorem _root_.VG.Proof.Rsa.Arm.Inv.Gk.set8 {s t : State} {B : BitVec 32} {Z W k N : Nat} (h : Gk s B Z W k N)
+    (r : Rest [.r8] s t) : Gk (t.setReg .r8 B) B Z W k N :=
+  ⟨h.nowrap, show _ ∈ t.wr from r.wr ▸ h.writable, h.fits, h.kpos, h.kle, h.wle, (r.gpr _ (by decide)).trans h.r7, rfl,
+    (r.gpr _ (by decide)).trans h.r9⟩
+
+/-- What a pass needs at its start `σ`: the workspace (`Gk` but `r8`, which may be a source), its sources pointing at their
 arrays (below the scratch, `r0`'s and `r1`'s apart), the scratch at `r12`, the coefficients' halves
 below `2^16`, the rows' carries, and `lr` holding `k` below the batches' count `c`. -/
 structure Pass.Ok (p : Pass) (σ : State) (Z N : Nat) : Prop where
-  g : Gk σ p.B Z p.W p.k N
+  g : Gk (σ.setReg .r8 p.B) p.B Z p.W p.k N
   hN : 15 ≤ N
   hW : 8 ≤ p.W
   mem : σ.mem = p.mI
-  srcs : ∀ r ∈ p.srcs, r ∈ [.r0, .r1, .r11] ∧ p.arrOf r < bT1 ∧
+  srcs : ∀ r ∈ p.srcs, r ∈ [.r0, .r1, .r8] ∧ p.arrOf r < bT1 ∧
     σ.gpr r = p.B + BitVec.ofNat 32 (arr p.W (p.arrOf r))
   r0 : .r0 ∈ p.srcs
   r1 : .r1 ∈ p.srcs
@@ -966,7 +972,7 @@ theorem body_ok {um : Bool} (ok : p.Ok σ Z N) {s : State} {n : Nat} (I : p.Inv 
     WP isa (.block (p.body um)) s fun t => p.Inv σ (n + 2) t ∧ t.z = decide (n + 2 = p.k + 1) := by
   have hk := ok.g.kle
   have hW := ok.hW
-  obtain nr : ∀ r, r ∉ ([.r0, .r1, .r11] : List Reg) → r ∉ tClob → r ≠ .lr → r ∉ tClob ++ (.lr :: p.srcs) := by
+  obtain nr : ∀ r, r ∉ ([.r0, .r1, .r8] : List Reg) → r ∉ tClob → r ≠ .lr → r ∉ tClob ++ (.lr :: p.srcs) := by
     intro r h1 h2 h3 hm
     rcases List.mem_append.mp hm with hm | hm
     · exact h2 hm
@@ -1052,7 +1058,7 @@ theorem body_ok {um : Bool} (ok : p.Ok σ Z N) {s : State} {n : Nat} (I : p.Inv 
     rw [r4.gpr _ (ok.src_reg · |>.2.1 rfl), r3.gpr _ (by decide), r2.gpr _ (by decide), r1.gpr _ (by decide)]
   obtain rg4 : ∀ r, r ∉ p.srcs → r ≠ .lr → r ≠ .r6 → s5.gpr r = s3.gpr r := fun r h1 h2 h3 => by
     rw [r5.gpr _ (by simp [h2, h3]), r4.gpr _ h1]
-  obtain nsrc : ∀ r, r ∉ ([.r0, .r1, .r11] : List Reg) → r ∉ p.srcs := fun r h h' => h (ok.srcs r h').1
+  obtain nsrc : ∀ r, r ∉ ([.r0, .r1, .r8] : List Reg) → r ∉ p.srcs := fun r h h' => h (ok.srcs r h').1
   obtain st : p.CS → ∀ row, val32 s5.mem (State.addr p.B) (arr p.W (p.out row)) (n + 2) =
         p.rs row (n + 2) % 2 ^ (32 * (n + 2)) / 2 ^ 30 ∧
       p.rs row (n + 2) / 2 ^ (32 * (n + 2)) = (p.rs row (n + 1) / 2 ^ (32 * (n + 1)) + p.tw row (n + 1) p.L) / 2 ^ 32 := by
@@ -1826,7 +1832,7 @@ carry added to the row's. -/
 theorem mdPrep_ok (h : SG s B Z W k N) {c₁ c₂ : Coef} {t row : Nat}
     (hc₁ : c₁.arr < bT1) (hc₂ : c₂.arr < bT1) (ho₁ : c₁.off ≤ 8) (ho₂ : c₂.off ≤ 8) (ht : t ≤ 5) (hr : row ≤ 1)
     {is : List Instr} {Q : State → Prop}
-    (kk : ∀ u, SG u B Z W k N → Rest [.r0, .r1, .r2, .r3, .r4, .r5, .r11] s u →
+    (kk : ∀ u, SG u B Z W k N → Rest [.r0, .r1, .r2, .r3, .r4, .r5, .r10] s u →
       let w₁ := aword s.mem B W c₁.arr c₁.off
       let w₂ := aword s.mem B W c₂.arr c₂.off
       let md0 := (w₁ &&& smask (aword s.mem B W bD (4 * k))) + (w₂ &&& smask (aword s.mem B W bE (4 * k)))
@@ -1850,7 +1856,7 @@ theorem mdPrep_ok (h : SG s B Z W k N) {c₁ c₂ : Coef} {t row : Nat}
   refine h3.ldArr_ok (j := bD) (d := 0) (by decide) (by simp only [S]; omega_using []) (by decide) fun s4 v4 r4 m4 => ?_
   obtain h4 := h3.of r4
   refine wp_mul fun s5 u5 => ?_
-  obtain h5 := h4.of (u5.rest (ws := [.r11]) (by decide))
+  obtain h5 := h4.of (u5.rest (ws := [.r10]) (by decide))
   refine h5.topMask_ok (by decide) fun s6 v6 r6 m6 => ?_
   obtain h6 := h5.of r6
   refine h6.ldCoef_ok c₂ hc₂ (by omega_using [ho₂, hS]) (by omega_using [ho₂]) fun s7 v7 r7 m7 => ?_
@@ -1871,7 +1877,7 @@ theorem mdPrep_ok (h : SG s B Z W k N) {c₁ c₂ : Coef} {t row : Nat}
   refine wp_dp (op2_reg _ _) fun s14 u14 => ?_
   refine wp_dp (op2_imm (by decide)) fun s15 u15 => ?_
   refine wp_dp (op2_reg _ _) fun s16 u16 => ?_
-  obtain h16 := h10.of ((u11.rest (ws := [.r1, .r3, .r11]) (by decide)).trans <| (u12.rest (by decide)).trans <|
+  obtain h16 := h10.of ((u11.rest (ws := [.r1, .r3, .r10]) (by decide)).trans <| (u12.rest (by decide)).trans <|
     (u13.rest (by decide)).trans <| (u14.rest (by decide)).trans <| (u15.rest (by decide)).trans (u16.rest (by decide)))
   refine h16.coefStore_ok ht fun s17 a17 m17 r17 mm17 => ?_
   obtain h17 := h16.of r17
@@ -1904,24 +1910,24 @@ theorem mdPrep_ok (h : SG s B Z W k N) {c₁ c₂ : Coef} {t row : Nat}
     obtain e2 : s2.gpr .r1 = aword s.mem B W c₁.arr c₁.off := by rw [v2, m1]
     obtain e3 : s3.gpr .r0 = aword s.mem B W c₁.arr c₁.off &&& smask (aword s.mem B W bD (4 * k)) := by
       rw [u3.gpr, dpVal, e2, r2.gpr _ (by decide), v1]
-    obtain e5 : s5.gpr .r11 = aword s.mem B W c₁.arr c₁.off * aword s.mem B W bD 0 := by
+    obtain e5 : s5.gpr .r10 = aword s.mem B W c₁.arr c₁.off * aword s.mem B W bD 0 := by
       rw [u5.gpr, v4, r4.gpr _ (by decide), u3.other _ (by decide), e2, m3]
     obtain e7 : s7.gpr .r1 = aword s.mem B W c₂.arr c₂.off := by rw [v7, m6, u5.mem, m4, m3]
     obtain e9 : s9.gpr .r0 = (aword s.mem B W c₁.arr c₁.off &&& smask (aword s.mem B W bD (4 * k))) +
         (aword s.mem B W c₂.arr c₂.off &&& smask (aword s.mem B W bE (4 * k))) := by
       rw [u9.gpr, dpVal, u8.other _ (by decide), r7.gpr _ (by decide), r6.gpr _ (by decide), u5.other _ (by decide),
         r4.gpr _ (by decide), e3, u8.gpr, dpVal, e7, r7.gpr _ (by decide), v6, u5.mem, m4, m3]
-    obtain e11 : s11.gpr .r11 = aword s.mem B W c₂.arr c₂.off * aword s.mem B W bE 0 +
+    obtain e11 : s11.gpr .r10 = aword s.mem B W c₂.arr c₂.off * aword s.mem B W bE 0 +
         aword s.mem B W c₁.arr c₁.off * aword s.mem B W bD 0 := by
       rw [u11.gpr, v10, r10.gpr _ (by decide), u9.other _ (by decide), u8.other _ (by decide), e7, m9,
         r10.gpr _ (by decide), u9.other _ (by decide), u8.other _ (by decide), r7.gpr _ (by decide),
         r6.gpr _ (by decide), e5]
-    obtain e15 : s15.gpr .r11 = (s9.gpr .r0 - s11.gpr .r11 * s.mem.readW (off (State.addr B) sB) 32) &&&
+    obtain e15 : s15.gpr .r10 = (s9.gpr .r0 - s11.gpr .r10 * s.mem.readW (off (State.addr B) sB) 32) &&&
         ~~~(BitVec.ofNat 32 0xC0000000) := by
       rw [u15.gpr, dpVal, u14.gpr, dpVal, u13.other _ (by decide), u12.other _ (by decide), u11.other _ (by decide),
         r10.gpr _ (by decide), u13.gpr, u12.gpr, u12.other _ (by decide), u11.mem, m10, m9]
       rfl
-    obtain e16 : s16.gpr .r1 = s9.gpr .r0 - s15.gpr .r11 := by
+    obtain e16 : s16.gpr .r1 = s9.gpr .r0 - s15.gpr .r10 := by
       rw [u16.gpr, dpVal, u15.other _ (by decide), u14.other _ (by decide), u13.other _ (by decide),
         u12.other _ (by decide), u11.other _ (by decide), r10.gpr _ (by decide)]
     rw [e15, e9, e11] at e16
@@ -1977,6 +1983,38 @@ theorem restore_r7 (B : BitVec 32) (x y : Nat) :
   have := B.isLt
   simp only [BitVec.toNat_sub, BitVec.toNat_add, BitVec.toNat_ofNat, Nat.reducePow]
   omega_using []
+
+/-- `base`: `r8` from the scratch's address and the rows' pointers. -/
+theorem base_ok {s : State} {B : BitVec 32} {W k : Nat} {is : List Instr} {Q : State → Prop}
+    (h0 : s.gpr .r0 = B + BitVec.ofNat 32 (arr W bD + 4 * k))
+    (h1 : s.gpr .r1 = B + BitVec.ofNat 32 (arr W bE + 4 * k))
+    (h12 : s.gpr .r12 = B + BitVec.ofNat 32 (arr W bT1))
+    (kk : ∀ t, t.mem = s.mem → Rest [.r7, .r8] s t → t.gpr .r8 = B → WP isa (.block is) t Q) :
+    WP isa (.block (base ++ is)) s Q := by
+  obtain e7 : s.gpr .r1 - s.gpr .r0 = BitVec.ofNat 32 (S W) := by
+    rw [h0, h1, show arr W bE + 4 * k = arr W bD + 4 * k + S W by simp only [arr, bD, bE]; omega_using [], BitVec.ofNat_add (arr W bD + 4 * k),
+      ← BitVec.add_assoc]
+    bv_omega
+  simp only [base, List.cons_append, List.nil_append]
+  refine wp_dp (op2_reg _ _) fun s1 u1 => ?_
+  refine wp_dp (op2_imm (by decide)) fun s2 u2 => ?_
+  refine wp_dp (op2_lsl (by decide)) fun s3 u3 => ?_
+  refine wp_dp (op2_lsl (by decide)) fun s4 u4 => ?_
+  refine wp_dp (op2_reg _ _) fun s5 u5 => ?_
+  refine kk s5 (by rw [u5.mem, u4.mem, u3.mem, u2.mem, u1.mem])
+    ((u1.rest (by simp)).trans ((u2.rest (by simp)).trans ((u3.rest (by simp)).trans ((u4.rest (by simp)).trans
+      (u5.rest (by simp)))))) ?_
+  obtain s7 : s1.gpr .r7 = BitVec.ofNat 32 (S W) := by rw [u1.gpr]; exact e7
+  rw [u5.gpr, u4.gpr, u4.other .r7 (by decide), u3.gpr, u3.other .r7 (by decide), u2.gpr, u2.other .r7 (by decide),
+    u1.other .r12 (by decide), s7, h12]
+  simp only [dpVal]
+  obtain ea : arr W bT1 = 160 + 11 * S W := by simp only [arr, bT1, hdr]
+  rw [ea]
+  generalize S W = x
+  rw [show BitVec.ofNat 32 (160 + 11 * x) = 160 + 11 * BitVec.ofNat 32 x by
+    rw [BitVec.ofNat_add, BitVec.ofNat_mul]; rfl]
+  generalize BitVec.ofNat 32 x = y
+  bv_omega
 
 /-- `restore`: `r6`, `r7`, `r9` back, `r0` at word `k` of array `a` (`bF` or `bD`), `r1` of array `a + 1`. -/
 theorem restore_ok {s : State} {B : BitVec 32} {W k c a a' : Nat} {sh : List Nat} {is : List Instr}
@@ -2260,7 +2298,7 @@ theorem fgPass_ok {um : Bool} {s : State} {B : BitVec 32} {Z W k N : Nat} (g : G
     rw [r9.gpr _ (by decide), r8.gpr _ (by decide), u7.other _ (by decide), u6.other _ (by decide),
       u5.other _ (by decide), u4.other _ (by decide), r3.gpr _ (by decide), r2.gpr _ (by decide)]
   have ok : (fgP B W k σ.mem (σ.gpr .r2).toNat (σ.gpr .r4).toNat b).Ok σ Z N := by
-    refine ⟨g9, hN, hW, rfl, ?_, by simp [fgP], by simp [fgP], show [Reg.r0, Reg.r1].Nodup by decide,
+    refine ⟨g9.set8 (Rest.refl _ _), hN, hW, rfl, ?_, by simp [fgP], by simp [fgP], show [Reg.r0, Reg.r1].Nodup by decide,
       show (if Reg.r0 = Reg.r1 then bG else bF) ≠ (if Reg.r1 = Reg.r1 then bG else bF) by decide, ?_, h9.r12,
       fun row => by cases row <;> rfl, ?_, ?_, hb⟩
     · intro x hx
@@ -2479,11 +2517,11 @@ theorem fgPass_ok {um : Bool} {s : State} {B : BitVec 32} {Z W k N : Nat} (g : G
 /-! ## The `d, e` pass -/
 
 /-- The terms of the `d, e` pass. -/
-abbrev deL : List TSpec := fgL ++ [⟨.r11, 4, false⟩, ⟨.r11, 5, true⟩]
+abbrev deL : List TSpec := fgL ++ [⟨.r8, 4, false⟩, ⟨.r8, 5, true⟩]
 
 /-- The `d, e` pass from the memory `mI` and the rows' starting carries. -/
 def deP (B : BitVec 32) (W k : Nat) (mI : Mem) (i₀ i₁ c : Nat) : Pass :=
-  ⟨B, W, k, mI, fun r => if r = .r1 then bE else if r = .r11 then bP else bD, deL, [.r0, .r1, .r11],
+  ⟨B, W, k, mI, fun r => if r = .r1 then bE else if r = .r8 then bP else bD, deL, [.r0, .r1, .r8],
     fun row => if row then i₁ else i₀, c⟩
 
 theorem deTerms_eq (zo : Nat) (um : Bool) : deTerms zo um = tcode um zo deL := by
@@ -2557,14 +2595,14 @@ theorem md_val {c1 c2 dt et d0 e0 np : BitVec 32} {u v d e : Int}
   apply BitVec.eq_of_toInt_eq
   rw [mdW, mw, ofInt_toInt' hm]
 
-/-- What `dePrepCode` leaves for the `d, e` pass: the sources' pointers, zero high words, the rows' carries in
+/-- What `dePrepCode` leaves for the `d, e` pass (`rs` written): the sources' pointers (`m`'s in `pm`), zero high words, the rows' carries in
 `r2`, `r4`, `lr`, and the scratch: each coefficient's mask and halves, and the rows' carries and corrections. -/
-structure DeIn (s σ : State) (B : BitVec 32) (W k : Nat) (wU wV wQ wR m1 m2 : BitVec 32) : Prop where
-  rest : Rest [.r0, .r1, .r2, .r3, .r4, .r5, .r10, .r11, .r12, .lr] s σ
+structure DeIn (pm : Reg) (rs : List Reg) (s σ : State) (B : BitVec 32) (W k : Nat) (wU wV wQ wR m1 m2 : BitVec 32) : Prop where
+  rest : Rest rs s σ
   keep : Keep B W [bT1, bT2, bA1] [] s.mem σ.mem
   p0 : σ.gpr .r0 = B + BitVec.ofNat 32 (arr W bD)
   p1 : σ.gpr .r1 = B + BitVec.ofNat 32 (arr W bE)
-  p11 : σ.gpr .r11 = B + BitVec.ofNat 32 (arr W bP)
+  p11 : σ.gpr pm = B + BitVec.ofNat 32 (arr W bP)
   z3 : σ.gpr .r3 = 0
   z5 : σ.gpr .r5 = 0
   i0 : σ.gpr .r2 = scr σ.mem B W (carryOff 0)
@@ -2583,24 +2621,40 @@ structure DeIn (s σ : State) (B : BitVec 32) (W k : Nat) (wU wV wQ wR m1 m2 : B
       ((smask wR ^^^ smask (SG.aword s.mem B W bE (4 * k))) &&& wabs wR) + (wabs m2 &&& smask m2)
   lr : σ.gpr .lr = s.gpr .r9 + s.gpr .r6 <<< 11
 
+/-- `DeIn` after `m`'s pointer is moved to `r8`. -/
+theorem DeIn.mov {pm : Reg} {rs : List Reg} {s σ t : State} {B : BitVec 32} {W k : Nat} {wU wV wQ wR m1 m2 : BitVec 32}
+    (h : DeIn pm rs s σ B W k wU wV wQ wR m1 m2) (u : Upd σ t .r8 (σ.gpr pm)) :
+    DeIn .r8 (.r8 :: rs) s t B W k wU wV wQ wR m1 m2 := by
+  obtain o : ∀ r, r ≠ .r8 → t.gpr r = σ.gpr r := fun r hr => u.other r hr
+  refine ⟨(h.rest.mono fun _ hx => List.mem_cons_of_mem _ hx).trans (u.rest (by simp)), u.mem ▸ h.keep,
+    (o _ (by decide)).trans h.p0, (o _ (by decide)).trans h.p1, u.gpr.trans h.p11, (o _ (by decide)).trans h.z3,
+    (o _ (by decide)).trans h.z5, ?_, ?_, ?_, ?_, ?_, ?_, ?_, (o _ (by decide)).trans h.lr⟩
+  · rw [o _ (by decide), u.mem]; exact h.i0
+  · rw [o _ (by decide), u.mem]; exact h.i1
+  · rw [u.mem]; exact h.cs
+  · rw [u.mem]; exact h.ca0
+  · rw [u.mem]; exact h.ca1
+  · rw [u.mem]; exact h.co0
+  · rw [u.mem]; exact h.co1
+
 /-- The preparation of `dePass`, up to its terms. -/
 def dePrepCode : List Instr :=
   spill ++ rowPrep bD bE cU cV 0 1 0 ++ rowPrep bD bE cQ cR 2 3 1 ++ mdPrep cU cV 4 0 ++ mdPrep cQ cR 5 1 ++
     [.ldr .r2 .r12 (carryOff 0), .mov .r3 (.imm 0), .ldr .r4 .r12 (carryOff 1), .mov .r5 (.imm 0)] ++
-    ptr .r0 bD ++ ptr .r1 bE ++ ptr .r11 bP
+    ptr .r0 bD ++ ptr .r1 bE ++ ptr .r10 bP
 
-theorem dePass_eq (um : Bool) : dePass um = seqs [.block (dePrepCode ++ (tcode um 0 deL ++ (out0 .r0 .r2 .r3 ++ out0 .r1 .r4 .r5))),
+theorem dePass_eq (um : Bool) : dePass um = seqs [.block (dePrepCode ++ (.mov .r8 (.reg .r10) :: (tcode um 0 deL ++ (out0 .r0 .r2 .r3 ++ out0 .r1 .r4 .r5)))),
     .loop (.block (tcode um 4 deL ++ (outW .r0 .r2 .r3 ++ (outW .r1 .r4 .r5 ++
-      (([.dp .add .r0 .r0 (.imm 4), .dp .add .r1 .r1 (.imm 4), .dp .add .r11 .r11 (.imm 4)] : List Instr) ++
+      (([.dp .add .r0 .r0 (.imm 4), .dp .add .r1 .r1 (.imm 4), .dp .add .r8 .r8 (.imm 4)] : List Instr) ++
         wordDone))))) .ne,
-    .block (outTop .r0 .r2 0 ++ (outTop .r1 .r4 1 ++ restore [2, 1]))] := by
-  simp only [dePass, dePrepCode, deTerms_eq, List.append_assoc]
+    .block (outTop .r0 .r2 0 ++ (outTop .r1 .r4 1 ++ (base ++ restore [2, 1])))] := by
+  simp only [dePass, dePrepCode, deTerms_eq, List.append_assoc, List.cons_append, List.nil_append]
 
 /-- `dePrepCode`: the `d, e` pass's coefficients, `md`s, corrections and carries to the scratch, and its
 pointers. -/
 theorem dePrep_ok {s : State} {B : BitVec 32} {Z W k N : Nat} (g : Gk s B Z W k N) (hN : 15 ≤ N) (hW : 8 ≤ W)
     {is : List Instr} {Q : State → Prop}
-    (kk : ∀ σ, SG σ B Z W k N → DeIn s σ B W k (SG.aword s.mem B W cU.arr cU.off) (SG.aword s.mem B W cV.arr cV.off)
+    (kk : ∀ σ, SG σ B Z W k N → DeIn .r10 [.r0, .r1, .r2, .r3, .r4, .r5, .r10, .r11, .r12, .lr] s σ B W k (SG.aword s.mem B W cU.arr cU.off) (SG.aword s.mem B W cV.arr cV.off)
       (SG.aword s.mem B W cQ.arr cQ.off) (SG.aword s.mem B W cR.arr cR.off)
       (mdW (SG.aword s.mem B W cU.arr cU.off) (SG.aword s.mem B W cV.arr cV.off) (SG.aword s.mem B W bD (4 * k))
         (SG.aword s.mem B W bE (4 * k)) (SG.aword s.mem B W bD 0) (SG.aword s.mem B W bE 0)
@@ -2774,7 +2828,9 @@ theorem dePass_ok {um : Bool} {s : State} {B : BitVec 32} {Z W k N : Nat} (g : G
   rw [dePass_eq]
   simp only [seqs]
   rw [WP.seq_iff]
-  refine dePrep_ok g hN hW fun σ h12 D => ?_
+  refine dePrep_ok g hN hW fun σ₀ h12 D₀ => ?_
+  refine wp_mov (op2_reg _ _) fun σ uσ => ?_
+  have D := D₀.mov uσ
   generalize hM1w : mdW (SG.aword s.mem B W cU.arr cU.off) (SG.aword s.mem B W cV.arr cV.off)
     (SG.aword s.mem B W bD (4 * k)) (SG.aword s.mem B W bE (4 * k)) (SG.aword s.mem B W bD 0)
     (SG.aword s.mem B W bE 0) (s.mem.readW (off (State.addr B) sB) 32) = m1 at D
@@ -2807,18 +2863,18 @@ theorem dePass_ok {um : Bool} {s : State} {B : BitVec 32} {Z W k N : Nat} (g : G
     exact ⟨b1', b2', b3', rfl⟩
   -- The pass.
   have ok : (deP B W k σ.mem (σ.gpr .r2).toNat (σ.gpr .r4).toNat b).Ok σ Z N := by
-    refine ⟨h12.g, hN, hW, rfl, ?_, by simp [deP], by simp [deP], show [Reg.r0, Reg.r1, Reg.r11].Nodup by decide,
-      show (if Reg.r0 = Reg.r1 then bE else if Reg.r0 = Reg.r11 then bP else bD) ≠
-        (if Reg.r1 = Reg.r1 then bE else if Reg.r1 = Reg.r11 then bP else bD) by decide, ?_, h12.r12,
+    refine ⟨h12.g.set8 (uσ.rest (by simp)), hN, hW, rfl, ?_, by simp [deP], by simp [deP], show [Reg.r0, Reg.r1, Reg.r8].Nodup by decide,
+      show (if Reg.r0 = Reg.r1 then bE else if Reg.r0 = Reg.r8 then bP else bD) ≠
+        (if Reg.r1 = Reg.r1 then bE else if Reg.r1 = Reg.r8 then bP else bD) by decide, ?_, (uσ.other _ (by decide)).trans h12.r12,
       fun row => by cases row <;> rfl, ?_, ?_, hb⟩
     · intro x hx
       simp only [deP, List.mem_cons, List.not_mem_nil, or_false] at hx
       rcases hx with rfl | rfl | rfl
-      · exact ⟨by decide, show (if Reg.r0 = Reg.r1 then bE else if Reg.r0 = Reg.r11 then bP else bD) < bT1 by decide,
+      · exact ⟨by decide, show (if Reg.r0 = Reg.r1 then bE else if Reg.r0 = Reg.r8 then bP else bD) < bT1 by decide,
           p10'⟩
-      · exact ⟨by decide, show (if Reg.r1 = Reg.r1 then bE else if Reg.r1 = Reg.r11 then bP else bD) < bT1 by decide,
+      · exact ⟨by decide, show (if Reg.r1 = Reg.r1 then bE else if Reg.r1 = Reg.r8 then bP else bD) < bT1 by decide,
           p11'⟩
-      · exact ⟨by decide, show (if Reg.r11 = Reg.r1 then bE else if Reg.r11 = Reg.r11 then bP else bD) < bT1 by decide,
+      · exact ⟨by decide, show (if Reg.r8 = Reg.r1 then bE else if Reg.r8 = Reg.r8 then bP else bD) < bT1 by decide,
           p12⟩
     · intro sp hsp
       simp only [deP, deL, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hsp
@@ -2842,35 +2898,41 @@ theorem dePass_ok {um : Bool} {s : State} {B : BitVec 32} {Z W k N : Nat} (g : G
     rw [q15.gpr _ (by decide), I2.ptr .r0 (by simp [deP])]; simp [deP]
   have q1 : s15.gpr .r1 = B + BitVec.ofNat 32 (arr W bE + 4 * k) := by
     rw [q15.gpr _ (by decide), I2.ptr .r1 (by simp [deP])]; simp [deP]
-  have q8 : s15.gpr .r8 = B := by
-    rw [r15.gpr _ (show ¬ Reg.r8 ∈ tClob ++ Reg.lr :: [Reg.r0, Reg.r1, Reg.r11] by decide)]; exact h12.g.r8
+  have q12 : s15.gpr .r12 = B + BitVec.ofNat 32 (arr W bT1) := by
+    rw [r15.gpr _ (show ¬ Reg.r12 ∈ tClob ++ Reg.lr :: [Reg.r0, Reg.r1, Reg.r8] by decide), uσ.other _ (by decide)]
+    exact h12.r12
   have ql : s15.gpr .lr = BitVec.ofNat 32 (2 ^ 16 * b + 0) := by
     rw [q15.gpr _ (by decide), I2.cnt]; simp [deP]
   have hfit : arr W bE + 4 * k < 2 ^ 32 := by
     have := g.arr_fit (j := bE) (by simp only [bE]; omega_using [hN]); have := g.nowrap; simp only [S] at *; omega_arith
   rw [← List.append_nil (restore [2, 1])]
-  refine restore_ok (a := bD) (a' := bE) (Or.inr ⟨rfl, rfl⟩) rfl q0 q1 q8 ql hb hfit
-    fun s18 m18 R18 g6 g7 g9 => WP.block_nil ?_
+  refine base_ok q0 q1 q12 fun s16 m16 R16 q8 => ?_
+  refine restore_ok (a := bD) (a' := bE) (Or.inr ⟨rfl, rfl⟩) rfl ((R16.gpr _ (by decide)).trans q0)
+    ((R16.gpr _ (by decide)).trans q1) q8 ((R16.gpr _ (by decide)).trans ql) hb hfit
+    fun s18 m18' R18' g6 g7 g9 => WP.block_nil ?_
+  have m18 := m18'.trans m16
+  have R18 : Rest [.r6, .r7, .r8, .r9] s15 s18 := (R16.mono (by decide)).trans (R18'.mono (by decide))
+  have g8' : s18.gpr .r8 = s.gpr .r8 := ((R18'.gpr _ (by decide)).trans q8).trans g.r8.symm
   have g6' : s18.gpr .r6 = s.gpr .r6 := g6.trans h6.symm
   have g7' : s18.gpr .r7 = s.gpr .r7 := g7.trans g.r7.symm
   have g9' : s18.gpr .r9 = s.gpr .r9 := g9.trans g.r9.symm
-  have R1 : Rest [.r0, .r1, .r2, .r3, .r4, .r5, .r6, .r7, .r9, .r10, .r11, .r12, .lr] s s18 :=
+  have R1 : Rest [.r0, .r1, .r2, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12, .lr] s s18 :=
     (D.rest.mono (by decide)).trans <|
-      (r15.mono (show ∀ x ∈ tClob ++ Reg.lr :: [Reg.r0, Reg.r1, Reg.r11], x ∈ ([.r0, .r1, .r2, .r3, .r4, .r5, .r6,
-        .r7, .r9, .r10, .r11, .r12, .lr] : List Reg) by decide)).trans (R18.mono (by decide))
+      (r15.mono (show ∀ x ∈ tClob ++ Reg.lr :: [Reg.r0, Reg.r1, Reg.r8], x ∈ ([.r0, .r1, .r2, .r3, .r4, .r5, .r6,
+        .r7, .r8, .r9, .r10, .r11, .r12, .lr] : List Reg) by decide)).trans (R18.mono (by decide))
   have vσ : ∀ j, j < bT1 → val32 σ.mem (State.addr B) (arr W j) (k + 1) = val32 s.mem (State.addr B) (arr W j) (k + 1) :=
     fun j hj => by
       exact Keep.nk D.keep (by omega_using [hk]) (fun x hx => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hx; simp only [bT1] at hj
         rcases hx with rfl | rfl | rfl <;> simp only [bT1, bT2, bA1] <;> omega_using [hj]) (by simp)
         (g.fit64 (by simp only [bT1] at hj; omega_using [hN, hj]))
-  refine ⟨g.of g7' (R1.gpr _ (by decide)) g9' R1.wr, ?_, ⟨fun x hx => ?_, R1.rd, R1.wr, R1.sp⟩, fun hP => ?_⟩
+  refine ⟨g.of g7' g8' g9' R1.wr, ?_, ⟨fun x hx => ?_, R1.rd, R1.wr, R1.sp⟩, fun hP => ?_⟩
   · rw [m18]
     exact (D.keep.mono (by decide)).trans (k15.mono (show ∀ j ∈ [(if Reg.r0 = Reg.r1 then bE else
-      if Reg.r0 = Reg.r11 then bP else bD), (if Reg.r1 = Reg.r1 then bE else if Reg.r1 = Reg.r11 then bP else bD)],
+      if Reg.r0 = Reg.r8 then bP else bD), (if Reg.r1 = Reg.r1 then bE else if Reg.r1 = Reg.r8 then bP else bD)],
       j ∈ [bD, bE, bT1, bT2, bA1] by decide))
   · have := R1.gpr x
-    cases x <;> first | exact g6' | exact g7' | exact g9' | exact this (by decide) | exact absurd (by decide) hx
+    cases x <;> first | exact g6' | exact g7' | exact g8' | exact g9' | exact this (by decide) | exact absurd (by decide) hx
   obtain ⟨⟨hu, hv, hq, hr⟩, huv, hqr, hd, he, hdb, heb, hp, hnp⟩ := hval hP
   subst hu hv hq hr
   have d0 := word0_rep hd

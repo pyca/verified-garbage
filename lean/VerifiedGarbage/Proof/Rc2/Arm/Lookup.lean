@@ -71,10 +71,16 @@ theorem key_in {rs : List Region} {a : Addr} (h : InRegions rs a 128) {d n : Nat
   omega_arith
 
 /-- The registers a key lookup writes. -/
-def lookupRegs : List Reg := [.r12, .r3, .r8, .r9, .r10, .r11, .lr]
+def lookupRegs : List Reg := [.r12, .r3, .r8, .r9, .r10, .lr]
+
+/-- The registers the choice at a key lookup's end writes. -/
+def selectRegs : List Reg := [.r12, .r3, .r8, .r9, .r10, .r5, .lr]
+
+/-- The registers a key lookup writes before it gives `r4` and `r5` back. -/
+def packedRegs : List Reg := .r4 :: selectRegs
 
 /-- The registers the rows of a key lookup write. -/
-def scanRegs : List Reg := [.r3, .r8, .r9, .r10, .r11, .lr]
+def scanRegs : List Reg := [.r3, .r8, .r9, .r10, .r5, .lr]
 
 /-- Word `q` of the key schedule at `K` in `m`: entries `2 q` and `2 q + 1`. -/
 def kw (m : Mem) (K : BitVec 32) (q : Nat) : BitVec 32 :=
@@ -200,8 +206,8 @@ theorem keyRow_ok (s : State) {x r : Nat} (hx : x < 64) (hr : r < 8)
         (if x / 8 = r then 1 else 0 : BitVec 32) + s.gpr .r9 ∧
       s'.gpr .r10 = s.mem.readW (State.addr (s.gpr .r0 + BitVec.ofNat 32 (16 * r + 4))) 32 *
         (if x / 8 = r then 1 else 0 : BitVec 32) + s.gpr .r10 ∧
-      s'.gpr .r11 = s.mem.readW (State.addr (s.gpr .r0 + BitVec.ofNat 32 (16 * r + 8))) 32 *
-        (if x / 8 = r then 1 else 0 : BitVec 32) + s.gpr .r11 ∧
+      s'.gpr .r5 = s.mem.readW (State.addr (s.gpr .r0 + BitVec.ofNat 32 (16 * r + 8))) 32 *
+        (if x / 8 = r then 1 else 0 : BitVec 32) + s.gpr .r5 ∧
       s'.gpr .lr = s.mem.readW (State.addr (s.gpr .r0 + BitVec.ofNat 32 (16 * r + 12))) 32 *
         (if x / 8 = r then 1 else 0 : BitVec 32) + s.gpr .lr ∧
       Keep scanRegs s s' := by
@@ -233,8 +239,8 @@ theorem keyRow_ok (s : State) {x r : Nat} (hx : x < 64) (hr : r < 8)
   · constructor
     · intro q hq
       simp only [scanRegs, List.mem_cons, List.not_mem_nil, or_false, not_or] at hq
-      obtain ⟨h3, h8, h9, h10, h11, hl⟩ := hq
-      simp only [gpr_setReg, h3, h8, h9, h10, h11, hl, ite_false]
+      obtain ⟨h3, h8, h9, h10, h5, hl⟩ := hq
+      simp only [gpr_setReg, h3, h8, h9, h10, h5, hl, ite_false]
     · rfl
     · rfl
     · rfl
@@ -249,7 +255,7 @@ structure KeyScanAt (s₀ : State) (x k : Nat) (s : State) : Prop where
   r12 : s.gpr .r12 = BitVec.ofNat 32 x
   r9 : s.gpr .r9 = kAcc s₀.mem (s₀.gpr .r0) x k 0
   r10 : s.gpr .r10 = kAcc s₀.mem (s₀.gpr .r0) x k 1
-  r11 : s.gpr .r11 = kAcc s₀.mem (s₀.gpr .r0) x k 2
+  r5 : s.gpr .r5 = kAcc s₀.mem (s₀.gpr .r0) x k 2
   lr : s.gpr .lr = kAcc s₀.mem (s₀.gpr .r0) x k 3
   keep : Keep scanRegs s₀ s
 
@@ -284,20 +290,20 @@ theorem keyRows_ok {s₀ : State} {x : Nat} (hx : x < 64) (fit : (s₀.gpr .r0).
       exact kAcc_succ _ _ x k 0 (ea 0 (by decide))
     · rw [u10, ht.r10, ht.keep.mem]
       exact kAcc_succ _ _ x k 1 (ea 1 (by decide))
-    · rw [u11, ht.r11, ht.keep.mem]
+    · rw [u11, ht.r5, ht.keep.mem]
       exact kAcc_succ _ _ x k 2 (ea 2 (by decide))
     · rw [ul, ht.lr, ht.keep.mem]
       exact kAcc_succ _ _ x k 3 (ea 3 (by decide))
 
 /-! ## The choice -/
 
-/-- The choice: the word `(x / 2) % 4` of the four in `r9`, `r10`, `r11` and
+/-- The choice: the word `(x / 2) % 4` of the four in `r9`, `r10`, `r5` and
 `lr`, then its half `x % 2`, zero-extended, in `r12`. -/
 theorem keySelect_ok (s : State) {x : Nat} (hx : x < 64) (h12 : s.gpr .r12 = BitVec.ofNat 32 x) :
     ∃ s', runBlock isa keySelect s = some s' ∧
       s'.gpr .r12 = (((if x / 2 % 2 = 1 then (if x / 4 % 2 = 1 then s.gpr .lr else s.gpr .r10)
-        else (if x / 4 % 2 = 1 then s.gpr .r11 else s.gpr .r9)) >>> (16 * (x % 2))).setWidth 16).setWidth 32 ∧
-      Keep lookupRegs s s' := by
+        else (if x / 4 % 2 = 1 then s.gpr .r5 else s.gpr .r9)) >>> (16 * (x % 2))).setWidth 16).setWidth 32 ∧
+      Keep selectRegs s s' := by
   obtain ⟨b2, b1, b0⟩ := idxBits (n := x) (by omega_arith)
   refine ⟨_, by
     simp only [keySelect, runBlock_cons, runStep_some, runBlock_nil, exec, Op2.eval, Option.map_some,
@@ -312,9 +318,9 @@ theorem keySelect_ok (s : State) {x : Nat} (hx : x < 64) (h12 : s.gpr .r12 = Bit
     · rw [ite_eq_right hb, show x % 2 = 0 by omega_arith, Nat.mul_zero, BitVec.ushiftRight_zero]
   · constructor
     · intro r hr
-      simp only [lookupRegs, List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-      obtain ⟨h12', h3, _, h9, h10, h11, hl⟩ := hr
-      simp only [gpr_setReg, h12', h3, h9, h10, h11, hl, ite_false]
+      simp only [selectRegs, List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+      obtain ⟨h12', h3, _, h9, h10, h5, hl⟩ := hr
+      simp only [gpr_setReg, h12', h3, h9, h10, h5, hl, ite_false]
     · rfl
     · rfl
     · rfl
@@ -328,9 +334,24 @@ theorem kw_entry (m : Mem) (K : BitVec 32) (x : Nat) :
     Offset.add_add, Offset.add_add, show 4 * (x / 2) + 2 * (x % 2) = 2 * x by omega_arith,
     show 4 * (x / 2) + (2 * (x % 2) + 1) = 2 * x + 1 by omega_arith]
 
+/-- `keyEnd` undoes the packing of `r5` into `r4`. -/
+theorem unpack {a b : BitVec 32} (ha : a.toNat < 2 ^ 16) (hb : b.toNat < 2 ^ 16) :
+    (a ||| b <<< 16) >>> 16 = b ∧ (a ||| b <<< 16) <<< 16 >>> 16 = a := by
+  have ea : a = (a.setWidth 16).setWidth 32 := by
+    apply BitVec.eq_of_toNat_eq
+    rw [BitVec.toNat_setWidth, BitVec.toNat_setWidth, Nat.mod_eq_of_lt ha]; omega_arith
+  have eb : b = (b.setWidth 16).setWidth 32 := by
+    apply BitVec.eq_of_toNat_eq
+    rw [BitVec.toNat_setWidth, BitVec.toNat_setWidth, Nat.mod_eq_of_lt hb]; omega_arith
+  generalize a.setWidth 16 = x at ea
+  generalize b.setWidth 16 = y at eb
+  subst ea; subst eb
+  constructor <;> ext i hi <;> simp <;> grind
+
 /-- The lookup: `r12 := schedule[r12 & 63]`; only `lookupRegs` are written. -/
 theorem keyLookup_ok (s : State) (fit : (s.gpr .r0).toNat + 128 ≤ 2 ^ 32)
-    (readable : InRegions (s.rd ++ s.wr) (State.addr (s.gpr .r0)) 128) :
+    (readable : InRegions (s.rd ++ s.wr) (State.addr (s.gpr .r0)) 128)
+    (h4 : (s.gpr .r4).toNat < 2 ^ 16) (h5 : (s.gpr .r5).toNat < 2 ^ 16) :
     WP isa keyLookup s (fun s' =>
       s'.gpr .r12 = ((Spec.Rc2.scheduleAt s.mem (State.addr (s.gpr .r0))).getD
         ((s.gpr .r12).setWidth 6).toNat 0).setWidth 32 ∧
@@ -339,14 +360,15 @@ theorem keyLookup_ok (s : State) (fit : (s.gpr .r0).toNat + 128 ≤ 2 ^ 32)
   have hx64 : x < 64 := hx ▸ ((s.gpr .r12).setWidth 6).isLt
   rw [hx]
   unfold keyLookup
-  rw [List.append_assoc, WP.block_append_iff]
-  refine WP.mono (Q := fun s₁ => KeyScanAt s₁ x 0 s₁ ∧ Keep lookupRegs s s₁) (WP.of_runBlock ⟨_, by
+  rw [List.append_assoc, List.append_assoc, WP.block_append_iff]
+  refine WP.mono (Q := fun (s₁ : State) => KeyScanAt s₁ x 0 s₁ ∧ Keep packedRegs s s₁ ∧
+      s₁.gpr .r4 = s.gpr .r4 ||| s.gpr .r5 <<< 16) (WP.of_runBlock ⟨_, by
       simp only [keyStart, imm, runBlock_cons, runStep_some, runBlock_nil, exec, Op2.eval,
-        Option.map_some, encodable_imm, ite_true]
-      rfl, ?_⟩) fun s₁ ⟨h₁, k₁⟩ => ?_
+        Option.map_some, encodable_imm, Nat.reduceLeDiff, and_self, ite_true]
+      rfl, ?_⟩) fun s₁ ⟨h₁, k₁, pack⟩ => ?_
   · have z : ∀ c, (BitVec.ofNat 16 0).setWidth 32 = kAcc s.mem (s.gpr .r0) x 0 c := fun c => by
       unfold kAcc; rw [ite_eq_right (Nat.not_lt_zero _)]; rfl
-    refine ⟨⟨?_, ?_, ?_, ?_, ?_, ⟨fun _ _ => rfl, rfl, rfl, rfl⟩⟩, ?_⟩
+    refine ⟨⟨?_, ?_, ?_, ?_, ?_, ⟨fun _ _ => rfl, rfl, rfl, rfl⟩⟩, ?_, ?_⟩
     · simp only [gpr_setReg, reduceCtorEq, ite_false, ite_true]
       rw [← hx]
       apply BitVec.eq_of_toNat_eq
@@ -361,12 +383,13 @@ theorem keyLookup_ok (s : State) (fit : (s.gpr .r0).toNat + 128 ≤ 2 ^ 32)
     · simp only [gpr_setReg, mem_setReg, reduceCtorEq, ite_false, ite_true]; exact z 3
     · constructor
       · intro r hr
-        simp only [lookupRegs, List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-        obtain ⟨h12, _, _, h9, h10, h11, hl⟩ := hr
-        simp only [gpr_setReg, h12, h9, h10, h11, hl, ite_false]
+        simp only [packedRegs, selectRegs, List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+        obtain ⟨h4, h12, _, _, h9, h10, h5, hl⟩ := hr
+        simp only [gpr_setReg, h4, h12, h9, h10, h5, hl, ite_false]
       · rfl
       · rfl
       · rfl
+    · simp only [gpr_setReg, reduceCtorEq, ite_false, ite_true]
   have ptr₁ : s₁.gpr .r0 = s.gpr .r0 := k₁.reg .r0 (by decide)
   have fit₁ : (s₁.gpr .r0).toNat + 128 ≤ 2 ^ 32 := by rw [ptr₁]; exact fit
   have read₁ : InRegions (s₁.rd ++ s₁.wr) (State.addr (s₁.gpr .r0)) 128 := by
@@ -374,8 +397,21 @@ theorem keyLookup_ok (s : State) (fit : (s.gpr .r0).toNat + 128 ≤ 2 ^ 32)
   rw [WP.block_append_iff]
   refine WP.mono (keyRows_ok hx64 fit₁ read₁ 8 (Nat.le_refl _) s₁ h₁) fun v hv => ?_
   obtain ⟨s₃, run₃, out₃, keep₃⟩ := keySelect_ok v hx64 hv.r12
-  refine WP.of_runBlock ⟨s₃, run₃, ?_, ?_⟩
-  · rw [out₃, hv.r9, hv.r10, hv.r11, hv.lr, k₁.mem, ptr₁, scheduleAt_getD _ _ _ hx64, ← kw_entry _ _ x]
+  rw [WP.block_append_iff]
+  refine WP.of_runBlock ⟨s₃, run₃, ?_⟩
+  have keep : Keep packedRegs s s₃ := (k₁.trans (hv.keep.weaken (by
+      intro r hr; simp only [scanRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with h | h | h | h | h | h <;> subst h <;> decide))).trans
+    (keep₃.weaken fun _ h => List.mem_cons_of_mem _ h)
+  have packed : s₃.gpr .r4 = s.gpr .r4 ||| s.gpr .r5 <<< 16 := by
+    rw [keep₃.reg .r4 (by decide), hv.keep.reg .r4 (by decide), pack]
+  obtain ⟨high, low⟩ := unpack h4 h5
+  refine WP.of_runBlock ⟨_, by
+    simp only [keyEnd, mask, runBlock_cons, runStep_some, runBlock_nil, exec, Op2.eval, Option.map_some,
+      Nat.reduceSub, Nat.reduceLeDiff, and_self, ite_true]
+    rfl, ?_, ?_⟩
+  · simp only [gpr_setReg, reduceCtorEq, ite_false]
+    rw [out₃, hv.r9, hv.r10, hv.r5, hv.lr, k₁.mem, ptr₁, scheduleAt_getD _ _ _ hx64, ← kw_entry _ _ x]
     refine congrArg (fun w : BitVec 32 => ((w >>> (16 * (x % 2))).setWidth 16).setWidth 32) ?_
     have hq : x / 8 < 8 := by omega_arith
     simp only [kAcc, hq, ite_true]
@@ -384,8 +420,23 @@ theorem keyLookup_ok (s : State) (fit : (s.gpr .r0).toNat + 128 ≤ 2 ^ 32)
     · rw [ite_eq_left hb, ite_eq_right hc]; exact congrArg _ (by omega_arith)
     · rw [ite_eq_right hb, ite_eq_left hc]; exact congrArg _ (by omega_arith)
     · rw [ite_eq_right hb, ite_eq_right hc]; exact congrArg _ (by omega_arith)
-  · exact (k₁.trans (hv.keep.weaken (by
-      intro r hr; simp only [scanRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with h | h | h | h | h | h <;> subst h <;> decide))).trans keep₃
+  · constructor
+    · intro r hr
+      by_cases e4 : r = .r4
+      · subst e4
+        simp only [gpr_setReg, reduceCtorEq, ite_false, ite_true]
+        rw [packed]; exact low
+      by_cases e5 : r = .r5
+      · subst e5
+        simp only [gpr_setReg, reduceCtorEq, ite_false, ite_true]
+        rw [packed]; exact high
+      · simp only [gpr_setReg, e4, e5, ite_false]
+        refine keep.reg r ?_
+        simp only [lookupRegs, List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+        simp only [packedRegs, selectRegs, List.mem_cons, List.not_mem_nil, or_false, not_or]
+        exact ⟨e4, hr.1, hr.2.1, hr.2.2.1, hr.2.2.2.1, hr.2.2.2.2.1, e5, hr.2.2.2.2.2⟩
+    · exact keep.mem
+    · exact keep.rd
+    · exact keep.wr
 
 end VG.Proof.Rc2.Arm

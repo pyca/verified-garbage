@@ -280,7 +280,7 @@ theorem recip_taint : DCert VG.Impl.Rsa.Arm.KeyDiv.recip := ⟨_, by taint_decid
 theorem subEZOne_taint : DCert (sub3 wE wZ wOne) := ⟨_, by taint_decide⟩
 
 /-! The square root's digits. -/
-theorem clr11_taint : DCert (.block clr11) := ⟨_, by taint_decide⟩
+theorem clr5_taint : DCert (.block clr5) := ⟨_, by taint_decide⟩
 theorem cntNext_taint : DCert (.block cntNext) := ⟨_, by taint_decide⟩
 /-- Pieces that add the offset in `r1` to the address in `r10`, the same in both runs. -/
 abbrev OffCert (c : Prog isa) : Prop :=
@@ -297,8 +297,8 @@ theorem ptrsE_taint : DCert (.block (dPtrs wE)) := ⟨_, by taint_decide⟩
 theorem ptrsD_taint : DCert (.block (dPtrs wD)) := ⟨_, by taint_decide⟩
 /-- The row from `r0`, `r12` and `lr`, the same in both runs. -/
 abbrev RowNCert (c : Prog isa) : Prop := PCert [.r0, .r12, .lr] c
-theorem msRow_taint : RowNCert (.seq (.block [.ldr .r1 .r8 VG.Impl.Rsa.Arm.KeyDiv.sQ, .mov .r11 (.reg .r1)])
-    (.seq VG.Impl.Bignum.Arm.row (.block (([.ldr .r2 .r0 0, .dp .add .r2 .r2 (.reg .r11),
+theorem msRow_taint : RowNCert (.seq (.block [.ldr .r1 .r8 VG.Impl.Rsa.Arm.KeyDiv.sQ, .mov .r5 (.reg .r1)])
+    (.seq VG.Impl.Bignum.Arm.row (.block (([.ldr .r2 .r0 0, .dp .add .r2 .r2 (.reg .r5),
     .dp .sub .r2 .r2 (.reg .r1), .str .r2 .r0 0] : List Instr) ++ VG.Impl.Rsa.Arm.Recover.ctxW)))) :=
   ⟨_, by taint_decide⟩
 theorem corrRow_taint : RowNCert (.seq (.block corrPre) (.seq VG.Impl.Bignum.Arm.maskRow (.block corrPost))) :=

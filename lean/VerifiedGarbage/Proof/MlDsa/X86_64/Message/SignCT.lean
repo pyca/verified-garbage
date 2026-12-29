@@ -13,6 +13,7 @@ import VerifiedGarbage.Proof.MlDsa.X86_64.Message.Wipe
 import VerifiedGarbage.Proof.MlKem.Mem
 import VerifiedGarbage.Proof.MlKem.X86_64.Rel
 import VerifiedGarbage.Proof.Sha3.X86_64.Stream.Pad
+import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 meta import VerifiedGarbage.Proof.Framework.Contract
 meta import VerifiedGarbage.Proof.Framework.Offset
 meta import VerifiedGarbage.Proof.Framework.RegionsSub
@@ -602,8 +603,8 @@ theorem signMessage_ct (hK : SpOk S) {N : List String} {n : String} {c : Prog is
       (block_rsp_tr (fun i hi => by
           simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
           rcases hi with rfl | rfl | rfl
-          · exact ⟨fun s₁ s₂ h => by simp [addrs, srcAddrs, State.ea, stk, h], rfl⟩
-          · exact ⟨fun s₁ s₂ h => by simp [addrs, srcAddrs, State.ea, stk, h], rfl⟩
+          · exact ⟨fun s₁ s₂ h => by simp [reduceAddrs, srcAddrs, State.ea, stk, h], rfl⟩
+          · exact ⟨fun s₁ s₂ h => by simp [reduceAddrs, srcAddrs, State.ea, stk, h], rfl⟩
           · exact spOnly_nomem (fun _ => rfl) rfl)
         fun a b ⟨x, y, hxy, f₁, f₂⟩ => by rw [f₁.1.1, f₂.1.1]; exact hxy.2.2.1.rsp)
       fun x y a b hxy f₁ f₂ => by
@@ -629,7 +630,7 @@ theorem signMessage_ct (hK : SpOk S) {N : List String} {n : String} {c : Prog is
     have hdr := ghost_step (P := SP2 p key N) (A := A) (B := B) (c := .block setHdr)
       (block_rsp_tr (fun i hi => by
           simp only [setHdr, List.mem_singleton] at hi; subst hi
-          exact ⟨fun s₁ s₂ h => by simp [addrs, State.ea, stk, h], rfl⟩)
+          exact ⟨fun s₁ s₂ h => by simp [reduceAddrs, State.ea, stk, h], rfl⟩)
         fun a b ⟨x, y, hxy, ⟨s₁, f₁, e₁⟩, ⟨s₂, f₂, e₂⟩⟩ => by
           subst e₁ e₂
           rw [pushed_rsp, pushed_rsp, f₁.2.2.1 _ (by decide), f₂.2.2.1 _ (by decide), hxy.2.2.1.rsp])

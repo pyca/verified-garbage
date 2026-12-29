@@ -209,26 +209,26 @@ open VG.Proof.AesCcm (headLen)
 
 /-- Before a piece chaining the `len` bytes at `P`. -/
 def AbsI (k w sp : BitVec 32) (R q1 : Nat) (P : BitVec 32) (len : Nat) (s : State) : Prop :=
-  Env k w sp R q1 s ∧ (len ≠ 0 → Buf w sp s P len) ∧ s.gpr .r4 = P ∧ s.gpr .r5 = BitVec.ofNat 32 len
+  Env k w sp (s.gpr .r11) R q1 s ∧ (len ≠ 0 → Buf w sp s P len) ∧ s.gpr .r4 = P ∧ s.gpr .r5 = BitVec.ofNat 32 len
 
-theorem env_eq {k w sp : BitVec 32} {R q1 : Nat} {s₁ s₂ : State} (h₁ : Env k w sp R q1 s₁) (h₂ : Env k w sp R q1 s₂)
-    {r : Reg} (hr : r = .r8 ∨ r = .r9 ∨ r = .r10 ∨ r = .r11) : s₁.gpr r = s₂.gpr r := by
+theorem env_eq {k w sp fp fp' : BitVec 32} {R q1 : Nat} {s₁ s₂ : State} (h₁ : Env k w sp fp R q1 s₁) (h₂ : Env k w sp fp' R q1 s₂)
+    {r : Reg} (hr : r = .r8 ∨ r = .r9 ∨ r = .r10 ∨ r = .r7) : s₁.gpr r = s₂.gpr r := by
   rcases hr with rfl | rfl | rfl | rfl
   · rw [h₁.r8, h₂.r8]
   · rw [h₁.r9, h₂.r9]
   · rw [h₁.r10, h₂.r10]
-  · rw [h₁.r11, h₂.r11]
+  · rw [h₁.r7, h₂.r7]
 
 section
 variable {k w sp : BitVec 32} {R q1 : Nat} (L : Lay k w sp) (hR : R = 10 ∨ R = 12 ∨ R = 14)
 include L hR
 
 /-- `updBlock y`. -/
-theorem updBlock_ct {y : Nat} (hy : y = 0 ∨ y = 112) : CT (Env k w sp R q1) (updBlock y) := by
+theorem updBlock_ct {y : Nat} (hy : y = 0 ∨ y = 112) : CT (fun s => Env k w sp (s.gpr .r11) R q1 s) (updBlock y) := by
   refine CT.seq (J := fun s => UArgs s k (w + BitVec.ofNat 32 y) (w + BitVec.ofNat 32 32) (w + BitVec.ofNat 32 384)
     R 1 ∧ s.sp = sp) ?_ (fun s he => ?_) ?_
-  · obtain ⟨_, hc⟩ : ∃ h, (VG.Taint.check VG.Arm.taint (Taint.ofRegs [.r8, .r9, .r10, .r11])
-        (.block (updArgs y ++ [addI .r3 .r11 bO, .mov .r12 (imm 1)])) h).isSome = true := by
+  · obtain ⟨_, hc⟩ : ∃ h, (VG.Taint.check VG.Arm.taint (Taint.ofRegs [.r8, .r9, .r10, .r7])
+        (.block (updArgs y ++ [addI .r3 .r7 bO, .mov .r12 (imm 1)])) h).isSome = true := by
       rcases hy with rfl | rfl <;> exact ⟨_, by taint_decide⟩
     exact CT.taint _ (fun s₁ s₂ h₁ h₂ r hr => env_eq h₁ h₂ (by simpa using hr)) hc
   · obtain ⟨s₁, run₁, U, he₁, -, -⟩ := updBlockArgs_ok L he hR hy
@@ -245,15 +245,15 @@ theorem absorbWhole_ct {y : Nat} (hy : y = 0 ∨ y = 112) {P : BitVec 32} {len :
     exact CT.taint _ (fun s₁ s₂ h₁ h₂ r hr => by
       simp only [List.mem_singleton] at hr; subst hr; rw [h₁.2.2.2, h₂.2.2.2]) hc
   · obtain ⟨s₁, run₁, h12, hz, g₁, k₁⟩ := split16_ok hl h5
-    refine WP.of_runBlock ⟨s₁, run₁, ⟨he.keep (fun r hr => by
+    refine WP.of_runBlock ⟨s₁, run₁, ⟨he.keepSelf (fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl | rfl <;> exact g₁ _ (by decide)) k₁.sp k₁.rd k₁.wr,
+      rcases hr with rfl | rfl | rfl | rfl | rfl <;> exact g₁ _ (by decide)) k₁.sp k₁.rd k₁.wr,
       fun h => (hP h).of_eq k₁.rd k₁.wr, by rw [g₁ _ (by decide), h4], by rw [g₁ _ (by decide), h5]⟩, h12, hz⟩
   refine CT.ite (decide (len / 16 = 0)) (fun s h => h.2.2) (fun _ => CT.skip) fun hb => ?_
   have h0 : len / 16 ≠ 0 := by simpa using hb
   refine CT.seq (J := fun s => UArgs s k (w + BitVec.ofNat 32 y) P (w + BitVec.ofNat 32 384) R (len / 16) ∧
     s.sp = sp) ?_ (fun s ⟨⟨he, hP, h4, _⟩, h12, _⟩ => ?_) ?_
-  · obtain ⟨_, hc⟩ : ∃ h, (VG.Taint.check VG.Arm.taint (Taint.ofRegs [.r4, .r8, .r9, .r10, .r11])
+  · obtain ⟨_, hc⟩ : ∃ h, (VG.Taint.check VG.Arm.taint (Taint.ofRegs [.r4, .r8, .r9, .r10, .r7])
         (.block (updArgs y ++ [.mov .r3 (.reg .r4)])) h).isSome = true := by
       rcases hy with rfl | rfl <;> exact ⟨_, by taint_decide⟩
     refine CT.taint _ (fun s₁ s₂ h₁ h₂ r hr => ?_) hc
@@ -276,15 +276,15 @@ theorem absorbTail_ct {y : Nat} (hy : y = 0 ∨ y = 112) {P : BitVec 32} {len : 
     exact CT.taint _ (fun s₁ s₂ h₁ h₂ r hr => by
       simp only [List.mem_singleton] at hr; subst hr; rw [h₁.2.2.2, h₂.2.2.2]) hc
   · obtain ⟨s₁, run₁, h6, hz, g₁, k₁⟩ := split15_ok hl h5
-    refine WP.of_runBlock ⟨s₁, run₁, ⟨he.keep (fun r hr => by
+    refine WP.of_runBlock ⟨s₁, run₁, ⟨he.keepSelf (fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl | rfl <;> exact g₁ _ (by decide)) k₁.sp k₁.rd k₁.wr,
+      rcases hr with rfl | rfl | rfl | rfl | rfl <;> exact g₁ _ (by decide)) k₁.sp k₁.rd k₁.wr,
       fun h => (hP h).of_eq k₁.rd k₁.wr, by rw [g₁ _ (by decide), h4], by rw [g₁ _ (by decide), h5]⟩, h6, hz⟩
   refine CT.ite (decide (len % 16 = 0)) (fun s h => h.2.2) (fun _ => CT.skip) fun hb => ?_
   have h0 : len % 16 ≠ 0 := by simpa using hb
-  refine CT.assoc (CT.seq (J := Env k w sp R q1) ?_ (fun _ ⟨⟨he, hP, h4, h5⟩, h6, _⟩ => ?_) (updBlock_ct L hR hy))
-  · obtain ⟨_, hc⟩ : ∃ h, (VG.Taint.check VG.Arm.taint (Taint.ofRegs [.r4, .r5, .r6, .r8, .r9, .r10, .r11])
-        (.seq (.block (zero16 bO ++ [.dp .sub .r1 .r5 (.reg .r6), .dp .add .r1 .r1 (.reg .r4), addI .r2 .r11 bO,
+  refine CT.assoc (CT.seq (J := fun s => Env k w sp (s.gpr .r11) R q1 s) ?_ (fun _ ⟨⟨he, hP, h4, h5⟩, h6, _⟩ => ?_) (updBlock_ct L hR hy))
+  · obtain ⟨_, hc⟩ : ∃ h, (VG.Taint.check VG.Arm.taint (Taint.ofRegs [.r4, .r5, .r6, .r8, .r9, .r10, .r7])
+        (.seq (.block (zero16 bO ++ [.dp .sub .r1 .r5 (.reg .r6), .dp .add .r1 .r1 (.reg .r4), addI .r2 .r7 bO,
           .mov .r3 (.reg .r6)])) copyLoop) h).isSome = true := ⟨_, by taint_decide⟩
     refine CT.taint _ (fun s₁ s₂ h₁ h₂ r hr => ?_) hc
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -295,26 +295,26 @@ theorem absorbTail_ct {y : Nat} (hy : y = 0 ∨ y = 112) {P : BitVec 32} {len : 
     · exact env_eq h₁.1.1 h₂.1.1 hr
   · obtain ⟨s₃, run₃, -, lp, he₃, -, -, -, -⟩ := tailPre_ok L he hP hl h0 h4 h5 h6
     refine WP.seq (WP.of_runBlock ⟨s₃, run₃, ?_⟩)
-    exact WP.mono (copyLoop_ok s₃ lp) fun s₄ ⟨_, lo⟩ => he₃.keep (fun r hr => by
+    exact WP.mono (copyLoop_ok s₃ lp) fun s₄ ⟨_, lo⟩ => he₃.keepSelf (fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl | rfl <;> exact lo.other _ (by decide) (by decide) (by decide) (by decide)
+      rcases hr with rfl | rfl | rfl | rfl | rfl <;> exact lo.other _ (by decide) (by decide) (by decide) (by decide)
         (by decide)) lo.sp lo.rd lo.wr
 
 /-- A string padded. -/
 theorem absorbPad_ct {y : Nat} (hy : y = 0 ∨ y = 112) {P : BitVec 32} {len : Nat} (hl : len < 2 ^ 32) :
     CT (AbsI k w sp R q1 P len) (absorbPad y) :=
   CT.seq (absorbWhole_ct L hR hy hl) (fun _ ⟨he, hP, h4, h5⟩ =>
-    WP.mono (absorbWhole_ok L he hR hy hP hl h4 h5) fun _ A => ⟨A.env, fun h => (hP h).of_eq A.rd A.wr, A.r4, A.r5⟩)
+    WP.mono (absorbWhole_ok L he hR hy hP hl h4 h5) fun _ A => ⟨A.env.self, fun h => (hP h).of_eq A.rd A.wr, A.r4, A.r5⟩)
     (absorbTail_ct L hR hy hl)
 
 /-- The first block of the associated data. -/
 theorem aadHead_ct {y : Nat} (hy : y = 0 ∨ y = 112) {A : BitVec 32} {a : Nat} (ha0 : 0 < a) (ha : a < 2 ^ 32) :
-    CT (fun s => Env k w sp R q1 s ∧ Buf w sp s A a ∧ s.gpr .r4 = A ∧ s.gpr .r5 = BitVec.ofNat 32 a)
+    CT (fun s => Env k w sp (s.gpr .r11) R q1 s ∧ Buf w sp s A a ∧ s.gpr .r4 = A ∧ s.gpr .r5 = BitVec.ofNat 32 a)
       (aadHead y) := by
-  refine CT.assoc4 (CT.seq (J := Env k w sp R q1) ?_ (fun s ⟨he, hA, h4, h5⟩ =>
-    WP.mono (aadHeadPre_ok L he hA ha0 ha h4 h5) fun _ h => h.1) (updBlock_ct L hR hy))
-  obtain ⟨_, hc⟩ : ∃ h, (VG.Taint.check VG.Arm.taint (Taint.ofRegs [.r4, .r5, .r8, .r9, .r10, .r11])
-      (.seq header (.seq minLen (.seq (.block [.mov .r1 (.reg .r4), addI .r2 .r11 bO, .dp .add .r2 .r2 (.reg .r6),
+  refine CT.assoc4 (CT.seq (J := fun s => Env k w sp (s.gpr .r11) R q1 s) ?_ (fun s ⟨he, hA, h4, h5⟩ =>
+    WP.mono (aadHeadPre_ok L he hA ha0 ha h4 h5) fun _ h => h.1.self) (updBlock_ct L hR hy))
+  obtain ⟨_, hc⟩ : ∃ h, (VG.Taint.check VG.Arm.taint (Taint.ofRegs [.r4, .r5, .r8, .r9, .r10, .r7])
+      (.seq header (.seq minLen (.seq (.block [.mov .r1 (.reg .r4), addI .r2 .r7 bO, .dp .add .r2 .r2 (.reg .r6),
         .dp .add .r4 .r4 (.reg .r3), .dp .sub .r5 .r5 (.reg .r3)]) copyLoop))) h).isSome = true :=
     ⟨_, by taint_decide⟩
   refine CT.taint _ (fun s₁ s₂ h₁ h₂ r hr => ?_) hc
@@ -329,7 +329,7 @@ end
 /-- Between the pieces of the MAC: one run, the environment with `q − 1` in
 `r10`, and `Ctr₀` at `W + 48`. -/
 def MacI (k w sp N A D T : BitVec 32) (R nl al n tl : Nat) (s : State) : Prop :=
-  One k w sp N A D T R nl al n tl s ∧ Env k w sp R (14 - nl) s ∧
+  One k w sp N A D T R nl al n tl s ∧ Env k w sp (s.gpr .r11) R (14 - nl) s ∧
     ∃ nonce : List Byte, nonce.length = nl ∧
       bytesAt s.mem (State.addr w + BitVec.ofNat 64 48) 16 = Spec.Ccm.ctrBlock nonce 0
 
@@ -349,11 +349,11 @@ theorem c0_macR {y : Nat} (hy : y = 0 ∨ y = 112) (L : Lay k w sp) {m m' : Mem}
     · exact (L.stk_w' (by decide)).symm) (by decide)
 
 /-- After a piece of the MAC. -/
-theorem MacI.next {y : Nat} (hy : y = 0 ∨ y = 112) {s s' : State} (h : MacI k w sp N A D T R nl al n tl s)
-    {Y : List Byte} (M : MacStep k w sp R (14 - nl) s y Y s') : MacI k w sp N A D T R nl al n tl s' := by
+theorem MacI.next {fp : BitVec 32} {y : Nat} (hy : y = 0 ∨ y = 112) {s s' : State} (h : MacI k w sp N A D T R nl al n tl s)
+    {Y : List Byte} (M : MacStep k w sp fp R (14 - nl) s y Y s') : MacI k w sp N A D T R nl al n tl s' := by
   obtain ⟨o, he, nonce, hl, hc⟩ := h
   have L : Lay k w sp := by have := o.ar.lay; rwa [o.sp] at this
-  exact ⟨o.next M.frame (macR_mut hy) (by rw [M.env.sp, he.sp]) M.rd M.wr, M.env, nonce, hl,
+  exact ⟨o.next M.frame (macR_mut hy) (by rw [M.env.sp, he.sp]) M.rd M.wr, M.env.self, nonce, hl,
     by rw [c0_macR hy L M.frame, hc]⟩
 
 variable (L : Lay k w sp) (hR : R = 10 ∨ R = 12 ∨ R = 14) (hal : al < 2 ^ 32)
@@ -365,9 +365,9 @@ theorem aad_ct {y : Nat} (hy : y = 0 ∨ y = 112) : CT (MacI k w sp N A D T R nl
     s.gpr .r5 = BitVec.ofNat 32 al ∧ s.z = decide (al = 0)) ?_ (fun s h => ?_) ?_
   · exact CT.args [] (fun s h => h.1.pubArgs) (fun _ _ _ _ _ h => by simp at h) ⟨_, by taint_decide⟩
   · obtain ⟨s₁, run₁, h4, h5, hz, g₁, k₁⟩ := aadLd_ok h.1.ar.stk h.1.eA h.1.eal hal
-    have he₁ := h.2.1.keep (fun r hr => by
+    have he₁ := h.2.1.keepSelf (fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl | rfl <;> exact g₁ _ (by decide) (by decide)) k₁.sp k₁.rd k₁.wr
+      rcases hr with rfl | rfl | rfl | rfl | rfl <;> exact g₁ _ (by decide) (by decide)) k₁.sp k₁.rd k₁.wr
     refine WP.of_runBlock ⟨s₁, run₁, ⟨h.1.next (rs := []) (by rw [k₁.mem]; exact Frame.refl _ _)
       (fun _ h => by simp at h) k₁.sp k₁.rd k₁.wr, he₁, ?_⟩, h4, h5, hz⟩
     obtain ⟨nonce, hl, hc⟩ := h.2.2
@@ -380,19 +380,19 @@ theorem aad_ct {y : Nat} (hy : y = 0 ∨ y = 112) : CT (MacI k w sp N A D T R nl
   refine CT.seq (J := AbsI k w sp R (14 - nl) (A + BitVec.ofNat 32 (headLen al)) (al - headLen al))
     ((aadHead_ct L hR hy (by omega_using [h0]) hal).mono fun s ⟨h, h4, h5, _⟩ => ⟨h.2.1, bufA h, h4, h5⟩)
     (fun s ⟨h, h4, h5, _⟩ => WP.mono (aadHead_ok L h.2.1 hR hy (bufA h) (by omega_using [h0]) hal h4 h5) fun _ A₂ =>
-      ⟨A₂.env, fun e => ((bufA h).sub (j := headLen al) (k := al - headLen al) (by omega_using [hn1]) (by omega_using [e])).of_eq
+      ⟨A₂.env.self, fun e => ((bufA h).sub (j := headLen al) (k := al - headLen al) (by omega_using [hn1]) (by omega_using [e])).of_eq
         A₂.rd A₂.wr, A₂.r4, A₂.r5⟩) (absorbPad_ct L hR hy (by omega_using [hal]))
 
 /-- `B₀`. -/
 theorem b0_ct {y : Nat} (hy : y = 0 ∨ y = 112) : CT (MacI k w sp N A D T R nl al n tl) (b0 y) := by
-  refine CT.assoc (CT.seq (J := Env k w sp R (14 - nl)) ?_ (fun s ⟨o, he, nonce, hl, hc⟩ => ?_) (updBlock_ct L hR hy))
-  · obtain ⟨_, hc⟩ : ∃ h, (VG.Taint.check VG.Arm.taint (argTaint [.r8, .r9, .r10, .r11] (4 * 7))
+  refine CT.assoc (CT.seq (J := fun s => Env k w sp (s.gpr .r11) R (14 - nl) s) ?_ (fun s ⟨o, he, nonce, hl, hc⟩ => ?_) (updBlock_ct L hR hy))
+  · obtain ⟨_, hc⟩ : ∃ h, (VG.Taint.check VG.Arm.taint (argTaint [.r8, .r9, .r10, .r7] (4 * 7))
         (.seq flagsCode (.block (b0Block y))) h).isSome = true := by
       rcases hy with rfl | rfl <;> exact ⟨_, by taint_decide⟩
     exact CT.args _ (fun s h => h.1.pubArgs) (fun s₁ s₂ h₁ h₂ r hr => env_eq h₁.2.1 h₂.2.1 (by simpa using hr)) ⟨_, hc⟩
   · have Ar := o.ar
     exact WP.mono (b0Pre_ok L he Ar.stk o.etl o.eal o.en hl Ar.h7 Ar.h13 Ar.t4 Ar.t16 Ar.te hal Ar.n32 Ar.hn hc hy)
-      fun _ h => h.1
+      fun _ h => h.1.self
 
 /-- The MAC. -/
 theorem mac_ct {y : Nat} (hy : y = 0 ∨ y = 112) (hn : n < 2 ^ 32) : CT (MacI k w sp N A D T R nl al n tl) (mac y) := by
@@ -408,9 +408,9 @@ theorem mac_ct {y : Nat} (hy : y = 0 ∨ y = 112) (hn : n < 2 ^ 32) : CT (MacI k
   · exact CT.args [] (fun s h => h.1.pubArgs) (fun _ _ _ _ _ h => by simp at h) ⟨_, by taint_decide⟩
   · obtain ⟨s₁, run₁, h4, h5, g₁, k₁⟩ := dataLd_ok o.ar.stk o.eD o.en
     have bufD : Buf w sp s D n := by have := o.ar.data.buf; rwa [o.sp] at this
-    exact WP.of_runBlock ⟨s₁, run₁, he.keep (fun r hr => by
+    exact WP.of_runBlock ⟨s₁, run₁, he.keepSelf (fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl | rfl <;> exact g₁ _ (by decide) (by decide)) k₁.sp k₁.rd k₁.wr,
+      rcases hr with rfl | rfl | rfl | rfl | rfl <;> exact g₁ _ (by decide) (by decide)) k₁.sp k₁.rd k₁.wr,
       fun _ => bufD.of_eq k₁.rd k₁.wr, h4, h5⟩
 
 end
@@ -444,7 +444,7 @@ section
 variable {k w sp N A D T : BitVec 32} {R nl al n tl : Nat}
 
 /-- After code that writes `rs`, within what the pieces write and apart from `Ctr₀`. -/
-theorem MacI.of {s s' : State} (h : MacI k w sp N A D T R nl al n tl s) (he : Env k w sp R (14 - nl) s')
+theorem MacI.of {s s' : State} (h : MacI k w sp N A D T R nl al n tl s) (he : Env k w sp (s'.gpr .r11) R (14 - nl) s')
     {rs : List Region} (hf : Frame rs s.mem s'.mem) (hsub : ∀ r ∈ rs, ∃ r' ∈ mutR w sp D n, Region.Sub r r')
     (hd : ∀ r ∈ rs, (⟨State.addr w + BitVec.ofNat 64 48, 16⟩ : Region).Disjoint r) (hrd : s'.rd = s.rd)
     (hwr : s'.wr = s.wr) : MacI k w sp N A D T R nl al n tl s' := by
@@ -458,8 +458,8 @@ include L hR
 theorem tag_ct {y : Nat} (hy : y = 0 ∨ y = 112) : CT (MacI k w sp N A D T R nl al n tl) (tag y) := by
   refine CT.seq (J := fun s => CtrCall s k (w + BitVec.ofNat 32 64) (w + BitVec.ofNat 32 y)
     (w + BitVec.ofNat 32 384) R 1 ∧ s.sp = sp) ?_ (fun s ⟨o, he, nonce, hl, hc⟩ => ?_) ?_
-  · obtain ⟨_, hc⟩ : ∃ h, (VG.Taint.check VG.Arm.taint (Taint.ofRegs [.r8, .r9, .r10, .r11])
-        (.block ([.mov .r0 (imm 0)] ++ ctrAt ++ ctrArgs ++ [addI .r3 .r11 y, .mov .r12 (imm 1)])) h).isSome = true := by
+  · obtain ⟨_, hc⟩ : ∃ h, (VG.Taint.check VG.Arm.taint (Taint.ofRegs [.r8, .r9, .r10, .r7])
+        (.block ([.mov .r0 (imm 0)] ++ ctrAt ++ ctrArgs ++ [addI .r3 .r7 y, .mov .r12 (imm 1)])) h).isSome = true := by
       rcases hy with rfl | rfl <;> exact ⟨_, by taint_decide⟩
     exact CT.taint _ (fun s₁ s₂ h₁ h₂ r hr => env_eq h₁.2.1 h₂.2.1 (by simpa using hr)) hc
   · obtain ⟨s₃, run₃, C, he₃, -⟩ := tagArgs_ok L he hR (nonce := nonce) (by rw [hl]; exact o.ar.h7)
@@ -469,7 +469,7 @@ theorem tag_ct {y : Nat} (hy : y = 0 ∨ y = 112) : CT (MacI k w sp N A D T R nl
 
 /-- Before counter mode. -/
 def CrI (k w sp : BitVec 32) (R nl : Nat) (D : BitVec 32) (n : Nat) (s : State) : Prop :=
-  Env k w sp R (14 - nl) s ∧ (∃ nonce : List Byte, nonce.length = nl ∧
+  Env k w sp (s.gpr .r11) R (14 - nl) s ∧ (∃ nonce : List Byte, nonce.length = nl ∧
     bytesAt s.mem (State.addr w + BitVec.ofNat 64 48) 16 = Spec.Ccm.ctrBlock nonce 0) ∧
   Dat k w sp s D n ∧ s.gpr .r4 = D ∧ s.gpr .r5 = BitVec.ofNat 32 n
 
@@ -477,9 +477,9 @@ omit L hR in
 theorem CrI.keep {s s' : State} (h : CrI k w sp R nl D n s) (hg : ∀ r, r ≠ .r12 → r ≠ .r6 → s'.gpr r = s.gpr r)
     (hk : Proof.AesGcm.Arm.Keeps s s') : CrI k w sp R nl D n s' := by
   obtain ⟨he, ⟨nonce, hl, hc⟩, hD, h4, h5⟩ := h
-  exact ⟨he.keep (fun r hr => by
+  exact ⟨he.keepSelf (fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl <;> exact hg _ (by decide) (by decide)) hk.sp hk.rd hk.wr,
+    rcases hr with rfl | rfl | rfl | rfl | rfl <;> exact hg _ (by decide) (by decide)) hk.sp hk.rd hk.wr,
     ⟨nonce, hl, by rw [hk.mem]; exact hc⟩, hD.of_eq hk.rd hk.wr, by rw [hg _ (by decide) (by decide), h4],
     by rw [hg _ (by decide) (by decide), h5]⟩
 
@@ -496,7 +496,7 @@ theorem ctrWhole_ct (h7 : 7 ≤ nl) (h13 : nl ≤ 13) (hn4 : n < 2 ^ 32) : CT (C
   refine CT.ite (decide (n / 16 = 0)) (fun s h => h.2.2) (fun _ => CT.skip) fun _ => ?_
   refine CT.seq (J := fun s => CtrCall s k (w + BitVec.ofNat 32 64) D (w + BitVec.ofNat 32 384) R (n / 16) ∧
     s.sp = sp) ?_ (fun s ⟨⟨he, ⟨nonce, hl, hc⟩, hD, h4, _⟩, h12, _⟩ => ?_) ?_
-  · obtain ⟨_, hc⟩ : ∃ h, (VG.Taint.check VG.Arm.taint (Taint.ofRegs [.r4, .r8, .r9, .r10, .r11])
+  · obtain ⟨_, hc⟩ : ∃ h, (VG.Taint.check VG.Arm.taint (Taint.ofRegs [.r4, .r8, .r9, .r10, .r7])
         (.block ([.mov .r0 (imm 1)] ++ ctrAt ++ ctrArgs ++ [.mov .r3 (.reg .r4)])) h).isSome = true :=
       ⟨_, by taint_decide⟩
     refine CT.taint _ (fun s₁ s₂ h₁ h₂ r hr => ?_) hc
@@ -520,16 +520,16 @@ theorem ctrTail_ct (h7 : 7 ≤ nl) (h13 : nl ≤ 13) (hn : n < 256 ^ (15 - nl)) 
   · obtain ⟨s₁, run₁, h6, hz, g₁, k₁⟩ := split15_ok hn4 h.2.2.2.2
     exact WP.of_runBlock ⟨s₁, run₁, h.keep (fun r _ b => g₁ r b) k₁, h6, hz⟩
   refine CT.ite (decide (n % 16 = 0)) (fun s h => h.2.2) (fun _ => CT.skip) fun _ => ?_
-  let J₃ : State → Prop := fun s => Env k w sp R (14 - nl) s ∧ s.gpr .r4 = D ∧ s.gpr .r5 = BitVec.ofNat 32 n ∧
+  let J₃ : State → Prop := fun s => Env k w sp (s.gpr .r11) R (14 - nl) s ∧ s.gpr .r4 = D ∧ s.gpr .r5 = BitVec.ofNat 32 n ∧
     s.gpr .r6 = BitVec.ofNat 32 (n % 16)
   refine CT.seq (J := fun s => CtrCall s k (w + BitVec.ofNat 32 64) (w + BitVec.ofNat 32 80)
       (w + BitVec.ofNat 32 384) R 1 ∧ J₃ s) ?_ (fun s ⟨⟨he, ⟨nonce, hl, hc⟩, _, h4, h5⟩, h6, _⟩ => ?_)
     (CT.seq (J := J₃) ?_ (fun s ⟨C, he, h4, h5, h6⟩ => WP.mono (ctr_call C) fun s' P =>
-      ⟨he.of_saved P.saved P.sp P.rd P.wr, by rw [P.saved _ (by decide) (by decide), h4],
+      ⟨(he.of_saved P.saved P.sp P.rd P.wr).self, by rw [P.saved _ (by decide) (by decide), h4],
         by rw [P.saved _ (by decide) (by decide), h5], by rw [P.saved _ (by decide) (by decide), h6]⟩) ?_)
-  · obtain ⟨_, hc⟩ : ∃ h, (VG.Taint.check VG.Arm.taint (Taint.ofRegs [.r5, .r8, .r9, .r10, .r11])
+  · obtain ⟨_, hc⟩ : ∃ h, (VG.Taint.check VG.Arm.taint (Taint.ofRegs [.r5, .r8, .r9, .r10, .r7])
         (.block (zero16 ksO ++ [.mov .r0 (.shifted .r5 .lsr 4), addI .r0 .r0 1] ++ ctrAt ++ ctrArgs ++
-          [addI .r3 .r11 ksO, .mov .r12 (imm 1)])) h).isSome = true := ⟨_, by taint_decide⟩
+          [addI .r3 .r7 ksO, .mov .r12 (imm 1)])) h).isSome = true := ⟨_, by taint_decide⟩
     refine CT.taint _ (fun s₁ s₂ h₁ h₂ r hr => ?_) hc
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | hr
@@ -537,12 +537,12 @@ theorem ctrTail_ct (h7 : 7 ≤ nl) (h13 : nl ≤ 13) (hn : n < 256 ^ (15 - nl)) 
     · exact env_eq h₁.1.1 h₂.1.1 hr
   · obtain ⟨s₅, run₅, C, he₅, g₅, -⟩ := ctrTailArgs_ok L he hR (nonce := nonce) (by omega_using [h7, hl]) (by omega_using [h13, hl]) hc
       (by rw [hl]; exact hn) hn4 h5
-    exact WP.of_runBlock ⟨s₅, run₅, C, he₅, by rw [g₅ _ (by decide) (by decide) (by decide) (by decide) (by decide)
+    exact WP.of_runBlock ⟨s₅, run₅, C, he₅.self, by rw [g₅ _ (by decide) (by decide) (by decide) (by decide) (by decide)
       (by decide), h4], by rw [g₅ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), h5],
       by rw [g₅ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), h6]⟩
   · exact CT.ctr fun _ _ ⟨C₁, e₁⟩ ⟨C₂, e₂⟩ => ⟨_, _, _, _, _, _, C₁, C₂, e₁.1.sp.trans e₂.1.sp.symm⟩
-  · obtain ⟨_, hc⟩ : ∃ h, (VG.Taint.check VG.Arm.taint (Taint.ofRegs [.r4, .r5, .r6, .r8, .r9, .r10, .r11])
-        (.seq (.block [addI .r1 .r11 ksO, .dp .sub .r2 .r5 (.reg .r6), .dp .add .r2 .r2 (.reg .r4),
+  · obtain ⟨_, hc⟩ : ∃ h, (VG.Taint.check VG.Arm.taint (Taint.ofRegs [.r4, .r5, .r6, .r8, .r9, .r10, .r7])
+        (.seq (.block [addI .r1 .r7 ksO, .dp .sub .r2 .r5 (.reg .r6), .dp .add .r2 .r2 (.reg .r4),
           .mov .r3 (.reg .r6)]) xorLoop) h).isSome = true := ⟨_, by taint_decide⟩
     refine CT.taint _ (fun s₁ s₂ h₁ h₂ r hr => ?_) hc
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -566,7 +566,7 @@ end
 Untrusted: everything here is checked by Lean. Two runs from states with the
 same public arguments (`onePub`) both satisfy the invariants of the same
 public values (`entryI`), piece by piece. `open` compares the tags and masks
-the data without a branch: whether the tag is right, in `r0` and `r7`, is
+the data without a branch: whether the tag is right, in `r0` and `r6`, is
 never branched on nor used as an address.
 -/
 
@@ -594,14 +594,14 @@ theorem ctr_ct (h7 : 7 ≤ nl) (h13 : nl ≤ 13) (hn : n < 256 ^ (15 - nl)) (hn4
   · obtain ⟨s₁, run₁, h4, h5, g₁, k₁⟩ := dataLd_ok o.ar.stk o.eD o.en
     have hD : Dat k w sp s D n := by have := o.ar.data; rwa [o.sp] at this
     obtain ⟨nonce, hl, hc⟩ := c0
-    exact WP.of_runBlock ⟨s₁, run₁, he.keep (fun r hr => by
+    exact WP.of_runBlock ⟨s₁, run₁, he.keepSelf (fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl | rfl <;> exact g₁ _ (by decide) (by decide)) k₁.sp k₁.rd k₁.wr,
+      rcases hr with rfl | rfl | rfl | rfl | rfl <;> exact g₁ _ (by decide) (by decide)) k₁.sp k₁.rd k₁.wr,
       ⟨nonce, hl, by rw [k₁.mem]; exact hc⟩, hD.of_eq k₁.rd k₁.wr, h4, h5⟩
   refine CT.seq (J := CrI k w sp R nl D n) (ctrWhole_ct L hR h7 h13 hn4) (fun s ⟨he, ⟨nonce, hl, hc⟩, hD, h4, h5⟩ => ?_)
     (ctrTail_ct L hR h7 h13 hn hn4)
   refine WP.mono (ctrWhole_ok L he hR (nonce := nonce) (by omega_using [h7, hl]) (by omega_using [h13, hl]) hc hD (by rw [hl]; exact hn) hn4 h4 h5)
-    fun s' ⟨he', rd, wr, g, f, _⟩ => ⟨he', ⟨nonce, hl, ?_⟩, hD.of_eq rd wr, by rw [g _ (by decide) (by decide), h4],
+    fun s' ⟨he', rd, wr, g, f, _⟩ => ⟨he'.self, ⟨nonce, hl, ?_⟩, hD.of_eq rd wr, by rw [g _ (by decide) (by decide), h4],
       by rw [g _ (by decide) (by decide), h5]⟩
   rw [bytesAt_frame f (fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -622,7 +622,7 @@ def EntI (k w sp N A D T : BitVec 32) (R nl al n tl : Nat) (s : State) : Prop :=
 
 /-- After the entry. -/
 def AftI (k w sp N A D T : BitVec 32) (R nl al n tl : Nat) (s : State) : Prop :=
-  One k w sp N A D T R nl al n tl s ∧ Env k w sp R (s.gpr .r10).toNat s ∧ s.gpr .r2 = N ∧
+  One k w sp N A D T R nl al n tl s ∧ Env k w sp (s.gpr .r11) R (s.gpr .r10).toNat s ∧ s.gpr .r2 = N ∧
     s.gpr .r3 = BitVec.ofNat 32 nl
 
 section
@@ -646,19 +646,19 @@ theorem entry_wpI {s : State} (h : EntI k w sp N A D T R nl al n tl s) :
   rw [o.sp] at he₁
   refine ⟨o.next' f₁ (fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact o.ar.stk.aw.sub_right (Lay.wSub (by decide)))
-    hsp rd₁ wr₁, he₁, by rw [g₁ _ (by decide) (by decide) (by decide) (by decide), h2],
+    hsp rd₁ wr₁, he₁.self, by rw [g₁ _ (by decide) (by decide) (by decide) (by decide), h2],
     by rw [g₁ _ (by decide) (by decide) (by decide) (by decide), h3]⟩
 
 /-- `Ctr₀`. -/
 theorem ctrs_ct : CT (AftI k w sp N A D T R nl al n tl) ctrs :=
-  CT.args [.r2, .r3, .r8, .r9, .r11] (fun s h => h.1.pubArgs) (fun s₁ s₂ h₁ h₂ r hr => by
+  CT.args [.r2, .r3, .r8, .r9, .r7] (fun s h => h.1.pubArgs) (fun s₁ s₂ h₁ h₂ r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl
     · rw [h₁.2.2.1, h₂.2.2.1]
     · rw [h₁.2.2.2, h₂.2.2.2]
     · rw [h₁.2.1.r8, h₂.2.1.r8]
     · rw [h₁.2.1.r9, h₂.2.1.r9]
-    · rw [h₁.2.1.r11, h₂.2.1.r11]) ⟨_, by taint_decide⟩
+    · rw [h₁.2.1.r7, h₂.2.1.r7]) ⟨_, by taint_decide⟩
 
 include L in
 theorem ctrs_wpI {s : State} (h : AftI k w sp N A D T R nl al n tl s) :
@@ -670,6 +670,7 @@ theorem ctrs_wpI {s : State} (h : AftI k w sp N A D T R nl al n tl s) :
       simp only [List.mem_singleton] at hr; subst hr; exact w_mut (.inl (by decide))) sp₂ rd₂ wr₂,
     ⟨by rw [g₂ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), he.r8],
       by rw [g₂ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), he.r9], h10₂,
+      by rw [g₂ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), he.r7],
       by rw [g₂ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), he.r11],
       by rw [sp₂, he.sp], he.perm.of_eq rd₂ wr₂⟩, _, length_bytesAt _ _ _, c₂⟩
 
@@ -688,7 +689,7 @@ theorem tag_wpI {y : Nat} (hy : y = 0 ∨ y = 112) {s : State} (h : MacI k w sp 
     WP isa (tag y) s (MacI k w sp N A D T R nl al n tl) := by
   obtain ⟨o, he, nonce, hl, hc⟩ := id h
   refine WP.mono (tag_ok L he hR (nonce := nonce) (by rw [hl]; exact o.ar.h7) (by rw [hl]; exact o.ar.h13) hc hy)
-    fun s' ⟨he', rd, wr, _, f, _⟩ => h.of he' f (fun r hr => ?_) (fun r hr => ?_) rd wr
+    fun s' ⟨he', rd, wr, _, f, _⟩ => h.of he'.self f (fun r hr => ?_) (fun r hr => ?_) rd wr
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl
     · exact w_mut (.inl (by decide))
@@ -710,7 +711,7 @@ theorem ctr_wpI {s : State} (h : MacI k w sp N A D T R nl al n tl s) :
   have hD : Dat k w sp s D n := by have := o.ar.data; rwa [o.sp] at this
   refine WP.mono (ctr_ok L he o.ar.stk hR (nonce := nonce) (by rw [hl]; exact o.ar.h7) (by rw [hl]; exact o.ar.h13)
     hc o.eD o.en hD (by rw [hl]; exact o.ar.hn) o.ar.n32) fun s' ⟨he', rd, wr, _, f, _⟩ =>
-      h.of he' f ctrR_mut (fun r hr => ?_) rd wr
+      h.of he'.self f ctrR_mut (fun r hr => ?_) rd wr
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl
   · exact L.w_w (.inl (by decide)) (by decide) (by decide)
@@ -727,8 +728,8 @@ theorem seal_ctI (hal : al < 2 ^ 32) (h7 : 7 ≤ nl) (h13 : nl ≤ 13) (hn : n <
   refine CT.seq (tag_ct L hR (.inl rfl)) (fun _ h => tag_wpI L hR (.inl rfl) h) ?_
   refine CT.seq (ctr_ct L hR h7 h13 hn hn4) (fun _ h => ctr_wpI L hR h) ?_
   -- The copy of the tag to `tag`, a public stack argument, and the exit.
-  exact CT.args [.r11] (fun s h => h.1.pubArgs) (fun s₁ s₂ h₁ h₂ r hr => by
-    simp only [List.mem_singleton] at hr; subst hr; rw [h₁.2.1.r11, h₂.2.1.r11]) ⟨_, by taint_decide⟩
+  exact CT.args [.r7] (fun s h => h.1.pubArgs) (fun s₁ s₂ h₁ h₂ r hr => by
+    simp only [List.mem_singleton] at hr; subst hr; rw [h₁.2.1.r7, h₂.2.1.r7]) ⟨_, by taint_decide⟩
 
 /-- `vg_aes_ccm_open`, from the entry invariant. -/
 theorem open_ctI (hal : al < 2 ^ 32) (h7 : 7 ≤ nl) (h13 : nl ≤ 13) (hn : n < 256 ^ (15 - nl)) (hn4 : n < 2 ^ 32) :
@@ -738,7 +739,7 @@ theorem open_ctI (hal : al < 2 ^ 32) (h7 : 7 ≤ nl) (h13 : nl ≤ 13) (hn : n <
   refine CT.seq (ctr_ct L hR h7 h13 hn hn4) (fun _ h => ctr_wpI L hR h) ?_
   refine CT.seq (mac_ct L hR hal (.inr rfl) hn4) (fun _ h => mac_wpI L hR (.inr rfl) h) ?_
   refine CT.seq (tag_ct L hR (.inr rfl)) (fun _ h => tag_wpI L hR (.inr rfl) h) ?_
-  exact CT.args [.r8, .r9, .r10, .r11] (fun s h => h.1.pubArgs)
+  exact CT.args [.r8, .r9, .r10, .r7] (fun s h => h.1.pubArgs)
     (fun s₁ s₂ h₁ h₂ r hr => env_eq h₁.2.1 h₂.2.1 (by simpa using hr)) ⟨_, by taint_decide⟩
 
 end
@@ -823,9 +824,10 @@ theorem open_wp' {s₀ : State} {k w N A D T : BitVec 32} {R nl al n tl : Nat} (
     (by rw [g₁ _ (by decide) (by decide) (by decide) (by decide), h3]) Ar.h7 Ar.h13)
     fun s₂ ⟨c₂, h10₂, f₂, g₂, rd₂, wr₂, sp₂⟩ => ?_)
   rw [hent Ar.nonce] at c₂
-  obtain he₂ : Env k w s₀.sp R (14 - nl) s₂ :=
+  obtain he₂ : Env k w s₀.sp (s₀.gpr .r11) R (14 - nl) s₂ :=
     ⟨by rw [g₂ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), he₁.r8],
       by rw [g₂ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), he₁.r9], h10₂,
+      by rw [g₂ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), he₁.r7],
       by rw [g₂ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), he₁.r11],
       by rw [sp₂, he₁.sp], he₁.perm.of_eq rd₂ wr₂⟩
   obtain f₂' : Frame (wR w s₀.sp) s₁.mem s₂.mem := f₂.sub fun r hr => by
@@ -896,7 +898,7 @@ theorem open_wp' {s₀ : State} {k w N A D T : BitVec 32} {R nl al n tl : Nat} (
   refine WP.seq (WP.of_runBlock ⟨s₆, run₆, ?_⟩)
   obtain he₆ := he₅.keep (fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl <;> exact g₆ _ (by decide)) k₆.sp k₆.rd k₆.wr
+    rcases hr with rfl | rfl | rfl | rfl | rfl <;> exact g₆ _ (by decide)) k₆.sp k₆.rd k₆.wr
   obtain ⟨i4, v4⟩ := (hk₅.of_eq k₆.mem k₆.sp k₆.rd k₆.wr).at 4 (by decide) (show 4 * 4 = 16 from rfl)
   rw [eT] at v4
   refine WP.seq (WP.mono (recv_ok L he₆ i4 v4
@@ -904,15 +906,15 @@ theorem open_wp' {s₀ : State} {k w N A D T : BitVec 32} {R nl al n tl : Nat} (
       (by omega_arith) t16) fun s₇ ⟨hR₇, fr₇, g₇, rd₇, wr₇, sp₇⟩ => ?_)
   obtain he₇ := he₆.keep (fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl <;> exact g₇ _ (by decide) (by decide) (by decide) (by decide) (by decide))
+    rcases hr with rfl | rfl | rfl | rfl | rfl <;> exact g₇ _ (by decide) (by decide) (by decide) (by decide) (by decide))
     sp₇ rd₇ wr₇
   obtain h6₇ : s₇.gpr .r6 = BitVec.ofNat 32 tl := by
     rw [g₇ _ (by decide) (by decide) (by decide) (by decide) (by decide), h6₆]
   -- The comparison.
   refine WP.seq (WP.mono (cmp_ok L he₇ (o := uO) (.inr rfl) h6₇ (by omega_arith) t16)
     fun s₈ ⟨h0₈, fr₈, g₈, rd₈, wr₈, sp₈⟩ => ?_)
-  obtain ⟨s₉, run₉, h7₉, g₉, k₉⟩ : ∃ s₉, runBlock isa [.mov .r7 (.reg .r0)] s₈ = some s₉ ∧
-      s₉.gpr .r7 = s₈.gpr .r0 ∧ (∀ r, r ≠ .r7 → s₉.gpr r = s₈.gpr r) ∧ Keeps s₈ s₉ := by
+  obtain ⟨s₉, run₉, h7₉, g₉, k₉⟩ : ∃ s₉, runBlock isa [.mov .r6 (.reg .r0)] s₈ = some s₉ ∧
+      s₉.gpr .r6 = s₈.gpr .r0 ∧ (∀ r, r ≠ .r6 → s₉.gpr r = s₈.gpr r) ∧ Keeps s₈ s₉ := by
     refine ⟨_, by arun [], ?_, ?_, ?_⟩
     · simp [gpr_setReg]
     · intro r a; simp [gpr_setReg, a]
@@ -920,7 +922,7 @@ theorem open_wp' {s₀ : State} {k w N A D T : BitVec 32} {R nl al n tl : Nat} (
   refine WP.seq (WP.of_runBlock ⟨s₉, run₉, ?_⟩)
   obtain he₉ := he₇.keep (fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl <;>
+    rcases hr with rfl | rfl | rfl | rfl | rfl <;>
       rw [g₉ _ (by decide), g₈ _ (by decide) (by decide) (by decide) (by decide) (by decide)])
     (k₉.sp.trans sp₈) (k₉.rd.trans rd₈) (k₉.wr.trans wr₈)
   obtain f₅₉ : Frame (wR w s₀.sp) s₅.mem s₉.mem := by
@@ -972,7 +974,7 @@ theorem open_wp' {s₀ : State} {k w N A D T : BitVec 32} {R nl al n tl : Nat} (
         (bytesAt s₀.mem (State.addr D) n) (bytesAt s₀.mem (State.addr A) al) (bytesAt s₀.mem (State.addr T) tl) := by
     rw [hV, hRv, tagOk, decide_eq_decide, List.append_left_inj,
       cryptTag_eq_iff (hBC _) t16 _ (length_bytesAt _ _ _) hML, eq_comm]
-  obtain h7' : s₉.gpr .r7 = if decide (bytesAt s₇.mem (State.addr w + BitVec.ofNat 64 uO) tl ++
+  obtain h7' : s₉.gpr .r6 = if decide (bytesAt s₇.mem (State.addr w + BitVec.ofNat 64 uO) tl ++
       Spec.Gcm.zeros (16 - tl) = bytesAt s₇.mem (State.addr w + BitVec.ofNat 64 256) 16) then 1 else 0 := by
     rw [h7₉, h0₈]; simp only [decide_eq_true_eq]
   -- The mask.
@@ -984,9 +986,9 @@ theorem open_wp' {s₀ : State} {k w N A D T : BitVec 32} {R nl al n tl : Nat} (
     exact (writeBytes_frame _ _ _ (by rw [length_mask]; exact Region.contains_self _ _)).sub fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact ⟨_, by simp, fun _ h => h⟩)
   -- `ok` in `r0`, and `restore`.
-  show WP isa (.block ([.mov .r0 (.reg .r7)] ++ restore)) s₁₀ _
-  refine WP.block_append (WP.of_runBlock ⟨s₁₀.setReg .r0 (s₁₀.gpr .r7), by arun [], ?_⟩)
-  refine WP.mono (restore_ok (by simp [gpr_setReg, he₁₀.r11]) L.ww
+  show WP isa (.block ([.mov .r0 (.reg .r6)] ++ restore)) s₁₀ _
+  refine WP.block_append (WP.of_runBlock ⟨s₁₀.setReg .r0 (s₁₀.gpr .r6), by arun [], ?_⟩)
+  refine WP.mono (restore_ok (by simp [gpr_setReg, he₁₀.r7]) (by simp [gpr_setReg, he₁₀.r11]) L.ww
     (by simp only [rd_setReg, wr_setReg]; exact covers_left he₁₀.perm.w)
     (by simp only [mem_setReg]; exact sv₁.frame F₁₀ (saved_mut Ar)) (by simp only [sp_setReg]; exact he₁₀.sp))
     fun s' ⟨ab, hm, h0', _, _⟩ => ⟨ab, ?_, ?_⟩

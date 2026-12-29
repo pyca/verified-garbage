@@ -39,8 +39,8 @@ theorem scanBody_ok (s : State) {base : BitVec 32} {len w M x A d j : Nat}
   have readyU := h.power.ready.of_mem memU restU ((restU.gpr .r0 (by simp)).trans h.power.ready.ptr)
   refine WP.mono (scanArgs_ok u readyU (by rw [memU]; exact h.entry)) ?_
   rintro v ⟨p0, p10, p12, count, memV, restV⟩
-  have bitV : (v.gpr .r11).toNat ≤ 1 := by
-    rw [restV.gpr .r11 (by simp), bit]; split <;> decide
+  have bitV : (v.gpr .r5).toNat ≤ 1 := by
+    rw [restV.gpr .r5 (by simp), bit]; split <;> decide
   have select := selectAt_ok v readyU memV (rest_round restV) fits (o := 1) (a := 1) (b := 8 + j)
     (by decide) (by decide) (by decide) (by omega_using [hj]) p0 p10 p12 count bitV
   rw [WP.seq_iff] at select
@@ -49,7 +49,7 @@ theorem scanBody_ok (s : State) {base : BitVec 32} {len w M x A d j : Nat}
   rw [WP.seq_iff]
   refine WP.mono hy ?_
   rintro y ⟨readyY, value, outside, keeps, frameY, restY⟩
-  rw [restV.gpr .r11 (by simp), bit, memU] at value
+  rw [restV.gpr .r5 (by simp), bit, memU] at value
   rw [memU] at outside keeps frameY
   have powerY := h.power.after_other readyY keeps (by decide) (by decide) (by decide) (by decide) (by decide)
   have tableY := h.table.of_keeps keeps fits (by decide) (by decide)

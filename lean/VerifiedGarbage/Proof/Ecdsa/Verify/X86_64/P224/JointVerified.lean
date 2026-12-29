@@ -46,6 +46,7 @@ meta import VerifiedGarbage.Proof.Ecdsa.Verify.X86_64.JointMain
 meta import VerifiedGarbage.Proof.Ecdsa.Verify.X86_64.P224.JointChecks
 meta import VerifiedGarbage.Proof.Ecdsa.Verify.X86_64.Main
 meta import VerifiedGarbage.Proof.P224.X86_64.JointLayout
+import VerifiedGarbage.Proof.Framework.X86_64.OutlineVerified
 
 /-!
 # ECDSA verification over P-224 on x86-64: `Verified`
@@ -187,24 +188,24 @@ variable (hL : Weierstrass.Law Spec.P224.curve)
 include hL hT hI
 
 theorem jointVerify_x86 (s : State) (hs : verifyX86_64.pre s) :
-    ∃ t s',Exec isa jointVerifyP224.inlineAll s t s' ∧ abiPreserved s s' ∧ verifyX86_64.post s s' := by
-  rw [jointVerifyP224_inlineAll]
-  exact verify_abi_of_wp hs (jointVerify_p224_ok hL hT hI (pre_of hs))
-    (by rw [← jointVerifyP224_inlineAll]; exact Code.allInstrs_inlineAll jointVerifyP224_rspMxcsr)
-    (by rw [← jointVerifyP224_inlineAll]; exact Code.noCalls_inlineAll jointVerifyP224_inlineOk)
+    ∃ t s',Exec isa jointVerifyP224S.inlineAll s t s' ∧ abiPreserved s s' ∧ verifyX86_64.post s s' :=
+  verify_abi_of_wp hs (WP.same jointVerifyP224_same (jointVerify_p224_ok hL hT hI (pre_of hs)))
+    (Code.allInstrs_inlineAll jointVerifyP224_rspMxcsr) (Code.noCalls_inlineAll jointVerifyP224_inlineOk)
 
-theorem jointVerify_verified : Verified X86_64.target jointVerifyP224
+theorem jointVerify_verified : Verified X86_64.target jointVerifyP224S
     (Proof.Ecdsa.verifyContract Spec.Ecdsa.P224.inst (X86_64.abi.withConsts p224v.combConsts) 24) :=
   Verified.of_inlineAll (k₀ := verifyK₀) jointVerifyP224_inlineOk (by decide)
     (fun s hs => jointVerify_x86 hL hT hI s (implies.pre _ hs))
-    (by rw [jointVerifyP224_inlineAll]; exact jointVerify_ct hL hT hI) implies24
+    (ConstantTime.of_same jointVerifyP224_same
+      (fun s hs => let ⟨t, s', he, _⟩ := jointVerify_p224_ok hL hT hI (pre_of (implies.pre _ hs)); ⟨t, s', he⟩)
+      (jointVerify_ct hL hT hI)) implies24
     (fun _ h => Sig.clearN_of_pre_consts (d := 2) h) (fun _ _ _ _ _ hp => hp)
     fun s₁ s₂ h₁ h₂ hp => (implies.pub s₁ s₂ (Sig.pre_stack0_le h₁) (Sig.pre_stack0_le h₂) hp).1
 
 /-- `vg_ecdsa_p224_verify`, taking the hash function's output: `jointVerify_verified`,
 run on the `len` bytes of the hash (`verifyHash_verified_cons`). -/
 theorem verifyHash_verified : Verified X86_64.target
-    (Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.P224.inst.curve.len false jointVerifyP224)
+    (Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.P224.inst.curve.len false jointVerifyP224S)
     (Spec.Ecdsa.P224.inst.verifyHashContract (X86_64.abi.withConsts p224v.combConsts) 112) :=
   Hash.verifyHash_verified_cons Proof.Ecdsa.Verify.p224_len (by decide) (jointVerify_verified hL hT hI)
     (Code.all_of_spTest (by lit_decide)) (by lit_decide) (by taint_decide)
@@ -213,29 +214,29 @@ theorem verifyHash_verified : Verified X86_64.target
       rcases hr with rfl | rfl | rfl | rfl | rfl <;> exact Region.disjoint_of_sep (by decide))
 
 omit hL hT hI in
-theorem verifyHash_codeSp : (Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.P224.inst.curve.len false Impl.Ecdsa.Verify.X86_64.jointVerifyP224).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+theorem verifyHash_codeSp : (Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.P224.inst.curve.len false Impl.Ecdsa.Verify.X86_64.jointVerifyP224S).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
 
 /-- `vg_ecdsa_p224_verify` as emitted (`Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash`), its cleanup included,
 meets its contract in constant time and returns without secret residue. -/
 theorem verifyHash_scrubbed.body :
-    VerifiedScrubbed X86_64.target (Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash.body Spec.Ecdsa.P224.inst.curve.len false Impl.Ecdsa.Verify.X86_64.jointVerifyP224 112) (Spec.Ecdsa.P224.verifyHashApi.contract (X86_64.abi.withConsts Impl.P224.X86_64.p224v.combConsts) 112) 32 :=
+    VerifiedScrubbed X86_64.target (Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash.body Spec.Ecdsa.P224.inst.curve.len false Impl.Ecdsa.Verify.X86_64.jointVerifyP224S 112) (Spec.Ecdsa.P224.verifyHashApi.contract (X86_64.abi.withConsts Impl.P224.X86_64.p224v.combConsts) 112) 32 :=
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ecdsa.P224.verifyHashApi)
-    { code := Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.P224.inst.curve.len false Impl.Ecdsa.Verify.X86_64.jointVerifyP224
+    { code := Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.P224.inst.curve.len false Impl.Ecdsa.Verify.X86_64.jointVerifyP224S
       stack := 112
       verified := verifyHash_verified hL hT hI
       spSafe := verifyHash_codeSp } .sse (VG.Proof.EcKey.X86_64.Scrub.verifyHashOut_consts 112 Spec.Ecdsa.P224.inst Impl.P224.X86_64.p224v.combConsts)
 
 /-- `verifyHash_scrubbed.body` in a frame record of Go's shape. -/
 theorem verifyHash_scrubbed :
-    VerifiedScrubbed X86_64.target (Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash Spec.Ecdsa.P224.inst.curve.len false Impl.Ecdsa.Verify.X86_64.jointVerifyP224 112)
+    VerifiedScrubbed X86_64.target (Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash Spec.Ecdsa.P224.inst.curve.len false Impl.Ecdsa.Verify.X86_64.jointVerifyP224S 112)
       (Spec.Ecdsa.P224.verifyHashApi.contract (X86_64.abi.withConsts Impl.P224.X86_64.p224v.combConsts) (112 + 16)) 32 :=
-  VG.X86_64.goFramed_scrubKs (c := Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.P224.inst.curve.len false Impl.Ecdsa.Verify.X86_64.jointVerifyP224) (n := 112) (verifyHash_scrubbed.body ‹_› ‹_› ‹_›)
+  VG.X86_64.goFramed_scrubKs (c := Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.P224.inst.curve.len false Impl.Ecdsa.Verify.X86_64.jointVerifyP224S) (n := 112) (verifyHash_scrubbed.body ‹_› ‹_› ‹_›)
     ((VG.Proof.EcKey.X86_64.Scrub.verifyHashOut_consts 112 Spec.Ecdsa.P224.inst Impl.P224.X86_64.p224v.combConsts)) (verifyHash_codeSp) (by lit_decide) (Nat.le_refl _) (by lit_decide)
     (hsat := by exact VG.X86_64.sat_constsOf [] (by decide) (by decide) (by decide +kernel) (by decide +kernel) (VG.X86_64.tablesOk_one p224GW_length (by decide)) (by first | trivial | (rw [Curry.apply_const]; trivial)))
 
 omit hL hT hI in
-theorem verifyHash_spSafe : (Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash Spec.Ecdsa.P224.inst.curve.len false Impl.Ecdsa.Verify.X86_64.jointVerifyP224 112).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+theorem verifyHash_spSafe : (Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash Spec.Ecdsa.P224.inst.curve.len false Impl.Ecdsa.Verify.X86_64.jointVerifyP224S 112).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   unfold Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash
   refine VG.X86_64.goFramed_spSafe ?_
   unfold Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash.body

@@ -49,9 +49,9 @@ abbrev Fs1D (P : RP) (E : State → Prop) (pv qv : State → Nat) (ok : State �
 
 theorem storePD_vp {E : State → Prop} (pv qv : State → Nat) (ok : State → Bool)
     (hp : ∀ σ, E σ → ok σ = true → pv σ < 2 ^ (8 * P.K)) :
-    VP (fun σ s => FoD P E pv qv ok σ s ∧ s.gpr .r10 = P.pP ∧ s.gpr .r11 = BitVec.ofNat 32 P.K)
+    VP (fun σ s => FoD P E pv qv ok σ s ∧ s.gpr .r10 = P.pP ∧ s.gpr .r5 = BitVec.ofNat 32 P.K)
       (VG.Impl.Rsa.Arm.CrtValues.store 5) (Fs1D P E pv qv ok) := by
-  refine VP.taint [.r7, .r8, .r9, .r10, .r11] storeP_taint (fun σ₁ σ₂ s₁ s₂ h₁ h₂ => ?_)
+  refine VP.taint [.r7, .r8, .r9, .r10, .r5] storeP_taint (fun σ₁ σ₂ s₁ s₂ h₁ h₂ => ?_)
     fun σ s ⟨⟨e, h, hw⟩, p10, p11⟩ => ?_
   · simp only [List.mem_cons, List.not_mem_nil, or_false]
     rintro r (rfl | rfl | rfl | rfl | rfl)
@@ -83,11 +83,11 @@ theorem storePD_vp {E : State → Prop} (pv qv : State → Nat) (ok : State → 
 
 theorem storeQD_vp {E : State → Prop} (pv qv : State → Nat) (ok : State → Bool)
     (hq : ∀ σ, E σ → ok σ = true → qv σ < 2 ^ (8 * P.K)) :
-    VP (fun σ s => Fs1D P E pv qv ok σ s ∧ s.gpr .r10 = P.qP ∧ s.gpr .r11 = BitVec.ofNat 32 P.K)
+    VP (fun σ s => Fs1D P E pv qv ok σ s ∧ s.gpr .r10 = P.qP ∧ s.gpr .r5 = BitVec.ofNat 32 P.K)
       (VG.Impl.Rsa.Arm.CrtValues.store 6) (fun σ s => E σ ∧ Bo P σ s ∧ Ws s P.B P.Z P.w nArr ∧
         slot s.mem P.B sMask = b2n (ok σ) ∧ Spec.Rsa.bytesAt s.mem (State.addr P.pP) P.K = outPD P pv ok σ ∧
         Spec.Rsa.bytesAt s.mem (State.addr P.qP) P.K = outQD P qv ok σ) := by
-  refine VP.taint [.r7, .r8, .r9, .r10, .r11] storeQ_taint (fun σ₁ σ₂ s₁ s₂ h₁ h₂ => ?_)
+  refine VP.taint [.r7, .r8, .r9, .r10, .r5] storeQ_taint (fun σ₁ σ₂ s₁ s₂ h₁ h₂ => ?_)
     fun σ s ⟨⟨e, h, hw, vM, v6, bp⟩, p10, p11⟩ => ?_
   · simp only [List.mem_cons, List.not_mem_nil, or_false]
     rintro r (rfl | rfl | rfl | rfl | rfl)
@@ -120,18 +120,18 @@ theorem storesD_vp {E : State → Prop} (pv qv : State → Nat) (ok : State → 
     (hq : ∀ σ, E σ → ok σ = true → qv σ < 2 ^ (8 * P.K)) :
     VP (FoD P E pv qv ok) stores (FeD P E pv qv ok) := by
   simp only [stores, seqs]
-  refine VP.seq (G := fun σ s => FoD P E pv qv ok σ s ∧ s.gpr .r10 = P.pP ∧ s.gpr .r11 = BitVec.ofNat 32 P.K) ?_
+  refine VP.seq (G := fun σ s => FoD P E pv qv ok σ s ∧ s.gpr .r10 = P.pP ∧ s.gpr .r5 = BitVec.ofNat 32 P.K) ?_
     (VP.seq (storePD_vp pv qv ok hp) (VP.seq (G := fun σ s => Fs1D P E pv qv ok σ s ∧ s.gpr .r10 = P.qP ∧
-      s.gpr .r11 = BitVec.ofNat 32 P.K) ?_ (VP.seq (storeQD_vp pv qv ok hq) ?_)))
-  · show VP _ (.block ([(Reg.r10, oP), (Reg.r11, aoK)].map fun p => Instr.ldrSp p.1 p.2)) _
+      s.gpr .r5 = BitVec.ofNat 32 P.K) ?_ (VP.seq (storeQD_vp pv qv ok hq) ?_)))
+  · show VP _ (.block ([(Reg.r10, oP), (Reg.r5, aoK)].map fun p => Instr.ldrSp p.1 p.2)) _
     refine VP.ldrSp (fun σ₁ σ₂ s₁ s₂ h₁ h₂ => ?_) fun σ s ⟨e, h, hw⟩ => ?_
     · rw [h₁.2.1.bs.sp, h₁.2.1.bs.pre.sp, h₂.2.1.bs.sp, h₂.2.1.bs.pre.sp]
     · refine h.bs.ldrSp (o := oP) (by decide) (by decide) (by decide) fun s1 u1 => ?_
       obtain ⟨h1, hw1⟩ := h.reg hw (u1.rest (ws := [.r10]) (by simp)) u1.mem
       refine h1.bs.ldrSp (o := aoK) (by decide) (by decide) (by decide) fun t u2 => WP.block_nil ?_
-      obtain ⟨ht, hwt⟩ := h1.reg hw1 (u2.rest (ws := [.r11]) (by simp)) u2.mem
+      obtain ⟨ht, hwt⟩ := h1.reg hw1 (u2.rest (ws := [.r5]) (by simp)) u2.mem
       exact ⟨⟨e, ht, hwt⟩, by rw [u2.other _ (by decide), u1.gpr, h.bs.pre.wP], by rw [u2.gpr, h.bs.pre.aK]⟩
-  · show VP _ (.block ([(Reg.r10, oQ), (Reg.r11, aoK)].map fun p => Instr.ldrSp p.1 p.2)) _
+  · show VP _ (.block ([(Reg.r10, oQ), (Reg.r5, aoK)].map fun p => Instr.ldrSp p.1 p.2)) _
     refine VP.ldrSp (fun σ₁ σ₂ s₁ s₂ h₁ h₂ => ?_) fun σ s ⟨e, h, hw, vM, v6, bp⟩ => ?_
     · rw [h₁.2.1.sp, h₁.2.1.pre.sp, h₂.2.1.sp, h₂.2.1.pre.sp]
     · refine h.ldrSp (o := oQ) (by decide) (by decide) (by decide) fun s1 u1 => ?_

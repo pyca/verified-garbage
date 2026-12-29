@@ -549,13 +549,13 @@ theorem oddTableStep_ct (ks : List Byte) (a : Spec.Ed25519.Point) (b ptr : BitVe
         (TabRun ks a b ptr (m + 1) y ∧ y.z = decide (m + 1 = 8))) := by
   apply ctBoth
   · cases umaal <;>
-      [apply ctRegsS [.r0, .r11] _ (by taint_decide_sum [addSum]); apply ctRegsU [.r0, .r11] _ (by taint_decide)]
+      [apply ctRegsS [.r0, .r10] _ (by taint_decide_sum [addSum]); apply ctRegsU [.r0, .r10] _ (by taint_decide)]
     all_goals
       intro x y h r hr
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl
       · exact h.1.1.ctx.r0.trans h.2.1.ctx.r0.symm
-      · exact h.1.1.r11.trans h.2.1.r11.symm
+      · exact h.1.1.r10.trans h.2.1.r10.symm
   · intro s ⟨ht, hk⟩
     exact WP.mono (oddTableStep_ok ht h1 h8) fun t ⟨tk, tt, tz⟩ => ⟨⟨tt, hk.keep tk⟩, tz⟩
 
@@ -722,15 +722,15 @@ def SumPre (a : Spec.Ed25519.Point) (D : Nat → Nat) (b : BitVec 32) (s : State
 
 /-- A run of the search for the top digit, at position `n`. -/
 def TopRun (a : Spec.Ed25519.Point) (D : Nat → Nat) (b : BitVec 32) (n : Nat) (s : State) : Prop :=
-  SumPre a D b s ∧ s.gpr .r11 = BitVec.ofNat 32 n
+  SumPre a D b s ∧ s.gpr .r10 = BitVec.ofNat 32 n
 
-/-- A run with the top digit found: its position in `r11` and the digit in `r10`. -/
+/-- A run with the top digit found: its position in `r10` and the digit in `r3`. -/
 def TopDone (a : Spec.Ed25519.Point) (D : Nat → Nat) (b : BitVec 32) (s : State) : Prop :=
   TopRun a D b (Proof.Ed25519.Slide.topPos D 256) s ∧
-    s.gpr .r10 = BitVec.ofNat 32 (D (Proof.Ed25519.Slide.topPos D 256))
+    s.gpr .r3 = BitVec.ofNat 32 (D (Proof.Ed25519.Slide.topPos D 256))
 
 theorem SumPre.keep {a : Spec.Ed25519.Point} {D : Nat → Nat} {b : BitVec 32} {s t : State}
-    (h : SumPre a D b s) (hr : Rest [.r3, .r10, .r11] s t) (hm : t.mem = s.mem) : SumPre a D b t :=
+    (h : SumPre a D b s) (hr : Rest [.r3, .r10] s t) (hm : t.mem = s.mem) : SumPre a D b t :=
   ⟨h.1.of_rest hr (by decide), by rw [hm]; exact h.2.1, fun q hq => by rw [hm]; exact h.2.2 q hq⟩
 
 theorem topStep_ct (a : Spec.Ed25519.Point) (D : Nat → Nat) (b : BitVec 32) {p : Nat} (hp : p < 256)
@@ -738,10 +738,10 @@ theorem topStep_ct (a : Spec.Ed25519.Point) (D : Nat → Nat) (b : BitVec 32) {p
     CT (fun x y => TopRun a D b (p + 1) x ∧ TopRun a D b (p + 1) y) topStep
       (fun x y => (TopRun a D b p x ∧ x.z = topZ (D p) p) ∧ (TopRun a D b p y ∧ y.z = topZ (D p) p)) := by
   have head : CT (fun x y => TopRun a D b (p + 1) x ∧ TopRun a D b (p + 1) y)
-      (.block (([.dp .sub .r11 .r11 (.imm 1)] : List Instr) ++ digitLoad))
+      (.block (([.dp .sub .r10 .r10 (.imm 1)] : List Instr) ++ digitLoad))
       (fun x y => x.z = decide (D p = 0) ∧ y.z = decide (D p = 0)) := by
     apply ctBoth
-    · apply ctRegs [.r0, .r11] _ (by native_taint_decide)
+    · apply ctRegs [.r0, .r10] _ (by native_taint_decide)
       intro x y h r hr
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl
@@ -750,7 +750,7 @@ theorem topStep_ct (a : Spec.Ed25519.Point) (D : Nat → Nat) (b : BitVec 32) {p
     · intro s h
       exact WP.mono (topHead_ok h.1.1 hp h.2 h.1.2.2 hD) fun _ ht => ht.2.2.2.2
   have tail : CT (fun x y => x.z = decide (D p = 0) ∧ y.z = decide (D p = 0))
-      (.ite .eq (.block [.cmp .r11 (.imm 0)]) (.block [.cmp .r10 (.reg .r10)])) (fun _ _ => True) := by
+      (.ite .eq (.block [.cmp .r10 (.imm 0)]) (.block [.cmp .r3 (.reg .r3)])) (fun _ _ => True) := by
     refine RelCT.ite ?_ ?_ ?_
     · intro x y h
       show some x.z = some y.z
@@ -768,7 +768,7 @@ theorem topStep_ct (a : Spec.Ed25519.Point) (D : Nat → Nat) (b : BitVec 32) {p
 theorem topDigit_ct (a : Spec.Ed25519.Point) (D : Nat → Nat) (b : BitVec 32) (hD : ∀ q, D q < 16) :
     CT (fun x y => SumPre a D b x ∧ SumPre a D b y) topDigit
       (fun x y => TopDone a D b x ∧ TopDone a D b y) := by
-  have initCT : CT (fun x y => SumPre a D b x ∧ SumPre a D b y) (.block [.mov .r11 (.imm 256)])
+  have initCT : CT (fun x y => SumPre a D b x ∧ SumPre a D b y) (.block [.mov .r10 (.imm 256)])
       (fun x y => TopRun a D b 256 x ∧ TopRun a D b 256 y) := by
     apply ctBoth
     · apply ctRegs [] _ (by native_taint_decide)
@@ -802,17 +802,42 @@ theorem topDigit_ct (a : Spec.Ed25519.Point) (D : Nat → Nat) (b : BitVec 32) (
 
 /-! ### The sum -/
 
+/-- The digit `d` at position `p`. -/
+def DigitAt (b : BitVec 32) (p d : Nat) (s : State) : Prop :=
+  Ctx b s ∧ s.gpr .r10 = BitVec.ofNat 32 p ∧
+    s.mem (State.addr b + BitVec.ofNat 64 (DIG + p)) = BitVec.ofNat 8 d
+
+/-- The address of a digit's entry, the same in both runs, as the digit is. -/
+theorem digitAddr_ct (b : BitVec 32) {p d : Nat} (hp : p < 256) (hd : d < 16) :
+    CT (fun x y => DigitAt b p d x ∧ DigitAt b p d y) (.block digitAddr)
+      (fun x y => ∀ r ∈ [Reg.r0, .r12], x.gpr r = y.gpr r) := by
+  refine (ctBoth (F := fun t => t.gpr .r0 = b ∧ t.gpr .r12 = digitEntry b d) ?_ fun s h => ?_).mono
+    (fun _ _ h => h) fun x y h r hr => ?_
+  · apply ctRegs [.r0, .r10] _ (by native_taint_decide)
+    intro x y h r hr
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl
+    · exact h.1.1.r0.trans h.2.1.r0.symm
+    · exact h.1.2.1.trans h.2.2.1.symm
+  · exact WP.mono (digitAddr_ok h.1 hp h.2.1 h.2.2 hd) fun t ⟨tr, _, tp⟩ =>
+      ⟨(h.1.of_rest tr (by decide)).r0, tp⟩
+  · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl
+    · exact h.1.1.trans h.2.1.symm
+    · exact h.1.2.trans h.2.2.symm
+
 /-- The sum's start: the branch is on the top digit, and the entry's address is the digit's. -/
 theorem slideStart_ct (a : Spec.Ed25519.Point) (D : Nat → Nat) (b : BitVec 32)
     (hD : ∀ q, D q = 0 ∨ (D q % 2 = 1 ∧ D q < 16)) :
     CT (fun x y => TopDone a D b x ∧ TopDone a D b y) slideStart
       (fun x y => SlideAt a D b (Proof.Ed25519.Slide.topPos D 256) (Proof.Ed25519.Slide.topPos D 256) x ∧
         SlideAt a D b (Proof.Ed25519.Slide.topPos D 256) (Proof.Ed25519.Slide.topPos D 256) y) := by
-  generalize hp : Proof.Ed25519.Slide.topPos D 256 = p₀
+  have hp' := Proof.Ed25519.Slide.topPos_lt D (show 0 < 256 by decide)
+  generalize hp : Proof.Ed25519.Slide.topPos D 256 = p₀ at hp'
   obtain hlt : D p₀ < 16 := by rcases hD p₀ with e | e <;> omega_using [e]
-  have head : CT (fun x y => TopDone a D b x ∧ TopDone a D b y) (.block [.cmp .r10 (.imm 0)])
-      (fun x y => (x.gpr .r0 = b ∧ x.gpr .r10 = BitVec.ofNat 32 (D p₀) ∧ x.z = decide (D p₀ = 0)) ∧
-        (y.gpr .r0 = b ∧ y.gpr .r10 = BitVec.ofNat 32 (D p₀) ∧ y.z = decide (D p₀ = 0))) := by
+  have head : CT (fun x y => TopDone a D b x ∧ TopDone a D b y) (.block [.cmp .r3 (.imm 0)])
+      (fun x y => (DigitAt b p₀ (D p₀) x ∧ x.z = decide (D p₀ = 0)) ∧
+        (DigitAt b p₀ (D p₀) y ∧ y.z = decide (D p₀ = 0))) := by
     apply ctBoth
     · apply ctRegs [] _ (by native_taint_decide)
       intro _ _ _ r h
@@ -820,29 +845,27 @@ theorem slideStart_ct (a : Spec.Ed25519.Point) (D : Nat → Nat) (b : BitVec 32)
     · intro s h
       rw [TopDone, hp] at h
       refine wp_cmp (op2_imm (by decide)) fun t ft zt => WP.block_nil
-        ⟨by rw [ft.gpr]; exact h.1.1.1.r0, by rw [ft.gpr]; exact h.2, ?_⟩
+        ⟨⟨h.1.1.1.of_rest (ft.rest []) (by decide), by rw [ft.gpr]; exact h.1.2,
+          by rw [ft.mem]; exact h.1.1.2.2 p₀ hp'⟩, ?_⟩
       rw [zt, h.2]
       show (BitVec.ofNat 32 (D p₀) - 0#32 == 0#32) = _
       rw [BitVec.sub_zero]
       exact ofNat_beq_zero (by omega_using [hlt])
-  have tail : CT (fun x y => (x.gpr .r0 = b ∧ x.gpr .r10 = BitVec.ofNat 32 (D p₀) ∧ x.z = decide (D p₀ = 0)) ∧
-        (y.gpr .r0 = b ∧ y.gpr .r10 = BitVec.ofNat 32 (D p₀) ∧ y.z = decide (D p₀ = 0)))
+  have tail : CT (fun x y => (DigitAt b p₀ (D p₀) x ∧ x.z = decide (D p₀ = 0)) ∧
+        (DigitAt b p₀ (D p₀) y ∧ y.z = decide (D p₀ = 0)))
       (.ite .ne (.seq (.block digitAddr) fromTableCall) (constPoint Spec.Ed25519.identity)) (fun _ _ => True) := by
     refine RelCT.ite ?_ ?_ ?_
     · intro x y h
       show some (!x.z) = some (!y.z)
-      rw [h.1.2.2, h.2.2.2]
-    · apply ctRegs [.r0, .r10] _ (by native_taint_decide)
-      intro x y h r hr
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl
-      · exact h.1.1.1.trans h.1.2.1.symm
-      · exact h.1.1.2.1.trans h.1.2.2.1.symm
+      rw [h.1.2, h.2.2]
+    · refine RelCT.seq ((digitAddr_ct b hp' hlt).mono (fun _ _ h => ⟨h.1.1.1, h.1.2.1⟩) fun _ _ h => h) ?_
+      apply ctRegs [.r0, .r12] _ (by native_taint_decide)
+      exact fun _ _ h => h
     · apply ctRegs [.r0] _ (by native_taint_decide)
-      exact fun _ _ h => r0_agree h.1.1.1 h.1.2.1
+      exact fun _ _ h => r0_agree h.1.1.1.1.r0 h.1.2.1.1.r0
   refine ctBoth (RelCT.seq head tail) fun s h => ?_
   rw [TopDone, hp] at h
-  exact WP.mono (slideStart_ok h.1.1.1 h.1.1.2.1.1 h.1.1.2.1.2.1 h.1.1.2.1.2.2 h.1.1.2.2 h.1.2 h.2 (hD p₀))
+  exact WP.mono (slideStart_ok h.1.1.1 h.1.1.2.1.1 h.1.1.2.1.2.1 h.1.1.2.1.2.2 h.1.1.2.2 h.1.2 hp' h.2 (hD p₀))
     fun _ ht => ht.2
 
 /-- After the doubling of `X : Y : Z` for digit `p`: the digit, the same in both runs, and Z set
@@ -856,43 +879,57 @@ theorem slideHead_ct (a : Spec.Ed25519.Point) (D : Nat → Nat) (b : BitVec 32) 
       (fun x y => HeadRun a D b p₀ p x ∧ HeadRun a D b p₀ p y) := by
   apply ctBoth
   · cases umaal <;>
-      [apply ctRegsS [.r0, .r11] _ (by taint_decide_sum [doubleSum]); apply ctRegsU [.r0, .r11] _ (by taint_decide)]
+      [apply ctRegsS [.r0, .r10] _ (by taint_decide_sum [doubleSum]); apply ctRegsU [.r0, .r10] _ (by taint_decide)]
     all_goals
       intro x y h r hr
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl
       · exact h.1.ctx.r0.trans h.2.ctx.r0.symm
-      · exact h.1.r11.trans h.2.r11.symm
+      · exact h.1.r10.trans h.2.r10.symm
   · intro s h
     exact WP.mono (slideHead_ok h hp hD) fun t ⟨_, th, tz⟩ => ⟨th, tz⟩
 
 /-- The sum's `T` and the addition of the digit's entry: its address is the digit's, the same in
 both runs. -/
-theorem addDigit_ct (a : Spec.Ed25519.Point) (D : Nat → Nat) (b : BitVec 32) (p₀ p : Nat) :
+theorem addDigit_ct (a : Spec.Ed25519.Point) (D : Nat → Nat) (b : BitVec 32) (p₀ : Nat) {p : Nat}
+    (hp : p < 256) (hD : D p < 16) :
     CT (fun x y => HeadAt a D b p₀ p x ∧ HeadAt a D b p₀ p y)
       (.seq (Point16.doubleTCall umaal) (addEntry umaal)) (fun _ _ => True) := by
+  have dbl : CT (fun x y => HeadAt a D b p₀ p x ∧ HeadAt a D b p₀ p y) (Point16.doubleTCall umaal)
+      (fun x y => (DigitAt b p (D p) x ∧ AllLim x.mem b) ∧ (DigitAt b p (D p) y ∧ AllLim y.mem b)) := by
+    apply ctBoth
+    · cases umaal <;> [apply ctRegs [.r0] _ (by native_taint_decide); apply ctRegsU [.r0] _ (by taint_decide)]
+      all_goals exact fun _ _ h => r0_agree h.1.ctx.r0 h.2.ctx.r0
+    · intro s h
+      exact WP.mono (doubleT_ok h.ctx h.lim h.acc h.eh) fun t ⟨tk, tl, _, _⟩ =>
+        ⟨⟨tk.ctx h.ctx, (tk.rest.gpr _ (by decide)).trans h.r10, (dig_keep tk.frame hp).trans (h.dig p hp)⟩, tl⟩
+  have copy : CT (fun x y => (DigitAt b p (D p) x ∧ AllLim x.mem b) ∧ (DigitAt b p (D p) y ∧ AllLim y.mem b))
+      Point16.copyQCall (fun x y => DigitAt b p (D p) x ∧ DigitAt b p (D p) y) := by
+    apply ctBoth
+    · apply ctRegs [.r0] _ (by native_taint_decide)
+      exact fun _ _ h => r0_agree h.1.1.1.r0 h.2.1.1.r0
+    · intro s ⟨⟨hc, h11, hg⟩, hl⟩
+      exact WP.mono (copyQCall_ok hc hl) fun t ⟨tk, _, _⟩ =>
+        ⟨tk.ctx hc, (tk.rest.gpr _ (by decide)).trans h11, (dig_keep tk.frame hp).trans hg⟩
+  have entry : CT (fun x y => ∀ r ∈ [Reg.r0, .r12], x.gpr r = y.gpr r)
+      (.seq fromTableCall (Point16.addCall umaal)) (fun _ _ => True) := by
+    cases umaal <;> [apply ctRegs [.r0, .r12] _ (by native_taint_decide); apply ctRegsU [.r0, .r12] _ (by taint_decide)]
+    all_goals exact fun _ _ h => h
+  exact RelCT.seq dbl (RelCT.seq copy (ctSeqAssoc' (RelCT.seq (digitAddr_ct b hp hD) entry)))
+
+/-- A digit that is zero: the sum's `T` after digit 0, a branch on the position. -/
+theorem lastT_ct (a : Spec.Ed25519.Point) (D : Nat → Nat) (b : BitVec 32) (p₀ p : Nat) :
+    CT (fun x y => HeadAt a D b p₀ p x ∧ HeadAt a D b p₀ p y)
+      (.seq (.block [.cmp .r10 (.imm 0)]) (.ite .eq (Point16.doubleTCall umaal) (.block [])))
+      (fun _ _ => True) := by
   cases umaal <;>
-    [apply ctRegsS [.r0, .r10] _ (by taint_decide_sum [doubleTSum, copyQSum, addSum]); apply ctRegsU [.r0, .r10] _ (by taint_decide)]
+    [apply ctRegs [.r0, .r10] _ (by native_taint_decide); apply ctRegsU [.r0, .r10] _ (by taint_decide)]
   all_goals
     intro x y h r hr
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl
     · exact h.1.ctx.r0.trans h.2.ctx.r0.symm
     · exact h.1.r10.trans h.2.r10.symm
-
-/-- A digit that is zero: the sum's `T` after digit 0, a branch on the position. -/
-theorem lastT_ct (a : Spec.Ed25519.Point) (D : Nat → Nat) (b : BitVec 32) (p₀ p : Nat) :
-    CT (fun x y => HeadAt a D b p₀ p x ∧ HeadAt a D b p₀ p y)
-      (.seq (.block [.cmp .r11 (.imm 0)]) (.ite .eq (Point16.doubleTCall umaal) (.block [])))
-      (fun _ _ => True) := by
-  cases umaal <;>
-    [apply ctRegs [.r0, .r11] _ (by native_taint_decide); apply ctRegsU [.r0, .r11] _ (by taint_decide)]
-  all_goals
-    intro x y h r hr
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl
-    · exact h.1.ctx.r0.trans h.2.ctx.r0.symm
-    · exact h.1.r11.trans h.2.r11.symm
 
 theorem slideStep_ct (a : Spec.Ed25519.Point) (D : Nat → Nat) (b : BitVec 32) {p₀ p : Nat} (hp₀ : p < p₀)
     (hp : p < 256) (hD : ∀ q, D q = 0 ∨ (D q % 2 = 1 ∧ D q < 16)) :
@@ -901,13 +938,13 @@ theorem slideStep_ct (a : Spec.Ed25519.Point) (D : Nat → Nat) (b : BitVec 32) 
         (SlideAt a D b p₀ p y ∧ y.z = decide (p = 0))) := by
   obtain hDp : D p < 16 := by rcases hD p with e | e <;> omega_using [e]
   have tail : CT (fun x y => HeadRun a D b p₀ p x ∧ HeadRun a D b p₀ p y)
-      (.seq (slideTail umaal) (.block [.cmp .r11 (.imm 0)])) (fun _ _ => True) := by
+      (.seq (slideTail umaal) (.block [.cmp .r10 (.imm 0)])) (fun _ _ => True) := by
     rw [slideTail]
     refine RelCT.seq (R := fun _ _ => True) (RelCT.ite ?_ ?_ ?_) ?_
     · intro x y h
       show some (!x.z) = some (!y.z)
       rw [h.1.2, h.2.2]
-    · exact (addDigit_ct a D b p₀ p).mono (fun _ _ h => ⟨h.1.1.1, h.1.2.1⟩) fun _ _ h => h
+    · exact (addDigit_ct a D b p₀ hp hDp).mono (fun _ _ h => ⟨h.1.1.1, h.1.2.1⟩) fun _ _ h => h
     · exact (lastT_ct a D b p₀ p).mono (fun _ _ h => ⟨h.1.1.1, h.1.2.1⟩) fun _ _ h => h
     · apply ctRegs [] _ (by native_taint_decide)
       intro _ _ _ r h
@@ -938,7 +975,7 @@ theorem slideLoop_ct (a : Spec.Ed25519.Point) (D : Nat → Nat) (b : BitVec 32) 
 theorem slideRest_ct (a : Spec.Ed25519.Point) (D : Nat → Nat) (b : BitVec 32) {p₀ : Nat} (hp₀ : p₀ < 256)
     (hD : ∀ q, D q = 0 ∨ (D q % 2 = 1 ∧ D q < 16)) :
     CT (fun x y => SlideAt a D b p₀ p₀ x ∧ SlideAt a D b p₀ p₀ y) (slideRest umaal) (fun _ _ => True) := by
-  have head : CT (fun x y => SlideAt a D b p₀ p₀ x ∧ SlideAt a D b p₀ p₀ y) (.block [.cmp .r11 (.imm 0)])
+  have head : CT (fun x y => SlideAt a D b p₀ p₀ x ∧ SlideAt a D b p₀ p₀ y) (.block [.cmp .r10 (.imm 0)])
       (fun x y => (SlideAt a D b p₀ p₀ x ∧ x.z = decide (p₀ = 0)) ∧
         (SlideAt a D b p₀ p₀ y ∧ y.z = decide (p₀ = 0))) := by
     apply ctBoth
@@ -1533,7 +1570,7 @@ theorem verifySetup_ct (m : Mem) (T b pk sig challenge : BitVec 32) :
     · exact h.1.r3.trans h.2.r3.symm
   · intro s h
     have hp := VerifyPre.of h.pre
-    refine WP.mono_syms (verifySetup_ok hp) fun t ⟨tc, _, _, tk, tf⟩ syt => ?_
+    refine WP.mono_syms (verifySetup_ok hp) fun t ⟨tc, _, tk, tf⟩ syt => ?_
     have tc' : VerifyContext b pk sig challenge t := by rw [h.r0, h.r1, h.r2, h.r3] at tc; exact tc
     have tt : VerifyTbl (s.gpr .r3) (s.syms combSym) t :=
       ⟨hp.tbl.of_frame (by rw [tk.rd, tk.wr]) tf fun r hr => by rw [List.mem_singleton.mp hr]; exact hp.tbl_ws,

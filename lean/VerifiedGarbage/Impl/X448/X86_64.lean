@@ -341,17 +341,20 @@ def ladderCall (F : Field) (name : String) (em : List FItem → Prog isa := bloc
 def bitAt (j : Nat) : MemOp :=
   { base := .rdi, index := some .rbx, scale := 8, disp := ((BITS + j : Nat) : Int) }
 
-/-- `BITS[8i + j] = bit j of scalar[i]`, for the 56 bytes `i` (the counter
-`rbx`) of the scalar at `rsi`; then the clamped bits: `BITS[0..1] = 0` and
-`BITS[447] = 1` (RFC 7748 §5, `decodeScalar448`). -/
-def bits : Prog isa :=
-  .seq (.block [.alu32 .xor .rbx (.reg .rbx)]) (.seq (.loop (.block (
-    [.movzx8 .rax { base := .rsi, index := some .rbx }] ++
+/-- The body of the loop of `bits`. -/
+abbrev bitsBody : List Instr :=
+  [.movzx8 .rax { base := .rsi, index := some .rbx }] ++
     ((List.range 8).flatMap fun j =>
       [.mov .rdx (.reg .rax)] ++ (if j = 0 then [] else [.shift .shr .rdx j]) ++
       [.alu .and .rdx (.imm 1),
         .store8 (bitAt j) .rdx]) ++
-    [.alu .add .rbx (.imm 1), .alu .cmp .rbx (.imm 56)])) .ne)
+    [.alu .add .rbx (.imm 1), .alu .cmp .rbx (.imm 56)]
+
+/-- `BITS[8i + j] = bit j of scalar[i]`, for the 56 bytes `i` (the counter
+`rbx`) of the scalar at `rsi`; then the clamped bits: `BITS[0..1] = 0` and
+`BITS[447] = 1` (RFC 7748 §5, `decodeScalar448`). -/
+def bits : Prog isa :=
+  .seq (.block [.alu32 .xor .rbx (.reg .rbx)]) (.seq (.loop (.block bitsBody) .ne)
     (.block [.alu32 .xor .rax (.reg .rax), .store8 (sc BITS) .rax, .store8 (sc (BITS + 1)) .rax,
       .mov32 .rax (.imm 1), .store8 (sc (BITS + 447)) .rax]))
 
@@ -503,10 +506,13 @@ u-coordinate, 5, in place of the argument's. -/
 def setupBase : List Instr :=
   [.mov .rcx (.reg .rdx)] ++ save ++ [.mov .r15 (.reg .rdi), .mov .rdi (.reg .rcx)] ++ five ++ ladderInit
 
-/-- `x2 · z2^(p-2)`, reduced fully, to `out`, and then the saved registers
-restored (the stores do not touch the working space). -/
-def finishItems : List FItem := [.mul X2 X2 T7, .code (freeze X2 ++
-    (List.range 7).map (fun i => .store (at_ .rsi (8 * i)) (w i)) ++ restore)]
+/-- `x2`, reduced fully, to `out`, and then the saved registers restored (the stores do not touch the working
+space). -/
+abbrev encodeX : List Instr :=
+  freeze X2 ++ (List.range 7).map (fun i => .store (at_ .rsi (8 * i)) (w i)) ++ restore
+
+/-- `x2 · z2^(p-2)` encoded. -/
+def finishItems : List FItem := [.mul X2 X2 T7, .code encodeX]
 
 /-- The end's code in place. -/
 def finish (F : Field) : List Instr := flatItems F finishItems

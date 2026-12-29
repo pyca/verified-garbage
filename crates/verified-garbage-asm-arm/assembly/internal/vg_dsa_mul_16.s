@@ -5,7 +5,7 @@
 // gives.
 
 vg_dsa_mul_16:
-	mov r12, r11
+	mov r12, r0
 	movw r10, #528
 	add r10, r12, r10
 	movw r9, #1048
@@ -231,5 +231,6 @@ vg_dsa_mul_16:
 	add r1, r1, #4
 	cmp r8, r9
 	bne 27b
+	mov r0, r12
 	bx lr
 	.p2align 6

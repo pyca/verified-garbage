@@ -25,12 +25,12 @@ def fillBody : List Instr :=
     [.dp .add .r0 .r0 (.imm 16), .subs .r1 .r1 (.imm 1)]
 
 def fill : Prog isa :=
-  .seq (.block [tailAddr .r0, movR .r1 .r11]) (.loop (.block fillBody) .ne)
+  .seq (.block [tailAddr .r0, movR .r1 .r10]) (.loop (.block fillBody) .ne)
 
 def batch : Prog isa := .seq fill (.seq BatchCtr.crypt BatchCtr.xorGroup)
 
 def group : Prog isa :=
-  .seq BatchCtr.count (.seq batch (.block [.subs .r7 .r7 (.reg .r11)]))
+  .seq BatchCtr.count (.seq batch (.block [.subs .r7 .r7 (.reg .r10)]))
 
 def dataLoop : Prog isa := .ite .eq (.block []) (.loop group .ne)
 

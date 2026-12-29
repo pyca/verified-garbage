@@ -47,18 +47,18 @@ def packMem (m : Mem) (p : Addr) (i : Nat) (v : BitVec 32) : Mem :=
   (m.writeW (off p (2 * i)) (v.setWidth 8)).writeW (off p (2 * i + 1)) ((v >>> 8).setWidth 8)
 
 theorem packStep_ok {s : State} {base p : Addr} (hs : Scr s base) {i : Nat} (hi : i < 28)
-    (hp : State.addr (s.gpr .r8) = p) (hfit : (s.gpr .r8).toNat + 56 ≤ 2 ^ 32)
+    (hp : State.addr (s.gpr .r12) = p) (hfit : (s.gpr .r12).toNat + 56 ≤ 2 ^ 32)
     (hw : ∀ j < 2, InRegions s.wr (off p (2 * i + j)) 1) :
     WP isa (.block (packLimb i)) s fun t =>
       t.mem = packMem s.mem p i (word s.mem base (X2 + 4 * i)) ∧ Keeps [.r3] s t := by
-  have ea : ∀ j < 2, State.addr (s.gpr .r8 + BitVec.ofNat 32 (2 * i + j)) = off p (2 * i + j) := by
+  have ea : ∀ j < 2, State.addr (s.gpr .r12 + BitVec.ofNat 32 (2 * i + j)) = off p (2 * i + j) := by
     intro j hj; rw [addr_add (by omega_using [hi, hfit, hj]), hp]
   unfold packLimb
   refine load_ok hs (by simp only [X2, slot]; omega_using [hi]) fun t ht => ?_
-  refine wp_strb (a := off p (2 * i)) (by omega_using [hi]) (by rw [ht.other .r8 (by decide)]; exact ea 0 (by decide))
+  refine wp_strb (a := off p (2 * i)) (by omega_using [hi]) (by rw [ht.other .r12 (by decide)]; exact ea 0 (by decide))
     (by rw [ht.wr]; exact hw 0 (by decide)) fun u hu => ?_
   refine wp_mov (op2_lsr (by decide)) fun v hv => ?_
-  refine wp_strb (a := off p (2 * i + 1)) (by omega_using [hi]) (by rw [hv.other .r8 (by decide), hu.gpr, ht.other .r8 (by decide)]; exact ea 1 (by decide))
+  refine wp_strb (a := off p (2 * i + 1)) (by omega_using [hi]) (by rw [hv.other .r12 (by decide), hu.gpr, ht.other .r12 (by decide)]; exact ea 1 (by decide))
     (by rw [hv.wr, hu.wr, ht.wr]; exact hw 1 (by decide)) fun w hw' => WP.block_nil ⟨?_, ?_⟩
   · rw [hw'.mem, hv.mem, hu.mem, ht.mem, hv.gpr, hu.gpr, ht.gpr]; rfl
   · exact rest_keeps ((ht.rest (by decide)).trans ((hu.rest _).trans
@@ -80,16 +80,15 @@ theorem packMem_outside (m : Mem) (p : Addr) {i : Nat} (hi : i < 28) (v : BitVec
     writeW8_outside _ _ _ (by omega_using [hi]) (by omega_using [hx])]
 
 theorem packLimb_ok {s : State} {base p : Addr} (hs : Scr s base) (hb : Bounded s.mem base X2)
-    {i : Nat} (hi : i < 28) (hp : State.addr (s.gpr .r8) = p)
-    (hfit : (s.gpr .r8).toNat + 56 ≤ 2 ^ 32)
+    {i : Nat} (hi : i < 28) (hp : State.addr (s.gpr .r12) = p)
+    (hfit : (s.gpr .r12).toNat + 56 ≤ 2 ^ 32)
     (hw : ∀ j < 2, InRegions s.wr (off p (2 * i + j)) 1) :
     WP isa (.block (packLimb i)) s fun t =>
-      decoded t.mem p i = limbs s.mem base X2 i ∧ Outside p (2 * i) 2 s.mem t.mem ∧ Keeps clob s t := by
+      decoded t.mem p i = limbs s.mem base X2 i ∧ Outside p (2 * i) 2 s.mem t.mem ∧ Keeps [.r3] s t := by
   refine WP.mono (packStep_ok hs hi hp hfit hw) fun t ⟨tm, tk⟩ => ?_
-  refine ⟨?_, ?_, tk.mono ?_⟩
+  refine ⟨?_, ?_, tk⟩
   · rw [tm]; exact packMem_decoded _ _ hi _ (hb i hi)
   · rw [tm]; exact packMem_outside _ _ hi _
-  · intro r hr; simp only [List.mem_singleton] at hr; subst r; decide
 
 end VG.Proof.X448.Arm
 
@@ -122,14 +121,14 @@ theorem output_word {m m' : Mem} {base p : Addr} {n d : Nat} (h : Outside p 0 n 
   exact h _ (Or.inr (Nat.le_trans (by omega_using [hn] : 0 + n ≤ 56) (hfar _ (by omega_using [hd, hi]))))
 
 theorem output_ok {s : State} {base p : Addr} (hs : Scr s base) (hb : Bounded s.mem base X2)
-    (hp : State.addr (s.gpr .r8) = p)
-    (hfit : (s.gpr .r8).toNat + 56 ≤ 2 ^ 32) (hw : ∀ j < 56, InRegions s.wr (off p j) 1)
+    (hp : State.addr (s.gpr .r12) = p)
+    (hfit : (s.gpr .r12).toNat + 56 ≤ 2 ^ 32) (hw : ∀ j < 56, InRegions s.wr (off p j) 1)
     (hfar : ∀ j < 8192, 56 ≤ ofs p (off base j)) :
     WP isa (.block ((List.range 28).flatMap packLimb)) s fun t =>
       Spec.X448.bytesAt t.mem p 56 = VG.Proof.X25519.leBytes 56 (fe s.mem base X2) ∧
-      Outside p 0 56 s.mem t.mem ∧ Keeps clob s t := by
+      Outside p 0 56 s.mem t.mem ∧ Keeps [.r3] s t := by
   let inv := fun n (t : State) =>
-    (∀ i < n, decoded t.mem p i = limbs s.mem base X2 i) ∧ Outside p 0 (2 * n) s.mem t.mem ∧ Keeps clob s t
+    (∀ i < n, decoded t.mem p i = limbs s.mem base X2 i) ∧ Outside p 0 (2 * n) s.mem t.mem ∧ Keeps [.r3] s t
   have st : ∀ n t, n < 28 → inv n t → WP isa (.block (packLimb n)) t (inv (n + 1)) := by
     intro n t hn ⟨tf, tm, tk⟩
     have eq : ∀ j < 28, limbs t.mem base X2 j = limbs s.mem base X2 j := by
@@ -201,105 +200,88 @@ theorem SavedL.field {L : List Reg} {base : Addr} {g : Reg → BitVec 32} {m m' 
 theorem Saved.field {base : Addr} {g : Reg → BitVec 32} {m m' : Mem} (h : Saved base g m)
     {o : Nat} (hm : FieldMem base o m m') (ho : 32 ≤ o) : Saved base g m' := SavedL.field h hm ho
 
-/-- What the last multiplication, the canonical reduction and the encoding
-leave, before `finishT`'s tail. -/
-structure FinMid (L : List Reg) (s : State) (base p : Addr) (g : Reg → BitVec 32) (w : State) : Prop where
-  scr : Scr w base
-  saved : SavedL L base g w.mem
-  keeps : Keeps workRegs s w
-  frame : Frame [⟨base, 8192⟩, ⟨p, 56⟩] s.mem w.mem
-  result : Spec.X448.bytesAt w.mem p 56 = Spec.X448.encodeUCoordinate (E s.mem base 1 * E s.mem base 21)
+/-- What the last multiplication and the canonical reduction leave: the
+result in slot 1, not yet written. -/
+structure FinMid (L : List Reg) (s : State) (base : Addr) (g : Reg → BitVec 32) (v : State) : Prop where
+  scr : Scr v base
+  bounded : Bounded v.mem base X2
+  saved : SavedL L base g v.mem
+  keeps : Keeps workRegs s v
+  mem : Outside base 0 8192 s.mem v.mem
+  result : VG.Proof.X25519.leBytes 56 (fe v.mem base X2) =
+    Spec.X448.encodeUCoordinate (E s.mem base 1 * E s.mem base 21)
 
-/-- The last multiplication, a canonical reduction `red` (inline or a call: what
-`freeze_ok` says of it) and the encoding, then `tail`. -/
-theorem finishWith_ok {L : List Reg} {tail : List Instr} {red : Prog isa} {s : State} {base p : Addr}
-    (hs : Scr s base) (hb : BoundedEnv s.mem base) (hp : State.addr (s.gpr .r8) = p)
-    (hfit : (s.gpr .r8).toNat + 56 ≤ 2 ^ 32) (hw : ∀ j < 56, InRegions s.wr (off p j) 1)
-    (hfar : ∀ j < 8192, 56 ≤ ofs p (off base j)) {g : Reg → BitVec 32} (sv : SavedL L base g s.mem)
+/-- The last multiplication, then a canonical reduction `red` (inline or a call: what
+`freeze_ok` says of it), and what follows. -/
+theorem finishWith_ok {L : List Reg} {red : Prog isa} {s : State} {base : Addr}
+    (hs : Scr s base) (hb : BoundedEnv s.mem base) {g : Reg → BitVec 32} (sv : SavedL L base g s.mem)
     (hred : ∀ v : State, Scr v base → Bounded v.mem base X2 → WP isa red v fun t =>
       Bounded t.mem base X2 ∧ fe t.mem base X2 = fe v.mem base X2 % Spec.X448.P ∧
-      FieldMem base X2 v.mem t.mem ∧ Keeps workRegs v t)
-    {Q : State → Prop} (ht : ∀ w, FinMid L s base p g w → WP isa (.block tail) w Q) :
-    WP isa (.seq (Op.code fv (.mul X2 X2 T7))
-      (.seq red (.block ((List.range 28).flatMap packLimb ++ tail)))) s Q := by
-  refine WP.seq (WP.mono (mulCall_ok hs (o := X2) (a := X2) (b := T7) (by decide) (by decide)
-    (by decide) (hb 1) (hb 21)) fun u ⟨uk, ub, uv⟩ => ?_)
+      FieldMem base X2 v.mem t.mem ∧ Keeps workRegs v t) :
+    WP isa (Op.code fv (.mul X2 X2 T7)) s fun u => WP isa red u (FinMid L s base g) := by
+  refine WP.mono (mulCall_ok hs (o := X2) (a := X2) (b := T7) (by decide) (by decide)
+    (by decide) (hb 1) (hb 21)) fun u ⟨uk, ub, uv⟩ => ?_
   have us := hs.of_keeps uk.1 (by decide)
-  refine WP.seq (WP.mono (hred u us ub) fun v ⟨vb, vv, vm, vk⟩ => ?_)
-  have vs := us.of_keeps vk (by decide)
-  rw [WP.block_append_iff]
-  refine WP.mono (output_ok (p := p) vs vb (by rw [vk.1 _ (by decide), uk.1.1 _ (by decide)]; exact hp)
-    (by rw [vk.1 _ (by decide), uk.1.1 _ (by decide)]; exact hfit)
-    (by intro j hj; rw [vk.2.2, uk.1.2.2]; exact hw j hj) hfar) fun w ⟨wv, wm, wk⟩ => ?_
-  refine ht w ⟨vs.of_keeps wk (by decide), ?_, (uk.1.mono ?_).trans ((vk.mono ?_).trans (wk.mono ?_)), ?_, ?_⟩
-  · have svv := (SavedL.field sv uk.2 (by decide)).field vm (by decide)
-    intro i hi
-    exact (output_word wm (by decide) (by omega_using [hi]) hfar).trans (svv i hi)
+  refine WP.mono (hred u us ub) fun v ⟨vb, vv, vm, vk⟩ => ?_
+  refine ⟨us.of_keeps vk (by decide), vb, (SavedL.field sv uk.2 (by decide)).field vm (by decide),
+    (uk.1.mono ?_).trans vk, (uk.2.whole (by decide)).trans (vm.whole (by decide)), ?_⟩
   · intro r hr; exact List.mem_cons_of_mem _ hr
-  · intro r hr; exact hr
-  · intro r hr; exact List.mem_cons_of_mem _ hr
-  · exact (((uk.2.whole (by decide)).trans (vm.whole (by decide))).frame.mono (by simp)).trans
-      (wm.frame.mono (by simp))
-  · rw [wv, vv, encodeUCoordinate_eq]
+  · rw [vv, encodeUCoordinate_eq]
     refine congrArg (VG.Proof.X25519.leBytes 56) ?_
     exact congrArg Fin.val uv
 
-theorem finishT_ok {L : List Reg} {tail : List Instr} {s : State} {base p : Addr} (hs : Scr s base)
-    (hb : BoundedEnv s.mem base) (hp : State.addr (s.gpr .r8) = p)
-    (hfit : (s.gpr .r8).toNat + 56 ≤ 2 ^ 32) (hw : ∀ j < 56, InRegions s.wr (off p j) 1)
-    (hfar : ∀ j < 8192, 56 ≤ ofs p (off base j)) {g : Reg → BitVec 32} (sv : SavedL L base g s.mem)
-    {Q : State → Prop} (ht : ∀ w, FinMid L s base p g w → WP isa (.block tail) w Q) :
-    WP isa (finishT fv tail) s Q := by
-  have h := finishWith_ok (fv := fv) (red := .block freeze) hs hb hp hfit hw hfar sv
-    (fun _ vs vb => freeze_ok vs vb) ht
-  rw [WP.seq_iff] at h
-  rw [finishT, WP.seq_iff]
-  refine WP.mono h fun u hu => ?_
-  rw [WP.seq_iff] at hu
-  rw [List.append_assoc, WP.block_append_iff]
-  exact hu
-
-def finishRegs : List Reg := saved ++ workRegs
+/-- The encoding of slot 1 to the output, at `r12`, and the first `n` of the saved registers
+restored. -/
+theorem finishTail_ok {L W : List Reg} {n : Nat} (hn8 : n ≤ 8)
+    (hinj : ∀ i < n, ∀ j < n, L[i]! = L[j]! → i = j) (hmem : ∀ i < n, L[i]! ∈ W) (h0 : .r0 ∉ W)
+    {v : State} {base p : Addr} (vs : Scr v base) (vb : Bounded v.mem base X2)
+    {g : Reg → BitVec 32} (sv : SavedL L base g v.mem) (hp : State.addr (v.gpr .r12) = p)
+    (hfit : (v.gpr .r12).toNat + 56 ≤ 2 ^ 32) (hw : ∀ j < 56, InRegions v.wr (off p j) 1)
+    (hfar : ∀ j < 8192, 56 ≤ ofs p (off base j)) :
+    WP isa (.block ((List.range 28).flatMap packLimb ++
+      (List.range n).map fun i => ld (L[i]!) (4 * i))) v fun t =>
+      (∀ i < n, t.gpr (L[i]!) = g (L[i]!)) ∧ Keeps (.r3 :: W) v t ∧
+      Spec.X448.bytesAt t.mem p 56 = VG.Proof.X25519.leBytes 56 (fe v.mem base X2) := by
+  rw [WP.block_append_iff]
+  refine WP.mono (output_ok (p := p) vs vb hp hfit hw hfar) fun w ⟨wv, wm, wk⟩ => ?_
+  have svw : SavedL L base g w.mem := fun i hi =>
+    (output_word wm (by decide) (by omega_using [hi]) hfar).trans (sv i hi)
+  refine WP.mono (restoreL_ok hn8 hinj hmem h0 (vs.of_keeps wk (by decide)) svw)
+    fun t ⟨tr, tm, tk⟩ => ⟨tr, (wk.mono ?_).trans (tk.mono ?_), by rw [tm]; exact wv⟩
+  · intro r hr; rw [List.mem_singleton.mp hr]; exact List.mem_cons_self
+  · intro r hr; exact List.mem_cons_of_mem _ hr
 
 theorem finish_ok {s : State} {base p : Addr} (hs : Scr s base) (hb : BoundedEnv s.mem base)
-    (hp : State.addr (s.gpr .r8) = p)
-    (hfit : (s.gpr .r8).toNat + 56 ≤ 2 ^ 32) (hw : ∀ j < 56, InRegions s.wr (off p j) 1)
+    (hp : State.addr (s.gpr .r10) = p)
+    (hfit : (s.gpr .r10).toNat + 56 ≤ 2 ^ 32) (hw : ∀ j < 56, InRegions s.wr (off p j) 1)
     (hfar : ∀ j < 8192, 56 ≤ ofs p (off base j)) {g : Reg → BitVec 32} (sv : Saved base g s.mem) :
-    WP isa (finish fv) s fun t =>
-      (∀ i < 8, t.gpr (saved[i]!) = g (saved[i]!)) ∧ t.gpr .lr = s.gpr .r10 ∧ Keeps finishRegs s t ∧
-      Frame [⟨base, 8192⟩, ⟨p, 56⟩] s.mem t.mem ∧
+    WP isa (finish fv) s fun t => (∀ i < 8, t.gpr (saved[i]!) = g (saved[i]!)) ∧
+      Keeps (.r3 :: .r12 :: saved ++ workRegs) s t ∧
       Spec.X448.bytesAt t.mem p 56 = Spec.X448.encodeUCoordinate (E s.mem base 1 * E s.mem base 21) := by
-  refine finishT_ok hs hb hp hfit hw hfar sv fun w W => ?_
-  refine VG.Proof.X25519.Arm.wp_mov (VG.Proof.X25519.Arm.op2_reg _ _) fun w' hw' => ?_
-  have ws := W.scr.of_upd hw' (by decide) (by decide)
-  have svw : Saved base g w'.mem := by rw [hw'.mem]; exact W.saved
-  refine WP.mono (restore_ok ws svw) fun t ⟨tr, tm, tk⟩ => ?_
-  refine ⟨tr, ?_, (W.keeps.mono ?_).trans
-    (((rest_keeps (hw'.rest (ws := [.lr]) (by decide))).mono ?_).trans (tk.mono ?_)), ?_, ?_⟩
-  · rw [tk.1 _ (by decide), hw'.gpr, W.keeps.1 _ (by decide)]
-  · intro r hr; exact List.mem_append_right _ hr
-  · intro r hr; simp only [List.mem_singleton] at hr; subst r; decide
-  · intro r hr; exact List.mem_append_left _ hr
-  · rw [tm, hw'.mem]; exact W.frame
-  · rw [tm, hw'.mem]; exact W.result
+  unfold finish
+  refine WP.seq (WP.mono (finishWith_ok (red := .block freeze) hs hb sv
+    fun _ vs vb => freeze_ok vs vb) fun u hu => ?_)
+  rw [List.append_assoc, List.append_assoc, WP.block_append_iff]
+  refine WP.mono hu fun v V => ?_
+  refine VG.Proof.X25519.Arm.wp_mov (VG.Proof.X25519.Arm.op2_reg _ _) fun w hw' => ?_
+  have e : w.gpr .r12 = s.gpr .r10 := hw'.gpr.trans (V.keeps.1 _ (by decide))
+  refine WP.mono (finishTail_ok (by decide) saved_inj saved_mem (by decide)
+    (V.scr.of_upd hw' (by decide) (by decide)) (hw'.mem ▸ V.bounded) (hw'.mem ▸ V.saved) (by rw [e]; exact hp)
+    (by rw [e]; exact hfit) (by rw [hw'.wr, V.keeps.2.2]; exact hw) hfar) fun t ⟨tr, tk, tb⟩ => ⟨tr,
+      (V.keeps.mono (by decide)).trans ((rest_keeps (hw'.rest (by decide))).trans (tk.mono (by decide))), ?_⟩
+  rw [tb, hw'.mem]; exact V.result
 
-def finishRegsL : List Reg := savedL ++ workRegs
-
-theorem finishL_ok {s : State} {base p : Addr} (hs : Scr s base) (hb : BoundedEnv s.mem base)
-    (hp : State.addr (s.gpr .r8) = p)
-    (hfit : (s.gpr .r8).toNat + 56 ≤ 2 ^ 32) (hw : ∀ j < 56, InRegions s.wr (off p j) 1)
-    (hfar : ∀ j < 8192, 56 ≤ ofs p (off base j)) {g : Reg → BitVec 32} (sv : SavedL savedL base g s.mem) :
-    WP isa (finishL fv) s fun t =>
-      (∀ i < 8, t.gpr (savedL[i]!) = g (savedL[i]!)) ∧ Keeps finishRegsL s t ∧
-      Frame [⟨base, 8192⟩, ⟨p, 56⟩] s.mem t.mem ∧
-      Spec.X448.bytesAt t.mem p 56 = Spec.X448.encodeUCoordinate (E s.mem base 1 * E s.mem base 21) := by
-  unfold finishL
-  refine finishWith_ok hs hb hp hfit hw hfar sv (fun _ vs vb => freezeCall_ok vs vb) fun w W => ?_
-  refine WP.mono (restoreL_ok savedL_inj savedL_mem (by decide) W.scr W.saved) fun t ⟨tr, tm, tk⟩ => ?_
-  refine ⟨tr, (W.keeps.mono ?_).trans (tk.mono ?_), ?_, ?_⟩
-  · intro r hr; exact List.mem_append_right _ hr
-  · intro r hr; exact List.mem_append_left _ hr
-  · rw [tm]; exact W.frame
-  · rw [tm]; exact W.result
+/-- `x448`'s last multiplication and reduction, and the output's address back in `r12`. -/
+theorem finishHead_ok {s : State} {base : Addr} (hs : Scr s base) (hb : BoundedEnv s.mem base)
+    {g : Reg → BitVec 32} (sv : SavedL savedL base g s.mem) :
+    WP isa (finishHead fv) s fun t => FinMid savedL s base g t ∧ t.gpr .r12 = g .r0 := by
+  unfold finishHead
+  refine WP.seq (WP.mono (finishWith_ok (red := freezeCall) hs hb sv
+    fun _ vs vb => freezeCall_ok vs vb) fun u hu => WP.seq (WP.mono hu fun v V => ?_))
+  refine VG.Proof.X25519.Arm.wp_ldr (by decide) (V.scr.ea (by decide)) (V.scr.read (by decide))
+    fun w hw' => WP.block_nil ⟨⟨V.scr.of_upd hw' (by decide) (by decide), hw'.mem ▸ V.bounded, hw'.mem ▸ V.saved,
+      V.keeps.trans (rest_keeps (hw'.rest (by decide))), hw'.mem ▸ V.mem, hw'.mem ▸ V.result⟩, ?_⟩
+  rw [hw'.gpr]
+  exact V.saved 7 (by decide)
 
 end VG.Proof.X448.Arm

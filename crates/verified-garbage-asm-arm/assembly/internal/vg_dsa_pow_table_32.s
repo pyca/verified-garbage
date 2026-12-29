@@ -6,7 +6,6 @@
 
 vg_dsa_pow_table_32:
 	mov r12, r0
-	str r11, [r12, #44]
 	movw r0, #7648
 	add r0, r12, r0
 	str r4, [r0, #0]
@@ -467,9 +466,8 @@ vg_dsa_pow_table_32:
 	add r1, r1, #4
 	cmp r8, r9
 	bne 215b
-	movw r11, #3424
-	add r11, r12, r11
-	mov lr, #16
+	movw lr, #3424
+	add lr, r12, lr
 216:
 	movw r10, #2896
 	add r10, r12, r10
@@ -477,9 +475,9 @@ vg_dsa_pow_table_32:
 	add r9, r12, r9
 217:
 	ldr r5, [r10, #0]
-	str r5, [r11, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
-	add r11, r11, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 217b
 	movw r10, #784
@@ -707,8 +705,10 @@ vg_dsa_pow_table_32:
 	add r1, r1, #4
 	cmp r8, r9
 	bne 225b
-	add r11, r11, #8
-	subs lr, lr, #1
+	add lr, lr, #8
+	movw r10, #7648
+	add r10, r12, r10
+	cmp lr, r10
 	bne 216b
 	movw r10, #784
 	add r10, r12, r10
@@ -945,6 +945,5 @@ vg_dsa_pow_table_32:
 	ldr r9, [r0, #20]
 	ldr r10, [r0, #24]
 	ldr lr, [r0, #28]
-	ldr r11, [r12, #44]
 	bx lr
 	.p2align 6

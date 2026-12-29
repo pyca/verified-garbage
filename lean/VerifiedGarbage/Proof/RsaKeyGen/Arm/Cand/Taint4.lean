@@ -19,7 +19,7 @@ public import Aesop.BuiltinRules
 import VerifiedGarbage.Proof.Framework.Arm.Contract
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.Lit
-import VerifiedGarbage.Proof.RsaKeyGen.Arm.Cand.TrialP
+public import VerifiedGarbage.Proof.RsaKeyGen.Arm.Cand.TrialP
 import Mathlib.Tactic.Set
 
 /-! ### `RsaKeyGen.Arm.Cand.Trial`, which the modules that import this one used -/
@@ -57,7 +57,7 @@ end
 
 /-! # A candidate on ARMv7: trial division by the table (`trialLoop_ok`)
 
-`TO … k`: after `k` words of the table (`2 k` primes), `r11` holds whether
+`TO … k`: after `k` words of the table (`2 k` primes), `r9` holds whether
 one of them divides `c` (`tr`), `r12` points at word `k` and `lr` counts the
 words left.
 -/
@@ -87,12 +87,12 @@ theorem trialStep_eq : trialStep =
 /-- After `k` words of the table in `m`, for `c` the `W − 2` words at the key
 array `aC`. -/
 structure TO (B tabBase : BitVec 32) (Z W : Nat) (m : Mem) (u₀ : State) (k : Nat) (u : State) : Prop where
-  ws : Ws u B Z W nArr
+  ws : Wf u B Z W nArr
   mem : u.mem = m
-  rest : Rest [.r0, .r1, .r2, .r3, .r4, .r5, .r6, .r10, .r11, .r12, .lr] u₀ u
+  rest : Rest [.r0, .r1, .r2, .r3, .r4, .r5, .r6, .r9, .r10, .r12, .lr] u₀ u
   r12 : u.gpr .r12 = tabBase + BitVec.ofNat 32 (4 * k)
   lr : u.gpr .lr = BitVec.ofNat 32 (nT W - k)
-  r11 : u.gpr .r11 = BitVec.ofNat 32 (b2n (tr (2 * k) (val32 m (State.addr B) (arr W aC) (W - 2))))
+  r11 : u.gpr .r9 = BitVec.ofNat 32 (b2n (tr (2 * k) (val32 m (State.addr B) (arr W aC) (W - 2))))
 
 /-- Word `k` of the table: its two primes. -/
 theorem trialStep_ok {B tabBase : BitVec 32} {Z W : Nat} {m : Mem} {u₀ u : State} {k : Nat}
@@ -146,13 +146,13 @@ theorem trialStep_ok {B tabBase : BitVec 32} {Z W : Nat} {m : Mem} {u₀ u : Sta
     apply BitVec.eq_of_toNat_eq
     rw [v6.gpr, hi16, k5.gpr _ (by decide), k4.gpr _ (by decide), r10, ofNat_toNat_lt (tabWord32_lt hk512),
       tabWord32_hi hk512, ofNat_toNat_lt (by omega_arith)]
-  obtain hw5 : Ws u5 B Z W nArr := (hw2.rest k4).rest k5
+  obtain hw5 : Wf u5 B Z W nArr := (hw2.rest k4).rest k5
   refine prime_ok (f := tr (2 * k) c || decide (c % tabEntry (2 * k) = 0)) (hw5.rest k6) (by omega_arith) hWe hzc
     (by rw [v6.mem, m5]) r36 ⟨e1.1, e1.2.1, e1.2.2⟩ (ninv_tab (by omega_arith)) (by rw [k6.gpr _ (by decide), r115])
     fun u7 k7 m7 r117 => ?_
   -- The count.
   refine wp_subs (op2_imm (by decide)) fun u8 v8 z8 => WP.block_nil ?_
-  obtain kall : Rest [.r0, .r1, .r2, .r3, .r4, .r5, .r6, .r10, .r11, .r12, .lr] u u8 :=
+  obtain kall : Rest [.r0, .r1, .r2, .r3, .r4, .r5, .r6, .r9, .r10, .r12, .lr] u u8 :=
     (k2.mono (by simp)).trans ((k4.mono (by simp)).trans ((k5.mono (by simp)).trans ((k6.mono (by simp)).trans
       ((k7.mono (by simp)).trans (v8.rest (by simp))))))
   obtain lr8 : u8.gpr .lr = BitVec.ofNat 32 (nT W - (k + 1)) := by

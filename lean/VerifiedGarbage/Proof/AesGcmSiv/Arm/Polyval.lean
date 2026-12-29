@@ -67,7 +67,8 @@ def derMem (m : Mem) (W N : Addr) (i : Nat) : Mem :=
     (m.readW N 32) (m.readW (N + BitVec.ofNat 64 4) 32) (m.readW (N + BitVec.ofNat 64 8) 32)) (W + BitVec.ofNat 64 176)
 
 /-- The arguments of a step: the counter block and a zero block. -/
-theorem derArgs_ok {p : Prm} (L : Lay p) {t : State} (E : Env p t) {i : Nat} (h4 : t.gpr .r4 = BitVec.ofNat 32 i) :
+theorem derArgs_ok {p : Prm} (L : Lay p) {t : State} (E : Env p t) {i : Nat} (h4 : t.gpr .r4 = BitVec.ofNat 32 i)
+    (h6 : t.gpr .r6 = p.K) :
     ∃ t₁ : State, runBlock isa deriveBlock t = some t₁ ∧ t₁.mem = derMem t.mem (State.addr p.W) (State.addr p.N) i ∧
       t₁.gpr .r0 = p.K ∧ t₁.gpr .r1 = BitVec.ofNat 32 p.R ∧ t₁.gpr .r2 = p.W + BitVec.ofNat 32 112 ∧
       t₁.gpr .r3 = p.W + BitVec.ofNat 32 176 ∧ t₁.gpr .r12 = BitVec.ofNat 32 1 ∧
@@ -84,18 +85,18 @@ theorem derArgs_ok {p : Prm} (L : Lay p) {t : State} (E : Env p t) {i : Nat} (h4
   have w₆ := E.perm.wW (show 180 + 4 ≤ 3760 by decide)
   have w₇ := E.perm.wW (show 184 + 4 ≤ 3760 by decide)
   have w₈ := E.perm.wW (show 188 + 4 ≤ 3760 by decide)
-  refine ⟨_, by simp only [deriveBlock, Impl.AesGcm.Arm.zero16]; srun [E.r10, E.r11, add_ofNat_zero, L.nA, L.wA,
+  refine ⟨_, by simp only [deriveBlock, Impl.AesGcm.Arm.zero16]; srun [E.r10, E.r7, add_ofNat_zero, L.nA, L.wA,
     n₀, n₄, n₈, w₁, w₂, w₃, w₄, w₅, w₆, w₇, w₈], ?_⟩
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, by others_tac, rfl, rfl, rfl⟩
   · simp only [mem_setReg, mem_store, gpr_setReg, ite_true, ite_false, reduceCtorEq, derMem, Proof.Cmac.zero4,
       Proof.Cmac.store4, h4, add_ofNat_assoc, Nat.reduceAdd]
     rfl
-  · simp [gpr_setReg, E.r9]
+  · simp [gpr_setReg, h6]
   · simp [gpr_setReg, E.r8]
-  · simp [gpr_setReg, E.r11]
-  · simp [gpr_setReg, E.r11]
+  · simp [gpr_setReg, E.r7]
+  · simp [gpr_setReg, E.r7]
   · simp [gpr_setReg]
-  · simp [gpr_setReg, E.r11]
+  · simp [gpr_setReg, E.r7]
 
 
 /-- What the code after a step's call writes: the 8 bytes kept. -/
@@ -121,7 +122,7 @@ theorem derPost_ok {p : Prm} (L : Lay p) {t : State} (E : Env p t) {i : Nat} (hi
   have wo₁ := E.perm.wW (d := 20 + 8 * i) (n := 4) (by omega_arith)
   have ea₀ := ofNat_lsl3 L (i := i) (k := 16) (by omega_arith)
   have ea₁ := ofNat_lsl3 L (i := i) (k := 20) (by omega_arith)
-  refine ⟨_, by simp only [derivePost]; srun [E.r8, E.r11, h4, L.wA, ea₀, ea₁, r₀, r₁, wo₀, wo₁], ?_⟩
+  refine ⟨_, by simp only [derivePost]; srun [E.r8, E.r7, h4, L.wA, ea₀, ea₁, r₀, r₁, wo₀, wo₁], ?_⟩
   refine ⟨?_, ?_, ?_, by others_tac, rfl, rfl, rfl⟩
   · simp only [mem_setReg, mem_store, mem_subFlags, gpr_setReg, ite_true, ite_false, reduceCtorEq, postMem]
   · simp [gpr_setReg, h4, ofNat_add32]
@@ -176,6 +177,7 @@ at `W + 16`. -/
 structure DInv (p : Prm) (σ : State) (i : Nat) (t : State) : Prop where
   env : Env p t
   r4 : t.gpr .r4 = BitVec.ofNat 32 i
+  r6 : t.gpr .r6 = p.K
   le : i ≤ p.R / 2 - 1
   frame : Frame (derR (State.addr p.W) p.SP) σ.mem t.mem
   out : bytesAt t.mem (State.addr p.W + BitVec.ofNat 64 16) (8 * i) =
@@ -251,7 +253,7 @@ theorem derStep_ok {p : Prm} (L : Lay p) {σ : State} {i : Nat} (hi : i < p.R / 
   have eN : bytesAt t.mem (State.addr p.N) 12 = bytesAt σ.mem (State.addr p.N) 12 :=
     bytesAt_derR L.n_w L.bn (by decide) I.frame
   have eK := ciph_derR L I.frame
-  obtain ⟨t₁, run₁, hm₁, r0, r1, r2, r3, r12, lr, ho₁, sp₁, rd₁, wr₁⟩ := derArgs_ok L I.env I.r4
+  obtain ⟨t₁, run₁, hm₁, r0, r1, r2, r3, r12, lr, ho₁, sp₁, rd₁, wr₁⟩ := derArgs_ok L I.env I.r4 I.r6
   have E₁ : Env p t₁ := I.env.of_others ho₁ sp₁ rd₁ wr₁
   have cc := derCall L E₁ r0 r1 r2 r3 r12 lr
   have hb₁ : bytesAt t₁.mem (State.addr p.W + BitVec.ofNat 64 112) 16 =
@@ -266,12 +268,13 @@ theorem derStep_ok {p : Prm} (L : Lay p) {σ : State} {i : Nat} (hi : i < p.R / 
   have E₂ : Env p t₂ := E₁.of_saved P.saved P.sp P.rd P.wr
   have h4₂ : t₂.gpr .r4 = BitVec.ofNat 32 i := by
     rw [P.saved _ (by decide) (by decide), ho₁ _ (by decide), I.r4]
+  have h6₂ : t₂.gpr .r6 = p.K := by rw [P.saved _ (by decide) (by decide), ho₁ _ (by decide), I.r6]
   have fc := P.frame
   have hout := P.out
   simp only [L.wA (show 112 < 3760 by decide), L.wA (show 176 < 3760 by decide),
     L.wA (show 1712 < 3760 by decide), E₁.sp, Nat.mul_one] at fc hout
   obtain ⟨t₃, run₃, hm₃, r4₃, z₃, ho₃, sp₃, rd₃, wr₃⟩ := derPost_ok L E₂ hi h4₂
-  refine WP.of_runBlock ⟨t₃, run₃, ⟨E₂.of_others ho₃ sp₃ rd₃ wr₃, r4₃, by omega_arith, ?_, ?_⟩, z₃⟩
+  refine WP.of_runBlock ⟨t₃, run₃, ⟨E₂.of_others ho₃ sp₃ rd₃ wr₃, r4₃, by rw [ho₃ _ (by decide), h6₂], by omega_arith, ?_, ?_⟩, z₃⟩
   · -- The frame.
     have mem : ∀ {r : Region}, r ∈ derR (State.addr p.W) p.SP → ∃ r' ∈ derR (State.addr p.W) p.SP, Region.Sub r r' :=
       fun {r} h => ⟨r, h, fun _ h => h⟩
@@ -329,14 +332,14 @@ theorem derStep_ok {p : Prm} (L : Lay p) {σ : State} {i : Nat} (hi : i < p.R / 
       add_ofNat_assoc, last]
 
 /-- `derive`: the halves of `derive_keys` at `W + 16`. -/
-theorem derive_ok {p : Prm} (L : Lay p) {σ : State} (E : Env p σ) :
+theorem derive_ok {p : Prm} (L : Lay p) {σ : State} (E : Env p σ) (h6 : σ.gpr .r6 = p.K) :
     WP isa derive σ (DInv p σ (p.R / 2 - 1)) := by
   have hR := L.rounds
   refine WP.seq (Proof.AesGcm.Arm.WP.run (Q := fun t => DInv p σ 0 t) ⟨_, by srun [], ?_⟩ fun t I₀ => ?_)
   · exact ⟨E.keep (fun r hr => by
         simp only [envRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
         rcases hr with rfl | rfl | rfl | rfl | rfl <;> simp [gpr_setReg]) rfl rfl rfl,
-      by simp [gpr_setReg], Nat.zero_le _, by rw [mem_setReg]; exact Frame.refl _ _, rfl⟩
+      by simp [gpr_setReg], by simp [gpr_setReg, h6], Nat.zero_le _, by rw [mem_setReg]; exact Frame.refl _ _, rfl⟩
   refine WP.loop (M := isa) (fun m t => ∃ i, m = (p.R / 2 - 1) - i ∧ i < p.R / 2 - 1 ∧ DInv p σ i t) ?_
     ((p.R / 2 - 1) - 0) _ ⟨0, rfl, by rcases hR with h | h <;> rw [h] <;> decide, I₀⟩
   rintro m t ⟨i, rfl, hi, I⟩
@@ -434,15 +437,15 @@ theorem expArgs_ok {p : Prm} (L : Lay p) {t : State} (E : Env p t) :
     unfold Spec.GcmSiv.keyLen; rcases L.rounds with h | h <;> rw [h] <;> decide
   have hR := L.rounds
   have ww := L.ww
-  refine ⟨_, by simp only [expandArgs]; srun [E.r8, E.r11], ⟨?r0, ?r1, ?r2, ?r3, ?len, ?fK, ?fC, ?fS, ?kc, ?ks, ?cs,
+  refine ⟨_, by simp only [expandArgs]; srun [E.r8, E.r7], ⟨?r0, ?r1, ?r2, ?r3, ?len, ?fK, ?fC, ?fS, ?kc, ?ks, ?cs,
     ?rd, ?wr⟩, E.keep (fun r hr => ?regs) (by rfl) (by rfl) (by rfl), by rfl⟩
   case regs =>
     simp only [envRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl <;> simp [gpr_setReg]
-  case r0 => simp [gpr_setReg, E.r11]
+  case r0 => simp [gpr_setReg, E.r7]
   case r1 => simp [gpr_setReg, E.r8, keyLen_lsl hR]
-  case r2 => simp [gpr_setReg, E.r11]
-  case r3 => simp [gpr_setReg, E.r11]
+  case r2 => simp [gpr_setReg, E.r7]
+  case r3 => simp [gpr_setReg, E.r7]
   case len => omega_arith
   case fK => rw [L.wN (by decide)]; omega_arith
   case fC => rw [L.wN (by decide)]; omega_arith
@@ -523,7 +526,7 @@ theorem hkey_ok {p : Prm} (L : Lay p) {t : State} (E : Env p t) :
   have w₅ := E.perm.wW (show 84 + 4 ≤ 3760 by decide)
   have w₆ := E.perm.wW (show 88 + 4 ≤ 3760 by decide)
   have w₇ := E.perm.wW (show 92 + 4 ≤ 3760 by decide)
-  refine ⟨_, by simp only [hkey, Impl.AesGcm.Arm.zero16]; srun [E.r11, L.wA, r₀, r₁, r₂, r₃, w₀, w₁, w₂, w₃, w₄,
+  refine ⟨_, by simp only [hkey, Impl.AesGcm.Arm.zero16]; srun [E.r7, L.wA, r₀, r₁, r₂, r₃, w₀, w₁, w₂, w₃, w₄,
     w₅, w₆, w₇], ?_, by others_tac, by rfl, by rfl, by rfl⟩
   simp only [mem_setReg, mem_store, gpr_setReg, ite_true, ite_false, reduceCtorEq, hkeyMem, Proof.Cmac.zero4,
     Proof.Cmac.store4, add_ofNat_assoc, Nat.reduceAdd]
@@ -550,9 +553,10 @@ structure KeysPost (p : Prm) (σ t : State) : Prop where
     hkeyOf (Spec.GcmSiv.ofBytes (bytesAt t.mem (State.addr p.W + BitVec.ofNat 64 16) 16))
   acc : Spec.Gcm.blockAt t.mem (State.addr p.W + BitVec.ofNat 64 80) = 0
 
-theorem keys_ok {p : Prm} (L : Lay p) {σ : State} (E : Env p σ) : WP isa keys σ (KeysPost p σ) := by
+theorem keys_ok {p : Prm} (L : Lay p) {σ : State} (E : Env p σ) (h6 : σ.gpr .r6 = p.K) :
+    WP isa keys σ (KeysPost p σ) := by
   have hR := L.rounds
-  refine WP.seq (WP.mono (derive_ok L E) fun t₂ I => ?_)
+  refine WP.seq (WP.mono (derive_ok L E h6) fun t₂ I => ?_)
   have k0 : (⟨State.addr p.W + BitVec.ofNat 64 16, 112⟩ : Region) ∈ keyR (State.addr p.W) p.SP := List.mem_cons_self
   have k1 : (⟨State.addr p.W + BitVec.ofNat 64 176, 16⟩ : Region) ∈ keyR (State.addr p.W) p.SP :=
     List.mem_cons_of_mem _ List.mem_cons_self
@@ -886,11 +890,11 @@ theorem chunkPre_ok {p : Prm} (L : Lay p) {t : State} (E : Env p t) {Q : BitVec 
   have hw := L.ww
   refine WP.seq (WP.mono (chunkLen_ok hm h5) fun t₁ ⟨r6₁, ho₁, m₁, sp₁, rd₁, wr₁⟩ => ?_)
   obtain ⟨t₂, run₂, r2₂, r3₂, ho₂, m₂, sp₂, rd₂, wr₂⟩ : ∃ t₂, runBlock isa
-      [Impl.AesGcm.Arm.addI .r2 .r11 revO, .mov .r3 (.reg .r6)] t₁ = some t₂ ∧
+      [Impl.AesGcm.Arm.addI .r2 .r7 revO, .mov .r3 (.reg .r6)] t₁ = some t₂ ∧
       t₂.gpr .r2 = p.W + BitVec.ofNat 32 432 ∧ t₂.gpr .r3 = BitVec.ofNat 32 (min (m / 16) 64) ∧
       Others [.r2, .r3] t₁ t₂ ∧ t₂.mem = t₁.mem ∧ t₂.sp = t₁.sp ∧ t₂.rd = t₁.rd ∧ t₂.wr = t₁.wr := by
     refine ⟨_, by srun [], ?_, ?_, by others_tac, by rfl, by rfl, by rfl, by rfl⟩
-    · simp [gpr_setReg, ho₁ .r11 (by decide), E.r11]
+    · simp [gpr_setReg, ho₁ .r7 (by decide), E.r7]
     · simp [gpr_setReg, r6₁]
   refine WP.seq (WP.of_runBlock ⟨t₂, run₂, ?_⟩)
   obtain E₂ : Env p t₂ := (E.of_others ho₁ sp₁ rd₁ wr₁).of_others ho₂ sp₂ rd₂ wr₂
@@ -917,11 +921,11 @@ theorem chunkPre_ok {p : Prm} (L : Lay p) {t : State} (E : Env p t) {Q : BitVec 
   case regs =>
     simp only [envRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl <;> simp [gpr_setReg]
-  case r0 => simp [gpr_setReg, E₃.r11]
-  case r1 => simp [gpr_setReg, E₃.r11]
-  case r2 => simp [gpr_setReg, E₃.r11]
+  case r0 => simp [gpr_setReg, E₃.r7]
+  case r1 => simp [gpr_setReg, E₃.r7]
+  case r2 => simp [gpr_setReg, E₃.r7]
   case r3 => simp [gpr_setReg, r6₃]
-  case r12 => simp [gpr_setReg, E₃.r11]
+  case r12 => simp [gpr_setReg, E₃.r7]
   case hsp => simp only [sp_setReg]; rw [E₃.sp]; exact L.sp8
   case fH => rw [L.wN (by decide)]; omega_arith
   case fY => rw [L.wN (by decide)]; omega_arith
@@ -1227,16 +1231,16 @@ theorem absTailPre_ok {p : Prm} (L : Lay p) {t : State} (E : Env p t) {P : BitVe
   obtain w₃ := E.perm.wW (show 188 + 4 ≤ 3760 by decide)
   -- The block zeroed, and the copy's arguments.
   obtain ⟨t₁, run₁, hm₁, r1₁, r2₁, r3₁, ho₁, sp₁, rd₁, wr₁⟩ : ∃ t₁ : State,
-      runBlock isa (Impl.AesGcm.Arm.zero16 bO ++ ([.mov .r1 (.reg .r4), Impl.AesGcm.Arm.addI .r2 .r11 bO,
+      runBlock isa (Impl.AesGcm.Arm.zero16 bO ++ ([.mov .r1 (.reg .r4), Impl.AesGcm.Arm.addI .r2 .r7 bO,
         .mov .r3 (.reg .r5)] : List Instr)) t = some t₁ ∧
       t₁.mem = Proof.Cmac.zero4 t.mem (State.addr p.W + BitVec.ofNat 64 176) ∧ t₁.gpr .r1 = P ∧
       t₁.gpr .r2 = p.W + BitVec.ofNat 32 176 ∧ t₁.gpr .r3 = BitVec.ofNat 32 r ∧ Others [.r0, .r1, .r2, .r3] t t₁ ∧
       t₁.sp = t.sp ∧ t₁.rd = t.rd ∧ t₁.wr = t.wr := by
-    refine ⟨_, by simp only [Impl.AesGcm.Arm.zero16]; srun [E.r11, L.wA, w₀, w₁, w₂, w₃], ?_, ?_, ?_, ?_,
+    refine ⟨_, by simp only [Impl.AesGcm.Arm.zero16]; srun [E.r7, L.wA, w₀, w₁, w₂, w₃], ?_, ?_, ?_, ?_,
       by others_tac, by rfl, by rfl, by rfl⟩
     · simp only [mem_setReg, mem_store, Proof.Cmac.zero4, Proof.Cmac.store4, add_ofNat_assoc, Nat.reduceAdd]; rfl
     · simp [gpr_setReg, h4]
-    · simp [gpr_setReg, E.r11]
+    · simp [gpr_setReg, E.r7]
     · simp [gpr_setReg, h5]
   unfold absTailPre
   refine WP.seq (WP.of_runBlock ⟨t₁, run₁, ?_⟩)
@@ -1283,7 +1287,7 @@ theorem absTailPre_ok {p : Prm} (L : Lay p) {t : State} (E : Env p t) {P : BitVe
       simp only [envRegs, List.mem_cons, List.not_mem_nil, or_false] at hq
       rcases hq with rfl | rfl | rfl | rfl | rfl <;> simp [gpr_setReg]) rfl rfl rfl,
     by simp only [rd_setReg]; rw [O.rd, rd₁], by simp only [wr_setReg]; rw [O.wr, wr₁],
-    by simp [gpr_setReg, E₂.r11], by simp [gpr_setReg],
+    by simp [gpr_setReg, E₂.r7], by simp [gpr_setReg],
     by simp only [mem_setReg]; exact f₂, by simp only [mem_setReg]; exact hb₂⟩
 
 /-- `absTail`: the last `r` (1 to 15) bytes at `P`, padded with zeros, absorbed. -/
@@ -1405,11 +1409,11 @@ theorem lens_ok [VG.Proof.Gcm.Arm.GhashLaw] {p : Prm} (L : Lay p) {t : State} (E
         (BitVec.ofNat 32 p.al >>> 29) (BitVec.ofNat 32 p.n <<< 3) (BitVec.ofNat 32 p.n >>> 29) ∧
       t₁.gpr .r4 = p.W + BitVec.ofNat 32 176 ∧ t₁.gpr .r5 = BitVec.ofNat 32 16 ∧
       Others [.r0, .r1, .r2, .r4, .r5] t t₁ ∧ t₁.sp = t.sp ∧ t₁.rd = t.rd ∧ t₁.wr = t.wr := by
-    refine ⟨_, by simp only [lensBlock]; srun [E.r11, E.sp, L.wA, a₀, a₈, A.a0, A.a8, w₀, w₁, w₂, w₃], ?_, ?_, ?_,
+    refine ⟨_, by simp only [lensBlock]; srun [E.r7, E.sp, L.wA, a₀, a₈, A.a0, A.a8, w₀, w₁, w₂, w₃], ?_, ?_, ?_,
       by others_tac, by rfl, by rfl, by rfl⟩
     · simp only [mem_setReg, mem_store, gpr_setReg, ite_true, ite_false, reduceCtorEq, Proof.Cmac.store4,
         add_ofNat_assoc, Nat.reduceAdd]
-    · simp [gpr_setReg, E.r11]
+    · simp [gpr_setReg, E.r7]
     · simp [gpr_setReg]
   refine WP.seq (WP.of_runBlock ⟨t₁, run₁, ?_⟩)
   obtain E₁ : Env p t₁ := E.of_others ho₁ sp₁ rd₁ wr₁
@@ -1471,7 +1475,7 @@ theorem tagIn_ok {p : Prm} (L : Lay p) {t : State} (E : Env p t) :
   obtain n₀ : InRegions (t.rd ++ t.wr) (State.addr p.N) 4 := by simpa using E.perm.nR (d := 0) (k := 4) (by decide)
   obtain n₄ := E.perm.nR (d := 4) (k := 4) (by decide)
   obtain n₈ := E.perm.nR (d := 8) (k := 4) (by decide)
-  refine ⟨_, by simp only [tagIn]; srun [E.r10, E.r11, add_ofNat_zero, L.nA, L.wA, r₀, r₁, r₂, r₃, w₀, w₁, w₂, w₃,
+  refine ⟨_, by simp only [tagIn]; srun [E.r10, E.r7, add_ofNat_zero, L.nA, L.wA, r₀, r₁, r₂, r₃, w₀, w₁, w₂, w₃,
     n₀, n₄, n₈], ?_, by others_tac, by rfl, by rfl, by rfl⟩
   simp only [mem_setReg, mem_store, gpr_setReg, ite_true, ite_false, reduceCtorEq, tagInMem, Proof.Cmac.store4,
     add_ofNat_assoc, Nat.reduceAdd]
@@ -1510,7 +1514,7 @@ theorem polyval_ok [VG.Proof.Gcm.Arm.GhashLaw] {p : Prm} (L : Lay p) {t : State}
   refine WP.seq (WP.mono (absorb_ok L (E.keep (fun r hr => by
       simp only [envRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl | rfl <;> simp [gpr_setReg]) (by rfl) (by rfl) (by rfl)) L.al_lt
-    (srcA L (E.perm.of_eq (by rfl) (by rfl))) L.a_w (by simp [gpr_setReg, E.r7]) (by simp [gpr_setReg])) fun t₂ P₂ => ?_)
+    (srcA L (E.perm.of_eq (by rfl) (by rfl))) L.a_w (by simp [gpr_setReg, E.r9]) (by simp [gpr_setReg])) fun t₂ P₂ => ?_)
   simp only [mem_setReg] at P₂
   obtain P₂' := P₂.of_eq (t := t) rfl rfl rfl
   obtain A₂ : Args p t₂.mem := A.frame L P₂.frame (absorbR_args L)

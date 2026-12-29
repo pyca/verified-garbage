@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Impl.Weierstrass.X86_64.PointOps
 public import VerifiedGarbage.Impl.Ecdsa.Verify.X86_64.Joint
 public import VerifiedGarbage.Impl.P256.X86_64.Joint
+public import VerifiedGarbage.Impl.P256.X86_64.Shared
 
 @[expose] public section
 
@@ -27,5 +28,11 @@ def windowP256Adx : Prog isa :=
 
 def jointVerifyP256Adx : Prog isa := Cfg.jointVerifyWith p256vx 
   (.seq (Joint.prep publicJointAdx (p256vx.sl U) (p256vx.sl V)) windowP256Adx)
+
+/-- `jointVerifyP256`, its repeated code shared. -/
+def jointVerifyP256S : Prog isa := jointVerifyP256.shareP256
+
+/-- `jointVerifyP256Adx`, its repeated code shared. -/
+def jointVerifyP256AdxS : Prog isa := jointVerifyP256Adx.shareP256
 
 end VG.Impl.Ecdsa.Verify.X86_64

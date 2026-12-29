@@ -1010,7 +1010,7 @@ private theorem digit_fact : ∀ d < 16, d % 2 = 1 →
       BitVec.ofNat 32 (TBA + 128 * ((d - 1) / 2)) := by decide
 
 theorem entryAddr_ok {b : BitVec 32} {s : State} (hc : Ctx b s) {m : Nat} (hm : m < 8)
-    (h11 : s.gpr .r11 = BitVec.ofNat 32 m) :
+    (h11 : s.gpr .r10 = BitVec.ofNat 32 m) :
     WP isa (.block entryAddr) s fun t => Rest [.r12] s t ∧ t.mem = s.mem ∧
       t.gpr .r12 = b + BitVec.ofNat 32 (TBA + 128 * m) := by
   refine wp_movw fun s₁ u₁ => wp_dp (op2_lsl (by decide)) fun s₂ u₂ => wp_dp (op2_reg _ _) fun t ut =>
@@ -1020,16 +1020,48 @@ theorem entryAddr_ok {b : BitVec 32} {s : State} (hc : Ctx b s) {m : Nat} (hm : 
   simp (disch := decide) only [ut.gpr, dpVal, u₂.gpr, u₂.other, u₁.gpr, u₁.other, hc.r0, h11]
   exact congrArg (b + ·) (entry_fact m hm)
 
-theorem digitAddr_ok {b : BitVec 32} {s : State} (hc : Ctx b s) {d : Nat} (hd : d < 16) (ho : d % 2 = 1)
-    (h10 : s.gpr .r10 = BitVec.ofNat 32 d) :
-    WP isa (.block digitAddr) s fun t => Rest [.r12] s t ∧ t.mem = s.mem ∧
-      t.gpr .r12 = b + BitVec.ofNat 32 (TBA + 128 * ((d - 1) / 2)) := by
+/-- The digit at position `r10`, of value `d`, into `r3`. -/
+theorem digitGet_ok {b : BitVec 32} {p d : Nat} {s : State} (hc : Ctx b s) (hp : p < 256)
+    (h11 : s.gpr .r10 = BitVec.ofNat 32 p)
+    (hg : s.mem (State.addr b + BitVec.ofNat 64 (DIG + p)) = BitVec.ofNat 8 d) (hd : d < 16) :
+    WP isa (.block digitGet) s fun t => Rest [.r3] s t ∧ t.mem = s.mem ∧ t.gpr .r3 = BitVec.ofNat 32 d := by
+  have hfb := hc.fit
+  refine wp_dp (op2_reg _ _) fun w uw => ?_
+  obtain g3 : w.gpr .r3 = b + BitVec.ofNat 32 p := by rw [uw.gpr, dpVal, hc.r0, h11]
+  refine wp_ldrb (a := State.addr b + BitVec.ofNat 64 (DIG + p)) (by decide)
+    (by rw [g3, BitVec.add_assoc, ← BitVec.ofNat_add, Nat.add_comm p DIG]
+        exact addr_add (by simp only [DIG]; omega_using [hfb, hp]))
+    (by rw [uw.rd, uw.wr]
+        exact in_base (List.mem_append_right _ hc.wr) (by simp only [DIG]; omega_using [hp])
+          (by simp only [DIG]; omega_using [hp]))
+    fun x ux => WP.block_nil ⟨(uw.rest (by decide)).trans (ux.rest (by decide)), by rw [ux.mem, uw.mem], ?_⟩
+  rw [ux.gpr, uw.mem, hg]
+  apply BitVec.eq_of_toNat_eq
+  rw [toNat_setWidth8, BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hd]),
+    Nat.mod_eq_of_lt (by omega_using [hd])]
+
+/-- What `digitAddr` leaves in `r12` for the digit `d`. -/
+def digitEntry (b : BitVec 32) (d : Nat) : BitVec 32 :=
+  b + ((BitVec.ofNat 16 (TBA - 64)).setWidth 32 + (BitVec.ofNat 32 d <<< 6))
+
+theorem digitEntry_odd (b : BitVec 32) {d : Nat} (hd : d < 16) (ho : d % 2 = 1) :
+    digitEntry b d = b + BitVec.ofNat 32 (TBA + 128 * ((d - 1) / 2)) :=
+  congrArg (b + ·) (digit_fact d hd ho)
+
+theorem digitAddr_ok {b : BitVec 32} {p d : Nat} {s : State} (hc : Ctx b s) (hp : p < 256)
+    (h11 : s.gpr .r10 = BitVec.ofNat 32 p)
+    (hg : s.mem (State.addr b + BitVec.ofNat 64 (DIG + p)) = BitVec.ofNat 8 d) (hd : d < 16) :
+    WP isa (.block digitAddr) s fun t => Rest [.r3, .r12] s t ∧ t.mem = s.mem ∧
+      t.gpr .r12 = digitEntry b d := by
+  rw [digitAddr, WP.block_append_iff]
+  refine WP.mono (digitGet_ok hc hp h11 hg hd) fun u ⟨ru, mu, g3⟩ => ?_
   refine wp_movw fun s₁ u₁ => wp_dp (op2_lsl (by decide)) fun s₂ u₂ => wp_dp (op2_reg _ _) fun t ut =>
     WP.block_nil ?_
-  refine ⟨(u₁.rest (by decide)).trans ((u₂.rest (by decide)).trans (ut.rest (by decide))),
-    by rw [ut.mem, u₂.mem, u₁.mem], ?_⟩
-  simp (disch := decide) only [ut.gpr, dpVal, u₂.gpr, u₂.other, u₁.gpr, u₁.other, hc.r0, h10]
-  exact congrArg (b + ·) (digit_fact d hd ho)
+  refine ⟨(ru.mono (by decide)).trans ((u₁.rest (by decide)).trans ((u₂.rest (by decide)).trans
+    (ut.rest (by decide)))), by rw [ut.mem, u₂.mem, u₁.mem, mu], ?_⟩
+  simp (disch := decide) only [ut.gpr, dpVal, u₂.gpr, u₂.other, u₁.gpr, u₁.other,
+    (hc.of_rest ru (by decide)).r0, g3]
+  rfl
 
 /-- What is written above the field area and below the verification's points, as `MulKeep`. -/
 theorem MulKeep.of_high {b : BitVec 32} {s t : State} {o n : Nat} {ws : List Reg} (hr : Rest ws s t)
@@ -1089,7 +1121,7 @@ structure TabAt (a : Spec.Ed25519.Point) (b : BitVec 32) (m : Nat) (s : State) :
   d : env s.mem b 16 = Spec.Ed25519.d
   q : point (env s.mem b) 4 5 6 7 = Proof.Ed25519.dblPoint a
   acc : point (env s.mem b) 0 1 2 3 = oddMul a (m - 1)
-  r11 : s.gpr .r11 = BitVec.ofNat 32 m
+  r10 : s.gpr .r10 = BitVec.ofNat 32 m
   tab : ∀ j < m, tablePoint s.mem b (TBA + 128 * j) = oddMul a j
 
 theorem oddTableInit_ok {b : BitVec 32} {s : State} (hc : Ctx b s) (hl : AllLim s.mem b) :
@@ -1122,7 +1154,7 @@ theorem oddTableInit_ok {b : BitVec 32} {s : State} (hc : Ctx b s) (hl : AllLim 
       workspace_tablePoint wk.frame (by decide) (by decide), vt, up]
   refine WP.seq (WP.mono (pointTableReadC_ok cx xl TBA (by decide) (by decide)) fun y ⟨yk, yl, yp, yh⟩ => ?_)
   refine wp_mov (op2_imm (by decide)) fun t ut => WP.block_nil ?_
-  obtain kt : MulKeep b 1632 6144 y t := MulKeep.of_rest (ut.rest (ws := [.r11]) (by decide)) (by decide) ut.mem
+  obtain kt : MulKeep b 1632 6144 y t := MulKeep.of_rest (ut.rest (ws := [.r10]) (by decide)) (by decide) ut.mem
   refine ⟨(MulKeep.of_powers (PowersKeep.of_keep uk)).trans ((MulKeep.of_powers (vk.mono (by decide) (by decide))).trans
     ((MulKeep.of_powers (PowersKeep.of_keep wk)).trans ((MulKeep.of_powers (PowersKeep.of_keep tk)).trans
     ((MulKeep.of_powers (PowersKeep.of_keep xk)).trans ((MulKeep.of_powers (PowersKeep.of_acc yk)).trans kt))))),
@@ -1149,7 +1181,7 @@ theorem oddTableStep_ok {a : Spec.Ed25519.Point} {b : BitVec 32} {m : Nat} {s : 
     rw [ue, pointAdd_eval _ h.d, h.acc, h.q]
     obtain ⟨k, rfl⟩ : ∃ k, m = k + 1 := ⟨m - 1, by omega_using [h1]⟩
     rfl
-  refine WP.seq (WP.mono (entryAddr_ok cu h8 ((uk.rest.gpr _ (by decide)).trans h.r11)) fun v ⟨vr, vm, vp⟩ => ?_)
+  refine WP.seq (WP.mono (entryAddr_ok cu h8 ((uk.rest.gpr _ (by decide)).trans h.r10)) fun v ⟨vr, vm, vp⟩ => ?_)
   obtain cv := cu.of_rest vr (by decide)
   obtain ho : 1632 ≤ TBA + 128 * m := by simp only [TBA]; omega_using []
   obtain hn : TBA + 128 * m + 128 ≤ 7776 := by simp only [TBA]; omega_using [h8]
@@ -1159,9 +1191,9 @@ theorem oddTableStep_ok {a : Spec.Ed25519.Point} {b : BitVec 32} {m : Nat} {s : 
   obtain we : env w.mem b = env u.mem b := we'.trans (congrArg (fun m => env m b) vm)
   refine wp_dp (op2_imm (by decide)) fun x ux => wp_cmp (op2_imm (by decide)) fun t ft zt => WP.block_nil ?_
   obtain mt : t.mem = w.mem := by rw [ft.mem, ux.mem]
-  obtain rt : Rest [.r11] w t := (ux.rest (by decide)).trans (ft.rest _)
-  obtain g11 : x.gpr .r11 = BitVec.ofNat 32 (m + 1) := by
-    rw [ux.gpr, dpVal, wr.gpr _ (by decide), vr.gpr _ (by decide), uk.rest.gpr _ (by decide), h.r11]
+  obtain rt : Rest [.r10] w t := (ux.rest (by decide)).trans (ft.rest _)
+  obtain g11 : x.gpr .r10 = BitVec.ofNat 32 (m + 1) := by
+    rw [ux.gpr, dpVal, wr.gpr _ (by decide), vr.gpr _ (by decide), uk.rest.gpr _ (by decide), h.r10]
     exact ofNat_add_one m
   refine ⟨(MulKeep.of_powers (PowersKeep.of_keep uk)).trans ((MulKeep.of_rest vr (by decide) vm).trans
       ((MulKeep.of_high wr (by decide) wf ho hn).trans (MulKeep.of_rest rt (by decide) mt))),
@@ -1208,11 +1240,11 @@ structure SlideAt (a : Spec.Ed25519.Point) (D : Nat → Nat) (b : BitVec 32) (p�
   lim : AllLim s.mem b
   d : env s.mem b 16 = Spec.Ed25519.d
   acc : point (env s.mem b) 0 1 2 3 = slideVal a D p₀ (p₀ - p)
-  r11 : s.gpr .r11 = BitVec.ofNat 32 p
+  r10 : s.gpr .r10 = BitVec.ofNat 32 p
   tab : ∀ j < 8, tablePoint s.mem b (TBA + 128 * j) = oddMul a j
   dig : ∀ q < 256, s.mem (State.addr b + BitVec.ofNat 64 (DIG + q)) = BitVec.ofNat 8 (D q)
 
-/-- After the doubling of `X : Y : Z` for digit `p`, which is in `r10`: the doubling's `E` and `H`
+/-- After the doubling of `X : Y : Z` for digit `p`: the doubling's `E` and `H`
 are in slots 11 and 14. -/
 structure HeadAt (a : Spec.Ed25519.Point) (D : Nat → Nat) (b : BitVec 32) (p₀ p : Nat) (s : State) : Prop where
   ctx : Ctx b s
@@ -1220,35 +1252,21 @@ structure HeadAt (a : Spec.Ed25519.Point) (D : Nat → Nat) (b : BitVec 32) (p�
   d : env s.mem b 16 = Spec.Ed25519.d
   acc : point (env s.mem b) 0 1 2 3 = dblXYZ (slideVal a D p₀ (p₀ - (p + 1)))
   eh : env s.mem b 11 * env s.mem b 14 = (Proof.Ed25519.dblPoint (slideVal a D p₀ (p₀ - (p + 1)))).T
-  r11 : s.gpr .r11 = BitVec.ofNat 32 p
-  r10 : s.gpr .r10 = BitVec.ofNat 32 (D p)
+  r10 : s.gpr .r10 = BitVec.ofNat 32 p
   tab : ∀ j < 8, tablePoint s.mem b (TBA + 128 * j) = oddMul a j
   dig : ∀ q < 256, s.mem (State.addr b + BitVec.ofNat 64 (DIG + q)) = BitVec.ofNat 8 (D q)
 
-/-- The digit at position `r11`, of value `d`, into `r10`; Z is set if it is zero. -/
+/-- The digit at position `r10`, of value `d`, into `r3`; Z is set if it is zero. -/
 theorem digitLoad_ok {b : BitVec 32} {p d : Nat} {s : State} (hc : Ctx b s) (hp : p < 256)
-    (h11 : s.gpr .r11 = BitVec.ofNat 32 p)
+    (h11 : s.gpr .r10 = BitVec.ofNat 32 p)
     (hg : s.mem (State.addr b + BitVec.ofNat 64 (DIG + p)) = BitVec.ofNat 8 d) (hd : d < 16) :
-    WP isa (.block digitLoad) s fun t => Rest [.r3, .r10] s t ∧ t.mem = s.mem ∧
-      t.gpr .r10 = BitVec.ofNat 32 d ∧ t.z = decide (d = 0) := by
-  have hfb := hc.fit
-  refine wp_dp (op2_reg _ _) fun w uw => ?_
-  obtain g3 : w.gpr .r3 = b + BitVec.ofNat 32 p := by rw [uw.gpr, dpVal, hc.r0, h11]
-  refine wp_ldrb (a := State.addr b + BitVec.ofNat 64 (DIG + p)) (by decide)
-    (by rw [g3, BitVec.add_assoc, ← BitVec.ofNat_add, Nat.add_comm p DIG]
-        exact addr_add (by simp only [DIG]; omega_using [hfb, hp]))
-    (by rw [uw.rd, uw.wr]
-        exact in_base (List.mem_append_right _ hc.wr) (by simp only [DIG]; omega_using [hp])
-          (by simp only [DIG]; omega_using [hp]))
-    fun x ux => wp_cmp (op2_imm (by decide)) fun t ft zt => WP.block_nil ?_
-  obtain g10 : x.gpr .r10 = BitVec.ofNat 32 d := by
-    rw [ux.gpr, uw.mem, hg]
-    apply BitVec.eq_of_toNat_eq
-    rw [toNat_setWidth8, BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hd]),
-      Nat.mod_eq_of_lt (by omega_using [hd])]
-  refine ⟨(uw.rest (by decide)).trans ((ux.rest (by decide)).trans (ft.rest _)), by rw [ft.mem, ux.mem, uw.mem],
-    by rw [ft.gpr]; exact g10, ?_⟩
-  rw [zt, g10]
+    WP isa (.block digitLoad) s fun t => Rest [.r3] s t ∧ t.mem = s.mem ∧
+      t.gpr .r3 = BitVec.ofNat 32 d ∧ t.z = decide (d = 0) := by
+  rw [digitLoad, WP.block_append_iff]
+  refine WP.mono (digitGet_ok hc hp h11 hg hd) fun x ⟨rx, mx, g3⟩ => ?_
+  refine wp_cmp (op2_imm (by decide)) fun t ft zt => WP.block_nil
+    ⟨rx.trans (ft.rest _), by rw [ft.mem, mx], by rw [ft.gpr]; exact g3, ?_⟩
+  rw [zt, g3]
   show (BitVec.ofNat 32 d - 0#32 == 0#32) = _
   rw [BitVec.sub_zero]
   exact ofNat_beq_zero (by omega_using [hd])
@@ -1259,10 +1277,10 @@ theorem slideHead_ok {a : Spec.Ed25519.Point} {D : Nat → Nat} {b : BitVec 32} 
       t.z = decide (D p = 0) := by
   rw [slideHead]
   refine WP.seq (wp_dp (op2_imm (by decide)) fun u uu => WP.block_nil ?_)
-  obtain ru : Rest [.r11] s u := uu.rest (by decide)
+  obtain ru : Rest [.r10] s u := uu.rest (by decide)
   obtain cu : Ctx b u := h.ctx.of_rest ru (by decide)
-  obtain u11 : u.gpr .r11 = BitVec.ofNat 32 p := by
-    rw [uu.gpr, dpVal, h.r11]
+  obtain u11 : u.gpr .r10 = BitVec.ofNat 32 p := by
+    rw [uu.gpr, dpVal, h.r10]
     exact ofNat_succ_sub_one p
   refine WP.seq (WP.mono (doubleCall_ok cu (by rw [uu.mem]; exact h.lim)) fun v ⟨vk, vl, ve⟩ => ?_)
   obtain cv := vk.ctx cu
@@ -1278,20 +1296,21 @@ theorem slideHead_ok {a : Spec.Ed25519.Point} {D : Nat → Nat} {b : BitVec 32} 
       (Proof.Ed25519.dblPoint (slideVal a D p₀ (p₀ - (p + 1)))).T := by
     rw [ve, pointDouble_t, uu.mem, h.acc]
   refine WP.mono (digitLoad_ok cv hp ((vk.rest.gpr _ (by decide)).trans u11)
-    ((dig_keep fv hp).trans (h.dig p hp)) hD) fun t ⟨rt, mt, t10, tz⟩ => ?_
+    ((dig_keep fv hp).trans (h.dig p hp)) hD) fun t ⟨rt, mt, _, tz⟩ => ?_
   refine ⟨(MulKeep.of_rest ru (by decide) uu.mem).trans ((MulKeep.of_powers (PowersKeep.of_keep vk)).trans
       (MulKeep.of_rest rt (by decide) mt)),
     ⟨cv.of_rest rt (by decide), by rw [mt]; exact vl, by rw [mt]; exact vd, by rw [mt]; exact vp,
-      by rw [mt]; exact vt, ?_, t10,
+      by rw [mt]; exact vt, ?_,
       fun j hj => by rw [mt, tab_keep fv hj]; exact h.tab j hj,
       fun q hq => by rw [mt, dig_keep fv hq]; exact h.dig q hq⟩, tz⟩
   rw [rt.gpr _ (by decide), vk.rest.gpr _ (by decide)]
   exact u11
 
-/-- The entry of the digit `d` in `r10` added to the sum `q`, which has its `T`. -/
-theorem addEntry_ok {a q : Spec.Ed25519.Point} {b : BitVec 32} {d : Nat} {s : State} (hc : Ctx b s)
+/-- The entry of the digit `d` at position `p` added to the sum `q`, which has its `T`. -/
+theorem addEntry_ok {a q : Spec.Ed25519.Point} {b : BitVec 32} {p d : Nat} {s : State} (hc : Ctx b s)
     (hl : AllLim s.mem b) (hd : env s.mem b 16 = Spec.Ed25519.d) (hq : point (env s.mem b) 0 1 2 3 = q)
-    (h10 : s.gpr .r10 = BitVec.ofNat 32 d)
+    (hp : p < 256) (h11 : s.gpr .r10 = BitVec.ofNat 32 p)
+    (hg : s.mem (State.addr b + BitVec.ofNat 64 (DIG + p)) = BitVec.ofNat 8 d)
     (ht : ∀ j < 8, tablePoint s.mem b (TBA + 128 * j) = oddMul a j) (ho : d % 2 = 1) (hD : d < 16) :
     WP isa (addEntry umaal) s fun t => AccKeep b s t ∧ AllLim t.mem b ∧ env t.mem b 16 = Spec.Ed25519.d ∧
       point (env t.mem b) 0 1 2 3 = Spec.Ed25519.pointAdd (oddMul a ((d - 1) / 2)) q := by
@@ -1301,7 +1320,9 @@ theorem addEntry_ok {a q : Spec.Ed25519.Point} {b : BitVec 32} {d : Nat} {s : St
   obtain uq := ((congrArg (fun e => point e 4 5 6 7) ue).trans (copyPointToQ_eval _)).trans hq
   obtain ud : env u.mem b 16 = Spec.Ed25519.d := by rw [ue, copyPointToQ_d]; exact hd
   refine WP.seq ?_
-  refine WP.seq (WP.mono (digitAddr_ok cu hD ho ((uk.rest.gpr _ (by decide)).trans h10)) fun v ⟨vr, vm, vp⟩ => ?_)
+  refine WP.seq (WP.mono (digitAddr_ok cu hp ((uk.rest.gpr _ (by decide)).trans h11)
+    ((dig_keep uk.frame hp).trans hg) hD) fun v ⟨vr, vm, vp⟩ => ?_)
+  rw [digitEntry_odd b hD ho] at vp
   obtain cv := cu.of_rest vr (by decide)
   obtain hj : (d - 1) / 2 < 8 := by omega_using [hD]
   refine WP.mono (fromTableCall_ok cv (by rw [vm]; exact ul) vp (by simp only [TBA]; omega_using [])
@@ -1336,7 +1357,8 @@ theorem slideTail_ok {a : Spec.Ed25519.Point} {D : Nat → Nat} {b : BitVec 32} 
     obtain ⟨ho, _⟩ := (hD p).resolve_left hne
     refine WP.seq (WP.mono (doubleT_ok h.ctx h.lim h.acc h.eh) fun u ⟨uk, ul, up, uo⟩ => ?_)
     refine WP.mono (addEntry_ok (a := a) (uk.ctx h.ctx) ul ((uo 16 (by decide)).trans h.d) up
-      ((uk.rest.gpr _ (by decide)).trans h.r10) (fun j hj => by rw [tab_keep uk.frame hj]; exact h.tab j hj) ho hDp)
+      hp ((uk.rest.gpr _ (by decide)).trans h.r10)
+      ((dig_keep uk.frame hp).trans (h.dig p hp)) (fun j hj => by rw [tab_keep uk.frame hj]; exact h.tab j hj) ho hDp)
       fun t ⟨tk, tl, td, tp⟩ => ⟨(AccKeep.of_keep uk).trans tk, tl, td, ?_⟩
     rw [tp, slideVal_at a D hp₀, ite_eq_right hne]
   · intro hb
@@ -1344,7 +1366,7 @@ theorem slideTail_ok {a : Spec.Ed25519.Point} {D : Nat → Nat} {b : BitVec 32} 
     refine WP.seq (wp_cmp (op2_imm (by decide)) fun u fu zu => WP.block_nil ?_)
     obtain ku : AccKeep b s u := AccKeep.of_rest (fu.rest []) (by decide) fu.mem
     obtain ez : isa.eval .eq u = some (decide (p = 0)) := by
-      rw [eval_eq, zu, h.r11]
+      rw [eval_eq, zu, h.r10]
       show some (BitVec.ofNat 32 p - 0#32 == 0#32) = _
       rw [BitVec.sub_zero]
       exact congrArg some (ofNat_beq_zero (by omega_using [hp]))
@@ -1368,7 +1390,7 @@ theorem slideStep_ok {a : Spec.Ed25519.Point} {D : Nat → Nat} {b : BitVec 32} 
   rw [slideStep]
   refine WP.seq (WP.mono (slideHead_ok h hp hDp) fun u ⟨uk, uh, uz⟩ => ?_)
   refine WP.seq (WP.mono (slideTail_ok uh uz hp₀ hp hD) fun x ⟨xk, xl, xd, xp⟩ => ?_)
-  obtain x11 : x.gpr .r11 = BitVec.ofNat 32 p := (xk.rest.gpr _ (by decide)).trans uh.r11
+  obtain x11 : x.gpr .r10 = BitVec.ofNat 32 p := (xk.rest.gpr _ (by decide)).trans uh.r10
   refine wp_cmp (op2_imm (by decide)) fun t ft zt => WP.block_nil
     ⟨uk.trans ((MulKeep.of_powers (PowersKeep.of_acc xk)).trans (MulKeep.of_rest (ft.rest []) (by decide) ft.mem)),
       ⟨(xk.ctx uh.ctx).of_rest (ft.rest []) (by decide), by rw [ft.mem]; exact xl, by rw [ft.mem]; exact xd,
@@ -1404,15 +1426,15 @@ def topZ (d p : Nat) : Bool := if d = 0 then decide (p = 0) else true
 
 /-- The position below `p + 1`, and its digit. -/
 theorem topHead_ok {D : Nat → Nat} {b : BitVec 32} {p : Nat} {s : State} (hc : Ctx b s) (hp : p < 256)
-    (h11 : s.gpr .r11 = BitVec.ofNat 32 (p + 1))
+    (h11 : s.gpr .r10 = BitVec.ofNat 32 (p + 1))
     (hg : ∀ q < 256, s.mem (State.addr b + BitVec.ofNat 64 (DIG + q)) = BitVec.ofNat 8 (D q)) (hD : D p < 16) :
-    WP isa (.block (([.dp .sub .r11 .r11 (.imm 1)] : List Instr) ++ digitLoad)) s fun t =>
-      Rest [.r3, .r10, .r11] s t ∧ t.mem = s.mem ∧ t.gpr .r11 = BitVec.ofNat 32 p ∧
-      t.gpr .r10 = BitVec.ofNat 32 (D p) ∧ t.z = decide (D p = 0) := by
+    WP isa (.block (([.dp .sub .r10 .r10 (.imm 1)] : List Instr) ++ digitLoad)) s fun t =>
+      Rest [.r3, .r10] s t ∧ t.mem = s.mem ∧ t.gpr .r10 = BitVec.ofNat 32 p ∧
+      t.gpr .r3 = BitVec.ofNat 32 (D p) ∧ t.z = decide (D p = 0) := by
   rw [WP.block_append_iff]
   refine wp_dp (op2_imm (by decide)) fun u uu => WP.block_nil ?_
-  obtain ru : Rest [.r11] s u := uu.rest (by decide)
-  obtain u11 : u.gpr .r11 = BitVec.ofNat 32 p := by
+  obtain ru : Rest [.r10] s u := uu.rest (by decide)
+  obtain u11 : u.gpr .r10 = BitVec.ofNat 32 p := by
     rw [uu.gpr, dpVal, h11]
     exact ofNat_succ_sub_one p
   refine WP.mono (digitLoad_ok (hc.of_rest ru (by decide)) hp u11 (by rw [uu.mem]; exact hg p hp) hD)
@@ -1420,10 +1442,10 @@ theorem topHead_ok {D : Nat → Nat} {b : BitVec 32} {p : Nat} {s : State} (hc :
       (rt.gpr _ (by decide)).trans u11, t10, tz⟩
 
 theorem topStep_ok {D : Nat → Nat} {b : BitVec 32} {p : Nat} {s : State} (hc : Ctx b s) (hp : p < 256)
-    (h11 : s.gpr .r11 = BitVec.ofNat 32 (p + 1))
+    (h11 : s.gpr .r10 = BitVec.ofNat 32 (p + 1))
     (hg : ∀ q < 256, s.mem (State.addr b + BitVec.ofNat 64 (DIG + q)) = BitVec.ofNat 8 (D q)) (hD : D p < 16) :
-    WP isa topStep s fun t => Rest [.r3, .r10, .r11] s t ∧ t.mem = s.mem ∧
-      t.gpr .r11 = BitVec.ofNat 32 p ∧ t.gpr .r10 = BitVec.ofNat 32 (D p) ∧ t.z = topZ (D p) p := by
+    WP isa topStep s fun t => Rest [.r3, .r10] s t ∧ t.mem = s.mem ∧
+      t.gpr .r10 = BitVec.ofNat 32 p ∧ t.gpr .r3 = BitVec.ofNat 32 (D p) ∧ t.z = topZ (D p) p := by
   rw [topStep]
   refine WP.seq (WP.mono (topHead_ok hc hp h11 hg hD) fun u ⟨ru, mu, u11, u10, uz⟩ => ?_)
   apply WP.ite (decide (D p = 0)) (by rw [eval_eq, uz])
@@ -1442,17 +1464,17 @@ theorem topStep_ok {D : Nat → Nat} {b : BitVec 32} {p : Nat} {s : State} (hc :
     rw [zt, BitVec.sub_self, topZ, ite_eq_right h0]
     rfl
 
-/-- The top digit: its position (`Slide.topPos`) in `r11`, and the digit in `r10`. -/
+/-- The top digit: its position (`Slide.topPos`) in `r10`, and the digit in `r3`. -/
 theorem topDigit_ok {D : Nat → Nat} {b : BitVec 32} {s : State} (hc : Ctx b s)
     (hg : ∀ q < 256, s.mem (State.addr b + BitVec.ofNat 64 (DIG + q)) = BitVec.ofNat 8 (D q))
     (hD : ∀ q, D q < 16) :
-    WP isa topDigit s fun t => Rest [.r3, .r10, .r11] s t ∧ t.mem = s.mem ∧
-      t.gpr .r11 = BitVec.ofNat 32 (Proof.Ed25519.Slide.topPos D 256) ∧
-      t.gpr .r10 = BitVec.ofNat 32 (D (Proof.Ed25519.Slide.topPos D 256)) := by
+    WP isa topDigit s fun t => Rest [.r3, .r10] s t ∧ t.mem = s.mem ∧
+      t.gpr .r10 = BitVec.ofNat 32 (Proof.Ed25519.Slide.topPos D 256) ∧
+      t.gpr .r3 = BitVec.ofNat 32 (D (Proof.Ed25519.Slide.topPos D 256)) := by
   rw [topDigit]
   refine WP.seq (wp_mov (op2_imm (by decide)) fun u uu => WP.block_nil ?_)
-  refine WP.loop (M := isa) (Inv := fun n t => 0 < n ∧ n ≤ 256 ∧ Rest [.r3, .r10, .r11] s t ∧ t.mem = s.mem ∧
-    t.gpr .r11 = BitVec.ofNat 32 n ∧ Proof.Ed25519.Slide.topPos D 256 = Proof.Ed25519.Slide.topPos D n)
+  refine WP.loop (M := isa) (Inv := fun n t => 0 < n ∧ n ≤ 256 ∧ Rest [.r3, .r10] s t ∧ t.mem = s.mem ∧
+    t.gpr .r10 = BitVec.ofNat 32 n ∧ Proof.Ed25519.Slide.topPos D 256 = Proof.Ed25519.Slide.topPos D n)
     ?_ 256 u ⟨by decide, le_rfl, uu.rest (by decide), uu.mem, uu.gpr, rfl⟩
   intro n x ⟨n0, n256, rx, mx, x11, xt⟩
   obtain ⟨p, rfl⟩ : ∃ p, n = p + 1 := ⟨n - 1, by omega_using [n0]⟩
@@ -1479,7 +1501,8 @@ theorem slideStart_ok {a : Spec.Ed25519.Point} {D : Nat → Nat} {b : BitVec 32}
     (hc : Ctx b s) (hl : AllLim s.mem b) (hd : env s.mem b 16 = Spec.Ed25519.d)
     (ht : ∀ j < 8, tablePoint s.mem b (TBA + 128 * j) = oddMul a j)
     (hg : ∀ q < 256, s.mem (State.addr b + BitVec.ofNat 64 (DIG + q)) = BitVec.ofNat 8 (D q))
-    (h11 : s.gpr .r11 = BitVec.ofNat 32 p₀) (h10 : s.gpr .r10 = BitVec.ofNat 32 (D p₀))
+    (h11 : s.gpr .r10 = BitVec.ofNat 32 p₀) (hp : p₀ < 256)
+    (h3 : s.gpr .r3 = BitVec.ofNat 32 (D p₀))
     (hD : D p₀ = 0 ∨ (D p₀ % 2 = 1 ∧ D p₀ < 16)) :
     WP isa slideStart s fun t => AccKeep b s t ∧ SlideAt a D b p₀ p₀ t := by
   obtain hlt : D p₀ < 16 := by rcases hD with e | e <;> omega_using [e]
@@ -1489,7 +1512,7 @@ theorem slideStart_ok {a : Spec.Ed25519.Point} {D : Nat → Nat} {b : BitVec 32}
   obtain cu := ku.ctx hc
   obtain hz : isa.eval .ne u = some (!decide (D p₀ = 0)) := by
     show some (!u.z) = _
-    rw [zu, h10]
+    rw [zu, h3]
     show some (!(BitVec.ofNat 32 (D p₀) - 0#32 == 0#32)) = _
     rw [BitVec.sub_zero]
     exact congrArg (fun z => some (!z)) (ofNat_beq_zero (by omega_using [hlt]))
@@ -1498,7 +1521,9 @@ theorem slideStart_ok {a : Spec.Ed25519.Point} {D : Nat → Nat} {b : BitVec 32}
     obtain hne : D p₀ ≠ 0 := by simpa using hb
     obtain ⟨ho, _⟩ := hD.resolve_left hne
     obtain hj : (D p₀ - 1) / 2 < 8 := by omega_using [hlt]
-    refine WP.seq (WP.mono (digitAddr_ok cu hlt ho (by rw [fu.gpr]; exact h10)) fun v ⟨vr, vm, vp⟩ => ?_)
+    refine WP.seq (WP.mono (digitAddr_ok cu hp (by rw [fu.gpr]; exact h11)
+      (by rw [fu.mem]; exact hg p₀ hp) hlt) fun v ⟨vr, vm, vp⟩ => ?_)
+    rw [digitEntry_odd b hlt ho] at vp
     obtain cv := cu.of_rest vr (by decide)
     refine WP.mono (fromTableCall_ok cv (by rw [vm, fu.mem]; exact hl) vp (by simp only [TBA]; omega_using [])
       (by simp only [TBA]; omega_using [hj])) fun t ⟨tr, tf, tl, tp, th⟩ => ?_
@@ -1522,14 +1547,14 @@ theorem slideStart_ok {a : Spec.Ed25519.Point} {D : Nat → Nat} {b : BitVec 32}
 /-- The test of the top digit's position. -/
 theorem slideTest_ok {a : Spec.Ed25519.Point} {D : Nat → Nat} {b : BitVec 32} {p₀ : Nat} {s : State}
     (h : SlideAt a D b p₀ p₀ s) (hp₀ : p₀ < 256) :
-    WP isa (.block [.cmp .r11 (.imm 0)]) s fun u => MulKeep b 1632 6144 s u ∧ SlideAt a D b p₀ p₀ u ∧
+    WP isa (.block [.cmp .r10 (.imm 0)]) s fun u => MulKeep b 1632 6144 s u ∧ SlideAt a D b p₀ p₀ u ∧
       u.z = decide (p₀ = 0) := by
   refine wp_cmp (op2_imm (by decide)) fun u fu zu => WP.block_nil ?_
   obtain ku : MulKeep b 1632 6144 s u := MulKeep.of_rest (fu.rest []) (by decide) fu.mem
   refine ⟨ku, ⟨ku.ctx h.ctx, by rw [fu.mem]; exact h.lim, by rw [fu.mem]; exact h.d, by rw [fu.mem]; exact h.acc,
-    by rw [fu.gpr]; exact h.r11, fun j hj => by rw [fu.mem]; exact h.tab j hj,
+    by rw [fu.gpr]; exact h.r10, fun j hj => by rw [fu.mem]; exact h.tab j hj,
     fun q hq => by rw [fu.mem]; exact h.dig q hq⟩, ?_⟩
-  rw [zu, h.r11]
+  rw [zu, h.r10]
   show (BitVec.ofNat 32 p₀ - 0#32 == 0#32) = _
   rw [BitVec.sub_zero]
   exact ofNat_beq_zero (by omega_using [hp₀])
@@ -1580,7 +1605,8 @@ theorem publicMul_ok {s : State} {b ptr : BitVec 32} (hc : Ctx b s) (hl : AllLim
     fun x ⟨xr, xm, x11, x10⟩ => ?_)
   obtain kx : PointKeep b w x := PointKeep.of_mul (MulKeep.of_rest xr (by decide) xm)
   rw [← xm] at tw wd
-  refine WP.seq (WP.mono (slideStart_ok (kx.ctx cw) tw.1 tw.2.1 tw.2.2 wd x11 x10 (hD _)) fun y ⟨yk, ya⟩ => ?_)
+  refine WP.seq (WP.mono (slideStart_ok (kx.ctx cw) tw.1 tw.2.1 tw.2.2 wd x11
+    (Proof.Ed25519.Slide.topPos_lt _ (by decide)) x10 (hD _)) fun y ⟨yk, ya⟩ => ?_)
   refine WP.mono (slideRest_ok ya (Proof.Ed25519.Slide.topPos_lt _ (by decide)) hD) fun t ⟨tk, ta⟩ => ?_
   refine ⟨uk.trans (kv.trans (kw.trans (kx.trans ((PointKeep.of_mul (MulKeep.of_powers (PowersKeep.of_acc yk))).trans
     (PointKeep.of_mul tk))))), ta.lim, ta.d, ?_⟩
@@ -2300,28 +2326,23 @@ theorem verifyFinish_ok {s : State} {b : BitVec 32} {g : Reg → BitVec 32}
     (hc : Ctx b s) (hs : ScalarSaved (State.addr b) g s.mem) :
     WP isa (.block verifyFinish) s fun t =>
       (∀ i < 8, t.gpr (scalarSavedReg i) = g (scalarSavedReg i)) ∧
-      Rest [.r0, .r1, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12, .lr] s t ∧
-      t.mem = s.mem ∧ t.gpr .r0 = s.gpr .r9 ∧
-      t.gpr .lr = s.mem.readW (State.addr b + BitVec.ofNat 64 LRS) 32 := by
-  show WP isa (.block (([.mov .r1 (.reg .r9)] : List Instr) ++ ((scratchAddr LRS ++ ([.ldr .lr .r12 0] : List Instr)) ++
-    (scalarRestore ++ ([.mov .r0 (.reg .r1)] : List Instr))))) s _
+      Rest [.r0, .r1, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .lr] s t ∧
+      t.mem = s.mem ∧ t.gpr .r0 = s.gpr .r9 := by
+  show WP isa (.block (([.mov .r1 (.reg .r9)] : List Instr) ++
+    (scalarRestore ++ ([.mov .r0 (.reg .r1)] : List Instr)))) s _
   rw [WP.block_append_iff]
   refine wp_mov (op2_reg _ _) fun u hu => WP.block_nil ?_
   obtain hcu : Ctx b u := hc.of_rest (hu.rest (ws := [Reg.r1]) (by decide)) (by decide)
-  refine WP.append (loadLr_ok hcu) fun u' ⟨r', m', l'⟩ => ?_
   rw [WP.block_append_iff]
-  obtain hs' : ScalarSaved (State.addr b) g u'.mem := by rw [m', hu.mem]; exact hs
-  refine WP.mono (scalarRestore_ok (hcu.of_rest r' (by decide)) hs')
-    fun v ⟨vg, vr, vm⟩ => ?_
+  refine WP.mono (scalarRestore_ok (g := g) hcu (by rw [hu.mem]; exact hs)) fun v ⟨vg, vr, vm⟩ => ?_
   refine wp_mov (op2_reg _ _) fun t ht => WP.block_nil ?_
-  refine ⟨fun i hi => ?_, (hu.rest (by decide)).trans ((r'.mono (by decide)).trans ((vr.mono (by decide)).trans
-    (ht.rest (by decide)))), ht.mem.trans (vm.trans (m'.trans hu.mem)), ?_, ?_⟩
+  refine ⟨fun i hi => ?_, (hu.rest (by decide)).trans ((vr.mono (by decide)).trans (ht.rest (by decide))),
+    ht.mem.trans (vm.trans hu.mem), ?_⟩
   · rw [ht.other _ (by
       obtain h : ∀ i < 8, scalarSavedReg i ≠ Reg.r0 := by decide
       exact h i hi)]
     exact vg i hi
-  · rw [ht.gpr, vr.gpr _ (by decide), r'.gpr _ (by decide), hu.gpr]
-  · rw [ht.other _ (by decide), vr.gpr _ (by decide), l', hu.mem]
+  · rw [ht.gpr, vr.gpr _ (by decide), hu.gpr]
 
 end VG.Proof.Ed25519.Arm
 end
@@ -2332,13 +2353,13 @@ section
 namespace VG.Proof.Ed25519.Arm
 open VG VG.Arm VG.Impl.Ed25519.Arm VG.Proof.X25519.Arm
 
-theorem verifyHeadersSaved_ok {s : State} (h : VerifyPre s) :
-    WP isa (.block (scalarSave .r3 ++ verifyHeaders)) s fun t =>
+theorem verifySetup_ok {s : State} (h : VerifyPre s) :
+    WP isa (.block verifySetup) s fun t =>
       VerifyContext (s.gpr .r3) (s.gpr .r0) (s.gpr .r1) (s.gpr .r2) t ∧
       ScalarSaved (State.addr (s.gpr .r3)) s.gpr t.mem ∧ Rest [.r0, .r12] s t ∧
       Frame [⟨State.addr (s.gpr .r3), 8192⟩] s.mem t.mem := by
   obtain hw : (⟨State.addr (s.gpr .r3), 8192⟩ : Region) ∈ s.wr := by rw [h.wr]; exact List.mem_singleton_self _
-  rw [WP.block_append_iff]
+  rw [verifySetup, WP.block_append_iff]
   refine WP.mono (scalarSave_ok rfl h.f3 hw) fun u ⟨us, uf, ug, uk⟩ => ?_
   refine WP.mono (verifyHeaders_ok (by rw [ug]) h.f3 (by rw [uk.wr]; exact hw))
     fun t ⟨tc, tk, tf, tp, ts, th⟩ => ?_
@@ -2365,37 +2386,6 @@ theorem verifyHeadersSaved_ok {s : State} (h : VerifyPre s) :
     rw [List.mem_singleton.mp hr]
     exact Offset.disjoint _ (.inl (by omega_arith)) (by omega_arith) (by decide)
 
-theorem verifySetup_ok {s : State} (h : VerifyPre s) :
-    WP isa (.block verifySetup) s fun t =>
-      VerifyContext (s.gpr .r3) (s.gpr .r0) (s.gpr .r1) (s.gpr .r2) t ∧
-      ScalarSaved (State.addr (s.gpr .r3)) s.gpr t.mem ∧
-      t.mem.readW (State.addr (s.gpr .r3) + BitVec.ofNat 64 LRS) 32 = s.gpr .lr ∧ Rest [.r0, .r12] s t ∧
-      Frame [⟨State.addr (s.gpr .r3), 8192⟩] s.mem t.mem := by
-  show WP isa (.block ((scalarSave .r3 ++ verifyHeaders) ++
-    (scratchAddr LRS ++ ([.str .lr .r12 0] : List Instr)))) s _
-  refine WP.append (verifyHeadersSaved_ok h) fun u ⟨uc, us, uk, uf⟩ => ?_
-  refine WP.mono (saveLr_ok uc.ctx) fun t ⟨tr, tm⟩ => ?_
-  have hS : LRS = 8172 := rfl
-  obtain sep : ∀ d, d + 4 ≤ 8172 → t.mem.readW (State.addr (s.gpr .r3) + BitVec.ofNat 64 d) 32 =
-      u.mem.readW (State.addr (s.gpr .r3) + BitVec.ofNat 64 d) 32 := fun d hd => by
-    rw [tm]
-    exact Mem.readW_writeW_sep (Offset.sep _ (d := d) (e := LRS) (n := 4) (k := 4) (by omega_arith) (by omega_arith)
-      (by omega_arith)) (by decide)
-  have inp {p : BitVec 32} {n : Nat} (hi : VerifyInput (s.gpr .r3) p n u) : VerifyInput (s.gpr .r3) p n t :=
-    ⟨hi.fit, fun i hn => by rw [tr.rd, tr.wr]; exact hi.readable i hn, hi.separate⟩
-  refine ⟨⟨uc.ctx.of_rest tr (by decide), inp uc.pkInput, inp uc.sigInput, inp uc.challengeInput,
-      (sep 8160 (by decide)).trans uc.pkHeader, (sep 8164 (by decide)).trans uc.sigHeader,
-      (sep 8168 (by decide)).trans uc.challengeHeader,
-      by
-        rw [challenge_frame (b := s.gpr .r3) (by
-          rw [tm]
-          exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _
-            (Offset.contains_base _ (by decide) (by decide))) uc.challengeInput.separate]
-        exact uc.challengeTop⟩,
-    fun i hi => (sep (4 * i) (by omega_arith)).trans (us i hi), ?_, (uk.mono (by decide)).trans (tr.mono (by decide)), ?_⟩
-  · rw [tm, Mem.readW_writeW_self32, uk.gpr _ (by decide)]
-  · rw [tm]; exact uf.writeW (List.mem_singleton_self _) _ (Offset.contains_base _ (by decide) (by decide))
-
 end VG.Proof.Ed25519.Arm
 end
 
@@ -2408,7 +2398,7 @@ variable {umaal : Bool}
 theorem verifyEquation_correct {s : State} (h : VerifyPre s) :
     WP isa (verifyEquation umaal) s fun t => abiPreserved s t ∧ verifyLocal.post s t := by
   refine VG.Arm.wp_align.mpr ?_
-  refine WP.seq (WP.mono_syms (verifySetup_ok h) fun u ⟨uc, us, ul, uk, uf⟩ syu => ?_)
+  refine WP.seq (WP.mono_syms (verifySetup_ok h) fun u ⟨uc, us, uk, uf⟩ syu => ?_)
   obtain ut : VerifyTbl (s.gpr .r3) (s.syms combSym) u :=
     ⟨h.tbl.of_frame (by rw [uk.rd, uk.wr]) uf fun r hr => by rw [List.mem_singleton.mp hr]; exact h.tbl_ws,
       h.tbl_ws, congrFun syu _⟩
@@ -2416,13 +2406,7 @@ theorem verifyEquation_correct {s : State} (h : VerifyPre s) :
   obtain vs : ScalarSaved (State.addr (s.gpr .r3)) s.gpr v.mem := us.frame vk.frame fun r hr i hi => by
     simp only [combReturnRegion, combReturn, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl <;> exact Offset.disjoint _ (.inl (by omega_arith)) (by omega_arith) (by decide)
-  obtain lv : v.mem.readW (State.addr (s.gpr .r3) + BitVec.ofNat 64 LRS) 32 = s.gpr .lr := by
-    refine (BitVec.eq_of_toNat_eq (wd_frame vk.frame fun r hr => ?_)).trans ul
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl
-    · exact Offset.disjoint _ (.inr (by decide)) (by decide) (by decide)
-    · exact Offset.disjoint _ (.inl (by decide)) (by decide) (by decide)
-  refine WP.mono (verifyFinish_ok (vk.ctx uc.ctx) vs) fun t ⟨tg, tk, _, tv, tl⟩ => ?_
+  refine WP.mono (verifyFinish_ok (vk.ctx uc.ctx) vs) fun t ⟨tg, tk, _, tv⟩ => ?_
   refine ⟨⟨fun r hr => ?_, by rw [tk.sp, vk.rest.sp, uk.sp]⟩, ?_⟩
   · simp only [preserved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -2433,8 +2417,8 @@ theorem verifyEquation_correct {s : State} (h : VerifyPre s) :
     · exact tg 4 (by decide)
     · exact tg 5 (by decide)
     · exact tg 6 (by decide)
+    · rw [tk.gpr _ (by decide), vk.rest.gpr _ (by decide), uk.gpr _ (by decide)]
     · exact tg 7 (by decide)
-    · rw [tl, lv]
   · have bytes (p : BitVec 32) (n : Nat) (hn : n ≤ 64)
         (hd : (⟨State.addr p, n⟩ : Region).Disjoint ⟨State.addr (s.gpr .r3), 8192⟩) :
         Spec.Ed25519.bytesAt u.mem (State.addr p) n = Spec.Ed25519.bytesAt s.mem (State.addr p) n := by

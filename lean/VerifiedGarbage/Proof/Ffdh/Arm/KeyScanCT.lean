@@ -87,7 +87,7 @@ theorem keyScanStep_ct {base src : BitVec 32} {len : Nat} {bs : List Byte}
 
 theorem keyScanTail {base src : BitVec 32} {len : Nat} {bs : List Byte} {s t : State}
     (h : KeyScanState base src len bs s) (positive : 1 < bs.length)
-    (mem : t.mem = s.mem) (rest : Rest [.r3, .r4, .r6, .r11] s t)
+    (mem : t.mem = s.mem) (rest : Rest [.r3, .r4, .r6, .r12] s t)
     (ptr : t.gpr .r4 = src + 1) (count : t.gpr .r6 = BitVec.ofNat 32 (bs.length - 1)) :
     KeyScanState base (src + 1) len (bs.drop 1) t := by
   have frame : Frame [] s.mem t.mem := by rw [mem]; exact Frame.refl _ _

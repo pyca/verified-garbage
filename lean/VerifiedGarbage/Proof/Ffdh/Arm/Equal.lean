@@ -26,9 +26,9 @@ theorem equalFlags (a b : Nat) :
 
 theorem equalFinish_ok (s : State) {base : BitVec 32} {len w : Nat}
     (h : ArithmeticReady base len w s) :
-    WP isa (.block [.ldr .r3 .r0 136, .dp .orr .r11 .r11 (.reg .r3), .dp .eor .r11 .r11 (.imm 1)]) s fun t =>
-      (t.gpr .r11 = (s.gpr .r11 ||| s.mem.readW (off (State.addr base) 136) 32) ^^^ 1 ∧
-      t.mem = s.mem) ∧ Rest [.r3, .r11] s t := by
+    WP isa (.block [.ldr .r3 .r0 136, .dp .orr .r5 .r5 (.reg .r3), .dp .eor .r5 .r5 (.imm 1)]) s fun t =>
+      (t.gpr .r5 = (s.gpr .r5 ||| s.mem.readW (off (State.addr base) 136) 32) ^^^ 1 ∧
+      t.mem = s.mem) ∧ Rest [.r3, .r5] s t := by
   have size : 256 ≤ 8 * len := by
     have := h.layout.2.2.1
     simp only [arrAt, Proof.Rsa.Mont.hdrBytes] at this
@@ -36,13 +36,13 @@ theorem equalFinish_ok (s : State) {base : BitVec 32} {len w : Nat}
   have addr : State.addr (base + BitVec.ofNat 32 136) = off (State.addr base) 136 :=
     VG.Arm.addr_add (by have := h.workspace.nowrap; omega_using [size, this])
   have read := h.workspace.read (off := 136) (by omega_using [size])
-  refine withRest_all [.r3, .r11] ?_ (by rfl) (by rfl)
+  refine withRest_all [.r3, .r5] ?_ (by rfl) (by rfl)
   ffrun [h.ptr, addr, read, off]
 
 theorem equal_ok (s : State) {base : BitVec 32} {len w a b : Nat}
     (h : ArithmeticReady base len w s) (ha : Operand a) (hb : Operand b) :
     WP isa (VG.Impl.Ffdh.Arm.equal a b) s fun t => ArithmeticReady base len w t ∧
-      t.gpr .r11 = (if numAt s.mem (State.addr base) w a = numAt s.mem (State.addr base) w b then 1 else 0) ∧
+      t.gpr .r5 = (if numAt s.mem (State.addr base) w a = numAt s.mem (State.addr base) w b then 1 else 0) ∧
       (∀ q, Operand q → numAt t.mem (State.addr base) w q = numAt s.mem (State.addr base) w q) ∧
       Frame [⟨State.addr base, 8 * len⟩] s.mem t.mem ∧ Rest roundClobbers s t := by
   have fits : arrAt w 8 ≤ 8 * len := h.width ▸ h.layout.2.2.1

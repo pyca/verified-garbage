@@ -44,14 +44,14 @@ inductive Dir | encrypt | decrypt
 def slotAddr (r : Reg) (k : Nat) : Instr := .dp .add r sb (.imm (BitVec.ofNat 32 (4 * k)))
 
 /-- Plane `j` of the subkey's word in `q 4`, to word `w` of the entry at
-`kp`: bit `j` of each byte, masked into `q 5` by `t1 = 0x01010101` and
+`kp`: bit `j` of each byte, masked into `q 5` by `t0 = 0x01010101` and
 spread over its byte by three shifted XORs (their bits never overlap). -/
 def keyPlane (w j : Nat) : List Instr :=
-  [.dp .and (q 5) t1 (if j = 0 then .reg (q 4) else lsrOp (q 4) j), .dp .eor (q 5) (q 5) (rorOp (q 5) 31),
+  [.dp .and (q 5) t0 (if j = 0 then .reg (q 4) else lsrOp (q 4) j), .dp .eor (q 5) (q 5) (rorOp (q 5) 31),
    .dp .eor (q 5) (q 5) (rorOp (q 5) 30), .dp .eor (q 5) (q 5) (rorOp (q 5) 28), .str (q 5) kp (4 * (8 * w + j))]
 
 /-- The planes of the word in `q 4` to words `8 w …` of the entry at `kp`. -/
-def keyPlanes (w : Nat) : List Instr := imm32 t1 0x01010101 ++ (List.range 8).flatMap (keyPlane w)
+def keyPlanes (w : Nat) : List Instr := imm32 t0 0x01010101 ++ (List.range 8).flatMap (keyPlane w)
 
 /-- Bitslice the subkey at `[r12 + d]` (its bytes the most significant
 first, so that a little-endian load puts byte `i` at bits `8 i … 8 i + 7`)
@@ -94,9 +94,9 @@ def keys (dir : Dir) : Prog isa :=
 
 /-! ## Eight blocks, in the tail buffer -/
 
-/-- Word `w` of the eight blocks (in the tail buffer, at `r12`) to its planes. -/
+/-- Word `w` of the eight blocks (in the tail buffer, at `lr`) to its planes. -/
 def toBsWord (w : Nat) : List Instr :=
-  (List.range 8).map (fun b => .ldr (q b) u7 (4 * (4 * b + w))) ++ ortho ++
+  (List.range 8).map (fun b => .ldr (q b) .lr (4 * (4 * b + w))) ++ ortho ++
   (List.range 8).map (fun j => stS (stateSlot w j) (q j))
 
 /-- XOR the 32 words at `kp` into the state's planes: those of `D1` then
@@ -109,7 +109,7 @@ def whiten (swap : Bool) : List Instr :=
 /-- Bitslice both halves and whiten them (`kw1` for `D1`, `kw2` for `D2`);
 `kp` is left at the first round's entry. -/
 def head : List Instr :=
-  slotAddr u7 tailSlot :: (List.range 4).flatMap toBsWord ++ [slotAddr kp keySlot] ++ whiten false ++
+  slotAddr .lr tailSlot :: (List.range 4).flatMap toBsWord ++ [slotAddr kp keySlot] ++ whiten false ++
     [.dp .add kp kp (.imm 128)]
 
 /-- Two rounds: `D2 ^= F(D1, k)`, `D1 ^= F(D2, k')`; Z when `kp` reaches the

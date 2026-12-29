@@ -11,7 +11,7 @@ import VerifiedGarbage.Proof.Framework.PlainSimp
 # Short Weierstrass curves on 32-bit ARM: copies and selections
 
 `copy k o a` writes `[a]` to `[o]` (`copy_ok`, `k` 32-bit words), `sel k o a
-b` writes `[a]` or `[b]` to `[o]` by the mask `r10` (`sel_ok`; `o` may be `a`
+b` writes `[a]` or `[b]` to `[o]` by the mask `lr` (`sel_ok`; `o` may be `a`
 or `b`), `selPt` does so for the three coordinates of a point
 (`selPt_ok`). Each changes only `[o]` and `r4` (and `r5` for the
 selections), and keeps the regions. Constants are in `Const.lean`.
@@ -49,13 +49,13 @@ theorem copy_ok {size : Nat} : ∀ (k : Nat) {s : State} {base : Addr} {o a : Na
     rw [val32, val32, O₃.w32 (by omega_using []) (by omega_using [ho, hn]), e₃, O₂.val32 (by omega_using [hsep]) (by omega_using [ha, hn]), m₂.mem,
       w32_write_self, u₁.gpr]
 
-/-- `[o] = [b]` if the mask `r10` is all ones (`c`), `[a]` if it is zero; `o`
+/-- `[o] = [b]` if the mask `m` is all ones (`c`), `[a]` if it is zero; `o`
 at or below `a` and `b`, or apart from them. -/
-theorem sel_ok {size : Nat} (c : Bool) : ∀ (k : Nat) {s : State} {base : Addr} {o a b : Nat},
-    Scr s base size → s.gpr .r10 = (if c then BitVec.allOnes 32 else 0) →
+theorem selBy_ok {size : Nat} {m : Reg} (hm : m ≠ .r4 ∧ m ≠ .r5) (c : Bool) : ∀ (k : Nat) {s : State} {base : Addr} {o a b : Nat},
+    Scr s base size → s.gpr m = (if c then BitVec.allOnes 32 else 0) →
     o + 4 * k ≤ size → a + 4 * k ≤ size → b + 4 * k ≤ size →
     (o ≤ a ∨ a + 4 * k ≤ o) → (o ≤ b ∨ b + 4 * k ≤ o) →
-    WP isa (.block (sel k o a b)) s fun s' =>
+    WP isa (.block (sel k o a b m)) s fun s' =>
       val32 s'.mem base o k = (if c then val32 s.mem base b k else val32 s.mem base a k) ∧
       Rest [.r4, .r5] s s' ∧ Outside base o (4 * k) s.mem s'.mem
   | 0, _, _, _, _, _, _, _, _, _, _, _, _ => WP.block_nil ⟨by cases c <;> rfl, Rest.refl _ _,
@@ -83,19 +83,19 @@ theorem sel_ok {size : Nat} (c : Bool) : ∀ (k : Nat) {s : State} {base : Addr}
       rw [m₆.mem, mem₅]; exact writeW32_outside _ _ _ (by omega_using [ho, hn])
     have a2 : s₂.gpr .r4 = s.mem.readW (off base a) 32 := by rw [u₂.other _ (by decide), u₁.gpr]
     have d2 : s₂.gpr .r5 = s.mem.readW (off base b) 32 := by rw [u₂.gpr, u₁.mem]
-    have c2 : s₂.gpr .r10 = s.gpr .r10 := by rw [u₂.other _ (by decide), u₁.other _ (by decide)]
+    have c2 : s₂.gpr m = s.gpr m := by rw [u₂.other _ hm.2, u₁.other _ hm.1]
     have d3 : s₃.gpr .r5 = s.mem.readW (off base b) 32 ^^^ s.mem.readW (off base a) 32 := by
       rw [u₃.gpr, VG.Proof.X25519.Arm.dpVal, d2, a2]
     have d4 : s₄.gpr .r5 = (s.mem.readW (off base b) 32 ^^^ s.mem.readW (off base a) 32) &&&
         (if c then BitVec.allOnes 32 else 0) := by
-      rw [u₄.gpr, VG.Proof.X25519.Arm.dpVal, d3, u₃.other _ (by decide), c2, hc]
+      rw [u₄.gpr, VG.Proof.X25519.Arm.dpVal, d3, u₃.other _ hm.2, c2, hc]
     have r4₅ : s₅.gpr .r4 = s.mem.readW (off base a) 32 ^^^
         ((s.mem.readW (off base b) 32 ^^^ s.mem.readW (off base a) 32) &&&
           (if c then BitVec.allOnes 32 else 0)) := by
       rw [u₅.gpr, VG.Proof.X25519.Arm.dpVal, d4, u₄.other _ (by decide), u₃.other _ (by decide), a2]
     rw [select_val] at r4₅
-    refine WP.mono (sel_ok c k hs₆ (o := o + 4) (a := a + 4) (b := b + 4)
-      (by rw [k₆.gpr _ (by decide), hc]) (by omega_using [ho]) (by omega_using [ha]) (by omega_using [hb]) (by omega_using [hsa]) (by omega_using [hsb]))
+    refine WP.mono (selBy_ok hm c k hs₆ (o := o + 4) (a := a + 4) (b := b + 4)
+      (by rw [k₆.gpr _ (by simp [hm.1, hm.2]), hc]) (by omega_using [ho]) (by omega_using [ha]) (by omega_using [hb]) (by omega_using [hsa]) (by omega_using [hsb]))
       fun s₇ ⟨e₇, k₇, O₇⟩ => ⟨?_, k₆.trans k₇, (O₆.mono (Nat.le_refl _) (by omega_using [])).trans
         (O₇.mono (by omega_using []) (by omega_using []))⟩
     have hw : w32 s₆.mem base o =
@@ -106,11 +106,21 @@ theorem sel_ok {size : Nat} (c : Bool) : ∀ (k : Nat) {s : State} {base : Addr}
     rw [val32, O₇.w32 (by omega_using []) (by omega_using [ho, hn]), e₇, hw, ha', hb']
     cases c <;> simp only [Bool.false_eq_true, ite_false, ite_true, val32]
 
-/-- `o = b` if the mask `r10` is all ones (`c`), `a` if it is zero, for points
+/-- `selBy_ok` for the mask `lr`. -/
+theorem sel_ok {size : Nat} (c : Bool) (k : Nat) {s : State} {base : Addr} {o a b : Nat}
+    (hs : Scr s base size) (hc : s.gpr .lr = (if c then BitVec.allOnes 32 else 0))
+    (ho : o + 4 * k ≤ size) (ha : a + 4 * k ≤ size) (hb : b + 4 * k ≤ size)
+    (hsa : o ≤ a ∨ a + 4 * k ≤ o) (hsb : o ≤ b ∨ b + 4 * k ≤ o) :
+    WP isa (.block (sel k o a b)) s fun s' =>
+      val32 s'.mem base o k = (if c then val32 s.mem base b k else val32 s.mem base a k) ∧
+      Rest [.r4, .r5] s s' ∧ Outside base o (4 * k) s.mem s'.mem :=
+  selBy_ok (by decide) c k hs hc ho ha hb hsa hsb
+
+/-- `o = b` if the mask `lr` is all ones (`c`), `a` if it is zero, for points
 whose slots (`n` 64-bit words) are in the working space, with `o`'s apart
 from each other and from `a`'s and `b`'s. -/
 theorem selPt_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) (c : Bool)
-    (hc : s.gpr .r10 = (if c then BitVec.allOnes 32 else 0)) {n : Nat} {o a b : Pt}
+    (hc : s.gpr .lr = (if c then BitVec.allOnes 32 else 0)) {n : Nat} {o a b : Pt}
     (hin : ∀ d ∈ [o.x, o.y, o.z, a.x, a.y, a.z, b.x, b.y, b.z], d + 8 * n ≤ size)
     (hoo : (o.x + 8 * n ≤ o.y ∨ o.y + 8 * n ≤ o.x) ∧ (o.x + 8 * n ≤ o.z ∨ o.z + 8 * n ≤ o.x) ∧
       (o.y + 8 * n ≤ o.z ∨ o.z + 8 * n ≤ o.y))

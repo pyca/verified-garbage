@@ -57,14 +57,14 @@ computes, padded; `[256, 512)`: 16 blocks of the associated data;
 
 ## Registers
 
-`r11` holds `W`, `r10` the key context and `r9` the number of rounds
-throughout; the functions called preserve them, and `r4`–`r8`, which hold
-pointers and counts across calls: `r4` the data (or associated data)
-pointer, `r5` a count of blocks or bytes, `r6` the block index `i`, `r7` the
-number of whole blocks (of the data, or those of the associated data left),
-`r8` the data or the buffer pointer of `HASH`. The other stack arguments are
-read when they are needed (the stack pointer is the one on entry outside the
-frames). `r0`–`r3`, `r12` and `lr` are temporaries.
+`r7` holds `W`, `r10` the key context and `r9` the number of rounds
+throughout; the functions called preserve them, and `r4`–`r6` and `r8`, which
+hold pointers and counts across calls: `r4` the data (or associated data)
+pointer, `r5` a count of blocks or bytes, `r6` the block index `i`, from which
+the number of blocks done or left is computed where it is needed, `r8` the data
+or the buffer pointer of `HASH`. The other stack arguments are read when they
+are needed (the stack pointer is the one on entry outside the frames).
+`r0`–`r3`, `r12` and `lr` are temporaries; `r11` is never written.
 
 The model has no register-offset addressing and branches only on `Z`: the
 bytes are copied and XORed through advancing pointers, counting down with
@@ -109,12 +109,12 @@ def xorB (pb qb cb : Reg) (pd qd cd : Nat) : List Instr :=
    .ldr .r0 pb (pd + 12), .ldr .r1 qb (qd + 12), .dp .eor .r0 .r0 (.reg .r1), .str .r0 cb (cd + 12)]
 
 /-- `W + d ← W + d ⊕ W + s`. -/
-def xorW (s d : Nat) : List Instr := xorB .r11 .r11 .r11 d s d
+def xorW (s d : Nat) : List Instr := xorB .r7 .r7 .r7 d s d
 
 /-- `W + d ← W + s` (all loads first). -/
 def copy16 (s d : Nat) : List Instr :=
-  [.ldr .r0 .r11 s, .ldr .r1 .r11 (s + 4), .ldr .r2 .r11 (s + 8), .ldr .r3 .r11 (s + 12), .str .r0 .r11 d,
-   .str .r1 .r11 (d + 4), .str .r2 .r11 (d + 8), .str .r3 .r11 (d + 12)]
+  [.ldr .r0 .r7 s, .ldr .r1 .r7 (s + 4), .ldr .r2 .r7 (s + 8), .ldr .r3 .r7 (s + 12), .str .r0 .r7 d,
+   .str .r1 .r7 (d + 4), .str .r2 .r7 (d + 8), .str .r3 .r7 (d + 12)]
 
 /-- `W + d ← double(b + s)` (§2): the block is big-endian, so each word is
 byte-reversed into `r0` (the most significant) to `r3`, shifted left by one
@@ -130,7 +130,7 @@ def dbl (b : Reg) (s d : Nat) : List Instr :=
    .mov .r2 (.shifted .r2 .lsl 1), .dp .orr .r2 .r2 (.shifted .r3 .lsr 31),
    .mov .r3 (.shifted .r3 .lsl 1), .dp .eor .r3 .r3 (.reg .r12),
    .rev .r0 .r0, .rev .r1 .r1, .rev .r2 .r2, .rev .r3 .r3,
-   .str .r0 .r11 d, .str .r1 .r11 (d + 4), .str .r2 .r11 (d + 8), .str .r3 .r11 (d + 12)]
+   .str .r0 .r7 d, .str .r1 .r7 (d + 4), .str .r2 .r7 (d + 8), .str .r3 .r7 (d + 12)]
 
 /-- `r12 := lr ∧ 1`, and `Z` set if it is zero. -/
 def low1 : List Instr := [.dp .and .r12 .lr (imm 1), .cmp .r12 (imm 0)]
@@ -139,7 +139,7 @@ def low1 : List Instr := [.dp .and .r12 .lr (imm 1), .cmp .r12 (imm 0)]
 bit of `lr` (from `i`, shifted right each time) is zero. -/
 def lNtz : Prog isa :=
   .seq (.block (copy16 l0O lO ++ ([.mov .lr (.reg .r6)] : List Instr) ++ low1))
-    (.ite .eq (.loop (.block (dbl .r11 lO lO ++ ([.mov .lr (.shifted .lr .lsr 1)] : List Instr) ++ low1)) .eq) (.block []))
+    (.ite .eq (.loop (.block (dbl .r7 lO lO ++ ([.mov .lr (.shifted .lr .lsr 1)] : List Instr) ++ low1)) .eq) (.block []))
 
 /-! ## Calls -/
 
@@ -154,20 +154,20 @@ def decFrame : Prog isa :=
 
 /-- The arguments of a call but the blocks: the key context's schedule, the
 number of rounds and the working space. -/
-def callArgs : List Instr := [.mov .r0 (.reg .r10), .mov .r1 (.reg .r9), addI .r12 .r11 scrO]
+def callArgs : List Instr := [.mov .r0 (.reg .r10), .mov .r1 (.reg .r9), addI .r12 .r7 scrO]
 
 /-- `ENCIPHER` of the block at `W + d`, in place. -/
-def encOne (d : Nat) : Prog isa := .seq (.block (callArgs ++ [addI .r2 .r11 d, .mov .r3 (imm 1)])) encFrame
+def encOne (d : Nat) : Prog isa := .seq (.block (callArgs ++ [addI .r2 .r7 d, .mov .r3 (imm 1)])) encFrame
 
 /-! ## `L_$`, `L_0` and `Offset_0` -/
 
 /-- `L_$` and `L_0` from `L_*` (bytes 240–255 of the key context). -/
-def lsetup : List Instr := dbl .r10 240 ldO ++ dbl .r11 ldO l0O
+def lsetup : List Instr := dbl .r10 240 ldO ++ dbl .r7 ldO l0O
 
 /-- `W + d ← pad(S)` (§4.1), `S` the `r5` bytes at `r4` (`0 < r5 < 16`):
 zeros, the bytes copied, and `0x80` after them. -/
 def padTo (d : Nat) : Prog isa :=
-  .seq (.block (zero16 d ++ [addI .r2 .r11 d, .mov .r1 (.reg .r4), .mov .r3 (.reg .r5)]))
+  .seq (.block (zero16 d ++ [addI .r2 .r7 d, .mov .r1 (.reg .r4), .mov .r3 (.reg .r5)]))
     (.seq copyLoop (.block [.mov .r0 (imm 0x80), .strb .r0 .r2 0]))
 
 /-- The nonce block (§4.2), `num2str(TAGLEN mod 128, 7) ‖ zeros ‖ 1 ‖ N`, at
@@ -177,22 +177,22 @@ nonce's bytes copied to the end of the block, and `TAGLEN`'s bits in the
 top of the first byte. Then `bottom` (its last 6 bits) to `W + botO`, and
 those bits cleared. -/
 def nonceBlock : Prog isa :=
-  .seq (.block (zero16 tmpO ++ [addI .r2 .r11 (tmpO + 15), .dp .sub .r2 .r2 (.reg .r5), .mov .r0 (imm 1),
+  .seq (.block (zero16 tmpO ++ [addI .r2 .r7 (tmpO + 15), .dp .sub .r2 .r2 (.reg .r5), .mov .r0 (imm 1),
       .strb .r0 .r2 0, addI .r2 .r2 1, .mov .r1 (.reg .r4), .mov .r3 (.reg .r5)]))
     (.seq copyLoop
-      (.block [.ldrSp .r0 20, .dp .and .r0 .r0 (imm 15), .mov .r0 (.shifted .r0 .lsl 4), .ldrb .r1 .r11 tmpO,
-        .dp .orr .r1 .r1 (.reg .r0), .strb .r1 .r11 tmpO, .ldrb .r1 .r11 (tmpO + 15),
-        .dp .and .r0 .r1 (imm 63), .str .r0 .r11 botO, .dp .and .r1 .r1 (imm 0xc0),
-        .strb .r1 .r11 (tmpO + 15)]))
+      (.block [.ldrSp .r0 20, .dp .and .r0 .r0 (imm 15), .mov .r0 (.shifted .r0 .lsl 4), .ldrb .r1 .r7 tmpO,
+        .dp .orr .r1 .r1 (.reg .r0), .strb .r1 .r7 tmpO, .ldrb .r1 .r7 (tmpO + 15),
+        .dp .and .r0 .r1 (imm 63), .str .r0 .r7 botO, .dp .and .r1 .r1 (imm 0xc0),
+        .strb .r1 .r7 (tmpO + 15)]))
 
-/-- `r7 := 0 − bit k of bottom` (in `r6`): all ones if it is set. -/
+/-- `r12 := 0 − bit k of bottom` (in `r6`): all ones if it is set. -/
 def stageMask (k : Nat) : List Instr :=
-  (if k = 0 then [.dp .and .r7 .r6 (imm 1)] else [.mov .r7 (.shifted .r6 .lsr k), .dp .and .r7 .r7 (imm 1)]) ++
-    ([.mov .r8 (imm 0), .dp .sub .r7 .r8 (.reg .r7)] : List Instr)
+  (if k = 0 then [.dp .and .r12 .r6 (imm 1)] else [.mov .r12 (.shifted .r6 .lsr k), .dp .and .r12 .r12 (imm 1)]) ++
+    ([.mov .lr (imm 0), .dp .sub .r12 .lr (.reg .r12)] : List Instr)
 
-/-- `x ← x ⊕ ((x' ⊕ x) ∧ mask)`, `x'` in `r8`: `x'` if the mask (in `r7`) is
+/-- `x ← x ⊕ ((x' ⊕ x) ∧ mask)`, `x'` in `lr`: `x'` if the mask (in `r12`) is
 all ones, `x` if it is zero. -/
-def sel (x : Reg) : List Instr := [.dp .eor .r8 .r8 (.reg x), .dp .and .r8 .r8 (.reg .r7), .dp .eor x x (.reg .r8)]
+def sel (x : Reg) : List Instr := [.dp .eor .lr .lr (.reg x), .dp .and .lr .lr (.reg .r12), .dp .eor x x (.reg .lr)]
 
 /-- One stage of the shift of `Stretch` (in `r0`–`r5`, high to low): shifted
 left by `a` (from 1 to 31) bits if bit `k` of `bottom` (in `r6`) is set, a
@@ -200,30 +200,30 @@ word at a time from the high one, `x' = (x ⋘ a) ∨ (next ⋙ (32 − a))`. -/
 def stage (k a : Nat) : List Instr :=
   stageMask k ++
   ([(Reg.r0, Reg.r1), (.r1, .r2), (.r2, .r3), (.r3, .r4), (.r4, .r5)].flatMap fun (x, y) =>
-    ([.mov .r8 (.shifted x .lsl a), .dp .orr .r8 .r8 (.shifted y .lsr (32 - a))] : List Instr) ++ sel x) ++
-  ([.mov .r8 (.shifted .r5 .lsl a)] : List Instr) ++ sel .r5
+    ([.mov .lr (.shifted x .lsl a), .dp .orr .lr .lr (.shifted y .lsr (32 - a))] : List Instr) ++ sel x) ++
+  ([.mov .lr (.shifted .r5 .lsl a)] : List Instr) ++ sel .r5
 
 /-- The last stage: shifted left by 32 bits (a word) if bit 5 of `bottom` is
 set. -/
 def stage32 : List Instr :=
   stageMask 5 ++
   ([(Reg.r0, Reg.r1), (.r1, .r2), (.r2, .r3), (.r3, .r4), (.r4, .r5)].flatMap fun (x, y) =>
-    ([.mov .r8 (.reg y)] : List Instr) ++ sel x) ++
-  ([.mov .r8 (imm 0)] : List Instr) ++ sel .r5
+    ([.mov .lr (.reg y)] : List Instr) ++ sel x) ++
+  ([.mov .lr (imm 0)] : List Instr) ++ sel .r5
 
 /-- `Offset_0` from `Ktop` at `W + tmpO` and `bottom` at `W + botO`, to
 `W + ofsO` and `W + o0O`: `Stretch = Ktop ‖ (Ktop[1..64] ⊕ Ktop[9..72])`
 in `r0`–`r5`, shifted left by `bottom`, of which the high 128 bits. -/
 def offset0 : List Instr :=
-  ([.ldr .r0 .r11 tmpO, .ldr .r1 .r11 (tmpO + 4), .ldr .r2 .r11 (tmpO + 8), .ldr .r3 .r11 (tmpO + 12),
+  ([.ldr .r0 .r7 tmpO, .ldr .r1 .r7 (tmpO + 4), .ldr .r2 .r7 (tmpO + 8), .ldr .r3 .r7 (tmpO + 12),
    .rev .r0 .r0, .rev .r1 .r1, .rev .r2 .r2, .rev .r3 .r3,
    .mov .r4 (.shifted .r0 .lsl 8), .dp .orr .r4 .r4 (.shifted .r1 .lsr 24), .dp .eor .r4 .r4 (.reg .r0),
    .mov .r5 (.shifted .r1 .lsl 8), .dp .orr .r5 .r5 (.shifted .r2 .lsr 24), .dp .eor .r5 .r5 (.reg .r1),
-   .ldr .r6 .r11 botO] : List Instr) ++
+   .ldr .r6 .r7 botO] : List Instr) ++
   stage 0 1 ++ stage 1 2 ++ stage 2 4 ++ stage 3 8 ++ stage 4 16 ++ stage32 ++
   ([.rev .r0 .r0, .rev .r1 .r1, .rev .r2 .r2, .rev .r3 .r3,
-   .str .r0 .r11 ofsO, .str .r1 .r11 (ofsO + 4), .str .r2 .r11 (ofsO + 8), .str .r3 .r11 (ofsO + 12),
-   .str .r0 .r11 o0O, .str .r1 .r11 (o0O + 4), .str .r2 .r11 (o0O + 8), .str .r3 .r11 (o0O + 12)] : List Instr)
+   .str .r0 .r7 ofsO, .str .r1 .r7 (ofsO + 4), .str .r2 .r7 (ofsO + 8), .str .r3 .r7 (ofsO + 12),
+   .str .r0 .r7 o0O, .str .r1 .r7 (o0O + 4), .str .r2 .r7 (o0O + 8), .str .r3 .r7 (o0O + 12)] : List Instr)
 
 /-- `Offset_0`, for the `r5` bytes of nonce at `r4`. -/
 def nonce : Prog isa := .seq nonceBlock (.seq (encOne tmpO) (.block offset0))
@@ -234,30 +234,35 @@ def nonce : Prog isa := .seq nonceBlock (.seq (encOne tmpO) (.block offset0))
 `r8` (from `W + bufO`, counting up, while `r5` counts down), `i` in `r6`. -/
 def hashFill : Prog isa :=
   .seq lNtz
-    (.block (xorW lO ohO ++ xorB .r4 .r11 .r8 0 ohO 0 ++
+    (.block (xorW lO ohO ++ xorB .r4 .r7 .r8 0 ohO 0 ++
       [addI .r8 .r8 16, addI .r4 .r4 16, addI .r6 .r6 1, .subs .r5 .r5 (imm 1)]))
 
 /-- Add the blocks at `W + bufO` to the sum, `r5` of them (counting down,
 with `r8` from `W + bufO`). -/
 def hashSum : Prog isa :=
-  .loop (.block (xorB .r11 .r8 .r11 sumO 0 sumO ++ [addI .r8 .r8 16, .subs .r5 .r5 (imm 1)])) .ne
+  .loop (.block (xorB .r7 .r8 .r7 sumO 0 sumO ++ [addI .r8 .r8 16, .subs .r5 .r5 (imm 1)])) .ne
 
-/-- A chunk of `min(16, r7)` blocks, `r7` the blocks left (also kept at
+/-- `r12` the whole blocks of the associated data left from block `i` (in
+`r6`, counted from 1): `⌊aad_len / 16⌋ + 1 − i`. -/
+def blocksLeft : List Instr :=
+  [.ldrSp .r12 4, .mov .r12 (.shifted .r12 .lsr 4), addI .r12 .r12 1, .dp .sub .r12 .r12 (.reg .r6)]
+
+/-- A chunk of the blocks left, 16 at most (their number also kept at
 `W + cnO`): fill, encipher, add; `Z` set when no block is left. -/
 def hashChunk : Prog isa :=
-  .seq (.block [.mov .r12 (.shifted .r7 .lsr 4), .cmp .r12 (imm 0)])
-  (.seq (.ite .eq (.block [.mov .r5 (.reg .r7)]) (.block [.mov .r5 (imm 16)]))
-  (.seq (.block [.str .r5 .r11 cnO, .dp .sub .r7 .r7 (.reg .r5), addI .r8 .r11 bufO])
+  .seq (.block (blocksLeft ++ [.mov .lr (.shifted .r12 .lsr 4), .cmp .lr (imm 0)]))
+  (.seq (.ite .eq (.block [.mov .r5 (.reg .r12)]) (.block [.mov .r5 (imm 16)]))
+  (.seq (.block [.str .r5 .r7 cnO, addI .r8 .r7 bufO])
   (.seq (.loop hashFill .ne)
-  (.seq (.block (callArgs ++ [addI .r2 .r11 bufO, .ldr .r3 .r11 cnO]))
+  (.seq (.block (callArgs ++ [addI .r2 .r7 bufO, .ldr .r3 .r7 cnO]))
   (.seq encFrame
-  (.seq (.block [addI .r8 .r11 bufO, .ldr .r5 .r11 cnO])
-  (.seq hashSum (.block [.cmp .r7 (imm 0)]))))))))
+  (.seq (.block [addI .r8 .r7 bufO, .ldr .r5 .r7 cnO])
+  (.seq hashSum (.block (blocksLeft ++ [.cmp .r12 (imm 0)])))))))))
 
 /-- The rest of the associated data (`r5` bytes at `r4`), padded, XORed
 with the offset `⊕ L_*`, enciphered and added to the sum. -/
 def hashRest : Prog isa :=
-  .seq (.block (xorB .r11 .r10 .r11 ohO 240 ohO))
+  .seq (.block (xorB .r7 .r10 .r7 ohO 240 ohO))
     (.seq (padTo bufO)
       (.seq (.block (xorW ohO bufO))
         (.seq (encOne bufO) (.block (xorW bufO sumO)))))
@@ -266,7 +271,7 @@ def hashRest : Prog isa :=
 `[sp + 4]`. -/
 def hash : Prog isa :=
   .seq (.block (zero16 sumO ++ zero16 ohO ++
-      ([.ldrSp .r4 0, .ldrSp .r7 4, .mov .r7 (.shifted .r7 .lsr 4), .mov .r6 (imm 1), .cmp .r7 (imm 0)] : List Instr)))
+      ([.ldrSp .r4 0, .ldrSp .r5 4, .mov .r5 (.shifted .r5 .lsr 4), .mov .r6 (imm 1), .cmp .r5 (imm 0)] : List Instr)))
     (.seq (.ite .eq (.block []) (.loop hashChunk .ne))
       (.seq (.block [.ldrSp .r5 4, .dp .and .r5 .r5 (imm 15), .cmp .r5 (imm 0)])
         (.ite .eq (.block []) hashRest)))
@@ -277,10 +282,10 @@ def hash : Prog isa :=
 def nextOffset : Prog isa := .seq lNtz (.block (xorW lO ofsO))
 
 /-- `W + ckO ⊕= (r4)`. -/
-def addCk : List Instr := xorB .r11 .r4 .r11 ckO 0 ckO
+def addCk : List Instr := xorB .r7 .r4 .r7 ckO 0 ckO
 
 /-- `(r4) ⊕= W + ofsO`. -/
-def xorOfs : List Instr := xorB .r4 .r11 .r4 0 ofsO 0
+def xorOfs : List Instr := xorB .r4 .r7 .r4 0 ofsO 0
 
 /-- On to the next block (`r5` is zero when none are left). -/
 def nextBlock : List Instr := [addI .r4 .r4 16, addI .r6 .r6 1, .subs .r5 .r5 (imm 1)]
@@ -290,18 +295,22 @@ def nextBlock : List Instr := [addI .r4 .r4 16, addI .r6 .r6 1, .subs .r5 .r5 (i
 def pass (body : List Instr) : Prog isa :=
   .loop (.seq nextOffset (.block (body ++ nextBlock))) .ne
 
-/-- The start of a pass over the `r7` whole blocks of the data at `r8`. -/
-def passStart : List Instr := [.mov .r4 (.reg .r8), .mov .r5 (.reg .r7), .mov .r6 (imm 1)]
+/-- The start of a pass over the `r5` whole blocks of the data at `r8`. -/
+def passStart : List Instr := [.mov .r4 (.reg .r8), .mov .r6 (imm 1)]
+
+/-- The start of another pass, from where one ended: the number of blocks is
+its last `i − 1`. -/
+def passAgain : List Instr := .dp .sub .r5 .r6 (imm 1) :: passStart
 
 /-- The whole blocks: `pre` (the first pass), `f` on all of them, `post` (the
-third pass, the offsets recomputed from `Offset_0`); `r7` their number,
+third pass, the offsets recomputed from `Offset_0`); `r5` their number,
 `r8` the data. -/
 def whole (f : Prog isa) (pre post : List Instr) : Prog isa :=
   .seq (.block passStart)
     (.seq (pass pre)
-      (.seq (.block (callArgs ++ ([.mov .r2 (.reg .r8), .mov .r3 (.reg .r7)] : List Instr)))
+      (.seq (.block (callArgs ++ ([.mov .r2 (.reg .r8), .dp .sub .r3 .r6 (imm 1)] : List Instr)))
         (.seq f
-          (.seq (.block (copy16 o0O ofsO ++ passStart))
+          (.seq (.block (copy16 o0O ofsO ++ passAgain))
             (pass post)))))
 
 /-! ## The rest of the data and the tag -/
@@ -312,14 +321,14 @@ def padCk : Prog isa := .seq (padTo t2O) (.block (xorW t2O ckO))
 
 /-- The `r5` bytes at `r4` XORed with `Pad` at `W + tmpO`. -/
 def xorPad : Prog isa :=
-  .seq (.block [addI .r1 .r11 tmpO, .mov .r2 (.reg .r4), .mov .r3 (.reg .r5)]) xorLoop
+  .seq (.block [addI .r1 .r7 tmpO, .mov .r2 (.reg .r4), .mov .r3 (.reg .r5)]) xorLoop
 
 /-- The rest of the data (`r5` bytes at `r4`, `r5 > 0`): `Offset_* =
 Offset ⊕ L_*`, `Pad = ENCIPHER(K, Offset_*)`; for `seal` (`enc`) the
 checksum of the plaintext, then the XOR; for `open`, the XOR, then the
 checksum. -/
 def rest (enc : Bool) : Prog isa :=
-  .seq (.block (xorB .r11 .r10 .r11 ofsO 240 ofsO ++ copy16 ofsO tmpO))
+  .seq (.block (xorB .r7 .r10 .r7 ofsO 240 ofsO ++ copy16 ofsO tmpO))
     (.seq (encOne tmpO)
       (if enc then .seq padCk xorPad else .seq xorPad padCk))
 
@@ -337,12 +346,12 @@ number of rounds in `r10` and `r9`, the nonce and its length in `r4` and
 `r5`, `L_$` and `L_0`, the checksum zeroed. -/
 def entry : List Instr :=
   .ldrSp .r12 24 :: save .r12 ++
-    ([.mov .r11 (.reg .r12), .mov .r10 (.reg .r0), .mov .r9 (.reg .r1), .mov .r4 (.reg .r2), .mov .r5 (.reg .r3)] : List Instr) ++
+    ([.mov .r7 (.reg .r12), .mov .r10 (.reg .r0), .mov .r9 (.reg .r1), .mov .r4 (.reg .r2), .mov .r5 (.reg .r3)] : List Instr) ++
     lsetup ++ zero16 ckO
 
 /-- The data: whole blocks, then the rest. -/
 def body (enc : Bool) : Prog isa :=
-  .seq (.block [.ldrSp .r8 8, .ldrSp .r7 12, .mov .r7 (.shifted .r7 .lsr 4), .cmp .r7 (imm 0)])
+  .seq (.block [.ldrSp .r8 8, .ldrSp .r5 12, .mov .r5 (.shifted .r5 .lsr 4), .cmp .r5 (imm 0)])
     (.seq (.ite .eq (.block [])
         (if enc then whole encFrame (addCk ++ xorOfs) xorOfs else whole decFrame xorOfs (xorOfs ++ addCk)))
       (.seq (.block [.ldrSp .r5 12, .dp .and .r5 .r5 (imm 15), .ldrSp .r4 12, .dp .sub .r4 .r4 (.reg .r5),
@@ -355,17 +364,17 @@ def front (enc : Bool) (d : Nat) : Prog isa :=
   .seq (.block entry) (.seq nonce (.seq hash (.seq (body enc) (tag d))))
 
 /-- The first `tag_len` bytes of the tag at `W` copied to `tag`. -/
-def tagOut : Prog isa := .seq (.block [.ldrSp .r2 16, .mov .r1 (.reg .r11), .ldrSp .r3 20]) copyLoop
+def tagOut : Prog isa := .seq (.block [.ldrSp .r2 16, .mov .r1 (.reg .r7), .ldrSp .r3 20]) copyLoop
 
 def «seal» : Prog isa := .seq (front true tagO) (.seq tagOut (.block restore))
 
 /-- The received tag, the `tag_len` bytes at `tag`, padded with zeros at `W`. -/
 def recv : Prog isa :=
-  .seq (.block (zero16 tagO ++ ([.ldrSp .r1 16, .mov .r2 (.reg .r11), .ldrSp .r3 20] : List Instr))) copyLoop
+  .seq (.block (zero16 tagO ++ ([.ldrSp .r1 16, .mov .r2 (.reg .r7), .ldrSp .r3 20] : List Instr))) copyLoop
 
 /-- Word `k` of the XOR of the two padded tags into `d`. -/
 def xorT (d : Reg) (k : Nat) : List Instr :=
-  [.ldr d .r11 (tagO + 4 * k), .ldr .r2 .r11 (vO + 4 * k), .dp .eor d d (.reg .r2)]
+  [.ldr d .r7 (tagO + 4 * k), .ldr .r2 .r7 (vO + 4 * k), .dp .eor d d (.reg .r2)]
 
 /-- `r0 = 1` if the padded tags at `W` and `W + vO` are equal, 0 if not,
 without a branch (`1 - ((x | -x) >> 31)` of the OR `x` of the XORs of their
@@ -380,7 +389,7 @@ def cmpTail : List Instr :=
 /-- The first `tag_len` bytes of the tag at `W + t2O`, padded with zeros at
 `W + vO`, compared with the received one: `r0 = 1` if they are equal. -/
 def cmp : Prog isa :=
-  .seq (.block (zero16 vO ++ [addI .r1 .r11 t2O, addI .r2 .r11 vO, .ldrSp .r3 20]))
+  .seq (.block (zero16 vO ++ [addI .r1 .r7 t2O, addI .r2 .r7 vO, .ldrSp .r3 20]))
     (.seq copyLoop (.block cmpTail))
 
 /-- Every byte of the data ANDed with `0 − r0`. -/

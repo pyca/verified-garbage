@@ -33,7 +33,7 @@ open VG.Proof.X25519.Arm (Rest wp_mov op2_imm)
 theorem compare_ok (s : State) {base : BitVec 32} {len w a b : Nat}
     (h : ArithmeticReady base len w s) (ha : a < 8) (hb : b < 8) (na : a ≠ 3) (nb : b ≠ 3) :
     WP isa (VG.Impl.Bignum.Arm.arrayCompare a b) s fun t => ArithmeticReady base len w t ∧
-      t.gpr .r11 = (if numAt s.mem (State.addr base) w a < numAt s.mem (State.addr base) w b then 1 else 0) ∧
+      t.gpr .r5 = (if numAt s.mem (State.addr base) w a < numAt s.mem (State.addr base) w b then 1 else 0) ∧
       Keeps (State.addr base) len w 3 s.mem t.mem ∧
       Frame [⟨State.addr base, 8 * len⟩] s.mem t.mem ∧ Rest roundClobbers s t := by
   refine WP.mono (arrayCompare_ok s (layoutReady h) ha hb na nb) ?_
@@ -48,7 +48,7 @@ theorem copy_ok (s : State) {base : BitVec 32} {len w o a : Nat}
       Frame [⟨State.addr base, 8 * len⟩] s.mem t.mem ∧ Rest roundClobbers s t := by
   rw [VG.Impl.Ffdh.Arm.copy, WP.seq_iff]
   refine wp_mov (op2_imm (by decide)) fun u moved => WP.block_nil ?_
-  have restU : Rest [.r11] s u := moved.rest (by simp)
+  have restU : Rest [.r5] s u := moved.rest (by simp)
   have readyU := h.of_mem moved.mem restU ((restU.gpr .r0 (by simp)).trans h.ptr)
   refine WP.mono (selectArray_ok u readyU.workspace readyU.layout readyU.width readyU.ptr
     ho ha ha (by rw [moved.gpr]; decide) readyU.stackRead readyU.stackSep readyU.saved) ?_
@@ -62,7 +62,7 @@ theorem copy_ok (s : State) {base : BitVec 32} {len w o a : Nat}
 theorem greaterOne_ok (s : State) {base : BitVec 32} {len w a : Nat}
     (h : ArithmeticReady base len w s) (ha : a < 8) (na3 : a ≠ 3) (na7 : a ≠ 7) (oa : Operand a) :
     WP isa (VG.Impl.Ffdh.Arm.greaterOne a) s fun t => ArithmeticReady base len w t ∧
-      t.gpr .r11 = (if 1 < numAt s.mem (State.addr base) w a then 1 else 0) ∧
+      t.gpr .r5 = (if 1 < numAt s.mem (State.addr base) w a then 1 else 0) ∧
       (∀ q, Operand q → q ≠ 7 → numAt t.mem (State.addr base) w q = numAt s.mem (State.addr base) w q) ∧
       Frame [⟨State.addr base, 8 * len⟩] s.mem t.mem ∧ Rest roundClobbers s t := by
   rw [VG.Impl.Ffdh.Arm.greaterOne, WP.seq_iff]
@@ -94,7 +94,7 @@ open VG.Proof.X25519.Arm (Rest wp_str)
 theorem saveFlag_ok (s : State) {base : BitVec 32} {len w : Nat}
     (h : ArithmeticReady base len w s) :
     WP isa (.block VG.Impl.Ffdh.Arm.saveFlag) s fun t => ArithmeticReady base len w t ∧
-      t.mem.readW (off (State.addr base) 136) 32 = s.gpr .r11 ∧
+      t.mem.readW (off (State.addr base) 136) 32 = s.gpr .r5 ∧
       (∀ q < 8, numAt t.mem (State.addr base) w q = numAt s.mem (State.addr base) w q) ∧
       Frame [⟨State.addr base, 8 * len⟩] s.mem t.mem ∧ Rest [] s t := by
   have size : 256 ≤ 8 * len := by

@@ -26,9 +26,7 @@ theorem chains4_ok (T : Thash4Impl .sha2 16) (name : String) {st : Nat} (hs : T.
   XmssCT.chains4_ok (p := sha2_128s) T rfl (.inl rfl) rfl KeyGenSha2.famOk_128s (by omega) (by omega)
 
 theorem chains4_depth {t4 : Prog isa} (h : t4.depth ≤ 1) (name : String) :
-    (Sha2.chains4 sha2_128s name t4).depth ≤ 3 := by
-  simp only [Sha2.chains4, Verify.wotsChains, Verify.chainGroup, Verify.chainRest, Verify.permTable, Verify.permDigit,
-    Verify.stepBody, Verify.restoreLane, thashCall, Code.depth, Nat.max_le]
-  omega_using [h]
+    (Sha2.chains4 sha2_128s name t4).depth ≤ 3 :=
+  XmssCT.wotsChains_depth h
 
 end VG.Proof.SlhDsa.X86_64.VerifyChainsSha2

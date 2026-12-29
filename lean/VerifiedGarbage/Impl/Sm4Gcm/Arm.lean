@@ -20,11 +20,11 @@ too), with SM4's key context and functions.
   pointer: `ctrCall` moves AES-GCM's arguments (the counter block's address
   in `r2`, the data's in `r3` and `n` in `r12`) to its registers. It uses
   1520 bytes of stack, and `vg_ghash`'s frame 8 of them.
-* There is no number of rounds: `r8` and `r7` hold what AES-GCM reads from
+* There is no number of rounds: `r8` and `r5` hold what AES-GCM reads from
   the stack where SM4-GCM's signatures pass it in registers (the additional
   data's address in `seal` and `open`, the low word of its length in
   `stream_encrypt`, `stream_decrypt`, `stream_finish` and `stream_verify`,
-  and its high word in `r7` in the last two), and the stack arguments that
+  and its high word in `r5` in the last two), and the stack arguments that
   follow are at offsets 8 (`stream_*`) or 4 (`seal`, `open`) lower.
 * The working space `W` is AES-GCM's up to `vg_ghash`'s 256 bytes at
   `W + 512`: 768 bytes, as `vg_sm4_ctr32` needs none.
@@ -55,19 +55,17 @@ def scrO : Nat := 512
 
 /-- Our caller's registers, and where we save them. -/
 def saved : List (Reg × Nat) :=
-  [(.r4, 128), (.r5, 132), (.r6, 136), (.r7, 140), (.r8, 144), (.r9, 148), (.r10, 152), (.r11, 156),
-   (.lr, 160)]
+  [(.r4, 128), (.r5, 132), (.r6, 136), (.r7, 140), (.r8, 144), (.r9, 148), (.r10, 152), (.lr, 160)]
 
 /-- Saves them at `b + 128`. -/
 def save (b : Reg) : List Instr := saved.map fun (r, d) => .str r b d
 
-/-- The order of the restore: `r11` (which holds `W`) last. -/
+/-- The order of the restore: `r7` (which holds `W`) last. -/
 def restored : List (Reg × Nat) :=
-  [(.r4, 128), (.r5, 132), (.r6, 136), (.r7, 140), (.r8, 144), (.r9, 148), (.r10, 152), (.lr, 160),
-   (.r11, 156)]
+  [(.r4, 128), (.r5, 132), (.r6, 136), (.r8, 144), (.r9, 148), (.r10, 152), (.lr, 160), (.r7, 140)]
 
-/-- Restores them, with `r11` holding `W`. -/
-def restore : List Instr := restored.map fun (r, d) => .ldr r .r11 d
+/-- Restores them, with `r7` holding `W`. -/
+def restore : List Instr := restored.map fun (r, d) => .ldr r .r7 d
 
 /-! ## The calls -/
 
@@ -109,7 +107,7 @@ def minLen : Prog isa :=
 
 /-- `vg_ghash` of the block at `b + o` into the accumulator at `r10 + yo`. -/
 def ghash1 (yo : Nat) (b : Reg) (o : Nat) : Prog isa :=
-  .seq (.block [addI .r0 .r9 hO, addI .r1 .r10 yo, addI .r2 b o, .mov .r3 (imm 1), addI .r12 .r11 scrO])
+  .seq (.block [addI .r0 .r9 hO, addI .r1 .r10 yo, addI .r2 b o, .mov .r3 (imm 1), addI .r12 .r7 scrO])
     ghFrame
 
 /-- Before the buffer is absorbed: the buffer filled from `r4` (`r3` bytes),
@@ -134,7 +132,7 @@ def splitWhole : List Instr :=
 def absorbWhole (yo : Nat) : Prog isa :=
   .seq (.block splitWhole)
     (.ite .eq (.block [])
-      (.seq (.block [addI .r0 .r9 hO, addI .r1 .r10 yo, addI .r12 .r11 scrO]) ghFrame))
+      (.seq (.block [addI .r0 .r9 hO, addI .r1 .r10 yo, addI .r12 .r7 scrO]) ghFrame))
 
 /-- The last `r5` bytes at `r4` buffered. -/
 def absorbTail : Prog isa :=
@@ -151,22 +149,22 @@ def absorb (yo : Nat) : Prog isa :=
 
 /-- `T` zeroed, and the arguments of the copy of the `r6` buffered bytes to it. -/
 def flushPre : List Instr :=
-  [.mov .r12 (imm 0), .str .r12 .r11 tO, .str .r12 .r11 (tO + 4), .str .r12 .r11 (tO + 8),
-   .str .r12 .r11 (tO + 12), addI .r1 .r10 32, addI .r2 .r11 tO, .mov .r3 (.reg .r6)]
+  [.mov .r12 (imm 0), .str .r12 .r7 tO, .str .r12 .r7 (tO + 4), .str .r12 .r7 (tO + 8),
+   .str .r12 .r7 (tO + 12), addI .r1 .r10 32, addI .r2 .r7 tO, .mov .r3 (.reg .r6)]
 
 /-- The `r6` buffered bytes, padded with zeros in `T`, absorbed. -/
 def flush (yo : Nat) : Prog isa :=
   .seq (.block [.cmp .r6 (imm 0)])
-    (.ite .eq (.block []) (.seq (.seq (.block flushPre) copyLoop) (ghash1 yo .r11 tO)))
+    (.ite .eq (.block []) (.seq (.seq (.block flushPre) copyLoop) (ghash1 yo .r7 tO)))
 
 /-- `[8 (hi:lo)]₆₄`, big-endian, into `W + o`. -/
 def be64Store (lo hi : Reg) (o : Nat) : List Instr :=
-  [.mov .r0 (.shifted hi .lsl 3), .dp .orr .r0 .r0 (.shifted lo .lsr 29), .rev .r0 .r0, .str .r0 .r11 o,
-   .mov .r0 (.shifted lo .lsl 3), .rev .r0 .r0, .str .r0 .r11 (o + 4)]
+  [.mov .r0 (.shifted hi .lsl 3), .dp .orr .r0 .r0 (.shifted lo .lsr 29), .rev .r0 .r0, .str .r0 .r7 o,
+   .mov .r0 (.shifted lo .lsl 3), .rev .r0 .r0, .str .r0 .r7 (o + 4)]
 
-/-- The lengths block of `r5:r4` and `r7:r6` bytes, absorbed. -/
+/-- The lengths block of `r5:r4` and `r12:r6` bytes, absorbed. -/
 def lens (yo : Nat) : Prog isa :=
-  .seq (.block (be64Store .r4 .r5 tO ++ be64Store .r6 .r7 (tO + 8))) (ghash1 yo .r11 tO)
+  .seq (.block (be64Store .r4 .r5 tO ++ be64Store .r6 .r12 (tO + 8))) (ghash1 yo .r7 tO)
 
 /-! ## Counter mode -/
 
@@ -213,9 +211,9 @@ def crypt : Prog isa :=
 /-- The accumulator copied to `W + o`, and the arguments of `vg_sm4_ctr32` on
 it with the counter block `J₀`. -/
 def tagArgs (o : Nat) : List Instr :=
-  [.ldr .r0 .r10 16, .str .r0 .r11 o, .ldr .r0 .r10 20, .str .r0 .r11 (o + 4), .ldr .r0 .r10 24,
-   .str .r0 .r11 (o + 8), .ldr .r0 .r10 28, .str .r0 .r11 (o + 12), .mov .r0 (.reg .r9),
-   .mov .r2 (.reg .r10), addI .r3 .r11 o, .mov .r12 (imm 1)]
+  [.ldr .r0 .r10 16, .str .r0 .r7 o, .ldr .r0 .r10 20, .str .r0 .r7 (o + 4), .ldr .r0 .r10 24,
+   .str .r0 .r7 (o + 8), .ldr .r0 .r10 28, .str .r0 .r7 (o + 12), .mov .r0 (.reg .r9),
+   .mov .r2 (.reg .r10), addI .r3 .r7 o, .mov .r12 (imm 1)]
 
 /-- The tag into `W + o`. -/
 def tag (o : Nat) : Prog isa :=
@@ -227,14 +225,15 @@ def j012 : List Instr :=
    .str .r1 .r10 4, .str .r2 .r10 8, .str .r3 .r10 12]
 
 /-- `J₀` of any other nonce: GHASH of the nonce padded, then of the lengths
-block of no additional data and the nonce, from a zero block at the state. -/
+block of no additional data and the nonce, from a zero block at the state. The
+nonce's length is kept where the state's keystream block will be. -/
 def j0hash : Prog isa :=
   .seq (.block [.mov .r0 (imm 0), .str .r0 .r10 0, .str .r0 .r10 4, .str .r0 .r10 8, .str .r0 .r10 12,
-      .mov .r7 (.reg .r5), .mov .r6 (imm 0)])
+      .str .r5 .r10 64, .mov .r6 (imm 0)])
   (.seq (absorb 0)
-  (.seq (.block [.dp .and .r6 .r7 (imm 15)])
+  (.seq (.block [.ldr .r6 .r10 64, .dp .and .r6 .r6 (imm 15)])
   (.seq (flush 0)
-  (.seq (.block [.mov .r4 (imm 0), .mov .r5 (imm 0), .mov .r6 (.reg .r7), .mov .r7 (imm 0)])
+  (.seq (.block [.mov .r4 (imm 0), .mov .r5 (imm 0), .ldr .r6 .r10 64, .mov .r12 (imm 0)])
     (lens 0)))))
 
 /-- The first counter block `inc₃₂(J₀)`, word by word, and the accumulator zeroed. -/
@@ -251,15 +250,15 @@ def j0 : Prog isa :=
 
 /-- `W + o` zeroed (16 bytes) with `r0`. -/
 def zero16 (o : Nat) : List Instr :=
-  [.mov .r0 (imm 0), .str .r0 .r11 o, .str .r0 .r11 (o + 4), .str .r0 .r11 (o + 8), .str .r0 .r11 (o + 12)]
+  [.mov .r0 (imm 0), .str .r0 .r7 o, .str .r0 .r7 (o + 4), .str .r0 .r7 (o + 8), .str .r0 .r7 (o + 12)]
 
 /-- The `r6` bytes of the received tag (at `tag`, `[sp + ta]`), padded with zeros at `W + rO`. -/
 def recv (ta : Nat) : Prog isa :=
-  .seq (.block (.ldrSp .r1 ta :: zero16 rO ++ [addI .r2 .r11 rO, .mov .r3 (.reg .r6)])) copyLoop
+  .seq (.block (.ldrSp .r1 ta :: zero16 rO ++ [addI .r2 .r7 rO, .mov .r3 (.reg .r6)])) copyLoop
 
 /-- Word `k` of the XOR of the two padded tags into `d`. -/
 def xorW (d : Reg) (k : Nat) : List Instr :=
-  [.ldr d .r11 (vO + 4 * k), .ldr .r2 .r11 (rO + 4 * k), .dp .eor d d (.reg .r2)]
+  [.ldr d .r7 (vO + 4 * k), .ldr .r2 .r7 (rO + 4 * k), .dp .eor d d (.reg .r2)]
 
 /-- `r0 = 1` if the padded tags are equal, else 0, without a branch. -/
 def cmpTail : List Instr :=
@@ -272,7 +271,7 @@ def cmpTail : List Instr :=
 /-- The first `r6` bytes of the tag at `W + o`, padded with zeros at
 `W + vO`, compared with the received one: `r0 = 1` if they are equal. -/
 def cmp (o : Nat) : Prog isa :=
-  .seq (.block (zero16 vO ++ [addI .r1 .r11 o, addI .r2 .r11 vO, .mov .r3 (.reg .r6)]))
+  .seq (.block (zero16 vO ++ [addI .r1 .r7 o, addI .r2 .r7 vO, .mov .r3 (.reg .r6)]))
     (.seq copyLoop (.block cmpTail))
 
 /-- `Z` is clear iff the tag length `r6` is between 4 and 16 bytes.
@@ -287,14 +286,14 @@ def tagLenOk : Prog isa :=
 written to the context in place, with the key and the context already in
 `vg_sm4_expand_key`'s argument registers. -/
 def initPre : List Instr :=
-  save .r2 ++ ([.mov .r11 (.reg .r2), .mov .r9 (.reg .r1)] : List Instr)
+  save .r2 ++ ([.mov .r7 (.reg .r2), .mov .r9 (.reg .r1)] : List Instr)
 
 /-- The hash subkey's block and `T` zeroed, and the arguments of
 `vg_sm4_ctr32` on them. -/
 def initArgs : List Instr :=
   [.mov .r0 (imm 0), .str .r0 .r9 hO, .str .r0 .r9 (hO + 4), .str .r0 .r9 (hO + 8), .str .r0 .r9 (hO + 12),
-   .str .r0 .r11 tO, .str .r0 .r11 (tO + 4), .str .r0 .r11 (tO + 8), .str .r0 .r11 (tO + 12),
-   .mov .r0 (.reg .r9), addI .r2 .r11 tO, addI .r3 .r9 hO, .mov .r12 (imm 1)]
+   .str .r0 .r7 tO, .str .r0 .r7 (tO + 4), .str .r0 .r7 (tO + 8), .str .r0 .r7 (tO + 12),
+   .mov .r0 (.reg .r9), addI .r2 .r7 tO, addI .r3 .r9 hO, .mov .r12 (imm 1)]
 
 def init : Prog isa :=
   .seq (.block initPre) (.seq keyCall (.seq (.block initArgs) (.seq ctrCall (.block restore))))
@@ -304,7 +303,7 @@ text_len = [sp]:[sp + 4], data = [sp + 8], len = [sp + 12], scratch = [sp + 16])
 word of `aad_len` kept in `r8`. -/
 def cryptEntry : List Instr :=
   .ldrSp .r12 16 :: save .r12 ++
-    ([.mov .r11 (.reg .r12), .mov .r10 (.reg .r1), .mov .r9 (.reg .r0), .mov .r8 (.reg .r2)] : List Instr)
+    ([.mov .r7 (.reg .r12), .mov .r10 (.reg .r1), .mov .r9 (.reg .r0), .mov .r8 (.reg .r2)] : List Instr)
 
 /-- The arguments of `crypt` or `absorb` for the text: the data, its length,
 and the length of the text so far modulo 16. -/
@@ -334,11 +333,11 @@ def streamDecrypt : Prog isa :=
   .seq (.block cryptEntry) (.seq textAbsorb (.seq (.block textArgs) (.seq crypt (.block restore))))
 
 /-- The entry of `finish` and `verify`: `(ctx = r0, state = r1, aad_len = r2:r3,
-text_len = [sp]:[sp + 4], tag = [sp + 8], …, work = [sp + off])`, with `aad_len` kept in `r7:r8`. -/
+text_len = [sp]:[sp + 4], tag = [sp + 8], …, work = [sp + off])`, with `aad_len` kept in `r5:r8`. -/
 def finEntry (off : Nat) : List Instr :=
   .ldrSp .r12 off :: save .r12 ++
-    ([.mov .r11 (.reg .r12), .mov .r10 (.reg .r1), .mov .r9 (.reg .r0), .mov .r8 (.reg .r2),
-     .mov .r7 (.reg .r3)] : List Instr)
+    ([.mov .r7 (.reg .r12), .mov .r10 (.reg .r1), .mov .r9 (.reg .r0), .mov .r8 (.reg .r2),
+     .mov .r5 (.reg .r3)] : List Instr)
 
 /-- The buffered bytes padded and absorbed, and the tag into `W + o`. -/
 def finTag (o : Nat) : Prog isa :=
@@ -346,13 +345,13 @@ def finTag (o : Nat) : Prog isa :=
   (.seq (.ite .eq (.block [.mov .r6 (.reg .r8)]) (.block [.ldrSp .r6 0]))
   (.seq (.block [.dp .and .r6 .r6 (imm 15)])
   (.seq (flush 16)
-  (.seq (.block [.mov .r4 (.reg .r8), .mov .r5 (.reg .r7), .ldrSp .r6 0, .ldrSp .r7 4])
+  (.seq (.block [.mov .r4 (.reg .r8), .ldrSp .r6 0, .ldrSp .r12 4])
     (tag o)))))
 
 /-- The tag at `W` copied to `tag` (`[sp + ta]`). -/
 def tagOut (ta : Nat) : List Instr :=
-  [.ldrSp .r1 ta, .ldr .r0 .r11 0, .str .r0 .r1 0, .ldr .r0 .r11 4, .str .r0 .r1 4, .ldr .r0 .r11 8,
-   .str .r0 .r1 8, .ldr .r0 .r11 12, .str .r0 .r1 12]
+  [.ldrSp .r1 ta, .ldr .r0 .r7 0, .str .r0 .r1 0, .ldr .r0 .r7 4, .str .r0 .r1 4, .ldr .r0 .r7 8,
+   .str .r0 .r1 8, .ldr .r0 .r7 12, .str .r0 .r1 12]
 
 /-- `vg_sm4_gcm_stream_finish`, with `tag = [sp + 8]` and `work = [sp + 12]`. -/
 def streamFinish : Prog isa :=
@@ -375,7 +374,7 @@ aad_len = [sp], data = [sp + 4], len = [sp + 8], tag = [sp + 12], …, work = [s
 `aad` kept in `r8`. The state is at `W + 16`. -/
 def oneEntry (off : Nat) : List Instr :=
   .ldrSp .r12 off :: save .r12 ++
-    ([.mov .r11 (.reg .r12), addI .r10 .r11 16, .mov .r9 (.reg .r0), .mov .r8 (.reg .r3),
+    ([.mov .r7 (.reg .r12), addI .r10 .r7 16, .mov .r9 (.reg .r0), .mov .r8 (.reg .r3),
      .mov .r4 (.reg .r1), .mov .r5 (.reg .r2)] : List Instr)
 
 /-- `J₀`, then the additional data absorbed and padded. -/
@@ -395,7 +394,7 @@ def oneTag (o : Nat) : Prog isa :=
   (.seq (absorb 16)
   (.seq (.block [.ldrSp .r6 8, .dp .and .r6 .r6 (imm 15)])
   (.seq (flush 16)
-  (.seq (.block [.ldrSp .r4 0, .mov .r5 (imm 0), .ldrSp .r6 8, .mov .r7 (imm 0)])
+  (.seq (.block [.ldrSp .r4 0, .mov .r5 (imm 0), .ldrSp .r6 8, .mov .r12 (imm 0)])
     (tag o)))))
 
 /-- The data encrypted or decrypted, from the first counter block. -/
@@ -416,9 +415,8 @@ def «open» : Prog isa :=
       (.seq (.block [.ldrSp .r6 16])
       (.seq (recv 12)
       (.seq (cmp uO)
-      (.seq (.block [.mov .r7 (.reg .r0), .cmp .r0 (imm 0)])
-      (.seq (.ite .eq (.block []) oneCrypt)
-        (.block [.mov .r0 (.reg .r7)])))))))))
+      (.seq (.block [.cmp .r0 (imm 0)])
+        (.ite .eq (.block []) (.seq oneCrypt (.block [.mov .r0 (imm 1)]))))))))))
     (.block restore)))
 
 end VG.Impl.Sm4Gcm.Arm

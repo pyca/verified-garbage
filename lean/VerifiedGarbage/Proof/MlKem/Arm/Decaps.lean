@@ -949,7 +949,7 @@ abbrev C2 (K : KemLay) (s₀ : State) : List Byte := VG.Proof.MlKem.KPke.ct K.p 
 structure DQ (K : KemLay) (s₀ s : State) : Prop where
   env : DEnv K s₀ s
   r6 : s.gpr .r6 = (lay s₀ K).ptr 0 + BitVec.ofNat 32 oCin
-  r11 : s.gpr .r11 = if okEnc K.k (ρD K s₀) K.k then 1 else 0
+  r5 : s.gpr .r5 = if okEnc K.k (ρD K s₀) K.k then 1 else 0
   c : bytesAt s.mem ((lay s₀ K).A 0 oCin) K.ctLen = CT K s₀
   c2 : bytesAt s.mem ((lay s₀ K).A 0 K.oCt) K.ctLen = C2 K s₀
   k1 : bytesAt s.mem ((lay s₀ K).A 0 oG) 32 = K1 K s₀
@@ -976,12 +976,12 @@ theorem reenc_ok {K : KemLay} {s₀ s : State} (hp : Pre K s₀) (h : DP K s₀ 
   obtain ⟨c1, c2⟩ := encW_ok hp.wf
   obtain sep : ∀ {o l : Nat}, ((0 : Nat), o, l) ∈ [((0 : Nat), oCin, (K.ctLen : Nat)), (0, oG, 32), (0, oKbar, 32)] →
       sepAll (lay s₀ K).sizes (0, o, l) (encW K (db K)) = true := fun hm => List.all_eq_true.mp c2 _ hm
-  refine WP.mono (encrypt_ok (encPre hp h)) fun s' ⟨kp, r11, ct⟩ =>
+  refine WP.mono (encrypt_ok (encPre hp h)) fun s' ⟨kp, r5, ct⟩ =>
     ⟨h.env.keep hp kp (by simp) c1, by rw [kp.cs .r6 (by ddecide) (by ddecide) (by simp), h.r6], ?_,
       (Lay.bytes_keep hL kp.frame (sep (by simp)) (by ddecide)).trans h.c, ?_,
       (Lay.bytes_keep hL kp.frame (sep (by simp)) (by ddecide)).trans h.k1,
       (Lay.bytes_keep hL kp.frame (sep (by simp)) (by ddecide)).trans h.kb⟩
-  · rw [r11]; show (if okEnc K.k (ρE K (lay s₀ K) (db K) s) K.k = true then _ else _) = _; rw [eρ]
+  · rw [r5]; show (if okEnc K.k (ρE K (lay s₀ K) (db K) s) K.k = true then _ else _) = _; rw [eρ]
   · rw [e1, e2] at ct
     show _ = VG.Proof.MlKem.KPke.ct K.p (aEnc (ρD K s₀) (R1 K s₀)) (eK K s₀) (MM K s₀) (R1 K s₀)
     rw [← eρ, ← er]; exact ct
@@ -1016,9 +1016,9 @@ theorem cmp_ok {K : KemLay} {s₀ s : State} (hp : Pre K s₀) (h : DQ K s₀ s)
     (hc.fitO hct hK.ct_pos)
     (by rw [hc.addr (by ddecide), hc.addr hct']; exact covers2 hc (by ddecide) hct))
     fun s' ⟨cs, m, rd, wr, sp, lt, eq⟩ => ?_
-  obtain k : KeptX [.r9] ((lay s₀ K).RL []) s s' := kept_of cs sp rd wr (by rw [m]; exact Frame.refl _ _)
+  obtain k : KeptX [.lr] ((lay s₀ K).RL []) s s' := kept_of cs sp rd wr (by rw [m]; exact Frame.refl _ _)
   refine ⟨⟨h.env.keep hp k (by ddecide) rfl, by rw [cs .r6 (by ddecide) (by ddecide), h.r6],
-    by rw [cs .r11 (by ddecide) (by ddecide), h.r11], by rw [m]; exact h.c, by rw [m]; exact h.c2,
+    by rw [cs .r5 (by ddecide) (by ddecide), h.r5], by rw [m]; exact h.c, by rw [m]; exact h.c2,
     by rw [m]; exact h.k1, by rw [m]; exact h.kb⟩, lt, ?_⟩
   rw [eq, hc.addr (by ddecide), hc.addr (by ddecide)]
   show bytesAt s.mem ((lay s₀ K).A 0 oCin) K.ctLen = bytesAt s.mem ((lay s₀ K).A 0 K.oCt) K.ctLen ↔ _
@@ -1042,14 +1042,14 @@ theorem mask_ok {K : KemLay} {s₀ s : State} (hp : Pre K s₀) (h : DR K s₀ s
     fun s' ⟨g12, g0, g1, g2, g9, cs, m, rd, wr, sp⟩ => ?_
   obtain k : KeptX [.r9] ((lay s₀ K).RL []) s s' := kept_of cs sp rd wr (by rw [m]; exact Frame.refl _ _)
   refine ⟨⟨h.q.env.keep hp k (by ddecide) rfl, by rw [cs .r6 (by ddecide) (by ddecide), h.q.r6],
-    by rw [cs .r11 (by ddecide) (by ddecide), h.q.r11], by rw [m]; exact h.q.c, by rw [m]; exact h.q.c2,
+    by rw [cs .r5 (by ddecide) (by ddecide), h.q.r5], by rw [m]; exact h.q.c, by rw [m]; exact h.q.c2,
     by rw [m]; exact h.q.k1, by rw [m]; exact h.q.kb⟩, g0, g1, g2, g9, ?_⟩
   rw [g12]
   simp only [h.eq, decide_eq_true_eq]
 
 theorem sel_ok {K : KemLay} {s₀ s : State} (hp : Pre K s₀) (h : DS K s₀ s) :
     WP isa (.loop (.block selBody) .ne) s fun s' => DEnv K s₀ s' ∧
-      s'.gpr .r11 = (if okEnc K.k (ρD K s₀) K.k then 1 else 0) ∧
+      s'.gpr .r5 = (if okEnc K.k (ρD K s₀) K.k then 1 else 0) ∧
       bytesAt s'.mem (State.addr (pKey s₀)) 32 = if CT K s₀ = C2 K s₀ then K1 K s₀ else KB K s₀ := by
   obtain hL := lay_ok hp
   have hc := h.q.env.ctx
@@ -1067,7 +1067,7 @@ theorem sel_ok {K : KemLay} {s₀ s : State} (hp : Pre K s₀) (h : DS K s₀ s)
       ⟨fun r hr _ hx => cs r hr (fun e => hx (by rw [e]; simp)) (fun e => hx (by rw [e]; simp)), sp, rd, wr,
         by rw [show (lay s₀ K).RL [(3, 0, 32)] = [⟨State.addr (pKey s₀), 32⟩] by rw [eZ]; rfl]; exact fr⟩
     exact h.q.env.keep hp k (by ddecide) (dec_f hp.wf).2.2.2.2.2.2.2.2.2
-  · rw [cs .r11 (by ddecide) (by ddecide) (by ddecide), h.q.r11]
+  · rw [cs .r5 (by ddecide) (by ddecide) (by ddecide), h.q.r5]
   · rw [b, hc.addr (by ddecide), hc.addr (by ddecide), h.q.k1, h.q.kb]
     by_cases e : CT K s₀ = C2 K s₀ <;> simp [e]
 
@@ -1100,8 +1100,8 @@ theorem correct {K : KemLay} {s₀ : State} (hp : Pre K s₀) :
   refine WP.seq (WP.mono (reenc_ok hp h₇) fun s₈ h₈ => ?_)
   refine WP.seq (WP.mono (cmp_ok hp h₈) fun s₉ h₉ => ?_)
   refine WP.seq (WP.mono (mask_ok hp h₉) fun s₁₀ h₁₀ => ?_)
-  refine WP.seq (WP.mono (sel_ok hp h₁₀) fun s₁₁ ⟨h₁₁, r11, key⟩ => ?_)
+  refine WP.seq (WP.mono (sel_ok hp h₁₀) fun s₁₁ ⟨h₁₁, r5, key⟩ => ?_)
   exact WP.mono (topEnd_ok h₁₁.ctx h₁₁.sav h₁₁.savlr) fun s ⟨pr, r0, m', sp'⟩ =>
-    ⟨pr, sp'.trans h₁₁.sp, by rw [r0, r11], by rw [m']; exact key⟩
+    ⟨pr, sp'.trans h₁₁.sp, by rw [r0, r5], by rw [m']; exact key⟩
 
 end VG.Proof.MlKem.Arm.Decaps

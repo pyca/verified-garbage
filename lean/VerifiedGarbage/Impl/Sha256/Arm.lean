@@ -8,7 +8,7 @@ public import VerifiedGarbage.TCB.Arm.Isa
 
 `vg_sha256_compress(state = r0, blocks = r1, n = r2, scratch = r3)`.
 
-* The working variables `a … h` live in `r4`–`r11`, from one block to the
+* The working variables `a … h` live in `r4`–`r10` and `lr`, from one block to the
   next; the fully unrolled rounds rename them: in round `t`, variable `k` is
   in `var t k`.
 * The message schedule is a 16-word window in `scratch[0..64)`. `Wₜ` is
@@ -17,14 +17,15 @@ public import VerifiedGarbage.TCB.Arm.Isa
   of the `add` of their value: `Σ₁(e) = ROTR⁶(e ⊕ ROTR⁵(e) ⊕ ROTR¹⁹(e))`.
 * `Maj(a, b, c)` is `((b ⊕ c) ∧ (a ⊕ b)) ⊕ b`, and `a ⊕ b` is the next
   round's `b ⊕ c`: round `t` computes it in `mreg t`, its temporary until
-  then, and finds `b ⊕ c` in `mreg (t + 1)`.
+  then, and finds `b ⊕ c` in `mreg (t + 1)`. From round 16 on the schedule
+  needs that register, and computes `b ⊕ c` again when it is done.
 * `Wₜ` and `Kₜ`, which do not depend on the round before, are added to `h`
   first, and `Σ₁(e)` last.
-* The schedule needs two more temporaries, `r1` and `r2`. The pointer to the
-  block, which the first 16 rounds read, is kept in `scratch[104..108)`, and
+* `r12` and `r2` are the `mreg`s, and `r1` is the schedule's last temporary.
+  The pointer to the block, which the first 16 rounds read, is kept in `scratch[104..108)`, and
   the count of the blocks left in `scratch[108..112)`.
-* `r4`–`r11` and `lr` are saved in `scratch[68..104)` and restored on exit;
-  `r0` and `r3` are never written.
+* `r4`–`r10` and `lr` are saved in `scratch[68..100)` and restored on exit;
+  `r0`, `r3` and the frame pointer `r11` are never written.
 * `r0`–`r3` (the pointers and the block count) are public; no address and no
   branch depends on anything else.
 -/
@@ -37,18 +38,17 @@ open VG.Arm
 open VG.Spec.Sha256 (K)
 
 /-- The registers holding the working variables. -/
-def work : List Reg := [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11]
+def work : List Reg := [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .lr]
 
 /-- The register holding working variable `k` (`a = 0, …, h = 7`) at the start of round `t`. -/
 def var (t k : Nat) : Reg := work.getD ((k + 8 - t % 8) % 8) .r4
 
 /-- Round `t`'s temporary, which it leaves holding `a ⊕ b`, the `b ⊕ c` of
 round `t + 1`: so `mreg (t + 1)` holds `b ⊕ c` in round `t`. -/
-def mreg (t : Nat) : Reg := if t % 2 = 0 then .r12 else .lr
+def mreg (t : Nat) : Reg := if t % 2 = 0 then .r12 else .r2
 
-/-- The schedule's temporaries: the block pointer's and the count's registers. -/
+/-- The schedule's temporary: the block pointer's register. -/
 def A : Reg := .r1
-def B : Reg := .r2
 
 /-- The offset of `W[i mod 16]` in the scratch buffer. -/
 def slot (i : Nat) : Nat := 4 * (i % 16)
@@ -57,18 +57,17 @@ def slot (i : Nat) : Nat := 4 * (i % 16)
 def ptrSlot : Nat := 104
 def cntSlot : Nat := 108
 
-/-- The register `schedule t` leaves `Wₜ` in. -/
-def wreg (t : Nat) : Reg := if t < 16 then B else mreg t
-
-/-- Store `Wₜ` in its slot, and leave it in `wreg t`. The additions are in
-the order of the specification. -/
+/-- Store `Wₜ` in its slot, and leave it in `mreg t`; `mreg (t + 1)` holds
+`b ⊕ c` before and after. The additions are in the order of the
+specification. -/
 def schedule (t : Nat) : List Instr :=
+  let q := mreg t
   if t < 16 then [
-    .ldr B .r1 (4 * t),
-    .rev B B,
-    .str B .r3 (slot t)]
+    .ldr q .r1 (4 * t),
+    .rev q q,
+    .str q .r3 (slot t)]
   else
-    let q := mreg t
+    let B := mreg (t + 1)
     [ .ldr A .r3 (slot (t + 1)),
       .ldr B .r3 (slot (t + 14)),
       -- q := σ₀(Wₜ₋₁₅)
@@ -85,15 +84,16 @@ def schedule (t : Nat) : List Instr :=
       .dp .add q A (.reg q),
       .ldr B .r3 (slot t),
       .dp .add q q (.reg B),
-      .str q .r3 (slot t)]
+      .str q .r3 (slot t),
+      .dp .eor B (var t 1) (.reg (var t 2))]
 
-/-- Round `t`, with `Wₜ` in `wreg t` and `b ⊕ c` in `mreg (t + 1)`. -/
+/-- Round `t`, with `Wₜ` in `mreg t` and `b ⊕ c` in `mreg (t + 1)`. -/
 def round (t : Nat) : List Instr :=
   let a := var t 0; let b := var t 1; let d := var t 3
   let e := var t 4; let f := var t 5; let g := var t 6; let h := var t 7
   let q := mreg t; let p := mreg (t + 1)
   [ -- h := h + Wₜ + Kₜ
-    .dp .add h h (.reg (wreg t)),
+    .dp .add h h (.reg q),
     .movw q ((K t).extractLsb' 0 16),
     .movt q ((K t).extractLsb' 16 16),
     .dp .add h h (.reg q),
@@ -125,8 +125,7 @@ def rounds : Nat → Prog isa
 
 /-- The callee-saved registers we use, and where they are saved. -/
 def saved : List (Reg × Nat) :=
-  [(.r4, 68), (.r5, 72), (.r6, 76), (.r7, 80), (.r8, 84), (.r9, 88), (.r10, 92), (.r11, 96),
-   (.lr, 100)]
+  [(.r4, 68), (.r5, 72), (.r6, 76), (.r7, 80), (.r8, 84), (.r9, 88), (.r10, 92), (.lr, 96)]
 
 def save : List Instr := saved.map fun (r, d) => .str r .r3 d
 def restore : List Instr := saved.map fun (r, d) => .ldr r .r3 d

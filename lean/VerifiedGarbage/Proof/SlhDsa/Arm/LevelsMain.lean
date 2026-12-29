@@ -80,7 +80,7 @@ theorem hi0 (hE : Entry p σ S AU c h z₀ pkSeed a16) (hz : NFam p) {u : State}
   have hn := hz.n32
   have hcnt := hE.cnt
   refine ⟨hs.base, by rw [hs.r6, Nat.zero_mul]; exact (BitVec.add_zero AU).symm, by rw [hs.r7, Nat.add_zero],
-    by rw [hs.r8, Nat.sub_zero, hcnt], by rw [hs.r10, Nat.add_zero], by rw [hs.r11, Nat.add_zero],
+    by rw [hs.r8, Nat.sub_zero, hcnt], by rw [hs.r10, Nat.add_zero], by rw [hs.r5, Nat.add_zero],
     by rw [Nat.add_zero]; exact hs.v5, fun i hi => ?_, fun r' hr' => ?_⟩
   · have hic : i < c := by rw [hcnt]; omega_using [hi]
     have hf₁ := node_fit hE (i := i) (by omega_using [hic])

@@ -37,7 +37,7 @@ theorem csub_ok (s : State) {base : BitVec 32} {size out acc mod tmp n : Nat}
     (p12 : s.gpr .r12 = base + BitVec.ofNat 32 mod)
     (p9 : s.gpr .r9 = base + BitVec.ofNat 32 out)
     (count : s.gpr .lr = BitVec.ofNat 32 n) (savedCount : s.gpr .r7 = BitVec.ofNat 32 n)
-    (carry : s.gpr .r11 = 0)
+    (carry : s.gpr .r5 = 0)
     (hT : val32 s.mem (State.addr base) acc (n + 2) < 2 * val32 s.mem (State.addr base) mod n) :
     WP isa csub s fun t =>
       val32 t.mem (State.addr base) out n =
@@ -60,17 +60,17 @@ theorem csub_ok (s : State) {base : BitVec 32} {size out acc mod tmp n : Nat}
   have oldTop := inv.outside.w32 (d := acc + 4 * n) (by omega_using [sep]) (by omega_using [nowrap, fits])
   have oldAcc := inv.outside.val32 (d := acc) (k := n) (by omega_using [sep]) (by omega_using [nowrap, fits])
   have diff : val32 u.mem (State.addr base) tmp n + val32 s.mem (State.addr base) mod n =
-      val32 s.mem (State.addr base) acc n + 2 ^ (32 * n) * (u.gpr .r11).toNat := by
+      val32 s.mem (State.addr base) acc n + 2 ^ (32 * n) * (u.gpr .r5).toNat := by
     have h := inv.value
     simpa only [carry, show (0 : BitVec 32).toNat = 0 from rfl, Nat.add_zero] using h
   have result := csub_value inv.borrow hT diff
   rw [WP.seq_iff]
   refine WP.mono (reduceChoice_ok u _ atop read) ?_
   rintro v ⟨choice, bitBound, memv, keepv⟩
-  have choice' : v.gpr .r11 = if (u.gpr .r11).toNat ≤ w32 s.mem (State.addr base) (acc + 4 * n)
+  have choice' : v.gpr .r5 = if (u.gpr .r5).toNat ≤ w32 s.mem (State.addr base) (acc + 4 * n)
       then 0 else 1 := by
     rw [choice]
-    change (if (u.gpr .r11).toNat ≤ w32 u.mem (State.addr base) (acc + 4 * n) then 0 else 1) = _
+    change (if (u.gpr .r5).toNat ≤ w32 u.mem (State.addr base) (acc + 4 * n) then 0 else 1) = _
     rw [oldTop]
   have ksv : Rest subLoopClobbers s v := inv.rest.trans (keepv.mono (by decide))
   rw [WP.seq_iff]
@@ -87,7 +87,7 @@ theorem csub_ok (s : State) {base : BitVec 32} {size out acc mod tmp n : Nat}
   have bp12 : w.gpr .r12 = base + BitVec.ofNat 32 acc := by
     rw [wp12, keepv.gpr .r10 (by decide), inv.aPtr, saved, rewind32]
   have bc : w.gpr .lr = BitVec.ofNat 32 n := wc.trans saved
-  have bit : w.gpr .r11 = v.gpr .r11 := keepw.regs .r11 (by decide)
+  have bit : w.gpr .r5 = v.gpr .r5 := keepw.regs .r5 (by decide)
   have selectCtx : SubCtx w base size out tmp acc n :=
     ⟨nowrap, ctx.outFits, ctx.sub.outFits, ctx.sub.aFits, ctx.sepOutTmp, ctx.sepOutAcc,
       by rw [ksw.wr]; exact ctx.sub.writable⟩
@@ -95,7 +95,7 @@ theorem csub_ok (s : State) {base : BitVec 32} {size out acc mod tmp n : Nat}
   intro t sel
   refine ⟨?_, ?_, ?_⟩
   · rw [sel.value, bit, choice', memw, oldAcc]
-    by_cases h : (u.gpr .r11).toNat ≤ w32 s.mem (State.addr base) (acc + 4 * n)
+    by_cases h : (u.gpr .r5).toNat ≤ w32 s.mem (State.addr base) (acc + 4 * n)
     · simpa only [h, ite_true, show (0 : BitVec 32).toNat = 0 from rfl] using result
     · simpa only [h, ite_false, show (1 : BitVec 32).toNat = 1 from rfl, Nat.one_ne_zero] using result
   · have first : Outs (State.addr base) [(tmp, 4 * n), (out, 4 * n)] s.mem w.mem := by

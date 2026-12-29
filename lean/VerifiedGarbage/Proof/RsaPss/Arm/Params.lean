@@ -575,10 +575,10 @@ theorem fits_z {x K D sl lo : Nat} (hx : x < 256) (hK : K ≤ 1024) (hD : D ≤ 
 variable {L : Lay} {scr : BitVec 32}
 
 /-- `params`, from the modulus at `r0` (its first byte `x`), `k` in `r1` and
-`hLen + 1` in `r11`, with `r12 = sp`. -/
+`hLen + 1` in `lr`, with `r12 = sp`. -/
 theorem params_wp (hg : Geo L scr) {σ s : State} (hc : Ctx L scr σ s) {nP : BitVec 32} {K D : Nat}
     (r0 : s.gpr .r0 = nP) (hn : InRegions (s.rd ++ s.wr) (State.addr nP) 1) (r1 : s.gpr .r1 = BitVec.ofNat 32 K)
-    (r11 : s.gpr .r11 = BitVec.ofNat 32 (D + 1)) (r12 : s.gpr .r12 = L.B) :
+    (r11 : s.gpr .lr = BitVec.ofNat 32 (D + 1)) (r12 : s.gpr .r12 = L.B) :
     WP isa (.block params) s fun t =>
       t.mem = ((s.mem.writeW (L.fr sC) (cW ((s.mem (State.addr nP)).setWidth 32))).writeW (L.fr sLo)
         (loW ((s.mem (State.addr nP)).setWidth 32))).writeW (L.fr sDb) (dbW K D ((s.mem (State.addr nP)).setWidth 32)) ∧

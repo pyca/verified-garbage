@@ -36,8 +36,4 @@ abbrev mul (o a b : Nat) : Prog isa := Impl.X25519.Arm.mulAt ACC o a b
 the 32 bytes after `ACC`'s 128. -/
 def SAVE : Nat := ACC + 128
 
-/-- Where the functions that call the functions of point arithmetic save
-`lr`, which a call overwrites: the word after verification's headers. -/
-def LRS : Nat := 8172
-
 end VG.Impl.Ed25519.Arm

@@ -22,10 +22,9 @@ words, with the operations of `Impl/Mont/Arm.lean` on the working space `ws`:
    `[o]` through the pointers;
 4. the registers are restored, and the function returns.
 
-The functions never write `r10` or `r11`, so that a caller can keep values
-there that a constant-time analysis of its code knows to be public across a
-call (`callOp`: the caller keeps `lr` in `r10`, and its loops count in
-`r11`), and leave `r12 = ws`.
+The functions never write `r10` or `r11`, so that a caller can keep a value
+in `r10` that a constant-time analysis of its code knows to be public across
+a call (`callOp`: the count of a loop), and leave `r12 = ws`.
 
 `vg_<curve>_{add,sub}_mod_<p|n>_umaal` (`addFnU`, `subFnU`; the CPU feature
 `umaal`) add and subtract 32-bit words, a `umaal` each, whose high word is
@@ -266,13 +265,13 @@ def mulFnWith (u : Bool) (n m : Nat) : Prog isa := if u then mulFnU n m else mul
 /-! ## Calls of the functions -/
 
 /-- `[o] = f([a], [b])` by a call of the function `f`, whose code is `body`,
-on the working space at `r12`: `lr`, which the call changes, is kept in
-`r10`, which the functions do not write (nor `r11`, and they leave `r12`),
-and the arguments are `ws = r12` and the offsets (below `2¹⁶`). -/
+on the working space at `r12`: the arguments are `ws = r12` and the offsets
+(below `2¹⁶`). The call changes `lr`, so a function that makes one has saved
+its return address; the functions write neither `r10`, in which the loops
+around their calls count, nor `r11`, and they leave `r12`. -/
 def callOp (f : String) (body : Prog isa) (o a b : Nat) : Prog isa :=
-  .seq (.block [.mov .r10 (.reg .lr), .mov .r0 (.reg wb), .movw .r1 (BitVec.ofNat 16 o),
-      .movw .r2 (BitVec.ofNat 16 a), .movw .r3 (BitVec.ofNat 16 b)]) <|
-    .seq (.call f body) (.block [.mov .lr (.reg .r10)])
+  .seq (.block [.mov .r0 (.reg wb), .movw .r1 (BitVec.ofNat 16 o),
+      .movw .r2 (BitVec.ofNat 16 a), .movw .r3 (BitVec.ofNat 16 b)]) (.call f body)
 
 /-- The name of `vg_<curve>_mul_mod_<p|n>`, or with `u` of its `_umaal` variant. -/
 def mulName (u : Bool) (S : Impl.Weierstrass.Mont.Modulus) : String :=

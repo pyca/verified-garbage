@@ -16,6 +16,7 @@ import VerifiedGarbage.Proof.Framework.Sig
 import VerifiedGarbage.Proof.MlKem.X86_64.WritesOnly
 import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
 import VerifiedGarbage.Proof.Framework.X86_64.Syms
+import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 
 /-! ### `MlDsa.X86_64.Message.VerifyCorrect`, which only this module used -/
 
@@ -397,8 +398,8 @@ theorem verifyMessage_ct {S : Sponge} (hS : SpOk S) {n : String} {c : Prog isa} 
       (block_rsp_tr (fun i hi => by
           simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
           rcases hi with rfl | rfl | rfl
-          · exact ⟨fun s₁ s₂ h => by simp [addrs, srcAddrs, State.ea, stk, h], rfl⟩
-          · exact ⟨fun s₁ s₂ h => by simp [addrs, srcAddrs, State.ea, stk, h], rfl⟩
+          · exact ⟨fun s₁ s₂ h => by simp [reduceAddrs, srcAddrs, State.ea, stk, h], rfl⟩
+          · exact ⟨fun s₁ s₂ h => by simp [reduceAddrs, srcAddrs, State.ea, stk, h], rfl⟩
           · exact spOnly_nomem (fun _ => rfl) rfl)
         fun a b ⟨x, y, hxy, f₁, f₂⟩ => by rw [f₁.1.1, f₂.1.1]; exact hxy.2.2.rsp)
       fun x y a b hxy f₁ f₂ => by
@@ -423,7 +424,7 @@ theorem verifyMessage_ct {S : Sponge} (hS : SpOk S) {n : String} {c : Prog isa} 
     have hdr := ghost_step (P := VP2 p key) (A := A) (B := B) (c := .block setHdr)
       (block_rsp_tr (fun i hi => by
           simp only [setHdr, List.mem_singleton] at hi; subst hi
-          exact ⟨fun s₁ s₂ h => by simp [addrs, State.ea, stk, h], rfl⟩)
+          exact ⟨fun s₁ s₂ h => by simp [reduceAddrs, State.ea, stk, h], rfl⟩)
         fun a b ⟨x, y, hxy, ⟨s₁, f₁, e₁⟩, ⟨s₂, f₂, e₂⟩⟩ => by
           subst e₁ e₂
           rw [pushed_rsp, pushed_rsp, f₁.2.2.1 _ (by decide), f₂.2.2.1 _ (by decide), hxy.2.2.rsp])

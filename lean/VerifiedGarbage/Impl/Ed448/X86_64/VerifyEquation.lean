@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.Ed448.X86_64.Wnaf.Joint
+public import VerifiedGarbage.Impl.Outline.X86_64.Field
 
 /-!
 # Ed448 verification's equation on x86-64
@@ -237,8 +238,49 @@ def verifyEquationWith (F : Field) (P : Point64.Ops) (rt : Prog isa) (em : List 
   .seq (.block ventry) <| .seq vbits <| .seq (.block vstart) <| .seq (vdecode F rt em) <|
     .seq (.block (vnegA F)) <| .seq (Wnaf.joint F P KBITS em cp) (vfinish F P em)
 
-def verifyEquationFor (v : FieldVariant) : Prog isa :=
+def verifyEquationCalls (v : FieldVariant) : Prog isa :=
   verifyEquationWith v.mulField v.calls (rootCallFor v) (inCalls v.partField) callParts
+
+/-! ## The code both field arithmetics have, as functions -/
+
+section
+open VG.Impl.Outline.X86_64 VG.Impl.Mont.X86_64
+
+/-- A difference, whose arguments are in the registers it does not use. -/
+def subPiece : Piece :=
+  { pre := (sub mO mA mB).take ((sub mO mA mB).length - 7), post := (sub mO mA mB).drop ((sub mO mA mB).length - 7),
+    marks := [mA, mB, mO], args := [.one .rcx mB, .swap .rdx mA mO], ps := [(mB, .reg .rcx), (mA, .low .rdx)],
+    out := some (.rdx, mO) }
+
+/-- A copy of a field element. -/
+def copyPiece : Piece :=
+  { pre := loads mA W, post := stores mO W, marks := [mA, mO], args := [.swap .rdx mA mO], ps := [(mA, .low .rdx)],
+    out := some (.rdx, mO) }
+
+/-- `decodeSign` up to the mask, which has no field operation. -/
+def signMask : List Instr :=
+  (decodeSign Impl.X448.X86_64.baseline 6).take ((decodeSign Impl.X448.X86_64.baseline 6).length -
+    (fieldCode Impl.X448.X86_64.baseline [.sub 12 6 6, .sub 12 12 6] ++ cswap (slot 6) (slot 12)).length - 1)
+
+/-- What `vg_ed448_verify_equation` calls: `baseShared` too, and the code with offsets last, as the rest has some of
+it. -/
+def equationShared : List X86_64.Shared := baseShared ++ [
+  fixed "vg_ed448_r64_challenge_bits" (bitsBodyAt KBITS),
+  fixed "vg_ed448_r64_verify_start" vstart,
+  fixed "vg_ed448_r64_decode_y" (decodeY 7),
+  fixed "vg_ed448_r64_decode_sign" signMask,
+  fixed "vg_ed448_r64_check_equal" (eqSlots 12 13),
+  fixed "vg_ed448_r64_key_select" (Wnaf.magnitude ++ Window.keyAddress ++ Window.directKeyCoord 0 ++
+    Window.directKeyCoord 1 ++ Window.directKeyCoord 2),
+  fixed "vg_ed448_r64_zero" (constSlot 3 0),
+  indexed "vg_gf448_r64_sub_at" subPiece,
+  indexed "vg_gf448_r64_copy_at" copyPiece]
+
+end
+
+/-- `verifyEquationCalls`, calling that code. -/
+def verifyEquationFor (v : FieldVariant) : Prog isa :=
+  (verifyEquationCalls v).outline (fun _ => []) (fun _ => false) equationShared
 
 def verifyEquation : Prog isa := verifyEquationFor .scalar
 def verifyEquationAdx : Prog isa := verifyEquationFor .adx

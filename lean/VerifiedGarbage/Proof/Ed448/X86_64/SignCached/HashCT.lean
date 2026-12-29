@@ -21,6 +21,7 @@ public import VerifiedGarbage.Proof.Ed448.X86_64.SignCached.Layout
 import VerifiedGarbage.Proof.MlKem.X86_64.Rel
 import VerifiedGarbage.Proof.Framework.X86_64.RelCT
 import VerifiedGarbage.Proof.Sha3.X86_64.Round
+import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 meta import VerifiedGarbage.Proof.Ed448.X86_64.Verify.Rel
 meta import VerifiedGarbage.Proof.Ed448.X86_64.SignCached.Layout
 meta import VerifiedGarbage.Proof.MlKem.X86_64.Rel
@@ -169,7 +170,7 @@ theorem zeroSt_tr {Φ : Lay → Mem → State → Prop} : RelCT isa (Two I Φ) z
     (block_rsp_tr (fun i hi => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
         rcases hi with rfl | rfl
-        · exact ⟨fun s₁ s₂ h => by simp [addrs, srcAddrs, State.ea, stk, h], rfl⟩
+        · exact ⟨fun s₁ s₂ h => by simp [reduceAddrs, srcAddrs, State.ea, stk, h], rfl⟩
         · exact spOnly_nomem (fun _ => rfl) rfl) fun _ _ h => h.rsp)
     fun _ _ _ _ _ _ hc _ => zhead_ok hc
   refine RelCT.seq h1 (RelCT.taint (A := taint) (Taint.ofRegs [.rsp, .rdi]) (fun a b hab => ?_) (by taint_decide))

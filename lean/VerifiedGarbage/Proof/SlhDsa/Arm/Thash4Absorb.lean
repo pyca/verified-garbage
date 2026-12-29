@@ -61,16 +61,16 @@ open VG.Impl.SlhDsa.Arm.Thash4 (lo zeroPre laneRaw step rotWord rotLane absorbPo
 
 /-- The masks of the exchanges, in their registers. -/
 def MasksT (s : State) : Prop :=
-  s.gpr .r0 = 0x0000ffff#32 ∧ s.gpr .r1 = 0x00ff00ff#32 ∧ s.gpr .r9 = 0x0f0f0f0f#32 ∧
-    s.gpr .r10 = 0x33333333#32 ∧ s.gpr .r11 = 0x55555555#32
+  s.gpr .r0 = 0x00ff00ff#32 ∧ s.gpr .r1 = 0x0f0f0f0f#32 ∧ s.gpr .r9 = 0x33333333#32 ∧
+    s.gpr .r10 = 0x55555555#32
 
 /-- The state at `work + 200` (slots 50 to 99 of `r4`). -/
 def cfgZ : Cfg := { base := .r4, slots := 100, ext := .r5, exts := 0 }
 
 def postZ (n : Nat) (e : Env (Nat × Nat)) : Bool :=
   ((List.range (50 - 2 * lo n)).all fun i => e.slot (50 + 2 * lo n + i) == some (0, 0)) &&
-    e.cst .r0 == some 0x0000ffff && e.cst .r1 == some 0x00ff00ff && e.cst .r9 == some 0x0f0f0f0f &&
-    e.cst .r10 == some 0x33333333 && e.cst .r11 == some 0x55555555
+    e.cst .r0 == some 0x00ff00ff && e.cst .r1 == some 0x0f0f0f0f && e.cst .r9 == some 0x33333333 &&
+    e.cst .r10 == some 0x55555555
 
 /-- The registers that the absorption keeps. -/
 def keptZ (is : List Instr) : Bool :=
@@ -107,9 +107,9 @@ theorem zeroPre_ok {n : Nat} (hn : n = 16 ∨ n = 24 ∨ n = 32) {s : State} (ho
       (fun _ _ h => by cases h)⟩
   obtain ⟨s', hs', p⟩ := run lanes_sound hok hrel he
   simp only [postZ, Bool.and_eq_true, List.all_eq_true, List.mem_range, beq_iff_eq] at hpost
-  obtain ⟨⟨⟨⟨⟨hz, h0⟩, h1⟩, h9⟩, h10⟩, h11⟩ := hpost
-  refine ⟨s', hs', fun i hi => ?_, ⟨p.rel.cst _ _ h0, p.rel.cst _ _ h1, p.rel.cst _ _ h9, p.rel.cst _ _ h10,
-    p.rel.cst _ _ h11⟩, p.rd, p.wr, p.sp,
+  obtain ⟨⟨⟨⟨hz, h0⟩, h1⟩, h9⟩, h10⟩ := hpost
+  refine ⟨s', hs', fun i hi => ?_, ⟨p.rel.cst _ _ h0, p.rel.cst _ _ h1, p.rel.cst _ _ h9,
+    p.rel.cst _ _ h10⟩, p.rd, p.wr, p.sp,
     fun r hr => p.other r (by rw [List.all_eq_true.mp hc.2 r hr]; exact Bool.noConfusion), p.frame⟩
   have hs : LaneRel 0 0 (0, 0) (s'.mem.readW (wordAddr (s.gpr .r4) (50 + (2 * lo n + i))) 32) := by
     have := p.rel.slot (50 + 2 * lo n + i) _ (show 50 + 2 * lo n + i < 100 by omega_using [hi]) (hz i hi)
@@ -127,19 +127,18 @@ def cfgL : Cfg := { base := .lr, slots := 2, ext := .r5, exts := 2 }
 /-- The masks as the evaluator knows them. -/
 def envT : Env (Nat × Nat) where
   reg r := match r with
-    | .r0 => some (0x0000ffff, 0) | .r1 => some (0x00ff00ff, 0) | .r9 => some (0x0f0f0f0f, 0)
-    | .r10 => some (0x33333333, 0) | .r11 => some (0x55555555, 0) | _ => none
+    | .r0 => some (0x00ff00ff, 0) | .r1 => some (0x0f0f0f0f, 0) | .r9 => some (0x33333333, 0)
+    | .r10 => some (0x55555555, 0) | _ => none
   slot _ := none
 
 theorem rel_masksT {s : State} (hm : MasksT s) (r : Reg) (v : Nat × Nat) (h : envT.reg r = some v) (k A : Nat) :
     LaneRel k A v (s.gpr r) := by
-  obtain ⟨h0, h1, h9, h10, h11⟩ := hm
+  obtain ⟨h0, h1, h9, h10⟩ := hm
   cases r <;> simp only [envT, Option.some.injEq, reduceCtorEq] at h <;> subst h
   · rw [h0]; exact laneRel_ofNat (by decide)
   · rw [h1]; exact laneRel_ofNat (by decide)
   · rw [h9]; exact laneRel_ofNat (by decide)
   · rw [h10]; exact laneRel_ofNat (by decide)
-  · rw [h11]; exact laneRel_ofNat (by decide)
 
 def postL (e : Env (Nat × Nat)) : Bool := e.slot 0 == some (outWord (inBit 0)) && e.slot 1 == some (outWord (inBit 1))
 
@@ -345,8 +344,7 @@ theorem step_ok {n m : Nat} (hm16 : m ≤ 16) {b E : BitVec 32} {lb le oe : Nat}
     by rw [u₄.sp, u₃.sp, u₂.sp, sp₁, hI.sp], by rw [g _ (by simp), hI.r4], ?_, by rw [g _ (by simp), hI.r6], ?_,
     by rw [g _ (by simp), hI.r8], ?_,
     ⟨by rw [g _ (by simp)]; exact hI.masks.1, by rw [g _ (by simp)]; exact hI.masks.2.1,
-      by rw [g _ (by simp)]; exact hI.masks.2.2.1, by rw [g _ (by simp)]; exact hI.masks.2.2.2.1,
-      by rw [g _ (by simp)]; exact hI.masks.2.2.2.2⟩, fun q hq => ?_, fun q hq h₁ h₂ => ?_, ?_⟩, ?_⟩
+      by rw [g _ (by simp)]; exact hI.masks.2.2.1, by rw [g _ (by simp)]; exact hI.masks.2.2.2⟩, fun q hq => ?_, fun q hq h₁ h₂ => ?_, ?_⟩, ?_⟩
   · rw [u₄.other _ (by decide), u₃.other _ (by decide), u₂.gpr, g₁ _ (by simp), hI.r5,
       show (8 : BitVec 32) = BitVec.ofNat 32 8 from rfl, Offset.add_add, show oe + 8 * i + 8 = oe + 8 * (i + 1) by omega_using []]
   · rw [u₄.gpr, u₃.other _ (by decide), u₂.other _ (by decide), g₁ _ (by simp), hI.r7,
@@ -720,8 +718,7 @@ theorem absorbS_ok {n m : Nat} (hn : n = 16 ∨ n = 24 ∨ n = 32) (hm : lo n �
       by rw [g _ (by simp)], by rw [g _ (by simp), h7, Nat.sub_zero], by rw [g _ (by simp)],
       by rw [u₂.gpr, g₁ _ (by simp), h4, Nat.mul_zero, Nat.add_zero]; rfl,
       ⟨by rw [u₂.other _ (by decide)]; exact hm₁.1, by rw [u₂.other _ (by decide)]; exact hm₁.2.1,
-        by rw [u₂.other _ (by decide)]; exact hm₁.2.2.1, by rw [u₂.other _ (by decide)]; exact hm₁.2.2.2.1,
-        by rw [u₂.other _ (by decide)]; exact hm₁.2.2.2.2⟩,
+        by rw [u₂.other _ (by decide)]; exact hm₁.2.2.1, by rw [u₂.other _ (by decide)]; exact hm₁.2.2.2⟩,
       fun q hq => absurd hq (by omega_using [hq]), fun q hq h₁ _ => by
         rw [u₂.mem, show q = 2 * lo n + (q - 2 * lo n) by omega_using [h₁]]
         exact hz₁ _ (by omega_using [hq, h₁]), by rw [u₂.mem]; exact f₁⟩

@@ -23,6 +23,7 @@ import VerifiedGarbage.Proof.Bignum.X86_64.CrtSel
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.Framework.X86_64.ForwardSlots
+import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 meta import VerifiedGarbage.Impl.Dsa.X86_64.GenerateKey
 meta import VerifiedGarbage.Proof.Bignum.X86_64.Mont
 meta import Aesop.BuiltinRules
@@ -617,7 +618,7 @@ theorem keygen_constantTime (v : Backend) :
       subst hap
       subst hbp
       have hh := keygen_body_ct v hsa hta hp hstatus htrace hsy hab hbb
-      simpa only [isa, addrs, List.map_nil, List.nil_append, List.append_nil] using hh
+      simpa only [isa, reduceAddrs, List.map_nil, List.nil_append, List.append_nil] using hh
 
 end VG.Proof.Dsa.X86_64
 

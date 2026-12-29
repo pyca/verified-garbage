@@ -72,14 +72,15 @@ structure SA (hE : Entry p σ S SG KP pk a16 sk) (t u : Nat) (x y : State) : Pro
 
 theorem subA_ok (hP : FP p) (hE : Entry p σ S SG KP pk a16 sk) {t u j : Nat} (ht : t < p.k) {x : State}
     (hl : LR hE t u j x) :
-    WP isa (.block (([.dp .add .r3 .r8 (.imm (BitVec.ofNat 32 p.n)), .dp .add .r0 .r11 (.reg .r9)] : List Instr) ++
+    WP isa (.block (([.dp .add .r3 .r8 (.imm (BitVec.ofNat 32 p.n)), .dp .add .r0 .r9 (.shifted .r7 .lsl p.a)] : List Instr) ++
       Impl.SlhDsa.Arm.Tree.setParams (.reg .r9) (.reg .r0) (.imm 3) (.reg .r5) (.reg .r6) ++
       ([Impl.SlhDsa.Arm.mov .r0 .r4] : List Instr) ++ Impl.SlhDsa.Arm.movI .r1 (2 ^ sh p.a) ++ ([.mov .r2 (.imm 0)] : List Instr))) x
       (SA hE t u x) := by
   have hn := hP.n32
   have hsk := sk_in (p := p) ht
   simp only [List.append_assoc, List.cons_append, List.nil_append, Impl.SlhDsa.Arm.mov]
-  refine wp_dp (op := .add) (eval_imm (Wots4.enc_small (by omega_using [hn]))) fun y₁ u₁ => wp_addr fun y₂ u₂ => ?_
+  refine wp_dp (op := .add) (eval_imm (Wots4.enc_small (by omega_using [hn]))) fun y₁ u₁ =>
+    wp_dp (op := .add) (eval_lsl hP.a31) fun y₂ u₂ => ?_
   have hb₂ := (hl.base.upd u₁ (by decide) (by decide)).upd u₂ (by decide) (by decide)
   refine params_ok hP hE hb₂ _ _ _ _ _ (by intro h; cases h) (by intro h; cases h) (by intro h; cases h)
     (by intro h; cases h) fun y₃ hb₃ g₃ e₀ e₁ e₂ e₃ e₄ f₃ => ?_
@@ -91,7 +92,9 @@ theorem subA_ok (hP : FP p) (hE : Entry p σ S SG KP pk a16 sk) {t u j : Nat} (h
       rw [u₆.other _ h2, u₅.other _ h1, u₄.other _ h0, g₃ _ h12, u₂.other _ h0, u₁.other _ h3]
   have v2r0 : y₂.gpr .r0 = BitVec.ofNat 32 (lX p t u 0) := by
     simp only [lX, Nat.add_zero]
-    rw [u₂.gpr, u₁.other _ (by decide), u₁.other _ (by decide), hl.r11, hl.r9, ← BitVec.ofNat_add]
+    rw [u₂.gpr, u₁.other _ (by decide), u₁.other _ (by decide)]
+    simp only [dpAp]
+    rw [hl.r9, hl.r7, treeLeaf]
   refine ⟨hb₆, fun g hg => g6 g (by revert hg; revert g; decide) (by revert hg; revert g; decide)
     (by revert hg; revert g; decide) (by revert hg; revert g; decide) (by revert hg; revert g; decide), ?_, ?_, ?_, ?_,
     ?_, ?_, ?_, ?_, ?_, ?_⟩

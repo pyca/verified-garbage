@@ -320,7 +320,7 @@ theorem hash_piece {p : Params} (hC : Chk p) : Piece (Pre p) Pub (KC p) (KFin p)
 /-! ## The return -/
 
 theorem epi_ok {p : Params} {σ s : State} (h : KFin p σ s) :
-    WP isa (.block topEnd) s fun s' =>
+    WP isa (.block (topEnd .r9)) s fun s' =>
       Arm.target.abiPreserved σ s' ∧ (Spec.MlDsa.pkTrContract p Arm.abi 8).post σ s' := by
   obtain ⟨h, htr⟩ := h
   have hs := h.site
@@ -335,13 +335,13 @@ theorem epi_ok {p : Params} {σ s : State} (h : KFin p σ s) :
   rw [m', e4, htr]
   rfl
 
-theorem epi_tr (p : Params) (σ : State) : RelCT isa (Two (lay p σ) Wb 8) (.block topEnd) fun _ _ => True :=
+theorem epi_tr (p : Params) (σ : State) : RelCT isa (Two (lay p σ) Wb 8) (.block (topEnd .r9)) fun _ _ => True :=
   taint7 (fun _ _ h => h) (by native_taint_decide)
 
 theorem epi_piece {p : Params} :
     Piece (Pre p) Pub (KFin p)
       (fun σ s => Arm.target.abiPreserved σ s ∧ (Spec.MlDsa.pkTrContract p Arm.abi 8).post σ s)
-      (.block topEnd) :=
+      (.block (topEnd .r9)) :=
   ⟨fun _ _ _ h => epi_ok h, rel_of (RelCT.exists_ (epi_tr p))
     fun _ _ _ _ _ _ pub h₁ h₂ => two_of pub h₁.1 h₂.1⟩
 

@@ -774,25 +774,22 @@ theorem scalarTail_ok {p : BitVec 32} {s : State} (hc : Ctx b s)
       simpa only [BitVec.add_zero] using vt
     rw [e, hv.mem, vu]
 
-/-- The call of the tail, the caller's `lr` kept in `r11`. -/
+/-- The call of the tail. -/
 theorem scalarTailCall_ok {p : BitVec 32} {s : State} (hc : Ctx b s)
     (la : ∀ k < 32, accw ACC s.mem (State.addr b) k < 65536) (hp : s.gpr .r8 = p)
     (hfit : p.toNat + 32 ≤ 2 ^ 32) (hw : (⟨State.addr p, 32⟩ : Region) ∈ s.wr)
     (hsep : (⟨State.addr p, 32⟩ : Region).Disjoint ⟨State.addr b, 8192⟩) :
-    WP isa scalarTailCall s fun t => Rest (.r11 :: .lr :: scalarTailClob) s t ∧
-      t.gpr .r11 = s.gpr .lr ∧ Frame [scalarFoldR b, ⟨State.addr p, 32⟩] s.mem t.mem ∧
+    WP isa scalarTailCall s fun t => Rest (.lr :: scalarTailClob) s t ∧
+      Frame [scalarFoldR b, ⟨State.addr p, 32⟩] s.mem t.mem ∧
       bytesAt t.mem (State.addr p) 32 =
         Spec.Ed25519.encodeLE 32 (val16 (accw ACC s.mem (State.addr b)) 32 % L) := by
   unfold scalarTailCall
-  refine WP.seq (wp_mov (op2_reg _ _) fun u hu => WP.block_nil ?_)
-  obtain k0 : Rest [.r11, .r12, .lr] s u.callEntry :=
-    (hu.rest (by decide)).trans ((⟨fun r hr => State.callEntry_gpr u (by simpa [linkRegs] using hr),
-      rfl, rfl, rfl⟩ : Rest [.r12, .lr] u u.callEntry).mono (by decide))
-  obtain mu : u.callEntry.mem = s.mem := by rw [State.callEntry_mem, hu.mem]
-  refine WP.callBody (WP.mono (scalarTail_ok (hc.of_rest k0 (by decide)) (by rw [mu]; exact la)
+  obtain k0 : Rest [.r12, .lr] s s.callEntry :=
+    ⟨fun r hr => State.callEntry_gpr s (by simpa [linkRegs] using hr), rfl, rfl, rfl⟩
+  obtain m0 : s.callEntry.mem = s.mem := State.callEntry_mem s
+  exact WP.callBody (WP.mono (scalarTail_ok (hc.of_rest k0 (by decide)) (by rw [m0]; exact la)
     ((k0.gpr _ (by decide)).trans hp) hfit (by rw [k0.wr]; exact hw) hsep) fun t ⟨kt, ft, bt⟩ =>
-      ⟨kt.gpr _ (by decide), (k0.mono (by decide)).trans (kt.mono (by decide)), ?_, by rw [← mu]; exact ft,
-        by rw [bt, mu]⟩)
-  rw [kt.gpr _ (by decide), State.callEntry_gpr u (by decide), hu.gpr]
+      ⟨kt.gpr _ (by decide), (k0.mono (by decide)).trans (kt.mono (by decide)), by rw [← m0]; exact ft,
+        by rw [bt, m0]⟩)
 
 end VG.Proof.Ed25519.Arm

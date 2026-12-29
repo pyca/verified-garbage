@@ -39,7 +39,7 @@ open VG.Spec.SlhDsa
 open VG.Spec.Sha3 (bytesAt)
 open VG.Impl.SlhDsa.X86_64 (Layout copyWords)
 open VG.Impl.SlhDsa.X86_64.Shake (oKgSave seedLanes stk)
-open VG.Impl.SlhDsa.X86_64.Sha2 (oMid oBlk oCScr oHs midPrep verifyPro)
+open VG.Impl.SlhDsa.X86_64.Sha2 (oMid oBlk oCScr oHs midCall midPrep verifyPro)
 open VG.Proof.SlhDsa.X86_64.KeyGenSha2 (h0Byte blkByte midRaw_ok midCall_ok midCall_pre)
 open VG.Proof.SlhDsa.X86_64.Sha2Hash (HEnv argW workR)
 open VG.Proof.Sha256 (md)
@@ -67,12 +67,13 @@ theorem free_top {L : VL} (hL : L.Ok) {o l : Nat} (h₁ : 34128 ≤ o) (h₂ : o
 
 /-! ## The prologue -/
 
-theorem verifyPro_eq (p : Params) : verifyPro p = proCodeT p [] ++ midPrep p := by
-  simp only [verifyPro, proCodeT, List.append_assoc, List.nil_append, List.cons_append]
+theorem verifyPro_eq (p : Params) : (verifyPro p).straight = proCodeT p [] ++ midPrep p := by
+  simp only [verifyPro, proCodeT, Impl.SlhDsa.X86_64.Shake.seedCall, midCall, Code.straight, List.append_assoc, List.nil_append, List.cons_append]
 
 theorem verifyPro_nm (p : Params) :
-    (Code.block (verifyPro p) : Prog isa).allInstrs (fun i => !loadsMxcsr i) = true := by
-  simp [Code.allInstrs_eq, instrs, verifyPro, midPrep, Impl.SlhDsa.X86_64.Shake.kgSave, seedLanes, copyWords,
+    (verifyPro p).allInstrs (fun i => !loadsMxcsr i) = true := by
+  simp [Code.allInstrs_eq, instrs, verifyPro, midCall, midPrep, Impl.SlhDsa.X86_64.Shake.seedCall,
+    Impl.SlhDsa.X86_64.Shake.kgSave, seedLanes, copyWords,
     List.all_flatMap, List.all_map, loadsMxcsr]
 
 variable {L : VL} {g : Reg → BitVec 64} {m₀ : Mem}
@@ -85,10 +86,13 @@ abbrev Pro2 (L : VL) (g : Reg → BitVec 64) (m₀ : Mem) (t : State) : Prop :=
     Thash4Sha2.Cont t.mem (at' L.S oBlk) (blkByte (bytesAt m₀ L.pk L.n)) 64
 
 theorem pro2Blk_ok {p : Params} (hL : L.Ok) (hn : L.n = p.n) (h16 : p.n = 16) {u : State}
-    (hu : Pushed L g m₀ u) : WP isa (.block (verifyPro p)) u (Pro2 L g m₀) := by
+    (hu : Pushed L g m₀ u) : WP isa (verifyPro p) u (Pro2 L g m₀) := by
   have hn16 : L.n = 16 := hn.trans h16
   have o' : oMid = 1600 := rfl
   have ob : oBlk = 30560 := rfl
+  refine wp_flat hL hu.rd hu.wr hu.rsp (Q' := Pro2 L g m₀) rfl (Setup.verifyPro_inl p) ?_
+    fun _ hv u' ⟨h0, a, b, c, d, c1, c2⟩ => ⟨h0.patch hL hv u', a, b, c, d,
+      KeyGenSha2.cont_patch hL.below8_scr (by omega) c1 hv u', KeyGenSha2.cont_patch hL.below8_scr (by omega) c2 hv u'⟩
   rw [verifyPro_eq]
   refine WP.block_append (WP.mono (pro_okT hL hn (tbl := []) (Tb := fun _ => True)
     (fun _ _ _ => WP.block_nil ⟨fun _ _ => rfl, rfl, rfl, trivial, Frame.refl _ _⟩) (fun _ _ _ _ => trivial) hu)
@@ -272,7 +276,7 @@ end
 /-! ## The body, in two runs -/
 
 theorem pro2Blk_ct (hL : L.Ok) {g₁ g₂ : Reg → BitVec 64} {m₁ m₂ : Mem} :
-    RelCT isa (fun a b => Pushed L g₁ m₁ a ∧ Pushed L g₂ m₂ b) (.block (verifyPro sha2_128s)) fun _ _ => True :=
+    RelCT isa (fun a b => Pushed L g₁ m₁ a ∧ Pushed L g₂ m₂ b) (verifyPro sha2_128s) fun _ _ => True :=
   RelCT.taint (A := taint) proT (fun _ _ ⟨hx, hy⟩ => pushed_agree hL hx hy) (by taint_decide)
 
 theorem pro2Call_ct (hL : L.Ok) {so : Nat} (hso : so ≤ 560) {name : String} {code : Prog isa}
@@ -362,7 +366,7 @@ theorem verify2_all {p : Params} {f : Impl.SlhDsa.X86_64.Sha2.Fns} {gv : Impl.Sl
     Impl.SlhDsa.X86_64.Sha2.hashM, Impl.SlhDsa.X86_64.Sha2.sPieces, Impl.SlhDsa.X86_64.Sha2.sInit,
     Impl.SlhDsa.X86_64.Sha2.sUpd, Impl.SlhDsa.X86_64.Sha2.sFin,
     Impl.SlhDsa.X86_64.Verify.layerBody, Impl.SlhDsa.X86_64.Verify.forsPk, Impl.SlhDsa.X86_64.Verify.forsGroup,
-    Impl.SlhDsa.X86_64.Verify.forsLeaves, Impl.SlhDsa.X86_64.Verify.forsUp, Impl.SlhDsa.X86_64.Verify.forsUpLane,
+    Impl.SlhDsa.X86_64.Verify.forsLeaves, Impl.SlhDsa.X86_64.Verify.forsUp, Impl.SlhDsa.X86_64.Verify.forsUpLane, Impl.SlhDsa.X86_64.Verify.overLanes,
     Impl.SlhDsa.X86_64.Fors.pkFors, Impl.SlhDsa.X86_64.Verify.xmssPk, Impl.SlhDsa.X86_64.Verify.wotsPk, Impl.SlhDsa.X86_64.Verify.pathBody,
     Impl.SlhDsa.X86_64.thashCall, instrs, List.all_append, List.all_cons, List.all_nil, Bool.and_true, Bool.true_and,
     Bool.and_eq_true] at hB ⊢

@@ -663,7 +663,7 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     split at hs <;> [skip; cases hs]
     rename_i hn; cases hs
     obtain rfl := Option.some.inj e₁; obtain rfl := Option.some.inj e₂
-    exact ⟨by simp only [addrs, State.read, ha.reg hn], ha.1, ha.2⟩
+    exact ⟨by (unfold_step addrs; simp only [State.read, ha.reg hn]), ha.1, ha.2⟩
   | fmovXD d n | fmovWS d n => cases hs
   | ldrqTbl t n off name ws =>
     obtain rfl := Option.some.inj hs
@@ -737,10 +737,10 @@ def pop (τ : T) : Instr → Option T
 theorem push_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (h : Agree τ s₁ s₂)
     (hs : push τ i = some τ') (e₁ : isa.push i s₁ = some s₁') (e₂ : isa.push i s₂ = some s₂') :
     isa.addrs i s₁ = isa.addrs i s₂ ∧ Agree τ' s₁' s₂' := by
-  cases i <;> simp only [push, reduceCtorEq] at hs
+  cases i <;> (unfold_step push at hs; try simp only [reduceCtorEq] at hs)
   all_goals
     cases hs
-    simp only [isa, AArch64.push] at e₁ e₂
+    (simp only [isa] at e₁ e₂; unfold_step AArch64.push at e₁ e₂)
     split at e₁ <;> [skip; cases e₁]
     split at e₂ <;> [skip; cases e₂]
     cases e₁; cases e₂
@@ -751,10 +751,10 @@ theorem push_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (h :
 theorem pop_sound {τ τ' : T} {j : Instr} {a₁ a₂ b₁ b₂ c₁ c₂ : State} (h : Agree τ b₁ b₂)
     (hs : pop τ j = some τ') (e₁ : isa.pop j a₁ b₁ = some c₁) (e₂ : isa.pop j a₂ b₂ = some c₂) :
     isa.addrs j b₁ = isa.addrs j b₂ ∧ Agree τ' c₁ c₂ := by
-  cases j <;> simp only [pop, reduceCtorEq] at hs
+  cases j <;> (unfold_step pop at hs; try simp only [reduceCtorEq] at hs)
   all_goals
     cases hs
-    simp only [isa, AArch64.pop] at e₁ e₂
+    (simp only [isa] at e₁ e₂; unfold_step AArch64.pop at e₁ e₂)
     split at e₁ <;> [skip; cases e₁]
     split at e₂ <;> [skip; cases e₂]
     cases e₁; cases e₂

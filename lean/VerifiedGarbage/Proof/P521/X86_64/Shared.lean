@@ -127,7 +127,10 @@ theorem two_ok {mid : List Instr} {D : List Reg} (hm : deadSteps mid [.rax] = so
     (fm : (mid.all fun i => i.regFree .rcx && !i.implicit .rcx && (i.regFree .rdx && !i.implicit .rdx)) = true)
     {n : String} : Shared.Ok { name := n, body := twoFn mid, dirty := [.rcx, .rdx], heads := (move 0).headBit, site := twoSite mid } := by
   intro l k args hs s s' t he
-  simp only [twoSite] at hs
+  simp only [twoSite, Bool.cond_eq_ite] at hs
+  split at hs
+  case isFalse => cases hs
+  rename_i hl; clear hl
   split at hs
   case h_2 => cases hs
   rename_i a rest
@@ -176,7 +179,10 @@ theorem one_args {a o ao : BitVec 32} (ha : small a = true) (ho : small o = true
 
 theorem one_ok {n : String} : Shared.Ok { name := n, body := oneFn, dirty := [.rcx, .rdx], heads := (move 0).headBit, site := oneSite } := by
   intro l k args hs s s' t he
-  simp only [oneSite] at hs
+  simp only [oneSite, Bool.cond_eq_ite] at hs
+  split at hs
+  case isFalse => cases hs
+  rename_i hl; clear hl
   split at hs
   case h_2 => cases hs
   rename_i a rest

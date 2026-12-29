@@ -4,6 +4,7 @@ public import VerifiedGarbage.Proof.Framework.Taint
 public import VerifiedGarbage.TCB.AArch64.Isa
 import VerifiedGarbage.Proof.Framework.AArch64.Syms
 public import VerifiedGarbage.Proof.Framework.CallFill
+import VerifiedGarbage.Proof.Framework.EveryInstr
 
 /-!
 # Taint tracking through indirect calls of one function (AArch64)
@@ -217,7 +218,7 @@ theorem check_eraseI_sound {P : String → Prop} {c : Prog isa} {τ τ' : A.T} {
           obtain ⟨ht, hag⟩ := VG.Taint.check_sound hcall ha (.call hc₁ hb hr) (.call hc₂ hb₂ hr₂)
           obtain ⟨r, rfl⟩ := icall_blr hi
           refine ⟨?_, hag⟩
-          simp only [addrs, List.map_nil, List.nil_append, List.cons.injEq] at ht ⊢
+          (dsimp only at ht ⊢; unfold_step addrs at ht ⊢; simp only [List.map_nil, List.nil_append, List.cons.injEq] at ht ⊢)
           exact ⟨congrArg Leak.addr (hy name hp), ht⟩
       | cons _ _ =>
         have h' : (none : Option A.T) = some τ' := by cases hc <;> exact h

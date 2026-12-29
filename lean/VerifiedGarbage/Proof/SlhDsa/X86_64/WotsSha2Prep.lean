@@ -293,29 +293,33 @@ theorem wp_rowStore (H : Ok V) {δ : Nat} {s : State} (h : Rdy V δ s) {r : Nat}
 def seedW (l : List Byte) (w : Nat) : Word :=
   l.getD (4 * w) 0 ++ l.getD (4 * w + 1) 0 ++ l.getD (4 * w + 2) 0 ++ l.getD (4 * w + 3) 0
 
-theorem prepSeed_ok (H : Ok V) {δ i w : Nat} (hw : w < 4) {m₀ : Mem} {u : State} (h : PI V hE δ i m₀ u) :
-    WP isa (.block (V.prepSeed w)) u fun u' => PI V hE δ i m₀ u' ∧ u'.gpr .r14 = u.gpr .r14 ∧
+/-- A word of `SK.seed` in every lane, from any state where the code can read it. -/
+theorem seed_ok (H : Ok V) {δ w : Nat} (hw : w < 4) {u : State} (hy : Rdy V δ u) (hbx : u.gpr .rbx = S)
+    (hin : InRegions (u.rd ++ u.wr) (at' S (3168 + 4 * w)) 4) (hs : SkAt sha2_128s u.mem S skSeed) :
+    WP isa (.block (V.prepSeed w)) u fun u' => SameX V u u' ∧ (∀ g, g ≠ .rax → u'.gpr g = u.gpr g) ∧
       ∀ r < 24, ∀ j < 4 * V.G, (r = 23 → j < 8) → rw' V u' r j = if r = w then seedW skSeed w else rw' V u r j := by
   have hG : 8 ≤ 4 * V.G := by have := rowsLen H; omega_using [this]
   have h0 : 0 < 4 * V.G := by omega_using [hG]
-  have hs := (h.base.sk sz : SkAt sha2_128s u.mem S skSeed)
   have ho : ∀ k < 4, u.mem (at' S (3168 + 4 * w) + BitVec.ofNat 64 k) = skSeed.getD (4 * w + k) 0 := fun k hk => by
     rw [Offset.add_add, Nat.add_assoc, ← Offset.add_add]; exact bytesAt_get hs (by show _ < 16; omega_using [hw, hk])
+  have up : ∀ {v v' : State} {x : BitVec 64}, Upd v v' .rax x → SameX V v v' := fun w =>
+    ⟨fun g hg => w.other g fun e => hg (by rw [e]; decide), w.rd, w.wr, w.syms, by rw [w.mem]; exact Frame.refl _ _⟩
+  have rd : ∀ {v v' : State}, Rdy V δ v → SameX V v v' → Rdy V δ v' := fun h x =>
+    ⟨h.hδ, by rw [x.gpr _ (by decide), x.gpr _ (by decide)]; exact h.r8, by rw [x.gpr _ (by decide), x.wr]; exact h.scr⟩
   unfold Vec.prepSeed
-  refine wp_mov32m (a := at' S (3168 + 4 * w)) (by rw [at_off, h.base.rbx]; rfl) (hE.inScr' h.base.rd h.base.wr (by omega_using [hw]))
-    fun u₁ w₁ => wp_bswap32 fun u₂ w₂ => ?_
-  have p₂ := (h.upd w₁ (.inl rfl)).upd w₂ (.inl rfl)
+  refine wp_mov32m (a := at' S (3168 + 4 * w)) (by rw [at_off, hbx]; rfl) hin fun u₁ w₁ => wp_bswap32 fun u₂ w₂ => ?_
+  have x₂ := (up w₁).trans (up w₂)
   have hx : (u₂.gpr .rax).setWidth 32 = seedW skSeed w := by
     rw [w₂.gpr, w₁.gpr, trunc_id, trunc_id]; exact bswap32_get (f := fun k => skSeed.getD (4 * w + k) 0) ho
-  refine wp_rowSet H p₂.rdy (r := w) (j := 0) (by omega_using [hw]) h0 fun u₃ e₃ => ?_
-  have p₃ := p₂.same H e₃.toSame
+  refine wp_rowSet H (rd hy x₂) (r := w) (j := 0) (by omega_using [hw]) h0 fun u₃ e₃ => ?_
+  have x₃ := x₂.trans e₃.toSame.x
   rw [hx] at e₃
   have hbc := H.bcst (d := .xmm8) (row_ea V u₃ w)
-    (inRegions_rw (p₃.rdy.row H (k := 4) (at_lt H (r := w) (j := 0) (by omega_using [hw]) h0)))
+    (inRegions_rw ((rd hy x₃).row H (k := 4) (at_lt H (r := w) (j := 0) (by omega_using [hw]) h0)))
   refine WP.block_append (M := isa) (l₁ := [V.bcst .xmm8 (V.row w)]) (l₂ := [V.store (V.row w) .xmm8]) (WP.mono hbc fun u₄ v₄ => ?_)
-  have p₄ : PI V hE δ i m₀ u₄ := p₃.same H ⟨v₄.gpr, v₄.rd, v₄.wr, v₄.syms, by rw [v₄.mem]; exact Frame.refl _ _⟩
-  refine WP.mono (wp_rowStore H p₄.rdy (r := w) (by omega_using [hw]) (x := .xmm8) (by decide)) fun u₅ ⟨e₅, r₅⟩ =>
-    ⟨p₄.same H e₅, by rw [e₅.gpr, v₄.gpr, e₃.gpr, w₂.other _ (by decide), w₁.other _ (by decide)], fun r hr j hj h8 => ?_⟩
+  have x₄ := x₃.trans (Same.x (V := V) (s := u₃) (s' := u₄) ⟨v₄.gpr, v₄.rd, v₄.wr, v₄.syms, by rw [v₄.mem]; exact Frame.refl _ _⟩)
+  refine WP.mono (wp_rowStore H (rd hy x₄) (r := w) (by omega_using [hw]) (x := .xmm8) (by decide)) fun u₅ ⟨e₅, r₅⟩ =>
+    ⟨x₄.trans e₅.x, fun g hg => by rw [e₅.gpr, v₄.gpr, e₃.gpr, w₂.other g hg, w₁.other g hg], fun r hr j hj h8 => ?_⟩
   rw [r₅ r hr j hj h8]
   by_cases c : r = w
   · rw [ite_eq_left c, ite_eq_left c, v₄.val j hj]
@@ -323,6 +327,14 @@ theorem prepSeed_ok (H : Ok V) {δ i w : Nat} (hw : w < 4) {m₀ : Mem} {u : Sta
   · rw [ite_eq_right c, ite_eq_right c]
     have : rw' V u₄ r j = rw' V u₃ r j := by unfold WotsSha2.rw'; rw [v₄.gpr, v₄.mem]
     rw [this, e₃.rw' hr hj, ite_eq_right (fun x => c x.1), Upd.rw' w₂ (.inl rfl), Upd.rw' w₁ (.inl rfl)]
+
+theorem prepSeed_ok (H : Ok V) {δ i w : Nat} (hw : w < 4) {m₀ : Mem} {u : State} (h : PI V hE δ i m₀ u) :
+    WP isa (.block (V.prepSeed w)) u fun u' => PI V hE δ i m₀ u' ∧ u'.gpr .r14 = u.gpr .r14 ∧
+      ∀ r < 24, ∀ j < 4 * V.G, (r = 23 → j < 8) → rw' V u' r j = if r = w then seedW skSeed w else rw' V u r j :=
+  WP.mono (seed_ok H hw h.rdy h.base.rbx (hE.inScr' h.base.rd h.base.wr (by omega_using [hw])) (h.base.sk sz)) fun u' ⟨x, g, R⟩ =>
+    ⟨⟨SameH.base H h.rdy h.base ⟨fun r hr => x.gpr r fun c => hr (.tail _ c), x.rd, x.wr, x.syms, x.frame⟩,
+      ⟨h.rdy.hδ, by rw [x.gpr _ (by decide), x.gpr _ (by decide)]; exact h.rdy.r8, by rw [x.gpr _ (by decide), x.wr]; exact h.rdy.scr⟩,
+      (x.gpr _ (by decide)).trans h.r13, h.frame.trans (rows_scr H h.rdy h.base.rbx x.frame)⟩, g _ (by decide), R⟩
 
 /-! ## The lanes' addresses and digits -/
 

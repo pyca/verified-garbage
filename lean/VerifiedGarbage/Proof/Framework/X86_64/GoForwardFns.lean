@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.Framework.X86_64.GoScratch
 import VerifiedGarbage.Proof.Framework.WithFns
+import VerifiedGarbage.Proof.Framework.X86_64.ReduceClobbers
 
 /-! # Forwarding calls under `Abi.withFns`, in Go's frame record
 
@@ -121,10 +122,10 @@ theorem goVerifiedScrubbedForwardFnsE {lm : Nat} {rb : Nat} {body : Prog isa} {x
   subst hrb
   have hsp' := forward_spSafeG (bytes := bytes) (g := 16) (m := nStack sig) (name := name) hsp
   have hIF := forwardG_allInstrs (bytes := bytes) (g := 16) (m := nStack sig) (name := name)
-    (fun j => by simp [Impl.ForwardCall.X86_64.copyDown, Instr.vecLevelR, Instr.vecLevel, loadsMxcsr, Taint.clobbers,
-      Taint.dstOf])
-    (by simp [Instr.vecLevelR, Instr.vecLevel, loadsMxcsr, Taint.clobbers])
-    (by simp [Instr.vecLevelR, Instr.vecLevel, loadsMxcsr, Taint.clobbers]) hins
+    (fun j => by simp [Impl.ForwardCall.X86_64.copyDown, Instr.vecLevelR, reduceVecLevel, loadsMxcsr, reduceClobbers,
+      reduceDstOf])
+    (by simp [Instr.vecLevelR, reduceVecLevel, loadsMxcsr, reduceClobbers])
+    (by simp [Instr.vecLevelR, reduceVecLevel, loadsMxcsr, reduceClobbers]) hins
   obtain ⟨hlv, hmx, hfp⟩ := allInstrs_level (Nat.le_refl _) hIF
   have hin' : ∀ n ∈ UpperLock.inames (Impl.ForwardCall.X86_64.forwardG bytes 16 (nStack sig) name body),
       n ∈ x :: xs := fun n hn => by

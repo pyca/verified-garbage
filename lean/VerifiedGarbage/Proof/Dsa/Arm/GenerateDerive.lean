@@ -282,7 +282,7 @@ theorem writeKey_ok {s : State} {base : Addr} {size pLen qLen : Nat} {pb xb : Li
         (if acc then pb ++ Spec.Rsa.bytesAt s.mem (off base Impl.Dsa.Layout.t2) pLen ++ xb
           else List.replicate (3 * pLen + 2 * qLen) 0) ∧
       Outside (State.addr (pointerValue base s (.input .out))) 0 (3 * pLen + 2 * qLen) s.mem u.mem ∧
-      Rest [.r0, .r1, .r2, .r3, .r4, .r10, .r11] s u := by
+      Rest [.r0, .r1, .r2, .r3, .r4, .r10] s u := by
   have hs := K.ws
   have nw := hs.nowrap
   have big := K.big
@@ -463,17 +463,17 @@ theorem deriveFailure_ok {s : State} {base : Addr} {size pLen qLen : Nat} (hs : 
       t.gpr .r0 = 0 ∧
       Spec.Rsa.bytesAt t.mem (State.addr (pointerValue base s (.input .out))) (3 * pLen + 2 * qLen) =
         List.replicate (3 * pLen + 2 * qLen) 0 ∧
-      Rest [.r0, .r4, .r11, .lr] s t ∧
+      Rest [.r0, .r4, .r10, .lr] s t ∧
       Outside (State.addr (pointerValue base s (.input .out))) 0 (3 * pLen + 2 * qLen) s.mem t.mem := by
   simp only [Generate.deriveFailure, Core.sequence, List.foldr]
   refine WP.seq (wp_ldr12 hs (d := 96) (by decide) (by omega_arith) fun u₁ v₁ => ?_)
   refine wp_movw fun u₂ v₂ => wp_dp (op2_reg _ _) fun u₃ v₃ => wp_mov (op2_imm (by decide)) fun u₄ v₄ => WP.block_nil ?_
-  obtain out : u₄.gpr .r11 = pointerValue base s (.input .out) := by
-    rw [v₄.other .r11 (by decide), v₃.other .r11 (by decide), v₂.other .r11 (by decide), v₁.gpr]; rfl
+  obtain out : u₄.gpr .r10 = pointerValue base s (.input .out) := by
+    rw [v₄.other .r10 (by decide), v₃.other .r10 (by decide), v₂.other .r10 (by decide), v₁.gpr]; rfl
   obtain lr : u₄.gpr .lr = pointerValue base s (.input .out) + BitVec.ofNat 32 (3 * pLen + 2 * qLen) := by
-    rw [v₄.other .lr (by decide), v₃.gpr, dpVal, v₂.gpr, v₂.other .r11 (by decide), v₁.gpr, movw_ofNat hL]
+    rw [v₄.other .lr (by decide), v₃.gpr, dpVal, v₂.gpr, v₂.other .r10 (by decide), v₁.gpr, movw_ofNat hL]
     rfl
-  obtain R₄ : Rest [.r4, .r11, .lr] s u₄ :=
+  obtain R₄ : Rest [.r4, .r10, .lr] s u₄ :=
     (((v₁.rest (by decide)).trans (v₂.rest (by decide))).trans (v₃.rest (by decide))).trans (v₄.rest (by decide))
   obtain M₄ : u₄.mem = s.mem := by rw [v₄.mem, v₃.mem, v₂.mem, v₁.mem]
   refine WP.seq (WP.mono (failureLoop_ok h0 fit (by omega_arith) out lr v₄.gpr

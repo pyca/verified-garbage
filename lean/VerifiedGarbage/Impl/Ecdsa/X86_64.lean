@@ -666,31 +666,11 @@ def invFnS (body : Prog isa) : Prog isa :=
   .seq body <|
   .block (c.invSaved.map fun p => .mov p.1 (.mem { base := .rdi, disp := p.2 }))
 
-/-- The callee-saved registers but `rbp`, which the inversions do not write, and the `xmm`
-register each is kept in by the functions of four words, which write no vector register. -/
-def invKeptX : List (Reg × XReg) :=
-  [(.rbx, .xmm0), (.r12, .xmm2), (.r13, .xmm3), (.r14, .xmm4), (.r15, .xmm5)]
-
-/-- A function's `body` between copying the callee-saved registers into
-`xmm0`–`xmm5` and back: for four words. -/
-def invFnX (body : Prog isa) : Prog isa :=
-  .seq (.block (invKeptX.map fun (r, x) => .xop (.movq x r))) <|
-  .seq body <|
-  .block (invKeptX.map fun (r, x) => .movqR r x)
-
-/-- `invKeptX`, for `vg_<curve>_mul`, whose body does not write `rbp` either. -/
-def mulKeptX : List (Reg × XReg) := invKeptX
-
-/-- `invFnX` with `mulKeptX`: for `vg_<curve>_mul`. -/
-def mulFnX (body : Prog isa) : Prog isa :=
-  .seq (.block (mulKeptX.map fun (r, x) => .xop (.movq x r))) <|
-  .seq body <|
-  .block (mulKeptX.map fun (r, x) => .movqR r x)
-
 /-- `vg_<curve>_inv_mod_p` or `_n` (`_adx` with BMI2 and ADX): the inversion
-`body`, keeping the callee-saved registers in `PT`'s slot (`invFnS`), or in
-`xmm` registers for fewer than six words (`invFnX`). -/
-def invFn (body : Prog isa) : Prog isa := if c.n < 6 then invFnX body else c.invFnS body
+`body`, for six words or more keeping the callee-saved registers in `PT`'s slot
+(`invFnS`). As internal functions they need not keep them, and their callers do
+not rely on it: they save the registers themselves (`saved`). -/
+def invFn (body : Prog isa) : Prog isa := if c.n < 6 then body else c.invFnS body
 
 /-- The suffix of `vg_<curve>_inv_mod_n`'s name: `fnSuffix`, but none for nine
 words, whose products modulo `n` use neither BMI2 nor ADX (`Mont.X86_64.mul`),
@@ -734,7 +714,7 @@ def invCallS (M : Mod) (m base : Nat) : Prog isa :=
          else VG.Impl.Weierstrass.X86_64.Inv52.code c.inv52Cfg))
   else
   .seq (.block (c.invArgs M base ++ c.invConsts M ((c.invCfgS M m).seedOf m)))
-    (.call c.invSharedName (invFnX (if c.divCalls then InvCfg.invD (c.invCfgS M m) else InvCfg.inv (c.invCfgS M m))))
+    (.call c.invSharedName (if c.divCalls then InvCfg.invD (c.invCfgS M m) else InvCfg.inv (c.invCfgS M m)))
 
 /-- `Z^(p-2)` and `k^(n-2)` into `ACC`: calls of `vg_<curve>_inv_mod_p` and
 `_n` (`invFn`), else inline (`pPowI`, `nPowI`). -/
@@ -971,8 +951,7 @@ def mulBodyWF : Prog isa :=
   c.mulWindowF
 
 /-- Where `mulFnW` keeps the callee-saved registers: the table of `k`'s bits,
-which the window method does not use (its selection writes `xmm0`–`xmm5`,
-where `invFnX` keeps them). -/
+which the window method does not use. -/
 def mulWinSaved : List (Reg × Nat) := saved.map fun (r, d) => (r, bitsAt c.n 0 + d)
 
 /-- `vg_<curve>_mul` with windows as the proofs run it: `mulBodyW` between
@@ -1003,9 +982,8 @@ def callsNothing : Prog isa → Bool
   | .icall .. => false
 
 /-- `vg_<curve>_mul`: by windows (`mulFnW`, where its products are calls), or
-its ladder body, which writes no vector register, between copying the
-callee-saved registers but `rbp` to `xmm0`–`xmm5` and back (`mulFnX`). -/
-def mulFn : Prog isa := if c.mulWin && !callsNothing c.mulFnW then c.mulFnW else Cfg.mulFnX c.mulBody
+its ladder body. -/
+def mulFn : Prog isa := if c.mulWin && !callsNothing c.mulFnW then c.mulFnW else c.mulBody
 
 /-- The name of the complete addition's function, `vg_<curve>_add_complete`:
 `D = R + T` by `rcb` with `a R mod p` at `AP` and `3 b R mod p` at `PT`
@@ -1043,9 +1021,8 @@ def mulBodyA : Prog isa :=
     setConst c.n (c.sl PT) (c.mont (3 * c.C.b)) ++ [.mov32 .rbx (.imm (BitVec.ofNat 32 (64 * c.n)))]))
     (.loop c.ladderBodyA .ne)
 
-/-- `mulBodyA` between copying the callee-saved registers to `xmm0`–`xmm5`
-and back, as `mulFn`. -/
-def mulFnA : Prog isa := Cfg.mulFnX c.mulBodyA
+/-- `vg_<curve>_mul` of the curves of `mulAdd`: `mulBodyA`. -/
+def mulFnA : Prog isa := c.mulBodyA
 
 /-- `R = [k]Q` for `k` at `K` and `Q` in `R`'s first two slots, as the callers
 of `vg_<curve>_mul` run it: a call of it, or, for `mulAdd`, its code

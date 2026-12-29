@@ -16,41 +16,39 @@ vg_aes_ocb_init:
 	str r8, [r3, #144]
 	str r9, [r3, #148]
 	str r10, [r3, #152]
-	str r11, [r3, #156]
 	str lr, [r3, #160]
-	mov r11, r3
+	mov r7, r3
 	mov r9, r2
 	lsr r8, r1, #2
 	add r8, r8, #6
-	add r3, r11, #512
+	add r3, r7, #512
 	bl {vg_aes_expand_key_scratch}
 	mov r0, #0
 	str r0, [r9, #240]
 	str r0, [r9, #244]
 	str r0, [r9, #248]
 	str r0, [r9, #252]
-	str r0, [r11, #96]
-	str r0, [r11, #100]
-	str r0, [r11, #104]
-	str r0, [r11, #108]
+	str r0, [r7, #96]
+	str r0, [r7, #100]
+	str r0, [r7, #104]
+	str r0, [r7, #108]
 	mov r0, r9
 	mov r1, r8
-	add r2, r11, #96
+	add r2, r7, #96
 	add r3, r9, #240
 	mov r12, #1
-	add lr, r11, #512
+	add lr, r7, #512
 	push {r12, lr}
 	bl {vg_aes_ctr32}
 	ldr r12, [sp], #8
-	ldr r4, [r11, #128]
-	ldr r5, [r11, #132]
-	ldr r6, [r11, #136]
-	ldr r7, [r11, #140]
-	ldr r8, [r11, #144]
-	ldr r9, [r11, #148]
-	ldr r10, [r11, #152]
-	ldr lr, [r11, #160]
-	ldr r11, [r11, #156]
+	ldr r4, [r7, #128]
+	ldr r5, [r7, #132]
+	ldr r6, [r7, #136]
+	ldr r8, [r7, #144]
+	ldr r9, [r7, #148]
+	ldr r10, [r7, #152]
+	ldr lr, [r7, #160]
+	ldr r7, [r7, #140]
 	add sp, sp, #2560
 	sub sp, sp, #2576
 	ldr r12, [sp]
@@ -113,9 +111,8 @@ vg_aes_ocb_seal:
 	str r8, [r12, #144]
 	str r9, [r12, #148]
 	str r10, [r12, #152]
-	str r11, [r12, #156]
 	str lr, [r12, #160]
-	mov r11, r12
+	mov r7, r12
 	mov r10, r0
 	mov r9, r1
 	mov r4, r2
@@ -144,14 +141,14 @@ vg_aes_ocb_seal:
 	rev r1, r1
 	rev r2, r2
 	rev r3, r3
-	str r0, [r11, #64]
-	str r1, [r11, #68]
-	str r2, [r11, #72]
-	str r3, [r11, #76]
-	ldr r0, [r11, #64]
-	ldr r1, [r11, #68]
-	ldr r2, [r11, #72]
-	ldr r3, [r11, #76]
+	str r0, [r7, #64]
+	str r1, [r7, #68]
+	str r2, [r7, #72]
+	str r3, [r7, #76]
+	ldr r0, [r7, #64]
+	ldr r1, [r7, #68]
+	ldr r2, [r7, #72]
+	ldr r3, [r7, #76]
 	rev r0, r0
 	rev r1, r1
 	rev r2, r2
@@ -172,21 +169,21 @@ vg_aes_ocb_seal:
 	rev r1, r1
 	rev r2, r2
 	rev r3, r3
-	str r0, [r11, #80]
-	str r1, [r11, #84]
-	str r2, [r11, #88]
-	str r3, [r11, #92]
+	str r0, [r7, #80]
+	str r1, [r7, #84]
+	str r2, [r7, #88]
+	str r3, [r7, #92]
 	mov r0, #0
-	str r0, [r11, #32]
-	str r0, [r11, #36]
-	str r0, [r11, #40]
-	str r0, [r11, #44]
+	str r0, [r7, #32]
+	str r0, [r7, #36]
+	str r0, [r7, #40]
+	str r0, [r7, #44]
 	mov r0, #0
-	str r0, [r11, #112]
-	str r0, [r11, #116]
-	str r0, [r11, #120]
-	str r0, [r11, #124]
-	add r2, r11, #127
+	str r0, [r7, #112]
+	str r0, [r7, #116]
+	str r0, [r7, #120]
+	str r0, [r7, #124]
+	add r2, r7, #127
 	sub r2, r2, r5
 	mov r0, #1
 	strb r0, [r2, #0]
@@ -203,26 +200,26 @@ vg_aes_ocb_seal:
 	ldr r0, [sp, #20]
 	and r0, r0, #15
 	lsl r0, r0, #4
-	ldrb r1, [r11, #112]
+	ldrb r1, [r7, #112]
 	orr r1, r1, r0
-	strb r1, [r11, #112]
-	ldrb r1, [r11, #127]
+	strb r1, [r7, #112]
+	ldrb r1, [r7, #127]
 	and r0, r1, #63
-	str r0, [r11, #208]
+	str r0, [r7, #208]
 	and r1, r1, #192
-	strb r1, [r11, #127]
+	strb r1, [r7, #127]
 	mov r0, r10
 	mov r1, r9
-	add r12, r11, #512
-	add r2, r11, #112
+	add r12, r7, #512
+	add r2, r7, #112
 	mov r3, #1
 	push {r12, lr}
 	bl {vg_aes_encrypt_blocks}
 	ldr r12, [sp], #8
-	ldr r0, [r11, #112]
-	ldr r1, [r11, #116]
-	ldr r2, [r11, #120]
-	ldr r3, [r11, #124]
+	ldr r0, [r7, #112]
+	ldr r1, [r7, #116]
+	ldr r2, [r7, #120]
+	ldr r3, [r7, #124]
 	rev r0, r0
 	rev r1, r1
 	rev r2, r2
@@ -233,248 +230,251 @@ vg_aes_ocb_seal:
 	lsl r5, r1, #8
 	orr r5, r5, r2, lsr #24
 	eor r5, r5, r1
-	ldr r6, [r11, #208]
-	and r7, r6, #1
-	mov r8, #0
-	sub r7, r8, r7
-	lsl r8, r0, #1
-	orr r8, r8, r1, lsr #31
-	eor r8, r8, r0
-	and r8, r8, r7
-	eor r0, r0, r8
-	lsl r8, r1, #1
-	orr r8, r8, r2, lsr #31
-	eor r8, r8, r1
-	and r8, r8, r7
-	eor r1, r1, r8
-	lsl r8, r2, #1
-	orr r8, r8, r3, lsr #31
-	eor r8, r8, r2
-	and r8, r8, r7
-	eor r2, r2, r8
-	lsl r8, r3, #1
-	orr r8, r8, r4, lsr #31
-	eor r8, r8, r3
-	and r8, r8, r7
-	eor r3, r3, r8
-	lsl r8, r4, #1
-	orr r8, r8, r5, lsr #31
-	eor r8, r8, r4
-	and r8, r8, r7
-	eor r4, r4, r8
-	lsl r8, r5, #1
-	eor r8, r8, r5
-	and r8, r8, r7
-	eor r5, r5, r8
-	lsr r7, r6, #1
-	and r7, r7, #1
-	mov r8, #0
-	sub r7, r8, r7
-	lsl r8, r0, #2
-	orr r8, r8, r1, lsr #30
-	eor r8, r8, r0
-	and r8, r8, r7
-	eor r0, r0, r8
-	lsl r8, r1, #2
-	orr r8, r8, r2, lsr #30
-	eor r8, r8, r1
-	and r8, r8, r7
-	eor r1, r1, r8
-	lsl r8, r2, #2
-	orr r8, r8, r3, lsr #30
-	eor r8, r8, r2
-	and r8, r8, r7
-	eor r2, r2, r8
-	lsl r8, r3, #2
-	orr r8, r8, r4, lsr #30
-	eor r8, r8, r3
-	and r8, r8, r7
-	eor r3, r3, r8
-	lsl r8, r4, #2
-	orr r8, r8, r5, lsr #30
-	eor r8, r8, r4
-	and r8, r8, r7
-	eor r4, r4, r8
-	lsl r8, r5, #2
-	eor r8, r8, r5
-	and r8, r8, r7
-	eor r5, r5, r8
-	lsr r7, r6, #2
-	and r7, r7, #1
-	mov r8, #0
-	sub r7, r8, r7
-	lsl r8, r0, #4
-	orr r8, r8, r1, lsr #28
-	eor r8, r8, r0
-	and r8, r8, r7
-	eor r0, r0, r8
-	lsl r8, r1, #4
-	orr r8, r8, r2, lsr #28
-	eor r8, r8, r1
-	and r8, r8, r7
-	eor r1, r1, r8
-	lsl r8, r2, #4
-	orr r8, r8, r3, lsr #28
-	eor r8, r8, r2
-	and r8, r8, r7
-	eor r2, r2, r8
-	lsl r8, r3, #4
-	orr r8, r8, r4, lsr #28
-	eor r8, r8, r3
-	and r8, r8, r7
-	eor r3, r3, r8
-	lsl r8, r4, #4
-	orr r8, r8, r5, lsr #28
-	eor r8, r8, r4
-	and r8, r8, r7
-	eor r4, r4, r8
-	lsl r8, r5, #4
-	eor r8, r8, r5
-	and r8, r8, r7
-	eor r5, r5, r8
-	lsr r7, r6, #3
-	and r7, r7, #1
-	mov r8, #0
-	sub r7, r8, r7
-	lsl r8, r0, #8
-	orr r8, r8, r1, lsr #24
-	eor r8, r8, r0
-	and r8, r8, r7
-	eor r0, r0, r8
-	lsl r8, r1, #8
-	orr r8, r8, r2, lsr #24
-	eor r8, r8, r1
-	and r8, r8, r7
-	eor r1, r1, r8
-	lsl r8, r2, #8
-	orr r8, r8, r3, lsr #24
-	eor r8, r8, r2
-	and r8, r8, r7
-	eor r2, r2, r8
-	lsl r8, r3, #8
-	orr r8, r8, r4, lsr #24
-	eor r8, r8, r3
-	and r8, r8, r7
-	eor r3, r3, r8
-	lsl r8, r4, #8
-	orr r8, r8, r5, lsr #24
-	eor r8, r8, r4
-	and r8, r8, r7
-	eor r4, r4, r8
-	lsl r8, r5, #8
-	eor r8, r8, r5
-	and r8, r8, r7
-	eor r5, r5, r8
-	lsr r7, r6, #4
-	and r7, r7, #1
-	mov r8, #0
-	sub r7, r8, r7
-	lsl r8, r0, #16
-	orr r8, r8, r1, lsr #16
-	eor r8, r8, r0
-	and r8, r8, r7
-	eor r0, r0, r8
-	lsl r8, r1, #16
-	orr r8, r8, r2, lsr #16
-	eor r8, r8, r1
-	and r8, r8, r7
-	eor r1, r1, r8
-	lsl r8, r2, #16
-	orr r8, r8, r3, lsr #16
-	eor r8, r8, r2
-	and r8, r8, r7
-	eor r2, r2, r8
-	lsl r8, r3, #16
-	orr r8, r8, r4, lsr #16
-	eor r8, r8, r3
-	and r8, r8, r7
-	eor r3, r3, r8
-	lsl r8, r4, #16
-	orr r8, r8, r5, lsr #16
-	eor r8, r8, r4
-	and r8, r8, r7
-	eor r4, r4, r8
-	lsl r8, r5, #16
-	eor r8, r8, r5
-	and r8, r8, r7
-	eor r5, r5, r8
-	lsr r7, r6, #5
-	and r7, r7, #1
-	mov r8, #0
-	sub r7, r8, r7
-	mov r8, r1
-	eor r8, r8, r0
-	and r8, r8, r7
-	eor r0, r0, r8
-	mov r8, r2
-	eor r8, r8, r1
-	and r8, r8, r7
-	eor r1, r1, r8
-	mov r8, r3
-	eor r8, r8, r2
-	and r8, r8, r7
-	eor r2, r2, r8
-	mov r8, r4
-	eor r8, r8, r3
-	and r8, r8, r7
-	eor r3, r3, r8
-	mov r8, r5
-	eor r8, r8, r4
-	and r8, r8, r7
-	eor r4, r4, r8
-	mov r8, #0
-	eor r8, r8, r5
-	and r8, r8, r7
-	eor r5, r5, r8
+	ldr r6, [r7, #208]
+	and r12, r6, #1
+	mov lr, #0
+	sub r12, lr, r12
+	lsl lr, r0, #1
+	orr lr, lr, r1, lsr #31
+	eor lr, lr, r0
+	and lr, lr, r12
+	eor r0, r0, lr
+	lsl lr, r1, #1
+	orr lr, lr, r2, lsr #31
+	eor lr, lr, r1
+	and lr, lr, r12
+	eor r1, r1, lr
+	lsl lr, r2, #1
+	orr lr, lr, r3, lsr #31
+	eor lr, lr, r2
+	and lr, lr, r12
+	eor r2, r2, lr
+	lsl lr, r3, #1
+	orr lr, lr, r4, lsr #31
+	eor lr, lr, r3
+	and lr, lr, r12
+	eor r3, r3, lr
+	lsl lr, r4, #1
+	orr lr, lr, r5, lsr #31
+	eor lr, lr, r4
+	and lr, lr, r12
+	eor r4, r4, lr
+	lsl lr, r5, #1
+	eor lr, lr, r5
+	and lr, lr, r12
+	eor r5, r5, lr
+	lsr r12, r6, #1
+	and r12, r12, #1
+	mov lr, #0
+	sub r12, lr, r12
+	lsl lr, r0, #2
+	orr lr, lr, r1, lsr #30
+	eor lr, lr, r0
+	and lr, lr, r12
+	eor r0, r0, lr
+	lsl lr, r1, #2
+	orr lr, lr, r2, lsr #30
+	eor lr, lr, r1
+	and lr, lr, r12
+	eor r1, r1, lr
+	lsl lr, r2, #2
+	orr lr, lr, r3, lsr #30
+	eor lr, lr, r2
+	and lr, lr, r12
+	eor r2, r2, lr
+	lsl lr, r3, #2
+	orr lr, lr, r4, lsr #30
+	eor lr, lr, r3
+	and lr, lr, r12
+	eor r3, r3, lr
+	lsl lr, r4, #2
+	orr lr, lr, r5, lsr #30
+	eor lr, lr, r4
+	and lr, lr, r12
+	eor r4, r4, lr
+	lsl lr, r5, #2
+	eor lr, lr, r5
+	and lr, lr, r12
+	eor r5, r5, lr
+	lsr r12, r6, #2
+	and r12, r12, #1
+	mov lr, #0
+	sub r12, lr, r12
+	lsl lr, r0, #4
+	orr lr, lr, r1, lsr #28
+	eor lr, lr, r0
+	and lr, lr, r12
+	eor r0, r0, lr
+	lsl lr, r1, #4
+	orr lr, lr, r2, lsr #28
+	eor lr, lr, r1
+	and lr, lr, r12
+	eor r1, r1, lr
+	lsl lr, r2, #4
+	orr lr, lr, r3, lsr #28
+	eor lr, lr, r2
+	and lr, lr, r12
+	eor r2, r2, lr
+	lsl lr, r3, #4
+	orr lr, lr, r4, lsr #28
+	eor lr, lr, r3
+	and lr, lr, r12
+	eor r3, r3, lr
+	lsl lr, r4, #4
+	orr lr, lr, r5, lsr #28
+	eor lr, lr, r4
+	and lr, lr, r12
+	eor r4, r4, lr
+	lsl lr, r5, #4
+	eor lr, lr, r5
+	and lr, lr, r12
+	eor r5, r5, lr
+	lsr r12, r6, #3
+	and r12, r12, #1
+	mov lr, #0
+	sub r12, lr, r12
+	lsl lr, r0, #8
+	orr lr, lr, r1, lsr #24
+	eor lr, lr, r0
+	and lr, lr, r12
+	eor r0, r0, lr
+	lsl lr, r1, #8
+	orr lr, lr, r2, lsr #24
+	eor lr, lr, r1
+	and lr, lr, r12
+	eor r1, r1, lr
+	lsl lr, r2, #8
+	orr lr, lr, r3, lsr #24
+	eor lr, lr, r2
+	and lr, lr, r12
+	eor r2, r2, lr
+	lsl lr, r3, #8
+	orr lr, lr, r4, lsr #24
+	eor lr, lr, r3
+	and lr, lr, r12
+	eor r3, r3, lr
+	lsl lr, r4, #8
+	orr lr, lr, r5, lsr #24
+	eor lr, lr, r4
+	and lr, lr, r12
+	eor r4, r4, lr
+	lsl lr, r5, #8
+	eor lr, lr, r5
+	and lr, lr, r12
+	eor r5, r5, lr
+	lsr r12, r6, #4
+	and r12, r12, #1
+	mov lr, #0
+	sub r12, lr, r12
+	lsl lr, r0, #16
+	orr lr, lr, r1, lsr #16
+	eor lr, lr, r0
+	and lr, lr, r12
+	eor r0, r0, lr
+	lsl lr, r1, #16
+	orr lr, lr, r2, lsr #16
+	eor lr, lr, r1
+	and lr, lr, r12
+	eor r1, r1, lr
+	lsl lr, r2, #16
+	orr lr, lr, r3, lsr #16
+	eor lr, lr, r2
+	and lr, lr, r12
+	eor r2, r2, lr
+	lsl lr, r3, #16
+	orr lr, lr, r4, lsr #16
+	eor lr, lr, r3
+	and lr, lr, r12
+	eor r3, r3, lr
+	lsl lr, r4, #16
+	orr lr, lr, r5, lsr #16
+	eor lr, lr, r4
+	and lr, lr, r12
+	eor r4, r4, lr
+	lsl lr, r5, #16
+	eor lr, lr, r5
+	and lr, lr, r12
+	eor r5, r5, lr
+	lsr r12, r6, #5
+	and r12, r12, #1
+	mov lr, #0
+	sub r12, lr, r12
+	mov lr, r1
+	eor lr, lr, r0
+	and lr, lr, r12
+	eor r0, r0, lr
+	mov lr, r2
+	eor lr, lr, r1
+	and lr, lr, r12
+	eor r1, r1, lr
+	mov lr, r3
+	eor lr, lr, r2
+	and lr, lr, r12
+	eor r2, r2, lr
+	mov lr, r4
+	eor lr, lr, r3
+	and lr, lr, r12
+	eor r3, r3, lr
+	mov lr, r5
+	eor lr, lr, r4
+	and lr, lr, r12
+	eor r4, r4, lr
+	mov lr, #0
+	eor lr, lr, r5
+	and lr, lr, r12
+	eor r5, r5, lr
 	rev r0, r0
 	rev r1, r1
 	rev r2, r2
 	rev r3, r3
-	str r0, [r11, #16]
-	str r1, [r11, #20]
-	str r2, [r11, #24]
-	str r3, [r11, #28]
-	str r0, [r11, #224]
-	str r1, [r11, #228]
-	str r2, [r11, #232]
-	str r3, [r11, #236]
+	str r0, [r7, #16]
+	str r1, [r7, #20]
+	str r2, [r7, #24]
+	str r3, [r7, #28]
+	str r0, [r7, #224]
+	str r1, [r7, #228]
+	str r2, [r7, #232]
+	str r3, [r7, #236]
 	mov r0, #0
-	str r0, [r11, #48]
-	str r0, [r11, #52]
-	str r0, [r11, #56]
-	str r0, [r11, #60]
+	str r0, [r7, #48]
+	str r0, [r7, #52]
+	str r0, [r7, #56]
+	str r0, [r7, #60]
 	mov r0, #0
-	str r0, [r11, #192]
-	str r0, [r11, #196]
-	str r0, [r11, #200]
-	str r0, [r11, #204]
+	str r0, [r7, #192]
+	str r0, [r7, #196]
+	str r0, [r7, #200]
+	str r0, [r7, #204]
 	ldr r4, [sp, #0]
-	ldr r7, [sp, #4]
-	lsr r7, r7, #4
+	ldr r5, [sp, #4]
+	lsr r5, r5, #4
 	mov r6, #1
-	cmp r7, #0
+	cmp r5, #0
 	beq 21f
 22:
-	lsr r12, r7, #4
-	cmp r12, #0
+	ldr r12, [sp, #4]
+	lsr r12, r12, #4
+	add r12, r12, #1
+	sub r12, r12, r6
+	lsr lr, r12, #4
+	cmp lr, #0
 	beq 23f
 	mov r5, #16
 	b 24f
 23:
-	mov r5, r7
+	mov r5, r12
 24:
-	str r5, [r11, #212]
-	sub r7, r7, r5
-	add r8, r11, #256
+	str r5, [r7, #212]
+	add r8, r7, #256
 25:
-	ldr r0, [r11, #80]
-	ldr r1, [r11, #84]
-	ldr r2, [r11, #88]
-	ldr r3, [r11, #92]
-	str r0, [r11, #96]
-	str r1, [r11, #100]
-	str r2, [r11, #104]
-	str r3, [r11, #108]
+	ldr r0, [r7, #80]
+	ldr r1, [r7, #84]
+	ldr r2, [r7, #88]
+	ldr r3, [r7, #92]
+	str r0, [r7, #96]
+	str r1, [r7, #100]
+	str r2, [r7, #104]
+	str r3, [r7, #108]
 	mov lr, r6
 	and r12, lr, #1
 	cmp r12, #0
@@ -482,10 +482,10 @@ vg_aes_ocb_seal:
 	b 27f
 26:
 28:
-	ldr r0, [r11, #96]
-	ldr r1, [r11, #100]
-	ldr r2, [r11, #104]
-	ldr r3, [r11, #108]
+	ldr r0, [r7, #96]
+	ldr r1, [r7, #100]
+	ldr r2, [r7, #104]
+	ldr r3, [r7, #108]
 	rev r0, r0
 	rev r1, r1
 	rev r2, r2
@@ -506,45 +506,45 @@ vg_aes_ocb_seal:
 	rev r1, r1
 	rev r2, r2
 	rev r3, r3
-	str r0, [r11, #96]
-	str r1, [r11, #100]
-	str r2, [r11, #104]
-	str r3, [r11, #108]
+	str r0, [r7, #96]
+	str r1, [r7, #100]
+	str r2, [r7, #104]
+	str r3, [r7, #108]
 	lsr lr, lr, #1
 	and r12, lr, #1
 	cmp r12, #0
 	beq 28b
 27:
-	ldr r0, [r11, #192]
-	ldr r1, [r11, #96]
+	ldr r0, [r7, #192]
+	ldr r1, [r7, #96]
 	eor r0, r0, r1
-	str r0, [r11, #192]
-	ldr r0, [r11, #196]
-	ldr r1, [r11, #100]
+	str r0, [r7, #192]
+	ldr r0, [r7, #196]
+	ldr r1, [r7, #100]
 	eor r0, r0, r1
-	str r0, [r11, #196]
-	ldr r0, [r11, #200]
-	ldr r1, [r11, #104]
+	str r0, [r7, #196]
+	ldr r0, [r7, #200]
+	ldr r1, [r7, #104]
 	eor r0, r0, r1
-	str r0, [r11, #200]
-	ldr r0, [r11, #204]
-	ldr r1, [r11, #108]
+	str r0, [r7, #200]
+	ldr r0, [r7, #204]
+	ldr r1, [r7, #108]
 	eor r0, r0, r1
-	str r0, [r11, #204]
+	str r0, [r7, #204]
 	ldr r0, [r4, #0]
-	ldr r1, [r11, #192]
+	ldr r1, [r7, #192]
 	eor r0, r0, r1
 	str r0, [r8, #0]
 	ldr r0, [r4, #4]
-	ldr r1, [r11, #196]
+	ldr r1, [r7, #196]
 	eor r0, r0, r1
 	str r0, [r8, #4]
 	ldr r0, [r4, #8]
-	ldr r1, [r11, #200]
+	ldr r1, [r7, #200]
 	eor r0, r0, r1
 	str r0, [r8, #8]
 	ldr r0, [r4, #12]
-	ldr r1, [r11, #204]
+	ldr r1, [r7, #204]
 	eor r0, r0, r1
 	str r0, [r8, #12]
 	add r8, r8, #16
@@ -554,63 +554,67 @@ vg_aes_ocb_seal:
 	bne 25b
 	mov r0, r10
 	mov r1, r9
-	add r12, r11, #512
-	add r2, r11, #256
-	ldr r3, [r11, #212]
+	add r12, r7, #512
+	add r2, r7, #256
+	ldr r3, [r7, #212]
 	push {r12, lr}
 	bl {vg_aes_encrypt_blocks}
 	ldr r12, [sp], #8
-	add r8, r11, #256
-	ldr r5, [r11, #212]
+	add r8, r7, #256
+	ldr r5, [r7, #212]
 29:
-	ldr r0, [r11, #48]
+	ldr r0, [r7, #48]
 	ldr r1, [r8, #0]
 	eor r0, r0, r1
-	str r0, [r11, #48]
-	ldr r0, [r11, #52]
+	str r0, [r7, #48]
+	ldr r0, [r7, #52]
 	ldr r1, [r8, #4]
 	eor r0, r0, r1
-	str r0, [r11, #52]
-	ldr r0, [r11, #56]
+	str r0, [r7, #52]
+	ldr r0, [r7, #56]
 	ldr r1, [r8, #8]
 	eor r0, r0, r1
-	str r0, [r11, #56]
-	ldr r0, [r11, #60]
+	str r0, [r7, #56]
+	ldr r0, [r7, #60]
 	ldr r1, [r8, #12]
 	eor r0, r0, r1
-	str r0, [r11, #60]
+	str r0, [r7, #60]
 	add r8, r8, #16
 	subs r5, r5, #1
 	bne 29b
-	cmp r7, #0
+	ldr r12, [sp, #4]
+	lsr r12, r12, #4
+	add r12, r12, #1
+	sub r12, r12, r6
+	cmp r12, #0
 	bne 22b
 21:
 	ldr r5, [sp, #4]
 	and r5, r5, #15
 	cmp r5, #0
 	beq 210f
-	ldr r0, [r11, #192]
+	ldr r0, [r7, #192]
 	ldr r1, [r10, #240]
 	eor r0, r0, r1
-	str r0, [r11, #192]
-	ldr r0, [r11, #196]
+	str r0, [r7, #192]
+	ldr r0, [r7, #196]
 	ldr r1, [r10, #244]
 	eor r0, r0, r1
-	str r0, [r11, #196]
-	ldr r0, [r11, #200]
+	str r0, [r7, #196]
+	ldr r0, [r7, #200]
 	ldr r1, [r10, #248]
 	eor r0, r0, r1
-	str r0, [r11, #200]
-	ldr r0, [r11, #204]
+	str r0, [r7, #200]
+	ldr r0, [r7, #204]
 	ldr r1, [r10, #252]
 	eor r0, r0, r1
-	str r0, [r11, #204]
+	str r0, [r7, #204]
 	mov r0, #0
-	str r0, [r11, #256]
-	str r0, [r11, #260]
-	str r0, [r11, #264]
-	str r0, [r11, #268]
-	add r2, r11, #256
+	str r0, [r7, #256]
+	str r0, [r7, #260]
+	str r0, [r7, #264]
+	str r0, [r7, #268]
+	add r2, r7, #256
 	mov r1, r4
 	mov r3, r5
 211:
@@ -622,64 +626,63 @@ vg_aes_ocb_seal:
 	bne 211b
 	mov r0, #128
 	strb r0, [r2, #0]
-	ldr r0, [r11, #256]
-	ldr r1, [r11, #192]
+	ldr r0, [r7, #256]
+	ldr r1, [r7, #192]
 	eor r0, r0, r1
-	str r0, [r11, #256]
-	ldr r0, [r11, #260]
-	ldr r1, [r11, #196]
+	str r0, [r7, #256]
+	ldr r0, [r7, #260]
+	ldr r1, [r7, #196]
 	eor r0, r0, r1
-	str r0, [r11, #260]
-	ldr r0, [r11, #264]
-	ldr r1, [r11, #200]
+	str r0, [r7, #260]
+	ldr r0, [r7, #264]
+	ldr r1, [r7, #200]
 	eor r0, r0, r1
-	str r0, [r11, #264]
-	ldr r0, [r11, #268]
-	ldr r1, [r11, #204]
+	str r0, [r7, #264]
+	ldr r0, [r7, #268]
+	ldr r1, [r7, #204]
 	eor r0, r0, r1
-	str r0, [r11, #268]
+	str r0, [r7, #268]
 	mov r0, r10
 	mov r1, r9
-	add r12, r11, #512
-	add r2, r11, #256
+	add r12, r7, #512
+	add r2, r7, #256
 	mov r3, #1
 	push {r12, lr}
 	bl {vg_aes_encrypt_blocks}
 	ldr r12, [sp], #8
-	ldr r0, [r11, #48]
-	ldr r1, [r11, #256]
+	ldr r0, [r7, #48]
+	ldr r1, [r7, #256]
 	eor r0, r0, r1
-	str r0, [r11, #48]
-	ldr r0, [r11, #52]
-	ldr r1, [r11, #260]
+	str r0, [r7, #48]
+	ldr r0, [r7, #52]
+	ldr r1, [r7, #260]
 	eor r0, r0, r1
-	str r0, [r11, #52]
-	ldr r0, [r11, #56]
-	ldr r1, [r11, #264]
+	str r0, [r7, #52]
+	ldr r0, [r7, #56]
+	ldr r1, [r7, #264]
 	eor r0, r0, r1
-	str r0, [r11, #56]
-	ldr r0, [r11, #60]
-	ldr r1, [r11, #268]
+	str r0, [r7, #56]
+	ldr r0, [r7, #60]
+	ldr r1, [r7, #268]
 	eor r0, r0, r1
-	str r0, [r11, #60]
+	str r0, [r7, #60]
 210:
 	ldr r8, [sp, #8]
-	ldr r7, [sp, #12]
-	lsr r7, r7, #4
-	cmp r7, #0
+	ldr r5, [sp, #12]
+	lsr r5, r5, #4
+	cmp r5, #0
 	beq 212f
 	mov r4, r8
-	mov r5, r7
 	mov r6, #1
 213:
-	ldr r0, [r11, #80]
-	ldr r1, [r11, #84]
-	ldr r2, [r11, #88]
-	ldr r3, [r11, #92]
-	str r0, [r11, #96]
-	str r1, [r11, #100]
-	str r2, [r11, #104]
-	str r3, [r11, #108]
+	ldr r0, [r7, #80]
+	ldr r1, [r7, #84]
+	ldr r2, [r7, #88]
+	ldr r3, [r7, #92]
+	str r0, [r7, #96]
+	str r1, [r7, #100]
+	str r2, [r7, #104]
+	str r3, [r7, #108]
 	mov lr, r6
 	and r12, lr, #1
 	cmp r12, #0
@@ -687,10 +690,10 @@ vg_aes_ocb_seal:
 	b 215f
 214:
 216:
-	ldr r0, [r11, #96]
-	ldr r1, [r11, #100]
-	ldr r2, [r11, #104]
-	ldr r3, [r11, #108]
+	ldr r0, [r7, #96]
+	ldr r1, [r7, #100]
+	ldr r2, [r7, #104]
+	ldr r3, [r7, #108]
 	rev r0, r0
 	rev r1, r1
 	rev r2, r2
@@ -711,61 +714,61 @@ vg_aes_ocb_seal:
 	rev r1, r1
 	rev r2, r2
 	rev r3, r3
-	str r0, [r11, #96]
-	str r1, [r11, #100]
-	str r2, [r11, #104]
-	str r3, [r11, #108]
+	str r0, [r7, #96]
+	str r1, [r7, #100]
+	str r2, [r7, #104]
+	str r3, [r7, #108]
 	lsr lr, lr, #1
 	and r12, lr, #1
 	cmp r12, #0
 	beq 216b
 215:
-	ldr r0, [r11, #16]
-	ldr r1, [r11, #96]
+	ldr r0, [r7, #16]
+	ldr r1, [r7, #96]
 	eor r0, r0, r1
-	str r0, [r11, #16]
-	ldr r0, [r11, #20]
-	ldr r1, [r11, #100]
+	str r0, [r7, #16]
+	ldr r0, [r7, #20]
+	ldr r1, [r7, #100]
 	eor r0, r0, r1
-	str r0, [r11, #20]
-	ldr r0, [r11, #24]
-	ldr r1, [r11, #104]
+	str r0, [r7, #20]
+	ldr r0, [r7, #24]
+	ldr r1, [r7, #104]
 	eor r0, r0, r1
-	str r0, [r11, #24]
-	ldr r0, [r11, #28]
-	ldr r1, [r11, #108]
+	str r0, [r7, #24]
+	ldr r0, [r7, #28]
+	ldr r1, [r7, #108]
 	eor r0, r0, r1
-	str r0, [r11, #28]
-	ldr r0, [r11, #32]
+	str r0, [r7, #28]
+	ldr r0, [r7, #32]
 	ldr r1, [r4, #0]
 	eor r0, r0, r1
-	str r0, [r11, #32]
-	ldr r0, [r11, #36]
+	str r0, [r7, #32]
+	ldr r0, [r7, #36]
 	ldr r1, [r4, #4]
 	eor r0, r0, r1
-	str r0, [r11, #36]
-	ldr r0, [r11, #40]
+	str r0, [r7, #36]
+	ldr r0, [r7, #40]
 	ldr r1, [r4, #8]
 	eor r0, r0, r1
-	str r0, [r11, #40]
-	ldr r0, [r11, #44]
+	str r0, [r7, #40]
+	ldr r0, [r7, #44]
 	ldr r1, [r4, #12]
 	eor r0, r0, r1
-	str r0, [r11, #44]
+	str r0, [r7, #44]
 	ldr r0, [r4, #0]
-	ldr r1, [r11, #16]
+	ldr r1, [r7, #16]
 	eor r0, r0, r1
 	str r0, [r4, #0]
 	ldr r0, [r4, #4]
-	ldr r1, [r11, #20]
+	ldr r1, [r7, #20]
 	eor r0, r0, r1
 	str r0, [r4, #4]
 	ldr r0, [r4, #8]
-	ldr r1, [r11, #24]
+	ldr r1, [r7, #24]
 	eor r0, r0, r1
 	str r0, [r4, #8]
 	ldr r0, [r4, #12]
-	ldr r1, [r11, #28]
+	ldr r1, [r7, #28]
 	eor r0, r0, r1
 	str r0, [r4, #12]
 	add r4, r4, #16
@@ -774,32 +777,32 @@ vg_aes_ocb_seal:
 	bne 213b
 	mov r0, r10
 	mov r1, r9
-	add r12, r11, #512
+	add r12, r7, #512
 	mov r2, r8
-	mov r3, r7
+	sub r3, r6, #1
 	push {r12, lr}
 	bl {vg_aes_encrypt_blocks}
 	ldr r12, [sp], #8
-	ldr r0, [r11, #224]
-	ldr r1, [r11, #228]
-	ldr r2, [r11, #232]
-	ldr r3, [r11, #236]
-	str r0, [r11, #16]
-	str r1, [r11, #20]
-	str r2, [r11, #24]
-	str r3, [r11, #28]
+	ldr r0, [r7, #224]
+	ldr r1, [r7, #228]
+	ldr r2, [r7, #232]
+	ldr r3, [r7, #236]
+	str r0, [r7, #16]
+	str r1, [r7, #20]
+	str r2, [r7, #24]
+	str r3, [r7, #28]
+	sub r5, r6, #1
 	mov r4, r8
-	mov r5, r7
 	mov r6, #1
 217:
-	ldr r0, [r11, #80]
-	ldr r1, [r11, #84]
-	ldr r2, [r11, #88]
-	ldr r3, [r11, #92]
-	str r0, [r11, #96]
-	str r1, [r11, #100]
-	str r2, [r11, #104]
-	str r3, [r11, #108]
+	ldr r0, [r7, #80]
+	ldr r1, [r7, #84]
+	ldr r2, [r7, #88]
+	ldr r3, [r7, #92]
+	str r0, [r7, #96]
+	str r1, [r7, #100]
+	str r2, [r7, #104]
+	str r3, [r7, #108]
 	mov lr, r6
 	and r12, lr, #1
 	cmp r12, #0
@@ -807,10 +810,10 @@ vg_aes_ocb_seal:
 	b 219f
 218:
 220:
-	ldr r0, [r11, #96]
-	ldr r1, [r11, #100]
-	ldr r2, [r11, #104]
-	ldr r3, [r11, #108]
+	ldr r0, [r7, #96]
+	ldr r1, [r7, #100]
+	ldr r2, [r7, #104]
+	ldr r3, [r7, #108]
 	rev r0, r0
 	rev r1, r1
 	rev r2, r2
@@ -831,45 +834,45 @@ vg_aes_ocb_seal:
 	rev r1, r1
 	rev r2, r2
 	rev r3, r3
-	str r0, [r11, #96]
-	str r1, [r11, #100]
-	str r2, [r11, #104]
-	str r3, [r11, #108]
+	str r0, [r7, #96]
+	str r1, [r7, #100]
+	str r2, [r7, #104]
+	str r3, [r7, #108]
 	lsr lr, lr, #1
 	and r12, lr, #1
 	cmp r12, #0
 	beq 220b
 219:
-	ldr r0, [r11, #16]
-	ldr r1, [r11, #96]
+	ldr r0, [r7, #16]
+	ldr r1, [r7, #96]
 	eor r0, r0, r1
-	str r0, [r11, #16]
-	ldr r0, [r11, #20]
-	ldr r1, [r11, #100]
+	str r0, [r7, #16]
+	ldr r0, [r7, #20]
+	ldr r1, [r7, #100]
 	eor r0, r0, r1
-	str r0, [r11, #20]
-	ldr r0, [r11, #24]
-	ldr r1, [r11, #104]
+	str r0, [r7, #20]
+	ldr r0, [r7, #24]
+	ldr r1, [r7, #104]
 	eor r0, r0, r1
-	str r0, [r11, #24]
-	ldr r0, [r11, #28]
-	ldr r1, [r11, #108]
+	str r0, [r7, #24]
+	ldr r0, [r7, #28]
+	ldr r1, [r7, #108]
 	eor r0, r0, r1
-	str r0, [r11, #28]
+	str r0, [r7, #28]
 	ldr r0, [r4, #0]
-	ldr r1, [r11, #16]
+	ldr r1, [r7, #16]
 	eor r0, r0, r1
 	str r0, [r4, #0]
 	ldr r0, [r4, #4]
-	ldr r1, [r11, #20]
+	ldr r1, [r7, #20]
 	eor r0, r0, r1
 	str r0, [r4, #4]
 	ldr r0, [r4, #8]
-	ldr r1, [r11, #24]
+	ldr r1, [r7, #24]
 	eor r0, r0, r1
 	str r0, [r4, #8]
 	ldr r0, [r4, #12]
-	ldr r1, [r11, #28]
+	ldr r1, [r7, #28]
 	eor r0, r0, r1
 	str r0, [r4, #12]
 	add r4, r4, #16
@@ -884,44 +887,44 @@ vg_aes_ocb_seal:
 	add r4, r4, r8
 	cmp r5, #0
 	beq 221f
-	ldr r0, [r11, #16]
+	ldr r0, [r7, #16]
 	ldr r1, [r10, #240]
 	eor r0, r0, r1
-	str r0, [r11, #16]
-	ldr r0, [r11, #20]
+	str r0, [r7, #16]
+	ldr r0, [r7, #20]
 	ldr r1, [r10, #244]
 	eor r0, r0, r1
-	str r0, [r11, #20]
-	ldr r0, [r11, #24]
+	str r0, [r7, #20]
+	ldr r0, [r7, #24]
 	ldr r1, [r10, #248]
 	eor r0, r0, r1
-	str r0, [r11, #24]
-	ldr r0, [r11, #28]
+	str r0, [r7, #24]
+	ldr r0, [r7, #28]
 	ldr r1, [r10, #252]
 	eor r0, r0, r1
-	str r0, [r11, #28]
-	ldr r0, [r11, #16]
-	ldr r1, [r11, #20]
-	ldr r2, [r11, #24]
-	ldr r3, [r11, #28]
-	str r0, [r11, #112]
-	str r1, [r11, #116]
-	str r2, [r11, #120]
-	str r3, [r11, #124]
+	str r0, [r7, #28]
+	ldr r0, [r7, #16]
+	ldr r1, [r7, #20]
+	ldr r2, [r7, #24]
+	ldr r3, [r7, #28]
+	str r0, [r7, #112]
+	str r1, [r7, #116]
+	str r2, [r7, #120]
+	str r3, [r7, #124]
 	mov r0, r10
 	mov r1, r9
-	add r12, r11, #512
-	add r2, r11, #112
+	add r12, r7, #512
+	add r2, r7, #112
 	mov r3, #1
 	push {r12, lr}
 	bl {vg_aes_encrypt_blocks}
 	ldr r12, [sp], #8
 	mov r0, #0
-	str r0, [r11, #176]
-	str r0, [r11, #180]
-	str r0, [r11, #184]
-	str r0, [r11, #188]
-	add r2, r11, #176
+	str r0, [r7, #176]
+	str r0, [r7, #180]
+	str r0, [r7, #184]
+	str r0, [r7, #188]
+	add r2, r7, #176
 	mov r1, r4
 	mov r3, r5
 222:
@@ -933,23 +936,23 @@ vg_aes_ocb_seal:
 	bne 222b
 	mov r0, #128
 	strb r0, [r2, #0]
-	ldr r0, [r11, #32]
-	ldr r1, [r11, #176]
+	ldr r0, [r7, #32]
+	ldr r1, [r7, #176]
 	eor r0, r0, r1
-	str r0, [r11, #32]
-	ldr r0, [r11, #36]
-	ldr r1, [r11, #180]
+	str r0, [r7, #32]
+	ldr r0, [r7, #36]
+	ldr r1, [r7, #180]
 	eor r0, r0, r1
-	str r0, [r11, #36]
-	ldr r0, [r11, #40]
-	ldr r1, [r11, #184]
+	str r0, [r7, #36]
+	ldr r0, [r7, #40]
+	ldr r1, [r7, #184]
 	eor r0, r0, r1
-	str r0, [r11, #40]
-	ldr r0, [r11, #44]
-	ldr r1, [r11, #188]
+	str r0, [r7, #40]
+	ldr r0, [r7, #44]
+	ldr r1, [r7, #188]
 	eor r0, r0, r1
-	str r0, [r11, #44]
-	add r1, r11, #112
+	str r0, [r7, #44]
+	add r1, r7, #112
 	mov r2, r4
 	mov r3, r5
 223:
@@ -962,80 +965,80 @@ vg_aes_ocb_seal:
 	subs r3, r3, #1
 	bne 223b
 221:
-	ldr r0, [r11, #32]
-	ldr r1, [r11, #36]
-	ldr r2, [r11, #40]
-	ldr r3, [r11, #44]
-	str r0, [r11, #112]
-	str r1, [r11, #116]
-	str r2, [r11, #120]
-	str r3, [r11, #124]
-	ldr r0, [r11, #112]
-	ldr r1, [r11, #16]
+	ldr r0, [r7, #32]
+	ldr r1, [r7, #36]
+	ldr r2, [r7, #40]
+	ldr r3, [r7, #44]
+	str r0, [r7, #112]
+	str r1, [r7, #116]
+	str r2, [r7, #120]
+	str r3, [r7, #124]
+	ldr r0, [r7, #112]
+	ldr r1, [r7, #16]
 	eor r0, r0, r1
-	str r0, [r11, #112]
-	ldr r0, [r11, #116]
-	ldr r1, [r11, #20]
+	str r0, [r7, #112]
+	ldr r0, [r7, #116]
+	ldr r1, [r7, #20]
 	eor r0, r0, r1
-	str r0, [r11, #116]
-	ldr r0, [r11, #120]
-	ldr r1, [r11, #24]
+	str r0, [r7, #116]
+	ldr r0, [r7, #120]
+	ldr r1, [r7, #24]
 	eor r0, r0, r1
-	str r0, [r11, #120]
-	ldr r0, [r11, #124]
-	ldr r1, [r11, #28]
+	str r0, [r7, #120]
+	ldr r0, [r7, #124]
+	ldr r1, [r7, #28]
 	eor r0, r0, r1
-	str r0, [r11, #124]
-	ldr r0, [r11, #112]
-	ldr r1, [r11, #64]
+	str r0, [r7, #124]
+	ldr r0, [r7, #112]
+	ldr r1, [r7, #64]
 	eor r0, r0, r1
-	str r0, [r11, #112]
-	ldr r0, [r11, #116]
-	ldr r1, [r11, #68]
+	str r0, [r7, #112]
+	ldr r0, [r7, #116]
+	ldr r1, [r7, #68]
 	eor r0, r0, r1
-	str r0, [r11, #116]
-	ldr r0, [r11, #120]
-	ldr r1, [r11, #72]
+	str r0, [r7, #116]
+	ldr r0, [r7, #120]
+	ldr r1, [r7, #72]
 	eor r0, r0, r1
-	str r0, [r11, #120]
-	ldr r0, [r11, #124]
-	ldr r1, [r11, #76]
+	str r0, [r7, #120]
+	ldr r0, [r7, #124]
+	ldr r1, [r7, #76]
 	eor r0, r0, r1
-	str r0, [r11, #124]
+	str r0, [r7, #124]
 	mov r0, r10
 	mov r1, r9
-	add r12, r11, #512
-	add r2, r11, #112
+	add r12, r7, #512
+	add r2, r7, #112
 	mov r3, #1
 	push {r12, lr}
 	bl {vg_aes_encrypt_blocks}
 	ldr r12, [sp], #8
-	ldr r0, [r11, #112]
-	ldr r1, [r11, #116]
-	ldr r2, [r11, #120]
-	ldr r3, [r11, #124]
-	str r0, [r11, #0]
-	str r1, [r11, #4]
-	str r2, [r11, #8]
-	str r3, [r11, #12]
-	ldr r0, [r11, #0]
-	ldr r1, [r11, #48]
+	ldr r0, [r7, #112]
+	ldr r1, [r7, #116]
+	ldr r2, [r7, #120]
+	ldr r3, [r7, #124]
+	str r0, [r7, #0]
+	str r1, [r7, #4]
+	str r2, [r7, #8]
+	str r3, [r7, #12]
+	ldr r0, [r7, #0]
+	ldr r1, [r7, #48]
 	eor r0, r0, r1
-	str r0, [r11, #0]
-	ldr r0, [r11, #4]
-	ldr r1, [r11, #52]
+	str r0, [r7, #0]
+	ldr r0, [r7, #4]
+	ldr r1, [r7, #52]
 	eor r0, r0, r1
-	str r0, [r11, #4]
-	ldr r0, [r11, #8]
-	ldr r1, [r11, #56]
+	str r0, [r7, #4]
+	ldr r0, [r7, #8]
+	ldr r1, [r7, #56]
 	eor r0, r0, r1
-	str r0, [r11, #8]
-	ldr r0, [r11, #12]
-	ldr r1, [r11, #60]
+	str r0, [r7, #8]
+	ldr r0, [r7, #12]
+	ldr r1, [r7, #60]
 	eor r0, r0, r1
-	str r0, [r11, #12]
+	str r0, [r7, #12]
 	ldr r2, [sp, #16]
-	mov r1, r11
+	mov r1, r7
 	ldr r3, [sp, #20]
 224:
 	ldrb r12, [r1, #0]
@@ -1044,15 +1047,14 @@ vg_aes_ocb_seal:
 	add r2, r2, #1
 	subs r3, r3, #1
 	bne 224b
-	ldr r4, [r11, #128]
-	ldr r5, [r11, #132]
-	ldr r6, [r11, #136]
-	ldr r7, [r11, #140]
-	ldr r8, [r11, #144]
-	ldr r9, [r11, #148]
-	ldr r10, [r11, #152]
-	ldr lr, [r11, #160]
-	ldr r11, [r11, #156]
+	ldr r4, [r7, #128]
+	ldr r5, [r7, #132]
+	ldr r6, [r7, #136]
+	ldr r8, [r7, #144]
+	ldr r9, [r7, #148]
+	ldr r10, [r7, #152]
+	ldr lr, [r7, #160]
+	ldr r7, [r7, #140]
 	add sp, sp, #2592
 	sub sp, sp, #2608
 	ldr r12, [sp]
@@ -1115,9 +1117,8 @@ vg_aes_ocb_open:
 	str r8, [r12, #144]
 	str r9, [r12, #148]
 	str r10, [r12, #152]
-	str r11, [r12, #156]
 	str lr, [r12, #160]
-	mov r11, r12
+	mov r7, r12
 	mov r10, r0
 	mov r9, r1
 	mov r4, r2
@@ -1146,14 +1147,14 @@ vg_aes_ocb_open:
 	rev r1, r1
 	rev r2, r2
 	rev r3, r3
-	str r0, [r11, #64]
-	str r1, [r11, #68]
-	str r2, [r11, #72]
-	str r3, [r11, #76]
-	ldr r0, [r11, #64]
-	ldr r1, [r11, #68]
-	ldr r2, [r11, #72]
-	ldr r3, [r11, #76]
+	str r0, [r7, #64]
+	str r1, [r7, #68]
+	str r2, [r7, #72]
+	str r3, [r7, #76]
+	ldr r0, [r7, #64]
+	ldr r1, [r7, #68]
+	ldr r2, [r7, #72]
+	ldr r3, [r7, #76]
 	rev r0, r0
 	rev r1, r1
 	rev r2, r2
@@ -1174,21 +1175,21 @@ vg_aes_ocb_open:
 	rev r1, r1
 	rev r2, r2
 	rev r3, r3
-	str r0, [r11, #80]
-	str r1, [r11, #84]
-	str r2, [r11, #88]
-	str r3, [r11, #92]
+	str r0, [r7, #80]
+	str r1, [r7, #84]
+	str r2, [r7, #88]
+	str r3, [r7, #92]
 	mov r0, #0
-	str r0, [r11, #32]
-	str r0, [r11, #36]
-	str r0, [r11, #40]
-	str r0, [r11, #44]
+	str r0, [r7, #32]
+	str r0, [r7, #36]
+	str r0, [r7, #40]
+	str r0, [r7, #44]
 	mov r0, #0
-	str r0, [r11, #112]
-	str r0, [r11, #116]
-	str r0, [r11, #120]
-	str r0, [r11, #124]
-	add r2, r11, #127
+	str r0, [r7, #112]
+	str r0, [r7, #116]
+	str r0, [r7, #120]
+	str r0, [r7, #124]
+	add r2, r7, #127
 	sub r2, r2, r5
 	mov r0, #1
 	strb r0, [r2, #0]
@@ -1205,26 +1206,26 @@ vg_aes_ocb_open:
 	ldr r0, [sp, #20]
 	and r0, r0, #15
 	lsl r0, r0, #4
-	ldrb r1, [r11, #112]
+	ldrb r1, [r7, #112]
 	orr r1, r1, r0
-	strb r1, [r11, #112]
-	ldrb r1, [r11, #127]
+	strb r1, [r7, #112]
+	ldrb r1, [r7, #127]
 	and r0, r1, #63
-	str r0, [r11, #208]
+	str r0, [r7, #208]
 	and r1, r1, #192
-	strb r1, [r11, #127]
+	strb r1, [r7, #127]
 	mov r0, r10
 	mov r1, r9
-	add r12, r11, #512
-	add r2, r11, #112
+	add r12, r7, #512
+	add r2, r7, #112
 	mov r3, #1
 	push {r12, lr}
 	bl {vg_aes_encrypt_blocks}
 	ldr r12, [sp], #8
-	ldr r0, [r11, #112]
-	ldr r1, [r11, #116]
-	ldr r2, [r11, #120]
-	ldr r3, [r11, #124]
+	ldr r0, [r7, #112]
+	ldr r1, [r7, #116]
+	ldr r2, [r7, #120]
+	ldr r3, [r7, #124]
 	rev r0, r0
 	rev r1, r1
 	rev r2, r2
@@ -1235,248 +1236,251 @@ vg_aes_ocb_open:
 	lsl r5, r1, #8
 	orr r5, r5, r2, lsr #24
 	eor r5, r5, r1
-	ldr r6, [r11, #208]
-	and r7, r6, #1
-	mov r8, #0
-	sub r7, r8, r7
-	lsl r8, r0, #1
-	orr r8, r8, r1, lsr #31
-	eor r8, r8, r0
-	and r8, r8, r7
-	eor r0, r0, r8
-	lsl r8, r1, #1
-	orr r8, r8, r2, lsr #31
-	eor r8, r8, r1
-	and r8, r8, r7
-	eor r1, r1, r8
-	lsl r8, r2, #1
-	orr r8, r8, r3, lsr #31
-	eor r8, r8, r2
-	and r8, r8, r7
-	eor r2, r2, r8
-	lsl r8, r3, #1
-	orr r8, r8, r4, lsr #31
-	eor r8, r8, r3
-	and r8, r8, r7
-	eor r3, r3, r8
-	lsl r8, r4, #1
-	orr r8, r8, r5, lsr #31
-	eor r8, r8, r4
-	and r8, r8, r7
-	eor r4, r4, r8
-	lsl r8, r5, #1
-	eor r8, r8, r5
-	and r8, r8, r7
-	eor r5, r5, r8
-	lsr r7, r6, #1
-	and r7, r7, #1
-	mov r8, #0
-	sub r7, r8, r7
-	lsl r8, r0, #2
-	orr r8, r8, r1, lsr #30
-	eor r8, r8, r0
-	and r8, r8, r7
-	eor r0, r0, r8
-	lsl r8, r1, #2
-	orr r8, r8, r2, lsr #30
-	eor r8, r8, r1
-	and r8, r8, r7
-	eor r1, r1, r8
-	lsl r8, r2, #2
-	orr r8, r8, r3, lsr #30
-	eor r8, r8, r2
-	and r8, r8, r7
-	eor r2, r2, r8
-	lsl r8, r3, #2
-	orr r8, r8, r4, lsr #30
-	eor r8, r8, r3
-	and r8, r8, r7
-	eor r3, r3, r8
-	lsl r8, r4, #2
-	orr r8, r8, r5, lsr #30
-	eor r8, r8, r4
-	and r8, r8, r7
-	eor r4, r4, r8
-	lsl r8, r5, #2
-	eor r8, r8, r5
-	and r8, r8, r7
-	eor r5, r5, r8
-	lsr r7, r6, #2
-	and r7, r7, #1
-	mov r8, #0
-	sub r7, r8, r7
-	lsl r8, r0, #4
-	orr r8, r8, r1, lsr #28
-	eor r8, r8, r0
-	and r8, r8, r7
-	eor r0, r0, r8
-	lsl r8, r1, #4
-	orr r8, r8, r2, lsr #28
-	eor r8, r8, r1
-	and r8, r8, r7
-	eor r1, r1, r8
-	lsl r8, r2, #4
-	orr r8, r8, r3, lsr #28
-	eor r8, r8, r2
-	and r8, r8, r7
-	eor r2, r2, r8
-	lsl r8, r3, #4
-	orr r8, r8, r4, lsr #28
-	eor r8, r8, r3
-	and r8, r8, r7
-	eor r3, r3, r8
-	lsl r8, r4, #4
-	orr r8, r8, r5, lsr #28
-	eor r8, r8, r4
-	and r8, r8, r7
-	eor r4, r4, r8
-	lsl r8, r5, #4
-	eor r8, r8, r5
-	and r8, r8, r7
-	eor r5, r5, r8
-	lsr r7, r6, #3
-	and r7, r7, #1
-	mov r8, #0
-	sub r7, r8, r7
-	lsl r8, r0, #8
-	orr r8, r8, r1, lsr #24
-	eor r8, r8, r0
-	and r8, r8, r7
-	eor r0, r0, r8
-	lsl r8, r1, #8
-	orr r8, r8, r2, lsr #24
-	eor r8, r8, r1
-	and r8, r8, r7
-	eor r1, r1, r8
-	lsl r8, r2, #8
-	orr r8, r8, r3, lsr #24
-	eor r8, r8, r2
-	and r8, r8, r7
-	eor r2, r2, r8
-	lsl r8, r3, #8
-	orr r8, r8, r4, lsr #24
-	eor r8, r8, r3
-	and r8, r8, r7
-	eor r3, r3, r8
-	lsl r8, r4, #8
-	orr r8, r8, r5, lsr #24
-	eor r8, r8, r4
-	and r8, r8, r7
-	eor r4, r4, r8
-	lsl r8, r5, #8
-	eor r8, r8, r5
-	and r8, r8, r7
-	eor r5, r5, r8
-	lsr r7, r6, #4
-	and r7, r7, #1
-	mov r8, #0
-	sub r7, r8, r7
-	lsl r8, r0, #16
-	orr r8, r8, r1, lsr #16
-	eor r8, r8, r0
-	and r8, r8, r7
-	eor r0, r0, r8
-	lsl r8, r1, #16
-	orr r8, r8, r2, lsr #16
-	eor r8, r8, r1
-	and r8, r8, r7
-	eor r1, r1, r8
-	lsl r8, r2, #16
-	orr r8, r8, r3, lsr #16
-	eor r8, r8, r2
-	and r8, r8, r7
-	eor r2, r2, r8
-	lsl r8, r3, #16
-	orr r8, r8, r4, lsr #16
-	eor r8, r8, r3
-	and r8, r8, r7
-	eor r3, r3, r8
-	lsl r8, r4, #16
-	orr r8, r8, r5, lsr #16
-	eor r8, r8, r4
-	and r8, r8, r7
-	eor r4, r4, r8
-	lsl r8, r5, #16
-	eor r8, r8, r5
-	and r8, r8, r7
-	eor r5, r5, r8
-	lsr r7, r6, #5
-	and r7, r7, #1
-	mov r8, #0
-	sub r7, r8, r7
-	mov r8, r1
-	eor r8, r8, r0
-	and r8, r8, r7
-	eor r0, r0, r8
-	mov r8, r2
-	eor r8, r8, r1
-	and r8, r8, r7
-	eor r1, r1, r8
-	mov r8, r3
-	eor r8, r8, r2
-	and r8, r8, r7
-	eor r2, r2, r8
-	mov r8, r4
-	eor r8, r8, r3
-	and r8, r8, r7
-	eor r3, r3, r8
-	mov r8, r5
-	eor r8, r8, r4
-	and r8, r8, r7
-	eor r4, r4, r8
-	mov r8, #0
-	eor r8, r8, r5
-	and r8, r8, r7
-	eor r5, r5, r8
+	ldr r6, [r7, #208]
+	and r12, r6, #1
+	mov lr, #0
+	sub r12, lr, r12
+	lsl lr, r0, #1
+	orr lr, lr, r1, lsr #31
+	eor lr, lr, r0
+	and lr, lr, r12
+	eor r0, r0, lr
+	lsl lr, r1, #1
+	orr lr, lr, r2, lsr #31
+	eor lr, lr, r1
+	and lr, lr, r12
+	eor r1, r1, lr
+	lsl lr, r2, #1
+	orr lr, lr, r3, lsr #31
+	eor lr, lr, r2
+	and lr, lr, r12
+	eor r2, r2, lr
+	lsl lr, r3, #1
+	orr lr, lr, r4, lsr #31
+	eor lr, lr, r3
+	and lr, lr, r12
+	eor r3, r3, lr
+	lsl lr, r4, #1
+	orr lr, lr, r5, lsr #31
+	eor lr, lr, r4
+	and lr, lr, r12
+	eor r4, r4, lr
+	lsl lr, r5, #1
+	eor lr, lr, r5
+	and lr, lr, r12
+	eor r5, r5, lr
+	lsr r12, r6, #1
+	and r12, r12, #1
+	mov lr, #0
+	sub r12, lr, r12
+	lsl lr, r0, #2
+	orr lr, lr, r1, lsr #30
+	eor lr, lr, r0
+	and lr, lr, r12
+	eor r0, r0, lr
+	lsl lr, r1, #2
+	orr lr, lr, r2, lsr #30
+	eor lr, lr, r1
+	and lr, lr, r12
+	eor r1, r1, lr
+	lsl lr, r2, #2
+	orr lr, lr, r3, lsr #30
+	eor lr, lr, r2
+	and lr, lr, r12
+	eor r2, r2, lr
+	lsl lr, r3, #2
+	orr lr, lr, r4, lsr #30
+	eor lr, lr, r3
+	and lr, lr, r12
+	eor r3, r3, lr
+	lsl lr, r4, #2
+	orr lr, lr, r5, lsr #30
+	eor lr, lr, r4
+	and lr, lr, r12
+	eor r4, r4, lr
+	lsl lr, r5, #2
+	eor lr, lr, r5
+	and lr, lr, r12
+	eor r5, r5, lr
+	lsr r12, r6, #2
+	and r12, r12, #1
+	mov lr, #0
+	sub r12, lr, r12
+	lsl lr, r0, #4
+	orr lr, lr, r1, lsr #28
+	eor lr, lr, r0
+	and lr, lr, r12
+	eor r0, r0, lr
+	lsl lr, r1, #4
+	orr lr, lr, r2, lsr #28
+	eor lr, lr, r1
+	and lr, lr, r12
+	eor r1, r1, lr
+	lsl lr, r2, #4
+	orr lr, lr, r3, lsr #28
+	eor lr, lr, r2
+	and lr, lr, r12
+	eor r2, r2, lr
+	lsl lr, r3, #4
+	orr lr, lr, r4, lsr #28
+	eor lr, lr, r3
+	and lr, lr, r12
+	eor r3, r3, lr
+	lsl lr, r4, #4
+	orr lr, lr, r5, lsr #28
+	eor lr, lr, r4
+	and lr, lr, r12
+	eor r4, r4, lr
+	lsl lr, r5, #4
+	eor lr, lr, r5
+	and lr, lr, r12
+	eor r5, r5, lr
+	lsr r12, r6, #3
+	and r12, r12, #1
+	mov lr, #0
+	sub r12, lr, r12
+	lsl lr, r0, #8
+	orr lr, lr, r1, lsr #24
+	eor lr, lr, r0
+	and lr, lr, r12
+	eor r0, r0, lr
+	lsl lr, r1, #8
+	orr lr, lr, r2, lsr #24
+	eor lr, lr, r1
+	and lr, lr, r12
+	eor r1, r1, lr
+	lsl lr, r2, #8
+	orr lr, lr, r3, lsr #24
+	eor lr, lr, r2
+	and lr, lr, r12
+	eor r2, r2, lr
+	lsl lr, r3, #8
+	orr lr, lr, r4, lsr #24
+	eor lr, lr, r3
+	and lr, lr, r12
+	eor r3, r3, lr
+	lsl lr, r4, #8
+	orr lr, lr, r5, lsr #24
+	eor lr, lr, r4
+	and lr, lr, r12
+	eor r4, r4, lr
+	lsl lr, r5, #8
+	eor lr, lr, r5
+	and lr, lr, r12
+	eor r5, r5, lr
+	lsr r12, r6, #4
+	and r12, r12, #1
+	mov lr, #0
+	sub r12, lr, r12
+	lsl lr, r0, #16
+	orr lr, lr, r1, lsr #16
+	eor lr, lr, r0
+	and lr, lr, r12
+	eor r0, r0, lr
+	lsl lr, r1, #16
+	orr lr, lr, r2, lsr #16
+	eor lr, lr, r1
+	and lr, lr, r12
+	eor r1, r1, lr
+	lsl lr, r2, #16
+	orr lr, lr, r3, lsr #16
+	eor lr, lr, r2
+	and lr, lr, r12
+	eor r2, r2, lr
+	lsl lr, r3, #16
+	orr lr, lr, r4, lsr #16
+	eor lr, lr, r3
+	and lr, lr, r12
+	eor r3, r3, lr
+	lsl lr, r4, #16
+	orr lr, lr, r5, lsr #16
+	eor lr, lr, r4
+	and lr, lr, r12
+	eor r4, r4, lr
+	lsl lr, r5, #16
+	eor lr, lr, r5
+	and lr, lr, r12
+	eor r5, r5, lr
+	lsr r12, r6, #5
+	and r12, r12, #1
+	mov lr, #0
+	sub r12, lr, r12
+	mov lr, r1
+	eor lr, lr, r0
+	and lr, lr, r12
+	eor r0, r0, lr
+	mov lr, r2
+	eor lr, lr, r1
+	and lr, lr, r12
+	eor r1, r1, lr
+	mov lr, r3
+	eor lr, lr, r2
+	and lr, lr, r12
+	eor r2, r2, lr
+	mov lr, r4
+	eor lr, lr, r3
+	and lr, lr, r12
+	eor r3, r3, lr
+	mov lr, r5
+	eor lr, lr, r4
+	and lr, lr, r12
+	eor r4, r4, lr
+	mov lr, #0
+	eor lr, lr, r5
+	and lr, lr, r12
+	eor r5, r5, lr
 	rev r0, r0
 	rev r1, r1
 	rev r2, r2
 	rev r3, r3
-	str r0, [r11, #16]
-	str r1, [r11, #20]
-	str r2, [r11, #24]
-	str r3, [r11, #28]
-	str r0, [r11, #224]
-	str r1, [r11, #228]
-	str r2, [r11, #232]
-	str r3, [r11, #236]
+	str r0, [r7, #16]
+	str r1, [r7, #20]
+	str r2, [r7, #24]
+	str r3, [r7, #28]
+	str r0, [r7, #224]
+	str r1, [r7, #228]
+	str r2, [r7, #232]
+	str r3, [r7, #236]
 	mov r0, #0
-	str r0, [r11, #48]
-	str r0, [r11, #52]
-	str r0, [r11, #56]
-	str r0, [r11, #60]
+	str r0, [r7, #48]
+	str r0, [r7, #52]
+	str r0, [r7, #56]
+	str r0, [r7, #60]
 	mov r0, #0
-	str r0, [r11, #192]
-	str r0, [r11, #196]
-	str r0, [r11, #200]
-	str r0, [r11, #204]
+	str r0, [r7, #192]
+	str r0, [r7, #196]
+	str r0, [r7, #200]
+	str r0, [r7, #204]
 	ldr r4, [sp, #0]
-	ldr r7, [sp, #4]
-	lsr r7, r7, #4
+	ldr r5, [sp, #4]
+	lsr r5, r5, #4
 	mov r6, #1
-	cmp r7, #0
+	cmp r5, #0
 	beq 21f
 22:
-	lsr r12, r7, #4
-	cmp r12, #0
+	ldr r12, [sp, #4]
+	lsr r12, r12, #4
+	add r12, r12, #1
+	sub r12, r12, r6
+	lsr lr, r12, #4
+	cmp lr, #0
 	beq 23f
 	mov r5, #16
 	b 24f
 23:
-	mov r5, r7
+	mov r5, r12
 24:
-	str r5, [r11, #212]
-	sub r7, r7, r5
-	add r8, r11, #256
+	str r5, [r7, #212]
+	add r8, r7, #256
 25:
-	ldr r0, [r11, #80]
-	ldr r1, [r11, #84]
-	ldr r2, [r11, #88]
-	ldr r3, [r11, #92]
-	str r0, [r11, #96]
-	str r1, [r11, #100]
-	str r2, [r11, #104]
-	str r3, [r11, #108]
+	ldr r0, [r7, #80]
+	ldr r1, [r7, #84]
+	ldr r2, [r7, #88]
+	ldr r3, [r7, #92]
+	str r0, [r7, #96]
+	str r1, [r7, #100]
+	str r2, [r7, #104]
+	str r3, [r7, #108]
 	mov lr, r6
 	and r12, lr, #1
 	cmp r12, #0
@@ -1484,10 +1488,10 @@ vg_aes_ocb_open:
 	b 27f
 26:
 28:
-	ldr r0, [r11, #96]
-	ldr r1, [r11, #100]
-	ldr r2, [r11, #104]
-	ldr r3, [r11, #108]
+	ldr r0, [r7, #96]
+	ldr r1, [r7, #100]
+	ldr r2, [r7, #104]
+	ldr r3, [r7, #108]
 	rev r0, r0
 	rev r1, r1
 	rev r2, r2
@@ -1508,45 +1512,45 @@ vg_aes_ocb_open:
 	rev r1, r1
 	rev r2, r2
 	rev r3, r3
-	str r0, [r11, #96]
-	str r1, [r11, #100]
-	str r2, [r11, #104]
-	str r3, [r11, #108]
+	str r0, [r7, #96]
+	str r1, [r7, #100]
+	str r2, [r7, #104]
+	str r3, [r7, #108]
 	lsr lr, lr, #1
 	and r12, lr, #1
 	cmp r12, #0
 	beq 28b
 27:
-	ldr r0, [r11, #192]
-	ldr r1, [r11, #96]
+	ldr r0, [r7, #192]
+	ldr r1, [r7, #96]
 	eor r0, r0, r1
-	str r0, [r11, #192]
-	ldr r0, [r11, #196]
-	ldr r1, [r11, #100]
+	str r0, [r7, #192]
+	ldr r0, [r7, #196]
+	ldr r1, [r7, #100]
 	eor r0, r0, r1
-	str r0, [r11, #196]
-	ldr r0, [r11, #200]
-	ldr r1, [r11, #104]
+	str r0, [r7, #196]
+	ldr r0, [r7, #200]
+	ldr r1, [r7, #104]
 	eor r0, r0, r1
-	str r0, [r11, #200]
-	ldr r0, [r11, #204]
-	ldr r1, [r11, #108]
+	str r0, [r7, #200]
+	ldr r0, [r7, #204]
+	ldr r1, [r7, #108]
 	eor r0, r0, r1
-	str r0, [r11, #204]
+	str r0, [r7, #204]
 	ldr r0, [r4, #0]
-	ldr r1, [r11, #192]
+	ldr r1, [r7, #192]
 	eor r0, r0, r1
 	str r0, [r8, #0]
 	ldr r0, [r4, #4]
-	ldr r1, [r11, #196]
+	ldr r1, [r7, #196]
 	eor r0, r0, r1
 	str r0, [r8, #4]
 	ldr r0, [r4, #8]
-	ldr r1, [r11, #200]
+	ldr r1, [r7, #200]
 	eor r0, r0, r1
 	str r0, [r8, #8]
 	ldr r0, [r4, #12]
-	ldr r1, [r11, #204]
+	ldr r1, [r7, #204]
 	eor r0, r0, r1
 	str r0, [r8, #12]
 	add r8, r8, #16
@@ -1556,63 +1560,67 @@ vg_aes_ocb_open:
 	bne 25b
 	mov r0, r10
 	mov r1, r9
-	add r12, r11, #512
-	add r2, r11, #256
-	ldr r3, [r11, #212]
+	add r12, r7, #512
+	add r2, r7, #256
+	ldr r3, [r7, #212]
 	push {r12, lr}
 	bl {vg_aes_encrypt_blocks}
 	ldr r12, [sp], #8
-	add r8, r11, #256
-	ldr r5, [r11, #212]
+	add r8, r7, #256
+	ldr r5, [r7, #212]
 29:
-	ldr r0, [r11, #48]
+	ldr r0, [r7, #48]
 	ldr r1, [r8, #0]
 	eor r0, r0, r1
-	str r0, [r11, #48]
-	ldr r0, [r11, #52]
+	str r0, [r7, #48]
+	ldr r0, [r7, #52]
 	ldr r1, [r8, #4]
 	eor r0, r0, r1
-	str r0, [r11, #52]
-	ldr r0, [r11, #56]
+	str r0, [r7, #52]
+	ldr r0, [r7, #56]
 	ldr r1, [r8, #8]
 	eor r0, r0, r1
-	str r0, [r11, #56]
-	ldr r0, [r11, #60]
+	str r0, [r7, #56]
+	ldr r0, [r7, #60]
 	ldr r1, [r8, #12]
 	eor r0, r0, r1
-	str r0, [r11, #60]
+	str r0, [r7, #60]
 	add r8, r8, #16
 	subs r5, r5, #1
 	bne 29b
-	cmp r7, #0
+	ldr r12, [sp, #4]
+	lsr r12, r12, #4
+	add r12, r12, #1
+	sub r12, r12, r6
+	cmp r12, #0
 	bne 22b
 21:
 	ldr r5, [sp, #4]
 	and r5, r5, #15
 	cmp r5, #0
 	beq 210f
-	ldr r0, [r11, #192]
+	ldr r0, [r7, #192]
 	ldr r1, [r10, #240]
 	eor r0, r0, r1
-	str r0, [r11, #192]
-	ldr r0, [r11, #196]
+	str r0, [r7, #192]
+	ldr r0, [r7, #196]
 	ldr r1, [r10, #244]
 	eor r0, r0, r1
-	str r0, [r11, #196]
-	ldr r0, [r11, #200]
+	str r0, [r7, #196]
+	ldr r0, [r7, #200]
 	ldr r1, [r10, #248]
 	eor r0, r0, r1
-	str r0, [r11, #200]
-	ldr r0, [r11, #204]
+	str r0, [r7, #200]
+	ldr r0, [r7, #204]
 	ldr r1, [r10, #252]
 	eor r0, r0, r1
-	str r0, [r11, #204]
+	str r0, [r7, #204]
 	mov r0, #0
-	str r0, [r11, #256]
-	str r0, [r11, #260]
-	str r0, [r11, #264]
-	str r0, [r11, #268]
-	add r2, r11, #256
+	str r0, [r7, #256]
+	str r0, [r7, #260]
+	str r0, [r7, #264]
+	str r0, [r7, #268]
+	add r2, r7, #256
 	mov r1, r4
 	mov r3, r5
 211:
@@ -1624,64 +1632,63 @@ vg_aes_ocb_open:
 	bne 211b
 	mov r0, #128
 	strb r0, [r2, #0]
-	ldr r0, [r11, #256]
-	ldr r1, [r11, #192]
+	ldr r0, [r7, #256]
+	ldr r1, [r7, #192]
 	eor r0, r0, r1
-	str r0, [r11, #256]
-	ldr r0, [r11, #260]
-	ldr r1, [r11, #196]
+	str r0, [r7, #256]
+	ldr r0, [r7, #260]
+	ldr r1, [r7, #196]
 	eor r0, r0, r1
-	str r0, [r11, #260]
-	ldr r0, [r11, #264]
-	ldr r1, [r11, #200]
+	str r0, [r7, #260]
+	ldr r0, [r7, #264]
+	ldr r1, [r7, #200]
 	eor r0, r0, r1
-	str r0, [r11, #264]
-	ldr r0, [r11, #268]
-	ldr r1, [r11, #204]
+	str r0, [r7, #264]
+	ldr r0, [r7, #268]
+	ldr r1, [r7, #204]
 	eor r0, r0, r1
-	str r0, [r11, #268]
+	str r0, [r7, #268]
 	mov r0, r10
 	mov r1, r9
-	add r12, r11, #512
-	add r2, r11, #256
+	add r12, r7, #512
+	add r2, r7, #256
 	mov r3, #1
 	push {r12, lr}
 	bl {vg_aes_encrypt_blocks}
 	ldr r12, [sp], #8
-	ldr r0, [r11, #48]
-	ldr r1, [r11, #256]
+	ldr r0, [r7, #48]
+	ldr r1, [r7, #256]
 	eor r0, r0, r1
-	str r0, [r11, #48]
-	ldr r0, [r11, #52]
-	ldr r1, [r11, #260]
+	str r0, [r7, #48]
+	ldr r0, [r7, #52]
+	ldr r1, [r7, #260]
 	eor r0, r0, r1
-	str r0, [r11, #52]
-	ldr r0, [r11, #56]
-	ldr r1, [r11, #264]
+	str r0, [r7, #52]
+	ldr r0, [r7, #56]
+	ldr r1, [r7, #264]
 	eor r0, r0, r1
-	str r0, [r11, #56]
-	ldr r0, [r11, #60]
-	ldr r1, [r11, #268]
+	str r0, [r7, #56]
+	ldr r0, [r7, #60]
+	ldr r1, [r7, #268]
 	eor r0, r0, r1
-	str r0, [r11, #60]
+	str r0, [r7, #60]
 210:
 	ldr r8, [sp, #8]
-	ldr r7, [sp, #12]
-	lsr r7, r7, #4
-	cmp r7, #0
+	ldr r5, [sp, #12]
+	lsr r5, r5, #4
+	cmp r5, #0
 	beq 212f
 	mov r4, r8
-	mov r5, r7
 	mov r6, #1
 213:
-	ldr r0, [r11, #80]
-	ldr r1, [r11, #84]
-	ldr r2, [r11, #88]
-	ldr r3, [r11, #92]
-	str r0, [r11, #96]
-	str r1, [r11, #100]
-	str r2, [r11, #104]
-	str r3, [r11, #108]
+	ldr r0, [r7, #80]
+	ldr r1, [r7, #84]
+	ldr r2, [r7, #88]
+	ldr r3, [r7, #92]
+	str r0, [r7, #96]
+	str r1, [r7, #100]
+	str r2, [r7, #104]
+	str r3, [r7, #108]
 	mov lr, r6
 	and r12, lr, #1
 	cmp r12, #0
@@ -1689,10 +1696,10 @@ vg_aes_ocb_open:
 	b 215f
 214:
 216:
-	ldr r0, [r11, #96]
-	ldr r1, [r11, #100]
-	ldr r2, [r11, #104]
-	ldr r3, [r11, #108]
+	ldr r0, [r7, #96]
+	ldr r1, [r7, #100]
+	ldr r2, [r7, #104]
+	ldr r3, [r7, #108]
 	rev r0, r0
 	rev r1, r1
 	rev r2, r2
@@ -1713,45 +1720,45 @@ vg_aes_ocb_open:
 	rev r1, r1
 	rev r2, r2
 	rev r3, r3
-	str r0, [r11, #96]
-	str r1, [r11, #100]
-	str r2, [r11, #104]
-	str r3, [r11, #108]
+	str r0, [r7, #96]
+	str r1, [r7, #100]
+	str r2, [r7, #104]
+	str r3, [r7, #108]
 	lsr lr, lr, #1
 	and r12, lr, #1
 	cmp r12, #0
 	beq 216b
 215:
-	ldr r0, [r11, #16]
-	ldr r1, [r11, #96]
+	ldr r0, [r7, #16]
+	ldr r1, [r7, #96]
 	eor r0, r0, r1
-	str r0, [r11, #16]
-	ldr r0, [r11, #20]
-	ldr r1, [r11, #100]
+	str r0, [r7, #16]
+	ldr r0, [r7, #20]
+	ldr r1, [r7, #100]
 	eor r0, r0, r1
-	str r0, [r11, #20]
-	ldr r0, [r11, #24]
-	ldr r1, [r11, #104]
+	str r0, [r7, #20]
+	ldr r0, [r7, #24]
+	ldr r1, [r7, #104]
 	eor r0, r0, r1
-	str r0, [r11, #24]
-	ldr r0, [r11, #28]
-	ldr r1, [r11, #108]
+	str r0, [r7, #24]
+	ldr r0, [r7, #28]
+	ldr r1, [r7, #108]
 	eor r0, r0, r1
-	str r0, [r11, #28]
+	str r0, [r7, #28]
 	ldr r0, [r4, #0]
-	ldr r1, [r11, #16]
+	ldr r1, [r7, #16]
 	eor r0, r0, r1
 	str r0, [r4, #0]
 	ldr r0, [r4, #4]
-	ldr r1, [r11, #20]
+	ldr r1, [r7, #20]
 	eor r0, r0, r1
 	str r0, [r4, #4]
 	ldr r0, [r4, #8]
-	ldr r1, [r11, #24]
+	ldr r1, [r7, #24]
 	eor r0, r0, r1
 	str r0, [r4, #8]
 	ldr r0, [r4, #12]
-	ldr r1, [r11, #28]
+	ldr r1, [r7, #28]
 	eor r0, r0, r1
 	str r0, [r4, #12]
 	add r4, r4, #16
@@ -1760,32 +1767,32 @@ vg_aes_ocb_open:
 	bne 213b
 	mov r0, r10
 	mov r1, r9
-	add r12, r11, #512
+	add r12, r7, #512
 	mov r2, r8
-	mov r3, r7
+	sub r3, r6, #1
 	push {r12, lr}
 	bl {vg_aes_decrypt_blocks}
 	ldr r12, [sp], #8
-	ldr r0, [r11, #224]
-	ldr r1, [r11, #228]
-	ldr r2, [r11, #232]
-	ldr r3, [r11, #236]
-	str r0, [r11, #16]
-	str r1, [r11, #20]
-	str r2, [r11, #24]
-	str r3, [r11, #28]
+	ldr r0, [r7, #224]
+	ldr r1, [r7, #228]
+	ldr r2, [r7, #232]
+	ldr r3, [r7, #236]
+	str r0, [r7, #16]
+	str r1, [r7, #20]
+	str r2, [r7, #24]
+	str r3, [r7, #28]
+	sub r5, r6, #1
 	mov r4, r8
-	mov r5, r7
 	mov r6, #1
 217:
-	ldr r0, [r11, #80]
-	ldr r1, [r11, #84]
-	ldr r2, [r11, #88]
-	ldr r3, [r11, #92]
-	str r0, [r11, #96]
-	str r1, [r11, #100]
-	str r2, [r11, #104]
-	str r3, [r11, #108]
+	ldr r0, [r7, #80]
+	ldr r1, [r7, #84]
+	ldr r2, [r7, #88]
+	ldr r3, [r7, #92]
+	str r0, [r7, #96]
+	str r1, [r7, #100]
+	str r2, [r7, #104]
+	str r3, [r7, #108]
 	mov lr, r6
 	and r12, lr, #1
 	cmp r12, #0
@@ -1793,10 +1800,10 @@ vg_aes_ocb_open:
 	b 219f
 218:
 220:
-	ldr r0, [r11, #96]
-	ldr r1, [r11, #100]
-	ldr r2, [r11, #104]
-	ldr r3, [r11, #108]
+	ldr r0, [r7, #96]
+	ldr r1, [r7, #100]
+	ldr r2, [r7, #104]
+	ldr r3, [r7, #108]
 	rev r0, r0
 	rev r1, r1
 	rev r2, r2
@@ -1817,63 +1824,63 @@ vg_aes_ocb_open:
 	rev r1, r1
 	rev r2, r2
 	rev r3, r3
-	str r0, [r11, #96]
-	str r1, [r11, #100]
-	str r2, [r11, #104]
-	str r3, [r11, #108]
+	str r0, [r7, #96]
+	str r1, [r7, #100]
+	str r2, [r7, #104]
+	str r3, [r7, #108]
 	lsr lr, lr, #1
 	and r12, lr, #1
 	cmp r12, #0
 	beq 220b
 219:
-	ldr r0, [r11, #16]
-	ldr r1, [r11, #96]
+	ldr r0, [r7, #16]
+	ldr r1, [r7, #96]
 	eor r0, r0, r1
-	str r0, [r11, #16]
-	ldr r0, [r11, #20]
-	ldr r1, [r11, #100]
+	str r0, [r7, #16]
+	ldr r0, [r7, #20]
+	ldr r1, [r7, #100]
 	eor r0, r0, r1
-	str r0, [r11, #20]
-	ldr r0, [r11, #24]
-	ldr r1, [r11, #104]
+	str r0, [r7, #20]
+	ldr r0, [r7, #24]
+	ldr r1, [r7, #104]
 	eor r0, r0, r1
-	str r0, [r11, #24]
-	ldr r0, [r11, #28]
-	ldr r1, [r11, #108]
+	str r0, [r7, #24]
+	ldr r0, [r7, #28]
+	ldr r1, [r7, #108]
 	eor r0, r0, r1
-	str r0, [r11, #28]
+	str r0, [r7, #28]
 	ldr r0, [r4, #0]
-	ldr r1, [r11, #16]
+	ldr r1, [r7, #16]
 	eor r0, r0, r1
 	str r0, [r4, #0]
 	ldr r0, [r4, #4]
-	ldr r1, [r11, #20]
+	ldr r1, [r7, #20]
 	eor r0, r0, r1
 	str r0, [r4, #4]
 	ldr r0, [r4, #8]
-	ldr r1, [r11, #24]
+	ldr r1, [r7, #24]
 	eor r0, r0, r1
 	str r0, [r4, #8]
 	ldr r0, [r4, #12]
-	ldr r1, [r11, #28]
+	ldr r1, [r7, #28]
 	eor r0, r0, r1
 	str r0, [r4, #12]
-	ldr r0, [r11, #32]
+	ldr r0, [r7, #32]
 	ldr r1, [r4, #0]
 	eor r0, r0, r1
-	str r0, [r11, #32]
-	ldr r0, [r11, #36]
+	str r0, [r7, #32]
+	ldr r0, [r7, #36]
 	ldr r1, [r4, #4]
 	eor r0, r0, r1
-	str r0, [r11, #36]
-	ldr r0, [r11, #40]
+	str r0, [r7, #36]
+	ldr r0, [r7, #40]
 	ldr r1, [r4, #8]
 	eor r0, r0, r1
-	str r0, [r11, #40]
-	ldr r0, [r11, #44]
+	str r0, [r7, #40]
+	ldr r0, [r7, #44]
 	ldr r1, [r4, #12]
 	eor r0, r0, r1
-	str r0, [r11, #44]
+	str r0, [r7, #44]
 	add r4, r4, #16
 	add r6, r6, #1
 	subs r5, r5, #1
@@ -1886,39 +1893,39 @@ vg_aes_ocb_open:
 	add r4, r4, r8
 	cmp r5, #0
 	beq 221f
-	ldr r0, [r11, #16]
+	ldr r0, [r7, #16]
 	ldr r1, [r10, #240]
 	eor r0, r0, r1
-	str r0, [r11, #16]
-	ldr r0, [r11, #20]
+	str r0, [r7, #16]
+	ldr r0, [r7, #20]
 	ldr r1, [r10, #244]
 	eor r0, r0, r1
-	str r0, [r11, #20]
-	ldr r0, [r11, #24]
+	str r0, [r7, #20]
+	ldr r0, [r7, #24]
 	ldr r1, [r10, #248]
 	eor r0, r0, r1
-	str r0, [r11, #24]
-	ldr r0, [r11, #28]
+	str r0, [r7, #24]
+	ldr r0, [r7, #28]
 	ldr r1, [r10, #252]
 	eor r0, r0, r1
-	str r0, [r11, #28]
-	ldr r0, [r11, #16]
-	ldr r1, [r11, #20]
-	ldr r2, [r11, #24]
-	ldr r3, [r11, #28]
-	str r0, [r11, #112]
-	str r1, [r11, #116]
-	str r2, [r11, #120]
-	str r3, [r11, #124]
+	str r0, [r7, #28]
+	ldr r0, [r7, #16]
+	ldr r1, [r7, #20]
+	ldr r2, [r7, #24]
+	ldr r3, [r7, #28]
+	str r0, [r7, #112]
+	str r1, [r7, #116]
+	str r2, [r7, #120]
+	str r3, [r7, #124]
 	mov r0, r10
 	mov r1, r9
-	add r12, r11, #512
-	add r2, r11, #112
+	add r12, r7, #512
+	add r2, r7, #112
 	mov r3, #1
 	push {r12, lr}
 	bl {vg_aes_encrypt_blocks}
 	ldr r12, [sp], #8
-	add r1, r11, #112
+	add r1, r7, #112
 	mov r2, r4
 	mov r3, r5
 222:
@@ -1931,11 +1938,11 @@ vg_aes_ocb_open:
 	subs r3, r3, #1
 	bne 222b
 	mov r0, #0
-	str r0, [r11, #176]
-	str r0, [r11, #180]
-	str r0, [r11, #184]
-	str r0, [r11, #188]
-	add r2, r11, #176
+	str r0, [r7, #176]
+	str r0, [r7, #180]
+	str r0, [r7, #184]
+	str r0, [r7, #188]
+	add r2, r7, #176
 	mov r1, r4
 	mov r3, r5
 223:
@@ -1947,102 +1954,102 @@ vg_aes_ocb_open:
 	bne 223b
 	mov r0, #128
 	strb r0, [r2, #0]
-	ldr r0, [r11, #32]
-	ldr r1, [r11, #176]
+	ldr r0, [r7, #32]
+	ldr r1, [r7, #176]
 	eor r0, r0, r1
-	str r0, [r11, #32]
-	ldr r0, [r11, #36]
-	ldr r1, [r11, #180]
+	str r0, [r7, #32]
+	ldr r0, [r7, #36]
+	ldr r1, [r7, #180]
 	eor r0, r0, r1
-	str r0, [r11, #36]
-	ldr r0, [r11, #40]
-	ldr r1, [r11, #184]
+	str r0, [r7, #36]
+	ldr r0, [r7, #40]
+	ldr r1, [r7, #184]
 	eor r0, r0, r1
-	str r0, [r11, #40]
-	ldr r0, [r11, #44]
-	ldr r1, [r11, #188]
+	str r0, [r7, #40]
+	ldr r0, [r7, #44]
+	ldr r1, [r7, #188]
 	eor r0, r0, r1
-	str r0, [r11, #44]
+	str r0, [r7, #44]
 221:
-	ldr r0, [r11, #32]
-	ldr r1, [r11, #36]
-	ldr r2, [r11, #40]
-	ldr r3, [r11, #44]
-	str r0, [r11, #112]
-	str r1, [r11, #116]
-	str r2, [r11, #120]
-	str r3, [r11, #124]
-	ldr r0, [r11, #112]
-	ldr r1, [r11, #16]
+	ldr r0, [r7, #32]
+	ldr r1, [r7, #36]
+	ldr r2, [r7, #40]
+	ldr r3, [r7, #44]
+	str r0, [r7, #112]
+	str r1, [r7, #116]
+	str r2, [r7, #120]
+	str r3, [r7, #124]
+	ldr r0, [r7, #112]
+	ldr r1, [r7, #16]
 	eor r0, r0, r1
-	str r0, [r11, #112]
-	ldr r0, [r11, #116]
-	ldr r1, [r11, #20]
+	str r0, [r7, #112]
+	ldr r0, [r7, #116]
+	ldr r1, [r7, #20]
 	eor r0, r0, r1
-	str r0, [r11, #116]
-	ldr r0, [r11, #120]
-	ldr r1, [r11, #24]
+	str r0, [r7, #116]
+	ldr r0, [r7, #120]
+	ldr r1, [r7, #24]
 	eor r0, r0, r1
-	str r0, [r11, #120]
-	ldr r0, [r11, #124]
-	ldr r1, [r11, #28]
+	str r0, [r7, #120]
+	ldr r0, [r7, #124]
+	ldr r1, [r7, #28]
 	eor r0, r0, r1
-	str r0, [r11, #124]
-	ldr r0, [r11, #112]
-	ldr r1, [r11, #64]
+	str r0, [r7, #124]
+	ldr r0, [r7, #112]
+	ldr r1, [r7, #64]
 	eor r0, r0, r1
-	str r0, [r11, #112]
-	ldr r0, [r11, #116]
-	ldr r1, [r11, #68]
+	str r0, [r7, #112]
+	ldr r0, [r7, #116]
+	ldr r1, [r7, #68]
 	eor r0, r0, r1
-	str r0, [r11, #116]
-	ldr r0, [r11, #120]
-	ldr r1, [r11, #72]
+	str r0, [r7, #116]
+	ldr r0, [r7, #120]
+	ldr r1, [r7, #72]
 	eor r0, r0, r1
-	str r0, [r11, #120]
-	ldr r0, [r11, #124]
-	ldr r1, [r11, #76]
+	str r0, [r7, #120]
+	ldr r0, [r7, #124]
+	ldr r1, [r7, #76]
 	eor r0, r0, r1
-	str r0, [r11, #124]
+	str r0, [r7, #124]
 	mov r0, r10
 	mov r1, r9
-	add r12, r11, #512
-	add r2, r11, #112
+	add r12, r7, #512
+	add r2, r7, #112
 	mov r3, #1
 	push {r12, lr}
 	bl {vg_aes_encrypt_blocks}
 	ldr r12, [sp], #8
-	ldr r0, [r11, #112]
-	ldr r1, [r11, #116]
-	ldr r2, [r11, #120]
-	ldr r3, [r11, #124]
-	str r0, [r11, #176]
-	str r1, [r11, #180]
-	str r2, [r11, #184]
-	str r3, [r11, #188]
-	ldr r0, [r11, #176]
-	ldr r1, [r11, #48]
+	ldr r0, [r7, #112]
+	ldr r1, [r7, #116]
+	ldr r2, [r7, #120]
+	ldr r3, [r7, #124]
+	str r0, [r7, #176]
+	str r1, [r7, #180]
+	str r2, [r7, #184]
+	str r3, [r7, #188]
+	ldr r0, [r7, #176]
+	ldr r1, [r7, #48]
 	eor r0, r0, r1
-	str r0, [r11, #176]
-	ldr r0, [r11, #180]
-	ldr r1, [r11, #52]
+	str r0, [r7, #176]
+	ldr r0, [r7, #180]
+	ldr r1, [r7, #52]
 	eor r0, r0, r1
-	str r0, [r11, #180]
-	ldr r0, [r11, #184]
-	ldr r1, [r11, #56]
+	str r0, [r7, #180]
+	ldr r0, [r7, #184]
+	ldr r1, [r7, #56]
 	eor r0, r0, r1
-	str r0, [r11, #184]
-	ldr r0, [r11, #188]
-	ldr r1, [r11, #60]
+	str r0, [r7, #184]
+	ldr r0, [r7, #188]
+	ldr r1, [r7, #60]
 	eor r0, r0, r1
-	str r0, [r11, #188]
+	str r0, [r7, #188]
 	mov r0, #0
-	str r0, [r11, #0]
-	str r0, [r11, #4]
-	str r0, [r11, #8]
-	str r0, [r11, #12]
+	str r0, [r7, #0]
+	str r0, [r7, #4]
+	str r0, [r7, #8]
+	str r0, [r7, #12]
 	ldr r1, [sp, #16]
-	mov r2, r11
+	mov r2, r7
 	ldr r3, [sp, #20]
 224:
 	ldrb r12, [r1, #0]
@@ -2052,12 +2059,12 @@ vg_aes_ocb_open:
 	subs r3, r3, #1
 	bne 224b
 	mov r0, #0
-	str r0, [r11, #240]
-	str r0, [r11, #244]
-	str r0, [r11, #248]
-	str r0, [r11, #252]
-	add r1, r11, #176
-	add r2, r11, #240
+	str r0, [r7, #240]
+	str r0, [r7, #244]
+	str r0, [r7, #248]
+	str r0, [r7, #252]
+	add r1, r7, #176
+	add r2, r7, #240
 	ldr r3, [sp, #20]
 225:
 	ldrb r12, [r1, #0]
@@ -2066,19 +2073,19 @@ vg_aes_ocb_open:
 	add r2, r2, #1
 	subs r3, r3, #1
 	bne 225b
-	ldr r0, [r11, #0]
-	ldr r2, [r11, #240]
+	ldr r0, [r7, #0]
+	ldr r2, [r7, #240]
 	eor r0, r0, r2
-	ldr r1, [r11, #4]
-	ldr r2, [r11, #244]
+	ldr r1, [r7, #4]
+	ldr r2, [r7, #244]
 	eor r1, r1, r2
 	orr r0, r0, r1
-	ldr r1, [r11, #8]
-	ldr r2, [r11, #248]
+	ldr r1, [r7, #8]
+	ldr r2, [r7, #248]
 	eor r1, r1, r2
 	orr r0, r0, r1
-	ldr r1, [r11, #12]
-	ldr r2, [r11, #252]
+	ldr r1, [r7, #12]
+	ldr r2, [r7, #252]
 	eor r1, r1, r2
 	orr r0, r0, r1
 	mov r1, #0
@@ -2101,15 +2108,14 @@ vg_aes_ocb_open:
 	subs r5, r5, #1
 	bne 227b
 226:
-	ldr r4, [r11, #128]
-	ldr r5, [r11, #132]
-	ldr r6, [r11, #136]
-	ldr r7, [r11, #140]
-	ldr r8, [r11, #144]
-	ldr r9, [r11, #148]
-	ldr r10, [r11, #152]
-	ldr lr, [r11, #160]
-	ldr r11, [r11, #156]
+	ldr r4, [r7, #128]
+	ldr r5, [r7, #132]
+	ldr r6, [r7, #136]
+	ldr r8, [r7, #144]
+	ldr r9, [r7, #148]
+	ldr r10, [r7, #152]
+	ldr lr, [r7, #160]
+	ldr r7, [r7, #140]
 	add sp, sp, #2592
 	sub sp, sp, #2608
 	ldr r12, [sp]

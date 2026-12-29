@@ -68,9 +68,9 @@ theorem movw_ofNat {n : Nat} (h : n < 2 ^ 16) : (BitVec.ofNat 16 n).setWidth 32 
   simp only [BitVec.toNat_setWidth, BitVec.toNat_ofNat]
   omega_using [h]
 
-/-- `d ← scratch + o`, with `scratch` in `r11`. -/
+/-- `d ← scratch + o`, with `scratch` in `r10`. -/
 theorem scrAt_ok {d : Reg} {o : Nat} (ho : o < 2 ^ 16) {s : State} {rest : List Instr} {Q : State → Prop}
-    (k : ∀ s', (∀ r, r ≠ d → r ≠ .r12 → s'.gpr r = s.gpr r) → s'.gpr d = s.gpr .r11 + BitVec.ofNat 32 o →
+    (k : ∀ s', (∀ r, r ≠ d → r ≠ .r12 → s'.gpr r = s.gpr r) → s'.gpr d = s.gpr .r10 + BitVec.ofNat 32 o →
       s'.mem = s.mem → s'.rd = s.rd → s'.wr = s.wr → s'.sp = s.sp → WP isa (.block rest) s' Q) :
     WP isa (.block (scrAt d o ++ rest)) s Q := by
   simp only [scrAt, List.cons_append, List.nil_append]
@@ -304,12 +304,12 @@ theorem xor_ok {tp bp : BitVec 32} {D : Nat} (hd : Region.Disjoint ⟨State.addr
 /-! ## Digests -/
 
 /-- What the code writing a hash function's digest must do: write the digest
-of the hash value at `r0` to `r6`, writing only `r9` and `r10`. -/
+of the hash value at `r0` to `r6`, writing only `r9` and `r12`. -/
 def OutOk {B N L : Nat} (H : Md B N L) (out : List Instr) : Prop :=
   ∀ s : State, (s.gpr .r0).toNat + N ≤ 2 ^ 32 → (s.gpr .r6).toNat + N ≤ 2 ^ 32 →
     InRegions (s.rd ++ s.wr) (State.addr (s.gpr .r0)) N → InRegions s.wr (State.addr (s.gpr .r6)) N →
     Region.Disjoint ⟨State.addr (s.gpr .r0), N⟩ ⟨State.addr (s.gpr .r6), N⟩ →
-    WP isa (.block out) s fun s' => (∀ r, r ≠ .r9 → r ≠ .r10 → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧
+    WP isa (.block out) s fun s' => (∀ r, r ≠ .r9 → r ≠ .r12 → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧
       s'.wr = s.wr ∧ s'.sp = s.sp ∧
       s'.mem = writeBytes s.mem (State.addr (s.gpr .r6)) (H.digest (H.stateAt s.mem (State.addr (s.gpr .r0))))
 

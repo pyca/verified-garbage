@@ -20,7 +20,7 @@ theorem cmp0_taint : ∃ hc, (VG.Taint.check VG.Arm.taint (Taint.ofRegs [.r1]) (
   ⟨_, by taint_decide⟩
 
 theorem clZero_taint : Cert (.block (setS sCl 0)) := ⟨_, by taint_decide⟩
-theorem subD1_taint : Cert (seqs [sub3 aD1 aC aPr, .block [.str .r11 .r8 sLt]]) := ⟨_, by taint_decide⟩
+theorem subD1_taint : Cert (seqs [sub3 aD1 aC aPr, .block [.str .r5 .r8 sLt]]) := ⟨_, by taint_decide⟩
 theorem subD2_taint : Cert (sub3 aD2 aPr aC) := ⟨_, by taint_decide⟩
 theorem selAbs_taint : Cert (sel aAbs aD1 aD2 sLt) := ⟨_, by taint_decide⟩
 theorem bnd_taint : Cert (.block (VG.Impl.RsaKeyGen.Arm.Key.setHi aBnd 2 24 0x10000000)) := ⟨_, by taint_decide⟩

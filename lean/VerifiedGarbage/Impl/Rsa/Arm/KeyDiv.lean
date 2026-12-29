@@ -74,14 +74,14 @@ def normBit : List Instr :=
 
 /-- `P` (136) by 31 doublings of `[m]`'s top word `T` under a mask, `d = T P +
 hi(U P)` (140) and `d₁ = lo(U P) + hi(V P)` (148), for the two words `U`
-and `V` below `T`, all three read first (`r1`, `r10`, `r11`). The base is
+and `V` below `T`, all three read first (`r1`, `r10`, `r5`). The base is
 kept in `r12` and `w` in `lr` around `wideMul`, which uses `r7`–`r9`. -/
 def norm (m : Nat) : Prog isa := seqs [
-  .block (topPtr .r0 m 3 .r1 ++ [.ldr .r11 .r0 0, .ldr .r10 .r0 4, .ldr .r1 .r0 8, .mov .r2 (.imm 1),
+  .block (topPtr .r0 m 3 .r1 ++ [.ldr .r5 .r0 0, .ldr .r10 .r0 4, .ldr .r1 .r0 8, .mov .r2 (.imm 1),
     .mov .lr (.imm 31)]),
   .loop (.block normBit) .ne,
   .block ([.str .r2 .r8 sP, .mov .r12 (.reg .r8), .mov .lr (.reg .r9), .mov .r0 (.reg .r1), .mov .r1 (.reg .r10)] ++
-    wideMul ++ [.dp .add .r0 .r0 (.reg .r4), .str .r0 .r12 sD, .mov .r0 (.reg .r3), .mov .r1 (.reg .r11)] ++
+    wideMul ++ [.dp .add .r0 .r0 (.reg .r4), .str .r0 .r12 sD, .mov .r0 (.reg .r3), .mov .r1 (.reg .r5)] ++
     wideMul ++ [.dp .add .r0 .r0 (.reg .r4), .str .r0 .r12 sD1, .mov .r8 (.reg .r12), .mov .r9 (.reg .lr)] ++
     stride)]
 
@@ -106,18 +106,18 @@ def recip : Prog isa := seqs [
 /-! ## A step's estimate -/
 
 /-- From `r10` at word `j + dw - 3` of `[r]` (the window's word `dw - 3`):
-the window's top four words read first (`r0`, `r11`, `lr`, `r10`), then the
-words of `2^z Y` at `dw - 2`, `dw - 1` and `dw`: `u₀` (64), `u₁` (`r11`) and
+the window's top four words read first (`r0`, `r5`, `lr`, `r10`), then the
+words of `2^z Y` at `dw - 2`, `dw - 1` and `dw`: `u₀` (64), `u₁` (`r5`) and
 `u₂` (68), by products with `P` (`r2`), each high word carried in `r0`. The
 base is kept in `r12`. -/
 def topWords : List Instr :=
-  [.mov .r12 (.reg .r8), .ldr .r0 .r10 0, .ldr .r11 .r10 4, .ldr .lr .r10 8, .ldr .r10 .r10 12,
-    .ldr .r2 .r12 sP, .mov .r1 (.reg .r0)] ++ wideMul ++ [.mov .r0 (.reg .r4), .mov .r1 (.reg .r11)] ++ wideMul ++
+  [.mov .r12 (.reg .r8), .ldr .r0 .r10 0, .ldr .r5 .r10 4, .ldr .lr .r10 8, .ldr .r10 .r10 12,
+    .ldr .r2 .r12 sP, .mov .r1 (.reg .r0)] ++ wideMul ++ [.mov .r0 (.reg .r4), .mov .r1 (.reg .r5)] ++ wideMul ++
   [.dp .add .r3 .r3 (.reg .r0), .str .r3 .r12 sU0, .mov .r0 (.reg .r4), .mov .r1 (.reg .lr)] ++ wideMul ++
-  [.dp .add .r11 .r3 (.reg .r0), .mov .r0 (.reg .r4), .mov .r1 (.reg .r10)] ++ wideMul ++
+  [.dp .add .r5 .r3 (.reg .r0), .mov .r0 (.reg .r4), .mov .r1 (.reg .r10)] ++ wideMul ++
   [.dp .add .r3 .r3 (.reg .r0), .str .r3 .r12 sU2]
 
-/-- `q̂` (156) from `u₂` (68) and `u₁` (`r11`): the mask of `u₂ = d` (152)
+/-- `q̂` (156) from `u₂` (68) and `u₁` (`r5`): the mask of `u₂ = d` (152)
 and `u₂` cleared under it; `(q₁, q₀) = v u₂ + (u₂, u₁)`, the candidate
 `q₁ + 1` and its remainder `r = u₁ - (q₁ + 1) d mod 2^32`; one less and
 `r + d` if `r > q₀`, one more if then `r ≥ d`; and all ones where `u₂ = d`.
@@ -126,15 +126,15 @@ def quot : List Instr :=
   [.ldr .r0 .r12 sD, .ldr .r1 .r12 sU2, .dp .sub .r0 .r0 (.reg .r1), .subs .r0 .r0 (.imm 1), .mov .r0 (.imm 0),
     .adc .r0 .r0 (.imm 0), .dp .sub .r0 .r0 (.imm 1), .str .r0 .r12 sMk, .dp .bic .r1 .r1 (.reg .r0),
     .mov .r10 (.reg .r1), .ldr .r2 .r12 sV] ++ wideMul ++
-  [.adds .r3 .r3 (.reg .r11), .adc .r4 .r4 (.reg .r10), .dp .add .r10 .r4 (.imm 1),
-    .ldr .r1 .r12 sD, .mul .r2 .r10 .r1, .dp .sub .r2 .r11 (.reg .r2),
+  [.adds .r3 .r3 (.reg .r5), .adc .r4 .r4 (.reg .r10), .dp .add .r10 .r4 (.imm 1),
+    .ldr .r1 .r12 sD, .mul .r2 .r10 .r1, .dp .sub .r2 .r5 (.reg .r2),
     .subs .r0 .r3 (.reg .r2), .mov .r0 (.imm 0), .adc .r0 .r0 (.imm 0), .dp .sub .r0 .r0 (.imm 1),
     .dp .add .r10 .r10 (.reg .r0), .dp .and .r0 .r0 (.reg .r1), .dp .add .r2 .r2 (.reg .r0),
     .subs .r0 .r2 (.reg .r1), .adc .r10 .r10 (.imm 0),
     .ldr .r0 .r12 sMk, .dp .orr .r10 .r10 (.reg .r0), .str .r10 .r12 sQ]
 
-/-- `t = U - q̂ D` over three words, `t₀` (`r10`), `t₁` (`r11`), `t₂` (`lr`),
-for `q̂` (156), `U = (u₂, u₁, u₀)` (68, `r11`, 64) and `D = (d, d₁)` (140,
+/-- `t = U - q̂ D` over three words, `t₀` (`r10`), `t₁` (`r5`), `t₂` (`lr`),
+for `q̂` (156), `U = (u₂, u₁, u₀)` (68, `r5`, 64) and `D = (d, d₁)` (140,
 148): `q̂ d₁` and `q̂ d`, `q̂ D` into `r0`, `r1`, `r2`, and its subtraction
 with the borrows in `r3`. -/
 def quot3 : List Instr :=
@@ -143,7 +143,7 @@ def quot3 : List Instr :=
   [.adds .r1 .r3 (.reg .r10), .adc .r2 .r4 (.imm 0),
     .ldr .r10 .r12 sU0, .subs .r10 .r10 (.reg .r0), .mov .r3 (.imm 0), .adc .r3 .r3 (.imm 0),
     .dp .eor .r3 .r3 (.imm 1),
-    .subs .r11 .r11 (.reg .r1), .mov .r4 (.imm 1), .adc .r4 .r4 (.imm 0), .subs .r11 .r11 (.reg .r3),
+    .subs .r5 .r5 (.reg .r1), .mov .r4 (.imm 1), .adc .r4 .r4 (.imm 0), .subs .r5 .r5 (.reg .r3),
     .adc .r4 .r4 (.imm 0), .dp .eor .r3 .r4 (.imm 3),
     .ldr .lr .r12 sU2, .dp .sub .lr .lr (.reg .r2), .dp .sub .lr .lr (.reg .r3)]
 
@@ -153,8 +153,8 @@ def fix3 : List Instr :=
   [.mov .r0 (.shifted .lr .lsr 31), .mov .r2 (.imm 0), .dp .sub .r0 .r2 (.reg .r0), .dp .add .r1 .r1 (.reg .r0),
     .ldr .r2 .r12 sD1, .dp .and .r2 .r2 (.reg .r0), .ldr .r3 .r12 sD, .dp .and .r3 .r3 (.reg .r0),
     .adds .r10 .r10 (.reg .r2), .mov .r4 (.imm 0), .adc .r4 .r4 (.imm 0),
-    .adds .r11 .r11 (.reg .r4), .mov .r4 (.imm 0), .adc .r4 .r4 (.imm 0),
-    .adds .r11 .r11 (.reg .r3), .adc .r4 .r4 (.imm 0), .dp .add .lr .lr (.reg .r4)]
+    .adds .r5 .r5 (.reg .r4), .mov .r4 (.imm 0), .adc .r4 .r4 (.imm 0),
+    .adds .r5 .r5 (.reg .r3), .adc .r4 .r4 (.imm 0), .dp .add .lr .lr (.reg .r4)]
 
 /-- `q̂` (156) refined to the 3-by-2 estimate. -/
 def refine3 : List Instr := quot3 ++ [.ldr .r1 .r12 sQ] ++ fix3 ++ fix3 ++ [.str .r1 .r12 sQ]
@@ -193,9 +193,9 @@ the window's offset. -/
 def mulSubW (r nm : Nat) : Prog isa := seqs [
   .block (ptr .r0 r ++ [.ldr .r1 .r8 sJ]),
   .block ([.dp .add .r0 .r0 (.reg .r1)] ++ ptr .r12 nm ++
-    [.mov .lr (.shifted .r9 .lsr 1), .ldr .r1 .r8 sQ, .mov .r11 (.imm 0)]),
+    [.mov .lr (.shifted .r9 .lsr 1), .ldr .r1 .r8 sQ, .mov .r5 (.imm 0)]),
   row,
-  .block ([.ldr .r2 .r0 0, .dp .add .r2 .r2 (.reg .r11), .dp .sub .r2 .r2 (.reg .r1), .str .r2 .r0 0,
+  .block ([.ldr .r2 .r0 0, .dp .add .r2 .r2 (.reg .r5), .dp .sub .r2 .r2 (.reg .r1), .str .r2 .r0 0,
     .mov .r2 (.shifted .r2 .lsr 31), .str .r2 .r8 sC] ++ ctx)]
 
 /-- `[m]` added back to the window under the mask of its sign (`sC`), the carry into its top word, after
@@ -204,9 +204,9 @@ def addBackW (r m : Nat) (qo : Option Nat := none) : Prog isa := seqs [
   .block (ptr .r0 r ++ [.ldr .r1 .r8 sJ]),
   .block (digitOf qo ++ [.dp .add .r0 .r0 (.reg .r1)] ++ ptr .r12 m ++
     [.mov .lr (.shifted .r9 .lsr 1), .ldr .r1 .r8 sC, .mov .r2 (.imm 0), .dp .sub .r1 .r2 (.reg .r1),
-      .mov .r11 (.imm 0)]),
+      .mov .r5 (.imm 0)]),
   maskRow,
-  .block [.ldr .r2 .r0 0, .dp .add .r2 .r2 (.reg .r11), .str .r2 .r0 0]]
+  .block [.ldr .r2 .r0 0, .dp .add .r2 .r2 (.reg .r5), .str .r2 .r0 0]]
 
 /-- A step: the estimate, `Y - q̂ [m]` in place, `[m]` added back where negative (after the quotient's
 digit into `[q]` for `qo = some q`), and the window a word down. -/
@@ -247,17 +247,17 @@ def divW (a r m _t nm _u : Nat) (top : Option Nat := none) (qo : Option Nat := n
 /-! ## Balanced keys -/
 
 /-- `Z` exactly for a balanced key: `p_len` and `q_len` (the stack words at `oP`
-and `oQ`) both `2 w` bytes and `w = ⌈n_len / 4⌉` (from `r11`) even, so that `p` and
+and `oQ`) both `2 w` bytes and `w = ⌈n_len / 4⌉` (from `r10`) even, so that `p` and
 `q` have `w / 2` words and `p q` is below `2^(32 w)`. From the lengths alone. -/
 def shape (oP oQ : Nat) : List Instr :=
-  [.dp .add .r3 .r11 (.imm 3), .mov .r3 (.shifted .r3 .lsr 2), .ldrSp .r0 oP, .ldrSp .r1 oQ,
+  [.dp .add .r3 .r10 (.imm 3), .mov .r3 (.shifted .r3 .lsr 2), .ldrSp .r0 oP, .ldrSp .r1 oQ,
     .mov .r2 (.shifted .r3 .lsl 1), .dp .eor .r0 .r0 (.reg .r2), .dp .eor .r1 .r1 (.reg .r2),
     .dp .orr .r0 .r0 (.reg .r1), .dp .and .r2 .r3 (.imm 1), .dp .orr .r0 .r0 (.reg .r2), .cmp .r0 (.imm 0)]
 
 /-- `shape`, with the lengths at `oDP` and `oDQ` also `2 w` bytes: for `dP` and `dQ` of
 `w / 2` words. -/
 def shape4 (oP oQ oDP oDQ : Nat) : List Instr :=
-  [.dp .add .r3 .r11 (.imm 3), .mov .r3 (.shifted .r3 .lsr 2), .ldrSp .r0 oP, .ldrSp .r1 oQ,
+  [.dp .add .r3 .r10 (.imm 3), .mov .r3 (.shifted .r3 .lsr 2), .ldrSp .r0 oP, .ldrSp .r1 oQ,
     .mov .r2 (.shifted .r3 .lsl 1), .dp .eor .r0 .r0 (.reg .r2), .dp .eor .r1 .r1 (.reg .r2),
     .dp .orr .r0 .r0 (.reg .r1), .ldrSp .r1 oDP, .dp .eor .r1 .r1 (.reg .r2), .dp .orr .r0 .r0 (.reg .r1),
     .ldrSp .r1 oDQ, .dp .eor .r1 .r1 (.reg .r2), .dp .orr .r0 .r0 (.reg .r1),
@@ -277,7 +277,7 @@ def mulRow (o x y : Nat) (n : Option Nat) : Prog isa :=
   .seq (.block (ptr .r0 o ++ [.ldr .r2 .r8 sJ]))
     (.seq (.block ([.dp .add .r0 .r0 (.reg .r2)] ++ ptr .r12 y ++
       [.mov .lr (.shifted .r9 .lsr 1), .dp .add .lr .lr (.imm 1)] ++ ptr .r1 x ++
-      [.dp .add .r1 .r1 (.reg .r2), .ldr .r1 .r1 0, .mov .r11 (.imm 0)]))
+      [.dp .add .r1 .r1 (.reg .r2), .ldr .r1 .r1 0, .mov .r5 (.imm 0)]))
     (.seq row (.block (ctx ++ [.ldr .r0 .r8 sJ, .dp .add .r0 .r0 (.imm 4), .str .r0 .r8 sJ] ++ rowsEnd n))))
 
 /-- `[o] := [x] [y]`, for `[x]` of `n` words (`w / 2` for `none`) and `[y]` of `w / 2`. -/

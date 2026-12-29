@@ -33,6 +33,7 @@ import VerifiedGarbage.Proof.Framework.Arm.TaintSym
 import VerifiedGarbage.Proof.Framework.Arm.Syms
 import VerifiedGarbage.Proof.Framework.Arm.StackScratchConsts
 import VerifiedGarbage.Proof.Framework.Arm.Exec
+import VerifiedGarbage.Proof.Framework.Arm.ResidueTaintSound
 import VerifiedGarbage.Proof.Framework.NativeTaintCore
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.RegionsSub
@@ -161,20 +162,18 @@ theorem correctBase (hu : BaseCombUOk) {s₀ : State} (hp : BasePre s₀) :
   generalize s₀.setReg .r3 (s₀.gpr .r2) = u at hu' su ⊢
   refine VG.Proof.X25519.Arm.WP.append (WP.mono_syms (setupHead_ok (s := u) (base := base) (by rw [hu'.gpr, hbase])
     (by rw [hu'.wr]; exact hw₀) (by rw [hu'.gpr]; exact hp.sc_fit)) fun v hv sv => And.intro hv sv)
-    fun v ⟨⟨hsv, rv, rl, svv, ov, kv⟩, sv⟩ => ?_
+    fun v ⟨⟨hsv, rv, svv, ov, kv⟩, sv⟩ => ?_
   refine VG.Proof.X25519.Arm.WP.append (WP.mono_syms (initSlots_ok hsv) fun w hw sw => And.intro hw sw)
     fun w ⟨⟨lw, ow, kw⟩, sw⟩ => ?_
   obtain hsw : Scr w base := hsv.of_keeps kw (by decide)
   refine WP.mono_syms (zeroTop_ok hsw) fun x ⟨zx, ox, kx⟩ sx => ?_
   obtain hsx : Scr x base := hsw.of_keeps kx (by decide)
-  obtain ksx : Keeps [.r3, .r8, .r10, .r0, .r6, .r4] s₀ x :=
+  obtain ksx : Keeps [.r3, .r10, .r0, .r6, .r4] s₀ x :=
     (rest_keeps (hu'.rest (by decide))).trans ((kv.mono (by decide)).trans ((kw.mono (by decide)).trans
       (kx.mono (by decide))))
   obtain r1x : x.gpr .r1 = s₀.gpr .r1 := ksx.1 _ (by decide)
-  obtain r8x : x.gpr .r8 = s₀.gpr .r0 := by
+  obtain r10x : x.gpr .r10 = s₀.gpr .r0 := by
     rw [kx.1 _ (by decide), kw.1 _ (by decide), rv, hu'.other _ (by decide)]
-  obtain r10x : x.gpr .r10 = s₀.gpr .lr := by
-    rw [kx.1 _ (by decide), kw.1 _ (by decide), rl, hu'.other _ (by decide)]
   obtain mx : Outside base 0 8192 s₀.mem x.mem := by
     rw [← hu'.mem]
     exact (ov.mono (by decide) (by decide)).trans ((ow.mono (by decide) (by decide)).trans
@@ -226,7 +225,7 @@ theorem correctBase (hu : BaseCombUOk) {s₀ : State} (hp : BasePre s₀) :
   -- The comb.
   refine WP.seq (WP.mono (combLoop_ok (s₀ := y) (s := y) bits ty rfl apart (fun s' h1 h2 h3 h4 h5 h6 => ?_))
     fun z hz' => ?_)
-  · have k' : Keeps (.r11 :: workRegs) y s' :=
+  · have k' : Keeps (.r8 :: workRegs) y s' :=
       ⟨fun r hr => h2 r (fun e => hr (by subst r; exact List.mem_cons_self)), h4, h5⟩
     refine ⟨hsy.of_keeps k' (by decide), h3 ▸ by', k', h1, h3 ▸ Outside2.refl _ _ _ _ _ _, ?_, ?_, ?_, h6⟩
     · rw [h3]; simp only [pt, ey]
@@ -245,18 +244,18 @@ theorem correctBase (hu : BaseCombUOk) {s₀ : State} (hp : BasePre s₀) :
   refine WP.seq (WP.mono (ops_ok hz'.scr hz'.bounded uFields) fun a ⟨ka, ba, ea⟩ => ?_)
   obtain hsa := ka.scr hz'.scr
   refine WP.seq (WP.mono (invert_ok hsa ba) fun b ⟨kb, bb, eb⟩ => ?_)
-  obtain kyb : Keeps (.r11 :: workRegs) y b :=
+  obtain kyb : Keeps (.r8 :: workRegs) y b :=
     hz'.regs.trans ((ka.regs.mono (fun _ h => List.mem_cons_of_mem _ h)).trans kb.regs)
-  obtain r8b : b.gpr .r8 = s₀.gpr .r0 := by rw [kyb.1 _ (by decide), gy _ (by decide), r8x]
-  obtain r10b : b.gpr .r10 = s₀.gpr .lr := by rw [kyb.1 _ (by decide), gy _ (by decide), r10x]
+  obtain r10b : b.gpr .r10 = s₀.gpr .r0 := by rw [kyb.1 _ (by decide), gy _ (by decide), r10x]
   obtain svb : Saved base s₀.gpr b.mem :=
     (((svx.outside oy (by decide)).outside2 hz'.mem (by decide) (by decide)).outside2 ka.mem (by decide)
       (by decide)).outside2 kb.mem (by decide) (by decide)
   obtain wrb : b.wr = s₀.wr := by rw [kyb.2.2, wry, ksx.2.2]
   obtain hwb : ∀ j < 56, InRegions b.wr (off (State.addr (s₀.gpr .r0)) j) 1 := fun j hj =>
     ⟨outR s₀, by rw [wrb, hp.wr]; simp, Offset.contains_base _ (by omega_using [hj]) (by omega_using [hj])⟩
-  refine WP.mono (finish_ok (kb.scr hsa) bb (congrArg State.addr r8b) (by rw [r8b]; exact hp.out_fit) hwb
-    (fun j hj => far_output (hbase ▸ hp.out_sc) hj) svb) fun s' ⟨restored, lr', _, _, result⟩ => ?_
+  refine WP.mono (finish_ok (kb.scr hsa) bb (congrArg State.addr r10b) (by rw [r10b]; exact hp.out_fit) hwb
+    (fun j hj => far_output (hbase ▸ hp.out_sc) hj) svb) fun s' W => ?_
+  obtain ⟨restored, kf, result⟩ := W
   refine ⟨fun r hr => ?_, ?_⟩
   · simp only [preserved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -267,8 +266,8 @@ theorem correctBase (hu : BaseCombUOk) {s₀ : State} (hp : BasePre s₀) :
     · exact restored 4 (by decide)
     · exact restored 5 (by decide)
     · exact restored 6 (by decide)
+    · exact (kf.1 _ (by decide)).trans ((kyb.1 _ (by decide)).trans ((gy _ (by decide)).trans (ksx.1 _ (by decide))))
     · exact restored 7 (by decide)
-    · exact lr'.trans r10b
   · change Spec.X448.bytesAt s'.mem (State.addr (s₀.gpr .r0)) 56 = _
     rw [result, hx]
     apply congrArg Spec.X448.encodeUCoordinate
@@ -437,18 +436,33 @@ theorem x448_ok (s : State) (hs : Proof.X448.x448Arm.pre s) :
   obtain ⟨t, s', he, h⟩ := correct (Pre.of s hs)
   exact ⟨t, s', he, ⟨h.1, Exec.sp he⟩, h.2⟩
 
+/-- The code up to the encoding is constant time by taint tracking, from the arguments, and the
+encoding from `r0` and `r12`: what `r12` holds was read from memory, but is the output's address
+(`head_ok`). -/
 theorem x448_ct : ConstantTime isa Proof.X448.x448Arm.pre Proof.X448.x448Arm.pub
     (Impl.X448.Arm.x448 fv) := by
-  obtain ha : ∀ s₁ s₂, Proof.X448.x448Arm.pre s₁ → Proof.X448.x448Arm.pre s₂ →
-      Proof.X448.x448Arm.pub s₁ s₂ → VG.Arm.Taint.Agree (Taint.ofRegs [.r0, .r1, .r2, .r3]) s₁ s₂ := by
-    intro s₁ s₂ _ _ ⟨h1, h2, h3, h4, _⟩
+  let P : State → State → Prop := fun s t =>
+    Proof.X448.x448Arm.pre s ∧ Proof.X448.x448Arm.pre t ∧ Proof.X448.x448Arm.pub s t
+  have ha : ∀ s t, P s t → VG.Arm.Taint.Agree (Taint.ofRegs [.r0, .r1, .r2, .r3]) s t := by
+    intro s t ⟨_, _, h1, h2, h3, h4, _⟩
     apply Taint.agree_ofRegs
     intro r hr
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl <;> with_reducible assumption
-  cases fv
-  · exact VG.Taint.constantTime (A := taint) (Taint.ofRegs [.r0, .r1, .r2, .r3]) ha (by native_taint_decide)
-  · exact VG.Taint.constantTime (A := taintU) (Taint.ofRegs [.r0, .r1, .r2, .r3]) ha (by taint_decide)
+  have hd : RelCT isa P (.seq Impl.X448.Arm.setup (Impl.X448.Arm.afterSetup fv)) fun _ _ => True := by
+    cases fv
+    · exact RelCT.taint (A := taint) (Taint.ofRegs [.r0, .r1, .r2, .r3]) ha (by native_taint_decide)
+    · exact RelCT.taint (A := taintU) (Taint.ofRegs [.r0, .r1, .r2, .r3]) ha (by taint_decide)
+  refine RelCT.constantTime (Q := fun _ _ => True) (RelCT.seq (RelCT.wpDep hd
+    fun s t h => ⟨head_ok (Pre.of s h.1), head_ok (Pre.of t h.2.1)⟩) ?_)
+  refine RelCT.mono (RelCT.taint (A := taint) (Taint.ofRegs [.r0, .r12])
+    (P := fun x y => ∀ r ∈ [Reg.r0, .r12], x.gpr r = y.gpr r) (fun _ _ h => Taint.agree_ofRegs h)
+    (by taint_decide)) (fun x y ⟨_, s, t, h, hx, hy⟩ r hr => ?_) fun _ _ h => h
+  obtain ⟨_, _, h0, _, _, h3, _⟩ := h
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl
+  · exact VG.Arm.RTaint.addr_inj (hx.scr.r0.trans ((congrArg State.addr h3).trans hy.scr.r0.symm))
+  · exact hx.out.trans (h0.trans hy.out.symm)
 
 theorem x448_verified :
     Verified Arm.target (Impl.X448.Arm.x448 fv) (Proof.X448.x448Contract Arm.abi) :=
@@ -615,7 +629,7 @@ theorem x448Base_noFrames (u : Bool) : (Impl.X448.Arm.x448Base u).noFrames = tru
   simp only [
     Impl.Ed448.Arm.combStep, Impl.Ed448.Arm.combSelectCall, Impl.Ed448.Arm.combLoop, Impl.X448.Arm.callFn, Impl.X448.Arm.Op.code,
     Impl.X448.Arm.ops, Impl.X448.Arm.sqn, Impl.X448.Arm.invert, Impl.X448.Arm.bits,
-    Impl.X448.Arm.finish, Impl.X448.Arm.finishT, Impl.X448.Arm.x448Base, Code.noFrames,
+    Impl.X448.Arm.finish, Impl.X448.Arm.x448Base, Code.noFrames,
     Impl.Ed448.Arm.combSelect,
     (Proof.X448.Arm.Scrub.ops_shape _ _).1, (Proof.X448.Arm.Scrub.mulFn_shape _).1, Bool.and_self]
 

@@ -21,10 +21,10 @@ theorem selectStep_ok (s : State) (o a b : Addr)
     (ha : State.addr (s.gpr .r10 + BitVec.ofNat 32 0) = a)
     (hb : State.addr (s.gpr .r12 + BitVec.ofNat 32 0) = b)
     (wo : InRegions s.wr o 4) (ra : InRegions (s.rd ++ s.wr) a 4)
-    (rb : InRegions (s.rd ++ s.wr) b 4) (hc : (s.gpr .r11).toNat ≤ 1)
-    (mask : s.gpr .r4 = 0 - s.gpr .r11) :
+    (rb : InRegions (s.rd ++ s.wr) b 4) (hc : (s.gpr .r5).toNat ≤ 1)
+    (mask : s.gpr .r4 = 0 - s.gpr .r5) :
     WP isa selectStep s fun t =>
-      t.mem = s.mem.writeW o (if (s.gpr .r11).toNat = 0 then s.mem.readW a 32 else s.mem.readW b 32) ∧
+      t.mem = s.mem.writeW o (if (s.gpr .r5).toNat = 0 then s.mem.readW a 32 else s.mem.readW b 32) ∧
       Rest selectClobbers s t := by
   rw [selectStep, WP.seq_iff]
   refine wp_ldr (a := a) (by decide) ha ra fun s1 u1 => ?_
@@ -32,8 +32,8 @@ theorem selectStep_ok (s : State) (o a b : Addr)
     (by rw [u1.rd, u1.wr]; exact rb) fun s2 u2 => WP.block_nil ?_
   have aa : s2.gpr .r1 = s.mem.readW a 32 := (u2.other .r1 (by decide)).trans u1.gpr
   have bb : s2.gpr .r2 = s.mem.readW b 32 := by rw [u2.gpr, u1.mem]
-  have cc : s2.gpr .r11 = s.gpr .r11 :=
-    (u2.other .r11 (by decide)).trans (u1.other .r11 (by decide))
+  have cc : s2.gpr .r5 = s.gpr .r5 :=
+    (u2.other .r5 (by decide)).trans (u1.other .r5 (by decide))
   rw [WP.seq_iff]
   refine WP.mono (selectWord_ok s2 (by rw [cc]; exact hc)
     (by rw [u2.other .r4 (by decide), u1.other .r4 (by decide), cc]; exact mask)) ?_

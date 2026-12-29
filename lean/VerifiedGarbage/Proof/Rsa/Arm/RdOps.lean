@@ -39,8 +39,8 @@ section
 /-! # In-place shifts by `k` bits on ARMv7
 
 `shiftRightK_ok`: `n` words at `base + o` become the `n + 1` words there shifted right by `k`
-(`ShiftRightKInv.result`); `shiftLeftK_ok`: `n` words become `2^k` times them plus `r11`, the bits
-shifted out in `r11` (`ShiftLeftKInv.result`), for `0 < k < 32`. Both take `ShiftLeftCtx`'s pointers
+(`ShiftRightKInv.result`); `shiftLeftK_ok`: `n` words become `2^k` times them plus `r5`, the bits
+shifted out in `r5` (`ShiftLeftKInv.result`), for `0 < k < 32`. Both take `ShiftLeftCtx`'s pointers
 (over `n + 1` words for the right shift). `shiftRightK_ct`, `shiftLeftK_ct`: their addresses and
 branches depend only on `r0` and `lr`.
 -/
@@ -128,13 +128,13 @@ theorem shiftRightKStep_ok {k : Nat} (hk : 0 < k ∧ k < 32) (s : State) (a a' :
 theorem shiftLeftKStep_ok {k : Nat} (hk : 0 < k ∧ k < 32) (s : State) (a : Addr)
     (ha : State.addr (s.gpr .r0 + BitVec.ofNat 32 0) = a)
     (wa : InRegions s.wr a 4) (ra : InRegions (s.rd ++ s.wr) a 4)
-    (hc : (s.gpr .r11).toNat < 2 ^ k) :
+    (hc : (s.gpr .r5).toNat < 2 ^ k) :
     WP isa (.block (shiftLeftKStep k)) s fun t =>
-      (t.gpr .r3).toNat + 2 ^ 32 * (t.gpr .r11).toNat =
-        2 ^ k * (s.mem.readW a 32).toNat + (s.gpr .r11).toNat ∧
-      (t.gpr .r11).toNat < 2 ^ k ∧ t.mem = s.mem.writeW a (t.gpr .r3) ∧
+      (t.gpr .r3).toNat + 2 ^ 32 * (t.gpr .r5).toNat =
+        2 ^ k * (s.mem.readW a 32).toNat + (s.gpr .r5).toNat ∧
+      (t.gpr .r5).toNat < 2 ^ k ∧ t.mem = s.mem.writeW a (t.gpr .r3) ∧
       t.gpr .r0 = s.gpr .r0 + 4 ∧ t.gpr .lr = s.gpr .lr - 1 ∧
-      t.z = (s.gpr .lr - 1 == 0) ∧ Rest [.r0, .r3, .r4, .r11, .lr] s t := by
+      t.z = (s.gpr .lr - 1 == 0) ∧ Rest [.r0, .r3, .r4, .r5, .lr] s t := by
   unfold shiftLeftKStep
   refine wp_ldr (by decide) ha ra fun s1 u1 => ?_
   refine wp_dp (op2_lsl (by omega_using [hk])) fun s2 u2 => ?_
@@ -145,11 +145,11 @@ theorem shiftLeftKStep_ok {k : Nat} (hk : 0 < k ∧ k < 32) (s : State) (a : Add
     (by rw [u3.wr, u2.wr, u1.wr]; exact wa) fun s4 u4 => ?_
   refine wp_dp (op2_imm (by decide)) fun s5 u5 => ?_
   refine wp_subs (op2_imm (by decide)) fun t u6 hz => WP.block_nil ?_
-  have value : t.gpr .r3 = s.gpr .r11 + (s.mem.readW a 32 <<< k) := by
+  have value : t.gpr .r3 = s.gpr .r5 + (s.mem.readW a 32 <<< k) := by
     rw [u6.other .r3 (by decide), u5.other .r3 (by decide), u4.gpr,
-      u3.other .r3 (by decide), u2.gpr, dpVal, u1.other .r11 (by decide), u1.gpr]
-  have carry : t.gpr .r11 = s.mem.readW a 32 >>> (32 - k) := by
-    rw [u6.other .r11 (by decide), u5.other .r11 (by decide), u4.gpr, u3.gpr,
+      u3.other .r3 (by decide), u2.gpr, dpVal, u1.other .r5 (by decide), u1.gpr]
+  have carry : t.gpr .r5 = s.mem.readW a 32 >>> (32 - k) := by
+    rw [u6.other .r5 (by decide), u5.other .r5 (by decide), u4.gpr, u3.gpr,
       u2.other .r4 (by decide), u1.gpr]
   have count : s4.gpr .lr = s.gpr .lr := by
     rw [u4.gpr, u3.other .lr (by decide), u2.other .lr (by decide), u1.other .lr (by decide)]
@@ -284,11 +284,11 @@ structure ShiftLeftKInv (k : Nat) (s0 : State) (base : BitVec 32) (o n i : Nat) 
   index : i ≤ n
   ptr : s.gpr .r0 = base + BitVec.ofNat 32 (o + 4 * i)
   count : s.gpr .lr = BitVec.ofNat 32 (n - i)
-  carry : (s.gpr .r11).toNat < 2 ^ k
+  carry : (s.gpr .r5).toNat < 2 ^ k
   outside : Outside (State.addr base) o (4 * i) s0.mem s.mem
-  value : val32 s.mem (State.addr base) o i + 2 ^ (32 * i) * (s.gpr .r11).toNat =
-    2 ^ k * val32 s0.mem (State.addr base) o i + (s0.gpr .r11).toNat
-  rest : Rest [.r0, .r3, .r4, .r11, .lr] s0 s
+  value : val32 s.mem (State.addr base) o i + 2 ^ (32 * i) * (s.gpr .r5).toNat =
+    2 ^ k * val32 s0.mem (State.addr base) o i + (s0.gpr .r5).toNat
+  rest : Rest [.r0, .r3, .r4, .r5, .lr] s0 s
 
 theorem shiftLeftKBody_ok {k : Nat} (hk : 0 < k ∧ k < 32) {s0 s : State} {base : BitVec 32} {size o n i : Nat}
     (ctx : ShiftLeftCtx s0 base size o n) (inv : ShiftLeftKInv k s0 base o n i s) (hi : i < n) :
@@ -324,8 +324,8 @@ theorem shiftLeftKBody_ok {k : Nat} (hk : 0 < k ∧ k < 32) {s0 s : State} {base
     rw [BitVec.ofNat_sub_ofNat_of_le _ _ (by decide) (by omega_using [hi])]
     congr 1
   · exact (inv.outside.mono (Nat.le_refl _) (by omega_using [])).trans (wr.mono (by omega_using []) (by omega_using []))
-  · change (t.gpr .r3).toNat + 2 ^ 32 * (t.gpr .r11).toNat =
-      2 ^ k * w32 s.mem (State.addr base) (o + 4 * i) + (s.gpr .r11).toNat at value
+  · change (t.gpr .r3).toNat + 2 ^ 32 * (t.gpr .r5).toNat =
+      2 ^ k * w32 s.mem (State.addr base) (o + 4 * i) + (s.gpr .r5).toNat at value
     rw [source] at value
     rw [val32_succ, val32_succ, low, top, pow32_succ]
     have prior := inv.value
@@ -340,7 +340,7 @@ theorem shiftLeftKBody_ok {k : Nat} (hk : 0 < k ∧ k < 32) {s0 s : State} {base
 theorem shiftLeftK_ok {k : Nat} (hk : 0 < k ∧ k < 32) (s : State) {base : BitVec 32} {size o n : Nat}
     (ctx : ShiftLeftCtx s base size o n) (hn : 0 < n)
     (hp : s.gpr .r0 = base + BitVec.ofNat 32 o)
-    (hc : s.gpr .lr = BitVec.ofNat 32 n) (carry : (s.gpr .r11).toNat < 2 ^ k) :
+    (hc : s.gpr .lr = BitVec.ofNat 32 n) (carry : (s.gpr .r5).toNat < 2 ^ k) :
     WP isa (shiftLeftK k) s (ShiftLeftKInv k s base o n n) := by
   let inv := fun j t => ∃ i, i + j = n ∧ 0 < j ∧ ShiftLeftKInv k s base o n i t
   unfold shiftLeftK
@@ -368,9 +368,9 @@ theorem shiftLeftK_ok {k : Nat} (hk : 0 < k ∧ k < 32) (s : State) {base : BitV
 theorem ShiftLeftKInv.result {k : Nat} {s t : State} {base : BitVec 32} {o n : Nat}
     (h : ShiftLeftKInv k s base o n n t) :
     val32 t.mem (State.addr base) o n =
-      (2 ^ k * val32 s.mem (State.addr base) o n + (s.gpr .r11).toNat) % 2 ^ (32 * n) ∧
-    (t.gpr .r11).toNat =
-      (2 ^ k * val32 s.mem (State.addr base) o n + (s.gpr .r11).toNat) / 2 ^ (32 * n) := by
+      (2 ^ k * val32 s.mem (State.addr base) o n + (s.gpr .r5).toNat) % 2 ^ (32 * n) ∧
+    (t.gpr .r5).toNat =
+      (2 ^ k * val32 s.mem (State.addr base) o n + (s.gpr .r5).toNat) / 2 ^ (32 * n) := by
   rw [← h.value]
   have bound := val32_lt t.mem (State.addr base) o n
   constructor
@@ -459,21 +459,21 @@ macro "rd_up" : tactic => `(tactic| simp (disch := decide) only [upd_ne, upd_sel
 /-! ## The shift -/
 
 /-- `shlN j` over `n` words (`lr`): `[j]`'s low `n` words := `2 [j] + r11` modulo `2^(32 n)`, the bit
-shifted out in `r11`. -/
+shifted out in `r5`. -/
 theorem shlN_ok {s : State} {B : BitVec 32} {Z w N j n : Nat} (h : Ws s B Z w N)
-    (hj : j < N) (hN : N ≤ 256) (carry : (s.gpr .r11).toNat ≤ 1) (hn : 0 < n) (hnw : n ≤ w)
+    (hj : j < N) (hN : N ≤ 256) (carry : (s.gpr .r5).toNat ≤ 1) (hn : 0 < n) (hnw : n ≤ w)
     (hlr : s.gpr .lr = BitVec.ofNat 32 n) :
     WP isa (shlN j) s fun t => Ws t B Z w N ∧ Outside (State.addr B) (arr w j) (4 * n) s.mem t.mem ∧
       val32 t.mem (State.addr B) (arr w j) n =
-        (2 * val32 s.mem (State.addr B) (arr w j) n + (s.gpr .r11).toNat) % 2 ^ (32 * n) ∧
-      (t.gpr .r11).toNat = (2 * val32 s.mem (State.addr B) (arr w j) n + (s.gpr .r11).toNat) / 2 ^ (32 * n) ∧
+        (2 * val32 s.mem (State.addr B) (arr w j) n + (s.gpr .r5).toNat) % 2 ^ (32 * n) ∧
+      (t.gpr .r5).toNat = (2 * val32 s.mem (State.addr B) (arr w j) n + (s.gpr .r5).toNat) / 2 ^ (32 * n) ∧
       Rest opRegs s t := by
   have fit := h.arr_fit hj
   have hS : S w = 4 * (w + 2) := rfl
   have nw := h.nowrap
   rw [shlN, WP.seq_iff, ← List.append_nil (ptr .r0 j)]
   refine ptr_ok h (r := .r0) (by decide) (j := j) (by omega_using [hj, hN]) (rest := []) fun s1 p1 r1 m1 h1 => WP.block_nil ?_
-  have r11 : s1.gpr .r11 = s.gpr .r11 := r1.gpr _ (by decide)
+  have r11 : s1.gpr .r5 = s.gpr .r5 := r1.gpr _ (by decide)
   refine WP.mono (VG.Proof.Bignum.Arm.shiftLeft_ok s1 (base := B) (size := Z) (o := arr w j) (n := n)
     ⟨nw, by omega_using [hnw, fit, hS], h1.writable⟩ hn p1 (by rw [r1.gpr _ (by decide), hlr])
     (by rw [r11]; exact carry)) fun t inv => ?_
@@ -482,19 +482,19 @@ theorem shlN_ok {s : State} {B : BitVec 32} {Z w N j n : Nat} (h : Ws s B Z w N)
   refine ⟨h1.rest inv.rest, by simpa only [Nat.add_zero, m1] using inv.outside, res, cout,
     (r1.mono (by simp)).trans (inv.rest.mono (by simp))⟩
 
-/-- `shl j`: `[j] := 2 [j] + r11` modulo `2^(32 w)`, the bit shifted out in `r11`. -/
+/-- `shl j`: `[j] := 2 [j] + r11` modulo `2^(32 w)`, the bit shifted out in `r5`. -/
 theorem shl_ok {s : State} {B : BitVec 32} {Z w N j : Nat} (h : Ws s B Z w N)
-    (hj : j < N) (hN : N ≤ 256) (carry : (s.gpr .r11).toNat ≤ 1) :
+    (hj : j < N) (hN : N ≤ 256) (carry : (s.gpr .r5).toNat ≤ 1) :
     WP isa (shl j) s fun t => Ws t B Z w N ∧ Keep B w [j] [] s.mem t.mem ∧
-      num t.mem B w j = (2 * num s.mem B w j + (s.gpr .r11).toNat) % 2 ^ (32 * w) ∧
-      (t.gpr .r11).toNat = (2 * num s.mem B w j + (s.gpr .r11).toNat) / 2 ^ (32 * w) ∧
+      num t.mem B w j = (2 * num s.mem B w j + (s.gpr .r5).toNat) % 2 ^ (32 * w) ∧
+      (t.gpr .r5).toNat = (2 * num s.mem B w j + (s.gpr .r5).toNat) / 2 ^ (32 * w) ∧
       Rest opRegs s t := by
   have fit := h.arr_fit hj
   have hS : S w = 4 * (w + 2) := rfl
   rw [shl, WP.seq_iff]
   refine wp_mov (op2_reg _ _) fun u u1 => WP.block_nil ?_
   have hu : Ws u B Z w N := h.of_upd u1 (by decide) (by decide) (by decide)
-  have r11 : u.gpr .r11 = s.gpr .r11 := u1.other _ (by decide)
+  have r11 : u.gpr .r5 = s.gpr .r5 := u1.other _ (by decide)
   refine WP.mono (shlN_ok hu hj hN (by rw [r11]; exact carry) h.wpos (Nat.le_refl _) (by rw [u1.gpr, h.r9]))
     fun t ⟨ht, O, v, c, r⟩ => ?_
   rw [u1.mem] at O
@@ -504,11 +504,11 @@ theorem shl_ok {s : State} {B : BitVec 32} {Z w N j : Nat} (h : Ws s B Z w N)
   · simp only [num]; exact v
   · simp only [num]; exact c
 
-/-- `halfKN j k`: `[j] := ⌊([j] + r11 · 2^(32 w)) / 2^k⌋`, for `r11 < 2^k`. -/
+/-- `halfKN j k`: `[j] := ⌊([j] + r11 · 2^(32 w)) / 2^k⌋`, for `r5 < 2^k`. -/
 theorem halfKN_ok {k : Nat} (hk : 0 < k ∧ k < 32) {s : State} {B : BitVec 32} {Z w N j : Nat}
-    (h : Ws s B Z w N) (hj : j < N) (hN : N ≤ 256) (bits : (s.gpr .r11).toNat < 2 ^ k) :
+    (h : Ws s B Z w N) (hj : j < N) (hN : N ≤ 256) (bits : (s.gpr .r5).toNat < 2 ^ k) :
     WP isa (halfKN j k) s fun t => Ws t B Z w N ∧ Keep B w [j] [] s.mem t.mem ∧
-      num t.mem B w j = (num s.mem B w j + 2 ^ (32 * w) * (s.gpr .r11).toNat) / 2 ^ k ∧
+      num t.mem B w j = (num s.mem B w j + 2 ^ (32 * w) * (s.gpr .r5).toNat) / 2 ^ k ∧
       Rest opRegs s t := by
   have fit := h.arr_fit hj
   have hS : S w = 4 * (w + 2) := rfl
@@ -532,18 +532,18 @@ theorem halfKN_ok {k : Nat} (hk : 0 < k ∧ k < 32) {s : State} {B : BitVec 32} 
   have h3 : Ws s3 B Z w N := h2.of_mupd u3
   refine wp_mov (op2_reg _ _) fun u u4 => WP.block_nil ?_
   have hu : Ws u B Z w N := h3.of_upd u4 (by decide) (by decide) (by decide)
-  have mu : u.mem = s.mem.writeW (off (State.addr B) (arr w j + 4 * w)) (s.gpr .r11) := by
-    rw [u4.mem, u3.mem, u2.mem, m1, u2.other .r11 (by decide), r1.gpr _ (by decide)]
+  have mu : u.mem = s.mem.writeW (off (State.addr B) (arr w j + 4 * w)) (s.gpr .r5) := by
+    rw [u4.mem, u3.mem, u2.mem, m1, u2.other .r5 (by decide), r1.gpr _ (by decide)]
   have restU : Rest opRegs s u :=
     (r1.mono (by simp)).trans ((u2.rest (by simp)).trans ((u3.rest _).trans (u4.rest (by simp))))
-  have outS := writeW32_outside s.mem (State.addr B) (d := arr w j + 4 * w) (s.gpr .r11) (by omega_using [fit, hS, nw])
+  have outS := writeW32_outside s.mem (State.addr B) (d := arr w j + 4 * w) (s.gpr .r5) (by omega_using [fit, hS, nw])
   rw [← mu] at outS
   refine WP.mono (VG.Proof.Bignum.Arm.shiftRightK_ok hk u (base := B) (size := Z) (o := arr w j) (n := w)
     ⟨nw, by omega_using [fit, hS], hu.writable⟩ h.wpos
     (by rw [u4.other _ (by decide), u3.gpr, u2.other _ (by decide), p1])
     (by rw [u4.gpr, h3.r9])) ?_
   intro t inv
-  have top : w32 u.mem (State.addr B) (arr w j + 4 * w) = (s.gpr .r11).toNat := by
+  have top : w32 u.mem (State.addr B) (arr w j + 4 * w) = (s.gpr .r5).toNat := by
     rw [mu, w32_write_self]
   have res := inv.result hk h.wpos
   have low := outS.val32 (d := arr w j) (k := w) (by omega_using []) (by omega_using [fit, hS, nw])
@@ -553,11 +553,11 @@ theorem halfKN_ok {k : Nat} (hk : 0 < k ∧ k < 32) {s : State} {B : BitVec 32} 
   change val32 _ _ _ _ = _
   rw [res, low, top, Nat.mod_eq_of_lt bits]
 
-/-- `shlKN j k` over the width: `[j] := 2^k [j] + r11` modulo `2^(32 w)`, the bits shifted out in `r11`. -/
+/-- `shlKN j k` over the width: `[j] := 2^k [j] + r11` modulo `2^(32 w)`, the bits shifted out in `r5`. -/
 theorem shlKN_ok {k : Nat} (hk : 0 < k ∧ k < 32) {s : State} {B : BitVec 32} {Z w N j : Nat}
-    (h : Ws s B Z w N) (hj : j < N) (hN : N ≤ 256) (bits : (s.gpr .r11).toNat < 2 ^ k) :
+    (h : Ws s B Z w N) (hj : j < N) (hN : N ≤ 256) (bits : (s.gpr .r5).toNat < 2 ^ k) :
     WP isa (shlKN j k) s fun t => Ws t B Z w N ∧ Keep B w [j] [] s.mem t.mem ∧
-      num t.mem B w j = (2 ^ k * num s.mem B w j + (s.gpr .r11).toNat) % 2 ^ (32 * w) ∧
+      num t.mem B w j = (2 ^ k * num s.mem B w j + (s.gpr .r5).toNat) % 2 ^ (32 * w) ∧
       Rest opRegs s t := by
   have fit := h.arr_fit hj
   have hS : S w = 4 * (w + 2) := rfl
@@ -566,7 +566,7 @@ theorem shlKN_ok {k : Nat} (hk : 0 < k ∧ k < 32) {s : State} {B : BitVec 32} {
   refine wp_mov (op2_reg _ _) fun u u1 => ?_
   have hu : Ws u B Z w N := h.of_upd u1 (by decide) (by decide) (by decide)
   refine ptr_ok hu (r := .r0) (by decide) (j := j) (by omega_using [hj, hN]) (rest := []) fun s1 p1 r1 m1 h1 => WP.block_nil ?_
-  have r11 : s1.gpr .r11 = s.gpr .r11 := by rw [r1.gpr _ (by decide), u1.other _ (by decide)]
+  have r11 : s1.gpr .r5 = s.gpr .r5 := by rw [r1.gpr _ (by decide), u1.other _ (by decide)]
   refine WP.mono (VG.Proof.Bignum.Arm.shiftLeftK_ok hk s1 (base := B) (size := Z) (o := arr w j) (n := w)
     ⟨nw, by omega_using [fit, hS], h1.writable⟩ h.wpos p1 (by rw [r1.gpr _ (by decide), u1.gpr, h.r9])
     (by rw [r11]; exact bits)) fun t inv => ?_
@@ -598,27 +598,27 @@ variable {P : RP} {σ s : State} {A : Nat → Nat} {live : List Nat} {AW : Nat �
   {V : Nat → Nat} {ls : List Nat}
 
 theorem KS.shl_w {j : Nat} (h : KS P σ A live AW liveW V ls s) (hv : Ws s P.B P.Z P.w nArr)
-    (hj : j ∈ live) (carry : (s.gpr .r11).toNat ≤ 1) (hlW : ∀ i ∈ liveW, j / 2 ≠ i) :
+    (hj : j ∈ live) (carry : (s.gpr .r5).toNat ≤ 1) (hlW : ∀ i ∈ liveW, j / 2 ≠ i) :
     WP isa (shl j) s fun t =>
-      KS P σ (upd A j ((2 * A j + (s.gpr .r11).toNat) % 2 ^ (32 * P.w))) (j :: live) AW liveW V ls t ∧
-      Ws t P.B P.Z P.w nArr ∧ (t.gpr .r11).toNat = (2 * A j + (s.gpr .r11).toNat) / 2 ^ (32 * P.w) ∧
+      KS P σ (upd A j ((2 * A j + (s.gpr .r5).toNat) % 2 ^ (32 * P.w))) (j :: live) AW liveW V ls t ∧
+      Ws t P.B P.Z P.w nArr ∧ (t.gpr .r5).toNat = (2 * A j + (s.gpr .r5).toNat) / 2 ^ (32 * P.w) ∧
       Rest opRegs s t :=
   WP.mono (shl_ok hv (h.live_lt j hj) (by decide) carry) fun _ ⟨ht, k, e, c, r⟩ =>
     ⟨h.write_w k (h.live_lt j hj) (by simp) (h.r8_of r) r.sp r.rd r.wr (by rw [e, h.arrs j hj]) hlW (by simp),
       ht, by rw [c, h.arrs j hj], r⟩
 
 theorem KS.shl_W {j : Nat} (h : KS P σ A live AW liveW V ls s) (hv : Ws s P.B P.Z P.W 22)
-    (hj : j ∈ liveW) (carry : (s.gpr .r11).toNat ≤ 1) (hl : ∀ i ∈ live, i / 2 ≠ j) :
+    (hj : j ∈ liveW) (carry : (s.gpr .r5).toNat ≤ 1) (hl : ∀ i ∈ live, i / 2 ≠ j) :
     WP isa (shl j) s fun t =>
-      KS P σ A live (upd AW j ((2 * AW j + (s.gpr .r11).toNat) % 2 ^ (32 * P.W))) (j :: liveW) V ls t ∧
-      Ws t P.B P.Z P.W 22 ∧ (t.gpr .r11).toNat = (2 * AW j + (s.gpr .r11).toNat) / 2 ^ (32 * P.W) ∧
+      KS P σ A live (upd AW j ((2 * AW j + (s.gpr .r5).toNat) % 2 ^ (32 * P.W))) (j :: liveW) V ls t ∧
+      Ws t P.B P.Z P.W 22 ∧ (t.gpr .r5).toNat = (2 * AW j + (s.gpr .r5).toNat) / 2 ^ (32 * P.W) ∧
       Rest opRegs s t :=
   WP.mono (shl_ok hv (h.liveW_lt j hj) (by decide) carry) fun _ ⟨ht, k, e, c, r⟩ =>
     ⟨h.write_W k (h.liveW_lt j hj) (by simp) (h.r8_of r) r.sp r.rd r.wr (by rw [e, h.arrsW j hj]) hl (by simp),
       ht, by rw [c, h.arrsW j hj], r⟩
 
 theorem KS.half_w {j : Nat} (h : KS P σ A live AW liveW V ls s) (hv : Ws s P.B P.Z P.w nArr)
-    (hj : j ∈ live) (r11 : (s.gpr .r11).toNat = 0) (hlW : ∀ i ∈ liveW, j / 2 ≠ i) :
+    (hj : j ∈ live) (r11 : (s.gpr .r5).toNat = 0) (hlW : ∀ i ∈ liveW, j / 2 ≠ i) :
     WP isa (half j) s fun t => KS P σ (upd A j (A j / 2)) (j :: live) AW liveW V ls t ∧
       Ws t P.B P.Z P.w nArr ∧ Rest opRegs s t :=
   WP.mono (Keys.half_ok hv (h.live_lt j hj) (by decide) (by omega_using [r11])) fun _ ⟨ht, k, e, r⟩ =>
@@ -626,7 +626,7 @@ theorem KS.half_w {j : Nat} (h : KS P σ A live AW liveW V ls s) (hv : Ws s P.B 
       (by rw [e, r11, Nat.mul_zero, Nat.add_zero, h.arrs j hj]) hlW (by simp), ht, r⟩
 
 theorem KS.half_W {j : Nat} (h : KS P σ A live AW liveW V ls s) (hv : Ws s P.B P.Z P.W 22)
-    (hj : j ∈ liveW) (r11 : (s.gpr .r11).toNat = 0) (hl : ∀ i ∈ live, i / 2 ≠ j) :
+    (hj : j ∈ liveW) (r11 : (s.gpr .r5).toNat = 0) (hl : ∀ i ∈ live, i / 2 ≠ j) :
     WP isa (half j) s fun t => KS P σ A live (upd AW j (AW j / 2)) (j :: liveW) V ls t ∧
       Ws t P.B P.Z P.W 22 ∧ Rest opRegs s t :=
   WP.mono (Keys.half_ok hv (h.liveW_lt j hj) (by decide) (by omega_using [r11])) fun _ ⟨ht, k, e, r⟩ =>
@@ -634,7 +634,7 @@ theorem KS.half_W {j : Nat} (h : KS P σ A live AW liveW V ls s) (hv : Ws s P.B 
       (by rw [e, r11, Nat.mul_zero, Nat.add_zero, h.arrsW j hj]) hl (by simp), ht, r⟩
 
 theorem KS.halfK_w {j k : Nat} (hk : 0 < k ∧ k < 32) (h : KS P σ A live AW liveW V ls s)
-    (hv : Ws s P.B P.Z P.w nArr) (hj : j ∈ live) (r11 : (s.gpr .r11).toNat = 0) (hlW : ∀ i ∈ liveW, j / 2 ≠ i) :
+    (hv : Ws s P.B P.Z P.w nArr) (hj : j ∈ live) (r11 : (s.gpr .r5).toNat = 0) (hlW : ∀ i ∈ liveW, j / 2 ≠ i) :
     WP isa (halfKN j k) s fun t => KS P σ (upd A j (A j / 2 ^ k)) (j :: live) AW liveW V ls t ∧
       Ws t P.B P.Z P.w nArr ∧ Rest opRegs s t :=
   WP.mono (halfKN_ok hk hv (h.live_lt j hj) (by decide) (by rw [r11]; exact Nat.two_pow_pos _))
@@ -643,7 +643,7 @@ theorem KS.halfK_w {j k : Nat} (hk : 0 < k ∧ k < 32) (h : KS P σ A live AW li
       (by rw [e, r11, Nat.mul_zero, Nat.add_zero, h.arrs j hj]) hlW (by simp), ht, r⟩
 
 theorem KS.shlK_W {j k : Nat} (hk : 0 < k ∧ k < 32) (h : KS P σ A live AW liveW V ls s)
-    (hv : Ws s P.B P.Z P.W 22) (hj : j ∈ liveW) (r11 : (s.gpr .r11).toNat = 0) (hl : ∀ i ∈ live, i / 2 ≠ j) :
+    (hv : Ws s P.B P.Z P.W 22) (hj : j ∈ liveW) (r11 : (s.gpr .r5).toNat = 0) (hl : ∀ i ∈ live, i / 2 ≠ j) :
     WP isa (shlKN j k) s fun t =>
       KS P σ A live (upd AW j (AW j * 2 ^ k % 2 ^ (32 * P.W))) (j :: liveW) V ls t ∧
       Ws t P.B P.Z P.W 22 ∧ Rest opRegs s t :=
@@ -733,7 +733,7 @@ theorem KS.sub_w {o a b : Nat} (h : KS P σ A live AW liveW V ls s) (hv : Ws s P
     (ho : o < nArr) (ha : a ∈ live) (hb : b ∈ live) (hoa : o ≠ a) (hob : o ≠ b)
     (hlW : ∀ j ∈ liveW, o / 2 ≠ j) :
     WP isa (sub3 o a b) s fun t => KS P σ (upd A o (sub32 P.w (A a) (A b))) (o :: live) AW liveW V ls t ∧
-      Ws t P.B P.Z P.w nArr ∧ Rest opRegs s t ∧ (t.gpr .r11).toNat = b2n (decide (A a < A b)) :=
+      Ws t P.B P.Z P.w nArr ∧ Rest opRegs s t ∧ (t.gpr .r5).toNat = b2n (decide (A a < A b)) :=
   WP.mono (h.sub3_w hv ho ha hb hoa hob hlW) fun _ ⟨X, ht, hwt, r, e, c⟩ => by
     have hX : X < 2 ^ (32 * P.w) := by
       have := ht.lt_w (List.mem_cons_self ..); rwa [upd_self] at this
@@ -746,7 +746,7 @@ theorem KS.sub_W {o a b : Nat} (h : KS P σ A live AW liveW V ls s) (hv : Ws s P
     (ho : o < 22) (ha : a ∈ liveW) (hb : b ∈ liveW) (hoa : o ≠ a) (hob : o ≠ b)
     (hl : ∀ j ∈ live, j / 2 ≠ o) :
     WP isa (sub3 o a b) s fun t => KS P σ A live (upd AW o (sub32 P.W (AW a) (AW b))) (o :: liveW) V ls t ∧
-      Ws t P.B P.Z P.W 22 ∧ Rest opRegs s t ∧ (t.gpr .r11).toNat = b2n (decide (AW a < AW b)) :=
+      Ws t P.B P.Z P.W 22 ∧ Rest opRegs s t ∧ (t.gpr .r5).toNat = b2n (decide (AW a < AW b)) :=
   WP.mono (h.sub3_W hv ho ha hb hoa hob hl) fun _ ⟨X, ht, hwt, r, e, c⟩ => by
     have hX : X < 2 ^ (32 * P.W) := by
       have := ht.lt_W (List.mem_cons_self ..); rwa [upd_self] at this
@@ -800,7 +800,7 @@ theorem KS.add_W {o a b t z : Nat} (h : KS P σ A live AW liveW V ls s) (hv : Ws
 /-- `brw d`: the header word `d := r11`. -/
 theorem KS.brw {d : Nat} {v N : Nat} (h : KS P σ A live AW liveW V ls s) (hv : Ws s P.B P.Z v N)
     (hd : SlotOk d) {rest : List Instr} {Q : State → Prop}
-    (k : ∀ t, KS P σ A live AW liveW (upd V d (s.gpr .r11).toNat) (d :: ls) t → Ws t P.B P.Z v N →
+    (k : ∀ t, KS P σ A live AW liveW (upd V d (s.gpr .r5).toNat) (d :: ls) t → Ws t P.B P.Z v N →
       t.gpr = s.gpr → WP isa (.block rest) t Q) :
     WP isa (.block (brw d ++ rest)) s Q :=
   h.strSlot hv hd fun t ht hvt g _ => k t ht hvt g
@@ -867,15 +867,15 @@ theorem KS.andS {d a b : Nat} {v N : Nat} (h : KS P σ A live AW liveW V ls s) (
   rw [e] at ht; exact ht
 
 /-- `mov r11, #0`. -/
-theorem KS.clr11 {v N : Nat} (h : KS P σ A live AW liveW V ls s) (hv : Ws s P.B P.Z v N)
+theorem KS.clr5 {v N : Nat} (h : KS P σ A live AW liveW V ls s) (hv : Ws s P.B P.Z v N)
     {rest : List Instr} {Q : State → Prop}
-    (k : ∀ t, KS P σ A live AW liveW V ls t → Ws t P.B P.Z v N → (t.gpr .r11).toNat = 0 →
+    (k : ∀ t, KS P σ A live AW liveW V ls t → Ws t P.B P.Z v N → (t.gpr .r5).toNat = 0 →
       WP isa (.block rest) t Q) :
-    WP isa (.block (clr11 ++ rest)) s Q := by
-  unfold VG.Impl.Rsa.Arm.RecoverDet.clr11
+    WP isa (.block (clr5 ++ rest)) s Q := by
+  unfold VG.Impl.Rsa.Arm.RecoverDet.clr5
   simp only [List.cons_append, List.nil_append]
   refine wp_mov (op2_imm (by decide)) fun t u => ?_
-  obtain ⟨ht, hvt⟩ := h.reg hv (u.rest (ws := [.r11]) (by simp)) u.mem
+  obtain ⟨ht, hvt⟩ := h.reg hv (u.rest (ws := [.r5]) (by simp)) u.mem
   exact k t ht hvt (by rw [u.gpr]; rfl)
 
 /-! ## Counts -/

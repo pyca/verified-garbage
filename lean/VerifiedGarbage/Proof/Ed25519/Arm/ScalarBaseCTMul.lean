@@ -150,7 +150,7 @@ What `combMultiply` computes: x86-64's comb of 26 tables of 16 (`Proof/Ed25519/C
 
 *The digits.* The step at bit `p = 5 i` reads chunk `i` of five bits (Horner's rule), the radix-32
 digit `n_i` (`Comb26.nib`); `combDigit` leaves the mask of the sign of `n_i - 16` at byte `SGN`
-and its magnitude in `r10` (`combDigit_ok`), and `combMasks` the masks of the magnitudes `1 … 16`
+and its magnitude in `r8` (`combDigit_ok`), and `combMasks` the masks of the magnitudes `1 … 16`
 at `MSK` and the identity's limbs at `IDF` (`combMasks_ok`). The bit arithmetic is checked by
 `decide` over the chunks and magnitudes.
 
@@ -227,8 +227,8 @@ private theorem bitsIdx_fact : ∀ q < 32,
 /-- The bits' loop's invariant after `q` bytes. -/
 structure BitsInv (s₀ : State) (b : BitVec 32) (q : Nat) (s : State) : Prop where
   ctx : Ctx b s
-  r11 : s.gpr .r11 = BitVec.ofNat 32 q
-  rest : Rest [.r2, .r3, .r4, .r11, .r12] s₀ s
+  r10 : s.gpr .r10 = BitVec.ofNat 32 q
+  rest : Rest [.r2, .r3, .r4, .r10, .r12] s₀ s
   frame : Frame [BITR b] s₀.mem s.mem
   bits : ∀ i < 8 * q, s.mem (State.addr b + BitVec.ofNat 64 (BIT + i)) =
     BitVec.ofNat 8 ((s₀.mem (State.addr b + BitVec.ofNat 64 (SCAL + i / 8))).toNat / 2 ^ (i % 8) % 2)
@@ -241,7 +241,7 @@ theorem bitsBody_ok {s₀ s : State} {b : BitVec 32} {q : Nat} (hq : q < 32) (h 
   unfold bitsBody
   rw [WP.block_append_iff, WP.block_append_iff]
   refine wp_dp (op2_reg _ _) fun s₁ u₁ => ?_
-  obtain e1 : s₁.gpr .r12 = b + BitVec.ofNat 32 q := by rw [u₁.gpr, dpVal, h.ctx.r0, h.r11]
+  obtain e1 : s₁.gpr .r12 = b + BitVec.ofNat 32 q := by rw [u₁.gpr, dpVal, h.ctx.r0, h.r10]
   let a := State.addr b + BitVec.ofNat 64 (SCAL + q)
   obtain ea : State.addr (s₁.gpr .r12 + BitVec.ofNat 32 SCAL) = a := by
     rw [e1, BitVec.add_assoc, ← BitVec.ofNat_add, addr_add (by simp only [SCAL]; omega_using [fit, hq]),
@@ -262,7 +262,7 @@ theorem bitsBody_ok {s₀ s : State} {b : BitVec 32} {q : Nat} (hq : q < 32) (h 
   refine wp_mov (op2_lsl (by decide)) fun s₃ u₃ => wp_dp (op2_reg _ _) fun s₄ u₄ => ?_
   obtain e4 : s₄.gpr .r2 = b + BitVec.ofNat 32 (8 * q) := by
     rw [u₄.gpr, dpVal, u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), h.ctx.r0, u₃.gpr,
-      u₂.other _ (by decide), u₁.other _ (by decide), h.r11, cf.1]
+      u₂.other _ (by decide), u₁.other _ (by decide), h.r10, cf.1]
   obtain r4 : Rest [.r2, .r3, .r12] s s₄ := (u₁.rest (by decide)).trans ((u₂.rest (by decide)).trans
     ((u₃.rest (by decide)).trans (u₄.rest (by decide))))
   obtain m4 : s₄.mem = s.mem := by rw [u₄.mem, u₃.mem, u₂.mem, u₁.mem]
@@ -323,17 +323,17 @@ theorem bitsBody_ok {s₀ s : State} {b : BitVec 32} {q : Nat} (hq : q < 32) (h 
         exact bt j (by omega_using [hj, hjk])
   -- The counter.
   refine wp_dp (op2_imm (by decide)) fun w₁ x₁ => wp_cmp (op2_imm (by decide)) fun w fw zw => WP.block_nil ?_
-  obtain g11 : w.gpr .r11 = BitVec.ofNat 32 (q + 1) := by
+  obtain g10 : w.gpr .r10 = BitVec.ofNat 32 (q + 1) := by
     rw [fw.gpr, x₁.gpr, dpVal, rt.gpr _ (by decide), u₆.gpr, u₅.other _ (by decide), u₄.other _ (by decide),
-      u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), h.r11, cf.2.1]
+      u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), h.r10, cf.2.1]
   obtain mw : w.mem = t.mem := by rw [fw.mem, x₁.mem]
-  obtain rw' : Rest [.r2, .r3, .r4, .r11, .r12] s w :=
+  obtain rw' : Rest [.r2, .r3, .r4, .r10, .r12] s w :=
     (r4.mono (by decide)).trans ((u₅.rest (by decide)).trans ((u₆.rest _).trans ((rt.mono (by decide)).trans
       ((x₁.rest (by decide)).trans (fw.rest _)))))
   refine ⟨by rw [eval_ne, zw, x₁.gpr, dpVal, rt.gpr _ (by decide), u₆.gpr, u₅.other _ (by decide),
-      u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), h.r11, cf.2.1,
+      u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), h.r10, cf.2.1,
       cf.2.2]; simp,
-    h.ctx.of_rest rw' (by decide), g11, h.rest.trans rw', ?_, fun i hi => ?_⟩
+    h.ctx.of_rest rw' (by decide), g10, h.rest.trans rw', ?_, fun i hi => ?_⟩
   · rw [mw]
     exact h.frame.trans (ft.sub fun r hr => ⟨BITR b, List.mem_singleton_self _, by
       rw [List.mem_singleton.mp hr]
@@ -351,12 +351,12 @@ theorem bitsBody_ok {s₀ s : State} {b : BitVec 32} {q : Nat} (hq : q < 32) (h 
         show (8 * q + j) % 8 = j by omega_using [hi]]
 
 theorem combBits_ok {s : State} {b : BitVec 32} (hc : Ctx b s) :
-    WP isa combBits s fun t => Rest [.r2, .r3, .r4, .r11, .r12] s t ∧ Frame [BITR b] s.mem t.mem ∧
+    WP isa combBits s fun t => Rest [.r2, .r3, .r4, .r10, .r12] s t ∧ Frame [BITR b] s.mem t.mem ∧
       BitAt t.mem b (Spec.Ed25519.decodeLE (Spec.Ed25519.bytesAt s.mem (State.addr b + BitVec.ofNat 64 SCAL) 32)) := by
   rw [combBits]
   refine WP.seq (wp_movw fun s₁ u₁ => WP.block_nil ?_)
   obtain I₀ : BitsInv s₁ b 0 s₁ :=
-    ⟨hc.of_rest (u₁.rest (ws := [.r11]) (by decide)) (by decide), by rw [u₁.gpr]; rfl, Rest.refl _ _,
+    ⟨hc.of_rest (u₁.rest (ws := [.r10]) (by decide)) (by decide), by rw [u₁.gpr]; rfl, Rest.refl _ _,
       Frame.refl _ _, fun i hi => absurd hi (by omega_using [])⟩
   refine WP.mono (Q := BitsInv s₁ b 32) ?_ fun t ht => ?_
   · apply WP.loop (fun n t => BitsInv s₁ b (32 - n) t ∧ 0 < n ∧ n ≤ 32) (n := 32)
@@ -402,11 +402,11 @@ theorem chunk_bit (S j t : Nat) (ht : t < 5) : Comb26.nib S j / 2 ^ t % 2 = S / 
     simp only [Nat.reducePow, Nat.div_one] <;> omega_using []
 
 theorem combDigit_ok {b : BitVec 32} {s : State} (hc : Ctx b s) {S i : Nat} (hi : i < 51)
-    (hbits : BitAt s.mem b S) (h11 : s.gpr .r11 = BitVec.ofNat 32 (5 * i)) :
+    (hbits : BitAt s.mem b S) (h10 : s.gpr .r10 = BitVec.ofNat 32 (5 * i)) :
     WP isa (.block combDigit) s fun t =>
-      Rest [.r2, .r5, .r9, .r10, .r12] s t ∧
+      Rest [.r2, .r5, .r9, .r8, .r12] s t ∧
       t.mem = s.mem.writeW (State.addr b + BitVec.ofNat 64 SGN) (maskB (decide (Comb26.nib S i < 16))) ∧
-      t.gpr .r9 = 0 ∧ t.gpr .r10 = BitVec.ofNat 32 (Comb26.mag (Comb26.nib S i)) := by
+      t.gpr .r9 = 0 ∧ t.gpr .r8 = BitVec.ofNat 32 (Comb26.mag (Comb26.nib S i)) := by
   have fit := hc.fit
   obtain n_lt : Comb26.nib S i < 32 := Nat.mod_lt _ (by decide)
   obtain ea : ∀ k < 5, State.addr (b + BitVec.ofNat 32 (5 * i) + BitVec.ofNat 32 (BIT + k)) =
@@ -426,7 +426,7 @@ theorem combDigit_ok {b : BitVec 32} {s : State} (hc : Ctx b s) {S i : Nat} (hi 
   obtain sf := sign_fact _ n_lt
   simp only [combDigit, List.flatMap_cons, List.flatMap_nil, List.cons_append, List.nil_append, List.append_nil]
   refine wp_dp (op2_reg _ _) fun s₁ u₁ => ?_
-  obtain e1 : s₁.gpr .r12 = b + BitVec.ofNat 32 (5 * i) := by rw [u₁.gpr, dpVal, hc.r0, h11]
+  obtain e1 : s₁.gpr .r12 = b + BitVec.ofNat 32 (5 * i) := by rw [u₁.gpr, dpVal, hc.r0, h10]
   refine wp_ldrb (a := State.addr b + BitVec.ofNat 64 (BIT + (5 * i + 4))) (by decide)
     (by rw [e1]; exact ea 4 (by decide)) (inR 4 (by decide) _ (by rw [u₁.rd, u₁.wr])) fun s₂ u₂ => ?_
   refine wp_ldrb (a := State.addr b + BitVec.ofNat 64 (BIT + (5 * i + 3))) (by decide)
@@ -457,14 +457,14 @@ theorem combDigit_ok {b : BitVec 32} {s : State} (hc : Ctx b s) {S i : Nat} (hi 
   obtain m14 : s₁₄.mem = s.mem := by
     rw [u₁₄.mem, u₁₃.mem, u₁₂.mem, u₁₁.mem, u₁₀.mem, u₉.mem, u₈.mem, u₇.mem, u₆.mem, u₅.mem, u₄.mem, u₃.mem,
       u₂.mem, u₁.mem]
-  obtain g14 : s₁₄.gpr .r10 = BitVec.ofNat 32 (Comb26.nib S i) := by
+  obtain g14 : s₁₄.gpr .r8 = BitVec.ofNat 32 (Comb26.nib S i) := by
     simp (disch := decide) only [u₁₄.gpr, dpVal, u₁₃.gpr, u₁₃.other, u₁₂.gpr, u₁₂.other, u₁₁.gpr,
       u₁₀.gpr, u₁₀.other, u₉.gpr, u₉.other, u₈.gpr, u₇.gpr, u₇.other, u₆.gpr, u₆.other, u₅.gpr,
       u₄.gpr, u₄.other, u₃.gpr, u₃.other, u₂.gpr, u₁₁.mem, u₁₀.mem, u₉.mem, u₈.mem, u₇.mem, u₆.mem,
       u₅.mem, u₄.mem, u₃.mem, u₂.mem, u₁.mem, hv 0 (by decide), hv 1 (by decide), hv 2 (by decide),
       hv 3 (by decide), hv 4 (by decide)]
     exact hh
-  obtain r14 : Rest [.r2, .r10, .r12] s s₁₄ :=
+  obtain r14 : Rest [.r2, .r8, .r12] s s₁₄ :=
     (u₁.rest (by decide)).trans ((u₂.rest (by decide)).trans ((u₃.rest (by decide)).trans
       ((u₄.rest (by decide)).trans ((u₅.rest (by decide)).trans ((u₆.rest (by decide)).trans
       ((u₇.rest (by decide)).trans ((u₈.rest (by decide)).trans ((u₉.rest (by decide)).trans
@@ -472,7 +472,7 @@ theorem combDigit_ok {b : BitVec 32} {s : State} (hc : Ctx b s) {S i : Nat} (hi 
       ((u₁₃.rest (by decide)).trans (u₁₄.rest (by decide))))))))))))))
   refine wp_dp (op2_imm (by decide)) fun s₁₅ u₁₅ => wp_mov (op2_lsr (by decide)) fun s₁₆ u₁₆ =>
     wp_mov (op2_imm (by decide)) fun s₁₇ u₁₇ => wp_dp (op2_reg _ _) fun s₁₈ u₁₈ => ?_
-  obtain r18 : Rest [.r2, .r5, .r9, .r10, .r12] s s₁₈ :=
+  obtain r18 : Rest [.r2, .r5, .r9, .r8, .r12] s s₁₈ :=
     (r14.mono (by decide)).trans ((u₁₅.rest (by decide)).trans ((u₁₆.rest (by decide)).trans
       ((u₁₇.rest (by decide)).trans (u₁₈.rest (by decide)))))
   obtain g18 : s₁₈.gpr .r5 = maskB (decide (Comb26.nib S i < 16)) := by
@@ -511,7 +511,7 @@ private theorem idf_fact : ∀ a ≤ 16,
 private theorem enc_fact : ∀ k < 16, encodable (BitVec.ofNat 32 (k + 1)) = true := by decide
 
 theorem combMasks_ok {b : BitVec 32} {s : State} (hc : Ctx b s) {a : Nat} (ha : a ≤ 16)
-    (h10 : s.gpr .r10 = BitVec.ofNat 32 a) :
+    (h8 : s.gpr .r8 = BitVec.ofNat 32 a) :
     WP isa (.block combMasks) s fun t =>
       Rest [.r1, .r9] s t ∧ Frame [MSKR b, IDFR b] s.mem t.mem ∧ MasksAt t.mem b a := by
   obtain idfC : ∀ c < 3, IDF + 64 * c = IDF ∨ IDF + 64 * c = IDF + 64 ∨ IDF + 64 * c = IDF + 128 := by decide
@@ -523,7 +523,7 @@ theorem combMasks_ok {b : BitVec 32} {s : State} (hc : Ctx b s) {a : Nat} (ha : 
   rw [WP.block_append_iff]
   refine wp_dp (op2_imm (by decide)) fun s₁ u₁ => wp_mov (op2_lsr (by decide)) fun s₂ u₂ => ?_
   obtain g2 : s₂.gpr .r9 = BitVec.ofNat 32 (if a = 0 then 1 else 0) := by
-    rw [u₂.gpr, u₁.gpr, dpVal, h10]; exact idf_fact a ha
+    rw [u₂.gpr, u₁.gpr, dpVal, h8]; exact idf_fact a ha
   obtain r2 : Rest [.r9] s s₂ := (u₁.rest (by decide)).trans (u₂.rest (by decide))
   refine str0_ok (hc.of_rest r2 (by decide)) (by decide) fun s₃ u₃ =>
     str0_ok (hc.of_rest (r2.trans (u₃.rest _)) (by decide)) (by decide) fun s₄ u₄ =>
@@ -564,14 +564,14 @@ theorem combMasks_ok {b : BitVec 32} {s : State} (hc : Ctx b s) {a : Nat} (ha : 
     (fun (m : Nat) (t : State) hm ⟨rt, ft, it, kt⟩ => ?_) 16 le_rfl s₆
     ⟨r6.mono (by decide), F6, I6, fun k hk => absurd hk (Nat.not_lt_zero _)⟩)
     fun t ⟨rt, ft, it, kt⟩ => ⟨rt, ft, kt, it⟩
-  obtain g10 : t.gpr .r10 = BitVec.ofNat 32 a := (rt.gpr _ (by decide)).trans h10
+  obtain g8 : t.gpr .r8 = BitVec.ofNat 32 a := (rt.gpr _ (by decide)).trans h8
   refine wp_dp (op2_imm (enc_fact m hm)) fun t₁ v₁ => wp_dp (op2_imm (by decide)) fun t₂ v₂ =>
     wp_mov (op2_lsr (by decide)) fun t₃ v₃ => wp_mov (op2_imm (by decide)) fun t₄ v₄ =>
     wp_dp (op2_reg _ _) fun t₅ v₅ => ?_
   obtain r5 : Rest [.r1, .r9] s t₅ := rt.trans ((v₁.rest (by decide)).trans ((v₂.rest (by decide)).trans
     ((v₃.rest (by decide)).trans ((v₄.rest (by decide)).trans (v₅.rest (by decide))))))
   obtain g5 : t₅.gpr .r9 = maskB (decide (a = m + 1)) := by
-    rw [v₅.gpr, dpVal, v₄.gpr, v₄.other _ (by decide), v₃.gpr, v₂.gpr, dpVal, v₁.gpr, dpVal, g10]
+    rw [v₅.gpr, dpVal, v₄.gpr, v₄.other _ (by decide), v₃.gpr, v₂.gpr, dpVal, v₁.gpr, dpVal, g8]
     exact mask_fact a ha m hm
   obtain m5 : t₅.mem = t.mem := by rw [v₅.mem, v₄.mem, v₃.mem, v₂.mem, v₁.mem]
   refine str0_ok (hc.of_rest r5 (by decide)) (by simp only [MSK]; omega_using [hm]) fun t₆ v₆ => WP.block_nil ?_
@@ -708,11 +708,11 @@ private theorem cand_fact (a m : Nat) (x w : BitVec 32) :
 /-- The slots 4–6 the selection writes. -/
 abbrev selR (b : BitVec 32) : Region := ⟨State.addr b + BitVec.ofNat 64 320, 192⟩
 
-/-- What the selection of coordinate `c` reads: the workspace at `b`, `r10` at coordinate `c`, the
-table `j` at `r12`, and the masks of `a` in memory. -/
-structure CoordCtx (b T : BitVec 32) (j a c : Nat) (s : State) : Prop where
+/-- What the selection of coordinate `c` reads: the workspace at `b`, coordinate `c` in
+`r10`'s high half, over a position `p`, the table `j` at `r12`, and the masks of `a` in memory. -/
+structure CoordCtx (b T : BitVec 32) (p j a c : Nat) (s : State) : Prop where
   ctx : Ctx b s
-  r10 : s.gpr .r10 = b + BitVec.ofNat 32 (64 * c)
+  r10 : s.gpr .r10 = BitVec.ofNat 32 (p + 65536 * c)
   r12 : s.gpr .r12 = T + BitVec.ofNat 32 (1536 * j + 32 * c)
   masks : MasksAt s.mem b a
   tbl : TblAt s T
@@ -722,15 +722,15 @@ private theorem accR_mem : ∀ w < 8, Impl.Ed25519.Arm.accR w ∈ [Reg.r1, .r2, 
 
 private theorem accR_ne : ∀ w < 8, ∀ w' < 8, w ≠ w' → Impl.Ed25519.Arm.accR w ≠ Impl.Ed25519.Arm.accR w' := by decide
 
-private theorem accR_out : ∀ w < 8, Impl.Ed25519.Arm.accR w ∉ [Reg.r0, .r9, .r10, .r11, .r12, .lr] := by decide
+private theorem accR_out : ∀ w < 8, Impl.Ed25519.Arm.accR w ∉ [Reg.r0, .r9, .r10, .r10, .r12, .lr] := by decide
 
-private theorem accR_word : ∀ w < 8, ∀ r ∈ [Reg.r0, .r10, .r11, .r12, .lr], r ∉ [Reg.r9, Impl.Ed25519.Arm.accR w] := by
+private theorem accR_word : ∀ w < 8, ∀ r ∈ [Reg.r0, .r10, .r10, .r12, .lr], r ∉ [Reg.r9, Impl.Ed25519.Arm.accR w] := by
   decide
 
 private theorem accR_other : ∀ w < 8, ∀ k < 8, w ≠ k → Impl.Ed25519.Arm.accR w ∉ [Reg.r9, Impl.Ed25519.Arm.accR k] := by
   decide
 
-private theorem accR_reg : ∀ w < 8, ∀ r ∈ [Reg.r0, .r9, .r10, .r11, .r12, .lr], r ≠ Impl.Ed25519.Arm.accR w := by
+private theorem accR_reg : ∀ w < 8, ∀ r ∈ [Reg.r0, .r9, .r10, .r10, .r12, .lr], r ≠ Impl.Ed25519.Arm.accR w := by
   decide
 
 private theorem accR_r0 : ∀ w < 8, Reg.r0 ∉ [Impl.Ed25519.Arm.accR w] := by decide
@@ -759,7 +759,7 @@ private theorem candWord {j m c w : Nat} (hm : m < 16) (hc : c < 3) (hw : w < 8)
     show (384 * j + 24 * m + 8 * c + w) % 8 = w by omega_using [hw]]
 
 /-- One word of a candidate: loaded, masked by `lr` and ORed into its accumulator. -/
-theorem selectWord_ok {b T : BitVec 32} {j a c m w : Nat} {s : State} (h : CoordCtx b T j a c s)
+theorem selectWord_ok {b T : BitVec 32} {p j a c m w : Nat} {s : State} (h : CoordCtx b T p j a c s)
     (hj : j < 26) (hc : c < 3) (hm : m < 16) (hw : w < 8) (hlr : s.gpr .lr = maskB (decide (a = m + 1))) :
     WP isa (.block [.ldr .r9 .r12 (96 * m + 4 * w), .dp .and .r9 .r9 (.reg .lr),
       .dp .orr (Impl.Ed25519.Arm.accR w) (Impl.Ed25519.Arm.accR w) (.reg .r9)]) s fun t =>
@@ -783,7 +783,7 @@ def accVal (j a c n w : Nat) : Nat :=
   if 1 ≤ a ∧ a ≤ n then selPacked j a c w else if a = 0 ∧ c < 2 ∧ w = 0 then 1 else 0
 
 /-- One candidate, `m + 1`: its mask into `lr`, then its eight words. -/
-theorem selectCand_ok {b T : BitVec 32} {j a c m : Nat} {s : State} (h : CoordCtx b T j a c s)
+theorem selectCand_ok {b T : BitVec 32} {p j a c m : Nat} {s : State} (h : CoordCtx b T p j a c s)
     (hj : j < 26) (ha : a ≤ 16) (hc : c < 3) (hm : m < 16)
     (hacc : ∀ w < 8, s.gpr (Impl.Ed25519.Arm.accR w) = BitVec.ofNat 32 (accVal j a c m w)) :
     WP isa (.block (selectCand m)) s fun t =>
@@ -791,12 +791,12 @@ theorem selectCand_ok {b T : BitVec 32} {j a c m : Nat} {s : State} (h : CoordCt
       Rest [.r1, .r2, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .lr] s t ∧ t.mem = s.mem := by
   unfold selectCand
   refine ldr0_ok h.ctx (by simp only [MSK]; omega_using [hm]) fun s₁ u₁ => ?_
-  obtain h₁ : CoordCtx b T j a c s₁ := ⟨h.ctx.of_rest (u₁.rest (ws := [.lr]) (by decide)) (by decide),
+  obtain h₁ : CoordCtx b T p j a c s₁ := ⟨h.ctx.of_rest (u₁.rest (ws := [.lr]) (by decide)) (by decide),
     (u₁.other _ (by decide)).trans h.r10, (u₁.other _ (by decide)).trans h.r12, by rw [u₁.mem]; exact h.masks,
     h.tbl.of_frame (by rw [u₁.rd, u₁.wr]) (L := []) (by rw [u₁.mem]; exact Frame.refl _ _) (by simp), h.apart⟩
   obtain lr₁ : s₁.gpr .lr = maskB (decide (a = m + 1)) := by rw [u₁.gpr]; exact h.masks.msk m hm
   refine WP.mono (wp_range_flatMap (M := isa) (fun (k : Nat) (t : State) =>
-      CoordCtx b T j a c t ∧ t.gpr .lr = maskB (decide (a = m + 1)) ∧
+      CoordCtx b T p j a c t ∧ t.gpr .lr = maskB (decide (a = m + 1)) ∧
       Rest [.r1, .r2, .r3, .r4, .r5, .r6, .r7, .r8, .r9] s₁ t ∧ t.mem = s₁.mem ∧
       ∀ w < 8, t.gpr (Impl.Ed25519.Arm.accR w) = BitVec.ofNat 32 (if w < k then accVal j a c (m + 1) w else accVal j a c m w))
     (fun (k : Nat) (t : State) hk ⟨ht, hl, rt, mt, gt⟩ => ?_) 8 le_rfl s₁
@@ -831,17 +831,30 @@ theorem selectCand_ok {b T : BitVec 32} {j a c m : Nat} {s : State} (h : CoordCt
     · rw [ite_eq_left hlt, ite_eq_left (by omega_using [hlt])]
     · rw [ite_eq_right hlt, ite_eq_right (by omega_using [hlt, hwk])]
 
-private theorem coord_end : ∀ c < 3, (BitVec.ofNat 32 (64 * (c + 1)) - (192 : BitVec 32) == 0) = decide (c + 1 = 3) := by
+private theorem coord_end : ∀ c < 3, (BitVec.ofNat 32 (c + 1) - (3 : BitVec 32) == 0) = decide (c + 1 = 3) := by
   decide
 
+private theorem coord_hi {p c : Nat} (hp : p ≤ 260) (hc : c ≤ 3) :
+    BitVec.ofNat 32 (p + 65536 * c) >>> 16 = BitVec.ofNat 32 c := by
+  apply BitVec.eq_of_toNat_eq
+  simp only [BitVec.toNat_ushiftRight, BitVec.toNat_ofNat, Nat.shiftRight_eq_div_pow]
+  omega_using [hp, hc]
+
+/-- The position does not reach the slot's address. -/
+private theorem coord_slot {p c : Nat} (hp : p ≤ 260) (hc : c < 3) :
+    BitVec.ofNat 32 (p + 65536 * c) >>> 10 = BitVec.ofNat 32 (64 * c) := by
+  apply BitVec.eq_of_toNat_eq
+  simp only [BitVec.toNat_ushiftRight, BitVec.toNat_ofNat, Nat.shiftRight_eq_div_pow]
+  omega_using [hp, hc]
+
 /-- Coordinate `c` of entry `a` of table `j` into slot `4 + c`. -/
-theorem selectCoord_ok {b T : BitVec 32} {j a c : Nat} {s : State} (h : CoordCtx b T j a c s)
-    (hj : j < 26) (ha : a ≤ 16) (hc : c < 3) :
+theorem selectCoord_ok {b T : BitVec 32} {p j a c : Nat} {s : State} (h : CoordCtx b T p j a c s)
+    (hp : p ≤ 260) (hj : j < 26) (ha : a ≤ 16) (hc : c < 3) :
     WP isa (.block selectCoord) s fun t =>
       isa.eval .ne t = some (decide (c + 1 ≠ 3)) ∧
       Rest [.r1, .r2, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .r12, .lr] s t ∧
       Frame [⟨State.addr b + BitVec.ofNat 64 (320 + 64 * c), 64⟩] s.mem t.mem ∧
-      t.gpr .r10 = b + BitVec.ofNat 32 (64 * (c + 1)) ∧
+      t.gpr .r10 = BitVec.ofNat 32 (p + 65536 * (c + 1)) ∧
       t.gpr .r12 = T + BitVec.ofNat 32 (1536 * j + 32 * (c + 1)) ∧
       ∀ k < 16, wd t.mem (State.addr b) (320 + 64 * c + 4 * k) = selLimb j a c k := by
   have fit := h.ctx.fit
@@ -850,24 +863,30 @@ theorem selectCoord_ok {b T : BitVec 32} {j a c : Nat} {s : State} (h : CoordCtx
     rw [BitVec.add_assoc, ← BitVec.ofNat_add, addr_add (by omega_using [fit, hd]), Nat.add_comm (64 * c)]
   let SR : Region := ⟨State.addr b + BitVec.ofNat 64 (320 + 64 * c), 64⟩
   unfold selectCoord
-  rw [WP.block_append_iff, WP.block_append_iff, WP.block_append_iff, WP.block_append_iff]
+  rw [WP.block_append_iff, WP.block_append_iff, WP.block_append_iff, WP.block_append_iff, WP.block_append_iff]
   -- The identity's limb, and zero in the other accumulators.
+  refine wp_dp (op2_lsr (by decide)) fun s₀ u₀ => ?_
+  obtain h₀ : CoordCtx b T p j a c s₀ := ⟨h.ctx.of_rest (u₀.rest (ws := [.lr]) (by decide)) (by decide),
+    (u₀.other _ (by decide)).trans h.r10, (u₀.other _ (by decide)).trans h.r12, by rw [u₀.mem]; exact h.masks,
+    h.tbl.of_frame (by rw [u₀.rd, u₀.wr]) (L := []) (by rw [u₀.mem]; exact Frame.refl _ _) (by simp), h.apart⟩
+  obtain l₀ : s₀.gpr .lr = b + BitVec.ofNat 32 (64 * c) := by
+    rw [u₀.gpr, dpVal, h.ctx.r0, h.r10, coord_slot hp hc]
   refine wp_ldr (a := State.addr b + BitVec.ofNat 64 (IDF + 64 * c)) (by decide)
-    (by rw [h.r10]; exact e10 IDF (by simp only [IDF]; omega_using [hc]))
-    (in_base (List.mem_append_right _ h.ctx.wr) (by simp only [IDF]; omega_using [hc])
+    (by rw [l₀]; exact e10 IDF (by simp only [IDF]; omega_using [hc]))
+    (in_base (List.mem_append_right _ h₀.ctx.wr) (by simp only [IDF]; omega_using [hc])
       (by simp only [IDF]; omega_using [hc])) fun s₁ u₁ => ?_
-  obtain h₁ : CoordCtx b T j a c s₁ := ⟨h.ctx.of_rest (u₁.rest (ws := [.r1]) (by decide)) (by decide),
-    (u₁.other _ (by decide)).trans h.r10, (u₁.other _ (by decide)).trans h.r12, by rw [u₁.mem]; exact h.masks,
-    h.tbl.of_frame (by rw [u₁.rd, u₁.wr]) (L := []) (by rw [u₁.mem]; exact Frame.refl _ _) (by simp), h.apart⟩
+  obtain h₁ : CoordCtx b T p j a c s₁ := ⟨h₀.ctx.of_rest (u₁.rest (ws := [.r1]) (by decide)) (by decide),
+    (u₁.other _ (by decide)).trans h₀.r10, (u₁.other _ (by decide)).trans h₀.r12, by rw [u₁.mem]; exact h₀.masks,
+    h₀.tbl.of_frame (by rw [u₁.rd, u₁.wr]) (L := []) (by rw [u₁.mem]; exact Frame.refl _ _) (by simp), h₀.apart⟩
   rw [List.map_eq_flatMap]
   refine WP.block_nil (WP.mono (wp_range_flatMap (M := isa) (fun (k : Nat) (t : State) =>
-      CoordCtx b T j a c t ∧ Rest [.r2, .r3, .r4, .r5, .r6, .r7, .r8] s₁ t ∧ t.mem = s₁.mem ∧
+      CoordCtx b T p j a c t ∧ Rest [.r2, .r3, .r4, .r5, .r6, .r7, .r8] s₁ t ∧ t.mem = s₁.mem ∧
       ∀ w < 8, w ≤ k → t.gpr (Impl.Ed25519.Arm.accR w) = BitVec.ofNat 32 (accVal j a c 0 w))
     (fun (k : Nat) (t : State) hk ⟨ht, rt, mt, gt⟩ => ?_) 7 le_rfl s₁
     ⟨h₁, Rest.refl _ _, rfl, fun w hw h0 => by
       rw [show w = 0 by omega_using [h0]]
       show s₁.gpr .r1 = _
-      rw [u₁.gpr, h.masks.idf c hc, accVal, ite_eq_right (show ¬(1 ≤ a ∧ a ≤ 0) by omega_using [])]
+      rw [u₁.gpr, h₀.masks.idf c hc, accVal, ite_eq_right (show ¬(1 ≤ a ∧ a ≤ 0) by omega_using [])]
       by_cases hz : a = 0 ∧ c < 2
       · rw [ite_eq_left hz, ite_eq_left ⟨hz.1, hz.2, rfl⟩]
       · rw [ite_eq_right hz, ite_eq_right (fun h' => hz ⟨h'.1, h'.2.1⟩)]⟩) fun t ⟨ht, rt, mt, gt⟩ => ?_)
@@ -888,7 +907,7 @@ theorem selectCoord_ok {b T : BitVec 32} {j a c : Nat} {s : State} (h : CoordCtx
       rfl
   -- The candidates.
   refine WP.mono (wp_range_flatMap (M := isa) (fun (m : Nat) (t' : State) =>
-      CoordCtx b T j a c t' ∧ Rest [.r1, .r2, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .lr] t t' ∧ t'.mem = t.mem ∧
+      CoordCtx b T p j a c t' ∧ Rest [.r1, .r2, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .lr] t t' ∧ t'.mem = t.mem ∧
       ∀ w < 8, t'.gpr (Impl.Ed25519.Arm.accR w) = BitVec.ofNat 32 (accVal j a c m w))
     (fun (m : Nat) (t' : State) hm ⟨ht', rt', mt', gt'⟩ => ?_) 16 le_rfl t
     ⟨ht, Rest.refl _ _, rfl, fun w hw => gt w hw (by omega_using [hw])⟩) fun u ⟨hu, ru, mu, gu⟩ => ?_
@@ -908,26 +927,31 @@ theorem selectCoord_ok {b T : BitVec 32} {j a c : Nat} {s : State} (h : CoordCtx
       · rw [ite_eq_right (fun h => hcw h.2), ite_eq_right hcw]
     · rw [ite_eq_left ⟨apos, ha⟩]
   -- The unpacking.
+  refine wp_dp (op2_lsr (by decide)) fun u' uu => WP.block_nil ?_
+  obtain ru' : Rest [.lr] u u' := uu.rest (by decide)
+  obtain lu' : u'.gpr .lr = b + BitVec.ofNat 32 (64 * c) := by
+    rw [uu.gpr, dpVal, hu.ctx.r0, hu.r10, coord_slot hp hc]
   refine WP.mono (wp_range_flatMap (M := isa) (fun (w : Nat) (v : State) =>
-      Ctx b v ∧ v.gpr .r10 = b + BitVec.ofNat 32 (64 * c) ∧ v.gpr .r12 = T + BitVec.ofNat 32 (1536 * j + 32 * c) ∧
-      Rest [.r1, .r2, .r3, .r4, .r5, .r6, .r7, .r8, .r9] u v ∧ Frame [SR] u.mem v.mem ∧
+      Ctx b v ∧ v.gpr .lr = b + BitVec.ofNat 32 (64 * c) ∧
+      Rest [.r1, .r2, .r3, .r4, .r5, .r6, .r7, .r8, .r9] u' v ∧ Frame [SR] u.mem v.mem ∧
       (∀ w' < 8, w ≤ w' → v.gpr (Impl.Ed25519.Arm.accR w') = BitVec.ofNat 32 (selPacked j a c w')) ∧
       ∀ k < 2 * w, wd v.mem (State.addr b) (320 + 64 * c + 4 * k) = selLimb j a c k)
-    (fun (w : Nat) (v : State) hw ⟨hv, v10, v12, rv, fv, gv, lv⟩ => ?_) 8 le_rfl u
-    ⟨hu.ctx, hu.r10, hu.r12, Rest.refl _ _, Frame.refl _ _, fun w' hw' _ => by rw [gu w' hw', sel w' hw'],
-      fun k hk => absurd hk (by omega_using [])⟩) fun v ⟨hv, v10, v12, rv, fv, _, lv⟩ => ?_
+    (fun (w : Nat) (v : State) hw ⟨hv, vlr, rv, fv, gv, lv⟩ => ?_) 8 le_rfl u'
+    ⟨hu.ctx.of_rest ru' (by decide), lu', Rest.refl _ _, by rw [uu.mem]; exact Frame.refl _ _,
+      fun w' hw' _ => by rw [uu.other _ (accR_reg w' hw' _ (by decide)).symm, gu w' hw', sel w' hw'],
+      fun k hk => absurd hk (by omega_using [])⟩) fun v ⟨hv, _, rv, fv, _, lv⟩ => ?_
   · obtain lo := selLimb_lt j a c (2 * w)
     obtain hi := selLimb_lt j a c (2 * w + 1)
     obtain ho := accR_out w hw
     obtain gw := gv w hw le_rfl
     refine wp_mov (op2_lsl (by decide)) fun v₁ x₁ => wp_mov (op2_lsr (by decide)) fun v₂ x₂ => ?_
     refine wp_str (a := State.addr b + BitVec.ofNat 64 (320 + 64 * c + 4 * (2 * w))) (by omega_using [hw])
-      (by rw [x₂.other _ (by decide), x₁.other _ (by decide), v10, e10 _ (by omega_using [hw, hc])]; congr 2; omega_using [])
+      (by rw [x₂.other _ (by decide), x₁.other _ (by decide), vlr, e10 _ (by omega_using [hw, hc])]; congr 2; omega_using [])
       (by rw [x₂.wr, x₁.wr]; exact in_base hv.wr (by omega_using [hw, hc]) (by omega_using [hw, hc])) fun v₃ x₃ => ?_
     refine wp_mov (op2_lsr (by decide)) fun v₄ x₄ => ?_
     refine wp_str (a := State.addr b + BitVec.ofNat 64 (320 + 64 * c + 4 * (2 * w + 1))) (by omega_using [hw])
       (by rw [x₄.other _ (accR_reg w hw _ (by decide)), x₃.gpr, x₂.other _ (by decide),
-            x₁.other _ (by decide), v10, e10 _ (by omega_using [hw, hc])]; congr 2; omega_using [])
+            x₁.other _ (by decide), vlr, e10 _ (by omega_using [hw, hc])]; congr 2; omega_using [])
       (by rw [x₄.wr, x₃.wr, x₂.wr, x₁.wr]; exact in_base hv.wr (by omega_using [hw, hc]) (by omega_using [hw, hc]))
       fun v₅ x₅ => WP.block_nil ?_
     obtain m5 : v₅.mem = (v.mem.writeW (State.addr b + BitVec.ofNat 64 (320 + 64 * c + 4 * (2 * w)))
@@ -940,8 +964,7 @@ theorem selectCoord_ok {b T : BitVec 32} {j a c : Nat} {s : State} (h : CoordCtx
       (x₁.rest (List.mem_cons_self ..)).trans ((x₂.rest (List.mem_cons_self ..)).trans ((x₃.rest _).trans
         ((x₄.rest (List.mem_cons_of_mem _ (List.mem_singleton_self _))).trans (x₅.rest _))))
     obtain r5 : Rest [.r1, .r2, .r3, .r4, .r5, .r6, .r7, .r8, .r9] v v₅ := r5w.mono (accR_sub w hw)
-    refine ⟨hv.of_rest r5 (by decide), (r5.gpr _ (by decide)).trans v10, (r5.gpr _ (by decide)).trans v12,
-      rv.trans r5, ?_, fun w' hw' hww => ?_, fun k hk => ?_⟩
+    refine ⟨hv.of_rest r5 (by decide), (r5.gpr _ (by decide)).trans vlr, rv.trans r5, ?_, fun w' hw' hww => ?_, fun k hk => ?_⟩
     · rw [m5]
       exact (fv.writeW (List.mem_singleton_self _) _ (Offset.contains _ (by omega_using []) (by omega_using [hw])
         (by omega_using [hc]))).writeW (List.mem_singleton_self _) _ (Offset.contains _ (by omega_using [])
@@ -957,24 +980,24 @@ theorem selectCoord_ok {b T : BitVec 32} {j a c : Nat} {s : State} (h : CoordCtx
           BitVec.toNat_ofNat, Nat.mod_eq_of_lt (Nat.lt_of_lt_of_le lo (by decide))]
       · rw [wd_write_self, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (Nat.lt_of_lt_of_le hi (by decide))]
   -- The pointers and the counter.
+  obtain v10 : v.gpr .r10 = BitVec.ofNat 32 (p + 65536 * c) :=
+    (rv.gpr _ (by decide)).trans ((uu.other _ (by decide)).trans hu.r10)
+  obtain v12 : v.gpr .r12 = T + BitVec.ofNat 32 (1536 * j + 32 * c) :=
+    (rv.gpr _ (by decide)).trans ((uu.other _ (by decide)).trans hu.r12)
   refine wp_dp (op2_imm (by decide)) fun w₁ y₁ => wp_dp (op2_imm (by decide)) fun w₂ y₂ =>
-    wp_dp (op2_reg _ _) fun w₃ y₃ => wp_cmp (op2_imm (by decide)) fun w fw zw => WP.block_nil ?_
-  obtain g10 : w.gpr .r10 = b + BitVec.ofNat 32 (64 * (c + 1)) := by
-    rw [fw.gpr, y₃.other _ (by decide), y₂.gpr, dpVal, y₁.other _ (by decide), v10, BitVec.add_assoc,
-      show (64 : BitVec 32) = BitVec.ofNat 32 64 from rfl, ← BitVec.ofNat_add]; congr 2
-  obtain cf : (b + BitVec.ofNat 32 (64 * (c + 1)) - b - (192 : BitVec 32) == 0) = decide (c + 1 = 3) := by
-    rw [BitVec.add_comm b, BitVec.add_sub_cancel]; exact coord_end c hc
-  obtain g9 : w₃.gpr .r9 = b + BitVec.ofNat 32 (64 * (c + 1)) - b := by
-    rw [y₃.gpr, dpVal, y₂.gpr, dpVal, y₁.other _ (by decide), v10, y₂.other _ (by decide), y₁.other _ (by decide),
-      hv.r0, BitVec.add_assoc, show (64 : BitVec 32) = BitVec.ofNat 32 64 from rfl, ← BitVec.ofNat_add,
-      show 64 * c + 64 = 64 * (c + 1) by omega_using []]
-  refine ⟨?_, ?_, ?_, g10, ?_, fun k hk => ?_⟩
-  · rw [eval_ne, zw, g9, cf]
+    wp_mov (op2_lsr (by decide)) fun w₃ y₃ => wp_cmp (op2_imm (by decide)) fun w fw zw => WP.block_nil ?_
+  obtain g₂ : w₂.gpr .r10 = BitVec.ofNat 32 (p + 65536 * (c + 1)) := by
+    rw [y₂.gpr, dpVal, y₁.other _ (by decide), v10,
+      show (0x10000 : BitVec 32) = BitVec.ofNat 32 65536 from rfl, ← BitVec.ofNat_add, Nat.add_assoc,
+      ← Nat.mul_succ]
+  obtain g9 : w₃.gpr .r9 = BitVec.ofNat 32 (c + 1) := by rw [y₃.gpr, g₂, coord_hi hp hc]
+  refine ⟨?_, ?_, ?_, by rw [fw.gpr, y₃.other _ (by decide), g₂], ?_, fun k hk => ?_⟩
+  · rw [eval_ne, zw, g9, coord_end c hc]
     by_cases e : c + 1 = 3 <;> simp [e]
-  · exact (u₁.rest (by decide)).trans ((rt.mono (by decide)).trans ((ru.mono (by decide)).trans
-      ((rv.mono (by decide)).trans ((y₁.rest (by decide)).trans ((y₂.rest (by decide)).trans
-      ((y₃.rest (by decide)).trans (fw.rest _)))))))
-  · rw [fw.mem, y₃.mem, y₂.mem, y₁.mem, ← u₁.mem, ← mt, ← mu]; exact fv
+  · exact (u₀.rest (by decide)).trans ((u₁.rest (by decide)).trans ((rt.mono (by decide)).trans
+      ((ru.mono (by decide)).trans ((ru'.mono (by decide)).trans ((rv.mono (by decide)).trans
+      ((y₁.rest (by decide)).trans ((y₂.rest (by decide)).trans ((y₃.rest (by decide)).trans (fw.rest _)))))))))
+  · rw [fw.mem, y₃.mem, y₂.mem, y₁.mem, ← u₀.mem, ← u₁.mem, ← mt, ← mu]; exact fv
   · rw [fw.gpr, y₃.other _ (by decide), y₂.other _ (by decide), y₁.gpr, dpVal, v12, BitVec.add_assoc,
       show (32 : BitVec 32) = BitVec.ofNat 32 32 from rfl, ← BitVec.ofNat_add]; congr 2
   · rw [fw.mem, y₃.mem, y₂.mem, y₁.mem]; exact lv k (by omega_using [hk])
@@ -1007,48 +1030,61 @@ private theorem tbl_fact (p : Nat) (hp : p ≤ 260) : ((205 : BitVec 16).setWidt
 /-- The digit's entry of table `j` into slots 4–6. -/
 theorem combSelect_ok {b T : BitVec 32} {j a : Nat} {s : State} (hc : Ctx b s) (hj : j < 26) (ha : a ≤ 16)
     (hT : TblAt s T) (hsym : s.syms combSym = T) (apart : (TBL T).Disjoint ⟨State.addr b, 8192⟩)
-    (h10 : s.gpr .r10 = BitVec.ofNat 32 a) (hp : ∃ p, s.gpr .r11 = BitVec.ofNat 32 p ∧ p ≤ 260 ∧ p / 10 = j) :
+    (h8 : s.gpr .r8 = BitVec.ofNat 32 a) (hp : ∃ p, s.gpr .r10 = BitVec.ofNat 32 p ∧ p ≤ 260 ∧ p / 10 = j) :
     WP isa combSelect s fun t =>
-      Rest [.r1, .r2, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .r12, .lr] s t ∧
+      Rest [.r1, .r2, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .r12, .lr] s t ∧
       Frame [MSKR b, IDFR b, selR b] s.mem t.mem ∧
       ∀ q < 48, wd t.mem (State.addr b) (320 + 4 * q) = selLimb j a (q / 16) (q % 16) := by
-  obtain ⟨p, hp11, hp, hpj⟩ := hp
+  obtain ⟨p, hp10, hp, hpj⟩ := hp
   have fit := hc.fit
   unfold combSelect
   refine WP.seq ?_
-  rw [WP.block_append_iff, WP.block_append_iff]
-  refine WP.mono_syms (combMasks_ok hc ha h10) fun s₁ ⟨r1, f1, m1⟩ sy1 => ?_
+  rw [WP.block_append_iff]
+  refine WP.mono_syms (combMasks_ok hc ha h8) fun s₁ ⟨r1, f1, m1⟩ sy1 => ?_
   unfold tblAddr
   refine WP.cons (s' := s₁.setReg .r12 (s₁.syms combSym)) rfl ?_
   obtain u₁ := Upd.setReg s₁ .r12 (s₁.syms combSym)
   refine wp_movw fun s₂ u₂ => wp_mul fun s₃ u₃ => wp_mov (op2_lsr (by decide)) fun s₄ u₄ =>
     wp_movw fun s₅ u₅ => wp_mul fun s₆ u₆ => wp_dp (op2_reg _ _) fun s₇ u₇ => WP.block_nil ?_
-  refine wp_mov (op2_reg _ _) fun s₈ u₈ => WP.block_nil ?_
-  obtain r8 : Rest [.r1, .r9, .r10, .r12] s s₈ := (r1.mono (by decide)).trans ((u₁.rest (by decide)).trans
+  obtain r7 : Rest [.r1, .r9, .r12] s s₇ := (r1.mono (by decide)).trans ((u₁.rest (by decide)).trans
     ((u₂.rest (by decide)).trans ((u₃.rest (by decide)).trans ((u₄.rest (by decide)).trans
-    ((u₅.rest (by decide)).trans ((u₆.rest (by decide)).trans ((u₇.rest (by decide)).trans
-    (u₈.rest (by decide)))))))))
-  obtain m8 : s₈.mem = s₁.mem := by rw [u₈.mem, u₇.mem, u₆.mem, u₅.mem, u₄.mem, u₃.mem, u₂.mem, u₁.mem]
-  obtain g12 : s₈.gpr .r12 = T + BitVec.ofNat 32 (1536 * j + 32 * 0) := by
-    rw [u₈.other _ (by decide), u₇.gpr, dpVal, u₆.other _ (by decide), u₅.other _ (by decide),
+    ((u₅.rest (by decide)).trans ((u₆.rest (by decide)).trans (u₇.rest (by decide))))))))
+  obtain m7 : s₇.mem = s₁.mem := by rw [u₇.mem, u₆.mem, u₅.mem, u₄.mem, u₃.mem, u₂.mem, u₁.mem]
+  obtain g12 : s₇.gpr .r12 = T + BitVec.ofNat 32 (1536 * j + 32 * 0) := by
+    rw [u₇.gpr, dpVal, u₆.other _ (by decide), u₅.other _ (by decide),
       u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), u₁.gpr, sy1, hsym, u₆.gpr,
       u₅.gpr, u₅.other _ (by decide), u₄.gpr, u₃.gpr, u₂.gpr, u₂.other _ (by decide), u₁.other _ (by decide),
-      (r1.gpr _ (by decide)).trans hp11, tbl_fact p hp, hpj]
-  obtain h₈ : Ctx b s₈ := hc.of_rest r8 (by decide)
-  obtain C₀ : CoordCtx b T j a 0 s₈ :=
-    ⟨h₈, by rw [u₈.gpr, ← u₈.other _ (by decide : Reg.r0 ≠ .r10), h₈.r0]; exact (BitVec.add_zero b).symm, g12, by rw [m8]; exact m1,
-      hT.of_frame (by rw [r8.rd, r8.wr]) (by rw [m8]; exact f1) (fun r hr => by
+      (r1.gpr _ (by decide)).trans hp10, tbl_fact p hp, hpj]
+  obtain C₀ : CoordCtx b T p j a 0 s₇ :=
+    ⟨hc.of_rest r7 (by decide), (r7.gpr _ (by decide)).trans hp10, g12, by rw [m7]; exact m1,
+      hT.of_frame (by rw [r7.rd, r7.wr]) (by rw [m7]; exact f1) (fun r hr => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
         rcases hr with rfl | rfl
         · exact apart.sub_right (Offset.sub_base _ (by decide))
         · exact apart.sub_right (Offset.sub_base _ (by decide))), apart⟩
-  apply WP.loop (fun (n : Nat) (t : State) => 0 < n ∧ n ≤ 3 ∧ CoordCtx b T j a (3 - n) t ∧
+  refine WP.seq (WP.mono (Q := fun (t : State) => t.gpr .r10 = BitVec.ofNat 32 (p + 65536 * 3) ∧
+      Rest [.r1, .r2, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .r12, .lr] s t ∧
+      Frame [MSKR b, IDFR b, selR b] s.mem t.mem ∧
+      ∀ q < 48, wd t.mem (State.addr b) (320 + 4 * q) = selLimb j a (q / 16) (q % 16)) ?_
+    fun t ⟨t10, rt, ft, lt⟩ => ?_)
+  rotate_left
+  · refine wp_dp (op2_imm (by decide)) fun v uv => WP.block_nil ?_
+    refine ⟨⟨fun r hr => ?_, by rw [uv.rd, rt.rd], by rw [uv.wr, rt.wr], by rw [uv.sp, rt.sp]⟩,
+      by rw [uv.mem]; exact ft, by rw [uv.mem]; exact lt⟩
+    by_cases e : r = .r10
+    · subst e
+      rw [uv.gpr, dpVal, t10, hp10, BitVec.ofNat_add]
+      exact BitVec.add_sub_cancel _ _
+    · rw [uv.other _ e, rt.gpr _ (fun h => by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at h hr
+        rcases h with h | h | h | h | h | h | h | h | h | h | h | h <;> simp [h] at hr e)]
+  apply WP.loop (fun (n : Nat) (t : State) => 0 < n ∧ n ≤ 3 ∧ CoordCtx b T p j a (3 - n) t ∧
       Rest [.r1, .r2, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .r12, .lr] s t ∧
       Frame [MSKR b, IDFR b, selR b] s.mem t.mem ∧
       ∀ q < 16 * (3 - n), wd t.mem (State.addr b) (320 + 4 * q) = selLimb j a (q / 16) (q % 16)) (n := 3)
   · intro n t ⟨hn0, hn, ht, rt, ft, lt⟩
     obtain hc3 : 3 - n < 3 := by omega_using [hn0]
-    refine WP.mono (selectCoord_ok ht hj ha hc3) fun u ⟨ue, ru, fu, u10, u12, lu⟩ => ?_
+    refine WP.mono (selectCoord_ok ht hp hj ha hc3) fun u ⟨ue, ru, fu, u10, u12, lu⟩ => ?_
     obtain fu' : Frame [MSKR b, IDFR b, selR b] t.mem u.mem := fu.sub fun r hr =>
       ⟨selR b, by simp only [List.mem_cons, List.not_mem_nil, or_false, or_true],
         by rw [List.mem_singleton.mp hr]; exact Offset.sub _ (by omega_using []) (by omega_using [hc3])⟩
@@ -1062,21 +1098,21 @@ theorem combSelect_ok {b T : BitVec 32} {j a : Nat} {s : State} (hc : Ctx b s) (
         · obtain e := lu (q - 16 * (3 - n)) (by omega_using [hq, hq'])
           rwa [show 320 + 64 * (3 - n) + 4 * (q - 16 * (3 - n)) = 320 + 4 * q by omega_using [hq'],
             show 3 - n = q / 16 by omega_using [hq, hq'], show q - 16 * (q / 16) = q % 16 by omega_using []] at e
-    obtain C : CoordCtx b T j a (3 - n + 1) u :=
+    obtain C : CoordCtx b T p j a (3 - n + 1) u :=
       ⟨ht.ctx.of_rest ru (by decide), u10, u12, ht.masks.of_slot fu hc3,
         ht.tbl.of_frame (by rw [ru.rd, ru.wr]) fu (fun r hr => by
           rw [List.mem_singleton.mp hr]; exact apart.sub_right (Offset.sub_base _ (by omega_using [hc3]))),
         apart⟩
     by_cases hn1 : n = 1
     · subst hn1
-      refine Or.inl ⟨by rw [ue]; rfl, rt.trans ru, ft.trans fu', fun q hq => lu' q (by omega_using [hq])⟩
+      refine Or.inl ⟨by rw [ue]; rfl, u10, rt.trans ru, ft.trans fu', fun q hq => lu' q (by omega_using [hq])⟩
     · refine Or.inr ⟨by rw [ue]; simp only [show 3 - n + 1 ≠ 3 by omega_using [hn1, hn0], ne_eq,
         not_false_eq_true, decide_true], n - 1, by omega_using [hn0], by omega_using [hn0, hn1], by omega_using [hn],
         ?_, rt.trans ru, ft.trans fu', ?_⟩
       · rw [show 3 - (n - 1) = 3 - n + 1 by omega_using [hn0, hn]]; exact C
       · rw [show 3 - (n - 1) = 3 - n + 1 by omega_using [hn0, hn]]; exact lu'
-  · exact ⟨by decide, le_rfl, C₀, r8.mono (by decide), by
-      rw [m8]; exact f1.mono fun r hr => by
+  · exact ⟨by decide, le_rfl, C₀, r7.mono (by decide), by
+      rw [m7]; exact f1.mono fun r hr => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢; rcases hr with rfl | rfl <;> simp,
       fun q hq => absurd hq (by omega_using [])⟩
 
@@ -1164,7 +1200,7 @@ theorem stepRegions_keep {b : BitVec 32} {s t : State} (hr : Rest powersClob s t
 /-- Before the step of chunk `i` (at bit `5 i`), with the accumulator at `[v]B`. -/
 structure StepInv (s₀ : State) (b T : BitVec 32) (S i : Nat) (v : ℤ) (s : State) : Prop where
   ctx : Ctx b s
-  r11 : s.gpr .r11 = BitVec.ofNat 32 (5 * i)
+  r10 : s.gpr .r10 = BitVec.ofNat 32 (5 * i)
   lim : AllLim s.mem b
   zero : env s.mem b 21 = 0
   acc : Rep (point (env s.mem b) 0 1 2 3) (v • baseAff)
@@ -1232,7 +1268,7 @@ theorem combStep_ok {s₀ s : State} {b T : BitVec 32} {S i : Nat} {v : ℤ} (E 
   obtain hT : TblAt s T := E.tbl.of_frame hrr ws₀ (by simpa only [List.mem_singleton, forall_eq] using E.apart)
   -- The digit and the selection.
   rw [combStep]
-  refine WP.seq (WP.mono_syms (combDigit_ok h.ctx hi h.bits h.r11) fun u ⟨ru, mu, _, gm⟩ syu => ?_)
+  refine WP.seq (WP.mono_syms (combDigit_ok h.ctx hi h.bits h.r10) fun u ⟨ru, mu, _, gm⟩ syu => ?_)
   obtain fu : Frame [⟨State.addr b + BitVec.ofNat 64 56, 4⟩] s.mem u.mem := by
     rw [mu]
     exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ _)
@@ -1243,7 +1279,7 @@ theorem combStep_ok {s₀ s : State} {b T : BitVec 32} {S i : Nat} {v : ℤ} (E 
     (by simpa only [List.mem_singleton, forall_eq] using E.apart)
   obtain hmag : Comb26.mag (Comb26.nib S i) ≤ 16 := by unfold Comb26.mag; split <;> omega_using [n_lt]
   refine WP.seq (WP.mono (combSelect_ok cu hj hmag hTu (by rw [syu]; exact h.syms) E.apart gm
-    ⟨5 * i, (ru.gpr _ (by decide)).trans h.r11, by omega_using [hi], by omega_using []⟩)
+    ⟨5 * i, (ru.gpr _ (by decide)).trans h.r10, by omega_using [hi], by omega_using []⟩)
     fun v' ⟨rv, fv, lv⟩ => ?_)
   -- The slots after the selection.
   obtain envu : ∀ sl : Slot, env u.mem b sl = env s.mem b sl ∧ Lim u.mem (State.addr b) (offset sl) := fun sl =>
@@ -1301,18 +1337,18 @@ theorem combStep_ok {s₀ s : State} {b T : BitVec 32} {S i : Nat} {v : ℤ} (E 
   refine wp_dp (op2_imm (by decide)) fun z₁ uz₁ => wp_movw fun z₂ uz₂ => wp_mul fun z₃ uz₃ =>
     wp_mov (op2_lsr (by decide)) fun z₄ uz₄ => wp_dp (op2_imm (by decide)) fun z₅ uz₅ =>
     wp_dp (op2_reg _ _) fun z₆ uz₆ => wp_cmp (op2_imm (by decide)) fun z fz zz => WP.block_nil ?_
-  obtain r11y : y.gpr .r11 = BitVec.ofNat 32 (5 * i) := by
+  obtain r10y : y.gpr .r10 = BitVec.ofNat 32 (5 * i) := by
     rw [ky.rest.gpr _ (by decide), kx.rest.gpr _ (by decide), ux.other _ (by decide),
-      kw.rest.gpr _ (by decide), rv.gpr _ (by decide), ru.gpr _ (by decide), h.r11]
-  obtain r11z₁ : z₁.gpr .r11 = BitVec.ofNat 32 (5 * (i + 2)) := by
-    rw [uz₁.gpr, dpVal, r11y, nf.1]
-  obtain r11z : z.gpr .r11 = BitVec.ofNat 32 (5 * (i + 2)) := by
+      kw.rest.gpr _ (by decide), rv.gpr _ (by decide), ru.gpr _ (by decide), h.r10]
+  obtain r10z₁ : z₁.gpr .r10 = BitVec.ofNat 32 (5 * (i + 2)) := by
+    rw [uz₁.gpr, dpVal, r10y, nf.1]
+  obtain r10z : z.gpr .r10 = BitVec.ofNat 32 (5 * (i + 2)) := by
     rw [fz.gpr, uz₆.other _ (by decide), uz₅.other _ (by decide), uz₄.other _ (by decide),
-      uz₃.other _ (by decide), uz₂.other _ (by decide), r11z₁]
-  obtain r10z : z₆.gpr .r10 = ((205 : BitVec 16).setWidth 32 * BitVec.ofNat 32 (5 * (i + 2))) >>> 11 +
+      uz₃.other _ (by decide), uz₂.other _ (by decide), r10z₁]
+  obtain r8z : z₆.gpr .r8 = ((205 : BitVec 16).setWidth 32 * BitVec.ofNat 32 (5 * (i + 2))) >>> 11 +
       (BitVec.ofNat 32 (5 * (i + 2)) &&& (1 : BitVec 32)) := by
-    rw [uz₆.gpr, dpVal, uz₅.other _ (by decide), uz₄.gpr, uz₃.gpr, uz₂.gpr, uz₂.other _ (by decide), r11z₁,
-      uz₅.gpr, dpVal, uz₄.other _ (by decide), uz₃.other _ (by decide), uz₂.other _ (by decide), r11z₁]
+    rw [uz₆.gpr, dpVal, uz₅.other _ (by decide), uz₄.gpr, uz₃.gpr, uz₂.gpr, uz₂.other _ (by decide), r10z₁,
+      uz₅.gpr, dpVal, uz₄.other _ (by decide), uz₃.other _ (by decide), uz₂.other _ (by decide), r10z₁]
   -- What the step changed.
   obtain restz : Rest powersClob s z :=
     (ru.mono (by decide)).trans ((rv.mono (by decide)).trans (kw.rest.mono (by decide) |>.trans
@@ -1370,11 +1406,11 @@ theorem combStep_ok {s₀ s : State} {b T : BitVec 32} {S i : Nat} {v : ℤ} (E 
       exact hc
     · simp only [hlt, decide_false, Bool.false_eq_true, ↓reduceIte] at hc ⊢
       exact hc
-  refine fun hsz => ⟨?_, ⟨cy.of_rest ((uz₁.rest (ws := [.r9, .r10, .r11]) (by decide)).trans
+  refine fun hsz => ⟨?_, ⟨cy.of_rest ((uz₁.rest (ws := [.r8, .r9, .r10]) (by decide)).trans
       ((uz₂.rest (by decide)).trans ((uz₃.rest (by decide)).trans ((uz₄.rest (by decide)).trans
-      ((uz₅.rest (by decide)).trans ((uz₆.rest (by decide)).trans (fz.rest _))))))) (by decide), r11z,
+      ((uz₅.rest (by decide)).trans ((uz₆.rest (by decide)).trans (fz.rest _))))))) (by decide), r10z,
     by rw [memz]; exact ly, ?_, ?_, h.keep.trans pk, ?_, ?_⟩⟩
-  · rw [eval_ne, zz, r10z, nf.2, Bool.not_not]
+  · rw [eval_ne, zz, r8z, nf.2, Bool.not_not]
   · -- Slot 21 is still zero.
     rw [memz, ey, evalOps_unchanged _ _ _ (by simp only [addAffineOps, List.mem_cons,
       forall_eq_or_imp, fieldDest, List.not_mem_nil, false_implies, implies_true]; decide), ex']
@@ -1529,10 +1565,10 @@ theorem BitAt.of_fa {m m' : Mem} {b : BitVec 32} {S : Nat} (h : BitAt m b S) (hf
   rw [Offset.add_add] at e
   rw [e]; exact h k hk
 
-/-- A change of `r10` alone keeps a step's invariant. -/
-theorem StepInv.of_r10 {s₀ s t : State} {b T : BitVec 32} {S i : Nat} {v : ℤ} (h : StepInv s₀ b T S i v s)
-    (hr : Rest [.r10] s t) (hm : t.mem = s.mem) (hs : t.syms = s.syms) : StepInv s₀ b T S i v t :=
-  ⟨h.ctx.of_rest hr (by decide), (hr.gpr _ (by decide)).trans h.r11, by rw [hm]; exact h.lim,
+/-- A change of `r9` alone keeps a step's invariant. -/
+theorem StepInv.of_r9 {s₀ s t : State} {b T : BitVec 32} {S i : Nat} {v : ℤ} (h : StepInv s₀ b T S i v s)
+    (hr : Rest [.r9] s t) (hm : t.mem = s.mem) (hs : t.syms = s.syms) : StepInv s₀ b T S i v t :=
+  ⟨h.ctx.of_rest hr (by decide), (hr.gpr _ (by decide)).trans h.r10, by rw [hm]; exact h.lim,
     by rw [hm]; exact h.zero, by rw [hm]; exact h.acc,
     h.keep.trans (PointKeep.of_small hr (by decide) (o := 52) (n := 0) (by rw [hm]; exact Frame.refl _ _)
       le_rfl (by decide)),
@@ -1545,7 +1581,7 @@ private theorem passEnd_facts :
     ((BitVec.ofNat 32 (5 * (2 * 26)) &&& (1 : BitVec 32)) - (0 : BitVec 32) == 0) = true ∧
     (BitVec.ofNat 32 (5 * (2 * 26)) - (260 : BitVec 32) == 0) = true := by decide
 
-/-- After a pass: past the odd chunks', five doublings and `r11 = 0` (Z clear); past the even
+/-- After a pass: past the odd chunks', five doublings and `r10 = 0` (Z clear); past the even
 chunks', Z set. -/
 theorem passEndOdd_ok {s₀ s : State} {b T : BitVec 32} {S : Nat} {v₀ : ℤ}
     (h : OddInv s₀ b T S v₀ 25 s) :
@@ -1557,15 +1593,15 @@ theorem passEndOdd_ok {s₀ s : State} {b T : BitVec 32} {S : Nat} {v₀ : ℤ}
   rw [passEnd]
   refine WP.seq (wp_dp (op2_imm (by decide)) fun s₁ u₁ => wp_cmp (op2_imm (by decide)) fun s₂ g₂ z₂ =>
     WP.block_nil ?_)
-  obtain r2 : Rest [.r10] s s₂ := (u₁.rest (by decide)).trans (g₂.rest _)
+  obtain r2 : Rest [.r9] s s₂ := (u₁.rest (by decide)).trans (g₂.rest _)
   obtain m2 : s₂.mem = s.mem := by rw [g₂.mem, u₁.mem]
   obtain c2 : Ctx b s₂ := h.ctx.of_rest r2 (by decide)
-  refine WP.ite true (by rw [eval_ne, z₂, u₁.gpr, dpVal, h.r11, f1]; rfl) (fun _ => ?_) (fun e => absurd e (by decide))
+  refine WP.ite true (by rw [eval_ne, z₂, u₁.gpr, dpVal, h.r10, f1]; rfl) (fun _ => ?_) (fun e => absurd e (by decide))
   refine WP.seq (WP.mono (doublings_ok (v := v₀ + Comb26.oddSumZ S 25) c2 (by rw [m2]; exact h.lim)
     (by rw [m2]; exact h.acc))
     fun t ⟨at', lt, kt, ht⟩ => ?_)
   refine wp_movw fun t₁ v₁ => wp_cmp (op2_imm (by decide)) fun t₂ g z => WP.block_nil ?_
-  obtain r12 : Rest [.r11] t t₂ := (v₁.rest (by decide)).trans (g.rest _)
+  obtain r12 : Rest [.r10] t t₂ := (v₁.rest (by decide)).trans (g.rest _)
   obtain m12 : t₂.mem = t.mem := by rw [g.mem, v₁.mem]
   refine fun hs => ⟨by rw [eval_ne, z, v₁.gpr, f2]; rfl,
     ⟨(kt.ctx c2).of_rest r12 (by decide), by rw [(g.rest []).gpr _ (by decide), v₁.gpr, f3],
@@ -1581,14 +1617,14 @@ theorem passEndEven_ok {s₀ s : State} {b T : BitVec 32} {S : Nat} {w : ℤ}
     (h : EvenInv s₀ b T S w 26 s) :
     WP isa (passEnd umaal) s fun t => isa.eval .ne t = some false ∧ EvenInv s₀ b T S w 26 t := by
   obtain ⟨_, _, _, f4, f5⟩ := passEnd_facts
-  refine WP.mono_syms (Q := fun t => isa.eval .ne t = some false ∧ Rest [.r10] s t ∧ t.mem = s.mem) ?_
-    fun t ⟨e, r, m⟩ hs => ⟨e, h.of_r10 r m hs⟩
+  refine WP.mono_syms (Q := fun t => isa.eval .ne t = some false ∧ Rest [.r9] s t ∧ t.mem = s.mem) ?_
+    fun t ⟨e, r, m⟩ hs => ⟨e, h.of_r9 r m hs⟩
   rw [passEnd]
   refine WP.seq (wp_dp (op2_imm (by decide)) fun s₁ u₁ => wp_cmp (op2_imm (by decide)) fun s₂ g₂ z₂ =>
     WP.block_nil ?_)
-  refine WP.ite false (by rw [eval_ne, z₂, u₁.gpr, dpVal, h.r11, f4]; rfl) (fun e => absurd e (by decide)) (fun _ => ?_)
+  refine WP.ite false (by rw [eval_ne, z₂, u₁.gpr, dpVal, h.r10, f4]; rfl) (fun e => absurd e (by decide)) (fun _ => ?_)
   refine wp_cmp (op2_imm (by decide)) fun s₃ g₃ z₃ => WP.block_nil ?_
-  refine ⟨by rw [eval_ne, z₃, g₂.gpr, u₁.other _ (by decide), h.r11, f5]; rfl,
+  refine ⟨by rw [eval_ne, z₃, g₂.gpr, u₁.other _ (by decide), h.r10, f5]; rfl,
     (u₁.rest (by decide)).trans ((g₂.rest _).trans (g₃.rest _)), by rw [g₃.mem, g₂.mem, u₁.mem]⟩
 
 theorem combPasses_ok {s₀ s : State} {b T : BitVec 32} {S : Nat} {v₀ : ℤ} (E : CombEnv s₀ b T)
@@ -1640,7 +1676,7 @@ theorem combInit_ok {u : State} {b T : BitVec 32} (hcu : Ctx b u) (lu : AllLim u
     (by rw [cx.r0]; exact addr_add (by simp only [BIT]; omega_using [fit]))
     (in_base (List.mem_append_right _ cx.wr) (by decide) (by decide)) fun x₁ u₁ => ?_
   refine wp_mov (op2_imm (by decide)) fun x₂ u₂ => wp_dp (op2_reg _ _) fun x₃ u₃ => ?_
-  obtain r3 : Rest [.r9, .r10] x x₃ := (u₁.rest (by decide)).trans ((u₂.rest (by decide)).trans (u₃.rest (by decide)))
+  obtain r3 : Rest [.r8, .r9] x x₃ := (u₁.rest (by decide)).trans ((u₂.rest (by decide)).trans (u₃.rest (by decide)))
   obtain m3 : x₃.mem = x.mem := by rw [u₃.mem, u₂.mem, u₁.mem]
   obtain c3 : Ctx b x₃ := cx.of_rest r3 (by decide)
   obtain hm : x₃.gpr .r9 = 0 - BitVec.ofNat 32 (Comb26.topBit S).toNat := by
@@ -1653,7 +1689,7 @@ theorem combInit_ok {u : State} {b T : BitVec 32} (hcu : Ctx b u) (lu : AllLim u
   obtain kp : PointKeep b u w :=
     (PointKeep.of_small rv (by decide) fv (by decide) (by decide)).trans ((PointKeep.of_keep kx).trans
       ((PointKeep.of_small r3 (by decide) (o := 52) (n := 0) (by rw [m3]; exact Frame.refl _ _) le_rfl (by decide)).trans
-      ((PointKeep.of_keep ky).trans (PointKeep.of_small (uw.rest (ws := [.r11]) (by decide)) (by decide) (o := 52)
+      ((PointKeep.of_keep ky).trans (PointKeep.of_small (uw.rest (ws := [.r10]) (by decide)) (by decide) (o := 52)
         (n := 0) (by rw [uw.mem]; exact Frame.refl _ _) le_rfl (by decide)))))
   obtain ws : Frame [⟨State.addr b, 8192⟩] u.mem w.mem := kp.frame.sub fun r hr =>
     ⟨_, List.mem_singleton_self _, by
@@ -1663,7 +1699,7 @@ theorem combInit_ok {u : State} {b T : BitVec 32} (hcu : Ctx b u) (lu : AllLim u
     (by simpa only [List.mem_singleton, forall_eq] using apart)
   obtain e0 : point (evalOps startOps (env v.mem b)) 0 1 2 3 = Comb26.combStart false := rfl
   obtain e1 : point (evalOps startOps (env v.mem b)) 17 18 19 20 = Comb26.combStart true := rfl
-  refine fun hs => ⟨kp, ⟨tw, apart⟩, ⟨cy.of_rest (uw.rest (ws := [.r11]) (by decide)) (by decide),
+  refine fun hs => ⟨kp, ⟨tw, apart⟩, ⟨cy.of_rest (uw.rest (ws := [.r10]) (by decide)) (by decide),
     by rw [uw.gpr]; decide, by rw [uw.mem]; exact ly, by rw [uw.mem, ey, swapSel_21, m3, ex]; rfl, ?_,
     PointKeep.refl _ _, by rw [uw.mem]; exact (by rw [m3]; exact bx : BitAt x₃.mem b S).of_fa ky.frame,
     by rw [hs]; exact syu⟩⟩
@@ -1820,12 +1856,10 @@ end
 end
 
 /-!
-# Ed25519 on ARMv7: addresses past 4096, and `lr` saved
+# Ed25519 on ARMv7: addresses past 4096
 
 `scratchAddr_ok`: a pointer to an offset of the working space that a load's
-immediate cannot reach. The functions that call `vg_gf25519_r16_mul`, which
-overwrites `lr`, save it at `LRS` on entry (`saveLr_ok`) and reload it before
-returning (`loadLr_ok`).
+immediate cannot reach.
 -/
 
 @[expose] public section
@@ -1844,27 +1878,6 @@ theorem scratchAddr_ok {b : BitVec 32} {s : State} (hc : Ctx b s) (o : Nat) (ho 
   rw [hu.other _ (by decide), hc.r0, hu.gpr]
   refine congrArg (b + ·) (BitVec.eq_of_toNat_eq ?_)
   rw [movw_nat (by omega_using [ho]), toNat_imm (by omega_using [ho])]
-
-/-- `lr` stored at `LRS`. -/
-theorem saveLr_ok {b : BitVec 32} {s : State} (hc : Ctx b s) :
-    WP isa (.block (scratchAddr LRS ++ ([.str .lr .r12 0] : List Instr))) s fun t => Rest [.r12] s t ∧
-      t.mem = s.mem.writeW (State.addr b + BitVec.ofNat 64 LRS) (s.gpr .lr) := by
-  refine WP.append (scratchAddr_ok hc LRS (by decide)) fun u ⟨ur, um, up⟩ => ?_
-  refine wp_str (a := State.addr b + BitVec.ofNat 64 LRS) (by decide)
-    (by rw [up]; exact (congrArg State.addr (BitVec.add_zero _)).trans (hc.ptr_addr (by decide)))
-    (by rw [ur.wr]; exact in_base hc.wr (by decide) (by decide)) fun t ht => WP.block_nil ⟨ur.trans (ht.rest _), ?_⟩
-  rw [ht.mem, um, ur.gpr _ (by decide)]
-
-/-- `lr` reloaded from `LRS`. -/
-theorem loadLr_ok {b : BitVec 32} {s : State} (hc : Ctx b s) :
-    WP isa (.block (scratchAddr LRS ++ ([.ldr .lr .r12 0] : List Instr))) s fun t => Rest [.r12, .lr] s t ∧
-      t.mem = s.mem ∧ t.gpr .lr = s.mem.readW (State.addr b + BitVec.ofNat 64 LRS) 32 := by
-  refine WP.append (scratchAddr_ok hc LRS (by decide)) fun u ⟨ur, um, up⟩ => ?_
-  refine wp_ldr (a := State.addr b + BitVec.ofNat 64 LRS) (by decide)
-    (by rw [up]; exact (congrArg State.addr (BitVec.add_zero _)).trans (hc.ptr_addr (by decide)))
-    (by rw [ur.rd, ur.wr]; exact in_base (List.mem_append_right _ hc.wr) (by decide) (by decide))
-    fun t ht => WP.block_nil ⟨(ur.mono (by decide)).trans (ht.rest (by decide)), ht.mem.trans um, ?_⟩
-  rw [ht.gpr, um]
 
 end VG.Proof.Ed25519.Arm
 

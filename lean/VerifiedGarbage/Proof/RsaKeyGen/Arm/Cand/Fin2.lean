@@ -54,7 +54,7 @@ theorem ldrUsed_taint : Cert (.block [.ldr .r3 .r8 sUsed]) := ⟨_, by taint_dec
 theorem setMask_taint : Cert (.block (setS sMask 1)) := ⟨_, by taint_decide⟩
 theorem stat0_cmp_taint : Cert (.block [.ldr .r1 .r8 sStat, .cmp .r1 (.imm 0)]) := ⟨_, by taint_decide⟩
 theorem stat1_cmp_taint : Cert (.block [.ldr .r1 .r8 sStat, .cmp .r1 (.imm 1)]) := ⟨_, by taint_decide⟩
-theorem storeC_taint : ∃ hc, (VG.Taint.check VG.Arm.taint (Taint.ofRegs [.r7, .r8, .r9, .r10, .r11])
+theorem storeC_taint : ∃ hc, (VG.Taint.check VG.Arm.taint (Taint.ofRegs [.r7, .r8, .r9, .r10, .r5])
     (VG.Impl.Rsa.Arm.CrtValues.store aC) hc).isSome = true := ⟨_, by taint_decide⟩
 
 end VG.Proof.RsaKeyGen.Arm.Cand
@@ -275,15 +275,15 @@ theorem finPrime_vp (hC : aC ∈ L) (hU : sUsed ∈ LS) (hlt : ∀ σ, E σ → 
   simp only [finPrime, seqs]
   refine VP.seq (VP.block_append (St.psetS setMask_taint (by decide) (by decide) (by decide))
     (H := fun σ s => St P E A L (fun σ => upd (V σ) sMask 1) (sMask :: LS) σ s ∧ s.gpr .r10 = P.oP ∧
-      s.gpr .r11 = BitVec.ofNat 32 P.L) ?_) ?_
-  · show VP _ (.block ([(Reg.r10, foOut), (Reg.r11, foL)].map fun p => Instr.ldrSp p.1 p.2)) _
+      s.gpr .r5 = BitVec.ofNat 32 P.L) ?_) ?_
+  · show VP _ (.block ([(Reg.r10, foOut), (Reg.r5, foL)].map fun p => Instr.ldrSp p.1 p.2)) _
     refine VP.ldrSp (fun σ₁ σ₂ s₁ s₂ h₁ h₂ => ?_) fun σ s ⟨e, h, hw⟩ => ?_
     · rw [h₁.2.1.sp, h₁.2.1.pre.sp, h₂.2.1.sp, h₂.2.1.pre.sp]
     refine h.ldrSp (o := foOut) (by decide) fun s1 u1 => ?_
     have h1 := h.of_rest (u1.rest (ws := [.r10]) (by simp)) u1.mem
     refine h1.ldrSp (o := foL) (by decide) fun t u2 => WP.block_nil ?_
-    have r := (u1.rest (ws := [.r10, .r11]) (by simp)).trans (u2.rest (by simp))
-    exact ⟨⟨e, h1.of_rest (u2.rest (ws := [.r11]) (by simp)) u2.mem, hw.rest r⟩,
+    have r := (u1.rest (ws := [.r10, .r5]) (by simp)).trans (u2.rest (by simp))
+    exact ⟨⟨e, h1.of_rest (u2.rest (ws := [.r5]) (by simp)) u2.mem, hw.rest r⟩,
       by rw [u2.other _ (by decide), u1.gpr, h.pre.wO], by rw [u2.gpr, h.pre.wL]⟩
   refine VP.seq (G := fun σ s => St P E A L (fun σ => upd (V σ) sMask 1) (sMask :: LS) σ s ∧
     Spec.Rsa.bytesAt s.mem (State.addr P.oP) P.L = Spec.Rsa.i2osp (A σ aC) P.L) ?_
@@ -292,7 +292,7 @@ theorem finPrime_vp (hC : aC ∈ L) (hU : sUsed ∈ LS) (hlt : ∀ σ, E σ → 
         obtain ⟨e, b, r0, o, u⟩ := h
         refine ⟨e, b, r0, o, ?_⟩
         rw [u]; dsimp only; rw [upd_ne _ _ (by decide)])
-  refine VP.taint [.r7, .r8, .r9, .r10, .r11] storeC_taint (fun σ₁ σ₂ s₁ s₂ h₁ h₂ => ?_)
+  refine VP.taint [.r7, .r8, .r9, .r10, .r5] storeC_taint (fun σ₁ σ₂ s₁ s₂ h₁ h₂ => ?_)
     fun σ s ⟨⟨e, h, hw⟩, p10, p11⟩ => ?_
   · simp only [List.mem_cons, List.not_mem_nil, or_false]
     rintro r (rfl | rfl | rfl | rfl | rfl)

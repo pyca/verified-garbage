@@ -37,7 +37,6 @@ import VerifiedGarbage.Proof.Framework.Arm.RegUpd
 import VerifiedGarbage.Proof.Framework.Arm.RelCT
 import VerifiedGarbage.Proof.Framework.Range
 import VerifiedGarbage.Proof.Sha256.Stream
-meta import VerifiedGarbage.Impl.Aes.Arm.Alloc
 meta import VerifiedGarbage.Proof.AesGcm.Arm.CryptOk
 meta import VerifiedGarbage.Proof.AesGcm.Arm.Entry
 meta import VerifiedGarbage.Proof.AesGcm.Arm.Ghash1
@@ -92,7 +91,7 @@ theorem siLay {s₀ : State} (h : streamInitArm.pre s₀) :
 
 /-- After the entry, from `s₀`. -/
 structure SI1 (s₀ s₁ : State) : Prop where
-  env : Env (s₀.gpr .r0) (s₀.gpr .r3) (arg s₀ 0) s₀.sp (s₀.gpr .r7) (s₀.gpr .r8) s₁
+  env : Env (s₀.gpr .r0) (s₀.gpr .r3) (arg s₀ 0) s₀.sp (s₀.gpr .r11) (s₀.gpr .r8) s₁
   r4 : s₁.gpr .r4 = s₀.gpr .r1
   r5 : s₁.gpr .r5 = s₀.gpr .r2
   rd : s₁.rd = s₀.rd
@@ -120,7 +119,7 @@ theorem si1_wp {s₀ : State} (h : streamInitArm.pre s₀) : WP isa (.block stre
   · exact wr
 
 theorem si_j0In {s₀ s₁ : State} (h : streamInitArm.pre s₀) (h1 : SI1 s₀ s₁) :
-    J0In (s₀.gpr .r0) (s₀.gpr .r3) (arg s₀ 0) s₀.sp (s₀.gpr .r7) (s₀.gpr .r8) (ctxH s₀.mem (State.addr (s₀.gpr .r0)))
+    J0In (s₀.gpr .r0) (s₀.gpr .r3) (arg s₀ 0) s₀.sp (s₀.gpr .r11) (s₀.gpr .r8) (ctxH s₀.mem (State.addr (s₀.gpr .r0)))
       (s₀.gpr .r1) (s₀.gpr .r2).toNat s₁ := by
   have L := siLay h
   obtain ⟨hrd, -, -, -, dns, dnW, -, -, -, -, bn, -, -, -, fn, -, -, -, -⟩ := h
@@ -132,16 +131,16 @@ theorem si_j0In {s₀ s₁ : State} (h : streamInitArm.pre s₀) (h1 : SI1 s₀ 
 
 /-- After `j0`. -/
 def SI2 (s₀ s₂ : State) : Prop :=
-  ∃ s₁, SI1 s₀ s₁ ∧ J0Out (s₀.gpr .r0) (s₀.gpr .r3) (arg s₀ 0) s₀.sp (s₀.gpr .r8)
+  ∃ s₁, SI1 s₀ s₁ ∧ J0Out (s₀.gpr .r0) (s₀.gpr .r3) (arg s₀ 0) s₀.sp (s₀.gpr .r11) (s₀.gpr .r8)
     (ctxH s₀.mem (State.addr (s₀.gpr .r0))) (bytesAt s₁.mem (State.addr (s₀.gpr .r1)) (s₀.gpr .r2).toNat) s₁.mem s₂
 
 theorem si_fin {s₀ s₂ : State} (h : streamInitArm.pre s₀) (h2 : SI2 s₀ s₂) :
     WP isa (.block restore) s₂ fun s' => abiPreserved s₀ s' ∧ streamInitArm.post s₀ s' := by
   have L := siLay h
   obtain ⟨s₁, h1, ho⟩ := h2
-  obtain ⟨k7, he⟩ := ho.env
+  have he := ho.env
   obtain ⟨-, -, -, -, -, dnW, -, -, -, -, -, -, -, -, fn, -, fW, -, -⟩ := h
-  refine WP.mono (restore_ok he.r11 fW (covers_left he.perm.w) (h1.saved.frame ho.frame (saved_j0Frame L)) he.sp)
+  refine WP.mono (restore_ok he.r7 he.r11 fW (covers_left he.perm.w) (h1.saved.frame ho.frame (saved_j0Frame L)) he.sp)
     fun s' hh => ⟨hh.1, fun ciph => ?_⟩
   have hm := hh.2.1
   have hiv : bytesAt s₁.mem (State.addr (s₀.gpr .r1)) (s₀.gpr .r2).toNat =
@@ -194,7 +193,7 @@ theorem saLay {s₀ : State} (h : streamAadArm.pre s₀) :
 
 /-- After the entry, from `s₀`. -/
 structure SA1 (s₀ s₁ : State) : Prop where
-  env : Env (s₀.gpr .r0) (s₀.gpr .r1) (arg s₀ 2) s₀.sp (s₀.gpr .r7) (s₀.gpr .r8) s₁
+  env : Env (s₀.gpr .r0) (s₀.gpr .r1) (arg s₀ 2) s₀.sp (s₀.gpr .r11) (s₀.gpr .r8) s₁
   r4 : s₁.gpr .r4 = arg s₀ 0
   r5 : s₁.gpr .r5 = arg s₀ 1
   r6 : s₁.gpr .r6 = BitVec.ofNat 32 ((s₀.gpr .r2).toNat % 16)
@@ -238,7 +237,7 @@ theorem sa1_wp {s₀ : State} (h : streamAadArm.pre s₀) : WP isa (.block strea
 
 theorem sa_absIn {s₀ s₁ : State} (h : streamAadArm.pre s₀) (h1 : SA1 s₀ s₁) {x : List Byte}
     (hx : x.length % 16 = (s₀.gpr .r2).toNat % 16) :
-    AbsIn (s₀.gpr .r0) (s₀.gpr .r1) (arg s₀ 2) s₀.sp (s₀.gpr .r7) (s₀.gpr .r8) 16
+    AbsIn (s₀.gpr .r0) (s₀.gpr .r1) (arg s₀ 2) s₀.sp (s₀.gpr .r11) (s₀.gpr .r8) 16
       (ctxH s₀.mem (State.addr (s₀.gpr .r0))) x (arg s₀ 0) (arg s₀ 1).toNat s₁ := by
   have L := saLay h
   obtain ⟨hrd, -, -, -, dDs, dDW, -, -, -, -, bD, -, -, -, -, fD, -, -, -⟩ := h
@@ -250,7 +249,7 @@ theorem sa_absIn {s₀ s₁ : State} (h : streamAadArm.pre s₀) (h1 : SA1 s₀ 
 
 /-- After `absorb`. -/
 def SA2 (s₀ : State) (x : List Byte) (s₂ : State) : Prop :=
-  ∃ s₁, SA1 s₀ s₁ ∧ AbsOut (s₀.gpr .r0) (s₀.gpr .r1) (arg s₀ 2) s₀.sp (s₀.gpr .r7) (s₀.gpr .r8) 16
+  ∃ s₁, SA1 s₀ s₁ ∧ AbsOut (s₀.gpr .r0) (s₀.gpr .r1) (arg s₀ 2) s₀.sp (s₀.gpr .r11) (s₀.gpr .r8) 16
     (ctxH s₀.mem (State.addr (s₀.gpr .r0))) x (x ++ bytesAt s₁.mem (State.addr (arg s₀ 0)) (arg s₀ 1).toNat) s₁.mem s₂
 
 theorem sa_fin {s₀ s₂ : State} (h : streamAadArm.pre s₀) {x : List Byte} (h2 : SA2 s₀ x s₂) :
@@ -262,7 +261,7 @@ theorem sa_fin {s₀ s₂ : State} (h : streamAadArm.pre s₀) {x : List Byte} (
   obtain ⟨s₁, h1, ho⟩ := h2
   have he := ho.env
   obtain ⟨-, -, -, -, -, dDW, dsW, -, -, -, -, -, -, -, -, fD, fW, -, -⟩ := h
-  refine WP.mono (restore_ok he.r11 fW (covers_left he.perm.w) (h1.saved.frame ho.frame (saved_absFrame L (.inr rfl)))
+  refine WP.mono (restore_ok he.r7 he.r11 fW (covers_left he.perm.w) (h1.saved.frame ho.frame (saved_absFrame L (.inr rfl)))
     he.sp) fun s' hh => ⟨hh.1, fun ciph iv hs => ?_⟩
   have hm := hh.2.1
   have hd : bytesAt s₁.mem (State.addr (arg s₀ 0)) (arg s₀ 1).toNat =
@@ -369,12 +368,12 @@ theorem streamInit_rel [VG.Proof.Gcm.Arm.GhashLaw] {s₀ s₀' : State} (h0 : st
         exact ⟨_, _, _, this⟩))
     (fun s h1 => WP.mono (j0_ok (siLay h0) (si_j0In h0 h1)) fun s' ho => ⟨s, h1, ho⟩)
     (fun s h1 => WP.mono (j0_ok (siLay h0') (si_j0In h0' h1)) fun s' ho => ⟨s, h1, ho⟩)
-  obtain ⟨_, hB⟩ : ∃ h, (taint.check (Taint.ofRegs [.r11]) (.block restore) h).isSome = true := ⟨_, by taint_decide⟩
+  obtain ⟨_, hB⟩ : ∃ h, (taint.check (Taint.ofRegs [.r7]) (.block restore) h).isSome = true := ⟨_, by taint_decide⟩
   have c := RelCT.taint (A := taint) (P := fun s₁ s₂ => SI2 s₀ s₁ ∧ SI2 s₀' s₂) (c := .block restore)
-    (Taint.ofRegs [.r11]) (fun s₁ s₂ ⟨⟨_, _, h₁⟩, ⟨_, _, h₂⟩⟩ => Taint.agree_ofRegs fun r hr => by
+    (Taint.ofRegs [.r7]) (fun s₁ s₂ ⟨⟨_, _, h₁⟩, ⟨_, _, h₂⟩⟩ => Taint.agree_ofRegs fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
-      obtain ⟨_, e₁⟩ := h₁.env; obtain ⟨_, e₂⟩ := h₂.env
-      rw [e₁.r11, e₂.r11, q₅]) hB
+      have e₁ := h₁.env; have e₂ := h₂.env
+      rw [e₁.r7, e₂.r7, q₅]) hB
   exact a.seq (b.seq c)
 
 theorem streamInit_ct [VG.Proof.Gcm.Arm.GhashLaw] : ConstantTime isa streamInitArm.pre streamInitArm.pub streamInit :=
@@ -419,12 +418,12 @@ theorem streamAad_rel [VG.Proof.Gcm.Arm.GhashLaw] {s₀ s₀' : State} (h0 : str
       (by simp))) fun s' ho => ⟨_, s, h1, ho⟩)
     (fun s h1 => WP.mono (absorb_ok (saLay h0') (.inr rfl) (sa_absIn h0' h1
       (x := List.replicate ((s₀'.gpr .r2).toNat % 16) 0) (by simp))) fun s' ho => ⟨_, s, h1, ho⟩)
-  obtain ⟨_, hB⟩ : ∃ h, (taint.check (Taint.ofRegs [.r11]) (.block restore) h).isSome = true := ⟨_, by taint_decide⟩
+  obtain ⟨_, hB⟩ : ∃ h, (taint.check (Taint.ofRegs [.r7]) (.block restore) h).isSome = true := ⟨_, by taint_decide⟩
   have c := RelCT.taint (A := taint) (P := fun s₁ s₂ => (∃ x, SA2 s₀ x s₁) ∧ ∃ x, SA2 s₀' x s₂)
-    (c := .block restore) (Taint.ofRegs [.r11]) (fun s₁ s₂ ⟨⟨_, _, _, h₁⟩, ⟨_, _, _, h₂⟩⟩ =>
+    (c := .block restore) (Taint.ofRegs [.r7]) (fun s₁ s₂ ⟨⟨_, _, _, h₁⟩, ⟨_, _, _, h₂⟩⟩ =>
       Taint.agree_ofRegs fun r hr => by
         simp only [List.mem_singleton] at hr; subst hr
-        rw [h₁.env.r11, h₂.env.r11, q₇]) hB
+        rw [h₁.env.r7, h₂.env.r7, q₇]) hB
   exact a.seq (b.seq c)
 
 theorem streamAad_ct [VG.Proof.Gcm.Arm.GhashLaw] : ConstantTime isa streamAadArm.pre streamAadArm.pub streamAad :=
@@ -445,7 +444,7 @@ section
 
 Untrusted: everything here is checked by Lean. The blocks are checked by the
 taint analysis, from the registers the correctness proof pins (the
-arguments, then `r8`, `r9` and `r11`); the calls of `vg_aes_expand_key_scratch` and
+arguments, then `r8`, `r9` and `r7`); the calls of `vg_aes_expand_key_scratch` and
 `vg_aes_ctr32` are constant time by their own proofs (`key_rel`, `ctr_rel`),
 with the same arguments in both runs.
 -/
@@ -456,7 +455,7 @@ namespace VG.Proof.AesGcm.Arm
 
 open VG VG.Arm VG.Impl.AesGcm.Arm
 
-theorem IS4.r11 {s₀ s₄ : State} (h : initArm.pre s₀) (h4 : IS4 s₀ s₄) : s₄.gpr .r11 = s₀.gpr .r3 := by
+theorem IS4.r7 {s₀ s₄ : State} (h : initArm.pre s₀) (h4 : IS4 s₀ s₄) : s₄.gpr .r7 = s₀.gpr .r3 := by
   obtain ⟨s₃, h3, cp⟩ := h4
   obtain ⟨-, -, -, -, -, -, -, -, -, g11, -⟩ := h3.facts h
   rw [cp.saved _ (by decide) (by decide), g11]
@@ -478,10 +477,10 @@ theorem init_rel {s₀ s₀' : State} (h0 : initArm.pre s₀) (h0' : initArm.pre
     (fun s₁ h1 => WP.mono (key_call (init_kc h0 h1)) fun s₂ kp => ⟨s₁, h1, kp⟩)
     (fun s₁ h1 => WP.mono (key_call (init_kc h0' h1)) fun s₂ kp => ⟨s₁, h1, kp⟩)
   have c := rel_agree (F := IS2 s₀) (F' := IS2 s₀') (G := IS3 s₀) (G' := IS3 s₀') (c := .block initArgs)
-    (Taint.ofRegs [.r8, .r9, .r11])
+    (Taint.ofRegs [.r8, .r9, .r7])
     (fun s s' e e' => by
-      obtain ⟨g9, g11, g8, -⟩ := e.g
-      obtain ⟨g9', g11', g8', -⟩ := e'.g
+      obtain ⟨g9, g11, -, g8, -⟩ := e.g
+      obtain ⟨g9', g11', -, g8', -⟩ := e'.g
       refine Taint.agree_ofRegs fun r hr => ?_
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl
@@ -493,17 +492,17 @@ theorem init_rel {s₀ s₀' : State} (h0 : initArm.pre s₀) (h0' : initArm.pre
   have d := rel_wp (F := IS3 s₀) (F' := IS3 s₀') (G := IS4 s₀) (G' := IS4 s₀')
     (ctr_rel fun s₁ s₂ h => ⟨_, _, _, _, _, _, init_cc h0 h.1,
       by have := init_cc h0' h.2; rwa [← q₃, ← q₄, eR] at this,
-      by obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, e⟩ := h.1.facts h0
-         obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, e'⟩ := h.2.facts h0'
+      by obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, e⟩ := h.1.facts h0
+         obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, e'⟩ := h.2.facts h0'
          rw [e, e', q₀]⟩)
     (fun s₃ h3 => WP.mono (ctr_call (init_cc h0 h3)) fun s₄ cp => ⟨s₃, h3, cp⟩)
     (fun s₃ h3 => WP.mono (ctr_call (init_cc h0' h3)) fun s₄ cp => ⟨s₃, h3, cp⟩)
-  obtain ⟨_, hB⟩ : ∃ h, (taint.check (Taint.ofRegs [.r11]) (.block restore) h).isSome = true :=
+  obtain ⟨_, hB⟩ : ∃ h, (taint.check (Taint.ofRegs [.r7]) (.block restore) h).isSome = true :=
     ⟨_, by taint_decide⟩
-  have e := RelCT.taint (A := taint) (P := fun s₁ s₂ => IS4 s₀ s₁ ∧ IS4 s₀' s₂) (c := .block restore) (Taint.ofRegs [.r11])
+  have e := RelCT.taint (A := taint) (P := fun s₁ s₂ => IS4 s₀ s₁ ∧ IS4 s₀' s₂) (c := .block restore) (Taint.ofRegs [.r7])
     (fun s₁ s₂ h => Taint.agree_ofRegs fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      subst hr; rw [h.1.r11 h0, h.2.r11 h0', q₄]) hB
+      subst hr; rw [h.1.r7 h0, h.2.r7 h0', q₄]) hB
   exact a.seq (b.seq (c.seq (d.seq e)))
 
 theorem init_ct : ConstantTime isa initArm.pre initArm.pub init :=

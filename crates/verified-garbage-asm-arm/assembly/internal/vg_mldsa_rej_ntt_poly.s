@@ -108,16 +108,16 @@ vg_mldsa_rej_ntt_poly:
 	lsl r10, r10, #25
 	add r10, r4, r10, lsr #9
 	add r10, r10, r12, lsl #8
-	sub r11, r2, #256
-	lsr r11, r11, #31
-	cmp r11, #0
+	sub lr, r2, #256
+	lsr lr, lr, #31
+	cmp lr, #0
 	beq 21f
-	sub r11, r10, r1
-	lsr r11, r11, #31
-	cmp r11, #0
+	sub lr, r10, r1
+	lsr lr, lr, #31
+	cmp lr, #0
 	beq 22f
-	add r11, r5, r2, lsl #2
-	str r10, [r11, #0]
+	add lr, r5, r2, lsl #2
+	str r10, [lr, #0]
 	add r2, r2, #1
 22:
 21:
@@ -215,16 +215,16 @@ vg_mldsa_rej_ntt_poly:
 	lsl r10, r10, #25
 	add r10, r4, r10, lsr #9
 	add r10, r10, r12, lsl #8
-	sub r11, r2, #256
-	lsr r11, r11, #31
-	cmp r11, #0
+	sub lr, r2, #256
+	lsr lr, lr, #31
+	cmp lr, #0
 	beq 25f
-	sub r11, r10, r1
-	lsr r11, r11, #31
-	cmp r11, #0
+	sub lr, r10, r1
+	lsr lr, lr, #31
+	cmp lr, #0
 	beq 26f
-	add r11, r5, r2, lsl #2
-	str r10, [r11, #0]
+	add lr, r5, r2, lsl #2
+	str r10, [lr, #0]
 	add r2, r2, #1
 26:
 25:

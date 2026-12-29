@@ -19,16 +19,16 @@ namespace VG.Impl.Rsa.Arm.Div
 open VG VG.Arm VG.Impl.Bignum.Arm
 
 def quotientArgs : List Instr :=
-  [.ldr .r0 .r8 0, .ldr .lr .r8 16, .mov .r11 (.imm 0)]
+  [.ldr .r0 .r8 0, .ldr .lr .r8 16, .mov .r5 (.imm 0)]
 def remainderArgs : List Instr :=
   [.ldr .r0 .r8 4, .ldr .lr .r8 16, .dp .add .lr .lr (.imm 1)]
 def subtractArgs : List Instr :=
   [.ldr .r0 .r8 12, .ldr .r10 .r8 4, .ldr .r12 .r8 8,
    .mov .r9 (.reg .r10), .ldr .r7 .r8 16, .dp .add .r7 .r7 (.imm 1),
-   .mov .lr (.reg .r7), .mov .r11 (.imm 0)]
+   .mov .lr (.reg .r7), .mov .r5 (.imm 0)]
 def quotientBit : List Instr :=
-  [.ldr .r0 .r8 0, .ldr .r3 .r0 0, .dp .eor .r11 .r11 (.imm 1),
-   .dp .add .r3 .r3 (.reg .r11), .str .r3 .r0 0, .subs .r6 .r6 (.imm 1)]
+  [.ldr .r0 .r8 0, .ldr .r3 .r0 0, .dp .eor .r5 .r5 (.imm 1),
+   .dp .add .r3 .r3 (.reg .r5), .str .r3 .r0 0, .subs .r6 .r6 (.imm 1)]
 
 def shift : Prog isa :=
   .seq (.block quotientArgs) (.seq shiftLeft (.seq (.block remainderArgs) shiftLeft))

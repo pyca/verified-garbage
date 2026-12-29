@@ -18,7 +18,7 @@ import VerifiedGarbage.Proof.Framework.Contract
 
 As on x86-64: what the function's own instructions do, in its layout: copies
 (`copy_okB`, with ML-KEM's `copy_loop`), stores of a byte or of a word
-(`setB_okB`, `setW_okB`), the AND of a result into `r11` (`and11_ok`), and the
+(`setB_okB`, `setW_okB`), the AND of a result into `r9` (`and11_ok`), and the
 counters in `scratch` (`addW_ok`, `decW_ok`).
 -/
 
@@ -338,14 +338,14 @@ theorem setW_okB {p : Ptr} {v : Nat} (ho : p.2 < 4096) (hb : p.1 ∈ bases) (hc 
 
 end
 
-/-! ## Results in `r11` -/
+/-! ## Results in `r9` -/
 
 /-- A result (1 or 0) as a register. -/
 abbrev bit (b : Prop) [Decidable b] : BitVec 32 := if b then 1 else 0
 
 theorem and11_ok (s : State) :
-    WP isa (.block [.dp .and .r11 .r11 (.reg .r0)]) s fun s' =>
-      s'.gpr .r11 = s.gpr .r11 &&& s.gpr .r0 ∧ Keep [.r11] s s' := by
+    WP isa (.block [.dp .and .r9 .r9 (.reg .r0)]) s fun s' =>
+      s'.gpr .r9 = s.gpr .r9 &&& s.gpr .r0 ∧ Keep [.r9] s s' := by
   run_block []
   refine ⟨trivial, fun r hr => ?_, rfl, rfl, rfl, rfl⟩
   simp only [List.mem_singleton] at hr; simp [hr]
@@ -355,9 +355,9 @@ theorem bit_and {a b : Prop} [Decidable a] [Decidable b] {x y : BitVec 32} (hx :
   subst hx hy
   by_cases ha : a <;> by_cases hb : b <;> simp [bit, ha, hb]
 
-/-- A block that writes `r11` alone, and flags, leaves `PostB` but for `r11`. -/
-theorem postB11 {D : Nat} {s s' : State} (k : Keep [.r11] s s') (W : List Region) :
-    PostB D s s' W ∧ ∀ r ∈ preserved, r ≠ .lr → r ≠ .r11 → s'.gpr r = s.gpr r :=
+/-- A block that writes `r9` alone, and flags, leaves `PostB` but for `r9`. -/
+theorem postB11 {D : Nat} {s s' : State} (k : Keep [.r9] s s') (W : List Region) :
+    PostB D s s' W ∧ ∀ r ∈ preserved, r ≠ .lr → r ≠ .r9 → s'.gpr r = s.gpr r :=
   ⟨⟨k.rd, k.wr, fun r hr => k.gpr r (by revert hr; decide +revert), k.sp, by rw [k.mem]; exact Frame.refl _ _⟩,
     fun r _ _ hne => k.gpr r (by simpa using hne)⟩
 

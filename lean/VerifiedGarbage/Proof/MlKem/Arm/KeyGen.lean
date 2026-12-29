@@ -119,7 +119,7 @@ end
 structure KEnv (K : KemLay) (s₀ s : State) : Prop where
   ctx : Ctx (lay s₀ K) s
   r4 : s.gpr .r4 = pSeed s₀
-  r5 : s.gpr .r5 = pEk s₀
+  r8 : s.gpr .r8 = pEk s₀
   r6 : s.gpr .r6 = pDk s₀
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
@@ -133,7 +133,7 @@ def okW (K : KemLay) (w : Nat × Nat × Nat) : Bool := sepB (kSz K) (0, 840, 36)
 
 /-- The buffer of each pointer register. -/
 def kidx : Reg → Nat
-  | .r4 => 2 | .r5 => 3 | .r6 => 4 | _ => 0
+  | .r4 => 2 | .r8 => 3 | .r6 => 4 | _ => 0
 
 /-- Decides a fact about the offsets in the buffers. -/
 macro "ldecide" : tactic => `(tactic| plain_simp_names first
@@ -144,7 +144,7 @@ macro "ldecide" : tactic => `(tactic| plain_simp_names first
                       kdecide))
 
 theorem KEnv.keep {K : KemLay} {s₀ s s' : State} (hp : Pre K s₀) (h : KEnv K s₀ s) {xs : List Reg}
-    {W : List (Nat × Nat × Nat)} (hk : KeptX xs ((lay s₀ K).RL W) s s') (hx : ∀ r ∈ [Reg.r4, .r5, .r6, .r7], r ∉ xs)
+    {W : List (Nat × Nat × Nat)} (hk : KeptX xs ((lay s₀ K).RL W) s s') (hx : ∀ r ∈ [Reg.r4, .r8, .r6, .r7], r ∉ xs)
     (hW : W.all (okW K) = true) : KEnv K s₀ s' := by
   obtain hL := lay_ok hp
   obtain h1 : sepAll (lay s₀ K).sizes (0, 840, 36) W = true :=
@@ -159,7 +159,7 @@ theorem KEnv.keep {K : KemLay} {s₀ s s' : State} (hp : Pre K s₀) (h : KEnv K
   refine ⟨hk.ctx (by simp at hx; exact hx.2.2.2) h.ctx, ?_, ?_, ?_, hk.rd.trans h.rd, hk.wr.trans h.wr,
     hk.sp.trans h.sp, fun i hi => ?_, ?_, ?_⟩
   · rw [hk.cs .r4 (by decide) (by decide) (hx .r4 (by simp)), h.r4]
-  · rw [hk.cs .r5 (by decide) (by decide) (hx .r5 (by simp)), h.r5]
+  · rw [hk.cs .r8 (by decide) (by decide) (hx .r8 (by simp)), h.r8]
   · rw [hk.cs .r6 (by decide) (by decide) (hx .r6 (by simp)), h.r6]
   · rw [hk.frame.readW (r := Lay.R (lay s₀ K) 0 840 36)
       (by rw [Offset.add_ofNat_add_ofNat]; exact Offset.contains _ (by omega_using []) (by omega_using [hi]) (by omega_using [])) hd (by decide)]
@@ -242,7 +242,7 @@ theorem setup_ok {K : KemLay} {s₀ : State} (hp : Pre K s₀) :
 /-! ## Pieces of the hashes -/
 
 theorem pieceK {K : KemLay} {s₀ s : State} (hp : Pre K s₀) (h : KEnv K s₀ s) {p : Piece} {w : Bool}
-    (hb : p.base = .r4 ∨ p.base = .r5 ∨ p.base = .r6 ∨ p.base = .r7) (hw : w = true → p.base ≠ .r4)
+    (hb : p.base = .r4 ∨ p.base = .r8 ∨ p.base = .r6 ∨ p.base = .r7) (hw : w = true → p.base ≠ .r4)
     (hoe : encodable (BitVec.ofNat 32 p.off) = true) (hle : encodable (BitVec.ofNat 32 p.len) = true)
     (hpos : 0 < p.len) (hlt : p.off + p.len < 2 ^ 32)
     (hsep : sepAll (kSz K) (kidx p.base, p.off, p.len) kRegs = true) :
@@ -255,7 +255,7 @@ theorem pieceK {K : KemLay} {s₀ s : State} (hp : Pre K s₀) (h : KEnv K s₀ 
   · rcases hb with e | e | e | e <;> rw [e] <;> decide
   · rcases hb with e | e | e | e <;> rw [e]
     · exact h.r4
-    · exact h.r5
+    · exact h.r8
     · exact h.r6
     · exact h.ctx.r7
   · cases w
@@ -391,7 +391,7 @@ theorem okK_succ (K : KemLay) (s₀ : State) (i : Nat) :
 structure KRow (K : KemLay) (s₀ : State) (i : Nat) (s : State) : Prop where
   env : KEnv K s₀ s
   r9 : s.gpr .r9 = BitVec.ofNat 32 i
-  r11 : s.gpr .r11 = if okK K s₀ i then 1 else 0
+  r5 : s.gpr .r5 = if okK K s₀ i then 1 else 0
   rho : bytesAt s.mem ((lay s₀ K).A 0 oSeed) 32 = ρ₀ K s₀
   slots : ∀ N < 2 * K.k, PolyIs s.mem ((lay s₀ K).A 0 (oPoly (K.k + N)))
     (ntt (VG.Proof.MlKem.cbd (VG.Proof.MlKem.KPke.kgSigma K.p (D s₀)) N))
@@ -428,25 +428,25 @@ theorem rowK_ok {K : KemLay} (hK : K.WF) {i : Nat} (hi : i < K.k) : (rowK K i).a
 /-- The row's facts at its start `s`, for its `RowSum`. -/
 theorem KRow.rowPre {K : KemLay} {s₀ : State} (hp : Pre K s₀) {i : Nat} (hi : i < K.k) {s : State}
     (h : KRow K s₀ i s) : RowPre K (lay s₀ K) (ρ₀ K s₀) (sK K s₀) i (okK K s₀ i) s :=
-  ⟨hp.wf, h.env.ctx, hi, h.r9, h.r11, h.rho, fun j hj => h.slots j (by omega_using [hj])⟩
+  ⟨hp.wf, h.env.ctx, hi, h.r9, h.r5, h.rho, fun j hj => h.slots j (by omega_using [hj])⟩
 
 section
 variable (K : KemLay) (s₀ : State) (i : Nat) (s : State)
 
 /-- After the arguments of `t̂[i] += ê[i]`. -/
 structure KR2 (s₂ : State) : Prop where
-  kx : KeptX [.r9, .r10, .r11] ((lay s₀ K).RL (rowK K i)) s s₂
+  kx : KeptX [.r5, .r9, .r10] ((lay s₀ K).RL (rowK K i)) s s₂
   r9 : s₂.gpr .r9 = BitVec.ofNat 32 i
   r0 : s₂.gpr .r0 = (lay s₀ K).ptr 0 + BitVec.ofNat 32 K.oAcc
   r1 : s₂.gpr .r1 = (lay s₀ K).ptr 0 + BitVec.ofNat 32 (oPoly (K.k + (K.k + i)))
-  r11 : s₂.gpr .r11 = if okK K s₀ (i + 1) then 1 else 0
+  r5 : s₂.gpr .r5 = if okK K s₀ (i + 1) then 1 else 0
   acc : PolyIs s₂.mem ((lay s₀ K).A 0 K.oAcc) (VG.Proof.MlKem.KPke.dotK (aK K s₀ i) (sK K s₀) K.k)
 
 /-- After `t̂[i]`. -/
 structure KR3 (s₃ : State) : Prop where
-  kx : KeptX [.r9, .r10, .r11] ((lay s₀ K).RL (rowK K i)) s s₃
+  kx : KeptX [.r5, .r9, .r10] ((lay s₀ K).RL (rowK K i)) s s₃
   r9 : s₃.gpr .r9 = BitVec.ofNat 32 i
-  r11 : s₃.gpr .r11 = if okK K s₀ (i + 1) then 1 else 0
+  r5 : s₃.gpr .r5 = if okK K s₀ (i + 1) then 1 else 0
   acc : PolyIs s₃.mem ((lay s₀ K).A 0 K.oAcc) (tK K s₀ i)
 
 /-- After the arguments of its encoding. -/
@@ -457,9 +457,9 @@ structure KR4 (s₄ : State) : Prop where
 
 /-- After its encoding. -/
 structure KR5 (s₅ : State) : Prop where
-  kx : KeptX [.r9, .r10, .r11] ((lay s₀ K).RL (rowK K i)) s s₅
+  kx : KeptX [.r5, .r9, .r10] ((lay s₀ K).RL (rowK K i)) s s₅
   r9 : s₅.gpr .r9 = BitVec.ofNat 32 i
-  r11 : s₅.gpr .r11 = if okK K s₀ (i + 1) then 1 else 0
+  r5 : s₅.gpr .r5 = if okK K s₀ (i + 1) then 1 else 0
   enc : bytesAt s₅.mem ((lay s₀ K).A 3 (384 * i)) 384 = encode12 (tK K s₀ i)
 
 end
@@ -482,7 +482,7 @@ theorem kr2_ok {s₁ : State}
   rw [slot_eq _ (by offs), show oPoly (2 * K.k) + 1024 * i = oPoly (K.k + (K.k + i)) by offs] at a1
   exact ⟨((r.kx.weaken (by simp)).monoL (by simp)).trans (o₂.x _ _),
     by rw [o₂.cs .r9 (by decide) (by decide), g9₁], a0, a1,
-    by rw [o₂.cs .r11 (by decide) (by decide), r.r11, ← okK_succ],
+    by rw [o₂.cs .r5 (by decide) (by decide), r.r5, ← okK_succ],
     by rw [o₂.mem, ← rowAcc_eq]; exact r.acc⟩
 
 theorem kr3_ok {s₂ : State} (r : KR2 K s₀ i s s₂) : WP isa callAdd s₂ (KR3 K s₀ i s) := by
@@ -494,17 +494,17 @@ theorem kr3_ok {s₂ : State} (r : KR2 K s₀ i s s₂) : WP isa callAdd s₂ (K
     Lay.polyIs_keep hL r.kx.frame (c_slots (K.k + i) (by omega_using [hi])) (h.slots (K.k + i) (by omega_using [hi]))
   exact addL hL r.r0 r.r1 c_add hc₂.buf0 (mem_rd_wr hc₂.buf0) r.acc sl₂ fun s₃ k₃ p₃ =>
     ⟨r.kx.trans ((k₃.x _).monoL (by simp)), by rw [k₃.cs .r9 (by decide) (by decide), r.r9],
-      by rw [k₃.cs .r11 (by decide) (by decide), r.r11], p₃⟩
+      by rw [k₃.cs .r5 (by decide) (by decide), r.r5], p₃⟩
 
 theorem kr4_ok {s₃ : State} (r : KR3 K s₀ i s s₃) :
-    WP isa (.block (ptrTo .r0 .r7 K.oAcc :: at384 .r1 .r5 .r9)) s₃ (KR4 K s₀ i s) := by
+    WP isa (.block (ptrTo .r0 .r7 K.oAcc :: at384 .r1 .r8 .r9)) s₃ (KR4 K s₀ i s) := by
   have hK := hp.wf
   obtain hc₃ := h.ctxOf r.kx (by decide)
-  obtain g5₃ : s₃.gpr .r5 = pEk s₀ := by rw [r.kx.cs .r5 (by decide) (by decide) (by decide), h.env.r5]
-  refine WP.mono (ptr384_ok (b := .r5) (.inl rfl) hc₃.r7 g5₃ r.r9 (by kenc)) fun s₄ ⟨o₄, b0, b1⟩ => ?_
+  obtain g5₃ : s₃.gpr .r8 = pEk s₀ := by rw [r.kx.cs .r8 (by decide) (by decide) (by decide), h.env.r8]
+  refine WP.mono (ptr384_ok (b := .r8) (.inl rfl) hc₃.r7 g5₃ r.r9 (by kenc)) fun s₄ ⟨o₄, b0, b1⟩ => ?_
   rw [at384_eq _ (by offs)] at b1
   exact ⟨⟨r.kx.trans (o₄.x _ _), by rw [o₄.cs .r9 (by decide) (by decide), r.r9],
-    by rw [o₄.cs .r11 (by decide) (by decide), r.r11], by rw [o₄.mem]; exact r.acc⟩, b0, b1⟩
+    by rw [o₄.cs .r5 (by decide) (by decide), r.r5], by rw [o₄.mem]; exact r.acc⟩, b0, b1⟩
 
 theorem kr5_ok {s₄ : State} (r : KR4 K s₀ i s s₄) : WP isa callEncode12 s₄ (KR5 K s₀ i s) := by
   obtain hL := lay_ok hp
@@ -514,7 +514,7 @@ theorem kr5_ok {s₄ : State} (r : KR4 K s₀ i s s₄) : WP isa callEncode12 s�
   exact encode12L hL (i := 0) (j := 3) (o' := 384 * i) r.r0 r.r1 c_enc (mem_rd_wr hc₄.buf0)
     (by rw [r.r3.kx.wr, h.env.wr]; exact w3) r.r3.acc fun s₅ k₅ e₅ =>
     ⟨r.r3.kx.trans ((k₅.x _).monoL (by simp)), by rw [k₅.cs .r9 (by decide) (by decide), r.r3.r9],
-      by rw [k₅.cs .r11 (by decide) (by decide), r.r3.r11], e₅⟩
+      by rw [k₅.cs .r5 (by decide) (by decide), r.r3.r5], e₅⟩
 
 theorem kr6_ok {s₅ : State} (r : KR5 K s₀ i s s₅) :
     WP isa (.block (count .r9 K.k)) s₅ fun s' => KRow K s₀ (i + 1) s' ∧ s'.z = decide (i + 1 = K.k) := by
@@ -523,10 +523,10 @@ theorem kr6_ok {s₅ : State} (r : KR5 K s₀ i s s₅) :
   have k4 := hK.k4
   obtain ⟨c_ok, c_rho, c_slots, c_ek, -, -⟩ := rowK_ok hK hi
   refine WP.mono (count_ok (by omega_using [hi, k4]) (by omega_using [k4]) (by kenc) r.r9) fun s' ⟨k', g', z'⟩ => ⟨⟨?_, g', ?_, ?_, ?_, ?_⟩, z'⟩
-  all_goals have K' : KeptX [.r9, .r10, .r11] ((lay s₀ K).RL (rowK K i)) s s' :=
+  all_goals have K' : KeptX [.r5, .r9, .r10] ((lay s₀ K).RL (rowK K i)) s s' :=
     r.kx.trans ((k'.weaken (by simp)).mono (fun _ h => absurd h List.not_mem_nil))
   · exact h.env.keep hp K' (by simp) c_ok
-  · rw [k'.cs .r11 (by decide) (by decide) (by decide), r.r11]
+  · rw [k'.cs .r5 (by decide) (by decide) (by decide), r.r5]
   · rw [← h.rho]; exact Lay.bytes_keep hL K'.frame c_rho (by decide)
   · exact fun N hN => Lay.polyIs_keep hL K'.frame (c_slots N hN) (h.slots N hN)
   · intro i' hi'
@@ -549,9 +549,9 @@ theorem rows_init {K : KemLay} {s₀ s : State} (hp : Pre K s₀) (h : KEnv K s�
     (hr : bytesAt s.mem ((lay s₀ K).A 0 oSeed) 32 = ρ₀ K s₀)
     (hs : ∀ N < 2 * K.k, PolyIs s.mem ((lay s₀ K).A 0 (oPoly (K.k + N)))
       (ntt (VG.Proof.MlKem.cbd (VG.Proof.MlKem.KPke.kgSigma K.p (D s₀)) N))) :
-    WP isa (.block [.mov .r11 (.imm 1), .mov .r9 (.imm 0)]) s (KRow K s₀ 0) :=
+    WP isa (.block [.mov .r5 (.imm 1), .mov .r9 (.imm 0)]) s (KRow K s₀ 0) :=
   WP.mono flagInit_ok fun _ ⟨k₁, g11, g9, m₁⟩ =>
-    ⟨h.keep hp (xs := [.r9, .r11]) (W := []) k₁ (by simp) rfl, g9, by rw [g11]; rfl, by rw [m₁]; exact hr,
+    ⟨h.keep hp (xs := [.r5, .r9]) (W := []) k₁ (by simp) rfl, g9, by rw [g11]; rfl, by rw [m₁]; exact hr,
       by rw [m₁]; exact hs, fun i' hi' => absurd hi' (Nat.not_lt_zero _)⟩
 
 /-! ## `ŝ` into `dk` -/
@@ -560,7 +560,7 @@ theorem rows_init {K : KemLay} {s₀ s : State} (hp : Pre K s₀) (h : KEnv K s�
 structure KS (K : KemLay) (s₀ : State) (j : Nat) (s : State) : Prop where
   env : KEnv K s₀ s
   r9 : s.gpr .r9 = BitVec.ofNat 32 j
-  r11 : s.gpr .r11 = if okK K s₀ K.k then 1 else 0
+  r5 : s.gpr .r5 = if okK K s₀ K.k then 1 else 0
   rho : bytesAt s.mem ((lay s₀ K).A 0 oSeed) 32 = ρ₀ K s₀
   ek : ∀ i' < K.k, bytesAt s.mem ((lay s₀ K).A 3 (384 * i')) 384 = encode12 (tK K s₀ i')
   slots : ∀ j' < K.k, PolyIs s.mem ((lay s₀ K).A 0 (oPoly (K.k + j'))) (sK K s₀ j')
@@ -594,7 +594,7 @@ theorem s_init {K : KemLay} {s₀ s : State} (hp : Pre K s₀) (h : KRow K s₀ 
     WP isa (.block [.mov .r9 (.imm 0)]) s (KS K s₀ 0) :=
   WP.mono (movc_ok .r9 (N := 0) (by decide)) fun _ ⟨k₆, g9', m₆⟩ =>
     ⟨h.env.keep hp (xs := [.r9]) (W := []) k₆ (by simp) rfl, g9',
-      by rw [k₆.cs .r11 (by decide) (by decide) (by decide), h.r11], by rw [m₆]; exact h.rho,
+      by rw [k₆.cs .r5 (by decide) (by decide) (by decide), h.r5], by rw [m₆]; exact h.rho,
       by rw [m₆]; exact h.ek, fun j' hj' => by rw [m₆]; exact h.slots j' (by omega_using [hj']),
       fun j' hj' => absurd hj' (Nat.not_lt_zero _)⟩
 
@@ -647,7 +647,7 @@ theorem ks3_ok {s₂ : State} (r : KS2 K s₀ j s s₂) :
   all_goals have K' : KeptX [.r9] ((lay s₀ K).RL [(4, 384 * j, 384)]) s s' :=
     r.kx.trans (k'.mono (fun _ h => absurd h List.not_mem_nil))
   · exact h.env.keep hp K' (by simp) c_ok
-  · rw [K'.cs .r11 (by decide) (by decide) (by decide), h.r11]
+  · rw [K'.cs .r5 (by decide) (by decide) (by decide), h.r5]
   · rw [← h.rho]; exact Lay.bytes_keep hL K'.frame c_rho (by decide)
   · exact fun i' hi' => (Lay.bytes_keep hL K'.frame (c_ek i' hi') (by decide)).trans (h.ek i' hi')
   · exact fun j' hj' => Lay.polyIs_keep hL K'.frame (c_slots j' hj') (h.slots j' hj')
@@ -677,7 +677,7 @@ abbrev DK : List Byte := VG.Proof.MlKem.KPke.dkPKE K.p (D s₀) ++ EK K s₀ ++ 
 end
 
 theorem h_ins {K : KemLay} {s₀ s : State} (hp : Pre K s₀) (h : KEnv K s₀ s) :
-    ∀ p ∈ [(⟨.r5, 0, K.ekLen⟩ : Piece)], PieceOk (lay s₀ K) kidx s false p := by
+    ∀ p ∈ [(⟨.r8, 0, K.ekLen⟩ : Piece)], PieceOk (lay s₀ K) kidx s false p := by
   have hK := hp.wf
   intro p hp'; rw [List.mem_singleton] at hp'; subst hp'
   exact pieceK hp h (.inr (.inl rfl)) (by simp) enc0 hK.encEk (by offs) (by offs) (by ldecide)
@@ -694,22 +694,22 @@ section
 variable {K : KemLay} {s₀ s : State} (hp : Pre K s₀) (h : KEnv K s₀ s)
 include hp h
 
-theorem cpRho_env : WP isa (copy .r7 oSeed .r5 (384 * K.k) 32) s (KEnv K s₀) := by
+theorem cpRho_env : WP isa (copy .r7 oSeed .r8 (384 * K.k) 32) s (KEnv K s₀) := by
   have hK := hp.wf
   obtain ⟨w0, w3, -, -⟩ := buf_wr hp
-  exact WP.mono (copyL (lay_ok hp) (i := 0) (j := 3) ⟨by decide, by decide⟩ ⟨by decide, by decide⟩ h.ctx.r7 h.r5
+  exact WP.mono (copyL (lay_ok hp) (i := 0) (j := 3) ⟨by decide, by decide⟩ ⟨by decide, by decide⟩ h.ctx.r7 h.r8
     (by decide) hK.encT (by decide) (by decide) (by decide) (by ldecide) (by rw [h.rd, h.wr]; exact mem_rd_wr w0)
     (by rw [h.wr]; exact w3)) fun _ ⟨k, _⟩ => h.keep hp (k.x []) (by simp) (by ldecide)
 
-theorem cpEk_env : WP isa (copy .r5 0 .r6 (384 * K.k) K.ekLen) s (KEnv K s₀) := by
+theorem cpEk_env : WP isa (copy .r8 0 .r6 (384 * K.k) K.ekLen) s (KEnv K s₀) := by
   have hK := hp.wf
   obtain ⟨-, w3, w4, -⟩ := buf_wr hp
   exact WP.mono (copyL (lay_ok hp) (i := 3) (j := 4) (so := 0) (dO := 384 * K.k) (len := K.ekLen) ⟨by decide, by decide⟩
-    ⟨by decide, by decide⟩ h.r5 h.r6 (by decide) hK.encT hK.encEk (by offs) (by offs) (by ldecide)
+    ⟨by decide, by decide⟩ h.r8 h.r6 (by decide) hK.encT hK.encEk (by offs) (by offs) (by ldecide)
     (by rw [h.rd, h.wr]; exact mem_rd_wr w3) (by rw [h.wr]; exact w4)) fun _ ⟨k, _⟩ =>
     h.keep hp (k.x []) (by simp) (by ldecide)
 
-theorem hashH_env : WP isa (hash 136 0x06 [⟨.r5, 0, K.ekLen⟩] [⟨.r6, 768 * K.k + 32, 32⟩]) s (KEnv K s₀) := by
+theorem hashH_env : WP isa (hash 136 0x06 [⟨.r8, 0, K.ekLen⟩] [⟨.r6, 768 * K.k + 32, 32⟩]) s (KEnv K s₀) := by
   have hK := hp.wf
   exact WP.mono (hash_ok (idx := kidx) rate136 (by decide) (by decide) (by decide) h.ctx (List.cons_ne_nil _ _)
     (h_ins hp h) (h_outs hp h) (List.pairwise_singleton _ _)) fun _ ⟨k, _⟩ => h.keep hp (k.x []) (by simp) (by ldecide)
@@ -775,9 +775,9 @@ theorem tail_facts {K : KemLay} (hK : K.WF) : TailF K (kSz K) := by
       sepAll_scr (f12 i hi).2.2.2 s⟩, sepAll_scr f13 s, sepAll_scr f14 s, sepAll_scr f15 s⟩
 
 theorem tail_ok {K : KemLay} {s₀ s : State} (hp : Pre K s₀) (h : KS K s₀ K.k s) :
-    WP isa (.seq (copy .r7 oSeed .r5 (384 * K.k) 32) <| .seq (copy .r5 0 .r6 (384 * K.k) K.ekLen) <|
-      .seq (hash 136 0x06 [⟨.r5, 0, K.ekLen⟩] [⟨.r6, 768 * K.k + 32, 32⟩]) <|
-      .seq (copy .r4 32 .r6 (768 * K.k + 64) 32) (.block topEnd)) s
+    WP isa (.seq (copy .r7 oSeed .r8 (384 * K.k) 32) <| .seq (copy .r8 0 .r6 (384 * K.k) K.ekLen) <|
+      .seq (hash 136 0x06 [⟨.r8, 0, K.ekLen⟩] [⟨.r6, 768 * K.k + 32, 32⟩]) <|
+      .seq (copy .r4 32 .r6 (768 * K.k + 64) 32) (.block (topEnd .r5))) s
       fun s' => (∀ r ∈ preserved, s'.gpr r = s₀.gpr r) ∧ s'.sp = s₀.sp ∧
         s'.gpr .r0 = (if okK K s₀ K.k then 1 else 0) ∧ bytesAt s'.mem (State.addr (pEk s₀)) K.ekLen = EK K s₀ ∧
         bytesAt s'.mem (State.addr (pDk s₀)) K.dkLen = DK K s₀ := by
@@ -789,7 +789,7 @@ theorem tail_ok {K : KemLay} {s₀ s : State} (hp : Pre K s₀) (h : KS K s₀ K
   obtain ⟨f1, f2, f3, f4, f5, f6, f7, f8, f9, f10, f11, f12, f13, f14, f15⟩ := tail_facts hK
   -- `ρ` into `ek`
   have h₀ := h.env
-  refine WP.seq (WP.mono (copyL hL (i := 0) (j := 3) ⟨by decide, by decide⟩ ⟨by decide, by decide⟩ h₀.ctx.r7 h₀.r5
+  refine WP.seq (WP.mono (copyL hL (i := 0) (j := 3) ⟨by decide, by decide⟩ ⟨by decide, by decide⟩ h₀.ctx.r7 h₀.r8
     (by decide) hK.encT (by decide) (by decide) (by decide) f1 (by rw [h₀.rd, h₀.wr]; exact mem_rd_wr w0)
     (by rw [h₀.wr]; exact w3)) fun s₁ ⟨k₁, b₁⟩ => ?_)
   obtain h₁ := h₀.keep hp (k₁.x []) (by simp) f2
@@ -800,7 +800,7 @@ theorem tail_ok {K : KemLay} {s₀ s : State} (hp : Pre K s₀) (h : KS K s₀ K
     exact (Lay.bytes_keep hL k₁.frame (f3 i hi) (by decide)).trans (h.ek i hi)
   -- `ek` into `dk`
   refine WP.seq (WP.mono (copyL hL (i := 3) (j := 4) (so := 0) (dO := 384 * K.k) (len := K.ekLen) ⟨by decide, by decide⟩
-    ⟨by decide, by decide⟩ h₁.r5 h₁.r6 (by decide) hK.encT hK.encEk (by offs) (by offs) f4
+    ⟨by decide, by decide⟩ h₁.r8 h₁.r6 (by decide) hK.encT hK.encEk (by offs) (by offs) f4
     (by rw [h₁.rd, h₁.wr]; exact mem_rd_wr w3) (by rw [h₁.wr]; exact w4)) fun s₂ ⟨k₂, b₂⟩ => ?_)
   rw [ek₁] at b₂
   obtain h₂ := h₁.keep hp (k₂.x []) (by simp) f5
@@ -830,8 +830,8 @@ theorem tail_ok {K : KemLay} {s₀ s : State} (hp : Pre K s₀) (h : KS K s₀ K
     rw [show (lay s₀ K).A 2 32 = (lay s₀ K).A 2 0 + BitVec.ofNat 64 32 by simp only [Lay.A, add_ofNat_add], this]
     simp only [Lay.A, add_ofNat_zero]; rfl
   refine WP.mono (topEnd_ok h₄.ctx h₄.sav h₄.savlr) fun s' ⟨pr, r0, m', sp'⟩ => ⟨pr, sp'.trans h₄.sp, ?_, ?_, ?_⟩
-  · rw [r0, k₄.cs .r11 (by decide) (by decide), k₃.cs .r11 (by decide) (by decide), k₂.cs .r11 (by decide) (by decide),
-      k₁.cs .r11 (by decide) (by decide), h.r11]
+  · rw [r0, k₄.cs .r5 (by decide) (by decide), k₃.cs .r5 (by decide) (by decide), k₂.cs .r5 (by decide) (by decide),
+      k₁.cs .r5 (by decide) (by decide), h.r5]
   · rw [m', show State.addr (pEk s₀) = (lay s₀ K).A 3 0 by simp only [Lay.A, add_ofNat_zero]; rfl,
       Lay.bytes_keep hL k₄.frame f10 (by offs), Lay.bytes_keep hL k₃.frame f11 (by offs), ek₂]
   · have kd : ∀ i < K.k, bytesAt s₄.mem ((lay s₀ K).A 4 (384 * i)) 384 = bytesAt s.mem ((lay s₀ K).A 4 (384 * i)) 384 :=

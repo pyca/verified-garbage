@@ -38,16 +38,14 @@ theorem kpkeKg768_ct (M : KMul) :
   cases M
   all_goals exact VG.Taint.constantTime (A := taint) _ (kpkeKg_agree kem768) (by taint_decide)
 
-theorem kpkeKg768_ctl : ctlOk (KMul.avx2.kg kem768) = true ∧ ctlOk (KMul.avx512.kg kem768) = true := by lit_decide
-
-theorem kpkeKg768_correct (M : KMul) (s : State) (hs : (kpkeKgK kem768).pre s) :
+theorem kpkeKg768_correct (M : KMul) (hc : ctlOk (M.kg kem768) = true) (s : State) (hs : (kpkeKgK kem768).pre s) :
     ∃ t s', Exec isa (M.kg kem768) s t s' ∧ abiPreserved s s' ∧ (kpkeKgK kem768).post s s' := by
   cases M with
   | avx2 =>
     obtain ⟨t, s', he, hg, hq⟩ := Y.wp_keygen (KpkeKg.ep hs) (show 1 ≤ 3 by decide) ⟨show 3 ≤ 4 by decide, by decide⟩
-    exact ⟨t, s', he, abiPreserved_of_ctl kpkeKg768_ctl.1 he hg, hq⟩
+    exact ⟨t, s', he, abiPreserved_of_ctl hc he hg, hq⟩
   | avx512 =>
     obtain ⟨t, s', he, hg, hq⟩ := Z.wp_keygen (KpkeKg.ep hs) (show 1 ≤ 3 by decide) ⟨show 3 ≤ 4 by decide, by decide⟩
-    exact ⟨t, s', he, abiPreserved_of_ctl kpkeKg768_ctl.2 he hg, hq⟩
+    exact ⟨t, s', he, abiPreserved_of_ctl hc he hg, hq⟩
 
 end VG.Proof.MlKem.X86_64

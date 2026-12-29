@@ -18,7 +18,7 @@ theorem subRow_ok (s : State) {base : BitVec 32} {size o a b n : Nat}
     (hp0 : s.gpr .r0 = base + BitVec.ofNat 32 o)
     (hp10 : s.gpr .r10 = base + BitVec.ofNat 32 a)
     (hp12 : s.gpr .r12 = base + BitVec.ofNat 32 b)
-    (hcount : s.gpr .lr = BitVec.ofNat 32 n) (hc : (s.gpr .r11).toNat ≤ 1) :
+    (hcount : s.gpr .lr = BitVec.ofNat 32 n) (hc : (s.gpr .r5).toNat ≤ 1) :
     WP isa subRow s (SubInv s base o a b n n) := by
   let inv := fun k t => ∃ i, i + k = n ∧ 0 < k ∧ SubInv s base o a b n i t
   unfold subRow

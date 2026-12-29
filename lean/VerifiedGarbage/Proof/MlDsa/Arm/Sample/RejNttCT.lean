@@ -152,7 +152,7 @@ structure M2 (N : Nat) (σ : State) (t : Nat) (s : State) : Prop where
 /-- `LAt` after a block that writes no memory and none of `r0`–`r3` and
 `r5`–`r9`. -/
 theorem LAt.same {N : Nat} {σ s s' : State} {t : Nat} (h : LAt N σ t s) (hm : s'.mem = s.mem)
-    (g : ∀ r, r ≠ .r4 → r ≠ .r10 → r ≠ .r11 → r ≠ .r12 → s'.gpr r = s.gpr r) (rd : s'.rd = s.rd) (wr : s'.wr = s.wr)
+    (g : ∀ r, r ≠ .r4 → r ≠ .r10 → r ≠ .lr → r ≠ .r12 → s'.gpr r = s.gpr r) (rd : s'.rd = s.rd) (wr : s'.wr = s.wr)
     (sp : s'.sp = s.sp) : LAt N σ t s' :=
   ⟨h.j0.same hm (g .r5 (by decide) (by decide) (by decide) (by decide))
       (g .r6 (by decide) (by decide) (by decide) (by decide)) (g .r7 (by decide) (by decide) (by decide) (by decide))
@@ -189,7 +189,7 @@ theorem load_ok (s : State) {A₀ A₁ A₂ : Addr} {b₀ b₁ b₂ : Byte}
     (i1 : InRegions (s.rd ++ s.wr) A₁ 1) (i2 : InRegions (s.rd ++ s.wr) A₂ 1) (v0 : s.mem A₀ = b₀)
     (v1 : s.mem A₁ = b₁) (v2 : s.mem A₂ = b₂) :
     WP isa (.block rnLoad) s fun s' => s'.gpr .r10 = rnw b₀ b₁ b₂ ∧
-      (∀ r, r ≠ .r4 → r ≠ .r10 → r ≠ .r11 → r ≠ .r12 → s'.gpr r = s.gpr r) ∧ s'.mem = s.mem ∧ s'.rd = s.rd ∧
+      (∀ r, r ≠ .r4 → r ≠ .r10 → r ≠ .lr → r ≠ .r12 → s'.gpr r = s.gpr r) ∧ s'.mem = s.mem ∧ s'.rd = s.rd ∧
         s'.wr = s.wr ∧ s'.sp = s.sp := by
   run_block [rnLoad, rnw, a0, a1, a2, i0, i1, i2, v0, v1, v2, and_self, and_true, true_and]
   exact fun r h4 h10 _ h12 => by simp [h4, h10, h12]
@@ -208,7 +208,7 @@ theorem pieceA {N t : Nat} (hN : N ≤ 336) (ht : t < N) {s : State} (h : LAt N 
 
 omit hp in
 theorem tryA {N t : Nat} {s : State} (h : M1 N σ t s) (hz : s.z = false) :
-    WP isa (.block [.dp .sub .r11 .r10 (.reg .r1), .mov .r11 (.shifted .r11 .lsr 31), .cmp .r11 (.imm 0)]) s
+    WP isa (.block [.dp .sub .lr .r10 (.reg .r1), .mov .lr (.shifted .lr .lsr 31), .cmp .lr (.imm 0)]) s
       (T1 N σ t) := by
   have hl : (Lt σ t).length < 256 := by
     have := h.z; rw [hz] at this; simp at this; omega_using [this]

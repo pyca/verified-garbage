@@ -6,7 +6,8 @@ import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Block
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.RegionsSub
-public import VerifiedGarbage.Impl.Ed25519.Arm.PointAccumulate
+public import VerifiedGarbage.Impl.Ed25519.Arm.PointSelect
+public import VerifiedGarbage.Impl.Ed25519.Arm.FieldMemory
 public import VerifiedGarbage.Proof.Ed25519.ScalarMul
 import VerifiedGarbage.Proof.X25519.Arm.Invert
 import VerifiedGarbage.Proof.Framework.Arm.Exec
@@ -307,7 +308,7 @@ theorem workspace_tablePoint {b : BitVec 32} {m m' : Mem} (h : Frame [FA b] m m'
   rw [List.mem_singleton.mp hm]
   exact Offset.disjoint _ (.inr (by omega_arith)) (by omega_arith) (by decide)
 
-abbrev powersClob : List Reg := [.r10, .r11] ++ fclob
+abbrev powersClob : List Reg := .r10 :: fclob
 
 structure PowersKeep (b : BitVec 32) (o n : Nat) (s t : State) : Prop where
   rest : Rest powersClob s t
@@ -485,7 +486,7 @@ end
 namespace VG.Proof.Ed25519.Arm
 open VG VG.Arm VG.Impl.Ed25519.Arm VG.Proof.X25519.Arm
 
-abbrev loopClob : List Reg := .r11 :: accClob
+abbrev loopClob : List Reg := .r10 :: accClob
 structure LoopKeep (b : BitVec 32) (s t : State) : Prop where
   rest : Rest loopClob s t
   frame : Frame [FA b] s.mem t.mem

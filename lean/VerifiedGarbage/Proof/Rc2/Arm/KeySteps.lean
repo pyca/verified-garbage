@@ -16,7 +16,7 @@ namespace VG.Proof.Rc2.Arm
 
 open VG VG.Arm VG.Arm.RegUpd VG.Impl.Rc2.Arm VG.Proof.Rc2.Word32
 
-def keyTemps : List Reg := [.r12, .r0, .r2, .r3, .r9, .r10, .r11, .lr]
+def keyTemps : List Reg := [.r12, .r0, .r2, .r3, .r9, .r10, .lr]
 
 /-- The public zero flag controls the key-expansion loops. -/
 def zeroFlag (s : State) : Option Bool := some s.z
@@ -169,19 +169,39 @@ theorem piStoreCmp_ok (s : State)
 theorem fillArgs_ok (s : State) :
     ∃ s', runBlock isa fillArgs s = some s' ∧
       s'.gpr .r0 = s.gpr .r6 + s.gpr .r0 - 1 ∧ s'.gpr .r4 = s.gpr .r6 - (s.gpr .r6 + s.gpr .r0) ∧
-      s'.gpr .r1 = 1 ∧ s'.gpr .r5 = s.gpr .r6 + 127 ∧ Keep [.r0, .r4, .r1, .r5] s s' := by
+      s'.gpr .r1 = 1 ∧ s'.gpr .r5 = s.gpr .r6 + 127 ∧ s'.gpr .r6 = s.gpr .r7 ∧
+      Keep [.r0, .r4, .r1, .r5, .r6] s s' := by
   refine ⟨_, by
-    simp only [fillArgs, imm, runBlock_cons, runStep_some, runBlock_nil, exec, Op2.eval, Option.map_some, gpr_setReg, reduceCtorEq, ↓reduceIte, enc1, enc127]
+    simp only [fillArgs, rr, imm, runBlock_cons, runStep_some, runBlock_nil, exec, Op2.eval, Option.map_some, gpr_setReg, reduceCtorEq, ↓reduceIte, enc1, enc127]
     rfl, ?_⟩
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · simp only [gpr_setReg, reduceCtorEq, ite_false, ite_true]
   · simp only [gpr_setReg, reduceCtorEq, ite_false, ite_true]
   · simp only [gpr_setReg, reduceCtorEq, ite_false, ite_true]; rfl
   · simp only [gpr_setReg, reduceCtorEq, ite_false, ite_true]
+  · simp only [gpr_setReg, reduceCtorEq, ite_false, ite_true]
   · constructor
     · intro r hr
       simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-      simp only [gpr_setReg, hr.1, hr.2.1, hr.2.2.1, hr.2.2.2, ite_false]
+      simp only [gpr_setReg, hr.1, hr.2.1, hr.2.2.1, hr.2.2.2.1, hr.2.2.2.2, ite_false]
+    · rfl
+    · rfl
+    · rfl
+
+/-- After the fill: `effective_bits` in `r7` and `L` in `r6`. -/
+theorem fillRestore_ok (s : State) :
+    ∃ s', runBlock isa fillRestore s = some s' ∧
+      s'.gpr .r7 = s.gpr .r6 ∧ s'.gpr .r6 = s.gpr .r5 - 127 ∧ Keep [.r7, .r6] s s' := by
+  refine ⟨_, by
+    simp only [fillRestore, rr, runBlock_cons, runStep_some, runBlock_nil, exec, Op2.eval, Option.map_some, gpr_setReg, reduceCtorEq, ↓reduceIte, enc127]
+    rfl, ?_⟩
+  refine ⟨?_, ?_, ?_⟩
+  · simp only [gpr_setReg, reduceCtorEq, ite_false, ite_true]
+  · simp only [gpr_setReg, reduceCtorEq, ite_false, ite_true]
+  · constructor
+    · intro r hr
+      simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+      simp only [gpr_setReg, hr.1, hr.2, ite_false]
     · rfl
     · rfl
     · rfl
@@ -251,9 +271,9 @@ theorem reduceArgs_ok (s : State) :
 /-- The descending loop's arguments. -/
 theorem descendArgs_ok (s : State) :
     ∃ s', runBlock isa descendArgs s = some s' ∧
-      s'.gpr .r4 = s.gpr .r7 ∧ s'.gpr .r1 = ~~~0 ∧ s'.gpr .r5 = s.gpr .r6 ∧ Keep [.r4, .r1, .r5] s s' := by
+      s'.gpr .r4 = s.gpr .r6 + 128 - s.gpr .r0 ∧ s'.gpr .r1 = ~~~0 ∧ s'.gpr .r5 = s.gpr .r6 ∧ Keep [.r4, .r1, .r5] s s' := by
   refine ⟨_, by
-    simp only [descendArgs, rr, runBlock_cons, runStep_some, runBlock_nil, exec, Op2.eval, Option.map_some, gpr_setReg, reduceCtorEq, ↓reduceIte, enc0]
+    simp only [descendArgs, rr, runBlock_cons, runStep_some, runBlock_nil, exec, Op2.eval, Option.map_some, gpr_setReg, reduceCtorEq, ↓reduceIte, enc0, enc128]
     rfl, ?_⟩
   refine ⟨?_, ?_, ?_, ?_⟩
   · simp only [gpr_setReg, reduceCtorEq, ite_false, ite_true]

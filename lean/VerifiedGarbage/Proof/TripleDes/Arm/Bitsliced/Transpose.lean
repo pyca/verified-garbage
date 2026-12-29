@@ -5,6 +5,7 @@ public import VerifiedGarbage.Proof.Framework.Arm.Linear
 public import VerifiedGarbage.Proof.TripleDes.Arm.Bitsliced.SboxLit
 import VerifiedGarbage.Proof.Framework.Bitslice.Lanes
 import VerifiedGarbage.Proof.Framework.Arm.Exec
+import VerifiedGarbage.Proof.Framework.Arm.RegUpd
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.Arm.Lit
 import VerifiedGarbage.Proof.Framework.Omega
@@ -85,28 +86,54 @@ theorem transpose_ok {s : State} (h : Room s) :
     decide_true, Bool.true_and]
   exact bitOf_word (words s) (32 * (j / 32) + b) (j % 32) (Nat.mod_lt _ (by decide))
 
-theorem transpose_lr : (instrs transposeProg.lit).all (fun i => !clobbers i .lr) = true := by
-  lit_decide
+theorem transpose_keeps7 : (instrs transposeProg.lit).all (keepsW 7) = true := by lit_decide
 
 /-- A call of the transposition (`transposeCall`) does what it does
-(`transpose_ok`): the transposition writes no `lr` (`transpose_lr`), so that it
-returns. -/
+(`transpose_ok`): the function keeps `lr` in word 7 of the working space, which
+no instruction of the transposition stores to, so that it returns. -/
 theorem transposeCall_ok {s : State} (h : Room s) :
     WP isa transposeCall s fun s' => (∀ j < 64, words s' j = transposeW (words s) j) ∧
       s'.gpr .r3 = s.gpr .r3 ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧
       Frame [stR s] s.mem s'.mem := by
-  have g3 : s.callEntry.gpr .r3 = s.gpr .r3 := State.callEntry_gpr _ (by decide)
-  have hw : ∀ y, words s.callEntry y = words s y := fun y => by
-    simp only [words, fw, State.callEntry_mem, g3]
-  obtain ⟨s₂, run, w, r3, rd, wr, sp, f⟩ := transpose_ok (h.congr g3 rfl)
-  obtain ⟨t, s₃, he, rfl⟩ := WP.of_runBlock (Q := fun x => x = s₂) ⟨s₂, run, rfl⟩
-  have lr : s₃.gpr .lr = s.callEntry.gpr .lr := by
-    refine Exec.gpr (fun i hi => ?_) he (.inl rfl)
-    have hi' : i ∈ instrs transposeProg.lit := by rw [transpose_code]; exact hi
-    simpa using List.all_eq_true.mp transpose_lr i hi'
-  refine ⟨_, s₃, .call (call_callEntry s) he (by show (if _ then _ else _) = _; rw [ite_eq_left lr]),
-    fun j hj => ?_, r3.trans g3, rd, wr, sp, ?_⟩
-  · rw [w j hj]; simp only [transposeW, hw]
-  · rw [stR_congr g3, State.callEntry_mem] at f; exact f
+  let c := s.callEntry
+  have g3 : c.gpr .r3 = s.gpr .r3 := State.callEntry_gpr _ (by decide)
+  have hc : Room c := h.congr g3 rfl
+  let u := stFw c 7 (c.gpr .lr)
+  have hu : Room u := hc.stFw _ _
+  have e₁ : runBlock isa [.str .lr base transposeLrOff] c = some u := by
+    rw [runBlock_cons, show base = .r3 from rfl, exec_strFw hc (off := transposeLrOff) 7 rfl (by decide),
+      runStep_some, runBlock_nil]
+  have hw : ∀ y < 64, words u y = words s y := fun y hy => by
+    rw [words, fw_stFw hc (by decide) (by unfold spills; omega_using [hy]),
+      ite_eq_right (by unfold spills; omega_using [])]
+    simp only [words, fw, c, State.callEntry_mem, State.callEntry_gpr _ (show Reg.r3 ∉ linkRegs by decide)]
+  obtain ⟨v, run, w, r3, rd, wr, sp, f⟩ := transpose_ok hu
+  obtain ⟨t, v, he, rfl⟩ := WP.of_runBlock (Q := fun x => x = v) ⟨v, run, rfl⟩
+  have l7 : fw v 7 = fw u 7 :=
+    exec_keepsWord (k := 7) (c := .block transpose) (by decide) (fun i hi => by
+      have hi' : i ∈ instrs transposeProg.lit := by rw [transpose_code]; exact hi
+      exact List.all_eq_true.mp transpose_keeps7 i hi') rfl he hu.fit
+  have hv : Room v := hu.congr r3 wr
+  let x := v.setReg .lr (fw v 7)
+  have body : WP isa transposeFn c fun s' => s' = x := by
+    refine WP.seq (WP.of_runBlock ⟨u, e₁, WP.seq ⟨t, v, he, WP.of_runBlock ⟨x, ?_, rfl⟩⟩⟩)
+    rw [runBlock_cons, show base = .r3 from rfl, exec_ldrFw hv (off := transposeLrOff) 7 rfl (by decide),
+      runStep_some, runBlock_nil]
+  obtain ⟨t', x', hx, rfl⟩ := body
+  have lr : x.gpr .lr = c.gpr .lr := by
+    rw [RegUpd.gpr_setReg_self, l7, fw_stFw hc (by decide) (by decide), ite_eq_left rfl]
+  refine ⟨_, x, .call (call_callEntry s) hx (by show (if _ then _ else _) = _; rw [ite_eq_left lr]),
+    fun j hj => ?_, ?_, rd, wr, sp, ?_⟩
+  · simp only [words]
+    rw [fw_setReg _ (by decide)]
+    refine (w j hj).trans ?_
+    refine BitVec.eq_of_getLsbD_eq fun b hb => ?_
+    simp only [transposeW, getLsbD_ofBits, hw (32 * (j / 32) + b) (by omega_using [hj, hb])]
+  · rw [RegUpd.gpr_setReg_of_ne _ _ (by decide)]; exact r3.trans g3
+  · have f₁ : Frame [stR s] s.mem u.mem := by
+      have := stFw_frame hc (k := 7) (n := spills + 64) (by decide) (by decide) (c.gpr .lr)
+      rwa [show headR c (spills + 64) = stR s from stR_congr g3, State.callEntry_mem] at this
+    rw [show stR u = stR s from stR_congr g3] at f
+    exact f₁.trans f
 
 end VG.Proof.TripleDes.Arm.Bitsliced

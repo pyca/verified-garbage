@@ -9,7 +9,7 @@ public import VerifiedGarbage.Proof.Weierstrass.CombW
 public import VerifiedGarbage.Proof.Framework.X86_64.CallInline
 public import VerifiedGarbage.Proof.Framework.X86_64.Mxcsr
 import VerifiedGarbage.Proof.Ecdsa.Verify.X86_64.Hash
-import VerifiedGarbage.Proof.Ecdsa.Verify.X86_64.JointErased
+public import VerifiedGarbage.Proof.Ecdsa.Verify.X86_64.JointErased
 import VerifiedGarbage.Proof.Weierstrass.X86_64.CallVerified
 import VerifiedGarbage.Proof.Ecdsa.Verify.X86_64.JointLit
 import VerifiedGarbage.Proof.Ecdsa.Verify.X86_64.Lit
@@ -573,24 +573,34 @@ theorem verify_abi_of_wp {code : Prog isa} {s : State} (hs : verifyGX86_64.pre s
     simp only [Bool.and_eq_true] at this
     exact this.2
 
+theorem jointVerify_runs (hL : Weierstrass.Law Spec.P256.curve)
+    (hT : Weierstrass.CombOkW Spec.P256.curve 9 1 Impl.P256.p256G9 Impl.P256.p256G9Start)
+    (hI : Weierstrass.X86_64.InvSounds) (hO : Weierstrass.PrimeOrder Spec.P256.curve)
+    (s : State) (hs : verifyGX86_64.pre s) :
+    ∃ t s', Exec isa jointVerifyP256F.inline s t s' :=
+  let ⟨t, s', he, _⟩ := jointVerify_p256_ok hL hT hI hO (preG_of hs); ⟨t, s', he⟩
+
 theorem jointVerify_x86 (hL : Weierstrass.Law Spec.P256.curve)
     (hT : Weierstrass.CombOkW Spec.P256.curve 9 1 Impl.P256.p256G9 Impl.P256.p256G9Start)
     (hI : Weierstrass.X86_64.InvSounds) (hO : Weierstrass.PrimeOrder Spec.P256.curve)
     (s : State) (hs : verifyGX86_64.pre s) :
-    ∃ t s',Exec isa jointVerifyP256.inlineAll s t s' ∧ abiPreserved s s' ∧ verifyGX86_64.post s s' := by
-  rw [jointVerifyP256_inlineAll]
-  exact verify_abi_of_wp hs (jointVerify_p256_ok hL hT hI hO (preG_of hs))
-    (by rw [← jointVerifyP256_inlineAll]; exact Code.allInstrs_inlineAll jointVerifyP256_rspMxcsr)
-    (by rw [← jointVerifyP256_inlineAll]; exact Code.noCalls_inlineAll jointVerifyP256_inlineOk)
+    ∃ t s',Exec isa jointVerifyP256S.inlineAll s t s' ∧ abiPreserved s s' ∧ verifyGX86_64.post s s' :=
+  verify_abi_of_wp hs (WP.same jointVerifyP256_same (jointVerify_p256_ok hL hT hI hO (preG_of hs)))
+    (Code.allInstrs_inlineAll jointVerifyP256_rspMxcsr) (Code.noCalls_inlineAll jointVerifyP256_inlineOk)
+
+theorem jointVerify_runs_adx (hL : Weierstrass.Law Spec.P256.curve)
+    (hT : Weierstrass.CombOkW Spec.P256.curve 9 1 Impl.P256.p256G9 Impl.P256.p256G9Start)
+    (hI : Weierstrass.X86_64.InvSounds) (hO : Weierstrass.PrimeOrder Spec.P256.curve)
+    (s : State) (hs : verifyGX86_64.pre s) :
+    ∃ t s', Exec isa jointVerifyP256AdxF.inline s t s' :=
+  let ⟨t, s', he, _⟩ := jointVerify_p256_adx_ok hL hT hI hO (preG_of_x hs); ⟨t, s', he⟩
 
 theorem jointVerify_x86_adx (hL : Weierstrass.Law Spec.P256.curve)
     (hT : Weierstrass.CombOkW Spec.P256.curve 9 1 Impl.P256.p256G9 Impl.P256.p256G9Start)
     (hI : Weierstrass.X86_64.InvSounds) (hO : Weierstrass.PrimeOrder Spec.P256.curve)
     (s : State) (hs : verifyGX86_64.pre s) :
-    ∃ t s',Exec isa jointVerifyP256Adx.inlineAll s t s' ∧ abiPreserved s s' ∧ verifyGX86_64.post s s' := by
-  rw [jointVerifyP256Adx_inlineAll]
-  exact verify_abi_of_wp hs (jointVerify_p256_adx_ok hL hT hI hO (preG_of_x hs))
-    (by rw [← jointVerifyP256Adx_inlineAll]; exact Code.allInstrs_inlineAll jointVerifyP256Adx_rspMxcsr)
-    (by rw [← jointVerifyP256Adx_inlineAll]; exact Code.noCalls_inlineAll jointVerifyP256Adx_inlineOk)
+    ∃ t s',Exec isa jointVerifyP256AdxS.inlineAll s t s' ∧ abiPreserved s s' ∧ verifyGX86_64.post s s' :=
+  verify_abi_of_wp hs (WP.same jointVerifyP256Adx_same (jointVerify_p256_adx_ok hL hT hI hO (preG_of_x hs)))
+    (Code.allInstrs_inlineAll jointVerifyP256Adx_rspMxcsr) (Code.noCalls_inlineAll jointVerifyP256Adx_inlineOk)
 
 end VG.Proof.Ecdsa.Verify.X86_64

@@ -372,12 +372,12 @@ theorem hi_rel {S : StreamingHash} {Wi : Nat} {n : String} {c : Prog isa}
 
 /-- What a framed call of HMAC's `finalize` needs of the state before its
 push: the inner and outer states at `inn` and `ou` in `r0` and `r1`, the
-count in `r3:r2`, `out` at `o` in `r10` and `8 Wf` bytes of scratch space
+count in `r3:r2`, `out` at `o` in `r7` and `8 Wf` bytes of scratch space
 at `sc` in `r12`, as for `init`. -/
 structure HfArgs (S : StreamingHash) (Wf : Nat) (s : State) (inn ou o sc : BitVec 32) : Prop where
   r0 : s.gpr .r0 = inn
   r1 : s.gpr .r1 = ou
-  r10 : s.gpr .r10 = o
+  r7 : s.gpr .r7 = o
   r12 : s.gpr .r12 = sc
   sp : 24 ≤ s.sp.toNat
   cr : Covers [⟨State.addr ou, S.stateBytes⟩] (s.rd ++ s.wr)
@@ -398,7 +398,7 @@ structure HfArgs (S : StreamingHash) (Wf : Nat) (s : State) (inn ou o sc : BitVe
   nsc : sc.toNat + Wf * 8 ≤ 2 ^ 32
 
 /-- The frame of HMAC's `finalize`. -/
-abbrev fr2 : List Reg := [.r10, .r12]
+abbrev fr2 : List Reg := [.r7, .r12]
 
 /-- The regions `finalize` is given. -/
 abbrev HfArgs.rd (S : StreamingHash) (sp ou : BitVec 32) : List Region :=
@@ -420,7 +420,7 @@ theorem pre : (Proof.Hmac.finalizeScratchContract S Wf Arm.abi 16).pre
   have cA := p2_cdisj (s := s) e (n := 8) (by decide)
   sig_pre [Proof.Hmac.finalizeScratchContract, Proof.Hmac.finalizeScratchSig, Spec.Hmac.finalizePost, Arm.abi, Arm.argRegs, Arm.reduceClassify,
     Arm.Loc.val]
-  simp only [h.r0, h.r1, p2_arg0 (s := s) (by omega_using [e]), p2_arg1, p2_argAddr, h.r10, h.r12]
+  simp only [h.r0, h.r1, p2_arg0 (s := s) (by omega_using [e]), p2_arg1, p2_argAddr, h.r7, h.r12]
   exact ⟨by rw [h8]; omega_using [e], by rw [h8]; have := s.sp.isLt; omega_using [], rfl, rfl, h.i_u, h.i_o, h.i_s,
     (h.b_i.sub_left sA).symm, h.u_o, h.u_s, h.o_s, (h.b_o.sub_left sA).symm, (h.b_s.sub_left sA).symm,
     h.b_i.sub_left sR, h.b_u.sub_left sR, h.b_o.sub_left sR, h.b_s.sub_left sR, cA,
@@ -464,9 +464,9 @@ theorem hf_frame {S : StreamingHash} {Wf : Nat} {n : String} {c : Prog isa} (hR 
   simp only [h.r0, h.r1, p2_arg0 (s := s) (by have := h.sp; omega_using [this])] at post
   refine hQ _ a fun k0 text hk hl hi hc ho => ?_
   dsimp only
-  rw [stk_bytes hfl h.b_o (by omega_using [h.no]), ← h.r10]
-  exact post k0 text hk hl (p2_repr (ra := .r10) (rb := .r12) hR hSn h.sp h.b_i hi) hc
-    (p2_repr (ra := .r10) (rb := .r12) hR hSn h.sp h.b_u ho)
+  rw [stk_bytes hfl h.b_o (by omega_using [h.no]), ← h.r7]
+  exact post k0 text hk hl (p2_repr (ra := .r7) (rb := .r12) hR hSn h.sp h.b_i hi) hc
+    (p2_repr (ra := .r7) (rb := .r12) hR hSn h.sp h.b_u ho)
 
 theorem hf_rel {S : StreamingHash} {Wf : Nat} {n : String} {c : Prog isa}
     (hv : Sound c (Proof.Hmac.finalizeScratchContract S Wf Arm.abi 16)) {P : State → State → Prop}
@@ -486,7 +486,7 @@ theorem hf_rel {S : StreamingHash} {Wf : Nat} {n : String} {c : Prog isa}
   simp only [
     a.r0, a'.r0, a.r1, a'.r1, c2, c3, p2_arg0 (s := s) (by have := a.sp; omega_using [this]),
     p2_arg0 (s := s') (by have := a'.sp; omega_using [this]), p2_arg1,
-    p2_arg1 (s := s'), a.r10, a'.r10, a.r12, a'.r12, e, e', and_self]
+    p2_arg1 (s := s'), a.r7, a'.r7, a.r12, a'.r12, e, e', and_self]
 
 /-! ## `iterate`, in a frame of `scratch` -/
 
