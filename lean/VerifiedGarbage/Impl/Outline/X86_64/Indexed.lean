@@ -126,19 +126,17 @@ def Piece.regs (P : Piece) : List Reg := P.args.map Arg.reg
 /-- The offsets `vs` of markers. -/
 def offOf (vs : List (Nat × Nat)) (v : Nat) : Nat := (vs.lookup v).getD 0
 
-/-- `P.code` at the beginning of `l`, for the offsets that `l` has. They are found, which takes longest, only where the
-instructions' constructors are `P.code`'s. -/
+/-- `P.code` at the beginning of `l`, for the offsets that `l` has. -/
 def Piece.site (P : Piece) (l : List Instr) : Option (Nat × List Instr) :=
-  bif beginsLike P.code l then
   let vs := P.marks.map fun v => (v, offAt P.code l v)
   bif startsWith (P.code.map (atOffs P.marks (offOf vs))) l && P.marks.all (fun v => decide (offOf vs v < 2 ^ 31)) then
     some (P.code.length, P.args.map (Arg.set (offOf vs)))
-  else none else none
+  else none
 
 /-- `P` as the function `name`: it leaves its arguments in the registers that `P` does not write itself. -/
 def indexed (name : String) (P : Piece) : Shared :=
   { name, body := P.body, dirty := (deadSteps P.code P.regs).getD P.regs, site := P.site,
-    heads := match P.code with | [] => 0 | i :: _ => i.headBit }
+    like := P.code }
 
 /-! ## What makes the function run as the code (`indexed_ok`, `Proof/Framework/X86_64/OutlineIndexed.lean`) -/
 
