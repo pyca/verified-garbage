@@ -98,7 +98,7 @@ structure Front (c : Cfg) (s₀ : State) (g : Reg → BitVec 64) (s : State) : P
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
 
-theorem compressSetup_ok {c : Cfg} (hc : BaseCfgOk c) {s : State} (hp : SetupPre c s) :
+theorem compressSetup_ok {c : Cfg} (hc : PointCfgOk c) {s : State} (hp : SetupPre c s) :
     WP isa (Impl.EcKey.Compressed.AArch64.compressSetup c) s (SetupPost c none s (s.gpr .x4)) := by
   unfold Impl.EcKey.Compressed.AArch64.compressSetup
   split
@@ -108,7 +108,7 @@ theorem compressSetup_ok {c : Cfg} (hc : BaseCfgOk c) {s : State} (hp : SetupPre
   · exact setup_ok hc (.inl rfl) hp
 
 /-- The wrapper's setup and check, followed by any continuation. -/
-theorem front_ok {c : Cfg} (hc : BaseCfgOk c) {s₀ : State} (hp : Pre c s₀)
+theorem front_ok {c : Cfg} (hc : PointCfgOk c) {s₀ : State} (hp : Pre c s₀)
     {rest : Prog isa} {Q : State → Prop}
     (h : ∀ g s, Front c s₀ g s → WP isa rest s Q) :
     WP isa (.seq (.block Impl.EcKey.Compressed.AArch64.args)

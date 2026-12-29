@@ -106,6 +106,9 @@ theorem p521Compact_sh : p521Compact.sh = 7 := by
 theorem p521Compact_ok (hI : Weierstrass.AArch64.InvSounds) : BaseCfgOk p521Compact :=
   (p521_ok hI).toBaseCfgOk.withRoom (by decide +kernel)
 
+theorem p521Points_ok (hI : Weierstrass.AArch64.InvSounds) : PointCfgOk p521Points :=
+  (p521_ok hI).toPointCfgOk.withRoom _
+
 theorem pre_of {s : State} (h : signAArch64.pre s) : Pre p521Compact s := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, held, fit, hdw⟩ := h
   exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11,
@@ -223,7 +226,7 @@ theorem comb58_ok {c : Cfg} (hc : BaseCfgOk c) (h9 : c.n = 9) (hp : Impl.Mont.AA
     (hw : c.words = some Impl.Ecdsa.AArch64.p521LimbWords) {P : Point c.C} (hP : HalfTbl c.C P) (hh : Hy c.C P) : CombCorrect c c.comb58 := by
   intro base k τ s hs hm hf ⟨hk, _⟩
   have h7 := hc.n10
-  have hge : 5952 ≤ size c := by have := size_cases c; omega
+  have hge := hc.room
   obtain ⟨A, hA, hAn⟩ : ∃ A : Wide, A.base = base + 3328#64 ∧ A.n = 328 := ⟨⟨⟨base + 3328#64, 328, by decide, by decide⟩, show 328 ≤ 328 by decide⟩, rfl, rfl⟩
   have ho : InWork (size c) 3328 A := ⟨by decide, by decide, by omega⟩
   have cover : ∀ w ∈ (3328, 8 * A.n) :: combPW c, ∃ w' ∈ combPW c, w'.1 ≤ w.1 ∧ w.1 + w.2 ≤ w'.1 + w'.2 := fun w hw => by

@@ -261,8 +261,8 @@ theorem of_table (hc : CfgOk p256) (hC : Law p256.C)
   · intro a ha ha32
     change a≤128 at ha32
     rw [(coordinates hc hT ht a ha ha32).1,(coordinates hc hT ht a ha ha32).2]
-    have hx := toM_cmont hc.toBaseCfgOk (combAt P256Joint.p256v.tbl 0 (2*a-2)).1
-    have hy := toM_cmont hc.toBaseCfgOk (combAt P256Joint.p256v.tbl 0 (2*a-2)).2
+    have hx := toM_cmont hc.toPointCfgOk (combAt P256Joint.p256v.tbl 0 (2*a-2)).1
+    have hy := toM_cmont hc.toPointCfgOk (combAt P256Joint.p256v.tbl 0 (2*a-2)).2
     change toM p256.C.p (2^256) _=_ at hx hy
     rw [hx,hy]
     have hp := hT.entry 0 (by decide) (2*a-2) (by omega_using [ha32])
@@ -364,7 +364,7 @@ theorem jointPrepStage_ok (hc : CfgOk p256) (hC : Law p256.C) {base : Addr} {s :
   have one : tmv p256.C p256.n base s₂ (p256.sl ONEP)=1 := by
     change toM _ _ (wordsVal s₂.mem base (p256.sl ONEP) p256.n)=1
     rw [F₂.onep]
-    have hm1 := toM_cmont hc.toBaseCfgOk 1
+    have hm1 := toM_cmont hc.toPointCfgOk 1
     have ho : Fin.ofNat p256.C.p 1 = (1:Fe p256.C) := by rfl
     simpa only [Cfg.mont,Cfg.R,Nat.one_mul,ho] using hm1
   have hp : Rep p256.C (tmv p256.C p256.n base s₂ (p256.sl PX)) (tmv p256.C p256.n base s₂ (p256.sl PY))
@@ -700,7 +700,7 @@ theorem body_ok (raw : RawCorrect) (hc : CfgOk p256) (hC : Law p256.C) (hO : Pri
   have hOne : K.one<C.p := by
     change 2^256%C.p<C.p
     exact Nat.mod_lt _ (by decide)
-  have hone : toM C.p (2^(64*K.M.n)) K.one=1 := toM_cmont hc.toBaseCfgOk 1
+  have hone : toM C.p (2^(64*K.M.n)) K.one=1 := toM_cmont hc.toPointCfgOk 1
   rw [Joint.points,Joint.window]
   apply WP.assoc
   apply WP.assoc

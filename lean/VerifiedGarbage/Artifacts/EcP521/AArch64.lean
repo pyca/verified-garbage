@@ -21,10 +21,10 @@ namespace VG.Artifacts.EcP521.AArch64
 open VG.Proof.P521.AArch64 (hasLaw)
 
 public def artifacts : List (Artifact AArch64.target) := [
-  Spec.EcKey.P521.inst.compressPublicKeyApi.artifact AArch64.target {
+  (Spec.EcKey.P521.compressPublicKeyApi Spec.EcKey.P521.pointScratchWords).artifact AArch64.target {
     code := Impl.EcKey.AArch64.Fn.compressP521
     verified := Proof.EcKey.Compressed.AArch64.P521.scrubbed hasLaw.inv },
-  Spec.EcKey.P521.inst.decompressPublicKeyApi.artifact AArch64.target {
+  (Spec.EcKey.P521.decompressPublicKeyApi Spec.EcKey.P521.pointScratchWords).artifact AArch64.target {
     code := Impl.EcKey.AArch64.Fn.decompressP521
     verified := Proof.EcKey.Compressed.AArch64.P521Decompress.scrubbed hasLaw.law hasLaw.inv },
   (Spec.EcKey.P521.publicKeyApi Spec.EcKey.P521.compactScratchWords).artifact AArch64.target {

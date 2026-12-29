@@ -21,6 +21,7 @@ open VG.Proof.Weierstrass VG.Proof.Weierstrass.AArch64 Spec.Weierstrass
 private theorem with_tables_ok (c : Cfg) (h : BaseCfgOk c)
     (tbl : List (List (Nat × Nat))) (start : Nat × Nat) (tsym : String) :
     BaseCfgOk { c with tbl := tbl, start := start, tsym := tsym } where
+  room := h.room
   n0 := h.n0
   n10 := h.n10
   onG := h.onG

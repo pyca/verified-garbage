@@ -41,10 +41,10 @@ def size (c : Cfg) : Nat :=
   match c.room with
   | .whole => 8192
   | .compact => if c.n = 6 then 5984 else if c.n = 9 then 5952 else 8192
-  | .points => if c.n = 6 then 4096 else 8192
+  | .points => if c.n = 6 ∨ c.n = 9 then 4096 else 8192
 
 /-- What the proofs that hold for every curve know of the size: curves of six and nine words may have a smaller one. -/
-theorem size_cases (c : Cfg) : size c = 8192 ∨ c.n = 6 ∧ (size c = 5984 ∨ size c = 4096) ∨ c.n = 9 ∧ size c = 5952 := by
+theorem size_cases (c : Cfg) : size c = 8192 ∨ c.n = 6 ∧ (size c = 5984 ∨ size c = 4096) ∨ c.n = 9 ∧ (size c = 5952 ∨ size c = 4096) := by
   unfold size; split <;> grind
 
 theorem size_pos (c : Cfg) : 0 < size c := by have := size_cases c; omega
@@ -97,7 +97,7 @@ constants right (`InvOk`), and modulo `n` too or the chain of `n - 2` right
 and the products modulo `p` are by a function that computes them if they are calls. The group law needs
 more (`Weierstrass.Law`, which a prime field and no point of order 2 give:
 `Weierstrass.Good.law`), which only the proofs of the results take. -/
-structure BaseCfgOk (c : Cfg) : Prop where
+structure PointCfgOk (c : Cfg) : Prop where
   n0 : 0 < c.n
   n10 : c.n < 10
   onG : onCurve c.C (G c.C) = true
@@ -127,6 +127,21 @@ structure BaseCfgOk (c : Cfg) : Prop where
     VG.Proof.Weierstrass.AArch64.Mont.ModOk c.n m'
   call_n : ∀ f m', Mont.callOf c.MN' = some (f, m') → m' = c.C.n ∧
     VG.Proof.Weierstrass.AArch64.Mont.ModOk c.n m'
+  padd : c.pointOps ≠ none → PaddOk c
+  /-- The check of the peer's point as a function (`Impl.Ecdh.AArch64.Cfg.checkFn`), for a
+  curve of `Proof/Weierstrass/CheckPointContract.lean`: it writes neither `v28`, where its caller keeps
+  `x30`, nor the low halves of the callee-saved vector registers, its body writes none of the
+  lanes it keeps registers in, and it has no frames. -/
+  check_fn : Impl.Ecdh.AArch64.Cfg.checkCurve c ≠ none →
+    (Impl.Ecdh.AArch64.Cfg.checkFn c).allInstrs (fun i => !vclobbers i .v28 && keepsV i) = true ∧
+    (Impl.Ecdh.AArch64.Cfg.checkBody c).allInstrs
+      (fun i => !vclobbers i .v24 && !vclobbers i .v25 && !vclobbers i .v26) = true ∧
+    (Impl.Ecdh.AArch64.Cfg.checkFn c).noFrames = true
+
+/-- What the proofs of everything but the functions on public points need besides: the
+inversions, and the working space that they and the scalars' tables take. -/
+structure BaseCfgOk (c : Cfg) : Prop extends PointCfgOk c where
+  room : 5952 ≤ size c := by decide
   /-- The powers' working slots and temporary area (`invTbl`, `invTmp`) and the
   room for the registers they keep and their arguments (`invSave`, `invRoom`):
   `CT`'s, `TMP`'s and after `CT`'s, or, for inversions as functions (`inverse`),
@@ -148,16 +163,8 @@ structure BaseCfgOk (c : Cfg) : Prop where
     (c.invFn (InvCfg.inv (c.invS c.MN' c.C.n))).allInstrs (fun i => (!vclobbers i .v29) && keepsV i) = true ∧
     (c.invFn (InvCfg.inv (c.invS c.MP' c.C.p))).noFrames = true ∧
     (c.invFn (InvCfg.inv (c.invS c.MN' c.C.n))).noFrames = true
-  padd : c.pointOps ≠ none → PaddOk c
-  /-- The check of the peer's point as a function (`Impl.Ecdh.AArch64.Cfg.checkFn`), for a
-  curve of `Proof/Weierstrass/CheckPointContract.lean`: it writes neither `v28`, where its caller keeps
-  `x30`, nor the low halves of the callee-saved vector registers, its body writes none of the
-  lanes it keeps registers in, and it has no frames. -/
-  check_fn : Impl.Ecdh.AArch64.Cfg.checkCurve c ≠ none →
-    (Impl.Ecdh.AArch64.Cfg.checkFn c).allInstrs (fun i => !vclobbers i .v28 && keepsV i) = true ∧
-    (Impl.Ecdh.AArch64.Cfg.checkBody c).allInstrs
-      (fun i => !vclobbers i .v24 && !vclobbers i .v25 && !vclobbers i .v26) = true ∧
-    (Impl.Ecdh.AArch64.Cfg.checkFn c).noFrames = true
+
+instance {c : Cfg} : Coe (BaseCfgOk c) (PointCfgOk c) := ⟨BaseCfgOk.toPointCfgOk⟩
 
 /-- The optimized comb and window formulas additionally require `a = -3`. -/
 structure CfgOk (c : Cfg) : Prop extends BaseCfgOk c where
@@ -169,10 +176,8 @@ structure CfgOk (c : Cfg) : Prop extends BaseCfgOk c where
 
 instance {c : Cfg} : Coe (CfgOk c) (BaseCfgOk c) := ⟨CfgOk.toBaseCfgOk⟩
 
-/-- The room of the working space matters only to where the powers' slots are. -/
-theorem BaseCfgOk.withRoom {c : Cfg} (h : BaseCfgOk c) {r : Room}
-    (ha : (c.invTbl + 9 * (8 * c.n) ≤ size { c with room := r } ∧ c.invSave + c.invRoom ≤ size { c with room := r } ∧
-      c.invTmp + 8 * c.n ≤ size { c with room := r })) : BaseCfgOk { c with room := r } where
+/-- The functions on public points do not depend on the room of the working space. -/
+theorem PointCfgOk.withRoom {c : Cfg} (h : PointCfgOk c) (r : Room) : PointCfgOk { c with room := r } where
   n0 := h.n0
   n10 := h.n10
   onG := h.onG
@@ -198,10 +203,23 @@ theorem BaseCfgOk.withRoom {c : Cfg} (h : BaseCfgOk c) {r : Room}
   chain_n := h.chain_n
   call_p := h.call_p
   call_n := h.call_n
-  inv_fn := h.inv_fn
   padd := fun e => let ⟨a, b, c, d, f⟩ := h.padd e; ⟨a, b, c, d, f⟩
   check_fn := h.check_fn
+
+/-- The room of the working space matters only to where the powers' slots are. -/
+theorem BaseCfgOk.withRoom {c : Cfg} (h : BaseCfgOk c) {r : Room}
+    (ha : (c.invTbl + 9 * (8 * c.n) ≤ size { c with room := r } ∧ c.invSave + c.invRoom ≤ size { c with room := r } ∧
+      c.invTmp + 8 * c.n ≤ size { c with room := r })) (hr : 5952 ≤ size { c with room := r } := by decide) :
+    BaseCfgOk { c with room := r } where
+  toPointCfgOk := h.toPointCfgOk.withRoom r
+  room := hr
+  inv_fn := h.inv_fn
   inv_at := h.inv_at.imp id fun ⟨⟨a, b, _⟩, ⟨d, e, _⟩, ⟨f, _⟩, g⟩ => ⟨⟨a, b, ha.1⟩, ⟨d, e, ha.2.1⟩, ⟨f, ha.2.2⟩, g⟩
+
+/-- The working space where the inversions fit. -/
+theorem BaseCfgOk.size_cases {c : Cfg} (h : BaseCfgOk c) :
+    size c = 8192 ∨ c.n = 6 ∧ size c = 5984 ∨ c.n = 9 ∧ size c = 5952 := by
+  have := h.room; have := Proof.Ecdsa.AArch64.size_cases c; omega
 
 /-- A table of constants `ws` at `T`: readable, held, not wrapping around,
 and apart from the working space at `base`. -/
@@ -256,7 +274,7 @@ structure SetupPre (c : Cfg) (s : State) : Prop where
   k_sc : Region.Disjoint ⟨s.gpr .x3, c.C.len⟩ ⟨s.gpr .x4, size c⟩
   sc_fit : (s.gpr .x4).toNat + size c ≤ 2 ^ 64
 
-theorem Pre.setup {c : Cfg} {s : State} (hp : Pre c s) (hc : BaseCfgOk c) : SetupPre c s where
+theorem Pre.setup {c : Cfg} {s : State} (hp : Pre c s) (hc : PointCfgOk c) : SetupPre c s where
   wr := by rw [hp.wr]; simp
   k_in := inRegions_words (by rw [hp.rd]; simp) (by have := hc.len_hi; have := hc.n10; omega_arith)
   d_in := inRegions_words (by rw [hp.rd]; simp) (by have := hc.len_hi; have := hc.n10; omega_arith)
@@ -471,13 +489,12 @@ theorem sl_own (c : Cfg) (h7 : c.n < 10) {i : Nat} (hi : i < 45) (hT : i ≠ TMP
   omega_arith
 
 /-- Every table is in the working space. -/
-theorem bitsAt_le (c : Cfg) (hn : c.n < 10) {j : Nat} (hj : j < 3) : bitsAt c.n j + 64 * c.n ≤ size c := by
+theorem bitsAt_le (c : Cfg) (hn : c.n < 10) {j : Nat} (hj : j < 3) (hr : 5952 ≤ size c) : bitsAt c.n j + 64 * c.n ≤ size c := by
   rw [bitsAt_eq]
   have := Nat.mul_le_mul_left (64 * c.n) hj
   rw [Nat.mul_succ] at this
   have : 8 * c.n * 45 ≤ 8 * 9 * 45 := Nat.mul_le_mul_right _ (by omega_arith)
   have : 64 * c.n * 3 ≤ 64 * 9 * 3 := Nat.mul_le_mul_right _ (by omega_arith)
-  have := size_cases c
   omega_arith
 
 /-- The table of the scalar's bits, and a word past it, are in the first

@@ -200,7 +200,7 @@ theorem multiply_ok {c : Cfg} (hc : CfgOk c) (h6 : c.n = 6) (hz : areaK + 8 * 39
   have ho : 64 + 360 * c.n ≤ areaK := by rw [h6]; decide
   refine WP.seq (WP.mono (main_ok hc h6 hz H hs F hP lx ly hrep) fun s1 ⟨k1, l1, hP0, X, Y, Z, u, hu, x1, z1, r1⟩ => ?_)
   have F1 := F.unch hc.n10 hs.nowrap (mulWN_fixed hc 398) k1.mem
-  refine WP.seq (WP.mono (pPow_ok hc.toBaseCfgOk (k1.scr hs) (modP_of hc.toBaseCfgOk F1.mp) l1) fun t ⟨K, U, l, v⟩ => h t ?_)
+  refine WP.seq (WP.mono (pPow_ok hc.toBaseCfgOk (k1.scr hs) (modP_of hc.toPointCfgOk F1.mp) l1) fun t ⟨K, U, l, v⟩ => h t ?_)
   have k := k1.trans (Part.of K.gpr (by rw [h6]; decide) K.rd K.wr K.sp U fun w hw => ⟨w, List.mem_append_right _ hw, Nat.le_refl _, Nat.le_refl _⟩)
   have e {i : Nat} (hi : i < 45) (h : i ∉ [ACC, TMP]) : sv c base t i = sv c base s1 i := sv_unch U hc.n10 hs.nowrap hi (apart_chainWc hc.toBaseCfgOk hi h)
   refine ⟨k.scr hs, F.unch hc.n10 hs.nowrap (mulWN_fixed hc 398) k.mem, fun r hr => k.gpr r ((by decide : ∀ r ∈ [Reg.x26, .x27, .x28], r ∉ tcombClob 9) r hr), k.gpr _ (by decide), k.rd, k.wr, ?_,

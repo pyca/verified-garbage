@@ -76,7 +76,7 @@ theorem setupMovs_ok (s : State) :
 
 /-- The `len` bytes at `p` (readable, outside the working space, and so
 unchanged since `s`) to slot `i`. -/
-theorem setupLoad_ok {c : Cfg} (hc : BaseCfgOk c) {s t : State} {base p : Addr} {src : Reg} {i : Nat}
+theorem setupLoad_ok {c : Cfg} (hc : PointCfgOk c) {s t : State} {base p : Addr} {src : Reg} {i : Nat}
     (hs : Scr t base (size c)) (hsrc : src ≠ .x5) (hsrc' : src ≠ .x17) (hi : i < 45) (hp : t.gpr src = p)
     (hin : ∀ e, e + 8 ≤ c.C.len → InRegions (t.rd ++ t.wr) (p + BitVec.ofNat 64 e) 8)
     (hd : Region.Disjoint ⟨p, c.C.len⟩ ⟨base, size c⟩) (ho : Outside base 0 (size c) s.mem t.mem) :
@@ -99,7 +99,7 @@ theorem setupLoad_ok {c : Cfg} (hc : BaseCfgOk c) {s t : State} {base p : Addr} 
 
 /-- The shift of slot `hs`, if any, by the bits of a hash that are not
 `e`'s: only the slots of `k`, `d` and the hash change. -/
-theorem setupShift_ok {c : Cfg} (hc : BaseCfgOk c) {hs : Option Nat} (hhs : ShiftOk hs) {t : State}
+theorem setupShift_ok {c : Cfg} (hc : PointCfgOk c) {hs : Option Nat} (hhs : ShiftOk hs) {t : State}
     {base : Addr} (hs' : Scr t base (size c)) :
     WP isa (.block (c.shiftCode hs)) t fun t' =>
       wordsVal t'.mem base (c.sl K) c.n = wordsVal t.mem base (c.sl K) c.n >>> shAt c hs K ∧
@@ -146,7 +146,7 @@ theorem setupShift_ok {c : Cfg} (hc : BaseCfgOk c) {hs : Option Nat} (hhs : Shif
 
 /-- The constants of `l`, apart slots below `17`, each in its slot; only their
 slots change. -/
-theorem setupConsts_ok {c : Cfg} (hc : BaseCfgOk c) {base : Addr} : ∀ (l : List (Nat × Nat)) {t : State},
+theorem setupConsts_ok {c : Cfg} (hc : PointCfgOk c) {base : Addr} : ∀ (l : List (Nat × Nat)) {t : State},
     Scr t base (size c) → (∀ ix ∈ l, ix.1 < 17 ∧ ix.2 < 2 ^ (64 * c.n)) → (l.map Prod.fst).Nodup →
     WP isa (.block (l.flatMap (fun (i, x) => setConst c.n (c.sl i) x))) t fun t' =>
       (∀ ix ∈ l, wordsVal t'.mem base (c.sl ix.1) c.n = ix.2) ∧ KeepRegs [.x1] t t' ∧
@@ -185,7 +185,7 @@ theorem consts_ne_tmp (c : Cfg) : ∀ ix ∈ c.consts, ix.1 ≠ TMP := by
 theorem consts_nodup (c : Cfg) : (c.consts.map Prod.fst).Nodup := by
   rw [consts_fst]; decide
 
-theorem consts_bounds {c : Cfg} (hc : BaseCfgOk c) :
+theorem consts_bounds {c : Cfg} (hc : PointCfgOk c) :
     ∀ ix ∈ c.consts, ix.1 < 17 ∧ ix.2 < 2 ^ (64 * c.n) := by
   intro ix h
   refine ⟨?_, ?_⟩
@@ -218,7 +218,7 @@ theorem consts_bounds {c : Cfg} (hc : BaseCfgOk c) :
 
 /-! ## The flag -/
 
-theorem setupFlag_ok {c : Cfg} (hc : BaseCfgOk c) {t : State} {base : Addr} (hs : Scr t base (size c)) :
+theorem setupFlag_ok {c : Cfg} (hc : PointCfgOk c) {t : State} {base : Addr} (hs : Scr t base (size c)) :
     WP isa (.block (setConst 1 (c.sl FLAG) (2 ^ 64 - 1))) t fun t' =>
       word t'.mem base (c.sl FLAG) = BitVec.allOnes 64 ∧ KeepRegs [.x1] t t' ∧
       Outside base (c.sl FLAG) (8 * 1) t.mem t'.mem := by
@@ -323,11 +323,11 @@ def ConstsCode (c : Cfg) (cs : List Instr) : Prop :=
     (∀ ix ∈ c.consts, wordsVal t'.mem base (c.sl ix.1) c.n = ix.2) ∧ KeepRegs [.x1] t t' ∧
     Unch base (c.consts.map fun ix => (c.sl ix.1, 8 * c.n)) t.mem t'.mem
 
-theorem setConsts_code {c : Cfg} (hc : BaseCfgOk c) :
+theorem setConsts_code {c : Cfg} (hc : PointCfgOk c) :
     ConstsCode c (c.consts.flatMap fun (i, x) => setConst c.n (c.sl i) x) :=
   fun hs => setupConsts_ok hc c.consts hs (consts_bounds hc) (consts_nodup c)
 
-theorem constCode_code {c : Cfg} (hc : BaseCfgOk c) : ConstsCode c c.constCode := by
+theorem constCode_code {c : Cfg} (hc : PointCfgOk c) : ConstsCode c c.constCode := by
   intro base t hs
   have hmem : ∀ {w : Nat × BitVec 64}, w ∈ c.constWords → ∃ ix ∈ c.consts, ∃ j < c.n,
       w = (c.sl ix.1 + 8 * j, BitVec.ofNat 64 (ix.2 >>> (64 * j))) := fun hw => by
@@ -382,7 +382,7 @@ structure TailPost (c : Cfg) (hs : Option Nat) (s s₂ s' : State) : Prop where
   consts : ∀ ix ∈ c.consts, sv c (s.gpr .x4) s' ix.1 = ix.2
   flag : word s'.mem (s.gpr .x4) (c.sl FLAG) = BitVec.allOnes 64
 
-theorem setupTail_ok {c : Cfg} (hc : BaseCfgOk c) {cs : List Instr} (hcs : ConstsCode c cs) {hs : Option Nat} (hhs : ShiftOk hs) {s s₂ : State}
+theorem setupTail_ok {c : Cfg} (hc : PointCfgOk c) {cs : List Instr} (hcs : ConstsCode c cs) {hs : Option Nat} (hhs : ShiftOk hs) {s s₂ : State}
     (hp : SetupPre c s) (hs₂ : Scr s₂ (s.gpr .x4) (size c)) (G₂ : ∀ r ∈ [Reg.x1, .x2, .x3], s₂.gpr r = s.gpr r)
     (RD₂ : s₂.rd ++ s₂.wr = s.rd ++ s.wr) (O₂ : Outside (s.gpr .x4) 0 (size c) s.mem s₂.mem) :
     WP isa (.block (c.setupTail hs cs)) s₂ (TailPost c hs s s₂) := by
@@ -473,7 +473,7 @@ private theorem setupHead_ok {c : Cfg} {s : State} (hp : SetupPre c s) :
 
 /-- What the setup leaves, from what its tail does after a state that differs from the head's
 in the link registers alone. -/
-private theorem setupPost_of {c : Cfg} (hc : BaseCfgOk c) {hs : Option Nat} {s s₂ t t' u : State} :
+private theorem setupPost_of {c : Cfg} (hc : PointCfgOk c) {hs : Option Nat} {s s₂ t t' u : State} :
     s₂.gpr .x20 = s.gpr .x0 → KeepRegs [.x0, .x20] s s₂ →
     Outside (s.gpr .x4) 0 64 s.mem s₂.mem → Spill.Saved (s.gpr .x4) s.gpr Cfg.saved s₂.mem →
     KeepRegs linkRegs s₂ t → t.mem = s₂.mem → TailPost c hs s t t' → u.mem = t'.mem → u.rd = t'.rd → u.wr = t'.wr →
@@ -505,7 +505,7 @@ private theorem setupPost_of {c : Cfg} (hc : BaseCfgOk c) {hs : Option Nat} {s s
   · rw [um]; exact P.flag
 
 /-- The setup in one block, its constants by `cs`. -/
-theorem setupBlock_ok {c : Cfg} (hc : BaseCfgOk c) {cs : List Instr} (hcs : ConstsCode c cs) {hs : Option Nat} (hhs : ShiftOk hs) {s : State}
+theorem setupBlock_ok {c : Cfg} (hc : PointCfgOk c) {cs : List Instr} (hcs : ConstsCode c cs) {hs : Option Nat} (hhs : ShiftOk hs) {s : State}
     (hp : SetupPre c s) :
     WP isa (.block (Cfg.setupHead ++ c.setupTail hs cs)) s (SetupPost c hs s (s.gpr .x4)) := by
   have hsz := size_cases c
@@ -518,20 +518,20 @@ theorem setupBlock_ok {c : Cfg} (hc : BaseCfgOk c) {cs : List Instr} (hcs : Cons
     setupPost_of hc x20 k₂ O₂ S₂ ⟨fun _ _ => rfl, rfl, rfl, rfl⟩ rfl P rfl rfl rfl rfl (fun _ _ => rfl) (by
       rw [P.keep.gpr _ (by decide), k₂.gpr _ (by decide)])
 
-theorem setupWith_ok {c : Cfg} (hc : BaseCfgOk c) {hs : Option Nat} (hhs : ShiftOk hs) {s : State}
+theorem setupWith_ok {c : Cfg} (hc : PointCfgOk c) {hs : Option Nat} (hhs : ShiftOk hs) {s : State}
     (hp : SetupPre c s) :
     WP isa (.block (c.setupWith hs)) s (SetupPost c hs s (s.gpr .x4)) := by
   rw [setup_eq c hs]
   exact setupBlock_ok hc (setConsts_code hc) hhs hp
 
 /-- The setup in place (`Cfg.setupHere`). -/
-theorem setupHere_ok {c : Cfg} (hc : BaseCfgOk c) {hs : Option Nat} (hhs : ShiftOk hs) {s : State}
+theorem setupHere_ok {c : Cfg} (hc : PointCfgOk c) {hs : Option Nat} (hhs : ShiftOk hs) {s : State}
     (hp : SetupPre c s) :
     WP isa (.block (c.setupHere hs)) s (SetupPost c hs s (s.gpr .x4)) :=
   setupBlock_ok hc (constCode_code hc) hhs hp
 
 /-- The slot `hs` shifted after a setup that shifts none. -/
-private theorem setupShifted_ok {c : Cfg} (hc : BaseCfgOk c) {hs : Option Nat} (hhs : ShiftOk hs) {s u : State}
+private theorem setupShifted_ok {c : Cfg} (hc : PointCfgOk c) {hs : Option Nat} (hhs : ShiftOk hs) {s u : State}
     {base : Addr} (P : SetupPost c none s base u) :
     WP isa (.block (c.shiftCode hs)) u (SetupPost c hs s base) := by
   have h7 := hc.n10
@@ -554,7 +554,7 @@ private theorem setupShifted_ok {c : Cfg} (hc : BaseCfgOk c) {hs : Option Nat} (
     exact (O.wordsVal (by omega_arith) (by omega_arith)).trans (P.consts ix hix)
   · exact (O.word (by omega_arith) (by omega_arith)).trans P.flag
 
-theorem setup_ok {c : Cfg} (hc : BaseCfgOk c) {hs : Option Nat} (hhs : ShiftOk hs) {s : State}
+theorem setup_ok {c : Cfg} (hc : PointCfgOk c) {hs : Option Nat} (hhs : ShiftOk hs) {s : State}
     (hp : SetupPre c s) :
     WP isa (c.setupP hs) s (SetupPost c hs s (s.gpr .x4)) := by
   have hsz := size_cases c

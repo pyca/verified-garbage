@@ -98,7 +98,7 @@ theorem sl_own_fn (c : Cfg) (h7 : c.n < 10) {i : Nat} (hi : i < 45) (hT : i ≠ 
   omega_using [h7, this]
 
 /-- `[o] = [a] [b] R⁻¹ mod n`, on slots, by a call or inline (`Cfg.mulNP`). -/
-theorem slMulN_ok (hc : BaseCfgOk c) {base : Addr} {s : State}
+theorem slMulN_ok (hc : PointCfgOk c) {base : Addr} {s : State}
     (hs : Scr s base (size c)) (hM : ModOkA c.MN' (size c) c.C.n s.mem base) {o a b : Nat} (ho : o < 45)
     (ha : a < 45) (hb : b < 45) (hoT : o ≠ TMP) (haT : a ≠ TMP) (hbT : b ≠ TMP)
     (hB : sv c base s b < c.C.n) :
@@ -130,7 +130,7 @@ theorem slMulN_ok (hc : BaseCfgOk c) {base : Addr} {s : State}
     · exact slMulOnce_ok (MN'_n c) h7 hs hM (MN'_A c) ho ha hb hB
 
 /-- `[o] = [a] [b] R⁻¹ mod p`, on slots, by a call or inline (`Cfg.mulPP`). -/
-theorem slMulP_ok (hc : BaseCfgOk c) {base : Addr} {s : State}
+theorem slMulP_ok (hc : PointCfgOk c) {base : Addr} {s : State}
     (hs : Scr s base (size c)) (hM : ModOkA c.MP' (size c) c.C.p s.mem base) {o a b : Nat} (ho : o < 45)
     (ha : a < 45) (hb : b < 45) (hoT : o ≠ TMP) (haT : a ≠ TMP) (hbT : b ≠ TMP)
     (hB : sv c base s b < c.C.p) :
@@ -151,7 +151,7 @@ theorem slMulP_ok (hc : BaseCfgOk c) {base : Addr} {s : State}
   · exact slMul_ok (MP'_n c) h7 hs hM (MP'_A c) ho ha hb hB
 
 /-- `slMulP_ok`, by the field's shared product (`Cfg.mulPPO`). -/
-theorem slMulPO_ok (hc : BaseCfgOk c) {base : Addr} {s : State}
+theorem slMulPO_ok (hc : PointCfgOk c) {base : Addr} {s : State}
     (hs : Scr s base (size c)) (hM : ModOkA c.MP' (size c) c.C.p s.mem base) {o a b : Nat} (ho : o < 45)
     (ha : a < 45) (hb : b < 45) (hoT : o ≠ TMP) (haT : a ≠ TMP) (hbT : b ≠ TMP)
     (hB : sv c base s b < c.C.p) :
@@ -163,7 +163,7 @@ theorem slMulPO_ok (hc : BaseCfgOk c) {base : Addr} {s : State}
   · exact slMulP_ok hc hs hM ho ha hb hoT haT hbT hB
 
 /-- `slMulP_ok`, where the product runs once (`Cfg.mulPPC`). -/
-theorem slMulPC_ok (hc : BaseCfgOk c) {base : Addr} {s : State}
+theorem slMulPC_ok (hc : PointCfgOk c) {base : Addr} {s : State}
     (hs : Scr s base (size c)) (hM : ModOkA c.MP' (size c) c.C.p s.mem base) {o a b : Nat} (ho : o < 45)
     (ha : a < 45) (hb : b < 45) (hoT : o ≠ TMP) (haT : a ≠ TMP) (hbT : b ≠ TMP)
     (hB : sv c base s b < c.C.p) :

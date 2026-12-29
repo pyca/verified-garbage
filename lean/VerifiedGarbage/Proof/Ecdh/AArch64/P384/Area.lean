@@ -227,7 +227,7 @@ theorem tableW_ok {w : Nat} (hT : TOk w) {c : Cfg} (hc : CfgOk c) (h6 : c.n = 6)
     exact toM_fe hc.p_odd ((congrArg (Fin.ofNat c.C.p) (v5.trans (m4 12 (by omega) (by decide)))).trans e4)
   have q5 := q4.trans k5
   have F5 := F.unch hc.n10 hs.nowrap (mulWN_fixed hc A.n) q5.mem
-  refine WP.seq (WP.mono (pPow_ok hc.toBaseCfgOk (q5.scr hs) (modP_of hc.toBaseCfgOk F5.mp) l5) fun s6 ⟨K6, U6, l6, v6⟩ => ?_)
+  refine WP.seq (WP.mono (pPow_ok hc.toBaseCfgOk (q5.scr hs) (modP_of hc.toPointCfgOk F5.mp) l5) fun s6 ⟨K6, U6, l6, v6⟩ => ?_)
   have q6 := q5.trans (Part.of K6.gpr (by rw [h6]; decide) K6.rd K6.wr K6.sp U6 fun w hw => ⟨w, List.mem_append_right _ hw, Nat.le_refl _, Nat.le_refl _⟩)
   have hi : tmv c.C c.n base s6 (c.sl ACC) * (f * r6 c.C) = 1 := by
     rw [← t5]

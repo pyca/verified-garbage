@@ -192,7 +192,7 @@ theorem sv_out {base : Addr} {m m' : Mem} {j : Nat} (h : Outside base (c.sl j) (
   exact h.wordsVal (sl_apart c hij (.inr hjA)) (by omega_arith)
 
 /-- The constants, the peer's `y` and the check of its first byte. -/
-theorem peer_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base (size c)) {q : Addr}
+theorem peer_ok (hc : PointCfgOk c) {base : Addr} {s : State} (hs : Scr s base (size c)) {q : Addr}
     (hq : s.gpr .x6 = q) (hin : (⟨q, 1 + 2 * c.C.len⟩ : Region) ∈ s.rd ++ s.wr)
     (hd : Region.Disjoint ⟨q, 1 + 2 * c.C.len⟩ ⟨base, size c⟩) :
     WP isa (.block (Impl.Ecdh.AArch64.Cfg.peer c)) s fun s' =>

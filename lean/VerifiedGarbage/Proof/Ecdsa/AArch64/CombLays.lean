@@ -93,7 +93,7 @@ theorem combCfg_exy (c : Cfg) : c.combCfg.E.y = c.combCfg.E.x + 8 * c.combCfg.M.
 theorem tcombLayAt (hc : BaseCfgOk c) {i : Nat} (hi : i = PT ∨ i = EXPP) : TCombLay (combNegAt c i) (size c) := by
   have hn := hc.n0
   have h7 := hc.n10
-  have hb := bitsAt_le c h7 (j := 1) (by decide)
+  have hb := bitsAt_le c h7 (j := 1) (by decide) hc.room
   have hb4 := bitsAt0_le c h7
   have hb0 : bitsAt c.n 1 = bitsAt c.n 0 + 64 * c.n := by rw [bitsAt_eq, bitsAt_eq]; omega_arith
   have hz : 8 * (combNegAt c i).zw ≤ 64 * c.n := zw_le hn

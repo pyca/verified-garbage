@@ -78,7 +78,7 @@ theorem stage₁ (hc : BaseCfgOk c) {hs : Option Nat} (hhs : ShiftOk hs) {s₀ :
     fun hi hT j => Or.inl (by have := sl_below_bits c hi j 0 hT; omega_using [this])
   have hS := size_cases c
   have hsz' : bitsAt c.n 0 + 64 * c.n ≤ 4096 := by have := bitsAt0_le c h7; omega_using [this]
-  have hsz : ∀ {j}, j < 3 → bitsAt c.n j + 64 * c.n ≤ size c := fun hj => bitsAt_le c h7 hj
+  have hsz : ∀ {j}, j < 3 → bitsAt c.n j + 64 * c.n ≤ size c := fun hj => bitsAt_le c h7 hj hc.room
   have h4k : ∀ {i}, i < 45 → i ≠ TMP → c.sl i < 4096 := fun hi hT => by
     have := sl_below_bits c hi 0 0 hT; omega_using [h0, hsz', this]
   -- The table of `k`.
@@ -117,7 +117,7 @@ theorem stage₁ (hc : BaseCfgOk c) {hs : Option Nat} (hhs : ShiftOk hs) {s₀ :
     rw [O₂ x (Or.inr (by have := bitsAt0_le c h7; omega_using [hS, hsz', hx'])),
       P.unch x fun w hw => by rw [List.mem_singleton.mp hw]; exact Or.inr (by omega_using [hx'])]
 
-theorem toM_cmont (hc : BaseCfgOk c) (x : Nat) : toM c.C.p (2 ^ (64 * c.n)) (c.mont x) = Fin.ofNat c.C.p x :=
+theorem toM_cmont (hc : PointCfgOk c) (x : Nat) : toM c.C.p (2 ^ (64 * c.n)) (c.mont x) = Fin.ofNat c.C.p x :=
   toM_mont (unitMod_pow_two hc.p_odd _)
 
 theorem mul_zero_pt (P : Point c.C) : Spec.Weierstrass.mul 0 P = .infinity := by

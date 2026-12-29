@@ -267,7 +267,7 @@ theorem table_ok {c : Cfg} [Full c] (hc : CfgOk c) (h9 : c.n = 9) (hp : Impl.Mon
     (fun i hi => .inr (by have := hZ i (by revert i; decide) (by revert i; decide); simp only [at_]; omega))
     (show 2 ≤ 8 ∧ 8 ≤ 16 by decide) (show 9 * (35 + 2 * 8) ≤ 512 by decide)
     (show 495 + 2 < 512 by decide) (show 315 + 18 * 8 ≤ 495 by decide)
-    (fun {s} hs F l => WP.mono (pPow_ok hc.toBaseCfgOk hs (modP_of hc.toBaseCfgOk F.mp) l) fun t ⟨K, U, _, v⟩ =>
+    (fun {s} hs F l => WP.mono (pPow_ok hc.toBaseCfgOk hs (modP_of hc.toPointCfgOk F.mp) l) fun t ⟨K, U, _, v⟩ =>
       ⟨Part.of K.gpr (by rw [h9]; decide) K.rd K.wr K.sp U fun w hw => ⟨w, List.mem_append_right _ hw, Nat.le_refl _, Nat.le_refl _⟩, v,
         fun n h j hj => look_keepA (A := base + 4096#64) rfl U (show 9 * n + j < 512 by omega) fun w h' => .inr (by have := hw w h'; omega)⟩)
     F hP hP0 hj

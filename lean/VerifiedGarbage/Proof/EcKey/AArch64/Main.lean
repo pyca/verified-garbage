@@ -91,7 +91,7 @@ theorem finishWith_eq (c : Cfg) (x y : Nat) : Impl.EcKey.AArch64.Cfg.finishWith 
   simp only [Impl.EcKey.AArch64.Cfg.finishWith, List.append_assoc]; rfl
 
 /-- The result, the return value and the callee-saved registers. -/
-theorem pointFinish_ok {c : Cfg} (hc : BaseCfgOk c) {x y : Nat} (hx : x < 45) (hy : y < 45) {base : Addr} {s : State} (hs : Scr s base (size c)) {out : Addr}
+theorem pointFinish_ok {c : Cfg} (hc : PointCfgOk c) {x y : Nat} (hx : x < 45) (hy : y < 45) {base : Addr} {s : State} (hs : Scr s base (size c)) {out : Addr}
     (hx20 : s.gpr .x20 = out) (hfit : out.toNat + (1 + 2 * c.C.len) ≤ 2 ^ 64)
     (hw : (⟨out, 1 + 2 * c.C.len⟩ : Region) ∈ s.wr)
     (hd : Region.Disjoint ⟨out, 1 + 2 * c.C.len⟩ ⟨base, size c⟩)

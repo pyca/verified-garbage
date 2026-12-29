@@ -96,8 +96,8 @@ theorem p384_ok (hI : Weierstrass.AArch64.InvSounds) : CfgOk p384 where
   padd := fun h => absurd rfl h
   check_fn := fun _ => ⟨by lit_decide, by lit_decide, by lit_decide⟩
 
-theorem p384Points_ok (hI : Weierstrass.AArch64.InvSounds) : BaseCfgOk p384Points :=
-  (p384_ok hI).toBaseCfgOk.withRoom (by decide +kernel)
+theorem p384Points_ok (hI : Weierstrass.AArch64.InvSounds) : PointCfgOk p384Points :=
+  (p384_ok hI).toPointCfgOk.withRoom _
 
 theorem pre_of {s : State} (h : signAArch64.pre s) : Pre p384 s := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, held, fit, hdw⟩ := h

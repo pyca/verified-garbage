@@ -179,7 +179,7 @@ theorem rw_fixed {c : Cfg} (h9 : c.n = 9) : FixedOk c RW := fun w hw => .inr (by
 theorem invertA_ok {c : Cfg} (hc : BaseCfgOk c) (h9 : c.n = 9) (hch : ChainAt c) {base : Addr} {g : Reg → BitVec 64} {A : Area}
     (hA : A.base = base + BitVec.ofNat 64 AT) (hN : AT + 8 * A.n ≤ 5952) {L : Nat} (hL : 9 * (35 + 2 * L) ≤ A.n) (hL1 : 1 ≤ L) : InvertOk c base g RW A L RZ (invert c) := by
   intro s hs F l
-  have hz : 5952 ≤ size c := by have := size_cases c; omega
+  have hz := hc.room
   have eZ : c.sl RZ = 1216 := sl_nine h9 _ (by decide)
   have eA : c.sl ACC = 2152 := sl_nine h9 _ (by decide)
   have hAT : AT = 1088 := rfl
@@ -232,7 +232,7 @@ theorem tableF_ok {c : Cfg} (hc : BaseCfgOk c) (h9 : c.n = 9) (hp : Impl.Mont.AA
     (hj : InvJ c.C (tmv c.C c.n base s (c.sl PX)) (tmv c.C c.n base s (c.sl PY)) 1 P) :
     WP isa (tableF c) s fun t => Part RW base s t ∧ ∃ w f, w * f = 1 ∧ wv c.C (look A t) 16 = w * R55 c.C ∧ Half 16 P f (look A t) := by
   have lk : ∀ r ∈ linkRegs, r ∈ tcombClob 9 := by decide
-  have hz : 5952 ≤ size c := by have := size_cases c; omega
+  have hz := hc.room
   have hAT : AT = 1088 := rfl
   have eZ : c.sl RZ = 1216 := sl_nine h9 _ (by decide)
   have k0 : Part RW base s (s.callEntry.setV .v25 (ofVDwords (s.callEntry.gpr .x30) (s.callEntry.gpr .x30))) :=
@@ -299,7 +299,7 @@ theorem multiply_ok {c : Cfg} (hc : BaseCfgOk c) (h9 : c.n = 9) (hp : Impl.Mont.
     (hrep : Rep c.C (tmv c.C c.n base s (c.sl PX)) (tmv c.C c.n base s (c.sl PY)) (tmv c.C c.n base s (c.sl ONEP)) P) :
     WP isa (multiply c) s (Mulled c base P s) := by
   obtain ⟨A, hA, hAn⟩ : ∃ A : Tall, A.base = base + BitVec.ofNat 64 AT ∧ A.n = 608 := ⟨⟨⟨⟨base + BitVec.ofNat 64 AT, 608, by decide, by decide⟩, show 328 ≤ 608 by decide⟩, show 464 ≤ 608 by decide⟩, rfl, rfl⟩
-  have hz : 5952 ≤ size c := by have := size_cases c; omega
+  have hz := hc.room
   have hn := hs.nowrap
   have hAT : AT = 1088 := rfl
   have eK : c.sl K = 2296 := sl_nine h9 _ (by decide)

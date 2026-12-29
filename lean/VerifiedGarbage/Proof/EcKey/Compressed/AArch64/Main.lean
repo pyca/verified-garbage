@@ -98,7 +98,7 @@ theorem finish_eq (c : Cfg) : Impl.EcKey.Compressed.AArch64.compressFinish c =
     ([.movz .x .x1 1 0, .logic .and .x .x0 .x3 .x1] : List Instr)))) := by
   simp only [Impl.EcKey.Compressed.AArch64.compressFinish, List.append_assoc]
 
-theorem finish_ok {c : Cfg} (hc : BaseCfgOk c) {base out : Addr} {s : State}
+theorem finish_ok {c : Cfg} (hc : PointCfgOk c) {base out : Addr} {s : State}
     (hs : Scr s base (size c)) (hrsi : s.gpr .x20 = out)
     (hw : (⟨out, c.C.len + 1⟩ : Region) ∈ s.wr)
     (hd : Region.Disjoint ⟨out, c.C.len + 1⟩ ⟨base, size c⟩)
@@ -236,7 +236,7 @@ theorem compress_key (c : Cfg) (s : State) :
   rw [show 2 * c.C.len + 1 = 1 + 2 * c.C.len by omega_using [], compress_eq hlen hhead hx hy]
   simp only [hv]
 
-theorem compress_correct (c : Cfg) (hc : BaseCfgOk c)
+theorem compress_correct (c : Cfg) (hc : PointCfgOk c)
     (ha : abiK (Impl.EcKey.Compressed.AArch64.compress c) = true)
     (s : State) (hs : (compressContract c.C (size c)).pre s) :
     ∃ t s', Exec isa (Impl.EcKey.Compressed.AArch64.compress c) s t s' ∧

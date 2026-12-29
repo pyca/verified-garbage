@@ -36,12 +36,12 @@ namespace VG.Proof.EcKey.Compressed.AArch64.P521Decompress
 open VG VG.AArch64 VG.Impl.Ecdsa.AArch64 VG.Proof.Ecdsa.AArch64
 open VG.Proof.Ecdsa.AArch64.P521
 
-abbrev code : Prog isa := Impl.EcKey.Compressed.AArch64.decompress p521
+abbrev code : Prog isa := Impl.EcKey.Compressed.AArch64.decompress p521Points
 
 materialize_shared baseline := code
 
- theorem ct : ConstantTime isa (decompressContract Spec.P521.curve Impl.EcKey.Compressed.rootThreeModFour).pre
-    (decompressContract Spec.P521.curve Impl.EcKey.Compressed.rootThreeModFour).pub code := by
+ theorem ct : ConstantTime isa (decompressContract Spec.P521.curve Impl.EcKey.Compressed.rootThreeModFour 4096).pre
+    (decompressContract Spec.P521.curve Impl.EcKey.Compressed.rootThreeModFour 4096).pub code := by
   apply VG.Taint.constantTime (A := LaneTaint.taint) (LaneTaint.ofRegs [.x0, .x1, .x2])
   · intro s₁ s₂ _ _ hp
     obtain ⟨hsp, hout, hpk, hws⟩ := hp
@@ -55,21 +55,21 @@ materialize_shared baseline := code
     · exact hws
   · taint_decide
 
- theorem sat : ∃ s, (Spec.EcKey.P521.inst.decompressPublicKeyContract abi 0).pre s := by
+ theorem sat : ∃ s, (Spec.EcKey.P521.inst.decompressPublicKeyContract abi 0 Spec.EcKey.P521.pointScratchWords).pre s := by
   have hlen : Spec.P521.curve.len = 66 := rfl
   sig_implies_sat [Spec.EcKey.P521.inst, Spec.EcKey.Instance.decompressPublicKeyContract,
-    Spec.EcKey.Instance.decompressPublicKeySig, hlen, Spec.EcKey.scratchWords,
-    abi, argRegs, decompressSatState] [decompressSatState] using (decompressSatState 66)
+    Spec.EcKey.Instance.decompressPublicKeySig, hlen, Spec.EcKey.P521.pointScratchWords,
+    abi, argRegs, decompressSatState] [decompressSatState] using (decompressSatState 66 4096)
 
- theorem root_ok : RootOk p521 ((p521.C.p + 1) / 4) := by decide +kernel
+ theorem root_ok : RootOk p521Points ((p521Points.C.p + 1) / 4) := by decide +kernel
 
-theorem stepCall : StepCall p521 := stepCall_none (by decide +kernel)
+theorem stepCall : StepCall p521Points := stepCall_none (by decide +kernel)
 
  theorem verified (hL : Proof.Weierstrass.Law Spec.P521.curve)
     (hI : Proof.Weierstrass.AArch64.InvSounds) :
-    Verified target code (Spec.EcKey.P521.inst.decompressPublicKeyContract abi 0) := by
-  have hc := (p521_ok hI).toBaseCfgOk
-  exact Verified.of_correct (decompress_correct p521 hc stepCall _
+    Verified target code (Spec.EcKey.P521.inst.decompressPublicKeyContract abi 0 Spec.EcKey.P521.pointScratchWords) := by
+  have hc := p521Points_ok hI
+  exact Verified.of_correct (decompress_correct p521Points hc stepCall _
     (candidateThree_correct hc stepCall (by decide +kernel) root_ok)
     (by lit_decide)) ct
     (decompress_implies Spec.EcKey.P521.inst _
@@ -79,10 +79,10 @@ theorem stepCall : StepCall p521 := stepCall_none (by decide +kernel)
 theorem scrubbed.body (hL : Proof.Weierstrass.Law Spec.P521.curve)
     (hI : Proof.Weierstrass.AArch64.InvSounds) :
     VerifiedScrubbed AArch64.target Impl.EcKey.AArch64.Fn.decompressP521.body
-      (Spec.EcKey.P521.inst.decompressPublicKeyContract abi 0) 32 :=
-  AArch64.Scrub.verifiedScrubbedAllC (api := Spec.EcKey.P521.inst.decompressPublicKeyApi)
+      (Spec.EcKey.P521.inst.decompressPublicKeyContract abi 0 Spec.EcKey.P521.pointScratchWords) 32 :=
+  AArch64.Scrub.verifiedScrubbedAllC (api := Spec.EcKey.P521.decompressPublicKeyApi Spec.EcKey.P521.pointScratchWords)
     { code := code, verified := verified hL hI } _
-    (Proof.EcKey.AArch64.Scrub.decompressOk _) (by dsimp only; lit_decide)
+    (Proof.EcKey.AArch64.Scrub.decompressOk _ Spec.EcKey.P521.pointScratchWords) (by dsimp only; lit_decide)
 
 /-- `vg_ec_p521_decompress_public_key` as it is emitted, its cleanup included
 (`Impl.EcKey.AArch64.Fn.decompressP521`), meets its contract in constant time and
@@ -90,8 +90,8 @@ returns without secret residue. -/
 theorem scrubbed (hL : Proof.Weierstrass.Law Spec.P521.curve)
     (hI : Proof.Weierstrass.AArch64.InvSounds) :
     VerifiedScrubbed AArch64.target Impl.EcKey.AArch64.Fn.decompressP521
-      (Spec.EcKey.P521.inst.decompressPublicKeyContract abi (16)) 32 :=
-  AArch64.framed_recorded (d := 0) (K := fun n => Spec.EcKey.P521.inst.decompressPublicKeyContract abi n) (skip := []) .abi .abi (Proof.EcKey.decompress_local Spec.EcKey.P521.inst _)
+      (Spec.EcKey.P521.inst.decompressPublicKeyContract abi (16) Spec.EcKey.P521.pointScratchWords) 32 :=
+  AArch64.framed_recorded (d := 0) (K := fun n => Spec.EcKey.P521.inst.decompressPublicKeyContract abi n Spec.EcKey.P521.pointScratchWords) (skip := []) .abi .abi (Proof.EcKey.decompress_local Spec.EcKey.P521.inst _ Spec.EcKey.P521.pointScratchWords)
     (scrubbed.body hL hI) (by lit_decide) (by decide)
     (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
