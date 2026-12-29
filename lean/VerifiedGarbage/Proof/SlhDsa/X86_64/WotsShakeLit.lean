@@ -3,7 +3,9 @@ module
 -- separate module: the literals of `wotsLeaves8` and `wotsLeaves4` over a stub, which only the cleanup's check evaluates
 
 public import VerifiedGarbage.Impl.SlhDsa.X86_64.WotsShake
+import VerifiedGarbage.Proof.Sha3.RcLit
 import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.Sha3.RcLit
 meta import VerifiedGarbage.Impl.SlhDsa.X86_64.WotsShake
 meta import VerifiedGarbage.Proof.Framework.Lit
 meta import VerifiedGarbage.Proof.Framework.X86_64.Lit

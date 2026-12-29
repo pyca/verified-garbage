@@ -4,8 +4,10 @@ module
 
 public import VerifiedGarbage.Impl.SlhDsa.AArch64.Thash4
 public import VerifiedGarbage.Proof.Sha3.AArch64.Neon.X2Lit
+import VerifiedGarbage.Proof.Sha3.AArch64.Hybrid.HalfLit
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.Taint
+meta import VerifiedGarbage.Proof.Sha3.AArch64.Hybrid.HalfLit
 meta import VerifiedGarbage.Impl.SlhDsa.AArch64.Thash4
 meta import VerifiedGarbage.Proof.Sha3.AArch64.Neon.X2Lit
 meta import VerifiedGarbage.Proof.Framework.Lit

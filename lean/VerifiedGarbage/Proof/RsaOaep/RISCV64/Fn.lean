@@ -8,6 +8,7 @@ public import VerifiedGarbage.Proof.RsaOaep.RISCV64.CTBlocks
 public import VerifiedGarbage.Proof.RsaOaep.RISCV64.CTMgfT
 public import VerifiedGarbage.Proof.RsaOaep.RISCV64.Correct
 public import VerifiedGarbage.Proof.RsaOaep.RISCV64.Dc.DecP
+import VerifiedGarbage.Proof.Framework.RISCV64.ScrubCall
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.Offset
@@ -669,14 +670,37 @@ namespace VG.Proof.RsaOaep.RISCV64.Fn
 open VG.RISCV64 VG.RISCV64.Scrub
 open VG.Proof.MdHashTable.RISCV64 (vars tables fns3)
 
+/-- The code with nothing in the place of the tables' functions keeps the frame pointer. -/
+private theorem stub_noFp : (noFp (Impl.RsaOaep.RISCV64.Dec.decryptP ⟨[], [], []⟩) &&
+    noFp (Impl.RsaOaep.RISCV64.encrypt ⟨[], [], []⟩)) = true := by
+  lit_decide
+
+theorem decrypt_fill {f : Impl.RsaOaep.RISCV64.Fns} {N : List String}
+    (h1 : ∀ e ∈ f.init, e.1 ∈ N ∧ calleeSide e.2 208 = true) (h2 : ∀ e ∈ f.upd, e.1 ∈ N ∧ calleeSide e.2 208 = true)
+    (h3 : ∀ e ∈ f.fin, e.1 ∈ N ∧ calleeSide e.2 208 = true) :
+    Fill 208 N (Impl.RsaOaep.RISCV64.Dec.decryptP ⟨[], [], []⟩) (Impl.RsaOaep.RISCV64.Dec.decryptP f) := by
+  fill_calls
+
+theorem encrypt_fill {f : Impl.RsaOaep.RISCV64.Fns} {N : List String}
+    (h1 : ∀ e ∈ f.init, e.1 ∈ N ∧ calleeSide e.2 208 = true) (h2 : ∀ e ∈ f.upd, e.1 ∈ N ∧ calleeSide e.2 208 = true)
+    (h3 : ∀ e ∈ f.fin, e.1 ∈ N ∧ calleeSide e.2 208 = true) :
+    Fill 208 N (Impl.RsaOaep.RISCV64.encrypt ⟨[], [], []⟩) (Impl.RsaOaep.RISCV64.encrypt f) := by
+  fill_calls
+
+/-- What the cleanup needs of the code but `noFp`, which the kernel evaluates
+with its calls only: it walks no instruction. -/
 theorem decryptPrecomputed_side :
     scrubSide (Impl.RsaOaep.RISCV64.Dec.decryptP (fns3 vars)) 3488 32
       [("hash", tables vars), ("mgf1", tables vars)] = true := by
+  obtain ⟨h1, h2, h3, -, -⟩ := Proof.MdHashTable.RISCV64.fnsOf_side
+  rw [scrubSide, (decrypt_fill (f := fns3 vars) h1 h2 h3).noFp (Bool.and_eq_true_iff.mp stub_noFp).1, Bool.and_true]
   lit_decide
 
 theorem encryptPrecomputed_side :
     scrubSide (Impl.RsaOaep.RISCV64.encrypt (fns3 vars)) 336 32
       [("hash", tables vars), ("mgf1", tables vars)] = true := by
+  obtain ⟨h1, h2, h3, -, -⟩ := Proof.MdHashTable.RISCV64.fnsOf_side
+  rw [scrubSide, (encrypt_fill (f := fns3 vars) h1 h2 h3).noFp (Bool.and_eq_true_iff.mp stub_noFp).2, Bool.and_true]
   lit_decide
 
 theorem decryptPrecomputed (h : OK vars) :

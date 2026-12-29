@@ -5,6 +5,7 @@ public import VerifiedGarbage.Proof.MlKem.AArch64.Kem16P.DecapsMat
 public import VerifiedGarbage.Spec.MlKem.Matrix
 public import VerifiedGarbage.Proof.MlKem.MatrixWiden
 public import VerifiedGarbage.Proof.MlKem.AArch64.Short
+import VerifiedGarbage.Proof.MlKem.AArch64.Ntt16.Lit
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 import VerifiedGarbage.Proof.MlKem.Bits

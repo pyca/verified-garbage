@@ -9,6 +9,16 @@ public import VerifiedGarbage.Proof.Framework.RelCT
 public import VerifiedGarbage.Spec.TripleDes.Cbc
 public import VerifiedGarbage.Proof.TripleDes.X86_64.SpSafe
 import VerifiedGarbage.Proof.TripleDes.Bytes
+import VerifiedGarbage.Proof.TripleDes.X86_64.EcbCall.Lit
+import VerifiedGarbage.Proof.TripleDes.X86_64.Bitsliced.Lit
+import VerifiedGarbage.Proof.TripleDes.X86_64.BitslicedAvx2.SboxLit
+import VerifiedGarbage.Proof.TripleDes.X86_64.BitslicedSse.SboxLit
+import VerifiedGarbage.Proof.TripleDes.X86_64.BitslicedAvx512.SboxLit
+import VerifiedGarbage.Proof.TripleDes.X86_64.Bitsliced.SboxLit
+import VerifiedGarbage.Proof.TripleDes.X86_64.BitslicedAvx512.Lit
+import VerifiedGarbage.Proof.TripleDes.X86_64.BitslicedSse.Lit
+import VerifiedGarbage.Proof.TripleDes.X86_64.BitslicedAvx2.Lit
+import VerifiedGarbage.Proof.Framework.LitHidden
 import VerifiedGarbage.Proof.Framework.X86_64.RelCT
 import VerifiedGarbage.Proof.Framework.X86_64.Call
 import VerifiedGarbage.Proof.Framework.Contract
@@ -17,12 +27,6 @@ import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Modes.X86_64.Steps
 public import VerifiedGarbage.Proof.Framework.X86_64.Abi
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubCall
-import VerifiedGarbage.Proof.TripleDes.X86_64.Bitsliced.Lit
-import VerifiedGarbage.Proof.TripleDes.X86_64.BitslicedAvx2.SboxLit
-import VerifiedGarbage.Proof.TripleDes.X86_64.BitslicedSse.SboxLit
-import VerifiedGarbage.Proof.TripleDes.X86_64.BitslicedAvx512.SboxLit
-import VerifiedGarbage.Proof.TripleDes.X86_64.Bitsliced.SboxLit
-import VerifiedGarbage.Proof.TripleDes.X86_64.BitslicedAvx512.Lit
 
 /-!
 # Triple DES on x86-64: the ECB functions, as the modes call them
@@ -89,36 +93,27 @@ theorem framed_depth {c : Prog isa} (h : c.x86_64Depth ≤ 16) : (framed c).x86_
   exact Nat.add_le_add_right h 1032
 
 
-/-! ## No ECB code loads MXCSR -/
+/-! ## What the callers' cleanups need of the code -/
 
 section
-open Impl.TripleDes.X86_64
+open Impl.TripleDes.X86_64.EcbCall VG.X86_64.Scrub
 
-theorem bitslice_mx (d : Direction) : (Bitslice.ecb d).allInstrs (fun i => !loadsMxcsr i) = true := by
-  cases d
-  · show Bitslice.encrypt.allInstrs _ = true; lit_decide
-  · show Bitslice.decrypt.allInstrs _ = true; lit_decide
+/-- `calleeSide` of every implementation in its frame, in one evaluation: the
+implementations with wider instructions contain the others. -/
+private theorem sides :
+    (calleeSide (framed sseEncrypt) 0 1048 = true ∧ calleeSide (framed sseDecrypt) 0 1048 = true) ∧
+    (calleeSide (framed avx2Encrypt) 1 1048 = true ∧ calleeSide (framed avx2Decrypt) 1 1048 = true) ∧
+    (calleeSide (framed avx512Encrypt) 1 1048 = true ∧ calleeSide (framed avx512Decrypt) 1 1048 = true) := by
+  lit_decide_all
 
-theorem sse_mx (d : Direction) : (BitsliceSse.ecb d).allInstrs (fun i => !loadsMxcsr i) = true := by
-  show ((BitsliceSse.wide d).allInstrs _ && (Bitslice.ecb d).allInstrs _) = true
-  rw [bitslice_mx, Bool.and_true]
-  cases d <;> lit_decide
-
-theorem avx2_mx (d : Direction) : (BitsliceAvx2.ecb d).allInstrs (fun i => !loadsMxcsr i) = true := by
-  show ((BitsliceAvx2.wide d).allInstrs _ && (BitsliceSse.ecb d).allInstrs _) = true
-  rw [sse_mx, Bool.and_true]
-  cases d <;> lit_decide
-
-theorem avx512_mx (d : Direction) : (BitsliceAvx512.ecb d).allInstrs (fun i => !loadsMxcsr i) = true := by
-  show ((BitsliceAvx512.wide d).allInstrs _ && (BitsliceAvx2.ecb d).allInstrs _) = true
-  rw [avx2_mx, Bool.and_true]
-  cases d <;> lit_decide
-
-theorem framed_mx {c : Prog isa} (h : c.allInstrs (fun i => !loadsMxcsr i) = true) :
-    (framed c).allInstrs (fun i => !loadsMxcsr i) = true := by
-  simp only [framed, Impl.StackScratch.X86_64.withStackScratchWiped, Impl.StackScratch.X86_64.withStackScratch,
-    Code.allInstrs, h, Bool.and_true, Bool.true_and]
-  decide
+/-- The code loads no MXCSR and leaves `rbp` alone, from `calleeSide`. -/
+theorem mxcsr_fp_of_side {c : Prog isa} {k n : Nat} (h : calleeSide c k n = true) :
+    c.allInstrs (fun i => !loadsMxcsr i) = true ∧ noFp c = true := by
+  rw [calleeSide_eq, Bool.and_eq_true, Bool.and_eq_true] at h
+  obtain ⟨h1, h2⟩ := lvAll_split h.1.2
+  refine ⟨?_, h2⟩
+  rw [Code.allInstrs_eq, List.all_eq_true] at h1 ⊢
+  exact fun i hi => (Bool.and_eq_true_iff.mp (h1 i hi)).2
 
 end
 
@@ -130,10 +125,10 @@ def sse : EcbImpl where
   verified d := ecb_framed (EcbCall.sse_verified d) (Code.all_of_allInstrs (EcbCall.sse_sp d)) (EcbCall.sse_depth d)
   spSafe d := SpSafe.of_all (ecb_spSafe (EcbCall.sse_sp d))
   depth d := framed_depth (EcbCall.sse_depth d)
-  noMxcsr d := framed_mx (by cases d <;> exact sse_mx _)
-  fp d := by cases d <;> lit_decide
+  noMxcsr d := by cases d; exacts [(mxcsr_fp_of_side sides.1.1).1, (mxcsr_fp_of_side sides.1.2).1]
+  fp d := by cases d; exacts [(mxcsr_fp_of_side sides.1.1).2, (mxcsr_fp_of_side sides.1.2).2]
   level := .sse
-  side d := by cases d <;> lit_decide
+  side d := by cases d; exacts [sides.1.1, sides.1.2]
 
 /-- The AVX2 implementation, `vg_triple_des_ecb_encrypt_avx2` and `_decrypt_avx2`. -/
 def avx2 : EcbImpl where
@@ -144,10 +139,10 @@ def avx2 : EcbImpl where
     (EcbCall.avx2_depth d)
   spSafe d := SpSafe.of_all (ecb_spSafe (EcbCall.avx2_sp d))
   depth d := framed_depth (EcbCall.avx2_depth d)
-  noMxcsr d := framed_mx (by cases d <;> exact avx2_mx _)
-  fp d := by cases d <;> lit_decide
+  noMxcsr d := by cases d; exacts [(mxcsr_fp_of_side sides.2.1.1).1, (mxcsr_fp_of_side sides.2.1.2).1]
+  fp d := by cases d; exacts [(mxcsr_fp_of_side sides.2.1.1).2, (mxcsr_fp_of_side sides.2.1.2).2]
   level := .avx
-  side d := by cases d <;> lit_decide
+  side d := by cases d; exacts [sides.2.1.1, sides.2.1.2]
 
 /-- The AVX-512 implementation, `vg_triple_des_ecb_encrypt_avx512` and `_decrypt_avx512`. -/
 def avx512 : EcbImpl where
@@ -158,10 +153,10 @@ def avx512 : EcbImpl where
     (EcbCall.avx512_depth d)
   spSafe d := SpSafe.of_all (ecb_spSafe (EcbCall.avx512_sp d))
   depth d := framed_depth (EcbCall.avx512_depth d)
-  noMxcsr d := framed_mx (by cases d <;> exact avx512_mx _)
-  fp d := by cases d <;> lit_decide
+  noMxcsr d := by cases d; exacts [(mxcsr_fp_of_side sides.2.2.1).1, (mxcsr_fp_of_side sides.2.2.2).1]
+  fp d := by cases d; exacts [(mxcsr_fp_of_side sides.2.2.1).2, (mxcsr_fp_of_side sides.2.2.2).2]
   level := .avx
-  side d := by cases d <;> lit_decide
+  side d := by cases d; exacts [sides.2.2.1, sides.2.2.2]
 
 /-- The stack below the stack pointer that a call uses: its return address
 and the callee's 1048 bytes. -/

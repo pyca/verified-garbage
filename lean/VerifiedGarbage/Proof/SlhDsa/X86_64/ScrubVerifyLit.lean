@@ -5,9 +5,11 @@ module
 public import VerifiedGarbage.Proof.SlhDsa.X86_64.ScrubKeyGenLit
 public import VerifiedGarbage.Impl.SlhDsa.X86_64.Verify
 import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.Sha3.RcLit
 meta import VerifiedGarbage.Proof.SlhDsa.X86_64.ScrubKeyGenLit
 meta import VerifiedGarbage.Impl.SlhDsa.X86_64.Verify
 meta import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.Sha3.RcLit
 meta import VerifiedGarbage.Proof.Framework.X86_64.Lit
 
 /-!

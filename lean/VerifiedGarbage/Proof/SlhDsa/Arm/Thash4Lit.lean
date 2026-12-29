@@ -4,8 +4,10 @@ module
 
 public import VerifiedGarbage.Impl.SlhDsa.Arm.Thash4
 public import VerifiedGarbage.Proof.Sha3.Arm.Lit
+import VerifiedGarbage.Proof.Sha3.RcLit
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.Taint
+meta import VerifiedGarbage.Proof.Sha3.RcLit
 meta import VerifiedGarbage.Impl.SlhDsa.Arm.Thash4
 meta import VerifiedGarbage.Proof.Sha3.Arm.Lit
 meta import VerifiedGarbage.Proof.Framework.Lit
