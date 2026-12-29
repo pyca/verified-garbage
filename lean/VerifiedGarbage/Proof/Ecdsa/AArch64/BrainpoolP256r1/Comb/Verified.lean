@@ -32,11 +32,11 @@ import VerifiedGarbage.Proof.Ecdsa.AArch64.BrainpoolP256r1.Config
 import VerifiedGarbage.Proof.BrainpoolP256r1.HComb
 import VerifiedGarbage.Proof.BrainpoolP256r1.HCombS
 import VerifiedGarbage.Proof.BrainpoolP256r1.Prime
-import VerifiedGarbage.Proof.Ecdsa.AArch64.CombL
+import VerifiedGarbage.Proof.Ecdsa.AArch64.CombLC
 import VerifiedGarbage.Proof.Ecdsa.AArch64.CombCall
 meta import VerifiedGarbage.Proof.Ecdsa.AArch64.BrainpoolP256r1.Config
 meta import VerifiedGarbage.Proof.BrainpoolP256r1.HCombS
-meta import VerifiedGarbage.Proof.Ecdsa.AArch64.CombL
+meta import VerifiedGarbage.Proof.Ecdsa.AArch64.CombLC
 import VerifiedGarbage.Proof.Ecdsa.AArch64.AbiOnce
 meta import VerifiedGarbage.Proof.Ecdsa.AArch64.AbiOnce
 
@@ -87,7 +87,7 @@ theorem cfg_ok (hI : InvSounds) : BaseCfgOk combCfg where
 /-- The comb's facts: its table checked by `Proof.BrainpoolP256r1.hcombSOk`, and every addition by
 `Proof.BrainpoolP256r1.hcombSSafe`. -/
 private theorem combLOk (hC : Law Spec.BrainpoolP256r1.curve) :
-    CombLOk combCfg 6 11 4 0 255 (ptN Spec.BrainpoolP256r1.curve Proof.BrainpoolP256r1.hcombP) where
+    CombLOk combCfg 6 5 9 0 255 (ptN Spec.BrainpoolP256r1.curve Proof.BrainpoolP256r1.hcombP) where
   hamb := Proof.BrainpoolP256r1.hcombSOk hC
   w49 := by decide
   nc1 := by decide
@@ -104,7 +104,7 @@ private theorem combLOk (hC : Law Spec.BrainpoolP256r1.curve) :
 
 theorem correct (hC : Law Spec.BrainpoolP256r1.curve) (hI : InvSounds) :
     CombCorrect combCfg comb :=
-  combL_ok (cfg_ok hI) hC (combLOk hC)
+  combLC_ok (cfg_ok hI) hC (combLOk hC) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 /-- A call of the comb's function does what the comb does. -/
 theorem correctG (hC : Law Spec.BrainpoolP256r1.curve) (hI : InvSounds) :
@@ -150,9 +150,9 @@ def TblHeld (s : State) (wr : List Region) : Prop :=
   (s.syms combCfg.tsym).toNat + 8 * combCfg.combWords.length ≤ 2 ^ 64 ∧
   ∀ r ∈ wr, Region.Disjoint ⟨s.syms combCfg.tsym, 8 * combCfg.combWords.length⟩ r
 
-/-- `combCfg.combWords` has `11 · 32 · 8` words. -/
-theorem combCfg_combWords_length : combCfg.combWords.length = 2816 :=
-  (combWords_length_rows (nc := 11) (H := 32) (by decide) (by decide)).trans rfl
+/-- `combCfg.combWords` has `5 · 32 · 8` words. -/
+theorem combCfg_combWords_length : combCfg.combWords.length = 1280 :=
+  (combWords_length_rows (nc := 5) (H := 32) (by decide) (by decide)).trans rfl
 
 /-- The memory of the contracts' witnesses: the tables at `0x100000`
 (irreducible: unfolding it in a definitional check would evaluate the
@@ -219,7 +219,7 @@ end
 
 /-! # brainpoolP256r1 fixed-base signing: correctness, ABI and constant time
 
-The generic signing proof composes the comb (`CombL.comb`) with the existing
+The generic signing proof composes the comb (`CombLC.comb`) with the existing
 input validation, inversions, scalar arithmetic and output masking.
 -/
 

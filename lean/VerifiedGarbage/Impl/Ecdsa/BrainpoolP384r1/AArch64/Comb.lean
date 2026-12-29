@@ -2,13 +2,13 @@ module
 
 public import VerifiedGarbage.Impl.Ecdsa.BrainpoolP384r1.AArch64
 public import VerifiedGarbage.Impl.BrainpoolP384r1.HCombSTable
-public import VerifiedGarbage.Impl.Ecdsa.AArch64.CombL
+public import VerifiedGarbage.Impl.Ecdsa.AArch64.CombLC
 public import VerifiedGarbage.Impl.Ecdsa.AArch64.CombCall
 
 /-! # Fixed-base brainpoolP384r1 signing on AArch64
 
-Hamburg's signed comb (`CombL.comb`): 7 rounds of 8 combs of 7 teeth 7 bits apart, over the table
-`Impl.BrainpoolP384r1.hcombS` (8 rows of 64 points).
+Hamburg's signed comb (`CombLC.comb`): 14 rounds of 4 combs of 7 teeth 14 bits apart, over the table
+`Impl.BrainpoolP384r1.hcombS` (4 rows of 64 points).
 -/
 
 @[expose] public section
@@ -22,7 +22,7 @@ def combCfg : Cfg := { brainpoolp384r1 with
   start := (0, 0)
   tsym := "VG_BRAINPOOLP384R1_HCOMB" }
 
-def comb : Prog isa := Impl.Ecdsa.AArch64.CombL.comb combCfg 7 8 7 0
+def comb : Prog isa := Impl.Ecdsa.AArch64.CombLC.comb combCfg 7 4 14 67
 
 /-- The comb's function, `vg_brainpoolp384r1_comb`, which the signature and the public key call. -/
 def combG : Prog isa := combCall "vg_brainpoolp384r1_comb" (.lane .v29) comb

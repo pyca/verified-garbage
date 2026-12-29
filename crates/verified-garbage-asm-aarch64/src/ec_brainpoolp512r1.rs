@@ -96,6 +96,10 @@ pub(crate) mod vg_brainpoolp512r1_comb;
 pub(crate) mod vg_brainpoolp512r1_prod;
 
 #[rustfmt::skip]
+#[path = "internal/vg_brainpoolp512r1_prod_select.rs"]
+pub(crate) mod vg_brainpoolp512r1_prod_select;
+
+#[rustfmt::skip]
 #[path = "internal/vg_brainpoolp512r1_setup.rs"]
 pub(crate) mod vg_brainpoolp512r1_setup;
 

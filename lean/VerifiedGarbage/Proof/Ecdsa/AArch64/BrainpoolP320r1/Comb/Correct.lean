@@ -8,7 +8,7 @@ import VerifiedGarbage.Proof.Ecdsa.AArch64.BrainpoolP320r1.Config
 import VerifiedGarbage.Proof.BrainpoolP320r1.HComb
 import VerifiedGarbage.Proof.BrainpoolP320r1.HCombS
 import VerifiedGarbage.Proof.BrainpoolP320r1.Prime
-import VerifiedGarbage.Proof.Ecdsa.AArch64.CombL
+import VerifiedGarbage.Proof.Ecdsa.AArch64.CombLC
 
 /-! # brainpoolP320r1 signing: the signed comb computes [k]G -/
 
@@ -59,7 +59,7 @@ theorem cfg_ok (hI : InvSounds) : BaseCfgOk combCfg :=
 /-- The comb's facts: its table checked by `Proof.BrainpoolP320r1.hcombSOk`, and every addition by
 `Proof.BrainpoolP320r1.hcombSSafe`. -/
 private theorem combLOk (hC : Law Spec.BrainpoolP320r1.curve) :
-    CombLOk combCfg 6 18 3 1 320 (ptN Spec.BrainpoolP320r1.curve Proof.BrainpoolP320r1.hcombP) where
+    CombLOk combCfg 6 6 9 1 319 (ptN Spec.BrainpoolP320r1.curve Proof.BrainpoolP320r1.hcombP) where
   hamb := Proof.BrainpoolP320r1.hcombSOk hC
   w49 := by decide
   nc1 := by decide
@@ -76,6 +76,6 @@ private theorem combLOk (hC : Law Spec.BrainpoolP320r1.curve) :
 
 theorem correct (hC : Law Spec.BrainpoolP320r1.curve) (hI : InvSounds) :
     CombCorrect combCfg comb :=
-  combL_ok (cfg_ok hI) hC (combLOk hC)
+  combLC_ok (cfg_ok hI) hC (combLOk hC) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 end VG.Proof.Ecdsa.AArch64.BrainpoolP320r1.Comb
