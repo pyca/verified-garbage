@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.StackRoom
 public import VerifiedGarbage.Impl.MlKem.X86.CheckEk
 public import VerifiedGarbage.Impl.MlKem.X86.Ntt
 public import VerifiedGarbage.Impl.MlKem.X86.Wipe
@@ -1658,8 +1659,8 @@ theorem keyGen_sat : ∃ s, (Proof.MlKem.Scrubbed.keyGenBodyContract abi 120).pr
       [⟨0x100, 1184⟩, ⟨0x1000, 2400⟩, ⟨0x10000, 26624⟩, ⟨0x5004, 16⟩], ?_⟩
   sig_sat_check [Proof.MlKem.Scrubbed.keyGenBodyContract, Proof.MlKem.keyGenSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
 
-theorem encapsH_sat : ∃ s, (Proof.MlKem.Scrubbed.encapsHBodyContract abi 136).pre s := by
-  refine ⟨Encaps.satStH, ?_⟩
+theorem encapsH_sat : ∃ s, (Proof.MlKem.Scrubbed.encapsHBodyContract abi 136).pre s ∧ Room 1024 s := by
+  refine ⟨Encaps.satStH, ?_, by decide⟩
   sig_apply_check
   · decide +kernel
   · sig_reduce [Proof.MlKem.Scrubbed.encapsHBodyContract, Spec.MlKem.encapsHSig, Spec.MlKem.encapsHSigOf, X86.abi,
@@ -1686,8 +1687,8 @@ theorem keyGen1024_sat : ∃ s, (Proof.MlKem.Scrubbed.keyGen1024BodyContract abi
       [⟨0x100, 1568⟩, ⟨0x1000, 3168⟩, ⟨0x10000, 36352⟩, ⟨0x5004, 16⟩], ?_⟩
   sig_sat_check [Proof.MlKem.Scrubbed.keyGen1024BodyContract, Proof.MlKem1024.keyGenSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
 
-theorem encapsH1024_sat : ∃ s, (Proof.MlKem.Scrubbed.encapsH1024BodyContract abi 136).pre s := by
-  refine ⟨Proof.MlKem1024.X86.Encaps.satStH1024, ?_⟩
+theorem encapsH1024_sat : ∃ s, (Proof.MlKem.Scrubbed.encapsH1024BodyContract abi 136).pre s ∧ Room 1024 s := by
+  refine ⟨Proof.MlKem1024.X86.Encaps.satStH1024, ?_, by decide⟩
   sig_apply_check
   · decide +kernel
   · sig_reduce [Proof.MlKem.Scrubbed.encapsH1024BodyContract, Spec.MlKem1024.encapsHSig, Spec.MlKem.encapsHSigOf, X86.abi,
@@ -1717,7 +1718,8 @@ theorem keyGen_scrubbed :
 
 theorem encapsH_scrubbed :
     Verified target Impl.MlKem.X86.Wipe.encapsH (Scrubbed.encapsHContract abi 136) :=
-  encapsH_wipe Proof.MlKem.X86.Encaps.verifiedH (NoSp.of_all (by lit_decide)) encapsH_stack encapsH_sat
+  encapsH_wipe Proof.MlKem.X86.Encaps.verifiedH (NoSp.of_all (by lit_decide)) encapsH_stack
+    (encapsH_sat.imp fun _ h => h.1)
 
 theorem encaps_scrubbed :
     Verified target Impl.MlKem.X86.Wipe.encaps (Scrubbed.encapsContract abi 120) :=
@@ -1733,7 +1735,8 @@ theorem keyGen1024_scrubbed :
 
 theorem encapsH1024_scrubbed :
     Verified target Impl.MlKem.X86.Wipe.encapsH1024 (Scrubbed.encapsH1024Contract abi 136) :=
-  encapsH1024_wipe Proof.MlKem1024.X86.Encaps.verifiedH (NoSp.of_all (by lit_decide)) encapsH1024_stack encapsH1024_sat
+  encapsH1024_wipe Proof.MlKem1024.X86.Encaps.verifiedH (NoSp.of_all (by lit_decide)) encapsH1024_stack
+    (encapsH1024_sat.imp fun _ h => h.1)
 
 theorem encaps1024_scrubbed :
     Verified target Impl.MlKem.X86.Wipe.encaps1024 (Scrubbed.encaps1024Contract abi 120) :=

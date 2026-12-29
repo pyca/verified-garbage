@@ -3,6 +3,7 @@ module
 import VerifiedGarbage.Proof.MlDsa.X86.KeyGen.NoSp
 import VerifiedGarbage.Proof.MlKem.X86.Top
 import VerifiedGarbage.Proof.Sha3.Stream
+public import VerifiedGarbage.Proof.Framework.X86.StackRoom
 public import VerifiedGarbage.Proof.MlDsa.X86.Message.Sign
 import VerifiedGarbage.Proof.Framework.NativeTaintCore
 import VerifiedGarbage.Proof.Framework.Contract
@@ -526,9 +527,10 @@ theorem verifyMessageCached_verified (hK : K.Ok p.pkLen) {VP : Mem → Addr → 
     exact hout
 
 theorem verifyMessageCached_sat (hp : p ∈ params) :
-    ∃ s, (verifyMessageKContract p (plainKey p.pkLen) (plainTr p) X86.abi 172).pre s := by
-  refine ⟨cachedSat p, ?_⟩
+    ∃ s, (verifyMessageKContract p (plainKey p.pkLen) (plainTr p) X86.abi 172).pre s ∧ Room 1024 s := by
   simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp
+  refine ⟨cachedSat p, ?_, ?room⟩
+  case room => rcases hp with rfl | rfl | rfl <;> decide
   rcases hp with rfl | rfl | rfl
   all_goals
     sig_apply_check

@@ -8,6 +8,7 @@ import VerifiedGarbage.Proof.Framework.Semantics
 meta import VerifiedGarbage.Proof.Framework.Semantics
 import VerifiedGarbage.Proof.Framework.X86.Taint
 meta import VerifiedGarbage.Proof.Framework.X86.Taint
+public import VerifiedGarbage.Proof.Framework.X86.StackRoom
 public import VerifiedGarbage.Proof.MlDsa.X86.Sign.Verified
 public import VerifiedGarbage.Impl.MlDsa.X86.Verify.Inst
 public import VerifiedGarbage.Impl.MlDsa.X86.Sign.Entry
@@ -218,7 +219,7 @@ theorem satMemVM_low {p : Params} (hp3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlD
   simp only [satMemVM1, show ¬(0x8000 ≤ x.toNat ∧ x.toNat < 0x8040) by omega_using [hx], ↓reduceIte]
 
 theorem verifyPrepared_sat {p : Params} (hp3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
-    ∃ s, (verifyMessageKContract p (publicKey p) (matrixTr p) X86.abi 172).pre s := by
+    ∃ s, (verifyMessageKContract p (publicKey p) (matrixTr p) X86.abi 172).pre s ∧ Room 1024 s := by
   have hk : MatrixPublicKey p (satMemVM p) 0x200000 :=
     VG.Proof.MlDsa.publicMem_holds (Nat.lt_trans (keys_lt hp3).2.1 (by decide))
   have htr : bytesAt (satMemVM p) 0x8000 64 = pkTr (bytesAt (satMemVM p) 0x200000 p.pkLen) := by
@@ -238,7 +239,8 @@ theorem verifyPrepared_sat {p : Params} (hp3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p
     rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by rw [pkTr, H_length]; omega_using [hi]), Option.getD_some]
     rfl
   refine ⟨Proof.MlKem.X86.satState (satMemVM p) [⟨0x200000, matrixPublicKeyBytes p⟩, ⟨0x2000, 0⟩, ⟨0x2000, 0⟩,
-    ⟨0x3000, p.sigLen⟩, ⟨0x8000, 64⟩] [⟨0x10000, vScrLen p .matrix⟩, ⟨0x5004, 32⟩], ?_⟩
+    ⟨0x3000, p.sigLen⟩, ⟨0x8000, 64⟩] [⟨0x10000, vScrLen p .matrix⟩, ⟨0x5004, 32⟩], ?_, ?room⟩
+  case room => rcases hp3 with rfl | rfl | rfl <;> decide
   have a0 : ∀ τ : State, τ.mem = satMemVM p → τ.gpr .esp = 0x5000 →
       arg τ 0 = 0x200000 ∧ arg τ 1 = 0x2000 ∧ arg τ 2 = 0 ∧ arg τ 3 = 0x2000 ∧ arg τ 4 = 0 ∧ arg τ 5 = 0x3000 ∧
         arg τ 6 = 0x10000 ∧ arg τ 7 = 0x8000 := by
@@ -318,14 +320,14 @@ theorem verifyMessageCached44_verified :
       (verifyMessageCachedContract mlDsa44 X86.abi 172) := by
   rw [verifyMessageCachedContract_eq]
   exact verifyMessageCached_verified (plainKey_ok (pkLen_ge (List.mem_cons_self ..))) (fun h => ⟨trivial, h⟩) verify44Fn
-    (by native_taint_decide) (verifyMessageCached_sat (List.mem_cons_self ..))
+    (by native_taint_decide) ((verifyMessageCached_sat (List.mem_cons_self ..)).imp fun _ h => h.1)
 
 theorem verifyMessagePrepared44_verified :
     Verified X86.target (verifyMessageCached (Impl.MlDsa.X86.Verify.preparedEntryName "mldsa44") (verifyPreparedOf mlDsa44 "mldsa44") mlDsa44 .matrix)
       (matrixVerifyMessageContract mlDsa44 X86.abi 172) := by
   rw [matrixVerifyMessageContract_eq]
   exact verifyMessageCached_verified (publicKey_ok (List.mem_cons_self ..)) (fun h => h) verifyPrepared44Fn
-    (by native_taint_decide) (verifyPrepared_sat (.inl rfl))
+    (by native_taint_decide) ((verifyPrepared_sat (.inl rfl)).imp fun _ h => h.1)
 
 /-! ## ML-DSA-65 -/
 
@@ -378,14 +380,14 @@ theorem verifyMessageCached65_verified :
       (verifyMessageCachedContract mlDsa65 X86.abi 172) := by
   rw [verifyMessageCachedContract_eq]
   exact verifyMessageCached_verified (plainKey_ok (pkLen_ge (List.mem_cons_of_mem _ (List.mem_cons_self ..)))) (fun h => ⟨trivial, h⟩) verify65Fn
-    (by native_taint_decide) (verifyMessageCached_sat (List.mem_cons_of_mem _ (List.mem_cons_self ..)))
+    (by native_taint_decide) ((verifyMessageCached_sat (List.mem_cons_of_mem _ (List.mem_cons_self ..))).imp fun _ h => h.1)
 
 theorem verifyMessagePrepared65_verified :
     Verified X86.target (verifyMessageCached (Impl.MlDsa.X86.Verify.preparedEntryName "mldsa65") (verifyPreparedOf mlDsa65 "mldsa65") mlDsa65 .matrix)
       (matrixVerifyMessageContract mlDsa65 X86.abi 172) := by
   rw [matrixVerifyMessageContract_eq]
   exact verifyMessageCached_verified (publicKey_ok (List.mem_cons_of_mem _ (List.mem_cons_self ..))) (fun h => h) verifyPrepared65Fn
-    (by native_taint_decide) (verifyPrepared_sat (.inr (.inl rfl)))
+    (by native_taint_decide) ((verifyPrepared_sat (.inr (.inl rfl))).imp fun _ h => h.1)
 
 /-! ## ML-DSA-87 -/
 
@@ -438,13 +440,13 @@ theorem verifyMessageCached87_verified :
       (verifyMessageCachedContract mlDsa87 X86.abi 172) := by
   rw [verifyMessageCachedContract_eq]
   exact verifyMessageCached_verified (plainKey_ok (pkLen_ge (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))))) (fun h => ⟨trivial, h⟩) verify87Fn
-    (by native_taint_decide) (verifyMessageCached_sat (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))))
+    (by native_taint_decide) ((verifyMessageCached_sat (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..)))).imp fun _ h => h.1)
 
 theorem verifyMessagePrepared87_verified :
     Verified X86.target (verifyMessageCached (Impl.MlDsa.X86.Verify.preparedEntryName "mldsa87") (verifyPreparedOf mlDsa87 "mldsa87") mlDsa87 .matrix)
       (matrixVerifyMessageContract mlDsa87 X86.abi 172) := by
   rw [matrixVerifyMessageContract_eq]
   exact verifyMessageCached_verified (publicKey_ok (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..)))) (fun h => h) verifyPrepared87Fn
-    (by native_taint_decide) (verifyPrepared_sat (.inr (.inr rfl)))
+    (by native_taint_decide) ((verifyPrepared_sat (.inr (.inr rfl))).imp fun _ h => h.1)
 
 end VG.Proof.MlDsa.X86.Message

@@ -1,5 +1,9 @@
 module
 
+import VerifiedGarbage.Proof.MlDsa.X86.Verify.Entry
+public import VerifiedGarbage.Proof.Framework.X86.StackRoom
+public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
+meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 public import VerifiedGarbage.Impl.MlDsa.X86.Fn
 public import VerifiedGarbage.Impl.MlDsa.X86.PkTr
 public import VerifiedGarbage.Proof.Framework.X86.KeepFp
@@ -385,22 +389,23 @@ theorem inst87 : Inst mlDsa87 "mldsa87" := .inr (.inr ⟨rfl, rfl⟩)
 /-! ### Signing a message, a call of the shared code -/
 
 /-- `signSat` meets `signMessageContract`'s precondition with 224 bytes of stack. -/
-theorem signMessage_sat224 (hp : p ∈ Message.params) : ∃ s, (signMessageContract p X86.abi 224).pre s := by
+theorem signMessage_sat224 (hp : p ∈ Message.params) : ∃ s, (signMessageContract p X86.abi 224).pre s ∧ Room 1024 s := by
   simp only [Message.params, List.mem_cons, List.not_mem_nil, or_false] at hp
   rcases hp with rfl | rfl | rfl
   · exact ⟨Message.signSat mlDsa44, by sig_sat_check [signMessageContract, signMessageSig, X86.abi, X86.argSlots,
-      X86.argVal, X86.argBytes, Message.signSat, Proof.MlKem.X86.satState, Message.satMemS]⟩
+      X86.argVal, X86.argBytes, Message.signSat, Proof.MlKem.X86.satState, Message.satMemS], by decide⟩
   · exact ⟨Message.signSat mlDsa65, by sig_sat_check [signMessageContract, signMessageSig, X86.abi, X86.argSlots,
-      X86.argVal, X86.argBytes, Message.signSat, Proof.MlKem.X86.satState, Message.satMemS]⟩
+      X86.argVal, X86.argBytes, Message.signSat, Proof.MlKem.X86.satState, Message.satMemS], by decide⟩
   · exact ⟨Message.signSat mlDsa87, by sig_sat_check [signMessageContract, signMessageSig, X86.abi, X86.argSlots,
-      X86.argVal, X86.argBytes, Message.signSat, Proof.MlKem.X86.satState, Message.satMemS]⟩
+      X86.argVal, X86.argBytes, Message.signSat, Proof.MlKem.X86.satState, Message.satMemS], by decide⟩
 
 /-- `matrixSignMessageContract`'s precondition can hold with 224 bytes of stack. -/
 theorem signPrepared_sat224 (hp3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
-    ∃ s, (matrixSignMessageContract p X86.abi 224).pre s := by
+    ∃ s, (matrixSignMessageContract p X86.abi 224).pre s ∧ Room 1024 s := by
   have hk := Message.satMemSM_holds hp3
   refine ⟨Proof.MlKem.X86.satState (Message.satMemSM p) [⟨0x200000, matrixSecretKeyBytes p⟩, ⟨0x2000, 0⟩,
-    ⟨0x2000, 0⟩, ⟨0x3000, 32⟩] [⟨0x6000, p.sigLen⟩, ⟨0x10000, Message.mScrLen p .matrix⟩, ⟨0x5004, 32⟩], ?_⟩
+    ⟨0x2000, 0⟩, ⟨0x3000, 32⟩] [⟨0x6000, p.sigLen⟩, ⟨0x10000, Message.mScrLen p .matrix⟩, ⟨0x5004, 32⟩], ?_, ?room⟩
+  case room => rcases hp3 with rfl | rfl | rfl <;> decide
   have a0 : ∀ τ : State, τ.mem = Message.satMemSM p → τ.gpr .esp = 0x5000 →
       arg τ 0 = 0x200000 ∧ arg τ 1 = 0x2000 ∧ arg τ 2 = 0 ∧ arg τ 3 = 0x2000 ∧ arg τ 4 = 0 ∧ arg τ 5 = 0x3000 ∧
         arg τ 6 = 0x6000 ∧ arg τ 7 = 0x10000 := by
@@ -528,23 +533,24 @@ private theorem wipedV {sg : Sig} {pre : Curry (sg.words 32) (Mem → Prop)} {po
     (Nat.zero_le _) hr.onPre hr.onPost hw.out hw.wiped hsat hr.onLeak
 
 /-- `signContract`'s precondition can hold with 168 bytes of stack. -/
-theorem sign_sat168 (h3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) : ∃ s, (signContract p X86.abi 168).pre s := by
+theorem sign_sat168 (h3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) : ∃ s, (signContract p X86.abi 168).pre s ∧ Room 1024 s := by
   rcases h3 with rfl | rfl | rfl
   · refine ⟨Proof.MlKem.X86.satState SignEntry.satMem [⟨0, 2560⟩, ⟨0x2000, 64⟩, ⟨0x3000, 32⟩]
-      [⟨0x8000, 2420⟩, ⟨0x10000, scratchWords mlDsa44 * 8⟩, ⟨0x5004, 20⟩], ?_⟩
+      [⟨0x8000, 2420⟩, ⟨0x10000, scratchWords mlDsa44 * 8⟩, ⟨0x5004, 20⟩], ?_, by decide⟩
     sig_sat_check [signContract, signSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
   · refine ⟨Proof.MlKem.X86.satState SignEntry.satMem [⟨0, 4032⟩, ⟨0x2000, 64⟩, ⟨0x3000, 32⟩]
-      [⟨0x8000, 3309⟩, ⟨0x10000, scratchWords mlDsa65 * 8⟩, ⟨0x5004, 20⟩], ?_⟩
+      [⟨0x8000, 3309⟩, ⟨0x10000, scratchWords mlDsa65 * 8⟩, ⟨0x5004, 20⟩], ?_, by decide⟩
     sig_sat_check [signContract, signSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
   · refine ⟨Proof.MlKem.X86.satState SignEntry.satMem [⟨0, 4896⟩, ⟨0x2000, 64⟩, ⟨0x3000, 32⟩]
-      [⟨0x8000, 4627⟩, ⟨0x10000, scratchWords mlDsa87 * 8⟩, ⟨0x5004, 20⟩], ?_⟩
+      [⟨0x8000, 4627⟩, ⟨0x10000, scratchWords mlDsa87 * 8⟩, ⟨0x5004, 20⟩], ?_, by decide⟩
     sig_sat_check [signContract, signSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
 
 /-- `matrixSignContract`'s precondition can hold with 168 bytes of stack. -/
 theorem signPrepared_sat168 (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
-    ∃ s, (matrixSignContract p X86.abi 168).pre s := by
+    ∃ s, (matrixSignContract p X86.abi 168).pre s ∧ Room 1024 s := by
   refine ⟨Proof.MlKem.X86.satState (SignEntry.satMemM p) [⟨0x200000, matrixSecretKeyBytes p⟩, ⟨0x2000, 64⟩,
-    ⟨0x3000, 32⟩] [⟨0x8000, p.sigLen⟩, ⟨0x10000, matrixScratchWords p * 8⟩, ⟨0x5004, 20⟩], ?_⟩
+    ⟨0x3000, 32⟩] [⟨0x8000, p.sigLen⟩, ⟨0x10000, matrixScratchWords p * 8⟩, ⟨0x5004, 20⟩], ?_, ?room⟩
+  case room => rcases hp with rfl | rfl | rfl <;> decide
   have hk := SignEntry.satMemM_holds hp
   have a0 : ∀ τ : State, τ.mem = (SignEntry.satMemM p) → τ.gpr .esp = 0x5000 →
       arg τ 0 = 0x200000 ∧ arg τ 1 = 0x2000 ∧ arg τ 2 = 0x3000 ∧ arg τ 3 = 0x8000 ∧ arg τ 4 = 0x10000 := by
@@ -749,7 +755,7 @@ theorem messageWiped_verified :
       (Proof.MlDsa.Sign.signMessageContractK p (messageZeros p) X86.abi 224) :=
   wipedV 176 (signMessage_verified h) (signMessage_reads _ _) (signMessage_wipes _ _)
     (Message.signMessage_nosp p (signFn h).nosp) (of_scrubFSide (signMessage_side h)).1
-    (signMessage_sat224 (Inst.mem h)) rfl (by rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide)
+    ((signMessage_sat224 (Inst.mem h)).imp fun _ h => h.1) rfl (by rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide)
     (by rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide)
     (by rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide)
 
@@ -760,7 +766,7 @@ theorem preparedMessageWiped_verified :
       (Proof.MlDsa.Sign.matrixSignMessageContractK p (matrixMessageZeros p) X86.abi 224) :=
   wipedV 176 (preparedSignMessage_verified h) (matrixSignMessage_reads _ _) (matrixSignMessage_wipes _ _)
     (Message.signMessage_nosp p (signPreparedFn h).nosp) (of_scrubFSide (preparedSignMessage_side h)).1
-    (signPrepared_sat224 h.params) rfl (by rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide)
+    ((signPrepared_sat224 h.params).imp fun _ h => h.1) rfl (by rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide)
     (by rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide)
     (by rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide)
 
@@ -830,77 +836,188 @@ Each function with its cleanup (`Impl.MlDsa.X86.Fn`), of the parameter set
 constant time and returns without secret residue (`VerifiedScrubbed`), which
 is what its registration binds. -/
 
+/-! ### The memory the contracts read on entry -/
+
+/-- A contract that reads only the buffers (`Reads`), as `LocalContract`. -/
+theorem reads_local {sg : Sig} {A : Abi isa} {pre : Curry (sg.words A.ptrBits) (Mem → Prop)}
+    {post : sg.Post A.ptrBits} {leak : Option (Curry (sg.words A.ptrBits) (Mem → List Nat))}
+    (h : Proof.MlDsa.Sign.Wiped.Reads A.ptrBits sg pre post leak) {K : Nat → Contract isa}
+    (hK : ∃ wa, ∀ n, K n = sg.contract A pre post wa n leak := by exact ⟨_, fun _ => rfl⟩) :
+    LocalContract A sg K := by
+  obtain ⟨wa, hK⟩ := hK
+  refine ⟨pre, post, wa, leak, hK, fun vs m m' hl hb => h.onPre vs m m' hl hb.1,
+    fun vs m m' m₁ r hl hb _ _ => h.onPost vs m m' m₁ r hl hb.1,
+    fun vs m m₁ m₂ r hl hb _ => h.onExit vs m m₁ m₂ r hl hb, fun g hg vs m m' hl hb _ => ?_⟩
+  subst hg
+  exact h.onLeak vs m m' hl hb.1
+
+section
+variable (p : Params)
+
+private theorem keyGen_local : LocalContract X86.abi (keyGenSig p) fun n => keyGenContract p X86.abi n := by
+  x86_entry_local [keyGenSig]
+
+private theorem pkTr_local : LocalContract X86.abi (pkTrSig p) fun n => pkTrContract p X86.abi n := by
+  x86_entry_local [pkTrSig]
+
+private theorem verify_local : LocalContract X86.abi (verifySig p) fun n => verifyContract p X86.abi n := by
+  x86_entry_local [verifySig]
+
+private theorem matrixVerify_local : LocalContract X86.abi (matrixVerifySig p) fun n => matrixVerifyContract p X86.abi n := by
+  entry_local [matrixVerifySig]
+  all_goals
+    have := VG.Proof.MlDsa.MatrixKey.len_le p p.pkLen
+    have he : matrixPublicKeyWords p * 8 = matrixKeyBytes p p.pkLen := rfl
+    have hn : Spec.MlDsa.n = 256 := rfl
+    first
+    | omega
+    | (have := VG.Proof.MlDsa.MatrixKey.poly_le p p.pkLen (i := 0) ‹_ < p.k› (Nat.succ_pos _); omega)
+    | (have := VG.Proof.MlDsa.MatrixKey.poly_le p p.pkLen ‹_ < p.k› (Nat.succ_lt_succ ‹_ < p.ℓ›); omega)
+
+private theorem verifyMessageCached_local : LocalContract X86.abi (verifyMessageCachedSig p) fun n => verifyMessageCachedContract p X86.abi n := by
+  x86_entry_local [verifyMessageCachedSig]
+
+private theorem matrixVerifyMessage_local : LocalContract X86.abi (matrixVerifyMessageSig p) fun n => matrixVerifyMessageContract p X86.abi n := by
+  entry_local [matrixVerifyMessageSig]
+  all_goals
+    have := VG.Proof.MlDsa.MatrixKey.len_le p p.pkLen
+    have he : matrixPublicKeyWords p * 8 = matrixKeyBytes p p.pkLen := rfl
+    simp only [BitVec.toNat_setWidth] at *
+    have hn : Spec.MlDsa.n = 256 := rfl
+    first
+    | omega
+    | (have := VG.Proof.MlDsa.MatrixKey.poly_le p p.pkLen (i := 0) ‹_ < p.k› (Nat.succ_pos _); omega)
+    | (have := VG.Proof.MlDsa.MatrixKey.poly_le p p.pkLen ‹_ < p.k› (Nat.succ_lt_succ ‹_ < p.ℓ›); omega)
+
+private theorem public_local (h3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
+    LocalContract X86.abi (preparePublicKeyMatrixSig p) fun n => Prepare.publicContract p X86.abi n := by
+  refine ⟨_, _, _, _, fun _ => rfl, fun _ _ _ _ _ h => by erw [Curry.apply_const] at h ⊢; exact h,
+    fun vs m m' m₁ r hl hb _ _ h => ?_, fun vs m m₁ m₂ r hl hb _ h => ?_, fun g hg vs m m' hl hb _ => ?_⟩
+  all_goals
+    match vs, hl with
+    | [k, prep, sc], _ => ?_
+  · have hb := hb.1
+    simp only [EntryLocal.Agree, preparePublicKeyMatrixSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+      forall_eq, Elem.size, Nat.mul_one] at hb
+    have h : Prepare.Prepared p .verifying (Spec.Sha3.bytesAt m k p.pkLen) m₁ prep := h
+    rw [← bytesAt_of (Nat.le_refl _) hb.1] at h
+    exact h
+  · simp only [EntryLocal.Agree, preparePublicKeyMatrixSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+      forall_eq, Elem.size, Nat.mul_one] at hb
+    exact prepared_agree (key_lt h3 .verifying) hb.2.1 h
+  · cases hg
+    have hb := hb.1
+    simp only [EntryLocal.Agree, preparePublicKeyMatrixSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+      forall_eq, Elem.size, Nat.mul_one] at hb
+    exact congrArg (leakBytes) (bytesAt_of (n := p.pkLen) (Nat.le_refl _) hb.1).symm
+
+private theorem secret_local (h3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
+    LocalContract X86.abi (prepareSecretKeyMatrixSig p) fun n => Prepare.secretContract p X86.abi n := by
+  refine ⟨_, _, _, _, fun _ => rfl, fun _ _ _ _ _ h => by erw [Curry.apply_const] at h ⊢; exact h,
+    fun vs m m' m₁ r hl hb _ _ h => ?_, fun vs m m₁ m₂ r hl hb _ h => ?_, fun g hg vs m m' hl hb _ => ?_⟩
+  all_goals
+    match vs, hl with
+    | [k, prep, sc], _ => ?_
+  · have hb := hb.1
+    simp only [EntryLocal.Agree, prepareSecretKeyMatrixSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+      forall_eq, Elem.size, Nat.mul_one] at hb
+    have h : Prepare.Prepared p .signing (Spec.Sha3.bytesAt m k p.skLen) m₁ prep := h
+    rw [← bytesAt_of (Nat.le_refl _) hb.1] at h
+    exact h
+  · simp only [EntryLocal.Agree, prepareSecretKeyMatrixSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+      forall_eq, Elem.size, Nat.mul_one] at hb
+    exact prepared_agree (key_lt h3 .signing) hb.2.1 h
+  · cases hg
+    have hb := hb.1
+    simp only [EntryLocal.Agree, prepareSecretKeyMatrixSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+      forall_eq, Elem.size, Nat.mul_one] at hb
+    exact congrArg (fun b => leakBytes (skDecode p b).1) (bytesAt_of (n := p.skLen) (Nat.le_refl _) hb.1).symm
+
+end
+
 section
 
 /-- `vg_<module>_keygen`. -/
 theorem keyGen_scrubbed (module name : String) (h3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
-    VerifiedScrubbed X86.target (Impl.MlDsa.X86.Fn.keyGen p) (keyGenContract p X86.abi 96) 32 :=
-  verifiedScrubbedAll (api := keyGenApi p module name)
-    { code := Impl.MlDsa.X86.KeyGen.keyGen Impl.MlDsa.X86.KeyGen.prims p
-      verified := KeyGen.keyGen_verified KeyGen.prims_ok p h3
-      spSafe := NoSp.spSafe (KeyGen.keyGen_nosp p) }
-    (by exact keyGenOut p _) (keyGen_side h3)
+    VerifiedScrubbed X86.target (Impl.MlDsa.X86.Fn.keyGen p) (keyGenContract p X86.abi (96 + 32)) 32 :=
+  framedWipedOf (keyGen_local p) (by rcases h3 with rfl | rfl | rfl <;> x86_frame_sat)
+    (hc := (Frameable.of_scrub (keyGen_side h3) (NoSp.spSafe (KeyGen.keyGen_nosp p))).scrubAll _) (hm := rfl) (hp := rfl) <|
+    verifiedScrubbedAll (api := keyGenApi p module name)
+      { code := Impl.MlDsa.X86.KeyGen.keyGen Impl.MlDsa.X86.KeyGen.prims p
+        verified := KeyGen.keyGen_verified KeyGen.prims_ok p h3
+        spSafe := NoSp.spSafe (KeyGen.keyGen_nosp p) }
+      (by exact keyGenOut p _) (keyGen_side h3)
 
 /-- `vg_<module>_pk_tr`. -/
 theorem pkTr_scrubbed (module name : String) (h3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
-    VerifiedScrubbed X86.target (Impl.MlDsa.X86.Fn.pkTr p) (pkTrContract p X86.abi 56) 0 :=
-  verifiedScrubbedAll (api := pkTrApi p module name)
-    { code := Impl.MlDsa.X86.PkTr.pkTr p
-      verified := PkTr.pkTr_verified p h3
-      spSafe := NoSp.spSafe (PkTr.pkTr_nosp p) }
-    (by exact pkTrOut p _) (pkTr_side h3)
+    VerifiedScrubbed X86.target (Impl.MlDsa.X86.Fn.pkTr p) (pkTrContract p X86.abi (56 + 32)) 0 :=
+  framedWipedOf (pkTr_local p) (by rcases h3 with rfl | rfl | rfl <;> x86_frame_sat)
+    (hc := (Frameable.of_scrub (pkTr_side h3) (NoSp.spSafe (PkTr.pkTr_nosp p))).scrubAll _) (hm := rfl) (hp := rfl) <|
+    verifiedScrubbedAll (api := pkTrApi p module name)
+      { code := Impl.MlDsa.X86.PkTr.pkTr p
+        verified := PkTr.pkTr_verified p h3
+        spSafe := NoSp.spSafe (PkTr.pkTr_nosp p) }
+      (by exact pkTrOut p _) (pkTr_side h3)
 
 /-- `prepare_verifying_key_matrix`, with what the key's flag is. -/
 theorem preparePublicV (module name : String) (h3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
-    VerifiedScrubbed X86.target (Impl.MlDsa.X86.Fn.prepareVerifying p) (Prepare.publicContract p X86.abi 96) 0 :=
-  verifiedScrubbedAll (api := { preparePublicKeyMatrixApi p module name with
-      contracts := some fun A st => Prepare.publicContract p A st })
-    { code := Impl.MlDsa.X86.PreparedKey.prepare Impl.MlDsa.X86.Verify.prims p .verifying
-      verified := PreparedKey.public_verified Message.prep_ok h3
-      spSafe := NoSp.spSafe (PreparedKey.prepare_nosp Verify.prims_ok p .verifying) }
-    (by exact preparePublicOut h3 _) (preparePublic_side h3)
+    VerifiedScrubbed X86.target (Impl.MlDsa.X86.Fn.prepareVerifying p) (Prepare.publicContract p X86.abi (96 + 32)) 0 :=
+  framedWipedOf (public_local p h3) (by rcases h3 with rfl | rfl | rfl <;> x86_frame_sat)
+    (hc := (Frameable.of_scrub (preparePublic_side h3) (NoSp.spSafe (PreparedKey.prepare_nosp Verify.prims_ok p .verifying))).scrubAll _) (hm := rfl) (hp := rfl) <|
+    verifiedScrubbedAll (api := { preparePublicKeyMatrixApi p module name with
+        contracts := some fun A st => Prepare.publicContract p A st })
+      { code := Impl.MlDsa.X86.PreparedKey.prepare Impl.MlDsa.X86.Verify.prims p .verifying
+        verified := PreparedKey.public_verified Message.prep_ok h3
+        spSafe := NoSp.spSafe (PreparedKey.prepare_nosp Verify.prims_ok p .verifying) }
+      (by exact preparePublicOut h3 _) (preparePublic_side h3)
 
 /-- `prepare_signing_key_matrix`, with what the key's flag is. -/
 theorem prepareSecretV (module name : String) (h3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
-    VerifiedScrubbed X86.target (Impl.MlDsa.X86.Fn.prepareSigning p module) (Prepare.secretContract p X86.abi 128) 0 :=
-  verifiedScrubbedAll (api := { prepareSecretKeyMatrixApi p module name with
-      contracts := some fun A st => Prepare.secretContract p A st })
-    { code := Impl.CallFwd.X86.callFwd 3 (Impl.MlDsa.X86.Sign.prepareName module)
-        (Impl.MlDsa.X86.PreparedKey.prepare Impl.MlDsa.X86.Verify.prims p .signing)
-      verified := prepareFwd_verified h3 (PreparedKey.secret_verified Message.prep_ok h3)
-        (PreparedKey.prepare_nosp Verify.prims_ok p .signing) (of_scrubFSide (prepareSecret_side h3)).1 _
-      spSafe := NoSp.spSafe (callFwd_noSp (PreparedKey.prepare_nosp Verify.prims_ok p .signing)) }
-    (by exact prepareSecretOut h3 _) (fwd_side (by decide) (by decide) (prepareSecret_side h3))
+    VerifiedScrubbed X86.target (Impl.MlDsa.X86.Fn.prepareSigning p module) (Prepare.secretContract p X86.abi (128 + 32)) 0 :=
+  framedWipedOf (secret_local p h3) (by rcases h3 with rfl | rfl | rfl <;> x86_frame_sat)
+    (hc := (Frameable.of_scrub (fwd_side (by decide) (by decide) (prepareSecret_side h3)) (NoSp.spSafe (callFwd_noSp (PreparedKey.prepare_nosp Verify.prims_ok p .signing)))).scrubAll _) (hm := rfl) (hp := rfl) <|
+    verifiedScrubbedAll (api := { prepareSecretKeyMatrixApi p module name with
+        contracts := some fun A st => Prepare.secretContract p A st })
+      { code := Impl.CallFwd.X86.callFwd 3 (Impl.MlDsa.X86.Sign.prepareName module)
+          (Impl.MlDsa.X86.PreparedKey.prepare Impl.MlDsa.X86.Verify.prims p .signing)
+        verified := prepareFwd_verified h3 (PreparedKey.secret_verified Message.prep_ok h3)
+          (PreparedKey.prepare_nosp Verify.prims_ok p .signing) (of_scrubFSide (prepareSecret_side h3)).1 _
+        spSafe := NoSp.spSafe (callFwd_noSp (PreparedKey.prepare_nosp Verify.prims_ok p .signing)) }
+      (by exact prepareSecretOut h3 _) (fwd_side (by decide) (by decide) (prepareSecret_side h3))
 
 /-- `vg_<module>_prepare_verifying_key_matrix`. -/
 theorem preparePublic_scrubbed (module name : String) (h3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
-    VerifiedScrubbed X86.target (Impl.MlDsa.X86.Fn.prepareVerifying p) (preparePublicKeyMatrixContract p X86.abi 96) 0 :=
+    VerifiedScrubbed X86.target (Impl.MlDsa.X86.Fn.prepareVerifying p) (preparePublicKeyMatrixContract p X86.abi (96 + 32)) 0 :=
   VerifiedScrubbed.post_mono (preparePublicV module name h3) id fun _ _ _ _ _ _ h => Prepare.Prepared.public h
 
 /-- `vg_<module>_prepare_signing_key_matrix`. -/
 theorem prepareSecret_scrubbed (module name : String) (h3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
-    VerifiedScrubbed X86.target (Impl.MlDsa.X86.Fn.prepareSigning p module) (prepareSecretKeyMatrixContract p X86.abi 128) 0 :=
+    VerifiedScrubbed X86.target (Impl.MlDsa.X86.Fn.prepareSigning p module) (prepareSecretKeyMatrixContract p X86.abi (128 + 32)) 0 :=
   VerifiedScrubbed.post_mono (prepareSecretV module name h3) id fun _ _ _ _ _ _ h => Prepare.Prepared.secret h
 
 /-- The flag of the private matrix key is public. -/
 theorem prepareSecret_public (module name : String) (h3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
     (prepareSecretKeyMatrixOut p).Of X86.abi (Impl.MlDsa.X86.Fn.prepareSigning p module)
-      (prepareSecretKeyMatrixContract p X86.abi 128) :=
+      (prepareSecretKeyMatrixContract p X86.abi (128 + 32)) :=
   Prepare.secret_public (prepareSecretV module name h3).verified
 
 theorem keyGen_spSafe (p : Params) : (Impl.MlDsa.X86.Fn.keyGen p).all (fun i => !isa.writesSp i) = true :=
-  scrubAll_spSafe (NoSp.spSafe (KeyGen.keyGen_nosp p))
+  X86.Scrub.framedWiped_spSafe <|
+    scrubAll_spSafe (NoSp.spSafe (KeyGen.keyGen_nosp p))
 
 theorem pkTr_spSafe (p : Params) : (Impl.MlDsa.X86.Fn.pkTr p).all (fun i => !isa.writesSp i) = true :=
-  scrubAll_spSafe (NoSp.spSafe (PkTr.pkTr_nosp p))
+  X86.Scrub.framedWiped_spSafe <|
+    scrubAll_spSafe (NoSp.spSafe (PkTr.pkTr_nosp p))
 
 theorem preparePublic_spSafe (p : Params) :
     (Impl.MlDsa.X86.Fn.prepareVerifying p).all (fun i => !isa.writesSp i) = true :=
-  scrubAll_spSafe (NoSp.spSafe (PreparedKey.prepare_nosp Verify.prims_ok p .verifying))
+  X86.Scrub.framedWiped_spSafe <|
+    scrubAll_spSafe (NoSp.spSafe (PreparedKey.prepare_nosp Verify.prims_ok p .verifying))
 
 theorem prepareSecret_spSafe (p : Params) (module : String) :
     (Impl.MlDsa.X86.Fn.prepareSigning p module).all (fun i => !isa.writesSp i) = true :=
-  scrubAll_spSafe (NoSp.spSafe (callFwd_noSp (PreparedKey.prepare_nosp Verify.prims_ok p .signing)))
+  X86.Scrub.framedWiped_spSafe <|
+    scrubAll_spSafe (NoSp.spSafe (callFwd_noSp (PreparedKey.prepare_nosp Verify.prims_ok p .signing)))
 
 variable {module : String} (h : Inst p module)
 include h
@@ -909,168 +1026,200 @@ open VG.Proof.MlDsa.Sign.Wiped in
 /-- `vg_<module>_sign`, which leaves `scratch` zero. -/
 theorem signV (name : String) :
     VerifiedScrubbed X86.target (Impl.MlDsa.X86.Fn.sign p module)
-      (Proof.MlDsa.Sign.signContractK p (signZeros p) X86.abi 168) 32 :=
-  verifiedScrubbedAll (api := Proof.MlDsa.Sign.signApiK (signApi p module name) p (signZeros p))
-    { code := Impl.MlDsa.X86.Fn.wiped 5 4 (8 * scratchWords p) (Impl.MlDsa.X86.Sign.entryName module)
-        (Impl.MlDsa.X86.Sign.signOf p module)
-      verified := wipedV 136 (sign_verified h) (sign_reads _ _) (sign_wipes _ _) (signFn h).nosp
-        (of_scrubFSide (sign_side h)).1 (sign_sat168 h.params) rfl
-        (by rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide)
-        (by rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide)
-        (by rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide)
-      spSafe := NoSp.spSafe (signWiped_noSp h) }
-    (by exact signOutK p _) (wipe_side (W := 136) (m := 5) (by decide) (by decide) (sign_side h))
+      (Proof.MlDsa.Sign.signContractK p (signZeros p) X86.abi (168 + 32)) 32 :=
+  framedWipedOf (K := fun n => Proof.MlDsa.Sign.signContractK p (signZeros p) X86.abi n) (reads_local (sign_readsK p 32))
+    (sat_grow (K := fun n => Proof.MlDsa.Sign.signContractK p (signZeros p) X86.abi n) .plain (sign_sat168 h.params))
+    (hc := (Frameable.of_scrub (wipe_side (W := 136) (m := 5) (by decide) (by decide) (sign_side h)) (NoSp.spSafe (signWiped_noSp h))).scrubAll _) (hm := rfl) (hp := rfl) <|
+    verifiedScrubbedAll (api := Proof.MlDsa.Sign.signApiK (signApi p module name) p (signZeros p))
+      { code := Impl.MlDsa.X86.Fn.wiped 5 4 (8 * scratchWords p) (Impl.MlDsa.X86.Sign.entryName module)
+          (Impl.MlDsa.X86.Sign.signOf p module)
+        verified := wipedV 136 (sign_verified h) (sign_reads _ _) (sign_wipes _ _) (signFn h).nosp
+          (of_scrubFSide (sign_side h)).1 ((sign_sat168 h.params).imp fun _ h => h.1) rfl
+          (by rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide)
+          (by rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide)
+          (by rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide)
+        spSafe := NoSp.spSafe (signWiped_noSp h) }
+      (by exact signOutK p _) (wipe_side (W := 136) (m := 5) (by decide) (by decide) (sign_side h))
 
 /-- `vg_<module>_sign`. -/
 theorem sign_scrubbed (name : String) :
-    VerifiedScrubbed X86.target (Impl.MlDsa.X86.Fn.sign p module) (signContract p X86.abi 168) 32 :=
+    VerifiedScrubbed X86.target (Impl.MlDsa.X86.Fn.sign p module) (signContract p X86.abi (168 + 32)) 32 :=
   VerifiedScrubbed.post_mono (signV h name) id fun _ _ _ _ _ _ _ _ h => h.1
 
 /-- What `vg_<module>_sign` leaves in `scratch` is public. -/
 theorem sign_public (name : String) :
-    (signScratchOut p).Of X86.abi (Impl.MlDsa.X86.Fn.sign p module) (signContract p X86.abi 168) :=
+    (signScratchOut p).Of X86.abi (Impl.MlDsa.X86.Fn.sign p module) (signContract p X86.abi (168 + 32)) :=
   Proof.MlDsa.Sign.sign_public (signV h name).verified
 
 open VG.Proof.MlDsa.Sign.Wiped in
 /-- `vg_<module>_sign_prepared_matrix`, which leaves `scratch` zero. -/
 theorem signPreparedV (name : String) :
     VerifiedScrubbed X86.target (Impl.MlDsa.X86.Fn.signPrepared p module)
-      (Proof.MlDsa.Sign.matrixSignContractK p (matrixSignZeros p) X86.abi 168) 32 :=
-  verifiedScrubbedAll (api := Proof.MlDsa.Sign.matrixSignApiK (matrixSignApi p module name) p (matrixSignZeros p))
-    { code := Impl.MlDsa.X86.Fn.wiped 5 4 (8 * matrixScratchWords p) (Impl.MlDsa.X86.Sign.preparedEntryName module)
-        (Impl.MlDsa.X86.Sign.signPreparedOf p module)
-      verified := wipedV 136 (signPrepared_verified h) (matrixSign_reads _ _) (matrixSign_wipes _ _)
-        (signPreparedFn h).nosp (of_scrubFSide (signPrepared_side h)).1 (signPrepared_sat168 h.params) rfl
-        (by rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide)
-        (by rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide)
-        (by rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide)
-      spSafe := NoSp.spSafe (signPreparedWiped_noSp h) }
-    (by exact preparedSignOutK p _) (wipe_side (W := 136) (m := 5) (by decide) (by decide) (signPrepared_side h))
+      (Proof.MlDsa.Sign.matrixSignContractK p (matrixSignZeros p) X86.abi (168 + 32)) 32 :=
+  framedWipedOf (K := fun n => Proof.MlDsa.Sign.matrixSignContractK p (matrixSignZeros p) X86.abi n) (reads_local (matrixSign_readsK p 32))
+    (sat_grow (K := fun n => Proof.MlDsa.Sign.matrixSignContractK p (matrixSignZeros p) X86.abi n) .plain (signPrepared_sat168 h.params))
+    (hc := (Frameable.of_scrub (wipe_side (W := 136) (m := 5) (by decide) (by decide) (signPrepared_side h)) (NoSp.spSafe (signPreparedWiped_noSp h))).scrubAll _) (hm := rfl) (hp := rfl) <|
+    verifiedScrubbedAll (api := Proof.MlDsa.Sign.matrixSignApiK (matrixSignApi p module name) p (matrixSignZeros p))
+      { code := Impl.MlDsa.X86.Fn.wiped 5 4 (8 * matrixScratchWords p) (Impl.MlDsa.X86.Sign.preparedEntryName module)
+          (Impl.MlDsa.X86.Sign.signPreparedOf p module)
+        verified := wipedV 136 (signPrepared_verified h) (matrixSign_reads _ _) (matrixSign_wipes _ _)
+          (signPreparedFn h).nosp (of_scrubFSide (signPrepared_side h)).1 ((signPrepared_sat168 h.params).imp fun _ h => h.1) rfl
+          (by rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide)
+          (by rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide)
+          (by rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide)
+        spSafe := NoSp.spSafe (signPreparedWiped_noSp h) }
+      (by exact preparedSignOutK p _) (wipe_side (W := 136) (m := 5) (by decide) (by decide) (signPrepared_side h))
 
 /-- `vg_<module>_sign_prepared_matrix`. -/
 theorem signPrepared_scrubbed (name : String) :
-    VerifiedScrubbed X86.target (Impl.MlDsa.X86.Fn.signPrepared p module) (matrixSignContract p X86.abi 168) 32 :=
+    VerifiedScrubbed X86.target (Impl.MlDsa.X86.Fn.signPrepared p module) (matrixSignContract p X86.abi (168 + 32)) 32 :=
   VerifiedScrubbed.post_mono (signPreparedV h name) id fun _ _ _ _ _ _ _ _ h => h.1
 
 /-- What `vg_<module>_sign_prepared_matrix` leaves in `scratch` is public. -/
 theorem signPrepared_public (name : String) :
-    (matrixSignScratchOut p).Of X86.abi (Impl.MlDsa.X86.Fn.signPrepared p module) (matrixSignContract p X86.abi 168) :=
+    (matrixSignScratchOut p).Of X86.abi (Impl.MlDsa.X86.Fn.signPrepared p module) (matrixSignContract p X86.abi (168 + 32)) :=
   Proof.MlDsa.Sign.matrixSign_public (signPreparedV h name).verified
 
 /-- `vg_<module>_verify`. -/
 theorem verify_scrubbed (name : String) :
-    VerifiedScrubbed X86.target (Impl.MlDsa.X86.Fn.verify p module) (verifyContract p X86.abi 136) 32 :=
-  verifiedScrubbedAll (api := verifyApi p module name)
-    { code := Impl.MlDsa.X86.Verify.verifyOf p module
-      verified := verify_verified h
-      spSafe := NoSp.spSafe (verifyFn h).nosp }
-    (by exact verifyOut p _) (verify_side h)
+    VerifiedScrubbed X86.target (Impl.MlDsa.X86.Fn.verify p module) (verifyContract p X86.abi (136 + 32)) 32 :=
+  framedWipedOf (verify_local p) (by rcases h.params with rfl | rfl | rfl <;> x86_frame_sat)
+    (hc := (Frameable.of_scrub (verify_side h) (NoSp.spSafe (verifyFn h).nosp)).scrubAll _) (hm := rfl) (hp := rfl) <|
+    verifiedScrubbedAll (api := verifyApi p module name)
+      { code := Impl.MlDsa.X86.Verify.verifyOf p module
+        verified := verify_verified h
+        spSafe := NoSp.spSafe (verifyFn h).nosp }
+      (by exact verifyOut p _) (verify_side h)
 
 /-- `vg_<module>_verify_prepared_matrix`. -/
 theorem verifyPrepared_scrubbed (name : String) :
-    VerifiedScrubbed X86.target (Impl.MlDsa.X86.Fn.verifyPrepared p module) (matrixVerifyContract p X86.abi 136) 32 :=
-  verifiedScrubbedAll (api := matrixVerifyApi p module name)
-    { code := Impl.MlDsa.X86.Verify.verifyPreparedOf p module
-      verified := verifyPrepared_verified h
-      spSafe := NoSp.spSafe (verifyPreparedFn h).nosp }
-    (by exact preparedVerifyOut p _) (verifyPrepared_side h)
+    VerifiedScrubbed X86.target (Impl.MlDsa.X86.Fn.verifyPrepared p module) (matrixVerifyContract p X86.abi (136 + 32)) 32 :=
+  framedWipedOf (matrixVerify_local p)
+    (sat_grow (K := fun n => matrixVerifyContract p X86.abi n) .plain (VerifyEntry.prepared_sat h.params))
+    (hc := (Frameable.of_scrub (verifyPrepared_side h) (NoSp.spSafe (verifyPreparedFn h).nosp)).scrubAll _) (hm := rfl) (hp := rfl) <|
+    verifiedScrubbedAll (api := matrixVerifyApi p module name)
+      { code := Impl.MlDsa.X86.Verify.verifyPreparedOf p module
+        verified := verifyPrepared_verified h
+        spSafe := NoSp.spSafe (verifyPreparedFn h).nosp }
+      (by exact preparedVerifyOut p _) (verifyPrepared_side h)
 
 open VG.Proof.MlDsa.Sign.Wiped in
 /-- `vg_<module>_sign_message`, which leaves `scratch` zero. -/
 theorem signMessageV (name : String) :
     VerifiedScrubbed X86.target (Impl.MlDsa.X86.Fn.signMessage p module)
-      (Proof.MlDsa.Sign.signMessageContractK p (messageZeros p) X86.abi 224) 32 :=
-  verifiedScrubbedAll (api := Proof.MlDsa.Sign.signMessageApiK (signMessageApi p module name) p (messageZeros p))
-    { code := Impl.MlDsa.X86.Fn.messageWiped p module
-      verified := messageWiped_verified h
-      spSafe := NoSp.spSafe (messageWiped_noSp h) }
-    (by exact signMessageOutK p _) (messageWiped_side h)
+      (Proof.MlDsa.Sign.signMessageContractK p (messageZeros p) X86.abi (224 + 48)) 32 :=
+  framedWipedOf (K := fun n => Proof.MlDsa.Sign.signMessageContractK p (messageZeros p) X86.abi n) (reads_local (signMessage_readsK p 32))
+    (sat_grow (K := fun n => Proof.MlDsa.Sign.signMessageContractK p (messageZeros p) X86.abi n) .plain (signMessage_sat224 (Inst.mem h)))
+    (hc := (Frameable.of_scrub (messageWiped_side h) (NoSp.spSafe (messageWiped_noSp h))).scrubAll _) (hm := rfl) (hp := rfl) <|
+    verifiedScrubbedAll (api := Proof.MlDsa.Sign.signMessageApiK (signMessageApi p module name) p (messageZeros p))
+      { code := Impl.MlDsa.X86.Fn.messageWiped p module
+        verified := messageWiped_verified h
+        spSafe := NoSp.spSafe (messageWiped_noSp h) }
+      (by exact signMessageOutK p _) (messageWiped_side h)
 
 /-- `vg_<module>_sign_message`. -/
 theorem signMessage_scrubbed (name : String) :
-    VerifiedScrubbed X86.target (Impl.MlDsa.X86.Fn.signMessage p module) (signMessageContract p X86.abi 224) 32 :=
+    VerifiedScrubbed X86.target (Impl.MlDsa.X86.Fn.signMessage p module) (signMessageContract p X86.abi (224 + 48)) 32 :=
   VerifiedScrubbed.post_mono (signMessageV h name) id fun _ _ _ _ _ _ _ _ _ _ _ h => h.1
 
 /-- What `vg_<module>_sign_message` leaves in `scratch` is public. -/
 theorem signMessage_public (name : String) :
     (signMessageScratchOut p).Of X86.abi (Impl.MlDsa.X86.Fn.signMessage p module)
-      (signMessageContract p X86.abi 224) :=
+      (signMessageContract p X86.abi (224 + 48)) :=
   Proof.MlDsa.Sign.signMessage_public (signMessageV h name).verified
 
 open VG.Proof.MlDsa.Sign.Wiped in
 /-- `vg_<module>_sign_message_prepared_matrix`, which leaves `scratch` zero. -/
 theorem preparedSignMessageV (name : String) :
     VerifiedScrubbed X86.target (Impl.MlDsa.X86.Fn.preparedSignMessage p module)
-      (Proof.MlDsa.Sign.matrixSignMessageContractK p (matrixMessageZeros p) X86.abi 224) 32 :=
-  verifiedScrubbedAll (api := Proof.MlDsa.Sign.matrixSignMessageApiK (matrixSignMessageApi p module name) p
-      (matrixMessageZeros p))
-    { code := Impl.MlDsa.X86.Fn.preparedMessageWiped p module
-      verified := preparedMessageWiped_verified h
-      spSafe := NoSp.spSafe (preparedMessageWiped_noSp h) }
-    (by exact preparedSignMessageOutK p _) (preparedMessageWiped_side h)
+      (Proof.MlDsa.Sign.matrixSignMessageContractK p (matrixMessageZeros p) X86.abi (224 + 48)) 32 :=
+  framedWipedOf (K := fun n => Proof.MlDsa.Sign.matrixSignMessageContractK p (matrixMessageZeros p) X86.abi n) (reads_local (matrixSignMessage_readsK p 32))
+    (sat_grow (K := fun n => Proof.MlDsa.Sign.matrixSignMessageContractK p (matrixMessageZeros p) X86.abi n) .plain (signPrepared_sat224 h.params))
+    (hc := (Frameable.of_scrub (preparedMessageWiped_side h) (NoSp.spSafe (preparedMessageWiped_noSp h))).scrubAll _) (hm := rfl) (hp := rfl) <|
+    verifiedScrubbedAll (api := Proof.MlDsa.Sign.matrixSignMessageApiK (matrixSignMessageApi p module name) p
+        (matrixMessageZeros p))
+      { code := Impl.MlDsa.X86.Fn.preparedMessageWiped p module
+        verified := preparedMessageWiped_verified h
+        spSafe := NoSp.spSafe (preparedMessageWiped_noSp h) }
+      (by exact preparedSignMessageOutK p _) (preparedMessageWiped_side h)
 
 /-- `vg_<module>_sign_message_prepared_matrix`. -/
 theorem preparedSignMessage_scrubbed (name : String) :
     VerifiedScrubbed X86.target (Impl.MlDsa.X86.Fn.preparedSignMessage p module)
-      (matrixSignMessageContract p X86.abi 224) 32 :=
+      (matrixSignMessageContract p X86.abi (224 + 48)) 32 :=
   VerifiedScrubbed.post_mono (preparedSignMessageV h name) id fun _ _ _ _ _ _ _ _ _ _ _ h => h.1
 
 /-- What `vg_<module>_sign_message_prepared_matrix` leaves in `scratch` is public. -/
 theorem preparedSignMessage_public (name : String) :
     (matrixSignMessageScratchOut p).Of X86.abi (Impl.MlDsa.X86.Fn.preparedSignMessage p module)
-      (matrixSignMessageContract p X86.abi 224) :=
+      (matrixSignMessageContract p X86.abi (224 + 48)) :=
   Proof.MlDsa.Sign.matrixSignMessage_public (preparedSignMessageV h name).verified
 
 /-- `vg_<module>_verify_message_cached`. -/
 theorem verifyMessageCached_scrubbed (name : String) :
     VerifiedScrubbed X86.target (Impl.MlDsa.X86.Fn.verifyMessageCached p module)
-      (verifyMessageCachedContract p X86.abi 172) 32 :=
-  verifiedScrubbedAll (api := verifyMessageCachedApi p module name)
-    { code := Impl.MlDsa.X86.Message.verifyMessageCached (Impl.MlDsa.X86.Verify.entryName module)
-        (Impl.MlDsa.X86.Verify.verifyOf p module) p
-      verified := verifyMessageCached_verified h
-      spSafe := NoSp.spSafe (Message.verifyMessageCached_nosp p (verifyFn h).nosp) }
-    (by exact verifyMessageCachedOut p _) (verifyMessageCached_side h)
+      (verifyMessageCachedContract p X86.abi (172 + 48)) 32 :=
+  framedWipedOf (verifyMessageCached_local p)
+    (sat_grow (K := fun n => verifyMessageCachedContract p X86.abi n) .plain
+      (Message.verifyMessageCached_sat (Inst.mem h)))
+    (hc := (Frameable.of_scrub (verifyMessageCached_side h) (NoSp.spSafe (Message.verifyMessageCached_nosp p (verifyFn h).nosp))).scrubAll _) (hm := rfl) (hp := rfl) <|
+    verifiedScrubbedAll (api := verifyMessageCachedApi p module name)
+      { code := Impl.MlDsa.X86.Message.verifyMessageCached (Impl.MlDsa.X86.Verify.entryName module)
+          (Impl.MlDsa.X86.Verify.verifyOf p module) p
+        verified := verifyMessageCached_verified h
+        spSafe := NoSp.spSafe (Message.verifyMessageCached_nosp p (verifyFn h).nosp) }
+      (by exact verifyMessageCachedOut p _) (verifyMessageCached_side h)
 
 /-- `vg_<module>_verify_message_prepared_matrix`. -/
 theorem preparedVerifyMessage_scrubbed (name : String) :
     VerifiedScrubbed X86.target (Impl.MlDsa.X86.Fn.preparedVerifyMessage p module)
-      (matrixVerifyMessageContract p X86.abi 172) 32 :=
-  verifiedScrubbedAll (api := matrixVerifyMessageApi p module name)
-    { code := Impl.MlDsa.X86.Message.verifyMessageCached (Impl.MlDsa.X86.Verify.preparedEntryName module)
-        (Impl.MlDsa.X86.Verify.verifyPreparedOf p module) p .matrix
-      verified := preparedVerifyMessage_verified h
-      spSafe := NoSp.spSafe (Message.verifyMessageCached_nosp p (verifyPreparedFn h).nosp .matrix) }
-    (by exact preparedVerifyMessageOut p _) (preparedVerifyMessage_side h)
+      (matrixVerifyMessageContract p X86.abi (172 + 48)) 32 :=
+  framedWipedOf (matrixVerifyMessage_local p)
+    (sat_grow (K := fun n => matrixVerifyMessageContract p X86.abi n) .plain (Message.verifyPrepared_sat h.params))
+    (hc := (Frameable.of_scrub (preparedVerifyMessage_side h) (NoSp.spSafe (Message.verifyMessageCached_nosp p (verifyPreparedFn h).nosp .matrix))).scrubAll _) (hm := rfl) (hp := rfl) <|
+    verifiedScrubbedAll (api := matrixVerifyMessageApi p module name)
+      { code := Impl.MlDsa.X86.Message.verifyMessageCached (Impl.MlDsa.X86.Verify.preparedEntryName module)
+          (Impl.MlDsa.X86.Verify.verifyPreparedOf p module) p .matrix
+        verified := preparedVerifyMessage_verified h
+        spSafe := NoSp.spSafe (Message.verifyMessageCached_nosp p (verifyPreparedFn h).nosp .matrix) }
+      (by exact preparedVerifyMessageOut p _) (preparedVerifyMessage_side h)
 
 /-! ### That the code writes `esp` only in its frames and calls -/
 
 theorem sign_spSafe : (Impl.MlDsa.X86.Fn.sign p module).all (fun i => !isa.writesSp i) = true :=
-  scrubAll_spSafe (NoSp.spSafe (signWiped_noSp h))
+  X86.Scrub.framedWiped_spSafe <|
+    scrubAll_spSafe (NoSp.spSafe (signWiped_noSp h))
 
 theorem signPrepared_spSafe : (Impl.MlDsa.X86.Fn.signPrepared p module).all (fun i => !isa.writesSp i) = true :=
-  scrubAll_spSafe (NoSp.spSafe (signPreparedWiped_noSp h))
+  X86.Scrub.framedWiped_spSafe <|
+    scrubAll_spSafe (NoSp.spSafe (signPreparedWiped_noSp h))
 
 theorem verify_spSafe : (Impl.MlDsa.X86.Fn.verify p module).all (fun i => !isa.writesSp i) = true :=
-  scrubAll_spSafe (NoSp.spSafe (verifyFn h).nosp)
+  X86.Scrub.framedWiped_spSafe <|
+    scrubAll_spSafe (NoSp.spSafe (verifyFn h).nosp)
 
 theorem verifyPrepared_spSafe : (Impl.MlDsa.X86.Fn.verifyPrepared p module).all (fun i => !isa.writesSp i) = true :=
-  scrubAll_spSafe (NoSp.spSafe (verifyPreparedFn h).nosp)
+  X86.Scrub.framedWiped_spSafe <|
+    scrubAll_spSafe (NoSp.spSafe (verifyPreparedFn h).nosp)
 
 theorem signMessage_spSafe : (Impl.MlDsa.X86.Fn.signMessage p module).all (fun i => !isa.writesSp i) = true :=
-  scrubAll_spSafe (NoSp.spSafe (messageWiped_noSp h))
+  X86.Scrub.framedWiped_spSafe <|
+    scrubAll_spSafe (NoSp.spSafe (messageWiped_noSp h))
 
 theorem preparedSignMessage_spSafe :
     (Impl.MlDsa.X86.Fn.preparedSignMessage p module).all (fun i => !isa.writesSp i) = true :=
-  scrubAll_spSafe (NoSp.spSafe (preparedMessageWiped_noSp h))
+  X86.Scrub.framedWiped_spSafe <|
+    scrubAll_spSafe (NoSp.spSafe (preparedMessageWiped_noSp h))
 
 theorem verifyMessageCached_spSafe :
     (Impl.MlDsa.X86.Fn.verifyMessageCached p module).all (fun i => !isa.writesSp i) = true :=
-  scrubAll_spSafe (NoSp.spSafe (Message.verifyMessageCached_nosp p (verifyFn h).nosp))
+  X86.Scrub.framedWiped_spSafe <|
+    scrubAll_spSafe (NoSp.spSafe (Message.verifyMessageCached_nosp p (verifyFn h).nosp))
 
 theorem preparedVerifyMessage_spSafe :
     (Impl.MlDsa.X86.Fn.preparedVerifyMessage p module).all (fun i => !isa.writesSp i) = true :=
-  scrubAll_spSafe (NoSp.spSafe (Message.verifyMessageCached_nosp p (verifyPreparedFn h).nosp .matrix))
+  X86.Scrub.framedWiped_spSafe <|
+    scrubAll_spSafe (NoSp.spSafe (Message.verifyMessageCached_nosp p (verifyPreparedFn h).nosp .matrix))
 
 end
 

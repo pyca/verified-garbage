@@ -1,5 +1,8 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
+meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
+public import VerifiedGarbage.Proof.Framework.X86.StackRoom
 public import VerifiedGarbage.Proof.SlhDsa.X86.KeyGenSha2
 public import VerifiedGarbage.Proof.SlhDsa.X86.SignSha2Scrub
 public import VerifiedGarbage.Proof.SlhDsa.X86.VerifySha2
@@ -62,23 +65,23 @@ theorem post_withFns {sig : Sig} {pre : Curry (sig.words X86.abi.ptrBits) (Mem �
     (sig.contract (X86.abi.withFns (x :: xs)) pre post wa st leak).post s s' ↔
       (sig.contract X86.abi pre post wa st leak).post s s' := Iff.rfl
 
-theorem keyGen_sat (x : String) (xs : List String) :
-    ∃ s, (keyGenContract sha2_128s (X86.abi.withFns (x :: xs)) Impl.SlhDsa.X86.SharedSha2.stackKg).pre s := by
-  have : ∃ s, (keyGenContract sha2_128s X86.abi Impl.SlhDsa.X86.SharedSha2.stackKg).pre s := by
-    refine ⟨KeyGen.kgSat sha2_128s, ?_⟩
+theorem keyGen_sat {N : Nat} (hN : N ≤ 1024) (x : String) (xs : List String) :
+    ∃ s, (keyGenContract sha2_128s (X86.abi.withFns (x :: xs)) N).pre s := by
+  have : ∃ s, (keyGenContract sha2_128s X86.abi Impl.SlhDsa.X86.SharedSha2.stackKg).pre s ∧ Room 1024 s := by
+    refine ⟨KeyGen.kgSat sha2_128s, ?_, by decide⟩
     sig_sat_check [keyGenContract, keyGenSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes,
       KeyGen.kgSat, satState, KeyGen.satMem, Impl.SlhDsa.X86.SharedSha2.stackKg, Impl.SlhDsa.X86.FnSha2.stackKgSha2,
       Impl.CallWipe.X86.frameSize, Impl.CallWipe.X86.argWords]
-  obtain ⟨s, h⟩ := this
+  obtain ⟨s, h⟩ := sat_grow (K := fun n => keyGenContract sha2_128s X86.abi n) .plain this (hN := hN)
   exact ⟨s, pre_withFns.mpr h⟩
 
-/-- `vg_slhdsa_sha2_128s_keygen{sfx}` as emitted, over any implementation `T`
+/-- `vg_slhdsa_sha2_128s_keygen{sfx}` without its frame record, over any implementation `T`
 of SHA2's `thash4` and SHA-256's backend `b`, meets its contract with the
 addresses of `b`'s functions public, in constant time, and returns without
 secret residue. -/
-theorem keyGen_scrubbed (T : Thash4Impl .sha2 16) (b : Proof.Sha256.X86.Variants.Backend) :
+theorem keyGenBody_scrubbed (T : Thash4Impl .sha2 16) (b : Proof.Sha256.X86.Variants.Backend) :
     VerifiedScrubbed X86.target
-      (Impl.SlhDsa.X86.SharedSha2.keyGen sha2_128s (fnsOf T b "128s") "128s" T.sfx)
+      (Impl.SlhDsa.X86.SharedSha2.keyGenBody sha2_128s (fnsOf T b "128s") "128s" T.sfx)
       (keyGenSha2_128sApi.contract (X86.abi.withFns (slotNamesKg (fnsOf T b "128s")))
         Impl.SlhDsa.X86.SharedSha2.stackKg) 0 := by
   have := InstSha2.stack_le T
@@ -91,7 +94,7 @@ theorem keyGen_scrubbed (T : Thash4Impl .sha2 16) (b : Proof.Sha256.X86.Variants
     (KeyGenSha2.keyGenBody_nosp b.cmpSp (InstSha2.xmss_nosp T "128s"))
     (by have := (of_scrubFSide (KeyGenSha2.keyGen_side T b "128s")).2.1
         exact List.eq_nil_iff_forall_not_mem.mpr (by simpa [tablesCall, tableFns] using this)) hd hm (by decide)
-    (by show 4 * (8 + 1) ≤ 44; decide) ?_ ?_ ?_ (keyGen_sat _ _) ?_ rfl
+    (by show 4 * (8 + 1) ≤ 44; decide) ?_ ?_ ?_ (keyGen_sat (by decide) _ _) ?_ rfl
     (by decide) rfl
   · exact fun vs _ _ hl _ h => by match vs, hl with | [_, _, _, _], _ => exact h
   · exact fun vs m₁ m₂ m' r hl hb h => by
@@ -130,30 +133,30 @@ theorem keyGen_scrubbed (T : Thash4Impl .sha2 16) (b : Proof.Sha256.X86.Variants
 /-! ## Signing -/
 
 open VG.Proof.MlKem.X86 (satState) in
-theorem sign_sat (x : String) (xs : List String) :
-    ∃ s, (signContract sha2_128s (X86.abi.withFns (x :: xs)) Impl.SlhDsa.X86.SharedSha2.stackS).pre s := by
-  have : ∃ s, (signContract sha2_128s X86.abi Impl.SlhDsa.X86.SharedSha2.stackS).pre s := by
-    refine ⟨Sign.signSat sha2_128s, ?_⟩
+theorem sign_sat {N : Nat} (hN : N ≤ 1024) (x : String) (xs : List String) :
+    ∃ s, (signContract sha2_128s (X86.abi.withFns (x :: xs)) N).pre s := by
+  have : ∃ s, (signContract sha2_128s X86.abi Impl.SlhDsa.X86.SharedSha2.stackS).pre s ∧ Room 1024 s := by
+    refine ⟨Sign.signSat sha2_128s, ?_, by decide⟩
     sig_sat_check [signContract, signSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes, Sign.signSat, satState,
       Sign.signSatMem, Impl.SlhDsa.X86.SharedSha2.stackS, Impl.SlhDsa.X86.FnSha2.stackSSha2,
       Impl.CallWipe.X86.frameSize, Impl.CallWipe.X86.argWords]
-  obtain ⟨s, h⟩ := this
+  obtain ⟨s, h⟩ := sat_grow (K := fun n => signContract sha2_128s X86.abi n) .plain this (hN := hN)
   exact ⟨s, pre_withFns.mpr h⟩
 
-/-- `vg_slhdsa_sha2_128s_sign{sfx}` as emitted, over any implementation `T`
+/-- `vg_slhdsa_sha2_128s_sign{sfx}` without its frame record, over any implementation `T`
 of SHA2's `thash4` and SHA-256's backend `b`, meets its contract with the
 addresses of `b`'s functions public, in constant time, and returns without
 secret residue. -/
-theorem sign_scrubbed (T : Thash4Impl .sha2 16) (b : Proof.Sha256.X86.Variants.Backend) :
+theorem signBody_scrubbed (T : Thash4Impl .sha2 16) (b : Proof.Sha256.X86.Variants.Backend) :
     VerifiedScrubbed X86.target
-      (Impl.SlhDsa.X86.SharedSha2.sign sha2_128s (fnsOf T b "128s") "128s" T.sfx)
+      (Impl.SlhDsa.X86.SharedSha2.signBody sha2_128s (fnsOf T b "128s") "128s" T.sfx)
       (signSha2_128sApi.contract (X86.abi.withFns (slotNames (fnsOf T b "128s")))
         Impl.SlhDsa.X86.SharedSha2.stackS) 32 := by
   obtain ⟨hd, hn, hm, -⟩ := of_scrubFSide (SignSha2.sign_side T b "128s")
   refine verifiedScrubbedSlotted (sig := signSig sha2_128s) (stack := 136) (SignSha2.sign_verified T b "128s")
     ((targets_slots _ 8) ▸ slotted_slotted _ _ _ 0) rfl (Nat.le_refl _) (Sign.sign2_nosp (SignSha2.hyp T b "128s"))
     (List.eq_nil_iff_forall_not_mem.mpr (by simpa [tablesCall, tableFns] using hn)) hd hm (by decide)
-    (by show 4 * (8 + 3) ≤ 44; decide) ?_ ?_ ?_ (sign_sat _ _) ?_ rfl (by decide) rfl
+    (by show 4 * (8 + 3) ≤ 44; decide) ?_ ?_ ?_ (sign_sat (by decide) _ _) ?_ rfl (by decide) rfl
   · exact fun vs _ _ hl _ h => by match vs, hl with | [_, _, _, _, _, _, _, _], _ => exact h
   · exact fun vs m₁ m₂ m' r hl hb h => by
       match vs, hl with
@@ -213,14 +216,14 @@ theorem sign_scrubbed (T : Thash4Impl .sha2 16) (b : Proof.Sha256.X86.Variants.B
 
 /-! ## Verification -/
 
-theorem verify_sat (x : String) (xs : List String) :
-    ∃ s, (verifyContract sha2_128s (X86.abi.withFns (x :: xs)) Impl.SlhDsa.X86.SharedSha2.stackV).pre s := by
-  have : ∃ s, (verifyContract sha2_128s X86.abi Impl.SlhDsa.X86.SharedSha2.stackV).pre s := by
-    refine ⟨VerifyTop.vSat sha2_128s, ?_⟩
+theorem verify_sat {N : Nat} (hN : N ≤ 1024) (x : String) (xs : List String) :
+    ∃ s, (verifyContract sha2_128s (X86.abi.withFns (x :: xs)) N).pre s := by
+  have : ∃ s, (verifyContract sha2_128s X86.abi Impl.SlhDsa.X86.SharedSha2.stackV).pre s ∧ Room 1024 s := by
+    refine ⟨VerifyTop.vSat sha2_128s, ?_, by decide⟩
     sig_sat_check [verifyContract, verifySig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes, VerifyTop.vSat,
       Proof.MlKem.X86.satState, VerifyTop.satMem, Impl.SlhDsa.X86.SharedSha2.stackV,
       Impl.SlhDsa.X86.FnSha2.stackVSha2, Impl.CallWipe.X86.frameSize, Impl.CallWipe.X86.argWords]
-  obtain ⟨s, h⟩ := this
+  obtain ⟨s, h⟩ := sat_grow (K := fun n => verifyContract sha2_128s X86.abi n) .plain this (hN := hN)
   exact ⟨s, pre_withFns.mpr h⟩
 
 /-- `verify` over `T` and `b` meets `verifyContract` with 100 bytes of stack. -/
@@ -239,13 +242,13 @@ theorem verify_verified (T : Thash4Impl .sha2 16) (b : Proof.Sha256.X86.Variants
       (InstSha2.forsPk_nosp T "128s") (InstSha2.forsPk_stackUse T "128s") (InstSha2.xmssPk_verified T "128s")
       (InstSha2.xmssPk_nosp T "128s") (InstSha2.xmssPk_stackUse T "128s"))
 
-/-- `vg_slhdsa_sha2_128s_verify{sfx}` as emitted, over any implementation `T`
+/-- `vg_slhdsa_sha2_128s_verify{sfx}` without its frame record, over any implementation `T`
 of SHA2's `thash4` and SHA-256's backend `b`, meets its contract with the
 addresses of `b`'s functions public, in constant time, and returns without
 secret residue. -/
-theorem verify_scrubbed (T : Thash4Impl .sha2 16) (b : Proof.Sha256.X86.Variants.Backend) :
+theorem verifyBody_scrubbed (T : Thash4Impl .sha2 16) (b : Proof.Sha256.X86.Variants.Backend) :
     VerifiedScrubbed X86.target
-      (Impl.SlhDsa.X86.SharedSha2.verify sha2_128s (fnsOf T b "128s") "128s" T.sfx
+      (Impl.SlhDsa.X86.SharedSha2.verifyBody sha2_128s (fnsOf T b "128s") "128s" T.sfx
         (Impl.SlhDsa.X86.FnSha2.vfnsOf "128s" T.sfx))
       (verifySha2_128sApi.contract (X86.abi.withFns (slotNames (fnsOf T b "128s")))
         Impl.SlhDsa.X86.SharedSha2.stackV) 32 := by
@@ -255,7 +258,7 @@ theorem verify_scrubbed (T : Thash4Impl .sha2 16) (b : Proof.Sha256.X86.Variants
     (VerifyTop.verifyWith_nosp (VerifySha2.body_nosp b.cmpSp (Proof.Pbkdf2.Stream.X86.sha256OK b.stream)
       (InstSha2.forsPk_nosp T "128s") (InstSha2.xmssPk_nosp T "128s")))
     (List.eq_nil_iff_forall_not_mem.mpr (by simpa [tablesCall, tableFns] using hn)) hd hm (by decide)
-    (by show 4 * (8 + 3) ≤ 44; decide) ?_ ?_ ?_ (verify_sat _ _) ?_ rfl (by decide) rfl
+    (by show 4 * (8 + 3) ≤ 44; decide) ?_ ?_ ?_ (verify_sat (by decide) _ _) ?_ rfl (by decide) rfl
   · exact fun vs _ _ hl _ h => by match vs, hl with | [_, _, _, _, _, _, _, _], _ => exact h
   · exact fun vs m₁ m₂ m' r hl hb h => by
       match vs, hl with
@@ -325,6 +328,67 @@ theorem entry_noMmx {m k rb W : Nat} {name sfx : String} {ns : List String} {c :
     · rfl
   simp only [Impl.Scrub.X86.scrubAll, Code.allInstrs, Bool.and_eq_true] at hw ⊢
   exact ⟨callFwdS_noMmx hm', hw.2⟩
+
+/-- What a frame record around an entry needs of it, from its code's. -/
+theorem entry_frameable {m k rb W n : Nat} {name sfx : String} {ns : List String} {c : Prog isa} (hc : NoSp c)
+    (hn : tablesCall c [] = true) (hd : stackUse c ≤ n) (hW : n + 4 + Impl.CallWipe.X86.frameSize k ≤ W := by decide) :
+    Frameable (Impl.Scrub.X86.scrubAll rb W (callFwdS m k ns name (share ns sfx k c))) ns W := by
+  refine Frameable.scrubAll ⟨writesSp_of_noSp (callFwdS_noSp ((slotted_slotted _ _ c 0).noSp hc)), ?_, ?_⟩ rb
+  · have e : stackUse (share ns sfx k c) = stackUse c := (slotted_slotted _ _ c 0).stackUse_eq
+    have h := stackUse_callFwdS (m := m) (k := k) (fns := ns) (name := name) (body := share ns sfx k c)
+    rw [e] at h
+    exact Nat.le_trans h (Nat.le_trans (Nat.add_le_add_right (Nat.add_le_add_right hd 4) _) hW)
+  · intro f hf
+    refine entry_inames (rb := 0) (W := 0) (m := m) (k := k) (name := name) (sfx := sfx) (ns := ns)
+      (List.eq_nil_iff_forall_not_mem.mpr (by simpa [tablesCall, tableFns] using hn)) (by decide) f ?_
+    simp only [Impl.Scrub.X86.scrubAll, inames, List.mem_append]
+    exact Or.inl hf
+
+/-! ### The entries, below their frame records -/
+
+/-- `vg_slhdsa_sha2_128s_keygen{sfx}` as emitted, over any implementation `T`
+of SHA2's `thash4` and SHA-256's backend `b`, meets its contract with the
+addresses of `b`'s functions public, in constant time, and returns without
+secret residue. -/
+theorem keyGen_scrubbed (T : Thash4Impl .sha2 16) (b : Proof.Sha256.X86.Variants.Backend) :
+    VerifiedScrubbed X86.target
+      (Impl.SlhDsa.X86.SharedSha2.keyGen sha2_128s (fnsOf T b "128s") "128s" T.sfx)
+      (keyGenSha2_128sApi.contract (X86.abi.withFns (slotNamesKg (fnsOf T b "128s")))
+        (Impl.SlhDsa.X86.SharedSha2.stackKg + 32)) 0 := by
+  have hs := KeyGenSha2.keyGen_side T b "128s"
+  exact framedWipedOf (K := fun n => keyGenContract sha2_128s (X86.abi.withFns (slotNamesKg (fnsOf T b "128s"))) n)
+    (KeyGen.keyGen_local sha2_128s _) (keyGen_sat (by decide) _ _) (keyGenBody_scrubbed T b)
+    (hc := entry_frameable (KeyGenSha2.keyGenBody_nosp b.cmpSp (InstSha2.xmss_nosp T "128s")) (of_scrubFSide hs).2.1 (of_scrubFSide hs).1)
+
+/-- `vg_slhdsa_sha2_128s_sign{sfx}` as emitted, over any implementation `T`
+of SHA2's `thash4` and SHA-256's backend `b`, meets its contract with the
+addresses of `b`'s functions public, in constant time, and returns without
+secret residue. -/
+theorem sign_scrubbed (T : Thash4Impl .sha2 16) (b : Proof.Sha256.X86.Variants.Backend) :
+    VerifiedScrubbed X86.target
+      (Impl.SlhDsa.X86.SharedSha2.sign sha2_128s (fnsOf T b "128s") "128s" T.sfx)
+      (signSha2_128sApi.contract (X86.abi.withFns (slotNames (fnsOf T b "128s")))
+        (Impl.SlhDsa.X86.SharedSha2.stackS + 48)) 32 := by
+  have hs := SignSha2.sign_side T b "128s"
+  exact framedWipedOf (K := fun n => signContract sha2_128s (X86.abi.withFns (slotNames (fnsOf T b "128s"))) n)
+    (Sign.sign_local sha2_128s _) (sign_sat (by decide) _ _) (signBody_scrubbed T b)
+    (hc := entry_frameable (Sign.sign2_nosp (SignSha2.hyp T b "128s")) (of_scrubFSide hs).2.1 (of_scrubFSide hs).1)
+
+/-- `vg_slhdsa_sha2_128s_verify{sfx}` as emitted, over any implementation `T`
+of SHA2's `thash4` and SHA-256's backend `b`, meets its contract with the
+addresses of `b`'s functions public, in constant time, and returns without
+secret residue. -/
+theorem verify_scrubbed (T : Thash4Impl .sha2 16) (b : Proof.Sha256.X86.Variants.Backend) :
+    VerifiedScrubbed X86.target
+      (Impl.SlhDsa.X86.SharedSha2.verify sha2_128s (fnsOf T b "128s") "128s" T.sfx
+        (Impl.SlhDsa.X86.FnSha2.vfnsOf "128s" T.sfx))
+      (verifySha2_128sApi.contract (X86.abi.withFns (slotNames (fnsOf T b "128s")))
+        (Impl.SlhDsa.X86.SharedSha2.stackV + 48)) 32 := by
+  have hs := VerifySha2.verify_side T b "128s"
+  exact framedWipedOf (K := fun n => verifyContract sha2_128s (X86.abi.withFns (slotNames (fnsOf T b "128s"))) n)
+    (VerifyTop.verify_local sha2_128s _) (verify_sat (by decide) _ _) (verifyBody_scrubbed T b)
+    (hc := entry_frameable (VerifyTop.verifyWith_nosp (VerifySha2.body_nosp b.cmpSp (Proof.Pbkdf2.Stream.X86.sha256OK b.stream)
+    (InstSha2.forsPk_nosp T "128s") (InstSha2.xmssPk_nosp T "128s"))) (of_scrubFSide hs).2.1 (of_scrubFSide hs).1)
 
 end
 
@@ -469,65 +533,82 @@ end
 theorem keyGen_spSafe (T : Thash4Impl .sha2 16) (b : Proof.Sha256.X86.Variants.Backend) :
     (Impl.SlhDsa.X86.SharedSha2.keyGen sha2_128s (fnsOf T b "128s") "128s" T.sfx).all
       (fun i => !isa.writesSp i) = true :=
-  entry_spSafe (KeyGenSha2.keyGenBody_nosp b.cmpSp (InstSha2.xmss_nosp T "128s"))
+  X86.Scrub.framedWiped_spSafe <| entry_spSafe (KeyGenSha2.keyGenBody_nosp b.cmpSp (InstSha2.xmss_nosp T "128s"))
 
 theorem sign_spSafe (T : Thash4Impl .sha2 16) (b : Proof.Sha256.X86.Variants.Backend) :
     (Impl.SlhDsa.X86.SharedSha2.sign sha2_128s (fnsOf T b "128s") "128s" T.sfx).all
       (fun i => !isa.writesSp i) = true :=
-  entry_spSafe (Sign.sign2_nosp (SignSha2.hyp T b "128s"))
+  X86.Scrub.framedWiped_spSafe <| entry_spSafe (Sign.sign2_nosp (SignSha2.hyp T b "128s"))
 
 theorem verify_spSafe (T : Thash4Impl .sha2 16) (b : Proof.Sha256.X86.Variants.Backend) :
     (Impl.SlhDsa.X86.SharedSha2.verify sha2_128s (fnsOf T b "128s") "128s" T.sfx
       (Impl.SlhDsa.X86.FnSha2.vfnsOf "128s" T.sfx)).all (fun i => !isa.writesSp i) = true :=
-  entry_spSafe (VerifyTop.verifyWith_nosp (VerifySha2.body_nosp b.cmpSp (Proof.Pbkdf2.Stream.X86.sha256OK b.stream)
+  X86.Scrub.framedWiped_spSafe <| entry_spSafe (VerifyTop.verifyWith_nosp (VerifySha2.body_nosp b.cmpSp (Proof.Pbkdf2.Stream.X86.sha256OK b.stream)
     (InstSha2.forsPk_nosp T "128s") (InstSha2.xmssPk_nosp T "128s")))
 
 theorem signDet_spSafe (T : Thash4Impl .sha2 16) (b : Proof.Sha256.X86.Variants.Backend) :
     (Impl.SlhDsa.X86.SharedSha2.signDeterministic sha2_128s (fnsOf T b "128s") "128s" T.sfx).all
       (fun i => !isa.writesSp i) = true :=
-  scrubAll_spSafe (writesSp_of_noSp (SignDet.body_noSp (noSp_of_all (sign_spSafe T b))))
+  X86.Scrub.framedWiped_spSafe <| scrubAll_spSafe (writesSp_of_noSp (SignDet.body_noSp (noSp_of_all (sign_spSafe T b))))
 
 /-! ## Deterministic signing, as emitted -/
 
-theorem signDet_sat (x : String) (xs : List String) :
-    ∃ s, (signDeterministicContract sha2_128s (X86.abi.withFns (x :: xs)) Impl.SlhDsa.X86.SharedSha2.stackSd).pre s := by
-  have : ∃ s, (signDeterministicContract sha2_128s X86.abi Impl.SlhDsa.X86.SharedSha2.stackSd).pre s := by
-    refine ⟨SignDet.detSat sha2_128s, ?_⟩
+theorem signDet_sat {N : Nat} (hN : N ≤ 1024) (x : String) (xs : List String) :
+    ∃ s, (signDeterministicContract sha2_128s (X86.abi.withFns (x :: xs)) N).pre s := by
+  have : ∃ s, (signDeterministicContract sha2_128s X86.abi Impl.SlhDsa.X86.SharedSha2.stackSd).pre s ∧ Room 1024 s := by
+    refine ⟨SignDet.detSat sha2_128s, ?_, by decide⟩
     sig_sat_check [signDeterministicContract, signDeterministicSig, X86.abi, X86.argSlots, X86.argVal,
       X86.argBytes, SignDet.detSat, Proof.MlKem.X86.satState, SignDet.detSatMem,
       Impl.SlhDsa.X86.SharedSha2.stackSd, Impl.SlhDsa.X86.SharedSha2.stackS, Impl.SlhDsa.X86.FnSha2.stackSSha2,
       Impl.CallWipe.X86.frameSize, Impl.CallWipe.X86.argWords]
-  obtain ⟨s, h⟩ := this
+  obtain ⟨s, h⟩ := sat_grow (K := fun n => signDeterministicContract sha2_128s X86.abi n) .plain this (hN := hN)
   exact ⟨s, pre_withFns.mpr h⟩
 
-/-- `vg_slhdsa_sha2_128s_sign_deterministic{sfx}` as emitted, calling
+/-- Signing as emitted uses at most `stackS + 48` bytes of stack. -/
+theorem sign_stackUse (T : Thash4Impl .sha2 16) (b : Proof.Sha256.X86.Variants.Backend) :
+    stackUse (Impl.SlhDsa.X86.SharedSha2.sign sha2_128s (fnsOf T b "128s") "128s" T.sfx) ≤
+      Impl.SlhDsa.X86.SharedSha2.stackS + 48 := by
+  have hd₀ := (of_scrubFSide (SignSha2.sign_side T b "128s")).1
+  have hw : stackUse (Impl.Scrub.X86.wipeBelow Impl.SlhDsa.X86.SharedSha2.stackS : Prog isa) = 184 := by decide
+  rw [Impl.SlhDsa.X86.SharedSha2.sign, SignDet.stackUse_framed8]
+  refine Nat.add_le_add_right ?_ 48
+  simp only [Impl.SlhDsa.X86.SharedSha2.signBody, Impl.Scrub.X86.scrubAll, stackUse, hw, Nat.max_le]
+  refine ⟨Nat.le_trans stackUse_callFwdS ?_, by decide, by decide⟩
+  rw [Impl.SlhDsa.X86.SharedSha2.share, (slotted_slotted _ _ _ 0).stackUse_eq]
+  have hd₀' : stackUse (Impl.SlhDsa.X86.FnSha2.signCode sha2_128s (fnsOf T b "128s")) ≤ 136 := hd₀
+  show _ + 4 + 44 ≤ 184
+  omega_using [hd₀']
+
+/-- Signing as emitted calls only the slots' functions indirectly. -/
+theorem sign_inames (T : Thash4Impl .sha2 16) (b : Proof.Sha256.X86.Variants.Backend) :
+    ∀ n ∈ inames (Impl.SlhDsa.X86.SharedSha2.sign sha2_128s (fnsOf T b "128s") "128s" T.sfx),
+      n ∈ slotNames (fnsOf T b "128s") := by
+  intro n hn
+  simp only [Impl.SlhDsa.X86.SharedSha2.sign, Impl.Frame.X86.framedWiped, Impl.Frame.X86.framedThen, inames,
+    List.nil_append, List.append_nil] at hn
+  have hs := SignSha2.sign_side T b "128s"
+  exact (entry_frameable (Sign.sign2_nosp (SignSha2.hyp T b "128s")) (of_scrubFSide hs).2.1
+    (of_scrubFSide hs).1).calls n hn
+
+/-- `vg_slhdsa_sha2_128s_sign_deterministic{sfx}` without its frame record, calling
 `vg_slhdsa_sha2_128s_sign{sfx}` as emitted, over any implementation `T` of
 SHA2's `thash4` and SHA-256's backend `b`, meets its contract with the
 addresses of `b`'s functions public, in constant time, and returns without
 secret residue. -/
-theorem signDet_scrubbed (T : Thash4Impl .sha2 16) (b : Proof.Sha256.X86.Variants.Backend) :
+theorem signDetBody_scrubbed (T : Thash4Impl .sha2 16) (b : Proof.Sha256.X86.Variants.Backend) :
     VerifiedScrubbed X86.target
-      (Impl.SlhDsa.X86.SharedSha2.signDeterministic sha2_128s (fnsOf T b "128s") "128s" T.sfx)
+      (Impl.SlhDsa.X86.SharedSha2.signDeterministicBody sha2_128s (fnsOf T b "128s") "128s" T.sfx)
       (signDeterministicSha2_128sApi.contract (X86.abi.withFns (slotNames (fnsOf T b "128s")))
         Impl.SlhDsa.X86.SharedSha2.stackSd) 32 := by
   open SignDet in
-  obtain ⟨hd₀, hn₀, hm₀, -⟩ := of_scrubFSide (SignSha2.sign_side T b "128s")
+  obtain ⟨-, -, hm₀, -⟩ := of_scrubFSide (SignSha2.sign_side T b "128s")
   have hsS := noSp_of_all (sign_spSafe T b)
-  have hsu : stackUse (Impl.SlhDsa.X86.SharedSha2.sign sha2_128s (fnsOf T b "128s") "128s" T.sfx) ≤
-      Impl.SlhDsa.X86.SharedSha2.stackS := by
-    have hw : stackUse (Impl.Scrub.X86.wipeBelow Impl.SlhDsa.X86.SharedSha2.stackS : Prog isa) = 184 := by decide
-    simp only [Impl.SlhDsa.X86.SharedSha2.sign, Impl.Scrub.X86.scrubAll, stackUse, hw, Nat.max_le]
-    refine ⟨Nat.le_trans stackUse_callFwdS ?_, by decide, by decide⟩
-    rw [Impl.SlhDsa.X86.SharedSha2.share, (slotted_slotted _ _ _ 0).stackUse_eq]
-    have hd₀' : stackUse (Impl.SlhDsa.X86.FnSha2.signCode sha2_128s (fnsOf T b "128s")) ≤ 136 := hd₀
-    show _ + 4 + 44 ≤ 184
-    omega_using [hd₀']
   have hA : Scrub.ScrubAbi (X86.abi.withFns (slotNames (fnsOf T b "128s"))) :=
     ⟨rfl, fun _ => rfl, fun _ => rfl, rfl, fun _ => rfl, Scrub.ScrubAbi.plain.wf,
       fun s₁ s₂ h => Scrub.ScrubAbi.plain.pub s₁ s₂ h.1, fun _ _ h => h, Scrub.abi_args_len⟩
   have hV := signDet_verifiedF (p := sha2_128s) (name := s!"vg_slhdsa_sha2_128s_sign{T.sfx}")
-    (stack := Impl.SlhDsa.X86.SharedSha2.stackS) (sign_scrubbed T b).verified hsS hsu ?_ ?_ ?_ ?_
-    (signDet_sat _ _)
+    (stack := Impl.SlhDsa.X86.SharedSha2.stackS + 48) (sign_scrubbed T b).verified hsS (sign_stackUse T b) ?_ ?_ ?_ ?_
+    (signDet_sat (by decide) _ _)
   rotate_left
   · exact fun vs _ _ hl _ _ => by match vs, hl with | [_, _, _, _, _, _, _], _ => trivial
   · exact fun vs m m' m₁ r hl hb' hq => by
@@ -568,12 +649,11 @@ theorem signDet_scrubbed (T : Thash4Impl .sha2 16) (b : Proof.Sha256.X86.Variant
           bytesAt_of' (setW_le cl) hb'.2.2.1]
   have hsd : stackUse (Impl.SlhDsa.X86.Fn.signDetBody sha2_128s s!"vg_slhdsa_sha2_128s_sign{T.sfx}"
       (Impl.SlhDsa.X86.SharedSha2.sign sha2_128s (fnsOf T b "128s") "128s" T.sfx)) ≤
-      Impl.SlhDsa.X86.SharedSha2.stackSd := SignDet.stackUse_body hsu
+      Impl.SlhDsa.X86.SharedSha2.stackSd := SignDet.stackUse_body (sign_stackUse T b)
   have r := Scrub.Verified.scrubAllT hA hV (SignDet.body_noSp hsS) hsd
     (fun s₁ s₂ hp n hn' => hp.2 n (by
       simp only [Impl.SlhDsa.X86.Fn.signDetBody, inames] at hn'
-      exact entry_inames (List.eq_nil_iff_forall_not_mem.mpr (by simpa [tablesCall, tableFns] using hn₀))
-        (by decide) n hn'))
+      exact sign_inames T b n hn'))
     ?_ (by decide) rfl (Scrub.postOut_of_local hA (fun vs m m₁ m₂ r hl hb' hq => by
           match vs, hl with
           | [sk, msg, ml, ctx, cl, sg, sc], _ =>
@@ -590,6 +670,26 @@ theorem signDet_scrubbed (T : Thash4Impl .sha2 16) (b : Proof.Sha256.X86.Variant
   · have := entry_noMmx (m := 8) (k := 8) (rb := 32) (W := Impl.SlhDsa.X86.SharedSha2.stackS)
       (name := "vg_slhdsa_sha2_128s_sign_shared") (sfx := T.sfx) (ns := slotNames (fnsOf T b "128s")) hm₀ (by decide)
     simp only [Impl.SlhDsa.X86.Fn.signDetBody, Code.allInstrs, Bool.and_eq_true]
-    exact ⟨⟨rfl, by decide, this⟩, rfl⟩
+    refine ⟨⟨rfl, by decide, ?_⟩, rfl⟩
+    simp only [Impl.SlhDsa.X86.SharedSha2.sign, Impl.Frame.X86.framedWiped, Impl.Frame.X86.framedThen,
+      Code.allInstrs, Bool.and_eq_true]
+    exact ⟨⟨rfl, by decide, ⟨rfl, by decide, this, by decide⟩, rfl⟩, rfl⟩
+
+/-- `vg_slhdsa_sha2_128s_sign_deterministic{sfx}` as emitted, over any
+implementation `T` of SHA2's `thash4` and SHA-256's backend `b`, meets its
+contract with the addresses of `b`'s functions public, in constant time, and
+returns without secret residue. -/
+theorem signDet_scrubbed (T : Thash4Impl .sha2 16) (b : Proof.Sha256.X86.Variants.Backend) :
+    VerifiedScrubbed X86.target
+      (Impl.SlhDsa.X86.SharedSha2.signDeterministic sha2_128s (fnsOf T b "128s") "128s" T.sfx)
+      (signDeterministicSha2_128sApi.contract (X86.abi.withFns (slotNames (fnsOf T b "128s")))
+        (Impl.SlhDsa.X86.SharedSha2.stackSd + 48)) 32 :=
+  framedWipedOf (K := fun n => signDeterministicContract sha2_128s
+      (X86.abi.withFns (slotNames (fnsOf T b "128s"))) n)
+    (SignDet.signDet_local sha2_128s _) (signDet_sat (by decide) _ _) (signDetBody_scrubbed T b)
+    (hc := Frameable.scrubAll
+      ⟨writesSp_of_noSp (SignDet.body_noSp (noSp_of_all (sign_spSafe T b))), SignDet.stackUse_body (sign_stackUse T b),
+        fun n hn => sign_inames T b n (by simpa only [Impl.SlhDsa.X86.Fn.signDetBody, inames, List.nil_append,
+          List.append_nil] using hn)⟩ _)
 
 end VG.Proof.SlhDsa.X86.SharedSha2

@@ -2,6 +2,10 @@ module
 
 -- separate module: the kernel's evaluation of the cleanup's side conditions, which a registration file may not hold
 
+public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
+meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
+meta import VerifiedGarbage.Proof.Framework.EntryLocal
+public import VerifiedGarbage.Proof.Framework.EntryLocal
 public import VerifiedGarbage.Proof.SlhDsa.X86.SignInst
 public import VerifiedGarbage.Impl.SlhDsa.X86.Fn
 public import VerifiedGarbage.Proof.Framework.X86.ScrubProved
@@ -75,11 +79,15 @@ theorem signOut (p : Params) (stack : Nat) :
       rw [e]
       exact id
 
+/-- The contract reads the memory only within the buffers. -/
+theorem sign_local (p : Params) {M : ISA} (A : Abi M) : LocalContract A (signSig p) fun n => signContract p A n := by
+  entry_local [signSig]
+
 /-- The code as emitted never writes `esp` itself. -/
 theorem signFn_spSafe {p : Params} (hp : p = shake_128s ∨ p = shake_128f ∨ p = shake_256s)
     (T : Thash4Impl p.family p.n) (set : String) :
     (Impl.SlhDsa.X86.Fn.sign p (Inst.fnsOf p T set)).all (fun i => !isa.writesSp i) = true :=
-  scrubAll_spSafe (writesSp_of_noSp (sign_nosp (checks hp).2.2 (Inst.fors_nosp hp T set)
+  X86.Scrub.framedWiped_spSafe <| scrubAll_spSafe (writesSp_of_noSp (sign_nosp (checks hp).2.2 (Inst.fors_nosp hp T set)
     (Inst.xmss_nosp hp T set)))
 
 /-! ## Over any `thash4` -/
@@ -113,7 +121,12 @@ residue. -/
 theorem sign_scrubbed {p : Params} (hp : p = shake_128s ∨ p = shake_128f ∨ p = shake_256s)
     (T : Thash4Impl p.family p.n) (module name set : String) :
     VerifiedScrubbed X86.target (Impl.SlhDsa.X86.Fn.sign p (Inst.fnsOf p T set))
-      ((signApi p module name).contract X86.abi 128) 32 :=
+      ((signApi p module name).contract X86.abi (128 + 48)) 32 :=
+  framedWipedOf (K := fun n => signContract p X86.abi n) (sign_local p X86.abi)
+    (by rcases hp with rfl | rfl | rfl <;> x86_frame_sat)
+    (hc := (Frameable.of_scrub (sign_side hp T set) (writesSp_of_noSp
+      (sign_nosp (checks hp).2.2 (Inst.fors_nosp hp T set) (Inst.xmss_nosp hp T set)))).scrubAll _)
+    (hm := rfl) (hp := rfl) <|
   verifiedScrubbedAll (api := signApi p module name)
     { code := Impl.SlhDsa.X86.Shake.sign p (Inst.fnsOf p T set)
       verified := sign_verified hp T set
@@ -124,7 +137,7 @@ theorem sign_scrubbed {p : Params} (hp : p = shake_128s ∨ p = shake_128f ∨ p
 
 theorem sign128s_scrubbed (T : Thash4Impl .shake 16) :
     VerifiedScrubbed X86.target (Impl.SlhDsa.X86.Fn.sign shake_128s (Inst.fnsOf shake_128s T "128s"))
-      (signShake_128sApi.contract X86.abi 128) 32 :=
+      (signShake_128sApi.contract X86.abi (128 + 48)) 32 :=
   sign_scrubbed (.inl rfl) T "slhdsa_shake_128s" "SLH-DSA-SHAKE-128s" "128s"
 
 theorem sign128s_spSafe (T : Thash4Impl .shake 16) :
@@ -133,7 +146,7 @@ theorem sign128s_spSafe (T : Thash4Impl .shake 16) :
 
 theorem sign128f_scrubbed (T : Thash4Impl .shake 16) :
     VerifiedScrubbed X86.target (Impl.SlhDsa.X86.Fn.sign shake_128f (Inst.fnsOf shake_128f T "128f"))
-      (signShake_128fApi.contract X86.abi 128) 32 :=
+      (signShake_128fApi.contract X86.abi (128 + 48)) 32 :=
   sign_scrubbed (.inr (.inl rfl)) T "slhdsa_shake_128f" "SLH-DSA-SHAKE-128f" "128f"
 
 theorem sign128f_spSafe (T : Thash4Impl .shake 16) :
@@ -142,7 +155,7 @@ theorem sign128f_spSafe (T : Thash4Impl .shake 16) :
 
 theorem sign256s_scrubbed (T : Thash4Impl .shake 32) :
     VerifiedScrubbed X86.target (Impl.SlhDsa.X86.Fn.sign shake_256s (Inst.fnsOf shake_256s T "256s"))
-      (signShake_256sApi.contract X86.abi 128) 32 :=
+      (signShake_256sApi.contract X86.abi (128 + 48)) 32 :=
   sign_scrubbed (.inr (.inr rfl)) T "slhdsa_shake_256s" "SLH-DSA-SHAKE-256s" "256s"
 
 theorem sign256s_spSafe (T : Thash4Impl .shake 32) :

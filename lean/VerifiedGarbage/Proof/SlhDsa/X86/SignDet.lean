@@ -2,6 +2,10 @@ module
 
 -- separate module: deterministic signing, which only its registration file uses
 
+public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
+meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
+meta import VerifiedGarbage.Proof.Framework.EntryLocal
+public import VerifiedGarbage.Proof.Framework.EntryLocal
 public import VerifiedGarbage.Proof.SlhDsa.X86.SignScrub
 public import VerifiedGarbage.Proof.Framework.X86.CallWipe
 public import VerifiedGarbage.Proof.Framework.X86.StackScratch
@@ -909,15 +913,23 @@ end
 open VG.Proof.MlKem.X86 (satState)
 open VG.Proof.SlhDsa.X86.Sign (bytesAt_of' chunk_bytesAt signFn_spSafe sign_side)
 
-/-- Signing as emitted uses at most 128 bytes of stack. -/
+/-- Code in a frame record, with copies of its 8 argument slots, uses 48 bytes of stack more. -/
+theorem stackUse_framed8 (c : Prog isa) : stackUse (Impl.Frame.X86.framedWiped 8 c) = stackUse c + 48 := by
+  simp only [Impl.Frame.X86.framedWiped, Impl.Frame.X86.framedThen, stackUse, frameBytes, List.length_cons,
+    List.length_nil, show Impl.Frame.X86.argFrame 8 = 44 from rfl]
+  omega_using []
+
+/-- Signing as emitted uses at most 176 bytes of stack. -/
 theorem fn_stackUse {p : Params} (hp : p = shake_128s ∨ p = shake_128f ∨ p = shake_256s)
     (T : Thash4Impl p.family p.n) (set : String) :
-    stackUse (Impl.SlhDsa.X86.Fn.sign p (Inst.fnsOf p T set)) ≤ 128 := by
+    stackUse (Impl.SlhDsa.X86.Fn.sign p (Inst.fnsOf p T set)) ≤ 176 := by
   have h := (of_scrubFSide (sign_side hp T set)).1
   have hw : stackUse (Impl.Scrub.X86.wipeBelow 128 : Prog isa) = 128 := by decide
-  simp only [Impl.SlhDsa.X86.Fn.sign, Impl.Scrub.X86.scrubAll, stackUse, hw, Impl.SlhDsa.X86.Fn.stackKs,
-    Nat.max_le]
-  omega_using [h]
+  rw [Impl.SlhDsa.X86.Fn.sign, stackUse_framed8]
+  simp only [Impl.SlhDsa.X86.Fn.signBody, Impl.Scrub.X86.scrubAll, stackUse, hw, Impl.SlhDsa.X86.Fn.stackKs,
+    Nat.max_zero]
+  have : max (stackUse (Impl.SlhDsa.X86.Shake.sign p (Inst.fnsOf p T set))) 128 ≤ 128 := Nat.max_le.mpr ⟨h, Nat.le_refl _⟩
+  omega_using [this]
 
 /-- What the cleanup of a function that calls signing's body needs of it. -/
 theorem body_callee {p : Params} (hp : p = shake_128s ∨ p = shake_128f ∨ p = shake_256s)
@@ -931,20 +943,22 @@ theorem body_callee {p : Params} (hp : p = shake_128s ∨ p = shake_128f ∨ p =
   simp [tableFns] at this
 
 /-- The code of deterministic signing, with an empty body for signing's. -/
-def stubD (p : Params) : Prog isa := signDetBody p "f" (Impl.Scrub.X86.scrubAll 32 128 (holeStub 128))
+def stubD (p : Params) : Prog isa := signDetBody p "f"
+  (Impl.Frame.X86.framedWiped 8 (Impl.Scrub.X86.scrubAll 32 128 (holeStub 128)))
 
-theorem sideD128s : scrubFSide (stubD shake_128s) [] 164 = true := by lit_decide
-theorem sideD128f : scrubFSide (stubD shake_128f) [] 164 = true := by lit_decide
-theorem sideD256s : scrubFSide (stubD shake_256s) [] 164 = true := by lit_decide
+theorem sideD128s : scrubFSide (stubD shake_128s) [] 212 = true := by lit_decide
+theorem sideD128f : scrubFSide (stubD shake_128f) [] 212 = true := by lit_decide
+theorem sideD256s : scrubFSide (stubD shake_256s) [] 212 = true := by lit_decide
 
 /-- What the cleanup needs of deterministic signing's code over `T`, from the stub's. -/
 theorem det_side {p : Params} (hp : p = shake_128s ∨ p = shake_128f ∨ p = shake_256s)
     (T : Thash4Impl p.family p.n) (set name : String) :
-    scrubFSide (signDetBody p name (Impl.SlhDsa.X86.Fn.sign p (Inst.fnsOf p T set))) [] 164 = true := by
+    scrubFSide (signDetBody p name (Impl.SlhDsa.X86.Fn.sign p (Inst.fnsOf p T set))) [] 212 = true := by
   have hf : FillB (stubD p) (signDetBody p name (Impl.SlhDsa.X86.Fn.sign p (Inst.fnsOf p T set))) :=
-    FillB.frame _ _ (FillB.seq (FillB.refl _) (FillB.call _ _ (FillB.seq (FillB.hole (body_callee hp T set))
-      (FillB.refl _))))
-  have hs : scrubFSide (stubD p) [] 164 = true := by
+    FillB.frame _ _ (FillB.seq (FillB.refl _) (FillB.call _ _ (FillB.frame _ _ (FillB.seq (FillB.refl _)
+      (FillB.frame _ _ (FillB.seq (FillB.refl _) (FillB.seq (FillB.seq (FillB.hole (body_callee hp T set))
+        (FillB.refl _)) (FillB.refl _))))))))
+  have hs : scrubFSide (stubD p) [] 212 = true := by
     rcases hp with rfl | rfl | rfl
     exacts [sideD128s, sideD128f, sideD256s]
   exact scrubFSide_of_fillB hf hs
@@ -976,7 +990,7 @@ def detSat (p : Params) : State :=
     [⟨0x10000, p.sigLen⟩, ⟨0x20000, scratchWords * 8⟩, ⟨0x5004, 28⟩]
 
 theorem det_sat {p : Params} (hp : p = shake_128s ∨ p = shake_128f ∨ p = shake_256s) :
-    ∃ s, (signDeterministicContract p X86.abi 164).pre s := by
+    ∃ s, (signDeterministicContract p X86.abi 212).pre s := by
   refine ⟨detSat p, ?_⟩
   rcases hp with rfl | rfl | rfl <;>
     sig_sat_check [signDeterministicContract, signDeterministicSig, X86.abi, X86.argSlots, X86.argVal,
@@ -1026,12 +1040,12 @@ theorem signDet_verified_of {p : Params} {c : Prog isa} {stack : Nat} {name : St
           bytesAt_of' (setW_le cl) hb'.2.2.1]
 
 /-- Deterministic signing over signing as emitted, over any implementation
-`T` of `thash4`, meets `signDeterministicContract` with 164 bytes of stack. -/
+`T` of `thash4`, meets `signDeterministicContract` with 212 bytes of stack. -/
 theorem signDet_verified {p : Params} (hp : p = shake_128s ∨ p = shake_128f ∨ p = shake_256s)
     (T : Thash4Impl p.family p.n) (set name : String) :
     Verified X86.target (signDetBody p name (Impl.SlhDsa.X86.Fn.sign p (Inst.fnsOf p T set)))
-      (signDeterministicContract p X86.abi 164) :=
-  signDet_verified_of (stack := 128) (Sign.sign_scrubbed hp T "" "" set).verified
+      (signDeterministicContract p X86.abi 212) :=
+  signDet_verified_of (stack := 176) (Sign.sign_scrubbed hp T "" "" set).verified
     (noSp_of_all (signFn_spSafe hp T set)) (fn_stackUse hp T set) (det_sat hp)
 
 /-! ## Without secret residue -/
@@ -1049,11 +1063,15 @@ theorem signDetOut (p : Params) (stack : Nat) :
       rw [← bytesAt_of' (Nat.le_refl _) hb.2.2.2.1] at h'
       exact h'
 
+/-- The contract reads the memory only within the buffers. -/
+theorem signDet_local (p : Params) {M : ISA} (A : Abi M) : LocalContract A (signDeterministicSig p) fun n => signDeterministicContract p A n := by
+  entry_local [signDeterministicSig]
+
 /-- The code as emitted never writes `esp` itself. -/
 theorem signDetFn_spSafe {p : Params} (hp : p = shake_128s ∨ p = shake_128f ∨ p = shake_256s)
     (T : Thash4Impl p.family p.n) (set sfx : String) :
     (Impl.SlhDsa.X86.Fn.signDeterministic p (Inst.fnsOf p T set) set sfx).all (fun i => !isa.writesSp i) = true :=
-  scrubAll_spSafe (writesSp_of_noSp (body_noSp (noSp_of_all (signFn_spSafe hp T set))))
+  X86.Scrub.framedWiped_spSafe <| scrubAll_spSafe (writesSp_of_noSp (body_noSp (noSp_of_all (signFn_spSafe hp T set))))
 
 /-- `vg_slhdsa_shake_*_sign_deterministic` as emitted, over any
 implementation `T` of `thash4`, meets its contract in constant time and
@@ -1061,7 +1079,11 @@ returns without secret residue. -/
 theorem signDet_scrubbed {p : Params} (hp : p = shake_128s ∨ p = shake_128f ∨ p = shake_256s)
     (T : Thash4Impl p.family p.n) (module name set : String) :
     VerifiedScrubbed X86.target (Impl.SlhDsa.X86.Fn.signDeterministic p (Inst.fnsOf p T set) set T.sfx)
-      ((signDeterministicApi p module name).contract X86.abi 164) 32 :=
+      ((signDeterministicApi p module name).contract X86.abi (212 + 48)) 32 :=
+  framedWipedOf (K := fun n => signDeterministicContract p X86.abi n) (signDet_local p X86.abi)
+    (by rcases hp with rfl | rfl | rfl <;> x86_frame_sat)
+    (hc := (Frameable.of_scrub (det_side hp T set _)
+      (writesSp_of_noSp (body_noSp (noSp_of_all (signFn_spSafe hp T set))))).scrubAll _) (hm := rfl) (hp := rfl) <|
   verifiedScrubbedAll (api := signDeterministicApi p module name)
     { code := signDetBody p s!"vg_slhdsa_shake_{set}_sign{T.sfx}" (Impl.SlhDsa.X86.Fn.sign p (Inst.fnsOf p T set))
       verified := signDet_verified hp T set _
@@ -1073,7 +1095,7 @@ theorem signDet_scrubbed {p : Params} (hp : p = shake_128s ∨ p = shake_128f �
 theorem signDet128s_scrubbed (T : Thash4Impl .shake 16) :
     VerifiedScrubbed X86.target
       (Impl.SlhDsa.X86.Fn.signDeterministic shake_128s (Inst.fnsOf shake_128s T "128s") "128s" T.sfx)
-      (signDeterministicShake_128sApi.contract X86.abi 164) 32 :=
+      (signDeterministicShake_128sApi.contract X86.abi (212 + 48)) 32 :=
   signDet_scrubbed (.inl rfl) T "slhdsa_shake_128s" "SLH-DSA-SHAKE-128s" "128s"
 
 theorem signDet128s_spSafe (T : Thash4Impl .shake 16) :
@@ -1084,7 +1106,7 @@ theorem signDet128s_spSafe (T : Thash4Impl .shake 16) :
 theorem signDet128f_scrubbed (T : Thash4Impl .shake 16) :
     VerifiedScrubbed X86.target
       (Impl.SlhDsa.X86.Fn.signDeterministic shake_128f (Inst.fnsOf shake_128f T "128f") "128f" T.sfx)
-      (signDeterministicShake_128fApi.contract X86.abi 164) 32 :=
+      (signDeterministicShake_128fApi.contract X86.abi (212 + 48)) 32 :=
   signDet_scrubbed (.inr (.inl rfl)) T "slhdsa_shake_128f" "SLH-DSA-SHAKE-128f" "128f"
 
 theorem signDet128f_spSafe (T : Thash4Impl .shake 16) :
@@ -1095,7 +1117,7 @@ theorem signDet128f_spSafe (T : Thash4Impl .shake 16) :
 theorem signDet256s_scrubbed (T : Thash4Impl .shake 32) :
     VerifiedScrubbed X86.target
       (Impl.SlhDsa.X86.Fn.signDeterministic shake_256s (Inst.fnsOf shake_256s T "256s") "256s" T.sfx)
-      (signDeterministicShake_256sApi.contract X86.abi 164) 32 :=
+      (signDeterministicShake_256sApi.contract X86.abi (212 + 48)) 32 :=
   signDet_scrubbed (.inr (.inr rfl)) T "slhdsa_shake_256s" "SLH-DSA-SHAKE-256s" "256s"
 
 theorem signDet256s_spSafe (T : Thash4Impl .shake 32) :

@@ -5,6 +5,18 @@
 // gives.
 
 vg_slhdsa_shake_256s_keygen:
+	push ebp
+	mov ebp, esp
+	lea esp, [esp-28]
+	test byte ptr [esp], 0
+	mov eax, DWORD PTR [esp+36]
+	mov DWORD PTR [esp+4], eax
+	mov eax, DWORD PTR [esp+40]
+	mov DWORD PTR [esp+8], eax
+	mov eax, DWORD PTR [esp+44]
+	mov DWORD PTR [esp+12], eax
+	mov eax, DWORD PTR [esp+48]
+	mov DWORD PTR [esp+16], eax
 	push ebx
 	push esi
 	push edi
@@ -214,10 +226,36 @@ vg_slhdsa_shake_256s_keygen:
 	pxor xmm5, xmm5
 	pxor xmm6, xmm6
 	pxor xmm7, xmm7
+	mov DWORD PTR [esp+4], ecx
+	mov DWORD PTR [esp+8], ecx
+	mov DWORD PTR [esp+12], ecx
+	mov DWORD PTR [esp+16], ecx
+	lea esp, [esp+28]
+	pop ebp
 	ret
 	.p2align 6
 
 vg_slhdsa_shake_256s_sign:
+	push ebp
+	mov ebp, esp
+	lea esp, [esp-44]
+	test byte ptr [esp], 0
+	mov eax, DWORD PTR [esp+52]
+	mov DWORD PTR [esp+4], eax
+	mov eax, DWORD PTR [esp+56]
+	mov DWORD PTR [esp+8], eax
+	mov eax, DWORD PTR [esp+60]
+	mov DWORD PTR [esp+12], eax
+	mov eax, DWORD PTR [esp+64]
+	mov DWORD PTR [esp+16], eax
+	mov eax, DWORD PTR [esp+68]
+	mov DWORD PTR [esp+20], eax
+	mov eax, DWORD PTR [esp+72]
+	mov DWORD PTR [esp+24], eax
+	mov eax, DWORD PTR [esp+76]
+	mov DWORD PTR [esp+28], eax
+	mov eax, DWORD PTR [esp+80]
+	mov DWORD PTR [esp+32], eax
 	push ebx
 	push esi
 	push edi
@@ -887,10 +925,38 @@ vg_slhdsa_shake_256s_sign:
 	pxor xmm5, xmm5
 	pxor xmm6, xmm6
 	pxor xmm7, xmm7
+	mov DWORD PTR [esp+4], ecx
+	mov DWORD PTR [esp+8], ecx
+	mov DWORD PTR [esp+12], ecx
+	mov DWORD PTR [esp+16], ecx
+	mov DWORD PTR [esp+20], ecx
+	mov DWORD PTR [esp+24], ecx
+	mov DWORD PTR [esp+28], ecx
+	mov DWORD PTR [esp+32], ecx
+	lea esp, [esp+44]
+	pop ebp
 	ret
 	.p2align 6
 
 vg_slhdsa_shake_256s_sign_deterministic:
+	push ebp
+	mov ebp, esp
+	lea esp, [esp-44]
+	test byte ptr [esp], 0
+	mov eax, DWORD PTR [esp+52]
+	mov DWORD PTR [esp+4], eax
+	mov eax, DWORD PTR [esp+56]
+	mov DWORD PTR [esp+8], eax
+	mov eax, DWORD PTR [esp+60]
+	mov DWORD PTR [esp+12], eax
+	mov eax, DWORD PTR [esp+64]
+	mov DWORD PTR [esp+16], eax
+	mov eax, DWORD PTR [esp+68]
+	mov DWORD PTR [esp+20], eax
+	mov eax, DWORD PTR [esp+72]
+	mov DWORD PTR [esp+24], eax
+	mov eax, DWORD PTR [esp+76]
+	mov DWORD PTR [esp+28], eax
 	lea esp, [esp-32]
 	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+36]
@@ -914,7 +980,7 @@ vg_slhdsa_shake_256s_sign_deterministic:
 	lea esp, [esp+32]
 	pxor xmm0, xmm0
 	mov ecx, 0
-	lea esp, [esp-164]
+	lea esp, [esp-212]
 	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
@@ -926,8 +992,11 @@ vg_slhdsa_shake_256s_sign_deterministic:
 	movdqu XMMWORD PTR [esp+112], xmm0
 	movdqu XMMWORD PTR [esp+128], xmm0
 	movdqu XMMWORD PTR [esp+144], xmm0
-	mov DWORD PTR [esp+160], ecx
-	lea esp, [esp+164]
+	movdqu XMMWORD PTR [esp+160], xmm0
+	movdqu XMMWORD PTR [esp+176], xmm0
+	movdqu XMMWORD PTR [esp+192], xmm0
+	mov DWORD PTR [esp+208], ecx
+	lea esp, [esp+212]
 	mov edx, 0
 	xor ecx, ecx
 	pxor xmm0, xmm0
@@ -938,10 +1007,39 @@ vg_slhdsa_shake_256s_sign_deterministic:
 	pxor xmm5, xmm5
 	pxor xmm6, xmm6
 	pxor xmm7, xmm7
+	mov DWORD PTR [esp+4], ecx
+	mov DWORD PTR [esp+8], ecx
+	mov DWORD PTR [esp+12], ecx
+	mov DWORD PTR [esp+16], ecx
+	mov DWORD PTR [esp+20], ecx
+	mov DWORD PTR [esp+24], ecx
+	mov DWORD PTR [esp+28], ecx
+	lea esp, [esp+44]
+	pop ebp
 	ret
 	.p2align 6
 
 vg_slhdsa_shake_256s_verify:
+	push ebp
+	mov ebp, esp
+	lea esp, [esp-44]
+	test byte ptr [esp], 0
+	mov eax, DWORD PTR [esp+52]
+	mov DWORD PTR [esp+4], eax
+	mov eax, DWORD PTR [esp+56]
+	mov DWORD PTR [esp+8], eax
+	mov eax, DWORD PTR [esp+60]
+	mov DWORD PTR [esp+12], eax
+	mov eax, DWORD PTR [esp+64]
+	mov DWORD PTR [esp+16], eax
+	mov eax, DWORD PTR [esp+68]
+	mov DWORD PTR [esp+20], eax
+	mov eax, DWORD PTR [esp+72]
+	mov DWORD PTR [esp+24], eax
+	mov eax, DWORD PTR [esp+76]
+	mov DWORD PTR [esp+28], eax
+	mov eax, DWORD PTR [esp+80]
+	mov DWORD PTR [esp+32], eax
 	push ebx
 	push esi
 	push edi
@@ -1480,6 +1578,16 @@ vg_slhdsa_shake_256s_verify:
 	pxor xmm5, xmm5
 	pxor xmm6, xmm6
 	pxor xmm7, xmm7
+	mov DWORD PTR [esp+4], ecx
+	mov DWORD PTR [esp+8], ecx
+	mov DWORD PTR [esp+12], ecx
+	mov DWORD PTR [esp+16], ecx
+	mov DWORD PTR [esp+20], ecx
+	mov DWORD PTR [esp+24], ecx
+	mov DWORD PTR [esp+28], ecx
+	mov DWORD PTR [esp+32], ecx
+	lea esp, [esp+44]
+	pop ebp
 	ret
 	.p2align 6
 

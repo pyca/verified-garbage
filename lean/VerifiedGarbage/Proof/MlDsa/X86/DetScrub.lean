@@ -1,6 +1,7 @@
 module
 
 -- separate module: the deterministic functions' scrub theorems, which only their registration imports
+public import VerifiedGarbage.Proof.Framework.X86.StackRoom
 public import VerifiedGarbage.Proof.MlDsa.X86.Scrub
 public import VerifiedGarbage.Proof.MlDsa.Sign.Wiped
 public import VerifiedGarbage.Impl.MlDsa.X86.Deterministic
@@ -152,9 +153,10 @@ theorem detMemS_zero (i : Nat) (hi : i < 32) : detMemS (0x4000 + BitVec.ofNat 64
     ↓reduceIte]
 
 theorem detSat {p : Params} (hp : p ∈ Message.params) :
-    ∃ s, (signMessageDeterministicContract p (X86.abi.withConsts K0) 272).pre s := by
+    ∃ s, (signMessageDeterministicContract p (X86.abi.withConsts K0) 272).pre s ∧ Room 1024 s := by
   simp only [Message.params, List.mem_cons, List.not_mem_nil, or_false] at hp
-  refine ⟨detSatSt p, pre_consts.mpr ⟨?_, constsOk_zero (s := detSatSt p) rfl rfl detMemS_zero ?_ ?_⟩⟩
+  refine ⟨detSatSt p, pre_consts.mpr ⟨?_, constsOk_zero (s := detSatSt p) rfl rfl detMemS_zero ?_ ?_⟩, ?room⟩
+  case room => rcases hp with rfl | rfl | rfl <;> decide
   · rw [detSat_strip]
     rcases hp with rfl | rfl | rfl
     all_goals sig_sat_check [signMessageDeterministicContract, signMessageDeterministicSig,
@@ -174,7 +176,7 @@ def detMemSM0 : Mem := fun a => if a = 0x5006 then 0x20 else detMemS a
 noncomputable abbrev detMemSM (p : Params) : Mem := secretMem p detMemSM0 0x200000
 
 theorem detPreparedSat {p : Params} (hp3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
-    ∃ s, (matrixSignMessageDeterministicContract p (X86.abi.withConsts K0) 272).pre s := by
+    ∃ s, (matrixSignMessageDeterministicContract p (X86.abi.withConsts K0) 272).pre s ∧ Room 1024 s := by
   have hk : MatrixSecretKey p (detMemSM p) 0x200000 :=
     secretMem_holds (Nat.lt_of_lt_of_le (Nat.lt_add_of_pos_left (by decide)) (Message.keys_fit hp3).1)
   let S : State := { Proof.MlKem.X86.satState (detMemSM p)
@@ -192,7 +194,8 @@ theorem detPreparedSat {p : Params} (hp3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = m
       omega_using [hi]
     simp only [detMemSM0, hne, ↓reduceIte]
     exact detMemS_zero i hi
-  refine ⟨S, pre_consts.mpr ⟨?_, constsOk_zero (s := S) rfl rfl hz ?_ ?_⟩⟩
+  refine ⟨S, pre_consts.mpr ⟨?_, constsOk_zero (s := S) rfl rfl hz ?_ ?_⟩, ?room⟩
+  case room => rcases hp3 with rfl | rfl | rfl <;> decide
   · have a0 : ∀ τ : State, τ.mem = detMemSM p → τ.gpr .esp = 0x5000 →
         arg τ 0 = 0x200000 ∧ arg τ 1 = 0x2000 ∧ arg τ 2 = 0 ∧ arg τ 3 = 0x2000 ∧ arg τ 4 = 0 ∧ arg τ 5 = 0x6000 ∧
           arg τ 6 = 0x10000 := by
@@ -269,7 +272,7 @@ theorem detVerified {p : Params} {c : Prog isa} (hp : p ∈ Message.params)
             (Spec.Sha3.bytesAt m ctx ((ArgWord.int X86.abi.ptrBits).ofRaw cl).toNat) deterministicRnd
         rw [bytesAt_zero hz, bytesAt_of (Nat.le_refl _) hb'.1, bytesAt_of (ofRaw_le ml) hb'.2.1,
           bytesAt_of (ofRaw_le cl) hb'.2.2.1]
-  · exact detSat hp
+  · exact (detSat hp).imp fun _ h => h.1
 
 /-- The deterministic `sign_message_prepared_matrix`, of code verified against the hedged one. -/
 theorem detPreparedVerified {p : Params} {c : Prog isa} (hp3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87)
@@ -313,7 +316,7 @@ theorem detPreparedVerified {p : Params} {c : Prog isa} (hp3 : p = mlDsa44 ∨ p
             (Spec.Sha3.bytesAt m ctx ((ArgWord.int X86.abi.ptrBits).ofRaw cl).toNat) deterministicRnd
         rw [bytesAt_zero hz, bytesAt_of (len_le_size p p.skLen .matrix) hb'.1, bytesAt_of (ofRaw_le ml) hb'.2.1,
           bytesAt_of (ofRaw_le cl) hb'.2.2.1]
-  · exact detPreparedSat hp3
+  · exact (detPreparedSat hp3).imp fun _ h => h.1
 
 /-! ## Without secret residue -/
 
@@ -325,63 +328,71 @@ open VG.Proof.MlDsa.Sign.Wiped in
 /-- `vg_<module>_sign_message_deterministic`, which leaves `scratch` zero. -/
 theorem signMessageDeterministicV (name : String) :
     VerifiedScrubbed X86.target (Impl.MlDsa.X86.Deterministic.signMessage p module)
-      (Proof.MlDsa.Sign.signMessageDetContractK p (messageZeros p) (X86.abi.withConsts K0) 272) 32 :=
-  verifiedScrubbedAll (api := Proof.MlDsa.Sign.signMessageDetApiK (signMessageDeterministicApi p module name) p
-      (messageZeros p))
-    { code := Impl.MlDsa.X86.Deterministic.wrap (Impl.MlDsa.X86.Fn.messageWipedName module)
-        (Impl.MlDsa.X86.Fn.messageWiped p module)
-      verified := detVerified (Inst.mem h) (messageWiped_verified h) (messageWiped_noSp h)
-        (of_scrubFSide (messageWiped_side h)).1 _
-      spSafe := NoSp.spSafe (Det.wrap_noSp (messageWiped_noSp h)) }
-    (by exact detOutK p _) (wrap_side (messageWiped_side h))
+      (Proof.MlDsa.Sign.signMessageDetContractK p (messageZeros p) (X86.abi.withConsts K0) (272 + 48)) 32 :=
+  framedWipedOf (K := fun n => Proof.MlDsa.Sign.signMessageDetContractK p (messageZeros p) (X86.abi.withConsts K0) n) (reads_local (signMessageDet_readsK p 32))
+    (sat_grow (K := fun n => Proof.MlDsa.Sign.signMessageDetContractK p (messageZeros p) (X86.abi.withConsts K0) n) (.consts K0) (detSat (Inst.mem h)))
+    (hc := (Frameable.of_scrub (wrap_side (messageWiped_side h)) (NoSp.spSafe (Det.wrap_noSp (messageWiped_noSp h)))).scrubAll _) (hm := rfl) (hp := rfl) <|
+    verifiedScrubbedAll (api := Proof.MlDsa.Sign.signMessageDetApiK (signMessageDeterministicApi p module name) p
+        (messageZeros p))
+      { code := Impl.MlDsa.X86.Deterministic.wrap (Impl.MlDsa.X86.Fn.messageWipedName module)
+          (Impl.MlDsa.X86.Fn.messageWiped p module)
+        verified := detVerified (Inst.mem h) (messageWiped_verified h) (messageWiped_noSp h)
+          (of_scrubFSide (messageWiped_side h)).1 _
+        spSafe := NoSp.spSafe (Det.wrap_noSp (messageWiped_noSp h)) }
+      (by exact detOutK p _) (wrap_side (messageWiped_side h))
 
 /-- `vg_<module>_sign_message_deterministic`. -/
 theorem signMessageDeterministic_scrubbed (name : String) :
     VerifiedScrubbed X86.target (Impl.MlDsa.X86.Deterministic.signMessage p module)
-      (signMessageDeterministicContract p (X86.abi.withConsts K0) 272) 32 :=
+      (signMessageDeterministicContract p (X86.abi.withConsts K0) (272 + 48)) 32 :=
   VerifiedScrubbed.post_mono (signMessageDeterministicV h name) id fun _ _ _ _ _ _ _ _ _ _ h => h.1
 
 /-- What `vg_<module>_sign_message_deterministic` leaves in `scratch` is public. -/
 theorem signMessageDeterministic_public (name : String) :
     (signMessageDeterministicScratchOut p).Of (X86.abi.withConsts K0)
       (Impl.MlDsa.X86.Deterministic.signMessage p module)
-      (signMessageDeterministicContract p (X86.abi.withConsts K0) 272) :=
+      (signMessageDeterministicContract p (X86.abi.withConsts K0) (272 + 48)) :=
   Proof.MlDsa.Sign.signMessageDet_public (signMessageDeterministicV h name).verified
 
 open VG.Proof.MlDsa.Sign.Wiped in
 /-- `vg_<module>_sign_message_prepared_deterministic_matrix`, which leaves `scratch` zero. -/
 theorem preparedSignMessageDeterministicV (name : String) :
     VerifiedScrubbed X86.target (Impl.MlDsa.X86.Deterministic.preparedSignMessage p module)
-      (Proof.MlDsa.Sign.matrixSignMessageDetContractK p (matrixMessageZeros p) (X86.abi.withConsts K0) 272) 32 :=
-  verifiedScrubbedAll (api := Proof.MlDsa.Sign.matrixSignMessageDetApiK
-      (matrixSignMessageDeterministicApi p module name) p (matrixMessageZeros p))
-    { code := Impl.MlDsa.X86.Deterministic.wrap (Impl.MlDsa.X86.Fn.preparedMessageWipedName module)
-        (Impl.MlDsa.X86.Fn.preparedMessageWiped p module)
-      verified := detPreparedVerified h.params (preparedMessageWiped_verified h) (preparedMessageWiped_noSp h)
-        (of_scrubFSide (preparedMessageWiped_side h)).1 _
-      spSafe := NoSp.spSafe (Det.wrap_noSp (preparedMessageWiped_noSp h)) }
-    (by exact detPreparedOutK p _) (wrap_side (preparedMessageWiped_side h))
+      (Proof.MlDsa.Sign.matrixSignMessageDetContractK p (matrixMessageZeros p) (X86.abi.withConsts K0) (272 + 48)) 32 :=
+  framedWipedOf (K := fun n => Proof.MlDsa.Sign.matrixSignMessageDetContractK p (matrixMessageZeros p) (X86.abi.withConsts K0) n) (reads_local (matrixSignMessageDet_readsK p 32))
+    (sat_grow (K := fun n => Proof.MlDsa.Sign.matrixSignMessageDetContractK p (matrixMessageZeros p) (X86.abi.withConsts K0) n) (.consts K0) (detPreparedSat h.params))
+    (hc := (Frameable.of_scrub (wrap_side (preparedMessageWiped_side h)) (NoSp.spSafe (Det.wrap_noSp (preparedMessageWiped_noSp h)))).scrubAll _) (hm := rfl) (hp := rfl) <|
+    verifiedScrubbedAll (api := Proof.MlDsa.Sign.matrixSignMessageDetApiK
+        (matrixSignMessageDeterministicApi p module name) p (matrixMessageZeros p))
+      { code := Impl.MlDsa.X86.Deterministic.wrap (Impl.MlDsa.X86.Fn.preparedMessageWipedName module)
+          (Impl.MlDsa.X86.Fn.preparedMessageWiped p module)
+        verified := detPreparedVerified h.params (preparedMessageWiped_verified h) (preparedMessageWiped_noSp h)
+          (of_scrubFSide (preparedMessageWiped_side h)).1 _
+        spSafe := NoSp.spSafe (Det.wrap_noSp (preparedMessageWiped_noSp h)) }
+      (by exact detPreparedOutK p _) (wrap_side (preparedMessageWiped_side h))
 
 /-- `vg_<module>_sign_message_prepared_deterministic_matrix`. -/
 theorem preparedSignMessageDeterministic_scrubbed (name : String) :
     VerifiedScrubbed X86.target (Impl.MlDsa.X86.Deterministic.preparedSignMessage p module)
-      (matrixSignMessageDeterministicContract p (X86.abi.withConsts K0) 272) 32 :=
+      (matrixSignMessageDeterministicContract p (X86.abi.withConsts K0) (272 + 48)) 32 :=
   VerifiedScrubbed.post_mono (preparedSignMessageDeterministicV h name) id fun _ _ _ _ _ _ _ _ _ _ h => h.1
 
 /-- What `vg_<module>_sign_message_prepared_deterministic_matrix` leaves in `scratch` is public. -/
 theorem preparedSignMessageDeterministic_public (name : String) :
     (matrixSignMessageDeterministicScratchOut p).Of (X86.abi.withConsts K0)
       (Impl.MlDsa.X86.Deterministic.preparedSignMessage p module)
-      (matrixSignMessageDeterministicContract p (X86.abi.withConsts K0) 272) :=
+      (matrixSignMessageDeterministicContract p (X86.abi.withConsts K0) (272 + 48)) :=
   Proof.MlDsa.Sign.matrixSignMessageDet_public (preparedSignMessageDeterministicV h name).verified
 
 theorem signMessageDeterministic_spSafe :
     (Impl.MlDsa.X86.Deterministic.signMessage p module).all (fun i => !isa.writesSp i) = true :=
-  scrubAll_spSafe (NoSp.spSafe (Det.wrap_noSp (messageWiped_noSp h)))
+  X86.Scrub.framedWiped_spSafe <|
+    scrubAll_spSafe (NoSp.spSafe (Det.wrap_noSp (messageWiped_noSp h)))
 
 theorem preparedSignMessageDeterministic_spSafe :
     (Impl.MlDsa.X86.Deterministic.preparedSignMessage p module).all (fun i => !isa.writesSp i) = true :=
-  scrubAll_spSafe (NoSp.spSafe (Det.wrap_noSp (preparedMessageWiped_noSp h)))
+  X86.Scrub.framedWiped_spSafe <|
+    scrubAll_spSafe (NoSp.spSafe (Det.wrap_noSp (preparedMessageWiped_noSp h)))
 
 end
 

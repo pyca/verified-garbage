@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.X86
 public import VerifiedGarbage.Impl.CallWipe.X86
 public import VerifiedGarbage.Impl.Zeroize.X86
 public import VerifiedGarbage.Impl.MlKem.X86.KeyGen
@@ -68,32 +69,56 @@ namespace VG.Impl.MlKem.X86.Fn
 
 open VG.X86
 
+/-- `keyGen` without its frame record. -/
+def keyGenBody : Prog isa := Impl.Scrub.X86.scrubAll 32 120 Impl.MlKem.X86.Wipe.keyGen
+
 /-- `vg_mlkem768_keygen`, as emitted. -/
-def keyGen : Prog isa := Impl.Scrub.X86.scrubAll 32 120 Impl.MlKem.X86.Wipe.keyGen
+def keyGen : Prog isa := Impl.Frame.X86.framedWiped 4 keyGenBody
+
+/-- `encapsH` without its frame record. -/
+def encapsHBody : Prog isa := Impl.Scrub.X86.scrubAll 32 136 Impl.MlKem.X86.Wipe.encapsH
 
 /-- `vg_mlkem768_encaps_h`, as emitted. -/
-def encapsH : Prog isa := Impl.Scrub.X86.scrubAll 32 136 Impl.MlKem.X86.Wipe.encapsH
+def encapsH : Prog isa := Impl.Frame.X86.framedWiped 6 encapsHBody
+
+/-- `encaps` without its frame record. -/
+def encapsBody : Prog isa := Impl.Scrub.X86.scrubAll 32 120 Impl.MlKem.X86.Wipe.encaps
 
 /-- `vg_mlkem768_encaps`, as emitted. -/
-def encaps : Prog isa := Impl.Scrub.X86.scrubAll 32 120 Impl.MlKem.X86.Wipe.encaps
+def encaps : Prog isa := Impl.Frame.X86.framedWiped 5 encapsBody
+
+/-- `decaps` without its frame record. -/
+def decapsBody : Prog isa := Impl.Scrub.X86.scrubAll 32 120 Impl.MlKem.X86.Wipe.decaps
 
 /-- `vg_mlkem768_decaps`, as emitted. -/
-def decaps : Prog isa := Impl.Scrub.X86.scrubAll 32 120 Impl.MlKem.X86.Wipe.decaps
+def decaps : Prog isa := Impl.Frame.X86.framedWiped 4 decapsBody
 
 /-- `vg_mlkem768_check_ek`, as emitted. -/
 def checkEk : Prog isa := Impl.Scrub.X86.scrubAll 32 16 Impl.MlKem.X86.checkEk
 
+/-- `keyGen1024` without its frame record. -/
+def keyGen1024Body : Prog isa := Impl.Scrub.X86.scrubAll 32 120 Impl.MlKem.X86.Wipe.keyGen1024
+
 /-- `vg_mlkem1024_keygen`, as emitted. -/
-def keyGen1024 : Prog isa := Impl.Scrub.X86.scrubAll 32 120 Impl.MlKem.X86.Wipe.keyGen1024
+def keyGen1024 : Prog isa := Impl.Frame.X86.framedWiped 4 keyGen1024Body
+
+/-- `encapsH1024` without its frame record. -/
+def encapsH1024Body : Prog isa := Impl.Scrub.X86.scrubAll 32 136 Impl.MlKem.X86.Wipe.encapsH1024
 
 /-- `vg_mlkem1024_encaps_h`, as emitted. -/
-def encapsH1024 : Prog isa := Impl.Scrub.X86.scrubAll 32 136 Impl.MlKem.X86.Wipe.encapsH1024
+def encapsH1024 : Prog isa := Impl.Frame.X86.framedWiped 6 encapsH1024Body
+
+/-- `encaps1024` without its frame record. -/
+def encaps1024Body : Prog isa := Impl.Scrub.X86.scrubAll 32 120 Impl.MlKem.X86.Wipe.encaps1024
 
 /-- `vg_mlkem1024_encaps`, as emitted. -/
-def encaps1024 : Prog isa := Impl.Scrub.X86.scrubAll 32 120 Impl.MlKem.X86.Wipe.encaps1024
+def encaps1024 : Prog isa := Impl.Frame.X86.framedWiped 5 encaps1024Body
+
+/-- `decaps1024` without its frame record. -/
+def decaps1024Body : Prog isa := Impl.Scrub.X86.scrubAll 32 120 Impl.MlKem.X86.Wipe.decaps1024
 
 /-- `vg_mlkem1024_decaps`, as emitted. -/
-def decaps1024 : Prog isa := Impl.Scrub.X86.scrubAll 32 120 Impl.MlKem.X86.Wipe.decaps1024
+def decaps1024 : Prog isa := Impl.Frame.X86.framedWiped 4 decaps1024Body
 
 /-- `vg_mlkem1024_check_ek`, as emitted. -/
 def checkEk1024 : Prog isa := Impl.Scrub.X86.scrubAll 32 16 Impl.MlKem1024.X86.checkEk

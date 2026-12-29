@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.X86
 public import VerifiedGarbage.Impl.SlhDsa.X86.Shake
 public import VerifiedGarbage.Impl.SlhDsa.X86.Verify
 public import VerifiedGarbage.Impl.Scrub.X86
@@ -16,8 +17,8 @@ bytes below the stack pointer wiped.
 `vg_slhdsa_shake_*_sign_deterministic(sk, msg, msg_len, ctx, ctx_len, sig,
 scratch)` calls `vg_slhdsa_shake_*_sign` with `addrnd` the private key's
 `PK.seed`, its bytes `2n` to `3n - 1` (`signDetBody`): a frame of 32 bytes
-holds `sign`'s arguments. It wipes the 164 bytes below the stack pointer:
-its frame, the call's return address and `sign`'s 128.
+holds `sign`'s arguments. It wipes the 212 bytes below the stack pointer:
+its frame, the call's return address and `sign`'s 176.
 `vg_slhdsa_shake_*_public_key(sk, pk)` copies the last `2n` bytes of the
 private key (`copyWords`, 16 bytes at a time through `xmm1`; `publicKeyBody`), and
 uses no stack.
@@ -35,17 +36,26 @@ signing use, and verification. -/
 def stackKs : Nat := 128
 def stackV : Nat := 92
 
-/-- `vg_slhdsa_shake_*_keygen`, as emitted. -/
-def keyGen (p : Spec.SlhDsa.Params) (f : Shake.Fns) : Prog isa :=
+/-- `keyGen` without its frame record. -/
+def keyGenBody (p : Spec.SlhDsa.Params) (f : Shake.Fns) : Prog isa :=
   scrubAll 0 stackKs (Shake.keyGen p f)
 
-/-- `vg_slhdsa_shake_*_sign`, as emitted. -/
-def sign (p : Spec.SlhDsa.Params) (f : Shake.Fns) : Prog isa :=
+/-- `vg_slhdsa_shake_*_keygen`, as emitted. -/
+def keyGen (p : Spec.SlhDsa.Params) (f : Shake.Fns) : Prog isa := Impl.Frame.X86.framedWiped 4 (keyGenBody p f)
+
+/-- `sign` without its frame record. -/
+def signBody (p : Spec.SlhDsa.Params) (f : Shake.Fns) : Prog isa :=
   scrubAll 32 stackKs (Shake.sign p f)
 
-/-- `vg_slhdsa_shake_*_verify`, as emitted. -/
-def verify (p : Spec.SlhDsa.Params) (f : Shake.Fns) (g : Verify.VFns) : Prog isa :=
+/-- `vg_slhdsa_shake_*_sign`, as emitted. -/
+def sign (p : Spec.SlhDsa.Params) (f : Shake.Fns) : Prog isa := Impl.Frame.X86.framedWiped 8 (signBody p f)
+
+/-- `verify` without its frame record. -/
+def verifyBody (p : Spec.SlhDsa.Params) (f : Shake.Fns) (g : Verify.VFns) : Prog isa :=
   scrubAll 32 stackV (Verify.verify p f g)
+
+/-- `vg_slhdsa_shake_*_verify`, as emitted. -/
+def verify (p : Spec.SlhDsa.Params) (f : Shake.Fns) (g : Verify.VFns) : Prog isa := Impl.Frame.X86.framedWiped 8 (verifyBody p f g)
 
 /-- Argument `j` of the caller, in a frame of 32 bytes, as argument `k`. -/
 def copyArg (j k : Nat) : List Instr :=
@@ -64,10 +74,13 @@ def signDetArgs (p : Spec.SlhDsa.Params) : List Instr :=
 def signDetBody (p : Spec.SlhDsa.Params) (name : String) (body : Prog isa) : Prog isa :=
   .frame (.alloc 32) (.seq (.block (signDetArgs p)) (.call name body)) (.free 32)
 
+/-- `signDeterministic` without its frame record. -/
+def signDeterministicBody (p : Spec.SlhDsa.Params) (f : Shake.Fns) (set sfx : String) : Prog isa :=
+  scrubAll 32 (36 + (stackKs + 48)) (signDetBody p s!"vg_slhdsa_shake_{set}_sign{sfx}" (sign p f))
+
 /-- `vg_slhdsa_shake_{set}_sign_deterministic{sfx}`, as emitted: it calls
 `vg_slhdsa_shake_{set}_sign{sfx}`, as emitted. -/
-def signDeterministic (p : Spec.SlhDsa.Params) (f : Shake.Fns) (set sfx : String) : Prog isa :=
-  scrubAll 32 (36 + stackKs) (signDetBody p s!"vg_slhdsa_shake_{set}_sign{sfx}" (sign p f))
+def signDeterministic (p : Spec.SlhDsa.Params) (f : Shake.Fns) (set sfx : String) : Prog isa := Impl.Frame.X86.framedWiped 7 (signDeterministicBody p f set sfx)
 
 /-- The public key of a private key: its last `2n` bytes, `n / 2`
 doublewords. -/

@@ -20,13 +20,13 @@
 /// * `seeds` must be random bytes from an approved RBG (FIPS 205 §3.1), or seeds so generated before.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 205 §3.1).
 /// * `sk`, `pk` and `scratch` must not overlap each other or `seeds` (distinct Rust objects never do).
-/// * None of `seeds`, `sk`, `pk` and `scratch` may overlap the arguments on the stack, overlap the return address on the stack or the 128 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `seeds`, `sk`, `pk` and `scratch` may overlap the arguments on the stack, overlap the return address on the stack or the 160 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_slhdsa_shake_256s_keygen(seeds: *const [u8; 96], sk: *mut [u8; 128], pk: *mut [u8; 64], scratch: *mut [u64; 8192]) {
     core::arch::naked_asm!(
-        r#".base64 "U1ZXV4tcJCCLdCQU8w9vDvMPf4tgDAAA8w9vThDzD3+LcAwAAPMPb04g8w9/i4AMAADzD29OMPMPf4uQDAAA8w9vTkDzD3+LoAwAAPMPb05Q8w9/i7AMAADzD2+LoAwAAPMPf4vgDAAA8w9vi7AMAADzD3+L8AwAAPMPb4ugDAAA8w9/i+AOAADzD2+LsAwAAPMPf4vwDgAA8w9vi6AMAADzD3+LYA0AAPMPb4uwDAAA8w9/i3ANAADzD2+LoAwAAPMPf4uAFwAA8w9vi7AMAADzD3+LkBcAAPMPb4ugDAAA8w9/i+ANAADzD2+LsAwAAPMPf4vwDQAA8w9vi6AMAADzD3+LICAAAPMPb4uwDAAA8w9/izAgAADzD2+LoAwAAPMPf4tgDgAA8w9vi7AMAADzD3+LcA4AAPMPb4ugDAAA8w9/i8AoAADzD2+LsAwAAPMPf4vQKAAAuAAAAACJg+AKAACJg+gKAAC+BwAAAInwD8iJgwANAAC4AAAAAImDBA0AAIuD6AoAAA/IiYMIDQAAi4PgCgAAD8iJgwwNAACJ8A/IiYMADwAAuAAAAACJgwQPAACLg+gKAAAPyImDCA8AAIuD4AoAAA/IiYMMDwAAifAPyImDgA0AALgAAAAAiYOEDQAAi4PoCgAAD8iJg4gNAACLg+AKAAAPyImDjA0AAInwD8iJg6AXAAC4AAAAAImDpBcAAIuD6AoAAA/IiYOoFwAAi4PgCgAAD8iJg6wXAACJ8A/IiYMADgAAuAAAAACJgwQOAACLg+gKAAAPyImDCA4AAIuD4AoAAA/IiYMMDgAAifAPyImDQCAAALgAAAAAiYNEIAAAi4PoCgAAD8iJg0ggAACLg+AKAAAPyImDTCAAAInwD8iJg4AOAAC4AAAAAImDhA4AAIuD6AoAAA/IiYOIDgAAi4PgCgAAD8iJg4wOAACJ8A/IiYPgKAAAuAAAAACJg+QoAACLg+gKAAAPyImD6CgAAIuD4AoAAA/IiYPsKAAAidgFoH0AALkAAABAUVA="
+        r#".base64 "VYnljWQk5PYEJACLRCQkiUQkBItEJCiJRCQIi0QkLIlEJAyLRCQwiUQkEFNWV1eLXCQgi3QkFPMPbw7zD3+LYAwAAPMPb04Q8w9/i3AMAADzD29OIPMPf4uADAAA8w9vTjDzD3+LkAwAAPMPb05A8w9/i6AMAADzD29OUPMPf4uwDAAA8w9vi6AMAADzD3+L4AwAAPMPb4uwDAAA8w9/i/AMAADzD2+LoAwAAPMPf4vgDgAA8w9vi7AMAADzD3+L8A4AAPMPb4ugDAAA8w9/i2ANAADzD2+LsAwAAPMPf4twDQAA8w9vi6AMAADzD3+LgBcAAPMPb4uwDAAA8w9/i5AXAADzD2+LoAwAAPMPf4vgDQAA8w9vi7AMAADzD3+L8A0AAPMPb4ugDAAA8w9/iyAgAADzD2+LsAwAAPMPf4swIAAA8w9vi6AMAADzD3+LYA4AAPMPb4uwDAAA8w9/i3AOAADzD2+LoAwAAPMPf4vAKAAA8w9vi7AMAADzD3+L0CgAALgAAAAAiYPgCgAAiYPoCgAAvgcAAACJ8A/IiYMADQAAuAAAAACJgwQNAACLg+gKAAAPyImDCA0AAIuD4AoAAA/IiYMMDQAAifAPyImDAA8AALgAAAAAiYMEDwAAi4PoCgAAD8iJgwgPAACLg+AKAAAPyImDDA8AAInwD8iJg4ANAAC4AAAAAImDhA0AAIuD6AoAAA/IiYOIDQAAi4PgCgAAD8iJg4wNAACJ8A/IiYOgFwAAuAAAAACJg6QXAACLg+gKAAAPyImDqBcAAIuD4AoAAA/IiYOsFwAAifAPyImDAA4AALgAAAAAiYMEDgAAi4PoCgAAD8iJgwgOAACLg+AKAAAPyImDDA4AAInwD8iJg0AgAAC4AAAAAImDRCAAAIuD6AoAAA/IiYNIIAAAi4PgCgAAD8iJg0wgAACJ8A/IiYOADgAAuAAAAACJg4QOAACLg+gKAAAPyImDiA4AAIuD4AoAAA/IiYOMDgAAifAPyImD4CgAALgAAAAAiYPkKAAAi4PoCgAAD8iJg+goAACLg+AKAAAPyImD7CgAAInYBaB9AAC5AAAAQFFQ"
 call {vg_slhdsa_shake_xmss_256s}
-.base64 "WFjzD2+LIHcAAPMPf4vADAAA8w9vizB3AADzD3+L0AwAAIt0JBjzD2+LYAwAAPMPfw7zD2+LcAwAAPMPf04Q8w9vi4AMAADzD39OIPMPb4uQDAAA8w9/TjDzD2+LoAwAAPMPf05A8w9vi7AMAADzD39OUPMPb4vADAAA8w9/TmDzD2+L0AwAAPMPf05wi3QkHPMPb4ugDAAA8w9/DvMPb4uwDAAA8w9/ThDzD2+LwAwAAPMPf04g8w9vi9AMAADzD39OMIt0JAiLfCQEW1tbW2YP78CNZCSA9gQkAPMPfwQk8w9/RCQQ8w9/RCQg8w9/RCQw8w9/RCRA8w9/RCRQ8w9/RCRg8w9/RCRwjaQkgAAAALgAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
+.base64 "WFjzD2+LIHcAAPMPf4vADAAA8w9vizB3AADzD3+L0AwAAIt0JBjzD2+LYAwAAPMPfw7zD2+LcAwAAPMPf04Q8w9vi4AMAADzD39OIPMPb4uQDAAA8w9/TjDzD2+LoAwAAPMPf05A8w9vi7AMAADzD39OUPMPb4vADAAA8w9/TmDzD2+L0AwAAPMPf05wi3QkHPMPb4ugDAAA8w9/DvMPb4uwDAAA8w9/ThDzD2+LwAwAAPMPf04g8w9vi9AMAADzD39OMIt0JAiLfCQEW1tbW2YP78CNZCSA9gQkAPMPfwQk8w9/RCQQ8w9/RCQg8w9/RCQw8w9/RCRA8w9/RCRQ8w9/RCRg8w9/RCRwjaQkgAAAALgAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//iUwkBIlMJAiJTCQMiUwkEI1kJBxdww=="
 .p2align 6"#,
         vg_slhdsa_shake_xmss_256s = sym super::slhdsa_shake_256s::vg_slhdsa_shake_xmss_256s::vg_slhdsa_shake_xmss_256s,
     )
@@ -52,11 +52,11 @@ call {vg_slhdsa_shake_xmss_256s}
 /// * `addrnd` must point to fresh random bytes (FIPS 205 §3.1), or to bytes `2n` to `3n - 1` of `*sk` (`PK.seed`) for deterministic signing.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 205 §3.1).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx` or `addrnd` (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `addrnd`, `sig` and `scratch` may overlap the arguments on the stack, overlap the return address on the stack or the 128 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `msg`, `ctx`, `addrnd`, `sig` and `scratch` may overlap the arguments on the stack, overlap the return address on the stack or the 176 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_slhdsa_shake_256s_sign(sk: *const [u8; 128], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, addrnd: *const [u8; 32], sig: *mut [u8; 29792], scratch: *mut [u64; 8192]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "U1ZXV4tEJCQ9AAEAAA=="
+        r#".base64 "VYnljWQk1PYEJACLRCQ0iUQkBItEJDiJRCQIi0QkPIlEJAyLRCRAiUQkEItEJESJRCQUi0QkSIlEJBiLRCRMiUQkHItEJFCJRCQgU1ZXV4tEJCQ9AAEAAA=="
 jb 20f
 .base64 "uAIAAAA="
 jmp 21f
@@ -101,7 +101,7 @@ call {vg_slhdsa_shake_xmss_256s}
 jne 22b
 .base64 "uAEAAAA="
 21:
-.base64 "i3QkCIt8JARbW1tbZg/vwI1kJID2BCQA8w9/BCTzD39EJBDzD39EJCDzD39EJDDzD39EJEDzD39EJFDzD39EJGDzD39EJHCNpCSAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
+.base64 "i3QkCIt8JARbW1tbZg/vwI1kJID2BCQA8w9/BCTzD39EJBDzD39EJCDzD39EJDDzD39EJEDzD39EJFDzD39EJGDzD39EJHCNpCSAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//iUwkBIlMJAiJTCQMiUwkEIlMJBSJTCQYiUwkHIlMJCCNZCQsXcM="
 .p2align 6"#,
         vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
         vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
@@ -129,13 +129,13 @@ jne 22b
 /// * `sk` must have been written by `vg_slhdsa_shake_256s_keygen`.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 205 §3.1).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg` or `ctx` (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the arguments on the stack, overlap the return address on the stack or the 164 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the arguments on the stack, overlap the return address on the stack or the 260 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_slhdsa_shake_256s_sign_deterministic(sk: *const [u8; 128], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 29792], scratch: *mut [u64; 8192]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "jWQk4PYEJACLRCQkiQQki0QkKIlEJASLRCQsiUQkCItEJDCJRCQMi0QkNIlEJBCLRCQkg8BAiUQkFItEJDiJRCQYi0QkPIlEJBw="
+        r#".base64 "VYnljWQk1PYEJACLRCQ0iUQkBItEJDiJRCQIi0QkPIlEJAyLRCRAiUQkEItEJESJRCQUi0QkSIlEJBiLRCRMiUQkHI1kJOD2BCQAi0QkJIkEJItEJCiJRCQEi0QkLIlEJAiLRCQwiUQkDItEJDSJRCQQi0QkJIPAQIlEJBSLRCQ4iUQkGItEJDyJRCQc"
 call {vg_slhdsa_shake_256s_sign}
-.base64 "jWQkIGYP78C5AAAAAI2kJFz////2BCQA8w9/BCTzD39EJBDzD39EJCDzD39EJDDzD39EJEDzD39EJFDzD39EJGDzD39EJHDzD3+EJIAAAADzD3+EJJAAAACJjCSgAAAAjaQkpAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
+.base64 "jWQkIGYP78C5AAAAAI2kJCz////2BCQA8w9/BCTzD39EJBDzD39EJCDzD39EJDDzD39EJEDzD39EJFDzD39EJGDzD39EJHDzD3+EJIAAAADzD3+EJJAAAADzD3+EJKAAAADzD3+EJLAAAADzD3+EJMAAAACJjCTQAAAAjaQk1AAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/4lMJASJTCQIiUwkDIlMJBCJTCQUiUwkGIlMJByNZCQsXcM="
 .p2align 6"#,
         vg_slhdsa_shake_256s_sign = sym super::slhdsa_shake_256s::vg_slhdsa_shake_256s_sign,
     )
@@ -158,11 +158,11 @@ call {vg_slhdsa_shake_256s_sign}
 /// * `scratch` must be valid for reads and writes of 65536 bytes.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 205 §3.1).
 /// * `scratch` must not overlap `pk`, `msg`, `ctx` or `sig` (distinct Rust objects never do).
-/// * None of `pk`, `msg`, `ctx`, `sig` and `scratch` may overlap the arguments on the stack, overlap the return address on the stack or the 92 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `pk`, `msg`, `ctx`, `sig` and `scratch` may overlap the arguments on the stack, overlap the return address on the stack or the 140 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_slhdsa_shake_256s_verify(pk: *const [u8; 64], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const u8, sig_len: usize, scratch: *mut [u64; 8192]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "U1ZXV4tEJCQ9AAEAAA=="
+        r#".base64 "VYnljWQk1PYEJACLRCQ0iUQkBItEJDiJRCQIi0QkPIlEJAyLRCRAiUQkEItEJESJRCQUi0QkSIlEJBiLRCRMiUQkHItEJFCJRCQgU1ZXV4tEJCQ9AAEAAA=="
 jb 20f
 .base64 "uAAAAAA="
 jmp 21f
@@ -205,7 +205,7 @@ jmp 26f
 26:
 23:
 21:
-.base64 "i3QkCIt8JARbW1tbZg/vwLkAAAAAjWQkpPYEJADzD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQIlMJFCJTCRUiUwkWI1kJFy6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
+.base64 "i3QkCIt8JARbW1tbZg/vwLkAAAAAjWQkpPYEJADzD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQIlMJFCJTCRUiUwkWI1kJFy6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/+JTCQEiUwkCIlMJAyJTCQQiUwkFIlMJBiJTCQciUwkII1kJCxdww=="
 .p2align 6"#,
         vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
         vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
