@@ -14,9 +14,7 @@ vg_slhdsa_forspk_128s_shared:
 	str x23, [x0, #1312]
 	str x24, [x0, #1320]
 	str x25, [x0, #1328]
-	str x26, [x0, #1336]
-	str x27, [x0, #1344]
-	str x30, [x0, #1352]
+	str x30, [x0, #1336]
 	add x19, x0, #0
 	add x21, x1, #0
 	add x20, x2, #0
@@ -96,82 +94,32 @@ vg_slhdsa_forspk_128s_shared:
 	str x9, [x12, #8]
 	movz x22, #10, lsl #0
 21:
-	add x10, x22, #0
-	lsl x11, x10, #3
+	add x24, x19, #0
+	add x25, x22, #0
+22:
+	lsl x11, x25, #3
 	add x11, x11, x19
 	ldr x11, [x11, #2048]
-	lsl x13, x10, #12
-	add x24, x11, x13
+	lsl x13, x25, #12
+	add x10, x11, x13
 	movz x13, #208, lsl #0
-	mul x12, x10, x13
+	mul x12, x25, x13
 	add x12, x12, x21
 	movz w9, #768, lsl #16
-	str w9, [x19, #3168]
+	str w9, [x24, #3168]
 	rev w9, w20
-	str w9, [x19, #3172]
+	str w9, [x24, #3172]
 	movz w9, #0, lsl #16
-	str w9, [x19, #3176]
-	rev w9, w24
-	str w9, [x19, #3180]
+	str w9, [x24, #3176]
+	rev w9, w10
+	str w9, [x24, #3180]
 	ldr q16, [x12, #0]
-	str q16, [x19, #3184]
-	add x10, x22, #1
-	lsl x11, x10, #3
-	add x11, x11, x19
-	ldr x11, [x11, #2048]
-	lsl x13, x10, #12
-	add x25, x11, x13
-	movz x13, #208, lsl #0
-	mul x12, x10, x13
-	add x12, x12, x21
-	movz w9, #768, lsl #16
-	str w9, [x19, #3296]
-	rev w9, w20
-	str w9, [x19, #3300]
-	movz w9, #0, lsl #16
-	str w9, [x19, #3304]
-	rev w9, w25
-	str w9, [x19, #3308]
-	ldr q16, [x12, #0]
-	str q16, [x19, #3312]
-	add x10, x22, #2
-	lsl x11, x10, #3
-	add x11, x11, x19
-	ldr x11, [x11, #2048]
-	lsl x13, x10, #12
-	add x26, x11, x13
-	movz x13, #208, lsl #0
-	mul x12, x10, x13
-	add x12, x12, x21
-	movz w9, #768, lsl #16
-	str w9, [x19, #3424]
-	rev w9, w20
-	str w9, [x19, #3428]
-	movz w9, #0, lsl #16
-	str w9, [x19, #3432]
-	rev w9, w26
-	str w9, [x19, #3436]
-	ldr q16, [x12, #0]
-	str q16, [x19, #3440]
-	add x10, x22, #3
-	lsl x11, x10, #3
-	add x11, x11, x19
-	ldr x11, [x11, #2048]
-	lsl x13, x10, #12
-	add x27, x11, x13
-	movz x13, #208, lsl #0
-	mul x12, x10, x13
-	add x12, x12, x21
-	movz w9, #768, lsl #16
-	str w9, [x19, #3552]
-	rev w9, w20
-	str w9, [x19, #3556]
-	movz w9, #0, lsl #16
-	str w9, [x19, #3560]
-	rev w9, w27
-	str w9, [x19, #3564]
-	ldr q16, [x12, #0]
-	str q16, [x19, #3568]
+	str q16, [x24, #3184]
+	add x24, x24, #128
+	add x25, x25, #1
+	sub x9, x25, x22
+	sub x9, x9, #4
+	cbnz x9, 22b
 	add x0, x19, #3136
 	movz x1, #128, lsl #0
 	movz x2, #64, lsl #0
@@ -180,111 +128,42 @@ vg_slhdsa_forspk_128s_shared:
 	ldr x16, [sp, #48]
 	blr x16
 	movz x23, #0, lsl #0
-22:
-	add x10, x22, #0
-	movz x13, #208, lsl #0
-	mul x12, x10, x13
-	add x12, x12, x21
-	add x13, x23, #0
-	lsl x13, x13, #4
-	add x12, x12, x13
-	add x12, x12, #16
-	movz x9, #1, lsl #0
-	and x9, x24, x9
-	cbz x9, 23f
-	ldr q16, [x19, #3184]
-	str q16, [x19, #3200]
-	ldr q16, [x12, #0]
-	str q16, [x19, #3184]
-	b 24f
 23:
-	ldr q16, [x12, #0]
-	str q16, [x19, #3200]
+	add x24, x19, #0
+	add x25, x22, #0
 24:
-	lsr x24, x24, #1
-	add x10, x23, #1
-	rev w9, w10
-	str w9, [x19, #3176]
-	rev w9, w24
-	str w9, [x19, #3180]
-	add x10, x22, #1
+	ldr w10, [x24, #3180]
+	rev w10, w10
 	movz x13, #208, lsl #0
-	mul x12, x10, x13
+	mul x12, x25, x13
 	add x12, x12, x21
 	add x13, x23, #0
 	lsl x13, x13, #4
 	add x12, x12, x13
 	add x12, x12, #16
 	movz x9, #1, lsl #0
-	and x9, x25, x9
+	and x9, x10, x9
 	cbz x9, 25f
-	ldr q16, [x19, #3312]
-	str q16, [x19, #3328]
+	ldr q16, [x24, #3184]
+	str q16, [x24, #3200]
 	ldr q16, [x12, #0]
-	str q16, [x19, #3312]
+	str q16, [x24, #3184]
 	b 26f
 25:
 	ldr q16, [x12, #0]
-	str q16, [x19, #3328]
+	str q16, [x24, #3200]
 26:
-	lsr x25, x25, #1
-	add x10, x23, #1
+	lsr x10, x10, #1
+	add x11, x23, #1
+	rev w9, w11
+	str w9, [x24, #3176]
 	rev w9, w10
-	str w9, [x19, #3304]
-	rev w9, w25
-	str w9, [x19, #3308]
-	add x10, x22, #2
-	movz x13, #208, lsl #0
-	mul x12, x10, x13
-	add x12, x12, x21
-	add x13, x23, #0
-	lsl x13, x13, #4
-	add x12, x12, x13
-	add x12, x12, #16
-	movz x9, #1, lsl #0
-	and x9, x26, x9
-	cbz x9, 27f
-	ldr q16, [x19, #3440]
-	str q16, [x19, #3456]
-	ldr q16, [x12, #0]
-	str q16, [x19, #3440]
-	b 28f
-27:
-	ldr q16, [x12, #0]
-	str q16, [x19, #3456]
-28:
-	lsr x26, x26, #1
-	add x10, x23, #1
-	rev w9, w10
-	str w9, [x19, #3432]
-	rev w9, w26
-	str w9, [x19, #3436]
-	add x10, x22, #3
-	movz x13, #208, lsl #0
-	mul x12, x10, x13
-	add x12, x12, x21
-	add x13, x23, #0
-	lsl x13, x13, #4
-	add x12, x12, x13
-	add x12, x12, #16
-	movz x9, #1, lsl #0
-	and x9, x27, x9
-	cbz x9, 29f
-	ldr q16, [x19, #3568]
-	str q16, [x19, #3584]
-	ldr q16, [x12, #0]
-	str q16, [x19, #3568]
-	b 210f
-29:
-	ldr q16, [x12, #0]
-	str q16, [x19, #3584]
-210:
-	lsr x27, x27, #1
-	add x10, x23, #1
-	rev w9, w10
-	str w9, [x19, #3560]
-	rev w9, w27
-	str w9, [x19, #3564]
+	str w9, [x24, #3180]
+	add x24, x24, #128
+	add x25, x25, #1
+	sub x9, x25, x22
+	sub x9, x9, #4
+	cbnz x9, 24b
 	add x0, x19, #3136
 	movz x1, #128, lsl #0
 	movz x2, #80, lsl #0
@@ -294,31 +173,20 @@ vg_slhdsa_forspk_128s_shared:
 	blr x16
 	add x23, x23, #1
 	sub x9, x23, #12
-	cbnz x9, 22b
-	add x10, x22, #0
-	add x11, x10, #0
+	cbnz x9, 23b
+	add x24, x19, #0
+	add x25, x22, #0
+27:
+	add x11, x25, #0
 	lsl x11, x11, #4
 	add x11, x11, x19
-	ldr q16, [x19, #3184]
+	ldr q16, [x24, #3184]
 	str q16, [x11, #3696]
-	add x10, x22, #1
-	add x11, x10, #0
-	lsl x11, x11, #4
-	add x11, x11, x19
-	ldr q16, [x19, #3312]
-	str q16, [x11, #3696]
-	add x10, x22, #2
-	add x11, x10, #0
-	lsl x11, x11, #4
-	add x11, x11, x19
-	ldr q16, [x19, #3440]
-	str q16, [x11, #3696]
-	add x10, x22, #3
-	add x11, x10, #0
-	lsl x11, x11, #4
-	add x11, x11, x19
-	ldr q16, [x19, #3568]
-	str q16, [x11, #3696]
+	add x24, x24, #128
+	add x25, x25, #1
+	sub x9, x25, x22
+	sub x9, x9, #4
+	cbnz x9, 27b
 	add x9, x22, #0
 	sub x22, x22, #4
 	lsr x13, x22, #63
@@ -348,9 +216,7 @@ vg_slhdsa_forspk_128s_shared:
 	ldr x23, [x19, #1312]
 	ldr x24, [x19, #1320]
 	ldr x25, [x19, #1328]
-	ldr x26, [x19, #1336]
-	ldr x27, [x19, #1344]
-	ldr x30, [x19, #1352]
+	ldr x30, [x19, #1336]
 	ldr x19, [x19, #1280]
 	ldp x29, x30, [sp], #16
 	ret

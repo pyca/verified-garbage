@@ -65,21 +65,23 @@ structure VFns where
 
 variable (g : VFns)
 
+/-! ## The lanes of a group -/
+
+/-- The code `c` for each of a group's four lanes in turn: with lane `j`'s place
+`min(t₀ + j, n - 1)` of `n` (`t₀` in `first`) in `r8`, and `scratch` moved on
+by `j` lanes in `rdi`. -/
+def overLanes (n : Nat) (first : MemOp) (c : Prog isa) : Prog isa :=
+  .seq (.block [.mov .r8 (.mem first), .mov .rdi (.reg .rbx)])
+    (.loop (.seq c (.block
+      -- the next place, or `n - 1` again: CF while below it
+      [.alu .cmp .r8 (.imm (BitVec.ofNat 32 (n - 1))), .alu .adc .r8 (.imm 0),
+        .alu .add .rdi (.imm (BitVec.ofNat 32 Layout.strideA)), .mov .rax (.reg .rdi), .alu .sub .rax (.reg .rbx),
+        .alu .cmp .rax (.imm (BitVec.ofNat 32 (4 * Layout.strideA)))])) .ne)
+
 /-! ## `forsPk` -/
 
 section Fors
 open VG.Impl.SlhDsa.X86_64.Fors (var)
-
-/-- The code `c` for each of a group's four lanes in turn: with lane `j`'s tree
-`min(t₀ + j, k - 1)` (`t₀` in variable 0) in `r8`, and `scratch` moved on by
-`j` lanes in `rdi`. -/
-def overLanes (c : Prog isa) : Prog isa :=
-  .seq (.block [.mov .r8 (.mem (var 0)), .mov .rdi (.reg .rbx)])
-    (.loop (.seq c (.block
-      -- the next tree, or `k - 1` again: CF while below it
-      [.alu .cmp .r8 (.imm (BitVec.ofNat 32 (p.k - 1))), .alu .adc .r8 (.imm 0),
-        .alu .add .rdi (.imm (BitVec.ofNat 32 Layout.strideA)), .mov .rax (.reg .rdi), .alu .sub .rax (.reg .rbx),
-        .alu .cmp .rax (.imm (BitVec.ofNat 32 (4 * Layout.strideA)))])) .ne)
 
 /-- The leaf `t·2^a + index` of the tree `t` in `r8` in `r11`, and the
 signature of the tree at `rsi`. -/
@@ -98,7 +100,7 @@ def leafLane : List Instr :=
 
 /-- The leaves: each lane's address and message, one `F`. -/
 def forsLeaves : Prog isa :=
-  .seq (overLanes p (.block (leafLane p)))
+  .seq (overLanes p.k (var 0) (.block (leafLane p)))
     (thashCall (layout p) f.t4name f.t4 Layout.oA Layout.strideA (2 * p.n + 32))
 
 /-- A lane's message at height `z` (variable 1): its node, and the
@@ -120,7 +122,7 @@ def forsUpLane : Prog isa :=
 /-- Height `z` of the group: the lanes, four `H`s; then `z + 1`, setting ZF
 after the last. -/
 def forsUp : Prog isa :=
-  .seq (overLanes p (forsUpLane p))
+  .seq (overLanes p.k (var 0) (forsUpLane p))
     (.seq (thashCall (layout p) f.t4name f.t4 Layout.oA Layout.strideA (3 * p.n + 32))
       (.block [.mov .rax (.mem (var 1)), .alu .add .rax (.imm 1), .store (var 1) .rax,
         .alu .cmp .rax (.imm (BitVec.ofNat 32 p.a))]))
@@ -136,7 +138,7 @@ def forsGroup : Prog isa :=
   .seq (forsLeaves p f)
     (.seq (.block [.mov32 .rax (.imm 0), .store (var 1) .rax])
       (.seq (.loop (forsUp p f) .ne)
-        (.seq (overLanes p (.block (rootLane p)))
+        (.seq (overLanes p.k (var 0) (.block (rootLane p)))
           (.block [.mov .rax (.mem (var 0)), .alu .add .rax (.imm 4), .store (var 0) .rax,
             .alu .cmp .rax (.imm (BitVec.ofNat 32 p.k))]))))
 
@@ -183,47 +185,38 @@ of them, are few. -/
 def permTable : Prog isa :=
   .seq (.block [.mov32 .rcx (.imm 0), .mov32 .rsi (.imm 0)]) (.loop (permDigit p) .ne)
 
-/-- Lane `k`'s place `min(c₀ + k, len - 1)` in the table, for `c₀` in
-variable 0, in `r10`. -/
-def placeOf (k' : Nat) : List Instr :=
-  [.mov .r10 (.mem (xv 0)), .alu .add .r10 (.imm (BitVec.ofNat 32 k')),
-    .mov32 .rax (.imm (BitVec.ofNat 32 (p.len - 1))), .alu .sub .rax (.reg .r10), .shift .shr .rax 63,
-    .mov .rcx (.reg .r10), .alu .sub .rcx (.imm (BitVec.ofNat 32 (p.len - 1))), .mov32 .rdx (.imm 0), .alu .sub .rdx (.reg .rax),
-    .alu .and .rcx (.reg .rdx), .alu .sub .r10 (.reg .rcx)]
+/-- A lane's chain `c`, the table's entry at its place (`r8`), in `r10`. -/
+def chainAt : List Instr :=
+  [.movzx8 .r10 { base := .rbx, index := some .r8, scale := 1, disp := (oPerm : Int) }]
 
-/-- Each lane's chain, the table's entry at its place, to variable `4 + k`. -/
-def groupChains : List Instr :=
-  (List.range 4).flatMap fun k' => placeOf p k' ++
-    [.movzx8 .r10 { base := .rbx, index := some .r10, scale := 1, disp := (oPerm : Int) }, .store (xv (4 + k')) .r10]
-
-/-- Lane `k`'s chain `c` (variable `4 + k`) in `r10` and its digit in `r11`. -/
-def chainOf (k' : Nat) : List Instr :=
-  [.mov .r10 (.mem (xv (4 + k'))),
-    .movzx8 .r11 { base := .rbx, index := some .r10, scale := 1, disp := (Layout.oDigits : Int) }]
+/-- The digit of the chain in `r10`, in `r11`. -/
+def digitOf : List Instr :=
+  [.movzx8 .r11 { base := .rbx, index := some .r10, scale := 1, disp := (Layout.oDigits : Int) }]
 
 /-- `rsi ← sig + c·n`, chain `c`'s signature value. -/
-def chainSig : List Instr := [.mov .rsi (.reg .r10)] ++ Wots.mulN p.n .rsi .rax ++ [.alu .add .rsi (.reg .r13)]
+def chainSig : List Instr := [.imul3 .rsi .r10 (BitVec.ofNat 32 p.n), .alu .add .rsi (.reg .r13)]
 
-/-- The group's lanes: address (type `WOTS_HASH`, key pair `idx`, chain `c`),
-message chain `c`'s signature value; the group's first step, the least of
-its digits, to variable 2. -/
-def chainLanes : List Instr :=
-  [.mov32 .rax (.imm 15), .store (xv 2) .rax] ++
-  (List.range 4).flatMap fun k' => chainOf k' ++
-    setField .rbx (Layout.laneA k' + (layout p).adrsOff + 16) 0 ++ setFieldR .rbx (Layout.laneA k' + (layout p).adrsOff + 20) .r12 ++
-    setFieldR .rbx (Layout.laneA k' + (layout p).adrsOff + 24) .r10 ++ chainSig p ++
-    copyWords .rbx (Layout.laneA k' + (layout p).msgOff) .rsi 0 (p.n / 8) ++
-    -- variable 2 ← min(variable 2, digit)
+/-- A lane of a group: address (type `WOTS_HASH`, key pair `idx`, chain `c`),
+message chain `c`'s signature value; and variable 2 the lesser of it and `c`'s digit. -/
+def chainLane : Prog isa :=
+  .seq (.block chainAt) (.block (digitOf ++
+    setField .rdi (Layout.laneA 0 + (layout p).adrsOff + 16) 0 ++ setFieldR .rdi (Layout.laneA 0 + (layout p).adrsOff + 20) .r12 ++
+    setFieldR .rdi (Layout.laneA 0 + (layout p).adrsOff + 24) .r10 ++ chainSig p ++
+    copyWords .rdi (Layout.laneA 0 + (layout p).msgOff) .rsi 0 (p.n / 8) ++
     [.mov .rax (.mem (xv 2)), .alu .sub .rax (.reg .r11), .shift .shr .rax 63, .mov32 .rdx (.imm 0), .alu .sub .rdx (.reg .rax),
       .mov .rax (.reg .r11), .alu .xor .rax (.mem (xv 2)), .alu .and .rax (.reg .rdx), .alu .xor .rax (.reg .r11),
-      .store (xv 2) .rax]
+      .store (xv 2) .rax]))
 
-/-- After step `j` (variable 1) of the group, each lane whose digit is above
+/-- The group's lanes, and its first step, the least of 15 and their digits,
+in variable 2. -/
+def chainLanes : Prog isa :=
+  .seq (.block [.mov32 .rax (.imm 15), .store (xv 2) .rax]) (overLanes p.len (xv 0) (chainLane p))
+
+/-- After step `j` (variable 1) of the group, a lane whose digit is above
 `j` gets its signature value back. -/
-def restoreLane (k' : Nat) : Prog isa :=
-  .seq (.block (chainOf k' ++ [.alu .cmp .r11 (.mem (xv 1))]))
-    (.ite .e (.block []) (.ite .b (.block [])
-      (.block (chainSig p ++ copyWords .rbx (Layout.laneA k' + (layout p).msgOff) .rsi 0 (p.n / 8)))))
+def restoreLane : Prog isa :=
+  .seq (.block chainAt) (.seq (.block (digitOf ++ [.mov .rax (.mem (xv 1)), .alu .cmp .rax (.reg .r11)]))
+    (.ite .b (.block (chainSig p ++ copyWords .rdi (Layout.laneA 0 + (layout p).msgOff) .rsi 0 (p.n / 8))) (.block [])))
 
 /-- Step `j` of the group: the hash addresses `j`, four `F`s, the lanes not
 yet started put back; then `j + 1`, setting ZF after step 14. -/
@@ -231,24 +224,24 @@ def stepBody : Prog isa :=
   .seq (.block (.mov .r10 (.mem (xv 1)) :: (List.range 4).flatMap fun k' =>
       setFieldR .rbx (Layout.laneA k' + (layout p).adrsOff + 28) .r10))
     (.seq (thashCall (layout p) f.t4name f.t4 Layout.oA Layout.strideA (2 * p.n + 32))
-      (.seq (restoreLane p 0) (.seq (restoreLane p 1) (.seq (restoreLane p 2) (.seq (restoreLane p 3)
-        (.block [.mov .rax (.mem (xv 1)), .alu .add .rax (.imm 1), .store (xv 1) .rax, .alu .cmp .rax (.imm 15)]))))))
+      (.seq (overLanes p.len (xv 0) (restoreLane p))
+        (.block [.mov .rax (.mem (xv 1)), .alu .add .rax (.imm 1), .store (xv 1) .rax, .alu .cmp .rax (.imm 15)])))
 
-/-- The rest of a group of four chains: the lanes, the steps from the least digit, the
-ends to lane 0 of `B` at `c·n`; then `c₀ + 4`, setting CF while below `len`. -/
-def chainRest : Prog isa :=
-  .seq (.block (chainLanes p))
+/-- A lane's end to lane 0 of `B`, at `c·n`. -/
+def endLane : Prog isa :=
+  .seq (.block chainAt) (.block ([.imul3 .rdx .r10 (BitVec.ofNat 32 p.n), .alu .add .rdx (.reg .rbx)] ++
+    copyWords .rdx (Layout.laneB 0 + (layout p).msgOff) .rdi (Layout.laneA 0 + (layout p).msgOff) (p.n / 8)))
+
+/-- A group of four chains, those at the places from `c₀` (variable 0) of the
+table: the lanes, the steps from the least digit, the ends to lane 0 of `B`;
+then `c₀ + 4`, setting CF while below `len`. -/
+def chainGroup : Prog isa :=
+  .seq (chainLanes p)
     (.seq (.block [.mov .rax (.mem (xv 2)), .store (xv 1) .rax, .alu .cmp .rax (.imm 15)])
       (.seq (.ite .b (.loop (stepBody p f) .ne) (.block []))
-        (.block ((List.range 4).flatMap (fun k' => chainOf k' ++ [.mov .rdx (.reg .r10)] ++ Wots.mulN p.n .rdx .rcx ++
-            [.alu .add .rdx (.reg .rbx)] ++
-            copyWords .rdx (Layout.laneB 0 + (layout p).msgOff) .rbx (Layout.laneA k' + (layout p).msgOff) (p.n / 8)) ++
-          [.mov .rax (.mem (xv 0)), .alu .add .rax (.imm 4), .store (xv 0) .rax,
+        (.seq (overLanes p.len (xv 0) (endLane p))
+          (.block [.mov .rax (.mem (xv 0)), .alu .add .rax (.imm 4), .store (xv 0) .rax,
             .alu .cmp .rax (.imm (BitVec.ofNat 32 p.len))]))))
-
-/-- A group of four chains: each lane's chain from the table, then
-`chainRest`. -/
-def chainGroup : Prog isa := .seq (.block (groupChains p)) (chainRest p f)
 
 /-- The ends of the chains to lane 0 of `B`, four chains at a time with `thash4`. -/
 def wotsChains : Prog isa := .seq (permTable p) (.loop (chainGroup p f) .b)

@@ -203,8 +203,8 @@ structure CombCodeG (mq : Prog isa) (code : Prog isa) : Prop where
   mxcsr : code.allInstrs (fun i => !loadsMxcsr i) = true
   fp : code.allInstrs (fun i => !Taint.clobbers i .rbp) = true
   ct : ConstantTime isa ecdhX86_64C.pre ecdhX86_64C.pub code
-  park : exchangeParkM (code.joinCallsTo "vg_inv_ifma_pass").inlineAll = true
-  tail : exchangeTailK (code.joinCallsTo "vg_inv_ifma_pass").inlineAll = true
+  keep : exchangeParkM (code.joinCallsTo "vg_inv_ifma_pass").inlineAll = true ∧
+    exchangeTailK (code.joinCallsTo "vg_inv_ifma_pass").inlineAll = true
 
 /-- `CombCodeG` for the comb with the 256-bit doublings. -/
 abbrev CombCode (code : Prog isa) : Prop := CombCodeG mulQC code
@@ -222,8 +222,7 @@ theorem combCode_ifma : CombCode exchangeP384Ifma where
   mxcsr := Code.noMx_of_bits rfl (Code.allInstrs_of_inlineOkNB combCode_ifma_checks)
   fp := Code.noRbp_of_bits rfl (Code.allInstrs_of_inlineOkNB combCode_ifma_checks)
   ct := ecdh_ct_ifma
-  park := by lit_decide
-  tail := by lit_decide
+  keep := by lit_decide
 
 /-- The exchange with the multiplication `mq` computes the shared secret (`exchangeC_ok`). -/
 def ExchangeOk (mq : Prog isa) : Prop :=
@@ -239,7 +238,7 @@ theorem ecdh_verified_combG {mq code : Prog isa} (h : CombCodeG mq code) (hx : E
         (X86_64.abi.withConsts Impl.Fe48.X86_64.P384EcdhWin.ecdhConsts) 40) :=
   Verified.outlined h.ok h.shOk (Proof.P384.X86_64.Shared.same code) (by decide)
     (fun s hs => ecdh_abi_ofC
-      (WP.same (SameRuns.of_joinCallsTo h.all) (hx hs (h.all ▸ h.park) (h.all ▸ h.tail)))
+      (WP.same (SameRuns.of_joinCallsTo h.all) (hx hs (h.all ▸ h.keep.1) (h.all ▸ h.keep.2)))
       (Code.clobbers_rsp_of_inlineOkN h.ok) (Code.clobbers_of_allInstrs (Code.allInstrs_inlineAll h.fp)) (Code.noCalls_inlineAll h.ok) (Code.allInstrs_inlineAll h.mxcsr) hs)
     h.ct implies40C (fun _ h => Sig.clearN_of_pre_consts (d := 4) h) ecdh_patch40C
     fun _ _ _ _ h => Sig.rsp_of_pub (pub_consts.mp h).1
@@ -265,8 +264,7 @@ theorem combCode_zmm : CombCodeG mulQCZ exchangeP384Zmm where
   mxcsr := Code.noMx_of_bits rfl (Code.allInstrs_of_inlineOkNB combCode_zmm_checks)
   fp := Code.noRbp_of_bits rfl (Code.allInstrs_of_inlineOkNB combCode_zmm_checks)
   ct := ecdh_ct_zmm
-  park := by lit_decide
-  tail := by lit_decide
+  keep := by lit_decide
 
 /-! ## Without secret residue -/
 
@@ -469,8 +467,8 @@ structure VecCode (A : Impl.Fe48.X86_64.Vec) (code : Prog isa) : Prop where
   mxcsr : code.allInstrs (fun i => !loadsMxcsr i) = true
   fp : code.allInstrs (fun i => !Taint.clobbers i .rbp) = true
   ct : ConstantTime isa ecdhX86_64.pre ecdhX86_64.pub code
-  park : exchangeParkM (code.joinCallsTo "vg_divsteps14").inlineAll = true
-  tail : exchangeTailK (code.joinCallsTo "vg_divsteps14").inlineAll = true
+  keep : exchangeParkM (code.joinCallsTo "vg_divsteps14").inlineAll = true ∧
+    exchangeTailK (code.joinCallsTo "vg_divsteps14").inlineAll = true
 
 theorem ecdh_ct_avx2 : ConstantTime isa ecdhX86_64.pre ecdhX86_64.pub exchangeP384Avx2NoAdx := by
   refine VG.Taint.constantTime_mapBlocks (c' := exchangeErasedAvx2NoAdx) taintS_eraseInv
@@ -498,8 +496,7 @@ theorem vecCode_avx2 : VecCode .avx2 exchangeP384Avx2NoAdx where
   mxcsr := Code.noMx_of_bits rfl (Code.allInstrs_of_inlineOkNB vecCode_avx2_checks)
   fp := Code.noRbp_of_bits rfl (Code.allInstrs_of_inlineOkNB vecCode_avx2_checks)
   ct := ecdh_ct_avx2
-  park := by lit_decide
-  tail := by lit_decide
+  keep := by lit_decide
 
 theorem implies24 :
     ecdhX86_64.Implies (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P384.inst X86_64.abi 24) :=
@@ -522,7 +519,7 @@ theorem ecdh_verified_vec {code : Prog isa} (h : VecCode A code) (hL : Weierstra
     Verified X86_64.target (code.shareP384 "vg_ecdh_p384_avx2") (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P384.inst X86_64.abi 24) :=
   Verified.outlined h.ok h.shOk (Proof.P384.X86_64.Shared.same code "vg_ecdh_p384_avx2") (by decide)
     (fun s hs => ecdh_abi_of
-      (WP.same (SameRuns.of_joinCallsTo h.all) (exchangeWithV_ok (p384xNoAdx_ok hI) hL (mulQP384Vec_ok hI hL hO hK) (mulQP384Vec_w hI) (pre_of_x hs) true (h.all ▸ h.park) (h.all ▸ h.tail)))
+      (WP.same (SameRuns.of_joinCallsTo h.all) (exchangeWithV_ok (p384xNoAdx_ok hI) hL (mulQP384Vec_ok hI hL hO hK) (mulQP384Vec_w hI) (pre_of_x hs) true (h.all ▸ h.keep.1) (h.all ▸ h.keep.2)))
       (fun _ _ => post_of_x) (Code.clobbers_rsp_of_inlineOkN h.ok) (Code.clobbers_of_allInstrs (Code.allInstrs_inlineAll h.fp)) (Code.noCalls_inlineAll h.ok) (Code.allInstrs_inlineAll h.mxcsr) hs)
     h.ct implies24 (fun _ h => Sig.clearN_of_pre (d := 2) h) ecdh_patch24
     fun _ _ _ _ h => Sig.rsp_of_pub h

@@ -21,14 +21,15 @@ the type `WOTS_PRF`, which gives the private key values, and then with
 around the values (`fill`), permutes them, which leaves the new values in the
 first rows, and captures those of the half whose digit is the number of steps
 done, under a mask, in the messages of the lanes `A` (`cap`). Then `out` takes
-the chains one at a time: it puts the captured values in the lanes `A`, for
-`Wots.capture` to select the signature's, and then the ends, for `Wots.toB`.
+the chains one at a time, and for each lane selects the signature's value from
+the captured one, and copies the end to the lane `B` (`Wots.outLanes`).
 `len` is odd: in the last group the second half computes values that nothing
 reads.
 
 Registers: as `Wots.lean`'s, and `r9` = the type and `r10` = the hash address,
 as they are in the address's words; `r14` counts the steps. In `out`, `r8` =
-the half's states, and `r10` = the chain index after the group.
+the half's states, plus 8 bytes for each lane done, and `r10` = the chain
+index after the group.
 -/
 
 @[expose] public section
@@ -126,17 +127,17 @@ def bound : List Instr :=
   [.mov .r8 (.reg .rbx), .mov .r10 (.reg .r13), .alu .add .r10 (.imm 2), .mov32 .rax (.imm (BitVec.ofNat 32 L.len)),
     .alu .cmp .r10 (.reg .rax), .cmov .a .r10 (.reg .rax)]
 
-/-- The four lanes' values in the rows from `r` of the half at `r8`, to the
-messages of the lanes `A`. -/
-def toA (r : Nat) : List Instr :=
-  (List.range 4).flatMap fun k => (List.range (nw L)).flatMap fun w =>
-    [.mov .rax (.mem (at_ .r8 (32 * (r + w) + 8 * k))), .store (at_ .rbx (Layout.laneA k + L.msgOff + 8 * w)) .rax]
+/-- A lane's value in the rows from `r` of the half, its word 0 at `r8` for
+`r = 0`, to its message in `B` (from `r14`). -/
+def toB (r : Nat) : List Instr :=
+  (List.range (nw L)).flatMap fun w =>
+    [.mov .rax (.mem (at_ .r8 (32 * (r + w)))), .store (at_ .r14 (Layout.laneB 0 + L.msgOff + 8 * w)) .rax]
 
 /-- Chain `i` of the four key pairs: the signature's value, the ends to the
 lanes `B`, and `i + 1`, setting ZF after the group. -/
-def out : List Instr :=
-  [.movzx8 .r14 Wots.digitOp] ++ toA L 8 ++ Wots.capture L ++ toA L 0 ++ Wots.toB L ++
-    [.alu .add .r8 (.imm 800), .alu .add .r13 (.imm 1), .alu .cmp .r13 (.reg .r10)]
+def out : Prog isa :=
+  .seq (Wots.outLanes L (toB L 8) (toB L 0 ++ [.alu .add .r8 (.imm 8)]))
+    (.block [.alu .add .r8 (.imm 768), .alu .add .r13 (.imm 1), .alu .cmp .r13 (.reg .r10)])
 
 /-- Two chain indices, setting ZF after the last. The code after it may use
 legacy SSE instructions, which are slow while the vector registers' upper
@@ -145,12 +146,12 @@ def group : Prog isa :=
   .seq (.block (prep L))
     (.seq (.loop (step L) .ne)
       (.seq (.block (bound L))
-        (.seq (.loop (.block (out L)) .ne) (.block [.vop .vzeroupper, .alu .cmp .r13 (.imm (BitVec.ofNat 32 L.len))]))))
+        (.seq (.loop (out L) .ne) (.block [.vop .vzeroupper, .alu .cmp .r13 (.imm (BitVec.ofNat 32 L.len))]))))
 
 /-- `wotsLeaves4`, calling the `thash4` named `t4name`, whose code is `t4`,
 for the public keys. -/
 def wotsLeaves8 (t4name : String) (t4 : Prog isa) : Prog isa :=
-  .seq (.block (Wots.pro ++ Wots.setup L))
+  .seq (Wots.start L)
     (.seq (.loop (group L) .ne)
       (.seq (Wots.leaves L t4name t4) (.block (restoreRegs 0))))
 

@@ -65,9 +65,9 @@ theorem ustep {p : Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (ha1 : 1 �
     (hIa : ∀ t < p.k, I t < 2 ^ p.a)
     (hw : (⟨S, 2 ^ 16⟩ : Region) ∈ u₀.wr) (hsr : (⟨sig, p.forsSigLen⟩ : Region) ∈ u₀.rd)
     (hsfit : sig.toNat + p.forsSigLen ≤ 2 ^ 64) (hss : Region.Disjoint ⟨sig, p.forsSigLen⟩ ⟨S, 2 ^ 16⟩)
-    (hu : UInv p S sig t₀ z I u₀ K u) (hr : LaneRegs p S t₀ K u) :
+    (hu : UInv p S sig t₀ z I u₀ K u) (hr : LaneRegs p.k S t₀ K u) :
     WP isa (Impl.SlhDsa.X86_64.Verify.forsUpLane p) u fun u' =>
-      UInv p S sig t₀ z I u₀ (K + 1) u' ∧ LaneRegs p S t₀ K u' := by
+      UInv p S sig t₀ z I u₀ (K + 1) u' ∧ LaneRegs p.k S t₀ K u' := by
   have hn32 : p.n ≤ 32 := by omega_using [hn]
   have eA : ∀ c, Layout.laneA c = 3296 + 128 * c := fun c => rfl
   have hR : ∀ {o l : Nat}, o + l ≤ 2 ^ 16 → (o + l ≤ 3296 ∨ 3808 ≤ o) →
@@ -93,9 +93,9 @@ theorem ustep {p : Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (ha1 : 1 �
     fun h₁ h₂ r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl <;> (rw [eA] at h₂ ⊢; exact Offset.disjoint S (by omega) (by omega) (by omega))
-  have htK : tOf p t₀ K < p.k := by simp only [tOf]; omega
+  have htK : tOf p.k t₀ K < p.k := by simp only [tOf]; omega
   have hsl := forsSig_le htK (show z + 1 ≤ p.a by omega)
-  have e1 : p.n * (tOf p t₀ K * (p.a + 1) + 1) = p.n * (tOf p t₀ K * (p.a + 1)) + p.n := Nat.mul_succ _ _
+  have e1 : p.n * (tOf p.k t₀ K * (p.a + 1) + 1) = p.n * (tOf p.k t₀ K * (p.a + 1)) + p.n := Nat.mul_succ _ _
   have e2 : p.n * (z + 1) = p.n * z + p.n := Nat.mul_succ _ _
   have e3 : z * p.n = p.n * z := Nat.mul_comm _ _
   have hauK : authOf p u.mem sig t₀ K z = authOf p u₀.mem sig t₀ K z :=
@@ -136,12 +136,12 @@ theorem ulanes_ok {p : Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (ha1 : 
     (hIa : ∀ t < p.k, I t < 2 ^ p.a)
     (hw : (⟨S, 2 ^ 16⟩ : Region) ∈ s.wr) (hsr : (⟨sig, p.forsSigLen⟩ : Region) ∈ s.rd)
     (hsfit : sig.toNat + p.forsSigLen ≤ 2 ^ 64) (hss : Region.Disjoint ⟨sig, p.forsSigLen⟩ ⟨S, 2 ^ 16⟩) :
-    WP isa (Impl.SlhDsa.X86_64.Verify.overLanes p (Impl.SlhDsa.X86_64.Verify.forsUpLane p)) s
+    WP isa (Impl.SlhDsa.X86_64.Verify.overLanes p.k (Impl.SlhDsa.X86_64.Fors.var 0) (Impl.SlhDsa.X86_64.Verify.forsUpLane p)) s
       (UInv p S sig t₀ z I s 4) :=
-  overLanes_ok hk1 hk ht₀ (P := UInv p S sig t₀ z I s)
+  overLanes_ok hk1 (by omega) ht₀ (P := UInv p S sig t₀ z I s)
     (fun _ _ _ g m r w h => ⟨fun x hx => (g x hx).trans (h.gpr x hx), r.trans h.rd, w.trans h.wr, by rw [m]; exact h.frame,
       by rw [m]; exact h.done⟩)
-    (fun _ hK _ hu hr => ustep hn ha1 ha hk hK ht₀ hz h14 hv1 hI hIa hw hsr hsfit hss hu hr) hbx hv0 hw
+    (fun _ hK _ hu hr => ustep hn ha1 ha hk hK ht₀ hz h14 hv1 hI hIa hw hsr hsfit hss hu hr) (by decide) hbx hv0 hw
     ⟨fun _ _ => rfl, rfl, rfl, Frame.refl _ _, fun _ h => absurd h (Nat.not_lt_zero _)⟩
 
 /-- The first eight bytes of lane `k`'s fields: `ty` and `kp`. -/
@@ -298,7 +298,7 @@ theorem forsUp_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Imp
 
 /-- Lane `k`'s tree's authentication path, `a` nodes after its private key value. -/
 abbrev authL (p : Params) (m : Mem) (sig : Addr) (t₀ k' : Nat) : List Byte :=
-  bytesAt m (sig + BitVec.ofNat 64 (p.n * (tOf p t₀ k' * (p.a + 1) + 1))) (p.a * p.n)
+  bytesAt m (sig + BitVec.ofNat 64 (p.n * (tOf p.k t₀ k' * (p.a + 1) + 1))) (p.a * p.n)
 
 theorem authOf_chunk (p : Params) (m : Mem) (sig : Addr) (t₀ k' : Nat) {z : Nat} (hz : z < p.a) :
     authOf p m sig t₀ k' z = chunk (authL p m sig t₀ k') p.n z := by
@@ -364,9 +364,9 @@ theorem upLoop_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Imp
   have hstep : ∀ j < 4, FLane p S j kp (z + 1) (lOf p I t₀ j / 2 ^ (z + 1))
       (path p pkSeed a16 3 kp (lOf p I t₀ j) (authL p s.mem sig t₀ j) (z + 1) (V j)) t'.mem := fun j hj => by
     have hj' := l' j hj
-    have htj : tOf p t₀ j < p.k := by simp only [tOf]; omega
+    have htj : tOf p.k t₀ j < p.k := by simp only [tOf]; omega
     have hsl := forsSig_le htj (show z + 1 ≤ p.a by omega)
-    have e1 : p.n * (tOf p t₀ j * (p.a + 1) + 1) = p.n * (tOf p t₀ j * (p.a + 1)) + p.n := Nat.mul_succ _ _
+    have e1 : p.n * (tOf p.k t₀ j * (p.a + 1) + 1) = p.n * (tOf p.k t₀ j * (p.a + 1)) + p.n := Nat.mul_succ _ _
     have e2 : p.n * (z + 1) = p.n * z + p.n := Nat.mul_succ _ _
     have e3 : z * p.n = p.n * z := Nat.mul_comm _ _
     rw [authOf, hsigG ft (by omega), ← authOf, authOf_chunk p s.mem sig t₀ j hz] at hj'
@@ -389,12 +389,12 @@ def rootOf (p : Params) (m : Mem) (sig : Addr) (pkSeed a16 : List Byte) (kp : Na
 
 /-- Lane `k`'s root copied to tree `t`'s place in lane 0 of `B`'s message. -/
 theorem rootLane_ok {p : Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (hk : p.k ≤ 35) {k' t₀ : Nat} (hk' : k' < 4)
-    (ht₀ : t₀ < p.k) {s : State} {S : Addr} {Q : State → Prop} (hr : LaneRegs p S t₀ k' s)
+    (ht₀ : t₀ < p.k) {s : State} {S : Addr} {Q : State → Prop} (hr : LaneRegs p.k S t₀ k' s)
     (hw : (⟨S, 2 ^ 16⟩ : Region) ∈ s.wr)
     (k : ∀ s', (∀ g, g ≠ .rax → g ≠ .rdx → s'.gpr g = s.gpr g) → s'.rd = s.rd → s'.wr = s.wr →
-      bytesAt s'.mem (at' S (Layout.laneB 0 + p.n + 32 + tOf p t₀ k' * p.n)) p.n =
+      bytesAt s'.mem (at' S (Layout.laneB 0 + p.n + 32 + tOf p.k t₀ k' * p.n)) p.n =
         bytesAt s.mem (at' S (Layout.laneA k' + p.n + 32)) p.n →
-      Frame [⟨at' S (Layout.laneB 0 + p.n + 32 + tOf p t₀ k' * p.n), p.n⟩] s.mem s'.mem → Q s') :
+      Frame [⟨at' S (Layout.laneB 0 + p.n + 32 + tOf p.k t₀ k' * p.n), p.n⟩] s.mem s'.mem → Q s') :
     WP isa (.block (Impl.SlhDsa.X86_64.Verify.rootLane p)) s Q := by
   have hn32 : p.n ≤ 32 := by omega_using [hn]
   have e8 : 8 * (p.n / 8) = p.n := by omega_using [hn]
@@ -403,7 +403,7 @@ theorem rootLane_ok {p : Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (hk :
   have eB : Layout.laneB 0 = 3808 := rfl
   unfold Impl.SlhDsa.X86_64.Verify.rootLane
   rw [hmsg]
-  obtain ⟨c, hc⟩ : ∃ c, c = tOf p t₀ k' := ⟨_, rfl⟩
+  obtain ⟨c, hc⟩ : ∃ c, c = tOf p.k t₀ k' := ⟨_, rfl⟩
   have h8 := hr.r8
   rw [← hc] at k h8
   have hcl : c < p.k := by simp only [hc, tOf]; omega
@@ -442,10 +442,10 @@ structure FRInv (p : Params) (S : Addr) (t₀ : Nat) (u₀ : State) (V : Nat →
 theorem rstepF {p : Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (hk : p.k ≤ 35)
     {S : Addr} {t₀ K : Nat} {u₀ u : State} {V : Nat → List Byte} (hK : K < 4) (ht₀ : t₀ < p.k)
     (hw : (⟨S, 2 ^ 16⟩ : Region) ∈ u₀.wr)
-    (hval : ∀ k < 4, bytesAt u₀.mem (at' S (Layout.laneA k + p.n + 32)) p.n = V (tOf p t₀ k))
-    (hu : FRInv p S t₀ u₀ V K u) (hr : LaneRegs p S t₀ K u) :
+    (hval : ∀ k < 4, bytesAt u₀.mem (at' S (Layout.laneA k + p.n + 32)) p.n = V (tOf p.k t₀ k))
+    (hu : FRInv p S t₀ u₀ V K u) (hr : LaneRegs p.k S t₀ K u) :
     WP isa (.block (Impl.SlhDsa.X86_64.Verify.rootLane p)) u fun u' =>
-      FRInv p S t₀ u₀ V (K + 1) u' ∧ LaneRegs p S t₀ K u' := by
+      FRInv p S t₀ u₀ V (K + 1) u' ∧ LaneRegs p.k S t₀ K u' := by
   have hn32 : p.n ≤ 32 := by omega_using [hn]
   have eA : ∀ c, Layout.laneA c = 3296 + 128 * c := fun c => rfl
   have eB : Layout.laneB 0 = 3808 := rfl
@@ -457,7 +457,7 @@ theorem rstepF {p : Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (hk : p.k 
       rw [eB]; exact Offset.disjoint S (by omega) (by omega) (by omega)
   refine rootLane_ok hn hk hK ht₀ hr (by rw [hu.wr]; exact hw) fun u' g' r' w' e' F' =>
     ⟨?_, hr.keep (g' _ (by decide) (by decide)) (g' _ (by decide) (by decide)) (g' _ (by decide) (by decide))⟩
-  obtain ⟨c, hc⟩ : ∃ c, c = tOf p t₀ K := ⟨_, rfl⟩
+  obtain ⟨c, hc⟩ : ∃ c, c = tOf p.k t₀ K := ⟨_, rfl⟩
   rw [← hc] at e' F'
   have hcl : c < p.k := by simp only [hc, tOf]; omega
   have hcn : c * p.n + p.n ≤ p.k * p.n := by rw [← Nat.succ_mul]; exact Nat.mul_le_mul_right _ hcl
@@ -491,7 +491,7 @@ set while below `k`. -/
 theorem froots_ok {p : Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (hk1 : 1 ≤ p.k) (hk : p.k ≤ 35)
     {S : Addr} {t₀ : Nat} {u₀ : State} {V : Nat → List Byte} (ht₀ : t₀ < p.k) (hbx : u₀.gpr .rbx = S)
     (hv0 : u₀.mem.readW (at' S (Layout.oVar 2 0)) 64 = BitVec.ofNat 64 t₀) (hw : (⟨S, 2 ^ 16⟩ : Region) ∈ u₀.wr)
-    (hval : ∀ k < 4, bytesAt u₀.mem (at' S (Layout.laneA k + p.n + 32)) p.n = V (tOf p t₀ k))
+    (hval : ∀ k < 4, bytesAt u₀.mem (at' S (Layout.laneA k + p.n + 32)) p.n = V (tOf p.k t₀ k))
     {Q : State → Prop}
     (k : ∀ u, (∀ g ∈ calleeSaved, u.gpr g = u₀.gpr g) →
       u.rd = u₀.rd → u.wr = u₀.wr →
@@ -500,14 +500,14 @@ theorem froots_ok {p : Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (hk1 : 
       (∀ c < p.k, bytesAt u.mem (at' S (Layout.laneB 0 + p.n + 32 + c * p.n)) p.n =
         if t₀ ≤ c ∧ c < t₀ + 4 then V c else bytesAt u₀.mem (at' S (Layout.laneB 0 + p.n + 32 + c * p.n)) p.n) →
       Frame [⟨at' S (Layout.laneB 0 + p.n + 32), p.k * p.n⟩, ⟨at' S (Layout.oVar 2 0), 8⟩] u₀.mem u.mem → Q u) :
-    WP isa (.seq (Impl.SlhDsa.X86_64.Verify.overLanes p (.block (Impl.SlhDsa.X86_64.Verify.rootLane p)))
+    WP isa (.seq (Impl.SlhDsa.X86_64.Verify.overLanes p.k (Impl.SlhDsa.X86_64.Fors.var 0) (.block (Impl.SlhDsa.X86_64.Verify.rootLane p)))
       (.block [.mov .rax (.mem (Impl.SlhDsa.X86_64.Fors.var 0)), .alu .add .rax (.imm 4),
         .store (Impl.SlhDsa.X86_64.Fors.var 0) .rax, .alu .cmp .rax (.imm (BitVec.ofNat 32 p.k))])) u₀ Q := by
   have hn32 : p.n ≤ 32 := by omega_using [hn]
-  refine WP.seq (WP.mono (overLanes_ok hk1 hk ht₀ (P := FRInv p S t₀ u₀ V)
+  refine WP.seq (WP.mono (overLanes_ok hk1 (by omega) ht₀ (P := FRInv p S t₀ u₀ V)
     (fun _ _ _ g m r w h => ⟨fun x hx => (g x hx).trans (h.gpr x hx), r.trans h.rd, w.trans h.wr, by rw [m]; exact h.frame,
       by rw [m]; exact h.ends⟩)
-    (fun _ hK _ hu hr => rstepF hn hk hK ht₀ hw hval hu hr) hbx hv0 hw
+    (fun _ hK _ hu hr => rstepF hn hk hK ht₀ hw hval hu hr) (by decide) hbx hv0 hw
     ⟨fun _ _ => rfl, rfl, rfl, Frame.refl _ _, fun c _ => by rw [ite_eq_right (by omega)]⟩) fun u hu => ?_)
   have eB : Layout.laneB 0 = 3808 := rfl
   have h35 : p.k * p.n ≤ 35 * 32 := Nat.mul_le_mul hk hn32
@@ -664,9 +664,9 @@ theorem forsGroup_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4
   refine froots_ok (V := rootOf p s.mem sig pkSeed a16 kp I) hn hk1 hk ht₀ (by rw [hcs₄ _ hbxcs, hbx])
     (by rw [hv0₄, hv0])
     (by rw [w₄, w₃, u₂.wr, w₁]; exact hw) (fun j hj => ?_) fun u g' r' w' v' c' e' F' => ?_
-  · have htj : tOf p t₀ j < p.k := by simp only [tOf]; omega
+  · have htj : tOf p.k t₀ j < p.k := by simp only [tOf]; omega
     have hsl := forsSig_le htj (Nat.le_refl p.a)
-    have e1 : p.n * (tOf p t₀ j * (p.a + 1) + 1) = p.n * (tOf p t₀ j * (p.a + 1)) + p.n := Nat.mul_succ _ _
+    have e1 : p.n * (tOf p.k t₀ j * (p.a + 1) + 1) = p.n * (tOf p.k t₀ j * (p.a + 1)) + p.n := Nat.mul_succ _ _
     have e2 : p.n * p.a = p.a * p.n := Nat.mul_comm _ _
     rw [v₄ j hj, authL, hsigG Fs₃ (by omega)]
     rfl

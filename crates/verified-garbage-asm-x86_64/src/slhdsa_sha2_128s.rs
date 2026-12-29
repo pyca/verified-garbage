@@ -4,7 +4,7 @@
 #![allow(dead_code)]
 
 /// The CPU features `vg_slhdsa_sha2_128s_keygen_avx512_shani` requires (`Artifact.features`).
-pub const VG_SLHDSA_SHA2_128S_KEYGEN_AVX512_SHANI_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::SSSE3 | verified_garbage_cpu::feature::SHA | verified_garbage_cpu::feature::AVX512F);
+pub const VG_SLHDSA_SHA2_128S_KEYGEN_AVX512_SHANI_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::SSSE3 | verified_garbage_cpu::feature::SHA | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX);
 
 /// SLH-DSA-SHA2-128s key generation from seeds, `slh_keygen_internal(SK.seed, SK.prf, PK.seed)` (FIPS 205 Algorithm 18): with `SK.seed ‖ SK.prf ‖ PK.seed` at `seeds`, writes the private key to `*sk` and the public key to `*pk`.
 ///
@@ -21,8 +21,8 @@ pub const VG_SLHDSA_SHA2_128S_KEYGEN_AVX512_SHANI_FEATURES: verified_garbage_cpu
 /// * `seeds` must be random bytes from an approved RBG (FIPS 205 §3.1), or seeds so generated before.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 205 §3.1).
 /// * `sk`, `pk` and `scratch` must not overlap each other or `seeds` (distinct Rust objects never do).
-/// * None of `seeds`, `sk`, `pk` and `scratch` may overlap the return address on the stack or the 208 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
-/// * The CPU must support the `avx`, `ssse3`, `sha` and `avx512f` target features.
+/// * None of `seeds`, `sk`, `pk` and `scratch` may overlap the return address on the stack or the 232 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `ssse3`, `sha`, `avx512f` and `avx` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_slhdsa_sha2_128s_keygen_avx512_shani(seeds: *const [u8; 48], sk: *mut [u8; 64], pk: *mut [u8; 32], scratch: *mut [u64; 8192]) {
     core::arch::naked_asm!(
@@ -35,11 +35,11 @@ lea rax, [rip + {vg_sha256_compress_shani}]
 .base64 "SImEJIAAAAA="
 call {vg_slhdsa_sha2_128s_keygen_shared}
 .base64 "SIHEiAAAAA=="
-call {vg_clear_vector_evex}
-.base64 "RTHbSIPsCPYEJABMiRwkSIHsuAAAAPYEJADF/n+EJJgAAADF/n9EJHjF/n9EJFjF/n9EJDjF/n9EJBjzD39EJAhMiRwkSIHEuAAAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSSIPECF3D"
+call {vg_clear_all_evex_216}
+.base64 "McBIg8QIXcM="
 .p2align 6"#,
         vg_slhdsa_sha2_128s_keygen_shared = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_keygen_shared::vg_slhdsa_sha2_128s_keygen_shared,
-        vg_clear_vector_evex = sym super::mldsa44::vg_clear_vector_evex::vg_clear_vector_evex,
+        vg_clear_all_evex_216 = sym super::slhdsa_sha2_128s::vg_clear_all_evex_216::vg_clear_all_evex_216,
         vg_slhdsa_sha2_thash4_n16_shani = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16_shani::vg_slhdsa_sha2_thash4_n16_shani,
         vg_slhdsa_sha2_wots4_n16_avx512_s136 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_wots4_n16_avx512_s136::vg_slhdsa_sha2_wots4_n16_avx512_s136,
         vg_sha256_compress_shani = sym super::sha256::vg_sha256_compress_shani::vg_sha256_compress_shani,
@@ -47,7 +47,7 @@ call {vg_clear_vector_evex}
 }
 
 /// The CPU features `vg_slhdsa_sha2_128s_sign_avx512_shani` requires (`Artifact.features`).
-pub const VG_SLHDSA_SHA2_128S_SIGN_AVX512_SHANI_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::SSSE3 | verified_garbage_cpu::feature::SHA | verified_garbage_cpu::feature::AVX512F);
+pub const VG_SLHDSA_SHA2_128S_SIGN_AVX512_SHANI_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::SSSE3 | verified_garbage_cpu::feature::SHA | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX);
 
 /// SLH-DSA-SHA2-128s signing, `slh_sign(M, ctx, SK)` (FIPS 205 Algorithm 22) on the randomness `*addrnd` (line 4): with the private key `*sk`, the `msg_len` bytes of the message at `msg` and the `ctx_len` bytes of the context string at `ctx`, writes the signature of the formatted message `M′ = 0 ‖ ctx_len ‖ ctx ‖ M` (line 8), `slh_sign_internal(M′, SK, addrnd)` (Algorithm 19), to `*sig`, and returns 1. Returns 2 if `ctx_len` is greater than 255 (FIPS 205 returns the error indication `⊥`): `*sig` is then unchanged.
 ///
@@ -68,7 +68,7 @@ pub const VG_SLHDSA_SHA2_128S_SIGN_AVX512_SHANI_FEATURES: verified_garbage_cpu::
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 205 §3.1).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx`, `addrnd` or the arguments on the stack (distinct Rust objects never do).
 /// * None of `sk`, `msg`, `ctx`, `addrnd`, `sig` and `scratch` may overlap the return address on the stack or the 232 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
-/// * The CPU must support the `avx`, `ssse3`, `sha` and `avx512f` target features.
+/// * The CPU must support the `ssse3`, `sha`, `avx512f` and `avx` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_slhdsa_sha2_128s_sign_avx512_shani(sk: *const [u8; 64], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, addrnd: *const [u8; 16], sig: *mut [u8; 7856], scratch: *mut [u64; 8192]) -> u32 {
     core::arch::naked_asm!(
@@ -87,11 +87,11 @@ lea rax, [rip + {vg_sha256_finalize_scratch_shani}]
 .base64 "SIlEJDg="
 call {vg_slhdsa_sha2_128s_sign_shared}
 .base64 "SIPEQA=="
-call {vg_clear_vector_evex}
-.base64 "RTHbSIPsCPYEJABMiRwkSIHs0AAAAPYEJADF/n+EJLAAAADF/n+EJJAAAADF/n9EJHDF/n9EJFDF/n9EJDDF/n9EJBDzD38EJEiBxNAAAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
+call {vg_clear_all_evex_216}
+.base64 "icBIg8QIXcM="
 .p2align 6"#,
         vg_slhdsa_sha2_128s_sign_shared = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_sign_shared::vg_slhdsa_sha2_128s_sign_shared,
-        vg_clear_vector_evex = sym super::mldsa44::vg_clear_vector_evex::vg_clear_vector_evex,
+        vg_clear_all_evex_216 = sym super::slhdsa_sha2_128s::vg_clear_all_evex_216::vg_clear_all_evex_216,
         vg_slhdsa_sha2_thash4_n16_shani = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16_shani::vg_slhdsa_sha2_thash4_n16_shani,
         vg_slhdsa_sha2_wots4_n16_avx512_s136 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_wots4_n16_avx512_s136::vg_slhdsa_sha2_wots4_n16_avx512_s136,
         vg_slhdsa_sha2_forsleaves_128s_avx512_s136 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_forsleaves_128s_avx512_s136::vg_slhdsa_sha2_forsleaves_128s_avx512_s136,
@@ -102,7 +102,7 @@ call {vg_clear_vector_evex}
 }
 
 /// The CPU features `vg_slhdsa_sha2_128s_sign_deterministic_avx512_shani` requires (`Artifact.features`).
-pub const VG_SLHDSA_SHA2_128S_SIGN_DETERMINISTIC_AVX512_SHANI_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::SSSE3 | verified_garbage_cpu::feature::SHA | verified_garbage_cpu::feature::AVX512F);
+pub const VG_SLHDSA_SHA2_128S_SIGN_DETERMINISTIC_AVX512_SHANI_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::SSSE3 | verified_garbage_cpu::feature::SHA | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX);
 
 /// SLH-DSA-SHA2-128s deterministic signing, the deterministic variant of `slh_sign(M, ctx, SK)` (FIPS 205 Algorithm 22, lines 4–7 skipped): with the private key `*sk`, the `msg_len` bytes of the message at `msg` and the `ctx_len` bytes of the context string at `ctx`, writes the signature of the formatted message `M′ = 0 ‖ ctx_len ‖ ctx ‖ M` (line 8), `slh_sign_internal(M′, SK)` (Algorithm 19) with `opt_rand ← PK.seed` (line 2; `PK.seed` is bytes `2n` to `3n - 1` of `*sk`), to `*sig`, and returns 1: what `vg_slhdsa_sha2_128s_sign` writes with `addrnd` pointing at `PK.seed`. Returns 2 if `ctx_len` is greater than 255 (FIPS 205 returns the error indication `⊥`): `*sig` is then unchanged.
 ///
@@ -121,7 +121,7 @@ pub const VG_SLHDSA_SHA2_128S_SIGN_DETERMINISTIC_AVX512_SHANI_FEATURES: verified
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 205 §3.1).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx` or the arguments on the stack (distinct Rust objects never do).
 /// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the return address on the stack or the 232 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
-/// * The CPU must support the `avx`, `ssse3`, `sha` and `avx512f` target features.
+/// * The CPU must support the `ssse3`, `sha`, `avx512f` and `avx` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_slhdsa_sha2_128s_sign_deterministic_avx512_shani(sk: *const [u8; 64], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 7856], scratch: *mut [u64; 8192]) -> u32 {
     core::arch::naked_asm!(
@@ -142,11 +142,11 @@ lea rax, [rip + {vg_sha256_finalize_scratch_shani}]
 .base64 "SIlEJDg="
 call {vg_slhdsa_sha2_128s_sign_deterministic_shared}
 .base64 "SIPEQA=="
-call {vg_clear_vector_evex}
-.base64 "RTHbSIPsCPYEJABMiRwkSIHs0AAAAPYEJADF/n+EJLAAAADF/n+EJJAAAADF/n9EJHDF/n9EJFDF/n9EJDDF/n9EJBDzD38EJEiBxNAAAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
+call {vg_clear_all_evex_216}
+.base64 "icBIg8QIXcM="
 .p2align 6"#,
         vg_slhdsa_sha2_128s_sign_deterministic_shared = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_sign_deterministic_shared::vg_slhdsa_sha2_128s_sign_deterministic_shared,
-        vg_clear_vector_evex = sym super::mldsa44::vg_clear_vector_evex::vg_clear_vector_evex,
+        vg_clear_all_evex_216 = sym super::slhdsa_sha2_128s::vg_clear_all_evex_216::vg_clear_all_evex_216,
         vg_slhdsa_sha2_128s_sign_body_s48 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_sign_body_s48::vg_slhdsa_sha2_128s_sign_body_s48,
         vg_slhdsa_sha2_thash4_n16_shani = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16_shani::vg_slhdsa_sha2_thash4_n16_shani,
         vg_slhdsa_sha2_wots4_n16_avx512_s136 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_wots4_n16_avx512_s136::vg_slhdsa_sha2_wots4_n16_avx512_s136,
@@ -158,7 +158,7 @@ call {vg_clear_vector_evex}
 }
 
 /// The CPU features `vg_slhdsa_sha2_128s_verify_avx512_shani` requires (`Artifact.features`).
-pub const VG_SLHDSA_SHA2_128S_VERIFY_AVX512_SHANI_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::SSSE3 | verified_garbage_cpu::feature::SHA | verified_garbage_cpu::feature::AVX512F);
+pub const VG_SLHDSA_SHA2_128S_VERIFY_AVX512_SHANI_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::SSSE3 | verified_garbage_cpu::feature::SHA | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX);
 
 /// SLH-DSA-SHA2-128s verification, `slh_verify(M, SIG, ctx, PK)` (FIPS 205 Algorithm 24): with the public key `*pk`, the `msg_len` bytes of the message at `msg`, the `ctx_len` bytes of the context string at `ctx` and the `sig_len` bytes of the signature at `sig`, returns 1 if the signature is valid, and 0 if it is not, if `ctx_len` is greater than 255, or if `sig_len` is not the length of a signature.
 ///
@@ -175,8 +175,8 @@ pub const VG_SLHDSA_SHA2_128S_VERIFY_AVX512_SHANI_FEATURES: verified_garbage_cpu
 /// * `scratch` must be valid for reads and writes of 65536 bytes.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 205 §3.1).
 /// * `scratch` must not overlap `pk`, `msg`, `ctx`, `sig` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `pk`, `msg`, `ctx`, `sig` and `scratch` may overlap the return address on the stack or the 208 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
-/// * The CPU must support the `avx`, `ssse3`, `sha` and `avx512f` target features.
+/// * None of `pk`, `msg`, `ctx`, `sig` and `scratch` may overlap the return address on the stack or the 232 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `ssse3`, `sha`, `avx512f` and `avx` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_slhdsa_sha2_128s_verify_avx512_shani(pk: *const [u8; 32], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const u8, sig_len: usize, scratch: *mut [u64; 8192]) -> u32 {
     core::arch::naked_asm!(
@@ -195,11 +195,11 @@ lea rax, [rip + {vg_sha256_finalize_scratch_shani}]
 .base64 "SIlEJDg="
 call {vg_slhdsa_sha2_128s_verify_shared}
 .base64 "SIPEQA=="
-call {vg_clear_vector_evex}
-.base64 "RTHbSIPsCPYEJABMiRwkSIHsuAAAAPYEJADF/n+EJJgAAADF/n9EJHjF/n9EJFjF/n9EJDjF/n9EJBjzD39EJAhMiRwkSIHEuAAAAEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSSIPECF3D"
+call {vg_clear_all_evex_216}
+.base64 "icBIg8QIXcM="
 .p2align 6"#,
         vg_slhdsa_sha2_128s_verify_shared = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_verify_shared::vg_slhdsa_sha2_128s_verify_shared,
-        vg_clear_vector_evex = sym super::mldsa44::vg_clear_vector_evex::vg_clear_vector_evex,
+        vg_clear_all_evex_216 = sym super::slhdsa_sha2_128s::vg_clear_all_evex_216::vg_clear_all_evex_216,
         vg_slhdsa_sha2_thash4_n16_shani = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16_shani::vg_slhdsa_sha2_thash4_n16_shani,
         vg_slhdsa_sha2_thash1_n16_shani = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash1_n16_shani::vg_slhdsa_sha2_thash1_n16_shani,
         vg_slhdsa_sha2_chains_n16_avx512_s112 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_chains_n16_avx512_s112::vg_slhdsa_sha2_chains_n16_avx512_s112,
@@ -210,7 +210,7 @@ call {vg_clear_vector_evex}
 }
 
 /// The CPU features `vg_slhdsa_sha2_128s_keygen_avx512` requires (`Artifact.features`).
-pub const VG_SLHDSA_SHA2_128S_KEYGEN_AVX512_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F);
+pub const VG_SLHDSA_SHA2_128S_KEYGEN_AVX512_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX);
 
 /// SLH-DSA-SHA2-128s key generation from seeds, `slh_keygen_internal(SK.seed, SK.prf, PK.seed)` (FIPS 205 Algorithm 18): with `SK.seed ‖ SK.prf ‖ PK.seed` at `seeds`, writes the private key to `*sk` and the public key to `*pk`.
 ///
@@ -227,8 +227,8 @@ pub const VG_SLHDSA_SHA2_128S_KEYGEN_AVX512_FEATURES: verified_garbage_cpu::Feat
 /// * `seeds` must be random bytes from an approved RBG (FIPS 205 §3.1), or seeds so generated before.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 205 §3.1).
 /// * `sk`, `pk` and `scratch` must not overlap each other or `seeds` (distinct Rust objects never do).
-/// * None of `seeds`, `sk`, `pk` and `scratch` may overlap the return address on the stack or the 208 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
-/// * The CPU must support the `avx` and `avx512f` target features.
+/// * None of `seeds`, `sk`, `pk` and `scratch` may overlap the return address on the stack or the 232 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `avx512f` and `avx` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_slhdsa_sha2_128s_keygen_avx512(seeds: *const [u8; 48], sk: *mut [u8; 64], pk: *mut [u8; 32], scratch: *mut [u64; 8192]) {
     core::arch::naked_asm!(
@@ -241,11 +241,11 @@ lea rax, [rip + {vg_sha256_compress}]
 .base64 "SImEJIAAAAA="
 call {vg_slhdsa_sha2_128s_keygen_shared}
 .base64 "SIHEiAAAAA=="
-call {vg_clear_vector_evex}
-.base64 "RTHbSIPsCPYEJABMiRwkSIHsuAAAAPYEJADF/n+EJJgAAADF/n9EJHjF/n9EJFjF/n9EJDjF/n9EJBjzD39EJAhMiRwkSIHEuAAAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSSIPECF3D"
+call {vg_clear_all_evex_216}
+.base64 "McBIg8QIXcM="
 .p2align 6"#,
         vg_slhdsa_sha2_128s_keygen_shared = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_keygen_shared::vg_slhdsa_sha2_128s_keygen_shared,
-        vg_clear_vector_evex = sym super::mldsa44::vg_clear_vector_evex::vg_clear_vector_evex,
+        vg_clear_all_evex_216 = sym super::slhdsa_sha2_128s::vg_clear_all_evex_216::vg_clear_all_evex_216,
         vg_slhdsa_sha2_thash4_n16 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16::vg_slhdsa_sha2_thash4_n16,
         vg_slhdsa_sha2_wots4_n16_avx512_s136 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_wots4_n16_avx512_s136::vg_slhdsa_sha2_wots4_n16_avx512_s136,
         vg_sha256_compress = sym super::sha256::vg_sha256_compress::vg_sha256_compress,
@@ -253,7 +253,7 @@ call {vg_clear_vector_evex}
 }
 
 /// The CPU features `vg_slhdsa_sha2_128s_sign_avx512` requires (`Artifact.features`).
-pub const VG_SLHDSA_SHA2_128S_SIGN_AVX512_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F);
+pub const VG_SLHDSA_SHA2_128S_SIGN_AVX512_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX);
 
 /// SLH-DSA-SHA2-128s signing, `slh_sign(M, ctx, SK)` (FIPS 205 Algorithm 22) on the randomness `*addrnd` (line 4): with the private key `*sk`, the `msg_len` bytes of the message at `msg` and the `ctx_len` bytes of the context string at `ctx`, writes the signature of the formatted message `M′ = 0 ‖ ctx_len ‖ ctx ‖ M` (line 8), `slh_sign_internal(M′, SK, addrnd)` (Algorithm 19), to `*sig`, and returns 1. Returns 2 if `ctx_len` is greater than 255 (FIPS 205 returns the error indication `⊥`): `*sig` is then unchanged.
 ///
@@ -274,7 +274,7 @@ pub const VG_SLHDSA_SHA2_128S_SIGN_AVX512_FEATURES: verified_garbage_cpu::Featur
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 205 §3.1).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx`, `addrnd` or the arguments on the stack (distinct Rust objects never do).
 /// * None of `sk`, `msg`, `ctx`, `addrnd`, `sig` and `scratch` may overlap the return address on the stack or the 232 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
-/// * The CPU must support the `avx` and `avx512f` target features.
+/// * The CPU must support the `avx512f` and `avx` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_slhdsa_sha2_128s_sign_avx512(sk: *const [u8; 64], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, addrnd: *const [u8; 16], sig: *mut [u8; 7856], scratch: *mut [u64; 8192]) -> u32 {
     core::arch::naked_asm!(
@@ -293,11 +293,11 @@ lea rax, [rip + {vg_sha256_finalize_scratch}]
 .base64 "SIlEJDg="
 call {vg_slhdsa_sha2_128s_sign_shared}
 .base64 "SIPEQA=="
-call {vg_clear_vector_evex}
-.base64 "RTHbSIPsCPYEJABMiRwkSIHs0AAAAPYEJADF/n+EJLAAAADF/n+EJJAAAADF/n9EJHDF/n9EJFDF/n9EJDDF/n9EJBDzD38EJEiBxNAAAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
+call {vg_clear_all_evex_216}
+.base64 "icBIg8QIXcM="
 .p2align 6"#,
         vg_slhdsa_sha2_128s_sign_shared = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_sign_shared::vg_slhdsa_sha2_128s_sign_shared,
-        vg_clear_vector_evex = sym super::mldsa44::vg_clear_vector_evex::vg_clear_vector_evex,
+        vg_clear_all_evex_216 = sym super::slhdsa_sha2_128s::vg_clear_all_evex_216::vg_clear_all_evex_216,
         vg_slhdsa_sha2_thash4_n16 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16::vg_slhdsa_sha2_thash4_n16,
         vg_slhdsa_sha2_wots4_n16_avx512_s136 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_wots4_n16_avx512_s136::vg_slhdsa_sha2_wots4_n16_avx512_s136,
         vg_slhdsa_sha2_forsleaves_128s_avx512_s136 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_forsleaves_128s_avx512_s136::vg_slhdsa_sha2_forsleaves_128s_avx512_s136,
@@ -308,7 +308,7 @@ call {vg_clear_vector_evex}
 }
 
 /// The CPU features `vg_slhdsa_sha2_128s_sign_deterministic_avx512` requires (`Artifact.features`).
-pub const VG_SLHDSA_SHA2_128S_SIGN_DETERMINISTIC_AVX512_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F);
+pub const VG_SLHDSA_SHA2_128S_SIGN_DETERMINISTIC_AVX512_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX);
 
 /// SLH-DSA-SHA2-128s deterministic signing, the deterministic variant of `slh_sign(M, ctx, SK)` (FIPS 205 Algorithm 22, lines 4–7 skipped): with the private key `*sk`, the `msg_len` bytes of the message at `msg` and the `ctx_len` bytes of the context string at `ctx`, writes the signature of the formatted message `M′ = 0 ‖ ctx_len ‖ ctx ‖ M` (line 8), `slh_sign_internal(M′, SK)` (Algorithm 19) with `opt_rand ← PK.seed` (line 2; `PK.seed` is bytes `2n` to `3n - 1` of `*sk`), to `*sig`, and returns 1: what `vg_slhdsa_sha2_128s_sign` writes with `addrnd` pointing at `PK.seed`. Returns 2 if `ctx_len` is greater than 255 (FIPS 205 returns the error indication `⊥`): `*sig` is then unchanged.
 ///
@@ -327,7 +327,7 @@ pub const VG_SLHDSA_SHA2_128S_SIGN_DETERMINISTIC_AVX512_FEATURES: verified_garba
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 205 §3.1).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx` or the arguments on the stack (distinct Rust objects never do).
 /// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the return address on the stack or the 232 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
-/// * The CPU must support the `avx` and `avx512f` target features.
+/// * The CPU must support the `avx512f` and `avx` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_slhdsa_sha2_128s_sign_deterministic_avx512(sk: *const [u8; 64], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 7856], scratch: *mut [u64; 8192]) -> u32 {
     core::arch::naked_asm!(
@@ -348,11 +348,11 @@ lea rax, [rip + {vg_sha256_finalize_scratch}]
 .base64 "SIlEJDg="
 call {vg_slhdsa_sha2_128s_sign_deterministic_shared}
 .base64 "SIPEQA=="
-call {vg_clear_vector_evex}
-.base64 "RTHbSIPsCPYEJABMiRwkSIHs0AAAAPYEJADF/n+EJLAAAADF/n+EJJAAAADF/n9EJHDF/n9EJFDF/n9EJDDF/n9EJBDzD38EJEiBxNAAAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
+call {vg_clear_all_evex_216}
+.base64 "icBIg8QIXcM="
 .p2align 6"#,
         vg_slhdsa_sha2_128s_sign_deterministic_shared = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_sign_deterministic_shared::vg_slhdsa_sha2_128s_sign_deterministic_shared,
-        vg_clear_vector_evex = sym super::mldsa44::vg_clear_vector_evex::vg_clear_vector_evex,
+        vg_clear_all_evex_216 = sym super::slhdsa_sha2_128s::vg_clear_all_evex_216::vg_clear_all_evex_216,
         vg_slhdsa_sha2_128s_sign_body_s48 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_sign_body_s48::vg_slhdsa_sha2_128s_sign_body_s48,
         vg_slhdsa_sha2_thash4_n16 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16::vg_slhdsa_sha2_thash4_n16,
         vg_slhdsa_sha2_wots4_n16_avx512_s136 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_wots4_n16_avx512_s136::vg_slhdsa_sha2_wots4_n16_avx512_s136,
@@ -364,7 +364,7 @@ call {vg_clear_vector_evex}
 }
 
 /// The CPU features `vg_slhdsa_sha2_128s_verify_avx512` requires (`Artifact.features`).
-pub const VG_SLHDSA_SHA2_128S_VERIFY_AVX512_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F);
+pub const VG_SLHDSA_SHA2_128S_VERIFY_AVX512_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX);
 
 /// SLH-DSA-SHA2-128s verification, `slh_verify(M, SIG, ctx, PK)` (FIPS 205 Algorithm 24): with the public key `*pk`, the `msg_len` bytes of the message at `msg`, the `ctx_len` bytes of the context string at `ctx` and the `sig_len` bytes of the signature at `sig`, returns 1 if the signature is valid, and 0 if it is not, if `ctx_len` is greater than 255, or if `sig_len` is not the length of a signature.
 ///
@@ -381,8 +381,8 @@ pub const VG_SLHDSA_SHA2_128S_VERIFY_AVX512_FEATURES: verified_garbage_cpu::Feat
 /// * `scratch` must be valid for reads and writes of 65536 bytes.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 205 §3.1).
 /// * `scratch` must not overlap `pk`, `msg`, `ctx`, `sig` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `pk`, `msg`, `ctx`, `sig` and `scratch` may overlap the return address on the stack or the 208 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
-/// * The CPU must support the `avx` and `avx512f` target features.
+/// * None of `pk`, `msg`, `ctx`, `sig` and `scratch` may overlap the return address on the stack or the 232 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `avx512f` and `avx` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_slhdsa_sha2_128s_verify_avx512(pk: *const [u8; 32], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const u8, sig_len: usize, scratch: *mut [u64; 8192]) -> u32 {
     core::arch::naked_asm!(
@@ -401,11 +401,11 @@ lea rax, [rip + {vg_sha256_finalize_scratch}]
 .base64 "SIlEJDg="
 call {vg_slhdsa_sha2_128s_verify_shared}
 .base64 "SIPEQA=="
-call {vg_clear_vector_evex}
-.base64 "RTHbSIPsCPYEJABMiRwkSIHsuAAAAPYEJADF/n+EJJgAAADF/n9EJHjF/n9EJFjF/n9EJDjF/n9EJBjzD39EJAhMiRwkSIHEuAAAAEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSSIPECF3D"
+call {vg_clear_all_evex_216}
+.base64 "icBIg8QIXcM="
 .p2align 6"#,
         vg_slhdsa_sha2_128s_verify_shared = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_verify_shared::vg_slhdsa_sha2_128s_verify_shared,
-        vg_clear_vector_evex = sym super::mldsa44::vg_clear_vector_evex::vg_clear_vector_evex,
+        vg_clear_all_evex_216 = sym super::slhdsa_sha2_128s::vg_clear_all_evex_216::vg_clear_all_evex_216,
         vg_slhdsa_sha2_thash4_n16 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16::vg_slhdsa_sha2_thash4_n16,
         vg_slhdsa_sha2_thash1_n16 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash1_n16::vg_slhdsa_sha2_thash1_n16,
         vg_slhdsa_sha2_chains_n16_avx512_s112 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_chains_n16_avx512_s112::vg_slhdsa_sha2_chains_n16_avx512_s112,
@@ -433,7 +433,7 @@ pub const VG_SLHDSA_SHA2_128S_KEYGEN_SHANI_FEATURES: verified_garbage_cpu::Featu
 /// * `seeds` must be random bytes from an approved RBG (FIPS 205 §3.1), or seeds so generated before.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 205 §3.1).
 /// * `sk`, `pk` and `scratch` must not overlap each other or `seeds` (distinct Rust objects never do).
-/// * None of `seeds`, `sk`, `pk` and `scratch` may overlap the return address on the stack or the 208 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `seeds`, `sk`, `pk` and `scratch` may overlap the return address on the stack or the 232 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `ssse3` and `sha` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_slhdsa_sha2_128s_keygen_shani(seeds: *const [u8; 48], sk: *mut [u8; 64], pk: *mut [u8; 32], scratch: *mut [u64; 8192]) {
@@ -447,11 +447,11 @@ lea rax, [rip + {vg_sha256_compress_shani}]
 .base64 "SImEJIAAAAA="
 call {vg_slhdsa_sha2_128s_keygen_shared}
 .base64 "SIHEiAAAAA=="
-call {vg_clear_vector_sse}
-.base64 "RTHbSIPsCPYEJABMiRwkSIHsuAAAAPYEJADzD3+EJKgAAADzD3+EJJgAAADzD3+EJIgAAADzD39EJHjzD39EJGjzD39EJFjzD39EJEjzD39EJDjzD39EJCjzD39EJBjzD39EJAhMiRwkSIHEuAAAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSSIPECF3D"
+call {vg_clear_all_sse_216}
+.base64 "McBIg8QIXcM="
 .p2align 6"#,
         vg_slhdsa_sha2_128s_keygen_shared = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_keygen_shared::vg_slhdsa_sha2_128s_keygen_shared,
-        vg_clear_vector_sse = sym super::mldsa44::vg_clear_vector_sse::vg_clear_vector_sse,
+        vg_clear_all_sse_216 = sym super::slhdsa_sha2_128s::vg_clear_all_sse_216::vg_clear_all_sse_216,
         vg_slhdsa_sha2_thash4_n16_shani = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16_shani::vg_slhdsa_sha2_thash4_n16_shani,
         vg_slhdsa_wots4_n16_s136 = sym super::slhdsa_sha2_128s::vg_slhdsa_wots4_n16_s136::vg_slhdsa_wots4_n16_s136,
         vg_sha256_compress_shani = sym super::sha256::vg_sha256_compress_shani::vg_sha256_compress_shani,
@@ -499,11 +499,11 @@ lea rax, [rip + {vg_sha256_finalize_scratch_shani}]
 .base64 "SIlEJDg="
 call {vg_slhdsa_sha2_128s_sign_shared}
 .base64 "SIPEQA=="
-call {vg_clear_vector_sse}
-.base64 "RTHbSIPsCPYEJABMiRwkSIHs0AAAAPYEJADzD3+EJMAAAADzD3+EJLAAAADzD3+EJKAAAADzD3+EJJAAAADzD3+EJIAAAADzD39EJHDzD39EJGDzD39EJFDzD39EJEDzD39EJDDzD39EJCDzD39EJBDzD38EJEiBxNAAAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
+call {vg_clear_all_sse_216}
+.base64 "icBIg8QIXcM="
 .p2align 6"#,
         vg_slhdsa_sha2_128s_sign_shared = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_sign_shared::vg_slhdsa_sha2_128s_sign_shared,
-        vg_clear_vector_sse = sym super::mldsa44::vg_clear_vector_sse::vg_clear_vector_sse,
+        vg_clear_all_sse_216 = sym super::slhdsa_sha2_128s::vg_clear_all_sse_216::vg_clear_all_sse_216,
         vg_slhdsa_sha2_thash4_n16_shani = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16_shani::vg_slhdsa_sha2_thash4_n16_shani,
         vg_slhdsa_wots4_n16_s136 = sym super::slhdsa_sha2_128s::vg_slhdsa_wots4_n16_s136::vg_slhdsa_wots4_n16_s136,
         vg_slhdsa_forsleaves_128s_s136 = sym super::slhdsa_sha2_128s::vg_slhdsa_forsleaves_128s_s136::vg_slhdsa_forsleaves_128s_s136,
@@ -554,11 +554,11 @@ lea rax, [rip + {vg_sha256_finalize_scratch_shani}]
 .base64 "SIlEJDg="
 call {vg_slhdsa_sha2_128s_sign_deterministic_shared}
 .base64 "SIPEQA=="
-call {vg_clear_vector_sse}
-.base64 "RTHbSIPsCPYEJABMiRwkSIHs0AAAAPYEJADzD3+EJMAAAADzD3+EJLAAAADzD3+EJKAAAADzD3+EJJAAAADzD3+EJIAAAADzD39EJHDzD39EJGDzD39EJFDzD39EJEDzD39EJDDzD39EJCDzD39EJBDzD38EJEiBxNAAAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
+call {vg_clear_all_sse_216}
+.base64 "icBIg8QIXcM="
 .p2align 6"#,
         vg_slhdsa_sha2_128s_sign_deterministic_shared = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_sign_deterministic_shared::vg_slhdsa_sha2_128s_sign_deterministic_shared,
-        vg_clear_vector_sse = sym super::mldsa44::vg_clear_vector_sse::vg_clear_vector_sse,
+        vg_clear_all_sse_216 = sym super::slhdsa_sha2_128s::vg_clear_all_sse_216::vg_clear_all_sse_216,
         vg_slhdsa_sha2_128s_sign_body_s48 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_sign_body_s48::vg_slhdsa_sha2_128s_sign_body_s48,
         vg_slhdsa_sha2_thash4_n16_shani = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16_shani::vg_slhdsa_sha2_thash4_n16_shani,
         vg_slhdsa_wots4_n16_s136 = sym super::slhdsa_sha2_128s::vg_slhdsa_wots4_n16_s136::vg_slhdsa_wots4_n16_s136,
@@ -587,7 +587,7 @@ pub const VG_SLHDSA_SHA2_128S_VERIFY_SHANI_FEATURES: verified_garbage_cpu::Featu
 /// * `scratch` must be valid for reads and writes of 65536 bytes.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 205 §3.1).
 /// * `scratch` must not overlap `pk`, `msg`, `ctx`, `sig` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `pk`, `msg`, `ctx`, `sig` and `scratch` may overlap the return address on the stack or the 208 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `pk`, `msg`, `ctx`, `sig` and `scratch` may overlap the return address on the stack or the 232 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `ssse3` and `sha` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_slhdsa_sha2_128s_verify_shani(pk: *const [u8; 32], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const u8, sig_len: usize, scratch: *mut [u64; 8192]) -> u32 {
@@ -607,11 +607,11 @@ lea rax, [rip + {vg_sha256_finalize_scratch_shani}]
 .base64 "SIlEJDg="
 call {vg_slhdsa_sha2_128s_verify_shared}
 .base64 "SIPEQA=="
-call {vg_clear_vector_sse}
-.base64 "RTHbSIPsCPYEJABMiRwkSIHsuAAAAPYEJADzD3+EJKgAAADzD3+EJJgAAADzD3+EJIgAAADzD39EJHjzD39EJGjzD39EJFjzD39EJEjzD39EJDjzD39EJCjzD39EJBjzD39EJAhMiRwkSIHEuAAAAEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSSIPECF3D"
+call {vg_clear_all_sse_216}
+.base64 "icBIg8QIXcM="
 .p2align 6"#,
         vg_slhdsa_sha2_128s_verify_shared = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_verify_shared::vg_slhdsa_sha2_128s_verify_shared,
-        vg_clear_vector_sse = sym super::mldsa44::vg_clear_vector_sse::vg_clear_vector_sse,
+        vg_clear_all_sse_216 = sym super::slhdsa_sha2_128s::vg_clear_all_sse_216::vg_clear_all_sse_216,
         vg_slhdsa_sha2_thash4_n16_shani = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16_shani::vg_slhdsa_sha2_thash4_n16_shani,
         vg_slhdsa_sha2_thash1_n16_shani = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash1_n16_shani::vg_slhdsa_sha2_thash1_n16_shani,
         vg_slhdsa_chains_n16_s112 = sym super::slhdsa_sha2_128s::vg_slhdsa_chains_n16_s112::vg_slhdsa_chains_n16_s112,
@@ -622,7 +622,7 @@ call {vg_clear_vector_sse}
 }
 
 /// The CPU features `vg_slhdsa_sha2_128s_keygen_avx2` requires (`Artifact.features`).
-pub const VG_SLHDSA_SHA2_128S_KEYGEN_AVX2_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX2);
+pub const VG_SLHDSA_SHA2_128S_KEYGEN_AVX2_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX);
 
 /// SLH-DSA-SHA2-128s key generation from seeds, `slh_keygen_internal(SK.seed, SK.prf, PK.seed)` (FIPS 205 Algorithm 18): with `SK.seed ‖ SK.prf ‖ PK.seed` at `seeds`, writes the private key to `*sk` and the public key to `*pk`.
 ///
@@ -639,8 +639,8 @@ pub const VG_SLHDSA_SHA2_128S_KEYGEN_AVX2_FEATURES: verified_garbage_cpu::Featur
 /// * `seeds` must be random bytes from an approved RBG (FIPS 205 §3.1), or seeds so generated before.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 205 §3.1).
 /// * `sk`, `pk` and `scratch` must not overlap each other or `seeds` (distinct Rust objects never do).
-/// * None of `seeds`, `sk`, `pk` and `scratch` may overlap the return address on the stack or the 208 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
-/// * The CPU must support the `avx` and `avx2` target features.
+/// * None of `seeds`, `sk`, `pk` and `scratch` may overlap the return address on the stack or the 232 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `avx2` and `avx` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_slhdsa_sha2_128s_keygen_avx2(seeds: *const [u8; 48], sk: *mut [u8; 64], pk: *mut [u8; 32], scratch: *mut [u64; 8192]) {
     core::arch::naked_asm!(
@@ -653,11 +653,11 @@ lea rax, [rip + {vg_sha256_compress}]
 .base64 "SImEJIAAAAA="
 call {vg_slhdsa_sha2_128s_keygen_shared}
 .base64 "SIHEiAAAAA=="
-call {vg_clear_vector_avx}
-.base64 "RTHbSIPsCPYEJABMiRwkSIHsuAAAAPYEJADF/n+EJJgAAADF/n9EJHjF/n9EJFjF/n9EJDjF/n9EJBjzD39EJAhMiRwkSIHEuAAAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSSIPECF3D"
+call {vg_clear_all_avx_216}
+.base64 "McBIg8QIXcM="
 .p2align 6"#,
         vg_slhdsa_sha2_128s_keygen_shared = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_keygen_shared::vg_slhdsa_sha2_128s_keygen_shared,
-        vg_clear_vector_avx = sym super::mldsa44::vg_clear_vector_avx::vg_clear_vector_avx,
+        vg_clear_all_avx_216 = sym super::slhdsa_sha2_128s::vg_clear_all_avx_216::vg_clear_all_avx_216,
         vg_slhdsa_sha2_thash4_n16 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16::vg_slhdsa_sha2_thash4_n16,
         vg_slhdsa_sha2_wots4_n16_avx2_s136 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_wots4_n16_avx2_s136::vg_slhdsa_sha2_wots4_n16_avx2_s136,
         vg_sha256_compress = sym super::sha256::vg_sha256_compress::vg_sha256_compress,
@@ -665,7 +665,7 @@ call {vg_clear_vector_avx}
 }
 
 /// The CPU features `vg_slhdsa_sha2_128s_sign_avx2` requires (`Artifact.features`).
-pub const VG_SLHDSA_SHA2_128S_SIGN_AVX2_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX2);
+pub const VG_SLHDSA_SHA2_128S_SIGN_AVX2_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX);
 
 /// SLH-DSA-SHA2-128s signing, `slh_sign(M, ctx, SK)` (FIPS 205 Algorithm 22) on the randomness `*addrnd` (line 4): with the private key `*sk`, the `msg_len` bytes of the message at `msg` and the `ctx_len` bytes of the context string at `ctx`, writes the signature of the formatted message `M′ = 0 ‖ ctx_len ‖ ctx ‖ M` (line 8), `slh_sign_internal(M′, SK, addrnd)` (Algorithm 19), to `*sig`, and returns 1. Returns 2 if `ctx_len` is greater than 255 (FIPS 205 returns the error indication `⊥`): `*sig` is then unchanged.
 ///
@@ -686,7 +686,7 @@ pub const VG_SLHDSA_SHA2_128S_SIGN_AVX2_FEATURES: verified_garbage_cpu::Features
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 205 §3.1).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx`, `addrnd` or the arguments on the stack (distinct Rust objects never do).
 /// * None of `sk`, `msg`, `ctx`, `addrnd`, `sig` and `scratch` may overlap the return address on the stack or the 232 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
-/// * The CPU must support the `avx` and `avx2` target features.
+/// * The CPU must support the `avx2` and `avx` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_slhdsa_sha2_128s_sign_avx2(sk: *const [u8; 64], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, addrnd: *const [u8; 16], sig: *mut [u8; 7856], scratch: *mut [u64; 8192]) -> u32 {
     core::arch::naked_asm!(
@@ -705,11 +705,11 @@ lea rax, [rip + {vg_sha256_finalize_scratch}]
 .base64 "SIlEJDg="
 call {vg_slhdsa_sha2_128s_sign_shared}
 .base64 "SIPEQA=="
-call {vg_clear_vector_avx}
-.base64 "RTHbSIPsCPYEJABMiRwkSIHs0AAAAPYEJADF/n+EJLAAAADF/n+EJJAAAADF/n9EJHDF/n9EJFDF/n9EJDDF/n9EJBDzD38EJEiBxNAAAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
+call {vg_clear_all_avx_216}
+.base64 "icBIg8QIXcM="
 .p2align 6"#,
         vg_slhdsa_sha2_128s_sign_shared = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_sign_shared::vg_slhdsa_sha2_128s_sign_shared,
-        vg_clear_vector_avx = sym super::mldsa44::vg_clear_vector_avx::vg_clear_vector_avx,
+        vg_clear_all_avx_216 = sym super::slhdsa_sha2_128s::vg_clear_all_avx_216::vg_clear_all_avx_216,
         vg_slhdsa_sha2_thash4_n16 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16::vg_slhdsa_sha2_thash4_n16,
         vg_slhdsa_sha2_wots4_n16_avx2_s136 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_wots4_n16_avx2_s136::vg_slhdsa_sha2_wots4_n16_avx2_s136,
         vg_slhdsa_sha2_forsleaves_128s_avx2_s136 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_forsleaves_128s_avx2_s136::vg_slhdsa_sha2_forsleaves_128s_avx2_s136,
@@ -720,7 +720,7 @@ call {vg_clear_vector_avx}
 }
 
 /// The CPU features `vg_slhdsa_sha2_128s_sign_deterministic_avx2` requires (`Artifact.features`).
-pub const VG_SLHDSA_SHA2_128S_SIGN_DETERMINISTIC_AVX2_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX2);
+pub const VG_SLHDSA_SHA2_128S_SIGN_DETERMINISTIC_AVX2_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX);
 
 /// SLH-DSA-SHA2-128s deterministic signing, the deterministic variant of `slh_sign(M, ctx, SK)` (FIPS 205 Algorithm 22, lines 4–7 skipped): with the private key `*sk`, the `msg_len` bytes of the message at `msg` and the `ctx_len` bytes of the context string at `ctx`, writes the signature of the formatted message `M′ = 0 ‖ ctx_len ‖ ctx ‖ M` (line 8), `slh_sign_internal(M′, SK)` (Algorithm 19) with `opt_rand ← PK.seed` (line 2; `PK.seed` is bytes `2n` to `3n - 1` of `*sk`), to `*sig`, and returns 1: what `vg_slhdsa_sha2_128s_sign` writes with `addrnd` pointing at `PK.seed`. Returns 2 if `ctx_len` is greater than 255 (FIPS 205 returns the error indication `⊥`): `*sig` is then unchanged.
 ///
@@ -739,7 +739,7 @@ pub const VG_SLHDSA_SHA2_128S_SIGN_DETERMINISTIC_AVX2_FEATURES: verified_garbage
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 205 §3.1).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx` or the arguments on the stack (distinct Rust objects never do).
 /// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the return address on the stack or the 232 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
-/// * The CPU must support the `avx` and `avx2` target features.
+/// * The CPU must support the `avx2` and `avx` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_slhdsa_sha2_128s_sign_deterministic_avx2(sk: *const [u8; 64], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 7856], scratch: *mut [u64; 8192]) -> u32 {
     core::arch::naked_asm!(
@@ -760,11 +760,11 @@ lea rax, [rip + {vg_sha256_finalize_scratch}]
 .base64 "SIlEJDg="
 call {vg_slhdsa_sha2_128s_sign_deterministic_shared}
 .base64 "SIPEQA=="
-call {vg_clear_vector_avx}
-.base64 "RTHbSIPsCPYEJABMiRwkSIHs0AAAAPYEJADF/n+EJLAAAADF/n+EJJAAAADF/n9EJHDF/n9EJFDF/n9EJDDF/n9EJBDzD38EJEiBxNAAAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
+call {vg_clear_all_avx_216}
+.base64 "icBIg8QIXcM="
 .p2align 6"#,
         vg_slhdsa_sha2_128s_sign_deterministic_shared = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_sign_deterministic_shared::vg_slhdsa_sha2_128s_sign_deterministic_shared,
-        vg_clear_vector_avx = sym super::mldsa44::vg_clear_vector_avx::vg_clear_vector_avx,
+        vg_clear_all_avx_216 = sym super::slhdsa_sha2_128s::vg_clear_all_avx_216::vg_clear_all_avx_216,
         vg_slhdsa_sha2_128s_sign_body_s48 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_sign_body_s48::vg_slhdsa_sha2_128s_sign_body_s48,
         vg_slhdsa_sha2_thash4_n16 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16::vg_slhdsa_sha2_thash4_n16,
         vg_slhdsa_sha2_wots4_n16_avx2_s136 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_wots4_n16_avx2_s136::vg_slhdsa_sha2_wots4_n16_avx2_s136,
@@ -793,7 +793,7 @@ pub const VG_SLHDSA_SHA2_128S_VERIFY_AVX2_FEATURES: verified_garbage_cpu::Featur
 /// * `scratch` must be valid for reads and writes of 65536 bytes.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 205 §3.1).
 /// * `scratch` must not overlap `pk`, `msg`, `ctx`, `sig` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `pk`, `msg`, `ctx`, `sig` and `scratch` may overlap the return address on the stack or the 208 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `pk`, `msg`, `ctx`, `sig` and `scratch` may overlap the return address on the stack or the 232 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx` and `avx2` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_slhdsa_sha2_128s_verify_avx2(pk: *const [u8; 32], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const u8, sig_len: usize, scratch: *mut [u64; 8192]) -> u32 {
@@ -813,11 +813,11 @@ lea rax, [rip + {vg_sha256_finalize_scratch}]
 .base64 "SIlEJDg="
 call {vg_slhdsa_sha2_128s_verify_shared}
 .base64 "SIPEQA=="
-call {vg_clear_vector_avx}
-.base64 "RTHbSIPsCPYEJABMiRwkSIHsuAAAAPYEJADF/n+EJJgAAADF/n9EJHjF/n9EJFjF/n9EJDjF/n9EJBjzD39EJAhMiRwkSIHEuAAAAEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSSIPECF3D"
+call {vg_clear_all_avx_216}
+.base64 "icBIg8QIXcM="
 .p2align 6"#,
         vg_slhdsa_sha2_128s_verify_shared = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_verify_shared::vg_slhdsa_sha2_128s_verify_shared,
-        vg_clear_vector_avx = sym super::mldsa44::vg_clear_vector_avx::vg_clear_vector_avx,
+        vg_clear_all_avx_216 = sym super::slhdsa_sha2_128s::vg_clear_all_avx_216::vg_clear_all_avx_216,
         vg_slhdsa_sha2_thash4_n16 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16::vg_slhdsa_sha2_thash4_n16,
         vg_slhdsa_sha2_thash1_n16 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash1_n16::vg_slhdsa_sha2_thash1_n16,
         vg_slhdsa_sha2_chains_n16_avx2_s112 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_chains_n16_avx2_s112::vg_slhdsa_sha2_chains_n16_avx2_s112,
@@ -842,7 +842,7 @@ call {vg_clear_vector_avx}
 /// * `seeds` must be random bytes from an approved RBG (FIPS 205 §3.1), or seeds so generated before.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 205 §3.1).
 /// * `sk`, `pk` and `scratch` must not overlap each other or `seeds` (distinct Rust objects never do).
-/// * None of `seeds`, `sk`, `pk` and `scratch` may overlap the return address on the stack or the 208 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `seeds`, `sk`, `pk` and `scratch` may overlap the return address on the stack or the 232 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_slhdsa_sha2_128s_keygen(seeds: *const [u8; 48], sk: *mut [u8; 64], pk: *mut [u8; 32], scratch: *mut [u64; 8192]) {
     core::arch::naked_asm!(
@@ -855,11 +855,11 @@ lea rax, [rip + {vg_sha256_compress}]
 .base64 "SImEJIAAAAA="
 call {vg_slhdsa_sha2_128s_keygen_shared}
 .base64 "SIHEiAAAAA=="
-call {vg_clear_vector_sse}
-.base64 "RTHbSIPsCPYEJABMiRwkSIHsuAAAAPYEJADzD3+EJKgAAADzD3+EJJgAAADzD3+EJIgAAADzD39EJHjzD39EJGjzD39EJFjzD39EJEjzD39EJDjzD39EJCjzD39EJBjzD39EJAhMiRwkSIHEuAAAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSSIPECF3D"
+call {vg_clear_all_sse_216}
+.base64 "McBIg8QIXcM="
 .p2align 6"#,
         vg_slhdsa_sha2_128s_keygen_shared = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_keygen_shared::vg_slhdsa_sha2_128s_keygen_shared,
-        vg_clear_vector_sse = sym super::mldsa44::vg_clear_vector_sse::vg_clear_vector_sse,
+        vg_clear_all_sse_216 = sym super::slhdsa_sha2_128s::vg_clear_all_sse_216::vg_clear_all_sse_216,
         vg_slhdsa_sha2_thash4_n16 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16::vg_slhdsa_sha2_thash4_n16,
         vg_slhdsa_wots4_n16_s136 = sym super::slhdsa_sha2_128s::vg_slhdsa_wots4_n16_s136::vg_slhdsa_wots4_n16_s136,
         vg_sha256_compress = sym super::sha256::vg_sha256_compress::vg_sha256_compress,
@@ -903,11 +903,11 @@ lea rax, [rip + {vg_sha256_finalize_scratch}]
 .base64 "SIlEJDg="
 call {vg_slhdsa_sha2_128s_sign_shared}
 .base64 "SIPEQA=="
-call {vg_clear_vector_sse}
-.base64 "RTHbSIPsCPYEJABMiRwkSIHs0AAAAPYEJADzD3+EJMAAAADzD3+EJLAAAADzD3+EJKAAAADzD3+EJJAAAADzD3+EJIAAAADzD39EJHDzD39EJGDzD39EJFDzD39EJEDzD39EJDDzD39EJCDzD39EJBDzD38EJEiBxNAAAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
+call {vg_clear_all_sse_216}
+.base64 "icBIg8QIXcM="
 .p2align 6"#,
         vg_slhdsa_sha2_128s_sign_shared = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_sign_shared::vg_slhdsa_sha2_128s_sign_shared,
-        vg_clear_vector_sse = sym super::mldsa44::vg_clear_vector_sse::vg_clear_vector_sse,
+        vg_clear_all_sse_216 = sym super::slhdsa_sha2_128s::vg_clear_all_sse_216::vg_clear_all_sse_216,
         vg_slhdsa_sha2_thash4_n16 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16::vg_slhdsa_sha2_thash4_n16,
         vg_slhdsa_wots4_n16_s136 = sym super::slhdsa_sha2_128s::vg_slhdsa_wots4_n16_s136::vg_slhdsa_wots4_n16_s136,
         vg_slhdsa_forsleaves_128s_s136 = sym super::slhdsa_sha2_128s::vg_slhdsa_forsleaves_128s_s136::vg_slhdsa_forsleaves_128s_s136,
@@ -954,11 +954,11 @@ lea rax, [rip + {vg_sha256_finalize_scratch}]
 .base64 "SIlEJDg="
 call {vg_slhdsa_sha2_128s_sign_deterministic_shared}
 .base64 "SIPEQA=="
-call {vg_clear_vector_sse}
-.base64 "RTHbSIPsCPYEJABMiRwkSIHs0AAAAPYEJADzD3+EJMAAAADzD3+EJLAAAADzD3+EJKAAAADzD3+EJJAAAADzD3+EJIAAAADzD39EJHDzD39EJGDzD39EJFDzD39EJEDzD39EJDDzD39EJCDzD39EJBDzD38EJEiBxNAAAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
+call {vg_clear_all_sse_216}
+.base64 "icBIg8QIXcM="
 .p2align 6"#,
         vg_slhdsa_sha2_128s_sign_deterministic_shared = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_sign_deterministic_shared::vg_slhdsa_sha2_128s_sign_deterministic_shared,
-        vg_clear_vector_sse = sym super::mldsa44::vg_clear_vector_sse::vg_clear_vector_sse,
+        vg_clear_all_sse_216 = sym super::slhdsa_sha2_128s::vg_clear_all_sse_216::vg_clear_all_sse_216,
         vg_slhdsa_sha2_128s_sign_body_s48 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_sign_body_s48::vg_slhdsa_sha2_128s_sign_body_s48,
         vg_slhdsa_sha2_thash4_n16 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16::vg_slhdsa_sha2_thash4_n16,
         vg_slhdsa_wots4_n16_s136 = sym super::slhdsa_sha2_128s::vg_slhdsa_wots4_n16_s136::vg_slhdsa_wots4_n16_s136,
@@ -984,7 +984,7 @@ call {vg_clear_vector_sse}
 /// * `scratch` must be valid for reads and writes of 65536 bytes.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 205 §3.1).
 /// * `scratch` must not overlap `pk`, `msg`, `ctx`, `sig` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `pk`, `msg`, `ctx`, `sig` and `scratch` may overlap the return address on the stack or the 208 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `pk`, `msg`, `ctx`, `sig` and `scratch` may overlap the return address on the stack or the 232 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_slhdsa_sha2_128s_verify(pk: *const [u8; 32], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const u8, sig_len: usize, scratch: *mut [u64; 8192]) -> u32 {
     core::arch::naked_asm!(
@@ -1003,11 +1003,11 @@ lea rax, [rip + {vg_sha256_finalize_scratch}]
 .base64 "SIlEJDg="
 call {vg_slhdsa_sha2_128s_verify_shared}
 .base64 "SIPEQA=="
-call {vg_clear_vector_sse}
-.base64 "RTHbSIPsCPYEJABMiRwkSIHsuAAAAPYEJADzD3+EJKgAAADzD3+EJJgAAADzD3+EJIgAAADzD39EJHjzD39EJGjzD39EJFjzD39EJEjzD39EJDjzD39EJCjzD39EJBjzD39EJAhMiRwkSIHEuAAAAEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSSIPECF3D"
+call {vg_clear_all_sse_216}
+.base64 "icBIg8QIXcM="
 .p2align 6"#,
         vg_slhdsa_sha2_128s_verify_shared = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_verify_shared::vg_slhdsa_sha2_128s_verify_shared,
-        vg_clear_vector_sse = sym super::mldsa44::vg_clear_vector_sse::vg_clear_vector_sse,
+        vg_clear_all_sse_216 = sym super::slhdsa_sha2_128s::vg_clear_all_sse_216::vg_clear_all_sse_216,
         vg_slhdsa_sha2_thash4_n16 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16::vg_slhdsa_sha2_thash4_n16,
         vg_slhdsa_sha2_thash1_n16 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash1_n16::vg_slhdsa_sha2_thash1_n16,
         vg_slhdsa_chains_n16_s112 = sym super::slhdsa_sha2_128s::vg_slhdsa_chains_n16_s112::vg_slhdsa_chains_n16_s112,
@@ -1036,6 +1036,18 @@ pub(crate) unsafe extern "sysv64" fn vg_slhdsa_sha2_128s_public_key(sk: *const [
 .p2align 6"#,
     )
 }
+
+#[rustfmt::skip]
+#[path = "internal/vg_clear_all_avx_216.rs"]
+pub(crate) mod vg_clear_all_avx_216;
+
+#[rustfmt::skip]
+#[path = "internal/vg_clear_all_evex_216.rs"]
+pub(crate) mod vg_clear_all_evex_216;
+
+#[rustfmt::skip]
+#[path = "internal/vg_clear_all_sse_216.rs"]
+pub(crate) mod vg_clear_all_sse_216;
 
 #[rustfmt::skip]
 #[path = "internal/vg_slhdsa_chains_n16_s112.rs"]
@@ -1088,6 +1100,10 @@ pub(crate) mod vg_slhdsa_sha2_chains_n16_avx2_s112;
 #[rustfmt::skip]
 #[path = "internal/vg_slhdsa_sha2_chains_n16_avx512_s112.rs"]
 pub(crate) mod vg_slhdsa_sha2_chains_n16_avx512_s112;
+
+#[rustfmt::skip]
+#[path = "internal/vg_slhdsa_sha2_compress2_shani.rs"]
+pub(crate) mod vg_slhdsa_sha2_compress2_shani;
 
 #[rustfmt::skip]
 #[path = "internal/vg_slhdsa_sha2_forsleaves_128s_avx2_s136.rs"]

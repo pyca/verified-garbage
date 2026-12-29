@@ -56,40 +56,47 @@ theorem ct_fidx (h : ∀ x y, P x y → ∀ r ∈ [Reg.rbx, .rax], x.gpr r = y.g
     RelCT isa P (.block [.mov .r13 (.mem fidx), .mov .rsi (.mem (var 1))]) fun _ _ => True :=
   Levels.taintR _ h (hc := .block []) (by kernel_rfl)
 
+/-- The leaf and lane 0. -/
+theorem ct_initA (h : ∀ x y, P x y → ∀ r ∈ [Reg.rbx], x.gpr r = y.gpr r) :
+    RelCT isa P (.block [.mov .r9 (.mem (var 2)), .alu .add .r9 (.mem (var 3)), .mov .r11 (.reg .rbx)]) fun _ _ => True :=
+  Levels.taintR _ h (by taint_decide)
+
+/-- The signature's value, the leaf and lane 0. -/
+theorem ct_initB (h : ∀ x y, P x y → ∀ r ∈ [Reg.rbx], x.gpr r = y.gpr r) :
+    RelCT isa P (.block [.mov .rsi (.mem (var 1)), .mov .r9 (.mem (var 2)), .alu .add .r9 (.mem (var 3)),
+      .mov .r11 (.reg .rbx)]) fun _ _ => True :=
+  Levels.taintR _ h (by taint_decide)
+
 variable {p : Params} (hp : P6 p)
 include hp
 
-/-- The lanes for the private key values. -/
-theorem ct_lanesA (h : ∀ x y, P x y → ∀ r ∈ [Reg.rbx], x.gpr r = y.gpr r) :
-    RelCT isa P (.block (([.mov .r10 (.mem (var 4)), .alu .add .r10 (.mem (var 2)), .alu .add .r10 (.mem (var 3))] : List Instr) ++
-      (List.range 4).flatMap (fun k' => leafAdrs ⟨p.n, p.len⟩ 6 k' ++
-        copyWords .rbx (Layout.laneA k' + (⟨p.n, p.len⟩ : Impl.SlhDsa.X86_64.Layout).msgOff) .rbx Layout.oSkSeed
-          ((⟨p.n, p.len⟩ : Impl.SlhDsa.X86_64.Layout).n / 8)))) fun _ _ => True := by
-  simp only [Impl.SlhDsa.X86_64.Layout.msgOff]
-  rw [show leafAdrs ⟨p.n, p.len⟩ = leafAdrs ⟨p.n, 0⟩ from rfl]
+/-- The leaves' nodes, the leaf and lane 0. -/
+theorem ct_initC (h : ∀ x y, P x y → ∀ r ∈ [Reg.rbx], x.gpr r = y.gpr r) :
+    RelCT isa P (.block (([.mov .rdx (.mem (var 3))] : List Instr) ++ Impl.SlhDsa.X86_64.Wots.mulN p.n .rdx .rcx ++
+      ([.alu .add .rdx (.reg .rbx), .mov .r9 (.mem (var 3)), .mov .r11 (.reg .rbx)] : List Instr))) fun _ _ => True := by
   rcases hp with ⟨hn, -, -⟩ | ⟨hn, -, -⟩ | ⟨hn, -, -⟩ | ⟨hn, -, -⟩ | ⟨hn, -, -⟩ | ⟨hn, -, -⟩ <;>
     rw [hn] <;> exact Levels.taintR _ h (by taint_decide)
 
-/-- The capture of the private key values, after `rsi` = the signature. -/
-theorem ct_capture (h : ∀ x y, P x y → ∀ r ∈ [Reg.rbx, .rsi], x.gpr r = y.gpr r) :
-    RelCT isa P (.block (([.mov .rdx (.mem (var 2)), .alu .add .rdx (.mem (var 3))] : List Instr) ++
-      (List.range 4).flatMap (captureSk ⟨p.n, p.len⟩) ++
-      (List.range 4).flatMap (fun k' => setField .rbx (Layout.laneA k' +
-        (⟨p.n, p.len⟩ : Impl.SlhDsa.X86_64.Layout).adrsOff + 16) 3))) fun _ _ => True := by
-  simp only [Impl.SlhDsa.X86_64.Layout.adrsOff]
-  rw [show captureSk ⟨p.n, p.len⟩ = captureSk ⟨p.n, 0⟩ from rfl]
+/-- The loop over the lanes for the private key values, after `r9` = the leaf and `r11` = lane 0. -/
+theorem ct_lanesA (h : ∀ x y, P x y → ∀ r ∈ [Reg.rbx, .r9, .r11], x.gpr r = y.gpr r) :
+    RelCT isa P (Impl.SlhDsa.X86_64.Wots.laneLoop (skLane ⟨p.n, p.len⟩ ++ [Impl.SlhDsa.X86_64.Wots.nextA .r11])) fun _ _ => True := by
+  rw [show skLane ⟨p.n, p.len⟩ = skLane ⟨p.n, 0⟩ from rfl]
   rcases hp with ⟨hn, -, -⟩ | ⟨hn, -, -⟩ | ⟨hn, -, -⟩ | ⟨hn, -, -⟩ | ⟨hn, -, -⟩ | ⟨hn, -, -⟩ <;>
     rw [hn] <;> exact Levels.taintR _ h (by taint_decide)
 
-/-- The leaves to the nodes, after `rdx` = the leaf `j`. -/
-theorem ct_out (h : ∀ x y, P x y → ∀ r ∈ [Reg.rbx, .rdx], x.gpr r = y.gpr r) :
-    RelCT isa P (.block (Impl.SlhDsa.X86_64.Wots.mulN (⟨p.n, p.len⟩ : Impl.SlhDsa.X86_64.Layout).n .rdx .rcx ++
-      ([.alu .add .rdx (.reg .rbx)] : List Instr) ++
-      (List.range 4).flatMap (fun k' => copyWords .rdx (Layout.oN + (⟨p.n, p.len⟩ : Impl.SlhDsa.X86_64.Layout).n * k')
-        .rbx (Layout.laneA k' + (⟨p.n, p.len⟩ : Impl.SlhDsa.X86_64.Layout).msgOff)
-        ((⟨p.n, p.len⟩ : Impl.SlhDsa.X86_64.Layout).n / 8)) ++
-      ([.mov .rax (.mem (var 3)), .alu .add .rax (.imm 4), .store (var 3) .rax,
-        .alu .cmp .rax (.imm (BitVec.ofNat 32 (2 ^ s p.a)))] : List Instr))) fun _ _ => True := by
+/-- The loop that captures the private key values, after `rsi` = the signature, `r9` and `r11`. -/
+theorem ct_capture (h : ∀ x y, P x y → ∀ r ∈ [Reg.rsi, .r9, .r11], x.gpr r = y.gpr r) :
+    RelCT isa P (Impl.SlhDsa.X86_64.Wots.laneLoop (captureLane ⟨p.n, p.len⟩ ++ [Impl.SlhDsa.X86_64.Wots.nextA .r11])) fun _ _ => True := by
+  rw [show captureLane ⟨p.n, p.len⟩ = captureLane ⟨p.n, 0⟩ from rfl]
+  rcases hp with ⟨hn, -, -⟩ | ⟨hn, -, -⟩ | ⟨hn, -, -⟩ | ⟨hn, -, -⟩ | ⟨hn, -, -⟩ | ⟨hn, -, -⟩ <;>
+    rw [hn] <;> exact Levels.taintR _ h (by taint_decide)
+
+/-- The leaves to the nodes, after `rdx` = the leaf `j`'s node, `r9` = `j` and `r11` = lane 0. -/
+theorem ct_out (h : ∀ x y, P x y → ∀ r ∈ [Reg.rbx, .rdx, .r9, .r11], x.gpr r = y.gpr r) :
+    RelCT isa P (.seq (Impl.SlhDsa.X86_64.Wots.laneLoop (copyWords .rdx Layout.oN .r11
+        (Layout.laneA 0 + (⟨p.n, p.len⟩ : Impl.SlhDsa.X86_64.Layout).msgOff) (p.n / 8) ++
+        ([.alu .add .rdx (.imm (BitVec.ofNat 32 p.n)), Impl.SlhDsa.X86_64.Wots.nextA .r11] : List Instr)))
+      (.block [.store (var 3) .r9, .alu .cmp .r9 (.imm (BitVec.ofNat 32 (2 ^ s p.a)))])) fun _ _ => True := by
   simp only [Impl.SlhDsa.X86_64.Layout.msgOff, s]
   rcases hp with ⟨hn, ha, -⟩ | ⟨hn, ha, -⟩ | ⟨hn, ha, -⟩ | ⟨hn, ha, -⟩ | ⟨hn, ha, -⟩ | ⟨hn, ha, -⟩ <;>
     rw [hn, ha] <;> exact Levels.taintR _ h (by taint_decide)

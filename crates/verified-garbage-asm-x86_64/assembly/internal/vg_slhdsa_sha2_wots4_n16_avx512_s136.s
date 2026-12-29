@@ -18,22 +18,19 @@ vg_slhdsa_sha2_wots4_n16_avx512_s136:
 	shl rdx, 4
 	add rdx, rbx
 	add rdx, 12640
-	mov rax, QWORD PTR [rbx+3856]
+	mov r10, rbx
+	mov r9, r12
+20:
+	mov rax, QWORD PTR [r10+3856]
 	mov QWORD PTR [rdx], rax
-	mov rax, QWORD PTR [rbx+3864]
+	mov rax, QWORD PTR [r10+3864]
 	mov QWORD PTR [rdx+8], rax
-	mov rax, QWORD PTR [rbx+6064]
-	mov QWORD PTR [rdx+16], rax
-	mov rax, QWORD PTR [rbx+6072]
-	mov QWORD PTR [rdx+24], rax
-	mov rax, QWORD PTR [rbx+8272]
-	mov QWORD PTR [rdx+32], rax
-	mov rax, QWORD PTR [rbx+8280]
-	mov QWORD PTR [rdx+40], rax
-	mov rax, QWORD PTR [rbx+10480]
-	mov QWORD PTR [rdx+48], rax
-	mov rax, QWORD PTR [rbx+10488]
-	mov QWORD PTR [rdx+56], rax
+	add rdx, 16
+	add r10, 2208
+	add r9, 1
+	mov rax, r9
+	and rax, 3
+	jne 20b
 	mov r15, QWORD PTR [rbx+2432]
 	mov r14, QWORD PTR [rbx+2424]
 	mov r13, QWORD PTR [rbx+2416]
