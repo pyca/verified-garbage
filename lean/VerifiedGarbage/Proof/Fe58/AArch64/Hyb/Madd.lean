@@ -3,6 +3,8 @@ module
 public import VerifiedGarbage.Proof.Fe58.AArch64.Hyb.Leaf
 public import VerifiedGarbage.Proof.Fe58.AArch64.Hyb.Double
 public import VerifiedGarbage.Proof.Weierstrass.JacMadd
+public import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.Framework.Lit
 
 /-!
 # The addition
@@ -26,29 +28,31 @@ def greg : List (Nat × Nat) := [(4096, 4112), (4128, 4150), (4201, 4224)]
 def gchk (c : List Instr) (pre : List Sp) (wr : List (Nat × Nat)) (post : List Out) : Bool :=
   chk (csts ++ pre) [(.x0, 0, 0)] [(0, 350)] (wr ++ greg) c post
 
+kernel_fn gchk
+
 /-- An addend, and its shift. -/
 def ao (c ab : Nat) (e : P) : List Out := [⟨adn c ab, .w 1 (300 * 2 ^ 50 * (c + 1)), e⟩, ⟨sh c, .no, .nil⟩]
 /-- Limbs in a slot, up to `m 2^50`. -/
 def Ls (n m : Nat) : Sp := ⟨kL, 9 * n, bd 9 m⟩
 
 theorem ent_chk : gchk (entH ++ scale 3 pZ pU) [Ls 13 512, Ls 14 1024, El kE pZ cc] [(0, 10), (36, 46), (282, 292)]
-    [⟨El kR e4 cc, .w 8, x1 1⟩, ⟨El kR pG cc, .w 8, x1 2⟩, ⟨El kR pU cc, .w 8, x1 3 3⟩] = true := by decide +kernel
-theorem add0_chk : gchk (add0) [El kE pZ cc] [] (⟨adn 0 1152, .w 1 (300 * 2 ^ 50), .nil⟩ :: ao 0 3712 .nil) = true := by decide +kernel
-theorem add0t_chk : gchk (add0 true) [El kE pZ cc] [] (ao 1 5778 .nil) = true := by decide +kernel
-theorem subX_chk : gchk (addend 1 [(true, 1, pX)] false) [El kE pX cc] [] (ao 0 3712 ((x1 1).scl 0 1)) = true := by decide +kernel
-theorem h3_chk : gchk (maddC.h3 ++ add0) [El kE e2 cc] [(282, 292)] (⟨El kR e4 771, .w 8, x1 1 3⟩ :: ao 0 3712 .nil) = true := by decide +kernel
-theorem n9_chk : gchk (addend 0 [(false, 9, pN)] true) [El kR pN cc] [] (ao 1 5778 (x1 1 9)) = true := by decide +kernel
+    [⟨El kR e4 cc, .w 8, x1 1⟩, ⟨El kR pG cc, .w 8, x1 2⟩, ⟨El kR pU cc, .w 8, x1 3 3⟩] = true := by lit_decide
+theorem add0_chk : gchk (add0) [El kE pZ cc] [] (⟨adn 0 1152, .w 1 (300 * 2 ^ 50), .nil⟩ :: ao 0 3712 .nil) = true := by lit_decide
+theorem add0t_chk : gchk (add0 true) [El kE pZ cc] [] (ao 1 5778 .nil) = true := by lit_decide
+theorem subX_chk : gchk (addend 1 [(true, 1, pX)] false) [El kE pX cc] [] (ao 0 3712 ((x1 1).scl 0 1)) = true := by lit_decide
+theorem h3_chk : gchk (maddC.h3 ++ add0) [El kE e2 cc] [(282, 292)] (⟨El kR e4 771, .w 8, x1 1 3⟩ :: ao 0 3712 .nil) = true := by lit_decide
+theorem n9_chk : gchk (addend 0 [(false, 9, pN)] true) [El kR pN cc] [] (ao 1 5778 (x1 1 9)) = true := by lit_decide
 theorem ew_chk : gchk (addend 1 [(true, 4, e1), (true, 8, e3)] false) [El kE e1 cc, El kE e3 cc] [] (ao 0 3712 (((x1 1 4).add (x1 2 8)).scl 0 1)) = true := by
-  decide +kernel
+  lit_decide
 theorem dT_chk : gchk (maddC.diffT ++ add0) [El kE e3 cc, El kE pX cc] [(0, 10)] (⟨El kR pU cc, .w 8, (x1 1 4).sub (x1 2)⟩ :: ao 0 3712 .nil) = true := by
-  decide +kernel
+  lit_decide
 theorem q72_chk : gchk (scale 4 e1 pU ++ addend 0 [(false, 18, pU)] true) [El kE e1 cc] [(0, 10)] (⟨El kR pU cc, .w 8, x1 1 4⟩ :: ao 1 5778 (x1 1 72)) = true := by
-  decide +kernel
-theorem cpN_chk : gchk (cpR e3 pN ++ add0) [El kE e3 cc] [(46, 56)] (⟨El kR pN cc, .w 8, x1 1⟩ :: ao 0 3712 .nil) = true := by decide +kernel
+  lit_decide
+theorem cpN_chk : gchk (cpR e3 pN ++ add0) [El kE e3 cc] [(46, 56)] (⟨El kR pN cc, .w 8, x1 1⟩ :: ao 0 3712 .nil) = true := by lit_decide
 
 theorem start_chk : dchk startR [El kR pN cc, El kR pX cc, El kR pV cc] [(0, 10), (10, 36), (144, 170), (196, 216), (216, 226)]
     [⟨El kS pS cc, .f 4 0, x2 1 1⟩, ⟨El kR pU 520, .w 8, (x1 2).add (x1 3)⟩, ⟨El kE pV cc, .w 8, (x1 2 3).sub (x1 3 3)⟩, ⟨El kE pX cc, .w 8, x1 2 3⟩,
-      ⟨Fr pF 5200, .w 1, x2 1 1⟩] = true := by decide +kernel
+      ⟨Fr pF 5200, .w 1, x2 1 1⟩] = true := by lit_decide
 
 /-! ## The steps -/
 

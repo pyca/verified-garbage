@@ -29,7 +29,7 @@ import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.OptimizedVerified
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Message
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.CachedVerify
 public import VerifiedGarbage.Impl.MlDsa.AArch64.PreparedKey.Prepare
-import VerifiedGarbage.Proof.Framework.Lit
+public import VerifiedGarbage.Proof.Framework.Lit
 public import VerifiedGarbage.Proof.MlDsa.AArch64.PreparedKey.Message
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.CachedVerified
 public import VerifiedGarbage.Proof.MlDsa.AArch64.PreparedKey.SignEntryTiming
@@ -39,6 +39,7 @@ import VerifiedGarbage.Proof.Zeroize.AArch64Wide
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.TableWords
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.InverseTableWords
+meta import VerifiedGarbage.Proof.Framework.Lit
 
 /-!
 # ML-DSA on AArch64, without secret residue
@@ -268,11 +269,15 @@ private noncomputable def sdC (c : Impl.Sha3.AArch64.Callee) : Bool :=
   (sdB (Impl.MlDsa.AArch64.Message.muHash c (.slotOff Impl.MlDsa.AArch64.Message.fKey 64)) 5 0 &&
    sdB (Impl.MlDsa.AArch64.Message.muHash c (.slot Impl.MlDsa.AArch64.Message.fRnd)) 5 0)
 
+kernel_fn sdC
+
 /-- Signing with three states at a time (`Callee.threeStates`), which no other function has. -/
 private noncomputable def sdT (c : Impl.Sha3.AArch64.Callee) : Bool :=
   sdB (Impl.MlDsa.AArch64.PreparedKey.Sign.withCacheMain c (Impl.MlDsa.AArch64.Fn.signPrims c) mlDsa44) 7 32 && (
   sdB (Impl.MlDsa.AArch64.PreparedKey.Sign.withCacheMain c (Impl.MlDsa.AArch64.Fn.signPrims c) mlDsa65) 7 32 &&
   sdB (Impl.MlDsa.AArch64.PreparedKey.Sign.withCacheMain c (Impl.MlDsa.AArch64.Fn.signPrims c) mlDsa87) 7 32)
+
+kernel_fn sdT
 
 /-- The code of every function, in one evaluation: the functions, the parameter sets and the kinds
 of backend share most of it, which the kernel generates once. -/
@@ -280,6 +285,7 @@ private theorem sd_all (sfx : String) (cl : Clear) :
     (((sdC (holed sfx cl false) && sdC (holed sfx cl true)) &&
       (sdC (holedB sfx cl false) && sdC (holedB sfx cl true))) &&
       (sdT (holed sfx cl true true) && sdT (holedB sfx cl true true))) = true := by
+  kernel_rw
   kernel_rfl
 
 private theorem sdC_ok (sfx : String) (cl : Clear) (ps : Bool) :

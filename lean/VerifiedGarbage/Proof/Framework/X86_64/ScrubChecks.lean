@@ -3,6 +3,8 @@ module
 public import VerifiedGarbage.TCB.X86_64.Isa
 public import VerifiedGarbage.Impl.Scrub.X86_64
 public import VerifiedGarbage.Proof.Framework.CodeOnce
+public import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.Framework.Lit
 
 /-!
 # The checks of the scrub, compiled (x86-64)
@@ -46,6 +48,8 @@ def Code.x86_64Depth : Prog X86_64.isa → Nat
   | .call _ b => b.x86_64Depth + 8
   | .frame i b _ => b.x86_64Depth + i.frameBytes
   | .icall _ _ b n => max (b.x86_64Depth + 8) n.x86_64Depth
+
+kernel_fn Code.x86_64Depth
 
 end VG
 

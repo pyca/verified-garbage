@@ -4,6 +4,8 @@ import VerifiedGarbage.Proof.Weierstrass.HambDec
 public import VerifiedGarbage.Impl.P256.HComb2Table
 public import VerifiedGarbage.Proof.Weierstrass.HambShort
 public import VerifiedGarbage.Spec.P256
+import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.Framework.Lit
 
 /-! # P-256: kernel-checked certificate of the comb's tables with a narrower top comb
 
@@ -460,7 +462,7 @@ def hcomb2Zs : List (List (Nat × Nat)) := [
 
 theorem hcomb2Checks :
     gChecks Spec.P256.curve 256 256 hcomb2P hcomb2Pw hcomb2Spec hcomb2Zs Impl.P256.hcomb2 = true := by
-  decide +kernel
+  lit_decide
 
 theorem hcomb2Rows (hL : Law Spec.P256.curve) :
     GRows Spec.P256.curve (ptN Spec.P256.curve hcomb2P) hcomb2Spec Impl.P256.hcomb2 :=

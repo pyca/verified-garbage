@@ -21,6 +21,8 @@ import VerifiedGarbage.Proof.Framework.Block
 import VerifiedGarbage.Proof.Framework.Taint
 import VerifiedGarbage.Proof.Sha3.X86_64.Round
 import VerifiedGarbage.Proof.Framework.X86_64.Spill
+public import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.Framework.Lit
 
 /-! ### `Sha3.X86_64.X4R.Loop`, which this module and modules that import it used -/
 
@@ -550,7 +552,9 @@ noncomputable def check (w : Bool) : Bool :=
   | some e => (List.range 25).all fun j => get e (lnum j) == some (true, sOut (j % 5) (j / 5))
   | none => false
 
-theorem check_ok : ∀ w, check w = true := by decide +kernel
+kernel_fn check
+
+theorem check_ok : ∀ w, check w = true := by lit_decide
 
 /-! ### What the evaluation says of the machine -/
 
@@ -1175,10 +1179,12 @@ noncomputable def check (N : Nat) (cs : List (Nat × Nat)) (os : List Op) (e e' 
   | some e₁ => covers e₁ e'
   | none => false
 
-theorem start_check : check 0 [] start (ofV (memV 0)) (ofV (invV false 0)) = true := by decide +kernel
-theorem masks_check : check 1 [] masks (ofV (invV false 0)) (ofV (invV true 0)) = true := by decide +kernel
-theorem rounds_check : check 2 cuts rounds (ofV (invV true 0)) (ofV (invV true 2)) = true := by decide +kernel
-theorem finish_check : check 0 [] finish (ofV (invV false 0)) (ofV (memV 0)) = true := by decide +kernel
+kernel_fn check
+
+theorem start_check : check 0 [] start (ofV (memV 0)) (ofV (invV false 0)) = true := by lit_decide
+theorem masks_check : check 1 [] masks (ofV (invV false 0)) (ofV (invV true 0)) = true := by lit_decide
+theorem rounds_check : check 2 cuts rounds (ofV (invV true 0)) (ofV (invV true 2)) = true := by lit_decide
+theorem finish_check : check 0 [] finish (ofV (invV false 0)) (ofV (memV 0)) = true := by lit_decide
 
 /-! ## What it says of the machine -/
 

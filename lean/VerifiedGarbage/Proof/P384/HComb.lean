@@ -3,6 +3,8 @@ module
 public import VerifiedGarbage.Impl.P384.HCombTable
 public import VerifiedGarbage.Proof.Weierstrass.HambCheck
 public import VerifiedGarbage.Spec.P384
+import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.Framework.Lit
 
 /-! # p384: kernel-checked certificate of the signed comb's tables
 
@@ -733,7 +735,7 @@ def hcombZs : List (List (Nat × Nat)) := [
 
 
 theorem hcombChecks : hambChecks Spec.P384.curve 28 7 2 384 hcombP hcombPw hcombZs Impl.P384.hcomb = true := by
-  decide +kernel
+  lit_decide
 
 theorem hcombOk (hL : Law Spec.P384.curve) :
     HambOk Spec.P384.curve (ptN Spec.P384.curve hcombP) 28 7 2 Impl.P384.hcomb :=

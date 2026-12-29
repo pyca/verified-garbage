@@ -5,6 +5,8 @@ import VerifiedGarbage.Proof.Framework.X86_64.Inline
 import VerifiedGarbage.Proof.Framework.X86_64.Syms
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Offset
+public import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.Framework.Lit
 
 /-!
 # Calls at any depth, as inlined code (x86-64)
@@ -95,6 +97,8 @@ noncomputable def _root_.VG.Code.OkN (slots : List (Int × String)) : Nat → Bo
   | _, _, .frame .. => false
   | d + 1, false, .icall i n b (.block []) => icallSlot slots i n && b.OkN slots d true
   | _, _, .icall .. => false
+
+kernel_fn Code.OkN
 
 /-- Code whose calls can be inlined, nested at most `d` deep. -/
 noncomputable abbrev _root_.VG.Code.InlineOkN (d : Nat) (c : Prog isa) : Bool := c.OkN [] d false

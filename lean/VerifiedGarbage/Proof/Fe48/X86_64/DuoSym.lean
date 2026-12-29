@@ -3,6 +3,8 @@ module
 public import VerifiedGarbage.Impl.Fe48.X86_64.Duo
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.PowLit
+public import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.Framework.Lit
 
 /-!
 # Straight-line code on 512-bit vectors of two field elements: a checker
@@ -477,5 +479,7 @@ def runChk (p : Nat) (K : List (List Nat)) (W : List Nat) (R M : List (List (Opt
     (eqs : List (El × List ETm)) (outs : List QOut) : Bool :=
   match symRun p K 1 ⟨start 0 R, start 524288 M⟩ [] is with
   | (S, D) => eqs.all (fun e => eqChk p W D e && e.2.all ETm.ok) && outs.all (outOk S)
+
+kernel_fn runChk
 
 end VG.Proof.Fe48.X86_64.Duo

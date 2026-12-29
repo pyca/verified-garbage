@@ -2,6 +2,8 @@ module
 
 public import VerifiedGarbage.Proof.Fe58.AArch64.Hyb.Block
 public import VerifiedGarbage.Impl.Fe58.AArch64.P521Hybrid
+public import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.Framework.Lit
 
 /-!
 # The doubling's seven products
@@ -27,23 +29,25 @@ def dreg : List (Nat × Nat) := [(4096, 4112), (4128, 4150), (4201, 4224)]
 def dchk (c : List Instr) (pre : List Sp) (wr : List (Nat × Nat)) (post : List Out) : Bool :=
   chk (csts ++ pre) (dptr.map fun x => (x.1, 0, x.2)) [(0, 256)] (wr ++ dreg) c post
 
+kernel_fn dchk
+
 /-- A product of a left factor and a right factor up to `m 2^50`, not finished. -/
 def Pd (a m : Nat) : Sp := ⟨kM, a / 8, bd 9 cc ++ bd 9 m⟩
 
 theorem uv_chk : dchk dblUV [El kE pV cc, El kR pU 520, El kS pS cc] [(36, 46), (62, 98)] [⟨Pd pB 520, .f 4 5, x2 1 2⟩, ⟨El kR pG cc, .w 8, x1 3⟩] = true := by
-  decide +kernel
+  lit_decide
 theorem xg_chk : dchk dblXg [El kE pX cc, El kR pG cc, Pd pB 520, Fr pF 5200] [(10, 36), (98, 134)]
-    [⟨Pd pA cc, .f 4 5, x2 1 2⟩, ⟨El kE pV cc, .w 8, ((x1 3).add (x1 2)).sub (x1 4)⟩] = true := by decide +kernel
-theorem ll_chk : dchk dblLL [El kE pV cc, Pd pA cc] [(62, 82), (196, 206)] [⟨El kS pB cc, .f 4 0, x2 1 1⟩, ⟨Fr pS 5200, .w 1, x1 2⟩] = true := by decide +kernel
+    [⟨Pd pA cc, .f 4 5, x2 1 2⟩, ⟨El kE pV cc, .w 8, ((x1 3).add (x1 2)).sub (x1 4)⟩] = true := by lit_decide
+theorem ll_chk : dchk dblLL [El kE pV cc, Pd pA cc] [(62, 82), (196, 206)] [⟨El kS pB cc, .f 4 0, x2 1 1⟩, ⟨Fr pS 5200, .w 1, x1 2⟩] = true := by lit_decide
 theorem gg_chk : dchk dblGG [El kR pG cc, El kS pB cc, Fr pS 5200] [(0, 10), (98, 118)]
-    [⟨El kS pA cc, .f 4 0, x2 1 1⟩, ⟨El kR pU cc, .w 8, (x1 2).sub (x1 3)⟩] = true := by decide +kernel
+    [⟨El kS pA cc, .f 4 0, x2 1 1⟩, ⟨El kR pU cc, .w 8, (x1 2).sub (x1 3)⟩] = true := by lit_decide
 theorem ld_chk : dchk dblLD [El kE pV cc, El kR pU cc, El kS pA cc, Fr pS 5200] [(62, 98), (144, 170), (206, 216)]
-    [⟨Pd pB cc, .f 4 5, x2 1 2⟩, ⟨Fr (pS + 80) 4910, .w 1, x1 3⟩, ⟨El kE pX cc, .w 8, (x1 2 3).add (x1 4)⟩] = true := by decide +kernel
+    [⟨Pd pB cc, .f 4 5, x2 1 2⟩, ⟨Fr (pS + 80) 4910, .w 1, x1 3⟩, ⟨El kE pX cc, .w 8, (x1 2 3).add (x1 4)⟩] = true := by lit_decide
 theorem zn_chk : dchk dblZN [El kE pZ cc, El kR pN cc, Pd pB cc, Fr (pS + 80) 4910] [(46, 56), (98, 134), (216, 226)]
-    [⟨Pd pA cc, .f 4 5, x2 1 2⟩, ⟨Fr pF 5200, .w 1, x1 3⟩, ⟨El kR pN cc, .w 8, (x1 3 2).add (x1 4)⟩] = true := by decide +kernel
+    [⟨Pd pA cc, .f 4 5, x2 1 2⟩, ⟨Fr pF 5200, .w 1, x1 3⟩, ⟨El kR pN cc, .w 8, (x1 3 2).add (x1 4)⟩] = true := by lit_decide
 theorem nn_chk : dchk dblNN [El kR pN cc, El kR pU cc, El kE pV cc, Pd pA cc] [(0, 10), (10, 36), (170, 196), (196, 216)]
     [⟨El kS pS cc, .f 4 0, x2 1 1⟩, ⟨El kE pZ cc, .w 8, x1 4⟩, ⟨El kR pU 520, .w 8, (x1 1).add (x1 2)⟩, ⟨El kE pV cc, .w 8, ((x1 2).add (x1 3)).sub (x1 1)⟩] = true := by
-  decide +kernel
+  lit_decide
 
 /-! ## The doubling -/
 

@@ -4,6 +4,8 @@ public import VerifiedGarbage.Proof.Weierstrass.Hamburg
 public import VerifiedGarbage.Proof.Weierstrass.Order
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.PowLit
+public import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.Framework.Lit
 
 /-!
 # Checking the signed comb's tables against the group law
@@ -99,6 +101,8 @@ def hambChecks (C : Curve) (nc t s nb : Nat) (gh : Nat × Nat) (pw zs tbl : List
       chordOk C.p (combLookup row (m' + 1 - 2 ^ (m' + 1).log2)).1 (combLookup row (m' + 1 - 2 ^ (m' + 1).log2)).2
         (hPw pw L (q0 + (m' + 1).log2 * s + 1)).1 (hPw pw L (q0 + (m' + 1).log2 * s + 1)).2
         (combLookup row (m' + 1)).1 (combLookup row (m' + 1)).2
+
+kernel_fn hambChecks
 
 /-! ## The values -/
 

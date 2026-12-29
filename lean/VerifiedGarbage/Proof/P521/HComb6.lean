@@ -4,6 +4,8 @@ import VerifiedGarbage.Proof.P521.HComb
 public import VerifiedGarbage.Impl.P521.HComb6Table
 public import VerifiedGarbage.Proof.Weierstrass.HambCheck
 public import VerifiedGarbage.Spec.P521
+import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.Framework.Lit
 
 /-! # p521: kernel-checked certificate of the six-tooth signed comb's tables
 
@@ -1002,7 +1004,7 @@ def hcomb6Zs : List (List (Nat × Nat)) := [
 theorem hcomb6Checks : hambChecks Spec.P521.curve 44 6 2 521 hcomb6P hcomb6Pw hcomb6Zs Impl.P521.hcomb6 = true := by
   simp only [hambChecks, show hcomb6P = hcombP from rfl,
     ladZero_of_hambChecks hcombChecks, Bool.and_true]
-  decide +kernel
+  lit_decide
 
 theorem hcomb6Ok (hL : Law Spec.P521.curve) :
     HambOk Spec.P521.curve (ptN Spec.P521.curve hcomb6P) 44 6 2 Impl.P521.hcomb6 :=

@@ -10,6 +10,7 @@ public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.Slice
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.InversePackedRun
 import VerifiedGarbage.Proof.Framework.AArch64.Reduce
 import VerifiedGarbage.Proof.Framework.AArch64.Schedule
+meta import VerifiedGarbage.Proof.Framework.Lit
 
 @[expose] public section
 
@@ -316,7 +317,7 @@ theorem finalBody_eq : VG.Impl.MlDsa.AArch64.Optimized.Inverse.finalBody=
     finalSliceOrdered ++ finalAdvance := by rfl
 
 private theorem finalOrder_ok : Schedule.ok .x2 VG.Impl.MlDsa.AArch64.Optimized.Inverse.finalOrder finalSliceCode=true := by
-  decide +kernel
+  lit_decide
 
 theorem finalSlice_ok {s : State} {rest : List Instr} {Q : State → Prop}
     (hf : FinalRoots s) (hs : ScaleRoots s)

@@ -16,6 +16,8 @@ meta import VerifiedGarbage.Proof.Framework.AArch64.Lit
 meta import VerifiedGarbage.Proof.Framework.AArch64.VectorTaint
 meta import VerifiedGarbage.Proof.Sha3.AArch64.Neon.X2Lit
 meta import VerifiedGarbage.Impl.Sha3.AArch64.Neon.X2
+import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.Framework.Lit
 
 /-! # Keccak-f[1600] on two interleaved states on AArch64 -/
 
@@ -46,7 +48,7 @@ def x2K : Contract isa where
 
 theorem mixed_ok : ∀ r < 2, Vec.ok (Impl.Sha3.AArch64.Sha3.Vector.round 2 8 r) r = true := by decide +kernel
 
-theorem order_ok : Schedule.ok .x16 order plain = true := by decide +kernel
+theorem order_ok : Schedule.ok .x16 order plain = true := by lit_decide
 
 theorem body_ok : Sha3.Vector.BodyOk body := fun hp hc => by
   obtain ⟨t, x, h⟩ := Sha3.Vector.body_run mixed_ok hp hc

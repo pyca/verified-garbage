@@ -3,6 +3,8 @@ module
 public import VerifiedGarbage.Impl.AArch64Schedule
 public import VerifiedGarbage.Proof.Framework.AArch64.Interleave
 import VerifiedGarbage.Proof.Framework.Interleave
+public import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.Framework.Lit
 
 /-!
 # AArch64: a reordered block runs as the block does
@@ -34,6 +36,8 @@ def okF (xb : Reg) : List Nat → List (Option Fp) → Bool
     | none => true
 
 def ok (xb : Reg) (ks : List Nat) (l : List Instr) : Bool := okF xb ks (l.map (fp xb))
+
+kernel_fn ok
 
 theorem free_indep {xb : Reg} {f : Fp} : ∀ {k : Nat} {l : List Instr}, free xb f k (l.map (fp xb)) = true →
     ∀ x ∈ l.take k, ∃ F, fp xb x = some F ∧ Indep xb F f

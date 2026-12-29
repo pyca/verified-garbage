@@ -18,6 +18,7 @@ import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
 import VerifiedGarbage.Proof.Framework.Offset
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.Slice
+meta import VerifiedGarbage.Proof.Framework.Lit
 
 /-! ### `MlDsa.AArch64.Optimized.InverseFirstLoop`, which this module and modules that import it used -/
 
@@ -45,7 +46,7 @@ theorem firstBlock_eq : VG.Impl.MlDsa.AArch64.Optimized.Inverse.firstBlock=fiveS
   rfl
 
 private theorem firstOrder_ok : Schedule.ok .x0 VG.Impl.MlDsa.AArch64.Optimized.Inverse.firstOrder fiveSliceCode=true := by
-  decide +kernel
+  lit_decide
 
 def fiveSliceMem (u : Nat) (s : State) : Mem :=
   writeBank (fiveValues u (readBank s.mem (s.gpr .x0) 16)) (s.gpr .x0) 16 s.mem

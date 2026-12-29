@@ -3,6 +3,8 @@ module
 public import VerifiedGarbage.Proof.Fe58.AArch64.Hyb.Block
 public import VerifiedGarbage.Impl.Fe58.AArch64.P521Hybrid
 import VerifiedGarbage.Proof.Framework.Omega
+public import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.Framework.Lit
 
 /-!
 # The addition's product
@@ -34,16 +36,18 @@ def lchk (c rI rR ab : Nat) : Bool :=
   chk [cs, sh c, ⟨kE, 512, bd 9 cc⟩, ⟨kR, 1024, bd 9 rR⟩, ⟨kM, 2048, bd 9 cc ++ bd 9 rI⟩, adn c ab] lptr lrd ((1536, 1572) :: (2560, 2586) :: lreg) mulFc
     [⟨⟨kM, 1536, bd 9 cc ++ bd 9 rR⟩, .f 2 3, .c (mk2 3 4) 1 0 .nil⟩, ⟨⟨kE, 2560, bd 9 cc⟩, .w 8, .c (1024 * 5) (2 ^ c) 0 (.c (1024 * 6) 1 0 .nil)⟩]
 
-theorem lchk_0 : lchk 0 cc cc 3712 = true := by decide +kernel
-theorem lchk_1 : lchk 0 771 cc 1152 = true := by decide +kernel
-theorem lchk_2 : lchk 1 cc cc 5778 = true := by decide +kernel
-theorem lchk_3 : lchk 0 cc 771 3712 = true := by decide +kernel
+kernel_fn lchk
+
+theorem lchk_0 : lchk 0 cc cc 3712 = true := by lit_decide
+theorem lchk_1 : lchk 0 771 cc 1152 = true := by lit_decide
+theorem lchk_2 : lchk 1 cc cc 5778 = true := by lit_decide
+theorem lchk_3 : lchk 0 cc 771 3712 = true := by lit_decide
 /-- The product alone, where nothing is known of the one to finish. -/
 theorem lchk_n : chk [cs, ⟨kE, 512, bd 9 cc⟩, ⟨kR, 1024, bd 9 cc⟩] lptr lrd ((1536, 1572) :: (2560, 2586) :: lreg) mulFc
-    [⟨⟨kM, 1536, bd 9 cc ++ bd 9 cc⟩, .f 1 2, .c (mk2 2 3) 1 0 .nil⟩] = true := by decide +kernel
+    [⟨⟨kM, 1536, bd 9 cc ++ bd 9 cc⟩, .f 1 2, .c (mk2 2 3) 1 0 .nil⟩] = true := by lit_decide
 /-- Finishing alone. -/
 theorem fchk : chk [cs, sh 0, ⟨kM, 2048, bd 9 cc ++ bd 9 cc⟩, adn 0 3712] [(.x25, 4, 0), (.x26, 5, 0)] lrd ((1536, 1572) :: (2560, 2586) :: lreg) (vec finF regsF)
-    [⟨⟨kE, 2560, bd 9 cc⟩, .w 8, .c (1024 * 3) 1 0 (.c (1024 * 4) 1 0 .nil)⟩] = true := by decide +kernel
+    [⟨⟨kE, 2560, bd 9 cc⟩, .w 8, .c (1024 * 3) 1 0 (.c (1024 * 4) 1 0 .nil)⟩] = true := by lit_decide
 
 /-! ## Places -/
 

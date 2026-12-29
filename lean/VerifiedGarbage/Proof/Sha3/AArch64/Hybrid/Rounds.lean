@@ -11,6 +11,8 @@ import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
 import VerifiedGarbage.Proof.Framework.AArch64.Simd64
 import VerifiedGarbage.Proof.Framework.AArch64.SimdMem64
+import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.Framework.Lit
 
 /-! # Keccak-f[1600] on three states on AArch64: two rounds of all three -/
 
@@ -169,7 +171,7 @@ theorem genBody_run {n : Nat} {s : State} {A : Spec.Sha3.State} (hl : Third 0 s 
 
 /-! ## Both -/
 
-theorem order_ok : Schedule.ok .x30 order plain = true := by decide +kernel
+theorem order_ok : Schedule.ok .x30 order plain = true := by lit_decide
 
 /-- Two rounds of all three states. -/
 theorem rounds_ok {n : Nat} {s : State} {A B C : Spec.Sha3.State} (hp : Vec.Pairs 0 s A B) (hl : Third 0 s C)

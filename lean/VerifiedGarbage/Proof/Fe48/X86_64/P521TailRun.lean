@@ -6,6 +6,8 @@ public import VerifiedGarbage.Impl.Fe48.X86_64.P521Tree8
 import VerifiedGarbage.Proof.Fe48.X86_64.P521TailChk
 import VerifiedGarbage.Proof.Framework.KernelRfl
 import all Init.Data.Nat.Bitwise.Basic
+import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.Framework.Lit
 
 -- separate module: the kernel checks of the products' atoms, which take seconds, apart from the comb's proof that uses them
 
@@ -121,7 +123,7 @@ def atmT (d k : Nat) : Nat := 4 * ((pvT.find? fun q => q.1 == d).map (·.2)).get
 /-- The atoms of value zero: the bias's. -/
 def zAt (a : Nat) : Bool := a == 24 || a == 25 || a == 26
 
-theorem chk_ok : chkL atmT zAt hO P521Tree8.tailProg.1 = true := by decide +kernel
+theorem chk_ok : chkL atmT zAt hO P521Tree8.tailProg.1 = true := by lit_decide
 
 theorem canon_ok : (List.range 4).all (fun k => canon zAt (hS8.getD k []) ==
     canon zAt (srunL atmT P521Tree8.tailProg.1 P521Tree8.tailProg.2 k)) = true := by

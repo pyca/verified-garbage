@@ -112,9 +112,11 @@ For an analysis, a checker or a predicate run at every instruction:
   Close its cases with `inline_match%`, and take the state apart before it,
   outside. On x86 and x86-64, `spSafe` is by `Code.all_of_spTest`, not
   `Code.all_of_allInstrs`.
-* **Declare it with `kernel_fn`** after its definition, which gives the kernel a
-  version without the matchers and projections. Keep the function itself as the
-  proofs read it best, and prove any faster version equal to it.
+* **Declare it with `kernel_fn`** after its definition, named without its
+  arguments, which gives the kernel a version by recursors, without the matchers,
+  projections and `brecOn` that take two to nine times as long. Check its goals
+  with `lit_decide`: `decide +kernel` does not use it. Keep the function itself as
+  the proofs read it best, and prove any faster version equal to it.
 * **An analysis the kernel finds again:** the kernel remembers the value of every
   term it has evaluated, by the term, and code repeats itself, so a step from a
   state it has met is one lookup. For that:

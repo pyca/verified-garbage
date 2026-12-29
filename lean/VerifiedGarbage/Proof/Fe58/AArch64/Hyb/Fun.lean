@@ -3,6 +3,8 @@ module
 public import VerifiedGarbage.Proof.Fe58.AArch64.Hyb.Madd
 public import VerifiedGarbage.Proof.Fe58.AArch64.P521
 public import VerifiedGarbage.Proof.Weierstrass.JacCoZ
+import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.Framework.Lit
 
 /-!
 # The functions on the accumulator, and what they are of points
@@ -184,16 +186,16 @@ theorem Jv.add (H : Crv C) (hp : C.p = Pr) {A W : Point C} (hA : onCurve C A = t
 
 /-- What the constants' code writes. -/
 def cstR : List (Nat × Nat) := [(226, 256), (4150, 4160), (4201, 4208), (4226, 4227)]
-theorem csts_chk : chk [] [(.x0, 0, 0)] [(0, 350)] cstR consts (csts.map fun s => ⟨s, .no, .nil⟩) = true := by decide +kernel
+theorem csts_chk : chk [] [(.x0, 0, 0)] [(0, 350)] cstR consts (csts.map fun s => ⟨s, .no, .nil⟩) = true := by lit_decide
 
 theorem consts_ok {m : M} (h0 : m.g .x0 = b.base) : T b (.block consts) m fun m' => Cst C m' ∧ Kw cstR m m' := by
   refine T.mono (chk_T (n := 350) (ptr := [(.x0, 0)]) (Nat.le_trans (by decide) b.tall) csts_chk (by decide) (fun x hx => ?_) [] rfl trivial) fun m' ⟨⟨h1, h2, h3, h4⟩, k⟩ => ⟨⟨h1, h2, h3, h4⟩, k⟩
   rw [List.mem_singleton.mp hx]
   exact h0.trans (BitVec.add_zero _).symm
 
-theorem ini_chk : gchk entH [Ls 13 512, Ls 14 1024] [(36, 46), (282, 292)] [⟨El kR e4 cc, .w 8, x1 1⟩, ⟨El kR pG cc, .w 8, x1 2⟩] = true := by decide +kernel
+theorem ini_chk : gchk entH [Ls 13 512, Ls 14 1024] [(36, 46), (282, 292)] [⟨El kR e4 cc, .w 8, x1 1⟩, ⟨El kR pG cc, .w 8, x1 2⟩] = true := by lit_decide
 theorem init_chk : gchk (cpR e4 pX ++ scale 2 pG pN ++ ones) [El kR e4 cc, El kR pG cc] [(10, 56), (144, 196)]
-    [⟨El kR pX cc, .w 8, x1 1⟩, ⟨El kR pN cc, .w 8, x1 2 2⟩, ⟨El kR pV cc, .w 8, .k 1⟩, ⟨El kE pZ cc, .w 8, .k 1⟩] = true := by decide +kernel
+    [⟨El kR pX cc, .w 8, x1 1⟩, ⟨El kR pN cc, .w 8, x1 2 2⟩, ⟨El kR pV cc, .w 8, .k 1⟩, ⟨El kE pZ cc, .w 8, .k 1⟩] = true := by lit_decide
 
 /-- The accumulator from an affine point. -/
 theorem init_ok {m : M} (p : m.g .x0 = b.base) (K : Cst C m) {x y : Fe C} (h13 : Hf C m (Ls 13 512) x) (h14 : Hf C m (Ls 14 1024) y) :
@@ -209,7 +211,7 @@ theorem init_ok {m : M} (p : m.g .x0 = b.base) (K : Cst C m) {x y : Fe C} (h13 :
 
 /-! ## The end -/
 
-theorem outX_chk : chk [El kE pX cc] [(.x0, 0, 0)] [(0, 350)] [(36, 45), (4216, 4217)] (outH pX 4) [⟨Ls 4 cc, .w 1 0 id, .c 1024 1 0 .nil⟩] = true := by decide +kernel
-theorem outZ_chk : chk [El kE pZ cc] [(.x0, 0, 0)] [(0, 350)] [(54, 63), (4216, 4217)] (outH pZ 6) [⟨Ls 6 cc, .w 1 0 id, .c 1024 1 0 .nil⟩] = true := by decide +kernel
+theorem outX_chk : chk [El kE pX cc] [(.x0, 0, 0)] [(0, 350)] [(36, 45), (4216, 4217)] (outH pX 4) [⟨Ls 4 cc, .w 1 0 id, .c 1024 1 0 .nil⟩] = true := by lit_decide
+theorem outZ_chk : chk [El kE pZ cc] [(.x0, 0, 0)] [(0, 350)] [(54, 63), (4216, 4217)] (outH pZ 6) [⟨Ls 6 cc, .w 1 0 id, .c 1024 1 0 .nil⟩] = true := by lit_decide
 
 end VG.Proof.Fe58.AArch64.Hyb

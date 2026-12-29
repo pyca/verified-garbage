@@ -5,6 +5,8 @@ public import VerifiedGarbage.Proof.Weierstrass.TreeTerms
 public import VerifiedGarbage.Spec.P521
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.PowLit
+public import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.Framework.Lit
 
 -- separate module: the kernel's checks of the tree comb's exceptional cases, built in parallel with the code's proofs
 
@@ -65,25 +67,27 @@ def colOk (n r : Nat) : Bool :=
   leafOk n r && (r == 18 || wchkN n (resF (r + 1))) && (addOk n r (a0 r) && addOk n r (a1 r)) &&
     wchkN n (fix (a1 r ++ wneg (a0 r))) && (r == 0 || wchkN n (resF r))
 
-theorem colOk_0 : colOk Spec.P521.n 0 = true := by decide +kernel
-theorem colOk_1 : colOk Spec.P521.n 1 = true := by decide +kernel
-theorem colOk_2 : colOk Spec.P521.n 2 = true := by decide +kernel
-theorem colOk_3 : colOk Spec.P521.n 3 = true := by decide +kernel
-theorem colOk_4 : colOk Spec.P521.n 4 = true := by decide +kernel
-theorem colOk_5 : colOk Spec.P521.n 5 = true := by decide +kernel
-theorem colOk_6 : colOk Spec.P521.n 6 = true := by decide +kernel
-theorem colOk_7 : colOk Spec.P521.n 7 = true := by decide +kernel
-theorem colOk_8 : colOk Spec.P521.n 8 = true := by decide +kernel
-theorem colOk_9 : colOk Spec.P521.n 9 = true := by decide +kernel
-theorem colOk_10 : colOk Spec.P521.n 10 = true := by decide +kernel
-theorem colOk_11 : colOk Spec.P521.n 11 = true := by decide +kernel
-theorem colOk_12 : colOk Spec.P521.n 12 = true := by decide +kernel
-theorem colOk_13 : colOk Spec.P521.n 13 = true := by decide +kernel
-theorem colOk_14 : colOk Spec.P521.n 14 = true := by decide +kernel
-theorem colOk_15 : colOk Spec.P521.n 15 = true := by decide +kernel
-theorem colOk_16 : colOk Spec.P521.n 16 = true := by decide +kernel
-theorem colOk_17 : colOk Spec.P521.n 17 = true := by decide +kernel
-theorem colOk_18 : colOk Spec.P521.n 18 = true := by decide +kernel
+kernel_fn colOk
+
+theorem colOk_0 : colOk Spec.P521.n 0 = true := by lit_decide
+theorem colOk_1 : colOk Spec.P521.n 1 = true := by lit_decide
+theorem colOk_2 : colOk Spec.P521.n 2 = true := by lit_decide
+theorem colOk_3 : colOk Spec.P521.n 3 = true := by lit_decide
+theorem colOk_4 : colOk Spec.P521.n 4 = true := by lit_decide
+theorem colOk_5 : colOk Spec.P521.n 5 = true := by lit_decide
+theorem colOk_6 : colOk Spec.P521.n 6 = true := by lit_decide
+theorem colOk_7 : colOk Spec.P521.n 7 = true := by lit_decide
+theorem colOk_8 : colOk Spec.P521.n 8 = true := by lit_decide
+theorem colOk_9 : colOk Spec.P521.n 9 = true := by lit_decide
+theorem colOk_10 : colOk Spec.P521.n 10 = true := by lit_decide
+theorem colOk_11 : colOk Spec.P521.n 11 = true := by lit_decide
+theorem colOk_12 : colOk Spec.P521.n 12 = true := by lit_decide
+theorem colOk_13 : colOk Spec.P521.n 13 = true := by lit_decide
+theorem colOk_14 : colOk Spec.P521.n 14 = true := by lit_decide
+theorem colOk_15 : colOk Spec.P521.n 15 = true := by lit_decide
+theorem colOk_16 : colOk Spec.P521.n 16 = true := by lit_decide
+theorem colOk_17 : colOk Spec.P521.n 17 = true := by lit_decide
+theorem colOk_18 : colOk Spec.P521.n 18 = true := by lit_decide
 
 theorem colOk_p521 : ∀ r < 19, colOk Spec.P521.n r = true := by
   intro r hr

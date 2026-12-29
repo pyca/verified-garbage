@@ -19,6 +19,8 @@ import VerifiedGarbage.Proof.MlKem.AArch64.Ntt16.Halves
 import VerifiedGarbage.Proof.MlKem.Arith
 import VerifiedGarbage.Proof.MlKem.Encode
 import VerifiedGarbage.Proof.MlKem.PolyW
+public import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.Framework.Lit
 
 /-! # AArch64 ML-KEM codecs: the vector codecs compute what the specification does -/
 
@@ -198,14 +200,16 @@ def cmpLoN (d a : Nat) : Nat := ((40318 * a + 268433668) / 65536 + 2 ^ (10 - d))
 def compCheck (v : Nat → Nat → Nat) (N d : Nat) : Bool :=
   allBelow N fun x => Nat.beq (v d x % 2 ^ d) (comp d x)
 
+kernel_fn compCheck
+
 theorem compCheck_ok {v : Nat → Nat → Nat} {N d : Nat} (h : compCheck v N d = true) {x : Nat} (hx : x < N) :
     v d x % 2 ^ d = comp d x := Nat.eq_of_beq_eq_true (allBelow_spec h _ hx)
 
-theorem check5 : compCheck cmpHiN 11340 5 = true := by decide +kernel
-theorem check10 : compCheck cmpHiN 11340 10 = true := by decide +kernel
-theorem check11 : compCheck cmpHiN 11340 11 = true := by decide +kernel
-theorem check1 : compCheck cmpLoN 14669 1 = true := by decide +kernel
-theorem check4 : compCheck cmpLoN 11340 4 = true := by decide +kernel
+theorem check5 : compCheck cmpHiN 11340 5 = true := by lit_decide
+theorem check10 : compCheck cmpHiN 11340 10 = true := by lit_decide
+theorem check11 : compCheck cmpHiN 11340 11 = true := by lit_decide
+theorem check1 : compCheck cmpLoN 14669 1 = true := by lit_decide
+theorem check4 : compCheck cmpLoN 11340 4 = true := by lit_decide
 
 /-- `x + k q` is a number less than `N`. -/
 def InR (k N : Nat) (x : BitVec 16) : Prop := ∃ a < N, x.toInt = (a : Int) - 3329 * k

@@ -4,6 +4,8 @@ public import VerifiedGarbage.Impl.Fe48.X86_64.P521Duo
 public import VerifiedGarbage.Proof.Fe48.X86_64.DuoSound
 public import VerifiedGarbage.Proof.Fe48.X86_64.P384Plane
 public import VerifiedGarbage.Spec.P521
+import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.Framework.Lit
 
 -- separate module: the kernel's checks of the doublings take seconds, and what the machine does (`P521DuoRun`) changes without them
 
@@ -247,7 +249,7 @@ def inOuts : List QOut :=
 
 theorem in_ok1 : (cuts inCut dIn).all diOk = true ∧ (cuts inCut dIn).length ≤ 2046 := by decide +kernel
 
-theorem in_chk : runChk p duoConsts W (bds 32 []) (bds 9 [lR 0 0, lR 0 1, lR 3 0, lR 3 1]) (cuts inCut dIn) inEqs inOuts = true := by decide +kernel
+theorem in_chk : runChk p duoConsts W (bds 32 []) (bds 9 [lR 0 0, lR 0 1, lR 3 0, lR 3 1]) (cuts inCut dIn) inEqs inOuts = true := by lit_decide
 
 /-- Where the doubling's elements become atoms. -/
 def bodyCut : Nat := 0x3801060000000000000182001a00000000000001011061008500000000010000002a0060d12204100004800000090000000000000000000000000010040002816d5
@@ -296,7 +298,7 @@ def bodyOuts : List QOut :=
 
 theorem body_ok1 : (cuts bodyCut dBody).all diOk = true ∧ (cuts bodyCut dBody).length ≤ 2046 := by decide +kernel
 
-theorem body_chk : runChk p duoConsts W (bds 32 [lQ, lT, lS, lE, lF]) (bds 9 []) (cuts bodyCut dBody) bodyEqs bodyOuts = true := by decide +kernel
+theorem body_chk : runChk p duoConsts W (bds 32 [lQ, lT, lS, lE, lF]) (bds 9 []) (cuts bodyCut dBody) bodyEqs bodyOuts = true := by lit_decide
 
 /-- Where the exit's elements become atoms. -/
 def outCut : Nat := 0x356b7
@@ -320,7 +322,7 @@ def outOuts : List QOut :=
 
 theorem out_ok1 : (cuts outCut dOut).all diOk = true ∧ (cuts outCut dOut).length ≤ 2046 := by decide +kernel
 
-theorem out_chk : runChk p duoConsts W (bds 32 [lQ, lT, lS, lE, lF]) (bds 9 []) (cuts outCut dOut) outEqs outOuts = true := by decide +kernel
+theorem out_chk : runChk p duoConsts W (bds 32 [lQ, lT, lS, lE, lF]) (bds 9 []) (cuts outCut dOut) outEqs outOuts = true := by lit_decide
 
 /-- The constant vectors, as the machine has them. -/
 def duoC (c j : Nat) : BitVec 64 := BitVec.ofNat 64 (nth 0 (nth [] duoConsts c) j)

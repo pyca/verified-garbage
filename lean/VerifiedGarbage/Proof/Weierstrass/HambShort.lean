@@ -3,6 +3,8 @@ module
 public import VerifiedGarbage.Proof.Weierstrass.HambSafeTwo
 public import VerifiedGarbage.Proof.Weierstrass.HambCheckS
 import VerifiedGarbage.Proof.Framework.Omega
+public import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.Framework.Lit
 
 /-!
 # The signed comb of two rounds with combs of any widths
@@ -437,6 +439,8 @@ def gChecks (C : Curve) (N nb : Nat) (gh : Nat × Nat) (pw : List (Nat × Nat)) 
   rows.length == spec.length &&
   (List.range spec.length).all fun r =>
     gRowChecks C (spec.getD r (0, 0)).2 N pw ((spec.getD r (0, 0)).1 * 2) (rows.getD r []) (zs.getD r [])
+
+kernel_fn gChecks
 
 /-- What the comb needs of its rows `rows` and of `P`: row `r`, of start `b`
 and width `t` (`spec[r]`), holds the `2^(t-1)` points `[hValQ t 2 (2 b) m]P`;

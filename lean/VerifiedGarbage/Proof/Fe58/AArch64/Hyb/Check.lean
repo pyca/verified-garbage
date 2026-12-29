@@ -2,6 +2,8 @@ module
 
 public import VerifiedGarbage.TCB.AArch64.Isa
 import VerifiedGarbage.Proof.Framework.PowLit
+public import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.Framework.Lit
 
 /-!
 # A checker for field arithmetic on limbs, in general registers and AdvSIMD
@@ -631,5 +633,7 @@ def chk (pre : List Sp) (ptr : List (Reg × Nat × Nat)) (rd wr : List (Nat × N
   match runC cf c (addAll cf 0 pre e0) with
   | some e => Nat.ble cf.bd.length 1024 && (wr.all fun x => Nat.ble x.2 4299) && pre.all Sp.ok && ltail e.d e.n cf.bd.length && post.all (·.ok cf pre e)
   | none => false
+
+kernel_fn chk
 
 end VG.Proof.Fe58.AArch64.Hyb

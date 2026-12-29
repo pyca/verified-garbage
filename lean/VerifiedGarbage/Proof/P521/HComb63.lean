@@ -3,6 +3,8 @@ module
 public import VerifiedGarbage.Impl.P521.HComb63Table
 public import VerifiedGarbage.Proof.Weierstrass.HambCheck
 public import VerifiedGarbage.Spec.P521
+import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.Framework.Lit
 
 /-! # p521: kernel-checked certificate of the 6-tooth signed comb's tables in 3 rounds
 
@@ -843,7 +845,7 @@ def hcomb63Zs : List (List (Nat × Nat)) := [
   hcomb63ZsR0, hcomb63ZsR1, hcomb63ZsR2, hcomb63ZsR3, hcomb63ZsR4, hcomb63ZsR5, hcomb63ZsR6, hcomb63ZsR7, hcomb63ZsR8, hcomb63ZsR9, hcomb63ZsR10, hcomb63ZsR11, hcomb63ZsR12, hcomb63ZsR13, hcomb63ZsR14, hcomb63ZsR15, hcomb63ZsR16, hcomb63ZsR17, hcomb63ZsR18, hcomb63ZsR19, hcomb63ZsR20, hcomb63ZsR21, hcomb63ZsR22, hcomb63ZsR23, hcomb63ZsR24, hcomb63ZsR25, hcomb63ZsR26, hcomb63ZsR27, hcomb63ZsR28]
 
 theorem hcomb63Checks : hambChecks Spec.P521.curve 29 6 3 521 hcomb63P hcomb63Pw hcomb63Zs Impl.P521.hcomb63 = true := by
-  decide +kernel
+  lit_decide
 
 theorem hcomb63Ok (hL : Law Spec.P521.curve) :
     HambOk Spec.P521.curve (ptN Spec.P521.curve hcomb63P) 29 6 3 Impl.P521.hcomb63 :=

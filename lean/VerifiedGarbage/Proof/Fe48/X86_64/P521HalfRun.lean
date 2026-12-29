@@ -9,6 +9,8 @@ import VerifiedGarbage.Proof.Fe48.X86_64.P521HalfChk0
 import VerifiedGarbage.Proof.Fe48.X86_64.P521HalfChk1
 import VerifiedGarbage.Proof.Framework.KernelRfl
 import all Init.Data.Nat.Bitwise.Basic
+import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.Framework.Lit
 
 -- separate module: the kernel checks of the products' atoms, which take seconds, apart from the comb's proof that uses them
 
@@ -232,7 +234,7 @@ def atmH (d k : Nat) : Nat := 4 * ((pvH.find? fun q => q.1 == d).map (·.2)).get
 /-- The atoms of value zero: the bias's. -/
 def zAt (a : Nat) : Bool := a == 88 || a == 89 || a == 90
 
-theorem chk_ok : chkL atmH zAt hO P521Tree8.halfProg.1 = true := by decide +kernel
+theorem chk_ok : chkL atmH zAt hO P521Tree8.halfProg.1 = true := by lit_decide
 
 /-- The statements' results: `x`, `n` and the scale. -/
 def resV : List Nat := [P521Tree8.halfProg.2.1.x, P521Tree8.halfProg.2.1.n, P521Tree8.halfProg.2.2]

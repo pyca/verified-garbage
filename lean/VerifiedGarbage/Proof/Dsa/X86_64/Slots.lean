@@ -17,6 +17,8 @@ import VerifiedGarbage.Proof.Framework.X86_64.ForwardSlotsG
 import VerifiedGarbage.Proof.Framework.X86_64.ScrubCall
 import VerifiedGarbage.Proof.Ffdh.X86_64.Scrub
 public import VerifiedGarbage.Proof.Dsa.X86_64.Scrub
+public import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.Framework.Lit
 
 /-!
 # DSA's functions over its arithmetic on x86-64, calling it through slots
@@ -280,6 +282,8 @@ noncomputable def entriesOk (k : Nat) (sfx nm ns : String) (bm bs : Prog isa) : 
   outerOk k 328 nm ns (RandomSign.code ("vg_dsa_sign_prevalidated" ++ sfx) (Fn.signerS nm ns bm bs)) &&
   outerOk k 328 nm ns (GenerateKey.code ("vg_dsa_check_parameters" ++ sfx) ("vg_dsa_derive_key_checked" ++ sfx)
     (Fn.checkS nm ns bm bs) (Fn.deriveCheckedS nm ns bm bs))
+
+kernel_fn entriesOk
 
 /-- What `entriesOk` shows. -/
 structure EntriesOk (k : Nat) (sfx nm ns : String) (bm bs : Prog isa) : Prop where
