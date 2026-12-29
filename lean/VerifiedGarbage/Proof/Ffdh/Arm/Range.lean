@@ -142,7 +142,7 @@ theorem belowP_ok (s : State) {base : BitVec 32} {len w a : Nat}
     (h : ArithmeticReady base len w s) (ha : a < 8)
     (odd : numAt s.mem (State.addr base) w 0 % 2 = 1) :
     WP isa (VG.Impl.Ffdh.Arm.belowP a) s fun t => ArithmeticReady base len w t ∧
-      t.gpr .r11 = (if numAt s.mem (State.addr base) w a < numAt s.mem (State.addr base) w 0 - 1 then 1 else 0) ∧
+      t.gpr .r5 = (if numAt s.mem (State.addr base) w a < numAt s.mem (State.addr base) w 0 - 1 then 1 else 0) ∧
       (∀ q, Operand q → q ≠ 7 → numAt t.mem (State.addr base) w q = numAt s.mem (State.addr base) w q) ∧
       t.mem.readW (off (State.addr base) 136) 32 = s.mem.readW (off (State.addr base) 136) 32 ∧
       Frame [⟨State.addr base, 8 * len⟩] s.mem t.mem ∧ Rest roundClobbers s t := by
@@ -185,8 +185,8 @@ open VG.Proof.X25519.Arm (Rest)
 theorem andFlag_ok (s : State) {base : BitVec 32} {len w : Nat}
     (h : ArithmeticReady base len w s) :
     WP isa (.block VG.Impl.Ffdh.Arm.andFlag) s fun t =>
-      (t.gpr .r11 = s.gpr .r11 &&& s.mem.readW (off (State.addr base) 136) 32 ∧ t.mem = s.mem) ∧
-      Rest [.r3, .r11] s t := by
+      (t.gpr .r5 = s.gpr .r5 &&& s.mem.readW (off (State.addr base) 136) 32 ∧ t.mem = s.mem) ∧
+      Rest [.r3, .r5] s t := by
   have size : 256 ≤ 8 * len := by
     have := h.layout.2.2.1
     simp only [arrAt, Proof.Rsa.Mont.hdrBytes] at this
@@ -194,7 +194,7 @@ theorem andFlag_ok (s : State) {base : BitVec 32} {len w : Nat}
   have addr : State.addr (base + BitVec.ofNat 32 136) = off (State.addr base) 136 :=
     VG.Arm.addr_add (by have := h.workspace.nowrap; omega_using [size, this])
   have read := h.workspace.read (off := 136) (by omega_using [size])
-  refine withRest_all [.r3, .r11] ?_ (by rfl) (by rfl)
+  refine withRest_all [.r3, .r5] ?_ (by rfl) (by rfl)
   unfold VG.Impl.Ffdh.Arm.andFlag
   ffrun [h.ptr, addr, read, off]
 
@@ -207,7 +207,7 @@ theorem inRange_ok (s : State) {base : BitVec 32} {len w a : Nat}
     (h : ArithmeticReady base len w s) (ha : Operand a) (na7 : a ≠ 7)
     (odd : numAt s.mem (State.addr base) w 0 % 2 = 1) :
     WP isa (VG.Impl.Ffdh.Arm.inRange a) s fun t => ArithmeticReady base len w t ∧
-      t.gpr .r11 = (if 1 < numAt s.mem (State.addr base) w a ∧
+      t.gpr .r5 = (if 1 < numAt s.mem (State.addr base) w a ∧
         numAt s.mem (State.addr base) w a < numAt s.mem (State.addr base) w 0 - 1 then 1 else 0) ∧
       (∀ q, Operand q → q ≠ 7 → numAt t.mem (State.addr base) w q = numAt s.mem (State.addr base) w q) ∧
       Frame [⟨State.addr base, 8 * len⟩] s.mem t.mem ∧ Rest roundClobbers s t := by

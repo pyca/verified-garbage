@@ -49,10 +49,10 @@ def requestMem (m : Mem) (base : BitVec 32) (request : Nat) : Mem :=
 
 theorem requestStore_ok (s : State) {base : BitVec 32} {request : Nat}
     (h : Controller base s) (value : s.gpr .r9 = BitVec.ofNat 32 request) :
-    WP isa (.block [VG.Impl.Ffdh.Arm.ParameterSearch.stf .r9 3, .mov .r11 (.imm 0),
-      .str .r11 .r4 28, VG.Impl.Ffdh.Arm.ParameterSearch.stf .r11 13]) s fun t =>
-      t.mem = requestMem s.mem base request ∧ Rest [.r11] s t := by
-  refine withRest_all [.r11] ?_ (by rfl) (by rfl)
+    WP isa (.block [VG.Impl.Ffdh.Arm.ParameterSearch.stf .r9 3, .mov .lr (.imm 0),
+      .str .lr .r4 28, VG.Impl.Ffdh.Arm.ParameterSearch.stf .lr 13]) s fun t =>
+      t.mem = requestMem s.mem base request ∧ Rest [.lr] s t := by
+  refine withRest_all [.lr] ?_ (by rfl) (by rfl)
   unfold VG.Impl.Ffdh.Arm.ParameterSearch.stf requestMem
   ffrun [controllerAddr h 24 (by decide), controllerAddr h 28 (by decide), controllerAddr h 104 (by decide),
     h.space.write (off := 24) (by decide), h.space.write (off := 28) (by decide),

@@ -314,7 +314,7 @@ theorem public_ok (backend : MontBackend) (s : State) {p : Inputs} {slots : List
   refine WP.mono (inRange_ok v readyV op1 (by decide) (by rw [modV]; exact odd)) ?_
   rintro w ⟨readyW, flag, arraysW, frameW, restW⟩
   rw [y, modV] at flag
-  change w.gpr .r11 = (if 1 < Spec.Rsa.os2ip yb ∧ Spec.Rsa.os2ip yb < p.P - 1 then 1 else 0) at flag
+  change w.gpr .r5 = (if 1 < Spec.Rsa.os2ip yb ∧ Spec.Rsa.os2ip yb < p.P - 1 then 1 else 0) at flag
   have contextW := contextV.after_workspace frameW restW readyW.ptr (fun d hd => (stableSlots_at stable hd).1)
   have modW := (arraysW 0 op0 (by decide)).trans modV
   have r2W := (arraysW 4 op4 (by decide)).trans r2V
@@ -858,13 +858,13 @@ theorem match_ct (backend : MontBackend) {p : Inputs} {slots : List Nat} {yb xb1
 /-- `Ready`, with the public value's subgroup membership in the flag. -/
 structure Member (p : Inputs) (slots : List Nat) (yb xb : List Byte) (s : State) : Prop extends
     Ready p slots yb xb s where
-  flag : s.gpr .r11 = if Spec.Rsa.powMod (Spec.Rsa.os2ip yb) p.Q p.P = 1 then 1 else 0
+  flag : s.gpr .r5 = if Spec.Rsa.powMod (Spec.Rsa.os2ip yb) p.Q p.P = 1 then 1 else 0
 
 theorem Member.after_mem {p : Inputs} {slots : List Nat} {yb xb : List Byte} {s t : State}
     (h : Member p slots yb xb s) (mem : t.mem = s.mem) (rest : Rest [] s t) :
     Member p slots yb xb t :=
   ⟨h.toReady.after_mem mem rest ((rest.gpr .r0 (by simp)).trans h.context.ptr),
-    (rest.gpr .r11 (by simp)).trans h.flag⟩
+    (rest.gpr .r5 (by simp)).trans h.flag⟩
 
 theorem tail_ct (backend : MontBackend) {p : Inputs} {slots : List Nat} {yb xb1 xb2 : List Byte}
     (stable : stableSlots slots = true) (h28 : 28 ∈ slots) (h32 : 32 ∈ slots) (h36 : 36 ∈ slots)
@@ -935,13 +935,13 @@ structure Imported (p : Inputs) (slots : List Nat) (yb xb : List Byte) (s : Stat
 /-- `Ready`, with the public value's range in the flag. -/
 structure Ranged (p : Inputs) (slots : List Nat) (yb xb : List Byte) (s : State) : Prop extends
     Ready p slots yb xb s where
-  flag : s.gpr .r11 = if 1 < Spec.Rsa.os2ip yb ∧ Spec.Rsa.os2ip yb < p.P - 1 then 1 else 0
+  flag : s.gpr .r5 = if 1 < Spec.Rsa.os2ip yb ∧ Spec.Rsa.os2ip yb < p.P - 1 then 1 else 0
 
 theorem Ranged.after_mem {p : Inputs} {slots : List Nat} {yb xb : List Byte} {s t : State}
     (h : Ranged p slots yb xb s) (mem : t.mem = s.mem) (rest : Rest [] s t) :
     Ranged p slots yb xb t :=
   ⟨h.toReady.after_mem mem rest ((rest.gpr .r0 (by simp)).trans h.context.ptr),
-    (rest.gpr .r11 (by simp)).trans h.flag⟩
+    (rest.gpr .r5 (by simp)).trans h.flag⟩
 
 theorem import_public (s : State) {p : Inputs} {slots : List Nat} {yb xb : List Byte}
     (h : Ready p slots yb xb s) (stable : stableSlots slots = true) (h36 : 36 ∈ slots) (h32 : 32 ∈ slots)
@@ -1022,13 +1022,13 @@ structure ScalarImported (p : Inputs) (slots : List Nat) (yb xb : List Byte) (s 
 /-- `Ready`, with the scalar's range in the flag. -/
 structure ScalarRanged (p : Inputs) (slots : List Nat) (yb xb : List Byte) (s : State) : Prop extends
     Ready p slots yb xb s where
-  flag : s.gpr .r11 = scalarValidFlag p (Spec.Rsa.os2ip xb)
+  flag : s.gpr .r5 = scalarValidFlag p (Spec.Rsa.os2ip xb)
 
 theorem ScalarRanged.after_mem {p : Inputs} {slots : List Nat} {yb xb : List Byte} {s t : State}
     (h : ScalarRanged p slots yb xb s) (mem : t.mem = s.mem) (rest : Rest [] s t) :
     ScalarRanged p slots yb xb t :=
   ⟨h.toReady.after_mem mem rest ((rest.gpr .r0 (by simp)).trans h.context.ptr),
-    (rest.gpr .r11 (by simp)).trans h.flag⟩
+    (rest.gpr .r5 (by simp)).trans h.flag⟩
 
 theorem prepare_ready (backend : MontBackend) (s : State) {p : Inputs} {slots : List Nat} {yb xb : List Byte}
     (h : MainInput p slots yb xb s) (stable : stableSlots slots = true)

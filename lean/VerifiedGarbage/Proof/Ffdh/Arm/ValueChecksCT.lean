@@ -35,7 +35,7 @@ theorem isOne_ct {base : BitVec 32} {len w a : Nat} (ha : Operand a) :
     (equal_ct ha (by simp [Operand, Proof.Rsa.Mont.aAcc, Proof.Rsa.Mont.aTmp]))
 
 theorem negateFlag_ct : RelCT isa (fun _ _ => True)
-    (.block [.dp .eor .r11 .r11 (.imm 1)]) (fun _ _ => True) := by
+    (.block [.dp .eor .r5 .r5 (.imm 1)]) (fun _ _ => True) := by
   apply RelCT.taint (A := taint) (Taint.ofRegs []) _ (by taint_decide)
   intro s t _
   exact Taint.agree_ofRegs (by simp)

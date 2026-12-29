@@ -168,7 +168,7 @@ theorem odd_ct {base : BitVec 32} {len w a : Nat} (ha : a < 8) :
     exact loaded.gpr.trans (header.array a ha)
   have tail : RelCT isa (fun s t => s.gpr .r4 = base + BitVec.ofNat 32 (arrAt w a) ∧
       t.gpr .r4 = base + BitVec.ofNat 32 (arrAt w a) ∧ s.sp = t.sp)
-      (.block [.ldrb .r11 .r4 0, .dp .and .r11 .r11 (.imm 1)]) (fun _ _ => True) := by
+      (.block [.ldrb .r5 .r4 0, .dp .and .r5 .r5 (.imm 1)]) (fun _ _ => True) := by
     apply RelCT.taint (A := taint) (Taint.ofRegs [.r4]) _ (by taint_decide)
     intro s t h
     apply Taint.agree_ofRegs

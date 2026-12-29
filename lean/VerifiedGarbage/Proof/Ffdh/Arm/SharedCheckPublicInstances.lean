@@ -177,7 +177,7 @@ theorem sharedCheckPublicSubgroup_ok (backend : MontBackend) (s : State) {p : In
     (baseBytes : Octets p.base (p.slotValue slot) p.len bb s) (baseLength : bb.length = p.k) :
     WP isa (VG.Impl.Ffdh.Arm.SharedCheckPublic.subgroup (VG.Impl.Bignum.Arm.WindowCall.call backend.name backend.mul) slot) s fun t => Context p slots t ∧
       ArithmeticReady p.base p.len p.w t ∧
-      t.gpr .r11 = (if Spec.Rsa.powMod (Spec.Rsa.os2ip bb) p.Q p.P = 1 then 1 else 0) ∧
+      t.gpr .r5 = (if Spec.Rsa.powMod (Spec.Rsa.os2ip bb) p.Q p.P = 1 then 1 else 0) ∧
       numAt t.mem (State.addr p.base) p.w 0 = p.P ∧
       numAt t.mem (State.addr p.base) p.w 4 = 2 ^ (128 * p.w) % p.P ∧
       Frame [⟨State.addr p.base, 8 * p.len⟩, FrameStack.belowA s.sp 48] s.mem t.mem ∧ Rest roundClobbers s t := by
@@ -306,7 +306,7 @@ theorem sharedCheckPublicMain_ok (backend : MontBackend) (s : State) {p : Inputs
   refine WP.mono (inRange_ok v readyV op1 (by decide) (by rw [modV]; exact odd)) ?_
   rintro w ⟨readyW, flag, arraysW, frameW, restW⟩
   rw [y, modV] at flag
-  change w.gpr .r11 = (if 1 < Spec.Rsa.os2ip yb ∧ Spec.Rsa.os2ip yb < p.P - 1 then 1 else 0) at flag
+  change w.gpr .r5 = (if 1 < Spec.Rsa.os2ip yb ∧ Spec.Rsa.os2ip yb < p.P - 1 then 1 else 0) at flag
   have contextW := contextV.after_workspace frameW restW readyW.ptr (fun d hd => (stableSlots_at stable hd).1)
   have modW := (arraysW 0 op0 (by decide)).trans modV
   have r2W := (arraysW 4 op4 (by decide)).trans r2V

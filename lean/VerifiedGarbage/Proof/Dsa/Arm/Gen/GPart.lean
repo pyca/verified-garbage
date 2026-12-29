@@ -125,17 +125,17 @@ open VG.Proof.Rsa (b2n)
 section
 variable {G : GP} {c : Cfg} {X : State → Prop}
 
-/-- `[o] := [a] − [b]` into an array no stage keeps: the borrow in `r11`. -/
+/-- `[o] := [a] − [b]` into an array no stage keeps: the borrow in `r5`. -/
 theorem sub3b_vp {o a b : Nat} (cert : Cert7 (sub3 o a b)) (ho : o < nArrs) (ha : a ∈ c.live) (hb : b ∈ c.live)
     (hoa : o ≠ a) (hob : o ≠ b) (hol : o ∉ c.live) :
     VP (St G c X) (sub3 o a b)
-      (fun σ t => St G c X σ t ∧ (t.gpr .r11).toNat = b2n (decide (c.A a < c.A b))) := by
+      (fun σ t => St G c X σ t ∧ (t.gpr .r5).toNat = b2n (decide (c.A a < c.A b))) := by
   refine ks_vp cert (fun σ s h => h.1) fun σ s ⟨h, x⟩ => ?_
   have hw := h.ws
   have va := h.arrs.get ha
   have vb := h.arrs.get hb
   refine h.ksOp (P := fun t => num t.mem G.KB G.w o + num s.mem G.KB G.w b =
-      num s.mem G.KB G.w a + 2 ^ (32 * G.w) * (t.gpr .r11).toNat ∧ (t.gpr .r11).toNat ≤ 1) rfl
+      num s.mem G.KB G.w a + 2 ^ (32 * G.w) * (t.gpr .r5).toNat ∧ (t.gpr .r5).toNat ≤ 1) rfl
     ((sub3_ok hw ho (h.liveOk a ha) (h.liveOk b hb) (by decide) hoa hob).mono fun t ⟨w, k, v, br, r⟩ =>
       ⟨w, k, ⟨v, br⟩, r⟩) fun t k ⟨v, br⟩ R f => ⟨?_, ?_⟩
   · have e := h.of_ks (A := c.A) (live := c.live) (KV := c.KV) (kls := c.kls) R f
@@ -149,9 +149,9 @@ theorem sub3b_vp {o a b : Nat} (cert : Cert7 (sub3 o a b)) (ho : o < nArrs) (ha 
     have blt : c.A b < 2 ^ (32 * G.w) := vb ▸ val32_lt _ _ _ _
     exact (VG.Proof.Rsa.sub32_of lt blt v br).2
 
-/-- The header word `d` := `r11`. -/
-theorem strR11_vp {d v : Nat} (cert : Cert7 (.block [.str .r11 .r8 d])) (hd : KlsOk d) :
-    VP (fun σ s => St G c X σ s ∧ (s.gpr .r11).toNat = v) (.block [.str .r11 .r8 d])
+/-- The header word `d` := `r5`. -/
+theorem strR11_vp {d v : Nat} (cert : Cert7 (.block [.str .r5 .r8 d])) (hd : KlsOk d) :
+    VP (fun σ s => St G c X σ s ∧ (s.gpr .r5).toNat = v) (.block [.str .r5 .r8 d])
       (St G { c with KV := KU c.KV d v, kls := d :: c.kls } X) := by
   refine ks_vp cert (fun σ s h => h.1.1) fun σ s ⟨⟨h, x⟩, r11⟩ => ?_
   have hw := h.ws
@@ -162,7 +162,7 @@ theorem strR11_vp {d v : Nat} (cert : Cert7 (.block [.str .r11 .r8 d])) (hd : Kl
       by rw [u.mem, slot_write_self]; exact r11, u.rest []⟩) fun t k e R f => ⟨h.of_opS R f hd k e, x⟩
 
 /-- The header word `d` := whether `[a] < [b]`. -/
-theorem ltS_vp {d a b : Nat} (c1 : Cert7 (sub3 aTmp a b)) (c2 : Cert7 (.block [.str .r11 .r8 d]))
+theorem ltS_vp {d a b : Nat} (c1 : Cert7 (sub3 aTmp a b)) (c2 : Cert7 (.block [.str .r5 .r8 d]))
     (ha : a ∈ c.live) (hb : b ∈ c.live) (hta : aTmp ≠ a) (htb : aTmp ≠ b) (htl : aTmp ∉ c.live) (hd : KlsOk d) :
     VP (St G c X) (VG.Impl.Rsa.Arm.Keys.seqs (ltS d a b))
       (St G { c with KV := KU c.KV d (b2n (decide (c.A a < c.A b))), kls := d :: c.kls } X) :=
@@ -703,7 +703,7 @@ theorem gPow_vp {g : Geo} {n : Nat} (certs : GStepCerts g) (ok : PowOk n g.e g.p
   obtain vO' : KU c.A aG r aOne = 1 := by kv_simp; exact hOv
   refine VP.seq (ltS_vp ⟨VG.Taint.hintOfSize VG.Arm.taint 256 (Taint.ofRegs [.r7, .r8, .r9])
       (VG.Impl.Rsa.Arm.Keys.sub3 aTmp aOne aG), by kernel_rfl⟩
-    ⟨VG.Taint.hintOfSize VG.Arm.taint 256 (Taint.ofRegs [.r7, .r8, .r9]) (.block [.str .r11 .r8 slG]), by kernel_rfl⟩
+    ⟨VG.Taint.hintOfSize VG.Arm.taint 256 (Taint.ofRegs [.r7, .r8, .r9]) (.block [.str .r5 .r8 slG]), by kernel_rfl⟩
     (by simp [hO]) (by simp) (by decide) (by decide) (by simp only [List.mem_cons, not_or]; exact ⟨by decide, hTl⟩)
     (by decide)) ?_
   refine VP.seq (slotCmp_vp ⟨VG.Taint.hintOfSize VG.Arm.taint 256 (Taint.ofRegs [.r7, .r8, .r9])
@@ -791,12 +791,12 @@ theorem gStep_vp {g : Geo} {n : Nat} (certs : GStepCerts g) (ok : PowOk n g.e g.
   -- 1 < h, h < p − 1 and both.
   refine VP.seq (ltS_vp ⟨VG.Taint.hintOfSize VG.Arm.taint 256 (Taint.ofRegs [.r7, .r8, .r9])
       (VG.Impl.Rsa.Arm.Keys.sub3 aTmp aOne aH), by kernel_rfl⟩
-    ⟨VG.Taint.hintOfSize VG.Arm.taint 256 (Taint.ofRegs [.r7, .r8, .r9]) (.block [.str .r11 .r8 slLo]), by kernel_rfl⟩
+    ⟨VG.Taint.hintOfSize VG.Arm.taint 256 (Taint.ofRegs [.r7, .r8, .r9]) (.block [.str .r5 .r8 slLo]), by kernel_rfl⟩
     (by simp [hO]) (by simp) (by decide) (by decide) (by simp only [List.mem_cons, not_or]; exact ⟨by decide, hTl⟩)
     (by decide)) ?_
   refine VP.seq (ltS_vp ⟨VG.Taint.hintOfSize VG.Arm.taint 256 (Taint.ofRegs [.r7, .r8, .r9])
       (VG.Impl.Rsa.Arm.Keys.sub3 aTmp aH aPm1), by kernel_rfl⟩
-    ⟨VG.Taint.hintOfSize VG.Arm.taint 256 (Taint.ofRegs [.r7, .r8, .r9]) (.block [.str .r11 .r8 slHi]), by kernel_rfl⟩
+    ⟨VG.Taint.hintOfSize VG.Arm.taint 256 (Taint.ofRegs [.r7, .r8, .r9]) (.block [.str .r5 .r8 slHi]), by kernel_rfl⟩
     (by simp) (by simp [hM]) (by decide) (by decide) (by simp only [List.mem_cons, not_or]; exact ⟨by decide, hTl⟩)
     (by decide)) ?_
   obtain b2le : ∀ b : Bool, b2n b ≤ 1 := fun b => by cases b <;> decide

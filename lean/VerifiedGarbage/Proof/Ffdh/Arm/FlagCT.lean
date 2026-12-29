@@ -15,7 +15,7 @@ open VG VG.Arm VG.Proof.Bignum.Arm
 open VG.Proof.X25519.Arm (Rest)
 
 theorem ifFlag_known_ct {P : State → Prop} {yes no : Prog isa} (b : Bool)
-    (flag : ∀ s, P s → s.gpr .r11 = if b then 1 else 0)
+    (flag : ∀ s, P s → s.gpr .r5 = if b then 1 else 0)
     (preserve : ∀ s t, P s → t.mem = s.mem → Rest [] s t → P t)
     (taken : b = true → RelCT isa (fun s t => P s ∧ P t ∧ s.sp = t.sp) yes (fun _ _ => True))
     (other : b = false → RelCT isa (fun s t => P s ∧ P t ∧ s.sp = t.sp) no (fun _ _ => True)) :
@@ -41,8 +41,8 @@ theorem ifFlag_known_ct {P : State → Prop} {yes no : Prog isa} (b : Bool)
   exact relCT_chain test wp wp branches
 
 theorem ifFlag_pair_ct {P₁ P₂ : State → Prop} {yes no : Prog isa} (b : Bool)
-    (flag₁ : ∀ s, P₁ s → s.gpr .r11 = if b then 1 else 0)
-    (flag₂ : ∀ s, P₂ s → s.gpr .r11 = if b then 1 else 0)
+    (flag₁ : ∀ s, P₁ s → s.gpr .r5 = if b then 1 else 0)
+    (flag₂ : ∀ s, P₂ s → s.gpr .r5 = if b then 1 else 0)
     (preserve₁ : ∀ s t, P₁ s → t.mem = s.mem → Rest [] s t → P₁ t)
     (preserve₂ : ∀ s t, P₂ s → t.mem = s.mem → Rest [] s t → P₂ t)
     (taken : b = true → RelCT isa (fun s t => P₁ s ∧ P₂ t ∧ s.sp = t.sp) yes (fun _ _ => True))

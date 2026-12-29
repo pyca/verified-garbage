@@ -89,9 +89,9 @@ theorem KeyLive.request_fields {p : KeyPublic sampling} {original s : State} {us
 
 theorem KeyLive.request_block {p : KeyPublic sampling} {original s : State} {used keys scalars : Nat}
     (h : KeyLive p original used keys scalars s) :
-    WP isa (.block [VG.Impl.Ffdh.Arm.KeySearch.ldf .r10 2, .mov .r11 (.imm 0),
-      VG.Impl.Ffdh.Arm.KeySearch.stf .r10 3, .str .r11 .r4 28,
-      VG.Impl.Ffdh.Arm.KeySearch.stf .r11 14]) s fun t =>
+    WP isa (.block [VG.Impl.Ffdh.Arm.KeySearch.ldf .r10 2, .mov .lr (.imm 0),
+      VG.Impl.Ffdh.Arm.KeySearch.stf .r10 3, .str .lr .r4 28,
+      VG.Impl.Ffdh.Arm.KeySearch.stf .lr 14]) s fun t =>
       KeyLive p original used keys scalars t ∧ lowWord t.mem p.control 14 = 0 ∧
         lowWord t.mem p.control 3 = BitVec.ofNat 32 p.len ∧
         t.mem.readW (off (State.addr p.control) 28) 32 = 0 := by

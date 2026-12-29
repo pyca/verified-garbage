@@ -283,9 +283,9 @@ def advanceValues (m : Mem) (base : BitVec 32) : List (Nat × BitVec 32) :=
 theorem advanceLoads_ok (s : State) {base : BitVec 32} (h : Controller base s) :
     WP isa (.block VG.Impl.Ffdh.Arm.KeySearch.advanceLoads) s fun t =>
       (t.gpr .r9 = s.gpr .r0 ∧ t.gpr .r10 = lowWord s.mem base 2 ∧
-        t.gpr .r11 = lowWord s.mem base 9 ∧ t.gpr .r12 = lowWord s.mem base 10 ∧
-        t.gpr .r3 = lowWord s.mem base 11 ∧ t.mem = s.mem) ∧ Rest [.r3, .r9, .r10, .r11, .r12] s t := by
-  refine withRest_all [.r3, .r9, .r10, .r11, .r12] ?_ (by rfl) (by rfl)
+        t.gpr .lr = lowWord s.mem base 9 ∧ t.gpr .r12 = lowWord s.mem base 10 ∧
+        t.gpr .r3 = lowWord s.mem base 11 ∧ t.mem = s.mem) ∧ Rest [.r3, .r9, .r10, .lr, .r12] s t := by
+  refine withRest_all [.r3, .r9, .r10, .lr, .r12] ?_ (by rfl) (by rfl)
   unfold VG.Impl.Ffdh.Arm.KeySearch.advanceLoads VG.Impl.Ffdh.Arm.KeySearch.ldf lowWord
   ffrun [h.addr (by decide : 2 < 16), h.addr (by decide : 9 < 16), h.addr (by decide : 10 < 16), h.addr (by decide : 11 < 16),
     h.read (by decide : 2 < 16), h.read (by decide : 9 < 16), h.read (by decide : 10 < 16), h.read (by decide : 11 < 16)]
@@ -293,8 +293,8 @@ theorem advanceLoads_ok (s : State) {base : BitVec 32} (h : Controller base s) :
 theorem advance_ok (s : State) {base : BitVec 32} (h : Controller base s) :
     WP isa (.block VG.Impl.Ffdh.Arm.KeySearch.advance) s fun t =>
       (t.gpr .r9 = s.gpr .r0 ∧ t.mem = writeLow s.mem base (advanceValues s.mem base)) ∧
-      Rest [.r3, .r9, .r10, .r11, .r12] s t := by
-  refine withRest_all [.r3, .r9, .r10, .r11, .r12] ?_ (by rfl) (by rfl)
+      Rest [.r3, .r9, .r10, .lr, .r12] s t := by
+  refine withRest_all [.r3, .r9, .r10, .lr, .r12] ?_ (by rfl) (by rfl)
   rw [VG.Impl.Ffdh.Arm.KeySearch.advance, WP.block_append_iff]
   refine WP.mono (advanceLoads_ok s h) ?_
   rintro u ⟨⟨status, width, ptr, length, used, mem⟩, rest⟩
@@ -313,8 +313,8 @@ def publicValues (m : Mem) (base : BitVec 32) : List (Nat × BitVec 32) :=
 
 theorem rejectedScalar_ok (s : State) {base : BitVec 32} (h : Controller base s) :
     WP isa (.block VG.Impl.Ffdh.Arm.KeySearch.rejectedScalar) s fun t =>
-      t.mem = writeLow s.mem base (scalarValues s.mem base) ∧ Rest [.r10, .r11] s t := by
-  refine withRest_all [.r10, .r11] ?_ (by rfl) (by rfl)
+      t.mem = writeLow s.mem base (scalarValues s.mem base) ∧ Rest [.r10, .lr] s t := by
+  refine withRest_all [.r10, .lr] ?_ (by rfl) (by rfl)
   unfold VG.Impl.Ffdh.Arm.KeySearch.rejectedScalar VG.Impl.Ffdh.Arm.KeySearch.ldf VG.Impl.Ffdh.Arm.KeySearch.stf
     writeLow scalarValues lowWord
   simp only [List.foldl_cons, List.foldl_nil]
@@ -323,8 +323,8 @@ theorem rejectedScalar_ok (s : State) {base : BitVec 32} (h : Controller base s)
 
 theorem rejectedPublic_ok (s : State) {base : BitVec 32} (h : Controller base s) :
     WP isa (.block VG.Impl.Ffdh.Arm.KeySearch.rejectedPublic) s fun t =>
-      t.mem = writeLow s.mem base (publicValues s.mem base) ∧ Rest [.r10, .r11, .r12] s t := by
-  refine withRest_all [.r10, .r11, .r12] ?_ (by rfl) (by rfl)
+      t.mem = writeLow s.mem base (publicValues s.mem base) ∧ Rest [.r10, .lr, .r12] s t := by
+  refine withRest_all [.r10, .lr, .r12] ?_ (by rfl) (by rfl)
   unfold VG.Impl.Ffdh.Arm.KeySearch.rejectedPublic VG.Impl.Ffdh.Arm.KeySearch.ldf VG.Impl.Ffdh.Arm.KeySearch.stf
     writeLow publicValues lowWord
   simp only [List.foldl_cons, List.foldl_nil]
@@ -609,9 +609,9 @@ theorem exhausted_ct : RelCT isa (Two (KeyAny (sampling := sampling))) VG.Impl.F
   exact RelCT.seq (two_piece [.r4] key_any_pins (by taint_decide) terminal_ready) zero_outputs_ct
 
 private theorem request_ready (p : KeyPublic sampling) (s : State) (h : KeyAny p s) :
-    WP isa (.block [VG.Impl.Ffdh.Arm.KeySearch.ldf .r10 2, .mov .r11 (.imm 0),
-      VG.Impl.Ffdh.Arm.KeySearch.stf .r10 3, .str .r11 .r4 28,
-      VG.Impl.Ffdh.Arm.KeySearch.stf .r11 14]) s (KeyAny p) := by
+    WP isa (.block [VG.Impl.Ffdh.Arm.KeySearch.ldf .r10 2, .mov .lr (.imm 0),
+      VG.Impl.Ffdh.Arm.KeySearch.stf .r10 3, .str .lr .r4 28,
+      VG.Impl.Ffdh.Arm.KeySearch.stf .lr 14]) s (KeyAny p) := by
   obtain ⟨original, _, _, _, live⟩ := h
   exact WP.mono live.request_block fun _ ⟨ready, _⟩ => ⟨original, _, _, _, ready⟩
 
