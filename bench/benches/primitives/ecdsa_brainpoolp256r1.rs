@@ -3,6 +3,10 @@
 
 use criterion::Criterion;
 
+#[cfg(target_arch = "aarch64")]
+#[path = "micro_a64.rs"]
+mod micro;
+
 /// The module `ecdsa_brainpoolp256r1`, the tables of functions (`fn_tables`), the
 /// curve's arithmetic (`ec_brainpoolp256r1`), and the HMAC and hash functions it
 /// signs with through their tables (their generated modules).
@@ -38,6 +42,9 @@ pub fn bench(c: &mut Criterion) {
     use verified_garbage::hashes::sha256::Sha256;
 
     use crate::{BenchDyn, OPENSSL, VG};
+
+    #[cfg(target_arch = "aarch64")]
+    micro::run();
 
     let d = [0x42; 32];
     hash::<Sha256>(c, "sha256", MessageDigest::sha256(), &d);
