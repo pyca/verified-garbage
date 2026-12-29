@@ -13,7 +13,7 @@ vg_poly1305_finalize_scratch_umaal:
 	str r8, [r12, #16]
 	str r9, [r12, #20]
 	str r10, [r12, #24]
-	str r11, [r12, #28]
+	str lr, [r12, #28]
 	and r4, r2, #15
 	cmp r4, #0
 	beq 20f
@@ -60,8 +60,8 @@ vg_poly1305_finalize_scratch_umaal:
 	ldr r5, [r0, #4]
 	ldr r7, [r0, #8]
 	ldr r10, [r0, #12]
-	ldr r11, [r0, #16]
-	and r11, r11, #3
+	ldr lr, [r0, #16]
+	and lr, lr, #3
 	ldr r1, [r0, #124]
 	cmp r1, #0
 	beq 22f
@@ -70,9 +70,9 @@ vg_poly1305_finalize_scratch_umaal:
 	ldr r6, [r1, #4]
 	ldr r8, [r1, #8]
 	ldr r9, [r1, #12]
-	lsr r1, r11, #2
+	lsr r1, lr, #2
 	add r1, r1, r1, lsl #2
-	and r12, r11, #3
+	and r12, lr, #3
 	mov r2, #1
 	umaal r4, r1, r3, r2
 	umaal r6, r1, r5, r2
@@ -84,15 +84,15 @@ vg_poly1305_finalize_scratch_umaal:
 	ldr r2, [r0, #108]
 	mul r10, r12, r2
 	ldr r2, [r0, #112]
-	mul r11, r12, r2
+	mul lr, r12, r2
 	mov r3, #0
 	mov r5, #0
 	ldr r2, [r0, #88]
 	umaal r3, r5, r4, r2
 	umaal r5, r7, r6, r2
 	umaal r7, r10, r8, r2
-	umaal r10, r11, r9, r2
-	mla r11, r12, r2, r11
+	umaal r10, lr, r9, r2
+	mla lr, r12, r2, lr
 	mov r1, #0
 	ldr r2, [r0, #104]
 	umaal r3, r1, r9, r2
@@ -100,7 +100,7 @@ vg_poly1305_finalize_scratch_umaal:
 	umaal r5, r1, r4, r2
 	umaal r7, r1, r6, r2
 	umaal r10, r1, r8, r2
-	add r11, r11, r1
+	add lr, lr, r1
 	mov r1, #0
 	ldr r2, [r0, #108]
 	umaal r3, r1, r8, r2
@@ -108,7 +108,7 @@ vg_poly1305_finalize_scratch_umaal:
 	ldr r2, [r0, #96]
 	umaal r7, r1, r4, r2
 	umaal r10, r1, r6, r2
-	add r11, r11, r1
+	add lr, lr, r1
 	mov r1, #0
 	ldr r2, [r0, #112]
 	umaal r3, r1, r6, r2
@@ -116,17 +116,17 @@ vg_poly1305_finalize_scratch_umaal:
 	umaal r7, r1, r9, r2
 	ldr r2, [r0, #100]
 	umaal r10, r1, r4, r2
-	add r11, r11, r1
+	add lr, lr, r1
 22:
-	lsr r1, r11, #2
+	lsr r1, lr, #2
 	add r1, r1, r1, lsl #2
-	and r11, r11, #3
+	and lr, lr, #3
 	mov r2, #0
 	umaal r3, r1, r2, r2
 	umaal r5, r1, r2, r2
 	umaal r7, r1, r2, r2
 	umaal r10, r1, r2, r2
-	add r11, r11, r1
+	add lr, lr, r1
 	mov r1, #5
 	mov r4, r3
 	umaal r4, r1, r2, r2
@@ -136,15 +136,15 @@ vg_poly1305_finalize_scratch_umaal:
 	umaal r4, r1, r2, r2
 	mov r4, r10
 	umaal r4, r1, r2, r2
-	add r1, r1, r11
+	add r1, r1, lr
 	lsr r1, r1, #2
 	add r1, r1, r1, lsl #2
 	umaal r3, r1, r2, r2
 	umaal r5, r1, r2, r2
 	umaal r7, r1, r2, r2
 	umaal r10, r1, r2, r2
-	add r11, r11, r1
-	and r1, r11, #3
+	add lr, lr, r1
+	and r1, lr, #3
 	mov r1, #0
 	mov r2, #1
 	ldr r4, [r0, #40]
@@ -168,6 +168,6 @@ vg_poly1305_finalize_scratch_umaal:
 	ldr r8, [r12, #16]
 	ldr r9, [r12, #20]
 	ldr r10, [r12, #24]
-	ldr r11, [r12, #28]
+	ldr lr, [r12, #28]
 	bx lr
 	.p2align 6
