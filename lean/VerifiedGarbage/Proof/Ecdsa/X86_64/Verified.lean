@@ -8,7 +8,7 @@ public import VerifiedGarbage.Proof.Ecdsa.X86_64.Main
 public import VerifiedGarbage.Proof.Ecdsa.X86_64.MulFn
 public import VerifiedGarbage.Proof.Ecdsa.X86_64.CombGeneral
 public import VerifiedGarbage.Proof.Ecdsa.X86_64.CombTop
-public import VerifiedGarbage.Proof.P256.HComb7
+public import VerifiedGarbage.Proof.P256.HComb6
 import VerifiedGarbage.Proof.Weierstrass.HambDec
 import VerifiedGarbage.Proof.Weierstrass.HambSafeTwo
 import VerifiedGarbage.Proof.Ecdsa.X86_64.Lit
@@ -25,7 +25,7 @@ meta import VerifiedGarbage.Proof.Ecdsa.X86_64.Main
 meta import VerifiedGarbage.Proof.Ecdsa.X86_64.MulFn
 meta import VerifiedGarbage.Proof.Ecdsa.X86_64.CombGeneral
 meta import VerifiedGarbage.Proof.Ecdsa.X86_64.CombTop
-meta import VerifiedGarbage.Proof.P256.HComb7
+meta import VerifiedGarbage.Proof.P256.HComb6
 meta import VerifiedGarbage.Proof.Weierstrass.HambDec
 meta import VerifiedGarbage.Proof.Weierstrass.HambSafeTwo
 meta import VerifiedGarbage.Proof.Ecdsa.X86_64.Lit
@@ -177,47 +177,42 @@ theorem p256_tbls : CombTbls p256 := ⟨fun _ h => (by cases h), fun _ h => by c
 theorem p256_c0 : p256.hcombC0T p256HComb 2 2 = 13479973330436769029640167161636514720752401848517662473422308797783 := by
   decide +kernel
 
-/-- The comb's first digit is at most `Σ_{j<7} 4^j = 5461` in size. -/
-theorem p256_hDig_le (B : Nat) : -5461 ≤ hDig B 7 2 0 0 ∧ hDig B 7 2 0 0 ≤ 5461 := by
-  have e0 := hEps_pm B ((0 * 7 + 0) * 2 + 0)
-  have e1 := hEps_pm B ((0 * 7 + 1) * 2 + 0)
-  have e2 := hEps_pm B ((0 * 7 + 2) * 2 + 0)
-  have e3 := hEps_pm B ((0 * 7 + 3) * 2 + 0)
-  have e4 := hEps_pm B ((0 * 7 + 4) * 2 + 0)
-  have e5 := hEps_pm B ((0 * 7 + 5) * 2 + 0)
-  have e6 := hEps_pm B ((0 * 7 + 6) * 2 + 0)
+/-- The comb's first digit is at most `Σ_{j<6} 4^j = 1365` in size. -/
+theorem p256_hDig_le (B : Nat) : -1365 ≤ hDig B 6 2 0 0 ∧ hDig B 6 2 0 0 ≤ 1365 := by
+  have e0 := hEps_pm B ((0 * 6 + 0) * 2 + 0)
+  have e1 := hEps_pm B ((0 * 6 + 1) * 2 + 0)
+  have e2 := hEps_pm B ((0 * 6 + 2) * 2 + 0)
+  have e3 := hEps_pm B ((0 * 6 + 3) * 2 + 0)
+  have e4 := hEps_pm B ((0 * 6 + 4) * 2 + 0)
+  have e5 := hEps_pm B ((0 * 6 + 5) * 2 + 0)
   simp only [hDig, isum]
   omega
 
-/-- The comb's first digit `d` (of `B = k + c₀`, `c₀ = (2^256 - 1 - n) / 2`)
-is `k` only for `k = 2731`, ... -/
-theorem p256_lo : ∀ k < 5462, k ≠ 2731 →
-    hDig (k + 13479973330436769029640167161636514720752401848517662473422308797783) 7 2 0 0 ≠ (k : Int) := by
-  intro k _ h
+/-- The comb's first digit `d` (of `B = k + c₀`, `c₀ = (2^256 - 1 - n) / 2`) is `k` for no `k`, ... -/
+theorem p256_lo : ∀ k < 1366, hDig (k + 13479973330436769029640167161636514720752401848517662473422308797783) 6 2 0 0 ≠ (k : Int) := by
+  intro k _
   rw [← Int.sub_zero (k : Int)]
-  exact firstDigit_ne 0 (fun d => d = 2731) (by decide +kernel) (by omega)
+  exact firstDigit_ne 0 (fun _ => False) (by decide +kernel) (by omega)
 
-/-- ... and `k - n` only for `k = n - 2731`. -/
-theorem p256_hi : ∀ j < 5462, j ≠ 2730 →
-    hDig (Spec.P256.curve.n - 1 - j + 13479973330436769029640167161636514720752401848517662473422308797783) 7 2 0 0 ≠
+/-- ... and `k - n` for none. -/
+theorem p256_hi : ∀ j < 1366,
+    hDig (Spec.P256.curve.n - 1 - j + 13479973330436769029640167161636514720752401848517662473422308797783) 6 2 0 0 ≠
       ((Spec.P256.curve.n - 1 - j : Nat) : Int) - Spec.P256.curve.n := by
-  intro j hj h
-  exact firstDigit_ne Spec.P256.curve.n (fun d => d = -2731) (by decide +kernel) (by
-    have hn : 5462 < Spec.P256.curve.n := by decide +kernel
+  intro j hj
+  exact firstDigit_ne Spec.P256.curve.n (fun d => 0 ≤ d) (by decide +kernel) (by
+    have hn : 1366 < Spec.P256.curve.n := by decide +kernel
     omega)
 
 /-- The last addition of the comb is of distinct points (`n ∤ k - d`, `d` its first digit) for
-every `k < n` but `2731` and `n - 2731` (`p256_lo`, `p256_hi`). -/
+every `k < n` (`p256_lo`, `p256_hi`). -/
 theorem p256_safe : ∀ k < p256.C.n, (∀ f ∈ p256.hfix, f.1 ≠ k) →
     ¬ (p256.C.n : Int) ∣ ((k : Int) - hDig (k + p256.hcombC0T p256HComb 2 (Cfg.topTeeth p256HTop.2)) p256HComb.w 2 0 0) := by
   rw [show Cfg.topTeeth p256HTop.2 = 2 by decide, p256_c0]
-  show ∀ k < Spec.P256.curve.n, (∀ f ∈ p256.hfix, f.1 ≠ k) →
+  show ∀ k < Spec.P256.curve.n, _ →
     ¬ (Spec.P256.curve.n : Int) ∣
-      ((k : Int) - hDig (k + 13479973330436769029640167161636514720752401848517662473422308797783) 7 2 0 0)
-  intro k hk hfx ⟨m, hm⟩
-  have hn : 10924 < Spec.P256.curve.n := by decide +kernel
-  have h1 : k ≠ 2731 := fun e => hfx _ (List.mem_cons_self ..) e.symm
-  have h2 : k ≠ Spec.P256.curve.n - 2731 := fun e => hfx _ (List.mem_cons_of_mem _ (List.mem_cons_self ..)) e.symm
+      ((k : Int) - hDig (k + 13479973330436769029640167161636514720752401848517662473422308797783) 6 2 0 0)
+  intro k hk _ ⟨m, hm⟩
+  have hn : 2732 < Spec.P256.curve.n := by decide +kernel
   obtain ⟨b1, b2⟩ := p256_hDig_le (k + 13479973330436769029640167161636514720752401848517662473422308797783)
   have hm01 : m = 0 ∨ m = 1 := by
     rcases Int.lt_or_le m 0 with h | h
@@ -230,21 +225,21 @@ theorem p256_safe : ∀ k < p256.C.n, (∀ f ∈ p256.hfix, f.1 ≠ k) →
         omega
       · omega
   rcases hm01 with rfl | rfl
-  · exact p256_lo k (by omega) h1 (by omega)
+  · exact p256_lo k (by omega) (by omega)
   · have e : Spec.P256.curve.n - 1 - (Spec.P256.curve.n - 1 - k) = k := by omega
-    refine p256_hi (Spec.P256.curve.n - 1 - k) (by omega) (fun e' => h2 (by omega)) ?_
+    refine p256_hi (Spec.P256.curve.n - 1 - k) (by omega) ?_
     rw [e]; omega
 
-/-- The signed comb: 18 combs of 7 teeth and a top comb of 2, in 2 rounds, its tables
-checked by `Proof.P256.hcomb7Rows`. -/
+/-- The signed comb: 21 combs of 6 teeth and a top comb of 2, in 2 rounds, its tables
+checked by `Proof.P256.hcomb6Rows`. -/
 theorem p256_htop (hL : Law Spec.P256.curve) :
-    HCombTBase p256 p256HComb 2 (Cfg.topTeeth p256HTop.2) p256HTop.2 (ptN Spec.P256.curve Proof.P256.hcomb7P) where
+    HCombTBase p256 p256HComb 2 (Cfg.topTeeth p256HTop.2) p256HTop.2 (ptN Spec.P256.curve Proof.P256.hcomb6P) where
   hamb := by
     rw [p256HComb_len]
-    exact hambOk_of_gRows (Proof.P256.hcomb7Rows hL) (nf := 18) (w := 7) (by decide) (by decide)
+    exact hambOk_of_gRows (Proof.P256.hcomb6Rows hL) (nf := 21) (w := 6) (by decide) (by decide)
   top := by
     rw [p256HComb_len, show Cfg.topTeeth p256HTop.2 = 2 by decide]
-    exact hRows_top hL (Proof.P256.hcomb7Rows hL) (nf := 18) (b := 126) (t := 2) (by decide) (by decide)
+    exact hRows_top hL (Proof.P256.hcomb6Rows hL) (nf := 21) (b := 126) (t := 2) (by decide) (by decide)
   s2 := rfl
   wb := by decide
   tb := by decide
@@ -255,18 +250,13 @@ theorem p256_htop (hL : Law Spec.P256.curve) :
   n8 := by decide
   npr := Proof.P256.n_prime
 
-/-- The scalars the comb's last addition fails for, with their `[k]G`. -/
-theorem p256_fix (hL : Law Spec.P256.curve) :
-    ∀ f ∈ p256.hfix, f.1 < p256.C.n ∧ f.2.1 < p256.C.p ∧ f.2.2 < p256.C.p ∧ mul f.1 (G p256.C) = ptN p256.C f.2 := by
-  intro f hf
-  simp only [Impl.Ecdsa.X86_64.p256, List.mem_cons, List.not_mem_nil, or_false] at hf
-  rcases hf with rfl | rfl
-  · exact ⟨by decide +kernel, by decide +kernel, by decide +kernel, Proof.P256.mul2731 hL⟩
-  · exact ⟨by decide +kernel, by decide +kernel, by decide +kernel, Proof.P256.mulN2731 hL⟩
+/-- No scalar's `[k]G` is set after the comb. -/
+theorem p256_fix : ∀ f ∈ p256.hfix, f.1 < p256.C.n ∧ f.2.1 < p256.C.p ∧ f.2.2 < p256.C.p ∧ mul f.1 (G p256.C) = ptN p256.C f.2 :=
+  fun _ hf => absurd hf List.not_mem_nil
 
 theorem p256_hN : Cfg.hcombNT p256HComb 2 (Cfg.topTeeth p256HTop.2) ≤ 64 * p256.n := by
   rw [show Cfg.topTeeth p256HTop.2 = 2 by decide]
-  show 7 * 2 * p256HComb.tbl.length + 2 * 2 ≤ 256
+  show 6 * 2 * p256HComb.tbl.length + 2 * 2 ≤ 256
   rw [p256HComb_len]
 
 /-- `[k]G` is a call of `vg_p256_mul_base`, which calls its comb's addition and doubling
@@ -278,7 +268,7 @@ theorem p256_mulBase (hL : Law Spec.P256.curve) (hI : InvSounds) : MulBaseOkI p2
     rw [mulBaseBody_top (st := 1) rfl rfl rfl rfl]
     obtain ⟨hT, ho⟩ := htop (n := p256HTop.1) (row := p256HTop.2) rfl
     exact mulBaseT_ok (c := p256) (d := p256HComb) (st := 2) (top := p256HTop) (p256_ok hI).toBaseCfgOk hL
-      (p256_htop hL) p256_hN (p256_fix hL) p256_safe hs hmp hz hTM hout hT ho⟩
+      (p256_htop hL) p256_hN p256_fix p256_safe hs hmp hz hTM hout hT ho⟩
 
 theorem pre_of {s : State} (h : signX86_64.pre s) : Pre p256 s := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, -, -, h12, h13, held, fit⟩ := h

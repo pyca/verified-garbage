@@ -58,7 +58,7 @@ theorem p256x_ok (hI : InvSounds) : CfgOk p256x :=
 
 /-- `p256_htop`, for `p256x`, the same curve. -/
 theorem p256x_htop (hL : Law Spec.P256.curve) :
-    HCombTBase p256x p256HComb 2 (Cfg.topTeeth p256HTop.2) p256HTop.2 (ptN Spec.P256.curve Proof.P256.hcomb7P) :=
+    HCombTBase p256x p256HComb 2 (Cfg.topTeeth p256HTop.2) p256HTop.2 (ptN Spec.P256.curve Proof.P256.hcomb6P) :=
   have h := p256_htop hL
   ⟨h.hamb, h.top, h.s2, h.wb, h.tb, h.nc, h.N, h.n2, h.nle, h.n8, h.npr⟩
 
@@ -72,7 +72,7 @@ theorem p256x_mulBase (hL : Law Spec.P256.curve) (hI : InvSounds) : MulBaseOkI p
     rw [mulBaseBody_top (st := 1) rfl rfl rfl rfl]
     obtain ⟨hT, ho⟩ := htop (n := p256HTop.1) (row := p256HTop.2) rfl
     exact mulBaseT_ok (c := p256x) (d := p256HComb) (st := 2) (top := p256HTop) (p256x_ok hI).toBaseCfgOk hL
-      (p256x_htop hL) p256_hN (p256_fix hL) p256_safe hs hmp hz hTM hout hT ho⟩
+      (p256x_htop hL) p256_hN p256_fix p256_safe hs hmp hz hTM hout hT ho⟩
 
 theorem sign_inlineOk_adx : signP256Adx.InlineOkN 2 = true := by lit_decide
 

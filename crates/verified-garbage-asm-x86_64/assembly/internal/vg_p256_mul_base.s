@@ -193,17 +193,14 @@ vg_p256_mul_base:
 	mov r14d, 960
 	mov r15d, 768
 	call {vg_p256_copy}
-	mov ebx, 18
+	mov ebx, 21
 22:
 	sub rbx, 1
 	mov rax, rbx
-	mov ecx, 14
+	mov ecx, 12
 	mul rcx
 	mov rcx, rax
 	xor eax, eax
-	add rax, rax
-	movzx edx, BYTE PTR [rdi+rcx*1+1515]
-	add rax, rdx
 	add rax, rax
 	movzx edx, BYTE PTR [rdi+rcx*1+1513]
 	add rax, rdx
@@ -219,14 +216,14 @@ vg_p256_mul_base:
 	add rax, rax
 	movzx edx, BYTE PTR [rdi+rcx*1+1505]
 	add rax, rdx
-	movzx edx, BYTE PTR [rdi+rcx*1+1517]
+	movzx edx, BYTE PTR [rdi+rcx*1+1515]
 	sub rdx, 1
-	and rdx, 63
+	and rdx, 31
 	xor rax, rdx
 	add rax, 1
 	mov r8, rax
 	mov rax, rbx
-	mov ecx, 4096
+	mov ecx, 2048
 	mul rcx
 	lea rdx, {VG_P256_COMB}
 	add rdx, rax
@@ -240,7 +237,7 @@ vg_p256_mul_base:
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
 	pxor xmm3, xmm3
-	mov ecx, 64
+	mov ecx, 32
 23:
 	movdqa xmm15, xmm11
 	pcmpeqd xmm15, xmm13
@@ -301,10 +298,10 @@ vg_p256_mul_base:
 	mov r13d, 1024
 	call {vg_p256_sub_at}
 	mov rax, rbx
-	mov ecx, 14
+	mov ecx, 12
 	mul rcx
 	mov rcx, rax
-	movzx eax, BYTE PTR [rdi+rcx*1+1517]
+	movzx eax, BYTE PTR [rdi+rcx*1+1515]
 	sub rax, 1
 	mov rcx, rax
 	mov r13d, 736
@@ -453,17 +450,14 @@ vg_p256_mul_base:
 	mov r14d, 960
 	mov r15d, 1024
 	call {vg_p256_copy}
-	mov ebx, 18
+	mov ebx, 21
 25:
 	sub rbx, 1
 	mov rax, rbx
-	mov ecx, 14
+	mov ecx, 12
 	mul rcx
 	mov rcx, rax
 	xor eax, eax
-	add rax, rax
-	movzx edx, BYTE PTR [rdi+rcx*1+1514]
-	add rax, rdx
 	add rax, rax
 	movzx edx, BYTE PTR [rdi+rcx*1+1512]
 	add rax, rdx
@@ -479,14 +473,14 @@ vg_p256_mul_base:
 	add rax, rax
 	movzx edx, BYTE PTR [rdi+rcx*1+1504]
 	add rax, rdx
-	movzx edx, BYTE PTR [rdi+rcx*1+1516]
+	movzx edx, BYTE PTR [rdi+rcx*1+1514]
 	sub rdx, 1
-	and rdx, 63
+	and rdx, 31
 	xor rax, rdx
 	add rax, 1
 	mov r8, rax
 	mov rax, rbx
-	mov ecx, 4096
+	mov ecx, 2048
 	mul rcx
 	lea rdx, {VG_P256_COMB}
 	add rdx, rax
@@ -500,7 +494,7 @@ vg_p256_mul_base:
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
 	pxor xmm3, xmm3
-	mov ecx, 64
+	mov ecx, 32
 26:
 	movdqa xmm15, xmm11
 	pcmpeqd xmm15, xmm13
@@ -561,10 +555,10 @@ vg_p256_mul_base:
 	mov r13d, 1024
 	call {vg_p256_sub_at}
 	mov rax, rbx
-	mov ecx, 14
+	mov ecx, 12
 	mul rcx
 	mov rcx, rax
-	movzx eax, BYTE PTR [rdi+rcx*1+1516]
+	movzx eax, BYTE PTR [rdi+rcx*1+1514]
 	sub rax, 1
 	mov rcx, rax
 	mov r13d, 736
@@ -635,140 +629,6 @@ vg_p256_mul_base:
 	and rax, rcx
 	or rax, QWORD PTR [rdi+568]
 	mov QWORD PTR [rdi+568], rax
-	mov rax, -2731
-	mov QWORD PTR [rdi+608], rax
-	mov rax, -1
-	mov QWORD PTR [rdi+616], rax
-	mov QWORD PTR [rdi+624], rax
-	mov QWORD PTR [rdi+632], rax
-	xor eax, eax
-	mov QWORD PTR [rdi+640], rax
-	mov r8, QWORD PTR [rdi+608]
-	add r8, QWORD PTR [rdi+1056]
-	mov QWORD PTR [rdi+608], r8
-	mov r8, QWORD PTR [rdi+616]
-	adc r8, QWORD PTR [rdi+1064]
-	mov QWORD PTR [rdi+616], r8
-	mov r8, QWORD PTR [rdi+624]
-	adc r8, QWORD PTR [rdi+1072]
-	mov QWORD PTR [rdi+624], r8
-	mov r8, QWORD PTR [rdi+632]
-	adc r8, QWORD PTR [rdi+1080]
-	mov QWORD PTR [rdi+632], r8
-	mov r8, QWORD PTR [rdi+640]
-	adc r8, 0
-	mov QWORD PTR [rdi+640], r8
-	mov rax, QWORD PTR [rdi+608]
-	or rax, QWORD PTR [rdi+616]
-	or rax, QWORD PTR [rdi+624]
-	or rax, QWORD PTR [rdi+632]
-	xor ecx, ecx
-	sub rcx, rax
-	sbb rcx, rcx
-	movabs rax, -7175760931028365096
-	mov QWORD PTR [rdi+704], rax
-	movabs rax, 5754632360095747181
-	mov QWORD PTR [rdi+712], rax
-	movabs rax, -8515764678896526864
-	mov QWORD PTR [rdi+720], rax
-	movabs rax, -2620866985151460833
-	mov QWORD PTR [rdi+728], rax
-	movabs rax, 5605154341096298584
-	mov QWORD PTR [rdi+736], rax
-	movabs rax, -1526552980161464922
-	mov QWORD PTR [rdi+744], rax
-	movabs rax, -8933670969164374420
-	mov QWORD PTR [rdi+752], rax
-	movabs rax, -643858134370738575
-	mov QWORD PTR [rdi+760], rax
-	mov eax, 1
-	mov QWORD PTR [rdi+768], rax
-	movabs rax, -4294967296
-	mov QWORD PTR [rdi+776], rax
-	mov rax, -1
-	mov QWORD PTR [rdi+784], rax
-	mov eax, -2
-	mov QWORD PTR [rdi+792], rax
-	mov r13d, 512
-	mov r14d, 704
-	mov r15d, 512
-	call {vg_p256_select}
-	mov r13d, 544
-	mov r14d, 736
-	mov r15d, 544
-	call {vg_p256_select}
-	mov r13d, 576
-	mov r14d, 768
-	mov r15d, 576
-	call {vg_p256_select}
-	movabs rax, 884452912994772314
-	mov QWORD PTR [rdi+608], rax
-	movabs rax, 4834901526196019579
-	mov QWORD PTR [rdi+616], rax
-	xor eax, eax
-	mov QWORD PTR [rdi+624], rax
-	mov eax, -1
-	mov QWORD PTR [rdi+632], rax
-	xor eax, eax
-	mov QWORD PTR [rdi+640], rax
-	mov r8, QWORD PTR [rdi+608]
-	add r8, QWORD PTR [rdi+1056]
-	mov QWORD PTR [rdi+608], r8
-	mov r8, QWORD PTR [rdi+616]
-	adc r8, QWORD PTR [rdi+1064]
-	mov QWORD PTR [rdi+616], r8
-	mov r8, QWORD PTR [rdi+624]
-	adc r8, QWORD PTR [rdi+1072]
-	mov QWORD PTR [rdi+624], r8
-	mov r8, QWORD PTR [rdi+632]
-	adc r8, QWORD PTR [rdi+1080]
-	mov QWORD PTR [rdi+632], r8
-	mov r8, QWORD PTR [rdi+640]
-	adc r8, 0
-	mov QWORD PTR [rdi+640], r8
-	mov rax, QWORD PTR [rdi+608]
-	or rax, QWORD PTR [rdi+616]
-	or rax, QWORD PTR [rdi+624]
-	or rax, QWORD PTR [rdi+632]
-	xor ecx, ecx
-	sub rcx, rax
-	sbb rcx, rcx
-	movabs rax, -7175760931028365096
-	mov QWORD PTR [rdi+704], rax
-	movabs rax, 5754632360095747181
-	mov QWORD PTR [rdi+712], rax
-	movabs rax, -8515764678896526864
-	mov QWORD PTR [rdi+720], rax
-	movabs rax, -2620866985151460833
-	mov QWORD PTR [rdi+728], rax
-	movabs rax, -5605154341096298585
-	mov QWORD PTR [rdi+736], rax
-	movabs rax, 1526552984456432217
-	mov QWORD PTR [rdi+744], rax
-	movabs rax, 8933670969164374419
-	mov QWORD PTR [rdi+752], rax
-	movabs rax, 643858130075771279
-	mov QWORD PTR [rdi+760], rax
-	mov eax, 1
-	mov QWORD PTR [rdi+768], rax
-	movabs rax, -4294967296
-	mov QWORD PTR [rdi+776], rax
-	mov rax, -1
-	mov QWORD PTR [rdi+784], rax
-	mov eax, -2
-	mov QWORD PTR [rdi+792], rax
-	mov r13d, 512
-	mov r14d, 704
-	mov r15d, 512
-	call {vg_p256_select}
-	mov r13d, 544
-	mov r14d, 736
-	mov r15d, 544
-	call {vg_p256_select}
-	mov r13d, 576
-	mov r14d, 768
-	mov r15d, 576
-	call {vg_p256_select}
 	mov rbx, QWORD PTR [rdi+992]
 	mov r12, QWORD PTR [rdi+1008]
 	mov r13, QWORD PTR [rdi+1016]

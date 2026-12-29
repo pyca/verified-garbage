@@ -2,7 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.P256.X86_64.Shared
 public import VerifiedGarbage.Impl.Ecdsa.X86_64
-public import VerifiedGarbage.Impl.P256.HComb7Table
+public import VerifiedGarbage.Impl.P256.HComb6Table
 
 /-! # ECDSA over P-256 on x86-64: four-word field elements and scalars -/
 
@@ -12,29 +12,27 @@ namespace VG.Impl.Ecdsa.X86_64
 
 open VG.X86_64
 
-/-- The signed comb's full combs' tables: for `c < 18`, `m < 64`, the entry `m` of comb
-`c` (`hVal 7 2 c m`) times `P = [(n + 1) / 2]G` (`Impl/P256/HComb7Table.lean`); the comb
+/-- The signed comb's full combs' tables: for `c < 21`, `m < 32`, the entry `m` of comb
+`c` (`hVal 6 2 c m`) times `P = [(n + 1) / 2]G` (`Impl/P256/HComb6Table.lean`); the comb
 selects each comb's entry during the previous one's addition where it uses AVX2 (`pipe`). -/
 def p256HComb : CombData :=
-  { w := 7, tbl := Impl.P256.hcomb7.take 18, start := (0, 0), tsym := "VG_P256_COMB", pipe := true }
+  { w := 6, tbl := Impl.P256.hcomb6.take 21, start := (0, 0), tsym := "VG_P256_COMB", pipe := true }
 
 /-- The top comb's table, of 2 teeth: for `m < 2`, `[2^252 hVal 2 2 0 m]P`. -/
-def p256HTop : String × List (Nat × Nat) := ("VG_P256_COMB_TOP", Impl.P256.hcomb7.getD 18 [])
+def p256HTop : String × List (Nat × Nat) := ("VG_P256_COMB_TOP", Impl.P256.hcomb6.getD 21 [])
 
 /-- P-256 as the code has it. `[k]G` for the signature and the public key is a
-call of `vg_p256_mul_base` (`Cfg.mulBase`), by the signed comb of 18 combs of
-7 teeth and a top comb of 2, 2 bits apart, from the tables of `p256HComb` and
-`p256HTop` (`gtab`, `gtop`, `hmb`, `Cfg.mulBaseT`): 37 XYZZ mixed additions (calls of
-`vg_p256_comb_madd`) and a doubling (`vg_p256_comb_dbl`); its last addition fails for
-`k = 2731` and `n - 2731` only, whose `[k]G` it sets after it (`hfix`). -/
+call of `vg_p256_mul_base` (`Cfg.mulBase`), by the signed comb of 21 combs of
+6 teeth and a top comb of 2, 2 bits apart, from the tables of `p256HComb` and
+`p256HTop` (`gtab`, `gtop`, `hmb`, `Cfg.mulBaseT`): 43 XYZZ mixed additions (calls of
+`vg_p256_comb_madd`) and a doubling (`vg_p256_comb_dbl`), none of which fails for
+any `k < n` (so no `hfix`). -/
 def p256 : Cfg where
   n := 4
   C := Spec.P256.curve
   gtab := some p256HComb
   gtop := some p256HTop
   hmb := 2
-  hfix := [(2731, Impl.P256.hcomb7G2731.1, Impl.P256.hcomb7G2731.2),
-    (Spec.P256.curve.n - 2731, Impl.P256.hcomb7G2731.1, Spec.P256.curve.p - Impl.P256.hcomb7G2731.2)]
   pubVerify := true
   inverse := some Impl.Weierstrass.Inverse.p256
   invShared := true

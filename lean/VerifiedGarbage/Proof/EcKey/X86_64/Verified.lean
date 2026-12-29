@@ -118,7 +118,7 @@ open VG.Proof.Ecdsa.X86_64
 
 theorem p256_constRegions2 (f : String → BitVec 64) :
     Abi.constRegions f [("VG_P256_COMB", p256W), ("VG_P256_COMB_TOP", p256TW)] =
-      [⟨f "VG_P256_COMB", 73728⟩, ⟨f "VG_P256_COMB_TOP", 128⟩] := by
+      [⟨f "VG_P256_COMB", 43008⟩, ⟨f "VG_P256_COMB_TOP", 128⟩] := by
   rw [Abi.constRegions_cons, Abi.constRegions_cons, Abi.constRegions_nil, p256W_length, p256TW_length]
 
 theorem pre_of {s : State} (h : pkX86_64.pre s) : PkPre p256 s := by
@@ -237,7 +237,7 @@ def satState : State where
   sf := none
   of := none
   mem := satMem
-  rd := [⟨0x2000, 32⟩, ⟨0x100000, 73728⟩, ⟨0x200000, 128⟩]
+  rd := [⟨0x2000, 32⟩, ⟨0x100000, 43008⟩, ⟨0x200000, 128⟩]
   wr := [⟨0x1000, 65⟩, ⟨0x8000, 8192⟩]
   syms n := if n = "VG_P256_COMB_TOP" then 0x200000 else 0x100000
 

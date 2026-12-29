@@ -28,12 +28,12 @@ abbrev p256TW : List (BitVec 64) := Impl.Weierstrass.tcombWords 4 p256.R Spec.P2
 
 theorem p256_combConsts : p256.combConsts = [("VG_P256_COMB", p256W), ("VG_P256_COMB_TOP", p256TW)] := rfl
 
-theorem p256HComb_len : p256HComb.tbl.length = 18 := by decide
+theorem p256HComb_len : p256HComb.tbl.length = 21 := by decide
 
-/-- `p256W` has `18 · 64 · 8` words. -/
-theorem p256W_length : p256W.length = 9216 :=
+/-- `p256W` has `21 · 32 · 8` words. -/
+theorem p256W_length : p256W.length = 5376 :=
   (Proof.Weierstrass.tcombWords_length (n := 4) (R := 2 ^ 256) (p := Spec.P256.curve.p)
-    (H := 64) (tbl := p256HComb.tbl) p256HComb_len (by decide)).trans rfl
+    (H := 32) (tbl := p256HComb.tbl) p256HComb_len (by decide)).trans rfl
 
 /-- `p256TW` has `2 · 8` words. -/
 theorem p256TW_length : p256TW.length = 16 :=
