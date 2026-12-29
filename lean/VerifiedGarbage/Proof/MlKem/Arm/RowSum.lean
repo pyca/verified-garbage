@@ -14,7 +14,7 @@ import VerifiedGarbage.Proof.Framework.Contract
 `j < k` of row `i` (in `r9`) of `Â` (or of `Â^⊺`, `transpose`) with
 polynomials `k + j`, sampling each entry into polynomial `3k + 4` from the
 seed `ρ ‖ j ‖ i` (`ρ ‖ i ‖ j`) at 1216. If a `SampleNTT` does not finish, the
-product uses polynomial `k + j` in its place (`effA`), and the flag in `r11`
+product uses polynomial `k + j` in its place (`effA`), and the flag in `r5`
 becomes 0 (`rowSum_ok`). The sum is `KPke.dotK` (`rowAcc_eq`).
 -/
 
@@ -82,14 +82,14 @@ theorem seedArgs_ok (hK : K.WF) (transpose : Bool) (h7 : s.gpr .r7 = P) (h9 : s.
     obtain ⟨m0, m1, m2, -, -⟩ := pres_ne hr hl
     simp only [m0, m1, m2, ite_false]
 
-theorem flag_ok {b c : Bool} (h0 : s.gpr .r0 = if c then 1 else 0) (h11 : s.gpr .r11 = if b then 1 else 0) :
-    WP isa (.block [.dp .and .r11 .r11 (.reg .r0), .cmp .r0 (.imm 0)]) s fun s' =>
-      KeptX [.r11] [] s s' ∧ s'.gpr .r11 = (if b && c then 1 else 0) ∧ s'.z = !c ∧ s'.mem = s.mem := by
+theorem flag_ok {b c : Bool} (h0 : s.gpr .r0 = if c then 1 else 0) (h11 : s.gpr .r5 = if b then 1 else 0) :
+    WP isa (.block [.dp .and .r5 .r5 (.reg .r0), .cmp .r0 (.imm 0)]) s fun s' =>
+      KeptX [.r5] [] s s' ∧ s'.gpr .r5 = (if b && c then 1 else 0) ∧ s'.z = !c ∧ s'.mem = s.mem := by
   have e0 : encodable (0 : BitVec 32) = true := by decide
   run_block [e0, h0, h11]
   refine ⟨⟨fun r _ _ hx => ?_, rfl, rfl, rfl, Frame.refl _ _⟩, ?_, ?_⟩
-  · show (if r = .r11 then _ else s.gpr r) = s.gpr r
-    exact ite_eq_right (fun e : r = .r11 => hx (by rw [e]; exact List.mem_singleton_self _))
+  · show (if r = .r5 then _ else s.gpr r) = s.gpr r
+    exact ite_eq_right (fun e : r = .r5 => hx (by rw [e]; exact List.mem_singleton_self _))
   · cases b <;> cases c <;> rfl
   · cases c <;> exact ⟨rfl, trivial⟩
 
@@ -142,7 +142,7 @@ structure RowPre (K : KemLay) (L : Lay) (ρ : List Byte) (v : Nat → Poly) (i :
   ctx : Ctx L s
   ik : i < K.k
   r9 : s.gpr .r9 = BitVec.ofNat 32 i
-  r11 : s.gpr .r11 = if fl then 1 else 0
+  r5 : s.gpr .r5 = if fl then 1 else 0
   rho : bytesAt s.mem (L.A 0 oSeed) 32 = ρ
   vec : ∀ j < K.k, PolyIs s.mem (L.A 0 (oPoly (K.k + j))) (v j)
 
@@ -153,9 +153,9 @@ abbrev rowW (K : KemLay) : List (Nat × Nat × Nat) := [(0, 1248, 2), (0, K.oAcc
 /-- After the first `j` entries of the row. -/
 structure RowInv (K : KemLay) (L : Lay) (transpose : Bool) (ρ : List Byte) (v : Nat → Poly) (i : Nat) (fl : Bool) (s₀ : State)
     (j : Nat) (s : State) : Prop where
-  kx : KeptX [.r10, .r11] (L.RL (rowW K)) s₀ s
+  kx : KeptX [.r5, .r10] (L.RL (rowW K)) s₀ s
   r10 : s.gpr .r10 = BitVec.ofNat 32 j
-  r11 : s.gpr .r11 = if fl && okRow transpose ρ i j then 1 else 0
+  r5 : s.gpr .r5 = if fl && okRow transpose ρ i j then 1 else 0
   acc : PolyIs s.mem (L.A 0 K.oAcc) (rowAcc (fun j => effA transpose ρ i j (v j)) v j)
 
 /-- The polynomials of `v̂` apart from what a row changes. -/
@@ -198,14 +198,14 @@ variable (K : KemLay) (L : Lay) (transpose : Bool) (ρ : List Byte) (v : Nat →
 
 /-- What holds through an iteration: what it changed, the counter, the sum so far. -/
 structure RS (s : State) : Prop where
-  kx : KeptX [.r10, .r11] (L.RL (rowW K)) s₀ s
+  kx : KeptX [.r5, .r10] (L.RL (rowW K)) s₀ s
   r10 : s.gpr .r10 = BitVec.ofNat 32 j
   acc : PolyIs s.mem (L.A 0 K.oAcc) (rowAcc (fun j => effA transpose ρ i j (v j)) v j)
 
 /-- After the seed and the arguments of `SampleNTT`. -/
 structure RA (s : State) : Prop where
   rs : RS K L transpose ρ v i s₀ j s
-  r11 : s.gpr .r11 = if fl && okRow transpose ρ i j then 1 else 0
+  r5 : s.gpr .r5 = if fl && okRow transpose ρ i j then 1 else 0
   r0 : s.gpr .r0 = L.ptr 0 + BitVec.ofNat 32 oSeed
   r1 : s.gpr .r1 = L.ptr 0 + BitVec.ofNat 32 K.oAhat
   r2 : s.gpr .r2 = L.ptr 0 + BitVec.ofNat 32 K.oSample
@@ -214,21 +214,21 @@ structure RA (s : State) : Prop where
 /-- After `SampleNTT`. -/
 structure RB (s : State) : Prop where
   rs : RS K L transpose ρ v i s₀ j s
-  r11 : s.gpr .r11 = if fl && okRow transpose ρ i j then 1 else 0
+  r5 : s.gpr .r5 = if fl && okRow transpose ρ i j then 1 else 0
   r0 : s.gpr .r0 = if cOk transpose ρ i j then 1 else 0
   ahat : ∀ a, sampleNTT 280 (rowSeed transpose ρ i j) = some a → PolyIs s.mem (L.A 0 K.oAhat) a
 
 /-- After the flag. -/
 structure RC (s : State) : Prop where
   rs : RS K L transpose ρ v i s₀ j s
-  r11 : s.gpr .r11 = if fl && okRow transpose ρ i (j + 1) then 1 else 0
+  r5 : s.gpr .r5 = if fl && okRow transpose ρ i (j + 1) then 1 else 0
   z : s.z = !cOk transpose ρ i j
   ahat : ∀ a, sampleNTT 280 (rowSeed transpose ρ i j) = some a → PolyIs s.mem (L.A 0 K.oAhat) a
 
 /-- After the selection of the entry. -/
 structure RD (s : State) : Prop where
   rs : RS K L transpose ρ v i s₀ j s
-  r11 : s.gpr .r11 = if fl && okRow transpose ρ i (j + 1) then 1 else 0
+  r5 : s.gpr .r5 = if fl && okRow transpose ρ i (j + 1) then 1 else 0
   r1 : s.gpr .r1 = L.ptr 0 + BitVec.ofNat 32 (oSel K (cOk transpose ρ i j) j)
   sel : PolyIs s.mem (L.A 0 (oSel K (cOk transpose ρ i j) j)) (effA transpose ρ i j (v j))
 
@@ -241,9 +241,9 @@ structure RE (s : State) : Prop where
 
 /-- After the product, added to the sum. -/
 structure RH (s : State) : Prop where
-  kx : KeptX [.r10, .r11] (L.RL (rowW K)) s₀ s
+  kx : KeptX [.r5, .r10] (L.RL (rowW K)) s₀ s
   r10 : s.gpr .r10 = BitVec.ofNat 32 j
-  r11 : s.gpr .r11 = if fl && okRow transpose ρ i (j + 1) then 1 else 0
+  r5 : s.gpr .r5 = if fl && okRow transpose ρ i (j + 1) then 1 else 0
   acc : PolyIs s.mem (L.A 0 K.oAcc) (rowAcc (fun j => effA transpose ρ i j (v j)) v (j + 1))
 
 end
@@ -262,7 +262,7 @@ theorem RS.vec (hp : RowPre K L ρ v i fl s₀) (hj : j < K.k) {s : State} (h : 
 
 /-- A step that keeps `RS`: it changes only the regions of `rowW K` and not `r10`, nor the sum. -/
 theorem RS.step (hp : RowPre K L ρ v i fl s₀) {s s' : State} (h : RS K L transpose ρ v i s₀ j s) {xs : List Reg}
-    {W : List (Nat × Nat × Nat)} (hk : KeptX xs (L.RL W) s s') (hx : ∀ x ∈ xs, x ∈ [Reg.r10, .r11])
+    {W : List (Nat × Nat × Nat)} (hk : KeptX xs (L.RL W) s s') (hx : ∀ x ∈ xs, x ∈ [Reg.r5, .r10])
     (h10 : Reg.r10 ∉ xs) (hW : W.all (fun w => (rowW K).any (subB0 w)) = true)
     (hA : sepAll L.sizes (0, K.oAcc, 1024) W = true) : RS K L transpose ρ v i s₀ j s' :=
   ⟨h.kx.trans ((hk.weaken hx).subL hp.ctx hW), by rw [hk.cs .r10 (by kdecide) (by kdecide) h10, h.r10],
@@ -309,7 +309,7 @@ theorem rowA_ok (hp : RowPre K L ρ v i fl s₀) (hj : j < K.k) {s : State} (h :
   refine ⟨⟨h.kx.trans ((k₁.weaken (by simp)).subL hp.ctx (row_lf hK).2.1),
     by rw [k₁.cs .r10 (by kdecide) (by kdecide) (by kdecide), h.r10],
     Lay.polyIs_keep hL k₁.frame (hc.sepAll0 (row_lf hK).2.2.1 (row_lf hK).2.2.2.1) h.acc⟩,
-    by rw [k₁.cs .r11 (by kdecide) (by kdecide) (by kdecide), h.r11], g0, g1, g2, ?_⟩
+    by rw [k₁.cs .r5 (by kdecide) (by kdecide) (by kdecide), h.r5], g0, g1, g2, ?_⟩
   rw [rowSeed_eq]
   show bytesAt s₁.mem (State.addr (L.ptr 0) + BitVec.ofNat 64 1216) (32 + 2) = _
   rw [bytesAt_add, bytes_two, add_ofNat_add, add_ofNat_add]
@@ -328,11 +328,11 @@ theorem rowB_ok (hp : RowPre K L ρ v i fl s₀) {s : State} (h : RA K L transpo
     (mem_rd_wr hc.buf0) hc.buf0 hc.buf0 fun s' k' r0' a' => ?_
   rw [h.seed] at r0' a'
   exact ⟨h.rs.step hp (k'.x []) (by simp) (by simp) (row_lf hK).2.2.2.2.2.2.2.2.2.1 (hc.sepAll0 (row_lf hK).2.2.1 (row_lf hK).2.2.2.2.2.2.2.2.2.2.1),
-    by rw [k'.cs .r11 (by kdecide) (by kdecide), h.r11], r0', a'⟩
+    by rw [k'.cs .r5 (by kdecide) (by kdecide), h.r5], r0', a'⟩
 
 theorem rowC_ok {s : State} (h : RB K L transpose ρ v i fl s₀ j s) :
-    WP isa (.block [.dp .and .r11 .r11 (.reg .r0), .cmp .r0 (.imm 0)]) s (RC K L transpose ρ v i fl s₀ j) :=
-  WP.mono (flag_ok h.r0 h.r11) fun s' ⟨k', f', z', m'⟩ =>
+    WP isa (.block [.dp .and .r5 .r5 (.reg .r0), .cmp .r0 (.imm 0)]) s (RC K L transpose ρ v i fl s₀ j) :=
+  WP.mono (flag_ok h.r0 h.r5) fun s' ⟨k', f', z', m'⟩ =>
     ⟨⟨h.rs.kx.trans ((k'.weaken (by simp)).mono (fun _ h => absurd h List.not_mem_nil)),
       by rw [k'.cs .r10 (by kdecide) (by kdecide) (by kdecide), h.rs.r10], by rw [m']; exact h.rs.acc⟩,
       by rw [f', Bool.and_assoc, ← okRow_succ], z', by rw [m']; exact h.ahat⟩
@@ -355,12 +355,12 @@ theorem rowD_ok (hp : RowPre K L ρ v i fl s₀) (hj : j < K.k) {s : State} (h :
       · rfl
       · rw [e'] at hc'; cases hc'
     refine ⟨h.rs.step hp (o₄.x [] []) (W := []) (by simp) (by simp) rfl rfl,
-      by rw [o₄.cs .r11 (by kdecide) (by kdecide), h.r11], by rw [g1₄, hc']; rfl, ?_⟩
+      by rw [o₄.cs .r5 (by kdecide) (by kdecide), h.r5], by rw [g1₄, hc']; rfl, ?_⟩
     rw [hc', e, o₄.mem]; exact h.rs.vec hp hj
   · rw [h.z] at hz
     have hc' : cOk transpose ρ i j = true := by simpa using hz
     refine ⟨h.rs.step hp (o₄.x [] []) (W := []) (by simp) (by simp) rfl rfl,
-      by rw [o₄.cs .r11 (by kdecide) (by kdecide), h.r11], by rw [g1₄, hc']; rfl, ?_⟩
+      by rw [o₄.cs .r5 (by kdecide) (by kdecide), h.r5], by rw [g1₄, hc']; rfl, ?_⟩
     simp only [cOk] at hc'
     cases e' : sampleNTT 280 (rowSeed transpose ρ i j) with
     | none => rw [e'] at hc'; cases hc'
@@ -378,7 +378,7 @@ theorem rowE_ok (hp : RowPre K L ρ v i fl s₀) (hj : j < K.k) {s : State} (h :
   refine WP.mono (mulArgs_ok (j := j) hK hc.r7 h.rs.r10) fun s' ⟨o', m0, m1, m2, m3⟩ => ?_
   rw [slot_eq _ (by offs), ← eo] at m2
   exact ⟨⟨h.rs.step hp (o'.x [] []) (W := []) (by simp) (by simp) rfl rfl,
-    by rw [o'.cs .r11 (by kdecide) (by kdecide), h.r11], by rw [m1, h.r1], by rw [o'.mem]; exact h.sel⟩, m0, m2, m3⟩
+    by rw [o'.cs .r5 (by kdecide) (by kdecide), h.r5], by rw [m1, h.r1], by rw [o'.mem]; exact h.sel⟩, m0, m2, m3⟩
 
 theorem sel_sep (hK : K.WF) (c : Bool) {j : Nat} (hj : j < K.k) :
     oSel K c j + 1024 ≤ 26624 ∧ (K.oAcc + 1024 ≤ oSel K c j ∨ oSel K c j + 1024 ≤ K.oAcc) ∧
@@ -396,7 +396,7 @@ theorem rowF_ok (hp : RowPre K L ρ v i fl s₀) (hj : j < K.k) {s : State} (h :
     hc.buf0 (mem_rd_wr hc.buf0) (mem_rd_wr hc.buf0) hc.buf0 h.rd.rs.acc h.rd.sel (h.rd.rs.vec hp hj)
     fun s' k' p' => ?_
   exact ⟨h.rd.rs.kx.trans ((k'.x _).subL hp.ctx lf.2.2.2.2.2.2.2.2.2.2.2.1),
-    by rw [k'.cs .r10 (by kdecide) (by kdecide), h.rd.rs.r10], by rw [k'.cs .r11 (by kdecide) (by kdecide), h.rd.r11],
+    by rw [k'.cs .r10 (by kdecide) (by kdecide), h.rd.rs.r10], by rw [k'.cs .r5 (by kdecide) (by kdecide), h.rd.r5],
     p'⟩
 
 theorem rowI_ok (hK : K.WF) {s : State} (hj : j < K.k) (h : RH K L transpose ρ v i fl s₀ j s) :
@@ -405,7 +405,7 @@ theorem rowI_ok (hK : K.WF) {s : State} (hj : j < K.k) (h : RH K L transpose ρ 
   have k4 := hK.k4
   exact WP.mono (count_ok (by omega_using [hj, k4]) (by kdecide) (by kenc) h.r10) fun s' ⟨k', g', z'⟩ =>
     ⟨⟨h.kx.trans ((k'.weaken (by simp)).mono (fun _ h => absurd h List.not_mem_nil)), g',
-      by rw [k'.cs .r11 (by kdecide) (by kdecide) (by kdecide), h.r11],
+      by rw [k'.cs .r5 (by kdecide) (by kdecide) (by kdecide), h.r5],
       polyIs_frame k'.frame (fun _ h => absurd h List.not_mem_nil) h.acc⟩, z'⟩
 
 theorem rowBody_ok (hp : RowPre K L ρ v i fl s₀) (hj : j < K.k) {s : State} (h : RowInv K L transpose ρ v i fl s₀ j s) :
@@ -426,14 +426,14 @@ theorem movc_ok {s : State} (c : Reg) {N : Nat} (he : encodable (BitVec.ofNat 32
   exact ite_eq_right (fun e : r = c => hx (by rw [e]; exact List.mem_singleton_self _))
 
 theorem flagInit_ok {s : State} :
-    WP isa (.block [.mov .r11 (.imm 1), .mov .r9 (.imm 0)]) s fun s' =>
-      KeptX [.r9, .r11] [] s s' ∧ s'.gpr .r11 = 1 ∧ s'.gpr .r9 = 0 ∧ s'.mem = s.mem := by
+    WP isa (.block [.mov .r5 (.imm 1), .mov .r9 (.imm 0)]) s fun s' =>
+      KeptX [.r5, .r9] [] s s' ∧ s'.gpr .r5 = 1 ∧ s'.gpr .r9 = 0 ∧ s'.mem = s.mem := by
   have e1 : encodable (1 : BitVec 32) = true := by decide
   have e0 : encodable (0 : BitVec 32) = true := by decide
   run_block [e1, e0]
   refine ⟨⟨fun r _ _ hx => ?_, rfl, rfl, rfl, Frame.refl _ _⟩, trivial⟩
   simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hx
-  show (if r = .r9 then _ else if r = .r11 then _ else s.gpr r) = s.gpr r
+  show (if r = .r9 then _ else if r = .r5 then _ else s.gpr r) = s.gpr r
   rw [ite_eq_right hx.1, ite_eq_right hx.2]
 
 theorem rowSum_ok {K : KemLay} {L : Lay} {transpose : Bool} {ρ : List Byte} {v : Nat → Poly} {i : Nat}
@@ -445,7 +445,7 @@ theorem rowSum_ok {K : KemLay} {L : Lay} {transpose : Bool} {ρ : List Byte} {v 
   refine wp_loop_ne (RowInv K L transpose ρ v i fl s₀) (N := K.k) (by kdecide) (fun j hj s h => rowBody_ok hp hj h)
     (fun _ h => h) ⟨?_, g₂, ?_, by rw [m₂]; exact z₁⟩
   · exact ((k₁.x _).subL hp.ctx (row_lf hK).2.2.2.2.2.2.2.2.2.2.2.2).trans ((k₂.weaken (by simp)).mono (fun _ h => absurd h List.not_mem_nil))
-  · rw [k₂.cs .r11 (by decide) (by decide) (by decide), k₁.cs .r11 (by decide) (by decide), hp.r11]
+  · rw [k₂.cs .r5 (by decide) (by decide) (by decide), k₁.cs .r5 (by decide) (by decide), hp.r5]
     simp [okRow]
 
 /-! ## `dot` -/
@@ -636,7 +636,7 @@ theorem ptrSlot_ok {o o' : Nat} (h7 : s.gpr .r7 = P) (h9 : s.gpr .r9 = BitVec.of
   simp only [m0, m1, ite_false]
 
 /-- `r0` at `o` in `scratch`, `r1` at `b + 384 i`. -/
-theorem ptr384_ok {o : Nat} {b : Reg} {B : BitVec 32} (hb : b = .r5 ∨ b = .r6) (h7 : s.gpr .r7 = P)
+theorem ptr384_ok {o : Nat} {b : Reg} {B : BitVec 32} (hb : b = .r8 ∨ b = .r6) (h7 : s.gpr .r7 = P)
     (hB : s.gpr b = B) (h9 : s.gpr .r9 = BitVec.ofNat 32 i) (he : encodable (BitVec.ofNat 32 o) = true) :
     WP isa (.block (ptrTo .r0 .r7 o :: at384 .r1 b .r9)) s fun s' =>
       Only s s' ∧ s'.gpr .r0 = P + BitVec.ofNat 32 o ∧ s'.gpr .r1 = B + BitVec.ofNat 32 i <<< 8 + BitVec.ofNat 32 i <<< 7 := by
@@ -647,7 +647,7 @@ theorem ptr384_ok {o : Nat} {b : Reg} {B : BitVec 32} (hb : b = .r5 ∨ b = .r6)
     simp only [m0, m1, ite_false]
 
 /-- `r0` at polynomial `i` of the array at `o'`, `r1` at `b + 384 i`. -/
-theorem slot384_ok {o' : Nat} {b : Reg} {B : BitVec 32} (hb : b = .r5 ∨ b = .r6) (h7 : s.gpr .r7 = P)
+theorem slot384_ok {o' : Nat} {b : Reg} {B : BitVec 32} (hb : b = .r8 ∨ b = .r6) (h7 : s.gpr .r7 = P)
     (hB : s.gpr b = B) (h9 : s.gpr .r9 = BitVec.ofNat 32 i) (he' : encodable (BitVec.ofNat 32 o') = true) :
     WP isa (.block (slotAt .r0 .r9 o' ++ at384 .r1 b .r9)) s fun s' =>
       Only s s' ∧ s'.gpr .r0 = P + BitVec.ofNat 32 i <<< 10 + BitVec.ofNat 32 o' ∧
@@ -665,15 +665,15 @@ end
 theorem mem_rd_wr' {s : State} {a : Addr} {n : Nat} (h : InRegions s.wr a n) : InRegions (s.rd ++ s.wr) a n :=
   let ⟨r, hr, hc⟩ := h; ⟨r, List.mem_append_right _ hr, hc⟩
 
-theorem topEnd_ok {L : Lay} {SZ : Nat} {s₀ s : State} (hc : Ctx L s SZ) (hsav : Saved s.mem (L.A 0 840) s₀.gpr)
+theorem topEnd_ok {r : Reg} {L : Lay} {SZ : Nat} {s₀ s : State} (hc : Ctx L s SZ) (hsav : Saved s.mem (L.A 0 840) s₀.gpr)
     (hlr : s.mem.readW (L.A 0 872) 32 = s₀.gpr .lr) :
-    WP isa (.block topEnd) s fun s' => (∀ r ∈ preserved, s'.gpr r = s₀.gpr r) ∧ s'.gpr .r0 = s.gpr .r11 ∧
+    WP isa (.block (topEnd r)) s fun s' => (∀ r ∈ preserved, s'.gpr r = s₀.gpr r) ∧ s'.gpr .r0 = s.gpr r ∧
       s'.mem = s.mem ∧ s'.sp = s.sp := by
   have fs := hc.fit
   rw [topEnd, List.append_assoc, WP.block_append_iff]
   have e7 := hc.r7
-  have hk : WP isa (.block [.mov .r0 (.reg .r11), .mov .r3 (.reg .r7)]) s fun s' =>
-      s'.gpr .r0 = s.gpr .r11 ∧ s'.gpr .r3 = L.ptr 0 ∧ s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
+  have hk : WP isa (.block [.mov .r0 (.reg r), .mov .r3 (.reg .r7)]) s fun s' =>
+      s'.gpr .r0 = s.gpr r ∧ s'.gpr .r3 = L.ptr 0 ∧ s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
       s'.sp = s.sp := by
     run_block [e7]
   refine WP.mono hk fun s₁ ⟨r0, r3, m₁, rd₁, wr₁, sp₁⟩ => ?_

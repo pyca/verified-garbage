@@ -314,7 +314,7 @@ vg_mlkem1024_decaps_body:
 	mov r2, #1
 	add r3, r7, #15360
 	bl {vg_mlkem_decode_decompress}
-	mov r11, #1
+	mov r5, #1
 	mov r9, #0
 213:
 	add r0, r7, #16384
@@ -333,7 +333,7 @@ vg_mlkem1024_decaps_body:
 	add r1, r7, #18432
 	add r2, r7, #19456
 	bl {vg_mlkem_sample_ntt}
-	and r11, r11, r0
+	and r5, r5, r0
 	cmp r0, #0
 	beq 216f
 	add r1, r7, #18432
@@ -404,7 +404,7 @@ vg_mlkem1024_decaps_body:
 	mov r0, r6
 	add r1, r7, #22528
 	mov r12, #0
-	mov r9, #1568
+	mov lr, #1568
 220:
 	ldrb r2, [r0, #0]
 	ldrb r3, [r1, #0]
@@ -412,7 +412,7 @@ vg_mlkem1024_decaps_body:
 	orr r12, r12, r2
 	add r0, r0, #1
 	add r1, r1, #1
-	subs r9, r9, #1
+	subs lr, lr, #1
 	bne 220b
 	sub r12, r12, #1
 	lsr r12, r12, #31
@@ -434,7 +434,7 @@ vg_mlkem1024_decaps_body:
 	add r2, r2, #1
 	subs r9, r9, #1
 	bne 221b
-	mov r0, r11
+	mov r0, r5
 	mov r3, r7
 	ldr r4, [r3, #840]
 	ldr r5, [r3, #844]

@@ -42,11 +42,11 @@ back.
   sum less than `4q`, as `2¹² - q = 767`), and the product of the zeta and
   `f[j + len] + 2q - f[j]`: the coefficients stay less than `2q`. The last
   layer's butterflies (`ibflyS`) also multiply by 3303, the sum by it (in
-  `r10`, with its quotient in `r11`) and the difference by the product of it
+  `r10`, with its quotient in `r2`) and the difference by the product of it
   and the layer's zeta (`scaleZeta`, in `r7` and `r9`), and reduce what they
   store (`csub`).
 * `vg_mlkem_multiply_add_ntts(h = r0, f = r1, g = r2, scratch = r3)`: for
-  each pair `i` (counted by `r11`),
+  each pair `i` (counted by `lr`),
   `h[2i] += f[2i] g[2i] + (f[2i+1] g[2i+1] mod q) γᵢ` and
   `h[2i+1] += f[2i] g[2i+1] + f[2i+1] g[2i]`, each reduced, with `γᵢ` read
   through `r3` (`gammaTable`, stored by `table`). The products of two
@@ -57,8 +57,8 @@ back.
   in `r8`), and a conditional subtraction of `q` (`csubN`).
 
 The functions use `r4`–`r11`, which they save in `scratch[512..544)` and
-restore (`saveRegs`, `restoreRegs`); they make no calls, so `lr` is never
-written, and they use no stack. A butterfly stores `f[j + len]` before
+restore (`saveRegs`, `restoreRegs`), and `lr` at `scratch[544..548)` where
+they write it (`multiplyAddNTTs`); they make no calls and use no stack. A butterfly stores `f[j + len]` before
 `f[j]`, and an inverse butterfly `f[j]` before `f[j + len]`, the order in
 which Algorithms 9 and 10 write them. Every address and branch depends only
 on the pointers.
@@ -229,22 +229,22 @@ def ibfly (len o : Nat) : List Instr :=
   [.str .r5 .r0 (4 * (o + len))]
 
 /-- The inverse butterfly of the last layer, which also multiplies by 3303
-(in `r10`, with its quotient in `r11`): the sum by it, and the difference by
+(in `r10`, with its quotient in `r2`): the sum by it, and the difference by
 the product of it and the zeta, in `r7` and `r9`; both reduced. -/
 def ibflyS (len o : Nat) : List Instr :=
   ([.ldr .r4 .r0 (4 * o), .ldr .r5 .r0 (4 * (o + len)), .dp .add .r6 .r4 (.reg .r5),
     .dp .add .r5 .r5 (.shifted .r12 .lsl 1), .dp .sub .r5 .r5 (.reg .r4)] : List Instr) ++
-  mulz .r6 .r4 .r10 .r11 .r8 ++ csub .r6 .r4 .r12 ++ ([.str .r6 .r0 (4 * o)] : List Instr) ++
+  mulz .r6 .r4 .r10 .r2 .r8 ++ csub .r6 .r4 .r12 ++ ([.str .r6 .r0 (4 * o)] : List Instr) ++
   mulz .r5 .r4 .r7 .r9 .r8 ++ csub .r5 .r4 .r12 ++ [.str .r5 .r0 (4 * (o + len))]
 
 /-- `zetas[1] · 3303 mod q`: what the last layer multiplies its differences
 by. -/
 def scaleZeta : Nat := zetaTable.getD 1 0 * 3303 % 3329
 
-/-- `3303` and its quotient in `r10` and `r11`, `scaleZeta` and its quotient
+/-- `3303` and its quotient in `r10` and `r2`, `scaleZeta` and its quotient
 in `r7` and `r9`, and the count of the last layer's groups. -/
 def scalePre : List Instr :=
-  [.movw .r10 3303, .movw .r11 65024, .movw .r7 (BitVec.ofNat 16 scaleZeta),
+  [.movw .r10 3303, .movw .r2 65024, .movw .r7 (BitVec.ofNat 16 scaleZeta),
    .movw .r9 (BitVec.ofNat 16 (zetaQuot scaleZeta)), .mov .r3 (.imm 32)]
 
 def nttInv : Prog isa :=
@@ -268,12 +268,12 @@ def mulBody : List Instr :=
   [.str .r9 .r0 0, .mul .r9 .r4 .r7, .mla .r9 .r5 .r6 .r9, .ldr .r10 .r0 4, .dp .add .r9 .r9 (.reg .r10)] ++
   reduce .r9 .r10 .r8 .r12 ++
   [.str .r9 .r0 4, .dp .add .r0 .r0 (.imm 8), .dp .add .r1 .r1 (.imm 8), .dp .add .r2 .r2 (.imm 8),
-   .dp .add .r3 .r3 (.imm 4), .subs .r11 .r11 (.imm 1)]
+   .dp .add .r3 .r3 (.imm 4), .subs .lr .lr (.imm 1)]
 
 /-- `h ← h + f ∘ g`, reduced. -/
 def multiplyAddNTTs : Prog isa :=
-  .seq (.block (saveRegs .r3 512 ++ table gammaTable .r3 ++ consts ++
-      ([.movw .r12 0xF2FF, .movt .r12 0xFFFF, .mov .r11 (.imm 128)] : List Instr)))
-    (.seq (.loop (.block mulBody) .ne) (.block (restoreRegs .r3 0)))
+  .seq (.block ([.str .lr .r3 544] ++ saveRegs .r3 512 ++ table gammaTable .r3 ++ consts ++
+      ([.movw .r12 0xF2FF, .movt .r12 0xFFFF, .mov .lr (.imm 128)] : List Instr)))
+    (.seq (.loop (.block mulBody) .ne) (.block (restoreRegs .r3 0 ++ ([.ldr .lr .r3 32] : List Instr))))
 
 end VG.Impl.MlKem.Arm

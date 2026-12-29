@@ -95,10 +95,10 @@ theorem rbBound_le {η : Nat} (hη : η = 2 ∨ η = 4) : rbBound η ≤ 15 := b
 theorem rbBound_enc {η : Nat} (hη : η = 2 ∨ η = 4) : encodable (BitVec.ofNat 32 (rbBound η)) = true := by
   rcases hη with rfl | rfl <;> decide
 
-/-- `rbVal η`: the coefficient in `r10`, through `r12` and `r11`. -/
+/-- `rbVal η`: the coefficient in `r10`, through `r12` and `lr`. -/
 theorem rbVal_ok {η : Nat} (hη : η = 2 ∨ η = 4) (s : State) :
     WP isa (.block (rbVal η)) s fun s' => s'.gpr .r10 = rbF η (s.gpr .r12) ∧
-      (∀ r, r ≠ .r12 → r ≠ .r10 → r ≠ .r11 → s'.gpr r = s.gpr r) ∧ s'.mem = s.mem ∧ s'.rd = s.rd ∧
+      (∀ r, r ≠ .r12 → r ≠ .r10 → r ≠ .lr → s'.gpr r = s.gpr r) ∧ s'.mem = s.mem ∧ s'.rd = s.rd ∧
         s'.wr = s.wr ∧ s'.sp = s.sp := by
   rcases hη with rfl | rfl
   · simp only [rbVal, csub, Impl.MlDsa.Arm.Pack.addQNeg]
@@ -129,7 +129,7 @@ theorem Base.env {P : Sp} {σ : State} {X : List Byte} {t : Nat} {L : List Zq} {
 /-- `Base` after code that changes no memory and none of `r0`–`r3` and
 `r5`–`r9`. -/
 theorem Base.regs {P : Sp} {σ : State} {X : List Byte} {t : Nat} {L : List Zq} {s s' : State}
-    (h : Base P σ X t L s) (hg : ∀ r, r ≠ .r4 → r ≠ .r12 → r ≠ .r10 → r ≠ .r11 → s'.gpr r = s.gpr r)
+    (h : Base P σ X t L s) (hg : ∀ r, r ≠ .r4 → r ≠ .r12 → r ≠ .r10 → r ≠ .lr → s'.gpr r = s.gpr r)
     (hm : s'.mem = s.mem) (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr) (hsp : s'.sp = s.sp) : Base P σ X t L s' :=
   ⟨h.j0.same hm (hg .r5 (by decide) (by decide) (by decide) (by decide))
       (hg .r6 (by decide) (by decide) (by decide) (by decide)) (hg .r7 (by decide) (by decide) (by decide) (by decide))
@@ -153,8 +153,8 @@ structure TS (η : Nat) (P : Sp) (σ : State) (X : List Byte) (t : Nat) (L : Lis
 theorem tsgn_ok {η : Nat} (hη : η = 2 ∨ η = 4) {P : Sp} {σ : State} {X : List Byte} {t : Nat} {L : List Zq}
     {b : Nat} (hb : b < 16) {v : BitVec 32} {s : State} (h : Base P σ X t L s) (h9 : s.gpr .r12 = BitVec.ofNat 32 b)
     (h8 : s.gpr .r4 = v) :
-    WP isa (.block [.dp .sub .r11 .r12 (.imm (BitVec.ofNat 32 (rbBound η))), .mov .r11 (.shifted .r11 .lsr 31),
-      .cmp .r11 (.imm 0)]) s (TS η P σ X t L b v) := by
+    WP isa (.block [.dp .sub .lr .r12 (.imm (BitVec.ofNat 32 (rbBound η))), .mov .lr (.shifted .lr .lsr 31),
+      .cmp .lr (.imm 0)]) s (TS η P σ X t L b v) := by
   have e9 : (s.gpr .r12).toNat = b := by rw [h9, toNat_ofNat32 (by omega_using [hb])]
   have hB := rbBound_le hη
   refine WP.mono (sgn_ok s .r12 (.imm (BitVec.ofNat 32 (rbBound η))) (y := BitVec.ofNat 32 (rbBound η))

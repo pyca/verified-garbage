@@ -14,10 +14,11 @@ primitives and SHA-3 functions, on buffers at fixed offsets in `scratch` (of
 which they use less than 32 KiB) and in the arguments. They keep the pointers
 in callee-saved registers, which the callees preserve: `r7` is `scratch`
 throughout, and `r4`, `r5`, `r6` and `r8` the other buffers; `r9` and `r10`
-count loops and `r11` is the return value: 1, or 0 once a `SampleNTT` has
-not finished within 280 iterations. They save our caller's `r4`–`r11` and
-`lr` in `scratch`, so the only stack they use is that of their calls' frames
-(8 bytes).
+count loops. The return value, 1, or 0 once a `SampleNTT` has not finished
+within 280 iterations, is in `r5` from the first of them on (key generation
+keeps `ek` in `r8`; `encrypt` is done with `m` by then). They save our
+caller's `r4`–`r11` and `lr` in `scratch`, so the only stack they use is that
+of their calls' frames (8 bytes).
 
 `scratch` holds, at these offsets:
 
@@ -251,7 +252,7 @@ and its product with polynomial `k + j` added to the sum
 def rowBody (transpose : Bool) : Prog isa :=
   .seq (.block (seedBytes transpose ++ [ptrTo .r0 .r7 oSeed, ptrTo .r1 .r7 K.oAhat, ptrTo .r2 .r7 K.oSample])) <|
   .seq callSample <|
-  .seq (.block [.dp .and .r11 .r11 (.reg .r0), .cmp .r0 (.imm 0)]) <|
+  .seq (.block [.dp .and .r5 .r5 (.reg .r0), .cmp .r0 (.imm 0)]) <|
   .seq (.ite .eq (.block (slotAt .r1 .r10 (oPoly K.k))) (.block [ptrTo .r1 .r7 K.oAhat])) <|
   .seq (.block (ptrTo .r0 .r7 K.oAcc :: slotAt .r2 .r10 (oPoly K.k) ++ [ptrTo .r3 .r7 K.oNtt])) <|
   .seq callMulAdd (.block (count .r10 K.k))
@@ -274,9 +275,9 @@ end KemLay
 
 /-! ## Saving our caller's registers -/
 
-/-- The return value, and our caller's registers restored. -/
-def topEnd : List Instr :=
-  [.mov .r0 (.reg .r11), .mov .r3 (.reg .r7)] ++ restoreRegs .r3 oSave ++ ([.ldr .lr .r3 (oSave + 32)] : List Instr)
+/-- The return value, from `r`, and our caller's registers restored. -/
+def topEnd (r : Reg) : List Instr :=
+  [.mov .r0 (.reg r), .mov .r3 (.reg .r7)] ++ restoreRegs .r3 oSave ++ ([.ldr .lr .r3 (oSave + 32)] : List Instr)
 
 /-! ## `vg_mlkem<n>_keygen(seed = r0, ek = r1, dk = r2, scratch = r3) -> r0` -/
 
@@ -286,7 +287,7 @@ variable (K : KemLay)
 
 def kgSetup : List Instr :=
   saveRegs .r3 oSave ++
-    ([.str .lr .r3 (oSave + 32), .mov .r4 (.reg .r0), .mov .r5 (.reg .r1), .mov .r6 (.reg .r2),
+    ([.str .lr .r3 (oSave + 32), .mov .r4 (.reg .r0), .mov .r8 (.reg .r1), .mov .r6 (.reg .r2),
       .mov .r7 (.reg .r3), .mov .r12 (.imm (BitVec.ofNat 32 K.k)), .strb .r12 .r3 oK] : List Instr)
 
 /-- Row `i` (in `r9`) of `t̂ = Â ∘ ŝ + ê`, encoded into `ek`. -/
@@ -294,7 +295,7 @@ def kgRowBody : Prog isa :=
   .seq (K.rowSum false) <|
   .seq (.block (ptrTo .r0 .r7 K.oAcc :: slotAt .r1 .r9 (oPoly (2 * K.k)))) <|
   .seq callAdd <|
-  .seq (.block (ptrTo .r0 .r7 K.oAcc :: at384 .r1 .r5 .r9)) <|
+  .seq (.block (ptrTo .r0 .r7 K.oAcc :: at384 .r1 .r8 .r9)) <|
   .seq callEncode12 (.block (count .r9 K.k))
 
 /-- `ŝ[j]` (`j` in `r9`) encoded into `dk`. -/
@@ -306,14 +307,14 @@ def keygen : Prog isa :=
   .seq (hash 72 0x06 [⟨.r4, 0, 32⟩, ⟨.r7, oK, 1⟩] [⟨.r7, oG, 64⟩]) <|
   .seq (copy .r7 oG .r7 oSeed 32) <|
   .seq (K.prfLoop true 0 (2 * K.k)) <|
-  .seq (.block [.mov .r11 (.imm 1), .mov .r9 (.imm 0)]) <|
+  .seq (.block [.mov .r5 (.imm 1), .mov .r9 (.imm 0)]) <|
   .seq (.loop K.kgRowBody .ne) <|
   .seq (.block [.mov .r9 (.imm 0)]) <|
   .seq (.loop K.kgSBody .ne) <|
-  .seq (copy .r7 oSeed .r5 (384 * K.k) 32) <|
-  .seq (copy .r5 0 .r6 (384 * K.k) K.ekLen) <|
-  .seq (hash 136 0x06 [⟨.r5, 0, K.ekLen⟩] [⟨.r6, 768 * K.k + 32, 32⟩]) <|
-  .seq (copy .r4 32 .r6 (768 * K.k + 64) 32) (.block topEnd)
+  .seq (copy .r7 oSeed .r8 (384 * K.k) 32) <|
+  .seq (copy .r8 0 .r6 (384 * K.k) K.ekLen) <|
+  .seq (hash 136 0x06 [⟨.r8, 0, K.ekLen⟩] [⟨.r6, 768 * K.k + 32, 32⟩]) <|
+  .seq (copy .r4 32 .r6 (768 * K.k + 64) 32) (.block (topEnd .r5))
 
 /-! ## K-PKE.Encrypt, with `ek` in `r4`, `m` in `r5`, `r` at `920` and `c` to `r8` -/
 
@@ -340,7 +341,7 @@ def encrypt : Prog isa :=
   .seq (K.prfLoop false K.k (2 * K.k + 1)) <|
   .seq (.block [.mov .r0 (.reg .r5), .mov .r1 (.imm 32), .mov .r2 (.imm 1), ptrTo .r3 .r7 (oPoly (3 * K.k + 1))]) <|
   .seq callDecompress <|
-  .seq (.block [.mov .r11 (.imm 1), .mov .r9 (.imm 0)]) <|
+  .seq (.block [.mov .r5 (.imm 1), .mov .r9 (.imm 0)]) <|
   .seq (.loop K.encRowBody .ne) <|
   .seq K.dot <|
   .seq (.block [ptrTo .r0 .r7 K.oAcc, ptrTo .r1 .r7 K.oNtt]) <|
@@ -370,7 +371,7 @@ def KemLay.encapsBody (K : KemLay) : Prog isa :=
   .seq (hash 136 0x06 [⟨.r4, 0, K.ekLen⟩] [⟨.r7, oHek, 32⟩]) <|
   .seq (hash 72 0x06 [⟨.r7, oMsg, 32⟩, ⟨.r7, oHek, 32⟩] [⟨.r7, oG, 64⟩]) <|
   .seq (copy .r7 oG .r6 0 32) <|
-  .seq K.encrypt (.block topEnd)
+  .seq K.encrypt (.block (topEnd .r5))
 
 def KemLay.encaps (K : KemLay) : Prog isa := .seq (.block [.ldrSp .r12 0]) K.encapsBody
 
@@ -396,7 +397,7 @@ def KemLay.encapsHBody (K : KemLay) : Prog isa :=
   .seq (.block [ptrTo .r5 .r7 oMsg]) <|
   .seq (hash 72 0x06 [⟨.r7, oMsg, 32⟩, ⟨.r7, oHek, 32⟩] [⟨.r7, oG, 64⟩]) <|
   .seq (copy .r7 oG .r6 0 32) <|
-  .seq K.encrypt (.block topEnd)
+  .seq K.encrypt (.block (topEnd .r5))
 
 def KemLay.encapsH (K : KemLay) : Prog isa := .seq (.block [.ldrSp .r12 4]) K.encapsHBody
 
@@ -409,7 +410,7 @@ def decapsSetup : List Instr :=
 
 def cmpBody : List Instr :=
   [.ldrb .r2 .r0 0, .ldrb .r3 .r1 0, .dp .eor .r2 .r2 (.reg .r3), .dp .orr .r12 .r12 (.reg .r2),
-   .dp .add .r0 .r0 (.imm 1), .dp .add .r1 .r1 (.imm 1), .subs .r9 .r9 (.imm 1)]
+   .dp .add .r0 .r0 (.imm 1), .dp .add .r1 .r1 (.imm 1), .subs .lr .lr (.imm 1)]
 
 /-- A mask in `r12` (all ones if `c = c'`); `r0`, `r1` and `r2` point to
 `K'`, `K̄` and `key`. -/
@@ -455,7 +456,7 @@ def decrypt : Prog isa :=
 /-- The OR of the XORs of the bytes of `c` (`r6`) and `c'`, into `r12`. -/
 def compare : Prog isa :=
   .seq (.block [.mov .r0 (.reg .r6), ptrTo .r1 .r7 K.oCt, .mov .r12 (.imm 0),
-    .mov .r9 (.imm (BitVec.ofNat 32 K.ctLen))])
+    .mov .lr (.imm (BitVec.ofNat 32 K.ctLen))])
     (.loop (.block cmpBody) .ne)
 
 def decaps : Prog isa :=
@@ -469,7 +470,7 @@ def decaps : Prog isa :=
   .seq K.encrypt <|
   .seq K.compare <|
   .seq (.block selSetup) <|
-  .seq (.loop (.block selBody) .ne) (.block topEnd)
+  .seq (.loop (.block selBody) .ne) (.block (topEnd .r5))
 
 end KemLay
 

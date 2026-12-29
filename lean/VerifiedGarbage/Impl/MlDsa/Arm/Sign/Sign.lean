@@ -13,10 +13,10 @@ representative `μ` given (`Spec.MlDsa.signMu`) and `sk` a matrix key
 (`Spec.MlDsa.MatrixKey`), for the parameter set `p`,
 as calls of the primitives `P` and the sponge functions (`Frag.lean`), as
 on x86-64. It keeps `scratch` in `r7`, `sk` in `r4`, `mu` in `r5`, `rnd` in
-`r6` and `sig` in `r8`, the AND of the results so far in `r11`, and saves
+`r6` and `sig` in `r8`, the AND of the results so far in `r9`, and saves
 its caller's `r4`–`r11` and `lr` in `scratch`.
 
-1. The flag of the matrix key to `r11`. If it is 0, an entry of `Â` could not
+1. The flag of the matrix key to `r9`. If it is 0, an entry of `Â` could not
    be sampled, and it returns 0 at once. Otherwise `t̂₀` and `Â` are the rows
    of the key, where every use reads them.
 2. `ŝ₁` and `ŝ₂`: the `NTT` of the `BitUnpack` of their pieces of
@@ -29,9 +29,9 @@ its caller's `r4`–`r11` and `lr` in `scratch`.
    of `z = y + NTT⁻¹(ĉ ŝ₁)`, of `r₀ = LowBits(w - NTT⁻¹(ĉ ŝ₂))` and of
    `ct₀ = NTT⁻¹(ĉ t̂₀)`, and the number of 1s of the hint
    `h = MakeHint(-ct₀, w - cs₂ + ct₀)`. The loop ends when `SampleInBall`
-   fails (with `r11 = 0`), when the checks pass (`r11 = 1`), or after 814
+   fails (with `r9 = 0`), when the checks pass (`r9 = 1`), or after 814
    iterations.
-4. If `r11 = 1`: `c̃`, the `BitPack` of `z` and `HintBitPack(h)` to `sig`.
+4. If `r9 = 1`: `c̃`, the `BitPack` of `z` and `HintBitPack(h)` to `sig`.
 
 Only the branch on the flag depends on the flag, which is public; only the calls of
 `vg_mldsa_sample_in_ball`, and the branch on their results, on `c̃`; only
@@ -161,10 +161,10 @@ def hR (i : Nat) : Prog isa :=
     (.seq (copy t4P (wP p i) 1024) (.seq (addAt P (wP p i) t3P) (.seq (subAt P t4P (wP p i))
       (makeHintAt P t4P (wP p i) p.γ₂ (hP i)))))))
 
-/-- `r11 ← r11 ∧ (ONES ≤ ω)`: `ONES - (ω + 1)` is negative exactly then. -/
+/-- `r9 ← r9 ∧ (ONES ≤ ω)`: `ONES - (ω + 1)` is negative exactly then. -/
 def onesOk : List Instr :=
   [.ldr .r0 .r7 oONES, .dp .sub .r0 .r0 (.imm (BitVec.ofNat 32 (p.ω + 1))), .mov .r0 (.shifted .r0 .lsr 31),
-    .dp .and .r11 .r11 (.reg .r0)]
+    .dp .and .r9 .r9 (.reg .r0)]
 
 /-- Check low-part norms until one polynomial fails, then construct hints
 only when every low-part norm passed. -/
@@ -174,17 +174,17 @@ def checksR0 : Prog isa :=
 /-- Check response norms and low-part norms polynomial by polynomial,
 skipping the remaining phases as soon as a check fails. -/
 def checks : Prog isa :=
-  .seq (nttAt P cP) (.seq (.block (([.mov .r11 (.imm 1)] : List Instr) ++ setW (sc oONES) 0))
+  .seq (nttAt P cP) (.seq (.block (([.mov .r9 (.imm 1)] : List Instr) ++ setW (sc oONES) 0))
     (.seq (seqOk (zR P p) 0 p.ℓ) (.seq (ifOk (checksR0 P p))
       (ifOkElse (.block (setW (sc oCNT) 1))
         (.block [.ldr .r0 .r7 oKAP, .dp .add .r0 .r0 (.imm (BitVec.ofNat 32 p.ℓ)), .str .r0 .r7 oKAP])))))
 
 /-- An iteration: the commitment, `SampleInBall`, and the checks if it
-succeeded (and otherwise `r11 ← 0`, `CNT ← 1`); then `CNT ← CNT - 1`, which
+succeeded (and otherwise `r9 ← 0`, `CNT ← 1`); then `CNT ← CNT - 1`, which
 sets Z when the loop ends. -/
 def iter : Prog isa :=
   .seq (commit P p) (.seq (ballAt P (cLen p) p.τ cP)
-    (.seq (.block [.cmp .r0 (.imm 0)]) (.seq (.ite .ne (checks P p) (.block (([.mov .r11 (.imm 0)] : List Instr) ++ setW (sc oCNT) 1)))
+    (.seq (.block [.cmp .r0 (.imm 0)]) (.seq (.ite .ne (checks P p) (.block (([.mov .r9 (.imm 0)] : List Instr) ++ setW (sc oCNT) 1)))
       (.block [.ldr .r0 .r7 oCNT, .subs .r0 .r0 (.imm 1), .str .r0 .r7 oCNT]))))
 
 /-- The rejection sampling loop: `κ ← 0`, `CNT ← 814`, and iterations while
@@ -202,8 +202,8 @@ def output : Prog isa :=
   .seq (copy (.r8, 0) (sc oCT) (cLen p)) (.seq (seqR (packZ P p) 0 p.ℓ)
     (hintBitPackAt P (hP 0) (256 * p.k) p.ω (.r8, sigH p) (p.ω + p.k)))
 
-/-- The key's flag, 0 or 1, to `r11`. -/
-def setFlag : List Instr := lea .r11 (.r4, p.skLen) ++ ([.ldr .r11 .r11 0] : List Instr)
+/-- The key's flag, 0 or 1, to `r9`. -/
+def setFlag : List Instr := lea .r9 (.r4, p.skLen) ++ ([.ldr .r9 .r9 0] : List Instr)
 
 /-- With a key that has its rows: the private key, the loop, and the signature
 if the loop succeeded. -/
@@ -216,6 +216,6 @@ scratch = [sp]) -> r0` for the parameter set `p`, with the
 primitives `P`: what `vg_mldsa*_sign` and `vg_mldsa*_sign_prepared_matrix`
 (`Entry.lean`) sign with. `sk` is a matrix key, and `scratch` has `kWords p` words. -/
 def core (P : Prims) (p : Params) : Prog isa :=
-  .seq (.block (pro ++ setFlag p)) (.seq (ifOk (rest P p)) (.block Impl.MlKem.Arm.topEnd))
+  .seq (.block (pro ++ setFlag p)) (.seq (ifOk (rest P p)) (.block (Impl.MlKem.Arm.topEnd .r9)))
 
 end VG.Impl.MlDsa.Arm.Sign

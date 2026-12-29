@@ -13,7 +13,7 @@ public import VerifiedGarbage.Spec.MlDsa
 representative `μ` given (`verifyMu`), for the parameter set `p`, as calls of
 the primitives `P` and of the sponge functions (`KeyGen/Frag.lean`). It keeps
 `pk` in `r4` (and `r10`), `mu` in `r5`, `sig` in `r6`, `scratch` in `r7`, and its
-result so far in `r11`; it saves our caller's `r4`–`r11` and `lr` in `scratch`.
+result so far in `r9`; it saves our caller's `r4`–`r11` and `lr` in `scratch`.
 
 The layout of `scratch` (in bytes): the Keccak state at 0 (200 bytes) and
 the sponge functions' working space at 200 (640 bytes); our caller's
@@ -27,12 +27,12 @@ hint `h` (polynomials 0 to 7, of which the first `k`), `z` (8 to 14), `c`
 `Â[r, s]`).
 
 1. `h ← HintBitUnpack` of the last `ω + k` bytes of `σ` to polynomials
-   `0, …, k - 1` (`vg_mldsa_hint_bit_unpack`); `r11` is its result, and it
+   `0, …, k - 1` (`vg_mldsa_hint_bit_unpack`); `r9` is its result, and it
    returns 0 at once if the hint is malformed.
 2. `z[i] = BitUnpack` of the `i`-th piece of `σ` (polynomial `8 + i`), and
-   `r11 ← r11 ∧ (‖z[i]‖∞ < γ₁ - β)`; it returns 0 if one of them is not.
+   `r9 ← r9 ∧ (‖z[i]‖∞ < γ₁ - β)`; it returns 0 if one of them is not.
 3. `ρ` (`pk[0 : 32]`) to `SB`, and `c = SampleInBall(c̃)` (polynomial 15). Each
-   sampler's result is ANDed into `r11`, and its output masked with it
+   sampler's result is ANDed into `r9`, and its output masked with it
    (`sampled`): a sampler that fails leaves its output unspecified, and
    masking makes it reduced (zero) without a branch on the result, which
    is not a function of the inputs when it fails.
@@ -44,10 +44,10 @@ hint `h` (polynomials 0 to 7, of which the first `k`), `z` (8 to 14), `c`
    `w′ = NTT⁻¹(Σₛ Â[r, s] ẑ[s] - ĉ · NTT(t₁[r] · 2ᵈ))` (polynomial 18),
    `w′₁ = UseHint(h[r], w′)` (polynomial 16), and its `SimpleBitPack` to
    `1024 + r · 32 bitlen b`.
-5. `c̃′ = H(μ ‖ w1Encode(w′₁), λ/4)` to `2048`, and `r11 ← 0` unless
+5. `c̃′ = H(μ ‖ w1Encode(w′₁), λ/4)` to `2048`, and `r9 ← 0` unless
    `c̃′ = c̃`, without a branch.
 
-It returns `r11`. Every address and branch depends only on the pointers,
+It returns `r9`. Every address and branch depends only on the pointers,
 the public key and the signature (which the function may leak) and not on
 the results of the samplers.
 -/
@@ -173,28 +173,28 @@ end
 
 /-! ## Control -/
 
-/-- `c` if `r11 ≠ 0`. -/
-def ifOk (c : Prog isa) : Prog isa := .seq (.block [.cmp .r11 (.imm 0)]) (.ite .ne c (.block []))
+/-- `c` if `r9 ≠ 0`. -/
+def ifOk (c : Prog isa) : Prog isa := .seq (.block [.cmp .r9 (.imm 0)]) (.ite .ne c (.block []))
 
-/-- `r11 ← 0` unless the `n` bytes at `a` and `b` are equal, without a
+/-- `r9 ← 0` unless the `n` bytes at `a` and `b` are equal, without a
 branch: `r12` is the OR of the XORs of their bytes (`cmpBody`), so 0 exactly
 when they are equal, and then `(r12 - 1) >> 31` is 1 (and 0 otherwise, as
 `r12 < 256`). -/
 def cmpAnd (a b : Ptr) (n : Nat) : Prog isa :=
-  .seq (.block (Arg.instrs .r0 (.ptr a) ++ Arg.instrs .r1 (.ptr b) ++ ldc .r9 n ++ ([.mov .r12 (.imm 0)] : List Instr)))
+  .seq (.block (Arg.instrs .r0 (.ptr a) ++ Arg.instrs .r1 (.ptr b) ++ ldc .lr n ++ ([.mov .r12 (.imm 0)] : List Instr)))
     (.seq (.loop (.block cmpBody) .ne)
-      (.block [.dp .sub .r12 .r12 (.imm 1), .mov .r12 (.shifted .r12 .lsr 31), .dp .and .r11 .r11 (.reg .r12)]))
+      (.block [.dp .sub .r12 .r12 (.imm 1), .mov .r12 (.shifted .r12 .lsr 31), .dp .and .r9 .r9 (.reg .r12)]))
 
 /-! ## The function -/
 
 section
 variable (P : Prims) (p : Params)
 
-/-- `h` to polynomials `0, …, k - 1`, and `r11 ←` the result. -/
+/-- `h` to polynomials `0, …, k - 1`, and `r9 ←` the result. -/
 def hint : Prog isa :=
-  .seq (hintUnpackAt P (.r6, oHint p) (p.ω + p.k) p.ω (pH 0) (256 * p.k)) (.block [.mov .r11 (.reg .r0)])
+  .seq (hintUnpackAt P (.r6, oHint p) (p.ω + p.k) p.ω (pH 0) (256 * p.k)) (.block [.mov .r9 (.reg .r0)])
 
-/-- `z[i]`, and `r11 ← r11 ∧ (‖z[i]‖∞ < γ₁ - β)`. -/
+/-- `z[i]`, and `r9 ← r9 ∧ (‖z[i]‖∞ < γ₁ - β)`. -/
 def zOne (i : Nat) : Prog isa :=
   .seq (bitUnpackAt P (.r6, p.ctildeLen + lenZ p * i) (lenZ p) (p.γ₁ - 1) p.γ₁ (pZ i))
     (.seq (normLtAt P (pZ i) (p.γ₁ - p.β)) (.block and11))
@@ -243,7 +243,7 @@ primitives `P`: the verification kernel of `vg_mldsa*_verify` and of the
 matrix keys' `vg_mldsa*_verify_prepared_matrix`. `cache` is 0, or where the rows
 of a matrix key are, which it uses there rather than compute `Â` and `t̂₁`;
 it keeps it in `r8`. -/
-def withCache : Prog isa := .seq (.block (pro ++ [.ldrSp .r8 0, .mov .r10 (.reg .r4)])) (.seq (body P p) (.block topEnd))
+def withCache : Prog isa := .seq (.block (pro ++ [.ldrSp .r8 0, .mov .r10 (.reg .r4)])) (.seq (body P p) (.block (topEnd .r9)))
 
 end
 

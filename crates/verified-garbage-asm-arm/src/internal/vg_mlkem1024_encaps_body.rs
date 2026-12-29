@@ -257,7 +257,7 @@ mov r1, #32
 mov r2, #1
 add r3, r7, #15360
 bl {vg_mlkem_decode_decompress}
-mov r11, #1
+mov r5, #1
 mov r9, #0
 210:
 add r0, r7, #16384
@@ -276,7 +276,7 @@ add r0, r7, #1216
 add r1, r7, #18432
 add r2, r7, #19456
 bl {vg_mlkem_sample_ntt}
-and r11, r11, r0
+and r5, r5, r0
 cmp r0, #0
 beq 213f
 add r1, r7, #18432
@@ -344,7 +344,7 @@ mov r1, #5
 add r2, r8, #1408
 mov r3, #160
 bl {vg_mlkem1024_compress_encode}
-mov r0, r11
+mov r0, r5
 mov r3, r7
 ldr r4, [r3, #840]
 ldr r5, [r3, #844]

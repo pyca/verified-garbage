@@ -43,7 +43,7 @@ section
 # ML-DSA verification on 32-bit ARM: `z`
 
 Once the hint is well formed: each `z[i]`, unpacked from the signature to
-polynomial `8 + i`, and its norm checked, with `r11` 1 exactly when every
+polynomial `8 + i`, and its norm checked, with `r9` 1 exactly when every
 `‖z[i]‖∞` so far is less than `γ₁ - β` (`V2`, `zOne_piece`).
 -/
 
@@ -80,17 +80,17 @@ structure V2 (p : Params) (kf : KeyForm) (STK : Nat) (j : Nat) (σ s : State) : 
   vc : VC p kf STK σ s
   hint : ∃ h, hintOf p σ = some h ∧ HintIs s.mem ((vlay p kf STK σ).A 0 (oP 0)) p.k h
   z : ∀ i < j, PolyIs s.mem ((vlay p kf STK σ).A 0 (oP (8 + i))) (toRq (vZ p (sgOf p σ) i))
-  r11 : s.gpr .r11 = flag (zOk p σ j)
+  r9 : s.gpr .r9 = flag (zOk p σ j)
 
 theorem V2.keep {p : Params} (hF : VFacts p kf) {STK j : Nat} {σ s s' : State} (h : V2 p kf STK j σ s)
     {W : List (Nat × Nat × Nat)} (hk : Kept ((vlay p kf STK σ).RL W) s s') (hc : vcChk p kf STK W = true)
     (hh : sepAll [scrLen p kf, STK, p.pkLen, 64, p.sigLen] (0, oP 0, 1024 * p.k) W = true)
     (hz : ∀ i < j, sepAll [scrLen p kf, STK, p.pkLen, 64, p.sigLen] (0, oP (8 + i), 1024) W = true)
-    (h11 : s'.gpr .r11 = s.gpr .r11) : V2 p kf STK j σ s' := by
+    (h11 : s'.gpr .r9 = s.gpr .r9) : V2 p kf STK j σ s' := by
   have hL := h.vc.site.ok
   obtain ⟨hh', e, hi⟩ := h.hint
   exact ⟨h.vc.keep hk hc, ⟨hh', e, hintIs_keepW hL hk.frame hh (by decide) (by have := hF.k; omega_arith) hi⟩,
-    fun i hi' => polyIs_keepW hL hk.frame (hz i hi') (by decide) rfl (h.z i hi'), by rw [h11]; exact h.r11⟩
+    fun i hi' => polyIs_keepW hL hk.frame (hz i hi') (by decide) rfl (h.z i hi'), by rw [h11]; exact h.r9⟩
 
 theorem flag_and (a b : Bool) : flag a &&& flag b = flag (a && b) := by
   cases a <;> cases b <;> decide
@@ -130,7 +130,7 @@ theorem bu_piece {j : Nat} (hj : j < p.ℓ) :
   refine ⟨fun σ s _ h => ?_, ?_⟩
   · unfold bitUnpackAt
     refine bu_okS hP.bitUnpack h.vc.site (by omega_arith) (bu_m hF hj) fun s' k' hz => ⟨h.keep hF k' ?_ ?_ ?_
-      (k'.cs .r11 (by decide) (by decide)), ?_⟩
+      (k'.cs .r9 (by decide) (by decide)), ?_⟩
     · rcases hF.lz with e | e <;> vsep hF [vcChk, hF.sig, hF.hint, e]
     · vsep hF
     · intro i hi; vsep hF
@@ -156,7 +156,7 @@ theorem nl_piece {j : Nat} (hj : j < p.ℓ) :
     have pf : PtrIn (vlay p kf STK σ) (pZ j) 1024 := ⟨rfl, by vsep hF⟩
     have hb : p.γ₁ - p.β < 2 ^ 32 := hF.nb.1
     refine nl_ok hP.normLt h.1.vc.site (by omega_arith) (bd := p.γ₁ - p.β) pf hb hr0 fun s' k' hr => ⟨⟨h.1.keep hF k'
-      (by vsep hF [vcChk]) (by vsep hF) (fun i hi => by vsep hF) (k'.cs .r11 (by decide) (by decide)),
+      (by vsep hF [vcChk]) (by vsep hF) (fun i hi => by vsep hF) (k'.cs .r9 (by decide) (by decide)),
       polyIs_keepW h.1.vc.site.ok k'.frame (by vsep hF) (by decide) rfl h.2⟩, ?_⟩
     rw [hr, show polyAt s.mem (lpa (vlay p kf STK σ) (pZ j)) = _ from h.2.2, flag]
     simp only [decide_eq_true_eq]
@@ -176,10 +176,10 @@ theorem and11_piece {j : Nat} : VPiece p kf STK (Z2 p kf STK j) (V2 p kf STK (j 
   apply WP.of_runBlock
   simp only [and11, runBlock_cons, runStep_some, runBlock_nil, isa, exec, Op2.eval, Option.map_some,
     Option.some.injEq, exists_eq_left']
-  refine ⟨h.1.1.vc.r11 _, h.1.1.hint, fun i hi => ?_, ?_⟩
+  refine ⟨h.1.1.vc.r9 _, h.1.1.hint, fun i hi => ?_, ?_⟩
   · rcases (by omega_arith : i < j ∨ i = j) with hi | rfl
     exacts [h.1.1.z i hi, h.1.2]
-  · rw [gpr_setReg_self, h.1.1.r11, h.2, flag_and, zOk_succ]
+  · rw [gpr_setReg_self, h.1.1.r9, h.2, flag_and, zOk_succ]
 
 theorem zOne_piece {j : Nat} (hj : j < p.ℓ) : VPiece p kf STK (V2 p kf STK j) (V2 p kf STK (j + 1)) (zOne P p j) :=
   (bu_piece hP hF hS hj).seq ((nl_piece hP hF hS hj).seq and11_piece)
@@ -197,7 +197,7 @@ end
 
 Once the hint is well formed and `z` small (`VB`): `ρ` to the seed (`rho_ok`),
 and two runs of the sampling of an `Â[r, s]` to polynomial `20 + s`, its
-result ANDed into `r11` and the polynomial masked with it (`aOne_two`).
+result ANDed into `r9` and the polynomial masked with it (`aOne_two`).
 -/
 
 @[expose] public section
@@ -239,9 +239,9 @@ theorem VB.keep {p : Params} (hF : VFacts p kf) {STK : Nat} {σ s s' : State} (h
   exact ⟨h.vc.keep hk hc, ⟨hh', e, hintIs_keepW hL hk.frame hh (by decide) (by have := hF.k; omega_arith) hi⟩,
     fun i hi' => polyIs_keepW hL hk.frame (hz i hi') (by decide) rfl (h.z i hi'), h.zok⟩
 
-theorem VB.r11 {p : Params} {STK : Nat} {σ s : State} (h : VB p kf STK σ s) (v : BitVec 32) :
-    VB p kf STK σ (s.setReg .r11 v) :=
-  ⟨h.vc.r11 v, h.hint, h.z, h.zok⟩
+theorem VB.r9 {p : Params} {STK : Nat} {σ s : State} (h : VB p kf STK σ s) (v : BitVec 32) :
+    VB p kf STK σ (s.setReg .r9 v) :=
+  ⟨h.vc.r9 v, h.hint, h.z, h.zok⟩
 
 /-- The entry `(r', s')` comes before `(r, c)`. -/
 abbrev Dn (r c r' s' : Nat) : Prop := r' < r ∨ (r' = r ∧ s' < c)
@@ -253,7 +253,7 @@ abbrev aA (p : Params) (kf : KeyForm) (STK : Nat) (σ : State) (s : Nat) : Addr 
 structure VS (p : Params) (kf : KeyForm) (STK : Nat) (σ s : State) : Prop where
   vb : VB p kf STK σ s
   rho : bytesAt s.mem ((vlay p kf STK σ).A 0 oSB) 32 = vRho (pkOf p σ)
-  r11 : s.gpr .r11 = 1
+  r9 : s.gpr .r9 = 1
 
 theorem flag_and01 (q : Bool) {r : BitVec 32} (hr : r = 0 ∨ r = 1) : flag q &&& r = flag (q && decide (r = 1)) := by
   rcases hr with rfl | rfl <;> cases q <;> decide
@@ -265,13 +265,13 @@ include hP hF hS
 /-! ## `ρ` to the seed -/
 
 omit hP hS in
-theorem rho_ok {σ s : State} (h : VB p kf STK σ s) (h11 : s.gpr .r11 = 1) :
+theorem rho_ok {σ s : State} (h : VB p kf STK σ s) (h11 : s.gpr .r9 = 1) :
     WP isa (copy .r4 0 .r7 oSB 32) s (VS p kf STK σ) := by
   obtain hk := hF.k; have hl := hF.l
   refine WP.mono (copyS h.vc.site (sb := .r4) (so := 0) (db := .r7) (dO := oSB) (len := 32) ⟨rfl, by vsep hF⟩
     ⟨rfl, by vsep hF⟩ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by vsep hF))
     fun s' ⟨k', b'⟩ => ⟨h.keep hF k' (by vsep hF [vcChk]) (by vsep hF) (fun i hi => by vsep hF), ?_,
-      by rw [k'.cs .r11 (by decide) (by decide), h11]⟩
+      by rw [k'.cs .r9 (by decide) (by decide), h11]⟩
   show bytesAt s'.mem (lpa (vlay p kf STK σ) (.r7, oSB)) 32 = _
   rw [b', show lpa (vlay p kf STK σ) (.r4, 0) = (vlay p kf STK σ).A 2 0 from rfl, pk_slice h.vc (by rw [hF.pk]; omega_arith),
     List.drop_zero]
@@ -349,7 +349,7 @@ end
 
 Once `c` is sampled, the rest of the function computes `w′₁` from it, and
 from the rows of `Â`, one in memory at a time, whatever the samplers gave:
-`cc` and `A'`, with `r11` as `R` (`KC5`); which writes keep it (`K5Chk`,
+`cc` and `A'`, with `r9` as `R` (`KC5`); which writes keep it (`K5Chk`,
 `k5chks`); the NTTs of `z` and `c`; and an entry of a row, sampled
 (`aOne_piece`).
 -/
@@ -408,11 +408,11 @@ structure KM (p : Params) (kf : KeyForm) (STK : Nat) (σ : State) (A' : Nat → 
   rows : ∀ r < nr, bytesAt s.mem ((vlay p kf STK σ).A 0 (oB + w1Len p * r)) (w1Len p) =
     simpleBitPack (w1Row p (pkOf p σ) (sgOf p σ) A' (ntt cc) h r) (w1Max p)
 
-/-- `KM`, with the samplers' result so far, `R`, in `r11`. -/
+/-- `KM`, with the samplers' result so far, `R`, in `r9`. -/
 structure KC5 (p : Params) (kf : KeyForm) (STK : Nat) (σ : State) (A' : Nat → Nat → Spec.MlDsa.Poly) (cc : Spec.MlDsa.Poly)
     (h : List (Vector Bool Spec.MlDsa.n)) (R : BitVec 32) (nz : Nat) (nc : Bool) (nr na : Nat) (s : State) : Prop
     extends KM p kf STK σ A' cc h nz nc nr na s where
-  r11 : s.gpr .r11 = R
+  r9 : s.gpr .r9 = R
   gd : Gd p σ nr na A' cc R
 
 /-- A part that writes `W` keeps what `KC5` says of the polynomials it does not write. -/
@@ -528,13 +528,13 @@ theorem KM.keep (hF : VFacts p kf) (hk5 : KM p kf STK σ A' cc h nz nc nr na s) 
     polyIs_keepW hL hk.frame hc.c (by decide) rfl hk5.c,
     fun r hr => by rw [bytes_keepW hL hk.frame (hc.rows r hr) (by decide) hle]; exact hk5.rows r hr⟩
 
-theorem KM.r11 (hk5 : KM p kf STK σ A' cc h nz nc nr na s) (v : BitVec 32) :
-    KM p kf STK σ A' cc h nz nc nr na (s.setReg .r11 v) :=
-  ⟨hk5.vc.r11 v, hk5.hh, hk5.hint, hk5.rho, hk5.a, hk5.z, hk5.c, hk5.rows⟩
+theorem KM.r9 (hk5 : KM p kf STK σ A' cc h nz nc nr na s) (v : BitVec 32) :
+    KM p kf STK σ A' cc h nz nc nr na (s.setReg .r9 v) :=
+  ⟨hk5.vc.r9 v, hk5.hh, hk5.hint, hk5.rho, hk5.a, hk5.z, hk5.c, hk5.rows⟩
 
 theorem KC5.keep (hF : VFacts p kf) (hk5 : KC5 p kf STK σ A' cc h R nz nc nr na s) {W : List (Nat × Nat × Nat)}
     (hk : Kept ((vlay p kf STK σ).RL W) s s') (hc : K5Chk p kf STK nr na W) : KC5 p kf STK σ A' cc h R nz nc nr na s' :=
-  ⟨hk5.toKM.keep hF hk hc, (hk.cs .r11 (by decide) (by decide)).trans hk5.r11, hk5.gd⟩
+  ⟨hk5.toKM.keep hF hk hc, (hk.cs .r9 (by decide) (by decide)).trans hk5.r9, hk5.gd⟩
 
 /-- A row of `w′₁` is computed from the same row of `Â`. -/
 theorem w1Row_congr {pk sg : List Byte} {A B : Nat → Nat → Spec.MlDsa.Poly} {ch : Spec.MlDsa.Poly} {r : Nat}
@@ -582,7 +582,7 @@ theorem nttZ_ok {j : Nat} (hj : j < p.ℓ) {σ : State} {A' cc h R} {s : State}
     hintIs_keepW hL k'.frame (by vsep hF) (by decide) (by omega_using [hk]) hk5.hint,
     (bytes_keepW hL k'.frame (by vsep hF) (by decide) (by decide)).trans hk5.rho, fun _ _ h => absurd h (Nat.not_lt_zero _),
     fun i hi => ?_, polyIs_keepW hL k'.frame (by vsep hF) (by decide) rfl hk5.c,
-    fun _ h => absurd h (Nat.not_lt_zero _)⟩, (k'.cs .r11 (by decide) (by decide)).trans hk5.r11, hk5.gd⟩
+    fun _ h => absurd h (Nat.not_lt_zero _)⟩, (k'.cs .r9 (by decide) (by decide)).trans hk5.r9, hk5.gd⟩
   by_cases e : i = j
   · subst e
     rw [ifp (Nat.lt_succ_self _)]
@@ -622,7 +622,7 @@ theorem nttC_ok {σ : State} {A' cc h R} {s : State} (hk5 : KC5 p kf STK σ A' c
     hintIs_keepW hL k'.frame (by vsep hF) (by decide) (by omega_using [hk]) hk5.hint,
     (bytes_keepW hL k'.frame (by vsep hF) (by decide) (by decide)).trans hk5.rho, fun _ _ h => absurd h (Nat.not_lt_zero _),
     fun i hi => polyIs_keepW hL k'.frame (by vsep hF) (by decide) rfl (hk5.z i hi), ?_,
-    fun _ h => absurd h (Nat.not_lt_zero _)⟩, (k'.cs .r11 (by decide) (by decide)).trans hk5.r11, hk5.gd⟩
+    fun _ h => absurd h (Nat.not_lt_zero _)⟩, (k'.cs .r9 (by decide) (by decide)).trans hk5.r9, hk5.gd⟩
   show PolyIs s'.mem (lpa (vlay p kf STK σ) pC) _
   have e2 : polyAt s.mem (lpa (vlay p kf STK σ) pC) = cc := hk5.c.2
   rw [e2] at hb
@@ -666,7 +666,7 @@ theorem setR_ne {A B : Nat → Nat → Spec.MlDsa.Poly} {r r' s' : Nat} (h : r' 
   ifn h _ _
 
 omit hP hF hS in
-/-- An entry sampled: its result ANDed into `r11`. -/
+/-- An entry sampled: its result ANDed into `r9`. -/
 theorem Gd.step {σ : State} {r c : Nat} {A' B : Nat → Nat → Spec.MlDsa.Poly} {cc : Spec.MlDsa.Poly} {R : BitVec 32}
     {x : BitVec 32} (hx : x = 0 ∨ x = 1) (hc : c < p.ℓ) (h : Gd p σ r c A' cc R)
     (e : ∀ r' s', Dn r c r' s' → B r' s' = A' r' s')
@@ -715,14 +715,14 @@ theorem aOne_ok (he : kf = .encoded) {r c : Nat} (hr : r < p.k) (hc : c < p.ℓ)
   rw [hseed'] at hout
   have hr01 := Proof.MlDsa.KeyGen.outcome_01 hout
   have kv₃ := kv.keep hF k₃ (by k5chks hF (Nat.le_of_lt hr) (Nat.le_of_lt hc))
-  have h11₃ : s₃.gpr .r11 = R := by
-    rw [k₃.cs .r11 (by decide) (by decide), k₂.cs .r11 (by decide) (by decide), k₁.cs .r11 (by decide) (by decide)]
-    exact h.r11
+  have h11₃ : s₃.gpr .r9 = R := by
+    rw [k₃.cs .r9 (by decide) (by decide), k₂.cs .r9 (by decide) (by decide), k₁.cs .r9 (by decide) (by decide)]
+    exact h.r9
   -- the result and the mask
   refine WP.mono (andMask_ok kv₃.vc.site (a := pA c) ⟨rfl, by vsep hF⟩
     (show ix Reg.r7 ∈ vWb by decide) hr01) fun s₄ ⟨k₄, r₄, co⟩ => ?_
   obtain ⟨pi, p1, _⟩ := masked_poly hred co
-  have kv₄ := (kv₃.r11 (s₃.gpr .r11 &&& s₃.gpr .r0)).keep hF k₄ (by k5chks hF (Nat.le_of_lt hr) (Nat.le_of_lt hc))
+  have kv₄ := (kv₃.r9 (s₃.gpr .r9 &&& s₃.gpr .r0)).keep hF k₄ (by k5chks hF (Nat.le_of_lt hr) (Nat.le_of_lt hc))
   refine ⟨setE A' r c (polyAt s₄.mem (aA p kf STK σ c)), cc, hh, R &&& s₃.gpr .r0,
     kv₄.entries (nb := c + 1) (fun r' hr' s' => setE_ne (by omega_arith)) (fun _ s' hs' => ?_),
     by rw [r₄, h11₃], Gd.step hr01 hc h.gd (fun r' s' hd => setE_ne (by omega))

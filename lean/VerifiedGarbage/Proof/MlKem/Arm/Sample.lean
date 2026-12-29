@@ -562,15 +562,15 @@ theorem blk1_ok (h0 : s.gpr .r0 = x) (h2 : s.gpr .r2 = j)
     (i2 : InRegions (s.rd ++ s.wr) (State.addr (x + BitVec.ofNat 32 2)) 1) :
     WP isa (.block (candidates ++ acceptTest .r10)) s fun s' =>
       s'.gpr .r10 = cand1 (s.mem (State.addr (x + BitVec.ofNat 32 0))) (s.mem (State.addr (x + BitVec.ofNat 32 1))) ∧
-      s'.gpr .r11 = cand2 (s.mem (State.addr (x + BitVec.ofNat 32 1))) (s.mem (State.addr (x + BitVec.ofNat 32 2))) ∧
+      s'.gpr .lr = cand2 (s.mem (State.addr (x + BitVec.ofNat 32 1))) (s.mem (State.addr (x + BitVec.ofNat 32 2))) ∧
       s'.z = accZ (cand1 (s.mem (State.addr (x + BitVec.ofNat 32 0))) (s.mem (State.addr (x + BitVec.ofNat 32 1)))) j ∧
       s'.gpr .r0 = x ∧ s'.gpr .r1 = s.gpr .r1 ∧ s'.gpr .r2 = j ∧ s'.gpr .r3 = s.gpr .r3 ∧ Keep s s' := by
   run_block [candidates, acceptTest, cand1, cand2, accZ, h0, h2, i0, i1, i2, keep_iff, and_self, and_true]
 
-theorem blk2_ok (h2 : s.gpr .r2 = j) (h11 : s.gpr .r11 = d) :
-    WP isa (.block (acceptTest .r11)) s fun s' =>
+theorem blk2_ok (h2 : s.gpr .r2 = j) (h11 : s.gpr .lr = d) :
+    WP isa (.block (acceptTest .lr)) s fun s' =>
       s'.z = accZ d j ∧ s'.gpr .r0 = s.gpr .r0 ∧ s'.gpr .r1 = s.gpr .r1 ∧ s'.gpr .r2 = j ∧
-      s'.gpr .r3 = s.gpr .r3 ∧ s'.gpr .r11 = d ∧ Keep s s' := by
+      s'.gpr .r3 = s.gpr .r3 ∧ s'.gpr .lr = d ∧ Keep s s' := by
   run_block [acceptTest, accZ, h2, h11, keep_iff, and_self, and_true]
 
 theorem tail_ok (h0 : s.gpr .r0 = x) (h3 : s.gpr .r3 = c) :
@@ -716,7 +716,7 @@ structure P1 (N : Nat) (s₀ : State) (t : Nat) (s : State) : Prop where
   r0 : s.gpr .r0 = pscr s₀ + BitVec.ofNat 32 (840 + 3 * t)
   r3 : s.gpr .r3 = BitVec.ofNat 32 (1 * (N - t))
   r10 : s.gpr .r10 = D1 s₀ t
-  r11 : s.gpr .r11 = D2 s₀ t
+  lr : s.gpr .lr = D2 s₀ t
   z : s.z = accZ (D1 s₀ t) (BitVec.ofNat 32 (Ls s₀ t).length)
 
 /-- After the first candidate. -/
@@ -724,7 +724,7 @@ structure P2 (N : Nat) (s₀ : State) (t : Nat) (s : State) : Prop where
   ls : LS N s₀ (accD (Ls s₀ t) (D1 s₀ t).toNat) s
   r0 : s.gpr .r0 = pscr s₀ + BitVec.ofNat 32 (840 + 3 * t)
   r3 : s.gpr .r3 = BitVec.ofNat 32 (1 * (N - t))
-  r11 : s.gpr .r11 = D2 s₀ t
+  lr : s.gpr .lr = D2 s₀ t
 
 /-- After the test of the second candidate. -/
 structure P3 (N : Nat) (s₀ : State) (t : Nat) (s : State) : Prop where
@@ -744,24 +744,24 @@ theorem piece1 {N : Nat} {s₀ s : State} (hp : Pre s₀) {t : Nat} (ht : t < N)
   obtain ⟨e2, i2, v2⟩ := buf_byte hp h.ls ht (k := 2) (by decide)
   rw [Nat.add_zero] at v0 e0
   refine WP.mono (blk1_ok h.r0 h.ls.r2 (by rw [e0]; exact i0) (by rw [e1]; exact i1)
-    (by rw [e2]; exact i2)) fun s₁ ⟨r10, r11, z1, r0, r1, r2, r3, k1⟩ => ?_
-  simp only [e0, e1, e2, v0, v1, v2] at r10 r11 z1
-  exact ⟨h.ls.keep k1 r1 (r2.trans h.ls.r2.symm), r0, r3.trans h.r3, r10, r11, z1⟩
+    (by rw [e2]; exact i2)) fun s₁ ⟨r10, lr, z1, r0, r1, r2, r3, k1⟩ => ?_
+  simp only [e0, e1, e2, v0, v1, v2] at r10 lr z1
+  exact ⟨h.ls.keep k1 r1 (r2.trans h.ls.r2.symm), r0, r3.trans h.r3, r10, lr, z1⟩
 
 theorem piece2 {N : Nat} {s₀ s : State} (hp : Pre s₀) {t : Nat} (h : P1 N s₀ t s) :
     WP isa (accept .r10) s (P2 N s₀ t) :=
   WP.mono (accept_ok hp h.ls (d := .r10) h.r10 (cand1_lt _ _) (by rw [h.z, h.ls.r2]))
     fun _ ⟨ls, rr⟩ => ⟨ls, (rr .r0 (by decide) (by decide)).trans h.r0, (rr .r3 (by decide) (by decide)).trans h.r3,
-      (rr .r11 (by decide) (by decide)).trans h.r11⟩
+      (rr .lr (by decide) (by decide)).trans h.lr⟩
 
 theorem piece3 {N : Nat} {s₀ s : State} {t : Nat} (h : P2 N s₀ t s) :
-    WP isa (.block (acceptTest .r11)) s (P3 N s₀ t) :=
-  WP.mono (blk2_ok h.ls.r2 h.r11) fun _ ⟨z, r0, r1, r2, r3, r11, k⟩ =>
-    ⟨⟨h.ls.keep k r1 (r2.trans h.ls.r2.symm), r0.trans h.r0, r3.trans h.r3, r11⟩, z⟩
+    WP isa (.block (acceptTest .lr)) s (P3 N s₀ t) :=
+  WP.mono (blk2_ok h.ls.r2 h.lr) fun _ ⟨z, r0, r1, r2, r3, lr, k⟩ =>
+    ⟨⟨h.ls.keep k r1 (r2.trans h.ls.r2.symm), r0.trans h.r0, r3.trans h.r3, lr⟩, z⟩
 
 theorem piece4 {N : Nat} {s₀ s : State} (hp : Pre s₀) {t : Nat} (h : P3 N s₀ t s) :
-    WP isa (accept .r11) s (P4 N s₀ t) :=
-  WP.mono (accept_ok hp h.p2.ls (d := .r11) h.p2.r11 (cand2_lt _ _) (by rw [h.z, h.p2.ls.r2]))
+    WP isa (accept .lr) s (P4 N s₀ t) :=
+  WP.mono (accept_ok hp h.p2.ls (d := .lr) h.p2.lr (cand2_lt _ _) (by rw [h.z, h.p2.ls.r2]))
     fun _ ⟨ls, rr⟩ => ⟨by rw [Ls_succ s₀ t (sampleAfter_length_le (by simp) _ t)]; exact ls,
       (rr .r0 (by decide) (by decide)).trans h.p2.r0, (rr .r3 (by decide) (by decide)).trans h.p2.r3⟩
 

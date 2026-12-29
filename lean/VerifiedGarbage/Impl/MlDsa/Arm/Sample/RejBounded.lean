@@ -41,18 +41,18 @@ namespace VG.Impl.MlDsa.Arm.Sample
 open VG.Arm
 open VG.Impl.MlDsa.Arm.Pack (addQNeg)
 
-/-- `r12 ← r12 - s` if `s ≤ r12` (`r12 < 2³¹`), with `r11` as the sign bit, for
+/-- `r12 ← r12 - s` if `s ≤ r12` (`r12 < 2³¹`), with `lr` as the sign bit, for
 `s` 10 or 5. -/
 def csub (s : Nat) : List Instr :=
-  ([.dp .sub .r12 .r12 (.imm (BitVec.ofNat 32 s)), .mov .r11 (.shifted .r12 .lsr 31)] : List Instr) ++
-    (if s = 10 then [.dp .add .r12 .r12 (.shifted .r11 .lsl 3), .dp .add .r12 .r12 (.shifted .r11 .lsl 1)]
-      else [.dp .add .r12 .r12 (.shifted .r11 .lsl 2), .dp .add .r12 .r12 (.reg .r11)])
+  ([.dp .sub .r12 .r12 (.imm (BitVec.ofNat 32 s)), .mov .lr (.shifted .r12 .lsr 31)] : List Instr) ++
+    (if s = 10 then [.dp .add .r12 .r12 (.shifted .lr .lsl 3), .dp .add .r12 .r12 (.shifted .lr .lsl 1)]
+      else [.dp .add .r12 .r12 (.shifted .lr .lsl 2), .dp .add .r12 .r12 (.reg .lr)])
 
 /-- The coefficient of an accepted half-byte `r12`, modulo `q`, in `r10`:
 `η - (b mod 5)` for `η = 2`, `η - b` for `η = 4`. -/
 def rbVal : Nat → List Instr
-  | 2 => csub 10 ++ csub 5 ++ ([.mov .r10 (.imm 2), .dp .sub .r10 .r10 (.reg .r12)] : List Instr) ++ addQNeg .r10 .r11
-  | _ => ([.mov .r10 (.imm 4), .dp .sub .r10 .r10 (.reg .r12)] : List Instr) ++ addQNeg .r10 .r11
+  | 2 => csub 10 ++ csub 5 ++ ([.mov .r10 (.imm 2), .dp .sub .r10 .r10 (.reg .r12)] : List Instr) ++ addQNeg .r10 .lr
+  | _ => ([.mov .r10 (.imm 4), .dp .sub .r10 .r10 (.reg .r12)] : List Instr) ++ addQNeg .r10 .lr
 
 /-- The half-bytes `CoeffFromHalfByte` accepts: those less than this. -/
 def rbBound : Nat → Nat
@@ -61,8 +61,8 @@ def rbBound : Nat → Nat
 
 /-- Store the coefficient of the half-byte `r12` to `a[j]` if it is accepted. -/
 def rbTry (η : Nat) : Prog isa :=
-  .seq (.block [.dp .sub .r11 .r12 (.imm (BitVec.ofNat 32 (rbBound η))), .mov .r11 (.shifted .r11 .lsr 31),
-      .cmp .r11 (.imm 0)])
+  .seq (.block [.dp .sub .lr .r12 (.imm (BitVec.ofNat 32 (rbBound η))), .mov .lr (.shifted .lr .lsr 31),
+      .cmp .lr (.imm 0)])
     (.ite .eq (.block []) (.block (rbVal η ++ storeJ .r10)))
 
 /-- The byte at `r0` in `r4`, its low half-byte in `r12`, and `Z` set iff `j ≥ 256`. -/

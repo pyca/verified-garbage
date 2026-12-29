@@ -496,7 +496,7 @@ theorem s7_ok {s : State}
 theorem s8_ok {s : State}
     (h : F4 K s₀ s ∧ bytesAt s.mem ((lay s₀ K).A 3 0) 32 = KK K s₀ ∧ bytesAt s.mem ((lay s₀ K).A 0 oSigma) 32 = RR K s₀) :
     WP isa K.encrypt s fun s' => EnEnv K s₀ s' ∧ bytesAt s'.mem ((lay s₀ K).A 3 0) 32 = KK K s₀ ∧
-      s'.gpr .r11 = (if okEnc K.k (ekRho K.p (EK K s₀)) K.k then 1 else 0) ∧
+      s'.gpr .r5 = (if okEnc K.k (ekRho K.p (EK K s₀)) K.k then 1 else 0) ∧
       bytesAt s'.mem ((lay s₀ K).A 4 0) K.ctLen =
         VG.Proof.MlKem.KPke.ct K.p (aEnc (ekRho K.p (EK K s₀)) (RR K s₀)) (EK K s₀) (M K s₀) (RR K s₀) := by
   have hK := hp.wf
@@ -506,10 +506,10 @@ theorem s8_ok {s : State}
   have er : rB (lay s₀ K) s = RR K s₀ := h.2.2
   have e1 : ekB K (lay s₀ K) eb s = EK K s₀ := h.1.1.ek
   have e2 : mB (lay s₀ K) eb s = M K s₀ := h.1.2.2
-  refine WP.mono (encrypt_ok (encPre hp h.1.1 h.1.2.1)) fun s' ⟨K', r11, ct⟩ =>
+  refine WP.mono (encrypt_ok (encPre hp h.1.1 h.1.2.1)) fun s' ⟨K', r5, ct⟩ =>
     ⟨h.1.1.keep hp K' (by simp) (encW_ok hK).1, (Lay.bytes_keep (lay_ok hp) K'.frame (encW_ok hK).2 (by decide)).trans h.2.1,
       ?_, ?_⟩
-  · rw [r11]; show (if okEnc K.k (ρE K (lay s₀ K) eb s) K.k = true then _ else _) = _; rw [eρ]
+  · rw [r5]; show (if okEnc K.k (ρE K (lay s₀ K) eb s) K.k = true then _ else _) = _; rw [eρ]
   · rw [e1, e2] at ct
     show _ = VG.Proof.MlKem.KPke.ct K.p (aEnc (ekRho K.p (EK K s₀)) (RR K s₀)) (EK K s₀) (M K s₀) (RR K s₀)
     rw [← eρ, ← er]; exact ct
@@ -523,7 +523,7 @@ K-PKE.Encrypt and the end. -/
 abbrev tail (K : KemLay) : Prog isa :=
   .seq (hash 72 0x06 [⟨.r7, oMsg, 32⟩, ⟨.r7, oHek, 32⟩] [⟨.r7, oG, 64⟩]) <|
   .seq (copy .r7 oG .r6 0 32) <|
-  .seq K.encrypt (.block topEnd)
+  .seq K.encrypt (.block (topEnd .r5))
 
 /-- What the function ensures, of the arguments of `s₀`. -/
 abbrev Post (K : KemLay) (s₀ s : State) : Prop :=
