@@ -18,6 +18,7 @@ import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.Block
 import VerifiedGarbage.Proof.Framework.PowLit
 import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.Fe58.AArch64.Hyb.Lit
 meta import VerifiedGarbage.Proof.Framework.Lit
 
 /-!

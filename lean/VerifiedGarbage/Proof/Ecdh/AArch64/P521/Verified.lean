@@ -514,6 +514,10 @@ theorem post_of {s s' : State} (h : EPost p521Compact s s') : ecdhAArch64.post s
       (Spec.Ecdsa.bytesAt s.mem (s.gpr .x2) (1 + 2 * p521Compact.C.len)) = ex s.mem (s.gpr .x1) (s.gpr .x2) from rfl, hq]
   rcases q with _ | z <;> exact id
 
+materialize_code frontC := Impl.Ecdh.AArch64.Cfg.exchangeFront p521Compact
+materialize_code middleC := Impl.Ecdh.AArch64.Cfg.middle p521Compact
+materialize_code tableC := P521Window.table p521Compact 16 603 P521Window.AT (P521Window.invert p521Compact)
+
 theorem front_v21 : (instrs (Impl.Ecdh.AArch64.Cfg.exchangeFront p521Compact)).all (fun i => !vclobbers i .v21) = true := by
   rw [← Code.allInstrs_eq]; lit_decide
 

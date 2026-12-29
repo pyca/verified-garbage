@@ -5,6 +5,7 @@ public import VerifiedGarbage.Proof.Fe58.AArch64.P521
 public import VerifiedGarbage.Proof.Weierstrass.JacCoZ
 import VerifiedGarbage.Proof.Framework.Lit
 meta import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.Fe58.AArch64.Hyb.Lit
 
 /-!
 # The functions on the accumulator, and what they are of points
