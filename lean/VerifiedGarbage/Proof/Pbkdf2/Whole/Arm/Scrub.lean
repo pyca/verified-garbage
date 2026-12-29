@@ -1,10 +1,12 @@
 module
 
 public import VerifiedGarbage.Impl.Hmac.Stream.Arm
+public import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
 public import VerifiedGarbage.Proof.Framework.Arm.StackScratch
 public import VerifiedGarbage.Proof.Hmac.Stream.Arm.CodeOk
 public import VerifiedGarbage.Proof.Pbkdf2.Contract
+public import VerifiedGarbage.Proof.Pbkdf2.Scratch
 public import VerifiedGarbage.Proof.Pbkdf2.Whole.Arm.Instances
 public import VerifiedGarbage.Proof.Pbkdf2.Whole.Arm.Sha224
 public import VerifiedGarbage.Proof.Pbkdf2.Whole.Arm.Sha256
@@ -15,6 +17,7 @@ import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Pbkdf2.Scratch
 import VerifiedGarbage.Proof.Sha256.Stream
+meta import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 meta import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
 meta import VerifiedGarbage.Proof.Framework.Contract
 meta import VerifiedGarbage.Proof.Framework.Offset
@@ -287,70 +290,70 @@ end VG.Proof.Pbkdf2.Whole.Arm.Scrub
 
 namespace VG.Proof.Pbkdf2.Whole.Arm.Fn
 
-open VG VG.Arm VG.Arm.Scrub VG.Proof.Hmac.Stream.Arm VG.Proof.Pbkdf2.Whole.Arm.Scrub
+open VG VG.Arm VG.Arm.Scrub VG.Proof.Hmac.Stream.Arm VG.Proof.Pbkdf2.Whole.Arm.Scrub VG.Arm.Rec
 
 /-- `vg_pbkdf2_hmac_md5`. -/
-theorem md5 : VerifiedScrubbed target Impl.Pbkdf2.Whole.Arm.Fn.md5 (Spec.Hmac.md5I.pbkdf2Contract abi 1088) 0 :=
-  verifiedScrubbedAll (api := Spec.Hmac.md5I.pbkdf2Api)
+theorem md5 : VerifiedScrubbed target Impl.Pbkdf2.Whole.Arm.Fn.md5 (Spec.Hmac.md5I.pbkdf2Contract abi (1088 + 24)) 0 :=
+  framedAll (api := Spec.Hmac.md5I.pbkdf2Api)
     { code := Impl.Hmac.Stream.Arm.pbkdf2Code Spec.Hmac.md5I md5F
       verified := verifiedArm (pbkFramed Whole.Arm.md5 md5_pbkFrameSat) (by decide) md5_satArm
       spSafe := spSafe_any _ }
-    (pbkdf2OutArm _ _) (scrubSideF_of (md5_mdOk.pbkdf2Code_ok _ (by decide)) (by decide) _)
+    (pbkdf2OutArm _ _) (scrubSideF_of (md5_mdOk.pbkdf2Code_ok _ (by decide)) (by decide) _) (Proof.Pbkdf2.pbkdf2_local abi Spec.Hmac.md5I)
 
 /-- `vg_pbkdf2_hmac_sha1`. -/
-theorem sha1 : VerifiedScrubbed target Impl.Pbkdf2.Whole.Arm.Fn.sha1 (Spec.Hmac.sha1I.pbkdf2Contract abi 1184) 0 :=
-  verifiedScrubbedAll (api := Spec.Hmac.sha1I.pbkdf2Api)
+theorem sha1 : VerifiedScrubbed target Impl.Pbkdf2.Whole.Arm.Fn.sha1 (Spec.Hmac.sha1I.pbkdf2Contract abi (1184 + 24)) 0 :=
+  framedAll (api := Spec.Hmac.sha1I.pbkdf2Api)
     { code := Impl.Hmac.Stream.Arm.pbkdf2Code Spec.Hmac.sha1I sha1F
       verified := verifiedArm (pbkFramed Whole.Arm.sha1 sha1_pbkFrameSat) (by decide) sha1_satArm
       spSafe := spSafe_any _ }
-    (pbkdf2OutArm _ _) (scrubSideF_of (sha1_mdOk.pbkdf2Code_ok _ (by decide)) (by decide) _)
+    (pbkdf2OutArm _ _) (scrubSideF_of (sha1_mdOk.pbkdf2Code_ok _ (by decide)) (by decide) _) (Proof.Pbkdf2.pbkdf2_local abi Spec.Hmac.sha1I)
 
 /-- `vg_pbkdf2_hmac_sha224`. -/
-theorem sha224 : VerifiedScrubbed target Impl.Pbkdf2.Whole.Arm.Fn.sha224 (Spec.Hmac.sha224I.pbkdf2Contract abi 1664) 0 :=
-  verifiedScrubbedAll (api := Spec.Hmac.sha224I.pbkdf2Api)
+theorem sha224 : VerifiedScrubbed target Impl.Pbkdf2.Whole.Arm.Fn.sha224 (Spec.Hmac.sha224I.pbkdf2Contract abi (1664 + 24)) 0 :=
+  framedAll (api := Spec.Hmac.sha224I.pbkdf2Api)
     { code := Impl.Hmac.Stream.Arm.pbkdf2Code Spec.Hmac.sha224I sha224F
       verified := verifiedArm (pbkFramed Whole.Arm.sha224 sha224_pbkFrameSat) (by decide) sha224_satArm
       spSafe := spSafe_any _ }
-    (pbkdf2OutArm _ _) (scrubSideF_of (sha224_mdOk.pbkdf2Code_ok _ (by decide)) (by decide) _)
+    (pbkdf2OutArm _ _) (scrubSideF_of (sha224_mdOk.pbkdf2Code_ok _ (by decide)) (by decide) _) (Proof.Pbkdf2.pbkdf2_local abi Spec.Hmac.sha224I)
 
 /-- `vg_pbkdf2_hmac_sha256`. -/
-theorem sha256 : VerifiedScrubbed target Impl.Pbkdf2.Whole.Arm.Fn.sha256 (Spec.Hmac.sha256I.pbkdf2Contract abi 1664) 0 :=
-  verifiedScrubbedAll (api := Spec.Hmac.sha256I.pbkdf2Api)
+theorem sha256 : VerifiedScrubbed target Impl.Pbkdf2.Whole.Arm.Fn.sha256 (Spec.Hmac.sha256I.pbkdf2Contract abi (1664 + 24)) 0 :=
+  framedAll (api := Spec.Hmac.sha256I.pbkdf2Api)
     { code := Impl.Hmac.Stream.Arm.pbkdf2Code Spec.Hmac.sha256I sha256F
       verified := verifiedArm (pbkFramed Whole.Arm.sha256 sha256_pbkFrameSat) (by decide) sha256_satArm
       spSafe := spSafe_any _ }
-    (pbkdf2OutArm _ _) (scrubSideF_of (sha256_mdOk.pbkdf2Code_ok _ (by decide)) (by decide) _)
+    (pbkdf2OutArm _ _) (scrubSideF_of (sha256_mdOk.pbkdf2Code_ok _ (by decide)) (by decide) _) (Proof.Pbkdf2.pbkdf2_local abi Spec.Hmac.sha256I)
 
 /-- `vg_pbkdf2_hmac_sha384`. -/
-theorem sha384 : VerifiedScrubbed target Impl.Pbkdf2.Whole.Arm.Fn.sha384 (Spec.Hmac.sha384I.pbkdf2Contract abi 3488) 0 :=
-  verifiedScrubbedAll (api := Spec.Hmac.sha384I.pbkdf2Api)
+theorem sha384 : VerifiedScrubbed target Impl.Pbkdf2.Whole.Arm.Fn.sha384 (Spec.Hmac.sha384I.pbkdf2Contract abi (3488 + 24)) 0 :=
+  framedAll (api := Spec.Hmac.sha384I.pbkdf2Api)
     { code := Impl.Hmac.Stream.Arm.pbkdf2Code Spec.Hmac.sha384I sha384F
       verified := verifiedArm (pbkFramed Whole.Arm.sha384 sha384_pbkFrameSat) (by decide) sha384_satArm
       spSafe := spSafe_any _ }
-    (pbkdf2OutArm _ _) (scrubSideF_of ((sha512_mdOk _ _ _).pbkdf2Code_ok _ (by decide)) (by decide) _)
+    (pbkdf2OutArm _ _) (scrubSideF_of ((sha512_mdOk _ _ _).pbkdf2Code_ok _ (by decide)) (by decide) _) (Proof.Pbkdf2.pbkdf2_local abi Spec.Hmac.sha384I)
 
 /-- `vg_pbkdf2_hmac_sha512`. -/
-theorem sha512 : VerifiedScrubbed target Impl.Pbkdf2.Whole.Arm.Fn.sha512 (Spec.Hmac.sha512I.pbkdf2Contract abi 3488) 0 :=
-  verifiedScrubbedAll (api := Spec.Hmac.sha512I.pbkdf2Api)
+theorem sha512 : VerifiedScrubbed target Impl.Pbkdf2.Whole.Arm.Fn.sha512 (Spec.Hmac.sha512I.pbkdf2Contract abi (3488 + 24)) 0 :=
+  framedAll (api := Spec.Hmac.sha512I.pbkdf2Api)
     { code := Impl.Hmac.Stream.Arm.pbkdf2Code Spec.Hmac.sha512I sha512F
       verified := verifiedArm (pbkFramed Whole.Arm.sha512 sha512_pbkFrameSat) (by decide) sha512_satArm
       spSafe := spSafe_any _ }
-    (pbkdf2OutArm _ _) (scrubSideF_of ((sha512_mdOk _ _ _).pbkdf2Code_ok _ (by decide)) (by decide) _)
+    (pbkdf2OutArm _ _) (scrubSideF_of ((sha512_mdOk _ _ _).pbkdf2Code_ok _ (by decide)) (by decide) _) (Proof.Pbkdf2.pbkdf2_local abi Spec.Hmac.sha512I)
 
 /-- `vg_pbkdf2_hmac_sha512_224`. -/
-theorem sha512_224 : VerifiedScrubbed target Impl.Pbkdf2.Whole.Arm.Fn.sha512_224 (Spec.Hmac.sha512_224I.pbkdf2Contract abi 3488) 0 :=
-  verifiedScrubbedAll (api := Spec.Hmac.sha512_224I.pbkdf2Api)
+theorem sha512_224 : VerifiedScrubbed target Impl.Pbkdf2.Whole.Arm.Fn.sha512_224 (Spec.Hmac.sha512_224I.pbkdf2Contract abi (3488 + 24)) 0 :=
+  framedAll (api := Spec.Hmac.sha512_224I.pbkdf2Api)
     { code := Impl.Hmac.Stream.Arm.pbkdf2Code Spec.Hmac.sha512_224I sha512_224F
       verified := verifiedArm (pbkFramed Whole.Arm.sha512_224 sha512_224_pbkFrameSat) (by decide) sha512_224_satArm
       spSafe := spSafe_any _ }
-    (pbkdf2OutArm _ _) (scrubSideF_of ((sha512_mdOk _ _ _).pbkdf2Code_ok _ (by decide)) (by decide) _)
+    (pbkdf2OutArm _ _) (scrubSideF_of ((sha512_mdOk _ _ _).pbkdf2Code_ok _ (by decide)) (by decide) _) (Proof.Pbkdf2.pbkdf2_local abi Spec.Hmac.sha512_224I)
 
 /-- `vg_pbkdf2_hmac_sha512_256`. -/
-theorem sha512_256 : VerifiedScrubbed target Impl.Pbkdf2.Whole.Arm.Fn.sha512_256 (Spec.Hmac.sha512_256I.pbkdf2Contract abi 3488) 0 :=
-  verifiedScrubbedAll (api := Spec.Hmac.sha512_256I.pbkdf2Api)
+theorem sha512_256 : VerifiedScrubbed target Impl.Pbkdf2.Whole.Arm.Fn.sha512_256 (Spec.Hmac.sha512_256I.pbkdf2Contract abi (3488 + 24)) 0 :=
+  framedAll (api := Spec.Hmac.sha512_256I.pbkdf2Api)
     { code := Impl.Hmac.Stream.Arm.pbkdf2Code Spec.Hmac.sha512_256I sha512_256F
       verified := verifiedArm (pbkFramed Whole.Arm.sha512_256 sha512_256_pbkFrameSat) (by decide) sha512_256_satArm
       spSafe := spSafe_any _ }
-    (pbkdf2OutArm _ _) (scrubSideF_of ((sha512_mdOk _ _ _).pbkdf2Code_ok _ (by decide)) (by decide) _)
+    (pbkdf2OutArm _ _) (scrubSideF_of ((sha512_mdOk _ _ _).pbkdf2Code_ok _ (by decide)) (by decide) _) (Proof.Pbkdf2.pbkdf2_local abi Spec.Hmac.sha512_256I)
 
 end VG.Proof.Pbkdf2.Whole.Arm.Fn

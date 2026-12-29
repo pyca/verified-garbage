@@ -140,11 +140,13 @@ bx lr
 /// * `state` must be valid for reads and writes of 768 bytes.
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `state` and `data` must not overlap each other (distinct Rust objects never do).
-/// * Neither `state` nor `data` may wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `data` may overlap the 8 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_chacha20_apply(state: *mut [u64; 96], data: *mut u8, len: usize) -> u32 {
     core::arch::naked_asm!(
-        r"ldr r3, [r0, #128]
+        r"push {{r11, lr}}
+add r11, sp, #0
+ldr r3, [r0, #128]
 ldr r12, [r0, #132]
 cmp r3, r2
 mov r3, #0
@@ -286,6 +288,7 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_chacha20_xor = sym super::chacha20::vg_chacha20_xor::vg_chacha20_xor,

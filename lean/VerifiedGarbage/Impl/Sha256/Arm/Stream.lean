@@ -1,9 +1,10 @@
 module
 
-public import VerifiedGarbage.Impl.Sha256.Arm
+public import VerifiedGarbage.Impl.Frame.Arm
 public import VerifiedGarbage.Impl.MdStream.Arm
 public import VerifiedGarbage.Impl.MdStream.Arm.Digest
 public import VerifiedGarbage.Impl.Scrub.Arm
+public import VerifiedGarbage.Impl.Sha256.Arm
 
 /-!
 # Streaming SHA-256: 32-bit ARM implementation
@@ -19,6 +20,8 @@ The streaming state (96 bytes at `state`) is the hash value followed by a
 
 HMAC-SHA-256 and PBKDF2-HMAC-SHA-256 call the compression function the same
 way (`saved`, `save`, `restore`, `compressAt`).
+Each exported function that makes a call runs in a frame that holds its frame
+record and copies of its stack arguments (`Impl.Frame.Arm.framed`).
 -/
 
 @[expose] public section
@@ -97,19 +100,19 @@ def init224 : Prog isa := scrub 0 Stream.init224
 def init : Prog isa := scrub 0 Stream.init
 
 /-- `vg_sha256_update`, which SHA-224 shares. -/
-def update : Prog isa := scrubAll 0 176 (Impl.StackScratch.Arm.withStackScratch 176 2 Stream.update)
+def update : Prog isa := Impl.Frame.Arm.framed 2 (scrubAll 0 176 (Impl.StackScratch.Arm.withStackScratch 176 2 Stream.update))
 
 /-- `vg_sha256_finalize`. -/
-def finalize : Prog isa := scrubAll 0 176 (Impl.StackScratch.Arm.withStackScratch 176 1 Stream.finalize)
+def finalize : Prog isa := Impl.Frame.Arm.framed 1 (scrubAll 0 176 (Impl.StackScratch.Arm.withStackScratch 176 1 Stream.finalize))
 
 /-- `vg_sha224_finalize`. -/
 def finalize224 : Prog isa :=
-  scrubAll 0 176 (Impl.StackScratch.Arm.withStackScratch 176 1 Stream.finalize224)
+  Impl.Frame.Arm.framed 1 (scrubAll 0 176 (Impl.StackScratch.Arm.withStackScratch 176 1 Stream.finalize224))
 
 /-- `vg_sha224_digest`. -/
-def digest224 : Prog isa := scrubAll 0 344 (Impl.MdStream.Arm.Digest.digest Stream.streamFns224)
+def digest224 : Prog isa := Impl.Frame.Arm.framed 0 (scrubAll 0 344 (Impl.MdStream.Arm.Digest.digest Stream.streamFns224))
 
 /-- `vg_sha256_digest`. -/
-def digest : Prog isa := scrubAll 0 344 (Impl.MdStream.Arm.Digest.digest Stream.streamFns)
+def digest : Prog isa := Impl.Frame.Arm.framed 0 (scrubAll 0 344 (Impl.MdStream.Arm.Digest.digest Stream.streamFns))
 
 end VG.Impl.Sha256.Arm.Fn

@@ -20,11 +20,36 @@
 /// * `r` must be positive, `blen` must be `p * r` and `vlen` must be `N * r` for parameters that RFC 7914 §6 accepts (`N` a power of two greater than 1 and less than `2^(16 r)`, `0 < p ≤ (2^32 - 1) * 32 / (128 r)`, `0 < out_len ≤ (2^32 - 1) * 32`), and `slen` must be `r + 16`.
 /// * `b`, `v` and `scratch` are working space: their contents on return are unspecified.
 /// * `b`, `v`, `scratch` and `out` must not overlap each other, `password`, `salt` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `password`, `salt`, `b`, `v`, `scratch` and `out` may overlap the 40 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `password`, `salt`, `b`, `v`, `scratch` and `out` may overlap the 88 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_scrypt(password: *const u8, password_len: usize, salt: *const u8, salt_len: usize, r: usize, b: *mut [u8; 128], blen: usize, v: *mut [u8; 128], vlen: usize, scratch: *mut [u8; 128], slen: usize, out: *mut u8, out_len: usize) {
     core::arch::naked_asm!(
-        r"ldr r12, [sp, #20]
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #40
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #48]
+str lr, [r12, #0]
+ldr lr, [sp, #52]
+str lr, [r12, #4]
+ldr lr, [sp, #56]
+str lr, [r12, #8]
+ldr lr, [sp, #60]
+str lr, [r12, #12]
+ldr lr, [sp, #64]
+str lr, [r12, #16]
+ldr lr, [sp, #68]
+str lr, [r12, #20]
+ldr lr, [sp, #72]
+str lr, [r12, #24]
+ldr lr, [sp, #76]
+str lr, [r12, #28]
+ldr lr, [sp, #80]
+str lr, [r12, #32]
+ldr lr, [sp, #44]
+ldr r12, [sp, #20]
 str lr, [r12, #0]
 ldr lr, [sp, #0]
 add r12, r12, lr, lsl #7
@@ -114,6 +139,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #40
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_pbkdf2_hmac_sha256_scratch = sym super::scrypt::vg_pbkdf2_hmac_sha256_scratch::vg_pbkdf2_hmac_sha256_scratch,

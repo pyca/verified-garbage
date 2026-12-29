@@ -1,9 +1,10 @@
 module
 
-public import VerifiedGarbage.Impl.Sha1.Arm
+public import VerifiedGarbage.Impl.Frame.Arm
 public import VerifiedGarbage.Impl.MdStream.Arm
 public import VerifiedGarbage.Impl.MdStream.Arm.Digest
 public import VerifiedGarbage.Impl.Scrub.Arm
+public import VerifiedGarbage.Impl.Sha1.Arm
 
 /-!
 # Streaming SHA-1: 32-bit ARM implementation
@@ -16,6 +17,8 @@ The streaming state (84 bytes at `state`) is the hash value followed by a
   (`Impl/MdStream/Arm.lean`), calling the compression function
   (`vg_sha1_compress`) with `scratch[0..112)` as its scratch space, and saving our
   caller's `r4`–`r11` and `lr` in `scratch[112..148)`.
+Each exported function that makes a call runs in a frame that holds its frame
+record and copies of its stack arguments (`Impl.Frame.Arm.framed`).
 -/
 
 @[expose] public section
@@ -72,12 +75,12 @@ open VG.Arm VG.Impl.Scrub.Arm
 def init : Prog isa := scrub 0 Stream.init
 
 /-- `vg_sha1_update`. -/
-def update : Prog isa := scrubAll 0 176 (Impl.StackScratch.Arm.withStackScratch 176 2 Stream.update)
+def update : Prog isa := Impl.Frame.Arm.framed 2 (scrubAll 0 176 (Impl.StackScratch.Arm.withStackScratch 176 2 Stream.update))
 
 /-- `vg_sha1_finalize`. -/
-def finalize : Prog isa := scrubAll 0 176 (Impl.StackScratch.Arm.withStackScratch 176 1 Stream.finalize)
+def finalize : Prog isa := Impl.Frame.Arm.framed 1 (scrubAll 0 176 (Impl.StackScratch.Arm.withStackScratch 176 1 Stream.finalize))
 
 /-- `vg_sha1_digest`. -/
-def digest : Prog isa := scrubAll 0 320 (Impl.MdStream.Arm.Digest.digest Stream.streamFns)
+def digest : Prog isa := Impl.Frame.Arm.framed 0 (scrubAll 0 320 (Impl.MdStream.Arm.Digest.digest Stream.streamFns))
 
 end VG.Impl.Sha1.Arm.Fn

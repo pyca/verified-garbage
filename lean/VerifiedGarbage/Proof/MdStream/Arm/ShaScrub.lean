@@ -1,42 +1,47 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
-public import VerifiedGarbage.Proof.Sha1.Arm.Shared
-public import VerifiedGarbage.Proof.Sha256.Arm.Shared
-public import VerifiedGarbage.Proof.Sha512.Arm.Shared
 public import VerifiedGarbage.Proof.MdStream.Arm.DigestInstances
 public import VerifiedGarbage.Proof.Modes.Arm.ScrubCode
+public import VerifiedGarbage.Proof.Sha1.Arm.Shared
+public import VerifiedGarbage.Proof.Sha1.Local
 public import VerifiedGarbage.Proof.Sha1.PostOut
+public import VerifiedGarbage.Proof.Sha256.Arm.Shared
+public import VerifiedGarbage.Proof.Sha256.Local
 public import VerifiedGarbage.Proof.Sha256.PostOut
+public import VerifiedGarbage.Proof.Sha512.Arm.Shared
+public import VerifiedGarbage.Proof.Sha512.Local
 public import VerifiedGarbage.Proof.Sha512.PostOut
+import VerifiedGarbage.Proof.Framework.Arm.StackScratch
+import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Sha1.Arm.Lit
 import VerifiedGarbage.Proof.Sha256.Arm.Lit
-import VerifiedGarbage.Proof.Sha512.Arm.Lit
-import VerifiedGarbage.Proof.Framework.Lit
-import VerifiedGarbage.Proof.Sha256.Scratch
-import VerifiedGarbage.Proof.Sha512.Scratch
 import VerifiedGarbage.Proof.Sha256.Digest
+import VerifiedGarbage.Proof.Sha256.Scratch
+import VerifiedGarbage.Proof.Sha512.Arm.Lit
 import VerifiedGarbage.Proof.Sha512.Digest
-import VerifiedGarbage.Proof.Framework.Arm.StackScratch
+import VerifiedGarbage.Proof.Sha512.Scratch
+meta import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
+meta import VerifiedGarbage.Proof.Framework.Arm.Lit
 meta import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
-meta import VerifiedGarbage.Proof.Sha1.Arm.Shared
-meta import VerifiedGarbage.Proof.Sha256.Arm.Shared
-meta import VerifiedGarbage.Proof.Sha512.Arm.Shared
+meta import VerifiedGarbage.Proof.Framework.Arm.StackScratch
+meta import VerifiedGarbage.Proof.Framework.Lit
 meta import VerifiedGarbage.Proof.MdStream.Arm.DigestInstances
 meta import VerifiedGarbage.Proof.Modes.Arm.ScrubCode
-meta import VerifiedGarbage.Proof.Sha1.PostOut
-meta import VerifiedGarbage.Proof.Sha256.PostOut
-meta import VerifiedGarbage.Proof.Sha512.PostOut
 meta import VerifiedGarbage.Proof.Sha1.Arm.Lit
+meta import VerifiedGarbage.Proof.Sha1.Arm.Shared
+meta import VerifiedGarbage.Proof.Sha1.PostOut
 meta import VerifiedGarbage.Proof.Sha256.Arm.Lit
-meta import VerifiedGarbage.Proof.Sha512.Arm.Lit
-meta import VerifiedGarbage.Proof.Framework.Lit
-meta import VerifiedGarbage.Proof.Framework.Arm.Lit
-meta import VerifiedGarbage.Proof.Sha256.Scratch
-meta import VerifiedGarbage.Proof.Sha512.Scratch
+meta import VerifiedGarbage.Proof.Sha256.Arm.Shared
 meta import VerifiedGarbage.Proof.Sha256.Digest
+meta import VerifiedGarbage.Proof.Sha256.PostOut
+meta import VerifiedGarbage.Proof.Sha256.Scratch
+meta import VerifiedGarbage.Proof.Sha512.Arm.Lit
+meta import VerifiedGarbage.Proof.Sha512.Arm.Shared
 meta import VerifiedGarbage.Proof.Sha512.Digest
-meta import VerifiedGarbage.Proof.Framework.Arm.StackScratch
+meta import VerifiedGarbage.Proof.Sha512.PostOut
+meta import VerifiedGarbage.Proof.Sha512.Scratch
 
 /-!
 # SHA-1 and SHA-2 on ARMv7, as emitted
@@ -484,7 +489,7 @@ end VG.Proof.MdStream.Arm.ShaScrub
 
 namespace VG.Proof.Sha1.Arm.Fn
 
-open VG VG.Arm VG.Arm.Scrub VG.Proof.MdStream.Arm.ShaScrub
+open VG VG.Arm VG.Arm.Scrub VG.Arm.Rec VG.Proof.MdStream.Arm.ShaScrub
 
 /-- `vg_sha1_init`. -/
 theorem init : VerifiedScrubbed target Impl.Sha1.Arm.Fn.init (Spec.Sha1.initContract abi) 0 :=
@@ -492,29 +497,29 @@ theorem init : VerifiedScrubbed target Impl.Sha1.Arm.Fn.init (Spec.Sha1.initCont
     { code := Impl.Sha1.Arm.Stream.init, verified := Proof.Sha1.Arm.Shared.init } rfl
 
 /-- `vg_sha1_update`. -/
-theorem update : VerifiedScrubbed target Impl.Sha1.Arm.Fn.update (Spec.Sha1.updateContract abi 176) 0 :=
-  verifiedScrubbedAll (api := Spec.Sha1.updateApi)
+theorem update : VerifiedScrubbed target Impl.Sha1.Arm.Fn.update (Spec.Sha1.updateContract abi (176 + 16)) 0 :=
+  framedAll (api := Spec.Sha1.updateApi)
     { code := Impl.StackScratch.Arm.withStackScratch 176 2 Impl.Sha1.Arm.Stream.update
       verified := Proof.Sha1.Arm.Shared.update }
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sha1.updatePost_out _))
-    (scrubSideF_of (withStackScratch_scrubArm sha1_update) frameOk_176 _)
+    (scrubSideF_of (withStackScratch_scrubArm sha1_update) frameOk_176 _) (Proof.Sha1.update_local abi)
 
 /-- `vg_sha1_finalize`. -/
-theorem finalize : VerifiedScrubbed target Impl.Sha1.Arm.Fn.finalize (Spec.Sha1.finalizeContract abi 176) 0 :=
-  verifiedScrubbedAll (api := Spec.Sha1.finalizeApi)
+theorem finalize : VerifiedScrubbed target Impl.Sha1.Arm.Fn.finalize (Spec.Sha1.finalizeContract abi (176 + 16)) 0 :=
+  framedAll (api := Spec.Sha1.finalizeApi)
     { code := Impl.StackScratch.Arm.withStackScratch 176 1 Impl.Sha1.Arm.Stream.finalize
       verified := Proof.Sha1.Arm.Shared.finalize }
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sha1.finalizePost_out _))
-    (scrubSideF_of (withStackScratch_scrubArm sha1_finalize) frameOk_176 _)
+    (scrubSideF_of (withStackScratch_scrubArm sha1_finalize) frameOk_176 _) (Proof.Sha1.finalize_local abi)
 
 /-- `vg_sha1_digest`. -/
-theorem digest : VerifiedScrubbed target Impl.Sha1.Arm.Fn.digest (Spec.Sha1.digestContract abi 320) 0 :=
-  verifiedScrubbedAll (api := Spec.Sha1.digestApi)
+theorem digest : VerifiedScrubbed target Impl.Sha1.Arm.Fn.digest (Spec.Sha1.digestContract abi (320 + 8)) 0 :=
+  framedAll (api := Spec.Sha1.digestApi)
     { code := Impl.MdStream.Arm.Digest.digest Proof.Pbkdf2.Stream.Arm.sha1H
       verified := Proof.MdStream.Arm.Digest.sha1_digest }
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sha1.digestPost_out _))
     (scrubSideF_of (CodeOk.mono (digest_scrubArm Proof.Pbkdf2.Stream.Arm.sha1H (block_scrubArm _)
-      sha1_update sha1_finalize) (by decide)) frameOk_320 _)
+      sha1_update sha1_finalize) (by decide)) frameOk_320 _) (Proof.Sha1.digest_local abi)
 
 end VG.Proof.Sha1.Arm.Fn
 
@@ -522,7 +527,7 @@ end VG.Proof.Sha1.Arm.Fn
 
 namespace VG.Proof.Sha256.Arm.Fn
 
-open VG VG.Arm VG.Arm.Scrub VG.Proof.MdStream.Arm.ShaScrub
+open VG VG.Arm VG.Arm.Scrub VG.Arm.Rec VG.Proof.MdStream.Arm.ShaScrub
 
 /-- `vg_sha224_init`. -/
 theorem init224 : VerifiedScrubbed target Impl.Sha256.Arm.Fn.init224 (Spec.Sha256.init224Contract abi) 0 :=
@@ -535,52 +540,52 @@ theorem init : VerifiedScrubbed target Impl.Sha256.Arm.Fn.init (Spec.Sha256.init
     { code := Impl.Sha256.Arm.Stream.init, verified := Proof.Sha256.Arm.Shared.init } rfl
 
 /-- `vg_sha256_update`, which SHA-224 shares. -/
-theorem update : VerifiedScrubbed target Impl.Sha256.Arm.Fn.update (Spec.Sha256.updateContract abi 176) 0 :=
-  verifiedScrubbedAll (api := Spec.Sha256.updateApi)
+theorem update : VerifiedScrubbed target Impl.Sha256.Arm.Fn.update (Spec.Sha256.updateContract abi (176 + 16)) 0 :=
+  framedAll (api := Spec.Sha256.updateApi)
     { code := Impl.StackScratch.Arm.withStackScratch 176 2 Impl.Sha256.Arm.Stream.update
       verified := sha256Update176 }
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sha256.updatePost_out _))
-    (scrubSideF_of (withStackScratch_scrubArm sha256_update) frameOk_176 _)
+    (scrubSideF_of (withStackScratch_scrubArm sha256_update) frameOk_176 _) (Proof.Sha256.update_local abi)
 
 /-- `vg_sha256_finalize`. -/
 theorem finalize :
-    VerifiedScrubbed target Impl.Sha256.Arm.Fn.finalize (Spec.Sha256.finalizeContract abi 176) 0 :=
-  verifiedScrubbedAll (api := Spec.Sha256.finalizeApi)
+    VerifiedScrubbed target Impl.Sha256.Arm.Fn.finalize (Spec.Sha256.finalizeContract abi (176 + 16)) 0 :=
+  framedAll (api := Spec.Sha256.finalizeApi)
     { code := Impl.StackScratch.Arm.withStackScratch 176 1 Impl.Sha256.Arm.Stream.finalize
       verified := sha256Finalize176 }
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sha256.finalizePost_out _))
-    (scrubSideF_of (withStackScratch_scrubArm sha256_finalize) frameOk_176 _)
+    (scrubSideF_of (withStackScratch_scrubArm sha256_finalize) frameOk_176 _) (Proof.Sha256.finalize_local abi)
 
 /-- `vg_sha224_finalize`. -/
 theorem finalize224 :
-    VerifiedScrubbed target Impl.Sha256.Arm.Fn.finalize224 (Spec.Sha256.finalize224Contract abi 176) 0 :=
-  verifiedScrubbedAll (api := Spec.Sha256.finalize224Api)
+    VerifiedScrubbed target Impl.Sha256.Arm.Fn.finalize224 (Spec.Sha256.finalize224Contract abi (176 + 16)) 0 :=
+  framedAll (api := Spec.Sha256.finalize224Api)
     { code := Impl.StackScratch.Arm.withStackScratch 176 1 Impl.Sha256.Arm.Stream.finalize224
       verified := sha224Finalize176 }
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sha256.finalize224Post_out _))
-    (scrubSideF_of (withStackScratch_scrubArm sha224_finalize) frameOk_176 _)
+    (scrubSideF_of (withStackScratch_scrubArm sha224_finalize) frameOk_176 _) (Proof.Sha256.finalize224_local abi)
 
 /-- `vg_sha224_digest`. -/
 theorem digest224 : VerifiedScrubbed target Impl.Sha256.Arm.Fn.digest224
-    (Spec.Sha256.digestContract abi 28 Spec.Sha256.sha224 344) 0 :=
-  verifiedScrubbedAll (api := Spec.Sha256.digest224Api)
+    (Spec.Sha256.digestContract abi 28 Spec.Sha256.sha224 (344 + 8)) 0 :=
+  framedAll (api := Spec.Sha256.digest224Api)
     { code := Impl.MdStream.Arm.Digest.digest Proof.Pbkdf2.Stream.Arm.sha224H
       verified := Proof.MdStream.Arm.Digest.sha224_digest }
     (postOut_of_local (leak := none) ScrubAbi.plain
       (Proof.Sha256.digestPost_out 28 Spec.Sha256.sha224 _ (by decide)))
     (scrubSideF_of (CodeOk.mono (digest_scrubArm Proof.Pbkdf2.Stream.Arm.sha224H (block_scrubArm _)
-      sha256_update sha256_finalize) (by decide)) frameOk_344 _)
+      sha256_update sha256_finalize) (by decide)) frameOk_344 _) (Proof.Sha256.digest_local abi _ _)
 
 /-- `vg_sha256_digest`. -/
 theorem digest : VerifiedScrubbed target Impl.Sha256.Arm.Fn.digest
-    (Spec.Sha256.digestContract abi 32 Spec.Sha256.hash 344) 0 :=
-  verifiedScrubbedAll (api := Spec.Sha256.digest256Api)
+    (Spec.Sha256.digestContract abi 32 Spec.Sha256.hash (344 + 8)) 0 :=
+  framedAll (api := Spec.Sha256.digest256Api)
     { code := Impl.MdStream.Arm.Digest.digest Proof.Pbkdf2.Stream.Arm.sha256H
       verified := Proof.MdStream.Arm.Digest.sha256_digest }
     (postOut_of_local (leak := none) ScrubAbi.plain
       (Proof.Sha256.digestPost_out 32 Spec.Sha256.hash _ (by decide)))
     (scrubSideF_of (CodeOk.mono (digest_scrubArm Proof.Pbkdf2.Stream.Arm.sha256H (block_scrubArm _)
-      sha256_update sha256_finalize) (by decide)) frameOk_344 _)
+      sha256_update sha256_finalize) (by decide)) frameOk_344 _) (Proof.Sha256.digest_local abi _ _)
 
 end VG.Proof.Sha256.Arm.Fn
 
@@ -588,7 +593,7 @@ end VG.Proof.Sha256.Arm.Fn
 
 namespace VG.Proof.Sha512.Arm.Fn
 
-open VG VG.Arm VG.Arm.Scrub VG.Proof.MdStream.Arm.ShaScrub
+open VG VG.Arm VG.Arm.Scrub VG.Arm.Rec VG.Proof.MdStream.Arm.ShaScrub
 
 /-- `vg_sha384_init`. -/
 theorem init384 : VerifiedScrubbed target Impl.Sha512.Arm.Fn.init384 (Spec.Sha512.initContract abi Spec.Sha512.H0_384) 0 :=
@@ -615,97 +620,97 @@ theorem init512_256 : VerifiedScrubbed target Impl.Sha512.Arm.Fn.init512_256 (Sp
       verified := Proof.Sha512.Arm.Shared.init Spec.Sha512.H0_512_256 } rfl
 
 /-- `vg_sha512_update`, which the truncations share. -/
-theorem update : VerifiedScrubbed target Impl.Sha512.Arm.Fn.update (Spec.Sha512.updateContract abi 288) 0 :=
-  verifiedScrubbedAll (api := Spec.Sha512.updateApi)
+theorem update : VerifiedScrubbed target Impl.Sha512.Arm.Fn.update (Spec.Sha512.updateContract abi (288 + 16)) 0 :=
+  framedAll (api := Spec.Sha512.updateApi)
     { code := Impl.StackScratch.Arm.withStackScratch 288 2 Impl.Sha512.Arm.Stream.update
       verified := sha512Update288 }
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sha512.updatePost_out _))
-    (scrubSideF_of (withStackScratch_scrubArm sha512_update) frameOk_288 _)
+    (scrubSideF_of (withStackScratch_scrubArm sha512_update) frameOk_288 _) (Proof.Sha512.update_local abi)
 
 /-- `vg_sha512_finalize`. -/
 theorem finalize :
-    VerifiedScrubbed target Impl.Sha512.Arm.Fn.finalize (Spec.Sha512.finalizeContract abi 288) 0 :=
-  verifiedScrubbedAll (api := Spec.Sha512.finalizeApi)
+    VerifiedScrubbed target Impl.Sha512.Arm.Fn.finalize (Spec.Sha512.finalizeContract abi (288 + 16)) 0 :=
+  framedAll (api := Spec.Sha512.finalizeApi)
     { code := Impl.StackScratch.Arm.withStackScratch 288 1 Impl.Sha512.Arm.Stream.finalize
       verified := sha512Finalize288 }
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sha512.finalizePost_out _))
-    (scrubSideF_of (withStackScratch_scrubArm sha512_finalize) frameOk_288 _)
+    (scrubSideF_of (withStackScratch_scrubArm sha512_finalize) frameOk_288 _) (Proof.Sha512.finalize_local abi)
 
 /-- `vg_sha384_finalize`. -/
 theorem finalize384 : VerifiedScrubbed target Impl.Sha512.Arm.Fn.finalize384
-    (Spec.Sha512.finalizeDigestContract abi Spec.Sha512.H0_384 48 Spec.Sha512.sha384 288) 0 :=
-  verifiedScrubbedAll (api := Spec.Sha512.finalize384Api)
+    (Spec.Sha512.finalizeDigestContract abi Spec.Sha512.H0_384 48 Spec.Sha512.sha384 (288 + 16)) 0 :=
+  framedAll (api := Spec.Sha512.finalize384Api)
     { code := Impl.StackScratch.Arm.withStackScratch 288 1
         (Impl.Sha512.Arm.Stream.finalizeDigest Impl.Sha512.Arm.Stream.params384)
       verified := sha384Finalize288 }
     (postOut_of_local (leak := none) ScrubAbi.plain
       (Proof.Sha512.finalizeDigestPost_out Spec.Sha512.H0_384 48 Spec.Sha512.sha384 _ (by decide)))
-    (scrubSideF_of (finalizeDigest_scrubArm _) frameOk_288 _)
+    (scrubSideF_of (finalizeDigest_scrubArm _) frameOk_288 _) (Proof.Sha512.finalizeDigest_local abi _ _ _)
 
 /-- `vg_sha512_256_finalize`. -/
 theorem finalize512_256 : VerifiedScrubbed target Impl.Sha512.Arm.Fn.finalize512_256
-    (Spec.Sha512.finalizeDigestContract abi Spec.Sha512.H0_512_256 32 Spec.Sha512.sha512_256 288) 0 :=
-  verifiedScrubbedAll (api := Spec.Sha512.finalize512_256Api)
+    (Spec.Sha512.finalizeDigestContract abi Spec.Sha512.H0_512_256 32 Spec.Sha512.sha512_256 (288 + 16)) 0 :=
+  framedAll (api := Spec.Sha512.finalize512_256Api)
     { code := Impl.StackScratch.Arm.withStackScratch 288 1
         (Impl.Sha512.Arm.Stream.finalizeDigest Impl.Sha512.Arm.Stream.params512_256)
       verified := sha512_256Finalize288 }
     (postOut_of_local (leak := none) ScrubAbi.plain
       (Proof.Sha512.finalizeDigestPost_out Spec.Sha512.H0_512_256 32 Spec.Sha512.sha512_256 _ (by decide)))
-    (scrubSideF_of (finalizeDigest_scrubArm _) frameOk_288 _)
+    (scrubSideF_of (finalizeDigest_scrubArm _) frameOk_288 _) (Proof.Sha512.finalizeDigest_local abi _ _ _)
 
 /-- `vg_sha512_224_finalize`. -/
 theorem finalize512_224 : VerifiedScrubbed target Impl.Sha512.Arm.Fn.finalize512_224
-    (Spec.Sha512.finalizeDigestContract abi Spec.Sha512.H0_512_224 28 Spec.Sha512.sha512_224 288) 0 :=
-  verifiedScrubbedAll (api := Spec.Sha512.finalize512_224Api)
+    (Spec.Sha512.finalizeDigestContract abi Spec.Sha512.H0_512_224 28 Spec.Sha512.sha512_224 (288 + 16)) 0 :=
+  framedAll (api := Spec.Sha512.finalize512_224Api)
     { code := Impl.StackScratch.Arm.withStackScratch 288 1
         (Impl.Sha512.Arm.Stream.finalizeDigest Impl.Sha512.Arm.Stream.params512_224)
       verified := sha512_224Finalize288 }
     (postOut_of_local (leak := none) ScrubAbi.plain
       (Proof.Sha512.finalizeDigestPost_out Spec.Sha512.H0_512_224 28 Spec.Sha512.sha512_224 _ (by decide)))
-    (scrubSideF_of (finalizeDigest_scrubArm _) frameOk_288 _)
+    (scrubSideF_of (finalizeDigest_scrubArm _) frameOk_288 _) (Proof.Sha512.finalizeDigest_local abi _ _ _)
 
 /-- `vg_sha384_digest`. -/
 theorem digest384 : VerifiedScrubbed target Impl.Sha512.Arm.Fn.digest384
-    (Spec.Sha512.digestContract abi 48 Spec.Sha512.sha384 584) 0 :=
-  verifiedScrubbedAll (api := Spec.Sha512.digest384Api)
+    (Spec.Sha512.digestContract abi 48 Spec.Sha512.sha384 (584 + 8)) 0 :=
+  framedAll (api := Spec.Sha512.digest384Api)
     { code := Impl.MdStream.Arm.Digest.digest Proof.Pbkdf2.Stream.Arm.sha384H
       verified := Proof.MdStream.Arm.Digest.sha384_digest }
     (postOut_of_local (leak := none) ScrubAbi.plain
       (Proof.Sha512.digestPost_out 48 Spec.Sha512.sha384 _ (by decide)))
     (scrubSideF_of (CodeOk.mono (digest_scrubArm Proof.Pbkdf2.Stream.Arm.sha384H (block_scrubArm _)
-      sha512_update sha512_finalize) (by decide)) frameOk_584 _)
+      sha512_update sha512_finalize) (by decide)) frameOk_584 _) (Proof.Sha512.digest_local abi _ _)
 
 /-- `vg_sha512_digest`. -/
 theorem digest512 : VerifiedScrubbed target Impl.Sha512.Arm.Fn.digest512
-    (Spec.Sha512.digestContract abi 64 Spec.Sha512.sha512 584) 0 :=
-  verifiedScrubbedAll (api := Spec.Sha512.digest512Api)
+    (Spec.Sha512.digestContract abi 64 Spec.Sha512.sha512 (584 + 8)) 0 :=
+  framedAll (api := Spec.Sha512.digest512Api)
     { code := Impl.MdStream.Arm.Digest.digest Proof.Pbkdf2.Stream.Arm.sha512H'
       verified := Proof.MdStream.Arm.Digest.sha512_digest }
     (postOut_of_local (leak := none) ScrubAbi.plain
       (Proof.Sha512.digestPost_out 64 Spec.Sha512.sha512 _ (by decide)))
     (scrubSideF_of (CodeOk.mono (digest_scrubArm Proof.Pbkdf2.Stream.Arm.sha512H' (block_scrubArm _)
-      sha512_update sha512_finalize) (by decide)) frameOk_584 _)
+      sha512_update sha512_finalize) (by decide)) frameOk_584 _) (Proof.Sha512.digest_local abi _ _)
 
 /-- `vg_sha512_224_digest`. -/
 theorem digest512_224 : VerifiedScrubbed target Impl.Sha512.Arm.Fn.digest512_224
-    (Spec.Sha512.digestContract abi 28 Spec.Sha512.sha512_224 584) 0 :=
-  verifiedScrubbedAll (api := Spec.Sha512.digest512_224Api)
+    (Spec.Sha512.digestContract abi 28 Spec.Sha512.sha512_224 (584 + 8)) 0 :=
+  framedAll (api := Spec.Sha512.digest512_224Api)
     { code := Impl.MdStream.Arm.Digest.digest Proof.Pbkdf2.Stream.Arm.sha512_224H
       verified := Proof.MdStream.Arm.Digest.sha512_224_digest }
     (postOut_of_local (leak := none) ScrubAbi.plain
       (Proof.Sha512.digestPost_out 28 Spec.Sha512.sha512_224 _ (by decide)))
     (scrubSideF_of (CodeOk.mono (digest_scrubArm Proof.Pbkdf2.Stream.Arm.sha512_224H (block_scrubArm _)
-      sha512_update sha512_finalize) (by decide)) frameOk_584 _)
+      sha512_update sha512_finalize) (by decide)) frameOk_584 _) (Proof.Sha512.digest_local abi _ _)
 
 /-- `vg_sha512_256_digest`. -/
 theorem digest512_256 : VerifiedScrubbed target Impl.Sha512.Arm.Fn.digest512_256
-    (Spec.Sha512.digestContract abi 32 Spec.Sha512.sha512_256 584) 0 :=
-  verifiedScrubbedAll (api := Spec.Sha512.digest512_256Api)
+    (Spec.Sha512.digestContract abi 32 Spec.Sha512.sha512_256 (584 + 8)) 0 :=
+  framedAll (api := Spec.Sha512.digest512_256Api)
     { code := Impl.MdStream.Arm.Digest.digest Proof.Pbkdf2.Stream.Arm.sha512_256H
       verified := Proof.MdStream.Arm.Digest.sha512_256_digest }
     (postOut_of_local (leak := none) ScrubAbi.plain
       (Proof.Sha512.digestPost_out 32 Spec.Sha512.sha512_256 _ (by decide)))
     (scrubSideF_of (CodeOk.mono (digest_scrubArm Proof.Pbkdf2.Stream.Arm.sha512_256H (block_scrubArm _)
-      sha512_update sha512_finalize) (by decide)) frameOk_584 _)
+      sha512_update sha512_finalize) (by decide)) frameOk_584 _) (Proof.Sha512.digest_local abi _ _)
 
 end VG.Proof.Sha512.Arm.Fn

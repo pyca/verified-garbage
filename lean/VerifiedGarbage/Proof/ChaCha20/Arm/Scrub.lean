@@ -2,7 +2,9 @@ module
 
 public import VerifiedGarbage.Proof.ChaCha20.Arm.Stream.Apply
 public import VerifiedGarbage.Proof.ChaCha20.Arm.Stream.Init
+public import VerifiedGarbage.Proof.ChaCha20.Local
 public import VerifiedGarbage.Proof.Framework.Arm.Call
+public import VerifiedGarbage.Proof.Framework.Arm.FramedFlat
 public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
 public import VerifiedGarbage.Proof.Framework.RelCT
 import VerifiedGarbage.Proof.ChaCha20.Arm.Lit
@@ -17,6 +19,8 @@ meta import VerifiedGarbage.Proof.ChaCha20.Arm.Stream.Apply
 meta import VerifiedGarbage.Proof.ChaCha20.Arm.Stream.Init
 meta import VerifiedGarbage.Proof.Framework.Arm.Call
 meta import VerifiedGarbage.Proof.Framework.Arm.Contract
+meta import VerifiedGarbage.Proof.Framework.Arm.FramedFlat
+meta import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 meta import VerifiedGarbage.Proof.Framework.Arm.NativeHintData
 meta import VerifiedGarbage.Proof.Framework.Arm.RelCT
 meta import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
@@ -382,19 +386,19 @@ contract in constant time and returns without secret residue
 
 namespace VG.Proof.ChaCha20.Arm.Scrub
 
-open VG VG.Arm
+open VG VG.Arm VG.Arm.Rec
 
 theorem init_noFrames : Impl.ChaCha20.Arm.Stream.init.noFrames = true := by lit_decide
 
 theorem setNonce_noFrames : Impl.ChaCha20.Arm.Stream.setNonce.noFrames = true := by lit_decide
 
-theorem apply_noFrames : Impl.ChaCha20.Arm.Stream.apply.noFrames = true := by lit_decide
+theorem apply_flat : flat Impl.ChaCha20.Arm.Stream.apply = true := by lit_decide
 
 end VG.Proof.ChaCha20.Arm.Scrub
 
 namespace VG.Proof.ChaCha20.Arm.Fn
 
-open VG VG.Arm VG.Arm.Scrub
+open VG VG.Arm VG.Arm.Scrub VG.Arm.Rec
 
 /-- `vg_chacha20_init`. -/
 theorem init : VerifiedScrubbed target Impl.ChaCha20.Arm.Fn.init (Spec.ChaCha20.initContract abi) 0 :=
@@ -409,11 +413,11 @@ theorem setNonce :
     { code := Impl.ChaCha20.Arm.Stream.setNonce, verified := Proof.ChaCha20.Arm.Stream.setNonce_verified }
     Scrub.setNonce_noFrames
 
-/-- `vg_chacha20_apply`. -/
+/-- `vg_chacha20_apply`, in a frame with a frame record (`framed`). -/
 theorem apply :
-    VerifiedScrubbed target Impl.ChaCha20.Arm.Fn.apply (Spec.ChaCha20.applyContract abi 0) 32 :=
-  verifiedScrubbed (api := Spec.ChaCha20.applyApi)
+    VerifiedScrubbed target Impl.ChaCha20.Arm.Fn.apply (Spec.ChaCha20.applyContract abi (0 + 8)) 32 :=
+  framedFlat (api := Spec.ChaCha20.applyApi)
     { code := Impl.ChaCha20.Arm.Stream.apply, verified := Proof.ChaCha20.Arm.Stream.apply_verified }
-    Scrub.apply_noFrames
+    Scrub.apply_flat (Proof.ChaCha20.apply_local abi)
 
 end VG.Proof.ChaCha20.Arm.Fn

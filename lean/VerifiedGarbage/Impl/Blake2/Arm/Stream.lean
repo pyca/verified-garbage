@@ -1,11 +1,12 @@
 module
 
-public import VerifiedGarbage.Spec.Blake2
-public import VerifiedGarbage.TCB.Arm.Isa
 public import VerifiedGarbage.Impl.Blake2.Arm.CompressB
 public import VerifiedGarbage.Impl.Blake2.Arm.CompressS
-public import VerifiedGarbage.Impl.StackScratch.Arm
+public import VerifiedGarbage.Impl.Frame.Arm
 public import VerifiedGarbage.Impl.Scrub.Arm
+public import VerifiedGarbage.Impl.StackScratch.Arm
+public import VerifiedGarbage.Spec.Blake2
+public import VerifiedGarbage.TCB.Arm.Isa
 
 /-!
 # Streaming BLAKE2: 32-bit ARM implementation
@@ -54,6 +55,8 @@ access, and `data` is consumed through a pointer that advances. Every
 comparison is a shift or a subtraction tested with `cmp`/`subs` and
 `eq`/`ne`. Every address and branch depends only on `sp`, the pointers,
 `count`, `len`, `outlen` and `keylen`.
+Each exported function that makes a call runs in a frame that holds its frame
+record and copies of its stack arguments (`Impl.Frame.Arm.framed`).
 -/
 
 @[expose] public section
@@ -258,25 +261,25 @@ def initB : Prog isa := scrub 0 (Stream.init Spec.Blake2.b)
 
 /-- `vg_blake2b_update`. -/
 def updateB : Prog isa :=
-  scrubAll 0 272 (Impl.StackScratch.Arm.withStackScratch 256 2
-    (Stream.update (w := 64) "vg_blake2b_compress" Impl.Blake2.Arm.B.compress))
+  Impl.Frame.Arm.framed 2 (scrubAll 0 272 (Impl.StackScratch.Arm.withStackScratch 256 2
+    (Stream.update (w := 64) "vg_blake2b_compress" Impl.Blake2.Arm.B.compress)))
 
 /-- `vg_blake2b_finalize`. -/
 def finalizeB : Prog isa :=
-  scrubAll 0 272 (Impl.StackScratch.Arm.withStackScratch 256 1
-    (Stream.finalize (w := 64) "vg_blake2b_compress" Impl.Blake2.Arm.B.compress))
+  Impl.Frame.Arm.framed 1 (scrubAll 0 272 (Impl.StackScratch.Arm.withStackScratch 256 1
+    (Stream.finalize (w := 64) "vg_blake2b_compress" Impl.Blake2.Arm.B.compress)))
 
 /-- `vg_blake2s_init`. -/
 def initS : Prog isa := scrub 0 (Stream.init Spec.Blake2.s)
 
 /-- `vg_blake2s_update`. -/
 def updateS : Prog isa :=
-  scrubAll 0 272 (Impl.StackScratch.Arm.withStackScratch 256 2
-    (Stream.update (w := 32) "vg_blake2s_compress" Impl.Blake2.Arm.S.compress))
+  Impl.Frame.Arm.framed 2 (scrubAll 0 272 (Impl.StackScratch.Arm.withStackScratch 256 2
+    (Stream.update (w := 32) "vg_blake2s_compress" Impl.Blake2.Arm.S.compress)))
 
 /-- `vg_blake2s_finalize`. -/
 def finalizeS : Prog isa :=
-  scrubAll 0 272 (Impl.StackScratch.Arm.withStackScratch 256 1
-    (Stream.finalize (w := 32) "vg_blake2s_compress" Impl.Blake2.Arm.S.compress))
+  Impl.Frame.Arm.framed 1 (scrubAll 0 272 (Impl.StackScratch.Arm.withStackScratch 256 1
+    (Stream.finalize (w := 32) "vg_blake2s_compress" Impl.Blake2.Arm.S.compress)))
 
 end VG.Impl.Blake2.Arm.Fn

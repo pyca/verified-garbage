@@ -5,6 +5,31 @@
 // gives.
 
 vg_scrypt:
+	push {r11, lr}
+	add r11, sp, #0
+	sub sp, sp, #40
+	ldr r12, [sp]
+	mov r12, #0
+	add r12, sp, #0
+	ldr lr, [sp, #48]
+	str lr, [r12, #0]
+	ldr lr, [sp, #52]
+	str lr, [r12, #4]
+	ldr lr, [sp, #56]
+	str lr, [r12, #8]
+	ldr lr, [sp, #60]
+	str lr, [r12, #12]
+	ldr lr, [sp, #64]
+	str lr, [r12, #16]
+	ldr lr, [sp, #68]
+	str lr, [r12, #20]
+	ldr lr, [sp, #72]
+	str lr, [r12, #24]
+	ldr lr, [sp, #76]
+	str lr, [r12, #28]
+	ldr lr, [sp, #80]
+	str lr, [r12, #32]
+	ldr lr, [sp, #44]
 	ldr r12, [sp, #20]
 	str lr, [r12, #0]
 	ldr lr, [sp, #0]
@@ -95,5 +120,7 @@ vg_scrypt:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	add sp, sp, #40
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
