@@ -1,5 +1,8 @@
 module
 
+import VerifiedGarbage.Proof.Framework.X86.KeepFp
+meta import VerifiedGarbage.Proof.Framework.X86.KeepFp
+
 public import VerifiedGarbage.Proof.Bignum.X86.CrtRt.Import
 public import VerifiedGarbage.Proof.Bignum.CrtNatural
 import VerifiedGarbage.Proof.Framework.Omega
@@ -984,7 +987,7 @@ theorem frameRt_saved {base out : Addr} {bytes len : Nat} {sp : BitVec 32} {m m'
   intro p hp
   obtain B : 32 ≤ p.2 ∧ p.2 + 4 ≤ 48 := by
     simp only [CrtRt.savedRegisters, List.mem_cons, List.not_mem_nil, or_false] at hp
-    rcases hp with rfl | rfl | rfl | rfl <;> decide
+    rcases hp with rfl | rfl | rfl <;> decide
   refine (F.readW (r := ⟨off base 32, 16⟩)
     (Offset.contains base B.1 (by omega_using [B]) (by decide)) ?_ (by decide)).trans (S p hp)
   intro r hr
@@ -1008,7 +1011,7 @@ theorem frameRt_full {base out : Addr} {bytes len : Nat} {sp : BitVec 32} {m m' 
   · exact ⟨_, by simp, fun _ h => h⟩
 
 theorem restored_abi {s t u : State} (R : Restored t u s.gpr Crt.savedRegisters)
-    (sp : t.gpr .esp = s.gpr .esp)
+    (sp : t.gpr .esp = s.gpr .esp) (bp : u.gpr .ebp = s.gpr .ebp)
     (ret : t.mem.readW ((s.gpr .esp).setWidth 64) 32 = s.mem.readW ((s.gpr .esp).setWidth 64) 32) :
     abiPreserved s u := by
   refine ⟨?_, by rw [R.mem]; exact ret⟩
@@ -1018,7 +1021,7 @@ theorem restored_abi {s t u : State} (R : Restored t u s.gpr Crt.savedRegisters)
   · exact R.regs _ (by decide)
   · exact R.regs _ (by decide)
   · exact R.regs _ (by decide)
-  · exact R.regs _ (by decide)
+  · exact bp
   · exact (R.other _ (by decide)).trans sp
 
 theorem ret_zone40 {sp : BitVec 32} (h : 96 ≤ sp.toNat) :
@@ -1114,6 +1117,7 @@ theorem operation_ok {s : State} (A : CrtABI s) :
     WP isa CrtRt.code s fun t =>
       Spec.Rsa.written t.mem (argumentPointer s 0) (arg s 3).toNat (t.gpr .eax)
         (specResult s.mem (arg s)) ∧ abiPreserved s t := by
+  refine WP.of_fp (show noFp CrtRt.code = true by lit_decide) ?_
   obtain low : 48 ≤ (arg s 17).toNat * 8 := by have := A.used; omega_using [this]
   obtain high : (arg s 17).toNat * 8 ≤ 2 ^ 64 := by have := A.scratchBound; omega_using []
   unfold CrtRt.code
@@ -1144,8 +1148,8 @@ theorem operation_ok {s : State} (A : CrtABI s) :
     · exact ret_zone40 A.stackLow
   rw [restore_eq]
   refine WP.mono (Crt.entryRestore_ok (I.scratch.of_keeps Kv (by decide) (by decide)) low
-    (savedRegisters_eq ▸ Saved)) fun t R => ?_
-  refine ⟨?_, restored_abi R ((Kv.1 _ (by decide)).trans (K.1 _ (by decide))) Ret⟩
+    (savedRegisters_eq ▸ Saved)) fun t R hbp => ?_
+  refine ⟨?_, restored_abi R ((Kv.1 _ (by decide)).trans (K.1 _ (by decide))) hbp Ret⟩
   rw [R.mem, R.other .eax (by decide)]
   have B (i : Nat) (hi : i ∈ componentArguments) :
       Spec.Rsa.bytesAt u.mem (byteAddr (arg s i)) (arg s (i + 1)).toNat =

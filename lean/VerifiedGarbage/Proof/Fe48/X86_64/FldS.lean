@@ -150,12 +150,12 @@ Most elements a block of a long program gives are copies of the ones before, in 
 with the block's outputs instead of counting to each from the first. -/
 
 /-- `c` of element `d` of `S` and the elements from it on, or `z` if there is none. -/
-noncomputable def nthS {β : Type} (S : List EntS) (d : Nat) (z : β) (c : EntS → List EntS → β) : β :=
-  Nat.rec (motive := fun _ => List EntS → β) (List.rec (motive := fun _ => β) z fun e t _ => c e (e :: t))
+noncomputable def nthS {α β : Type} (S : List α) (d : Nat) (z : β) (c : α → List α → β) : β :=
+  Nat.rec (motive := fun _ => List α → β) (List.rec (motive := fun _ => β) z fun e t _ => c e (e :: t))
     (fun _ ih => List.rec (motive := fun _ => β) z fun _ t _ => ih t) d S
 
-theorem nthS_eq {β : Type} {z : β} {c : EntS → List EntS → β} : ∀ {d : Nat} {S : List EntS},
-    nthS S d z c = bif Nat.blt d S.length then c (S.getD d .zero) (S.drop d) else z
+theorem nthS_eq {α β : Type} {z : β} {c : α → List α → β} {a : α} : ∀ {d : Nat} {S : List α},
+    nthS S d z c = bif Nat.blt d S.length then c (S.getD d a) (S.drop d) else z
   | 0, [] => rfl
   | 0, _ :: _ => rfl
   | _ + 1, [] => rfl
@@ -163,11 +163,11 @@ theorem nthS_eq {β : Type} {z : β} {c : EntS → List EntS → β} : ∀ {d : 
       rw [show Nat.blt (d + 1) (e :: t).length = Nat.blt d t.length from rfl]; rfl)
 
 /-- `nthS` of `K` at `i`, from `S`, the elements of `K` from `cur` on, if `i` is not before. -/
-noncomputable def walkS {β : Type} (K : List EntS) (cur : Nat) (S : List EntS) (i : Nat) (z : β) (c : EntS → List EntS → β) : β :=
+noncomputable def walkS {α β : Type} (K : List α) (cur : Nat) (S : List α) (i : Nat) (z : β) (c : α → List α → β) : β :=
   bif Nat.ble cur i then nthS S (Nat.sub i cur) z c else nthS K i z c
 
-theorem walkS_eq {β : Type} {K : List EntS} {cur i : Nat} {S : List EntS} {z : β} {c : EntS → List EntS → β} (hS : S = K.drop cur) :
-    walkS K cur S i z c = bif Nat.blt i K.length then c (K.getD i .zero) (K.drop i) else z := by
+theorem walkS_eq {α β : Type} {K : List α} {cur i : Nat} {S : List α} {z : β} {c : α → List α → β} {a : α} (hS : S = K.drop cur) :
+    walkS K cur S i z c = bif Nat.blt i K.length then c (K.getD i a) (K.drop i) else z := by
   subst hS
   unfold walkS
   cases h : Nat.ble cur i with

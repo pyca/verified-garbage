@@ -20,7 +20,7 @@ import VerifiedGarbage.Proof.Framework.AArch64.Syms
 # AArch64: code that works in one area of words
 
 A state as such code sees it (`M`): the registers, the carry, and the words of an area (`Area`: an address, which `x0`
-holds, and a number of words, 512 or more; an address is the area of its 512 words). An
+holds, and a number of words, 290 or more). An
 instruction on them is `ex`, which fails where the instruction is not one of those modelled or a load or store is not of
 words of the area. `T b c m Q` says that the code `c`, run from any machine state that looks like `m`, ends in one that looks
 like an `m'` with `Q m'`, and changes nothing else.
@@ -39,11 +39,18 @@ open VG.Proof.Weierstrass (Unch)
 structure Area where
   base : Addr
   n : Nat
-  le : 512 ≤ n
+  le : 290 ≤ n
   hi : n ≤ 4096
 
-/-- The 512 words from an address. -/
-instance : Coe Addr Area := ⟨fun b => ⟨b, 512, Nat.le_refl _, by decide⟩⟩
+instance : CoeOut Area Addr := ⟨Area.base⟩
+
+/-- An area of at least the 512 words that P-521's code takes; an address is the area of its 512 words. -/
+structure Wide extends Area where
+  wide : 512 ≤ n
+
+instance : CoeOut Wide Area := ⟨Wide.toArea⟩
+instance : Coe Addr Wide := ⟨fun b => ⟨⟨b, 512, by decide, by decide⟩, Nat.le_refl _⟩⟩
+instance : Coe Addr Area := ⟨fun b => (b : Wide).toArea⟩
 
 /-- What such code does not change: the memory outside the area, where it can read, and the symbols' addresses. -/
 structure Env where
@@ -236,8 +243,8 @@ theorem ix_some {b : Area} {s : State} (h : Ar b s) {n : Reg} {o i : Nat} (hx : 
 theorem look_wN {b : Area} {s : State} {i : Nat} (hi : i < b.n) : (look b s).w i = word s.mem b.base (8 * i) := by
   simp only [look, hi, ite_true]
 
-theorem look_w {b : Area} {s : State} {i : Nat} (hi : i < 512) : (look b s).w i = word s.mem b.base (8 * i) :=
-  look_wN (Nat.lt_of_lt_of_le hi b.le)
+theorem look_w {b : Wide} {s : State} {i : Nat} (hi : i < 512) : (look b s).w i = word s.mem b.base (8 * i) :=
+  look_wN (Nat.lt_of_lt_of_le hi b.wide)
 
 theorem eval_st (b : Area) (s : State) (op : VOp) : op.eval s = op.eval (look b s).st := by
   cases op <;> first | rfl | (rename_i a _ _; cases a <;> rfl) | (rename_i a _ _ _; cases a <;> rfl)
@@ -609,11 +616,11 @@ theorem ix_atN {b : Area} {m : M} {n : Reg} {u o : Nat} (h : m.g n = b.base + Bi
   rw [e, ho, ite_eq_left_of_eq_true _ _ (eq_true (by omega_using [hj]))]
   exact congrArg some (by omega_using [])
 
-theorem ix_atA {b : Area} {m : M} {n : Reg} {u o : Nat} (h : m.g n = b.base + BitVec.ofNat 64 (8 * u)) (j : Nat) (ho : o = 8 * j) (hj : u + j < 512) :
-    m.ix b n o = some (u + j) := ix_atN h j ho (Nat.lt_of_lt_of_le hj b.le)
+theorem ix_atA {b : Wide} {m : M} {n : Reg} {u o : Nat} (h : m.g n = b.base + BitVec.ofNat 64 (8 * u)) (j : Nat) (ho : o = 8 * j) (hj : u + j < 512) :
+    m.ix b n o = some (u + j) := ix_atN h j ho (Nat.lt_of_lt_of_le hj b.wide)
 
 /-- For the 512 words from an address. -/
 theorem ix_at {b : Addr} {m : M} {n : Reg} {u o : Nat} (h : m.g n = b + BitVec.ofNat 64 (8 * u)) (j : Nat) (ho : o = 8 * j) (hj : u + j < 512) :
-    m.ix b n o = some (u + j) := ix_atN (b := b) h j ho hj
+    m.ix b n o = some (u + j) := ix_atA (b := b) h j ho hj
 
 end VG.Proof.Fe58.AArch64

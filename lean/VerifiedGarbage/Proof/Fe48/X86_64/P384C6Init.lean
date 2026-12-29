@@ -68,11 +68,7 @@ theorem i_eq : (steps initSteps).inlineAll = seqCL sqrNI mulNI iL := by kernel_r
 
 theorem i_run : RunL parI 8 7 14 0 64 zN iK0 iL iK1 := by decide +kernel
 
-theorem i_num : numbered (iL.map BlkL.blk) iIds = true := by decide +kernel
-
-theorem i_sym : symRun iS0 (iL.map BlkL.blk) iIds = iS1 := by decide +kernel
-
-theorem i_obl : oblig iS0 (iL.map BlkL.blk) iIds = iO := by decide +kernel
+theorem i_sym : symOk iS1 (iL.map BlkL.blk) iS0 iIds iO = true := by decide +kernel
 
 theorem iO_ok : OkO 8 iO = true := by decide
 
@@ -84,7 +80,7 @@ theorem init_wp (I : Nat → Fin Spec.P384.p) {s : State} (hc : Ctx parI s) (hk 
   rw [i_eq]
   refine WP.mono (run_okL parL_I (by decide) (by decide) prodsI i_run hc hk (hH.congr (y := fun i =>
       evF (envO I iO) (iS0.getD i [])) fun i hi => ?_) fun _ _ => by
-    rw [seqX_sym (envO I iO) (iL.map BlkL.blk) iS0 iIds i_num (by rw [i_obl]; exact envO_ok iO 8 I iO_ok), i_sym])
+    rw [seqX_symOk (envO I iO) i_sym (envO_ok iO 8 I iO_ok)])
     fun _ ⟨v, c, k, H⟩ => ⟨v, c, k, H⟩
   have hi' : i < 8 := hi
   rw [show iS0.getD i [] = [⟨i, 1, false⟩] by revert hi'; decide +revert, evF_one, envO_low iO 8 I iO_ok i hi']

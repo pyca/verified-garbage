@@ -208,9 +208,15 @@ theorem comb58_ok {c : Cfg} (hc : BaseCfgOk c) (h9 : c.n = 9) (hp : Impl.Mont.AA
     (hw : c.words = some Impl.Ecdsa.AArch64.p521LimbWords) {P : Point c.C} (hP : HalfTbl c.C P) (hh : Hy c.C P) : CombCorrect c c.comb58 := by
   intro base k τ s hs hm hf ⟨hk, _⟩
   have h7 := hc.n10
-  have hW : (4096, 4096) ∈ combPW c := List.mem_append_right _ (by simp)
-  have hR : ∀ i ∈ [RX, RY, RZ], (c.sl i, 8 * c.n) ∈ combPW c := fun i hi => by
-    refine List.mem_append_left _ (List.mem_append_left _ ?_)
+  have cover : ∀ w ∈ (4096, 4096) :: combPW c, ∃ w' ∈ combPW c, w'.1 ≤ w.1 ∧ w.1 + w.2 ≤ w'.1 + w'.2 := fun w hw => by
+    rcases List.mem_cons.mp hw with rfl | hw
+    · refine ⟨(bitsAt c.n 0, size c - bitsAt c.n 0), List.mem_append_right _ (List.mem_cons_self ..), ?_⟩
+      rw [bitsAt_eq, h9, size_of (by omega)]
+      decide
+    · exact ⟨w, hw, Nat.le_refl _, Nat.le_refl _⟩
+  have hW : (4096, 4096) ∈ (4096, 4096) :: combPW c := List.mem_cons_self ..
+  have hR : ∀ i ∈ [RX, RY, RZ], (c.sl i, 8 * c.n) ∈ (4096, 4096) :: combPW c := fun i hi => by
+    refine List.mem_cons_of_mem _ (List.mem_append_left _ (List.mem_append_left _ ?_))
     rw [tcombW_eq]
     refine List.mem_append_left _ (List.mem_map_of_mem (f := fun i => (c.sl i, 8 * c.n)) ?_)
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hi ⊢
@@ -220,9 +226,9 @@ theorem comb58_ok {c : Cfg} (hc : BaseCfgOk c) (h9 : c.n = 9) (hp : Impl.Mont.AA
   refine WP.seq (WP.mono_syms (cp_ok h9 hs (n := 18) (i := K) (by decide) (by decide) (by decide) (List.mem_singleton_self _)) fun s2 ⟨v1, q2, _⟩ y2 => ?_)
   have v1 := v1.trans hk
   have t2 := tbs_of hy hw hP (s := s2) (by rw [y2]; exact hf.tsym) (TblMem.of_unch hf.tbl (by rw [q2.rd, q2.wr]) q2.mem (show ∀ w ∈ [(4096, 4096)], w.1 + w.2 ≤ 8192 by decide) hf.out) hf.out
-  have q2 := q2.mono fun w hw => List.mem_singleton.mp hw ▸ hW
+  have q2 : Part ((4096, 4096) :: combPW c) base s s2 := q2.mono fun w hw => List.mem_singleton.mp hw ▸ hW
   -- The multiplication.
-  refine WP.seq (WP.mono (near_st (W := combPW c) (V := muV) (Q := fun m => ∃ X Y Z, Two c.C m 22 X ∧ Two c.C m 24 Y ∧ Two c.C m 26 Z ∧ (1 ≤ k → k < c.C.n → Rep c.C X Y Z (mul k (G c.C)))) (q2.scr hs) (fun m hx hm he => ?_) hW)
+  refine WP.seq (WP.mono (near_st (W := (4096, 4096) :: combPW c) (V := muV) (Q := fun m => ∃ X Y Z, Two c.C m 22 X ∧ Two c.C m 24 Y ∧ Two c.C m 26 Z ∧ (1 ≤ k → k < c.C.n → Rep c.C X Y Z (mul k (G c.C)))) (q2.scr hs) (fun m hx hm he => ?_) hW)
     fun s3 ⟨⟨m, ⟨X, Y, Z, x3, y3, z3, r3⟩, g3⟩, k3⟩ => ?_)
   · have h := mult_ok H hh hx (by rw [he]; exact t2)
     refine T.mono h fun m' h => ⟨?_, h.ln1, ?_⟩
@@ -248,7 +254,7 @@ theorem comb58_ok {c : Cfg} (hc : BaseCfgOk c) (h9 : c.n = 9) (hp : Impl.Mont.AA
   have eX : wordsVal t.mem base (c.sl RX) c.n = wordsVal s4.mem base (c.sl RX) c.n :=
     (sv_unch u6 h7 hs.nowrap (by decide) (apart_slW (by decide))).trans (sv_unch u5 h7 hs.nowrap (by decide) (apart_slW (by decide)))
   have eY : wordsVal t.mem base (c.sl RY) c.n = wordsVal s5.mem base (c.sl RY) c.n := sv_unch u6 h7 hs.nowrap (by decide) (apart_slW (by decide))
-  refine ⟨⟨fun r hr => q.gpr r (by rw [← h9]; exact hr), q.rd, q.wr, q.sp⟩, q.mem, hm.unch q.mem (apart_combP h7 (i := MP) (by decide) (by decide)) hs.nowrap, fun x hx => ?_, fun h1 h2 => ?_⟩
+  refine ⟨⟨fun r hr => q.gpr r (by rw [← h9]; exact hr), q.rd, q.wr, q.sp⟩, q.mem.cover cover, hm.unch (q.mem.cover cover) (apart_combP h7 (i := MP) (by decide) (by decide)) hs.nowrap, fun x hx => ?_, fun h1 h2 => ?_⟩
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl
     · exact Nat.lt_of_le_of_lt (Nat.le_of_eq eX) l4

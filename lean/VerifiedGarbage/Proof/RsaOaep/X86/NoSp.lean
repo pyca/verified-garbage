@@ -193,4 +193,44 @@ theorem byLen_noSp {b : Nat → Prog isa} : ∀ {ds : List Nat}, (∀ d ∈ ds, 
       subst hx; rfl) (RsaPss.X86.noSp_ite (h d (List.mem_cons_self ..))
         (byLen_noSp fun d' hd' => h d' (List.mem_cons_of_mem _ hd')))
 
+/-! ## `ebp`
+
+The same functions leave `ebp` alone when every function they may reach does. -/
+
+theorem icalls_fp {i : Instr} (hi : Taint.clobbers i .ebp = false) :
+    ∀ {ts : List (String × Prog isa)}, (∀ q ∈ ts, noFp q.2 = true) → noFp (Code.icalls i ts) = true
+  | [], _ => rfl
+  | (n, b) :: ts, h => by
+    show ((!Taint.clobbers i .ebp && noFp b) && noFp (Code.icalls i ts)) = true
+    rw [hi, h (n, b) (List.mem_cons_self ..), icalls_fp hi fun q hq => h q (List.mem_cons_of_mem _ hq)]; rfl
+
+theorem tcall_fp {j : Nat} {ts : List (String × Prog isa)} {rs : List Reg} (h : ∀ q ∈ ts, noFp q.2 = true) :
+    noFp (tcall j ts rs) = true :=
+  noFp_frame rfl (noFp_seq rfl (noFp_seq rfl (icalls_fp rfl h))) rfl
+
+theorem mgfX_fp {f : Fns} (hi : ∀ q ∈ f.init, noFp q.2 = true) (hu : ∀ q ∈ f.upd, noFp q.2 = true) (hf : ∀ q ∈ f.fin, noFp q.2 = true) {sj j : Nat} : noFp (mgfXor f sj j) = true := by
+  have i : noFp (callInit f) = true := tcall_fp hi
+  have u : noFp (callUpd f) = true := tcall_fp hu
+  have f' : noFp (callFin f) = true := tcall_fp hf
+  simp only [mgfXor, mgfRound, seqs, countLoop]
+  repeat' (first
+    | with_reducible apply noFp_seq | with_reducible apply noFp_loop
+    | exact i | exact u | exact f' | exact rfl)
+
+theorem hashLabelT_fp {f : Fns} (hi : ∀ q ∈ f.init, noFp q.2 = true) (hu : ∀ q ∈ f.upd, noFp q.2 = true) (hf : ∀ q ∈ f.fin, noFp q.2 = true) {sj j o : Nat} : noFp (hashLabelT f sj j o) = true := by
+  have i : noFp (callInit f) = true := tcall_fp hi
+  have u : noFp (callUpd f) = true := tcall_fp hu
+  have f' : noFp (callFin f) = true := tcall_fp hf
+  simp only [hashLabelT, seqs]
+  repeat' (first
+    | with_reducible apply noFp_seq
+    | exact i | exact u | exact f' | exact rfl)
+
+theorem byLen_fp {b : Nat → Prog isa} :
+    ∀ {ds : List Nat}, (∀ d ∈ ds, noFp (b d) = true) → noFp (byLen b ds) = true
+  | [], _ => rfl
+  | [d], h => h d (List.mem_singleton_self _)
+  | d :: _ :: _, h => noFp_seq rfl (noFp_ite (h d (List.mem_cons_self ..))
+      (byLen_fp fun d' hd' => h d' (List.mem_cons_of_mem _ hd')))
+
 end VG.Proof.RsaOaep.X86

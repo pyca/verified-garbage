@@ -111,8 +111,12 @@ theorem ct_step1 (hr : ∀ x y, P x y → x.sp = y.sp ∧ ∀ r ∈ chainR, x.gp
   rcases hL with rfl | rfl | rfl <;> exact taintR _ hr (by taint_decide)
 
 theorem ct_end (hr : ∀ x y, P x y → x.sp = y.sp ∧ ∀ r ∈ chainR, x.gpr r = y.gpr r) :
-    RelCT isa P (.block (Wots.capture L ++ Wots.toB L ++
+    RelCT isa P (.block (Wots.toB L ++
       ([.addImm .x .x21 .x21 1, .subImm .x .x9 .x21 L.len] : List Instr))) fun _ _ => True := by
+  rcases hL with rfl | rfl | rfl <;> exact taintR _ hr (by taint_decide)
+
+theorem ct_capture (hr : ∀ x y, P x y → x.sp = y.sp ∧ ∀ r ∈ chainR, x.gpr r = y.gpr r) :
+    RelCT isa P (.block (Wots.capture L)) fun _ _ => True := by
   rcases hL with rfl | rfl | rfl <;> exact taintR _ hr (by taint_decide)
 
 theorem ct_leaf (hr : ∀ x y, P x y → x.sp = y.sp ∧ ∀ r ∈ baseR, x.gpr r = y.gpr r) :
@@ -262,6 +266,18 @@ theorem steps_rel (hE₁ : Entry p σ₁ S sig kp idx₁ pk₁ a₁ sk₁) (hE�
     · rw [show 15 - n + 1 = 15 - (n - 1) by omega_using [h₁, h₂, e]] at ha hb
       exact ⟨n - 1, by omega_using [h₁], by omega_using [h₁, h₂, e], by omega_using [h₂], ha, hb⟩
 
+/-- What the code of the chains needs of the code of their steps, besides `StepsOk`. -/
+def StepsCT (p : Params) (c : Prog isa) : Prop :=
+  ∀ {σ₁ σ₂ : State} {S sig : Addr} {kp idx₁ idx₂ : Nat} {pk₁ a₁ sk₁ pk₂ a₂ sk₂ : List Byte}
+    (hE₁ : Entry p σ₁ S sig kp idx₁ pk₁ a₁ sk₁) (hE₂ : Entry p σ₂ S sig kp idx₂ pk₂ a₂ sk₂), σ₁.sp = σ₂.sp →
+    ∀ {i : Nat}, i < p.len →
+    RelCT isa (fun a b => (∃ m, StepInv hE₁ m i 0 a) ∧ ∃ m, StepInv hE₂ m i 0 b) c fun _ _ => True
+
+theorem genSteps_ct (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String) :
+    StepsCT p (Wots.genSteps (L p) name T.code) := fun hE₁ hE₂ hsp _ hi =>
+  RelCT.seq (steps_rel hE₁ hE₂ hsp hz T name hi)
+    (ct_capture (lays_of hz) fun _ _ ⟨⟨_, ha⟩, ⟨_, hb⟩⟩ => chain_eq hsp ha.base hb.base ha.x21 hb.x21)
+
 /-! ## The chains -/
 
 /-- The rest of the head of chain `i`, after the private key values'
@@ -302,8 +318,8 @@ theorem h2_ok (hE : Entry p σ₁ S sig kp idx₁ pk₁ a₁ sk₁) (hz : Sz p) 
 /-- Chain `i` of the four lanes. -/
 theorem chain_rel (hE₁ : Entry p σ₁ S sig kp idx₁ pk₁ a₁ sk₁) (hE₂ : Entry p σ₂ S sig kp idx₂ pk₂ a₂ sk₂)
     (hsp : σ₁.sp = σ₂.sp) (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String)
-    {i : Nat} (hi : i < p.len) :
-    RelCT isa (fun a b => ChainInv hE₁ i a ∧ ChainInv hE₂ i b) (Wots.chainBody (L p) name T.code)
+    {steps : Prog isa} (hs : StepsOk p steps) (hc : StepsCT p steps) {i : Nat} (hi : i < p.len) :
+    RelCT isa (fun a b => ChainInv hE₁ i a ∧ ChainInv hE₂ i b) (Wots.chainBody (L p) name T.code steps)
       fun _ _ => True :=
   relSeq (B₁ := H1 hE₁ name T i) (B₂ := H1 hE₂ name T i)
     (ct_prf (lays_of hz) fun _ _ h => chain_eq hsp h.1.base h.2.base h.1.x21 h.2.x21)
@@ -314,13 +330,15 @@ theorem chain_rel (hE₁ : Entry p σ₁ S sig kp idx₁ pk₁ a₁ sk₁) (hE�
     (ct_hashType (lays_of hz) fun _ _ h => base_eq hsp h.1.1 h.2.1)
     (fun _ ⟨_, _, m, hw⟩ => WP.mono (WP.seq_iff.mp hw) fun _ hv => ⟨m, wp_skip hv⟩)
     (fun _ ⟨_, _, m, hw⟩ => WP.mono (WP.seq_iff.mp hw) fun _ hv => ⟨m, wp_skip hv⟩)
-  (RelCT.seq (steps_rel hE₁ hE₂ hsp hz T name hi)
+  (relSeq (B₁ := fun t => ∃ m, EndInv hE₁ m i t) (B₂ := fun t => ∃ m, EndInv hE₂ m i t) (hc hE₁ hE₂ hsp hi)
+    (fun _ ⟨m, h⟩ => WP.mono (hs hE₁ hi h) fun _ h' => ⟨m, h'⟩) (fun _ ⟨m, h⟩ => WP.mono (hs hE₂ hi h) fun _ h' => ⟨m, h'⟩)
     (ct_end (lays_of hz) fun _ _ ⟨⟨_, ha⟩, ⟨_, hb⟩⟩ => chain_eq hsp ha.base hb.base ha.x21 hb.x21))))
 
 /-- The `len` chains. -/
 theorem chains_rel (hE₁ : Entry p σ₁ S sig kp idx₁ pk₁ a₁ sk₁) (hE₂ : Entry p σ₂ S sig kp idx₂ pk₂ a₂ sk₂)
-    (hsp : σ₁.sp = σ₂.sp) (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String) :
-    RelCT isa (fun a b => ChainInv hE₁ 0 a ∧ ChainInv hE₂ 0 b) (.loop (Wots.chainBody (L p) name T.code) (.nonzero .x .x9))
+    (hsp : σ₁.sp = σ₂.sp) (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String)
+    {steps : Prog isa} (hs : StepsOk p steps) (hc : StepsCT p steps) :
+    RelCT isa (fun a b => ChainInv hE₁ 0 a ∧ ChainInv hE₂ 0 b) (.loop (Wots.chainBody (L p) name T.code steps) (.nonzero .x .x9))
       (fun a b => ChainInv hE₁ p.len a ∧ ChainInv hE₂ p.len b) := by
   have hl : 1 ≤ p.len := by have := hz.len; omega_using [this]
   have hl64 : p.len < 2 ^ 63 := by have h1 := hz.len; have h2 := hz.n32; omega_using [h1, h2]
@@ -337,8 +355,8 @@ theorem chains_rel (hE₁ : Entry p σ₁ S sig kp idx₁ pk₁ a₁ sk₁) (hE�
   let X := fun (u : State) => u.gpr .x9 = BitVec.ofNat 64 (p.len - n + 1) - BitVec.ofNat 64 p.len
   refine RelCT.mono (RelCT.wp (F₁ := fun (u : State) => ChainInv hE₁ (p.len - n + 1) u ∧ X u)
       (F₂ := fun (u : State) => ChainInv hE₂ (p.len - n + 1) u ∧ X u)
-      (chain_rel hE₁ hE₂ hsp hz T name hi)
-      fun a b ⟨ha, hb⟩ => ⟨chainBody_ok hE₁ hz T name hi ha, chainBody_ok hE₂ hz T name hi hb⟩)
+      (chain_rel hE₁ hE₂ hsp hz T name hs hc hi)
+      fun a b ⟨ha, hb⟩ => ⟨chainBody_ok hE₁ hz T name hs hi ha, chainBody_ok hE₂ hz T name hs hi hb⟩)
     (fun _ _ ⟨_, _, h⟩ => h) fun a b ⟨_, ⟨ha, za⟩, ⟨hb, zb⟩⟩ => ?_
   have ea := eval_nz za (by omega_using [h₂, hl64]) (by omega_using [hl64])
   have eb := eval_nz zb (by omega_using [h₂, hl64]) (by omega_using [hl64])
@@ -373,8 +391,9 @@ theorem leaves_rel (hE₁ : Entry p σ₁ S sig kp idx₁ pk₁ a₁ sk₁) (hE�
     (ct_leaf (lays_of hz) fun _ _ h => base_eq hsp h.1 h.2)
 
 theorem wots_rel (hE₁ : Entry p σ₁ S sig kp idx₁ pk₁ a₁ sk₁) (hE₂ : Entry p σ₂ S sig kp idx₂ pk₂ a₂ sk₂)
-    (hsp : σ₁.sp = σ₂.sp) (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String) :
-    RelCT isa (fun a b => a = σ₁ ∧ b = σ₂) (Wots.wotsLeaves4 (L p) name T.code) fun _ _ => True :=
+    (hsp : σ₁.sp = σ₂.sp) (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String)
+    {steps : Prog isa} (hs : StepsOk p steps) (hc : StepsCT p steps) :
+    RelCT isa (fun a b => a = σ₁ ∧ b = σ₂) (Wots.wotsLeaves4With (L p) name T.code steps) fun _ _ => True :=
   relSeq (B₁ := ChainInv hE₁ 0) (B₂ := ChainInv hE₂ 0)
     (ct_start (lays_of hz) fun _ _ ⟨e₁, e₂⟩ => by
       rw [e₁, e₂]
@@ -385,7 +404,7 @@ theorem wots_rel (hE₁ : Entry p σ₁ S sig kp idx₁ pk₁ a₁ sk₁) (hE₂
       · rw [hE₁.x1, hE₂.x1]
       · rw [hE₁.x3, hE₂.x3])
     (fun _ e => by rw [e]; exact start_ok hE₁ hz) (fun _ e => by rw [e]; exact start_ok hE₂ hz)
-  (RelCT.seq (chains_rel hE₁ hE₂ hsp hz T name)
+  (RelCT.seq (chains_rel hE₁ hE₂ hsp hz T name hs hc)
   (relSeq (B₁ := Base hE₁) (B₂ := Base hE₂) (leaves_rel hE₁ hE₂ hsp hz T name)
     (fun _ h => WP.mono (leaves_ok hE₁ hz T name h) fun _ h' => h'.1)
     (fun _ h => WP.mono (leaves_ok hE₂ hz T name h) fun _ h' => h'.1)
@@ -403,32 +422,15 @@ theorem entry_of {p : Params} {s : State} (h : (wots4Contract p).pre s) {S sig :
   exact ⟨pkSeed, a16, rfl, by simp, by simp, rfl, hreg, henv, rfl, hkp4, hkpN, hidx, hdig⟩
 
 /-- `wotsLeaves4` is constant time. -/
-theorem wots4_ct {p : Params} (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String) :
-    ConstantTime isa (wots4Contract p).pre (wots4Contract p).pub (Wots.wotsLeaves4 (L p) name T.code) := by
+theorem wots4_ct {p : Params} (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String)
+    {steps : Prog isa} (hs : StepsOk p steps) (hc : StepsCT p steps) :
+    ConstantTime isa (wots4Contract p).pre (wots4Contract p).pub (Wots.wotsLeaves4With (L p) name T.code steps) := by
   intro s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp e₁ e₂
   obtain ⟨_, _, hE₁⟩ := entry_of h₁ rfl rfl rfl
   obtain ⟨_, _, hE₂⟩ := entry_of h₂ hp.1.symm hp.2.2.1.symm (congrArg BitVec.toNat hp.2.1.symm)
-  exact (wots_rel hE₁ hE₂ hp.2.2.2 hz T name _ _ _ _ _ _ ⟨rfl, rfl⟩ e₁ e₂).1
+  exact (wots_rel hE₁ hE₂ hp.2.2.2 hz T name hs hc _ _ _ _ _ _ ⟨rfl, rfl⟩ e₁ e₂).1
 
 /-! ## Frames, depth, and calls of `wotsLeaves4` -/
-
-/-- `wotsLeaves4`'s frames are its permutation's, at most 32 bytes deep. -/
-theorem wots4_depth (L : Layout) (name : String) {t4 : Prog isa} (h : t4.aarch64Depth ≤ 3) :
-    (Wots.wotsLeaves4 L name t4).aarch64Depth ≤ 3 := by
-  simp [Wots.wotsLeaves4, Wots.chainBody, Wots.stepBody, Wots.leaves, thashCall, Code.aarch64Depth, h]
-
-/-- A call of `wotsLeaves4`, given its precondition at the call's entry
-(narrowed to the regions `rd` and `wr`). -/
-theorem wots4call_ok {p : Params} (hz : Sz p) (T : Thash4Impl p.family p.n) (name wn : String) {s : State}
-    {rd wr : List Region} (hpre : (wots4Contract p).pre (s.callEntry.withRegions rd wr))
-    (hc : Covers (rd ++ wr) (s.rd ++ s.wr)) (hw : Covers wr s.wr) {Q : State → Prop}
-    (hQ : ∀ s', s'.rd = s.rd → s'.wr = s.wr → s'.sp = s.sp → Frame (wr ++ [below s.sp 48]) s.mem s'.mem →
-      (∀ r ∈ preserved, r ≠ .x30 → s'.gpr r = s.gpr r) →
-      (∀ r ∈ preservedV, (s'.v r).extractLsb' 0 64 = (s.v r).extractLsb' 0 64) →
-      (wots4Contract p).post (s.callEntry.withRegions rd wr) (s'.withRegions rd wr) → Q s') :
-    WP isa (.call wn (Wots.wotsLeaves4 ⟨p.n, p.len⟩ name T.code)) s Q :=
-  Proof.Sha3.AArch64.callVD (wots4_correct hz T name) hpre hc hw (D := 48)
-    (by have := wots4_depth (L p) name T.depth; omega) (by decide) hQ
 
 /-! ## A state satisfying the precondition -/
 
@@ -485,11 +487,39 @@ theorem wsat_pre {p : Params} (hz : Sz p) : (wots4Contract p).pre (wsat p) := by
         rw [e] at hi <;> omega)]
       decide⟩
 
-/-! ## `Verified` -/
+/-! ## `Verified`, and calls -/
 
-/-- `wotsLeaves4` meets `wots4Contract`, for every implementation of `thash4`. -/
-theorem wots4_verified {p : Params} (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String) :
-    Verified AArch64.target (Wots.wotsLeaves4 ⟨p.n, p.len⟩ name T.code) (wots4Contract p) :=
-  ⟨wots4_correct hz T name, wots4_ct hz T name, ⟨wsat p, wsat_pre hz⟩⟩
+/-- An implementation of `wotsLeaves4`, with what its callers need of it (as `Thash4Impl`). -/
+structure WotsImpl (p : Params) where
+  code : Prog isa
+  verified : Verified AArch64.target code (wots4Contract p)
+  /-- Its frames are `thash4`'s, at most 32 bytes deep. -/
+  depth : code.aarch64Depth ≤ 3
+
+/-- `wotsLeaves4` with the steps `steps`, for every implementation of `thash4`. -/
+def WotsImpl.of {p : Params} (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String) (steps : Prog isa)
+    (hs : StepsOk p steps) (hc : StepsCT p steps) (hd : steps.aarch64Depth ≤ 3) : WotsImpl p where
+  code := Wots.wotsLeaves4With ⟨p.n, p.len⟩ name T.code steps
+  verified := ⟨wots4_correct hz T name hs, wots4_ct hz T name hs hc, ⟨wsat p, wsat_pre hz⟩⟩
+  depth := by
+    simp [Wots.wotsLeaves4With, Wots.chainBody, Wots.leaves, thashCall, Code.aarch64Depth, Nat.max_le, T.depth, hd]
+
+/-- With a call of `thash4` for each step. -/
+def WotsImpl.gen {p : Params} (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String) : WotsImpl p :=
+  .of hz T name (Wots.genSteps ⟨p.n, p.len⟩ name T.code) (genSteps_ok hz T name) (genSteps_ct hz T name) (by
+    simp [Wots.genSteps, Wots.stepBody, thashCall, Code.aarch64Depth, T.depth])
+
+/-- A call of `wotsLeaves4`, given its precondition at the call's entry
+(narrowed to the regions `rd` and `wr`). -/
+theorem wots4call_ok {p : Params} (Z : WotsImpl p) (wn : String) {s : State}
+    {rd wr : List Region} (hpre : (wots4Contract p).pre (s.callEntry.withRegions rd wr))
+    (hc : Covers (rd ++ wr) (s.rd ++ s.wr)) (hw : Covers wr s.wr) {Q : State → Prop}
+    (hQ : ∀ s', s'.rd = s.rd → s'.wr = s.wr → s'.sp = s.sp → Frame (wr ++ [below s.sp 48]) s.mem s'.mem →
+      (∀ r ∈ preserved, r ≠ .x30 → s'.gpr r = s.gpr r) →
+      (∀ r ∈ preservedV, (s'.v r).extractLsb' 0 64 = (s.v r).extractLsb' 0 64) →
+      (wots4Contract p).post (s.callEntry.withRegions rd wr) (s'.withRegions rd wr) → Q s') :
+    WP isa (.call wn Z.code) s Q :=
+  Proof.Sha3.AArch64.callVD Z.verified.1 hpre hc hw (D := 48)
+    (by have := Z.depth; omega) (by decide) hQ
 
 end VG.Proof.SlhDsa.AArch64.Wots4

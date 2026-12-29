@@ -21,13 +21,13 @@ namespace VG.Proof.Fe58.AArch64
 
 open VG VG.AArch64 VG.Impl.Fe58.AArch64
 
-variable {b : Area}
+variable {b : Wide}
 
 theorem Kp.tr {rs rs' : List Reg} {W : Nat → Prop} {m m' m'' : M} (h : Kp rs nW m m') (k : Kp rs' W m' m'') (hr : ∀ r ∈ rs', r ∈ rs) : Kp rs W m m'' :=
   (h.mono (W' := W) (fun _ h => h) fun _ h => absurd h id).trans k hr fun _ h => h
 
 /-- Pieces of code, one for each index. -/
-theorem T.each {code : Nat → List Instr} (I : Nat → M → Prop) {n : Nat} (h : ∀ i < n, ∀ m, I i m → T b (.block (code i)) m (I (i + 1))) {m : M} (h0 : I 0 m) :
+theorem T.each {b : Area} {code : Nat → List Instr} (I : Nat → M → Prop) {n : Nat} (h : ∀ i < n, ∀ m, I i m → T b (.block (code i)) m (I (i + 1))) {m : M} (h0 : I 0 m) :
     T b (.block ((List.range n).flatMap code)) m (I n) := by
   induction n with
   | zero => exact T.nil h0
@@ -271,7 +271,7 @@ def M.lw (m : M) : BitVec 64 := (m.v .v26).extractLsb' (64 * 0) 64
 theorem ln_set (m : M) {i j : Nat} (hi : i < 2) (hj : j < 2) (x : BitVec 64) : (m.setV .v30 (setLane (m.v .v30) 64 i x)).ln j = if i = j then x else m.ln j := by
   simp only [M.ln, M.setV, ite_true, extract_setLane64 _ _ hi hj]
 
-theorem cnt_ok (m : M) {n : Nat} (hn : n < 2 ^ 16) :
+theorem cnt_ok {b : Area} (m : M) {n : Nat} (hn : n < 2 ^ 16) :
     T b (.block (cnt n)) m fun m' => m'.ln 0 = BitVec.ofNat 64 n ∧ m'.ln 1 = m.ln 1 ∧ Kv [T0] [.v30] nW m m' := by
   refine T.cons rfl (T.cons (ins_ex (by decide)) (T.nil ⟨?_, ?_, ?_⟩))
   · rw [ln_set _ (by decide) (by decide), ite_eq_left rfl]
@@ -282,7 +282,7 @@ theorem cnt_ok (m : M) {n : Nat} (hn : n < 2 ^ 16) :
   · exact ln_set _ (by decide) (by decide) _
   · exact ((kp_set _ _ _).kv [.v30]).trans (kv_setV _ _ _) (by simp) (fun _ h => h) fun _ h => h
 
-theorem next_ok (m : M) {k : Nat} (h : m.ln 0 = BitVec.ofNat 64 (k + 1)) (hk : k < 2 ^ 16) :
+theorem next_ok {b : Area} (m : M) {k : Nat} (h : m.ln 0 = BitVec.ofNat 64 (k + 1)) (hk : k < 2 ^ 16) :
     T b (.block next) m fun m' => m'.ln 0 = BitVec.ofNat 64 k ∧ m'.ln 1 = m.ln 1 ∧ (m'.g T0 = 0 ↔ k = 0) ∧ Kv [T0] [.v30] nW m m' := by
   have e : m.ln 0 - 1#64 = BitVec.ofNat 64 k := by
     rw [h]
@@ -1348,7 +1348,7 @@ theorem sel1_ok {x j : Nat} {m₀ m : M} (hb : 603 ≤ b.n) (hx : x < 16) (hj : 
       rw [ite_eq_left hi]
     · exact ⟨fun r hr => (ite_eq_right fun e => hr (by rw [e]; decide)).trans (k2.g r hr), k2.v, k2.w⟩
 
-theorem T.eachI {f : Nat → Instr} (I : Nat → M → Prop) {n : Nat} (h : ∀ i < n, ∀ m, I i m → ∃ m', ex b (f i) m = some m' ∧ I (i + 1) m') {m : M} (h0 : I 0 m) :
+theorem T.eachI {b : Area} {f : Nat → Instr} (I : Nat → M → Prop) {n : Nat} (h : ∀ i < n, ∀ m, I i m → ∃ m', ex b (f i) m = some m' ∧ I (i + 1) m') {m : M} (h0 : I 0 m) :
     T b (.block ((List.range n).map f)) m (I n) := by
   rw [List.map_eq_flatMap]
   exact T.each I (fun i hi m hm => have ⟨_, e, k⟩ := h i hi m hm; T.cons e (T.nil k)) h0

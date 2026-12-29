@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_dsa_sign_prevalidated() {
     core::arch::naked_asm!(
-        r#".base64 "i0QkKImYQCAAAImoRCAAAImwSCAAAIm4TCAAAInHi0QkBImHICAAAItEJAyJhwAgAACLRCQUiYckIAAAi0QkGImHGCAAAItEJByJhyggAACLRCQgiYccIAAAi0QkJImHLCAAAIuHACAAAAOHJCAAAImHBCAAAAOHKCAAAImHCCAAAAOHJCAAAImHDCAAAAOHJCAAAImHECAAAIuHJCAAAD2AAAAA"
+        r#".base64 "i0QkKImYQCAAAImwRCAAAIm4SCAAAInHi0QkBImHICAAAItEJAyJhwAgAACLRCQUiYckIAAAi0QkGImHGCAAAItEJByJhyggAACLRCQgiYccIAAAi0QkJImHLCAAAIuHACAAAAOHJCAAAImHBCAAAAOHKCAAAImHCCAAAAOHJCAAAImHDCAAAAOHJCAAAImHECAAAIuHJCAAAD2AAAAA"
 je 20f
 .base64 "uAAAAACD+AE="
 jmp 21f
@@ -292,7 +292,7 @@ jmp 261f
 jne 269b
 261:
 23:
-.base64 "i59AIAAAi69EIAAAi7dIIAAAi79MIAAAww=="
+.base64 "i59AIAAAi7dEIAAAi79IIAAAww=="
 .p2align 6"#,
         vg_dsa_shape_p_256 = sym crate::dsa::vg_dsa_shape_p_256::vg_dsa_shape_p_256,
         vg_dsa_shape_q_20 = sym crate::dsa::vg_dsa_shape_q_20::vg_dsa_shape_q_20,

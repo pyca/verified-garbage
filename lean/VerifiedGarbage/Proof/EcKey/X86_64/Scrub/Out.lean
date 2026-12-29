@@ -74,8 +74,8 @@ theorem publicKeyOut : PostOut (I.publicKeyContract X86_64.abi stack) (I.publicK
     rw [e]
     exact h
 
-theorem compressOut :
-    PostOut (I.compressPublicKeyContract X86_64.abi stack) (I.compressPublicKeySig.retBits 64) :=
+theorem compressOut (words : Nat := Spec.EcKey.scratchWords) :
+    PostOut (I.compressPublicKeyContract X86_64.abi stack words) ((I.compressPublicKeySig words).retBits 64) :=
   postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
     obtain ⟨out, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one (n := 2) hlen
     replace hlen := Nat.succ.inj hlen
@@ -92,8 +92,8 @@ theorem compressOut :
     rw [e]
     exact h
 
-theorem decompressOut :
-    PostOut (I.decompressPublicKeyContract X86_64.abi stack) (I.decompressPublicKeySig.retBits 64) :=
+theorem decompressOut (words : Nat := Spec.EcKey.scratchWords) :
+    PostOut (I.decompressPublicKeyContract X86_64.abi stack words) ((I.decompressPublicKeySig words).retBits 64) :=
   postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
     obtain ⟨out, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one (n := 2) hlen
     replace hlen := Nat.succ.inj hlen
@@ -111,8 +111,8 @@ theorem decompressOut :
     rw [e]
     exact h
 
-theorem validateOut :
-    PostOut (I.validatePublicKeyContract X86_64.abi stack) (I.validatePublicKeySig.retBits 64) :=
+theorem validateOut (words : Nat := Spec.EcKey.scratchWords) :
+    PostOut (I.validatePublicKeyContract X86_64.abi stack words) ((I.validatePublicKeySig words).retBits 64) :=
   postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen _ h => by
     obtain ⟨pk, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one (n := 1) hlen
     replace hlen := Nat.succ.inj hlen

@@ -1293,6 +1293,10 @@ theorem body_noSp (c : Ver.PublicImpl) : NoSp (body c.name c.code) :=
     (noSp_seq (.of_all (by decide +kernel)) (noSp_seq (.of_all (by decide +kernel))
       (noSp_seq (.of_all (by decide +kernel)) (noSp_seq (noSp_call c.noSp) (.of_all (by decide +kernel)))))))
 
+theorem body_fp (c : Ver.PublicImpl) : noFp (body c.name c.code) = true :=
+  noFp_seq (by decide +kernel) (noFp_seq (by decide +kernel) (noFp_seq (by decide +kernel) (noFp_seq (by decide +kernel)
+    (noFp_seq (by decide +kernel) (noFp_seq (noFp_call c.fp) (by decide +kernel))))))
+
 end VG.Proof.RsaPkcs1Enc.X86.Pc
 
 end
@@ -1342,7 +1346,7 @@ theorem code_ok (c : Ver.PublicImpl) {s : State} (h : spec.pre s) :
   obtain ⟨hs, hfit⟩ := spec_sp h
   obtain hsp : 16 + frameBytes ≤ (s.gpr .esp).toNat := by simp only [stackBytes, frameBytes] at hs ⊢; omega_using [hs]
   obtain hb := (body_vp (P := ep s) c).wp _ _ (entered_state h)
-  refine WP.mono (wrap_ok (F := frameBytes) (by decide) (body_noSp c) hsp hfit (W := (ep s).lay.W)
+  refine WP.mono (wrap_ok (F := frameBytes) (by decide) (body_noSp c) (body_fp c) hsp hfit (W := (ep s).lay.W)
     (Q := fun r m => Res (ep s) (entered frameBytes s) m r) (fun r hr => ?_)
     (WP.mono hb fun u hu => ⟨hu.1.2.frame, hu.2⟩) (fun r m m' fl hres => ?_)) fun t ⟨abi, res⟩ => ⟨abi, ?_⟩
   · have ok := hin.ok
@@ -1450,6 +1454,8 @@ theorem sat : ∃ s, spec.pre s := by
 
 theorem code_noSp (c : Ver.PublicImpl) : NoSp (code c.name c.code) :=
   noSp_frame rfl rfl (noSp_seq (noSp_frame rfl rfl (body_noSp c)) restore_noSp)
+
+theorem code_fp (c : Ver.PublicImpl) : noFp (code c.name c.code) = true := wrap_fp (body_fp c)
 
 /-- `vg_rsa_pkcs1_encrypt_precomputed`, calling `c`, meets the shared contract. -/
 theorem code_verified (c : Ver.PublicImpl) : Verified target (code c.name c.code) spec :=

@@ -1,5 +1,8 @@
 module
 
+import VerifiedGarbage.Proof.Framework.X86.KeepFp
+meta import VerifiedGarbage.Proof.Framework.X86.KeepFp
+
 public import VerifiedGarbage.Impl.Bignum.X86.PrecomputeFn
 public import VerifiedGarbage.Proof.Bignum.X86.PrecomputeInputs
 public import VerifiedGarbage.Proof.Bignum.X86.PrecomputeInstalled
@@ -524,6 +527,7 @@ theorem precomputeOperation_ok {s : State} (A : PrecomputeABI s) :
       | some ws => t.gpr .eax = 1 ∧ Spec.Rsa.wordsAt t.mem (argumentPointer s 0) (arg s 1).toNat = ws
       | none => t.gpr .eax = 0 ∧ Spec.Rsa.wordsAt t.mem (argumentPointer s 0) (arg s 1).toNat =
           List.replicate (arg s 1).toNat 0) ∧ abiPreserved s t := by
+  refine WP.of_fp (show noFp PrecomputeFn.code = true by lit_decide) ?_
   have low : 16 ≤ (arg s 5).toNat * 8 := by have := A.used; omega_using [this]
   have high : (arg s 5).toNat * 8 ≤ 2 ^ 64 := by have := A.scratchBound; omega_using []
   unfold PrecomputeFn.code
@@ -537,7 +541,7 @@ theorem precomputeOperation_ok {s : State} (A : PrecomputeABI s) :
     intro p hp
     have B : p.2 + 4 ≤ 16 := by
       simp only [PublicFn.savedRegisters, List.mem_cons, List.not_mem_nil, or_false] at hp
-      rcases hp with rfl | rfl | rfl | rfl <;> decide
+      rcases hp with rfl | rfl | rfl <;> decide
     refine (F.readW (r := ⟨argumentPointer s 4, 16⟩) (Offset.contains_base _ B (by omega_using [B])) ?_ (by decide)).trans
       (S p hp)
     intro r hr
@@ -567,8 +571,8 @@ theorem precomputeOperation_ok {s : State} (A : PrecomputeABI s) :
     · have e : addr (s.gpr .esp) 8 = (s.gpr .esp).setWidth 64 + BitVec.ofNat 64 8 := addr_eq (by omega_using [hb])
       rw [e]
       exact Offset.base_disjoint _ (by decide) (by omega_using [])
-  refine WP.mono (entryRestore_ok (I.scratch.of_keeps Kv (by decide) (by decide)) low Saved) fun t R => ?_
-  refine ⟨?_, publicRestored_abi R ((Kv.1 _ (by decide)).trans (K.1 _ (by decide))) Ret⟩
+  refine WP.mono (entryRestore_ok (I.scratch.of_keeps Kv (by decide) (by decide)) low Saved) fun t R hbp => ?_
+  refine ⟨?_, publicRestored_abi R ((Kv.1 _ (by decide)).trans (K.1 _ (by decide))) hbp Ret⟩
   rw [R.mem, R.other .eax (by decide), A.preLength]
   have N := scratch_bytes O (by have := A.lengths.2; omega_using []) A.nScratch
   change (match Spec.Rsa.publicPrecompute (Spec.Rsa.bytesAt u.mem (argumentPointer s 2) (arg s 3).toNat) with

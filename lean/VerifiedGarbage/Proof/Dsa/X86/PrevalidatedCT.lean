@@ -41,6 +41,7 @@ import VerifiedGarbage.Proof.Dsa.Validation
 public import VerifiedGarbage.Proof.Dsa.Accepted
 public import VerifiedGarbage.Proof.Dsa.X86.Execution
 public import VerifiedGarbage.Proof.Dsa.X86.Moduli
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 import VerifiedGarbage.Proof.Dsa.X86.StagePower
 import VerifiedGarbage.Proof.Dsa.X86.StageArithmetic
 import VerifiedGarbage.Proof.Dsa.X86.StageChecks
@@ -516,6 +517,7 @@ theorem prevalidatedOperation_spec {s : State} (A : VerifyingABI s) (A4 : Verify
       StackOutside4 (s.gpr .esp) (argumentPointer s 8) ((arg s 9).toNat * 8) s.mem sf.mem ∧
       sf.rd = s.rd ∧ sf.wr = s.wr := by
   have sz : 8272 ≤ (arg s 9).toNat * 8 := by have H : 15712 ≤ (arg s 9).toNat * 8 := A.used; omega_using [H]
+  refine WP.of_fp (show noFp Prevalidated.verify = true by lit_decide) ?_
   unfold Prevalidated.verify Core.sequence
   dsimp only [List.foldr]
   refine WP.seq (WP.mono (verifyingEntry_ok A) fun t I => ?_)
@@ -533,7 +535,7 @@ theorem prevalidatedOperation_spec {s : State} (A : VerifyingABI s) (A4 : Verify
   have Esp : v.gpr .esp = s.gpr .esp := (K.1 _ (by decide)).trans (J.keeps.1 _ (by decide))
   refine WP.seq (WP.mono (entryRestore_ok (J.scr.of_keeps K (by decide)) sz (Saved s.gpr J.saved))
     fun sf R => WP.block_nil ?_)
-  refine ⟨?_, restored_abi R Esp (outside4_return Ov A.retScratch A4.stackLow), ?_, ?_, ?_⟩
+  refine fun hbp => ⟨?_, restored_abi R Esp (outside4_return Ov A.retScratch A4.stackLow) hbp, ?_, ?_, ?_⟩
   · rw [R.other .eax (by decide)]; exact Value
   · rw [R.mem]; exact Ov
   · rw [R.rd, K.2.1, J.keeps.2.1]
@@ -718,6 +720,7 @@ theorem validatingOperation_spec {s : State} (A : ValidatingABI s) :
       StackOutside (s.gpr .esp) (argumentPointer s 4) ((arg s 5).toNat * 8) s.mem sf.mem ∧
       sf.rd = s.rd ∧ sf.wr = s.wr := by
   have sz : 8272 ≤ (arg s 5).toNat * 8 := by have H : 15712 ≤ (arg s 5).toNat * 8 := A.used; omega_using [H]
+  refine WP.of_fp (show noFp Prevalidated.validate = true by lit_decide) ?_
   unfold Prevalidated.validate Generate.checkParametersWith Core.sequence
   dsimp only [List.foldr]
   refine WP.seq (WP.mono (validatingEntry_ok A) fun t I => ?_)
@@ -735,7 +738,7 @@ theorem validatingOperation_spec {s : State} (A : ValidatingABI s) :
   have Esp : v.gpr .esp = s.gpr .esp := (K.1 _ (by decide)).trans (J.keeps.1 _ (by decide))
   refine WP.seq (WP.mono (entryRestore_ok (J.scr.of_keeps K (by decide)) sz (Saved s.gpr J.saved))
     fun sf R => WP.block_nil ?_)
-  refine ⟨?_, restored_abi R Esp (outside_return Ov A.retScratch A.stackLow), ?_, ?_, ?_⟩
+  refine fun hbp => ⟨?_, restored_abi R Esp (outside_return Ov A.retScratch A.stackLow) hbp, ?_, ?_, ?_⟩
   · rw [R.other .eax (by decide)]; exact Value
   · rw [R.mem]; exact Ov
   · rw [R.rd, K.2.1, J.keeps.2.1]

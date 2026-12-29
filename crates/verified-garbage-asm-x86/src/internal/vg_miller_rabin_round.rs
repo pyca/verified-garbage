@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_miller_rabin_round() {
     core::arch::naked_asm!(
-        r#".base64 "U1VWV4t8JBSLl+AAAAC5AAAAAAHJAckB0QHJAckB0QHJAdEB+YHBAAEAAIuX4AAAALsAAAAAAdsB2wHTAdsB2wHbAdMB+4HDAAEAAIt3MAH2"
+        r#".base64 "U1NWV4t8JBSLl+AAAAC5AAAAAAHJAckB0QHJAckB0QHJAdEB+YHBAAEAAIuX4AAAALsAAAAAAdsB2wHTAdsB2wHbAdMB+4HDAAEAAIt3MAH2"
 20:
 .base64 "iwOJAYPDBIPBBIPuAQ=="
 jne 20b
@@ -213,7 +213,7 @@ call {vg_rsa_mont_mul}
 jne 241b
 .base64 "uAAAAACD6gGD0ACJRwyLh+wAAACLl/QAAAApwsHqH4tPDCHRi5e4AAAACcqJl7gAAACD6AGJh+wAAAA="
 jne 240b
-.base64 "i4e4AAAAizwki3QkBItsJAhbW1tbww=="
+.base64 "i4e4AAAAizwki3QkBFtbW1vD"
 .p2align 6"#,
         vg_rsa_mont_mul = sym crate::rsa::vg_rsa_mont_mul::vg_rsa_mont_mul,
     )

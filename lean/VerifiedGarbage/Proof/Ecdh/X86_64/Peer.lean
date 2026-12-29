@@ -234,14 +234,14 @@ theorem peer_eq (c : Cfg) : Impl.Ecdh.X86_64.Cfg.peer c =
     List.append_nil, List.append_assoc]
 
 /-- A slot apart from the one an operation wrote keeps its number. -/
-theorem sv_out {base : Addr} {m m' : Mem} {j : Nat} (h : Outside base (c.sl j) (8 * c.n) m m')
+theorem sv_out {size : Nat} [Fits c size] {base : Addr} {m m' : Mem} {j : Nat} (h : Outside base (c.sl j) (8 * c.n) m m')
     (h7 : c.n < 10) (hn : base.toNat + size ≤ 2 ^ 64) {i : Nat} (hi : i < 45) (hij : i ≠ j) :
     wordsVal m' base (c.sl i) c.n = wordsVal m base (c.sl i) c.n := by
-  have := sl_le c h7 hi
+  have := sl_leN size c h7 hi
   exact h.wordsVal (sl_apart c hij) (by omega_arith)
 
 /-- The constants, the peer's `y` and the check of its first byte. -/
-theorem peer_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base size) {q : Addr}
+theorem peer_ok {size : Nat} [Fits c size] (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base size) {q : Addr}
     (hq : s.gpr .r9 = q) (hin : (⟨q, 1 + 2 * c.C.len⟩ : Region) ∈ s.rd ++ s.wr)
     (hd : Region.Disjoint ⟨q, 1 + 2 * c.C.len⟩ ⟨base, size⟩) :
     WP isa (.block (Impl.Ecdh.X86_64.Cfg.peer c)) s fun s' =>
@@ -256,13 +256,13 @@ theorem peer_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base si
   have hn := hs.nowrap
   have hpl := hc.p_lt
   have hp3 := hc.p_ge
-  have hsz : size = 6784 := rfl
-  obtain hF : c.sl FLAG + 8 ≤ size := by have := sl_le c h7 (i := FLAG) (by decide); omega_arith
-  obtain hR2 := sl_le c h7 (i := R2P) (by decide)
-  obtain hB := sl_le c h7 (i := BP) (by decide)
-  obtain hY := sl_le c h7 (i := QY) (by decide)
-  obtain hE := sl_le c h7 (i := E) (by decide)
-  obtain hM := sl_le c h7 (i := MP) (by decide)
+  have hsz := Fits.bounds (c := c) (size := size)
+  obtain hF : c.sl FLAG + 8 ≤ size := by have := sl_leN size c h7 (i := FLAG) (by decide); omega_arith
+  obtain hR2 := sl_leN size c h7 (i := R2P) (by decide)
+  obtain hB := sl_leN size c h7 (i := BP) (by decide)
+  obtain hY := sl_leN size c h7 (i := QY) (by decide)
+  obtain hE := sl_leN size c h7 (i := E) (by decide)
+  obtain hM := sl_leN size c h7 (i := MP) (by decide)
   rw [peer_eq, WP.block_append_iff]
   refine WP.mono (setConst_ok hs hR2 (show c.R * c.R % c.C.p < 2 ^ (64 * c.n) from
     Nat.lt_trans (Nat.mod_lt _ (by omega_arith)) hpl)) fun s₁ ⟨e₁, k₁, O₁⟩ => ?_

@@ -3,7 +3,7 @@ module
 public import VerifiedGarbage.Proof.SlhDsa.AArch64.Thash4Contract
 public import VerifiedGarbage.Impl.SlhDsa.AArch64.Thash4
 public import VerifiedGarbage.Proof.Sha3.AArch64.Neon.X2Call
-public import VerifiedGarbage.Proof.Sha3.AArch64.Hybrid.X3Call
+public import VerifiedGarbage.Proof.Sha3.AArch64.Hybrid.HalfCall
 public import VerifiedGarbage.Proof.Sha3.AArch64.Scalar.Permute
 import VerifiedGarbage.Proof.Sha3.AArch64.Call
 public import VerifiedGarbage.Proof.SlhDsa.Shake
@@ -85,7 +85,7 @@ theorem readW_frame {m m' : Mem} {rs : List Region} (hf : Frame rs m m') {a : Ad
 /-! ## The four states
 
 Lane `i` of state `k` is the word at `la hy p i k`. Only the last two states
-change layout when `hy` selects the three-state permutation. -/
+change layout when `hy` selects the permutation of a pair beside another state. -/
 
 /-- The offset of lane `i` of state `k`. -/
 abbrev lo (hy : Bool) (i k : Nat) : Nat :=
@@ -924,24 +924,22 @@ theorem permPairs_ok (two : Bool) (hp : Thash4Pre shakeFam n σ) (sha3 apple : B
     rw [kv.gpr r hr, u₁.other _ h9, kt.gpr r hr]
   · rw [vv r hr, u₁.vec, vt r hr]
 
-/-! ## Three states followed by one -/
+/-! ## A pair, and two states one after the other -/
 
 open VG.Proof.Sha3.AArch64.Scalar (stateFrom_get eq_stateFrom stateFrom_stateAt)
-open VG.Proof.Sha3.AArch64.Hybrid.X3 (CallAt stR stateAt_frame call_keep)
+open VG.Proof.Sha3.AArch64.Hybrid.X3 (stR stateAt_frame pairAt_frame)
+open VG.Proof.Sha3.AArch64.Hybrid.Half (CallAt call_keep go base go_halves)
 open VG.Proof.Sha3.AArch64.Neon.X2 (volatile_or)
 open VG.Spec.Sha3 (stateAt)
 open VG.Proof.MlKem.AArch64 (Keep)
 
-theorem three_pre (hp : Thash4Pre shakeFam n σ) {u : State} (hwr : u.wr = σ.wr)
-    (h19 : u.gpr .x19 = W σ) (hsp : u.sp = σ.sp) :
-    CallAt .x19 400 800 (W σ) (W σ + BitVec.ofNat 64 400) (W σ + BitVec.ofNat 64 800) u := by
-  refine ⟨h19, rfl, rfl, Offset.base_disjoint _ (by decide) (by decide),
+theorem half_pre (hp : Thash4Pre shakeFam n σ) {u : State} (hwr : u.wr = σ.wr) (h19 : u.gpr .x19 = W σ)
+    {o : Nat} (ho : o = 400 ∨ o = 600) :
+    CallAt .x19 o 800 (W σ) (W σ + BitVec.ofNat 64 o) (W σ + BitVec.ofNat 64 800) u := by
+  rcases ho with rfl | rfl <;>
+  exact ⟨h19, rfl, rfl, Offset.base_disjoint _ (by decide) (by decide),
     Offset.base_disjoint _ (by decide) (by decide), Offset.disjoint _ (by decide) (by decide) (by decide),
-    Covers.cons (cov0 hp hwr (by decide)) (Covers.pair (cov hp hwr (by decide)) (cov hp hwr (by decide))),
-    by rw [hsp]; exact hp.sp_le, ?_, ?_, ?_⟩
-  · rw [hsp]; exact hp.stk_work.symm.sub_left (Region.sub_prefix (by decide))
-  · rw [hsp]; exact hp.stk_work.symm.sub_left (Offset.sub_base _ (by decide))
-  · rw [hsp]; exact hp.stk_work.symm.sub_left (Offset.sub_base _ (by decide))
+    Covers.cons (cov0 hp hwr (by decide)) (Covers.pair (cov hp hwr (by decide)) (cov hp hwr (by decide)))⟩
 
 theorem la_last (P : Addr) (i : Nat) :
     la true P i 2 = P + BitVec.ofNat 64 400 + BitVec.ofNat 64 (8 * i + 0) ∧
@@ -949,7 +947,7 @@ theorem la_last (P : Addr) (i : Nat) :
   simp only [la, addOf]
   constructor <;> congr 2 <;> simp [lo] <;> omega_using []
 
-theorem three_of_st4 {m : Mem} {P : Addr} {A : Nat → KState} (h : St4 true m P A) :
+theorem parts_of_st4 {m : Mem} {P : Addr} {A : Nat → KState} (h : St4 true m P A) :
     PairAt m P (A 0) (A 1) ∧ stateAt m (P + BitVec.ofNat 64 400) = A 2 ∧
     stateAt m (P + BitVec.ofNat 64 600) = A 3 :=
   ⟨Proof.Sha3.AArch64.Neon.X2.pairAt_of_words (fun i hi => by rw [← la0 (hy := true)]; exact h i hi 0 (by decide))
@@ -957,7 +955,7 @@ theorem three_of_st4 {m : Mem} {P : Addr} {A : Nat → KState} (h : St4 true m P
     eq_stateFrom (stride := 8) (off := 0) (fun i hi => by rw [← (la_last P i).1]; exact h i hi 2 (by decide)),
     eq_stateFrom (stride := 8) (off := 0) (fun i hi => by rw [← (la_last P i).2]; exact h i hi 3 (by decide))⟩
 
-theorem st4_of_three {m : Mem} {P : Addr} {A : Nat → KState} (h : PairAt m P (A 0) (A 1))
+theorem st4_of_parts {m : Mem} {P : Addr} {A : Nat → KState} (h : PairAt m P (A 0) (A 1))
     (h₂ : stateAt m (P + BitVec.ofNat 64 400) = A 2) (h₃ : stateAt m (P + BitVec.ofNat 64 600) = A 3) :
     St4 true m P A := by
   intro i hi k hk
@@ -967,105 +965,46 @@ theorem st4_of_three {m : Mem} {P : Addr} {A : Nat → KState} (h : PairAt m P (
   · rw [(la_last P i).1, ← h₂, ← stateFrom_stateAt, stateFrom_get _ _ _ _ hi]
   · rw [(la_last P i).2, ← h₃, ← stateFrom_stateAt, stateFrom_get _ _ _ _ hi]
 
-abbrev lastR (P : Addr) := stR (P + BitVec.ofNat 64 600)
-abbrev linkR (P : Addr) : Region := ⟨P + BitVec.ofNat 64 928, 8⟩
+/-- What a call changes is in `work`. -/
+theorem half_frame {P : Addr} {o : Nat} (ho : o + 200 ≤ 936) {R : Region} {m m' : Mem}
+    (h : Frame [pairR P, stR (P + BitVec.ofNat 64 o), Proof.Sha3.AArch64.Neon.X2.callR (P + BitVec.ofNat 64 800)] m m') :
+    Frame [⟨P, 936⟩, R] m m' := h.sub fun r hr => by
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl | rfl
+  · exact ⟨_, List.mem_cons_self, Region.sub_prefix (by decide)⟩
+  · exact ⟨_, List.mem_cons_self, Offset.sub_base _ ho⟩
+  · exact ⟨_, List.mem_cons_self, Offset.sub_base _ (by decide)⟩
 
-theorem last_ok (hp : Thash4Pre shakeFam n σ) {u : State} (hwr : u.wr = σ.wr)
-    (h19 : u.gpr .x19 = W σ) (hsp : u.sp = σ.sp) :
-    WP isa lastState u fun v => Keep volatile u v ∧
-      Frame [lastR (W σ), linkR (W σ), below σ.sp t4Stack] u.mem v.mem ∧
-      stateAt v.mem (W σ + BitVec.ofNat 64 600) = keccakF (stateAt u.mem (W σ + BitVec.ofNat 64 600)) := by
-  have dis : (lastR (W σ)).Disjoint (linkR (W σ)) := Offset.disjoint _ (by decide) (by decide) (by decide)
-  refine WP.seq (wp_str (a := W σ + BitVec.ofNat 64 928) (by decide) (by rw [h19]) (wr_work hp hwr (by decide))
-    fun t m => wp_addImm (by decide) fun v d => wp_nil (WP.seq ?_))
-  have v19 : v.gpr .x19 = W σ := by rw [d.other _ (by decide), m.gpr, h19]
-  have v0 : v.gpr .x0 = W σ + BitVec.ofNat 64 600 := by rw [d.gpr, m.gpr, h19]
-  have vsp : v.sp = σ.sp := d.sp.trans (m.sp.trans hsp)
-  have f : Frame [linkR (W σ)] u.mem v.mem := by
-    rw [d.mem, m.mem]; exact (Frame.refl _ _).writeW List.mem_cons_self _ (Region.contains_self _ _)
-  have hc : Covers [lastR (W σ)] v.wr := cov hp (d.wr.trans (m.wr.trans hwr)) (by decide)
-  let K : Contract isa := { Proof.Sha3.permuteAArch64 with
-    pre := fun s => (⟨s.gpr .x0, 200⟩ : Region) ∈ s.wr ∧ 48 ≤ s.sp.toNat ∧
-      ∀ r ∈ s.rd ++ s.wr, r.Disjoint ⟨s.sp - 48, 48⟩ }
-  refine Proof.Sha3.AArch64.callVD (k := K) (rd := []) (wr := [lastR (W σ)])
-    (fun s h => Proof.Sha3.AArch64.Scalar.permute_state_ok s h.1 h.2.1 h.2.2)
-    ⟨?_, by change 48 ≤ v.sp.toNat; rw [vsp]; exact hp.sp_le, fun r hr => by
-      rw [List.mem_singleton.mp hr]
-      change (lastR (W σ)).Disjoint ⟨v.sp - 48, 48⟩
-      rw [vsp]; exact hp.stk_work.symm.sub_left (Offset.sub_base _ (by decide))⟩
-    (Covers.right hc) hc (D := 48) (by decide) (by decide) (fun z rd wr sp fr g vcs post => ?_)
-  · change (⟨v.gpr .x0, 200⟩ : Region) ∈ [lastR (W σ)]
-    rw [v0]; exact List.mem_cons_self
-  change stateAt z.mem (v.gpr .x0) = keccakF (stateAt v.mem (v.gpr .x0)) at post
-  rw [v0, stateAt_frame f (by simpa using dis)] at post
-  rw [vsp] at fr
-  refine wp_ldr (a := W σ + BitVec.ofNat 64 928) (by decide)
-    (by rw [g _ (by decide) (by decide), v19])
-    (rw_work hp (wr.trans (d.wr.trans (m.wr.trans hwr))) (by decide)) fun a ha =>
-    wp_nil ⟨⟨fun r hr => ?_, ha.rd.trans (rd.trans (d.rd.trans m.rd)), ha.wr.trans (wr.trans (d.wr.trans m.wr)),
-      ha.sp.trans (sp.trans (d.sp.trans m.sp)), fun r hr => by rw [ha.vec, vcs r hr, d.vec, m.vec]⟩, ?_, by rw [ha.mem]; exact post⟩
-  · rcases volatile_or r hr with rfl | ⟨pr, ne, _⟩
-    · rw [ha.gpr, fr.readW (r := linkR (W σ)) (Region.contains_self _ _) (by
-        simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false]
-        rintro _ (rfl | rfl)
-        · exact dis.symm
-        · exact hp.stk_work.symm.sub_left (Offset.sub_base _ (by decide))) (by decide), d.mem, m.mem, Mem.readW_writeW_self64]
-    · rw [ha.other _ ne, g _ pr ne, d.other _ (fun e => hr (by rw [e]; decide)), m.gpr]
-  · rw [ha.mem]
-    refine (f.sub ?_).trans (fr.sub ?_)
-    · rintro r hr; obtain rfl := List.mem_singleton.mp hr; exact ⟨_, by simp, fun _ h => h⟩
-    · simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false]
-      rintro r (rfl | rfl)
-      · exact ⟨_, Or.inl rfl, fun _ h => h⟩
-      · exact ⟨_, Or.inr (Or.inr rfl), fun _ h => h⟩
+/-- A state that a call on the other one keeps. -/
+theorem half_other {P : Addr} {o o' : Nat} (h : o + 200 ≤ o' ∧ o' + 200 ≤ 800 ∨ o' + 200 ≤ o ∧ o + 200 ≤ 800) (h' : 400 ≤ o') {m m' : Mem}
+    (f : Frame [pairR P, stR (P + BitVec.ofNat 64 o), Proof.Sha3.AArch64.Neon.X2.callR (P + BitVec.ofNat 64 800)] m m') :
+    stateAt m' (P + BitVec.ofNat 64 o') = stateAt m (P + BitVec.ofNat 64 o') := stateAt_frame f fun r hr => by
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl | rfl
+  · exact (Offset.base_disjoint _ h' (by omega_using [h])).symm
+  · exact Offset.disjoint _ (by omega_using [h]) (by omega_using [h]) (by omega_using [h])
+  · exact Offset.disjoint _ (by omega_using [h]) (by omega_using [h]) (by decide)
 
-theorem permThree_ok (hp : Thash4Pre shakeFam n σ) {u : State} (hwr : u.wr = σ.wr) (h19 : u.gpr .x19 = W σ)
-    {X : Nat → KState} (hst : St4 true u.mem (W σ) X) (hsp : u.sp = σ.sp) :
-    WP isa permThree u fun v => St4 true v.mem (W σ) (fun k => turn false k (X k)) ∧
+theorem permFour_ok (hp : Thash4Pre shakeFam n σ) {u : State} (hwr : u.wr = σ.wr) (h19 : u.gpr .x19 = W σ)
+    {X : Nat → KState} (hst : St4 true u.mem (W σ) X) :
+    WP isa permFour u fun v => St4 true v.mem (W σ) (fun k => turn false k (X k)) ∧
       Frame [⟨W σ, 936⟩, below σ.sp t4Stack] u.mem v.mem ∧
       v.rd = u.rd ∧ v.wr = u.wr ∧ v.sp = u.sp ∧ (∀ r, r ∉ volatile → v.gpr r = u.gpr r) ∧
       ∀ r ∈ preservedV, (v.v r).extractLsb' 0 64 = (u.v r).extractLsb' 0 64 := by
-  obtain ⟨P, S, T⟩ := three_of_st4 hst
-  have a := three_pre hp hwr h19 hsp
-  refine WP.seq (WP.mono (call_keep (sha3 := true) a (by decide) (by decide) (by decide) (by decide) (by decide) P)
-    fun t ⟨kt, ft, Pt, St⟩ => ?_)
-  rw [hsp] at ft
+  obtain ⟨P, S, T⟩ := parts_of_st4 hst
+  refine WP.seq (WP.mono (call_keep (h := 0) (half_pre hp hwr h19 (.inl rfl)) (by decide) (by decide) (by decide) (by decide)
+    (by decide) P) fun t ⟨kt, ft, Pt, St⟩ => ?_)
   rw [S] at St
-  have Tt : stateAt t.mem (W σ + BitVec.ofNat 64 600) = X 3 := by
-    refine (stateAt_frame ft ?_).trans T
-    simp only [List.mem_cons, List.not_mem_nil, or_false]
-    rintro _ (rfl | rfl | rfl | rfl)
-    · exact (Offset.base_disjoint _ (by decide) (by decide)).symm
-    · exact Offset.disjoint _ (by decide) (by decide) (by decide)
-    · exact Offset.disjoint _ (by decide) (by decide) (by decide)
-    · exact hp.stk_work.symm.sub_left (Offset.sub_base _ (by decide))
-  refine WP.mono (last_ok hp (kt.wr.trans hwr) ((kt.gpr _ (by decide)).trans h19) (kt.sp.trans hsp))
-    fun v ⟨kv, fv, Tv⟩ => ?_
+  have Tt := (half_other (o' := 600) (by decide) (by decide) ft).trans T
+  refine WP.mono (call_keep (h := 1) (half_pre hp (kt.wr.trans hwr) ((kt.gpr _ (by decide)).trans h19) (.inr rfl)) (by decide)
+    (by decide) (by decide) (by decide) (by decide) Pt) fun v ⟨kv, fv, Pv, Tv⟩ => ?_
   rw [Tt] at Tv
-  refine ⟨st4_of_three (A := fun k => turn false k (X k)) (pairAt_frame Pt fv ?_) ((stateAt_frame fv ?_).trans St) Tv,
-    (ft.sub ?_).trans (fv.sub ?_), kv.rd.trans kt.rd, kv.wr.trans kt.wr, kv.sp.trans kt.sp,
+  have Sv := (half_other (o' := 400) (by decide) (by decide) fv).trans St
+  rw [show base ((0 : BitVec 16).setWidth 64) = 0 by decide, show base ((1 : BitVec 16).setWidth 64) = 12 by decide,
+    go_halves, go_halves] at Pv
+  exact ⟨st4_of_parts (A := fun k => turn false k (X k)) Pv Sv Tv,
+    (half_frame (by decide) ft).trans (half_frame (by decide) fv), kv.rd.trans kt.rd, kv.wr.trans kt.wr, kv.sp.trans kt.sp,
     fun r hr => (kv.gpr r hr).trans (kt.gpr r hr), fun r hr => (kv.vcs r hr).trans (kt.vcs r hr)⟩
-  · simp only [List.mem_cons, List.not_mem_nil, or_false]
-    rintro _ (rfl | rfl | rfl)
-    · exact Offset.base_disjoint _ (by decide) (by decide)
-    · exact Offset.base_disjoint _ (by decide) (by decide)
-    · exact hp.stk_work.symm.sub_left (Region.sub_prefix (by decide))
-  · simp only [List.mem_cons, List.not_mem_nil, or_false]
-    rintro _ (rfl | rfl | rfl)
-    · exact Offset.disjoint _ (by decide) (by decide) (by decide)
-    · exact Offset.disjoint _ (by decide) (by decide) (by decide)
-    · exact hp.stk_work.symm.sub_left (Offset.sub_base _ (by decide))
-  · simp only [List.mem_cons, List.not_mem_nil, or_false]
-    rintro _ (rfl | rfl | rfl | rfl)
-    · exact ⟨_, Or.inl rfl, Region.sub_prefix (by decide)⟩
-    · exact ⟨_, Or.inl rfl, Offset.sub_base _ (by decide)⟩
-    · exact ⟨_, Or.inl rfl, Offset.sub_base _ (by decide)⟩
-    · exact ⟨_, Or.inr rfl, fun _ h => h⟩
-  · simp only [List.mem_cons, List.not_mem_nil, or_false]
-    rintro _ (rfl | rfl | rfl)
-    · exact ⟨_, Or.inl rfl, Offset.sub_base _ (by decide)⟩
-    · exact ⟨_, Or.inl rfl, Offset.sub_base _ (by decide)⟩
-    · exact ⟨_, Or.inr rfl, fun _ h => h⟩
 
 theorem perm_ok (two : Bool) (hp : Thash4Pre shakeFam n σ) (sha3 apple : Bool) {u : State}
     (hwr : u.wr = σ.wr) (h19 : u.gpr .x19 = W σ) {X : Nat → KState}
@@ -1081,7 +1020,7 @@ theorem perm_ok (two : Bool) (hp : Thash4Pre shakeFam n σ) (sha3 apple : Bool) 
   · rw [e] at hst
     have ht : two = false := by cases two <;> simp [hybrid] at e ⊢
     subst two
-    exact permThree_ok hp hwr h19 hst hsp
+    exact permFour_ok hp hwr h19 hst
 
 
 /-! ## The loop -/

@@ -28,7 +28,7 @@ open VG VG.AArch64 VG.AArch64.Interleave
 open VG.Proof.Mont (off word ofs)
 open Spec.Weierstrass VG.Proof.Weierstrass VG.Proof.Weierstrass.OddComb
 
-variable {b : Addr}
+variable {b : Area}
 
 theorem _root_.VG.Proof.Fe58.AArch64.T.env' {c : Prog isa} {m : M} {Q : M → Prop} (h : T b c m Q) : T b c m fun m' => Q m' ∧ m'.e = m.e :=
   T.env (T.mono h fun _ q e => ⟨q, e⟩)
@@ -158,9 +158,9 @@ end
 /-! ## Entries of a table -/
 
 /-- A table of `N` bytes at `τ`, outside the area, which can be read. -/
-structure Tn (N : Nat) (b : Addr) (E : Env) (τ : Addr) : Prop where
+structure Tn (N : Nat) (b : Area) (E : Env) (τ : Addr) : Prop where
   rd : ∀ o, o + 16 ≤ N → InRegions E.rg (τ + BitVec.ofNat 64 o) 16
-  ap : ∀ o < N, 4096 ≤ ofs b (τ + BitVec.ofNat 64 o)
+  ap : ∀ o < N, 8 * b.n ≤ ofs b (τ + BitVec.ofNat 64 o)
 
 theorem ldq_ok {m : M} {τ : Addr} {N : Nat} (H : Tn N b m.e τ) {n : Reg} {u o : Nat} (hn : m.g n = τ + BitVec.ofNat 64 u) (h : u + o + 16 ≤ N) (ho : o % 16 = 0 ∧ o < 65536) (t : VReg) :
     ex b (.ldrq t n o) m = some (m.setV t (m.e.o.read (τ + BitVec.ofNat 64 (u + o)) 16)) := by
@@ -169,11 +169,12 @@ theorem ldq_ok {m : M} {τ : Addr} {N : Nat} (H : Tn N b m.e τ) {n : Reg} {u o 
     refine ite_eq_right fun c => ?_
     have k := H.ap (u + o) (by omega)
     rw [← e] at k
-    have k' : 4096 ≤ (m.g n + BitVec.ofNat 64 o - b).toNat := k
+    have k' : 8 * b.n ≤ (m.g n + BitVec.ofNat 64 o - b).toNat := k
     have e' : m.g n + BitVec.ofNat 64 o - b = (m.g n - b) + BitVec.ofNat 64 o := by grind
     rw [e', BitVec.toNat_add, BitVec.toNat_ofNat] at k'
-    have c2 : (m.g n - b).toNat + o < 4096 := c.2.2
-    omega_using [c2, k']
+    have c2 : (m.g n - b).toNat + o < 8 * b.n := c.2.2
+    have := b.hi
+    omega_using [c2, k', this]
   have ht : m.tab b (τ + BitVec.ofNat 64 (u + o)) = some (m.e.o.read (τ + BitVec.ofNat 64 (u + o)) 16) :=
     ite_eq_left ⟨H.rd _ h, fun i => by rw [BitVec.add_assoc, ← BitVec.ofNat_add]; exact H.ap _ (by omega)⟩
   simp only [ex, ho.1, ite_true, hx, e, ht, ho.2, Option.map_some]

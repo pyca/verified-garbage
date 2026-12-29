@@ -50,6 +50,7 @@ import VerifiedGarbage.Proof.Dsa.Encoding
 import VerifiedGarbage.Proof.Dsa.X86.ABIResources
 import VerifiedGarbage.Proof.Dsa.X86.CheckingVerified
 public import VerifiedGarbage.Proof.Dsa.X86.Comb.PublicVerified
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 import VerifiedGarbage.Proof.Dsa.X86.Comb.SelectTable
 import VerifiedGarbage.Proof.Dsa.X86.CoreStore
 import VerifiedGarbage.Proof.Dsa.X86.GenerateParameters
@@ -520,6 +521,8 @@ theorem checkingInstalled_spec {s t : State} (A : CheckingABI s)
   rw [Value]
   exact C
 
+theorem check_fp : noFp checkParameters = true := by lit_decide
+
 theorem checkingOperation_spec {s : State} (A : CheckingABI s) :
     WP isa checkParameters s fun sf =>
       (sf.gpr .eax).toNat=(if Spec.Dsa.checkParametersBytes (arg s 2).toNat (arg s 3).toNat
@@ -529,7 +532,7 @@ theorem checkingOperation_spec {s : State} (A : CheckingABI s) :
       sf.rd=s.rd ∧ sf.wr=s.wr ∧
       (Spec.Dsa.checkParametersBytes (arg s 2).toNat (arg s 3).toNat
         (Spec.Rsa.bytesAt s.mem (argumentPointer s 0) (arg s 1).toNat)=true → checkContext s sf.mem) :=
-  checkingOperationWith_spec checkSized checkContext checkingInstalled_spec A
+  checkingOperationWith_spec checkSized check_fp checkContext checkingInstalled_spec A
 
 end VG.Proof.Dsa.X86.Comb
 
@@ -734,6 +737,8 @@ theorem derivingInstalled_spec {s t : State} (A : DerivingABI s)
   have := A.outLength
   omega_using [hi]
 
+theorem derive_fp : noFp deriveKey = true := by lit_decide
+
 theorem derivingOperation_spec {s : State} (A : DerivingABI s)
     (valid : validParameters s) (C : deriveContext s s.mem) :
     let result := Spec.Dsa.deriveKeyBytes (arg s 4).toNat (arg s 6).toNat
@@ -746,7 +751,7 @@ theorem derivingOperation_spec {s : State} (A : DerivingABI s)
       abiPreserved s sf ∧
       StackOutputFrame (s.gpr .esp) (argumentPointer s 7) (argumentPointer s 0) ((arg s 8).toNat * 8) (arg s 1).toNat s.mem sf.mem ∧
       sf.rd = s.rd ∧ sf.wr = s.wr :=
-  derivingOperationWith_spec deriveSized A (fun I O => derivingInstalled_spec A I O valid C)
+  derivingOperationWith_spec deriveSized derive_fp A (fun I O => derivingInstalled_spec A I O valid C)
 
 end VG.Proof.Dsa.X86.Comb
 
@@ -1439,9 +1444,9 @@ theorem satisfiable : ∃ s, (Spec.Dsa.generateKeyContract abi 232).pre s := by
 /-- An internal checker may establish an invariant for an inlined derivation. -/
 theorem verifiedWith {I : State → Mem → Prop} (C : CheckInvoke I) (D : DeriveInvoke I)
     (stable : StableScratch I) (nc : NoSp C.code) (nd : NoSp D.code)
-    (ctC : CheckInvokeCT C) (ctD : DeriveInvokeCT D) :
+    (fc : noFp C.code = true) (fd : noFp D.code = true) (ctC : CheckInvokeCT C) (ctD : DeriveInvokeCT D) :
     Verified target (codeWith C.code D.code) (Spec.Dsa.generateKeyContract abi 232) :=
-  ⟨generateKeyWith_correct C D stable nc nd,
+  ⟨generateKeyWith_correct C D stable nc nd fc fd,
     generateKeyWith_constantTime C D stable ctC ctD, satisfiable⟩
 
 end VG.Proof.Dsa.X86.KeyRandom
@@ -1464,6 +1469,8 @@ theorem check_noSp : NoSp checkParameters := NoSp.of_all (by decide +kernel)
 theorem derive_noSp : NoSp deriveKey := NoSp.of_all (by decide +kernel)
 theorem check_call_noSp : NoSp (.call "vg_dsa_check_parameters" checkParameters : Prog isa) := check_noSp
 theorem derive_invoke_noSp : NoSp (invoke deriveKey) := NoSp.of_all (by decide +kernel)
+
+theorem derive_invoke_fp : noFp (invoke deriveKey) = true := by lit_decide
 
 theorem check_depth : stackUse checkParameters≤108 := by decide +kernel
 theorem derive_depth : stackUse deriveKey≤108 := by decide +kernel
@@ -2188,7 +2195,7 @@ open VG VG.X86 VG.Impl.Dsa.X86.Comb
 
 theorem key_verified : Verified target generateKey (Spec.Dsa.generateKeyContract abi 232) :=
   KeyRandom.verifiedWith checkInvoke deriveInvoke keyInvariant_stable
-    check_call_noSp derive_invoke_noSp checkInvoke_ct deriveInvoke_ct
+    check_call_noSp derive_invoke_noSp (noFp_call check_fp) derive_invoke_fp checkInvoke_ct deriveInvoke_ct
 
 end VG.Proof.Dsa.X86.Comb
 

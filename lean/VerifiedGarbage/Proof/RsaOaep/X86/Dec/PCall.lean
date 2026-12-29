@@ -381,6 +381,17 @@ theorem body_noSpP {f : Fns} (hi : ∀ q ∈ f.init, NoSp q.2) (hu : ∀ q ∈ f
     | exact hc | exact hb
     | exact NoSp.of_all (by decide +kernel))
 
+theorem body_fpP {f : Fns} (hi : ∀ q ∈ f.init, noFp q.2 = true) (hu : ∀ q ∈ f.upd, noFp q.2 = true) (hf : ∀ q ∈ f.fin, noFp q.2 = true) (c : CrtImpl) (w : CrtPImpl) :
+    noFp (decBody f (privNameP c) (privCodeP c w) privArgsP) = true := by
+  have hc := Proof.Rsa.X86.PrivChecked.privateCodeP_fp c w
+  have hb := tail_fp hi hu hf
+  simp only [decBody, Impl.RsaPss.X86.seqs]
+  repeat' (first
+    | with_reducible apply noFp_seq | with_reducible apply noFp_ite | with_reducible apply noFp_loop
+    | with_reducible apply noFp_call
+    | with_reducible assumption
+    | exact rfl)
+
 /-! ## The contract -/
 
 /-- The precomputed contract, with both hash functions each one of the

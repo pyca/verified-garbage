@@ -113,6 +113,19 @@ theorem bodyP_noSp (v : CrtImpl) (w : CrtPImpl) : NoSp (body (privNameP v) (priv
       (.seq' (.of_all (by decide +kernel))
         (.seq' (.call' (VG.Proof.Rsa.X86.PrivChecked.privateCodeP_noSp v w)) (.of_all (by decide +kernel)))))))
 
+theorem bodyP_fp (v : CrtImpl) (w : CrtPImpl) :
+    noFp (body (privNameP v) (privCodeP v w) callArgsP) = true := by
+  unfold body afterEnc
+  exact noFp_seq (by decide +kernel) (noFp_seq (by decide +kernel)
+    (noFp_seq (by decide +kernel) (noFp_ite (by decide +kernel)
+      (noFp_seq (by decide +kernel)
+        (noFp_seq (noFp_call (VG.Proof.Rsa.X86.PrivChecked.privateCodeP_fp v w)) (by decide +kernel))))))
+
+theorem innerP_fp (v : CrtImpl) (w : CrtPImpl) :
+    noFp (.seq (.frame (.alloc frameBytes) (body (privNameP v) (privCodeP v w) callArgsP) (.free frameBytes))
+      (.block restore)) = true :=
+  noFp_seq (noFp_frame rfl (bodyP_fp v w) rfl) (by decide +kernel)
+
 theorem allocationP_noSp (v : CrtImpl) (w : CrtPImpl) :
     NoSp (.frame (.alloc frameBytes) (body (privNameP v) (privCodeP v w) callArgsP) (.free frameBytes)) := by
   intro i hi
@@ -228,9 +241,10 @@ theorem signFnP_ok (v : CrtImpl) (w : CrtPImpl) (s : State) {g : Geometry} {bs :
     simp only [sigStack, VG.Impl.RsaPkcs1Sig.X86.Sign.frameBytes] at *
     omega_using [this]
   unfold Impl.RsaPkcs1Sig.X86.Sign.code
+  refine WP.of_fp (noFp_frame rfl (innerP_fp v w) rfl) ?_
   refine WP.frameLocal (rs := savedRegisters) (by decide) (by decide) (by decide) stackFit
     (innerP_noSp v w)
-    (fun _ _ _ ⟨abi, out⟩ fl => ⟨VG.Proof.Dsa.X86.abiPreserved_frame stackFit abi fl,
+    (fun _ _ _ k fl hbp => have ⟨abi, out⟩ := k hbp; ⟨VG.Proof.Dsa.X86.abiPreserved_frame stackFit abi fl,
       VG.Proof.Rsa.writtenOutcome_frame fl (by have := h.context.valid.outputFit; omega)
         (fun q hq => by rw [List.mem_singleton.mp hq, h.savedBelow]; exact (savedRegion_separate h.context.valid g.outputRegion (by simp [bodyWrites])).symm) out⟩) ?_
   refine WP.seq ?_
@@ -270,16 +284,14 @@ theorem signFnP_ok (v : CrtImpl) (w : CrtPImpl) (s : State) {g : Geometry} {bs :
     rw [byteAddr_add (by omega_using [fit, hd] : ((pushed savedRegisters s).gpr .esp).toNat + d < 2 ^ 32)]
     exact Offset.contains_base _ hd (by omega_using [hd])
   refine WP.mono (restore_ok (VG.Proof.Dsa.X86.freed VG.Impl.RsaPkcs1Sig.X86.Sign.frameBytes u)
-    (read 4 (by decide)) (read 8 (by decide)) (read 0 (by decide))) ?_
-  rintro t ⟨edi, ebp, esi, memT, restT⟩
+    (read 4 (by decide)) (read 0 (by decide))) ?_
+  rintro t ⟨edi, esi, memT, restT⟩ hbp
   have spT : t.gpr .esp = (pushed savedRegisters s).gpr .esp :=
     (restT.1 .esp (by decide)).trans spU
   have words (i : Nat) (hi : i < 4) := h.savedWord frame i hi
   have mem : t.mem = u.mem := memT
   have savedEdi : t.gpr .edi = s.gpr .edi := by
     rw [edi, spU]; exact words 0 (by decide)
-  have savedEbp : t.gpr .ebp = s.gpr .ebp := by
-    rw [ebp, spU]; exact words 2 (by decide)
   have savedEsi : t.gpr .esi = s.gpr .esi := by
     rw [esi, spU]; exact words 1 (by decide)
   refine ⟨⟨?_, ?_⟩, ?_⟩
@@ -290,7 +302,7 @@ theorem signFnP_ok (v : CrtImpl) (w : CrtPImpl) (s : State) {g : Geometry} {bs :
       exact words 3 (by decide)
     · rw [popped_gpr _ _ _ (by decide) (by decide)]; exact savedEsi
     · rw [popped_gpr _ _ _ (by decide) (by decide)]; exact savedEdi
-    · rw [popped_gpr _ _ _ (by decide) (by decide)]; exact savedEbp
+    · exact hbp
     · rw [popped_esp, spT, pushed_esp]; exact BitVec.sub_add_cancel _ _
   · rw [popped_mem, mem]; exact h.returnWord frame
   · rw [popped_mem, popped_gpr _ _ _ (by decide) (by decide), mem,

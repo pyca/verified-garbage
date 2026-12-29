@@ -270,18 +270,22 @@ def winPrep (k : Nat) : Prog isa :=
   .seq (.block (WinCfg.addConst c.n k c.winK (WinCfg.offset (16 * c.n + 1))))
     (bits c.winK c.winBits (8 * (c.n + 1)))
 
+/-- The six-word curves' inversions, whose working slots are low enough for P-384's point
+arithmetic to keep its table in the working space's end meanwhile. -/
+abbrev LowInv6 : Prop := c.inverse ≠ none ∧ c.n = 6
+
 /-- The powers' temporary area: for a curve whose inversions are functions
-(`inverse`), the functions' own (`tmpAt`, whose products are then written out);
-else `TMP`'s. -/
-def invTmp : Nat := match c.inverse with | some C => C.tmpAt | none => c.sl TMP
+(`inverse`), the functions' own (`tmpAt`, whose products are then written out),
+or, for `LowInv6`, slot 67, past the arguments; else `TMP`'s. -/
+def invTmp : Nat := if c.LowInv6 then c.sl 67 else match c.inverse with | some C => C.tmpAt | none => c.sl TMP
 
 /-- P-521's inversions, whose working slots are the lowest that hold nothing else then, so that
 key agreement's table of multiples can use the end of the working space. -/
 abbrev LowInv : Prop := c.inverse ≠ none ∧ c.n = 9
 
 /-- The powers' working slots, `CT …` (the window method's, which no power overlaps in
-time) or, for `LowInv`, from slot 56. -/
-def invTbl : Nat := c.sl (if c.LowInv then 56 else CT)
+time) or, for `LowInv`, from slot 56, and for `LowInv6`, from slot 54. -/
+def invTbl : Nat := c.sl (if c.LowInv then 56 else if c.LowInv6 then 54 else CT)
 
 /-- `Z^(p-2)` and `k^(n-2)` into `ACC`, by divsteps (`k^(n-2)` by sliding
 windows unless `fastN`), in `invTmp` and `invTbl`. -/

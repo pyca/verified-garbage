@@ -906,7 +906,7 @@ theorem core_saved {s t : State} {base : Addr} {sp : BitVec 32} {size n : Nat} {
   intro p hp
   have hp' : 8 ≤ p.2 ∧ p.2 + 4 ≤ 24 := by
     simp only [slots, List.mem_cons, List.not_mem_nil, or_false] at hp
-    rcases hp with rfl | rfl | rfl | rfl <;> decide
+    rcases hp with rfl | rfl | rfl <;> decide
   rw [O.readW32 R nw (fun r hr => by
       simp only [coreRanges, List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl <;> simp only [slot_lin] <;> omega_using [hp']) (by omega_using [hz, hp'])]

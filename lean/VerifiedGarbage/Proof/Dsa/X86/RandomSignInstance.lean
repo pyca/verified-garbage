@@ -204,11 +204,11 @@ theorem randomPrevalidated_satisfiable :
 /-- A signer for validated keys, in the randomized wrapper. -/
 theorem randomSignPrevalidated_verified (F : SignFn) (hF : F.valid = Spec.Dsa.validatePrivateKeyBytes) :
     Verified target (code F.name F.code) (Spec.Dsa.randomSignPrevalidatedContract abi 236) := by
-  obtain ⟨name, code, valid, verified, noSp, depth⟩ := F
+  obtain ⟨name, code, valid, verified, noSp, fp, depth⟩ := F
   subst hF
-  exact ⟨fun s h => randomSign_correct ⟨name, code, _, verified, noSp, depth⟩ s
+  exact ⟨fun s h => randomSign_correct ⟨name, code, _, verified, noSp, fp, depth⟩ s
       (randomPrevalidated_pre h).1 (randomPrevalidated_pre h).2,
-    fun s t tr ur sf tf hs ht => randomSign_constantTime ⟨name, code, _, verified, noSp, depth⟩
+    fun s t tr ur sf tf hs ht => randomSign_constantTime ⟨name, code, _, verified, noSp, fp, depth⟩
       s t tr ur sf tf (randomPrevalidated_pre hs) (randomPrevalidated_pre ht),
     randomPrevalidated_satisfiable⟩
 
@@ -318,6 +318,7 @@ def prevalidatedSignFn : SignFn where
   valid := Spec.Dsa.validatePrivateKeyBytes
   verified := prevalidatedSigning_verified
   noSp := NoSp.of_all (by lit_decide)
+  fp := by lit_decide
   depth := by lit_decide
 
 theorem randomSigningPrevalidated_verified :

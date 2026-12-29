@@ -197,6 +197,6 @@ def body : Prog isa :=
   .seq (.block entry) (.seq clearAround (.seq (.loop (iteration search key) .e) (.block finish)))
 
 def code : Prog isa :=
-  .frame (.push [.ebx, .ebp, .esi, .edi]) (body search key) (.pop .ebx pushWords)
+  .frame (.push [.ebx, .ebx, .esi, .edi]) (body search key) (.pop .ebx pushWords)
 
 end VG.Impl.RsaKeyGen.X86.Generate

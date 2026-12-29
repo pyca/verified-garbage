@@ -27,7 +27,7 @@ namespace VG.Proof.RsaPkcs1Sig.X86.Rcv
 open VG VG.X86 VG.Proof.Rsa.X86.PrivChecked VG.Impl.RsaPkcs1Sig.X86.Verify VG.Proof.Bignum.X86
 open VG.Proof.Dsa.X86 (allocated freed allocated_esp freed_esp)
 
-def savedRegisters : List Reg := [.ebx, .ebp, .esi, .edi]
+def savedRegisters : List Reg := [.ebx, .ebx, .esi, .edi]
 def entered (s : State) : State := allocated VG.Impl.RsaPkcs1Sig.X86.Verify.frameBytes (pushed savedRegisters s)
 
 structure FnInput (g : Geometry) (bs : Fin 4 → List Byte) (s : State) : Prop where
@@ -525,6 +525,18 @@ theorem body_noSp (v : PublicImpl) : NoSp (body v.name v.code) := by
     (.seq' (.of_all (by decide +kernel)) (.seq' (.call' v.noSp)
       (.seq' (.of_all (by decide +kernel)) (.seq' (.of_all (by decide +kernel))
         (.seq' (.call' encodeBody_noSp) (.of_all (by decide +kernel))))))))
+
+theorem body_fp (v : PublicImpl) : noFp (body v.name v.code) = true := by
+  unfold body afterPub
+  exact noFp_seq (by decide +kernel) (noFp_ite (by decide +kernel)
+    (noFp_seq (by decide +kernel) (noFp_seq (noFp_call v.fp)
+      (noFp_seq (by decide +kernel) (noFp_seq (by decide +kernel)
+        (noFp_seq (noFp_call (by decide +kernel)) (by decide +kernel)))))))
+
+theorem inner_fp (v : PublicImpl) :
+    noFp (.seq (.frame (.alloc frameBytes) (body v.name v.code) (.free frameBytes))
+      (.block VG.Impl.RsaPkcs1Sig.X86.Sign.restore)) = true :=
+  noFp_seq (noFp_frame rfl (body_fp v) rfl) (by decide +kernel)
 
 theorem allocation_noSp (v : PublicImpl) :
     NoSp (.frame (.alloc frameBytes) (body v.name v.code) (.free frameBytes)) := by

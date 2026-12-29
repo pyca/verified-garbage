@@ -20,7 +20,7 @@ namespace VG.Proof.Fe58.AArch64
 
 open VG VG.AArch64 VG.Impl.Fe58.AArch64
 
-variable {b : Area}
+variable {b : Wide}
 
 /-- The number in two registers. -/
 def M.two (m : M) (h l : Reg) : Nat := (m.g l).toNat + 2 ^ 64 * (m.g h).toNat
@@ -545,7 +545,7 @@ theorem wrap_ok {u pv : Nat} {P : Reg} (hu : Rng u) {a c : Nat → Nat} {m : M} 
   let m₁ := ((((((m.set T0 (m.w (u + 0))).set T1 (m.w (u + 1))).set HP x).set PE (m.g PE <<< 1)).set PE y).set T0 (m.w (u + 0) + y)).set T1 (m.w (u + 1) + x)
   have t0 : m₁.g T0 = m.w (u + 0) + y := rfl
   have t1 : m₁.g T1 = m.w (u + 1) + x := rfl
-  have := b.le
+  have := b.wide
   obtain ⟨j, rfl⟩ : ∃ j, u = pv + j := ⟨u - pv, by omega⟩
   have hP : m₁.g P = b.base + BitVec.ofNat 64 (8 * pv) := by
     have := h.pm
@@ -950,7 +950,7 @@ theorem kp_set2 (m : M) (r : Reg) (x y : BitVec 64) : Kp [r] nW m ((m.set r x).s
 
 theorem lod_ok {X : Nat → Reg} (hX : Xr X) {m : M} (h0 : m.g .x0 = b.base) {n : Nat} (hn : n < 56) :
     T b (.block (lod X n)) m fun m' => (∀ i < 9, m'.g (X i) = m.w (9 * n + i)) ∧ Kp (frmR X) nW m m' := by
-  refine T.cons (slp_ok h0 hn) (T.mono (ld9_ok (u := 9 * n) (k := 0) hX.inj (fun h => ?_) (by simp only [M.set, ite_true]) rfl (by have := b.le; omega)) fun m₁ ⟨r1, k1⟩ =>
+  refine T.cons (slp_ok h0 hn) (T.mono (ld9_ok (u := 9 * n) (k := 0) hX.inj (fun h => ?_) (by simp only [M.set, ite_true]) rfl (by have := b.wide; omega)) fun m₁ ⟨r1, k1⟩ =>
     ⟨r1, (kp_set _ _ _).mono (rs' := frmR X) (by simp) (fun _ h => h) |>.trans k1 (fun r hr => List.mem_append_right _ hr) fun _ h => h⟩)
   obtain ⟨i, hi, e⟩ := List.mem_map.mp h
   exact hX.ne i (List.mem_range.mp hi) (by rw [e]; simp)
@@ -958,7 +958,7 @@ theorem lod_ok {X : Nat → Reg} (hX : Xr X) {m : M} (h0 : m.g .x0 = b.base) {n 
 /-- The registers `A` to a slot. -/
 theorem sto_ok {m : M} (h0 : m.g .x0 = b.base) {n : Nat} (hn : n < 56) :
     T b (.block (sto n)) m fun m' => (∀ i < 9, m'.w (9 * n + i) = m.g (A i)) ∧ Kp [OP] (fun j => 9 * n ≤ j ∧ j < 9 * n + 9) m m' := by
-  refine T.cons (slp_ok h0 hn) (T.mono (st9_ok (u := 9 * n) (k := 0) (by simp only [M.set, ite_true]) rfl (by have := b.le; omega)) fun m₁ ⟨r1, k1⟩ =>
+  refine T.cons (slp_ok h0 hn) (T.mono (st9_ok (u := 9 * n) (k := 0) (by simp only [M.set, ite_true]) rfl (by have := b.wide; omega)) fun m₁ ⟨r1, k1⟩ =>
     ⟨fun i hi => (r1 i hi).trans ((kp_set _ _ _).g _ ((by decide : ∀ i < 9, A i ∉ [OP]) i hi)), (kp_set _ _ _).mono (W' := fun j => 9 * n ≤ j ∧ j < 9 * n + 9) (fun _ h => h) (fun _ h => absurd h id) |>.trans k1 (by simp) fun _ h => h⟩)
 
 /-- Code for each limb, in `T0` and its register. -/

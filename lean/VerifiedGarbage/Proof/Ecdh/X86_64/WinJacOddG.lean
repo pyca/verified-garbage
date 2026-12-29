@@ -155,7 +155,7 @@ theorem mulQJEG_proj (hc : CfgOk c) (h46 : c.n = 4 ∨ c.n = 6) (hC : Law c.C) (
   obtain F₃ := F₁.unch h7 hn (fixedOk_winX.append (fixedOk_slW (l := [K]) (by decide))) U₃
   obtain e₃ : ∀ {i}, i < 45 → i ≠ K → sv c base s₃ i = sv c base s i := fun hi hne =>
     (sv_unch U₃ h7 hn hi (apart_append (apart_winX hi) (apart_slW (by simpa using hne)))).trans (v₁ hi hne)
-  obtain hM₃ := modP_of hc F₃.mp
+  obtain hM₃ := modP_of (size := size) hc F₃.mp
   obtain tv : ∀ {i}, i < 45 → i ≠ K → tmv c.C c.n base s₃ (c.sl i) = tmv c.C c.n base s (c.sl i) :=
     fun hi hne => by show toM _ _ (sv c base s₃ _) = toM _ _ (sv c base s _); rw [e₃ hi hne]
   generalize hkv : wordsVal s₁'.mem base (c.sl K) c.n = kO at hkO b₃ ek
@@ -261,7 +261,7 @@ theorem mulQJEG_proj (hc : CfgOk c) (h46 : c.n = 4 ∨ c.n = 6) (hC : Law c.C) (
     · exact List.mem_map.mpr ⟨TMP, by decide, rfl⟩
     · exact List.mem_map.mpr ⟨RY, by decide, rfl⟩
   obtain F₇ := F₄.unch h7 hn (fixedOk_slW (l := [PT, TMP, RY]) (by decide)) U47
-  obtain hM₇ := modP_of hc F₇.mp
+  obtain hM₇ := modP_of (size := size) hc F₇.mp
   obtain r47 : ∀ {i}, i < 45 → i ∉ [PT, TMP, RY] → sv c base s₇ i = sv c base s₄ i := fun hi h₁ =>
     sv_unch U47 h7 hn hi (apart_slW (by simpa using h₁))
   obtain rz₇ : wordsVal s₇.mem base (c.sl RZ) c.n < c.C.p := by

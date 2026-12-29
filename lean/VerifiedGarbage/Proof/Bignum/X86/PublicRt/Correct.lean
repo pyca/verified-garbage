@@ -30,7 +30,7 @@ theorem frame_saved {base out : Addr} {bytes len : Nat} {sp : BitVec 32} {m m' :
   intro p hp
   have B : p.2 + 4 ≤ 16 := by
     simp only [PublicFn.savedRegisters, List.mem_cons, List.not_mem_nil, or_false] at hp
-    rcases hp with rfl | rfl | rfl | rfl <;> decide
+    rcases hp with rfl | rfl | rfl <;> decide
   refine (F.readW (r := ⟨base, 16⟩) (Offset.contains_base _ B (by omega_using [B])) ?_ (by decide)).trans (S p hp)
   intro r hr
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr

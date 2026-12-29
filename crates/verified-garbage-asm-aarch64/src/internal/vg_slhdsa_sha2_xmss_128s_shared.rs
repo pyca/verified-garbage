@@ -20,9 +20,7 @@ cbnz x13, 20b
 .inst 0xd2803c0d,0xcb0c01ad,0xd348fdaa,0x8a0b014a,0x391d826a,0xd344fdaa,0x8a0b014a,0x391d866a
 .inst 0x8a0b01aa,0x391d8a6a,0xd2800016
 21:
-.inst 0x91000260,0x910002c1,0x91000282,0x910002a3
-bl {vg_slhdsa_sha2_wots4_n16_shared}
-.inst 0x910012d6,0xd10802c9
+.inst 0x91000260,0x910002c1,0x91000282,0x910002a3,0xf94023f0,0xd63f0200,0x910012d6,0xd10802c9
 cbnz x9, 21b
 .inst 0x9108c2aa,0x6f00e410,0x3d800150,0x3d800550,0x3d800950,0x3d800d50,0x3d801150,0x3d801550
 .inst 0x3d801950,0x3d801d50,0x3d802150,0xd2800009,0xf902ee69,0xd2800009,0xf902f269,0xd2800049
@@ -32,7 +30,6 @@ bl {vg_slhdsa_sha2_levels_n16_shared}
 .inst 0x3dcc3270,0x3d81f270,0xf9424674,0xf9424a75,0xf9424e76,0xf942527e,0xf9424273,0xa8c17bfd
 .inst 0xd65f03c0
 .p2align 6",
-        vg_slhdsa_sha2_wots4_n16_shared = sym crate::slhdsa_sha2_128s::vg_slhdsa_sha2_wots4_n16_shared::vg_slhdsa_sha2_wots4_n16_shared,
         vg_slhdsa_sha2_levels_n16_shared = sym crate::slhdsa_sha2_128s::vg_slhdsa_sha2_levels_n16_shared::vg_slhdsa_sha2_levels_n16_shared,
     )
 }

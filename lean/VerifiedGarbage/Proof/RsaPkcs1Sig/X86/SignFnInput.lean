@@ -14,7 +14,7 @@ namespace VG.Proof.RsaPkcs1Sig.X86.Sgn
 open VG VG.X86 VG.Proof.Rsa.X86.PrivChecked VG.Impl.RsaPkcs1Sig.X86.Sign VG.Proof.Bignum.X86
 open VG.Proof.Dsa.X86 (allocated freed allocated_esp freed_esp)
 
-def savedRegisters : List Reg := [.ebx, .ebp, .esi, .edi]
+def savedRegisters : List Reg := [.ebx, .ebx, .esi, .edi]
 def entered (s : State) : State := allocated VG.Impl.RsaPkcs1Sig.X86.Sign.frameBytes (pushed savedRegisters s)
 
 structure FnInput (g : Geometry) (bs : Fin 8 → List Byte) (s : State) : Prop where

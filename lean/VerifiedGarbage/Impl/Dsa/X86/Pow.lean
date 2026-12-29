@@ -29,7 +29,9 @@ encoding and the decoding need it.
 namespace VG.Impl.Dsa.X86.Pow
 open VG VG.X86 VG.Impl.Mont.X86 VG.Impl.Mont.X86.Dynamic
 
-def slots : List (Reg × Nat) := [(.ebx, 8), (.esi, 12), (.ebp, 16), (.edi, 20)]
+/-- The callee-saved registers but `ebp`, which no instruction writes, at slots 8 to 24
+(16 is unused). -/
+def slots : List (Reg × Nat) := [(.ebx, 8), (.esi, 12), (.edi, 20)]
 
 def save : List Instr :=
   [.mov .eax (.mem (at_ .esp 4))] ++

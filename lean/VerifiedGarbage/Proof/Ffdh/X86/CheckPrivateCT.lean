@@ -348,7 +348,7 @@ theorem operation_ok {s : State} (A : CheckPrivateABI s) :
     exact ⟨⟨_, List.mem_cons_self .., Region.contains_self _ _⟩,
       ⟨_, List.mem_cons_of_mem _ (List.mem_cons_self ..), Region.contains_self _ _⟩,
       ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..)), Region.contains_self _ _⟩⟩
-  exact wrap_ok (wrapABI A) (NoSp.of_all frameBody_all) hx (Out := []) (fun _ h => by cases h)
+  exact wrap_ok (wrapABI A) (NoSp.of_all frameBody_all) (by lit_decide) hx (Out := []) (fun _ h => by cases h)
     (fun _ h => by cases h)
     (P := fun _ e => Spec.Ffdh.domainValid (arg s 2).toNat (entryDom s) = true → e.toNat = spec s)
     (hP := fun _ _ _ _ h => h)

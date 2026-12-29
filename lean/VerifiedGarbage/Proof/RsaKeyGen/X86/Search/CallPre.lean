@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Proof.RsaKeyGen.X86.Search.Args
 public import VerifiedGarbage.Proof.Framework.X86.Call
 public import VerifiedGarbage.Proof.Framework.X86.Inline
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 public import VerifiedGarbage.Proof.RsaKeyGen.X86.CandidateABI
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Sig
@@ -37,6 +38,8 @@ structure Cand where
   code : Prog isa
   verified : Verified target code VG.Proof.RsaKeyGen.X86.Candidate.contract
   noSp : NoSp code
+  /-- It never writes `ebp`, which the search does not save. -/
+  fp : noFp code = true
   stack : stackUse code ≤ 152
 
 /-- The candidate, as the search calls it. -/

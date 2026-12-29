@@ -6,7 +6,7 @@
 
 vg_rsa_oaep_encrypt_precomputed:
 	push ebx
-	push ebp
+	push ebx
 	push esi
 	push edi
 	lea esp, [esp-144]
@@ -429,7 +429,6 @@ vg_rsa_oaep_encrypt_precomputed:
 	lea esp, [esp+144]
 	mov edi, DWORD PTR [esp]
 	mov esi, DWORD PTR [esp+4]
-	mov ebp, DWORD PTR [esp+8]
 	pop ebx
 	pop ebx
 	pop ebx
@@ -471,7 +470,7 @@ vg_rsa_oaep_encrypt_precomputed:
 
 vg_rsa_oaep_decrypt_precomputed:
 	push ebx
-	push ebp
+	push ebx
 	push esi
 	push edi
 	lea esp, [esp-144]
@@ -1034,7 +1033,6 @@ vg_rsa_oaep_decrypt_precomputed:
 	lea esp, [esp+144]
 	mov edi, DWORD PTR [esp]
 	mov esi, DWORD PTR [esp+4]
-	mov ebp, DWORD PTR [esp+8]
 	pop ebx
 	pop ebx
 	pop ebx

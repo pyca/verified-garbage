@@ -422,7 +422,7 @@ theorem entry_ok {s : State} {base : Addr} {size : Nat} {ptr : BitVec 32}
     rw [T.mem, S p hp]
     have H : p.1 ≠ .eax := by
       simp only [PublicFn.savedRegisters, List.mem_cons, List.not_mem_nil, or_false] at hp
-      rcases hp with rfl | rfl | rfl | rfl <;> decide
+      rcases hp with rfl | rfl | rfl <;> decide
     exact U.other _ H
   · refine ⟨?_, ?_, ?_⟩
     · intro reg hr
@@ -509,7 +509,7 @@ theorem bodyFrame_saved {g : CallGeometry} {s : State} {m m' : Mem} {regs : Reg 
   intro p hp
   have bound : p.2 + 4 ≤ 16 := by
     simp only [PublicFn.savedRegisters, List.mem_cons, List.not_mem_nil, or_false] at hp
-    rcases hp with rfl | rfl | rfl | rfl <;> decide
+    rcases hp with rfl | rfl | rfl <;> decide
   refine (f.readW (r := ⟨g.B, 16⟩) (Offset.contains_base _ bound (by omega_using [bound])) ?_ (by decide)).trans (saved p hp)
   intro r hr
   simp only [bodyWrites, List.mem_cons, List.not_mem_nil, or_false] at hr

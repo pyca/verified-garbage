@@ -5,6 +5,7 @@ public import VerifiedGarbage.Proof.Framework.Covers
 public import VerifiedGarbage.Proof.RsaKeyGen.X86.KeyABI
 public import VerifiedGarbage.Proof.RsaKeyGen.X86.Search.ABI
 public import VerifiedGarbage.Proof.Framework.X86.AllocFrame
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 public import VerifiedGarbage.Proof.Ffdh.X86.KeySearch.Zero
 public import VerifiedGarbage.Impl.RsaKeyGen.X86.Generate
 public import VerifiedGarbage.Proof.MlDsa.X86.Pack.Run
@@ -92,7 +93,7 @@ def GenInput (p : GenPublic) (s : State) : Prop := contract.pre s ∧ genOfState
 abbrev GenPublic.S1 (p : GenPublic) : BitVec 32 := p.sp - BitVec.ofNat 32 16
 
 /-- The registers the controller pushes, in order. -/
-abbrev pushRegs : List Reg := [.ebx, .ebp, .esi, .edi]
+abbrev pushRegs : List Reg := [.ebx, .ebx, .esi, .edi]
 
 /-- The regions the controller (and its callees) may write, and its stack. -/
 def changes (s : State) : List Region := [kR s, uR s, bR s, sR s, below (s.gpr .esp) 284]
@@ -157,12 +158,12 @@ theorem arg_frame (h : GenInput p s) {m m' : Mem} (hf : Frame (changes s) m m') 
 
 end GenInput
 
-/-- The saved registers, in the frame at `S1`: `edi`, `esi`, `ebp` and
-`ebx` from its base. -/
+/-- The saved registers, in the frame at `S1`: `edi`, `esi` and `ebx`
+(twice: `ebp`, which no instruction writes, is not saved) from its base. -/
 def Saved (m : Mem) (S1 : BitVec 32) (o : State) : Prop :=
   m.readW ((S1 + BitVec.ofNat 32 0).setWidth 64) 32 = o.gpr .edi ∧
     m.readW ((S1 + BitVec.ofNat 32 4).setWidth 64) 32 = o.gpr .esi ∧
-    m.readW ((S1 + BitVec.ofNat 32 8).setWidth 64) 32 = o.gpr .ebp ∧
+    m.readW ((S1 + BitVec.ofNat 32 8).setWidth 64) 32 = o.gpr .ebx ∧
     m.readW ((S1 + BitVec.ofNat 32 12).setWidth 64) 32 = o.gpr .ebx
 
 /-- The registers and memory every state inside the frame has: the frame,
@@ -1119,6 +1120,8 @@ structure Srch where
   code : Prog isa
   verified : Verified target code VG.Proof.RsaKeyGen.X86.Search.contract
   noSp : NoSp code
+  /-- It never writes `ebp`, which the controller does not save. -/
+  fp : noFp code = true
   stack : stackUse code ≤ 216
 
 /-- The search, as the controller calls it. -/
@@ -2114,6 +2117,8 @@ structure KeyImpl where
   code : Prog isa
   verified : Verified target code VG.Proof.RsaKeyGen.X86.Key.contract
   noSp : NoSp code
+  /-- It never writes `ebp`, which the controller does not save. -/
+  fp : noFp code = true
   stack : stackUse code ≤ 68
 
 /-- The key, as the controller calls it. -/

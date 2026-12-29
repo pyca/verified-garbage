@@ -62,13 +62,13 @@ theorem wots_pub {v₁ v₂ : State} {σ₁ σ₂ : State} {S sig : Addr} {j : N
   exact ⟨rfl, rfl, rfl, rfl⟩
 
 /-- A pass of the leaves' loop, in two runs at the same point. -/
-theorem body_ct (hz : Sz p) (T : Thash4Impl p.family p.n) (t4name wn : String) (hC : Callees p T t4name) (hh : Hps p.hp)
+theorem body_ct (hz : Sz p) (T : Thash4Impl p.family p.n) (t4name wn : String) {w4 : Prog isa} (hC : Callees p T t4name w4) (hh : Hps p.hp)
     {σ₁ σ₂ : State} {S sig : Addr} {pk₁ a₁ sk₁ M₁ pk₂ a₂ sk₂ M₂ : List Byte}
     (hR₁ : Regions σ₁ S [] ⟨sig, p.xmssSigLen⟩) (hR₂ : Regions σ₂ S [] ⟨sig, p.xmssSigLen⟩)
     (hidx₁ : (σ₁.gpr .x1).toNat < 2 ^ 32) (hidx₂ : (σ₂.gpr .x1).toNat < 2 ^ 32)
     (hsp : σ₁.sp = σ₂.sp) (m : Nat) :
     RelCT isa (fun a b => LI p σ₁ S sig pk₁ a₁ sk₁ M₁ m a ∧ LI p σ₂ S sig pk₂ a₂ sk₂ M₂ m b)
-      (leafCode p T t4name wn) fun _ _ => True := by
+      (leafCode p wn w4) fun _ _ => True := by
   have hhp : 2 ≤ p.hp := by rcases hh with h | h | h | h <;> omega
   have hhp9 : p.hp ≤ 9 := by rcases hh with h | h | h | h <;> omega
   have h4 := pow_hp hhp
@@ -156,7 +156,7 @@ theorem levels_pub {v₁ v₂ : State} {σ₁ σ₂ : State} {S AU : Addr}
 theorem hbCode_eq (hz : Sz p) : hbCode p = hbList p.n (2 * p.n + 3) p.hp := by rw [← hz.len]
 
 /-- The heights, in two runs. -/
-theorem heights_ct (hz : Sz p) (T : Thash4Impl p.family p.n) (t4name ln : String) (hC : Callees p T t4name) (hh : Hps p.hp)
+theorem heights_ct (hz : Sz p) (T : Thash4Impl p.family p.n) (t4name ln : String) {w4 : Prog isa} (hC : Callees p T t4name w4) (hh : Hps p.hp)
     {σ₁ σ₂ : State} {S sig : Addr} {pk₁ a₁ sk₁ M₁ pk₂ a₂ sk₂ M₂ : List Byte}
     (hR₁ : Regions σ₁ S [] ⟨sig, p.xmssSigLen⟩) (hR₂ : Regions σ₂ S [] ⟨sig, p.xmssSigLen⟩)
     (hidx₁ : (σ₁.gpr .x1).toNat < 2 ^ 32) (hidx₂ : (σ₂.gpr .x1).toNat < 2 ^ 32) (hsp : σ₁.sp = σ₂.sp) :
@@ -181,8 +181,8 @@ theorem heights_ct (hz : Sz p) (T : Thash4Impl p.family p.n) (t4name ln : String
 
 /-! ## Two runs of the whole function -/
 
-theorem xmss_ct (hz : Sz p) (T : Thash4Impl p.family p.n) (t4name wn ln : String) (hC : Callees p T t4name) (hh : Hps p.hp) :
-    ConstantTime isa (xmssContract p).pre (xmssContract p).pub (xmssCode p T t4name wn ln) := by
+theorem xmss_ct (hz : Sz p) (T : Thash4Impl p.family p.n) (t4name wn ln : String) {w4 : Prog isa} (hC : Callees p T t4name w4) (hh : Hps p.hp) :
+    ConstantTime isa (xmssContract p).pre (xmssContract p).pub (xmssCode p T t4name wn ln w4) := by
   have hhp : 2 ≤ p.hp := by rcases hh with h | h | h | h <;> omega
   have hhp9 : p.hp ≤ 9 := by rcases hh with h | h | h | h <;> omega
   intro s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂
@@ -194,7 +194,7 @@ theorem xmss_ct (hz : Sz p) (T : Thash4Impl p.family p.n) (t4name wn ln : String
   rw [eS] at hR₁ hE₁
   rw [eS₂] at hR₂ hE₂
   have hR₂' : Regions s₂ S [] ⟨s₁.gpr .x2, p.xmssSigLen⟩ := by rw [hp2]; exact hR₂
-  have hct : RelCT isa (fun a b => a = s₁ ∧ b = s₂) (xmssCode p T t4name wn ln) fun _ _ => True := by
+  have hct : RelCT isa (fun a b => a = s₁ ∧ b = s₂) (xmssCode p T t4name wn ln w4) fun _ _ => True := by
     unfold xmssCode Impl.SlhDsa.AArch64.Xmss.xmssTree
     refine relSeq (by
         have h := ct_entry (P := fun a b => a = s₁ ∧ b = s₂) hz.nv fun x y ⟨hx, hy⟩ => ⟨by rw [hx, hy, hp3],
@@ -259,27 +259,21 @@ theorem xsat_pre (hz : Sz p) (hhp9 : p.hp ≤ 9) : (xmssContract p).pre (xsat p)
 
 /-! ## `Verified` -/
 
-/-- `xmssTree` for the SHAKE parameter sets, with any `thash4`. -/
+/-- `xmssTree`, with any `thash4`, over its callees' proofs. -/
 theorem xmss_verified' (hz : Sz p) (hh : Hps p.hp) (T : Thash4Impl p.family p.n) (t4name wn ln : String)
-    (hC : Callees p T t4name) :
-    Verified AArch64.target (Impl.SlhDsa.AArch64.Xmss.xmssTree ⟨p.n, p.len⟩ p.hp t4name wn ln T.code)
+    {w4 : Prog isa} (hC : Callees p T t4name w4) :
+    Verified AArch64.target (Impl.SlhDsa.AArch64.Xmss.xmssTree ⟨p.n, p.len⟩ p.hp t4name wn ln T.code w4)
       (xmssContract p) := by
   have hhp : 2 ≤ p.hp := by rcases hh with h | h | h | h <;> omega
   have hhp9 : p.hp ≤ 9 := by rcases hh with h | h | h | h <;> omega
   exact ⟨xmss_correct hz T t4name wn ln hC hhp hhp9, xmss_ct hz T t4name wn ln hC hh, ⟨xsat p, xsat_pre hz hhp9⟩⟩
 
-/-- `Callees` from `levels`'s proof, `wotsLeaves4`'s being `wots4_verified`. -/
-theorem callees_of (hz : Sz p) (T : Thash4Impl p.family p.n) (t4name : String)
-    (hL : Verified AArch64.target (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ t4name T.code) (levelsContract p))
-    (hLf : (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ t4name T.code).aarch64Depth ≤ 3) : Callees p T t4name :=
-  ⟨Wots4.wots4_verified hz T t4name, Wots4.wots4_depth _ _ T.depth, hL, hLf⟩
-
-/-- `xmssTree` for the SHAKE parameter sets, with any `thash4`, over its
-callees' proofs. -/
-theorem xmss_verified (hz : Sz p) (hh : Hps p.hp) (T : Thash4Impl p.family p.n) (t4name wn ln : String) :
-    Verified AArch64.target (Impl.SlhDsa.AArch64.Xmss.xmssTree ⟨p.n, p.len⟩ p.hp t4name wn ln T.code)
+/-- `xmssTree`, with any `thash4` and `wotsLeaves4`. -/
+theorem xmss_verified (hz : Sz p) (hh : Hps p.hp) (T : Thash4Impl p.family p.n) (Z : Wots4.WotsImpl p)
+    (t4name wn ln : String) :
+    Verified AArch64.target (Impl.SlhDsa.AArch64.Xmss.xmssTree ⟨p.n, p.len⟩ p.hp t4name wn ln T.code Z.code)
       (xmssContract p) :=
   xmss_verified' hz hh T t4name wn ln
-    (callees_of hz T t4name (Levels.levels_verified hz T t4name) (Levels.levels_depth _ _ T.depth))
+    ⟨Z.verified, Z.depth, Levels.levels_verified hz T t4name, Levels.levels_depth _ _ T.depth⟩
 
 end VG.Proof.SlhDsa.AArch64.Xmss

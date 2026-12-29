@@ -14,15 +14,15 @@
 ///
 /// * `out` must be valid for reads and writes of 49 bytes.
 /// * `public` must be valid for reads of 97 bytes.
-/// * `scratch` must be valid for reads and writes of 8192 bytes.
+/// * `scratch` must be valid for reads and writes of 4096 bytes.
 /// * The contents of `scratch` on return are unspecified; the caller may reuse or destroy them.
 /// * `out` and `scratch` must not overlap each other or `public` (distinct Rust objects never do).
 /// * None of `out`, `public` and `scratch` may overlap the return address on the stack or the 32 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[allow(clippy::too_many_arguments)]
 #[inline]
-pub unsafe fn vg_ec_p384_compress_public_key_auto(_dit: verified_garbage_cpu::Dit<'_>, out: *mut [u8; 49], public: *const [u8; 97], scratch: *mut [u64; 1024]) -> u32 {
+pub unsafe fn vg_ec_p384_compress_public_key_auto(_dit: verified_garbage_cpu::Dit<'_>, out: *mut [u8; 49], public: *const [u8; 97], scratch: *mut [u64; 512]) -> u32 {
     /// The type of the implementations.
-    type Impl = unsafe extern "sysv64" fn(out: *mut [u8; 49], public: *const [u8; 97], scratch: *mut [u64; 1024]) -> u32;
+    type Impl = unsafe extern "sysv64" fn(out: *mut [u8; 49], public: *const [u8; 97], scratch: *mut [u64; 512]) -> u32;
     /// The implementation to run on this CPU (`VG.Rust.dispatcher`): one that needs only
     /// features the CPU has.
     #[cold]
@@ -38,7 +38,7 @@ pub unsafe fn vg_ec_p384_compress_public_key_auto(_dit: verified_garbage_cpu::Di
     /// The first call: chooses the implementation, records it in `CHOSEN` for the calls
     /// after it, and runs it.
     #[cold]
-    unsafe extern "sysv64" fn first(out: *mut [u8; 49], public: *const [u8; 97], scratch: *mut [u64; 1024]) -> u32 {
+    unsafe extern "sysv64" fn first(out: *mut [u8; 49], public: *const [u8; 97], scratch: *mut [u64; 512]) -> u32 {
         let f = select();
         CHOSEN.store(f as *mut (), core::sync::atomic::Ordering::Relaxed);
         // SAFETY: the caller's obligations, which are those of every implementation, `f`
@@ -66,15 +66,15 @@ pub unsafe fn vg_ec_p384_compress_public_key_auto(_dit: verified_garbage_cpu::Di
 ///
 /// * `out` must be valid for reads and writes of 97 bytes.
 /// * `public` must be valid for reads of 49 bytes.
-/// * `scratch` must be valid for reads and writes of 8192 bytes.
+/// * `scratch` must be valid for reads and writes of 4096 bytes.
 /// * The contents of `scratch` on return are unspecified; the caller may reuse or destroy them.
 /// * `out` and `scratch` must not overlap each other or `public` (distinct Rust objects never do).
 /// * None of `out`, `public` and `scratch` may overlap the return address on the stack or the 32 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[allow(clippy::too_many_arguments)]
 #[inline]
-pub unsafe fn vg_ec_p384_decompress_public_key_auto(_dit: verified_garbage_cpu::Dit<'_>, out: *mut [u8; 97], public: *const [u8; 49], scratch: *mut [u64; 1024]) -> u32 {
+pub unsafe fn vg_ec_p384_decompress_public_key_auto(_dit: verified_garbage_cpu::Dit<'_>, out: *mut [u8; 97], public: *const [u8; 49], scratch: *mut [u64; 512]) -> u32 {
     /// The type of the implementations.
-    type Impl = unsafe extern "sysv64" fn(out: *mut [u8; 97], public: *const [u8; 49], scratch: *mut [u64; 1024]) -> u32;
+    type Impl = unsafe extern "sysv64" fn(out: *mut [u8; 97], public: *const [u8; 49], scratch: *mut [u64; 512]) -> u32;
     /// The implementation to run on this CPU (`VG.Rust.dispatcher`): one that needs only
     /// features the CPU has.
     #[cold]
@@ -90,7 +90,7 @@ pub unsafe fn vg_ec_p384_decompress_public_key_auto(_dit: verified_garbage_cpu::
     /// The first call: chooses the implementation, records it in `CHOSEN` for the calls
     /// after it, and runs it.
     #[cold]
-    unsafe extern "sysv64" fn first(out: *mut [u8; 97], public: *const [u8; 49], scratch: *mut [u64; 1024]) -> u32 {
+    unsafe extern "sysv64" fn first(out: *mut [u8; 97], public: *const [u8; 49], scratch: *mut [u64; 512]) -> u32 {
         let f = select();
         CHOSEN.store(f as *mut (), core::sync::atomic::Ordering::Relaxed);
         // SAFETY: the caller's obligations, which are those of every implementation, `f`

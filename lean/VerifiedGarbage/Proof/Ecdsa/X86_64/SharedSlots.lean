@@ -35,11 +35,11 @@ theorem MP'_mo (c : Cfg) : c.MP'.mo = c.sl MP := rfl
 theorem MN'_mo (c : Cfg) : c.MN'.mo = c.sl MN := rfl
 
 /-- A slot apart from what an operation writes keeps its number. -/
-theorem sv_keep {M : Mod} (hMn : M.n = c.n) (hMt : M.tmp = c.sl TMP) (h7 : c.n < 10)
+theorem sv_keep {size : Nat} [Fits c size] {M : Mod} (hMn : M.n = c.n) (hMt : M.tmp = c.sl TMP) (h7 : c.n < 10)
     {base : Addr} (hn : base.toNat + size ≤ 2 ^ 64) {o : Nat} {s s' : State}
     (h : OpKeep M base (c.sl o) s s') {i : Nat} (hi : i < 45) (hio : i ≠ o) (hit : i ≠ TMP) :
     sv c base s' i = sv c base s i := by
-  have hl := sl_le c h7 hi
+  have hl := sl_leN size c h7 hi
   refine h.unch.wordsVal (fun w hw => ?_) (by omega_using [hn, hl])
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
   rcases hw with rfl | rfl
@@ -47,7 +47,7 @@ theorem sv_keep {M : Mod} (hMn : M.n = c.n) (hMt : M.tmp = c.sl TMP) (h7 : c.n <
   · rw [hMn, hMt]; exact sl_apart c hit
 
 /-- The modulus in slot `j` survives an operation writing another slot. -/
-theorem _root_.VG.Proof.Mont.ModOkW.keep {M M' : Mod} {m : Nat} {base : Addr} {s s' : State}
+theorem _root_.VG.Proof.Mont.ModOkW.keep {size : Nat} [Fits c size] {M M' : Mod} {m : Nat} {base : Addr} {s s' : State}
     (hM : ModOkW M size m s.mem base) {j : Nat} (hj : j < 45) (hmo : M.mo = c.sl j) (hMn : M.n = c.n)
     (hM'n : M'.n = c.n) (hM't : M'.tmp = c.sl TMP) (h7 : c.n < 10) (hn : base.toNat + size ≤ 2 ^ 64)
     {o : Nat} (h : OpKeep M' base (c.sl o) s s') (hjo : j ≠ o) (hjt : j ≠ TMP) :
@@ -72,40 +72,40 @@ theorem slots_apart {M : Mod} (hMn : M.n = c.n) (hMt : M.tmp = c.sl TMP) {jm : N
   exact ⟨sl_apart c hS.1, sl_apart c hS.2.1, sl_apart c hS.2.2.1, sl_apart c hS.2.2.2⟩
 
 /-- `[o] = [a] [b] R⁻¹ mod m`, on slots. -/
-theorem slMul_ok {M : Mod} {m : Nat} (hMn : M.n = c.n) (hMt : M.tmp = c.sl TMP) {jm : Nat}
+theorem slMul_ok {size : Nat} [Fits c size] {M : Mod} {m : Nat} (hMn : M.n = c.n) (hMt : M.tmp = c.sl TMP) {jm : Nat}
     (hMo : M.mo = c.sl jm) (h7 : c.n < 10) {base : Addr} {s : State}
     (hs : Scr s base size) (hM : ModOkW M size m s.mem base) {o a b : Nat} (ho : o < 45)
     (ha : a < 45) (hb : b < 45) (hS : SlotsOk o a b jm) (hB : sv c base s b < m) :
     WP isa (.block (mul M (c.sl o) (c.sl a) (c.sl b))) s fun s' => OpKeep M base (c.sl o) s s' ∧
       sv c base s' o < m ∧ sv c base s' o * 2 ^ (64 * c.n) % m = sv c base s a * sv c base s b % m := by
   have hA := slots_apart hMn hMt hMo hS
-  have := mul_ok hs hM (o := c.sl o) (a := c.sl a) (b := c.sl b) (by rw [hMn]; exact sl_le c h7 ho)
-    (by rw [hMn]; exact sl_le c h7 ha) (by rw [hMn]; exact sl_le c h7 hb) hA.1 hA.2.1 hA.2.2.1 hA.2.2.2
+  have := mul_ok hs hM (o := c.sl o) (a := c.sl a) (b := c.sl b) (by rw [hMn]; exact sl_leN size c h7 ho)
+    (by rw [hMn]; exact sl_leN size c h7 ha) (by rw [hMn]; exact sl_leN size c h7 hb) hA.1 hA.2.1 hA.2.2.1 hA.2.2.2
     (by rw [hMn]; exact hB)
   rw [hMn] at this
   exact this
 
 /-- A product modulo `n` on numbered slots, a call of P-521's `n`'s function
 or inline (`opProg`). -/
-theorem slMulN_ok (h7 : c.n < 10) {base : Addr} {s : State}
+theorem slMulN_ok {size : Nat} [Fits c size] (h7 : c.n < 10) {base : Addr} {s : State}
     (hs : Scr s base size) (hM : ModOkW c.MN' size c.C.n s.mem base) {o a b : Nat} (ho : o < 45)
     (ha : a < 45) (hb : b < 45) (hS : SlotsOk o a b MN) (hB : sv c base s b < c.C.n) :
     WP isa (opProgN c.MN' (.mul (c.sl o) (c.sl a) (c.sl b))).inline s fun s' => OpKeep c.MN' base (c.sl o) s s' ∧
       sv c base s' o < c.C.n ∧ sv c base s' o * 2 ^ (64 * c.n) % c.C.n = sv c base s a * sv c base s b % c.C.n :=
-  opMulNF_ok hs hM rfl rfl (sl_le c h7 ho) (sl_le c h7 ha) (sl_le c h7 hb) hB (slMul_ok (MN'_n c) (MN'_tmp c) (MN'_mo c) h7 hs hM ho ha hb hS hB)
+  opMulNF_ok hs hM rfl rfl (sl_leN size c h7 ho) (sl_leN size c h7 ha) (sl_leN size c h7 hb) hB (slMul_ok (MN'_n c) (MN'_tmp c) (MN'_mo c) h7 hs hM ho ha hb hS hB)
 
 /-- A product modulo `p` on numbered slots, a call of P-521's or P-384's
 `p`'s function or inline (`opProg`). -/
-theorem slMulP_ok (h7 : c.n < 10) {base : Addr} {s : State}
+theorem slMulP_ok {size : Nat} [Fits c size] (h7 : c.n < 10) {base : Addr} {s : State}
     (hs : Scr s base size) (hM : ModOkW c.MP' size c.C.p s.mem base) {o a b : Nat} (ho : o < 45)
     (ha : a < 45) (hb : b < 45) (hS : SlotsOk o a b MP) (hB : sv c base s b < c.C.p) :
     WP isa (opProg c.MP' (.mul (c.sl o) (c.sl a) (c.sl b))).inline s fun s' => OpKeep c.MP' base (c.sl o) s s' ∧
       sv c base s' o < c.C.p ∧ sv c base s' o * 2 ^ (64 * c.n) % c.C.p = sv c base s a * sv c base s b % c.C.p :=
-  opMulP_ok hs hM rfl (sl_le c h7 ho) (sl_le c h7 ha) (sl_le c h7 hb) hB
+  opMulP_ok hs hM rfl (sl_leN size c h7 ho) (sl_leN size c h7 ha) (sl_leN size c h7 hb) hB
     (slMul_ok (MP'_n c) (MP'_tmp c) (MP'_mo c) h7 hs hM ho ha hb hS hB)
 
 /-- A product modulo `p` of code that runs once (`coldFB`), on numbered slots. -/
-theorem slMulC_ok {fn : Option String} (h7 : c.n < 10) {base : Addr} {s : State}
+theorem slMulC_ok {size : Nat} [Fits c size] {fn : Option String} (h7 : c.n < 10) {base : Addr} {s : State}
     (hs : Scr s base size) (hM : ModOkW c.MP' size c.C.p s.mem base) {o a b : Nat} (ho : o < 45)
     (ha : a < 45) (hb : b < 45) (hS : SlotsOk o a b MP) (hB : sv c base s b < c.C.p) :
     WP isa (coldFB fn c.MP' [.mul (c.sl o) (c.sl a) (c.sl b)]).inline s fun s' => OpKeep c.MP' base (c.sl o) s s' ∧
@@ -114,12 +114,12 @@ theorem slMulC_ok {fn : Option String} (h7 : c.n < 10) {base : Addr} {s : State}
   | none => exact slMulP_ok h7 hs hM ho ha hb hS hB
   | some f =>
     have hM' := hM.coldMod f
-    exact WP.mono (opMulP_ok (M := coldMod f c.MP') hs hM' rfl (sl_le c h7 ho) (sl_le c h7 ha) (sl_le c h7 hb) hB
+    exact WP.mono (opMulP_ok (M := coldMod f c.MP') hs hM' rfl (sl_leN size c h7 ho) (sl_leN size c h7 ha) (sl_leN size c h7 hb) hB
       (slMul_ok (M := coldMod f c.MP') (MP'_n c) (MP'_tmp c) (MP'_mo c) h7 hs hM' ho ha hb hS hB))
       fun t ⟨k, l, e⟩ => ⟨⟨k.gpr, k.rd, k.wr, k.mem⟩, l, e⟩
 
 /-- A product modulo `p` of the finish (`Cfg.mulPF`), `opProg`'s, inlined. -/
-theorem slMulPF_ok (h7 : c.n < 10) {base : Addr} {s : State}
+theorem slMulPF_ok {size : Nat} [Fits c size] (h7 : c.n < 10) {base : Addr} {s : State}
     (hs : Scr s base size) (hM : ModOkW c.MP' size c.C.p s.mem base) {o a b : Nat} (ho : o < 45)
     (ha : a < 45) (hb : b < 45) (hS : SlotsOk o a b MP) (hB : sv c base s b < c.C.p) :
     WP isa (c.mulPF (c.sl o) (c.sl a) (c.sl b)).inline s fun s' => OpKeep c.MP' base (c.sl o) s s' ∧
@@ -127,7 +127,7 @@ theorem slMulPF_ok (h7 : c.n < 10) {base : Addr} {s : State}
   slMulP_ok h7 hs hM ho ha hb hS hB
 
 /-- A product modulo `p` of the public key's finish (`Cfg.mulPK`), `opProg`'s, inlined. -/
-theorem slMulPK_ok (h7 : c.n < 10) {base : Addr} {s : State}
+theorem slMulPK_ok {size : Nat} [Fits c size] (h7 : c.n < 10) {base : Addr} {s : State}
     (hs : Scr s base size) (hM : ModOkW c.MP' size c.C.p s.mem base) {o a b : Nat} (ho : o < 45)
     (ha : a < 45) (hb : b < 45) (hS : SlotsOk o a b MP) (hB : sv c base s b < c.C.p) :
     WP isa (c.mulPK (c.sl o) (c.sl a) (c.sl b)).inline s fun s' => OpKeep c.MP' base (c.sl o) s s' ∧
@@ -135,15 +135,15 @@ theorem slMulPK_ok (h7 : c.n < 10) {base : Addr} {s : State}
   slMulP_ok h7 hs hM ho ha hb hS hB
 
 /-- `[o] = ([a] + [b]) mod m`, on slots. -/
-theorem slAdd_ok {M : Mod} {m : Nat} (hMn : M.n = c.n) (hMt : M.tmp = c.sl TMP) {jm : Nat}
+theorem slAdd_ok {size : Nat} [Fits c size] {M : Mod} {m : Nat} (hMn : M.n = c.n) (hMt : M.tmp = c.sl TMP) {jm : Nat}
     (hMo : M.mo = c.sl jm) (h7 : c.n < 10) {base : Addr} {s : State}
     (hs : Scr s base size) (hM : ModOkW M size m s.mem base) {o a b : Nat} (ho : o < 45)
     (ha : a < 45) (hb : b < 45) (hS : SlotsOk o a b jm) (hAB : sv c base s a + sv c base s b < 2 * m) :
     WP isa (.block (add M (c.sl o) (c.sl a) (c.sl b))) s fun s' => OpKeep M base (c.sl o) s s' ∧
       sv c base s' o = (sv c base s a + sv c base s b) % m := by
   have hA := slots_apart hMn hMt hMo hS
-  have := add_ok hs hM (o := c.sl o) (a := c.sl a) (b := c.sl b) (by rw [hMn]; exact sl_le c h7 ho)
-    (by rw [hMn]; exact sl_le c h7 ha) (by rw [hMn]; exact sl_le c h7 hb) hA.1 hA.2.1 hA.2.2.1 hA.2.2.2
+  have := add_ok hs hM (o := c.sl o) (a := c.sl a) (b := c.sl b) (by rw [hMn]; exact sl_leN size c h7 ho)
+    (by rw [hMn]; exact sl_leN size c h7 ha) (by rw [hMn]; exact sl_leN size c h7 hb) hA.1 hA.2.1 hA.2.2.1 hA.2.2.2
     (by rw [hMn]; exact hAB)
   rw [hMn] at this
   exact this

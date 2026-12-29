@@ -48,12 +48,15 @@ theorem parL_Fn : ParL parFn := ⟨by decide +kernel, rfl, fun _ _ => rfl⟩
 def fK0 : List EntS := [⟨326, 1, 16777219, 0⟩, ⟨326, 2, 16777219, 0⟩, ⟨326, 3, 16777219, 0⟩, ⟨282, 1, 50331654, 0⟩, ⟨282, 3, 33554438, 0⟩, ⟨502, 0, 134217728, 0⟩, ⟨147, 0, 16777216, -16777215⟩, ⟨147, 1, 134217728, -134217727⟩, ⟨147, 2, 1073741824, -1073741823⟩, ⟨147, 3, 11883862, 0⟩, ⟨293, 0, 16777217, 0⟩, ⟨315, 0, 16777217, 0⟩]
 
 def fL : List BlkW := [
-  .loop [⟨524, 0, [⟨5, 1, false⟩]⟩, ⟨524, 1, [⟨0, 2, false⟩]⟩, ⟨524, 2, [⟨2, 2, false⟩]⟩, ⟨524, 3, [⟨3, 1, false⟩]⟩, ⟨370, 0, [⟨1, 1, false⟩]⟩, ⟨370, 1, [⟨1, 1, false⟩]⟩, ⟨370, 2, [⟨1, 1, false⟩]⟩, ⟨370, 3, [⟨4, 1, false⟩]⟩, ⟨326, 1, [⟨0, 1, false⟩]⟩, ⟨326, 2, [⟨1, 1, false⟩]⟩, ⟨326, 3, [⟨2, 1, false⟩]⟩, ⟨147, 0, [⟨6, 1, false⟩]⟩, ⟨147, 1, [⟨7, 1, false⟩]⟩, ⟨147, 2, [⟨8, 1, false⟩]⟩, ⟨147, 3, [⟨9, 1, false⟩]⟩, ⟨293, 0, [⟨10, 1, false⟩]⟩, ⟨315, 0, [⟨11, 1, false⟩]⟩] (LanesK.loopM6 0 0 0 [326, 282, 502] [⟨524, [[⟨2, 0, 1, false⟩], [⟨0, 1, 2, false⟩], [⟨0, 3, 2, false⟩], [⟨1, 1, 1, false⟩]]⟩, ⟨370, [[⟨0, 2, 1, false⟩], [⟨0, 2, 1, false⟩], [⟨0, 2, 1, false⟩], [⟨1, 3, 1, false⟩]]⟩]) (LanesK.loopM7 0 0 0 [326, 282, 502] [⟨524, [[⟨2, 0, 1, false⟩], [⟨0, 1, 2, false⟩], [⟨0, 3, 2, false⟩], [⟨1, 1, 1, false⟩]]⟩, ⟨370, [[⟨0, 2, 1, false⟩], [⟨0, 2, 1, false⟩], [⟨0, 2, 1, false⟩], [⟨1, 3, 1, false⟩]]⟩])
-    (LanesK.loopBody 0 0 0 [326, 282, 502] [⟨524, [[⟨2, 0, 1, false⟩], [⟨0, 1, 2, false⟩], [⟨0, 3, 2, false⟩], [⟨1, 1, 1, false⟩]]⟩, ⟨370, [[⟨0, 2, 1, false⟩], [⟨0, 2, 1, false⟩], [⟨0, 2, 1, false⟩], [⟨1, 3, 1, false⟩]]⟩]),
+  lpW [⟨524, 0, [⟨5, 1, false⟩]⟩, ⟨524, 1, [⟨0, 2, false⟩]⟩, ⟨524, 2, [⟨2, 2, false⟩]⟩, ⟨524, 3, [⟨3, 1, false⟩]⟩, ⟨370, 0, [⟨1, 1, false⟩]⟩, ⟨370, 1, [⟨1, 1, false⟩]⟩, ⟨370, 2, [⟨1, 1, false⟩]⟩, ⟨370, 3, [⟨4, 1, false⟩]⟩, ⟨326, 1, [⟨0, 1, false⟩]⟩, ⟨326, 2, [⟨1, 1, false⟩]⟩, ⟨326, 3, [⟨2, 1, false⟩]⟩, ⟨147, 0, [⟨6, 1, false⟩]⟩, ⟨147, 1, [⟨7, 1, false⟩]⟩, ⟨147, 2, [⟨8, 1, false⟩]⟩, ⟨147, 3, [⟨9, 1, false⟩]⟩, ⟨293, 0, [⟨10, 1, false⟩]⟩, ⟨315, 0, [⟨11, 1, false⟩]⟩]
+    [326, 282, 502]
+    [⟨524, [[⟨2, 0, 1, false⟩], [⟨0, 1, 2, false⟩], [⟨0, 3, 2, false⟩], [⟨1, 1, 1, false⟩]]⟩,
+    ⟨370, [[⟨0, 2, 1, false⟩], [⟨0, 2, 1, false⟩], [⟨0, 2, 1, false⟩], [⟨1, 3, 1, false⟩]]⟩],
   .lin [⟨524, 0, [⟨0, 1, false⟩]⟩, ⟨524, 1, [⟨1, 1, false⟩]⟩, ⟨524, 2, [⟨2, 1, false⟩]⟩, ⟨524, 3, [⟨3, 1, false⟩]⟩, ⟨370, 0, [⟨4, 1, false⟩]⟩, ⟨370, 1, [⟨5, 1, false⟩]⟩, ⟨370, 2, [⟨6, 1, false⟩]⟩, ⟨370, 3, [⟨7, 1, false⟩]⟩, ⟨326, 1, [⟨8, 1, false⟩]⟩, ⟨326, 2, [⟨9, 1, false⟩]⟩, ⟨326, 3, [⟨10, 1, false⟩]⟩, ⟨147, 0, [⟨11, 1, false⟩]⟩, ⟨147, 1, [⟨12, 1, false⟩]⟩, ⟨147, 2, [⟨13, 1, false⟩]⟩, ⟨147, 3, [⟨14, 1, false⟩]⟩, ⟨293, 0, [⟨15, 1, false⟩]⟩, ⟨315, 0, [⟨16, 1, false⟩]⟩] 16 16 [],
   .prod (.mul true true) 15744 10816 8000,
-  .loop [⟨370, 0, [⟨1, 1, false⟩]⟩, ⟨370, 1, [⟨3, 1, false⟩, ⟨0, 1, true⟩, ⟨7, 2, false⟩]⟩, ⟨370, 2, [⟨2, 1, false⟩]⟩, ⟨370, 3, []⟩, ⟨403, 0, [⟨11, 1, false⟩]⟩, ⟨403, 1, [⟨6, 1, false⟩]⟩, ⟨403, 2, [⟨12, 1, false⟩]⟩, ⟨403, 3, []⟩] (LanesK.loopM6 0 0 0 [282, 147, 293, 326, 315] [⟨370, [[⟨0, 1, 1, false⟩], [⟨0, 3, 1, false⟩, ⟨0, 0, 1, true⟩, ⟨1, 0, 2, false⟩], [⟨0, 2, 1, false⟩], []]⟩, ⟨403, [[⟨2, 0, 1, false⟩], [⟨3, 3, 1, false⟩], [⟨4, 0, 1, false⟩], []]⟩]) (LanesK.loopM7 0 0 0 [282, 147, 293, 326, 315] [⟨370, [[⟨0, 1, 1, false⟩], [⟨0, 3, 1, false⟩, ⟨0, 0, 1, true⟩, ⟨1, 0, 2, false⟩], [⟨0, 2, 1, false⟩], []]⟩, ⟨403, [[⟨2, 0, 1, false⟩], [⟨3, 3, 1, false⟩], [⟨4, 0, 1, false⟩], []]⟩])
-    (LanesK.loopBody 0 0 0 [282, 147, 293, 326, 315] [⟨370, [[⟨0, 1, 1, false⟩], [⟨0, 3, 1, false⟩, ⟨0, 0, 1, true⟩, ⟨1, 0, 2, false⟩], [⟨0, 2, 1, false⟩], []]⟩, ⟨403, [[⟨2, 0, 1, false⟩], [⟨3, 3, 1, false⟩], [⟨4, 0, 1, false⟩], []]⟩]),
+  lpW [⟨370, 0, [⟨1, 1, false⟩]⟩, ⟨370, 1, [⟨3, 1, false⟩, ⟨0, 1, true⟩, ⟨7, 2, false⟩]⟩, ⟨370, 2, [⟨2, 1, false⟩]⟩, ⟨370, 3, []⟩, ⟨403, 0, [⟨11, 1, false⟩]⟩, ⟨403, 1, [⟨6, 1, false⟩]⟩, ⟨403, 2, [⟨12, 1, false⟩]⟩, ⟨403, 3, []⟩]
+    [282, 147, 293, 326, 315]
+    [⟨370, [[⟨0, 1, 1, false⟩], [⟨0, 3, 1, false⟩, ⟨0, 0, 1, true⟩, ⟨1, 0, 2, false⟩], [⟨0, 2, 1, false⟩], []]⟩, ⟨403, [[⟨2, 0, 1, false⟩], [⟨3, 3, 1, false⟩], [⟨4, 0, 1, false⟩], []]⟩],
   .lin [⟨403, 0, [⟨4, 1, false⟩]⟩, ⟨403, 1, [⟨5, 1, false⟩]⟩, ⟨403, 2, [⟨6, 1, false⟩]⟩, ⟨403, 3, [⟨7, 1, false⟩]⟩, ⟨370, 0, [⟨0, 1, false⟩]⟩, ⟨370, 1, [⟨1, 1, false⟩]⟩, ⟨370, 2, [⟨2, 1, false⟩]⟩, ⟨370, 3, [⟨3, 1, false⟩]⟩] 16 16 [],
   .prod (.mul false true) 11872 10816 0]
 
@@ -72,11 +75,7 @@ theorem f_eq : (steps finSteps).inlineAll = seqCW (.block carA) mlW fL := by ker
 
 theorem f_run : RunW parFn Ya Yb Yc Yo (2 ^ 39 - 1) zK fK0 fL fK1 := by decide +kernel
 
-theorem f_num : numbered (fL.flatMap BlkW.blks) fIds = true := by decide +kernel
-
-theorem f_sym : symRun fS0 (fL.flatMap BlkW.blks) fIds = fS1 := by decide +kernel
-
-theorem f_obl : oblig fS0 (fL.flatMap BlkW.blks) fIds = fO := by decide +kernel
+theorem f_sym : symOk fS1 (fL.flatMap BlkW.blks) fS0 fIds fO = true := by decide +kernel
 
 theorem fO_ok : OkO 12 fO = true := by decide
 
@@ -88,7 +87,7 @@ theorem fin_wp (I : Nat → Fin p) {s : State} (hc : Ctx parFn s) (hk : KOk kFix
   rw [f_eq]
   refine run_okW parL_Fn hX39 (by decide) prodsFn f_run hc hk (hH.congr (y := fun i =>
       evF (envO I fO) (fS0.getD i [])) fun i hi => ?_) fun _ _ => by
-    rw [seqX_sym (envO I fO) (fL.flatMap BlkW.blks) fS0 fIds f_num (by rw [f_obl]; exact envO_ok fO 12 I fO_ok), f_sym]
+    rw [seqX_symOk (envO I fO) f_sym (envO_ok fO 12 I fO_ok)]
   have hi' : i < 12 := hi
   rw [show fS0.getD i [] = [⟨i, 1, false⟩] by revert hi'; decide +revert, evF_one, envO_low fO 12 I fO_ok i hi']
 

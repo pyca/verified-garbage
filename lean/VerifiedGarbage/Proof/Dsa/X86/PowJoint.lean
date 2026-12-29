@@ -1,5 +1,7 @@
 module
 
+import VerifiedGarbage.Proof.Framework.X86.KeepFp
+
 public import VerifiedGarbage.Proof.Dsa.X86.PowCorrect
 public import VerifiedGarbage.Proof.Dsa.X86.StackFrame
 import VerifiedGarbage.Proof.Dsa.X86.PowCallFrame
@@ -1466,6 +1468,7 @@ theorem body_ok {s : State} {base : Addr} {size n e m : Nat}
         wordsVal s.mem base (slot n 5) n ^ val32 s.mem base (slot n 8) e % m ∧
       OutsS base (s.gpr .esp) (scratch n) s.mem t.mem ∧
       (∀ r ∈ calleeSaved, t.gpr r = s.gpr r) ∧ t.rd = s.rd ∧ t.wr = s.wr := by
+  refine WP.of_fp (show noFp (body n e) = true by unfold body core; split <;> exact rfl) ?_
   have nw := E.nowrap
   have hz24 : 24 ≤ size := by simp only [contextBytes, slot, stride] at hz; omega_using [hz]
   unfold body
@@ -1483,7 +1486,7 @@ theorem body_ok {s : State} {base : Addr} {size n e m : Nat}
     fun v ⟨Vv, Ov, Kv⟩ => ?_)
   rw [uesp] at Ov
   refine WP.mono (restore_ok (Su.of_keeps Kv (by decide)) hz24 (core_saved Ov R nw hz24 Saved))
-    fun t R' => ⟨?_, ?_, R'.abi (by decide) (by decide) ?_, ?_, ?_⟩
+    fun t R' hbp => ⟨?_, ?_, R'.abiFp (by decide) (by decide) ?_ hbp, ?_, ?_⟩
   · rw [R'.mem, Vv, wordsVal_eq_val32, vals (by simp only [slot]; omega_using [])
       (by simp only [slot, stride]; omega_using [hn48]), vals (by simp only [slot]; omega_using [])
       (by simp only [slot, stride]; omega_using [hn48, hen]), ← wordsVal_eq_val32]
@@ -1509,6 +1512,7 @@ theorem body2_ok {s : State} {base : Addr} {size n e m : Nat}
           wordsVal s.mem base (slot n 7) n ^ val32 s.mem base (exp2 n) e % m ∧
       OutsS base (s.gpr .esp) (scratch n) s.mem t.mem ∧
       (∀ r ∈ calleeSaved, t.gpr r = s.gpr r) ∧ t.rd = s.rd ∧ t.wr = s.wr := by
+  refine WP.of_fp (show noFp (body2 n) = true from rfl) ?_
   have nw := E.nowrap
   have hz24 : 24 ≤ size := by simp only [contextBytes, slot, stride] at hz; omega_using [hz]
   unfold body2
@@ -1529,7 +1533,7 @@ theorem body2_ok {s : State} {base : Addr} {size n e m : Nat}
     fun v ⟨Vv, Ov, Kv⟩ => ?_)
   rw [uesp] at Ov
   refine WP.mono (restore_ok (Su.of_keeps Kv (by decide)) hz24 (core_saved Ov R nw hz24 Saved))
-    fun t R' => ⟨?_, ?_, R'.abi (by decide) (by decide) ?_, ?_, ?_⟩
+    fun t R' hbp => ⟨?_, ?_, R'.abiFp (by decide) (by decide) ?_ hbp, ?_, ?_⟩
   · rw [R'.mem, Vv, wv (d := slot n 5) (by simp only [slot]; omega_using [])
       (by simp only [slot, stride]; omega_using [hn48]),
       wv (d := slot n 7) (by simp only [slot]; omega_using [])

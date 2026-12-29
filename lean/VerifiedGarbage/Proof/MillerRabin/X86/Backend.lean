@@ -10,6 +10,8 @@ import VerifiedGarbage.Proof.Mont.X86.Sse2.Shape
 public import VerifiedGarbage.Impl.MillerRabin.X86.Round
 public import VerifiedGarbage.Proof.Rsa.MontContract
 import VerifiedGarbage.Proof.Framework.X86.CallWith
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
+meta import VerifiedGarbage.Proof.Framework.X86.KeepFp
 
 /-! ### `MillerRabin.X86.MontInstance`, which the modules that import this one used -/
 
@@ -49,6 +51,8 @@ open VG VG.X86
 
 theorem compact_noSp : NoSp VG.Impl.Mont.X86.Sse2.preparedBody := VG.Proof.Mont.X86.Sse2.preparedBody_NoSp
 
+theorem compact_fp : noFp VG.Impl.Mont.X86.Sse2.preparedBody = true := by lit_decide
+
 theorem compact_stack : stackUse VG.Impl.Mont.X86.Sse2.preparedBody ≤ 56 := by
   rw [VG.Proof.Mont.X86.Sse2.preparedBody_stack]
 
@@ -75,6 +79,8 @@ structure RoundImpl where
   stack (`X86.Scrub.calleeSide`), so that each proves only its own code,
   whatever the implementation (`Proof/Framework/X86/ScrubCall.lean`). -/
   scrub : calleeOk code = true
+  /-- It never writes ebp, so that its callers need not save it. -/
+  fp : noFp code = true
   suffix : String
   features : List String
 

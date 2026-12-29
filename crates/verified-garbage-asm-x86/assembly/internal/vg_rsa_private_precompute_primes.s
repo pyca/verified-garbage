@@ -7,7 +7,6 @@
 vg_rsa_private_precompute_primes:
 	mov eax, DWORD PTR [esp+68]
 	mov DWORD PTR [eax+32], ebx
-	mov DWORD PTR [eax+36], ebp
 	mov DWORD PTR [eax+40], esi
 	mov DWORD PTR [eax+44], edi
 	mov edi, eax
@@ -3464,7 +3463,6 @@ vg_rsa_private_precompute_primes:
 	mov eax, DWORD PTR [edi+8]
 	and eax, 1
 	mov ebx, DWORD PTR [edi+32]
-	mov ebp, DWORD PTR [edi+36]
 	mov esi, DWORD PTR [edi+40]
 	mov edi, DWORD PTR [edi+44]
 	ret

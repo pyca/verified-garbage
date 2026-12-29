@@ -23,7 +23,7 @@ macro_rules! codec {
                 use crate::arch::dispatch::$module::$compress;
                 let dit = crate::dit::public(crate::dit::Why::PublicKey);
                 let mut out = [0; $len + 1];
-                let mut ws = $crate::align::CacheAligned([0u64; 1024]);
+                let mut ws = $crate::align::CacheAligned([0u64; _]);
                 // SAFETY: all three arrays have the contract's lengths and
                 // occupy separate Rust objects. Their ranges cannot wrap or
                 // overlap the return address. The dispatcher calls only an
@@ -41,7 +41,7 @@ macro_rules! codec {
                 use crate::arch::dispatch::$module::$decompress;
                 let dit = crate::dit::public(crate::dit::Why::PublicKey);
                 let mut out = [0; 2 * $len + 1];
-                let mut ws = $crate::align::CacheAligned([0u64; 1024]);
+                let mut ws = $crate::align::CacheAligned([0u64; _]);
                 // SAFETY: all three arrays have the contract's lengths and
                 // occupy separate Rust objects. Their ranges cannot wrap or
                 // overlap the return address. The dispatcher calls only an

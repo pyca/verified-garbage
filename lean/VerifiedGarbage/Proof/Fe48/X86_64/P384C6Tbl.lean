@@ -17,7 +17,7 @@ import all Init.Data.Nat.Bitwise.Basic
 The table phase (`P384C6.tblSteps`), from the plane's seven states and the constants to the 32 entries (`x` and
 `2 y` of `P_5 ± … ± P_0` at a common scale), the point `P_0`'s coordinates at the end's scale and that scale: its
 blocks, in 16 parts of at most 8 products (`tL0`, …), are checked (`t_run0`, …), and their values follow the
-products' atoms (`t_sym0`, `t_obl0`, …).
+products' atoms (`t_sym0`, …).
 -/
 
 @[expose] public section
@@ -39,10 +39,6 @@ theorem parT_sub : SubZ parT.zs zN := by decide
 theorem prodsT : ProdsS parT Spec.P384.p 8 8 U 7 14 0 zN sqrNI mulNI := prodsC parT_sub
 
 theorem parL_T : ParL parT := ⟨by decide +kernel, rfl, fun _ _ => rfl⟩
-
-/-- Copies of four lanes: `(b, q)` moves the elements `q`, …, `q + 3` to the lanes of place `b`. -/
-def idO4 (l : List (Nat × Nat)) : List Out :=
-  l.flatMap fun p => (List.range 4).map fun j => ⟨p.1, j, [⟨p.2 + j, 1, false⟩]⟩
 
 /-- A block of linear combinations, a loop over the limbs. -/
 def lpB (o : List Out) (ins : List Nat) (outs : List Lanes.OutV) : BlkL :=
@@ -1084,131 +1080,67 @@ def tS16 : List (List Tm) := [[⟨512, 2, false⟩, ⟨407, 2, true⟩, ⟨28, 2
 
 theorem t_run0 : RunL parT 8 7 14 0 64 zN tK0 tL0 tK1 := by decide +kernel
 
-theorem t_num0 : numbered (tL0.map BlkL.blk) tIds0 = true := by decide +kernel
-
-theorem t_sym0 : symRun tS0 (tL0.map BlkL.blk) tIds0 = tS1 := by decide +kernel
-
-theorem t_obl0 : oblig tS0 (tL0.map BlkL.blk) tIds0 = tO0 := by decide +kernel
+theorem t_sym0 : symOk tS1 (tL0.map BlkL.blk) tS0 tIds0 tO0 = true := by decide +kernel
 
 theorem t_run1 : RunL parT 8 7 14 0 64 zN tK1 tL1 tK2 := by decide +kernel
 
-theorem t_num1 : numbered (tL1.map BlkL.blk) tIds1 = true := by decide +kernel
-
-theorem t_sym1 : symRun tS1 (tL1.map BlkL.blk) tIds1 = tS2 := by decide +kernel
-
-theorem t_obl1 : oblig tS1 (tL1.map BlkL.blk) tIds1 = tO1 := by decide +kernel
+theorem t_sym1 : symOk tS2 (tL1.map BlkL.blk) tS1 tIds1 tO1 = true := by decide +kernel
 
 theorem t_run2 : RunL parT 8 7 14 0 64 zN tK2 tL2 tK3 := by decide +kernel
 
-theorem t_num2 : numbered (tL2.map BlkL.blk) tIds2 = true := by decide +kernel
-
-theorem t_sym2 : symRun tS2 (tL2.map BlkL.blk) tIds2 = tS3 := by decide +kernel
-
-theorem t_obl2 : oblig tS2 (tL2.map BlkL.blk) tIds2 = tO2 := by decide +kernel
+theorem t_sym2 : symOk tS3 (tL2.map BlkL.blk) tS2 tIds2 tO2 = true := by decide +kernel
 
 theorem t_run3 : RunL parT 8 7 14 0 64 zN tK3 tL3 tK4 := by decide +kernel
 
-theorem t_num3 : numbered (tL3.map BlkL.blk) tIds3 = true := by decide +kernel
-
-theorem t_sym3 : symRun tS3 (tL3.map BlkL.blk) tIds3 = tS4 := by decide +kernel
-
-theorem t_obl3 : oblig tS3 (tL3.map BlkL.blk) tIds3 = tO3 := by decide +kernel
+theorem t_sym3 : symOk tS4 (tL3.map BlkL.blk) tS3 tIds3 tO3 = true := by decide +kernel
 
 theorem t_run4 : RunL parT 8 7 14 0 64 zN tK4 tL4 tK5 := by decide +kernel
 
-theorem t_num4 : numbered (tL4.map BlkL.blk) tIds4 = true := by decide +kernel
-
-theorem t_sym4 : symRun tS4 (tL4.map BlkL.blk) tIds4 = tS5 := by decide +kernel
-
-theorem t_obl4 : oblig tS4 (tL4.map BlkL.blk) tIds4 = tO4 := by decide +kernel
+theorem t_sym4 : symOk tS5 (tL4.map BlkL.blk) tS4 tIds4 tO4 = true := by decide +kernel
 
 theorem t_run5 : RunL parT 8 7 14 0 64 zN tK5 tL5 tK6 := by decide +kernel
 
-theorem t_num5 : numbered (tL5.map BlkL.blk) tIds5 = true := by decide +kernel
-
-theorem t_sym5 : symRun tS5 (tL5.map BlkL.blk) tIds5 = tS6 := by decide +kernel
-
-theorem t_obl5 : oblig tS5 (tL5.map BlkL.blk) tIds5 = tO5 := by decide +kernel
+theorem t_sym5 : symOk tS6 (tL5.map BlkL.blk) tS5 tIds5 tO5 = true := by decide +kernel
 
 theorem t_run6 : RunL parT 8 7 14 0 64 zN tK6 tL6 tK7 := by decide +kernel
 
-theorem t_num6 : numbered (tL6.map BlkL.blk) tIds6 = true := by decide +kernel
-
-theorem t_sym6 : symRun tS6 (tL6.map BlkL.blk) tIds6 = tS7 := by decide +kernel
-
-theorem t_obl6 : oblig tS6 (tL6.map BlkL.blk) tIds6 = tO6 := by decide +kernel
+theorem t_sym6 : symOk tS7 (tL6.map BlkL.blk) tS6 tIds6 tO6 = true := by decide +kernel
 
 theorem t_run7 : RunL parT 8 7 14 0 64 zN tK7 tL7 tK8 := by decide +kernel
 
-theorem t_num7 : numbered (tL7.map BlkL.blk) tIds7 = true := by decide +kernel
-
-theorem t_sym7 : symRun tS7 (tL7.map BlkL.blk) tIds7 = tS8 := by decide +kernel
-
-theorem t_obl7 : oblig tS7 (tL7.map BlkL.blk) tIds7 = tO7 := by decide +kernel
+theorem t_sym7 : symOk tS8 (tL7.map BlkL.blk) tS7 tIds7 tO7 = true := by decide +kernel
 
 theorem t_run8 : RunL parT 8 7 14 0 64 zN tK8 tL8 tK9 := by decide +kernel
 
-theorem t_num8 : numbered (tL8.map BlkL.blk) tIds8 = true := by decide +kernel
-
-theorem t_sym8 : symRun tS8 (tL8.map BlkL.blk) tIds8 = tS9 := by decide +kernel
-
-theorem t_obl8 : oblig tS8 (tL8.map BlkL.blk) tIds8 = tO8 := by decide +kernel
+theorem t_sym8 : symOk tS9 (tL8.map BlkL.blk) tS8 tIds8 tO8 = true := by decide +kernel
 
 theorem t_run9 : RunL parT 8 7 14 0 64 zN tK9 tL9 tK10 := by decide +kernel
 
-theorem t_num9 : numbered (tL9.map BlkL.blk) tIds9 = true := by decide +kernel
-
-theorem t_sym9 : symRun tS9 (tL9.map BlkL.blk) tIds9 = tS10 := by decide +kernel
-
-theorem t_obl9 : oblig tS9 (tL9.map BlkL.blk) tIds9 = tO9 := by decide +kernel
+theorem t_sym9 : symOk tS10 (tL9.map BlkL.blk) tS9 tIds9 tO9 = true := by decide +kernel
 
 theorem t_run10 : RunL parT 8 7 14 0 64 zN tK10 tL10 tK11 := by decide +kernel
 
-theorem t_num10 : numbered (tL10.map BlkL.blk) tIds10 = true := by decide +kernel
-
-theorem t_sym10 : symRun tS10 (tL10.map BlkL.blk) tIds10 = tS11 := by decide +kernel
-
-theorem t_obl10 : oblig tS10 (tL10.map BlkL.blk) tIds10 = tO10 := by decide +kernel
+theorem t_sym10 : symOk tS11 (tL10.map BlkL.blk) tS10 tIds10 tO10 = true := by decide +kernel
 
 theorem t_run11 : RunL parT 8 7 14 0 64 zN tK11 tL11 tK12 := by decide +kernel
 
-theorem t_num11 : numbered (tL11.map BlkL.blk) tIds11 = true := by decide +kernel
-
-theorem t_sym11 : symRun tS11 (tL11.map BlkL.blk) tIds11 = tS12 := by decide +kernel
-
-theorem t_obl11 : oblig tS11 (tL11.map BlkL.blk) tIds11 = tO11 := by decide +kernel
+theorem t_sym11 : symOk tS12 (tL11.map BlkL.blk) tS11 tIds11 tO11 = true := by decide +kernel
 
 theorem t_run12 : RunL parT 8 7 14 0 64 zN tK12 tL12 tK13 := by decide +kernel
 
-theorem t_num12 : numbered (tL12.map BlkL.blk) tIds12 = true := by decide +kernel
-
-theorem t_sym12 : symRun tS12 (tL12.map BlkL.blk) tIds12 = tS13 := by decide +kernel
-
-theorem t_obl12 : oblig tS12 (tL12.map BlkL.blk) tIds12 = tO12 := by decide +kernel
+theorem t_sym12 : symOk tS13 (tL12.map BlkL.blk) tS12 tIds12 tO12 = true := by decide +kernel
 
 theorem t_run13 : RunL parT 8 7 14 0 64 zN tK13 tL13 tK14 := by decide +kernel
 
-theorem t_num13 : numbered (tL13.map BlkL.blk) tIds13 = true := by decide +kernel
-
-theorem t_sym13 : symRun tS13 (tL13.map BlkL.blk) tIds13 = tS14 := by decide +kernel
-
-theorem t_obl13 : oblig tS13 (tL13.map BlkL.blk) tIds13 = tO13 := by decide +kernel
+theorem t_sym13 : symOk tS14 (tL13.map BlkL.blk) tS13 tIds13 tO13 = true := by decide +kernel
 
 theorem t_run14 : RunL parT 8 7 14 0 64 zN tK14 tL14 tK15 := by decide +kernel
 
-theorem t_num14 : numbered (tL14.map BlkL.blk) tIds14 = true := by decide +kernel
-
-theorem t_sym14 : symRun tS14 (tL14.map BlkL.blk) tIds14 = tS15 := by decide +kernel
-
-theorem t_obl14 : oblig tS14 (tL14.map BlkL.blk) tIds14 = tO14 := by decide +kernel
+theorem t_sym14 : symOk tS15 (tL14.map BlkL.blk) tS14 tIds14 tO14 = true := by decide +kernel
 
 theorem t_run15 : RunL parT 8 7 14 0 64 zN tK15 tL15 tK16 := by decide +kernel
 
-theorem t_num15 : numbered (tL15.map BlkL.blk) tIds15 = true := by decide +kernel
-
-theorem t_sym15 : symRun tS15 (tL15.map BlkL.blk) tIds15 = tS16 := by decide +kernel
-
-theorem t_obl15 : oblig tS15 (tL15.map BlkL.blk) tIds15 = tO15 := by decide +kernel
+theorem t_sym15 : symOk tS16 (tL15.map BlkL.blk) tS15 tIds15 tO15 = true := by decide +kernel
 
 theorem t_eq : (steps tblSteps).inlineAll = seqCL sqrNI mulNI (tL0 ++ tL1 ++ tL2 ++ tL3 ++ tL4 ++ tL5 ++ tL6 ++ tL7 ++ tL8 ++ tL9 ++ tL10 ++ tL11 ++ tL12 ++ tL13 ++ tL14 ++ tL15) := by kernel_rfl
 

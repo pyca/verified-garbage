@@ -6,7 +6,7 @@
 
 vg_rsa_prime_search:
 	push ebx
-	push ebp
+	push ebx
 	push esi
 	push edi
 	mov eax, DWORD PTR [esp+64]
@@ -214,7 +214,6 @@ vg_rsa_prime_search:
 	mov eax, ebx
 	mov edi, DWORD PTR [esp]
 	mov esi, DWORD PTR [esp+4]
-	mov ebp, DWORD PTR [esp+8]
 	pop ebx
 	pop ebx
 	pop ebx

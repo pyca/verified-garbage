@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ffdh_parameter_candidate_sieved() {
     core::arch::naked_asm!(
-        r#".base64 "i0QkIIlYIIloJIlwKIl4LInHjWQktPYEJACLRCRQiUQkBItEJFSJRCQIi0QkZItMJFSJRCQMi0QkVIlEJBCLRCRki0wkVAHIiUQkFItEJFSJRCQYi0QkZItMJFQByAHIiUQkHItEJFSJRCQguAAAAACJRCQkuAAAAACJRCQouAAAAACJRCQsuAAAAACJRCQwi0QkaIlEJDS4AAAAAIlEJDi4AAAAAIlEJDy4AAAAAIlEJECLRCRsiUQkRItEJHCJRCRIi0QkXIlHEItEJGCJRxSLRCRYiUcYi0QkNDtEJBA="
+        r#".base64 "i0QkIIlYIIlwKIl4LInHjWQktPYEJACLRCRQiUQkBItEJFSJRCQIi0QkZItMJFSJRCQMi0QkVIlEJBCLRCRki0wkVAHIiUQkFItEJFSJRCQYi0QkZItMJFQByAHIiUQkHItEJFSJRCQguAAAAACJRCQkuAAAAACJRCQouAAAAACJRCQsuAAAAACJRCQwi0QkaIlEJDS4AAAAAIlEJDi4AAAAAIlEJDy4AAAAAIlEJECLRCRsiUQkRItEJHCJRCRIi0QkXIlHEItEJGCJRxSLRCRYiUcYi0QkNDtEJBA="
 jb 20f
 .base64 "i0QkCIPAB4Pg+AHAg8Aga9AJAfqBwggNAACLTCQIg8EHg+H4uAAAAAA="
 22:
@@ -356,7 +356,7 @@ jne 284b
 jne 285b
 .base64 "i0cIg+ABuAAAAACLTxiJAbgAAAAAiUEEuAAAAAA="
 21:
-.base64 "jWQkTItfIItvJIt3KIt/LMM="
+.base64 "jWQkTItfIIt3KIt/LMM="
 .p2align 6"#,
         vg_rsa_chain_sbb_s = sym crate::rsa::vg_rsa_chain_sbb_s::vg_rsa_chain_sbb_s,
         vg_ffdh_prepare_wide = sym crate::ffdh::vg_ffdh_prepare_wide::vg_ffdh_prepare_wide,

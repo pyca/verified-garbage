@@ -6,7 +6,7 @@
 
 vg_rsa_pkcs1_decrypt_precomputed_body_sha256_shani:
 	push ebx
-	push ebp
+	push ebx
 	push esi
 	push edi
 	lea esp, [esp-104]
@@ -517,7 +517,6 @@ vg_rsa_pkcs1_decrypt_precomputed_body_sha256_shani:
 	lea esp, [esp+104]
 	mov edi, DWORD PTR [esp]
 	mov esi, DWORD PTR [esp+4]
-	mov ebp, DWORD PTR [esp+8]
 	pop ebx
 	pop ebx
 	pop ebx

@@ -72,8 +72,8 @@ theorem hfp (adx : Bool) : (code adx).allInstrs (fun i => !Taint.clobbers i .rbp
 theorem tailX (adx : Bool) : decompressTailX (code adx).inline = true := by
   cases adx <;> lit_decide
 
-theorem ct (adx : Bool) : ConstantTime isa (decompressContract Spec.P384.curve Impl.EcKey.Compressed.rootThreeModFour).pre
-    (decompressContract Spec.P384.curve Impl.EcKey.Compressed.rootThreeModFour).pub (code adx) := by
+theorem ct (adx : Bool) : ConstantTime isa (decompressContract Spec.P384.curve Impl.EcKey.Compressed.rootThreeModFour 4096).pre
+    (decompressContract Spec.P384.curve Impl.EcKey.Compressed.rootThreeModFour 4096).pub (code adx) := by
   cases adx <;> apply VG.Taint.constantTime (A := X86_64.taint) (Taint.ofRegs [.rdi, .rsi, .rdx, .rsp])
   all_goals first
     | (intro s₁ s₂ _ _ hp
@@ -97,26 +97,26 @@ theorem inlineOkS (adx : Bool) : (codeS adx).InlineOkN 2 = true := by
 theorem dead (adx : Bool) : Proof.P384.X86_64.Shared.Dead (code adx) "vg_ec_p384_decompress_public_key" := by
   cases adx <;> lit_decide
 
-theorem sat8 : ∃ s, (Spec.EcKey.P384.inst.decompressPublicKeyContract abi 8).pre s := by
+theorem sat8 : ∃ s, (Spec.EcKey.P384.inst.decompressPublicKeyContract abi 8 Spec.EcKey.P384.pointScratchWords).pre s := by
   sig_implies_sat [Spec.EcKey.P384.inst, Spec.EcKey.Instance.decompressPublicKeyContract,
-    Spec.EcKey.Instance.decompressPublicKeySig, Spec.P384.curve, Spec.EcKey.scratchWords,
-    abi, argRegs, decompressSatState] [decompressSatState] using (decompressSatState Spec.P384.curve.len)
+    Spec.EcKey.Instance.decompressPublicKeySig, Spec.P384.curve, Spec.EcKey.P384.pointScratchWords,
+    abi, argRegs, decompressSatState] [decompressSatState] using (decompressSatState Spec.P384.curve.len 4096)
 
-theorem sat : ∃ s, (Spec.EcKey.P384.inst.decompressPublicKeyContract abi 16).pre s := by
+theorem sat : ∃ s, (Spec.EcKey.P384.inst.decompressPublicKeyContract abi 16 Spec.EcKey.P384.pointScratchWords).pre s := by
   sig_implies_sat [Spec.EcKey.P384.inst, Spec.EcKey.Instance.decompressPublicKeyContract,
-    Spec.EcKey.Instance.decompressPublicKeySig, Spec.P384.curve, Spec.EcKey.scratchWords,
-    abi, argRegs, decompressSatState] [decompressSatState] using (decompressSatState Spec.P384.curve.len)
+    Spec.EcKey.Instance.decompressPublicKeySig, Spec.P384.curve, Spec.EcKey.P384.pointScratchWords,
+    abi, argRegs, decompressSatState] [decompressSatState] using (decompressSatState Spec.P384.curve.len 4096)
 
 theorem verified (hL : Law Spec.P384.curve) (hI : InvSounds) (adx : Bool) :
-    Verified target (codeS adx) (Spec.EcKey.P384.inst.decompressPublicKeyContract abi 16) := by
+    Verified target (codeS adx) (Spec.EcKey.P384.inst.decompressPublicKeyContract abi 16 Spec.EcKey.P384.pointScratchWords) := by
   have hc := (Inverse.cfg_ok hI adx).toBaseCfgOk
   have hp : chainOk Impl.EcKey.Compressed.X86_64.chainP384 (((Inverse.cfg adx).C.p + 1) / 4) = true := by
     cases adx <;> decide +kernel
   have hf := rootFacts_three_mod_four hL (show Spec.P384.curve.p % 4 = 3 by decide +kernel)
-  have h8 := decompress_implies Spec.EcKey.P384.inst _ hf sat8
+  have h8 := decompress_implies Spec.EcKey.P384.inst _ hf (words := Spec.EcKey.P384.pointScratchWords) sat8
   have h16 := Sig.stack_mono (n := 8) (n' := 16) (by decide) sat
-  have himp : (decompressContract Spec.P384.curve Impl.EcKey.Compressed.rootThreeModFour).Implies
-      (Spec.EcKey.P384.inst.decompressPublicKeyContract abi 16) :=
+  have himp : (decompressContract Spec.P384.curve Impl.EcKey.Compressed.rootThreeModFour 4096).Implies
+      (Spec.EcKey.P384.inst.decompressPublicKeyContract abi 16 Spec.EcKey.P384.pointScratchWords) :=
     ⟨fun s h => h8.pre s (h16.pre s h), fun s s' h hp => h8.post s s' (h16.pre s h) hp,
       fun s₁ s₂ h₁ h₂ hp => h8.pub s₁ s₂ (h16.pre s₁ h₁) (h16.pre s₂ h₂) (h16.pub s₁ s₂ h₁ h₂ hp), sat⟩
   refine Verified.outlined (inlineOk2 adx) (inlineOkS adx) (Proof.P384.X86_64.Shared.same (dead adx)) (by decide)
@@ -138,24 +138,24 @@ theorem codeSp (adx : Bool) : (codeS adx).all (fun i => !VG.X86_64.isa.writesSp 
 /-- `vg_ec_p384_decompress_public_key`, or its `_adx` variant, as emitted (`Impl.EcKey.P384.X86_64.Fn.decompress`), its cleanup
 included, meets its contract in constant time and returns without secret residue. -/
 theorem scrubbed.body (hL : Law Spec.P384.curve) (hI : InvSounds) (adx : Bool) :
-    VerifiedScrubbed target (Impl.EcKey.P384.X86_64.Fn.decompress.body (Inverse.cfg adx)) (Spec.EcKey.P384.inst.decompressPublicKeyApi.contract abi 16) 32 := by
+    VerifiedScrubbed target (Impl.EcKey.P384.X86_64.Fn.decompress.body (Inverse.cfg adx)) ((Spec.EcKey.P384.decompressPublicKeyApi Spec.EcKey.P384.pointScratchWords).contract abi 16) 32 := by
   cases adx <;>
-  exact X86_64.Scrub.verifiedScrubbedAll (api := Spec.EcKey.P384.inst.decompressPublicKeyApi)
+  exact X86_64.Scrub.verifiedScrubbedAll (api := Spec.EcKey.P384.decompressPublicKeyApi Spec.EcKey.P384.pointScratchWords)
     { code := codeS _
       verified := verified hL hI _
       stack := 16
-      spSafe := codeSp _ } .sse (EcKey.X86_64.Scrub.decompressOut _ _)
+      spSafe := codeSp _ } .sse (EcKey.X86_64.Scrub.decompressOut _ _ Spec.EcKey.P384.pointScratchWords)
 
 /-- `scrubbed.body` in a frame with a record. -/
 theorem scrubbed (hL : Law Spec.P384.curve) (hI : InvSounds) (adx : Bool) :
     VerifiedScrubbed target (Impl.EcKey.P384.X86_64.Fn.decompress (Inverse.cfg adx))
-      (Spec.EcKey.P384.inst.decompressPublicKeyApi.contract abi (16 + 16)) 32 := by
+      ((Spec.EcKey.P384.decompressPublicKeyApi Spec.EcKey.P384.pointScratchWords).contract abi (16 + 16)) 32 := by
   cases adx
   · exact X86_64.Scrub.framed_scrubKs (c := codeS false) (n := 16) (scrubbed.body hL hI false)
-      ((EcKey.X86_64.Scrub.decompressOut _ _)) (codeSp false) (by lit_decide) (Nat.le_refl _) (by lit_decide)
+      ((EcKey.X86_64.Scrub.decompressOut _ _ Spec.EcKey.P384.pointScratchWords)) (codeSp false) (by lit_decide) (Nat.le_refl _) (by lit_decide)
       (hsat := by exact VG.X86_64.sat_regsOf [] (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
   · exact X86_64.Scrub.framed_scrubKs (c := codeS true) (n := 16) (scrubbed.body hL hI true)
-      ((EcKey.X86_64.Scrub.decompressOut _ _)) (codeSp true) (by lit_decide) (Nat.le_refl _) (by lit_decide)
+      ((EcKey.X86_64.Scrub.decompressOut _ _ Spec.EcKey.P384.pointScratchWords)) (codeSp true) (by lit_decide) (Nat.le_refl _) (by lit_decide)
       (hsat := by exact VG.X86_64.sat_regsOf [] (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
 
 theorem spSafe (adx : Bool) :

@@ -1,5 +1,8 @@
 module
 
+import VerifiedGarbage.Proof.Framework.X86.KeepFp
+meta import VerifiedGarbage.Proof.Framework.X86.KeepFp
+
 public import VerifiedGarbage.Impl.Rsa.X86.Fn
 public import VerifiedGarbage.Impl.Rsa.X86.KeyCheck
 public import VerifiedGarbage.Impl.Rsa.X86.KeyCheckRt
@@ -368,7 +371,7 @@ theorem entry_ok (full : Bool) {s : State} {base : Addr} {size : Nat} {ptr : Bit
     rw [T.mem, S p hp]
     have H : p.1 ≠ .eax := by
       simp only [PublicFn.savedRegisters, List.mem_cons, List.not_mem_nil, or_false] at hp
-      rcases hp with rfl | rfl | rfl | rfl <;> decide
+      rcases hp with rfl | rfl | rfl <;> decide
     exact U.other _ H
   · refine ⟨?_, ?_, ?_⟩
     · intro reg hr
@@ -2148,7 +2151,7 @@ theorem body_saved {g : CallGeometry} {s : State} {m m' : Mem} {regs : Reg → B
   intro p hp
   have bound : p.2 + 4 ≤ 16 := by
     simp only [PublicFn.savedRegisters, List.mem_cons, List.not_mem_nil, or_false] at hp
-    rcases hp with rfl | rfl | rfl | rfl <;> decide
+    rcases hp with rfl | rfl | rfl <;> decide
   refine Eq.trans (Mem.readW_congr fun i hi => ?_) (saved p hp)
   have hi4 : i < 4 := by omega
   apply f
@@ -2163,6 +2166,7 @@ theorem operation_ok {full : Bool} {s : State} (a : ABI full s) :
     WP isa (VG.Impl.Rsa.X86.KeyCheckRt.code full) s fun t =>
       t.gpr .eax = BitVec.ofNat 32 (validity full (arg s 1).toNat (numbers (caller full s) s.mem)).toNat ∧
       abiPreserved s t := by
+  refine WP.of_fp (show noFp (VG.Impl.Rsa.X86.KeyCheckRt.code full) = true by cases full <;> lit_decide) ?_
   have low : 16 ≤ (caller full s).size := by have := a.used; omega
   have high : (caller full s).size ≤ 2 ^ 64 := by have := a.scratchBound; omega
   unfold VG.Impl.Rsa.X86.KeyCheckRt.code
@@ -2204,8 +2208,8 @@ theorem operation_ok {full : Bool} {s : State} (a : ABI full s) :
     · rw [espV]
       simp only [VG.Proof.Mont.ofs]
       bv_omega
-  refine WP.mono (entryRestore_ok iv.ws.workspace low saveV) fun t restored => ?_
-  refine ⟨?_, publicRestored_abi restored ((kv.1 _ (by decide)).trans (ku.1 _ (by decide))) ret⟩
+  refine WP.mono (entryRestore_ok iv.ws.workspace low saveV) fun t restored hbp => ?_
+  refine ⟨?_, publicRestored_abi restored ((kv.1 _ (by decide)).trans (ku.1 _ (by decide))) hbp ret⟩
   rw [numbers_entry a ou] at value
   rw [restored.other .eax (by decide)]
   exact value

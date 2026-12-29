@@ -239,7 +239,7 @@ abbrev heightsCode (p : Params) (T : Thash4Impl p.family p.n) (t4name ln : Strin
   Impl.SlhDsa.AArch64.Xmss.heights ⟨p.n, p.len⟩ p.hp t4name ln T.code
 
 /-- The heights: the call of `levels` on the leaves. -/
-theorem heights_ok (hz : Sz p) (T : Thash4Impl p.family p.n) (t4name ln : String) (hC : Callees p T t4name)
+theorem heights_ok (hz : Sz p) (T : Thash4Impl p.family p.n) (t4name ln : String) {w4 : Prog isa} (hC : Callees p T t4name w4)
     (hhp : 2 ≤ p.hp) (hhp9 : p.hp ≤ 9) {σ : State} {S sig : Addr} {pk a sk M : List Byte}
     (hR : Regions σ S [] ⟨sig, p.xmssSigLen⟩) (hidx : (σ.gpr .x1).toNat < 2 ^ 32)
     {u : State} (hI : LInv p σ S sig pk a sk M (2 ^ (p.hp - 2)) u) :
@@ -422,16 +422,16 @@ theorem heights_ok (hz : Sz p) (T : Thash4Impl p.family p.n) (t4name ln : String
 /-! ## The whole function -/
 
 /-- `xmssTree`'s code. -/
-abbrev xmssCode (p : Params) (T : Thash4Impl p.family p.n) (t4name wn ln : String) : Prog isa :=
-  Impl.SlhDsa.AArch64.Xmss.xmssTree ⟨p.n, p.len⟩ p.hp t4name wn ln T.code
+abbrev xmssCode (p : Params) (T : Thash4Impl p.family p.n) (t4name wn ln : String) (w4 : Prog isa) : Prog isa :=
+  Impl.SlhDsa.AArch64.Xmss.xmssTree ⟨p.n, p.len⟩ p.hp t4name wn ln T.code w4
 
 theorem restore1_eq : Impl.SlhDsa.AArch64.restoreRegs 1 Impl.SlhDsa.AArch64.Xmss.saved =
     Impl.SlhDsa.AArch64.restoreRegsAt 1152 [.x19, .x20, .x21, .x22, .x30] := rfl
 
 /-- `xmssTree`, from its precondition: its postcondition and the calling convention. -/
-theorem xmss_wp (hz : Sz p) (T : Thash4Impl p.family p.n) (t4name wn ln : String) (hC : Callees p T t4name)
+theorem xmss_wp (hz : Sz p) (T : Thash4Impl p.family p.n) (t4name wn ln : String) {w4 : Prog isa} (hC : Callees p T t4name w4)
     (hhp : 2 ≤ p.hp) (hhp9 : p.hp ≤ 9) {s : State} (hpre : (xmssContract p).pre s) :
-    WP isa (xmssCode p T t4name wn ln) s fun s' => abiPreserved s s' ∧ (xmssContract p).post s s' := by
+    WP isa (xmssCode p T t4name wn ln w4) s fun s' => abiPreserved s s' ∧ (xmssContract p).post s s' := by
   have hn32 := hz.n32
   have hn8 := hz.n8
   have eN : Layout.oN = 12480 := rfl
@@ -500,10 +500,10 @@ theorem xmss_wp (hz : Sz p) (T : Thash4Impl p.family p.n) (t4name wn ln : String
     exact hw.xsig hi
 
 /-- The first part of `Verified`. -/
-theorem xmss_correct (hz : Sz p) (T : Thash4Impl p.family p.n) (t4name wn ln : String) (hC : Callees p T t4name)
+theorem xmss_correct (hz : Sz p) (T : Thash4Impl p.family p.n) (t4name wn ln : String) {w4 : Prog isa} (hC : Callees p T t4name w4)
     (hhp : 2 ≤ p.hp) (hhp9 : p.hp ≤ 9) :
     ∀ s, (xmssContract p).pre s → ∃ t s',
-      Exec isa (xmssCode p T t4name wn ln) s t s' ∧ abiPreserved s s' ∧ (xmssContract p).post s s' :=
+      Exec isa (xmssCode p T t4name wn ln w4) s t s' ∧ abiPreserved s s' ∧ (xmssContract p).post s s' :=
   fun s h => by
     obtain ⟨t, s', e, abi, post⟩ := xmss_wp hz T t4name wn ln hC hhp hhp9 h
     exact ⟨t, s', e, abi, post⟩

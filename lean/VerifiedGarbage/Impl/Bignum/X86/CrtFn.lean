@@ -12,7 +12,7 @@ and restored from it.
 namespace VG.Impl.Bignum.X86.Crt
 open VG VG.X86 VG.Impl.Mont.X86 VG.Impl.Mont.X86.Dynamic
 
-def savedRegisters : List (Reg × Nat) := [(.ebx, 32), (.ebp, 36), (.esi, 40), (.edi, 44)]
+def savedRegisters : List (Reg × Nat) := [(.ebx, 32), (.esi, 40), (.edi, 44)]
 def save : List Instr := savedRegisters.map fun (r, d) => .store (at_ .eax d) r
 def restore : List Instr := savedRegisters.map fun (r, d) => .mov r (.mem (sc d))
 

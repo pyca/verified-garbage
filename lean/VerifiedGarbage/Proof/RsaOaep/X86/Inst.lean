@@ -1448,7 +1448,7 @@ open VG VG.X86.Wp VG.Impl.RsaOaep.X86 VG.Proof.RsaPkcs1Sig.X86 VG.Proof.RsaPss.X
 open VG.X86 hiding frameBytes
 open VG.Impl.RsaPss.X86 (frameBytes seqs countLoop zeroLoop)
 open VG.Proof.HashTable.X86 (TVar tables tableOf fnsOf names Coh held_tableOf hashAt_tableOf tabFacts_entered
-  fnsOf_noSp)
+  fnsOf_noSp fnsOf_fp)
 
 variable (h : OHash)
 
@@ -1502,6 +1502,18 @@ theorem tail_noSp (G : Impl.Pbkdf2.Stream.X86.Hash) (cs : OCerts G) {f : Fns} (h
 theorem body_noSp {f : Fns} (hi : ∀ q ∈ f.init, NoSp q.2) (hu : ∀ q ∈ f.upd, NoSp q.2) (hf : ∀ q ∈ f.fin, NoSp q.2)
     (c : Ver.PublicImpl) : NoSp (encBody f c.name c.code) :=
   tail_noSp (dShape 20) (certsAll _) hi hu hf c
+
+theorem body_fp {f : Fns} (hi : ∀ q ∈ f.init, noFp q.2 = true) (hu : ∀ q ∈ f.upd, noFp q.2 = true) (hf : ∀ q ∈ f.fin, noFp q.2 = true)
+    (c : Ver.PublicImpl) : noFp (encBody f c.name c.code) = true := by
+  obtain hm := mgfX_fp hi hu hf (sj := 12) (j := 17)
+  obtain hl := hashLabelT_fp hi hu hf (sj := 12) (j := 6) (o := Impl.RsaPss.X86.oDig)
+  have hc := c.fp
+  simp only [encBody, encMain, encEm, encFail, seqs]
+  repeat' (first
+    | with_reducible apply noFp_seq | with_reducible apply noFp_ite | with_reducible apply noFp_loop
+    | with_reducible apply noFp_call
+    | with_reducible assumption
+    | exact rfl)
 
 /-! ## The entry -/
 
@@ -1575,8 +1587,9 @@ theorem code_ok (hc : Coh vs) (c : Ver.PublicImpl) {s : State} (hs : (espec vs).
   obtain ⟨hsp0, hfit4⟩ := spec_sp hs
   obtain hsp : 16 + frameBytes ≤ (s.gpr .esp).toNat := by simp only [stackBytes, frameBytes] at hsp0 ⊢; omega_using [hsp0]
   obtain ⟨ni, nu, nf⟩ := fnsOf_noSp vs
+  obtain ⟨fi, fu, ff⟩ := fnsOf_fp vs
   obtain hb := (body_vp w₁.g (epw (vs := vs) s s w w₁) w.g (fun _ x => x) (fun _ x => x) (fne_of hw) c).wp _ _ he
-  refine WP.mono (wrap_ok (F := frameBytes) (by decide) (body_noSp ni nu nf c) hsp hfit4
+  refine WP.mono (wrap_ok (F := frameBytes) (by decide) (body_noSp ni nu nf c) (body_fp fi fu ff c) hsp hfit4
     (W := ((epw (vs := vs) s s w w₁).lay w₁.g.H.D).W)
     (Q := fun r m => Res w₁.g w.g (epw (vs := vs) s s w w₁) (entered frameBytes s) m r) (fun r hr => ?_)
     (WP.mono hb fun u hu => ⟨hu.1.1.2.frame, hu.1.2⟩) (fun r m m' fl hres => ?_)) fun t ⟨abi, res⟩ => ⟨abi, ?_⟩

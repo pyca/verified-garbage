@@ -70,6 +70,7 @@ structure ScalKeeps (xb xt : Reg) (W : Nat) (s s' : State) : Prop where
   mem : ∀ z, (∀ o < W, z ≠ s.gpr xb + BitVec.ofNat 64 o) → s'.mem z = s.mem z
   rd : s'.rd = s.rd
   wr : s'.wr = s.wr
+  syms : s'.syms = s.syms
 
 theorem scalOk_fp {xb xt : Reg} {W : Nat} {i : Instr} (h : scalOk xb xt W i = true) :
     ∃ F, fp xb i = some F ∧ F.vr = 0 ∧ F.vw = 0 ∧ F.mw >>> W = 0 ∧
@@ -93,7 +94,7 @@ theorem scal_keeps {xb xt : Reg} {W : Nat} {i : Instr} (h : scalOk xb xt W i = t
   obtain ⟨F, hf, -, hvw, hmw, hb, ht⟩ := scalOk_fp h
   have fr := frame hf he
   exact ⟨funext fun r => fr.v r (by rw [hvw, Nat.zero_testBit]), fr.gpr _ hb, fr.gpr _ ht,
-    fun z hz => fr.mem z fun o ho => hz o (mw_lt hmw ho), fr.rd, fr.wr⟩
+    fun z hz => fr.mem z fun o ho => hz o (mw_lt hmw ho), fr.rd, fr.wr, fr.syms⟩
 
 /-- Scalar code runs alike with a vector register set, which it keeps. -/
 theorem scal_setV {xb xt : Reg} {W : Nat} {i : Instr} (h : scalOk xb xt W i = true) (s : State)
@@ -101,7 +102,7 @@ theorem scal_setV {xb xt : Reg} {W : Nat} {i : Instr} (h : scalOk xb xt W i = tr
   obtain ⟨F, hf, hvr, hvw, -, hb, -⟩ := scalOk_fp h
   have rd : Reads xb F s (s.setV d x) :=
     { gpr := fun _ _ => rfl, v := fun r hr => by rw [hvr] at hr; simp at hr, c := fun _ => rfl,
-      base := rfl, mem := fun _ _ => rfl, any := fun _ => rfl, rd := rfl, wr := rfl }
+      base := rfl, mem := fun _ _ => rfl, any := fun _ => rfl, rd := rfl, wr := rfl, syms := rfl }
   cases e : exec i s with
   | none =>
     cases e' : exec i (s.setV d x) with
@@ -168,7 +169,7 @@ theorem vres_keeps {xb xt : Reg} {W T : Nat} {y : Instr} (hy : vecOk xt T y = tr
           any := fun ha => by
             cases op <;> simp only [VOp.fp, reduceCtorEq, Option.some.injEq] at e <;> subst e <;>
               simp [vecFp] at ha,
-          rd := hk.rd, wr := hk.wr }
+          rd := hk.rd, wr := hk.wr, syms := hk.syms }
       exact VOp.det e rd
   case ldrq t n off =>
     simp only [Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at hy

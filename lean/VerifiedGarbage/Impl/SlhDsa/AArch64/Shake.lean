@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.SlhDsa.AArch64.Wots
 public import VerifiedGarbage.Impl.SlhDsa.AArch64.Xmss
 public import VerifiedGarbage.Impl.SlhDsa.AArch64.Fors
 public import VerifiedGarbage.Impl.Sha3.AArch64.Stream
@@ -62,6 +63,8 @@ structure Fns where
   t1name : String
   t1 : Prog isa
   wotsName : String
+  /-- `wotsLeaves4`, which a variant may have its own code for. -/
+  wots : Prog isa
   levelsName : String
   xmssName : String
   forsName : String
@@ -90,6 +93,7 @@ def Fns.ofVariant (sha3 apple : Bool) (sfx : String) (set : String) : Fns where
   t1name := s!"vg_slhdsa_shake_thash2_n{p.n}{sfx}"
   t1 := Thash4.thash4 p.n sha3 apple true
   wotsName := s!"vg_slhdsa_shake_wots4_n{p.n}_shared"
+  wots := Wots.wotsLeaves4 ⟨p.n, p.len⟩ s!"vg_slhdsa_shake_thash4_n{p.n}{sfx}" (Thash4.thash4 p.n sha3 apple)
   levelsName := s!"vg_slhdsa_shake_levels_n{p.n}_shared"
   xmssName := s!"vg_slhdsa_shake_xmss_{set}_shared"
   forsName := s!"vg_slhdsa_shake_fors_{set}_shared"
@@ -97,20 +101,21 @@ def Fns.ofVariant (sha3 apple : Bool) (sfx : String) (set : String) : Fns where
   prep := .block []
 
 /-- The functions of the SHA2 parameter set `p`, named `set`, over the
-`thash4` `t4` and `thash1` `t1` whose names end with `sfx`:
-`vg_slhdsa_sha2_thash4_n16{sfx}`, `vg_slhdsa_sha2_thash1_n16{sfx}`; the
-tree functions call them, and the functions the Rust code calls the
-variant's SHA-256 functions, through the entry frame in the emitted code
-(`Fn.lean`), so the tree functions' names are independent of the variant,
-as `Fns.ofVariant` names them for SHAKE. Their code hashes nothing with
+`thash4` `t4`, `thash1` `t1` and `wotsLeaves4` `wots` whose names end with
+`sfx`: `vg_slhdsa_sha2_thash4_n16{sfx}`, `vg_slhdsa_sha2_thash1_n16{sfx}`,
+`vg_slhdsa_sha2_wots4_n16{sfx}`; the tree functions call them, and the
+functions the Rust code calls the variant's SHA-256 functions, through the
+entry frame in the emitted code (`Fn.lean`), so the tree functions' names are
+independent of the variant, as `Fns.ofVariant` names them for SHAKE. Their code hashes nothing with
 Keccak, so `keccak` is the general registers' (which nothing calls); `prep`
 computes `thash4`'s table. -/
-def Fns.ofSha2 (t4 t1 prep : Prog isa) (sfx : String) (set : String) : Fns where
+def Fns.ofSha2 (t4 t1 wots prep : Prog isa) (sfx : String) (set : String) : Fns where
   t4name := s!"vg_slhdsa_sha2_thash4_n{p.n}{sfx}"
   t4 := t4
   t1name := s!"vg_slhdsa_sha2_thash1_n{p.n}{sfx}"
   t1 := t1
-  wotsName := s!"vg_slhdsa_sha2_wots4_n{p.n}_shared"
+  wotsName := s!"vg_slhdsa_sha2_wots4_n{p.n}{sfx}"
+  wots := wots
   levelsName := s!"vg_slhdsa_sha2_levels_n{p.n}_shared"
   xmssName := s!"vg_slhdsa_sha2_xmss_{set}_shared"
   forsName := s!"vg_slhdsa_sha2_fors_{set}_shared"
@@ -122,7 +127,7 @@ def layout : Layout := ⟨p.n, p.len⟩
 
 /-- The code of `levels`, `xmssTree` and `forsSign` for `p`. -/
 def levelsCode : Prog isa := Tree.levels (layout p) f.t4name f.t4
-def xmssCode : Prog isa := Xmss.xmssTree (layout p) p.hp f.t4name f.wotsName f.levelsName f.t4
+def xmssCode : Prog isa := Xmss.xmssTree (layout p) p.hp f.t4name f.wotsName f.levelsName f.t4 f.wots
 def forsCode : Prog isa := Fors.forsSign (layout p) p.a p.k f.t4name f.levelsName f.t4
 
 /-- `PK.seed` (at `oPkSeed`) to every lane of `A` and `B`. -/

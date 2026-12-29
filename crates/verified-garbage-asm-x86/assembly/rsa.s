@@ -7,7 +7,6 @@
 vg_rsa_recover_primes_det:
 	mov eax, DWORD PTR [esp+44]
 	mov DWORD PTR [eax], ebx
-	mov DWORD PTR [eax+4], ebp
 	mov DWORD PTR [eax+8], esi
 	mov DWORD PTR [eax+12], edi
 	mov edi, eax
@@ -8701,7 +8700,6 @@ vg_rsa_recover_primes_det:
 	mov eax, DWORD PTR [edi+132]
 21:
 	mov ebx, DWORD PTR [edi]
-	mov ebp, DWORD PTR [edi+4]
 	mov esi, DWORD PTR [edi+8]
 	mov edi, DWORD PTR [edi+12]
 	pxor xmm0, xmm0
@@ -8730,7 +8728,6 @@ vg_rsa_recover_primes_det:
 vg_rsa_check_key:
 	mov eax, DWORD PTR [esp+68]
 	mov DWORD PTR [eax], ebx
-	mov DWORD PTR [eax+4], ebp
 	mov DWORD PTR [eax+8], esi
 	mov DWORD PTR [eax+12], edi
 	mov edi, eax
@@ -11895,7 +11892,6 @@ vg_rsa_check_key:
 29:
 21:
 	mov ebx, DWORD PTR [edi]
-	mov ebp, DWORD PTR [edi+4]
 	mov esi, DWORD PTR [edi+8]
 	mov edi, DWORD PTR [edi+12]
 	pxor xmm0, xmm0
@@ -11922,7 +11918,6 @@ vg_rsa_check_key:
 vg_rsa_crt_values:
 	mov eax, DWORD PTR [esp+60]
 	mov DWORD PTR [eax], ebx
-	mov DWORD PTR [eax+4], ebp
 	mov DWORD PTR [eax+8], esi
 	mov DWORD PTR [eax+12], edi
 	mov edi, eax
@@ -17609,7 +17604,6 @@ vg_rsa_crt_values:
 	mov eax, DWORD PTR [edi+132]
 21:
 	mov ebx, DWORD PTR [edi]
-	mov ebp, DWORD PTR [edi+4]
 	mov esi, DWORD PTR [edi+8]
 	mov edi, DWORD PTR [edi+12]
 	pxor xmm0, xmm0
@@ -17637,7 +17631,6 @@ vg_rsa_crt_values:
 vg_rsa_public_precompute:
 	mov eax, DWORD PTR [esp+20]
 	mov DWORD PTR [eax], ebx
-	mov DWORD PTR [eax+4], ebp
 	mov DWORD PTR [eax+8], esi
 	mov DWORD PTR [eax+12], edi
 	mov edi, eax
@@ -18241,7 +18234,6 @@ vg_rsa_public_precompute:
 	mov eax, 1
 21:
 	mov ebx, DWORD PTR [edi]
-	mov ebp, DWORD PTR [edi+4]
 	mov esi, DWORD PTR [edi+8]
 	mov edi, DWORD PTR [edi+12]
 	pxor xmm0, xmm0
@@ -18334,7 +18326,6 @@ vg_rsa_private_precompute:
 	and eax, 1
 	mov DWORD PTR [esp+80], eax
 	mov DWORD PTR [esp+88], esi
-	mov DWORD PTR [esp+92], ebp
 	mov edx, DWORD PTR [esp+112]
 	add edx, 7
 	shr edx, 3
@@ -18450,7 +18441,6 @@ vg_rsa_private_precompute:
 	sub ecx, 4
 	jne 21b
 	mov esi, DWORD PTR [esp+88]
-	mov ebp, DWORD PTR [esp+92]
 	mov eax, DWORD PTR [esp+80]
 	mov ecx, 0
 	sub ecx, eax

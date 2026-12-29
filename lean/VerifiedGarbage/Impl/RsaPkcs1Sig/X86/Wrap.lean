@@ -8,9 +8,9 @@ public import VerifiedGarbage.TCB.X86.Isa
 The x86 functions of RSAES-PKCS1-v1_5 (`vg_rsa_pkcs1_encrypt_precomputed`,
 `vg_rsa_pkcs1_decrypt`) run their body in two frames, as
 `vg_rsa_pkcs1_sign` does (`Impl/RsaPkcs1Sig/X86/Sign.lean`): a push of the
-callee-saved registers `ebx`, `ebp`, `esi` and `edi` (16 bytes), and in it a
-frame of `F` bytes; then they restore `edi`, `esi` and `ebp` from the push
-and pop it into `ebx`. So the body may use every register but `esp`, and
+callee-saved registers `ebx` (twice, for 16 bytes), `esi` and `edi`, and in it
+a frame of `F` bytes; then they restore `edi` and `esi` from the push and pop
+it into `ebx`. So the body may use every register but `esp` and `ebp`, and
 argument `j` (from 0) is at `esp + argOff F j` in the inner frame: above the
 frame, the push and the return address.
 -/
@@ -22,11 +22,11 @@ namespace VG.Impl.RsaPkcs1Sig.X86
 open VG VG.X86
 
 /-- The registers pushed on entry. -/
-def savedRegs : List Reg := [.ebx, .ebp, .esi, .edi]
+def savedRegs : List Reg := [.ebx, .ebx, .esi, .edi]
 
-/-- `edi`, `esi` and `ebp` back from the push, which `esp` points to. -/
+/-- `edi` and `esi` back from the push, which `esp` points to. -/
 def restoreRegs : List Instr :=
-  [.mov .edi (.mem ⟨.esp, 0⟩), .mov .esi (.mem ⟨.esp, 4⟩), .mov .ebp (.mem ⟨.esp, 8⟩)]
+  [.mov .edi (.mem ⟨.esp, 0⟩), .mov .esi (.mem ⟨.esp, 4⟩)]
 
 /-- `body` in a frame of `F` bytes, inside the push of the callee-saved
 registers. -/

@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_private_checked_precomputed() {
     core::arch::naked_asm!(
-        r#".base64 "U1VWV42kJADz///2BCQAieAFgAAAAIkEJIuEJBgNAACJRCQEi4QkHA0AAIlEJAiLhCQgDQAAiUQkDIuEJCwNAACJRCQQi4QkMA0AAIlEJBSLhCQ0DQAAiUQkGIuEJDgNAACJRCQci4QkPA0AAIlEJCCLhCRADQAAiUQkJIuEJEQNAACJRCQoi4QkSA0AAIlEJCyLhCRMDQAAiUQkMIuEJFANAACJRCQ0i4QkVA0AAIlEJDiLhCRYDQAAiUQkPIuEJFwNAACJRCRAi4QkYA0AAIlEJESLhCQgDQAAg8AHwegDAcCLjCRoDQAAKcGJTCRMAcABwAHAA4QkZA0AAIlEJEg="
+        r#".base64 "U1NWV42kJADz///2BCQAieAFgAAAAIkEJIuEJBgNAACJRCQEi4QkHA0AAIlEJAiLhCQgDQAAiUQkDIuEJCwNAACJRCQQi4QkMA0AAIlEJBSLhCQ0DQAAiUQkGIuEJDgNAACJRCQci4QkPA0AAIlEJCCLhCRADQAAiUQkJIuEJEQNAACJRCQoi4QkSA0AAIlEJCyLhCRMDQAAiUQkMIuEJFANAACJRCQ0i4QkVA0AAIlEJDiLhCRYDQAAiUQkPIuEJFwNAACJRCRAi4QkYA0AAIlEJESLhCQgDQAAg8AHwegDAcCLjCRoDQAAKcGJTCRMAcABwAHAA4QkZA0AAIlEJEg="
 call {vg_rsa_private_crt_precomputed}
 .base64 "iUQkUIngBYAEAACJBCSLhCQgDQAAg8AHwegDAcCJRCQEi4QkHA0AAIlEJAiLhCQgDQAAiUQkDIuEJFwNAACJRCQQi4QkYA0AAIlEJBQ="
 call {vg_rsa_public_precompute_core}
@@ -25,7 +25,7 @@ jne 20b
 21:
 .base64 "D7YGIdCIB7gAAAAAiAaDxgGDxwGD6QGD+QA="
 jne 21b
-.base64 "idiNpCQADQAAizwki2wkCIt0JARbW1tbww=="
+.base64 "idiNpCQADQAAizwki3QkBFtbW1vD"
 .p2align 6"#,
         vg_rsa_private_crt_precomputed = sym crate::rsa::vg_rsa_private_crt_precomputed::vg_rsa_private_crt_precomputed,
         vg_rsa_public_precompute_core = sym crate::rsa::vg_rsa_public_precompute_core::vg_rsa_public_precompute_core,

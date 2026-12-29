@@ -20,7 +20,7 @@ open VG VG.X86 VG.Impl.Mont.X86 VG.Impl.Bignum.X86.PublicContext
 
 def argument (i : Nat) : MemOp := at_ .esp (4 + 4 * i)
 
-def savedRegisters : List (Reg × Nat) := [(.ebx, 0), (.ebp, 4), (.esi, 8), (.edi, 12)]
+def savedRegisters : List (Reg × Nat) := [(.ebx, 0), (.esi, 8), (.edi, 12)]
 def save : List Instr := savedRegisters.map fun (r, d) => .store (at_ .eax d) r
 def restore : List Instr := savedRegisters.map fun (r, d) => .mov r (.mem (sc d))
 

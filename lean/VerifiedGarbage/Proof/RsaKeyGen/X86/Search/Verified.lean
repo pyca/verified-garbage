@@ -1260,6 +1260,7 @@ theorem framed_ok {mont round : Prog isa} {montName roundName : String}
     (montNoSp : NoSp mont) (montStack : stackUse mont ≤ 56)
     (roundVerified : Verified target round (Proof.MillerRabin.Round.roundContract abi Proof.MillerRabin.Round.compact 96))
     (roundNoSp : NoSp round) (roundStack : stackUse round ≤ 96)
+    (montFp : noFp mont = true) (roundFp : noFp round = true)
     {E : Environment} (v : E.Valid) {eBytes pBytes entropy : List Byte} {s : State}
     (I : EntryInput E eBytes pBytes entropy (Compact.entered s))
     (fit : 152 ≤ (s.gpr .esp).toNat)
@@ -1280,8 +1281,9 @@ theorem framed_ok {mont round : Prog isa} {montName roundName : String}
         (fun q hq => by rw [List.mem_singleton.mp hq, region]; exact v.savedFar _ (by simp [Environment.writeRegions]))
         (fun q hq => by rw [List.mem_singleton.mp hq, region]; exact v.savedFar _ (by simp [Environment.writeRegions]))
         (by have := v.outFit; omega)⟩) ?_
-  refine WP.seq (WP.mono (body_ok montVerified montNoSp montStack roundVerified roundNoSp roundStack v I)
-    fun t ⟨R, F, K⟩ => ?_)
+  refine WP.seq (WP.mono (WP.gpr (body_ok montVerified montNoSp montStack roundVerified roundNoSp roundStack v I)
+    (CandidateNoFp.body (CandidateNoFp.NoFpI.of_noFp montFp) (CandidateNoFp.NoFpI.of_noFp roundFp) montName
+      roundName)) fun t ⟨⟨R, F, K⟩, hbp⟩ => ?_)
   have sp : t.gpr .esp = E.p := (K.1 .esp (by unfold bodyClob; decide)).trans entrySp
   have pFit : E.p.toNat + 16 ≤ 2 ^ 32 := by
     rw [← entrySp, VG.Proof.Mont.X86.Compact.entered, pushed_esp]
@@ -1302,8 +1304,8 @@ theorem framed_ok {mont round : Prog isa} {montName roundName : String}
       exact Offset.contains_base _ (by omega) (by omega)
     change t.load32 (addr (t.gpr .esp) (4 * i)) = _
     rw [State.load32, ite_eq_left access, sp, saved_read v savedFit entrySp F index]
-  refine WP.mono (VG.Proof.Mont.X86.Compact.restore_ok (read 0 (by decide)) (read 1 (by decide)) (read 2 (by decide))) ?_
-  rintro u ⟨edi, esi, ebp, mem, keep⟩
+  refine WP.mono (VG.Proof.Mont.X86.Compact.restore_ok (read 0 (by decide)) (read 1 (by decide))) ?_
+  rintro u ⟨edi, esi, mem, keep⟩
   have sp' : u.gpr .esp = E.p := (keep.1 .esp (by decide)).trans sp
   refine ⟨⟨?_, ?_⟩, ?_⟩
   · intro r hr
@@ -1314,7 +1316,8 @@ theorem framed_ok {mont round : Prog isa} {montName roundName : String}
       exact saved_read v savedFit entrySp F (by decide : 3 < 4)
     · rw [popped_gpr _ _ _ (by decide) (by decide)]; exact esi
     · rw [popped_gpr _ _ _ (by decide) (by decide)]; exact edi
-    · rw [popped_gpr _ _ _ (by decide) (by decide)]; exact ebp
+    · rw [popped_gpr _ _ _ (by decide) (by decide), keep.1 .ebp (by decide), hbp,
+        VG.Proof.Mont.X86.Compact.entered, pushed_gpr _ _ (by decide)]
     · rw [popped_esp, sp', ← entrySp, VG.Proof.Mont.X86.Compact.entered, pushed_esp]
       exact BitVec.sub_add_cancel _ _
   · rw [popped_mem, mem]
@@ -1343,12 +1346,13 @@ theorem correct {mont round : Prog isa} {montName roundName : String}
     (montNoSp : NoSp mont) (montStack : stackUse mont ≤ 56)
     (roundVerified : Verified target round (Proof.MillerRabin.Round.roundContract abi Proof.MillerRabin.Round.compact 96))
     (roundNoSp : NoSp round) (roundStack : stackUse round ≤ 96)
+    (montFp : noFp mont = true) (roundFp : noFp round = true)
     (s : State) (h : contract.pre s) :
     ∃ trace t, Exec isa (VG.Impl.RsaKeyGen.X86.Candidate.code montName mont roundName round) s trace t ∧
       abiPreserved s t ∧ contract.post s t := by
   have A := call_layout h
   have D := call_separation h
-  obtain ⟨trace, t, run, preserved, R⟩ := framed_ok montVerified montNoSp montStack roundVerified roundNoSp roundStack
+  obtain ⟨trace, t, run, preserved, R⟩ := framed_ok montVerified montNoSp montStack roundVerified roundNoSp roundStack montFp roundFp
     (call_valid h) (entry_input h) A.low D.returnFar
   refine ⟨trace, t, run, preserved, ?_⟩
   sig_post [contract, Proof.RsaKeyGen.candidateContract, Proof.RsaKeyGen.candidateSig,
@@ -1834,9 +1838,10 @@ theorem verified {mont round : Prog isa} {montName roundName : String}
     (montVerified : Verified target mont (Proof.Rsa.Mont.mulContract abi 56))
     (montNoSp : NoSp mont) (montStack : stackUse mont ≤ 56)
     (roundVerified : Verified target round (Proof.MillerRabin.Round.roundContract abi Proof.MillerRabin.Round.compact 96))
-    (roundNoSp : NoSp round) (roundStack : stackUse round ≤ 96) :
+    (roundNoSp : NoSp round) (roundStack : stackUse round ≤ 96)
+    (montFp : noFp mont = true) (roundFp : noFp round = true) :
     Verified target (VG.Impl.RsaKeyGen.X86.Candidate.code montName mont roundName round) contract :=
-  ⟨correct montVerified montNoSp montStack roundVerified roundNoSp roundStack,
+  ⟨correct montVerified montNoSp montStack roundVerified roundNoSp roundStack montFp roundFp,
     constantTime montVerified montNoSp montStack roundVerified roundNoSp roundStack, satisfiable⟩
 
 end VG.Proof.RsaKeyGen.X86.Candidate
@@ -1996,8 +2001,10 @@ def Cand.ofRound (v : RoundImpl) : Cand where
   name := "vg_rsa_keygen_candidate" ++ v.suffix
   code := Impl.RsaKeyGen.X86.Candidate.code montName montCode v.name v.code
   verified := Proof.RsaKeyGen.X86.Candidate.verified Proof.Mont.X86.Sse2.prepared_verified compact_noSp compact_stack
-    v.verified v.noSp v.stack
+    v.verified v.noSp v.stack VG.Proof.MillerRabin.X86.compact_fp v.fp
   noSp := CandidateNoSp.code compact_noSp v.noSp montName v.name
+  fp := (CandidateNoFp.code (CandidateNoFp.NoFpI.of_noFp VG.Proof.MillerRabin.X86.compact_fp)
+    (CandidateNoFp.NoFpI.of_noFp v.fp) montName v.name).toFp
   stack := CandidateStackUse.code compact_stack v.stack montName v.name
 
 /-- The search calling it. -/

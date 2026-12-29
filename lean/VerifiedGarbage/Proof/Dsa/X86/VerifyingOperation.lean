@@ -30,6 +30,7 @@ public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Proof.Framework.Lit
 public import VerifiedGarbage.Spec.Rsa.Contract
 public import VerifiedGarbage.Spec.Weierstrass
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 import VerifiedGarbage.Proof.Dsa.X86.FailureLoop
 import VerifiedGarbage.Proof.Mont.X86.Instr
 
@@ -170,17 +171,9 @@ theorem outputFrame_return {s t : State} {base out : Addr} {size len : Nat}
 
 theorem restored_abi {s t u : State} (R : Restored t u s.gpr Entry.savedRegisters)
     (sp : t.gpr .esp = s.gpr .esp)
-    (ret : t.mem.readW ((s.gpr .esp).setWidth 64) 32 = s.mem.readW ((s.gpr .esp).setWidth 64) 32) :
-    abiPreserved s u := by
-  refine ⟨?_, by rw [R.mem]; exact ret⟩
-  intro reg hr
-  simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl | rfl | rfl
-  · exact R.regs _ (by decide)
-  · exact R.regs _ (by decide)
-  · exact R.regs _ (by decide)
-  · exact R.regs _ (by decide)
-  · exact (R.other _ (by decide)).trans sp
+    (ret : t.mem.readW ((s.gpr .esp).setWidth 64) 32 = s.mem.readW ((s.gpr .esp).setWidth 64) 32)
+    (bp : u.gpr .ebp = s.gpr .ebp) : abiPreserved s u :=
+  ⟨R.abiFp (by decide) (by decide) sp bp, by rw [R.mem]; exact ret⟩
 
 end VG.Proof.Dsa.X86
 

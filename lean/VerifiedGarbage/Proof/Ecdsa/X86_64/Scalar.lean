@@ -39,7 +39,7 @@ theorem bytesAt_keep {q p : Addr} {len k : Nat} {m m' : Mem} (h : Outside q 0 le
   simp only [List.mem_range] at hi
   exact keep_of_disjoint' h hd hl hi hk
 
-theorem movRcx_mem_ok {s : State} {base : Addr} (hs : Scr s base size) {d : Nat} (hd : d + 8 ≤ size) :
+theorem movRcx_mem_ok {size : Nat} {s : State} {base : Addr} (hs : Scr s base size) {d : Nat} (hd : d + 8 ≤ size) :
     WP isa (.block [.mov .rcx (.mem (sc d))]) s fun s' =>
       s'.gpr .rcx = word s.mem base d ∧ Keeps [.rcx] s s' := by
   apply WP.of_runBlock
@@ -62,7 +62,7 @@ theorem raxBit_ok (s : State) :
   simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, hr, ite_false]
 
 /-- `out` back to `rsi` from `xmm10`, then the flag to `rcx`. -/
-theorem finishHead_ok {s : State} {base : Addr} (hs : Scr s base size) {d : Nat} (hd : d + 8 ≤ size) :
+theorem finishHead_ok {size : Nat} {s : State} {base : Addr} (hs : Scr s base size) {d : Nat} (hd : d + 8 ≤ size) :
     WP isa (.block [.movqR .rsi .xmm10, .mov .rcx (.mem (sc d))]) s fun s' =>
       s'.gpr .rcx = word s.mem base d ∧ s'.gpr .rsi = (s.xmm .xmm10).extractLsb' 0 64 ∧
         Keeps [.rcx, .rsi] s s' := by
@@ -368,11 +368,11 @@ open VG.Proof.Mont.X86_64 VG.Proof.Mont VG.Proof.Weierstrass.X86_64 VG.Proof.Wei
 variable {c : Cfg}
 
 /-- A slot apart from the flag word keeps its number. -/
-theorem sv_flag {base : Addr} {m m' : Mem} (h : Outside base (c.sl FLAG) 8 m m') (h0 : 0 < c.n)
+theorem sv_flag {size : Nat} [Fits c size] {base : Addr} {m m' : Mem} (h : Outside base (c.sl FLAG) 8 m m') (h0 : 0 < c.n)
     (h7 : c.n < 10) (hn : base.toNat + size ≤ 2 ^ 64) {i : Nat} (hi : i < 45) (hif : i ≠ FLAG) :
     wordsVal m' base (c.sl i) c.n = wordsVal m base (c.sl i) c.n := by
   have := sl_apart c hif
-  have := sl_le c h7 hi
+  have := sl_leN size c h7 hi
   exact h.wordsVal (by omega_arith) (by omega_arith)
 
 /-- The checks of `d`, `k` and `r`. -/

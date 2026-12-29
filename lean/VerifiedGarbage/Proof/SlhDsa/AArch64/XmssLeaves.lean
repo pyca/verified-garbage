@@ -37,9 +37,9 @@ variable {p : Params}
 
 /-- What `xmssTree` needs of the functions it calls: their contracts, and
 frames at most 32 bytes deep (for `callVD`). -/
-structure Callees (p : Params) (T : Thash4Impl p.family p.n) (t4name : String) : Prop where
-  wots : Verified AArch64.target (Impl.SlhDsa.AArch64.Wots.wotsLeaves4 ⟨p.n, p.len⟩ t4name T.code) (wots4Contract p)
-  wotsD : (Impl.SlhDsa.AArch64.Wots.wotsLeaves4 ⟨p.n, p.len⟩ t4name T.code).aarch64Depth ≤ 3
+structure Callees (p : Params) (T : Thash4Impl p.family p.n) (t4name : String) (w4 : Prog isa) : Prop where
+  wots : Verified AArch64.target w4 (wots4Contract p)
+  wotsD : w4.aarch64Depth ≤ 3
   levels : Verified AArch64.target (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ t4name T.code) (levelsContract p)
   levelsD : (Impl.SlhDsa.AArch64.Tree.levels ⟨p.n, p.len⟩ t4name T.code).aarch64Depth ≤ 3
 
@@ -204,8 +204,8 @@ theorem bytesAt_flat (m : Mem) (a : Addr) (n K : Nat) :
     simp only [Function.comp, BitVec.add_assoc, ← BitVec.ofNat_add]
 
 /-- The code of a pass of the leaves' loop. -/
-abbrev leafCode (p : Params) (T : Thash4Impl p.family p.n) (t4name wn : String) : Prog isa :=
-  Impl.SlhDsa.AArch64.Xmss.leafBody ⟨p.n, p.len⟩ p.hp t4name wn T.code
+abbrev leafCode (p : Params) (wn : String) (w4 : Prog isa) : Prog isa :=
+  Impl.SlhDsa.AArch64.Xmss.leafBody p.hp wn w4
 
 /-- The arguments of a call of `wotsLeaves4`, after the moves. -/
 structure Call1 (p : Params) (σ : State) (S sig : Addr) (j : Nat) (v : State) : Prop where
@@ -271,11 +271,11 @@ theorem nz_sub {x y : Nat} (hx : x < 2 ^ 64) (hy : y < 2 ^ 64) :
   simp
 
 /-- A group of four leaves, from the invariant after `j` groups. -/
-theorem leaf_step (hz : Sz p) (T : Thash4Impl p.family p.n) (t4name wn : String) (hC : Callees p T t4name)
+theorem leaf_step (hz : Sz p) (T : Thash4Impl p.family p.n) (t4name wn : String) {w4 : Prog isa} (hC : Callees p T t4name w4)
     (hhp9 : p.hp ≤ 9) {σ : State} {S sig : Addr} {pk a sk M : List Byte}
     (hR : Regions σ S [] ⟨sig, p.xmssSigLen⟩) (hidx : (σ.gpr .x1).toNat < 2 ^ 32)
     {j : Nat} (hj : 4 * (j + 1) ≤ 2 ^ p.hp) {u : State} (hI : LInv p σ S sig pk a sk M j u) :
-    WP isa (leafCode p T t4name wn) u fun u' =>
+    WP isa (leafCode p wn w4) u fun u' =>
       isa.eval (.nonzero .x .x9) u' = some (decide (4 * (j + 1) ≠ 2 ^ p.hp)) ∧
         LInv p σ S sig pk a sk M (j + 1) u' := by
   have hn32 := hz.n32
@@ -378,11 +378,11 @@ theorem pow_hp (hhp : 2 ≤ p.hp) : 2 ^ p.hp = 4 * 2 ^ (p.hp - 2) := by
   rw [show p.hp = p.hp - 2 + 2 by omega, Nat.pow_add, Nat.add_sub_cancel]; omega
 
 /-- A pass of the leaves' loop. -/
-theorem leaves_step (hz : Sz p) (T : Thash4Impl p.family p.n) (t4name wn : String) (hC : Callees p T t4name)
+theorem leaves_step (hz : Sz p) (T : Thash4Impl p.family p.n) (t4name wn : String) {w4 : Prog isa} (hC : Callees p T t4name w4)
     (hhp : 2 ≤ p.hp) (hhp9 : p.hp ≤ 9) {σ : State} {S sig : Addr} {pk a sk M : List Byte}
     (hR : Regions σ S [] ⟨sig, p.xmssSigLen⟩) (hidx : (σ.gpr .x1).toNat < 2 ^ 32) :
     ∀ m s, LI p σ S sig pk a sk M m s →
-      WP isa (leafCode p T t4name wn) s fun s' =>
+      WP isa (leafCode p wn w4) s fun s' =>
         isa.eval (.nonzero .x .x9) s' = some (decide (m ≠ 1)) ∧
         (decide (m ≠ 1) = false → LInv p σ S sig pk a sk M (2 ^ (p.hp - 2)) s') ∧
         (decide (m ≠ 1) = true → m - 1 < m ∧ LI p σ S sig pk a sk M (m - 1) s') := by
@@ -397,11 +397,11 @@ theorem leaves_step (hz : Sz p) (T : Thash4Impl p.family p.n) (t4name wn : Strin
     exact ⟨by omega, j + 1, by omega, by omega, hI'⟩
 
 /-- The leaves' loop: `2^h′ / 4` groups of four. -/
-theorem leaves_ok (hz : Sz p) (T : Thash4Impl p.family p.n) (t4name wn : String) (hC : Callees p T t4name)
+theorem leaves_ok (hz : Sz p) (T : Thash4Impl p.family p.n) (t4name wn : String) {w4 : Prog isa} (hC : Callees p T t4name w4)
     (hhp : 2 ≤ p.hp) (hhp9 : p.hp ≤ 9) {σ : State} {S sig : Addr} {pk a sk M : List Byte}
     (hR : Regions σ S [] ⟨sig, p.xmssSigLen⟩) (hidx : (σ.gpr .x1).toNat < 2 ^ 32)
     {u : State} (h0 : LInv p σ S sig pk a sk M 0 u) :
-    WP isa (.loop (leafCode p T t4name wn) (.nonzero .x .x9)) u (LInv p σ S sig pk a sk M (2 ^ (p.hp - 2))) :=
+    WP isa (.loop (leafCode p wn w4) (.nonzero .x .x9)) u (LInv p σ S sig pk a sk M (2 ^ (p.hp - 2))) :=
   wpLoop (fun m => decide (m ≠ 1)) (fun m => m - 1) (leaves_step hz T t4name wn hC hhp hhp9 hR hidx)
     (2 ^ (p.hp - 2)) ⟨0, by omega, Nat.one_le_two_pow, h0⟩
 

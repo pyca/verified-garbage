@@ -21,7 +21,7 @@ code is evaluated by the kernel once for each parameter set and each
 single-state Keccak, with both hash calls represented by holes
 (`KeyGen.stubOf`), whatever the names of the functions (`verify_fill`): its
 frames nest at most three deep where `thash4`'s, two deep, fill the holes
-(`Code.aarch64Depth2`, `Sign.depth_fillCalls`); and `T` gives it of its own
+(`Code.aarch64Depth2`); and `T` gives it of its own
 code (`Thash4Impl.side`, `Thash4Impl.depth`).
 -/
 

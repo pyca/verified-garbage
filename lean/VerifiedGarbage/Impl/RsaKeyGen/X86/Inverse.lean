@@ -17,7 +17,7 @@ open VG VG.X86 VG.Impl.Mont.X86
 /-- The arguments after the frame: the working space at 4 and the length at 6. -/
 def lay : VG.Impl.Rsa.X86.KeyRt.Lay := { len := 6, ws := 4 }
 
-def code : Prog isa := .frame (.push [.ebx, .ebp, .esi, .edi])
+def code : Prog isa := .frame (.push [.ebx, .ebx, .esi, .edi])
   (.seq (.block (VG.Impl.Rsa.X86.KeyRt.restoreEdi lay))
     (.seq (VG.Impl.Rsa.X86.KeyRt.inverse lay) (.block Compact.restoreRegs))) (.pop .ebx 4)
 

@@ -344,7 +344,7 @@ end
 
 /-! ## The functions -/
 
-theorem dblF_st {b : Area} {m : M} (hp : ∀ x ∈ dptr, m.g x.1 = b.base + BitVec.ofNat 64 x.2) (K : Cst C m) {p : Fe C × Fe C × Fe C} (S : DSt C m p.1 p.2.1 p.2.2) :
+theorem dblF_st {b : Wide} {m : M} (hp : ∀ x ∈ dptr, m.g x.1 = b.base + BitVec.ofNat 64 x.2) (K : Cst C m) {p : Fe C × Fe C × Fe C} (S : DSt C m p.1 p.2.1 p.2.2) :
     T b Hyb.dblF m fun m' => (∃ x' y' z', DSt C m' x' y' z' ∧ (x', y', z') = dblS p) ∧ Kw (cwr ++ dblR) m m' ∧ Cst C m' ∧ m'.g .x0 = b.base := by
   refine callH fun n kn gn => T.mono (Hyb.dbl_ok (fun a ha => (gn _ ?_ ?_ ?_).trans (hp a ha)) (K.keep kn (by decide)) (S.keep kn (by decide)))
     fun m' ⟨⟨x', y', z', S', hz, hx, hy⟩, k', K', p'⟩ => ⟨k'.g _ (by decide), ⟨x', y', z', S', ?_⟩, kn.trans k', K', (p' _ (.head _)).trans (BitVec.add_zero _)⟩
@@ -673,9 +673,9 @@ theorem dig_y {w k j : Nat} (hw : FastNaf.Width w) (h : FastNaf.magnitude w k j 
   · rw [e1]; rcases hw with rfl | rfl <;> omega
   · rw [e1]; omega
 
-theorem str_ok {b : Area} {m : M} (h0 : m.g .x0 = b.base) {i o : Nat} {t : Reg} (ho : o = 8 * i) (hi : i < 512) : ex b (.str .x t .x0 o) m = some (m.put i (m.g t)) := by
+theorem str_ok {b : Wide} {m : M} (h0 : m.g .x0 = b.base) {i o : Nat} {t : Reg} (ho : o = 8 * i) (hi : i < 512) : ex b (.str .x t .x0 o) m = some (m.put i (m.g t)) := by
   simp only [ex, ix_atA (u := 0) (x0_atA h0) i ho (by omega), Option.map_some, Nat.zero_add]
-theorem ldr_ok {b : Area} {m : M} (h0 : m.g .x0 = b.base) {i o : Nat} {t : Reg} (ho : o = 8 * i) (hi : i < 512) : ex b (.ldr .x t .x0 o) m = some (m.set t (m.w i)) := by
+theorem ldr_ok {b : Wide} {m : M} (h0 : m.g .x0 = b.base) {i o : Nat} {t : Reg} (ho : o = 8 * i) (hi : i < 512) : ex b (.ldr .x t .x0 o) m = some (m.set t (m.w i)) := by
   simp only [ex, ix_atA (u := 0) (x0_atA h0) i ho (by omega), Option.map_some, Nat.zero_add]
 
 theorem sg_turn (s : Bool) : (bif s then 8#64 else 0) ^^^ 8#64 = bif !s then 8 else 0 := by cases s <;> decide
@@ -915,7 +915,7 @@ structure J0 (b τ S : Addr) (G Q : Point C) (u v : Nat) (s₀ s : State) : Prop
 
 theorem zers_chk : gchk zers [cs] [(46, 56), (144, 196)] [⟨El kE pX cc, .w 8, .k 0⟩, ⟨El kR pN cc, .w 8, .k 0⟩, ⟨El kE pZ cc, .w 8, .k 0⟩] = true := by decide +kernel
 
-theorem zers_ok {b : Area} {m : M} (p : m.g .x0 = b.base) (K : Cst C m) : T b (.block zers) m fun m' => Co C m' (0, 0, 0) ∧ Kw ([(46, 56), (144, 196)] ++ greg) m m' ∧ Cst C m' := by
+theorem zers_ok {b : Wide} {m : M} (p : m.g .x0 = b.base) (K : Cst C m) : T b (.block zers) m fun m' => Co C m' (0, 0, 0) ∧ Kw ([(46, 56), (144, 196)] ++ greg) m m' ∧ Cst C m' := by
   refine T.mono (glue zers_chk (by decide) p K (xs := [0]) rfl (by decide) K.1) fun m' ⟨⟨h1, h2, h3⟩, k, K', _⟩ => ⟨⟨h1.to ?_, h2.to ?_, h3.to ?_⟩, k, K'⟩
   · show (0 : Fe C) = 3 * 0; grind
   · show (0 : Fe C) = 2 * 0; grind
@@ -943,7 +943,7 @@ theorem jinit_ok {m : M} (t : Tbl b 8 Q m) : T b (.block jinit) m fun m' => LM b
   have v3 : (m2.put 136 (m2.g T0)).hi .v30 = m.ln 1 := v2
   generalize m2.put 136 (m2.g T0) = m3 at *
   have p3 := (k3.g .x0 (by decide)).trans p2
-  refine hi_ok m3 .v30 .v9 fun m4 h4 k4 => ?_
+  refine hi_ok (b := (b : Wide)) m3 .v30 .v9 fun m4 h4 k4 => ?_
   have p4 := (k4.g .x0 (by decide)).trans p3
   refine T.app (T.mono (consts_ok (C := C) p4) fun m5 ⟨K5, k5⟩ => ?_)
   have p5 := (k5.g .x0 (by decide)).trans p4
@@ -978,7 +978,7 @@ theorem jout_ok (H : Crv C) (hp : C.p = Hyb.Pr) {m₀ m : M} (l : LM b Q 0 a m�
     m'.hi .v30 = m₀.ln 1 ∧ m'.g .x0 = b ∧ Kw mlR m m' := by
   unfold jout
   simp only [List.append_assoc]
-  refine hi_ok m .v9 .v30 fun m1 h1 k1 => ?_
+  refine hi_ok (b := (b : Wide)) m .v9 .v30 fun m1 h1 k1 => ?_
   have p1 := (k1.g .x0 (by decide)).trans l.t.cx.x0
   refine T.app (T.mono (lims_ok outX_chk (by decide) p1 (l.co.x.keep k1 (by decide))) fun m2 ⟨x2, k2⟩ => ?_)
   have p2 := (k2.g .x0 (by decide)).trans p1

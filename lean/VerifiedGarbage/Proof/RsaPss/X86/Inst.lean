@@ -1536,6 +1536,22 @@ theorem body_noSp {f : MdFns} {fG : Fns} (hf : Sg.FnsSp f fG) (hall : ∀ i ∈ 
   rw [tail_eq h' hs]
   exact tail_noSp h' hf.hi hf.hc hf.hd hf.gi hf.gu hf.gf c
 
+theorem tail_fp (H : Impl.Pbkdf2.Md.X86.Hash) {f : MdFns} {fG : Fns} (hf : Sg.FnsFp f fG) (c : Ver.PublicImpl) :
+    noFp (verifyTail f H fG c.name c.code) = true := by
+  obtain hct := ctHashT_fp H hf.hi hf.hc hf.hd (sj := 10) (j := 14)
+  obtain hm := Proof.RsaOaep.X86.mgfX_fp hf.gi hf.gu hf.gf (sj := 10) (j := 15)
+  have hcc := c.fp
+  simp only [verifyTail, verifyMainT, fixedPathT, anyPathT, yDig, shift, passOne, cmpH, seqs, countLoop]
+  repeat' (first
+    | with_reducible apply noFp_seq | with_reducible apply noFp_ite | with_reducible apply noFp_loop
+    | with_reducible apply noFp_call
+    | with_reducible assumption
+    | exact rfl)
+
+theorem body_fp {f : MdFns} {fG : Fns} (hf : Sg.FnsFp f fG) (c : Ver.PublicImpl) :
+    noFp (verifyBodyT f fG c.name c.code) = true :=
+  noFp_seq rfl (noFp_seq (by decide +kernel) (Proof.RsaOaep.X86.byLen_fp fun _ _ => tail_fp _ hf c))
+
 /-! ## The entry -/
 
 variable {vs : List MVar} {gs : List TVar}
@@ -1642,7 +1658,8 @@ theorem code_ok (hok : Sg.OK vs gs) (c : Ver.PublicImpl) {s : State} (hs : (vspe
   obtain hsp : 16 + frameBytes ≤ (s.gpr .esp).toNat := by simp only [stackBytes, frameBytes] at hsp0 ⊢; omega_using [hsp0]
   obtain hb := (bodyw_vq hok c s s hw hwg).1 _ _ he
   obtain hD := dlen_of hs hhH
-  refine WP.mono (wrap_ok (F := frameBytes) (by decide) (body_noSp (Sg.fnsSp vs gs) (Sg.hall_of hok) c) hsp hfit4
+  refine WP.mono (wrap_ok (F := frameBytes) (by decide) (body_noSp (Sg.fnsSp vs gs) (Sg.hall_of hok) c)
+    (body_fp (Sg.fnsFp vs gs) c) hsp hfit4
     (W := ((epw vs gs s s w wg).lay w.h.D).W)
     (Q := fun r _ => Res w.h (epw vs gs s s w wg) (entered frameBytes s) r) (fun r hr => ?_)
     (WP.mono hb fun u hu => ⟨hu.1.2.frame, hu.2⟩) (fun r m m' fl hres => ?_)) fun t ⟨abi, res⟩ => ⟨abi, ?_⟩

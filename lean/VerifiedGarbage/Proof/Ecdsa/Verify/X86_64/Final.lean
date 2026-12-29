@@ -527,7 +527,7 @@ theorem tail_ok (hc : BaseCfgOk c) {s₀ : State} {base : Addr} {g : Reg → Bit
     sv_unch U₁ h7 hn hi (apart_pwW hi hl)
   rw [final_eq, mulPS_eq hc, mulPS_eq hc, List.append_assoc]
   -- `XM = X · ACC`.
-  obtain hM₁ := modP_of hc F₁.mp
+  obtain hM₁ := modP_of (size := wide) hc F₁.mp
   refine WP.seq (WP.mono (slMul_ok (MP'_n c) (MP'_tmp c) (MP'_mo c) h7 hs₁ hM₁ (o := XM) (a := RX) (b := ACC) (by decide)
     (by decide) (by decide) (by decide) lt₁) fun s₂ ⟨k₂, _, e₂⟩ => ?_)
   obtain hs₂ := k₂.scr hs₁

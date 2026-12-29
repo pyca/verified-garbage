@@ -1,5 +1,8 @@
 module
 
+import VerifiedGarbage.Proof.Framework.X86.KeepFp
+meta import VerifiedGarbage.Proof.Framework.X86.KeepFp
+
 public import VerifiedGarbage.Proof.Bignum.X86.CrtRt.TimeWindow
 meta import VerifiedGarbage.Proof.Bignum.X86.CrtRt.TimeWindow
 public import VerifiedGarbage.Impl.Bignum.X86.PrivPre
@@ -62,6 +65,7 @@ def primesContract : Contract isa :=
 
 theorem primes_ok {s : State} (A : CrtABI s) :
     WP isa primes s fun t => primesPost s t ∧ abiPreserved s t := by
+  refine WP.of_fp (show noFp primes = true by lit_decide) ?_
   have low : 48 ≤ (arg s 17).toNat * 8 := by have := A.used; omega_using [this]
   have high : (arg s 17).toNat * 8 ≤ 2 ^ 64 := by have := A.scratchBound; omega_using []
   unfold primes
@@ -79,7 +83,7 @@ theorem primes_ok {s : State} (A : CrtABI s) :
     intro p hp
     have B : 32 ≤ p.2 ∧ p.2 + 4 ≤ 48 := by
       simp only [Crt.savedRegisters, List.mem_cons, List.not_mem_nil, or_false] at hp
-      rcases hp with rfl | rfl | rfl | rfl <;> decide
+      rcases hp with rfl | rfl | rfl <;> decide
     refine (F.readW (r := ⟨off (argumentPointer s 16) 32, 16⟩)
       (Offset.contains _ B.1 (by omega_using [B]) (by decide)) ?_ (by decide)).trans (S p hp)
     intro r hr
@@ -110,8 +114,8 @@ theorem primes_ok {s : State} (A : CrtABI s) :
     · exact A.retScratch
     · exact ret_zone40 A.stackLow
   rw [restore_eq]
-  refine WP.mono (Crt.entryRestore_ok (I.scratch.of_keeps Kv (by decide) (by decide)) low Saved) fun t R => ?_
-  refine ⟨?_, restored_abi R ((Kv.1 _ (by decide)).trans (K.1 _ (by decide))) Ret⟩
+  refine WP.mono (Crt.entryRestore_ok (I.scratch.of_keeps Kv (by decide) (by decide)) low Saved) fun t R hbp => ?_
+  refine ⟨?_, restored_abi R ((Kv.1 _ (by decide)).trans (K.1 _ (by decide))) hbp Ret⟩
   have B (i : Nat) (hi : i ∈ componentArguments) :
       Spec.Rsa.bytesAt u.mem (byteAddr (arg s i)) (arg s (i + 1)).toNat =
         Spec.Rsa.bytesAt s.mem (byteAddr (arg s i)) (arg s (i + 1)).toNat := by

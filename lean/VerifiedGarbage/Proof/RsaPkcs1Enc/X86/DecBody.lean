@@ -3628,4 +3628,30 @@ theorem body_noSp (v : Backend) (c : Proof.Rsa.X86.PrivChecked.CrtImpl) :
   · exact noSp_seq (.of_all (by decide +kernel)) (noSp_loop (prfBody_noSp v (.of_all (by decide +kernel))
       (.of_all (by decide +kernel)) (.of_all (by decide +kernel))))
 
+theorem prfBody_fp (v : Backend) {label : List Nat} {len : List Instr} {dst : Nat}
+    (hm : noFp (.block (msgPtr ++ msgBytes label len) : Prog isa) = true)
+    (hu : noFp (.block (prfUpdArgs (label.length + 4)) : Prog isa) = true)
+    (hf : noFp (.block (prfFinArgs (label.length + 4) dst) : Prog isa) = true) :
+    noFp (prfBody v.F label len dst) = true :=
+  noFp_seq hm (noFp_seq (by decide +kernel) (noFp_seq (noFp_pushCall (sha256OKF v).hiFp)
+    (noFp_seq hu (noFp_seq (noFp_pushCall (hk v).updFp) (noFp_seq hf (noFp_seq (noFp_pushCall (sha256OKF v).hfFp)
+      (by decide +kernel)))))))
+
+theorem body_fp (v : Backend) (c : Proof.Rsa.X86.PrivChecked.CrtImpl) :
+    noFp (body v.F (privName c) (Proof.Rsa.X86.PrivChecked.privCode c)) = true := by
+  refine noFp_seq (by decide +kernel)
+    (noFp_seq (noFp_call (Proof.Rsa.X86.PrivChecked.privateCode_fp c)) ?_)
+  refine noFp_seq (by decide +kernel) (noFp_seq (by decide +kernel) ?_)
+  refine noFp_seq (by decide +kernel) (noFp_seq (by decide +kernel) ?_)
+  refine noFp_seq ?_ (noFp_seq ?_ (noFp_seq ?_ (noFp_seq ?_
+    (noFp_seq (by decide +kernel) (by decide +kernel)))))
+  · exact noFp_seq (by decide +kernel) (noFp_seq (noFp_pushCall (hk v).initFp)
+      (noFp_seq (by decide +kernel) (noFp_seq (noFp_pushCall (hk v).updFp)
+      (noFp_seq (by decide +kernel) (noFp_pushCall (hk v).finFp)))))
+  · exact noFp_seq (by decide +kernel) (noFp_seq (noFp_pushCall (sha256OKF v).hiFp)
+      (noFp_seq (by decide +kernel) (noFp_seq (noFp_pushCall (hk v).updFp)
+      (noFp_seq (by decide +kernel) (noFp_pushCall (sha256OKF v).hfFp)))))
+  · exact noFp_seq (by decide +kernel) (noFp_loop (prfBody_fp v (by decide +kernel) (by decide +kernel) (by decide +kernel)))
+  · exact noFp_seq (by decide +kernel) (noFp_loop (prfBody_fp v (by decide +kernel) (by decide +kernel) (by decide +kernel)))
+
 end VG.Proof.RsaPkcs1Enc.X86.Dec

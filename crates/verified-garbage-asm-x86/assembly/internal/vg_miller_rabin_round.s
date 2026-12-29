@@ -6,7 +6,7 @@
 
 vg_miller_rabin_round:
 	push ebx
-	push ebp
+	push ebx
 	push esi
 	push edi
 	mov edi, DWORD PTR [esp+20]
@@ -1406,7 +1406,6 @@ vg_miller_rabin_round:
 	mov eax, DWORD PTR [edi+184]
 	mov edi, DWORD PTR [esp]
 	mov esi, DWORD PTR [esp+4]
-	mov ebp, DWORD PTR [esp+8]
 	pop ebx
 	pop ebx
 	pop ebx

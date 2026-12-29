@@ -76,7 +76,7 @@ def body (bits : Nat) (montName : String) (montCode : Prog isa) (roundName : Str
 
 def code (bits : Nat) (montName : String) (montCode : Prog isa) (roundName : String) (roundCode : Prog isa) :
     Prog isa :=
-  .frame (.push [.ebx, .ebp, .esi, .edi])
+  .frame (.push [.ebx, .ebx, .esi, .edi])
     (.seq (body bits montName montCode roundName roundCode) (.block Compact.restoreRegs)) (.pop .ebx 4)
 
 end VG.Impl.Dsa.X86.ProbablePrime
