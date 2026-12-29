@@ -1371,7 +1371,8 @@ meta def functionName (c : Expr) : Name :=
     | _ => N) c.getAppFn.constName!) ++ `kernel
 
 /-- The function declared for `c` by a `kernel_fn` of this module, of one that
-defines a function or an argument of `c`, or of `Framework/Taint.lean`. -/
+defines a function or an argument of `c`, or of `Framework/Taint.lean` (or
+`Framework/X86_64/Outline.lean`, for `Code.outline` of `Impl/`). -/
 meta def declared? (mods : Array Name) (c : Expr) : MetaM (Option (Expr × Expr)) := do
   let env ← getEnv
   let mut tried : List Name := []
@@ -1383,7 +1384,8 @@ meta def declared? (mods : Array Name) (c : Expr) : MetaM (Option (Expr × Expr)
     if tried.contains mod then continue
     tried := mod :: tried
     if let some r ← declaredIn? mod c then return some r
-  for mod in [env.mainModule, `VerifiedGarbage.Proof.Framework.Taint] do
+  for mod in [env.mainModule, `VerifiedGarbage.Proof.Framework.Taint,
+      `VerifiedGarbage.Proof.Framework.X86_64.Outline] do
     unless tried.contains mod do
       if let some r ← declaredIn? mod c then return some r
   return none
@@ -1532,6 +1534,14 @@ meta partial def specialConst' (mods : Array Name) (c : Expr) : SpecialM (Option
 
 end
 
+/-- `e` with the functions in it that a `kernel_fn` declares replaced by those, and a proof that it is equal to `e`. -/
+meta def toDeclared (e : Expr) : MetaM (Option (Expr × Expr)) := do
+  let mods := (← getEnv).header.moduleNames
+  let find (c : Expr) : SpecialM (Option (Expr × Expr)) := do
+    if c.hasFVar || c.hasMVar then return none
+    declared? mods c
+  (replaceFunctions find e e).run' {}
+
 /-- `kernel_fn f₁, f₂, …` declares each function `f` (or, for `f` that depends on
 `x`, `fun x => f`) as the kernel evaluates it cheaply (see above). -/
 elab "kernel_fn " ts:term,+ : command => liftTermElabM do
@@ -1547,11 +1557,7 @@ open Tactic in
 elab "kernel_rw" : tactic => withMainContext do
   let g ← getMainGoal
   let tgt ← instantiateMVars (← g.getType)
-  let mods := (← getEnv).header.moduleNames
-  let find (c : Expr) : SpecialM (Option (Expr × Expr)) := do
-    if c.hasFVar || c.hasMVar then return none
-    declared? mods c
-  let some (tgt', p) ← (replaceFunctions find tgt tgt).run' {} | return
+  let some (tgt', p) ← toDeclared tgt | return
   replaceMainGoal [← g.replaceTargetEq tgt' p]
 
 /-! ### Templates
@@ -1768,6 +1774,16 @@ meta def materialize (N : Name) (code : Expr) : MetaM Unit := do
   -- If the code reaches literals: `code = e` by unfolding (`unfoldToLits`),
   -- `e = e'` for the kernel (`kernelTerm`), and `e' = N.lit` by evaluation.
   if let some (e, prf) ← unfoldToLits N code then
+    -- (With the abbreviations of functions of code, `Code.shareP256 c`, unfolded.)
+    let e ← Core.transform e (pre := fun t => do
+      let .const (.str `VG.Code s) _ := t.getAppFn | return .continue
+      unless ← isReducible (.str `VG.Code s) do return .continue
+      return match (← getEnv).find? (.str `VG.Code s) |>.bind (·.value?) with
+        | some v => .visit (v.beta t.getAppArgs)
+        | none => .continue)
+    let (e, prf) ← match ← toDeclared e with
+      | some (e₁, p) => pure (e₁, mkApp6 (mkConst ``Eq.trans [1]) ty code e e₁ prf p)
+      | none => pure (e, prf)
     let (e', q) ← forKernel N ty e
     addDecl <| .thmDecl {
       name := N ++ `lit_eq, levelParams := [], type := eqTy (mkConst (N ++ `lit)),

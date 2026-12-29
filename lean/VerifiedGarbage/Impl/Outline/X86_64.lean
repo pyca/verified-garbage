@@ -88,56 +88,78 @@ structure Shared where
   body : List Instr
   /-- The registers it may leave other values in than the piece of code does. -/
   dirty : List Reg
-  /-- The constructors (bits, by their index) of the instructions that a piece of code it replaces may begin
-  with: the only ones where `site` is asked, so that evaluating `Code.outline` passes the others quickly. -/
-  heads : Nat
+  /-- Instructions of the constructors that a piece of code it replaces is of: `site` is only asked where the
+  code has the same (`sites`), so that evaluating `Code.outline` passes the rest quickly. -/
+  like : List Instr
   /-- If the code begins with such a piece, how many instructions it is and
   those that set the function's arguments. -/
   site : List Instr → Option (Nat × List Instr)
 
-/-- The bit of `i`'s constructor in `Shared.heads`. -/
-def Instr.headBit (i : Instr) : Nat := 1 <<< i.ctorIdx
+/-! `Code.outline` asks where in a block a piece may begin of all its instructions at once: the kernel evaluates a few
+operations on large numbers much faster than a comparison at every instruction. -/
 
-/-- Whether the constructor of index `k` is one of `m`. -/
-def hasHead (m k : Nat) : Bool := Nat.beq (Nat.mod (Nat.shiftRight m k) 2) 1
-
-/-- The constructors that a piece of code one of `fs` replaces may begin with. -/
-def headsOf : List Shared → Nat
+/-- The indexes of the instructions' constructors, and one, as the digits to the base 65536 of a number, the first the
+lowest. -/
+def kinds : List Instr → Nat
   | [] => 0
-  | f :: fs => f.heads ||| headsOf fs
+  | i :: l => Nat.add (Nat.succ i.ctorIdx) (Nat.mul 65536 (kinds l))
 
-/-- The first of `fs` that recognizes how `l` begins, `k` the index of its first instruction's constructor. -/
-def findAt (k : Nat) (l : List Instr) : List Shared → Option (Shared × Nat × List Instr)
+/-- The digit `k` is 0 where the digits of `ks` from `k` on are the `kinds` of the instructions, `one` a number whose
+digits are 1. -/
+def differ (one : Nat) : Nat → List Instr → Nat
+  | _, [] => 0
+  | ks, i :: l => Nat.lor (Nat.xor ks (Nat.mul (Nat.succ i.ctorIdx) one)) (differ one (Nat.div ks 65536) l)
+
+/-- The digits, 0 or 32768, of the instructions of a block of the `kinds` `ks` from which on it has the constructors of
+the first eight of one of `fs`. -/
+def sites (one ks : Nat) : List Shared → Nat
+  | [] => 0
+  | f :: fs => Nat.lor (Nat.xor (Nat.mul 32768 one)
+      (Nat.land (Nat.mul 32768 one) (Nat.add (differ one ks (f.like.take 8)) (Nat.mul 32767 one)))) (sites one ks fs)
+
+/-- The first of `fs` that recognizes how `l` begins, where `ks`, its `kinds`, begins as those of `f.like`. -/
+def findShared (ks : Nat) (l : List Instr) : List Shared → Option (Shared × Nat × List Instr)
   | [] => none
-  | f :: fs => bif hasHead f.heads k then
+  | f :: fs => bif Nat.beq (Nat.mod ks (Nat.pow 65536 f.like.length)) (kinds f.like) then
       match f.site l with
       | some (n, args) => some (f, n, args)
-      | none => findAt k l fs
-    else findAt k l fs
+      | none => findShared ks l fs
+    else findShared ks l fs
 
-/-- The first of `fs` that recognizes how `i :: l` begins. -/
-def findShared (fs : List Shared) (i : Instr) (l : List Instr) : Option (Shared × Nat × List Instr) :=
-  bif hasHead (headsOf fs) i.ctorIdx then findAt i.ctorIdx (i :: l) fs else none
-
-/-- `Code.outlineD` of the block `l`, `acc` (reversed) before it, in at most `n` steps. -/
-def outlineBlock (fs : List Shared) : Nat → List Instr → List Instr → List Reg → Option (Prog isa × List Reg)
-  | 0, acc, l, D => (deadStepsF l D).map (.block (acc.reverse ++ l), ·)
-  | _ + 1, acc, [], D => some (.block acc.reverse, D)
-  | n + 1, acc, i :: l, D => match findShared fs i l with
-    | none => (deadStepF i D).bind (outlineBlock fs n (i :: acc) l)
-    | some (f, k, args) => (deadStepsF ((i :: l).take k) D).bind fun D =>
-        (outlineBlock fs n [] ((i :: l).drop k) (addRegs D f.dirty)).map fun p =>
-          (.seq (.block (acc.reverse ++ args)) (.seq (.call f.name (.block f.body)) p.1), p.2)
+/-- How many of the lowest digits of `m` are 0, for `ws` the powers of 2, by halves. (The kernel evaluates `Nat.log2` bit
+by bit.) -/
+def zeros : List Nat → Nat → Nat
+  | [], _ => 0
+  | w :: ws, m => bif Nat.beq (Nat.mod m (Nat.pow 65536 w)) 0 then Nat.add w (zeros ws (Nat.div m (Nat.pow 65536 w)))
+    else zeros ws m
 
 /-- `deadSteps`, which nothing differs before or after. -/
 def deadPlain (l : List Instr) : List Reg → Option (List Reg)
   | [] => some []
   | q :: D => deadStepsF l (q :: D)
 
-/-- No instruction of the block is one that a piece of code with the heads `m` may begin with. -/
-def noHead (m : Nat) : List Instr → Bool
-  | [] => true
-  | i :: l => bif hasHead m i.ctorIdx then false else noHead m l
+/-- `Code.outlineD` of the block `l`, of the `kinds` `ks`, `acc` before it, that asks `fs` where `m` has a digit that is not 0
+(`sites`), the first of these, one for each element of a list. -/
+def outlineBlock (fs : List Shared) : List Instr → Nat → Nat → List Instr → List Instr → List Reg →
+    Option (Prog isa × List Reg)
+  | [], _, _, acc, l, D => (deadPlain l D).map (.block (acc ++ l), ·)
+  | _ :: n, m, ks, acc, l, D => bif Nat.beq m 0 then (deadPlain l D).map (.block (acc ++ l), ·) else
+    let p := zeros [1024, 512, 256, 128, 64, 32, 16, 8, 4, 2, 1] m
+    match findShared (Nat.div ks (Nat.pow 65536 p)) (l.drop p) fs with
+    | none => (deadPlain (l.take (p + 1)) D).bind
+        (outlineBlock fs n (Nat.div m (Nat.pow 65536 (p + 1))) (Nat.div ks (Nat.pow 65536 (p + 1))) (acc ++ l.take (p + 1)) (l.drop (p + 1)))
+    | some (f, k, args) => (deadPlain (l.take p) D).bind fun D => (deadPlain ((l.drop p).take k) D).bind fun D =>
+        (outlineBlock fs n (Nat.div m (Nat.pow 65536 (p + k))) (Nat.div ks (Nat.pow 65536 (p + k))) []
+          ((l.drop p).drop k) (addRegs D f.dirty)).map fun q =>
+          (.seq (.block (acc ++ (l.take p ++ args))) (.seq (.call f.name (.block f.body)) q.1), q.2)
+
+/-- `Code.outlineD` of the block `l`. -/
+def outlineBlocks (fs : List Shared) (l : List Instr) (D : List Reg) : Option (Prog isa × List Reg) :=
+  match fs with
+  | [] => (deadPlain l D).map (.block l, ·)
+  | f :: fs =>
+    let ks := kinds l
+    outlineBlock (f :: fs) l (sites (Nat.div (Nat.pow 65536 l.length) 65535) ks (f :: fs)) ks [] l D
 
 /-- A loop whose body `f` gives, if the registers that differ before each iteration settle in `n` steps. -/
 def outlineLoop (c : Cond) (f : List Reg → Option (Prog isa × List Reg)) : Nat → List Reg → Option (Prog isa × List Reg)
@@ -151,7 +173,7 @@ reads one that differs. A sequence that `H` is true of (code run too often to
 pay for the calls) stays as it is. -/
 def _root_.VG.Code.outlineD (F : String → List Shared) (H : Prog isa → Bool) :
     List Shared → Prog isa → List Reg → Option (Prog isa × List Reg)
-  | fs, .block l, D => bif noHead (headsOf fs) l then (deadPlain l D).map (.block l, ·) else outlineBlock fs l.length [] l D
+  | fs, .block l, D => outlineBlocks fs l D
   | fs, .seq a b, D =>
     let fs := bif H (.seq a b) then [] else fs
     (a.outlineD F H fs D).bind fun p => (b.outlineD F H fs p.2).map fun q => (.seq p.1 q.1, q.2)

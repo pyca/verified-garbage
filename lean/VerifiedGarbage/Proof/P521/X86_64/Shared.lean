@@ -125,12 +125,9 @@ theorem two_mid {a b o ab bo : BitVec 32} (ha : small a = true) (ho : small o = 
 theorem two_ok {mid : List Instr} {D : List Reg} (hm : deadSteps mid [.rax] = some D)
     (hD : ∀ c, deadStep (.alu .add .rdi (.imm c)) D = some D) (hn : deadSteps (xCanon 0 0) D = some [])
     (fm : (mid.all fun i => i.regFree .rcx && !i.implicit .rcx && (i.regFree .rdx && !i.implicit .rdx)) = true)
-    {n : String} : Shared.Ok { name := n, body := twoFn mid, dirty := [.rcx, .rdx], heads := (move 0).headBit, site := twoSite mid } := by
+    {n : String} : Shared.Ok { name := n, body := twoFn mid, dirty := [.rcx, .rdx], like := two mid 0 0 0 0, site := twoSite mid } := by
   intro l k args hs s s' t he
-  simp only [twoSite, Bool.cond_eq_ite] at hs
-  split at hs
-  case isFalse => cases hs
-  rename_i hl; clear hl
+  simp only [twoSite] at hs
   split at hs
   case h_2 => cases hs
   rename_i a rest
@@ -177,12 +174,9 @@ theorem one_args {a o ao : BitVec 32} (ha : small a = true) (ho : small o = true
     State.setFlags, State.mk.injEq, reduceCtorEq, ↓reduceIte]
   funext r; cases r <;> rfl
 
-theorem one_ok {n : String} : Shared.Ok { name := n, body := oneFn, dirty := [.rcx, .rdx], heads := (move 0).headBit, site := oneSite } := by
+theorem one_ok {n : String} : Shared.Ok { name := n, body := oneFn, dirty := [.rcx, .rdx], like := one 0 0 0, site := oneSite } := by
   intro l k args hs s s' t he
-  simp only [oneSite, Bool.cond_eq_ite] at hs
-  split at hs
-  case isFalse => cases hs
-  rename_i hl; clear hl
+  simp only [oneSite] at hs
   split at hs
   case h_2 => cases hs
   rename_i a rest
@@ -205,11 +199,11 @@ theorem one_ok {n : String} : Shared.Ok { name := n, body := oneFn, dirty := [.r
   exact execBlock_append_of (one_args ha ho hao k₁) g
 
 theorem addMid_ok {n : String} :
-    Shared.Ok { name := n, body := twoFn addMid, dirty := [.rcx, .rdx], heads := (move 0).headBit, site := twoSite addMid } :=
+    Shared.Ok { name := n, body := twoFn addMid, dirty := [.rcx, .rdx], like := two addMid 0 0 0 0, site := twoSite addMid } :=
   two_ok (D := []) (by rfl) (fun _ => rfl) (by rfl) (by rfl)
 
 theorem subMid_ok {n : String} :
-    Shared.Ok { name := n, body := twoFn subMid, dirty := [.rcx, .rdx], heads := (move 0).headBit, site := twoSite subMid } :=
+    Shared.Ok { name := n, body := twoFn subMid, dirty := [.rcx, .rdx], like := two subMid 0 0 0 0, site := twoSite subMid } :=
   two_ok (D := [.rax]) (by rfl) (fun _ => rfl) (by rfl) (by rfl)
 
 /-- Every shared function runs as the code it replaces. -/

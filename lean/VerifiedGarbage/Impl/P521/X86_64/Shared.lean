@@ -71,7 +71,7 @@ def isMove (d c c' : BitVec 32) : Bool := d.signExtend 64 == c'.setWidth 64 - c.
 
 /-- `two mid` at the beginning of `l`, `m` instructions in `mid`. -/
 def twoSite (mid : List Instr) (l : List Instr) : Option (Nat × List Instr) :=
-  bif beginsLike (two mid 0 0 0 0) l then match l with
+  match l with
   | .alu .add .rdi (.imm a) :: _ => (moveAt l 10).bind fun ab => (moveAt l (11 + mid.length)).bind fun bo =>
       let b := a + ab
       let o := b + bo
@@ -80,11 +80,10 @@ def twoSite (mid : List Instr) (l : List Instr) : Option (Nat × List Instr) :=
         some (p.length, [.mov32 .rax (.imm a), .mov32 .rcx (.imm b), .mov32 .rdx (.imm o)])
       else none
   | _ => none
-  else none
 
 /-- `one` at the beginning of `l`. -/
 def oneSite (l : List Instr) : Option (Nat × List Instr) :=
-  bif beginsLike (one 0 0 0) l then match l with
+  match l with
   | .alu .add .rdi (.imm a) :: _ => (moveAt l 23).bind fun ao =>
       let o := a + ao
       let p := one a ao o
@@ -92,15 +91,14 @@ def oneSite (l : List Instr) : Option (Nat × List Instr) :=
         some (p.length, [.mov32 .rax (.imm a), .mov32 .rcx (.imm o)])
       else none
   | _ => none
-  else none
 
 /-- The functions but the selection. -/
 def noSel : List X86_64.Shared := [
-  { name := "vg_p521_add_mod_p", body := twoFn addMid, dirty := [.rcx, .rdx], heads := (move 0).headBit,
+  { name := "vg_p521_add_mod_p", body := twoFn addMid, dirty := [.rcx, .rdx], like := two addMid 0 0 0 0,
     site := twoSite addMid },
-  { name := "vg_p521_sub_mod_p", body := twoFn subMid, dirty := [.rcx, .rdx], heads := (move 0).headBit,
+  { name := "vg_p521_sub_mod_p", body := twoFn subMid, dirty := [.rcx, .rdx], like := two subMid 0 0 0 0,
     site := twoSite subMid },
-  { name := "vg_p521_double_mod_p", body := oneFn, dirty := [.rcx, .rdx], heads := (move 0).headBit,
+  { name := "vg_p521_double_mod_p", body := oneFn, dirty := [.rcx, .rdx], like := one 0 0 0,
     site := oneSite },
   copyShared "vg_p521_copy" .rsi .rdx 9]
 
