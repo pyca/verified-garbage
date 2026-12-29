@@ -587,7 +587,7 @@ vg_ecdsa_p521_verify:
 	str r10, [r12, #24]
 	str r11, [r12, #28]
 	str lr, [r12, #32]
-	mov lr, r0
+	str r0, [r12, #36]
 	ldr r4, [r2, #62]
 	rev r4, r4
 	str r4, [r12, #2296]
@@ -838,62 +838,60 @@ vg_ecdsa_p521_verify:
 	ldr r4, [r12, #2436]
 	lsr r4, r4, #7
 	str r4, [r12, #2436]
-	movw r10, #:lower16:({VG_P521_FRAME_CONSTS}
-	movt r10, #:upper16:({VG_P521_FRAME_CONSTS}
+	movw lr, #:lower16:({VG_P521_FRAME_CONSTS}
+	movt lr, #:upper16:({VG_P521_FRAME_CONSTS}
 2:
-	add r10, pc
+	add lr, pc
 3:
 	mov r9, r12
-	mov r11, #17
+	mov r10, #17
 24:
-	sub r11, r11, #1
-	ldr r4, [r10, #0]
-	ldr r5, [r10, #4]
+	sub r10, r10, #1
+	ldr r4, [lr, #0]
+	ldr r5, [lr, #4]
 	str r4, [r9, #64]
 	str r5, [r9, #68]
-	ldr r4, [r10, #8]
-	ldr r5, [r10, #12]
+	ldr r4, [lr, #8]
+	ldr r5, [lr, #12]
 	str r4, [r9, #72]
 	str r5, [r9, #76]
-	ldr r4, [r10, #16]
-	ldr r5, [r10, #20]
+	ldr r4, [lr, #16]
+	ldr r5, [lr, #20]
 	str r4, [r9, #80]
 	str r5, [r9, #84]
-	ldr r4, [r10, #24]
-	ldr r5, [r10, #28]
+	ldr r4, [lr, #24]
+	ldr r5, [lr, #28]
 	str r4, [r9, #88]
 	str r5, [r9, #92]
-	ldr r4, [r10, #32]
-	ldr r5, [r10, #36]
+	ldr r4, [lr, #32]
+	ldr r5, [lr, #36]
 	str r4, [r9, #96]
 	str r5, [r9, #100]
-	ldr r4, [r10, #40]
-	ldr r5, [r10, #44]
+	ldr r4, [lr, #40]
+	ldr r5, [lr, #44]
 	str r4, [r9, #104]
 	str r5, [r9, #108]
-	ldr r4, [r10, #48]
-	ldr r5, [r10, #52]
+	ldr r4, [lr, #48]
+	ldr r5, [lr, #52]
 	str r4, [r9, #112]
 	str r5, [r9, #116]
-	ldr r4, [r10, #56]
-	ldr r5, [r10, #60]
+	ldr r4, [lr, #56]
+	ldr r5, [lr, #60]
 	str r4, [r9, #120]
 	str r5, [r9, #124]
-	ldr r4, [r10, #64]
-	ldr r5, [r10, #68]
+	ldr r4, [lr, #64]
+	ldr r5, [lr, #68]
 	str r4, [r9, #128]
 	str r5, [r9, #132]
-	add r10, r10, #72
+	add lr, lr, #72
 	add r9, r9, #72
-	cmp r11, #0
+	cmp r10, #0
 	bne 24b
 	mov r4, #0
 	sub r4, r4, #1
 	str r4, [r12, #3232]
-	mov r6, lr
 	mov r8, r12
 	bl {vg_ec576_bit_tables}
-	mov lr, r6
 	add r6, r2, #66
 	ldr r4, [r6, #62]
 	rev r4, r4
@@ -1177,143 +1175,99 @@ vg_ecdsa_p521_verify:
 	and r4, r4, r5
 	str r4, [r12, #3232]
 	add r9, r12, #0
-	mov r10, lr
 	mov r0, r12
 	bl {vg_ec576_check_lt_p}
-	mov lr, r10
 	add r9, r12, #216
-	mov r10, lr
 	mov r0, r12
 	bl {vg_ec576_check_lt_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #2512
 	movw r2, #2440
 	movw r3, #2872
 	bl {vg_p521_mul_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #2584
 	movw r2, #2656
 	movw r3, #2872
 	bl {vg_p521_mul_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #2728
 	movw r2, #2584
 	movw r3, #2584
 	bl {vg_p521_mul_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #3016
 	movw r2, #2512
 	movw r3, #2512
 	bl {vg_p521_mul_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #3088
 	movw r2, #3016
 	movw r3, #2512
 	bl {vg_p521_mul_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #3016
 	movw r2, #496
 	movw r3, #2512
 	bl {vg_p521_mul_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #2800
 	movw r2, #3088
 	movw r3, #3016
 	bl {vg_p521_add_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #3088
 	movw r2, #2800
 	movw r3, #2944
 	bl {vg_p521_add_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #3016
 	movw r2, #2728
 	movw r3, #3088
 	bl {vg_p521_sub_mod_p}
-	mov lr, r10
-	mov r6, lr
 	mov r0, r12
 	bl {vg_ec576_select_on_curve}
-	mov lr, r6
-	mov r10, lr
 	mov r0, r12
 	bl {vg_ec576_check_range_k}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	bl {vg_ec576_check_range_pt}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #2728
 	movw r2, #2224
 	movw r3, #784
 	bl {vg_p521_mul_mod_n}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	bl {vg_p521_inv_mod_n}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #2944
 	movw r2, #2368
 	movw r3, #784
 	bl {vg_p521_mul_mod_n}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #2872
 	movw r2, #2296
 	movw r3, #784
 	bl {vg_p521_mul_mod_n}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #3016
 	movw r2, #2944
 	movw r3, #2152
 	bl {vg_p521_mul_mod_n}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #3088
 	movw r2, #2872
 	movw r3, #2152
 	bl {vg_p521_mul_mod_n}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #2512
 	movw r2, #3016
 	movw r3, #352
 	bl {vg_p521_mul_mod_n}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #2584
 	movw r2, #3088
 	movw r3, #352
 	bl {vg_p521_mul_mod_n}
-	mov lr, r10
 	ldr r4, [r12, #2512]
 	str r4, [r12, #2296]
 	ldr r4, [r12, #2516]
@@ -1350,10 +1304,8 @@ vg_ecdsa_p521_verify:
 	str r4, [r12, #2360]
 	ldr r4, [r12, #2580]
 	str r4, [r12, #2364]
-	mov r10, lr
 	mov r0, r12
 	bl {vg_p521_mul_g}
-	mov lr, r10
 	ldr r4, [r12, #1072]
 	str r4, [r12, #3016]
 	ldr r4, [r12, #1076]
@@ -1732,290 +1684,208 @@ vg_ecdsa_p521_verify:
 	str r4, [r12, #1208]
 	ldr r4, [r12, #3228]
 	str r4, [r12, #1212]
-	mov r10, lr
 	mov r0, r12
 	bl {vg_p521_mul_public}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1720
 	movw r2, #3016
 	movw r3, #1072
 	bl {vg_p521_mul_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1792
 	movw r2, #3088
 	movw r3, #1144
 	bl {vg_p521_mul_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1864
 	movw r2, #2728
 	movw r3, #1216
 	bl {vg_p521_mul_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1936
 	movw r2, #3016
 	movw r3, #3088
 	bl {vg_p521_add_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #2008
 	movw r2, #1072
 	movw r3, #1144
 	bl {vg_p521_add_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1936
 	movw r2, #1936
 	movw r3, #2008
 	bl {vg_p521_mul_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #2008
 	movw r2, #1720
 	movw r3, #1792
 	bl {vg_p521_add_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1936
 	movw r2, #1936
 	movw r3, #2008
 	bl {vg_p521_sub_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #2008
 	movw r2, #3016
 	movw r3, #2728
 	bl {vg_p521_add_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #2080
 	movw r2, #1072
 	movw r3, #1216
 	bl {vg_p521_add_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #2008
 	movw r2, #2008
 	movw r3, #2080
 	bl {vg_p521_mul_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #2080
 	movw r2, #1720
 	movw r3, #1864
 	bl {vg_p521_add_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #2008
 	movw r2, #2008
 	movw r3, #2080
 	bl {vg_p521_sub_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #2080
 	movw r2, #3088
 	movw r3, #2728
 	bl {vg_p521_add_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1288
 	movw r2, #1144
 	movw r3, #1216
 	bl {vg_p521_add_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #2080
 	movw r2, #2080
 	movw r3, #1288
 	bl {vg_p521_mul_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1288
 	movw r2, #1792
 	movw r3, #1864
 	bl {vg_p521_add_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #2080
 	movw r2, #2080
 	movw r3, #1288
 	bl {vg_p521_sub_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1432
 	movw r2, #496
 	movw r3, #2008
 	bl {vg_p521_mul_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1288
 	movw r2, #568
 	movw r3, #1864
 	bl {vg_p521_mul_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1432
 	movw r2, #1288
 	movw r3, #1432
 	bl {vg_p521_add_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1288
 	movw r2, #1792
 	movw r3, #1432
 	bl {vg_p521_sub_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1432
 	movw r2, #1792
 	movw r3, #1432
 	bl {vg_p521_add_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1360
 	movw r2, #1288
 	movw r3, #1432
 	bl {vg_p521_mul_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1792
 	movw r2, #1720
 	movw r3, #1720
 	bl {vg_p521_add_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1792
 	movw r2, #1792
 	movw r3, #1720
 	bl {vg_p521_add_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1864
 	movw r2, #496
 	movw r3, #1864
 	bl {vg_p521_mul_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #2008
 	movw r2, #568
 	movw r3, #2008
 	bl {vg_p521_mul_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1792
 	movw r2, #1792
 	movw r3, #1864
 	bl {vg_p521_add_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1864
 	movw r2, #1720
 	movw r3, #1864
 	bl {vg_p521_sub_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1864
 	movw r2, #496
 	movw r3, #1864
 	bl {vg_p521_mul_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #2008
 	movw r2, #2008
 	movw r3, #1864
 	bl {vg_p521_add_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1720
 	movw r2, #1792
 	movw r3, #2008
 	bl {vg_p521_mul_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1360
 	movw r2, #1360
 	movw r3, #1720
 	bl {vg_p521_add_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1720
 	movw r2, #2080
 	movw r3, #2008
 	bl {vg_p521_mul_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1288
 	movw r2, #1936
 	movw r3, #1288
 	bl {vg_p521_mul_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1288
 	movw r2, #1288
 	movw r3, #1720
 	bl {vg_p521_sub_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1720
 	movw r2, #1936
 	movw r3, #1792
 	bl {vg_p521_mul_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1432
 	movw r2, #2080
 	movw r3, #1432
 	bl {vg_p521_mul_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1432
 	movw r2, #1432
 	movw r3, #1720
 	bl {vg_p521_add_mod_p}
-	mov lr, r10
 	ldr r4, [r12, #1288]
 	str r4, [r12, #1072]
 	ldr r4, [r12, #1292]
@@ -2124,38 +1994,28 @@ vg_ecdsa_p521_verify:
 	str r4, [r12, #1280]
 	ldr r4, [r12, #1500]
 	str r4, [r12, #1284]
-	mov r10, lr
 	mov r0, r12
 	bl {vg_p521_inv_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #2512
 	movw r2, #1072
 	movw r3, #2152
 	bl {vg_p521_mul_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #2584
 	movw r2, #2512
 	movw r3, #352
 	bl {vg_p521_mul_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #2800
 	movw r2, #2584
 	movw r3, #784
 	bl {vg_p521_mul_mod_n}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #2944
 	movw r2, #2800
 	movw r3, #2872
 	bl {vg_p521_sub_mod_n}
-	mov lr, r10
 	ldr r5, [r12, #1216]
 	ldr r4, [r12, #1220]
 	orr r5, r5, r4
@@ -2869,7 +2729,7 @@ vg_ecdsa_p521_verify_umaal:
 	str r10, [r12, #24]
 	str r11, [r12, #28]
 	str lr, [r12, #32]
-	mov lr, r0
+	str r0, [r12, #36]
 	ldr r4, [r2, #62]
 	rev r4, r4
 	str r4, [r12, #2296]
@@ -3120,62 +2980,60 @@ vg_ecdsa_p521_verify_umaal:
 	ldr r4, [r12, #2436]
 	lsr r4, r4, #7
 	str r4, [r12, #2436]
-	movw r10, #:lower16:({VG_P521_FRAME_CONSTS}
-	movt r10, #:upper16:({VG_P521_FRAME_CONSTS}
+	movw lr, #:lower16:({VG_P521_FRAME_CONSTS}
+	movt lr, #:upper16:({VG_P521_FRAME_CONSTS}
 2:
-	add r10, pc
+	add lr, pc
 3:
 	mov r9, r12
-	mov r11, #17
+	mov r10, #17
 24:
-	sub r11, r11, #1
-	ldr r4, [r10, #0]
-	ldr r5, [r10, #4]
+	sub r10, r10, #1
+	ldr r4, [lr, #0]
+	ldr r5, [lr, #4]
 	str r4, [r9, #64]
 	str r5, [r9, #68]
-	ldr r4, [r10, #8]
-	ldr r5, [r10, #12]
+	ldr r4, [lr, #8]
+	ldr r5, [lr, #12]
 	str r4, [r9, #72]
 	str r5, [r9, #76]
-	ldr r4, [r10, #16]
-	ldr r5, [r10, #20]
+	ldr r4, [lr, #16]
+	ldr r5, [lr, #20]
 	str r4, [r9, #80]
 	str r5, [r9, #84]
-	ldr r4, [r10, #24]
-	ldr r5, [r10, #28]
+	ldr r4, [lr, #24]
+	ldr r5, [lr, #28]
 	str r4, [r9, #88]
 	str r5, [r9, #92]
-	ldr r4, [r10, #32]
-	ldr r5, [r10, #36]
+	ldr r4, [lr, #32]
+	ldr r5, [lr, #36]
 	str r4, [r9, #96]
 	str r5, [r9, #100]
-	ldr r4, [r10, #40]
-	ldr r5, [r10, #44]
+	ldr r4, [lr, #40]
+	ldr r5, [lr, #44]
 	str r4, [r9, #104]
 	str r5, [r9, #108]
-	ldr r4, [r10, #48]
-	ldr r5, [r10, #52]
+	ldr r4, [lr, #48]
+	ldr r5, [lr, #52]
 	str r4, [r9, #112]
 	str r5, [r9, #116]
-	ldr r4, [r10, #56]
-	ldr r5, [r10, #60]
+	ldr r4, [lr, #56]
+	ldr r5, [lr, #60]
 	str r4, [r9, #120]
 	str r5, [r9, #124]
-	ldr r4, [r10, #64]
-	ldr r5, [r10, #68]
+	ldr r4, [lr, #64]
+	ldr r5, [lr, #68]
 	str r4, [r9, #128]
 	str r5, [r9, #132]
-	add r10, r10, #72
+	add lr, lr, #72
 	add r9, r9, #72
-	cmp r11, #0
+	cmp r10, #0
 	bne 24b
 	mov r4, #0
 	sub r4, r4, #1
 	str r4, [r12, #3232]
-	mov r6, lr
 	mov r8, r12
 	bl {vg_ec576_bit_tables}
-	mov lr, r6
 	add r6, r2, #66
 	ldr r4, [r6, #62]
 	rev r4, r4
@@ -3459,143 +3317,99 @@ vg_ecdsa_p521_verify_umaal:
 	and r4, r4, r5
 	str r4, [r12, #3232]
 	add r9, r12, #0
-	mov r10, lr
 	mov r0, r12
 	bl {vg_ec576_check_lt_p}
-	mov lr, r10
 	add r9, r12, #216
-	mov r10, lr
 	mov r0, r12
 	bl {vg_ec576_check_lt_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #2512
 	movw r2, #2440
 	movw r3, #2872
 	bl {vg_p521_mul_mod_p_umaal}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #2584
 	movw r2, #2656
 	movw r3, #2872
 	bl {vg_p521_mul_mod_p_umaal}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #2728
 	movw r2, #2584
 	movw r3, #2584
 	bl {vg_p521_mul_mod_p_umaal}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #3016
 	movw r2, #2512
 	movw r3, #2512
 	bl {vg_p521_mul_mod_p_umaal}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #3088
 	movw r2, #3016
 	movw r3, #2512
 	bl {vg_p521_mul_mod_p_umaal}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #3016
 	movw r2, #496
 	movw r3, #2512
 	bl {vg_p521_mul_mod_p_umaal}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #2800
 	movw r2, #3088
 	movw r3, #3016
 	bl {vg_p521_add_mod_p_umaal}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #3088
 	movw r2, #2800
 	movw r3, #2944
 	bl {vg_p521_add_mod_p_umaal}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #3016
 	movw r2, #2728
 	movw r3, #3088
 	bl {vg_p521_sub_mod_p_umaal}
-	mov lr, r10
-	mov r6, lr
 	mov r0, r12
 	bl {vg_ec576_select_on_curve}
-	mov lr, r6
-	mov r10, lr
 	mov r0, r12
 	bl {vg_ec576_check_range_k}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	bl {vg_ec576_check_range_pt}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #2728
 	movw r2, #2224
 	movw r3, #784
 	bl {vg_p521_mul_mod_n_umaal}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	bl {vg_p521_inv_mod_n_umaal}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #2944
 	movw r2, #2368
 	movw r3, #784
 	bl {vg_p521_mul_mod_n_umaal}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #2872
 	movw r2, #2296
 	movw r3, #784
 	bl {vg_p521_mul_mod_n_umaal}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #3016
 	movw r2, #2944
 	movw r3, #2152
 	bl {vg_p521_mul_mod_n_umaal}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #3088
 	movw r2, #2872
 	movw r3, #2152
 	bl {vg_p521_mul_mod_n_umaal}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #2512
 	movw r2, #3016
 	movw r3, #352
 	bl {vg_p521_mul_mod_n_umaal}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #2584
 	movw r2, #3088
 	movw r3, #352
 	bl {vg_p521_mul_mod_n_umaal}
-	mov lr, r10
 	ldr r4, [r12, #2512]
 	str r4, [r12, #2296]
 	ldr r4, [r12, #2516]
@@ -3632,10 +3446,8 @@ vg_ecdsa_p521_verify_umaal:
 	str r4, [r12, #2360]
 	ldr r4, [r12, #2580]
 	str r4, [r12, #2364]
-	mov r10, lr
 	mov r0, r12
 	bl {vg_p521_mul_g_umaal}
-	mov lr, r10
 	ldr r4, [r12, #1072]
 	str r4, [r12, #3016]
 	ldr r4, [r12, #1076]
@@ -4014,290 +3826,208 @@ vg_ecdsa_p521_verify_umaal:
 	str r4, [r12, #1208]
 	ldr r4, [r12, #3228]
 	str r4, [r12, #1212]
-	mov r10, lr
 	mov r0, r12
 	bl {vg_p521_mul_public_umaal}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1720
 	movw r2, #3016
 	movw r3, #1072
 	bl {vg_p521_mul_mod_p_umaal}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1792
 	movw r2, #3088
 	movw r3, #1144
 	bl {vg_p521_mul_mod_p_umaal}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1864
 	movw r2, #2728
 	movw r3, #1216
 	bl {vg_p521_mul_mod_p_umaal}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1936
 	movw r2, #3016
 	movw r3, #3088
 	bl {vg_p521_add_mod_p_umaal}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #2008
 	movw r2, #1072
 	movw r3, #1144
 	bl {vg_p521_add_mod_p_umaal}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1936
 	movw r2, #1936
 	movw r3, #2008
 	bl {vg_p521_mul_mod_p_umaal}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #2008
 	movw r2, #1720
 	movw r3, #1792
 	bl {vg_p521_add_mod_p_umaal}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1936
 	movw r2, #1936
 	movw r3, #2008
 	bl {vg_p521_sub_mod_p_umaal}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #2008
 	movw r2, #3016
 	movw r3, #2728
 	bl {vg_p521_add_mod_p_umaal}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #2080
 	movw r2, #1072
 	movw r3, #1216
 	bl {vg_p521_add_mod_p_umaal}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #2008
 	movw r2, #2008
 	movw r3, #2080
 	bl {vg_p521_mul_mod_p_umaal}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #2080
 	movw r2, #1720
 	movw r3, #1864
 	bl {vg_p521_add_mod_p_umaal}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #2008
 	movw r2, #2008
 	movw r3, #2080
 	bl {vg_p521_sub_mod_p_umaal}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #2080
 	movw r2, #3088
 	movw r3, #2728
 	bl {vg_p521_add_mod_p_umaal}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1288
 	movw r2, #1144
 	movw r3, #1216
 	bl {vg_p521_add_mod_p_umaal}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #2080
 	movw r2, #2080
 	movw r3, #1288
 	bl {vg_p521_mul_mod_p_umaal}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1288
 	movw r2, #1792
 	movw r3, #1864
 	bl {vg_p521_add_mod_p_umaal}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #2080
 	movw r2, #2080
 	movw r3, #1288
 	bl {vg_p521_sub_mod_p_umaal}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1432
 	movw r2, #496
 	movw r3, #2008
 	bl {vg_p521_mul_mod_p_umaal}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1288
 	movw r2, #568
 	movw r3, #1864
 	bl {vg_p521_mul_mod_p_umaal}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1432
 	movw r2, #1288
 	movw r3, #1432
 	bl {vg_p521_add_mod_p_umaal}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1288
 	movw r2, #1792
 	movw r3, #1432
 	bl {vg_p521_sub_mod_p_umaal}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1432
 	movw r2, #1792
 	movw r3, #1432
 	bl {vg_p521_add_mod_p_umaal}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1360
 	movw r2, #1288
 	movw r3, #1432
 	bl {vg_p521_mul_mod_p_umaal}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1792
 	movw r2, #1720
 	movw r3, #1720
 	bl {vg_p521_add_mod_p_umaal}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1792
 	movw r2, #1792
 	movw r3, #1720
 	bl {vg_p521_add_mod_p_umaal}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1864
 	movw r2, #496
 	movw r3, #1864
 	bl {vg_p521_mul_mod_p_umaal}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #2008
 	movw r2, #568
 	movw r3, #2008
 	bl {vg_p521_mul_mod_p_umaal}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1792
 	movw r2, #1792
 	movw r3, #1864
 	bl {vg_p521_add_mod_p_umaal}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1864
 	movw r2, #1720
 	movw r3, #1864
 	bl {vg_p521_sub_mod_p_umaal}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1864
 	movw r2, #496
 	movw r3, #1864
 	bl {vg_p521_mul_mod_p_umaal}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #2008
 	movw r2, #2008
 	movw r3, #1864
 	bl {vg_p521_add_mod_p_umaal}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1720
 	movw r2, #1792
 	movw r3, #2008
 	bl {vg_p521_mul_mod_p_umaal}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1360
 	movw r2, #1360
 	movw r3, #1720
 	bl {vg_p521_add_mod_p_umaal}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1720
 	movw r2, #2080
 	movw r3, #2008
 	bl {vg_p521_mul_mod_p_umaal}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1288
 	movw r2, #1936
 	movw r3, #1288
 	bl {vg_p521_mul_mod_p_umaal}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1288
 	movw r2, #1288
 	movw r3, #1720
 	bl {vg_p521_sub_mod_p_umaal}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1720
 	movw r2, #1936
 	movw r3, #1792
 	bl {vg_p521_mul_mod_p_umaal}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1432
 	movw r2, #2080
 	movw r3, #1432
 	bl {vg_p521_mul_mod_p_umaal}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1432
 	movw r2, #1432
 	movw r3, #1720
 	bl {vg_p521_add_mod_p_umaal}
-	mov lr, r10
 	ldr r4, [r12, #1288]
 	str r4, [r12, #1072]
 	ldr r4, [r12, #1292]
@@ -4406,38 +4136,28 @@ vg_ecdsa_p521_verify_umaal:
 	str r4, [r12, #1280]
 	ldr r4, [r12, #1500]
 	str r4, [r12, #1284]
-	mov r10, lr
 	mov r0, r12
 	bl {vg_p521_inv_mod_p_umaal}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #2512
 	movw r2, #1072
 	movw r3, #2152
 	bl {vg_p521_mul_mod_p_umaal}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #2584
 	movw r2, #2512
 	movw r3, #352
 	bl {vg_p521_mul_mod_p_umaal}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #2800
 	movw r2, #2584
 	movw r3, #784
 	bl {vg_p521_mul_mod_n_umaal}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #2944
 	movw r2, #2800
 	movw r3, #2872
 	bl {vg_p521_sub_mod_n_umaal}
-	mov lr, r10
 	ldr r5, [r12, #1216]
 	ldr r4, [r12, #1220]
 	orr r5, r5, r4

@@ -244,49 +244,69 @@ theorem compress_key (c : Cfg) (s : State) :
   rw [show 2 * c.C.len + 1 = 1 + 2 * c.C.len by omega_using [], compress_eq hlen hhead hx hy]
   simp only [hv]
 
-/-- `vg_ec_<curve>_compress_public_key`, under a contract that lists the
-table of constants. -/
-theorem compress_correct (c : Cfg) (hc : CfgOk c) {K : List (String × List (BitVec 64))}
-    (hK : (c.constSym, c.constTbl) ∈ K) (s : State) (hs : ((compressContract c.C).withTablesArm K).pre s) :
-    ∃ t s', Exec isa (Impl.EcKey.Compressed.Arm.compress c) s t s' ∧
-      abiPreserved s s' ∧ ((compressContract c.C).withTablesArm K).post s s' := by
+/-- The compression's precondition, from the contract's, for a state with the tables `K`. -/
+theorem compressPre (c : Cfg) {K : List (String × List (BitVec 64))}
+    (hK : (c.constSym, c.constTbl) ∈ K) {s : State} (hs : ((compressContract c.C).withTablesArm K).pre s) :
+    InputPre c (1 + 2 * c.C.len) s := by
   obtain ⟨hs, hk⟩ := hs
   obtain ht : ConstTblOk c (ptr s .r2) s := tbl_of_consts hk hK
     (show (⟨ptr s .r2, 8192⟩ : Region) ∈ (stripConsts K s).wr by
       rw [hs.2.1]; exact List.mem_cons_of_mem _ (List.mem_singleton_self _))
   obtain ⟨hrd, hwr, hpo, hpw, how, hfit, hpkfit, hwfit⟩ := hs
   simp only [stripConsts_gpr, stripConsts_wr] at hrd hwr hpo hpw how hfit hpkfit hwfit
-  obtain hp : InputPre c (1 + 2 * c.C.len) s :=
-    ⟨List.mem_append_left _ (stripConsts_rd_mem (K := K)
+  exact ⟨List.mem_append_left _ (stripConsts_rd_mem (K := K)
         (by rw [hrd, show 1 + 2 * c.C.len = 2 * c.C.len + 1 by omega_using []]; simp)),
       by rw [hwr]; simp, by simpa only [Nat.add_comm] using hpw,
       by omega_using [hpkfit], hwfit, ht⟩
-  obtain hrun : WP isa (Impl.EcKey.Compressed.Arm.compress c) s fun s' =>
-      (compressContract c.C).post s s' ∧
-      (∀ rd ∈ Cfg.saved, s'.gpr rd.1 = s.gpr rd.1) ∧ s'.sp = s.sp := by
-    apply front_ok hc hp
-    intro t F
-    refine WP.mono (finish_ok hc F.scr F.out
-      (by omega_using [hfit]) (by rw [F.wr, hwr]; simp [Nat.add_comm])
-      (by simpa only [Nat.add_comm] using
-        how.sub_right (by simpa using Region.sub_prefix (by decide : size ≤ 8192)))
-      F.saved (decide (KeyOk c s)) (by simp only [F.flag, decide_eq_true_eq]))
-      fun s' ⟨hout, hret, hsave, K, _⟩ => ?_
-    refine ⟨?_, hsave, K.sp.trans F.sp⟩
-    change (match Spec.EcKey.compressPublicKey c.C
-      (Spec.EcKey.bytesAt s.mem (ptr s .r1) (2 * c.C.len + 1)) with
-      | some bs => _ | none => _)
-    rw [compress_key]
-    rw [F.x, F.y] at hout
-    change Spec.EcKey.bytesAt s'.mem (ptr s .r0) (1 + c.C.len) = _ at hout
-    simp only [decide_eq_true_eq] at hret hout
-    simp only [BitVec.setWidth_append_eq_right]
-    by_cases hk : KeyOk c s
-    · rw [ite_eq_left hk] at hret hout ⊢
-      exact ⟨hret, by simpa only [Nat.add_comm] using hout⟩
-    · rw [ite_eq_right hk] at hret hout ⊢
-      exact ⟨hret, by simpa only [Nat.add_comm] using hout⟩
-  obtain ⟨t, s', he, hpost, hsave, hsp⟩ := hrun
+
+/-- Compression up to its result: `out` is in `lr`, and the rest writes the encoding. -/
+theorem compressUpTo_ok (c : Cfg) (hc : CfgOk c) {K : List (String × List (BitVec 64))}
+    (hK : (c.constSym, c.constTbl) ∈ K) (s : State) (hs : ((compressContract c.C).withTablesArm K).pre s) :
+    WP isa (Impl.EcKey.Compressed.Arm.compressUpTo c) s fun t => OutPub (ptr s .r2) (s.gpr .r0) t ∧
+      WP isa (.block (Impl.EcKey.Compressed.Arm.compressFinish c)) t fun s' =>
+        (compressContract c.C).post s s' ∧
+        (∀ rd ∈ Cfg.saved, s'.gpr rd.1 = s.gpr rd.1) ∧ s'.sp = s.sp := by
+  have hp := compressPre c hK hs
+  obtain ⟨⟨hrd, hwr, hpo, hpw, how, hfit, hpkfit, hwfit⟩, _⟩ := hs
+  simp only [stripConsts_gpr, stripConsts_wr] at hrd hwr hpo hpw how hfit hpkfit hwfit
+  apply front_ok hc hp
+  intro t F
+  refine WP.mono (outLoad_ok F.scr F.saved) fun v u => ?_
+  obtain hv := F.scr.of_rest (u.rest (ws := [.lr]) (by simp)) (by decide)
+  obtain ev : ∀ i, sv c (ptr s .r2) v i = sv c (ptr s .r2) t i := fun i => by
+    show wordsVal v.mem _ _ _ = wordsVal t.mem _ _ _; rw [u.mem]
+  refine ⟨⟨hv.wb, u.gpr⟩, ?_⟩
+  refine WP.mono (finish_ok (g := s.gpr) hc hv u.gpr
+    (by omega_using [hfit]) (by rw [u.wr, F.wr, hwr]; simp [Nat.add_comm])
+    (by simpa only [Nat.add_comm] using
+      how.sub_right (by simpa using Region.sub_prefix (by decide : size ≤ 8192)))
+    (saved_of_kept fun rd h => by rw [u.mem]; exact F.saved rd h) (decide (KeyOk c s))
+    ((show flagW c (ptr s .r2) v = flagW c (ptr s .r2) t by rw [flagW, u.mem]).trans
+      (by simp only [F.flag, decide_eq_true_eq])))
+    fun s' ⟨hout, hret, hsave, K, _⟩ => ?_
+  refine ⟨?_, hsave, K.sp.trans (u.sp.trans F.sp)⟩
+  change (match Spec.EcKey.compressPublicKey c.C
+    (Spec.EcKey.bytesAt s.mem (ptr s .r1) (2 * c.C.len + 1)) with
+    | some bs => _ | none => _)
+  rw [compress_key]
+  rw [ev, ev, F.x, F.y] at hout
+  change Spec.EcKey.bytesAt s'.mem (ptr s .r0) (1 + c.C.len) = _ at hout
+  simp only [decide_eq_true_eq] at hret hout
+  simp only [BitVec.setWidth_append_eq_right]
+  by_cases hk : KeyOk c s
+  · rw [ite_eq_left hk] at hret hout ⊢
+    exact ⟨hret, by simpa only [Nat.add_comm] using hout⟩
+  · rw [ite_eq_right hk] at hret hout ⊢
+    exact ⟨hret, by simpa only [Nat.add_comm] using hout⟩
+
+/-- `vg_ec_<curve>_compress_public_key`, under a contract that lists the
+table of constants. -/
+theorem compress_correct (c : Cfg) (hc : CfgOk c) {K : List (String × List (BitVec 64))}
+    (hK : (c.constSym, c.constTbl) ∈ K) (s : State) (hs : ((compressContract c.C).withTablesArm K).pre s) :
+    ∃ t s', Exec isa (Impl.EcKey.Compressed.Arm.compress c) s t s' ∧
+      abiPreserved s s' ∧ ((compressContract c.C).withTablesArm K).post s s' := by
+  obtain ⟨t, s', he, hpost, hsave, hsp⟩ := (show WP isa (Impl.EcKey.Compressed.Arm.compress c) s _ from
+    WP.seq (WP.mono (compressUpTo_ok c hc hK s hs) fun _ h => h.2))
   refine ⟨t, s', he, ⟨?_, hsp⟩, hpost⟩
   intro r hr
   simp only [preserved, List.mem_cons, List.not_mem_nil, or_false] at hr

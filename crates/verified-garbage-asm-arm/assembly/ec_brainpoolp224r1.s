@@ -15,7 +15,7 @@ vg_ec_brainpoolp224r1_public_key:
 	str r10, [r12, #24]
 	str r11, [r12, #28]
 	str lr, [r12, #32]
-	mov lr, r0
+	str r0, [r12, #36]
 	ldr r4, [r1, #24]
 	rev r4, r4
 	str r4, [r12, #1056]
@@ -85,82 +85,66 @@ vg_ec_brainpoolp224r1_public_key:
 	str r4, [r12, #1144]
 	mov r4, #0
 	str r4, [r12, #1148]
-	movw r10, #:lower16:({VG_BRAINPOOLP224R1_FRAME_CONSTS}
-	movt r10, #:upper16:({VG_BRAINPOOLP224R1_FRAME_CONSTS}
+	movw lr, #:lower16:({VG_BRAINPOOLP224R1_FRAME_CONSTS}
+	movt lr, #:upper16:({VG_BRAINPOOLP224R1_FRAME_CONSTS}
 2:
-	add r10, pc
+	add lr, pc
 3:
 	mov r9, r12
-	mov r11, #17
+	mov r10, #17
 20:
-	sub r11, r11, #1
-	ldr r4, [r10, #0]
-	ldr r5, [r10, #4]
+	sub r10, r10, #1
+	ldr r4, [lr, #0]
+	ldr r5, [lr, #4]
 	str r4, [r9, #64]
 	str r5, [r9, #68]
-	ldr r4, [r10, #8]
-	ldr r5, [r10, #12]
+	ldr r4, [lr, #8]
+	ldr r5, [lr, #12]
 	str r4, [r9, #72]
 	str r5, [r9, #76]
-	ldr r4, [r10, #16]
-	ldr r5, [r10, #20]
+	ldr r4, [lr, #16]
+	ldr r5, [lr, #20]
 	str r4, [r9, #80]
 	str r5, [r9, #84]
-	ldr r4, [r10, #24]
-	ldr r5, [r10, #28]
+	ldr r4, [lr, #24]
+	ldr r5, [lr, #28]
 	str r4, [r9, #88]
 	str r5, [r9, #92]
-	add r10, r10, #32
+	add lr, lr, #32
 	add r9, r9, #32
-	cmp r11, #0
+	cmp r10, #0
 	bne 20b
 	mov r4, #0
 	sub r4, r4, #1
 	str r4, [r12, #1472]
-	mov r6, lr
 	mov r8, r12
 	bl {vg_ec256_bit_tables}
-	mov lr, r6
-	mov r10, lr
 	mov r0, r12
 	bl {vg_brainpoolp224r1_mul_g}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	bl {vg_brainpoolp224r1_inv_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1152
 	movw r2, #512
 	movw r3, #992
 	bl {vg_brainpoolp224r1_mul_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1184
 	movw r2, #1152
 	movw r3, #192
 	bl {vg_brainpoolp224r1_mul_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1280
 	movw r2, #544
 	movw r3, #992
 	bl {vg_brainpoolp224r1_mul_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1440
 	movw r2, #1280
 	movw r3, #192
 	bl {vg_brainpoolp224r1_mul_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	bl {vg_ec256_check_range_d}
-	mov lr, r10
 	ldr r5, [r12, #576]
 	ldr r4, [r12, #580]
 	orr r5, r5, r4
@@ -185,6 +169,7 @@ vg_ec_brainpoolp224r1_public_key:
 	ldr r4, [r12, #1472]
 	and r4, r4, r5
 	str r4, [r12, #1472]
+	ldr lr, [r12, #36]
 	ldr r10, [r12, #1472]
 	mov r4, #4
 	and r4, r4, r10
@@ -274,7 +259,7 @@ vg_ec_brainpoolp224r1_public_key_umaal:
 	str r10, [r12, #24]
 	str r11, [r12, #28]
 	str lr, [r12, #32]
-	mov lr, r0
+	str r0, [r12, #36]
 	ldr r4, [r1, #24]
 	rev r4, r4
 	str r4, [r12, #1056]
@@ -344,82 +329,66 @@ vg_ec_brainpoolp224r1_public_key_umaal:
 	str r4, [r12, #1144]
 	mov r4, #0
 	str r4, [r12, #1148]
-	movw r10, #:lower16:({VG_BRAINPOOLP224R1_FRAME_CONSTS}
-	movt r10, #:upper16:({VG_BRAINPOOLP224R1_FRAME_CONSTS}
+	movw lr, #:lower16:({VG_BRAINPOOLP224R1_FRAME_CONSTS}
+	movt lr, #:upper16:({VG_BRAINPOOLP224R1_FRAME_CONSTS}
 2:
-	add r10, pc
+	add lr, pc
 3:
 	mov r9, r12
-	mov r11, #17
+	mov r10, #17
 20:
-	sub r11, r11, #1
-	ldr r4, [r10, #0]
-	ldr r5, [r10, #4]
+	sub r10, r10, #1
+	ldr r4, [lr, #0]
+	ldr r5, [lr, #4]
 	str r4, [r9, #64]
 	str r5, [r9, #68]
-	ldr r4, [r10, #8]
-	ldr r5, [r10, #12]
+	ldr r4, [lr, #8]
+	ldr r5, [lr, #12]
 	str r4, [r9, #72]
 	str r5, [r9, #76]
-	ldr r4, [r10, #16]
-	ldr r5, [r10, #20]
+	ldr r4, [lr, #16]
+	ldr r5, [lr, #20]
 	str r4, [r9, #80]
 	str r5, [r9, #84]
-	ldr r4, [r10, #24]
-	ldr r5, [r10, #28]
+	ldr r4, [lr, #24]
+	ldr r5, [lr, #28]
 	str r4, [r9, #88]
 	str r5, [r9, #92]
-	add r10, r10, #32
+	add lr, lr, #32
 	add r9, r9, #32
-	cmp r11, #0
+	cmp r10, #0
 	bne 20b
 	mov r4, #0
 	sub r4, r4, #1
 	str r4, [r12, #1472]
-	mov r6, lr
 	mov r8, r12
 	bl {vg_ec256_bit_tables}
-	mov lr, r6
-	mov r10, lr
 	mov r0, r12
 	bl {vg_brainpoolp224r1_mul_g_umaal}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	bl {vg_brainpoolp224r1_inv_mod_p_umaal}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1152
 	movw r2, #512
 	movw r3, #992
 	bl {vg_brainpoolp224r1_mul_mod_p_umaal}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1184
 	movw r2, #1152
 	movw r3, #192
 	bl {vg_brainpoolp224r1_mul_mod_p_umaal}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1280
 	movw r2, #544
 	movw r3, #992
 	bl {vg_brainpoolp224r1_mul_mod_p_umaal}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1440
 	movw r2, #1280
 	movw r3, #192
 	bl {vg_brainpoolp224r1_mul_mod_p_umaal}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	bl {vg_ec256_check_range_d}
-	mov lr, r10
 	ldr r5, [r12, #576]
 	ldr r4, [r12, #580]
 	orr r5, r5, r4
@@ -444,6 +413,7 @@ vg_ec_brainpoolp224r1_public_key_umaal:
 	ldr r4, [r12, #1472]
 	and r4, r4, r5
 	str r4, [r12, #1472]
+	ldr lr, [r12, #36]
 	ldr r10, [r12, #1472]
 	mov r4, #4
 	and r4, r4, r10

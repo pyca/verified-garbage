@@ -76,7 +76,7 @@ theorem hPrepWR_ok (hc : CfgOk c) (hn2 : 2 ≤ c.n) {s : State} {base : Addr} (h
     (hB : k % c.C.n + c.hC0 N < 2 ^ (64 * (c.n + 1))) :
     WP isa (c.hPrepWR N src) s fun t =>
       (∀ q < 64 * (c.n + 1), t.mem (off base (c.hbW + q)) = if (k % c.C.n + c.hC0 N).testBit q then 1 else 0) ∧
-      Rest [.r4, .r5, .r6, .r7, .r10, .r11] s t ∧ Unch base (hPrepWRW c) s.mem t.mem := by
+      Rest [.r4, .r5, .r6, .r7, .lr, .r10] s t ∧ Unch base (hPrepWRW c) s.mem t.mem := by
   have h7 := hc.n10
   have hn := hs.nowrap
   obtain eDX : c.sl DX = 64 + 8 * c.n * 17 := sl_eq c DX
@@ -86,7 +86,7 @@ theorem hPrepWR_ok (hc : CfgOk c) (hn2 : 2 ≤ c.n) {s : State} {base : Addr} (h
   obtain hsz : size = 4096 := rfl
   obtain sum : WP isa (.block (c.hRed src ++ c.hSum N TX)) s fun u =>
       wordsVal u.mem base (c.sl ACC) (c.n + 1) = k % c.C.n + c.hC0 N ∧
-      Rest [.r4, .r5, .r6, .r10] s u ∧
+      Rest [.r4, .r5, .r6, .lr] s u ∧
       Unch base [(c.sl DX, 8 * (c.n + 1)), (c.sl TX, 8 * c.n), (c.sl ACC, 8 * (c.n + 1))] s.mem u.mem := by
     rw [WP.block_append_iff]
     refine WP.mono (hRed_ok hc hs hsrc1 hsrc2 hk hk2) fun u ⟨vu, ku, ou⟩ => ?_

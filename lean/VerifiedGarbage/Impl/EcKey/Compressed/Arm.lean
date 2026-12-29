@@ -21,9 +21,12 @@ def compressFinish (c : Cfg) : List Instr :=
   storeBytes c.C.len c.n .lr 1 (c.sl E) ++
   [.dp .and .r0 .r10 (.imm 1)] ++ Cfg.restore
 
-def compress (c : Cfg) : Prog isa :=
+/-- Compression up to its result, with `out` in `lr`. -/
+def compressUpTo (c : Cfg) : Prog isa :=
   .seq (c.setupWith args) <|
   .seq (Ecdh.Arm.Cfg.peerAt c .r1) <|
-  .seq (Ecdh.Arm.Cfg.validate c) (.block (compressFinish c))
+  .seq (Ecdh.Arm.Cfg.validate c) Cfg.outLoad
+
+def compress (c : Cfg) : Prog isa := .seq (compressUpTo c) (.block (compressFinish c))
 
 end VG.Impl.EcKey.Compressed.Arm

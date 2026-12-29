@@ -83,7 +83,7 @@ theorem selectRowR_ok (K : TCombCfg) {s : State} {base X : Addr} {size a j : Nat
       wordsVal t.mem base K.Q.y K.L.M.n =
         (if a = 0 then K.one else wordsVal s.mem X (16 * K.L.M.n * (a - 1) + 8 * K.L.M.n) K.L.M.n) ∧
       wordsVal t.mem base K.Q.z K.L.M.n = (if a = 0 then 0 else K.one) ∧
-      Rest [.r0, .r1, .r2, .r3, .r4, .r5, .r6, .r7, .r8, .r10] s t ∧ Outside base K.Q.x (24 * K.L.M.n) s.mem t.mem := by
+      Rest [.r0, .r1, .r2, .r3, .r4, .r5, .r6, .r7, .r8, .lr] s t ∧ Outside base K.Q.x (24 * K.L.M.n) s.mem t.mem := by
   unfold TCombCfg.selectR
   rw [WP.seq_iff]
   refine WP.mono (selectSetupR_ok K gj er) fun s₁ ⟨p₁, k₁, m₁⟩ => ?_
@@ -114,7 +114,7 @@ theorem selectTableR_ok (K : TCombCfg) {s : State} {base T : Addr} {size a j R p
       wordsVal t.mem base K.Q.y K.L.M.n =
         (if a = 0 then K.one else (combAt tbl j (a - 1)).2 * R % p) ∧
       wordsVal t.mem base K.Q.z K.L.M.n = (if a = 0 then 0 else K.one) ∧
-      Rest [.r0, .r1, .r2, .r3, .r4, .r5, .r6, .r7, .r8, .r10] s t ∧ Outside base K.Q.x (24 * K.L.M.n) s.mem t.mem := by
+      Rest [.r0, .r1, .r2, .r3, .r4, .r5, .r6, .r7, .r8, .lr] s t ∧ Outside base K.Q.x (24 * K.L.M.n) s.mem t.mem := by
   obtain total := table_bytes (n := K.L.M.n) (R := R) (p := p) hJ hRows
   let X := off T (16 * K.L.M.n * K.H * j)
   obtain row := hT.row total hj hd
@@ -146,7 +146,7 @@ signed point is `[D]P` (`hE`). -/
 theorem hentryR_ok (K : TCombCfg) {C : Curve} {P : Point C} {tbl F : List (List (Nat × Nat))} {st hb : Nat}
     (h : HConfigR K C P tbl st hb) (hC : Law C) {s : State} {base T : Addr} {B i c j J' : Nat}
     (inp : HCurveInputs K C tbl base T B hb st s) (hi : i < st) (hc : c < K.J)
-    (gc : s.gpr .r11 = BitVec.ofNat 32 (TCombCfg.hctr c i))
+    (gc : s.gpr .r10 = BitVec.ofNat 32 (TCombCfg.hctr c i))
     (hd : Region.Disjoint ⟨T, 8 * (tableWords K C tbl).length⟩ ⟨base, 4096⟩)
     (htF : TableMem s T (tableWords K C F)) (hFl : F.length = J') (hFr : ∀ j < J', (F.getD j []).length = K.H)
     (hj : j < J') (hdF : Region.Disjoint ⟨T, 8 * (tableWords K C F).length⟩ ⟨base, 4096⟩)
@@ -201,10 +201,10 @@ theorem hentryR_ok (K : TCombCfg) {C : Curve} {P : Point C} {tbl F : List (List 
   obtain mask : ∀ a, Rest VG.Proof.Weierstrass.Arm.Mont.callClob v a →
       Unch base [(K.neg, 8 * K.L.M.n), (VG.Impl.Weierstrass.Arm.Mont.own K.L.M.n, 64 * K.L.M.n)] v.mem a.mem →
       WP isa (.block (K.hsignMask hb st)) a fun b =>
-        b.gpr .r10 = (if hTop B K.w st c i = true then 0 else BitVec.allOnes 32) ∧ RegOnly [.r4, .r10] a b := by
+        b.gpr .lr = (if hTop B K.w st c i = true then 0 else BitVec.allOnes 32) ∧ RegOnly [.r4, .lr] a b := by
     intro a keep mem
     refine hsignMask_ok K (iv.scr.of_rest keep (by decide)) (by have := h.w2; omega_using [this]) h.encWs hi hc
-      hbE hc8 hi10 (by rw [keep.gpr .r11 (by decide), kv.gpr .r11 (by decide), ku.keep.gpr .r11 (by decide), gc])
+      hbE hc8 hi10 (by rw [keep.gpr .r10 (by decide), kv.gpr .r10 (by decide), ku.keep.gpr .r10 (by decide), gc])
       fun q hq => ?_
     obtain mem' := mem.cover h.layout.sub_cover
     obtain ap : ∀ w ∈ loopWrites K, hb + q + 1 ≤ w.1 ∨ w.1 + w.2 ≤ hb + q := fun w hw =>
@@ -256,7 +256,7 @@ signed point is `[D]P` (`hE`). -/
 theorem hentryFR_ok (K : TCombCfg) {C : Curve} {P : Point C} {tbl F : List (List (Nat × Nat))} {st hb bAt : Nat}
     (h : HConfigI K C P tbl st hb bAt) (hC : Law C) {s : State} {base T : Addr} {B i c j J' : Nat}
     (inp : HCurveInputsI K C tbl base T B hb st bAt s) (hi : i < st) (hc : c < K.J)
-    (gc : s.gpr .r11 = BitVec.ofNat 32 (TCombCfg.hctr c i))
+    (gc : s.gpr .r10 = BitVec.ofNat 32 (TCombCfg.hctr c i))
     (hd : Region.Disjoint ⟨T, 8 * (tableWords K C tbl).length⟩ ⟨base, 4096⟩)
     (htF : TableMem s T (tableWords K C F)) (hFl : F.length = J') (hFr : ∀ j < J', (F.getD j []).length = K.H)
     (hj : j < J') (hdF : Region.Disjoint ⟨T, 8 * (tableWords K C F).length⟩ ⟨base, 4096⟩)
@@ -311,11 +311,11 @@ theorem hentryFR_ok (K : TCombCfg) {C : Curve} {P : Point C} {tbl F : List (List
   obtain mask : ∀ a, Rest VG.Proof.Weierstrass.Arm.Mont.callClob v a →
       Unch base [(K.neg, 8 * K.L.M.n), (own K.L.M.n, 64 * K.L.M.n)] v.mem a.mem →
       WP isa (.block (K.hsignMaskF hb st)) a fun b =>
-        b.gpr .r10 = (if hTop B K.w st c i = true then 0 else BitVec.allOnes 32) ∧ RegOnly [.r4, .r10] a b := by
+        b.gpr .lr = (if hTop B K.w st c i = true then 0 else BitVec.allOnes 32) ∧ RegOnly [.r4, .lr] a b := by
     intro a keep mem
     refine hsignMaskF_ok K (iv.scr.of_rest keep (by decide)) (iv.far.of_rest keep)
       (by have := h.w2; omega_using [this]) h.encWs hi hc hlo hbE hc8 hi10
-      (by rw [keep.gpr .r11 (by decide), kv.gpr .r11 (by decide), ku.keep.gpr .r11 (by decide), gc])
+      (by rw [keep.gpr .r10 (by decide), kv.gpr .r10 (by decide), ku.keep.gpr .r10 (by decide), gc])
       fun q hq => ?_
     rw [mem.byte (fun w hw => .inr (by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hw

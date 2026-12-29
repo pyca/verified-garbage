@@ -1,6 +1,8 @@
 module
 
 import VerifiedGarbage.Proof.EcKey.Compressed.Arm.Main
+public import VerifiedGarbage.Proof.Ecdsa.Arm.OutCT
+meta import VerifiedGarbage.Proof.Ecdsa.Arm.OutCT
 public import VerifiedGarbage.Spec.EcKey.P192
 import VerifiedGarbage.Proof.Ecdsa.Arm.P192.Verified
 import VerifiedGarbage.Proof.Framework.Arm.TaintUmaal
@@ -70,12 +72,18 @@ theorem agreeC {u : Bool} {s t : State} (h : (compressAC u).pub s t) :
     obtain rfl := List.mem_singleton.mp hn; exact h.2 _ (List.mem_singleton_self _)⟩
 
 theorem ct : ConstantTime isa (compressAC false).pre (compressAC false).pub code :=
-  VG.Taint.constantTime (A := taintSym [(p192With false).constSym]) τ₀ (fun _ _ _ _ h => agreeC h)
-    (by taint_decide)
+  constantTime_out (A := taintSym [(p192With false).constSym]) τ₀
+    (fun _ _ _ _ h => agreeC h)
+    (fun _ _ h => ⟨congrArg State.addr h.1.2.2.2, h.1.2.1⟩) rfl
+    (fun s h => WP.mono (compressUpTo_ok p192 p192_ok (List.mem_singleton_self _) s h) fun _ h => h.1)
+    (by taint_decide) (by taint_decide)
 
 theorem ctU : ConstantTime isa (compressAC true).pre (compressAC true).pub codeU :=
-  VG.Taint.constantTime (A := taintSymU [(p192With true).constSym]) τ₀ (fun _ _ _ _ h => agreeC h)
-    (by taint_decide)
+  constantTime_out (A := taintSymU [(p192With true).constSym]) τ₀
+    (fun _ _ _ _ h => agreeC h)
+    (fun _ _ h => ⟨congrArg State.addr h.1.2.2.2, h.1.2.1⟩) rfl
+    (fun s h => WP.mono (compressUpTo_ok (p192With true) p192u_ok (List.mem_singleton_self _) s h) fun _ h => h.1)
+    (by taint_decide) (by taint_decide)
 
 theorem sat : ∃ s, (Spec.EcKey.P192.inst.compressPublicKeyContract abi 0).pre s := by
   have hlen : Spec.P192.curve.len = 24 := rfl

@@ -1,5 +1,7 @@
 module
 
+public import VerifiedGarbage.Proof.Ecdsa.Arm.OutCT
+meta import VerifiedGarbage.Proof.Ecdsa.Arm.OutCT
 public import VerifiedGarbage.Impl.Ecdh.Secp256k1.Arm
 public import VerifiedGarbage.Impl.Ecdh.Secp256k1.ArmFn
 public import VerifiedGarbage.Proof.Ecdh.Arm.Main
@@ -179,13 +181,17 @@ theorem agreeC {u : Bool} {s t : State} (h : (ecdhAC u).pub s t) :
     VG.Arm.Taint.Agree τ₀ s t ∧ ∀ n ∈ (secp256k1With u).constsK.map Prod.fst, s.syms n = t.syms n :=
   ⟨agree_τ₀ h.1, withTablesArm_syms h⟩
 
-theorem ecdh_ct : ConstantTime isa (ecdhAC false).pre (ecdhAC false).pub exchangeSecp256k1 :=
-  VG.Taint.constantTime (A := taintSym [(secp256k1With false).constSym]) τ₀ (fun _ _ _ _ h => agreeC h)
-    (by native_taint_decide)
+theorem ecdh_ct (hL : Weierstrass.Law Spec.Secp256k1.curve) : ConstantTime isa (ecdhAC false).pre (ecdhAC false).pub exchangeSecp256k1 :=
+  constantTime_out (A := taintSym [(secp256k1With false).constSym]) τ₀ (fun _ _ _ _ h => agreeC h)
+    (fun _ _ h => ⟨congrArg State.addr h.1.2.2.2.2, h.1.2.1⟩) rfl
+    (fun _ h => WP.mono (exchangeUpTo_ok (secp256k1With_ok false) hL (pre_of h.1 h.2)) fun _ h => h.1)
+    (by native_taint_decide) (by native_taint_decide)
 
-theorem ecdhU_ct : ConstantTime isa (ecdhAC true).pre (ecdhAC true).pub exchangeSecp256k1U :=
-  VG.Taint.constantTime (A := taintSymU [(secp256k1With true).constSym]) τ₀ (fun _ _ _ _ h => agreeC h)
-    (by native_taint_decide)
+theorem ecdhU_ct (hL : Weierstrass.Law Spec.Secp256k1.curve) : ConstantTime isa (ecdhAC true).pre (ecdhAC true).pub exchangeSecp256k1U :=
+  constantTime_out (A := taintSymU [(secp256k1With true).constSym]) τ₀ (fun _ _ _ _ h => agreeC h)
+    (fun _ _ h => ⟨congrArg State.addr h.1.2.2.2.2, h.1.2.1⟩) rfl
+    (fun _ h => WP.mono (exchangeUpTo_ok (secp256k1With_ok true) hL (pre_of h.1 h.2)) fun _ h => h.1)
+    (by native_taint_decide) (by native_taint_decide)
 
 /-- A state satisfying the precondition. -/
 def satState : State where
@@ -254,12 +260,12 @@ theorem ecdhWith_verified (hL : Weierstrass.Law Spec.Secp256k1.curve) (u : Bool)
 theorem ecdh_verified (hL : Weierstrass.Law Spec.Secp256k1.curve) :
     Verified Arm.target exchangeSecp256k1
       (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.Secp256k1.inst (Arm.abi.withConsts (secp256k1With false).constsK)) :=
-  ecdhWith_verified hL false ecdh_ct
+  ecdhWith_verified hL false (ecdh_ct hL)
 
 theorem ecdhU_verified (hL : Weierstrass.Law Spec.Secp256k1.curve) :
     Verified Arm.target exchangeSecp256k1U
       (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.Secp256k1.inst (Arm.abi.withConsts (secp256k1With true).constsK)) :=
-  ecdhWith_verified hL true ecdhU_ct
+  ecdhWith_verified hL true (ecdhU_ct hL)
 
 end VG.Proof.Ecdh.Arm.Secp256k1
 

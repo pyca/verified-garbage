@@ -32,7 +32,7 @@ for any curve the code supports (`CfgOk`) whose group law the proofs support
   where neither is the point at infinity and their `x` differ
   (`InvJ.add_ne'`), else by the complete addition on their projective
   coordinates (`pubSlow_ok`), and by a call of `vg_<curve>_mul_public_add`,
-  whose code it is (`pubAddCall_ok`), which also changes `lr`;
+  whose code it is (`pubAddCall_ok`);
 * `pubTable_ok`: the table holds `[2e + 1]Q` for `e < 8` (`OddOk`);
 * `pubStep_ok`: a digit takes a Jacobian triple of `[m]Q` to one of
   `[2m + d]Q`, so the digits from the top one down give `[k]Q`
@@ -55,7 +55,7 @@ namespace VG.Proof.Ecdsa.Arm
 open VG VG.Arm VG.Impl.Mont.Arm VG.Impl.Mont VG.Impl.Weierstrass.Arm VG.Impl.Weierstrass
 open VG.Impl.Ecdsa.Arm
 open VG.Proof.Mont.Arm VG.Proof.Mont VG.Proof.Weierstrass.Arm VG.Proof.Weierstrass Spec.Weierstrass
-open VG.Proof.X25519.Arm (Rest Upd wp_mov wp_dp wp_cmp op2_imm op2_reg dpVal)
+open VG.Proof.X25519.Arm (Rest Upd wp_ldr wp_str wp_mov wp_dp wp_cmp op2_imm op2_reg dpVal)
 open VG.Proof.Ed25519
 
 variable {c : Cfg}
@@ -174,14 +174,14 @@ theorem pubFixY_ok (hc : CfgOk c) {s : State} {base : Addr} (hs : Scr s base siz
     (hy : y < 45) (hz : z < 45) (hy1 : ONEP < y) :
     WP isa (.block (c.pubFixY (c.pt x y z))) s fun s' =>
       sv c base s' y = (if sv c base s z ≠ 0 then sv c base s y else sv c base s ONEP) ∧
-      Rest [.r4, .r5, .r10] s s' ∧ Unch base (slW c [y]) s.mem s'.mem := by
+      Rest [.r4, .r5, .lr] s s' ∧ Unch base (slW c [y]) s.mem s'.mem := by
   have h7 := hc.n10
   have hn := hs.nowrap
   rw [Cfg.pubFixY, List.append_assoc]
   refine VG.Proof.X25519.Arm.WP.append (nonzero_ok c hs hc.n0 (sl_le c h7 hz)) fun s₁ ⟨g₁, k₁, m₁⟩ => ?_
   simp only [List.cons_append, List.nil_append]
   refine wp_mov (op2_reg _ _) fun s₂ u₂ => ?_
-  obtain k₂ : Rest [.r4, .r5, .r10] s s₂ := (k₁.mono (by simp)).trans (u₂.rest (by simp))
+  obtain k₂ : Rest [.r4, .r5, .lr] s s₂ := (k₁.mono (by simp)).trans (u₂.rest (by simp))
   obtain m₂ : s₂.mem = s.mem := by rw [u₂.mem, m₁]
   have hY := sl_le c h7 hy
   have hONE := sl_le c h7 (i := ONEP) (by decide)
@@ -552,13 +552,51 @@ theorem pubAdd_ok (hc : CfgOk c) (hC : Law c.C) {base : Addr} {s : State} (ctx :
         rw [M.eT _ mem3₁, M.eT _ mem3₂, M.eT _ mem3₃]; exact JB))
       fun s₉ ⟨K₉, U₉, L₉, J₉⟩ => ⟨M.keep.trans K₉, unch_winWr_trans M.unch U₉, L₉, J₉⟩
 
-/-- The registers a call of `vg_<curve>_mul_public_add` changes: a field
-call's, and `lr`, the call's return address. -/
-def addClob : List Reg := .lr :: Mont.callClob
+/-- What a call of `vg_<curve>_mul_public_add` writes: the windows' slots, and
+the word that keeps its return address. -/
+abbrev addW (c : Cfg) : List (Nat × Nat) := pW c winWr ++ [(c.pubAddSave, 4)]
 
-/-- The registers `vg_<curve>_mul_public`'s body changes: the windows', and
-`lr` (`pubAddCall`). -/
-def pubClob : List Reg := .lr :: powClob
+/-- The words past the numbered slots, where `vg_<curve>_mul_public` keeps
+registers and `vg_<curve>_mul_public_add` its return address, are below the
+field arithmetic's own working space. -/
+theorem save_le_wk (h7 : c.n < 10) : c.sl 45 + 40 ≤ c.wk := by
+  rw [sl_eq, wk_eq]; omega_arith
+
+theorem addSave_eq (c : Cfg) : c.pubAddSave = c.sl 45 + 36 := rfl
+
+/-- The return address's word is apart from what `pubAdd` writes. -/
+theorem addSave_apart (h7 : c.n < 10) :
+    ∀ w ∈ pW c winWr, c.pubAddSave + 4 ≤ w.1 ∨ w.1 + w.2 ≤ c.pubAddSave := by
+  intro w hw
+  have h := save_le_wk (c := c) h7
+  rw [addSave_eq]
+  rcases List.mem_append.mp hw with hw | hw
+  · obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hw
+    exact .inr (Nat.le_trans (sl_lt c ((by decide : ∀ i ∈ winWr, i < 45) i hi)) (Nat.le_add_right _ _))
+  · rw [List.mem_singleton.mp hw]; exact .inl h
+
+theorem addSave_le (h7 : c.n < 10) : c.pubAddSave + 4 ≤ size :=
+  Nat.le_trans (save_le_wk h7) (Nat.le_trans (Nat.le_add_right _ _) (wk_le c h7 (M := c.MP') rfl))
+
+theorem unch_addW {base : Addr} {m m' : Mem} (h : Unch base (pW c winWr) m m') : Unch base (addW c) m m' :=
+  h.mono fun _ hw => List.mem_append_left _ hw
+
+theorem unch_addW_trans {base : Addr} {m₁ m₂ m₃ : Mem} (h₁ : Unch base (addW c) m₁ m₂)
+    (h₂ : Unch base (addW c) m₂ m₃) : Unch base (addW c) m₁ m₃ :=
+  (h₁.trans h₂).mono fun _ hw => (List.mem_append.mp hw).elim id id
+
+theorem winW_addW (h7 : c.n < 10) : WinW c (addW c) :=
+  (winW_winWr h7).append fun w hw => by
+    rw [List.mem_singleton.mp hw]
+    exact .inr (.inl ⟨Nat.le_trans (Nat.le_trans (Nat.le_add_right _ _) (sl_lt c (by decide : 12 < 45)))
+      (Nat.le_add_right _ _), addSave_le h7⟩)
+
+/-- The registers a call of `vg_<curve>_mul_public_add` changes: a field
+call's. -/
+abbrev addClob : List Reg := Mont.callClob
+
+/-- The registers `vg_<curve>_mul_public`'s body changes: the windows'. -/
+abbrev pubClob : List Reg := powClob
 
 /-- From `s`, `r0 = r12`, the call's entry and `r12 = r0`: only `r0` and
 `lr` differ from `s`. -/
@@ -574,8 +612,34 @@ theorem addEntry_rest {s s₁ u : State} (u₁ : Upd s s₁ .r0 (s.gpr .r12))
     by rw [u₂.rd]; exact u₁.rd, by rw [u₂.wr]; exact u₁.wr, by rw [u₂.sp]; exact u₁.sp⟩,
     by rw [u₂.mem, State.callEntry_mem, u₁.mem]⟩
 
+/-- `pubAddFn`'s first block, after the call's argument and entry: `r12 = r0`
+and the return address stored; nothing else changes but `r0` and `lr`. -/
+theorem addSaved_ok (hc : CfgOk c) {base : Addr} {s s₁ : State} (ctx : CoreCtx c base s)
+    (u₁ : Upd s s₁ .r0 (s.gpr .r12)) :
+    WP isa (.block [.mov wb (.reg .r0), .str .lr wb c.pubAddSave]) s₁.callEntry fun u =>
+      Rest [.r0, .lr] s u ∧ Unch base [(c.pubAddSave, 4)] s.mem u.mem ∧ CoreCtx c base u ∧
+      (∀ i < 45, sv c base u i = sv c base s i) ∧
+      u.mem.readW (off base c.pubAddSave) 32 = s₁.callEntry.gpr .lr := by
+  have h7 := hc.n10
+  have hn := ctx.scr.nowrap
+  have hsz : size = 4096 := rfl
+  have hsv := addSave_le (c := c) h7
+  refine wp_mov (op2_reg _ _) fun u₂ v₂ => ?_
+  obtain ⟨R, M⟩ := addEntry_rest u₁ v₂
+  obtain hs₂ := ctx.scr.of_rest R (by decide)
+  refine wp_str (hs₂.off_lt (by omega_using [hsv])) (hs₂.ea (by omega_using [hsv])) (hs₂.write (n := 4) hsv) fun u m => WP.block_nil ?_
+  obtain O : Unch base [(c.pubAddSave, 4)] s.mem u.mem := by
+    rw [m.mem, ← M]; exact (writeW32_outside _ _ _ (by omega_using [hsv, hn, hsz])).unch
+  obtain R' : Rest [.r0, .lr] s u := R.trans (m.rest _)
+  refine ⟨R', O, ctx.next hc R' (by decide) O fun w hw => winW_addW h7 w (List.mem_append_right _ hw),
+    fun i hi => sv_unch O h7 hn hi fun w hw => ?_, ?_⟩
+  · rw [List.mem_singleton.mp hw]
+    exact .inl (Nat.le_trans (sl_lt c hi) (Nat.le_add_right _ _))
+  · rw [m.mem, Mem.readW_writeW_self32, v₂.other _ (by decide)]
+
 /-- `pubAddCall`: `R = D + T`, as `pubAdd_ok`, by a call of
-`vg_<curve>_mul_public_add`, whose code is `pubAdd`'s after `r12 = r0`. -/
+`vg_<curve>_mul_public_add`, whose code is `pubAdd`'s after `r12 = r0`, with
+its return address kept in memory. -/
 theorem pubAddCall_ok (hc : CfgOk c) (hC : Law c.C) {base : Addr} {s : State} (ctx : CoreCtx c base s)
     {A B : Point c.C} (hA : onCurve c.C A = true) (hB : onCurve c.C B = true)
     (hp : ∀ i ∈ [DX, DY, DZ], sv c base s i < c.C.p)
@@ -583,30 +647,44 @@ theorem pubAddCall_ok (hc : CfgOk c) (hC : Law c.C) {base : Addr} {s : State} (c
     (JA : InvJ c.C (fv c base s DX) (fv c base s DY) (fv c base s DZ) A)
     (JB : InvJ c.C (fv c base s TX) (fv c base s TY) (fv c base s TZ) B) :
     WP isa c.pubAddCall s fun s' =>
-      Rest addClob s s' ∧ Unch base (pW c winWr) s.mem s'.mem ∧
+      Rest addClob s s' ∧ Unch base (addW c) s.mem s'.mem ∧
       (∀ i ∈ [RX, RY, RZ], sv c base s' i < c.C.p) ∧
       InvJ c.C (fv c base s' RX) (fv c base s' RY) (fv c base s' RZ) (Spec.Weierstrass.add A B) := by
   rw [Cfg.pubAddCall]
   refine WP.seq (wp_mov (op2_reg _ _) fun s₁ u₁ => WP.block_nil ?_)
+  have h7 := hc.n10
+  have hn := ctx.scr.nowrap
+  have hsz : size = 4096 := rfl
+  have hsv := addSave_le (c := c) h7
   obtain ⟨tr, t, he, hl, q⟩ : WP isa c.pubAddFn s₁.callEntry fun t =>
-      t.gpr .lr = s₁.callEntry.gpr .lr ∧ (Rest addClob s t ∧ Unch base (pW c winWr) s.mem t.mem ∧
+      t.gpr .lr = s₁.callEntry.gpr .lr ∧ (Rest addClob s t ∧ Unch base (addW c) s.mem t.mem ∧
         (∀ i ∈ [RX, RY, RZ], sv c base t i < c.C.p) ∧
         InvJ c.C (fv c base t RX) (fv c base t RY) (fv c base t RZ) (Spec.Weierstrass.add A B)) := by
     rw [Cfg.pubAddFn]
-    refine WP.seq (wp_mov (op2_reg _ _) fun u u₂ => WP.block_nil ?_)
-    obtain ⟨R, M⟩ := addEntry_rest u₁ u₂
-    obtain e : ∀ i, sv c base u i = sv c base s i := fun i => by
-      show wordsVal u.mem _ _ _ = wordsVal s.mem _ _ _; rw [M]
-    refine WP.mono (pubAdd_ok hc hC (ctx.same hc R (by decide) M) false hA hB
-      (fun i hi => by rw [e]; exact hp i hi) (fun i hi => by rw [e]; exact hq i hi)
+    refine WP.seq (WP.mono (addSaved_ok hc ctx u₁) fun u ⟨R, O, cu, e, hlr⟩ => ?_)
+    refine WP.seq (WP.mono (pubAdd_ok hc hC cu false hA hB
+      (fun i hi => by rw [e _ (by revert i; decide)]; exact hp i hi)
+      (fun i hi => by rw [e _ (by revert i; decide)]; exact hq i hi)
       (by
         show InvJ _ (toM _ _ (sv c base u _)) (toM _ _ (sv c base u _)) (toM _ _ (sv c base u _)) _
-        rw [e, e, e]; exact JA)
+        rw [e _ (by decide), e _ (by decide), e _ (by decide)]; exact JA)
       (by
         show InvJ _ (toM _ _ (sv c base u _)) (toM _ _ (sv c base u _)) (toM _ _ (sv c base u _)) _
-        rw [e, e, e]; exact JB))
-      fun t ⟨K, U, L, J⟩ => ⟨?_, (R.mono (by decide)).trans (K.mono (by decide)), by rw [← M]; exact U, L, J⟩
-    rw [K.gpr _ (by decide), u₂.other _ (by decide)]
+        rw [e _ (by decide), e _ (by decide), e _ (by decide)]; exact JB))
+      fun v ⟨K, U, L, J⟩ => ?_)
+    obtain hv := cu.scr.of_rest K (by decide)
+    refine wp_ldr (hv.off_lt (by omega_using [hsv])) (hv.ea (by omega_using [hsv])) (hv.read (n := 4) hsv) fun t ut => WP.block_nil ?_
+    refine ⟨?_, ?_, ?_, ?_⟩
+    · rw [ut.gpr, Unch.readW32 U (addSave_apart h7) (by omega_using [hsv, hsz]), hlr]
+    · exact (R.mono (by decide)).trans ((K.mono (by decide)).trans (ut.rest (by decide)))
+    · rw [ut.mem]
+      exact (O.trans U).mono fun w hw => (List.mem_append.mp hw).elim
+        (fun h => List.mem_append_right _ h) (fun h => List.mem_append_left _ h)
+    · refine ⟨fun i hi => ?_, ?_⟩
+      · show wordsVal t.mem _ _ _ < _; rw [ut.mem]; exact L i hi
+      · show InvJ _ (toM _ _ (wordsVal t.mem _ _ _)) (toM _ _ (wordsVal t.mem _ _ _))
+          (toM _ _ (wordsVal t.mem _ _ _)) _
+        rw [ut.mem]; exact J
   exact ⟨_, t, .call (call_callEntry s₁) he (by show (if _ then _ else _) = _; rw [ite_eq_left hl]), q⟩
 
 /-! ## The table of odd multiples -/
@@ -689,15 +767,31 @@ theorem unch_mulBW {base : Addr} {m m' : Mem} (h : Unch base (winTW c) m m') : U
 theorem unch_mulBW_winWr {base : Addr} {m m' : Mem} (h : Unch base (pW c winWr) m m') :
     Unch base (mulBW c) m m' := unch_mulBW (unch_winTW h)
 
+theorem unch_mulBW_addW {base : Addr} {m m' : Mem} (h : Unch base (addW c) m m') : Unch base (mulBW c) m m' :=
+  h.mono fun _ hw => (List.mem_append.mp hw).elim
+    (fun h => List.mem_append_left _ (List.mem_append_left _ h))
+    (fun h => List.mem_append_right _ (List.mem_cons_of_mem _ h))
+
+/-- What `vg_<curve>_mul_public_add` writes is in the working space, below the
+tables of bits. -/
+theorem addW_below_bits (h7 : c.n < 10) : ∀ w ∈ addW c, w.1 + w.2 ≤ bitsAt c.n 0 := by
+  intro w hw
+  rcases List.mem_append.mp hw with hw | hw
+  · exact pW_below_bits h7 (by decide) w hw
+  · rw [List.mem_singleton.mp hw]; exact addSave_le h7
+
+theorem addW_below_tbl (h7 : c.n < 10) : ∀ w ∈ addW c, w.1 + w.2 ≤ c.winTbl := fun w hw =>
+  Nat.le_trans (addW_below_bits h7 w hw) (by rw [Cfg.winTbl, bitsAt_eq, bitsAt_eq]; omega_using [])
+
 theorem unch_mulBW_trans {base : Addr} {m₁ m₂ m₃ : Mem} (h₁ : Unch base (mulBW c) m₁ m₂)
     (h₂ : Unch base (mulBW c) m₂ m₃) : Unch base (mulBW c) m₁ m₃ :=
   (h₁.trans h₂).mono fun _ hw => (List.mem_append.mp hw).elim id id
 
-/-- The build's invariant at `r11 = e`: the entries up to `e` are there, `R`
+/-- The build's invariant at `r10 = e`: the entries up to `e` are there, `R`
 holds the last, `[2e - 1]P`, and `[2]P` is kept. -/
 structure PubBuildInv (c : Cfg) (base : Addr) (P : Point c.C) (s₀ s : State) (e : Nat) : Prop where
   ctx : CoreCtx c base s
-  r11 : s.gpr .r11 = BitVec.ofNat 32 e
+  r10 : s.gpr .r10 = BitVec.ofNat 32 e
   keep : Rest pubClob s₀ s
   unch : Unch base (mulBW c) s₀.mem s.mem
   tbl : OddOk c base P s.mem e
@@ -709,7 +803,7 @@ structure PubBuildInv (c : Cfg) (base : Addr) (P : Point c.C) (s₀ s : State) (
 `[2e - 1]P`, and `T` holds `[2]P`. -/
 structure TblMid (c : Cfg) (base : Addr) (P : Point c.C) (s s' : State) (e : Nat) : Prop where
   ctx : CoreCtx c base s'
-  r11 : s'.gpr .r11 = BitVec.ofNat 32 e
+  r10 : s'.gpr .r10 = BitVec.ofNat 32 e
   keep : Rest [.r4, .r5] s s'
   unch : Unch base (pW c winWr) s.mem s'.mem
   ltD : ∀ i ∈ [DX, DY, DZ], sv c base s' i < c.C.p
@@ -757,7 +851,7 @@ theorem pubTableLoad_ok (hc : CfgOk c) {base : Addr} {P : Point c.C} {s₀ s : S
     ((k₁.mono (by decide)).trans (k₂.mono (by decide))).trans (k₃.mono (by decide)),
     unch_winWr_trans (unch_winWr_slW (by decide) U₂) (unch_winWr_slW (by decide) U₃),
     fun i hi => ?_, fun i hi => ?_, ?_, ?_⟩
-  · rw [k₃.gpr _ (by decide), k₂.gpr _ (by decide), k₁.gpr _ (by decide), I.r11]
+  · rw [k₃.gpr _ (by decide), k₂.gpr _ (by decide), k₁.gpr _ (by decide), I.r10]
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
     rcases hi with rfl | rfl | rfl
     · rw [ex₃, eR₂ _ mem3₁]; exact I.lt _ mem3₁
@@ -789,21 +883,15 @@ theorem pubTableStep_ok (hc : CfgOk c) (hC : Law c.C) {base : Addr} {P : Point c
   have hb0 : bitsAt c.n 0 = 4096 := by rw [bitsAt_eq, Nat.mul_zero, Nat.add_zero]
   have hwt : c.winTbl = 4096 + 192 * c.n := by unfold Cfg.winTbl; rw [bitsAt_eq]; omega_using []
   have hR45 : ∀ i ∈ [RX, RY, RZ], i < 45 := by decide
-  have below : ∀ {l : List Nat}, (∀ i ∈ l, i < 45) → ∀ {cnt : Nat}, ∀ w ∈ pW c l,
-      w.1 + w.2 ≤ c.winTbl ∨ c.winTbl + 4 * (6 * c.n) * cnt ≤ w.1 :=
-    fun hl _ w hw => Or.inl (pW_below_tbl h7 hl w hw)
-  have belowB : ∀ {l : List Nat}, (∀ i ∈ l, i < 45) → ∀ w ∈ pW c l,
-      w.1 + w.2 ≤ bitsAt c.n 0 ∨ bitsAt c.n 0 + 24 * c.n ≤ w.1 :=
-    fun hl w hw => Or.inl (pW_below_bits h7 hl w hw)
   rw [Cfg.pubTableStep]
   -- `T = [2]P` and `D = R`.
   refine WP.seq (WP.mono (pubTableLoad_ok hc I) fun s₃ M => ?_)
   -- `R = D + [2]P`.
   refine WP.seq (WP.mono (pubAddCall_ok hc hC M.ctx (hC.onCurve_mul hP _) (hC.onCurve_mul hP _)
     M.ltD M.ltT M.repD M.repT) fun s₄ ⟨K₄, U₄, L₄, J₄⟩ => ?_)
-  obtain ctx₄ := M.ctx.next hc K₄ (by decide) U₄ (winW_winWr h7)
+  obtain ctx₄ := M.ctx.next hc K₄ (by decide) U₄ (winW_addW h7)
   rw [hC.add_mul_mul hP, show 2 * e - 1 + 2 = 2 * e + 1 by omega_using [he1]] at J₄
-  obtain g₄ : s₄.gpr .r11 = BitVec.ofNat 32 e := by rw [K₄.gpr _ (by decide), M.r11]
+  obtain g₄ : s₄.gpr .r10 = BitVec.ofNat 32 e := by rw [K₄.gpr _ (by decide), M.r10]
   -- The entry, stored.
   rw [Cfg.pubTableStore]
   simp only [List.append_assoc]
@@ -817,21 +905,21 @@ theorem pubTableStep_ok (hc : CfgOk c) (hC : Law c.C) {base : Addr} {P : Point c
   rw [e₅] at sx sy sz
   obtain ctx₆ := ctx₅.next hc k₆ (by decide) O₆.unch
     (winW_tbl (Nat.le_trans (Nat.le_add_right _ _) (Nat.le_add_right _ _)))
-  -- `r11 += 1`.
+  -- `r10 += 1`.
   refine wp_dp (op2_imm (by decide)) fun s₇ u₇ => wp_cmp (op2_imm (by decide)) fun s₈ f₈ z₈ => WP.block_nil ?_
-  obtain g₇ : s₇.gpr .r11 = BitVec.ofNat 32 (e + 1) := by
+  obtain g₇ : s₇.gpr .r10 = BitVec.ofNat 32 (e + 1) := by
     rw [u₇.gpr, dpVal, k₆.gpr _ (by decide), k₅.gpr _ (by decide), g₄]
     exact (BitVec.ofNat_add _ _).symm
-  obtain k₇₈ : Rest [.r11] s₆ s₈ := (u₇.rest (by simp)).trans (f₈.rest _)
+  obtain k₇₈ : Rest [.r10] s₆ s₈ := (u₇.rest (by simp)).trans (f₈.rest _)
   obtain m₈ : s₈.mem = s₆.mem := by rw [f₈.mem, u₇.mem]
   -- What changed since the step's start, but the entry: the slots.
-  obtain U₅ : Unch base (pW c winWr) s.mem s₅.mem := by
-    rw [m₅]; exact unch_winWr_trans M.unch U₄
+  obtain U₅ : Unch base (addW c) s.mem s₅.mem := by
+    rw [m₅]; exact unch_addW_trans (unch_addW M.unch) U₄
   obtain tbl₆ : OddOk c base P s₆.mem (e + 1) :=
     (I.tbl.unch U₅ (by have := Nat.mul_le_mul_left (4 * (6 * c.n)) (Nat.le_of_lt he16); omega_using [hfit, this])
-      (below (by decide))).store hc he16 O₆ sx sy sz (L₄ _ mem3₁) (L₄ _ mem3₂) (L₄ _ mem3₃) J₄
+      fun w hw => .inl (addW_below_tbl h7 w hw)).store hc he16 O₆ sx sy sz (L₄ _ mem3₁) (L₄ _ mem3₂) (L₄ _ mem3₃) J₄
   obtain two₆ : TwoOk c base P s₆.mem :=
-    (I.two.unch U₅ h7 (belowB (by decide))).unch O₆.unch h7 fun w hw => by
+    (I.two.unch U₅ h7 fun w hw => .inl (addW_below_bits h7 w hw)).unch O₆.unch h7 fun w hw => by
       rw [List.mem_singleton.mp hw]
       exact Or.inr (by dsimp only [tblAt]; omega_using [hwt, hb0])
   obtain r₆ : ∀ i ∈ [RX, RY, RZ], sv c base s₆ i = sv c base s₄ i := fun i hi => by
@@ -844,7 +932,7 @@ theorem pubTableStep_ok (hc : CfgOk c) (hC : Law c.C) {base : Addr} {P : Point c
   · exact (((((I.keep.trans (M.keep.mono (by decide))).trans (K₄.mono (by decide))).trans
       (k₅.mono (by decide))).trans (k₆.mono (by decide))).trans (k₇₈.mono (by decide)))
   · rw [m₈]
-    exact unch_mulBW_trans I.unch (unch_mulBW (unch_winTW_trans (unch_winTW U₅) (unch_winTW_entry he16 O₆)))
+    exact unch_mulBW_trans I.unch (unch_mulBW_trans (unch_mulBW_addW U₅) (unch_mulBW (unch_winTW_entry he16 O₆)))
   · show wordsVal s₈.mem _ _ _ < _
     rw [m₈]
     show sv c base s₆ i < _
@@ -972,7 +1060,7 @@ theorem pubTableInit_ok (hc : CfgOk c) (hC : Law c.C) {base : Addr} {P : Point c
     (k₆.mono (by decide))).trans (u₇.rest (by decide))
   obtain m₇ : s₇.mem = s₆.mem := u₇.mem
   obtain ctx₆ := ctx₅.far_store hc k₆ (by decide) O₆.unch (by rw [hb0])
-  obtain ctx₇ := ctx₆.same hc (u₇.rest (ws := [.r11]) (by simp)) (by decide) m₇
+  obtain ctx₇ := ctx₆.same hc (u₇.rest (ws := [.r10]) (by simp)) (by decide) m₇
   have eR₇ : ∀ i ∈ [RX, RY, RZ], sv c base s₇ i = sv c base s₃ i := fun i hi => by
     have hle := sl_le c h7 (hR45 i hi)
     have a₆ : sv c base s₆ i = sv c base s₅ i :=
@@ -1040,15 +1128,20 @@ theorem tbl8_fit (h7 : c.n < 10) : c.winTbl + 4 * (6 * c.n) * 8 ≤ 8192 := by
 
 /-- Code that keeps `r12` and writes only the slots the windows write keeps
 it. -/
-theorem PubCtx.next {base : Addr} {P : Point c.C} {k : Nat} {s s' : State} (h : PubCtx c base P k s)
+theorem PubCtx.nextAdd {base : Addr} {P : Point c.C} {k : Nat} {s s' : State} (h : PubCtx c base P k s)
     (hc : CfgOk c) {rs : List Reg} (hr : Rest rs s s') (h12 : .r12 ∉ rs)
-    (hu : Unch base (pW c winWr) s.mem s'.mem) : PubCtx c base P k s' := by
+    (hu : Unch base (addW c) s.mem s'.mem) : PubCtx c base P k s' := by
   have h7 := hc.n10
-  refine ⟨h.toCoreCtx.next hc hr h12 hu (winW_winWr h7), fun t ht => ?_,
-    h.tbl.unch hu (tbl8_fit h7) fun w hw => Or.inl (pW_below_tbl h7 (by decide) w hw)⟩
+  refine ⟨h.toCoreCtx.next hc hr h12 hu (winW_addW h7), fun t ht => ?_,
+    h.tbl.unch hu (tbl8_fit h7) fun w hw => Or.inl (addW_below_tbl h7 w hw)⟩
   have ht' : t < 64 * c.n := Nat.lt_of_lt_of_le ht (pubBits_le hc)
   rw [tbl_unch hu h7 (j := 0) (by decide) ht' fun w hw =>
-    Or.inr (Nat.le_trans (pW_below_bits h7 (by decide) w hw) (Nat.le_add_right _ _)), h.digs t ht]
+    Or.inr (Nat.le_trans (addW_below_bits h7 w hw) (Nat.le_add_right _ _)), h.digs t ht]
+
+theorem PubCtx.next {base : Addr} {P : Point c.C} {k : Nat} {s s' : State} (h : PubCtx c base P k s)
+    (hc : CfgOk c) {rs : List Reg} (hr : Rest rs s s') (h12 : .r12 ∉ rs)
+    (hu : Unch base (pW c winWr) s.mem s'.mem) : PubCtx c base P k s' :=
+  h.nextAdd hc hr h12 (unch_addW hu)
 
 theorem PubCtx.same {base : Addr} {P : Point c.C} {k : Nat} {s s' : State} (h : PubCtx c base P k s)
     (hc : CfgOk c) {rs : List Reg} (hr : Rest rs s s') (h12 : .r12 ∉ rs) (hm : s'.mem = s.mem) :
@@ -1120,31 +1213,31 @@ theorem pubEntry_ok (hc : CfgOk c) {base : Addr} {P : Point c.C} {k : Nat} {s : 
     rw [ex, ey, ez]; exact hJ
   · rw [← m₁]; exact VG.Proof.Weierstrass.Arm.Outs.unch O₂
 
-/-- The search's invariant at `r11 = j`, from `s`: every digit from `j` up is
+/-- The search's invariant at `r10 = j`, from `s`: every digit from `j` up is
 zero. -/
 structure TopInv (c : Cfg) (k : Nat) (s t : State) (j : Nat) : Prop where
   h1 : 1 ≤ j
   hj : j ≤ c.pubBits
-  r11 : t.gpr .r11 = BitVec.ofNat 32 j
-  keep : Rest [.r4, .r9, .r11] s t
+  r10 : t.gpr .r10 = BitVec.ofNat 32 j
+  keep : Rest [.r4, .r9, .r10] s t
   mem : t.mem = s.mem
   zero : ∀ q, j ≤ q → q < c.pubBits → Slide.digits c.pubBits k q = 0
 
 /-- After the load of the digit of position `j - 1`: it is in `r9`, and `Z`
 is set if it is zero. -/
 structure TopMid (c : Cfg) (k : Nat) (s t : State) (j : Nat) : Prop where
-  r11 : t.gpr .r11 = BitVec.ofNat 32 (j - 1)
+  r10 : t.gpr .r10 = BitVec.ofNat 32 (j - 1)
   r9 : t.gpr .r9 = BitVec.ofNat 32 (Slide.digits c.pubBits k (j - 1))
   z : t.z = decide (Slide.digits c.pubBits k (j - 1) = 0)
-  keep : Rest [.r4, .r9, .r11] s t
+  keep : Rest [.r4, .r9, .r10] s t
   mem : t.mem = s.mem
 
-/-- The search's end: `r11` is the top position and `r9` its digit. -/
+/-- The search's end: `r10` is the top position and `r9` its digit. -/
 def TopDone (c : Cfg) (k : Nat) (s t : State) : Prop :=
-  t.gpr .r11 = BitVec.ofNat 32 (Slide.topPos (Slide.digits c.pubBits k) c.pubBits) ∧
+  t.gpr .r10 = BitVec.ofNat 32 (Slide.topPos (Slide.digits c.pubBits k) c.pubBits) ∧
     t.gpr .r9 = BitVec.ofNat 32
       (Slide.digits c.pubBits k (Slide.topPos (Slide.digits c.pubBits k) c.pubBits)) ∧
-    Rest [.r4, .r9, .r11] s t ∧ t.mem = s.mem
+    Rest [.r4, .r9, .r10] s t ∧ t.mem = s.mem
 
 /-- Whether the search goes on below position `j - 1`: its digit is zero and
 it is not the last. -/
@@ -1163,7 +1256,7 @@ theorem pubTopLoad_ok (hc : CfgOk c) {base : Addr} {P : Point c.C} {k : Nat} {s 
   obtain ⟨h1, hj, g, kp, mt, -⟩ := I
   obtain ctxt := ctx.same hc kp (by decide) mt
   refine wp_decCounter h1 g fun t₁ v₁ => ?_
-  obtain ctx₁ := ctxt.same hc (v₁.rest (ws := [.r11]) (by simp)) (by decide) v₁.mem
+  obtain ctx₁ := ctxt.same hc (v₁.rest (ws := [.r10]) (by simp)) (by decide) v₁.mem
   refine wp_digitLoad ctx₁.scr ctx₁.far (nb := c.pubBits) (v := Slide.digits c.pubBits k (j - 1))
     (by omega_using [hb0, hN, h7]) (by rw [hb0]; decide) (by omega_using [h1, hj]) v₁.gpr
     (ctx₁.digs _ (by omega_using [h1, hj])) (hd16 _) fun t₂ k₂ m₂ g₂ z₂ => WP.block_nil ?_
@@ -1233,9 +1326,9 @@ theorem pubTopStep_ok (hc : CfgOk c) {base : Addr} {P : Point c.C} {k : Nat} {s 
       (topMore c k j = false → TopDone c k s t') :=
   WP.seq (WP.mono (pubTopLoad_ok hc ctx I) fun _ M => pubTopTail_ok hc I M)
 
-/-- The search's start: `r11` is the number of digits. -/
+/-- The search's start: `r10` is the number of digits. -/
 theorem pubTopInit_ok (hc : CfgOk c) {k : Nat} {s : State} :
-    WP isa (.block [.movw .r11 (BitVec.ofNat 16 c.pubBits)]) s (TopInv c k s · c.pubBits) := by
+    WP isa (.block [.movw .r10 (BitVec.ofNat 16 c.pubBits)]) s (TopInv c k s · c.pubBits) := by
   have h7 := hc.n10
   have hN := pubBits_le hc
   have hN0 : 0 < c.pubBits := by have := hc.len8; unfold Cfg.pubBits; omega_using [this]
@@ -1245,7 +1338,7 @@ theorem pubTopInit_ok (hc : CfgOk c) {k : Nat} {s : State} :
   exact BitVec.eq_of_toNat_eq (by
     simp only [BitVec.toNat_setWidth, BitVec.toNat_ofNat]; omega_using [hN, h7])
 
-/-- `pubTop`: `r11` is the position of the highest digit that is not zero
+/-- `pubTop`: `r10` is the position of the highest digit that is not zero
 (0 if there is none), and `r9` the digit there. -/
 theorem pubTop_ok (hc : CfgOk c) {base : Addr} {P : Point c.C} {k : Nat} {s : State}
     (ctx : PubCtx c base P k s) : WP isa c.pubTop s (TopDone c k s) := by
@@ -1293,11 +1386,11 @@ theorem pubStart_ok (hc : CfgOk c) {base : Addr} {P : Point c.C} {k : Nat} {s : 
     exact WP.mono (pubEntry_ok hc ctx₁ g₁ hodd h16 (by decide) (by decide)) fun s₂ ⟨L, J, k₂, U₂⟩ =>
       ⟨L, J, (f₁.rest _).trans k₂, by rw [← f₁.mem]; exact U₂⟩
 
-/-- The sum's invariant at `r11 = j`: `R` is a Jacobian triple, below `p`,
+/-- The sum's invariant at `r10 = j`: `R` is a Jacobian triple, below `p`,
 of the multiple of `P` by what the digits from `j` up weigh. -/
 structure PubInv (c : Cfg) (base : Addr) (P : Point c.C) (k : Nat) (s₀ s : State) (j : Nat) : Prop where
   ctx : PubCtx c base P k s
-  r11 : s.gpr .r11 = BitVec.ofNat 32 j
+  r10 : s.gpr .r10 = BitVec.ofNat 32 j
   keep : Rest pubClob s₀ s
   unch : Unch base (mulBW c) s₀.mem s.mem
   lt : ∀ i ∈ [RX, RY, RZ], sv c base s i < c.C.p
@@ -1317,11 +1410,11 @@ theorem TblMid.addPre {base : Addr} {P : Point c.C} {s s' : State} {e : Nat} (M 
     AddPre c base (mul (2 * e - 1) P) (mul 2 P) s' :=
   ⟨M.ctx, M.ltD, M.ltT, M.repD, M.repT⟩
 
-/-- After `pubStepHead` at `r11 = j`: `D` is a Jacobian triple of twice the
+/-- After `pubStepHead` at `r10 = j`: `D` is a Jacobian triple of twice the
 sum, the digit of position `j - 1` is in `r9`, and `Z` is set if it is zero. -/
 structure StepMid (c : Cfg) (base : Addr) (P : Point c.C) (k : Nat) (s₀ s : State) (j : Nat) : Prop where
   ctx : PubCtx c base P k s
-  r11 : s.gpr .r11 = BitVec.ofNat 32 (j - 1)
+  r10 : s.gpr .r10 = BitVec.ofNat 32 (j - 1)
   r9 : s.gpr .r9 = BitVec.ofNat 32 (Slide.digits c.pubBits k (j - 1))
   z : s.z = decide (Slide.digits c.pubBits k (j - 1) = 0)
   keep : Rest pubClob s₀ s
@@ -1342,8 +1435,8 @@ theorem pubStepHead_ok (hc : CfgOk c) (hC : Law c.C) {base : Addr} {P : Point c.
     · rw [h]; decide
     · exact h.2
   rw [Cfg.pubStepHead]
-  refine WP.seq (wp_decCounter hj1 I.r11 fun s₁ u₁ => WP.block_nil ?_)
-  obtain ctx₁ := I.ctx.same hc (u₁.rest (ws := [.r11]) (by simp)) (by decide) u₁.mem
+  refine WP.seq (wp_decCounter hj1 I.r10 fun s₁ u₁ => WP.block_nil ?_)
+  obtain ctx₁ := I.ctx.same hc (u₁.rest (ws := [.r10]) (by simp)) (by decide) u₁.mem
   have e₁ : ∀ i, sv c base s₁ i = sv c base s i := fun i => by
     show wordsVal s₁.mem _ _ _ = _; rw [u₁.mem]
   obtain JR₁ : InvJ c.C (fv c base s₁ RX) (fv c base s₁ RY) (fv c base s₁ RZ)
@@ -1365,7 +1458,7 @@ theorem pubStepHead_ok (hc : CfgOk c) (hC : Law c.C) {base : Addr} {P : Point c.
       (c.pt DX DY DZ) y)) (hC.onCurve_mul hP _) (ctx₁.fv_ap hc) JR₁
     simp only [Prod.mk.injEq] at V₂
     rw [V₂.1, V₂.2.1, V₂.2.2, Nat.two_mul, ← hC.add_mul_mul hP]; exact this
-  obtain g₂ : s₂.gpr .r11 = BitVec.ofNat 32 (j - 1) := by rw [K₂.gpr _ r11_not_clob, u₁.gpr]
+  obtain g₂ : s₂.gpr .r10 = BitVec.ofNat 32 (j - 1) := by rw [K₂.gpr _ r11_not_clob, u₁.gpr]
   -- The digit.
   refine wp_digitLoad ctx₂.scr ctx₂.far (nb := c.pubBits) (v := Slide.digits c.pubBits k (j - 1))
     (by omega_using [hb0, hN, h7]) (by rw [hb0]; decide) (by omega_using [hj1, hj]) g₂
@@ -1373,7 +1466,7 @@ theorem pubStepHead_ok (hc : CfgOk c) (hC : Law c.C) {base : Addr} {P : Point c.
   obtain ctx₃ := ctx₂.same hc k₃ (by decide) m₃
   have e₃ : ∀ i, sv c base s₃ i = sv c base s₂ i := fun i => by
     show wordsVal s₃.mem _ _ _ = _; rw [m₃]
-  obtain g11₃ : s₃.gpr .r11 = BitVec.ofNat 32 (j - 1) := by rw [k₃.gpr _ (by decide), g₂]
+  obtain g11₃ : s₃.gpr .r10 = BitVec.ofNat 32 (j - 1) := by rw [k₃.gpr _ (by decide), g₂]
   obtain k₀₃ : Rest pubClob s₀ s₃ := ((I.keep.trans (u₁.rest (by decide))).trans (K₂.mono (by decide))).trans
     (k₃.mono (by decide))
   obtain U₀₃ : Unch base (mulBW c) s₀.mem s₃.mem := by
@@ -1414,7 +1507,7 @@ theorem pubStep_ok (hc : CfgOk c) (hC : Law c.C) {base : Addr} {P : Point c.C} (
     rw [show c.pubBits - (j - 1) = c.pubBits - j + 1 by omega_using [hj1, hj], Slide.wsum_succ,
       show j - 1 + 1 = j by omega_using [hj1]]
   -- What is left after the digit's addition, or none: the test of the position.
-  have fin : ∀ t, PubCtx c base P k t → t.gpr .r11 = BitVec.ofNat 32 (j - 1) → Rest pubClob s₀ t →
+  have fin : ∀ t, PubCtx c base P k t → t.gpr .r10 = BitVec.ofNat 32 (j - 1) → Rest pubClob s₀ t →
       Unch base (mulBW c) s₀.mem t.mem → (∀ i ∈ [RX, RY, RZ], sv c base t i < c.C.p) →
       InvJ c.C (fv c base t RX) (fv c base t RY) (fv c base t RZ)
         (mul (Slide.wsum (Slide.digits c.pubBits k) (j - 1) (c.pubBits - (j - 1))) P) →
@@ -1435,7 +1528,7 @@ theorem pubStep_ok (hc : CfgOk c) (hC : Law c.C) {base : Addr} {P : Point c.C} (
     refine WP.mono (copySlots_ok hc M.ctx.scr (o₁ := RX) (o₂ := RY) (o₃ := RZ) (a₁ := DX) (a₂ := DY)
       (a₃ := DZ) (by decide) (by decide) (by decide)) fun s₄ ⟨ex, ey, ez, k₄, U₄⟩ => ?_
     refine fin s₄ (M.ctx.next hc k₄ (by decide) (unch_winWr_slW (by decide) U₄))
-      (by rw [k₄.gpr _ (by decide), M.r11]) (M.keep.trans (k₄.mono (by decide)))
+      (by rw [k₄.gpr _ (by decide), M.r10]) (M.keep.trans (k₄.mono (by decide)))
       (unch_mulBW_trans M.unch (unch_mulBW_winWr (unch_winWr_slW (by decide) U₄))) (fun i hi => ?_) ?_
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
       rcases hi with rfl | rfl | rfl
@@ -1450,10 +1543,10 @@ theorem pubStep_ok (hc : CfgOk c) (hC : Law c.C) {base : Addr} {P : Point c.C} (
     refine WP.seq (WP.mono (pubStepEntry_ok hc M hd0) fun s₄ ⟨A₄, ctx₄, k₄, U₄⟩ => ?_)
     refine WP.mono (pubAddCall_ok hc hC A₄.ctx (hC.onCurve_mul hP _) (hC.onCurve_mul hP _)
       A₄.ltD A₄.ltT A₄.repD A₄.repT) fun s₅ ⟨K₅, U₅, L₅, J₅⟩ => ?_
-    refine fin s₅ (ctx₄.next hc K₅ (by decide) U₅)
-      (by rw [K₅.gpr _ (by decide), k₄.gpr _ (by decide), M.r11])
+    refine fin s₅ (ctx₄.nextAdd hc K₅ (by decide) U₅)
+      (by rw [K₅.gpr _ (by decide), k₄.gpr _ (by decide), M.r10])
       ((M.keep.trans (k₄.mono (by decide))).trans (K₅.mono (by decide)))
-      (unch_mulBW_trans M.unch (unch_mulBW_winWr (unch_winWr_trans U₄ U₅))) L₅ ?_
+      (unch_mulBW_trans M.unch (unch_mulBW_trans (unch_mulBW_winWr U₄) (unch_mulBW_addW U₅))) L₅ ?_
     rw [hw, Nat.add_comm, ← hC.add_mul_mul hP]; exact J₅
 
 /-- A slot the windows do not write is apart from everything
@@ -1466,7 +1559,10 @@ theorem sv_mulBW {base : Addr} {m m' : Mem} (hu : Unch base (mulBW c) m m') (h7 
     · rcases List.mem_append.mp h with h | h
       · exact apart_append (apart_slW hw) (apart_wk h7 hi) w h
       · rw [List.mem_singleton.mp h]; exact Or.inl (Nat.le_trans (sl_le c h7 hi) (winTbl_ge c))
-    · rw [List.mem_singleton.mp h]; exact Or.inl (sl_below_bits c h7 hi 0 0)
+    · simp only [List.mem_cons, List.not_mem_nil, or_false] at h
+      rcases h with rfl | rfl
+      · exact Or.inl (sl_below_bits c h7 hi 0 0)
+      · exact Or.inl (Nat.le_trans (sl_lt c hi) (Nat.le_add_right _ _))
 
 /-! ## The stages of `pubBody` -/
 
@@ -1497,14 +1593,14 @@ def PubS2 (c : Cfg) (base : Addr) (P : Point c.C) (k : Nat) (s₀ s : State) : P
 def PubS3 (c : Cfg) (base : Addr) (P : Point c.C) (k : Nat) (s₀ s : State) : Prop :=
   PubCtx c base P k s ∧ Rest pubClob s₀ s ∧ Unch base (mulBW c) s₀.mem s.mem
 
-/-- After `pubTop`: the top position in `r11` and its digit in `r9`. -/
+/-- After `pubTop`: the top position in `r10` and its digit in `r9`. -/
 def PubS4 (c : Cfg) (base : Addr) (P : Point c.C) (k : Nat) (s₀ s : State) : Prop :=
-  PubS3 c base P k s₀ s ∧ s.gpr .r11 = BitVec.ofNat 32 (pubTopPos c k) ∧
+  PubS3 c base P k s₀ s ∧ s.gpr .r10 = BitVec.ofNat 32 (pubTopPos c k) ∧
     s.gpr .r9 = BitVec.ofNat 32 (Slide.digits c.pubBits k (pubTopPos c k))
 
 /-- After `pubStart`: `R` is a Jacobian triple of the top digit's multiple. -/
 def PubS5 (c : Cfg) (base : Addr) (P : Point c.C) (k : Nat) (s₀ s : State) : Prop :=
-  PubS3 c base P k s₀ s ∧ s.gpr .r11 = BitVec.ofNat 32 (pubTopPos c k) ∧
+  PubS3 c base P k s₀ s ∧ s.gpr .r10 = BitVec.ofNat 32 (pubTopPos c k) ∧
     (∀ i ∈ [RX, RY, RZ], sv c base s i < c.C.p) ∧
     InvJ c.C (fv c base s RX) (fv c base s RY) (fv c base s RZ)
       (mul (Slide.digits c.pubBits k (pubTopPos c k)) P)

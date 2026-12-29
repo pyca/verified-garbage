@@ -225,7 +225,7 @@ theorem negateI_ok (K : TCombCfg) {s : State} {base : Addr} {m : Nat} {sm : Prog
     (hmask : ∀ u, Rest VG.Proof.Weierstrass.Arm.Mont.callClob s u →
       Unch base [(K.neg, 8 * K.L.M.n), (own K.L.M.n, 64 * K.L.M.n)] s.mem u.mem →
       WP isa sm u fun v =>
-        v.gpr .r10 = (if positive then 0 else BitVec.allOnes 32) ∧ RegOnly [.r4, .r10] u v) :
+        v.gpr .lr = (if positive then 0 else BitVec.allOnes 32) ∧ RegOnly [.r4, .lr] u v) :
     WP isa (.seq (VG.Impl.Weierstrass.Arm.Mont.subCall K.F K.neg K.zero K.Q.y K.u)
       (.seq sm (.block (sel (2 * K.L.M.n) K.Q.y K.Q.y K.neg)))) s fun t =>
       Rest VG.Proof.Weierstrass.Arm.Mont.callClob s t ∧
@@ -251,7 +251,7 @@ theorem negateI_ok (K : TCombCfg) {s : State} {base : Addr} {m : Nat} {sm : Prog
   rw [hn] at ou
   refine WP.seq (WP.mono (hmask u ku.rest ou) fun v ⟨mask, kv⟩ => ?_)
   obtain hsv := (hs.of_rest ku.rest (by decide)).of_rest kv.keep (by decide)
-  obtain msk : v.gpr .r10 = if decide (¬positive) then BitVec.allOnes 32 else 0 := by
+  obtain msk : v.gpr .lr = if decide (¬positive) then BitVec.allOnes 32 else 0 := by
     rw [mask]
     by_cases hp : positive <;> simp [hp]
   refine WP.mono (selField_ok hsv (decide (¬positive)) msk

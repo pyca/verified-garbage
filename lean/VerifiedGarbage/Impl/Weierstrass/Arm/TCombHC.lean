@@ -30,7 +30,7 @@ namespace TCombCfg
 
 variable (K : TCombCfg)
 
-/-- `selectSetup`, for the row in `r6` (`selectSetup` takes it from `r11`). -/
+/-- `selectSetup`, for the row in `r6` (`selectSetup` takes it from `r10`). -/
 def selectSetupR : List Instr :=
   [.adrSym .r8 K.tsym, .mov .r4 (.imm (BitVec.ofNat 32 (16 * K.L.M.n * K.H))),
     .mul .r4 .r4 .r6, .dp .add .r8 .r8 (.reg .r4)]
@@ -51,17 +51,17 @@ def hentryFR (hb s : Nat) : Prog isa :=
   .seq (Mont.subCall K.F K.neg K.zero K.Q.y K.u) <|
   .seq (.block (K.hsignMaskF hb s)) (.block (sel (2 * K.L.M.n) K.Q.y K.Q.y K.neg))
 
-/-- The row of comb `c` in round `i` (`r11 = c + 2²² i`) to `r6`: `J - 1 + i`
+/-- The row of comb `c` in round `i` (`r10 = c + 2²² i`) to `r6`: `J - 1 + i`
 for the top comb, else `c`. -/
 def hrow : Prog isa :=
   .seq (.block (hcIs (K.J - 1))) <| .ite .eq
-    (.block [.mov .r6 (.shifted .r11 .lsr 22), .dp .add .r6 .r6 (.imm (BitVec.ofNat 32 (K.J - 1)))])
-    (.block [.dp .and .r6 .r11 (.imm 255)])
+    (.block [.mov .r6 (.shifted .r10 .lsr 22), .dp .add .r6 .r6 (.imm (BitVec.ofNat 32 (K.J - 1)))])
+    (.block [.dp .and .r6 .r10 (.imm 255)])
 
-/-- Comb `c` of round `i` (`r11 = c + 2²² i`): its signed entry to `Q`, from
+/-- Comb `c` of round `i` (`r10 = c + 2²² i`): its signed entry to `Q`, from
 its row (`hrow`); the top comb loaded to `T` (the point functions' `O`) in
 round `s - 1`, else added to it; any other loaded to `A` (their `P`) for
-comb `0` of round `s - 1`, else added to it; then `r11 += 1`, and `Z` for
+comb `0` of round `s - 1`, else added to it; then `r10 += 1`, and `Z` for
 `c + 1 = J`. -/
 def stepC (hb s : Nat) : Prog isa :=
   .seq K.hrow <| .seq (K.hentryR hb s) <| .seq (.block (hcIs (K.J - 1))) <|
@@ -70,23 +70,23 @@ def stepC (hb s : Nat) : Prog isa :=
       (opsCall K.F "jmadd_o" (jmaddIP sId oId qId) K.u)))
     (.seq (.block (hIs 0 (s - 1))) (.ite .eq (.block (copyPt K.L.M.n K.P K.Q))
       (opsCall K.F "jmadd" (jmaddIP sId pId qId) K.u)))) <|
-  .block ([.dp .add .r11 .r11 (.imm 1)] ++ hcIs K.J)
+  .block ([.dp .add .r10 .r10 (.imm 1)] ++ hcIs K.J)
 
-/-- Round `i`, from `r11 = 2²² (i + 1)`: `r11 = 2²² i`; `A` doubled but
-before round `s - 1`; its combs (`stepC`); then `r11 = 2²² i`, and `Z` for
+/-- Round `i`, from `r10 = 2²² (i + 1)`: `r10 = 2²² i`; `A` doubled but
+before round `s - 1`; its combs (`stepC`); then `r10 = 2²² i`, and `Z` for
 round `0`. -/
 def roundC (hb s : Nat) : Prog isa :=
-  .seq (.block (.dp .sub .r11 .r11 (.imm (BitVec.ofNat 32 4194304)) :: hIs 0 (s - 1))) <|
+  .seq (.block (.dp .sub .r10 .r10 (.imm (BitVec.ofNat 32 4194304)) :: hIs 0 (s - 1))) <|
   .seq (.ite .eq (.block []) (opsCall K.F "jdbl" (dblJMulT sId pId) K.u)) <|
   .seq (.loop (K.stepC hb s) .ne) <|
-  .block [.dp .sub .r11 .r11 (.imm (BitVec.ofNat 32 K.J)), testCounter]
+  .block [.dp .sub .r10 .r10 (.imm (BitVec.ofNat 32 K.J)), testCounter]
 
 /-- Hamburg's signed comb with the top combs undoubled, by the form `f`
 (`a = -3`): `a` and `3b` (`b`, `bm`) to the point functions' slots, the
-rounds `s - 1` down to `0` (`roundC`) from `r11 = 2²² s`, then `R = A + T`
+rounds `s - 1` down to `0` (`roundC`) from `r10 = 2²² s`, then `R = A + T`
 (`sumB`). -/
 def combC (hb s : Nat) (f : CombForm) (bm : Nat) : Prog isa :=
-  .seq (.block (ladderSetup K.L ++ K.formSetup f bm ++ [.mov .r11 (.imm (BitVec.ofNat 32 (4194304 * s)))])) <|
+  .seq (.block (ladderSetup K.L ++ K.formSetup f bm ++ [.mov .r10 (.imm (BitVec.ofNat 32 (4194304 * s)))])) <|
   .seq (.loop (K.roundC hb s) .ne) (K.sumB f)
 
 /-- `stepC` with the formulas inlined (`stepBI`'s): `T` in the ladder's `R`,
@@ -98,18 +98,18 @@ def stepCI (hb s : Nat) (A : Pt) : Prog isa :=
       (fprog K.F (jmaddIP K.L.S K.L.R K.Q) K.u)))
     (.seq (.block (hIs 0 (s - 1))) (.ite .eq (.block (copyPt K.L.M.n A K.Q))
       (fprog K.F (jmaddIP K.L.S A K.Q) K.u)))) <|
-  .block ([.dp .add .r11 .r11 (.imm 1)] ++ hcIs K.J)
+  .block ([.dp .add .r10 .r10 (.imm 1)] ++ hcIs K.J)
 
 /-- `roundC` with the formulas inlined: only `A` doubled, in place. -/
 def roundCI (hb s : Nat) (A : Pt) : Prog isa :=
-  .seq (.block (.dp .sub .r11 .r11 (.imm (BitVec.ofNat 32 4194304)) :: hIs 0 (s - 1))) <|
+  .seq (.block (.dp .sub .r10 .r10 (.imm (BitVec.ofNat 32 4194304)) :: hIs 0 (s - 1))) <|
   .seq (.ite .eq (.block []) (fprog K.F (dblJMulT K.L.S A) K.u)) <|
   .seq (.loop (K.stepCI hb s A) .ne) <|
-  .block [.dp .sub .r11 .r11 (.imm (BitVec.ofNat 32 K.J)), testCounter]
+  .block [.dp .sub .r10 .r10 (.imm (BitVec.ofNat 32 K.J)), testCounter]
 
 /-- `combBI` with the top combs undoubled (`roundCI`). -/
 def combCI (hb s : Nat) (f : CombForm) (bAt bm : Nat) (A : Pt) : Prog isa :=
-  .seq (.block (K.formSetupI f bAt bm ++ [.mov .r11 (.imm (BitVec.ofNat 32 (4194304 * s)))])) <|
+  .seq (.block (K.formSetupI f bAt bm ++ [.mov .r10 (.imm (BitVec.ofNat 32 (4194304 * s)))])) <|
   .seq (.loop (K.roundCI hb s A) .ne) <|
   .seq (fprog K.F (jtohIP K.L.S A ++ jtohIP K.L.S K.L.R ++ f.ops false (K.formSI f bAt) A K.L.R K.L.D) K.u)
     (.block (copyPt K.L.M.n K.L.R K.L.D))

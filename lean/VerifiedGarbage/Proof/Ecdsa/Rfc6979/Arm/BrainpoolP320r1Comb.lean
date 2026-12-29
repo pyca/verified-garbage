@@ -114,7 +114,7 @@ def brainpoolp320r1CombCurveWith (hL : Weierstrass.Law Spec.BrainpoolP320r1.curv
     simp only [coreK,coreSigOf]
     rw [show (t.gpr .r1++t.gpr .r0).setWidth 32=t.gpr .r0 from BitVec.setWidth_append_eq_right]
     exact post
-  coreCT := brainpoolp320r1_comb_core_ctWith u (by cases u; exacts [combSign_ct, combSignU_ct])
+  coreCT := brainpoolp320r1_comb_core_ctWith u (by cases u; exacts [combSign_ct hL, combSignU_ct hL])
   coreStack := by cases u <;> lit_decide
   bodyN := "vg_ecdsa_brainpoolp320r1_sign_rfc6979"
   blk := by rfcT_decide

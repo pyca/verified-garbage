@@ -88,8 +88,7 @@ open VG.Proof.X25519.Arm (Rest)
 
  structure Front (c : Cfg) (s₀ s : State) : Prop where
   scr : Scr s (ptr s₀ .r2) size
-  saved : ∀ rd ∈ Cfg.saved, s.mem.readW (off (ptr s₀ .r2) rd.2) 32 = s₀.gpr rd.1
-  out : s.gpr .lr = s₀.gpr .r0
+  saved : ∀ rd ∈ kept, s.mem.readW (off (ptr s₀ .r2) rd.2) 32 = s₀.gpr rd.1
   x : sv c (ptr s₀ .r2) s E = keyX c s₀
   y : sv c (ptr s₀ .r2) s QY = keyY c s₀
   flag : flagW c (ptr s₀ .r2) s = mask32 (KeyOk c s₀)
@@ -144,7 +143,7 @@ open VG.Proof.X25519.Arm (Rest)
   have e₄ {i : Nat} (hi : i < 45) (hw : i ∉ [QXM, QYM, TMP, W0, W1, W2, W3, PY])
       (hf : i ≠ FLAG) : sv c (ptr s₀ .r2) s₄ i = sv c (ptr s₀ .r2) s₃ i :=
     sv_unch U₄ h7 hn hi (apart_append (apart_slWk h7 hi hw) (apart_flag h0 hf))
-  exact h s₄ ⟨hs₄, F₄.saved, (k₄.gpr _ (by decide)).trans ((k₃.gpr _ (by decide)).trans S.lr),
+  exact h s₄ ⟨hs₄, F₄.saved,
     (e₄ (by decide) (by decide) (by decide)).trans x₃',
     (e₄ (by decide) (by decide) (by decide)).trans y₃',
     by simpa only [PeerOk, KeyOk, x₃', y₃'] using f₄,
