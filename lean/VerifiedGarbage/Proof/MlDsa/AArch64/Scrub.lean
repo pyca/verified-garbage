@@ -231,14 +231,15 @@ private abbrev holedB (sfx : String) (cl : Clear) (ps : Bool) (ts : Bool := fals
 
 /-- `BodyOk`, of the closed code `e`. -/
 private noncomputable def sdB (e : Prog isa) (d n : Nat) : Bool :=
-  (sideAll (fun i => !i.writesDit) e && Nat.ble (Code.aarch64Depth2 3 3 e) d) && (Nat.beq (dataOf e) n && goOk n e)
+  goSide e 0 n && (Nat.ble (Code.aarch64Depth2 3 3 e) d && Nat.beq (dataOf e) n)
 
 private theorem bodyOk_of {c e : Prog isa} {d n : Nat} {nm : String} {code b : Prog isa} (hc : c = Code.fill2 (.call nm code) b e)
     (h : sdB e d n = true) (hs : sideAll (fun i => !i.writesDit) code = true) (hd : code.aarch64Depth ≤ 3)
     (hg : goOk 0 (.call nm code) = true) (hsb : sideAll (fun i => !i.writesDit) b = true) (hdb : b.aarch64Depth ≤ 3)
     (hgb : goOk 0 b = true) (hbb : dataOf b = 0) : BodyOk d n c := by
   simp only [sdB, Bool.and_eq_true] at h
-  obtain ⟨⟨h₁, h₂⟩, h₃, h₄⟩ := h
+  obtain ⟨h₁, h₂, h₃⟩ := h
+  obtain ⟨h₄, h₁⟩ := goSide_ok e 0 n h₁
   obtain ⟨g₁, g₂⟩ := side_depth_of_fill2 (a := .call nm code) hc hs hd hsb hdb h₁ (Nat.le_of_ble_eq_true h₂)
   subst hc
   exact ⟨g₁, g₂, (dataOf_fill2 rfl hbb e).trans (Nat.eq_of_beq_eq_true h₃), goOk_fill2 hg hgb rfl hbb e n h₄⟩
