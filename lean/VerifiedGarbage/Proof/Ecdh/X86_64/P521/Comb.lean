@@ -258,7 +258,6 @@ code the proofs run. -/
 structure CombCode (code : Prog isa) : Prop where
   ok : code.InlineOkN 3 = true
   shOk : code.shareP521.InlineOkN 3 = true
-  dead : Proof.P521.X86_64.Shared.Dead code
   all : (code.joinCallsTo "vg_inv_ifma_pass").inlineAll = (Impl.Ecdh.X86_64.Cfg.exchangeWith p521xi mulQC true).inline
   mxcsr : code.allInstrs (fun i => !loadsMxcsr i) = true
   fp : code.allInstrs (fun i => !Taint.clobbers i .rbp) = true
@@ -268,12 +267,9 @@ structure CombCode (code : Prog isa) : Prop where
 
 theorem ecdhS_inlineOk_ifma : exchangeP521IfmaS.InlineOkN 3 = true := by lit_decide
 
-theorem ecdh_dead_ifma : Proof.P521.X86_64.Shared.Dead exchangeP521Ifma := by lit_decide
-
 theorem combCode_ifma : CombCode exchangeP521Ifma where
   ok := by lit_decide
   shOk := ecdhS_inlineOk_ifma
-  dead := ecdh_dead_ifma
   all := by kernel_rfl
   mxcsr := by lit_decide
   fp := by lit_decide
@@ -286,7 +282,7 @@ theorem ecdh_verified_comb {code : Prog isa} (h : CombCode code) (hL : Weierstra
     (hK : Weierstrass.KilledByN Spec.P521.curve) :
     Verified X86_64.target code.shareP521 (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst
       (X86_64.abi.withConsts ecdhConsts) 24 Spec.Ecdh.P521.wideScratchWords) :=
-  Verified.outlined h.ok h.shOk (Proof.P521.X86_64.Shared.same h.dead) (by decide)
+  Verified.outlined h.ok h.shOk (Proof.P521.X86_64.Shared.same code) (by decide)
     (fun s hs => ecdh_abi_ofWC
       (WP.same (SameRuns.of_joinCallsTo h.all) (exchangeWithKG_ok (p521xi_ok hI hII).toBaseCfgOk hL (mulQC_ok hI hII hL hO hK)
         mulQC_w (pre_of_xC hs) (fun _ hy hrd hb => (consts_start hs).keep hy hrd hb) true

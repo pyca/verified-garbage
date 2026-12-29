@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Outline.X86_64.Dead
 public import VerifiedGarbage.Impl.Weierstrass.X86_64
 
 /-!
@@ -10,9 +11,10 @@ recognizes (`Shared.site`) replaced by the function's arguments in registers and
 a call of it, and so for the functions `c` calls, each `n` with those of `F n`:
 as that depends on the name alone, a function that several codes call stays one.
 The function runs as the piece does, but may leave other values in the registers its arguments are in
-(`Shared.dirty`), so the two codes return in the same state only where nothing
-reads those before they are written again: `Code.dead` checks that
-(`Proof/Framework/X86_64/Outline.lean`).
+(`Shared.dirty`), so the two codes return in the same state only where nothing reads those before they are
+written again. `Code.outlineD` tracks which registers differ as it goes (`deadStep`), and has no code where one
+is read, so `Code.outline` always runs as `c` does (`SameRuns.outline`, `Proof/Framework/X86_64/Outline.lean`):
+it is `c` itself if there is none.
 -/
 
 @[expose] public section
@@ -97,32 +99,55 @@ def findAt (k : Nat) (l : List Instr) : List Shared → Option (Shared × Nat ×
 def findShared (fs : List Shared) (i : Instr) (l : List Instr) : Option (Shared × Nat × List Instr) :=
   bif hasHead (headsOf fs) i.ctorIdx then findAt i.ctorIdx (i :: l) fs else none
 
-/-- `Code.outline` of the block `l`, `acc` (reversed) before it, in at most `n` steps. -/
-def outlineBlock (fs : List Shared) : Nat → List Instr → List Instr → Prog isa
-  | 0, acc, l => .block (acc.reverse ++ l)
-  | _ + 1, acc, [] => .block acc.reverse
-  | n + 1, acc, i :: l => match findShared fs i l with
-    | none => outlineBlock fs n (i :: acc) l
-    | some (f, k, args) => .seq (.block (acc.reverse ++ args)) <|
-        .seq (.call f.name (.block f.body)) (outlineBlock fs n [] ((i :: l).drop k))
+/-- `Code.outlineD` of the block `l`, `acc` (reversed) before it, in at most `n` steps. -/
+def outlineBlock (fs : List Shared) : Nat → List Instr → List Instr → List Reg → Option (Prog isa × List Reg)
+  | 0, acc, l, D => (deadSteps l D).map (.block (acc.reverse ++ l), ·)
+  | _ + 1, acc, [], D => some (.block acc.reverse, D)
+  | n + 1, acc, i :: l, D => match findShared fs i l with
+    | none => (deadStep i D).bind (outlineBlock fs n (i :: acc) l)
+    | some (f, k, args) => (deadSteps ((i :: l).take k) D).bind fun D =>
+        (outlineBlock fs n [] ((i :: l).drop k) (addRegs D f.dirty)).map fun p =>
+          (.seq (.block (acc.reverse ++ args)) (.seq (.call f.name (.block f.body)) p.1), p.2)
+
+/-- `deadSteps`, which nothing differs before or after. -/
+def deadPlain (l : List Instr) : List Reg → Option (List Reg)
+  | [] => some []
+  | q :: D => deadSteps l (q :: D)
 
 /-- No instruction of the block is one that a piece of code with the heads `m` may begin with. -/
 def noHead (m : Nat) : List Instr → Bool
   | [] => true
   | i :: l => bif hasHead m i.ctorIdx then false else noHead m l
 
+/-- A loop whose body `f` gives, if the registers that differ before each iteration settle in `n` steps. -/
+def outlineLoop (c : Cond) (f : List Reg → Option (Prog isa × List Reg)) : Nat → List Reg → Option (Prog isa × List Reg)
+  | 0, _ => none
+  | n + 1, D => (f D).bind fun p => if p.2.all D.contains then some (.loop p.1 c, p.2) else outlineLoop c f n (addRegs D p.2)
+
 /-- `c` with the pieces of code that `fs` recognize as calls of them, and in
-each function `n` that `c` calls those that `F n` do. A sequence that `H` is
-true of (code run too often to pay for the calls) stays as it is. -/
-def _root_.VG.Code.outline (F : String → List Shared) (H : Prog isa → Bool) : List Shared → Prog isa → Prog isa
-  | fs, .block l => bif noHead (headsOf fs) l then .block l else outlineBlock fs l.length [] l
-  | fs, .seq a b =>
+each function `n` that `c` calls those that `F n` do, and the registers that
+differ after it from after `c`, from states that differ in `D`; none if `c`
+reads one that differs. A sequence that `H` is true of (code run too often to
+pay for the calls) stays as it is. -/
+def _root_.VG.Code.outlineD (F : String → List Shared) (H : Prog isa → Bool) :
+    List Shared → Prog isa → List Reg → Option (Prog isa × List Reg)
+  | fs, .block l, D => bif noHead (headsOf fs) l then (deadPlain l D).map (.block l, ·) else outlineBlock fs l.length [] l D
+  | fs, .seq a b, D =>
     let fs := bif H (.seq a b) then [] else fs
-    .seq (a.outline F H fs) (b.outline F H fs)
-  | fs, .ite c t e => .ite c (t.outline F H fs) (e.outline F H fs)
-  | fs, .loop b c => .loop (b.outline F H fs) c
-  | _, .call n b => .call n (b.outline F H (F n))
-  | _, .frame i b j => .frame i b j
-  | _, .icall i n b nx => .icall i n b nx
+    (a.outlineD F H fs D).bind fun p => (b.outlineD F H fs p.2).map fun q => (.seq p.1 q.1, q.2)
+  | fs, .ite c t e, D =>
+    (t.outlineD F H fs D).bind fun p => (e.outlineD F H fs D).map fun q => (.ite c p.1 q.1, addRegs p.2 q.2)
+  | fs, .loop b c, D => outlineLoop c (b.outlineD F H fs) 8 D
+  | _, .call n b, D => (b.outlineD F H (F n) D).map fun p => (.call n p.1, p.2)
+  | _, .frame i b j, [] => some (.frame i b j, [])
+  | _, .icall i n b nx, [] => some (.icall i n b nx, [])
+  | _, .frame .., _ :: _ | _, .icall .., _ :: _ => none
+
+/-- `Code.outlineD`'s code where no register differs after it, and otherwise `c`. Irreducible, as unification would
+otherwise evaluate it. -/
+@[irreducible] def _root_.VG.Code.outline (F : String → List Shared) (H : Prog isa → Bool) (fs : List Shared) (c : Prog isa) : Prog isa :=
+  match c.outlineD F H fs [] with
+  | some (c', []) => c'
+  | _ => c
 
 end VG.X86_64

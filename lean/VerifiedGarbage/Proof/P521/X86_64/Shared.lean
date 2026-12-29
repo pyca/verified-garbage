@@ -222,18 +222,12 @@ theorem fnsOf_ok (n : String) : ∀ f ∈ fnsOf n, f.Ok := by
   · exact noSel_ok
   · exact fns_ok
 
-/-- Nothing reads what `c.shareP521 hot fs` leaves in the registers of the functions' arguments. -/
-abbrev Dead (c : Prog isa) (hot : Prog isa → Bool := fun _ => false) (fs : List X86_64.Shared := fns) : Prop :=
-  c.dead fnsOf hot fs [] = some []
-
-/-- With its calls inlined, `c.shareP521 hot fs` runs as `c` does. -/
-theorem same {c : Prog isa} {hot : Prog isa → Bool} (h : Dead c hot) :
-    SameRuns c.inlineAll (c.shareP521 hot).inlineAll :=
-  SameRuns.outline fnsOf_ok fns_ok h
+/-- With its calls inlined, `c.shareP521 hot` runs as `c` does. -/
+theorem same (c : Prog isa) (hot : Prog isa → Bool := fun _ => false) : SameRuns c.inlineAll (c.shareP521 hot).inlineAll :=
+  SameRuns.outline fnsOf_ok fns_ok c
 
 /-- `same`, its selections left as they are. -/
-theorem same_noSel {c : Prog isa} {hot : Prog isa → Bool} (h : Dead c hot noSel) :
-    SameRuns c.inlineAll (c.shareP521 hot noSel).inlineAll :=
-  SameRuns.outline fnsOf_ok noSel_ok h
+theorem same_noSel (c : Prog isa) (hot : Prog isa → Bool := fun _ => false) : SameRuns c.inlineAll (c.shareP521 hot noSel).inlineAll :=
+  SameRuns.outline fnsOf_ok noSel_ok c
 
 end VG.Proof.P521.X86_64.Shared

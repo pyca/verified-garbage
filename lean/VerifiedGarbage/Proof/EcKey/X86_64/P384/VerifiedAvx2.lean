@@ -120,8 +120,6 @@ theorem pk_ct_avx2 : ConstantTime isa pkX86_64S.pre pkX86_64S.pub publicKeyP384A
 
 theorem pkS_inlineOk_avx2 : publicKeyP384Avx2NoAdxS.InlineOkN 4 = true := by lit_decide
 
-theorem pk_dead_avx2 : Proof.P384.X86_64.Shared.Dead publicKeyP384Avx2NoAdx "vg_ec_p384_public_key" := by lit_decide
-
 theorem sat_spec32S :
     (Spec.EcKey.P384.inst.publicKeyContract (X86_64.abi.withConsts p384s.combConsts) 32 Spec.EcKey.P384.midScratchWords).pre satStateS := by
   have held : ∀ i < p384sW.length, satStateS.mem.readW (satStateS.syms "VG_P384_HCOMB64" +
@@ -151,7 +149,7 @@ theorem pk_verified_avx2 (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstras
     (hI : Weierstrass.X86_64.InvSounds) :
     Verified X86_64.target publicKeyP384Avx2NoAdxS
       (Spec.EcKey.P384.inst.publicKeyContract (X86_64.abi.withConsts p384s.combConsts) 32 Spec.EcKey.P384.midScratchWords) :=
-  Verified.outlined pk_inlineOk_avx2 pkS_inlineOk_avx2 (Proof.P384.X86_64.Shared.same pk_dead_avx2)
+  Verified.outlined pk_inlineOk_avx2 pkS_inlineOk_avx2 (Proof.P384.X86_64.Shared.same publicKeyP384Avx2NoAdx "vg_ec_p384_public_key")
     (by decide) (pk_x86_avx2 hL hO hI) pk_ct_avx2 implies32S
     (fun _ h => Sig.clearN_of_pre_consts (d := 3) h) pk_patch32S
     fun _ _ _ _ h => Sig.rsp_of_pub (pub_consts.mp h).1

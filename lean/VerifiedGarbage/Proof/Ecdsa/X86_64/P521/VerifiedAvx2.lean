@@ -193,20 +193,18 @@ theorem sign_ct_avx2 : ConstantTime isa signX86_64S.pre signX86_64S.pub signP521
 
 theorem signS_inlineOk_avx2 : signP521Avx2NoAdxS.InlineOkN 3 = true := by lit_decide
 
-theorem sign_dead_avx2 : Proof.P521.X86_64.Shared.Dead signP521Avx2NoAdx := by lit_decide
-
 /-- `sign_call_x86` with AVX2. -/
 theorem sign_call_x86_avx2 (hL : Law Spec.P521.curve) (hO : PrimeOrder Spec.P521.curve)
     (hI : InvSounds) (s : State) (hs : signX86_64S.pre s) (hc : Clear (holeN (s.gpr .rsp) 3) s) :
     ∃ t s', Exec isa signP521Avx2NoAdxS s t s' ∧ abiPreserved s s' ∧ signX86_64S.post s s' :=
   ok_of_inlineAll (k := signX86_64S) signS_inlineOk_avx2 (by decide)
-    (fun s hs => let ⟨t, s', he, h⟩ := sign_x86_avx2 hL hO hI s hs; ⟨t, s', Proof.P521.X86_64.Shared.same sign_dead_avx2 _ _ _ he, h⟩)
+    (fun s hs => let ⟨t, s', he, h⟩ := sign_x86_avx2 hL hO hI s hs; ⟨t, s', (Proof.P521.X86_64.Shared.same signP521Avx2NoAdx) _ _ _ he, h⟩)
     (fun s b hv u hs hc hp => post_patchS s b hv u hs hc hp) s ⟨hs, hc⟩
 
 /-- Constant time, as `signP521Avx2NoAdx` is. -/
 theorem signS_ct_avx2 (hL : Law Spec.P521.curve) (hO : PrimeOrder Spec.P521.curve)
     (hI : InvSounds) : ConstantTime isa (signX86_64S.clearN 3).pre signX86_64S.pub signP521Avx2NoAdxS :=
-  ConstantTime.outlined sign_inlineOk_avx2 signS_inlineOk_avx2 (Proof.P521.X86_64.Shared.same sign_dead_avx2) (by decide)
+  ConstantTime.outlined sign_inlineOk_avx2 signS_inlineOk_avx2 (Proof.P521.X86_64.Shared.same signP521Avx2NoAdx) (by decide)
     (fun s hs => let ⟨t, s', he, _⟩ := sign_x86_avx2 hL hO hI s hs.1; ⟨t, s', he⟩) (fun _ h => h.2) (fun _ _ _ _ h => h.1)
     fun _ _ _ _ _ _ h₁ h₂ => sign_ct_avx2 _ _ _ _ _ _ h₁.1 h₂.1
 

@@ -492,8 +492,6 @@ theorem pk_patchS (s b : State) (hv : Mem) (u : Nat → BitVec 64)
 
 theorem pkS_inlineOk : publicKeyP384S.InlineOkN 3 = true := by lit_decide
 
-theorem pk_dead : Proof.P384.X86_64.Shared.Dead publicKeyP384 "vg_ec_p384_public_key" := by lit_decide
-
 /-- `implies24S`, where the 24 bytes below `rsp` are apart from the buffers (`pk_ct`). -/
 theorem implies24SN :
     (pkX86_64S.clearN 3).Implies (Spec.EcKey.P384.inst.publicKeyContract (X86_64.abi.withConsts p384s.combConsts) 24 Spec.EcKey.P384.midScratchWords) :=
@@ -504,7 +502,7 @@ theorem pk_verified (hL : Weierstrass.Law Spec.P384.curve)
     (hI : Weierstrass.X86_64.InvSounds) :
     Verified X86_64.target publicKeyP384S
       (Spec.EcKey.P384.inst.publicKeyContract (X86_64.abi.withConsts p384s.combConsts) 24 Spec.EcKey.P384.midScratchWords) :=
-  Verified.outlined (k₀ := pkX86_64S.clearN 3) pk_inlineOk pkS_inlineOk (Proof.P384.X86_64.Shared.same pk_dead)
+  Verified.outlined (k₀ := pkX86_64S.clearN 3) pk_inlineOk pkS_inlineOk (Proof.P384.X86_64.Shared.same publicKeyP384 "vg_ec_p384_public_key")
     (by decide) (fun s hs => pk_x86 hL hO hI s hs.1) (pk_ct hL hO hI) implies24SN
     (fun _ h => Sig.clearN_of_pre_consts (d := 2) h) pk_patchS
     fun _ _ _ _ h => Sig.rsp_of_pub (pub_consts.mp h).1

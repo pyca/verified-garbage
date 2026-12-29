@@ -173,11 +173,9 @@ structure CombCode (core : Prog isa) : Prop where
 theorem jointVerifyP521Ifma_all :
     (jointVerifyP521Ifma.joinCallsTo "vg_inv_ifma_pass").inlineAll = jointVerifyP521CombF.inline := by kernel_rfl
 
-theorem jointVerifyP521Ifma_dead : Proof.P521.X86_64.Shared.Dead jointVerifyP521Ifma := by lit_decide
-
 theorem combCode_ifma : CombCode jointVerifyP521IfmaS where
   ok := Code.inlineOkN_of_erase (show jointVerifyP521IfmaErased.InlineOkN 4 = true by lit_decide)
-  same := (SameRuns.of_joinCallsTo jointVerifyP521Ifma_all).trans (Proof.P521.X86_64.Shared.same jointVerifyP521Ifma_dead)
+  same := (SameRuns.of_joinCallsTo jointVerifyP521Ifma_all).trans (Proof.P521.X86_64.Shared.same jointVerifyP521Ifma)
   rsp := Code.rspMxcsr_of_erase (show jointVerifyP521IfmaErased.allInstrs _ = true by lit_decide)
 
 theorem sat_hashC : (Spec.Ecdsa.P521.inst.verifyHashContract (X86_64.abi.withConsts p521vxc.combConsts) 120
@@ -427,12 +425,10 @@ theorem code_ok : jointVerifyP521Avx2NoAdxS.InlineOkN 4 = true :=
 theorem code_all : (jointVerifyP521Avx2NoAdx.joinCallsTo "vg_divsteps14").inlineAll = (Impl.Ecdsa.Verify.X86_64.Cfg.jointVerifyU p521v pointsI true).inline := by
   kernel_rfl
 
-theorem code_dead : Proof.P521.X86_64.Shared.Dead jointVerifyP521Avx2NoAdx Impl.Ecdsa.Verify.X86_64.hotP521 := by lit_decide
-
 /-- With its calls inlined, `jointVerifyP521Avx2NoAdxS` runs as the code its proofs run. -/
 theorem code_same : SameRuns (Impl.Ecdsa.Verify.X86_64.Cfg.jointVerifyU p521v pointsI true).inline
     jointVerifyP521Avx2NoAdxS.inlineAll :=
-  (SameRuns.of_joinCallsTo code_all).trans (Proof.P521.X86_64.Shared.same code_dead)
+  (SameRuns.of_joinCallsTo code_all).trans (Proof.P521.X86_64.Shared.same jointVerifyP521Avx2NoAdx Impl.Ecdsa.Verify.X86_64.hotP521)
 
 theorem code_rsp : jointVerifyP521Avx2NoAdxS.allInstrs (fun i => !Taint.clobbers i .rsp && !Taint.clobbers i .rbp && !loadsMxcsr i) = true :=
   Code.rspMxcsr_of_erase (show erased.allInstrs _ = true by lit_decide)

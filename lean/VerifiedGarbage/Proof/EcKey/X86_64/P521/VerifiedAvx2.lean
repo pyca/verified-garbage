@@ -128,14 +128,12 @@ theorem pk_ct_avx2 : ConstantTime isa pkX86_64S.pre pkX86_64S.pub publicKeyP521A
 
 theorem pkS_inlineOk_avx2 : publicKeyP521Avx2NoAdxS.InlineOkN 2 = true := by lit_decide
 
-theorem pk_dead_avx2 : Proof.P521.X86_64.Shared.Dead publicKeyP521Avx2NoAdx := by lit_decide
-
 theorem pk_verified_avx2 (hL : Weierstrass.Law Spec.P521.curve)
     (hO : Weierstrass.PrimeOrder Spec.P521.curve)
     (hI : Weierstrass.X86_64.InvSounds) :
     Verified X86_64.target publicKeyP521Avx2NoAdxS
       (Spec.EcKey.P521.inst.publicKeyContract (X86_64.abi.withConsts p521s.combConsts) 16) :=
-  Verified.outlined pk_inlineOk_avx2 pkS_inlineOk_avx2 (Proof.P521.X86_64.Shared.same pk_dead_avx2)
+  Verified.outlined pk_inlineOk_avx2 pkS_inlineOk_avx2 (Proof.P521.X86_64.Shared.same publicKeyP521Avx2NoAdx)
     (by decide) (pk_x86_avx2 hL hO hI) pk_ct_avx2 implies16S
     (fun _ h => Sig.clearN_of_pre_consts (d := 1) h) pk_patchS
     fun _ _ _ _ h => Sig.rsp_of_pub (pub_consts.mp h).1

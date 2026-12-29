@@ -147,11 +147,9 @@ structure CombCode (core : Prog isa) : Prop where
 theorem jointVerifyP384Ifma_all :
     (jointVerifyP384Ifma.joinCallsTo "vg_inv_ifma_pass").inlineAll = jointVerifyP384CombF.inline := by kernel_rfl
 
-theorem jointVerifyP384Ifma_dead : Proof.P384.X86_64.Shared.Dead jointVerifyP384Ifma := by lit_decide
-
 theorem combCode_ifma : CombCode jointVerifyP384IfmaS where
   ok := Code.inlineOkN_of_erase (show jointVerifyP384IfmaErased.InlineOkN 5 = true by lit_decide)
-  same := (SameRuns.of_joinCallsTo jointVerifyP384Ifma_all).trans (Proof.P384.X86_64.Shared.same jointVerifyP384Ifma_dead)
+  same := (SameRuns.of_joinCallsTo jointVerifyP384Ifma_all).trans (Proof.P384.X86_64.Shared.same jointVerifyP384Ifma)
   rsp := Code.rspMxcsr_of_erase (show jointVerifyP384IfmaErased.allInstrs _ = true by lit_decide)
 
 section
@@ -486,12 +484,10 @@ theorem code_ok : jointVerifyP384Avx2NoAdxS.InlineOkN 5 = true :=
 theorem code_all : (jointVerifyP384Avx2NoAdx.joinCallsTo "vg_divsteps14").inlineAll = (Impl.Ecdsa.Verify.X86_64.Cfg.jointVerifyU p384v pointsI.inlineAll true).inline := by
   kernel_rfl
 
-theorem code_dead : Proof.P384.X86_64.Shared.Dead jointVerifyP384Avx2NoAdx "vg_ecdsa_p384_verify_avx2" := by lit_decide
-
 /-- With its calls inlined, `jointVerifyP384Avx2NoAdxS` runs as the code its proofs run. -/
 theorem code_same : SameRuns (Impl.Ecdsa.Verify.X86_64.Cfg.jointVerifyU p384v pointsI.inlineAll true).inline
     jointVerifyP384Avx2NoAdxS.inlineAll :=
-  (SameRuns.of_joinCallsTo code_all).trans (Proof.P384.X86_64.Shared.same code_dead)
+  (SameRuns.of_joinCallsTo code_all).trans (Proof.P384.X86_64.Shared.same jointVerifyP384Avx2NoAdx "vg_ecdsa_p384_verify_avx2")
 
 theorem code_rsp : jointVerifyP384Avx2NoAdxS.allInstrs (fun i => !Taint.clobbers i .rsp && !Taint.clobbers i .rbp && !loadsMxcsr i) = true :=
   Code.rspMxcsr_of_erase (show erased.allInstrs _ = true by lit_decide)

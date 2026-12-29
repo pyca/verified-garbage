@@ -410,13 +410,11 @@ theorem pk_patchS (s b : State) (hv : Mem) (u : Nat → BitVec 64)
 
 theorem pkS_inlineOk : publicKeyP521S.InlineOkN 2 = true := by lit_decide
 
-theorem pk_dead : Proof.P521.X86_64.Shared.Dead publicKeyP521 := by lit_decide
-
 theorem pk_verified (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.PrimeOrder Spec.P521.curve)
     (hI : Weierstrass.X86_64.InvSounds) :
     Verified X86_64.target publicKeyP521S
       (Spec.EcKey.P521.inst.publicKeyContract (X86_64.abi.withConsts p521s.combConsts) 16) :=
-  Verified.outlined pk_inlineOk pkS_inlineOk (Proof.P521.X86_64.Shared.same pk_dead)
+  Verified.outlined pk_inlineOk pkS_inlineOk (Proof.P521.X86_64.Shared.same publicKeyP521)
     (by decide) (pk_x86 hL hO hI) pk_ct implies16S
     (fun _ h => Sig.clearN_of_pre_consts (d := 1) h) pk_patchS
     fun _ _ _ _ h => Sig.rsp_of_pub (pub_consts.mp h).1

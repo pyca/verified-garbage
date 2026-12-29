@@ -50,11 +50,9 @@ theorem jointVerifyP521_inlineOk : jointVerifyP521S.InlineOkN 4 = true :=
 
 theorem jointVerifyP521_inlineAll : (jointVerifyP521.joinCallsTo "vg_divsteps14").inlineAll = jointVerifyP521F.inline := by kernel_rfl
 
-theorem jointVerifyP521_dead : Proof.P521.X86_64.Shared.Dead jointVerifyP521 hotP521 := by lit_decide
-
 /-- With its calls inlined, `jointVerifyP521S` runs as the code its proofs run. -/
 theorem jointVerifyP521_same : SameRuns jointVerifyP521F.inline jointVerifyP521S.inlineAll :=
-  (SameRuns.of_joinCallsTo jointVerifyP521_inlineAll).trans (Proof.P521.X86_64.Shared.same jointVerifyP521_dead)
+  (SameRuns.of_joinCallsTo jointVerifyP521_inlineAll).trans (Proof.P521.X86_64.Shared.same jointVerifyP521 hotP521)
 
 theorem jointVerifyP521_rspMxcsr :
     jointVerifyP521S.allInstrs (fun i => !Taint.clobbers i .rsp && !Taint.clobbers i .rbp && !loadsMxcsr i) = true :=

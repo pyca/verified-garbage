@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.Framework.X86_64.CallInline
 public import VerifiedGarbage.Impl.Frame.X86_64
+public import VerifiedGarbage.Impl.Outline.X86_64.Dead
 import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 public meta import VerifiedGarbage.Proof.Framework.UnfoldStep
 
@@ -143,13 +144,6 @@ theorem vperm2Qword_setQ' (d a b : VReg) : (s.setReg q x).vperm2Qword d a b = s.
 
 theorem setVz_setQ (r : VReg) (a b c d : BitVec 128) :
     (s.setReg q x).setVz r a b c d = (s.setVz r a b c d).setReg q x := by cases r <;> rfl
-
-/-- `i` reads or writes `q` without naming it. -/
-def _root_.VG.X86_64.Instr.implicit (q : Reg) : Instr → Bool
-  | .shiftCl .. => q == .rcx
-  | .mul _ => q == .rax || q == .rdx
-  | .mulx .. => q == .rdx
-  | _ => false
 
 /-- An instruction that does not touch `q` runs from `s` with another
 `q` as from `s`. -/

@@ -285,13 +285,11 @@ theorem pk_ct_ifma : ConstantTime isa pkX86_64S8.pre pkX86_64S8.pub publicKeyP38
 
 theorem pkS_inlineOk_ifma : publicKeyP384IfmaS.InlineOkN 3 = true := by lit_decide
 
-theorem pk_dead_ifma : Proof.P384.X86_64.Shared.Dead publicKeyP384Ifma := by lit_decide
-
 theorem pk_verified_ifma (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.PrimeOrder Spec.P384.curve)
     (hI : Weierstrass.X86_64.InvSounds) (hII : Weierstrass.X86_64.InvSoundsI) :
     Verified X86_64.target publicKeyP384IfmaS
       (Spec.EcKey.P384.inst.publicKeyContract (X86_64.abi.withConsts p384xs.combConsts) 24 Spec.EcKey.P384.midScratchWords) :=
-  Verified.outlined pk_inlineOk_ifma pkS_inlineOk_ifma (Proof.P384.X86_64.Shared.same pk_dead_ifma)
+  Verified.outlined pk_inlineOk_ifma pkS_inlineOk_ifma (Proof.P384.X86_64.Shared.same publicKeyP384Ifma)
     (by decide) (pk_x86_ifma hL hO hI hII) pk_ct_ifma implies24_8
     (fun _ h => Sig.clearN_of_pre_consts (d := 2) h) pk_patch8
     fun _ _ _ _ h => Sig.rsp_of_pub (pub_consts.mp h).1

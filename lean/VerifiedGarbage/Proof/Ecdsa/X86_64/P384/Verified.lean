@@ -546,8 +546,6 @@ theorem post_patchS (s b : State) (hv : Mem) (u : Nat → BitVec 64) (hs : signX
 
 theorem signS_inlineOk : signP384S.InlineOkN 3 = true := by lit_decide
 
-theorem sign_dead : Proof.P384.X86_64.Shared.Dead signP384 "vg_ecdsa_p384_sign_k" := by lit_decide
-
 /-- The function with its calls, for a caller (RFC 6979's) that keeps its
 buffers off the 24 bytes below `rsp`. -/
 theorem sign_call_x86 (hL : Law Spec.P384.curve)
@@ -555,13 +553,14 @@ theorem sign_call_x86 (hL : Law Spec.P384.curve)
     (hc : Clear (holeN (s.gpr .rsp) 3) s) :
     ∃ t s', Exec isa signP384S s t s' ∧ abiPreserved s s' ∧ signX86_64S.post s s' :=
   ok_of_inlineAll (k := signX86_64S) signS_inlineOk (by decide)
-    (fun s hs => let ⟨t, s', he, h⟩ := sign_x86 hL hO hI s hs; ⟨t, s', Proof.P384.X86_64.Shared.same sign_dead _ _ _ he, h⟩)
+    (fun s hs => let ⟨t, s', he, h⟩ := sign_x86 hL hO hI s hs;
+      ⟨t, s', Proof.P384.X86_64.Shared.same signP384 "vg_ecdsa_p384_sign_k" _ _ _ he, h⟩)
     (fun s b hv u hs hc hp => post_patchS s b hv u hs hc hp) s ⟨hs, hc⟩
 
 /-- Constant time, as `signP384` is. -/
 theorem signS_ct (hL : Law Spec.P384.curve) (hO : PrimeOrder Spec.P384.curve)
     (hI : InvSounds) : ConstantTime isa (signX86_64S.clearN 3).pre signX86_64S.pub signP384S :=
-  ConstantTime.outlined sign_inlineOk signS_inlineOk (Proof.P384.X86_64.Shared.same sign_dead) (by decide)
+  ConstantTime.outlined sign_inlineOk signS_inlineOk (Proof.P384.X86_64.Shared.same signP384 "vg_ecdsa_p384_sign_k") (by decide)
     (fun s hs => let ⟨t, s', he, _⟩ := sign_x86 hL hO hI s hs.1; ⟨t, s', he⟩) (fun _ h => h.2) (fun _ _ _ _ h => h.1)
     fun _ _ _ _ _ _ h₁ h₂ => sign_ct hL hO hI _ _ _ _ _ _ h₁ h₂
 

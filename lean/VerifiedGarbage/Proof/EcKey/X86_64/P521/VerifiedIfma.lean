@@ -203,13 +203,11 @@ theorem pk_ct_ifma : ConstantTime isa pkX86_64L.pre pkX86_64L.pub publicKeyP521I
 
 theorem pkS_inlineOk_ifma : publicKeyP521IfmaS.InlineOkN 3 = true := by lit_decide
 
-theorem pk_dead_ifma : Proof.P521.X86_64.Shared.Dead publicKeyP521Ifma := by lit_decide
-
 theorem pk_verified_ifma (hL : Weierstrass.Law Spec.P521.curve)
     (hI : Weierstrass.X86_64.InvSounds) (hII : Weierstrass.X86_64.InvSoundsI) :
     Verified X86_64.target publicKeyP521IfmaS
       (specL 24) :=
-  Verified.outlined pk_inlineOk_ifma pkS_inlineOk_ifma (Proof.P521.X86_64.Shared.same pk_dead_ifma)
+  Verified.outlined pk_inlineOk_ifma pkS_inlineOk_ifma (Proof.P521.X86_64.Shared.same publicKeyP521Ifma)
     (by decide) (pk_x86_ifma hL hI hII) pk_ct_ifma implies24L
     (fun _ h => Sig.clearN_of_pre_consts (d := 2) h) pk_patchL
     fun _ _ _ _ h => Sig.rsp_of_pub (pub_consts.mp h).1

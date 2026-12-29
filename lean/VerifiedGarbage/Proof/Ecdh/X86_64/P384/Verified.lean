@@ -198,13 +198,10 @@ theorem ecdh_patch (s b : State) (hv : Mem) (u : Nat → BitVec 64)
 
 theorem ecdhS_inlineOk : exchangeP384S.InlineOkN 2 = true := by lit_decide
 
-/-- Nothing reads what the shared functions leave in their arguments' registers. -/
-theorem ecdh_dead : Proof.P384.X86_64.Shared.Dead exchangeP384 "vg_ecdh_p384" := by lit_decide
-
 theorem ecdh_verified (hL : Weierstrass.Law Spec.P384.curve) (hI : Weierstrass.X86_64.InvSounds)
     (hO : Weierstrass.PrimeOrder Spec.P384.curve) :
     Verified X86_64.target exchangeP384S (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P384.inst X86_64.abi 16) :=
-  Verified.outlined ecdh_inlineOk ecdhS_inlineOk (Proof.P384.X86_64.Shared.same ecdh_dead) (by decide)
+  Verified.outlined ecdh_inlineOk ecdhS_inlineOk (Proof.P384.X86_64.Shared.same exchangeP384 "vg_ecdh_p384") (by decide)
     (ecdh_x86 hL hI hO) ecdh_ct impliesBase16 (fun _ h => Sig.clearN_of_pre (d := 1) h) ecdh_patch
     fun _ _ _ _ h => Sig.rsp_of_pub h
 

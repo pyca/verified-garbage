@@ -181,14 +181,11 @@ theorem ecdh_patch (s b : State) (hv : Mem) (u : Nat → BitVec 64)
 
 theorem ecdhS_inlineOk : exchangeP521S.InlineOkN 2 = true := by lit_decide
 
-/-- Nothing reads what the shared functions leave in their arguments' registers. -/
-theorem ecdh_dead : Proof.P521.X86_64.Shared.Dead exchangeP521 := by lit_decide
-
 theorem ecdh_verified (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.X86_64.InvSounds)
     (hO : Weierstrass.PrimeOrder Spec.P521.curve) :
     Verified X86_64.target exchangeP521S (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst X86_64.abi 16
       Spec.Ecdh.P521.wideScratchWords) :=
-  verified_wide (Verified.outlined ecdh_inlineOk ecdhS_inlineOk (Proof.P521.X86_64.Shared.same ecdh_dead) (by decide)
+  verified_wide (Verified.outlined ecdh_inlineOk ecdhS_inlineOk (Proof.P521.X86_64.Shared.same exchangeP521) (by decide)
     (ecdh_x86 hL hI hO) ecdh_ct impliesBase16 (fun _ h => Sig.clearN_of_pre (d := 1) h) ecdh_patch
     fun _ _ _ _ h => Sig.rsp_of_pub h) satW16
 
