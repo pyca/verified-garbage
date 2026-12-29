@@ -5,6 +5,8 @@
 // gives.
 
 vg_slhdsa_shake_128f_keygen:
+	push {r11, lr}
+	add r11, sp, #0
 	str r4, [r3, #1280]
 	str r5, [r3, #1284]
 	str r6, [r3, #1288]
@@ -167,10 +169,26 @@ vg_slhdsa_shake_128f_keygen:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_slhdsa_shake_128f_sign:
+	push {r11, lr}
+	add r11, sp, #0
+	sub sp, sp, #16
+	ldr r12, [sp]
+	mov r12, #0
+	add r12, sp, #0
+	ldr lr, [sp, #24]
+	str lr, [r12, #0]
+	ldr lr, [sp, #28]
+	str lr, [r12, #4]
+	ldr lr, [sp, #32]
+	str lr, [r12, #8]
+	ldr lr, [sp, #36]
+	str lr, [r12, #12]
+	ldr lr, [sp, #20]
 	ldr r12, [sp, #0]
 	lsr r12, r12, #8
 	cmp r12, #0
@@ -531,10 +549,25 @@ vg_slhdsa_shake_128f_sign:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	add sp, sp, #16
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_slhdsa_shake_128f_sign_deterministic:
+	push {r11, lr}
+	add r11, sp, #0
+	sub sp, sp, #16
+	ldr r12, [sp]
+	mov r12, #0
+	add r12, sp, #0
+	ldr lr, [sp, #24]
+	str lr, [r12, #0]
+	ldr lr, [sp, #28]
+	str lr, [r12, #4]
+	ldr lr, [sp, #32]
+	str lr, [r12, #8]
+	ldr lr, [sp, #20]
 	sub sp, sp, #24
 	ldr r12, [sp]
 	mov r12, #0
@@ -551,11 +584,13 @@ vg_slhdsa_shake_128f_sign_deterministic:
 	bl {vg_slhdsa_shake_128f_sign}
 	ldr lr, [sp, #16]
 	add sp, sp, #24
-	sub sp, sp, #40
+	sub sp, sp, #64
 	ldr r12, [sp]
 	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
+	mov r3, #2
+20:
 	str r2, [r12, #0]
 	str r2, [r12, #4]
 	str r2, [r12, #8]
@@ -564,18 +599,36 @@ vg_slhdsa_shake_128f_sign_deterministic:
 	str r2, [r12, #20]
 	str r2, [r12, #24]
 	str r2, [r12, #28]
-	str r2, [r12, #32]
-	str r2, [r12, #36]
-	add sp, sp, #40
+	add r12, r12, #32
+	subs r3, r3, #1
+	bne 20b
+	add sp, sp, #64
 	mov r1, #0
 	mov r2, #0
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	add sp, sp, #16
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_slhdsa_shake_128f_verify:
+	push {r11, lr}
+	add r11, sp, #0
+	sub sp, sp, #16
+	ldr r12, [sp]
+	mov r12, #0
+	add r12, sp, #0
+	ldr lr, [sp, #24]
+	str lr, [r12, #0]
+	ldr lr, [sp, #28]
+	str lr, [r12, #4]
+	ldr lr, [sp, #32]
+	str lr, [r12, #8]
+	ldr lr, [sp, #36]
+	str lr, [r12, #12]
+	ldr lr, [sp, #20]
 	ldr r12, [sp, #0]
 	lsr r12, r12, #8
 	cmp r12, #0
@@ -870,6 +923,8 @@ vg_slhdsa_shake_128f_verify:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	add sp, sp, #16
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 

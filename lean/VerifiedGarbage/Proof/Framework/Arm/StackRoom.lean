@@ -91,6 +91,24 @@ theorem contract_pre_grow {A : Abi isa} (hA : GrowAbi A) {sig : Sig} {pre : Curr
     · exact List.mem_append_left _ (hA.scr.rdSub _ _ (hrd ▸ List.mem_map_of_mem (List.mem_filter.mpr ⟨ha, by rw [hb]; rfl⟩)))
     · exact List.mem_append_right _ (hA.scr.wr s ▸ hwr ▸ List.mem_map_of_mem (List.mem_filter.mpr ⟨ha, hb⟩))
 
+/-- `contract_pre_grow` under the plain convention, of a state whose regions are apart from the `N` bytes below its
+stack pointer, wherever they are. -/
+theorem contract_pre_apart {sig : Sig} {pre : Curry (sig.words abi.ptrBits) (Mem → Prop)} {post : sig.Post abi.ptrBits}
+    {wa : Bool} {n N : Nat} {leak : Option (Curry (sig.words abi.ptrBits) (Mem → List Nat))} {s : State}
+    (h : (sig.contract abi pre post wa n leak).pre s) (hN : N ≤ s.sp.toNat)
+    (hr : ∀ r ∈ s.rd ++ s.wr, (belowA s.sp N).Disjoint r) : (sig.contract abi pre post wa N leak).pre s := by
+  simp only [Sig.contract] at h ⊢
+  split at h
+  · exact h.elim
+  · next f e =>
+    obtain ⟨hw, hrd, hwr, hpw, _, h⟩ := h
+    refine ⟨abi_wf_iff.mpr ⟨hN, (abi_wf_iff.mp hw).2⟩, hrd, hwr, hpw, fun r hr' a ha => ?_, h⟩
+    rw [(reserved_mem hr').2 hN]
+    refine hr _ ?_
+    rcases hb : a.2 with _ | _
+    · exact List.mem_append_left _ (GrowAbi.plain.scr.rdSub _ _ (hrd ▸ List.mem_map_of_mem (List.mem_filter.mpr ⟨ha, by rw [hb]; rfl⟩)))
+    · exact List.mem_append_right _ (GrowAbi.plain.scr.wr s ▸ hwr ▸ List.mem_map_of_mem (List.mem_filter.mpr ⟨ha, hb⟩))
+
 /-- `contract_pre_grow` of a contract that a definition gives for every stack. -/
 theorem sat_grow {A : Abi isa} (hA : GrowAbi A) {sig : Sig} {K : Nat → Contract isa} {n N R : Nat}
     (h : ∃ s, (K n).pre s ∧ Room R s)

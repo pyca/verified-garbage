@@ -69,11 +69,20 @@ bx lr
 /// * `m` must be fresh random bytes from an approved RBG (FIPS 203 §3.3).
 /// * `scratch` is working space: on return each of its bytes is unchanged or zero.
 /// * `key`, `ct` and `scratch` must not overlap each other, `ek`, `m` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ek`, `m`, `key`, `ct` and `scratch` may overlap the 32 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `ek`, `m`, `key`, `ct` and `scratch` may overlap the 48 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mlkem1024_encaps(ek: *const [u8; 1568], m: *const [u8; 32], key: *mut [u8; 32], ct: *mut [u8; 1568], scratch: *mut [u64; 4544]) -> u32 {
     core::arch::naked_asm!(
-        r"push {{r4, r5, r6, lr}}
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #16]
+str lr, [r12, #0]
+ldr lr, [sp, #12]
+push {{r4, r5, r6, lr}}
 sub sp, sp, #8
 ldr r12, [sp]
 mov r12, #0
@@ -114,6 +123,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #8
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_mlkem1024_encaps_body = sym super::mlkem1024::vg_mlkem1024_encaps_body::vg_mlkem1024_encaps_body,
@@ -140,11 +151,22 @@ bx lr
 /// * `m` must be fresh random bytes from an approved RBG (FIPS 203 §3.3).
 /// * `scratch` is working space: on return each of its bytes is unchanged or zero.
 /// * `key`, `ct` and `scratch` must not overlap each other, `ek`, `h`, `m` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ek`, `h`, `m`, `key`, `ct` and `scratch` may overlap the 32 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `ek`, `h`, `m`, `key`, `ct` and `scratch` may overlap the 48 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mlkem1024_encaps_h(ek: *const [u8; 1568], h: *const [u8; 32], m: *const [u8; 32], key: *mut [u8; 32], ct: *mut [u8; 1568], scratch: *mut [u64; 4544]) -> u32 {
     core::arch::naked_asm!(
-        r"push {{r4, r5, r6, lr}}
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #16]
+str lr, [r12, #0]
+ldr lr, [sp, #20]
+str lr, [r12, #4]
+ldr lr, [sp, #12]
+push {{r4, r5, r6, lr}}
 sub sp, sp, #8
 ldr r12, [sp]
 mov r12, #0
@@ -187,6 +209,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #8
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_mlkem1024_encaps_h_body = sym super::mlkem1024::vg_mlkem1024_encaps_h_body::vg_mlkem1024_encaps_h_body,
@@ -210,11 +234,13 @@ bx lr
 /// * The last 8 bytes of `*dk` (its flag) must be zero.
 /// * `scratch` is working space: on return each of its bytes is unchanged or zero.
 /// * `ek`, `dk` and `scratch` must not overlap each other or `seed` (distinct Rust objects never do).
-/// * None of `seed`, `ek`, `dk` and `scratch` may overlap the 24 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `seed`, `ek`, `dk` and `scratch` may overlap the 32 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mlkem1024_keygen_matrix(seed: *const [u8; 64], ek: *mut [u8; 1568], dk: *mut [u8; 11368], scratch: *mut [u64; 4544]) -> u32 {
     core::arch::naked_asm!(
-        r"push {{r4, r5, r6, lr}}
+        r"push {{r11, lr}}
+add r11, sp, #0
+push {{r4, r5, r6, lr}}
 mov r4, r3
 bl {vg_mlkem1024_keygen_body}
 mov r5, r0
@@ -246,6 +272,7 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_mlkem1024_keygen_body = sym super::mlkem1024::vg_mlkem1024_keygen_body::vg_mlkem1024_keygen_body,
@@ -268,11 +295,13 @@ bx lr
 /// * `dk` must have been written by `vg_mlkem1024_keygen_matrix` (so that it passes the checks of FIPS 203 §7.3).
 /// * `scratch` is working space: on return each of its bytes is unchanged or zero.
 /// * `key` and `scratch` must not overlap each other, `dk` or `ct` (distinct Rust objects never do).
-/// * None of `dk`, `ct`, `key` and `scratch` may overlap the 24 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `dk`, `ct`, `key` and `scratch` may overlap the 32 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mlkem1024_decaps_matrix(dk: *const [u8; 11368], ct: *const [u8; 1568], key: *mut [u8; 32], scratch: *mut [u64; 4544]) -> u32 {
     core::arch::naked_asm!(
-        r"push {{r4, r5, r6, lr}}
+        r"push {{r11, lr}}
+add r11, sp, #0
+push {{r4, r5, r6, lr}}
 mov r4, r3
 bl {vg_mlkem1024_decaps_body}
 mov r5, r0
@@ -304,6 +333,7 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_mlkem1024_decaps_body = sym super::mlkem1024::vg_mlkem1024_decaps_body::vg_mlkem1024_decaps_body,

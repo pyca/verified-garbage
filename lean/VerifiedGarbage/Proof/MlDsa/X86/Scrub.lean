@@ -16,6 +16,7 @@ public import VerifiedGarbage.Proof.MlDsa.X86.Verify.Inst
 public import VerifiedGarbage.Proof.MlKem.X86.TopKeep
 public import VerifiedGarbage.Proof.MlKem.X86.TopLocal
 public import VerifiedGarbage.Spec.MlDsa.PkTr
+public import VerifiedGarbage.Proof.MlDsa.FnLocal
 public import VerifiedGarbage.Proof.MlDsa.Sign.Wiped
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Contract
@@ -231,23 +232,11 @@ without the cleanup, under names of their own (`Impl.MlDsa.X86.Sign.entryName`,
 
 namespace VG.Proof.MlDsa.X86.Scrub
 
-open VG VG.X86 VG.X86.Scrub VG.Spec.MlDsa
+open VG VG.X86 VG.X86.Scrub VG.Spec.MlDsa VG.Proof.MlDsa.FnLocal
 open VG.Impl.MlDsa (KeyKind)
 open VG.Proof.MlDsa.X86.KeyGen (NoSp.spSafe)
 
 /-! ## The postconditions -/
-
-/-- The `n` bytes at `q` read the memory only within a region at `q` of at
-least `n` bytes. -/
-theorem bytesAt_of {m₁ m₂ : Mem} {q : Addr} {N n : Nat} (hn : n ≤ N)
-    (h : ∀ a, Region.Contains ⟨q, N⟩ a 1 → m₁ a = m₂ a) :
-    Spec.Sha3.bytesAt m₂ q n = Spec.Sha3.bytesAt m₁ q n := by
-  simp only [Spec.Sha3.bytesAt]
-  refine List.map_congr_left fun i hi => (h _ ?_).symm
-  have hi := List.mem_range.mp hi
-  simp only [Region.Contains, Offset.add_sub_cancel_left, BitVec.toNat_ofNat]
-  have := Nat.mod_le i (2 ^ 64)
-  omega_using [hn, hi]
 
 section
 variable (p : Params) (stack : Nat)
@@ -325,15 +314,6 @@ end
 /-! ### Matrix keys -/
 
 variable {p : Params}
-
-theorem key_lt (h3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) (k : KeyKind) : Prepare.keyB p k < 2 ^ 64 := by
-  rcases h3 with rfl | rfl | rfl <;> cases k <;> decide
-
-/-- A prepared key, in memories that agree on its bytes. -/
-theorem prepared_agree {k : KeyKind} {key : List Byte} {m₁ m₂ : Mem} {q : Addr} (hN : Prepare.keyB p k < 2 ^ 64)
-    (h : ∀ a, Region.Contains ⟨q, Prepare.keyB p k⟩ a 1 → m₁ a = m₂ a) (hp : Prepare.Prepared p k key m₁ q) :
-    Prepare.Prepared p k key m₂ q :=
-  hp.congr fun i hi => (h _ (Offset.contains_base _ (by omega_using [hi]) (by omega_using [hN, hi]))).symm
 
 theorem preparePublicOut (h3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) (stack : Nat) :
     PostOut (Prepare.publicContract p X86.abi stack) ((preparePublicKeyMatrixSig p).retBits 32) :=
@@ -839,111 +819,12 @@ Each function with its cleanup (`Impl.MlDsa.X86.Fn`), of the parameter set
 constant time and returns without secret residue (`VerifiedScrubbed`), which
 is what its registration binds. -/
 
-/-! ### The memory the contracts read on entry -/
-
-/-- A contract that reads only the buffers (`Reads`), as `LocalContract`. -/
-theorem reads_local {sg : Sig} {A : Abi isa} {pre : Curry (sg.words A.ptrBits) (Mem → Prop)}
-    {post : sg.Post A.ptrBits} {leak : Option (Curry (sg.words A.ptrBits) (Mem → List Nat))}
-    (h : Proof.MlDsa.Sign.Wiped.Reads A.ptrBits sg pre post leak) {K : Nat → Contract isa}
-    (hK : ∃ wa, ∀ n, K n = sg.contract A pre post wa n leak := by exact ⟨_, fun _ => rfl⟩) :
-    LocalContract A sg K := by
-  obtain ⟨wa, hK⟩ := hK
-  refine ⟨pre, post, wa, leak, hK, fun vs m m' hl hb => h.onPre vs m m' hl hb.1,
-    fun vs m m' m₁ r hl hb _ _ => h.onPost vs m m' m₁ r hl hb.1,
-    fun vs m m₁ m₂ r hl hb _ => h.onExit vs m m₁ m₂ r hl hb, fun g hg vs m m' hl hb _ => ?_⟩
-  subst hg
-  exact h.onLeak vs m m' hl hb.1
-
-section
-variable (p : Params)
-
-private theorem keyGen_local : LocalContract X86.abi (keyGenSig p) fun n => keyGenContract p X86.abi n := by
-  x86_entry_local [keyGenSig]
-
-private theorem pkTr_local : LocalContract X86.abi (pkTrSig p) fun n => pkTrContract p X86.abi n := by
-  x86_entry_local [pkTrSig]
-
-private theorem verify_local : LocalContract X86.abi (verifySig p) fun n => verifyContract p X86.abi n := by
-  x86_entry_local [verifySig]
-
-private theorem matrixVerify_local : LocalContract X86.abi (matrixVerifySig p) fun n => matrixVerifyContract p X86.abi n := by
-  entry_local [matrixVerifySig]
-  all_goals
-    have := VG.Proof.MlDsa.MatrixKey.len_le p p.pkLen
-    have he : matrixPublicKeyWords p * 8 = matrixKeyBytes p p.pkLen := rfl
-    have hn : Spec.MlDsa.n = 256 := rfl
-    first
-    | omega
-    | (have := VG.Proof.MlDsa.MatrixKey.poly_le p p.pkLen (i := 0) ‹_ < p.k› (Nat.succ_pos _); omega)
-    | (have := VG.Proof.MlDsa.MatrixKey.poly_le p p.pkLen ‹_ < p.k› (Nat.succ_lt_succ ‹_ < p.ℓ›); omega)
-
-private theorem verifyMessageCached_local : LocalContract X86.abi (verifyMessageCachedSig p) fun n => verifyMessageCachedContract p X86.abi n := by
-  x86_entry_local [verifyMessageCachedSig]
-
-private theorem matrixVerifyMessage_local : LocalContract X86.abi (matrixVerifyMessageSig p) fun n => matrixVerifyMessageContract p X86.abi n := by
-  entry_local [matrixVerifyMessageSig]
-  all_goals
-    have := VG.Proof.MlDsa.MatrixKey.len_le p p.pkLen
-    have he : matrixPublicKeyWords p * 8 = matrixKeyBytes p p.pkLen := rfl
-    simp only [BitVec.toNat_setWidth] at *
-    have hn : Spec.MlDsa.n = 256 := rfl
-    first
-    | omega
-    | (have := VG.Proof.MlDsa.MatrixKey.poly_le p p.pkLen (i := 0) ‹_ < p.k› (Nat.succ_pos _); omega)
-    | (have := VG.Proof.MlDsa.MatrixKey.poly_le p p.pkLen ‹_ < p.k› (Nat.succ_lt_succ ‹_ < p.ℓ›); omega)
-
-private theorem public_local (h3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
-    LocalContract X86.abi (preparePublicKeyMatrixSig p) fun n => Prepare.publicContract p X86.abi n := by
-  refine ⟨_, _, _, _, fun _ => rfl, fun _ _ _ _ _ h => by erw [Curry.apply_const] at h ⊢; exact h,
-    fun vs m m' m₁ r hl hb _ _ h => ?_, fun vs m m₁ m₂ r hl hb _ h => ?_, fun g hg vs m m' hl hb _ => ?_⟩
-  all_goals
-    match vs, hl with
-    | [k, prep, sc], _ => ?_
-  · have hb := hb.1
-    simp only [EntryLocal.Agree, preparePublicKeyMatrixSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
-      forall_eq, Elem.size, Nat.mul_one] at hb
-    have h : Prepare.Prepared p .verifying (Spec.Sha3.bytesAt m k p.pkLen) m₁ prep := h
-    rw [← bytesAt_of (Nat.le_refl _) hb.1] at h
-    exact h
-  · simp only [EntryLocal.Agree, preparePublicKeyMatrixSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
-      forall_eq, Elem.size, Nat.mul_one] at hb
-    exact prepared_agree (key_lt h3 .verifying) hb.2.1 h
-  · cases hg
-    have hb := hb.1
-    simp only [EntryLocal.Agree, preparePublicKeyMatrixSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
-      forall_eq, Elem.size, Nat.mul_one] at hb
-    exact congrArg (leakBytes) (bytesAt_of (n := p.pkLen) (Nat.le_refl _) hb.1).symm
-
-private theorem secret_local (h3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
-    LocalContract X86.abi (prepareSecretKeyMatrixSig p) fun n => Prepare.secretContract p X86.abi n := by
-  refine ⟨_, _, _, _, fun _ => rfl, fun _ _ _ _ _ h => by erw [Curry.apply_const] at h ⊢; exact h,
-    fun vs m m' m₁ r hl hb _ _ h => ?_, fun vs m m₁ m₂ r hl hb _ h => ?_, fun g hg vs m m' hl hb _ => ?_⟩
-  all_goals
-    match vs, hl with
-    | [k, prep, sc], _ => ?_
-  · have hb := hb.1
-    simp only [EntryLocal.Agree, prepareSecretKeyMatrixSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
-      forall_eq, Elem.size, Nat.mul_one] at hb
-    have h : Prepare.Prepared p .signing (Spec.Sha3.bytesAt m k p.skLen) m₁ prep := h
-    rw [← bytesAt_of (Nat.le_refl _) hb.1] at h
-    exact h
-  · simp only [EntryLocal.Agree, prepareSecretKeyMatrixSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
-      forall_eq, Elem.size, Nat.mul_one] at hb
-    exact prepared_agree (key_lt h3 .signing) hb.2.1 h
-  · cases hg
-    have hb := hb.1
-    simp only [EntryLocal.Agree, prepareSecretKeyMatrixSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
-      forall_eq, Elem.size, Nat.mul_one] at hb
-    exact congrArg (fun b => leakBytes (skDecode p b).1) (bytesAt_of (n := p.skLen) (Nat.le_refl _) hb.1).symm
-
-end
-
 section
 
 /-- `vg_<module>_keygen`. -/
 theorem keyGen_scrubbed (module name : String) (h3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
     VerifiedScrubbed X86.target (Impl.MlDsa.X86.Fn.keyGen p) (keyGenContract p X86.abi (96 + 32)) 32 :=
-  framedWipedOf (keyGen_local p) (by rcases h3 with rfl | rfl | rfl <;> x86_frame_sat)
+  framedWipedOf (keyGen_local _ p) (by rcases h3 with rfl | rfl | rfl <;> x86_frame_sat)
     (hc := (Frameable.of_scrub (keyGen_side h3) (NoSp.spSafe (KeyGen.keyGen_nosp p))).scrubAll _) (hm := rfl) (hp := rfl) <|
     verifiedScrubbedAll (api := keyGenApi p module name)
       { code := Impl.MlDsa.X86.KeyGen.keyGen Impl.MlDsa.X86.KeyGen.prims p
@@ -954,7 +835,7 @@ theorem keyGen_scrubbed (module name : String) (h3 : p = mlDsa44 ∨ p = mlDsa65
 /-- `vg_<module>_pk_tr`. -/
 theorem pkTr_scrubbed (module name : String) (h3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
     VerifiedScrubbed X86.target (Impl.MlDsa.X86.Fn.pkTr p) (pkTrContract p X86.abi (56 + 32)) 0 :=
-  framedWipedOf (pkTr_local p) (by rcases h3 with rfl | rfl | rfl <;> x86_frame_sat)
+  framedWipedOf (pkTr_local _ p) (by rcases h3 with rfl | rfl | rfl <;> x86_frame_sat)
     (hc := (Frameable.of_scrub (pkTr_side h3) (NoSp.spSafe (PkTr.pkTr_nosp p))).scrubAll _) (hm := rfl) (hp := rfl) <|
     verifiedScrubbedAll (api := pkTrApi p module name)
       { code := Impl.MlDsa.X86.PkTr.pkTr p
@@ -965,7 +846,7 @@ theorem pkTr_scrubbed (module name : String) (h3 : p = mlDsa44 ∨ p = mlDsa65 �
 /-- `prepare_verifying_key_matrix`, with what the key's flag is. -/
 theorem preparePublicV (module name : String) (h3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
     VerifiedScrubbed X86.target (Impl.MlDsa.X86.Fn.prepareVerifying p) (Prepare.publicContract p X86.abi (96 + 32)) 0 :=
-  framedWipedOf (public_local p h3) (by rcases h3 with rfl | rfl | rfl <;> x86_frame_sat)
+  framedWipedOf (public_local _ p h3) (by rcases h3 with rfl | rfl | rfl <;> x86_frame_sat)
     (hc := (Frameable.of_scrub (preparePublic_side h3) (NoSp.spSafe (PreparedKey.prepare_nosp Verify.prims_ok p .verifying))).scrubAll _) (hm := rfl) (hp := rfl) <|
     verifiedScrubbedAll (api := { preparePublicKeyMatrixApi p module name with
         contracts := some fun A st => Prepare.publicContract p A st })
@@ -977,7 +858,7 @@ theorem preparePublicV (module name : String) (h3 : p = mlDsa44 ∨ p = mlDsa65 
 /-- `prepare_signing_key_matrix`, with what the key's flag is. -/
 theorem prepareSecretV (module name : String) (h3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
     VerifiedScrubbed X86.target (Impl.MlDsa.X86.Fn.prepareSigning p module) (Prepare.secretContract p X86.abi (128 + 32)) 0 :=
-  framedWipedOf (secret_local p h3) (by rcases h3 with rfl | rfl | rfl <;> x86_frame_sat)
+  framedWipedOf (secret_local _ p h3) (by rcases h3 with rfl | rfl | rfl <;> x86_frame_sat)
     (hc := (Frameable.of_scrub (fwd_side (by decide) (by decide) (prepareSecret_side h3)) (NoSp.spSafe (callFwd_noSp (PreparedKey.prepare_nosp Verify.prims_ok p .signing)))).scrubAll _) (hm := rfl) (hp := rfl) <|
     verifiedScrubbedAll (api := { prepareSecretKeyMatrixApi p module name with
         contracts := some fun A st => Prepare.secretContract p A st })
@@ -1086,7 +967,7 @@ theorem signPrepared_public (name : String) :
 /-- `vg_<module>_verify`. -/
 theorem verify_scrubbed (name : String) :
     VerifiedScrubbed X86.target (Impl.MlDsa.X86.Fn.verify p module) (verifyContract p X86.abi (136 + 32)) 32 :=
-  framedWipedOf (verify_local p) (by rcases h.params with rfl | rfl | rfl <;> x86_frame_sat)
+  framedWipedOf (verify_local _ p) (by rcases h.params with rfl | rfl | rfl <;> x86_frame_sat)
     (hc := (Frameable.of_scrub (verify_side h) (NoSp.spSafe (verifyFn h).nosp)).scrubAll _) (hm := rfl) (hp := rfl) <|
     verifiedScrubbedAll (api := verifyApi p module name)
       { code := Impl.MlDsa.X86.Verify.verifyOf p module
@@ -1097,7 +978,7 @@ theorem verify_scrubbed (name : String) :
 /-- `vg_<module>_verify_prepared_matrix`. -/
 theorem verifyPrepared_scrubbed (name : String) :
     VerifiedScrubbed X86.target (Impl.MlDsa.X86.Fn.verifyPrepared p module) (matrixVerifyContract p X86.abi (136 + 32)) 32 :=
-  framedWipedOf (matrixVerify_local p)
+  framedWipedOf (matrixVerify_local _ p)
     (sat_grow (K := fun n => matrixVerifyContract p X86.abi n) .plain (VerifyEntry.prepared_sat h.params))
     (hc := (Frameable.of_scrub (verifyPrepared_side h) (NoSp.spSafe (verifyPreparedFn h).nosp)).scrubAll _) (hm := rfl) (hp := rfl) <|
     verifiedScrubbedAll (api := matrixVerifyApi p module name)
@@ -1162,7 +1043,7 @@ theorem preparedSignMessage_public (name : String) :
 theorem verifyMessageCached_scrubbed (name : String) :
     VerifiedScrubbed X86.target (Impl.MlDsa.X86.Fn.verifyMessageCached p module)
       (verifyMessageCachedContract p X86.abi (172 + 48)) 32 :=
-  framedWipedOf (verifyMessageCached_local p)
+  framedWipedOf (verifyMessageCached_local _ p)
     (sat_grow (K := fun n => verifyMessageCachedContract p X86.abi n) .plain
       (Message.verifyMessageCached_sat (Inst.mem h)))
     (hc := (Frameable.of_scrub (verifyMessageCached_side h) (NoSp.spSafe (Message.verifyMessageCached_nosp p (verifyFn h).nosp))).scrubAll _) (hm := rfl) (hp := rfl) <|
@@ -1177,7 +1058,7 @@ theorem verifyMessageCached_scrubbed (name : String) :
 theorem preparedVerifyMessage_scrubbed (name : String) :
     VerifiedScrubbed X86.target (Impl.MlDsa.X86.Fn.preparedVerifyMessage p module)
       (matrixVerifyMessageContract p X86.abi (172 + 48)) 32 :=
-  framedWipedOf (matrixVerifyMessage_local p)
+  framedWipedOf (matrixVerifyMessage_local _ p)
     (sat_grow (K := fun n => matrixVerifyMessageContract p X86.abi n) .plain (Message.verifyPrepared_sat h.params))
     (hc := (Frameable.of_scrub (preparedVerifyMessage_side h) (NoSp.spSafe (Message.verifyMessageCached_nosp p (verifyPreparedFn h).nosp .matrix))).scrubAll _) (hm := rfl) (hp := rfl) <|
     verifiedScrubbedAll (api := matrixVerifyMessageApi p module name)

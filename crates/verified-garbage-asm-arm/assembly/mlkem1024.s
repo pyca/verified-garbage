@@ -40,6 +40,15 @@ vg_mlkem1024_check_ek:
 	.p2align 6
 
 vg_mlkem1024_encaps:
+	push {r11, lr}
+	add r11, sp, #0
+	sub sp, sp, #8
+	ldr r12, [sp]
+	mov r12, #0
+	add r12, sp, #0
+	ldr lr, [sp, #16]
+	str lr, [r12, #0]
+	ldr lr, [sp, #12]
 	push {r4, r5, r6, lr}
 	sub sp, sp, #8
 	ldr r12, [sp]
@@ -81,10 +90,23 @@ vg_mlkem1024_encaps:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	add sp, sp, #8
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_mlkem1024_encaps_h:
+	push {r11, lr}
+	add r11, sp, #0
+	sub sp, sp, #8
+	ldr r12, [sp]
+	mov r12, #0
+	add r12, sp, #0
+	ldr lr, [sp, #16]
+	str lr, [r12, #0]
+	ldr lr, [sp, #20]
+	str lr, [r12, #4]
+	ldr lr, [sp, #12]
 	push {r4, r5, r6, lr}
 	sub sp, sp, #8
 	ldr r12, [sp]
@@ -128,10 +150,14 @@ vg_mlkem1024_encaps_h:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	add sp, sp, #8
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_mlkem1024_keygen_matrix:
+	push {r11, lr}
+	add r11, sp, #0
 	push {r4, r5, r6, lr}
 	mov r4, r3
 	bl {vg_mlkem1024_keygen_body}
@@ -164,10 +190,13 @@ vg_mlkem1024_keygen_matrix:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_mlkem1024_decaps_matrix:
+	push {r11, lr}
+	add r11, sp, #0
 	push {r4, r5, r6, lr}
 	mov r4, r3
 	bl {vg_mlkem1024_decaps_body}
@@ -200,5 +229,6 @@ vg_mlkem1024_decaps_matrix:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6

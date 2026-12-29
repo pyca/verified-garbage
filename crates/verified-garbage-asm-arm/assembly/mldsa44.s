@@ -5,6 +5,8 @@
 // gives.
 
 vg_mldsa44_keygen:
+	push {r11, lr}
+	add r11, sp, #0
 	str r4, [r3, #840]
 	str r5, [r3, #844]
 	str r6, [r3, #848]
@@ -1450,10 +1452,13 @@ vg_mldsa44_keygen:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_mldsa44_pk_tr:
+	push {r11, lr}
+	add r11, sp, #0
 	str r4, [r2, #840]
 	str r5, [r2, #844]
 	str r6, [r2, #848]
@@ -1569,10 +1574,13 @@ vg_mldsa44_pk_tr:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_mldsa44_prepare_verifying_key_matrix:
+	push {r11, lr}
+	add r11, sp, #0
 	push {r4, r7, r8, lr}
 	mov r4, r0
 	mov r8, r1
@@ -2018,10 +2026,13 @@ vg_mldsa44_prepare_verifying_key_matrix:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_mldsa44_prepare_signing_key_matrix:
+	push {r11, lr}
+	add r11, sp, #0
 	push {r4, r7, r8, lr}
 	mov r4, r0
 	mov r8, r1
@@ -2499,10 +2510,20 @@ vg_mldsa44_prepare_signing_key_matrix:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_mldsa44_sign:
+	push {r11, lr}
+	add r11, sp, #0
+	sub sp, sp, #8
+	ldr r12, [sp]
+	mov r12, #0
+	add r12, sp, #0
+	ldr lr, [sp, #16]
+	str lr, [r12, #0]
+	ldr lr, [sp, #12]
 	push {r4, r5, r6, lr}
 	sub sp, sp, #8
 	ldr r12, [sp]
@@ -2551,10 +2572,21 @@ vg_mldsa44_sign:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	add sp, sp, #8
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_mldsa44_sign_prepared_matrix:
+	push {r11, lr}
+	add r11, sp, #0
+	sub sp, sp, #8
+	ldr r12, [sp]
+	mov r12, #0
+	add r12, sp, #0
+	ldr lr, [sp, #16]
+	str lr, [r12, #0]
+	ldr lr, [sp, #12]
 	push {r4, r5, r6, lr}
 	sub sp, sp, #8
 	ldr r12, [sp]
@@ -2603,10 +2635,27 @@ vg_mldsa44_sign_prepared_matrix:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	add sp, sp, #8
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_mldsa44_sign_message:
+	push {r11, lr}
+	add r11, sp, #0
+	sub sp, sp, #16
+	ldr r12, [sp]
+	mov r12, #0
+	add r12, sp, #0
+	ldr lr, [sp, #24]
+	str lr, [r12, #0]
+	ldr lr, [sp, #28]
+	str lr, [r12, #4]
+	ldr lr, [sp, #32]
+	str lr, [r12, #8]
+	ldr lr, [sp, #36]
+	str lr, [r12, #12]
+	ldr lr, [sp, #20]
 	push {r4, r5, r6, lr}
 	sub sp, sp, #16
 	ldr r12, [sp]
@@ -2665,10 +2714,27 @@ vg_mldsa44_sign_message:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	add sp, sp, #16
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_mldsa44_sign_message_prepared_matrix:
+	push {r11, lr}
+	add r11, sp, #0
+	sub sp, sp, #16
+	ldr r12, [sp]
+	mov r12, #0
+	add r12, sp, #0
+	ldr lr, [sp, #24]
+	str lr, [r12, #0]
+	ldr lr, [sp, #28]
+	str lr, [r12, #4]
+	ldr lr, [sp, #32]
+	str lr, [r12, #8]
+	ldr lr, [sp, #36]
+	str lr, [r12, #12]
+	ldr lr, [sp, #20]
 	push {r4, r5, r6, lr}
 	sub sp, sp, #16
 	ldr r12, [sp]
@@ -2727,10 +2793,25 @@ vg_mldsa44_sign_message_prepared_matrix:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	add sp, sp, #16
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_mldsa44_sign_message_deterministic:
+	push {r11, lr}
+	add r11, sp, #0
+	sub sp, sp, #16
+	ldr r12, [sp]
+	mov r12, #0
+	add r12, sp, #0
+	ldr lr, [sp, #24]
+	str lr, [r12, #0]
+	ldr lr, [sp, #28]
+	str lr, [r12, #4]
+	ldr lr, [sp, #32]
+	str lr, [r12, #8]
+	ldr lr, [sp, #20]
 	push {r4, r5, r6, lr}
 	sub sp, sp, #16
 	ldr r12, [sp]
@@ -2782,10 +2863,25 @@ vg_mldsa44_sign_message_deterministic:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	add sp, sp, #16
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_mldsa44_sign_message_prepared_deterministic_matrix:
+	push {r11, lr}
+	add r11, sp, #0
+	sub sp, sp, #16
+	ldr r12, [sp]
+	mov r12, #0
+	add r12, sp, #0
+	ldr lr, [sp, #24]
+	str lr, [r12, #0]
+	ldr lr, [sp, #28]
+	str lr, [r12, #4]
+	ldr lr, [sp, #32]
+	str lr, [r12, #8]
+	ldr lr, [sp, #20]
 	push {r4, r5, r6, lr}
 	sub sp, sp, #16
 	ldr r12, [sp]
@@ -2837,10 +2933,14 @@ vg_mldsa44_sign_message_prepared_deterministic_matrix:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	add sp, sp, #16
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_mldsa44_verify:
+	push {r11, lr}
+	add r11, sp, #0
 	push {r4, lr}
 	mov r4, lr
 	movw r12, #0
@@ -2875,10 +2975,13 @@ vg_mldsa44_verify:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_mldsa44_verify_prepared_matrix:
+	push {r11, lr}
+	add r11, sp, #0
 	push {r4, lr}
 	mov r4, lr
 	movw r12, #1312
@@ -2923,10 +3026,26 @@ vg_mldsa44_verify_prepared_matrix:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_mldsa44_verify_message_cached:
+	push {r11, lr}
+	add r11, sp, #0
+	sub sp, sp, #16
+	ldr r12, [sp]
+	mov r12, #0
+	add r12, sp, #0
+	ldr lr, [sp, #24]
+	str lr, [r12, #0]
+	ldr lr, [sp, #28]
+	str lr, [r12, #4]
+	ldr lr, [sp, #32]
+	str lr, [r12, #8]
+	ldr lr, [sp, #36]
+	str lr, [r12, #12]
+	ldr lr, [sp, #20]
 	ldr r12, [sp, #0]
 	lsr r12, r12, #8
 	cmp r12, #0
@@ -3109,10 +3228,27 @@ vg_mldsa44_verify_message_cached:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	add sp, sp, #16
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_mldsa44_verify_message_prepared_matrix:
+	push {r11, lr}
+	add r11, sp, #0
+	sub sp, sp, #16
+	ldr r12, [sp]
+	mov r12, #0
+	add r12, sp, #0
+	ldr lr, [sp, #24]
+	str lr, [r12, #0]
+	ldr lr, [sp, #28]
+	str lr, [r12, #4]
+	ldr lr, [sp, #32]
+	str lr, [r12, #8]
+	ldr lr, [sp, #36]
+	str lr, [r12, #12]
+	ldr lr, [sp, #20]
 	ldr r12, [sp, #0]
 	lsr r12, r12, #8
 	cmp r12, #0
@@ -3295,5 +3431,7 @@ vg_mldsa44_verify_message_prepared_matrix:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	add sp, sp, #16
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6

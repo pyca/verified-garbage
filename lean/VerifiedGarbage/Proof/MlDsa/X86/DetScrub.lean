@@ -63,7 +63,7 @@ without secret residue (`signMessageDeterministic_scrubbed`,
 
 namespace VG.Proof.MlDsa.X86.Scrub
 
-open VG VG.X86 VG.X86.Scrub VG.Spec.MlDsa
+open VG VG.X86 VG.X86.Scrub VG.Spec.MlDsa VG.Proof.MlDsa.FnLocal
 open VG.Proof.MlDsa.Det (hedSig detSig ins bytesAt_zero)
 open VG.Proof.MlDsa.X86.KeyGen (NoSp.spSafe)
 

@@ -2,28 +2,33 @@ module
 
 -- separate module: key generation, which only its registration files use
 
+public import VerifiedGarbage.Impl.SlhDsa.Arm.Fn
+public import VerifiedGarbage.Proof.Framework.Arm.Call
+public import VerifiedGarbage.Proof.Framework.Arm.FramedFlat
+public import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
+public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
+public import VerifiedGarbage.Proof.Framework.Arm.Taint
+public import VerifiedGarbage.Proof.Framework.Contract
+public import VerifiedGarbage.Proof.Framework.Covers
 public import VerifiedGarbage.Proof.SlhDsa.Arm.TopLanes
+public import VerifiedGarbage.Proof.SlhDsa.Local
 public import VerifiedGarbage.Spec.SlhDsa.Contract
 public import VerifiedGarbage.TCB.Arm.Target
-public import VerifiedGarbage.Proof.Framework.Arm.Call
-public import VerifiedGarbage.Proof.Framework.Covers
-public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
-public import VerifiedGarbage.Proof.Framework.Contract
-public import VerifiedGarbage.Impl.SlhDsa.Arm.Fn
-import VerifiedGarbage.Proof.SlhDsa.Arm.Sha2Mid
-import VerifiedGarbage.Proof.Framework.Arm.RelCT
-import VerifiedGarbage.Proof.Framework.RelCT
-public import VerifiedGarbage.Proof.Framework.Arm.Taint
 import VerifiedGarbage.Proof.Framework.Arm.Contract
-import VerifiedGarbage.Proof.Framework.SigEval
-meta import VerifiedGarbage.Impl.SlhDsa.Arm.Shake
-meta import VerifiedGarbage.Proof.Framework.Arm.Taint
-meta import VerifiedGarbage.Proof.Framework.Arm.Lit
-meta import VerifiedGarbage.Proof.Framework.Lit
-import VerifiedGarbage.Proof.Framework.Omega
+import VerifiedGarbage.Proof.Framework.Arm.RelCT
 import VerifiedGarbage.Proof.Framework.Offset
-import VerifiedGarbage.Proof.SlhDsa.Lemmas
+import VerifiedGarbage.Proof.Framework.Omega
+import VerifiedGarbage.Proof.Framework.RelCT
+import VerifiedGarbage.Proof.Framework.SigEval
+import VerifiedGarbage.Proof.SlhDsa.Arm.Sha2Mid
 import VerifiedGarbage.Proof.SlhDsa.Fld
+import VerifiedGarbage.Proof.SlhDsa.Lemmas
+meta import VerifiedGarbage.Impl.SlhDsa.Arm.Shake
+meta import VerifiedGarbage.Proof.Framework.Arm.FramedFlat
+meta import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
+meta import VerifiedGarbage.Proof.Framework.Arm.Lit
+meta import VerifiedGarbage.Proof.Framework.Arm.Taint
+meta import VerifiedGarbage.Proof.Framework.Lit
 
 /-!
 # SLH-DSA on ARMv7: key generation, correct
@@ -749,49 +754,54 @@ theorem midOk_sha2 : MidOk sha2_128s Impl.SlhDsa.Arm.Thash4Sha2.midInit where
 
 /-! ## Without secret residue -/
 
-/-- Key generation has frames only if `xmssTree` does. -/
-theorem keyGen_noFrames (p : Params) {f : Impl.SlhDsa.Arm.Shake.Fns} {m : Prog isa} (hm : m.noFrames = true)
-    (hxn : (Impl.SlhDsa.Arm.Shake.xmssCode p f).noFrames = true) :
-    (Impl.SlhDsa.Arm.Shake.keyGenWith p f m).noFrames = true := by
+/-- Key generation has frames or indirect calls only if `xmssTree` does. -/
+theorem keyGen_flat (p : Params) {f : Impl.SlhDsa.Arm.Shake.Fns} {m : Prog isa} (hm : Rec.flat m = true)
+    (hxn : Rec.flat (Impl.SlhDsa.Arm.Shake.xmssCode p f) = true) :
+    Rec.flat (Impl.SlhDsa.Arm.Shake.keyGenWith p f m) = true := by
   simp only [Impl.SlhDsa.Arm.Shake.keyGenWith, Impl.SlhDsa.Arm.Shake.keyArgs, Impl.SlhDsa.Arm.Shake.seedLanes,
-    Impl.SlhDsa.Arm.Shake.treeLanes, Impl.SlhDsa.Arm.Shake.adrsLoop, Code.noFrames, hm, hxn, Bool.and_self]
+    Impl.SlhDsa.Arm.Shake.treeLanes, Impl.SlhDsa.Arm.Shake.adrsLoop, Rec.flat, hm, hxn, Bool.and_self]
 
 /-! The parameter sets, as their registrations name them: key generation as
 emitted (`Impl.SlhDsa.Arm.Fn.keyGen`, and `Fn.keyGenSha2` for SHA2's, the
-code with the registers a callee may change cleared, `scrub 0`), over any
+code with the registers a callee may change cleared, `scrub 0`, in a frame with a
+frame record), over any
 `xmssTree` without frames verified against its contract. -/
 
 theorem keyGen128s_scrubbed {f : Impl.SlhDsa.Arm.Shake.Fns}
     (hx : Verified Arm.target (Impl.SlhDsa.Arm.Shake.xmssCode shake_128s f) (xmssContract shake_128s))
-    (hxn : (Impl.SlhDsa.Arm.Shake.xmssCode shake_128s f).noFrames = true) :
-    VerifiedScrubbed Arm.target (Impl.SlhDsa.Arm.Fn.keyGen shake_128s f) (keyGenShake_128sApi.contract Arm.abi 0) 0 :=
-  Arm.Scrub.verifiedScrubbed (api := keyGenShake_128sApi)
+    (hxn : (Impl.SlhDsa.Arm.Shake.xmssCode shake_128s f).noFrames = true)
+    (hxi : VG.Arm.noIcall (Impl.SlhDsa.Arm.Shake.xmssCode shake_128s f) = true) :
+    VerifiedScrubbed Arm.target (Impl.SlhDsa.Arm.Fn.keyGen shake_128s f) (keyGenShake_128sApi.contract Arm.abi (0 + 8)) 0 :=
+  Rec.framedFlat (api := keyGenShake_128sApi)
     { code := Impl.SlhDsa.Arm.Shake.keyGen shake_128s f, verified := keyGen_verified (.inl rfl) (midOk_shake rfl) hx hxn }
-    (keyGen_noFrames _ rfl hxn)
+    (keyGen_flat _ rfl (by rw [Rec.flat_eq, hxn, hxi]; rfl)) (Proof.SlhDsa.keyGen_local _ _)
 
 theorem keyGen128f_scrubbed {f : Impl.SlhDsa.Arm.Shake.Fns}
     (hx : Verified Arm.target (Impl.SlhDsa.Arm.Shake.xmssCode shake_128f f) (xmssContract shake_128f))
-    (hxn : (Impl.SlhDsa.Arm.Shake.xmssCode shake_128f f).noFrames = true) :
-    VerifiedScrubbed Arm.target (Impl.SlhDsa.Arm.Fn.keyGen shake_128f f) (keyGenShake_128fApi.contract Arm.abi 0) 0 :=
-  Arm.Scrub.verifiedScrubbed (api := keyGenShake_128fApi)
+    (hxn : (Impl.SlhDsa.Arm.Shake.xmssCode shake_128f f).noFrames = true)
+    (hxi : VG.Arm.noIcall (Impl.SlhDsa.Arm.Shake.xmssCode shake_128f f) = true) :
+    VerifiedScrubbed Arm.target (Impl.SlhDsa.Arm.Fn.keyGen shake_128f f) (keyGenShake_128fApi.contract Arm.abi (0 + 8)) 0 :=
+  Rec.framedFlat (api := keyGenShake_128fApi)
     { code := Impl.SlhDsa.Arm.Shake.keyGen shake_128f f, verified := keyGen_verified (.inr (.inl rfl)) (midOk_shake rfl) hx hxn }
-    (keyGen_noFrames _ rfl hxn)
+    (keyGen_flat _ rfl (by rw [Rec.flat_eq, hxn, hxi]; rfl)) (Proof.SlhDsa.keyGen_local _ _)
 
 theorem keyGen256s_scrubbed {f : Impl.SlhDsa.Arm.Shake.Fns}
     (hx : Verified Arm.target (Impl.SlhDsa.Arm.Shake.xmssCode shake_256s f) (xmssContract shake_256s))
-    (hxn : (Impl.SlhDsa.Arm.Shake.xmssCode shake_256s f).noFrames = true) :
-    VerifiedScrubbed Arm.target (Impl.SlhDsa.Arm.Fn.keyGen shake_256s f) (keyGenShake_256sApi.contract Arm.abi 0) 0 :=
-  Arm.Scrub.verifiedScrubbed (api := keyGenShake_256sApi)
+    (hxn : (Impl.SlhDsa.Arm.Shake.xmssCode shake_256s f).noFrames = true)
+    (hxi : VG.Arm.noIcall (Impl.SlhDsa.Arm.Shake.xmssCode shake_256s f) = true) :
+    VerifiedScrubbed Arm.target (Impl.SlhDsa.Arm.Fn.keyGen shake_256s f) (keyGenShake_256sApi.contract Arm.abi (0 + 8)) 0 :=
+  Rec.framedFlat (api := keyGenShake_256sApi)
     { code := Impl.SlhDsa.Arm.Shake.keyGen shake_256s f, verified := keyGen_verified (.inr (.inr (.inl rfl))) (midOk_shake rfl) hx hxn }
-    (keyGen_noFrames _ rfl hxn)
+    (keyGen_flat _ rfl (by rw [Rec.flat_eq, hxn, hxi]; rfl)) (Proof.SlhDsa.keyGen_local _ _)
 
 theorem keyGenSha2_128s_scrubbed {f : Impl.SlhDsa.Arm.Shake.Fns}
     (hx : Verified Arm.target (Impl.SlhDsa.Arm.Shake.xmssCode sha2_128s f) (xmssContract sha2_128s))
-    (hxn : (Impl.SlhDsa.Arm.Shake.xmssCode sha2_128s f).noFrames = true) :
-    VerifiedScrubbed Arm.target (Impl.SlhDsa.Arm.Fn.keyGenSha2 sha2_128s f) (keyGenSha2_128sApi.contract Arm.abi 0) 0 :=
-  Arm.Scrub.verifiedScrubbed (api := keyGenSha2_128sApi)
+    (hxn : (Impl.SlhDsa.Arm.Shake.xmssCode sha2_128s f).noFrames = true)
+    (hxi : VG.Arm.noIcall (Impl.SlhDsa.Arm.Shake.xmssCode sha2_128s f) = true) :
+    VerifiedScrubbed Arm.target (Impl.SlhDsa.Arm.Fn.keyGenSha2 sha2_128s f) (keyGenSha2_128sApi.contract Arm.abi (0 + 8)) 0 :=
+  Rec.framedFlat (api := keyGenSha2_128sApi)
     { code := Impl.SlhDsa.Arm.Sha2.keyGen sha2_128s f,
       verified := keyGen_verified (.inr (.inr (.inr rfl))) midOk_sha2 hx hxn }
-    (keyGen_noFrames _ Sha2Mid.midInit_noFrames hxn)
+    (keyGen_flat _ (by decide) (by rw [Rec.flat_eq, hxn, hxi]; rfl)) (Proof.SlhDsa.keyGen_local _ _)
 
 end VG.Proof.SlhDsa.Arm.KeyGen

@@ -5,8 +5,7 @@ module
 public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
-meta import VerifiedGarbage.Proof.Framework.EntryLocal
-public import VerifiedGarbage.Proof.Framework.EntryLocal
+public import VerifiedGarbage.Proof.SlhDsa.Local
 public import VerifiedGarbage.Proof.SlhDsa.X86.SignInst
 public import VerifiedGarbage.Impl.SlhDsa.X86.Fn
 public import VerifiedGarbage.Proof.Framework.X86.ScrubProved
@@ -80,10 +79,6 @@ theorem signOut (p : Params) (stack : Nat) :
       rw [e]
       exact id
 
-/-- The contract reads the memory only within the buffers. -/
-theorem sign_local (p : Params) {M : ISA} (A : Abi M) : LocalContract A (signSig p) fun n => signContract p A n := by
-  entry_local [signSig]
-
 /-- The code as emitted never writes `esp` itself. -/
 theorem signFn_spSafe {p : Params} (hp : p = shake_128s ∨ p = shake_128f ∨ p = shake_256s)
     (T : Thash4Impl p.family p.n) (set : String) :
@@ -123,7 +118,7 @@ theorem sign_scrubbed {p : Params} (hp : p = shake_128s ∨ p = shake_128f ∨ p
     (T : Thash4Impl p.family p.n) (module name set : String) :
     VerifiedScrubbed X86.target (Impl.SlhDsa.X86.Fn.sign p (Inst.fnsOf p T set))
       ((signApi p module name).contract X86.abi (128 + 48)) 32 :=
-  framedWipedOf (K := fun n => signContract p X86.abi n) (sign_local p X86.abi)
+  framedWipedOf (K := fun n => signContract p X86.abi n) (Proof.SlhDsa.sign_local p X86.abi)
     (by rcases hp with rfl | rfl | rfl <;> x86_frame_sat)
     (hc := (Frameable.of_scrub (sign_side hp T set) (writesSp_of_noSp
       (sign_nosp (checks hp).2.2 (Inst.fors_nosp hp T set) (Inst.xmss_nosp hp T set)))).scrubAll _)

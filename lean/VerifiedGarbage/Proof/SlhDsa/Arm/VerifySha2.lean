@@ -2,17 +2,22 @@ module
 
 -- separate module: SHA2 verification, which only its registration file uses
 
-public import VerifiedGarbage.Proof.SlhDsa.Arm.VerifyTopCT
-public import VerifiedGarbage.Proof.SlhDsa.Arm.Sha2Hash
-public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
 public import VerifiedGarbage.Impl.SlhDsa.Arm.Fn
+public import VerifiedGarbage.Proof.Framework.Arm.FramedFlat
+public import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
+public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
+public import VerifiedGarbage.Proof.SlhDsa.Arm.Sha2Hash
+public import VerifiedGarbage.Proof.SlhDsa.Arm.VerifyTopCT
+public import VerifiedGarbage.Proof.SlhDsa.Local
+import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.Omega
+import VerifiedGarbage.Proof.MdStream.Arm.ShaScrub
+import VerifiedGarbage.Proof.SlhDsa.Arm.Blocks
 import VerifiedGarbage.Proof.SlhDsa.Arm.Sha2HashCT
 import VerifiedGarbage.Proof.SlhDsa.Arm.Sha2Mid
 import VerifiedGarbage.Proof.SlhDsa.Arm.VerifyTopScrub
-import VerifiedGarbage.Proof.SlhDsa.Arm.Blocks
-import VerifiedGarbage.Proof.MdStream.Arm.ShaScrub
-import VerifiedGarbage.Proof.Framework.Omega
-import VerifiedGarbage.Proof.Framework.Offset
+meta import VerifiedGarbage.Proof.Framework.Arm.FramedFlat
+meta import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 
 /-!
 # SLH-DSA-SHA2-128s on ARMv7: verification
@@ -25,7 +30,7 @@ with the length of `M′` bounded by `ctx_len < 256` and the message's region,
 apart from `scratch` (`len_le_scr`); with the generic body
 (`VerifyTop.bodyWith_ok`, `bodyWith_ct_of`), `verify` meets
 `verifyContract` in constant time (`verifySha2_verified`). As emitted
-(`Impl.SlhDsa.Arm.Fn.verifySha2`, `scrubAll 32 16`), its frames are the 16
+(`Impl.SlhDsa.Arm.Fn.verifySha2`, `scrubAll 32 16` in a frame with a frame record), its frames are the 16
 and 8 bytes of SHA-256's `update` and `finalize` (`verifySha2_codeOk`):
 `verifySha2_scrubbed`. As AArch64's (`Proof/SlhDsa/AArch64/VerifySha2.lean`).
 -/
@@ -371,17 +376,20 @@ theorem verifySha2_codeOk (p : Params) (f : Impl.SlhDsa.Arm.Shake.Fns) (g : Impl
 /-! ## Without secret residue -/
 
 /-- `vg_slhdsa_sha2_128s_verify` as emitted (`Impl.SlhDsa.Arm.Fn.verifySha2`,
-`scrubAll 32 16`), over any `forsPk` and `xmssPk` without frames, verified
+`scrubAll 32 16` in a frame with a frame record), over any `forsPk` and `xmssPk` without frames, verified
 against their contracts and using no stack, meets its contract in constant
 time and returns without secret residue. -/
 theorem verifySha2_scrubbed {f : Impl.SlhDsa.Arm.Shake.Fns} (g : Impl.SlhDsa.Arm.Verify.VFns)
     (hF : VFnsOk sha2_128s f) (hfc : CodeOk (Impl.SlhDsa.Arm.Verify.forsPk sha2_128s f) 0)
     (hxc : CodeOk (Impl.SlhDsa.Arm.Verify.xmssPk sha2_128s f) 0) :
     VerifiedScrubbed Arm.target (Impl.SlhDsa.Arm.Fn.verifySha2 sha2_128s f g)
-      (verifySha2_128sApi.contract Arm.abi 16) 32 :=
-  verifiedScrubbedAll (api := verifySha2_128sApi)
+      (verifySha2_128sApi.contract Arm.abi (16 + 24)) 32 :=
+  Rec.framedAll (api := verifySha2_128sApi)
     { code := Impl.SlhDsa.Arm.Sha2.verify sha2_128s f g, verified := verifySha2_verified g hF }
     (VerifyTop.verify_postOut sha2_128s) (scrubSideF_of (verifySha2_codeOk sha2_128s f g hfc hxc)
       VerifyTop.frameOk_16 _)
+    (Proof.SlhDsa.verify_local sha2_128s _)
+    (by arm_frame_sat)
+    (hm := rfl) (hp := rfl)
 
 end VG.Proof.SlhDsa.Arm.VerifySha2

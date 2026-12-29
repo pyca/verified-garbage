@@ -1,12 +1,13 @@
 module
 
-public import VerifiedGarbage.Proof.MlDsa.Arm.Verify.Entry
+public import VerifiedGarbage.Proof.Framework.Arm.StackRoom
 public import VerifiedGarbage.Proof.Framework.Contract
+public import VerifiedGarbage.Proof.MlDsa.Arm.Verify.Entry
+import VerifiedGarbage.Proof.Framework.Arm.Scrub
 import VerifiedGarbage.Proof.MlKem.Arm.Common
 import VerifiedGarbage.Proof.MlKem.Mem
-import VerifiedGarbage.Proof.Framework.Arm.Scrub
-meta import VerifiedGarbage.Proof.MlDsa.Arm.Verify.Entry
 meta import VerifiedGarbage.Proof.Framework.Contract
+meta import VerifiedGarbage.Proof.MlDsa.Arm.Verify.Entry
 
 /-!
 # ML-DSA verification on 32-bit ARM: verified
@@ -59,14 +60,15 @@ theorem verifyE_implies_of {p : Params} (hsat : ∃ s, (verifyContract p Arm.abi
 
 /-- `verifyContract`'s precondition is satisfiable with 56 bytes of stack, the
 frame size of the model after the entry's 52. -/
-theorem verify_sat {p : Params} (h3 : Ok3 p) : ∃ s, (verifyContract p Arm.abi 56).pre s := by
-  refine ⟨verifySat p, ?_⟩
+theorem verify_sat {p : Params} (h3 : Ok3 p) : ∃ s, (verifyContract p Arm.abi 56).pre s ∧ Rec.Room 1024 s := by
+  refine ⟨verifySat p, ?_, ?room⟩
+  case room => rcases h3 with rfl | rfl | rfl <;> decide
   rcases h3 with rfl | rfl | rfl <;>
   sig_sat_check [verifyContract, verifySig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val, verifySat]
 
 theorem verifyE_implies {p : Params} (h3 : Ok3 p) :
     (verifyE p .encoded entryStack).Implies (verifyContract p Arm.abi entryStack) :=
-  verifyE_implies_of (Arm.Scrub.sat_stack_le (by decide) (verify_sat h3))
+  verifyE_implies_of (Arm.Scrub.sat_stack_le (by decide) ((verify_sat h3).imp fun _ h => h.1))
 
 /-- `vg_mldsa*_verify` against the contract `verify_message` calls it with. -/
 theorem verifyE_verified {p : Params} (h3 : Ok3 p) :
