@@ -9,6 +9,8 @@ import Mathlib.Tactic.Ring
 import Mathlib.Tactic.LinearCombination
 import VerifiedGarbage.Proof.Framework.Omega
 
+-- separate module: the tables' check and the comb's sum, which no target's code enters
+
 /-!
 # Ed25519's signed comb of 13 combs of 5 teeth: its tables and its digits
 
