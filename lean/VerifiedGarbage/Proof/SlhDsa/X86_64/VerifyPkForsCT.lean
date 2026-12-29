@@ -138,7 +138,7 @@ theorem fcall_rel {p : Params} (hp : P6 p) (T : Thash4Impl p.family p.n) (name :
 
 /-- What lane `k'` of a height needs of each run, at height `z` of the group from `t₀`. -/
 structure LP (p : Params) (S sig : Addr) (t₀ z k' : Nat) (I : Nat → Nat) (t : State) : Prop where
-  lr : LaneRegs p S t₀ k' t
+  lr : LaneRegs p.k S t₀ k' t
   r14 : t.gpr .r14 = sig
   wr : t.wr = [⟨S, scratchLen⟩, ⟨S, 0⟩]
   rd : (⟨sig, p.forsSigLen⟩ : Region) ∈ t.rd
@@ -388,7 +388,7 @@ def GZ (p : Params) (S sig sp : Addr) (kp stack t₀ z : Nat) (I : Nat → Nat) 
   GB p S sig sp kp stack t₀ I t ∧ t.mem.readW (at' S (Layout.oVar 2 1)) 64 = BitVec.ofNat 64 z ∧ z < p.a
 
 theorem GZ.lp {p : Params} {S sig sp : Addr} {kp stack t₀ z : Nat} {I : Nat → Nat} {t : State}
-    (h : GZ p S sig sp kp stack t₀ z I t) {k' : Nat} (hr : LaneRegs p S t₀ k' t) : LP p S sig t₀ z k' I t :=
+    (h : GZ p S sig sp kp stack t₀ z I t) {k' : Nat} (hr : LaneRegs p.k S t₀ k' t) : LP p S sig t₀ z k' I t :=
   ⟨hr, h.1.r14, h.1.wr, h.1.rd, h.1.sfit, h.1.sss, h.2.1, h.1.fidx, h.1.ia, h.2.2, h.1.t₀k⟩
 
 theorem GB.cb {p : Params} {S sig sp : Addr} {kp stack t₀ : Nat} {I : Nat → Nat} {t : State}
@@ -397,9 +397,9 @@ theorem GB.cb {p : Params} {S sig sp : Addr} {kp stack t₀ : Nat} {I : Nat → 
 
 /-- A lane of a height keeps `GZ`. -/
 theorem gz_lane {p : Params} (hp : FPar p) {S sig sp : Addr} {kp stack t₀ z k' : Nat} {I : Nat → Nat}
-    (hk' : k' < 4) {t : State} (h : GZ p S sig sp kp stack t₀ z I t) (hr : LaneRegs p S t₀ k' t) :
+    (hk' : k' < 4) {t : State} (h : GZ p S sig sp kp stack t₀ z I t) (hr : LaneRegs p.k S t₀ k' t) :
     WP isa (Impl.SlhDsa.X86_64.Verify.forsUpLane p) t fun t' =>
-      GZ p S sig sp kp stack t₀ z I t' ∧ LaneRegs p S t₀ k' t' := by
+      GZ p S sig sp kp stack t₀ z I t' ∧ LaneRegs p.k S t₀ k' t' := by
   have hn32 : p.n ≤ 32 := by omega_using [hp.n]
   have eA : Layout.laneA k' = 3296 + 128 * k' := rfl
   have hl := h.lp hr
@@ -453,16 +453,16 @@ theorem up_rel {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (hp : P6 p) (hfam
   have hn8 : p.n % 8 = 0 := by omega_using [hn]
   have hS : Stable fun _ => GZ p S sig sp kp stack t₀ z I := fun _ u u' g m r w h =>
     ⟨GB.same hn32 0 u u' g m r w h.1, by rw [m]; exact h.2.1, h.2.2⟩
-  have hW : ∀ k' < 4, ∀ t, GZ p S sig sp kp stack t₀ z I t → LaneRegs p S t₀ k' t →
+  have hW : ∀ k' < 4, ∀ t, GZ p S sig sp kp stack t₀ z I t → LaneRegs p.k S t₀ k' t →
       WP isa (Impl.SlhDsa.X86_64.Verify.forsUpLane p) t fun t' =>
-        GZ p S sig sp kp stack t₀ z I t' ∧ LaneRegs p S t₀ k' t' := fun k' hk' t h hr => gz_lane hF hk' h hr
+        GZ p S sig sp kp stack t₀ z I t' ∧ LaneRegs p.k S t₀ k' t' := fun k' hk' t h hr => gz_lane hF hk' h hr
   have hO : ∀ t, GZ p S sig sp kp stack t₀ z I t →
-      WP isa (Impl.SlhDsa.X86_64.Verify.overLanes p (Impl.SlhDsa.X86_64.Verify.forsUpLane p)) t
+      WP isa (Impl.SlhDsa.X86_64.Verify.overLanes p.k (Impl.SlhDsa.X86_64.Fors.var 0) (Impl.SlhDsa.X86_64.Verify.forsUpLane p)) t
         (GZ p S sig sp kp stack t₀ z I) := fun t h =>
-    overLanes_ok hF.k1 hF.k ht₀ (P := fun _ => GZ p S sig sp kp stack t₀ z I) hS hW h.1.bx h.1.v0 h.1.hw h
+    overLanes_ok hF.k1 (Nat.le_trans hF.k (by decide)) ht₀ (P := fun _ => GZ p S sig sp kp stack t₀ z I) hS hW (by decide) h.1.bx h.1.v0 h.1.hw h
   unfold Impl.SlhDsa.X86_64.Verify.forsUp
-  refine relSeq (overLanes_rel hF.k1 hF.k ht₀ (I := fun _ => GZ p S sig sp kp stack t₀ z I) hS
-      (fun a h => ⟨h, h.1.bx, h.1.v0, h.1.hw⟩)
+  refine relSeq (overLanes_rel hF.k1 (Nat.le_trans hF.k (by decide)) ht₀ (by decide) (I := fun _ => GZ p S sig sp kp stack t₀ z I) hS
+      (fun a h => ⟨h, h.1.bx, h.1.v0, h.1.hw⟩) ct_start
       (fun K hK => RelCT.mono (lane_rel hp hfam hK) (fun a b h => ⟨h.1.1.lp h.1.2, h.2.1.lp h.2.2⟩) fun _ _ h => h) hW)
     (fun a h => hO a h) (fun b h => hO b h) ?_
   have hC : ∀ t, GZ p S sig sp kp stack t₀ z I t →
@@ -533,9 +533,9 @@ theorem laneR_ch {p : Params} (hn : p.n ≤ 32) (S sp : Addr) (stack : Nat) :
 
 /-- A lane's leaf, in one run. -/
 theorem leafW {p : Params} (hp : FPar p) {S sig sp : Addr} {kp stack t₀ k' : Nat} {I : Nat → Nat} (hk' : k' < 4)
-    {s : State} (h : GB p S sig sp kp stack t₀ I s) (hr : LaneRegs p S t₀ k' s) :
+    {s : State} (h : GB p S sig sp kp stack t₀ I s) (hr : LaneRegs p.k S t₀ k' s) :
     WP isa (.block (Impl.SlhDsa.X86_64.Verify.leafLane p)) s fun s' =>
-      GB p S sig sp kp stack t₀ I s' ∧ LaneRegs p S t₀ k' s' := by
+      GB p S sig sp kp stack t₀ I s' ∧ LaneRegs p.k S t₀ k' s' := by
   have hn32 : p.n ≤ 32 := by omega_using [hp.n]
   have hk := hp.k
   have hsub : ∀ r ∈ [(⟨at' S (Layout.laneA k' + p.n + 16), 16 + p.n⟩ : Region)], r ∈ laneR p S := fun r hr => by
@@ -556,7 +556,7 @@ theorem leafW {p : Params} (hp : FPar p) {S sig sp : Addr} {kp stack t₀ k' : N
 /-- The leaves' lanes, in one run. -/
 theorem lblock_ok {p : Params} (hp : FPar p) {S sig sp : Addr} {kp stack t₀ : Nat} {I : Nat → Nat} {s : State}
     (h : GB p S sig sp kp stack t₀ I s) :
-    WP isa (Impl.SlhDsa.X86_64.Verify.overLanes p (.block (Impl.SlhDsa.X86_64.Verify.leafLane p))) s
+    WP isa (Impl.SlhDsa.X86_64.Verify.overLanes p.k (Impl.SlhDsa.X86_64.Fors.var 0) (.block (Impl.SlhDsa.X86_64.Verify.leafLane p))) s
       (LB p S sig sp kp stack t₀ I) := by
   have hn32 : p.n ≤ 32 := by omega_using [hp.n]
   have hk := hp.k
@@ -652,19 +652,19 @@ theorem v1z_ok {p : Params} (hp : FPar p) {S sig sp : Addr} {kp stack t₀ : Nat
 
 /-- A lane's root, in one run. -/
 theorem rootW {p : Params} (hp : FPar p) {S sig sp : Addr} {kp stack t₀ k' : Nat} {I : Nat → Nat} (hk' : k' < 4)
-    {s : State} (h : GB p S sig sp kp stack t₀ I s) (hr : LaneRegs p S t₀ k' s) :
+    {s : State} (h : GB p S sig sp kp stack t₀ I s) (hr : LaneRegs p.k S t₀ k' s) :
     WP isa (.block (Impl.SlhDsa.X86_64.Verify.rootLane p)) s fun s' =>
-      GB p S sig sp kp stack t₀ I s' ∧ LaneRegs p S t₀ k' s' := by
+      GB p S sig sp kp stack t₀ I s' ∧ LaneRegs p.k S t₀ k' s' := by
   have hn32 : p.n ≤ 32 := by omega_using [hp.n]
   have hk := hp.k
   have eB : Layout.laneB 0 = 3808 := rfl
   have h35 : p.k * p.n ≤ 35 * 32 := Nat.mul_le_mul hk hn32
   refine rootLane_ok hp.n hk hk' h.t₀k hr h.hw fun s' g' r' w' _ F' =>
     ⟨?_, hr.keep (g' _ (by decide) (by decide)) (g' _ (by decide) (by decide)) (g' _ (by decide) (by decide))⟩
-  have htk : tOf p t₀ k' < p.k := by simp only [tOf]; have := hp.k1; omega
-  have hcn : tOf p t₀ k' * p.n + p.n ≤ p.k * p.n := by rw [← Nat.succ_mul]; exact Nat.mul_le_mul_right _ htk
+  have htk : tOf p.k t₀ k' < p.k := by simp only [tOf]; have := hp.k1; omega
+  have hcn : tOf p.k t₀ k' * p.n + p.n ≤ p.k * p.n := by rw [← Nat.succ_mul]; exact Nat.mul_le_mul_right _ htk
   have hd : ∀ {o : Nat}, o + 8 ≤ 2 ^ 16 → (o + 8 ≤ 3808 ∨ 3808 + p.n + 32 + p.k * p.n ≤ o) →
-      ∀ r ∈ [(⟨at' S (Layout.laneB 0 + p.n + 32 + tOf p t₀ k' * p.n), p.n⟩ : Region)], Region.Disjoint ⟨at' S o, 8⟩ r :=
+      ∀ r ∈ [(⟨at' S (Layout.laneB 0 + p.n + 32 + tOf p.k t₀ k' * p.n), p.n⟩ : Region)], Region.Disjoint ⟨at' S o, 8⟩ r :=
     fun h₁ h₂ r hr => by
       simp only [List.mem_singleton] at hr; subst hr
       rw [eB]; exact Offset.disjoint S (by omega) (by omega) (by omega)
@@ -684,21 +684,21 @@ theorem rootW {p : Params} (hp : FPar p) {S sig sp : Addr} {kp stack t₀ k' : N
 theorem roots_rel {p : Params} (hp : P6 p) (hfam : Proof.SlhDsa.Fam7 p) {S sig sp : Addr} {kp stack t₀ : Nat}
     {I : Nat → Nat} (ht₀ : t₀ < p.k) :
     RelCT isa (fun a b => GB p S sig sp kp stack t₀ I a ∧ GB p S sig sp kp stack t₀ I b)
-      (.seq (Impl.SlhDsa.X86_64.Verify.overLanes p (.block (Impl.SlhDsa.X86_64.Verify.rootLane p)))
+      (.seq (Impl.SlhDsa.X86_64.Verify.overLanes p.k (Impl.SlhDsa.X86_64.Fors.var 0) (.block (Impl.SlhDsa.X86_64.Verify.rootLane p)))
         (.block [.mov .rax (.mem (Impl.SlhDsa.X86_64.Fors.var 0)), .alu .add .rax (.imm 4),
           .store (Impl.SlhDsa.X86_64.Fors.var 0) .rax,
           .alu .cmp .rax (.imm (BitVec.ofNat 32 p.k))])) fun _ _ => True := by
   have hF := hp.fpar hfam
   have hS : Stable fun _ => GB p S sig sp kp stack t₀ I := GB.same (by omega_using [hF.n])
-  have hW : ∀ K < 4, ∀ u, GB p S sig sp kp stack t₀ I u → LaneRegs p S t₀ K u →
+  have hW : ∀ K < 4, ∀ u, GB p S sig sp kp stack t₀ I u → LaneRegs p.k S t₀ K u →
       WP isa (.block (Impl.SlhDsa.X86_64.Verify.rootLane p)) u fun u' =>
-        GB p S sig sp kp stack t₀ I u' ∧ LaneRegs p S t₀ K u' := fun K hK u h hr => rootW hF hK h hr
+        GB p S sig sp kp stack t₀ I u' ∧ LaneRegs p.k S t₀ K u' := fun K hK u h hr => rootW hF hK h hr
   have hO : ∀ t, GB p S sig sp kp stack t₀ I t →
-      WP isa (Impl.SlhDsa.X86_64.Verify.overLanes p (.block (Impl.SlhDsa.X86_64.Verify.rootLane p))) t
+      WP isa (Impl.SlhDsa.X86_64.Verify.overLanes p.k (Impl.SlhDsa.X86_64.Fors.var 0) (.block (Impl.SlhDsa.X86_64.Verify.rootLane p))) t
         (GB p S sig sp kp stack t₀ I) := fun t h =>
-    overLanes_ok hF.k1 hF.k ht₀ (P := fun _ => GB p S sig sp kp stack t₀ I) hS hW h.bx h.v0 h.hw h
-  refine relSeq (overLanes_rel hF.k1 hF.k ht₀ (I := fun _ => GB p S sig sp kp stack t₀ I) hS
-    (fun a h => ⟨h, h.bx, h.v0, h.hw⟩) (fun K hK => ct_root hp fun a b ⟨ha, hb⟩ r hr => ?_) hW) hO hO
+    overLanes_ok hF.k1 (Nat.le_trans hF.k (by decide)) ht₀ (P := fun _ => GB p S sig sp kp stack t₀ I) hS hW (by decide) h.bx h.v0 h.hw h
+  refine relSeq (overLanes_rel hF.k1 (Nat.le_trans hF.k (by decide)) ht₀ (by decide) (I := fun _ => GB p S sig sp kp stack t₀ I) hS
+    (fun a h => ⟨h, h.bx, h.v0, h.hw⟩) ct_start (fun K hK => ct_root hp fun a b ⟨ha, hb⟩ r hr => ?_) hW) hO hO
     (ct_rfin p.k fun a b ⟨ha, hb⟩ r hr => by simp only [List.mem_singleton] at hr; subst hr; rw [ha.bx, hb.bx])
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl
@@ -731,8 +731,8 @@ theorem group_rel {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (hp : P6 p) (h
   refine relSeq (B₁ := LB p S sig sp kp stack t₀ I) (B₂ := LB p S sig sp kp stack t₀ I) ?_ hlv hlv ?_
   · unfold Impl.SlhDsa.X86_64.Verify.forsLeaves
     refine relSeq (B₁ := LB p S sig sp kp stack t₀ I) (B₂ := LB p S sig sp kp stack t₀ I)
-      (overLanes_rel hF.k1 hF.k ht₀ (I := fun _ => GB p S sig sp kp stack t₀ I) (GB.same hn32)
-        (fun a h => ⟨h, h.bx, h.v0, h.hw⟩)
+      (overLanes_rel hF.k1 (Nat.le_trans hF.k (by decide)) ht₀ (by decide) (I := fun _ => GB p S sig sp kp stack t₀ I) (GB.same hn32)
+        (fun a h => ⟨h, h.bx, h.v0, h.hw⟩) ct_start
         (fun K hK => ct_leaf hp fun a b ⟨ha, hb⟩ r hr => by
           simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
           rcases hr with rfl | rfl | rfl | rfl
