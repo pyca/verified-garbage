@@ -61,7 +61,7 @@ def sumPiece (c : Nat → Nat → Nat → List Instr) : Piece :=
 def readsFirst : List Instr → List Reg → Bool
   | _, [] => false
   | [], _ => false
-  | i :: l, q :: D => match deadStep i (q :: D) with
+  | i :: l, q :: D => match deadStepF i (q :: D) with
     | none => true
     | some D => readsFirst l D
 

@@ -126,10 +126,36 @@ def Piece.regs (P : Piece) : List Reg := P.args.map Arg.reg
 /-- The offsets `vs` of markers. -/
 def offOf (vs : List (Nat × Nat)) (v : Nat) : Nat := (vs.lookup v).getD 0
 
+/-- What `atOffs` and the comparison with it ask of an instruction, which is the same at every site: the kernel then
+evaluates it once. -/
+structure Template where
+  instr : Instr
+  key : Option Instr.Key
+  mark : Option (Nat × Int)
+
+def template (marks : List Nat) (i : Instr) : Template :=
+  { instr := i, key := i.key, mark := (memOf i).bind (markIn marks) }
+
+/-- Whether `j` is `t`'s instruction at the offsets `off` (`atOffs`). -/
+def Template.same (off : Nat → Nat) (t : Template) (j : Instr) : Bool :=
+  match t.key with
+  | none => t.mark.isNone && t.instr == j
+  | some p => match j.key with
+    | none => false
+    | some q => match t.mark with
+      | none => p.same q
+      | some (v, d) => Instr.Key.same { p with x := .mem { base := .rdi, disp := off v + d } } q
+
+/-- Whether `l` begins with the instructions of `p` at the offsets `off`. -/
+def beginsAt (off : Nat → Nat) : List Template → List Instr → Bool
+  | [], _ => true
+  | _ :: _, [] => false
+  | t :: p, j :: l => t.same off j && beginsAt off p l
+
 /-- `P.code` at the beginning of `l`, for the offsets that `l` has. -/
 def Piece.site (P : Piece) (l : List Instr) : Option (Nat × List Instr) :=
   let vs := P.marks.map fun v => (v, offAt P.code l v)
-  bif startsWith (P.code.map (atOffs P.marks (offOf vs))) l && P.marks.all (fun v => decide (offOf vs v < 2 ^ 31)) then
+  bif beginsAt (offOf vs) (P.code.map (template P.marks)) l && P.marks.all (fun v => decide (offOf vs v < 2 ^ 31)) then
     some (P.code.length, P.args.map (Arg.set (offOf vs)))
   else none
 
