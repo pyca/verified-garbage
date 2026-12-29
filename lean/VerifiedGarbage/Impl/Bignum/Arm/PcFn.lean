@@ -35,7 +35,7 @@ def bodyWith (arithmetic : Prog isa) : Prog isa := .seq (.block modulusCheck) (.
 
 def restore : List Instr :=
   [.ldrSp .r4 16, .ldrSp .r5 20, .ldrSp .r6 24, .ldrSp .r7 28,
-   .ldrSp .r8 32, .ldrSp .r9 36, .ldrSp .r10 40, .ldrSp .r11 44, .ldrSp .lr 52]
+   .ldrSp .r8 32, .ldrSp .r9 36, .ldrSp .r10 40, .ldrSp .lr 52]
 
 def codeWith (arithmetic : Prog isa) : Prog isa :=
   .frame (.push [.r0, .r1, .r2, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12, .lr])

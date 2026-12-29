@@ -1,5 +1,7 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.Arm.KeepFp
+public import VerifiedGarbage.Proof.Framework.Arm.CodeFp
 public import VerifiedGarbage.Proof.RsaPkcs1Sig.Arm.Lay
 public import VerifiedGarbage.Impl.RsaPkcs1Sig.Arm.Wrap
 public import VerifiedGarbage.Proof.Bignum.Arm.PcPush
@@ -63,11 +65,17 @@ theorem WP.rdwr {c : Prog isa} {s : State} {Q : State → Prop} (h : WP isa c s 
 abbrev released (F : Nat) (s : State) : List Region :=
   [⟨State.addr (pcPushed s).sp, 56⟩, ⟨State.addr (entered F s).sp, F⟩]
 
+/-- The frames around a body that does not write `r11` do not either. -/
+theorem wrap_fp {F : Nat} {body : Prog isa} (hfp : noFp body = true) : noFp (wrap F body) = true :=
+  noFp_frame rfl (noFp_seq (noFp_frame rfl hfp rfl) (by decide)) rfl
+
 theorem wrap_ok {F : Nat} (hF : FrameOk F) {body : Prog isa} {s : State} (hsp : F + 56 ≤ s.sp.toNat)
     {W : List Region} (hW : ∀ r ∈ W, (pushRegion s).Disjoint r) {Q : BitVec 32 → Mem → Prop}
     (hb : WP isa body (entered F s) fun u => Frame W (entered F s).mem u.mem ∧ Q (u.gpr .r0) u.mem)
-    (hQ : ∀ v m₁ m₂, Frame (released F s) m₁ m₂ → Q v m₁ → Q v m₂ := by intro _ _ _ _ h; exact h) :
+    (hQ : ∀ v m₁ m₂, Frame (released F s) m₁ m₂ → Q v m₁ → Q v m₂ := by intro _ _ _ _ h; exact h)
+    (hfp : noFp body = true := by code_fp) :
     WP isa (wrap F body) s fun t => abiPreserved s t ∧ Q (t.gpr .r0) t.mem := by
+  refine WP.of_fp (wrap_fp hfp) ?_
   have fit56 : 56 ≤ s.sp.toNat := by omega_using [hsp]
   have allocation : F ≤ (pcPushed s).sp.toNat := by
     change F ≤ (s.sp - BitVec.ofNat 32 56).toNat
@@ -121,7 +129,7 @@ theorem wrap_ok {F : Nat} (hF : FrameOk F) {body : Prog isa} {s : State} (hsp : 
   rintro t ⟨restored, memT, restT⟩ m₂ u₂ h₂
   change Frame [⟨State.addr (pcPushed s).sp, 56⟩] t.mem m₂ at h₂
   have ret : t.gpr .r0 = u.gpr .r0 := restT.gpr .r0 (by simp [pcCalleeSaved])
-  refine ⟨⟨?_, ?_⟩, ?_⟩
+  refine fun hfp => ⟨⟨?_, ?_⟩, ?_⟩
   · intro r hr
     have ne : r ≠ .r12 := by intro he; subst he; simp [preserved] at hr
     rw [popped_gpr ne]
@@ -134,7 +142,7 @@ theorem wrap_ok {F : Nat} (hF : FrameOk F) {body : Prog isa} {s : State} (hsp : 
     · exact restored (.r8, 32) (by simp [pcCalleeSaved])
     · exact restored (.r9, 36) (by simp [pcCalleeSaved])
     · exact restored (.r10, 40) (by simp [pcCalleeSaved])
-    · exact restored (.r11, 44) (by simp [pcCalleeSaved])
+    · exact hfp
     · exact restored (.lr, 52) (by simp [pcCalleeSaved])
   · rw [popped_sp, restT.sp, spF]
     exact BitVec.sub_add_cancel _ _

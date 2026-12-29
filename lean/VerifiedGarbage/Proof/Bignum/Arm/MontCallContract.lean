@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 import VerifiedGarbage.Proof.Bignum.Arm.MontCallCT
 public import VerifiedGarbage.Proof.Framework.Arm.Contract
 public import VerifiedGarbage.Proof.Bignum.Arm.MontCallEntry
@@ -89,6 +90,7 @@ theorem montCallFn_ok (s : State) {base : BitVec 32} {len w o a b : Nat}
       numAt t.mem (State.addr base) w o * 2 ^ (64 * w) % numAt s.mem (State.addr base) w 0 =
         numAt s.mem (State.addr base) w a * numAt s.mem (State.addr base) w b % numAt s.mem (State.addr base) w 0 ∧
       Keeps (State.addr base) len w o s.mem t.mem := by
+  refine WP.of_fp (by lit_decide) ?_
   have nowrap := h.workspace.nowrap
   have fits : arrAt w 8 ≤ 8 * len := h.width ▸ h.layout.2.2.1
   have eq := h.pushed_eq
@@ -145,12 +147,13 @@ theorem montCallFn_ok (s : State) {base : BitVec 32} {len w o a b : Nat}
   have lostEq : WorkspaceEq (State.addr base) (8 * len) t.mem ml :=
     WorkspaceEq.of_frame (by omega_using [nowrap]) hfl (by
       intro r hr; simp only [List.mem_singleton] at hr; subst r; exact h.stackWorkspace.symm)
-  refine ⟨⟨?_, ?_⟩, ?_, ?_, ?_⟩
+  refine fun hfp => ⟨⟨?_, ?_⟩, ?_, ?_, ?_⟩
   · intro r hr
     have ne : r ≠ .r12 := by intro he; subst r; simp [preserved] at hr
+    by_cases e : r = .r11
+    · subst e; exact hfp
     rw [popped_gpr ne]
-    have member : r ∈ callCalleeSaved.map Prod.fst := by
-      simpa only [callCalleeSaved, List.map_cons, List.map_nil, preserved] using hr
+    have member : r ∈ callCalleeSaved.map Prod.fst := by clear ne; revert r; decide
     obtain ⟨p, hp, eqr⟩ := List.mem_map.mp member
     rw [← eqr]
     exact restored p hp

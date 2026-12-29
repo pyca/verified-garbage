@@ -591,6 +591,8 @@ theorem code_okP (hc : Coh vs) (v : Proof.Rsa.Arm.CrtImpl) {s : State}
   let P := epwP (vs := vs) s s w w₁
   obtain hb := (body_vpP w₁.g P w.g (fun _ x => x) (fun _ x => x) (fne_of hw) hP v
     (s.syms (Proof.Rsa.Arm.privNameP v))).wp _ _ ⟨st, (entered_ka hsp').trans h'.2, rfl⟩
+  obtain ⟨fp₁, fp₂, fp₃⟩ := Proof.HashTable.Arm.fnsOf_fp vs
+  have := v.crtPFp; have := v.pdFp
   refine WP.mono (wrap_ok hF (by rw [Nat.add_comm]; exact hsp') (W := P.lay.W)
     (Q := fun r m => Res w₁.g.G w.g.G P (entered frameBytes s) m r) (fun r hr => ?_)
     (WP.mono hb fun u hu => ⟨hu.1.1.2.frame, hu.1.2⟩)

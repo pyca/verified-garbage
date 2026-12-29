@@ -766,7 +766,8 @@ structure CachedKeyGenerateFnInput (p : Inputs) (rb : List Byte) (s : State) : P
   input : KeyGenerateFnInput p rb s
   cache : IncomingWord p.cachedContext 156 (entered s)
 
-theorem cachedKeyGenerateFn_ok (prepare sample tail : Prog isa) (env : SampleEnvironment)
+theorem cachedKeyGenerateFn_ok (prepare sample tail : Prog isa)
+    (fps : noFp prepare = true ∧ noFp sample = true ∧ noFp tail = true) (env : SampleEnvironment)
     (layout : (p : Inputs) → ScalarLayout p) (prep : EnvironmentPrepareLaw env prepare)
     (sampler : EnvironmentSampleLaw env layout sample) (law : EnvironmentTailLaw env layout tail)
     (layoutBound : ∀ (p : Inputs) (rb : List Byte), rb.length = p.k →
@@ -777,6 +778,7 @@ theorem cachedKeyGenerateFn_ok (prepare sample tail : Prog isa) (env : SampleEnv
     WP isa (VG.Impl.Ffdh.Arm.CachedKeyGenerate.code prepare sample tail) s fun t =>
       abiPreserved s t ∧ sampleResult p (layout p) rb t := by
   unfold VG.Impl.Ffdh.Arm.CachedKeyGenerate.code
+  obtain ⟨fp₁, fp₂, fp₃⟩ := fps
   refine framed_of_separate _ s h.input.stackFits (keyCallWrites p (entered s))
     (fun m status =>
       status = sampleMainFlag p (layout p) rb ∧ Spec.Rsa.bytesAt m (State.addr p.privateValue) p.k =

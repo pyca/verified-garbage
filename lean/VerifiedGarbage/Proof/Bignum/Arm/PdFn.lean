@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 public import VerifiedGarbage.Impl.Bignum.Arm.PdFn
 public import VerifiedGarbage.Proof.Bignum.Arm.CallOp
 public import VerifiedGarbage.Proof.Bignum.Arm.PdChecked
@@ -201,11 +202,12 @@ end
 namespace VG.Proof.Bignum.Arm
 open VG VG.Arm VG.Impl.Bignum.Arm VG.Proof.Mont
 
-theorem pdFn_ok (A : CallOp) (s : State) {base dst np ep xp : BitVec 32} {len k eLen N R : Nat} {eb xb : List Byte}
+theorem pdFn_ok (A : CallOp) (hfp : noFp (PdFn.code A.op) = true) (s : State) {base dst np ep xp : BitVec 32} {len k eLen N R : Nat} {eb xb : List Byte}
     (h : PdFnInput base dst np ep xp len k eLen N R eb xb s) :
     WP isa (PdFn.code A.op) s fun t => abiPreserved s t ∧
       (if Spec.Rsa.exponentValid (Spec.Rsa.os2ip eb) then PdOutput dst k N R eb xb t
        else t.gpr .r0 = 0 ∧ Spec.Rsa.bytesAt t.mem (State.addr dst) k = List.replicate k 0) := by
+  refine WP.of_fp hfp ?_
   unfold PdFn.code
   refine WP.frame (by decide) h.stackFit (by decide) ?_
   rw [WP.seq_iff]
@@ -232,7 +234,7 @@ theorem pdFn_ok (A : CallOp) (s : State) {base dst np ep xp : BitVec 32} {len k 
   refine WP.mono (pc_restore_ok v s.gpr fit read saved) ?_
   rintro t ⟨restored, memT, restT⟩ ml ul hfl
   have ret : t.gpr .r0 = v.gpr .r0 := restT.gpr .r0 (by decide)
-  refine ⟨⟨?_, ?_⟩, ?_⟩
+  refine fun hfp => ⟨⟨?_, ?_⟩, ?_⟩
   · intro r hr
     have ne : r ≠ .r12 := by intro he; subst r; simp [preserved] at hr
     rw [popped_gpr ne]
@@ -245,7 +247,7 @@ theorem pdFn_ok (A : CallOp) (s : State) {base dst np ep xp : BitVec 32} {len k 
     · exact restored (.r8, 32) (by decide)
     · exact restored (.r9, 36) (by decide)
     · exact restored (.r10, 40) (by decide)
-    · exact restored (.r11, 44) (by decide)
+    · exact hfp
     · exact restored (.lr, 52) (by decide)
   · rw [popped_sp, restT.sp, spV]
     exact BitVec.sub_add_cancel _ _

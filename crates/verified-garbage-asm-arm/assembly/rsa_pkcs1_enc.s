@@ -205,7 +205,6 @@ vg_rsa_pkcs1_decrypt_precomputed_umaal:
 	ldr r8, [sp, #32]
 	ldr r9, [sp, #36]
 	ldr r10, [sp, #40]
-	ldr r11, [sp, #44]
 	ldr lr, [sp, #52]
 	ldr r12, [sp], #56
 	sub sp, sp, #3824
@@ -422,7 +421,6 @@ vg_rsa_pkcs1_encrypt_random_umaal:
 	ldr r8, [sp, #32]
 	ldr r9, [sp, #36]
 	ldr r10, [sp, #40]
-	ldr r11, [sp, #44]
 	ldr lr, [sp, #52]
 	ldr r12, [sp], #56
 	sub sp, sp, #2368
@@ -655,7 +653,6 @@ vg_rsa_pkcs1_decrypt_precomputed:
 	ldr r8, [sp, #32]
 	ldr r9, [sp, #36]
 	ldr r10, [sp, #40]
-	ldr r11, [sp, #44]
 	ldr lr, [sp, #52]
 	ldr r12, [sp], #56
 	sub sp, sp, #3824
@@ -872,7 +869,6 @@ vg_rsa_pkcs1_encrypt_random:
 	ldr r8, [sp, #32]
 	ldr r9, [sp, #36]
 	ldr r10, [sp, #40]
-	ldr r11, [sp, #44]
 	ldr lr, [sp, #52]
 	ldr r12, [sp], #56
 	sub sp, sp, #2368

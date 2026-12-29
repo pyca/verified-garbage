@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 import VerifiedGarbage.Proof.Framework.Arm.Align
 public import VerifiedGarbage.Impl.Ffdh.Arm.ParameterCandidate
 public import VerifiedGarbage.Proof.Bignum.Arm.RoundState
@@ -1751,6 +1752,7 @@ theorem candidateFn_ok (b : VG.Proof.Bignum.Arm.MontBackend) (v : RoundImpl) {s 
     WP isa (VG.Impl.Ffdh.Arm.ParameterCandidate.code (VG.Impl.Bignum.Arm.MontCall.op b.name b.mul) v.name v.code) s fun t =>
       abiPreserved s t ∧ candidatePost p t.mem (t.gpr .r0) := by
   unfold VG.Impl.Ffdh.Arm.ParameterCandidate.code
+  have := b.mulFp; have := v.fp
   refine framed_of_separate _ s (by have := h.stackFits; omega_using [this])
     (candidateEnteredRegions p (entered s).sp) (candidatePost p) h.saved
     (candidateEntered_ok b v h.start h.addr h.incoming h.out h.width h.used h.bits) (hQ := ?_)
@@ -2879,6 +2881,7 @@ structure ParameterBackend where
   candidate : Prog isa
   candidate_verified : Verified target candidate ParameterCandidate.candidateContract
   candidateStack : FrameStack.armStack candidate ≤ 232
+  fp : noFp candidate = true
   suffix : String
   features : List String
 
@@ -2893,6 +2896,7 @@ def parameterBackend (v : VG.Proof.MillerRabin.Arm.RoundImpl) (b : VG.Proof.Bign
       (VG.Impl.Bignum.Arm.MontCall.op b.name b.mul) v.name v.code))
     candidate_verified := by exact VG.Arm.verified_align 5 (ParameterCandidate.called_verified b v)
     candidateStack := by exact Nat.max_le.mpr ⟨Nat.zero_le _, ParameterCandidate.called_stack b v⟩
+    fp := noFp_seq rfl (b.callerFp _ (by have := v.fp; have := b.mulFp; code_fp))
     suffix := b.suffix
     features := b.features }
 

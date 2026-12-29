@@ -244,6 +244,7 @@ theorem code_okP (v : Proof.Rsa.Arm.CrtImpl) {s : State} (h' : (bodySpec (Proof.
   have hF : FrameOk frameBytes := by decide
   have hb := (body_vp (P := ep s true) v (s.syms (Proof.Rsa.Arm.privNameP v))).wp _ _
     ⟨st, (entered_kaP hsp).trans h'.2, rfl⟩
+  have := v.crtPFp; have := v.pdFp; have := v.fp; have := v.pcFp
   refine WP.mono (wrap_ok hF (by rw [Nat.add_comm]; exact hsp) (W := (ep s true).lay.W)
     (Q := fun r m => Res (ep s true) (entered frameBytes s) m r) (fun r hr => ?_)
     (WP.mono hb fun u hu => ⟨hu.1.1.2.frame, hu.1.2⟩)

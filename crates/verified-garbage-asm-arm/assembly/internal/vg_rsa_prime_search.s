@@ -210,7 +210,6 @@ vg_rsa_prime_search:
 	ldr r8, [sp, #16]
 	ldr r9, [sp, #20]
 	ldr r10, [sp, #24]
-	ldr r11, [sp, #28]
 	ldr lr, [sp, #36]
 	ldr r4, [sp], #40
 	bx lr

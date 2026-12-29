@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 public import VerifiedGarbage.Proof.RsaPss.CtPad
 import all Init.Data.Nat.Bitwise.Basic
 import VerifiedGarbage.Proof.Framework.Offset
@@ -85,6 +86,9 @@ structure PssHash where
   scrub : VG.Arm.Scrub.CodeOk H.md.st.initC 0 ∧ VG.Arm.Scrub.CodeOk H.md.st.updC 0 ∧
     VG.Arm.Scrub.CodeOk H.md.st.finC 0 ∧ VG.Arm.Scrub.CodeOk H.md.compC 0 ∧
     VG.Arm.Scrub.CodeOk (Impl.MdHashTable.Arm.digest H.md.out) 0
+  /-- Nor does any of them write `r11`. -/
+  fp : noFp H.md.st.initC = true ∧ noFp H.md.st.updC = true ∧ noFp H.md.st.finC = true ∧ noFp H.md.compC = true ∧
+    noFp (Impl.MdHashTable.Arm.digest H.md.out) = true
 
 /-- Its shape, all the code uses of it but its functions. -/
 abbrev PssHash.sh (h : PssHash) : Impl.RsaPss.Arm.Sh := h.H.sh

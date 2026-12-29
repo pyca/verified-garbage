@@ -132,10 +132,11 @@ def results : List Instr := [
   .str .r0 .r12 20, .mov .r1 (.shifted .r10 .lsr 3), .str .r1 .r12 24, .str .r0 .r12 28, .str .r8 .r6 0, .str .r0 .r6 4,
   .dp .and .r0 .r10 (.imm 7)]
 
-/-- The callee-saved registers but `r4`, which the frame's pop restores. -/
+/-- The callee-saved registers but `r4`, which the frame's pop restores, and
+`r11`, which nothing writes. -/
 def restore : List Instr := [
   .ldrSp .r5 4, .ldrSp .r6 8, .ldrSp .r7 12, .ldrSp .r8 16, .ldrSp .r9 20, .ldrSp .r10 24,
-  .ldrSp .r11 28, .ldrSp .lr 36]
+  .ldrSp .lr 36]
 
 def finish : List Instr := results ++ restore
 

@@ -20,11 +20,12 @@ public import VerifiedGarbage.Proof.Rsa.Contract
 namespace VG.Proof.Bignum.Arm
 open VG VG.Arm VG.Impl.Bignum.Arm
 
-theorem pd_contract_correct (A : CallOp) (s : State) (h : (Proof.Rsa.publicPrecomputedCheckedContract abi 104).pre s) :
+theorem pd_contract_correct (A : CallOp) (hfp : noFp (PdFn.code A.op) = true) (s : State)
+    (h : (Proof.Rsa.publicPrecomputedCheckedContract abi 104).pre s) :
     ∃ tr t, Exec isa (PdFn.code A.op) s tr t ∧ abiPreserved s t ∧
       (Proof.Rsa.publicPrecomputedCheckedContract abi 104).post s t := by
   have input := pd_contract_pre s h
-  obtain ⟨tr, t, run, preserved, post⟩ := pdFn_ok A s input
+  obtain ⟨tr, t, run, preserved, post⟩ := pdFn_ok A hfp s input
   refine ⟨tr, t, run, preserved, ?_⟩
   sig_post [Proof.Rsa.publicPrecomputedCheckedContract, Proof.Rsa.publicPrecomputedSig, abi, argRegs, reduceClassify, Loc.val, State.addr]
   rw [BitVec.setWidth_append_eq_right]

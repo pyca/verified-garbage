@@ -57,6 +57,7 @@ def sha512_256 : PssHash where
   lenCk := by exact ⟨_, by taint_decide⟩
   one := by decide
   scrub := by lit_decide
+  fp := by lit_decide
 
 end VG.Proof.RsaPss.Arm
 
@@ -89,6 +90,7 @@ def sha512_224 : PssHash where
   lenCk := by exact ⟨_, by taint_decide⟩
   one := by decide
   scrub := by lit_decide
+  fp := by lit_decide
 
 end VG.Proof.RsaPss.Arm
 
@@ -121,6 +123,7 @@ def sha512 : PssHash where
   lenCk := by exact ⟨_, by taint_decide⟩
   one := by decide
   scrub := by lit_decide
+  fp := by lit_decide
 
 end VG.Proof.RsaPss.Arm
 
@@ -153,6 +156,7 @@ def sha384 : PssHash where
   lenCk := by exact ⟨_, by taint_decide⟩
   one := by decide
   scrub := by lit_decide
+  fp := by lit_decide
 
 end VG.Proof.RsaPss.Arm
 
@@ -185,6 +189,7 @@ def sha256 : PssHash where
   lenCk := by exact ⟨_, by taint_decide⟩
   one := by decide
   scrub := by lit_decide
+  fp := by lit_decide
 
 end VG.Proof.RsaPss.Arm
 
@@ -217,6 +222,7 @@ def sha224 : PssHash where
   lenCk := by exact ⟨_, by taint_decide⟩
   one := by decide
   scrub := by lit_decide
+  fp := by lit_decide
 
 end VG.Proof.RsaPss.Arm
 
@@ -249,6 +255,7 @@ def sha1 : PssHash where
   lenCk := by exact ⟨_, by taint_decide⟩
   one := by decide
   scrub := by lit_decide
+  fp := by lit_decide
 
 end VG.Proof.RsaPss.Arm
 
@@ -281,6 +288,7 @@ def md5 : PssHash where
   lenCk := by exact ⟨_, by taint_decide⟩
   one := by decide
   scrub := by lit_decide
+  fp := by lit_decide
 
 end VG.Proof.RsaPss.Arm
 
@@ -403,6 +411,14 @@ theorem fnsOf_scrub {vs : List MVar} {T : List String} (hT : ∀ f ∈ names vs,
   · exact ⟨w.h.scrub.1, hT _ (mem_names hw).1⟩
   · exact ⟨w.h.scrub.2.2.2.1, hT _ (mem_names hw).2.1⟩
   · exact ⟨w.h.scrub.2.2.2.2, hT _ (mem_names hw).2.2⟩
+
+/-- None of those functions writes `r11`. -/
+theorem fnsOf_fp (vs : List MVar) :
+    (∀ p ∈ (fnsOf vs).init, VG.Arm.noFp p.2 = true) ∧ (∀ p ∈ (fnsOf vs).comp, VG.Arm.noFp p.2 = true) ∧
+    (∀ p ∈ (fnsOf vs).dig, VG.Arm.noFp p.2 = true) := by
+  refine ⟨?_, ?_, ?_⟩ <;> intro p hp <;> simp only [fnsOf, List.mem_map] at hp <;>
+    obtain ⟨w, -, rfl⟩ := hp
+  exacts [w.h.fp.1, w.h.fp.2.2.2.1, w.h.fp.2.2.2.2]
 
 /-- The words of `w`'s table in the state `s`. -/
 theorem words_tableOf (s : State) (w : MVar) : FnTable.words isa s (tableOf w) =
@@ -600,6 +616,14 @@ theorem fnsOf_scrub {vs : List TVar} {T : List String} (hT : ∀ f ∈ names vs,
   · exact ⟨hs.1, hT _ (mem_names hw).1⟩
   · exact ⟨hs.2.1, hT _ (mem_names hw).2.1⟩
   · exact ⟨hs.2.2.1, hT _ (mem_names hw).2.2⟩
+
+/-- None of those functions writes `r11`. -/
+theorem fnsOf_fp (vs : List TVar) :
+    (∀ p ∈ (fnsOf vs).init, VG.Arm.noFp p.2 = true) ∧ (∀ p ∈ (fnsOf vs).upd, VG.Arm.noFp p.2 = true) ∧
+    (∀ p ∈ (fnsOf vs).fin, VG.Arm.noFp p.2 = true) := by
+  refine ⟨?_, ?_, ?_⟩ <;> intro p hp <;> simp only [fnsOf, List.mem_map] at hp <;>
+    obtain ⟨w, -, rfl⟩ := hp <;> have hs := w.m.h.fp <;> rw [← w.st] at hs
+  exacts [hs.1, hs.2.1, hs.2.2.1]
 
 /-- An indirect call of `fnsOf vs`'s functions reaches `w`'s. -/
 theorem tabOK_of {vs : List TVar} (hc : Coh vs) {sy : String → BitVec 32}

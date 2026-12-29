@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.Arm.CodeFp
 import VerifiedGarbage.Proof.Framework.Arm.Syms
 
 public import VerifiedGarbage.Proof.RsaKeyGen.Arm.Search.Contract
@@ -196,12 +197,12 @@ theorem finished_state {p : SearchPublic} {o : State} (h : SearchInput p o) (m :
   · rw [past 6 (by decide), hs 6 (by decide)]; rfl
   · rw [past 7 (by decide), hs 7 (by decide)]; rfl
 
-/-- The callee-saved registers but `r4`, from the frame. -/
+/-- The callee-saved registers but `r4` and `r11`, from the frame. -/
 theorem restore_ok {p : SearchPublic} {o s : State} (hi : SearchInput p o) (hsp : s.sp = p.S1)
     (hw : ⟨State.addr p.S1, 40⟩ ∈ s.wr) (hs : Saved s.mem p.S1 o) :
     WP isa (.block restore) s fun t =>
-      ((∀ r ∈ [Reg.r5, .r6, .r7, .r8, .r9, .r10, .r11, .lr], t.gpr r = o.gpr r) ∧ t.mem = s.mem) ∧
-        Rest [.r5, .r6, .r7, .r8, .r9, .r10, .r11, .lr] s t := by
+      ((∀ r ∈ [Reg.r5, .r6, .r7, .r8, .r9, .r10, .lr], t.gpr r = o.gpr r) ∧ t.mem = s.mem) ∧
+        Rest [.r5, .r6, .r7, .r8, .r9, .r10, .lr] s t := by
   have room := hi.facts.room
   have top := hi.facts.top
   have S1n : p.S1.toNat = p.sp.toNat - 40 := FrameStack.sub_toNat' (by omega_using [room])
@@ -211,16 +212,16 @@ theorem restore_ok {p : SearchPublic} {o s : State} (hi : SearchInput p o) (hsp 
     ⟨_, List.mem_append_right _ hw, Offset.contains_base _ hd (by omega_using [hd])⟩
   have v (q : Reg × Nat) (hq : q ∈ slots) : s.mem.readW (State.addr p.S1 + BitVec.ofNat 64 q.2) 32 = o.gpr q.1 :=
     hs q hq
-  refine withRest_all [.r5, .r6, .r7, .r8, .r9, .r10, .r11, .lr] ?_ (by rfl) (by rfl)
+  refine withRest_all [.r5, .r6, .r7, .r8, .r9, .r10, .lr] ?_ (by rfl) (by rfl)
   unfold restore
   ffrun [a 4 (by decide), a 8 (by decide), a 12 (by decide), a 16 (by decide), a 20 (by decide), a 24 (by decide),
-    a 28 (by decide), a 36 (by decide), r 4 (by decide), r 8 (by decide), r 12 (by decide), r 16 (by decide),
-    r 20 (by decide), r 24 (by decide), r 28 (by decide), r 36 (by decide),
+    a 36 (by decide), r 4 (by decide), r 8 (by decide), r 12 (by decide), r 16 (by decide),
+    r 20 (by decide), r 24 (by decide), r 36 (by decide),
     v (.r5, 4) (by simp), v (.r6, 8) (by simp), v (.r7, 12) (by simp), v (.r8, 16) (by simp), v (.r9, 20) (by simp),
-    v (.r10, 24) (by simp), v (.r11, 28) (by simp), v (.lr, 36) (by simp)]
+    v (.r10, 24) (by simp), v (.lr, 36) (by simp)]
   intro q hq
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
+  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
 
 theorem push_apart {p : SearchPublic} {o : State} (h : SearchInput p o) :
     ∀ q ∈ inWrites o, Region.Disjoint ⟨State.addr p.S1 + BitVec.ofNat 64 0, 40 - 0⟩ q := by
@@ -233,6 +234,10 @@ theorem push_apart {p : SearchPublic} {o : State} (h : SearchInput p o) :
 theorem consume_zero (r : PrimeSearchResult) : r.consume 0 [] = r := by
   cases r; simp [Spec.Entropy.Result.consume]
 
+/-- The search does not write `r11`: the candidate does not. -/
+theorem code_fp (c : Cand) : noFp (code c.call) = true := by
+  have := c.fp; code_fp
+
 theorem search_correct_ok (c : Cand) {s : State} (h : searchPre s) :
     WP isa (code c.call) s fun t => searchPost s t ∧ abiPreserved s t := by
   let p := searchOfState s
@@ -244,6 +249,7 @@ theorem search_correct_ok (c : Cand) {s : State} (h : searchPre s) :
   have rl := f.randLen
   unfold primeEntropy at rl
   have rem := hp.remaining_le
+  refine WP.of_fp (code_fp c) ?_
   unfold Impl.RsaKeyGen.Arm.Search.code body
   refine WP.frame (rs := pushRegs) (r := .r4) (by decide) (by simp; omega_using [room]) (by decide) ?_
   refine WP.seq (WP.mono (entry_ok hp) fun s1 h1 => ?_)
@@ -276,7 +282,7 @@ theorem search_correct_ok (c : Cand) {s : State} (h : searchPre s) :
     exact hsv (.r4, 0) (by simp)
   obtain ⟨bu, br, bq⟩ := hd.bounds
   have st := status_lt (searchResult s)
-  refine ⟨⟨?_, ?_, ?_, ?_⟩, fun r hr' => ?_, ?_⟩
+  refine fun hfp => ⟨⟨?_, ?_, ?_, ?_⟩, regs_fp (fun r hr' ne => ?_) hfp, ?_⟩
   · rw [BitVec.setWidth_append_eq_right, g0, toNat_small (by omega_using [st])]
   · change Spec.Rsa.bytesAt ml (State.addr p.op) p.len = _
     rw [VG.Proof.Rsa.rsa_bytes_frame hfl (by omega_using [hv]) (sepOf (q := rO p) (by rw [← eO]; simp [inWrites])),
@@ -294,7 +300,7 @@ theorem search_correct_ok (c : Cand) {s : State} (h : searchPre s) :
   · simp only [preserved, List.mem_cons, List.not_mem_nil, or_false] at hr'
     rcases hr' with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact g4
-    all_goals rw [popped_gpr (by decide)]; exact hr _ (by simp)
+    all_goals first | exact absurd rfl ne | (rw [popped_gpr (by decide)]; exact hr _ (by simp))
   · change s4.sp + BitVec.ofNat 32 (4 * pushRegs.length) = s.sp
     rw [sp4, SearchPublic.S1, show 4 * pushRegs.length = 40 from rfl, BitVec.sub_add_cancel]
     rfl
@@ -1109,7 +1115,7 @@ theorem finish_ct (p : SearchPublic) (T : List Nat) :
   refine RelCT.block_append (RelCT.seq (ldrSp_ct (fin_load p T)) (RelCT.block_append (RelCT.seq
     (VG.Proof.Bignum.Arm.relCT_keep_sp (two_taint _ (fin_pins p T) (by taint_decide)) fun _ _ ⟨_, _, _, sp⟩ => sp) ?_)))
   exact (VG.Proof.Bignum.Arm.stackLoads_ct [(.r5, 4), (.r6, 8), (.r7, 12), (.r8, 16), (.r9, 20),
-    (.r10, 24), (.r11, 28), (.lr, 36)]).mono (fun _ _ h => h) fun _ _ _ => trivial
+    (.r10, 24), (.lr, 36)]).mono (fun _ _ h => h) fun _ _ _ => trivial
 
 /-! ## The whole search -/
 
@@ -1261,14 +1267,21 @@ theorem cand_stack (v : RoundImpl) (um : Bool) :
     List.length_cons, List.length_nil] at h3 ⊢
   omega_using [h1, h2, h3]
 
+/-- The candidate does not write `r11`: neither the round nor the products do. -/
+theorem cand_fp (v : RoundImpl) (um : Bool) :
+    noFp (Impl.RsaKeyGen.Arm.Candidate.code v.name v.code v.mont.callOp.op v.mont.dbl um) = true := by
+  have := v.fp; have := v.mont.mulFp; have := v.mont.dblFp
+  cases um <;> code_fp
+
 /-- `vg_rsa_keygen_candidate` calling the shared round `v`, and `inverse`'s
 `umaal` variant where `um` (`Proof/Variants/RsaInverse/Arm.lean`), as the
 search calls it. -/
 def Cand.ofRound [VG.Proof.Rsa.Arm.Keys.InvLaw] (v : RoundImpl) (um : Bool) : Cand where
   name := "vg_rsa_keygen_candidate" ++ v.suffix
   code := Impl.RsaKeyGen.Arm.Candidate.code v.name v.code v.mont.callOp.op v.mont.dbl um
-  verified := Proof.RsaKeyGen.Arm.Cand.cand_verified v v.mont.callOp v.mont.callDbl um
+  verified := Proof.RsaKeyGen.Arm.Cand.cand_verified v v.mont.callOp v.mont.callDbl um (cand_fp v um)
   stack := cand_stack v um
+  fp := cand_fp v um
 
 /-- The search calling it. -/
 abbrev searchCode [VG.Proof.Rsa.Arm.Keys.InvLaw] (v : RoundImpl) (um : Bool) : Prog isa :=

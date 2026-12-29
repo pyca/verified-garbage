@@ -2423,7 +2423,6 @@ vg_rsa_crt_values_umaal:
 	ldr r8, [r12, #36]
 	ldr r9, [r12, #40]
 	ldr r10, [r12, #44]
-	ldr r11, [r12, #48]
 	ldr lr, [r12, #52]
 	mov r1, #0
 	mov r2, #0
@@ -6299,7 +6298,6 @@ vg_rsa_recover_primes_det_umaal:
 	ldr r8, [sp, #32]
 	ldr r9, [sp, #36]
 	ldr r10, [sp, #40]
-	ldr r11, [sp, #44]
 	ldr lr, [sp, #52]
 	ldr r12, [sp], #56
 	sub sp, sp, #56
@@ -8799,7 +8797,6 @@ vg_rsa_crt_values:
 	ldr r8, [r12, #36]
 	ldr r9, [r12, #40]
 	ldr r10, [r12, #44]
-	ldr r11, [r12, #48]
 	ldr lr, [r12, #52]
 	mov r1, #0
 	mov r2, #0
@@ -12835,7 +12832,6 @@ vg_rsa_recover_primes_det:
 	ldr r8, [sp, #32]
 	ldr r9, [sp, #36]
 	ldr r10, [sp, #40]
-	ldr r11, [sp, #44]
 	ldr lr, [sp, #52]
 	ldr r12, [sp], #56
 	sub sp, sp, #56
@@ -14881,7 +14877,6 @@ vg_rsa_check_key_umaal:
 	ldr r8, [r12, #36]
 	ldr r9, [r12, #40]
 	ldr r10, [r12, #44]
-	ldr r11, [r12, #48]
 	ldr lr, [r12, #52]
 	mov r1, #0
 	mov r2, #0
@@ -16970,7 +16965,6 @@ vg_rsa_check_key:
 	ldr r8, [r12, #36]
 	ldr r9, [r12, #40]
 	ldr r10, [r12, #44]
-	ldr r11, [r12, #48]
 	ldr lr, [r12, #52]
 	mov r1, #0
 	mov r2, #0
@@ -19226,7 +19220,6 @@ vg_rsa_private_precompute_umaal:
 	ldr r8, [sp, #32]
 	ldr r9, [sp, #36]
 	ldr r10, [sp, #40]
-	ldr r11, [sp, #44]
 	ldr lr, [sp, #52]
 	ldr r12, [sp], #56
 	ldr r12, [sp], #56
@@ -19237,7 +19230,6 @@ vg_rsa_private_precompute_umaal:
 	ldr r8, [sp, #32]
 	ldr r9, [sp, #36]
 	ldr r10, [sp, #40]
-	ldr r11, [sp, #44]
 	ldr lr, [sp, #52]
 	ldr r12, [sp], #56
 	sub sp, sp, #216
@@ -21631,7 +21623,6 @@ vg_rsa_private_precompute:
 	ldr r8, [sp, #32]
 	ldr r9, [sp, #36]
 	ldr r10, [sp, #40]
-	ldr r11, [sp, #44]
 	ldr lr, [sp, #52]
 	ldr r12, [sp], #56
 	ldr r12, [sp], #56
@@ -21642,7 +21633,6 @@ vg_rsa_private_precompute:
 	ldr r8, [sp, #32]
 	ldr r9, [sp, #36]
 	ldr r10, [sp, #40]
-	ldr r11, [sp, #44]
 	ldr lr, [sp, #52]
 	ldr r12, [sp], #56
 	sub sp, sp, #216
@@ -21961,7 +21951,6 @@ vg_rsa_public_precompute_umaal:
 	ldr r8, [sp, #32]
 	ldr r9, [sp, #36]
 	ldr r10, [sp, #40]
-	ldr r11, [sp, #44]
 	ldr lr, [sp, #52]
 	ldr r12, [sp], #56
 	sub sp, sp, #104
@@ -22276,7 +22265,6 @@ vg_rsa_public_precompute:
 	ldr r8, [sp, #32]
 	ldr r9, [sp, #36]
 	ldr r10, [sp, #40]
-	ldr r11, [sp, #44]
 	ldr lr, [sp, #52]
 	ldr r12, [sp], #56
 	sub sp, sp, #104

@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.Arm.CodeFp
 public import Init.Data.BitVec.BasicAux
 public import Init.Data.List.Basic
 public import Init.Data.Nat.Bitwise.Basic
@@ -165,13 +166,13 @@ variable {sampling : VG.Proof.Ffdh.GenerationPolicy}
 
 open VG VG.Arm VG.Proof.Mont VG.Proof.Bignum.Arm
 
-def finishRestoreSlots : List (Reg × Nat) := [(.r9, 4), (.r10, 8), (.r11, 12), (.lr, 20)]
+def finishRestoreSlots : List (Reg × Nat) := [(.r9, 4), (.r10, 8), (.lr, 20)]
 
 theorem finish_ok {p : KeyPublic sampling} {original s : State} {result : Spec.Ffdh.KeySearchResult}
     (h : KeyDone p original result s) :
     WP isa (.block VG.Impl.Ffdh.Arm.KeySearch.finish) s fun t =>
       ∀ m u, Frame [⟨State.addr (original.sp - BitVec.ofNat 32 24), 24⟩] t.mem m →
-        abiPreserved original { popped .r4 24 t with mem := m, unknowns := u } ∧
+        t.gpr .r11 = original.gpr .r11 → abiPreserved original { popped .r4 24 t with mem := m, unknowns := u } ∧
           ResultPost p result { popped .r4 24 t with mem := m, unknowns := u } := by
   change WP isa (.block ([VG.Impl.Ffdh.Arm.KeySearch.ldf .r1 15, VG.Impl.Ffdh.Arm.KeySearch.ldf .r2 11,
     VG.Impl.Ffdh.Arm.KeySearch.ldf .r0 14, .mov .r3 (.imm 0), .str .r2 .r1 0, .str .r3 .r1 4] ++
@@ -195,12 +196,12 @@ theorem finish_ok {p : KeyPublic sampling} {original s : State} {result : Spec.F
   refine WP.mono (restoreSlots_ok finishRestoreSlots u original.gpr (by decide) fit read
     (by intro e he
         simp only [finishRestoreSlots, List.mem_cons, List.not_mem_nil, or_false] at he
-        rcases he with rfl | rfl | rfl | rfl <;> dsimp only <;> decide)
+        rcases he with rfl | rfl | rfl <;> dsimp only <;> decide)
     (by intro e he
         apply saved e
         simp only [finishRestoreSlots, List.mem_cons, List.not_mem_nil, or_false] at he
-        rcases he with rfl | rfl | rfl | rfl <;> simp [savedSlots])) ?_
-  rintro t ⟨restored, memT, restT⟩ m₀ u₀ hfl
+        rcases he with rfl | rfl | rfl <;> simp [savedSlots])) ?_
+  rintro t ⟨restored, memT, restT⟩ m₀ u₀ hfl hfp
   have spP : p.sp = original.sp := by rw [← h.input.2.1]; rfl
   have lost : Frame [rSaved p] u.mem m₀ := by
     show Frame [⟨State.addr (p.sp - BitVec.ofNat 32 24), 24⟩] u.mem m₀
@@ -227,7 +228,7 @@ theorem finish_ok {p : KeyPublic sampling} {original s : State} {result : Spec.F
     · exact kept .r8 (by simp)
     · rw [popped_gpr (by decide : Reg.r9 ≠ .r4)]; exact restored (.r9, 4) (by simp [finishRestoreSlots])
     · rw [popped_gpr (by decide : Reg.r10 ≠ .r4)]; exact restored (.r10, 8) (by simp [finishRestoreSlots])
-    · rw [popped_gpr (by decide : Reg.r11 ≠ .r4)]; exact restored (.r11, 12) (by simp [finishRestoreSlots])
+    · rw [popped_gpr (by decide : Reg.r11 ≠ .r4)]; exact hfp
     · rw [popped_gpr (by decide : Reg.lr ≠ .r4)]; exact restored (.lr, 20) (by simp [finishRestoreSlots])
   · rw [popped_sp, restT.sp, rest.sp, h.sp, BitVec.sub_add_cancel]
     rw [← h.input.2.1]
@@ -287,10 +288,10 @@ theorem finish_ct : RelCT isa (Two (KeyCTDone (sampling := sampling))) (.block V
   change RelCT isa _ (.block (([VG.Impl.Ffdh.Arm.KeySearch.ldf .r1 15,
     VG.Impl.Ffdh.Arm.KeySearch.ldf .r2 11, VG.Impl.Ffdh.Arm.KeySearch.ldf .r0 14] ++
       [.mov .r3 (.imm 0), .str .r2 .r1 0, .str .r3 .r1 4]) ++
-        [.ldrSp .r9 4, .ldrSp .r10 8, .ldrSp .r11 12, .ldrSp .lr 20])) _
+        [.ldrSp .r9 4, .ldrSp .r10 8, .ldrSp .lr 20])) _
   refine RelCT.block_append (RelCT.seq (RelCT.block_append (RelCT.seq
     (two_piece [.r4] done_pins (by taint_decide) finish_pointer) stores)) ?_)
-  exact (stackLoads_ct [(.r9, 4), (.r10, 8), (.r11, 12), (.lr, 20)]).mono (fun _ _ h => h) (fun _ _ _ => trivial)
+  exact (stackLoads_ct [(.r9, 4), (.r10, 8), (.lr, 20)]).mono (fun _ _ h => h) (fun _ _ _ => trivial)
 
 end VG.Proof.Ffdh.Arm.KeySearch
 
@@ -1443,6 +1444,7 @@ theorem function_ok (backend : VG.Proof.Ffdh.Arm.KeyBackend sampling) {p : KeyPu
     change stackUse sampling ≤ s.sp.toNat at fits
     have min := stackUse_min sampling
     omega_using [fits, min]
+  refine WP.of_fp (by have := backend.fp; cases sampling <;> code_fp) ?_
   unfold VG.Impl.Ffdh.Arm.KeySearch.codeFor
   refine WP.frame (by decide) fit (by decide) ?_
   rw [WP.seq_iff]
@@ -1454,7 +1456,8 @@ theorem function_ok (backend : VG.Proof.Ffdh.Arm.KeyBackend sampling) {p : KeyPu
     all_goals simp only [searchResult, KeyPublic.tail, keyTail, after, List.drop_zero, Nat.zero_add]
   refine WP.mono (loop backend (attemptRun_ok backend) inv) ?_
   intro t finished
-  exact finish_ok finished
+  refine WP.mono (finish_ok finished) fun t h m u hfl hfp => h m u hfl ?_
+  rwa [popped_gpr (by decide : Reg.r11 ≠ .r4)] at hfp
 
 theorem correct (backend : VG.Proof.Ffdh.Arm.KeyBackend sampling) (s : State)
     (pre : (GenerationPolicy.searchContract sampling (KeyConstants.abi sampling) (stackUse sampling)).pre s) :

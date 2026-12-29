@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 public import VerifiedGarbage.Proof.Bignum.Arm.MontCallEntry
 public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Proof.Framework.Arm.CallerTransform
@@ -35,6 +36,9 @@ structure MontBackend where
   mulOk : VG.Arm.Scrub.CodeOk mul 40
   /-- `caller` keeps what the cleanup needs of a caller's code. -/
   callerOk : ∀ c n, VG.Arm.Scrub.CodeOk c n → VG.Arm.Scrub.CodeOk (caller.code c) n
+  /-- `mul` does not write `r11`, and `caller` keeps code that does not so. -/
+  mulFp : noFp mul = true
+  callerFp : ∀ c, noFp c = true → noFp (caller.code c) = true
   suffix : String
   features : List String
 

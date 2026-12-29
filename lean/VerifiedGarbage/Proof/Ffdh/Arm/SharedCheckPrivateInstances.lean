@@ -553,6 +553,7 @@ theorem fn_ok (backend : MontBackend) (s : State) {p : Inputs} {yb xb : List Byt
       (VG.Impl.Bignum.Arm.MontCall.op backend.name backend.mul) (VG.Impl.Bignum.Arm.WindowCall.call backend.name backend.mul) backend.dbl) s fun t =>
       abiPreserved s t ∧ t.gpr .r0 = checkedPrivateFlag p yb xb := by
   unfold VG.Impl.Ffdh.Arm.SharedCheckPrivate.code
+  have := backend.mulFp; have := backend.dblFp
   refine framed_of_separate _ s h.input.stackFits (sharedPublicBodyWrites p (entered s))
     (fun _ status => status = checkedPrivateFlag p yb xb) h.saved ?_
   refine WP.mono (entered_ok backend (entered s) h.input.args h.input.incoming h.calls h.input.domain

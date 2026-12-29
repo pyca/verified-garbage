@@ -1,5 +1,7 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.Arm.CodeFp
+public meta import VerifiedGarbage.Proof.Framework.Arm.CodeFp
 public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
 public import VerifiedGarbage.Impl.ICall
 import VerifiedGarbage.Proof.Framework.Arm.CallF
@@ -114,29 +116,13 @@ theorem scrubSideF_ofT {c : Prog isa} {n : Nat} {ts : List (String × List FnTab
   simp only [scrubSideF, tablesCall, h.1, h.2, decide_eq_true hn, decide_true, Bool.and_self]
 
 open Lean Meta Elab Tactic in
-/-- The code `c` with its definitions unfolded until its head is one of
-`Code`'s constructors, `Code.icalls` or a variable. -/
-meta partial def codeHead (c : Expr) : MetaM Expr := do
-  let c := (← instantiateMVars c).headBeta
-  let f := c.getAppFn
-  if f.isFVar || c.isAppOf ``Code.icalls || c.isAppOf `VG.Impl.Arm.callSlot then return c
-  if let some n := f.constName? then
-    if n == ``Code.block || n == ``Code.seq || n == ``Code.ite || n == ``Code.loop ||
-        n == ``Code.call || n == ``Code.frame || n == ``Code.icall then return c
-  match ← unfoldDefinition? c with
-  | some c' => codeHead c'
-  | none =>
-    let c' ← whnfCore c
-    if c' == c then return c else codeHead c'
-
-open Lean Meta Elab Tactic in
 /-- One step of `code_okT` on the goal `g`: the goals it leaves. -/
 meta def codeOkTStep (g : MVarId) : TacticM (List MVarId) := g.withContext do
   let tgt ← instantiateMVars (← g.getType)
   let some (c, n, T) := (do
       guard (tgt.isAppOfArity ``CodeOkT 3)
       pure (tgt.getArg! 0, tgt.getArg! 1, tgt.getArg! 2)) | return [g]
-  let c ← codeHead c
+  let c ← codeHead c [`VG.Impl.Arm.callSlot]
   let g ← g.replaceTargetDefEq (mkApp3 (mkConst ``CodeOkT) c n T)
   let run (stx : TacticM Syntax) : TacticM (List MVarId) := do
     setGoals [g]; evalTactic (← stx); getGoals

@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 public import VerifiedGarbage.Impl.Bignum.Arm.DoubleCall
 public import VerifiedGarbage.Proof.Bignum.Arm.TwoExpDoubling
 public import VerifiedGarbage.Proof.Bignum.Arm.TwoExpShared
@@ -58,6 +59,7 @@ def DoubleResult (base : BitVec 32) (len w o b : Nat) (s t : State) : Prop :=
 theorem doubleCallFn_ok (s : State) {base : BitVec 32} {len w o a b : Nat}
     (h : DoubleCallInput base len w o a b s) (ho : Operand o) (ha : Operand a) (hb : Operand b) :
     WP isa DoubleCall.code s fun t => abiPreserved s t ∧ DoubleResult base len w o b s t := by
+  refine WP.of_fp (by lit_decide) ?_
   have input := h.1
   have nowrap := input.workspace.nowrap
   have fits : arrAt w 8 ≤ 8 * len := input.width ▸ input.layout.2.2.1
@@ -111,12 +113,13 @@ theorem doubleCallFn_ok (s : State) {base : BitVec 32} {len w o a b : Nat}
   have lostEq : WorkspaceEq (State.addr base) (8 * len) t.mem ml :=
     WorkspaceEq.of_frame (by omega_using [nowrap]) hfl (by
       intro r hr; simp only [List.mem_singleton] at hr; subst r; exact input.stackWorkspace.symm)
-  refine ⟨⟨?_, ?_⟩, ?_, ?_, ?_⟩
+  refine fun hfp => ⟨⟨?_, ?_⟩, ?_, ?_, ?_⟩
   · intro r hr
     have ne : r ≠ .r12 := by intro he; subst r; simp [preserved] at hr
+    by_cases e : r = .r11
+    · subst e; exact hfp
     rw [popped_gpr ne]
-    have member : r ∈ callCalleeSaved.map Prod.fst := by
-      simpa only [callCalleeSaved, List.map_cons, List.map_nil, preserved] using hr
+    have member : r ∈ callCalleeSaved.map Prod.fst := by clear ne; revert r; decide
     obtain ⟨p, hp, eqr⟩ := List.mem_map.mp member
     rw [← eqr]
     exact restored p hp
@@ -543,6 +546,8 @@ theorem MontBackend.dbl_stack (b : MontBackend) : armStack b.dblCallee ≤ 40 :=
 
 theorem MontBackend.dblOk (b : MontBackend) : VG.Arm.Scrub.CodeOk b.dblCallee 40 :=
   b.callerOk _ _ doubleCall_codeOk
+
+theorem MontBackend.dblFp (b : MontBackend) : noFp b.dblCallee = true := b.callerFp _ (by lit_decide)
 
 theorem MontBackend.dbl_correct (b : MontBackend) {base : BitVec 32} {len w : Nat} (s : State)
     (h : DoubleCallInput base len w 4 7 4 s) :

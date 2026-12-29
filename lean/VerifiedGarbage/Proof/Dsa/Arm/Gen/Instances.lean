@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.Arm.CodeFp
 public import VerifiedGarbage.Proof.Dsa.ParameterPublic
 public import VerifiedGarbage.Proof.Dsa.Arm.Prime.Verified
 public import VerifiedGarbage.Proof.Bignum.Arm.DoubleBackend
@@ -275,7 +276,8 @@ theorem dbl_stack (b : Proof.Bignum.Arm.MontBackend) : FrameStack.armStack b.dbl
 
 theorem primeOk (v : RoundImpl) (bits : Nat) (hb : bits ∈ Impl.Dsa.Arm.ProbablePrime.sizes := by decide) :
     PrimeOk bits (Impl.Dsa.Arm.ProbablePrime.code v.name v.code v.mont.callOp.op v.mont.dbl) :=
-  ⟨VG.Proof.Dsa.Arm.Prime.prime_verified v v.mont.callOp v.mont.callDbl,
+  ⟨VG.Proof.Dsa.Arm.Prime.prime_verified v v.mont.callOp v.mont.callDbl
+      (by have := v.fp; have := v.mont.mulFp; have := v.mont.dblFp; code_fp),
     Nat.le_trans (VG.Proof.Dsa.Arm.Prime.code_stack v.name v.code (callOp_stack v.mont) (dbl_stack v.mont))
       (by have := v.stack; omega_using [this]), hb⟩
 

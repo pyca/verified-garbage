@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Proof.Framework.Arm.Contract
 public import VerifiedGarbage.TCB.Arm.Target
@@ -184,13 +185,13 @@ theorem pp_callee_saved {s t : State} {g : CrtGeometry} {regs : Reg → BitVec 3
   intro p hp
   have fit : p.2 + 4 ≤ 56 := by
     simp only [pcCalleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hp
-    rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
+    rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
   have gap : p.2 + 4 ≤ 48 ∨ 52 ≤ p.2 := by
     simp only [pcCalleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hp
-    rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
+    rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
   have low : 16 ≤ p.2 := by
     simp only [pcCalleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hp
-    rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
+    rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
   have sub : (⟨off (State.addr s.sp) p.2, 4⟩ : Region).Sub ⟨State.addr s.sp, 56⟩ :=
     Offset.sub_base _ fit
   have keep := frame.readW (a := off (State.addr s.sp) p.2) (w := 32) (r := ⟨off (State.addr s.sp) p.2, 4⟩)
@@ -1666,12 +1667,13 @@ theorem pp_call_ok (s : State) (h : PpFnInput s) {B : Addr} {P : Nat} (L : PpLay
   exact (hx.frame.mono (by simp)).trans (frameY0.mono (by simp))
 
 /-- The callable precomputation: the caller's registers kept, and the CRT's result. -/
-theorem ppFn_ok (A : CallOp) (D : CallDbl) (s : State) (h : PpFnInput s) :
+theorem ppFn_ok (A : CallOp) (D : CallDbl) (hfp : noFp (code A.op D.dbl) = true) (s : State) (h : PpFnInput s) :
     WP isa (code A.op D.dbl) s fun t => abiPreserved s t ∧
       t.gpr .r0 = (if ppGood (ppGeometry s) (ppBytes s) then 1 else 0) ∧
       Spec.Rsa.wordsAt t.mem (State.addr (s.gpr .r0)) (ppPreWords (ppGeometry s)) =
         (if ppGood (ppGeometry s) (ppBytes s) then ppValues (ppGeometry s) (ppBytes s)
          else List.replicate (ppPreWords (ppGeometry s)) 0) := by
+  refine WP.of_fp hfp ?_
   obtain L := pp_layout s h
   generalize hP : ppPreWords (ppGeometry s) = P at L ⊢
   generalize hB : State.addr s.sp - BitVec.ofNat 64 168 = B at L
@@ -1764,7 +1766,7 @@ theorem ppFn_ok (A : CallOp) (D : CallDbl) (s : State) (h : PpFnInput s) :
   rw [L.a1] at h₂
   obtain ret : t.gpr .r0 = z.gpr .r0 := by
     rw [restT.gpr .r0 (by decide)]; exact popped_gpr (r := .r12) (q := .r0) (by decide) 56 z
-  refine ⟨⟨?_, ?_⟩, ?_, ?_⟩
+  refine fun hfp => ⟨⟨?_, ?_⟩, ?_, ?_⟩
   · intro r hr
     obtain ne : r ≠ .r12 := by intro he; subst r; simp [preserved] at hr
     rw [popped_gpr ne]
@@ -1777,7 +1779,7 @@ theorem ppFn_ok (A : CallOp) (D : CallDbl) (s : State) (h : PpFnInput s) :
     · exact restored (.r8, 32) (by decide)
     · exact restored (.r9, 36) (by decide)
     · exact restored (.r10, 40) (by decide)
-    · exact restored (.r11, 44) (by decide)
+    · exact hfp
     · exact restored (.lr, 52) (by decide)
   · rw [popped_sp, restT.sp, zsp]; exact BitVec.sub_add_cancel _ _
   · rw [popped_gpr (by decide : Reg.r0 ≠ .r12), ret, r0z]
@@ -1837,10 +1839,11 @@ theorem pp_result (s : State) (h : PpFnInput s) :
     · next hg => exact absurd hg.1 hv
     · rfl
 
-theorem pp_contract_correct (A : CallOp) (D : CallDbl) (s : State) (h : (Spec.Rsa.privatePrecomputeContract abi 216).pre s) :
+theorem pp_contract_correct (A : CallOp) (D : CallDbl) (hfp : noFp (code A.op D.dbl) = true) (s : State)
+    (h : (Spec.Rsa.privatePrecomputeContract abi 216).pre s) :
     ∃ tr t, Exec isa (code A.op D.dbl) s tr t ∧ abiPreserved s t ∧ (Spec.Rsa.privatePrecomputeContract abi 216).post s t := by
   obtain hi := pp_contract_pre s h
-  obtain ⟨tr, t, run, preserved, r0, words⟩ := ppFn_ok A D s hi
+  obtain ⟨tr, t, run, preserved, r0, words⟩ := ppFn_ok A D hfp s hi
   refine ⟨tr, t, run, preserved, ?_⟩
   sig_post [Spec.Rsa.privatePrecomputeContract, Spec.Rsa.privatePrecomputeSig, abi, argRegs, reduceClassify, Loc.val]
   obtain e := pp_result s hi
@@ -2032,8 +2035,9 @@ theorem pp_contract_sat : ∃ s, (Spec.Rsa.privatePrecomputeContract abi 216).pr
       Spec.Rsa.privatePrecomputedWords, Spec.Rsa.precomputedWords, Spec.Rsa.primeWords, Spec.Rsa.modulusWords]
     using ppSatState
 
-theorem privPre_verified (A : CallOp) (D : CallDbl) : Verified target (code A.op D.dbl) (Spec.Rsa.privatePrecomputeContract abi 216) :=
-  ⟨pp_contract_correct A D, pp_contract_ct A D, pp_contract_sat⟩
+theorem privPre_verified (A : CallOp) (D : CallDbl) (hfp : noFp (code A.op D.dbl) = true) :
+    Verified target (code A.op D.dbl) (Spec.Rsa.privatePrecomputeContract abi 216) :=
+  ⟨pp_contract_correct A D hfp, pp_contract_ct A D, pp_contract_sat⟩
 
 
 end VG.Proof.Bignum.Arm

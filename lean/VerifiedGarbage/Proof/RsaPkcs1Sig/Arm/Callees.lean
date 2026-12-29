@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 public import VerifiedGarbage.Proof.Bignum.Arm.PdVerified
 public import VerifiedGarbage.Proof.Framework.Arm.CallF
 import VerifiedGarbage.Proof.Framework.Offset
@@ -26,6 +27,7 @@ structure PdImpl where
   code : Prog isa
   verified : Verified target code (Proof.Rsa.publicPrecomputedCheckedContract abi 104)
   stack : FrameStack.armStack code ≤ 104
+  fp : noFp code = true
 
 theorem stackArg_call (s : State) (rd wr : List Region) (i : Nat) :
     stackArg (s.callEntry.withRegions rd wr) i = stackArg s i := by

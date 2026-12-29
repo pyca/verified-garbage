@@ -140,7 +140,7 @@ theorem call_push_saved (s : State) (fit : 40 ≤ s.sp.toNat) :
 
 def callCalleeSaved : List (Reg × Nat) :=
   [(.r4, 4), (.r5, 8), (.r6, 12), (.r7, 16), (.r8, 20),
-   (.r9, 24), (.r10, 28), (.r11, 32), (.lr, 36)]
+   (.r9, 24), (.r10, 28), (.lr, 36)]
 
 theorem call_restore_ok (s : State) (g : Reg → BitVec 32)
     (fit : s.sp.toNat + 40 ≤ 2 ^ 32)
@@ -151,11 +151,11 @@ theorem call_restore_ok (s : State) (g : Reg → BitVec 32)
       VG.Proof.X25519.Arm.Rest (callCalleeSaved.map Prod.fst) s t := by
   apply restoreSlots_ok callCalleeSaved s g (by decide) fit read
     (by intro p hp; simp only [callCalleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hp
-        rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
+        rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
   intro p hp
   apply saved p
   simp only [callCalleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp [callAllSaved]
+  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp [callAllSaved]
 
 
 end VG.Proof.Bignum.Arm

@@ -2454,7 +2454,6 @@ ldr r7, [r12, #32]
 ldr r8, [r12, #36]
 ldr r9, [r12, #40]
 ldr r10, [r12, #44]
-ldr r11, [r12, #48]
 ldr lr, [r12, #52]
 mov r1, #0
 mov r2, #0
@@ -6363,7 +6362,6 @@ ldr r7, [sp, #28]
 ldr r8, [sp, #32]
 ldr r9, [sp, #36]
 ldr r10, [sp, #40]
-ldr r11, [sp, #44]
 ldr lr, [sp, #52]
 ldr r12, [sp], #56
 sub sp, sp, #56
@@ -8895,7 +8893,6 @@ ldr r7, [r12, #32]
 ldr r8, [r12, #36]
 ldr r9, [r12, #40]
 ldr r10, [r12, #44]
-ldr r11, [r12, #48]
 ldr lr, [r12, #52]
 mov r1, #0
 mov r2, #0
@@ -12958,7 +12955,6 @@ ldr r7, [sp, #28]
 ldr r8, [sp, #32]
 ldr r9, [sp, #36]
 ldr r10, [sp, #40]
-ldr r11, [sp, #44]
 ldr lr, [sp, #52]
 ldr r12, [sp], #56
 sub sp, sp, #56
@@ -15043,7 +15039,6 @@ ldr r7, [r12, #32]
 ldr r8, [r12, #36]
 ldr r9, [r12, #40]
 ldr r10, [r12, #44]
-ldr r11, [r12, #48]
 ldr lr, [r12, #52]
 mov r1, #0
 mov r2, #0
@@ -17163,7 +17158,6 @@ ldr r7, [r12, #32]
 ldr r8, [r12, #36]
 ldr r9, [r12, #40]
 ldr r10, [r12, #44]
-ldr r11, [r12, #48]
 ldr lr, [r12, #52]
 mov r1, #0
 mov r2, #0
@@ -19452,7 +19446,6 @@ ldr r7, [sp, #28]
 ldr r8, [sp, #32]
 ldr r9, [sp, #36]
 ldr r10, [sp, #40]
-ldr r11, [sp, #44]
 ldr lr, [sp, #52]
 ldr r12, [sp], #56
 ldr r12, [sp], #56
@@ -19463,7 +19456,6 @@ ldr r7, [sp, #28]
 ldr r8, [sp, #32]
 ldr r9, [sp, #36]
 ldr r10, [sp, #40]
-ldr r11, [sp, #44]
 ldr lr, [sp, #52]
 ldr r12, [sp], #56
 sub sp, sp, #216
@@ -21885,7 +21877,6 @@ ldr r7, [sp, #28]
 ldr r8, [sp, #32]
 ldr r9, [sp, #36]
 ldr r10, [sp, #40]
-ldr r11, [sp, #44]
 ldr lr, [sp, #52]
 ldr r12, [sp], #56
 ldr r12, [sp], #56
@@ -21896,7 +21887,6 @@ ldr r7, [sp, #28]
 ldr r8, [sp, #32]
 ldr r9, [sp, #36]
 ldr r10, [sp, #40]
-ldr r11, [sp, #44]
 ldr lr, [sp, #52]
 ldr r12, [sp], #56
 sub sp, sp, #216
@@ -22245,7 +22235,6 @@ ldr r7, [sp, #28]
 ldr r8, [sp, #32]
 ldr r9, [sp, #36]
 ldr r10, [sp, #40]
-ldr r11, [sp, #44]
 ldr lr, [sp, #52]
 ldr r12, [sp], #56
 sub sp, sp, #104
@@ -22584,7 +22573,6 @@ ldr r7, [sp, #28]
 ldr r8, [sp, #32]
 ldr r9, [sp, #36]
 ldr r10, [sp, #40]
-ldr r11, [sp, #44]
 ldr lr, [sp, #52]
 ldr r12, [sp], #56
 sub sp, sp, #104

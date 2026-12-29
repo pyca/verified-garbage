@@ -182,10 +182,11 @@ def iteration : Prog isa :=
 /-- The octets consumed to `used`, and the status returned. -/
 def results : List Instr := [.str .r8 .r6 0, .mov .r0 (.imm 0), .str .r0 .r6 4, .mov .r0 (.reg .r10)]
 
-/-- The callee-saved registers but `r4`, which the frame's pop restores. -/
+/-- The callee-saved registers but `r4`, which the frame's pop restores, and
+`r11`, which nothing writes. -/
 def restore : List Instr := [
   .ldrSp .r5 4, .ldrSp .r6 8, .ldrSp .r7 12, .ldrSp .r8 16, .ldrSp .r9 20, .ldrSp .r10 24,
-  .ldrSp .r11 28, .ldrSp .lr 36]
+  .ldrSp .lr 36]
 
 def finish : List Instr := results ++ restore
 

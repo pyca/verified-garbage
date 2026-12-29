@@ -347,7 +347,6 @@ vg_rsa_generate_umaal:
 	ldr r8, [sp, #16]
 	ldr r9, [sp, #20]
 	ldr r10, [sp, #24]
-	ldr r11, [sp, #28]
 	ldr lr, [sp, #36]
 	ldr r4, [sp], #40
 	sub sp, sp, #304
@@ -638,7 +637,6 @@ vg_rsa_generate:
 	ldr r8, [sp, #16]
 	ldr r9, [sp, #20]
 	ldr r10, [sp, #24]
-	ldr r11, [sp, #28]
 	ldr lr, [sp, #36]
 	ldr r4, [sp], #40
 	sub sp, sp, #304

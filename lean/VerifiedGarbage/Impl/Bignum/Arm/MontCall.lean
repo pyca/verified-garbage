@@ -6,7 +6,8 @@ public import VerifiedGarbage.Impl.Bignum.Arm.Square
 
 The public operand indices choose the dedicated square when they agree.
 The first saved stack word is the workspace pointer needed by the square;
-the remaining words preserve the procedure-call registers.
+the remaining words preserve the procedure-call registers (`r11`, which nothing
+writes, is not loaded back).
 -/
 
 @[expose] public section
@@ -20,7 +21,7 @@ def arithmetic : Prog isa := .seq (.block [.cmp .r3 (.reg .r12)])
 
 def restore : List Instr :=
   [.ldrSp .r4 4, .ldrSp .r5 8, .ldrSp .r6 12, .ldrSp .r7 16, .ldrSp .r8 20,
-    .ldrSp .r9 24, .ldrSp .r10 28, .ldrSp .r11 32, .ldrSp .lr 36]
+    .ldrSp .r9 24, .ldrSp .r10 28, .ldrSp .lr 36]
 
 def code : Prog isa := .frame (.push savedRegs)
   (.seq (.block [.ldrSp .r12 40]) (.seq arithmetic (.block restore))) (.pop .r12 40)

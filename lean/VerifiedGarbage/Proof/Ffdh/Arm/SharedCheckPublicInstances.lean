@@ -467,6 +467,7 @@ theorem sharedCheckPublicFn_ok (backend : MontBackend) (s : State) {p : Inputs} 
     WP isa (VG.Impl.Ffdh.Arm.SharedCheckPublic.code (VG.Impl.Bignum.Arm.MontCall.op backend.name backend.mul) (VG.Impl.Bignum.Arm.WindowCall.call backend.name backend.mul) backend.dbl) s fun t =>
       abiPreserved s t ∧ t.gpr .r0 = checkedPublicFlag p (Spec.Rsa.os2ip yb) := by
   unfold VG.Impl.Ffdh.Arm.SharedCheckPublic.code
+  have := backend.mulFp; have := backend.dblFp
   refine framed_of_separate _ s h.input.stackFits (sharedPublicBodyWrites p (entered s))
     (fun _ status => status = checkedPublicFlag p (Spec.Rsa.os2ip yb)) h.saved ?_
   refine WP.mono (sharedCheckPublicEntered_ok backend (entered s) h.input.args h.input.incoming h.calls h.input.domain h.input.domainLength

@@ -851,6 +851,7 @@ theorem combPrecomputeFn_ok (backend : MontBackend) (s : State) {p : Inputs}
       abiPreserved s t ∧ t.gpr .r0=1 ∧ Spec.Ffdh.generationPrecompute p.k p.dom=
         some (Spec.Rsa.wordsAt t.mem (State.addr p.output) (Spec.Ffdh.generationPrecomputedWords p.k)) := by
   unfold VG.Impl.Ffdh.Arm.CombPrecompute.code
+  have := backend.mulFp; have := backend.dblFp
   refine framed_of_separate _ s (by have := h.stackFits;omega) (combPrecomputeWrites p (entered s))
     (fun mem status => status=1 ∧ Spec.Ffdh.generationPrecompute p.k p.dom=
       some (Spec.Rsa.wordsAt mem (State.addr p.output) (Spec.Ffdh.generationPrecomputedWords p.k))) h.saved ?_ ?_

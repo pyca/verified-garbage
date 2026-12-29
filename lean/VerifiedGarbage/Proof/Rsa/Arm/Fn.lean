@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 public import VerifiedGarbage.Impl.Rsa.Arm.Fn
 public import VerifiedGarbage.Proof.Bignum.Arm.CallOp
 public import VerifiedGarbage.Proof.Bignum.Arm.DoubleBackend
@@ -445,6 +446,7 @@ theorem rd_ok [InvLaw] (h : CIn s) (he : (stackArg s 3).toNat ≤ 8) :
           (Spec.Rsa.bytesAt s.mem (State.addr (stackArg s 2)) (stackArg s 3).toNat)
           (Spec.Rsa.bytesAt s.mem (State.addr (stackArg s 4)) (stackArg s 5).toNat)).map
           fun v => [v.1, v.2]) := by
+  refine WP.of_fp (by cases um <;> lit_decide) ?_
   have spLo := h.spLo; have spHi := h.spHi
   have spN : (s.sp - BitVec.ofNat 32 56).toNat = s.sp.toNat - 56 := FrameStack.sub_toNat' spLo
   unfold VG.Impl.Rsa.Arm.RecoverDet.code codeWith
@@ -503,7 +505,7 @@ theorem rd_ok [InvLaw] (h : CIn s) (he : (stackArg s 3).toNat ≤ 8) :
     intro r o hw
     cases o <;> simpa only [Spec.Rsa.writtenAll, List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil,
       or_false, forall_eq_or_imp, forall_eq, eqP, eqQ] using hw
-  refine ⟨⟨?_, ?_⟩, ?_⟩
+  refine fun hfp => ⟨⟨?_, ?_⟩, ?_⟩
   · intro r hr
     have ne : r ≠ .r12 := by intro he; subst r; simp [preserved] at hr
     rw [popped_gpr ne]
@@ -516,7 +518,7 @@ theorem rd_ok [InvLaw] (h : CIn s) (he : (stackArg s 3).toNat ≤ 8) :
     · exact restored (.r8, 32) (by simp [pcCalleeSaved])
     · exact restored (.r9, 36) (by simp [pcCalleeSaved])
     · exact restored (.r10, 40) (by simp [pcCalleeSaved])
-    · exact restored (.r11, 44) (by simp [pcCalleeSaved])
+    · exact hfp
     · exact restored (.lr, 52) (by simp [pcCalleeSaved])
   · rw [popped_sp, restT.sp, State.withRegions_sp, vsp]
     exact BitVec.sub_add_cancel _ _
@@ -778,6 +780,14 @@ theorem privatePrecomputeOk (b : MontBackend) : CodeOk (privatePrecomputeCode b)
   b.callerOk _ _ ((show FillB _ (Impl.Bignum.Arm.PrivPreFn.code (Impl.Bignum.Arm.MontCall.op b.name b.mul) b.dbl) by
     have := b.mulOk; have := b.dblOk; fill_holes).codeOk privatePrecomputeStub)
 
+open VG.Proof.Bignum.Arm VG.Arm.ScrubFill in
+theorem privatePrecomputeFp (b : MontBackend) :
+    noFp (Impl.Bignum.Arm.PrivPreFn.code (Impl.Bignum.Arm.MontCall.op b.name b.mul) b.dbl) = true :=
+  (show FillF _ (Impl.Bignum.Arm.PrivPreFn.code (Impl.Bignum.Arm.MontCall.op b.name b.mul) b.dbl) by
+    have := b.mulFp; have := b.dblFp; fill_holes).noFp
+    (show noFp (Impl.Bignum.Arm.PrivPreFn.code (Impl.Bignum.Arm.MontCall.op "" (holeStub 40))
+      (Impl.Bignum.Arm.MontCall.op "" (holeStub 40) 4 7 4)) = true by lit_decide)
+
 end VG.Proof.Rsa.Arm.Scrub
 
 namespace VG.Proof.Rsa.Arm.Fn
@@ -831,7 +841,7 @@ theorem privatePrecompute (b : MontBackend) :
     VerifiedScrubbed target (Impl.Rsa.Arm.Fn.privatePrecompute (privatePrecomputeCode b))
       (Spec.Rsa.privatePrecomputeContract abi (216 + 32)) 32 :=
   framedAll (api := Spec.Rsa.privatePrecomputeApi)
-    { code := privatePrecomputeCode b, verified := b.caller.verified (privPre_verified b.callOp b.callDbl) }
+    { code := privatePrecomputeCode b, verified := b.caller.verified (privPre_verified b.callOp b.callDbl (privatePrecomputeFp b)) }
     (privatePrecomputeOut _) (scrubSideF_of (Scrub.privatePrecomputeOk b) frameOk_216 _)
     (Proof.Rsa.privatePrecompute_local _)
     (by arm_frame_sat [0, 20, 0, 64, 0, 1, 0, 1, 0, 1056] using

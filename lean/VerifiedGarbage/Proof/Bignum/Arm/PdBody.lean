@@ -35,10 +35,10 @@ theorem public_callee_saved {s t : State} {base dst : BitVec 32} {len k : Nat} {
   intro p hp
   have fit : p.2 + 4 ≤ 56 := by
     simp only [pcCalleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hp
-    rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
+    rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
   have gap : p.2 + 4 ≤ 48 ∨ 52 ≤ p.2 := by
     simp only [pcCalleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hp
-    rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
+    rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
   have sub : (⟨off (State.addr s.sp) p.2, 4⟩ : Region).Sub ⟨State.addr s.sp, 56⟩ :=
     Offset.sub_base _ fit
   have keep := frame.readW (a := off (State.addr s.sp) p.2) (w := 32) (r := ⟨off (State.addr s.sp) p.2, 4⟩) (by simp [Region.Contains])

@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 public import VerifiedGarbage.Impl.Bignum.Arm.Fios2
 public import VerifiedGarbage.Proof.Bignum.Arm.RoundCT
 import VerifiedGarbage.Proof.Framework.Offset
@@ -228,6 +229,7 @@ structure CallArithmeticLaw (arithmetic : Prog isa) : Prop where
     RelCT isa (fun s t => CallBodyReady base len w o a b s ∧
       CallBodyReady base len w o a b t ∧ s.sp = t.sp) arithmetic (fun _ _ => True)
   stack : FrameStack.armStack arithmetic = 0
+  fp : noFp arithmetic = true
 
 end VG.Proof.Bignum.Arm
 
@@ -491,11 +493,11 @@ theorem montCallWithFn_ok (arithmetic : Prog isa) (law : CallArithmeticLaw arith
       numAt t.mem (State.addr base) w o * 2 ^ (64 * w) % numAt s.mem (State.addr base) w 0 =
         numAt s.mem (State.addr base) w a * numAt s.mem (State.addr base) w b % numAt s.mem (State.addr base) w 0 ∧
       Keeps (State.addr base) len w o s.mem t.mem := by
+  refine WP.of_fp (noFp_frame rfl (noFp_seq rfl (noFp_seq law.fp rfl)) rfl) ?_
   have nowrap := h.workspace.nowrap
   have fits : arrAt w 8 ≤ 8 * len := h.width ▸ h.layout.2.2.1
   have eq := h.pushed_eq
   have framePush := FrameStack.pushed_frameA (rs := MontCall.savedRegs) h.stackFit
-  unfold MontCallWith.code
   refine WP.frame (by decide) h.stackFit (by decide) ?_
   rw [WP.seq_iff]
   refine WP.mono (call_entry_ok s h hb.1) ?_
@@ -547,12 +549,13 @@ theorem montCallWithFn_ok (arithmetic : Prog isa) (law : CallArithmeticLaw arith
   have lostEq : WorkspaceEq (State.addr base) (8 * len) t.mem ml :=
     WorkspaceEq.of_frame (by omega_using [nowrap]) hfl (by
       intro r hr; simp only [List.mem_singleton] at hr; subst r; exact h.stackWorkspace.symm)
-  refine ⟨⟨?_, ?_⟩, ?_, ?_, ?_⟩
+  refine fun hfp => ⟨⟨?_, ?_⟩, ?_, ?_, ?_⟩
   · intro r hr
     have ne : r ≠ .r12 := by intro he; subst r; simp [preserved] at hr
+    by_cases e : r = .r11
+    · subst e; exact hfp
     rw [popped_gpr ne]
-    have member : r ∈ callCalleeSaved.map Prod.fst := by
-      simpa only [callCalleeSaved, List.map_cons, List.map_nil, preserved] using hr
+    have member : r ∈ callCalleeSaved.map Prod.fst := by clear ne; revert r; decide
     obtain ⟨p, hp, eqr⟩ := List.mem_map.mp member
     rw [← eqr]
     exact restored p hp

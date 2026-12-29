@@ -1488,7 +1488,7 @@ section
 variable {c : Prog isa} (hv : Verified target c cK) (hst : FrameStack.armStack c ≤ calleeStack) (name : String)
 include hv hst
 
-theorem code_ok {s : State} (h : spec.pre s) :
+theorem code_ok (hfp : noFp c = true) {s : State} (h : spec.pre s) :
     WP isa (Impl.RsaPkcs1Enc.Arm.Front.code name c) s fun t => abiPreserved s t ∧ spec.post s t := by
   have hs := spec_sp h
   have hin := in_of_pre h
@@ -1549,8 +1549,8 @@ theorem code_ct : ConstantTime isa spec.pre spec.pub (Impl.RsaPkcs1Enc.Arm.Front
 
 /-- `vg_rsa_pkcs1_decrypt_precomputed`, calling the code `c` of
 `vg_rsa_pkcs1_decrypt_precomputed_body` by `name`. -/
-theorem front_verified : Verified target (Impl.RsaPkcs1Enc.Arm.Front.code name c) spec :=
-  ⟨fun _ h => let ⟨t, s', he, hq⟩ := code_ok hv hst name h; ⟨t, s', he, hq.1, hq.2⟩, code_ct hv hst name,
+theorem front_verified (hfp : noFp c = true) : Verified target (Impl.RsaPkcs1Enc.Arm.Front.code name c) spec :=
+  ⟨fun _ h => let ⟨t, s', he, hq⟩ := code_ok hv hst name hfp h; ⟨t, s', he, hq.1, hq.2⟩, code_ct hv hst name,
     satisfiable.imp fun _ h => h.1⟩
 
 end
@@ -1615,7 +1615,8 @@ theorem front_scrubbed (v : CrtImpl) :
       (Spec.RsaPkcs1Enc.decryptPrecomputedContract abi (3824 + 96)) 32 :=
   framedAll (api := Spec.RsaPkcs1Enc.decryptPrecomputedApi)
     { code := Impl.RsaPkcs1Enc.Arm.Front.code (bodyName v) (Proof.RsaPkcs1Enc.Arm.Dec.decryptCodeP v)
-      verified := front_verified (Proof.RsaPkcs1Enc.Arm.Dec.decryptPrecomputed_verified v) (dec_ok v).1 (bodyName v) }
+      verified := front_verified (Proof.RsaPkcs1Enc.Arm.Dec.decryptPrecomputed_verified v) (dec_ok v).1 (bodyName v)
+        (by have := v.crtPFp; have := v.pdFp; have := v.fp; have := v.pcFp; code_fp) }
     (frontOut _) (scrubSideF_of (front_ok (dec_ok v)) frameOk_3824 _)
     (Proof.RsaPkcs1Enc.decryptPrecomputed_local _)
     (sat_grow .plain satisfiable)

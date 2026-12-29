@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 import Batteries.Tactic.Alias
 public import VerifiedGarbage.Proof.Rsa.Arm.InvLaw
 public import VerifiedGarbage.Proof.Rsa.Arm.CvFail
@@ -1383,9 +1384,10 @@ theorem branches_ok [VG.Proof.Rsa.Arm.Keys.InvLaw] {um : Bool} {s0 s : State} (p
 
 theorem cv_ok [VG.Proof.Rsa.Arm.Keys.InvLaw] {um : Bool} {s0 : State} (pre : CvPre s0) :
     WP isa (code um) s0 (CvPost s0) := by
+  refine WP.of_fp (by cases um <;> lit_decide) ?_
   refine WP.seq (WP.mono (entry_ok pre) fun (s : State) ⟨hb, _, p0, p3, _, hz⟩ =>
     WP.seq (WP.mono (branches_ok pre hb p0 p3 hz) fun (t : State) ⟨ht, w⟩ =>
-      WP.mono (restore_ok ht) fun (u : State) ⟨hr, hsp, hm, h0⟩ => ⟨⟨hr, hsp⟩, ?_⟩))
+      WP.mono (restore_ok ht) fun (u : State) ⟨hr, hsp, hm, h0⟩ hfp => ⟨⟨regs_fp hr hfp, hsp⟩, ?_⟩))
   rw [hm, h0]; exact w
 
 theorem cv_contract_correct [VG.Proof.Rsa.Arm.Keys.InvLaw] {um : Bool} (s : State) (h : (Spec.Rsa.crtValuesContract abi 0).pre s) :

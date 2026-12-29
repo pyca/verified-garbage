@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.TCB.Arm.Target
 public import VerifiedGarbage.Proof.Framework.Arm.CallF
@@ -78,6 +79,7 @@ structure KeyBackend (policy : VG.Proof.Ffdh.GenerationPolicy := .full) where
   generateKey : Prog isa
   generateKey_verified : Verified target generateKey (policy.attemptContract (KeyConstants.abi policy) 176)
   keyStack : FrameStack.armStack generateKey ≤ 176
+  fp : noFp generateKey = true
   suffix : String
   features : List String
 

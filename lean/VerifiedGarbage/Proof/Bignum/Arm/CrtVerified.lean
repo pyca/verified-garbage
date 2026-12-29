@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 public import VerifiedGarbage.Proof.Bignum.Arm.CrtNarrowPower
 public import VerifiedGarbage.Proof.Framework.Arm.Contract
 public import VerifiedGarbage.Impl.Bignum.Arm.CrtFn
@@ -1256,13 +1257,13 @@ theorem crt_callee_saved {s t : State} {g : CrtGeometry} {regs : Reg → BitVec 
   intro p hp
   have fit : p.2 + 4 ≤ 56 := by
     simp only [pcCalleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hp
-    rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
+    rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
   have gap : p.2 + 4 ≤ 48 ∨ 52 ≤ p.2 := by
     simp only [pcCalleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hp
-    rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
+    rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
   have low : 16 ≤ p.2 := by
     simp only [pcCalleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hp
-    rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
+    rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
   have sub : (⟨off (State.addr s.sp) p.2, 4⟩ : Region).Sub ⟨State.addr s.sp, 56⟩ :=
     Offset.sub_base _ fit
   have keep := frame.readW (a := off (State.addr s.sp) p.2) (w := 32) (r := ⟨off (State.addr s.sp) p.2, 4⟩) (by simp [Region.Contains])
@@ -1294,10 +1295,12 @@ namespace VG.Proof.Bignum.Arm
 open VG VG.Arm VG.Impl.Bignum.Arm VG.Proof.Mont
 
 theorem crtFn_ok (s : State) {g : CrtGeometry} {bs : Fin 7 → List Byte} (h : CrtFnInput g bs s)
-    (st : CrtStages) (hst : st.ok g bs) (kernel : WindowKernel := baselineWindowKernel) :
+    (st : CrtStages) (hst : st.ok g bs) (kernel : WindowKernel := baselineWindowKernel)
+    (hfp : noFp (CrtFn.codeOf st.check st.prime kernel.code kernel.mul.op) = true) :
     WP isa (CrtFn.codeOf st.check st.prime kernel.code kernel.mul.op) s fun t => abiPreserved s t ∧
       Spec.Rsa.written t.mem (State.addr g.output) g.length (t.gpr .r0)
         (Spec.Rsa.privateCrt (bs 0) (bs 1) (bs 2) (bs 3) (bs 4) (bs 5) (bs 6)) := by
+  refine WP.of_fp hfp ?_
   unfold CrtFn.codeOf
   refine WP.frame (by decide) h.stackFit (by decide) ?_
   rw [WP.seq_iff]
@@ -1330,7 +1333,7 @@ theorem crtFn_ok (s : State) {g : CrtGeometry} {bs : Fin 7 → List Byte} (h : C
       Spec.Rsa.bytesAt t.mem (State.addr g.output) g.length :=
     rsa_bytes_frame hfl (by have := h.outputFits; omega_using [this]) (by
       intro r hr; simp only [List.mem_singleton] at hr; subst r; exact h.stackOutput.symm)
-  refine ⟨⟨?_, ?_⟩, ?_⟩
+  refine fun hfp => ⟨⟨?_, ?_⟩, ?_⟩
   · intro r hr
     have ne : r ≠ .r12 := by intro he; subst r; simp [preserved] at hr
     rw [popped_gpr ne]
@@ -1343,7 +1346,7 @@ theorem crtFn_ok (s : State) {g : CrtGeometry} {bs : Fin 7 → List Byte} (h : C
     · exact restored (.r8, 32) (by decide)
     · exact restored (.r9, 36) (by decide)
     · exact restored (.r10, 40) (by decide)
-    · exact restored (.r11, 44) (by decide)
+    · exact hfp
     · exact restored (.lr, 52) (by decide)
   · rw [popped_sp, restT.sp, spV]
     exact BitVec.sub_add_cancel _ _
@@ -1414,10 +1417,11 @@ end
 namespace VG.Proof.Bignum.Arm
 open VG VG.Arm VG.Impl.Bignum.Arm
 
-theorem crt_contract_correct (s : State) (h : (Proof.Rsa.privateCrtContract abi 104).pre s) (kernel : WindowKernel := baselineWindowKernel) :
+theorem crt_contract_correct (s : State) (h : (Proof.Rsa.privateCrtContract abi 104).pre s) (kernel : WindowKernel := baselineWindowKernel)
+    (hfp : noFp (CrtFn.codeWith kernel.code kernel.mul.op) = true) :
     ∃ tr t, Exec isa (CrtFn.codeWith kernel.code kernel.mul.op) s tr t ∧ abiPreserved s t ∧
       (Proof.Rsa.privateCrtContract abi 104).post s t := by
-  obtain ⟨tr, t, run, preserved, post⟩ := (crtFn_ok (kernel := kernel)) s (crt_contract_pre s h) baselineStages trivial
+  obtain ⟨tr, t, run, preserved, post⟩ := (crtFn_ok (kernel := kernel)) s (crt_contract_pre s h) baselineStages trivial (hfp := hfp)
   refine ⟨tr, t, run, preserved, ?_⟩
   sig_post [Proof.Rsa.privateCrtContract, Proof.Rsa.privateCrtSig, abi, argRegs, reduceClassify, Loc.val, State.addr]
   rw [BitVec.setWidth_append_eq_right]
@@ -1441,11 +1445,12 @@ theorem crt_contract_ct (kernel : WindowKernel := baselineWindowKernel) : Consta
 /-! ## `vg_rsa_private_crt_precomputed` -/
 
 theorem crt_contract_correctP (s : State) (h : (Proof.Rsa.privateCrtPrecomputedContract abi 104).pre s)
-    (kernel : WindowKernel := baselineWindowKernel) (D : CallDbl) :
+    (kernel : WindowKernel := baselineWindowKernel) (D : CallDbl)
+    (hfp : noFp (CrtFn.codeGiven kernel.code kernel.mul.op D.dbl) = true) :
     ∃ tr t, Exec isa (CrtFn.codeGiven kernel.code kernel.mul.op D.dbl) s tr t ∧ abiPreserved s t ∧
       (Proof.Rsa.privateCrtPrecomputedContract abi 104).post s t := by
   obtain ⟨tr, t, run, preserved, post⟩ := (crtFn_ok (kernel := kernel)) s (crt_contract_preP s h) (givenStages kernel.mul D)
-    (show GivenOk _ _ from ⟨rfl, crt_contract_pqP s h⟩)
+    (show GivenOk _ _ from ⟨rfl, crt_contract_pqP s h⟩) (hfp := hfp)
   refine ⟨tr, t, run, preserved, ?_⟩
   sig_post [Proof.Rsa.privateCrtPrecomputedContract, Proof.Rsa.privateCrtPrecomputedSig, Proof.Rsa.privateCrtSig,
     abi, argRegs, reduceClassify, Loc.val, State.addr]
@@ -1519,8 +1524,9 @@ theorem crt_contract_sat : ∃ s, (Proof.Rsa.privateCrtContract abi 104).pre s :
     [crtSatState, stackArg, stackArgAddr, Mem.readW, Mem.read, Spec.Rsa.lenValid,
       Spec.Rsa.scratchWords] using crtSatState
 
-theorem crt_verified (kernel : WindowKernel := baselineWindowKernel) : Verified target (CrtFn.codeWith kernel.code kernel.mul.op) (Proof.Rsa.privateCrtContract abi 104) :=
-  ⟨(crt_contract_correct (kernel := kernel)), (crt_contract_ct (kernel := kernel)), crt_contract_sat⟩
+theorem crt_verified (kernel : WindowKernel := baselineWindowKernel)
+    (hfp : noFp (CrtFn.codeWith kernel.code kernel.mul.op) = true) : Verified target (CrtFn.codeWith kernel.code kernel.mul.op) (Proof.Rsa.privateCrtContract abi 104) :=
+  ⟨crt_contract_correct (kernel := kernel) (hfp := hfp), (crt_contract_ct (kernel := kernel)), crt_contract_sat⟩
 
 theorem os2ip_replicate_zero' (n : Nat) : Spec.Rsa.os2ip (List.replicate n 0) = 0 := by
   unfold Spec.Rsa.os2ip
@@ -1561,8 +1567,9 @@ theorem crt_contract_satP : ∃ s, (Proof.Rsa.privateCrtPrecomputedContract abi 
          at h₁ h₂
        bv_omega)
 
-theorem crt_verifiedP (kernel : WindowKernel := baselineWindowKernel) (D : CallDbl) :
+theorem crt_verifiedP (kernel : WindowKernel := baselineWindowKernel) (D : CallDbl)
+    (hfp : noFp (CrtFn.codeGiven kernel.code kernel.mul.op D.dbl) = true) :
     Verified target (CrtFn.codeGiven kernel.code kernel.mul.op D.dbl) (Proof.Rsa.privateCrtPrecomputedContract abi 104) :=
-  ⟨fun s h => crt_contract_correctP s h kernel D, crt_contract_ctP kernel D, crt_contract_satP⟩
+  ⟨fun s h => crt_contract_correctP s h kernel D hfp, crt_contract_ctP kernel D, crt_contract_satP⟩
 
 end VG.Proof.Bignum.Arm

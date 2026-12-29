@@ -100,7 +100,7 @@ def iteration (candidate : Prog isa) : Prog isa := .seq
 
 def finish : List Instr := [
   ldf .r1 6, ldf .r2 4, ldf .r0 13, .mov .r3 (.imm 0), .str .r2 .r1 0, .str .r3 .r1 4,
-  .ldrSp .r9 4, .ldrSp .r10 8, .ldrSp .r11 12, .ldrSp .lr 20]
+  .ldrSp .r9 4, .ldrSp .r10 8, .ldrSp .lr 20]
 
 def body (candidate : Prog isa) : Prog isa :=
   .seq (.block entry) (.loop (iteration candidate) .eq)

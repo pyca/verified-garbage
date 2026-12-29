@@ -13,5 +13,6 @@ def pdOfCrt (v : CrtImpl) : Proof.RsaPkcs1Sig.Arm.PdImpl where
   code := v.pd
   verified := v.pdVerified
   stack := v.pdStack
+  fp := v.pdFp
 
 end VG.Proof.Rsa.Arm

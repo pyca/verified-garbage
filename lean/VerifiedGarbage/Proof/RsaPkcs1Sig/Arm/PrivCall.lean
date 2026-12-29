@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.Arm.CodeFp
 public import VerifiedGarbage.Proof.Framework.Arm.Contract
 public import VerifiedGarbage.Proof.Rsa.Arm.PrivImpl
 import VerifiedGarbage.Proof.RsaPkcs1Sig.Arm.Callees
@@ -1057,6 +1058,10 @@ theorem private_contract_preP (s : State)
     simp only [Spec.Rsa.bytesAt, List.length_map, List.length_range, Spec.Rsa.precomputedWords]
     rfl
 
+/-- The body does not write `r11`: neither of its callees does. -/
+theorem bodyP_fp (v : CrtImpl) : noFp (bodyP v.crtPName v.crtP v.pdName v.pd) = true := by
+  have := v.crtPFp; have := v.pdFp; have := v.fp; have := v.pcFp; code_fp
+
 theorem privateFnP_ok (v : CrtImpl) (s : State) {g : PrivGeometry} {bs : Fin 8 → List Byte}
     {pre preLen : BitVec 32} {ws : List (BitVec 64)}
     (h : PrivFnInput g bs s) (q : PreQ g bs pre preLen ws (entered s))
@@ -1064,7 +1069,7 @@ theorem privateFnP_ok (v : CrtImpl) (s : State) {g : PrivGeometry} {bs : Fin 8 �
     WP isa (privCodeP v) s fun t => abiPreserved s t ∧
       Spec.Rsa.writtenOutcome t.mem (State.addr g.output) g.length (t.gpr .r0)
         (Spec.Rsa.privateChecked (bs 0) (bs 1) (bs 2) (bs 3) (bs 4) (bs 5) (bs 6) (bs 7)) :=
-  codeWith_ok s (fun s h o m c q => bodyP_ok v pc s h o m c q) h q
+  codeWith_ok s (bodyP_fp v) (fun s h o m c q => bodyP_ok v pc s h o m c q) h q
 
 theorem privateFnP_ct (v : CrtImpl) {g : PrivGeometry} {bs1 bs2 : Fin 8 → List Byte}
     {pre preLen : BitVec 32} {ws1 ws2 : List (BitVec 64)}

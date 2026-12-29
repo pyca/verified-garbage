@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 import VerifiedGarbage.Proof.MillerRabin.Arm.Body
 import VerifiedGarbage.Proof.Bignum.Arm.StackCT
 import VerifiedGarbage.Proof.Framework.Arm.Exec
@@ -166,7 +167,8 @@ theorem roundPre.savedE (h : roundPre s) : Spill.Saved (pcPushed s).mem (State.a
   pc_push_callee_saved s (by have := h.2.2.2.1; omega_arith)
 
 /-- A call's result. -/
-theorem round_ok (M : CallOp) (h : roundPre s) : WP isa (code M.op) s fun t => abiPreserved s t ∧ roundPost s t := by
+theorem round_ok (M : CallOp) (hfp : noFp (code M.op) = true) (h : roundPre s) : WP isa (code M.op) s fun t => abiPreserved s t ∧ roundPost s t := by
+  refine WP.of_fp hfp ?_
   have spLo : 56 ≤ s.sp.toNat := by have := h.2.2.2.1; omega_arith
   have spN : (s.sp - BitVec.ofNat 32 56).toNat = s.sp.toNat - 56 := FrameStack.sub_toNat' spLo
   have pre := in_x h
@@ -186,7 +188,7 @@ theorem round_ok (M : CallOp) (h : roundPre s) : WP isa (code M.op) s fun t => a
     intro p hp
     have e := ks.frameWord (o := p.2) (by
       simp only [pcCalleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hp
-      rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
+      rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
     rw [show (mkP s).sp = s.sp - 56 from rfl] at e
     show v.mem.readW _ 32 = _
     rw [e]
@@ -202,7 +204,7 @@ theorem round_ok (M : CallOp) (h : roundPre s) : WP isa (code M.op) s fun t => a
   refine WP.mono (pc_restore_ok _ s.gpr fit read (by rw [State.withRegions_sp, vsp]; exact saved)) ?_
   rintro t ⟨restored, memT, restT⟩ m u hfl
   have ret : t.gpr .r0 = v.gpr .r0 := restT.gpr .r0 (by simp [pcCalleeSaved])
-  refine ⟨⟨?_, ?_⟩, ?_, ?_⟩
+  refine fun hfp => ⟨⟨?_, ?_⟩, ?_, ?_⟩
   · intro r hr
     have ne : r ≠ .r12 := by intro he; subst r; simp [preserved] at hr
     rw [popped_gpr ne]
@@ -215,7 +217,7 @@ theorem round_ok (M : CallOp) (h : roundPre s) : WP isa (code M.op) s fun t => a
     · exact restored (.r8, 32) (by simp [pcCalleeSaved])
     · exact restored (.r9, 36) (by simp [pcCalleeSaved])
     · exact restored (.r10, 40) (by simp [pcCalleeSaved])
-    · exact restored (.r11, 44) (by simp [pcCalleeSaved])
+    · exact hfp
     · exact restored (.lr, 52) (by simp [pcCalleeSaved])
   · rw [popped_sp, restT.sp, State.withRegions_sp, vsp]
     exact BitVec.sub_add_cancel _ _

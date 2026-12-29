@@ -65,7 +65,7 @@ theorem montCallArithmetic_ct {base : BitVec 32} {len w o a b : Nat}
 
 theorem montCallRestore_ct : RelCT isa (fun s t => s.sp = t.sp) (.block MontCall.restore)
     (fun s t => s.sp = t.sp) :=
-  stackLoads_ct [(.r4, 4), (.r5, 8), (.r6, 12), (.r7, 16), (.r8, 20), (.r9, 24), (.r10, 28), (.r11, 32), (.lr, 36)]
+  stackLoads_ct [(.r4, 4), (.r5, 8), (.r6, 12), (.r7, 16), (.r8, 20), (.r9, 24), (.r10, 28), (.lr, 36)]
 
 theorem callBodyReady_of_entry (s : State) {base : BitVec 32} {len w o a b : Nat}
     (h : CallInput base len w o a b s) (u : State)

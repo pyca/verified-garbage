@@ -29,11 +29,12 @@ open VG.Impl.RsaKeyGen.Arm.Candidate (code trialSym trialWords trialConsts)
 open VG.Proof.MillerRabin.Arm (RoundImpl)
 open VG.Proof.Bignum.Arm (CallOp CallDbl)
 
-theorem cand_contract_correct [VG.Proof.Rsa.Arm.Keys.InvLaw] (v : RoundImpl) (M : CallOp) (D : CallDbl) (um : Bool) (s : State) (h : (Proof.RsaKeyGen.candidateContract (abi.withConsts trialConsts) 160).pre s) :
+theorem cand_contract_correct [VG.Proof.Rsa.Arm.Keys.InvLaw] (v : RoundImpl) (M : CallOp) (D : CallDbl) (um : Bool)
+    (hfp : noFp (code v.name v.code M.op D.dbl um) = true) (s : State) (h : (Proof.RsaKeyGen.candidateContract (abi.withConsts trialConsts) 160).pre s) :
     ∃ tr t, Exec isa (code v.name v.code M.op D.dbl um) s tr t ∧ abiPreserved s t ∧
       (Proof.RsaKeyGen.candidateContract (abi.withConsts trialConsts) 160).post s t := by
   have hc := cin_of_pre s h
-  obtain ⟨tr, t, run, preserved, r0, outs, used⟩ := cand_ok v M D um hc
+  obtain ⟨tr, t, run, preserved, r0, outs, used⟩ := cand_ok v M D um hfp hc
   refine ⟨tr, t, run, preserved, ?_⟩
   sig_post [Proof.RsaKeyGen.candidateContract, Proof.RsaKeyGen.candidateSig, abi, argRegs, reduceClassify, Loc.val,
     State.addr]
@@ -121,8 +122,9 @@ theorem cand_contract_sat : ∃ s, (Proof.RsaKeyGen.candidateContract (abi.withC
       exact Region.disjoint_of_sep (by decide)
 
 /-- `vg_rsa_keygen_candidate`, calling the round `v`. -/
-theorem cand_verified [VG.Proof.Rsa.Arm.Keys.InvLaw] (v : RoundImpl) (M : CallOp) (D : CallDbl) (um : Bool) :
+theorem cand_verified [VG.Proof.Rsa.Arm.Keys.InvLaw] (v : RoundImpl) (M : CallOp) (D : CallDbl) (um : Bool)
+    (hfp : noFp (code v.name v.code M.op D.dbl um) = true) :
     Verified target (code v.name v.code M.op D.dbl um) (Proof.RsaKeyGen.candidateContract (abi.withConsts trialConsts) 160) :=
-  ⟨cand_contract_correct v M D um, cand_contract_ct v M D um, cand_contract_sat⟩
+  ⟨cand_contract_correct v M D um hfp, cand_contract_ct v M D um, cand_contract_sat⟩
 
 end VG.Proof.RsaKeyGen.Arm.Cand
