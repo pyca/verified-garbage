@@ -1,0 +1,38 @@
+module
+
+public import VerifiedGarbage.Impl.Ecdsa.AArch64.CombLC
+public import VerifiedGarbage.Proof.Ecdsa.AArch64.CombL
+public import VerifiedGarbage.Proof.Weierstrass.AArch64.TCombLoopC
+import VerifiedGarbage.Proof.Ecdsa.AArch64.Lays
+import VerifiedGarbage.Proof.Framework.Omega
+
+/-!
+# ECDSA on AArch64: the fixed-base comb of many rounds, its products woven with the selections
+
+`CombLC.comb c w nc st r` computes `[k]G` (`combLC_ok`), by `TCombCfg.combLC_ok`'s comb.
+-/
+
+@[expose] public section
+
+namespace VG.Proof.Ecdsa.AArch64
+
+open VG VG.AArch64 VG.Impl.Mont.AArch64 VG.Impl.Mont VG.Impl.Weierstrass.AArch64 VG.Impl.Weierstrass
+open VG.Impl.Ecdsa.AArch64
+open VG.Proof.Mont.AArch64 VG.Proof.Mont VG.Proof.Weierstrass.AArch64 VG.Proof.Weierstrass Spec.Weierstrass
+open VG.Proof.Ecdsa.Verify.AArch64 (HFixed)
+
+/-- `CombLC.comb` is a comb for the signature. -/
+theorem combLC_ok {c : VG.Impl.Ecdsa.AArch64.Cfg} (hc : BaseCfgOk c) (hC : Law c.C) {w nc st r q : Nat}
+    {P : Point c.C} (h : CombLOk c w nc st r q P) (hnc : 3 ≤ nc) (hst : 2 ≤ st) {F : ProdField}
+    (hm : SelMadd (CombL.cfgL c w nc st) F)
+    (hload : (CombL.cfgL c w nc st).loadE.all (fun i => !clobbers i .x21) = true) :
+    CombCorrect c (CombLC.comb c w nc st r) := by
+  have hZ := h.hcomb hc hC
+  unfold CombLC.comb
+  intro base k T s
+  refine combWith_ok hc hC h ?_
+  intro base T s B g hs hM hF hsafe
+  exact VG.Proof.Weierstrass.AArch64.combLC_ok
+    ⟨⟨hZ.O, hZ.V, hZ.ord, hZ.kb, hnc, hst, hZ.sum, hZ.quiet, hload⟩, hs, hM, hF, hsafe⟩ hm
+
+end VG.Proof.Ecdsa.AArch64
