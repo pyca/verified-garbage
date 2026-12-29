@@ -56,12 +56,12 @@ include hS
 
 theorem fors_own_nm :
     ∀ i ∈ instrs (Impl.SlhDsa.X86_64.Verify.forsPk p { f with t4 := .block [] }), (!loadsMxcsr i) = true := by
-  apply List.all_eq_true.mp
+  rw [← List.all_eq_true, ← Code.allInstrs_eq]
   rcases hS with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> kernel_rfl
 
 theorem fors_own_sp :
     ∀ i ∈ instrs (Impl.SlhDsa.X86_64.Verify.forsPk p { f with t4 := .block [] }), (!Taint.clobbers i .rsp) = true := by
-  apply List.all_eq_true.mp
+  rw [← List.all_eq_true, ← Code.allInstrs_eq]
   rcases hS with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> kernel_rfl
 
 end
@@ -72,7 +72,7 @@ include hS
 
 theorem verify_own_nm :
     ∀ i ∈ instrs (Impl.SlhDsa.X86_64.Verify.verify p { f with t4 := .block [] } { gv with t1 := .block [], chains := .block [] }), (!loadsMxcsr i) = true := by
-  apply List.all_eq_true.mp
+  rw [← List.all_eq_true, ← Code.allInstrs_eq]
   rcases hS with rfl | rfl | rfl | rfl | rfl | rfl <;> kernel_rfl
 
 /-- No instruction of `verify`'s own code writes `rsp`, but as the push and pop of its frame. -/

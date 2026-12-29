@@ -22,6 +22,7 @@ import VerifiedGarbage.Proof.RsaPss.RISCV64.Hash
 import VerifiedGarbage.Proof.RsaPss.RISCV64.Sg.CTBlocks
 import VerifiedGarbage.Proof.Framework.RISCV64.FramedScrub
 import VerifiedGarbage.Proof.Framework.RISCV64.FramedArgs
+import VerifiedGarbage.Proof.Framework.RISCV64.ScrubCall
 import VerifiedGarbage.Proof.RsaPss.Local
 meta import VerifiedGarbage.Impl.RsaPss.RISCV64
 meta import VerifiedGarbage.Proof.RsaPkcs1Sig.RISCV64.Two
@@ -1184,14 +1185,40 @@ namespace VG.Proof.RsaPss.RISCV64.Fn
 open VG.RISCV64 VG.RISCV64.Scrub
 open VG.Proof.MdHashTable.RISCV64 (vars tables fnsOf fns3)
 
-theorem verifyPrecomputed_side :
-    scrubSide (Impl.RsaPss.RISCV64.verifyPrecomputed (fnsOf vars) (fns3 vars)) 336 32
-      [("hash", tables vars), ("mgf1", tables vars)] = true := by
+/-- The code with nothing in the place of the tables' functions keeps the frame pointer. -/
+private theorem stub_noFp :
+    (noFp (Impl.RsaPss.RISCV64.verifyPrecomputed ⟨[], [], [], [], []⟩ ⟨[], [], []⟩) &&
+      noFp (Impl.RsaPss.RISCV64.Sign.signP ⟨[], [], [], [], []⟩ ⟨[], [], []⟩)) = true := by
   lit_decide
 
+theorem verify_fill {f : Impl.RsaPss.RISCV64.MdFns} {N : List String}
+    (h1 : ∀ e ∈ f.init, e.1 ∈ N ∧ calleeSide e.2 208 = true) (h2 : ∀ e ∈ f.upd, e.1 ∈ N ∧ calleeSide e.2 208 = true)
+    (h3 : ∀ e ∈ f.fin, e.1 ∈ N ∧ calleeSide e.2 208 = true) (h4 : ∀ e ∈ f.comp, e.1 ∈ N ∧ calleeSide e.2 208 = true)
+    (h5 : ∀ e ∈ f.dig, e.1 ∈ N ∧ calleeSide e.2 208 = true) :
+    Fill 208 N (Impl.RsaPss.RISCV64.verifyPrecomputed ⟨[], [], [], [], []⟩ ⟨[], [], []⟩)
+      (Impl.RsaPss.RISCV64.verifyPrecomputed f ⟨f.init, f.upd, f.fin⟩) := by
+  fill_calls
+
+theorem sign_fill {f : Impl.RsaPss.RISCV64.MdFns} {N : List String}
+    (h1 : ∀ e ∈ f.init, e.1 ∈ N ∧ calleeSide e.2 208 = true) (h2 : ∀ e ∈ f.upd, e.1 ∈ N ∧ calleeSide e.2 208 = true)
+    (h3 : ∀ e ∈ f.fin, e.1 ∈ N ∧ calleeSide e.2 208 = true) (h4 : ∀ e ∈ f.comp, e.1 ∈ N ∧ calleeSide e.2 208 = true)
+    (h5 : ∀ e ∈ f.dig, e.1 ∈ N ∧ calleeSide e.2 208 = true) :
+    Fill 208 N (Impl.RsaPss.RISCV64.Sign.signP ⟨[], [], [], [], []⟩ ⟨[], [], []⟩)
+      (Impl.RsaPss.RISCV64.Sign.signP f ⟨f.init, f.upd, f.fin⟩) := by
+  fill_calls
+
+theorem verifyPrecomputed_noFp : noFp (Impl.RsaPss.RISCV64.verifyPrecomputed (fnsOf vars) (fns3 vars)) = true :=
+  let ⟨h1, h2, h3, h4, h5⟩ := Proof.MdHashTable.RISCV64.fnsOf_side
+  (verify_fill h1 h2 h3 h4 h5).noFp (Bool.and_eq_true_iff.mp stub_noFp).1
+
+/-- What the cleanup needs of the code but `noFp`, which the kernel evaluates
+with its calls only: it walks no instruction. -/
 theorem signPrecomputed_side :
     scrubSide (Impl.RsaPss.RISCV64.Sign.signP (fnsOf vars) (fns3 vars)) 3488 32
       [("hash", tables vars), ("mgf1", tables vars)] = true := by
+  obtain ⟨h1, h2, h3, h4, h5⟩ := Proof.MdHashTable.RISCV64.fnsOf_side
+  have hf := sign_fill h1 h2 h3 h4 h5
+  rw [scrubSide, show noFp (Impl.RsaPss.RISCV64.Sign.signP (fnsOf vars) (fns3 vars)) = true from hf.noFp (Bool.and_eq_true_iff.mp stub_noFp).2, Bool.and_true]
   lit_decide
 
 /-- What the cleanup needs of verification in its frame, which saves a frame record. -/
@@ -1214,7 +1241,7 @@ theorem verifyPrecomputed (h : OK vars vars) :
         (verify_sat_framed h) }
     (Proof.Rsa.RISCV64.Scrub.pssVerifyOut _ _ _) verifyPrecomputed_sideF
     (fpSafe_scrubAll_framedArgs (k := 8) (Proof.RsaPss.verifyPrecomputedMdTable_local _) (verify_ok h)
-      (of_scrubSide verifyPrecomputed_side).2.2.2.2.2 (verify_sat_framed h))
+      verifyPrecomputed_noFp (verify_sat_framed h))
 
 theorem signPrecomputed (h : OK vars vars) :
     VerifiedScrubbed target (Impl.RsaPss.RISCV64.Fn.signPrecomputed (fnsOf vars) (fns3 vars))

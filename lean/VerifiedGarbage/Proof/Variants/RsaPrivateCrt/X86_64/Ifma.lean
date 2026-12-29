@@ -144,11 +144,36 @@ theorem codeP_noMx :
       pPhase Mont.fnAdx.mm (CrtExpL.w4 Mont.fnAdx).code)).allInstrs (fun i => !loadsMxcsr i) = true := by
   decide +kernel
 
-/-- Neither instance's code with the calls inlined writes `rbp`. -/
+theorem inline2048 :
+    (CrtIfma.codeP CrtIfma.lay2048 CallMont.adx.mm Impl.Rsa.X86_64.CrtIfma.wideCall Impl.Rsa.X86_64.CrtIfma.twoCall Impl.Rsa.X86_64.CrtIfma.restCall).inlineAll = CrtIfma.codeP CrtIfma.lay2048 Mont.fnAdx.mm := by
+  kernel_rfl
+
+theorem inline2048z :
+    (CrtIfma.codeP CrtIfma.lay2048z CallMont.adx.mm Impl.Rsa.X86_64.CrtIfma.wideCall Impl.Rsa.X86_64.CrtIfma.twoCall Impl.Rsa.X86_64.CrtIfma.restCall).inlineAll = CrtIfma.codeP CrtIfma.lay2048z Mont.fnAdx.mm := by
+  kernel_rfl
+
+/-- What a caller's cleanup needs of the two instances' code (`CrtImpl.sideP`),
+which says that neither writes `rbp`. -/
+theorem codeP_side :
+    X86_64.Scrub.calleeSide (CrtIfma.codeP CrtIfma.lay2048 CallMont.adx.mm Impl.Rsa.X86_64.CrtIfma.wideCall Impl.Rsa.X86_64.CrtIfma.twoCall Impl.Rsa.X86_64.CrtIfma.restCall) 2 16 = true ∧
+    X86_64.Scrub.calleeSide (CrtIfma.codeP CrtIfma.lay2048z CallMont.adx.mm Impl.Rsa.X86_64.CrtIfma.wideCall Impl.Rsa.X86_64.CrtIfma.twoCall Impl.Rsa.X86_64.CrtIfma.restCall) 2 16 = true := by
+  lit_decide
+
+theorem noFp_of_side {c : Prog isa} {k n : Nat} (h : X86_64.Scrub.calleeSide c k n = true) : noFp c = true := by
+  rw [X86_64.Scrub.calleeSide_eq, Bool.and_eq_true, Bool.and_eq_true] at h
+  exact (X86_64.Scrub.lvAll_split h.1.2).2
+
+theorem noFp_inlineAll {c : Prog isa} (h : noFp c = true) : noFp c.inlineAll = true := by
+  have h' : c.allInstrs (fun i => !Taint.clobbers i .rbp) = true :=
+    (Code.allInstrs_eq _ c).trans (List.all_eq_true.mpr fun i hi => Code.all_instrs h i hi)
+  have h2 := (Code.allInstrs_eq _ _).symm.trans (Code.allInstrs_inlineAll h')
+  exact noFp_of_instrs fun i hi => by simpa using List.all_eq_true.mp h2 i hi
+
+/-- Nor does it with the calls inlined. -/
 theorem codeP_fp :
     noFp (CrtIfma.codeP CrtIfma.lay2048 Mont.fnAdx.mm) = true ∧
-    noFp (CrtIfma.codeP CrtIfma.lay2048z Mont.fnAdx.mm) = true := by
-  decide +kernel
+    noFp (CrtIfma.codeP CrtIfma.lay2048z Mont.fnAdx.mm) = true :=
+  ⟨inline2048 ▸ noFp_inlineAll (noFp_of_side codeP_side.1), inline2048z ▸ noFp_inlineAll (noFp_of_side codeP_side.2)⟩
 
 /-- What `l2`'s instance needs of its code with the calls inlined. -/
 theorem codeP_inlined {l2 : CrtIfma.Lay} (h2 : Lay2 l2) :
@@ -158,14 +183,6 @@ theorem codeP_inlined {l2 : CrtIfma.Lay} (h2 : Lay2 l2) :
   ⟨Ifma.codeP_correct h2 Mont.fnAdx codeP_noMx.1 codeP_noMx.2.1 codeP_noMx.2.2.1 codeP_noMx.2.2.2
     (by rcases h2 with rfl | rfl; exacts [codeP_fp.1, codeP_fp.2]),
     Ifma.codeP_constantTime Mont.fnAdx h2 codeP_noMx.2.1 codeP_noMx.2.2.1⟩
-
-theorem inline2048 :
-    (CrtIfma.codeP CrtIfma.lay2048 CallMont.adx.mm Impl.Rsa.X86_64.CrtIfma.wideCall Impl.Rsa.X86_64.CrtIfma.twoCall Impl.Rsa.X86_64.CrtIfma.restCall).inlineAll = CrtIfma.codeP CrtIfma.lay2048 Mont.fnAdx.mm := by
-  kernel_rfl
-
-theorem inline2048z :
-    (CrtIfma.codeP CrtIfma.lay2048z CallMont.adx.mm Impl.Rsa.X86_64.CrtIfma.wideCall Impl.Rsa.X86_64.CrtIfma.twoCall Impl.Rsa.X86_64.CrtIfma.restCall).inlineAll = CrtIfma.codeP CrtIfma.lay2048z Mont.fnAdx.mm := by
-  kernel_rfl
 
 def variant : CrtImpl where
   pubOp := VG.Proof.Variants.RsaPublicPrecomputed.X86_64.Ifma.variant
@@ -178,7 +195,7 @@ def variant : CrtImpl where
   nospP := noSp_of (Code.noRsp_of_bits rfl codeP_bits.1)
   spSafeP := Code.spSafe_of_bits rfl codeP_bits.1
   level := .evex
-  sideP := by lit_decide
+  sideP := by exact codeP_side.1
   upP := fun h => by cases h
   suffix := "_ifma"
   features := ["avx", "avx512f", "avx512ifma", "avx512vl", "bmi2", "adx"]
@@ -197,7 +214,7 @@ def variant512 : CrtImpl where
   nospP := noSp_of (Code.noRsp_of_bits rfl codeP_bits.2)
   spSafeP := Code.spSafe_of_bits rfl codeP_bits.2
   level := .evex
-  sideP := by lit_decide
+  sideP := by exact codeP_side.2
   upP := fun h => by cases h
   suffix := "_ifma512"
   features := ["avx", "avx512f", "avx512ifma", "avx512vl", "bmi2", "adx"]

@@ -2047,31 +2047,48 @@ theorem wn_eq (v : GcmImpl) : Impl.AesGcmSiv.AArch64.Fn.wn v.calls = gsivWn v :=
 theorem wn_cases {c : Calls} (h : CallsOk c) : Impl.AesGcmSiv.AArch64.Fn.wn c = 2272 ∨ Impl.AesGcmSiv.AArch64.Fn.wn c = 3808 := by
   rcases h.scratch with h | h <;> simp [Impl.AesGcmSiv.AArch64.Fn.wn, h]
 
+/-- What the cleanups need of the code with holes, in one evaluation: a function's frames of different
+sizes hold the same code. -/
+private theorem sides :
+    calleeSide (withStackArgScratch (2272 + 16) 0 (Impl.AesGcmSiv.AArch64.«seal» { holes with chunkLeaf := true })) own = true ∧
+    calleeSide (withStackArgScratch (2272 + 16) 0 (Impl.AesGcmSiv.AArch64.Stitch.«seal» false holes)) own = true ∧
+    calleeSide (withStackArgScratch (2272 + 16) 0 (Impl.AesGcmSiv.AArch64.Stitch.«seal» true holes)) own = true ∧
+    calleeSide (withStackArgScratch (3808 + 16) 0 (Impl.AesGcmSiv.AArch64.«seal» { holes with chunkLeaf := true })) own = true ∧
+    calleeSide (withStackArgScratch (3808 + 16) 0 (Impl.AesGcmSiv.AArch64.Stitch.«seal» false holes)) own = true ∧
+    calleeSide (withStackArgScratch (3808 + 16) 0 (Impl.AesGcmSiv.AArch64.Stitch.«seal» true holes)) own = true ∧
+    calleeSide (withStackArgScratch (2272 + 16) 0 (Impl.AesGcmSiv.AArch64.«open» { holes with chunkLeaf := true })) own = true ∧
+    calleeSide (withStackArgScratch (2272 + 16) 0 (Impl.AesGcmSiv.AArch64.Stitch.«open» false holes)) own = true ∧
+    calleeSide (withStackArgScratch (2272 + 16) 0 (Impl.AesGcmSiv.AArch64.Stitch.«open» true holes)) own = true ∧
+    calleeSide (withStackArgScratch (3808 + 16) 0 (Impl.AesGcmSiv.AArch64.«open» { holes with chunkLeaf := true })) own = true ∧
+    calleeSide (withStackArgScratch (3808 + 16) 0 (Impl.AesGcmSiv.AArch64.Stitch.«open» false holes)) own = true ∧
+    calleeSide (withStackArgScratch (3808 + 16) 0 (Impl.AesGcmSiv.AArch64.Stitch.«open» true holes)) own = true := by
+  lit_decide
+
 theorem seal_side {c : Calls} (hc : CallsOk c) :
     scrubSide (withStackArgScratch (Impl.AesGcmSiv.AArch64.Fn.wn c + 16) 0 (Impl.AesGcmSiv.AArch64.Fn.sealCode c)) (Impl.AesGcmSiv.AArch64.Fn.wn c + 16) 0 own [] = true := by
   obtain ⟨_, _, _, _, pm, st, _⟩ := c
   rcases wn_cases hc with h | h <;> rw [h] <;> cases pm <;> cases st
-  · exact side_of_holes hc fnOk_nil (withStackArgScratch (2272 + 16) 0 (Impl.AesGcmSiv.AArch64.«seal» { holes with chunkLeaf := true }))
-  · exact side_of_holes hc fnOk_nil (withStackArgScratch (2272 + 16) 0 (Impl.AesGcmSiv.AArch64.«seal» { holes with chunkLeaf := true }))
-  · exact side_of_holes hc fnOk_nil (withStackArgScratch (2272 + 16) 0 (Impl.AesGcmSiv.AArch64.Stitch.«seal» false holes))
-  · exact side_of_holes hc fnOk_nil (withStackArgScratch (2272 + 16) 0 (Impl.AesGcmSiv.AArch64.Stitch.«seal» true holes))
-  · exact side_of_holes hc fnOk_nil (withStackArgScratch (3808 + 16) 0 (Impl.AesGcmSiv.AArch64.«seal» { holes with chunkLeaf := true }))
-  · exact side_of_holes hc fnOk_nil (withStackArgScratch (3808 + 16) 0 (Impl.AesGcmSiv.AArch64.«seal» { holes with chunkLeaf := true }))
-  · exact side_of_holes hc fnOk_nil (withStackArgScratch (3808 + 16) 0 (Impl.AesGcmSiv.AArch64.Stitch.«seal» false holes))
-  · exact side_of_holes hc fnOk_nil (withStackArgScratch (3808 + 16) 0 (Impl.AesGcmSiv.AArch64.Stitch.«seal» true holes))
+  · exact side_of_holes hc fnOk_nil (withStackArgScratch (2272 + 16) 0 (Impl.AesGcmSiv.AArch64.«seal» { holes with chunkLeaf := true })) (he := by exact sides.1)
+  · exact side_of_holes hc fnOk_nil (withStackArgScratch (2272 + 16) 0 (Impl.AesGcmSiv.AArch64.«seal» { holes with chunkLeaf := true })) (he := by exact sides.1)
+  · exact side_of_holes hc fnOk_nil (withStackArgScratch (2272 + 16) 0 (Impl.AesGcmSiv.AArch64.Stitch.«seal» false holes)) (he := by exact sides.2.1)
+  · exact side_of_holes hc fnOk_nil (withStackArgScratch (2272 + 16) 0 (Impl.AesGcmSiv.AArch64.Stitch.«seal» true holes)) (he := by exact sides.2.2.1)
+  · exact side_of_holes hc fnOk_nil (withStackArgScratch (3808 + 16) 0 (Impl.AesGcmSiv.AArch64.«seal» { holes with chunkLeaf := true })) (he := by exact sides.2.2.2.1)
+  · exact side_of_holes hc fnOk_nil (withStackArgScratch (3808 + 16) 0 (Impl.AesGcmSiv.AArch64.«seal» { holes with chunkLeaf := true })) (he := by exact sides.2.2.2.1)
+  · exact side_of_holes hc fnOk_nil (withStackArgScratch (3808 + 16) 0 (Impl.AesGcmSiv.AArch64.Stitch.«seal» false holes)) (he := by exact sides.2.2.2.2.1)
+  · exact side_of_holes hc fnOk_nil (withStackArgScratch (3808 + 16) 0 (Impl.AesGcmSiv.AArch64.Stitch.«seal» true holes)) (he := by exact sides.2.2.2.2.2.1)
 
 theorem open_side {c : Calls} (hc : CallsOk c) :
     scrubSide (withStackArgScratch (Impl.AesGcmSiv.AArch64.Fn.wn c + 16) 0 (Impl.AesGcmSiv.AArch64.Fn.openCode c)) (Impl.AesGcmSiv.AArch64.Fn.wn c + 16) 32 own [] = true := by
   obtain ⟨_, _, _, _, pm, st, _⟩ := c
   rcases wn_cases hc with h | h <;> rw [h] <;> cases pm <;> cases st
-  · exact side_of_holes hc fnOk_nil (withStackArgScratch (2272 + 16) 0 (Impl.AesGcmSiv.AArch64.«open» { holes with chunkLeaf := true }))
-  · exact side_of_holes hc fnOk_nil (withStackArgScratch (2272 + 16) 0 (Impl.AesGcmSiv.AArch64.«open» { holes with chunkLeaf := true }))
-  · exact side_of_holes hc fnOk_nil (withStackArgScratch (2272 + 16) 0 (Impl.AesGcmSiv.AArch64.Stitch.«open» false holes))
-  · exact side_of_holes hc fnOk_nil (withStackArgScratch (2272 + 16) 0 (Impl.AesGcmSiv.AArch64.Stitch.«open» true holes))
-  · exact side_of_holes hc fnOk_nil (withStackArgScratch (3808 + 16) 0 (Impl.AesGcmSiv.AArch64.«open» { holes with chunkLeaf := true }))
-  · exact side_of_holes hc fnOk_nil (withStackArgScratch (3808 + 16) 0 (Impl.AesGcmSiv.AArch64.«open» { holes with chunkLeaf := true }))
-  · exact side_of_holes hc fnOk_nil (withStackArgScratch (3808 + 16) 0 (Impl.AesGcmSiv.AArch64.Stitch.«open» false holes))
-  · exact side_of_holes hc fnOk_nil (withStackArgScratch (3808 + 16) 0 (Impl.AesGcmSiv.AArch64.Stitch.«open» true holes))
+  · exact side_of_holes hc fnOk_nil (withStackArgScratch (2272 + 16) 0 (Impl.AesGcmSiv.AArch64.«open» { holes with chunkLeaf := true })) (he := by exact sides.2.2.2.2.2.2.1)
+  · exact side_of_holes hc fnOk_nil (withStackArgScratch (2272 + 16) 0 (Impl.AesGcmSiv.AArch64.«open» { holes with chunkLeaf := true })) (he := by exact sides.2.2.2.2.2.2.1)
+  · exact side_of_holes hc fnOk_nil (withStackArgScratch (2272 + 16) 0 (Impl.AesGcmSiv.AArch64.Stitch.«open» false holes)) (he := by exact sides.2.2.2.2.2.2.2.1)
+  · exact side_of_holes hc fnOk_nil (withStackArgScratch (2272 + 16) 0 (Impl.AesGcmSiv.AArch64.Stitch.«open» true holes)) (he := by exact sides.2.2.2.2.2.2.2.2.1)
+  · exact side_of_holes hc fnOk_nil (withStackArgScratch (3808 + 16) 0 (Impl.AesGcmSiv.AArch64.«open» { holes with chunkLeaf := true })) (he := by exact sides.2.2.2.2.2.2.2.2.2.1)
+  · exact side_of_holes hc fnOk_nil (withStackArgScratch (3808 + 16) 0 (Impl.AesGcmSiv.AArch64.«open» { holes with chunkLeaf := true })) (he := by exact sides.2.2.2.2.2.2.2.2.2.1)
+  · exact side_of_holes hc fnOk_nil (withStackArgScratch (3808 + 16) 0 (Impl.AesGcmSiv.AArch64.Stitch.«open» false holes)) (he := by exact sides.2.2.2.2.2.2.2.2.2.2.1)
+  · exact side_of_holes hc fnOk_nil (withStackArgScratch (3808 + 16) 0 (Impl.AesGcmSiv.AArch64.Stitch.«open» true holes)) (he := by exact sides.2.2.2.2.2.2.2.2.2.2.2)
 
 /-- `vg_aes_gcm_siv_seal` as emitted, cleanup included. -/
 theorem seal_scrubbed (g : GcmVariant) :

@@ -8,6 +8,7 @@ public import VerifiedGarbage.Proof.Hmac.Stream.RISCV64.Init
 public import VerifiedGarbage.Proof.Framework.RISCV64.ScrubCall
 import VerifiedGarbage.Proof.Framework.Mem
 import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.Hmac.Stream.RISCV64.Sides
 
 /-!
 # Tables of the interface `Hmac` on RISC-V
@@ -68,38 +69,57 @@ abbrev G : Spec.Mgf1.Hash := w.t.l.G
 
 end HVar
 
+open VG.Proof.Hmac.Stream.RISCV64 VG.RISCV64.Scrub in
+/-- `HVar.scrub`, from the streaming functions' (`streams`) and HMAC's code around them. -/
+private theorem scrub_of {H : Hash} (h : StreamSide H) (hF : H.F ≤ 208)
+    (hs : (calleeSide (stub H).init 304 && calleeSide (stub H).finalize 304) = true) :
+    (calleeSide H.init 512 && calleeSide H.updC 512 && calleeSide H.finalize 512) = true := by
+  rw [Bool.and_eq_true] at hs
+  rw [calleeSide_of_fill (init_fill h) hs.1 (Nat.add_le_add_left hF 304),
+    calleeSide_of_fill (finalize_fill h) hs.2 (Nat.add_le_add_left hF 304),
+    calleeSide_mono h.upd (Nat.le_trans hF (by decide))]
+  rfl
+
 open VG.Proof.Hmac.Stream.RISCV64 in
 def md5W : HVar :=
   ⟨Proof.HashTable.RISCV64.md5V, (Spec.Hmac.md5I.initAnyKeyApi.name ++ "_core"), (Spec.Hmac.md5I.finalizeApi.name ++ "_core"),
-    Md5.init_ct, Md5.fin_ct, rfl, by lit_decide⟩
+    Md5.init_ct, Md5.fin_ct, rfl,
+    by exact scrub_of streams.md5 (by decide) (by lit_decide)⟩
 open VG.Proof.Hmac.Stream.RISCV64 in
 def sha1W : HVar :=
   ⟨Proof.HashTable.RISCV64.sha1V, (Spec.Hmac.sha1I.initAnyKeyApi.name ++ "_core"), (Spec.Hmac.sha1I.finalizeApi.name ++ "_core"),
-    Sha1.init_ct, Sha1.fin_ct, rfl, by lit_decide⟩
+    Sha1.init_ct, Sha1.fin_ct, rfl,
+    by exact scrub_of streams.sha1 (by decide) (by lit_decide)⟩
 open VG.Proof.Hmac.Stream.RISCV64 in
 def sha224W : HVar :=
   ⟨Proof.HashTable.RISCV64.sha224V, (Spec.Hmac.sha224I.initAnyKeyApi.name ++ "_core"), (Spec.Hmac.sha224I.finalizeApi.name ++ "_core"),
-    Sha224.init_ct, Sha224.fin_ct, rfl, by lit_decide⟩
+    Sha224.init_ct, Sha224.fin_ct, rfl,
+    by exact scrub_of streams.sha224 (by decide) (by lit_decide)⟩
 open VG.Proof.Hmac.Stream.RISCV64 in
 def sha256W : HVar :=
   ⟨Proof.HashTable.RISCV64.sha256V, (Spec.Hmac.sha256I.initAnyKeyApi.name ++ "_core"), (Spec.Hmac.sha256I.finalizeApi.name ++ "_core"),
-    Sha256.init_ct, Sha256.fin_ct, rfl, by lit_decide⟩
+    Sha256.init_ct, Sha256.fin_ct, rfl,
+    by exact scrub_of streams.sha256 (by decide) (by lit_decide)⟩
 open VG.Proof.Hmac.Stream.RISCV64 in
 def sha384W : HVar :=
   ⟨Proof.HashTable.RISCV64.sha384V, (Spec.Hmac.sha384I.initAnyKeyApi.name ++ "_core"), (Spec.Hmac.sha384I.finalizeApi.name ++ "_core"),
-    Sha384.init_ct, Sha384.fin_ct, rfl, by lit_decide⟩
+    Sha384.init_ct, Sha384.fin_ct, rfl,
+    by exact scrub_of streams.sha384 (by decide) (by lit_decide)⟩
 open VG.Proof.Hmac.Stream.RISCV64 in
 def sha512W : HVar :=
   ⟨Proof.HashTable.RISCV64.sha512V, (Spec.Hmac.sha512I.initAnyKeyApi.name ++ "_core"), (Spec.Hmac.sha512I.finalizeApi.name ++ "_core"),
-    Sha512.init_ct, Sha512.fin_ct, rfl, by lit_decide⟩
+    Sha512.init_ct, Sha512.fin_ct, rfl,
+    by exact scrub_of streams.sha512 (by decide) (by lit_decide)⟩
 open VG.Proof.Hmac.Stream.RISCV64 in
 def sha512_224W : HVar :=
   ⟨Proof.HashTable.RISCV64.sha512_224V, (Spec.Hmac.sha512_224I.initAnyKeyApi.name ++ "_core"),
-    (Spec.Hmac.sha512_224I.finalizeApi.name ++ "_core"), Sha512_224.init_ct, Sha512_224.fin_ct, rfl, by lit_decide⟩
+    (Spec.Hmac.sha512_224I.finalizeApi.name ++ "_core"), Sha512_224.init_ct, Sha512_224.fin_ct, rfl,
+    by exact scrub_of streams.sha512_224 (by decide) (by lit_decide)⟩
 open VG.Proof.Hmac.Stream.RISCV64 in
 def sha512_256W : HVar :=
   ⟨Proof.HashTable.RISCV64.sha512_256V, (Spec.Hmac.sha512_256I.initAnyKeyApi.name ++ "_core"),
-    (Spec.Hmac.sha512_256I.finalizeApi.name ++ "_core"), Sha512_256.init_ct, Sha512_256.fin_ct, rfl, by lit_decide⟩
+    (Spec.Hmac.sha512_256I.finalizeApi.name ++ "_core"), Sha512_256.init_ct, Sha512_256.fin_ct, rfl,
+    by exact scrub_of streams.sha512_256 (by decide) (by lit_decide)⟩
 
 /-- The table of `w`'s HMAC, `VG_HMAC_<HASH>`. -/
 def tableOf (w : HVar) : FnTable where
