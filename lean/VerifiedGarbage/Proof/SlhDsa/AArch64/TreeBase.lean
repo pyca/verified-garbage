@@ -2,6 +2,7 @@ module
 
 -- separate module: the helpers every proof of the trees (xmssTree, forsSign, the verification functions) shares
 
+public import VerifiedGarbage.Proof.MlKem.AArch64.Wp
 public import VerifiedGarbage.Proof.SlhDsa.AArch64.Contracts
 public import VerifiedGarbage.Proof.Framework.AArch64.Steps
 public import VerifiedGarbage.Proof.Framework.AArch64.Taint
@@ -373,5 +374,63 @@ theorem wp_strb {t n : Reg} {off : Nat} {a : Addr} (ho : off < 4096)
     hout, State.read, Size.bits, BitVec.setWidth_setWidth_of_le _ (show 8 ≤ 32 by decide), Nat.mul_one]
 
 end
+
+/-! ## The loop over the lanes `A` -/
+
+/-- `subs` of a public counter, and a loop's condition after it. -/
+theorem nz_sub {x y : Nat} (hx : x < 2 ^ 64) (hy : y < 2 ^ 64) :
+    (BitVec.ofNat 64 x - BitVec.ofNat 64 y != 0) = decide (x ≠ y) := by
+  have : (BitVec.ofNat 64 x - BitVec.ofNat 64 y = 0) ↔ x = y := by
+    constructor
+    · intro e
+      have e2 := congrArg BitVec.toNat e
+      rw [BitVec.toNat_sub, BitVec.toNat_ofNat, BitVec.toNat_ofNat, show (0 : BitVec 64).toNat = 0 from rfl] at e2
+      omega
+    · rintro rfl; simp
+  rw [Bool.eq_iff_iff, bne_iff_ne, decide_eq_true_eq]
+  exact not_congr this
+
+/-- Lane 0's offset `o` from `scratch` moved on by `k` lanes. -/
+theorem lane_off (S : Addr) (k o : Nat) :
+    at' S (128 * k) + BitVec.ofNat 64 (Layout.laneA 0 + o) = at' S (Layout.laneA k + o) := by
+  rw [at_add, laneA_eq, laneA_eq, show 128 * k + (3136 + 128 * 0 + o) = 3136 + 128 * k + o by omega]
+
+/-- `overLanes r c`: `P k` holds after `k` lanes, if it does not depend on
+`x9` and `r`. -/
+theorem overLanes_ok {S : Addr} {r : Reg} (hr : r ≠ .x9) (hr' : r ≠ .x19) {c : List Instr} {t : State}
+    {P : Nat → State → Prop} (h19 : t.gpr .x19 = S) (hP0 : P 0 t)
+    (hP : ∀ {k u v}, P k u → MlKem.AArch64.Only [.x9, r] u v → P k v)
+    (step : ∀ k < 4, ∀ u, u.gpr .x19 = S → u.gpr r = at' S (128 * k) → P k u →
+      WP isa (.block c) u fun u' => u'.gpr .x19 = S ∧ u'.gpr r = u.gpr r ∧ P (k + 1) u') :
+    WP isa (Impl.SlhDsa.AArch64.overLanes r c) t (P 4) := by
+  have only : ∀ {u v : State} {x : BitVec 64} {d : Reg}, d = .x9 ∨ d = r → Up u v d x → MlKem.AArch64.Only [.x9, r] u v :=
+    fun hd e => ⟨fun q hq => e.other q (by
+        simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hq
+        rcases hd with rfl | rfl
+        · exact hq.1
+        · exact hq.2), e.mem, e.rd, e.wr, e.sp, fun q _ => by rw [e.v]⟩
+  unfold Impl.SlhDsa.AArch64.overLanes
+  refine WP.seq (wp_mov fun t₁ e₁ => WP.block_nil ?_)
+  refine wpLoop (I := fun m u => ∃ k, k + m = 4 ∧ 0 < m ∧ u.gpr .x19 = S ∧ u.gpr r = at' S (128 * k) ∧ P k u)
+    (fun m => decide (m ≠ 1)) (fun m => m - 1) (fun m u ⟨k, hk, hm, g19, g10, hu⟩ => ?_) 4
+    ⟨0, rfl, by decide, by rw [e₁.other _ (Ne.symm hr'), h19],
+      by rw [e₁.gpr, h19]; exact (BitVec.add_zero _).symm, hP hP0 (only (.inr rfl) e₁)⟩
+  refine WP.block_append (WP.mono (step k (by omega) u g19 g10 hu) fun v ⟨v19, v10, hv⟩ => ?_)
+  refine wp_addi (by decide) fun v₂ e₂ => wp_subr fun v₃ e₃ => wp_subi (by decide) fun v₄ e₄ => WP.block_nil ?_
+  have w10 : v₂.gpr r = at' S (128 * (k + 1)) := by
+    rw [e₂.gpr, v10, g10, at_add]; rfl
+  have w19 : v₂.gpr .x19 = S := by rw [e₂.other _ (Ne.symm hr'), v19]
+  have w9 : v₄.gpr .x9 = BitVec.ofNat 64 (128 * (k + 1)) - BitVec.ofNat 64 512 := by
+    rw [e₄.gpr, e₃.gpr, w10, w19, at', BitVec.add_comm, BitVec.add_sub_cancel]; rfl
+  have hv₄ : P (k + 1) v₄ := hP (hP (hP hv (only (.inr rfl) e₂)) (only (.inl rfl) e₃)) (only (.inl rfl) e₄)
+  refine ⟨?_, fun h => ?_, fun h => ?_⟩
+  · show some (v₄.read .x .x9 != 0) = _
+    rw [State.read, BitVec.setWidth_eq, w9, nz_sub (by omega) (by decide)]
+    congr 1; rw [decide_eq_decide]; omega
+  · have : m = 1 := by simpa using h
+    rw [show 4 = k + 1 by omega]; exact hv₄
+  · simp only [decide_eq_true_eq] at h
+    exact ⟨by omega, k + 1, by omega, by omega, by rw [e₄.other _ (by decide), e₃.other _ (by decide), w19],
+      by rw [e₄.other _ hr, e₃.other _ hr, w10], hv₄⟩
 
 end VG.Proof.SlhDsa.AArch64.TreeBase

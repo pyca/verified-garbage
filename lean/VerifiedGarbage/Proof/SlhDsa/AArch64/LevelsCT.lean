@@ -64,7 +64,7 @@ theorem ct_scan (hr : ∀ x y, P x y → x.sp = y.sp ∧ ∀ r ∈ [Reg.x20, .x2
   rcases hL with rfl | rfl | rfl <;> exact taintR _ hr (by taint_decide)
 
 theorem ct_lanes (hr : ∀ x y, P x y → x.sp = y.sp ∧ ∀ r ∈ [Reg.x19, .x20, .x24], x.gpr r = y.gpr r) :
-    RelCT isa P (.block (Tree.levelLanes L)) fun _ _ => True := by
+    RelCT isa P (Tree.levelLanes L) fun _ _ => True := by
   rcases hL with rfl | rfl | rfl <;> exact taintR _ hr (by taint_decide)
 
 theorem ct_args (hr : ∀ x y, P x y → x.sp = y.sp ∧ ∀ r ∈ [Reg.x19], x.gpr r = y.gpr r) :
@@ -188,7 +188,7 @@ theorem gb_eq {hE₁ : Entry p σ₁ S AU idx₁ c h z₀ pk₁ a₁} {hE₂ : E
 theorem lanes_gb (hE : Entry p σ₁ S AU idx₁ c h z₀ pk₁ a₁) (hz : Sz p) {z P : Nat} {L : List (List Byte)}
     {t₀ : State} (hs : LvStart hE t₀ L z P) {g : Nat} (hjP : 4 * g < P) {u : State}
     (hI : LvI hE t₀ L z P (4 * g) u) :
-    WP isa (.block (Tree.levelLanes ⟨p.n, p.len⟩)) u (GB hE (4 * g) P) := by
+    WP isa (Tree.levelLanes ⟨p.n, p.len⟩) u (GB hE (4 * g) P) := by
   have hc13 := hE.c_le hz
   have hbase : baseA σ₁ S < 2 ^ 32 := hE.v1
   have hB : baseA σ₁ S / 2 ^ (z + 1) ≤ baseA σ₁ S / 2 := by
@@ -355,7 +355,7 @@ theorem levels_ct {p : Params} (hz : Sz p) (T : Thash4Impl p.family p.n) (name :
 /-- `levels`'s frames are its permutation's, at most 32 bytes deep. -/
 theorem levels_depth (L : Layout) (name : String) {t4 : Prog isa} (h : t4.aarch64Depth ≤ 3) :
     (Tree.levels L name t4).aarch64Depth ≤ 3 := by
-  simp [Tree.levels, Tree.align, Tree.heightBody, Tree.levelBody, thashCall, Code.aarch64Depth, h]
+  simp [Tree.levels, Tree.align, Tree.heightBody, Tree.levelBody, Tree.levelLanes, overLanes, thashCall, Code.aarch64Depth, h]
 
 /-- A call of `levels`, given its precondition at the call's entry
 (narrowed to the regions `rd` and `wr`). -/

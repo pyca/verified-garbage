@@ -80,19 +80,16 @@ theorem ct_argsB (hr : Agree P [.x19]) :
 
 /-- The lanes for the private key values. -/
 theorem ct_lanes (hr : Agree P [.x19, .x25, .x26, .x27]) :
-    RelCT isa P (.block (([.add .x .x10 .x27 .x25, .add .x .x10 .x10 .x26] : List Instr) ++
-      (List.range 4).flatMap (fun k' => leafAdrs ⟨p.n, p.len⟩ 6 k' ++
-        copyWords .x19 (Layout.laneA k' + (⟨p.n, p.len⟩ : Layout).msgOff) .x19 Layout.oSkSeed
-          ((⟨p.n, p.len⟩ : Layout).n / 8)))) fun _ _ => True := by
+    RelCT isa P (.seq (.block [.add .x .x11 .x27 .x25, .add .x .x11 .x11 .x26])
+      (Impl.SlhDsa.AArch64.overLanes .x10 (leafLane ⟨p.n, p.len⟩))) fun _ _ => True := by
   have hl := hz.len
   rcases hA with ⟨hn, -, -⟩ | ⟨hn, -, -⟩ | ⟨hn, -, -⟩ | ⟨hn, -, -⟩ | ⟨hn, -, -⟩ | ⟨hn, -, -⟩ <;>
     simp only [hl, hn] <;> exact taintR _ hr (by taint_decide)
 
 /-- The capture of the private key values, and the type of the leaves. -/
 theorem ct_cap (hr : Agree P [.x19, .x24, .x25, .x26]) :
-    RelCT isa P (.block (([.add .x .x11 .x25 .x26] : List Instr) ++
-      (List.range 4).flatMap (captureSk ⟨p.n, p.len⟩) ++
-      (List.range 4).flatMap (fun k' => setField .x19 (Layout.laneA k' + (⟨p.n, p.len⟩ : Layout).adrsOff + 16) 3)))
+    RelCT isa P (.seq (.block [.add .x .x11 .x25 .x26])
+      (Impl.SlhDsa.AArch64.overLanes .x10 (captureLane ⟨p.n, p.len⟩)))
       fun _ _ => True := by
   have hl := hz.len
   rcases hA with ⟨hn, -, -⟩ | ⟨hn, -, -⟩ | ⟨hn, -, -⟩ | ⟨hn, -, -⟩ | ⟨hn, -, -⟩ | ⟨hn, -, -⟩ <;>

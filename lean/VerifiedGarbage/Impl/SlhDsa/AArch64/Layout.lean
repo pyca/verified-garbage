@@ -182,6 +182,14 @@ def zeroWords (t : Reg) (d w : Nat) : List Instr :=
   .vop (.movi0 .v16) :: (List.range (w / 2)).map (fun i => .strq .v16 t (d + 16 * i)) ++
     (if w % 2 = 1 then [.movz .x .x14 0 0, .str .x .x14 t (d + 16 * (w / 2))] else [])
 
+/-- The code `c` for each of the four lanes `A` in turn, with `r` at `scratch`
+moved on by the lane's number of lanes, so that lane 0's offsets from it are
+the lane's. -/
+def overLanes (r : Reg) (c : List Instr) : Prog isa :=
+  .seq (.block [.addImm .x r .x19 0])
+    (.loop (.block (c ++ [.addImm .x r r Layout.strideA, .sub .x .x9 r .x19, .subImm .x .x9 .x9 (4 * Layout.strideA)]))
+      (.nonzero .x .x9))
+
 /-- `r ← r·n` (`n` 16, 24 or 32), through `tmp`. -/
 def mulN (n : Nat) (r tmp : Reg) : List Instr :=
   if n = 24 then [.lsl .x tmp r 3, .lsl .x r r 4, .add .x r r tmp]
