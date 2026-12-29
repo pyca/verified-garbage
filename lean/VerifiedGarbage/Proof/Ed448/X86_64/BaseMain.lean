@@ -4,6 +4,8 @@ import VerifiedGarbage.Proof.Ed448.X86_64.VerifyLoop
 import VerifiedGarbage.Proof.Ed448.X86_64.Window.SelectKey
 import VerifiedGarbage.Proof.Ed448.X86_64.Window.Register
 public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
+public import VerifiedGarbage.Proof.Framework.X86_64.Outline
+import VerifiedGarbage.Proof.Framework.X86_64.OutlineWords
 public import VerifiedGarbage.Proof.Ed448.X86_64.FieldVariant
 public import VerifiedGarbage.Proof.Ed448.Comb
 public import VerifiedGarbage.Impl.Ed448.X86_64.ScalarBase
@@ -520,11 +522,18 @@ theorem scalarBase_correct_of (_hL : BaseLadderOk) {inv : Prog isa}
     rw [encodePoint_rep r₆]
     exact (encodePoint_rep (pointMul_rep K basePoint_rep)).symm
 
+theorem baseShared_ok : ∀ f ∈ baseShared, f.Ok := by
+  intro f hf
+  simp only [baseShared, List.mem_cons, List.not_mem_nil, or_false] at hf
+  rcases hf with rfl | rfl | rfl <;> exact Proof.Outline.X86_64.fixed_ok
+
 theorem scalarBaseFor_same (v : Impl.Ed448.X86_64.FieldVariant) :
     SameRuns (scalarBaseWith v.mulField v.bodies (Impl.X448.X86_64.invertCall v.field v.powName [OUT]).inline)
       (scalarBaseFor v).inlineAll :=
   have r := @SameRuns.refl
-  (r _).seq ((r _).seq ((r _).seq ((r _).seq ((r _).seq ((r _).seq (FieldVariant.inCalls_same v _))))))
+  have h : SameRuns _ (scalarBaseCalls v).inlineAll :=
+    (r _).seq ((r _).seq ((r _).seq ((r _).seq ((r _).seq ((r _).seq (FieldVariant.inCalls_same v _))))))
+  h.trans (SameRuns.outline (fun _ _ h => absurd h List.not_mem_nil) baseShared_ok _)
 
 theorem scalarBaseFlat_correct (v : Impl.Ed448.X86_64.FieldVariant)
     (hL : BaseLadderOk) {s : State} (hp : scalarBaseLocal.pre s) :
