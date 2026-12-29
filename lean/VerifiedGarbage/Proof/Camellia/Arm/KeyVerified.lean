@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 public import VerifiedGarbage.Proof.Camellia.Arm.ExpandKey
 public import VerifiedGarbage.Proof.Framework.Arm.TaintMono
 public import VerifiedGarbage.Impl.StackScratch.Arm
@@ -97,8 +98,8 @@ theorem expandKey_correct (s : State) (hs : expandKeyArm.pre s) :
   · exact h₁ 4 (by omega_using [])
   · exact h₁ 5 (by omega_using [])
   · exact h₁ 6 (by omega_using [])
+  · exact VG.Arm.Exec.fp (by lit_decide) he
   · exact h₁ 7 (by omega_using [])
-  · exact h₁ 8 (by omega_using [])
 
 /-- A state satisfying the precondition: a key of 16 bytes at `0x1000`. -/
 def expandKeySat : State where

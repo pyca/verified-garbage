@@ -48,7 +48,7 @@ open VG.Impl.Modes.Arm (xorByte)
 /-- The slots of the registers this code saves, in `save`: every
 callee-saved register and `lr`. -/
 def finalSaved : List (Reg × Nat) :=
-  [(.r4, 0), (.r5, 4), (.r6, 8), (.r7, 12), (.r8, 16), (.r9, 20), (.r10, 24), (.r11, 28), (.lr, 32)]
+  [(.r4, 0), (.r5, 4), (.r6, 8), (.r7, 12), (.r8, 16), (.r9, 20), (.r10, 24), (.lr, 28)]
 
 /-- `save`, the third stack argument, to `r12`. -/
 def loadSave : List Instr := [.ldrSp .r12 8]

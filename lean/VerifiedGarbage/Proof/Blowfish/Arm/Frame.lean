@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 import VerifiedGarbage.Proof.Framework.Arm.RegScratch
 import VerifiedGarbage.Proof.Framework.Arm.RegScratchConsts
 import VerifiedGarbage.Proof.Framework.TaintSum
@@ -1066,6 +1067,7 @@ theorem expandKey_correct {s : State} (h : KeyPre s) : WP isa Impl.Blowfish.Arm.
     rw [hwr]; exact List.mem_cons_of_mem _ List.mem_cons_self
   obtain sR : (⟨State.addr (s.gpr .r2), 4168⟩ : Region) ∈ s.wr := by rw [hwr]; exact List.mem_cons_self
   let key := bytesAt s.mem (State.addr (s.gpr .r0)) (s.gpr .r1).toNat
+  refine WP.of_fp (by decide) ?_
   unfold Impl.Blowfish.Arm.expandKey
   apply WP.seq
   rw [show save = saved.map (fun p => Instr.str p.1 .r3 p.2) ++ [] from rfl]
@@ -1147,7 +1149,7 @@ theorem expandKey_correct {s : State} (h : KeyPre s) : WP isa Impl.Blowfish.Arm.
   apply WP.seq
   refine WP.mono (encryptS_run EE I₆) fun u₇ I₇ => ?_
   refine WP.mono (restore_run (u := u₇) (by rw [I₇.r3]; omega_using [fBuf]) (fun d hd => ?_)
-    (by rw [I₇.r3]; exact I₇.saved)) fun t ⟨tr, tm⟩ => ⟨tr, by rw [tm, I₇.sched, expandKey_eq]⟩
+    (by rw [I₇.r3]; exact I₇.saved)) fun t ⟨tr, tm⟩ fp => ⟨tr fp, by rw [tm, I₇.sched, expandKey_eq]⟩
   rw [I₇.rd, I₇.wr, I₇.r3]
   exact region_in (inRegions_off EE.wrB (by omega_using [hd]))
 

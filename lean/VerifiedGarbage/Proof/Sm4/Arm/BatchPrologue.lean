@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 import VerifiedGarbage.Proof.Sm4.Arm.BatchChain
 public import VerifiedGarbage.Proof.Sm4.Arm.BatchGroup
 public import VerifiedGarbage.Proof.Sm4.Arm.PreparedVerified
@@ -38,7 +39,7 @@ theorem mode_slots : Spill.Slots 1456 1492 BatchCtr.modeSaved := by decide
 
 theorem mode_restorable : Spill.Restorable .r12 BatchCtr.modeSaved := by decide
 
-theorem mode_preserved : BatchCtr.modeSaved.map Prod.fst = preserved := by decide
+theorem mode_preserved : ∀ r ∈ preserved, r ∈ BatchCtr.modeSaved.map Prod.fst ∨ r = .r11 := by decide
 
 def moves (s : State) : State :=
   ((((s.setReg sb (s.gpr .r12)).setReg .r4 (s.gpr .r0)).setReg .r5 (s.gpr .r1)).setReg .r6 (s.gpr .r2)).setReg .r7 (s.gpr .r3)
@@ -110,7 +111,7 @@ theorem restore_wp {s : State} {B : BitVec 32} {g : Reg → BitVec 32} (hB : s.g
     (hw : Covers [⟨State.addr B, 4 * BatchCtr.totalSlots⟩] s.wr)
     (hsv : Spill.Saved s.mem (State.addr B) g BatchCtr.modeSaved) :
     WP isa (.block (([movR .r12 sb] : List Instr) ++ BatchCtr.restore)) s fun s' =>
-      (∀ r ∈ preserved, s'.gpr r = g r) ∧ s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp := by
+      (s'.gpr .r11 = g .r11 → ∀ r ∈ preserved, s'.gpr r = g r) ∧ s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp := by
   have b₁ : (restoreArgs s).gpr .r12 = B := (RegUpd.gpr_setReg_self _ _ _).trans hB
   have hs : Spill.Saved (restoreArgs s).mem (State.addr ((restoreArgs s).gpr .r12)) g BatchCtr.modeSaved := by
     rw [b₁]; exact hsv
@@ -121,8 +122,7 @@ theorem restore_wp {s : State} {B : BitVec 32} {g : Reg → BitVec 32} (hB : s.g
       rw [b₁]
       exact Covers.right hw _ _ ⟨_, List.mem_singleton_self _, Offset.contains_base _ (by rw [total_eq]; omega_using [hd']) (by omega_using [hd'])⟩)
     hs) fun s' ⟨hreg, _, hm, hrd, hwr, hsp⟩ => ?_
-  refine ⟨Spill.restored_of hreg (fun r hr => ?_), hm, hrd, hwr, hsp⟩
-  rw [mode_preserved]; exact hr
+  exact ⟨fun fp => Spill.restored_fp hreg fp mode_preserved, hm, hrd, hwr, hsp⟩
 
 end VG.Proof.Sm4.Arm.BatchEntry
 

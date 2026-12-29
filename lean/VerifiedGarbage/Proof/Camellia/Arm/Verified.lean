@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 public import VerifiedGarbage.Impl.StackScratch.Arm
 public import VerifiedGarbage.Proof.Camellia.Arm.Crypt8
 public import VerifiedGarbage.Proof.Camellia.Common
@@ -1341,7 +1342,7 @@ theorem prologue_ok {s₀ : State} {b : BitVec 32} (hb : stackArg s₀ 0 = b) (h
 /-! ## The whole function -/
 
 theorem ecb_wp (dir : Dir) {s₀ : State} (hp : (ecbArm dir).pre s₀) :
-    WP isa (ecb dir) s₀ fun s' => (∀ i < 9, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧ (ecbArm dir).post s₀ s' := by
+    WP isa (ecb dir) s₀ fun s' => (∀ i < 8, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧ (ecbArm dir).post s₀ s' := by
   obtain ⟨hrd, hwr, dSD, dSS, dDS, -, -, -, fitK, fitD, fitB, hR⟩ := hp
   generalize hb : stackArg s₀ 0 = b at hwr dSS dDS fitB
   let D := s₀.gpr .r2
@@ -1543,8 +1544,8 @@ theorem ecb_correct (dir : Dir) (s : State) (hs : (ecbArm dir).pre s) :
   · exact h₁ 4 (by omega_using [])
   · exact h₁ 5 (by omega_using [])
   · exact h₁ 6 (by omega_using [])
+  · exact VG.Arm.Exec.fp (by cases dir <;> lit_decide) he
   · exact h₁ 7 (by omega_using [])
-  · exact h₁ 8 (by omega_using [])
 
 /-- A state satisfying the precondition (one block, 18 rounds): the
 schedule at `0x1000`, the block at `0x3000`, the scratch buffer at

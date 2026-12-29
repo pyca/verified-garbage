@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 public import VerifiedGarbage.Impl.Rc2.Arm.Stream
 import VerifiedGarbage.Proof.MdStream.Arm.Common
 import VerifiedGarbage.Proof.Rc2.Stream
@@ -131,6 +132,7 @@ theorem key_body_correct (s : State) (hs : keyContract.pre (stripConsts piConsts
     twr _ (by rw [hwr]; exact List.mem_cons_self)
   obtain tScr : (⟨State.addr (s.syms piSym), 256⟩ : Region).Disjoint ⟨State.addr (stackArg s 0), 512⟩ :=
     twr _ (by rw [hwr]; simp)
+  refine WP.of_fp (by lit_decide) ?_
   rw [expandKey]
   apply WP.seq
   obtain ⟨s₀, run₀, scratch₀, keep₀⟩ := loadScratch_ok s (by
@@ -223,9 +225,9 @@ theorem key_body_correct (s : State) (hs : keyContract.pre (stripConsts piConsts
     (fun d _ hd => by
       rw [rd₅, wr₅, base₅, hrd, hwr]
       exact ⟨⟨State.addr (stackArg s 0), 512⟩, by simp, Offset.contains_base _ (by omega_arith) (by omega_arith)⟩) stored)
-  intro s₆ h₆
+  intro s₆ h₆ fp
   constructor
-  · exact Spill.restored_of h₆.1 (by decide)
+  · exact Spill.restored_fp h₆.1 fp (by decide)
   · change Spec.Rc2.scheduleAt s₆.mem (State.addr (s.gpr .r3)) = _
     rw [h₆.2.2.1, keep₅.mem]
     exact scheduleAt_expanded expanded

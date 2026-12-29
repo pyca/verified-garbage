@@ -26,7 +26,7 @@ namespace VG.Impl.Rc2.Arm
 
 open VG.Arm
 
-def saved : List Reg := [.r8, .r4, .r5, .r6, .r7, .r9, .r10, .r11, .lr]
+def saved : List Reg := [.r8, .r4, .r5, .r6, .r7, .r9, .r10, .lr]
 
 def save (base : Reg) (offset : Nat) : List Instr :=
   saved.zipIdx |>.map fun (r, i) => .str r base (offset + 4 * i)

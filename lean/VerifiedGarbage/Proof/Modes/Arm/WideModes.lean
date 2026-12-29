@@ -1062,12 +1062,13 @@ theorem cmp7_wp {s : State} :
 /-- The whole function meets `Core.seq`'s contract, with the buffer's bytes
 of stack more. -/
 theorem seqW_wp {c : Core} (h0 : c.stackScratch = 0) (S₀ : CoreSpec c) {M : Mode} (hM : ModeOk c M) {wb : Nat}
-    (hwb : BufOk wb) {wm : WMode} {lgs : List Nat} (hl : ∀ lg ∈ lgs, LevelOk c M wm wb lg) {s₀ : State}
-    (hpre : (seqArm c (S₀.deeper wb h0) M).pre s₀) :
+    (hwb : BufOk wb) {wm : WMode} {lgs : List Nat} (hl : ∀ lg ∈ lgs, LevelOk c M wm wb lg)
+    (hfp : noFp (c.seqW M wm lgs wb) = true) {s₀ : State} (hpre : (seqArm c (S₀.deeper wb h0) M).pre s₀) :
     WP isa (c.seqW M wm lgs wb) s₀ fun s' => abiPreserved s₀ s' ∧ (seqArm c (S₀.deeper wb h0) M).post s₀ s' := by
   have hp := UPre.of hpre
   have hd := S₀.deeper_deep wb h0
   have hNlt := N_lt c s₀
+  refine WP.of_fp hfp ?_
   unfold Core.seqW
   refine WP.seq (VG.Arm.WP.mono_syms (prologue_wp hp) fun s₁ ⟨h₁, _⟩ sy₁ => ?_)
   refine WP.seq (VG.Arm.WP.mono_syms (wide_wp h0 hp hd hwb hl (Nat.zero_le _) h₁) fun s₂ ⟨k, hk, h₂⟩ sy₂ => ?_)
@@ -1628,8 +1629,9 @@ buffer's bytes of stack more, and so under any contract that implies. -/
 theorem seqW_verified {c : Core} (h0 : c.stackScratch = 0) (S₀ : CoreSpec c) {M : Mode} (hM : ModeOk c M)
     (hT : SeqTaint c M) {wb : Nat} (hwb : BufOk wb) {wm : WMode} {lgs : List Nat}
     (hl : ∀ lg ∈ lgs, LevelOk c M wm wb lg) (hTw : WideTaint c wm lgs wb) {k : Contract isa}
-    (hk : (seqArm c (S₀.deeper wb h0) M).Implies k) : Verified Arm.target (c.seqW M wm lgs wb) k :=
-  Verified.of_correct (fun _ hs => seqW_wp h0 S₀ hM hwb hl hs) (seqW_ct h0 S₀ hM hT hwb hl hTw) hk
+    (hk : (seqArm c (S₀.deeper wb h0) M).Implies k)
+    (hfp : noFp (c.seqW M wm lgs wb) = true := by lit_decide) : Verified Arm.target (c.seqW M wm lgs wb) k :=
+  Verified.of_correct (fun _ hs => seqW_wp h0 S₀ hM hwb hl hfp hs) (seqW_ct h0 S₀ hM hT hwb hl hTw) hk
 
 end VG.Proof.Modes.Arm
 

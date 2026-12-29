@@ -1970,7 +1970,7 @@ theorem ekHead_wp {s₀ : State} (hp : expandKeyArm.pre s₀) {c : Prog isa} {Q 
       exact this.sub fun r hr => ⟨_, List.mem_singleton_self _, ctx_sub_scr fitB r hr⟩
     exact f₁.trans (h₂.frame.trans f₃)
 
-theorem saved_not_rev : ∀ i < 9, savedSlot + i ∉ revSlots := by decide +kernel
+theorem saved_not_rev : ∀ i < 8, savedSlot + i ∉ revSlots := by decide +kernel
 
 /-- The values byte-swapped, the subkeys stored, the registers restored. -/
 theorem ekTail_wp {s₀ s : State} {b S : BitVec 32} {key : List Byte} {len : Nat} (h : KeyMid s₀ b key s)
@@ -1980,7 +1980,7 @@ theorem ekTail_wp {s₀ s : State} {b S : BitVec 32} {key : List Byte} {len : Na
     WP isa (.seq (.block (revValues ++ [ldS .r2 dSlot, ldS t0 nSlot, .cmp t0 (.imm 16)]))
       (.seq (.ite .eq (.block (storeSubkeys Impl.Camellia.subkeys128)) (.block (storeSubkeys Impl.Camellia.subkeys256)))
         (.block ([movR .r12 sb] ++ restoreRegs .r12)))) s fun s' =>
-      (∀ i < 9, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧
+      (∀ i < 8, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧
       Spec.Camellia.bytesAt s'.mem (State.addr S) (8 * Spec.Camellia.scheduleLength (Spec.Camellia.rounds len)) =
         Spec.Camellia.scheduleBytes (Spec.Camellia.expandKey key) := by
   have hfit := h.scr.fit
@@ -2044,7 +2044,7 @@ theorem ekTail_wp {s₀ s : State} {b S : BitVec 32} {key : List Byte} {len : Na
   exact h₅.bytes
 
 theorem expandKey_wp {s₀ : State} (hp : expandKeyArm.pre s₀) :
-    WP isa expandKey s₀ fun s' => (∀ i < 9, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧ expandKeyArm.post s₀ s' := by
+    WP isa expandKey s₀ fun s' => (∀ i < 8, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧ expandKeyArm.post s₀ s' := by
   have hp' := hp
   obtain ⟨hrd, hwr, dKS, dKB, dSB, fitK, fitS, fitB, hlen⟩ := hp'
   unfold expandKey

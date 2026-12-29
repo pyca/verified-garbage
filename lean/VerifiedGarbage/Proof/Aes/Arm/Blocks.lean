@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 public import VerifiedGarbage.Proof.Aes.Rounds
 public import VerifiedGarbage.Proof.Aes.Arm.Ecb
 public import VerifiedGarbage.Proof.Aes.Arm.Ctr32
@@ -267,7 +268,7 @@ theorem tail_ok {crypt2 : Prog isa} {f : Nat → List Byte → Spec.Aes.State �
     (hfr : Frame [⟨State.addr (bP s₀), scratchUsed⟩] s₀.mem s.mem) :
     WP isa (.seq (.ite .eq (.block []) (.loop (blockGroup crypt2) .ne))
         (.block (.ldrSp .r12 0 :: restoreRegs .r12))) s fun s' =>
-      (∀ i < 9, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧
+      (∀ i < 8, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧
       Spec.Aes.statesAt s'.mem (State.addr (dP s₀)) (nB s₀) =
         (Spec.Aes.statesAt s₀.mem (State.addr (dP s₀)) (nB s₀)).map (f (s₀.gpr .r1).toNat w) ∧
       Frame [⟨State.addr (bP s₀), scratchUsed⟩, ⟨State.addr (dP s₀), 16 * nB s₀⟩] s₀.mem s'.mem ∧
@@ -360,7 +361,7 @@ theorem tail_ok {crypt2 : Prog isa} {f : Nat → List Byte → Spec.Aes.State �
 theorem correct {crypt2 : Prog isa} {f : Nat → List Byte → Spec.Aes.State → Spec.Aes.State}
     (hcr : CryptOk crypt2 f) {s₀ : State} (hp : Pre s₀) :
     WP isa (blocks crypt2) s₀ fun s' =>
-      (∀ i < 9, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧ (Proof.Aes.blocksArm f).post s₀ s' ∧
+      (∀ i < 8, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧ (Proof.Aes.blocksArm f).post s₀ s' ∧
         Frame [⟨State.addr (bP s₀), scratchUsed⟩, ⟨State.addr (dP s₀), 16 * nB s₀⟩] s₀.mem s'.mem := by
   obtain hR14 : (s₀.gpr .r1).toNat ≤ 14 := by rcases hp.rounds with h | h | h <;> omega_arith
   have hfit := hp.fitB
@@ -531,8 +532,8 @@ theorem correct {crypt2 : Prog isa} {f : Nat → List Byte → Spec.Aes.State �
     fun s' ⟨h₁, h₂, h₃, _⟩ => ⟨h₁, h₂, h₃⟩
 
 /-- The callee-saved registers are those the code saves. -/
-theorem preserved_of_sreg {s s' : State} (h : ∀ i < 9, s'.gpr (sreg i) = s.gpr (sreg i)) :
-    ∀ r ∈ preserved, s'.gpr r = s.gpr r := by
+theorem preserved_of_sreg {s s' : State} (h : ∀ i < 8, s'.gpr (sreg i) = s.gpr (sreg i))
+    (fp : s'.gpr .r11 = s.gpr .r11) : ∀ r ∈ preserved, s'.gpr r = s.gpr r := by
   intro r hr
   simp only [preserved, List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -543,14 +544,14 @@ theorem preserved_of_sreg {s s' : State} (h : ∀ i < 9, s'.gpr (sreg i) = s.gpr
   · exact h 4 (by omega_arith)
   · exact h 5 (by omega_arith)
   · exact h 6 (by omega_arith)
+  · exact fp
   · exact h 7 (by omega_arith)
-  · exact h 8 (by omega_arith)
 
 theorem blocks_correct {crypt2 : Prog isa} {f : Nat → List Byte → Spec.Aes.State → Spec.Aes.State}
-    (hcr : CryptOk crypt2 f) (s : State) (hs : (Proof.Aes.blocksArm f).pre s) :
+    (hcr : CryptOk crypt2 f) (hfp : noFp (blocks crypt2) = true) (s : State) (hs : (Proof.Aes.blocksArm f).pre s) :
     ∃ t s', Exec isa (blocks crypt2) s t s' ∧ abiPreserved s s' ∧ (Proof.Aes.blocksArm f).post s s' := by
   obtain ⟨t, s', he, h₁, h₂, -⟩ := correct hcr (pre_of hs)
-  exact ⟨t, s', he, ⟨preserved_of_sreg h₁, Exec.sp he⟩, h₂⟩
+  exact ⟨t, s', he, ⟨preserved_of_sreg h₁ (Exec.fp hfp he), Exec.sp he⟩, h₂⟩
 
 /-- A run changes no byte of `scratch` from offset `scratchUsed` on: it writes
 only the slots and the round keys there. -/
@@ -656,11 +657,11 @@ theorem decryptBlocks_implies :
 
 theorem encryptBlocks_verified :
     Verified Arm.target encryptBlocks (Proof.Aes.encryptBlocksRoundsContract Arm.abi) :=
-  Verified.of_correct (blocks_correct encrypt2_cryptOk) encryptBlocks_ct encryptBlocks_implies
+  Verified.of_correct (blocks_correct encrypt2_cryptOk (by lit_decide)) encryptBlocks_ct encryptBlocks_implies
 
 theorem decryptBlocks_verified :
     Verified Arm.target decryptBlocks (Proof.Aes.decryptBlocksRoundsContract Arm.abi) :=
-  Verified.of_correct (blocks_correct decrypt2_cryptOk) decryptBlocks_ct decryptBlocks_implies
+  Verified.of_correct (blocks_correct decrypt2_cryptOk (by lit_decide)) decryptBlocks_ct decryptBlocks_implies
 
 /-! ## The round keys bitsliced once
 
@@ -686,7 +687,7 @@ theorem shl5 (x : BitVec 32) : x <<< 5 = BitVec.ofNat 32 (32 * x.toNat) := by
 
 theorem keys_wp {s₀ : State} (hp : Proof.Aes.blocksKeysArm.pre s₀) :
     WP isa blocksKeys s₀ fun s' =>
-      (∀ i < 9, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧ Proof.Aes.blocksKeysArm.post s₀ s' := by
+      (∀ i < 8, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧ Proof.Aes.blocksKeysArm.post s₀ s' := by
   obtain ⟨hrd, hwr, dSS, fitS, hfit, hR⟩ := hp
   obtain hR14 : (s₀.gpr .r1).toNat ≤ 14 := by rcases hR with h | h | h <;> omega_arith
   let b := s₀.gpr .r2
@@ -779,7 +780,7 @@ theorem keys_wp {s₀ : State} (hp : Proof.Aes.blocksKeysArm.pre s₀) :
 theorem keys_correct (s : State) (hs : Proof.Aes.blocksKeysArm.pre s) :
     ∃ t s', Exec isa blocksKeys s t s' ∧ abiPreserved s s' ∧ Proof.Aes.blocksKeysArm.post s s' := by
   obtain ⟨t, s', he, h₁, h₂⟩ := keys_wp hs
-  exact ⟨t, s', he, ⟨preserved_of_sreg h₁, Exec.sp he⟩, h₂⟩
+  exact ⟨t, s', he, ⟨preserved_of_sreg h₁ (Exec.fp (by lit_decide) he), Exec.sp he⟩, h₂⟩
 
 /-- `blocksKeyed crypt2`, from the round keys of `w` in the scratch buffer:
 `f rounds w` of each block, and the round keys as they were. -/
@@ -787,7 +788,7 @@ theorem keyed_wp {crypt2 : Prog isa} {f : Nat → List Byte → Spec.Aes.State �
     (hcr : CryptOk crypt2 f) {s₀ : State} (hp : Pre s₀) {w : List Byte}
     (hkeys : Proof.Aes.KeysIn s₀.mem (bP s₀) (s₀.gpr .r1).toNat w) :
     WP isa (blocksKeyed crypt2) s₀ fun s' =>
-      (∀ i < 9, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧
+      (∀ i < 8, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧
       Spec.Aes.statesAt s'.mem (State.addr (dP s₀)) (nB s₀) =
         (Spec.Aes.statesAt s₀.mem (State.addr (dP s₀)) (nB s₀)).map (f (s₀.gpr .r1).toNat w) ∧
       Proof.Aes.KeysIn s'.mem (bP s₀) (s₀.gpr .r1).toNat w := by
@@ -848,16 +849,17 @@ theorem keyed_wp {crypt2 : Prog isa} {f : Nat → List Byte → Spec.Aes.State �
       exact ⟨_, List.mem_singleton_self _, Region.sub_prefix (by decide)⟩
 
 theorem keyed_correct {crypt2 : Prog isa} {f : Nat → List Byte → Spec.Aes.State → Spec.Aes.State}
-    (hcr : CryptOk crypt2 f) (s : State) (hs : (Proof.Aes.blocksKeyedArm f).pre s) :
+    (hcr : CryptOk crypt2 f) (hfp : noFp (blocksKeyed crypt2) = true) (s : State)
+    (hs : (Proof.Aes.blocksKeyedArm f).pre s) :
     ∃ t s', Exec isa (blocksKeyed crypt2) s t s' ∧ abiPreserved s s' ∧
       (Proof.Aes.blocksKeyedArm f).post s s' := by
   obtain ⟨t, s', he, h₁, h₂, h₃⟩ := keyed_wp hcr (pre_of hs.1) hs.2
-  exact ⟨t, s', he, ⟨preserved_of_sreg h₁, Exec.sp he⟩, h₂, h₃⟩
+  exact ⟨t, s', he, ⟨preserved_of_sreg h₁ (Exec.fp hfp he), Exec.sp he⟩, h₂, h₃⟩
 
 theorem encryptBlocksKeyed_correct (s : State) (hs : (Proof.Aes.blocksKeyedArm Spec.Aes.cipher).pre s) :
     ∃ t s', Exec isa encryptBlocksKeyed s t s' ∧ abiPreserved s s' ∧
       (Proof.Aes.blocksKeyedArm Spec.Aes.cipher).post s s' :=
-  keyed_correct encrypt2_cryptOk s hs
+  keyed_correct encrypt2_cryptOk (by lit_decide) s hs
 
 theorem encryptBlocksKeyed_ct : ConstantTime isa (Proof.Aes.blocksKeyedArm Spec.Aes.cipher).pre
     (Proof.Aes.blocksKeyedArm Spec.Aes.cipher).pub encryptBlocksKeyed :=

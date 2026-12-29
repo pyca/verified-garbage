@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 public import VerifiedGarbage.Proof.Camellia.Arm.Verified
 public import VerifiedGarbage.Impl.Camellia.Arm.Keyed
 public import VerifiedGarbage.Proof.Framework.Arm.Taint
@@ -708,9 +709,10 @@ end
 
 /-- The whole function meets `seqArm`, the contract of `Core.seq c M`. -/
 theorem seqK_wp {c : Core} {S : CoreSpec c} {k : Keyed} (X : KeyedSpec c S k) {M : Mode} (hM : ModeOk c M)
-    {s₀ : State} (h0 : (seqArm c S M).pre s₀) :
+    (hfp : noFp (c.seqK k M) = true) {s₀ : State} (h0 : (seqArm c S M).pre s₀) :
     WP isa (c.seqK k M) s₀ fun s' => abiPreserved s₀ s' ∧ (seqArm c S M).post s₀ s' := by
   have hp := UPre.of h0
+  refine WP.of_fp hfp ?_
   exact WP.seq (VG.Arm.WP.mono_syms (prologue_wp hp) fun s₁ ⟨h₁, hz⟩ hsy =>
     WP.seq (WP.mono (midK_wp X hp hM h₁ hz hsy) fun _ h₂ => by
       rw [WP.block_append_iff]
@@ -1004,9 +1006,9 @@ code between the calls passes the taint checks, give a function that is
 correct and constant time under `seqArm`, and so under any contract `seqArm`
 implies. -/
 theorem seqK_verified {c : Core} {S : CoreSpec c} {k : Keyed} (X : KeyedSpec c S k) {M : Mode} (hM : ModeOk c M)
-    (hT : SeqTaintK c M) {ct : Contract isa} (hk : (seqArm c S M).Implies ct) :
-    Verified Arm.target (c.seqK k M) ct :=
-  Verified.of_correct (fun _ hs => seqK_wp X hM hs) (seqK_ct X hM hT) hk
+    (hT : SeqTaintK c M) {ct : Contract isa} (hk : (seqArm c S M).Implies ct)
+    (hfp : noFp (c.seqK k M) = true := by lit_decide) : Verified Arm.target (c.seqK k M) ct :=
+  Verified.of_correct (fun _ hs => seqK_wp X hM hfp hs) (seqK_ct X hM hT) hk
 
 end VG.Proof.Modes.Arm
 
@@ -1140,7 +1142,7 @@ theorem saved_table {s₀ : State} {b : BitVec 32} {m m' : Mem} (hfit : b.toNat 
 
 theorem ecbKeys_wp (dir : Dir) {s₀ : State} (hp : (ecbKeysArm dir).pre s₀) :
     WP isa (ecbKeys dir) s₀ fun s' =>
-      (∀ i < 9, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧ (ecbKeysArm dir).post s₀ s' := by
+      (∀ i < 8, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧ (ecbKeysArm dir).post s₀ s' := by
   obtain ⟨hrd, hwr, dSS, fitK, fitB, hR⟩ := hp
   generalize hb : s₀.gpr .r2 = b at hwr dSS fitB
   let sched := s₀.gpr .r0
@@ -1246,7 +1248,7 @@ theorem endOf_ok {s : State} {b : BitVec 32} (hb : s.gpr sb = b) {g : Nat} (hg :
 
 theorem ecbKeyed_wp (dir : Dir) {s₀ : State} (hp : (ecbKeyedArm dir).pre s₀) :
     WP isa ecbKeyed s₀ fun s' =>
-      (∀ i < 9, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧ (ecbKeyedArm dir).post s₀ s' := by
+      (∀ i < 8, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧ (ecbKeyedArm dir).post s₀ s' := by
   obtain ⟨⟨hrd, hwr, dSD, dSS, dDS, -, -, -, fitK, fitD, fitB, hR⟩, hK⟩ := hp
   generalize hb : stackArg s₀ 0 = b at hwr dSS dDS fitB hK
   let D := s₀.gpr .r2
@@ -1355,8 +1357,8 @@ theorem ecbKeyed_wp (dir : Dir) {s₀ : State} (hp : (ecbKeyedArm dir).pre s₀)
 
 /-! ## Correct, and constant time -/
 
-theorem saved_abi {s s' : State} (h₁ : ∀ i < 9, s'.gpr (sreg i) = s.gpr (sreg i)) :
-    ∀ r ∈ preserved, s'.gpr r = s.gpr r := by
+theorem saved_abi {s s' : State} (h₁ : ∀ i < 8, s'.gpr (sreg i) = s.gpr (sreg i))
+    (fp : s'.gpr .r11 = s.gpr .r11) : ∀ r ∈ preserved, s'.gpr r = s.gpr r := by
   intro r hr
   simp only [preserved, List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -1367,18 +1369,18 @@ theorem saved_abi {s s' : State} (h₁ : ∀ i < 9, s'.gpr (sreg i) = s.gpr (sre
   · exact h₁ 4 (by omega_using [])
   · exact h₁ 5 (by omega_using [])
   · exact h₁ 6 (by omega_using [])
+  · exact fp
   · exact h₁ 7 (by omega_using [])
-  · exact h₁ 8 (by omega_using [])
 
 theorem ecbKeys_correct (dir : Dir) (s : State) (hs : (ecbKeysArm dir).pre s) :
     ∃ t s', Exec isa (ecbKeys dir) s t s' ∧ abiPreserved s s' ∧ (ecbKeysArm dir).post s s' := by
   obtain ⟨t, s', he, h₁, h₂⟩ := ecbKeys_wp dir hs
-  exact ⟨t, s', he, ⟨saved_abi h₁, VG.Arm.Exec.sp he⟩, h₂⟩
+  exact ⟨t, s', he, ⟨saved_abi h₁ (VG.Arm.Exec.fp (by cases dir <;> lit_decide) he), VG.Arm.Exec.sp he⟩, h₂⟩
 
 theorem ecbKeyed_correct (dir : Dir) (s : State) (hs : (ecbKeyedArm dir).pre s) :
     ∃ t s', Exec isa ecbKeyed s t s' ∧ abiPreserved s s' ∧ (ecbKeyedArm dir).post s s' := by
   obtain ⟨t, s', he, h₁, h₂⟩ := ecbKeyed_wp dir hs
-  exact ⟨t, s', he, ⟨saved_abi h₁, VG.Arm.Exec.sp he⟩, h₂⟩
+  exact ⟨t, s', he, ⟨saved_abi h₁ (VG.Arm.Exec.fp (by cases dir <;> lit_decide) he), VG.Arm.Exec.sp he⟩, h₂⟩
 
 /-- The initial taint of `ecbKeys`: the arguments are public, and `r2` is
 the base of the scratch buffer, the writable region. -/

@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 public import VerifiedGarbage.Impl.Modes.Arm.SeqFinal
 public import VerifiedGarbage.Proof.Modes.Arm.Cbc
 public import VerifiedGarbage.Spec.Cfb.Final
@@ -968,7 +969,8 @@ theorem finishF_wp (hM : FinalOk c M) {s : State} (h : FDone c S M s₀ s) :
     rw [hbs, e]; rfl
 
 theorem epilogueF_wp {s : State} (h : FEnd c S M s₀ s) :
-    WP isa (.block restore) s fun s' => abiPreserved s₀ s' ∧ (seqFinalArm c S M).post s₀ s' := by
+    WP isa (.block restore) s fun s' => s'.gpr .r11 = s₀.gpr .r11 →
+      abiPreserved s₀ s' ∧ (seqFinalArm c S M).post s₀ s' := by
   have hS := hp.fS
   have hsc : c.scratchBytes = oOff + 2 * c.bs + c.stackScratch := rfl
   have ho : oOff = 40 := rfl
@@ -987,13 +989,15 @@ theorem epilogueF_wp {s : State} (h : FEnd c S M s₀ s) :
     fun s₁ ld ho' m₁ rd₁ wr₁ sp₁ => ?_
   refine wp_ldr (a := State.addr (Sc c s₀) + BitVec.ofNat 64 16) (by decide)
     (by rw [ho' _ (by decide), h.r8]; exact addr_add (by omega_arith))
-    (by rw [rd₁, wr₁]; exact hin 16 (by decide)) fun s₂ u₂ => WP.block_nil ⟨⟨fun r hr => ?_, ?_⟩, ?_, ?_, ?_⟩
+    (by rw [rd₁, wr₁]; exact hin 16 (by decide)) fun s₂ u₂ => WP.block_nil fun fp => ⟨⟨fun r hr => ?_, ?_⟩, ?_, ?_, ?_⟩
   · by_cases h8 : r = .r8
     · subst h8; rw [u₂.gpr, m₁]; exact hsv (.r8, 16) (by decide)
-    · rw [u₂.other _ h8]
-      have : r ∈ savedA.map Prod.fst := by
-        revert hr h8; revert r; decide
-      exact Spill.restored_reg ld this
+    · by_cases h11 : r = .r11
+      · rw [h11, fp]
+      · rw [u₂.other _ h8]
+        have : r ∈ savedA.map Prod.fst := by
+          revert hr h8 h11; revert r; decide
+        exact Spill.restored_reg ld this
   · rw [u₂.sp, sp₁, h.sp]
   · show blocksOf c.bs s₂.mem (State.addr (Dp c s₀)) (nF c s₀) = _
     rw [u₂.mem, m₁, h.data]; simp only [rKF, tk]
@@ -1006,10 +1010,12 @@ end
 
 /-- The whole function meets its contract, for any core and mode the final
 function runs. -/
-theorem seqFinal_wp {c : Core} (S : CoreSpec c) {M : Mode} (hM : FinalOk c M) {s₀ : State}
+theorem seqFinal_wp {c : Core} (S : CoreSpec c) {M : Mode} (hM : FinalOk c M) (hfp : noFp (c.seqFinal M) = true)
+    {s₀ : State}
     (h0 : (seqFinalArm c S M).pre s₀) :
     WP isa (c.seqFinal M) s₀ fun s' => abiPreserved s₀ s' ∧ (seqFinalArm c S M).post s₀ s' := by
   obtain hp := UPre.of h0
+  refine WP.of_fp hfp ?_
   exact WP.seq (VG.Arm.WP.mono_syms (prologue_wp hp) fun s₁ ⟨h₁, hz⟩ hsy =>
     WP.seq (WP.mono (midF_wp hp hM (FInv.of_linv (M := M) h₁) hz hsy) fun _ h₂ => by
       rw [WP.block_append_iff]

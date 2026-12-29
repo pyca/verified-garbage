@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 public import VerifiedGarbage.Proof.Framework.Arm.Spill
 public import VerifiedGarbage.Proof.Framework.Arm.StackScratchConsts
 import VerifiedGarbage.Proof.Cast5.Memory
@@ -1577,7 +1578,7 @@ theorem save_eq : save = savedSlots.map fun p => Instr.str p.1 .r12 p.2 := rfl
 theorem restore_eq : restore = savedSlots.map fun p => Instr.ldr p.1 .r12 p.2 := rfl
 theorem savedSlots_ok : Spill.Slots 64 100 savedSlots := by decide
 theorem savedSlots_restorable : Spill.Restorable .r12 savedSlots := by decide
-theorem savedSlots_preserved : ∀ r ∈ preserved, r ∈ savedSlots.map Prod.fst := by decide
+theorem savedSlots_preserved : ∀ r ∈ preserved, r ∈ savedSlots.map Prod.fst ∨ r = .r11 := by decide
 /-! ## The loop over the blocks -/
 
 /-- The state of ECB with `j` of the `N` blocks at `d` done, from the memory
@@ -1871,7 +1872,8 @@ theorem restore_ok {s u : State} {m0 : Mem} {up : Bool} {c : BitVec 32} (hc : c 
     (hm0 : Frame [⟨State.addr c, 256⟩] s.mem m0)
     (h : Done s m0 up (Spec.Cast5.scheduleAt s.mem (State.addr (s.gpr .r0))) c (s.gpr .r2)
       (s.gpr .r1).toNat (s.gpr .r3).toNat u) :
-    WP isa (.block restore) u fun s' => (∀ r ∈ preserved, s'.gpr r = s.gpr r) ∧ (ecbArm up).post s s' := by
+    WP isa (.block restore) u fun s' => s'.gpr .r11 = s.gpr .r11 →
+      (∀ r ∈ preserved, s'.gpr r = s.gpr r) ∧ (ecbArm up).post s s' := by
   obtain ⟨hrd, hwr, dKD, dKS, dDS, _, _, _, hdf, hcf, _, _⟩ := hs
   simp only [stripConsts_gpr, stripConsts_wr, stackArg_strip] at hwr dKS dDS hdf hcf
   rw [← hc] at hcf dKS dDS hwr
@@ -1887,8 +1889,8 @@ theorem restore_ok {s u : State} {m0 : Mem} {up : Bool} {c : BitVec 32} (hc : c 
     (fun d _ hd => by
       rw [h.rd, h.wr, hwr, h.r12]
       exact ⟨⟨State.addr c, 256⟩, by simp, Offset.contains_base _ (by omega_arith) (by omega_arith)⟩)
-    hsv') fun s' ⟨hg, _, hm, _, _, _⟩ => ⟨fun r hr => ?_, ?_⟩
-  · rw [Spill.restored_reg hg (savedSlots_preserved r hr)]
+    hsv') fun s' ⟨hg, _, hm, _, _, _⟩ fp => ⟨fun r hr => ?_, ?_⟩
+  · rw [Spill.restored_fp hg fp savedSlots_preserved r hr]
     exact gpr_setReg_of_ne _ _ (by intro e; subst e; exact absurd hr (by decide))
   · show Spec.Cast5.blocksAt s'.mem _ _ = _
     rw [hm, ← cipher_map]
@@ -1925,6 +1927,7 @@ theorem slot_frame (m : Mem) (C : Addr) (a b x y : BitVec 32) :
 theorem ecb_correct (up : Bool) (s : State) (hs : (ecbArm up).pre (stripConsts ecbConsts s))
     (hk : ConstsOk ecbConsts 0 s) :
     WP isa (ecb up) s fun s' => (∀ r ∈ preserved, s'.gpr r = s.gpr r) ∧ (ecbArm up).post s s' := by
+  refine WP.of_fp (by cases up <;> decide) ?_
   have hs₀ := hs
   obtain ⟨hrd, hwr, dKD, dKS, dDS, _, _, hkf, hdf, hcf, _, hn⟩ := hs
   simp only [stripConsts_gpr, stripConsts_wr, stackArg_strip, stackArgAddr_strip] at hrd hwr dKD dKS dDS hkf
@@ -1981,7 +1984,7 @@ theorem ecb_correct (up : Bool) (s : State) (hs : (ecbArm up).pre (stripConsts e
       dTS := twr _ (by rw [hwr]; simp) }
   obtain done : ∀ u : State, Done s m0 up (Spec.Cast5.scheduleAt s.mem (State.addr (s.gpr .r0))) c (s.gpr .r2)
       (s.gpr .r1).toNat (s.gpr .r3).toNat u → WP isa (.block restore) u fun s' =>
-        (∀ r ∈ preserved, s'.gpr r = s.gpr r) ∧ (ecbArm up).post s s' :=
+        s'.gpr .r11 = s.gpr .r11 → (∀ r ∈ preserved, s'.gpr r = s.gpr r) ∧ (ecbArm up).post s s' :=
     fun u hu => restore_ok hc hs₀ hsv hm0 hu
   refine WP.seq (WP.mono (Q := Done s m0 up (Spec.Cast5.scheduleAt s.mem (State.addr (s.gpr .r0))) c (s.gpr .r2)
     (s.gpr .r1).toNat (s.gpr .r3).toNat) ?_ done)

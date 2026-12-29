@@ -8,7 +8,7 @@ public import VerifiedGarbage.Spec.TripleDes
 namespace VG.Impl.TripleDes.Arm.Key
 open VG.Arm VG.Impl.TripleDes.Arm
 
-def savedRegs : List Reg := [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .lr]
+def savedRegs : List Reg := [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .lr]
 def save : List Instr := savedRegs.zipIdx.map fun (r, i) => .str r .r3 (4 * i)
 def restore : List Instr := savedRegs.zipIdx.map fun (r, i) => .ldr r .r3 (4 * i)
 

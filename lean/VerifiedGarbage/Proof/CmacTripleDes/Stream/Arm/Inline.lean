@@ -48,6 +48,7 @@ theorem finalize_wp {s₀ : State} (h0 : finalizeArm.pre s₀) :
   have sf := hp.scr_fit
   have kf := hp.key_fit
   have tf := hp.st_fit
+  refine WP.of_fp (by lit_decide) ?_
   refine WP.seq (WP.mono (finPre_wp hp) fun s₁ h₁ => ?_)
   obtain rdwr₁ : s₁.rd ++ s₁.wr = [keyR s₀, lastR s₀, fargsR s₀, fstR s₀, fscrR s₀] := by
     rw [h₁.rd, h₁.wr, hp.rd, hp.wr]; rfl
@@ -153,9 +154,9 @@ theorem finalize_wp {s₀ : State} (h0 : finalizeArm.pre s₀) :
     exact Offset.disjoint _ (by omega_arith) (by omega_arith) (by omega_arith)
   refine WP.mono (restore_ok r10₁₄ (by omega_arith) fun d h₁' h₂' => by
       rw [rdwr₁₄]; exact in_rw (r := fscrR s₀) (by simp) (Offset.contains_base _ (by omega_arith) (by omega_arith)))
-    fun s' ⟨hl, sp', m', _, _⟩ => ⟨restored slots hl (by
+    fun s' ⟨hl, sp', m', _, _⟩ fp => ⟨restored slots hl (by
       rw [sp', w₁₄.sp, w₁₃.sp, u₁₂.sp, u₁₁.sp, u₁₀.sp, same₉.sp, u₈.sp, u₇.sp, u₆.sp, u₅.sp, u₄.sp, u₃.sp, w₂.sp,
-        h₁.sp]), ?_⟩
+        h₁.sp]) fp, ?_⟩
   intro hk msg hml hne hst
   obtain scrSub : ∀ r ∈ [mnR s₀], ∃ r' ∈ [fscrR s₀], Region.Sub r r' := fun r hr => ⟨fscrR s₀, by simp, by
     simp only [List.mem_singleton] at hr; subst hr; exact Offset.sub_base _ (by decide)⟩

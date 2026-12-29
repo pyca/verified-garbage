@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 public import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.Arm.Contract
 import VerifiedGarbage.Proof.Framework.Arm.Syms
@@ -259,7 +260,7 @@ theorem CoreSpec.ds_enc {c : Core} (S : CoreSpec c) (M : Mode) : encodable (BitV
 theorem saved_slots : Spill.Slots 0 36 saved := by decide
 /-- The registers restored before `r8`, the base, which is restored last. -/
 def savedA : List (Reg × Nat) :=
-  [(.r4, 0), (.r5, 4), (.r6, 8), (.r7, 12), (.r9, 20), (.r10, 24), (.r11, 28), (.lr, 32)]
+  [(.r4, 0), (.r5, 4), (.r6, 8), (.r7, 12), (.r9, 20), (.r10, 24), (.lr, 32)]
 theorem saved_eq : saved = savedA ++ [(.r8, 16)] := rfl
 theorem savedA_slots : Spill.Slots 0 36 savedA := by decide
 theorem savedA_restorable : Spill.Restorable .r8 savedA := by decide
@@ -1556,7 +1557,8 @@ theorem finish_wp {s : State} (h : LInv c S M s₀ (N c s₀) s) :
     rename_i hnf; exact absurd hf hnf
 
 theorem epilogue_wp {s : State} (h : EInv (c := c) (S := S) (M := M) s₀ s) :
-    WP isa (.block restore) s fun s' => abiPreserved s₀ s' ∧ (seqArm c S M).post s₀ s' := by
+    WP isa (.block restore) s fun s' => s'.gpr .r11 = s₀.gpr .r11 →
+      abiPreserved s₀ s' ∧ (seqArm c S M).post s₀ s' := by
   have hS := hp.fS
   have hsc : c.scratchBytes = oOff + 2 * c.bs + c.stackScratch := rfl
   have ho : oOff = 40 := rfl
@@ -1574,13 +1576,15 @@ theorem epilogue_wp {s : State} (h : EInv (c := c) (S := S) (M := M) s₀ s) :
     fun s₁ ld ho' m₁ rd₁ wr₁ sp₁ => ?_
   refine wp_ldr (a := State.addr (Sc c s₀) + BitVec.ofNat 64 16) (by decide)
     (by rw [ho' _ (by decide), h.r8]; exact addr_add (by omega_using [hS, hsc, ho]))
-    (by rw [rd₁, wr₁]; exact hin 16 (by decide)) fun s₂ u₂ => WP.block_nil ⟨⟨fun r hr => ?_, ?_⟩, ?_, ?_⟩
+    (by rw [rd₁, wr₁]; exact hin 16 (by decide)) fun s₂ u₂ => WP.block_nil fun fp => ⟨⟨fun r hr => ?_, ?_⟩, ?_, ?_⟩
   · by_cases h8 : r = .r8
     · subst h8; rw [u₂.gpr, m₁]; exact hsv (.r8, 16) (by decide)
-    · rw [u₂.other _ h8]
-      have : r ∈ savedA.map Prod.fst := by
-        revert hr h8; revert r; decide
-      exact Spill.restored_reg ld this
+    · by_cases h11 : r = .r11
+      · rw [h11, fp]
+      · rw [u₂.other _ h8]
+        have : r ∈ savedA.map Prod.fst := by
+          revert hr h8 h11; revert r; decide
+        exact Spill.restored_reg ld this
   · rw [u₂.sp, sp₁, h.sp]
   · show blocksOf (c.ds M) s₂.mem (State.addr (Dp c s₀)) (N c s₀) = _
     rw [u₂.mem, m₁, h.data]; simp only [rK, take_N]
@@ -1591,10 +1595,11 @@ theorem epilogue_wp {s : State} (h : EInv (c := c) (S := S) (M := M) s₀ s) :
 end
 
 /-- The whole function meets its contract, for any core and mode. -/
-theorem seq_wp {c : Core} (S : CoreSpec c) {M : Mode} (hM : ModeOk c M) {s₀ : State}
+theorem seq_wp {c : Core} (S : CoreSpec c) {M : Mode} (hM : ModeOk c M) (hfp : noFp (c.seq M) = true) {s₀ : State}
     (h0 : (seqArm c S M).pre s₀) :
     WP isa (c.seq M) s₀ fun s' => abiPreserved s₀ s' ∧ (seqArm c S M).post s₀ s' := by
   have hp := UPre.of h0
+  refine WP.of_fp hfp ?_
   exact WP.seq (VG.Arm.WP.mono_syms (prologue_wp hp) fun s₁ ⟨h₁, hz⟩ hsy =>
     WP.seq (WP.mono (mid_wp hp hM h₁ hz hsy) fun _ h₂ => by
       rw [WP.block_append_iff]
@@ -1669,7 +1674,8 @@ theorem seqArm_pubR {c : Core} {S : CoreSpec c} {M : Mode} {s₁ s₂ : State}
 give a function that is correct and constant time under `seqArm`, and so
 under any contract `seqArm` implies. -/
 theorem seq_verified {c : Core} (S : CoreSpec c) {M : Mode} (hM : ModeOk c M) (hT : SeqTaint c M)
-    {k : Contract isa} (hk : (seqArm c S M).Implies k) : Verified Arm.target (c.seq M) k :=
-  Verified.of_correct (fun _ hs => seq_wp S hM hs) (seq_ct S hM hT) hk
+    {k : Contract isa} (hk : (seqArm c S M).Implies k) (hfp : noFp (c.seq M) = true := by lit_decide) :
+    Verified Arm.target (c.seq M) k :=
+  Verified.of_correct (fun _ hs => seq_wp S hM hfp hs) (seq_ct S hM hT) hk
 
 end VG.Proof.Modes.Arm

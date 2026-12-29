@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 public import VerifiedGarbage.Impl.Sm4.Arm.Cbc
 public import VerifiedGarbage.Impl.Sm4.Arm.FbFinal
 public import VerifiedGarbage.Impl.Sm4.Arm.Fn
@@ -155,7 +156,7 @@ def ecbAnyArm : Contract Arm.isa where
       s₁.gpr .r3 = s₂.gpr .r3 ∧ stackArg s₁ 0 = stackArg s₂ 0
 
 theorem ecbAny_wp {s₀ : State} (hp : ecbAnyArm.pre s₀) :
-    WP isa ecbAny s₀ fun s' => (∀ i < 9, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧ ecbAnyArm.post s₀ s' := by
+    WP isa ecbAny s₀ fun s' => (∀ i < 8, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧ ecbAnyArm.post s₀ s' := by
   obtain ⟨hspF, hrd, hwr, dKD, dKS, dDS, -, -, fitK, fitD, fitS⟩ := hp
   unfold ecbAny
   refine WP.seq (VG.Proof.MdStream.Arm.wp_ldrSp (a := stackArgAddr s₀ 0) (by decide) rfl
@@ -243,8 +244,8 @@ theorem ecbAny_correct (s : State) (hs : ecbAnyArm.pre s) :
   · exact h₁ 4 (by omega_using [])
   · exact h₁ 5 (by omega_using [])
   · exact h₁ 6 (by omega_using [])
+  · exact VG.Arm.Exec.fp (by lit_decide) he
   · exact h₁ 7 (by omega_using [])
-  · exact h₁ 8 (by omega_using [])
 
 /-- A state satisfying the precondition with the scratch buffer as an
 argument: the schedule at `0x1000`, one block at `0x3000`, the buffer at 0
@@ -897,6 +898,7 @@ structure Post (s₀ s : State) : Prop where
   sp : s.sp = s₀.sp
 
 theorem body_wp {s₀ : State} (hp : Pre s₀) : WP isa SerialCfb.encrypt s₀ (Post s₀) := by
+  refine WP.of_fp (by lit_decide) ?_
   have hw := hp.writable (r := wsR s₀) (by simp)
   have hd := hp.writable (r := dataR s₀) (by simp)
   have hi := hp.writable (r := ivR s₀) (by simp)
@@ -941,8 +943,8 @@ theorem body_wp {s₀ : State} (hp : Pre s₀) : WP isa SerialCfb.encrypt s₀ (
     simp only [List.mem_singleton] at hr; subst hr
     exact hp.id.symm.sub_left (Offset.sub_base _ (by have := List.mem_range.mp hj; change 16 * j + 16 ≤ 16 * N s₀; omega_using [this]))
   refine WP.mono (restore_wp ((c.regs _ (by decide) (by decide)).trans base₂) hp.fitB
-    (by rw [c.wr, l.wr, p.wr]; exact hw) saved₃) fun s₄ ⟨regs, mem, _, _, sp⟩ => ?_
-  refine ⟨regs, ?_, ?_, sp.trans (c.sp.trans (l.sp.trans p.sp))⟩
+    (by rw [c.wr, l.wr, p.wr]; exact hw) saved₃) fun s₄ ⟨regs, mem, _, _, sp⟩ fp => ?_
+  refine ⟨regs fp, ?_, ?_, sp.trans (c.sp.trans (l.sp.trans p.sp))⟩
   · rw [mem, blocks₃]; exact output
   · rw [mem, c.block, l.counter, chain_next, blocks₁]
 

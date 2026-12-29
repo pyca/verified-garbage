@@ -16,7 +16,7 @@ the scratch buffer at `r10`. The block uses every register, so the
 functions keep their pointers and counts in the scratch buffer.
 
 The scratch buffer: words 0–12 (bytes `[0, 52)`) are the block's; bytes
-`[52, 88)` hold our caller's callee-saved registers `r4`–`r11` and `lr`;
+`[52, 88)` hold our caller's callee-saved registers `r4`–`r10` and `lr`;
 `[88, 112)` are `init`'s three DES keys (each as its high and low words);
 `[112, 124)` the output or state pointer, the data pointer and a count; and
 `[124, 132)` `finalize`'s last block `Mₙ`; and `[132, 160)` the registers
@@ -48,7 +48,7 @@ open VG.Arm
 /-- Our caller's callee-saved registers, and where they are saved (`r10`,
 the base of the restore, last). -/
 def saved : List (Reg × Nat) :=
-  [(.r4, 52), (.r5, 56), (.r6, 60), (.r7, 64), (.r8, 68), (.r9, 72), (.r11, 76), (.lr, 80), (.r10, 84)]
+  [(.r4, 52), (.r5, 56), (.r6, 60), (.r7, 64), (.r8, 68), (.r9, 72), (.lr, 80), (.r10, 84)]
 
 /-- Saves the registers to the scratch buffer at `scr`. -/
 def save (scr : Reg) : List Instr := saved.map fun (r, d) => .str r scr d
@@ -61,7 +61,7 @@ def restore : List Instr := saved.map fun (r, d) => .ldr r .r10 d
 /-- The registers `block` changes that a function keeps, and where
 `blockFn` saves them: bytes `[132, 160)` of the scratch buffer. -/
 def blockSaved : List (Reg × Nat) :=
-  [(.r4, 132), (.r5, 136), (.r6, 140), (.r7, 144), (.r8, 148), (.r11, 152), (.lr, 156)]
+  [(.r4, 132), (.r5, 136), (.r6, 140), (.r7, 144), (.r8, 148), (.lr, 156)]
 
 /-- `vg_cmac_triple_des_block`, which the three functions call: `block` (the
 block in `r0:r1`, the key schedule at `r9`, the scratch buffer at `r10`),

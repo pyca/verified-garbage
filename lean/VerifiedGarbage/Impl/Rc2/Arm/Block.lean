@@ -13,13 +13,13 @@ open VG.Arm
 
 def wordReg (i : Nat) : Reg := #[Reg.r4, .r5, .r6, .r7][i % 4]!
 
-def blockSaved : List Reg := [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .lr]
+def blockSaved : List Reg := [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .lr]
 
 def blockSave : List Instr :=
-  (List.range 9).map fun i => .str (blockSaved.getD i .r4) .r2 (4 * i)
+  (List.range 8).map fun i => .str (blockSaved.getD i .r4) .r2 (4 * i)
 
 def blockRestore : List Instr :=
-  (List.range 9).map fun i => .ldr (blockSaved.getD i .r4) .r2 (4 * i)
+  (List.range 8).map fun i => .ldr (blockSaved.getD i .r4) .r2 (4 * i)
 
 def loadWord (i : Nat) : List Instr :=
   [.ldrb (wordReg i) .r1 (2 * i), .ldrb .r12 .r1 (2 * i + 1),

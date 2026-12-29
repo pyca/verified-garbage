@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 import VerifiedGarbage.Proof.Framework.Arm.TaintSym
 public import VerifiedGarbage.Proof.Framework.ConstMem
 public import VerifiedGarbage.Proof.Framework.Contract
@@ -947,6 +948,7 @@ theorem key_correct (s : State) (hs : keyArm.pre (stripConsts keyConsts s)) (hkc
   have hn5 : 5 ≤ n ∧ n ≤ 16 := hn
   have inC : ∀ {off w : Nat}, off + w ≤ 256 → InRegions s.wr (State.addr cb + BitVec.ofNat 64 off) w :=
     fun hw => ⟨⟨State.addr cb, 256⟩, by rw [hwr]; simp, Offset.contains_base _ hw (by omega_arith)⟩
+  refine WP.of_fp (by decide) ?_
   unfold expandKey
   refine WP.seq ?_
   rw [List.append_assoc, WP.block_append_iff]
@@ -1095,8 +1097,8 @@ theorem key_correct (s : State) (hs : keyArm.pre (stripConsts keyConsts s)) (hkc
     (fun d _ hd => by
       rw [ku.rd, ku.wr, wrd, wwr, hwr, hk.r12]
       exact ⟨⟨State.addr cb, 256⟩, by simp, Offset.contains_base _ (by omega_arith) (by omega_arith)⟩) hsv)
-    fun s' ⟨hg, _, hm, _, _, _⟩ => ⟨fun r hr => ?_, ?_⟩
-  · rw [Spill.restored_reg hg (savedSlots_preserved r hr)]
+    fun s' ⟨hg, _, hm, _, _, _⟩ fp => ⟨fun r hr => ?_, ?_⟩
+  · rw [Spill.restored_fp hg fp savedSlots_preserved r hr]
     exact gpr_setReg_of_ne _ _ (by intro e; subst e; exact absurd hr (by decide))
   · show Spec.Cast5.scheduleAt s'.mem (State.addr (s.gpr .r2)) = _
     rw [hm, hkb, hkp, hnn, scheduleAt_keys hk.mem.keys (by rw [kws, halves_length]), kws,

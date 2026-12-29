@@ -1852,20 +1852,20 @@ theorem ldW_list_ok (n : Reg) {b : BitVec 32} : ∀ (L : List (Reg × Nat)) (s :
 /-- The callee-saved registers, in the order of `savedRegs`. -/
 def sreg (i : Nat) : Reg := ((savedRegs.map (·.1))[i]?).getD .r4
 
-theorem savedRegs_eq : savedRegs = (List.range 9).map fun i => (sreg i, savedSlot + i) := by decide
+theorem savedRegs_eq : savedRegs = (List.range 8).map fun i => (sreg i, savedSlot + i) := by decide
 
 /-- The saved registers are in their slots. -/
 def Saved (s₀ : State) (b : BitVec 32) (m : Mem) : Prop :=
-  ∀ i < 9, m.readW (wordAddr b (savedSlot + i)) 32 = s₀.gpr (sreg i)
+  ∀ i < 8, m.readW (wordAddr b (savedSlot + i)) 32 = s₀.gpr (sreg i)
 
 theorem save_ok {s : State} {base : Reg} {b : BitVec 32} (hw : ScrIn s.wr b) (hb : s.gpr base = b) :
     ∃ s', runBlock isa (saveRegs base) s = some s' ∧ Saved s b s'.mem ∧ s'.gpr = s.gpr ∧
       s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧ Frame [⟨State.addr b, 4 * slots⟩] s.mem s'.mem ∧
       ∀ k, k < savedSlot → s'.mem.readW (wordAddr b k) 32 = s.mem.readW (wordAddr b k) 32 := by
-  let L : List (Nat × Reg) := (List.range 9).map fun i => (savedSlot + i, sreg i)
+  let L : List (Nat × Reg) := (List.range 8).map fun i => (savedSlot + i, sreg i)
   have hL : saveRegs base = L.map fun x => .str x.2 base (4 * x.1) := by
     rw [saveRegs, savedRegs_eq]; simp only [L, List.map_map]; rfl
-  have hslots : L.map (·.1) = (List.range 9).map fun i => savedSlot + i := by
+  have hslots : L.map (·.1) = (List.range 8).map fun i => savedSlot + i := by
     simp only [L, List.map_map]; rfl
   obtain ⟨s', e', g', rd', wr', sp', f', o', v'⟩ := stW_list_ok base L s hb hw (by rw [hslots]; decide)
     (fun x hx => by
@@ -1879,17 +1879,17 @@ theorem save_ok {s : State} {base : Reg} {b : BitVec 32} (hw : ScrIn s.wr b) (hb
     simp only [List.mem_map, List.mem_range, not_exists, not_and]
     intro i hi h; omega_arith
 
-theorem sreg_ne_r12 : ∀ i < 9, sreg i ≠ .r12 := by decide
+theorem sreg_ne_r12 : ∀ i < 8, sreg i ≠ .r12 := by decide
 
 theorem restore_ok {s₀ s : State} {b : BitVec 32} (hw : ScrIn s.wr b) (hb : s.gpr .r12 = b)
     (hs : Saved s₀ b s.mem) :
-    ∃ s', runBlock isa (restoreRegs .r12) s = some s' ∧ (∀ i < 9, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧
-      (∀ r, (∀ i < 9, r ≠ sreg i) → s'.gpr r = s.gpr r) ∧ s'.mem = s.mem ∧
+    ∃ s', runBlock isa (restoreRegs .r12) s = some s' ∧ (∀ i < 8, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧
+      (∀ r, (∀ i < 8, r ≠ sreg i) → s'.gpr r = s.gpr r) ∧ s'.mem = s.mem ∧
       s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp := by
-  let L : List (Reg × Nat) := (List.range 9).map fun i => (sreg i, savedSlot + i)
+  let L : List (Reg × Nat) := (List.range 8).map fun i => (sreg i, savedSlot + i)
   have hL : restoreRegs .r12 = L.map fun x => .ldr x.1 .r12 (4 * x.2) := by
     rw [restoreRegs, savedRegs_eq]
-  have hregs : L.map (·.1) = (List.range 9).map sreg := by simp only [L, List.map_map]; rfl
+  have hregs : L.map (·.1) = (List.range 8).map sreg := by simp only [L, List.map_map]; rfl
   obtain ⟨s', e', m', rd', wr', sp', o', v'⟩ := ldW_list_ok .r12 L s hb hw
     (fun x hx => by
       simp only [L, List.mem_map, List.mem_range] at hx

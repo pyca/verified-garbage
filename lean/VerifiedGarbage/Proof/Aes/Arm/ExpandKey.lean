@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 public import VerifiedGarbage.Impl.Aes.Arm.ExpandKey
 public import VerifiedGarbage.Proof.Aes.Arm.Ctr32
 public import VerifiedGarbage.Proof.Aes.KeyExp
@@ -993,7 +994,7 @@ theorem prologue_wp {s₀ : State} {S B P : BitVec 32} {K : Nat} (hs : CSetup s�
 
 theorem ek_correct {s₀ : State} (hp : Proof.Aes.expandKeyArm.pre s₀) :
     WP isa Impl.Aes.Arm.expandKey s₀ fun s' =>
-      (∀ i < 9, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧ Proof.Aes.expandKeyArm.post s₀ s' := by
+      (∀ i < 8, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧ Proof.Aes.expandKeyArm.post s₀ s' := by
   obtain ⟨hrd, hwr, dKS, dKB, dSB, fP, fS, fB, hK⟩ := hp
   obtain hs : CSetup s₀ (s₀.gpr .r2) (s₀.gpr .r3) (s₀.gpr .r0) (s₀.gpr .r1).toNat :=
     ⟨hK, by rw [hrd]; simp, by rw [hwr]; simp, by rw [hwr]; simp, fP, fS, fB, dKS, dKB, dSB⟩
@@ -1101,8 +1102,8 @@ theorem expandKey_correct (s : State) (hs : Proof.Aes.expandKeyArm.pre s) :
   · exact h₁ 4 (by omega_arith)
   · exact h₁ 5 (by omega_arith)
   · exact h₁ 6 (by omega_arith)
+  · exact Exec.fp (by lit_decide) he
   · exact h₁ 7 (by omega_arith)
-  · exact h₁ 8 (by omega_arith)
 
 /-! ## Constant time -/
 

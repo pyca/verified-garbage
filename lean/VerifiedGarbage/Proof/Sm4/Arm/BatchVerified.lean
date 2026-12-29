@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 public import VerifiedGarbage.Proof.Sm4.Arm.BatchPrologue
 public import VerifiedGarbage.Proof.Sm4.Arm.BatchCT
 import VerifiedGarbage.Proof.Sm4.Arm.Group
@@ -45,6 +46,7 @@ structure Post (s₀ s : State) : Prop where
   sp : s.sp = s₀.sp
 
 theorem body_wp {s₀ : State} (hp : Pre s₀) : WP isa BatchCtr.ctr s₀ (Post s₀) := by
+  refine WP.of_fp (by lit_decide) ?_
   have hw := hp.writable (r := wsR s₀) (by simp)
   have hd := hp.writable (r := dataR s₀) (by simp)
   have hi := hp.writable (r := ivR s₀) (by simp)
@@ -89,8 +91,8 @@ theorem body_wp {s₀ : State} (hp : Pre s₀) : WP isa BatchCtr.ctr s₀ (Post 
     simp only [List.mem_singleton] at hr; subst hr
     exact hp.id.symm.sub_left (Offset.sub_base _ (by have := List.mem_range.mp hj; change 16 * j + 16 ≤ 16 * N s₀; omega_using [this]))
   refine WP.mono (restore_wp ((c.regs _ (by decide) (by decide)).trans base₂) hp.fitB
-    (by rw [c.wr, l.wr, p.wr]; exact hw) saved₃) fun s₄ ⟨regs, mem, _, _, sp⟩ => ?_
-  refine ⟨regs, ?_, ?_, sp.trans (c.sp.trans (l.sp.trans p.sp))⟩
+    (by rw [c.wr, l.wr, p.wr]; exact hw) saved₃) fun s₄ ⟨regs, mem, _, _, sp⟩ fp => ?_
+  refine ⟨regs fp, ?_, ?_, sp.trans (c.sp.trans (l.sp.trans p.sp))⟩
   · rw [mem, blocks₃]; exact output
   · rw [mem, c.block]; exact l.counter
 

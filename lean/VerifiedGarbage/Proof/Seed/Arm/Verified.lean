@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 public import VerifiedGarbage.Proof.Seed.Scratch
 public import VerifiedGarbage.Proof.Framework.Arm.Taint
 import VerifiedGarbage.Proof.Framework.Arm.RegScratch
@@ -242,7 +243,7 @@ theorem prologue_ok {s₀ : State} {b : BitVec 32} (hb : s₀.gpr .r3 = b) (hw :
   rw [runBlock_append, e₁, Option.bind_some, e₂]
 
 theorem ecb_wp (d : Spec.Seed.Direction) {s₀ : State} (hp : (ecbArm d).pre s₀) :
-    WP isa (ecb d) s₀ fun s' => (∀ i < 9, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧ (ecbArm d).post s₀ s' := by
+    WP isa (ecb d) s₀ fun s' => (∀ i < 8, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧ (ecbArm d).post s₀ s' := by
   obtain ⟨hrd, hwr, dSD, dSS, dDS, fitK, fitD, fitB⟩ := hp
   let b := s₀.gpr .r3
   let D := s₀.gpr .r1
@@ -394,8 +395,8 @@ theorem ecb_correct (dir : Spec.Seed.Direction) (s : State) (hs : (ecbArm dir).p
   · exact h₁ 4 (by omega_using [])
   · exact h₁ 5 (by omega_using [])
   · exact h₁ 6 (by omega_using [])
+  · exact VG.Arm.Exec.fp (by cases dir <;> lit_decide) he
   · exact h₁ 7 (by omega_using [])
-  · exact h₁ 8 (by omega_using [])
 
 /-- A state satisfying the precondition (one block). -/
 def ecbSat : State where

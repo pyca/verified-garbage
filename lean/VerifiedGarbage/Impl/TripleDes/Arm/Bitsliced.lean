@@ -83,8 +83,7 @@ def savedOff : Nat := 320
 
 /-- The registers the code saves, and their offsets in the working space. -/
 def saved : List (Reg × Nat) :=
-  [(.r4, 320), (.r5, 324), (.r6, 328), (.r7, 332), (.r8, 336), (.r9, 340), (.r10, 344), (.r11, 348),
-   (.lr, 352)]
+  [(.r4, 320), (.r5, 324), (.r6, 328), (.r7, 332), (.r8, 336), (.r9, 340), (.r10, 344), (.lr, 348)]
 
 /-! ## S-boxes -/
 

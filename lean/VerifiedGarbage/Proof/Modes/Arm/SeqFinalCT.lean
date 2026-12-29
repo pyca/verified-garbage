@@ -361,7 +361,8 @@ theorem seqFinal_ct {c : Core} (S : CoreSpec c) {M : Mode} (hM : FinalOk c M) (h
 passes the taint checks give a function that is correct and constant time
 under `seqFinalArm`, and so under any contract it implies. -/
 theorem seqFinal_verified {c : Core} (S : CoreSpec c) {M : Mode} (hM : FinalOk c M) (hT : FinalTaint c M)
-    {k : Contract isa} (hk : (seqFinalArm c S M).Implies k) : Verified Arm.target (c.seqFinal M) k :=
-  Verified.of_correct (fun _ hs => seqFinal_wp S hM hs) (seqFinal_ct S hM hT) hk
+    {k : Contract isa} (hk : (seqFinalArm c S M).Implies k)
+    (hfp : noFp (c.seqFinal M) = true := by lit_decide) : Verified Arm.target (c.seqFinal M) k :=
+  Verified.of_correct (fun _ hs => seqFinal_wp S hM hfp hs) (seqFinal_ct S hM hT) hk
 
 end VG.Proof.Modes.Arm

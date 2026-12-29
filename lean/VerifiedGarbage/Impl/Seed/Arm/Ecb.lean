@@ -17,7 +17,7 @@ The scratch buffer at `r8` holds, in 4-byte slots: the S-box's spills
 as four arrays of eight words, one per word of the block, `L0`, `L1`, `R0`,
 `R1` (`arrSlot`, 80–111); the tail buffer of eight blocks (112–143); the
 table of round keys, in the order the rounds use them (144–175); the
-callee-saved registers `r4`–`r11` and `lr` (176–184); and the data pointer
+callee-saved registers `r4`–`r10` and `lr` (176–183); and the data pointer
 and the blocks left (185, 186).
 
 * The callee-saved registers are saved, and the scratch buffer moves to
@@ -80,7 +80,7 @@ def slots : Nat := cntSlot + 2
 /-- The callee-saved registers, and their slots. -/
 def savedRegs : List (Reg × Nat) :=
   [(.r4, savedSlot), (.r5, savedSlot + 1), (.r6, savedSlot + 2), (.r7, savedSlot + 3), (.r8, savedSlot + 4),
-   (.r9, savedSlot + 5), (.r10, savedSlot + 6), (.r11, savedSlot + 7), (.lr, savedSlot + 8)]
+   (.r9, savedSlot + 5), (.r10, savedSlot + 6), (.lr, savedSlot + 7)]
 
 /-- Save and restore them, with the scratch buffer's base in `b`. -/
 def saveRegs (b : Reg) : List Instr := savedRegs.map fun (r, k) => .str r b (4 * k)

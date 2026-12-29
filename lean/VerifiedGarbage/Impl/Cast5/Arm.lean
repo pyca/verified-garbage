@@ -32,7 +32,7 @@ The rotation by the secret amount `Kr` (§2.2) is five rotations by 1, 2, 4,
 
 The working space `scratch` (`r3` for key expansion, the stack argument for
 ECB) is in `r12` throughout; the
-callee-saved registers `r4`–`r11` and `lr` are saved in it at `savedOff`, and
+callee-saved registers `r4`–`r10` and `lr` are saved in it at `savedOff`, and
 a scan, which uses every register, keeps `r2`, `r3`, `lr`, its indices, its
 counts and its values in the ten words at `spillEcb` or `spillKey`.
 -/
@@ -130,7 +130,7 @@ def scan5678 : Prog isa := scan s5678Sym spillKey
 /-- Where the callee-saved registers are saved. -/
 def savedOff : Nat := 64
 
-def saved : List Reg := [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .lr]
+def saved : List Reg := [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .lr]
 
 def save : List Instr := saved.zipIdx.map fun (r, i) => .str r .r12 (savedOff + 4 * i)
 def restore : List Instr := saved.zipIdx.map fun (r, i) => .ldr r .r12 (savedOff + 4 * i)
