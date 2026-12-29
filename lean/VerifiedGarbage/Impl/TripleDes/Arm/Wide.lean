@@ -79,10 +79,8 @@ def kernel (d : VG.Spec.TripleDes.Direction) : Prog isa :=
 /-- A deciphered block, XORed with the block before it, over its
 ciphertext, which is the block before the next. -/
 def cbcOutBody : List Instr :=
-  [.ldr .r11 .r5 0, .ldr .lr .r5 4,
-   .ldr .r7 .r4 0, .dp .eor .r7 .r7 (.reg .r9), .str .r7 .r5 0,
-   .ldr .r7 .r4 128, .dp .eor .r7 .r7 (.reg .r10), .str .r7 .r5 4,
-   .mov .r9 (.reg .r11), .mov .r10 (.reg .lr)] ++ copyNext
+  [.ldr .r7 .r4 0, .dp .eor .r7 .r7 (.reg .r9), .ldr .r9 .r5 0, .str .r7 .r5 0,
+   .ldr .r7 .r4 128, .dp .eor .r7 .r7 (.reg .r10), .ldr .r10 .r5 4, .str .r7 .r5 4] ++ copyNext
 
 /-- The state words back to the batch's blocks, each XORed with the block
 before it, and the last ciphertext block to the chaining value. -/
