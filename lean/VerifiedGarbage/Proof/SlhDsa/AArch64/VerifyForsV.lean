@@ -32,9 +32,9 @@ open VG.Proof.MlKem.AArch64 (Only Keep)
 variable {p : Params}
 
 theorem gi_start (hF : FP p) {σ : State} {S sig : Addr} {pk a : List Byte} {I : Nat → Nat} {t : State}
-    (hK : FK p σ S sig pk a I t) (h22 : t.gpr .x22 = BitVec.ofNat 64 0) : GI p σ S sig pk a I (nG p) t :=
-  ⟨by simp only [nG]; have := hF.k1; omega, Nat.le_refl _, hK, by rw [Nat.sub_self, h22],
-    by rw [Nat.sub_self]; exact hF.k1, fun _ _ h => absurd h (by omega)⟩
+    (hK : FK p σ S sig pk a I t) (h22 : t.gpr .x22 = BitVec.ofNat 64 (p.k - 4)) : GI p σ S sig pk a I (nG p) t :=
+  ⟨by simp only [nG]; have := hF.k1; omega, Nat.le_refl _, hK, by rw [Nat.sub_self, h22, Nat.mul_zero, Nat.sub_zero],
+    by rw [Nat.sub_self]; have := hF.k8; omega, fun _ _ h => absurd h (by have := hF.k8; omega)⟩
 
 theorem groups_rel (hF : FP p) (hA : As p) {σ₁ σ₂ : State} {S sig : Addr} (c₁ : Ctx p σ₁ S sig)
     (c₂ : Ctx p σ₂ S sig) {pk₁ a₁ pk₂ a₂ : List Byte} {I : Nat → Nat} (hIa : ∀ i < p.k, I i < 2 ^ p.a)
@@ -43,7 +43,7 @@ theorem groups_rel (hF : FP p) (hA : As p) {σ₁ σ₂ : State} {S sig : Addr} 
     RelCT isa (fun a b => GI p σ₁ S sig pk₁ a₁ I (nG p) a ∧ GI p σ₂ S sig pk₂ a₂ I (nG p) b)
       (.loop (Impl.SlhDsa.AArch64.Verify.forsGroup p f) (.nonzero .x .x9)) fun _ _ => True :=
   RelCT.mono (relLoop (fun m => decide (m ≠ 1)) (· - 1)
-    (fun m => RelCT.mono (group_rel hF hA c₁ c₂ hIa hsp hkp T ht (4 * (nG p - m))) (fun _ _ h => ⟨h.1.2.2, h.2.2.2⟩)
+    (fun m => RelCT.mono (group_rel hF hA c₁ c₂ hIa hsp hkp T ht (p.k - 4 - 4 * (nG p - m))) (fun _ _ h => ⟨h.1.2.2, h.2.2.2⟩)
       fun _ _ h => h)
     (groups_step hF c₁ hIa T ht) (groups_step hF c₂ hIa T ht) (nG p)) (fun _ _ h => h) fun _ _ _ => trivial
 

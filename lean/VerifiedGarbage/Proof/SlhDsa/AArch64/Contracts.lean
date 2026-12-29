@@ -264,7 +264,7 @@ def forsContract : Contract isa where
       Frame (changes p S ++ [⟨s.gpr .x1, p.forsSigLen⟩, below s.sp t4Stack]) s.mem s'.mem
   pub s₁ s₂ := s₁.gpr .x0 = s₂.gpr .x0 ∧ s₁.gpr .x1 = s₂.gpr .x1 ∧ s₁.sp = s₂.sp
 
-/-! ## Verification: `xmssPk(scratch = x0, idx = x1, sig = x2)` and
+/-! ## Verification: `xmssPk(scratch = x0, idx = x1, sig = x2, h′ = x3)` and
 `forsPk(scratch = x0, sig = x1, kp = x2)`, with the signature read-only
 
 Every input of verification is public, and the code branches on the
@@ -275,7 +275,7 @@ def xmssPkContract : Contract isa where
   pre s :=
     let S := s.gpr .x0
     Regions s S [⟨s.gpr .x2, p.xmssSigLen⟩] ⟨S, 0⟩ ∧ (∃ pkSeed a16, Env p s.mem S pkSeed a16) ∧
-      (s.gpr .x1).toNat < 2 ^ p.hp
+      (s.gpr .x1).toNat < 2 ^ p.hp ∧ s.gpr .x3 = BitVec.ofNat 64 p.hp
   post s s' :=
     let S := s.gpr .x0
     ∀ pkSeed a16, Env p s.mem S pkSeed a16 →

@@ -97,15 +97,15 @@ theorem sig_frame {σ : State} {S sig : Addr} (c : Ctx p σ S sig) {m m' : Mem} 
 /-! ## A lane's leaf -/
 
 /-- Lane `k`'s leaf index in the group from `t₀`. -/
-abbrev lOf (p : Params) (I : Nat → Nat) (t₀ k' : Nat) : Nat := tOf p t₀ k' * 2 ^ p.a + I (tOf p t₀ k')
+abbrev lOf (p : Params) (I : Nat → Nat) (t₀ k' : Nat) : Nat := tOf t₀ k' * 2 ^ p.a + I (tOf t₀ k')
 
 /-- Lane `k`'s private key value. -/
 abbrev skOf (p : Params) (m : Mem) (sig : Addr) (t₀ k' : Nat) : List Byte :=
-  bytesAt m (sig + BitVec.ofNat 64 (sigOff p (tOf p t₀ k'))) p.n
+  bytesAt m (sig + BitVec.ofNat 64 (sigOff p (tOf t₀ k'))) p.n
 
 /-- The block of lane `k`'s leaf. -/
 abbrev leafL (p : Params) (k' : Nat) : List Instr :=
-  Impl.SlhDsa.AArch64.Verify.treeT p k' ++
+  Impl.SlhDsa.AArch64.Verify.treeT k' ++
       [.lsl .x .x11 .x10 3, .add .x .x11 .x11 .x19, .ldr .x .x11 .x11 Layout.oFidx, .lsl .x .x13 .x10 p.a,
         .add .x (Impl.SlhDsa.AArch64.Verify.idxReg k') .x11 .x13] ++ Impl.SlhDsa.AArch64.Verify.treeSig p ++
       Impl.SlhDsa.AArch64.setField .x19 (Layout.laneA k' + (Impl.SlhDsa.AArch64.Shake.layout p).adrsOff + 16) 3 ++
@@ -124,7 +124,7 @@ abbrev laneRegs (k' : Nat) : List Reg :=
   [.x9, .x10, .x11, .x12, .x13, .x14, .x15, Impl.SlhDsa.AArch64.Verify.idxReg k']
 
 theorem leafLane_ok (hF : FP p) {σ : State} {S sig : Addr} (c : Ctx p σ S sig) {pk a : List Byte}
-    {I : Nat → Nat} (hIa : ∀ i < p.k, I i < 2 ^ p.a) {k' t₀ : Nat} (hk' : k' < 4) (ht₀ : t₀ < 2 ^ 32) {t : State}
+    {I : Nat → Nat} (hIa : ∀ i < p.k, I i < 2 ^ p.a) {k' t₀ : Nat} (hk' : k' < 4) (ht₀ : t₀ + 4 ≤ p.k) {t : State}
     (hK : FK p σ S sig pk a I t) (h22 : t.gpr .x22 = BitVec.ofNat 64 t₀) {is : List Instr} {Q : State → Prop}
     (K : ∀ t', Keep (laneRegs k') t t' → Frame [tailA p S k'] t.mem t'.mem →
       Lane p S (σ.gpr .x2).toNat 0 (lOf p I t₀ k') (skOf p σ.mem sig t₀ k') t' k' → WP isa (.block is) t' Q) :
@@ -133,13 +133,13 @@ theorem leafLane_ok (hF : FP p) {σ : State} {S sig : Addr} (c : Ctx p σ S sig)
   have hn8 := hF.n8
   have hL := ForsPk.laneA_eq k'
   have hw : (⟨S, 65536⟩ : Region) ∈ t.wr := by rw [hK.wr]; exact c.scr
-  obtain ⟨T, eT⟩ : ∃ T, T = tOf p t₀ k' := ⟨_, rfl⟩
-  have hT : T < p.k := by rw [eT]; exact tOf_lt hF _ _
+  obtain ⟨T, eT⟩ : ∃ T, T = tOf t₀ k' := ⟨_, rfl⟩
+  have hT : T < p.k := by rw [eT]; exact tOf_lt ht₀ hk'
   have hIT := hIa T hT
   have hLT := hF.leaf hT hIT
   simp only [leafL, Impl.SlhDsa.AArch64.Shake.layout, Layout.adrsOff, Layout.msgOff, List.append_assoc,
     List.cons_append, List.nil_append]
-  refine treeT_ok hF hk' ht₀ h22 fun t₁ o₁ e₁ => ?_
+  refine treeT_ok hk' h22 fun t₁ o₁ e₁ => ?_
   rw [← eT] at e₁
   refine MlKem.AArch64.wp_lsl (by decide) fun t₂ o₂ e₂ => MlKem.AArch64.wp_add fun t₃ o₃ e₃ => ?_
   have ha₃ : t₃.gpr .x11 + BitVec.ofNat 64 Layout.oFidx = at' S (Layout.oFidx + 8 * T) := by
@@ -153,7 +153,7 @@ theorem leafLane_ok (hF : FP p) {σ : State} {S sig : Addr} (c : Ctx p σ S sig)
   have hx₆ : t₆.gpr (Impl.SlhDsa.AArch64.Verify.idxReg k') = BitVec.ofNat 64 (lOf p I t₀ k') := by
     rw [e₆, o₅.get .x11, e₄, e₅, o₄.get .x10, o₃.get .x10, o₂.get .x10, e₁, shl_ofNat, ← BitVec.ofNat_add,
       Nat.add_comm]
-    show _ = BitVec.ofNat 64 (tOf p t₀ k' * 2 ^ p.a + I (tOf p t₀ k'))
+    show _ = BitVec.ofNat 64 (tOf t₀ k' * 2 ^ p.a + I (tOf t₀ k'))
     rw [← eT]
   have h10₆ : t₆.gpr .x10 = BitVec.ofNat 64 T := by
     rw [o₆.get .x10 (by rcases (show k' = 0 ∨ k' = 1 ∨ k' = 2 ∨ k' = 3 by omega) with rfl | rfl | rfl | rfl <;> decide),
@@ -190,7 +190,7 @@ theorem leafLane_ok (hF : FP p) {σ : State} {S sig : Addr} (c : Ctx p σ S sig)
       f₈.keep.get _ (hcs _ (List.mem_singleton_self _)),
       o₇.get _ (by rcases (show k' = 0 ∨ k' = 1 ∨ k' = 2 ∨ k' = 3 by omega) with rfl | rfl | rfl | rfl <;> decide), hx₆]
   have hLT' : lOf p I t₀ k' < 2 ^ 32 := by
-    show tOf p t₀ k' * 2 ^ p.a + I (tOf p t₀ k') < 2 ^ 32
+    show tOf t₀ k' * 2 ^ p.a + I (tOf t₀ k') < 2 ^ 32
     rw [← eT]; exact hLT
   have hlo : (BitVec.ofNat 64 (lOf p I t₀ k')).toNat = lOf p I t₀ k' := by
     rw [BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt (by omega)

@@ -45,7 +45,7 @@ include hA
 /-- The prologue and the indices. -/
 theorem ct_fentry (hr : Agree P [.x0]) :
     RelCT isa P (.seq (.block Impl.SlhDsa.AArch64.Verify.fpro) (.seq (Impl.SlhDsa.AArch64.Fors.indices p.a p.k)
-      (.block ([.movz .x .x22 0 0] : List Instr)))) fun _ _ => True := by
+      (.block (Impl.SlhDsa.AArch64.movV .x22 (p.k - 4))))) fun _ _ => True := by
   rcases hA with ⟨-, ha, hk⟩ | ⟨-, ha, hk⟩ | ⟨-, ha, hk⟩ | ⟨-, ha, hk⟩ | ⟨-, ha, hk⟩ | ⟨-, ha, hk⟩ <;>
     simp only [ha, hk] <;> exact taintR _ hr (by taint_decide)
 
@@ -56,7 +56,7 @@ theorem ct_leaves (hr : Agree P [.x19, .x20, .x21, .x22]) :
   simp only [leafL, Impl.SlhDsa.AArch64.Verify.treeT, Impl.SlhDsa.AArch64.Verify.treeSig,
     Impl.SlhDsa.AArch64.Shake.layout, Layout.adrsOff, Layout.msgOff]
   rcases hA with ⟨hn, ha, hk⟩ | ⟨hn, ha, hk⟩ | ⟨hn, ha, hk⟩ | ⟨hn, ha, hk⟩ | ⟨hn, ha, hk⟩ | ⟨hn, ha, hk⟩ <;>
-    simp only [hn, ha, hk] <;> exact taintR _ hr (by taint_decide)
+    simp only [hn, ha] <;> exact taintR _ hr (by taint_decide)
 
 /-- The arguments of the call of `thash4` of a height. -/
 theorem ct_argsH (hr : Agree P [.x19]) :
@@ -72,7 +72,7 @@ theorem ct_upLane {k' : Nat} (hk' : k' < 4)
     Impl.SlhDsa.AArch64.Verify.treeSig, Impl.SlhDsa.AArch64.Shake.layout, Layout.adrsOff, Layout.msgOff]
   rcases (show k' = 0 ∨ k' = 1 ∨ k' = 2 ∨ k' = 3 by omega) with rfl | rfl | rfl | rfl <;>
   rcases hA with ⟨hn, ha, hk⟩ | ⟨hn, ha, hk⟩ | ⟨hn, ha, hk⟩ | ⟨hn, ha, hk⟩ | ⟨hn, ha, hk⟩ | ⟨hn, ha, hk⟩ <;>
-    simp only [hn, ha, hk] <;> exact taintR _ hr (by taint_decide)
+    simp only [hn, ha] <;> exact taintR _ hr (by taint_decide)
 
 /-- The end of a height. -/
 theorem ct_utail (hr : Agree P []) :
@@ -83,12 +83,12 @@ theorem ct_utail (hr : Agree P []) :
 /-- The roots' block. -/
 theorem ct_roots (hr : Agree P [.x19, .x22]) :
     RelCT isa P (.block ((List.range 4).flatMap (rootL p) ++
-      ([.addImm .x .x22 .x22 4, .subImm .x .x9 .x22 p.k, .lsr .x .x9 .x9 63] : List Instr))) fun _ _ => True := by
+      Impl.SlhDsa.AArch64.Verify.nextGroup)) fun _ _ => True := by
   show RelCT isa P (.block ((List.range 4).flatMap (fun k' => rootL p k') ++
-      ([.addImm .x .x22 .x22 4, .subImm .x .x9 .x22 p.k, .lsr .x .x9 .x9 63] : List Instr))) fun _ _ => True
+      Impl.SlhDsa.AArch64.Verify.nextGroup)) fun _ _ => True
   simp only [rootL, Impl.SlhDsa.AArch64.Verify.treeT, Impl.SlhDsa.AArch64.Shake.layout, Layout.msgOff]
   rcases hA with ⟨hn, ha, hk⟩ | ⟨hn, ha, hk⟩ | ⟨hn, ha, hk⟩ | ⟨hn, ha, hk⟩ | ⟨hn, ha, hk⟩ | ⟨hn, ha, hk⟩ <;>
-    simp only [hn, hk] <;> exact taintR _ hr (by taint_decide)
+    simp only [hn] <;> exact taintR _ hr (by taint_decide)
 
 end
 

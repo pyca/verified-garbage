@@ -53,11 +53,9 @@ theorem ct_stail (hr : Ag P []) :
     RelCT isa P (.block [.addImm .x .x23 .x23 1, .subImm .x .x9 .x23 15]) fun _ _ => True :=
   taintR _ hr (by taint_decide)
 
-theorem ct_pinit (hr : Ag P [.x20]) :
-    RelCT isa P (.block [.movz .x .x25 0 0, Impl.SlhDsa.AArch64.Thash4.mov .x26 .x20]) fun _ _ => True :=
-  taintR _ hr (by taint_decide)
-
-theorem ct_lanePre (hr : Ag P []) : RelCT isa P (.block [.movz .x .x24 15 0]) fun _ _ => True :=
+theorem ct_pinit (hr : Ag P [.x19, .x20]) :
+    RelCT isa P (.block [.movz .x .x25 0 0, Impl.SlhDsa.AArch64.Thash4.mov .x26 .x20,
+      .ldr .x .x24 .x19 (Layout.oSave 1 9)]) fun _ _ => True :=
   taintR _ hr (by taint_decide)
 
 theorem ct_permPre (hr : Ag P []) :
@@ -126,8 +124,7 @@ theorem ct_laneRest {k : Nat} (hk : k < 4) (hr : Ag P [.x19, .x20, .x21, .x10]) 
         Impl.SlhDsa.AArch64.setFieldR .x19 (Layout.laneA k + p.n + 24) .x10 ++
         Impl.SlhDsa.AArch64.Verify.chainSig p ++
         Impl.SlhDsa.AArch64.copyWords .x19 (Layout.laneA k + (p.n + 32)) .x12 0 (p.n / 8) ++
-        ([.sub .x .x13 .x24 .x11, .lsr .x .x13 .x13 63, .movz .x .x15 0 0, .sub .x .x15 .x15 .x13,
-          .logic .eor .x .x13 .x11 .x24, .logic .and .x .x13 .x13 .x15, .logic .eor .x .x24 .x13 .x11] : List Instr))))
+        (if k = 0 then [Impl.SlhDsa.AArch64.Thash4.mov .x24 .x11] else []))))
       fun _ _ => True := by
   simp only [Impl.SlhDsa.AArch64.Verify.chainDig, Impl.SlhDsa.AArch64.Verify.chainSig]
   rcases (show k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 by omega) with rfl | rfl | rfl | rfl <;>
@@ -232,9 +229,9 @@ theorem ct_pfields (hr : Ag P [.x19, .x25, .x26]) :
 
 omit hz in
 /-- The end of a height. -/
-theorem ct_ptail (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.hp = 8 ∨ p.hp = 9) (hr : Ag P []) :
-    RelCT isa P (.block [.addImm .x .x25 .x25 1, .subImm .x .x9 .x25 p.hp]) fun _ _ => True := by
-  rcases hh with h | h | h | h <;> simp only [h] <;> exact taintR _ hr (by taint_decide)
+theorem ct_ptail (hr : Ag P []) :
+    RelCT isa P (.block [.addImm .x .x25 .x25 1, .sub .x .x9 .x25 .x24]) fun _ _ => True :=
+  taintR _ hr (by taint_decide)
 
 /-- The root to `oMsg`, and the restores. -/
 theorem ct_xepi (hr : Ag P [.x19]) :

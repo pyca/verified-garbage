@@ -33,9 +33,9 @@ variable {p : Params}
 /-- The number of groups. -/
 abbrev nG (p : Params) : Nat := (p.k + 3) / 4
 
-/-- The groups' loop at measure `m`: the group from `4(G - m)`. -/
+/-- The groups' loop at measure `m`: the group from `k - 4 - 4(G - m)`, or from tree 0. -/
 def GI (p : Params) (σ : State) (S sig : Addr) (pk a : List Byte) (I : Nat → Nat) (m : Nat) (u : State) : Prop :=
-  1 ≤ m ∧ m ≤ nG p ∧ GP p σ S sig pk a I (4 * (nG p - m)) u
+  1 ≤ m ∧ m ≤ nG p ∧ GP p σ S sig pk a I (p.k - 4 - 4 * (nG p - m)) u
 
 theorem ite_ne (q : Prop) [Decidable q] :
     (BitVec.ofNat 64 (if q then 1 else 0) != 0) = decide q := by
@@ -47,21 +47,24 @@ theorem groups_step (hF : FP p) {σ : State} {S sig : Addr} (c : Ctx p σ S sig)
     (ht : f.t4 = T.code) (m : Nat) (u : State) (hu : GI p σ S sig pk a I m u) :
     WP isa (Impl.SlhDsa.AArch64.Verify.forsGroup p f) u fun u' =>
       isa.eval (.nonzero .x .x9) u' = some (decide (m ≠ 1)) ∧
-      (decide (m ≠ 1) = false → FK p σ S sig pk a I u' ∧ RT p σ S sig pk a I p.k u'.mem) ∧
+      (decide (m ≠ 1) = false → FK p σ S sig pk a I u' ∧ RT p σ S sig pk a I 0 u'.mem) ∧
       (decide (m ≠ 1) = true → m - 1 < m ∧ GI p σ S sig pk a I (m - 1) u') := by
   obtain ⟨hm1, hmG, hg⟩ := hu
   have hk1 := hF.k1
   refine WP.mono (forsGroup_ok hF c hIa T ht hg) fun u' ⟨hK, h22, h9, hR⟩ => ?_
   have hmG' : m ≤ (p.k + 3) / 4 := hmG
-  have hiff : (4 * (nG p - m) + 4 < p.k) ↔ m ≠ 1 := by simp only [nG]; omega
-  refine ⟨by rw [MlKem.AArch64.eval_nonzero, h9, ite_ne]; exact congrArg some (decide_eq_decide.mpr hiff),
-    fun hd => ⟨hK, fun c' hc _ => hR c' hc ?_⟩, fun hd => ?_⟩
+  have hle := hg.le
+  have hk := hF.k
+  have hiff : (p.k - 4 - 4 * (nG p - m) ≠ 0) ↔ m ≠ 1 := by simp only [nG]; omega
+  have hev : isa.eval (.nonzero .x .x9) u' = some (decide (m ≠ 1)) := by
+    rw [MlKem.AArch64.eval_nonzero, h9, MlKem.AArch64.ne_zero_iff, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (Nat.lt_of_le_of_lt (Nat.sub_le _ _) (by omega))]
+    exact congrArg some (decide_eq_decide.mpr hiff)
+  refine ⟨hev, fun hd => ⟨hK, fun c' hc _ => hR c' hc ?_⟩, fun hd => ?_⟩
   · have : m = 1 := by simpa using hd
     subst this; simp only [nG]; omega
   · have : m ≠ 1 := by simpa using hd
     exact ⟨by omega, by omega, by simp only [nG]; omega, hK, by rw [h22]; congr 1; simp only [nG]; omega,
-      by simp only [nG]; omega,
-      by rw [show 4 * (nG p - (m - 1)) = 4 * (nG p - m) + 4 by simp only [nG]; omega]; exact hR⟩
+      by omega, fun c' hc h => hR c' hc (Nat.le_trans (by simp only [nG]; omega) h)⟩
 
 /-! ## `pkFors` and the restores -/
 
@@ -133,10 +136,10 @@ theorem forsPk_wp (hF : FP p) {σ : State} {S sig : Addr} (c : Ctx p σ S sig) {
   unfold Impl.SlhDsa.AArch64.Verify.forsPk
   refine WP.seq (WP.mono (entry_ok hF c hE) fun t₁ ⟨hK₁, h22⟩ => ?_)
   have g₁ : GI p σ S sig pk a (Ix p σ.mem S) (nG p) t₁ :=
-    ⟨by simp only [nG]; have := hF.k1; omega, Nat.le_refl _, hK₁, by rw [Nat.sub_self, h22],
-      by rw [Nat.sub_self]; exact hF.k1, fun _ _ h => absurd h (by omega)⟩
+    ⟨by simp only [nG]; have := hF.k1; omega, Nat.le_refl _, hK₁, by rw [Nat.sub_self, h22, Nat.mul_zero, Nat.sub_zero],
+      by rw [Nat.sub_self]; have := hF.k8; omega, fun _ _ h => absurd h (by have := hF.k8; omega)⟩
   refine WP.seq (WP.mono (TreeBase.wpLoop (Q := fun v => FK p σ S sig pk a (Ix p σ.mem S) v ∧
-      RT p σ S sig pk a (Ix p σ.mem S) p.k v.mem) (fun m => decide (m ≠ 1)) (· - 1)
+      RT p σ S sig pk a (Ix p σ.mem S) 0 v.mem) (fun m => decide (m ≠ 1)) (· - 1)
     (groups_step hF c hIa T ht) (nG p) g₁) fun t₂ ⟨hK₂, hR₂⟩ => ?_)
   refine WP.seq ?_
   rw [ht]
@@ -194,7 +197,7 @@ theorem forsPk_wp (hF : FP p) {σ : State} {S sig : Addr} (c : Ctx p σ S sig) {
     refine congrArg ((famOf p).th pk · p.n) ?_
     simp only [List.append_assoc]
     refine congrArg (fun X => pk ++ (a ++ (Fors.pkF (σ.gpr .x2).toNat ++ X))) ?_
-    exact flatMap_range_congr fun i hi => by rw [Nat.add_zero]; exact hR₂ i hi hi
+    exact flatMap_range_congr fun i hi => by rw [Nat.add_zero]; exact hR₂ i hi (Nat.zero_le _)
 
 /-! ## Correctness -/
 

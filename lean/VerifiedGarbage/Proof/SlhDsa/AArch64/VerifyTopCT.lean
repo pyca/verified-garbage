@@ -75,7 +75,7 @@ theorem ct_init {p : Params} (hp : Set7 p)
 theorem ct_lblock {p : Params} (hp : Set7 p)
     (hr : ∀ x y, P x y → x.sp = y.sp ∧ ∀ r ∈ [Reg.x19, .x20, .x21], x.gpr r = y.gpr r) :
     RelCT isa P (.block (Impl.SlhDsa.AArch64.Shake.treeLanes p .x21 .x22 ++
-      ([mov .x0 .x19, mov .x1 .x23, mov .x2 .x20] : List Instr))) fun _ _ => True := by
+      ([mov .x0 .x19, mov .x1 .x23, mov .x2 .x20, .movz .x .x3 (BitVec.ofNat 16 p.hp) 0] : List Instr))) fun _ _ => True := by
   rcases hp with (rfl | rfl | rfl | rfl | rfl | rfl) | rfl <;> exact taintR _ hr (by taint_decide)
 
 /-- After a layer's call. -/

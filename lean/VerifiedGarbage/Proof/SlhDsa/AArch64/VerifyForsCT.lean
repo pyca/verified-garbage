@@ -63,13 +63,13 @@ theorem lane_rel {t₀ z : Nat} {X₁ X₂ : Nat → List Byte} {u₁ u₂ : Sta
 
 theorem up0 {σ : State} {pk a : List Byte} {t₀ m : Nat} {u₀ u : State}
     (h : HI p σ S sig pk a I t₀ u₀ m u) :
-    UP p σ S sig pk a I t₀ (p.a - m) (fun k' => rootZ p σ.mem sig pk a (σ.gpr .x2).toNat I (tOf p t₀ k') (p.a - m))
+    UP p σ S sig pk a I t₀ (p.a - m) (fun k' => rootZ p σ.mem sig pk a (σ.gpr .x2).toNat I (tOf t₀ k') (p.a - m))
       u₀ 0 u :=
   ⟨h.2.2.1.fk, h.2.2.1.x22, h.2.2.2, h.2.2.1.frame, fun _ h' => absurd h' (by omega),
     fun k' hk _ => h.2.2.1.lanes k' hk⟩
 
 include hF hA c₁ c₂ hIa hsp ht in
-theorem up_rel {t₀ : Nat} (ht₀ : t₀ < 2 ^ 32) {u₁ u₂ : State} (m : Nat) :
+theorem up_rel {t₀ : Nat} (ht₀ : t₀ + 4 ≤ p.k) {u₁ u₂ : State} (m : Nat) :
     RelCT isa (fun a b => HI p σ₁ S sig pk₁ a₁ I t₀ u₁ m a ∧ HI p σ₂ S sig pk₂ a₂ I t₀ u₂ m b)
       (Impl.SlhDsa.AArch64.Verify.forsUp p f) fun _ _ => True := by
   have hn32 := hF.n32
@@ -78,8 +78,8 @@ theorem up_rel {t₀ : Nat} (ht₀ : t₀ < 2 ^ 32) {u₁ u₂ : State} (m : Nat
   swap
   · exact RelCT.of_false fun a b ⟨h, _⟩ => hm ⟨h.1, h.2.1⟩
   have hz : p.a - m < p.a := by omega
-  let X₁ := fun k' => rootZ p σ₁.mem sig pk₁ a₁ (σ₁.gpr .x2).toNat I (tOf p t₀ k') (p.a - m)
-  let X₂ := fun k' => rootZ p σ₂.mem sig pk₂ a₂ (σ₂.gpr .x2).toNat I (tOf p t₀ k') (p.a - m)
+  let X₁ := fun k' => rootZ p σ₁.mem sig pk₁ a₁ (σ₁.gpr .x2).toNat I (tOf t₀ k') (p.a - m)
+  let X₂ := fun k' => rootZ p σ₂.mem sig pk₂ a₂ (σ₂.gpr .x2).toNat I (tOf t₀ k') (p.a - m)
   unfold Impl.SlhDsa.AArch64.Verify.forsUp
   refine RelCT.mono (P := fun a b => UP p σ₁ S sig pk₁ a₁ I t₀ (p.a - m) X₁ u₁ 0 a ∧
     UP p σ₂ S sig pk₂ a₂ I t₀ (p.a - m) X₂ u₂ 0 b) ?_ (fun a b ⟨ha, hb⟩ => ⟨up0 ha, up0 hb⟩) fun _ _ h => h
@@ -107,11 +107,11 @@ theorem up_rel {t₀ : Nat} (ht₀ : t₀ < 2 ^ 32) {u₁ u₂ : State} (m : Nat
   exact ct_utail hA fun x y ⟨hx, hy⟩ => ⟨by rw [hx, hy, hsp], fun _ h => absurd h List.not_mem_nil⟩
 
 include hF hA c₁ c₂ hIa hsp ht in
-theorem heights_rel {t₀ : Nat} (ht₀ : t₀ < 2 ^ 32) {u₁ u₂ : State} :
+theorem heights_rel {t₀ : Nat} (ht₀ : t₀ + 4 ≤ p.k) {u₁ u₂ : State} :
     RelCT isa (fun a b => HI p σ₁ S sig pk₁ a₁ I t₀ u₁ p.a a ∧ HI p σ₂ S sig pk₂ a₂ I t₀ u₂ p.a b)
       (.loop (Impl.SlhDsa.AArch64.Verify.forsUp p f) (.nonzero .x .x9)) fun a b =>
-      GS p σ₁ S sig pk₁ a₁ I t₀ p.a (fun k' => rootZ p σ₁.mem sig pk₁ a₁ (σ₁.gpr .x2).toNat I (tOf p t₀ k') p.a) u₁ a ∧
-      GS p σ₂ S sig pk₂ a₂ I t₀ p.a (fun k' => rootZ p σ₂.mem sig pk₂ a₂ (σ₂.gpr .x2).toNat I (tOf p t₀ k') p.a) u₂ b :=
+      GS p σ₁ S sig pk₁ a₁ I t₀ p.a (fun k' => rootZ p σ₁.mem sig pk₁ a₁ (σ₁.gpr .x2).toNat I (tOf t₀ k') p.a) u₁ a ∧
+      GS p σ₂ S sig pk₂ a₂ I t₀ p.a (fun k' => rootZ p σ₂.mem sig pk₂ a₂ (σ₂.gpr .x2).toNat I (tOf t₀ k') p.a) u₂ b :=
   relLoop (fun m => decide (m ≠ 1)) (· - 1) (up_rel hF hA c₁ c₂ hIa hsp T ht ht₀)
     (heights_step hF c₁ hIa T ht ht₀) (heights_step hF c₂ hIa T ht ht₀) p.a
 
@@ -130,7 +130,7 @@ theorem heights_start {σ : State} {S sig : Addr} {pk a : List Byte} {t₀ : Nat
   · rw [e₂, Nat.sub_self]; rfl
 
 include hF hA c₁ c₂ hIa hsp hkp ht in
-theorem leaves_rel {t₀ : Nat} (ht₀ : t₀ < 2 ^ 32) :
+theorem leaves_rel {t₀ : Nat} (ht₀ : t₀ + 4 ≤ p.k) :
     RelCT isa (fun a b => GP p σ₁ S sig pk₁ a₁ I t₀ a ∧ GP p σ₂ S sig pk₂ a₂ I t₀ b)
       (Impl.SlhDsa.AArch64.Verify.forsLeaves p f) fun _ _ => True := by
   have hn32 := hF.n32
@@ -156,10 +156,9 @@ include hF hA c₁ c₂ hIa hsp hkp ht in
 theorem group_rel (t₀ : Nat) :
     RelCT isa (fun a b => GP p σ₁ S sig pk₁ a₁ I t₀ a ∧ GP p σ₂ S sig pk₂ a₂ I t₀ b)
       (Impl.SlhDsa.AArch64.Verify.forsGroup p f) fun _ _ => True := by
-  by_cases hk : t₀ < p.k
+  by_cases ht₀ : t₀ + 4 ≤ p.k
   swap
-  · exact RelCT.of_false fun a b ⟨h, _⟩ => hk h.lt
-  have ht₀ : t₀ < 2 ^ 32 := by have := hF.k; omega
+  · exact RelCT.of_false fun a b ⟨h, _⟩ => ht₀ h.le
   unfold Impl.SlhDsa.AArch64.Verify.forsGroup
   refine relSeq (B₁ := fun t => ∃ u, GP p σ₁ S sig pk₁ a₁ I t₀ u ∧ GS p σ₁ S sig pk₁ a₁ I t₀ 0
       (fun k' => F p pk₁ (adrsOf a₁ 3 (σ₁.gpr .x2).toNat 0 (lOf p I t₀ k')) (skOf p σ₁.mem sig t₀ k')) u t)

@@ -352,6 +352,7 @@ abbrev auth (p : Params) (σ : State) (sig : Addr) : List Byte := (bytesAt σ.me
 structure PI (p : Params) (σ : State) (S sig : Addr) (pk a : List Byte) (D : List Nat) (node0 : List Byte) (z : Nat)
     (t : State) : Prop where
   xk : XK p σ S sig pk a D t
+  x24 : t.gpr .x24 = BitVec.ofNat 64 p.hp
   x25 : t.gpr .x25 = BitVec.ofNat 64 z
   x26 : t.gpr .x26 = BitVec.ofNat 64 ((σ.gpr .x1).toNat / 2 ^ z)
   node : bytesAt t.mem (at' S (Layout.laneA 0 + p.n + 32)) p.n =
@@ -363,6 +364,7 @@ structure P1 (p : Params) (σ : State) (S sig : Addr) (pk a : List Byte) (D : Li
   xk : XK p σ S sig pk a D t
   x12 : t.gpr .x12 = sig + BitVec.ofNat 64 (p.len * p.n + p.n * z)
   x9 : t.gpr .x9 = BitVec.ofNat 64 ((σ.gpr .x1).toNat / 2 ^ z % 2)
+  x24 : t.gpr .x24 = BitVec.ofNat 64 p.hp
   x25 : t.gpr .x25 = BitVec.ofNat 64 z
   x26 : t.gpr .x26 = BitVec.ofNat 64 ((σ.gpr .x1).toNat / 2 ^ z)
   node : bytesAt t.mem (at' S (Layout.laneA 0 + p.n + 32)) p.n =
@@ -372,6 +374,7 @@ structure P1 (p : Params) (σ : State) (S sig : Addr) (pk a : List Byte) (D : Li
 structure P2 (p : Params) (σ : State) (S sig : Addr) (pk a : List Byte) (D : List Nat) (node0 : List Byte) (z : Nat)
     (u : State) : Prop where
   xk : XK p σ S sig pk a D u
+  x24 : u.gpr .x24 = BitVec.ofNat 64 p.hp
   x25 : u.gpr .x25 = BitVec.ofNat 64 z
   x26 : u.gpr .x26 = BitVec.ofNat 64 ((σ.gpr .x1).toNat / 2 ^ z)
   msg : bytesAt u.mem (at' S (Layout.laneA 0 + p.n + 32)) (p.n + p.n) =
@@ -422,7 +425,7 @@ theorem pathB1_ok (hz : Sz p)
       u₁.other _ (by decide), x26, and1 q (by omega)]
   have X₆ : XK p σ S sig pk a D t₆ := XK.step hz hI.xk (by decide) K6 (by rw [m6]; exact Frame.refl _ _)
     (fun r hr => absurd hr List.not_mem_nil)
-  exact ⟨X₆, e12, by rw [e9, eq], by rw [K6.get .x25, hI.x25], by rw [K6.get .x26, x26, eq],
+  exact ⟨X₆, e12, by rw [e9, eq], by rw [K6.get .x24, hI.x24], by rw [K6.get .x25, hI.x25], by rw [K6.get .x26, x26, eq],
     by rw [m6, hI.node]⟩
 
 /-- The branch of height `z`: the node and the path's node `z`, in the order bit `z` says. -/
@@ -467,10 +470,11 @@ theorem pathIte_ok (hz : Sz p)
     rw [X₆.sigB hz hR hzn, hau]
   have nd₆ : bytesAt t₆.mem (at' S (Layout.laneA 0 + p.n + 32)) p.n = nd := by rw [hP.node, end_]
   have hmsg : 3168 + p.n + p.n + p.n ≤ 3264 := by omega
-  refine WP.mono (Q := fun (u : State) => XK p σ S sig pk a D u ∧ u.gpr .x25 = BitVec.ofNat 64 z ∧
+  refine WP.mono (Q := fun (u : State) => XK p σ S sig pk a D u ∧ u.gpr .x24 = BitVec.ofNat 64 p.hp ∧
+      u.gpr .x25 = BitVec.ofNat 64 z ∧
       u.gpr .x26 = BitVec.ofNat 64 q ∧ bytesAt u.mem (at' S (Layout.laneA 0 + p.n + 32)) (p.n + p.n) =
         (if q % 2 = 0 then nd ++ chunk (auth p σ sig) p.n z else chunk (auth p σ sig) p.n z ++ nd)) ?_
-    fun u ⟨X, h25, h26, hm⟩ => ⟨X, h25, by rw [h26, eq], by rw [hm, eq, end_]⟩
+    fun u ⟨X, h24, h25, h26, hm⟩ => ⟨X, h24, h25, by rw [h26, eq], by rw [hm, eq, end_]⟩
   have k25 : t₆.gpr .x25 = BitVec.ofNat 64 z := hP.x25
   have k26 : t₆.gpr .x26 = BitVec.ofNat 64 q := by rw [hP.x26, eq]
   refine WP.ite _ (MlKem.AArch64.eval_zero _ _) (fun hb => ?_) (fun hb => ?_)
@@ -489,7 +493,7 @@ theorem pathIte_ok (hz : Sz p)
     refine ⟨XK.step hz X₆ (by decide) k₇ f₇ (fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
       exact ⟨_, _, rfl, .inr (.inr ⟨0, by decide, .inl ⟨by omega, by simp only [Layout.strideA]; omega⟩⟩)⟩),
-      by rw [k₇.get .x25, k25], by rw [k₇.get .x26, k26], ?_⟩
+      by rw [k₇.get .x24, hP.x24], by rw [k₇.get .x25, k25], by rw [k₇.get .x26, k26], ?_⟩
     simp only [h0, ↓reduceIte]
     rw [bytesAt_add, addr_add, show Layout.laneA 0 + p.n + 32 + p.n = Layout.laneA 0 + (p.n + 32) + p.n
       by omega, b₇, TreeBase.bytesAt_frame f₇ (fun r hr => by
@@ -525,7 +529,7 @@ theorem pathIte_ok (hz : Sz p)
     refine ⟨XK.step hz X₇ (by decide) k₈ f₈ (fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
       exact ⟨_, _, rfl, .inr (.inr ⟨0, by decide, .inl ⟨by omega, by simp only [Layout.strideA]; omega⟩⟩)⟩),
-      by rw [k₈.get .x25, k₇.get .x25, k25], by rw [k₈.get .x26, k₇.get .x26, k26], ?_⟩
+      by rw [k₈.get .x24, k₇.get .x24, hP.x24], by rw [k₈.get .x25, k₇.get .x25, k25], by rw [k₈.get .x26, k₇.get .x26, k26], ?_⟩
     simp only [h1, ↓reduceIte]
     rw [bytesAt_add, addr_add, show Layout.laneA 0 + p.n + 32 + p.n = Layout.laneA 0 + (p.n + 32) + p.n
       by omega, show Layout.laneA 0 + p.n + 32 = Layout.laneA 0 + (p.n + 32) by omega, b₈,
@@ -544,7 +548,7 @@ theorem pathTail_ok (hz : Sz p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.A
       ([.addImm .x .x10 .x25 1] : List Instr) ++ Impl.SlhDsa.AArch64.setFieldR .x19 (Layout.laneA 0 + p.n + 24) .x10 ++
       ([.lsr .x .x26 .x26 1] : List Instr) ++ Impl.SlhDsa.AArch64.setFieldR .x19 (Layout.laneA 0 + p.n + 28) .x26))
       (.seq (Impl.SlhDsa.AArch64.thashCall ⟨p.n, p.len⟩ f.t1name f.t1 Layout.oA Layout.strideA (3 * p.n + 32))
-        (.block [.addImm .x .x25 .x25 1, .subImm .x .x9 .x25 p.hp]))) u fun t' =>
+        (.block [.addImm .x .x25 .x25 1, .sub .x .x9 .x25 .x24]))) u fun t' =>
       PI p σ S sig pk a D node0 (z + 1) t' ∧ t'.gpr .x9 = BitVec.ofNat 64 (z + 1) - BitVec.ofNat 64 p.hp := by
   have hn32 := hz.n32
   have hn8 := hz.n8
@@ -587,15 +591,17 @@ theorem pathTail_ok (hz : Sz p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.A
   refine thA1_ok hz rfl T f.t1name X₈.x19 (by rw [X₈.wr]; exact TreeBase.regions_scr hR) hfit (.inr rfl)
     X₈.spLe X₈.stkS fun t₉ r₉ w₉ sp₉ g₉ v₉ b₉ fr₉ => ?_
   have X₉ : XK p σ S sig pk a D t₉ := XK.call hz X₈ r₉ w₉ sp₉ g₉ v₉ fr₉ (t4ch_safe hz)
-  refine wp_addi (by decide) fun t₁₀ u₁₀ => wp_subi hh fun t₁₁ u₁₁ => MlKem.AArch64.wp_nil ?_
+  refine wp_addi (by decide) fun t₁₀ u₁₀ => wp_subr fun t₁₁ u₁₁ => MlKem.AArch64.wp_nil ?_
+  have x24₉ : t₉.gpr .x24 = BitVec.ofNat 64 p.hp := by rw [g₉ _ (by decide) (by decide), k₈.get .x24, hP.x24]
   have x25₉ : t₉.gpr .x25 = BitVec.ofNat 64 z := by rw [g₉ _ (by decide) (by decide), k₈.get .x25, h25]
   have x26₉ : t₉.gpr .x26 = BitVec.ofNat 64 ((σ.gpr .x1).toNat / 2 ^ (z + 1)) := by
     rw [g₉ _ (by decide) (by decide), x26₈, hq2]
   refine ⟨⟨XK.step hz X₉ (by decide) ((upOnly u₁₀).keep.trans (upOnly u₁₁).keep)
     (by rw [u₁₁.mem, u₁₀.mem]; exact Frame.refl _ _) (fun r hr => absurd hr List.not_mem_nil),
+    by rw [u₁₁.other _ (by decide), u₁₀.other _ (by decide), x24₉],
     by rw [u₁₁.other _ (by decide), u₁₀.gpr, x25₉, BitVec.ofNat_add],
     by rw [u₁₁.other _ (by decide), u₁₀.other _ (by decide), x26₉], ?_⟩,
-    by rw [u₁₁.gpr, u₁₀.gpr, x25₉, BitVec.ofNat_add]⟩
+    by rw [u₁₁.gpr, u₁₀.gpr, u₁₀.other _ (by decide), x25₉, x24₉, BitVec.ofNat_add]⟩
   rw [u₁₁.mem, u₁₀.mem, b₉ (X₈.env.tabAt (o := Layout.oA) (.inl rfl)), X₈.env.seedA 0 (by decide)]
   simp only [path]
   rw [end_, ← hz.fok.tw.H _ _ _ X₈.env.pk_len (VG.Proof.SlhDsa.adrsOf_length X₈.env.a16_len _ _ _ _), eq, ← hq2]
@@ -646,5 +652,26 @@ theorem path_ok (hz : Sz p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.AArch
     (hh1 : 1 ≤ p.hp) (hh : p.hp ≤ 9) (hI : PI p σ S sig pk a D node0 0 t) :
     WP isa (.loop (Impl.SlhDsa.AArch64.Verify.pathBody p f) (.nonzero .x .x9)) t (PI p σ S sig pk a D node0 p.hp) :=
   TreeBase.wpLoop _ _ (path_step hz T ht1 hR hidx hh) p.hp ⟨hh1, Nat.le_refl _, by rw [Nat.sub_self]; exact hI⟩
+
+/-- The first block of the path: height 0, `idx`, and `h′` from its slot. -/
+theorem pinit_ok (hz : Sz p) {σ u : State} {S sig : Addr} {pk a : List Byte} {D : List Nat}
+    (hR : Regions σ S [⟨sig, p.xmssSigLen⟩] ⟨S, 0⟩) (h3 : σ.gpr .x3 = BitVec.ofNat 64 p.hp)
+    (hx : XK p σ S sig pk a D u) {node0 : List Byte}
+    (hn : bytesAt u.mem (at' S (Layout.laneA 0 + p.n + 32)) p.n = node0) :
+    WP isa (.block [.movz .x .x25 0 0, Impl.SlhDsa.AArch64.Thash4.mov .x26 .x20, .ldr .x .x24 .x19 (Layout.oSave 1 9)]) u
+      (PI p σ S sig pk a D node0 0) := by
+  have e24 : u.mem.readW (at' S 1224) 64 = BitVec.ofNat 64 p.hp := by
+    rw [← h3]; exact hx.saved (.x3, 1224) (by simp [slotsX])
+  refine wp_movz fun u₃ v₃ => wp_mov fun u₄ v₄ => TreeBase.wp_ldr (a := at' S 1224) (by decide)
+    (by rw [v₄.other _ (by decide), v₃.other _ (by decide), hx.x19]; rfl)
+    (by rw [v₄.rd, v₄.wr, v₃.rd, v₃.wr, hx.wr]; exact in_scr' (TreeBase.regions_scr hR) (by decide)) fun u₅ v₅ =>
+      MlKem.AArch64.wp_nil ?_
+  have K5 : Keep [.x25, .x26, .x24] u u₅ := ((upOnly v₃).keep.trans (upOnly v₄).keep).trans (upOnly v₅).keep
+  have m5 : u₅.mem = u.mem := by rw [v₅.mem, v₄.mem, v₃.mem]
+  exact ⟨XK.step hz hx (by decide) K5 (by rw [m5]; exact Frame.refl _ _) (fun r hr => absurd hr List.not_mem_nil),
+    by rw [v₅.gpr, v₄.mem, v₃.mem, e24],
+    by rw [v₅.other _ (by decide), v₄.other _ (by decide), v₃.gpr]; rfl,
+    by rw [v₅.other _ (by decide), v₄.gpr, v₃.other _ (by decide), hx.x20, Nat.pow_zero, Nat.div_one]; exact ofNat_of_toNat rfl,
+    by rw [m5, hn, path]⟩
 
 end VG.Proof.SlhDsa.AArch64.XmssPk
