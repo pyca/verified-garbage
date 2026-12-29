@@ -1150,8 +1150,8 @@ theorem lane_ok {M : Int} {U : UIn} (hL : 2 ≤ U.L) {T : Mat} (hC : Consts M U)
         rw [abs_mul, abs_of_nonneg hM, abs_of_nonneg (by positivity)]
         exact mul_le_mul_of_nonneg_right (by omega) hM
       linarith
-    rw [abs_mul, abs_of_pos (by norm_num : (0 : Int) < 2 ^ 52)] at this
-    nlinarith
+    rw [abs_mul, abs_of_pos (by norm_num : (0 : Int) < 2 ^ 52), ← mul_add] at this
+    exact le_of_mul_le_mul_left this (by norm_num)
   refine ⟨R, U.lane_rep hL hxk hyk hm n1 n2 n1' n2' ne hnd hnc hb1 hb2 hbias (by rw [hv]; exact hR.symm)
     (by have := abs_le.mp hRb; linarith [abs_nonneg (X k)]) (by have := abs_le.mp hRb; linarith),
     hR.symm, hRb, fun h2 => U.t_zero (hd0 h2)⟩

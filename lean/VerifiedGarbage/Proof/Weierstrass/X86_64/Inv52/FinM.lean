@@ -496,6 +496,11 @@ def val10 (w : Nat → Nat) : Nat :=
   w 0 + 2 ^ 64 * (w 1 + 2 ^ 64 * (w 2 + 2 ^ 64 * (w 3 + 2 ^ 64 * (w 4 + 2 ^ 64 * (w 5 + 2 ^ 64 * (w 6 +
     2 ^ 64 * (w 7 + 2 ^ 64 * (w 8 + 2 ^ 64 * w 9))))))))
 
+theorem val10_congr {v w : Nat → Nat} (h : ∀ i, i < 10 → v i = w i) : val10 v = val10 w := by
+  delta val10
+  rw [h 0 (by decide), h 1 (by decide), h 2 (by decide), h 3 (by decide), h 4 (by decide), h 5 (by decide),
+    h 6 (by decide), h 7 (by decide), h 8 (by decide), h 9 (by decide)]
+
 /-- Ten 52-bit limbs and a signed top one as a number. -/
 def lv11 (l : Nat → BitVec 64) : Int :=
   ((l 0).toNat : Int) + 2 ^ 52 * (((l 1).toNat : Int) + 2 ^ 52 * (((l 2).toNat : Int) + 2 ^ 52 *
@@ -552,7 +557,7 @@ theorem WV9_val (l : Nat → BitVec 64) (hL : ∀ j, j < 10 → (l j).toNat < 2 
     rw [sar_toNat]
   have i10 := BitVec.toInt_eq_toNat_cond (l 10)
   have := (l 10).isLt
-  unfold val10 lv11
+  delta val10 lv11
   have := (WV9 l 9).isLt
   push_cast
   split at i10 <;> omega
@@ -564,8 +569,10 @@ theorem BIASC_eq : BIASC = 136 := rfl
 
 theorem val10_wordsVal (m : Mem) (base : Addr) (o : Nat) :
     val10 (fun i => (mword m base (o + 8 * i)).toNat) = mval m base o 10 := by
-  simp only [val10, VG.Proof.Mont.wordsVal, Nat.mul_zero, Nat.add_zero, Nat.mul_one, Nat.add_assoc,
-    Nat.reduceMul, Nat.reduceAdd]
+  have h (k n r : Nat) (hr : r = mval m base (o + 8 * (k + 1)) n) :
+      (mword m base (o + 8 * k)).toNat + 2 ^ 64 * r = mval m base (o + 8 * k) (n + 1) := by
+    rw [hr]; rfl
+  exact h 0 9 _ (h 1 8 _ (h 2 7 _ (h 3 6 _ (h 4 5 _ (h 5 4 _ (h 6 3 _ (h 7 2 _ (h 8 1 _ (h 9 0 0 rfl)))))))))
 
 theorem fm32_eq (C : Cfg) : fm32 C = zeroWords C.n (oT C 0) ++ ([.mov32 .rcx (.imm 32)] : List Instr) ++ memRow C.n (oT C 0) C.mo ++
     ([.store (sc (oT C 0 + 8 * C.n)) .rsi] : List Instr) ++ chainW .add .adc (C.n + 1) (oW C 0) (oW C 0) (oT C 0) := by
@@ -680,8 +687,7 @@ theorem finW_ok (C : Cfg) (h9 : C.n = 9) (h11 : C.L = 11) {s : State} {base : Ad
     rw [← eI, v₁ i (by omega_using [h9, hi]), h11, dwordV_eq _ i hi]
   have hW1 : mval s₁.mem base (oW C 0) 10 = val10 fun i => (WV9 (dlv C s.mem base) i).toNat := by
     rw [← val10_wordsVal]
-    simp only [val10, hw 0 (by decide), hw 1 (by decide), hw 2 (by decide), hw 3 (by decide), hw 4 (by decide),
-      hw 5 (by decide), hw 6 (by decide), hw 7 (by decide), hw 8 (by decide), hw 9 (by decide)]
+    exact val10_congr fun i hi => congrArg BitVec.toNat (hw i hi)
   have e10 : ∀ k : Nat, k = 9 → 64 * (k + 1) = 64 * 10 := fun k hk => by rw [hk]
   rw [e10 _ h9, h9, pow_mul] at v₂ v₃ v₄
   rw [eM, eMi] at v₄

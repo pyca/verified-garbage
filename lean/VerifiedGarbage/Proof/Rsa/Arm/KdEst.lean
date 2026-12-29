@@ -343,7 +343,7 @@ private theorem sub96_word {a b : Nat} (ha : a < 2 ^ 32) (hb : b < 2 ^ 32) :
 
 /-- `sub96`'s arithmetic: `U - q̂ D` modulo `2^96`, by words with their borrows. -/
 theorem sub96_nat {r0 r3 r4 r10 r11 u0 u2 : Nat} (h0 : r0 < 2 ^ 32) (h3 : r3 < 2 ^ 32) (h4 : r4 < 2 ^ 32)
-    (h10 : r10 < 2 ^ 32) (h11 : r11 < 2 ^ 32) (hu0 : u0 < 2 ^ 32) (hu2 : u2 < 2 ^ 32)
+    (h10 : r10 < 2 ^ 32) (h11 : r11 < 2 ^ 32) (hu0 : u0 < 2 ^ 32)
     (hq : r0 + (r3 + r10) * 2 ^ 32 + r4 * 2 ^ 64 < 2 ^ 96) :
     (2 ^ 32 - r0 + u0) % 2 ^ 32 +
         (2 ^ 32 - (1 - min (u0 + 1 - r0) 1) + (2 ^ 32 - (r3 + r10) % 2 ^ 32 + r11) % 2 ^ 32) % 2 ^ 32 * 2 ^ 32 +
@@ -360,6 +360,7 @@ theorem sub96_nat {r0 r3 r4 r10 r11 u0 u2 : Nat} (h0 : r0 < 2 ^ 32) (h3 : r3 < 2
   generalize (r3 + r10) / 2 ^ 32 = c at *
   obtain e3 : (r4 + c) % 2 ^ 32 = r4 + c := Nat.mod_eq_of_lt (by omega_using [hq, e2])
   rw [e3]
+  obtain e3' : r4 + c < 2 ^ 32 := by rw [← e3]; exact Nat.mod_lt _ (Nat.two_pow_pos 32)
   obtain b0 := sub96_borrow1 r0 u0
   obtain bm := sub96_borrow2 m r11 (if r0 ≤ u0 then 0 else 1) ((2 ^ 32 - m + r11) % 2 ^ 32)
   rw [b0, bm]
@@ -388,11 +389,17 @@ theorem sub96_nat {r0 r3 r4 r10 r11 u0 u2 : Nat} (h0 : r0 < 2 ^ 32) (h3 : r3 < 2
   obtain f3 := Nat.div_add_mod (2 ^ 32 - (xa + xb) + y) (2 ^ 32)
   obtain g3 := Nat.mod_lt (2 ^ 32 - (xa + xb) + y) (Nat.two_pow_pos 32)
   generalize (2 ^ 32 - (xa + xb) + y) % 2 ^ 32 = t2 at *
-  obtain f4 := Nat.div_add_mod (u0 + r11 * 2 ^ 32 + u2 * 2 ^ 64 + 2 ^ 96 - (r0 + (r3 + r10) * 2 ^ 32 + r4 * 2 ^ 64)) (2 ^ 96)
-  obtain g4 := Nat.mod_lt (u0 + r11 * 2 ^ 32 + u2 * 2 ^ 64 + 2 ^ 96 - (r0 + (r3 + r10) * 2 ^ 32 + r4 * 2 ^ 64))
-    (Nat.two_pow_pos 96)
-  generalize (u0 + r11 * 2 ^ 32 + u2 * 2 ^ 64 + 2 ^ 96 - (r0 + (r3 + r10) * 2 ^ 32 + r4 * 2 ^ 64)) % 2 ^ 96 = z at *
-  omega_using [h0, h3, h4, h10, h11, hu0, hu2, hq, e2, e1, e3, g0, b0, f0, hx0, ga, fa, hxa, g1, bm, f1, hxb, f2, g2, f3, g3, f4, g4]
+  -- `U - q̂ D + 2 · 2^96` is the words and a multiple of `2^96`
+  generalize (2 ^ 32 - (r4 + c) + u2) / 2 ^ 32 = k1 at f2
+  generalize (2 ^ 32 - (xa + xb) + y) / 2 ^ 32 = k2 at f3
+  obtain f4 : u0 + r11 * 2 ^ 32 + u2 * 2 ^ 64 + 2 ^ 96 - (r0 + (r3 + r10) * 2 ^ 32 + r4 * 2 ^ 64) + 2 ^ 96 =
+      t0 + t1 * 2 ^ 32 + t2 * 2 ^ 64 + 2 ^ 96 * (k1 + k2) := by
+    obtain f2' : 2 ^ 32 * k1 + y + (r4 + c) = 2 ^ 32 + u2 := by omega_using [f2, e3']
+    obtain f3' : 2 ^ 32 * k2 + t2 + (xa + xb) = 2 ^ 32 + y := by omega_using [f3, hxa, hxb]
+    obtain h := Nat.sub_add_cancel (Nat.le_trans (Nat.le_of_lt hq) (Nat.le_add_left (2 ^ 96) (u0 + r11 * 2 ^ 32 + u2 * 2 ^ 64)))
+    generalize u0 + r11 * 2 ^ 32 + u2 * 2 ^ 64 + 2 ^ 96 - (r0 + (r3 + r10) * 2 ^ 32 + r4 * 2 ^ 64) = N at h ⊢
+    omega_using [h, e1, f0, fa, f1, f2', f3']
+  rw [← Nat.add_mod_right, f4, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt (by omega_using [g0, g1, g3])]
 
 /-- The subtraction of `quot3`, after its two products. -/
 def sub96 : List Instr :=
@@ -420,7 +427,7 @@ theorem sub96_ok {s : State} {B : BitVec 32} (h12 : s.gpr .r12 = B) {u0 u2 : Bit
   simp only [geBits_xor3, geBit_xor1, BitVec.toNat_add, BitVec.toNat_sub, geBit,
     show BitVec.toNat (0 : BitVec 32) = 0 from rfl, Nat.add_zero]
   exact sub96_nat (s.gpr .r0).isLt (s.gpr .r3).isLt (s.gpr .r4).isLt (s.gpr .r10).isLt (s.gpr .r11).isLt
-    u0.isLt u2.isLt hq
+    u0.isLt hq
 
 /-- `refine3`'s arithmetic: the two corrections take `q̂` to `Q` (`WordStep32.quot3_val`). -/
 theorem refine3_math {U D q0 T1 T2 : Nat} (hD0 : 0 < D) (hDW : 4 * D < 2 ^ 96 / 2) (hUD : U < (2 ^ 32 + 1) * D)

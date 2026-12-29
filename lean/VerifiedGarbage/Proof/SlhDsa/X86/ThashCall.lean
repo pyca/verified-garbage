@@ -274,7 +274,7 @@ theorem thash_callPre {F : Thash4Fam} {n stack o stride len count : Nat} (hg : G
     intro a h₁ h₂
     simp only [Region.Contains] at h₁ h₂
     have := E.isLt
-    bv_omega
+    bv_omega_using [this, room, h₁, h₂]
   have hin : ∀ r, Region.Sub r ⟨S.setWidth 64, scratchLen⟩ → (below (E - BitVec.ofNat 32 4) 16).Disjoint r :=
     fun r hr => d _ (below_in (by omega_using []) room) r hr
   have sW' : Region.Sub ⟨S.setWidth 64, workLen⟩ ⟨S.setWidth 64, scratchLen⟩ := Region.sub_prefix (by decide)

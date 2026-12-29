@@ -150,36 +150,36 @@ abbrev preS : List Step := ⟨.mul, 32, 14, 13⟩ :: ⟨.add, 1, 1, 1⟩ :: tanS
 /-- The negated point and its double, with the double's `Z`, from the point in Jacobian coordinates in slots 0 to 2. -/
 theorem CoZ.first {h : Fe C} (hh : 2 * h = 1) {E : Nat → Fe C} (hj : InvJ C (E 0) (E 1) (E 2) P) (hx : E 14 * E 13 = E 0) :
     CoZ (negPt P) (evs h (evs h (evs h E preS) dblS) [⟨.half, 1, 1, 0⟩]) 0 := by
-  have hn := onCurve_negPt hP
-  have hn0 : negPt P ≠ .infinity := fun e => hP0 (by rw [← negPt_negPt P, e]; rfl)
+  obtain hn := onCurve_negPt hP
+  obtain hn0 : negPt P ≠ .infinity := fun e => hP0 (by rw [← negPt_negPt P, e]; rfl)
   generalize hF : evs h E preS = F
-  have f0 : F 0 = E 0 := by rw [← hF]; simp only [evs, preS, tanS, dbluS, List.cons_append, List.nil_append, upd, evS, Nat.reduceEqDiff, ite_false]
-  have f1 : F 1 = E 1 + E 1 := by rw [← hF]; simp only [evs, preS, tanS, dbluS, List.cons_append, List.nil_append, upd, evS, Nat.reduceEqDiff, ite_true, ite_false]
-  have f2 : F 2 = E 2 := by rw [← hF]; simp only [evs, preS, tanS, dbluS, List.cons_append, List.nil_append, upd, evS, Nat.reduceEqDiff, ite_false]
-  have f3 : F 3 = 0 := by rw [← hF]; simp only [evs, preS, tanS, dbluS, List.cons_append, List.nil_append, upd, evS, Nat.reduceEqDiff, ite_true, ite_false]; grind
-  have f8 : F 8 = 3 * (F 0 * F 0) - 3 * (1 * F 2 * (1 * F 2) * (1 * F 2 * (1 * F 2))) := by
+  obtain f0 : F 0 = E 0 := by rw [← hF]; simp only [evs, preS, tanS, dbluS, List.cons_append, List.nil_append, upd, evS, Nat.reduceEqDiff, ite_false]
+  obtain f1 : F 1 = E 1 + E 1 := by rw [← hF]; simp only [evs, preS, tanS, dbluS, List.cons_append, List.nil_append, upd, evS, Nat.reduceEqDiff, ite_true, ite_false]
+  obtain f2 : F 2 = E 2 := by rw [← hF]; simp only [evs, preS, tanS, dbluS, List.cons_append, List.nil_append, upd, evS, Nat.reduceEqDiff, ite_false]
+  obtain f3 : F 3 = 0 := by rw [← hF]; simp only [evs, preS, tanS, dbluS, List.cons_append, List.nil_append, upd, evS, Nat.reduceEqDiff, ite_true, ite_false]; grind
+  obtain f8 : F 8 = 3 * (F 0 * F 0) - 3 * (1 * F 2 * (1 * F 2) * (1 * F 2 * (1 * F 2))) := by
     rw [f0, f2, ← hF]; simp only [evs, preS, tanS, dbluS, List.cons_append, List.nil_append, upd, evS, Nat.reduceEqDiff, ite_true, ite_false]; grind
-  have f32 : F 32 = E 0 * ((E 1 + E 1) * (E 1 + E 1)) := by
+  obtain f32 : F 32 = E 0 * ((E 1 + E 1) * (E 1 + E 1)) := by
     rw [← hx, ← hF]; simp only [evs, preS, tanS, dbluS, List.cons_append, List.nil_append, upd, evS, Nat.reduceEqDiff, ite_true, ite_false]
-  have f33 : F 33 = h * -((E 1 + E 1) * (E 1 + E 1) * ((E 1 + E 1) * (E 1 + E 1))) := by
+  obtain f33 : F 33 = h * -((E 1 + E 1) * (E 1 + E 1) * ((E 1 + E 1) * (E 1 + E 1))) := by
     rw [← hF]; simp only [evs, preS, tanS, dbluS, List.cons_append, List.nil_append, upd, evS, Nat.reduceEqDiff, ite_true, ite_false]
-  have t : TanJ C h 1 (F 0) (F 1) (F 2) (F 3) (F 8) P := by
+  obtain t : TanJ C h 1 (F 0) (F 1) (F 2) (F 3) (F 8) P := by
     refine ⟨?_, by rw [f3, f8]; grind⟩
     rw [f0, f1, f2, show h * (E 1 + E 1) = E 1 by grind, show (1 : Fe C) * E 2 = E 2 by grind]; exact hj
   obtain ⟨jd, -⟩ := dblS_tan H.law H.am3 hh hP t
   rw [H.law.neg_add hP hP, show negPt P = mul 1 (negPt P) from (mul_one_pt _).symm, H.law.add_mul_mul hn] at jd
   obtain ⟨e, en⟩ := dblS_ev (h := h) F
-  have e2 : evs h F dblS 2 = F 2 * F 1 := congrArg (·.2.2.1) e
+  obtain e2 : evs h F dblS 2 = F 2 * F 1 := congrArg (·.2.2.1) e
   have u (n : Nat) (hn : n ≠ 1) : evs h (evs h F dblS) [⟨.half, 1, 1, 0⟩] n = evs h F dblS n := upd_ne _ _ hn
-  have u1 : evs h (evs h F dblS) [⟨.half, 1, 1, 0⟩] 1 = h * evs h F dblS 1 := by simp only [evs, evS, upd, ite_true]
-  have hz' : evs h F dblS 2 ≠ 0 := fun h0 =>
+  obtain u1 : evs h (evs h F dblS) [⟨.half, 1, 1, 0⟩] 1 = h * evs h F dblS 1 := by simp only [evs, evS, upd, ite_true]
+  obtain hz' : evs h F dblS 2 ≠ 0 := fun h0 =>
     Window5.mul_ne_infinity H.ord hn hn0 (m := 2) (by decide) (Nat.lt_of_lt_of_le (by decide) H.n) ((jd.z_zero_iff H.law).mp (by rw [h0]; grind))
-  have j2 : InvJ C (evs h F dblS 0) (h * evs h F dblS 1) (evs h F dblS 2) (mul 2 (negPt P)) := by
+  obtain j2 : InvJ C (evs h F dblS 0) (h * evs h F dblS 1) (evs h F dblS 2) (mul 2 (negPt P)) := by
     rw [show evs h F dblS 2 = 1 * evs h F dblS 2 by grind]; exact jd
   refine ⟨by rw [u 0 (by decide), u1, u 2 (by decide)]; exact j2, ?_, by rw [u 2 (by decide)]; exact hz'⟩
   show InvJ C _ _ _ _
   rw [u 2 (by decide), u 32 (by decide), u 33 (by decide), en 32 (by decide), en 33 (by decide), mul_one_pt, f32, f33]
-  have hN : E 1 + E 1 ≠ 0 := fun h0 => hz' (by rw [e2, f1, h0]; grind)
+  obtain hN : E 1 + E 1 ≠ 0 := fun h0 => hz' (by rw [e2, f1, h0]; grind)
   refine hj.negY.rescale H.law (l := E 1 + E 1) (m := 1) hN H.law.one_ne_zero ?_ ?_ ?_
   · grind
   · grind

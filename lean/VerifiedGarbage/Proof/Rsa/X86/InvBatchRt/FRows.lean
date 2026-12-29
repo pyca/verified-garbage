@@ -157,6 +157,14 @@ theorem termP_ok {s : State} {W : Addr} {bytes e : Nat} (ws : Ws s W bytes) (di 
   have := Bool.toNat_le c1; have := Bool.toNat_le c2; have := Bool.toNat_le b
   have := (BitVec.ofNat 32 P + lo).isLt; have := (S1 - X).isLt; have := S1.isLt
   rw [hL] at e1; rw [hH] at e2
+  obtain hTv : T = lo.toNat + 2 ^ 32 * hi.toNat - (if 2 ^ 31 ≤ hi.toNat then 2 ^ 64 else 0) := by
+    split <;> rename_i hs <;> omega_using [hs, hT, hT1, hT2, hlo, hhi]
+  obtain hPd := Nat.div_add_mod P (2 ^ 32)
+  obtain hPm := Nat.mod_lt P (Nat.two_pow_pos 32)
+  clear hT hT1 hT2 hcP hL hH e4
+  subst hTv
+  generalize P / 2 ^ 32 = p1 at *
+  generalize P % 2 ^ 32 = p0 at *
   split at hX <;> split <;> push_cast <;> omega
 /-- `W + e + D` modulo `2^32` as an address in the working space. -/
 theorem addr_wrap (W : Addr) {e D y : Nat} (hy : (e + D) % 2 ^ 32 = y) (h : W.toNat + y < 2 ^ 32)

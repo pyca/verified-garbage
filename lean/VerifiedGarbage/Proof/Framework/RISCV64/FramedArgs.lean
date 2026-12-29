@@ -640,7 +640,7 @@ theorem ov_copy_step {d i : Nat} {s : State} (hd : 8 * (i + 1) ≤ d) (hs : d �
     rw [Mem.extractLsb'_read _ _ c₁, hp]
     generalize BitVec.ofNat 64 (8 * i) = e
     generalize BitVec.ofNat 64 d = d
-    exact congrArg s.mem (by bv_omega)
+    exact congrArg s.mem (by bv_omega_using [])
   · by_cases c₂ : (x - p).toNat < 8 * i
     · have c₃ : (x - p).toNat < 8 * (i + 1) := by omega_using [c₂]
       simp only [c₁, c₂, c₃, ite_true, ite_false]
@@ -695,7 +695,13 @@ theorem copy_run {b k : Nat} {s σ : State} (hb : 8 * k ≤ b ∧ b % 16 = 0 ∧
       (by simp only [State.write, reduceCtorEq, ↓reduceIte, hct0]; exact hin')
     have hrdv : (ov (argCopy (b + 16) i s) s.mem).read (s.sp + BitVec.ofNat 64 (8 * i)) 8 =
         s.mem.read (s.sp + BitVec.ofNat 64 (8 * i)) 8 :=
-      ov_read fun x hx => ite_eq_right (by bv_omega)
+      ov_read fun x hx => ite_eq_right (by
+        have ha : (s.sp + BitVec.ofNat 64 (8 * i)).toNat = s.sp.toNat + 8 * i := by
+          rw [BitVec.toNat_add, BitVec.toNat_ofNat]; omega_using [hw, hi]
+        have hp : (s.sp - BitVec.ofNat 64 (b + 16)).toNat = s.sp.toNat - (b + 16) := toNat_sub_ofNat' hs
+        rw [sub_lt_iff (by omega_using [ha, hw, hi])] at hx
+        rw [sub_lt_iff (by omega_using [hp, hw, hi])]
+        omega_using [ha, hp, hx, hs])
     have hv' : v = stackArg s i := by
       rw [hv, hcmem]; simp only [stackArg, stackArgAddr, Mem.readW]; rw [hrdv]
     have hmem : (c.write .t1 v).mem.writeW ((c.write .t1 v).gpr .t0 + BitVec.ofNat 64 (8 * i)) ((c.write .t1 v).gpr .t1) =

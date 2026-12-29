@@ -59,7 +59,7 @@ namespace VG.Proof.SlhDsa.X86.Thash4Sha2
 open VG VG.X86 VG.X86.Wp
 open VG.Proof.MlKem.X86 (P0 E0 frameR P0_esp P0_wr)
 open VG.Proof.SlhDsa.X86.Thash4 (Ctx L32 LA WA E1 outsR out_eq k_stride)
-open VG.Proof.SlhDsa.Thash4Sha2 (tb nbOf tail)
+open VG.Proof.SlhDsa.Thash4Sha2 (tb nbOf tail digest_take16)
 open VG.Proof.Sha256 (md)
 open VG.Spec.Sha3 (bytesAt)
 
@@ -280,14 +280,6 @@ theorem call_post {s₀ : State} (hp : Pre s₀) {k : Nat} (hk : k < 4) {c : Pro
 /-- Byte `j` of the output, from the hash value at `p`. -/
 abbrev outByte (m : Mem) (p : Addr) (j : Nat) : Byte :=
   (m.readW (p + BitVec.ofNat 64 (4 * (j / 4))) 32).extractLsb' (8 * (3 - j % 4)) 8
-
-/-- The first 16 bytes of the digest of the hash value at `p`. -/
-theorem digest_take16 (m : Mem) (p : Addr) :
-    (md.digest (md.stateAt m p)).take 16 = (List.range 16).map (outByte m p) := by
-  rw [Proof.Sha256.digest_eq]
-  simp only [List.range_succ, List.range_zero, List.nil_append, List.flatMap_append, List.flatMap_cons,
-    List.flatMap_nil, List.map_append, List.map_cons, List.map_nil, VG.Proof.MdStream.bytes32, List.append_nil]
-  rfl
 
 /-- While output `k` is written from the state `t`: `i` doublewords of it. -/
 def OX (s₀ : State) (k : Nat) (t : State) (i : Nat) (u : State) : Prop :=

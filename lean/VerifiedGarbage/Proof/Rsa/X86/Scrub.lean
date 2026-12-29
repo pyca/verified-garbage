@@ -1596,7 +1596,7 @@ theorem bits_ok {g : CallGeometry} {sp : BitVec 32} {x : Vals × State} {t : Sta
   unfold bitsBranch
   split
   · refine WP.seq (WP.mono (hs.productsP_ok rfl b.qLen) fun t1 ⟨_, _, _, _, h1⟩ => ?_)
-    exact WP.mono (dBits_ok h1 rfl) fun _ ⟨_, _, _, _, _, _, h2⟩ => ⟨r, h2.fm⟩
+    exact WP.mono (dBits_ok (g := geometry g) h1 rfl) fun _ ⟨_, _, _, _, _, _, h2⟩ => ⟨r, h2.fm⟩
   · exact WP.mono (hs.productsP_ok rfl b.qLen) fun _ ⟨_, _, _, _, h1⟩ => ⟨r, h1.fm⟩
 
 /-- Under the guard, a run is in the word steps. -/

@@ -4,6 +4,7 @@ public import VerifiedGarbage.Proof.Framework.TaintMap
 public import VerifiedGarbage.Proof.Framework.X86_64.TaintSym
 public import VerifiedGarbage.Proof.Framework.X86_64.CallInline
 public import VerifiedGarbage.Proof.Framework.X86_64.KeepReg
+import VerifiedGarbage.Proof.Framework.EveryInstr
 
 /-!
 # Taint tracking for x86-64: code without its displacements
@@ -137,26 +138,23 @@ theorem aluStepK_erase (h : τ.bases = []) (op : AluOp) (d : Reg) (s : Src) (wid
 
 theorem stepKD_erase (h : τ.bases = []) (i : Instr) : stepKD τ i.erase = stepKD τ i := by
   cases i with
-  | mov d s => simp only [Instr.erase, stepKD, stepKDFn, srcOkK_erase, srcPub_erase, loadPubK_erase h,
-      movBasesK_erase]
-  | mov32 d s => simp only [Instr.erase, stepKD, stepKDFn, srcOkK_erase, srcPub_erase, loadPubK_erase h,
-      loPub_erase]
-  | store m r => simp only [Instr.erase, stepKD, stepKDFn, storeStepKD_erase h]
-  | storeImm m v | storeImm8 m v => simp only [Instr.erase, stepKD, stepKDFn, storeStepKD_erase h]
-  | store32 m r => simp only [Instr.erase, stepKD, stepKDFn, storeStepKD_erase h]
-  | store8 m r => simp only [Instr.erase, stepKD, stepKDFn, storeStepKD_erase h]
-  | store16 m r => simp only [Instr.erase, stepKD, stepKDFn, storeStepKD_erase h]
-  | alu op d s => simp only [Instr.erase, stepKD, stepKDFn, aluStepK_erase h]
-  | alu32 op d s => simp only [Instr.erase, stepKD, stepKDFn, aluStepK_erase h]
+  | mov d s => (simp only [Instr.erase, stepKD]; unfold_step stepKDFn; simp only [srcOkK_erase, srcPub_erase, loadPubK_erase h, movBasesK_erase])
+  | mov32 d s => (simp only [Instr.erase, stepKD]; unfold_step stepKDFn; simp only [srcOkK_erase, srcPub_erase, loadPubK_erase h, loPub_erase])
+  | store m r => (simp only [Instr.erase, stepKD]; unfold_step stepKDFn; simp only [storeStepKD_erase h])
+  | storeImm m v | storeImm8 m v => (simp only [Instr.erase, stepKD]; unfold_step stepKDFn; simp only [storeStepKD_erase h])
+  | store32 m r => (simp only [Instr.erase, stepKD]; unfold_step stepKDFn; simp only [storeStepKD_erase h])
+  | store8 m r => (simp only [Instr.erase, stepKD]; unfold_step stepKDFn; simp only [storeStepKD_erase h])
+  | store16 m r => (simp only [Instr.erase, stepKD]; unfold_step stepKDFn; simp only [storeStepKD_erase h])
+  | alu op d s => (simp only [Instr.erase, stepKD]; unfold_step stepKDFn; simp only [aluStepK_erase h])
+  | alu32 op d s => (simp only [Instr.erase, stepKD]; unfold_step stepKDFn; simp only [aluStepK_erase h])
   | aluStore op m r | orStoreImm m v | incMem m | decMem m =>
     exact storeStepKD_erase (τ := { τ with flags := false }) h _ _ _
   | movzx8 d m => rfl
   | movzx16 d m => rfl
-  | mulx hi lo s => simp only [Instr.erase, stepKD, stepKDFn, mulxStepK, srcOkK_erase, srcPub_erase]
-  | adcx d s => simp only [Instr.erase, stepKD, stepKDFn, adxStepK, srcOkK_erase, srcPub_erase]
-  | adox d s => simp only [Instr.erase, stepKD, stepKDFn, adxStepK, srcOkK_erase, srcPub_erase]
-  | cmov c d s => simp only [Instr.erase, stepKD, stepKDFn, cmovStepK, srcOkK_erase, srcPub_erase,
-      loadPubK_erase h]
+  | mulx hi lo s => (simp only [Instr.erase, stepKD]; unfold_step stepKDFn; simp only [mulxStepK, srcOkK_erase, srcPub_erase])
+  | adcx d s => (simp only [Instr.erase, stepKD]; unfold_step stepKDFn; simp only [adxStepK, srcOkK_erase, srcPub_erase])
+  | adox d s => (simp only [Instr.erase, stepKD]; unfold_step stepKDFn; simp only [adxStepK, srcOkK_erase, srcPub_erase])
+  | cmov c d s => (simp only [Instr.erase, stepKD]; unfold_step stepKDFn; simp only [cmovStepK, srcOkK_erase, srcPub_erase, loadPubK_erase h])
   | _ => rfl
 
 theorem some_cond {b : Bool} {x τ' : T} (hs : (bif b then some x else none) = some τ') :
@@ -252,12 +250,12 @@ theorem stepKD_nil (h : τ.bases = []) {i : Instr} {τ' : T} (hs : stepKD τ i =
   | evStore m _ | e5ExtractStore m _ _ => exact storeStepKD_nil h hs
   | kLoad _ _ m | kLoad8 _ _ m => obtain ⟨-, rfl⟩ := some_cond hs; exact nx
   | kStore m k _ | kStore8 m k _ =>
-    simp only [stepKD, stepKDFn] at hs
+    (simp only [stepKD] at hs; unfold_step stepKDFn at hs; dsimp only at hs)
     cases hk : pub τ k <;> rw [hk] at hs
     · cases hs
     · exact storeStepKD_nil (τ := { τ with kregs := τ.kregs.insert .k1 }) h hs
   | evMaskStore8 m k _ =>
-    simp only [stepKD, stepKDFn] at hs
+    (simp only [stepKD] at hs; unfold_step stepKDFn at hs; dsimp only at hs)
     cases hk : kpub τ k <;> rw [hk] at hs
     · cases hs
     · exact storeStepKD_nil h hs
