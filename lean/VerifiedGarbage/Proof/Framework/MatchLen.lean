@@ -2,7 +2,6 @@ module
 
 public meta import Lean.Elab.Tactic.Basic
 public meta import Lean.Elab.Tactic.ElabTerm
-public meta import Lean.Meta.Tactic.Revert
 
 /-!
 # Naming the elements of a list of known length
