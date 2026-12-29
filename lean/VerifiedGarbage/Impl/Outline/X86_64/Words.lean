@@ -34,9 +34,15 @@ def selFn (o a b : Reg) : Nat → Nat → List Instr
 /-- `r = c`. -/
 def arg (r : Reg) (c : Nat) : Instr := .mov32 r (.imm (BitVec.ofNat 32 c))
 
+/-- Whether `l` begins with instructions of the constructors of `p`'s. -/
+def beginsLike : List Instr → List Instr → Bool
+  | [], _ => true
+  | _ :: _, [] => false
+  | i :: p, j :: l => bif Nat.beq i.ctorIdx j.ctorIdx then beginsLike p l else false
+
 /-- `copy n` at the beginning of `l`, its offsets into `ro` and `ra`. -/
 def copySite (ro ra : Reg) (n : Nat) (l : List Instr) : Option (Nat × List Instr) :=
-  match l with
+  bif beginsLike (Weierstrass.X86_64.copy n 0 0) l then match l with
   | .mov .rax (.mem m) :: .store m' .rax :: _ =>
     let a := m.disp.toNat
     let o := m'.disp.toNat
@@ -45,10 +51,11 @@ def copySite (ro ra : Reg) (n : Nat) (l : List Instr) : Option (Nat × List Inst
       some (p.length, [arg ro o, arg ra a])
     else none
   | _ => none
+  else none
 
 /-- `sel n` at the beginning of `l`, its offsets into `ro`, `ra` and `rb`. -/
 def selSite (ro ra rb : Reg) (n : Nat) (l : List Instr) : Option (Nat × List Instr) :=
-  match l with
+  bif beginsLike (Weierstrass.X86_64.sel n 0 0 0) l then match l with
   | .mov .rax (.mem m) :: .mov .rdx (.mem m') :: _ :: _ :: _ :: .store m'' .rax :: _ =>
     let a := m.disp.toNat
     let b := m'.disp.toNat
@@ -58,6 +65,7 @@ def selSite (ro ra rb : Reg) (n : Nat) (l : List Instr) : Option (Nat × List In
       some (p.length, [arg ro o, arg ra a, arg rb b])
     else none
   | _ => none
+  else none
 
 /-- The copy of `n` words as the function `name`, its arguments in `o` and `a`. -/
 def copyShared (name : String) (o a : Reg) (n : Nat) : Shared :=

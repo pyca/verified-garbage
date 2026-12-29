@@ -310,6 +310,8 @@ theorem indexed_ok {name : String} {P : Piece} (h : P.ok = true) : (indexed name
   simp only [indexed, Piece.site, Bool.cond_eq_ite, Bool.and_eq_true] at hs
   split at hs
   case isFalse => cases hs
+  split at hs
+  case isFalse => cases hs
   rename_i hc
   simp only [Option.some.injEq, Prod.mk.injEq] at hs
   obtain ⟨rfl, rfl⟩ := hs

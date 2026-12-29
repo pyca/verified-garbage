@@ -47,26 +47,47 @@ theorem Src.same_eq {a b : Src} (h : a.same b = true) : a = b := by
   · rw [MemOp.same_eq h]
   · cases h
 
+theorem Instr.Key.same_eq {p q : Instr.Key} (h : p.same q = true) : p = q := by
+  simp only [Instr.Key.same, Bool.and_eq_true] at h
+  obtain ⟨h₁, h₂, h₃, h₄, h₅, h₆⟩ := h
+  cases p with | mk k a b x op c =>
+  cases q with | mk k' a' b' x' op' c' =>
+  have e : op = op' := by
+    have h := Nat.eq_of_beq_eq_true h₅
+    cases op <;> cases op' <;> first | rfl | cases h
+  have e' : c = c' := by
+    have h := Nat.eq_of_beq_eq_true h₆
+    cases c <;> cases c' <;> first | rfl | cases h
+  cases Nat.eq_of_beq_eq_true h₁; cases Reg.same_eq h₂; cases Reg.same_eq h₃; cases Src.same_eq h₄; cases e; cases e'
+  rfl
+
+/-- The instruction with these fields. -/
+def Instr.Key.instr (p : Instr.Key) : Instr :=
+  match p.kind with
+  | 0 => .mov p.a p.x
+  | 1 => match p.x with
+    | .mem m => .store m p.a
+    | _ => .mul p.a
+  | 2 => .alu p.op p.a p.x
+  | 3 => .mulx p.a p.b p.x
+  | 4 => .adcx p.a p.x
+  | 5 => .adox p.a p.x
+  | 7 => .cmov p.c p.a p.x
+  | _ => .mul p.a
+
+theorem Instr.key_instr {i : Instr} {p : Instr.Key} (h : i.key = some p) : p.instr = i := by
+  unfold Instr.key at h
+  split at h <;> cases h <;> rfl
+
 theorem Instr.same_eq {i j : Instr} (h : i.same j = true) : i = j := by
   unfold Instr.same at h
   split at h
-  · split at h
-    · simp only [Bool.and_eq_true] at h
-      rw [Reg.same_eq h.1, Src.same_eq h.2]
-    · cases h
-  · split at h
-    · simp only [Bool.and_eq_true] at h
-      rw [Reg.same_eq h.1, MemOp.same_eq h.2]
-    · cases h
-  · split at h
-    · rename_i op d x _ op' d' x'
-      simp only [Bool.and_eq_true] at h
-      have e : op = op' := by
-        have h := Nat.eq_of_beq_eq_true h.1
-        cases op <;> cases op' <;> first | rfl | cases h
-      rw [e, Reg.same_eq h.2.1, Src.same_eq h.2.2]
-    · cases h
   · exact beq_iff_eq.mp h
+  · rename_i p hp
+    split at h
+    · cases h
+    · rename_i q hq
+      rw [← Instr.key_instr hp, ← Instr.key_instr hq, Instr.Key.same_eq h]
 
 theorem startsWith_take : ∀ {p l : List Instr}, startsWith p l = true → l.take p.length = p
   | [], _, _ => rfl
@@ -87,8 +108,98 @@ theorem subset_addRegs_right (D E : List Reg) : E ⊆ addRegs D E := by
   · exact List.mem_append_left _ h
   · exact List.mem_append_right _ (List.mem_filter.mpr ⟨hr, by simp [h]⟩)
 
+theorem lor_land {a b c : Nat} (h : Nat.land (Nat.lor a b) c = 0) : Nat.land a c = 0 ∧ Nat.land b c = 0 :=
+  Nat.or_eq_zero_iff.mp ((Nat.and_or_distrib_right a b c).symm.trans h)
+
+theorem land_lor {a b c : Nat} (h : Nat.land a (Nat.lor b c) = 0) : Nat.land a b = 0 ∧ Nat.land a c = 0 :=
+  Nat.or_eq_zero_iff.mp ((Nat.and_or_distrib_left a b c).symm.trans h)
+
+theorem Reg.ne_of_bits {r q : Reg} (h : Nat.land r.bit q.bit = 0) : (r != q) = true := by
+  refine bne_iff_ne.mpr ?_
+  rintro rfl
+  cases r <;> cases h
+
+theorem MemOp.noReg_of_bits {m : MemOp} {q : Reg} (h : Nat.land m.bits q.bit = 0) : m.noReg q = true := by
+  obtain ⟨b, i, c, d⟩ := m
+  cases i with
+  | none => exact Bool.and_eq_true_iff.mpr ⟨Reg.ne_of_bits h, rfl⟩
+  | some r =>
+    have h := lor_land h
+    exact Bool.and_eq_true_iff.mpr ⟨Reg.ne_of_bits h.1, bne_iff_ne.mpr fun e => bne_iff_ne.mp (Reg.ne_of_bits h.2) (Option.some.inj e)⟩
+
+theorem Src.noReg_of_bits {x : Src} {q : Reg} (h : Nat.land x.bits q.bit = 0) : x.noReg q = true := by
+  cases x with
+  | reg r => exact Reg.ne_of_bits h
+  | imm => rfl
+  | mem m => exact MemOp.noReg_of_bits h
+
+theorem VOp.regFree_of_bits {op : VOp} {q : Reg} (h : Nat.land op.bits q.bit = 0) : op.regFree q = true := by
+  cases op <;> first | rfl | exact Reg.ne_of_bits h
+
+theorem EOp.regFree_of_bits {op : EOp} {q : Reg} (h : Nat.land op.bits q.bit = 0) : op.regFree q = true := by
+  cases op <;> first | rfl | exact Reg.ne_of_bits h
+
+theorem beq_false_of_bne {r q : Reg} (h : (r != q) = true) : (q == r) = false :=
+  beq_eq_false_iff_ne.mpr (bne_iff_ne.mp h).symm
+
+theorem Instr.free_of_bits {i : Instr} {q : Reg} (h : Nat.land i.bits q.bit = 0) : i.free q = true := by
+  unfold Instr.bits at h
+  split at h
+  case h_23 => cases q <;> cases h
+  case h_8 =>
+    have h := lor_land h
+    simp only [Instr.free, Instr.regFree, Instr.implicit, MemOp.noReg_of_bits h.1, Reg.ne_of_bits h.2, Bool.not_false, Bool.and_self]
+  case h_9 =>
+    obtain ⟨h₁, h⟩ := lor_land h
+    obtain ⟨h₂, h⟩ := lor_land h
+    obtain ⟨h₃, h₄⟩ := lor_land h
+    simp only [Instr.free, Instr.regFree, Instr.implicit, beq_false_of_bne (Reg.ne_of_bits h₁), Reg.ne_of_bits h₂,
+      Reg.ne_of_bits h₃, Src.noReg_of_bits h₄, Bool.not_false, Bool.and_self]
+  case h_10 =>
+    obtain ⟨h₁, h⟩ := lor_land h
+    obtain ⟨h₂, h₃⟩ := lor_land h
+    simp only [Instr.free, Instr.regFree, Instr.implicit, beq_false_of_bne (Reg.ne_of_bits h₁),
+      beq_false_of_bne (Reg.ne_of_bits h₂), Reg.ne_of_bits h₃, Bool.not_false, Bool.and_self, Bool.or_self]
+  case h_11 =>
+    have h := lor_land h
+    simp only [Instr.free, Instr.regFree, Instr.implicit, Reg.ne_of_bits h.1, MemOp.noReg_of_bits h.2, Bool.not_false, Bool.and_self]
+  case h_12 | h_13 =>
+    simp only [Instr.free, Instr.regFree, Instr.implicit, Reg.ne_of_bits h, Bool.not_false, Bool.and_self]
+  case h_14 =>
+    simp only [Instr.free, Instr.regFree, Instr.implicit, VOp.regFree_of_bits h, Bool.not_false, Bool.and_self]
+  case h_15 =>
+    simp only [Instr.free, Instr.regFree, Instr.implicit, EOp.regFree_of_bits h, Bool.not_false, Bool.and_self]
+  case h_16 | h_17 | h_18 | h_19 =>
+    simp only [Instr.free, Instr.regFree, Instr.implicit, MemOp.noReg_of_bits h, Bool.not_false, Bool.and_self]
+  case h_20 => exact MemOp.noReg_of_bits h
+  case h_21 | h_22 => rfl
+  all_goals
+    have h := lor_land h
+    simp only [Instr.free, Instr.regFree, Instr.implicit, Reg.ne_of_bits h.1, Src.noReg_of_bits h.2, Bool.not_false, Bool.and_self]
+
+theorem deadStep_of_bits {i : Instr} : ∀ {D : List Reg}, Nat.land i.bits (bitsOf D) = 0 → deadStep i D = some D
+  | [], _ => rfl
+  | q :: D, h => by
+    have h := land_lor h
+    rw [deadStep, ite_eq_left (Instr.free_of_bits h.1), deadStep_of_bits h.2]; rfl
+
+theorem deadStepF_eq (i : Instr) (D : List Reg) : deadStepF i D = deadStep i D := by
+  cases D with
+  | nil => rfl
+  | cons q D =>
+    rw [deadStepF, Bool.cond_eq_ite]
+    split
+    · rename_i h; exact (deadStep_of_bits (Nat.eq_of_beq_eq_true h)).symm
+    · rfl
+
+theorem deadStepsF_eq : ∀ (l : List Instr) (D : List Reg), deadStepsF l D = deadSteps l D
+  | [], _ => rfl
+  | i :: l, D => by
+    rw [deadStepsF, deadSteps, deadStepF_eq]
+    exact congrArg _ (funext (deadStepsF_eq l))
+
 theorem deadPlain_eq (l : List Instr) : ∀ D, deadPlain l D = deadSteps l D
-  | _ :: _ => rfl
+  | _ :: _ => deadStepsF_eq l _
   | [] => by
     induction l with
     | nil => rfl
@@ -130,7 +241,7 @@ theorem outlineBlock_ok {fs : List Shared} (hfs : ∀ f ∈ fs, f.Ok) : ∀ {n :
     execBlock isa acc.reverse v₀ = some (v, t₀) → Eqv D s v → execBlock isa l s = some (s', t) →
     ∃ v', Exec isa c.inlineAll v₀ (t₀ ++ t) v' ∧ Eqv D' s' v'
   | 0, acc, l, D, D', c, v₀, s, v, s', t₀, t, hd, h₀, h, he => by
-    simp only [outlineBlock, Option.map_eq_some_iff, Prod.mk.injEq] at hd
+    simp only [outlineBlock, deadStepsF_eq, Option.map_eq_some_iff, Prod.mk.injEq] at hd
     obtain ⟨_, hd, rfl, rfl⟩ := hd
     obtain ⟨v', h₁, h₂⟩ := execBlock_deadSteps hd h he
     exact ⟨v', .block (execBlock_append_of h₀ h₁), h₂⟩
@@ -138,7 +249,7 @@ theorem outlineBlock_ok {fs : List Shared} (hfs : ∀ f ∈ fs, f.Ok) : ∀ {n :
     cases hd; cases he
     exact ⟨v, by rw [List.append_nil]; exact .block h₀, h⟩
   | n + 1, acc, i :: l, D, D', c, v₀, s, v, s', t₀, t, hd, h₀, h, he => by
-    simp only [outlineBlock] at hd
+    simp only [outlineBlock, deadStepF_eq, deadStepsF_eq] at hd
     cases hf : findShared fs i l with
     | none =>
       rw [hf] at hd
