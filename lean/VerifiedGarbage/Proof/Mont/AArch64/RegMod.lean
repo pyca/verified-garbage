@@ -95,7 +95,7 @@ theorem rowOkRegs {size n mo : Nat} {ms : List Reg} (hn : n < 10) (hms : MsOk n 
 /-- A round (`round_ok`). -/
 theorem roundRegs_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {M : Mod}
     (hn : M.n < 10) {ra rb : Reg} {pa pb : Addr} {sa sb : Nat} (hpa : Ptr s ra pa sa)
-    (hpb : Ptr s rb pb sb) (hrb : PtrOk M.n rb) (hr : M.red = .general) {ms : List Reg} (hms : MsOk M.n ms)
+    (hpb : Ptr s rb pb sb) (hrb : PtrOk M.n rb) (hr : M.red = .general ∧ is224 M = false) {ms : List Reg} (hms : MsOk M.n ms)
     (hMR : MRegs s base M.mo ms)
     {a b i m : Nat} (ha : a + 8 * i + 8 ≤ sa) (hb : b + 8 * M.n ≤ sb)
     (hmo : M.mo + 8 * M.n ≤ size) (ha8 : a % 8 = 0) (hb8 : b % 8 = 0) (hmo8 : M.mo % 8 = 0)
@@ -130,9 +130,9 @@ theorem roundRegs_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base siz
     rw [wins_succ, regsVal_append, hcons, regsVal]
     simp only [regsVal, h0, Nat.mul_zero, Nat.add_zero, Nat.zero_add]
   obtain hcode : roundRegs M ra rb ms a b i = prodRow M ra rb a b i ++
-      (([.mul .x .x1 (win M.n i 0) .x6] : List Instr) ++ row .x0 .x1 (wins M.n i) (mWordsRegs ms M.mo 0 M.n)) := by
+      (([.mul .x .x1 (win M.n i 0) .x6] : List Instr) ++ rowRed .x0 .x1 (wins M.n i) (mWordsRegs ms M.mo 0 M.n)) := by
     simp only [roundRegs, List.cons_append, List.nil_append]
-  obtain h6' : s.gpr .x6 = M.minv := by unfold ConstOk at h6; rw [hr] at h6; exact h6
+  obtain h6' : s.gpr .x6 = M.minv := by unfold ConstOk at h6; rw [hr.1] at h6; exact h6 hr.2
   rw [hcode, WP.block_append_iff]
   refine WP.mono (prodRow_ok hs hn hpa hpb hrb ha hb ha8 hb8 hz hBR hm' hok hB hT h0) fun s₂ ⟨e₂, k₂⟩ => ?_
   obtain hs₂ := hs.of_keeps k₂ (by simp [n0])
@@ -155,20 +155,24 @@ theorem roundRegs_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base siz
       exact ⟨hp.x1, hp.x2, hp.x3, fun h => hp.acc (wins_sub_acc hn i _ h)⟩)]
   obtain hRM : rwVal s₃ base (mWordsRegs ms M.mo 0 M.n) = m := by
     rw [rwVal_mWordsRegs hMR₃, hmem₃, Nat.mul_zero, Nat.add_zero, hm]
-  refine WP.mono (row_ok hs₃.ptr hz₃ (rowOkRegs hn hms hmo hmo8 i) (by decide) (by decide) n0 (by rw [mWordsRegs_length, hlen]; omega_using []) (by
-      rw [hT₃, e₂, hRM, hlen, hP]; omega_using [hT, hmP, hAB, hum])) fun s₄ ⟨e₄, k₄⟩ => ?_
-  rw [hT₃, e₂, hRM] at e₄
-  -- The low word is zero.
-  obtain ht0₂ : (regsVal s₂ (wins M.n i)) % 2 ^ 64 = (s₂.gpr (win M.n i 0)).toNat := by
-    rw [hcons, regsVal]; omega_using []
-  obtain h₄ : (regsVal s₄ (wins M.n i)) % 2 ^ 64 = (s₄.gpr (win M.n i 0)).toNat := by
-    rw [hcons, regsVal]; omega_using []
-  obtain hlow : (s₄.gpr (win M.n i 0)).toNat = 0 := by
+  obtain hsum : (regsVal s₃ (wins M.n i) + (s₃.gpr .x1).toNat * rwVal s₃ base (mWordsRegs ms M.mo 0 M.n)) % 2 ^ 64 = 0 := by
+    obtain ht0₂ : (regsVal s₂ (wins M.n i)) % 2 ^ 64 = (s₂.gpr (win M.n i 0)).toNat := by
+      rw [hcons, regsVal]; omega_using []
     obtain h := mont_low (s₂.gpr (win M.n i 0)).toNat M.minv.toNat m hinv
     rw [h6₂] at u₃
     rw [← u₃] at h
-    rw [← h₄, e₄]
-    omega_using [e₂, ht0₂, h]
+    rw [hT₃, hRM]
+    omega_using [ht0₂, h]
+  refine WP.mono (rowRed_ok hs₃.ptr hz₃ (rowOkRegs hn hms hmo hmo8 i) (by decide) (by decide) n0 (by rw [mWordsRegs_length, hlen]; omega_using []) (by
+      rw [hT₃, e₂, hRM, hlen, hP]; omega_using [hT, hmP, hAB, hum])
+      (by obtain hn0 : 0 < M.n := Nat.pos_of_ne_zero fun h => by rw [h] at hm'; omega_using [hm', hB]
+          obtain ⟨k, hk⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt hn0)
+          rw [hk]; exact ⟨_, _, rfl⟩) hsum) fun s₄ ⟨e₄, k₄⟩ => ?_
+  obtain hlow : (s₄.gpr (win M.n i 0)).toNat = 0 := by
+    obtain h₄ : (regsVal s₄ (wins M.n i)) % 2 ^ 64 = (s₄.gpr (win M.n i 0)).toNat := by
+      rw [hcons, regsVal]; omega_using []
+    rw [← h₄, e₄]; exact hsum
+  rw [hT₃, e₂, hRM] at e₄
   refine ⟨⟨(s₃.gpr .x1).toNat, by rw [hrot s₄ hlow, e₄]⟩, ?_, ?_⟩
   · have : 2 ^ 64 * regsVal s₄ (wins M.n (i + 1)) < 2 ^ 64 * (2 * m) := by
       rw [hrot s₄ hlow, e₄]; omega_using [hT, hAB, hum]
@@ -177,7 +181,7 @@ theorem roundRegs_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base siz
 
 /-- The rounds (`rounds_ok`). -/
 theorem roundsRegs_ok {M : Mod} (hn : M.n < 10) {ra rb : Reg} {pa pb : Addr} {sa sb : Nat}
-    (hra : PtrOk M.n ra) (hrb : PtrOk M.n rb) (hr : M.red = .general)
+    (hra : PtrOk M.n ra) (hrb : PtrOk M.n rb) (hr : M.red = .general ∧ is224 M = false)
     {ms : List Reg} (hms : MsOk M.n ms) {a b m size : Nat}
     (ha : a + 8 * M.n ≤ sa) (hb : b + 8 * M.n ≤ sb) (hmo : M.mo + 8 * M.n ≤ size)
     (ha8 : a % 8 = 0) (hb8 : b % 8 = 0) (hmo8 : M.mo % 8 = 0)
@@ -264,7 +268,7 @@ private theorem mulTail_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s ba
     (hM : ModOkW M size m s.mem base) (h7 : M.n < 10) (hA : ModA M)
     {ra rb ro : Reg} {pa pb po : Addr} {sa sb so : Nat} (hpa : Ptr s ra pa sa) (hpb : Ptr s rb pb sb)
     (hpo : PtrW s ro po so) (hra : PtrOk M.n ra) (hrb : PtrOk M.n rb) (hro : ro ∉ clob M.n)
-    (hr : M.red = .general) {ms : List Reg} (hms : MsOk M.n ms)
+    (hr : M.red = .general ∧ is224 M = false) {ms : List Reg} (hms : MsOk M.n ms)
     {o a b : Nat} (ho : o + 8 * M.n ≤ so)
     (ha : a + 8 * M.n ≤ sa) (hb : b + 8 * M.n ≤ sb) (ho8 : o % 8 = 0) (ha8 : a % 8 = 0)
     (hb8 : b % 8 = 0) (hB : wordsVal s.mem pb b M.n < m) (hz : s.gpr .x7 = 0) (hMR : MRegs s base M.mo ms)
@@ -341,7 +345,7 @@ theorem mulKeep_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
     (hM : ModOkW M size m s.mem base) (h10 : M.n < 10) (hA : ModA M)
     {ra rb ro : Reg} {pa pb po : Addr} {sa sb so : Nat} (hpa : Ptr s ra pa sa) (hpb : Ptr s rb pb sb)
     (hpo : PtrW s ro po so) (hra : PtrOk M.n ra) (hrb : PtrOk M.n rb) (hro : ro ∉ clob M.n)
-    (hr : M.red = .general) {ms : List Reg} (hms : MsOk M.n ms) (hmn : ms.length ≤ M.n) (hmd : ms.Nodup)
+    (hr : M.red = .general ∧ is224 M = false) {ms : List Reg} (hms : MsOk M.n ms) (hmn : ms.length ≤ M.n) (hmd : ms.Nodup)
     (hma : ra ∉ ms) (hmb : rb ∉ ms) (hmr : ro ∉ ms)
     {o a b : Nat} (ho : o + 8 * M.n ≤ so)
     (ha : a + 8 * M.n ≤ sa) (hb : b + 8 * M.n ≤ sb) (ho8 : o % 8 = 0) (ha8 : a % 8 = 0)
@@ -402,7 +406,7 @@ theorem mulHeld_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
     (hM : ModOkW M size m s.mem base) (h10 : M.n < 10) (hA : ModA M)
     {ra rb ro : Reg} {pa pb po : Addr} {sa sb so : Nat} (hpa : Ptr s ra pa sa) (hpb : Ptr s rb pb sb)
     (hpo : PtrW s ro po so) (hra : PtrOk M.n ra) (hrb : PtrOk M.n rb) (hro : ro ∉ clob M.n)
-    (hr : M.red = .general) {ms : List Reg} (hms : MsOk M.n ms)
+    (hr : M.red = .general ∧ is224 M = false) {ms : List Reg} (hms : MsOk M.n ms)
     {o a b : Nat} (ho : o + 8 * M.n ≤ so)
     (ha : a + 8 * M.n ≤ sa) (hb : b + 8 * M.n ≤ sb) (ho8 : o % 8 = 0) (ha8 : a % 8 = 0)
     (hb8 : b % 8 = 0) (hB : wordsVal s.mem pb b M.n < m) (hMR : MRegs s base M.mo ms) (h6 : s.gpr .x6 = M.minv) :
@@ -470,7 +474,7 @@ theorem mulHeld_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
   refine WP.mono (mulTail_ok (hs.of_keeps K x0K) (by rw [hm]; exact hM) h10 hA (hpa.of_keeps K (pk ra hra))
     (hpb.of_keeps K (pk rb hrb)) (hpo.of_keepRegs (Keeps.regs K) (fun h => hro (sub1 _ h))) hra hrb hro hr hms ho ha hb
     ho8 ha8 hb8 (by rw [hm]; exact hB) hz (hMR.keep hm fun r hr => K.gpr r (pk r (hms.ptr r hr))) hBR
-    (by unfold ConstOk; rw [hr]; exact (K.gpr _ x6K).trans h6) h0)
+    (by unfold ConstOk; rw [hr.1]; exact fun _ => (K.gpr _ x6K).trans h6) h0)
     fun s' ⟨k, lt, e⟩ => ⟨⟨fun r hr hrm => ?_, ?_, ?_, ?_, fun x hx => ?_⟩, lt, ?_⟩
   · rw [k.gpr r hr hrm, K.gpr r (fun h => hr (sub1 r h))]
   · rw [k.rd, K.rd]

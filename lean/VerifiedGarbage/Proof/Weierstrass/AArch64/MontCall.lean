@@ -272,6 +272,23 @@ theorem redNear_novec (lo hi : BitVec 16) (ws : List Reg) : ∀ i ∈ redNear lo
     rintro i (rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl) <;> rfl
   · exact fun _ h => absurd h List.not_mem_nil
 
+theorem rowRed_novec (rm x : Reg) (ts : List Reg) (ws : List RWord) : ∀ i ∈ rowRed rm x ts ws, vdstOf i = none := by
+  unfold rowRed
+  split
+  · exact fun _ h => absurd h List.not_mem_nil
+  · intro i h
+    rcases List.mem_append.mp h with h | h
+    · simp only [List.mem_cons, List.not_mem_nil, or_false] at h
+      rcases h with rfl | rfl <;> rfl
+    · exact (List.mem_append.mp h).elim (chainCode_novec rm x _ _ i) (chainSkip_novec rm x _ i)
+
+theorem red224_novec (ws : List Reg) : ∀ i ∈ red224 ws, vdstOf i = none := by
+  unfold red224
+  split
+  · simp only [List.mem_cons, List.not_mem_nil, or_false]
+    rintro i (rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl) <;> rfl
+  · exact fun _ h => absurd h List.not_mem_nil
+
 /-- The product writes no vector register. -/
 theorem mulRegs_novec (M : Mod) (ra rb : Reg) (a b : Nat) : ∀ i ∈ mulRegs M ra rb a b, vdstOf i = none := by
   have loads : ∀ (ts : List Reg) (b : Nat), ∀ i ∈ loadsR rb ts b, vdstOf i = none := fun ts => by
@@ -320,7 +337,9 @@ theorem mulRegs_novec (M : Mod) (ra rb : Reg) (a b : Nat) : ∀ i ∈ mulRegs M 
   · exact loads _ _ i h
   · unfold mulConst at h
     split at h
-    · exact const64_novec _ _ i h
+    · split at h
+      · exact absurd h List.not_mem_nil
+      · exact const64_novec _ _ i h
     · split at h
       · exact const64_novec _ _ i h
       · exact absurd h List.not_mem_nil
@@ -330,8 +349,10 @@ theorem mulRegs_novec (M : Mod) (ra rb : Reg) (a b : Nat) : ∀ i ∈ mulRegs M 
     · exact prod k i h
     · split at h
       · split at h
-        · exact redNear_novec _ _ _ i h
-        · exact (List.mem_cons.mp h).elim (fun e => by rw [e]; rfl) (row_novec _ _ _ _ i)
+        · exact red224_novec _ i h
+        · split at h
+          · exact redNear_novec _ _ _ i h
+          · exact (List.mem_cons.mp h).elim (fun e => by rw [e]; rfl) (rowRed_novec _ _ _ _ i)
       · exact (List.mem_append.mp h).elim (row_novec _ _ _ _ i) (single rfl)
   · exact diffs _ _ _ _ i h
   · exact single rfl (by simpa using h)

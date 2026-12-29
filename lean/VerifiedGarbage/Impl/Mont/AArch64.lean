@@ -22,10 +22,15 @@ working space too, at `M.mo`; `M.minv` is `-m⁻¹ mod 2⁶⁴`. With
   product row is two chains of additions (`row`), one of the products' low
   words and one of their high words; `mul`, `umulh` and the shifts leave
   the carry flag alone, so each product is computed just before it is added.
+  The product of `u` and `m`'s lowest word is not computed: its low half is
+  the negation of `t₀`, which a subtraction gives (`rowRed`).
   For a modulus `m ≡ -1 (mod 2⁶⁴)` (`Red.friendly`, P-256's `p`), `u = t₀`
   and `t + t₀ m = (t - t₀) + 2⁶⁴ t₀ m'` with `m' = (m + 1) / 2⁶⁴`, so the
   words above `t₀` get `t₀ m'`, whose words of zero need nothing and powers
   of two need shifts: for `p`, one product and two shifts, in one chain.
+  P-224's `p = 2²²⁴ - 2⁹⁶ + 1` (`is224`) is `1` modulo `2⁶⁴`, so `u = -t₀`, and
+  `u p = 2²²⁴ u - 2⁹⁶ u + u` needs shifts, additions and subtractions but no
+  product (`red224`).
   The accumulator stays below `2m`, and the result is reduced by `csubR`.
 * `add o a b`, `sub o a b`: `[a] ± [b] mod m`, with a conditional
   subtraction (`csubR`) or addition of `m`.
@@ -281,6 +286,14 @@ def pieces (f : List RWord → Nat → Option Piece) (ws : List RWord) :
 def row (rm x : Reg) (ts : List Reg) (ws : List RWord) : List Instr :=
   chainSkip rm x (pieces pieceA ws ts 0) ++ chainSkip rm x (pieces pieceB ws ts 0)
 
+/-- `row` for the words `W` of an odd modulus and the `x` for which the sum's lowest word is zero: the
+product of `x` and `W`'s lowest word is then the negation of `ts`'s, so a subtraction gives it. -/
+def rowRed (rm x : Reg) (ts : List Reg) (ws : List RWord) : List Instr :=
+  match ts with
+  | [] => []
+  | t :: ts' => ([.sub .x .x2 .x7 t, .adds .x t t .x2] : List Instr) ++
+      (chainCode rm x false (pieces pieceA ws ts' 1) ++ chainSkip rm x (pieces pieceB ws ts 0))
+
 /-- The registers holding the words of `[b]`, the multiplicand. -/
 def bRegs : List Reg := [.x4, .x5, .x16, .x17]
 
@@ -314,10 +327,13 @@ def fWord (g : Option Nat) : MWord → RWord
   | .pow2 k => .pow2 k
   | .gen v => if g = some v then .gen (.reg .x6) else .gen (.imm (BitVec.ofNat 64 v))
 
-/-- `x6`: `minv`, or the first general word of `m'`. -/
+/-- Whether `M` is P-224's named `p = 2²²⁴ - 2⁹⁶ + 1`, whose reduction multiplies by nothing (`red224`). -/
+def is224 (M : Mod) : Bool := M.n == 4 && M.fnMod == some (2 ^ 224 - 2 ^ 96 + 1)
+
+/-- `x6`: `minv`, unless the reduction needs none (`red224`), or the first general word of `m'`. -/
 def mulConst (M : Mod) : List Instr :=
   match M.red with
-  | .general => const64 .x6 M.minv
+  | .general => if is224 M then [] else const64 .x6 M.minv
   | .friendly ws => match firstGen ws with
     | some v => const64 .x6 (BitVec.ofNat 64 v)
     | none => []
@@ -360,6 +376,16 @@ def redNear (lo hi : BitVec 16) : List Reg → List Instr
       .sbcs .x w4 w4 .x7, .sbcs .x w5 w5 .x7, .movz .x w0 0 0]
   | _ => []
 
+/-- `T += u (2²²⁴ - 2⁹⁶ + 1)` with `u = -t₀ mod 2⁶⁴`, after which `t₀ = 0`: `u + 2²²⁴ u` in one chain
+of additions, and `2⁹⁶ u` in one of subtractions, by shifts. -/
+def red224 : List Reg → List Instr
+  | [w0, w1, w2, w3, w4, w5] =>
+    [.sub .x .x1 .x7 w0, .lsl .x .x2 .x1 32, .lsr .x .x3 .x1 32,
+      .adds .x w0 w0 .x1, .adcs .x w1 w1 .x7, .adcs .x w2 w2 .x7, .adcs .x w3 w3 .x2, .adcs .x w4 w4 .x3,
+      .adcs .x w5 w5 .x7, .subs .x w1 w1 .x2, .sbcs .x w2 w2 .x3, .sbcs .x w3 w3 .x7, .sbcs .x w4 w4 .x7,
+      .sbcs .x w5 w5 .x7]
+  | _ => []
+
 /-- Round `i` of `mul o a b`: `T += a_i [b]`, then `T += u m` with
 `u = t₀ m' mod 2⁶⁴`, after which `t₀ = 0`; or, for a friendly modulus,
 `T = ⌊T / 2⁶⁴⌋ + t₀ m'` in the words above `t₀`, and `t₀ = 0`. `[a]` is at
@@ -367,9 +393,9 @@ def redNear (lo hi : BitVec 16) : List Reg → List Instr
 def round (M : Mod) (ra rb : Reg) (a b i : Nat) : List Instr :=
   prodRow M ra rb a b i ++
     match M.red with
-    | .general => match nearC M with
+    | .general => if is224 M then red224 (wins M.n i) else match nearC M with
       | some (lo, hi) => redNear lo hi (wins M.n i)
-      | none => .mul .x .x1 (win M.n i 0) .x6 :: row .x0 .x1 (wins M.n i) (mWords M.mo 0 M.n)
+      | none => .mul .x .x1 (win M.n i 0) .x6 :: rowRed .x0 .x1 (wins M.n i) (mWords M.mo 0 M.n)
     | .friendly ws =>
       row .x0 (win M.n i 0) (wins M.n i).tail (ws.map (fWord (firstGen ws))) ++
         ([.movz .x (win M.n i 0) 0 0] : List Instr)
