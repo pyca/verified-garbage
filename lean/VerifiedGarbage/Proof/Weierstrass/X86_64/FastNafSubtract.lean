@@ -25,8 +25,13 @@ theorem fastMagnitude_bound (w k j : Nat) : FastNaf.magnitude w k j≤255 := by
   by_cases h9 : w=9
   · subst h9
     simpa only [FastNaf.magnitude,FastNaf.ne_9_7,ite_true,ite_false] using FastNaf9.magnitude_le k j
+  by_cases h8 : w=8
+  · subst h8
+    have h := FastNaf8.magnitude_le k j
+    simp only [FastNaf.magnitude,FastNaf.ne_8_7,FastNaf.ne_8_9,ite_true,ite_false]
+    omega_arith
   · have hb := Naf5.magnitude_le k j
-    simp only [FastNaf.magnitude,h,h9,ite_false]
+    simp only [FastNaf.magnitude,h,h9,h8,ite_false]
     omega_arith
 
 theorem fastDigit_eq (w k j : Nat) : FastNaf.digit w k j=
@@ -37,7 +42,11 @@ theorem fastDigit_eq (w k j : Nat) : FastNaf.digit w k j=
   · subst h9
     simp only [FastNaf.digit,FastNaf.negative,FastNaf.magnitude,FastNaf.ne_9_7,ite_true,ite_false,
       FastNaf9.digit]
-  · simp only [FastNaf.digit,FastNaf.negative,FastNaf.magnitude,h,h9,ite_false,Naf5.digit]
+  by_cases h8 : w=8
+  · subst h8
+    simp only [FastNaf.digit,FastNaf.negative,FastNaf.magnitude,FastNaf.ne_8_7,FastNaf.ne_8_9,ite_true,ite_false,
+      FastNaf8.digit]
+  · simp only [FastNaf.digit,FastNaf.negative,FastNaf.magnitude,h,h9,h8,ite_false,Naf5.digit]
 
 theorem fastWord_toNat (w k j : Nat) :
     (BitVec.ofInt 64 (FastNaf.digit w k j)).toNat =

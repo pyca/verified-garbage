@@ -1,6 +1,6 @@
 module
 
-public import VerifiedGarbage.Proof.Weierstrass.AArch64.PubNaf.Wide9
+public import VerifiedGarbage.Proof.Weierstrass.AArch64.PubNaf.Wide8
 public import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.AllocatedPrefix
 public import VerifiedGarbage.Impl.Ecdsa.Verify.AArch64.P384Joint
 import VerifiedGarbage.Proof.Weierstrass.AArch64.P384Literals
@@ -17,7 +17,7 @@ meta import VerifiedGarbage.Proof.Framework.AArch64.Lit
 public import VerifiedGarbage.Proof.Weierstrass.AArch64.PubNaf.PrepTiming
 public import VerifiedGarbage.Proof.Weierstrass.FastNaf
 meta import VerifiedGarbage.Proof.Weierstrass.AArch64.PubNaf.PrepTiming
-meta import VerifiedGarbage.Proof.Weierstrass.AArch64.FastNaf9
+meta import VerifiedGarbage.Proof.Weierstrass.AArch64.FastNaf8
 meta import VerifiedGarbage.Proof.Weierstrass.AArch64.FastNafArith
 meta import VerifiedGarbage.Proof.Weierstrass.AArch64.FastNafExec
 meta import VerifiedGarbage.Proof.Weierstrass.AArch64.BytesLen
@@ -36,7 +36,7 @@ open VG.Proof.Weierstrass.AArch64 VG.Proof.Ecdsa.AArch64
 local macro "reg_ct" rs:term : tactic => `(tactic|
   exact VG.Taint.constantTime (A := taint) (Taint.ofRegs $rs) (fun _ _ _ _ h => h) (by taint_decide))
 
-theorem prep9_checks : PubNafWide.Prep9Checks P384Joint.KG (p384.sl U) where
+theorem prep8_checks : PubNafWide.Prep8Checks P384Joint.KG (p384.sl U) where
   init := by reg_ct [.x0]
   step := by reg_ct (PubNaf.prepPublic P384Joint.KG.M.n)
 

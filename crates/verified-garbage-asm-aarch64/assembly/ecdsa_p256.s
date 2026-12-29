@@ -855,8 +855,8 @@ vg_ecdsa_p256_verify:
 	ldr x7, [x0, #1168]
 	ldr x8, [x0, #1176]
 	movz x9, #0, lsl #0
-	movz x10, #511, lsl #0
-	movz x11, #256, lsl #0
+	movz x10, #255, lsl #0
+	movz x11, #128, lsl #0
 	movz x12, #0, lsl #0
 	movz x13, #1, lsl #0
 	movz x19, #257, lsl #0
@@ -951,12 +951,12 @@ vg_ecdsa_p256_verify:
 	sbcs x7, x7, x3
 	sbcs x8, x8, x3
 	sbc x9, x9, x3
-	extr x5, x6, x5, #9
-	extr x6, x7, x6, #9
-	extr x7, x8, x7, #9
-	extr x8, x9, x8, #9
-	lsr x9, x9, #9
-	add x20, x20, #18
+	extr x5, x6, x5, #8
+	extr x6, x7, x6, #8
+	extr x7, x8, x7, #8
+	extr x8, x9, x8, #8
+	lsr x9, x9, #8
+	add x20, x20, #16
 210:
 	orr x19, x5, x6
 	orr x19, x19, x7

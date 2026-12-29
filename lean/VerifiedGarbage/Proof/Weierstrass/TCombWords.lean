@@ -166,5 +166,27 @@ theorem oddRows_combAt (tbl : List (List (Nat × Nat))) (m : Nat) :
   | nil => simp [oddRows, combAt, evens]
   | cons r _ => simp only [oddRows, combAt, List.headD_cons, List.getD_cons_zero, evens_getD]
 
+/-- Element `i < n` of the first `n` elements of a list is the list's. -/
+theorem getD_take {α : Type} {l : List α} {i n : Nat} (d₁ d₂ : α) (h : i < n) (hd : d₁ = d₂ := by rfl) :
+    (l.take n).getD i d₁ = l.getD i d₂ := by
+  rw [hd, List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD, List.getElem?_take_of_lt h]
+
+/-- `firstRow n tbl` is one table of `n` entries. -/
+theorem firstRow_rows {tbl : List (List (Nat × Nat))} {J H n : Nat} (hJ : tbl.length = J)
+    (hH : ∀ j < J, (tbl.getD j []).length = H) (hJ0 : 0 < J) (hn : n ≤ H) :
+    ∀ j < 1, ((firstRow n tbl).getD j []).length = n := by
+  intro j hj
+  obtain rfl : j = 0 := by omega
+  have h := hH 0 hJ0
+  cases tbl with
+  | nil => simp at hJ; omega
+  | cons r _ => simp only [firstRow, List.headD_cons, List.getD_cons_zero, List.length_take] at h ⊢; omega
+
+/-- Entry `m < n` of `firstRow n tbl` is that of `tbl`'s first row. -/
+theorem firstRow_combAt (tbl : List (List (Nat × Nat))) {m n : Nat} (hm : m < n) :
+    combAt (firstRow n tbl) 0 m = combAt tbl 0 m := by
+  cases tbl with
+  | nil => simp [firstRow, combAt]
+  | cons r _ => simp only [firstRow, combAt, List.headD_cons, List.getD_cons_zero]; exact getD_take _ _ hm
 
 end VG.Proof.Weierstrass

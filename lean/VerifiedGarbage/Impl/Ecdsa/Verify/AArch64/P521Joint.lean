@@ -22,8 +22,8 @@ def odds {α : Type} : List α → List α
   | a :: _ :: l => a :: odds l
   | l => l
 
-/-- `[m]G` for odd `m` below 256, affine: the table of both the sum's methods. -/
-def gpoints : List (List (Nat × Nat)) := [odds (Impl.P521.p521G9.getD 0 [])]
+/-- `[m]G` for odd `m` below 128, affine: the table of both the sum's methods. -/
+def gpoints : List (List (Nat × Nat)) := [odds ((Impl.P521.p521G9.getD 0 []).take 128)]
 
 /-- `gpoints`'s words, in Montgomery's form. -/
 def gwords : List (BitVec 64) := tcombWords 9 p521.R p521.C.p gpoints

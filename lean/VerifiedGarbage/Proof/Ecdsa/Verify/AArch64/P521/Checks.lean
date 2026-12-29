@@ -21,8 +21,8 @@ public import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.AllocatedPrefix
 meta import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.AllocatedPrefix
 public import VerifiedGarbage.Impl.Ecdsa.Verify.AArch64.P521Limbs
 meta import VerifiedGarbage.Impl.Ecdsa.Verify.AArch64.P521Limbs
-public import VerifiedGarbage.Proof.Weierstrass.AArch64.PubNaf.Wide9
-meta import VerifiedGarbage.Proof.Weierstrass.AArch64.PubNaf.Wide9
+public import VerifiedGarbage.Proof.Weierstrass.AArch64.PubNaf.Wide8
+meta import VerifiedGarbage.Proof.Weierstrass.AArch64.PubNaf.Wide8
 meta import VerifiedGarbage.Proof.Weierstrass.PrimeOrder
 meta import VerifiedGarbage.Impl.Ecdsa.Verify.P521.AArch64
 meta import VerifiedGarbage.Proof.Framework.AArch64.TaintSym
@@ -185,7 +185,7 @@ theorem fallback_checks : Fallback.Ck where
     lin := add_lin }
   finish := by reg_ct [.x0]
 
-theorem prep9_checks : PubNafWide.Prep9Checks P521Joint.K (p521Compact.sl U) where
+theorem prep8_checks : PubNafWide.Prep8Checks P521Joint.K (p521Compact.sl U) where
   init := by reg_ct [.x0]
   step := by reg_ct (PubNaf.prepPublic 9)
 

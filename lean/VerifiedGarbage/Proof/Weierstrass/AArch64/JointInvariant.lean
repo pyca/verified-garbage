@@ -28,15 +28,15 @@ def jointWork (c : Joint.Cfg) : List Nat := winOther c.K ++ [5400,5432]
 def jointStableFields (c : Joint.Cfg) : List Nat :=
   [c.K.zero,c.onep] ++ jacTreeSlots c.K 9 ++ jointCacheSlots
 
-/-- The bytes of the generator's 257 digits: one each, or two for width nine. -/
-def jointGLen (c : Joint.Cfg) : Nat := if c.gw=9 then 514 else 257
+/-- The bytes of the generator's 257 digits: one each, or two for width eight. -/
+def jointGLen (c : Joint.Cfg) : Nat := if c.gw=8 then 514 else 257
 
 /-- The bytes the generator's recoder writes. -/
-def jointGSpan (c : Joint.Cfg) : Nat := if c.gw=9 then 520 else 264
+def jointGSpan (c : Joint.Cfg) : Nat := if c.gw=8 then 520 else 264
 
 /-- Byte `i` of the generator's digits. -/
 def jointGByte (c : Joint.Cfg) (u i : Nat) : BitVec 8 :=
-  if c.gw=9 then FastNaf.wbyte u i else FastNaf.byte 7 u i
+  if c.gw=8 then FastNaf.wbyte8 u i else FastNaf.byte 7 u i
 
 theorem jointGLen_le_span (c : Joint.Cfg) : jointGLen c≤jointGSpan c := by
   unfold jointGLen jointGSpan; split <;> omega_using []
@@ -163,7 +163,7 @@ structure JointLayout (c : Joint.Cfg) (size : Nat) : Prop where
   stableBounds : ∀ r∈jointStableRanges c,r.1+r.2≤size
   stableSep : ∀ r∈jointStableRanges c,∀ w∈(jointWork c).map (·,8*c.K.M.n)++[(c.K.M.tmp,8*c.K.M.n)],
     r.1+r.2≤w.1 ∨ w.1+w.2≤r.1
-  gw : c.gw=7 ∨ c.gw=9
+  gw : c.gw=7 ∨ c.gw=8
 
 theorem jointLive_R (c : Joint.Cfg) : ∀ x∈[c.K.R.x,c.K.R.y,c.K.R.z],x∈jointLive c :=
   fun x hx => List.mem_append_left _ (nafLive_R c.K x hx)

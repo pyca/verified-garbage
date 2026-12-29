@@ -43,4 +43,8 @@ are odd index (a verifier's generator table). -/
 def oddRows (tbl : List (List (Nat × Nat))) : List (List (Nat × Nat)) :=
   [evens (tbl.headD [])]
 
+/-- The first `n` entries of the first row of `tbl`: the table of a narrower digit. -/
+def firstRow (n : Nat) (tbl : List (List (Nat × Nat))) : List (List (Nat × Nat)) :=
+  [(tbl.headD []).take n]
+
 end VG.Impl.Weierstrass

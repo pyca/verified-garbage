@@ -92,12 +92,12 @@ theorem odds_length {α : Type} : ∀ l : List α, (odds l).length = (l.length +
   | [a] => by simp [odds]
   | a :: b :: l => by simp only [odds, List.length_cons, odds_length l]; omega
 
-theorem gpoints_rows : ∀ j < 1, (gpoints.getD j []).length = 128 := fun j hj => by
+theorem gpoints_rows : ∀ j < 1, (gpoints.getD j []).length = 64 := fun j hj => by
   rw [show j = 0 by omega]
-  exact (odds_length _).trans (by rw [Proof.P384.p384G9_rows 0 (by decide)])
+  exact (odds_length _).trans (by rw [List.length_take, Proof.P384.p384G9_rows 0 (by decide)]; decide)
 
-theorem gwords_length : gwords.length = 1536 :=
-  tcombWords_length (n := 6) (R := 1) (p := C.p) (H := 128) (J := 1) rfl gpoints_rows
+theorem gwords_length : gwords.length = 768 :=
+  tcombWords_length (n := 6) (R := 1) (p := C.p) (H := 64) (J := 1) rfl gpoints_rows
 
 theorem gen_of (H : Crv C) (hT : CombOkW C 9 1 Impl.P384.p384G9 Impl.P384.p384G9Start) {base τ : Addr} {s : State} (ht : TblMem s τ gwords)
     (ho : ∀ i < gwords.length, ∀ b < 8, size p384 ≤ ofs base (τ + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)) (hy : s.syms "VG_P384_GTAB" = τ) : Gen (AV base) τ (G C) s := by
@@ -116,11 +116,11 @@ theorem gen_of (H : Crv C) (hT : CombOkW C 9 1 Impl.P384.p384G9 Impl.P384.p384G9
     bv_omega
   · have h0 : 0 < C.p := by rw [H.p]; decide
     have hl := hT.lt 0 (by decide) (2 * i) (by omega)
-    have e : combAt gpoints 0 i = combAt Impl.P384.p384G9 0 (2 * i) := odds_getD _ _ _
+    have e : combAt gpoints 0 i = combAt Impl.P384.p384G9 0 (2 * i) := (odds_getD _ _ _).trans (getD_take _ _ (by omega))
     have hx : (combAt gpoints 0 i).1 * 1 % C.p = (combAt Impl.P384.p384G9 0 (2 * i)).1 := by rw [e, Nat.mul_one, Nat.mod_eq_of_lt hl.1]
     have hy : (combAt gpoints 0 i).2 * 1 % C.p = (combAt Impl.P384.p384G9 0 (2 * i)).2 := by rw [e, Nat.mul_one, Nat.mod_eq_of_lt hl.2]
     have hp : C.p < 2 ^ (64 * 6) := by rw [H.p]; decide +kernel
-    have q := tbl_entry (n := 6) (R := 1) (p := C.p) (H := 128) (J := 1) ht rfl gpoints_rows (j := 0) (m := i) (by decide) hi (by rw [hx]; exact Nat.lt_trans hl.1 hp) (by rw [hy]; exact Nat.lt_trans hl.2 hp)
+    have q := tbl_entry (n := 6) (R := 1) (p := C.p) (H := 64) (J := 1) ht rfl gpoints_rows (j := 0) (m := i) (by decide) hi (by rw [hx]; exact Nat.lt_trans hl.1 hp) (by rw [hy]; exact Nat.lt_trans hl.2 hp)
     rw [hx, hy, Nat.zero_mul, BitVec.add_zero] at q
     have q1 := q.1
     have q2 := q.2
@@ -240,7 +240,7 @@ theorem _root_.VG.Proof.Ecdh.AArch64.P384.Window.Tab.w {P : Point C} {m m' : M} 
 
 /-- Both scalars' digits. -/
 structure Dg (p : In) (t : State) : Prop where
-  g : ∀ j < 770, t.mem (off p.base (2616 + j)) = FastNaf.wbyte p.u j
+  g : ∀ j < 770, t.mem (off p.base (2616 + j)) = FastNaf.wbyte8 p.u j
   q : ∀ j < 385, t.mem (off p.base (2224 + j)) = FastNaf.byte 5 p.v j
 
 theorem regs6 : PubNaf.Regs 6 := PubNaf.regs_ok9 6 (by decide) (by decide)
@@ -252,13 +252,13 @@ theorem prep_D (hc : CfgOk p384) (p : In) : D prep (fun x t => At p x t ∧ Tab 
       ∀ i < 288, (look p.b t).w i = (look p.b s).w i :=
     ⟨o.unch.mono fun w hw => by rw [List.mem_singleton.mp hw]; exact List.mem_append_right _ hd,
       fun i hi => look_keepA (A := AV p.base) rfl o.unch (show i < 290 by omega) fun w hw => .inr (by rw [List.mem_singleton.mp hw]; omega)⟩
-  refine D.seq (J := fun x t => (At p x t ∧ Tab p.P (look p.b t)) ∧ ∀ j < 770, t.mem (off p.base (2616 + j)) = FastNaf.wbyte p.u j) (relD (PubNafWide.prep9_relCT (base := p.base) (size := size p384) KG regs6 (by decide) (by decide) (by decide) (by decide) prep9_checks)
+  refine D.seq (J := fun x t => (At p x t ∧ Tab p.P (look p.b t)) ∧ ∀ j < 770, t.mem (off p.base (2616 + j)) = FastNaf.wbyte8 p.u j) (relD (PubNafWide.prep8_relCT (base := p.base) (size := size p384) KG regs6 (by decide) (by decide) (by decide) (by decide) prep8_checks)
     (fun x y s t hx hy => ?_) fun x s h => ?_) (relD (PubNaf.prep_relCT (base := p.base) (size := size p384) P384Joint.K regs6 (by decide) (by decide) (by decide) (by decide) prep5_checks) (fun x y s t hx hy => ?_) fun x s h => ?_)
   · have a := hx.1.now hc
     have b := hy.1.now hc
     exact ⟨a.w.scr, b.w.scr, a.sp.trans b.sp.symm, a.u.trans b.u.symm⟩
   · have a := h.1.now hc
-    refine WP.mono (wpK (WP.mono (PubNafWide.prep9_ok KG regs6 a.w.scr (src := p384.sl U) (by decide) (by decide) (by decide) (by decide)) fun t ⟨d, k, o⟩ =>
+    refine WP.mono (wpK (WP.mono (PubNafWide.prep8_ok KG regs6 a.w.scr (src := p384.sl U) (by decide) (by decide) (by decide) (by decide)) fun t ⟨d, k, o⟩ =>
       ⟨(⟨d.digits, o⟩ : _ ∧ _), fun r hr => k.gpr r (clobs_kept r hr), (out (d := 2616) o (by decide) (by decide)).1⟩)) fun t ⟨⟨d, o⟩, k⟩ => ⟨⟨h.1.then k, h.2.w (out (d := 2616) o (by decide) (by decide)).2⟩, fun j hj => ?_⟩
     rw [← a.u]; exact d j hj
   · have a := hx.1.1.now hc
@@ -547,7 +547,7 @@ def satStateG : State where
     | .x0 => 0x1000 | .x1 => 0x2000 | .x2 => 0x3000 | .x3 => 0x8000 | _ => 0
   sp := 0x20000
   mem := satMemG
-  rd := [⟨0x1000, 97⟩, ⟨0x2000, 48⟩, ⟨0x3000, 96⟩, ⟨0x100000, 12288⟩]
+  rd := [⟨0x1000, 97⟩, ⟨0x2000, 48⟩, ⟨0x3000, 96⟩, ⟨0x100000, 6144⟩]
   wr := [⟨0x8000, 5984⟩]
   syms _ := 0x100000
 

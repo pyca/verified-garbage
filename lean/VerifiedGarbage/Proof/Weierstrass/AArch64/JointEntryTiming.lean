@@ -89,8 +89,8 @@ theorem jointEntry_relCT {c : Joint.Cfg} {C : Curve} {base T : Addr} {size u v j
       JointCore c C base size Q u v (JointGenerator c C base size G T) A t ∧
       s.gpr .x19=BitVec.ofNat 64 j ∧ t.gpr .x19=BitVec.ofNat 64 j ∧
       s.gpr .x2=jointGCell c u j ∧ t.gpr .x2=jointGCell c u j ∧
-      (c.gw=9 → s.gpr .x3=(FastNaf.wbyte u (2*j+1)).setWidth 64) ∧
-      (c.gw=9 → t.gpr .x3=(FastNaf.wbyte u (2*j+1)).setWidth 64))
+      (c.gw=8 → s.gpr .x3=(FastNaf.wbyte8 u (2*j+1)).setWidth 64) ∧
+      (c.gw=8 → t.gpr .x3=(FastNaf.wbyte8 u (2*j+1)).setWidth 64))
       (Joint.fixedEntry c)
       (fun s t => ∃ E',FieldPair c.K.M base size C.p (·∈jointSlots c)
         ([c.K.E.x,c.K.E.y,c.K.E.z]++jointLive c) E' s t) := by
@@ -100,8 +100,8 @@ theorem jointEntry_relCT {c : Joint.Cfg} {C : Curve} {base T : Addr} {size u v j
       JointCore c C base size Q u v (JointGenerator c C base size G T) A t ∧
       s.gpr .x19=BitVec.ofNat 64 j ∧ t.gpr .x19=BitVec.ofNat 64 j ∧
       s.gpr .x2=jointGCell c u j ∧ t.gpr .x2=jointGCell c u j ∧
-      (c.gw=9 → s.gpr .x3=(FastNaf.wbyte u (2*j+1)).setWidth 64) ∧
-      (c.gw=9 → t.gpr .x3=(FastNaf.wbyte u (2*j+1)).setWidth 64))
+      (c.gw=8 → s.gpr .x3=(FastNaf.wbyte8 u (2*j+1)).setWidth 64) ∧
+      (c.gw=8 → t.gpr .x3=(FastNaf.wbyte8 u (2*j+1)).setWidth 64))
       (.block (Joint.fixedIndex c++Joint.fixedLoad c))
       (fun s t => ∃ E',FieldPair c.K.M base size C.p (·∈jointSlots c)
         ([c.K.E.x,c.K.E.y,c.K.E.z]++jointLive c) E' s t ∧

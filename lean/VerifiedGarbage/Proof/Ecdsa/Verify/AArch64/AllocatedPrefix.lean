@@ -24,7 +24,7 @@ public import VerifiedGarbage.Impl.Ecdsa.Verify.AArch64.Joint
 section
 
 /-! P-256 verification's precondition and public relation with its own table of `[m]G`,
-`m = 1, 3 … 255`, at `VG_P256_GTAB` (`P256Joint.p256v`), in place of the comb's. -/
+`m = 1, 3 … 127`, at `VG_P256_GTAB` (`P256Joint.p256v`), in place of the comb's. -/
 
 @[expose] public section
 
