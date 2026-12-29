@@ -4,7 +4,7 @@ public import VerifiedGarbage.Impl.Ed25519.AArch64.Pairs
 public import VerifiedGarbage.Impl.Ed25519.AArch64.FieldMemory
 public import VerifiedGarbage.Impl.Ed25519.AArch64.PointEncode
 public import VerifiedGarbage.Impl.Ed25519.AArch64.Scalar
-public import VerifiedGarbage.Impl.Ed25519.Comb26Table
+public import VerifiedGarbage.Impl.Ed25519.HCombTable
 public import VerifiedGarbage.Impl.Ed25519.AArch64.VerifyWindow
 public import VerifiedGarbage.Impl.CallLink.AArch64
 
@@ -12,27 +12,26 @@ public import VerifiedGarbage.Impl.CallLink.AArch64
 # Ed25519 on AArch64: base-point multiplication
 
 `vg_ed25519_scalar_base(out = x0, scalar = x1, scratch = x2)`, an internal function: `[s]B`,
-encoded. The comb is x86-64's (`Impl/Ed25519/Comb26Table.lean`): the scalar's radix-32 digits
-`n_i` (`i < 51`, five bits each) and its bit 255 `b` give
-`[s]B = [32] ([G']B + Σ_{j < 25} d_{2j+1} [1024^j]B) + Σ_{j < 26} d_{2j} [1024^j]B` for the
-digits `d_i = n_i - 16`, from `-16` to `15`, from the start `combStart b`, which holds bit 255's
-chunk and the digits' offset. Table `j` of the static `combSym` holds `[k]([1024^j]B)` for
-`k = 1 … 16`, each as the twelve words of `[Y - X, Y + X, 2dT]` with `Z = 1`: 1536 bytes a
-table. The accumulator (slots 0–3) starts at `combStart b`, adds the odd digits' entries, is
-doubled five times, and adds the even digits'.
+encoded, by the signed comb of `Impl/Ed25519/HCombTable.lean`: 13 combs of 5 teeth, 4 bits apart, which
+read the scalar's bits `b_p` (`p < 260`, those from 256 on zero) as the signs `2 b_p - 1`. The
+accumulator (slots 0–3) starts at `combStart`; each round `j`, from 3 down to 0, doubles it and adds
+for each comb `c < 13` the entry that the bits `20 c + j + 4 i`, `i < 5`, choose. Table `c` of the
+static `combSym` holds the comb's 16 entries, each as the twelve words of `[Y - X, Y + X, 2dT]` with
+`Z = 1`: 1536 bytes a table.
 
 * The scalar's nibbles are first spread over the 64 bytes at `NIB` of the working space, then its
-  bits over the 256 at `BIT` (`bitsBody`), from which a step reads its digit's five.
-* The digits are secret. A step loads every word of its table into registers and keeps, by
-  conditional selects on a counter from the digit's magnitude down, the words of the one entry
-  (`select`); the identity's `[1, 1, 0]` stays for the magnitude 0. A negative digit's entry is
+  bits over the 256 at `BIT` (`bitsBody`), from which a step reads its chunk's five; four zeros
+  follow them (`padBits`).
+* The chunks are secret. A step loads every word of its table into registers and keeps, by
+  conditional selects on a counter from one more than the entry's index down, the words of the one
+  entry (`select`). The entry of a chunk whose top bit is clear is
   negated under the sign (`negate`): `Y - X` and `Y + X` exchanged, and `p - 2dT` for `2dT`. The
   addresses depend on the working space's, the static's and the step alone.
 * The addition (`addEntry`) is the unified one for an affine second point, with seven products;
   those that share an operand follow each other, and leave it in registers.
-* A step is a function, `vg_ed25519_comb_step` (`step`), which both loops call.
+* A step is a function, `vg_ed25519_comb_step` (`step`).
 
-`x1` is the address in the static and `x19` the digit's first bit, both public; `x10` is zero.
+`x1` is the address in the static and `x19` the chunk's first bit, both public; `x10` is zero.
 -/
 
 @[expose] public section
@@ -52,14 +51,14 @@ def combCoord (p : Spec.Ed25519.Point) (c : Nat) : Spec.X25519.Fe :=
   if c = 0 then p.X else if c = 1 then p.Y else p.Z
 
 /-- Word `j < 4` of coordinate `c` of entry `m + 1` of table `i`. -/
-def combPart (i m c j : Nat) : Nat := (combCoord (Comb26.combCached i (m + 1)) c).val / 2 ^ (64 * j) % 2 ^ 64
+def combPart (i m c j : Nat) : Nat := (combCoord (HComb.combCached i (m + 1)) c).val / 2 ^ (64 * j) % 2 ^ 64
 
 /-- Word `q` of the tables: table `i = q / 192` takes 192, entry `m + 1` of it 12
 (`m = q % 192 / 12`), coordinate `c` 4 (`c = q % 12 / 4`). -/
 def combWord (q : Nat) : BitVec 64 := BitVec.ofNat 64 (combPart (q / 192) (q % 192 / 12) (q % 12 / 4) (q % 4))
 
-/-- The words of the 26 tables, as the static `combSym` holds them. -/
-def combWords : List (BitVec 64) := (List.range (26 * 192)).map combWord
+/-- The words of the 13 tables, as the static `combSym` holds them. -/
+def combWords : List (BitVec 64) := (List.range (13 * 192)).map combWord
 
 /-- The static the comb reads. -/
 def combConsts : List (String × List (BitVec 64)) := [(combSym, combWords)]
@@ -82,6 +81,9 @@ the slots that the comb's field code writes (0–14), and over the nibbles' firs
 spreading has read before it writes over them. -/
 def BIT : Nat := 544
 
+/-- Four zero bits after the scalar's, and the first round's column. -/
+def padBits : List Instr := [.movz .w .x10 0 0, .str .w .x10 .x0 (BIT + 256), .movz .w .x19 3 0]
+
 /-- The bits of nibble `x2` (at `NIB + x2`) to bytes `BIT + 4 x2 …`, with 1 in `x11`; `x8`
 nonzero while another nibble follows. -/
 def bitsBody : List Instr :=
@@ -94,14 +96,14 @@ def bitsBody : List Instr :=
 def combBits : Prog isa :=
   .seq (.block [.movz .w .x11 1 0, .movz .w .x2 0 0]) (.loop (.block bitsBody) (.nonzero .x .x8))
 
-/-- The chunk of five bits from bit `x19` (Horner's rule), as the magnitude of the digit
-`n - 16` into `x8`, and its sign's mask (all ones for a negative digit) into `x9`; with zero in
-`x10`. -/
+/-- The chunk `n` of the five bits from bit `x19`, 4 apart (Horner's rule): one more than its entry's
+index into `x8`, and the mask of the entry's sign (all ones for a negative one, `n < 16`) into `x9`;
+with zero in `x10`. -/
 def digit : List Instr :=
-  [.add .x .x8 .x0 .x19, .ldrb .x9 .x8 (BIT + 4)] ++
-  ([3, 2, 1, 0].flatMap fun k => [.ldrb .x2 .x8 (BIT + k), .add .x .x9 .x9 .x9, .add .x .x9 .x9 .x2]) ++
+  [.add .x .x8 .x0 .x19, .ldrb .x9 .x8 (BIT + 16)] ++
+  ([12, 8, 4, 0].flatMap fun k => [.ldrb .x2 .x8 (BIT + k), .add .x .x9 .x9 .x9, .add .x .x9 .x9 .x2]) ++
   [mov .x8 .x9, .subImm .x .x8 .x8 16, .lsr .x .x9 .x8 63,
-    .sub .x .x9 .x10 .x9, .logic .eor .x .x8 .x8 .x9, .sub .x .x8 .x8 .x9]
+    .sub .x .x9 .x10 .x9, .logic .eor .x .x8 .x8 .x9, .addImm .x .x8 .x8 1]
 
 /-! ## The entry -/
 
@@ -123,7 +125,7 @@ def selectEntry : List Instr :=
   ([.subImm .x .x8 .x8 1, .tst .x .x8 .x8] : List Instr) ++ (List.range 6).flatMap selectPair ++
     ([.addImm .x .x1 .x1 96] : List Instr)
 
-/-- The entry of the magnitude in `x8` of the table at `x1`, which it moves on to the next table. -/
+/-- Entry `x8 - 1` of the table at `x1`, which it moves on to the next table. -/
 def select : List Instr := selectInit ++ (List.range 16).flatMap fun _ => selectEntry
 
 /-- `p - 2dT` into `x2, x17, x20, x8`, with zero in `x10`. -/
@@ -145,7 +147,7 @@ def entryStore : List Instr :=
   storePairs (offset 4) .x16 .x4 .x5 .x6 ++ storePairs (offset 5) .x12 .x13 .x14 .x15 ++
     storePairs (offset 6) .x21 .x22 .x23 .x24
 
-/-- Digit `x19`'s entry of the table at `x1` into slots 4–6. -/
+/-- The entry of the chunk at bit `x19`, of the table at `x1` into slots 4–6. -/
 def entry : List Instr := digit ++ (select ++ (negT ++ (negateRegs ++ entryStore)))
 
 /-! ## The addition -/
@@ -185,47 +187,29 @@ def addEntry : List (List Instr) := [
 
 /-! ## The loop -/
 
-/-- A step, `vg_ed25519_comb_step`: the entry of the digit at bit `x19` of the table at `x1`,
+/-- A step, `vg_ed25519_comb_step`: the entry of the chunk at bit `x19` of the table at `x1`,
 which it moves on to the next table, added to the accumulator. -/
 def stepFn : Prog isa := .block (entry ++ addEntry.flatten)
 
 /-- A call of the step, with the return address kept in `v1`, which it does not write. -/
 def step : Prog isa := CallLink.AArch64.viaVec .v1 "vg_ed25519_comb_step" stepFn
 
-/-- Slot `i` from slot `i + 4` if `x2` is nonzero. -/
-def startPick (i : Slot) : List Instr :=
-  loadPairs (offset i) .x4 .x5 .x6 .x7 ++ loadPairs (offset (i + 4)) .x12 .x13 .x14 .x15 ++
-    [.tst .x .x2 .x2, .cselc .x .x4 .x12 .x4 .ne, .cselc .x .x5 .x13 .x5 .ne, .cselc .x .x6 .x14 .x6 .ne,
-      .cselc .x .x7 .x15 .x7 .ne] ++
-    storePairs (offset i) .x4 .x5 .x6 .x7
+/-- The zero and the tables' address. -/
+def combRegs : List Instr := [.movz .w .x10 0 0, .adrSym .x1 combSym]
 
-/-- Bit 255 of the scalar (bit 3 of nibble 63) into `x2`. -/
-def topBitLoad : List Instr := [.ldrb .x2 .x0 (NIB + 63), .lsr .x .x2 .x2 3]
+/-- A column's 13 steps, from bit `x19 < 4`, which they leave at 260 more. -/
+def column : Prog isa :=
+  .loop (.seq step (.block [.addImm .x .x19 .x19 20, .subImm .x .x8 .x19 260, .lsr .x .x8 .x8 63])) (.nonzero .x .x8)
 
-/-- The start for bit 255 (`Comb26.combStart b`) into slots 0–3, through slots 4–7. -/
-def startSel : List Instr :=
-  constPoint (Comb26.combStart false) ++ fieldCode [.const 4 (Comb26.combStart true).X,
-    .const 5 (Comb26.combStart true).Y, .const 6 (Comb26.combStart true).Z, .const 7 (Comb26.combStart true).T] ++
-  topBitLoad ++ startPick 0 ++ startPick 1 ++ startPick 2 ++ startPick 3
-
-/-- The zero, the tables' address and the first digit's bit `b`. -/
-def combRegs (b : Nat) : List Instr := [.movz .w .x10 0 0, .adrSym .x1 combSym, .movz .w .x19 (BitVec.ofNat 16 b) 0]
-
-/-- The odd digits, bits `10 j + 5`, `j < 25`. -/
-def oddSteps : Prog isa := .loop (.seq step (.block [.addImm .x .x19 .x19 10, .subImm .x .x8 .x19 255])) (.nonzero .x .x8)
-
-/-- Five doublings, with the counter `x19`. -/
-def doublings : Prog isa :=
-  .seq (.block [.movz .w .x19 5 0]) (.loop (.block (fieldCode (dblOps true) ++ [.subImm .x .x19 .x19 1])) (.nonzero .x .x19))
-
-/-- The even digits, bits `10 j`, `j < 26`. -/
-def evenSteps : Prog isa := .loop (.seq step (.block [.addImm .x .x19 .x19 10, .subImm .x .x8 .x19 260])) (.nonzero .x .x8)
+/-- The rounds, from column `x19 = 3` down to 0, each a doubling and a column. -/
+def rounds : Prog isa :=
+  .loop (.seq (.block (fieldCode (dblOps true) ++ combRegs)) (.seq column
+    (.block [.subImm .x .x8 .x19 260, .subImm .x .x19 .x19 261]))) (.nonzero .x .x8)
 
 /-- `vg_ed25519_comb`: `[s]B` into slots 0–3, from the scalar's nibbles, which X25519's base-point
 multiplication calls too. -/
 def combFn : Prog isa :=
-  .seq (.block startSel) <| .seq combBits <| .seq (.block (combRegs 5)) <| .seq oddSteps <| .seq doublings <|
-    .seq (.block (combRegs 0)) evenSteps
+  .seq (.block (constPoint HComb.combStart)) <| .seq combBits <| .seq (.block padBits) rounds
 
 /-- A call of `vg_ed25519_comb`, with the return address kept in `v0`, which it does not write. -/
 def combMultiply : Prog isa := CallLink.AArch64.viaVec .v0 "vg_ed25519_comb" combFn

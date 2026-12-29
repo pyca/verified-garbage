@@ -1368,7 +1368,7 @@ def satState : State where
   gpr r := match r with | .x0 => 0x1000 | .x1 => 0x2000 | .x2 => 0x3000 | .x3 => 0x4000 | _ => 0
   sp := 0x9000
   mem := PublicKey.satMemTE
-  rd := [⟨0x3000, 32⟩, ⟨0x100000, 39936⟩]
+  rd := [⟨0x3000, 32⟩, ⟨0x100000, 19968⟩]
   wr := [⟨0x1000, 32⟩, ⟨0x2000, 64⟩, ⟨0x4000, 8192⟩]
   syms _ := 0x100000
 
