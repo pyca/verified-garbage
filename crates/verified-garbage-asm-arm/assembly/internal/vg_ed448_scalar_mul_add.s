@@ -13,14 +13,13 @@ vg_ed448_scalar_mul_add:
 	str r8, [r12, #16]
 	str r9, [r12, #20]
 	str r10, [r12, #24]
-	str r11, [r12, #28]
+	str lr, [r12, #28]
 	str r0, [r12, #32]
 	str r1, [r12, #36]
 	str r2, [r12, #40]
 	str r3, [r12, #44]
 	mov r0, r12
 	movw r6, #65535
-	mov r8, lr
 	ldr r7, [r0, #40]
 	mov r3, #0
 	str r3, [r0, #192]
@@ -57,9 +56,9 @@ vg_ed448_scalar_mul_add:
 20:
 	sub r10, r10, #2
 	add r2, r7, r10
-	ldrb r11, [r2, #0]
+	ldrb r8, [r2, #0]
 	ldrb r3, [r2, #1]
-	add r11, r11, r3, lsl #8
+	add r8, r8, r3, lsl #8
 	bl {vg_ed448_scalar_step}
 	cmp r10, #0
 	bne 20b
@@ -155,9 +154,9 @@ vg_ed448_scalar_mul_add:
 21:
 	sub r10, r10, #2
 	add r2, r7, r10
-	ldrb r11, [r2, #0]
+	ldrb r8, [r2, #0]
 	ldrb r3, [r2, #1]
-	add r11, r11, r3, lsl #8
+	add r8, r8, r3, lsl #8
 	bl {vg_ed448_scalar_step}
 	cmp r10, #0
 	bne 21b
@@ -253,9 +252,9 @@ vg_ed448_scalar_mul_add:
 22:
 	sub r10, r10, #2
 	add r2, r7, r10
-	ldrb r11, [r2, #0]
+	ldrb r8, [r2, #0]
 	ldrb r3, [r2, #1]
-	add r11, r11, r3, lsl #8
+	add r8, r8, r3, lsl #8
 	bl {vg_ed448_scalar_step}
 	cmp r10, #0
 	bne 22b
@@ -612,7 +611,7 @@ vg_ed448_scalar_mul_add:
 24:
 	sub r10, r10, #4
 	add r2, r0, r10
-	ldr r11, [r2, #3584]
+	ldr r8, [r2, #3584]
 	bl {vg_ed448_scalar_step}
 	cmp r10, #0
 	bne 24b
@@ -1155,7 +1154,6 @@ vg_ed448_scalar_mul_add:
 	and r3, r3, r9
 	eor r3, r3, r2
 	str r3, [r0, #300]
-	mov lr, r8
 	ldr r3, [r0, #192]
 	strb r3, [r12, #0]
 	lsr r3, r3, #8
@@ -1277,6 +1275,6 @@ vg_ed448_scalar_mul_add:
 	ldr r8, [r0, #16]
 	ldr r9, [r0, #20]
 	ldr r10, [r0, #24]
-	ldr r11, [r0, #28]
+	ldr lr, [r0, #28]
 	bx lr
 	.p2align 6

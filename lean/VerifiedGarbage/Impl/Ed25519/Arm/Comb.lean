@@ -23,14 +23,14 @@ multiplications each) and five doublings.
 
 * The scalar is copied into the workspace (`combCopy`), and its bits spread over the 256 bytes at
   `BIT`, one a byte (`combBits`), so that a step reads its digit's five at addresses from the
-  workspace's and the loop's counter `r11`, the digit's first bit, which is public.
+  workspace's and the loop's counter `r10`, the digit's first bit, which is public.
 * The digits are secret: their entries are selected in constant time. A step stores the masks of
   the sixteen magnitudes (all ones exactly for the digit's) at `MSK`, and the identity's limb (1
   for the magnitude 0) at `IDF` for `Y - X` and `Y + X`, zero for `2dT` (`combMasks`). For each
   coordinate (`selectCoord`, a loop of three), every word of every candidate of the table is
   loaded, ANDed with its candidate's mask and ORed into `r1`–`r8`, and the words are unpacked into
-  the coordinate's slot; the table's address `r12` (`r11 / 10` tables in, `tblAddr`) and the
-  slot's `r10` move on by a coordinate. A negative digit's entry is then negated by exchanging
+  the coordinate's slot; the table's address `r12` (`r10 / 10` tables in, `tblAddr`) moves on by a
+  coordinate, and the coordinate is counted in the high half of `r10`. A negative digit's entry is then negated by exchanging
   `Y - X` and `Y + X`, and `2dT` with `0 - 2dT`, under the sign's mask.
 * Bit 255 selects the start: both are computed, into slots 0–3 and 17–20, and exchanged under
   its mask (`pointSelect`).
@@ -94,44 +94,44 @@ at addresses from `r0` alone. -/
 def combCopy : List Instr :=
   (List.range 32).flatMap fun k => [.ldrb .r1 .r12 k, .strb .r1 .r0 (SCAL + k)]
 
-/-- The bits of byte `r11` of the copy to bytes `BIT + 8 r11 …`; Z is clear while another byte
+/-- The bits of byte `r10` of the copy to bytes `BIT + 8 r10 …`; Z is clear while another byte
 follows. -/
 def bitsBody : List Instr :=
-  [.dp .add .r12 .r0 (.reg .r11), .ldrb .r3 .r12 SCAL, .mov .r2 (.shifted .r11 .lsl 3), .dp .add .r2 .r0 (.reg .r2),
+  [.dp .add .r12 .r0 (.reg .r10), .ldrb .r3 .r12 SCAL, .mov .r2 (.shifted .r10 .lsl 3), .dp .add .r2 .r0 (.reg .r2),
     .dp .and .r4 .r3 (.imm 1), .strb .r4 .r2 BIT] ++
   ((List.range 7).flatMap fun k =>
     [.mov .r4 (.shifted .r3 .lsr (k + 1)), .dp .and .r4 .r4 (.imm 1), .strb .r4 .r2 (BIT + k + 1)]) ++
-  [.dp .add .r11 .r11 (.imm 1), .cmp .r11 (.imm 32)]
+  [.dp .add .r10 .r10 (.imm 1), .cmp .r10 (.imm 32)]
 
 /-- The scalar's bits, from its copy. -/
-def combBits : Prog isa := .seq (.block [.movw .r11 0]) (.loop (.block bitsBody) .ne)
+def combBits : Prog isa := .seq (.block [.movw .r10 0]) (.loop (.block bitsBody) .ne)
 
-/-- The chunk of five bits from bit `r11` (Horner's rule), as the magnitude of the digit
-`n - 16` into `r10`, and its sign's mask (all ones for a negative digit) to byte `SGN`; zero in
+/-- The chunk of five bits from bit `r10` (Horner's rule), as the magnitude of the digit
+`n - 16` into `r8`, and its sign's mask (all ones for a negative digit) to byte `SGN`; zero in
 `r9`. -/
 def combDigit : List Instr :=
-  [.dp .add .r12 .r0 (.reg .r11), .ldrb .r10 .r12 (BIT + 4)] ++
+  [.dp .add .r12 .r0 (.reg .r10), .ldrb .r8 .r12 (BIT + 4)] ++
   ([3, 2, 1, 0].flatMap fun k =>
-    [.ldrb .r2 .r12 (BIT + k), .dp .add .r10 .r10 (.reg .r10), .dp .add .r10 .r10 (.reg .r2)]) ++
-  [.dp .sub .r10 .r10 (.imm 16), .mov .r5 (.shifted .r10 .lsr 31), .mov .r9 (.imm 0), .dp .sub .r5 .r9 (.reg .r5),
-    .str .r5 .r0 SGN, .dp .eor .r10 .r10 (.reg .r5), .dp .sub .r10 .r10 (.reg .r5)]
+    [.ldrb .r2 .r12 (BIT + k), .dp .add .r8 .r8 (.reg .r8), .dp .add .r8 .r8 (.reg .r2)]) ++
+  [.dp .sub .r8 .r8 (.imm 16), .mov .r5 (.shifted .r8 .lsr 31), .mov .r9 (.imm 0), .dp .sub .r5 .r9 (.reg .r5),
+    .str .r5 .r0 SGN, .dp .eor .r8 .r8 (.reg .r5), .dp .sub .r8 .r8 (.reg .r5)]
 
-/-- The identity's limbs to `IDF` (1 for `Y - X` and `Y + X` if the magnitude in `r10` is 0, and
-zero for `2dT`), and the mask of each magnitude `m + 1` (all ones exactly for `r10`) to word `m` at
+/-- The identity's limbs to `IDF` (1 for `Y - X` and `Y + X` if the magnitude in `r8` is 0, and
+zero for `2dT`), and the mask of each magnitude `m + 1` (all ones exactly for `r8`) to word `m` at
 `MSK`. -/
 def combMasks : List Instr :=
-  [.dp .sub .r9 .r10 (.imm 1), .mov .r9 (.shifted .r9 .lsr 31), .str .r9 .r0 IDF, .str .r9 .r0 (IDF + 64),
+  [.dp .sub .r9 .r8 (.imm 1), .mov .r9 (.shifted .r9 .lsr 31), .str .r9 .r0 IDF, .str .r9 .r0 (IDF + 64),
     .mov .r9 (.imm 0), .str .r9 .r0 (IDF + 128)] ++
   (List.range 16).flatMap fun m =>
-    [.dp .eor .r9 .r10 (.imm (BitVec.ofNat 32 (m + 1))), .dp .sub .r9 .r9 (.imm 1), .mov .r9 (.shifted .r9 .lsr 31),
+    [.dp .eor .r9 .r8 (.imm (BitVec.ofNat 32 (m + 1))), .dp .sub .r9 .r9 (.imm 1), .mov .r9 (.shifted .r9 .lsr 31),
       .mov .r1 (.imm 0), .dp .sub .r9 .r1 (.reg .r9), .str .r9 .r0 (MSK + 4 * m)]
 
 /-! ## The selection -/
 
-/-- `r12` = the address of table `r11 / 10` (`(205 r11) >> 11` for `r11 ≤ 260`): the static's,
+/-- `r12` = the address of table `r10 / 10` (`(205 r10) >> 11` for `r10 ≤ 260`): the static's,
 plus 1536 bytes a table. -/
 def tblAddr : List Instr :=
-  [.adrSym .r12 combSym, .movw .r9 205, .mul .r9 .r9 .r11, .mov .r9 (.shifted .r9 .lsr 11),
+  [.adrSym .r12 combSym, .movw .r9 205, .mul .r9 .r9 .r10, .mov .r9 (.shifted .r9 .lsr 11),
     .movw .r1 1536, .mul .r9 .r9 .r1, .dp .add .r12 .r12 (.reg .r9)]
 
 /-- The accumulator of word `w` of a coordinate. -/
@@ -145,23 +145,30 @@ def selectCand (m : Nat) : List Instr :=
       [.ldr .r9 .r12 (96 * m + 4 * w), .dp .and .r9 .r9 (.reg .lr), .dp .orr (accR w) (accR w) (.reg .r9)]
 
 /-- The coordinate's words (limbs `2 w` and `2 w + 1` in `r1`–`r8`) stored to the slot at
-`r10 + 320`, a limb a word. -/
+`lr + 320`, a limb a word. -/
 def unpackCoord : List Instr :=
   (List.range 8).flatMap fun w =>
-    [.mov .r9 (.shifted (accR w) .lsl 16), .mov .r9 (.shifted .r9 .lsr 16), .str .r9 .r10 (64 + 64 * 4 + 8 * w),
-      .mov (accR w) (.shifted (accR w) .lsr 16), .str (accR w) .r10 (64 + 64 * 4 + 8 * w + 4)]
+    [.mov .r9 (.shifted (accR w) .lsl 16), .mov .r9 (.shifted .r9 .lsr 16), .str .r9 .lr (64 + 64 * 4 + 8 * w),
+      .mov (accR w) (.shifted (accR w) .lsr 16), .str (accR w) .lr (64 + 64 * 4 + 8 * w + 4)]
 
-/-- Coordinate `c = (r10 - r0) / 64` of the digit's entry of the table at `r12` (the identity's
-where the magnitude is 0) into slot `4 + c`; `r12` and `r10` moved on by a coordinate, and Z
-clear while another follows. -/
+/-- `lr` = the workspace plus 64 bytes a coordinate, for the coordinate in `r10`'s high half: the
+low half is under 1024. -/
+def slotAddr : Instr := .dp .add .lr .r0 (.shifted .r10 .lsr 10)
+
+/-- Coordinate `c`, the high half of `r10`, of the digit's entry of the table at `r12` (the
+identity's where the magnitude is 0) into slot `4 + c`; `r12` and `r10` moved on by a coordinate,
+and Z clear while another follows. -/
 def selectCoord : List Instr :=
-  [.ldr .r1 .r10 IDF] ++ ((List.range 7).map fun w => .mov (accR (w + 1)) (.imm 0)) ++
-  (List.range 16).flatMap selectCand ++ unpackCoord ++
-  [.dp .add .r12 .r12 (.imm 32), .dp .add .r10 .r10 (.imm 64), .dp .sub .r9 .r10 (.reg .r0), .cmp .r9 (.imm 192)]
+  [slotAddr, .ldr .r1 .lr IDF] ++ ((List.range 7).map fun w => .mov (accR (w + 1)) (.imm 0)) ++
+  (List.range 16).flatMap selectCand ++ [slotAddr] ++ unpackCoord ++
+  [.dp .add .r12 .r12 (.imm 32), .dp .add .r10 .r10 (.imm 0x10000), .mov .r9 (.shifted .r10 .lsr 16),
+    .cmp .r9 (.imm 3)]
 
-/-- The digit's entry of table `r11 / 10` into slots 4–6, the identity's for the magnitude 0. -/
+/-- The digit's entry of table `r10 / 10` into slots 4–6, the identity's for the magnitude 0. The
+coordinates are counted in the high half of `r10`, which is zero before and after. -/
 def combSelect : Prog isa :=
-  .seq (.block (combMasks ++ tblAddr ++ [.mov .r10 (.reg .r0)])) (.loop (.block selectCoord) .ne)
+  .seq (.block (combMasks ++ tblAddr))
+    (.seq (.loop (.block selectCoord) .ne) (.block [.dp .sub .r10 .r10 (.imm 0x30000)]))
 
 /-- The entry in slots 4–6 negated if the digit is negative: `Y - X` and `Y + X` exchanged,
 and `2dT` with `0 - 2dT` (in slot 7, from the zero in slot 21), under the sign's mask. -/
@@ -181,13 +188,13 @@ def addAffineOps : List FieldOp := [
 
 /-! ## The loop -/
 
-/-- `r11` moved on by ten bits; Z set after a pass's last step: at bit 255 (25 steps from bit 5)
-or 260 (26 from bit 0), where `r11 / 10 + r11 mod 2` (`(205 r11) >> 11` for the quotient) is 26. -/
+/-- `r10` moved on by ten bits; Z set after a pass's last step: at bit 255 (25 steps from bit 5)
+or 260 (26 from bit 0), where `r10 / 10 + r10 mod 2` (`(205 r10) >> 11` for the quotient) is 26. -/
 def stepNext : List Instr :=
-  [.dp .add .r11 .r11 (.imm 10), .movw .r10 205, .mul .r10 .r10 .r11, .mov .r10 (.shifted .r10 .lsr 11),
-    .dp .and .r9 .r11 (.imm 1), .dp .add .r10 .r10 (.reg .r9), .cmp .r10 (.imm 26)]
+  [.dp .add .r10 .r10 (.imm 10), .movw .r8 205, .mul .r8 .r8 .r10, .mov .r8 (.shifted .r8 .lsr 11),
+    .dp .and .r9 .r10 (.imm 1), .dp .add .r8 .r8 (.reg .r9), .cmp .r8 (.imm 26)]
 
-/-- Step `r11`: the entry of the digit at bit `r11` of table `r11 / 10`, negated for a negative
+/-- Step `r10`: the entry of the digit at bit `r10` of table `r10 / 10`, negated for a negative
 digit, added to the accumulator. Z is clear while the pass has another step. -/
 def combStep (umaal : Bool) : Prog isa :=
   .seq (.block combDigit) <|
@@ -195,17 +202,17 @@ def combStep (umaal : Bool) : Prog isa :=
   .seq combNeg <|
   .seq (fieldCode umaal addAffineOps) (.block stepNext)
 
-/-- Five doublings, with the counter `r10`, then the `T` of the last. -/
+/-- Five doublings, with the counter `r10`, which `passEnd` then sets, then the `T` of the last. -/
 def doublings (umaal : Bool) : Prog isa :=
   .seq (.block [.movw .r10 5]) <|
   .seq (.loop (.seq (Point16.doubleCall umaal) (.block [.dp .sub .r10 .r10 (.imm 1), .cmp .r10 (.imm 0)])) .ne)
     (fieldCode umaal doubleTOps)
 
-/-- After a pass: Z clear (and `r11 = 0`, the even digits' first bit) after the odd digits' (`r11`
+/-- After a pass: Z clear (and `r10 = 0`, the even digits' first bit) after the odd digits' (`r10`
 odd), past the five doublings; set after the even digits'. -/
 def passEnd (umaal : Bool) : Prog isa :=
-  .seq (.block [.dp .and .r10 .r11 (.imm 1), .cmp .r10 (.imm 0)])
-    (.ite .ne (.seq (doublings umaal) (.block [.movw .r11 0, .cmp .r11 (.imm 1)])) (.block [.cmp .r11 (.imm 260)]))
+  .seq (.block [.dp .and .r9 .r10 (.imm 1), .cmp .r9 (.imm 0)])
+    (.ite .ne (.seq (doublings umaal) (.block [.movw .r10 0, .cmp .r10 (.imm 1)])) (.block [.cmp .r10 (.imm 260)]))
 
 /-- Both starts, `Comb26.combStart false` in slots 0–3 and `Comb26.combStart true` in slots
 17–20, and zero in slot 21. -/
@@ -217,7 +224,7 @@ def startOps : List FieldOp :=
 /-- The start for bit 255 of the scalar (at `BIT + 255`) into slots 0–3, and the first digit's
 bit, 5. -/
 def startSel : List Instr :=
-  [.ldrb .r9 .r0 (BIT + 255), .mov .r10 (.imm 0), .dp .sub .r9 .r10 (.reg .r9)] ++ pointSelect ++ [.movw .r11 5]
+  [.ldrb .r9 .r0 (BIT + 255), .mov .r8 (.imm 0), .dp .sub .r9 .r8 (.reg .r9)] ++ pointSelect ++ [.movw .r10 5]
 
 /-- The scalar's bits, the start and the first digit's bit. -/
 def combInit : Prog isa := .seq combBits (.seq (fieldCode false startOps) (.block startSel))
@@ -231,7 +238,7 @@ def combPasses (umaal : Bool) : Prog isa := .loop (.seq (.loop (combStep umaal) 
 /-- `[s]B` into slots 0–3, for the scalar at `r12`. -/
 def combMultiplyInline (umaal : Bool) : Prog isa := .seq combPrepare (combPasses umaal)
 
-/-- The helper's return address, beyond verification's headers and saved `lr`. -/
+/-- The helper's return address, beyond verification's headers. -/
 def combReturn : Nat := 8176
 
 /-- The scalar pointer crosses the call in a temporary word: ARM veneers may clobber `r12`. -/

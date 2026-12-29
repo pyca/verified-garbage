@@ -50,16 +50,16 @@ theorem ctRegsS {P : State → State → Prop} {c : Prog isa} (rs : List Reg)
 
 /-! The constant-time analyses of the calls of `vg_ed25519_r16_point_double` and
 `vg_ed25519_r16_point_add` from `ws`, each done once for the checks of the code that calls them
-(`ctRegsS`, `taint_decide_sum`). They keep what is public of the callers' counters `r10` and
-`r11`, which the functions do not write. -/
+(`ctRegsS`, `taint_decide_sum`). They keep what is public of the callers' counter `r10`, which
+the functions do not write. -/
 taint_summary doubleSum : taintS (Taint.ofRegs [.r0]) (Impl.Ed25519.Arm.Point16.doubleCall false)
-  keeping (Taint.ofRegs [.r10, .r11])
+  keeping (Taint.ofRegs [.r10])
 taint_summary addSum : taintS (Taint.ofRegs [.r0]) (Impl.Ed25519.Arm.Point16.addCall false)
-  keeping (Taint.ofRegs [.r10, .r11])
+  keeping (Taint.ofRegs [.r10])
 taint_summary doubleTSum : taintS (Taint.ofRegs [.r0]) (Impl.Ed25519.Arm.Point16.doubleTCall false)
-  keeping (Taint.ofRegs [.r10, .r11])
+  keeping (Taint.ofRegs [.r10])
 taint_summary copyQSum : taintS (Taint.ofRegs [.r0]) Impl.Ed25519.Arm.Point16.copyQCall
-  keeping (Taint.ofRegs [.r10, .r11])
+  keeping (Taint.ofRegs [.r10])
 
 theorem ctRegsKeeping {P : State → State → Prop} {c : Prog isa} (rs out : List Reg)
     (hp : ∀ x y, P x y → ∀ r ∈ rs, x.gpr r = y.gpr r)
@@ -115,6 +115,20 @@ theorem ctSeqAssoc {P Q : State → State → Prop} {a b c : Prog isa}
         cases ey with
         | seq fb fc =>
           obtain ⟨ht, hq⟩ := h _ _ _ _ _ _ hp (Exec.seq (Exec.seq ea eb) ec) (Exec.seq (Exec.seq fa fb) fc)
+          exact ⟨by simpa only [List.append_assoc] using ht, hq⟩
+
+theorem ctSeqAssoc' {P Q : State → State → Prop} {a b c : Prog isa}
+    (h : CT P (.seq a (.seq b c)) Q) : CT P (.seq (.seq a b) c) Q := by
+  intro x y tx ty u v hp ex ey
+  cases ex with
+  | seq ex ec =>
+    cases ex with
+    | seq ea eb =>
+      cases ey with
+      | seq ey fc =>
+        cases ey with
+        | seq fa fb =>
+          obtain ⟨ht, hq⟩ := h _ _ _ _ _ _ hp (Exec.seq ea (Exec.seq eb ec)) (Exec.seq fa (Exec.seq fb fc))
           exact ⟨by simpa only [List.append_assoc] using ht, hq⟩
 
 end VG.Proof.Ed25519.Arm

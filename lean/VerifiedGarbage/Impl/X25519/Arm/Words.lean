@@ -12,9 +12,9 @@ A field element is eight 32-bit words `x0 + 2³² x1 + … + 2²²⁴ x7` at a c
 offset of the working space, whose base is in `r0` once the arguments are
 read: any number below `2²⁵⁶` stands for its residue modulo `p = 2²⁵⁵ - 19`.
 Products and the sums `b + 121665 a` are folded at bit 255, so they are below
-`2²⁵⁵ + 2³²`, at most `2p`; only the result is reduced fully. Every register
-but `r0` is working space of the arithmetic, so the ladder keeps its counter,
-the last bit of the scalar and `out` in memory:
+`2²⁵⁵ + 2³²`, at most `2p`; only the result is reduced fully. The arithmetic
+works in every register but `r0` and the frame pointer `r11`, so the ladder
+keeps its counter, the last bit of the scalar and `out` in memory:
 
 * `[0, 36)`: the saved `r4`–`r11` and `lr`; `OUT`, `CNT` and `SWAP`;
 * `x1, x2, z2, x3, z3`, the ladder's temporaries and the inversion's result,
@@ -82,11 +82,11 @@ def ACC : Nat := 544
 /-- The nine registers of a product, in rotation. -/
 def rg (i : Nat) : Reg :=
   match i % 9 with
-  | 0 => .r3 | 1 => .r4 | 2 => .r5 | 3 => .r6 | 4 => .r7 | 5 => .r8 | 6 => .r9 | 7 => .r10 | _ => .r11
+  | 0 => .r3 | 1 => .r4 | 2 => .r5 | 3 => .r6 | 4 => .r7 | 5 => .r8 | 6 => .r9 | 7 => .r10 | _ => .lr
 
 /-- The registers of the words of a sum. -/
 def xr : Nat → Reg
-  | 0 => .r4 | 1 => .r5 | 2 => .r6 | 3 => .r7 | 4 => .r8 | 5 => .r9 | 6 => .r10 | _ => .r11
+  | 0 => .r4 | 1 => .r5 | 2 => .r6 | 3 => .r7 | 4 => .r8 | 5 => .r9 | 6 => .r10 | _ => .lr
 
 /-- The registers `X` as the element at `o`. -/
 def stores (o : Nat) (X : Nat → Reg) : List Instr := (List.range 8).flatMap fun k => [.str (X k) .r0 (o + 4 * k)]
@@ -97,9 +97,9 @@ def stores (o : Nat) (X : Nat → Reg) : List Instr := (List.range 8).flatMap fu
 cleared, and `19 q` added. -/
 def fold19 (X : Nat → Reg) (c : Reg) : List Instr :=
   ([.mov .r12 (.shifted (X 7) .lsr 31), .dp .add .r12 .r12 (.shifted c .lsl 1),
-    .dp .bic (X 7) (X 7) (.imm 0x80000000), .dp .add .lr .r12 (.shifted .r12 .lsl 1),
-    .dp .add .r12 .lr (.shifted .r12 .lsl 4), .mov .lr (.imm 0)] : List Instr) ++
-  (List.range 8).flatMap fun k => [.umaal (X k) .r12 .lr .lr]
+    .dp .bic (X 7) (X 7) (.imm 0x80000000), .dp .add .r2 .r12 (.shifted .r12 .lsl 1),
+    .dp .add .r12 .r2 (.shifted .r12 .lsl 4), .mov .r2 (.imm 0)] : List Instr) ++
+  (List.range 8).flatMap fun k => [.umaal (X k) .r12 .r2 .r2]
 
 /-- Row `i` of a product: the accumulator plus `a_i · b`, and its low word
 into `ACC`. -/
