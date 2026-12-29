@@ -1,9 +1,10 @@
 module
 
+public import VerifiedGarbage.Impl.Bignum.Arm.PrivPreFn
+public import VerifiedGarbage.Impl.Frame.Arm
 public import VerifiedGarbage.Impl.Rsa.Arm.CheckKey
 public import VerifiedGarbage.Impl.Rsa.Arm.CrtValues
 public import VerifiedGarbage.Impl.Rsa.Arm.RecoverDet
-public import VerifiedGarbage.Impl.Bignum.Arm.PrivPreFn
 public import VerifiedGarbage.Impl.Scrub.Arm
 
 /-!
@@ -17,6 +18,8 @@ frame (`scrub`); `vg_rsa_recover_primes_det`, `vg_rsa_public_precompute` and
 56, 56 and 216 bytes, where their frames kept the key's values (`scrubAll`).
 `vg_rsa_public_precompute` is the code of an implementation of the private
 CRT's interface (`Proof.Rsa.Arm.CrtImpl.pc`), which it takes.
+Each exported function that makes a call runs in a frame that holds its frame
+record and copies of its stack arguments (`Impl.Frame.Arm.framed`).
 -/
 
 @[expose] public section
@@ -26,22 +29,23 @@ namespace VG.Impl.Rsa.Arm.Fn
 open VG.Arm VG.Impl.Scrub.Arm
 
 /-- `vg_rsa_check_key`. -/
-def checkKey : Prog isa := scrub 32 CheckKey.code
+def checkKey : Prog isa := Impl.Frame.Arm.framed 14 (scrub 32 CheckKey.code)
 
 /-- `vg_rsa_check_key_umaal`. -/
-def checkKeyU : Prog isa := scrub 32 CheckKey.codeU
+def checkKeyU : Prog isa := Impl.Frame.Arm.framed 14 (scrub 32 CheckKey.codeU)
 
 /-- `vg_rsa_crt_values` (`um = false`) or `vg_rsa_crt_values_umaal`. -/
-def crtValues (um : Bool) : Prog isa := scrub 32 (CrtValues.codeFor um)
+def crtValues (um : Bool) : Prog isa := Impl.Frame.Arm.framed 12 (scrub 32 (CrtValues.codeFor um))
 
 /-- `vg_rsa_recover_primes_det` (`um = false`) or
 `vg_rsa_recover_primes_det_umaal`. -/
-def recoverPrimesDet (um : Bool) : Prog isa := scrubAll 32 56 (RecoverDet.codeFor um)
+def recoverPrimesDet (um : Bool) : Prog isa :=
+  Impl.Frame.Arm.framed 8 (scrubAll 32 56 (RecoverDet.codeFor um))
 
 /-- `vg_rsa_private_precompute`, of an implementation's code `pp`. -/
-def privatePrecompute (pp : Prog isa) : Prog isa := scrubAll 32 216 pp
+def privatePrecompute (pp : Prog isa) : Prog isa := Impl.Frame.Arm.framed 6 (scrubAll 32 216 pp)
 
 /-- `vg_rsa_public_precompute`, of an implementation's code `pc`. -/
-def publicPrecompute (pc : Prog isa) : Prog isa := scrubAll 32 104 pc
+def publicPrecompute (pc : Prog isa) : Prog isa := Impl.Frame.Arm.framed 2 (scrubAll 32 104 pc)
 
 end VG.Impl.Rsa.Arm.Fn

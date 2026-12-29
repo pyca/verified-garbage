@@ -1,32 +1,33 @@
 module
 
-public import VerifiedGarbage.Proof.RsaPss.Arm.VfFixed
-import all Init.Data.Nat.Bitwise.Basic
+public import VerifiedGarbage.Proof.Framework.Arm.SigWrap
+public import VerifiedGarbage.Proof.Framework.Arm.StackRoom
 public import VerifiedGarbage.Proof.Framework.Contract
-public import VerifiedGarbage.Proof.RsaPss.Arm.SgEnc1
 public import VerifiedGarbage.Proof.HashTable.Arm
+public import VerifiedGarbage.Proof.Rsa.Arm.PrivImpl
 public import VerifiedGarbage.Proof.Rsa.PreKey
+public import VerifiedGarbage.Proof.RsaPkcs1Sig.Arm.Callees
 public import VerifiedGarbage.Proof.RsaPkcs1Sig.Arm.PrivCall
+public import VerifiedGarbage.Proof.RsaPkcs1Sig.Arm.Slot
 public import VerifiedGarbage.Proof.RsaPss.Arm.SgCall
+public import VerifiedGarbage.Proof.RsaPss.Arm.SgEnc1
+public import VerifiedGarbage.Proof.RsaPss.Arm.VfFixed
+import VerifiedGarbage.Proof.Framework.AddrArith
+import VerifiedGarbage.Proof.Framework.Arm.Exec
+import VerifiedGarbage.Proof.Framework.Arm.RegUpd
+import VerifiedGarbage.Proof.Framework.Arm.Syms
+import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.RelCTAssoc
+import VerifiedGarbage.Proof.Framework.TacticTemplate
+import VerifiedGarbage.Proof.Rsa.Arm.Stage.VPSlot
+import VerifiedGarbage.Proof.RsaOaep.Arm.Calls
+import VerifiedGarbage.Proof.RsaOaep.Arm.LabelT
 import VerifiedGarbage.Proof.RsaPkcs1Sig.Arm.Mem
 import VerifiedGarbage.Proof.RsaPkcs1Sig.Arm.Vp
-import VerifiedGarbage.Proof.RsaOaep.Arm.LabelT
-import VerifiedGarbage.Proof.RsaOaep.Arm.Calls
-import VerifiedGarbage.Proof.Framework.Arm.RegUpd
-import VerifiedGarbage.Proof.Framework.Arm.Exec
-import VerifiedGarbage.Proof.Framework.Offset
-public import VerifiedGarbage.Proof.Rsa.Arm.PrivImpl
-import VerifiedGarbage.Proof.Framework.Arm.Syms
-import VerifiedGarbage.Proof.Framework.TacticTemplate
-meta import VerifiedGarbage.Proof.Framework.TacticTemplate
-meta import VerifiedGarbage.Impl.RsaPss.Arm.Table
 import VerifiedGarbage.Proof.RsaPss.EncBytes
-import VerifiedGarbage.Proof.Framework.AddrArith
-public import VerifiedGarbage.Proof.RsaPkcs1Sig.Arm.Callees
-import VerifiedGarbage.Proof.Rsa.Arm.Stage.VPSlot
-public import VerifiedGarbage.Proof.RsaPkcs1Sig.Arm.Slot
-public import VerifiedGarbage.Proof.Framework.Arm.SigWrap
+import all Init.Data.Nat.Bitwise.Basic
+meta import VerifiedGarbage.Impl.RsaPss.Arm.Table
+meta import VerifiedGarbage.Proof.Framework.TacticTemplate
 
 /-! ### `RsaPss.Arm.VfVerified`, which only this module used -/
 
@@ -1693,19 +1694,19 @@ theorem sign_satP {mvs : List MVar} {vs : List TVar} {w : MVar} {wg : TVar} (hw 
     (hl : (allNames mvs vs).length < 2 ^ 24) :
     ∃ s, (Spec.RsaPss.signPrecomputedMdTableContract
       (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig
-        [("hash", MdHashTable.Arm.tables mvs), ("mgf1", HashTable.Arm.tables vs)]) 3776).pre s := by
+        [("hash", MdHashTable.Arm.tables mvs), ("mgf1", HashTable.Arm.tables vs)]) 3776).pre s ∧ VG.Arm.Rec.Room 8192 s := by
   have hG : w.h.G ∈ Spec.Mgf1.hashes := List.mem_of_getElem? w.idx
   have hlen : w.h.G.len = 16 ∨ w.h.G.len = 20 ∨ w.h.G.len = 28 ∨ w.h.G.len = 32 ∨ w.h.G.len = 48 ∨
       w.h.G.len = 64 := by
     simp only [Spec.Mgf1.hashes, List.mem_cons, List.not_mem_nil, or_false] at hG
     rcases hG with e | e | e | e | e | e | e | e | e | e | e | e | e | e <;> rw [e] <;> decide
   rcases hlen with e | e | e | e | e | e
-  · exact ⟨_, sign_sat_ofP hw hwg hl (by decide) e satP_b16⟩
-  · exact ⟨_, sign_sat_ofP hw hwg hl (by decide) e satP_b20⟩
-  · exact ⟨_, sign_sat_ofP hw hwg hl (by decide) e satP_b28⟩
-  · exact ⟨_, sign_sat_ofP hw hwg hl (by decide) e satP_b32⟩
-  · exact ⟨_, sign_sat_ofP hw hwg hl (by decide) e satP_b48⟩
-  · exact ⟨_, sign_sat_ofP hw hwg hl (by decide) e satP_b64⟩
+  · exact ⟨_, sign_sat_ofP hw hwg hl (by decide) e satP_b16, show VG.Arm.Rec.Room 8192 (satStateP 16) by decide⟩
+  · exact ⟨_, sign_sat_ofP hw hwg hl (by decide) e satP_b20, show VG.Arm.Rec.Room 8192 (satStateP 20) by decide⟩
+  · exact ⟨_, sign_sat_ofP hw hwg hl (by decide) e satP_b28, show VG.Arm.Rec.Room 8192 (satStateP 28) by decide⟩
+  · exact ⟨_, sign_sat_ofP hw hwg hl (by decide) e satP_b32, show VG.Arm.Rec.Room 8192 (satStateP 32) by decide⟩
+  · exact ⟨_, sign_sat_ofP hw hwg hl (by decide) e satP_b48, show VG.Arm.Rec.Room 8192 (satStateP 48) by decide⟩
+  · exact ⟨_, sign_sat_ofP hw hwg hl (by decide) e satP_b64, show VG.Arm.Rec.Room 8192 (satStateP 64) by decide⟩
 
 end Sg
 
@@ -1854,19 +1855,19 @@ theorem verify_sat_of {mvs : List MVar} {vs : List TVar} {w : MVar} {wg : TVar} 
 wrapper's stack, is satisfiable. -/
 theorem verify_sat {mvs : List MVar} {vs : List TVar} {w : MVar} {wg : TVar} (hw : w ∈ mvs) (hwg : wg ∈ vs)
     (hl : (allNames mvs vs).length < 2 ^ 24) :
-    ∃ s, (wspec (MdHashTable.Arm.tables mvs) (HashTable.Arm.tables vs)).pre s := by
+    ∃ s, (wspec (MdHashTable.Arm.tables mvs) (HashTable.Arm.tables vs)).pre s ∧ VG.Arm.Rec.Room 2048 s := by
   have hG : w.h.G ∈ Spec.Mgf1.hashes := List.mem_of_getElem? w.idx
   have hlen : w.h.G.len = 16 ∨ w.h.G.len = 20 ∨ w.h.G.len = 28 ∨ w.h.G.len = 32 ∨ w.h.G.len = 48 ∨
       w.h.G.len = 64 := by
     simp only [Spec.Mgf1.hashes, List.mem_cons, List.not_mem_nil, or_false] at hG
     rcases hG with e | e | e | e | e | e | e | e | e | e | e | e | e | e <;> rw [e] <;> decide
   rcases hlen with e | e | e | e | e | e
-  · exact ⟨_, verify_sat_of hw hwg hl (by decide) e sat_b16⟩
-  · exact ⟨_, verify_sat_of hw hwg hl (by decide) e sat_b20⟩
-  · exact ⟨_, verify_sat_of hw hwg hl (by decide) e sat_b28⟩
-  · exact ⟨_, verify_sat_of hw hwg hl (by decide) e sat_b32⟩
-  · exact ⟨_, verify_sat_of hw hwg hl (by decide) e sat_b48⟩
-  · exact ⟨_, verify_sat_of hw hwg hl (by decide) e sat_b64⟩
+  · exact ⟨_, verify_sat_of hw hwg hl (by decide) e sat_b16, show VG.Arm.Rec.Room 2048 (satState 16) by decide⟩
+  · exact ⟨_, verify_sat_of hw hwg hl (by decide) e sat_b20, show VG.Arm.Rec.Room 2048 (satState 20) by decide⟩
+  · exact ⟨_, verify_sat_of hw hwg hl (by decide) e sat_b28, show VG.Arm.Rec.Room 2048 (satState 28) by decide⟩
+  · exact ⟨_, verify_sat_of hw hwg hl (by decide) e sat_b32, show VG.Arm.Rec.Room 2048 (satState 32) by decide⟩
+  · exact ⟨_, verify_sat_of hw hwg hl (by decide) e sat_b48, show VG.Arm.Rec.Room 2048 (satState 48) by decide⟩
+  · exact ⟨_, verify_sat_of hw hwg hl (by decide) e sat_b64, show VG.Arm.Rec.Room 2048 (satState 64) by decide⟩
 
 end VG.Proof.RsaPss.Arm.Vf
 
@@ -2041,7 +2042,7 @@ theorem wrapped_verified {mvs : List MVar} {vs : List TVar} (hok : OK mvs vs) (c
     (fun _ h => let ⟨t, s', he, hq⟩ := code_ok hok.1 hok.2.1 c h; ⟨t, s', he, hq.1, hq.2⟩) (code_ct hok.1 hok.2.1 c) hst
     (let ⟨_, hw⟩ := List.exists_mem_of_ne_nil _ hok.2.2.2.1
       let ⟨_, hwg⟩ := List.exists_mem_of_ne_nil _ hok.2.2.2.2
-      let ⟨s, h⟩ := verify_sat hw hwg hok.2.2.1; ⟨s, h⟩)
+      let ⟨s, h⟩ := verify_sat hw hwg hok.2.2.1; ⟨s, h.1⟩)
 
 end Vf
 

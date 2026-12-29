@@ -30,13 +30,44 @@ pub const VG_RSA_CRT_VALUES_UMAAL_FEATURES: verified_garbage_cpu::Features = ver
 /// * `scratch_len` must be at least `16 * n_len + 32`.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `dp`, `dq`, `qinv` and `scratch` must not overlap each other, `n`, `p`, `q`, `d` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `dp`, `dq`, `qinv`, `n`, `p`, `q`, `d` and `scratch` may wrap around the end of the address space (no Rust object does).
+/// * None of `dp`, `dq`, `qinv`, `n`, `p`, `q`, `d` and `scratch` may overlap the 56 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `umaal` target feature.
 #[cfg(any(target_os = "linux", target_os = "android", target_os = "freebsd", target_os = "netbsd", target_os = "openbsd"))]
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_crt_values_umaal(dp: *mut u8, dp_len: usize, dq: *mut u8, dq_len: usize, qinv: *mut u8, qinv_len: usize, n: *const u8, n_len: usize, p: *const u8, p_len: usize, q: *const u8, q_len: usize, d: *const u8, d_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r"ldr r12, [sp, #40]
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #48
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #56]
+str lr, [r12, #0]
+ldr lr, [sp, #60]
+str lr, [r12, #4]
+ldr lr, [sp, #64]
+str lr, [r12, #8]
+ldr lr, [sp, #68]
+str lr, [r12, #12]
+ldr lr, [sp, #72]
+str lr, [r12, #16]
+ldr lr, [sp, #76]
+str lr, [r12, #20]
+ldr lr, [sp, #80]
+str lr, [r12, #24]
+ldr lr, [sp, #84]
+str lr, [r12, #28]
+ldr lr, [sp, #88]
+str lr, [r12, #32]
+ldr lr, [sp, #92]
+str lr, [r12, #36]
+ldr lr, [sp, #96]
+str lr, [r12, #40]
+ldr lr, [sp, #100]
+str lr, [r12, #44]
+ldr lr, [sp, #52]
+ldr r12, [sp, #40]
 str r4, [r12, #20]
 str r5, [r12, #24]
 str r6, [r12, #28]
@@ -2430,6 +2461,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #48
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_rsa_inverse_umaal = sym super::rsa::vg_rsa_inverse_umaal::vg_rsa_inverse_umaal,
@@ -2461,13 +2494,36 @@ pub const VG_RSA_RECOVER_PRIMES_DET_UMAAL_FEATURES: verified_garbage_cpu::Featur
 /// * `scratch_len` must be at least `16 * n_len + 32`.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `p`, `q` and `scratch` must not overlap each other, `n`, `e`, `d` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `p`, `q`, `n`, `e`, `d` and `scratch` may overlap the 56 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `p`, `q`, `n`, `e`, `d` and `scratch` may overlap the 96 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `umaal` target feature.
 #[cfg(any(target_os = "linux", target_os = "android", target_os = "freebsd", target_os = "netbsd", target_os = "openbsd"))]
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_recover_primes_det_umaal(p: *mut u8, p_len: usize, q: *mut u8, q_len: usize, n: *const u8, n_len: usize, e: *const u8, e_len: usize, d: *const u8, d_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r"push {{r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}}
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #32
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #40]
+str lr, [r12, #0]
+ldr lr, [sp, #44]
+str lr, [r12, #4]
+ldr lr, [sp, #48]
+str lr, [r12, #8]
+ldr lr, [sp, #52]
+str lr, [r12, #12]
+ldr lr, [sp, #56]
+str lr, [r12, #16]
+ldr lr, [sp, #60]
+str lr, [r12, #20]
+ldr lr, [sp, #64]
+str lr, [r12, #24]
+ldr lr, [sp, #68]
+str lr, [r12, #28]
+ldr lr, [sp, #36]
+push {{r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}}
 add r12, sp, #0
 str r0, [r12, #4]
 ldr r4, [sp, #56]
@@ -6335,6 +6391,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #32
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_rsa_recover_det_twos = sym super::rsa::vg_rsa_recover_det_twos::vg_rsa_recover_det_twos,
@@ -6367,11 +6425,42 @@ bx lr
 /// * `scratch_len` must be at least `16 * n_len + 32`.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `dp`, `dq`, `qinv` and `scratch` must not overlap each other, `n`, `p`, `q`, `d` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `dp`, `dq`, `qinv`, `n`, `p`, `q`, `d` and `scratch` may wrap around the end of the address space (no Rust object does).
+/// * None of `dp`, `dq`, `qinv`, `n`, `p`, `q`, `d` and `scratch` may overlap the 56 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_crt_values(dp: *mut u8, dp_len: usize, dq: *mut u8, dq_len: usize, qinv: *mut u8, qinv_len: usize, n: *const u8, n_len: usize, p: *const u8, p_len: usize, q: *const u8, q_len: usize, d: *const u8, d_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r"ldr r12, [sp, #40]
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #48
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #56]
+str lr, [r12, #0]
+ldr lr, [sp, #60]
+str lr, [r12, #4]
+ldr lr, [sp, #64]
+str lr, [r12, #8]
+ldr lr, [sp, #68]
+str lr, [r12, #12]
+ldr lr, [sp, #72]
+str lr, [r12, #16]
+ldr lr, [sp, #76]
+str lr, [r12, #20]
+ldr lr, [sp, #80]
+str lr, [r12, #24]
+ldr lr, [sp, #84]
+str lr, [r12, #28]
+ldr lr, [sp, #88]
+str lr, [r12, #32]
+ldr lr, [sp, #92]
+str lr, [r12, #36]
+ldr lr, [sp, #96]
+str lr, [r12, #40]
+ldr lr, [sp, #100]
+str lr, [r12, #44]
+ldr lr, [sp, #52]
+ldr r12, [sp, #40]
 str r4, [r12, #20]
 str r5, [r12, #24]
 str r6, [r12, #28]
@@ -8813,6 +8902,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #48
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_rsa_inverse = sym super::rsa::vg_rsa_inverse::vg_rsa_inverse,
@@ -8840,11 +8931,34 @@ bx lr
 /// * `scratch_len` must be at least `16 * n_len + 32`.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `p`, `q` and `scratch` must not overlap each other, `n`, `e`, `d` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `p`, `q`, `n`, `e`, `d` and `scratch` may overlap the 56 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `p`, `q`, `n`, `e`, `d` and `scratch` may overlap the 96 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_recover_primes_det(p: *mut u8, p_len: usize, q: *mut u8, q_len: usize, n: *const u8, n_len: usize, e: *const u8, e_len: usize, d: *const u8, d_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r"push {{r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}}
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #32
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #40]
+str lr, [r12, #0]
+ldr lr, [sp, #44]
+str lr, [r12, #4]
+ldr lr, [sp, #48]
+str lr, [r12, #8]
+ldr lr, [sp, #52]
+str lr, [r12, #12]
+ldr lr, [sp, #56]
+str lr, [r12, #16]
+ldr lr, [sp, #60]
+str lr, [r12, #20]
+ldr lr, [sp, #64]
+str lr, [r12, #24]
+ldr lr, [sp, #68]
+str lr, [r12, #28]
+ldr lr, [sp, #36]
+push {{r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}}
 add r12, sp, #0
 str r0, [r12, #4]
 ldr r4, [sp, #56]
@@ -12872,6 +12986,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #32
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_rsa_recover_det_twos = sym super::rsa::vg_rsa_recover_det_twos::vg_rsa_recover_det_twos,
@@ -12909,13 +13025,48 @@ pub const VG_RSA_CHECK_KEY_UMAAL_FEATURES: verified_garbage_cpu::Features = veri
 /// * `scratch_len` must be at least `16 * n_len + 32`.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `scratch` must not overlap `n`, `e`, `d`, `p`, `q`, `dp`, `dq`, `qinv` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `n`, `e`, `d`, `p`, `q`, `dp`, `dq`, `qinv` and `scratch` may wrap around the end of the address space (no Rust object does).
+/// * None of `n`, `e`, `d`, `p`, `q`, `dp`, `dq`, `qinv` and `scratch` may overlap the 64 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `umaal` target feature.
 #[cfg(any(target_os = "linux", target_os = "android", target_os = "freebsd", target_os = "netbsd", target_os = "openbsd"))]
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_check_key_umaal(n: *const u8, n_len: usize, e: *const u8, e_len: usize, d: *const u8, d_len: usize, p: *const u8, p_len: usize, q: *const u8, q_len: usize, dp: *const u8, dp_len: usize, dq: *const u8, dq_len: usize, qinv: *const u8, qinv_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r"ldr r12, [sp, #48]
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #56
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #64]
+str lr, [r12, #0]
+ldr lr, [sp, #68]
+str lr, [r12, #4]
+ldr lr, [sp, #72]
+str lr, [r12, #8]
+ldr lr, [sp, #76]
+str lr, [r12, #12]
+ldr lr, [sp, #80]
+str lr, [r12, #16]
+ldr lr, [sp, #84]
+str lr, [r12, #20]
+ldr lr, [sp, #88]
+str lr, [r12, #24]
+ldr lr, [sp, #92]
+str lr, [r12, #28]
+ldr lr, [sp, #96]
+str lr, [r12, #32]
+ldr lr, [sp, #100]
+str lr, [r12, #36]
+ldr lr, [sp, #104]
+str lr, [r12, #40]
+ldr lr, [sp, #108]
+str lr, [r12, #44]
+ldr lr, [sp, #112]
+str lr, [r12, #48]
+ldr lr, [sp, #116]
+str lr, [r12, #52]
+ldr lr, [sp, #60]
+ldr r12, [sp, #48]
 str r4, [r12, #20]
 str r5, [r12, #24]
 str r6, [r12, #28]
@@ -14899,6 +15050,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #56
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_rsa_check_key_unbalanced = sym super::rsa::vg_rsa_check_key_unbalanced::vg_rsa_check_key_unbalanced,
@@ -14930,11 +15083,46 @@ bx lr
 /// * `scratch_len` must be at least `16 * n_len + 32`.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `scratch` must not overlap `n`, `e`, `d`, `p`, `q`, `dp`, `dq`, `qinv` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `n`, `e`, `d`, `p`, `q`, `dp`, `dq`, `qinv` and `scratch` may wrap around the end of the address space (no Rust object does).
+/// * None of `n`, `e`, `d`, `p`, `q`, `dp`, `dq`, `qinv` and `scratch` may overlap the 64 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_check_key(n: *const u8, n_len: usize, e: *const u8, e_len: usize, d: *const u8, d_len: usize, p: *const u8, p_len: usize, q: *const u8, q_len: usize, dp: *const u8, dp_len: usize, dq: *const u8, dq_len: usize, qinv: *const u8, qinv_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r"ldr r12, [sp, #48]
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #56
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #64]
+str lr, [r12, #0]
+ldr lr, [sp, #68]
+str lr, [r12, #4]
+ldr lr, [sp, #72]
+str lr, [r12, #8]
+ldr lr, [sp, #76]
+str lr, [r12, #12]
+ldr lr, [sp, #80]
+str lr, [r12, #16]
+ldr lr, [sp, #84]
+str lr, [r12, #20]
+ldr lr, [sp, #88]
+str lr, [r12, #24]
+ldr lr, [sp, #92]
+str lr, [r12, #28]
+ldr lr, [sp, #96]
+str lr, [r12, #32]
+ldr lr, [sp, #100]
+str lr, [r12, #36]
+ldr lr, [sp, #104]
+str lr, [r12, #40]
+ldr lr, [sp, #108]
+str lr, [r12, #44]
+ldr lr, [sp, #112]
+str lr, [r12, #48]
+ldr lr, [sp, #116]
+str lr, [r12, #52]
+ldr lr, [sp, #60]
+ldr r12, [sp, #48]
 str r4, [r12, #20]
 str r5, [r12, #24]
 str r6, [r12, #28]
@@ -16982,6 +17170,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #56
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_rsa_check_key_unbalanced = sym super::rsa::vg_rsa_check_key_unbalanced::vg_rsa_check_key_unbalanced,
@@ -17013,13 +17203,32 @@ pub const VG_RSA_PRIVATE_PRECOMPUTE_UMAAL_FEATURES: verified_garbage_cpu::Featur
 /// * `scratch_len` must be at least `16 * n_len + 32`.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `pre` and `scratch` must not overlap each other, `n`, `p`, `q` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `pre`, `n`, `p`, `q` and `scratch` may overlap the 216 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `pre`, `n`, `p`, `q` and `scratch` may overlap the 248 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `umaal` target feature.
 #[cfg(any(target_os = "linux", target_os = "android", target_os = "freebsd", target_os = "netbsd", target_os = "openbsd"))]
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_private_precompute_umaal(pre: *mut u64, pre_len: usize, n: *const u8, n_len: usize, p: *const u8, p_len: usize, q: *const u8, q_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r"push {{r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}}
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #24
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #32]
+str lr, [r12, #0]
+ldr lr, [sp, #36]
+str lr, [r12, #4]
+ldr lr, [sp, #40]
+str lr, [r12, #8]
+ldr lr, [sp, #44]
+str lr, [r12, #12]
+ldr lr, [sp, #48]
+str lr, [r12, #16]
+ldr lr, [sp, #52]
+str lr, [r12, #20]
+ldr lr, [sp, #28]
+push {{r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}}
 lsl lr, r1, #1
 mov r3, #0
 20:
@@ -19287,6 +19496,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #24
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_bignum_precompute_inverse = sym super::dsa::vg_bignum_precompute_inverse::vg_bignum_precompute_inverse,
@@ -19315,11 +19526,30 @@ bx lr
 /// * `scratch_len` must be at least `16 * n_len + 32`.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `pre` and `scratch` must not overlap each other, `n`, `p`, `q` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `pre`, `n`, `p`, `q` and `scratch` may overlap the 216 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `pre`, `n`, `p`, `q` and `scratch` may overlap the 248 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_private_precompute(pre: *mut u64, pre_len: usize, n: *const u8, n_len: usize, p: *const u8, p_len: usize, q: *const u8, q_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r"push {{r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}}
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #24
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #32]
+str lr, [r12, #0]
+ldr lr, [sp, #36]
+str lr, [r12, #4]
+ldr lr, [sp, #40]
+str lr, [r12, #8]
+ldr lr, [sp, #44]
+str lr, [r12, #12]
+ldr lr, [sp, #48]
+str lr, [r12, #16]
+ldr lr, [sp, #52]
+str lr, [r12, #20]
+ldr lr, [sp, #28]
+push {{r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}}
 lsl lr, r1, #1
 mov r3, #0
 20:
@@ -21699,6 +21929,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #24
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_bignum_precompute_inverse = sym super::dsa::vg_bignum_precompute_inverse::vg_bignum_precompute_inverse,
@@ -21727,13 +21959,24 @@ pub const VG_RSA_PUBLIC_PRECOMPUTE_UMAAL_FEATURES: verified_garbage_cpu::Feature
 /// * `scratch_len` must be at least `8 * ⌈n_len / 8⌉ + 48`.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `pre` and `scratch` must not overlap each other, `n` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `pre`, `n` and `scratch` may overlap the 104 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `pre`, `n` and `scratch` may overlap the 120 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `umaal` target feature.
 #[cfg(any(target_os = "linux", target_os = "android", target_os = "freebsd", target_os = "netbsd", target_os = "openbsd"))]
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_public_precompute_umaal(pre: *mut u64, pre_len: usize, n: *const u8, n_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r"push {{r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}}
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #16]
+str lr, [r12, #0]
+ldr lr, [sp, #20]
+str lr, [r12, #4]
+ldr lr, [sp, #12]
+push {{r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}}
 add r12, sp, #0
 str r0, [r12, #4]
 ldr r0, [sp, #56]
@@ -22031,6 +22274,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #8
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_bignum_precompute_inverse = sym super::dsa::vg_bignum_precompute_inverse::vg_bignum_precompute_inverse,
@@ -22055,11 +22300,22 @@ bx lr
 /// * `scratch_len` must be at least `8 * ⌈n_len / 8⌉ + 48`.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `pre` and `scratch` must not overlap each other, `n` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `pre`, `n` and `scratch` may overlap the 104 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `pre`, `n` and `scratch` may overlap the 120 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_public_precompute(pre: *mut u64, pre_len: usize, n: *const u8, n_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r"push {{r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}}
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #16]
+str lr, [r12, #0]
+ldr lr, [sp, #20]
+str lr, [r12, #4]
+ldr lr, [sp, #12]
+push {{r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}}
 add r12, sp, #0
 str r0, [r12, #4]
 ldr r0, [sp, #56]
@@ -22357,6 +22613,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #8
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_bignum_precompute_inverse = sym super::dsa::vg_bignum_precompute_inverse::vg_bignum_precompute_inverse,

@@ -1,14 +1,18 @@
 module
 
 public import VerifiedGarbage.Impl.RsaKeyGen.Arm.Fn
+public import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
+public import VerifiedGarbage.Proof.Framework.Arm.StackRoom
 public import VerifiedGarbage.Proof.Rsa.Arm.ScrubOut
 public import VerifiedGarbage.Proof.Rsa.Arm.ScrubTab
-public import VerifiedGarbage.Proof.RsaKeyGen.Arm.KeyInit
+public import VerifiedGarbage.Proof.Rsa.Local
 public import VerifiedGarbage.Proof.RsaKeyGen.Arm.Generate.Verified
+public import VerifiedGarbage.Proof.RsaKeyGen.Arm.KeyInit
 public import VerifiedGarbage.Proof.RsaKeyGen.KeySearchPublic
-import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.AddrArith
+import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 
 /-!
 # RSA key generation on ARMv7, as emitted
@@ -85,7 +89,7 @@ end VG.Proof.RsaKeyGen.Arm.Scrub
 
 namespace VG.Proof.RsaKeyGen.Arm.Fn
 
-open VG VG.Arm VG.Arm.Scrub VG.Proof.Rsa.Arm.Scrub VG.Proof.RsaKeyGen.Arm.Scrub
+open VG VG.Arm VG.Arm.Scrub VG.Arm.Rec VG.Proof.Rsa.Arm.Scrub VG.Proof.RsaKeyGen.Arm.Scrub
 open VG.Proof.MillerRabin.Arm (RoundImpl)
 
 /-- `vg_rsa_generate_init`. -/
@@ -113,23 +117,25 @@ theorem generate_asked [Proof.Rsa.Arm.Keys.InvLaw] (v : RoundImpl) (um : Bool) :
     VerifiedScrubbed target
       (Impl.RsaKeyGen.Arm.Fn.generate (.call ("vg_rsa_prime_search" ++ v.suffix) (Proof.RsaKeyGen.Arm.Search.searchCode v um))
         (.call (Impl.RsaKeyGen.Arm.Key.name um) (Impl.RsaKeyGen.Arm.Key.code um)))
-      (Proof.RsaKeyGen.keySearchAskedContract (abi.withConsts trialConsts) 304) 32 :=
-  verifiedScrubbedAll (api := Proof.RsaKeyGen.keySearchAskedApi)
+      (Proof.RsaKeyGen.keySearchAskedContract (abi.withConsts trialConsts) (304 + 24)) 32 :=
+  framedAll (api := Proof.RsaKeyGen.keySearchAskedApi)
     { code := Proof.RsaKeyGen.Arm.Generate.genCode v um, verified := Proof.RsaKeyGen.Arm.Generate.gen_verified v um }
     (keySearchOut trialConsts _) (scrubSideF_of (generate_okT ⟨v.stack, v.icallFree⟩ v.mont.mulOk v.mont.dblOk).toOk frameOk_304 _)
+    (Proof.Rsa.keySearchAsked_local _)
+    (sat_grow (.consts _) Proof.RsaKeyGen.Arm.Generate.gen_sat)
 
 theorem generate [Proof.Rsa.Arm.Keys.InvLaw] (v : RoundImpl) (um : Bool) :
     VerifiedScrubbed target
       (Impl.RsaKeyGen.Arm.Fn.generate (.call ("vg_rsa_prime_search" ++ v.suffix) (Proof.RsaKeyGen.Arm.Search.searchCode v um))
         (.call (Impl.RsaKeyGen.Arm.Key.name um) (Impl.RsaKeyGen.Arm.Key.code um)))
-      (Spec.RsaKeyGen.keySearchContract (abi.withConsts trialConsts) 304) 32 :=
+      (Spec.RsaKeyGen.keySearchContract (abi.withConsts trialConsts) (304 + 24)) 32 :=
   keySearch_imp (generate_asked v um) id
 
 theorem generate_public [Proof.Rsa.Arm.Keys.InvLaw] (v : RoundImpl) (um : Bool) :
     Spec.RsaKeyGen.keySearchOut.Of abi
       (Impl.RsaKeyGen.Arm.Fn.generate (.call ("vg_rsa_prime_search" ++ v.suffix) (Proof.RsaKeyGen.Arm.Search.searchCode v um))
         (.call (Impl.RsaKeyGen.Arm.Key.name um) (Impl.RsaKeyGen.Arm.Key.code um)))
-      (Spec.RsaKeyGen.keySearchContract (abi.withConsts trialConsts) 304) :=
+      (Spec.RsaKeyGen.keySearchContract (abi.withConsts trialConsts) (304 + 24)) :=
   keySearch_public (generate_asked v um)
 
 end VG.Proof.RsaKeyGen.Arm.Fn

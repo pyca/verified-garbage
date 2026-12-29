@@ -42,7 +42,7 @@ pub const VG_RSA_OAEP_DECRYPT_PRECOMPUTED_UMAAL_FEATURES: verified_garbage_cpu::
 /// * `hash` names the hash function of the label and of the encoding: the one of `VG.Spec.Mgf1.hashes` at the index in its first word of data (the hash functions' tables of this crate, `fn_tables`, say which they name).
 /// * `mgf1` names MGF1's hash function: the one of `VG.Spec.Mgf1.hashes` at the index in its first word of data (the hash functions' tables of this crate, `fn_tables`, say which they name).
 /// * `out`, `msg_len` and `scratch` must not overlap each other, `n`, `e`, `p`, `q`, `dp`, `dq`, `qinv`, `label`, `ct`, `hash`, `mgf1`, `pre` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `msg_len`, `n`, `e`, `p`, `q`, `dp`, `dq`, `qinv`, `label`, `ct`, `scratch`, `hash`, `mgf1` and `pre` may overlap the 3776 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `msg_len`, `n`, `e`, `p`, `q`, `dp`, `dq`, `qinv`, `label`, `ct`, `scratch`, `hash`, `mgf1` and `pre` may overlap the 3880 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * `hash` must be the `as_ptr()` of one of the `MdHash` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 /// * `mgf1` must be the `as_ptr()` of one of the `MdHash` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 /// * The CPU must support the `umaal` target feature.
@@ -50,7 +50,60 @@ pub const VG_RSA_OAEP_DECRYPT_PRECOMPUTED_UMAAL_FEATURES: verified_garbage_cpu::
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_oaep_decrypt_precomputed_umaal(out: *mut u8, out_len: usize, msg_len: *mut [u64; 1], n: *const u8, n_len: usize, e: *const u8, e_len: usize, p: *const u8, p_len: usize, q: *const u8, q_len: usize, dp: *const u8, dp_len: usize, dq: *const u8, dq_len: usize, qinv: *const u8, qinv_len: usize, label: *const u8, label_len: usize, ct: *const u8, ct_len: usize, scratch: *mut u64, scratch_len: usize, hash: *const [usize; 11], mgf1: *const [usize; 11], pre: *const u64, pre_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r"push {{r10, lr}}
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #96
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #104]
+str lr, [r12, #0]
+ldr lr, [sp, #108]
+str lr, [r12, #4]
+ldr lr, [sp, #112]
+str lr, [r12, #8]
+ldr lr, [sp, #116]
+str lr, [r12, #12]
+ldr lr, [sp, #120]
+str lr, [r12, #16]
+ldr lr, [sp, #124]
+str lr, [r12, #20]
+ldr lr, [sp, #128]
+str lr, [r12, #24]
+ldr lr, [sp, #132]
+str lr, [r12, #28]
+ldr lr, [sp, #136]
+str lr, [r12, #32]
+ldr lr, [sp, #140]
+str lr, [r12, #36]
+ldr lr, [sp, #144]
+str lr, [r12, #40]
+ldr lr, [sp, #148]
+str lr, [r12, #44]
+ldr lr, [sp, #152]
+str lr, [r12, #48]
+ldr lr, [sp, #156]
+str lr, [r12, #52]
+ldr lr, [sp, #160]
+str lr, [r12, #56]
+ldr lr, [sp, #164]
+str lr, [r12, #60]
+ldr lr, [sp, #168]
+str lr, [r12, #64]
+ldr lr, [sp, #172]
+str lr, [r12, #68]
+ldr lr, [sp, #176]
+str lr, [r12, #72]
+ldr lr, [sp, #180]
+str lr, [r12, #76]
+ldr lr, [sp, #184]
+str lr, [r12, #80]
+ldr lr, [sp, #188]
+str lr, [r12, #84]
+ldr lr, [sp, #192]
+str lr, [r12, #88]
+ldr lr, [sp, #100]
+push {{r10, lr}}
 sub sp, sp, #96
 ldr r12, [sp]
 mov r12, #0
@@ -134,6 +187,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #96
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_rsa_oaep_decrypt_precomputed_body = sym super::rsa_oaep::vg_rsa_oaep_decrypt_precomputed_body::vg_rsa_oaep_decrypt_precomputed_body,
@@ -174,7 +229,7 @@ pub const VG_RSA_OAEP_ENCRYPT_PRECOMPUTED_UMAAL_FEATURES: verified_garbage_cpu::
 /// * `hash` names the hash function of the label and of the encoding: the one of `VG.Spec.Mgf1.hashes` at the index in its first word of data (the hash functions' tables of this crate, `fn_tables`, say which they name).
 /// * `mgf1` names MGF1's hash function: the one of `VG.Spec.Mgf1.hashes` at the index in its first word of data (the hash functions' tables of this crate, `fn_tables`, say which they name).
 /// * `out` and `scratch` must not overlap each other, `n`, `e`, `label`, `msg`, `seed`, `pre`, `hash`, `mgf1` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `n`, `e`, `label`, `msg`, `seed`, `scratch`, `pre`, `hash` and `mgf1` may overlap the 352 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `n`, `e`, `label`, `msg`, `seed`, `scratch`, `pre`, `hash` and `mgf1` may overlap the 416 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * `hash` must be the `as_ptr()` of one of the `MdHash` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 /// * `mgf1` must be the `as_ptr()` of one of the `MdHash` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 /// * The CPU must support the `umaal` target feature.
@@ -182,7 +237,42 @@ pub const VG_RSA_OAEP_ENCRYPT_PRECOMPUTED_UMAAL_FEATURES: verified_garbage_cpu::
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_oaep_encrypt_precomputed_umaal(out: *mut u8, out_len: usize, n: *const u8, n_len: usize, e: *const u8, e_len: usize, label: *const u8, label_len: usize, msg: *const u8, msg_len: usize, seed: *const u8, seed_len: usize, scratch: *mut u64, scratch_len: usize, pre: *const u64, pre_len: usize, hash: *const [usize; 11], mgf1: *const [usize; 11]) -> u32 {
     core::arch::naked_asm!(
-        r"push {{r10, lr}}
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #56
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #64]
+str lr, [r12, #0]
+ldr lr, [sp, #68]
+str lr, [r12, #4]
+ldr lr, [sp, #72]
+str lr, [r12, #8]
+ldr lr, [sp, #76]
+str lr, [r12, #12]
+ldr lr, [sp, #80]
+str lr, [r12, #16]
+ldr lr, [sp, #84]
+str lr, [r12, #20]
+ldr lr, [sp, #88]
+str lr, [r12, #24]
+ldr lr, [sp, #92]
+str lr, [r12, #28]
+ldr lr, [sp, #96]
+str lr, [r12, #32]
+ldr lr, [sp, #100]
+str lr, [r12, #36]
+ldr lr, [sp, #104]
+str lr, [r12, #40]
+ldr lr, [sp, #108]
+str lr, [r12, #44]
+ldr lr, [sp, #112]
+str lr, [r12, #48]
+ldr lr, [sp, #116]
+str lr, [r12, #52]
+ldr lr, [sp, #60]
+push {{r10, lr}}
 sub sp, sp, #56
 ldr r12, [sp]
 mov r12, #0
@@ -248,6 +338,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #56
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_rsa_oaep_encrypt_precomputed_body = sym super::rsa_oaep::vg_rsa_oaep_encrypt_precomputed_body::vg_rsa_oaep_encrypt_precomputed_body,
@@ -290,13 +382,66 @@ bx lr
 /// * `hash` names the hash function of the label and of the encoding: the one of `VG.Spec.Mgf1.hashes` at the index in its first word of data (the hash functions' tables of this crate, `fn_tables`, say which they name).
 /// * `mgf1` names MGF1's hash function: the one of `VG.Spec.Mgf1.hashes` at the index in its first word of data (the hash functions' tables of this crate, `fn_tables`, say which they name).
 /// * `out`, `msg_len` and `scratch` must not overlap each other, `n`, `e`, `p`, `q`, `dp`, `dq`, `qinv`, `label`, `ct`, `hash`, `mgf1`, `pre` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `msg_len`, `n`, `e`, `p`, `q`, `dp`, `dq`, `qinv`, `label`, `ct`, `scratch`, `hash`, `mgf1` and `pre` may overlap the 3776 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `msg_len`, `n`, `e`, `p`, `q`, `dp`, `dq`, `qinv`, `label`, `ct`, `scratch`, `hash`, `mgf1` and `pre` may overlap the 3880 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * `hash` must be the `as_ptr()` of one of the `MdHash` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 /// * `mgf1` must be the `as_ptr()` of one of the `MdHash` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_oaep_decrypt_precomputed(out: *mut u8, out_len: usize, msg_len: *mut [u64; 1], n: *const u8, n_len: usize, e: *const u8, e_len: usize, p: *const u8, p_len: usize, q: *const u8, q_len: usize, dp: *const u8, dp_len: usize, dq: *const u8, dq_len: usize, qinv: *const u8, qinv_len: usize, label: *const u8, label_len: usize, ct: *const u8, ct_len: usize, scratch: *mut u64, scratch_len: usize, hash: *const [usize; 11], mgf1: *const [usize; 11], pre: *const u64, pre_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r"push {{r10, lr}}
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #96
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #104]
+str lr, [r12, #0]
+ldr lr, [sp, #108]
+str lr, [r12, #4]
+ldr lr, [sp, #112]
+str lr, [r12, #8]
+ldr lr, [sp, #116]
+str lr, [r12, #12]
+ldr lr, [sp, #120]
+str lr, [r12, #16]
+ldr lr, [sp, #124]
+str lr, [r12, #20]
+ldr lr, [sp, #128]
+str lr, [r12, #24]
+ldr lr, [sp, #132]
+str lr, [r12, #28]
+ldr lr, [sp, #136]
+str lr, [r12, #32]
+ldr lr, [sp, #140]
+str lr, [r12, #36]
+ldr lr, [sp, #144]
+str lr, [r12, #40]
+ldr lr, [sp, #148]
+str lr, [r12, #44]
+ldr lr, [sp, #152]
+str lr, [r12, #48]
+ldr lr, [sp, #156]
+str lr, [r12, #52]
+ldr lr, [sp, #160]
+str lr, [r12, #56]
+ldr lr, [sp, #164]
+str lr, [r12, #60]
+ldr lr, [sp, #168]
+str lr, [r12, #64]
+ldr lr, [sp, #172]
+str lr, [r12, #68]
+ldr lr, [sp, #176]
+str lr, [r12, #72]
+ldr lr, [sp, #180]
+str lr, [r12, #76]
+ldr lr, [sp, #184]
+str lr, [r12, #80]
+ldr lr, [sp, #188]
+str lr, [r12, #84]
+ldr lr, [sp, #192]
+str lr, [r12, #88]
+ldr lr, [sp, #100]
+push {{r10, lr}}
 sub sp, sp, #96
 ldr r12, [sp]
 mov r12, #0
@@ -380,6 +525,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #96
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_rsa_oaep_decrypt_precomputed_body = sym super::rsa_oaep::vg_rsa_oaep_decrypt_precomputed_body::vg_rsa_oaep_decrypt_precomputed_body,
@@ -416,13 +563,48 @@ bx lr
 /// * `hash` names the hash function of the label and of the encoding: the one of `VG.Spec.Mgf1.hashes` at the index in its first word of data (the hash functions' tables of this crate, `fn_tables`, say which they name).
 /// * `mgf1` names MGF1's hash function: the one of `VG.Spec.Mgf1.hashes` at the index in its first word of data (the hash functions' tables of this crate, `fn_tables`, say which they name).
 /// * `out` and `scratch` must not overlap each other, `n`, `e`, `label`, `msg`, `seed`, `pre`, `hash`, `mgf1` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `n`, `e`, `label`, `msg`, `seed`, `scratch`, `pre`, `hash` and `mgf1` may overlap the 352 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `n`, `e`, `label`, `msg`, `seed`, `scratch`, `pre`, `hash` and `mgf1` may overlap the 416 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * `hash` must be the `as_ptr()` of one of the `MdHash` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 /// * `mgf1` must be the `as_ptr()` of one of the `MdHash` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_oaep_encrypt_precomputed(out: *mut u8, out_len: usize, n: *const u8, n_len: usize, e: *const u8, e_len: usize, label: *const u8, label_len: usize, msg: *const u8, msg_len: usize, seed: *const u8, seed_len: usize, scratch: *mut u64, scratch_len: usize, pre: *const u64, pre_len: usize, hash: *const [usize; 11], mgf1: *const [usize; 11]) -> u32 {
     core::arch::naked_asm!(
-        r"push {{r10, lr}}
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #56
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #64]
+str lr, [r12, #0]
+ldr lr, [sp, #68]
+str lr, [r12, #4]
+ldr lr, [sp, #72]
+str lr, [r12, #8]
+ldr lr, [sp, #76]
+str lr, [r12, #12]
+ldr lr, [sp, #80]
+str lr, [r12, #16]
+ldr lr, [sp, #84]
+str lr, [r12, #20]
+ldr lr, [sp, #88]
+str lr, [r12, #24]
+ldr lr, [sp, #92]
+str lr, [r12, #28]
+ldr lr, [sp, #96]
+str lr, [r12, #32]
+ldr lr, [sp, #100]
+str lr, [r12, #36]
+ldr lr, [sp, #104]
+str lr, [r12, #40]
+ldr lr, [sp, #108]
+str lr, [r12, #44]
+ldr lr, [sp, #112]
+str lr, [r12, #48]
+ldr lr, [sp, #116]
+str lr, [r12, #52]
+ldr lr, [sp, #60]
+push {{r10, lr}}
 sub sp, sp, #56
 ldr r12, [sp]
 mov r12, #0
@@ -488,6 +670,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #56
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_rsa_oaep_encrypt_precomputed_body = sym super::rsa_oaep::vg_rsa_oaep_encrypt_precomputed_body::vg_rsa_oaep_encrypt_precomputed_body,

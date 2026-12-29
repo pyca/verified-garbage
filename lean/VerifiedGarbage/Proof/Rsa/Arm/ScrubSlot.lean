@@ -1,5 +1,7 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.Arm.SigWrap
+public import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 public import VerifiedGarbage.Proof.Rsa.Arm.ScrubTab
 public import VerifiedGarbage.Proof.Framework.Arm.ScrubFns
 public import VerifiedGarbage.Impl.ICall.Arm
@@ -86,6 +88,49 @@ theorem verifiedScrubbedAll2Fns {A : Abi isa} (hA : ScrubAbi A) {fns : List Stri
     (fnsCall_pub hc) ha hb e hpost
   exact ⟨h₁, h₂, (fun ty _ h => by cases ty <;> cases h),
     Code.fpSafe_of_forall (fun _ => rfl) _⟩
+
+theorem find_of_lookup {x : String} {v : Param} : ∀ {ps : List (String × Param)},
+    ps.lookup x = some v → ps.find? (·.1 = x) = some (x, v)
+  | (a, b) :: ps, h => by
+    rw [List.lookup_cons] at h
+    by_cases e : x = a
+    · subst e
+      rw [beq_self_eq_true] at h
+      rw [List.find?_cons_of_pos (by exact decide_eq_true rfl), Option.some.inj h]
+    · rw [beq_eq_false_iff_ne.mpr e] at h
+      rw [List.find?_cons_of_neg (by simpa using fun h => e h.symm)]
+      exact find_of_lookup h
+
+theorem fits_of {sig : Sig} {ts : List (String × List FnTable)} (h : Proof.Arm.SigWrap.TablesFit sig ts) :
+    tablesFit sig.params ts = true :=
+  List.all_eq_true.mpr fun t ht => by
+    obtain ⟨I, h1, h2⟩ := h t ht
+    rw [find_of_lookup h1]
+    exact List.all_eq_true.mpr fun T hT => decide_eq_true (h2 T hT)
+
+/-- The convention of a function that is given the address of a function it calls, and tables of functions. -/
+theorem fnsTables_abi (sig : Sig) {m : Nat} (hm : Rec.slotsOk sig m = true) (f : String) (gs : List String)
+    (ts : List (String × List FnTable)) (ht : tablesFit sig.params ts = true) :
+    Rec.FrameAbi ((abi.withFns (f :: gs)).withTables sig ts) sig 0 m ((f :: gs) ++ tableFns ts) :=
+  ⟨((Rec.MoveAbi.plain sig hm).fns _).tables ts ht, fun _ _ hp n hn => (List.mem_append.mp hn).elim
+    (fun h => (withTables_pub hp).2 n h) (tables_pub_syms hp n)⟩
+
+theorem CodeOkT.frameable {c : Prog isa} {n : Nat} {T : List String} (h : CodeOkT c n T) : Rec.Frameable c T n :=
+  ⟨h.1, fun f hf => of_decide_eq_true (List.all_eq_true.mp h.2 f hf)⟩
+
+/-- What the frame of a frame record needs of code whose stack is wiped in two frames. -/
+theorem frameable2 {c : Prog isa} (a b : Nat) {T : List String} (h : CodeOkT c (a + b) T) (rb : Nat) :
+    VG.Arm.Rec.Frameable (Impl.Rsa.Arm.WipeTwo.scrubAll2 rb a b c) T (a + b) := by
+  have hw : armStack (Impl.Rsa.Arm.WipeTwo.wipeBelow2 a b) = b + a ∧
+      inames (Impl.Rsa.Arm.WipeTwo.wipeBelow2 a b) = [] := by
+    simp only [Impl.Rsa.Arm.WipeTwo.wipeBelow2, Impl.Scrub.Arm.wipeBelow, Impl.Scrub.Arm.wipeBody]
+    split <;> split <;>
+      exact ⟨congrArg (· + a) ((Nat.zero_max _).trans (Nat.zero_add b)), rfl⟩
+  refine ⟨Nat.max_le.mpr ⟨h.1, Nat.max_le.mpr ⟨by rw [hw.1, Nat.add_comm], Nat.zero_le _⟩⟩, ?_⟩
+  intro n hn
+  rw [Impl.Rsa.Arm.WipeTwo.scrubAll2, inames, inames, hw.2] at hn
+  simp only [inames, List.append_nil] at hn
+  exact of_decide_eq_true (List.all_eq_true.mp h.2 n hn)
 
 /-- Membership in the functions of the tables, among those of `fns` too. -/
 theorem fns_right {α : Type} {P : α → Prop} {fns T : List String} {l : List α} {nm : α → String}

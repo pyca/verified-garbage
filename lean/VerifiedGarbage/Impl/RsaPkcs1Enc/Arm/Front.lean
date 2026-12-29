@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.Arm
 public import VerifiedGarbage.Impl.RsaOaep.Arm
 public import VerifiedGarbage.Impl.Scrub.Arm
 
@@ -31,6 +32,8 @@ passes are counted by `k >> j` in `sPc`, the last being the one after which
 it is 0. `*msg_len` is left as the call wrote it, and the result is the
 call's. No address, loop count or branch depends on `s`, which is secret,
 only on `k`: only masks depend on `s`.
+Each exported function that makes a call runs in a frame that holds its frame
+record and copies of its stack arguments (`Impl.Frame.Arm.framed`).
 -/
 
 @[expose] public section
@@ -116,6 +119,6 @@ calling `vg_rsa_pkcs1_decrypt_precomputed_body`'s code `callee` by `name`, then
 its cleanup: the 3824 bytes of stack its push (56), its frame (128) and the
 callee (3640) use zeroed. -/
 def decryptPrecomputed (name : String) (callee : Prog isa) : Prog isa :=
-  scrubAll 32 3824 (Front.code name callee)
+  Impl.Frame.Arm.framed 21 (scrubAll 32 3824 (Front.code name callee))
 
 end VG.Impl.RsaPkcs1Enc.Arm.Fn

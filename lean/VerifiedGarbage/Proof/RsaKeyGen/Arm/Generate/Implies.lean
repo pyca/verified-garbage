@@ -1,9 +1,10 @@
 module
 
-public import VerifiedGarbage.Proof.RsaKeyGen.KeySearchPublic
-public import VerifiedGarbage.Proof.RsaKeyGen.Arm.Generate.Contract
-public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Proof.Framework.Arm.Contract
+public import VerifiedGarbage.Proof.Framework.Arm.StackRoom
+public import VerifiedGarbage.Proof.Framework.Contract
+public import VerifiedGarbage.Proof.RsaKeyGen.Arm.Generate.Contract
+public import VerifiedGarbage.Proof.RsaKeyGen.KeySearchPublic
 
 -- separate module: its proofs build in parallel with those of `Correct` and `CT`, which `Verified` also imports
 
@@ -90,24 +91,26 @@ private def genSat : State where
   rd := [⟨0x3000, 0⟩, ⟨0x6000, 16⟩, ⟨0x100000, 2048⟩]
   wr := [⟨0x1000, 288⟩, ⟨0x2000, 8⟩, ⟨0x8000, 1056 * 8⟩, ⟨0x4000, 56⟩]
 
+theorem gen_sat : ∃ s, (keySearchAskedContract (abi.withConsts trialConsts) stackUse).pre s ∧ Rec.Room 4096 s := by
+  refine ⟨genSat, pre_consts.mpr ⟨?_, ?_⟩, by decide⟩
+  · sig_pre [keySearchAskedContract, keySearchSig, abi, argRegs, reduceClassify, Loc.val, stackBelow,
+      primeLenValid, State.addr]
+    sig_and_intros
+    all_goals first
+      | exact Region.disjoint_of_sep (by decide +kernel)
+      | decide +kernel
+  · refine TrialTable.witness_consts rfl rfl rfl ?_ ?_
+    · simp only [genSat, List.mem_cons, List.not_mem_nil, or_false]
+      rintro r (rfl | rfl | rfl | rfl) <;> exact Region.disjoint_of_sep (by decide)
+    · change ∀ r ∈ ([⟨State.addr 0x6000 - 304#64, 304⟩] : List Region), _
+      simp only [List.mem_singleton]
+      rintro r rfl
+      exact Region.disjoint_of_sep (by decide)
+
 theorem gen_implies : genContract.Implies (keySearchAskedContract (abi.withConsts trialConsts) stackUse) where
   pre := gen_implies_pre
   post := gen_implies_post
   pub := gen_implies_pub
-  sat := by
-    refine ⟨genSat, pre_consts.mpr ⟨?_, ?_⟩⟩
-    · sig_pre [keySearchAskedContract, keySearchSig, abi, argRegs, reduceClassify, Loc.val, stackBelow,
-        primeLenValid, State.addr]
-      sig_and_intros
-      all_goals first
-        | exact Region.disjoint_of_sep (by decide +kernel)
-        | decide +kernel
-    · refine TrialTable.witness_consts rfl rfl rfl ?_ ?_
-      · simp only [genSat, List.mem_cons, List.not_mem_nil, or_false]
-        rintro r (rfl | rfl | rfl | rfl) <;> exact Region.disjoint_of_sep (by decide)
-      · change ∀ r ∈ ([⟨State.addr 0x6000 - 304#64, 304⟩] : List Region), _
-        simp only [List.mem_singleton]
-        rintro r rfl
-        exact Region.disjoint_of_sep (by decide)
+  sat := gen_sat.imp fun _ h => h.1
 
 end VG.Proof.RsaKeyGen.Arm.Generate

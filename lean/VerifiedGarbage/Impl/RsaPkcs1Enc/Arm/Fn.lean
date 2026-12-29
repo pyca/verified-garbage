@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.Arm
 public import VerifiedGarbage.Impl.RsaPkcs1Enc.Arm.Random
 public import VerifiedGarbage.Impl.Scrub.Arm
 
@@ -16,6 +17,8 @@ registration maps over their implementations. The frames of
 the model, so its contract reserves, and the cleanup zeroes, the next one,
 2368. (`vg_rsa_pkcs1_decrypt_precomputed` is in
 `Impl/RsaPkcs1Enc/Arm/Front.lean`.)
+Each exported function that makes a call runs in a frame that holds its frame
+record and copies of its stack arguments (`Impl.Frame.Arm.framed`).
 -/
 
 @[expose] public section
@@ -27,6 +30,6 @@ open VG.Arm VG.Impl.Scrub.Arm
 /-- `vg_rsa_pkcs1_encrypt_random`, calling `vg_rsa_pkcs1_encrypt_precomputed`
 (`enc`, by its name `encName`). -/
 def encryptRandom (encName : String) (enc : Prog isa) : Prog isa :=
-  scrubAll 32 2368 (Random.code encName enc)
+  Impl.Frame.Arm.framed 11 (scrubAll 32 2368 (Random.code encName enc))
 
 end VG.Impl.RsaPkcs1Enc.Arm.Fn

@@ -1,19 +1,25 @@
 module
 
 public import VerifiedGarbage.Impl.RsaOaep.Arm.Fn
+public import VerifiedGarbage.Proof.Framework.Arm.FramedFlat
+public import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
-public import VerifiedGarbage.Proof.Rsa.Arm.ScrubOut
-public import VerifiedGarbage.Proof.Rsa.Arm.ScrubCode
-public import VerifiedGarbage.Proof.Rsa.Arm.ScrubTab
-public import VerifiedGarbage.Proof.Rsa.Arm.ScrubSlot
 public import VerifiedGarbage.Proof.Framework.Arm.SigWrap
+public import VerifiedGarbage.Proof.Framework.Arm.StackRoom
 public import VerifiedGarbage.Proof.Rsa.Arm.PublicOfCrt
+public import VerifiedGarbage.Proof.Rsa.Arm.ScrubCode
+public import VerifiedGarbage.Proof.Rsa.Arm.ScrubOut
+public import VerifiedGarbage.Proof.Rsa.Arm.ScrubSlot
+public import VerifiedGarbage.Proof.Rsa.Arm.ScrubTab
 public import VerifiedGarbage.Proof.RsaOaep.Arm.Inst
-import all Init.Data.Nat.Bitwise.Basic
+public import VerifiedGarbage.Proof.RsaOaep.Local
 import VerifiedGarbage.Proof.Framework.Contract
-import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.ForallLength
+import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.RsaPkcs1Sig.Arm.Slot
+import all Init.Data.Nat.Bitwise.Basic
+meta import VerifiedGarbage.Proof.Framework.Arm.FramedFlat
+meta import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 
 /-!
 # RSAES-OAEP on ARMv7, as emitted
@@ -107,8 +113,8 @@ open VG.Proof.HashTable (symsOf32_distinct2) in
 theorem decryptSat {vs : List TVar} {w : TVar} (hw : w ∈ vs) (hl : (names vs).length < 2 ^ 24) :
     ∃ s, (Spec.RsaOaep.decryptPrecomputedMdTablesContract
       (abi.withTables Spec.RsaOaep.decryptPrecomputedMdTablesSig [("hash", tables vs), ("mgf1", tables vs)])
-      3776).pre s := by
-  refine ⟨withTable satStateP vs w, ?_⟩
+      3776).pre s ∧ VG.Arm.Rec.Room 8192 s := by
+  refine ⟨withTable satStateP vs w, ?_, show VG.Arm.Rec.Room 8192 satStateP by decide⟩
   obtain hA : ∀ j < 23, (stackArgAddr satStateP j).toNat + 4 ≤ 0x300000 := by decide
   obtain hb : ∀ j < 23, stackArg (withTable satStateP vs w) j = BitVec.ofNat 32 (satArgsP.getD j 0) :=
     fun j hj => (withTable_below _ _ _ (hA j hj)).trans (satP_args j hj)
@@ -451,7 +457,7 @@ theorem eWrapped_verified {vs : List TVar} (hok : OK vs) (c : RsaPkcs1Sig.Arm.Pd
   Proof.Arm.SigWrap.sigWrap_verified (eWrapOk vs c.name)
     (fun _ h => let ⟨t, s', he, hq⟩ := Proof.RsaOaep.Arm.Enc.code_ok hok.1 c h; ⟨t, s', he, hq.1, hq.2⟩)
     (Proof.RsaOaep.Arm.Enc.code_ct hok.1 c) hst
-    (let ⟨_, hw⟩ := hok.mem; let ⟨s, h⟩ := Proof.RsaOaep.Arm.Enc.encrypt_sat hw hok.2.1; ⟨s, h⟩)
+    (let ⟨_, hw⟩ := hok.mem; let ⟨s, h⟩ := Proof.RsaOaep.Arm.Enc.encrypt_sat hw hok.2.1; ⟨s, h.1⟩)
 
 /-! ## Decryption's tables -/
 
@@ -503,13 +509,13 @@ theorem wrapped_verified {vs : List TVar} (hok : OK vs) (v : CrtImpl)
   Proof.Arm.SigWrap.sigWrap_verified (wrapOk vs (privNameP v))
     (fun _ h => let ⟨t, s', he, hq⟩ := Proof.RsaOaep.Arm.Dec.code_okP hok.1 v h; ⟨t, s', he, hq.1, hq.2⟩)
     (Proof.RsaOaep.Arm.Dec.code_ctP hok.1 v) hst
-    (let ⟨_, hw⟩ := hok.mem; let ⟨s, h⟩ := decryptSat hw hok.2.1; ⟨s, h⟩)
+    (let ⟨_, hw⟩ := hok.mem; let ⟨s, h⟩ := decryptSat hw hok.2.1; ⟨s, h.1⟩)
 
 end VG.Proof.RsaOaep.Arm.Scrub
 
 namespace VG.Proof.RsaOaep.Arm.Fn
 
-open VG VG.Arm VG.Arm.Scrub VG.Proof.Rsa.Arm.Scrub VG.Proof.RsaOaep.Arm.Scrub
+open VG VG.Arm VG.Arm.Scrub VG.Arm.Rec VG.Proof.Rsa.Arm.Scrub VG.Proof.RsaOaep.Arm.Scrub
 open VG.Proof.Rsa.Arm (CrtImpl privNameP privCodeP pdOfCrt)
 open VG.Proof.HashTable.Arm (TVar tables fnsOf fnsOf_scrub)
 
@@ -520,14 +526,28 @@ theorem decryptPrecomputed (vs : List TVar) (hok : OK vs) (v : CrtImpl) :
       (Spec.RsaOaep.decryptPrecomputedMdTablesContract
         ((abi.withFns [privNameP v]).withTables Spec.RsaOaep.decryptPrecomputedMdTablesSig
           [("hash", tables vs), ("mgf1", tables vs)])
-        3776) 32 :=
+        (3776 + 104)) 32 :=
   have hs := fnsOf_scrub (names_tableFns vs)
   have hb := decrypt_okT (T := [privNameP v] ++ tableFns [("hash", tables vs), ("mgf1", tables vs)])
     (fns_right hs.1) (fns_right hs.2.1) (fns_right hs.2.2) (privCodeP_ok v)
     (List.mem_append_left _ (List.mem_singleton_self _))
-  verifiedScrubbedAllFns (A := abi) (fns := [privNameP v]) (ts := [("hash", tables vs), ("mgf1", tables vs)])
-    (sig := Spec.RsaOaep.decryptPrecomputedMdTablesSig) ScrubAbi.plain (wrapped_verified hok v hb.1)
-    (decryptOut _ _ _) (CodeOkT.sigWrap (k := 23) hb).1 frameOk_3776 (fnsCall_of (CodeOkT.sigWrap hb)) rfl
+  framedOf
+    (K := fun n => Spec.RsaOaep.decryptPrecomputedMdTablesContract
+      ((abi.withFns [privNameP v]).withTables Spec.RsaOaep.decryptPrecomputedMdTablesSig
+        [("hash", tables vs), ("mgf1", tables vs)]) n)
+    (Proof.RsaOaep.decryptPrecomputedMdTables_local _)
+    (by
+      obtain ⟨_, hw⟩ := hok.mem
+      obtain ⟨s, h⟩ := sat_grow (K := fun n => Spec.RsaOaep.decryptPrecomputedMdTablesContract
+          (abi.withTables Spec.RsaOaep.decryptPrecomputedMdTablesSig [("hash", tables vs), ("mgf1", tables vs)]) n)
+        (N := 3776 + 104)
+        (.tables .plain _ _) (decryptSat hw hok.2.1)
+      exact ⟨s, h⟩)
+    (hA := Proof.Rsa.Arm.Scrub.fnsTables_abi _ (by decide) _ _ _ (fits_of (Proof.RsaOaep.Arm.Scrub.tablesFit vs)))
+    (hc := by exact .of_fnsCall (CodeOkT.sigWrap (k := 23) hb).1 (fnsCall_of (CodeOkT.sigWrap hb)) _) <|
+    verifiedScrubbedAllFns (A := abi) (fns := [privNameP v]) (ts := [("hash", tables vs), ("mgf1", tables vs)])
+      (sig := Spec.RsaOaep.decryptPrecomputedMdTablesSig) ScrubAbi.plain (wrapped_verified hok v hb.1)
+      (decryptOut _ _ _) (CodeOkT.sigWrap (k := 23) hb).1 frameOk_3776 (fnsCall_of (CodeOkT.sigWrap hb)) rfl
 
 /-- `vg_rsa_oaep_encrypt_precomputed`, with both hash functions any of the
 tables of `vs`, calling `v`'s public operation. -/
@@ -536,13 +556,24 @@ theorem encryptPrecomputed (vs : List TVar) (hok : OK vs) (v : CrtImpl) :
       (Impl.RsaOaep.Arm.Fn.encryptPrecomputed (fnsOf vs) (pdOfCrt v).name (pdOfCrt v).code)
       (Spec.RsaOaep.encryptMdTablesContract
         ((abi.withFns [(pdOfCrt v).name]).withTables Spec.RsaOaep.encryptMdTablesSig
-          [("hash", tables vs), ("mgf1", tables vs)]) 352) 32 :=
+          [("hash", tables vs), ("mgf1", tables vs)]) (352 + 64)) 32 :=
   have hs := fnsOf_scrub (names_tableFns vs)
   have hb := encrypt_okT (T := [(pdOfCrt v).name] ++ tableFns [("hash", tables vs), ("mgf1", tables vs)])
     (fns_right hs.1) (fns_right hs.2.1) (fns_right hs.2.2) v.pdOk
     (List.mem_append_left _ (List.mem_singleton_self _))
-  verifiedScrubbedAllFns (A := abi) (fns := [(pdOfCrt v).name]) (ts := [("hash", tables vs), ("mgf1", tables vs)])
-    (sig := Spec.RsaOaep.encryptMdTablesSig) ScrubAbi.plain (eWrapped_verified hok (pdOfCrt v) hb.1)
-    (encryptOut _ _ _) (CodeOkT.sigWrap (k := 14) hb).1 frameOk_352 (fnsCall_of (CodeOkT.sigWrap hb)) rfl
+  framedOf (K := fun n => Spec.RsaOaep.encryptMdTablesContract ((abi.withFns [(pdOfCrt v).name]).withTables Spec.RsaOaep.encryptMdTablesSig [("hash", tables vs), ("mgf1", tables vs)]) n)
+    (Proof.RsaOaep.encryptMdTables_local _)
+    (by
+      obtain ⟨_, hw⟩ := hok.mem
+      obtain ⟨s, h⟩ := sat_grow (K := fun n => Spec.RsaOaep.encryptMdTablesContract
+          (abi.withTables Spec.RsaOaep.encryptMdTablesSig [("hash", tables vs), ("mgf1", tables vs)]) n)
+        (N := 352 + 64)
+        (.tables .plain _ _) (Proof.RsaOaep.Arm.Enc.encrypt_sat hw hok.2.1)
+      exact ⟨s, h⟩)
+    (hA := Proof.Rsa.Arm.Scrub.fnsTables_abi _ (by decide) _ _ _ (fits_of (eTablesFit vs)))
+    (hc := by exact .of_fnsCall (CodeOkT.sigWrap (k := 14) hb).1 (fnsCall_of (CodeOkT.sigWrap hb)) _) <|
+    verifiedScrubbedAllFns (A := abi) (fns := [(pdOfCrt v).name]) (ts := [("hash", tables vs), ("mgf1", tables vs)])
+      (sig := Spec.RsaOaep.encryptMdTablesSig) ScrubAbi.plain (eWrapped_verified hok (pdOfCrt v) hb.1)
+      (encryptOut _ _ _) (CodeOkT.sigWrap (k := 14) hb).1 frameOk_352 (fnsCall_of (CodeOkT.sigWrap hb)) rfl
 
 end VG.Proof.RsaOaep.Arm.Fn
