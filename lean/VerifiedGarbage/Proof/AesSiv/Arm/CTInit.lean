@@ -31,7 +31,7 @@ section
 # AES-SIV on ARMv7: `vg_aes_siv_init`
 
 Untrusted: everything here is checked by Lean. `init` saves our caller's
-`r4`–`r6`, `r11` and `lr` in the scratch buffer, expands `K1` into the
+`r4`–`r6`, `r7` and `lr` in the scratch buffer, expands `K1` into the
 context with `vg_aes_expand_key_scratch`, derives its subkeys after the schedule
 with `vg_cmac_aes_subkeys`, expands `K2` after them and restores the
 registers (`init_wp`): the context is then that of the key
@@ -107,8 +107,8 @@ theorem initSaved_slots : Spill.Slots 2176 2196 initSaved := by decide
 
 theorem initPost_eq : initPost =
     (([(.r4, 2176), (.r5, 2180), (.r6, 2184), (.lr, 2192)] : List (Reg × Nat)) ++
-      ([(.r11, 2188)] : List (Reg × Nat))).map
-      (fun p => Instr.ldr p.1 .r11 p.2) := rfl
+      ([(.r7, 2188)] : List (Reg × Nat))).map
+      (fun p => Instr.ldr p.1 .r7 p.2) := rfl
 
 section
 variable {s₀ : State} {Kp Ct S : BitVec 32} {KL : Nat}
@@ -231,14 +231,14 @@ end
 /-! ## The code between the calls -/
 
 /-- What every piece of `init` keeps: the key, the half length, the context
-and the scratch buffer in `r4`, `r5`, `r6` and `r11`, the other callee-saved
+and the scratch buffer in `r4`, `r5`, `r6` and `r7`, the other callee-saved
 registers (but `lr`), the stack pointer and the regions. -/
 structure IKeep (s₀ : State) (Kp Ct S : BitVec 32) (KL : Nat) (s : State) : Prop where
   r4 : s.gpr .r4 = Kp
   r5 : s.gpr .r5 = BitVec.ofNat 32 (KL / 2)
   r6 : s.gpr .r6 = Ct
-  r11 : s.gpr .r11 = S
-  keep : ∀ r ∈ preserved, r ≠ .r4 → r ≠ .r5 → r ≠ .r6 → r ≠ .r11 → r ≠ .lr → s.gpr r = s₀.gpr r
+  r7 : s.gpr .r7 = S
+  keep : ∀ r ∈ preserved, r ≠ .r4 → r ≠ .r5 → r ≠ .r6 → r ≠ .r7 → r ≠ .lr → s.gpr r = s₀.gpr r
   sp : s.sp = s₀.sp
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
@@ -248,7 +248,7 @@ theorem IKeep.call {s₀ s s' : State} {Kp Ct S : BitVec 32} {KL : Nat} (h : IKe
     (hg : ∀ r ∈ preserved, r ≠ .lr → s'.gpr r = s.gpr r) (hsp : s'.sp = s.sp) (hrd : s'.rd = s.rd)
     (hwr : s'.wr = s.wr) : IKeep s₀ Kp Ct S KL s' :=
   ⟨by rw [hg _ (by simp [preserved]) (by decide), h.r4], by rw [hg _ (by simp [preserved]) (by decide), h.r5],
-    by rw [hg _ (by simp [preserved]) (by decide), h.r6], by rw [hg _ (by simp [preserved]) (by decide), h.r11],
+    by rw [hg _ (by simp [preserved]) (by decide), h.r6], by rw [hg _ (by simp [preserved]) (by decide), h.r7],
     fun r hr a b c d e => by rw [hg r hr e, h.keep r hr a b c d e], by rw [hsp, h.sp], by rw [hrd, h.rd],
     by rw [hwr, h.wr]⟩
 
@@ -310,7 +310,7 @@ theorem initMid₁_wp {s₀ s : State} {Kp Ct S : BitVec 32} {KL : Nat} (hp : IP
   · simp (disch := decide) only [u₅.other, u₄.other, u₃.other, u₂.other, u₁.other, h.r4]
   · simp (disch := decide) only [u₅.other, u₄.other, u₃.other, u₂.other, u₁.other, h.r5]
   · simp (disch := decide) only [u₅.other, u₄.other, u₃.other, u₂.other, u₁.other, h.r6]
-  · simp (disch := decide) only [u₅.other, u₄.other, u₃.other, u₂.other, u₁.other, h.r11]
+  · simp (disch := decide) only [u₅.other, u₄.other, u₃.other, u₂.other, u₁.other, h.r7]
   · simp only [preserved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
     first
@@ -325,7 +325,7 @@ theorem initMid₁_wp {s₀ s : State} {Kp Ct S : BitVec 32} {KL : Nat} (hp : IP
   · simp (disch := decide) only [u₅.other, u₄.other, u₃.gpr, u₂.gpr, u₁.other, h.r5]
     exact rounds_bv hp.klen
   · simp (disch := decide) only [u₅.other, u₄.gpr, u₃.other, u₂.other, u₁.other, h.r6]
-  · simp (disch := decide) only [u₅.gpr, u₄.other, u₃.other, u₂.other, u₁.other, h.r11]
+  · simp (disch := decide) only [u₅.gpr, u₄.other, u₃.other, u₂.other, u₁.other, h.r7]
 
 theorem initMid₂_wp {s₀ s : State} {Kp Ct S : BitVec 32} {KL : Nat} (hp : IPre s₀ Kp Ct S KL)
     (h : IKeep s₀ Kp Ct S KL s) :
@@ -342,7 +342,7 @@ theorem initMid₂_wp {s₀ s : State} {Kp Ct S : BitVec 32} {KL : Nat} (hp : IP
   · simp (disch := decide) only [u₄.other, u₃.other, u₂.other, u₁.other, h.r4]
   · simp (disch := decide) only [u₄.other, u₃.other, u₂.other, u₁.other, h.r5]
   · simp (disch := decide) only [u₄.other, u₃.other, u₂.other, u₁.other, h.r6]
-  · simp (disch := decide) only [u₄.other, u₃.other, u₂.other, u₁.other, h.r11]
+  · simp (disch := decide) only [u₄.other, u₃.other, u₂.other, u₁.other, h.r7]
   · simp only [preserved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
     first
@@ -356,7 +356,7 @@ theorem initMid₂_wp {s₀ s : State} {Kp Ct S : BitVec 32} {KL : Nat} (hp : IP
   · simp (disch := decide) only [u₄.other, u₃.other, u₂.other, u₁.gpr, h.r4, h.r5]
   · simp (disch := decide) only [u₄.other, u₃.other, u₂.gpr, u₁.other, h.r5]
   · simp (disch := decide) only [u₄.other, u₃.gpr, u₂.other, u₁.other, h.r6]
-  · simp (disch := decide) only [u₄.gpr, u₃.other, u₂.other, u₁.other, h.r11]
+  · simp (disch := decide) only [u₄.gpr, u₃.other, u₂.other, u₁.other, h.r7]
 
 /-! ## The whole function -/
 
@@ -419,11 +419,11 @@ theorem init_wp {s₀ : State} (h0 : initArm.pre s₀) :
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢; rcases hr with rfl | rfl <;> simp)
   rw [initPost_eq, ← List.append_nil (List.map _ _)]
   refine Spill.restoreBase_slots_ok (lo := 2176) (hi := 2196) (by decide) (by decide) (g := s₀.gpr)
-    (by rw [k₆.r11]; omega_arith)
+    (by rw [k₆.r7]; omega_arith)
     (fun d h₁ h₂ => by
-      rw [k₆.r11, k₆.rd, k₆.wr, hp.rd, hp.wr]
+      rw [k₆.r7, k₆.rd, k₆.wr, hp.rd, hp.wr]
       exact ⟨⟨State.addr S, 2560⟩, by simp, Offset.contains_base _ (by omega_arith) (by omega_arith)⟩)
-    (by rw [k₆.r11]; exact fun p hp' => sv₆ p hp')
+    (by rw [k₆.r7]; exact fun p hp' => sv₆ p hp')
     fun s₇ hl₇ ho₇ m₇ _ _ sp₇ => WP.block_nil ⟨⟨fun r hr => ?_, by rw [sp₇, k₆.sp]⟩, ?_⟩
   · have hr' := hr
     simp only [preserved, List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -431,11 +431,11 @@ theorem init_wp {s₀ : State} (h0 : initArm.pre s₀) :
     · exact hl₇ (.r4, 2176) (by decide)
     · exact hl₇ (.r5, 2180) (by decide)
     · exact hl₇ (.r6, 2184) (by decide)
+    · exact hl₇ (.r7, 2188) (by decide)
     · rw [ho₇ _ (by decide)]; exact k₆.keep _ hr' (by decide) (by decide) (by decide) (by decide) (by decide)
     · rw [ho₇ _ (by decide)]; exact k₆.keep _ hr' (by decide) (by decide) (by decide) (by decide) (by decide)
     · rw [ho₇ _ (by decide)]; exact k₆.keep _ hr' (by decide) (by decide) (by decide) (by decide) (by decide)
     · rw [ho₇ _ (by decide)]; exact k₆.keep _ hr' (by decide) (by decide) (by decide) (by decide) (by decide)
-    · exact hl₇ (.r11, 2188) (by decide)
     · exact hl₇ (.lr, 2192) (by decide)
   · show Spec.Siv.KeyRepr s₇.mem (State.addr (s₀.gpr .r2))
       (Spec.Aes.bytesAt s₀.mem (State.addr (s₀.gpr .r0)) (s₀.gpr .r1).toNat)
@@ -530,7 +530,7 @@ def IK (sp₀ Kp Ct S : BitVec 32) (KL : Nat) (s : State) : Prop :=
   ∃ s₀ : State, s₀.sp = sp₀ ∧ IPre s₀ Kp Ct S KL ∧ IKeep s₀ Kp Ct S KL s
 
 theorem IK.regs {sp₀ Kp Ct S : BitVec 32} {KL : Nat} {s₁ s₂ : State} (h₁ : IK sp₀ Kp Ct S KL s₁)
-    (h₂ : IK sp₀ Kp Ct S KL s₂) : ∀ r ∈ ([.r4, .r5, .r6, .r11] : List Reg), s₁.gpr r = s₂.gpr r := by
+    (h₂ : IK sp₀ Kp Ct S KL s₂) : ∀ r ∈ ([.r4, .r5, .r6, .r7] : List Reg), s₁.gpr r = s₂.gpr r := by
   obtain ⟨_, _, _, k₁⟩ := h₁
   obtain ⟨_, _, _, k₂⟩ := h₂
   intro r hr
@@ -539,7 +539,7 @@ theorem IK.regs {sp₀ Kp Ct S : BitVec 32} {KL : Nat} {s₁ s₂ : State} (h₁
   · rw [k₁.r4, k₂.r4]
   · rw [k₁.r5, k₂.r5]
   · rw [k₁.r6, k₂.r6]
-  · rw [k₁.r11, k₂.r11]
+  · rw [k₁.r7, k₂.r7]
 
 /-- After a call, which keeps the callee-saved registers. -/
 theorem IK.call {sp₀ Kp Ct S : BitVec 32} {KL : Nat} {s s' : State} (h : IK sp₀ Kp Ct S KL s)
@@ -552,11 +552,11 @@ theorem init_ct' {sp₀ Kp Ct S : BitVec 32} {KL : Nat} :
     CT (fun s => s.sp = sp₀ ∧ IPre s Kp Ct S KL) init := by
   obtain ⟨_, hA⟩ : ∃ h, (Taint.check VG.Arm.taint (VG.Arm.Taint.ofRegs [.r0, .r1, .r2, .r3])
       (.block initPre) h).isSome = true := ⟨_, by taint_decide⟩
-  obtain ⟨_, hB⟩ : ∃ h, (Taint.check VG.Arm.taint (VG.Arm.Taint.ofRegs [.r4, .r5, .r6, .r11])
+  obtain ⟨_, hB⟩ : ∃ h, (Taint.check VG.Arm.taint (VG.Arm.Taint.ofRegs [.r4, .r5, .r6, .r7])
       (.block initMid₁) h).isSome = true := ⟨_, by taint_decide⟩
-  obtain ⟨_, hC⟩ : ∃ h, (Taint.check VG.Arm.taint (VG.Arm.Taint.ofRegs [.r4, .r5, .r6, .r11])
+  obtain ⟨_, hC⟩ : ∃ h, (Taint.check VG.Arm.taint (VG.Arm.Taint.ofRegs [.r4, .r5, .r6, .r7])
       (.block initMid₂) h).isSome = true := ⟨_, by taint_decide⟩
-  obtain ⟨_, hD⟩ : ∃ h, (Taint.check VG.Arm.taint (VG.Arm.Taint.ofRegs [.r11])
+  obtain ⟨_, hD⟩ : ∃ h, (Taint.check VG.Arm.taint (VG.Arm.Taint.ofRegs [.r7])
       (.block initPost) h).isSome = true := ⟨_, by taint_decide⟩
   refine CT.seq (J := fun s => IK sp₀ Kp Ct S KL s ∧ EArgs s Kp Ct S (KL / 2))
     (CT.taint _ (fun s₁ s₂ h₁ h₂ r hr => by

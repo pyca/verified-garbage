@@ -33,9 +33,9 @@ open VG VG.Arm VG.Impl.Mont.Arm VG.Impl.Mont VG.Impl.Weierstrass.Arm VG.Impl.Wei
 open VG.Proof.X25519.Arm (Rest Upd Mupd Fupd wp_mov op2_imm)
 
 /-- The registers a power or the ladder changes. -/
-def powClob : List Reg := .r10 :: .r11 :: clob
+def powClob : List Reg := .lr :: .r10 :: clob
 
-theorem r11_not_clob : Reg.r11 ∉ Mont.callClob := by decide
+theorem r11_not_clob : Reg.r10 ∉ Mont.callClob := by decide
 
 theorem clob_powClob : ∀ r ∈ Mont.callClob, r ∈ powClob := by decide
 
@@ -55,12 +55,12 @@ structure PowWk (P : PowCfg) (size wk : Nat) : Prop where
   bits : wk + 64 * P.M.n ≤ P.bits
   tmp_mtmp : P.tmp + 8 * P.M.n ≤ P.M.tmp ∨ P.M.tmp + 8 * P.M.n ≤ P.tmp
 
-/-- The loop's invariant at `r11 = j`: the accumulator reads as
+/-- The loop's invariant at `r10 = j`: the accumulator reads as
 `B^(e >>> j)`, for `B` what the base reads as at the start. -/
 structure PowInv (P : PowCfg) (wk : Nat) (base : Addr) (size m e : Nat) [NeZero m] (s₀ s : State)
     (j : Nat) : Prop where
   scr : Scr s base size
-  r11 : s.gpr .r11 = BitVec.ofNat 32 j
+  r10 : s.gpr .r10 = BitVec.ofNat 32 j
   keep : Rest powClob s₀ s
   unch : Unch base (powWx P wk) s₀.mem s.mem
   lt : wordsVal s.mem base P.acc P.M.n < m
@@ -105,13 +105,13 @@ theorem powBody_ok {P : PowCfg} {wk : Nat} {base : Addr} {size m e : Nat} [NeZer
       by rw [hI.unch.wordsVal hmo (by omega_arith)]; exact hM₀.val, hM₀.inv, hM₀.red⟩
   obtain hBs : wordsVal s.mem base P.base P.M.n = wordsVal s₀.mem base P.base P.M.n :=
     hI.unch.wordsVal hbw (by omega_arith)
-  -- `r11 -= 1` and `acc = acc²`.
+  -- `r10 -= 1` and `acc = acc²`.
   rw [powBody]
-  refine WP.seq (wp_decCounter hj hI.r11 fun s₁ u₁ => WP.block_nil ?_)
+  refine WP.seq (wp_decCounter hj hI.r10 fun s₁ u₁ => WP.block_nil ?_)
   have b₁ := u₁.gpr
   have hm₁ := u₁.mem
-  obtain hs₁ := hI.scr.of_rest (u₁.rest (ws := [.r11]) (by simp)) (by decide)
-  obtain hf₁ : Far s₁ base 8192 := (hf₀.of_rest hI.keep).of_rest (u₁.rest (ws := [.r11]) (by simp))
+  obtain hs₁ := hI.scr.of_rest (u₁.rest (ws := [.r10]) (by simp)) (by decide)
+  obtain hf₁ : Far s₁ base 8192 := (hf₀.of_rest hI.keep).of_rest (u₁.rest (ws := [.r10]) (by simp))
   refine WP.seq (WP.mono (Mont.mulCall_ok hF.ok hs₁ hf₁ (hF.fits hW.acc) (hF.fits hW.acc) (hF.fits hW.acc)
     (by rw [hF.k, hF.m, hm₁]; exact hI.lt)) fun s₂ ⟨K₂, lt₂, e₂⟩ => ?_)
   rw [hF.k, hF.m] at lt₂ e₂
@@ -165,7 +165,7 @@ theorem powBody_ok {P : PowCfg} {wk : Nat} {base : Addr} {size m e : Nat} [NeZer
       rcases hw with hw | rfl
       · have := hL.bits_w w hw; omega_arith
       · simp only; omega_arith) (by omega_using [hjn, hbl]), hbits _ (by omega_using [hjn, hnb])]
-  obtain hesi₃ : s₃.gpr .r11 = BitVec.ofNat 32 (j - 1) := by
+  obtain hesi₃ : s₃.gpr .r10 = BitVec.ofNat 32 (j - 1) := by
     rw [k₃.rest.gpr _ r11_not_clob, k₂.rest.gpr _ r11_not_clob, b₁]
   obtain hk₃ : Rest powClob s₀ s₃ :=
     ((hI.keep.trans (u₁.rest (by simp [powClob]))).trans (k₂.rest.mono clob_powClob)).trans
@@ -177,7 +177,7 @@ theorem powBody_ok {P : PowCfg} {wk : Nat} {base : Addr} {size m e : Nat} [NeZer
   refine VG.Proof.X25519.Arm.WP.append (sel_ok (e.testBit (j - 1)) (2 * P.M.n) hs₄ c₄ (o := P.acc) (a := P.acc)
     (b := P.tmp) (by omega_arith) (by omega_arith) (by omega_arith) (Or.inl (Nat.le_refl _)) (by omega_using [hat]))
     fun s₅ ⟨e₅, k₅, O₅⟩ => ?_
-  obtain hesi₅ : s₅.gpr .r11 = BitVec.ofNat 32 (j - 1) := by
+  obtain hesi₅ : s₅.gpr .r10 = BitVec.ofNat 32 (j - 1) := by
     rw [k₅.gpr _ (by decide), k₄.gpr _ (by decide), hesi₃]
   refine wp_testCounter (by omega_using [hjn, hbl]) hesi₅ fun s₆ f₆ z₆ => WP.block_nil ⟨⟨hs₄.of_rest (k₅.trans (f₆.rest _))
     (by decide), by rw [f₆.gpr, hesi₅], (hk₃.trans (k₄.mono (by simp [powClob, clob]))).trans
@@ -225,7 +225,7 @@ theorem pow_ok {P : PowCfg} {wk : Nat} {base : Addr} {size m e : Nat} [NeZero m]
   have hm₂ : s₂.mem = s₁.mem := u₂.mem
   obtain hv : wordsVal s₂.mem base P.acc P.M.n = wordsVal s.mem base P.one P.M.n := by
     rw [hm₂, wordsVal_eq_val32, e₁, ← wordsVal_eq_val32]
-  refine ⟨(hs.of_rest k₁ (by decide)).of_rest (u₂.rest (ws := [.r11]) (by simp)) (by decide), u₂.gpr,
+  refine ⟨(hs.of_rest k₁ (by decide)).of_rest (u₂.rest (ws := [.r10]) (by simp)) (by decide), u₂.gpr,
     (k₁.mono (by simp [powClob, clob])).trans (u₂.rest (by simp [powClob])), ?_, ?_, ?_⟩
   · rw [hm₂]
     rw [show 4 * (2 * P.M.n) = 8 * P.M.n by omega_using []] at O₁
@@ -317,11 +317,11 @@ def Step (L : LadderCfg) (C : Curve) (base : Addr) (s : State) (k : Nat)
     Q j (if k.testBit j then X3 else X2) (if k.testBit j then Y3 else Y2)
       (if k.testBit j then Z3 else Z2)
 
-/-- The loop's invariant at `r11 = j`: `Q j` accepts what `R` holds. -/
+/-- The loop's invariant at `r10 = j`: `Q j` accepts what `R` holds. -/
 structure LadInv (L : LadderCfg) (wk : Nat) (C : Curve) (base : Addr) (size : Nat)
     (Q : Nat → Fe C → Fe C → Fe C → Prop) (s₀ s : State) (j : Nat) : Prop where
   scr : Scr s base size
-  r11 : s.gpr .r11 = BitVec.ofNat 32 j
+  r10 : s.gpr .r10 = BitVec.ofNat 32 j
   keep : Rest powClob s₀ s
   unch : Unch base (ladWx L wk) s₀.mem s.mem
   mod : ModOkW L.M size C.p s.mem base
@@ -386,11 +386,11 @@ theorem ladAdds_ok {L : LadderCfg} {wk : Nat} {C : Curve} {base : Addr} {size le
 theorem ladSel_ok {L : LadderCfg} {wk : Nat} {base : Addr} {size len : Nat} (hL : LadLay L size len)
     (hW : LadWk L size wk) (hb8 : L.bits < 8192) {s : State} (hs : Scr s base size) (hf : Far s base len)
     {t : Nat} (ht : t < L.nbits)
-    (hesi : s.gpr .r11 = BitVec.ofNat 32 t)
+    (hesi : s.gpr .r10 = BitVec.ofNat 32 t)
     {c : Bool} (hc : s.mem (off base (L.bits + t)) = if c then 1 else 0) :
     WP isa (.block (bitMask L.bits ++ selPt L.M.n L.R L.D L.T)) s
-      fun s' => Scr s' base size ∧ s'.gpr .r11 = BitVec.ofNat 32 t ∧
-        Rest [.r4, .r5, .r10] s s' ∧
+      fun s' => Scr s' base size ∧ s'.gpr .r10 = BitVec.ofNat 32 t ∧
+        Rest [.r4, .r5, .lr] s s' ∧
         Unch base [(L.R.x, 8 * L.M.n), (L.R.y, 8 * L.M.n), (L.R.z, 8 * L.M.n)] s.mem s'.mem ∧
         wordsVal s'.mem base L.R.x L.M.n =
           (if c then wordsVal s.mem base L.T.x L.M.n else wordsVal s.mem base L.D.x L.M.n) ∧
@@ -439,12 +439,12 @@ theorem ladderBody_ok {L : LadderCfg} {wk : Nat} {C : Curve} {base : Addr} {size
       (by have := hL.lay.le x (ladR_slots L x (mem_ladRo_ladR hx)); omega_arith)
   have hE : ∀ x ∈ ladRo L, tmv C L.M.n base s x = tmv C L.M.n base s₀ x := fun x hx => by
     rw [tmv, hro x hx]
-  -- `r11 -= 1`.
+  -- `r10 -= 1`.
   rw [ladderBody]
-  refine WP.seq (wp_decCounter hj hI.r11 fun s₁ u₁ => WP.block_nil ?_)
+  refine WP.seq (wp_decCounter hj hI.r10 fun s₁ u₁ => WP.block_nil ?_)
   have b₁ := u₁.gpr
   have hm₁ := u₁.mem
-  have k₁ : Rest [.r11] s s₁ := u₁.rest (by simp)
+  have k₁ : Rest [.r10] s s₁ := u₁.rest (by simp)
   have I₁ : Inv L.M base size C.p (· ∈ ladSlots L) (ladR L) (tmv C L.M.n base s) s₁ := by
     refine ⟨hI.scr.of_rest k₁ (by decide), hm₁ ▸ hI.mod, ladR_slots L, fun x hx => ?_,
       fun x _ => by rw [tmv, hm₁], ?_⟩
@@ -468,7 +468,7 @@ theorem ladderBody_ok {L : LadderCfg} {wk : Nat} {C : Curve} {base : Addr} {size
       rcases hw with hw | rfl
       · have := hL.bits_w w hw; omega_arith
       · simp only; omega_arith) (by omega_arith), hbits _ (by omega_arith)]
-  have hesi₃ : s₃.gpr .r11 = BitVec.ofNat 32 (j - 1) := by
+  have hesi₃ : s₃.gpr .r10 = BitVec.ofNat 32 (j - 1) := by
     rw [A.keep.gpr _ r11_not_clob, b₁]
   have hstep := hstep (j - 1) (by omega_arith) (tmv C L.M.n base s L.R.x) (tmv C L.M.n base s L.R.y)
     (tmv C L.M.n base s L.R.z) X2 Y2 Z2 X3 Y3 Z3 (by rw [Nat.sub_add_cancel hj]; exact hI.q)
@@ -554,7 +554,7 @@ theorem ladder_ok {L : LadderCfg} {wk : Nat} {C : Curve} {base : Addr} {size k :
       hstep hbits h1 h2 hi)
     (fun s' hi => ⟨hi.keep, hi.unch, hi.mod, hi.lt, hi.q⟩)
     hnb.1 ?_
-  refine ⟨hs.of_rest (u₁.rest (ws := [.r11]) (by simp)) (by decide), u₁.gpr, u₁.rest (by simp [powClob]),
+  refine ⟨hs.of_rest (u₁.rest (ws := [.r10]) (by simp)) (by decide), u₁.gpr, u₁.rest (by simp [powClob]),
     by rw [hm₁]; exact Unch.refl _ _ _, hm₁ ▸ hM,
     fun x hx => by rw [hm₁]; exact hlt x (List.mem_append_right _ hx), ?_⟩
   simp only [tmv, hm₁]

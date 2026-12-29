@@ -7,9 +7,9 @@ public import VerifiedGarbage.Impl.Argon2.Arm.Initial
 
 The whole matrix is cleared, then `vg_argon2_hprime` computes the first two
 blocks of every lane, B[lane][column] = H′(1024, H₀ ‖ LE32(column) ‖
-LE32(lane)), from the 72 bytes at the start of the locals (`r11`), with
+LE32(lane)), from the 72 bytes at the start of the locals (`r8`), with
 `scratch` as its working space. `r5` counts the lanes and `r6` points to
-the block being initialized; both are kept across the calls, as `r11` is.
+the block being initialized; both are kept across the calls, as `r8` is.
 -/
 
 @[expose] public section
@@ -36,7 +36,7 @@ def clear : Prog isa := .seq (.block clearSetup) (.loop (.block clearWord) .ne)
 /-- B[r5][column], at `r6`. -/
 def initBlock (column : Nat) : Prog isa :=
   .seq (.block [.mov .r0 (.imm (BitVec.ofNat 32 column)), st columnOff .r0, st laneWordOff .r5,
-      .mov .r0 (.reg .r11), .mov .r1 (.imm 72), .mov .r2 (.reg .r6), .mov .r3 (.imm 1024),
+      .mov .r0 (.reg .r8), .mov .r1 (.imm 72), .mov .r2 (.reg .r6), .mov .r3 (.imm 1024),
       ld .r12 (argOff scratchArg)])
     hPrimeCall
 

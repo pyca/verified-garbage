@@ -232,7 +232,7 @@ structure LInv (c : Core) (S : CoreSpec c) (M : Mode) (s₀ : State) (k : Nat) (
   r6 : s.gpr .r6 = Dp c s₀ + BitVec.ofNat 32 (c.ds M * k)
   r7 : s.gpr .r7 = BitVec.ofNat 32 (N c s₀ - k)
   r8 : s.gpr .r8 = Sc c s₀
-  r11 : c.rounds = true → s.gpr .r11 = Rp s₀
+  r10 : c.rounds = true → s.gpr .r10 = Rp s₀
   sp : s.sp = s₀.sp
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
@@ -395,14 +395,14 @@ theorem argR_contains (hF : s₀.sp.toNat + argBytes c ≤ 2 ^ 32) {i : Nat} (hi
 /-- The rest of the prologue: the IV to the chaining block, and Z. -/
 theorem prologue_tail {s₇ : State} (r4 : s₇.gpr .r4 = Kp s₀) (r5 : s₇.gpr .r5 = Ivp c s₀)
     (r6 : s₇.gpr .r6 = Dp c s₀) (r7 : s₇.gpr .r7 = nArg c s₀) (r8 : s₇.gpr .r8 = Sc c s₀)
-    (r11 : c.rounds = true → s₇.gpr .r11 = Rp s₀) (rd₇ : s₇.rd = s₀.rd) (wr₇ : s₇.wr = s₀.wr)
+    (r10 : c.rounds = true → s₇.gpr .r10 = Rp s₀) (rd₇ : s₇.rd = s₀.rd) (wr₇ : s₇.wr = s₀.wr)
     (sp₇ : s₇.sp = s₀.sp) (m₇ : s₇.mem = savedMem c s₀) :
     WP isa (.block ((List.range c.bw).flatMap (copyWord .r8 .r5 oOff 0) ++
       ([.cmp .r7 (.imm 0)] : List Instr))) s₇ fun s => LInv c S M s₀ 0 s ∧ s.z = decide (N c s₀ = 0) := by
   rw [WP.block_append_iff]
   refine WP.mono (copyN_wp (hp.npreIv r8 r5 rd₇ wr₇)) fun s₈ hi => wp_cmp (op2_imm (by decide)) fun s₉ f₉ z₉ =>
     WP.block_nil ?_
-  obtain g : ∀ r, r ≠ .r9 → r ≠ .r10 → s₉.gpr r = s₇.gpr r := fun r a b => by rw [f₉.gpr, hi.regs r a b]
+  obtain g : ∀ r, r ≠ .r9 → r ≠ .r3 → s₉.gpr r = s₇.gpr r := fun r a b => by rw [f₉.gpr, hi.regs r a b]
   obtain ⟨fr, dt, oo, tt⟩ := prologue_mem hp
   obtain m₉ : s₉.mem = over (savedMem c s₀) (oA c s₀) (4 * c.bw) fun i =>
       savedMem c s₀ (State.addr (Ivp c s₀) + BitVec.ofNat 64 0 + BitVec.ofNat 64 i) := by
@@ -411,7 +411,7 @@ theorem prologue_tail {s₇ : State} (r4 : s₇.gpr .r4 = Kp s₀) (r5 : s₇.gp
   refine ⟨⟨by rw [g _ (by decide) (by decide), r4], by rw [g _ (by decide) (by decide), r5],
     by rw [g _ (by decide) (by decide), r6, Nat.mul_zero, BitVec.add_zero],
     by rw [g _ (by decide) (by decide), r7, a0, Nat.sub_zero], by rw [g _ (by decide) (by decide), r8],
-    fun hr => by rw [g _ (by decide) (by decide), r11 hr],
+    fun hr => by rw [g _ (by decide) (by decide), r10 hr],
     by rw [f₉.sp, hi.sp, sp₇], by rw [f₉.rd, hi.rd, rd₇], by rw [f₉.wr, hi.wr, wr₇], by rw [m₉]; exact fr,
     by rw [m₉, dt]; simp [rK, runSeq], by rw [m₉, oo]; simp [rK, runSeq], by rw [m₉, tt]; simp [rK, runSeq]⟩, ?_⟩
   rw [z₉, show s₈.gpr .r7 = s₇.gpr .r7 from hi.regs _ (by decide) (by decide), r7, a0]
@@ -790,7 +790,7 @@ theorem UPre.frame_entry {m₁ m₂ : Mem} {k : Nat} (hk : k < N c s₀)
 
 /-- What the code before the call leaves. -/
 structure PreA (s₀ : State) (k : Nat) (b : Blks) (s s₂ : State) : Prop where
-  regs : ∀ x, x ≠ .r0 → x ≠ .r1 → x ≠ .r2 → x ≠ .r3 → x ≠ .r9 → x ≠ .r10 → x ≠ .r12 → s₂.gpr x = s.gpr x
+  regs : ∀ x, x ≠ .r0 → x ≠ .r1 → x ≠ .r2 → x ≠ .r3 → x ≠ .r9 → x ≠ .r3 → x ≠ .r12 → s₂.gpr x = s.gpr x
   r0 : s₂.gpr .r0 = Kp s₀
   r1 : c.rounds = true → s₂.gpr .r1 = Rp s₀
   rD : s₂.gpr c.dReg = bt c (Dk s₀ c M k) (Sc c s₀) M.tgt
@@ -817,8 +817,8 @@ theorem pre_wp (hM : ModeOk c M) {k : Nat} (hk : k < N c s₀) {s : State} (h : 
   obtain hne : (c.base M.tgt).1 ≠ .r0 ∧ (c.base M.tgt).1 ≠ .r1 := by cases M.tgt <;> simp [Core.base]
   simp only [Core.callArgs, mov]
   refine wp_mov (op2_reg _ _) fun s₂ u₂ => ?_
-  obtain h11 : c.rounds = true → s₂.gpr .r11 = Rp s₀ := fun hr => by
-    rw [u₂.other _ (by decide), h₁.regs _ (by decide) (by decide), h.r11 hr]
+  obtain h11 : c.rounds = true → s₂.gpr .r10 = Rp s₀ := fun hr => by
+    rw [u₂.other _ (by decide), h₁.regs _ (by decide) (by decide), h.r10 hr]
   obtain bt₂ : s₂.gpr (c.base M.tgt).1 + BitVec.ofNat 32 (c.base M.tgt).2 = bt c (Dk s₀ c M k) (Sc c s₀) M.tgt := by
     rw [u₂.other _ hne.1, hbt]
   cases hr : c.rounds
@@ -970,7 +970,7 @@ theorem body_ok (hM : ModeOk c M) {k : Nat} (hk : k < N c s₀) {s : State} (h :
   refine WP.seq (VG.Arm.WP.mono_syms (pre_wp hp hM hk h) fun s₂ a sy₂ => ?_)
   refine WP.seq (WP.mono (call_wp S (a.callPre hp hM hk h (sy₂.trans hsy))) fun s₃ cp => ?_)
   obtain hb₂ := call_blks hp hM hk h a cp
-  obtain g₃ : ∀ r ∈ preserved, r ≠ .lr → r ≠ .r9 → r ≠ .r10 → s₃.gpr r = s.gpr r := fun r hr hl h9 h10 => by
+  obtain g₃ : ∀ r ∈ preserved, r ≠ .lr → r ≠ .r9 → r ≠ .r3 → s₃.gpr r = s.gpr r := fun r hr hl h9 h10 => by
     rw [cp.saved r hr hl, a.regs r (by rintro rfl; simp [preserved] at hr) (by rintro rfl; simp [preserved] at hr)
       (by rintro rfl; simp [preserved] at hr) (by rintro rfl; simp [preserved] at hr) h9 h10
       (by rintro rfl; simp [preserved] at hr)]
@@ -1006,7 +1006,7 @@ theorem body_ok (hM : ModeOk c M) {k : Nat} (hk : k < N c s₀) {s : State} (h :
       MdStream.Arm.sub_ofNat (by omega_arith), Nat.sub_sub]
   · rw [u₆.other _ (by decide), u₅.other _ (by decide), h₄.regs _ (by decide) (by decide), r8]
   · rw [u₆.other _ (by decide), u₅.other _ (by decide), h₄.regs _ (by decide) (by decide),
-      g₃ _ (by decide) (by decide) (by decide) (by decide), h.r11 hr]
+      g₃ _ (by decide) (by decide) (by decide) (by decide), h.r10 hr]
   · rw [u₆.sp, u₅.sp, h₄.sp, cp.sp, a.sp, h.sp]
   · rw [u₆.rd, u₅.rd, h₄.rd, cp.rd, a.rd, h.rd]
   · rw [u₆.wr, u₅.wr, h₄.wr, wr₃]
@@ -1086,7 +1086,7 @@ open VG.Proof.MdStream.Arm (eval_eq eval_ne)
 /-- The registers the loop keeps public: those of the arguments, and of the
 number of rounds if the core takes one. -/
 def loopRegs (c : Core) : List Reg :=
-  if c.rounds then [.r4, .r5, .r6, .r7, .r8, .r11] else [.r4, .r5, .r6, .r7, .r8]
+  if c.rounds then [.r4, .r5, .r6, .r7, .r8, .r10] else [.r4, .r5, .r6, .r7, .r8]
 
 /-- The taint checks of the code between the calls of `c.seq M`. -/
 structure SeqTaint (c : Core) (M : Mode) : Prop where
@@ -1141,7 +1141,7 @@ theorem LInv.agree {k : Nat} {s₁ s₂ : State} (h₁ : LInv c S M s₀ k s₁)
     simp only [↓reduceIte, List.mem_cons, List.not_mem_nil, or_false] at hr'
     rcases hr' with h | h | h | h | h | rfl
     all_goals try (subst h; exact h5 _ (by simp))
-    rw [h₁.r11 hr, h₂.r11 hr, pub_R hq]
+    rw [h₁.r10 hr, h₂.r10 hr, pub_R hq]
 
 end
 
@@ -1166,7 +1166,7 @@ theorem afterCall {c : Core} {S : CoreSpec c} {M : Mode} {s₀ : State} {k : Nat
     (cp : CallPost c S s₂ (Kp s₀) (Rp s₀) (bt c (Dk s₀ c M k) (Sc c s₀) M.tgt) (Cs c s₀) s₃) :
     AfterCall c M s₀ k s₃ := by
   obtain ⟨_, s, hl, a, -⟩ := h
-  have g : ∀ r ∈ preserved, r ≠ .lr → r ≠ .r9 → r ≠ .r10 → s₃.gpr r = s.gpr r := fun r hr hl h9 h10 => by
+  have g : ∀ r ∈ preserved, r ≠ .lr → r ≠ .r9 → r ≠ .r3 → s₃.gpr r = s.gpr r := fun r hr hl h9 h10 => by
     rw [cp.saved r hr hl, a.regs r (by rintro rfl; simp [preserved] at hr) (by rintro rfl; simp [preserved] at hr)
       (by rintro rfl; simp [preserved] at hr) (by rintro rfl; simp [preserved] at hr) h9 h10
       (by rintro rfl; simp [preserved] at hr)]

@@ -15,7 +15,7 @@ vg_ecdh_p521:
 	str r10, [r12, #24]
 	str r11, [r12, #28]
 	str lr, [r12, #32]
-	mov lr, r0
+	str r0, [r12, #36]
 	ldr r4, [r1, #62]
 	rev r4, r4
 	str r4, [r12, #2296]
@@ -178,62 +178,60 @@ vg_ecdh_p521:
 	str r4, [r12, #2504]
 	mov r4, #0
 	str r4, [r12, #2508]
-	movw r10, #:lower16:({VG_P521_FRAME_CONSTS}
-	movt r10, #:upper16:({VG_P521_FRAME_CONSTS}
+	movw lr, #:lower16:({VG_P521_FRAME_CONSTS}
+	movt lr, #:upper16:({VG_P521_FRAME_CONSTS}
 2:
-	add r10, pc
+	add lr, pc
 3:
 	mov r9, r12
-	mov r11, #17
+	mov r10, #17
 20:
-	sub r11, r11, #1
-	ldr r4, [r10, #0]
-	ldr r5, [r10, #4]
+	sub r10, r10, #1
+	ldr r4, [lr, #0]
+	ldr r5, [lr, #4]
 	str r4, [r9, #64]
 	str r5, [r9, #68]
-	ldr r4, [r10, #8]
-	ldr r5, [r10, #12]
+	ldr r4, [lr, #8]
+	ldr r5, [lr, #12]
 	str r4, [r9, #72]
 	str r5, [r9, #76]
-	ldr r4, [r10, #16]
-	ldr r5, [r10, #20]
+	ldr r4, [lr, #16]
+	ldr r5, [lr, #20]
 	str r4, [r9, #80]
 	str r5, [r9, #84]
-	ldr r4, [r10, #24]
-	ldr r5, [r10, #28]
+	ldr r4, [lr, #24]
+	ldr r5, [lr, #28]
 	str r4, [r9, #88]
 	str r5, [r9, #92]
-	ldr r4, [r10, #32]
-	ldr r5, [r10, #36]
+	ldr r4, [lr, #32]
+	ldr r5, [lr, #36]
 	str r4, [r9, #96]
 	str r5, [r9, #100]
-	ldr r4, [r10, #40]
-	ldr r5, [r10, #44]
+	ldr r4, [lr, #40]
+	ldr r5, [lr, #44]
 	str r4, [r9, #104]
 	str r5, [r9, #108]
-	ldr r4, [r10, #48]
-	ldr r5, [r10, #52]
+	ldr r4, [lr, #48]
+	ldr r5, [lr, #52]
 	str r4, [r9, #112]
 	str r5, [r9, #116]
-	ldr r4, [r10, #56]
-	ldr r5, [r10, #60]
+	ldr r4, [lr, #56]
+	ldr r5, [lr, #60]
 	str r4, [r9, #120]
 	str r5, [r9, #124]
-	ldr r4, [r10, #64]
-	ldr r5, [r10, #68]
+	ldr r4, [lr, #64]
+	ldr r5, [lr, #68]
 	str r4, [r9, #128]
 	str r5, [r9, #132]
-	add r10, r10, #72
+	add lr, lr, #72
 	add r9, r9, #72
-	cmp r11, #0
+	cmp r10, #0
 	bne 20b
 	mov r4, #0
 	sub r4, r4, #1
 	str r4, [r12, #3232]
-	mov r6, lr
 	mov r8, r12
 	bl {vg_ec576_bit_tables}
-	mov lr, r6
 	movw r4, #0
 	movt r4, #0
 	str r4, [r12, #2872]
@@ -462,82 +460,58 @@ vg_ecdh_p521:
 	and r4, r4, r5
 	str r4, [r12, #3232]
 	add r9, r12, #0
-	mov r10, lr
 	mov r0, r12
 	bl {vg_ec576_check_lt_p}
-	mov lr, r10
 	add r9, r12, #216
-	mov r10, lr
 	mov r0, r12
 	bl {vg_ec576_check_lt_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #2512
 	movw r2, #2440
 	movw r3, #2872
 	bl {vg_p521_mul_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #2584
 	movw r2, #2656
 	movw r3, #2872
 	bl {vg_p521_mul_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #2728
 	movw r2, #2584
 	movw r3, #2584
 	bl {vg_p521_mul_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #3016
 	movw r2, #2512
 	movw r3, #2512
 	bl {vg_p521_mul_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #3088
 	movw r2, #3016
 	movw r3, #2512
 	bl {vg_p521_mul_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #3016
 	movw r2, #496
 	movw r3, #2512
 	bl {vg_p521_mul_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #2800
 	movw r2, #3088
 	movw r3, #3016
 	bl {vg_p521_add_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #3088
 	movw r2, #2800
 	movw r3, #2944
 	bl {vg_p521_add_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #3016
 	movw r2, #2728
 	movw r3, #3088
 	bl {vg_p521_sub_mod_p}
-	mov lr, r10
-	mov r6, lr
 	mov r0, r12
 	bl {vg_ec576_select_on_curve}
-	mov lr, r6
 	ldr r4, [r12, #2800]
 	str r4, [r12, #1072]
 	ldr r4, [r12, #2804]
@@ -610,32 +584,22 @@ vg_ecdh_p521:
 	str r4, [r12, #1208]
 	ldr r4, [r12, #3228]
 	str r4, [r12, #1212]
-	mov r10, lr
 	mov r0, r12
 	bl {vg_p521_mul}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	bl {vg_p521_inv_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #2512
 	movw r2, #1072
 	movw r3, #2152
 	bl {vg_p521_mul_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #2584
 	movw r2, #2512
 	movw r3, #352
 	bl {vg_p521_mul_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	bl {vg_ec576_check_range_d}
-	mov lr, r10
 	ldr r5, [r12, #1216]
 	ldr r4, [r12, #1220]
 	orr r5, r5, r4
@@ -680,6 +644,7 @@ vg_ecdh_p521:
 	ldr r4, [r12, #3232]
 	and r4, r4, r5
 	str r4, [r12, #3232]
+	ldr lr, [r12, #36]
 	ldr r10, [r12, #3232]
 	ldr r4, [r12, #2584]
 	and r4, r4, r10
@@ -779,7 +744,7 @@ vg_ecdh_p521_umaal:
 	str r10, [r12, #24]
 	str r11, [r12, #28]
 	str lr, [r12, #32]
-	mov lr, r0
+	str r0, [r12, #36]
 	ldr r4, [r1, #62]
 	rev r4, r4
 	str r4, [r12, #2296]
@@ -942,62 +907,60 @@ vg_ecdh_p521_umaal:
 	str r4, [r12, #2504]
 	mov r4, #0
 	str r4, [r12, #2508]
-	movw r10, #:lower16:({VG_P521_FRAME_CONSTS}
-	movt r10, #:upper16:({VG_P521_FRAME_CONSTS}
+	movw lr, #:lower16:({VG_P521_FRAME_CONSTS}
+	movt lr, #:upper16:({VG_P521_FRAME_CONSTS}
 2:
-	add r10, pc
+	add lr, pc
 3:
 	mov r9, r12
-	mov r11, #17
+	mov r10, #17
 20:
-	sub r11, r11, #1
-	ldr r4, [r10, #0]
-	ldr r5, [r10, #4]
+	sub r10, r10, #1
+	ldr r4, [lr, #0]
+	ldr r5, [lr, #4]
 	str r4, [r9, #64]
 	str r5, [r9, #68]
-	ldr r4, [r10, #8]
-	ldr r5, [r10, #12]
+	ldr r4, [lr, #8]
+	ldr r5, [lr, #12]
 	str r4, [r9, #72]
 	str r5, [r9, #76]
-	ldr r4, [r10, #16]
-	ldr r5, [r10, #20]
+	ldr r4, [lr, #16]
+	ldr r5, [lr, #20]
 	str r4, [r9, #80]
 	str r5, [r9, #84]
-	ldr r4, [r10, #24]
-	ldr r5, [r10, #28]
+	ldr r4, [lr, #24]
+	ldr r5, [lr, #28]
 	str r4, [r9, #88]
 	str r5, [r9, #92]
-	ldr r4, [r10, #32]
-	ldr r5, [r10, #36]
+	ldr r4, [lr, #32]
+	ldr r5, [lr, #36]
 	str r4, [r9, #96]
 	str r5, [r9, #100]
-	ldr r4, [r10, #40]
-	ldr r5, [r10, #44]
+	ldr r4, [lr, #40]
+	ldr r5, [lr, #44]
 	str r4, [r9, #104]
 	str r5, [r9, #108]
-	ldr r4, [r10, #48]
-	ldr r5, [r10, #52]
+	ldr r4, [lr, #48]
+	ldr r5, [lr, #52]
 	str r4, [r9, #112]
 	str r5, [r9, #116]
-	ldr r4, [r10, #56]
-	ldr r5, [r10, #60]
+	ldr r4, [lr, #56]
+	ldr r5, [lr, #60]
 	str r4, [r9, #120]
 	str r5, [r9, #124]
-	ldr r4, [r10, #64]
-	ldr r5, [r10, #68]
+	ldr r4, [lr, #64]
+	ldr r5, [lr, #68]
 	str r4, [r9, #128]
 	str r5, [r9, #132]
-	add r10, r10, #72
+	add lr, lr, #72
 	add r9, r9, #72
-	cmp r11, #0
+	cmp r10, #0
 	bne 20b
 	mov r4, #0
 	sub r4, r4, #1
 	str r4, [r12, #3232]
-	mov r6, lr
 	mov r8, r12
 	bl {vg_ec576_bit_tables}
-	mov lr, r6
 	movw r4, #0
 	movt r4, #0
 	str r4, [r12, #2872]
@@ -1226,82 +1189,58 @@ vg_ecdh_p521_umaal:
 	and r4, r4, r5
 	str r4, [r12, #3232]
 	add r9, r12, #0
-	mov r10, lr
 	mov r0, r12
 	bl {vg_ec576_check_lt_p}
-	mov lr, r10
 	add r9, r12, #216
-	mov r10, lr
 	mov r0, r12
 	bl {vg_ec576_check_lt_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #2512
 	movw r2, #2440
 	movw r3, #2872
 	bl {vg_p521_mul_mod_p_umaal}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #2584
 	movw r2, #2656
 	movw r3, #2872
 	bl {vg_p521_mul_mod_p_umaal}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #2728
 	movw r2, #2584
 	movw r3, #2584
 	bl {vg_p521_mul_mod_p_umaal}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #3016
 	movw r2, #2512
 	movw r3, #2512
 	bl {vg_p521_mul_mod_p_umaal}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #3088
 	movw r2, #3016
 	movw r3, #2512
 	bl {vg_p521_mul_mod_p_umaal}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #3016
 	movw r2, #496
 	movw r3, #2512
 	bl {vg_p521_mul_mod_p_umaal}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #2800
 	movw r2, #3088
 	movw r3, #3016
 	bl {vg_p521_add_mod_p_umaal}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #3088
 	movw r2, #2800
 	movw r3, #2944
 	bl {vg_p521_add_mod_p_umaal}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #3016
 	movw r2, #2728
 	movw r3, #3088
 	bl {vg_p521_sub_mod_p_umaal}
-	mov lr, r10
-	mov r6, lr
 	mov r0, r12
 	bl {vg_ec576_select_on_curve}
-	mov lr, r6
 	ldr r4, [r12, #2800]
 	str r4, [r12, #1072]
 	ldr r4, [r12, #2804]
@@ -1374,32 +1313,22 @@ vg_ecdh_p521_umaal:
 	str r4, [r12, #1208]
 	ldr r4, [r12, #3228]
 	str r4, [r12, #1212]
-	mov r10, lr
 	mov r0, r12
 	bl {vg_p521_mul_umaal}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	bl {vg_p521_inv_mod_p_umaal}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #2512
 	movw r2, #1072
 	movw r3, #2152
 	bl {vg_p521_mul_mod_p_umaal}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #2584
 	movw r2, #2512
 	movw r3, #352
 	bl {vg_p521_mul_mod_p_umaal}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	bl {vg_ec576_check_range_d}
-	mov lr, r10
 	ldr r5, [r12, #1216]
 	ldr r4, [r12, #1220]
 	orr r5, r5, r4
@@ -1444,6 +1373,7 @@ vg_ecdh_p521_umaal:
 	ldr r4, [r12, #3232]
 	and r4, r4, r5
 	str r4, [r12, #3232]
+	ldr lr, [r12, #36]
 	ldr r10, [r12, #3232]
 	ldr r4, [r12, #2584]
 	and r4, r4, r10

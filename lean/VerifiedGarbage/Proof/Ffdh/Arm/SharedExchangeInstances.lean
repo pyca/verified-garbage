@@ -136,10 +136,10 @@ theorem main_ok (backend : MontBackend) (s : State) {p : Inputs} {slots : List N
   rintro w ⟨readyW, flag, arraysW, frameW, restW⟩
   have contextW := contextV.after_workspace frameW restW readyW.ptr (fun d hd => (stableSlots_at stable hd).1)
   have valueW := (arraysW 6 op6 (by decide)).trans power
-  have flagW : w.gpr .r11 = if sharedAccepted p yb xb then 1 else 0 := by
+  have flagW : w.gpr .r5 = if sharedAccepted p yb xb then 1 else 0 := by
     rw [power, modV] at flag
-    change w.gpr .r11 = if decide (1 < sharedValue p yb xb ∧ sharedValue p yb xb < p.P - 1) = true then 1 else 0
-    change w.gpr .r11 = (if 1 < sharedValue p yb xb ∧ sharedValue p yb xb < p.P - 1 then 1 else 0) at flag
+    change w.gpr .r5 = if decide (1 < sharedValue p yb xb ∧ sharedValue p yb xb < p.P - 1) = true then 1 else 0
+    change w.gpr .r5 = (if 1 < sharedValue p yb xb ∧ sharedValue p yb xb < p.P - 1 then 1 else 0) at flag
     simpa only [decide_eq_true_eq] using flag
   have valueFit : numAt w.mem (State.addr p.base) p.w 6 < 2 ^ (8 * p.k) := by
     rw [valueW, VG.Proof.Bignum.powMod_eq]

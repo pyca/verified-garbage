@@ -33,15 +33,15 @@ open VG.Proof.MlKem.Arm.Add (ptr_succ)
 section
 variable {s : State} {x y c a : BitVec 32}
 
-theorem cmpBody_ok (h0 : s.gpr .r0 = x) (h1 : s.gpr .r1 = y) (h9 : s.gpr .r9 = c) (h12 : s.gpr .r12 = a)
+theorem cmpBody_ok (h0 : s.gpr .r0 = x) (h1 : s.gpr .r1 = y) (h9 : s.gpr .lr = c) (h12 : s.gpr .r12 = a)
     (ir0 : InRegions (s.rd ++ s.wr) (State.addr (x + BitVec.ofNat 32 0)) 1)
     (ir1 : InRegions (s.rd ++ s.wr) (State.addr (y + BitVec.ofNat 32 0)) 1) :
     WP isa (.block cmpBody) s fun s' =>
-      s'.gpr .r0 = x + 1 ∧ s'.gpr .r1 = y + 1 ∧ s'.gpr .r9 = c - 1 ∧ s'.z = (c - 1 == 0) ∧
+      s'.gpr .r0 = x + 1 ∧ s'.gpr .r1 = y + 1 ∧ s'.gpr .lr = c - 1 ∧ s'.z = (c - 1 == 0) ∧
       s'.gpr .r12 = a ||| ((s.mem (State.addr (x + BitVec.ofNat 32 0))).setWidth 32 ^^^
         (s.mem (State.addr (y + BitVec.ofNat 32 0))).setWidth 32) ∧
       s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧
-      ∀ r ∈ preserved, r ≠ .r9 → s'.gpr r = s.gpr r := by
+      ∀ r ∈ preserved, r ≠ .lr → s'.gpr r = s.gpr r := by
   run_block [cmpBody, h0, h1, h9, h12, ir0, ir1, preserved,
     List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true, and_self, and_true]
 
@@ -51,8 +51,8 @@ end
 structure CmpInv (S D : BitVec 32) (len : Nat) (s₀ : State) (k : Nat) (s : State) : Prop where
   r0 : s.gpr .r0 = S + BitVec.ofNat 32 (1 * k)
   r1 : s.gpr .r1 = D + BitVec.ofNat 32 (1 * k)
-  r9 : s.gpr .r9 = BitVec.ofNat 32 (1 * (len - k))
-  cs : ∀ r ∈ preserved, r ≠ .r9 → s.gpr r = s₀.gpr r
+  lr : s.gpr .lr = BitVec.ofNat 32 (1 * (len - k))
+  cs : ∀ r ∈ preserved, r ≠ .lr → s.gpr r = s₀.gpr r
   mem : s.mem = s₀.mem
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
@@ -77,14 +77,14 @@ theorem cmp_step {S D : BitVec 32} {len : Nat} {s₀ : State} (fS : S.toNat + le
     contains_off (by omega_arith) (by omega_arith)
   have cD : (⟨State.addr D, len⟩ : Region).Contains (State.addr D + BitVec.ofNat 64 k) 1 :=
     contains_off (by omega_arith) (by omega_arith)
-  refine WP.mono (cmpBody_ok h.r0 h.r1 h.r9 rfl
+  refine WP.mono (cmpBody_ok h.r0 h.r1 h.lr rfl
     (by rw [eS, h.rd, h.wr]; exact cr _ _ ⟨_, List.mem_cons_self .., cS⟩)
     (by rw [eD, h.rd, h.wr]; exact cr _ _ ⟨_, List.mem_cons_of_mem _ (List.mem_singleton_self _), cD⟩))
-    fun s' ⟨r0, r1, r9, z, r12, m, rd, wr, sp, cs⟩ => ⟨⟨?_, ?_, ?_, fun r hr h9 => (cs r hr h9).trans (h.cs r hr h9),
+    fun s' ⟨r0, r1, lr, z, r12, m, rd, wr, sp, cs⟩ => ⟨⟨?_, ?_, ?_, fun r hr h9 => (cs r hr h9).trans (h.cs r hr h9),
       m.trans h.mem, rd.trans h.rd, wr.trans h.wr, sp.trans h.sp, ?_, ?_⟩, ?_⟩
   · rw [r0]; exact ptr_succ _ 1 k
   · rw [r1]; exact ptr_succ _ 1 k
-  · rw [r9]; exact count_sub (k := 1) hk
+  · rw [lr]; exact count_sub (k := 1) hk
   · rw [r12, BitVec.toNat_or, BitVec.toNat_xor]
     have ha := h.lt
     have hx := (s.mem (State.addr (S + BitVec.ofNat 32 (1 * k) + BitVec.ofNat 32 0))).isLt
@@ -106,9 +106,9 @@ theorem cmp_step {S D : BitVec 32} {len : Nat} {s₀ : State} (fS : S.toNat + le
 theorem cmpArgs_ok {K : KemLay} (hK : K.WF) {s : State} {P C : BitVec 32} (h7 : s.gpr .r7 = P)
     (h6 : s.gpr .r6 = C) :
     WP isa (.block [.mov .r0 (.reg .r6), ptrTo .r1 .r7 K.oCt, .mov .r12 (.imm 0),
-      .mov .r9 (.imm (BitVec.ofNat 32 K.ctLen))]) s
+      .mov .lr (.imm (BitVec.ofNat 32 K.ctLen))]) s
       fun s' => s'.gpr .r0 = C ∧ s'.gpr .r1 = P + BitVec.ofNat 32 K.oCt ∧ s'.gpr .r12 = 0 ∧
-        s'.gpr .r9 = BitVec.ofNat 32 K.ctLen ∧ (∀ r ∈ preserved, r ≠ .r9 → s'.gpr r = s.gpr r) ∧
+        s'.gpr .lr = BitVec.ofNat 32 K.ctLen ∧ (∀ r ∈ preserved, r ≠ .lr → s'.gpr r = s.gpr r) ∧
         s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp := by
   have e1 : encodable (BitVec.ofNat 32 K.oCt) = true := hK.enc (by omega_arith)
   have e2 : encodable (0 : BitVec 32) = true := by decide
@@ -121,7 +121,7 @@ and at `P + K.oCt` (`r7 = P`) are equal. -/
 theorem compare_ok {K : KemLay} (hK : K.WF) {s : State} {P C : BitVec 32} (h7 : s.gpr .r7 = P)
     (h6 : s.gpr .r6 = C) (fC : C.toNat + K.ctLen ≤ 2 ^ 32) (fD : (P + BitVec.ofNat 32 K.oCt).toNat + K.ctLen ≤ 2 ^ 32)
     (cr : Covers [⟨State.addr C, K.ctLen⟩, ⟨State.addr (P + BitVec.ofNat 32 K.oCt), K.ctLen⟩] (s.rd ++ s.wr)) :
-    WP isa K.compare s fun s' => (∀ r ∈ preserved, r ≠ .r9 → s'.gpr r = s.gpr r) ∧ s'.mem = s.mem ∧
+    WP isa K.compare s fun s' => (∀ r ∈ preserved, r ≠ .lr → s'.gpr r = s.gpr r) ∧ s'.mem = s.mem ∧
       s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧ (s'.gpr .r12).toNat < 256 ∧
       (s'.gpr .r12 = 0 ↔
         bytesAt s.mem (State.addr C) K.ctLen = bytesAt s.mem (State.addr (P + BitVec.ofNat 32 K.oCt)) K.ctLen) := by

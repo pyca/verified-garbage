@@ -685,13 +685,13 @@ theorem mulPow_ok (hc : BaseCfgOk c) (hC : Law c.C) {base : Addr} {s : State} (h
       cases hma : c.mulAdd
       · show WP isa c.mulFn s₂ _
         rw [← Code.inline_of_noCalls (hnc hma)]
-        refine WP.mono (mulFn_ok hc h4 hC (mulFn_eq_of_noCalls (hnc hma)) hs₂ ((e₂ (by decide) (by decide)).trans F.mp)
+        refine WP.mono (mulFn_ok hc hC (mulFn_eq_of_noCalls (hnc hma)) hs₂ ((e₂ (by decide) (by decide)).trans F.mp)
           ((e₂ (by decide) (by decide)).trans F.zero) ((e₂ (by decide) (by decide)).trans F.onep)
           ((e₂ (by decide) (by decide)).trans F.ap) ((e₂ (by decide) (by decide)).trans F.b3p)
           (by rw [rx₂]; exact hpx) (by rw [ry₂]; exact hpy) (by rw [eP]; exact hP))
           fun s₃ ⟨K₃, U₃, M₃, L₃, R₃⟩ => cont (sub (by decide)) K₃ U₃ M₃ L₃ (by rw [eP, kk₂, hk] at R₃; exact R₃)
       · show WP isa c.mulFnA.inline s₂ _
-        refine WP.mono (mulFnA_ok hc h4 hC (hnca hma) hs₂ ((e₂ (by decide) (by decide)).trans F.mp)
+        refine WP.mono (mulFnA_ok hc hC (hnca hma) hs₂ ((e₂ (by decide) (by decide)).trans F.mp)
           ((e₂ (by decide) (by decide)).trans F.zero) ((e₂ (by decide) (by decide)).trans F.onep)
           ((e₂ (by decide) (by decide)).trans F.ap)
           (by rw [rx₂]; exact hpx) (by rw [ry₂]; exact hpy) (by rw [eP]; exact hP))

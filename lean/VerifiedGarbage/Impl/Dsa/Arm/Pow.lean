@@ -13,7 +13,7 @@ windows over the exponent its own. The working space is in `r0`, which it keeps 
 saves `r4`–`r11` and `lr` in the header, from its byte 8 on, past `m'`, and
 restores them on return.
 
-A caller (`call`) keeps its working space's base, in `r12`, in `r11` across
+A caller (`call`) keeps its working space's base, in `r12`, in `r10` across
 the call, which leaves unknown values in `r12` and `lr` (`Arm.call`).
 -/
 
@@ -37,18 +37,18 @@ def restore : List Instr := slots.map fun (r, o) => .ldr r .r12 o
 
 The table of the base's powers (`table`) and `R mod m` in slot 9, from the context its caller set
 up. Its working space is in `r0`, kept in `r12`. The header's saves are its caller's, so it saves
-`r11` in the header past them, at byte 44, and `r4`–`r10` and `lr` in slot 28, which a single power
+`r4`–`r10` and `lr` in slot 28, which a single power
 does not use, through `r0`. -/
 
 /-- Each register saved in slot 28 and its offset there. -/
 def slotsP : List (Reg × Nat) := Context.regs.zipIdx.map fun (r, i) => (r, 4 * i)
 
 def saveP (n : Nat) : Prog isa :=
-  .seq (.block [.mov .r12 (.reg .r0), .str .r11 .r12 44])
+  .seq (.block [.mov .r12 (.reg .r0)])
     (.block (ptr .r0 (base2S n) ++ slotsP.map fun (r, o) => .str r .r0 o))
 
 def restoreP (n : Nat) : Prog isa :=
-  .seq (.block (ptr .r0 (base2S n) ++ slotsP.map fun (r, o) => .ldr r .r0 o)) (.block [.ldr .r11 .r12 44])
+  .block (ptr .r0 (base2S n) ++ slotsP.map fun (r, o) => .ldr r .r0 o)
 
 def bodyP (n : Nat) : Prog isa :=
   .seq (saveP n) <| .seq (table umaal n) <|
@@ -56,16 +56,17 @@ def bodyP (n : Nat) : Prog isa :=
 
 def nameP (n : Nat) : String := s!"vg_dsa_pow_table_{n}" ++ suffix umaal
 
-/-- A call: the working space `r12`, then `r12` back from `r11`. -/
+/-- A call: the working space `r12`, then `r12` back from `r10`. -/
 def callP (n : Nat) : Prog isa :=
-  .seq (.block [.mov .r11 (.reg .r12), .mov .r0 (.reg .r12)])
-    (.seq (.call (nameP umaal n) (bodyP umaal n)) (.block [.mov .r12 (.reg .r11)]))
+  .seq (.block [.mov .r10 (.reg .r12), .mov .r0 (.reg .r12)])
+    (.seq (.call (nameP umaal n) (bodyP umaal n)) (.block [.mov .r12 (.reg .r10)]))
 
 /-- `[resS] = [baseS]^[expS] mod m`, the exponent `e` words, with a public number of
-iterations: the table and `R mod m` from `vg_dsa_pow_table_{n}`, then `8 e` windows. -/
+iterations: the table and `R mod m` from `vg_dsa_pow_table_{n}`, then `8 e` windows of four
+squarings each. -/
 def exponentiateP (n e : Nat) : Prog isa :=
   .seq (callP umaal n) <|
-  .seq (.block [.movw .lr (BitVec.ofNat 16 (8 * e))]) <|
+  .seq (.block [.movw .lr (BitVec.ofNat 16 (32 * e))]) <|
   .seq (.loop (windowStep umaal n e) .ne)
     (mul umaal (contextMod n) invO (accS n) (resS n) (resS n) (oneS n))
 
@@ -88,10 +89,10 @@ def layout (n e : Nat) : Impl.Dsa.ModPow.Layout where
 
 def name (n e : Nat) : String := s!"vg_dsa_pow_{(layout n e).n}_{(layout n e).e}" ++ suffix umaal
 
-/-- A call: the working space `r12` and its length, then `r12` back from `r11`. -/
+/-- A call: the working space `r12` and its length, then `r12` back from `r10`. -/
 def call (n e : Nat) : Prog isa :=
-  .seq (.block [.mov .r11 (.reg .r12), .mov .r0 (.reg .r12), .movw .r1 (BitVec.ofNat 16 (contextBytes n / 8))])
-    (.seq (.call (name umaal n e) (body umaal n e)) (.block [.mov .r12 (.reg .r11)]))
+  .seq (.block [.mov .r10 (.reg .r12), .mov .r0 (.reg .r12), .movw .r1 (BitVec.ofNat 16 (contextBytes n / 8))])
+    (.seq (.call (name umaal n e) (body umaal n e)) (.block [.mov .r12 (.reg .r10)]))
 
 /-! ## `vg_dsa_pow2_{n}_{e}`: the windows of a product of two powers
 
@@ -106,10 +107,10 @@ def body2 (n e : Nat) : Prog isa :=
 
 def name2 (n e : Nat) : String := s!"vg_dsa_pow2_{n}_{e}" ++ suffix umaal
 
-/-- A call of `k` windows: the working space `r12`, the count, then `r12` back from `r11`. -/
+/-- A call of `k` windows: the working space `r12`, the count, then `r12` back from `r10`. -/
 def call2 (n e k : Nat) : Prog isa :=
-  .seq (.block [.mov .r11 (.reg .r12), .mov .r0 (.reg .r12), .movw .r1 (BitVec.ofNat 16 k)])
-    (.seq (.call (name2 umaal n e) (body2 umaal n e)) (.block [.mov .r12 (.reg .r11)]))
+  .seq (.block [.mov .r10 (.reg .r12), .mov .r0 (.reg .r12), .movw .r1 (BitVec.ofNat 16 k)])
+    (.seq (.call (name2 umaal n e) (body2 umaal n e)) (.block [.mov .r12 (.reg .r10)]))
 
 /-! ## `vg_dsa_table2_{n}`: the table of a product of two powers
 
@@ -124,9 +125,9 @@ def bodyT (n : Nat) : Prog isa :=
 
 def nameT (n : Nat) : String := s!"vg_dsa_table2_{n}" ++ suffix umaal
 
-/-- A call: the working space `r12`, then `r12` back from `r11`. -/
+/-- A call: the working space `r12`, then `r12` back from `r10`. -/
 def callT (n : Nat) : Prog isa :=
-  .seq (.block [.mov .r11 (.reg .r12), .mov .r0 (.reg .r12)])
-    (.seq (.call (nameT umaal n) (bodyT umaal n)) (.block [.mov .r12 (.reg .r11)]))
+  .seq (.block [.mov .r10 (.reg .r12), .mov .r0 (.reg .r12)])
+    (.seq (.call (nameT umaal n) (bodyT umaal n)) (.block [.mov .r12 (.reg .r10)]))
 
 end VG.Impl.Dsa.Arm.Pow

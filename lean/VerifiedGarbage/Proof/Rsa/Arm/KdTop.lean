@@ -53,7 +53,7 @@ theorem ofNat_lo_hi {a b : Nat} : BitVec.ofNat 32 a + BitVec.ofNat 32 b = BitVec
 abbrev topRegs : List Reg := [.r0, .r1, .r2, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12, .lr]
 
 /-- `topWords`: from `r10` at `X`, the window's words `y₀ … y₃` there, `u₀` (64),
-`u₁` (`r11`) and `u₂` (68), the words of `y P` from them. -/
+`u₁` (`r5`) and `u₂` (68), the words of `y P` from them. -/
 theorem topWords_ok {s : State} {B : BitVec 32} {Z w N X : Nat} (h : Ws s B Z w N)
     (hXZ : X + 16 ≤ Z) (h10 : s.gpr .r10 = B + BitVec.ofNat 32 X) {rest : List Instr}
     {Q : State → Prop}
@@ -61,7 +61,7 @@ theorem topWords_ok {s : State} {B : BitVec 32} {Z w N X : Nat} (h : Ws s B Z w 
         (w32 s.mem (State.addr B) (X + 4)) (w32 s.mem (State.addr B) X) (slot s.mem B sP)))).writeW
         (off (State.addr B) sU2) (BitVec.ofNat 32 (wordP (w32 s.mem (State.addr B) (X + 12))
           (w32 s.mem (State.addr B) (X + 8)) (slot s.mem B sP))) →
-      t.gpr .r11 = BitVec.ofNat 32 (wordP (w32 s.mem (State.addr B) (X + 8)) (w32 s.mem (State.addr B) (X + 4))
+      t.gpr .r5 = BitVec.ofNat 32 (wordP (w32 s.mem (State.addr B) (X + 8)) (w32 s.mem (State.addr B) (X + 4))
         (slot s.mem B sP)) → t.gpr .r12 = B → Rest topRegs s t → WP isa (.block rest) t Q) :
     WP isa (.block (topWords ++ rest)) s Q := by
   have nw := h.nowrap
@@ -101,8 +101,8 @@ theorem topWords_ok {s : State} {B : BitVec 32} {Z w N X : Nat} (h : Ws s B Z w 
   obtain tn : ∀ {a : Nat}, a < 2 ^ 32 → (BitVec.ofNat 32 a).toNat = a := fun h => by
     rw [BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt h
   simp only [topWords, List.append_assoc]
-  refine WP.block_append_iff.mpr (WP.mono (WP.keep [.r12, .r0, .r11, .lr, .r10, .r2, .r1] (Q := fun v =>
-      v.gpr .r12 = B ∧ v.gpr .r0 = BitVec.ofNat 32 y0 ∧ v.gpr .r11 = BitVec.ofNat 32 y1 ∧
+  refine WP.block_append_iff.mpr (WP.mono (WP.keep [.r12, .r0, .r5, .lr, .r10, .r2, .r1] (Q := fun v =>
+      v.gpr .r12 = B ∧ v.gpr .r0 = BitVec.ofNat 32 y0 ∧ v.gpr .r5 = BitVec.ofNat 32 y1 ∧
       v.gpr .lr = BitVec.ofNat 32 y2 ∧ v.gpr .r10 = BitVec.ofNat 32 y3 ∧ v.gpr .r2 = BitVec.ofNat 32 P ∧
       v.gpr .r1 = BitVec.ofNat 32 y0 ∧ v.mem = s.mem) (by
     krun [h.r8, h10, a0, a4, a8, a12, aP, r0, r4, r8, r12, rP, v0, v4, v8, v12, vP]) (by decide))
@@ -113,7 +113,7 @@ theorem topWords_ok {s : State} {B : BitVec 32} {Z w N X : Nat} (h : Ws s B Z w 
   obtain g := fun (r : Reg) (hr : r ∉ VG.Proof.Bignum.Arm.clobbers) => P2.regs r hr
   refine WP.block_append_iff.mpr (WP.mono (WP.keep [.r0, .r1] (Q := fun v =>
       v.gpr .r0 = v2.gpr .r4 ∧ v.gpr .r1 = BitVec.ofNat 32 y1 ∧ v.mem = v2.mem) (by
-    krun [g .r11 (by decide), y1']) (by decide)) fun v3 ⟨⟨x3, i3, m3⟩, k3⟩ => ?_)
+    krun [g .r5 (by decide), y1']) (by decide)) fun v3 ⟨⟨x3, i3, m3⟩, k3⟩ => ?_)
   refine wp_wide fun v4 e4 P4 => ?_
   rw [i3, tn hy1, (k3.gpr _ (by decide)).trans ((P2.regs _ (by decide)).trans p1), tn hP] at e4
   obtain ⟨lo4, hi4⟩ := wide_lo_hi (BitVec.isLt _) e4
@@ -138,8 +138,8 @@ theorem topWords_ok {s : State} {B : BitVec 32} {Z w N X : Nat} (h : Ws s B Z w 
   obtain t6 : v6.gpr .r10 = BitVec.ofNat 32 y3 :=
     (P6.regs _ (by decide)).trans ((k5.gpr _ (by decide)).trans ((P4.regs _ (by decide)).trans
       ((k3.gpr _ (by decide)).trans ((P2.regs _ (by decide)).trans t1))))
-  refine WP.block_append_iff.mpr (WP.mono (WP.keep [.r11, .r0, .r1] (Q := fun v =>
-      v.gpr .r11 = v6.gpr .r3 + v4.gpr .r4 ∧ v.gpr .r0 = v6.gpr .r4 ∧ v.gpr .r1 = BitVec.ofNat 32 y3 ∧
+  refine WP.block_append_iff.mpr (WP.mono (WP.keep [.r5, .r0, .r1] (Q := fun v =>
+      v.gpr .r5 = v6.gpr .r3 + v4.gpr .r4 ∧ v.gpr .r0 = v6.gpr .r4 ∧ v.gpr .r1 = BitVec.ofNat 32 y3 ∧
       v.mem = v6.mem) (by
     krun [x6, t6]) (by decide)) fun v7 ⟨⟨u7, x7, i7, m7⟩, k7⟩ => ?_)
   obtain p7 : v7.gpr .r2 = BitVec.ofNat 32 P := (k7.gpr _ (by decide)).trans ((P6.regs _ (by decide)).trans p5)
@@ -155,7 +155,7 @@ theorem topWords_ok {s : State} {B : BitVec 32} {Z w N X : Nat} (h : Ws s B Z w 
     rw [P8.wr, k7.wr, P6.wr, k5.wr, P4.wr, k3.wr, P2.wr, k1.wr]
     exact h.write (by simp only [sU2, VG.Impl.Rsa.Arm.Keys.hdr] at hz ⊢; omega_using [hz])
   refine WP.block_append_iff.mpr (WP.mono (WP.keep [.r3] (Q := fun v =>
-      v.mem = v8.mem.writeW (off (State.addr B) sU2) (v8.gpr .r3 + v6.gpr .r4) ∧ v.gpr .r11 = v8.gpr .r11 ∧
+      v.mem = v8.mem.writeW (off (State.addr B) sU2) (v8.gpr .r3 + v6.gpr .r4) ∧ v.gpr .r5 = v8.gpr .r5 ∧
       v.gpr .r12 = B) (by
     krun [x8, b8, aU2, wU2]) (by decide)) fun v9 ⟨⟨m9, u9, b9⟩, k9⟩ => ?_)
   refine k v9 ?_ ?_ b9 ?_

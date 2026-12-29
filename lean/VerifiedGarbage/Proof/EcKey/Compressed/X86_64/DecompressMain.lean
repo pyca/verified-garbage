@@ -22,6 +22,7 @@ import VerifiedGarbage.Proof.Weierstrass.X86_64.Unch
 import VerifiedGarbage.Proof.Ecdh.X86_64.Peer
 import VerifiedGarbage.Proof.Weierstrass.X86_64.Copy
 import VerifiedGarbage.Proof.Framework.X86_64.Exec
+import VerifiedGarbage.Proof.Framework.X86_64.FlagBranch
 import VerifiedGarbage.Proof.Weierstrass.X86_64.Pow
 import VerifiedGarbage.Proof.Weierstrass.X86_64.Loop
 import VerifiedGarbage.Proof.Weierstrass.Sqrt
@@ -104,6 +105,16 @@ theorem decompress_implies (I : Spec.EcKey.Instance)
       Spec.EcKey.Instance.decompressPublicKeySig, Spec.EcKey.scratchWords,
       abi, argRegs, decompressContract]
   sat := hsat
+
+/-- `decompress_implies` with 16 bytes of stack. -/
+theorem decompress_implies16 (I : Spec.EcKey.Instance)
+    (root : Spec.Weierstrass.Fe I.curve → Spec.Weierstrass.Fe I.curve) (hf : RootFacts root)
+    {words : Nat} (hsat : ∃ s, (I.decompressPublicKeyContract abi 16 words).pre s) (hw : words = 1024 ∨ words = 512 := by decide) :
+    (decompressContract I.curve root (8 * words)).Implies (I.decompressPublicKeyContract abi 16 words) :=
+  have h16 := Sig.stack_mono (n := 8) (n' := 16) (by decide) hsat
+  have h8 := decompress_implies I root hf (let ⟨s, hs⟩ := hsat; ⟨s, h16.pre s hs⟩) hw
+  ⟨fun s h => h8.pre s (h16.pre s h), fun s s' h hp => h8.post s s' (h16.pre s h) hp,
+    fun s₁ s₂ h₁ h₂ hp => h8.pub s₁ s₂ (h16.pre s₁ h₁) (h16.pre s₂ h₂) (h16.pub s₁ s₂ h₁ h₂ hp), hsat⟩
 
 theorem decompress_post_patch {size : Nat} (C : Spec.Weierstrass.Curve)
     (root : Spec.Weierstrass.Fe C → Spec.Weierstrass.Fe C) (s b : State) (hv : Mem) (u : Nat → BitVec 64)

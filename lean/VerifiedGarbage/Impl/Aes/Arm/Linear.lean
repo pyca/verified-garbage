@@ -33,10 +33,10 @@ open VG.Arm
 
 /-! ## Blocks and slices -/
 
-/-- Exchange the bits of `lo` `n` places above those of the mask in `t1` with
+/-- Exchange the bits of `lo` `n` places above those of the mask in `m` with
 the bits of `hi` at the mask's. -/
-def swapMove (lo hi : Reg) (n : Nat) : List Instr :=
-  [.dp .eor t0 hi (lsrOp lo n), andR t0 t0 t1, eorR hi hi t0, .dp .eor lo lo (rorOp t0 (32 - n))]
+def swapMove (m lo hi : Reg) (n : Nat) : List Instr :=
+  [.dp .eor t0 hi (lsrOp lo n), andR t0 t0 m, eorR hi hi t0, .dp .eor lo lo (rorOp t0 (32 - n))]
 
 /-- The positions whose index bit `i` is 0. -/
 def idxMask : Nat → BitVec 32
@@ -45,7 +45,7 @@ def idxMask : Nat → BitVec 32
 /-- Exchange bit `i` of the positions with bit `i` of the register's number. -/
 def exchange (i : Nat) : List Instr :=
   imm32 t1 (idxMask i) ++ ((List.range 8).filter fun k => k / 2 ^ i % 2 == 0).flatMap fun k =>
-    swapMove (q k) (q (k + 2 ^ i)) (2 ^ i)
+    swapMove t1 (q k) (q (k + 2 ^ i)) (2 ^ i)
 
 /-- The transpose of the 8×8 bit matrices. -/
 def ortho : List Instr := exchange 2 ++ exchange 1 ++ exchange 0
@@ -86,14 +86,23 @@ def mcStep (f : Nat) (a o o' : Reg) : List Instr :=
     if f = 2 then [.dp .eor o o (rorOp a 16)]
     else rotBytes t1 a t0 ++ [.dp .eor o o (rorOp t1 20)]
 
-/-- The same for slice 7, with no `o'`, to `t2`. -/
+/-- Where slice 7's sum is kept until slice 7 is made: the register that has no
+mask, or, for odd `f`, which needs two masks, slot 0, by way of `q 0`. -/
+def topReg (f : Nat) : Reg := if f = 0 then t0 else if f = 2 then kp else q 0
+
+/-- The same for slice 7, with no `o'`, to `topReg`. -/
 def mcTop (f : Nat) : List Instr :=
-  if f = 0 then [.mov t2 (rorOp (p 7) 8), eorR (p 7) (p 7) t2, .dp .eor t2 t2 (rorOp (p 7) 16)]
+  let o := topReg f
+  if f = 0 then [.mov o (rorOp (p 7) 8), eorR (p 7) (p 7) o, .dp .eor o o (rorOp (p 7) 16)]
   else
     rotBytes t1 (p 7) (if f = 2 then t0 else kp) ++
-    [.mov t2 (rorOp t1 (8 + 2 * f)), eorR (p 7) (p 7) t2] ++
-    if f = 2 then [.dp .eor t2 t2 (rorOp (p 7) 16)]
-    else rotBytes t1 (p 7) t0 ++ [.dp .eor t2 t2 (rorOp t1 20)]
+    [.mov o (rorOp t1 (8 + 2 * f)), eorR (p 7) (p 7) o] ++
+    if f = 2 then [.dp .eor o o (rorOp (p 7) 16)]
+    else rotBytes t1 (p 7) t0 ++ [.dp .eor o o (rorOp t1 20), stS 0 o]
+
+/-- Slice 7, from that. -/
+def mcEnd (f : Nat) : List Instr :=
+  if f % 2 = 0 then [eorR (q 7) (q 7) (topReg f)] else [ldS t1 0, eorR (q 7) (q 7) t1]
 
 /-- MixColumns of form `f`, from `p j` to `q j`, but for `mask2`: with
 `b = a ⊕ next(a)`, it is `2 b ⊕ next(a) ⊕ b`'s bytes two rows on. Slice 7
@@ -104,7 +113,7 @@ def mixCore (f : Nat) : List Instr :=
   maskF f ++ mcTop f ++ mcStep f (p 0) (q 0) (p 7) ++
   (List.range 6).flatMap (fun i => mcStep f (p (i + 1)) (q (i + 1)) (p i) ++
     if i = 0 ∨ i = 2 ∨ i = 3 then [eorR (q (i + 1)) (q (i + 1)) (p 7)] else []) ++
-  ([eorR (q 7) (q 7) t2] : List Instr)
+  mcEnd f
 
 def mixColumns (f : Nat) : List Instr := mask2 f ++ mixCore f
 
@@ -126,10 +135,11 @@ InvMixColumns of `a`; on `p j`, with slices 7 and 6 of that sum of two in
 def preInv (f : Nat) : List Instr :=
   invD f (q 0) (p 7) ++ invD f kp (p 6) ++
   invAdd f (p 7) (p 5) ++ invAdd f (p 6) (p 4) ++
-  invAdd f (p 5) (p 3) ++ ([eorR (p 5) (p 5) (q 0), eorR t2 (q 0) kp] : List Instr) ++
-  invAdd f (p 4) (p 2) ++ ([eorR (p 4) (p 4) t2] : List Instr) ++
+  invAdd f (p 5) (p 3) ++ ([eorR (p 5) (p 5) (q 0)] : List Instr) ++
+  invAdd f (p 4) (p 2) ++ ([eorR (p 4) (p 4) (q 0), eorR (p 4) (p 4) kp] : List Instr) ++
   invAdd f (p 3) (p 1) ++ ([eorR (p 3) (p 3) kp] : List Instr) ++
-  invAdd f (p 2) (p 0) ++ ([eorR (p 2) (p 2) (q 0), eorR (p 1) (p 1) t2, eorR (p 0) (p 0) kp] : List Instr)
+  invAdd f (p 2) (p 0) ++ ([eorR (p 2) (p 2) (q 0), eorR (q 0) (q 0) kp, eorR (p 1) (p 1) (q 0),
+    eorR (p 0) (p 0) kp] : List Instr)
 
 /-- InvMixColumns of form `f`, from `p j` to `q j`. -/
 def invMixColumns (f : Nat) : List Instr := mask2 f ++ preInv f ++ mixCore f

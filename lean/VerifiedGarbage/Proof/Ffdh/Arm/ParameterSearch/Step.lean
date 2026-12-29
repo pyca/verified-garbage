@@ -193,7 +193,7 @@ theorem rejectHead_ok {p : SearchParams} {used remaining count : Nat} {s : State
     (h : SearchLive p used remaining s) (bound : count ≤ p.c.bytes.length - used)
     (consumed : lowWord s.mem p.control 14 = BitVec.ofNat 32 count) :
     WP isa (.block VG.Impl.Ffdh.Arm.ParameterSearch.rejectHead) s fun t =>
-      t.mem = writeLow s.mem p.control (rejectFields p used count) ∧ Rest [.r9, .r10, .r11, .r12] s t := by
+      t.mem = writeLow s.mem p.control (rejectFields p used count) ∧ Rest [.r9, .r10, .lr, .r12] s t := by
   have usedValue := h.saved 4 (by simp [searchSlots])
   have sourceValue := h.saved 9 (by simp [searchSlots])
   have lengthValue := h.saved 10 (by simp [searchSlots])
@@ -209,7 +209,7 @@ theorem rejectHead_ok {p : SearchParams} {used remaining count : Nat} {s : State
     rw [BitVec.ofNat_sub_ofNat_of_le _ _ countFit countRoom]
     congr 1
     omega_using []
-  refine withRest_all [.r9, .r10, .r11, .r12] ?_ (by rfl) (by rfl)
+  refine withRest_all [.r9, .r10, .lr, .r12] ?_ (by rfl) (by rfl)
   have control := h.buffers.controller
   unfold VG.Impl.Ffdh.Arm.ParameterSearch.rejectHead VG.Impl.Ffdh.Arm.ParameterSearch.ldf
     VG.Impl.Ffdh.Arm.ParameterSearch.stf lowWord at *
@@ -242,7 +242,7 @@ theorem SearchLive.reject_head {p : SearchParams} {used remaining count : Nat} {
     (h : SearchLive p used remaining s) (bound : count ≤ p.c.bytes.length - used)
     (consumed : lowWord s.mem p.control 14 = BitVec.ofNat 32 count) :
     WP isa (.block VG.Impl.Ffdh.Arm.ParameterSearch.rejectHead) s fun t =>
-      SearchLive p (used + count) remaining t ∧ Rest [.r9, .r10, .r11, .r12] s t := by
+      SearchLive p (used + count) remaining t ∧ Rest [.r9, .r10, .lr, .r12] s t := by
   have fieldsBound : ∀ e ∈ rejectFields p used count, e.1 < 16 := by simp [rejectFields]
   refine WP.mono (rejectHead_ok h bound consumed) ?_
   rintro t ⟨mem, rest⟩
@@ -346,7 +346,7 @@ theorem SearchLive.accept {p : SearchParams} {used remaining prime : Nat} {s : S
     {rand : Spec.RsaKeyGen.Rand} (h : SearchLive p used remaining s) (post : CandidatePost p used s)
     (candidate : candidateResult p used = some (some prime, rand)) :
     WP isa (.block VG.Impl.Ffdh.Arm.ParameterSearch.accept) s fun t =>
-      SearchDone p (.accepted prime (used + candidateUsed p used)) t ∧ Rest [.r9, .r10, .r11] s t := by
+      SearchDone p (.accepted prime (used + candidateUsed p used)) t ∧ Rest [.r9, .r10, .lr] s t := by
   unfold VG.Impl.Ffdh.Arm.ParameterSearch.accept
   rw [WP.block_append_iff]
   refine WP.mono (acceptHead_ok h post.consumed_low) ?_
@@ -355,7 +355,7 @@ theorem SearchLive.accept {p : SearchParams} {used remaining prime : Nat} {s : S
     ⟨h.buffers.controller.space.congr restU.wr, (restU.gpr .r4 (by simp)).trans h.buffers.controller.ptr⟩
   refine WP.mono (terminal_ok u controlU (Or.inl rfl)) ?_
   rintro t ⟨memT, restT⟩
-  have rest : Rest [.r9, .r10, .r11] s t :=
+  have rest : Rest [.r9, .r10, .lr] s t :=
     (restU.mono (by simp)).trans (restT.mono (by simp))
   have first : Frame [⟨State.addr p.control, 128⟩] s.mem u.mem := by
     rw [memU]
@@ -412,9 +412,9 @@ open VG VG.Arm VG.Proof.Mont VG.Proof.Ffdh.Arm VG.Proof.X25519.Arm
 open VG.Proof.Ffdh.Arm.KeySearch (Controller lowWord writeLow lowWord_store)
 
 theorem againBlock_ok (s : State) {base : BitVec 32} (h : Controller base s) :
-    WP isa (.block [.mov .r11 (.imm 4), VG.Impl.Ffdh.Arm.ParameterSearch.stf .r11 13]) s fun t =>
-      t.mem = s.mem.writeW (off (State.addr base) 104) (4#32) ∧ Rest [.r11] s t := by
-  refine withRest_all [.r11] ?_ (by rfl) (by rfl)
+    WP isa (.block [.mov .lr (.imm 4), VG.Impl.Ffdh.Arm.ParameterSearch.stf .lr 13]) s fun t =>
+      t.mem = s.mem.writeW (off (State.addr base) 104) (4#32) ∧ Rest [.lr] s t := by
+  refine withRest_all [.lr] ?_ (by rfl) (by rfl)
   unfold VG.Impl.Ffdh.Arm.ParameterSearch.stf
   ffrun [h.addr (by decide : 13 < 16), h.write (by decide : 13 < 16)]
   rfl
@@ -428,8 +428,8 @@ theorem status_word (m : Mem) (base : BitVec 32) (value : BitVec 32) {j : Nat}
 
 theorem SearchLive.again {p : SearchParams} {used remaining : Nat} {s : State}
     (h : SearchLive p used remaining s) :
-    WP isa (.block [.mov .r11 (.imm 4), VG.Impl.Ffdh.Arm.ParameterSearch.stf .r11 13]) s fun t =>
-      (SearchLive p used remaining t ∧ lowWord t.mem p.control 13 = 4#32) ∧ Rest [.r11] s t := by
+    WP isa (.block [.mov .lr (.imm 4), VG.Impl.Ffdh.Arm.ParameterSearch.stf .lr 13]) s fun t =>
+      (SearchLive p used remaining t ∧ lowWord t.mem p.control 13 = 4#32) ∧ Rest [.lr] s t := by
   refine WP.mono (againBlock_ok s h.buffers.controller) ?_
   rintro t ⟨mem, rest⟩
   have frame : Frame [⟨State.addr p.control, 128⟩] s.mem t.mem := by
@@ -475,7 +475,7 @@ theorem SearchLive.reject {p : SearchParams} {used remaining : Nat} {s : State}
     (h : SearchLive p used remaining s) (positive : 0 < remaining) (post : CandidatePost p used s) :
     WP isa (.block VG.Impl.Ffdh.Arm.ParameterSearch.reject) s fun t =>
       (SearchLive p (used + candidateUsed p used) (remaining - 1) t ∧
-        lowWord t.mem p.control 13 = 4#32) ∧ Rest [.r9, .r10, .r11, .r12] s t := by
+        lowWord t.mem p.control 13 = 4#32) ∧ Rest [.r9, .r10, .lr, .r12] s t := by
   unfold VG.Impl.Ffdh.Arm.ParameterSearch.reject
   rw [List.append_assoc, WP.block_append_iff]
   refine WP.mono (h.reject_head (candidateUsed_bound p used) post.consumed_low) ?_

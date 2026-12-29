@@ -27,13 +27,13 @@ bytes:
   36 bytes of the scratch buffer; `setup`: the schedule's address to `r4`,
   the IV's to `r5`, the data's to `r6` (the next block), `n` to `r7` (the
   blocks left), the scratch buffer's to `r8`, the number of rounds (if any)
-  to `r11`, and the IV copied to the *chaining block* `O` (at `r8 + oOff`);
+  to `r10`, and the IV copied to the *chaining block* `O` (at `r8 + oOff`);
   Z is set if there are no blocks.
 * Each block (`body`): the mode's block operations before the call
   (`mode.pre`), the call on the chaining block or on the data block
   (`mode.tgt`), the operations after it (`mode.post`), and on to the next
   block. The operations (`Op`) copy a block to another or XOR it into
-  another, a word at a time through `r9` and `r10`; the blocks are the data
+  another, a word at a time through `r9` and `r3`; the blocks are the data
   block `D` (at `r6`), the chaining block `O` and a spare block `T` (at
   `r8 + oOff + 4 bw`).
 * `mode.finish`: the chaining block back to the IV, if the mode returns the
@@ -41,7 +41,7 @@ bytes:
 
 The callee may change `r0`–`r3`, `r12`, `lr` and the flags (and our scratch
 buffer is above the stack pointer, out of its reach); the mode keeps what it
-needs in `r4`–`r8` and `r11`, which the callee preserves.
+needs in `r4`–`r8` and `r10`, which the callee preserves.
 
 Only the pointers and `n` can affect timing: the only branches are on `n`,
 and the callee is constant time with the same public data.
@@ -107,9 +107,9 @@ def copyWord (rd rs : Reg) (od os w : Nat) : List Instr :=
   [.ldr .r9 rs (os + 4 * w), .str .r9 rd (od + 4 * w)]
 
 /-- Word `w` of the block at `rs + os` XORed into the block at `rd + od`,
-through `r9` and `r10`. -/
+through `r9` and `r3`. -/
 def xorWord (rd rs : Reg) (od os w : Nat) : List Instr :=
-  [.ldr .r9 rd (od + 4 * w), .ldr .r10 rs (os + 4 * w), .dp .eor .r9 .r9 (.reg .r10), .str .r9 rd (od + 4 * w)]
+  [.ldr .r9 rd (od + 4 * w), .ldr .r3 rs (os + 4 * w), .dp .eor .r9 .r9 (.reg .r3), .str .r9 rd (od + 4 * w)]
 
 /-- The offset of the chaining block in the scratch buffer. -/
 def oOff : Nat := 40
@@ -164,7 +164,7 @@ def opCode : Op → List Instr
   | .copy x y => (List.range c.bw).flatMap (copyWord (c.base x).1 (c.base y).1 (c.base x).2 (c.base y).2)
   | .xor x y => (List.range c.bw).flatMap (xorWord (c.base x).1 (c.base y).1 (c.base x).2 (c.base y).2)
   | .xorB x y =>
-    [.ldrb .r9 (c.base x).1 (c.base x).2, .ldrb .r10 (c.base y).1 (c.base y).2, .dp .eor .r9 .r9 (.reg .r10),
+    [.ldrb .r9 (c.base x).1 (c.base x).2, .ldrb .r3 (c.base y).1 (c.base y).2, .dp .eor .r9 .r9 (.reg .r3),
      .strb .r9 (c.base x).1 (c.base x).2]
   | .shift x y =>
     (List.range (c.bs - 1)).flatMap (fun k =>
@@ -177,7 +177,7 @@ def opsCode (ops : List Op) : List Instr := ops.flatMap c.opCode
 /-- The arguments to their registers, and the IV (at `r5`) to the chaining
 block; Z is set if there are no blocks. -/
 def setup : List Instr :=
-  (if c.rounds then [mov .r4 .r0, mov .r11 .r1, mov .r5 .r2, mov .r6 .r3, .ldrSp .r7 0, mov .r8 .r12]
+  (if c.rounds then [mov .r4 .r0, mov .r10 .r1, mov .r5 .r2, mov .r6 .r3, .ldrSp .r7 0, mov .r8 .r12]
    else [mov .r4 .r0, mov .r5 .r1, mov .r6 .r2, mov .r7 .r3, mov .r8 .r12]) ++
     (List.range c.bw).flatMap (copyWord .r8 .r5 oOff 0) ++
     [.cmp .r7 (.imm 0)]
@@ -200,7 +200,7 @@ def r3Pub : Bool := c.rounds || c.arg3.isSome
 rounds (if any), the block, `n = 1`, the constant argument (if any), and
 the callee's working space (if any) in `r12`, which the call pushes. -/
 def callArgs (x : Blk) : List Instr :=
-  mov .r0 .r4 :: ((if c.rounds then [mov .r1 .r11] else []) ++
+  mov .r0 .r4 :: ((if c.rounds then [mov .r1 .r10] else []) ++
     [.dp .add c.dReg (c.base x).1 (.imm (BitVec.ofNat 32 (c.base x).2)), .mov c.nReg (.imm 1)]) ++
     c.arg3Code ++ c.scrArg
 

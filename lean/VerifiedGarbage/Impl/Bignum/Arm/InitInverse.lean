@@ -15,6 +15,6 @@ namespace VG.Impl.Bignum.Arm
 open VG VG.Arm
 
 def initInverse : Prog isa := .seq (.block minv64)
-  (.seq (.block (store64 .r2 .r11 .r12 56)) (.block [.mov .r0 (.reg .r12)]))
+  (.seq (.block (store64 .r2 .r5 .r12 56)) (.block [.mov .r0 (.reg .r12)]))
 
 end VG.Impl.Bignum.Arm

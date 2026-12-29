@@ -398,89 +398,30 @@ theorem invFn_ok (hc : BaseCfgOk c) (h6 : 6 ≤ c.n) {body : Prog isa} {base : A
     · have e := pwA_end (c := c)
       exact ⟨pwA c, by simp, pwA_lo, by omega_arith⟩
 
-private theorem setXmm_gpr (s : State) (r : XReg) (v : BitVec 128) : (s.setXmm r v).gpr = s.gpr := rfl
-private theorem setXmm_mem (s : State) (r : XReg) (v : BitVec 128) : (s.setXmm r v).mem = s.mem := rfl
-private theorem setXmm_rd (s : State) (r : XReg) (v : BitVec 128) : (s.setXmm r v).rd = s.rd := rfl
-private theorem setXmm_wr (s : State) (r : XReg) (v : BitVec 128) : (s.setXmm r v).wr = s.wr := rfl
-
-/-- Copying the callee-saved registers into `xmm` registers changes nothing
-else that the proofs follow. -/
-theorem savesX_ok (s : State) :
-    WP isa (.block (Cfg.invKeptX.map fun (r, x) => Instr.xop (.movq x r))) s fun t =>
-      t.gpr = s.gpr ∧ t.mem = s.mem ∧ t.rd = s.rd ∧ t.wr = s.wr := by
-  apply WP.of_runBlock
-  simp only [Cfg.invKeptX, List.map_cons, List.map_nil, runBlock_cons, runStep_some, runBlock_nil, exec,
-    XOp.exec, Option.some.injEq, exists_eq_left', setXmm_gpr, setXmm_mem, setXmm_rd, setXmm_wr, and_self]
-
-/-- Copying them back writes only them. -/
-theorem restoresX_ok (s : State) :
-    WP isa (.block (Cfg.invKeptX.map fun (r, x) => Instr.movqR r x)) s fun t =>
-      (∀ r, r ∉ Cfg.invKeptX.map Prod.fst → t.gpr r = s.gpr r) ∧ t.mem = s.mem ∧ t.rd = s.rd ∧
-        t.wr = s.wr := by
-  apply WP.of_runBlock
-  simp only [Cfg.invKeptX, List.map_cons, List.map_nil, runBlock_cons, runStep_some, runBlock_nil, exec,
-    Option.some.injEq, exists_eq_left']
-  refine ⟨fun r hr => ?_, rfl, rfl, rfl⟩
-  simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-  simp only [RegUpd.gpr_setReg_of_ne _ _ hr.1, RegUpd.gpr_setReg_of_ne _ _ hr.2.1,
-    RegUpd.gpr_setReg_of_ne _ _ hr.2.2.1, RegUpd.gpr_setReg_of_ne _ _ hr.2.2.2.1,
-    RegUpd.gpr_setReg_of_ne _ _ hr.2.2.2.2]
-
-/-- The inversion of four to nine words may write every callee-saved
-register. -/
-theorem invKeptX_clob {n : Nat} (h4 : 4 ≤ n) (h9 : n ≤ 9) :
-    ∀ r ∈ Cfg.invKeptX.map Prod.fst, r ∈ invClob n := by
-  have h : ∀ n < 10, 4 ≤ n → ∀ r ∈ Cfg.invKeptX.map Prod.fst, r ∈ invClob n := by decide
-  exact h n (by omega_arith) h4
-
-theorem savesXM_ok (s : State) :
-    WP isa (.block (Cfg.mulKeptX.map fun (r, x) => Instr.xop (.movq x r))) s fun t =>
-      t.gpr = s.gpr ∧ t.mem = s.mem ∧ t.rd = s.rd ∧ t.wr = s.wr :=
-  savesX_ok s
-
-/-- Copying them back writes only them. -/
-theorem restoresXM_ok (s : State) :
-    WP isa (.block (Cfg.mulKeptX.map fun (r, x) => Instr.movqR r x)) s fun t =>
-      (∀ r, r ∉ Cfg.mulKeptX.map Prod.fst → t.gpr r = s.gpr r) ∧ t.mem = s.mem ∧ t.rd = s.rd ∧
-        t.wr = s.wr :=
-  restoresX_ok s
-
-/-- A function keeping the callee-saved registers in `xmm` registers (`Cfg.invFnX`), for four to
-nine words: its body from a state of the same memory and registers, the callee-saved registers
-copied to `xmm` registers and back, which `invClob` allows. -/
-theorem invFnXB_ok (hc : BaseCfgOk c) (h9 : c.n ≤ 9) {body : Prog isa} {base : Addr} {s : State}
+/-- The inversion's body as a function, for four to nine words: what the body gives, in the caller's terms. -/
+theorem invFnB_ok {body : Prog isa} {base : Addr} {s : State}
     (hs : Scr s base size) {Q : Mem → Prop}
     (hb : ∀ s₁ : State, Scr s₁ base size → s₁.mem = s.mem → (∀ r, s₁.gpr r = s.gpr r) →
       WP isa body s₁ fun s' => KeepRegs (invClob c.n) s₁ s' ∧ Unch base (pwI c) s₁.mem s'.mem ∧ Q s'.mem) :
-    WP isa (Cfg.invFnX body) s fun s' => KeepRegs (invClob c.n) s s' ∧ Unch base (pwW c) s.mem s'.mem ∧
-      Q s'.mem := by
-  refine WP.seq (WP.mono (savesX_ok s) fun s₁ ⟨g₁, m₁, rd₁, wr₁⟩ => ?_)
-  have hs₁ : Scr s₁ base size := ⟨by rw [g₁]; exact hs.rdi, by rw [wr₁]; exact hs.wr, hs.nowrap⟩
-  refine WP.seq (WP.mono (hb s₁ hs₁ m₁ (fun r => by rw [g₁])) fun s₂ ⟨K₂, U₂, Q₂⟩ => ?_)
-  refine WP.mono (restoresX_ok s₂) fun s' ⟨g', m', rd', wr'⟩ => ⟨⟨fun r hr => ?_, ?_, ?_⟩, ?_, ?_⟩
-  · rw [g' r (fun h => hr (invKeptX_clob (hc.inv h9).1 h9 r h)), K₂.gpr r hr, g₁]
-  · rw [rd', K₂.rd, rd₁]
-  · rw [wr', K₂.wr, wr₁]
-  · rw [m', ← m₁]
-    refine U₂.cover fun w hw => ?_
-    simp only [pwI, slW, List.map_cons, List.map_nil, List.cons_append, List.nil_append,
-      List.mem_cons, List.not_mem_nil, or_false] at hw
-    rcases hw with rfl | rfl | rfl
-    · exact ⟨(c.sl ACC, 8 * c.n), by simp, Nat.le_refl _, Nat.le_refl _⟩
-    · exact ⟨(c.sl TMP, 8 * c.n), by simp, Nat.le_refl _, Nat.le_refl _⟩
-    · have e := pwA_end (c := c)
-      exact ⟨pwA c, by simp, pwA_lo, by omega_arith⟩
-  · rw [m']; exact Q₂
+    WP isa body s fun s' => KeepRegs (invClob c.n) s s' ∧ Unch base (pwW c) s.mem s'.mem ∧ Q s'.mem := by
+  refine WP.mono (hb s hs rfl fun _ => rfl) fun s₂ ⟨K₂, U₂, Q₂⟩ => ⟨K₂, U₂.cover fun w hw => ?_, Q₂⟩
+  simp only [pwI, slW, List.map_cons, List.map_nil, List.cons_append, List.nil_append,
+    List.mem_cons, List.not_mem_nil, or_false] at hw
+  rcases hw with rfl | rfl | rfl
+  · exact ⟨(c.sl ACC, 8 * c.n), by simp, Nat.le_refl _, Nat.le_refl _⟩
+  · exact ⟨(c.sl TMP, 8 * c.n), by simp, Nat.le_refl _, Nat.le_refl _⟩
+  · have e := pwA_end (c := c)
+    exact ⟨pwA c, by simp, pwA_lo, by omega_arith⟩
 
-/-- `vg_<curve>_inv_mod_p` or `_n` for fewer than six words: `invFnXB_ok`. -/
-theorem invFnX_ok (hc : BaseCfgOk c) (h6 : c.n < 6) {body : Prog isa} {base : Addr} {s : State}
+/-- `vg_<curve>_inv_mod_p` or `_n` for fewer than six words: `invFnB_ok`. -/
+theorem invFn4_ok (h6 : c.n < 6) {body : Prog isa} {base : Addr} {s : State}
     (hs : Scr s base size) {Q : Mem → Prop}
     (hb : ∀ s₁ : State, Scr s₁ base size → s₁.mem = s.mem → (∀ r, s₁.gpr r = s.gpr r) →
       WP isa body s₁ fun s' => KeepRegs (invClob c.n) s₁ s' ∧ Unch base (pwI c) s₁.mem s'.mem ∧ Q s'.mem) :
     WP isa (c.invFn body) s fun s' => KeepRegs (invClob c.n) s s' ∧ Unch base (pwW c) s.mem s'.mem ∧
       Q s'.mem := by
-  rw [show c.invFn body = Cfg.invFnX body from ite_eq_left_of_eq_true _ _ (eq_true h6)]
-  exact invFnXB_ok hc (by omega_arith) hs hb
+  rw [show c.invFn body = body from ite_eq_left_of_eq_true _ _ (eq_true h6)]
+  exact invFnB_ok hs hb
 
 /-- `vg_<curve>_inv_mod_p`'s body run as a function, for six to nine words:
 `[ACC] = [RZ]^(p-2)`, the callee-saved registers restored. -/
@@ -534,7 +475,7 @@ theorem invPFnX_ok (hc : BaseCfgOk c) (h6 : c.n < 6) (h9 : c.n ≤ 9) {base : Ad
       toM c.C.p (2 ^ (64 * c.n)) (wordsVal s'.mem base (c.sl ACC) c.n) =
         toM c.C.p (2 ^ (64 * c.n)) (wordsVal s.mem base (c.sl RZ) c.n) ^ (c.C.p - 2) := by
   rw [pPowI_eq hc]
-  refine invFnX_ok hc h6 hs (Q := fun m => wordsVal m base (c.sl ACC) c.n < c.C.p ∧
+  refine invFn4_ok h6 hs (Q := fun m => wordsVal m base (c.sl ACC) c.n < c.C.p ∧
     toM c.C.p (2 ^ (64 * c.n)) (wordsVal m base (c.sl ACC) c.n) =
       toM c.C.p (2 ^ (64 * c.n)) (wordsVal s.mem base (c.sl RZ) c.n) ^ (c.C.p - 2)) fun s₁ hs₁ m₁ _ => ?_
   rw [← m₁] at hM hB
@@ -550,7 +491,7 @@ theorem invNFnX_ok (hc : BaseCfgOk c) (h6 : c.n < 6) (h9 : c.n ≤ 9) {base : Ad
       toM c.C.n (2 ^ (64 * c.n)) (wordsVal s'.mem base (c.sl ACC) c.n) =
         toM c.C.n (2 ^ (64 * c.n)) (wordsVal s.mem base (c.sl KM) c.n) ^ (c.C.n - 2) := by
   rw [nPowI_eq hc]
-  refine invFnX_ok hc h6 hs (Q := fun m => wordsVal m base (c.sl ACC) c.n < c.C.n ∧
+  refine invFn4_ok h6 hs (Q := fun m => wordsVal m base (c.sl ACC) c.n < c.C.n ∧
     toM c.C.n (2 ^ (64 * c.n)) (wordsVal m base (c.sl ACC) c.n) =
       toM c.C.n (2 ^ (64 * c.n)) (wordsVal s.mem base (c.sl KM) c.n) ^ (c.C.n - 2)) fun s₁ hs₁ m₁ _ => ?_
   rw [← m₁] at hM hB
@@ -834,7 +775,7 @@ theorem invS_ok (hc : BaseCfgOk c) (h9 : c.n ≤ 9) (h4 : 4 ≤ c.n) {M : Mod} {
     · exact invSI_ok hc hMn hmo hjm hb h6 hif hm2 hSI hR hs hM hB
     · exact invSI_ok9 hc hMn hmo hjm hb h9 hif hm2 h521 hSI hR hs hM hB
   rw [ite_eq_right_of_eq_false _ _ (eq_false hif), hc.divCalls]
-  show WP isa (.seq (.block (c.invArgs M bs ++ c.invConsts M _)) (Cfg.invFnX (InvCfg.inv (c.invCfgS M m)))) s _
+  show WP isa (.seq (.block (c.invArgs M bs ++ c.invConsts M _)) (InvCfg.inv (c.invCfgS M m))) s _
   refine WP.seq ?_
   rw [WP.block_append_iff]
   refine WP.mono (invArgs_ok hc hs hmo hjm hb) fun s₀ ⟨eM, eB, K₀, U₀⟩ => ?_
@@ -848,7 +789,7 @@ theorem invS_ok (hc : BaseCfgOk c) (h9 : c.n ≤ 9) (h4 : 4 ≤ c.n) {M : Mod} {
   obtain hM₁ : ModOkW { M with mo := c.sl DX } size m s₁.mem base :=
     ⟨hM.n0, by rw [hMn]; exact sl_le c h7 (by decide), hM.tmp,
       by rw [hMn, htmp]; exact sl_apart c (by decide), by rw [hMn, hmv, ← hMn]; exact hM.val, hM.inv, hM.red⟩
-  refine WP.mono (invFnXB_ok hc h9 hs₁ (Q := fun mm => wordsVal mm base (c.sl ACC) c.n < m ∧
+  refine WP.mono (invFnB_ok hs₁ (Q := fun mm => wordsVal mm base (c.sl ACC) c.n < m ∧
     toM m (2 ^ (64 * c.n)) (wordsVal mm base (c.sl ACC) c.n) =
       toM m (2 ^ (64 * c.n)) (wordsVal s.mem base (c.sl bs) c.n) ^ (m - 2)) fun s₂ hs₂ m₂ _ => ?_)
     fun s' ⟨K, U, Q⟩ => ⟨((K₀.trans K₁).mono fun r h => by

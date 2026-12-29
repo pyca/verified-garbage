@@ -5,11 +5,6 @@
 // gives.
 
 vg_brainpoolp384r1_check_point:
-	movq xmm0, rbx
-	movq xmm2, r12
-	movq xmm3, r13
-	movq xmm4, r14
-	movq xmm5, r15
 	mov rdx, QWORD PTR [rdi+1648]
 	sub rdx, QWORD PTR [rdi+64]
 	mov rdx, QWORD PTR [rdi+1656]
@@ -303,10 +298,5 @@ vg_brainpoolp384r1_check_point:
 	and rdx, rcx
 	xor rax, rdx
 	mov QWORD PTR [rdi+2168], rax
-	movq rbx, xmm0
-	movq r12, xmm2
-	movq r13, xmm3
-	movq r14, xmm4
-	movq r15, xmm5
 	ret
 	.p2align 6

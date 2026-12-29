@@ -19,7 +19,7 @@ chaining and spare blocks of the scratch buffer (at `r8`): `WBlks` holds
 their contents, `wrunOp` is what an operation does to them, and
 `wopsCode_wp` says that the code of a list of operations
 (`Core.wopsCode`) leaves them as `wrunOps` says, changing only them and
-`r9`, `r10` (`WBlkMem`, with the blocks where `WLay` puts them), as
+`r9`, `r3` (`WBlkMem`, with the blocks where `WLay` puts them), as
 `opsCode_wp` does for the three blocks of a mode one block at a time.
 -/
 
@@ -144,7 +144,7 @@ theorem wapart {c : Core} {x y : WBlk} (hxy : x ≠ y) :
     · exact .inr (.inr (VG.Proof.Modes.idx_lt h))
 
 theorem wbase_ne9 (c : Core) (x : WBlk) : (c.wbase x).1 ≠ .r9 := by cases x <;> simp [Core.wbase]
-theorem wbase_ne10 (c : Core) (x : WBlk) : (c.wbase x).1 ≠ .r10 := by cases x <;> simp [Core.wbase]
+theorem wbase_ne3 (c : Core) (x : WBlk) : (c.wbase x).1 ≠ .r3 := by cases x <;> simp [Core.wbase]
 
 namespace WLay
 
@@ -254,9 +254,9 @@ theorem npre {s : State} (hwr : s.wr = wr) (h6 : s.gpr .r6 = D) (h8 : s.gpr .r8 
     oP := h.base_off hx
     oQ := h.base_off hy
     d9 := wbase_ne9 c x
-    d10 := wbase_ne10 c x
+    d3 := wbase_ne3 c x
     s9 := wbase_ne9 c y
-    s10 := wbase_ne10 c y
+    s3 := wbase_ne3 c y
     wP := by rw [hwr]; exact h.writable hx
     rQ := by rw [hwr]; exact Covers.right (h.writable hy)
     sep := h.disjoint hx hy hxy }
@@ -267,7 +267,7 @@ end WLay
 
 /-- What the code of operations from `s` keeps. -/
 structure WOpsInv (c : Core) (G : Nat) (D S W : BitVec 32) (s : State) (b : WBlks) (s' : State) : Prop where
-  regs : ∀ x, x ≠ .r9 → x ≠ .r10 → s'.gpr x = s.gpr x
+  regs : ∀ x, x ≠ .r9 → x ≠ .r3 → s'.gpr x = s.gpr x
   rd : s'.rd = s.rd
   wr : s'.wr = s.wr
   sp : s'.sp = s.sp

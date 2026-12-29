@@ -1167,7 +1167,7 @@ theorem inRangeWitness_ok {s : State} {base : BitVec 32} {capacity w n witness :
     (input : numAt s.mem (State.addr base) w 1 = witness) :
     WP isa (VG.Impl.Ffdh.Arm.inRange 1) s fun t =>
       ArithmeticReady base capacity w t ∧ RoundData base capacity w n t.mem ∧
-      t.gpr .r11 = (if 1 < witness ∧ witness < n - 1 then 1 else 0) ∧
+      t.gpr .r5 = (if 1 < witness ∧ witness < n - 1 then 1 else 0) ∧
       numAt t.mem (State.addr base) w 1 = witness ∧
       Frame [⟨State.addr base, 8 * capacity⟩] s.mem t.mem ∧ Rest roundClobbers s t := by
   have operand : Operand 1 := by simp [Operand, Proof.Rsa.Mont.aAcc, Proof.Rsa.Mont.aTmp]
@@ -1191,7 +1191,7 @@ theorem drawRange_ok {s : State} {p : WitnessParams} {used passed : Nat}
     (h : WitnessState p used passed s) (enough : used + (p.bits + 7) / 8 ≤ p.bytes.length) :
     WP isa VG.Impl.Ffdh.Arm.ParameterCandidate.drawRange s fun t =>
       WitnessState p (used + (p.bits + 7) / 8) passed t ∧ ArithmeticReady p.base p.capacity p.words t ∧
-      t.gpr .r11 = (if 1 < witnessValue p used ∧ witnessValue p used < p.modulus - 1 then 1 else 0) ∧
+      t.gpr .r5 = (if 1 < witnessValue p used ∧ witnessValue p used < p.modulus - 1 then 1 else 0) ∧
       numAt t.mem (State.addr p.base) p.words 1 = witnessValue p used ∧
       Frame (witnessRegions p s.sp) s.mem t.mem ∧ Rest roundClobbers s t := by
   rw [VG.Impl.Ffdh.Arm.ParameterCandidate.drawRange, WP.seq_iff]
@@ -1320,7 +1320,7 @@ theorem draw_ok (b : VG.Proof.Bignum.Arm.MontBackend) (v : RoundImpl) {s : State
   unfold VG.Impl.Ffdh.Arm.ParameterCandidate.draw VG.Impl.Ffdh.Arm.ParameterCandidate.seqs
   refine WP.seq (WP.mono (drawRange_ok h enough) ?_)
   rintro u ⟨ctxU, readyU, range, input, frameU, restU⟩
-  have word : (u.gpr .r11).toNat =
+  have word : (u.gpr .r5).toNat =
       if decide (2 ≤ witnessValue p used ∧ witnessValue p used < p.modulus - 1) then 1 else 0 := by
     rw [range]
     by_cases valid : 2 ≤ witnessValue p used ∧ witnessValue p used < p.modulus - 1
@@ -1330,7 +1330,7 @@ theorem draw_ok (b : VG.Proof.Bignum.Arm.MontBackend) (v : RoundImpl) {s : State
     · have invalid : ¬ (1 < witnessValue p used ∧ witnessValue p used < p.modulus - 1) := by omega_using [valid]
       simp only [ite_eq_right invalid, decide_eq_false valid, Bool.false_eq_true, ite_false]
       rfl
-  refine WP.seq (WP.mono (cmpWord_ok .r11 word) ?_)
+  refine WP.seq (WP.mono (cmpWord_ok .r5 word) ?_)
   rintro a ⟨⟨zeroA, memA⟩, restA⟩
   have ctxA := ctxU.after_memory memA restA
   have through : Rest roundClobbers s a := restU.trans (restA.mono (by simp [roundClobbers]))

@@ -70,7 +70,7 @@ theorem srcA {s₀ : State} (hp : APre e s₀) : Src s₀ (aP s₀) (AL s₀) :=
     simp only [List.mem_singleton] at hr; subst hr; exact List.mem_append_left _ hp.a_rd, hc⟩⟩
 
 theorem srcD {s₀ : State} (hp : APre e s₀) : Src s₀ (dP s₀) (L s₀) :=
-  ⟨(s₀.gpr .r11).isLt, hp.fit_d, hp.c_d, fun a n ⟨r, hr, hc⟩ => ⟨r, by
+  ⟨(s₀.gpr .r6).isLt, hp.fit_d, hp.c_d, fun a n ⟨r, hr, hc⟩ => ⟨r, by
     simp only [List.mem_singleton] at hr; subst hr; exact hp.d_in, hc⟩⟩
 
 theorem hAL (s₀ : State) : s₀.gpr .r9 = BitVec.ofNat 32 (AL s₀) := by simp [AL]
@@ -92,7 +92,7 @@ theorem data_frame {s₀ : State} (hp : APre e s₀) {rs : List Region} {m m' : 
     obtain ⟨k, n, h⟩ := hd r hr
     rcases h with ⟨hk, hs⟩ | rfl
     · exact (hp.c_d.sub_left (sub_ctx s₀ hk)).symm.sub_right hs
-    · exact hp.b_d.symm) (by have := (s₀.gpr .r11).isLt; simp only [L]; omega_using [])
+    · exact hp.b_d.symm) (by have := (s₀.gpr .r6).isLt; simp only [L]; omega_using [])
 
 theorem sub_self' (s₀ : State) (k n : Nat) : Region.Sub (sub s₀ k n) (sub s₀ k n) := fun _ h => h
 
@@ -132,8 +132,15 @@ structure PreFs (s₀ : State) (s : State) : Prop where
   repr : Repr s.mem (cx s₀) (otk s₀) (macData (A s₀) (Ct s₀))
   data : bytesAt s.mem (dp s₀) (L s₀) = Ct s₀
 
-theorem sealMain_ok {s₀ : State} (hp : APre true s₀) : WP isa (sealMain umaal) s₀ (PreFs s₀) := by
-  unfold sealMain
+/-- In `seal`, once the data is encrypted: the one-time key is in the
+context, and the ciphertext in its place. -/
+structure Crypted (s₀ : State) (s : State) : Prop where
+  inv : Inv s₀ s
+  key : bytesAt s.mem (off (cx s₀) keyOff) 32 = otk s₀
+  data : bytesAt s.mem (op s₀) (L s₀) = Ct s₀
+
+theorem sealCrypt_ok {s₀ : State} (hp : APre true s₀) : WP isa sealCrypt s₀ (Crypted s₀) := by
+  unfold sealCrypt
   refine WP.seq (WP.mono (block1_ok hp) fun s₁ h₁ => ?_)
   obtain d₁ : bytesAt s₁.mem (dp s₀) (L s₀) = D s₀ :=
     data_frame hp h₁.fctx fun r hr => by
@@ -146,14 +153,18 @@ theorem sealMain_ok {s₀ : State} (hp : APre true s₀) : WP isa (sealMain umaa
       rcases hr with rfl | rfl
       · exact ⟨0, 256, .inl ⟨by omega_using [], sub_self' _ _ _⟩⟩
       · exact ⟨keyOff, 32, .inl ⟨by simp [keyOff], sub_self' _ _ _⟩⟩, d₁]
-  refine WP.seq (WP.mono (crypt_ok hp h₂.inv h₂.st) fun s₃ ⟨i₃, k₃, c₃⟩ => ?_)
-  rw [d₂, show op s₀ = dp s₀ by simp only [op, dp, hp.inPlace]] at c₃
-  obtain key₃ : bytesAt s₃.mem (off (cx s₀) keyOff) 32 = otk s₀ := by
-    rw [bytesAt_frame k₃ (fun r hr => by
-        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-        rcases hr with rfl | rfl
-        · exact sub_disj s₀ (by simp [keyOff, stOff]) (by simp [keyOff]) (by simp [stOff])
-        · exact hp.c_o.sub_left (sub_ctx s₀ (by simp [keyOff]))) (by lit_omega), h₂.key]
+  refine WP.mono (crypt_ok hp h₂.inv h₂.st) fun s₃ ⟨i₃, k₃, c₃⟩ => ⟨i₃, ?_, by rw [c₃, d₂]⟩
+  rw [bytesAt_frame k₃ (fun r hr => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl
+      · exact sub_disj s₀ (by simp [keyOff, stOff]) (by simp [keyOff]) (by simp [stOff])
+      · exact hp.c_o.sub_left (sub_ctx s₀ (by simp [keyOff]))) (by lit_omega), h₂.key]
+
+theorem sealMac_ok {s₀ : State} (hp : APre true s₀) {s₃ : State} (h : Crypted s₀ s₃) :
+    WP isa (sealMac umaal) s₃ (PreFs s₀) := by
+  obtain ⟨i₃, key₃, c₃⟩ := h
+  rw [show op s₀ = dp s₀ by simp only [op, dp, hp.inPlace]] at c₃
+  unfold sealMac
   refine WP.seq (WP.mono (polyInit_ok hp i₃ key₃) fun s₄ ⟨i₄, k₄, r₄⟩ => ?_)
   obtain c₄ : bytesAt s₄.mem (dp s₀) (L s₀) = Ct s₀ := by
     rw [data_frame hp k₄.frame fun r hr => by
@@ -167,8 +178,8 @@ theorem sealMain_ok {s₀ : State} (hp : APre true s₀) : WP isa (sealMain umaa
     · exact ⟨0, 128, .inl ⟨by omega_using [], sub_self' _ _ _⟩⟩
     · exact ⟨padOff, 16, .inl ⟨by simp [padOff], sub_self' _ _ _⟩⟩
   obtain c₅ : bytesAt s₅.mem (dp s₀) (L s₀) = Ct s₀ := by rw [data_frame hp k₅.frame hmac, c₄]
-  refine WP.seq (WP.mono (macPad_ok hp (p := .r10) (n := .r11) ⟨.inr rfl, .inr rfl⟩ (srcD hp) i₅ i₅.regs.r10
-    (by rw [i₅.regs.r11]; exact hL s₀)) fun s₆ ⟨i₆, k₆, r₆⟩ => ?_)
+  refine WP.seq (WP.mono (macPad_ok hp (p := .r10) (n := .r6) ⟨.inr rfl, .inr rfl⟩ (srcD hp) i₅ i₅.regs.r10
+    (by rw [i₅.regs.r6]; exact hL s₀)) fun s₆ ⟨i₆, k₆, r₆⟩ => ?_)
   obtain c₆ : bytesAt s₆.mem (dp s₀) (L s₀) = Ct s₀ := by rw [data_frame hp k₆.frame hmac, c₅]
   refine WP.seq (WP.mono (lengths_ok hp i₆) fun s₇ ⟨i₇, k₇, r₇⟩ => ?_)
   obtain c₇ : bytesAt s₇.mem (dp s₀) (L s₀) = Ct s₀ := by
@@ -185,6 +196,9 @@ theorem sealMain_ok {s₀ : State} (hp : APre true s₀) : WP isa (sealMain umaa
   refine mac_parts hlen r₄ r₅ (aad_eq hp i₄) ?_ r₇
   rw [c₅] at r₆
   exact r₆
+
+theorem sealMain_ok {s₀ : State} (hp : APre true s₀) : WP isa (sealMain umaal) s₀ (PreFs s₀) :=
+  WP.seq (WP.mono (sealCrypt_ok hp) fun _ h => sealMac_ok hp h)
 
 /-! ## The frame -/
 
@@ -210,7 +224,7 @@ theorem finalize_seal_ok {s₀ : State} (hp : APre true s₀) {s : State} (h : P
         · exact (hp.c_d.sub_left (sub_ctx s₀ (by lit_omega))).symm
         · exact hp.d_t
         · exact (hp.c_d.sub_left (sub_ctx s₀ (by simp [scrOff]))).symm
-        · exact hp.b_d.symm) (by have := (s₀.gpr .r11).isLt; simp only [L]; omega_using []), h.data]⟩
+        · exact hp.b_d.symm) (by have := (s₀.gpr .r6).isLt; simp only [L]; omega_using []), h.data]⟩
 
 /-! ## After the frame -/
 
@@ -221,7 +235,7 @@ def SealB (s₀ s' : State) : Prop :=
 theorem sealEnd_ok {s₀ : State} (hp : APre true s₀) {s : State} (h : PostFs s₀ s) :
     WP isa (.block sealEnd) s fun s' => Restored s₀ s' ∧ s'.sp = s₀.sp ∧ SealB s₀ s' := by
   unfold sealEnd
-  refine WP.mono (restore_ok hp h.regs.r7 h.saved h.rd h.wr) fun s₂ ⟨g₂, _, m₂, sp₂, _, _⟩ =>
+  refine WP.mono (restore_ok hp h.regs.r7 h.regs.r11 h.saved h.rd h.wr) fun s₂ ⟨g₂, _, m₂, sp₂, _, _⟩ =>
     ⟨g₂, by rw [sp₂, h.sp], ?_⟩
   show Spec.ChaCha20Poly1305.encrypt (K s₀) (N s₀) (A s₀) (D s₀) =
     (bytesAt s₂.mem (dp s₀) (L s₀), bytesAt s₂.mem (tp s₀) 16)
@@ -315,8 +329,8 @@ theorem openMain_ok {s₀ : State} (hp : APre false s₀) : WP isa (openMain uma
   obtain d₄ : bytesAt s₄.mem (dp s₀) (L s₀) = D s₀ := by rw [data_frame hp k₄.frame hmac, d₃]
   obtain st₄ : stateAt s₄.mem (off (cx s₀) stOff) = Spec.ChaCha20.initState (K s₀) 0 (N s₀) := by
     rw [ctx_state hp k₄.frame (macR_hd s₀ (by simp [stOff]) (by simp [stOff, padOff])), st₃]
-  refine WP.seq (WP.mono (macPad_ok hp (p := .r10) (n := .r11) ⟨.inr rfl, .inr rfl⟩ (srcD hp) i₄ i₄.regs.r10
-    (by rw [i₄.regs.r11]; exact hL s₀)) fun s₅ ⟨i₅, k₅, r₅⟩ => ?_)
+  refine WP.seq (WP.mono (macPad_ok hp (p := .r10) (n := .r6) ⟨.inr rfl, .inr rfl⟩ (srcD hp) i₄ i₄.regs.r10
+    (by rw [i₄.regs.r6]; exact hL s₀)) fun s₅ ⟨i₅, k₅, r₅⟩ => ?_)
   obtain d₅ : bytesAt s₅.mem (dp s₀) (L s₀) = D s₀ := by rw [data_frame hp k₅.frame hmac, d₄]
   obtain st₅ : stateAt s₅.mem (off (cx s₀) stOff) = Spec.ChaCha20.initState (K s₀) 0 (N s₀) := by
     rw [ctx_state hp k₅.frame (macR_hd s₀ (by simp [stOff]) (by simp [stOff, padOff])), st₄]
@@ -508,13 +522,13 @@ theorem zeroStep_ok {s₀ : State} (hp : APre false s₀) {u : State} (hu : Inv 
 theorem zeroData_ok {s₀ : State} (hp : APre false s₀) {s : State} (h : Inv s₀ s) (h0 : s.gpr .r0 = 0) :
     WP isa zeroData s fun s' => Inv s₀ s' ∧ bytesAt s'.mem (op s₀) (L s₀) = List.replicate (L s₀) 0 ∧
       (∀ r, r ≠ .r2 → r ≠ .r3 → s'.gpr r = s.gpr r) := by
-  obtain hL : L s₀ < 2 ^ 32 := (s₀.gpr .r11).isLt
+  obtain hL : L s₀ < 2 ^ 32 := (s₀.gpr .r6).isLt
   unfold zeroData
   refine WP.seq (wp_mov (op2_reg _ _) fun u₁ v₁ => wp_mov (op2_reg _ _) fun u₂ v₂ =>
     wp_cmp (op2_imm (by decide)) fun u₃ f₃ z₃ => WP.block_nil ?_)
-  obtain r2₃ : u₃.gpr .r2 = oP s₀ := by rw [f₃.gpr, v₂.other _ (by decide), v₁.gpr, h.regs.r6]
+  obtain r2₃ : u₃.gpr .r2 = oP s₀ := by rw [f₃.gpr, v₂.other _ (by decide), v₁.gpr, h.regs.r5]
   obtain r3₃ : u₃.gpr .r3 = BitVec.ofNat 32 (L s₀) := by
-    rw [f₃.gpr, v₂.gpr, v₁.other _ (by decide), h.regs.r11, BitVec.ofNat_toNat, BitVec.setWidth_eq]
+    rw [f₃.gpr, v₂.gpr, v₁.other _ (by decide), h.regs.r6, BitVec.ofNat_toNat, BitVec.setWidth_eq]
   obtain z₃' : u₃.z = (BitVec.ofNat 32 (L s₀) == 0) := by
     rw [z₃, show u₂.gpr .r3 = u₃.gpr .r3 by rw [f₃.gpr], r3₃,
       show (BitVec.ofNat 32 (L s₀) - 0 : BitVec 32) = BitVec.ofNat 32 (L s₀) from BitVec.sub_zero _]
@@ -555,7 +569,7 @@ theorem zeroData_ok {s₀ : State} (hp : APre false s₀) {s : State} (h : Inv s
 theorem restoreEnd_ok {s₀ : State} (hp : APre false s₀) {s : State} (h : Inv s₀ s) :
     WP isa (.block restore) s fun s' => (Restored s₀ s' ∧ s'.sp = s₀.sp) ∧ s'.gpr .r0 = s.gpr .r0 ∧
       s'.mem = s.mem :=
-  WP.mono (restore_ok hp h.regs.r7 h.saved h.rd h.wr) fun _ ⟨g, o, m, sp, _, _⟩ =>
+  WP.mono (restore_ok hp h.regs.r7 h.regs.r11 h.saved h.rd h.wr) fun _ ⟨g, o, m, sp, _, _⟩ =>
     ⟨⟨g, by rw [sp, h.sp]⟩, o .r0 (by decide) (by decide), m⟩
 
 /-- What `open`'s body computes, from its entry state `s₀`. -/
@@ -598,39 +612,40 @@ theorem openBody_correct {s₀ : State} (hp : APre false s₀) :
 /-! ## The entries -/
 
 /-- Setting the destination keeps what the prologue gives. -/
-theorem Entered.upd6 {s b b' : State} {w t : Nat} (he : Entered s w t b) {v : BitVec 32}
-    (u : VG.Proof.MdStream.Arm.Upd b b' .r6 v) : Entered s w t b' := by
+theorem Entered.upd5 {s b b' : State} {w t : Nat} (he : Entered s w t b) {v : BitVec 32}
+    (u : VG.Proof.MdStream.Arm.Upd b b' .r5 v) : Entered s w t b' := by
   obtain h7 : b'.gpr .r7 = b.gpr .r7 := u.other _ (by decide)
   obtain hcx : cx b' = cx b := by simp only [cx, cP, h7]
-  obtain hsub : sub b' savOff 36 = sub b savOff 36 := by simp only [sub, hcx]
+  obtain hsub : sub b' savOff 32 = sub b savOff 32 := by simp only [sub, hcx]
   refine ⟨by rw [u.other _ (by decide), he.r0], by rw [u.other _ (by decide), he.r1],
     by rw [u.other _ (by decide), he.r4], by rw [h7, he.r7], by rw [u.other _ (by decide), he.r8],
     by rw [u.other _ (by decide), he.r9], by rw [u.other _ (by decide), he.r10],
-    by rw [u.other _ (by decide), he.r11], by rw [u.sp, he.sp], by rw [u.rd, he.rd], by rw [u.wr, he.wr],
+    by rw [u.other _ (by decide), he.r6], by rw [u.other _ (by decide), he.r11], by rw [u.sp, he.sp], by rw [u.rd, he.rd], by rw [u.wr, he.wr],
     by rw [hsub, u.mem]; exact he.frame, fun p hp' => by rw [hcx, u.mem]; exact he.saved p hp'⟩
 
 /-- `seal` and `open`'s prologue: the destination the data. -/
 theorem inPlace_ok {s : State} (hs : EntryOk s 4 3) :
-    WP isa (.block inPlace) s fun b => Entered s 3 2 b ∧ b.gpr .r6 = stackArg s 0 := by
-  show WP isa (.block (entry (4 * 3) ++ save ++ moves (4 * 2) ++ [.mov .r6 (.reg .r10)])) s _
+    WP isa (.block inPlace) s fun b => Entered s 3 2 b ∧ b.gpr .r5 = stackArg s 0 := by
+  show WP isa (.block (entry (4 * 3) ++ save ++ moves (4 * 2) ++ [.mov .r5 (.reg .r10)])) s _
   exact prologueA_ok hs (by decide) (by decide) (by decide) (by decide) fun b he _ =>
-    wp_mov (op2_reg _ _) fun b' u => WP.block_nil ⟨he.upd6 u, by rw [u.gpr, he.r10]⟩
+    wp_mov (op2_reg _ _) fun b' u => WP.block_nil ⟨he.upd5 u, by rw [u.gpr, he.r10]⟩
 
 /-- `open_to`'s prologue: the destination from the stack. -/
 theorem toEntry_ok {s : State} (hs : EntryOk s 6 5) :
-    WP isa (.block toEntry) s fun b => Entered s 5 4 b ∧ b.gpr .r6 = stackArg s 2 := by
-  show WP isa (.block (entry (4 * 5) ++ save ++ moves (4 * 4) ++ [.ldrSp .r6 8])) s _
+    WP isa (.block toEntry) s fun b => Entered s 5 4 b ∧ b.gpr .r5 = stackArg s 2 := by
+  show WP isa (.block (entry (4 * 5) ++ save ++ moves (4 * 4) ++ [.ldrSp .r5 8])) s _
   exact prologueA_ok hs (by decide) (by decide) (by decide) (by decide) fun b he hm =>
     VG.Proof.MdStream.Arm.wp_ldrSp (a := stackArgAddr s 2) (by decide) (by rw [he.sp]; rfl)
-      (hs.arg_in (by decide) he.rd) fun b' u => WP.block_nil ⟨he.upd6 u, by rw [u.gpr]; exact hs.arg_eq hm (by decide)⟩
+      (hs.arg_in (by decide) he.rd) fun b' u => WP.block_nil ⟨he.upd5 u, by rw [u.gpr]; exact hs.arg_eq hm (by decide)⟩
 
 /-- The callee-saved registers restored, and the stack pointer as on entry. -/
 theorem Entered.abi {s b s' : State} {w t : Nat} (he : Entered s w t b) (hr : Restored b s')
     (hsp : s'.sp = b.sp) : abiPreserved s s' := by
   refine ⟨fun r hr' => ?_, hsp.trans he.sp⟩
-  rw [preserved_eq] at hr'
-  obtain ⟨p, hp', rfl⟩ := List.mem_map.mp hr'
-  rw [hr p hp', he.saved p hp']
+  rcases preserved_cases r hr' with hm | rfl
+  · obtain ⟨p, hp', rfl⟩ := List.mem_map.mp hm
+    rw [hr.1 p hp', he.saved p hp']
+  · rw [hr.2, he.r11]
 
 /-- What the body reads, from what the function reads on entry: the
 prologue writes only the saved registers' slots of the context. -/
@@ -648,9 +663,9 @@ theorem Entered.inputs {s b : State} {w t : Nat} (he : Entered s w t b) (hp : AP
   refine ⟨(hb hp.c_k (by decide)).trans (by simp only [kp, kP, he.r0]),
     (hb hp.c_n (by decide)).trans (by simp only [np, nP, he.r1]),
     (hb hp.c_a (by have := (b.gpr .r9).isLt; simp only [AL]; omega_using [])).trans (by simp only [ad, aP, AL, he.r8, he.r9]),
-    (hb hp.c_d (by have := (b.gpr .r11).isLt; simp only [L]; omega_using [])).trans (by simp only [dp, dP, L, he.r10, he.r11]),
+    (hb hp.c_d (by have := (b.gpr .r6).isLt; simp only [L]; omega_using [])).trans (by simp only [dp, dP, L, he.r10, he.r6]),
     (hb hp.c_t (by decide)).trans (by simp only [tp, tP, he.r4]),
-    by simp only [dp, dP, he.r10], by simp only [L, he.r11], by simp only [tp, tP, he.r4]⟩
+    by simp only [dp, dP, he.r10], by simp only [L, he.r6], by simp only [tp, tP, he.r4]⟩
 
 /-! ## The functions -/
 
@@ -665,32 +680,32 @@ theorem EntryOk.ofTo {s : State} (h : preToArm s) : EntryOk s 6 5 := by
 
 /-- The body's precondition, from `seal`'s or `open`'s. -/
 theorem APre.ofIn {enc : Bool} {s b : State} (h : preArm enc s) (he : Entered s 3 2 b)
-    (h6 : b.gpr .r6 = stackArg s 0) : APre enc b := by
+    (h5 : b.gpr .r5 = stackArg s 0) : APre enc b := by
   obtain ⟨hrd, hwr, c_k, c_n, c_a, c_d, c_t, -, -, -, d_a, d_t, -, -, b_c, b_a, b_d, b_t,
     f_c, f_a, f_d, f_t, f_k, f_n, sp8, -⟩ := h
   obtain eK : kR b = ⟨State.addr (s.gpr .r0), 32⟩ := by simp only [kR, kp, kP, he.r0]
   obtain eN : nR b = ⟨State.addr (s.gpr .r1), 12⟩ := by simp only [nR, np, nP, he.r1]
   obtain eA : aR b = ⟨State.addr (s.gpr .r2), (s.gpr .r3).toNat⟩ := by simp only [aR, ad, aP, AL, he.r8, he.r9]
   obtain eD : dR b = ⟨State.addr (stackArg s 0), (stackArg s 1).toNat⟩ := by
-    simp only [dR, dp, dP, L, he.r10, he.r11]
-  obtain eO : oR b = ⟨State.addr (stackArg s 0), (stackArg s 1).toNat⟩ := by simp only [oR, op, oP, L, h6, he.r11]
+    simp only [dR, dp, dP, L, he.r10, he.r6]
+  obtain eO : oR b = ⟨State.addr (stackArg s 0), (stackArg s 1).toNat⟩ := by simp only [oR, op, oP, L, h5, he.r6]
   obtain eT : tR b = ⟨State.addr (stackArg s 2), 16⟩ := by simp only [tR, tp, tP, he.r4]
   obtain eC : ctxR b = ⟨State.addr (stackArg s 3), 632⟩ := by simp only [ctxR, cx, cP, he.r7]
   obtain eB : belR b = ⟨State.addr s.sp - 8, 8⟩ := by simp only [belR, he.sp]
   refine ⟨by rw [he.wr, hwr, eD, eT, eC, eO], by rw [eK, he.rd, hrd]; cases enc <;> simp,
     by rw [eN, he.rd, hrd]; cases enc <;> simp, by rw [eA, he.rd, hrd]; cases enc <;> simp,
     fun he' => by subst he'; rw [eT, he.rd, hrd]; simp, by rw [eD, he.rd, he.wr, hwr]; cases enc <;> simp,
-    .inl (by simp only [oP, dP, h6, he.r10]), by rw [eC, eK]; exact c_k, by rw [eC, eN]; exact c_n,
+    .inl (by simp only [oP, dP, h5, he.r10]), by rw [eC, eK]; exact c_k, by rw [eC, eN]; exact c_n,
     by rw [eC, eA]; exact c_a, by rw [eC, eD]; exact c_d, by rw [eC, eT]; exact c_t,
     by rw [eC, eO]; exact c_d, by rw [eO, eA]; exact d_a, by rw [eO, eT]; exact d_t,
     by rw [eB, eC]; exact b_c, by rw [eB, eA]; exact b_a, by rw [eB, eD]; exact b_d,
     by rw [eB, eO]; exact b_d, by rw [eB, eT]; exact b_t, by simp only [cP, he.r7]; exact f_c,
-    by simp only [aP, AL, he.r8, he.r9]; exact f_a, by simp only [dP, L, he.r10, he.r11]; exact f_d,
-    by simp only [oP, L, h6, he.r11]; exact f_d, by simp only [tP, he.r4]; exact f_t,
+    by simp only [aP, AL, he.r8, he.r9]; exact f_a, by simp only [dP, L, he.r10, he.r6]; exact f_d,
+    by simp only [oP, L, h5, he.r6]; exact f_d, by simp only [tP, he.r4]; exact f_t,
     by simp only [kP, he.r0]; exact f_k, by simp only [nP, he.r1]; exact f_n, by rw [he.sp]; exact sp8⟩
 
 /-- The body's precondition, from `open_to`'s. -/
-theorem APre.ofTo {s b : State} (h : preToArm s) (he : Entered s 5 4 b) (h6 : b.gpr .r6 = stackArg s 2) :
+theorem APre.ofTo {s b : State} (h : preToArm s) (he : Entered s 5 4 b) (h5 : b.gpr .r5 = stackArg s 2) :
     APre false b := by
   obtain ⟨hrd, hwr, w_k, w_n, w_a, w_s, w_d, w_t, -, d_k, d_n, d_a, d_s, d_t, -, b_w, b_a, b_s, b_d, b_t,
     f_w, f_a, f_s, f_d, f_t, f_k, f_n, sp8, -, hdl⟩ := h
@@ -698,9 +713,9 @@ theorem APre.ofTo {s b : State} (h : preToArm s) (he : Entered s 5 4 b) (h6 : b.
   obtain eN : nR b = ⟨State.addr (s.gpr .r1), 12⟩ := by simp only [nR, np, nP, he.r1]
   obtain eA : aR b = ⟨State.addr (s.gpr .r2), (s.gpr .r3).toNat⟩ := by simp only [aR, ad, aP, AL, he.r8, he.r9]
   obtain eD : dR b = ⟨State.addr (stackArg s 0), (stackArg s 1).toNat⟩ := by
-    simp only [dR, dp, dP, L, he.r10, he.r11]
+    simp only [dR, dp, dP, L, he.r10, he.r6]
   obtain eO : oR b = ⟨State.addr (stackArg s 2), (stackArg s 3).toNat⟩ := by
-    simp only [oR, op, oP, L, h6, he.r11, hdl]
+    simp only [oR, op, oP, L, h5, he.r6, hdl]
   obtain eT : tR b = ⟨State.addr (stackArg s 4), 16⟩ := by simp only [tR, tp, tP, he.r4]
   obtain eC : ctxR b = ⟨State.addr (stackArg s 5), 632⟩ := by simp only [ctxR, cx, cP, he.r7]
   obtain eB : belR b = ⟨State.addr s.sp - 8, 8⟩ := by simp only [belR, he.sp]
@@ -711,14 +726,14 @@ theorem APre.ofTo {s b : State} (h : preToArm s) (he : Entered s 5 4 b) (h6 : b.
     by rw [eC, eO]; exact w_d, by rw [eO, eA]; exact d_a, by rw [eO, eT]; exact d_t,
     by rw [eB, eC]; exact b_w, by rw [eB, eA]; exact b_a, by rw [eB, eD]; exact b_s,
     by rw [eB, eO]; exact b_d, by rw [eB, eT]; exact b_t, by simp only [cP, he.r7]; exact f_w,
-    by simp only [aP, AL, he.r8, he.r9]; exact f_a, by simp only [dP, L, he.r10, he.r11]; exact f_s,
-    by simp only [oP, L, h6, he.r11]; rw [← hdl]; exact f_d, by simp only [tP, he.r4]; exact f_t,
+    by simp only [aP, AL, he.r8, he.r9]; exact f_a, by simp only [dP, L, he.r10, he.r6]; exact f_s,
+    by simp only [oP, L, h5, he.r6]; rw [← hdl]; exact f_d, by simp only [tP, he.r4]; exact f_t,
     by simp only [kP, he.r0]; exact f_k, by simp only [nP, he.r1]; exact f_n, by rw [he.sp]; exact sp8⟩
 
 theorem seal_correct {s : State} (h : sealArm.pre s) :
     WP isa (Impl.ChaCha20Poly1305.Arm.«seal» umaal) s fun s' => abiPreserved s s' ∧ sealArm.post s s' := by
-  refine WP.seq (WP.mono (inPlace_ok (EntryOk.ofIn h)) fun b ⟨he, h6⟩ => ?_)
-  obtain hp := APre.ofIn h he h6
+  refine WP.seq (WP.mono (inPlace_ok (EntryOk.ofIn h)) fun b ⟨he, h5⟩ => ?_)
+  obtain hp := APre.ofIn h he h5
   refine WP.mono (sealBody_correct hp) fun s' ⟨hr, hsp, hq⟩ => ⟨he.abi hr hsp, ?_⟩
   obtain ⟨eK, eN, eA, eD, -, edp, eL, etp⟩ := he.inputs hp
   unfold SealB at hq
@@ -727,22 +742,22 @@ theorem seal_correct {s : State} (h : sealArm.pre s) :
 
 theorem open_correct {s : State} (h : openArm.pre s) :
     WP isa (Impl.ChaCha20Poly1305.Arm.«open» umaal) s fun s' => abiPreserved s s' ∧ openArm.post s s' := by
-  refine WP.seq (WP.mono (inPlace_ok (EntryOk.ofIn h)) fun b ⟨he, h6⟩ => ?_)
-  obtain hp := APre.ofIn h he h6
+  refine WP.seq (WP.mono (inPlace_ok (EntryOk.ofIn h)) fun b ⟨he, h5⟩ => ?_)
+  obtain hp := APre.ofIn h he h5
   refine WP.mono (openBody_correct hp) fun s' ⟨⟨hr, hsp⟩, hq⟩ => ⟨he.abi hr hsp, ?_⟩
   obtain ⟨eK, eN, eA, eD, eT, -, eL, -⟩ := he.inputs hp
-  obtain eo : op b = State.addr (stackArg s 0) := by simp only [op, oP, h6]
+  obtain eo : op b = State.addr (stackArg s 0) := by simp only [op, oP, h5]
   unfold OpenB at hq
   rw [eK, eN, eA, eD, eT, eo, eL] at hq
   exact hq
 
 theorem openTo_correct {s : State} (h : openToArm.pre s) :
     WP isa (Impl.ChaCha20Poly1305.Arm.openTo umaal) s fun s' => abiPreserved s s' ∧ openToArm.post s s' := by
-  refine WP.seq (WP.mono (toEntry_ok (EntryOk.ofTo h)) fun b ⟨he, h6⟩ => ?_)
-  obtain hp := APre.ofTo h he h6
+  refine WP.seq (WP.mono (toEntry_ok (EntryOk.ofTo h)) fun b ⟨he, h5⟩ => ?_)
+  obtain hp := APre.ofTo h he h5
   refine WP.mono (openBody_correct hp) fun s' ⟨⟨hr, hsp⟩, hq⟩ => ⟨he.abi hr hsp, ?_⟩
   obtain ⟨eK, eN, eA, eD, eT, -, eL, -⟩ := he.inputs hp
-  obtain eo : op b = State.addr (stackArg s 2) := by simp only [op, oP, h6]
+  obtain eo : op b = State.addr (stackArg s 2) := by simp only [op, oP, h5]
   unfold OpenB at hq
   rw [eK, eN, eA, eD, eT, eo, eL] at hq
   exact hq
@@ -768,11 +783,13 @@ runs from states that agree on those registers (`BPub`): `open`'s body is
 proven once (`openBody_ct`), for `open` and `open_to`. The taint analysis
 does not analyse frames, so it runs on the body before the frame around
 `vg_poly1305_finalize_scratch` (`sealMain`, `openMain`) and after it
-(`sealEnd`, `openEnd`), through the callees' code: it knows `r4` and
-`r6`–`r11` for public after each call because every callee saves them in
-memory at known offsets of the context, which it tracks, and restores them,
-and `r7` for the base of the context once it is set from the callee's
-pointer that the callee keeps. The frame itself leaks only addresses
+(`sealEnd`, `openEnd`), through the callees' code: it knows `r4`–`r10` for
+public after each call because every callee saves them in memory at known
+offsets of the context, which it tracks, and restores them, and `r7` for the
+base of the context once it is set from the callee's pointer that the callee
+keeps. It loses track of memory at `vg_chacha20_xor`'s writes to the
+destination, so after them correctness shows the registers public instead
+(`agreeI`). The frame itself leaks only addresses
 computed from the stack pointer, and `vg_poly1305_finalize_scratch` is
 constant time (`RelCT.frame`, `RelCT.call`), given what the correctness
 proof shows of the states on either side of it in each run (`RelCT.wp`): the
@@ -837,18 +854,18 @@ theorem region_ctx {s₀ s : State} (hp : APre e s₀) (h : s.wr = s₀.wr) :
 the prologue set. -/
 def BPub (b₁ b₂ : State) : Prop :=
   b₁.sp = b₂.sp ∧ b₁.gpr .r0 = b₂.gpr .r0 ∧ b₁.gpr .r1 = b₂.gpr .r1 ∧ b₁.gpr .r4 = b₂.gpr .r4 ∧
-  b₁.gpr .r6 = b₂.gpr .r6 ∧ b₁.gpr .r7 = b₂.gpr .r7 ∧ b₁.gpr .r8 = b₂.gpr .r8 ∧
-  b₁.gpr .r9 = b₂.gpr .r9 ∧ b₁.gpr .r10 = b₂.gpr .r10 ∧ b₁.gpr .r11 = b₂.gpr .r11
+  b₁.gpr .r5 = b₂.gpr .r5 ∧ b₁.gpr .r7 = b₂.gpr .r7 ∧ b₁.gpr .r8 = b₂.gpr .r8 ∧
+  b₁.gpr .r9 = b₂.gpr .r9 ∧ b₁.gpr .r10 = b₂.gpr .r10 ∧ b₁.gpr .r6 = b₂.gpr .r6
 
 theorem wr_eq {b₁ b₂ : State} (h₁ : APre e b₁) (h₂ : APre e b₂) (hpub : BPub b₁ b₂) : b₁.wr = b₂.wr := by
-  obtain ⟨-, -, -, a4, a6, a7, -, -, a10, a11⟩ := hpub
+  obtain ⟨-, -, -, a4, a5, a7, -, -, a10, a6⟩ := hpub
   rw [h₁.wr, h₂.wr]
-  simp only [ctxR, dR, tR, oR, cx, dp, tp, op, cP, dP, tP, oP, L, a4, a6, a7, a10, a11]
+  simp only [ctxR, dR, tR, oR, cx, dp, tp, op, cP, dP, tP, oP, L, a4, a5, a7, a10, a6]
 
 /-- The body's taint on entry: the registers the prologue set are public,
 and `r7` is the base of the context. -/
 def τM (enc : Bool) : VG.Arm.Taint.T :=
-  { regs := .ofList [.r0, .r1, .r4, .r6, .r7, .r8, .r9, .r10, .r11], flags := false, lens := lensOf enc,
+  { regs := .ofList [.r0, .r1, .r4, .r5, .r6, .r7, .r8, .r9, .r10], flags := false, lens := lensOf enc,
     bases := [(.r7, ci enc)] }
 
 theorem wfM {b : State} (hp : APre e b) : VG.Arm.Taint.Wf (τM e) b := by
@@ -861,7 +878,7 @@ theorem wfM {b : State} (hp : APre e b) : VG.Arm.Taint.Wf (τM e) b := by
 theorem agreeM {b₁ b₂ : State} (h₁ : APre e b₁) (h₂ : APre e b₂) (hpub : BPub b₁ b₂) :
     VG.Arm.Taint.Agree (τM e) b₁ b₂ := by
   obtain hw := wr_eq h₁ h₂ hpub
-  obtain ⟨psp, a0, a1, a4, a6, a7, a8, a9, a10, a11⟩ := hpub
+  obtain ⟨psp, a0, a1, a4, a5, a7, a8, a9, a10, a6⟩ := hpub
   refine ⟨⟨fun r hr => ?_, fun h => nomatch h⟩, fun _ => hw, wfM h₁, wfM h₂,
     fun _ h => (List.not_mem_nil h).elim, fun _ h => (List.not_mem_nil h).elim, fun _ => psp,
     fun k hk => (Nat.not_lt_zero k hk).elim⟩
@@ -923,35 +940,37 @@ theorem frame_ct {s₁ s₂ : State} (hp₁ : APre e s₁) (hp₂ : APre e s₂)
     rw [← e]; exact f₂.cov
   · exact f₂.covW
 
-/-! ## After the frame -/
+/-! ## Between the parts -/
 
-/-- `open`'s taint after the frame: the context (the base of the second
-writable region), the tag, the destination, the source and its length are
-public. -/
-def τB : VG.Arm.Taint.T :=
-  { regs := .ofList [.r4, .r6, .r7, .r10, .r11], flags := false, lens := lensOf false, bases := [(.r7, 1)] }
+/-- The taint between the parts of the body: the registers that the body
+keeps are public, and `r7` is the base of the context. -/
+def τI (enc : Bool) : VG.Arm.Taint.T :=
+  { regs := .ofList [.r4, .r5, .r6, .r7, .r8, .r9, .r10], flags := false, lens := lensOf enc,
+    bases := [(.r7, ci enc)] }
 
-theorem wfB {s₀ s : State} (hp : APre false s₀) (h : Inv s₀ s) : VG.Arm.Taint.Wf τB s := by
+theorem wfI {s₀ s : State} (hp : APre e s₀) (h : Inv s₀ s) : VG.Arm.Taint.Wf (τI e) s := by
   refine ⟨fun _ => by rw [h.wr]; exact wr_facts hp, fun p hp' => ?_, fun h' => (Nat.lt_irrefl 0 h').elim,
     fun _ h => (List.not_mem_nil h).elim⟩
-  simp only [τB, List.mem_singleton] at hp'
+  simp only [τI, List.mem_singleton] at hp'
   subst hp'
   rw [h.regs.r7]; exact (region_ctx hp h.wr).symm
 
-theorem agreeB {s₁ s₂ a b : State} (hp₁ : APre false s₁) (hp₂ : APre false s₂) (hpub : BPub s₁ s₂)
-    (ha : Inv s₁ a) (hb : Inv s₂ b) : VG.Arm.Taint.Agree τB a b := by
+theorem agreeI {s₁ s₂ a b : State} (hp₁ : APre e s₁) (hp₂ : APre e s₂) (hpub : BPub s₁ s₂)
+    (ha : Inv s₁ a) (hb : Inv s₂ b) : VG.Arm.Taint.Agree (τI e) a b := by
   obtain hw := wr_eq hp₁ hp₂ hpub
-  obtain ⟨psp, -, -, a4, a6, a7, -, -, a10, a11⟩ := hpub
-  refine ⟨⟨fun r hr => ?_, fun h => nomatch h⟩, fun _ => by rw [ha.wr, hb.wr, hw], wfB hp₁ ha, wfB hp₂ hb,
+  obtain ⟨psp, -, -, a4, a5, a7, a8, a9, a10, a6⟩ := hpub
+  refine ⟨⟨fun r hr => ?_, fun h => nomatch h⟩, fun _ => by rw [ha.wr, hb.wr, hw], wfI hp₁ ha, wfI hp₂ hb,
     fun _ h => (List.not_mem_nil h).elim, fun _ h => (List.not_mem_nil h).elim,
     fun _ => by rw [ha.sp, hb.sp, psp], fun k hk => (Nat.not_lt_zero k hk).elim⟩
-  simp only [τB, RegSet.mem_ofList, List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl | rfl | rfl
+  simp only [τI, RegSet.mem_ofList, List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · rw [ha.regs.r4, hb.regs.r4, tP, tP, a4]
-  · rw [ha.regs.r6, hb.regs.r6, oP, oP, a6]
+  · rw [ha.regs.r5, hb.regs.r5, oP, oP, a5]
+  · rw [ha.regs.r6, hb.regs.r6, a6]
   · rw [ha.regs.r7, hb.regs.r7, cP, cP, a7]
+  · rw [ha.regs.r8, hb.regs.r8, aP, aP, a8]
+  · rw [ha.regs.r9, hb.regs.r9, a9]
   · rw [ha.regs.r10, hb.regs.r10, dP, dP, a10]
-  · rw [ha.regs.r11, hb.regs.r11, a11]
 
 /-! ## Seal -/
 
@@ -962,16 +981,21 @@ theorem sealBody_ct :
     obtain ⟨-, -, -, -, -, -, -, p9, -, p11⟩ := hpub
     rw [length_macData, length_macData, length_encrypt, length_encrypt]
     simp only [VG.Proof.Poly1305.length_bytesAt, AL, L, p9, p11]
-  obtain A : RelCT isa (fun a b => a = s₁ ∧ b = s₂) (sealMain umaal)
+  obtain C : RelCT isa (fun a b => a = s₁ ∧ b = s₂) sealCrypt
+      fun a b => True ∧ Crypted s₁ a ∧ Crypted s₂ b :=
+    (RelCT.taint (A := taint) (τM true) (fun a b (h : a = s₁ ∧ b = s₂) => by
+      obtain ⟨rfl, rfl⟩ := h; exact agreeM hp₁ hp₂ hpub) (by native_taint_decide)).wp
+      fun a b (h : a = s₁ ∧ b = s₂) => by obtain ⟨rfl, rfl⟩ := h; exact ⟨sealCrypt_ok hp₁, sealCrypt_ok hp₂⟩
+  obtain M : RelCT isa (fun a b => True ∧ Crypted s₁ a ∧ Crypted s₂ b) (sealMac umaal)
       fun a b => True ∧ PreFs s₁ a ∧ PreFs s₂ b :=
     RelCT.wp (by
       -- The taint analysis: `taintU`'s for the arithmetic with `umaal`.
       cases umaal
-      · exact RelCT.taint (A := taint) (τM true) (fun a b (h : a = s₁ ∧ b = s₂) => by
-          obtain ⟨rfl, rfl⟩ := h; exact agreeM hp₁ hp₂ hpub) (by native_taint_decide)
-      · exact RelCT.taint (A := taintU) (τM true) (fun a b (h : a = s₁ ∧ b = s₂) => by
-          obtain ⟨rfl, rfl⟩ := h; exact agreeM hp₁ hp₂ hpub) (by taint_decide))
-      fun a b (h : a = s₁ ∧ b = s₂) => by obtain ⟨rfl, rfl⟩ := h; exact ⟨sealMain_ok hp₁, sealMain_ok hp₂⟩
+      · exact RelCT.taint (A := taint) (τI true) (fun a b h => agreeI hp₁ hp₂ hpub h.2.1.inv h.2.2.inv)
+          (by native_taint_decide)
+      · exact RelCT.taint (A := taintU) (τI true) (fun a b h => agreeI hp₁ hp₂ hpub h.2.1.inv h.2.2.inv)
+          (by taint_decide))
+      fun a b h => ⟨sealMac_ok hp₁ h.2.1, sealMac_ok hp₂ h.2.2⟩
   obtain F : RelCT isa (fun a b => True ∧ PreFs s₁ a ∧ PreFs s₂ b) (finalize umaal)
       fun a b => True ∧ PostFs s₁ a ∧ PostFs s₂ b :=
     (frame_ct hp₁ hp₂ hpub (O := tP) (outOk_tP hp₁) (outOk_tP hp₂) hpub.2.2.2.1.symm
@@ -982,7 +1006,7 @@ theorem sealBody_ct :
     RelCT.taint (A := taint) (VG.Arm.Taint.ofRegs [.r7]) (fun a b h => VG.Arm.Taint.agree_ofRegs fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
       rw [h.2.1.regs.r7, h.2.2.regs.r7, cP, cP, hpub.2.2.2.2.2.1]) (by native_taint_decide)
-  exact ⟨((A.seq (F.seq B)) _ _ _ _ _ _ ⟨rfl, rfl⟩ e₁ e₂).1, trivial⟩
+  exact ⟨(((C.seq M).seq (F.seq B)) _ _ _ _ _ _ ⟨rfl, rfl⟩ e₁ e₂).1, trivial⟩
 
 /-! ## Open -/
 
@@ -1045,10 +1069,10 @@ theorem openBody_ct :
   obtain B₁ : RelCT isa (fun a b => True ∧ PostFo s₁ a ∧ PostFo s₂ b)
       (.seq crypt (.block (Impl.ChaCha20Poly1305.Arm.compare ++ [.cmp .r0 (.imm 0)])))
       fun a b => True ∧ EB s₁ a ∧ EB s₂ b :=
-    ((RelCT.taint (A := taint) τB (fun a b h => agreeB hp₁ hp₂ hpub h.2.1.inv h.2.2.inv)
+    ((RelCT.taint (A := taint) (τI false) (fun a b h => agreeI hp₁ hp₂ hpub h.2.1.inv h.2.2.inv)
       (by native_taint_decide)).wp (F₁ := PostC s₁) (F₂ := PostC s₂)
         fun a b h => ⟨cryptOpen_ok hp₁ h.2.1, cryptOpen_ok hp₂ h.2.2⟩).seq
-    ((RelCT.taint (A := taint) τB (fun a b h => agreeB hp₁ hp₂ hpub h.2.1.inv h.2.2.inv)
+    ((RelCT.taint (A := taint) (τI false) (fun a b h => agreeI hp₁ hp₂ hpub h.2.1.inv h.2.2.inv)
       (by native_taint_decide)).wp fun a b h => ⟨cmp_ok hp₁ h.2.1, cmp_ok hp₂ h.2.2⟩)
   obtain r0 : ∀ {s₀ a : State}, EB s₀ a → isa.eval .eq a = some true → a.gpr .r0 = 0 := fun {_ a} h he => by
     have : a.z = true := Option.some.inj he
@@ -1060,7 +1084,7 @@ theorem openBody_ct :
     rw [h.2.2.2.2.1, h.2.2.2.1, ← bit_eq hlk, ← h.2.1.2.1, ← h.2.1.2.2.1]; exact he
   obtain Z : RelCT isa (fun a b => (True ∧ EB s₁ a ∧ EB s₂ b) ∧ isa.eval .eq a = some true) zeroData
       fun a b => Inv s₁ a ∧ Inv s₂ b :=
-    ((RelCT.taint (A := taint) τB (fun a b h => agreeB hp₁ hp₂ hpub h.1.2.1.1 h.1.2.2.1)
+    ((RelCT.taint (A := taint) (τI false) (fun a b h => agreeI hp₁ hp₂ hpub h.1.2.1.1 h.1.2.2.1)
       (by native_taint_decide)).wp (F₁ := Inv s₁) (F₂ := Inv s₂) fun a b h =>
         ⟨WP.mono (zeroData_ok hp₁ h.1.2.1.1 (r0 h.1.2.1 h.2)) fun _ h' => h'.1,
          WP.mono (zeroData_ok hp₂ h.1.2.2.1 (r0 h.1.2.2 (he₂ h.1 h.2))) fun _ h' => h'.1⟩).mono
@@ -1079,7 +1103,7 @@ theorem openBody_ct :
     (RelCT.ite (fun a b h => by
         show some (State.z a) = some (State.z b)
         rw [h.2.1.2.2.1, h.2.2.2.2.1, h.2.1.2.1, h.2.2.2.1, bit_eq hlk]) Z S).seq
-      (RelCT.taint (A := taint) τB (fun a b h => agreeB hp₁ hp₂ hpub h.1 h.2) (by native_taint_decide))
+      (RelCT.taint (A := taint) (τI false) (fun a b h => agreeI hp₁ hp₂ hpub h.1 h.2) (by native_taint_decide))
   exact ⟨((A.seq (F.seq (B₁.seq B₂))) _ _ _ _ _ _ ⟨rfl, rfl⟩ e₁ e₂).1, trivial⟩
 
 /-! ## The prologues -/
@@ -1141,10 +1165,10 @@ theorem Entered.bpub {s₁ s₂ b₁ b₂ : State} {w t : Nat} (h₁ : Entered s
     (hsp : s₁.sp = s₂.sp) (h0 : s₁.gpr .r0 = s₂.gpr .r0) (h1 : s₁.gpr .r1 = s₂.gpr .r1)
     (h2 : s₁.gpr .r2 = s₂.gpr .r2) (h3 : s₁.gpr .r3 = s₂.gpr .r3) (a0 : stackArg s₁ 0 = stackArg s₂ 0)
     (a1 : stackArg s₁ 1 = stackArg s₂ 1) (aw : stackArg s₁ w = stackArg s₂ w)
-    (at' : stackArg s₁ t = stackArg s₂ t) (h6 : b₁.gpr .r6 = b₂.gpr .r6) : BPub b₁ b₂ :=
+    (at' : stackArg s₁ t = stackArg s₂ t) (h5 : b₁.gpr .r5 = b₂.gpr .r5) : BPub b₁ b₂ :=
   ⟨by rw [h₁.sp, h₂.sp, hsp], by rw [h₁.r0, h₂.r0, h0], by rw [h₁.r1, h₂.r1, h1], by rw [h₁.r4, h₂.r4, at'],
-    h6, by rw [h₁.r7, h₂.r7, aw], by rw [h₁.r8, h₂.r8, h2], by rw [h₁.r9, h₂.r9, h3],
-    by rw [h₁.r10, h₂.r10, a0], by rw [h₁.r11, h₂.r11, a1]⟩
+    h5, by rw [h₁.r7, h₂.r7, aw], by rw [h₁.r8, h₂.r8, h2], by rw [h₁.r9, h₂.r9, h3],
+    by rw [h₁.r10, h₂.r10, a0], by rw [h₁.r6, h₂.r6, a1]⟩
 
 /-- Whether the tag is right, from the function's arguments. -/
 theorem Entered.ok_eq {s b : State} {w t : Nat} (he : Entered s w t b) (hp : APre false b) :
@@ -1160,7 +1184,7 @@ theorem seal_ct : ConstantTime isa sealArm.pre sealArm.pub (Impl.ChaCha20Poly130
   intro s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂
   obtain ⟨psp, p0, p1, p2, p3, a0, a1, a2, a3⟩ := hpub
   obtain P : RelCT isa (fun a b => a = s₁ ∧ b = s₂) (.block inPlace) fun a b =>
-      True ∧ (Entered s₁ 3 2 a ∧ a.gpr .r6 = stackArg s₁ 0) ∧ (Entered s₂ 3 2 b ∧ b.gpr .r6 = stackArg s₂ 0) :=
+      True ∧ (Entered s₁ 3 2 a ∧ a.gpr .r5 = stackArg s₁ 0) ∧ (Entered s₂ 3 2 b ∧ b.gpr .r5 = stackArg s₂ 0) :=
     (RelCT.taint (A := taint) (τP (4 * 4)) (fun a b (h : a = s₁ ∧ b = s₂) => by
       obtain ⟨rfl, rfl⟩ := h
       exact agreeP psp (EntryOk.ofIn h₁).spfit p0 p1 p2 p3 (fun i hi => by
@@ -1169,15 +1193,15 @@ theorem seal_ct : ConstantTime isa sealArm.pre sealArm.pub (Impl.ChaCha20Poly130
       fun a b (h : a = s₁ ∧ b = s₂) => by
         obtain ⟨rfl, rfl⟩ := h; exact ⟨inPlace_ok (EntryOk.ofIn h₁), inPlace_ok (EntryOk.ofIn h₂)⟩
   refine ((P.seq (sealBody_ct.mono (fun a b h => ?_) fun _ _ h => h)) _ _ _ _ _ _ ⟨rfl, rfl⟩ e₁ e₂).1
-  obtain ⟨-, ⟨ha, a6⟩, ⟨hb, b6⟩⟩ := h
-  exact ⟨APre.ofIn h₁ ha a6, APre.ofIn h₂ hb b6,
-    ha.bpub hb psp p0 p1 p2 p3 a0 a1 a3 a2 (by rw [a6, b6, a0])⟩
+  obtain ⟨-, ⟨ha, a5⟩, ⟨hb, b5⟩⟩ := h
+  exact ⟨APre.ofIn h₁ ha a5, APre.ofIn h₂ hb b5,
+    ha.bpub hb psp p0 p1 p2 p3 a0 a1 a3 a2 (by rw [a5, b5, a0])⟩
 
 theorem open_ct : ConstantTime isa openArm.pre openArm.pub (Impl.ChaCha20Poly1305.Arm.«open» umaal) := by
   intro s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hq e₁ e₂
   obtain ⟨⟨psp, p0, p1, p2, p3, a0, a1, a2, a3⟩, hlk⟩ := hq
   obtain P : RelCT isa (fun a b => a = s₁ ∧ b = s₂) (.block inPlace) fun a b =>
-      True ∧ (Entered s₁ 3 2 a ∧ a.gpr .r6 = stackArg s₁ 0) ∧ (Entered s₂ 3 2 b ∧ b.gpr .r6 = stackArg s₂ 0) :=
+      True ∧ (Entered s₁ 3 2 a ∧ a.gpr .r5 = stackArg s₁ 0) ∧ (Entered s₂ 3 2 b ∧ b.gpr .r5 = stackArg s₂ 0) :=
     (RelCT.taint (A := taint) (τP (4 * 4)) (fun a b (h : a = s₁ ∧ b = s₂) => by
       obtain ⟨rfl, rfl⟩ := h
       exact agreeP psp (EntryOk.ofIn h₁).spfit p0 p1 p2 p3 (fun i hi => by
@@ -1186,17 +1210,17 @@ theorem open_ct : ConstantTime isa openArm.pre openArm.pub (Impl.ChaCha20Poly130
       fun a b (h : a = s₁ ∧ b = s₂) => by
         obtain ⟨rfl, rfl⟩ := h; exact ⟨inPlace_ok (EntryOk.ofIn h₁), inPlace_ok (EntryOk.ofIn h₂)⟩
   refine ((P.seq (openBody_ct.mono (fun a b h => ?_) fun _ _ h => h)) _ _ _ _ _ _ ⟨rfl, rfl⟩ e₁ e₂).1
-  obtain ⟨-, ⟨ha, a6⟩, ⟨hb, b6⟩⟩ := h
-  obtain hpa := APre.ofIn h₁ ha a6
-  obtain hpb := APre.ofIn h₂ hb b6
-  exact ⟨hpa, hpb, ha.bpub hb psp p0 p1 p2 p3 a0 a1 a3 a2 (by rw [a6, b6, a0]),
+  obtain ⟨-, ⟨ha, a5⟩, ⟨hb, b5⟩⟩ := h
+  obtain hpa := APre.ofIn h₁ ha a5
+  obtain hpb := APre.ofIn h₂ hb b5
+  exact ⟨hpa, hpb, ha.bpub hb psp p0 p1 p2 p3 a0 a1 a3 a2 (by rw [a5, b5, a0]),
     by rw [ha.ok_eq hpa, hb.ok_eq hpb]; exact leak_bool hlk⟩
 
 theorem openTo_ct : ConstantTime isa openToArm.pre openToArm.pub (Impl.ChaCha20Poly1305.Arm.openTo umaal) := by
   intro s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hq e₁ e₂
   obtain ⟨⟨psp, p0, p1, p2, p3, a0, a1, a2, a3, a4, a5⟩, hlk⟩ := hq
   obtain P : RelCT isa (fun a b => a = s₁ ∧ b = s₂) (.block toEntry) fun a b =>
-      True ∧ (Entered s₁ 5 4 a ∧ a.gpr .r6 = stackArg s₁ 2) ∧ (Entered s₂ 5 4 b ∧ b.gpr .r6 = stackArg s₂ 2) :=
+      True ∧ (Entered s₁ 5 4 a ∧ a.gpr .r5 = stackArg s₁ 2) ∧ (Entered s₂ 5 4 b ∧ b.gpr .r5 = stackArg s₂ 2) :=
     (RelCT.taint (A := taint) (τP (4 * 6)) (fun a b (h : a = s₁ ∧ b = s₂) => by
       obtain ⟨rfl, rfl⟩ := h
       exact agreeP psp (EntryOk.ofTo h₁).spfit p0 p1 p2 p3 (fun i hi => by
@@ -1206,10 +1230,10 @@ theorem openTo_ct : ConstantTime isa openToArm.pre openToArm.pub (Impl.ChaCha20P
       fun a b (h : a = s₁ ∧ b = s₂) => by
         obtain ⟨rfl, rfl⟩ := h; exact ⟨toEntry_ok (EntryOk.ofTo h₁), toEntry_ok (EntryOk.ofTo h₂)⟩
   refine ((P.seq (openBody_ct.mono (fun a b h => ?_) fun _ _ h => h)) _ _ _ _ _ _ ⟨rfl, rfl⟩ e₁ e₂).1
-  obtain ⟨-, ⟨ha, a6⟩, ⟨hb, b6⟩⟩ := h
-  obtain hpa := APre.ofTo h₁ ha a6
-  obtain hpb := APre.ofTo h₂ hb b6
-  exact ⟨hpa, hpb, ha.bpub hb psp p0 p1 p2 p3 a0 a1 a5 a4 (by rw [a6, b6, a2]),
+  obtain ⟨-, ⟨ha, b5⟩, ⟨hb, b5'⟩⟩ := h
+  obtain hpa := APre.ofTo h₁ ha b5
+  obtain hpb := APre.ofTo h₂ hb b5'
+  exact ⟨hpa, hpb, ha.bpub hb psp p0 p1 p2 p3 a0 a1 a5 a4 (by rw [b5, b5', a2]),
     by rw [ha.ok_eq hpa, hb.ok_eq hpb]; exact leak_bool hlk⟩
 
 /-! ## `Verified` -/

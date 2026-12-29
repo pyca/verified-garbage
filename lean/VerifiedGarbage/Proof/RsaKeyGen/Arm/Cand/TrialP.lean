@@ -4,6 +4,8 @@ public import VerifiedGarbage.Impl.RsaKeyGen.Arm.Candidate
 public import VerifiedGarbage.Proof.Rsa.Arm.KeyWs
 public import VerifiedGarbage.Proof.Rsa.BoolNat
 public import VerifiedGarbage.Proof.Bignum.Arm.TrialDivision16
+import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.Arm.Exec
 import VerifiedGarbage.Proof.RsaKeyGen.TrialMath
 import VerifiedGarbage.Proof.RsaKeyGen.Arm.Cand.Instr
 import Mathlib.Algebra.GroupWithZero.Nat
@@ -17,7 +19,7 @@ import VerifiedGarbage.Proof.Framework.Lit
 For the prime `s` in `r3`: `−s⁻¹ mod 2^16` by Newton's iteration
 (`entryS_ok`), the Montgomery reduction of `c`'s 16-bit halves
 (`redc_ok`, a word at a time: `trialWord_ok`, all of them: `primeLoop_ok`),
-and `r11 |= s ∣ c` (`trialFlag_ok`).
+and `r9 |= s ∣ c` (`trialFlag_ok`).
 -/
 
 @[expose] public section
@@ -52,11 +54,41 @@ theorem newton_ok {u : State} {rest : List Instr} {Q : State → Prop}
     WP isa (.block (newton ++ rest)) u Q := by
   exact VG.Proof.Bignum.Arm.TrialDivision16.newton_ok k
 
+/-- `Ws` but for `r9`, which holds the flag of the primes that divide `c`. -/
+structure Wf (s : State) (B : BitVec 32) (Z w N : Nat) : Prop where
+  nowrap : B.toNat + Z ≤ 2 ^ 32
+  writable : (⟨State.addr B, Z⟩ : Region) ∈ s.wr
+  fits : arr w N ≤ Z
+  wpos : 0 < w
+  wle : w ≤ 1024
+  r7 : s.gpr .r7 = BitVec.ofNat 32 (S w)
+  r8 : s.gpr .r8 = B
+
+theorem Wf.of_ws {s : State} {B : BitVec 32} {Z w N : Nat} (h : Ws s B Z w N) : Wf s B Z w N :=
+  ⟨h.nowrap, h.writable, h.fits, h.wpos, h.wle, h.r7, h.r8⟩
+
+/-- `Ws` once `r9` holds the count of words. -/
+theorem Wf.ws {s : State} {B : BitVec 32} {Z w N : Nat} (h : Wf s B Z w N) (r9 : s.gpr .r9 = BitVec.ofNat 32 w) :
+    Ws s B Z w N :=
+  ⟨h.nowrap, h.writable, h.fits, h.wpos, h.wle, h.r7, h.r8, r9⟩
+
+theorem Wf.rest {s t : State} {B : BitVec 32} {Z w N : Nat} {ws : List Reg} (h : Wf s B Z w N) (r : Rest ws s t)
+    (h7 : .r7 ∉ ws := by decide) (h8 : .r8 ∉ ws := by decide) : Wf t B Z w N :=
+  ⟨h.nowrap, r.wr ▸ h.writable, h.fits, h.wpos, h.wle, (r.gpr _ h7).trans h.r7, (r.gpr _ h8).trans h.r8⟩
+
+/-- The count of words but the top two plus `k`, from the stride. -/
+theorem stride_count {w k : Nat} (hw : w ≤ 1024) (hk : k ≤ w + 2) :
+    BitVec.ofNat 32 (S w) >>> 2 - BitVec.ofNat 32 k = BitVec.ofNat 32 (w + 2 - k) := by
+  apply BitVec.eq_of_toNat_eq
+  rw [BitVec.toNat_sub, BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow]
+  simp only [BitVec.toNat_ofNat, S]
+  omega_arith
+
 /-- For the prime `s` in `r3`: `r4 := −s⁻¹ mod 2^16`, `r0 :=` the address of
 `c`, `r1 := W − 2`, `r2 := 0`. -/
-theorem entryS_ok {u : State} {B : BitVec 32} {Z W : Nat} (hw : Ws u B Z W nArr) (hW : 2 ≤ W)
+theorem entryS_ok {u : State} {B : BitVec 32} {Z W : Nat} (hw : Wf u B Z W nArr) (hW : 2 ≤ W)
     {rest : List Instr} {Q : State → Prop}
-    (k : ∀ u', Rest [.r0, .r1, .r2, .r4, .r5, .r6] u u' → u'.mem = u.mem → Ws u' B Z W nArr →
+    (k : ∀ u', Rest [.r0, .r1, .r2, .r4, .r5, .r6] u u' → u'.mem = u.mem → Wf u' B Z W nArr →
       u'.gpr .r4 = ninv (u.gpr .r3) → u'.gpr .r0 = B + BitVec.ofNat 32 (arr W aC) →
       u'.gpr .r1 = BitVec.ofNat 32 (W - 2) → u'.gpr .r2 = 0 → WP isa (.block rest) u' Q) :
     WP isa (.block (entryS ++ rest)) u Q := by
@@ -78,18 +110,15 @@ theorem entryS_ok {u : State} {B : BitVec 32} {Z W : Nat} (hw : Ws u B Z W nArr)
       r3 u3 ((v1.rest (by simp)).trans ((k2.mono (by simp)).trans (k3.mono (by simp)))),
       r3 u2 ((v1.rest (by simp)).trans (k2.mono (by simp))), r3 u1 (v1.rest (by simp))]
     rfl
-  refine ptr_ok hw8 (r := .r0) (by decide) (by decide) fun u9 p9 k9 m9 hw9 => ?_
-  refine wp_dp (op2_imm (by decide)) fun u10 v10 => wp_mov (op2_imm (by decide)) fun u11 v11 =>
-    k u11 (k8.trans ((k9.mono (by simp)).trans ((v10.rest (by simp)).trans (v11.rest (by simp)))))
-      (by rw [v11.mem, v10.mem, m9, m8]) (hw9.rest (ws := [.r1, .r2]) ((v10.rest (by simp)).trans (v11.rest (by simp))))
-      (by rw [v11.other _ (by decide), v10.other _ (by decide), k9.gpr _ (by decide), e8])
-      (by rw [v11.other _ (by decide), v10.other _ (by decide), p9]) ?_ (by rw [v11.gpr])
-  rw [v11.other _ (by decide), v10.gpr, dpVal, hw9.r9]
-  apply BitVec.eq_of_toNat_eq
-  have : W < 2 ^ 32 := by have := hw.wle; omega_arith
-  rw [BitVec.toNat_sub, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
-  simp only [show (2 : BitVec 32).toNat = 2 from rfl]
-  omega_arith
+  refine ptr_regs_ok (r := .r0) (by decide) (by decide) (by decide) hw8.r7 hw8.r8 fun u9 p9 k9 m9 => ?_
+  have hw9 := hw8.rest k9
+  refine wp_mov (op2_lsr (by decide)) fun ua va => wp_dp (op2_imm (by decide)) fun u10 v10 =>
+    wp_mov (op2_imm (by decide)) fun u11 v11 => k u11 (k8.trans ((k9.mono (by simp)).trans ((va.rest (by simp)).trans ((v10.rest (by simp)).trans (v11.rest (by simp))))))
+      (by rw [v11.mem, v10.mem, va.mem, m9, m8]) (hw9.rest (ws := [.r1, .r2]) ((va.rest (by simp)).trans ((v10.rest (by simp)).trans (v11.rest (by simp)))))
+      (by rw [v11.other _ (by decide), v10.other _ (by decide), va.other _ (by decide), k9.gpr _ (by decide), e8])
+      (by rw [v11.other _ (by decide), v10.other _ (by decide), va.other _ (by decide), p9]) ?_ (by rw [v11.gpr])
+  rw [v11.other _ (by decide), v10.gpr, dpVal, va.gpr, hw9.r7]
+  exact stride_count hw.wle (k := 4) (by omega_arith)
 
 /-! ## Montgomery reduction -/
 
@@ -109,7 +138,7 @@ theorem redc_ok {u : State} {h acc s sv : Nat} (r5 : (u.gpr .r5).toNat = h) (hh 
 /-- After `j` words of `c` (at the key array `aC` of the memory `m`), for
 the prime `s` in `r3` with `−s⁻¹ mod 2^16` in `r4`. -/
 structure TW (B : BitVec 32) (Z W : Nat) (m : Mem) (s : Nat) (u₀ : State) (j : Nat) (u : State) : Prop where
-  ws : Ws u B Z W nArr
+  ws : Wf u B Z W nArr
   mem : u.mem = m
   rest : Rest [.r0, .r1, .r2, .r5, .r6] u₀ u
   r0 : u.gpr .r0 = B + BitVec.ofNat 32 (arr W aC + 4 * j)
@@ -126,8 +155,9 @@ theorem trialWord_ok {B : BitVec 32} {Z W : Nat} {m : Mem} {s : Nat} {u₀ u : S
   have hn := hw.nowrap
   have hW := hw.wle
   obtain ea : State.addr (u.gpr .r0 + BitVec.ofNat 32 0) = off (State.addr B) (arr W aC + 4 * j) := by
-    rw [r0, BitVec.add_assoc, ← BitVec.ofNat_add]; exact hw.addr (by omega_arith)
-  obtain rd : InRegions (u.rd ++ u.wr) (off (State.addr B) (arr W aC + 4 * j)) 4 := hw.read (by omega_arith)
+    rw [r0, BitVec.add_assoc, ← BitVec.ofNat_add]; exact VG.Arm.addr_add (by omega_arith)
+  obtain rd : InRegions (u.rd ++ u.wr) (off (State.addr B) (arr W aC + 4 * j)) 4 :=
+    ⟨_, List.mem_append_right _ hw.writable, Offset.contains_base _ (by omega_arith) (by omega_arith)⟩
   obtain r3u : u.gpr .r3 = BitVec.ofNat 32 s := by rw [rest.gpr _ (by decide), r3]
   obtain r4u : (u.gpr .r4).toNat = (u₀.gpr .r4).toNat := by rw [rest.gpr _ (by decide)]
   set x := w32 m (State.addr B) (arr W aC + 4 * j) with ex
@@ -201,12 +231,12 @@ theorem primeLoop_ok {B : BitVec 32} {Z W : Nat} {m : Mem} {s : Nat} {u₀ u : S
   · refine .inr ⟨by simp; omega_arith, n - 1, by omega_arith, by omega_arith, by omega_arith, ?_⟩
     rwa [show W - 2 - n + 1 = W - 2 - (n - 1) by omega_arith] at hu'
 
-/-- `r11 |=` whether `acc` (in `r2`) is 0 or `s` (in `r3`). -/
+/-- `r9 |=` whether `acc` (in `r2`) is 0 or `s` (in `r3`). -/
 theorem trialFlag_ok {u : State} {a s : Nat} {f : Bool} (r2 : u.gpr .r2 = BitVec.ofNat 32 a) (ha : a < 2 * s)
-    (r3 : u.gpr .r3 = BitVec.ofNat 32 s) (hs : s < 8162) (r11 : u.gpr .r11 = BitVec.ofNat 32 (b2n f))
+    (r3 : u.gpr .r3 = BitVec.ofNat 32 s) (hs : s < 8162) (r11 : u.gpr .r9 = BitVec.ofNat 32 (b2n f))
     {rest : List Instr} {Q : State → Prop}
-    (k : ∀ u', Rest [.r5, .r6, .r11] u u' → u'.mem = u.mem →
-      u'.gpr .r11 = BitVec.ofNat 32 (b2n (f || decide (a = 0 ∨ a = s))) → WP isa (.block rest) u' Q) :
+    (k : ∀ u', Rest [.r5, .r6, .r9] u u' → u'.mem = u.mem →
+      u'.gpr .r9 = BitVec.ofNat 32 (b2n (f || decide (a = 0 ∨ a = s))) → WP isa (.block rest) u' Q) :
     WP isa (.block (trialFlag ++ rest)) u Q := by
   simp only [trialFlag, List.cons_append, List.nil_append]
   refine wp_dp (op2_imm (by decide)) fun u1 v1 => wp_mov (op2_lsr (by decide)) fun u2 v2 =>
@@ -238,7 +268,7 @@ theorem trialFlag_ok {u : State} {a s : Nat} {f : Bool} (r2 : u.gpr .r2 = BitVec
         rwa [ofNat_toNat_lt (by omega_arith), ofNat_toNat_lt (by omega_arith)] at e'
       · rintro rfl; simp
     by_cases h : a = s <;> simp [h, b2n] at this ⊢ <;> omega_arith
-  obtain r11' : u6.gpr .r11 = BitVec.ofNat 32 (b2n f) := by
+  obtain r11' : u6.gpr .r9 = BitVec.ofNat 32 (b2n f) := by
     rw [v6.other _ (by decide), v5.other _ (by decide), v4.other _ (by decide), v3.other _ (by decide),
       v2.other _ (by decide), v1.other _ (by decide), r11]
   obtain r5' : u5.gpr .r5 = BitVec.ofNat 32 (b2n (decide (a = 0))) := by
@@ -250,14 +280,14 @@ theorem trialFlag_ok {u : State} {a s : Nat} {f : Bool} (r2 : u.gpr .r2 = BitVec
   generalize decide (a = s) = y
   cases f <;> cases x <;> cases y <;> decide
 
-/-- Trial division by the prime `s` in `r3`: `r11 |= s ∣ c`, for `c` the
+/-- Trial division by the prime `s` in `r3`: `r9 |= s ∣ c`, for `c` the
 `W − 2` words at the key array `aC`. -/
 theorem prime_ok {B : BitVec 32} {Z W : Nat} {m : Mem} {u : State} {s : Nat} {f : Bool} {rest : Prog isa}
-    {Q : State → Prop} (hw : Ws u B Z W nArr) (hW : 3 ≤ W) (hWe : W % 2 = 0) (hZ : arr W aC + 4 * W ≤ Z)
+    {Q : State → Prop} (hw : Wf u B Z W nArr) (hW : 3 ≤ W) (hWe : W % 2 = 0) (hZ : arr W aC + 4 * W ≤ Z)
     (mem : u.mem = m) (r3 : u.gpr .r3 = BitVec.ofNat 32 s) (hs : s % 2 = 1 ∧ 3 ≤ s ∧ s < 8162)
-    (hinv : (s * (ninv (BitVec.ofNat 32 s)).toNat + 1) % 2 ^ 16 = 0) (r11 : u.gpr .r11 = BitVec.ofNat 32 (b2n f))
-    (k : ∀ u', Rest [.r0, .r1, .r2, .r4, .r5, .r6, .r11] u u' → u'.mem = m →
-      u'.gpr .r11 = BitVec.ofNat 32 (b2n (f || decide (val32 m (State.addr B) (arr W aC) (W - 2) % s = 0))) →
+    (hinv : (s * (ninv (BitVec.ofNat 32 s)).toNat + 1) % 2 ^ 16 = 0) (r11 : u.gpr .r9 = BitVec.ofNat 32 (b2n f))
+    (k : ∀ u', Rest [.r0, .r1, .r2, .r4, .r5, .r6, .r9] u u' → u'.mem = m →
+      u'.gpr .r9 = BitVec.ofNat 32 (b2n (f || decide (val32 m (State.addr B) (arr W aC) (W - 2) % s = 0))) →
       WP isa rest u' Q) :
     WP isa (.block entryS) u fun u1 =>
       WP isa (.seq (.loop (.block trialWord) .ne) (.seq (.block trialFlag) rest)) u1 Q := by

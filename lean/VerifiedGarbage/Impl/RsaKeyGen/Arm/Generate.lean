@@ -17,10 +17,10 @@ and the generations left) and, for `q`'s search, `p` in the key's buffer.
 The controller's own working state is in the callee-saved registers, which
 both callees keep, as the prime search's is (`Impl/RsaKeyGen/Arm/Search.lean`):
 `r4 = key`, `r5 = p_len` (the primes' octets, the low half of `state[1]`),
-`r6 = used`, `r7 = rand`, the octets consumed in `r8`, `r9 = state`, the
-counted candidates each prime's search starts with in `r10` and the status
-in `r11` (4 while the search goes on). It saves them, `r12` and `lr` in a
-frame of 40 bytes; `rand_len`, `scratch` and `scratch_len` it reads from its
+`r6 = used`, `r7 = rand`, the octets consumed in `r8`, `r9 = state`, and in
+`r10` the counted candidates each prime's search starts with (more than 3)
+while the search goes on, then its status (at most 3). It saves them, `r11`,
+`r12` and `lr` in a frame of 40 bytes; `rand_len`, `scratch` and `scratch_len` it reads from its
 own stack arguments. Each call is in a frame of its stack arguments. The
 state's `u64` words are read and written as their halves.
 -/
@@ -43,7 +43,7 @@ exponent of 3 (its eight octets, most significant first: the low word zero
 and the high word `3 · 2^24`), `64 p_len - 24 p_len · [e ≠ 3]`. -/
 def entryHead : List Instr := [
   arg .r9 0 3, .mov .r4 (.reg .r0), .mov .r6 (.reg .r2), .mov .r7 (.reg .r3), .ldr .r5 .r9 8,
-  .mov .r8 (.imm 0), .mov .r11 (.imm 4)]
+  .mov .r8 (.imm 0)]
 
 def entryThree : List Instr := [
   .ldr .r0 .r9 48, .ldr .r1 .r9 52, .dp .eor .r1 .r1 (.imm 0x03000000), .dp .orr .r0 .r0 (.reg .r1),
@@ -135,12 +135,12 @@ def keyRun : Prog isa := .frame (.alloc 56) (.seq (.block keyArgs) key) (.free 5
 /-- The next prime's search, from all its counted candidates, in `phase`. -/
 def nextPrime (phase : Nat) : List Instr := [
   .mov .r12 (.imm 0), .str .r10 .r9 0, .str .r12 .r9 4, .str .r12 .r9 36,
-  .mov .r12 (.imm (BitVec.ofNat 32 phase)), .str .r12 .r9 32, .mov .r11 (.imm 4)]
+  .mov .r12 (.imm (BitVec.ofNat 32 phase)), .str .r12 .r9 32]
 
 /-- The search ends with `status`: no phase or generations left. -/
 def finishWith (status : Nat) : List Instr := [
   .mov .r12 (.imm 0), .str .r12 .r9 32, .str .r12 .r9 36, .str .r12 .r9 40, .str .r12 .r9 44,
-  .mov .r11 (.imm (BitVec.ofNat 32 status))]
+  .mov .r10 (.imm (BitVec.ofNat 32 status))]
 
 /-- Zeros for the key, and `status`. -/
 def fail (status : Nat) : Prog isa := .seq clearAll (.block (finishWith status))
@@ -172,15 +172,15 @@ def accepted : Prog isa := .seq (.block [.ldr .r12 .r9 32, .cmp .r12 (.imm 0)])
 half of `used`) added to `r8`. -/
 def classify : Prog isa := .seq
   (.block [.ldr .r12 .r6 0, .dp .add .r8 .r8 (.reg .r12), .cmp .r0 (.imm 0)])
-  (.ite .eq (.block [.mov .r11 (.imm 0)]) (.seq (.block [.cmp .r0 (.imm 3)])
+  (.ite .eq (.block [.mov .r10 (.imm 0)]) (.seq (.block [.cmp .r0 (.imm 3)])
     (.ite .eq exhaustedGen (.seq (.block [.cmp .r12 (.imm 0)]) (.ite .eq (fail 3) (accepted key))))))
 
-/-- The loop goes on while the status is 4. -/
+/-- The loop goes on while `r10` is not a status. -/
 def iteration : Prog isa :=
-  .seq (searchRun search) (.seq (classify key) (.block [.cmp .r11 (.imm 4)]))
+  .seq (searchRun search) (.seq (classify key) (.block [.mov .r12 (.shifted .r10 .lsr 2), .cmp .r12 (.imm 0)]))
 
 /-- The octets consumed to `used`, and the status returned. -/
-def results : List Instr := [.str .r8 .r6 0, .mov .r0 (.imm 0), .str .r0 .r6 4, .mov .r0 (.reg .r11)]
+def results : List Instr := [.str .r8 .r6 0, .mov .r0 (.imm 0), .str .r0 .r6 4, .mov .r0 (.reg .r10)]
 
 /-- The callee-saved registers but `r4`, which the frame's pop restores. -/
 def restore : List Instr := [
@@ -190,7 +190,7 @@ def restore : List Instr := [
 def finish : List Instr := results ++ restore
 
 def body : Prog isa :=
-  .seq (.block entry) (.seq clearAround (.seq (.loop (iteration search key) .eq) (.block finish)))
+  .seq (.block entry) (.seq clearAround (.seq (.loop (iteration search key) .ne) (.block finish)))
 
 def code : Prog isa :=
   .frame (.push [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12, .lr]) (body search key) (.pop .r4 pushBytes)

@@ -16,7 +16,7 @@ from `J - 1` down by the incomplete mixed addition, then `P` doubled in place,
 then round `0`'s combs added the same way, its top comb first.
 
 The top comb is comb `J` of `w'` teeth (`topK`) of the bits from
-`2 J (w - w')`, so that the counter `r11 = J + 2²² i` places its teeth at bit
+`2 J (w - w')`, so that the counter `r10 = J + 2²² i` places its teeth at bit
 `2 w J` of `B`; its row of `2^(w' - 1)` entries follows the `J` rows of
 `2^(w - 1)` in the same table, at the byte offset `16 n 2^(w - 1) J`, which its
 selection (`selectSetupT`) adds to the table's address as a constant.
@@ -55,27 +55,27 @@ def hentryT (hb s off : Nat) : Prog isa :=
 /-- The top comb's row: past the `J` rows of `2^(w - 1)` entries. -/
 def topOff : Nat := 16 * K.L.M.n * K.H * K.J
 
-/-- `Z` for round `1`: whether `r11 = J + 2²²`, through `r4`. -/
+/-- `Z` for round `1`: whether `r10 = J + 2²²`, through `r4`. -/
 def topFirst : List Instr :=
-  [.mov .r4 (.imm (BitVec.ofNat 32 4194304)), .dp .add .r4 .r4 (.imm (BitVec.ofNat 32 K.J)), .cmp .r11 (.reg .r4)]
+  [.mov .r4 (.imm (BitVec.ofNat 32 4194304)), .dp .add .r4 .r4 (.imm (BitVec.ofNat 32 K.J)), .cmp .r10 (.reg .r4)]
 
-/-- Round `i`'s top comb (`r11 = J + 2²² i`): its signed entry to `Q`, loaded
+/-- Round `i`'s top comb (`r10 = J + 2²² i`): its signed entry to `Q`, loaded
 to `P` in round `1`, else added to it in place. -/
 def topSS (hb w' : Nat) : Prog isa :=
   .seq ((K.topK w').hentryT (hb + 2 * K.J * (K.w - w')) 2 K.topOff) <| .seq (.block K.topFirst) <|
   .ite .eq (.block K.accLoad) K.accAdd
 
-/-- Whether the round, in `r11`'s top bits, would not wrap out of a row's
-offset `16 n H r11` (rows of a length not a multiple of `2¹⁰` bytes, as five
+/-- Whether the round, in `r10`'s top bits, would not wrap out of a row's
+offset `16 n H r10` (rows of a length not a multiple of `2¹⁰` bytes, as five
 words' of `32` entries): then the selection reads the row from `r6`. -/
 def rowR : Bool := 16 * K.L.M.n * K.H * 4194304 % 4294967296 != 0
 
-/-- Comb `c`'s signed entry to `Q`, from `r11 = c + 2²² i`: its row from `r11`,
-or for `rowR` from `r6 = r11 mod 256` (`hentryR`). -/
+/-- Comb `c`'s signed entry to `Q`, from `r10 = c + 2²² i`: its row from `r10`,
+or for `rowR` from `r6 = r10 mod 256` (`hentryR`). -/
 def entrySS (hb : Nat) : Prog isa :=
-  if K.rowR then .seq (.block [.dp .and .r6 .r11 (.imm 255)]) (K.hentryR hb 2) else K.hentry hb 2
+  if K.rowR then .seq (.block [.dp .and .r6 .r10 (.imm 255)]) (K.hentryR hb 2) else K.hentry hb 2
 
-/-- Comb `c` of round `i`, from `r11 = c + 1 + 2²² i`: `r11 -= 1`, its signed
+/-- Comb `c` of round `i`, from `r10 = c + 1 + 2²² i`: `r10 -= 1`, its signed
 entry added to `P` in place, and `Z` for `c = 0`. -/
 def stepSS (hb : Nat) : Prog isa :=
   .seq (.block [decCounter]) <| .seq (K.entrySS hb) <|
@@ -89,19 +89,19 @@ def dblOf (f : CombForm) : Prog isa :=
   | .m3 => K.accDbl3
   | _ => K.accDblA
 
-/-- Round `i` (`r11 = J + 2²² i`): its top comb, its combs from `J - 1` down,
-then for round `1` `P` doubled and `r11 = J`, and `Z` for round `0`. -/
+/-- Round `i` (`r10 = J + 2²² i`): its top comb, its combs from `J - 1` down,
+then for round `1` `P` doubled and `r10 = J`, and `Z` for round `0`. -/
 def roundSS (hb w' : Nat) (f : CombForm) : Prog isa :=
   .seq (K.topSS hb w') <| .seq (.loop (K.stepSS hb) .ne) <| .seq (.block [testCounter]) <|
   .ite .eq (.block []) <| .seq (K.dblOf f) <|
-  .block [.dp .sub .r11 .r11 (.imm (BitVec.ofNat 32 4194304)), .dp .add .r11 .r11 (.imm (BitVec.ofNat 32 K.J)),
+  .block [.dp .sub .r10 .r10 (.imm (BitVec.ofNat 32 4194304)), .dp .add .r10 .r10 (.imm (BitVec.ofNat 32 K.J)),
     testCounter]
 
 /-- The comb: the point functions' constants, round `1`, then round `0`, then
 `R = P` in homogeneous coordinates. -/
 def combSS (hb w' : Nat) (f : CombForm) (bm : Nat) : Prog isa :=
-  .seq (.block (ladderSetup K.L ++ K.formSetup f bm ++ [.mov .r11 (.imm (BitVec.ofNat 32 4194304)),
-    .dp .add .r11 .r11 (.imm (BitVec.ofNat 32 K.J))])) <|
+  .seq (.block (ladderSetup K.L ++ K.formSetup f bm ++ [.mov .r10 (.imm (BitVec.ofNat 32 4194304)),
+    .dp .add .r10 .r10 (.imm (BitVec.ofNat 32 K.J))])) <|
   .seq (.loop (K.roundSS hb w' f) .ne) <|
   .seq K.accToh (.block (copyPt K.L.M.n K.L.R K.P))
 

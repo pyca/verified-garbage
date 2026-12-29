@@ -19,8 +19,8 @@ most significant is at bits `8 i … 8 i + 7`) into `q 0 … q 7`, AES's
 `ortho` (the 8×8 bit transpose in each byte position) gives its planes,
 and back.
 
-The scratch buffer at `r8` holds, in 4-byte slots: all ones and the
-S-box's spills (0–31), the planes of the state's four words (32–63), the
+The scratch buffer at `r8` holds, in 4-byte slots: the S-box's
+spills (0–31), the planes of the state's four words (32–63), the
 tail buffer (64–95, eight blocks), the table of the 32 bitsliced round
 keys, eight planes each, in the order the rounds use them (96–351), the
 callee-saved registers `r4`–`r11` and `lr` (352–360), the data
@@ -100,10 +100,10 @@ def preX (e b c d : Nat) : List Instr :=
 
 /-- Plane `j` of `L(B)`, with `B`'s planes in the state registers, XORed into
 the state's word `a`: with `Qⱼ` the planes of `B ⋘ 2` (`Bⱼ₋₂`, or `Bⱼ₊₆`
-rotated a byte, in `u7`), `Bⱼ ⊕ (Bⱼ ⋘ 24) ⊕ Qⱼ ⊕ (Qⱼ ⋘ 8) ⊕ (Qⱼ ⋘ 16)`. -/
+rotated a byte, in `lr`), `Bⱼ ⊕ (Bⱼ ⋘ 24) ⊕ Qⱼ ⊕ (Qⱼ ⋘ 8) ⊕ (Qⱼ ⋘ 16)`. -/
 def linStep (a j : Nat) : List Instr :=
-  let p := if 2 ≤ j then q (j - 2) else u7
-  (if 2 ≤ j then [] else [.mov u7 (rorOp (q (j + 6)) 8)]) ++
+  let p := if 2 ≤ j then q (j - 2) else .lr
+  (if 2 ≤ j then [] else [.mov .lr (rorOp (q (j + 6)) 8)]) ++
   [.dp .eor t0 p (rorOp p 8), .dp .eor t0 t0 (rorOp p 16), eorR t0 t0 (q j), .dp .eor t0 t0 (rorOp (q j) 24),
    ldS t1 (stateSlot a j), eorR t0 t0 t1, stS (stateSlot a j) t0]
 
@@ -141,15 +141,15 @@ little-endian, the state's from the most significant). -/
 def keyWord : List Instr := [.ldr (q 0) .r12 0, .rev (q 0) (q 0)]
 
 /-- Plane `j` of the round key, to word `j` of the entry at `kp`: bit `j` of
-each byte of `q 0` (`r0`), masked into `r3` by `t1 = 0x01010101` and spread
+each byte of `q 0` (`r0`), masked into `r3` by `t0 = 0x01010101` and spread
 over its byte by three shifted XORs (their bits never overlap). -/
 def keyPlane (j : Nat) : List Instr :=
-  [.dp .and (q 3) t1 (if j = 0 then .reg (q 0) else lsrOp (q 0) j), eorRor (q 3) 31, eorRor (q 3) 30,
+  [.dp .and (q 3) t0 (if j = 0 then .reg (q 0) else lsrOp (q 0) j), eorRor (q 3) 31, eorRor (q 3) 30,
    eorRor (q 3) 28, .str (q 3) kp (4 * j)]
 
 /-- The round key's planes to the entry at `kp`, using only `r0`, `r3` and
-`t1`. -/
-def keyPlanes : List Instr := imm32 t1 0x01010101 ++ (List.range 8).flatMap keyPlane
+`t0`. -/
+def keyPlanes : List Instr := imm32 t0 0x01010101 ++ (List.range 8).flatMap keyPlane
 
 def keyOne : List Instr := keyWord ++ keyPlanes
 

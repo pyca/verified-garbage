@@ -3,7 +3,7 @@ module
 public import VerifiedGarbage.Proof.Ed25519.Arm.ScalarABI
 public import VerifiedGarbage.TCB.Arm.Target
 public import VerifiedGarbage.Proof.Ed25519.Arm.ScalarFold
-import VerifiedGarbage.Proof.Ed25519.Arm.ScalarFinish
+import VerifiedGarbage.Proof.Ed25519.Arm.ScalarABI
 public import VerifiedGarbage.Proof.Framework.Arm.Taint
 import VerifiedGarbage.Proof.Framework.Arm.Exec
 import VerifiedGarbage.Proof.Framework.NativeTaintCore
@@ -14,7 +14,6 @@ import VerifiedGarbage.Proof.Framework.RegionsSub
 meta import VerifiedGarbage.Proof.Ed25519.Arm.ScalarABI
 meta import VerifiedGarbage.TCB.Arm.Target
 meta import VerifiedGarbage.Proof.Ed25519.Arm.ScalarFold
-meta import VerifiedGarbage.Proof.Ed25519.Arm.ScalarFinish
 meta import VerifiedGarbage.Proof.Framework.Arm.Taint
 meta import VerifiedGarbage.Proof.Framework.Arm.Exec
 meta import VerifiedGarbage.Proof.Framework.NativeTaintCore
@@ -104,7 +103,7 @@ theorem scalarReduce_correct {s : State} (h : ScalarReducePre s) :
     (h.wide_ws.sub_right (Offset.sub_base _ (by decide)))) fun v ⟨kv, fv, lv, vv⟩ => ?_)
   obtain hcv := hcu.of_rest kv (by decide)
   refine WP.seq (WP.mono (scalarTailCall_ok hcv lv ((kv.gpr _ (by decide)).trans ou) h.f0
-    (by rw [kv.wr, ku.wr, h.wr]; simp) h.out_ws) fun w ⟨kw, lw, fw, bw⟩ => ?_)
+    (by rw [kv.wr, ku.wr, h.wr]; simp) h.out_ws) fun w ⟨kw, fw, bw⟩ => ?_)
   have sw : ScalarSaved (State.addr (s.gpr .r2)) s.gpr w.mem :=
     (su.frame fv fun r hr i hi => by
       rw [List.mem_singleton.mp hr]
@@ -114,7 +113,7 @@ theorem scalarReduce_correct {s : State} (h : ScalarReducePre s) :
         rcases hr with rfl | rfl
         · exact Offset.disjoint _ (.inl (by omega_using [hi, hR])) (by omega_using [hi]) (by decide)
         · exact (h.out_ws.sub_right (Offset.sub_base _ (by omega_using [hi]))).symm
-  refine WP.mono (scalarFinish_ok (hcv.of_rest kw (by decide)) sw) fun t ⟨gt, lt, kt, mt⟩ => ?_
+  refine WP.mono (scalarRestore_ok (hcv.of_rest kw (by decide)) sw) fun t ⟨gt, kt, mt⟩ => ?_
   refine ⟨⟨fun r hr => ?_, by rw [kt.sp, kw.sp, kv.sp, ku.sp]⟩, ?_⟩
   · simp only [preserved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -125,8 +124,8 @@ theorem scalarReduce_correct {s : State} (h : ScalarReducePre s) :
     · exact gt 4 (by decide)
     · exact gt 5 (by decide)
     · exact gt 6 (by decide)
+    · rw [kt.gpr _ (by decide), kw.gpr _ (by decide), kv.gpr _ (by decide), ku.gpr _ (by decide)]
     · exact gt 7 (by decide)
-    · rw [lt, lw, kv.gpr _ (by decide), ku.gpr _ (by decide)]
   · change Spec.Ed25519.bytesAt t.mem _ 32 = Spec.Ed25519.encodeLE 32 _
     rw [mt, bw, vv]
     apply congrArg (Spec.Ed25519.encodeLE 32)

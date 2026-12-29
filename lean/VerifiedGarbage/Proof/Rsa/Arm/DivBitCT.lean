@@ -39,8 +39,8 @@ theorem quotientBit_ct {g : Geometry} :
   have wp (s : State) (h : Context g s) : WP isa (.block [.ldr .r0 .r8 0]) s Q :=
     h.loadPtr 0 (by decide) (fun _ u _ => WP.block_nil u.gpr)
   have last : RelCT isa (fun s t => Q s ∧ Q t)
-      (.block [.ldr .r3 .r0 0, .dp .eor .r11 .r11 (.imm 1),
-        .dp .add .r3 .r3 (.reg .r11), .str .r3 .r0 0, .subs .r6 .r6 (.imm 1)]) (fun _ _ => True) := by
+      (.block [.ldr .r3 .r0 0, .dp .eor .r5 .r5 (.imm 1),
+        .dp .add .r3 .r3 (.reg .r5), .str .r3 .r0 0, .subs .r6 .r6 (.imm 1)]) (fun _ _ => True) := by
     apply RelCT.taint (A := taint) (Taint.ofRegs [.r0]) _ (by taint_decide)
     intro s t h
     apply Taint.agree_ofRegs

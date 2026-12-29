@@ -265,13 +265,13 @@ vg_rsa_pkcs1_encrypt_random_umaal:
 	sub r10, r6, r9
 	lsr r10, r10, #31
 	sub r10, r10, #1
-	sub r11, r9, r6
-	and r11, r11, r10
-	add r11, r11, r6
+	sub r12, r9, r6
+	and r12, r12, r10
+	add r12, r12, r6
 	mov r10, #0
 	str r10, [r7, #0]
 	str r10, [r7, #4]
-	str r11, [r7, #8]
+	str r12, [r7, #8]
 	str r10, [r7, #12]
 	mov r0, #0
 	b 213f
@@ -633,13 +633,13 @@ vg_rsa_pkcs1_encrypt_random:
 	sub r10, r6, r9
 	lsr r10, r10, #31
 	sub r10, r10, #1
-	sub r11, r9, r6
-	and r11, r11, r10
-	add r11, r11, r6
+	sub r12, r9, r6
+	and r12, r12, r10
+	add r12, r12, r6
 	mov r10, #0
 	str r10, [r7, #0]
 	str r10, [r7, #4]
-	str r11, [r7, #8]
+	str r12, [r7, #8]
 	str r10, [r7, #12]
 	mov r0, #0
 	b 213f

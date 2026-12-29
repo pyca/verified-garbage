@@ -22,5 +22,6 @@ namespace VG.Proof.Ecdsa.Verify.X86_64.Secp256k1
 open VG.Impl.Ecdsa.Verify.X86_64
 
 materialize_code verifySecp256k1
+materialize_code verifySecp256k1S
 
 end VG.Proof.Ecdsa.Verify.X86_64.Secp256k1

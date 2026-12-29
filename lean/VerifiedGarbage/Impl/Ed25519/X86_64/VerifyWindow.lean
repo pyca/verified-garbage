@@ -20,9 +20,9 @@ checks.
 
 The additions, and the table's doubling, are the point operations `pt` (`Point64.Ops`): in the
 code, calls of `vg_ed25519_r64_add_cached_ext` and `_proj` and of `vg_ed25519_r64_double_ext`
-(`Point64.calls`), which run as their bodies would inlined (`Point64.bodies`), as the proofs
-take them. The chain's doublings, one per bit, stay inline (`dblIn`), as calls cost more time
-than they save code, and so do the additions of the static's entries below the highest position,
+(`Shared.calls`), which run as their bodies would inlined (`Point64.bodies`), as the proofs
+take them. The chain's doublings, one per bit, write out the product for `T` alone (`Shared.dblAt`). Their field
+operations stay written out, as calls cost more time than they save code, and so do the additions of the static's entries below the highest position,
 which take one product fewer (`addAffIn`): the entries' `Z` is 1.
 -/
 
@@ -249,9 +249,6 @@ the highest position, which runs once, `S`'s digit is added by the cached additi
 def windowsWith (fld : Arith) (pt : Point64.Ops) : Prog isa :=
   .seq (.loop skipTop .ne) (.seq (addsAt pt (pt.add false)) (.seq (.block batchTest)
     (.ite .ne (.loop (stepAt fld pt) .ne) (.block []))))
-
-/-- The windows, calling the point additions with the field multiplications `fld`. -/
-def windows (fld : Arith) : Prog isa := windowsWith fld (Point64.calls fld)
 
 /-! ## Skipping the leading zero bytes of `k` -/
 

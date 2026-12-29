@@ -18,7 +18,7 @@ def loadArray (d i : Reg) : List Instr :=
 
 def basesTail : List Instr :=
   [.ldr .r5 .r0 88, .ldr .r6 .r0 80, .ldr .r7 .r0 48,
-   .dp .add .r7 .r7 (.reg .r7), .ldr .r11 .r0 64, .ldr .r12 .r0 56]
+   .dp .add .r7 .r7 (.reg .r7), .ldr .r4 .r0 64, .ldr .r12 .r0 56]
 
 def bases : List Instr :=
   loadArray .r10 .r2 ++ loadArray .r8 .r3 ++ loadArray .r9 .r12 ++ basesTail

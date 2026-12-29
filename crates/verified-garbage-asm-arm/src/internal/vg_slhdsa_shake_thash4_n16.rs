@@ -193,20 +193,20 @@ str r12, [r4, #192]
 str r12, [r4, #196]
 mov r9, r5
 mov r10, r7
-mov r11, r4
+mov lr, r4
 23:
 ldr r0, [r9, #0]
-ldr r1, [r11, #0]
+ldr r1, [lr, #0]
 eor r1, r1, r0
-str r1, [r11, #0]
+str r1, [lr, #0]
 ldr r0, [r9, #4]
-ldr r1, [r11, #4]
+ldr r1, [lr, #4]
 eor r1, r1, r0
-str r1, [r11, #4]
+str r1, [lr, #4]
 add r9, r9, #8
-add r11, r11, #8
+add lr, lr, #8
 sub r10, r10, #8
-sub r0, r11, r4
+sub r0, lr, r4
 cmp r0, #136
 beq 24f
 b 25f
@@ -214,13 +214,13 @@ b 25f
 mov r0, r4
 add r1, r4, #200
 bl {vg_keccak_f1600}
-mov r11, r4
+mov lr, r4
 25:
 cmp r10, #0
 bne 23b
-ldrb r0, [r11, #0]
+ldrb r0, [lr, #0]
 eor r0, r0, #31
-strb r0, [r11, #0]
+strb r0, [lr, #0]
 ldrb r0, [r4, #135]
 eor r0, r0, #128
 strb r0, [r4, #135]
@@ -239,15 +239,14 @@ add r5, r5, r6
 subs r8, r8, #1
 b 22f
 21:
-movw r0, #65535
-movw r1, #255
-movt r1, #255
-movw r9, #3855
-movt r9, #3855
-movw r10, #13107
-movt r10, #13107
-movw r11, #21845
-movt r11, #21845
+movw r0, #255
+movt r0, #255
+movw r1, #3855
+movt r1, #3855
+movw r9, #13107
+movt r9, #13107
+movw r10, #21845
+movt r10, #21845
 mov r12, #0
 str r12, [r4, #264]
 str r12, [r4, #268]
@@ -287,24 +286,24 @@ add lr, r4, #200
 26:
 ldr r2, [r5, #0]
 ldr r3, [r5, #4]
-eor r12, r3, r2, lsr #16
-and r12, r12, r0
+eor r12, r2, r3, ror #16
+lsr r12, r12, #16
 eor r3, r3, r12
 eor r2, r2, r12, ror #16
 eor r12, r3, r2, lsr #8
-and r12, r12, r1
+and r12, r12, r0
 eor r3, r3, r12
 eor r2, r2, r12, ror #24
 eor r12, r3, r2, lsr #4
-and r12, r12, r9
+and r12, r12, r1
 eor r3, r3, r12
 eor r2, r2, r12, ror #28
 eor r12, r3, r2, lsr #2
-and r12, r12, r10
+and r12, r12, r9
 eor r3, r3, r12
 eor r2, r2, r12, ror #30
 eor r12, r3, r2, lsr #1
-and r12, r12, r11
+and r12, r12, r10
 eor r3, r3, r12
 eor r2, r2, r12, ror #31
 str r2, [lr, #0]

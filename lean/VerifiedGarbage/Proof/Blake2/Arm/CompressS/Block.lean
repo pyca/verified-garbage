@@ -121,13 +121,13 @@ end
 `G`, executed once for any of its registers and offsets (`wp_g`), and the
 rounds on the work vector: words 0–3 in `r0`–`r3`, words 4–7 rotated left by 7
 in `r4`–`r7`, words 8–11 in `scratch[64, 80)` and words 12–15 rotated left by
-8 in `r8`–`r11` (`RI`).
+8 in `r8`–`r10`, but for word 14 or 15, which is in `scratch[140, 148)` (`RI`).
 -/
 
 namespace VG.Proof.Blake2.ArmS
 
 open VG VG.Arm
-open VG.Impl.Blake2.Arm.S (wreg cOff g gAt round rounds)
+open VG.Impl.Blake2.Arm.S (wreg cOff dOff g gAt round rounds swap)
 open VG.Proof.Sha512.Arm (Only A A_eq)
 open VG.Proof.MdStream.Arm (Upd Mupd wp_add wp_ldr wp_str op2_reg)
 open VG.Spec.Blake2 (Work Block)
@@ -245,30 +245,42 @@ end
 /-! ## The work vector -/
 
 /-- Word `k` of the work vector is `x`: in its register (rotated for words
-4–7 and 12–15) or, for words 8–11, in `scratch`. -/
-def Holds (V : BitVec 32) (s : State) (k : Nat) (x : BitVec 32) : Prop :=
+4–7 and 12–15) or, for words 8–11, in `scratch`. Of the words 14 and 15, `d` is
+in its register and the other one (rotated alike) in `scratch`. -/
+def Holds (V : BitVec 32) (d : Nat) (s : State) (k : Nat) (x : BitVec 32) : Prop :=
   if k < 4 then s.gpr (wreg k) = x
   else if k < 8 then s.gpr (wreg k) = x.rotateLeft 7
   else if k < 12 then s.mem.readW (A V (cOff k)) 32 = x
+  else if k = 29 - d then s.mem.readW (A V (dOff k)) 32 = x.rotateLeft 8
   else s.gpr (wreg k) = x.rotateLeft 8
 
-theorem holds_lo {V : BitVec 32} {s : State} {k : Nat} {x : BitVec 32} (h : k < 4) :
-    Holds V s k x ↔ s.gpr (wreg k) = x := by simp only [Holds, h, ↓reduceIte]
+theorem holds_lo {V : BitVec 32} {d : Nat} {s : State} {k : Nat} {x : BitVec 32} (h : k < 4) :
+    Holds V d s k x ↔ s.gpr (wreg k) = x := by simp only [Holds, h, ↓reduceIte]
 
-theorem holds_mid {V : BitVec 32} {s : State} {k : Nat} {x : BitVec 32} (h₁ : 4 ≤ k) (h₂ : k < 8) :
-    Holds V s k x ↔ s.gpr (wreg k) = x.rotateLeft 7 := by
+theorem holds_mid {V : BitVec 32} {d : Nat} {s : State} {k : Nat} {x : BitVec 32} (h₁ : 4 ≤ k) (h₂ : k < 8) :
+    Holds V d s k x ↔ s.gpr (wreg k) = x.rotateLeft 7 := by
   simp only [Holds, show ¬ k < 4 by omega_arith, h₂, ↓reduceIte]
 
-theorem holds_c {V : BitVec 32} {s : State} {k : Nat} {x : BitVec 32} (h₁ : 8 ≤ k) (h₂ : k < 12) :
-    Holds V s k x ↔ s.mem.readW (A V (cOff k)) 32 = x := by
+theorem holds_c {V : BitVec 32} {d : Nat} {s : State} {k : Nat} {x : BitVec 32} (h₁ : 8 ≤ k) (h₂ : k < 12) :
+    Holds V d s k x ↔ s.mem.readW (A V (cOff k)) 32 = x := by
   simp only [Holds, show ¬ k < 4 by omega_arith, show ¬ k < 8 by omega_arith, h₂, ↓reduceIte]
 
-theorem holds_hi {V : BitVec 32} {s : State} {k : Nat} {x : BitVec 32} (h₁ : 12 ≤ k) :
-    Holds V s k x ↔ s.gpr (wreg k) = x.rotateLeft 8 := by
-  simp only [Holds, show ¬ k < 4 by omega_arith, show ¬ k < 8 by omega_arith, show ¬ k < 12 by omega_arith, ↓reduceIte]
+theorem holds_d {V : BitVec 32} {d : Nat} {s : State} {k : Nat} {x : BitVec 32} (h₁ : 12 ≤ k)
+    (h₂ : k = 29 - d) : Holds V d s k x ↔ s.mem.readW (A V (dOff k)) 32 = x.rotateLeft 8 := by
+  unfold Holds
+  rw [ite_eq_right (by omega_arith), ite_eq_right (by omega_arith), ite_eq_right (by omega_arith), ite_eq_left h₂]
+
+theorem holds_hi {V : BitVec 32} {d : Nat} {s : State} {k : Nat} {x : BitVec 32} (h₁ : 12 ≤ k)
+    (h₂ : k ≠ 29 - d) :
+    Holds V d s k x ↔ s.gpr (wreg k) = x.rotateLeft 8 := by
+  unfold Holds
+  rw [ite_eq_right (by omega_arith), ite_eq_right (by omega_arith), ite_eq_right (by omega_arith), ite_eq_right h₂]
 
 /-- Words 8–11 of the work vector, in `scratch[64, 80)`. -/
 abbrev cR (V : BitVec 32) : Region := ⟨State.addr V + BitVec.ofNat 64 64, 16⟩
+
+/-- Words 14 and 15 of the work vector, in `scratch[140, 148)`. -/
+abbrev dR (V : BitVec 32) : Region := ⟨State.addr V + BitVec.ofNat 64 140, 8⟩
 
 /-- What the rounds need of the state `s₀` at their start: the scratch space
 at `V` (in `r12`), holding the message block `M` in its first 64 bytes. -/
@@ -279,35 +291,37 @@ structure RCtx (V : BitVec 32) (M : Block 32) (s₀ : State) : Prop where
   msg : ∀ j (hj : j < 16), s₀.mem.readW (A V (4 * j)) 32 = M ⟨j, hj⟩
 
 /-- The rounds invariant, relative to the state `s₀` at their start: the work
-vector is `v`, and nothing else has changed but `lr`, `r0`–`r11` and
-`scratch[64, 80)`. -/
-structure RI (V : BitVec 32) (s₀ : State) (v : Work 32) (s : State) : Prop where
-  vars : ∀ k (hk : k < 16), Holds V s k v[k]
+vector is `v`, with word `d` of 14 and 15 in its register, and nothing else has
+changed but `lr`, `r0`–`r10`, `scratch[64, 80)` and `scratch[140, 148)`. -/
+structure RI (V : BitVec 32) (s₀ : State) (d : Nat) (v : Work 32) (s : State) : Prop where
+  vars : ∀ k (hk : k < 16), Holds V d s k v[k]
   r12 : s.gpr .r12 = s₀.gpr .r12
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
   sp : s.sp = s₀.sp
-  frame : Frame [cR V] s₀.mem s.mem
+  frame : Frame [cR V, dR V] s₀.mem s.mem
 
 theorem wreg_ne : ∀ k < 16, wreg k ≠ .r12 ∧ wreg k ≠ .lr := by decide
 
-theorem wreg_inj' : ∀ k < 16, ∀ j < 16, wreg k = wreg j → k = j ∨ (8 ≤ k ∧ k < 12) ∨ (8 ≤ j ∧ j < 12) := by
+theorem wreg_inj' : ∀ k < 16, ∀ j < 16, wreg k = wreg j →
+    k = j ∨ (8 ≤ k ∧ k < 12) ∨ (8 ≤ j ∧ j < 12) ∨ 14 ≤ min k j := by
   decide
 
 theorem wreg_inj (k : Nat) (hk : k < 16) (j : Nat) (hj : j < 16) (h₁ : ¬ (8 ≤ k ∧ k < 12))
-    (h₂ : ¬ (8 ≤ j ∧ j < 12)) (e : wreg k = wreg j) : k = j := by
-  rcases wreg_inj' k hk j hj e with h | h | h
+    (h₂ : ¬ (8 ≤ j ∧ j < 12)) (h₃ : ¬ (14 ≤ k ∧ 14 ≤ j)) (e : wreg k = wreg j) : k = j := by
+  rcases wreg_inj' k hk j hj e with h | h | h | h
   · exact h
   · exact absurd h h₁
   · exact absurd h h₂
+  · exact absurd ⟨by omega_arith, by omega_arith⟩ h₃
 
 theorem cOff_A {V : BitVec 32} (fit : V.toNat + 200 ≤ 2 ^ 32) {o : Nat} (ho : o < 200) :
     A V o = State.addr V + BitVec.ofNat 64 o := A_eq (by omega_arith)
 
 theorem gAt_ok {x y z u : Nat} (hx : x < 4) (hy₁ : 4 ≤ y) (hy : y < 8) (hz₁ : 8 ≤ z) (hz : z < 12)
-    (hu₁ : 12 ≤ u) (hu : u < 16) (r i : Nat) {V : BitVec 32} {M : Block 32} {s₀ s : State}
-    {v : Work 32} (c : RCtx V M s₀) (h : RI V s₀ v s) :
-    WP isa (gAt r i x y z u) s (RI V s₀ (Spec.Blake2.G Spec.Blake2.s v ⟨x, by omega_arith⟩ ⟨y, by omega_arith⟩
+    (hu₁ : 12 ≤ u) (hu : u < 16) {d : Nat} (hd : d = 14 ∨ d = 15) (hud : u ≠ 29 - d) (r i : Nat) {V : BitVec 32} {M : Block 32} {s₀ s : State}
+    {v : Work 32} (c : RCtx V M s₀) (h : RI V s₀ d v s) :
+    WP isa (gAt r i x y z u) s (RI V s₀ d (Spec.Blake2.G Spec.Blake2.s v ⟨x, by omega_arith⟩ ⟨y, by omega_arith⟩
       ⟨z, by omega_arith⟩ ⟨u, hu⟩ (M (Spec.Blake2.sigmaAt r (2 * i))) (M (Spec.Blake2.sigmaAt r (2 * i + 1))))) := by
   obtain sj := (Spec.Blake2.sigmaAt r (2 * i)).isLt
   obtain sk := (Spec.Blake2.sigmaAt r (2 * i + 1)).isLt
@@ -315,11 +329,11 @@ theorem gAt_ok {x y z u : Nat} (hx : x < 4) (hy₁ : 4 ≤ y) (hy : y < 8) (hz�
   obtain nx := wreg_ne x (by omega_arith)
   obtain ny := wreg_ne y (by omega_arith)
   obtain nu := wreg_ne u (by omega_arith)
-  obtain ixy : wreg x ≠ wreg y := fun e => absurd (wreg_inj x (by omega_arith) y (by omega_arith) (by omega_arith) (by omega_arith) e)
+  obtain ixy : wreg x ≠ wreg y := fun e => absurd (wreg_inj x (by omega_arith) y (by omega_arith) (by omega_arith) (by omega_arith) (by omega_arith) e)
     (by omega_arith)
-  obtain ixu : wreg x ≠ wreg u := fun e => absurd (wreg_inj x (by omega_arith) u (by omega_arith) (by omega_arith) (by omega_arith) e)
+  obtain ixu : wreg x ≠ wreg u := fun e => absurd (wreg_inj x (by omega_arith) u (by omega_arith) (by omega_arith) (by omega_arith) (by omega_arith) e)
     (by omega_arith)
-  obtain iyu : wreg y ≠ wreg u := fun e => absurd (wreg_inj y (by omega_arith) u (by omega_arith) (by omega_arith) (by omega_arith) e)
+  obtain iyu : wreg y ≠ wreg u := fun e => absurd (wreg_inj y (by omega_arith) u (by omega_arith) (by omega_arith) (by omega_arith) (by omega_arith) e)
     (by omega_arith)
   obtain hcz : cOff z < 4096 := by unfold cOff; omega_arith
   obtain hV : s.gpr .r12 = V := by rw [h.r12, c.r12]
@@ -327,8 +341,9 @@ theorem gAt_ok {x y z u : Nat} (hx : x < 4) (hy₁ : 4 ≤ y) (hy : y < 8) (hz�
   obtain hm : ∀ j (hj : j < 16), s.mem.readW (A V (4 * j)) 32 = M ⟨j, hj⟩ := fun j hj => by
     rw [← c.msg j hj, cOff_A fitV (by omega_arith)]
     refine h.frame.readW (r := ⟨State.addr V, 64⟩) (Offset.contains_base _ (by omega_arith) (by omega_arith)) ?_ (by decide)
-    simp only [List.mem_singleton, forall_eq]
-    exact (Offset.disjoint_base _ (by omega_arith) (by omega_arith)).symm
+    simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
+    exact ⟨(Offset.disjoint_base _ (by omega_arith) (by omega_arith)).symm,
+      (Offset.disjoint_base _ (by omega_arith) (by omega_arith)).symm⟩
   obtain iV : ∀ o, o + 4 ≤ 200 → InRegions (s.rd ++ s.wr) (A V o) 4 := fun o ho =>
     let ⟨r, hr, hc⟩ := c.wV o ho; ⟨r, List.mem_append_right _ (by rw [h.wr]; exact hr), hc⟩
   unfold gAt
@@ -341,7 +356,7 @@ theorem gAt_ok {x y z u : Nat} (hx : x < 4) (hy₁ : 4 ≤ y) (hy : y < 8) (hz�
     rw [(holds_mid hy₁ hy).mp (h.vars y (by omega_arith)), rotr_rotl _ (by decide)]
   obtain vc : s.mem.readW (A V (cOff z)) 32 = v[z]'(by omega_arith) := (holds_c hz₁ hz).mp (h.vars z (by omega_arith))
   obtain vd : (s.gpr (wreg u)).rotateRight 8 = v[u]'hu := by
-    rw [(holds_hi hu₁).mp (h.vars u hu), rotr_rotl _ (by decide)]
+    rw [(holds_hi hu₁ hud).mp (h.vars u hu), rotr_rotl _ (by decide)]
   rw [va, vb, vc, vd, hm _ sj, hm _ sk] at w
   obtain hwm : ∀ k, 8 ≤ k → k < 12 → k ≠ z →
       s'.mem.readW (A V (cOff k)) 32 = s.mem.readW (A V (cOff k)) 32 := fun k h1 h2 hk => by
@@ -360,28 +375,85 @@ theorem gAt_ok {x y z u : Nat} (hx : x < 4) (hy₁ : 4 ≤ y) (hy : y < 8) (hz�
     · subst ez; simp only [ey, ↓reduceIte]
       exact (holds_c hz₁ hz).mpr (by rw [w.mem]; exact Mem.readW_writeW_self32 _ _ _)
     by_cases eu : u = k
-    · subst eu; simp only [ey, ez, ↓reduceIte]; exact (holds_hi hu₁).mpr w.rdd
+    · subst eu; simp only [ey, ez, ↓reduceIte]; exact (holds_hi hu₁ hud).mpr w.rdd
     by_cases ex : x = k
     · subst ex; simp only [ey, ez, eu, ↓reduceIte]; exact (holds_lo hx).mpr w.ra
     simp only [ey, ez, eu, ex, ↓reduceIte]
     obtain hv := h.vars k hk
     by_cases hc8 : 8 ≤ k ∧ k < 12
     · rw [holds_c hc8.1 hc8.2] at hv ⊢; rw [hwm k hc8.1 hc8.2 (Ne.symm ez), hv]
-    · have hn : ∀ j < 16, ¬ (8 ≤ j ∧ j < 12) → j ≠ k → wreg k ≠ wreg j := fun j hj hj' hjk e =>
-        hjk (wreg_inj k hk j hj hc8 hj' e).symm
+    by_cases hkd : k = 29 - d
+    · rw [holds_d (by omega_arith) hkd] at hv ⊢
+      rw [← hv, w.mem, cOff_A fitV (by unfold cOff; omega_arith), cOff_A fitV (by unfold dOff; omega_arith)]
+      exact Mem.readW_writeW_sep (Offset.sep _ (by unfold cOff dOff; omega_arith) (by unfold dOff; omega_arith)
+        (by unfold cOff; omega_arith)) (by decide)
+    · have hn : ∀ j < 16, ¬ (8 ≤ j ∧ j < 12) → j ≠ 29 - d → j ≠ k → wreg k ≠ wreg j :=
+        fun j hj hj' hjd hjk e => hjk (wreg_inj k hk j hj hc8 hj' (by omega_arith) e).symm
       obtain ho : s'.gpr (wreg k) = s.gpr (wreg k) :=
-        w.other _ (hn x (by omega_arith) (by omega_arith) ex) (hn y (by omega_arith) (by omega_arith) ey) (hn u hu (by omega_arith) eu)
+        w.other _ (hn x (by omega_arith) (by omega_arith) (by omega_arith) ex)
+          (hn y (by omega_arith) (by omega_arith) (by omega_arith) ey) (hn u hu (by omega_arith) hud eu)
           (wreg_ne k hk).2
       unfold Holds at hv ⊢
       split <;> [rw [ho]; skip] <;> rename_i h4 <;> simp only [h4, ↓reduceIte] at hv
       · exact hv
       split <;> [rw [ho]; skip] <;> rename_i h8 <;> simp only [h8, ↓reduceIte] at hv
       · exact hv
-      simp only [show ¬ k < 12 by omega_arith, ↓reduceIte] at hv ⊢; rw [ho]; exact hv
+      simp only [show ¬ k < 12 by omega_arith, hkd, ↓reduceIte] at hv ⊢; rw [ho]; exact hv
   · rw [w.mem]
-    refine h.frame.writeW (List.mem_singleton_self _) _ ?_
+    refine h.frame.writeW List.mem_cons_self _ ?_
     rw [cOff_A fitV (by unfold cOff; omega_arith)]
     exact Offset.contains _ (by unfold cOff; omega_arith) (by unfold cOff; omega_arith) (by omega_arith)
+
+theorem wreg_ne10 : ∀ k < 14, wreg k ≠ .r10 := by decide
+
+theorem swap_ok {d : Nat} (hd : d = 14 ∨ d = 15) {V : BitVec 32} {M : Block 32} {s₀ s : State}
+    {v : Work 32} (c : RCtx V M s₀) (h : RI V s₀ d v s) :
+    WP isa (swap d) s (RI V s₀ (29 - d) v) := by
+  have fitV := c.fitV
+  obtain hV : s.gpr .r12 = V := by rw [h.r12, c.r12]
+  unfold swap
+  simp only [Impl.Blake2.Arm.S.S]
+  refine wp_str (by unfold dOff; omega_arith) (by rw [hV])
+    (by rw [h.wr]; exact c.wV _ (by unfold dOff; omega_arith)) fun s₁ m₁ => ?_
+  refine wp_ldr (a := A V (dOff (29 - d))) (by unfold dOff; omega_arith) (by rw [m₁.gpr, hV])
+    (by rw [m₁.rd, m₁.wr, h.wr]
+        exact let ⟨r, hr, hc⟩ := c.wV _ (by unfold dOff; omega_arith); ⟨r, List.mem_append_right _ hr, hc⟩)
+    fun s₂ u₂ => WP.block_nil ?_
+  obtain hm : ∀ o, o + 4 ≤ 200 → o + 4 ≤ dOff d ∨ dOff d + 4 ≤ o →
+      s₁.mem.readW (A V o) 32 = s.mem.readW (A V o) 32 := fun o h1 h2 => by
+    rw [m₁.mem]
+    show (s.mem.writeW (A V (dOff d)) _).readW _ 32 = _
+    rw [cOff_A fitV (o := o) (by omega_arith), cOff_A fitV (o := dOff d) (by unfold dOff; omega_arith)]
+    exact Mem.readW_writeW_sep (Offset.sep _ h2 (by omega_arith) (by unfold dOff; omega_arith)) (by decide)
+  obtain w10 : ∀ k, 14 ≤ k → k < 16 → wreg k = .r10 := fun k h1 h2 => by
+    rcases (by omega_arith : k = 14 ∨ k = 15) with rfl | rfl <;> rfl
+  refine ⟨fun k hk => ?_, by rw [u₂.other _ (by decide), m₁.gpr, h.r12], by rw [u₂.rd, m₁.rd, h.rd],
+    by rw [u₂.wr, m₁.wr, h.wr], by rw [u₂.sp, m₁.sp, h.sp], ?_⟩
+  · obtain hv := h.vars k hk
+    by_cases hkd : k = d
+    · rw [holds_hi (by omega_arith) (by omega_arith), w10 k (by omega_arith) hk] at hv
+      rw [holds_d (by omega_arith) (by omega_arith), u₂.mem, m₁.mem, ← hv, hkd]
+      exact Mem.readW_writeW_self32 _ _ _
+    by_cases hkd' : k = 29 - d
+    · rw [holds_d (by omega_arith) hkd'] at hv
+      rw [holds_hi (by omega_arith) (by omega_arith), w10 k (by omega_arith) hk, u₂.gpr, ← hv, hkd']
+      exact hm _ (by unfold dOff; omega_arith) (by unfold dOff; omega_arith)
+    obtain ho : s₂.gpr (wreg k) = s.gpr (wreg k) := by
+      rw [u₂.other _ (wreg_ne10 k (by omega_arith)), m₁.gpr]
+    unfold Holds at hv ⊢
+    rw [ho, u₂.mem]
+    by_cases h12 : 8 ≤ k ∧ k < 12
+    · rw [hm (cOff k) (by unfold cOff; omega_arith) (by unfold cOff dOff; omega_arith)]
+      simpa only [show ¬ k < 4 by omega_arith, show ¬ k < 8 by omega_arith, h12.2, ↓reduceIte] using hv
+    · by_cases h8 : k < 8
+      · simpa only [h8, ↓reduceIte] using hv
+      · simpa only [show ¬ k < 4 by omega_arith, h8, show ¬ k < 12 by omega_arith, hkd',
+          show ¬ k = 29 - (29 - d) by omega_arith, ↓reduceIte] using hv
+  · rw [u₂.mem, m₁.mem]
+    refine h.frame.writeW (List.mem_cons_of_mem _ List.mem_cons_self) _ ?_
+    show (dR V).Contains (A V (dOff d)) _
+    rw [cOff_A fitV (by unfold dOff; omega_arith)]
+    exact Offset.contains _ (by unfold dOff; omega_arith) (by unfold dOff; omega_arith) (by omega_arith)
 
 section
 open VG.Spec.Blake2 (G sigmaAt s)
@@ -410,30 +482,32 @@ theorem round_eq (M : Block 32) (v : Work 32) (r : Nat) :
 end
 
 theorem round_ok (r : Nat) {V : BitVec 32} {M : Block 32} {s₀ s : State} {v : Work 32}
-    (c : RCtx V M s₀) (h : RI V s₀ v s) :
-    WP isa (round r) s (RI V s₀ (Spec.Blake2.round Spec.Blake2.s M v r)) := by
+    (c : RCtx V M s₀) (h : RI V s₀ 14 v s) :
+    WP isa (round r) s (RI V s₀ 14 (Spec.Blake2.round Spec.Blake2.s M v r)) := by
   unfold round
   rw [round_eq]
   refine WP.seq (WP.mono (gAt_ok (x := 0) (y := 4) (z := 8) (u := 12) (by decide) (by decide) (by decide)
-    (by decide) (by decide) (by decide) (by decide) r 0 c h) fun s h => ?_)
+    (by decide) (by decide) (by decide) (by decide) (d := 14) (.inl rfl) (by decide) r 0 c h) fun s h => ?_)
   refine WP.seq (WP.mono (gAt_ok (x := 1) (y := 5) (z := 9) (u := 13) (by decide) (by decide) (by decide)
-    (by decide) (by decide) (by decide) (by decide) r 1 c h) fun s h => ?_)
+    (by decide) (by decide) (by decide) (by decide) (d := 14) (.inl rfl) (by decide) r 1 c h) fun s h => ?_)
   refine WP.seq (WP.mono (gAt_ok (x := 2) (y := 6) (z := 10) (u := 14) (by decide) (by decide) (by decide)
-    (by decide) (by decide) (by decide) (by decide) r 2 c h) fun s h => ?_)
+    (by decide) (by decide) (by decide) (by decide) (d := 14) (.inl rfl) (by decide) r 2 c h) fun s h => ?_)
+  refine WP.seq (WP.mono (swap_ok (d := 14) (.inl rfl) c h) fun s h => ?_)
   refine WP.seq (WP.mono (gAt_ok (x := 3) (y := 7) (z := 11) (u := 15) (by decide) (by decide) (by decide)
-    (by decide) (by decide) (by decide) (by decide) r 3 c h) fun s h => ?_)
+    (by decide) (by decide) (by decide) (by decide) (d := 15) (.inr rfl) (by decide) r 3 c h) fun s h => ?_)
   refine WP.seq (WP.mono (gAt_ok (x := 0) (y := 5) (z := 10) (u := 15) (by decide) (by decide) (by decide)
-    (by decide) (by decide) (by decide) (by decide) r 4 c h) fun s h => ?_)
+    (by decide) (by decide) (by decide) (by decide) (d := 15) (.inr rfl) (by decide) r 4 c h) fun s h => ?_)
   refine WP.seq (WP.mono (gAt_ok (x := 1) (y := 6) (z := 11) (u := 12) (by decide) (by decide) (by decide)
-    (by decide) (by decide) (by decide) (by decide) r 5 c h) fun s h => ?_)
+    (by decide) (by decide) (by decide) (by decide) (d := 15) (.inr rfl) (by decide) r 5 c h) fun s h => ?_)
   refine WP.seq (WP.mono (gAt_ok (x := 2) (y := 7) (z := 8) (u := 13) (by decide) (by decide) (by decide)
-    (by decide) (by decide) (by decide) (by decide) r 6 c h) fun s h => ?_)
+    (by decide) (by decide) (by decide) (by decide) (d := 15) (.inr rfl) (by decide) r 6 c h) fun s h => ?_)
+  refine WP.seq (WP.mono (swap_ok (d := 15) (.inr rfl) c h) fun s h => ?_)
   exact WP.mono (gAt_ok (x := 3) (y := 4) (z := 9) (u := 14) (by decide) (by decide) (by decide)
-    (by decide) (by decide) (by decide) (by decide) r 7 c h) fun s h => h
+    (by decide) (by decide) (by decide) (by decide) (d := 14) (.inl rfl) (by decide) r 7 c h) fun s h => h
 
 theorem rounds_ok {V : BitVec 32} {M : Block 32} {s₀ : State} {v : Work 32} (c : RCtx V M s₀)
-    (hv : ∀ k (hk : k < 16), Holds V s₀ k v[k]) (n : Nat) :
-    WP isa (rounds n) s₀ (RI V s₀ ((List.range n).foldl (Spec.Blake2.round Spec.Blake2.s M) v)) := by
+    (hv : ∀ k (hk : k < 16), Holds V 14 s₀ k v[k]) (n : Nat) :
+    WP isa (rounds n) s₀ (RI V s₀ 14 ((List.range n).foldl (Spec.Blake2.round Spec.Blake2.s M) v)) := by
   induction n with
   | zero => exact WP.block_nil ⟨hv, rfl, rfl, rfl, rfl, Frame.refl _ _⟩
   | succ n ih =>
@@ -461,7 +535,7 @@ into the state (`fin_ok`).
 namespace VG.Proof.Blake2.ArmS
 
 open VG VG.Arm
-open VG.Impl.Blake2.Arm.S (wreg cOff xOff stOff blkOff movImm ld lds ivC ivD ivCs ivDs copyMsg finX finHi finLo)
+open VG.Impl.Blake2.Arm.S (wreg cOff dOff xOff stOff blkOff movImm ld lds ivC ivD ivCs ivDs copyMsg finX finX7 finHi finLo)
 open VG.Proof.Sha512.Arm (A A_eq)
 open VG.Proof.MdStream.Arm (Upd Mupd wp_add wp_ldr wp_str wp_mov op2_reg op2_imm)
 open VG.Spec.Blake2 (Work Block HashValue)
@@ -538,7 +612,7 @@ by 7. -/
 def ldv (H : Nat → BitVec 32) (k : Nat) : BitVec 32 := if k < 4 then H k else (H k).rotateLeft 7
 
 theorem wreg_ne8 {j k : Nat} (hj : j < 8) (hk : k < 8) (h : j ≠ k) : wreg j ≠ wreg k :=
-  fun e => h (wreg_inj j (by omega_arith) k (by omega_arith) (by omega_arith) (by omega_arith) e)
+  fun e => h (wreg_inj j (by omega_arith) k (by omega_arith) (by omega_arith) (by omega_arith) (by omega_arith) e)
 
 structure LdInv (st : BitVec 32) (s : State) (n : Nat) (s' : State) : Prop where
   gpr : ∀ r, (∀ k < 8, r ≠ wreg k) → s'.gpr r = s.gpr r
@@ -548,7 +622,7 @@ structure LdInv (st : BitVec 32) (s : State) (n : Nat) (s' : State) : Prop where
   sp : s'.sp = s.sp
   vars : ∀ k < n, s'.gpr (wreg k) = ldv (fun k => s.mem.readW (A st (4 * k)) 32) k
 
-theorem lds_ok {st : BitVec 32} {s : State} (h11 : s.gpr .r11 = st)
+theorem lds_ok {st : BitVec 32} {s : State} (h8 : s.gpr .r8 = st)
     (rS : ∀ o, o + 4 ≤ 32 → InRegions (s.rd ++ s.wr) (A st o) 4) :
     ∀ n ≤ 8, WP isa (lds n) s (LdInv st s n) := by
   intro n hn
@@ -556,7 +630,7 @@ theorem lds_ok {st : BitVec 32} {s : State} (h11 : s.gpr .r11 = st)
   | zero => exact WP.block_nil ⟨fun _ _ => rfl, rfl, rfl, rfl, rfl, fun _ h => absurd h (by omega_arith)⟩
   | succ n ih =>
     refine WP.seq (WP.mono (ih (by omega_arith)) fun s₁ h₁ => ?_)
-    obtain h11' : s₁.gpr .r11 = st := by rw [h₁.gpr _ (by decide), h11]
+    obtain h8' : s₁.gpr .r8 = st := by rw [h₁.gpr _ (by decide), h8]
     obtain hfin : ∀ s₃ : State, Upd s₁ s₃ (wreg n)
         (ldv (fun k => s.mem.readW (A st (4 * k)) 32) n) → LdInv st s (n + 1) s₃ := fun s₃ u₃ =>
       ⟨fun r hr => by rw [u₃.other r (hr n (by omega_arith)), h₁.gpr r hr], by rw [u₃.mem, h₁.mem],
@@ -565,7 +639,7 @@ theorem lds_ok {st : BitVec 32} {s : State} (h11 : s.gpr .r11 = st)
           · subst e; exact u₃.gpr
           · rw [u₃.other _ (wreg_ne8 (by omega_arith) (by omega_arith) e)]; exact h₁.vars k (by omega_arith)⟩
     simp only [ld]
-    refine wp_ldr (by omega_arith) (by rw [h11']) (by rw [h₁.rd, h₁.wr]; exact rS _ (by omega_arith)) fun s₂ u₂ => ?_
+    refine wp_ldr (by omega_arith) (by rw [h8']) (by rw [h₁.rd, h₁.wr]; exact rS _ (by omega_arith)) fun s₂ u₂ => ?_
     by_cases h4 : n < 4
     · simp only [h4, ↓reduceIte]
       exact WP.block_nil (hfin s₂ (by simpa only [ldv, h4, ↓reduceIte, h₁.mem] using u₂))
@@ -620,43 +694,81 @@ theorem ivCs_ok {V : BitVec 32} {s : State} (hV : s.gpr .r12 = V) (fitV : V.toNa
           (by decide)]
         exact h₁.c j (by omega_arith)
 
-theorem wreg_hi_ne : ∀ j < 4, ∀ i < 4, wreg (j + 12) = wreg (i + 12) → j = i := by decide
+theorem wreg_hi_ne : ∀ j < 3, ∀ i < 3, wreg (j + 12) = wreg (i + 12) → j = i := by decide
 theorem wreg_hi_ne' : ∀ j < 4, wreg (j + 12) ≠ .lr ∧ wreg (j + 12) ≠ .r12 := by decide
 
 structure DvInv (V : BitVec 32) (s : State) (n : Nat) (s' : State) : Prop where
   gpr : ∀ r, r ≠ .lr → (∀ j < 4, r ≠ wreg (j + 12)) → s'.gpr r = s.gpr r
-  mem : s'.mem = s.mem
   rd : s'.rd = s.rd
   wr : s'.wr = s.wr
   sp : s'.sp = s.sp
-  vars : ∀ j < n, s'.gpr (wreg (j + 12)) =
-    (Spec.Blake2.s.IV.toList.getD (j + 4) 0 ^^^ s.mem.readW (A V (xOff (j + 12))) 32).rotateLeft 8
+  frame : Frame [dR V] s.mem s'.mem
+  vars : ∀ j < 4, 4 ≤ n + j →
+    (if j = 3 then s'.mem.readW (A V (dOff 15)) 32 else s'.gpr (wreg (j + 12))) =
+      (Spec.Blake2.s.IV.toList.getD (j + 4) 0 ^^^ s.mem.readW (A V (xOff (j + 12))) 32).rotateLeft 8
 
-theorem ivDs_ok {V : BitVec 32} {s : State} (hV : s.gpr .r12 = V)
-    (rV : ∀ o, o + 4 ≤ 200 → InRegions (s.rd ++ s.wr) (A V o) 4) :
+theorem ivDs_ok {V : BitVec 32} {s : State} (hV : s.gpr .r12 = V) (fitV : V.toNat + 200 ≤ 2 ^ 32)
+    (wV : ∀ o, o + 4 ≤ 200 → InRegions s.wr (A V o) 4) :
     ∀ n ≤ 4, WP isa (ivDs n) s (DvInv V s n) := by
   intro n hn
+  obtain rV : ∀ o, o + 4 ≤ 200 → InRegions (s.rd ++ s.wr) (A V o) 4 := fun o ho =>
+    let ⟨r, hr, hc⟩ := wV o ho; ⟨r, List.mem_append_right _ hr, hc⟩
   induction n with
-  | zero => exact WP.block_nil ⟨fun _ _ _ => rfl, rfl, rfl, rfl, rfl, fun _ h => absurd h (by omega_arith)⟩
+  | zero => exact WP.block_nil ⟨fun _ _ _ => rfl, rfl, rfl, rfl, Frame.refl _ _, fun _ h h' => absurd h (by omega_arith)⟩
   | succ n ih =>
     refine WP.seq (WP.mono (ih (by omega_arith)) fun s₁ h₁ => ?_)
-    obtain hw := wreg_hi_ne' n (by omega_arith)
-    simp only [ivD, Impl.Blake2.Arm.S.T, Impl.Blake2.Arm.S.S, show n + 12 - 8 = n + 4 by omega_arith]
+    obtain ⟨i, hi⟩ : ∃ i, i + n = 3 := ⟨3 - n, by omega_arith⟩
+    obtain hw := wreg_hi_ne' i (by omega_arith)
+    obtain hX : s₁.mem.readW (A V (xOff (i + 12))) 32 = s.mem.readW (A V (xOff (i + 12))) 32 := by
+      rw [cOff_A fitV (by unfold xOff; omega_arith)]
+      refine h₁.frame.readW (Region.contains_self _ _) ?_ (by decide)
+      simp only [List.mem_singleton, forall_eq]
+      exact Offset.disjoint _ (by unfold xOff; omega_arith) (by unfold xOff; omega_arith) (by omega_arith)
+    rw [show 15 - n = i + 12 by omega_arith]
+    simp only [ivD, Impl.Blake2.Arm.S.T, Impl.Blake2.Arm.S.S, show i + 12 - 8 = i + 4 by omega_arith,
+      List.append_assoc, List.cons_append, List.nil_append]
     refine wp_movImm fun s₂ u₂ => ?_
     refine wp_ldr (by unfold xOff; omega_arith) (by
         rw [u₂.other _ (Ne.symm hw.2), h₁.gpr _ (by decide) (by decide), hV])
       (by rw [u₂.rd, u₂.wr, h₁.rd, h₁.wr]; exact rV _ (by unfold xOff; omega_arith)) fun s₃ u₃ => ?_
-    refine wp_eor (op2_ror (by decide)) fun s₄ u₄ => WP.block_nil ?_
-    refine ⟨fun r h1 h2 => ?_, by rw [u₄.mem, u₃.mem, u₂.mem, h₁.mem], by rw [u₄.rd, u₃.rd, u₂.rd, h₁.rd],
-      by rw [u₄.wr, u₃.wr, u₂.wr, h₁.wr], by rw [u₄.sp, u₃.sp, u₂.sp, h₁.sp], fun j hj => ?_⟩
-    · rw [u₄.other r (h2 n (by omega_arith)), u₃.other r h1, u₂.other r (h2 n (by omega_arith)), h₁.gpr r h1 h2]
-    · by_cases e : j = n
-      · subst e
-        rw [u₄.gpr, u₃.other _ hw.1, u₂.gpr, u₃.gpr, u₂.mem, h₁.mem, rotr_eq_rotl _ (by decide) (by decide),
-          rotl_xor]
-      · have hne : wreg (j + 12) ≠ wreg (n + 12) := fun h => e (wreg_hi_ne j (by omega_arith) n (by omega_arith) h)
-        rw [u₄.other _ hne, u₃.other _ (wreg_hi_ne' j (by omega_arith)).1, u₂.other _ hne]
-        exact h₁.vars j (by omega_arith)
+    refine wp_eor (op2_ror (by decide)) fun s₄ u₄ => ?_
+    obtain hg : ∀ r, r ≠ .lr → (∀ j < 4, r ≠ wreg (j + 12)) → s₄.gpr r = s.gpr r := fun r h1 h2 => by
+      rw [u₄.other r (h2 i (by omega_arith)), u₃.other r h1, u₂.other r (h2 i (by omega_arith)), h₁.gpr r h1 h2]
+    obtain hv : s₄.gpr (wreg (i + 12)) = (Spec.Blake2.s.IV.toList.getD (i + 4) 0 ^^^
+        s.mem.readW (A V (xOff (i + 12))) 32).rotateLeft 8 := by
+      rw [u₄.gpr, u₃.other _ hw.1, u₂.gpr, u₃.gpr, u₂.mem, hX, rotr_eq_rotl _ (by decide) (by decide),
+        rotl_xor]
+    obtain m₄ : s₄.mem = s₁.mem := by rw [u₄.mem, u₃.mem, u₂.mem]
+    obtain rd₄ : s₄.rd = s.rd := by rw [u₄.rd, u₃.rd, u₂.rd, h₁.rd]
+    obtain wr₄ : s₄.wr = s.wr := by rw [u₄.wr, u₃.wr, u₂.wr, h₁.wr]
+    obtain sp₄ : s₄.sp = s.sp := by rw [u₄.sp, u₃.sp, u₂.sp, h₁.sp]
+    by_cases h3 : i = 3
+    · subst h3
+      simp only [↓reduceIte]
+      refine wp_str (by decide) (by rw [hg _ (by decide) (by decide), hV])
+        (by rw [wr₄]; exact wV _ (by decide)) fun s₅ m₅ => WP.block_nil ?_
+      refine ⟨fun r h1 h2 => by rw [m₅.gpr, hg r h1 h2], by rw [m₅.rd, rd₄], by rw [m₅.wr, wr₄],
+        by rw [m₅.sp, sp₄], ?_, fun j hj hj' => ?_⟩
+      · rw [m₅.mem, m₄]
+        refine h₁.frame.writeW (List.mem_singleton_self _) _ ?_
+        show (dR V).Contains (A V (dOff 15)) _
+        rw [cOff_A fitV (by decide)]
+        exact Offset.contains _ (by decide) (by decide) (by decide)
+      · obtain rfl : j = 3 := by omega_arith
+        simp only [↓reduceIte]
+        rw [m₅.mem, ← hv]
+        exact Mem.readW_writeW_self32 _ _ _
+    · simp only [show ¬ i + 12 = 15 by omega_arith, ↓reduceIte]
+      refine WP.block_nil ⟨hg, rd₄, wr₄, sp₄, by rw [m₄]; exact h₁.frame, fun j hj hj' => ?_⟩
+      by_cases e : j = i
+      · subst e; simp only [h3, ↓reduceIte]; exact hv
+      · rw [← h₁.vars j hj (by omega_arith), m₄]
+        by_cases j3 : j = 3
+        · simp only [j3, ↓reduceIte]
+        · obtain hne : wreg (j + 12) ≠ wreg (i + 12) := fun h =>
+            e (wreg_hi_ne j (by omega_arith) i (by omega_arith) h)
+          simp only [j3, ↓reduceIte]
+          rw [u₄.other _ hne, u₃.other _ (wreg_hi_ne' j hj).1, u₂.other _ hne]
 
 /-! ## Setting up the work vector -/
 
@@ -675,7 +787,7 @@ def initW (H X : Nat → BitVec 32) (k : Nat) : BitVec 32 :=
 
 /-- The regions of `scratch` that `init` writes. -/
 abbrev initR (V : BitVec 32) : List Region :=
-  [⟨State.addr V, 80⟩, ⟨State.addr V + BitVec.ofNat 64 blkOff, 4⟩]
+  [⟨State.addr V, 80⟩, ⟨State.addr V + BitVec.ofNat 64 blkOff, 4⟩, dR V]
 
 structure IOut (V st B : BitVec 32) (s s' : State) : Prop where
   r12 : s'.gpr .r12 = V
@@ -685,7 +797,7 @@ structure IOut (V st B : BitVec 32) (s s' : State) : Prop where
   frame : Frame (initR V) s.mem s'.mem
   blk : s'.mem.readW (A V blkOff) 32 = B + 64
   msg : ∀ j < 16, s'.mem.readW (A V (4 * j)) 32 = s.mem.readW (A B (4 * j)) 32
-  vars : ∀ k < 16, Holds V s' k (initW (fun k => s.mem.readW (A st (4 * k)) 32)
+  vars : ∀ k < 16, Holds V 14 s' k (initW (fun k => s.mem.readW (A st (4 * k)) 32)
     (fun k => s.mem.readW (A V (xOff k)) 32) k)
 
 theorem init_ok {V st B : BitVec 32} {s : State} (hV : s.gpr .r12 = V) (fitV : V.toNat + 200 ≤ 2 ^ 32)
@@ -708,15 +820,18 @@ theorem init_ok {V st B : BitVec 32} {s : State} (hV : s.gpr .r12 = V) (fitV : V
   obtain subC : ∀ r ∈ [cR V], ∃ r' ∈ initR V, Region.Sub r r' := fun r hr => by
     simp only [List.mem_singleton] at hr; subst hr
     exact ⟨_, List.mem_cons_self, Offset.sub_base _ (by omega_arith)⟩
+  obtain subD : ∀ r ∈ [dR V], ∃ r' ∈ initR V, Region.Sub r r' := fun r hr => ⟨r, by
+    simp only [List.mem_singleton] at hr; subst hr; simp, fun _ h => h⟩
   obtain hBlk : (⟨State.addr V + BitVec.ofNat 64 blkOff, 4⟩ : Region).Contains
       (State.addr (V + BitVec.ofNat 32 blkOff)) (32 / 8) := by
     rw [eV _ (by decide)]; exact Region.contains_self _ _
-  obtain outR : ∀ d, 88 ≤ d → d + 4 ≤ 200 → ∀ r ∈ initR V,
+  obtain outR : ∀ d, 88 ≤ d → d + 4 ≤ 140 → ∀ r ∈ initR V,
       Region.Disjoint ⟨State.addr V + BitVec.ofNat 64 d, 4⟩ r := fun d h1 h2 r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl
+    rcases hr with rfl | rfl | rfl
     · exact Offset.disjoint_base _ (by omega_arith) (by omega_arith)
     · exact Offset.disjoint _ (by simp only [blkOff]; omega_arith) (by omega_arith) (by simp only [blkOff]; omega_arith)
+    · exact Offset.disjoint _ (by omega_arith) (by omega_arith) (by omega_arith)
   obtain stR : ∀ {rs : List Region}, (∀ r ∈ rs, Region.Sub r ⟨State.addr V, 200⟩) → ∀ {m m' : Mem},
       Frame rs m m' → ∀ k < 8, m'.readW (A st (4 * k)) 32 = m.readW (A st (4 * k)) 32 :=
     fun hs m m' hf k hk => by
@@ -739,25 +854,32 @@ theorem init_ok {V st B : BitVec 32} {s : State} (hV : s.gpr .r12 = V) (fitV : V
   obtain f₄ : Frame (initR V) s.mem s₄.mem := by
     rw [m₄.mem, u₃.mem, ← u₁.mem]
     exact (h₂.frame.sub sub64).writeW (List.mem_cons_of_mem _ List.mem_cons_self) _ hBlk
-  obtain h11 : s₅.gpr .r11 = st := by
+  obtain h8₅ : s₅.gpr .r8 = st := by
     rw [u₅.gpr, ← hst]
     exact scr_word fitV f₄ (d := stOff) (by decide) fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl
+      rcases hr with rfl | rfl | rfl
       · exact Offset.disjoint_base _ (by decide) (by decide)
+      · exact Offset.disjoint _ (by decide) (by decide) (by decide)
       · exact Offset.disjoint _ (by decide) (by decide) (by decide)
   have m₅ : s₅.mem = s₄.mem := u₅.mem
   obtain rd₅ : s₅.rd = s.rd := by rw [u₅.rd, m₄.rd, u₃.rd, h₂.rd, u₁.rd]
   obtain wr₅ : s₅.wr = s.wr := by rw [u₅.wr, m₄.wr, u₃.wr, h₂.wr, u₁.wr]
   obtain V₅ : s₅.gpr .r12 = V := by rw [u₅.other _ (by decide), m₄.gpr, u₃.other _ (by decide), V₂]
-  refine WP.seq (WP.mono (lds_ok h11 (by rw [rd₅, wr₅]; exact rS) 8 (Nat.le_refl _)) fun s₆ h₆ => ?_)
+  refine WP.seq (WP.mono (lds_ok h8₅ (by rw [rd₅, wr₅]; exact rS) 8 (Nat.le_refl _)) fun s₆ h₆ => ?_)
   obtain V₆ : s₆.gpr .r12 = V := by rw [h₆.gpr _ (by decide), V₅]
   refine WP.seq (WP.mono (ivCs_ok V₆ fitV (by rw [h₆.wr, wr₅]; exact wV) 4 (Nat.le_refl _)) fun s₇ h₇ => ?_)
   obtain V₇ : s₇.gpr .r12 = V := by rw [h₇.gpr _ (by decide), V₆]
-  refine WP.mono (ivDs_ok V₇ (by rw [h₇.rd, h₇.wr, h₆.rd, h₆.wr, rd₅, wr₅]; exact rV) 4 (Nat.le_refl _))
+  refine WP.mono (ivDs_ok V₇ fitV (by rw [h₇.wr, h₆.wr, wr₅]; exact wV) 4 (Nat.le_refl _))
     fun s₈ h₈ => ?_
   obtain f₈ : Frame (initR V) s.mem s₈.mem := by
-    rw [h₈.mem]; exact (f₄.trans (by rw [h₆.mem, m₅]; exact Frame.refl _ _)).trans (h₇.frame.sub subC)
+    exact ((f₄.trans (by rw [h₆.mem, m₅]; exact Frame.refl _ _)).trans (h₇.frame.sub subC)).trans
+      (h₈.frame.sub subD)
+  -- What the last step leaves of `scratch`.
+  obtain m₈ : ∀ d, d + 4 ≤ 140 → s₈.mem.readW (A V d) 32 = s₇.mem.readW (A V d) 32 := fun d hd =>
+    scr_word fitV h₈.frame (by omega_arith) fun r hr => by
+      simp only [List.mem_singleton] at hr; subst hr
+      exact Offset.disjoint _ (by omega_arith) (by omega_arith) (by omega_arith)
   refine ⟨by rw [h₈.gpr _ (by decide) (by decide), V₇], by rw [h₈.rd, h₇.rd, h₆.rd, rd₅],
     by rw [h₈.wr, h₇.wr, h₆.wr, wr₅], ?_, f₈, ?_, fun j hj => ?_, fun k hk => ?_⟩
   · rw [h₈.sp, h₇.sp, h₆.sp, u₅.sp, m₄.sp, u₃.sp, h₂.sp, u₁.sp]
@@ -765,7 +887,7 @@ theorem init_ok {V st B : BitVec 32} {s : State} (hV : s.gpr .r12 = V) (fitV : V
     obtain hd : ∀ r ∈ [cR V], Region.Disjoint ⟨State.addr V + BitVec.ofNat 64 blkOff, 4⟩ r := fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
       exact Offset.disjoint _ (by decide) (by decide) (by decide)
-    rw [h₈.mem, scr_word fitV h₇.frame (by decide) hd, h₆.mem, m₅]
+    rw [m₈ _ (by decide), scr_word fitV h₇.frame (by decide) hd, h₆.mem, m₅]
     show s₄.mem.readW (State.addr (V + BitVec.ofNat 32 blkOff)) 32 = _
     rw [m₄.mem, Mem.readW_writeW_self32, u₃.gpr, h₂.gpr _ (by decide), hB₁]
   · -- The message words.
@@ -776,24 +898,25 @@ theorem init_ok {V st B : BitVec 32} {s : State} (hV : s.gpr .r12 = V) (fitV : V
         (State.addr (V + BitVec.ofNat 32 blkOff)) (32 / 8) := by
       rw [eV _ (by decide)]
       exact Offset.sep _ (by simp only [blkOff]; omega_arith) (by omega_arith) (by simp only [blkOff]; omega_arith)
-    rw [h₈.mem, scr_word fitV h₇.frame (by omega_arith) hd, h₆.mem, m₅, m₄.mem,
+    rw [m₈ _ (by omega_arith), scr_word fitV h₇.frame (by omega_arith) hd, h₆.mem, m₅, m₄.mem,
       show (A V (4 * j)) = State.addr V + BitVec.ofNat 64 (4 * j) from eV _ (by omega_arith),
       Mem.readW_writeW_sep hsep (by decide), u₃.mem, ← eV _ (by omega_arith), h₂.msg j hj, u₁.mem]
   · -- The work vector.
     obtain hS₅ : ∀ i < 8, s₅.mem.readW (A st (4 * i)) 32 = s.mem.readW (A st (4 * i)) 32 := fun i hi =>
       stR (rs := initR V) (fun r hr => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-        rcases hr with rfl | rfl
+        rcases hr with rfl | rfl | rfl
         · exact Region.sub_prefix (by omega_arith)
-        · exact Offset.sub_base _ (by simp only [blkOff]; omega_arith)) (by rw [m₅]; exact f₄) i hi
-    obtain hX : ∀ i, 88 ≤ xOff i → xOff i + 4 ≤ 200 →
+        · exact Offset.sub_base _ (by simp only [blkOff]; omega_arith)
+        · exact Offset.sub_base _ (by omega_arith)) (by rw [m₅]; exact f₄) i hi
+    obtain hX : ∀ i, 88 ≤ xOff i → xOff i + 4 ≤ 140 →
         s₇.mem.readW (A V (xOff i)) 32 = s.mem.readW (A V (xOff i)) 32 := fun i h1 h2 => by
       obtain f₇ : Frame (initR V) s.mem s₇.mem :=
         (f₄.trans (by rw [h₆.mem, m₅]; exact Frame.refl _ _)).trans (h₇.frame.sub subC)
-      exact scr_word fitV f₇ h2 (outR _ h1 h2)
+      exact scr_word fitV f₇ (by omega_arith) (outR _ h1 h2)
     obtain hr : ∀ i < 8, s₈.gpr (wreg i) = s₆.gpr (wreg i) := fun i hi => by
       rw [h₈.gpr _ (wreg_ne i (by omega_arith)).2 (fun j hj e => absurd
-        (wreg_inj i (by omega_arith) (j + 12) (by omega_arith) (by omega_arith) (by omega_arith) e) (by omega_arith)),
+        (wreg_inj i (by omega_arith) (j + 12) (by omega_arith) (by omega_arith) (by omega_arith) (by omega_arith) e) (by omega_arith)),
         h₇.gpr _ (wreg_ne i (by omega_arith)).2]
     unfold Holds initW
     by_cases h4 : k < 4
@@ -806,13 +929,16 @@ theorem init_ok {V st B : BitVec 32} {s : State} (hV : s.gpr .r12 = V) (fitV : V
       simp only [ldv, h4, ↓reduceIte]; rw [hS₅ k h8]
     by_cases h12 : k < 12
     · simp only [h4, h8, h12, ↓reduceIte]
-      rw [h₈.mem]
+      rw [m₈ _ (by unfold cOff; omega_arith)]
       have := h₇.c (k - 8) (by omega_arith)
       rwa [show k - 8 + 8 = k by omega_arith] at this
     · simp only [h4, h8, h12, ↓reduceIte]
-      have := h₈.vars (k - 12) (by omega_arith)
+      have := h₈.vars (k - 12) (by omega_arith) (by omega_arith)
       rw [show k - 12 + 12 = k by omega_arith, show k - 12 + 4 = k - 8 by omega_arith] at this
-      rw [this, hX k (by unfold xOff; omega_arith) (by unfold xOff; omega_arith)]
+      rw [← hX k (by unfold xOff; omega_arith) (by unfold xOff; omega_arith), ← this]
+      by_cases h15 : k = 15
+      · subst h15; simp
+      · simp only [show ¬ k = 29 - 14 by omega_arith, show ¬ k - 12 = 3 by omega_arith, ↓reduceIte]
 
 /-! ## XORing the work vector into the state -/
 
@@ -943,18 +1069,21 @@ theorem finLo_ok {V st : BitVec 32} {H : Nat → BitVec 32} {v : Work 32} {s₀ 
     rw [m₅.gpr, u₄.other _ nj.1, u₃.other _ nj.1, u₂.other _ ne, u₁.other _ nj.1, h.mid j hj]
 
 theorem finPre_ok {V st : BitVec 32} {v : Work 32} {s : State} (c : FCtx V st v s)
-    (hv : ∀ k (hk : k < 16), Holds V s k (v[k]'(by omega_arith))) (hV : s.gpr .r12 = V)
+    (hv : ∀ k (hk : k < 16), Holds V 14 s k (v[k]'(by omega_arith))) (hV : s.gpr .r12 = V)
     (hst : s.mem.readW (A V stOff) 32 = st) :
-    WP isa (.block (finX 4 ++ finX 5 ++ finX 6 ++ finX 7 ++ ([.ldr .r8 Impl.Blake2.Arm.S.S stOff,
+    WP isa (.block (finX 4 ++ finX 5 ++ finX 6 ++ finX7 ++ ([.ldr .r8 Impl.Blake2.Arm.S.S stOff,
       .ldr .r9 Impl.Blake2.Arm.S.S blkOff, .ldr .r10 Impl.Blake2.Arm.S.S Impl.Blake2.Arm.S.nOff] : List Instr))) s
       (FI V st (fun k => s.mem.readW (A st (4 * k)) 32) v s []) := by
-  simp only [finX, Impl.Blake2.Arm.S.S, List.cons_append, List.nil_append]
+  simp only [finX, finX7, Impl.Blake2.Arm.S.S, Impl.Blake2.Arm.S.T, List.cons_append, List.nil_append]
   refine wp_eor (op2_ror (by decide)) fun s₁ u₁ => wp_eor (op2_ror (by decide)) fun s₂ u₂ =>
-    wp_eor (op2_ror (by decide)) fun s₃ u₃ => wp_eor (op2_ror (by decide)) fun s₄ u₄ => ?_
-  obtain m₄ : s₄.mem = s.mem := by rw [u₄.mem, u₃.mem, u₂.mem, u₁.mem]
-  obtain rd₄ : s₄.rd = s.rd := by rw [u₄.rd, u₃.rd, u₂.rd, u₁.rd]
-  obtain wr₄ : s₄.wr = s.wr := by rw [u₄.wr, u₃.wr, u₂.wr, u₁.wr]
-  obtain V₄ : s₄.gpr .r12 = V := by simp (disch := decide) only [u₄.other, u₃.other, u₂.other, u₁.other, hV]
+    wp_eor (op2_ror (by decide)) fun s₃ u₃ => wp_ldr (a := A V (dOff 15)) (by decide)
+      (by simp (disch := decide) only [u₃.other, u₂.other, u₁.other, hV])
+      (by rw [u₃.rd, u₃.wr, u₂.rd, u₂.wr, u₁.rd, u₁.wr]; exact c.rV _ (by decide)) fun t₃ w₃ =>
+    wp_eor (op2_ror (by decide)) fun s₄ u₄ => ?_
+  obtain m₄ : s₄.mem = s.mem := by rw [u₄.mem, w₃.mem, u₃.mem, u₂.mem, u₁.mem]
+  obtain rd₄ : s₄.rd = s.rd := by rw [u₄.rd, w₃.rd, u₃.rd, u₂.rd, u₁.rd]
+  obtain wr₄ : s₄.wr = s.wr := by rw [u₄.wr, w₃.wr, u₃.wr, u₂.wr, u₁.wr]
+  obtain V₄ : s₄.gpr .r12 = V := by simp (disch := decide) only [u₄.other, w₃.other, u₃.other, u₂.other, u₁.other, hV]
   refine wp_ldr (a := A V stOff) (by decide) (by rw [V₄]) (by rw [rd₄, wr₄]; exact c.rV _ (by decide))
     fun s₅ u₅ => wp_ldr (a := A V blkOff) (by decide) (by rw [u₅.other _ (by decide), V₄])
     (by rw [u₅.rd, u₅.wr, rd₄, wr₄]; exact c.rV _ (by decide))
@@ -962,34 +1091,38 @@ theorem finPre_ok {V st : BitVec 32} {v : Work 32} {s : State} (c : FCtx V st v 
     (by rw [u₆.other _ (by decide), u₅.other _ (by decide), V₄])
     (by rw [u₆.rd, u₆.wr, u₅.rd, u₅.wr, rd₄, wr₄]; exact c.rV _ (by decide)) fun s₇ u₇ => WP.block_nil ?_
   obtain m₇ : s₇.mem = s.mem := by rw [u₇.mem, u₆.mem, u₅.mem, m₄]
-  obtain mid : ∀ k (hk : k < 4), s.gpr (wreg (k + 4)) ^^^ (s.gpr (wreg (k + 4 + 8))).rotateRight 1 =
+  obtain mid : ∀ k (hk : k < 3), s.gpr (wreg (k + 4)) ^^^ (s.gpr (wreg (k + 4 + 8))).rotateRight 1 =
       (v[k + 4]'(by omega_arith) ^^^ v[k + 4 + 8]'(by omega_arith)).rotateLeft 7 := fun k hk => by
     rw [(holds_mid (by omega_arith) (by omega_arith)).mp (hv (k + 4) (by omega_arith)),
-      (holds_hi (by omega_arith)).mp (hv (k + 4 + 8) (by omega_arith)), rotl8_rotr1, rotl_xor]
+      (holds_hi (by omega_arith) (by omega_arith)).mp (hv (k + 4 + 8) (by omega_arith)), rotl8_rotr1, rotl_xor]
+  obtain mid3 : s.gpr (wreg 7) ^^^ (s.mem.readW (A V (dOff 15)) 32).rotateRight 1 =
+      (v[7] ^^^ v[15]).rotateLeft 7 := by
+    rw [(holds_mid (by decide) (by decide)).mp (hv 7 (by decide)),
+      (holds_d (by decide) rfl).mp (hv 15 (by decide)), rotl8_rotr1, rotl_xor]
   refine ⟨by rw [u₇.other _ (by decide), u₆.other _ (by decide), u₅.gpr, m₄]; exact hst,
     by rw [u₇.other _ (by decide), u₆.other _ (by decide), u₅.other _ (by decide), V₄],
     by rw [u₇.other _ (by decide), u₆.gpr, u₅.mem, m₄],
     by rw [u₇.gpr, u₆.mem, u₅.mem, m₄],
     by rw [u₇.rd, u₆.rd, u₅.rd, rd₄], by rw [u₇.wr, u₆.wr, u₅.wr, wr₄],
-    by rw [u₇.sp, u₆.sp, u₅.sp, u₄.sp, u₃.sp, u₂.sp, u₁.sp], by rw [m₇]; exact Frame.refl _ _,
+    by rw [u₇.sp, u₆.sp, u₅.sp, u₄.sp, w₃.sp, u₃.sp, u₂.sp, u₁.sp], by rw [m₇]; exact Frame.refl _ _,
     fun k hk _ => ?_, fun k hk => ?_, fun k hk => by rw [m₇]; rfl⟩
   · have e := (holds_lo hk).mp (hv k (by omega_arith))
     rcases (by omega_arith : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3) with rfl | rfl | rfl | rfl <;>
-    · simp (disch := decide) only [u₇.other, u₆.other, u₅.other, u₄.other, u₃.other, u₂.other, u₁.other]
+    · simp (disch := decide) only [u₇.other, u₆.other, u₅.other, u₄.other, w₃.other, u₃.other, u₂.other, u₁.other]
       exact e
-  · have e := mid k hk
-    rcases (by omega_arith : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3) with rfl | rfl | rfl | rfl
-    · simp (disch := decide) only [u₇.other, u₆.other, u₅.other, u₄.other, u₃.other, u₂.other, u₁.gpr]
-      exact e
-    · simp (disch := decide) only [u₇.other, u₆.other, u₅.other, u₄.other, u₃.other, u₂.gpr, u₁.other]
-      exact e
-    · simp (disch := decide) only [u₇.other, u₆.other, u₅.other, u₄.other, u₃.gpr, u₂.other, u₁.other]
-      exact e
-    · simp (disch := decide) only [u₇.other, u₆.other, u₅.other, u₄.gpr, u₃.other, u₂.other, u₁.other]
-      exact e
+  · rcases (by omega_arith : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3) with rfl | rfl | rfl | rfl
+    · simp (disch := decide) only [u₇.other, u₆.other, u₅.other, u₄.other, w₃.other, u₃.other, u₂.other, u₁.gpr]
+      exact mid 0 (by decide)
+    · simp (disch := decide) only [u₇.other, u₆.other, u₅.other, u₄.other, w₃.other, u₃.other, u₂.gpr, u₁.other]
+      exact mid 1 (by decide)
+    · simp (disch := decide) only [u₇.other, u₆.other, u₅.other, u₄.other, w₃.other, u₃.gpr, u₂.other, u₁.other]
+      exact mid 2 (by decide)
+    · simp (disch := decide) only [u₇.other, u₆.other, u₅.other, u₄.gpr, w₃.gpr, w₃.other, u₃.mem, u₂.mem, u₁.mem,
+        u₃.other, u₂.other, u₁.other]
+      exact mid3
 
 theorem fin_ok {V st : BitVec 32} {v : Work 32} {s : State} (c : FCtx V st v s)
-    (hv : ∀ k (hk : k < 16), Holds V s k (v[k]'(by omega_arith))) (hV : s.gpr .r12 = V)
+    (hv : ∀ k (hk : k < 16), Holds V 14 s k (v[k]'(by omega_arith))) (hV : s.gpr .r12 = V)
     (hst : s.mem.readW (A V stOff) 32 = st) :
     WP isa Impl.Blake2.Arm.S.fin s fun s' =>
       s'.gpr .r12 = V ∧ s'.gpr .r8 = st ∧ s'.gpr .r9 = s.mem.readW (A V blkOff) 32 ∧

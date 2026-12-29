@@ -44,7 +44,7 @@ key is rejected (the acceptance bit at frame slot 48), as `sanitizeModulus`
 puts 3 in the modulus' place: array 7 is scratch. -/
 def r2Copy (primeSlot : Nat) : Prog isa :=
   .seq (.block (r2Source primeSlot ++ lowArgs 4)) (.seq copyBytes (.seq (.block [.mov .r0 (.reg .r5)])
-    (.seq (smallConst 7 1) (.seq (.block [.ldrSp .r11 48]) (selectArray 4 7 4)))))
+    (.seq (smallConst 7 1) (.seq (.block [.ldrSp .r5 48]) (selectArray 4 7 4)))))
 
 /-- `R² mod X`: given, or computed from 1 by the product `op` and the doubling `dbl`. -/
 def r2Given (primeSlot : Nat) (op : Nat → Nat → Nat → Prog isa) (dbl : Prog isa) : Prog isa :=

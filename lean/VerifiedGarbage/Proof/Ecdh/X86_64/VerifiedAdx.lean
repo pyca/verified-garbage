@@ -96,32 +96,31 @@ theorem ecdh_ct_adx : ConstantTime isa ecdhX86_64.pre ecdhX86_64.pub exchangeP25
 
 theorem ecdh_verified_adx (hL : Weierstrass.Law Spec.P256.curve) (hI : Weierstrass.X86_64.InvSounds)
     (hO : Weierstrass.PrimeOrder Spec.P256.curve) (hK : Weierstrass.KilledByN Spec.P256.curve) :
-    Verified X86_64.target exchangeP256Adx
-      (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P256.inst X86_64.abi 8) :=
-  Verified.of_inline_ct (by lit_decide) (ecdh_x86_adx hL hI hO hK) ecdh_ct_adx implies8
-    (fun _ h => Sig.clear_of_pre h) ecdh_patch
+    Verified X86_64.target exchangeP256AdxS
+      (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P256.inst X86_64.abi 16) :=
+  ecdhS_verified (by lit_decide) (by lit_decide : exchangeP256AdxS.InlineOkN 2 = true) (ecdh_x86_adx hL hI hO hK) ecdh_ct_adx
 
 /-! ## Without secret residue -/
 
-theorem exchangeAdx_codeSp : exchangeP256Adx.all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+theorem exchangeAdx_codeSp : exchangeP256AdxS.all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
 
 /-- `vg_ecdh_p256_adx` as emitted (`Impl.Ecdh.X86_64.Fn.exchangeP256Adx`), its cleanup included,
 meets its contract in constant time and returns without secret residue. -/
 theorem exchangeAdx_scrubbed.body (hL : Weierstrass.Law Spec.P256.curve) (hI : Weierstrass.X86_64.InvSounds)
     (hO : Weierstrass.PrimeOrder Spec.P256.curve) (hK : Weierstrass.KilledByN Spec.P256.curve) :
-    VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeP256Adx.body (Spec.Ecdh.P256.exchangeApi.contract X86_64.abi 8) 32 :=
+    VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeP256Adx.body (Spec.Ecdh.P256.exchangeApi.contract X86_64.abi 16) 32 :=
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ecdh.P256.exchangeApi)
-    { code := exchangeP256Adx
-      stack := 8
+    { code := exchangeP256AdxS
+      stack := 16
       verified := ecdh_verified_adx hL hI hO hK
       spSafe := exchangeAdx_codeSp } .avx (VG.Proof.EcKey.X86_64.Scrub.exchangeOut _ _)
 
 /-- `exchangeAdx_scrubbed.body` in a frame with a record. -/
 theorem exchangeAdx_scrubbed (hL : Weierstrass.Law Spec.P256.curve) (hI : Weierstrass.X86_64.InvSounds)
     (hO : Weierstrass.PrimeOrder Spec.P256.curve) (hK : Weierstrass.KilledByN Spec.P256.curve) :
-    VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeP256Adx (Spec.Ecdh.P256.exchangeApi.contract X86_64.abi (8 + 16)) 32 :=
-  X86_64.Scrub.framed_scrubKs (c := exchangeP256Adx) (n := 8) (exchangeAdx_scrubbed.body hL hI hO hK)
+    VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeP256Adx (Spec.Ecdh.P256.exchangeApi.contract X86_64.abi (16 + 16)) 32 :=
+  X86_64.Scrub.framed_scrubKs (c := exchangeP256AdxS) (n := 16) (exchangeAdx_scrubbed.body hL hI hO hK)
     ((VG.Proof.EcKey.X86_64.Scrub.exchangeOut _ _)) (exchangeAdx_codeSp) (by lit_decide) (Nat.le_refl _) (by lit_decide)
     (hsat := by exact VG.X86_64.sat_regsOf [] (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
 

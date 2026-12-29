@@ -6,9 +6,9 @@
 
 vg_dsa_shape_128_20:
 	mov r12, r0
-	ldr r11, [r12, #64]
+	ldr r10, [r12, #64]
 	movw r8, #124
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #384
@@ -67,8 +67,8 @@ vg_dsa_shape_128_20:
 	mov r4, #0
 	sub r4, r4, #1
 	eor r2, r2, r4
-	mov r11, r2
-	mov r2, r11
+	mov r8, r2
+	mov r2, r8
 	str r2, [r12, #8]
 	mov r2, #0
 	str r2, [r12, #12]
@@ -78,9 +78,9 @@ vg_dsa_shape_128_20:
 	add r10, r12, r10
 	ldr r4, [r10, #0]
 	str r4, [r12, #32]
-	ldr r11, [r12, #68]
+	ldr r10, [r12, #68]
 	movw r8, #16
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #276
@@ -141,7 +141,7 @@ vg_dsa_shape_128_20:
 	mov r4, #0
 	sub r4, r4, #1
 	eor r2, r2, r4
-	mov r11, r2
+	mov r8, r2
 	movw r10, #608
 	add r10, r12, r10
 	movw r9, #632
@@ -185,7 +185,7 @@ vg_dsa_shape_128_20:
 	cmp r10, r9
 	bne 27b
 	sub r2, r3, #1
-	and r2, r2, r11
+	and r2, r2, r8
 	str r2, [r12, #20]
 	mov r2, #0
 	str r2, [r12, #24]

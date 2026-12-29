@@ -14,7 +14,9 @@ depend on nothing. Each row has a bit that is 1 exactly when the (secret)
 index is one of its eight entries; each of its words times that bit is
 added to the register of its column (`mla`), and then the index's column
 among the four, and its half of that word, are chosen with multiplications
-by bits of the index.
+by bits of the index. The fourth column has `r5`, whose 16-bit word of the
+block waits in the high half of `r4` (another) meanwhile, so that the frame
+pointer keeps its value.
 -/
 
 @[expose] public section
@@ -36,19 +38,19 @@ def loadKey (i : Nat) : List Instr :=
 /-- Row `r` of the key schedule, its entries `8 r … 8 r + 7`: `r3` is 1 iff
 the index in `r12` (below 64) is one of them (`(r12 ^ 8 r) - 8` is negative
 exactly then), and each of the row's four words, times that bit, is added
-to its column's register: `r9`, `r10`, `r11` and `lr`. -/
+to its column's register: `r9`, `r10`, `r5` and `lr`. -/
 def keyRow (r : Nat) : List Instr :=
   [.dp .eor .r3 .r12 (.imm (BitVec.ofNat 32 (8 * r))), .dp .sub .r3 .r3 (.imm 8),
    .mov .r3 (.shifted .r3 .lsr 31),
    .ldr .r8 .r0 (16 * r), .mla .r9 .r8 .r3 .r9, .ldr .r8 .r0 (16 * r + 4), .mla .r10 .r8 .r3 .r10,
-   .ldr .r8 .r0 (16 * r + 8), .mla .r11 .r8 .r3 .r11, .ldr .r8 .r0 (16 * r + 12), .mla .lr .r8 .r3 .lr]
+   .ldr .r8 .r0 (16 * r + 8), .mla .r5 .r8 .r3 .r5, .ldr .r8 .r0 (16 * r + 12), .mla .lr .r8 .r3 .lr]
 
 /-- The index's word of the four of its row, by bits 2 and 1 of the index,
 then its half of that word, by bit 0, into `r12`: each choice between `a`
 and `b` by a bit is `(b - a) * bit + a`. -/
 def keySelect : List Instr :=
   [.mov .r3 (.shifted .r12 .lsl 29), .mov .r3 (.shifted .r3 .lsr 31),
-   .dp .sub .r11 .r11 (.reg .r9), .mla .r9 .r11 .r3 .r9,
+   .dp .sub .r5 .r5 (.reg .r9), .mla .r9 .r5 .r3 .r9,
    .dp .sub .lr .lr (.reg .r10), .mla .r10 .lr .r3 .r10,
    .mov .r3 (.shifted .r12 .lsl 30), .mov .r3 (.shifted .r3 .lsr 31),
    .dp .sub .r10 .r10 (.reg .r9), .mla .r9 .r10 .r3 .r9,
@@ -56,12 +58,18 @@ def keySelect : List Instr :=
    .dp .sub .r10 .r10 (.reg .r9), .mla .r9 .r10 .r3 .r9,
    .mov .r12 (.shifted .r9 .lsl 16), .mov .r12 (.shifted .r12 .lsr 16)]
 
-/-- The index in `r12`, below 64, and the four columns zero. -/
+/-- The index in `r12`, below 64, `r5`'s word above `r4`'s in `r4`, and the
+four columns zero. -/
 def keyStart : List Instr :=
-  [.dp .and .r12 .r12 (.imm 63), imm .r9 0, imm .r10 0, imm .r11 0, imm .lr 0]
+  [.dp .and .r12 .r12 (.imm 63), .dp .orr .r4 .r4 (.shifted .r5 .lsl 16),
+   imm .r9 0, imm .r10 0, imm .r5 0, imm .lr 0]
 
-/-- `r12 := schedule[r12 & 63]`. Clobbers `r3`, `r8`–`r11` and `lr`. -/
+/-- `r4` and `r5` back from `r4`. -/
+def keyEnd : List Instr := .mov .r5 (.shifted .r4 .lsr 16) :: mask .r4 16
+
+/-- `r12 := schedule[r12 & 63]`, for `r4` and `r5` below `2¹⁶`. Clobbers `r3`,
+`r8`–`r10` and `lr`. -/
 def keyLookup : Prog isa :=
-  .block (keyStart ++ (List.range 8).flatMap keyRow ++ keySelect)
+  .block (keyStart ++ (List.range 8).flatMap keyRow ++ keySelect ++ keyEnd)
 
 end VG.Impl.Rc2.Arm

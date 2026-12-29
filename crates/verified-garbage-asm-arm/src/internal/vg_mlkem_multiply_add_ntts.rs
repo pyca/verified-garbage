@@ -11,7 +11,8 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mlkem_multiply_add_ntts() {
     core::arch::naked_asm!(
-        r"str r4, [r3, #512]
+        r"str lr, [r3, #544]
+str r4, [r3, #512]
 str r5, [r3, #516]
 str r6, [r3, #520]
 str r7, [r3, #524]
@@ -279,7 +280,7 @@ movw r8, #30198
 movt r8, #2
 movw r12, #62207
 movt r12, #65535
-mov r11, #128
+mov lr, #128
 20:
 ldr r5, [r1, #4]
 ldr r7, [r2, #4]
@@ -321,7 +322,7 @@ add r0, r0, #8
 add r1, r1, #8
 add r2, r2, #8
 add r3, r3, #4
-subs r11, r11, #1
+subs lr, lr, #1
 bne 20b
 ldr r4, [r3, #0]
 ldr r5, [r3, #4]
@@ -331,6 +332,7 @@ ldr r8, [r3, #16]
 ldr r9, [r3, #20]
 ldr r10, [r3, #24]
 ldr r11, [r3, #28]
+ldr lr, [r3, #32]
 bx lr
 .p2align 6",
     )

@@ -22,7 +22,7 @@ open VG VG.Arm VG.Impl.Bignum.Arm
 def st (r : Reg) (d : Nat) : Instr := .str r .r12 d
 
 def ret (n : BitVec 32) : Prog isa := .block [.mov .r0 (.imm n)]
-def testFlag : Prog isa := .block [.cmp .r11 (.imm 0)]
+def testFlag : Prog isa := .block [.cmp .r5 (.imm 0)]
 def ifFlag (yes no : Prog isa) : Prog isa := .seq testFlag (.ite .ne yes no)
 
 def qTest : Prog isa := .block [
@@ -66,7 +66,7 @@ def head (body : Prog isa) : Prog isa :=
   .seq (.block (prepareArgs 24 ++ domainPointers))
     (.seq (.block modulusCheck) (.ite .eq body (ret 0)))
 
-def finishFlag : Prog isa := .block [.mov .r0 (.reg .r11)]
+def finishFlag : Prog isa := .block [.mov .r0 (.reg .r5)]
 
 namespace CheckPublic
 
@@ -98,7 +98,7 @@ def entry : List Instr := [
   .ldrSp .r3 136, st .r3 44, .ldrSp .r3 140, st .r3 36,
   .ldrSp .r0 148, st .r0 0]
 
-def saveResult : List Instr := [.addSp .r12 0, st .r11 64]
+def saveResult : List Instr := [.addSp .r12 0, st .r5 64]
 
 def exportResult : Prog isa := .seq (.block [
   .mov .r2 (.imm 6), .ldrSp .r4 4, .ldrSp .r6 32]) exportBE

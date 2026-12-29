@@ -90,10 +90,10 @@ def addR (d n m : Reg) : Instr := .dp .add d n (.reg m)
 
 /-! ## A round, block by block -/
 
-/-- `a := R0 ⊕ K0`, `T := a ⊕ R1 ⊕ K1`, the round key in `u7` and `lr`, `R`
-at `r`. -/
+/-- `a := R0 ⊕ K0`, `T := a ⊕ R1 ⊕ K1`, the round key in `q 0` and `lr`,
+`R` at `r`. -/
 def step1 (r b : Nat) : List Instr :=
-  [ldS t0 (r + b), eorR t0 t0 u7, stS (aSlot + b) t0, ldS t1 (r + 8 + b), eorR t0 t0 t1,
+  [ldS t0 (r + b), eorR t0 t0 (q 0), stS (aSlot + b) t0, ldS t1 (r + 8 + b), eorR t0 t0 t1,
    eorR t0 t0 .lr, stS (tSlot b) t0]
 
 /-- `c := G(…)`, `T := c + a`. -/
@@ -114,7 +114,7 @@ def lanes8 (f : Nat → List Instr) : List Instr := (List.range 8).flatMap f
 /-- One round, with `L` at `l`, `R` at `r` and its key at `kp`, which moves
 on to the next round's key. -/
 def round (l r : Nat) : Prog isa :=
-  .seq (.block (([.ldr u7 kp 0, .ldr .lr kp 4] : List Instr) ++ lanes8 (step1 r)))
+  .seq (.block (([.ldr (q 0) kp 0, .ldr .lr kp 4] : List Instr) ++ lanes8 (step1 r)))
     (.seq g8Call (.seq (.block (lanes8 step2))
       (.seq g8Call (.seq (.block (lanes8 step3))
         (.seq g8Call (.block (lanes8 (step4 l) ++ [.dp .add kp kp (.imm 8)])))))))

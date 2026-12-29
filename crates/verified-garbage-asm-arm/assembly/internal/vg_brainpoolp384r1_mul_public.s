@@ -113,181 +113,131 @@ vg_brainpoolp384r1_mul_public:
 	str r4, [r5, #136]
 	ldr r4, [r12, #876]
 	str r4, [r5, #140]
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1168
 	movw r2, #736
 	movw r3, #736
 	bl {vg_brainpoolp384r1_mul_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1216
 	movw r2, #784
 	movw r3, #784
 	bl {vg_brainpoolp384r1_mul_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1264
 	movw r2, #1216
 	movw r3, #1216
 	bl {vg_brainpoolp384r1_mul_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1312
 	movw r2, #736
 	movw r3, #1216
 	bl {vg_brainpoolp384r1_add_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1312
 	movw r2, #1312
 	movw r3, #1312
 	bl {vg_brainpoolp384r1_mul_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1312
 	movw r2, #1312
 	movw r3, #1168
 	bl {vg_brainpoolp384r1_sub_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1312
 	movw r2, #1312
 	movw r3, #1264
 	bl {vg_brainpoolp384r1_sub_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1312
 	movw r2, #1312
 	movw r3, #1312
 	bl {vg_brainpoolp384r1_add_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1360
 	movw r2, #832
 	movw r3, #832
 	bl {vg_brainpoolp384r1_mul_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1360
 	movw r2, #1360
 	movw r3, #1360
 	bl {vg_brainpoolp384r1_mul_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1360
 	movw r2, #352
 	movw r3, #1360
 	bl {vg_brainpoolp384r1_mul_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1408
 	movw r2, #1168
 	movw r3, #1168
 	bl {vg_brainpoolp384r1_add_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1408
 	movw r2, #1408
 	movw r3, #1168
 	bl {vg_brainpoolp384r1_add_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1360
 	movw r2, #1360
 	movw r3, #1408
 	bl {vg_brainpoolp384r1_add_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #976
 	movw r2, #784
 	movw r3, #832
 	bl {vg_brainpoolp384r1_mul_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #976
 	movw r2, #976
 	movw r3, #976
 	bl {vg_brainpoolp384r1_add_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #880
 	movw r2, #1360
 	movw r3, #1360
 	bl {vg_brainpoolp384r1_mul_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #880
 	movw r2, #880
 	movw r3, #1312
 	bl {vg_brainpoolp384r1_sub_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #880
 	movw r2, #880
 	movw r3, #1312
 	bl {vg_brainpoolp384r1_sub_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #928
 	movw r2, #1312
 	movw r3, #880
 	bl {vg_brainpoolp384r1_sub_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #928
 	movw r2, #1360
 	movw r3, #928
 	bl {vg_brainpoolp384r1_mul_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1264
 	movw r2, #1264
 	movw r3, #1264
 	bl {vg_brainpoolp384r1_add_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1264
 	movw r2, #1264
 	movw r3, #1264
 	bl {vg_brainpoolp384r1_add_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1264
 	movw r2, #1264
 	movw r3, #1264
 	bl {vg_brainpoolp384r1_add_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #928
 	movw r2, #928
 	movw r3, #1264
 	bl {vg_brainpoolp384r1_sub_mod_p}
-	mov lr, r10
 	movw r5, #4096
 	add r5, r12, r5
 	ldr r4, [r12, #880]
@@ -362,7 +312,7 @@ vg_brainpoolp384r1_mul_public:
 	str r4, [r5, #136]
 	ldr r4, [r12, #1020]
 	str r4, [r5, #140]
-	mov r11, #1
+	mov r10, #1
 20:
 	movw r5, #4096
 	add r5, r12, r5
@@ -513,7 +463,7 @@ vg_brainpoolp384r1_mul_public:
 	mov r0, r12
 	bl {vg_brainpoolp384r1_mul_public_add}
 	mov r4, #144
-	mul r4, r4, r11
+	mul r4, r4, r10
 	movw r5, #5248
 	add r5, r12, r5
 	add r5, r5, r4
@@ -589,15 +539,15 @@ vg_brainpoolp384r1_mul_public:
 	str r4, [r5, #136]
 	ldr r4, [r12, #876]
 	str r4, [r5, #140]
-	add r11, r11, #1
-	cmp r11, #8
+	add r10, r10, #1
+	cmp r10, #8
 	bne 20b
-	mov r11, #48
+	mov r10, #48
 21:
-	sub r11, r11, #1
-	add r4, r12, r11
+	sub r10, r10, #1
+	add r4, r12, r10
 	ldrb r4, [r4, #1552]
-	add r5, r12, r11, lsl #3
+	add r5, r12, r10, lsl #3
 	add r5, r5, #4096
 	and r7, r4, #1
 	strb r7, [r5, #0]
@@ -622,7 +572,7 @@ vg_brainpoolp384r1_mul_public:
 	lsr r7, r4, #7
 	and r7, r7, #1
 	strb r7, [r5, #7]
-	cmp r11, #0
+	cmp r10, #0
 	bne 21b
 	movw r6, #4096
 	add r6, r12, r6
@@ -653,19 +603,19 @@ vg_brainpoolp384r1_mul_public:
 	movw r4, #384
 	cmp r9, r4
 	bne 22b
-	movw r11, #384
+	movw r10, #384
 25:
-	sub r11, r11, #1
+	sub r10, r10, #1
 	movw r4, #4096
 	add r4, r12, r4
-	add r4, r4, r11
+	add r4, r4, r10
 	ldrb r9, [r4, #0]
 	cmp r9, #0
 	beq 26f
 	cmp r9, r9
 	b 27f
 26:
-	cmp r11, #0
+	cmp r10, #0
 27:
 	bne 25b
 	cmp r9, #0
@@ -823,190 +773,140 @@ vg_brainpoolp384r1_mul_public:
 	ldr r4, [r5, #140]
 	str r4, [r12, #876]
 29:
-	cmp r11, #0
+	cmp r10, #0
 	bne 210f
 	b 211f
 210:
 212:
-	sub r11, r11, #1
-	mov r10, lr
+	sub r10, r10, #1
 	mov r0, r12
 	movw r1, #1168
 	movw r2, #736
 	movw r3, #736
 	bl {vg_brainpoolp384r1_mul_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1216
 	movw r2, #784
 	movw r3, #784
 	bl {vg_brainpoolp384r1_mul_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1264
 	movw r2, #1216
 	movw r3, #1216
 	bl {vg_brainpoolp384r1_mul_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1312
 	movw r2, #736
 	movw r3, #1216
 	bl {vg_brainpoolp384r1_add_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1312
 	movw r2, #1312
 	movw r3, #1312
 	bl {vg_brainpoolp384r1_mul_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1312
 	movw r2, #1312
 	movw r3, #1168
 	bl {vg_brainpoolp384r1_sub_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1312
 	movw r2, #1312
 	movw r3, #1264
 	bl {vg_brainpoolp384r1_sub_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1312
 	movw r2, #1312
 	movw r3, #1312
 	bl {vg_brainpoolp384r1_add_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1360
 	movw r2, #832
 	movw r3, #832
 	bl {vg_brainpoolp384r1_mul_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1360
 	movw r2, #1360
 	movw r3, #1360
 	bl {vg_brainpoolp384r1_mul_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1360
 	movw r2, #352
 	movw r3, #1360
 	bl {vg_brainpoolp384r1_mul_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1408
 	movw r2, #1168
 	movw r3, #1168
 	bl {vg_brainpoolp384r1_add_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1408
 	movw r2, #1408
 	movw r3, #1168
 	bl {vg_brainpoolp384r1_add_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1360
 	movw r2, #1360
 	movw r3, #1408
 	bl {vg_brainpoolp384r1_add_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #976
 	movw r2, #784
 	movw r3, #832
 	bl {vg_brainpoolp384r1_mul_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #976
 	movw r2, #976
 	movw r3, #976
 	bl {vg_brainpoolp384r1_add_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #880
 	movw r2, #1360
 	movw r3, #1360
 	bl {vg_brainpoolp384r1_mul_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #880
 	movw r2, #880
 	movw r3, #1312
 	bl {vg_brainpoolp384r1_sub_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #880
 	movw r2, #880
 	movw r3, #1312
 	bl {vg_brainpoolp384r1_sub_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #928
 	movw r2, #1312
 	movw r3, #880
 	bl {vg_brainpoolp384r1_sub_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #928
 	movw r2, #1360
 	movw r3, #928
 	bl {vg_brainpoolp384r1_mul_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1264
 	movw r2, #1264
 	movw r3, #1264
 	bl {vg_brainpoolp384r1_add_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1264
 	movw r2, #1264
 	movw r3, #1264
 	bl {vg_brainpoolp384r1_add_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1264
 	movw r2, #1264
 	movw r3, #1264
 	bl {vg_brainpoolp384r1_add_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #928
 	movw r2, #928
 	movw r3, #1264
 	bl {vg_brainpoolp384r1_sub_mod_p}
-	mov lr, r10
 	movw r4, #4096
 	add r4, r12, r4
-	add r4, r4, r11
+	add r4, r4, r10
 	ldrb r9, [r4, #0]
 	cmp r9, #0
 	bne 213f
@@ -1165,37 +1065,29 @@ vg_brainpoolp384r1_mul_public:
 	mov r0, r12
 	bl {vg_brainpoolp384r1_mul_public_add}
 214:
-	cmp r11, #0
+	cmp r10, #0
 	bne 212b
 211:
-	mov r10, lr
 	mov r0, r12
 	movw r1, #880
 	movw r2, #736
 	movw r3, #832
 	bl {vg_brainpoolp384r1_mul_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1168
 	movw r2, #832
 	movw r3, #832
 	bl {vg_brainpoolp384r1_mul_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #976
 	movw r2, #1168
 	movw r3, #832
 	bl {vg_brainpoolp384r1_mul_mod_p}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #928
 	movw r2, #784
 	movw r3, #208
 	bl {vg_brainpoolp384r1_add_mod_p}
-	mov lr, r10
 	ldr r4, [r12, #880]
 	str r4, [r12, #736]
 	ldr r4, [r12, #884]
@@ -1297,77 +1189,77 @@ vg_brainpoolp384r1_mul_public:
 	lsr r4, r4, #31
 	mov r5, #0
 	sub r5, r5, r4
-	mov r10, r5
+	mov lr, r5
 	ldr r4, [r12, #304]
 	ldr r5, [r12, #784]
 	eor r5, r5, r4
-	and r5, r5, r10
+	and r5, r5, lr
 	eor r4, r4, r5
 	str r4, [r12, #784]
 	ldr r4, [r12, #308]
 	ldr r5, [r12, #788]
 	eor r5, r5, r4
-	and r5, r5, r10
+	and r5, r5, lr
 	eor r4, r4, r5
 	str r4, [r12, #788]
 	ldr r4, [r12, #312]
 	ldr r5, [r12, #792]
 	eor r5, r5, r4
-	and r5, r5, r10
+	and r5, r5, lr
 	eor r4, r4, r5
 	str r4, [r12, #792]
 	ldr r4, [r12, #316]
 	ldr r5, [r12, #796]
 	eor r5, r5, r4
-	and r5, r5, r10
+	and r5, r5, lr
 	eor r4, r4, r5
 	str r4, [r12, #796]
 	ldr r4, [r12, #320]
 	ldr r5, [r12, #800]
 	eor r5, r5, r4
-	and r5, r5, r10
+	and r5, r5, lr
 	eor r4, r4, r5
 	str r4, [r12, #800]
 	ldr r4, [r12, #324]
 	ldr r5, [r12, #804]
 	eor r5, r5, r4
-	and r5, r5, r10
+	and r5, r5, lr
 	eor r4, r4, r5
 	str r4, [r12, #804]
 	ldr r4, [r12, #328]
 	ldr r5, [r12, #808]
 	eor r5, r5, r4
-	and r5, r5, r10
+	and r5, r5, lr
 	eor r4, r4, r5
 	str r4, [r12, #808]
 	ldr r4, [r12, #332]
 	ldr r5, [r12, #812]
 	eor r5, r5, r4
-	and r5, r5, r10
+	and r5, r5, lr
 	eor r4, r4, r5
 	str r4, [r12, #812]
 	ldr r4, [r12, #336]
 	ldr r5, [r12, #816]
 	eor r5, r5, r4
-	and r5, r5, r10
+	and r5, r5, lr
 	eor r4, r4, r5
 	str r4, [r12, #816]
 	ldr r4, [r12, #340]
 	ldr r5, [r12, #820]
 	eor r5, r5, r4
-	and r5, r5, r10
+	and r5, r5, lr
 	eor r4, r4, r5
 	str r4, [r12, #820]
 	ldr r4, [r12, #344]
 	ldr r5, [r12, #824]
 	eor r5, r5, r4
-	and r5, r5, r10
+	and r5, r5, lr
 	eor r4, r4, r5
 	str r4, [r12, #824]
 	ldr r4, [r12, #348]
 	ldr r5, [r12, #828]
 	eor r5, r5, r4
-	and r5, r5, r10
+	and r5, r5, lr
 	eor r4, r4, r5
 	str r4, [r12, #828]
 	ldr r4, [r12, #2224]

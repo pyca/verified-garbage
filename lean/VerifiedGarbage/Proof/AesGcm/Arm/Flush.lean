@@ -92,7 +92,7 @@ end
 
 Untrusted: everything here is checked by Lean. `flush yo` pads the `r6`
 buffered bytes with zeros in `T` and absorbs them (`flush_ok`); `lens yo`
-stores the lengths block of `r5:r4` and `r7:r6` bytes in `T` and absorbs it
+stores the lengths block of `r5:r4` and `r12:r6` bytes in `T` and absorbs it
 (`lens_ok`).
 -/
 
@@ -129,21 +129,21 @@ theorem store4_eq (m : Mem) (p : Addr) (w₀ w₁ w₂ w₃ : BitVec 32) :
       w₂).writeW (p + BitVec.ofNat 64 12) w₃ := rfl
 
 /-- Before `flush yo` (or `lens yo`): GHASH has absorbed `x`. -/
-structure FlIn (c st w sp k7 k8 : BitVec 32) (H : Block) (s : State) : Prop where
-  env : Env c st w sp k7 k8 s
+structure FlIn (c st w sp fp k8 : BitVec 32) (H : Block) (s : State) : Prop where
+  env : Env c st w sp fp k8 s
   hH : blockAt s.mem (State.addr c + BitVec.ofNat 64 240) = H
 
 /-- After `flush yo`: GHASH has absorbed `x`, from `m₀`. -/
-structure FlOut (c st w sp k7 k8 : BitVec 32) (yo : Nat) (H : Block) (x₀ x : List Byte) (m₀ : Mem) (s : State) : Prop where
-  env : Env c st w sp k7 k8 s
+structure FlOut (c st w sp fp k8 : BitVec 32) (yo : Nat) (H : Block) (x₀ x : List Byte) (m₀ : Mem) (s : State) : Prop where
+  env : Env c st w sp fp k8 s
   hH : blockAt s.mem (State.addr c + BitVec.ofNat 64 240) = H
   abs : Absorbed m₀ (State.addr st + BitVec.ofNat 64 yo) (State.addr st + BitVec.ofNat 64 32) H x₀ →
     Absorbed s.mem (State.addr st + BitVec.ofNat 64 yo) (State.addr st + BitVec.ofNat 64 32) H x
   frame : Frame (tFrame st w sp yo) m₀ s.mem
 
 /-- After the copy of the buffered bytes to `T`, padded with zeros. -/
-structure FlMid (c st w sp k7 k8 : BitVec 32) (yo : Nat) (H : Block) (o : Nat) (m₀ : Mem) (s : State) : Prop where
-  env : Env c st w sp k7 k8 s
+structure FlMid (c st w sp fp k8 : BitVec 32) (yo : Nat) (H : Block) (o : Nat) (m₀ : Mem) (s : State) : Prop where
+  env : Env c st w sp fp k8 s
   hH : blockAt s.mem (State.addr c + BitVec.ofNat 64 240) = H
   hT : bytesAt s.mem (State.addr w + BitVec.ofNat 64 96) 16 =
     bytesAt m₀ (State.addr st + BitVec.ofNat 64 32) o ++ zeros (16 - o)
@@ -151,15 +151,15 @@ structure FlMid (c st w sp k7 k8 : BitVec 32) (yo : Nat) (H : Block) (o : Nat) (
   frame : Frame [⟨State.addr w + BitVec.ofNat 64 96, 16⟩] m₀ s.mem
 
 section
-variable {c st w sp k7 k8 : BitVec 32} (L : Lay c st w sp) {yo : Nat} (hyo : yo = 0 ∨ yo = 16)
+variable {c st w sp fp k8 : BitVec 32} (L : Lay c st w sp) {yo : Nat} (hyo : yo = 0 ∨ yo = 16)
 include L hyo
 
 /-- The `o` buffered bytes copied to `T`, padded with zeros. -/
-theorem flushCopy_ok {H : Block} {o : Nat} {s : State} (h : FlIn c st w sp k7 k8 H s)
+theorem flushCopy_ok {H : Block} {o : Nat} {s : State} (h : FlIn c st w sp fp k8 H s)
     (h6 : s.gpr .r6 = BitVec.ofNat 32 o) (ho : o < 16) (h0 : o ≠ 0) :
-    WP isa (.seq (.block flushPre) copyLoop) s (FlMid c st w sp k7 k8 yo H o s.mem) := by
+    WP isa (.seq (.block flushPre) copyLoop) s (FlMid c st w sp fp k8 yo H o s.mem) := by
   have he := h.env
-  have h10 := he.r10; have h11 := he.r11
+  have h10 := he.r10; have h11 := he.r7
   have w₀ := he.perm.wW (show 96 + 4 ≤ 2560 by decide)
   have w₁ := he.perm.wW (show 100 + 4 ≤ 2560 by decide)
   have w₂ := he.perm.wW (show 104 + 4 ≤ 2560 by decide)
@@ -222,12 +222,12 @@ theorem flushCopy_ok {H : Block} {o : Nat} {s : State} (h : FlIn c st w sp k7 k8
 
 /-- The padded buffer absorbed. -/
 theorem flushGh_ok [VG.Proof.Gcm.Arm.GhashLaw] {H : Block} {x : List Byte} {m₀ : Mem} {s : State}
-    (h : FlMid c st w sp k7 k8 yo H (x.length % 16) m₀ s) (h0 : x.length % 16 ≠ 0) :
-    WP isa (ghash1 yo .r11 tO) s (FlOut c st w sp k7 k8 yo H x (x ++ zeros (padLen x.length)) m₀) := by
+    (h : FlMid c st w sp fp k8 yo H (x.length % 16) m₀ s) (h0 : x.length % 16 ≠ 0) :
+    WP isa (ghash1 yo .r7 tO) s (FlOut c st w sp fp k8 yo H x (x ++ zeros (padLen x.length)) m₀) := by
   have he := h.env
   have eT := L.wA (d := 96) (by decide)
-  refine WP.mono (ghash1_ok L hyo he .r11 96 (.inr rfl) (by decide) (P := w + BitVec.ofNat 32 96)
-    (by rw [he.r11]) (by rw [L.wN (by decide)]; have := L.ww; omega_arith) ?_ ?_ ?_ ?_) fun s₄ g => ?_
+  refine WP.mono (ghash1_ok L hyo he .r7 96 (.inr rfl) (by decide) (P := w + BitVec.ofNat 32 96)
+    (by rw [he.r7]) (by rw [L.wN (by decide)]; have := L.ww; omega_arith) ?_ ?_ ?_ ?_) fun s₄ g => ?_
   · rw [eT]; exact L.st_w (by omega_arith) (.inr ⟨by decide, by decide⟩)
   · rw [eT]; exact Lay.w_w (.inl (by decide)) (by decide) (by decide)
   · rw [eT]; exact L.stk_w (by decide)
@@ -247,14 +247,14 @@ theorem flushGh_ok [VG.Proof.Gcm.Arm.GhashLaw] {H : Block} {x : List Byte} {m₀
     exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_self ..), fun _ h => h⟩
 
 /-- `flush yo`. -/
-theorem flush_ok [VG.Proof.Gcm.Arm.GhashLaw] {H : Block} {x : List Byte} {s : State} (h : FlIn c st w sp k7 k8 H s)
+theorem flush_ok [VG.Proof.Gcm.Arm.GhashLaw] {H : Block} {x : List Byte} {s : State} (h : FlIn c st w sp fp k8 H s)
     (h6 : s.gpr .r6 = BitVec.ofNat 32 (x.length % 16)) :
-    WP isa (flush yo) s (FlOut c st w sp k7 k8 yo H x (x ++ zeros (padLen x.length)) s.mem) := by
+    WP isa (flush yo) s (FlOut c st w sp fp k8 yo H x (x ++ zeros (padLen x.length)) s.mem) := by
   have he := h.env
   have hlt := Nat.mod_lt x.length (show 16 > 0 by decide)
   obtain ⟨s₁, run₁, hz, hg₁, hm₁, hrd₁, hwr₁, hsp₁⟩ := cmp0_ok s .r6 h6 (by omega_arith)
   refine WP.seq (WP.of_runBlock ⟨s₁, run₁, ?_⟩)
-  have he₁ : Env c st w sp k7 k8 s₁ := he.keep (fun r _ => by rw [hg₁]) hsp₁ hrd₁ hwr₁
+  have he₁ : Env c st w sp fp k8 s₁ := he.keep (fun r _ => by rw [hg₁]) hsp₁ hrd₁ hwr₁
   refine WP.ite (decide (x.length % 16 = 0)) (eval_eq' hz) (fun ht => ?_) (fun hf => ?_)
   · have h0 : x.length % 16 = 0 := by simpa using ht
     rw [Proof.Gcm.padLen_of_mod h0]
@@ -268,13 +268,13 @@ theorem flush_ok [VG.Proof.Gcm.Arm.GhashLaw] {H : Block} {x : List Byte} {s : St
 end
 
 /-- `[8 (hi:lo)]₆₄` into `W + o`, as two byte-reversed words. -/
-theorem be64Store_ok {c st w sp k7 k8 : BitVec 32} (L : Lay c st w sp) {s : State} (he : Env c st w sp k7 k8 s)
+theorem be64Store_ok {c st w sp fp k8 : BitVec 32} (L : Lay c st w sp) {s : State} (he : Env c st w sp fp k8 s)
     (lo hi : Reg) (hlo : lo ≠ .r0) (o : Nat) (ho : o + 8 ≤ 2560) :
     ∃ s', runBlock isa (be64Store lo hi o) s = some s' ∧
       s'.mem = (s.mem.writeW (State.addr w + BitVec.ofNat 64 o) (byteRev32 ((s.gpr hi <<< 3) ||| (s.gpr lo >>> 29)))).writeW
         (State.addr w + BitVec.ofNat 64 o + BitVec.ofNat 64 4) (byteRev32 (s.gpr lo <<< 3)) ∧
       (∀ r, r ≠ .r0 → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp := by
-  have h11 := he.r11
+  have h11 := he.r7
   have w₀ := he.perm.wW (show o + 4 ≤ 2560 by omega_arith)
   have w₁ := he.perm.wW (show o + 4 + 4 ≤ 2560 by omega_arith)
   have e₁ := L.wA (d := o) (by omega_arith)
@@ -286,22 +286,22 @@ theorem be64Store_ok {c st w sp k7 k8 : BitVec 32} (L : Lay c st w sp) {s : Stat
   · intro r a; simp [gpr_setReg, a]
   all_goals rfl
 
-/-- `[8 (r5:r4)]₆₄ ‖ [8 (r7:r6)]₆₄`, the lengths block, stored in `T`. -/
-theorem lensStore_ok {c st w sp k7 k8 : BitVec 32} (L : Lay c st w sp) {s : State} (he : Env c st w sp k7 k8 s) :
-    WP isa (.block (be64Store .r4 .r5 tO ++ be64Store .r6 .r7 (tO + 8))) s fun s' =>
+/-- `[8 (r5:r4)]₆₄ ‖ [8 (r12:r6)]₆₄`, the lengths block, stored in `T`. -/
+theorem lensStore_ok {c st w sp fp k8 : BitVec 32} (L : Lay c st w sp) {s : State} (he : Env c st w sp fp k8 s) :
+    WP isa (.block (be64Store .r4 .r5 tO ++ be64Store .r6 .r12 (tO + 8))) s fun s' =>
       s'.mem = store4 s.mem (State.addr w + BitVec.ofNat 64 96)
         (byteRev32 ((s.gpr .r5 <<< 3) ||| (s.gpr .r4 >>> 29))) (byteRev32 (s.gpr .r4 <<< 3))
-        (byteRev32 ((s.gpr .r7 <<< 3) ||| (s.gpr .r6 >>> 29))) (byteRev32 (s.gpr .r6 <<< 3)) ∧
+        (byteRev32 ((s.gpr .r12 <<< 3) ||| (s.gpr .r6 >>> 29))) (byteRev32 (s.gpr .r6 <<< 3)) ∧
       (∀ r, r ≠ .r0 → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp := by
   obtain ⟨s₁, run₁, hm₁, hg₁, hrd₁, hwr₁, hsp₁⟩ := be64Store_ok L he .r4 .r5 (by decide) tO (by decide)
-  have he₁ : Env c st w sp k7 k8 s₁ := he.keep (fun r hr => by
+  have he₁ : Env c st w sp fp k8 s₁ := he.keep (fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl <;> exact hg₁ _ (by decide)) hsp₁ hrd₁ hwr₁
-  obtain ⟨s₂, run₂, hm₂, hg₂, hrd₂, hwr₂, hsp₂⟩ := be64Store_ok L he₁ .r6 .r7 (by decide) (tO + 8)
+  obtain ⟨s₂, run₂, hm₂, hg₂, hrd₂, hwr₂, hsp₂⟩ := be64Store_ok L he₁ .r6 .r12 (by decide) (tO + 8)
     (by decide)
   refine WP.block_append (WP.of_runBlock ⟨s₁, run₁, WP.of_runBlock ⟨s₂, run₂, ?_⟩⟩)
   refine ⟨?_, fun r hr => by rw [hg₂ r hr, hg₁ r hr], hrd₂.trans hrd₁, hwr₂.trans hwr₁, hsp₂.trans hsp₁⟩
-  rw [hm₂, hm₁, hg₁ .r6 (by decide), hg₁ .r7 (by decide)]
+  rw [hm₂, hm₁, hg₁ .r6 (by decide), hg₁ .r12 (by decide)]
   simp only [store4_eq, tO, add_ofNat_assoc]
 
 theorem lensBlock_eq (a₀ a₁ c₀ c₁ : BitVec 32) :
@@ -313,25 +313,25 @@ theorem lensBlock_eq (a₀ a₁ c₀ c₁ : BitVec 32) :
   rfl
 
 section
-variable {c st w sp k7 k8 : BitVec 32} (L : Lay c st w sp) {yo : Nat} (hyo : yo = 0 ∨ yo = 16)
+variable {c st w sp fp k8 : BitVec 32} (L : Lay c st w sp) {yo : Nat} (hyo : yo = 0 ∨ yo = 16)
 include L hyo
 
-/-- The lengths block of `r5:r4` and `r7:r6` bytes, absorbed. -/
-theorem lens_ok [VG.Proof.Gcm.Arm.GhashLaw] {H : Block} {s : State} (he : Env c st w sp k7 k8 s)
+/-- The lengths block of `r5:r4` and `r12:r6` bytes, absorbed. -/
+theorem lens_ok [VG.Proof.Gcm.Arm.GhashLaw] {H : Block} {s : State} (he : Env c st w sp fp k8 s)
     (hH : blockAt s.mem (State.addr c + BitVec.ofNat 64 240) = H) :
-    WP isa (lens yo) s fun s' => Env c st w sp k7 k8 s' ∧
+    WP isa (lens yo) s fun s' => Env c st w sp fp k8 s' ∧
       blockAt s'.mem (State.addr c + BitVec.ofNat 64 240) = H ∧
       blockAt s'.mem (State.addr st + BitVec.ofNat 64 yo) = ghashFrom H (blockAt s.mem (State.addr st + BitVec.ofNat 64 yo))
-        [Spec.Gcm.ofBytes (lensBlock (s.gpr .r5 ++ s.gpr .r4).toNat (s.gpr .r7 ++ s.gpr .r6).toNat)] ∧
+        [Spec.Gcm.ofBytes (lensBlock (s.gpr .r5 ++ s.gpr .r4).toNat (s.gpr .r12 ++ s.gpr .r6).toNat)] ∧
       Frame (tFrame st w sp yo) s.mem s'.mem := by
   refine WP.seq (WP.mono (lensStore_ok L he) fun s₂ ⟨hm₂, hg₂, hrd₂, hwr₂, hsp₂⟩ => ?_)
-  have he₂ : Env c st w sp k7 k8 s₂ := he.keep (fun r hr => by
+  have he₂ : Env c st w sp fp k8 s₂ := he.keep (fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl <;> exact hg₂ _ (by decide)) hsp₂ hrd₂ hwr₂
   have fT : Frame [⟨State.addr w + BitVec.ofNat 64 96, 16⟩] s.mem s₂.mem := by
     rw [hm₂]; exact Cmac.frame_store4 _ _ _ _ _
   have hT : bytesAt s₂.mem (State.addr w + BitVec.ofNat 64 96) 16 =
-      lensBlock (s.gpr .r5 ++ s.gpr .r4).toNat (s.gpr .r7 ++ s.gpr .r6).toNat := by
+      lensBlock (s.gpr .r5 ++ s.gpr .r4).toNat (s.gpr .r12 ++ s.gpr .r6).toNat := by
     rw [hm₂, Cmac.bytesAt_store4, lensBlock_eq]
   have hY₂ : blockAt s₂.mem (State.addr st + BitVec.ofNat 64 yo) = blockAt s.mem (State.addr st + BitVec.ofNat 64 yo) :=
     blockAt_frame fT fun r hr => by
@@ -340,8 +340,8 @@ theorem lens_ok [VG.Proof.Gcm.Arm.GhashLaw] {H : Block} {s : State} (he : Env c 
     rw [blockAt_frame fT fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact L.ctx_w (by decide) (by decide), hH]
   have eT := L.wA (d := 96) (by decide)
-  refine WP.mono (ghash1_ok L hyo he₂ .r11 96 (.inr rfl) (by decide) (P := w + BitVec.ofNat 32 96)
-    (by rw [he₂.r11]) (by rw [L.wN (by decide)]; have := L.ww; omega_arith) ?_ ?_ ?_ ?_) fun s₃ g => ?_
+  refine WP.mono (ghash1_ok L hyo he₂ .r7 96 (.inr rfl) (by decide) (P := w + BitVec.ofNat 32 96)
+    (by rw [he₂.r7]) (by rw [L.wN (by decide)]; have := L.ww; omega_arith) ?_ ?_ ?_ ?_) fun s₃ g => ?_
   · rw [eT]; exact L.st_w (by omega_arith) (.inr ⟨by decide, by decide⟩)
   · rw [eT]; exact Lay.w_w (.inl (by decide)) (by decide) (by decide)
   · rw [eT]; exact L.stk_w (by decide)
@@ -354,7 +354,7 @@ theorem lens_ok [VG.Proof.Gcm.Arm.GhashLaw] {H : Block} {s : State} (he : Env c 
       · exact L.ctx_w (by decide) (by decide)
       · exact (L.stk_ctx (by decide)).symm), hH₂]
   · have hb : blockAt s₂.mem (State.addr w + BitVec.ofNat 64 96) =
-        Spec.Gcm.ofBytes (lensBlock (s.gpr .r5 ++ s.gpr .r4).toNat (s.gpr .r7 ++ s.gpr .r6).toNat) := by
+        Spec.Gcm.ofBytes (lensBlock (s.gpr .r5 ++ s.gpr .r4).toNat (s.gpr .r12 ++ s.gpr .r6).toNat) := by
       rw [blockAt, hT]
     rw [g.out, hY₂, hH₂, eT, hb]
   · refine (fT.sub fun r hr => ?_).trans (gh_tFrame g.frame)

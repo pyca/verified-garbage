@@ -171,7 +171,7 @@ theorem fieldLP_ok (hE : Entry p σ S AU c h z₀ pkSeed a16) (hz : NFam p) {t :
   refine setFieldR_ok (by decide) (by omega_using [hn, ho]) (by rw [hl, hE.toNatS (by omega_using [hlt])]; omega_using [hlt, hfit])
     (by rw [hat]; exact hE.inScr hb.wr (by omega_using [hlt])) fun t' f => ?_
   rw [hat] at f
-  exact kk t' (hb.ofFrame f.keep.rd f.keep.wr f.keep.sp (fun g hg => f.gpr g (by rcases lr_mem hg with rfl | rfl <;> decide))
+  exact kk t' (hb.ofFrame f.keep.rd f.keep.wr f.keep.sp (fun g hg => f.gpr g (by rcases lr_mem hg with rfl; decide))
       f.frame (fun r hr => by
         simp only [List.mem_singleton] at hr; subst hr
         exact ⟨_, lR_mem S AU c h hk, lR_sub ho.1 (by omega_using [ho, hz.n16])⟩)
@@ -213,27 +213,27 @@ theorem nodeStep_ok (hE : Entry p σ S AU c h z₀ pkSeed a16) (hz : NFam p) {k 
   rw [nodeStep_eq]
   simp only [List.append_assoc, List.cons_append, List.nil_append]
   refine wp_ldrS hb.r4 (by decide) hfit (by rw [hb.rd, hb.wr]; exact hE.inScr' rfl (by decide)) fun t₁ u₁ => ?_
-  have hb₁' : Base hE t₁ := hb.upd u₁ ⟨by decide, by decide⟩
+  have hb₁' : Base hE t₁ := hb.upd u₁ (by decide)
   have hty : (t₁.gpr .r12).toNat = tyA σ S := by rw [u₁.gpr]; exact readW_vars hE hb (i := 2) (by decide)
   have l₁ : t₁.gpr .lr = S + BitVec.ofNat 32 (Layout.laneA k) := by rw [u₁.other _ (by decide), hl]
-  refine fieldLP_ok hE hz hb₁' hk (o := 16) ⟨by decide, by decide⟩ l₁ fun t₂ b₂ g₂ y₂ f₂ => ?_
+  refine fieldLP_ok hE hz hb₁' hk (o := 16) (by decide) l₁ fun t₂ b₂ g₂ y₂ f₂ => ?_
   rw [hty] at y₂
   refine wp_ldrS b₂.r4 (by decide) hfit (by rw [b₂.rd, b₂.wr]; exact hE.inScr' rfl (by decide)) fun t₃ u₃ => ?_
-  have hb₃ : Base hE t₃ := b₂.upd u₃ ⟨by decide, by decide⟩
+  have hb₃ : Base hE t₃ := b₂.upd u₃ (by decide)
   have hkp : (t₃.gpr .r12).toNat = kpA σ S := by rw [u₃.gpr]; exact readW_vars hE b₂ (i := 3) (by decide)
   have l₃ : t₃.gpr .lr = S + BitVec.ofNat 32 (Layout.laneA k) := by rw [u₃.other _ (by decide), g₂ _ (by decide), l₁]
-  refine fieldLP_ok hE hz hb₃ hk (o := 20) ⟨by decide, by decide⟩ l₃ fun t₄ b₄ g₄ y₄ f₄ => ?_
+  refine fieldLP_ok hE hz hb₃ hk (o := 20) (by decide) l₃ fun t₄ b₄ g₄ y₄ f₄ => ?_
   rw [hkp] at y₄
   have g₁₄ : ∀ g, g ≠ .r12 → t₄.gpr g = t.gpr g := fun g hg => by
     rw [g₄ g hg, u₃.other _ hg, g₂ g hg, u₁.other _ hg]
   have hzv : (t₄.gpr .r0).toNat = z := by rw [g₁₄ _ (by decide), h0, BitVec.toNat_ofNat]; omega_using [hz32]
   have l₄ : t₄.gpr .lr = S + BitVec.ofNat 32 (Layout.laneA k) := by rw [g₁₄ _ (by decide), hl]
-  refine fieldLP_ok hE hz b₄ hk (o := 24) ⟨by decide, by decide⟩ l₄ fun t₅ b₅ g₅ y₅ f₅ => ?_
+  refine fieldLP_ok hE hz b₄ hk (o := 24) (by decide) l₄ fun t₅ b₅ g₅ y₅ f₅ => ?_
   rw [hzv] at y₅
   have hxv : (t₅.gpr .r1).toNat = x + k := by
     rw [g₅ _ (by decide), g₁₄ _ (by decide), h1, BitVec.toNat_ofNat]; omega_using [hx]
   have l₅ : t₅.gpr .lr = S + BitVec.ofNat 32 (Layout.laneA k) := by rw [g₅ _ (by decide), l₄]
-  refine fieldLP_ok hE hz b₅ hk (o := 28) ⟨by decide, by decide⟩ l₅ fun t₇ b₇ g₇ y₇ f₇ => ?_
+  refine fieldLP_ok hE hz b₅ hk (o := 28) (by decide) l₅ fun t₇ b₇ g₇ y₇ f₇ => ?_
   rw [hxv] at y₇
   have g₁₇ : ∀ g, g ≠ .r12 → t₇.gpr g = t.gpr g := fun g hg => by rw [g₇ g hg, g₅ g hg, g₁₄ g hg]
   have h2₇ : t₇.gpr .r2 = S + BitVec.ofNat 32 (b + 2 * p.n * k) := by rw [g₁₇ _ (by decide), h2]
@@ -258,7 +258,7 @@ theorem nodeStep_ok (hE : Entry p σ S AU c h z₀ pkSeed a16) (hz : NFam p) {k 
   rw [hdst, hsrc, hw4] at cp
   have fm : Frame [⟨at' S (Layout.laneA k + p.n + 32), 2 * p.n⟩] t₇.mem t₈.mem := cp.frame
   have hb₈ : Base hE t₈ := b₇.ofFrame cp.keep.rd cp.keep.wr cp.keep.sp
-    (fun g hg => cp.gpr g (by rcases lr_mem hg with rfl | rfl <;> decide) (by rcases lr_mem hg with rfl | rfl <;> decide))
+    (fun g hg => cp.gpr g (by rcases lr_mem hg with rfl; decide) (by rcases lr_mem hg with rfl; decide))
     fm (fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
       exact ⟨_, lR_mem S AU c h hk, lR_sub (by decide) (by omega_using [])⟩)
@@ -307,7 +307,7 @@ theorem nodeStep_ok (hE : Entry p σ S AU c h z₀ pkSeed a16) (hz : NFam p) {k 
   have m₄ : v₄.mem = t₈.mem := by rw [w₄.fl.mem, w₃.mem, w₂.mem, w₁.mem]
   refine ⟨hb₈.regs m₄ (by rw [w₄.fl.rd, w₃.rd, w₂.rd, w₁.rd]) (by rw [w₄.fl.wr, w₃.wr, w₂.wr, w₁.wr])
       (by rw [w₄.fl.sp, w₃.sp, w₂.sp, w₁.sp]) (fun g hg => by
-        rcases lr_mem hg with rfl | rfl <;>
+        rcases lr_mem hg with rfl <;>
           rw [w₄.other _ (by decide), w₃.other _ (by decide), w₂.other _ (by decide), w₁.other _ (by decide)]),
     fun g h1' h2' h3' h12 hl' => by rw [w₄.other _ h3', w₃.other _ hl', w₂.other _ h2', w₁.other _ h1', g₈ g h12],
     by rw [m₄]; exact LL, by rw [m₄]; exact FR, ?_, ?_, ?_, ?_, ?_⟩
@@ -359,20 +359,20 @@ theorem lanes_ok (hE : Entry p σ S AU c h z₀ pkSeed a16) (hz : NFam p) {z B j
   refine wp_ldrS (by rw [u₁.other _ (by decide), hb.r4]) (by decide) hfit
     (by rw [u₁.rd, u₁.wr, hb.rd, hb.wr]; exact hE.inScr' rfl (by decide)) fun t₂ u₂ => ?_
   refine wp_dp (eval_reg _ _) fun t₃ u₃ => wp_movr fun t₄ u₄ => mulN_ok hz.nv fun t₅ u₅ =>
-    wp_dp (eval_lsl (by decide)) fun t₆ u₆ => ?_
-  have hm₆ : t₆.mem = t.mem := by rw [u₆.mem, u₅.mem, u₄.mem, u₃.mem, u₂.mem, u₁.mem]
+    wp_dp (eval_lsl (by decide)) fun t₅' u₅' => wp_dp (eval_imm (by decide)) fun t₆ u₆ => ?_
+  have hm₆ : t₆.mem = t.mem := by rw [u₆.mem, u₅'.mem, u₅.mem, u₄.mem, u₃.mem, u₂.mem, u₁.mem]
   have hk₆ : Keep t t₆ := (upd_keep u₁).trans ((upd_keep u₂).trans ((upd_keep u₃).trans ((upd_keep u₄).trans
-    ((upd_keep u₅).trans (upd_keep u₆)))))
+    ((upd_keep u₅).trans ((upd_keep u₅').trans (upd_keep u₆))))))
   have hg₆ : ∀ g ∉ GT, t₆.gpr g = t.gpr g := fun g hg => by
-    rw [u₆.other _ (gt_ne hg .r2), u₅.other _ (gt_ne hg .r2), u₄.other _ (gt_ne hg .r2), u₃.other _ (gt_ne hg .r1),
+    rw [u₆.other _ (gt_ne hg .r2), u₅'.other _ (gt_ne hg .r2), u₅.other _ (gt_ne hg .r2), u₄.other _ (gt_ne hg .r2), u₃.other _ (gt_ne hg .r1),
       u₂.other _ (gt_ne hg .r1), u₁.other _ (gt_ne hg .r0)]
   have hb₆ : Base hE t₆ := hb.regs hm₆ hk₆.rd hk₆.wr hk₆.sp
-    fun g hg => hg₆ g (by rcases lr_mem hg with rfl | rfl <;> decide)
+    fun g hg => hg₆ g (by rcases lr_mem hg with rfl; decide)
   have h0 : t₆.gpr .r0 = BitVec.ofNat 32 (z + 1) := by
-    rw [u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide),
+    rw [u₆.other _ (by decide), u₅'.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide),
       u₂.other _ (by decide), u₁.gpr]; simp only [dpAp]; rw [h7, add_one32]
   have h1 : t₆.gpr .r1 = BitVec.ofNat 32 (B + j) := by
-    rw [u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide), u₃.gpr]; simp only [dpAp]
+    rw [u₆.other _ (by decide), u₅'.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide), u₃.gpr]; simp only [dpAp]
     rw [u₂.gpr, u₂.other _ (by decide), u₁.other _ (by decide), u₁.mem, h9]
     rw [V5] at h5v
     rw [show Tree.var 5 = Layout.oVar 3 5 from rfl, h5v, ofNat_add32]
@@ -380,16 +380,16 @@ theorem lanes_ok (hE : Entry p σ S AU c h z₀ pkSeed a16) (hz : NFam p) {z B j
   have hjn : j * p.n < 2 ^ 32 := by omega_using [hj, e2j]
   have e9 : t₃.gpr .r9 = BitVec.ofNat 32 j := by
     rw [u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), h9]
-  have e5 : t₅.gpr .r5 = S + BitVec.ofNat 32 Layout.oN := by
+  have e4 : t₅.gpr .r4 = S := by
     rw [u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide),
-      u₁.other _ (by decide), hb.r5]
+      u₁.other _ (by decide), hb.r4]
   have hj32 : j < 2 ^ 32 := by
     have : j ≤ j * p.n := Nat.le_mul_of_pos_right _ (by omega_using [hn16])
     omega_using [this, hjn]
   have h2 : t₆.gpr .r2 = S + BitVec.ofNat 32 (Layout.oN + 2 * j * p.n) := by
-    rw [u₆.gpr]; simp only [dpAp]
-    rw [u₅.gpr, u₄.gpr, e9, e5, toNat_ofNat32 hj32, shl_val,
-      toNat_ofNat32 hjn, BitVec.add_assoc, ofNat_add32, Nat.pow_one,
+    rw [u₆.gpr, u₅'.gpr]; simp only [dpAp]
+    rw [u₅.gpr, u₄.gpr, e9, e4, toNat_ofNat32 hj32, shl_val,
+      toNat_ofNat32 hjn, BitVec.add_assoc, ofNat_add32, Nat.pow_one, Nat.add_comm _ Layout.oN,
       show j * p.n * 2 = 2 * j * p.n by rw [Nat.mul_comm (j * p.n) 2, Nat.mul_assoc]]
   refine lea_ok (d := .lr) (b := .r4) (.inl (by decide)) fun t₇ u₇ => wp_mov (eval_imm (by decide)) fun t₈ u₈ =>
     WP.block_nil ?_
@@ -403,7 +403,7 @@ theorem lanes_ok (hE : Entry p σ S AU c h z₀ pkSeed a16) (hz : NFam p) {z B j
       hu.lanes, by rw [← hm₆]; exact hu.frame⟩
   refine WP.loop (M := isa) (fun m u => ∃ K, K < 4 ∧ m = 4 - K ∧ NI hE t t₆ z B j K u) ?_ 4 t₈
     ⟨0, by decide, rfl, ⟨hb₆.regs hm₈ (by rw [u₈.rd, u₇.rd]) (by rw [u₈.wr, u₇.wr]) (by rw [u₈.sp, u₇.sp])
-        (fun g hg => by rcases lr_mem hg with rfl | rfl <;> rw [u₈.other _ (by decide), u₇.other _ (by decide)]),
+        (fun g hg => by rcases lr_mem hg with rfl <;> rw [u₈.other _ (by decide), u₇.other _ (by decide)]),
       fun g _ _ h3 _ hl => by rw [u₈.other _ h3, u₇.other _ hl], fun _ h => absurd h (by omega_using []),
       by rw [hm₈]; simpa using Frame.refl [] t₆.mem,
       by rw [u₈.other _ (by decide), u₇.other _ (by decide), h1]; rfl,
@@ -522,7 +522,7 @@ theorem outStepL_ok (hE : Entry p σ S AU c h z₀ pkSeed a16) (hz : NFam p) {j 
     have := cp.frame
     rwa [← oR_off] at this
   have hb₁ : Base hE u₁ := hbu.ofFrame cp.keep.rd cp.keep.wr cp.keep.sp
-    (fun g hg => cp.gpr g (by rcases lr_mem hg with rfl | rfl <;> decide) (by rcases lr_mem hg with rfl | rfl <;> decide))
+    (fun g hg => cp.gpr g (by rcases lr_mem hg with rfl; decide) (by rcases lr_mem hg with rfl; decide))
     hf' (fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
       refine ⟨⟨at' S Layout.oN, (c + 8) * p.n⟩, by simp [lch, levelsChanges], Offset.sub _ (by omega_using []) ?_⟩
@@ -540,7 +540,7 @@ theorem outStepL_ok (hE : Entry p σ S AU c h z₀ pkSeed a16) (hz : NFam p) {j 
   have m₃ : v₃.mem = u₁.mem := by rw [w₃.fl.mem, w₂.mem, w₁.mem]
   refine ⟨hb₁.regs m₃ (by rw [w₃.fl.rd, w₂.rd, w₁.rd]) (by rw [w₃.fl.wr, w₂.wr, w₁.wr]) (by rw [w₃.fl.sp, w₂.sp, w₁.sp])
       (fun g hg => by
-        rcases lr_mem hg with rfl | rfl <;> rw [w₃.other _ (by decide), w₂.other _ (by decide), w₁.other _ (by decide)]),
+        rcases lr_mem hg with rfl <;> rw [w₃.other _ (by decide), w₂.other _ (by decide), w₁.other _ (by decide)]),
     fun g h0' h1' h2' h12 => by rw [w₃.other _ h2', w₂.other _ h1', w₁.other _ h0', g₁ g h12],
     by rw [m₃]; exact bytesAt_ext fun q hq => cp.bytes q hq, by rw [m₃]; exact hf', ?_, ?_, ?_, ?_⟩
   · rw [w₃.other _ (by decide), w₂.other _ (by decide), w₁.gpr]; simp only [dpAp]
@@ -585,18 +585,19 @@ theorem out_ok (hE : Entry p σ S AU c h z₀ pkSeed a16) (hz : NFam p) {j P : N
   have hj32 : j < 2 ^ 32 := by omega_using [hj, hc13]
   refine WP.seq ?_
   simp only [Impl.SlhDsa.Arm.mov, Layout.msgOff, List.append_assoc, List.cons_append, List.nil_append]
-  refine wp_movr fun t₁ u₁ => mulN_ok hz.nv fun t₂ u₂ => wp_dp (eval_reg _ _) fun t₃ u₃ => ?_
-  have hm₃ : t₃.mem = t.mem := by rw [u₃.mem, u₂.mem, u₁.mem]
-  have hk₃ : Keep t t₃ := (upd_keep u₁).trans ((upd_keep u₂).trans (upd_keep u₃))
+  refine wp_movr fun t₁ u₁ => mulN_ok hz.nv fun t₂ u₂ => wp_dp (eval_reg _ _) fun t₂' u₂' =>
+    wp_dp (eval_imm (by decide)) fun t₃ u₃ => ?_
+  have hm₃ : t₃.mem = t.mem := by rw [u₃.mem, u₂'.mem, u₂.mem, u₁.mem]
+  have hk₃ : Keep t t₃ := (upd_keep u₁).trans ((upd_keep u₂).trans ((upd_keep u₂').trans (upd_keep u₃)))
   have hg₃ : ∀ g, g ≠ .r0 → t₃.gpr g = t.gpr g := fun g h₁ => by
-    rw [u₃.other _ h₁, u₂.other _ h₁, u₁.other _ h₁]
+    rw [u₃.other _ h₁, u₂'.other _ h₁, u₂.other _ h₁, u₁.other _ h₁]
   have hb₃ : Base hE t₃ := hb.regs hm₃ hk₃.rd hk₃.wr hk₃.sp fun g hg => hg₃ g (by
-    rcases lr_mem hg with rfl | rfl <;> decide)
-  have e5 : t₂.gpr .r5 = S + BitVec.ofNat 32 Layout.oN := by
-    rw [u₂.other _ (by decide), u₁.other _ (by decide), hb.r5]
+    rcases lr_mem hg with rfl; decide)
+  have e4 : t₂.gpr .r4 = S := by rw [u₂.other _ (by decide), u₁.other _ (by decide), hb.r4]
   have h0 : t₃.gpr .r0 = S + BitVec.ofNat 32 (Layout.oN + j * p.n) := by
-    rw [u₃.gpr]; simp only [dpAp]
-    rw [e5, u₂.gpr, u₁.gpr, h9, toNat_ofNat32 hj32, BitVec.add_comm, BitVec.add_assoc, ofNat_add32]
+    rw [u₃.gpr, u₂'.gpr]; simp only [dpAp]
+    rw [e4, u₂.gpr, u₁.gpr, h9, toNat_ofNat32 hj32, BitVec.add_comm (BitVec.ofNat 32 _) S, BitVec.add_assoc,
+      ofNat_add32, Nat.add_comm]
   refine lea_ok (d := .r1) (b := .r4) (.inl (by decide)) fun t₄ u₄ => wp_mov (eval_imm (by decide)) fun t₅ u₅ =>
     WP.block_nil ?_
   have hm₅ : t₅.mem = t₃.mem := by rw [u₅.mem, u₄.mem]
@@ -618,7 +619,7 @@ theorem out_ok (hE : Entry p σ S AU c h z₀ pkSeed a16) (hz : NFam p) {j P : N
     have hm₄ : v₄.mem = u.mem := by rw [f₄.mem, w₃.mem, w₂.mem, w₁.mem]
     refine ⟨hu.base.regs hm₄ (by rw [f₄.rd, w₃.rd, w₂.rd, w₁.rd]) (by rw [f₄.wr, w₃.wr, w₂.wr, w₁.wr])
         (by rw [f₄.sp, w₃.sp, w₂.sp, w₁.sp]) (fun g hg => by
-          rcases lr_mem hg with rfl | rfl <;>
+          rcases lr_mem hg with rfl <;>
             rw [g₄, w₃.other _ (by decide), w₂.other _ (by decide), w₁.other _ (by decide)]),
       fun g h0' h1' h2' h9n h12 => ?_, by rw [g₄, w₃.other _ (by decide), w₂.other _ (by decide), h9'], ?_,
       fun k hk => by rw [hm₄]; exact hu.nodes k hk, by rw [hm₄, ← hm₃]; exact hu.frame⟩
@@ -627,7 +628,7 @@ theorem out_ok (hE : Entry p σ S AU c h z₀ pkSeed a16) (hz : NFam p) {j P : N
       exact sign_z (by omega_using [hj, hc13]) (by omega_using [hP])
   refine WP.seq (WP.loop (M := isa) (fun m u => ∃ K, K < 4 ∧ m = 4 - K ∧ OI hE t t₃ j K u) ?_ 4 t₅
     ⟨0, by decide, rfl, ⟨hb₃.regs hm₅ (by rw [u₅.rd, u₄.rd]) (by rw [u₅.wr, u₄.wr]) (by rw [u₅.sp, u₄.sp])
-        (fun g hg => by rcases lr_mem hg with rfl | rfl <;> rw [u₅.other _ (by decide), u₄.other _ (by decide)]),
+        (fun g hg => by rcases lr_mem hg with rfl <;> rw [u₅.other _ (by decide), u₄.other _ (by decide)]),
       fun g _ h1' h2' _ => by rw [u₅.other _ h2', u₄.other _ h1'], fun _ h => absurd h (by omega_using []),
       by rw [hm₅]; simpa using Frame.refl [] t₃.mem,
       by rw [u₅.other _ (by decide), u₄.other _ (by decide), h0, Nat.add_zero],
@@ -695,9 +696,9 @@ theorem largs_ok (hE : Entry p σ S AU c h z₀ pkSeed a16) {t : State} (hb : Ba
   have hk : Keep t t₄ := (upd_keep u₁).trans ((upd_keep u₂).trans ((upd_keep u₃).trans (upd_keep u₄)))
   have hg : ∀ g, g ≠ .r0 → g ≠ .r1 → g ≠ .r2 → g ≠ .r3 → t₄.gpr g = t.gpr g := fun g a b c d => by
     rw [u₄.other _ d, u₃.other _ c, u₂.other _ b, u₁.other _ a]
-  refine ⟨⟨hb.regs hm hk.rd hk.wr hk.sp fun g hg' => hg g (by rcases lr_mem hg' with rfl | rfl <;> decide)
-      (by rcases lr_mem hg' with rfl | rfl <;> decide) (by rcases lr_mem hg' with rfl | rfl <;> decide)
-      (by rcases lr_mem hg' with rfl | rfl <;> decide), ?_, ?_, ?_, u₄.gpr⟩, hm, hg⟩
+  refine ⟨⟨hb.regs hm hk.rd hk.wr hk.sp fun g hg' => hg g (by rcases lr_mem hg' with rfl; decide)
+      (by rcases lr_mem hg' with rfl; decide) (by rcases lr_mem hg' with rfl; decide)
+      (by rcases lr_mem hg' with rfl; decide), ?_, ?_, ?_, u₄.gpr⟩, hm, hg⟩
   · rw [u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), u₁.gpr, hb.r4]
   · rw [u₄.other _ (by decide), u₃.other _ (by decide), u₂.gpr]
   · rw [u₄.other _ (by decide), u₃.gpr]
@@ -790,9 +791,8 @@ theorem lcall_ok (hE : Entry p σ S AU c h z₀ pkSeed a16) (hz : NFam p) (T : T
     simp only [thash4Changes, out, e4]
   rw [hch] at hfr
   have hb' : Base hE t' := ha.base.ofFrame hrd hwr hsp (fun g hg => by
-      rcases lr_mem hg with rfl | rfl
-      · exact hcs _ (by decide) (by decide)
-      · exact hcs _ (by decide) (by decide)) hfr
+      rcases lr_mem hg with rfl
+      exact hcs _ (by decide) (by decide)) hfr
     (fun r hr => by
       simp only [t4ch, List.mem_append, List.mem_map, List.mem_range, List.mem_cons, List.not_mem_nil,
         or_false] at hr
@@ -838,7 +838,7 @@ theorem laneL_msg {m : Mem} (henv : Env p m S pkSeed a16) {k ty κ z x : Nat} {M
 /-- What a group does. -/
 structure GroupPost (p : Params) (S : BitVec 32) (pkSeed a16 : List Byte) (t t' : State) (z B j P ty κ : Nat) :
     Prop where
-  keep : ∀ g ∈ [Reg.r6, .r7, .r8, .r10, .r11], t'.gpr g = t.gpr g
+  keep : ∀ g ∈ [Reg.r6, .r7, .r8, .r10, .r5], t'.gpr g = t.gpr g
   r9 : t'.gpr .r9 = BitVec.ofNat 32 (j + 4)
   zf : t'.z = decide (P ≤ j + 4)
   v5 : V5 S t'.mem B
@@ -860,7 +860,7 @@ theorem group_ok (hE : Entry p σ S AU c h z₀ pkSeed a16) (hz : NFam p) (T : T
     rw [show (2 * j + 7) * p.n = 2 * j * p.n + 7 * p.n by rw [Nat.add_mul]] at this; omega_using [this]
   refine WP.seq (WP.mono (lanes_ok hE hz hb h7 hz14 h5v h9 hB hroom) fun t₁ ⟨hb₁, hg₁, hl₁, hf₁⟩ => ?_)
   refine WP.seq (lcall_ok hE hz T name hb₁ fun t₂ hb₂ hg₂ hout₂ hf₂ => ?_)
-  have g2 : ∀ g ∈ [Reg.r6, .r7, .r8, .r9, .r10, .r11], t₂.gpr g = t.gpr g := fun g hg => by
+  have g2 : ∀ g ∈ [Reg.r6, .r7, .r8, .r9, .r10, .r5], t₂.gpr g = t.gpr g := fun g hg => by
     have hg' : g ∈ preserved ∧ g ≠ .lr ∧ g ∉ GT := by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hg
       rcases hg with rfl | rfl | rfl | rfl | rfl | rfl <;> decide
@@ -883,7 +883,7 @@ theorem group_ok (hE : Entry p σ S AU c h z₀ pkSeed a16) (hz : NFam p) (T : T
     exact dscr (Or.inl (by rw [oN_eq]; omega_using [])) (by decide) (by omega_using [hf₁])
   refine ⟨fun g hg => ?_, h9₃, hz₃, ((h5v.frame hf₁ fr₁).frame hf₂ fr₂).frame hf₃ fr₃, fun k hk => ?_,
     frame_cat (frame_cat hf₁ hf₂) hf₃⟩
-  · have hg' : g ≠ .r0 ∧ g ≠ .r1 ∧ g ≠ .r2 ∧ g ≠ .r9 ∧ g ≠ .r12 ∧ g ∈ [Reg.r6, .r7, .r8, .r9, .r10, .r11] := by
+  · have hg' : g ≠ .r0 ∧ g ≠ .r1 ∧ g ≠ .r2 ∧ g ≠ .r9 ∧ g ≠ .r12 ∧ g ∈ [Reg.r6, .r7, .r8, .r9, .r10, .r5] := by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hg
       rcases hg with rfl | rfl | rfl | rfl | rfl <;> decide
     rw [hg₃ g hg'.1 hg'.2.1 hg'.2.2.1 hg'.2.2.2.1 hg'.2.2.2.2.1, g2 g hg'.2.2.2.2.2]

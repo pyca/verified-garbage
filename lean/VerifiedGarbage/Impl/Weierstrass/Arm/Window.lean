@@ -12,7 +12,7 @@ them, so it is reached from a register that is `r12` plus a constant, or
 plus a multiple of a public counter:
 
 * `farPtr r d`: `r = r12 + d`;
-* `entryPtr tbl bytes`: `r5 = r12 + tbl + bytes · r11`, where entry `r11` of
+* `entryPtr tbl bytes`: `r5 = r12 + tbl + bytes · r10`, where entry `r10` of
   a table at `tbl` is;
 * `storePt n d p`: the point `p` of the slots to the `24 n` bytes at
   `r5 + d`;
@@ -31,9 +31,9 @@ open VG.Arm VG.Impl.Mont.Arm VG.Impl.Weierstrass
 /-- `r = r12 + d`, for `d < 2¹⁶`. -/
 def farPtr (r : Reg) (d : Nat) : List Instr := [.movw r (BitVec.ofNat 16 d), .dp .add r wb (.reg r)]
 
-/-- `r5 = r12 + tbl + bytes · r11`, through `r4`. -/
+/-- `r5 = r12 + tbl + bytes · r10`, through `r4`. -/
 def entryPtr (tbl bytes : Nat) : List Instr :=
-  [.mov .r4 (.imm (BitVec.ofNat 32 bytes)), .mul .r4 .r4 .r11] ++ farPtr .r5 tbl ++
+  [.mov .r4 (.imm (BitVec.ofNat 32 bytes)), .mul .r4 .r4 .r10] ++ farPtr .r5 tbl ++
     [.dp .add .r5 .r5 (.reg .r4)]
 
 /-- `[r5 + d] = [r12 + a]`, `k` 32-bit words, through `r4`. -/
@@ -45,10 +45,10 @@ def storeFar : Nat → Nat → Nat → List Instr
 def storePt (n d : Nat) (p : Pt) : List Instr :=
   storeFar (2 * n) d p.x ++ storeFar (2 * n) (d + 8 * n) p.y ++ storeFar (2 * n) (d + 16 * n) p.z
 
-/-- `[r12 + o + 4 i] = [r8 + 4 i]` if the mask `r10` is all ones, through
+/-- `[r12 + o + 4 i] = [r8 + 4 i]` if the mask `lr` is all ones, through
 `r4` and `r5`. -/
 def scanWord (o i : Nat) : List Instr :=
-  [.ldr .r4 wb (o + 4 * i), .ldr .r5 .r8 (4 * i), .dp .eor .r5 .r5 (.reg .r4), .dp .and .r5 .r5 (.reg .r10),
+  [.ldr .r4 wb (o + 4 * i), .ldr .r5 .r8 (4 * i), .dp .eor .r5 .r5 (.reg .r4), .dp .and .r5 .r5 (.reg .lr),
     .dp .eor .r4 .r4 (.reg .r5), .str .r4 wb (o + 4 * i)]
 
 /-- The scan of entry `r7`, at `r8`: its `k` words to `[r12 + o]` if `r7` is
@@ -112,10 +112,10 @@ def recode (tb nb : Nat) : Prog isa :=
   .seq (.block (recInit tb)) <| .loop (.seq (.block recHead) <|
     .seq (.ite .eq (.block recOpen) (.block recGrow)) (.block (recNext nb))) .ne
 
-/-- Digit `r11` of the digits at `r12 + tb` into `r9`, `Z` set if it is
+/-- Digit `r10` of the digits at `r12 + tb` into `r9`, `Z` set if it is
 zero. -/
 def digitLoad (tb : Nat) : List Instr :=
-  farPtr .r4 tb ++ [.dp .add .r4 .r4 (.reg .r11), .ldrb .r9 .r4 0, .cmp .r9 (.imm 0)]
+  farPtr .r4 tb ++ [.dp .add .r4 .r4 (.reg .r10), .ldrb .r9 .r4 0, .cmp .r9 (.imm 0)]
 
 /-- `r5` = the address of the entry of the odd digit `r9` in a table at
 `r12 + tbl` of entries of `2 half` bytes: entry `(r9 - 1) / 2`. -/

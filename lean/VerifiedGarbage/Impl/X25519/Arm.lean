@@ -15,7 +15,7 @@ modulo `p = 2²⁵⁵ - 19`; only the result is reduced fully. Every element liv
 in the working space, at a constant offset from its base, which is in `r0`
 once the arguments are read (`out` then in `r12`):
 
-* `[0, 32)`: the saved `r4`–`r11`;
+* `[0, 32)`: the saved `r4`–`r10` and `lr`;
 * `x1, x2, z2, x3, z3`, the ladder's temporaries, the constant `a24`, the
   inversion's result and the final reduction's temporary, 64 bytes each
   (`X1`, …);
@@ -46,7 +46,7 @@ which shares with this one only `bits`, `cswapStep` and `storeN`.
 
 The ladder follows RFC 7748 §5 operation by operation (with `a24 · E` a
 multiplication by the constant element `A24`), over the bits of the scalar
-from 254 down to 0 (the counter `r11`, which indexes `BITS`; `swap` in
+from 254 down to 0 (the counter `lr`, which indexes `BITS`; `swap` in
 `r10`). The inversion `z2^(p-2)` is square-and-multiply over the bits of
 `p - 2 = 2²⁵⁵ - 21` from 254 down to 0 (the counter `r10`): every bit but 4
 and 2 is 1.
@@ -173,10 +173,10 @@ def cswap (x y : Nat) : List Instr := (List.range 16).flatMap (cswapStep x y)
 /-- The mask `-swap` into `r9`. -/
 def mask : List Instr := [.mov .r9 (.imm 0), .dp .sub .r9 .r9 (.reg .r10)]
 
-/-- The start of an iteration of the ladder, for the bit `t = r11 - 1`: `k_t`
+/-- The start of an iteration of the ladder, for the bit `t = lr - 1`: `k_t`
 from `BITS`, `swap ^= k_t`, the swaps by the mask `-swap`, and `swap = k_t`. -/
 def stepHead : List Instr :=
-  [.dp .sub .r11 .r11 (.imm 1), .dp .add .r1 .r0 (.reg .r11), .ldrb .r1 .r1 BITS,
+  [.dp .sub .lr .lr (.imm 1), .dp .add .r1 .r0 (.reg .lr), .ldrb .r1 .r1 BITS,
     .dp .eor .r10 .r10 (.reg .r1)] ++ mask ++ cswap X2 X3 ++ cswap Z2 Z3 ++ [.mov .r10 (.reg .r1)]
 
 /-- One iteration of the ladder, with the multiplication `mul`: `stepHead`,
@@ -188,11 +188,11 @@ def stepWith (mul : Nat → Nat → Nat → Prog isa) : Prog isa :=
   .seq (.block (sub D X3 Z3)) <| .seq (mul DA D A) <| .seq (mul CB C B) <|
   .seq (.block (add X3 DA CB)) <| .seq (mul X3 X3 X3) <| .seq (.block (sub Z3 DA CB)) <|
   .seq (mul Z3 Z3 Z3) <| .seq (mul Z3 X1 Z3) <| .seq (mul X2 AA BB) <| .seq (mul Z2 A24 E) <|
-  .seq (.block (add Z2 AA Z2)) <| .seq (mul Z2 E Z2) (.block [.cmp .r11 (.imm 0)])
+  .seq (.block (add Z2 AA Z2)) <| .seq (mul Z2 E Z2) (.block [.cmp .lr (.imm 0)])
 
 /-- The 255 iterations, for `t` from 254 down to 0, with `swap = 0`. -/
 def ladderWith (mul : Nat → Nat → Nat → Prog isa) : Prog isa :=
-  .seq (.block [.mov .r11 (.imm 255), .mov .r10 (.imm 0)]) (.loop (stepWith mul) .ne)
+  .seq (.block [.mov .lr (.imm 255), .mov .r10 (.imm 0)]) (.loop (stepWith mul) .ne)
 
 /-- The swap after the loop. -/
 def lastSwap : List Instr := mask ++ cswap X2 X3 ++ cswap Z2 Z3
@@ -245,9 +245,10 @@ def freeze : List Instr :=
   freezeA ++ pass .r0 X2 (ldSrc X2) ++ [.mov .r5 (.imm 19)] ++ pass .r0 Y (ldSrc X2) ++ freezeB ++
     (List.range 16).flatMap outStep
 
-/-- The callee-saved registers we use, saved at `4i` of the working space. -/
+/-- The callee-saved registers we use and the link register (not `r11`, the
+frame pointer, which nothing here writes), saved at `4i` of the working space. -/
 def savedReg : Nat → Reg
-  | 0 => .r4 | 1 => .r5 | 2 => .r6 | 3 => .r7 | 4 => .r8 | 5 => .r9 | 6 => .r10 | _ => .r11
+  | 0 => .r4 | 1 => .r5 | 2 => .r6 | 3 => .r7 | 4 => .r8 | 5 => .r9 | 6 => .r10 | _ => .lr
 
 /-- Limb `k` of `u` (bytes `2k` and `2k + 1` at `r2`, the top bit masked) into
 `X1` and `X3`. -/

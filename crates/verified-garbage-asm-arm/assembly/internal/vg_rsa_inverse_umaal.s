@@ -16,9 +16,9 @@ vg_rsa_inverse_umaal:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 20:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
@@ -57,16 +57,16 @@ vg_rsa_inverse_umaal:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	add lr, r9, #1
-	mov r11, #0
+	mov r5, #0
 22:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
@@ -76,7 +76,7 @@ vg_rsa_inverse_umaal:
 	add r0, r8, #160
 	ldr r1, [r0, #0]
 	mvn r1, r1
-	and r11, r1, #1
+	and r5, r1, #1
 	mov r0, #12
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -88,7 +88,7 @@ vg_rsa_inverse_umaal:
 	add r12, r12, #160
 	add lr, r9, #1
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 23:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
@@ -109,16 +109,16 @@ vg_rsa_inverse_umaal:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	add lr, r9, #1
-	mov r11, #0
+	mov r5, #0
 24:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
@@ -135,9 +135,9 @@ vg_rsa_inverse_umaal:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	add lr, r9, #1
-	mov r11, #0
+	mov r5, #0
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 25:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
@@ -223,23 +223,14 @@ vg_rsa_inverse_umaal:
 	mov r10, #1
 	add r6, r6, #30
 210:
-	and r11, r2, #1
-	sub r11, r11, r11, lsl #1
 	lsr r12, r0, #31
 	sub r12, r12, #1
-	and r12, r12, r11
-	eor lr, r1, r12
-	sub lr, lr, r12
-	and lr, lr, r11
-	add r2, r2, lr
-	eor lr, r3, r12
-	sub lr, lr, r12
-	and lr, lr, r11
-	add r5, r5, lr
-	eor lr, r4, r12
-	sub lr, lr, r12
-	and lr, lr, r11
-	add r10, r10, lr
+	and lr, r2, #1
+	mul r12, r12, lr
+	add lr, lr, r12, lsl #1
+	mla r2, lr, r1, r2
+	mla r5, lr, r3, r5
+	mla r10, lr, r4, r10
 	eor r0, r0, r12
 	sub r0, r0, r12
 	add r0, r0, #2
@@ -253,8 +244,8 @@ vg_rsa_inverse_umaal:
 	add r4, r4, lr
 	lsl r4, r4, #1
 	sub r6, r6, #1
-	and r11, r6, #31
-	cmp r11, #0
+	and lr, r6, #31
+	cmp lr, #0
 	bne 210b
 	str r0, [r8, #100]
 	add r12, r8, r7
@@ -626,7 +617,7 @@ vg_rsa_inverse_umaal:
 	mla r3, r3, r7, r8
 	add r3, r3, #160
 	ldr r3, [r3, #0]
-	mul r11, r1, r3
+	mul r10, r1, r3
 	mov r3, #7
 	mla r3, r3, r7, r8
 	add r3, r3, #160
@@ -643,12 +634,12 @@ vg_rsa_inverse_umaal:
 	mla r3, r3, r7, r8
 	add r3, r3, #160
 	ldr r3, [r3, #0]
-	mla r11, r1, r3, r11
+	mla r10, r1, r3, r10
 	ldr r3, [r8, #104]
-	mul r11, r11, r3
-	sub r11, r0, r11
-	bic r11, r11, #3221225472
-	sub r1, r0, r11
+	mul r10, r10, r3
+	sub r10, r0, r10
+	bic r10, r10, #3221225472
+	sub r1, r0, r10
 	lsr r2, r1, #31
 	sub r2, r2, r2, lsl #1
 	eor r1, r1, r2
@@ -680,7 +671,7 @@ vg_rsa_inverse_umaal:
 	mla r3, r3, r7, r8
 	add r3, r3, #160
 	ldr r3, [r3, #0]
-	mul r11, r1, r3
+	mul r10, r1, r3
 	mov r3, #7
 	mla r3, r3, r7, r8
 	add r3, r3, #160
@@ -698,12 +689,12 @@ vg_rsa_inverse_umaal:
 	mla r3, r3, r7, r8
 	add r3, r3, #160
 	ldr r3, [r3, #0]
-	mla r11, r1, r3, r11
+	mla r10, r1, r3, r10
 	ldr r3, [r8, #104]
-	mul r11, r11, r3
-	sub r11, r0, r11
-	bic r11, r11, #3221225472
-	sub r1, r0, r11
+	mul r10, r10, r3
+	sub r10, r0, r10
+	bic r10, r10, #3221225472
+	sub r1, r0, r10
 	lsr r2, r1, #31
 	sub r2, r2, r2, lsl #1
 	eor r1, r1, r2
@@ -730,9 +721,10 @@ vg_rsa_inverse_umaal:
 	mov r1, #7
 	mla r1, r1, r7, r8
 	add r1, r1, #160
-	mov r11, #2
-	mla r11, r11, r7, r8
-	add r11, r11, #160
+	mov r10, #2
+	mla r10, r10, r7, r8
+	add r10, r10, #160
+	mov r8, r10
 	ldr r6, [r0, #0]
 	ldr r7, [r12, #16]
 	eor r6, r6, r7
@@ -769,7 +761,7 @@ vg_rsa_inverse_umaal:
 	mov r10, #0
 	umaal r4, r10, r6, r9
 	add r5, r5, r10
-	ldr r6, [r11, #0]
+	ldr r6, [r8, #0]
 	ldr r7, [r12, #64]
 	eor r6, r6, r7
 	ldr r9, [r12, #68]
@@ -778,7 +770,7 @@ vg_rsa_inverse_umaal:
 	mov r10, #0
 	umaal r2, r10, r6, r9
 	add r3, r3, r10
-	ldr r6, [r11, #0]
+	ldr r6, [r8, #0]
 	ldr r7, [r12, #76]
 	eor r6, r6, r7
 	ldr r9, [r12, #80]
@@ -832,7 +824,7 @@ vg_rsa_inverse_umaal:
 	mov r10, #0
 	umaal r4, r10, r6, r9
 	add r5, r5, r10
-	ldr r6, [r11, #4]
+	ldr r6, [r8, #4]
 	ldr r7, [r12, #64]
 	eor r6, r6, r7
 	ldr r9, [r12, #68]
@@ -841,7 +833,7 @@ vg_rsa_inverse_umaal:
 	mov r10, #0
 	umaal r2, r10, r6, r9
 	add r3, r3, r10
-	ldr r6, [r11, #4]
+	ldr r6, [r8, #4]
 	ldr r7, [r12, #76]
 	eor r6, r6, r7
 	ldr r9, [r12, #80]
@@ -866,7 +858,7 @@ vg_rsa_inverse_umaal:
 	mov r5, #0
 	add r0, r0, #4
 	add r1, r1, #4
-	add r11, r11, #4
+	add r8, r8, #4
 	sub lr, lr, #1
 	lsl r6, lr, #16
 	cmp r6, #0
@@ -881,6 +873,11 @@ vg_rsa_inverse_umaal:
 	ldr r6, [r1, #0]
 	orr r6, r6, r4, lsl #2
 	str r6, [r1, #0]
+	sub r7, r1, r0
+	sub r8, r12, #160
+	sub r8, r8, r7, lsl #3
+	sub r8, r8, r7, lsl #1
+	sub r8, r8, r7
 	lsr r6, lr, #11
 	sub r7, r1, r0
 	sub r9, r0, r8
@@ -919,16 +916,16 @@ vg_rsa_inverse_umaal:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	add lr, r9, #1
-	mov r11, #0
+	mov r5, #0
 215:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
@@ -940,7 +937,7 @@ vg_rsa_inverse_umaal:
 	add r12, r12, #160
 	add r12, r12, r9, lsl #2
 	ldr r1, [r12, #0]
-	lsr r11, r1, #31
+	lsr r5, r1, #31
 	add r0, r8, r7
 	add r0, r0, #160
 	mov r10, #4
@@ -951,7 +948,7 @@ vg_rsa_inverse_umaal:
 	add r12, r12, #160
 	mov lr, r9
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 216:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
@@ -972,16 +969,16 @@ vg_rsa_inverse_umaal:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	add lr, r9, #1
-	mov r11, #0
+	mov r5, #0
 217:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
@@ -998,16 +995,16 @@ vg_rsa_inverse_umaal:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	add lr, r9, #1
-	mov r11, #0
+	mov r5, #0
 218:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
@@ -1019,7 +1016,7 @@ vg_rsa_inverse_umaal:
 	add r12, r12, #160
 	add r12, r12, r9, lsl #2
 	ldr r1, [r12, #0]
-	lsr r11, r1, #31
+	lsr r5, r1, #31
 	mov r0, #13
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -1031,7 +1028,7 @@ vg_rsa_inverse_umaal:
 	add r12, r12, #160
 	add lr, r9, #1
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 219:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
@@ -1052,16 +1049,16 @@ vg_rsa_inverse_umaal:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	add lr, r9, #1
-	mov r11, #0
+	mov r5, #0
 220:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
@@ -1073,7 +1070,7 @@ vg_rsa_inverse_umaal:
 	add r12, r12, #160
 	add r12, r12, r9, lsl #2
 	ldr r1, [r12, #0]
-	lsr r11, r1, #31
+	lsr r5, r1, #31
 	mov r0, #14
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -1085,7 +1082,7 @@ vg_rsa_inverse_umaal:
 	add r12, r12, #160
 	add lr, r9, #1
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 221:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
@@ -1106,16 +1103,16 @@ vg_rsa_inverse_umaal:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	add lr, r9, #1
-	mov r11, #0
+	mov r5, #0
 222:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
@@ -1132,16 +1129,16 @@ vg_rsa_inverse_umaal:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	add lr, r9, #1
-	mov r11, #0
+	mov r5, #0
 223:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
@@ -1153,7 +1150,7 @@ vg_rsa_inverse_umaal:
 	add r12, r12, #160
 	add r12, r12, r9, lsl #2
 	ldr r1, [r12, #0]
-	lsr r11, r1, #31
+	lsr r5, r1, #31
 	mov r0, #3
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -1165,7 +1162,7 @@ vg_rsa_inverse_umaal:
 	add r12, r12, #160
 	mov lr, r9
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 224:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]

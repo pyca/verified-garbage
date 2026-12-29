@@ -56,7 +56,7 @@ end
 namespace VG.Proof.Ffdh.Arm.ParameterCandidate
 open VG VG.Arm VG.Proof.Mont VG.Proof.Bignum.Arm VG.Proof.X25519.Arm
 
-def sieveRegs : List Reg := [.r0, .r1, .r2, .r3, .r4, .r5, .r6, .r7, .r8, .r10, .r11, .r12]
+def sieveRegs : List Reg := [.r0, .r1, .r2, .r3, .r4, .r5, .r6, .r7, .r8, .r10, .r9, .r12]
 
 def sieveLocal (sp : BitVec 32) : Region := ⟨State.addr (sp + 64#32), 4⟩
 

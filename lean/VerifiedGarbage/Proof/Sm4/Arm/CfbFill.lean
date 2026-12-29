@@ -24,7 +24,7 @@ open VG.Spec.Aes (bytesAt)
 structure Pre (B D : BitVec 32) (g : Nat) (s : State) : Prop where
   base : s.gpr sb = B
   data : s.gpr .r6 = D
-  group : s.gpr .r11 = BitVec.ofNat 32 g
+  group : s.gpr .r10 = BitVec.ofNat 32 g
   fitB : B.toNat + 4 * BatchCtr.totalSlots ≤ 2 ^ 32
   fitD : D.toNat + 16 * g ≤ 2 ^ 32
   hw : Covers [⟨State.addr B, 4 * BatchCtr.totalSlots⟩] s.wr
@@ -58,17 +58,17 @@ theorem first_wp {s : State} {B D : BitVec 32} {g : Nat} (h : Pre B D g s) :
     buffer_counter_sep B (by decide)⟩
 
 theorem compare_run (s : State) (j : Nat) (hj : j < 8) :
-    runBlock isa [.cmp .r11 (.imm (BitVec.ofNat 32 (j + 1)))] s =
-      some (subFlags s (s.gpr .r11) (BitVec.ofNat 32 (j + 1))) := by
+    runBlock isa [.cmp .r10 (.imm (BitVec.ofNat 32 (j + 1)))] s =
+      some (subFlags s (s.gpr .r10) (BitVec.ofNat 32 (j + 1))) := by
   have enc : encodable (BitVec.ofNat 32 (j + 1)) = true := by
     have all : ∀ j < 8, encodable (BitVec.ofNat 32 (j + 1)) = true := by decide
     exact all j hj
   simp only [runBlock_cons, exec, Op2.eval, enc, ite_true, Option.map_some, runStep_some, runBlock_nil]
 
 theorem compare_eq {s : State} {g j : Nat} (hg : g ≤ 8) (hj : j < 8)
-    (hn : s.gpr .r11 = BitVec.ofNat 32 g) :
-    isa.eval .eq (subFlags s (s.gpr .r11) (BitVec.ofNat 32 (j + 1))) = some (decide (j + 1 = g)) := by
-  change some ((s.gpr .r11 - BitVec.ofNat 32 (j + 1)) == 0) = _
+    (hn : s.gpr .r10 = BitVec.ofNat 32 g) :
+    isa.eval .eq (subFlags s (s.gpr .r10) (BitVec.ofNat 32 (j + 1))) = some (decide (j + 1 = g)) := by
+  change some ((s.gpr .r10 - BitVec.ofNat 32 (j + 1)) == 0) = _
   apply congrArg some
   rw [hn]
   apply Bool.eq_iff_iff.mpr
@@ -88,7 +88,7 @@ theorem compare_eq {s : State} {g j : Nat} (hg : g ≤ 8) (hj : j < 8)
 def regions (B : BitVec 32) : List Region := [⟨bufferAddr B 0, 128⟩, ⟨counterAddr B, 16⟩]
 
 structure Inv (s₀ : State) (B D : BitVec 32) (j : Nat) (s : State) : Prop where
-  regs : ∀ r, r ≠ .r9 → r ≠ .r10 → s.gpr r = s₀.gpr r
+  regs : ∀ r, r ≠ .r9 → r ≠ .r3 → s.gpr r = s₀.gpr r
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
   sp : s.sp = s₀.sp
@@ -176,7 +176,7 @@ theorem steps_wp {s₀ s : State} {B D : BitVec 32} {g j m : Nat}
   | zero => omega
   | succ m ih =>
     have jj : j < 8 := by omega_using [hg, hj]
-    let sc := subFlags s (s.gpr .r11) (BitVec.ofNat 32 (j + 1))
+    let sc := subFlags s (s.gpr .r10) (BitVec.ofNat 32 (j + 1))
     have ic : Inv s₀ B D j sc := i.cmp _ _
     have pc := ic.pre h
     refine WP.seq (WP.of_runBlock ⟨sc, compare_run s j jj, ?_⟩)

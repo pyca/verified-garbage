@@ -51,7 +51,7 @@ carry's mask. -/
 def hRed (src : Nat) : List Instr :=
   setConst c.n (c.sl DX) (2 ^ (64 * c.n) - c.C.n) ++
   addWords (c.sl TX) (c.sl src) (c.sl DX) (2 * c.n) (2 * c.n) ++
-  ([.mov .r10 (.imm 0), .dp .sub .r10 .r10 (.reg .r6)] : List Instr) ++
+  ([.mov .lr (.imm 0), .dp .sub .lr .lr (.reg .r6)] : List Instr) ++
   sel (2 * c.n) (c.sl TX) (c.sl src) (c.sl TX)
 
 /-- `B = k + c₀` into `ACC` and `PT`'s first word (`2 n + 2` words), from
@@ -95,8 +95,8 @@ def nzTail : List Instr :=
 def neMask (src v : Nat) : List Instr :=
   ([.mov .r5 (.imm 0)] : List Instr) ++ (List.range (2 * c.n)).flatMap (xorStep (c.sl src) v) ++ nzTail
 
-/-- `r10 = ¬r`, through `r4`. -/
-def notMask (r : Reg) : List Instr := [.mov .r4 (.imm 0), .dp .sub .r10 .r4 (.reg r), .dp .sub .r10 .r10 (.imm 1)]
+/-- `lr = ¬r`, through `r4`. -/
+def notMask (r : Reg) : List Instr := [.mov .r4 (.imm 0), .dp .sub .lr .r4 (.reg r), .dp .sub .lr .lr (.imm 1)]
 
 /-- The results the comb of two rounds cannot give, for `[k₁]G = (x, y)`:
 `R = (x R : y R : R) mod p` for the scalar at `src` one of `k₁` and `n + k₁`,
@@ -127,24 +127,21 @@ end Cfg
 
 The comb as a function of its own, which signing, the public key and the
 verification call rather than each holding a copy: from the working space at
-`r0`, the callee-saved registers kept in its words from `o` (and `r10` in
-`lr`, which the comb's own calls keep), as `mulFnOf` keeps them. -/
+`r0`, the callee-saved registers and `lr` kept in its words from `o`, as
+`mulFnOf` keeps them. -/
 
-/-- Where `genFnOf` keeps the callee-saved registers but `r10`, from `o`. -/
-def genSaved (o : Nat) : List (Reg × Nat) := (Cfg.saved.filter (·.1 != .r10)).map fun (r, d) => (r, o + d)
+/-- Where `genFnOf` keeps the callee-saved registers and `lr`, from `o`. -/
+def genSaved (o : Nat) : List (Reg × Nat) := Cfg.saved.map fun (r, d) => (r, o + d)
 
 /-- `vg_<curve>_mul_g`: `body` from the working space at `r0`, the registers
 kept in `genSaved o`. -/
 def genFnOf (o : Nat) (body : Prog isa) : Prog isa :=
   .seq (.block (.mov wb (.reg .r0) :: (genSaved o).map fun (r, d) => .str r wb d)) <|
-  .seq (.block [.mov .lr (.reg .r10)]) <|
-  .seq body <|
-  .seq (.block [.mov .r10 (.reg .lr)]) (.block ((genSaved o).map fun (r, d) => .ldr r wb d))
+  .seq body (.block ((genSaved o).map fun (r, d) => .ldr r wb d))
 
-/-- A call of `fn`, named `name`, on the working space at `r12`, `lr` kept in
-`r10` across it. -/
+/-- A call of `fn`, named `name`, on the working space at `r12`; it changes
+`lr`. -/
 def callGen (name : String) (fn : Prog isa) : Prog isa :=
-  .seq (.block [.mov .r10 (.reg .lr), .mov .r0 (.reg wb)]) <|
-  .seq (.call name fn) (.block [.mov .lr (.reg .r10)])
+  .seq (.block [.mov .r0 (.reg wb)]) (.call name fn)
 
 end VG.Impl.Ecdsa.Arm

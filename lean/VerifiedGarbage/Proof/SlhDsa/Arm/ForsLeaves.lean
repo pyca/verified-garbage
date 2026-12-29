@@ -63,6 +63,18 @@ theorem F_out (hP : FP p) (hE : Entry p σ S SG KP pk a16 sk) (i : Nat) :
 
 /-! ## The registers of a leaf -/
 
+theorem FP.a31 (h : FP p) : 1 ≤ p.a ∧ p.a ≤ 31 := by
+  have h₁ := h.s6; have h₂ := h.s9; have h₃ := h.sa; have h₄ := h.as5
+  omega_using [h₁, h₂, h₃, h₄]
+
+/-- `t·2^a`, from the tree `t`, as an offset from the leaf `x` of the tree. -/
+theorem treeLeaf (x t a : Nat) :
+    BitVec.ofNat 32 x + BitVec.ofNat 32 t <<< a = BitVec.ofNat 32 (t * 2 ^ a + x) := by
+  rw [Nat.add_comm, BitVec.ofNat_add]
+  congr 1
+  apply BitVec.eq_of_toNat_eq
+  rw [BitVec.toNat_shiftLeft, BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.shiftLeft_eq, Nat.mod_mul_mod]
+
 /-- The registers at leaf `j` of subtree `u` of tree `t`. -/
 structure LR (hE : Entry p σ S SG KP pk a16 sk) (t u j : Nat) (w : State) : Prop where
   base : Base hE w
@@ -71,15 +83,14 @@ structure LR (hE : Entry p σ S SG KP pk a16 sk) (t u j : Nat) (w : State) : Pro
   r8 : w.gpr .r8 = SG + BitVec.ofNat 32 (t * tsl p)
   r9 : w.gpr .r9 = BitVec.ofNat 32 (u * 2 ^ sh p.a)
   r10 : w.gpr .r10 = BitVec.ofNat 32 j
-  r11 : w.gpr .r11 = BitVec.ofNat 32 (t * 2 ^ p.a)
 
 /-- The registers `LR` fixes. -/
-abbrev lrRegs : List Reg := [.r6, .r7, .r8, .r9, .r10, .r11]
+abbrev lrRegs : List Reg := [.r6, .r7, .r8, .r9, .r10]
 
 theorem LR.of {hE : Entry p σ S SG KP pk a16 sk} {t u j : Nat} {w w' : State} (h : LR hE t u j w) (hb : Base hE w')
     (hg : ∀ g ∈ lrRegs, w'.gpr g = w.gpr g) : LR hE t u j w' :=
   ⟨hb, by rw [hg _ (by decide), h.r6], by rw [hg _ (by decide), h.r7], by rw [hg _ (by decide), h.r8],
-    by rw [hg _ (by decide), h.r9], by rw [hg _ (by decide), h.r10], by rw [hg _ (by decide), h.r11]⟩
+    by rw [hg _ (by decide), h.r9], by rw [hg _ (by decide), h.r10]⟩
 
 /-- The private key value part of tree `t`'s signature, once the leaves
 below `c` have been captured. -/
@@ -91,7 +102,7 @@ def SkP (_hE : Entry p σ S SG KP pk a16 sk) (t c : Nat) (m : Mem) : Prop :=
 
 /-- The setup's code. -/
 abbrev setupCode (p : Params) : Prog isa :=
-  .seq (.block (([.dp .add .r0 .r11 (.reg .r9), .dp .add .r0 .r0 (.reg .r10)] : List Instr) ++
+  .seq (.block (([.dp .add .r0 .r9 (.shifted .r7 .lsl p.a), .dp .add .r0 .r0 (.reg .r10)] : List Instr) ++
       Impl.SlhDsa.Arm.lea .r2 .r4 (Layout.laneA 0) ++ ([.mov .r3 (.imm 4)] : List Instr)))
     (.loop (.block (Impl.SlhDsa.Arm.Fors.setupStep ⟨p.n, p.len⟩)) .ne)
 
@@ -116,14 +127,15 @@ theorem setup_ok (hP : FP p) (hE : Entry p σ S SG KP pk a16 sk) {t u j : Nat}
   have hn := hP.n32
   refine WP.seq ?_
   simp only [List.cons_append, List.nil_append]
-  refine wp_addr fun w₁ v₁ => wp_addr fun w₂ v₂ => lea_ok (d := .r2) (b := .r4) (.inl (by decide)) fun w₃ v₃ =>
+  refine wp_dp (op := .add) (eval_lsl hP.a31) fun w₁ v₁ => wp_addr fun w₂ v₂ => lea_ok (d := .r2) (b := .r4) (.inl (by decide)) fun w₃ v₃ =>
     wp_mov (eval_imm (by decide)) fun w₄ v₄ => WP.block_nil ?_
   have hb₄ := (((hl.base.upd v₁ (by decide) (by decide)).upd v₂ (by decide) (by decide)).upd v₃ (by decide)
     (by decide)).upd v₄ (by decide) (by decide)
   let X := t * 2 ^ p.a + u * 2 ^ sh p.a + j
   have e0 : w₄.gpr .r0 = BitVec.ofNat 32 (X + 0) := by
-    rw [v₄.other _ (by decide), v₃.other _ (by decide), v₂.gpr, v₁.gpr, v₁.other _ (by decide), hl.r11, hl.r9,
-      hl.r10, ← BitVec.ofNat_add, ← BitVec.ofNat_add]
+    rw [v₄.other _ (by decide), v₃.other _ (by decide), v₂.gpr, v₁.gpr, v₁.other _ (by decide)]
+    simp only [dpAp]
+    rw [hl.r9, hl.r7, treeLeaf, hl.r10, ← BitVec.ofNat_add]
     rfl
   refine WP.loop (M := isa) (fun m v => ∃ i, i < 4 ∧ m = 4 - i ∧ SetI hE w X i v) ?_ 4 w₄
     ⟨0, by decide, rfl, ⟨hb₄, fun g h0 h2 h3 _ => by rw [v₄.other _ h3, v₃.other _ h2, v₂.other _ h0, v₁.other _ h0],
@@ -629,16 +641,16 @@ theorem out_ok (hP : FP p) (hE : Entry p σ S SG KP pk a16 sk) {t u j c : Nat} (
       rw [u₇.gpr]; simp only [dpAp]
       rw [gv _ (by decide) (by decide) (by decide) (by decide), hl.r10,
         show (4 : BitVec 32) = BitVec.ofNat 32 4 from rfl, ← BitVec.ofNat_add]
-    have g8 : ∀ g ∈ [Reg.r6, .r7, .r8, .r9, .r11], v₈.gpr g = w.gpr g := fun g hg => by
+    have g8 : ∀ g ∈ [Reg.r6, .r7, .r8, .r9], v₈.gpr g = w.gpr g := fun g hg => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hg
-      rw [u₈.other _ (by rcases hg with rfl | rfl | rfl | rfl | rfl <;> decide)
-        (by rcases hg with rfl | rfl | rfl | rfl | rfl <;> decide),
-        u₇.other _ (by rcases hg with rfl | rfl | rfl | rfl | rfl <;> decide),
-        gv _ (by rcases hg with rfl | rfl | rfl | rfl | rfl <;> decide) (by rcases hg with rfl | rfl | rfl | rfl | rfl <;> decide)
-          (by rcases hg with rfl | rfl | rfl | rfl | rfl <;> decide) (by rcases hg with rfl | rfl | rfl | rfl | rfl <;> decide)]
+      rw [u₈.other _ (by rcases hg with rfl | rfl | rfl | rfl <;> decide)
+        (by rcases hg with rfl | rfl | rfl | rfl <;> decide),
+        u₇.other _ (by rcases hg with rfl | rfl | rfl | rfl <;> decide),
+        gv _ (by rcases hg with rfl | rfl | rfl | rfl <;> decide) (by rcases hg with rfl | rfl | rfl | rfl <;> decide)
+          (by rcases hg with rfl | rfl | rfl | rfl <;> decide) (by rcases hg with rfl | rfl | rfl | rfl <;> decide)]
     have m8 : v₈.mem = v.mem := by rw [u₈.fl.mem, u₇.mem]
     refine ⟨⟨hb₈, by rw [g8 _ (by decide), hl.r6], by rw [g8 _ (by decide), hl.r7], by rw [g8 _ (by decide), hl.r8],
-      by rw [g8 _ (by decide), hl.r9], by rw [u₈.other _ (by decide) (by decide), e10], by rw [g8 _ (by decide), hl.r11]⟩,
+      by rw [g8 _ (by decide), hl.r9], by rw [u₈.other _ (by decide) (by decide), e10]⟩,
       ?_, by rw [m8]; exact hv.sk, fun k hk => by rw [m8]; exact hv.nodes k hk, ?_⟩
     · rw [u₈.fl.z, e10]
       exact Levels.z_sub (by omega_using [hj, hs]) (by omega_using [hs])

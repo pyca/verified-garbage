@@ -13,7 +13,7 @@ vg_poly1305_finalize_scratch:
 	str r8, [r12, #16]
 	str r9, [r12, #20]
 	str r10, [r12, #24]
-	str r11, [r12, #28]
+	str lr, [r12, #28]
 	and r4, r2, #15
 	cmp r4, #0
 	beq 20f
@@ -55,7 +55,7 @@ vg_poly1305_finalize_scratch:
 	mov r8, #0
 	mov r9, #0
 	mov r10, #0
-	mov r11, #0
+	mov lr, #0
 	add r1, r0, #88
 	ldr r2, [r1, #0]
 	lsl r12, r2, #19
@@ -81,7 +81,7 @@ vg_poly1305_finalize_scratch:
 	lsl r12, r2, #24
 	add r10, r10, r12, lsr #19
 	lsl r12, r2, #11
-	add r11, r11, r12, lsr #19
+	add lr, lr, r12, lsr #19
 	lsr r1, r2, #21
 	str r3, [r0, #88]
 	str r4, [r0, #92]
@@ -91,7 +91,7 @@ vg_poly1305_finalize_scratch:
 	str r8, [r0, #104]
 	str r9, [r0, #108]
 	str r10, [r0, #112]
-	str r11, [r0, #116]
+	str lr, [r0, #116]
 	strb r1, [r0, #121]
 	mov r3, #0
 	mov r4, #0
@@ -101,7 +101,7 @@ vg_poly1305_finalize_scratch:
 	mov r8, #0
 	mov r9, #0
 	mov r10, #0
-	mov r11, #0
+	mov lr, #0
 	mov r1, r0
 	ldr r2, [r1, #0]
 	lsl r12, r2, #19
@@ -127,7 +127,7 @@ vg_poly1305_finalize_scratch:
 	lsl r12, r2, #24
 	add r10, r10, r12, lsr #19
 	lsl r12, r2, #11
-	add r11, r11, r12, lsr #19
+	add lr, lr, r12, lsr #19
 	lsr r1, r2, #21
 	ldr r2, [r0, #16]
 	lsl r2, r2, #30
@@ -161,7 +161,7 @@ vg_poly1305_finalize_scratch:
 	lsl r12, r2, #24
 	add r10, r10, r12, lsr #19
 	lsl r12, r2, #11
-	add r11, r11, r12, lsr #19
+	add lr, lr, r12, lsr #19
 	ldr r1, [r0, #16]
 	add r1, r1, r2, lsr #21
 	movw r2, #8191
@@ -179,10 +179,10 @@ vg_poly1305_finalize_scratch:
 	and r8, r8, r2
 	add r10, r10, r9, lsr #13
 	and r9, r9, r2
-	add r11, r11, r10, lsr #13
+	add lr, lr, r10, lsr #13
 	and r10, r10, r2
-	add r1, r1, r11, lsr #13
-	and r11, r11, r2
+	add r1, r1, lr, lsr #13
+	and lr, lr, r2
 	lsr r12, r1, #13
 	and r1, r1, r2
 	add r12, r12, r12, lsl #2
@@ -197,8 +197,8 @@ vg_poly1305_finalize_scratch:
 	str r7, [r0, #8]
 	add r9, r9, r10, lsl #16
 	str r9, [r0, #12]
-	add r11, r11, r1, lsl #16
-	str r11, [r0, #16]
+	add lr, lr, r1, lsl #16
+	str lr, [r0, #16]
 	mov r3, #0
 	mov r4, #0
 	mov r5, #0
@@ -207,7 +207,7 @@ vg_poly1305_finalize_scratch:
 	mov r8, #0
 	mov r9, #0
 	mov r10, #0
-	mov r11, #0
+	mov lr, #0
 	mov r12, #0
 	ldr r1, [r0, #0]
 	lsl r1, r1, #16
@@ -238,7 +238,7 @@ vg_poly1305_finalize_scratch:
 	add r10, r10, r2
 	ldr r2, [r0, #116]
 	mul r2, r1, r2
-	add r11, r11, r2
+	add lr, lr, r2
 	ldrb r2, [r0, #121]
 	mul r2, r1, r2
 	add r12, r12, r2
@@ -267,7 +267,7 @@ vg_poly1305_finalize_scratch:
 	add r10, r10, r2
 	ldr r2, [r0, #112]
 	mul r2, r1, r2
-	add r11, r11, r2
+	add lr, lr, r2
 	ldr r2, [r0, #116]
 	mul r2, r1, r2
 	add r12, r12, r2
@@ -298,7 +298,7 @@ vg_poly1305_finalize_scratch:
 	add r10, r10, r2
 	ldr r2, [r0, #108]
 	mul r2, r1, r2
-	add r11, r11, r2
+	add lr, lr, r2
 	ldr r2, [r0, #112]
 	mul r2, r1, r2
 	add r12, r12, r2
@@ -328,7 +328,7 @@ vg_poly1305_finalize_scratch:
 	add r10, r10, r2
 	ldr r2, [r0, #104]
 	mul r2, r1, r2
-	add r11, r11, r2
+	add lr, lr, r2
 	ldr r2, [r0, #108]
 	mul r2, r1, r2
 	add r12, r12, r2
@@ -359,7 +359,7 @@ vg_poly1305_finalize_scratch:
 	add r10, r10, r2
 	ldrb r2, [r0, #120]
 	mul r2, r1, r2
-	add r11, r11, r2
+	add lr, lr, r2
 	ldr r2, [r0, #104]
 	mul r2, r1, r2
 	add r12, r12, r2
@@ -389,7 +389,7 @@ vg_poly1305_finalize_scratch:
 	add r10, r10, r2
 	ldr r2, [r0, #100]
 	mul r2, r1, r2
-	add r11, r11, r2
+	add lr, lr, r2
 	ldrb r2, [r0, #120]
 	mul r2, r1, r2
 	add r12, r12, r2
@@ -420,7 +420,7 @@ vg_poly1305_finalize_scratch:
 	add r10, r10, r2
 	ldr r2, [r0, #96]
 	mul r2, r1, r2
-	add r11, r11, r2
+	add lr, lr, r2
 	ldr r2, [r0, #100]
 	mul r2, r1, r2
 	add r12, r12, r2
@@ -450,7 +450,7 @@ vg_poly1305_finalize_scratch:
 	add r10, r10, r2
 	ldr r2, [r0, #92]
 	mul r2, r1, r2
-	add r11, r11, r2
+	add lr, lr, r2
 	ldr r2, [r0, #96]
 	mul r2, r1, r2
 	add r12, r12, r2
@@ -481,7 +481,7 @@ vg_poly1305_finalize_scratch:
 	lsr r1, r1, #16
 	ldr r2, [r0, #88]
 	mul r2, r1, r2
-	add r11, r11, r2
+	add lr, lr, r2
 	ldr r2, [r0, #92]
 	mul r2, r1, r2
 	add r12, r12, r2
@@ -542,7 +542,7 @@ vg_poly1305_finalize_scratch:
 	add r10, r10, r2
 	ldrb r2, [r0, #121]
 	mul r2, r1, r2
-	add r11, r11, r2
+	add lr, lr, r2
 	str r12, [r0, #16]
 22:
 	ldr r1, [r0, #16]
@@ -561,10 +561,10 @@ vg_poly1305_finalize_scratch:
 	and r8, r8, r2
 	add r10, r10, r9, lsr #13
 	and r9, r9, r2
-	add r11, r11, r10, lsr #13
+	add lr, lr, r10, lsr #13
 	and r10, r10, r2
-	add r1, r1, r11, lsr #13
-	and r11, r11, r2
+	add r1, r1, lr, lsr #13
+	and lr, lr, r2
 	lsr r12, r1, #13
 	and r1, r1, r2
 	add r12, r12, r12, lsl #2
@@ -583,10 +583,10 @@ vg_poly1305_finalize_scratch:
 	and r8, r8, r2
 	add r10, r10, r9, lsr #13
 	and r9, r9, r2
-	add r11, r11, r10, lsr #13
+	add lr, lr, r10, lsr #13
 	and r10, r10, r2
-	add r1, r1, r11, lsr #13
-	and r11, r11, r2
+	add r1, r1, lr, lsr #13
+	and lr, lr, r2
 	add r12, r3, #5
 	add r12, r4, r12, lsr #13
 	add r12, r5, r12, lsr #13
@@ -595,7 +595,7 @@ vg_poly1305_finalize_scratch:
 	add r12, r8, r12, lsr #13
 	add r12, r9, r12, lsr #13
 	add r12, r10, r12, lsr #13
-	add r12, r11, r12, lsr #13
+	add r12, lr, r12, lsr #13
 	add r12, r1, r12, lsr #13
 	lsr r12, r12, #13
 	add r12, r12, r12, lsl #2
@@ -614,10 +614,10 @@ vg_poly1305_finalize_scratch:
 	and r8, r8, r2
 	add r10, r10, r9, lsr #13
 	and r9, r9, r2
-	add r11, r11, r10, lsr #13
+	add lr, lr, r10, lsr #13
 	and r10, r10, r2
-	add r1, r1, r11, lsr #13
-	and r11, r11, r2
+	add r1, r1, lr, lsr #13
+	and lr, lr, r2
 	and r1, r1, r2
 	str r1, [r0, #16]
 	add r1, r0, #40
@@ -645,7 +645,7 @@ vg_poly1305_finalize_scratch:
 	lsl r12, r2, #24
 	add r10, r10, r12, lsr #19
 	lsl r12, r2, #11
-	add r11, r11, r12, lsr #19
+	add lr, lr, r12, lsr #19
 	ldr r1, [r0, #16]
 	add r1, r1, r2, lsr #21
 	movw r2, #8191
@@ -663,10 +663,10 @@ vg_poly1305_finalize_scratch:
 	and r8, r8, r2
 	add r10, r10, r9, lsr #13
 	and r9, r9, r2
-	add r11, r11, r10, lsr #13
+	add lr, lr, r10, lsr #13
 	and r10, r10, r2
-	add r1, r1, r11, lsr #13
-	and r11, r11, r2
+	add r1, r1, lr, lsr #13
+	and lr, lr, r2
 	add r3, r3, r4, lsl #13
 	add r3, r3, r5, lsl #26
 	lsr r5, r5, #6
@@ -677,7 +677,7 @@ vg_poly1305_finalize_scratch:
 	add r7, r7, r9, lsl #14
 	add r7, r7, r10, lsl #27
 	lsr r10, r10, #5
-	add r10, r10, r11, lsl #8
+	add r10, r10, lr, lsl #8
 	add r10, r10, r1, lsl #21
 	lsr r1, r1, #11
 	ldr r2, [sp, #0]
@@ -693,6 +693,6 @@ vg_poly1305_finalize_scratch:
 	ldr r8, [r12, #16]
 	ldr r9, [r12, #20]
 	ldr r10, [r12, #24]
-	ldr r11, [r12, #28]
+	ldr lr, [r12, #28]
 	bx lr
 	.p2align 6

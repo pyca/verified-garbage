@@ -29,9 +29,9 @@ theorem rowHalves_ok (s : State) :
 
 theorem rowPartials_ok (s : State) :
     WP isa (.block rowPartials) s fun t =>
-      t.gpr .r3 = s.gpr .r1 * s.gpr .r2 ∧ t.gpr .r5 = s.gpr .r10 * s.gpr .r2 ∧
+      t.gpr .r3 = s.gpr .r1 * s.gpr .r2 ∧ t.gpr .r2 = s.gpr .r10 * s.gpr .r2 ∧
       t.gpr .r7 = s.gpr .r1 * s.gpr .r6 ∧ t.gpr .r4 = s.gpr .r10 * s.gpr .r6 ∧
-      Preserves [.r3, .r4, .r5, .r7] s t := by
+      Preserves [.r3, .r4, .r2, .r7] s t := by
   apply WP.of_runBlock
   simp only [rowPartials, runBlock_cons, runStep_some, isa, exec, gpr_setReg, reduceCtorEq, ↓reduceIte]
   refine ⟨_, rfl, rfl, rfl, rfl, rfl, ?_⟩
@@ -80,16 +80,16 @@ theorem addCross_ok (s : State) (r : Reg) (h3 : r ≠ .r3)
     apply MacFrame.setReg (hr := by simp)
     exact MacFrame.addFlags _ _ _ _
 
-/-- `addCarry`: `r11:r3 := r4:r3 + r11`, exactly. -/
+/-- `addCarry`: `r5:r3 := r4:r3 + r5`, exactly. -/
 theorem addCarry_ok (s : State)
-    (h : (s.gpr .r3).toNat + (s.gpr .r4).toNat * 2 ^ 32 + (s.gpr .r11).toNat < 2 ^ 64) :
+    (h : (s.gpr .r3).toNat + (s.gpr .r4).toNat * 2 ^ 32 + (s.gpr .r5).toNat < 2 ^ 64) :
     WP isa (.block addCarry) s fun t =>
-      (t.gpr .r3).toNat + (t.gpr .r11).toNat * 2 ^ 32 =
-        (s.gpr .r3).toNat + (s.gpr .r4).toNat * 2 ^ 32 + (s.gpr .r11).toNat ∧
-      MacFrame [.r3, .r11] s t := by
-  let f := addFlags s (s.gpr .r3) (s.gpr .r11)
-  let t := (f.setReg .r3 (s.gpr .r3 + s.gpr .r11)).setReg .r11
-    (s.gpr .r4 + (if 2 ^ 32 ≤ (s.gpr .r3).toNat + (s.gpr .r11).toNat then 1 else 0))
+      (t.gpr .r3).toNat + (t.gpr .r5).toNat * 2 ^ 32 =
+        (s.gpr .r3).toNat + (s.gpr .r4).toNat * 2 ^ 32 + (s.gpr .r5).toNat ∧
+      MacFrame [.r3, .r5] s t := by
+  let f := addFlags s (s.gpr .r3) (s.gpr .r5)
+  let t := (f.setReg .r3 (s.gpr .r3 + s.gpr .r5)).setReg .r5
+    (s.gpr .r4 + (if 2 ^ 32 ≤ (s.gpr .r3).toNat + (s.gpr .r5).toNat then 1 else 0))
   refine WP.of_runBlock ⟨t, ?_, ?_, ?_⟩
   · simp only [addCarry, runBlock_cons, exec, Op2.eval, Option.map_some,
       show encodable (0 : BitVec 32) = true from rfl, ↓reduceIte, runStep_some, runBlock_nil,
@@ -102,8 +102,8 @@ theorem addCarry_ok (s : State)
       exact Nat.mod_eq_of_lt x.isLt
     simp only [decide_eq_true_eq, hz]
     rfl
-  · change ((s.gpr .r3 + s.gpr .r11).toNat +
-      (s.gpr .r4 + (if 2 ^ 32 ≤ (s.gpr .r3).toNat + (s.gpr .r11).toNat then 1 else 0)).toNat * 2 ^ 32 = _)
+  · change ((s.gpr .r3 + s.gpr .r5).toNat +
+      (s.gpr .r4 + (if 2 ^ 32 ≤ (s.gpr .r3).toNat + (s.gpr .r5).toNat then 1 else 0)).toNat * 2 ^ 32 = _)
     exact add_word_value _ _ _ h
   · apply MacFrame.setReg (hr := by simp)
     apply MacFrame.setReg (hr := by simp)
@@ -129,7 +129,7 @@ theorem rowProduct_ok (s : State) (x : BitVec 32)
     (h1 : s.gpr .r1 = x &&& mask16) (h10 : s.gpr .r10 = x >>> 16) (h9 : s.gpr .r9 = mask16) :
     WP isa (.block rowProduct) s fun t =>
       (t.gpr .r3).toNat + (t.gpr .r4).toNat * 2 ^ 32 = x.toNat * (s.gpr .r2).toNat ∧
-      MacFrame [.r2, .r3, .r4, .r5, .r6, .r7, .r8] s t := by
+      MacFrame [.r2, .r3, .r4, .r6, .r7, .r8] s t := by
   rw [rowProduct, List.append_assoc, List.append_assoc]
   apply WP.block_append_iff.mpr
   refine WP.mono (rowHalves_ok s) ?_
@@ -153,7 +153,7 @@ theorem rowProduct_ok (s : State) (x : BitVec 32)
     rw [p00, frame1.regs .r1 (by decide), toNat_mul_lt] <;>
       rw [← frame1.regs .r1 (by decide), ← frame2.regs .r1 (by decide), ha0, hb0]
     exact lt _ _ (by omega_using []) (by omega_using [])
-  have v10 : (s2.gpr .r5).toNat = x.toNat / 65536 * (y.toNat % 65536) := by
+  have v10 : (s2.gpr .r2).toNat = x.toNat / 65536 * (y.toNat % 65536) := by
     rw [p10, frame1.regs .r10 (by decide), toNat_mul_lt] <;>
       rw [← frame1.regs .r10 (by decide), ← frame2.regs .r10 (by decide), ha1, hb0]
     exact lt _ _ (by omega_using []) (by omega_using [])
@@ -169,7 +169,7 @@ theorem rowProduct_ok (s : State) (x : BitVec 32)
   have bound : x.toNat * y.toNat < 2 ^ 64 :=
     Nat.lt_of_lt_of_le (Nat.mul_lt_mul_of_lt_of_le hx (Nat.le_of_lt hy) (by omega_using [])) (by decide)
   apply WP.block_append_iff.mpr
-  refine WP.mono (addCross_ok s2 .r5 (by decide)
+  refine WP.mono (addCross_ok s2 .r2 (by decide)
     (by rw [v00, v11, v10]; omega_using [total, bound])) ?_
   rintro s3 ⟨sum3, frame3⟩
   have r7 : (s3.gpr .r7).toNat = x.toNat % 65536 * (y.toNat / 65536) := by
@@ -184,7 +184,7 @@ theorem rowProduct_ok (s : State) (x : BitVec 32)
       ((frame3.mono ?_).trans (frame4.mono ?_)))
     all_goals decide
 
-abbrev rowClobbers : List Reg := [.r2, .r3, .r4, .r5, .r6, .r7, .r8, .r11]
+abbrev rowClobbers : List Reg := [.r2, .r3, .r4, .r5, .r6, .r7, .r8]
 
 /-- A row step writes exactly one accumulator word. Its high word is the
 carry for the next step; the accumulator and input addresses, and the
@@ -195,9 +195,9 @@ theorem rowStepAt_ok (s : State) (k : Nat) (hk : k < 4096) (a b : Addr) (x : Bit
     (hb : State.addr (s.gpr .r12 + BitVec.ofNat 32 k) = b)
     (hread : InRegions (s.rd ++ s.wr) b 4) (hwrite : InRegions s.wr a 4) :
     WP isa (rowStepAt k) s fun t =>
-      (t.gpr .r3).toNat + (t.gpr .r11).toNat * 2 ^ 32 =
+      (t.gpr .r3).toNat + (t.gpr .r5).toNat * 2 ^ 32 =
         x.toNat * (s.mem.readW b 32).toNat +
-          (s.mem.readW a 32).toNat + (s.gpr .r11).toNat ∧
+          (s.mem.readW a 32).toNat + (s.gpr .r5).toNat ∧
       t.mem = s.mem.writeW a (t.gpr .r3) ∧ Rest rowClobbers s t := by
   rw [rowStepAt, WP.seq_iff]
   refine wp_ldr hk hb hread fun s1 u1 => WP.block_nil ?_
@@ -214,18 +214,18 @@ theorem rowStepAt_ok (s : State) (k : Nat) (hk : k < 4096) (a b : Addr) (x : Bit
       rcases hwrite with ⟨R, hR, haR⟩
       exact ⟨R, List.mem_append_right _ hR, haR⟩) fun s3 u3 => WP.block_nil ?_
   have mem3 : s3.mem = s.mem := u3.mem.trans (frame2.mem.trans u1.mem)
-  have acc3 : s3.gpr .r5 = s.mem.readW a 32 := by rw [u3.gpr, frame2.mem, u1.mem]
-  have carry3 : s3.gpr .r11 = s.gpr .r11 :=
-    (u3.other .r11 (by decide)).trans ((frame2.regs .r11 (by decide)).trans (u1.other .r11 (by decide)))
+  have acc3 : s3.gpr .r2 = s.mem.readW a 32 := by rw [u3.gpr, frame2.mem, u1.mem]
+  have carry3 : s3.gpr .r5 = s.gpr .r5 :=
+    (u3.other .r5 (by decide)).trans ((frame2.regs .r5 (by decide)).trans (u1.other .r5 (by decide)))
   have prod3 : (s3.gpr .r3).toNat + (s3.gpr .r4).toNat * 2 ^ 32 =
       x.toNat * (s.mem.readW b 32).toNat := by
     rw [u3.other .r3 (by decide), u3.other .r4 (by decide), prod, u1.gpr]
-  have hb := mac_bound x (s.mem.readW b 32) (s.mem.readW a 32) (s.gpr .r11)
+  have hb := mac_bound x (s.mem.readW b 32) (s.mem.readW a 32) (s.gpr .r5)
   rw [WP.seq_iff]
   apply WP.block_append_iff.mpr
-  refine WP.mono (addWord_ok s3 .r5 (by rw [prod3, acc3]; omega_using [hb])) ?_
+  refine WP.mono (addWord_ok s3 .r2 (by rw [prod3, acc3]; omega_using [hb])) ?_
   rintro s4 ⟨sum4, frame4⟩
-  have carry4 : s4.gpr .r11 = s.gpr .r11 := (frame4.regs .r11 (by decide)).trans carry3
+  have carry4 : s4.gpr .r5 = s.gpr .r5 := (frame4.regs .r5 (by decide)).trans carry3
   refine WP.mono (addCarry_ok s4 (by rw [sum4, prod3, acc3, carry4]; exact hb)) ?_
   rintro s5 ⟨sum5, frame5⟩
   have ptr5 : s5.gpr .r0 = s.gpr .r0 :=
@@ -234,13 +234,13 @@ theorem rowStepAt_ok (s : State) (k : Nat) (hk : k < 4096) (a b : Addr) (x : Bit
   refine wp_str (a := a) hk (by rw [ptr5]; exact ha)
     (by rw [frame5.wr, frame4.wr, u3.wr, frame2.wr, u1.wr]; exact hwrite) fun s6 u6 => WP.block_nil ?_
   have out6 : s6.gpr .r3 = s5.gpr .r3 := congrFun u6.gpr .r3
-  have carry6 : s6.gpr .r11 = s5.gpr .r11 := congrFun u6.gpr .r11
+  have carry6 : s6.gpr .r5 = s5.gpr .r5 := congrFun u6.gpr .r5
   refine ⟨?_, ?_, ?_⟩
   · rw [out6, carry6, sum5, sum4, prod3, acc3, carry4]
   · rw [u6.mem, frame5.mem, frame4.mem, mem3, out6]
   · have r2 : Rest rowClobbers s1 s2 := ⟨fun r hr => frame2.regs r (by
         intro h; apply hr; simp only [List.mem_cons, List.not_mem_nil, or_false] at h ⊢
-        rcases h with h | h | h | h | h | h | h <;> simp [h]), frame2.rd, frame2.wr, frame2.sp⟩
+        rcases h with h | h | h | h | h | h <;> simp [h]), frame2.rd, frame2.wr, frame2.sp⟩
     have r4 : Rest rowClobbers s3 s4 := ⟨fun r hr => frame4.regs r (by
         intro h; apply hr; simp only [List.mem_cons, List.not_mem_nil, or_false] at h ⊢
         rcases h with h | h <;> simp [h]), frame4.rd, frame4.wr, frame4.sp⟩
@@ -257,9 +257,9 @@ theorem rowStep_ok (s : State) (a b : Addr) (x : BitVec 32)
     (hb : State.addr (s.gpr .r12 + BitVec.ofNat 32 0) = b)
     (hread : InRegions (s.rd ++ s.wr) b 4) (hwrite : InRegions s.wr a 4) :
     WP isa rowStep s fun t =>
-      (t.gpr .r3).toNat + (t.gpr .r11).toNat * 2 ^ 32 =
+      (t.gpr .r3).toNat + (t.gpr .r5).toNat * 2 ^ 32 =
         x.toNat * (s.mem.readW b 32).toNat +
-          (s.mem.readW a 32).toNat + (s.gpr .r11).toNat ∧
+          (s.mem.readW a 32).toNat + (s.gpr .r5).toNat ∧
       t.mem = s.mem.writeW a (t.gpr .r3) ∧ Rest rowClobbers s t :=
   rowStepAt_ok s 0 (by decide) a b x h1 h10 h9 ha hb hread hwrite
 

@@ -103,41 +103,45 @@ def recInit : List Instr :=
 /-- `k`'s digits to the bytes from `DIG`, for `k`'s pointer at word 52. -/
 def recode : Prog isa := .seq (.block recInit) (.loop recByte .ne)
 
-/-- `r12` = the address of entry `r11` of the table. -/
+/-- `r12` = the address of entry `r10` of the table. -/
 def entryAddr : List Instr :=
-  [.movw .r12 (BitVec.ofNat 16 TBA), .dp .add .r12 .r12 (.shifted .r11 .lsl 7), .dp .add .r12 .r0 (.reg .r12)]
+  [.movw .r12 (BitVec.ofNat 16 TBA), .dp .add .r12 .r12 (.shifted .r10 .lsl 7), .dp .add .r12 .r0 (.reg .r12)]
 
 /-- `d` in slot 16, `A` (slots 0–3) to entry 0, `[2]A` with its `T` in slots 4–7, `A` in slots
 0–3 again, and the next entry's index. -/
 def oddTableInit (umaal : Bool) : Prog isa :=
   .seq (fieldCode false [.const 16 Spec.Ed25519.d]) <| .seq (pointTableWriteC TBA) <|
   .seq (Point16.doubleCall umaal) <| .seq (Point16.doubleTCall umaal) <|
-  .seq Point16.copyQCall (.seq (pointTableReadC TBA) (.block [.mov .r11 (.imm 1)]))
+  .seq Point16.copyQCall (.seq (pointTableReadC TBA) (.block [.mov .r10 (.imm 1)]))
 
-/-- Entry `r11` = entry `r11 - 1` (in slots 0–3) + `[2]A` (in slots 4–7). Z is set after
+/-- Entry `r10` = entry `r10 - 1` (in slots 0–3) + `[2]A` (in slots 4–7). Z is set after
 entry 7. -/
 def oddTableStep (umaal : Bool) : Prog isa :=
   .seq (Point16.addCall umaal)
-    (.seq (.block entryAddr) (.seq toTableCall (.block [.dp .add .r11 .r11 (.imm 1), .cmp .r11 (.imm 8)])))
+    (.seq (.block entryAddr) (.seq toTableCall (.block [.dp .add .r10 .r10 (.imm 1), .cmp .r10 (.imm 8)])))
 
 /-- Entries `m < 8` of the table at `TBA` are `[2m + 1]A`, for `A` in slots 0–3. -/
 def oddTable (umaal : Bool) : Prog isa := .seq (oddTableInit umaal) (.loop (oddTableStep umaal) .ne)
 
-/-- The digit below `r11` into `r10`, Z set if it is zero. -/
-def digitLoad : List Instr := [.dp .add .r3 .r0 (.reg .r11), .ldrb .r10 .r3 DIG, .cmp .r10 (.imm 0)]
+/-- The digit at position `r10` into `r3`. -/
+def digitGet : List Instr := [.dp .add .r3 .r0 (.reg .r10), .ldrb .r3 .r3 DIG]
 
-/-- The position `r11` moved down, the sum's `X : Y : Z` doubled, and that position's digit
+/-- The digit at position `r10` into `r3`, Z set if it is zero. -/
+def digitLoad : List Instr := digitGet ++ [.cmp .r3 (.imm 0)]
+
+/-- The position `r10` moved down, the sum's `X : Y : Z` doubled, and that position's digit
 loaded. -/
 def slideHead (umaal : Bool) : Prog isa :=
-  .seq (.block [.dp .sub .r11 .r11 (.imm 1)]) (.seq (Point16.doubleCall umaal) (.block digitLoad))
+  .seq (.block [.dp .sub .r10 .r10 (.imm 1)]) (.seq (Point16.doubleCall umaal) (.block digitLoad))
 
-/-- `r12` = the address of the entry of the odd digit `r10`, entry `(r10 - 1) / 2`: 64 bytes a
-unit of the digit, from `TBA - 64`. -/
+/-- `r12` = the address of the entry of the odd digit `d` at position `r10`, entry `(d - 1) / 2`:
+64 bytes a unit of the digit, from `TBA - 64`. No register outlives the calls before it but the
+position's, so the digit is loaded again. -/
 def digitAddr : List Instr :=
-  [.movw .r12 (BitVec.ofNat 16 (TBA - 64)), .dp .add .r12 .r12 (.shifted .r10 .lsl 6),
+  digitGet ++ [.movw .r12 (BitVec.ofNat 16 (TBA - 64)), .dp .add .r12 .r12 (.shifted .r3 .lsl 6),
     .dp .add .r12 .r0 (.reg .r12)]
 
-/-- The entry of the digit `r10` added to the sum: the sum to slots 4–7, the entry to slots
+/-- The entry of the digit at position `r10` added to the sum: the sum to slots 4–7, the entry to slots
 0–3, and their sum. -/
 def addEntry (umaal : Bool) : Prog isa :=
   .seq Point16.copyQCall (.seq (.seq (.block digitAddr) fromTableCall) (Point16.addCall umaal))
@@ -146,31 +150,31 @@ def addEntry (umaal : Bool) : Prog isa :=
 sum's `T` and the digit's entry added; for one that is, the sum's `T` only after digit 0. -/
 def slideTail (umaal : Bool) : Prog isa :=
   .ite .ne (.seq (Point16.doubleTCall umaal) (addEntry umaal))
-    (.seq (.block [.cmp .r11 (.imm 0)]) (.ite .eq (Point16.doubleTCall umaal) (.block [])))
+    (.seq (.block [.cmp .r10 (.imm 0)]) (.ite .eq (Point16.doubleTCall umaal) (.block [])))
 
 /-- One digit: the sum doubled, and the digit's entry added unless the digit is zero. Z is set
 after digit 0. -/
 def slideStep (umaal : Bool) : Prog isa :=
-  .seq (slideHead umaal) (.seq (slideTail umaal) (.block [.cmp .r11 (.imm 0)]))
+  .seq (slideHead umaal) (.seq (slideTail umaal) (.block [.cmp .r10 (.imm 0)]))
 
-/-- One position of the search for the top digit: the position `r11` moved down and its digit
+/-- One position of the search for the top digit: the position `r10` moved down and its digit
 loaded. Z is clear while the digit is zero and a position is left. -/
 def topStep : Prog isa :=
-  .seq (.block ([.dp .sub .r11 .r11 (.imm 1)] ++ digitLoad))
-    (.ite .eq (.block [.cmp .r11 (.imm 0)]) (.block [.cmp .r10 (.reg .r10)]))
+  .seq (.block ([.dp .sub .r10 .r10 (.imm 1)] ++ digitLoad))
+    (.ite .eq (.block [.cmp .r10 (.imm 0)]) (.block [.cmp .r3 (.reg .r3)]))
 
-/-- `r11` = the highest position whose digit is not zero (0 if every digit is zero), and `r10` =
+/-- `r10` = the highest position whose digit is not zero (0 if every digit is zero), and `r3` =
 its digit. -/
-def topDigit : Prog isa := .seq (.block [.mov .r11 (.imm 256)]) (.loop topStep .ne)
+def topDigit : Prog isa := .seq (.block [.mov .r10 (.imm 256)]) (.loop topStep .ne)
 
-/-- The sum's start: the entry of the top digit `r10`, or the identity if it is zero. -/
+/-- The sum's start: the entry of the top digit `r3`, or the identity if it is zero. -/
 def slideStart : Prog isa :=
-  .seq (.block [.cmp .r10 (.imm 0)])
+  .seq (.block [.cmp .r3 (.imm 0)])
     (.ite .ne (.seq (.block digitAddr) fromTableCall) (constPoint Spec.Ed25519.identity))
 
-/-- The digits below the top one, at `r11`, if any. -/
+/-- The digits below the top one, at `r10`, if any. -/
 def slideRest (umaal : Bool) : Prog isa :=
-  .seq (.block [.cmp .r11 (.imm 0)]) (.ite .ne (.loop (slideStep umaal) .ne) (.block []))
+  .seq (.block [.cmp .r10 (.imm 0)]) (.ite .ne (.loop (slideStep umaal) .ne) (.block []))
 
 /-- `[k]A` into slots 0–3, for `A` in slots 0–3 and the 32 bytes of `k` at `r12`: `k`'s pointer
 saved, the table, `k`'s digits, and the sum over them from the top one. -/
@@ -227,9 +231,9 @@ def verifyBody (umaal : Bool) : Prog isa :=
 def verifyHeaders : List Instr :=
   [.movw .r12 8160, .dp .add .r12 .r3 (.reg .r12),
     .str .r0 .r12 0, .str .r1 .r12 4, .str .r2 .r12 8, .mov .r0 (.reg .r3)]
-def verifySetup : List Instr := scalarSave .r3 ++ verifyHeaders ++ scratchAddr LRS ++ [.str .lr .r12 0]
+def verifySetup : List Instr := scalarSave .r3 ++ verifyHeaders
 def verifyFinish : List Instr :=
-  [.mov .r1 (.reg .r9)] ++ scratchAddr LRS ++ [.ldr .lr .r12 0] ++ scalarRestore ++ [.mov .r0 (.reg .r1)]
+  [.mov .r1 (.reg .r9)] ++ scalarRestore ++ [.mov .r0 (.reg .r1)]
 /-- `vg_ed25519_verify_equation` but its alignment. -/
 def verifyEquationBody (umaal : Bool) : Prog isa :=
   .seq (.block verifySetup) (.seq (verifyBody umaal) (.block verifyFinish))

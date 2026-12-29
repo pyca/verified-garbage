@@ -130,7 +130,7 @@ end
 /-! ## One `G` -/
 
 /-- The registers `G` writes. -/
-def gRegs : List Reg := [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12, .lr]
+def gRegs : List Reg := [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r2, .r12, .lr]
 
 /-- The memory after `G` on the words at `V + a`, …, `V + d`, with the message
 words at `Bk + x` and `Bk + y`. -/

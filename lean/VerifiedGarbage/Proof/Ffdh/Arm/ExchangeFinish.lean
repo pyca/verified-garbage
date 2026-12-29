@@ -164,7 +164,7 @@ theorem exchangeFinish_ok (s : State) {p : Inputs} {slots : List Nat} (accepted 
     (workspaceSep : Region.Disjoint ⟨State.addr p.base, 8 * p.len⟩ ⟨State.addr p.output, p.k⟩)
     (stackSep : Region.Disjoint ⟨State.addr s.sp, 72⟩ ⟨State.addr p.output, p.k⟩)
     (valueFit : numAt s.mem (State.addr p.base) p.w 6 < 2 ^ (8 * p.k))
-    (flag : s.gpr .r11 = if accepted then 1 else 0) :
+    (flag : s.gpr .r5 = if accepted then 1 else 0) :
     WP isa (.seq (.block VG.Impl.Ffdh.Arm.Domain.Exchange.saveResult)
       (.seq VG.Impl.Ffdh.Arm.Domain.Exchange.exportResult VG.Impl.Ffdh.Arm.Domain.Exchange.maskOutput)) s fun t =>
       t.gpr .r0 = (if accepted then 1 else 0) ∧ Spec.Rsa.bytesAt t.mem (State.addr p.output) p.k =

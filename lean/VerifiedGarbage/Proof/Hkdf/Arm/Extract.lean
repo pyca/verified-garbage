@@ -146,7 +146,7 @@ theorem xp_of {w : HVar} {f : Fns} {ns : List String} {s : State} (hp : (extract
 
 /-- The registers the prologue sets, and the callee-saved ones it does not
 save, which the code keeps from then on. -/
-abbrev xRegs : List Reg := [.r4, .r5, .r6, .r7, .r8, .r9, .r11]
+abbrev xRegs : List Reg := [.r4, .r5, .r6, .r8, .r9, .r10, .r11]
 
 theorem xRegs_pres : ∀ r ∈ xRegs, r ∈ preserved ∧ r ≠ .lr := by decide
 
@@ -166,8 +166,7 @@ structure XR (s t : State) : Prop where
   r4 : t.gpr .r4 = s.gpr .r2
   r5 : t.gpr .r5 = stackArg s 2
   r6 : t.gpr .r6 = stackArg s 0
-  r7 : t.gpr .r7 = s.gpr .r3
-  cs : ∀ r ∈ [Reg.r8, .r9, .r11], t.gpr r = s.gpr r
+  cs : ∀ r ∈ [Reg.r8, .r9, .r10, .r11], t.gpr r = s.gpr r
   saved : Spill.Saved t.mem (State.addr (fb s)) s.gpr xSaved
   frame : Frame [stkR s, prkR s] s.mem t.mem
 
@@ -215,7 +214,7 @@ theorem XR.keep {t t' : State} (h : XR s t) (hrd : t'.rd = t.rd) (hwr : t'.wr = 
     (hf : Frame ws t.mem t'.mem) (hw : ∀ r ∈ ws, Wk s r) : XR s t' := by
   have hfr := xFr_eq
   refine ⟨hrd.trans h.rd, hwr.trans h.wr, hsp.trans h.sp, hsy.trans h.sy, (hg _ (by decide)).trans h.r4,
-    (hg _ (by decide)).trans h.r5, (hg _ (by decide)).trans h.r6, (hg _ (by decide)).trans h.r7,
+    (hg _ (by decide)).trans h.r5, (hg _ (by decide)).trans h.r6,
     fun r hr => (hg r (by revert r; decide)).trans (h.cs r hr), h.saved.frame xSaved_slots hf
       fun r hr => wk_saved hp (hw r hr), h.frame.trans (hf.sub fun r hr => ?_)⟩
   rcases hw r hr with h | h | h
@@ -294,6 +293,7 @@ structure XA (s t : State) : Prop where
   r2 : t.gpr .r2 = s.gpr .r0
   r3 : t.gpr .r3 = s.gpr .r1
   r12 : t.gpr .r12 = fb s + BitVec.ofNat 32 xWork
+  r7 : t.gpr .r7 = s.gpr .r3
 
 section
 variable {w : HVar} {f : Fns} {s : State} (hp : XP w f s)
@@ -357,7 +357,7 @@ theorem pro_ok : WP isa (.block extractPro) (allocated xFr s) (XA s) := by
     rw [u₈.other _ (by decide), u₇.other _ (by decide), u₆.other _ (by decide), u₅.other _ (by decide)]
     exact r12₄
   have a0 : ∀ q, q ≠ .r12 → (allocated xFr s).gpr q = s.gpr q := fun _ h => allocated_gpr _ _ h
-  refine ⟨⟨?_, ?_, ?_, sy, ?_, ?_, ?_, ?_, fun r hr => ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨⟨?_, ?_, ?_, sy, ?_, ?_, ?_, fun r hr => ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rw [u₁₁.rd, u₁₀.rd, u₉.rd, u₈.rd, u₇.rd, u₆.rd, u₅.rd, rd₄]
   · rw [u₁₁.wr, u₁₀.wr, u₉.wr, u₈.wr, u₇.wr, u₆.wr, u₅.wr, u₄.wr, u₃.wr, wr₂, u₁.wr]; rfl
   · rw [u₁₁.sp, u₁₀.sp, u₉.sp, u₈.sp, u₇.sp, u₆.sp, u₅.sp, u₄.sp, u₃.sp, sp₂, u₁.sp]; rfl
@@ -366,10 +366,8 @@ theorem pro_ok : WP isa (.block extractPro) (allocated xFr s) (XA s) := by
   · upd_simp [u₁₁.other, u₁₀.other, u₉.other, u₈.other, u₇.other, u₆.gpr, u₅.mem, m₄]; exact hsa 2 (by decide)
   · upd_simp [u₁₁.other, u₁₀.other, u₉.other, u₈.other, u₇.other, u₆.other, u₅.gpr, m₄, argAddr0]
     have := hsa 0 (by decide); rwa [argAddr0] at this
-  · upd_simp [u₁₁.other, u₁₀.other, u₉.other, u₈.other, u₇.other, u₆.other, u₅.other, u₄.gpr, u₃.other, g₂,
-      u₁.other, a0]
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl
+    rcases hr with rfl | rfl | rfl | rfl
     all_goals upd_simp [u₁₁.other, u₁₀.other, u₉.other, u₈.other, u₇.other, u₆.other, u₅.other, u₄.other,
       u₃.other, g₂, u₁.other, a0]
   · intro q hq
@@ -385,6 +383,8 @@ theorem pro_ok : WP isa (.block extractPro) (allocated xFr s) (XA s) := by
   · upd_simp [u₁₁.other, u₁₀.other, u₉.other, u₈.gpr, u₇.other, u₆.other, u₅.other, u₄.other, u₃.other, g₂,
       u₁.other, a0]
   · upd_simp [u₁₁.gpr, u₁₀.other, u₉.other, r12₈]
+  · upd_simp [u₁₁.other, u₁₀.other, u₉.other, u₈.other, u₇.other, u₆.other, u₅.other, u₄.gpr, u₃.other, g₂,
+      u₁.other, a0]
 
 omit hp in
 /-- A part of the frame after the save area. -/
@@ -449,6 +449,7 @@ structure XI (w : HVar) (s t : State) : Prop where
   xr : XR s t
   inn : w.ok.hH.SH.Repr t.mem (fA s xIn) (xorPad (k0Of w s) ipad)
   out : w.ok.hH.SH.Repr t.mem (fA s xOut) (xorPad (k0Of w s) opad)
+  r7 : t.gpr .r7 = s.gpr .r3
 
 theorem init_args (hw : HOk w) {t u : State} (h : XA s t) {v : BitVec 32} (hu : Upd t u .lr v) :
     AnyArgs w.ok.hH.SH (w.F.W + w.F.H.S) u (fb s + BitVec.ofNat 32 xIn) (fb s + BitVec.ofNat 32 xOut) (s.gpr .r0)
@@ -532,7 +533,7 @@ theorem init_ok (hw : HOk w) {t : State} (h : XA s t) :
       · exact stk24_wk hp ku.sp
   rw [hu.mem, k.saltB hp, e0] at hi
   rw [hu.mem, k.saltB hp, e1] at ho
-  exact ⟨k', hi, ho⟩
+  exact ⟨k', hi, ho, by rw [ha.cs _ (by decide) (by decide), hu.other _ (by decide), h.r7]⟩
 
 /-! ## `update` -/
 
@@ -543,16 +544,17 @@ structure XUA (w : HVar) (s t : State) : Prop where
   r1 : t.gpr .r1 = s.gpr .r2
   r2 : t.gpr .r2 = BitVec.ofNat 32 w.F.H.B
   r3 : t.gpr .r3 = 0
-  r10 : t.gpr .r10 = fb s + BitVec.ofNat 32 xWork
+  r12 : t.gpr .r12 = fb s + BitVec.ofNat 32 xWork
 
 /-- After `update`: the inner state holds the input keying material too. -/
 structure XU (w : HVar) (s t : State) : Prop where
   xr : XR s t
   inn : w.ok.hH.SH.Repr t.mem (fA s xIn) (xorPad (k0Of w s) ipad ++ ikmOf s)
   out : w.ok.hH.SH.Repr t.mem (fA s xOut) (xorPad (k0Of w s) opad)
+  r7 : t.gpr .r7 = s.gpr .r3
 
 theorem updArgs_ok {t : State} (h : XI w s t) : WP isa (.block extractUpd) t (XUA w s) := by
-  obtain ⟨k, hI, hO⟩ := h
+  obtain ⟨k, hI, hO, h7⟩ := h
   unfold extractUpd
   refine wp_addSp (by decide) fun t₁ u₁ => wp_addi (by decide) fun t₂ u₂ => wp_movr fun t₃ u₃ => ?_
   have k₃ : XR s t₃ := ((k.upd hp u₁ (by decide)).upd hp u₂ (by decide)).upd hp u₃ (by decide)
@@ -562,7 +564,8 @@ theorem updArgs_ok {t : State} (h : XI w s t) : WP isa (.block extractUpd) t (XU
   have k₆ : XR s t₆ := ((k₃.upd hp u₄ (by decide)).upd hp u₅ (by decide)).upd hp u₆ (by decide)
   have m₆ : t₆.mem = t.mem := by rw [u₆.mem, u₅.mem, u₄.mem, u₃.mem, u₂.mem, u₁.mem]
   have h12 : t₁.gpr .r12 = fb s := by rw [u₁.gpr, k.sp, BitVec.add_zero]
-  refine ⟨⟨k₆, by rw [m₆]; exact hI, by rw [m₆]; exact hO⟩, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨⟨k₆, by rw [m₆]; exact hI, by rw [m₆]; exact hO, by
+    upd_simp [u₆.other, u₅.other, u₄.other, u₃.other, u₂.other, u₁.other, h7]⟩, ?_, ?_, ?_, ?_, ?_⟩
   · upd_simp [u₆.other, u₅.other, u₄.other, u₃.other, u₂.gpr, h12]
   · upd_simp [u₆.other, u₅.other, u₄.other, u₃.gpr, u₂.other, u₁.other, k.r4]
   · upd_simp [u₆.other, u₅.other, u₄.gpr, u₃.mem, u₂.mem, u₁.mem]
@@ -584,7 +587,7 @@ theorem ikm_lt : w.F.H.B + (s.gpr .r3).toNat < 2 ^ 32 := by
 
 theorem upd_args (hw : HOk w) {t u : State} (h : XUA w s t) {v : BitVec 32} (hu : Upd t u .lr v) :
     Proof.Pbkdf2.Whole.Arm.UpdL w.ok.hH u (fb s + BitVec.ofNat 32 xIn) (s.gpr .r2) (fb s + BitVec.ofNat 32 xWork)
-      (s.gpr .r3).toNat := by
+      (s.gpr .r3).toNat true := by
   have k := h.xi.xr
   have hfr := xFr_eq; have hS := hw.hS; have hWb := hw.hWb; have hxi := xIn_eq; have hxw := xWork_eq
   have hfN := fbN' hp
@@ -596,8 +599,8 @@ theorem upd_args (hw : HOk w) {t u : State} (h : XUA w s t) {v : BitVec 32} (hu 
   exact
     { r0 := by rw [hu.other _ (by decide)]; exact h.r0
       r1 := by rw [hu.other _ (by decide)]; exact h.r1
-      r7 := by rw [hu.other _ (by decide), k.r7, BitVec.ofNat_toNat, BitVec.setWidth_eq]
-      r10 := by rw [hu.other _ (by decide)]; exact h.r10
+      r7 := by rw [hu.other _ (by decide), h.xi.r7, BitVec.ofNat_toNat, BitVec.setWidth_eq]
+      rsc := by show u.gpr .r12 = _; rw [hu.other _ (by decide)]; exact h.r12
       hlen := (s.gpr .r3).isLt
       sp16 := by
         rw [ku.sp]; have h1 : (fb s).toNat + xFr = s.sp.toNat := hp.st.fbN; have := hp.sp
@@ -649,7 +652,7 @@ theorem upd_ok (hw : HOk w) {t : State} (h : XUA w s t) : WP isa (callUpd .r5 f)
   have hl : (xorPad (k0Of w s) ipad).length = w.F.H.B := by
     rw [Proof.Hmac.Common.xorPad_length, blockKey_len hw]
   have hBl := ikm_lt hp (w := w)
-  refine ⟨k', ?_, ?_⟩
+  refine ⟨k', ?_, ?_, by rw [af.cs _ (by decide) (by decide), hu.other _ (by decide), h.xi.r7]⟩
   · have := hr (xorPad (k0Of w s) ipad) (by rw [hm, e0]; exact h.xi.inn) (by
       rw [Pbkdf2.Stream.Arm.count, hu.other _ (by decide), hu.other _ (by decide), h.r3, h.r2, hl]
       exact append_zero (by omega_using [hBl]))
@@ -670,12 +673,14 @@ theorem upd_ok (hw : HOk w) {t : State} (h : XUA w s t) : WP isa (callUpd .r5 f)
 
 /-- After `finalize`'s arguments. -/
 structure XFA (w : HVar) (s t : State) : Prop where
-  xu : XU w s t
+  xr : XR s t
+  inn : w.ok.hH.SH.Repr t.mem (fA s xIn) (xorPad (k0Of w s) ipad ++ ikmOf s)
+  out : w.ok.hH.SH.Repr t.mem (fA s xOut) (xorPad (k0Of w s) opad)
   r0 : t.gpr .r0 = fb s + BitVec.ofNat 32 xIn
   r1 : t.gpr .r1 = fb s + BitVec.ofNat 32 xOut
   r2 : t.gpr .r2 = BitVec.ofNat 32 w.F.H.B + s.gpr .r3
   r3 : t.gpr .r3 = 0
-  r10 : t.gpr .r10 = stackArg s 0
+  r7 : t.gpr .r7 = stackArg s 0
   r12 : t.gpr .r12 = fb s + BitVec.ofNat 32 xWork
 
 /-- After `finalize`: `PRK`. -/
@@ -684,7 +689,7 @@ structure XF (w : HVar) (s t : State) : Prop where
   prk : bytesAt t.mem (State.addr (stackArg s 0)) w.F.H.D = hmacBlockKey w.ok.hH.SH.H (k0Of w s) (ikmOf s)
 
 theorem finArgs_ok {t : State} (h : XU w s t) : WP isa (.block extractFin) t (XFA w s) := by
-  obtain ⟨k, hI, hO⟩ := h
+  obtain ⟨k, hI, hO, h7⟩ := h
   unfold extractFin
   refine wp_addSp (by decide) fun t₁ u₁ => wp_addi (by decide) fun t₂ u₂ => wp_addi (by decide) fun t₃ u₃ => ?_
   have k₃ : XR s t₃ := ((k.upd hp u₁ (by decide)).upd hp u₂ (by decide)).upd hp u₃ (by decide)
@@ -697,10 +702,10 @@ theorem finArgs_ok {t : State} (h : XU w s t) : WP isa (.block extractFin) t (XF
       (by decide)
   have m₈ : t₈.mem = t.mem := by rw [u₈.mem, u₇.mem, u₆.mem, u₅.mem, u₄.mem, u₃.mem, u₂.mem, u₁.mem]
   have h12 : t₁.gpr .r12 = fb s := by rw [u₁.gpr, k.sp, BitVec.add_zero]
-  refine ⟨⟨k₈, by rw [m₈]; exact hI, by rw [m₈]; exact hO⟩, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨k₈, by rw [m₈]; exact hI, by rw [m₈]; exact hO, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · upd_simp [u₈.other, u₇.other, u₆.other, u₅.other, u₄.other, u₃.other, u₂.gpr, h12]
   · upd_simp [u₈.other, u₇.other, u₆.other, u₅.other, u₄.other, u₃.gpr, u₂.other, h12]
-  · upd_simp [u₈.other, u₇.other, u₆.other, u₅.gpr, u₄.gpr, u₄.other, u₃.other, u₂.other, u₁.other, k.r7,
+  · upd_simp [u₈.other, u₇.other, u₆.other, u₅.gpr, u₄.gpr, u₄.other, u₃.other, u₂.other, u₁.other, h7,
       u₃.mem, u₂.mem, u₁.mem]
     rw [k.tabW hp (by decide), hp.tB]
   · upd_simp [u₈.other, u₇.other, u₆.gpr]; rfl
@@ -710,7 +715,7 @@ theorem finArgs_ok {t : State} (h : XU w s t) : WP isa (.block extractFin) t (XF
 theorem fin_args (hw : HOk w) {t u : State} (h : XFA w s t) {v : BitVec 32} (hu : Upd t u .lr v) :
     Proof.Pbkdf2.Whole.Arm.HfArgs w.ok.hH.SH w.ok.Wf u (fb s + BitVec.ofNat 32 xIn) (fb s + BitVec.ofNat 32 xOut)
       (stackArg s 0) (fb s + BitVec.ofNat 32 xWork) := by
-  have k := h.xu.xr
+  have k := h.xr
   have hfr := xFr_eq; have hS := hw.hS; have hW := hw.hW; have hxi := xIn_eq; have hxo := xOut_eq
   have hxw := xWork_eq; have hfN := fbN' hp; have hsb := stateBytes_eq w
   have hdb : w.ok.hH.SH.digestBytes = w.F.H.D := w.ok.hH.hD
@@ -726,7 +731,7 @@ theorem fin_args (hw : HOk w) {t u : State} (h : XFA w s t) {v : BitVec 32} (hu 
   exact
     { r0 := by rw [hu.other _ (by decide)]; exact h.r0
       r1 := by rw [hu.other _ (by decide)]; exact h.r1
-      r10 := by rw [hu.other _ (by decide)]; exact h.r10
+      r7 := by rw [hu.other _ (by decide)]; exact h.r7
       r12 := by rw [hu.other _ (by decide)]; exact h.r12
       sp := by
         rw [ku.sp]; have h1 : (fb s).toNat + xFr = s.sp.toNat := hp.st.fbN; have := hp.sp
@@ -767,7 +772,7 @@ theorem fin_args (hw : HOk w) {t u : State} (h : XFA w s t) {v : BitVec 32} (hu 
       nsc := by rw [fbN hp (by decide)]; omega_using [hW, hfr, hfN, hxw] }
 
 theorem fin_ok (hw : HOk w) {t : State} (h : XFA w s t) : WP isa (callFin .r5 f) t (XF w s) := by
-  have k := h.xu.xr
+  have k := h.xr
   have hfr := xFr_eq; have hS := hw.hS; have hW := hw.hW; have hxi := xIn_eq; have hxo := xOut_eq
   have hxw := xWork_eq; have hfN := fbN' hp; have hsb := stateBytes_eq w
   have hdb : w.ok.hH.SH.digestBytes = w.F.H.D := w.ok.hH.hD
@@ -800,12 +805,12 @@ theorem fin_ok (hw : HOk w) {t : State} (h : XFA w s t) : WP isa (callFin .r5 f)
   have hil : (ikmOf s).length = (s.gpr .r3).toNat := Proof.Hmac.Common.bytesAt_length _ _ _
   have hBl := ikm_lt hp (w := w)
   have := hpost (k0Of w s) (ikmOf s) hl (by rw [hl, hil, w.ok.hH.hB]; omega_using [hBl])
-    (by rw [hm, e0]; exact h.xu.inn)
+    (by rw [hm, e0]; exact h.inn)
     (by rw [hu.other _ (by decide), hu.other _ (by decide), h.r3, h.r2, hil, w.ok.hH.hB,
           show BitVec.ofNat 32 w.F.H.B + s.gpr .r3 = BitVec.ofNat 32 (w.F.H.B + (s.gpr .r3).toNat) by
             rw [BitVec.ofNat_add, BitVec.ofNat_toNat, BitVec.setWidth_eq]]
         exact append_zero (by omega_using [hBl]))
-    (by rw [hm, e1]; exact h.xu.out)
+    (by rw [hm, e1]; exact h.out)
   rw [hdb] at this
   exact ⟨k', this⟩
 
@@ -918,7 +923,7 @@ theorem extract_ct (hw : HOk w) (hns : ∀ n ∈ [w.F.hiAnyN, w.F.H.updN, w.F.hf
     tcall_rel (fun x y ⟨xa, xa'⟩ => ⟨tabFn hp xa.xi.xr (j := 1) (by decide) hp.tm.2.1 hp.tok.u,
         tabFn hp' xa'.xi.xr (j := 1) (by decide) hp'.tm.2.1 hp'.tok.u, by rw [xa.xi.xr.r5, xa'.xi.xr.r5, qa2],
         by rw [xa.xi.xr.sy, xa'.xi.xr.sy, hsy _ (by simp)], by rw [xa.xi.xr.sp, xa'.xi.xr.sp, hfb]⟩)
-      (Proof.Pbkdf2.Whole.Arm.upd_rel w.ok.hH (sp := fb e) fun u u' hu => by
+      (Proof.Pbkdf2.Whole.Arm.upd_rel (hi := true) w.ok.hH (sp := fb e) fun u u' hu => by
         obtain ⟨x, x', ⟨xa, xa'⟩, v, v'⟩ := hu
         have := upd_args hp' hw xa' v'
         rw [hfb, ← q2, ← q3] at this
@@ -931,16 +936,16 @@ theorem extract_ct (hw : HOk w) (hns : ∀ n ∈ [w.F.hiAnyN, w.F.H.updN, w.F.hf
     rel_blk fin_ck fun x y ⟨xu, xu'⟩ => ⟨by rw [xu.xr.sp, xu'.xr.sp, hfb], fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; rw [xu.xr.r5, xu'.xr.r5, qa2]⟩
   have c3 : RelCT isa (fun x y => XFA w e x ∧ XFA w e' y) (callFin .r5 f) fun _ _ => True :=
-    tcall_rel (fun x y ⟨xa, xa'⟩ => ⟨tabFn hp xa.xu.xr (j := 2) (by decide) hp.tm.2.2 hp.tok.f,
-        tabFn hp' xa'.xu.xr (j := 2) (by decide) hp'.tm.2.2 hp'.tok.f, by rw [xa.xu.xr.r5, xa'.xu.xr.r5, qa2],
-        by rw [xa.xu.xr.sy, xa'.xu.xr.sy, hsy _ (by simp)], by rw [xa.xu.xr.sp, xa'.xu.xr.sp, hfb]⟩)
+    tcall_rel (fun x y ⟨xa, xa'⟩ => ⟨tabFn hp xa.xr (j := 2) (by decide) hp.tm.2.2 hp.tok.f,
+        tabFn hp' xa'.xr (j := 2) (by decide) hp'.tm.2.2 hp'.tok.f, by rw [xa.xr.r5, xa'.xr.r5, qa2],
+        by rw [xa.xr.sy, xa'.xr.sy, hsy _ (by simp)], by rw [xa.xr.sp, xa'.xr.sp, hfb]⟩)
       (Proof.Pbkdf2.Whole.Arm.hf_rel w.ok.hf (sp := fb e) fun u u' hu => by
         obtain ⟨x, x', ⟨xa, xa'⟩, v, v'⟩ := hu
         have := fin_args hp' hw xa' v'
         rw [hfb, ← qa0] at this
         exact ⟨fin_args hp hw xa v, this, by rw [v.other _ (by decide), v'.other _ (by decide), xa.r2, xa'.r2, q3],
           by rw [v.other _ (by decide), v'.other _ (by decide), xa.r3, xa'.r3],
-          by rw [v.sp, xa.xu.xr.sp], by rw [v'.sp, xa'.xu.xr.sp, hfb]⟩)
+          by rw [v.sp, xa.xr.sp], by rw [v'.sp, xa'.xr.sp, hfb]⟩)
   have b4 : RelCT isa (fun x y => XF w e x ∧ XF w e' y) (.block extractEpi) fun _ _ => True :=
     rel_blk epi_ck fun x y ⟨xf, xf'⟩ => ⟨by rw [xf.xr.sp, xf'.xr.sp, hfb], fun _ h => absurd h List.not_mem_nil⟩
   exact r1.seq ((rel_both c1 (fun _ h => init_ok hp hw h) (fun _ h => init_ok hp' hw h)).seq

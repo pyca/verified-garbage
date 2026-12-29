@@ -341,7 +341,7 @@ theorem candidateRun_ok (c : Cand) {p : SearchPublic} {o s : State} {used remain
   · exact h.frame.trans (hcallL.sub (call_changes hi c.stack))
   · exact (hreg .r8 (by decide) (by decide) (by decide)).trans h.r8
   · exact (hreg .r9 (by decide) (by decide) (by decide)).trans h.r9
-  · exact (hreg .r11 (by decide) (by decide) (by decide)).trans h.r11
+  · exact (hreg .r10 (by decide) (by decide) (by decide)).trans h.r10
   · have eB : Spec.Rsa.bytesAt u.mem (BitVec.setWidth 64 p.ep) p.elen = p.eB := by
       change Spec.Rsa.bytesAt u.mem (State.addr p.ep) p.elen = _
       rw [hi.e_frame hfu, ← hi.2]; rfl

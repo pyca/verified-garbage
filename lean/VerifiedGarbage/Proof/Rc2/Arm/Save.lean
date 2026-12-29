@@ -22,11 +22,11 @@ open VG VG.Arm VG.Arm.RegUpd VG.Impl.Rc2.Arm VG.Proof.Rc2.Word32
 theorem wordReg_separate (i : Nat) :
     wordReg i ≠ .r12 ∧ wordReg i ≠ .r3 ∧ wordReg i ≠ .r2 ∧ wordReg i ≠ .r0 ∧
     wordReg i ≠ .r1 ∧ wordReg i ≠ .r8 ∧ wordReg i ≠ .r9 ∧
-    wordReg i ≠ .r10 ∧ wordReg i ≠ .r11 := by
+    wordReg i ≠ .r10 := by
   have h : ∀ j < 4,
       wordReg j ≠ .r12 ∧ wordReg j ≠ .r3 ∧ wordReg j ≠ .r2 ∧ wordReg j ≠ .r0 ∧
       wordReg j ≠ .r1 ∧ wordReg j ≠ .r8 ∧ wordReg j ≠ .r9 ∧
-      wordReg j ≠ .r10 ∧ wordReg j ≠ .r11 := by decide
+      wordReg j ≠ .r10 := by decide
   simpa only [wordReg, Nat.mod_mod] using h (i % 4) (Nat.mod_lt _ (by decide))
 
 theorem wordReg_ne_lr (i : Nat) : wordReg i ≠ .lr := by
@@ -72,7 +72,7 @@ theorem mixInputs_ok (s : State) (i j : Nat) (hj : j < 64)
       s'.gpr .r10 = (s.gpr (wordReg (i + 3)) &&& s.gpr (wordReg (i + 2))) +
         (~~~(s.gpr (wordReg (i + 3))) &&& s.gpr (wordReg (i + 1))) ∧
       s'.gpr .r8 = ((Spec.Rc2.scheduleAt s.mem (State.addr (s.gpr .r0))).getD j 0).setWidth 32 ∧
-      Keep [.r8, .r9, .r10, .r11] s s' := by
+      Keep [.r3, .r8, .r9, .r10] s s' := by
   have h₁ := wordReg_separate (i + 1)
   have h₂ := wordReg_separate (i + 2)
   have h₃ := wordReg_separate (i + 3)
@@ -90,8 +90,7 @@ theorem mixInputs_ok (s : State) (i j : Nat) (hj : j < 64)
        gpr_setReg,
       mem_setReg, rd_setReg,
       wr_setReg, loOff, hiOff, lo, hi, ite_true, ite_false,
-      h₁.2.2.2.2.2.2.2.1, h₁.2.2.2.2.2.2.2.2,
-      h₃.2.2.2.2.2.2.2.1, h₃.2.2.2.2.2.2.2.2]
+      h₁.2.1, h₁.2.2.2.2.2.2.2, h₃.2.1, h₃.2.2.2.2.2.2.2]
     rfl, ?_⟩
   refine ⟨?_, ?_, ?_⟩
   · simp only [gpr_setReg, reduceCtorEq, ite_true,
@@ -115,14 +114,14 @@ theorem mixInputs_ok (s : State) (i j : Nat) (hj : j < 64)
 def Words (s : State) (v : Spec.Rc2.State) : Prop :=
   ∀ i < 4, s.gpr (wordReg i) = (v.getD i 0).setWidth 32
 
-def temps : List Reg := [.r12, .r3, .r8, .r9, .r10, .r11, .lr]
+def temps : List Reg := [.r12, .r3, .r8, .r9, .r10, .lr]
 def roundWrites : List Reg := temps ++ [.r4, .r5, .r6, .r7]
 
 theorem wordReg_not_temps (i : Nat) : wordReg i ∉ temps := by
   have h := wordReg_separate i
   simp only [temps, List.mem_cons, List.not_mem_nil, or_false, not_or]
   exact ⟨h.1, h.2.1, h.2.2.2.2.2.1, h.2.2.2.2.2.2.1,
-    h.2.2.2.2.2.2.2.1, h.2.2.2.2.2.2.2.2, wordReg_ne_lr i⟩
+    h.2.2.2.2.2.2.2, wordReg_ne_lr i⟩
 
 theorem wordReg_mem_roundWrites (i : Nat) : wordReg i ∈ roundWrites := by
   have h : ∀ j < 4, wordReg j ∈ roundWrites := by decide
@@ -211,7 +210,7 @@ theorem mix_ok (s : State) (v : Spec.Rc2.State) (hv : Words s v)
   rw [WP.block_append_iff]
   have sep := wordReg_separate i
   obtain ⟨s₂, run₂, out₂, keep₂⟩ := addInputs_ok s₁ (wordReg i)
-    sep.2.2.2.2.2.2.2.1
+    sep.2.2.2.2.2.2.2
   refine WP.of_runBlock ⟨s₂, run₂, ?_⟩
   let x := v.getD i 0 + (Spec.Rc2.scheduleAt s.mem (State.addr (s.gpr .r0))).getD j 0 +
     (v.getD ((i + 3) % 4) 0 &&& v.getD ((i + 2) % 4) 0) +
@@ -220,8 +219,8 @@ theorem mix_ok (s : State) (v : Spec.Rc2.State) (hv : Words s v)
   have value₂ : s₂.gpr (wordReg i) = x.setWidth 32 := by
     rw [out₂, key₁, composite₁, keep₁.reg (wordReg i) (by
       simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]
-      exact ⟨sep.2.2.2.2.2.1, sep.2.2.2.2.2.2.1,
-        sep.2.2.2.2.2.2.2.1, sep.2.2.2.2.2.2.2.2⟩), hv i hi,
+      exact ⟨sep.2.1, sep.2.2.2.2.2.1, sep.2.2.2.2.2.2.1,
+        sep.2.2.2.2.2.2.2⟩), hv i hi,
       wordmod (i + 3), wordmod (i + 2), wordmod (i + 1),
       hv _ (Nat.mod_lt _ (by decide)), hv _ (Nat.mod_lt _ (by decide)),
       hv _ (Nat.mod_lt _ (by decide))]
@@ -256,7 +255,7 @@ theorem wordReg_offset_ne (i : Nat) (hi : i < 4) (d : Nat) (hd : 1 ≤ d) (hd' :
   have := (wordReg_injective _ (Nat.mod_lt _ (by decide)) i hi).mp he
   omega_using [hd, hd', this]
 
-theorem keep_inputs {s s' : State} (h : Keep [.r8, .r9, .r10, .r11] s s') (i : Nat) :
+theorem keep_inputs {s s' : State} (h : Keep [.r3, .r8, .r9, .r10] s s') (i : Nat) :
     Keep (wordReg i :: temps) s s' := h.weaken (by
   intro r hr
   apply List.mem_cons_of_mem
@@ -299,7 +298,7 @@ theorem reverseMix_ok (s : State) (v : Spec.Rc2.State) (hv : Words s v)
     rw [keep₁.rd, keep₁.wr, ptr₁]; exact readable
   obtain ⟨s₂, run₂, composite₂, key₂, keep₂⟩ := mixInputs_ok s₁ i j hj (by rw [ptr₁]; exact fit) read₁
   refine WP.of_runBlock ⟨s₂, run₂, ?_⟩
-  obtain ⟨s₃, run₃, out₃, keep₃⟩ := subInputs_ok s₂ (wordReg i) sep.2.2.2.2.2.2.2.1
+  obtain ⟨s₃, run₃, out₃, keep₃⟩ := subInputs_ok s₂ (wordReg i) sep.2.2.2.2.2.2.2
   refine WP.of_runBlock ⟨s₃, run₃, ?_⟩
   have other (d : Nat) (hd : 1 ≤ d) (hd' : d < 4) :
       s₁.gpr (wordReg (i + d)) = (v.getD ((i + d) % 4) 0).setWidth 32 := by
@@ -310,8 +309,8 @@ theorem reverseMix_ok (s : State) (v : Spec.Rc2.State) (hv : Words s v)
     exact hv _ (Nat.mod_lt _ (by decide))
   have keptWord := keep₂.reg (wordReg i) (by
     simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]
-    exact ⟨sep.2.2.2.2.2.1, sep.2.2.2.2.2.2.1,
-      sep.2.2.2.2.2.2.2.1, sep.2.2.2.2.2.2.2.2⟩)
+    exact ⟨sep.2.1, sep.2.2.2.2.2.1, sep.2.2.2.2.2.2.1,
+      sep.2.2.2.2.2.2.2⟩)
   have value₃ : s₃.gpr (wordReg i) =
       ((v.getD i 0).rotateRight (Spec.Rc2.rotation i) -
         (Spec.Rc2.scheduleAt s.mem (State.addr (s.gpr .r0))).getD j 0 -
@@ -381,7 +380,10 @@ theorem mash_ok (direction : Spec.Rc2.Direction) (s : State)
   have ptr₁ := keep₁.reg .r0 (by decide)
   have read₁ : InRegions (s₁.rd ++ s₁.wr) (State.addr (s₁.gpr .r0)) 128 := by
     rw [keep₁.rd, keep₁.wr, ptr₁]; exact readable
-  apply WP.mono (keyLookup_ok s₁ (by rw [ptr₁]; exact fit) read₁)
+  have small (j : Nat) (hj : j < 4) : (s₁.gpr (wordReg j)).toNat < 2 ^ 16 := by
+    rw [hv.preserve keep₁ j hj, BitVec.toNat_setWidth]
+    exact Nat.lt_of_le_of_lt (Nat.mod_le _ _) (BitVec.isLt _)
+  apply WP.mono (keyLookup_ok s₁ (by rw [ptr₁]; exact fit) read₁ (small 0 (by decide)) (small 1 (by decide)))
   intro s₂ h₂
   let k := Spec.Rc2.scheduleAt s.mem (State.addr (s.gpr .r0))
   let key := k.getD ((v.getD ((i + 3) % 4) 0 &&& 63).toNat) 0

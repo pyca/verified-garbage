@@ -125,7 +125,7 @@ theorem addKey_run (r : Reg) (hr : r ≠ .r12) (s : State) (hm : MaskOk s) :
 abbrev rk (z : Spec.Idea.Schedule) (j i : Nat) : Spec.Idea.Word := z.getD (6 * j + i) 0
 
 /-- The written registers of a round. -/
-abbrev roundWrites : List Reg := [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11]
+abbrev roundWrites : List Reg := [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .lr]
 
 theorem round_run (j : Nat) (hj : j < 8) (b c : Reg)
     (hb : (b == .r5 && c == .r6 || b == .r6 && c == .r5) = true)
@@ -136,7 +136,7 @@ theorem round_run (j : Nat) (hj : j < 8) (b c : Reg)
         c b s' ∧
       Keep roundWrites s s' := by
   -- What the two registers are not.
-  obtain nb : ∀ r ∈ [Reg.r0, .r4, .r7, .r8, .r9, .r10, .r11, .r12], b ≠ r ∧ c ≠ r := by
+  obtain nb : ∀ r ∈ [Reg.r0, .r4, .r7, .r8, .r9, .r10, .lr, .r12], b ≠ r ∧ c ≠ r := by
     intro r hr
     rcases Bool.or_eq_true _ _ |>.mp hb with h | h <;>
       simp only [Bool.and_eq_true, beq_iff_eq] at h <;> obtain ⟨rfl, rfl⟩ := h <;>
@@ -154,10 +154,10 @@ theorem round_run (j : Nat) (hj : j < 8) (b c : Reg)
   obtain ⟨b8, c8⟩ := nb .r8 (by simp)
   obtain ⟨b9, c9⟩ := nb .r9 (by simp)
   obtain ⟨b10, c10⟩ := nb .r10 (by simp)
-  obtain ⟨b11, c11⟩ := nb .r11 (by simp)
+  obtain ⟨b11, c11⟩ := nb .lr (by simp)
   obtain ⟨b12, c12⟩ := nb .r12 (by simp)
   obtain kb : ∀ {rs : List Reg} {s s' : State}, Keep rs s s' →
-      (∀ r ∈ rs, r ∈ [Reg.r4, .r7, .r8, .r9, .r10, .r11]) → s'.gpr b = s.gpr b ∧ s'.gpr c = s.gpr c :=
+      (∀ r ∈ rs, r ∈ [Reg.r4, .r7, .r8, .r9, .r10, .lr]) → s'.gpr b = s.gpr b ∧ s'.gpr c = s.gpr c :=
     fun {rs s s'} e h => ⟨e.reg b fun hm => by
         rcases List.mem_cons.mp (h b hm) with h' | h' <;> simp_all,
       e.reg c fun hm => by rcases List.mem_cons.mp (h c hm) with h' | h' <;> simp_all⟩
@@ -194,29 +194,29 @@ theorem round_run (j : Nat) (hj : j < 8) (b c : Reg)
   obtain ⟨s₁₁, h₁₁, v₁₁, e₁₁⟩ := mul_run .r10 .r10 .r9 (by decide) s₁₀
     (r12 e₁₀ (by decide) (r12 e₉ (by decide) m₈))
   -- t₁
-  obtain ⟨s₁₂, h₁₂, v₁₂, e₁₂⟩ := dp_run .eor .r11 b .r7 s₁₁
-  obtain ⟨s₁₃, h₁₃, v₁₃, e₁₃⟩ := dp_run .add .r11 .r11 .r10 s₁₂
-  obtain e₈₁₃ : Keep [.r8, .r9, .r10, .r11] s₈ s₁₃ :=
+  obtain ⟨s₁₂, h₁₂, v₁₂, e₁₂⟩ := dp_run .eor .lr b .r7 s₁₁
+  obtain ⟨s₁₃, h₁₃, v₁₃, e₁₃⟩ := dp_run .add .lr .lr .r10 s₁₂
+  obtain e₈₁₃ : Keep [.r8, .r9, .r10, .lr] s₈ s₁₃ :=
     ((((e₉.weaken (by decide)).trans (e₁₀.weaken (by decide))).trans (e₁₁.weaken (by decide))).trans
       (e₁₂.weaken (by decide))).trans (e₁₃.weaken (by decide))
   obtain ⟨s₁₄, h₁₄, v₁₄, e₁₄⟩ := loadKey_run .r9 (6 * j + 5) (by omega_using [hj]) s₁₃ (k₈.keep e₈₁₃ (by decide))
-  obtain ⟨s₁₅, h₁₅, v₁₅, e₁₅⟩ := mul_run .r11 .r11 .r9 (by decide) s₁₄
+  obtain ⟨s₁₅, h₁₅, v₁₅, e₁₅⟩ := mul_run .lr .lr .r9 (by decide) s₁₄
     (r12 e₁₄ (by decide) (r12 e₈₁₃ (by decide) m₈))
   -- The outputs.
-  obtain ⟨s₁₆, h₁₆, v₁₆, e₁₆⟩ := dp_run .add .r10 .r10 .r11 s₁₅
+  obtain ⟨s₁₆, h₁₆, v₁₆, e₁₆⟩ := dp_run .add .r10 .r10 .lr s₁₅
   obtain ⟨s₁₇, h₁₇, v₁₇, e₁₇⟩ := dp_run .and .r10 .r10 .r12 s₁₆
-  obtain ⟨s₁₈, h₁₈, v₁₈, e₁₈⟩ := dp_run .eor .r4 .r4 .r11 s₁₇
-  obtain ⟨s₁₉, h₁₉, v₁₉, e₁₉⟩ := dp_run .eor c c .r11 s₁₈
+  obtain ⟨s₁₈, h₁₈, v₁₈, e₁₈⟩ := dp_run .eor .r4 .r4 .lr s₁₇
+  obtain ⟨s₁₉, h₁₉, v₁₉, e₁₉⟩ := dp_run .eor c c .lr s₁₈
   obtain ⟨s₂₀, h₂₀, v₂₀, e₂₀⟩ := dp_run .eor b b .r10 s₁₉
   obtain ⟨s₂₁, h₂₁, v₂₁, e₂₁⟩ := dp_run .eor .r7 .r7 .r10 s₂₀
   simp only at v₉ v₁₂ v₁₃ v₁₆ v₁₇ v₁₈ v₁₉ v₂₀ v₂₁
   refine ⟨s₂₁, ?_, ?_, ?_⟩
   · simp only [roundWith]
-    obtain t : runBlock isa ([.dp .add .r10 .r10 (.reg .r11), .dp .and .r10 .r10 (.reg .r12),
-        .dp .eor .r4 .r4 (.reg .r11), .dp .eor c c (.reg .r11),
+    obtain t : runBlock isa ([.dp .add .r10 .r10 (.reg .lr), .dp .and .r10 .r10 (.reg .r12),
+        .dp .eor .r4 .r4 (.reg .lr), .dp .eor c c (.reg .lr),
         .dp .eor b b (.reg .r10), .dp .eor .r7 .r7 (.reg .r10)] : List Instr) s₁₅ = some s₂₁ :=
       run_append h₁₆ (run_append h₁₇ (run_append h₁₈ (run_append h₁₉ (run_append h₂₀ h₂₁))))
-    obtain m : runBlock isa ([.dp .eor .r11 b (.reg .r7), .dp .add .r11 .r11 (.reg .r10)] : List Instr) s₁₁ =
+    obtain m : runBlock isa ([.dp .eor .lr b (.reg .r7), .dp .add .lr .lr (.reg .r10)] : List Instr) s₁₁ =
         some s₁₃ := run_append h₁₂ h₁₃
     exact run_append (run_append (run_append (run_append (run_append (run_append (run_append
       (run_append (run_append (run_append (run_append (run_append (run_append (run_append
@@ -246,11 +246,11 @@ theorem round_run (j : Nat) (hj : j < 8) (b c : Reg)
       rcases hr with rfl | rfl <;>
         exact (e₁₅.reg _ (by decide)).trans ((e₁₄.reg _ (by decide)).trans (e₈₁₃.reg _ (by decide)))
     obtain kbc₁₅ := kb ((e₈₁₃.trans (e₁₄.weaken (by decide))).trans (e₁₅.weaken (by decide))) (by decide)
-    obtain t₁ : s₁₅.gpr .r11 = (Spec.Idea.mul (((x.getD 1 0 + rk z j 1) ^^^
+    obtain t₁ : s₁₅.gpr .lr = (Spec.Idea.mul (((x.getD 1 0 + rk z j 1) ^^^
         Spec.Idea.mul (x.getD 3 0) (rk z j 3)) +
         Spec.Idea.mul (Spec.Idea.mul (x.getD 0 0) (rk z j 0) ^^^ (x.getD 2 0 + rk z j 2)) (rk z j 4))
         (rk z j 5)).setWidth 32 := by
-      rw [v₁₅, e₁₄.reg .r11 (by decide), v₁₃, v₁₂, e₁₂.reg .r10 (by decide), t₀,
+      rw [v₁₅, e₁₄.reg .lr (by decide), v₁₃, v₁₂, e₁₂.reg .r10 (by decide), t₀,
         e₁₁.reg b (by simp [b8, b9, b10]), e₁₀.reg b (by simpa using b9),
         e₉.reg b (by simpa using b10), bv,
         e₁₁.reg .r7 (by decide), e₁₀.reg .r7 (by decide), e₉.reg .r7 (by decide), d,
@@ -266,15 +266,15 @@ theorem round_run (j : Nat) (hj : j < 8) (b c : Reg)
         (rk z j 5)).setWidth 32 := by
       rw [v₁₇, v₁₆, e₁₆.reg .r12 (by decide), e₁₅.reg .r12 (by decide), e₁₄.reg .r12 (by decide),
         e₈₁₃.reg .r12 (by decide), m₈, r10₁₅, t₀, t₁, add_mask32, setWidth_setWidth16_32]
-    obtain r11₁₇ : s₁₇.gpr .r11 = s₁₅.gpr .r11 := by
-      rw [e₁₇.reg .r11 (by decide), e₁₆.reg .r11 (by decide)]
+    obtain lr₁₇ : s₁₇.gpr .lr = s₁₅.gpr .lr := by
+      rw [e₁₇.reg .lr (by decide), e₁₆.reg .lr (by decide)]
     refine ⟨?_, ?_, ?_, ?_⟩
     · rw [e₂₁.reg .r4 (by decide), e₂₀.reg .r4 (by simpa using b4.symm), e₁₉.reg .r4 (by simpa using c4.symm),
-        v₁₈, e₁₇.reg .r4 (by decide), e₁₆.reg .r4 (by decide), keep₁₅ .r4 (by simp), a, r11₁₇, t₁,
+        v₁₈, e₁₇.reg .r4 (by decide), e₁₆.reg .r4 (by decide), keep₁₅ .r4 (by simp), a, lr₁₇, t₁,
         xor_setWidth32]
       rfl
     · rw [e₂₁.reg c (by simpa using c7), e₂₀.reg c (by simpa using Ne.symm hbc), v₁₉,
-        e₁₈.reg c (by simpa using c4), e₁₈.reg .r11 (by decide), kbc₁₇.2, kbc₁₅.2, cv, r11₁₇, t₁,
+        e₁₈.reg c (by simpa using c4), e₁₈.reg .lr (by decide), kbc₁₇.2, kbc₁₅.2, cv, lr₁₇, t₁,
         xor_setWidth32]
       rfl
     · rw [e₂₁.reg b (by simpa using b7), v₂₀, e₁₉.reg b (by simpa using hbc), e₁₈.reg b (by simpa using b4),
@@ -528,7 +528,7 @@ theorem store_run (y : Spec.Idea.State) (s : State) {A : Addr} (ha : BlockAt s A
 /-! ## A block -/
 
 /-- The registers `cryptBlock` writes. -/
-abbrev blockWrites : List Reg := [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12]
+abbrev blockWrites : List Reg := [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .lr, .r12]
 
 theorem setMask_run (s : State) :
     ∃ s', runBlock isa [setMask] s = some s' ∧ MaskOk s' ∧ Keep [.r12] s s' := by
@@ -574,7 +574,7 @@ section
 # IDEA ECB on ARMv7
 
 `ecb_wp`: with the scratch buffer as an argument (at `r3`, 32 bytes),
-`Impl.Idea.Arm.ecb` saves `r4`–`r11` in it, transforms the blocks in a loop
+`Impl.Idea.Arm.ecb` saves `r4`–`r10` and `lr` in it, transforms the blocks in a loop
 (`loop_ok`) whose invariant (`LoopInv`) says how many remain, that the ones
 before are transformed and the ones after not yet (each iteration is
 `cryptBlock_run`), and restores the registers.
@@ -602,7 +602,7 @@ theorem advance_run (s : State) :
   exact RegUpd.gpr_setReg_of_ne _ _ hq.1
 
 /-- The registers the loop writes. -/
-abbrev loopWrites : List Reg := [.r1, .r2, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12]
+abbrev loopWrites : List Reg := [.r1, .r2, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .lr, .r12]
 
 /-- The facts about the state `o` before the loop that the loop relies on:
 the schedule `z` at `r0`, readable, and `n` blocks at `r1` (address `A`),
@@ -860,9 +860,9 @@ theorem ecb_wp (s : State) (hs : contract.pre s) :
       · exact hu (.r8, 16) (by decide)
       · exact hu (.r9, 20) (by decide)
       · exact hu (.r10, 24) (by decide)
-      · exact hu (.r11, 28) (by decide)
-      · rw [ho .lr (by decide)]
-        exact (ht.keep.reg .lr (by decide)).trans (by rw [g₂])
+      · rw [ho .r11 (by decide)]
+        exact (ht.keep.reg .r11 (by decide)).trans (by rw [g₂])
+      · exact hu (.lr, 28) (by decide)
     · show Spec.Idea.blocksAt u.mem _ _ = _
       rw [hm]
       exact blocksAt_eq _ _ _ _ _ ht.done

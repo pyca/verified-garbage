@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Impl.Ecdsa.Verify.X86_64.Joint
 public import VerifiedGarbage.Impl.P224.X86_64.Joint
 public import VerifiedGarbage.Impl.Weierstrass.X86_64.JointDouble
+public import VerifiedGarbage.Impl.P224.X86_64.Shared
 
 /-! # ECDSA verification over P-224 on x86-64: four-word field elements and scalars
 
@@ -17,5 +18,8 @@ open VG.X86_64 VG.Impl.P224.X86_64 VG.Impl.Weierstrass.X86_64
 
 /-- `vg_ecdsa_p224_verify`. -/
 def jointVerifyP224 : Prog isa := Cfg.jointVerify p224v publicJoint (jointDouble publicJoint.K)
+
+/-- `jointVerifyP224`, its repeated code shared. -/
+def jointVerifyP224S : Prog isa := jointVerifyP224.shareP224
 
 end VG.Impl.Ecdsa.Verify.X86_64

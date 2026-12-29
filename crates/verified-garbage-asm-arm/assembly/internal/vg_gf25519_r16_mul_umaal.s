@@ -12,7 +12,6 @@ vg_gf25519_r16_mul_umaal:
 	str r8, [r0, #1616]
 	str r9, [r0, #1620]
 	str r10, [r0, #1624]
-	str r11, [r0, #1628]
 	add r8, r0, r1
 	add r5, r0, r2
 	add r9, r0, r3
@@ -198,6 +197,5 @@ vg_gf25519_r16_mul_umaal:
 	ldr r8, [r0, #1616]
 	ldr r9, [r0, #1620]
 	ldr r10, [r0, #1624]
-	ldr r11, [r0, #1628]
 	bx lr
 	.p2align 6

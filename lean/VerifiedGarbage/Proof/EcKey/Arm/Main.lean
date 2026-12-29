@@ -4,6 +4,8 @@ public import VerifiedGarbage.Proof.Ecdsa.Arm.Main
 public import VerifiedGarbage.Impl.EcKey.Arm
 public import VerifiedGarbage.Proof.Weierstrass.Law
 public import VerifiedGarbage.Spec.EcKey
+import VerifiedGarbage.Proof.Ecdsa.Arm.Setup
+import VerifiedGarbage.Proof.Ecdsa.Arm.Finish
 import VerifiedGarbage.Proof.EcKey.Arm.Finish
 import VerifiedGarbage.Proof.Ecdsa.Arm.Middle
 import VerifiedGarbage.Proof.EcKey.PublicKey
@@ -48,7 +50,7 @@ theorem middle_eq (c : Cfg) : Impl.EcKey.Arm.Cfg.middle c =
     (.seq (Mont.mulCall c.SP (c.sl X) (c.sl XM) (c.sl ONE) c.umaal)
     (.seq (Mont.mulCall c.SP (c.sl YM) (c.sl RY) (c.sl ACC) c.umaal)
     (.seq (Mont.mulCall c.SP (c.sl Y) (c.sl YM) (c.sl ONE) c.umaal)
-    (.seq (c.checkRangeC "d" (c.sl D)) (.block (c.checkNonzero (c.sl RZ) ++ Impl.EcKey.Arm.Cfg.finish c)))))) := rfl
+    (.seq (c.checkRangeC "d" (c.sl D)) (.block (c.checkNonzero (c.sl RZ))))))) := rfl
 
 /-- What `middle`'s field operations leave. -/
 structure OpsPost (c : Cfg) (base : Addr) (s s' : State) : Prop where
@@ -126,15 +128,16 @@ and `Z ≠ 0`. -/
 abbrev ok (c : Cfg) (base : Addr) (s : State) : Bool :=
   decide ((0 < sv c base s D ∧ sv c base s D < c.C.n) ∧ sv c base s RZ ≠ 0)
 
-/-- `x`, `y`, the checks and the result, from a state that changed only the
-working space since `s₀`, with `out` in `lr`. -/
+/-- `x`, `y`, the checks and `out`, from a state that changed only the
+working space since `s₀`; then the result. -/
 theorem middle_ok (hc : CfgOk c) {s₀ : State} {base : Addr} {s : State} (hs : Scr s base size)
     (hfar : Far s base 8192) (F : Fixed c base s₀.gpr s.mem) (hacc : sv c base s ACC < c.C.p) (hflag : flagW c base s = BitVec.allOnes 32)
-    (hwhole : Unch base [(0, 8192)] s₀.mem s.mem) (hrest : Rest (.lr :: work) s₀ s) (hlr : s.gpr .lr = s₀.gpr .r0)
+    (hwhole : Unch base [(0, 8192)] s₀.mem s.mem) (hrest : Rest work s₀ s)
     (hofit : (s₀.gpr .r0).toNat + (1 + 2 * c.C.len) ≤ 2 ^ 32)
     (hw : (⟨ptr s₀ .r0, 1 + 2 * c.C.len⟩ : Region) ∈ s₀.wr)
     (hd : Region.Disjoint ⟨ptr s₀ .r0, 1 + 2 * c.C.len⟩ ⟨base, size⟩) :
-    WP isa (Impl.EcKey.Arm.Cfg.middle c) s fun s' => ∃ xv yv, xv < c.C.p ∧
+    WP isa (.seq (Impl.EcKey.Arm.Cfg.middle c) Cfg.outLoad) s fun t => OutPub base (s₀.gpr .r0) t ∧
+      WP isa (.block (Impl.EcKey.Arm.Cfg.finish c)) t fun s' => ∃ xv yv, xv < c.C.p ∧
       Fin.ofNat c.C.p xv =
         toM c.C.p (2 ^ (64 * c.n)) (sv c base s RX) * toM c.C.p (2 ^ (64 * c.n)) (sv c base s ACC) ∧
       yv < c.C.p ∧ Fin.ofNat c.C.p yv =
@@ -149,6 +152,7 @@ theorem middle_ok (hc : CfgOk c) {s₀ : State} {base : Addr} {s : State} (hs : 
   have h7 := hc.n10
   have hn := hs.nowrap
   obtain hfl : c.sl FLAG + 4 ≤ size := by have := sl_le c h7 (i := FLAG) (by decide); omega_arith
+  refine WP.seq ?_
   rw [middle_eq]
   refine pkOps_ok hc hs hfar (modP_of hc F.mp) hacc F.one fun s₄ Op => ?_
   obtain F₄ := F.unch h7 hn (fixedOk_slWk h7 (l := [XM, X, YM, Y, TMP]) (by decide)) Op.unch
@@ -157,7 +161,7 @@ theorem middle_ok (hc : CfgOk c) {s₀ : State} {base : Addr} {s : State} (hs : 
   refine WP.seq (WP.mono (checkRangeC_ok c Op.scr h0 (sl_le c h7 (i := D) (by decide))
     (sl_le c h7 (i := MN) (by decide)) hfl) fun s₅ ⟨f₅, k₅, O₅⟩ => ?_)
   obtain hs₅ := Op.scr.of_rest k₅ (by decide)
-  refine VG.Proof.X25519.Arm.WP.append (checkNonzero_ok c hs₅ h0 (sl_le c h7 (i := RZ) (by decide)) hfl)
+  refine WP.mono (checkNonzero_ok c hs₅ h0 (sl_le c h7 (i := RZ) (by decide)) hfl)
     fun s₆ ⟨f₆, k₆, O₆⟩ => ?_
   obtain hs₆ := hs₅.of_rest k₆ (by decide)
   obtain F₆ := (F₄.unch h7 hn fixedOk_flag O₅.unch).unch h7 hn fixedOk_flag O₆.unch
@@ -174,13 +178,19 @@ theorem middle_ok (hc : CfgOk c) {s₀ : State} {base : Addr} {s : State} (hs : 
     whole_of (whole_of (whole_of hwhole Op.unch (slWk_le h7 (by decide))) O₅.unch (flag_le h0 h7))
       O₆.unch (flag_le h0 h7)
   obtain K₆ : Rest work s s₆ := (Op.rest.mono callClob_work).trans ((k₅.mono (by decide)).trans (k₆.mono (by decide)))
-  obtain hlr₆ : s₆.gpr .lr = s₀.gpr .r0 := by rw [K₆.gpr _ (by decide), hlr]
-  obtain hwr₆ : s₆.wr = s₀.wr := by rw [K₆.wr, hrest.wr]
-  refine WP.mono (pkFinish_ok hc hs₆ hlr₆ hofit (by rw [hwr₆]; exact hw) hd F₆.saved _ hflag₆)
+  -- `out`, read back.
+  refine WP.mono (outLoad_ok hs₆ F₆.saved) fun s₇ u₇ => ?_
+  obtain hs₇ := hs₆.of_rest (u₇.rest (ws := [.lr]) (by simp)) (by decide)
+  obtain hwr₇ : s₇.wr = s₀.wr := by rw [u₇.wr, K₆.wr, hrest.wr]
+  obtain e₇ : ∀ i, sv c base s₇ i = sv c base s₆ i := fun i => by
+    show wordsVal s₇.mem _ _ _ = wordsVal s₆.mem _ _ _; rw [u₇.mem]
+  refine ⟨⟨hs₇.wb, u₇.gpr⟩, WP.mono (pkFinish_ok hc hs₇ u₇.gpr hofit (by rw [hwr₇]; exact hw) hd
+    (saved_of_kept fun rd h => by rw [u₇.mem]; exact F₆.saved rd h) _
+    ((show flagW c base s₇ = flagW c base s₆ by rw [flagW, u₇.mem]).trans hflag₆))
     fun s' ⟨bytes, ret, saved, others, Oout⟩ =>
-      ⟨_, _, Op.x_lt, Op.x, Op.y_lt, Op.y, ?_, ret, saved, by rw [others.sp, K₆.sp, hrest.sp],
-        s₆.mem, W₆, Oout⟩
-  rw [bytes, e₆ (i := X) (by decide) (by decide), e₆ (i := Y) (by decide) (by decide)]
+      ⟨_, _, Op.x_lt, Op.x, Op.y_lt, Op.y, ?_, ret, saved, by rw [others.sp, u₇.sp, K₆.sp, hrest.sp],
+        s₇.mem, by rw [u₇.mem]; exact W₆, Oout⟩⟩
+  rw [bytes, e₇, e₇, e₆ (i := X) (by decide) (by decide), e₆ (i := Y) (by decide) (by decide)]
 
 /-- The arguments: `out` (`1 + 2 len` bytes), `d` (`len` bytes) and `scratch`,
 readable and writable as the contract says and apart from each other as it
@@ -232,13 +242,14 @@ structure PkKeep (c : Cfg) (s₀ s' : State) : Prop where
   sp : s'.sp = s₀.sp
   frame : ∃ m : Mem, Unch (ptr s₀ .r2) [(0, 8192)] s₀.mem m ∧ Outside (ptr s₀ .r0) 0 (1 + 2 * c.C.len) m s'.mem
 
-/-- `vg_ec_<curve>_public_key` computes the specification's public key and
-restores the callee-saved registers. -/
-theorem publicKeyWith_ok (hc : CfgOk c) (hC : Law c.C) {s₀ : State} {extra : List Region}
+/-- `vg_ec_<curve>_public_key` up to its result: `finish` then writes the
+specification's public key and restores the callee-saved registers. -/
+theorem publicKeyUpTo_ok (hc : CfgOk c) (hC : Law c.C) {s₀ : State} {extra : List Region}
     (hp : PkPre c s₀ extra) {generator : Prog isa}
     (hMul : ∀ s, St₁ c Args.publicKey s₀ (scBase Args.publicKey s₀) s → s.syms=s₀.syms →
       WP isa generator s (GeneratorPost c (scBase Args.publicKey s₀) (kv c Args.publicKey s₀) s)) :
-    WP isa (Impl.EcKey.Arm.Cfg.publicKeyWith c generator) s₀ fun s' => PkKeep c s₀ s' ∧ PkPost c s₀ s' := by
+    WP isa (Impl.EcKey.Arm.Cfg.publicKeyUpTo c generator) s₀ fun t => OutPub (ptr s₀ .r2) (s₀.gpr .r0) t ∧
+      WP isa (.block (Impl.EcKey.Arm.Cfg.finish c)) t fun s' => PkKeep c s₀ s' ∧ PkPost c s₀ s' := by
   obtain hpR := unitMod_pow_two hc.p_odd (64 * c.n)
   obtain setupRun := stage₁ hc hp.setup (rest := .block [])
     (Q := fun s => St₁ c Args.publicKey s₀ (scBase Args.publicKey s₀) s) (fun _ S => WP.block_nil S)
@@ -247,11 +258,11 @@ theorem publicKeyWith_ok (hc : CfgOk c) (hC : Law c.C) {s₀ : State} {extra : L
   obtain up : WP isa (Impl.EcKey.Arm.Cfg.upToPowWith c generator) s₀
       (fun t => St₂ c Args.publicKey s₀ (scBase Args.publicKey s₀) t) := by
     simpa only [Impl.EcKey.Arm.Cfg.upToPowWith,WP.seq_iff (M := isa),WP.block_nil_iff (M := isa)] using run
-  unfold Impl.EcKey.Arm.Cfg.publicKeyWith
+  unfold Impl.EcKey.Arm.Cfg.publicKeyUpTo
   refine WP.seq (WP.mono up fun s₂ S₂ => ?_)
-  refine WP.mono (middle_ok hc S₂.scr S₂.far S₂.fixed S₂.acc_lt S₂.flag S₂.whole S₂.rest S₂.lr
+  refine WP.mono (middle_ok hc S₂.scr S₂.far S₂.fixed S₂.acc_lt S₂.flag S₂.whole S₂.rest
     hp.out_fit (by rw [hp.wr]; simp) (hp.out_sc.sub_right (Region.sub_prefix (by decide))))
-    fun s' ⟨xv, yv, hxl, hx, hyl, hy, bytes, rax, saved, sp, frame⟩ => ⟨⟨saved, sp, frame⟩, ?_⟩
+    fun t ⟨o, w⟩ => ⟨o, WP.mono w fun s' ⟨xv, yv, hxl, hx, hyl, hy, bytes, rax, saved, sp, frame⟩ => ⟨⟨saved, sp, frame⟩, ?_⟩⟩
   -- The specification.
   obtain hD : sv c (scBase Args.publicKey s₀) s₂ D = dk c s₀ := by rw [S₂.d, dv_eq (A := Args.publicKey) rfl]
   have hR := S₂.rep
@@ -278,6 +289,15 @@ theorem publicKeyWith_ok (hc : CfgOk c) (hC : Law c.C) {s₀ : State} {extra : L
   · have hok : ok c (scBase Args.publicKey s₀) s₂ = false := decide_eq_false (by rw [hD]; omega_arith)
     rw [ite_eq_right_of_eq_false _ _ (eq_false hd)]
     exact ⟨by rw [rax, hok]; rfl, by rw [bytes, hok]; rfl⟩
+
+/-- `vg_ec_<curve>_public_key` computes the specification's public key and
+restores the callee-saved registers. -/
+theorem publicKeyWith_ok (hc : CfgOk c) (hC : Law c.C) {s₀ : State} {extra : List Region}
+    (hp : PkPre c s₀ extra) {generator : Prog isa}
+    (hMul : ∀ s, St₁ c Args.publicKey s₀ (scBase Args.publicKey s₀) s → s.syms=s₀.syms →
+      WP isa generator s (GeneratorPost c (scBase Args.publicKey s₀) (kv c Args.publicKey s₀) s)) :
+    WP isa (Impl.EcKey.Arm.Cfg.publicKeyWith c generator) s₀ fun s' => PkKeep c s₀ s' ∧ PkPost c s₀ s' :=
+  WP.seq (WP.mono (publicKeyUpTo_ok hc hC hp hMul) fun _ h => h.2)
 
 /-- The public key with `gen` is an instance of the shared pipeline. -/
 theorem publicKey_ok (hc : CfgOk c) (hC : Law c.C) {s₀ : State} (hp : PkPre c s₀) :

@@ -768,7 +768,7 @@ vg_mlkem_inv_ntt:
 	bne 28b
 	sub r0, r0, #1024
 	movw r10, #3303
-	movw r11, #65024
+	movw r2, #65024
 	movw r7, #1652
 	movw r9, #32521
 	mov r3, #32
@@ -778,7 +778,7 @@ vg_mlkem_inv_ntt:
 	add r6, r4, r5
 	add r5, r5, r12, lsl #1
 	sub r5, r5, r4
-	mul r4, r6, r11
+	mul r4, r6, r2
 	lsr r4, r4, #16
 	mul r6, r6, r10
 	mla r6, r4, r8, r6
@@ -799,7 +799,7 @@ vg_mlkem_inv_ntt:
 	add r6, r4, r5
 	add r5, r5, r12, lsl #1
 	sub r5, r5, r4
-	mul r4, r6, r11
+	mul r4, r6, r2
 	lsr r4, r4, #16
 	mul r6, r6, r10
 	mla r6, r4, r8, r6
@@ -820,7 +820,7 @@ vg_mlkem_inv_ntt:
 	add r6, r4, r5
 	add r5, r5, r12, lsl #1
 	sub r5, r5, r4
-	mul r4, r6, r11
+	mul r4, r6, r2
 	lsr r4, r4, #16
 	mul r6, r6, r10
 	mla r6, r4, r8, r6
@@ -841,7 +841,7 @@ vg_mlkem_inv_ntt:
 	add r6, r4, r5
 	add r5, r5, r12, lsl #1
 	sub r5, r5, r4
-	mul r4, r6, r11
+	mul r4, r6, r2
 	lsr r4, r4, #16
 	mul r6, r6, r10
 	mla r6, r4, r8, r6

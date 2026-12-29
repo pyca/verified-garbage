@@ -15,7 +15,7 @@ def saveFeedback : List Instr :=
   (List.range 4).flatMap (copyWord sb sb (4 * BatchCtr.counterSlot) (4 * tailSlot))
 
 def group : Prog isa := .seq SerialCfb.count
-  (.seq BatchCfb.batch (.seq (.block saveFeedback) (.block [.subs .r7 .r7 (.reg .r11)])))
+  (.seq BatchCfb.batch (.seq (.block saveFeedback) (.block [.subs .r7 .r7 (.reg .r10)])))
 
 def dataLoop : Prog isa := .ite .eq (.block []) (.loop group .ne)
 def crypt : Prog isa := .seq BatchCtr.prologue (.seq dataLoop BatchCtr.finish)

@@ -19,13 +19,14 @@ left, so `t` (stack arguments 0 and 1, low word first), `last` (2) and
   rotation by 32, which swaps the halves and needs no instruction: the code
   takes the halves from the other registers.
 * The work vector `v[0..15]` lives in `scratch[0, 128)` (word `k` at `8k`).
-  Each `G` loads its four words into `r4`–`r11`, its two message words in
+  Each `G` loads its four words into `r4`–`r10` and `r2`, its two message words in
   turn into `r12`/`lr` and `r6`/`lr` straight from the block, and stores the
   four words back; the rotations rename the registers, so the code takes
   each result from where it ends up. The twelve rounds are fully unrolled.
-* `r0` (`state`) is never written, `r1` is the current block, `r2` the
-  count of blocks left, and `r3` the scratch space. `r4`–`r11` and `lr` are
-  saved in `scratch[128, 164)` and restored at the end.
+* `r0` (`state`) is never written, `r1` is the current block, and `r3` the
+  scratch space. `r4`–`r10` and `lr` are saved in `scratch[128, 160)` and
+  restored at the end; the count of blocks left is at `[160, 164)`.
+* `r11`, the frame pointer, is never written.
 * The offset counter is kept in `scratch`: its low 64 bits at `[168, 176)`
   and the bits above (the carries out of them: at most one, as `t` is below
   2⁶⁴ and there are fewer than 2³² blocks) at `[176, 184)`, the high word of
@@ -66,24 +67,24 @@ def rotr' (n : Nat) (t l h : Reg) : List Instr :=
 message words at `[r1, #x]` and `[r1, #y]`, for BLAKE2b's rotations
 `(32, 24, 16, 63)`. -/
 def g (a b c d x y : Nat) : List Instr :=
-  ld .r4 .r5 .r3 a +++ ld .r6 .r7 .r3 b +++ ld .r8 .r9 .r3 c +++ ld .r10 .r11 .r3 d +++
+  ld .r4 .r5 .r3 a +++ ld .r6 .r7 .r3 b +++ ld .r8 .r9 .r3 c +++ ld .r10 .r2 .r3 d +++
   -- a := a + b + m[x]
   add64 .r4 .r5 .r6 .r7 +++ ld .r12 .lr .r1 x +++ add64 .r4 .r5 .r12 .lr +++
-  -- d := (d ⊕ a) >>> 32: in (r11, r10)
-  xor64 .r10 .r11 .r4 .r5 +++
+  -- d := (d ⊕ a) >>> 32: in (r2, r10)
+  xor64 .r10 .r2 .r4 .r5 +++
   -- c := c + d
-  add64 .r8 .r9 .r11 .r10 +++
+  add64 .r8 .r9 .r2 .r10 +++
   -- b := (b ⊕ c) >>> 24: in (r12, r7)
   xor64 .r6 .r7 .r8 .r9 +++ rotr 24 .r12 .r6 .r7 +++
   -- a := a + b + m[y]
   ld .r6 .lr .r1 y +++ add64 .r4 .r5 .r12 .r7 +++ add64 .r4 .r5 .r6 .lr +++
   -- d := (d ⊕ a) >>> 16: in (r6, r10)
-  xor64 .r11 .r10 .r4 .r5 +++ rotr 16 .r6 .r11 .r10 +++
+  xor64 .r2 .r10 .r4 .r5 +++ rotr 16 .r6 .r2 .r10 +++
   -- c := c + d
   add64 .r8 .r9 .r6 .r10 +++
-  -- b := (b ⊕ c) >>> 63: in (r11, r7)
-  xor64 .r12 .r7 .r8 .r9 +++ rotr' 63 .r11 .r12 .r7 +++
-  st .r4 .r5 .r3 a +++ st .r11 .r7 .r3 b +++ st .r8 .r9 .r3 c +++ st .r6 .r10 .r3 d
+  -- b := (b ⊕ c) >>> 63: in (r2, r7)
+  xor64 .r12 .r7 .r8 .r9 +++ rotr' 63 .r2 .r12 .r7 +++
+  st .r4 .r5 .r3 a +++ st .r2 .r7 .r3 b +++ st .r8 .r9 .r3 c +++ st .r6 .r10 .r3 d
 
 /-- `G(v, x, y, z, u, m[s[2i]], m[s[2i+1]])` of round `r` (the `i`-th `G` of the
 round). -/
@@ -104,6 +105,9 @@ def rounds : Nat → Prog isa
 
 /-! ## The layout of `scratch` -/
 
+/-- The count of blocks left. -/
+def cntOff : Nat := 160
+
 /-- The low 64 bits of the counter, the bits above, the flag word, zero. -/
 def ctrLo : Nat := 168
 def ctrHi : Nat := 176
@@ -117,7 +121,7 @@ def tweak (k : Nat) : Nat :=
 /-- The callee-saved registers we use, and where they are saved. -/
 def saved : List (Reg × Nat) :=
   [(.r4, 128), (.r5, 132), (.r6, 136), (.r7, 140), (.r8, 144), (.r9, 148), (.r10, 152),
-   (.r11, 156), (.lr, 160)]
+   (.lr, 156)]
 
 /-! ## One block -/
 
@@ -145,11 +149,11 @@ the high word), the block pointer to the next block, and decrement the count
 of blocks (setting Z when it reaches 0). `adc` sets no flags, so the carry
 out of the low word is first made a register (`r7`). -/
 def advance : List Instr :=
-  [.ldr .r4 .r3 ctrLo, .ldr .r5 .r3 (ctrLo + 4), .ldr .r6 .r3 ctrHi,
+  [.ldr .r2 .r3 cntOff, .ldr .r4 .r3 ctrLo, .ldr .r5 .r3 (ctrLo + 4), .ldr .r6 .r3 ctrHi,
    .adds .r4 .r4 (.imm 128), .mov .r7 (.imm 0), .adc .r7 .r7 (.imm 0),
    .adds .r5 .r5 (.reg .r7), .adc .r6 .r6 (.imm 0),
    .str .r4 .r3 ctrLo, .str .r5 .r3 (ctrLo + 4), .str .r6 .r3 ctrHi,
-   .dp .add .r1 .r1 (.imm 128), .subs .r2 .r2 (.imm 1)]
+   .dp .add .r1 .r1 (.imm 128), .subs .r2 .r2 (.imm 1), .str .r2 .r3 cntOff]
 
 def body : Prog isa := .seq (.block init) (.seq (rounds 12) (.block (fin ++ advance)))
 
@@ -159,12 +163,12 @@ def save : List Instr := saved.map fun (r, d) => .str r .r3 d
 def restore : List Instr := saved.map fun (r, d) => .ldr r .r3 d
 
 /-- Load `scratch`, store the counter (its high bits start at 0), save the
-registers, and store the flag word `0 - ((0 - last) | last) >> 31` and zero.
+registers and the count of blocks, and store the flag word `0 - ((0 - last) | last) >> 31` and zero.
 The stack arguments are read before the registers are saved, through `r12`. -/
 def setup : List Instr :=
   ([.ldrSp .r3 12, .ldrSp .r12 0, .str .r12 .r3 ctrLo, .ldrSp .r12 4, .str .r12 .r3 (ctrLo + 4),
    .ldrSp .r12 8] : List Instr) ++ save ++
-  ([.mov .r6 (.imm 0), .str .r6 .r3 ctrHi, .str .r6 .r3 (ctrHi + 4), .str .r6 .r3 zeroOff,
+  ([.str .r2 .r3 cntOff, .mov .r6 (.imm 0), .str .r6 .r3 ctrHi, .str .r6 .r3 (ctrHi + 4), .str .r6 .r3 zeroOff,
    .str .r6 .r3 (zeroOff + 4),
    .dp .sub .r8 .r6 (.reg .r12), .dp .orr .r8 .r8 (.reg .r12),
    .mov .r8 (.shifted .r8 .lsr 31), .dp .sub .r8 .r6 (.reg .r8),

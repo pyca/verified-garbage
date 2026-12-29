@@ -11,7 +11,7 @@ open VG VG.Arm
 
 /-- Form the selection mask once for the whole row. -/
 def selectMask : List Instr :=
-  [.mov .r4 (.imm 0), .dp .sub .r4 .r4 (.reg .r11)]
+  [.mov .r4 (.imm 0), .dp .sub .r4 .r4 (.reg .r5)]
 
 /-- Select under the precomputed mask in `r4`; preserve the mask and flags. -/
 def selectWord : List Instr :=
@@ -24,7 +24,7 @@ def selectStep : Prog isa :=
 
 def selectBody : Prog isa := .seq selectStep (.block subAdvance)
 
-/-- Select `lr` words from `r10` or `r12` using the secret bit `r11`,
+/-- Select `lr` words from `r10` or `r12` using the secret bit `r5`,
 writing to `r0`. The count is nonzero. -/
 def selectRow : Prog isa := .seq (.block selectMask) (.loop selectBody .ne)
 

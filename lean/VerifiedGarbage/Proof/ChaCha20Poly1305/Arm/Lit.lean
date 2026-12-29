@@ -25,8 +25,9 @@ meta import VerifiedGarbage.Proof.Framework.Arm.Lit
 namespace VG
 
 -- The parts of the code that the constant-time proofs analyse on their own.
-materialize_code armChaChaSealMain := Impl.ChaCha20Poly1305.Arm.sealMain false
-materialize_code armChaChaSealMainU := Impl.ChaCha20Poly1305.Arm.sealMain true
+materialize_code Impl.ChaCha20Poly1305.Arm.sealCrypt
+materialize_code armChaChaSealMac := Impl.ChaCha20Poly1305.Arm.sealMac false
+materialize_code armChaChaSealMacU := Impl.ChaCha20Poly1305.Arm.sealMac true
 materialize_code armChaChaOpenMain := Impl.ChaCha20Poly1305.Arm.openMain false
 materialize_code armChaChaOpenMainU := Impl.ChaCha20Poly1305.Arm.openMain true
 materialize_code Impl.ChaCha20Poly1305.Arm.openEnd

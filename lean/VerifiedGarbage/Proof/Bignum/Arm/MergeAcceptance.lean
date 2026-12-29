@@ -19,10 +19,10 @@ open VG.Proof.X25519.Arm (Rest wp_ldr wp_dp wp_str op2_reg dpVal)
 theorem mergeAcceptance_ok (s : State) (fit : s.sp.toNat + 52 ≤ 2 ^ 32)
     (write : InRegions s.wr (off (State.addr s.sp) 48) 4) :
     WP isa (.block mergeAcceptance) s fun t =>
-      t.gpr .r11 = s.gpr .r11 &&& s.mem.readW (off (State.addr s.sp) 48) 32 ∧
+      t.gpr .r5 = s.gpr .r5 &&& s.mem.readW (off (State.addr s.sp) 48) 32 ∧
       t.mem = s.mem.writeW (off (State.addr s.sp) 48)
-        (s.gpr .r11 &&& s.mem.readW (off (State.addr s.sp) 48) 32) ∧
-      Frame [⟨off (State.addr s.sp) 48, 4⟩] s.mem t.mem ∧ Rest [.r1, .r11, .r12] s t := by
+        (s.gpr .r5 &&& s.mem.readW (off (State.addr s.sp) 48) 32) ∧
+      Frame [⟨off (State.addr s.sp) 48, 4⟩] s.mem t.mem ∧ Rest [.r1, .r5, .r12] s t := by
   have read : InRegions (s.rd ++ s.wr) (off (State.addr s.sp) 48) 4 := by
     obtain ⟨R, hr, sub⟩ := write
     exact ⟨R, List.mem_append_right _ hr, sub⟩
@@ -36,13 +36,13 @@ theorem mergeAcceptance_ok (s : State) (fit : s.sp.toNat + 52 ≤ 2 ^ 32)
   refine wp_str (a := off (State.addr s.sp) 48) (by decide)
     (by rw [c.other .r12 (by decide), b.other .r12 (by decide)]; exact addr)
     (by rw [c.wr, b.wr, a.wr]; exact write) fun t d => WP.block_nil ?_
-  have value : z.gpr .r11 = s.gpr .r11 &&& s.mem.readW (off (State.addr s.sp) 48) 32 := by
-    rw [c.gpr, dpVal, b.other .r11 (by decide), a.other .r11 (by decide), b.gpr, a.mem]
+  have value : z.gpr .r5 = s.gpr .r5 &&& s.mem.readW (off (State.addr s.sp) 48) 32 := by
+    rw [c.gpr, dpVal, b.other .r5 (by decide), a.other .r5 (by decide), b.gpr, a.mem]
   have mem : t.mem = s.mem.writeW (off (State.addr s.sp) 48)
-      (s.gpr .r11 &&& s.mem.readW (off (State.addr s.sp) 48) 32) := by
+      (s.gpr .r5 &&& s.mem.readW (off (State.addr s.sp) 48) 32) := by
     rw [d.mem, value, c.mem, b.mem, a.mem]
   have restD : Rest [] z t := d.rest []
-  refine ⟨(restD.gpr .r11 (by simp)).trans value, mem, ?_,
+  refine ⟨(restD.gpr .r5 (by simp)).trans value, mem, ?_,
     (a.rest (by simp)).trans ((b.rest (by simp)).trans ((c.rest (by simp)).trans (restD.mono (by simp))))⟩
   rw [mem]
   exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ _)

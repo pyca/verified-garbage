@@ -198,26 +198,25 @@ materialize_code subModP := Mont.subFnWith false p521.SP.k p521.SP.m
 
 /-! The constant-time analyses of the calls of the functions modulo `p`, from their arguments,
 each done once for every check of code that calls them (`taint_decide_sum`: ECDH, and the
-public key's compression and decompression). They keep what is public of `r10` (which the callers
-keep `lr` in) and of the loops' counter `r11`: the functions write neither. The analysis is
-`taintC`'s, `taintS` with the address of the setup's table of constants public (`taintSym`),
-which has summaries (`Proof/Framework/Arm/TaintMono.lean`). -/
+public key's compression and decompression). They keep what is public of the loops' counter
+`r10`, which the functions don't write. The analysis is `taintC`'s, `taintS` with the address
+of the setup's table of constants public (`taintSym`), which has summaries (`Proof/Framework/Arm/TaintMono.lean`). -/
 abbrev taintC : VG.Taint isa := taintSym [p521.constSym]
 
 taint_summary mulPSum : taintC (Taint.ofRegs [.r0, .r1, .r2, .r3])
   (.call (Mont.mulName false p521.SP) (Mont.mulFnWith false p521.SP.k p521.SP.m))
-  keeping (Taint.ofRegs [.r10, .r11])
+  keeping (Taint.ofRegs [.r10])
 taint_summary addPSum : taintC (Taint.ofRegs [.r0, .r1, .r2, .r3])
   (.call (Mont.addName false p521.SP) (Mont.addFnWith false p521.SP.k p521.SP.m))
-  keeping (Taint.ofRegs [.r10, .r11])
+  keeping (Taint.ofRegs [.r10])
 taint_summary subPSum : taintC (Taint.ofRegs [.r0, .r1, .r2, .r3])
   (.call (Mont.subName false p521.SP) (Mont.subFnWith false p521.SP.k p521.SP.m))
-  keeping (Taint.ofRegs [.r10, .r11])
+  keeping (Taint.ofRegs [.r10])
 
-/-! The constant-time analysis of the call of `vg_p521_mul` from its argument and `r10`, done
+/-! The constant-time analysis of the call of `vg_p521_mul` from its argument, done
 once for every check of code that calls it (ECDH). It writes every
 register: its frame is empty. -/
-taint_summary mulSum : taintC (Taint.ofRegs [.r0, .r10])
+taint_summary mulSum : taintC (Taint.ofRegs [.r0])
   (.call (s!"vg_{Impl.Weierstrass.Mul.p521.curve}_mul" ++ if p521.umaal then "_umaal" else "")
     mulP521)
   keeping (Taint.ofRegs []) using mulPSum addPSum subPSum

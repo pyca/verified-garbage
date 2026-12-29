@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.OutlineVerified
 public import VerifiedGarbage.Proof.Ecdsa.Verify.Contract
 meta import VerifiedGarbage.Proof.Ecdsa.Verify.Contract
 public import VerifiedGarbage.Impl.Ecdsa.X86_64.VerifyHash
@@ -1398,33 +1399,6 @@ theorem verifyHash_verified_cons {wide : Bool} {core : Prog isa} {c₀ : String 
     (by rw [hashed_depth]; exact hd) hPost_out ⟨s₀, h₀⟩ rfl
 
 end
-
-/-! ## A contract with bytes of stack -/
-
-/-- The address space below `st` bytes of stack. -/
-theorem _root_.VG.X86_64.abi_wf0_le {st : Nat} (ws : List Nat) (s : State) (h : abi.wf ws st s) : abi.wf ws 0 s := by
-  simp only [abi] at h ⊢
-  split at h
-  · rename_i hl; simp only [hl, ite_true]
-  · rename_i hl; simp only [hl, ite_false]; exact ⟨trivial, h.2⟩
-
-/-- A contract with bytes of stack asks more than the same with none. -/
-theorem _root_.VG.X86_64.Sig.pre_stack0_le {st : Nat} {c : String × List (BitVec 64)} {cs : List (String × List (BitVec 64))}
-    {sig : Sig} {pre : Curry (sig.words (abi.withConsts (c :: cs)).ptrBits) (Mem → Prop)}
-    {post : sig.Post (abi.withConsts (c :: cs)).ptrBits} {wa : Bool}
-    {leak : Option (Curry (sig.words (abi.withConsts (c :: cs)).ptrBits) (Mem → List Nat))} {s : State}
-    (h : (sig.contract (abi.withConsts (c :: cs)) pre post wa st leak).pre s) :
-    (sig.contract (abi.withConsts (c :: cs)) pre post wa 0 leak).pre s := by
-  simp only [Sig.contract] at h ⊢
-  split at h
-  · exact h.elim
-  · obtain ⟨⟨hw, hdrop, hheld, hct, hal⟩, hrd, hwr, hpw, hres, hb, hp⟩ := h
-    have hsub : ∀ r ∈ (abi.withConsts (c :: cs)).reserved 0 s, r ∈ (abi.withConsts (c :: cs)).reserved st s := by
-      intro r hr; simp only [abi, Abi.withConsts, stackBelow, List.mem_cons, List.not_mem_nil, or_false] at hr ⊢
-      exact .inl hr
-    refine ⟨⟨?_, hdrop, hheld, fun t ht => ⟨(hct t ht).1, (hct t ht).2.1, fun r hr => (hct t ht).2.2 r (hsub r hr)⟩, hal⟩,
-      hrd, hwr, hpw, fun r hr => hres r (hsub r hr), hb, hp⟩
-    exact abi_wf0_le _ s hw
 
 /-! ## Satisfiability -/
 

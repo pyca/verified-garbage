@@ -16,7 +16,7 @@ namespace VG.Impl.Bignum.Arm
 open VG VG.Arm
 
 def wideProductArgsHead : List Instr := [.ldr .r12 .r0 132, .ldr .lr .r0 144, .ldr .r1 .r0 128]
-def wideProductArgsTail : List Instr := [.ldr .r1 .r1 0, .mov .r11 (.imm 0), .ldr .r0 .r0 136]
+def wideProductArgsTail : List Instr := [.ldr .r1 .r1 0, .mov .r5 (.imm 0), .ldr .r0 .r0 136]
 def wideProductArgs : List Instr := wideProductArgsHead ++ wideProductArgsTail
 def wideProductNext : Prog isa :=
   .seq (.block (headerIncrement 128 4))

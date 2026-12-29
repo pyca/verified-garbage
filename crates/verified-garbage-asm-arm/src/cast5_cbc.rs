@@ -41,7 +41,7 @@ str r11, [r12, #28]
 str lr, [r12, #32]
 str r8, [r12, #16]
 mov r4, r0
-mov r11, r1
+mov r10, r1
 mov r5, r2
 mov r6, r3
 ldr r7, [sp, #0]
@@ -54,15 +54,15 @@ cmp r7, #0
 beq 20f
 21:
 ldr r9, [r8, #40]
-ldr r10, [r6, #0]
-eor r9, r9, r10
+ldr r3, [r6, #0]
+eor r9, r9, r3
 str r9, [r8, #40]
 ldr r9, [r8, #44]
-ldr r10, [r6, #4]
-eor r9, r9, r10
+ldr r3, [r6, #4]
+eor r9, r9, r3
 str r9, [r8, #44]
 mov r0, r4
-mov r1, r11
+mov r1, r10
 add r2, r8, #40
 mov r3, #1
 add r12, r8, #56
@@ -164,7 +164,7 @@ str r11, [r12, #28]
 str lr, [r12, #32]
 str r8, [r12, #16]
 mov r4, r0
-mov r11, r1
+mov r10, r1
 mov r5, r2
 mov r6, r3
 ldr r7, [sp, #0]
@@ -181,7 +181,7 @@ str r9, [r8, #48]
 ldr r9, [r6, #4]
 str r9, [r8, #52]
 mov r0, r4
-mov r1, r11
+mov r1, r10
 add r2, r6, #0
 mov r3, #1
 add r12, r8, #56
@@ -189,12 +189,12 @@ push {{r12, lr}}
 bl {vg_cast5_ecb_decrypt_entry}
 ldr r12, [sp], #8
 ldr r9, [r6, #0]
-ldr r10, [r8, #40]
-eor r9, r9, r10
+ldr r3, [r8, #40]
+eor r9, r9, r3
 str r9, [r6, #0]
 ldr r9, [r6, #4]
-ldr r10, [r8, #44]
-eor r9, r9, r10
+ldr r3, [r8, #44]
+eor r9, r9, r3
 str r9, [r6, #4]
 ldr r9, [r8, #48]
 str r9, [r8, #40]

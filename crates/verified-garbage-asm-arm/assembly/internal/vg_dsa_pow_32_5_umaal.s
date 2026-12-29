@@ -20,13 +20,12 @@ vg_dsa_pow_32_5_umaal:
 	movw r1, #1022
 	bl {vg_dsa_context_32_umaal}
 	mov r12, r4
-	mov r11, r12
+	mov r10, r12
 	mov r0, r12
 	bl {vg_dsa_pow_table_32_umaal}
-	mov r12, r11
-	movw lr, #40
+	mov r12, r10
+	movw lr, #160
 20:
-	mov r11, #4
 21:
 	movw r10, #784
 	add r10, r12, r10
@@ -155,7 +154,9 @@ vg_dsa_pow_32_5_umaal:
 	add r1, r1, #4
 	cmp r10, r9
 	bne 27b
-	subs r11, r11, #1
+	sub lr, lr, #1
+	and r4, lr, #3
+	cmp r4, #0
 	bne 21b
 	movw r1, #3160
 	add r1, r12, r1
@@ -707,7 +708,7 @@ vg_dsa_pow_32_5_umaal:
 	add r1, r1, #4
 	cmp r10, r9
 	bne 229b
-	subs lr, lr, #1
+	cmp lr, #0
 	bne 20b
 	movw r10, #784
 	add r10, r12, r10

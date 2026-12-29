@@ -38,14 +38,14 @@ theorem copy_ct {base : BitVec 32} {len w o a : Nat} (ho : o < 8) (ha : a < 8) :
     RelCT isa (fun s t => ArithmeticReady base len w s ∧ ArithmeticReady base len w t ∧ s.sp = t.sp)
       (VG.Impl.Ffdh.Arm.copy o a) (fun _ _ => True) := by
   have init : RelCT isa (fun s t => ArithmeticReady base len w s ∧ ArithmeticReady base len w t ∧ s.sp = t.sp)
-      (.block [.mov .r11 (.imm 0)]) (fun _ _ => True) := by
+      (.block [.mov .r5 (.imm 0)]) (fun _ _ => True) := by
     apply RelCT.taint (A := taint) (Taint.ofRegs []) _ (by taint_decide)
     intro s t _
     exact Taint.agree_ofRegs (by simp)
   have wp (s : State) (h : ArithmeticReady base len w s) :
-      WP isa (.block [.mov .r11 (.imm 0)]) s (ArithmeticReady base len w) := by
+      WP isa (.block [.mov .r5 (.imm 0)]) s (ArithmeticReady base len w) := by
     refine wp_mov (op2_imm (by decide)) fun t moved => WP.block_nil ?_
-    have rest : Rest [.r11] s t := moved.rest (by simp)
+    have rest : Rest [.r5] s t := moved.rest (by simp)
     exact h.of_mem moved.mem rest ((rest.gpr .r0 (by simp)).trans h.ptr)
   unfold VG.Impl.Ffdh.Arm.copy
   exact relCT_chain init wp wp ((selectArray_ct ho ha ha).mono
@@ -88,7 +88,7 @@ theorem andFlag_ct : RelCT isa (fun s t => s.gpr .r0 = t.gpr .r0)
   exact Taint.agree_ofRegs (by intro r hr; simp only [List.mem_singleton] at hr; subst r; exact h)
 
 theorem equalFinish_ct : RelCT isa (fun s t => s.gpr .r0 = t.gpr .r0)
-    (.block [.ldr .r3 .r0 136, .dp .orr .r11 .r11 (.reg .r3), .dp .eor .r11 .r11 (.imm 1)]) (fun _ _ => True) := by
+    (.block [.ldr .r3 .r0 136, .dp .orr .r5 .r5 (.reg .r3), .dp .eor .r5 .r5 (.imm 1)]) (fun _ _ => True) := by
   apply RelCT.taint (A := taint) (Taint.ofRegs [.r0]) _ (by taint_decide)
   intro s t h
   exact Taint.agree_ofRegs (by intro r hr; simp only [List.mem_singleton] at hr; subst r; exact h)
@@ -100,7 +100,7 @@ theorem equal_ct {base : BitVec 32} {len w a b : Nat} (ha : Operand a) (hb : Ope
   have save : RelCT isa (fun s t => P s ∧ P t ∧ s.sp = t.sp) (.block VG.Impl.Ffdh.Arm.saveFlag) (fun _ _ => True) :=
     saveFlag_ct.mono (fun _ _ h => h.1.ptr.trans h.2.1.ptr.symm) (fun _ _ h => h)
   have finish : RelCT isa (fun s t => P s ∧ P t ∧ s.sp = t.sp)
-      (.block [.ldr .r3 .r0 136, .dp .orr .r11 .r11 (.reg .r3), .dp .eor .r11 .r11 (.imm 1)]) (fun _ _ => True) :=
+      (.block [.ldr .r3 .r0 136, .dp .orr .r5 .r5 (.reg .r3), .dp .eor .r5 .r5 (.imm 1)]) (fun _ _ => True) :=
     equalFinish_ct.mono (fun _ _ h => h.1.ptr.trans h.2.1.ptr.symm) (fun _ _ h => h)
   have wpAB (s : State) (h : P s) := WP.mono (compare_ok s h ha.1 hb.1 ha.2.2 hb.2.2) fun _ k => k.1
   have wpBA (s : State) (h : P s) := WP.mono (compare_ok s h hb.1 ha.1 hb.2.2 ha.2.2) fun _ k => k.1

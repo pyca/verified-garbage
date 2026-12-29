@@ -65,7 +65,7 @@ theorem group_wp {s : State} {B D : BitVec 32} {K : Spec.Sm4.Schedule} {n : Nat}
     (sep : Region.Disjoint ⟨State.addr D, 16 * n⟩ ⟨State.addr B, 4 * BatchCtr.totalSlots⟩)
     (hH : Holds layout s.mem (State.addr B) K .encrypt) :
     WP isa SerialOfb.group s (GroupPost s B D K n) := by
-  obtain ⟨s₁, e₁, g₁, o₁, m₁, rd₁, wr₁, sp₁⟩ := movImm_ok s .r11 1 (by decide)
+  obtain ⟨s₁, e₁, g₁, o₁, m₁, rd₁, wr₁, sp₁⟩ := movImm_ok s .r10 1 (by decide)
   refine WP.seq (WP.of_runBlock ⟨s₁, e₁, ?_⟩)
   have b₁ : s₁.gpr sb = B := (o₁ _ (by decide)).trans hB
   have d₁ : s₁.gpr .r6 = D := (o₁ _ (by decide)).trans hD
@@ -81,7 +81,7 @@ theorem group_wp {s : State} {B D : BitVec 32} {K : Spec.Sm4.Schedule} {n : Nat}
   have b₂ : s₂.gpr sb = B := (b.regs _ (by simp [sb])).trans b₁
   refine WP.seq (WP.mono (save_wp b₂ fitB (by rw [b.wr, wr₁]; exact hw))
     fun s₃ c => ?_)
-  have o₃ : ∀ r, r ≠ .r0 → r ≠ .r9 → r ≠ .r10 → s₃.gpr r = s₂.gpr r :=
+  have o₃ : ∀ r, r ≠ .r0 → r ≠ .r9 → r ≠ .r3 → s₃.gpr r = s₂.gpr r :=
     fun r _ h9 h10 => c.regs r h9 h10
   have rd₃ := c.rd
   have wr₃ := c.wr
@@ -91,7 +91,7 @@ theorem group_wp {s : State} {B D : BitVec 32} {K : Spec.Sm4.Schedule} {n : Nat}
   have n₃ : s₃.gpr .r7 = BitVec.ofNat 32 n :=
     (o₃ _ (by decide) (by decide) (by decide)).trans
       ((b.regs _ (by simp)).trans ((o₁ _ (by decide)).trans hN))
-  have g₃ : s₃.gpr .r11 = 1 :=
+  have g₃ : s₃.gpr .r10 = 1 :=
     (o₃ _ (by decide) (by decide) (by decide)).trans ((b.regs _ (by simp)).trans g₁)
   have out₂ : bytesAt s₂.mem (State.addr D) 16 =
       Spec.Cbc.xor (bytesAt s.mem (State.addr D) 16) (Spec.Sm4.cipher K (bytesAt s.mem (counterAddr B) 16)) := by
@@ -110,7 +110,7 @@ theorem group_wp {s : State} {B D : BitVec 32} {K : Spec.Sm4.Schedule} {n : Nat}
   have table₃ := table_frame b.table f₃ (fun r hr => by
     simp only [List.mem_singleton] at hr; subst hr
     exact Offset.disjoint _ (.inl (by decide)) (by decide) (by decide))
-  obtain ⟨s₄, e₄, r₄, z₄, o₄, m₄, rd₄, wr₄, sp₄⟩ := subsR_ok s₃ .r7 .r7 .r11
+  obtain ⟨s₄, e₄, r₄, z₄, o₄, m₄, rd₄, wr₄, sp₄⟩ := subsR_ok s₃ .r7 .r7 .r10
   refine WP.of_runBlock ⟨s₄, e₄, fun r hr => ?_, ?_, ?_, ?_,
     rd₄.trans (rd₃.trans (b.rd.trans rd₁)), wr₄.trans (wr₃.trans (b.wr.trans wr₁)),
     sp₄.trans (sp₃.trans (b.sp.trans sp₁)), ?_, ?_, ?_, ?_⟩

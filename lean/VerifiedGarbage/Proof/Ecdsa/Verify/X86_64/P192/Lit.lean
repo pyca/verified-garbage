@@ -22,5 +22,6 @@ namespace VG.Proof.Ecdsa.Verify.X86_64.P192
 open VG.Impl.Ecdsa.Verify.X86_64
 
 materialize_code verifyP192
+materialize_code verifyP192S
 
 end VG.Proof.Ecdsa.Verify.X86_64.P192

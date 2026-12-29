@@ -50,8 +50,8 @@ namespace VG.Proof.Bignum.Arm
 open VG VG.Arm VG.Arm.RegUpd VG.Impl.Bignum.Arm
 
 theorem subModHead_ok (s : State) : WP isa (.block subModHead) s fun t =>
-    t.gpr .r7 = s.gpr .r0 ∧ t.gpr .r8 = s.gpr .lr ∧ t.gpr .r11 = 0 ∧
-    Preserves [.r7, .r8, .r11] s t := by
+    t.gpr .r7 = s.gpr .r0 ∧ t.gpr .r8 = s.gpr .lr ∧ t.gpr .r5 = 0 ∧
+    Preserves [.r7, .r8, .r5] s t := by
   apply WP.of_runBlock
   simp only [subModHead, runBlock_cons, runStep_some, exec, Op2.eval, Option.map_some,
     ↓reduceIte, gpr_setReg, reduceCtorEq]
@@ -61,8 +61,8 @@ theorem subModHead_ok (s : State) : WP isa (.block subModHead) s fun t =>
     | exact Preserves.refl _ _
 
 theorem subModAddArgs_ok (s : State) : WP isa (.block subModAddArgs) s fun t =>
-    t.gpr .r1 = s.gpr .r11 ∧ t.gpr .r0 = s.gpr .r7 ∧ t.gpr .r12 = s.gpr .r9 ∧ t.gpr .lr = s.gpr .r8 ∧ t.gpr .r11 = 0 ∧
-    Preserves [.r1, .r0, .r12, .lr, .r11] s t := by
+    t.gpr .r1 = s.gpr .r5 ∧ t.gpr .r0 = s.gpr .r7 ∧ t.gpr .r12 = s.gpr .r9 ∧ t.gpr .lr = s.gpr .r8 ∧ t.gpr .r5 = 0 ∧
+    Preserves [.r1, .r0, .r12, .lr, .r5] s t := by
   apply WP.of_runBlock
   simp only [subModAddArgs, runBlock_cons, runStep_some, exec, Op2.eval, Option.map_some,
     ↓reduceIte, gpr_setReg, reduceCtorEq]
@@ -137,7 +137,7 @@ theorem subModBuffers_ok (s : State) {base : BitVec 32} {size o a b m n : Nat}
   rw [subModBuffers, WP.seq_iff]
   refine WP.mono (subModHead_ok s) ?_
   rintro u ⟨saved, width, zero, keepU⟩
-  have restU : Rest [.r7, .r8, .r11] s u := ⟨keepU.regs, keepU.rd, keepU.wr, keepU.sp⟩
+  have restU : Rest [.r7, .r8, .r5] s u := ⟨keepU.regs, keepU.rd, keepU.wr, keepU.sp⟩
   have ctxU : SubCtx u base size o a b n :=
     ⟨ctx.nowrap, ctx.outFits, ctx.aFits, ctx.bFits, ctx.sepA, ctx.sepB,
       by rw [keepU.wr]; exact ctx.writable⟩
@@ -160,7 +160,7 @@ theorem subModBuffers_ok (s : State) {base : BitVec 32} {size o a b m n : Nat}
   rw [WP.seq_iff]
   refine WP.mono (subModAddArgs_ok v) ?_
   rintro z ⟨scalar, out, modPtr, widthZ, zeroZ, keepZ⟩
-  have restZ : Rest [.r1, .r0, .r12, .lr, .r11] v z := ⟨keepZ.regs, keepZ.rd, keepZ.wr, keepZ.sp⟩
+  have restZ : Rest [.r1, .r0, .r12, .lr, .r5] v z := ⟨keepZ.regs, keepZ.rd, keepZ.wr, keepZ.sp⟩
   have rowZ : RowCtx z base size o m n :=
     ⟨row.nowrap, row.outFits, row.inFits, row.separate,
       by rw [keepZ.wr, inv.rest.wr, keepU.wr]; exact row.writable⟩
@@ -169,18 +169,18 @@ theorem subModBuffers_ok (s : State) {base : BitVec 32} {size o a b m n : Nat}
     ((restU.gpr .r9 (by decide)).trans p9))
   have countZ := widthZ.trans ((inv.rest.gpr .r8 (by decide)).trans (width.trans count))
   have fit : val32 z.mem (State.addr base) o (n + 2) +
-      (z.gpr .r1).toNat * val32 z.mem (State.addr base) m n + (z.gpr .r11).toNat <
+      (z.gpr .r1).toNat * val32 z.mem (State.addr base) m n + (z.gpr .r5).toNat <
         2 ^ (32 * (n + 2)) := by
     rw [keepZ.mem, extended, scalar, zeroZ]
-    exact product_row_fits (val32_lt _ _ _ _) (v.gpr .r11).isLt (val32_lt _ _ _ _)
+    exact product_row_fits (val32_lt _ _ _ _) (v.gpr .r5).isLt (val32_lt _ _ _ _)
   refine WP.mono (rowFull_ok z rowZ hn space outZ modZ countZ fit) ?_
   rintro t ⟨whole, outsideT, _, restT⟩
   rw [keepZ.mem, extended, scalar, zeroZ, modulus] at whole
   change val32 t.mem (State.addr base) o (n + 2) =
-    val32 v.mem (State.addr base) o n + (v.gpr .r11).toNat * val32 s.mem (State.addr base) m n at whole
+    val32 v.mem (State.addr base) o n + (v.gpr .r5).toNat * val32 s.mem (State.addr base) m n at whole
   obtain ⟨result, bound⟩ := subMod_value ha hb (val32_lt _ _ _ _) (val32_lt _ _ _ _) inv.borrow value
   have low : val32 t.mem (State.addr base) o n =
-      (val32 v.mem (State.addr base) o n + (v.gpr .r11).toNat * val32 s.mem (State.addr base) m n) % 2 ^ (32 * n) := by
+      (val32 v.mem (State.addr base) o n + (v.gpr .r5).toNat * val32 s.mem (State.addr base) m n) % 2 ^ (32 * n) := by
     rw [← whole, val32_append, Nat.add_mod, Nat.mul_mod_right, Nat.add_zero,
       Nat.mod_eq_of_lt (val32_lt _ _ _ _)]
     exact (Nat.mod_eq_of_lt (val32_lt _ _ _ _)).symm

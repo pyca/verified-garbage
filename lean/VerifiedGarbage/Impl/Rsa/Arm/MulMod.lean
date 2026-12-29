@@ -27,14 +27,14 @@ open VG VG.Arm
 
 /-- `[o] := ([a] + [b]) mod [m]`, through `t`–`t + 2`. -/
 def addMod (o a b m z t : Nat) : List (Prog isa) :=
-  [sub3 t z b, sub3 (t + 1) a t, sub3 (t + 2) (t + 1) m, .block [.str .r11 .r8 sC],
+  [sub3 t z b, sub3 (t + 1) a t, sub3 (t + 2) (t + 1) m, .block [.str .r5 .r8 sC],
    sel o (t + 2) (t + 1) sC]
 
 /-- The low bit of `[y]` selects `[x]` into `[t]`. -/
 def mulHead (z y x t : Nat) : Prog isa := .seq (.block (bitOf sB y)) (sel t z x sB)
 
 /-- `[y]` halved, and the count decremented. -/
-def mulTail (y : Nat) : Prog isa := seqs [.block [.mov .r11 (.imm 0)], half y, .block [.subs .r6 .r6 (.imm 1)]]
+def mulTail (y : Nat) : Prog isa := seqs [.block [.mov .r5 (.imm 0)], half y, .block [.subs .r6 .r6 (.imm 1)]]
 
 /-- One step: the low bit of `[y]` selects `[x]` into `[t]`, which is added
 to `[a]`; `[x]` is doubled, and `[y]` halved. -/

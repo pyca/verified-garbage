@@ -65,8 +65,8 @@ vg_mlkem_sample_ntt:
 	ldrb r9, [r0, #2]
 	lsl r10, r8, #28
 	add r10, r7, r10, lsr #20
-	lsr r11, r8, #4
-	add r11, r11, r9, lsl #4
+	lsr lr, r8, #4
+	add lr, lr, r9, lsl #4
 	sub r12, r10, #3328
 	sub r12, r12, #1
 	lsr r12, r12, #31
@@ -79,7 +79,7 @@ vg_mlkem_sample_ntt:
 	add r1, r1, #4
 	add r2, r2, #1
 22:
-	sub r12, r11, #3328
+	sub r12, lr, #3328
 	sub r12, r12, #1
 	lsr r12, r12, #31
 	sub r7, r2, #256
@@ -87,7 +87,7 @@ vg_mlkem_sample_ntt:
 	and r12, r12, r7
 	cmp r12, #0
 	beq 23f
-	str r11, [r1, #0]
+	str lr, [r1, #0]
 	add r1, r1, #4
 	add r2, r2, #1
 23:
@@ -146,8 +146,8 @@ vg_mlkem_sample_ntt:
 	ldrb r9, [r0, #2]
 	lsl r10, r8, #28
 	add r10, r7, r10, lsr #20
-	lsr r11, r8, #4
-	add r11, r11, r9, lsl #4
+	lsr lr, r8, #4
+	add lr, lr, r9, lsl #4
 	sub r12, r10, #3328
 	sub r12, r12, #1
 	lsr r12, r12, #31
@@ -160,7 +160,7 @@ vg_mlkem_sample_ntt:
 	add r1, r1, #4
 	add r2, r2, #1
 28:
-	sub r12, r11, #3328
+	sub r12, lr, #3328
 	sub r12, r12, #1
 	lsr r12, r12, #31
 	sub r7, r2, #256
@@ -168,7 +168,7 @@ vg_mlkem_sample_ntt:
 	and r12, r12, r7
 	cmp r12, #0
 	beq 29f
-	str r11, [r1, #0]
+	str lr, [r1, #0]
 	add r1, r1, #4
 	add r2, r2, #1
 29:

@@ -61,9 +61,9 @@ theorem coreK_p256 : coreK Impl.Ecdsa.X86_64.p256 = Proof.Ecdsa.X86_64.signX86_6
 theorem p256_blk : RfcT (cfgC Impl.Ecdsa.X86_64.p256 false 0) := by rfcT_decide
 
 
-/-- The tests of the instructions of `signP256`: one walk of it, and one
+/-- The tests of the instructions of `signP256S`: one walk of it, and one
 match for each instruction (`Proof/Framework/X86_64/InstrBits.lean`). -/
-theorem p256_bits : Impl.Ecdsa.X86_64.signP256.allInstrs (hasBits (bMx + bSp + bNs)) = true := by
+theorem p256_bits : Impl.Ecdsa.X86_64.signP256S.allInstrs (hasBits (bMx + bSp + bNs)) = true := by
   lit_decide
 
 /-- P-256, with the group law `hL` and the inversions' soundness `hI`. -/
@@ -78,9 +78,9 @@ def p256 (hL : Weierstrass.Law Spec.P256.curve)
   sh := 0
   sh_eq := Proof.Ecdsa.X86_64.p256_sh
   coreN := "vg_ecdsa_p256_sign_k"
-  coreC := Impl.Ecdsa.X86_64.signP256
-  coreX := by rw [coreK_p256]; exact coreX_of2 (Proof.Ecdsa.X86_64.sign_call_x86 hL hI)
-  coreCT := by rw [coreK_p256]; exact coreCT_of Proof.Ecdsa.X86_64.sign_ct
+  coreC := Impl.Ecdsa.X86_64.signP256S
+  coreX := by rw [coreK_p256]; exact Proof.Ecdsa.X86_64.sign_call_x86 hL hI
+  coreCT := by rw [coreK_p256]; exact Proof.Ecdsa.X86_64.signS_ct hL hI
   coreNs := Code.noRsp_of_bits rfl p256_bits
   coreSp := Code.sp_of_bits rfl p256_bits
   coreMx := Code.noMx_of_bits rfl p256_bits
@@ -111,9 +111,9 @@ open VG VG.X86_64
 /-- `coreK` is the same for `p256x` as for `p256`, the same curve. -/
 theorem coreK_p256x : coreK Impl.Ecdsa.X86_64.p256x = Proof.Ecdsa.X86_64.signX86_64 := coreK_p256
 
-/-- The tests of the instructions of `signP256Adx`: one walk of it, and one
+/-- The tests of the instructions of `signP256AdxS`: one walk of it, and one
 match for each instruction (`Proof/Framework/X86_64/InstrBits.lean`). -/
-theorem p256x_bits : Impl.Ecdsa.X86_64.signP256Adx.allInstrs (hasBits (bMx + bSp + bNs)) = true := by
+theorem p256x_bits : Impl.Ecdsa.X86_64.signP256AdxS.allInstrs (hasBits (bMx + bSp + bNs)) = true := by
   lit_decide
 
 /-- P-256 with BMI2 and ADX, with the group law `hL` and the inversions' soundness `hI`. -/
@@ -128,9 +128,9 @@ def p256x (hL : Weierstrass.Law Spec.P256.curve)
   sh := 0
   sh_eq := Proof.Ecdsa.X86_64.p256_sh
   coreN := "vg_ecdsa_p256_sign_k" ++ "_adx"
-  coreC := Impl.Ecdsa.X86_64.signP256Adx
-  coreX := by rw [coreK_p256x]; exact coreX_of2 (Proof.Ecdsa.X86_64.sign_call_x86_adx hL hI)
-  coreCT := by rw [coreK_p256x]; exact coreCT_of Proof.Ecdsa.X86_64.sign_ct_adx
+  coreC := Impl.Ecdsa.X86_64.signP256AdxS
+  coreX := by rw [coreK_p256x]; exact Proof.Ecdsa.X86_64.sign_call_x86_adx hL hI
+  coreCT := by rw [coreK_p256x]; exact Proof.Ecdsa.X86_64.signS_ct_adx hL hI
   coreNs := Code.noRsp_of_bits rfl p256x_bits
   coreSp := Code.sp_of_bits rfl p256x_bits
   coreMx := Code.noMx_of_bits rfl p256x_bits

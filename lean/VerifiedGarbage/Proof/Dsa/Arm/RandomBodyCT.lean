@@ -66,7 +66,7 @@ and loops on conditions `Φ` fixes are related case by case (`two_ite`,
 `pubOf s₀`: the entry's stack pointer, its register and stack arguments and
 q's bytes, which two runs with related entry states share. Everything the
 code uses as an address or count is a function of it (`pub_*`); in
-particular the frame's base, which `r11` holds (`pins_r11`).
+particular the frame's base, which `r10` holds (`pins_r10`).
 -/
 
 @[expose] public section
@@ -201,32 +201,32 @@ theorem addr_inj32 {a b : BitVec 32} (h : State.addr a = State.addr b) : a = b :
   apply BitVec.eq_of_toNat_eq
   rw [← VG.Proof.X25519.Arm.addr_toNat a, ← VG.Proof.X25519.Arm.addr_toNat b, h]
 
-/-- Two states whose frames have the same base agree on `r11`. -/
-theorem r11_of_rf {t₁ t₂ : State} {B : Addr} (h₁ : RF t₁ B) (h₂ : RF t₂ B) : t₁.gpr .r11 = t₂.gpr .r11 :=
+/-- Two states whose frames have the same base agree on `r10`. -/
+theorem r10_of_rf {t₁ t₂ : State} {B : Addr} (h₁ : RF t₁ B) (h₂ : RF t₂ B) : t₁.gpr .r10 = t₂.gpr .r10 :=
   addr_inj32 (h₁.base.trans h₂.base.symm)
 
-theorem At.r11 {P : State → State → Prop} (hr : ∀ s₀ t, P s₀ t → RReady s₀ t) {a : Pub} {t₁ t₂ : State}
-    (h₁ : At P a t₁) (h₂ : At P a t₂) : t₁.gpr .r11 = t₂.gpr .r11 := by
+theorem At.r10 {P : State → State → Prop} (hr : ∀ s₀ t, P s₀ t → RReady s₀ t) {a : Pub} {t₁ t₂ : State}
+    (h₁ : At P a t₁) (h₂ : At P a t₂) : t₁.gpr .r10 = t₂.gpr .r10 := by
   obtain ⟨s₁, -, e₁, p₁⟩ := h₁
   obtain ⟨s₂, -, e₂, p₂⟩ := h₂
-  exact r11_of_rf (hr _ _ p₁).rf ((pub_rBase (e₁.trans e₂.symm)) ▸ (hr _ _ p₂).rf)
+  exact r10_of_rf (hr _ _ p₁).rf ((pub_rBase (e₁.trans e₂.symm)) ▸ (hr _ _ p₂).rf)
 
-/-- `r11` is pinned. -/
-theorem pins_r11 {α : Type} {Φ : α → State → Prop} (f : α → Pub) {P : α → State → State → Prop}
-    (hΦ : ∀ a t, Φ a t → At (P a) (f a) t) (hr : ∀ a s₀ t, P a s₀ t → RReady s₀ t) : Pins Φ [.r11] := by
+/-- `r10` is pinned. -/
+theorem pins_r10 {α : Type} {Φ : α → State → Prop} (f : α → Pub) {P : α → State → State → Prop}
+    (hΦ : ∀ a t, Φ a t → At (P a) (f a) t) (hr : ∀ a s₀ t, P a s₀ t → RReady s₀ t) : Pins Φ [.r10] := by
   intro a t₁ t₂ h₁ h₂ r hr'
   rw [List.mem_singleton] at hr'; subst hr'
-  exact At.r11 (hr a) (hΦ a t₁ h₁) (hΦ a t₂ h₂)
+  exact At.r10 (hr a) (hΦ a t₁ h₁) (hΦ a t₂ h₂)
 
-/-- `r11` is pinned by a predicate about the frame. -/
+/-- `r10` is pinned by a predicate about the frame. -/
 theorem pins_at {α : Type} {P : α → State → State → Prop} (f : α → Pub)
-    (hr : ∀ a s₀ t, P a s₀ t → RReady s₀ t) : Pins (fun a => At (P a) (f a)) [.r11] :=
-  pins_r11 f (fun _ _ h => h) hr
+    (hr : ∀ a s₀ t, P a s₀ t → RReady s₀ t) : Pins (fun a => At (P a) (f a)) [.r10] :=
+  pins_r10 f (fun _ _ h => h) hr
 
-/-- `r11` is pinned in a branch. -/
+/-- `r10` is pinned in a branch. -/
 theorem pins_at' {α : Type} {P : α → State → State → Prop} {X : α → State → Prop} (f : α → Pub)
-    (hr : ∀ a s₀ t, P a s₀ t → RReady s₀ t) : Pins (fun a s => At (P a) (f a) s ∧ X a s) [.r11] :=
-  pins_r11 (P := P) f (fun _ _ h => h.1) hr
+    (hr : ∀ a s₀ t, P a s₀ t → RReady s₀ t) : Pins (fun a s => At (P a) (f a) s ∧ X a s) [.r10] :=
+  pins_r10 (P := P) f (fun _ _ h => h.1) hr
 
 end VG.Proof.Dsa.Arm
 
@@ -247,7 +247,7 @@ section
 
 `finish` zeros `out` unless signing succeeded (`zeroOut_ok`), clears the
 nonce, publishes the consumption to `used`, returns the status and restores
-the callee-saved registers, `r11` last (`rfinish_ok`).
+the callee-saved registers, `r10` last (`rfinish_ok`).
 -/
 
 @[expose] public section
@@ -258,10 +258,10 @@ open VG VG.Arm VG.Proof.Mont VG.Impl.Dsa.Arm VG.Impl.Dsa.Arm.Random VG.Impl.Dsa.
 open VG.Proof.X25519.Arm (Rest Upd Mupd Fupd wp_mov wp_dp wp_cmp wp_str wp_strb op2_imm op2_reg eval_eq eval_ne
   ofNat_beq_zero toNat_imm)
 
-/-- Registers but `r11` and memory where the body may write change. -/
+/-- Registers but `r10` and memory where the body may write change. -/
 theorem RReady.congrW {s₀ t u : State} {ws : List Reg} {rs : List Region} (h : RReady s₀ t) (R : Rest ws t u)
-    (hm : Frame rs t.mem u.mem) (hrs : ∀ r ∈ rs, r ∈ rWrites s₀) (h11 : .r11 ∉ ws := by decide) : RReady s₀ u :=
-  ⟨h.rf.of_rest R h11, R.sp.trans h.sp, R.rd.trans h.rd, R.wr.trans h.wr, h.frame.trans (hm.mono hrs)⟩
+    (hm : Frame rs t.mem u.mem) (hrs : ∀ r ∈ rs, r ∈ rWrites s₀) (hr10 : .r10 ∉ ws := by decide) : RReady s₀ u :=
+  ⟨h.rf.of_rest R hr10, R.sp.trans h.sp, R.rd.trans h.rd, R.wr.trans h.wr, h.frame.trans (hm.mono hrs)⟩
 
 /-! ## Zeroing the output -/
 
@@ -379,8 +379,8 @@ structure Finished (s₀ u : State) : Prop where
   usedLo : slot u.mem (State.addr (s₀.gpr .r2)) 0 = BitVec.ofNat 32 (rResult s₀).used
   usedHi : slot u.mem (State.addr (s₀.gpr .r2)) 4 = 0
 
-theorem restore_eq : ((savedRegs.zipIdx.filter (·.1 != .r11)).map (fun (r, i) => ld r (4 * i)) : List Instr) =
-    [ld .r4 0, ld .r5 4, ld .r6 8, ld .r7 12, ld .r8 16, ld .r9 20, ld .r10 24, ld .lr 32] := rfl
+theorem restore_eq : ((savedRegs.zipIdx.filter (·.1 != .r10)).map (fun (r, i) => ld r (4 * i)) : List Instr) =
+    [ld .r4 0, ld .r5 4, ld .r6 8, ld .r7 12, ld .r8 16, ld .r9 20, ld .r11 28, ld .lr 32] := rfl
 
 theorem clearMem_frame (s₀ : State) (m : Mem) : ∀ k, k ≤ 8 → Frame [rStack s₀] m (clearMem m (rBase s₀) k)
   | 0, _ => Frame.refl _ _
@@ -390,7 +390,7 @@ theorem clearMem_frame (s₀ : State) (m : Mem) : ∀ k, k ≤ 8 → Frame [rSta
 /-- The last block: clear the nonce, publish the consumption, restore the registers. -/
 abbrev finalList : List Instr :=
   [ld .r4 oUsedPtr, ld .r0 oUsed, .str .r0 .r4 0, .mov .r0 (.imm 0), .str .r0 .r4 4, ld .r0 oStatus,
-    ld .r4 0, ld .r5 4, ld .r6 8, ld .r7 12, ld .r8 16, ld .r9 20, ld .r10 24, ld .lr 32, ld .r11 28]
+    ld .r4 0, ld .r5 4, ld .r6 8, ld .r7 12, ld .r8 16, ld .r9 20, ld .r11 28, ld .lr 32, ld .r10 24]
 
 theorem finalBlock_ok {s₀ t : State} (A : RandomABI s₀) (h : RReady s₀ t) (sv : Saved s₀ t.mem)
     {used st : BitVec 32} (hu : slot t.mem (rBase s₀) oUsed = used)
@@ -477,19 +477,19 @@ theorem finalBlock_ok {s₀ t : State} (A : RandomABI s₀) (h : RReady s₀ t) 
       exact hm t₁₁ (by rw [u₁₁.mem, u₁₀.mem, u₉.mem, u₈.mem, u₇.mem]) 4 (by decide)
     · simp only [u₁₆.get, u₁₅.get, u₁₄.get, reduceCtorEq, ↓reduceIte, u₁₃.gpr]
       exact hm t₁₂ (by rw [u₁₂.mem, u₁₁.mem, u₁₀.mem, u₉.mem, u₈.mem, u₇.mem]) 5 (by decide)
-    · simp only [u₁₆.get, u₁₅.get, reduceCtorEq, ↓reduceIte, u₁₄.gpr]
-      exact hm t₁₃ (by rw [u₁₃.mem, u₁₂.mem, u₁₁.mem, u₁₀.mem, u₉.mem, u₈.mem, u₇.mem]) 6 (by decide)
     · rw [u₁₆.gpr]
-      exact hm t₁₅ (by rw [u₁₅.mem, u₁₄.mem, u₁₃.mem, u₁₂.mem, u₁₁.mem, u₁₀.mem, u₉.mem, u₈.mem, u₇.mem]) 7
+      exact hm t₁₅ (by rw [u₁₅.mem, u₁₄.mem, u₁₃.mem, u₁₂.mem, u₁₁.mem, u₁₀.mem, u₉.mem, u₈.mem, u₇.mem]) 6
         (by decide)
+    · simp only [u₁₆.get, u₁₅.get, reduceCtorEq, ↓reduceIte, u₁₄.gpr]
+      exact hm t₁₃ (by rw [u₁₃.mem, u₁₂.mem, u₁₁.mem, u₁₀.mem, u₉.mem, u₈.mem, u₇.mem]) 7 (by decide)
     · simp only [u₁₆.get, reduceCtorEq, ↓reduceIte, u₁₅.gpr]
       exact hm t₁₄ (by rw [u₁₄.mem, u₁₃.mem, u₁₂.mem, u₁₁.mem, u₁₀.mem, u₉.mem, u₈.mem, u₇.mem]) 8 (by decide)
   · rw [mm, mem₆, slot_write_ne _ _ _ (by decide) (by decide) (by decide), slot_write_self]
   · rw [mm, mem₆, slot_write_self]
 
 theorem finishBlock_eq : (clearNonce ++ [ld .r4 oUsedPtr, ld .r0 oUsed, .str .r0 .r4 0, .mov .r0 (.imm 0),
-    .str .r0 .r4 4, ld .r0 oStatus] ++ (savedRegs.zipIdx.filter (·.1 != .r11)).map (fun (r, i) => ld r (4 * i)) ++
-    [ld .r11 28] : List Instr) = clearNonce ++ finalList := by
+    .str .r0 .r4 4, ld .r0 oStatus] ++ (savedRegs.zipIdx.filter (·.1 != .r10)).map (fun (r, i) => ld r (4 * i)) ++
+    [ld .r10 24] : List Instr) = clearNonce ++ finalList := by
   rw [restore_eq]; rfl
 
 theorem rfinish_ok {s₀ t : State} (A : RandomABI s₀) (F : RFin s₀ t) (hR : (rResult s₀).status ≤ 2)
@@ -597,7 +597,7 @@ theorem rResult_used_le {s₀ : State} : (rResult s₀).used ≤ (rInput s₀).r
 
 /-! ## The entry -/
 
-/-- Before `r11` holds the frame's base, `r12` does. -/
+/-- Before `r10` holds the frame's base, `r12` does. -/
 structure PreR (s₀ t : State) : Prop where
   r12 : t.gpr .r12 = s₀.sp - BitVec.ofNat 32 frameBytes
   sp : t.sp = s₀.sp - BitVec.ofNat 32 frameBytes
@@ -627,14 +627,14 @@ theorem wp_strP {s₀ t : State} (A : RandomABI s₀) (P : PreR s₀ t) {r : Reg
 
 theorem entry_eq : entry = [.addSp .r12 0, .str .r4 .r12 0, .str .r5 .r12 4, .str .r6 .r12 8, .str .r7 .r12 12,
     .str .r8 .r12 16, .str .r9 .r12 20, .str .r10 .r12 24, .str .r11 .r12 28, .str .lr .r12 32,
-    .mov .r11 (.reg .r12), st .r0 oOut, st .r1 oOutLen, st .r2 oUsedPtr, st .r3 oKey,
+    .mov .r10 (.reg .r12), st .r0 oOut, st .r1 oOutLen, st .r2 oUsedPtr, st .r3 oKey,
     .mov .r0 (.imm 0), st .r0 oUsed, .mov .r0 (.imm 8), st .r0 oAttempts] := rfl
 
 /-- Save the callee-saved registers and the register arguments, and start the counts. -/
 theorem entry_ok {s₀ : State} (A : RandomABI s₀) :
     WP isa (.block entry) (allocated frameBytes s₀) fun u => RReady s₀ u ∧ Saved s₀ u.mem ∧
       slot u.mem (rBase s₀) oUsed = 0 ∧ slot u.mem (rBase s₀) oAttempts = 8 ∧
-      (∀ r, r ≠ .r0 → r ≠ .r11 → r ≠ .r12 → u.gpr r = s₀.gpr r) := by
+      (∀ r, r ≠ .r0 → r ≠ .r10 → r ≠ .r12 → u.gpr r = s₀.gpr r) := by
   rw [entry_eq]
   refine VG.Proof.X25519.Arm.WP.cons (s' := (allocated frameBytes s₀).setReg .r12
     ((allocated frameBytes s₀).sp + BitVec.ofNat 32 0)) (by simp [exec]) ?_
@@ -662,7 +662,7 @@ theorem entry_ok {s₀ : State} (A : RandomABI s₀) :
     wp_st h₁₂ (by decide) fun t₁₃ m₁₃ h₁₃ => wp_st h₁₃ (by decide) fun t₁₄ m₁₄ h₁₄ =>
     wp_mov (op2_imm (by decide)) fun t₁₅ u₁₅ => wp_st (h₁₄.upd u₁₅) (by decide) fun t₁₆ m₁₆ h₁₆ =>
     wp_mov (op2_imm (by decide)) fun t₁₇ u₁₇ => wp_st (h₁₆.upd u₁₇) (by decide) fun t₁₈ m₁₈ h₁₈ => WP.block_nil ?_
-  obtain e₁₄ : ∀ r, r ≠ .r11 → r ≠ .r12 → t₁₄.gpr r = s₀.gpr r := fun r h h' => by
+  obtain e₁₄ : ∀ r, r ≠ .r10 → r ≠ .r12 → t₁₄.gpr r = s₀.gpr r := fun r h h' => by
     rw [m₁₄.gpr, m₁₃.gpr, m₁₂.gpr, m₁₁.gpr, u₁₀.other _ h]; exact gg r h'
   obtain hm : t₁₈.mem = ((((((((((((((s₀.mem.writeW (off (rBase s₀) 0) (s₀.gpr .r4)).writeW
       (off (rBase s₀) 4) (s₀.gpr .r5)).writeW (off (rBase s₀) 8) (s₀.gpr .r6)).writeW
@@ -685,14 +685,14 @@ theorem entry_ok {s₀ : State} (A : RandomABI s₀) :
       g₀ _ (by decide : Reg.r9 ≠ .r12), g₀ _ (by decide : Reg.r10 ≠ .r12), g₀ _ (by decide : Reg.r11 ≠ .r12),
       g₀ _ (by decide : Reg.lr ≠ .r12)]
     rfl
-  refine ⟨h₁₈, ⟨fun i hi => ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, fun r h0 h11 h12 => ?_⟩
+  refine ⟨h₁₈, ⟨fun i hi => ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, fun r h0 hr10 h12 => ?_⟩
   · obtain rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨
       i = 6 ∨ i = 7 ∨ i = 8 := by omega_arith
     all_goals (rw [hm]; simp (disch := decide) only [slot_write_self, slot_write_ne]; rfl)
   all_goals first
     | (rw [hm]; simp (disch := decide) only [slot_write_self, slot_write_ne]; done)
     | skip
-  rw [m₁₈.gpr, u₁₇.other _ h0, m₁₆.gpr, u₁₅.other _ h0]; exact e₁₄ r h11 h12
+  rw [m₁₈.gpr, u₁₇.other _ h0, m₁₆.gpr, u₁₅.other _ h0]; exact e₁₄ r hr10 h12
 
 theorem Att.mem {s₀ t u : State} (A : RandomABI s₀) {used f : Nat} (T : Att s₀ used f t) (hr : RReady s₀ u)
     (hm : u.mem = t.mem) : Att s₀ used f u :=
@@ -946,25 +946,25 @@ def PrepPre (s₀ t : State) : Prop := RReady s₀ t ∧ slot t.mem (rBase s₀)
 
 theorem prepare_ct : RelCT isa (Two (At PrepPre)) Random.prepare fun _ _ => True := by
   unfold Random.prepare
-  refine RelCT.seq (two_piece (Ψ := At ScanPre) [.r11] (pins_at (P := fun _ => PrepPre) id fun _ _ _ h => h.1)
+  refine RelCT.seq (two_piece (Ψ := At ScanPre) [.r10] (pins_at (P := fun _ => PrepPre) id fun _ _ _ h => h.1)
     (by taint_decide)
     fun a t ⟨s₀, A, e, h, hk⟩ => WP.mono (prepHead_ok A h hk) fun u hu => ⟨s₀, A, e, hu⟩) ?_
   refine RelCT.seq (significant_ct.mono (fun _ _ h => h) fun _ _ h => h) ?_
-  refine RelCT.seq (two_piece (Ψ := At Scanned) [.r11]
-    (pins_r11 (Φ := fun a => At (ScanAt a.qBytes.length) a) id (P := fun a => ScanAt a.qBytes.length)
+  refine RelCT.seq (two_piece (Ψ := At Scanned) [.r10]
+    (pins_r10 (Φ := fun a => At (ScanAt a.qBytes.length) a) id (P := fun a => ScanAt a.qBytes.length)
       (fun _ _ h => h) fun _ _ _ h => h.1) (by taint_decide) ?_) ?_
   · rintro a t ⟨s₀, A, e, hr, S⟩
     subst e
     refine WP.mono (prepStore_ok A hr) fun u ⟨hu, h3, h4⟩ => ⟨s₀, A, rfl, hu, ?_, ?_⟩
     · rw [h3]; exact S.r3
     · rw [h4]; exact S.r4
-  · refine two_taint [.r11, .r3, .r4] (fun a t₁ t₂ h₁ h₂ r hr => ?_) (by taint_decide)
+  · refine two_taint [.r10, .r3, .r4] (fun a t₁ t₂ h₁ h₂ r hr => ?_) (by taint_decide)
     obtain ⟨s₁, -, e₁, r₁, b₁, d₁⟩ := h₁
     obtain ⟨s₂, -, e₂, r₂, b₂, d₂⟩ := h₂
     have e := e₁.trans e₂.symm
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl
-    · exact r11_of_rf r₁.rf (pub_rBase e ▸ r₂.rf)
+    · exact r10_of_rf r₁.rf (pub_rBase e ▸ r₂.rf)
     · rw [b₁, b₂, pub_qBytes e]
     · rw [d₁, d₂, pub_qBytes e]
 
@@ -1042,26 +1042,26 @@ def CopyHead (a : DrawPub) (s₀ t : State) : Prop :=
 /-- After the copy's header. -/
 def CopyHdr (a : DrawPub) (s₀ t : State) : Prop :=
   RReady s₀ t ∧ t.gpr .r1 = stackArg s₀ 5 + BitVec.ofNat 32 a.used ∧ t.gpr .r2 = BitVec.ofNat 32 (rWidth s₀) ∧
-    t.gpr .r4 = t.gpr .r11 + BitVec.ofNat 32 (drawPlace s₀)
+    t.gpr .r4 = t.gpr .r10 + BitVec.ofNat 32 (drawPlace s₀)
 
 theorem copyInit_ct : RelCT isa (Two fun a => At (DrawFull a) a.pub) (.block copyInit) fun _ _ => True := by
   unfold copyInit
   apply RelCT.block_append
-  refine RelCT.seq (two_piece (Ψ := fun a => At (CopyHdr a) a.pub) [.r11]
+  refine RelCT.seq (two_piece (Ψ := fun a => At (CopyHdr a) a.pub) [.r10]
     (pins_at DrawPub.pub fun _ _ _ h => h.1.smp.ready) (by taint_decide)
     fun a t ⟨s₀, A, e, D, _⟩ => WP.mono (copyHeader_ok A D.smp.ready D.smp.usedW D.smp.width)
       fun u ⟨h, _, _, x, c, d⟩ => ⟨s₀, A, e, h, x, c, d⟩) ?_
-  refine two_taint [.r11, .r1, .r2, .r4] (fun a t₁ t₂ h₁ h₂ r hr => ?_) (by taint_decide)
+  refine two_taint [.r10, .r1, .r2, .r4] (fun a t₁ t₂ h₁ h₂ r hr => ?_) (by taint_decide)
   obtain ⟨s₁, _, e₁, r₁, x₁, c₁, d₁⟩ := h₁
   obtain ⟨s₂, _, e₂, r₂, x₂, c₂, d₂⟩ := h₂
   have e := e₁.trans e₂.symm
-  have r11 := r11_of_rf r₁.rf (pub_rBase e ▸ r₂.rf)
+  have r10 := r10_of_rf r₁.rf (pub_rBase e ▸ r₂.rf)
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl
-  · exact r11
+  · exact r10
   · rw [x₁, x₂, pub_arg e 5 (by decide)]
   · rw [c₁, c₂, pub_rWidth e]
-  · rw [d₁, d₂, r11, pub_drawPlace e]
+  · rw [d₁, d₂, r10, pub_drawPlace e]
 
 theorem copy_ct : RelCT isa (Two fun a => At (DrawFull a) a.pub) copy fun _ _ => True := by
   unfold copy
@@ -1080,7 +1080,7 @@ theorem copy_ct : RelCT isa (Two fun a => At (DrawFull a) a.pub) copy fun _ _ =>
     rcases hr with rfl | rfl | rfl
     · rw [I₁.r1, I₂.r1, pub_arg e 5 (by decide)]
     · rw [I₁.r2, I₂.r2, l₁, l₂, pub_rWidth e]
-    · rw [I₁.r4, I₂.r4, r11_of_rf I₁.ready.rf (pub_rBase e ▸ I₂.ready.rf), pub_drawPlace e]
+    · rw [I₁.r4, I₂.r4, r10_of_rf I₁.ready.rf (pub_rBase e ▸ I₂.ready.rf), pub_drawPlace e]
   · exact two_taint [] (fun _ _ _ _ _ _ h => by cases h) (by taint_decide)
 
 /-- After the copy. -/
@@ -1105,7 +1105,7 @@ def RangeHead (s₀ t : State) : Prop := ∃ t₀ cs, RangeInv s₀ t₀ cs (rWi
 
 theorem inRange_ct : RelCT isa (Two fun a => At (Consumed a) a.pub) inRange fun _ _ => True := by
   unfold inRange
-  refine RelCT.seq (two_piece (Ψ := fun a => At RangeHead a.pub) [.r11]
+  refine RelCT.seq (two_piece (Ψ := fun a => At RangeHead a.pub) [.r10]
     (pins_at DrawPub.pub fun _ _ _ h => h.smp.ready) (by taint_decide)
     fun a t ⟨s₀, A, e, C⟩ => WP.mono (rangeInit_ok A C.smp.ready (cs := drawCand s₀ a.used) C.smp.q
       C.smp.width (copiedList_length _ _ _)) fun u ⟨I, _⟩ => ⟨s₀, A, e, t, _, I⟩) ?_
@@ -1117,7 +1117,7 @@ theorem inRange_ct : RelCT isa (Two fun a => At (Consumed a) a.pub) inRange fun 
   rcases hr with rfl | rfl | rfl
   · rw [I₁.r1, I₂.r1, pub_rQ e, pub_qBytes e, pub_rWidth e]
   · rw [I₁.r2, I₂.r2, pub_rWidth e]
-  · rw [I₁.r4, I₂.r4, r11_of_rf I₁.ready.rf (pub_rBase e ▸ I₂.ready.rf), pub_drawPlace e, pub_rWidth e]
+  · rw [I₁.r4, I₂.r4, r10_of_rf I₁.ready.rf (pub_rBase e ▸ I₂.ready.rf), pub_drawPlace e, pub_rWidth e]
 
 /-- Before the decision. -/
 structure Decided (a : DrawPub) (s₀ t : State) : Prop where
@@ -1133,13 +1133,13 @@ def Spent (a : DrawPub) (s₀ t : State) : Prop :=
 theorem drawFinish_ct : RelCT isa (Two fun a => At (Decided a) a.pub) drawFinish fun _ _ => True := by
   unfold drawFinish
   refine two_ite (fun a t₁ t₂ ⟨_, _, _, D₁⟩ ⟨_, _, _, D₂⟩ => by rw [eval_ne, eval_ne, D₁.z, D₂.z]) ?_ ?_
-  · exact two_taint [.r11] (pins_at' DrawPub.pub fun _ _ _ h => h.smp.ready) (by taint_decide)
-  refine RelCT.seq (two_piece (Ψ := fun a => At (Spent a) a.pub) [.r11]
+  · exact two_taint [.r10] (pins_at' DrawPub.pub fun _ _ _ h => h.smp.ready) (by taint_decide)
+  refine RelCT.seq (two_piece (Ψ := fun a => At (Spent a) a.pub) [.r10]
     (pins_at' DrawPub.pub fun _ _ _ h => h.smp.ready) (by taint_decide)
     fun a t ⟨⟨s₀, A, e, D⟩, _⟩ => WP.mono (drawDec_ok A D.smp D.pos D.le)
       fun u ⟨_, _, _, h, z, _⟩ => ⟨s₀, A, e, h, z⟩) ?_
   refine two_ite (fun a t₁ t₂ ⟨_, _, _, _, z₁⟩ ⟨_, _, _, _, z₂⟩ => by rw [eval_eq, eval_eq, z₁, z₂]) ?_ ?_
-  · exact two_taint [.r11] (pins_at' DrawPub.pub fun _ _ _ h => h.1) (by taint_decide)
+  · exact two_taint [.r10] (pins_at' DrawPub.pub fun _ _ _ h => h.1) (by taint_decide)
   · exact two_taint [] (fun _ _ _ _ _ _ h => by cases h) (by taint_decide)
 
 /-- After the comparison, the decision: the draw's acceptance. -/
@@ -1156,7 +1156,7 @@ theorem full_ct : RelCT isa (Two fun a => At (DrawFull a) a.pub)
   refine RelCT.seq (two_post (Ψ := fun a => At (Copied a) a.pub) copy_ct
     fun a t ⟨s₀, A, e, D, hf⟩ => WP.mono (drawCopy_ok A D.smp hf (width_pos D.q))
       fun u ⟨S, hc, _, _⟩ => ⟨s₀, A, e, { D with smp := S }, hf, hc⟩) ?_
-  refine RelCT.seq (two_piece (Ψ := fun a => At (Consumed a) a.pub) [.r11]
+  refine RelCT.seq (two_piece (Ψ := fun a => At (Consumed a) a.pub) [.r10]
     (pins_at DrawPub.pub fun _ _ _ h => h.pre.smp.ready) (by taint_decide)
     fun a t ⟨s₀, A, e, C⟩ => WP.mono (drawUsed_ok A C.pre.smp C.full)
       fun u ⟨S, hm, _⟩ => ⟨s₀, A, e, S, C.pre.pos, C.pre.le, C.pre.q, C.pre.acc C.full,
@@ -1166,14 +1166,14 @@ theorem full_ct : RelCT isa (Two fun a => At (DrawFull a) a.pub)
 
 theorem draw_ct : RelCT isa (Two fun a => At (DrawPre a) a.pub) draw fun _ _ => True := by
   unfold draw
-  refine RelCT.seq (two_piece (Ψ := fun a => At (DrawHead a) a.pub) [.r11]
+  refine RelCT.seq (two_piece (Ψ := fun a => At (DrawHead a) a.pub) [.r10]
     (pins_at DrawPub.pub fun _ _ _ h => h.smp.ready) (by taint_decide)
     fun a t ⟨s₀, A, e, D⟩ => WP.mono (drawHead_ok A D.smp)
       fun u ⟨S, _, _, c⟩ => ⟨s₀, A, e, { D with smp := S }, c⟩) ?_
   refine two_ite (fun a t₁ t₂ ⟨s₁, _, e₁, _, c₁⟩ ⟨s₂, _, e₂, _, c₂⟩ => by
     have e := e₁.trans e₂.symm
     rw [eval_eq, eval_eq, c₁, c₂, pub_randLen e, pub_rWidth e]) ?_ ?_
-  · exact two_taint [.r11] (pins_at' DrawPub.pub fun _ _ _ h => h.1.smp.ready) (by taint_decide)
+  · exact two_taint [.r10] (pins_at' DrawPub.pub fun _ _ _ h => h.1.smp.ready) (by taint_decide)
   · refine two_map id (fun a t ⟨⟨s₀, A, e, D, c⟩, hb⟩ => ⟨s₀, A, e, D, ?_⟩) full_ct
     have := D.smp.usedBound
     show a.used + rWidth s₀ ≤ (rInput s₀).rand.length
@@ -1292,7 +1292,7 @@ theorem sampleLoop_ct (n : Nat) :
         (fun a t ⟨_, s₀, A, e, L⟩ => ⟨s₀, A, e, L.drawPre⟩) draw_ct)
       (fun a t ⟨_, s₀, A, e, L⟩ => WP.mono (draw_ok A L.smp L.pos L.le L.q L.status)
         fun u h => ⟨s₀, A, e, h.1⟩)) ?_
-    exact two_taint [.r11] (pins_at (P := fun _ s₀ t => RReady s₀ t) LoopPub.pub fun _ _ _ h => h)
+    exact two_taint [.r10] (pins_at (P := fun _ s₀ t => RReady s₀ t) LoopPub.pub fun _ _ _ h => h)
       (by taint_decide)
   have hp := two_post (Ψ := fun a t => a.draws = n ∧ At (StepPost a) a.pub t) hct
     fun a t ⟨hn, s₀, A, e, L⟩ => WP.mono (step_ok A e L) fun u h => ⟨hn, s₀, A, e, h⟩
@@ -1317,13 +1317,13 @@ def SamplePre (a : SmpPub) (s₀ t : State) : Prop :=
 
 theorem sample_ct : RelCT isa (Two fun a => At (SamplePre a) a.pub) sample fun _ _ => True := by
   unfold sample
-  refine RelCT.seq (two_piece (Ψ := fun a => At (LoopAt ⟨a.pub, a.used, 128, a.tr⟩) a.pub) [.r11]
+  refine RelCT.seq (two_piece (Ψ := fun a => At (LoopAt ⟨a.pub, a.used, 128, a.tr⟩) a.pub) [.r10]
     (pins_at SmpPub.pub fun _ _ _ h => h.1.choose_spec.ready) (by taint_decide)
     fun a t ⟨s₀, A, e, ⟨d, S⟩, hq, htr⟩ => WP.mono (sampleInit_ok A S)
       fun u ⟨S', st, _, _⟩ => ⟨s₀, A, e, S', st, (by decide : 1 ≤ 128), (by decide : 128 ≤ 128), hq, htr⟩) ?_
   refine RelCT.seq (two_map (fun a => (⟨a.pub, a.used, 128, a.tr⟩ : LoopPub)) (fun _ _ h => ⟨rfl, h⟩)
     (sampleLoop_ct 128)) ?_
-  exact two_taint [.r11] (pins_at (P := fun _ s₀ t => RReady s₀ t) id fun _ _ _ h => h) (by taint_decide)
+  exact two_taint [.r10] (pins_at (P := fun _ s₀ t => RReady s₀ t) id fun _ _ _ h => h) (by taint_decide)
 
 end VG.Proof.Dsa.Arm
 
@@ -1357,7 +1357,7 @@ theorem pub_callWr {s₁ s₂ : State} (e : pubOf s₁ = pubOf s₂) : callWr s�
   simp only [callWr, rOut, rScratch, pub_r0 e, pub_r1 e, pub_arg e 7 (by decide), pub_arg e 8 (by decide)]
 
 /-- What the signer may leak: the public key bytes and its status. -/
-theorem signLeak_call {s₀ u : State} (A : RandomABI s₀) (h : RReady s₀ u) (C : CallRegs s₀ u) :
+theorem signLeak_call {s₀ u : State} (A : RandomABI s₀) (h : RCall s₀ u) (C : CallRegs s₀ u) :
     signLeak (callEntryOf s₀ u) = keyLeak s₀ ++ [Spec.Dsa.signStatus (callResult s₀ u)] := by
   have hf := call_push_frame A h
   have ek : Spec.Rsa.bytesAt (pushed callPush u).mem (State.addr (s₀.gpr .r3)) (stackArg s₀ 0).toNat =
@@ -1373,15 +1373,14 @@ theorem signLeak_call {s₀ u : State} (A : RandomABI s₀) (h : RReady s₀ u) 
 /-- Two runs about to call the signer alike. -/
 def CallRel (S : Signer) (t₁ t₂ : State) : Prop :=
   ∃ s₁ s₂, RandomABI s₁ ∧ RandomABI s₂ ∧ RValid S s₁ ∧ RValid S s₂ ∧ pubOf s₁ = pubOf s₂ ∧ keyLeak s₁ = keyLeak s₂ ∧
-    RReady s₁ t₁ ∧ RReady s₂ t₂ ∧ CallRegs s₁ t₁ ∧ CallRegs s₂ t₂ ∧
+    RCall s₁ t₁ ∧ RCall s₂ t₂ ∧ CallRegs s₁ t₁ ∧ CallRegs s₂ t₂ ∧
     Spec.Dsa.signStatus (callResult s₁ t₁) = Spec.Dsa.signStatus (callResult s₂ t₂)
 
 theorem call_pub {s₁ s₂ t₁ t₂ : State} (A₁ : RandomABI s₁) (A₂ : RandomABI s₂) (e : pubOf s₁ = pubOf s₂)
-    (hk : keyLeak s₁ = keyLeak s₂) (h₁ : RReady s₁ t₁) (h₂ : RReady s₂ t₂) (C₁ : CallRegs s₁ t₁)
+    (hk : keyLeak s₁ = keyLeak s₂) (h₁ : RCall s₁ t₁) (h₂ : RCall s₂ t₂) (C₁ : CallRegs s₁ t₁)
     (C₂ : CallRegs s₂ t₂)
     (hr : Spec.Dsa.signStatus (callResult s₁ t₁) = Spec.Dsa.signStatus (callResult s₂ t₂)) :
     signArm.pub (callEntryOf s₁ t₁) (callEntryOf s₂ t₂) := by
-  have r11 := r11_of_rf h₁.rf (pub_rBase e ▸ h₂.rf)
   have ea : ∀ i (hi : i < 8), stackArg (callEntryOf s₁ t₁) i = t₁.gpr callPush[i] ∧
       stackArg (callEntryOf s₂ t₂) i = t₂.gpr callPush[i] :=
     fun i hi => ⟨callEntry_arg A₁ h₁ hi, callEntry_arg A₂ h₂ hi⟩
@@ -1396,7 +1395,7 @@ theorem call_pub {s₁ s₂ t₁ t₂ : State} (A₁ : RandomABI s₁) (A₂ : R
     · rw [(ea 0 (by decide)).1, (ea 0 (by decide)).2]
       exact C₁.r4.trans ((pub_arg e 1 (by decide)).trans C₂.r4.symm)
     · rw [(ea 1 (by decide)).1, (ea 1 (by decide)).2]
-      exact C₁.r5.trans (by rw [r11]; exact C₂.r5.symm)
+      exact addr_inj (C₁.r5.trans (by rw [pub_rBase e]; exact C₂.r5.symm))
     · rw [(ea 2 (by decide)).1, (ea 2 (by decide)).2]
       exact C₁.r6.trans ((pub_arg e 2 (by decide)).trans C₂.r6.symm)
     · rw [(ea 3 (by decide)).1, (ea 3 (by decide)).2]
@@ -1539,7 +1538,7 @@ def Tested (S : Signer) (a : AttPub) (s₀ t : State) : Prop := Sampled S a s₀
 /-- After loading the signer's arguments. -/
 structure Args (S : Signer) (a : AttPub) (s₀ t : State) : Prop where
   facts : AttFacts S a s₀
-  ready : RReady s₀ t
+  ready : RCall s₀ t
   regs : CallRegs s₀ t
   nonce : ∃ k, (spl s₀ 128 a.used).scalar = some k ∧
     Spec.Rsa.bytesAt t.mem (off (rBase s₀) oNonce) (rQBytes s₀).length = Spec.Dsa.encodeBE (rQBytes s₀).length k
@@ -1559,7 +1558,7 @@ theorem args_ok {a : AttPub} {s₀ t : State} (A : RandomABI s₀) (h : Tested S
 structure Called (a : AttPub) (s₀ t : State) : Prop where
   pos : 1 ≤ a.fuel
   le : a.fuel ≤ 8
-  ready : RReady s₀ t
+  ready : RCall s₀ t
   r0 : t.gpr .r0 = BitVec.ofNat 32 (if a.signed then 1 else 0)
   attempts : slot t.mem (rBase s₀) oAttempts = BitVec.ofNat 32 a.fuel
 
@@ -1575,6 +1574,14 @@ theorem call_called (S : Signer) (name : String) {a : AttPub} {s₀ t : State} (
     ⟨h.facts.pos, h.facts.le, h₄, by rw [r0₄, h.status A],
       by rw [call_frame_slot A f₄ (by decide)]; exact h.attempts⟩
 
+/-- After the base comes back. -/
+def Rebased (a : AttPub) (s₀ t : State) : Prop := Called a s₀ t ∧ RReady s₀ t
+
+theorem rebase_ct : RelCT isa (Two fun a => At (Called a) a.pub) (.block [.addSp .r10 0]) (Two fun a => At (Rebased a) a.pub) :=
+  two_piece [] (fun _ _ _ _ _ _ h => by cases h) (by taint_decide) fun _ _ ⟨s₀, A, e, C⟩ =>
+    WP.mono (rebase_ok A C.ready) fun _ ⟨h, R, m⟩ =>
+      ⟨s₀, A, e, ⟨C.pos, C.le, h.toCall, by rw [R.gpr .r0 (by decide)]; exact C.r0, by rw [m]; exact C.attempts⟩, h⟩
+
 /-- After recording the signer's status. -/
 def Recorded (a : AttPub) (s₀ t : State) : Prop :=
   RReady s₀ t ∧ t.z = !a.signed ∧ slot t.mem (rBase s₀) oAttempts = BitVec.ofNat 32 a.fuel ∧
@@ -1583,16 +1590,16 @@ def Recorded (a : AttPub) (s₀ t : State) : Prop :=
 /-- After spending an attempt. -/
 def Spent' (a : AttPub) (s₀ t : State) : Prop := RReady s₀ t ∧ t.z = decide (a.fuel - 1 = 0)
 
-theorem callFinish_ct : RelCT isa (Two fun a => At (Called a) a.pub) callFinish fun _ _ => True := by
+theorem callFinish_ct : RelCT isa (Two fun a => At (Rebased a) a.pub) callFinish fun _ _ => True := by
   unfold callFinish
-  refine RelCT.seq (two_piece (Ψ := fun a => At (Recorded a) a.pub) [.r11]
-    (pins_at AttPub.pub fun _ _ _ h => h.ready) (by taint_decide) fun a t ⟨s₀, A, e, C⟩ => ?_) ?_
-  · refine WP.mono (finHead_ok C.ready (k := if a.signed then 1 else 0) (by split <;> decide) C.r0)
+  refine RelCT.seq (two_piece (Ψ := fun a => At (Recorded a) a.pub) [.r10]
+    (pins_at AttPub.pub fun _ _ _ h => h.2) (by taint_decide) fun a t ⟨s₀, A, e, C, h₀⟩ => ?_) ?_
+  · refine WP.mono (finHead_ok h₀ (k := if a.signed then 1 else 0) (by split <;> decide) C.r0)
       fun u ⟨h, _, m, z⟩ => ⟨s₀, A, e, h, ?_, ?_, C.pos, C.le⟩
     · rw [z]; cases a.signed <;> rfl
     · rw [m, slot_write_ne _ _ _ (by decide) (by decide) (by decide)]; exact C.attempts
   refine two_ite (fun a t₁ t₂ ⟨_, _, _, _, z₁, _⟩ ⟨_, _, _, _, z₂, _⟩ => by rw [eval_eq, eval_eq, z₁, z₂]) ?_ ?_
-  · refine RelCT.seq (two_piece (Ψ := fun a => At (Spent' a) a.pub) [.r11]
+  · refine RelCT.seq (two_piece (Ψ := fun a => At (Spent' a) a.pub) [.r10]
       (pins_at' AttPub.pub fun _ _ _ h => h.1) (by taint_decide)
       fun a t ⟨⟨s₀, A, e, h, _, ha, hp, hl⟩, _⟩ => ?_) ?_
     · obtain ⟨f, hf⟩ : ∃ f, a.fuel = f + 1 := ⟨a.fuel - 1, by omega_using [hp]⟩
@@ -1600,7 +1607,7 @@ theorem callFinish_ct : RelCT isa (Two fun a => At (Called a) a.pub) callFinish 
       refine WP.mono (finDec_ok h ha hl) fun u ⟨h', _, _, z⟩ => ⟨s₀, A, e, h', ?_⟩
       rw [z, hf, Nat.add_sub_cancel]
     · refine two_ite (fun a t₁ t₂ ⟨_, _, _, _, z₁⟩ ⟨_, _, _, _, z₂⟩ => by rw [eval_ne, eval_ne, z₁, z₂]) ?_ ?_
-      · exact two_taint [.r11] (pins_at' AttPub.pub fun _ _ _ h => h.1) (by taint_decide)
+      · exact two_taint [.r10] (pins_at' AttPub.pub fun _ _ _ h => h.1) (by taint_decide)
       · exact two_taint [] (fun _ _ _ _ _ _ h => by cases h) (by taint_decide)
   · exact two_taint [] (fun _ _ _ _ _ _ h => by cases h) (by taint_decide)
 
@@ -1627,12 +1634,13 @@ theorem attempt_ct (S : Signer) (name : String) :
   · have hle := sampleStatus_le (spl s₀ 128 a.used)
     rw [z, r0, one_beq (by omega_using [hle]), S.facts.status]
   refine two_ite (fun a t₁ t₂ ⟨_, _, _, _, z₁⟩ ⟨_, _, _, _, z₂⟩ => by rw [eval_eq, eval_eq, z₁, z₂]) ?_ ?_
-  · refine RelCT.seq (two_piece (Ψ := fun a => At (Args S a) a.pub) [.r11]
+  · refine RelCT.seq (two_piece (Ψ := fun a => At (Args S a) a.pub) [.r10]
       (pins_at' AttPub.pub fun _ _ _ h => h.1.ready) (by taint_decide)
       fun a t ⟨⟨s₀, A, e, h⟩, hb⟩ => WP.mono (args_ok A h (by
         rw [eval_eq, h.2, Option.some.injEq] at hb; exact hb)) fun u hu => ⟨s₀, A, e, hu⟩) ?_
     exact RelCT.seq (two_post (Ψ := fun a => At (Called a) a.pub) (signerCall_ct S name)
-      fun a t ⟨s₀, A, e, h⟩ => WP.mono (call_called S name A h) fun u hu => ⟨s₀, A, e, hu⟩) callFinish_ct
+      fun a t ⟨s₀, A, e, h⟩ => WP.mono (call_called S name A h) fun u hu => ⟨s₀, A, e, hu⟩)
+      (RelCT.seq rebase_ct callFinish_ct)
   · exact two_taint [] (fun _ _ _ _ _ _ h => by cases h) (by taint_decide)
 
 end VG.Proof.Dsa.Arm
@@ -1738,7 +1746,7 @@ theorem attemptLoop_ct (S : Signer) (name : String) (n : Nat) :
       have hf8 : f + 1 ≤ 8 := hf ▸ Fa.le
       rw [hf] at T
       exact WP.mono (attempt_ok S name A T hf8 Fa.q Fa.valid) fun u h => ⟨s₀, A, e, h.ready⟩
-    · exact two_taint [.r11] (pins_at (P := fun _ s₀ t => RReady s₀ t) AttPub.pub fun _ _ _ h => h)
+    · exact two_taint [.r10] (pins_at (P := fun _ s₀ t => RReady s₀ t) AttPub.pub fun _ _ _ h => h)
         (by taint_decide)
   have hp := two_post (Ψ := fun a t => a.fuel = n ∧ At (fun s₀ t => AStep S a s₀ t ∧
       (rResult s₀).status = a.status) a.pub t) hct
@@ -1781,7 +1789,7 @@ theorem zeroOut_ct : RelCT isa (Two fun p s => ReadyAt p s ∧ isa.eval .ne s = 
     fun _ _ => True := by
   unfold zeroOut
   refine RelCT.seq (two_piece (Ψ := fun p => At (fun s₀ t => t.gpr .r1 = s₀.gpr .r0 ∧ t.gpr .r2 = s₀.gpr .r1) p.1)
-    [.r11] (pins_at' (P := fun _ s₀ t => RReady s₀ t ∧ Saved s₀ t.mem) Prod.fst fun _ _ _ h => h.1)
+    [.r10] (pins_at' (P := fun _ s₀ t => RReady s₀ t ∧ Saved s₀ t.mem) Prod.fst fun _ _ _ h => h.1)
     (by taint_decide) fun p t ⟨⟨s₀, A, e, h, sv⟩, _⟩ => WP.mono (zeroHead_ok h sv) fun u hu => ⟨s₀, A, e, hu⟩) ?_
   refine two_taint [.r1, .r2] (fun p t₁ t₂ h₁ h₂ r hr => ?_) (by taint_decide)
   obtain ⟨s₁, _, e₁, x₁, c₁⟩ := h₁
@@ -1805,25 +1813,25 @@ theorem finPrefix_ok {s₀ t : State} (h : RReady s₀ t) (sv : Saved s₀ t.mem
 theorem finalBlock_ct : RelCT isa (Two ReadyAt) (.block (clearNonce ++ finalList)) fun _ _ => True := by
   show RelCT isa _ (.block ((clearNonce ++ [ld .r4 oUsedPtr]) ++
     [ld .r0 oUsed, .str .r0 .r4 0, .mov .r0 (.imm 0), .str .r0 .r4 4, ld .r0 oStatus,
-      ld .r4 0, ld .r5 4, ld .r6 8, ld .r7 12, ld .r8 16, ld .r9 20, ld .r10 24, ld .lr 32, ld .r11 28])) _
+      ld .r4 0, ld .r5 4, ld .r6 8, ld .r7 12, ld .r8 16, ld .r9 20, ld .r11 28, ld .lr 32, ld .r10 24])) _
   apply RelCT.block_append
   refine RelCT.seq (two_piece (Ψ := fun p => At (fun s₀ t => RReady s₀ t ∧ t.gpr .r4 = s₀.gpr .r2) p.1)
-    [.r11] (pins_at (P := fun _ s₀ t => RReady s₀ t ∧ Saved s₀ t.mem) Prod.fst fun _ _ _ h => h.1)
+    [.r10] (pins_at (P := fun _ s₀ t => RReady s₀ t ∧ Saved s₀ t.mem) Prod.fst fun _ _ _ h => h.1)
     (by taint_decide) fun p t ⟨s₀, A, e, h, sv⟩ => WP.mono (finPrefix_ok h sv) fun u hu => ⟨s₀, A, e, hu⟩) ?_
-  refine two_taint [.r11, .r4] (fun p t₁ t₂ h₁ h₂ r hr => ?_) (by taint_decide)
+  refine two_taint [.r10, .r4] (fun p t₁ t₂ h₁ h₂ r hr => ?_) (by taint_decide)
   obtain ⟨s₁, _, e₁, r₁, d₁⟩ := h₁
   obtain ⟨s₂, _, e₂, r₂, d₂⟩ := h₂
   have e := e₁.trans e₂.symm
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl
-  · exact r11_of_rf r₁.rf (pub_rBase e ▸ r₂.rf)
+  · exact r10_of_rf r₁.rf (pub_rBase e ▸ r₂.rf)
   · rw [d₁, d₂, pub_r2 e]
 
 theorem finish_ct : RelCT isa (Two FinAt) finish fun _ _ => True := by
   unfold finish
   rw [finishBlock_eq]
   refine RelCT.seq (two_piece (Ψ := fun (p : Pub × Nat) => At (fun s₀ t => RReady s₀ t ∧ Saved s₀ t.mem ∧
-      t.z = decide (p.2 = 1)) p.1) [.r11]
+      t.z = decide (p.2 = 1)) p.1) [.r10]
     (pins_at (P := fun p s₀ t => RFin s₀ t ∧ (rResult s₀).status = p.2) Prod.fst fun _ _ _ h => h.1.ready)
     (by taint_decide) fun p t ⟨s₀, A, e, Fi, st⟩ => WP.mono (finTest_ok A Fi)
       fun u ⟨h, sv, z⟩ => ⟨s₀, A, e, h, sv, by rw [z, st]⟩) ?_
@@ -1955,7 +1963,7 @@ theorem body_ct (S : Signer) (name : String) :
   refine RelCT.seq (R := Two FinAt) (two_ite (fun b t₁ t₂ ⟨s₁, _, e₁, _, z₁⟩ ⟨s₂, _, e₂, _, z₂⟩ => by
     rw [eval_eq, eval_eq, z₁, z₂, pub_rq (e₁.trans e₂.symm)]) ?_ ?_) finish_ct
   · refine (two_post (Ψ := fun (b : BodyPub) => At (fun s₀ t => RFin s₀ t ∧ (rResult s₀).status = b.status) b.pub)
-      (two_taint [.r11] (pins_at' BodyPub.pub fun _ _ _ h => h.1.ready) (by taint_decide))
+      (two_taint [.r10] (pins_at' BodyPub.pub fun _ _ _ h => h.1.ready) (by taint_decide))
       fun b t ⟨⟨s₀, A, e, C⟩, hb⟩ => WP.mono (small_fin A C (by
         rw [eval_eq, C.2, Option.some.injEq] at hb
         simpa only [Bool.not_eq_true', decide_eq_false_iff_not] using hb)) fun u hu => ⟨s₀, A, e, hu⟩).mono

@@ -65,7 +65,7 @@ open VG.Proof.X25519.Arm (Rest wp_str)
 def initMetaMem (s : State) (base : Addr) (tmp : Nat) : Mem :=
   ((((((((s.mem.writeW (off base (tmp + 0)) (s.gpr .r7)).writeW
      (off base (tmp + 4)) (s.gpr .r9)).writeW
-     (off base (tmp + 8)) (s.gpr .r11)).writeW
+     (off base (tmp + 8)) (s.gpr .r4)).writeW
      (off base (tmp + 12)) (s.gpr .r12)).writeW
      (off base (tmp + 16)) (s.gpr .r8)).writeW
      (off base (tmp + 20)) (s.gpr .r7)).writeW
@@ -118,7 +118,7 @@ theorem initMeta_header (s : State) {base : BitVec 32} {size tmp a b mod acc out
     (nowrap : base.toNat + size ≤ 2 ^ 32) (fit : tmp + 32 ≤ size)
     (count : s.gpr .r7 = BitVec.ofNat 32 n)
     (pa : s.gpr .r8 = base + BitVec.ofNat 32 a) (pb : s.gpr .r9 = base + BitVec.ofNat 32 b)
-    (pm : s.gpr .r11 = base + BitVec.ofNat 32 mod) (pi : s.gpr .r12 = inv)
+    (pm : s.gpr .r4 = base + BitVec.ofNat 32 mod) (pi : s.gpr .r12 = inv)
     (po : s.gpr .r10 = base + BitVec.ofNat 32 out) (pc : s.gpr .r6 = base + BitVec.ofNat 32 acc) :
     RoundMeta (initMetaMem s (State.addr base) tmp) base tmp a b mod acc n 0 inv ∧
     (initMetaMem s (State.addr base) tmp).readW (off (State.addr base) (tmp + 24)) 32 =
@@ -148,7 +148,7 @@ theorem initMeta_header (s : State) {base : BitVec 32} {size tmp a b mod acc out
     rw [w32_write_ne hb (by omega_using [fit]) (by omega_using [fit]) (by omega_using [])]
     rw [w32_write_ne hb (by omega_using [fit]) (by omega_using [fit]) (by omega_using [])]
     rw [w32_write_self]
-  obtain h2 : (initMetaMem s (State.addr base) tmp).readW (off (State.addr base) (tmp + 8)) 32 = s.gpr .r11 := by
+  obtain h2 : (initMetaMem s (State.addr base) tmp).readW (off (State.addr base) (tmp + 8)) 32 = s.gpr .r4 := by
     apply BitVec.eq_of_toNat_eq
     change w32 (initMetaMem s (State.addr base) tmp) (State.addr base) (tmp + 8) = _
     unfold initMetaMem
@@ -208,9 +208,9 @@ theorem initMeta_outside (s : State) {base : Addr} {tmp : Nat} (fit : tmp + 32 �
   obtain h1 : Outside base tmp 32 m1 m2 :=
     (writeW32_outside m1 base (d := tmp + 4) (s.gpr .r9) (by omega_using [fit])).mono
       (by omega_using []) (by omega_using [])
-  let m3 := m2.writeW (off base (tmp + 8)) (s.gpr .r11)
+  let m3 := m2.writeW (off base (tmp + 8)) (s.gpr .r4)
   obtain h2 : Outside base tmp 32 m2 m3 :=
-    (writeW32_outside m2 base (d := tmp + 8) (s.gpr .r11) (by omega_using [fit])).mono
+    (writeW32_outside m2 base (d := tmp + 8) (s.gpr .r4) (by omega_using [fit])).mono
       (by omega_using []) (by omega_using [])
   let m4 := m3.writeW (off base (tmp + 12)) (s.gpr .r12)
   obtain h3 : Outside base tmp 32 m3 m4 :=
@@ -255,7 +255,7 @@ structure InitRegs (s : State) (base : BitVec 32) (out tmp a b mod acc n : Nat) 
   aPtr : s.gpr .r8 = base + BitVec.ofNat 32 a
   bPtr : s.gpr .r9 = base + BitVec.ofNat 32 b
   outPtr : s.gpr .r10 = base + BitVec.ofNat 32 out
-  mPtr : s.gpr .r11 = base + BitVec.ofNat 32 mod
+  mPtr : s.gpr .r4 = base + BitVec.ofNat 32 mod
   inverse : s.gpr .r12 = inv
 
 theorem montInit_ok (s : State) {base : BitVec 32} {size out tmp a b mod acc n : Nat} {inv : BitVec 32}

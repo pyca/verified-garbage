@@ -52,10 +52,9 @@ open VG.Proof.X25519.Arm (Rest)
     (h : RecordAt p g s) (ptr : s.gpr .r4 = p) (width : s.gpr .r6 = BitVec.ofNat 32 k)
     (kfit : k < 2 ^ 32) :
     WP isa (.block header) s fun t =>
-      (t.gpr .r4 = p + 8 ∧ t.gpr .r5 = BitVec.ofNat 32 (3 * g.len) ∧
-       t.gpr .r11 = BitVec.ofNat 32 g.bits ∧ t.gpr .r2 = 1 ∧
-       t.z = decide (g.len = k) ∧ t.mem = s.mem) ∧ Rest [.r2, .r4, .r5, .r11] s t := by
-  refine withRest_all [.r2, .r4, .r5, .r11] ?_ (by rfl) (by rfl)
+      (t.gpr .r5 = BitVec.ofNat 32 (3 * g.len) ∧ t.gpr .r2 = 1 ∧
+       t.z = decide (g.len = k) ∧ t.mem = s.mem) ∧ Rest [.r2, .r5] s t := by
+  refine withRest_all [.r2, .r5] ?_ (by rfl) (by rfl)
   have eq : (BitVec.ofNat 32 g.len - BitVec.ofNat 32 k == 0) = decide (g.len = k) := by
     apply Bool.eq_iff_iff.mpr
     simp only [beq_iff_eq, decide_eq_true_eq]
@@ -70,15 +69,13 @@ open VG.Proof.X25519.Arm (Rest)
     · intro equal
       subst k
       simp
-  have rb : InRegions (s.rd ++ s.wr) (State.addr (p + 4#32)) 4 := h.readBits
-  have vb : s.mem.readW (State.addr (p + 4#32)) 32 = BitVec.ofNat 32 g.bits := h.bits
   unfold header
-  ffrun [ptr, width, h.readLen, rb, h.len, vb, BitVec.add_zero, BitVec.ofNat_eq_ofNat, triple, eq]
+  ffrun [ptr, width, h.readLen, h.len, BitVec.add_zero, BitVec.ofNat_eq_ofNat, triple, eq]
   exact eq
 
  theorem compareArgs_ok (s : State) :
     WP isa (.block compareArgs) s fun t =>
-      (t.gpr .r0 = s.gpr .r9 ∧ t.gpr .r1 = s.gpr .r4 ∧ t.gpr .lr = s.gpr .r10 ∧
+      (t.gpr .r0 = s.gpr .r9 ∧ t.gpr .r1 = s.gpr .r4 + 8 ∧ t.gpr .lr = s.gpr .r10 ∧
         t.gpr .r2 = 0 ∧ t.mem = s.mem) ∧ Rest [.r0, .r1, .r2, .lr] s t := by
   refine withRest_all [.r0, .r1, .r2, .lr] ?_ (by rfl) (by rfl)
   unfold compareArgs
@@ -86,7 +83,7 @@ open VG.Proof.X25519.Arm (Rest)
 
  theorem compare_ok (s : State) {src p : BitVec 32} {k : Nat} {dom : List Byte} {g : Group}
     (source : Source src k dom s) (record : RecordAt p g s) (same : g.len = k)
-    (first : s.gpr .r9 = src) (second : s.gpr .r4 = p + 8)
+    (first : s.gpr .r9 = src) (second : s.gpr .r4 = p)
     (count : s.gpr .r10 = BitVec.ofNat 32 dom.length) :
     WP isa VG.Impl.Ffdh.Arm.VettedGroups.compare s fun t =>
       (t.gpr .r2 = 0 ↔ dom = g.domain.take dom.length) ∧ t.mem = s.mem ∧
@@ -106,7 +103,7 @@ open VG.Proof.X25519.Arm (Rest)
   refine WP.mono (VG.Proof.Bignum.Arm.compareBuffer_ok u source.positive nfit source.fit pfit
     (by rw [restU.rd, restU.wr]; exact source.read)
     (by rw [restU.rd, restU.wr]; exact read)
-    (r0.trans first) (r1.trans second) (lr.trans count) zero) ?_
+    (r0.trans first) (r1.trans (by rw [second])) (lr.trans count) zero) ?_
   rintro t ⟨equal, memT, restT⟩
   have front : Spec.Rsa.bytesAt s.mem (State.addr (p + 8)) dom.length = g.domain.take dom.length := by
     rw [← record.bytes]
@@ -140,22 +137,26 @@ open VG.Proof.X25519.Arm (Rest)
   change (s.gpr r - 0#32 == 0#32) = (s.gpr r == 0#32)
   rw [BitVec.sub_zero]
 
- theorem matched_ok (s : State) :
-    WP isa (.block matched) s fun t => (t.gpr .r7 = 0 ∧ t.mem = s.mem) ∧ Rest [.r7] s t := by
-  refine withRest_all [.r7] ?_ (by rfl) (by rfl)
+ theorem matched_ok (s : State) {table : BitVec 32} {g : Group} (record : RecordAt table g s)
+    (ptr : s.gpr .r4 = table) :
+    WP isa (.block matched) s fun t =>
+      (t.gpr .r5 = BitVec.ofNat 32 g.bits ∧ t.gpr .r7 = 0 ∧ t.mem = s.mem) ∧ Rest [.r5, .r7] s t := by
+  refine withRest_all [.r5, .r7] ?_ (by rfl) (by rfl)
+  have rb : InRegions (s.rd ++ s.wr) (State.addr (table + 4#32)) 4 := record.readBits
+  have vb : s.mem.readW (State.addr (table + 4#32)) 32 = BitVec.ofNat 32 g.bits := record.bits
   unfold matched
-  ffrun []
+  ffrun [ptr, rb, vb, BitVec.ofNat_eq_ofNat]
 
  theorem next_ok (s : State) {table : BitVec 32} {len n : Nat}
-    (ptr : s.gpr .r4 = table + 8) (size : s.gpr .r5 = BitVec.ofNat 32 (3 * len))
+    (ptr : s.gpr .r4 = table) (size : s.gpr .r5 = BitVec.ofNat 32 (3 * len))
     (count : s.gpr .r7 = BitVec.ofNat 32 (n + 1)) :
     WP isa (.block next) s fun t =>
-      (t.gpr .r11 = 0 ∧ t.gpr .r4 = table + BitVec.ofNat 32 (8 + 3 * len) ∧
-       t.gpr .r7 = BitVec.ofNat 32 n ∧ t.mem = s.mem) ∧ Rest [.r4, .r7, .r11] s t := by
-  refine withRest_all [.r4, .r7, .r11] ?_ (by rfl) (by rfl)
-  have pc : (table + 8) + BitVec.ofNat 32 (3 * len) = table + BitVec.ofNat 32 (8 + 3 * len) := by
-    change (table + BitVec.ofNat 32 8) + BitVec.ofNat 32 (3 * len) = _
-    rw [BitVec.add_assoc, ← BitVec.ofNat_add]
+      (t.gpr .r5 = 0 ∧ t.gpr .r4 = table + BitVec.ofNat 32 (8 + 3 * len) ∧
+       t.gpr .r7 = BitVec.ofNat 32 n ∧ t.mem = s.mem) ∧ Rest [.r4, .r5, .r7] s t := by
+  refine withRest_all [.r4, .r5, .r7] ?_ (by rfl) (by rfl)
+  have pc : (table + BitVec.ofNat 32 (3 * len)) + 8 = table + BitVec.ofNat 32 (8 + 3 * len) := by
+    change (table + BitVec.ofNat 32 (3 * len)) + BitVec.ofNat 32 8 = _
+    rw [BitVec.add_assoc, ← BitVec.ofNat_add, Nat.add_comm (3 * len)]
   have nc : BitVec.ofNat 32 (n + 1) - 1 = BitVec.ofNat 32 n := by
     change BitVec.ofNat 32 (n + 1) - BitVec.ofNat 32 1 = _
     rw [BitVec.ofNat_add, BitVec.add_sub_cancel]
@@ -163,16 +164,16 @@ open VG.Proof.X25519.Arm (Rest)
   ffrun [ptr, size, count, pc, nc, BitVec.ofNat_eq_ofNat]
   exact ⟨pc, nc⟩
 
- theorem finish_ok (s : State) {table : BitVec 32} {len bits n : Nat} {hit : Prop}
-    [Decidable hit] (equal : s.gpr .r2 = 0 ↔ hit)
-    (ptr : s.gpr .r4 = table + 8) (size : s.gpr .r5 = BitVec.ofNat 32 (3 * len))
-    (cap : s.gpr .r11 = BitVec.ofNat 32 bits) (count : s.gpr .r7 = BitVec.ofNat 32 (n + 1))
+ theorem finish_ok (s : State) {table : BitVec 32} {g : Group} {n : Nat} {hit : Prop}
+    [Decidable hit] (record : RecordAt table g s) (equal : s.gpr .r2 = 0 ↔ hit)
+    (ptr : s.gpr .r4 = table) (size : s.gpr .r5 = BitVec.ofNat 32 (3 * g.len))
+    (count : s.gpr .r7 = BitVec.ofNat 32 (n + 1))
     (fit : n < 2 ^ 32) :
     WP isa finish s fun t => t.mem = s.mem ∧
-      (if hit then t.gpr .r11 = BitVec.ofNat 32 bits ∧ t.gpr .r7 = 0 ∧ t.z = true else
-        t.gpr .r11 = 0 ∧ t.gpr .r4 = table + BitVec.ofNat 32 (8 + 3 * len) ∧
+      (if hit then t.gpr .r5 = BitVec.ofNat 32 g.bits ∧ t.gpr .r7 = 0 ∧ t.z = true else
+        t.gpr .r5 = 0 ∧ t.gpr .r4 = table + BitVec.ofNat 32 (8 + 3 * g.len) ∧
           t.gpr .r7 = BitVec.ofNat 32 n ∧ t.z = decide (n = 0)) ∧
-      Rest [.r4, .r7, .r11] s t := by
+      Rest [.r4, .r5, .r7] s t := by
   rw [finish, WP.seq_iff]
   refine WP.mono (zero_test s .r2) ?_
   rintro u ⟨⟨zero, memU⟩, restU⟩
@@ -184,13 +185,13 @@ open VG.Proof.X25519.Arm (Rest)
   refine WP.ite (decide hit) (by simpa only [eval] using congrArg some test) ?_ ?_
   · intro yes
     have hy : hit := of_decide_eq_true yes
-    refine WP.mono (matched_ok u) ?_
-    rintro v ⟨⟨countV, memV⟩, restV⟩
+    refine WP.mono (matched_ok u (record.after memU restU) ((restU.gpr .r4 (by simp)).trans ptr)) ?_
+    rintro v ⟨⟨capV, countV, memV⟩, restV⟩
     refine WP.mono (zero_test v .r7) ?_
     rintro t ⟨⟨zeroT, memT⟩, restT⟩
     refine ⟨memT.trans (memV.trans memU), ?_, ?_⟩
     · rw [ite_eq_left hy]
-      exact ⟨(restT.gpr .r11 (by simp)).trans ((restV.gpr .r11 (by simp)).trans ((restU.gpr .r11 (by simp)).trans cap)),
+      exact ⟨(restT.gpr .r5 (by simp)).trans capV,
         (restT.gpr .r7 (by simp)).trans countV, by rw [zeroT, countV]; rfl⟩
     · exact (restU.mono (by simp)).trans ((restV.mono (by simp)).trans (restT.mono (by simp)))
   · intro no
@@ -202,7 +203,7 @@ open VG.Proof.X25519.Arm (Rest)
     rintro t ⟨⟨zeroT, memT⟩, restT⟩
     refine ⟨memT.trans (memV.trans memU), ?_, ?_⟩
     · rw [ite_eq_right hn]
-      refine ⟨(restT.gpr .r11 (by simp)).trans capV, (restT.gpr .r4 (by simp)).trans ptrV,
+      refine ⟨(restT.gpr .r5 (by simp)).trans capV, (restT.gpr .r4 (by simp)).trans ptrV,
         (restT.gpr .r7 (by simp)).trans countV, ?_⟩
       rw [zeroT, countV]
       exact VG.Proof.X25519.Arm.ofNat_beq_zero fit
@@ -226,13 +227,14 @@ open VG.Proof.X25519.Arm (Rest)
     (cursor : Cursor table src k dom (g :: gs) s) (kfit : k < 2 ^ 32) (fit : gs.length < 2 ^ 32) :
     WP isa step s fun t => t.mem = s.mem ∧
       (if g.len = k ∧ dom = g.domain.take dom.length then
-        t.gpr .r11 = BitVec.ofNat 32 g.bits ∧ t.gpr .r7 = 0 ∧ t.z = true else
-        t.gpr .r11 = 0 ∧ t.gpr .r4 = table + BitVec.ofNat 32 (8 + 3 * g.len) ∧
+        t.gpr .r5 = BitVec.ofNat 32 g.bits ∧ t.gpr .r7 = 0 ∧ t.z = true else
+        t.gpr .r5 = 0 ∧ t.gpr .r4 = table + BitVec.ofNat 32 (8 + 3 * g.len) ∧
           t.gpr .r7 = BitVec.ofNat 32 gs.length ∧ t.z = decide (gs.length = 0)) ∧
       Rest clobbers s t := by
   rw [step, WP.seq_iff]
   refine WP.mono (header_ok s record cursor.ptr cursor.width kfit) ?_
-  rintro u ⟨⟨ptrU, sizeU, capU, oneU, zeroU, memU⟩, restU⟩
+  rintro u ⟨⟨sizeU, oneU, zeroU, memU⟩, restU⟩
+  have ptrU := (restU.gpr .r4 (by simp)).trans cursor.ptr
   rw [WP.seq_iff]
   have choose : WP isa (.ite .eq VG.Impl.Ffdh.Arm.VettedGroups.compare (.block [])) u fun v =>
       (v.gpr .r2 = 0 ↔ g.len = k ∧ dom = g.domain.take dom.length) ∧ v.mem = u.mem ∧
@@ -253,9 +255,8 @@ open VG.Proof.X25519.Arm (Rest)
       exact fun h => different h.1
   refine WP.mono choose ?_
   rintro v ⟨equal, memV, restV⟩
-  refine WP.mono (finish_ok v equal
+  refine WP.mono (finish_ok v ((record.after memU restU).after memV restV) equal
     ((restV.gpr .r4 (by simp)).trans ptrU) ((restV.gpr .r5 (by simp)).trans sizeU)
-    ((restV.gpr .r11 (by simp)).trans capU)
     ((restV.gpr .r7 (by simp)).trans ((restU.gpr .r7 (by simp)).trans cursor.count)) fit) ?_
   rintro t ⟨memT, result, restT⟩
   exact ⟨memT.trans (memV.trans memU), result,
@@ -279,7 +280,7 @@ open VG.Proof.X25519.Arm (Rest)
     (s : State) (source : Source src k dom s) (tableAt : TableAt table gs s)
     (cursor : Cursor table src k dom gs s) (positive : gs ≠ [])
     (kfit : k < 2 ^ 32) (fit : gs.length < 2 ^ 32) :
-    WP isa loop s fun t => t.gpr .r11 = BitVec.ofNat 32 (recognize gs k dom) ∧
+    WP isa loop s fun t => t.gpr .r5 = BitVec.ofNat 32 (recognize gs k dom) ∧
       t.mem = s.mem ∧ Rest clobbers s t := by
   induction gs generalizing s table with
   | nil => exact False.elim (positive rfl)
@@ -366,7 +367,7 @@ open VG.Proof.X25519.Arm (Rest)
     (h24 : 24 ∈ slots) (h28 : 28 ∈ slots) (h32 : 32 ∈ slots)
     (table : TableAt (s.syms tableSym) groups s) :
     WP isa code s fun t => Context p slots t ∧
-      t.gpr .r11 = BitVec.ofNat 32 (recognize groups p.k p.dom) ∧
+      t.gpr .r5 = BitVec.ofNat 32 (recognize groups p.k p.dom) ∧
       t.mem = s.mem ∧ Rest VG.Proof.Bignum.Arm.roundClobbers s t := by
   rw [code, WP.seq_iff]
   refine WP.mono (entry_ok s h h24 h28 h32) ?_
@@ -387,7 +388,7 @@ open VG.Proof.X25519.Arm (Rest)
     (restU.mono (by simp [VG.Proof.Bignum.Arm.roundClobbers])).trans
       ((restV.mono (by simp [clobbers, VG.Proof.Bignum.Arm.roundClobbers])).trans
         (restT.mono (by simp [VG.Proof.Bignum.Arm.roundClobbers])))
-  exact ⟨h.of_mem mem rest ptrT, (restT.gpr .r11 (by simp)).trans cap, mem, rest⟩
+  exact ⟨h.of_mem mem rest ptrT, (restT.gpr .r5 (by simp)).trans cap, mem, rest⟩
 
 end VG.Proof.Ffdh.Arm.VettedGroups
 
@@ -416,27 +417,29 @@ theorem compare_ct : RelCT isa (fun s t => s.gpr .r9 = t.gpr .r9 ∧
     obtain ⟨-,rfl⟩ := Exec.det e1 eu
     obtain ⟨-,rfl⟩ := Exec.det e2 ev
     exact ⟨(timing _ _ _ _ _ _ trivial e1 e2).1,
-      u0.trans (h.1.trans v0.symm), u1.trans (h.2.1.trans v1.symm), ul.trans (h.2.2.trans vl.symm)⟩
+      u0.trans (h.1.trans v0.symm), u1.trans ((congrArg (· + 8) h.2.1).trans v1.symm), ul.trans (h.2.2.trans vl.symm)⟩
   exact args.seq (fun s t tr1 tr2 u v h e1 e2 => ⟨compareBytes_ct _ _ _ _ _ _ trivial trivial h e1 e2, trivial⟩)
 
-theorem finish_ct : RelCT isa (fun s t => (s.gpr .r2 = 0 ↔ t.gpr .r2 = 0)) finish (fun _ _ => True) := by
-  have test : RelCT isa (fun s t => (s.gpr .r2 = 0 ↔ t.gpr .r2 = 0))
-      (.block [.cmp .r2 (.imm 0)]) (fun s t => s.z = t.z) := by
+theorem finish_ct : RelCT isa (fun s t => (s.gpr .r2 = 0 ↔ t.gpr .r2 = 0) ∧ s.gpr .r4 = t.gpr .r4) finish (fun _ _ => True) := by
+  have test : RelCT isa (fun s t => (s.gpr .r2 = 0 ↔ t.gpr .r2 = 0) ∧ s.gpr .r4 = t.gpr .r4)
+      (.block [.cmp .r2 (.imm 0)]) (fun s t => s.z = t.z ∧ s.gpr .r4 = t.gpr .r4) := by
     intro s t tr1 tr2 u v h e1 e2
-    obtain ⟨_,u',eu,⟨zu,_⟩,_⟩ := zero_test s .r2
-    obtain ⟨_,v',ev,⟨zv,_⟩,_⟩ := zero_test t .r2
+    obtain ⟨_,u',eu,⟨zu,_⟩,ru⟩ := zero_test s .r2
+    obtain ⟨_,v',ev,⟨zv,_⟩,rv⟩ := zero_test t .r2
     obtain ⟨-,rfl⟩ := Exec.det e1 eu
     obtain ⟨-,rfl⟩ := Exec.det e2 ev
     have timing : RelCT isa (fun _ _ => True) (.block [.cmp .r2 (.imm 0)]) (fun _ _ => True) := by
       apply RelCT.taint (A := taint) (Taint.ofRegs []) _ (by taint_decide)
       intro _ _ _; exact Taint.agree_ofRegs (by simp)
-    refine ⟨(timing _ _ _ _ _ _ trivial e1 e2).1, ?_⟩
+    refine ⟨(timing _ _ _ _ _ _ trivial e1 e2).1, ?_,
+      (ru.gpr .r4 (by simp)).trans (h.2.trans (rv.gpr .r4 (by simp)).symm)⟩
     change u.z = v.z
     rw [zu,zv]
-    exact Bool.eq_iff_iff.mpr (by simpa only [beq_iff_eq] using h)
-  have branch : RelCT isa (fun s t => s.z = t.z) (.ite .eq (.block matched) (.block next)) (fun _ _ => True) := by
-    apply RelCT.ite (fun _ _ h => by simp only [eval,h])
-    · exact (RelCT.taint (A := taint) (Taint.ofRegs []) (fun _ _ _ => Taint.agree_ofRegs (by simp)) (by taint_decide)).mono (fun _ _ _ => trivial) (fun _ _ h => h)
+    exact Bool.eq_iff_iff.mpr (by simpa only [beq_iff_eq] using h.1)
+  have branch : RelCT isa (fun s t => s.z = t.z ∧ s.gpr .r4 = t.gpr .r4) (.ite .eq (.block matched) (.block next)) (fun _ _ => True) := by
+    apply RelCT.ite (fun _ _ h => by simp only [eval,h.1])
+    · exact (RelCT.taint (A := taint) (P := fun s t => s.gpr .r4 = t.gpr .r4) (Taint.ofRegs [.r4])
+        (fun _ _ h => Taint.agree_ofRegs (by simpa using h)) (by taint_decide)).mono (fun _ _ h => h.1.2) (fun _ _ h => h)
     · exact (RelCT.taint (A := taint) (Taint.ofRegs []) (fun _ _ _ => Taint.agree_ofRegs (by simp)) (by taint_decide)).mono (fun _ _ _ => trivial) (fun _ _ h => h)
   have last : RelCT isa (fun _ _ => True) (.block [.cmp .r7 (.imm 0)]) (fun _ _ => True) := by
     apply RelCT.taint (A := taint) (Taint.ofRegs []) _ (by taint_decide)
@@ -451,12 +454,12 @@ theorem step_ct {table src : BitVec 32} {k : Nat} {dom : List Byte} {g : Group} 
     RelCT isa (fun s t => ScanReady table src k dom (g::gs) s ∧ ScanReady table src k dom (g::gs) t)
       step (fun _ _ => True) := by
   let H := fun s : State => Source src k dom s ∧ RecordAt table g s ∧
-    s.gpr .r4 = table + 8 ∧ s.gpr .r9 = src ∧ s.gpr .r10 = BitVec.ofNat 32 dom.length ∧
+    s.gpr .r4 = table ∧ s.gpr .r9 = src ∧ s.gpr .r10 = BitVec.ofNat 32 dom.length ∧
     s.z = decide (g.len = k) ∧ s.gpr .r2 = 1
   have headerPost (s : State) (h : ScanReady table src k dom (g::gs) s) : WP isa (.block header) s H := by
     refine WP.mono (header_ok s h.2.1.1 h.2.2.ptr h.2.2.width kfit) ?_
-    rintro u ⟨⟨ptr,_,_,one,zero,mem⟩,rest⟩
-    exact ⟨h.1.after mem rest, h.2.1.1.after mem rest, ptr,
+    rintro u ⟨⟨_,one,zero,mem⟩,rest⟩
+    exact ⟨h.1.after mem rest, h.2.1.1.after mem rest, (rest.gpr .r4 (by simp)).trans h.2.2.ptr,
       (rest.gpr .r9 (by simp)).trans h.2.2.source, (rest.gpr .r10 (by simp)).trans h.2.2.length,zero,one⟩
   have headerCT : RelCT isa (fun s t => ScanReady table src k dom (g::gs) s ∧ ScanReady table src k dom (g::gs) t)
       (.block header) (fun _ _ => True) := by
@@ -464,14 +467,14 @@ theorem step_ct {table src : BitVec 32} {k : Nat} {dom : List Byte} {g : Group} 
     intro s t h
     exact Taint.agree_ofRegs (by simpa using h.1.2.2.ptr.trans h.2.2.2.ptr.symm)
   have branchPost (s : State) (h : H s) : WP isa (.ite .eq VG.Impl.Ffdh.Arm.VettedGroups.compare (.block [])) s
-      (fun u => u.gpr .r2 = 0 ↔ g.len = k ∧ dom = g.domain.take dom.length) := by
+      (fun u => (u.gpr .r2 = 0 ↔ g.len = k ∧ dom = g.domain.take dom.length) ∧ u.gpr .r4 = table) := by
     refine WP.ite (decide (g.len = k)) (by simp only [eval,h.2.2.2.2.2.1]) ?_ ?_
     · intro yes
       have same := of_decide_eq_true yes
       exact WP.mono (compare_ok s h.1 h.2.1 same h.2.2.2.1 h.2.2.1 h.2.2.2.2.1)
-        (fun _ out => by simpa only [same,true_and] using out.1)
+        (fun _ out => ⟨by simpa only [same,true_and] using out.1, (out.2.2.gpr .r4 (by simp)).trans h.2.2.1⟩)
     · intro no
-      refine WP.block_nil ?_
+      refine WP.block_nil ⟨?_, h.2.2.1⟩
       rw [h.2.2.2.2.2.2]
       simp only [show (1:BitVec 32) ≠ 0 by decide,false_iff]
       exact fun hit => of_decide_eq_false no hit.1
@@ -484,7 +487,7 @@ theorem step_ct {table src : BitVec 32} {k : Nat} {dom : List Byte} {g : Group} 
   exact ((headerCT.wp (fun s t h => ⟨headerPost s h.1,headerPost t h.2⟩)).mono
     (fun _ _ h => h) (fun _ _ h => ⟨h.2.1,h.2.2⟩)).seq
     (((branchCT.wp (fun s t h => ⟨branchPost s h.1,branchPost t h.2⟩)).mono
-      (fun _ _ h => h) (fun _ _ h => h.2.1.trans h.2.2.symm)).seq finish_ct)
+      (fun _ _ h => h) (fun _ _ h => ⟨h.2.1.1.trans h.2.2.1.symm, h.2.1.2.trans h.2.2.2.symm⟩)).seq finish_ct)
 
 
 

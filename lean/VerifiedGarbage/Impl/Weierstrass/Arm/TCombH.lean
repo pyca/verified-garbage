@@ -25,7 +25,7 @@ additions are calls of the point function of the curve's `CombForm`
 (`formCall`): an entry, whose `Z` is one, by the mixed addition for `a = -3`
 (`vg_<curve>_point_a3_add_affine`), else, and for the doubling, by
 `vg_<curve>_point_add` (`vg_<curve>_point_a3_add` for `a = -3`, whose `3b`
-slot then holds `b`). One counter, `r11 = c + 2²² i`, holds both the comb and the
+slot then holds `b`). One counter, `r10 = c + 2²² i`, holds both the comb and the
 round, so that the code of an entry is in the program once.
 
 The only branches are on counters, and every address is `r12` plus a
@@ -49,11 +49,10 @@ def formName (S : Impl.Weierstrass.Mont.Modulus) (f : CombForm) (aff u : Bool) :
   | .gen, true => s!"vg_{S.curve}_point_add_affine{if u then "_umaal" else ""}"
   | _, _ => Point.ptName S false false u
 
-/-- A call of it on the working space at `r12`, keeping `lr` in `r10`. -/
+/-- A call of it on the working space at `r12`; it changes `lr`. -/
 def formCall (S : Impl.Weierstrass.Mont.Modulus) (f : CombForm) (aff u : Bool) : Prog isa :=
-  .seq (.block [.mov .r10 (.reg .lr), .mov .r0 (.reg wb)]) <|
-    .seq (.call (formName S f aff u) (Point.fnOps S false (f.ops aff Point.sId Point.pId Point.qId Point.oId) u))
-      (.block [.mov .lr (.reg .r10)])
+  .seq (.block [.mov .r0 (.reg wb)]) <|
+    .call (formName S f aff u) (Point.fnOps S false (f.ops aff Point.sId Point.pId Point.qId Point.oId) u)
 open Point
 
 namespace TCombCfg
@@ -72,54 +71,54 @@ def formSetup (f : CombForm) (bm : Nat) : List Instr :=
   | .m3 => setConst K.L.M.n (Impl.Weierstrass.Point.b3At K.L.M.n) bm
   | _ => []
 
-/-- The counter `r11` of comb `c` of round `i`: `c + 2²² i`. The table's
-row of comb `r11` is at `16 n H r11`, which is `16 n H c` modulo `2³²` (the
+/-- The counter `r10` of comb `c` of round `i`: `c + 2²² i`. The table's
+row of comb `r10` is at `16 n H r10`, which is `16 n H c` modulo `2³²` (the
 selection's, `TComb.lean`). -/
 def hctr (c i : Nat) : Nat := c + 4194304 * i
 
-/-- `r4 = r12 + w s c + i`, for `r11 = c + 2²² i` and `c < 256`, through `r10`:
+/-- `r4 = r12 + w s c + i`, for `r10 = c + 2²² i` and `c < 256`, through `lr`:
 comb `c`'s teeth in round `i` are at `hb + j s` from it. -/
 def hwin (s : Nat) : List Instr :=
-  [.mov .r4 (.imm (BitVec.ofNat 32 (K.w * s))), .dp .and .r10 .r11 (.imm 255), .mul .r4 .r4 .r10,
-    .dp .add .r4 wb (.reg .r4), .dp .add .r4 .r4 (.shifted .r11 .lsr 22)]
+  [.mov .r4 (.imm (BitVec.ofNat 32 (K.w * s))), .dp .and .lr .r10 (.imm 255), .mul .r4 .r4 .lr,
+    .dp .add .r4 wb (.reg .r4), .dp .add .r4 .r4 (.shifted .r10 .lsr 22)]
 
 /-- `r9 = Σ_{j<k} 2^j [r4 + d + j s]`, through `r5`. -/
 def hhorner (s : Nat) : Nat → Nat → List Instr
   | _, 0 => [.mov .r9 (.imm 0)]
   | d, k + 1 => hhorner s (d + s) k ++ [.dp .add .r9 .r9 (.reg .r9), .ldrb .r5 .r4 d, .dp .add .r9 .r9 (.reg .r5)]
 
-/-- The entry, from 1, of comb `c` in round `i` (`r11 = c + 2²² i`), into
+/-- The entry, from 1, of comb `c` in round `i` (`r10 = c + 2²² i`), into
 `r9`: the low `w - 1` teeth `l`, then `l + 1` if the top tooth is set, else
 `H - l` (`l` complemented in `w - 1` bits, by the mask of the top tooth's
-complement in `r10`), through `r4`, `r5` and `r10`. -/
+complement in `lr`), through `r4`, `r5` and `lr`. -/
 def hdigit (hb s : Nat) : List Instr :=
   K.hwin s ++ hhorner s hb (K.w - 1) ++
-  [.ldrb .r10 .r4 (hb + (K.w - 1) * s), .dp .sub .r10 .r10 (.imm 1),
-    .mov .r10 (.shifted .r10 .lsr (33 - K.w)), .dp .eor .r9 .r9 (.reg .r10), .dp .add .r9 .r9 (.imm 1)]
+  [.ldrb .lr .r4 (hb + (K.w - 1) * s), .dp .sub .lr .lr (.imm 1),
+    .mov .lr (.shifted .lr .lsr (33 - K.w)), .dp .eor .r9 .r9 (.reg .lr), .dp .add .r9 .r9 (.imm 1)]
 
-/-- `r10` all ones if the top tooth of comb `c` in round `i` (`r11 = c + 2²² i`)
+/-- `lr` all ones if the top tooth of comb `c` in round `i` (`r10 = c + 2²² i`)
 is clear (the entry is negated), through `r4`. -/
 def hsignMask (hb s : Nat) : List Instr :=
-  K.hwin s ++ [.ldrb .r4 .r4 (hb + (K.w - 1) * s), .dp .sub .r10 .r4 (.imm 1)]
+  K.hwin s ++ [.ldrb .r4 .r4 (hb + (K.w - 1) * s), .dp .sub .lr .r4 (.imm 1)]
 
-/-- The signed entry of comb `c` in round `i` (`r11 = c + 2²² i`) into `Q`:
+/-- The signed entry of comb `c` in round `i` (`r10 = c + 2²² i`) into `Q`:
 its row's entry selected, and `y = -y` for a clear top tooth. -/
 def hentry (hb s : Nat) : Prog isa :=
   .seq (.block (K.hdigit hb s)) <| .seq K.select <|
   .seq (Mont.subCall K.F K.neg K.zero K.Q.y K.u) <|
   .seq (.block (K.hsignMask hb s)) (.block (sel (2 * K.L.M.n) K.Q.y K.Q.y K.neg))
 
-/-- `Z` for the first entry, comb `J - 1` of round `s - 1`: whether `r11` is its
+/-- `Z` for the first entry, comb `J - 1` of round `s - 1`: whether `r10` is its
 counter, through `r4`. -/
 def hfirst (s : Nat) : List Instr :=
   [.mov .r4 (.imm (BitVec.ofNat 32 (4194304 * (s - 1)))), .dp .add .r4 .r4 (.imm (BitVec.ofNat 32 (K.J - 1))),
-    .cmp .r11 (.reg .r4)]
+    .cmp .r10 (.reg .r4)]
 
-/-- `Z` for the round's last comb: whether `c = 0` in `r11 = c + 2²² i`,
+/-- `Z` for the round's last comb: whether `c = 0` in `r10 = c + 2²² i`,
 through `r4`. -/
-def hlast : List Instr := [.dp .and .r4 .r11 (.imm 255), .cmp .r4 (.imm 0)]
+def hlast : List Instr := [.dp .and .r4 .r10 (.imm 255), .cmp .r4 (.imm 0)]
 
-/-- The next comb `c` of round `i`, from `r11 = c + 1 + 2²² i`: `r11 -= 1`, its
+/-- The next comb `c` of round `i`, from `r10 = c + 1 + 2²² i`: `r10 -= 1`, its
 signed entry to `R` if it is the first, else added to `R`, and `Z` for `c = 0`. -/
 def stepH (hb s : Nat) (f : CombForm) : Prog isa :=
   .seq (.block [decCounter]) <| .seq (K.hentry hb s) <| .seq (.block (K.hfirst s)) <|
@@ -128,23 +127,23 @@ def stepH (hb s : Nat) (f : CombForm) : Prog isa :=
 /-- `R = 2 R`: `Q = R`, then `R = R + Q`. -/
 def dblH (f : CombForm) : Prog isa := .seq (.block (copyPt K.L.M.n K.Q K.L.R)) (K.addF f false)
 
-/-- Round `i`, from `r11 = J + 2²² i`: its combs from the last down (`stepH`),
-then, but for round `0`, `R = 2 R` and `r11 = J + 2²² (i - 1)`, with `Z` for
+/-- Round `i`, from `r10 = J + 2²² i`: its combs from the last down (`stepH`),
+then, but for round `0`, `R = 2 R` and `r10 = J + 2²² (i - 1)`, with `Z` for
 round `0`. -/
 def roundH (hb s : Nat) (f : CombForm) : Prog isa :=
   .seq (.loop (K.stepH hb s f) .ne) <| .seq (.block [testCounter]) <|
   .ite .eq (.block []) <| .seq (K.dblH f) <|
-  .block [.dp .sub .r11 .r11 (.imm (BitVec.ofNat 32 4194304)), .dp .add .r11 .r11 (.imm (BitVec.ofNat 32 K.J)),
+  .block [.dp .sub .r10 .r10 (.imm (BitVec.ofNat 32 4194304)), .dp .add .r10 .r10 (.imm (BitVec.ofNat 32 K.J)),
     testCounter]
 
 /-- Hamburg's signed comb by the form `f`: `a` and `3b` (`b`, `bm`, for
 `a = -3`) to the point functions' slots, then the
-rounds `s - 1` down to `0` (`roundH`), from `r11 = J + 2²² (s - 1)`: `R` the
+rounds `s - 1` down to `0` (`roundH`), from `r10 = J + 2²² (s - 1)`: `R` the
 entry of comb `J - 1` of round `s - 1`, then the others added. The code of an
 entry is in the program once. -/
 def combH (hb s : Nat) (f : CombForm) (bm : Nat) : Prog isa :=
-  .seq (.block (ladderSetup K.L ++ K.formSetup f bm ++ [.mov .r11 (.imm (BitVec.ofNat 32 (4194304 * (s - 1)))),
-    .dp .add .r11 .r11 (.imm (BitVec.ofNat 32 K.J))])) (.loop (K.roundH hb s f) .ne)
+  .seq (.block (ladderSetup K.L ++ K.formSetup f bm ++ [.mov .r10 (.imm (BitVec.ofNat 32 (4194304 * (s - 1)))),
+    .dp .add .r10 .r10 (.imm (BitVec.ofNat 32 K.J))])) (.loop (K.roundH hb s f) .ne)
 
 end TCombCfg
 
@@ -163,11 +162,10 @@ end both go to homogeneous coordinates in place (`vg_<curve>_point_jtoh`,
 `_jtoh_o`), `Q = T`, and `R = A + T` by the complete addition. -/
 
 /-- The point function `vg_<curve>_point_<nm>` made of `ops`, called on the
-working space at `r12`, keeping `lr` in `r10`. -/
+working space at `r12`; it changes `lr`. -/
 def opsCall (S : Impl.Weierstrass.Mont.Modulus) (nm : String) (ops : List FOp) (u : Bool) : Prog isa :=
-  .seq (.block [.mov .r10 (.reg .lr), .mov .r0 (.reg wb)]) <|
-    .seq (.call s!"vg_{S.curve}_point_{nm}{if u then "_umaal" else ""}" (Point.fnOps S false ops u))
-      (.block [.mov .lr (.reg .r10)])
+  .seq (.block [.mov .r0 (.reg wb)]) <|
+    .call s!"vg_{S.curve}_point_{nm}{if u then "_umaal" else ""}" (Point.fnOps S false ops u)
 
 namespace TCombCfg
 
@@ -204,21 +202,21 @@ def accLoad : List Instr :=
 
 end TCombCfg
 
-/-- `Z` for `c = v`, in `r11 = c + 2²² i`, through `r4`. -/
-def hcIs (v : Nat) : List Instr := [.dp .and .r4 .r11 (.imm 255), .cmp .r4 (.imm (BitVec.ofNat 32 v))]
+/-- `Z` for `c = v`, in `r10 = c + 2²² i`, through `r4`. -/
+def hcIs (v : Nat) : List Instr := [.dp .and .r4 .r10 (.imm 255), .cmp .r4 (.imm (BitVec.ofNat 32 v))]
 
-/-- `Z` for `r11 = c + 2²² i`, through `r4`. -/
+/-- `Z` for `r10 = c + 2²² i`, through `r4`. -/
 def hIs (c i : Nat) : List Instr :=
   [.mov .r4 (.imm (BitVec.ofNat 32 (4194304 * i))), .dp .add .r4 .r4 (.imm (BitVec.ofNat 32 c)),
-    .cmp .r11 (.reg .r4)]
+    .cmp .r10 (.reg .r4)]
 
 namespace TCombCfg
 
 variable (K : TCombCfg)
 
-/-- Comb `c` of round `i` (`r11 = c + 2²² i`): its signed entry to `Q`; the
+/-- Comb `c` of round `i` (`r10 = c + 2²² i`): its signed entry to `Q`; the
 top comb loaded to `T` in round `s - 1`, else added to it; any other loaded
-to `A` for comb `0` of round `s - 1`, else added to it; then `r11 += 1`, and
+to `A` for comb `0` of round `s - 1`, else added to it; then `r10 += 1`, and
 `Z` for `c + 1 = J`. -/
 def stepB (hb s : Nat) : Prog isa :=
   .seq (K.hentry hb s) <| .seq (.block (hcIs (K.J - 1))) <|
@@ -227,20 +225,20 @@ def stepB (hb s : Nat) : Prog isa :=
       (opsCall K.F "jmadd_o" (jmaddIP sId oId qId) K.u)))
     (.seq (.block (hIs 0 (s - 1))) (.ite .eq (.block (copyPt K.L.M.n K.P K.Q))
       (opsCall K.F "jmadd" (jmaddIP sId pId qId) K.u)))) <|
-  .block ([.dp .add .r11 .r11 (.imm 1)] ++ hcIs K.J)
+  .block ([.dp .add .r10 .r10 (.imm 1)] ++ hcIs K.J)
 
 /-- `A = 2 A` and `T = 2 T`, in place. -/
 def dblB : Prog isa :=
   .seq (opsCall K.F "jdbl" (dblJMulT sId pId) K.u) (opsCall K.F "jdbl_o" (dblJMulT sId oId) K.u)
 
-/-- Round `i`, from `r11 = 2²² (i + 1)`: `r11 = 2²² i`; `A` and `T` doubled
-but before round `s - 1`; its combs (`stepB`); then `r11 = 2²² i`, and `Z`
+/-- Round `i`, from `r10 = 2²² (i + 1)`: `r10 = 2²² i`; `A` and `T` doubled
+but before round `s - 1`; its combs (`stepB`); then `r10 = 2²² i`, and `Z`
 for round `0`. -/
 def roundB (hb s : Nat) : Prog isa :=
-  .seq (.block (.dp .sub .r11 .r11 (.imm (BitVec.ofNat 32 4194304)) :: hIs 0 (s - 1))) <|
+  .seq (.block (.dp .sub .r10 .r10 (.imm (BitVec.ofNat 32 4194304)) :: hIs 0 (s - 1))) <|
   .seq (.ite .eq (.block []) K.dblB) <|
   .seq (.loop (K.stepB hb s) .ne) <|
-  .block [.dp .sub .r11 .r11 (.imm (BitVec.ofNat 32 K.J)), testCounter]
+  .block [.dp .sub .r10 .r10 (.imm (BitVec.ofNat 32 K.J)), testCounter]
 
 /-- `R = A + T`: both to homogeneous coordinates in place, `Q = T`, then the
 complete addition of the form `f`. -/
@@ -252,9 +250,9 @@ def sumB (f : CombForm) : Prog isa :=
 
 /-- Hamburg's signed comb with one Jacobian accumulator, by the form `f`
 (`a = -3`): `a` and `3b` (`b`, `bm`) to the point functions' slots, the
-rounds `s - 1` down to `0` (`roundB`) from `r11 = 2²² s`, then `R = A + T`. -/
+rounds `s - 1` down to `0` (`roundB`) from `r10 = 2²² s`, then `R = A + T`. -/
 def combB (hb s : Nat) (f : CombForm) (bm : Nat) : Prog isa :=
-  .seq (.block (ladderSetup K.L ++ K.formSetup f bm ++ [.mov .r11 (.imm (BitVec.ofNat 32 (4194304 * s)))])) <|
+  .seq (.block (ladderSetup K.L ++ K.formSetup f bm ++ [.mov .r10 (.imm (BitVec.ofNat 32 (4194304 * s)))])) <|
   .seq (.loop (K.roundB hb s) .ne) (K.sumB f)
 
 end TCombCfg
@@ -280,29 +278,29 @@ namespace TCombCfg
 
 variable (K : TCombCfg)
 
-/-- The next comb `c` of round `i`, from `r11 = c + 1 + 2²² i`: `r11 -= 1`, its
+/-- The next comb `c` of round `i`, from `r10 = c + 1 + 2²² i`: `r10 -= 1`, its
 signed entry to `Q`, loaded to `A` if it is the first, else added to it in
 place, and `Z` for `c = 0`. -/
 def stepS (hb s : Nat) : Prog isa :=
   .seq (.block [decCounter]) <| .seq (K.hentry hb s) <| .seq (.block (K.hfirst s)) <|
   .seq (.ite .eq (.block K.accLoad) K.accAdd) (.block hlast)
 
-/-- Round `i`, from `r11 = J + 2²² i`: its combs from the top down
-(`stepS`), then, but for round `0`, `A = 2 A` and `r11 = J + 2²² (i - 1)`,
+/-- Round `i`, from `r10 = J + 2²² i`: its combs from the top down
+(`stepS`), then, but for round `0`, `A = 2 A` and `r10 = J + 2²² (i - 1)`,
 with `Z` for round `0`. -/
 def roundS (hb s : Nat) : Prog isa :=
   .seq (.loop (K.stepS hb s) .ne) <| .seq (.block [testCounter]) <|
   .ite .eq (.block []) <| .seq K.accDbl3 <|
-  .block [.dp .sub .r11 .r11 (.imm (BitVec.ofNat 32 4194304)), .dp .add .r11 .r11 (.imm (BitVec.ofNat 32 K.J)),
+  .block [.dp .sub .r10 .r10 (.imm (BitVec.ofNat 32 4194304)), .dp .add .r10 .r10 (.imm (BitVec.ofNat 32 K.J)),
     testCounter]
 
 /-- Hamburg's signed comb with one Jacobian accumulator and no tail: the
 point functions' slots set up as `combH`'s, the rounds `s - 1` down to `0`
-(`roundS`) from `r11 = J + 2²² (s - 1)`, then `A` to homogeneous coordinates
+(`roundS`) from `r10 = J + 2²² (s - 1)`, then `A` to homogeneous coordinates
 and `R = A`. -/
 def combS (hb s : Nat) (f : CombForm) (bm : Nat) : Prog isa :=
-  .seq (.block (ladderSetup K.L ++ K.formSetup f bm ++ [.mov .r11 (.imm (BitVec.ofNat 32 (4194304 * (s - 1)))),
-    .dp .add .r11 .r11 (.imm (BitVec.ofNat 32 K.J))])) <|
+  .seq (.block (ladderSetup K.L ++ K.formSetup f bm ++ [.mov .r10 (.imm (BitVec.ofNat 32 (4194304 * (s - 1)))),
+    .dp .add .r10 .r10 (.imm (BitVec.ofNat 32 K.J))])) <|
   .seq (.loop (K.roundS hb s) .ne) <|
   .seq K.accToh (.block (copyPt K.L.M.n K.L.R K.P))
 

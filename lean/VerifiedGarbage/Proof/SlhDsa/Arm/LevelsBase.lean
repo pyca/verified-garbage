@@ -200,7 +200,6 @@ structure Base (hE : Entry p σ S AU c h z₀ pkSeed a16) (s : State) : Prop whe
   wr : s.wr = σ.wr
   sp : s.sp = σ.sp
   r4 : s.gpr .r4 = S
-  r5 : s.gpr .r5 = S + BitVec.ofNat 32 Layout.oN
   saved : ∀ i < 9, s.mem.readW (at' S (Layout.oSave 3 i)) 32 = σ.gpr (Tree.saved.getD i .r4)
   vars : ∀ i < 5, s.mem.readW (at' S (Layout.oVar 3 i)) 32 = σ.mem.readW (at' S (Layout.oVar 3 i)) 32
   frame : Frame (lch p S AU c h) σ.mem s.mem
@@ -270,22 +269,21 @@ theorem keepScr {m m' : Mem} {S : BitVec 32} {a l b k : Nat} (hf : Frame [⟨at'
 /-! ## `Base`, through writes -/
 
 /-- The registers `Base` fixes. -/
-abbrev LR : List Reg := [.r4, .r5]
+abbrev LR : List Reg := [.r4]
 
-theorem lr_mem {r : Reg} (h : r ∈ LR) : r = .r4 ∨ r = .r5 := by
-  simpa only [List.mem_cons, List.not_mem_nil, or_false] using h
+theorem lr_mem {r : Reg} (h : r ∈ LR) : r = .r4 := List.mem_singleton.mp h
 
 theorem Base.regs {hE : Entry p σ S AU c h z₀ pkSeed a16} {t t' : State} (hb : Base hE t)
     (hm : t'.mem = t.mem) (hrd : t'.rd = t.rd) (hwr : t'.wr = t.wr) (hsp : t'.sp = t.sp)
     (hg : ∀ r ∈ LR, t'.gpr r = t.gpr r) : Base hE t' :=
   ⟨by rw [hrd, hb.rd], by rw [hwr, hb.wr], by rw [hsp, hb.sp], by rw [hg _ (by simp), hb.r4],
-    by rw [hg _ (by simp), hb.r5], fun i hi => by rw [hm, hb.saved i hi], fun i hi => by rw [hm, hb.vars i hi],
+    fun i hi => by rw [hm, hb.saved i hi], fun i hi => by rw [hm, hb.vars i hi],
     by rw [hm]; exact hb.frame⟩
 
 /-- `Base` through a register write (the flags aside). -/
 theorem Base.upd {hE : Entry p σ S AU c h z₀ pkSeed a16} {t t' : State} {d : Reg} {v : BitVec 32}
-    (hb : Base hE t) (u : Upd t t' d v) (hd : d ≠ .r4 ∧ d ≠ .r5) : Base hE t' :=
-  hb.regs u.mem u.rd u.wr u.sp fun r hr => u.other _ (by rcases lr_mem hr with rfl | rfl; exacts [hd.1.symm, hd.2.symm])
+    (hb : Base hE t) (u : Upd t t' d v) (hd : d ≠ .r4) : Base hE t' :=
+  hb.regs u.mem u.rd u.wr u.sp fun r hr => u.other _ (by rcases lr_mem hr with rfl; exact hd.symm)
 
 /-- `Base` through a change of memory in ranges of `lch` away from the saved
 registers and the parameters. -/
@@ -294,7 +292,6 @@ theorem Base.ofFrameSv {hE : Entry p σ S AU c h z₀ pkSeed a16} {t t' : State}
     {rs : List Region} (hf : Frame rs t.mem t'.mem) (hs : ∀ r ∈ rs, ∃ R ∈ lch p S AU c h, Region.Sub r R)
     (hsv : ∀ r ∈ rs, Region.Disjoint (svR S) r) : Base hE t' :=
   ⟨by rw [hrd, hb.rd], by rw [hwr, hb.wr], by rw [hsp, hb.sp], by rw [hg _ (by simp), hb.r4],
-    by rw [hg _ (by simp), hb.r5],
     fun i hi => by
       rw [readW_frame hf (fun r hr => (hsv r hr).sub_left (by
           rw [oSave3_eq]; exact Offset.sub _ (by omega_using []) (by omega_using [hi]))), hb.saved i hi],
@@ -373,13 +370,13 @@ structure SH (hE : Entry p σ S AU c h z₀ pkSeed a16) (m : Nat) (t : State) : 
   r7 : t.gpr .r7 = BitVec.ofNat 32 z₀
   r8 : t.gpr .r8 = BitVec.ofNat 32 c
   r10 : t.gpr .r10 = BitVec.ofNat 32 (idxA σ S / 2 ^ m)
-  r11 : t.gpr .r11 = BitVec.ofNat 32 (capB σ S / 2 ^ m)
+  r5 : t.gpr .r5 = BitVec.ofNat 32 (capB σ S / 2 ^ m)
   v5 : V5 S t.mem (baseA σ S / 2 ^ (m + 1))
   fr : Frame [frameR S] σ.mem t.mem
 
 theorem pro_eq : Tree.pro = saveRegsAt 1216 .r0 Tree.saved ++
-    ([.mov .r4 (.reg .r0)] : List Instr) ++ lea .r5 .r4 Layout.oN ++
-    ([.mov .r8 (.reg .r1), .mov .r7 (.reg .r2), .mov .r6 (.reg .r3), .ldr .r10 .r4 1272, .ldr .r11 .r4 1256,
+    ([.mov .r4 (.reg .r0),
+      .mov .r8 (.reg .r1), .mov .r7 (.reg .r2), .mov .r6 (.reg .r3), .ldr .r10 .r4 1272, .ldr .r5 .r4 1256,
       .ldr .r0 .r4 1260, .mov .r0 (.shifted .r0 .lsr 1), .str .r0 .r4 1276] : List Instr) := rfl
 
 theorem saved_getD {i : Nat} (hi : i < Tree.saved.length) : Tree.saved.getD i .r4 = Tree.saved[i] := by
@@ -387,25 +384,21 @@ theorem saved_getD {i : Nat} (hi : i < Tree.saved.length) : Tree.saved.getD i .r
 
 theorem pro_ok (hE : Entry p σ S AU c h z₀ pkSeed a16) : WP isa (.block Tree.pro) σ (SH hE 0) := by
   have hfit := hE.scr_fit
-  rw [pro_eq, List.append_assoc, List.append_assoc]
+  rw [pro_eq]
   refine WP.block_append (WP.mono (saveRegsAt_ok (s := σ) (b := .r0) (o := 1216) (rs := Tree.saved)
     (by decide) (by rw [hE.r0]; show S.toNat + 1216 + 36 ≤ _; omega_using [hfit])
     (by rw [hE.r0]; exact hE.inScr rfl (by decide))) fun t sv => ?_)
   rw [hE.r0] at sv
   have hlen : Tree.saved.length = 9 := rfl
-
-  rw [List.singleton_append]
   refine wp_movr fun t₁ u₁ => ?_
   have h4 : t₁.gpr .r4 = S := by rw [u₁.gpr, sv.gpr, hE.r0]
-  refine lea_ok (.inl (by decide)) fun t₂ u₂ => ?_
-  rw [h4] at u₂
   refine wp_movr fun t₃ u₃ => wp_movr fun t₄ u₄ => wp_movr fun t₅ u₅ => ?_
-  have k5 : ∀ r, r ≠ .r5 → r ≠ .r8 → r ≠ .r7 → r ≠ .r6 → t₅.gpr r = t₁.gpr r := fun r a b c d => by
-    rw [u₅.other _ d, u₄.other _ c, u₃.other _ b, u₂.other _ a]
-  have h4' : t₅.gpr .r4 = S := by rw [k5 _ (by decide) (by decide) (by decide) (by decide), h4]
-  have hm₅ : t₅.mem = t.mem := by rw [u₅.mem, u₄.mem, u₃.mem, u₂.mem, u₁.mem]
-  have hrd₅ : t₅.rd = σ.rd := by rw [u₅.rd, u₄.rd, u₃.rd, u₂.rd, u₁.rd, sv.keep.rd]
-  have hwr₅ : t₅.wr = σ.wr := by rw [u₅.wr, u₄.wr, u₃.wr, u₂.wr, u₁.wr, sv.keep.wr]
+  have k5 : ∀ r, r ≠ .r8 → r ≠ .r7 → r ≠ .r6 → t₅.gpr r = t₁.gpr r := fun r b c d => by
+    rw [u₅.other _ d, u₄.other _ c, u₃.other _ b]
+  have h4' : t₅.gpr .r4 = S := by rw [k5 _ (by decide) (by decide) (by decide), h4]
+  have hm₅ : t₅.mem = t.mem := by rw [u₅.mem, u₄.mem, u₃.mem, u₁.mem]
+  have hrd₅ : t₅.rd = σ.rd := by rw [u₅.rd, u₄.rd, u₃.rd, u₁.rd, sv.keep.rd]
+  have hwr₅ : t₅.wr = σ.wr := by rw [u₅.wr, u₄.wr, u₃.wr, u₁.wr, sv.keep.wr]
   have hvar : ∀ i, i < 6 → t.mem.readW (at' S (Layout.oVar 3 i)) 32 = σ.mem.readW (at' S (Layout.oVar 3 i)) 32 :=
     fun i hi => readW_frame sv.frame fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
@@ -422,7 +415,7 @@ theorem pro_ok (hE : Entry p σ S AU c h z₀ pkSeed a16) : WP isa (.block Tree.
     (by rw [u₉.wr, u₈.wr, u₇.wr, u₆.wr, hwr₅]; exact hE.inScr rfl (by decide)) fun t₁₀ u₁₀ => WP.block_nil ?_
   have hm₉ : t₉.mem = t.mem := by rw [u₉.mem, u₈.mem, u₇.mem, u₆.mem, hm₅]
   have hb₁₀ : t₁₀.mem = t.mem.writeW (at' S 1276) (t₉.gpr .r0) := by rw [u₁₀.mem, hm₉]
-  have k₁₀ : ∀ r, r ≠ .r0 → r ≠ .r10 → r ≠ .r11 → t₁₀.gpr r = t₅.gpr r := fun r a b c => by
+  have k₁₀ : ∀ r, r ≠ .r0 → r ≠ .r10 → r ≠ .r5 → t₁₀.gpr r = t₅.gpr r := fun r a b c => by
     rw [u₁₀.gpr, u₉.other _ a, u₈.other _ a, u₇.other _ c, u₆.other _ b]
   have hw : (⟨at' S 1276, 4⟩ : Region).Disjoint ⟨at' S 1216, 60⟩ :=
     dscr (Or.inr (by omega_using [])) (by omega_using []) (by omega_using [])
@@ -441,10 +434,8 @@ theorem pro_ok (hE : Entry p σ S AU c h z₀ pkSeed a16) : WP isa (.block Tree.
     rw [ofNat_add', show 1216 + 4 * i = Layout.oSave 3 i from (oSave3_eq i).symm] at this
     rw [this, saved_getD (by rw [hlen]; exact hi)]
   refine ⟨⟨by rw [u₁₀.rd, u₉.rd, u₈.rd, u₇.rd, u₆.rd, hrd₅], by rw [u₁₀.wr, u₉.wr, u₈.wr, u₇.wr, u₆.wr, hwr₅],
-      by rw [u₁₀.sp, u₉.sp, u₈.sp, u₇.sp, u₆.sp, u₅.sp, u₄.sp, u₃.sp, u₂.sp, u₁.sp, sv.keep.sp],
+      by rw [u₁₀.sp, u₉.sp, u₈.sp, u₇.sp, u₆.sp, u₅.sp, u₄.sp, u₃.sp, u₁.sp, sv.keep.sp],
       by rw [k₁₀ _ (by decide) (by decide) (by decide), h4'],
-      by rw [k₁₀ _ (by decide) (by decide) (by decide), u₅.other _ (by decide), u₄.other _ (by decide),
-        u₃.other _ (by decide), u₂.gpr],
       hsaved, fun i hi => ?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rw [hb₁₀, Mem.readW_writeW_sep (Offset.sep _ (Or.inl (by rw [oVar3_eq]; omega_using [hi]))
       (by rw [oVar3_eq]; omega_using [hi]) (by omega_using [])) (by decide), hvar i (by omega_using [hi])]
@@ -453,11 +444,11 @@ theorem pro_ok (hE : Entry p σ S AU c h z₀ pkSeed a16) : WP isa (.block Tree.
       simp only [List.mem_singleton] at hr; subst hr
       exact ⟨_, frameR_mem S AU c h, fun _ h => h⟩
   · rw [k₁₀ _ (by decide) (by decide) (by decide), u₅.gpr, u₄.other _ (by decide), u₃.other _ (by decide),
-      u₂.other _ (by decide), u₁.other _ (by decide), sv.gpr, hE.r3]
+      u₁.other _ (by decide), sv.gpr, hE.r3]
   · rw [k₁₀ _ (by decide) (by decide) (by decide), u₅.other _ (by decide), u₄.gpr, u₃.other _ (by decide),
-      u₂.other _ (by decide), u₁.other _ (by decide), sv.gpr, hE.r2]
+      u₁.other _ (by decide), sv.gpr, hE.r2]
   · rw [k₁₀ _ (by decide) (by decide) (by decide), u₅.other _ (by decide), u₄.other _ (by decide), u₃.gpr,
-      u₂.other _ (by decide), u₁.other _ (by decide), sv.gpr, hE.r1]
+      u₁.other _ (by decide), sv.gpr, hE.r1]
   · rw [u₁₀.gpr, u₉.other _ (by decide), u₈.other _ (by decide), u₇.other _ (by decide), u₆.gpr, hm₅,
       show (1272 : Nat) = Layout.oVar 3 4 from rfl, hvar 4 (by decide), varAt_ofNat, Nat.pow_zero, Nat.div_one]
   · rw [u₁₀.gpr, u₉.other _ (by decide), u₈.other _ (by decide), u₇.gpr, u₆.mem, hm₅,
@@ -470,7 +461,7 @@ theorem pro_ok (hE : Entry p σ S AU c h z₀ pkSeed a16) : WP isa (.block Tree.
 /-! ## The alignment to the first height -/
 
 theorem align_eq : Tree.align = .seq (.block [.cmp .r7 (.imm 0)]) (.ite .eq (.block [])
-    (.seq (.block [.mov .r0 (.reg .r7)]) (.loop (.block [.mov .r10 (.shifted .r10 .lsr 1), .mov .r11 (.shifted .r11 .lsr 1),
+    (.seq (.block [.mov .r0 (.reg .r7)]) (.loop (.block [.mov .r10 (.shifted .r10 .lsr 1), .mov .r5 (.shifted .r5 .lsr 1),
       .ldr .r1 .r4 1276, .mov .r1 (.shifted .r1 .lsr 1), .str .r1 .r4 1276, .subs .r0 .r0 (.imm 1)]) .ne))) := rfl
 
 theorem z_sub0 {a : Nat} (ha : a < 2 ^ 32) : (BitVec.ofNat 32 a - 0 == 0) = decide (a = 0) :=
@@ -487,7 +478,7 @@ theorem ofNat_sub1 {a : Nat} (ha : 1 ≤ a) (ha' : a < 2 ^ 32) : BitVec.ofNat 32
 /-- One step of the alignment. -/
 theorem alignStep_ok (hE : Entry p σ S AU c h z₀ pkSeed a16) {m n : Nat} {u : State}
     (hu : SH hE m u) (h0 : u.gpr .r0 = BitVec.ofNat 32 n) (hn : 1 ≤ n) (hn' : n < 15) :
-    WP isa (.block [.mov .r10 (.shifted .r10 .lsr 1), .mov .r11 (.shifted .r11 .lsr 1),
+    WP isa (.block [.mov .r10 (.shifted .r10 .lsr 1), .mov .r5 (.shifted .r5 .lsr 1),
       .ldr .r1 .r4 1276, .mov .r1 (.shifted .r1 .lsr 1), .str .r1 .r4 1276, .subs .r0 .r0 (.imm 1)]) u
       fun u' => SH hE (m + 1) u' ∧ u'.gpr .r0 = BitVec.ofNat 32 (n - 1) ∧ u'.z = decide (n = 1) := by
   have hfit := hE.scr_fit
@@ -501,12 +492,12 @@ theorem alignStep_ok (hE : Entry p σ S AU c h z₀ pkSeed a16) {m n : Nat} {u :
     (by rw [w₄.wr, w₃.wr, w₂.wr, w₁.wr, hu.base.wr]; exact hE.inScr rfl (by decide)) fun v₅ w₅ => ?_
   refine wp_subs (eval_imm (by decide)) fun v₆ w₆ => WP.block_nil ?_
   have hm₄ : v₄.mem = u.mem := by rw [w₄.mem, w₃.mem, w₂.mem, w₁.mem]
-  have hb₄ : Base hE v₄ := ((((hu.base.upd w₁ ⟨by decide, by decide⟩).upd w₂ ⟨by decide, by decide⟩).upd w₃
-    ⟨by decide, by decide⟩).upd w₄ ⟨by decide, by decide⟩)
+  have hb₄ : Base hE v₄ := ((((hu.base.upd w₁ (by decide)).upd w₂ (by decide)).upd w₃
+    (by decide)).upd w₄ (by decide))
   have hw₅ : v₅.mem = v₄.mem.writeW (at' S (Layout.oVar 3 5)) (v₄.gpr .r1) := w₅.mem
   have hb₅ : Base hE v₅ := hb₄.v5 hw₅ w₅.rd w₅.wr w₅.sp fun r _ => by rw [w₅.gpr]
   have hb₆ : Base hE v₆ := hb₅.regs w₆.fl.mem w₆.fl.rd w₆.fl.wr w₆.fl.sp fun r hr => w₆.other _ (by
-    rcases lr_mem hr with rfl | rfl <;> decide)
+    rcases lr_mem hr with rfl; decide)
   have g₆ : ∀ r, r ≠ .r0 → r ≠ .r1 → v₆.gpr r = v₂.gpr r := fun r a b => by
     rw [w₆.other _ a, w₅.gpr, w₄.other _ b, w₃.other _ b]
   have hv1 : v₄.gpr .r1 = BitVec.ofNat 32 (baseA σ S / 2 ^ (m + 1 + 1)) := by
@@ -518,7 +509,7 @@ theorem alignStep_ok (hE : Entry p σ S AU c h z₀ pkSeed a16) {m n : Nat} {u :
     by rw [g₆ _ (by decide) (by decide), w₂.other _ (by decide), w₁.other _ (by decide), hu.r7],
     by rw [g₆ _ (by decide) (by decide), w₂.other _ (by decide), w₁.other _ (by decide), hu.r8],
     by rw [g₆ _ (by decide) (by decide), w₂.other _ (by decide), w₁.gpr, hu.r10, shr_div hidx],
-    by rw [g₆ _ (by decide) (by decide), w₂.gpr, w₁.other _ (by decide), hu.r11, shr_div hcap],
+    by rw [g₆ _ (by decide) (by decide), w₂.gpr, w₁.other _ (by decide), hu.r5, shr_div hcap],
     by rw [V5, w₆.fl.mem, hw₅, Mem.readW_writeW_self32, hv1], ?_⟩, ?_, ?_⟩
   · rw [w₆.fl.mem, hw₅, hm₄]
     exact hu.fr.trans ((frame_writeW32 _ _ _).sub fun r hr => by
@@ -536,16 +527,16 @@ theorem align_ok (hE : Entry p σ S AU c h z₀ pkSeed a16) {t : State} (ht : SH
   refine WP.seq (wp_cmp (eval_imm (by decide)) fun t₀ g₀ f₀ => WP.block_nil ?_)
   have hb₀ : Base hE t₀ := ht.base.regs f₀.mem f₀.rd f₀.wr f₀.sp fun r _ => by rw [g₀]
   have ht₀ : SH hE 0 t₀ := ⟨hb₀, by rw [g₀, ht.r6], by rw [g₀, ht.r7], by rw [g₀, ht.r8], by rw [g₀, ht.r10],
-    by rw [g₀, ht.r11], by rw [V5, f₀.mem]; exact ht.v5, by rw [f₀.mem]; exact ht.fr⟩
+    by rw [g₀, ht.r5], by rw [V5, f₀.mem]; exact ht.v5, by rw [f₀.mem]; exact ht.fr⟩
   have hz0 : t₀.z = decide (z₀ = 0) := by rw [f₀.z, ht.r7]; exact z_sub0 (by omega_using [hz])
   refine WP.ite (decide (z₀ = 0)) (by show some t₀.z = _; rw [hz0]) (fun e => ?_) (fun e => ?_)
   · have : z₀ = 0 := of_decide_eq_true e
     subst this; exact WP.block_nil ht₀
   · have hz0 : z₀ ≠ 0 := of_decide_eq_false e
     refine WP.seq (wp_movr fun t₁ u₁ => WP.block_nil ?_)
-    have hs₁ : SH hE 0 t₁ := ⟨ht₀.base.upd u₁ ⟨by decide, by decide⟩, by rw [u₁.other _ (by decide), ht₀.r6],
+    have hs₁ : SH hE 0 t₁ := ⟨ht₀.base.upd u₁ (by decide), by rw [u₁.other _ (by decide), ht₀.r6],
       by rw [u₁.other _ (by decide), ht₀.r7], by rw [u₁.other _ (by decide), ht₀.r8],
-      by rw [u₁.other _ (by decide), ht₀.r10], by rw [u₁.other _ (by decide), ht₀.r11],
+      by rw [u₁.other _ (by decide), ht₀.r10], by rw [u₁.other _ (by decide), ht₀.r5],
       by rw [V5, u₁.mem]; exact ht₀.v5, by rw [u₁.mem]; exact ht₀.fr⟩
     refine WP.loop (M := isa) (Inv := fun n (u : State) => 1 ≤ n ∧ n ≤ z₀ ∧ SH hE (z₀ - n) u ∧
       u.gpr .r0 = BitVec.ofNat 32 n) (fun n u hI => ?_) z₀ t₁

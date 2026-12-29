@@ -123,7 +123,7 @@ compression function may have, at the level `lv` of its own instructions. -/
 def VerifyStub (lv : Impl.Scrub.X86_64.VecLevel) (fld : Impl.Ed25519.X86_64.Arith) (win : Prog isa)
     (fs : String) : Prop :=
   ∀ so, so = 0 ∨ so = 192 ∨ so = 1328 →
-    stubSide (Impl.Ed25519.X86_64.VerifyMessage.code fld win fs (stubC so) "") lv.level (fun _ => 0) 184 [] = true
+    stubSide (Impl.Ed25519.X86_64.VerifyMessage.code fld win fs (stubC so) "") lv.level (fun _ => 0) 192 [] = true
 
 /-- `vg_ed25519_verify` with the SHA-512 compression function `c`, as emitted
 (`Impl.Ed25519.X86_64.VerifyMessage.Fn.verify`), its cleanup included, meets
@@ -133,7 +133,7 @@ theorem verify_scrubbed.body [Proof.Ed25519.X86_64.EdArith fld] (c : Proof.Sha51
     (hs : VerifyStub lv fld win fs) :
     VerifiedScrubbed X86_64.target
       (Impl.Ed25519.X86_64.VerifyMessage.Fn.verify.body (c.level.join lv) fld win fs c.callee c.suffix)
-      (Spec.Ed25519.verifyApi.contract (X86_64.abi.withConsts Impl.Ed25519.X86_64.baseOddConsts) 184) 32 := by
+      (Spec.Ed25519.verifyApi.contract (X86_64.abi.withConsts Impl.Ed25519.X86_64.baseOddConsts) 192) 32 := by
   have hv := Proof.Ed25519.X86_64.VerifyMessage.verified (fs := fs) hq c
   have hsp := Proof.Ed25519.X86_64.VerifyMessage.spSafe (fs := fs) hq c
   have hd := calleeSide_mono (level_join_left c.level lv) (Nat.le_refl 0) c.side
@@ -143,9 +143,9 @@ theorem verify_scrubbed.body [Proof.Ed25519.X86_64.EdArith fld] (c : Proof.Sha51
   exact verifiedScrubbedAllFill (api := Spec.Ed25519.verifyApi)
     (a := Impl.Ed25519.X86_64.VerifyMessage.code fld win fs (stubC so) "") (ks := lv.level) (n := fun _ => 0)
     { code := Impl.Ed25519.X86_64.VerifyMessage.code fld win fs ⟨nm, cd, so⟩ c.suffix
-      stack := 184
+      stack := 192
       verified := hv
-      spSafe := hsp } (c.level.join lv) (verifyOut Impl.Ed25519.X86_64.baseOddConsts 184)
+      spSafe := hsp } (c.level.join lv) (verifyOut Impl.Ed25519.X86_64.baseOddConsts 192)
     (verify_fill hd) (level_join_right _ _) (Nat.le_refl _) (ha := hs so hso)
 
 /-- `verify_scrubbed.body` in a frame with a record. -/
@@ -154,25 +154,25 @@ theorem verify_scrubbed [Proof.Ed25519.X86_64.EdArith fld] (c : Proof.Sha512.X86
     (hs : VerifyStub lv fld win fs) :
     VerifiedScrubbed X86_64.target
       (Impl.Ed25519.X86_64.VerifyMessage.Fn.verify (c.level.join lv) fld win fs c.callee c.suffix)
-      (Spec.Ed25519.verifyApi.contract (X86_64.abi.withConsts Impl.Ed25519.X86_64.baseOddConsts) (184 + 16)) 32 := by
+      (Spec.Ed25519.verifyApi.contract (X86_64.abi.withConsts Impl.Ed25519.X86_64.baseOddConsts) (192 + 16)) 32 := by
   have hv := Proof.Ed25519.X86_64.VerifyMessage.verified (fs := fs) hq c
   have hsp := Proof.Ed25519.X86_64.VerifyMessage.spSafe (fs := fs) hq c
   have hd := calleeSide_mono (level_join_left c.level lv) (Nat.le_refl 0) c.side
   have hso := c.hso
   generalize c.callee = f at hv hsp hd hso ⊢
   obtain ⟨nm, cd, so⟩ := f
-  have hf := fill_facts (ks := lv.level) (n := fun _ => 0) (stack := 184)
+  have hf := fill_facts (ks := lv.level) (n := fun _ => 0) (stack := 192)
     (a := Impl.Ed25519.X86_64.VerifyMessage.code fld win fs (stubC so) "") (b := Impl.Ed25519.X86_64.VerifyMessage.code fld win fs ⟨nm, cd, so⟩ c.suffix)
     (verify_fill hd) (hs so hso)
-  exact framed_scrubKs (c := Impl.Ed25519.X86_64.VerifyMessage.code fld win fs ⟨nm, cd, so⟩ c.suffix) (n := 184)
+  exact framed_scrubKs (c := Impl.Ed25519.X86_64.VerifyMessage.code fld win fs ⟨nm, cd, so⟩ c.suffix) (n := 192)
     (verifiedScrubbedAllFill (api := Spec.Ed25519.verifyApi)
     (a := Impl.Ed25519.X86_64.VerifyMessage.code fld win fs (stubC so) "") (ks := lv.level) (n := fun _ => 0)
     { code := Impl.Ed25519.X86_64.VerifyMessage.code fld win fs ⟨nm, cd, so⟩ c.suffix
-      stack := 184
+      stack := 192
       verified := hv
-      spSafe := hsp } (c.level.join lv) (verifyOut Impl.Ed25519.X86_64.baseOddConsts 184)
+      spSafe := hsp } (c.level.join lv) (verifyOut Impl.Ed25519.X86_64.baseOddConsts 192)
     (verify_fill hd) (level_join_right _ _) (Nat.le_refl _) (ha := hs so hso))
-    (verifyOut Impl.Ed25519.X86_64.baseOddConsts 184) hsp hf.1 (Nat.le_refl _) hf.2
+    (verifyOut Impl.Ed25519.X86_64.baseOddConsts 192) hsp hf.1 (Nat.le_refl _) hf.2
     (hsat := by exact VG.X86_64.sat_constsOf [] (by decide) (by decide) (by decide +kernel) (by decide +kernel) (VG.X86_64.tablesOk_one VG.Proof.Ed25519.X86_64.baseOddWords_length (by decide)) (by first | trivial | (rw [Curry.apply_const]; trivial)))
 
 theorem verify_spSafe (c : Proof.Sha512.X86_64.Compress) (hq : Proof.Ed25519.X86_64.VerifyMessage.EqCode fld win)

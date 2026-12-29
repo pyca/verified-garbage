@@ -45,11 +45,13 @@ open VG VG.Arm VG.Impl.Bignum.Arm VG.Impl.Rsa.Arm.Keys
 /-! ## The header
 
 Bytes 0–19 are the division's (16: `w`); 20–52 hold `r4`–`r11` and `lr`,
-56 and 60 `e` and `e_len`, 100–112 the slots of the shared routines, 116
+56 and 60 `e` and `e_len`, 76 `lr` in a
+check called as a function, 100–112 the slots of the shared routines, 116
 the check just computed and 120 the mask. -/
 
 def sE : Nat := 56
 def sEl : Nat := 60
+def sLr : Nat := 76
 def sF : Nat := 116
 def sMask : Nat := 120
 
@@ -86,15 +88,15 @@ def nArr : Nat := 24
 /-! ## Entry -/
 
 /-- `r4`–`r11` and `lr`, `e` and `e_len` saved at `r12`; the base into `r8`,
-`n` and `n_len` into `r10` and `r11`, `e` and `e_len` into `r4` and `r6`. -/
+`n` and `n_len` into `r12` and `r10`, `e` and `e_len` into `r4` and `r6`. -/
 def entrySave : List Instr :=
   [.str .r4 .r12 20, .str .r5 .r12 24, .str .r6 .r12 28, .str .r7 .r12 32, .str .r8 .r12 36,
    .str .r9 .r12 40, .str .r10 .r12 44, .str .r11 .r12 48, .str .lr .r12 52,
-   .str .r2 .r12 sE, .str .r3 .r12 sEl, .mov .r8 (.reg .r12), .mov .r10 (.reg .r0), .mov .r11 (.reg .r1),
+   .str .r2 .r12 sE, .str .r3 .r12 sEl, .mov .r8 (.reg .r12), .mov .r12 (.reg .r0), .mov .r10 (.reg .r1),
    .mov .r4 (.reg .r2), .mov .r6 (.reg .r3)]
 
-/-- `w = ⌈n_len / 4⌉` into `r9` from `n_len` in `r11`, and the stride into `r7`. -/
-def ctxK : List Instr := [.dp .add .r9 .r11 (.imm 3), .mov .r9 (.shifted .r9 .lsr 2)] ++ stride
+/-- `w = ⌈n_len / 4⌉` into `r9` from `n_len` in `r10`, and the stride into `r7`. -/
+def ctxK : List Instr := [.dp .add .r9 .r10 (.imm 3), .mov .r9 (.shifted .r9 .lsr 2)] ++ stride
 
 /-- `w` into the division's header, and every array zeroed. -/
 def setup : List Instr :=
@@ -111,7 +113,7 @@ valid). -/
 def entry (oS : Nat) (args : List (Nat × Nat)) : Prog isa := seqs ([
   .block ([.ldrSp .r12 oS] ++ entrySave ++ setup), zero, CrtValues.load aE] ++
   (args.flatMap fun a => loadArg a.1 a.2) ++ [
-  .block [.mov .r4 (.reg .r10), .mov .r6 (.reg .r11)], CrtValues.load aN, .block modulusCheck])
+  .block [.mov .r4 (.reg .r12), .mov .r6 (.reg .r10)], CrtValues.load aN, .block modulusCheck])
 
 /-- `e` checked: Z if it is valid. -/
 def eCheck : Prog isa := seqs [.block [.ldr .r1 .r8 sE, .ldr .lr .r8 sEl], exponentCheck,
@@ -126,7 +128,7 @@ def ctxDiv : List Instr := [.ldr .r9 .r8 16] ++ stride
 def acc : List Instr := andS sMask sMask sF
 
 /-- `[a] < [b]`. -/
-def ltA (a b : Nat) : List (Prog isa) := [sub3 aW a b, .block ([.str .r11 .r8 sF] ++ acc)]
+def ltA (a b : Nat) : List (Prog isa) := [sub3 aW a b, .block ([.str .r5 .r8 sF] ++ acc)]
 
 /-- `[a] = [b]`. -/
 def eqA (a b : Nat) : List (Prog isa) := [eqS sF a b aW, .block acc]

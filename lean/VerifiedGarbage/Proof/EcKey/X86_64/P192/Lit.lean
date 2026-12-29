@@ -21,5 +21,6 @@ namespace VG.Proof.EcKey.X86_64.P192
 open VG.Impl.EcKey.X86_64
 
 materialize_code publicKeyP192
+materialize_code publicKeyP192S
 
 end VG.Proof.EcKey.X86_64.P192

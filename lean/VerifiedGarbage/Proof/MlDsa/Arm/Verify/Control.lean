@@ -8,8 +8,8 @@ import VerifiedGarbage.Proof.Framework.RelCTAssoc
 
 Two runs whose entry states agree on the public data have the same layout
 (`vc_twoL`), so that the taint analysis from its pointers checks the parts
-without calls (`vtaint7`). A branch on `r11` (`ifOk`) takes the same way in
-two runs where `r11` is a function of the public data (`ifOk_piece`).
+without calls (`vtaint7`). A branch on `r9` (`ifOk`) takes the same way in
+two runs where `r9` is a function of the public data (`ifOk_piece`).
 -/
 
 @[expose] public section
@@ -52,11 +52,11 @@ theorem vrel7 {p : Params} {STK : Nat} {I : State → State → Prop} (hI : ∀ 
 
 /-! ## The state, but for a register or the flags -/
 
-theorem VC.r11 {p : Params} {STK : Nat} {σ s : State} (h : VC p kf STK σ s) (v : BitVec 32) :
-    VC p kf STK σ (s.setReg .r11 v) :=
+theorem VC.r9 {p : Params} {STK : Nat} {σ s : State} (h : VC p kf STK σ s) (v : BitVec 32) :
+    VC p kf STK σ (s.setReg .r9 v) :=
   ⟨h.site.setReg (by decide) v, h.rd, h.wr, h.sp, h.sav, h.lr, h.pk, h.mu, h.sg,
-    by simp only [State.setReg, show Reg.r8 ≠ .r11 by decide, ite_false]; exact h.r8,
-    by simp only [State.setReg, show Reg.r10 ≠ .r11 by decide, ite_false]; exact h.r10, h.ck⟩
+    by simp only [State.setReg, show Reg.r8 ≠ .r9 by decide, ite_false]; exact h.r8,
+    by simp only [State.setReg, show Reg.r10 ≠ .r9 by decide, ite_false]; exact h.r10, h.ck⟩
 
 /-! ## A state that differs but in registers other than the layout's -/
 
@@ -77,25 +77,25 @@ theorem VC.congr {p : Params} {STK : Nat} {σ s s' : State} (h : VC p kf STK σ 
     by rw [hm]; exact h.sg, by rw [hr _ (by decide)]; exact h.r8,
     by rw [hr _ (by decide)]; exact h.r10, fun hne => by rw [hm]; exact h.ck hne⟩
 
-/-! ## A branch on `r11` -/
+/-! ## A branch on `r9` -/
 
 theorem cmp11_ok (s : State) :
-    WP isa (.block [.cmp .r11 (.imm 0)]) s (· = subFlags s (s.gpr .r11) 0) := by
+    WP isa (.block [.cmp .r9 (.imm 0)]) s (· = subFlags s (s.gpr .r9) 0) := by
   apply WP.of_runBlock
   simp (config := { decide := true }) only [runBlock_cons, runStep_some, runBlock_nil, isa, exec, Op2.eval,
     ite_true, Option.map_some, Option.some.injEq, exists_eq_left']
 
-theorem eval_cmp11 (s : State) : isa.eval .ne (subFlags s (s.gpr .r11) 0) = some (decide (s.gpr .r11 ≠ 0)) := by
-  show some (!(s.gpr .r11 - 0 == 0)) = _
-  rw [show s.gpr .r11 - 0 = s.gpr .r11 from by simp]
-  by_cases h : s.gpr .r11 = 0
+theorem eval_cmp11 (s : State) : isa.eval .ne (subFlags s (s.gpr .r9) 0) = some (decide (s.gpr .r9 ≠ 0)) := by
+  show some (!(s.gpr .r9 - 0 == 0)) = _
+  rw [show s.gpr .r9 - 0 = s.gpr .r9 from by simp]
+  by_cases h : s.gpr .r9 = 0
   · simp [h]
   · rw [beq_eq_false_iff_ne.mpr h]; simp only [Bool.not_false, Option.some.injEq]; exact (decide_eq_true h).symm
 
-/-- `ifOk c`: `c` if `r11 ≠ 0`, where `r11` is `v σ`, a function of the
+/-- `ifOk c`: `c` if `r9 ≠ 0`, where `r9` is `v σ`, a function of the
 public data. -/
 theorem ifOk_piece {p : Params} {STK : Nat} {I J : State → State → Prop} {c : Prog isa} {v : State → BitVec 32}
-    (hv : ∀ σ s, VPre p kf STK σ → I σ s → s.gpr .r11 = v σ)
+    (hv : ∀ σ s, VPre p kf STK σ → I σ s → s.gpr .r9 = v σ)
     (hpub : ∀ σ₁ σ₂, VPre p kf STK σ₁ → VPre p kf STK σ₂ → vPub p σ₁ σ₂ → v σ₁ = v σ₂)
     (hI : ∀ σ s (a b : BitVec 32), I σ s → I σ (subFlags s a b))
     (hc : VPiece p kf STK (fun σ s => I σ s ∧ v σ ≠ 0) J c)
@@ -108,9 +108,9 @@ theorem ifOk_piece {p : Params} {STK : Nat} {I J : State → State → Prop} {c 
     · rw [← h11]; exact of_decide_eq_true hb
     · have : v σ = 0 := by rw [← h11]; simpa using hb
       exact WP.block_nil (he σ _ hp (hI σ s _ _ hs) this)
-  · refine RelCT.seq (R := Rel2 (VPre p kf STK) (vPub p) fun σ s => ∃ s₀, I σ s₀ ∧ s = subFlags s₀ (s₀.gpr .r11) 0)
+  · refine RelCT.seq (R := Rel2 (VPre p kf STK) (vPub p) fun σ s => ∃ s₀, I σ s₀ ∧ s = subFlags s₀ (s₀.gpr .r9) 0)
       ?_ (RelCT.ite ?_ ?_ ?_)
-    · refine relInv (I' := fun σ s => ∃ s₀, I σ s₀ ∧ s = subFlags s₀ (s₀.gpr .r11) 0)
+    · refine relInv (I' := fun σ s => ∃ s₀, I σ s₀ ∧ s = subFlags s₀ (s₀.gpr .r9) 0)
         (fun σ s _ hs => WP.mono (cmp11_ok s) fun s' e => ⟨s, hs, e⟩) ?_
       exact relct_noMem (by decide)
     · rintro _ _ ⟨σ₁, σ₂, p₁, p₂, pub, ⟨x, hx, rfl⟩, ⟨y, hy, rfl⟩⟩

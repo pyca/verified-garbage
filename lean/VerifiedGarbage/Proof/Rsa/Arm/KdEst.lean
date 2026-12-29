@@ -145,14 +145,14 @@ theorem or_zero32 (x : BitVec 32) : x ||| (0 : BitVec 32) = x := BitVec.or_zero
 abbrev quotRegs : List Reg := [.r0, .r1, .r2, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10]
 
 /-- `quot`: `q̂` (156), `min(⌊(u₂ 2^32 + u₁) / d⌋, 2^32 - 1)` for `u₂ ≤ d`,
-from `u₂` (68), `u₁` (`r11`), `d` (140) and `v` (144). -/
+from `u₂` (68), `u₁` (`r5`), `d` (140) and `v` (144). -/
 theorem quot_ok {s : State} {B : BitVec 32} {Z w N : Nat} (h : WsM s B Z w N) (h12 : s.gpr .r12 = B)
-    {u2 u1 d : Nat} (hu1 : s.gpr .r11 = BitVec.ofNat 32 u1) (hD : slot s.mem B sD = d)
+    {u2 u1 d : Nat} (hu1 : s.gpr .r5 = BitVec.ofNat 32 u1) (hD : slot s.mem B sD = d)
     (hU2 : slot s.mem B sU2 = u2) (hV : slot s.mem B sV = (2 ^ 64 - 1) / d - 2 ^ 32)
     (hd1 : 2 ^ 31 ≤ d) (hd2 : d < 2 ^ 32) (hu2 : u2 ≤ d) (hu1' : u1 < 2 ^ 32) {rest : List Instr}
     {Q : State → Prop}
     (k : ∀ t, slot t.mem B sQ = (if u2 = d then 2 ^ 32 - 1 else (u2 * 2 ^ 32 + u1) / d) →
-      Keep B w [] [sMk, sQ] s.mem t.mem → t.gpr .r11 = s.gpr .r11 → t.gpr .r12 = B → Rest quotRegs s t →
+      Keep B w [] [sMk, sQ] s.mem t.mem → t.gpr .r5 = s.gpr .r5 → t.gpr .r12 = B → Rest quotRegs s t →
       WP isa (.block rest) t Q) :
     WP isa (.block (quot ++ rest)) s Q := by
   have hz := h.hdr_le
@@ -176,7 +176,7 @@ theorem quot_ok {s : State} {B : BitVec 32} {Z w N : Nat} (h : WsM s B Z w N) (h
     krun [h12, aD, aU2, aV, aMk, rD, rU2, rV, wMk, tv hD, tv hU2, readW_slot_ne, tv hV, eqMask_eq hu2 hd2,
       bic_eqMask]) (by decide)) fun v1 ⟨⟨i1, t1, p1, m1⟩, k1⟩ => ?_)
   refine wp_wide fun v2 e2 P2 => ?_
-  obtain q11 : v2.gpr .r11 = BitVec.ofNat 32 u1 := (P2.regs _ (by decide)).trans ((k1.gpr _ (by decide)).trans hu1)
+  obtain q11 : v2.gpr .r5 = BitVec.ofNat 32 u1 := (P2.regs _ (by decide)).trans ((k1.gpr _ (by decide)).trans hu1)
   obtain q10 : v2.gpr .r10 = BitVec.ofNat 32 (if u2 = d then 0 else u2) := (P2.regs _ (by decide)).trans t1
   obtain q12 : v2.gpr .r12 = B := (P2.regs _ (by decide)).trans ((k1.gpr _ (by decide)).trans h12)
   obtain qm : v2.mem = s.mem.writeW (off (State.addr B) sMk) (eqMask u2 d) := P2.mem.trans m1
@@ -259,8 +259,8 @@ theorem fix3_ok {s : State} {B : BitVec 32} (h12 : s.gpr .r12 = B)
     (rD1 : InRegions (s.rd ++ s.wr) (off (State.addr B) sD1) 4) :
     WP isa (.block fix3) s fun t =>
       t.gpr .r1 = s.gpr .r1 + (if 2 ^ 31 ≤ (s.gpr .lr).toNat then -1 else 0) ∧
-      (t.gpr .r10).toNat + (t.gpr .r11).toNat * 2 ^ 32 + (t.gpr .lr).toNat * 2 ^ 64 =
-        ((s.gpr .r10).toNat + (s.gpr .r11).toNat * 2 ^ 32 + (s.gpr .lr).toNat * 2 ^ 64 +
+      (t.gpr .r10).toNat + (t.gpr .r5).toNat * 2 ^ 32 + (t.gpr .lr).toNat * 2 ^ 64 =
+        ((s.gpr .r10).toNat + (s.gpr .r5).toNat * 2 ^ 32 + (s.gpr .lr).toNat * 2 ^ 64 +
           if 2 ^ 31 ≤ (s.gpr .lr).toNat then d.toNat * 2 ^ 32 + d1.toNat else 0) % 2 ^ 96 ∧
       t.mem = s.mem ∧ t.gpr .r12 = s.gpr .r12 := by
   krun [fix3, h12, hD, hD1, aD, aD1, rD, rD1]
@@ -272,12 +272,12 @@ theorem fix3_ok {s : State} {B : BitVec 32} (h12 : s.gpr .r12 = B)
       Nat.add_zero]
     -- one word's sum at a time: `omega` takes seconds on the nested quotients
     obtain h0 := (s.gpr .r10).isLt
-    obtain h1 := (s.gpr .r11).isLt
+    obtain h1 := (s.gpr .r5).isLt
     obtain h2 := (s.gpr .lr).isLt
     have hd := d.isLt
     have hd1 := d1.isLt
     generalize (s.gpr .r10).toNat = a at h0 ⊢
-    generalize (s.gpr .r11).toNat = b at h1 ⊢
+    generalize (s.gpr .r5).toNat = b at h1 ⊢
     generalize (s.gpr .lr).toNat = c at h2 ⊢
     generalize d.toNat = f at hd ⊢
     generalize d1.toNat = e at hd1 ⊢
@@ -300,7 +300,7 @@ theorem fix3_ok {s : State} {B : BitVec 32} (h12 : s.gpr .r12 = B)
     obtain a0 : ∀ x : BitVec 32, x + 0 = x := fun x => BitVec.add_zero x
     rw [e0, a0, a0, z0, nc, e0, a0, e0, a0]
     obtain h0 := (s.gpr .r10).isLt
-    obtain h1 := (s.gpr .r11).isLt
+    obtain h1 := (s.gpr .r5).isLt
     obtain h2 := (s.gpr .lr).isLt
     rw [Nat.add_zero, Nat.mod_eq_of_lt (by omega_using [])]
 
@@ -406,7 +406,7 @@ def sub96 : List Instr :=
   [.adds .r1 .r3 (.reg .r10), .adc .r2 .r4 (.imm 0),
     .ldr .r10 .r12 sU0, .subs .r10 .r10 (.reg .r0), .mov .r3 (.imm 0), .adc .r3 .r3 (.imm 0),
     .dp .eor .r3 .r3 (.imm 1),
-    .subs .r11 .r11 (.reg .r1), .mov .r4 (.imm 1), .adc .r4 .r4 (.imm 0), .subs .r11 .r11 (.reg .r3),
+    .subs .r5 .r5 (.reg .r1), .mov .r4 (.imm 1), .adc .r4 .r4 (.imm 0), .subs .r5 .r5 (.reg .r3),
     .adc .r4 .r4 (.imm 0), .dp .eor .r3 .r4 (.imm 3),
     .ldr .lr .r12 sU2, .dp .sub .lr .lr (.reg .r2), .dp .sub .lr .lr (.reg .r3)]
 
@@ -419,14 +419,14 @@ theorem sub96_ok {s : State} {B : BitVec 32} (h12 : s.gpr .r12 = B) {u0 u2 : Bit
     (hq : (s.gpr .r0).toNat + ((s.gpr .r3).toNat + (s.gpr .r10).toNat) * 2 ^ 32 + (s.gpr .r4).toNat * 2 ^ 64 <
       2 ^ 96) :
     WP isa (.block sub96) s fun t =>
-      (t.gpr .r10).toNat + (t.gpr .r11).toNat * 2 ^ 32 + (t.gpr .lr).toNat * 2 ^ 64 =
-        (u0.toNat + (s.gpr .r11).toNat * 2 ^ 32 + u2.toNat * 2 ^ 64 + 2 ^ 96 -
+      (t.gpr .r10).toNat + (t.gpr .r5).toNat * 2 ^ 32 + (t.gpr .lr).toNat * 2 ^ 64 =
+        (u0.toNat + (s.gpr .r5).toNat * 2 ^ 32 + u2.toNat * 2 ^ 64 + 2 ^ 96 -
           ((s.gpr .r0).toNat + ((s.gpr .r3).toNat + (s.gpr .r10).toNat) * 2 ^ 32 + (s.gpr .r4).toNat * 2 ^ 64)) %
           2 ^ 96 ∧ t.mem = s.mem ∧ t.gpr .r12 = s.gpr .r12 := by
   krun [sub96, h12, hU0, hU2, aU0, aU2, rU0, rU2]
   simp only [geBits_xor3, geBit_xor1, BitVec.toNat_add, BitVec.toNat_sub, geBit,
     show BitVec.toNat (0 : BitVec 32) = 0 from rfl, Nat.add_zero]
-  exact sub96_nat (s.gpr .r0).isLt (s.gpr .r3).isLt (s.gpr .r4).isLt (s.gpr .r10).isLt (s.gpr .r11).isLt
+  exact sub96_nat (s.gpr .r0).isLt (s.gpr .r3).isLt (s.gpr .r4).isLt (s.gpr .r10).isLt (s.gpr .r5).isLt
     u0.isLt hq
 
 /-- `refine3`'s arithmetic: the two corrections take `q̂` to `Q` (`WordStep32.quot3_val`). -/
@@ -470,9 +470,9 @@ theorem negOne_toNat (q : BitVec 32) (c : Prop) [Decidable c] :
 abbrev refineRegs : List Reg := [.r0, .r1, .r2, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .lr]
 
 /-- `refine3`: `q̂` (156), within `Q ≤ q̂ ≤ Q + 2` of `Q = min(⌊U / D⌋, 2^32 - 1)`, refined to
-`Q`, for `U = (u₂, u₁, u₀)` (68, `r11`, 64) and `D = (d, d₁)` (140, 148), `U < (2^32 + 1) D`. -/
+`Q`, for `U = (u₂, u₁, u₀)` (68, `r5`, 64) and `D = (d, d₁)` (140, 148), `U < (2^32 + 1) D`. -/
 theorem refine3_ok {s : State} {B : BitVec 32} {Z w N : Nat} (h : WsM s B Z w N) (h12 : s.gpr .r12 = B)
-    {q0 u1 : Nat} (hu1 : s.gpr .r11 = BitVec.ofNat 32 u1) (hu1' : u1 < 2 ^ 32) (hQ0 : slot s.mem B sQ = q0)
+    {q0 u1 : Nat} (hu1 : s.gpr .r5 = BitVec.ofNat 32 u1) (hu1' : u1 < 2 ^ 32) (hQ0 : slot s.mem B sQ = q0)
     {U D : Nat} (hU : U = slot s.mem B sU2 * 2 ^ 64 + u1 * 2 ^ 32 + slot s.mem B sU0)
     (hD : D = slot s.mem B sD * 2 ^ 32 + slot s.mem B sD1) (hD0 : 0 < D) (hUD : U < (2 ^ 32 + 1) * D)
     (hge : min (U / D) (2 ^ 32 - 1) ≤ q0) (hle : q0 ≤ min (U / D) (2 ^ 32 - 1) + 2) {rest : List Instr}
@@ -523,7 +523,7 @@ theorem refine3_ok {s : State} {B : BitVec 32} {Z w N : Nat} (h : WsM s B Z w N)
   obtain wr4 : v4.wr = s.wr := P4.wr.trans (k3.wr.trans wr2)
   obtain x4 : v4.gpr .r0 = v2.gpr .r3 := (P4.regs _ (by decide)).trans x3
   obtain t4 : v4.gpr .r10 = v2.gpr .r4 := (P4.regs _ (by decide)).trans t3
-  obtain u4 : v4.gpr .r11 = BitVec.ofNat 32 u1 :=
+  obtain u4 : v4.gpr .r5 = BitVec.ofNat 32 u1 :=
     (P4.regs _ (by decide)).trans ((k3.gpr _ (by decide)).trans ((P2.regs _ (by decide)).trans
       ((k1.gpr _ (by decide)).trans hu1)))
   obtain hqD : (v4.gpr .r0).toNat + ((v4.gpr .r3).toNat + (v4.gpr .r10).toNat) * 2 ^ 32 +
@@ -532,7 +532,7 @@ theorem refine3_ok {s : State} {B : BitVec 32} {Z w N : Nat} (h : WsM s B Z w N)
   obtain hDlt : D < 2 ^ 64 := by rw [hD]; omega_using [hd, hd1]
   obtain hqD' : q0 * D < 2 ^ 96 :=
     Nat.lt_of_lt_of_le (Nat.mul_lt_mul_of_lt_of_le hq0 (Nat.le_of_lt hDlt) (by omega_using [])) (by decide)
-  refine WP.block_append_iff.mpr (WP.mono (WP.keep [.r0, .r1, .r2, .r3, .r4, .r10, .r11, .lr]
+  refine WP.block_append_iff.mpr (WP.mono (WP.keep [.r0, .r1, .r2, .r3, .r4, .r10, .r5, .lr]
     (sub96_ok q12' (u0 := BitVec.ofNat 32 (slot s.mem B sU0)) (u2 := BitVec.ofNat 32 (slot s.mem B sU2))
       (by rw [m4]; exact tv rfl) (by rw [m4]; exact tv rfl) aU0 aU2 (by rw [rd4, wr4]; exact rU0)
       (by rw [rd4, wr4]; exact rU2) (by rw [hqD]; exact hqD')) (by decide)) fun v5 ⟨⟨T5, m5, b5⟩, k5⟩ => ?_)
@@ -548,9 +548,9 @@ theorem refine3_ok {s : State} {B : BitVec 32} {Z w N : Nat} (h : WsM s B Z w N)
   obtain b6 : v6.gpr .r12 = B := (k6.gpr _ (by decide)).trans q12''
   obtain rd6 : v6.rd = s.rd := k6.rd.trans rd5
   obtain wr6 : v6.wr = s.wr := k6.wr.trans wr5
-  obtain T6 : (v6.gpr .r10).toNat + (v6.gpr .r11).toNat * 2 ^ 32 + (v6.gpr .lr).toNat * 2 ^ 64 =
+  obtain T6 : (v6.gpr .r10).toNat + (v6.gpr .r5).toNat * 2 ^ 32 + (v6.gpr .lr).toNat * 2 ^ 64 =
       (U + 2 ^ 96 - q0 * D) % 2 ^ 96 := by
-    rw [k6.gpr .r10 (by decide), k6.gpr .r11 (by decide), k6.gpr .lr (by decide), T5, hU]
+    rw [k6.gpr .r10 (by decide), k6.gpr .r5 (by decide), k6.gpr .lr (by decide), T5, hU]
     congr 2
     simp only [BitVec.toNat_ofNat, slot]
     have := (s.mem.readW (off (State.addr B) sU0) 32).isLt
@@ -559,12 +559,12 @@ theorem refine3_ok {s : State} {B : BitVec 32} {Z w N : Nat} (h : WsM s B Z w N)
     omega_using []
   obtain vD : v6.mem.readW (off (State.addr B) sD) 32 = BitVec.ofNat 32 d := by rw [m6]; exact tv ed
   obtain vD1 : v6.mem.readW (off (State.addr B) sD1) 32 = BitVec.ofNat 32 d1 := by rw [m6]; exact tv ed1
-  refine WP.block_append_iff.mpr (WP.mono (WP.keep [.r0, .r1, .r2, .r3, .r4, .r10, .r11, .lr]
+  refine WP.block_append_iff.mpr (WP.mono (WP.keep [.r0, .r1, .r2, .r3, .r4, .r10, .r5, .lr]
     (fix3_ok b6 vD vD1 aD aD1 (by rw [rd6, wr6]; exact rD) (by rw [rd6, wr6]; exact rD1)) (by decide))
     fun v7 ⟨⟨i7, T7, m7, b7⟩, k7⟩ => ?_)
   obtain rd7 : v7.rd = s.rd := k7.rd.trans rd6
   obtain wr7 : v7.wr = s.wr := k7.wr.trans wr6
-  refine WP.block_append_iff.mpr (WP.mono (WP.keep [.r0, .r1, .r2, .r3, .r4, .r10, .r11, .lr]
+  refine WP.block_append_iff.mpr (WP.mono (WP.keep [.r0, .r1, .r2, .r3, .r4, .r10, .r5, .lr]
     (fix3_ok (b7.trans b6) (d := BitVec.ofNat 32 d) (d1 := BitVec.ofNat 32 d1) (by rw [m7]; exact vD) (by rw [m7]; exact vD1) aD aD1 (by rw [rd7, wr7]; exact rD)
       (by rw [rd7, wr7]; exact rD1)) (by decide)) fun v8 ⟨⟨i8, T8, m8, b8⟩, k8⟩ => ?_)
   obtain b8' : v8.gpr .r12 = B := b8.trans (b7.trans b6)
@@ -574,8 +574,8 @@ theorem refine3_ok {s : State} {B : BitVec 32} {Z w N : Nat} (h : WsM s B Z w N)
     krun [b8', wr8, aQ, wQ]) (by decide)) fun v9 ⟨m9, k9⟩ => ?_)
   obtain hDv : (BitVec.ofNat 32 d).toNat * 2 ^ 32 + (BitVec.ofNat 32 d1).toNat = D := by rw [tn hd, tn hd1, hD]
   rw [hDv] at T7 T8
-  generalize eT1 : (v6.gpr .r10).toNat + (v6.gpr .r11).toNat * 2 ^ 32 + (v6.gpr .lr).toNat * 2 ^ 64 = T1 at T6 T7
-  generalize eT2 : (v7.gpr .r10).toNat + (v7.gpr .r11).toNat * 2 ^ 32 + (v7.gpr .lr).toNat * 2 ^ 64 = T2 at T7 T8
+  generalize eT1 : (v6.gpr .r10).toNat + (v6.gpr .r5).toNat * 2 ^ 32 + (v6.gpr .lr).toNat * 2 ^ 64 = T1 at T6 T7
+  generalize eT2 : (v7.gpr .r10).toNat + (v7.gpr .r5).toNat * 2 ^ 32 + (v7.gpr .lr).toNat * 2 ^ 64 = T2 at T7 T8
   obtain c1 : (2 ^ 31 ≤ (v6.gpr .lr).toNat) ↔ 2 ^ 95 ≤ T1 := by rw [← eT1]; exact top_bit_iff
   obtain c2 : (2 ^ 31 ≤ (v7.gpr .lr).toNat) ↔ 2 ^ 95 ≤ T2 := by rw [← eT2]; exact top_bit_iff
   obtain hUlt : U < 2 ^ 96 := by

@@ -18,8 +18,8 @@ loop stores to it through a moving pointer. Then each group
 of two blocks (or the last one) is loaded from the data into the state
 registers as `ortho` takes them, encrypted (`encrypt2`) or decrypted
 (`decrypt2`), and stored back in place. Between groups the data left is at
-`r10`, the number of blocks left in `r11` and the first round key at
-`r12`, stored in slots 45–47 during the transformation.
+`r10`, the number of blocks left in `r12` and the first round key at
+`kp`, stored in slots 45–47 during the transformation.
 
 Decryption runs the inverse cipher (FIPS 197 §5.3) on the round keys of the
 forward cipher, from the last down to the first (whose address is in slot
@@ -55,10 +55,11 @@ def blocksKeyStep : List Instr :=
 /-- Bitslice the round key at `r12` to `kp`, and step back. -/
 def blocksKeyBody : Prog isa := .seq keyFront (.block blocksKeyStep)
 
-/-- After the key loop: the first round key to `r12`, the data pointer to
-`r10`, the scratch buffer's base to `sb`, the blocks left (`lr = 16 n`) to `r11`. -/
+/-- After the key loop: the first round key's address in `kp`, the data pointer
+to `r10`, the scratch buffer's base to `sb`, the blocks left (`lr = 16 n`) to
+`r12`. -/
 def blocksKeyDone : List Instr :=
-  [.dp .add .r12 kp (.imm 32), movR .r10 .r8, .ldrSp sb 0, .mov .r11 (lsrOp .lr 4)]
+  [.dp .add kp kp (.imm 32), movR .r10 .r8, .ldrSp sb 0, .mov .r12 (lsrOp .lr 4)]
 
 /-- Load data block `b` (at `r10`): its word `k` into `q (2k + b)`. -/
 def loadBlock (b : Nat) : List Instr :=
@@ -70,24 +71,24 @@ def storeBlock (b : Nat) : List Instr :=
 
 /-- Two blocks, and on to the next two. -/
 def storeFull : List Instr :=
-  storeBlock 0 ++ storeBlock 1 ++ ([.dp .add .r10 .r10 (.imm 32), .dp .sub .r11 .r11 (.imm 2)] : List Instr)
+  storeBlock 0 ++ storeBlock 1 ++ ([.dp .add .r10 .r10 (.imm 32), .dp .sub .r12 .r12 (.imm 2)] : List Instr)
 
 /-- The last block (and none left). -/
-def storeTail : List Instr := storeBlock 0 ++ ([.mov .r11 (.imm 0)] : List Instr)
+def storeTail : List Instr := storeBlock 0 ++ ([.mov .r12 (.imm 0)] : List Instr)
 
 /-- One group of (up to) two blocks, through `crypt2`. -/
 def blockGroup (crypt2 : Prog isa) : Prog isa :=
-  .seq (.block (groupSave ++ ([.mov .lr (lsrOp .r11 1), .cmp .lr (.imm 0)] : List Instr)))
+  .seq (.block (groupSave ++ ([.mov .lr (lsrOp .r12 1), .cmp .lr (.imm 0)] : List Instr)))
     (.seq (.ite .ne (.block (loadBlock 0 ++ loadBlock 1)) (.block (loadBlock 0)))
       (.seq crypt2
-        (.seq (.block (groupLoad ++ ([.mov kp (lsrOp .r11 1), .cmp kp (.imm 0)] : List Instr)))
-          (.seq (.ite .ne (.block storeFull) (.block storeTail)) (.block [.cmp .r11 (.imm 0)])))))
+        (.seq (.block (groupLoad ++ ([.mov kp (lsrOp .r12 1), .cmp kp (.imm 0)] : List Instr)))
+          (.seq (.ite .ne (.block storeFull) (.block storeTail)) (.block [movR kp .lr, .cmp .r12 (.imm 0)])))))
 
 /-- The whole function, around `crypt2`. -/
 def blocks (crypt2 : Prog isa) : Prog isa :=
   .seq (.block (blocksPrologue ++ blocksKeySetup))
     (.seq (.loop blocksKeyBody .ne)
-      (.seq (.block (blocksKeyDone ++ ([.cmp .r11 (.imm 0)] : List Instr)))
+      (.seq (.block (blocksKeyDone ++ ([.cmp .r12 (.imm 0)] : List Instr)))
         (.seq (.ite .eq (.block []) (.loop (blockGroup crypt2) .ne))
           (.block (.ldrSp .r12 0 :: restoreRegs .r12)))))
 
@@ -117,18 +118,18 @@ def blocksKeys : Prog isa :=
     (.seq (.loop keyBody .ne) (.block (movR .r12 .r8 :: restoreRegs .r12)))
 
 /-- After `blocksPrologue`, with the round keys in the scratch buffer (at
-`r12`) already: its base to `sb`, the first round key
-(`scratch + lastKey − 32 rounds`) to `r12`, the data pointer to `r10`, the
-blocks to `r11`. -/
+`r12`) already: its base to `sb`, the first round key's address
+(`scratch + lastKey − 32 rounds`) to `kp`, the data pointer to `r10`, the
+blocks to `r12`. -/
 def keyedSetup : List Instr :=
-  [movR sb .r12, .dp .add .r12 .r12 (.imm (BitVec.ofNat 32 lastKey)),
-   .dp .sub .r12 .r12 (.shifted .r1 .lsl 5), movR .r10 .r2, movR .r11 .r3]
+  [movR sb .r12, .dp .add kp .r12 (.imm (BitVec.ofNat 32 lastKey)),
+   .dp .sub kp kp (.shifted .r1 .lsl 5), movR .r10 .r2, movR .r12 .r3]
 
 /-- `blocks crypt2` without its key loop: from the round keys `blocksKeys`
 left in the scratch buffer, which it leaves as they are. It does not read
 `schedule`. -/
 def blocksKeyed (crypt2 : Prog isa) : Prog isa :=
-  .seq (.block (blocksPrologue ++ keyedSetup ++ ([.cmp .r11 (.imm 0)] : List Instr)))
+  .seq (.block (blocksPrologue ++ keyedSetup ++ ([.cmp .r12 (.imm 0)] : List Instr)))
     (.seq (.ite .eq (.block []) (.loop (blockGroup crypt2) .ne))
       (.block (.ldrSp .r12 0 :: restoreRegs .r12)))
 

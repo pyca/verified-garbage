@@ -40,20 +40,20 @@ vg_seed_cbc_encrypt_chained:
 	beq 20f
 21:
 	ldr r9, [r8, #40]
-	ldr r10, [r6, #0]
-	eor r9, r9, r10
+	ldr r3, [r6, #0]
+	eor r9, r9, r3
 	str r9, [r8, #40]
 	ldr r9, [r8, #44]
-	ldr r10, [r6, #4]
-	eor r9, r9, r10
+	ldr r3, [r6, #4]
+	eor r9, r9, r3
 	str r9, [r8, #44]
 	ldr r9, [r8, #48]
-	ldr r10, [r6, #8]
-	eor r9, r9, r10
+	ldr r3, [r6, #8]
+	eor r9, r9, r3
 	str r9, [r8, #48]
 	ldr r9, [r8, #52]
-	ldr r10, [r6, #12]
-	eor r9, r9, r10
+	ldr r3, [r6, #12]
+	eor r9, r9, r3
 	str r9, [r8, #52]
 	mov r0, r4
 	add r1, r8, #40
@@ -228,132 +228,132 @@ vg_seed_cbc_decrypt_chained:
 	bl {vg_seed_ecb_decrypt_core}
 	add r12, sp, #0
 	ldr r9, [r6, #0]
-	ldr r10, [r8, #40]
-	eor r9, r9, r10
+	ldr r3, [r8, #40]
+	eor r9, r9, r3
 	str r9, [r6, #0]
 	ldr r9, [r6, #4]
-	ldr r10, [r8, #44]
-	eor r9, r9, r10
+	ldr r3, [r8, #44]
+	eor r9, r9, r3
 	str r9, [r6, #4]
 	ldr r9, [r6, #8]
-	ldr r10, [r8, #48]
-	eor r9, r9, r10
+	ldr r3, [r8, #48]
+	eor r9, r9, r3
 	str r9, [r6, #8]
 	ldr r9, [r6, #12]
-	ldr r10, [r8, #52]
-	eor r9, r9, r10
+	ldr r3, [r8, #52]
+	eor r9, r9, r3
 	str r9, [r6, #12]
 	ldr r9, [r6, #16]
-	ldr r10, [r12, #0]
-	eor r9, r9, r10
+	ldr r3, [r12, #0]
+	eor r9, r9, r3
 	str r9, [r6, #16]
 	ldr r9, [r6, #20]
-	ldr r10, [r12, #4]
-	eor r9, r9, r10
+	ldr r3, [r12, #4]
+	eor r9, r9, r3
 	str r9, [r6, #20]
 	ldr r9, [r6, #24]
-	ldr r10, [r12, #8]
-	eor r9, r9, r10
+	ldr r3, [r12, #8]
+	eor r9, r9, r3
 	str r9, [r6, #24]
 	ldr r9, [r6, #28]
-	ldr r10, [r12, #12]
-	eor r9, r9, r10
+	ldr r3, [r12, #12]
+	eor r9, r9, r3
 	str r9, [r6, #28]
 	ldr r9, [r6, #32]
-	ldr r10, [r12, #16]
-	eor r9, r9, r10
+	ldr r3, [r12, #16]
+	eor r9, r9, r3
 	str r9, [r6, #32]
 	ldr r9, [r6, #36]
-	ldr r10, [r12, #20]
-	eor r9, r9, r10
+	ldr r3, [r12, #20]
+	eor r9, r9, r3
 	str r9, [r6, #36]
 	ldr r9, [r6, #40]
-	ldr r10, [r12, #24]
-	eor r9, r9, r10
+	ldr r3, [r12, #24]
+	eor r9, r9, r3
 	str r9, [r6, #40]
 	ldr r9, [r6, #44]
-	ldr r10, [r12, #28]
-	eor r9, r9, r10
+	ldr r3, [r12, #28]
+	eor r9, r9, r3
 	str r9, [r6, #44]
 	ldr r9, [r6, #48]
-	ldr r10, [r12, #32]
-	eor r9, r9, r10
+	ldr r3, [r12, #32]
+	eor r9, r9, r3
 	str r9, [r6, #48]
 	ldr r9, [r6, #52]
-	ldr r10, [r12, #36]
-	eor r9, r9, r10
+	ldr r3, [r12, #36]
+	eor r9, r9, r3
 	str r9, [r6, #52]
 	ldr r9, [r6, #56]
-	ldr r10, [r12, #40]
-	eor r9, r9, r10
+	ldr r3, [r12, #40]
+	eor r9, r9, r3
 	str r9, [r6, #56]
 	ldr r9, [r6, #60]
-	ldr r10, [r12, #44]
-	eor r9, r9, r10
+	ldr r3, [r12, #44]
+	eor r9, r9, r3
 	str r9, [r6, #60]
 	ldr r9, [r6, #64]
-	ldr r10, [r12, #48]
-	eor r9, r9, r10
+	ldr r3, [r12, #48]
+	eor r9, r9, r3
 	str r9, [r6, #64]
 	ldr r9, [r6, #68]
-	ldr r10, [r12, #52]
-	eor r9, r9, r10
+	ldr r3, [r12, #52]
+	eor r9, r9, r3
 	str r9, [r6, #68]
 	ldr r9, [r6, #72]
-	ldr r10, [r12, #56]
-	eor r9, r9, r10
+	ldr r3, [r12, #56]
+	eor r9, r9, r3
 	str r9, [r6, #72]
 	ldr r9, [r6, #76]
-	ldr r10, [r12, #60]
-	eor r9, r9, r10
+	ldr r3, [r12, #60]
+	eor r9, r9, r3
 	str r9, [r6, #76]
 	ldr r9, [r6, #80]
-	ldr r10, [r12, #64]
-	eor r9, r9, r10
+	ldr r3, [r12, #64]
+	eor r9, r9, r3
 	str r9, [r6, #80]
 	ldr r9, [r6, #84]
-	ldr r10, [r12, #68]
-	eor r9, r9, r10
+	ldr r3, [r12, #68]
+	eor r9, r9, r3
 	str r9, [r6, #84]
 	ldr r9, [r6, #88]
-	ldr r10, [r12, #72]
-	eor r9, r9, r10
+	ldr r3, [r12, #72]
+	eor r9, r9, r3
 	str r9, [r6, #88]
 	ldr r9, [r6, #92]
-	ldr r10, [r12, #76]
-	eor r9, r9, r10
+	ldr r3, [r12, #76]
+	eor r9, r9, r3
 	str r9, [r6, #92]
 	ldr r9, [r6, #96]
-	ldr r10, [r12, #80]
-	eor r9, r9, r10
+	ldr r3, [r12, #80]
+	eor r9, r9, r3
 	str r9, [r6, #96]
 	ldr r9, [r6, #100]
-	ldr r10, [r12, #84]
-	eor r9, r9, r10
+	ldr r3, [r12, #84]
+	eor r9, r9, r3
 	str r9, [r6, #100]
 	ldr r9, [r6, #104]
-	ldr r10, [r12, #88]
-	eor r9, r9, r10
+	ldr r3, [r12, #88]
+	eor r9, r9, r3
 	str r9, [r6, #104]
 	ldr r9, [r6, #108]
-	ldr r10, [r12, #92]
-	eor r9, r9, r10
+	ldr r3, [r12, #92]
+	eor r9, r9, r3
 	str r9, [r6, #108]
 	ldr r9, [r6, #112]
-	ldr r10, [r12, #96]
-	eor r9, r9, r10
+	ldr r3, [r12, #96]
+	eor r9, r9, r3
 	str r9, [r6, #112]
 	ldr r9, [r6, #116]
-	ldr r10, [r12, #100]
-	eor r9, r9, r10
+	ldr r3, [r12, #100]
+	eor r9, r9, r3
 	str r9, [r6, #116]
 	ldr r9, [r6, #120]
-	ldr r10, [r12, #104]
-	eor r9, r9, r10
+	ldr r3, [r12, #104]
+	eor r9, r9, r3
 	str r9, [r6, #120]
 	ldr r9, [r6, #124]
-	ldr r10, [r12, #108]
-	eor r9, r9, r10
+	ldr r3, [r12, #108]
+	eor r9, r9, r3
 	str r9, [r6, #124]
 	ldr r9, [r12, #112]
 	str r9, [r8, #40]
@@ -420,68 +420,68 @@ vg_seed_cbc_decrypt_chained:
 	bl {vg_seed_ecb_decrypt_core}
 	add r12, sp, #0
 	ldr r9, [r6, #0]
-	ldr r10, [r8, #40]
-	eor r9, r9, r10
+	ldr r3, [r8, #40]
+	eor r9, r9, r3
 	str r9, [r6, #0]
 	ldr r9, [r6, #4]
-	ldr r10, [r8, #44]
-	eor r9, r9, r10
+	ldr r3, [r8, #44]
+	eor r9, r9, r3
 	str r9, [r6, #4]
 	ldr r9, [r6, #8]
-	ldr r10, [r8, #48]
-	eor r9, r9, r10
+	ldr r3, [r8, #48]
+	eor r9, r9, r3
 	str r9, [r6, #8]
 	ldr r9, [r6, #12]
-	ldr r10, [r8, #52]
-	eor r9, r9, r10
+	ldr r3, [r8, #52]
+	eor r9, r9, r3
 	str r9, [r6, #12]
 	ldr r9, [r6, #16]
-	ldr r10, [r12, #0]
-	eor r9, r9, r10
+	ldr r3, [r12, #0]
+	eor r9, r9, r3
 	str r9, [r6, #16]
 	ldr r9, [r6, #20]
-	ldr r10, [r12, #4]
-	eor r9, r9, r10
+	ldr r3, [r12, #4]
+	eor r9, r9, r3
 	str r9, [r6, #20]
 	ldr r9, [r6, #24]
-	ldr r10, [r12, #8]
-	eor r9, r9, r10
+	ldr r3, [r12, #8]
+	eor r9, r9, r3
 	str r9, [r6, #24]
 	ldr r9, [r6, #28]
-	ldr r10, [r12, #12]
-	eor r9, r9, r10
+	ldr r3, [r12, #12]
+	eor r9, r9, r3
 	str r9, [r6, #28]
 	ldr r9, [r6, #32]
-	ldr r10, [r12, #16]
-	eor r9, r9, r10
+	ldr r3, [r12, #16]
+	eor r9, r9, r3
 	str r9, [r6, #32]
 	ldr r9, [r6, #36]
-	ldr r10, [r12, #20]
-	eor r9, r9, r10
+	ldr r3, [r12, #20]
+	eor r9, r9, r3
 	str r9, [r6, #36]
 	ldr r9, [r6, #40]
-	ldr r10, [r12, #24]
-	eor r9, r9, r10
+	ldr r3, [r12, #24]
+	eor r9, r9, r3
 	str r9, [r6, #40]
 	ldr r9, [r6, #44]
-	ldr r10, [r12, #28]
-	eor r9, r9, r10
+	ldr r3, [r12, #28]
+	eor r9, r9, r3
 	str r9, [r6, #44]
 	ldr r9, [r6, #48]
-	ldr r10, [r12, #32]
-	eor r9, r9, r10
+	ldr r3, [r12, #32]
+	eor r9, r9, r3
 	str r9, [r6, #48]
 	ldr r9, [r6, #52]
-	ldr r10, [r12, #36]
-	eor r9, r9, r10
+	ldr r3, [r12, #36]
+	eor r9, r9, r3
 	str r9, [r6, #52]
 	ldr r9, [r6, #56]
-	ldr r10, [r12, #40]
-	eor r9, r9, r10
+	ldr r3, [r12, #40]
+	eor r9, r9, r3
 	str r9, [r6, #56]
 	ldr r9, [r6, #60]
-	ldr r10, [r12, #44]
-	eor r9, r9, r10
+	ldr r3, [r12, #44]
+	eor r9, r9, r3
 	str r9, [r6, #60]
 	ldr r9, [r12, #48]
 	str r9, [r8, #40]
@@ -532,36 +532,36 @@ vg_seed_cbc_decrypt_chained:
 	bl {vg_seed_ecb_decrypt_core}
 	add r12, sp, #0
 	ldr r9, [r6, #0]
-	ldr r10, [r8, #40]
-	eor r9, r9, r10
+	ldr r3, [r8, #40]
+	eor r9, r9, r3
 	str r9, [r6, #0]
 	ldr r9, [r6, #4]
-	ldr r10, [r8, #44]
-	eor r9, r9, r10
+	ldr r3, [r8, #44]
+	eor r9, r9, r3
 	str r9, [r6, #4]
 	ldr r9, [r6, #8]
-	ldr r10, [r8, #48]
-	eor r9, r9, r10
+	ldr r3, [r8, #48]
+	eor r9, r9, r3
 	str r9, [r6, #8]
 	ldr r9, [r6, #12]
-	ldr r10, [r8, #52]
-	eor r9, r9, r10
+	ldr r3, [r8, #52]
+	eor r9, r9, r3
 	str r9, [r6, #12]
 	ldr r9, [r6, #16]
-	ldr r10, [r12, #0]
-	eor r9, r9, r10
+	ldr r3, [r12, #0]
+	eor r9, r9, r3
 	str r9, [r6, #16]
 	ldr r9, [r6, #20]
-	ldr r10, [r12, #4]
-	eor r9, r9, r10
+	ldr r3, [r12, #4]
+	eor r9, r9, r3
 	str r9, [r6, #20]
 	ldr r9, [r6, #24]
-	ldr r10, [r12, #8]
-	eor r9, r9, r10
+	ldr r3, [r12, #8]
+	eor r9, r9, r3
 	str r9, [r6, #24]
 	ldr r9, [r6, #28]
-	ldr r10, [r12, #12]
-	eor r9, r9, r10
+	ldr r3, [r12, #12]
+	eor r9, r9, r3
 	str r9, [r6, #28]
 	ldr r9, [r12, #16]
 	str r9, [r8, #40]
@@ -636,20 +636,20 @@ vg_seed_cbc_decrypt_chained:
 	mov r2, #1
 	bl {vg_seed_ecb_decrypt_core}
 	ldr r9, [r6, #0]
-	ldr r10, [r8, #40]
-	eor r9, r9, r10
+	ldr r3, [r8, #40]
+	eor r9, r9, r3
 	str r9, [r6, #0]
 	ldr r9, [r6, #4]
-	ldr r10, [r8, #44]
-	eor r9, r9, r10
+	ldr r3, [r8, #44]
+	eor r9, r9, r3
 	str r9, [r6, #4]
 	ldr r9, [r6, #8]
-	ldr r10, [r8, #48]
-	eor r9, r9, r10
+	ldr r3, [r8, #48]
+	eor r9, r9, r3
 	str r9, [r6, #8]
 	ldr r9, [r6, #12]
-	ldr r10, [r8, #52]
-	eor r9, r9, r10
+	ldr r3, [r8, #52]
+	eor r9, r9, r3
 	str r9, [r6, #12]
 	ldr r9, [r8, #56]
 	str r9, [r8, #40]

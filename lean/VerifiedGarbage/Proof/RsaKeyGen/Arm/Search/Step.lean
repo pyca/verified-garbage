@@ -144,21 +144,21 @@ theorem advance_ok {p : SearchPublic} {o s : State} {used k n st : Nat} (h : Sea
     refine VG.Arm.WP.mono_syms (withRest_all (c := .block [.dp .sub .r9 .r9 (.imm 1)]) [.r9]
       (Q := fun t => t.gpr .r9 = BitVec.ofNat 32 (k - 1) ∧ t.mem = u.mem) ?_ (by rfl) (by rfl))
       fun t ⟨⟨h9, hmt⟩, kt⟩ st => ⟨hb.keep kt hmt st, by omega_using [hu], by have := h.remaining_le; omega_using [this],
-        (kt.gpr .r8 (by decide)).trans h8, h9, (kt.gpr .r11 (by decide)).trans ((ku.gpr .r11 (by decide)).trans h.r11)⟩
+        (kt.gpr .r8 (by decide)).trans h8, h9, (kt.gpr .r10 (by decide)).trans ((ku.gpr .r10 (by decide)).trans h.r10)⟩
     ffrun [(ku.gpr .r9 (by decide)).trans h.r9, dec32 (Nat.pos_of_ne_zero hk)]
   · have h3 := of_decide_eq_false h3
     rw [ite_eq_right h3]
     exact WP.block_nil ⟨hb, by omega_using [hu], h.remaining_le, h8, (ku.gpr .r9 (by decide)).trans h.r9,
-      (ku.gpr .r11 (by decide)).trans h.r11⟩
+      (ku.gpr .r10 (by decide)).trans h.r10⟩
 
 theorem SearchLive.keep {p : SearchPublic} {o s t : State} {used k : Nat} (h : SearchLive p o used k s)
     {ws : List Reg} (kt : Rest ws s t) (hm : t.mem = s.mem) (syms : t.syms = s.syms)
-    (hws : ∀ r ∈ [Reg.r4, .r5, .r6, .r7, .r8, .r9, .r11], r ∉ ws := by decide) : SearchLive p o used k t :=
+    (hws : ∀ r ∈ [Reg.r4, .r5, .r6, .r7, .r8, .r9, .r10], r ∉ ws := by decide) : SearchLive p o used k t :=
   ⟨h.toSearchBase.keep kt hm syms (fun r hr => hws r (by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢
       rcases hr with rfl | rfl | rfl | rfl <;> simp)), h.used_le, h.remaining_le,
     (kt.gpr .r8 (hws _ (by simp))).trans h.r8, (kt.gpr .r9 (hws _ (by simp))).trans h.r9,
-    (kt.gpr .r11 (hws _ (by simp))).trans h.r11⟩
+    (kt.gpr .r10 (hws _ (by simp))).trans h.r10⟩
 
 theorem cmp0_ok {u : State} {r : Reg} {n : Nat} (hr : u.gpr r = BitVec.ofNat 32 n) (hn : n < 2 ^ 32) :
     WP isa (.block [.cmp r (.imm 0)]) u fun t =>

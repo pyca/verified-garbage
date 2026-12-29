@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.Ecdh.Arm.Validate
 public import VerifiedGarbage.Spec.Ecdh
+import VerifiedGarbage.Proof.Ecdsa.Arm.Finish
 import VerifiedGarbage.Proof.Ecdh.Exchange
 import VerifiedGarbage.Proof.Ecdsa.Arm.Finish
 import VerifiedGarbage.Proof.Weierstrass.Arm.BytesLen
@@ -119,22 +120,23 @@ theorem ecFinish_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base si
 theorem middle_eq (c : Cfg) : Impl.Ecdh.Arm.Cfg.middle c =
     .seq (Mont.mulCall c.SP (c.sl XM) (c.sl RX) (c.sl ACC) c.umaal)
     (.seq (Mont.mulCall c.SP (c.sl X) (c.sl XM) (c.sl ONE) c.umaal)
-    (.seq (c.checkRangeC "d" (c.sl D)) (.block (c.checkNonzero (c.sl RZ) ++ Impl.Ecdh.Arm.Cfg.finish c)))) := rfl
+    (.seq (c.checkRangeC "d" (c.sl D)) (.block (c.checkNonzero (c.sl RZ))))) := rfl
 
 /-- Whether the result is a shared secret: the peer's key (`V`), `d` in
 `[1, n-1]`, and `Z ≠ 0`. -/
 abbrev ok (c : Cfg) (base : Addr) (s : State) (V : Prop) [Decidable V] : Bool :=
   decide ((V ∧ 0 < sv c base s D ∧ sv c base s D < c.C.n) ∧ sv c base s RZ ≠ 0)
 
-/-- `x`, the checks of `d` and `Z`, and the result, from a state that
-changed only the working space since `s₀`, with `out` in `lr`. -/
+/-- `x`, the checks of `d` and `Z`, and `out`, from a state that
+changed only the working space since `s₀`; then the result. -/
 theorem middle_ok (hc : CfgOk c) {s₀ : State} {base : Addr} {s : State} (hs : Scr s base size) (hfar : Far s base 8192)
     (F : Fixed c base s₀.gpr s.mem) (hacc : sv c base s ACC < c.C.p)
     {V : Prop} [Decidable V] (hflag : flagW c base s = mask32 V)
-    (hwhole : Unch base [(0, 8192)] s₀.mem s.mem) (hrest : Rest (.lr :: work) s₀ s) (hlr : s.gpr .lr = s₀.gpr .r0)
+    (hwhole : Unch base [(0, 8192)] s₀.mem s.mem) (hrest : Rest work s₀ s)
     (hofit : (s₀.gpr .r0).toNat + c.C.len ≤ 2 ^ 32)
     (hw : (⟨ptr s₀ .r0, c.C.len⟩ : Region) ∈ s₀.wr) (hd : Region.Disjoint ⟨ptr s₀ .r0, c.C.len⟩ ⟨base, size⟩) :
-    WP isa (Impl.Ecdh.Arm.Cfg.middle c) s fun s' => ∃ xv, xv < c.C.p ∧
+    WP isa (.seq (Impl.Ecdh.Arm.Cfg.middle c) Cfg.outLoad) s fun t => OutPub base (s₀.gpr .r0) t ∧
+      WP isa (.block (Impl.Ecdh.Arm.Cfg.finish c)) t fun s' => ∃ xv, xv < c.C.p ∧
       Fin.ofNat c.C.p xv =
         toM c.C.p (2 ^ (64 * c.n)) (sv c base s RX) * toM c.C.p (2 ^ (64 * c.n)) (sv c base s ACC) ∧
       Spec.Ecdsa.bytesAt s'.mem (ptr s₀ .r0) c.C.len =
@@ -148,6 +150,7 @@ theorem middle_ok (hc : CfgOk c) {s₀ : State} {base : Addr} {s : State} (hs : 
   obtain hpR := unitMod_pow_two hc.p_odd (64 * c.n)
   have hp3 := hc.p_ge
   obtain hfl : c.sl FLAG + 4 ≤ size := by have := sl_le c h7 (i := FLAG) (by decide); omega_arith
+  refine WP.seq ?_
   rw [middle_eq]
   obtain hM := modP_of hc F.mp
   have hone : sv c base s ONE = 1 := F.one
@@ -177,7 +180,7 @@ theorem middle_ok (hc : CfgOk c) {s₀ : State} {base : Addr} {s : State} (hs : 
   refine WP.seq (WP.mono (checkRangeC_ok c hs₂ h0 (sl_le c h7 (i := D) (by decide))
     (sl_le c h7 (i := MN) (by decide)) hfl) fun s₅ ⟨f₅, k₅, O₅⟩ => ?_)
   obtain hs₅ := hs₂.of_rest k₅ (by decide)
-  refine VG.Proof.X25519.Arm.WP.append (checkNonzero_ok c hs₅ h0 (sl_le c h7 (i := RZ) (by decide)) hfl)
+  refine WP.mono (checkNonzero_ok c hs₅ h0 (sl_le c h7 (i := RZ) (by decide)) hfl)
     fun s₆ ⟨f₆, k₆, O₆⟩ => ?_
   obtain hs₆ := hs₅.of_rest k₆ (by decide)
   obtain F₆ := (F₂.unch h7 hn fixedOk_flag O₅.unch).unch h7 hn fixedOk_flag O₆.unch
@@ -193,14 +196,20 @@ theorem middle_ok (hc : CfgOk c) {s₀ : State} {base : Addr} {s : State} (hs : 
       O₆.unch (flag_le h0 h7)
   obtain K₆ : Rest work s s₆ :=
     ((k₁.rest.trans k₂.rest).mono callClob_work).trans ((k₅.mono (by decide)).trans (k₆.mono (by decide)))
-  obtain hlr₆ : s₆.gpr .lr = s₀.gpr .r0 := by rw [K₆.gpr _ (by decide), hlr]
-  obtain hwr₆ : s₆.wr = s₀.wr := by rw [K₆.wr, hrest.wr]
-  refine WP.mono (ecFinish_ok hc hs₆ hlr₆ hofit (by rw [hwr₆]; exact hw) hd F₆.saved _ hflag₆)
+  -- `out`, read back.
+  refine WP.mono (outLoad_ok hs₆ F₆.saved) fun s₇ u₇ => ?_
+  obtain hs₇ := hs₆.of_rest (u₇.rest (ws := [.lr]) (by simp)) (by decide)
+  obtain hwr₇ : s₇.wr = s₀.wr := by rw [u₇.wr, K₆.wr, hrest.wr]
+  obtain e₇ : ∀ i, sv c base s₇ i = sv c base s₆ i := fun i => by
+    show wordsVal s₇.mem _ _ _ = wordsVal s₆.mem _ _ _; rw [u₇.mem]
+  refine ⟨⟨hs₇.wb, u₇.gpr⟩, WP.mono (ecFinish_ok hc hs₇ u₇.gpr hofit (by rw [hwr₇]; exact hw) hd
+    (saved_of_kept fun rd h => by rw [u₇.mem]; exact F₆.saved rd h) _
+    ((show flagW c base s₇ = flagW c base s₆ by rw [flagW, u₇.mem]).trans hflag₆))
     fun s' ⟨bytes, ret, saved, others, Oout⟩ =>
-      ⟨_, lt₂, x₂, ?_, ret, saved, by rw [others.sp, K₆.sp, hrest.sp], s₆.mem, W₆, Oout⟩
+      ⟨_, lt₂, x₂, ?_, ret, saved, by rw [others.sp, u₇.sp, K₆.sp, hrest.sp], s₇.mem, by rw [u₇.mem]; exact W₆, Oout⟩⟩
   obtain x₆ : sv c base s₆ X = sv c base s₂ X := (sv_flag O₆ h0 h7 hn (i := X) (by decide) (by decide)).trans
     (sv_flag O₅ h0 h7 hn (i := X) (by decide) (by decide))
-  rw [bytes, x₆]
+  rw [bytes, e₇, x₆]
 
 end VG.Proof.Ecdh.Arm
 
@@ -317,23 +326,24 @@ theorem peer_bytes (m : Mem) (p : Addr) (L : Nat) :
     BitVec.ofNat_add_ofNat]
   rfl
 
-theorem exchange_eq' (c : Cfg) : Impl.Ecdh.Arm.Cfg.exchange c =
+theorem exchangeUpTo_eq (c : Cfg) : Impl.Ecdh.Arm.Cfg.exchangeUpTo c =
     .seq (.seq (c.setupTables Args.ecdh) (.block []))
     (.seq (Impl.Ecdh.Arm.Cfg.peerAt c .r2) (.seq (Impl.Ecdh.Arm.Cfg.validate c)
-    (.seq (c.qMul PX PY) (.seq (c.inv c.powP c.SP) (Impl.Ecdh.Arm.Cfg.middle c))))) :=
+    (.seq (c.qMul PX PY) (.seq (c.inv c.powP c.SP) (.seq (Impl.Ecdh.Arm.Cfg.middle c) Cfg.outLoad))))) :=
   rfl
 
-/-- `vg_ecdh_<curve>` computes the specification's shared secret and restores
-the callee-saved registers. -/
-theorem exchange_ok (hc : CfgOk c) (hC : Law c.C) {s₀ : State} {extra : List Region} (hp : EPre c s₀ extra) :
-    WP isa (Impl.Ecdh.Arm.Cfg.exchange c) s₀ fun s' => EKeep c s₀ s' ∧ EPost c s₀ s' := by
+/-- `vg_ecdh_<curve>` up to its result: `finish` then writes the
+specification's shared secret and restores the callee-saved registers. -/
+theorem exchangeUpTo_ok (hc : CfgOk c) (hC : Law c.C) {s₀ : State} {extra : List Region} (hp : EPre c s₀ extra) :
+    WP isa (Impl.Ecdh.Arm.Cfg.exchangeUpTo c) s₀ fun t => OutPub (ptr s₀ .r3) (s₀.gpr .r0) t ∧
+      WP isa (.block (Impl.Ecdh.Arm.Cfg.finish c)) t fun s' => EKeep c s₀ s' ∧ EPost c s₀ s' := by
   have h0 := hc.n0
   have h7 := hc.n10
   have hlhi := hc.len_hi
   have hl8 := hc.len8
   obtain hpR := unitMod_pow_two hc.p_odd (64 * c.n)
   have hp3 := hc.p_ge
-  rw [exchange_eq']
+  rw [exchangeUpTo_eq]
   refine WP.seq (stage₁ hc hp.setup fun s₂ S₂ => WP.block_nil ?_)
   replace S₂ : St₁ c Args.ecdh s₀ (ptr s₀ .r3) s₂ := S₂
   have hn := S₂.scr.nowrap
@@ -403,10 +413,8 @@ theorem exchange_ok (hc : CfgOk c) (hC : Law c.C) {s₀ : State} {extra : List R
       · exact Or.inr h
     rw [flagW, Unch.readW32 L.unch ap (by omega_arith), ← flagW]
     exact f₄
-  have K₅ : Rest (.lr :: work) s₀ s₅ := S₂.rest.trans
-    (((k₃.mono (by decide)).trans ((g₄.mono powClob_work).trans (L.rest.mono powClob_work))).mono (by simp))
-  obtain hlr₅ : s₅.gpr .lr = s₀.gpr .r0 := by
-    rw [L.rest.gpr _ (by decide), g₄.gpr _ (by decide), k₃.gpr _ (by decide), S₂.lr]
+  have K₅ : Rest work s₀ s₅ := S₂.rest.trans
+    ((k₃.mono (by decide)).trans ((g₄.mono powClob_work).trans (L.rest.mono powClob_work)))
   obtain W₅ : Unch (ptr s₀ .r3) [(0, 8192)] s₀.mem s₅.mem :=
     whole_of' (whole_of (whole_of S₂.whole U₃ (le_append (slWk_le h7 (l := [R2P, BP, E, QY]) (by decide) |>
       fun h w hw => h w (List.mem_append_left _ hw)) (flag_le h0 h7))) U₄
@@ -417,9 +425,9 @@ theorem exchange_ok (hc : CfgOk c) (hC : Law c.C) {s₀ : State} {extra : List R
           · have := slWkP_le h7 (by decide) w hw; dsimp only [size] at this; omega_using [this]
           · exact genX_le h7 w hw
         · have := slWk_le h7 (by decide) w hw; dsimp only [size] at this; omega_using [this])
-  refine WP.mono (middle_ok hc hs₅ (((S₂.far.of_rest k₃).of_rest g₄).of_rest L.rest) F₅ L.acc_lt hflag₅ W₅ K₅ hlr₅ hp.out_fit (by rw [hp.wr]; simp)
+  refine WP.mono (middle_ok hc hs₅ (((S₂.far.of_rest k₃).of_rest g₄).of_rest L.rest) F₅ L.acc_lt hflag₅ W₅ K₅ hp.out_fit (by rw [hp.wr]; simp)
     (hp.out_sc.sub_right (Region.sub_prefix (by decide))))
-    fun s' ⟨xv, hxl, hxv, bytes, ret, saved, sp, m, Wm, Om⟩ => ⟨⟨saved, sp, m, Wm, Om⟩, ?_⟩
+    fun t ⟨o, w⟩ => ⟨o, WP.mono w fun s' ⟨xv, hxl, hxv, bytes, ret, saved, sp, m, Wm, Om⟩ => ⟨⟨saved, sp, m, Wm, Om⟩, ?_⟩⟩
   -- The specification.
   obtain hlen : (Spec.Ecdsa.bytesAt s₀.mem (ptr s₀ .r2) (1 + 2 * c.C.len)).length = 2 * c.C.len + 1 := by
     rw [length_bytesAt]; omega_arith
@@ -469,5 +477,11 @@ theorem exchange_ok (hc : CfgOk c) (hC : Law c.C) {s₀ : State} {extra : List R
       · rw [← hD₅]; exact h.1.2.2
     rw [ite_eq_right hcond]
     exact ⟨by rw [ret, hok]; rfl, by rw [bytes, hok]; rfl⟩
+
+/-- `vg_ecdh_<curve>` computes the specification's shared secret and restores
+the callee-saved registers. -/
+theorem exchange_ok (hc : CfgOk c) (hC : Law c.C) {s₀ : State} {extra : List Region} (hp : EPre c s₀ extra) :
+    WP isa (Impl.Ecdh.Arm.Cfg.exchange c) s₀ fun s' => EKeep c s₀ s' ∧ EPost c s₀ s' :=
+  WP.seq (WP.mono (exchangeUpTo_ok hc hC hp) fun _ h => h.2)
 
 end VG.Proof.Ecdh.Arm

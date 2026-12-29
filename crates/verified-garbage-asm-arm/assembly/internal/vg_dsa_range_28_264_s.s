@@ -6,9 +6,9 @@
 
 vg_dsa_range_28_264_s:
 	mov r12, r0
-	ldr r11, [r12, #68]
+	ldr r10, [r12, #68]
 	movw r8, #24
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #284
@@ -23,11 +23,11 @@ vg_dsa_range_28_264_s:
 	bne 20b
 	mov r4, #0
 	str r4, [r10, #0]
-	ldr r11, [r12, #84]
+	ldr r10, [r12, #84]
 	ldr r4, [r12, #104]
-	add r11, r11, r4
+	add r10, r10, r4
 	movw r8, #24
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #576
 	add r10, r12, r10
 	movw r9, #604

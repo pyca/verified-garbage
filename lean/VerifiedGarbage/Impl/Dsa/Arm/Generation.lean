@@ -298,7 +298,7 @@ def storeBE (L j o n : Nat) : Prog isa :=
     [.movw .lr (BitVec.ofNat 16 n)])) reverseBytes
 
 /-- The slot `d` := `[a] < [b]`. -/
-def ltS (d a b : Nat) : List (Prog isa) := [sub3 aTmp a b, .block [.str .r11 .r8 d]]
+def ltS (d a b : Nat) : List (Prog isa) := [sub3 aTmp a b, .block [.str .r5 .r8 d]]
 
 /-- `p` and `(p − 1) / q` from `X` at `sX` and `q` at `sQ`: `p` in array
 `aP` and to `sPBE` (big-endian), `(p − 1) / q` in array `aE`. -/

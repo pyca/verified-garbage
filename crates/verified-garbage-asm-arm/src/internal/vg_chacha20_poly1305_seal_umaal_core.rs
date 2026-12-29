@@ -34,15 +34,14 @@ str r7, [r12, #476]
 str r8, [r12, #480]
 str r9, [r12, #484]
 str r10, [r12, #488]
-str r11, [r12, #492]
-str lr, [r12, #496]
+str lr, [r12, #492]
 mov r7, r12
 mov r8, r2
 mov r9, r3
 ldr r10, [sp, #0]
-ldr r11, [sp, #4]
+ldr r6, [sp, #4]
 ldr r4, [sp, #8]
-mov r6, r10
+mov r5, r10
 movw r12, #30821
 movt r12, #24944
 str r12, [r7, #320]
@@ -103,9 +102,8 @@ mov r12, #1
 str r12, [r7, #368]
 add r0, r7, #320
 mov r1, r10
-mov r2, r11
+mov r2, r6
 mov r3, r7
-mov r5, r6
 bl {vg_chacha20_xor}
 mov r7, r1
 mov r0, r7
@@ -142,14 +140,14 @@ bl {vg_poly1305_blocks_umaal}
 mov r7, r0
 20:
 mov r1, r10
-lsr r2, r11, #4
+lsr r2, r6, #4
 mov r0, r7
 bl {vg_poly1305_blocks_umaal}
 mov r7, r0
-and r3, r11, #15
+and r3, r6, #15
 cmp r3, #0
 beq 22f
-sub r1, r11, r3
+sub r1, r6, r3
 add r1, r10, r1
 mov r12, #0
 str r12, [r7, #416]
@@ -173,7 +171,7 @@ mov r7, r0
 str r9, [r7, #432]
 mov r12, #0
 str r12, [r7, #436]
-str r11, [r7, #440]
+str r6, [r7, #440]
 str r12, [r7, #444]
 add r1, r7, #432
 mov r2, #1
@@ -184,8 +182,8 @@ lsr r2, r9, #4
 and r3, r9, #15
 add r3, r3, #15
 add r2, r2, r3, lsr #4
-lsr r0, r11, #4
-and r1, r11, #15
+lsr r0, r6, #4
+and r1, r6, #15
 add r1, r1, #15
 add r0, r0, r1, lsr #4
 add r2, r2, r0
@@ -206,8 +204,7 @@ ldr r7, [r12, #476]
 ldr r8, [r12, #480]
 ldr r9, [r12, #484]
 ldr r10, [r12, #488]
-ldr r11, [r12, #492]
-ldr lr, [r12, #496]
+ldr lr, [r12, #492]
 add sp, sp, #656
 bx lr
 .p2align 6",

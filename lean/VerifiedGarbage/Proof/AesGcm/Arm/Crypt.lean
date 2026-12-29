@@ -40,23 +40,23 @@ open VG.Proof.Gcm (Ctr xorKs)
 
 /-- A buffer of `n` bytes at `D` that the code may read and write, apart from
 the context, the state, `W` and the stack below `sp`. -/
-structure DataW (c st w sp k7 k8 : BitVec 32) (s : State) (D : BitVec 32) (n : Nat) : Prop where
+structure DataW (c st w sp fp k8 : BitVec 32) (s : State) (D : BitVec 32) (n : Nat) : Prop where
   ok : DataOk st w sp s D n
   wr : Covers [⟨State.addr D, n⟩] s.wr
   ctx : (⟨State.addr c, 256⟩ : Region).Disjoint ⟨State.addr D, n⟩
 
-theorem DataW.of_eq {c st w sp k7 k8 : BitVec 32} {s s' : State} {D : BitVec 32} {n : Nat}
-    (h : DataW c st w sp k7 k8 s D n) (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr) : DataW c st w sp k7 k8 s' D n :=
+theorem DataW.of_eq {c st w sp fp k8 : BitVec 32} {s s' : State} {D : BitVec 32} {n : Nat}
+    (h : DataW c st w sp fp k8 s D n) (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr) : DataW c st w sp fp k8 s' D n :=
   ⟨h.ok.of_eq hrd hwr, by rw [hwr]; exact h.wr, h.ctx⟩
 
-theorem DataW.sub {c st w sp k7 k8 : BitVec 32} {s : State} {D : BitVec 32} {n : Nat} (h : DataW c st w sp k7 k8 s D n)
-    {j k : Nat} (hjk : j + k ≤ n) (hk : 0 < k) : DataW c st w sp k7 k8 s (D + BitVec.ofNat 32 j) k := by
+theorem DataW.sub {c st w sp fp k8 : BitVec 32} {s : State} {D : BitVec 32} {n : Nat} (h : DataW c st w sp fp k8 s D n)
+    {j k : Nat} (hjk : j + k ≤ n) (hk : 0 < k) : DataW c st w sp fp k8 s (D + BitVec.ofNat 32 j) k := by
   have ha := h.ok.addr (j := j) (by omega_using [hjk, hk])
   have hs : Region.Sub ⟨State.addr D + BitVec.ofNat 64 j, k⟩ ⟨State.addr D, n⟩ := Offset.sub_base _ hjk
   exact ⟨h.ok.sub hjk hk, by rw [ha]; exact covers_off h.wr hjk h.ok.lt, by rw [ha]; exact h.ctx.sub_right hs⟩
 
-theorem DataW.take {c st w sp k7 k8 : BitVec 32} {s : State} {D : BitVec 32} {n : Nat} (h : DataW c st w sp k7 k8 s D n)
-    {k : Nat} (hk : k ≤ n) : DataW c st w sp k7 k8 s D k :=
+theorem DataW.take {c st w sp fp k8 : BitVec 32} {s : State} {D : BitVec 32} {n : Nat} (h : DataW c st w sp fp k8 s D n)
+    {k : Nat} (hk : k ≤ n) : DataW c st w sp fp k8 s D k :=
   ⟨h.ok.take hk, covers_prefix h.wr hk, h.ctx.sub_right (Region.sub_prefix hk)⟩
 
 /-- The cipher of the key schedule in the context, for `R` rounds. -/
@@ -90,27 +90,27 @@ def CrMode : Bool → BitVec 32 → BitVec 32 → BitVec 32 → BitVec 32 → Bi
 
 /-- Before `crypt`: `P` bytes of text so far, `n` bytes at `D` to go, `R`
 rounds in `r8`. -/
-structure CrIn (c st w sp k7 k8 : BitVec 32) (R : Nat) (icb : Block) (P : Nat) (D : BitVec 32) (n : Nat) (s : State) :
+structure CrIn (c st w sp fp k8 : BitVec 32) (R : Nat) (icb : Block) (P : Nat) (D : BitVec 32) (n : Nat) (s : State) :
     Prop where
-  env : Env c st w sp k7 k8 s
+  env : Env c st w sp fp k8 s
   r4 : s.gpr .r4 = D
   r5 : s.gpr .r5 = BitVec.ofNat 32 n
   r6 : s.gpr .r6 = BitVec.ofNat 32 (P % 16)
   r8 : s.gpr .r8 = BitVec.ofNat 32 R
   rounds : R = 10 ∨ R = 12 ∨ R = 14
-  data : DataW c st w sp k7 k8 s D n
+  data : DataW c st w sp fp k8 s D n
 
 /-- Part of the way: `j` bytes done, from `m₀`, read from `S` and written to
 `T` (`r6` out of place). -/
-structure CrMidG (to : Bool) (c st w sp k7 k8 : BitVec 32) (R : Nat) (icb : Block) (P : Nat) (S T : BitVec 32)
+structure CrMidG (to : Bool) (c st w sp fp k8 : BitVec 32) (R : Nat) (icb : Block) (P : Nat) (S T : BitVec 32)
     (n : Nat) (m₀ : Mem) (j : Nat) (s : State) : Prop where
-  env : Env c st w sp k7 k8 s
+  env : Env c st w sp fp k8 s
   le : j ≤ n
   r4 : s.gpr .r4 = S + BitVec.ofNat 32 j
   r5 : s.gpr .r5 = BitVec.ofNat 32 (n - j)
   r8 : s.gpr .r8 = BitVec.ofNat 32 R
   rounds : R = 10 ∨ R = 12 ∨ R = 14
-  data : DataW c st w sp k7 k8 s T n
+  data : DataW c st w sp fp k8 s T n
   ctr : Ctr m₀ (State.addr st + BitVec.ofNat 64 48) (State.addr st + BitVec.ofNat 64 64) (ciphOf m₀ (State.addr c) R)
       icb P →
     Ctr s.mem (State.addr st + BitVec.ofNat 64 48) (State.addr st + BitVec.ofNat 64 64) (ciphOf m₀ (State.addr c) R)
@@ -126,14 +126,14 @@ structure CrMidG (to : Bool) (c st w sp k7 k8 : BitVec 32) (R : Nat) (icb : Bloc
   mode : CrMode to c st w sp S T n
 
 /-- In place. -/
-abbrev CrMid (c st w sp k7 k8 : BitVec 32) (R : Nat) (icb : Block) (P : Nat) (D : BitVec 32) (n : Nat) (m₀ : Mem)
+abbrev CrMid (c st w sp fp k8 : BitVec 32) (R : Nat) (icb : Block) (P : Nat) (D : BitVec 32) (n : Nat) (m₀ : Mem)
     (j : Nat) (s : State) : Prop :=
-  CrMidG false c st w sp k7 k8 R icb P D D n m₀ j s
+  CrMidG false c st w sp fp k8 R icb P D D n m₀ j s
 
 /-- After `crypt` (`T` from `S`). -/
-structure CrOutG (to : Bool) (c st w sp k7 k8 : BitVec 32) (R : Nat) (icb : Block) (P : Nat) (S T : BitVec 32)
+structure CrOutG (to : Bool) (c st w sp fp k8 : BitVec 32) (R : Nat) (icb : Block) (P : Nat) (S T : BitVec 32)
     (n : Nat) (m₀ : Mem) (s : State) : Prop where
-  env : Env c st w sp k7 k8 s
+  env : Env c st w sp fp k8 s
   r8 : s.gpr .r8 = BitVec.ofNat 32 R
   ctr : Ctr m₀ (State.addr st + BitVec.ofNat 64 48) (State.addr st + BitVec.ofNat 64 64) (ciphOf m₀ (State.addr c) R)
       icb P →
@@ -145,15 +145,15 @@ structure CrOutG (to : Bool) (c st w sp k7 k8 : BitVec 32) (R : Nat) (icb : Bloc
   frame : Frame (crFrameG to st w sp T n) m₀ s.mem
 
 /-- After `crypt`, in place. -/
-abbrev CrOut (c st w sp k7 k8 : BitVec 32) (R : Nat) (icb : Block) (P : Nat) (D : BitVec 32) (n : Nat) (m₀ : Mem)
+abbrev CrOut (c st w sp fp k8 : BitVec 32) (R : Nat) (icb : Block) (P : Nat) (D : BitVec 32) (n : Nat) (m₀ : Mem)
     (s : State) : Prop :=
-  CrOutG false c st w sp k7 k8 R icb P D D n m₀ s
+  CrOutG false c st w sp fp k8 R icb P D D n m₀ s
 
 section
-variable {c st w sp k7 k8 : BitVec 32} (L : Lay c st w sp)
+variable {c st w sp fp k8 : BitVec 32} (L : Lay c st w sp)
 include L
 
-theorem ctx_crFrame {s : State} {D : BitVec 32} {n : Nat} (hd : DataW c st w sp k7 k8 s D n) :
+theorem ctx_crFrame {s : State} {D : BitVec 32} {n : Nat} (hd : DataW c st w sp fp k8 s D n) :
     ∀ r ∈ crFrame st w sp D n, (⟨State.addr c, 256⟩ : Region).Disjoint r := by
   intro r hr
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -163,7 +163,7 @@ theorem ctx_crFrame {s : State} {D : BitVec 32} {n : Nat} (hd : DataW c st w sp 
   · exact L.cw'.sub_right (Lay.wSub (by decide))
   · exact L.kc.symm
 
-theorem ctx_crFrameG {to : Bool} {s : State} {S T : BitVec 32} {n : Nat} (hd : DataW c st w sp k7 k8 s T n)
+theorem ctx_crFrameG {to : Bool} {s : State} {S T : BitVec 32} {n : Nat} (hd : DataW c st w sp fp k8 s T n)
     (hm : CrMode to c st w sp S T n) : ∀ r ∈ crFrameG to st w sp T n, (⟨State.addr c, 256⟩ : Region).Disjoint r := by
   cases to
   · exact ctx_crFrame L hd

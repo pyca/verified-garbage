@@ -337,8 +337,8 @@ theorem pieceA_ct {t : Nat} : RelCT isa (fun a b => BAt σ₁ t a ∧ BAt σ₂ 
 
 theorem tryA_ct {t : Nat} (ht : t < 264) :
     RelCT isa (fun a b => (M1 σ₁ t a ∧ M1 σ₂ t b) ∧ isa.eval .eq a = some false)
-      (.block [.ldrb .r8 .r0 0, .dp .sub .r11 .r2 (.reg .r8), .mov .r11 (.shifted .r11 .lsr 31),
-        .cmp .r11 (.imm 0)]) fun a b => T1 σ₁ t a ∧ T1 σ₂ t b := by
+      (.block [.ldrb .r8 .r0 0, .dp .sub .lr .r2 (.reg .r8), .mov .lr (.shifted .lr .lsr 31),
+        .cmp .lr (.imm 0)]) fun a b => T1 σ₁ t a ∧ T1 σ₂ t b := by
   refine relW (taintRel [.r0] (fun a b h r hr => ?_) (by native_taint_decide)) fun a b h => ?_
   · rw [List.mem_singleton] at hr; subst hr
     rw [h.1.1.bat.r0, h.1.2.bat.r0, two.scr]

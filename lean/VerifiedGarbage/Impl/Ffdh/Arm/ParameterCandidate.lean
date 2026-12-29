@@ -133,7 +133,7 @@ def trialFlag : Prog isa := .seq (.block [.cmp .r2 (.imm 0)])
 /-- Trial division by the odd prime in r7 using RSA's radix-2^16 reducer.
 Read octet pairs backwards, with a zero high octet for an odd byte length.
 The final accumulator is below twice the prime, so zero or the prime
-means divisibility. Z reports that result; r10/r11 remain the sieve cursor. -/
+means divisibility. Z reports that result; r10/r9 remain the sieve cursor. -/
 def trialSmall : Prog isa := seqs [.block trialStart, .loop trialStep .ne, trialFlag]
 
 /-- Short public residue comparisons, unrolled by the emitter. -/
@@ -165,9 +165,9 @@ def residue5 : Prog isa := residuePrime 5 [2, 3, 7, 8]
 def residue : Prog isa := .seq (.block [.ldrSp .r1 28, .cmp .r1 (.imm 2)]) (.ite .eq residue2 residue5)
 
 def sieveInitRegisters : List Instr :=
-  [.mov .r10 (.reg .r11), .ldrSp .r11 12, .subs .r11 .r11 (.imm 129),
-    .mov .r11 (.imm 0), .adc .r11 .r11 (.imm 0), .mov .r11 (.shifted .r11 .lsl 9),
-    .dp .add .r11 .r11 (.imm 512), .mov .r1 (.imm 0)]
+  [.mov .r10 (.reg .r9), .ldrSp .r9 12, .subs .r9 .r9 (.imm 129),
+    .mov .r9 (.imm 0), .adc .r9 .r9 (.imm 0), .mov .r9 (.shifted .r9 .lsl 9),
+    .dp .add .r9 .r9 (.imm 512), .mov .r1 (.imm 0)]
 
 def sieveInitTail : List Instr := sieveInitRegisters ++ save .r1 64
 
@@ -175,22 +175,22 @@ def sieveInitTail : List Instr := sieveInitRegisters ++ save .r1 64
 when replacing the immediate table initialization. The two instructions have
 different widths in Thumb and both leave the table pointer and flags intact. -/
 def sieveLocation : List Instr :=
-  [.adrSym .r11 trialSym] ++
-    List.replicate 5 (.mov .r11 (.reg .r11)) ++
-    List.replicate 12 (.dp .add .r11 .r11 (.imm 0))
+  [.adrSym .r9 trialSym] ++
+    List.replicate 5 (.mov .r9 (.reg .r9)) ++
+    List.replicate 12 (.dp .add .r9 .r9 (.imm 0))
 
 def sieveInit : Prog isa := .seq (.block sieveLocation) (.block sieveInitTail)
 
 def sieveFlag : Prog isa :=
   .ite .eq (.block ([.mov .r1 (.imm 1)] ++ save .r1 64)) (.block [])
 
-def sieveCount : List Instr := [.subs .r11 .r11 (.imm 1)]
+def sieveCount : List Instr := [.subs .r9 .r9 (.imm 1)]
 
 def sieveFinish : List Instr := [.ldrSp .r1 64, .cmp .r1 (.imm 0)]
 
 /-- Once a divisor has been found, jump directly to the table end. -/
 def sieveSkip : List Instr :=
-  [.dp .add .r10 .r10 (.shifted .r11 .lsl 2), .subs .r11 .r11 (.reg .r11)]
+  [.dp .add .r10 .r10 (.shifted .r9 .lsl 2), .subs .r9 .r9 (.reg .r9)]
 
 def pairEntry : List Instr := [.ldr .r7 .r10 0]
 def pairAdvance : List Instr := [.dp .add .r10 .r10 (.imm 4)]
@@ -263,12 +263,12 @@ def halfCountTail : List Instr :=
     Rsa.Arm.Keys.ptr .r0 29 ++ [.ldr .r1 .r0 0, .dp .and .r1 .r1 (.imm 1), .cmp .r1 (.imm 0)]
 
 def halfCountStep : Prog isa := seqs [
-  .block [.mov .r11 (.imm 0)], Rsa.Arm.Keys.half 29, .block halfCountTail]
+  .block [.mov .r5 (.imm 0)], Rsa.Arm.Keys.half 29, .block halfCountTail]
 
 def exponentHalfTail : List Instr := [.ldrSp .r1 64, .subs .r1 .r1 (.imm 1)] ++ save .r1 64
 
 def exponentHalf : Prog isa := seqs [
-  .block [.mov .r11 (.imm 0)], Rsa.Arm.Keys.half 27, .block exponentHalfTail]
+  .block [.mov .r5 (.imm 0)], Rsa.Arm.Keys.half 27, .block exponentHalfTail]
 
 def expCountInit : Prog isa := seqs [Rsa.Arm.Keys.copy 29 0,
   .block (Rsa.Arm.Keys.clrLow 29), .block ([.mov .r1 (.imm 0)] ++ save .r1 60)]
@@ -333,7 +333,7 @@ def drawRange : Prog isa := .seq drawSample (VG.Impl.Ffdh.Arm.inRange 1)
 
 def draw (op : Nat → Nat → Nat → Prog isa) (name : String) (body : Prog isa) : Prog isa := seqs [
   drawRange,
-  .block [.cmp .r11 (.imm 0)],
+  .block [.cmp .r5 (.imm 0)],
   .ite .eq (.block [.mov .r3 (.imm 4), .cmp .r3 (.imm 4)]) (round op name body)]
 
 def witnessStep (op : Nat → Nat → Nat → Prog isa) (name : String) (body : Prog isa) : Prog isa :=

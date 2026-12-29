@@ -99,18 +99,18 @@ def acceptTest (d : Reg) : List Instr :=
 def accept (d : Reg) : Prog isa :=
   .ite .eq (.block []) (.block [.str d .r1 0, .dp .add .r1 .r1 (.imm 4), .dp .add .r2 .r2 (.imm 1)])
 
-/-- The two candidates of the chunk at `r0`: `d₁` in `r10`, `d₂` in `r11`. -/
+/-- The two candidates of the chunk at `r0`: `d₁` in `r10`, `d₂` in `lr`. -/
 def candidates : List Instr :=
   [.ldrb .r7 .r0 0, .ldrb .r8 .r0 1, .ldrb .r9 .r0 2, .mov .r10 (.shifted .r8 .lsl 28),
-   .dp .add .r10 .r7 (.shifted .r10 .lsr 20), .mov .r11 (.shifted .r8 .lsr 4),
-   .dp .add .r11 .r11 (.shifted .r9 .lsl 4)]
+   .dp .add .r10 .r7 (.shifted .r10 .lsr 20), .mov .lr (.shifted .r8 .lsr 4),
+   .dp .add .lr .lr (.shifted .r9 .lsl 4)]
 
 /-- An iteration of Algorithm 7, lines 5–15. -/
 def rejBody : Prog isa :=
   .seq (.block (candidates ++ acceptTest .r10))
   (.seq (accept .r10)
-  (.seq (.block (acceptTest .r11))
-  (.seq (accept .r11)
+  (.seq (.block (acceptTest .lr))
+  (.seq (accept .lr)
     (.block [.dp .add .r0 .r0 (.imm 3), .subs .r3 .r3 (.imm 1)]))))
 
 /-- The return value, and our caller's registers restored. -/

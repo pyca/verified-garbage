@@ -398,12 +398,12 @@ theorem Base.upd {hE : Entry p σ S SG KP pk a16 sk} {u u' : State} {d : Reg} {v
 
 /-! ## The prologue -/
 
-/-- What the prologue leaves: `Base`, `sig` in `r8`, the tree `t = 0` in `r7`
-and `t·2^a = 0` in `r11`. -/
+/-- What the prologue leaves: `Base`, `sig` in `r8` and the tree `t = 0` in
+`r7`. -/
 theorem front_ok (hP : FP p) (hE : Entry p σ S SG KP pk a16 sk) :
     WP isa (.seq (.block Impl.SlhDsa.Arm.Fors.pro) (.seq (Impl.SlhDsa.Arm.Fors.indices p.a p.k)
-      (.block ([.mov .r7 (.imm 0), .mov .r11 (.imm 0)] : List Instr)))) σ (fun u => Base hE u ∧ u.gpr .r8 = SG ∧
-        u.gpr .r7 = 0 ∧ u.gpr .r11 = 0) := by
+      (.block ([.mov .r7 (.imm 0)] : List Instr)))) σ (fun u => Base hE u ∧ u.gpr .r8 = SG ∧
+        u.gpr .r7 = 0) := by
   have hfit := hE.scr_fit
   have hk := hP.k33
   have hn := hP.n32
@@ -429,13 +429,13 @@ theorem front_ok (hP : FP p) (hE : Entry p σ S SG KP pk a16 sk) :
       rw [List.mem_singleton.mp hr]; exact disj_scr _ (.inr (by flay)) (by flay) (by decide)
   refine WP.seq (WP.mono (indices_ok hP.vp hE.scr_fit (by rw [k3.wr]; exact hE.scr_mem rfl) hdg r4)
     fun u hu => ?_)
-  refine wp_mov (eval_imm (by decide)) fun u₁ v₁ => wp_mov (eval_imm (by decide)) fun u₂ v₂ => WP.block_nil ?_
-  have sp2 : u₂.sp = σ.sp := by rw [v₂.sp, v₁.sp, hu.sp, k3.sp]
-  have rd2 : u₂.rd = σ.rd := by rw [v₂.rd, v₁.rd, hu.rd, k3.rd]
-  have wr2 : u₂.wr = σ.wr := by rw [v₂.wr, v₁.wr, hu.wr, k3.wr]
-  have m2 : u₂.mem = u.mem := by rw [v₂.mem, v₁.mem]
-  have g2 : ∀ r, r ≠ .r7 → r ≠ .r11 → r ≠ .r0 → r ≠ .r1 → r ≠ .r2 → r ≠ .r3 → r ≠ .r12 → u₂.gpr r = s₃.gpr r :=
-    fun r h7 h10 h0 h1 h2 h3 h12 => by rw [v₂.other _ h10, v₁.other _ h7, hu.gpr _ h0 h1 h2 h3 h12]
+  refine wp_mov (eval_imm (by decide)) fun u₂ v₂ => WP.block_nil ?_
+  have sp2 : u₂.sp = σ.sp := by rw [v₂.sp, hu.sp, k3.sp]
+  have rd2 : u₂.rd = σ.rd := by rw [v₂.rd, hu.rd, k3.rd]
+  have wr2 : u₂.wr = σ.wr := by rw [v₂.wr, hu.wr, k3.wr]
+  have m2 : u₂.mem = u.mem := by rw [v₂.mem]
+  have g2 : ∀ r, r ≠ .r7 → r ≠ .r0 → r ≠ .r1 → r ≠ .r2 → r ≠ .r3 → r ≠ .r12 → u₂.gpr r = s₃.gpr r :=
+    fun r h7 h0 h1 h2 h3 h12 => by rw [v₂.other _ h7, hu.gpr _ h0 h1 h2 h3 h12]
   have f1 : Frame [⟨at' S Layout.oFidx, 160⟩] s₃.mem u₂.mem := by
     rw [m2]; exact hu.frame
   have W : ∀ r ∈ [(⟨at' S 1152, 36⟩ : Region), ⟨at' S Layout.oFidx, 160⟩],
@@ -459,10 +459,10 @@ theorem front_ok (hP : FP p) (hE : Entry p σ S SG KP pk a16 sk) :
       rcases hr with rfl | rfl
       · exact disj_scr S (by omega_using [h₁]) h₃ (by decide)
       · exact disj_scr S (by simp only [Layout.oFidx]; omega_using [h₂, hk]) h₃ (by flay)) (by omega_using [h₃])
-  refine ⟨⟨by rw [rd2], by rw [wr2], by rw [sp2], by rw [g2 _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), r4],
-    by rw [g2 _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), r5], ?_, ?_, fun i hi => ?_, fun i hi => ?_,
-    fr.sub W⟩, by rw [g2 _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), r8],
-    by rw [v₂.other _ (by decide), v₁.gpr], by rw [v₂.gpr]⟩
+  refine ⟨⟨by rw [rd2], by rw [wr2], by rw [sp2], by rw [g2 _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), r4],
+    by rw [g2 _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), r5], ?_, ?_, fun i hi => ?_, fun i hi => ?_,
+    fr.sub W⟩, by rw [g2 _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), r8],
+    by rw [v₂.gpr]⟩
   · have henv := hE.env
     exact ⟨fun k hk' => by rw [kp (.inr (by flay)) (.inr (by flay)) (by flay)]; exact henv.seedA k hk',
       fun k hk' => by rw [kp (.inr (by flay)) (.inr (by flay)) (by flay)]; exact henv.seedB k hk',

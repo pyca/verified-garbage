@@ -12,7 +12,7 @@ public import VerifiedGarbage.Spec.Ed25519
 inlined formulas (`pointAdd`, `pointDouble`) on the points where the callers
 keep them, between saving the callee-saved registers that code changes
 (`r4`–`r9`) at `SAVE` and restoring them (`asFn`), so that they need no
-stack. They never write `r0`, `r10`, `r11` or `r12`.
+stack. They never write `r0` or `r10`.
 
 Every address is `ws` plus a constant, and the only branches are the
 products' row loops: only the pointer, which is public, may affect timing.
@@ -52,14 +52,14 @@ def addCall (umaal : Bool) : Prog isa := .call ("vg_ed25519_r16_point_add" ++ su
 def doubleCall (umaal : Bool) : Prog isa := .call ("vg_ed25519_r16_point_double" ++ suffix umaal) (doubleFn umaal)
 
 /-- `vg_ed25519_r16_double_t` (with `umaal`, `vg_ed25519_r16_double_t_umaal`): the doubling's
-`T` (`doubleTOps`), its product inlined, which writes neither `r10` nor `r11`. -/
+`T` (`doubleTOps`), its product inlined, which does not write `r10`. -/
 def doubleTFn (umaal : Bool) : Prog isa := asFn false (fieldCode umaal doubleTOps)
 
 /-- A call of `vg_ed25519_r16_double_t`. -/
 def doubleTCall (umaal : Bool) : Prog isa := .call ("vg_ed25519_r16_double_t" ++ suffix umaal) (doubleTFn umaal)
 
 /-- `vg_ed25519_r16_copy_q`: the point in slots 0–3 copied to slots 4–7 (`copyPointToQ`), which
-writes neither `r10` nor `r11`. -/
+does not write `r10`. -/
 def copyQFn : Prog isa := asFn false copyPointToQ
 
 /-- A call of `vg_ed25519_r16_copy_q`. -/

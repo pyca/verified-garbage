@@ -20,9 +20,9 @@ section
 # ML-DSA signing on ARMv7: the rejection sampling loop
 
 An iteration (`iter_ok`) either continues, with the next iteration's head
-(`IL`), or ends the loop (`XS`): with `r11 = 1` when it passed, as
+(`IL`), or ends the loop (`XS`): with `r9 = 1` when it passed, as
 `signIteration` does within `maxBounds` after the iterations before were
-rejected; with `r11 = 0` when `signLoop` returns nothing within `minBounds`
+rejected; with `r9 = 0` when `signLoop` returns nothing within `minBounds`
 (its `SampleInBall` did not finish, or it was the 814th rejected). So the loop
 (`signLoop_ok`) ends in `XS`.
 -/
@@ -84,22 +84,22 @@ end
 
 /-! ## The end of the loop -/
 
-/-- The loop ended: in `r11`, whether an iteration passed (and its signature), or `signLoop` returns
+/-- The loop ended: in `r9`, whether an iteration passed (and its signature), or `signLoop` returns
 nothing within `minBounds`. -/
 structure XS (p : Params) (D : Nat) (σ : State) (s : State) : Prop where
   k : IK p D σ s
-  r01 : s.gpr .r11 = 0 ∨ s.gpr .r11 = 1
-  pass : s.gpr .r11 = 1 → ∃ t < 814, RejT p σ t ∧
+  r01 : s.gpr .r9 = 0 ∨ s.gpr .r9 = 1
+  pass : s.gpr .r9 = 1 → ∃ t < 814, RejT p σ t ∧
     (sampleInBall p.τ maxBounds.ball (CTv p σ (p.ℓ * t))).isSome ∧ PassV p σ (p.ℓ * t) ∧
     bytesAt s.mem (pa s (sc oCT)) (cLen p) = CTv p σ (p.ℓ * t) ∧ Fam s (yBase p) p.ℓ (Zv p σ (p.ℓ * t)) ∧
     HFam s 5 p.k (Hv p σ (p.ℓ * t))
-  fail : s.gpr .r11 = 0 → loopF p σ minBounds minBounds.sign 0 = none
+  fail : s.gpr .r9 = 0 → loopF p σ minBounds minBounds.sign 0 = none
 
-/-- `SampleInBall` did not finish within `minBounds`: `r11 = 0`, `CNT = 1`. -/
+/-- `SampleInBall` did not finish within `minBounds`: `r9 = 0`, `CNT = 1`. -/
 structure EB (p : Params) (D : Nat) (σ : State) (t : Nat) (s : State) : Prop where
   k : IK p D σ s
   none : sampleInBall p.τ minBounds.ball (CTv p σ (p.ℓ * t)) = none
-  r11 : s.gpr .r11 = 0
+  r9 : s.gpr .r9 = 0
   cnt : s.mem.readW (pa s (sc oCNT)) 32 = 1
   t_lt : t < 814
   rej : RejT p σ t
@@ -171,29 +171,29 @@ theorem dec_end {D : Nat} {p : Params} (hp : ParamsOk p) (hc : lChk p = true) {�
   have L := hk.d.im.st.lay
   refine WP.mono (decCnt_okB L w1) fun s' ⟨⟨hm, hz⟩, hP, hcs⟩ => ?_
   have K := hk.step hP k1
-  have e15 : s'.gpr .r11 = s.gpr .r11 := hcs _ (by decide) (by decide)
+  have e15 : s'.gpr .r9 = s.gpr .r9 := hcs _ (by decide) (by decide)
   rcases h with h | h | h
   · -- passed
     rw [h.cnt] at hz
-    refine .inr ⟨by rw [hz]; rfl, K, .inr (e15.trans h.r11), fun _ => ⟨t, h.t_lt, h.rej, h.some, h.pass,
+    refine .inr ⟨by rw [hz]; rfl, K, .inr (e15.trans h.r9), fun _ => ⟨t, h.t_lt, h.rej, h.some, h.pass,
       by rw [L.keepBytes hP k3, h.ct], Fam.keep L hP f1 h.z, HFam.keep L hP f2 h.h⟩,
-      fun h0 => absurd (h0.symm.trans (e15.trans h.r11)) (by decide)⟩
+      fun h0 => absurd (h0.symm.trans (e15.trans h.r9)) (by decide)⟩
   · -- rejected
     have hr : RejT p σ (t + 1) := Rej.succ _ _ _ _ _ _ _ h.rej (by rw [Nat.zero_add]; exact iter_rej hp h.some h.fail)
     rw [h.cnt, ofNat32_sub_one (by have := h.t_lt; omega_using [this]) (by have := h.t_lt; omega_using []),
       ofNat32_beq_zero (by have := h.t_lt; omega_using [])] at hz
     by_cases ht : t = 813
     · subst ht
-      refine .inr ⟨by rw [hz]; rfl, K, .inl (e15.trans h.r11),
-        fun h1 => absurd (h1.symm.trans (e15.trans h.r11)) (by decide), fun _ => loop_none_exh hr⟩
+      refine .inr ⟨by rw [hz]; rfl, K, .inl (e15.trans h.r9),
+        fun h1 => absurd (h1.symm.trans (e15.trans h.r9)) (by decide), fun _ => loop_none_exh hr⟩
     · have hne : decide (814 - t - 1 = 0) = false := by have := h.t_lt; simp only [decide_eq_false_iff_not]; omega_using [ht, this]
       refine .inl ⟨by rw [hz, hne], K, by rw [L.keepW hP k2, h.kap], ?_, by have := h.t_lt; omega_using [ht, this], hr⟩
       rw [hP.pa (by decide), hm, Mem.readW_writeW_self32, h.cnt,
         ofNat32_sub_one (by have := h.t_lt; omega_using [this]) (by have := h.t_lt; omega_using []), Nat.sub_sub]
   · -- `SampleInBall` failed
     rw [h.cnt] at hz
-    exact .inr ⟨by rw [hz]; rfl, K, .inl (e15.trans h.r11),
-      fun h1 => absurd (h1.symm.trans (e15.trans h.r11)) (by decide), fun _ => loop_none_ball h.rej h.none⟩
+    exact .inr ⟨by rw [hz]; rfl, K, .inl (e15.trans h.r9),
+      fun h1 => absurd (h1.symm.trans (e15.trans h.r9)) (by decide), fun _ => loop_none_ball h.rej h.none⟩
 
 theorem cmp0_ok (s : State) : WP isa (.block [.cmp .r0 (.imm 0)]) s fun s₁ =>
     s₁.gpr = s.gpr ∧ s₁.mem = s.mem ∧ s₁.rd = s.rd ∧ s₁.wr = s.wr ∧ s₁.sp = s.sp ∧ s₁.z = (s.gpr .r0 == 0) := by
@@ -222,14 +222,14 @@ theorem IB.ka {D : Nat} {p : Params} {σ : State} {t : Nat} {s : State} (h : IB 
     (h1 : s.gpr .r0 = 1) : KA p D σ t s :=
   ⟨h.c, h.ct, (h.ok h1).1, (h.ok h1).2⟩
 
-theorem mov0_ok (s : State) : WP isa (.block [.mov .r11 (.imm 0)]) s fun s' => s'.gpr .r11 = 0 ∧ Keep [.r11] s s' := by
+theorem mov0_ok (s : State) : WP isa (.block [.mov .r9 (.imm 0)]) s fun s' => s'.gpr .r9 = 0 ∧ Keep [.r9] s s' := by
   run_block []
   refine ⟨trivial, fun r hr => ?_, rfl, rfl, rfl, rfl⟩
   simp only [List.mem_singleton] at hr; simp [hr]
 
 theorem else_ok {D : Nat} {p : Params} (hc4 : lChk p = true) {σ : State} {t : Nat} {s : State} (h : IB p D σ t s)
     (h0 : s.gpr .r0 = 0) :
-    WP isa (.block (([.mov .r11 (.imm 0)] : List Instr) ++ setW (sc oCNT) 1)) s (EB p D σ t) := by
+    WP isa (.block (([.mov .r9 (.imm 0)] : List Instr) ++ setW (sc oCNT) 1)) s (EB p D σ t) := by
   have hc4' := hc4
   simp only [lChk, Bool.and_eq_true] at hc4'
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨w1, -⟩, k1⟩, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩, k0⟩, -⟩, -⟩, -⟩ := hc4'
@@ -245,7 +245,7 @@ theorem else_ok {D : Nat} {p : Params} (hc4 : lChk p = true) {σ : State} {t : N
 /-- What the end of an iteration keeps, for the proof that two runs leak the same. -/
 theorem decF {D : Nat} {p : Params} (hc : lChk p = true) {σ : State} {s : State} (hk : IK p D σ s) :
     WP isa (.block decCnt) s fun s' =>
-      s'.z = (s.mem.readW (pa s (sc oCNT)) 32 - 1 == 0) ∧ s'.gpr .r11 = s.gpr .r11 ∧
+      s'.z = (s.mem.readW (pa s (sc oCNT)) 32 - 1 == 0) ∧ s'.gpr .r9 = s.gpr .r9 ∧
       bytesAt s'.mem (pa s' (sc oCT)) (cLen p) = bytesAt s.mem (pa s (sc oCT)) (cLen p) ∧
       ∀ f, HFam s 5 p.k f → HFam s' 5 p.k f := by
   simp only [lChk, Bool.and_eq_true] at hc
@@ -523,8 +523,8 @@ theorem LP.xs {p : Params} {D : Nat} {σ : State} {t : Nat} {s : State} (h : LP 
 
 /-- The loop ended in both runs: they agree on whether it succeeded, and if it did, on `c̃` and `h`. -/
 abbrev OX (p : Params) (D : Nat) (x y : State) : Prop :=
-  RS p D (fun _ _ => True) (XS p D) x y ∧ x.gpr .r11 = y.gpr .r11 ∧
-    (x.gpr .r11 = 1 → bytesAt x.mem (pa x (sc oCT)) (cLen p) = bytesAt y.mem (pa y (sc oCT)) (cLen p) ∧
+  RS p D (fun _ _ => True) (XS p D) x y ∧ x.gpr .r9 = y.gpr .r9 ∧
+    (x.gpr .r9 = 1 → bytesAt x.mem (pa x (sc oCT)) (cLen p) = bytesAt y.mem (pa y (sc oCT)) (cLen p) ∧
       ∃ f, HFam x 5 p.k f ∧ HFam y 5 p.k f)
 
 /-- After iteration `t` of two runs: both continue, leaking the same from then on, or both end. -/
@@ -547,7 +547,7 @@ theorem endPF_tr (hp : ParamsOk p) (hc : lChk p = true) {t : Nat} :
   · have zx : x'.z = true := by rw [z₁, e₁.cnt]; rfl
     have zy : y'.z = true := by rw [z₂, e₂.cnt]; rfl
     refine ⟨by rw [zx, zy], fun h => absurd (h.symm.trans zx) (by decide), fun _ => ⟨⟨σ₁, σ₂, p₁, p₂, hpub, trivial,
-      j₁.xs zx, j₂.xs zy⟩, by rw [r₁, r₂, e₁.r11, e₂.r11], fun _ => ⟨by rw [b₁, b₂, e₁.ct, e₂.ct]; exact leq_ct he e₁.t_lt,
+      j₁.xs zx, j₂.xs zy⟩, by rw [r₁, r₂, e₁.r9, e₂.r9], fun _ => ⟨by rw [b₁, b₂, e₁.ct, e₂.ct]; exact leq_ct he e₁.t_lt,
       Hv p σ₁ (p.ℓ * t), h₁ _ e₁.h, h₂ _ fun j hj => ?_⟩⟩⟩
     rw [List.map_inj_left.mp (leq_hints hp he e₁.t_lt e₁.some e₂.some e₁.pass e₂.pass) j (List.mem_range.mpr hj)]
     exact e₂.h j hj
@@ -556,7 +556,7 @@ theorem endPF_tr (hp : ParamsOk p) (hc : lChk p = true) {t : Nat} :
   · have zxy : x'.z = y'.z := by rw [z₁, z₂, f₁.cnt, f₂.cnt]
     refine ⟨zxy, fun h => ⟨σ₁, σ₂, p₁, p₂, hpub, leq_succ he f₁.t_lt ⟨_, iter_rej hp f₁.some f₁.fail⟩,
       j₁.il h, j₂.il (zxy ▸ h)⟩, fun h => ⟨⟨σ₁, σ₂, p₁, p₂, hpub, trivial, j₁.xs h, j₂.xs (zxy ▸ h)⟩,
-      by rw [r₁, r₂, f₁.r11, f₂.r11], fun h1 => absurd (h1.symm.trans (r₁.trans f₁.r11)) (by decide)⟩⟩
+      by rw [r₁, r₂, f₁.r9, f₂.r9], fun h1 => absurd (h1.symm.trans (r₁.trans f₁.r9)) (by decide)⟩⟩
 
 theorem endB_tr (hp : ParamsOk p) (hc : lChk p = true) {t : Nat} :
     RelCT isa (fun x y => RS p D (LeakEq p t) (fun σ s => EB p D σ t s) x y ∧ True)
@@ -568,8 +568,8 @@ theorem endB_tr (hp : ParamsOk p) (hc : lChk p = true) {t : Nat} :
   have zx : x'.z = true := by rw [z₁, e₁.cnt]; rfl
   have zy : y'.z = true := by rw [z₂, e₂.cnt]; rfl
   exact ⟨by rw [zx, zy], fun h => absurd (h.symm.trans zx) (by decide), fun _ => ⟨⟨σ₁, σ₂, p₁, p₂, hpub, trivial,
-    j₁.xs zx, j₂.xs zy⟩, by rw [r₁, r₂, e₁.r11, e₂.r11],
-    fun h1 => absurd (h1.symm.trans (r₁.trans e₁.r11)) (by decide)⟩⟩
+    j₁.xs zx, j₂.xs zy⟩, by rw [r₁, r₂, e₁.r9, e₂.r9],
+    fun h1 => absurd (h1.symm.trans (r₁.trans e₁.r9)) (by decide)⟩⟩
 
 theorem ax_one {s : State} (hz : s.z = (s.gpr .r0 == 0))
     (hr : s.gpr .r0 = 0 ∨ s.gpr .r0 = 1) (hb : isa.eval .ne s = some true) : s.gpr .r0 = 1 := by
@@ -738,19 +738,19 @@ structure OS (p : Params) (D : Nat) (σ : State) (κ r : Nat) (s : State) : Prop
   z : Fam s (yBase p) p.ℓ (Zv p σ κ)
   h : HFam s 5 p.k (Hv p σ κ)
   sig : bytesAt s.mem (pa s (.r8, 0)) (cLen p + zLen p * r) = CTv p σ κ ++ zEnc p σ κ r
-  r11 : s.gpr .r11 = 1
+  r9 : s.gpr .r9 = 1
 
 def ofam (p : Params) (ws : List (Ptr × Nat)) : Bool :=
   ikChk p ws && famChk (sgB p) ws (yBase p) p.ℓ && famChk (sgB p) ws 5 p.k
 
 theorem OS.step {p : Params} {D : Nat} {σ s s' : State} {κ r : Nat} (h : OS p D σ κ r s)
     {ws : List (Ptr × Nat)} (hP : PPostB D s s' ws) (hc : ofam p ws = true)
-    (hs : keepB (sgB p) ws (.r8, 0) (cLen p + zLen p * r) = true) (h15 : s'.gpr .r11 = s.gpr .r11) :
+    (hs : keepB (sgB p) ws (.r8, 0) (cLen p + zLen p * r) = true) (h15 : s'.gpr .r9 = s.gpr .r9) :
     OS p D σ κ r s' := by
   simp only [ofam, Bool.and_eq_true] at hc
   have L := h.k.d.im.st.lay
   exact ⟨h.k.step hP hc.1.1, Fam.keep L hP hc.1.2 h.z, HFam.keep L hP hc.2 h.h, (L.keepBytes hP hs).trans h.sig,
-    h15.trans h.r11⟩
+    h15.trans h.r9⟩
 
 /-- What the signature needs of the layout. -/
 def oChk (p : Params) : Bool :=
@@ -776,7 +776,7 @@ include hc
 
 omit hPO in
 theorem outCopy_ok {s : State} (hk : IK p D σ s) (hct : bytesAt s.mem (pa s (sc oCT)) (cLen p) = CTv p σ κ)
-    (hz : Fam s (yBase p) p.ℓ (Zv p σ κ)) (hh : HFam s 5 p.k (Hv p σ κ)) (h15 : s.gpr .r11 = 1) :
+    (hz : Fam s (yBase p) p.ℓ (Zv p σ κ)) (hh : HFam s 5 p.k (Hv p σ κ)) (h15 : s.gpr .r9 = 1) :
     WP isa (copy (.r8, 0) (sc oCT) (cLen p)) s fun s1 =>
       OS p D σ κ 0 s1 ∧ ∀ f, HFam s 5 p.k f → HFam s1 5 p.k f := by
   simp only [oChk, Bool.and_eq_true, List.all_eq_true, List.mem_range, decide_eq_true_eq] at hc
@@ -802,7 +802,7 @@ theorem packZ_ok {r : Nat} (hr : r < p.ℓ) {s : State} (h : OS p D σ κ r s) (
   have O' := h.step hP' c2 c3 (hcs' _ (by decide) (by decide))
   have c2' := c2
   simp only [ofam, Bool.and_eq_true] at c2'
-  refine ⟨⟨O'.k, O'.z, O'.h, ?_, O'.r11⟩, fun f hf => HFam.keep Lh hP' c2'.2 hf⟩
+  refine ⟨⟨O'.k, O'.z, O'.h, ?_, O'.r9⟩, fun f hf => HFam.keep Lh hP' c2'.2 hf⟩
   rw [Nat.mul_succ, ← Nat.add_assoc, VG.Proof.MlKem.bytesAt_add, O'.sig, ← pa_add, Nat.zero_add,
     hP'.pa (r8_bases _), hb', hzr.2, zEnc, zEnc, List.range_succ, List.flatMap_append, List.flatMap_singleton,
     List.append_assoc]
@@ -818,12 +818,12 @@ theorem hones_ok {s : State} (h : OS p D σ κ p.ℓ s) (hpass : PassV p σ κ) 
 include hPO in
 theorem hpack_ok {s : State} (h2 : OS p D σ κ p.ℓ s) (hpass : PassV p σ κ) :
     WP isa (hintBitPackAt P (Impl.MlDsa.Arm.Sign.hP 0) (256 * p.k) p.ω (.r8, sigH p) (p.ω + p.k)) s fun s' =>
-      IK p D σ s' ∧ bytesAt s'.mem (pa s' (.r8, 0)) p.sigLen = sigV p σ κ ∧ s'.gpr .r11 = 1 := by
+      IK p D σ s' ∧ bytesAt s'.mem (pa s' (.r8, 0)) p.sigLen = sigV p σ κ ∧ s'.gpr .r9 = 1 := by
   simp only [oChk, Bool.and_eq_true, List.all_eq_true, List.mem_range, decide_eq_true_eq] at hc
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨-, -⟩, -⟩, ch⟩, hhp⟩, -⟩, -⟩, hsl⟩, ci⟩, ck⟩ := hc
   have L2 := h2.k.d.im.st.lay
   refine WP.mono (hbpAt_ok hPO L2 hhp ch (hones_ok h2 hpass)) fun s3 ⟨hP3, hcs3, hb3⟩ =>
-    ⟨h2.k.step hP3 ci, ?_, by rw [hcs3 _ (by decide) (by decide), h2.r11]⟩
+    ⟨h2.k.step hP3 ci, ?_, by rw [hcs3 _ (by decide) (by decide), h2.r9]⟩
   rw [hsl, VG.Proof.MlKem.bytesAt_add, L2.keepBytes hP3 ck, h2.sig, hP3.pa (by decide), ← pa_add, Nat.zero_add,
     show cLen p + zLen p * p.ℓ = sigH p from rfl, hb3, hintAt_of (f := Hv p σ κ) fun i hi => by
         have := h2.h i hi; rwa [pS_hint] at this]
@@ -833,9 +833,9 @@ theorem hpack_ok {s : State} (h2 : OS p D σ κ p.ℓ s) (hpass : PassV p σ κ)
 include hPO in
 theorem output_ok {s : State} (hk : IK p D σ s) (hct : bytesAt s.mem (pa s (sc oCT)) (cLen p) = CTv p σ κ)
     (hz : Fam s (yBase p) p.ℓ (Zv p σ κ)) (hh : HFam s 5 p.k (Hv p σ κ)) (hpass : PassV p σ κ)
-    (h15 : s.gpr .r11 = 1) :
+    (h15 : s.gpr .r9 = 1) :
     WP isa (output P p) s fun s' => IK p D σ s' ∧ bytesAt s'.mem (pa s' (.r8, 0)) p.sigLen = sigV p σ κ ∧
-      s'.gpr .r11 = 1 := by
+      s'.gpr .r9 = 1 := by
   unfold output
   refine WP.seq (WP.mono (outCopy_ok hc hk hct hz hh h15) fun s1 h1 => ?_)
   refine WP.seq (WP.mono (seqR_ok (I := fun r => OS p D σ κ r) p.ℓ 0
@@ -913,13 +913,13 @@ end
 
 /-! ## After the loop -/
 
-/-- Before the return: `r11`, and the signature in `sig` if it is 1. -/
+/-- Before the return: `r9`, and the signature in `sig` if it is 1. -/
 structure FS (p : Params) (D : Nat) (σ s : State) : Prop where
   st : St p D σ s
-  r01 : s.gpr .r11 = 0 ∨ s.gpr .r11 = 1
-  ok : s.gpr .r11 = 1 →
+  r01 : s.gpr .r9 = 0 ∨ s.gpr .r9 = 1
+  ok : s.gpr .r9 = 1 →
     signMu p maxBounds (skOf p σ) (muOf σ) (rndOf σ) = some (bytesAt s.mem (pa s (.r8, 0)) p.sigLen)
-  bad : s.gpr .r11 = 0 → signMu p minBounds (skOf p σ) (muOf σ) (rndOf σ) = none
+  bad : s.gpr .r9 = 0 → signMu p minBounds (skOf p σ) (muOf σ) (rndOf σ) = none
 
 /-- What the function needs of the layout, besides its pieces. -/
 def fChk (p : Params) : Bool :=
@@ -939,7 +939,7 @@ theorem allChk_ok {p : Params} (h : Ok3 p) : allChk p = true := by
   simp only [allChk, dChk_ok h, cChk_ok h, bChk_ok h, ksChk_ok h, lChk_ok h, oChk_ok h, fChk_ok h,
     Bool.and_self]
 
-theorem r11_one {s : State} (h : s.gpr .r11 = 0 ∨ s.gpr .r11 = 1) (hne : s.gpr .r11 ≠ 0) : s.gpr .r11 = 1 := by
+theorem r9_one {s : State} (h : s.gpr .r9 = 0 ∨ s.gpr .r9 = 1) (hne : s.gpr .r9 ≠ 0) : s.gpr .r9 = 1 := by
   rcases h with e | e
   · exact absurd e hne
   · exact e
@@ -961,14 +961,14 @@ theorem rest_ok {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params} (h3 : Ok3 
   have L2 := h2.k.d.im.st.lay
   unfold ifOk
   refine ifOkElse_ok (D := D) (fun s3 hP3 hcs3 hm3 hne => ?_) fun s3 hP3 hcs3 hm3 he => ?_
-  · have h15 := r11_one h2.r01 hne
+  · have h15 := r9_one h2.r01 hne
     obtain ⟨t, ht, hr, hs, hpass, hct, hz, hh⟩ := h2.pass h15
     refine WP.mono (output_ok hP ho (h2.k.step hP3 ik) (by rw [L2.keepBytes hP3 kct, hct])
       (Fam.keep L2 hP3 fy hz) (HFam.keep L2 hP3 f5 hh) hpass (by rw [hcs3 _ (by decide) (by decide), h15]))
       fun s4 ⟨k4, hb4, h154⟩ => ⟨k4.d.im.st, .inr h154, fun _ => by rw [hb4]; exact signMu_max hp hA ht hr hs hpass,
         fun h0 => absurd (h0.symm.trans h154) (by decide)⟩
   · have h15 := he
-    have e15 : s3.gpr .r11 = 0 := by rw [hcs3 _ (by decide) (by decide), h15]
+    have e15 : s3.gpr .r9 = 0 := by rw [hcs3 _ (by decide) (by decide), h15]
     exact WP.block_nil ⟨(h2.k.step hP3 ik).d.im.st, .inl e15, fun h1 => absurd (h1.symm.trans e15) (by decide),
       fun _ => signMu_min_L hA (h2.fail h15)⟩
 
@@ -1003,17 +1003,17 @@ theorem sign_correct {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params} (h3 :
   simp only [fChk, Bool.and_eq_true, decide_eq_true_eq] at hf'
   obtain ⟨⟨⟨⟨⟨⟨st0, -⟩, -⟩, -⟩, -⟩, hsv⟩, hsz⟩ := hf'
   have main : WP isa (Impl.MlDsa.Arm.Sign.core P p) σ fun s₅ => (∀ r ∈ preserved, s₅.gpr r = σ.gpr r) ∧
-      s₅.sp = σ.sp ∧ ∃ s₄, FS p D σ s₄ ∧ s₅.gpr .r0 = s₄.gpr .r11 ∧ s₅.mem = s₄.mem := by
+      s₅.sp = σ.sp ∧ ∃ s₄, FS p D σ s₄ ∧ s₅.gpr .r0 = s₄.gpr .r9 ∧ s₅.mem = s₄.mem := by
     unfold Impl.MlDsa.Arm.Sign.core
     refine WP.seq (WP.block_append_iff.mpr (WP.mono (pro_ok hpre) fun s₁ ⟨h₁, hf₁⟩ =>
       WP.mono (flag_ok hpre (entry_st h3 hpre h₁ hf₁) st0) fun s₂ h₂ => ?_))
     refine WP.seq (WP.mono (show WP isa (ifOk (rest P p)) s₂ (FS p D σ) from ?_) fun s₄ h₄ => ?_)
     · unfold ifOk
       refine ifOkElse_ok (D := D) (fun s₃ hP₃ hcs₃ hm₃ hne => ?_) fun s₃ hP₃ hcs₃ hm₃ he => ?_
-      · have h1 := r11_one h₂.r01 hne
+      · have h1 := r9_one h₂.r01 hne
         exact rest_ok hP h3 ((h₂.im h1).step hP₃ st0)
       · have h0 := he
-        have e15 : s₃.gpr .r11 = 0 := by rw [hcs₃ _ (by decide) (by decide), h0]
+        have e15 : s₃.gpr .r9 = 0 := by rw [hcs₃ _ (by decide) (by decide), h0]
         exact WP.block_nil ⟨h₂.st.step hP₃ st0, .inl e15, fun h1 => absurd (h1.symm.trans e15) (by decide),
           fun _ => signMu_none_A (h₂.bad h0)⟩
     · have hn := h₄.st.lay.nw (.r7, scrLen p) (by simp)
@@ -1074,7 +1074,7 @@ theorem hint_coeffs {x y : State} {k : Nat} {f : Nat → Vector Bool n} (hx : HF
 /-- Before the signature: an iteration passed, with `c̃`, `z` and `h`. -/
 def IOi (p : Params) (D : Nat) (σ s : State) : Prop :=
   ∃ κ, IK p D σ s ∧ bytesAt s.mem (pa s (sc oCT)) (cLen p) = CTv p σ κ ∧ Fam s (yBase p) p.ℓ (Zv p σ κ) ∧
-    HFam s 5 p.k (Hv p σ κ) ∧ PassV p σ κ ∧ s.gpr .r11 = 1
+    HFam s 5 p.k (Hv p σ κ) ∧ PassV p σ κ ∧ s.gpr .r9 = 1
 
 /-- `c̃` and the first `r` polynomials of `z` in `sig`, of an iteration that passed. -/
 def IOr (p : Params) (D : Nat) (r : Nat) (σ s : State) : Prop := ∃ κ, OS p D σ κ r s ∧ PassV p σ κ
@@ -1124,7 +1124,7 @@ theorem output_tr {P : Prims} (hP : PrimsOk P D) (hc : oChk p = true) {E : State
   obtain ⟨_, _, _, _, _, _, ⟨_, o₁, a₁⟩, ⟨_, o₂, a₂⟩⟩ := h
   exact ⟨hones_ok o₁ a₁, hones_ok o₂ a₂, hint_coeffs hx hy⟩
 
-theorem XS.io (hf : fChk p = true) {σ x₀ x : State} (h : XS p D σ x₀) (h15 : x₀.gpr .r11 = 1)
+theorem XS.io (hf : fChk p = true) {σ x₀ x : State} (h : XS p D σ x₀) (h15 : x₀.gpr .r9 = 1)
     (hP : PPostB D x₀ x []) (hcs : CS x₀ x) : IOi p D σ x := by
   simp only [fChk, Bool.and_eq_true] at hf
   obtain ⟨⟨⟨⟨⟨⟨-, ik⟩, fy⟩, f5⟩, kct⟩, -⟩, -⟩ := hf
@@ -1149,8 +1149,8 @@ theorem rest_tr {P : Prims} (hP : PrimsOk P D) (h3 : Ok3 p) :
   refine ifOkElse_tr (D := D) (fun x y h => by rw [h.2.1]) (RelCT.mono (output_tr hP ho (E := fun _ _ => True))
     (fun x y ⟨x₀, y₀, ⟨⟨σ₁, σ₂, p₁, p₂, hpub, _, s₁, s₂⟩, h15, hj⟩, ⟨hPx, hcx, _⟩, ⟨hPy, hcy, _⟩, hne⟩ => ?_)
     fun _ _ h => h) (RelCT.mono nil_tr (fun _ _ h => h) fun _ _ _ => trivial)
-  have e₁ := r11_one s₁.r01 hne
-  have e₂ : y₀.gpr .r11 = 1 := h15 ▸ e₁
+  have e₁ := r9_one s₁.r01 hne
+  have e₂ : y₀.gpr .r9 = 1 := h15 ▸ e₁
   obtain ⟨_, f, hx, hy⟩ := hj e₁
   exact ⟨⟨σ₁, σ₂, p₁, p₂, hpub, trivial, s₁.io hf e₁ hPx hcx, s₂.io hf e₂ hPy hcy⟩, f,
     HFam.keep s₁.k.d.im.st.lay hPx f5 hx, HFam.keep s₂.k.d.im.st.lay hPy f5 hy⟩

@@ -62,7 +62,7 @@ theorem windowBitValue_ct :
     RelCT isa (fun s t => s.gpr .r0 = t.gpr .r0) (.block windowBitValue) (fun _ _ => True) :=
   RelCT.taint (A := taint) (Taint.ofRegs [.r0]) (fun _ _ h => r0_agree h) (by taint_decide)
 
-theorem setBit_ct : RelCT isa (fun s t => s.gpr .r0 = t.gpr .r0) (.block [.mov .r11 (.imm 1)])
+theorem setBit_ct : RelCT isa (fun s t => s.gpr .r0 = t.gpr .r0) (.block [.mov .r5 (.imm 1)])
     (fun _ _ => True) :=
   RelCT.taint (A := taint) (Taint.ofRegs [.r0]) (fun _ _ h => r0_agree h) (by taint_decide)
 

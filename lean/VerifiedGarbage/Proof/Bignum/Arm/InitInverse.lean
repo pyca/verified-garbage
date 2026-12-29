@@ -39,7 +39,7 @@ theorem initInverse_ok (s : State) {base : BitVec 32} {size d : Nat}
   have savedU : u.gpr .r12 = base := (rest.gpr .r12 (by decide)).trans saved
   have wsU := ws.congr rest.wr
   rw [WP.seq_iff]
-  refine WP.mono (store64_ok u .r2 .r11 .r12 56 (off (State.addr base) 56) (by decide)
+  refine WP.mono (store64_ok u .r2 .r5 .r12 56 (off (State.addr base) 56) (by decide)
     (wsU.ea (off := 0) (by simpa using savedU) (by omega_using [header]))
     (by rw [show off (State.addr base) 56 + BitVec.ofNat 64 4 = off (State.addr base) 60 from Offset.add_add _ _ _]
         exact wsU.ea (off := 0) (by simpa using savedU) (by omega_using [header]))
@@ -48,7 +48,7 @@ theorem initInverse_ok (s : State) {base : BitVec 32} {size d : Nat}
         exact wsU.write (by omega_using [header]))) ?_
   rintro v ⟨stored, keep⟩
   refine wp_mov (op2_reg _ _) fun t moved => WP.block_nil ?_
-  refine ⟨u.gpr .r11 ++ u.gpr .r2, ?_, ?_, ?_, ?_⟩
+  refine ⟨u.gpr .r5 ++ u.gpr .r2, ?_, ?_, ?_, ?_⟩
   · rw [pair]; exact inverse
   · rw [moved.mem, stored, mem]
   · rw [moved.gpr, keep.gpr .r12 (by decide), savedU]

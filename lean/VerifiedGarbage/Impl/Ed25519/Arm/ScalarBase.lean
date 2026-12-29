@@ -17,11 +17,10 @@ def scalarBaseEngine (umaal : Bool) : Prog isa :=
   .seq initFields (.seq (combMultiply umaal) (pointEncode umaal))
 
 def scalarBaseSetup : List Instr :=
-  scalarSave .r2 ++ [.str .r0 .r2 48, .mov .r0 (.reg .r2)] ++ scratchAddr LRS ++
-    [.str .lr .r12 0, .mov .r12 (.reg .r1)]
+  scalarSave .r2 ++ [.str .r0 .r2 48, .mov .r0 (.reg .r2), .mov .r12 (.reg .r1)]
 
 def scalarBaseFinish : List Instr :=
-  scratchAddr LRS ++ [.ldr .lr .r12 0, .ldr .r12 .r0 48] ++ packField FR 0 ++ scalarRestore
+  [.ldr .r12 .r0 48] ++ packField FR 0 ++ scalarRestore
 
 /-- `vg_ed25519_scalar_base` but its alignment. -/
 def scalarBaseBody (umaal : Bool) : Prog isa :=

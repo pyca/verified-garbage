@@ -1,0 +1,47 @@
+module
+
+public import VerifiedGarbage.Impl.Outline.X86_64.Field
+public import VerifiedGarbage.Impl.Ecdsa.X86_64
+
+/-!
+# The shared functions of brainpoolP384r1's repeated code, on x86-64
+
+brainpoolP384r1's curve code calls its field products but writes out its sums,
+differences, copies and masked selections where they stand. `Code.shareBrainpoolP384r1`
+makes them calls of the functions here (`Code.outline`), which take the
+operands' offsets in registers.
+-/
+
+@[expose] public section
+
+namespace VG.Impl.BrainpoolP384r1.X86_64.Shared
+
+open VG.X86_64 VG.Impl.Outline.X86_64 VG.Impl.Mont.X86_64
+
+/-- What the functions depend on of the curve's configuration, `Impl.Ecdsa.X86_64.brainpoolp384r1`. -/
+def c : Ecdsa.X86_64.Cfg := { n := 6, C := Spec.BrainpoolP384r1.curve }
+
+/-- The sum. -/
+def add : Piece := sumSwapPiece 6 (addR c.MP')
+
+/-- The difference. -/
+def sub : Piece := sumSwapPiece 6 (subR c.MP')
+
+/-- The sum and the difference. -/
+def sums : List X86_64.Shared := [indexed "vg_brainpoolp384r1_add_at" add, indexed "vg_brainpoolp384r1_sub_at" sub]
+
+/-- The functions. -/
+def fns : List X86_64.Shared :=
+  sums ++ [copyShared "vg_brainpoolp384r1_copy" .rsi .rdx 6, selShared "vg_brainpoolp384r1_select" .r8 .r9 .rsi 6]
+
+/-- Those that the function `n` calls: the sums and differences of the complete addition. The window method and the
+fixed base comb leave everything written out, as they run it for every bit of a scalar. The others have little to
+share. -/
+def fnsOf (n : String) : List X86_64.Shared :=
+  if n = "vg_brainpoolp384r1_add_complete" then sums else []
+
+end VG.Impl.BrainpoolP384r1.X86_64.Shared
+
+/-- `c` with brainpoolP384r1's repeated code as calls of shared functions, of `fs` where `c` itself has it. -/
+abbrev VG.Code.shareBrainpoolP384r1 (c : Prog VG.X86_64.isa) (fs : List VG.X86_64.Shared := []) : Prog VG.X86_64.isa :=
+  c.outline VG.Impl.BrainpoolP384r1.X86_64.Shared.fnsOf (fun _ => false) fs

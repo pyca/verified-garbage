@@ -22,5 +22,6 @@ namespace VG.Proof.Ecdsa.X86_64.P192
 open VG.Impl.Ecdsa.X86_64
 
 materialize_code signP192
+materialize_code signP192S
 
 end VG.Proof.Ecdsa.X86_64.P192

@@ -340,12 +340,12 @@ eor r3, r3, r8
 sub r10, r6, r2
 and r3, r3, r10
 eor r3, r3, r8
-eor r11, r9, #1
-sub r11, r11, #1
-lsr r11, r11, #31
-sub r11, r6, r11
+eor r8, r9, #1
+sub r8, r8, #1
+lsr r8, r8, #31
+sub r8, r6, r8
 sub r9, r7, r3
-and r3, r3, r11
+and r3, r3, r8
 add r12, sp, #0
 ldr r1, [sp, #104]
 str r3, [r1, #0]
@@ -365,7 +365,7 @@ eor r2, r2, r3
 sub r5, r4, r9
 lsr r5, r5, #31
 sub r5, r5, #1
-and r5, r5, r11
+and r5, r5, r8
 and r2, r2, r5
 strb r2, [r0, #0]
 add r0, r0, #1

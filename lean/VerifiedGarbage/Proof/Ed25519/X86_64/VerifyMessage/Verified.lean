@@ -56,7 +56,7 @@ theorem baseOddConsts_eq' :
       [(Impl.Ed25519.X86_64.baseOddSym, Impl.Ed25519.X86_64.baseOddWords)] := rfl
 
 /-- The shared contract's precondition, from its facts. -/
-theorem spec_pre {s : State} (h184 : 184 ≤ (s.gpr .rsp).toNat)
+theorem spec_pre {s : State} (h192 : 192 ≤ (s.gpr .rsp).toNat)
     (hrd : s.rd = [⟨s.gpr .rdi, 32⟩, ⟨s.gpr .rsi, (s.gpr .rdx).toNat⟩, ⟨s.gpr .rcx, 64⟩,
       ⟨s.syms Impl.Ed25519.X86_64.baseOddSym, 16384⟩])
     (hw : s.wr = [⟨s.gpr .r8, 8192⟩])
@@ -67,10 +67,10 @@ theorem spec_pre {s : State} (h184 : 184 ≤ (s.gpr .rsp).toNat)
     (rm : Region.Disjoint ⟨s.gpr .rsp, 8⟩ ⟨s.gpr .rsi, (s.gpr .rdx).toNat⟩)
     (rs : Region.Disjoint ⟨s.gpr .rsp, 8⟩ ⟨s.gpr .rcx, 64⟩)
     (rc : Region.Disjoint ⟨s.gpr .rsp, 8⟩ ⟨s.gpr .r8, 8192⟩)
-    (kp : Region.Disjoint ⟨s.gpr .rsp - BitVec.ofNat 64 184, 184⟩ ⟨s.gpr .rdi, 32⟩)
-    (km : Region.Disjoint ⟨s.gpr .rsp - BitVec.ofNat 64 184, 184⟩ ⟨s.gpr .rsi, (s.gpr .rdx).toNat⟩)
-    (ks : Region.Disjoint ⟨s.gpr .rsp - BitVec.ofNat 64 184, 184⟩ ⟨s.gpr .rcx, 64⟩)
-    (kc : Region.Disjoint ⟨s.gpr .rsp - BitVec.ofNat 64 184, 184⟩ ⟨s.gpr .r8, 8192⟩)
+    (kp : Region.Disjoint ⟨s.gpr .rsp - BitVec.ofNat 64 192, 192⟩ ⟨s.gpr .rdi, 32⟩)
+    (km : Region.Disjoint ⟨s.gpr .rsp - BitVec.ofNat 64 192, 192⟩ ⟨s.gpr .rsi, (s.gpr .rdx).toNat⟩)
+    (ks : Region.Disjoint ⟨s.gpr .rsp - BitVec.ofNat 64 192, 192⟩ ⟨s.gpr .rcx, 64⟩)
+    (kc : Region.Disjoint ⟨s.gpr .rsp - BitVec.ofNat 64 192, 192⟩ ⟨s.gpr .r8, 8192⟩)
     (np : (s.gpr .rdi).toNat + 32 ≤ 2 ^ 64) (nm : (s.gpr .rsi).toNat + (s.gpr .rdx).toNat ≤ 2 ^ 64)
     (ns : (s.gpr .rcx).toNat + 64 ≤ 2 ^ 64) (nc : (s.gpr .r8).toNat + 8192 ≤ 2 ^ 64)
     (held : ∀ i < 2048, s.mem.readW (s.syms Impl.Ed25519.X86_64.baseOddSym + BitVec.ofNat 64 (8 * i)) 64 =
@@ -79,17 +79,17 @@ theorem spec_pre {s : State} (h184 : 184 ≤ (s.gpr .rsp).toNat)
     (td : Region.Disjoint ⟨s.syms Impl.Ed25519.X86_64.baseOddSym, 16384⟩ ⟨s.gpr .r8, 8192⟩)
     (tr : Region.Disjoint ⟨s.syms Impl.Ed25519.X86_64.baseOddSym, 16384⟩ ⟨s.gpr .rsp, 8⟩)
     (tk : Region.Disjoint ⟨s.syms Impl.Ed25519.X86_64.baseOddSym, 16384⟩
-      ⟨s.gpr .rsp - BitVec.ofNat 64 184, 184⟩)
+      ⟨s.gpr .rsp - BitVec.ofNat 64 192, 192⟩)
     (hal : (s.syms Impl.Ed25519.X86_64.baseOddSym).toNat % 64 = 0) :
-    (Spec.Ed25519.verifyContract (X86_64.abi.withConsts Impl.Ed25519.X86_64.baseOddConsts) 184).pre s := by
+    (Spec.Ed25519.verifyContract (X86_64.abi.withConsts Impl.Ed25519.X86_64.baseOddConsts) 192).pre s := by
   sig_pre [Spec.Ed25519.verifyContract, Spec.Ed25519.verifySig,
     Spec.Ed25519.scratchWords, X86_64.abi, X86_64.argRegs, baseOddConsts_eq', Abi.withConsts,
     Abi.constRegions, Abi.constsHeld, stackBelow, baseOddWords_length]
-  exact ⟨h184, by rw [hrd]; rfl, held, fit, by rw [hw]; simp only [List.mem_singleton, forall_eq]; exact td,
+  exact ⟨h192, by rw [hrd]; rfl, held, fit, by rw [hw]; simp only [List.mem_singleton, forall_eq]; exact td,
     tr, tk, hal, by rw [hrd]; rfl, hw, pc, mc, sc, rp, rm, rs, rc, kp, km, ks, kc, np, nm, ns, nc⟩
 
 theorem sat_spec :
-    (Spec.Ed25519.verifyContract (X86_64.abi.withConsts Impl.Ed25519.X86_64.baseOddConsts) 184).pre
+    (Spec.Ed25519.verifyContract (X86_64.abi.withConsts Impl.Ed25519.X86_64.baseOddConsts) 192).pre
       satState :=
   spec_pre (by decide) rfl rfl (Region.disjoint_of_sep (by decide)) (Region.disjoint_of_sep (by decide))
     (Region.disjoint_of_sep (by decide)) (Region.disjoint_of_sep (by decide))
@@ -101,14 +101,14 @@ theorem sat_spec :
     (Region.disjoint_of_sep (by decide)) (by decide)
 
 theorem implies : verifyMessageLocal.Implies
-    (Spec.Ed25519.verifyContract (X86_64.abi.withConsts Impl.Ed25519.X86_64.baseOddConsts) 184) where
+    (Spec.Ed25519.verifyContract (X86_64.abi.withConsts Impl.Ed25519.X86_64.baseOddConsts) 192) where
   pre s h := by
     sig_pre [Spec.Ed25519.verifyContract, Spec.Ed25519.verifySig,
       Spec.Ed25519.scratchWords, X86_64.abi, X86_64.argRegs, baseOddConsts_eq', Abi.withConsts,
       Abi.constRegions, Abi.constsHeld, stackBelow, baseOddWords_length] at h
-    obtain ⟨h184, hd, hheld, -, hdw, -, hstk, -, ht, hw, pc, mc, sc, rp, rm, rs, rc, kp, km, ks, kc, np, nm, ns,
+    obtain ⟨h192, hd, hheld, -, hdw, -, hstk, -, ht, hw, pc, mc, sc, rp, rm, rs, rc, kp, km, ks, kc, np, nm, ns,
       nc⟩ := h
-    refine ⟨h184, ?_, hw, pc, mc, sc, rp, rm, rs, rc, kp, km, ks, kc, np, nm, ns, nc,
+    refine ⟨h192, ?_, hw, pc, mc, sc, rp, rm, rs, rc, kp, km, ks, kc, np, nm, ns, nc,
       hdw _ (by rw [hw]; simp), hstk, hheld⟩
     rw [← List.take_append_drop (s.rd.length - 1) s.rd, ht, hd]; rfl
   post s t _ h := by
@@ -133,7 +133,7 @@ theorem implies : verifyMessageLocal.Implies
 
 theorem verified (hq : EqCode fld win) (v : Compress) :
     Verified X86_64.target (code fld win fs v.callee v.suffix)
-      (Spec.Ed25519.verifyContract (X86_64.abi.withConsts Impl.Ed25519.X86_64.baseOddConsts) 184) :=
+      (Spec.Ed25519.verifyContract (X86_64.abi.withConsts Impl.Ed25519.X86_64.baseOddConsts) 192) :=
   Verified.of_correct (fun _ h => verifyMessage_ok hq v h) (verifyMessage_ct hq v) implies
 
 omit [VG.Proof.Ed25519.X86_64.EdArith fld] in

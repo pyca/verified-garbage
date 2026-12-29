@@ -5,11 +5,6 @@
 // gives.
 
 vg_brainpoolp320r1_inv_mod_n:
-	movq xmm0, rbx
-	movq xmm2, r12
-	movq xmm3, r13
-	movq xmm4, r14
-	movq xmm5, r15
 	mov ebx, 1
 	mov r14d, 13
 	mov rax, QWORD PTR [rdi+104]
@@ -663,10 +658,5 @@ vg_brainpoolp320r1_inv_mod_n:
 	mov QWORD PTR [rdi+1240], r8
 	mov QWORD PTR [rdi+1248], r9
 	mov QWORD PTR [rdi+1256], r10
-	movq rbx, xmm0
-	movq r12, xmm2
-	movq r13, xmm3
-	movq r14, xmm4
-	movq r15, xmm5
 	ret
 	.p2align 6

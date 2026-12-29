@@ -194,7 +194,7 @@ theorem carry_mask {r : BitVec 32} (h : r.toNat ≤ 1) : ∃ b : Bool, r.toNat =
 theorem hRed_ok (hc : CfgOk c) {s : State} {base : Addr} (hs : Scr s base size) {src k : Nat}
     (hsrc1 : PT < src) (hsrc2 : src < 45) (hk : sv c base s src = k) (hk2 : k < 2 * c.C.n) :
     WP isa (.block (c.hRed src)) s fun t =>
-      sv c base t TX = k % c.C.n ∧ Rest [.r4, .r5, .r6, .r10] s t ∧
+      sv c base t TX = k % c.C.n ∧ Rest [.r4, .r5, .r6, .lr] s t ∧
       Unch base [(c.sl DX, 8 * c.n), (c.sl TX, 8 * c.n)] s.mem t.mem := by
   have h7 := hc.n10
   have h0 := hc.n0
@@ -224,9 +224,9 @@ theorem hRed_ok (hc : CfgOk c) {s : State} {base : Addr} (hs : Scr s base size) 
   simp only [List.cons_append, List.nil_append]
   refine wp_mov (op2_imm (by decide)) fun s₃ u₃ => wp_dp (op2_reg _ _) fun s₄ u₄ => ?_
   obtain ⟨b, eb, mb⟩ := carry_mask c₂
-  obtain m₄ : s₄.gpr .r10 = if b then BitVec.allOnes 32 else 0 := by
+  obtain m₄ : s₄.gpr .lr = if b then BitVec.allOnes 32 else 0 := by
     rw [u₄.gpr, u₃.gpr, u₃.other _ (by decide), mb]
-  obtain k₄ : Rest [.r4, .r5, .r6, .r10] s s₄ :=
+  obtain k₄ : Rest [.r4, .r5, .r6, .lr] s s₄ :=
     ((k₁.mono (by simp)).trans (k₂.mono (by simp))).trans ((u₃.rest (by simp)).trans (u₄.rest (by simp)))
   have hs₄ := hs.of_rest k₄ (by decide)
   obtain mem₄ : s₄.mem = s₂.mem := by rw [u₄.mem, u₃.mem]
@@ -326,7 +326,7 @@ theorem hPrep_ok (hc : CfgOk c) (hn2 : 2 ≤ c.n) {s : State} {base : Addr} (hs 
     WP isa (c.hPrep N red src) s fun t =>
       (∀ q < 64 * (c.n + 1), t.mem (off base (c.sl DX + q)) =
         if ((if red then k % c.C.n else k) + c.hC0 N).testBit q then 1 else 0) ∧
-      Rest [.r4, .r5, .r6, .r7, .r10, .r11] s t ∧ Unch base (hPrepW c) s.mem t.mem := by
+      Rest [.r4, .r5, .r6, .r7, .lr, .r10] s t ∧ Unch base (hPrepW c) s.mem t.mem := by
   have h7 := hc.n10
   have hn := hs.nowrap
   obtain eDX : c.sl DX = 64 + 8 * c.n * 17 := sl_eq c DX
@@ -339,7 +339,7 @@ theorem hPrep_ok (hc : CfgOk c) (hn2 : 2 ≤ c.n) {s : State} {base : Addr} (hs 
   obtain hsz : size = 4096 := rfl
   obtain sum : WP isa (.block (if red then c.hRed src ++ c.hSum N TX else c.hSum N src)) s fun u =>
       wordsVal u.mem base (c.sl ACC) (c.n + 1) = (if red then k % c.C.n else k) + c.hC0 N ∧
-      Rest [.r4, .r5, .r6, .r10] s u ∧
+      Rest [.r4, .r5, .r6, .lr] s u ∧
       Unch base [(c.sl DX, 8 * (c.n + 1)), (c.sl TX, 8 * c.n), (c.sl ACC, 8 * (c.n + 1))] s.mem u.mem := by
     cases red
     · simp only [Bool.false_eq_true, ↓reduceIte] at hB ⊢

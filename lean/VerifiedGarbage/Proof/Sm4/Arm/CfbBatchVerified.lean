@@ -397,7 +397,7 @@ open VG.Proof.Sm4.Arm.BatchPrologue VG.Proof.Sm4.Arm.BatchEntry
 open VG.Proof.Sm4.Prepared (Holds)
 
 def groupHead : Prog isa := .seq BatchCtr.count (.seq BatchCfb.fill BatchCtr.crypt)
-def groupTail : Prog isa := .seq BatchCtr.xorGroup (.block [.subs .r7 .r7 (.reg .r11)])
+def groupTail : Prog isa := .seq BatchCtr.xorGroup (.block [.subs .r7 .r7 (.reg .r10)])
 structure HeadPre (B D : BitVec 32) (n : Nat) (s : State) : Prop where
   base : s.gpr sb = B
   left : s.gpr .r7 = BitVec.ofNat 32 n
@@ -411,7 +411,7 @@ structure HeadPre (B D : BitVec 32) (n : Nat) (s : State) : Prop where
 
 structure HeadPost (s : State) (n : Nat) (s' : State) : Prop where
   regs : ∀ r ∈ [.r6, .r7, .r8], s'.gpr r = s.gpr r
-  group : s'.gpr .r11 = BitVec.ofNat 32 (min n 8)
+  group : s'.gpr .r10 = BitVec.ofNat 32 (min n 8)
 
 theorem head_wp {s : State} {B D : BitVec 32} {n : Nat} (hn : 1 ≤ n) (hn32 : n < 2 ^ 32)
     (h : HeadPre B D n s) : WP isa groupHead s (HeadPost s n) := by

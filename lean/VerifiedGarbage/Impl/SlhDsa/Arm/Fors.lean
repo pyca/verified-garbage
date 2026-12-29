@@ -37,7 +37,7 @@ message; after the last tree, its address gets the type `FORS_ROOTS` and
 Registers (callee-saved, saved in frame 2 with `lr`): `r4` = `scratch`,
 `r5` = `kp`, `r6` = the tree's index (secret: read from `oFidx`, it reaches
 only masks), `r7` = the tree `t`, `r8` = its signature, `r9` = the subtree's
-first leaf `u·2^s`, `r10` = the leaf `j` of the subtree, `r11` = `t·2^a`.
+first leaf `u·2^s`, `r10` = the leaf `j` of the subtree.
 -/
 
 @[expose] public section
@@ -119,7 +119,7 @@ def outStep : List Instr :=
 values, their capture, the leaves to the nodes; then `j + 4`, with Z set after
 the last. -/
 def leafBody : Prog isa :=
-  .seq (.seq (.block ([.dp .add .r0 .r11 (.reg .r9), .dp .add .r0 .r0 (.reg .r10)] ++ lea .r2 .r4 (Layout.laneA 0) ++
+  .seq (.seq (.block ([.dp .add .r0 .r9 (.shifted .r7 .lsl a), .dp .add .r0 .r0 (.reg .r10)] ++ lea .r2 .r4 (Layout.laneA 0) ++
       [.mov .r3 (.imm 4)])) (.loop (.block (setupStep L)) .ne))
     (.seq (thashCall t4name t4 Layout.oA Layout.strideA (2 * L.n + 32))
       (.seq (.seq (.block ([.dp .add .r1 .r9 (.reg .r10)] ++ lea .lr .r4 (Layout.laneA 0) ++ [.mov .r0 (.imm 4)]))
@@ -133,7 +133,7 @@ def leafBody : Prog isa :=
 /-- The heights of the subtree from `u·2^s` (`levels` from its `2^s` leaves),
 its root to the subtree roots. -/
 def subtreeHeights : Prog isa :=
-  .seq (.block ([.dp .add .r3 .r8 (.imm (BitVec.ofNat 32 L.n)), .dp .add .r0 .r11 (.reg .r9)] ++
+  .seq (.block ([.dp .add .r3 .r8 (.imm (BitVec.ofNat 32 L.n)), .dp .add .r0 .r9 (.shifted .r7 .lsl a)] ++
       Tree.setParams (.reg .r9) (.reg .r0) (.imm 3) (.reg .r5) (.reg .r6) ++
       [mov .r0 .r4] ++ movI .r1 (2 ^ s a) ++ [.mov .r2 (.imm 0)]))
     (.seq (.call levelsName (Tree.levels L t4name t4))
@@ -165,8 +165,8 @@ def copyLoop (w : Nat) : Prog isa :=
 /-- The arguments of `levels` above the subtrees, once their roots are at the
 nodes. -/
 def topArgs : List Instr :=
-  [mov .r3 .r8] ++ addI .r3 (L.n + s a * L.n) .r12 ++
-    Tree.setParams (.imm 0) (.reg .r11) (.imm 3) (.reg .r5) (.reg .r6) ++
+  [mov .r3 .r8] ++ addI .r3 (L.n + s a * L.n) .r12 ++ [.mov .r0 (.shifted .r7 .lsl a)] ++
+    Tree.setParams (.imm 0) (.reg .r0) (.imm 3) (.reg .r5) (.reg .r6) ++
     [mov .r0 .r4] ++ movI .r1 (2 ^ (a - s a)) ++ movI .r2 (s a)
 
 /-- The subtree roots copied to the nodes (by `copyLoop`, where `levels`
@@ -189,7 +189,7 @@ def treeBody : Prog isa :=
       (.seq (Impl.Words.Arm.zeroLoop .r12 .r0 .r1 (L.n / 4) (a + 1)) (.block [.mov .r9 (.imm 0)])))
     (.seq (.loop (subtreeBody L a t4name levelsName t4) .ne)
       (.seq (topHeights L a t4name levelsName t4)
-        (.block (addI .r8 ((a + 1) * L.n) .r0 ++ addI .r11 (2 ^ a) .r0 ++
+        (.block (addI .r8 ((a + 1) * L.n) .r0 ++
           [.dp .add .r7 .r7 (.imm 1), .cmp .r7 (.imm (BitVec.ofNat 32 k))]))))
 
 /-- `T_k` of the roots, with the type `FORS_ROOTS`, in lane 0 of `B` alone, to
@@ -202,7 +202,7 @@ def pkFors : Prog isa :=
 
 /-- `forsSign` for the FORS parameters `a` and `k`. -/
 def forsSign : Prog isa :=
-  .seq (.seq (.block pro) (.seq (indices a k) (.block [.mov .r7 (.imm 0), .mov .r11 (.imm 0)])))
+  .seq (.seq (.block pro) (.seq (indices a k) (.block [.mov .r7 (.imm 0)])))
     (.seq (.loop (treeBody L a k t4name levelsName t4) .ne)
       (.seq (pkFors L k t4name t4) (.block (restoreRegs 2 saved))))
 

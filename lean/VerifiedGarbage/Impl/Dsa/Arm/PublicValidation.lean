@@ -47,8 +47,8 @@ def name (pLen qLen : Nat) : String :=
 /-- Pass the workspace and packed public key; keep r12 in a callee-saved
 register across the call and its possible linker veneer. -/
 def call (pLen qLen : Nat) : Prog isa :=
-  .seq (.block [.mov .r11 (.reg .r12), .mov .r0 (.reg .r12), .movw .r1 2048,
+  .seq (.block [.mov .r10 (.reg .r12), .mov .r0 (.reg .r12), .movw .r1 2048,
       .ldr .r2 .r12 (Layout.field .p), .movw .r3 (BitVec.ofNat 16 (3 * pLen + qLen))])
-    (.seq (.call (name umaal pLen qLen) (body umaal pLen qLen)) (.block [.mov .r12 (.reg .r11)]))
+    (.seq (.call (name umaal pLen qLen) (body umaal pLen qLen)) (.block [.mov .r12 (.reg .r10)]))
 
 end VG.Impl.Dsa.Arm.PublicValidation

@@ -31,16 +31,17 @@ byte count, `count`, from which the number of buffered bytes follows.
 The code is the same for any compression function (`name`, `code`) with the
 contract `Proof.Blake2.compressArm P`: `compress(state = r0, blocks = r1,
 n = r2, t, last, scratch)`, whose `t` (64 bits), `last` and `scratch` are
-stack arguments. Each call is in a frame that pushes them (`push {r3, r11,
-r12, lr}`: `t` in `r3:r11`, `last` in `r12` and `scratch` in `lr`), which
-the pop removes, loading `r3`; so the functions use 16 bytes of stack. The
-callee gets `scratch[0, 200)`, what BLAKE2b's uses (BLAKE2s's uses 140 of
-it), and preserves `r4`–`r11`, so our variables
+stack arguments. Each call is in a frame that pushes them (`push {r0, r3,
+r12, lr}`: `t` in `r0:r3`, `last` in `r12` and `scratch` in `lr`), which
+the pop removes, loading `r3`; so the functions use 16 bytes of stack. `r0`
+gets `state` after the push. The callee gets `scratch[0, 200)`, what BLAKE2b's
+uses (BLAKE2s's uses 148 of it), and preserves `r4`–`r11`, so our variables
 live there: `r4` = `state`, `r5` = `scratch`, `r6` = `data` (advancing),
 `r7` = the bytes of `data` left, `r8` = the bytes in the buffer, `r9:r10` =
-the byte count; `r11` is a temporary. Our caller's `r4`–`r11` and our return
-address (`lr`, which every call replaces) are saved in `scratch[200, 236)`:
-the functions use 240 bytes of `scratch`.
+the byte count; `r3` is a temporary between the calls. Our caller's
+`r4`–`r10` and our return address (`lr`, which every call replaces) are saved
+in `scratch[200, 232)`: the functions use 240 bytes of `scratch`. `r11`, the
+frame pointer, is never written.
 
 `update` calls the compression function twice, unconditionally: first on the
 buffer (with `n` = 1 if it is full and more data follows, 0 otherwise), then
@@ -77,8 +78,7 @@ end
 
 /-- The callee-saved registers we use (and `lr`), and where they are saved in `scratch`. -/
 def saved : List (Reg × Nat) :=
-  [(.r4, 200), (.r5, 204), (.r6, 208), (.r7, 212), (.r8, 216), (.r9, 220), (.r10, 224), (.r11, 228),
-    (.lr, 232)]
+  [(.r4, 200), (.r5, 204), (.r6, 208), (.r7, 212), (.r8, 216), (.r9, 220), (.r10, 224), (.lr, 228)]
 
 /-- Save them, with `scratch` in `b`. -/
 def save (b : Reg) : List Instr := saved.map fun (r, d) => .str r b d
@@ -87,9 +87,10 @@ def save (b : Reg) : List Instr := saved.map fun (r, d) => .str r b d
 def restore : List Instr := .mov .r3 (.reg .r5) :: saved.map fun (r, d) => .ldr r .r3 d
 
 /-- A call of the compression function, in the frame of its stack arguments:
-`t` in `r3:r11`, `last` in `r12` and `scratch` in `lr`. -/
+`t` in `r0:r3`, `last` in `r12` and `scratch` in `lr`. -/
 def call (name : String) (code : Prog isa) : Prog isa :=
-  .frame (.push [.r3, .r11, .r12, .lr]) (.call name code) (.pop .r3 16)
+  .frame (.push [.r0, .r3, .r12, .lr]) (.seq (.block [.mov .r0 (.reg .r4)]) (.call name code))
+    (.pop .r3 16)
 
 section
 variable {w : Nat}
@@ -101,36 +102,36 @@ def bufLen : Prog isa :=
       .dp .add .r8 .r8 (.imm 1), .dp .orr .r12 .r9 (.reg .r10), .cmp .r12 (.imm 0)])
     (.ite .eq (.block [.mov .r8 (.imm 0)]) (.block []))
 
-/-- The loop copying `r11 ≥ 1` bytes of `data` (at `r6`) to the buffer, from
+/-- The loop copying `r3 ≥ 1` bytes of `data` (at `r6`) to the buffer, from
 byte `r8` on. -/
 def copyLoop : Prog isa :=
   .loop (.block [.ldrb .r12 .r6 0, .dp .add .r1 .r4 (.reg .r8), .strb .r12 .r1 (N w),
-    .dp .add .r6 .r6 (.imm 1), .dp .add .r8 .r8 (.imm 1), .subs .r11 .r11 (.imm 1)]) .ne
+    .dp .add .r6 .r6 (.imm 1), .dp .add .r8 .r8 (.imm 1), .subs .r3 .r3 (.imm 1)]) .ne
 
-/-- Copy `r11` bytes of `data` to the buffer (none if `r11 = 0`), and count
+/-- Copy `r3` bytes of `data` to the buffer (none if `r3 = 0`), and count
 them. -/
 def copy : Prog isa :=
-  .seq (.block [.dp .sub .r7 .r7 (.reg .r11), .adds .r9 .r9 (.reg .r11), .adc .r10 .r10 (.imm 0),
-      .cmp .r11 (.imm 0)])
+  .seq (.block [.dp .sub .r7 .r7 (.reg .r3), .adds .r9 .r9 (.reg .r3), .adc .r10 .r10 (.imm 0),
+      .cmp .r3 (.imm 0)])
     (.ite .eq (.block []) (copyLoop (w := w)))
 
 /-! ## `update` -/
 
-/-- Fill the buffer with `min(B - r8, r7)` bytes of `data`: `r11 := B - r8`,
-and if `r7 < B` and `r7 + r8 < B` (i.e. `r7 < B - r8`), `r11 := r7`. -/
+/-- Fill the buffer with `min(B - r8, r7)` bytes of `data`: `r3 := B - r8`,
+and if `r7 < B` and `r7 + r8 < B` (i.e. `r7 < B - r8`), `r3 := r7`. -/
 def fill : Prog isa :=
-  .seq (.block [.mov .r11 (.imm (BitVec.ofNat 32 (B w))), .dp .sub .r11 .r11 (.reg .r8),
+  .seq (.block [.mov .r3 (.imm (BitVec.ofNat 32 (B w))), .dp .sub .r3 .r3 (.reg .r8),
       .mov .r12 (.shifted .r7 .lsr (lbb w)), .cmp .r12 (.imm 0)])
   (.seq (.ite .eq
       (.seq (.block [.dp .add .r12 .r7 (.reg .r8), .mov .r12 (.shifted .r12 .lsr (lbb w)),
           .cmp .r12 (.imm 0)])
-        (.ite .eq (.block [.mov .r11 (.reg .r7)]) (.block [])))
+        (.ite .eq (.block [.mov .r3 (.reg .r7)]) (.block [])))
       (.block []))
     (copy (w := w)))
 
 /-- The arguments of a call, but `n` (`r2`), the blocks (`r1`) and the
-counter (`r3:r11`): the state, no final block flag, and `scratch`. -/
-def args : List Instr := [.mov .r0 (.reg .r4), .mov .r12 (.imm 0), .mov .lr (.reg .r5)]
+counter (`r0:r3`): no final block flag, and `scratch`. -/
+def args : List Instr := [.mov .r12 (.imm 0), .mov .lr (.reg .r5)]
 
 /-- Save the registers, set ours up, and fill a non-empty buffer; set up the
 first call: the buffer, with `n` = 1 if it is full (i.e. not empty) and more
@@ -144,8 +145,8 @@ def updatePro : Prog isa :=
   (.seq (.block [.mov .r2 (.imm 0), .cmp .r7 (.imm 0)])
   (.seq (.ite .eq (.block []) (.seq (.block [.cmp .r8 (.imm 0)])
       (.ite .eq (.block []) (.block [.mov .r2 (.imm 1)]))))
-    (.block (args ++ ([.dp .add .r1 .r4 (.imm (BitVec.ofNat 32 (N w))), .mov .r3 (.reg .r9),
-      .mov .r11 (.reg .r10)] : List Instr))))))))
+    (.block (args ++ ([.dp .add .r1 .r4 (.imm (BitVec.ofNat 32 (N w))), .mov .r0 (.reg .r9),
+      .mov .r3 (.reg .r10)] : List Instr))))))))
 
 /-- If more data follows, the buffer is empty now; set up the second call:
 the `(r7 - 1) / B` whole blocks of `data` but the last, whose first counter
@@ -156,7 +157,7 @@ def updateMid : Prog isa :=
   (.seq (.ite .eq (.block [.mov .r2 (.imm 0), .mov .r1 (.reg .r4)])
       (.block [.mov .r8 (.imm 0), .dp .sub .r2 .r7 (.imm 1), .mov .r2 (.shifted .r2 .lsr (lbb w)),
         .mov .r1 (.reg .r6)]))
-    (.block (args ++ ([.adds .r3 .r9 (.imm (BitVec.ofNat 32 (B w))), .adc .r11 .r10 (.imm 0)] : List Instr))))
+    (.block (args ++ ([.adds .r0 .r9 (.imm (BitVec.ofNat 32 (B w))), .adc .r3 .r10 (.imm 0)] : List Instr))))
 
 /-- If data is left, skip the `r7 - ((r7 - 1) mod B + 1)` bytes compressed,
 and copy the rest (1 to `B` bytes) to the (empty) buffer; then restore the
@@ -164,8 +165,8 @@ registers. -/
 def updateEnd : Prog isa :=
   .seq (.block [.cmp .r7 (.imm 0)])
   (.seq (.ite .eq (.block [])
-      (.seq (.block [.dp .sub .r11 .r7 (.imm 1), .dp .and .r11 .r11 (.imm (BitVec.ofNat 32 (B w - 1))),
-          .dp .add .r11 .r11 (.imm 1), .dp .sub .r12 .r7 (.reg .r11), .dp .add .r6 .r6 (.reg .r12),
+      (.seq (.block [.dp .sub .r3 .r7 (.imm 1), .dp .and .r3 .r3 (.imm (BitVec.ofNat 32 (B w - 1))),
+          .dp .add .r3 .r3 (.imm 1), .dp .sub .r12 .r7 (.reg .r3), .dp .add .r6 .r6 (.reg .r12),
           .dp .sub .r7 .r7 (.reg .r12), .adds .r9 .r9 (.reg .r12), .adc .r10 .r10 (.imm 0)])
         (copy (w := w))))
     (.block restore))
@@ -176,10 +177,10 @@ def update (name : String) (code : Prog isa) : Prog isa :=
 
 /-! ## `finalize` -/
 
-/-- The loop zeroing the buffer from byte `r8` on, `r11 ≥ 1` bytes (`r12 = 0`). -/
+/-- The loop zeroing the buffer from byte `r8` on, `r3 ≥ 1` bytes (`r12 = 0`). -/
 def zeroLoop : Prog isa :=
   .loop (.block [.dp .add .r1 .r4 (.reg .r8), .strb .r12 .r1 (N w), .dp .add .r8 .r8 (.imm 1),
-    .subs .r11 .r11 (.imm 1)]) .ne
+    .subs .r3 .r3 (.imm 1)]) .ne
 
 /-- Save the registers, set ours up, zero the rest of the buffer, and set up
 the call: the buffer, as the last block, with the byte count as its
@@ -188,10 +189,10 @@ def finalizePro : Prog isa :=
   .seq (.block (([.ldrSp .r12 4] : List Instr) ++ save .r12 ++ ([.mov .r4 (.reg .r0), .mov .r5 (.reg .r12), .ldrSp .r6 0,
       .mov .r9 (.reg .r2), .mov .r10 (.reg .r3)] : List Instr)))
   (.seq (bufLen (w := w))
-  (.seq (.block [.mov .r12 (.imm 0), .mov .r11 (.imm (BitVec.ofNat 32 (B w))), .subs .r11 .r11 (.reg .r8)])
+  (.seq (.block [.mov .r12 (.imm 0), .mov .r3 (.imm (BitVec.ofNat 32 (B w))), .subs .r3 .r3 (.reg .r8)])
   (.seq (.ite .eq (.block []) (zeroLoop (w := w)))
-    (.block [.mov .r0 (.reg .r4), .dp .add .r1 .r4 (.imm (BitVec.ofNat 32 (N w))), .mov .r2 (.imm 1),
-      .mov .r3 (.reg .r9), .mov .r11 (.reg .r10), .mov .r12 (.imm 1), .mov .lr (.reg .r5)]))))
+    (.block [.dp .add .r1 .r4 (.imm (BitVec.ofNat 32 (N w))), .mov .r2 (.imm 1),
+      .mov .r0 (.reg .r9), .mov .r3 (.reg .r10), .mov .r12 (.imm 1), .mov .lr (.reg .r5)]))))
 
 /-- Copy the hash value (at `r4`) to `out` (at `r6`), and restore the registers. -/
 def finalizeEnd : List Instr :=

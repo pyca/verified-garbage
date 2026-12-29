@@ -1043,14 +1043,14 @@ structure Perm (c st w : BitVec 32) (s : State) : Prop where
   w : Covers [⟨State.addr w, 2560⟩] s.wr
 
 /-- The registers holding the context, the state and `W`, the stack pointer,
-what the state may access, and the values `k7`, `k8` of `r7` and `r8`, which
-the pieces keep (the number of rounds, or a length). -/
-structure Env (c st w sp k7 k8 : BitVec 32) (s : State) : Prop where
-  r7 : s.gpr .r7 = k7
+what the state may access, and the values `fp` of `r11`, our caller's, and `k8`
+of `r8`, which the pieces keep (the number of rounds, or a length). -/
+structure Env (c st w sp fp k8 : BitVec 32) (s : State) : Prop where
+  r7 : s.gpr .r7 = w
   r8 : s.gpr .r8 = k8
   r9 : s.gpr .r9 = c
   r10 : s.gpr .r10 = st
-  r11 : s.gpr .r11 = w
+  r11 : s.gpr .r11 = fp
   sp : s.sp = sp
   perm : Perm c st w s
 
@@ -1059,26 +1059,19 @@ theorem Perm.of_eq {c st w : BitVec 32} {s s' : State} (h : Perm c st w s) (hrd 
   obtain ⟨a, b, d⟩ := h; exact ⟨by rw [hrd, hwr]; exact a, by rw [hwr]; exact b, by rw [hwr]; exact d⟩
 
 /-- An environment, after code that keeps `r7`–`r11`, `sp` and the permissions. -/
-theorem Env.keep {c st w sp k7 k8 : BitVec 32} {s s' : State} (h : Env c st w sp k7 k8 s)
+theorem Env.keep {c st w sp fp k8 : BitVec 32} {s s' : State} (h : Env c st w sp fp k8 s)
     (hg : ∀ r ∈ [Reg.r7, .r8, .r9, .r10, .r11], s'.gpr r = s.gpr r) (hsp : s'.sp = s.sp) (hrd : s'.rd = s.rd)
-    (hwr : s'.wr = s.wr) : Env c st w sp k7 k8 s' :=
+    (hwr : s'.wr = s.wr) : Env c st w sp fp k8 s' :=
   ⟨by rw [hg _ (by simp), h.r7], by rw [hg _ (by simp), h.r8], by rw [hg _ (by simp), h.r9],
     by rw [hg _ (by simp), h.r10], by rw [hg _ (by simp), h.r11], by rw [hsp, h.sp], h.perm.of_eq hrd hwr⟩
 
 /-- An environment, after a call. -/
-theorem Env.of_saved {c st w sp k7 k8 : BitVec 32} {s s' : State} (h : Env c st w sp k7 k8 s)
+theorem Env.of_saved {c st w sp fp k8 : BitVec 32} {s s' : State} (h : Env c st w sp fp k8 s)
     (hg : ∀ r ∈ preserved, r ≠ .lr → s'.gpr r = s.gpr r) (hsp : s'.sp = s.sp) (hrd : s'.rd = s.rd)
-    (hwr : s'.wr = s.wr) : Env c st w sp k7 k8 s' :=
+    (hwr : s'.wr = s.wr) : Env c st w sp fp k8 s' :=
   h.keep (fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl <;> exact hg _ (by decide) (by decide)) hsp hrd hwr
-
-/-- An environment with a new value of `r7`. -/
-theorem Env.set7 {c st w sp k7 k8 k7' : BitVec 32} {s s' : State} (h : Env c st w sp k7 k8 s)
-    (h7 : s'.gpr .r7 = k7') (hg : ∀ r ∈ [Reg.r8, .r9, .r10, .r11], s'.gpr r = s.gpr r) (hsp : s'.sp = s.sp)
-    (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr) : Env c st w sp k7' k8 s' :=
-  ⟨h7, by rw [hg _ (by simp), h.r8], by rw [hg _ (by simp), h.r9],
-    by rw [hg _ (by simp), h.r10], by rw [hg _ (by simp), h.r11], by rw [hsp, h.sp], h.perm.of_eq hrd hwr⟩
 
 namespace Lay
 

@@ -106,9 +106,10 @@ def ror (r : Reg) (n : Nat) : Op2 := if n = 0 then .reg r else .shifted r .ror n
 
 /-! ## A round -/
 
-/-- The register of half `h` of `C[x]`. -/
+/-- The register of half `h` of `C[x]`. The last is `U`, as the rounds leave
+`r11` alone: it is the frame pointer. -/
 def creg (x h : Nat) : Reg :=
-  if h = 0 then [Reg.r2, .r4, .r6, .r8, .r10].getD x .r2 else [Reg.r3, .r5, .r7, .r9, .r11].getD x .r3
+  if h = 0 then [Reg.r2, .r4, .r6, .r8, .r10].getD x .r2 else [Reg.r3, .r5, .r7, .r9, .lr].getD x .r3
 
 /-- The temporaries. -/
 def T : Reg := .r12
@@ -125,30 +126,30 @@ def column (src : Reg) (x h : Nat) : List Instr :=
       [.ldr T src (wOff (x + 5 * y) h),
         .dp .eor (creg x h) (creg x h) (ror T (sub32 (rot (x + 5 * y) h) (colRot x h)))]
 
-/-- The `D[x]` kept in `dst` (the others are in registers). -/
-def dMem (x : Nat) : Bool := x = 0 || x = 3
+/-- The halves of the `D[x]` kept in `dst` (the others are in registers). -/
+def dMem (x h : Nat) : Bool := x = 0 || x = 3 || (x = 4 && h = 1)
 
 /-- Where in `dst`: words of plane 4, which the round writes last. -/
-def dOff (x h : Nat) : Nat := wOff (20 + (if x = 0 then 0 else 2) + h) 1
+def dOff (x h : Nat) : Nat := wOff (if x = 4 then 24 else 20 + (if x = 0 then 0 else 2) + h) 1
 
-/-- `D[x] = C[x - 1] ⊕ ROTL¹(C[x + 1])`: in the registers of `C[x - 1]`, or
-stored in `dst`. -/
+/-- `D[x] = C[x - 1] ⊕ ROTL¹(C[x + 1])`: each half in the register of
+`C[x - 1]`, or stored in `dst`. -/
 def dcol (dst : Reg) (x : Nat) : List Instr :=
   let a := (x + 4) % 5
   let b := (x + 1) % 5
   let e := ror (creg b 1) (sub32 (sub32 (colRot b 1) 1) (colRot a 0))
   let o := ror (creg b 0) (sub32 (colRot b 0) (colRot a 1))
-  if dMem x then
-    [.dp .eor T (creg a 0) e, .str T dst (dOff x 0), .dp .eor T (creg a 1) o, .str T dst (dOff x 1)]
-  else [.dp .eor (creg a 0) (creg a 0) e, .dp .eor (creg a 1) (creg a 1) o]
+  let half (h : Nat) (y : Op2) : List Instr :=
+    if dMem x h then [.dp .eor T (creg a h) y, .str T dst (dOff x h)] else [.dp .eor (creg a h) (creg a h) y]
+  half 0 e ++ half 1 o
 
 /-- The order of the `D[x]`: each after the one that reads the registers it
 overwrites, but the first, which is stored. -/
 def dOrder : List Nat := [0, 2, 4, 1, 3]
 
-/-- The register of `B[x]`: those of `C[2]` and `C[4]`, which hold no `D`,
-and `U`. -/
-def breg (x : Nat) : Reg := [creg 2 0, creg 2 1, creg 4 0, creg 4 1, U].getD x U
+/-- The register of `B[x]`: those of `C[2]`, `C[4]` and the second half of
+`C[3]`, which hold no `D`. -/
+def breg (x : Nat) : Reg := [creg 2 0, creg 2 1, creg 4 0, creg 3 1, U].getD x U
 
 /-- Half `h` of `B[x] = ROTL^ρ(A[piSrc x y] ⊕ D[(x + 3y) mod 5])` for plane
 `y`, rotated left by `rot (x + 5 y) h`: the word of the state rotated to
@@ -157,9 +158,9 @@ def laneB (src dst : Reg) (x y h : Nat) : List Instr :=
   let j := piSrc x y
   let h' := (rotSrc (rhoOff j) h).1
   let u := j % 5
-  let d := if dMem u then T else creg ((u + 4) % 5) h'
+  let d := if dMem u h' then T else creg ((u + 4) % 5) h'
   ([.ldr (breg x) src (wOff j h')] : List Instr) ++
-    (if dMem u then [.ldr T dst (dOff u h')] else []) ++
+    (if dMem u h' then [.ldr T dst (dOff u h')] else []) ++
     [if x = 0 ∧ y = 0 then .dp .eor (breg x) (breg x) (ror d (sub32 (dRot u h') (rot j h')))
       else .dp .eor (breg x) d (ror (breg x) (sub32 (rot j h') (dRot u h')))]
 
@@ -290,8 +291,8 @@ def leave : List Instr := masks +++ (List.range 25).flatMap fun j => ofStored .r
 def lrSave : Nat := 432
 
 /-- The 24 rounds, on the interleaved state in `scratch`: point at the first
-round constant, and run the loop. The rounds use every register but `r0`
-and `r1`, so `lr` is kept in `scratch`. -/
+round constant, and run the loop. The rounds use every register but `r0`,
+`r1` and `r11`, so `lr` is kept in `scratch`. -/
 def rounds : Prog isa :=
   .seq (.block [.str .lr .r1 lrSave, .dp .add T .r1 (.imm 200), .str T .r1 rcPtr])
     (.seq (.loop (.block body) .ne) (.block [.ldr .lr .r1 lrSave]))
@@ -300,7 +301,7 @@ def rounds : Prog isa :=
 also call (`Impl/Sha3/Arm/Stream.lean`), to keep the state interleaved
 across several permutations. They take `state` in `r0` and `scratch` in
 `r1`, as `vg_keccak_f1600` does, and keep them; `enter` and `leave` change
-`r2`–`r8` and `r12`, and the rounds every other register but `lr`. -/
+`r2`–`r8` and `r12`, and the rounds `r2`–`r10` and `r12`. -/
 
 def enterCall : Prog isa := .call "vg_keccak_f1600_enter" (.block enter)
 def roundsCall : Prog isa := .call "vg_keccak_f1600_rounds" rounds

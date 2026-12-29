@@ -217,9 +217,9 @@ def highBitsAt (r : Ptr) (gamma2 : Nat) (out : Ptr) : Prog isa :=
 def lowBitsAt (r : Ptr) (gamma2 : Nat) (out : Ptr) : Prog isa :=
   callR "vg_mldsa_low_bits" P.lowBits [.ptr r, .imm gamma2, .ptr out]
 
-/-- `‖f‖∞ < bound`, and `r11 ← r11 ∧ result`. -/
+/-- `‖f‖∞ < bound`, and `r9 ← r9 ∧ result`. -/
 def normAt (f : Ptr) (bound : Nat) : Prog isa :=
-  .seq (callR "vg_mldsa_norm_lt" P.normLt [.ptr f, .imm bound]) (.block [.dp .and .r11 .r11 (.reg .r0)])
+  .seq (callR "vg_mldsa_norm_lt" P.normLt [.ptr f, .imm bound]) (.block [.dp .and .r9 .r9 (.reg .r0)])
 
 /-- `MakeHint` of `z` and `r` to `h`, and the number of 1s added to `ONES`. -/
 def makeHintAt (z r : Ptr) (gamma2 : Nat) (h : Ptr) : Prog isa :=
@@ -242,10 +242,10 @@ end
 
 /-! ## Branches, entry and exit -/
 
-/-- `t` if `r11 ≠ 0`, and `e` otherwise. -/
-def ifOkElse (t e : Prog isa) : Prog isa := .seq (.block [.cmp .r11 (.imm 0)]) (.ite .ne t e)
+/-- `t` if `r9 ≠ 0`, and `e` otherwise. -/
+def ifOkElse (t e : Prog isa) : Prog isa := .seq (.block [.cmp .r9 (.imm 0)]) (.ite .ne t e)
 
-/-- `c` if `r11 ≠ 0`. -/
+/-- `c` if `r9 ≠ 0`. -/
 def ifOk (c : Prog isa) : Prog isa := ifOkElse c (.block [])
 
 /-- Run checks in order, stopping after the first failed polynomial. -/

@@ -294,7 +294,7 @@ def validLoads : List Instr := [.addSp .r12 0, .ldrSp .r0 (arg 0), .ldrSp .r7 (a
 /-- The validity `v` (`r2`):
 `v = (EM[0] = 0) & (EM[1] = 2) & found & (sep ≥ 10)`, each a bit; the
 selected length `len = AL ^ ((AL ^ L) & -v)` for `L = k - sep - 1`; the
-mask of `r = 1` (`r11`), and `k - len` (`r9`) and `len` masked (`r3`).
+mask of `r = 1` (`r8`), and `k - len` (`r9`) and `len` masked (`r3`).
 `r10` keeps `-v` and `r6` zero. -/
 def validBlock : List Instr :=
   [.ldrb .r2 .r0 0, .dp .sub .r2 .r2 (.imm 1), .mov .r2 (.shifted .r2 .lsr 31),
@@ -304,9 +304,9 @@ def validBlock : List Instr :=
     .dp .and .r2 .r2 (.reg .r3),
     .dp .sub .r3 .r7 (.reg .r5), .dp .sub .r3 .r3 (.imm 1), .dp .eor .r3 .r3 (.reg .r8), .dp .sub .r10 .r6 (.reg .r2),
     .dp .and .r3 .r3 (.reg .r10), .dp .eor .r3 .r3 (.reg .r8),
-    .dp .eor .r11 .r9 (.imm 1), .dp .sub .r11 .r11 (.imm 1), .mov .r11 (.shifted .r11 .lsr 31),
-    .dp .sub .r11 .r6 (.reg .r11),
-    .dp .sub .r9 .r7 (.reg .r3), .dp .and .r3 .r3 (.reg .r11)]
+    .dp .eor .r8 .r9 (.imm 1), .dp .sub .r8 .r8 (.imm 1), .mov .r8 (.shifted .r8 .lsr 31),
+    .dp .sub .r8 .r6 (.reg .r8),
+    .dp .sub .r9 .r7 (.reg .r3), .dp .and .r3 .r3 (.reg .r8)]
 
 /-- `msg_len` in `r1`. -/
 def mlLoad : List Instr := [.addSp .r12 0, .ldrSp .r1 (arg 2)]
@@ -324,7 +324,7 @@ def selInit : List Instr :=
 def selBody : List Instr :=
   [.ldrb .r2 .r0 0, .ldrb .r3 .r1 0, .dp .eor .r2 .r2 (.reg .r3), .dp .and .r2 .r2 (.reg .r10),
     .dp .eor .r2 .r2 (.reg .r3), .dp .sub .r5 .r4 (.reg .r9), .mov .r5 (.shifted .r5 .lsr 31),
-    .dp .sub .r5 .r5 (.imm 1), .dp .and .r5 .r5 (.reg .r11), .dp .and .r2 .r2 (.reg .r5), .strb .r2 .r0 0,
+    .dp .sub .r5 .r5 (.imm 1), .dp .and .r5 .r5 (.reg .r8), .dp .and .r2 .r2 (.reg .r5), .strb .r2 .r0 0,
     addI .r0 .r0 1, addI .r1 .r1 1, addI .r4 .r4 1, .subs .lr .lr (.imm 1)]
 
 def selLoop : Prog isa := .loop (.block selBody) .ne

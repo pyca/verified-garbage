@@ -25,9 +25,9 @@ open VG.Spec.RsaKeyGen (primeSearch primeEntropy PrimeSearchResult)
 
 theorem terminal_ok (s : State) (status : Nat) (hs : status < 256) :
     WP isa (.block (terminal status)) s fun t =>
-      (t.gpr .r9 = 0 ∧ t.gpr .r10 = 0 ∧ t.gpr .r11 = BitVec.ofNat 32 status ∧ t.mem = s.mem) ∧
-        Rest [.r9, .r10, .r11] s t := by
-  refine withRest_all [.r9, .r10, .r11] ?_ (by rfl) (by rfl)
+      (t.gpr .r9 = 0 ∧ t.gpr .r10 = BitVec.ofNat 32 status ∧ t.mem = s.mem) ∧
+        Rest [.r9, .r10] s t := by
+  refine withRest_all [.r9, .r10] ?_ (by rfl) (by rfl)
   unfold terminal
   ffrun [VG.Proof.Ffdh.Arm.encodable_byte (v := BitVec.ofNat 32 status) (by rw [BitVec.toNat_ofNat]; omega_using [hs])]
 
@@ -36,13 +36,12 @@ theorem exhausted_ok {p : SearchPublic} {o s : State} {used : Nat} (h : SearchBa
     (h8 : s.gpr .r8 = BitVec.ofNat 32 used) (hu : used ≤ p.randLen) (tr : List Nat) :
     WP isa exhausted s (SearchDone p o ⟨.exhausted, used, tr⟩) := by
   unfold exhausted
-  refine WP.seq (VG.Arm.WP.mono_syms (terminal_ok s 3 (by decide)) fun u ⟨⟨h9, h10, h11, hm⟩, k⟩ su => ?_)
+  refine WP.seq (VG.Arm.WP.mono_syms (terminal_ok s 3 (by decide)) fun u ⟨⟨h9, h10, hm⟩, k⟩ su => ?_)
   have hb := h.keep k hm su
   refine VG.Arm.WP.mono_syms (zeroOut_ok hb) fun t ⟨⟨hz, hf⟩, kt⟩ st => ?_
   exact ⟨hb.step kt st (by decide) hf (out_changes h.input) (out_apart h.input),
     (kt.gpr .r8 (by decide)).trans ((k.gpr .r8 (by decide)).trans h8),
-    (kt.gpr .r9 (by decide)).trans h9, (kt.gpr .r10 (by decide)).trans h10,
-    (kt.gpr .r11 (by decide)).trans h11, hz, hu, Nat.zero_le _, Nat.zero_le _⟩
+    (kt.gpr .r9 (by decide)).trans h9, (kt.gpr .r10 (by decide)).trans h10, hz, hu, Nat.zero_le _, Nat.zero_le _⟩
 
 theorem add_ofNat32 (a b : Nat) : BitVec.ofNat 32 a + BitVec.ofNat 32 b = BitVec.ofNat 32 (a + b) :=
   (BitVec.ofNat_add a b).symm
@@ -52,9 +51,9 @@ theorem accept_ok {p : SearchPublic} {o s : State} {used n c : Nat} (h : SearchB
     (h8 : s.gpr .r8 = BitVec.ofNat 32 used) (h12 : s.gpr .r12 = BitVec.ofNat 32 n) (hu : used + n ≤ p.randLen)
     (hout : Spec.Rsa.bytesAt s.mem (State.addr p.op) p.len = Spec.Rsa.i2osp c p.len) (tr : List Nat) :
     WP isa (.block accept) s (SearchDone p o ⟨.accepted c, used + n, tr⟩) := by
-  refine VG.Arm.WP.mono_syms (withRest_all [.r8, .r9, .r10, .r11] (Q := fun t => t.gpr .r8 = BitVec.ofNat 32 (used + n) ∧
-    t.gpr .r9 = 0 ∧ t.gpr .r10 = 0 ∧ t.gpr .r11 = 1 ∧ t.mem = s.mem) ?_ (by rfl) (by rfl))
-    fun t ⟨⟨h8', h9, h10, h11, hm⟩, k⟩ st => ⟨h.keep k hm st, h8', h9, h10, h11, by rw [hm]; exact hout, hu,
+  refine VG.Arm.WP.mono_syms (withRest_all [.r8, .r9, .r10] (Q := fun t => t.gpr .r8 = BitVec.ofNat 32 (used + n) ∧
+    t.gpr .r9 = 0 ∧ t.gpr .r10 = 1 ∧ t.mem = s.mem) ?_ (by rfl) (by rfl))
+    fun t ⟨⟨h8', h9, h10, hm⟩, k⟩ st => ⟨h.keep k hm st, h8', h9, h10, by rw [hm]; exact hout, hu,
       Nat.zero_le _, Nat.zero_le _⟩
   unfold accept terminal
   ffrun [h8, h12, add_ofNat32]
@@ -125,8 +124,8 @@ theorem request_ok {s : State} {L left : Nat} (hL : L ≤ 512) (hleft : left ≤
     (h0 : s.gpr .r0 = BitVec.ofNat 32 left) (h1 : s.gpr .r1 = BitVec.ofNat 32 (32769 * L))
     (h5 : s.gpr .r5 = BitVec.ofNat 32 L) :
     WP isa request s fun t =>
-      (t.gpr .r10 = BitVec.ofNat 32 (primeRequest L left) ∧ t.gpr .r11 = 0 ∧ t.mem = s.mem) ∧
-        Rest [.r0, .r2, .r3, .r10, .r11] s t := by
+      (t.gpr .r10 = BitVec.ofNat 32 (8 * primeRequest L left) ∧ t.mem = s.mem) ∧
+        Rest [.r0, .r2, .r3, .r10] s t := by
   unfold request
   refine WP.seq (WP.mono (withRest_all (c := .block [.mov .r2 (.shifted .r5 .lsl 4)]) [.r2]
     (Q := fun t => t.gpr .r2 = BitVec.ofNat 32 (16 * L) ∧ t.mem = s.mem)
@@ -141,15 +140,14 @@ theorem request_ok {s : State} {L left : Nat} (hL : L ≤ 512) (hleft : left ≤
   have h13 : u3.gpr .r1 = BitVec.ofNat 32 (32769 * L) :=
     (k3.gpr .r1 (by decide)).trans ((k2.gpr .r1 (by decide)).trans ((k.gpr .r1 (by decide)).trans h1))
   refine WP.seq (WP.mono (cap_ok (by omega_using [hL, hleft]) (by omega_using [hL]) h03 h13) fun u4 ⟨⟨h04, hm4⟩, k4⟩ => ?_)
-  refine WP.mono (withRest_all (c := .block [.mov .r10 (.reg .r0), .mov .r11 (.imm 0)]) [.r10, .r11]
-    (Q := fun t => t.gpr .r10 = BitVec.ofNat 32 (min (2 * max left (16 * L)) (32769 * L)) ∧ t.gpr .r11 = 0 ∧
-      t.mem = u4.mem) (by ffrun [h04]) (by rfl) (by rfl)) fun t ⟨⟨h10, h11, hmt⟩, kt⟩ => ?_
-  refine ⟨⟨?_, h11, by rw [hmt, hm4, hm3, hm2, hm]⟩,
+  refine WP.mono (withRest_all (c := .block [.mov .r10 (.shifted .r0 .lsl 3)]) [.r10]
+    (Q := fun t => t.gpr .r10 = BitVec.ofNat 32 (min (2 * max left (16 * L)) (32769 * L) * 2 ^ 3) ∧
+      t.mem = u4.mem) (by ffrun [h04, shl32' _ 3 (show min (2 * max left (16 * L)) (32769 * L) * 2 ^ 3 < 2 ^ 32 by omega_using [hL])]) (by rfl) (by rfl)) fun t ⟨⟨h10, hmt⟩, kt⟩ => ?_
+  refine ⟨⟨?_, by rw [hmt, hm4, hm3, hm2, hm]⟩,
     (k.mono (by decide)).trans ((k2.mono (by decide)).trans ((k3.mono (by decide)).trans
       ((k4.mono (by decide)).trans (kt.mono (by decide)))))⟩
-  rw [h10]
-  unfold primeRequest Entropy.request primeEntropy
-  congr 2
+  rw [h10, Nat.mul_comm]
+  rfl
 
 namespace SearchBase
 
@@ -230,8 +228,8 @@ theorem short_ok {p : SearchPublic} {o s : State} {used k : Nat} (h : SearchBase
   · have hz := of_decide_eq_false hz
     rw [ite_eq_right_of_eq_false _ _ (by unfold primeEntropy; exact eq_false (by omega_using [rl, hz]))]
     refine VG.Arm.WP.mono_syms (request_ok hl.2.1 (by omega_using [rl]) h0 h1 ((k'.gpr .r5 (by decide)).trans h.r5))
-      fun t ⟨⟨h10, h11, hmt⟩, kt⟩ st => ⟨hu'.keep kt hmt st, (kt.gpr .r8 (by decide)).trans h8',
-        (kt.gpr .r9 (by decide)).trans ((k'.gpr .r9 (by decide)).trans h9), h10, h11,
+      fun t ⟨⟨h10, hmt⟩, kt⟩ st => ⟨hu'.keep kt hmt st, (kt.gpr .r8 (by decide)).trans h8',
+        (kt.gpr .r9 (by decide)).trans ((k'.gpr .r9 (by decide)).trans h9), h10,
         by rw [hmt, hm]; exact hout, hu, hk, by
           show primeRequest p.len (p.randLen - used) ≤ _
           unfold primeRequest Entropy.request; exact Nat.min_le_right _ _⟩

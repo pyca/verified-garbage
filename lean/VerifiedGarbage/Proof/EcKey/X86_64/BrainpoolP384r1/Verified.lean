@@ -52,6 +52,9 @@ public import VerifiedGarbage.Proof.Ecdsa.X86_64.Layout
 meta import VerifiedGarbage.Proof.Ecdsa.X86_64.Layout
 public import VerifiedGarbage.Impl.Ecdsa.BrainpoolP384r1.X86_64
 meta import VerifiedGarbage.Impl.Ecdsa.BrainpoolP384r1.X86_64
+import VerifiedGarbage.Proof.BrainpoolP384r1.X86_64.Shared
+import VerifiedGarbage.Proof.Framework.X86_64.OutlineVerified
+import VerifiedGarbage.Proof.Framework.X86_64.StackScratchConsts
 
 /-! ### `EcKey.X86_64.BrainpoolP384r1.Contract`, which only this module used -/
 
@@ -324,17 +327,21 @@ theorem pk_patch (s b : State) (hv : Mem) (u : Nat → BitVec 64)
     (by rw [hwr]; simp) (by decide)
   simpa only [pkX86_64, State.patch_gpr, EcKey.bytesAt_patch hb] using hp
 
+theorem pkS_inlineOk : publicKeyBrainpoolP384r1S.InlineOkN 2 = true := by lit_decide
+
 theorem pk_verified (hL : Weierstrass.Law Spec.BrainpoolP384r1.curve) (hI : Weierstrass.X86_64.InvSounds) :
-    Verified X86_64.target publicKeyBrainpoolP384r1
+    Verified X86_64.target publicKeyBrainpoolP384r1S
       (Spec.EcKey.BrainpoolP384r1.inst.publicKeyContract (X86_64.abi.withConsts brainpoolp384r1S.combConsts) 16) :=
-  Verified.of_inlineAll_ct pk_inlineOk (by decide) (pk_x86 hL hI) pk_ct implies16
+  Verified.outlined pk_inlineOk pkS_inlineOk (Proof.BrainpoolP384r1.X86_64.Shared.same publicKeyBrainpoolP384r1) (by decide)
+    (pk_x86 hL hI) pk_ct implies16
     (fun _ h => Sig.clearN_of_pre_consts (d := 1) h) pk_patch
+    fun _ _ _ _ h => Sig.rsp_of_pub (pub_consts.mp h).1
 
 /-! ## Without secret residue -/
 
 
 
-theorem publicKey_codeSp : (publicKeyBrainpoolP384r1).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+theorem publicKey_codeSp : (publicKeyBrainpoolP384r1S).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
 
 /-- `vg_ec_brainpoolp384r1_public_key` as emitted (`Impl.EcKey.X86_64.Fn.publicKeyBrainpoolP384r1`), its cleanup included, meets its contract in
@@ -343,7 +350,7 @@ theorem publicKey_scrubbed.body (hL : Weierstrass.Law Spec.BrainpoolP384r1.curve
     VerifiedScrubbed X86_64.target Impl.EcKey.X86_64.Fn.publicKeyBrainpoolP384r1.body
       (Spec.EcKey.BrainpoolP384r1.publicKeyApi.contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.brainpoolp384r1S.combConsts) 16) 32 :=
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.EcKey.BrainpoolP384r1.publicKeyApi)
-    { code := publicKeyBrainpoolP384r1
+    { code := publicKeyBrainpoolP384r1S
       stack := 16
       verified := pk_verified hL hI
       spSafe := publicKey_codeSp } .sse (EcKey.X86_64.Scrub.publicKeyOut_consts Spec.EcKey.BrainpoolP384r1.inst 16 Impl.Ecdsa.X86_64.brainpoolp384r1S.combConsts)
@@ -351,7 +358,7 @@ theorem publicKey_scrubbed.body (hL : Weierstrass.Law Spec.BrainpoolP384r1.curve
 /-- `publicKey_scrubbed.body` in a frame with a record. -/
 theorem publicKey_scrubbed (hL : Weierstrass.Law Spec.BrainpoolP384r1.curve) (hI : Weierstrass.X86_64.InvSounds) :
     VerifiedScrubbed X86_64.target Impl.EcKey.X86_64.Fn.publicKeyBrainpoolP384r1 (Spec.EcKey.BrainpoolP384r1.publicKeyApi.contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.brainpoolp384r1S.combConsts) (16 + 16)) 32 :=
-  X86_64.Scrub.framed_scrubKs (c := publicKeyBrainpoolP384r1) (n := 16) (publicKey_scrubbed.body hL hI)
+  X86_64.Scrub.framed_scrubKs (c := publicKeyBrainpoolP384r1S) (n := 16) (publicKey_scrubbed.body hL hI)
     ((EcKey.X86_64.Scrub.publicKeyOut_consts Spec.EcKey.BrainpoolP384r1.inst 16 Impl.Ecdsa.X86_64.brainpoolp384r1S.combConsts)) (publicKey_codeSp) (by lit_decide) (Nat.le_refl _) (by lit_decide)
     (hsat := by exact VG.X86_64.sat_constsOf [] (by decide) (by decide) (by decide +kernel) (by decide +kernel) (VG.X86_64.tablesOk_two (by decide) brainpoolp384r1W_length brainpoolp384r1TW_length (by decide)) (by first | trivial | (rw [Curry.apply_const]; trivial)))
 

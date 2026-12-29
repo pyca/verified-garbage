@@ -34,7 +34,7 @@ theorem cmp_ok {u : State} {r : Reg} {n c : Nat} (hr : u.gpr r = BitVec.ofNat 32
   exact congrArg some (sub_eq_beq hn (by omega_using [hc]))
 
 theorem SearchLive.step {p : SearchPublic} {o s t : State} {used k : Nat} (h : SearchLive p o used k s)
-    {ws : List Reg} (kt : Rest ws s t) (syms : t.syms = s.syms) (hws : ∀ r ∈ [Reg.r4, .r5, .r6, .r7, .r8, .r9, .r11], r ∉ ws := by decide)
+    {ws : List Reg} (kt : Rest ws s t) (syms : t.syms = s.syms) (hws : ∀ r ∈ [Reg.r4, .r5, .r6, .r7, .r8, .r9, .r10], r ∉ ws := by decide)
     {rs : List Region} (hf : Frame rs s.mem t.mem) (hsub : ∀ r ∈ rs, ∃ q ∈ changes o, Region.Sub r q)
     (happ : ∀ r ∈ rs, Region.Disjoint ⟨State.addr p.S1 + BitVec.ofNat 64 0, 40 - 0⟩ r) :
     SearchLive p o used k t :=
@@ -42,7 +42,7 @@ theorem SearchLive.step {p : SearchPublic} {o s t : State} {used k : Nat} (h : S
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢
       rcases hr with rfl | rfl | rfl | rfl <;> simp)) hf hsub happ, h.used_le, h.remaining_le,
     (kt.gpr .r8 (hws _ (by simp))).trans h.r8, (kt.gpr .r9 (hws _ (by simp))).trans h.r9,
-    (kt.gpr .r11 (hws _ (by simp))).trans h.r11⟩
+    (kt.gpr .r10 (hws _ (by simp))).trans h.r10⟩
 
 /-- The candidate, or the short tape without it. -/
 theorem candidateStep_ok (c : Cand) {p : SearchPublic} {o s : State} {final : PrimeSearchResult} {used k : Nat}
@@ -84,6 +84,13 @@ theorem candidateStep_ok (c : Cand) {p : SearchPublic} {o s : State} {final : Pr
   · have z := of_decide_eq_false z
     exact WP.seq (WP.mono (candidateRun_ok c hu' (by omega_using [hv, z])) fun t ⟨ht, hp⟩ => classify_ok ht hp hk hfin (by omega_using [hv, z]))
 
+theorem SearchDone.request_lt {p : SearchPublic} {o s : State} {r : PrimeSearchResult} (h : SearchDone p o r s) :
+    requested p.len r < 2 ^ 25 := by
+  have hb := h.bounds.2.2
+  have hv := h.input.len_valid
+  unfold primeEntropy at hb
+  omega_using [hb, hv]
+
 theorem status_lt (r : PrimeSearchResult) : r.status < 4 ∧ r.status ≠ 2 := by
   unfold Spec.Entropy.Result.status Spec.Entropy.Outcome.status; split <;> decide
 
@@ -119,17 +126,17 @@ theorem iteration_ok (c : Cand) {p : SearchPublic} {o s : State} {final : PrimeS
   split at ht
   · rename_i hc
     simp only [hc, ↓reduceIte]
-    refine VG.Arm.WP.mono_syms (cmp_ok (c := 4) (n := 4) ht.1.r11 (by decide) (by decide)) fun t ⟨⟨et, hmt⟩, kt⟩ st =>
+    refine VG.Arm.WP.mono_syms (cmp_ok (c := 4) (n := 4) ht.1.r10 (by decide) (by decide)) fun t ⟨⟨et, hmt⟩, kt⟩ st =>
       ⟨et, ht.1.keep kt hmt st, ht.2⟩
   · rename_i hc
     simp only [hc, ↓reduceIte]
     have st := status_lt final
-    refine VG.Arm.WP.mono_syms (cmp_ok (c := 4) ht.r11 (by omega_using [st]) (by decide)) fun t ⟨⟨et, hmt⟩, kt⟩ syms => ⟨?_, ?_⟩
+    have req := ht.request_lt
+    refine VG.Arm.WP.mono_syms (cmp_ok (c := 4) ht.r10 (by omega_using [st, req]) (by decide)) fun t ⟨⟨et, hmt⟩, kt⟩ syms => ⟨?_, ?_⟩
     · change isa.eval .eq t = some false
       rw [et, decide_eq_false (by omega_using [st])]
     · exact ⟨ht.toSearchBase.keep kt hmt syms, (kt.gpr .r8 (by decide)).trans ht.r8,
-        (kt.gpr .r9 (by decide)).trans ht.r9, (kt.gpr .r10 (by decide)).trans ht.r10,
-        (kt.gpr .r11 (by decide)).trans ht.r11, by rw [hmt]; exact ht.output, ht.bounds⟩
+        (kt.gpr .r9 (by decide)).trans ht.r9, (kt.gpr .r10 (by decide)).trans ht.r10, by rw [hmt]; exact ht.output, ht.bounds⟩
 
 theorem candUsed_le {p : SearchPublic} {o : State} {used : Nat} (h : SearchInput p o) (hu : used ≤ p.randLen) :
     used + candUsed p o used ≤ p.randLen := by

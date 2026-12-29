@@ -14,11 +14,11 @@ meta import VerifiedGarbage.Proof.Framework.RegionsSub
 namespace VG.Proof.Rsa.Arm.Recover
 open VG VG.Arm VG.Impl.Rsa.Arm.Keys VG.Impl.Rsa.Arm.Recover
 
-theorem storeP_taint : ∃ hc, (VG.Taint.check taint (Taint.ofRegs [.r7, .r8, .r9, .r10, .r11])
+theorem storeP_taint : ∃ hc, (VG.Taint.check taint (Taint.ofRegs [.r7, .r8, .r9, .r10, .r5])
     (VG.Impl.Rsa.Arm.CrtValues.store 5) hc).isSome = true :=
   ⟨_, by taint_decide⟩
 
-theorem storeQ_taint : ∃ hc, (VG.Taint.check taint (Taint.ofRegs [.r7, .r8, .r9, .r10, .r11])
+theorem storeQ_taint : ∃ hc, (VG.Taint.check taint (Taint.ofRegs [.r7, .r8, .r9, .r10, .r5])
     (VG.Impl.Rsa.Arm.CrtValues.store 6) hc).isSome = true :=
   ⟨_, by taint_decide⟩
 

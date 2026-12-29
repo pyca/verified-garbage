@@ -165,16 +165,16 @@ theorem ivUnstash_ok {s : State} (h : Room s) :
 
 /-! ## CBC decryption's blocks out -/
 
-/-- A state word, XORed with `q`, to a word of the data. -/
+/-- A state word, XORed with `q`, over a word of the data, which `q` takes. -/
 theorem xorOut_ok {v : State} (hv : Room v) {D : BitVec 32} {k : Nat} (hd : Data v D k) {q : Reg}
-    (hq : q ≠ .r7) {a c slot x : Nat}
+    (hq : q ≠ .r7) (hq3 : .r3 ≠ q) (hq5 : .r5 ≠ q) {a c slot x : Nat}
     (h4 : v.gpr .r4 + BitVec.ofNat 32 a = v.gpr .r3 + BitVec.ofNat 32 (4 * slot)) (ha : a < 4096)
     (hs : slot < 256) (h5 : v.gpr .r5 + BitVec.ofNat 32 c = D + BitVec.ofNat 32 x) (hc : c < 4096)
     (hx : x + 4 ≤ 8 * k) :
-    ∃ v', runBlock isa [.ldr .r7 .r4 a, .dp .eor .r7 .r7 (.reg q), .str .r7 .r5 c] v = some v' ∧
-      dw v'.mem D x = fw v slot ^^^ v.gpr q ∧
+    ∃ v', runBlock isa [.ldr .r7 .r4 a, .dp .eor .r7 .r7 (.reg q), .ldr q .r5 c, .str .r7 .r5 c] v = some v' ∧
+      dw v'.mem D x = fw v slot ^^^ v.gpr q ∧ v'.gpr q = dw v.mem D x ∧
       (∀ y, y + 4 ≤ 8 * k → x + 4 ≤ y ∨ y + 4 ≤ x → dw v'.mem D y = dw v.mem D y) ∧
-      (∀ r, r ≠ .r7 → v'.gpr r = v.gpr r) ∧ (∀ j < 256, fw v' j = fw v j) ∧
+      (∀ r, r ≠ .r7 → r ≠ q → v'.gpr r = v.gpr r) ∧ (∀ j < 256, fw v' j = fw v j) ∧
       v'.rd = v.rd ∧ v'.wr = v.wr ∧ Frame [⟨State.addr D, 8 * k⟩] v.mem v'.mem := by
   have e₁ := exec_ldrAt hv (t := .r7) (r := .r4) (off := a) (k := slot) h4 ha hs
   let v₁ := v.setReg .r7 (fw v slot)
@@ -185,28 +185,34 @@ theorem xorOut_ok {v : State} (hv : Room v) {D : BitVec 32} {k : Nat} (hd : Data
     (RegUpd.gpr_setReg_of_ne _ _ hr).trans (k₁ r hr)
   have val : v₂.gpr .r7 = fw v slot ^^^ v.gpr q := by
     rw [RegUpd.gpr_setReg_self, RegUpd.gpr_setReg_self, k₁ q hq]; rfl
-  have hv₂ : Room v₂ := hv.congr (k₂ _ (by decide)) rfl
   have hd₂ : Data v₂ D k := hd.congr (k₂ _ (by decide)) rfl
-  have e₃ := exec_strData hd₂ (t := .r7) (r := .r5) (off := c) (x := x) (by rw [k₂ _ (by decide), h5]) hc hx
-  refine ⟨stD v₂ D x (v₂.gpr .r7), by
+  have e₃ := exec_ldrData hd₂ (t := q) (r := .r5) (off := c) (x := x) (by rw [k₂ _ (by decide), h5]) hc hx
+  let v₃ := v₂.setReg q (dw v₂.mem D x)
+  have k₃ : ∀ r, r ≠ .r7 → r ≠ q → v₃.gpr r = v.gpr r := fun r hr hrq =>
+    (RegUpd.gpr_setReg_of_ne _ _ hrq).trans (k₂ r hr)
+  have val₃ : v₃.gpr .r7 = fw v slot ^^^ v.gpr q := (RegUpd.gpr_setReg_of_ne _ _ hq.symm).trans val
+  have hv₃ : Room v₃ := hv.congr (k₃ _ (by decide) hq3) rfl
+  have hd₃ : Data v₃ D k := hd.congr (k₃ _ (by decide) hq3) rfl
+  have e₄ := exec_strData hd₃ (t := .r7) (r := .r5) (off := c) (x := x)
+    (by rw [k₃ _ (by decide) hq5, h5]) hc hx
+  refine ⟨stD v₃ D x (v₃.gpr .r7), by
     rw [runBlock_cons, e₁, runStep_some, runBlock_cons, e₂, runStep_some, runBlock_cons, e₃, runStep_some,
-      runBlock_nil], (dw_stD_self _ _ _ _).trans val, fun y hy hxy => dw_stD hd₂ _ hx hy hxy,
-    fun r hr => (gpr_stD _ _ _ _ r).trans (k₂ r hr), fun j hj => ?_, rfl, rfl, stD_frame hd₂ hx _⟩
-  rw [fw_stD hv₂ hd₂ hx _ hj]
-  exact (fw_setReg _ (by decide) _ _).trans (fw_setReg _ (by decide) _ _)
+      runBlock_cons, e₄, runStep_some, runBlock_nil], (dw_stD_self _ _ _ _).trans val₃,
+    (gpr_stD _ _ _ _ q).trans (RegUpd.gpr_setReg_self _ _ _), fun y hy hxy => dw_stD hd₃ _ hx hy hxy,
+    fun r hr hrq => (gpr_stD _ _ _ _ r).trans (k₃ r hr hrq), fun j hj => ?_, rfl, rfl, stD_frame hd₃ hx _⟩
+  rw [fw_stD hv₃ hd₃ hx _ hj]
+  exact (fw_setReg _ hq3.symm _ _).trans ((fw_setReg _ (by decide) _ _).trans (fw_setReg _ (by decide) _ _))
 
 /-- The body of CBC decryption's copy out, but for the count. -/
 def cbcMove : List Instr :=
-  [.ldr .r11 .r5 0, .ldr .lr .r5 4,
-   .ldr .r7 .r4 0, .dp .eor .r7 .r7 (.reg .r9), .str .r7 .r5 0,
-   .ldr .r7 .r4 128, .dp .eor .r7 .r7 (.reg .r10), .str .r7 .r5 4,
-   .mov .r9 (.reg .r11), .mov .r10 (.reg .lr)]
+  [.ldr .r7 .r4 0, .dp .eor .r7 .r7 (.reg .r9), .ldr .r9 .r5 0, .str .r7 .r5 0,
+   .ldr .r7 .r4 128, .dp .eor .r7 .r7 (.reg .r10), .ldr .r10 .r5 4, .str .r7 .r5 4]
 
 theorem cbcOutBody_eq : cbcOutBody = cbcMove ++ copyNext := rfl
 
 /-- The registers CBC decryption's copy out leaves alone. -/
 abbrev cbcKept (r : Reg) : Prop :=
-  r ≠ .r4 ∧ r ≠ .r5 ∧ r ≠ .r6 ∧ r ≠ .r7 ∧ r ≠ .r9 ∧ r ≠ .r10 ∧ r ≠ .r11 ∧ r ≠ .lr
+  r ≠ .r4 ∧ r ≠ .r5 ∧ r ≠ .r6 ∧ r ≠ .r7 ∧ r ≠ .r9 ∧ r ≠ .r10
 
 theorem cbcMove_ok {v : State} (hv : Room v) {D : BitVec 32} {k : Nat} (hd : Data v D k) {i : Nat}
     (hi : i < 32) (hik : i < k) (h4 : v.gpr .r4 = v.gpr .r3 + BitVec.ofNat 32 (4 * (8 + i)))
@@ -218,64 +224,28 @@ theorem cbcMove_ok {v : State} (hv : Room v) {D : BitVec 32} {k : Nat} (hd : Dat
       (∀ y, y + 4 ≤ 8 * k → y + 4 ≤ 8 * i ∨ 8 * i + 8 ≤ y → dw v'.mem D y = dw v.mem D y) ∧
       (∀ r, cbcKept r ∨ r = .r4 ∨ r = .r5 ∨ r = .r6 → v'.gpr r = v.gpr r) ∧
       v'.rd = v.rd ∧ v'.wr = v.wr ∧ Frame [⟨State.addr D, 8 * k⟩] v.mem v'.mem := by
-  -- the block's ciphertext words
-  have e₁ := exec_ldrData hd (t := .r11) (r := .r5) (off := 0) (x := 8 * i)
-    (by rw [h5, BitVec.add_zero]) (by decide) (by omega_using [hik])
-  let v₁ := v.setReg .r11 (dw v.mem D (8 * i))
-  have k₁ : ∀ r, r ≠ .r11 → v₁.gpr r = v.gpr r := fun r hr => RegUpd.gpr_setReg_of_ne _ _ hr
-  have e₂ := exec_ldrData (hd.congr (k₁ _ (by decide)) rfl) (t := .lr) (r := .r5) (off := 4) (x := 8 * i + 4)
-    (by rw [k₁ _ (by decide), h5, add_ofNat_ofNat]) (by decide) (by omega_using [hik])
-  let v₂ := v₁.setReg .lr (dw v₁.mem D (8 * i + 4))
-  have k₂ : ∀ r, r ≠ .r11 → r ≠ .lr → v₂.gpr r = v.gpr r := fun r h11 hlr =>
-    (RegUpd.gpr_setReg_of_ne _ _ hlr).trans (k₁ r h11)
-  have c11 : v₂.gpr .r11 = dw v.mem D (8 * i) :=
-    (RegUpd.gpr_setReg_of_ne _ _ (by decide)).trans (RegUpd.gpr_setReg_self _ _ _)
-  have clr : v₂.gpr .lr = dw v.mem D (8 * i + 4) := RegUpd.gpr_setReg_self _ _ _
-  have hv₂ : Room v₂ := hv.congr (k₂ _ (by decide) (by decide)) rfl
-  have hd₂ : Data v₂ D k := hd.congr (k₂ _ (by decide) (by decide)) rfl
-  have fw₂ : ∀ j, fw v₂ j = fw v j := fun j =>
-    (fw_setReg _ (by decide) _ _).trans (fw_setReg _ (by decide) _ _)
-  -- the two words out
-  obtain ⟨v₃, run₃, d₃, o₃, k₃, f₃, rd₃, wr₃, fr₃⟩ := xorOut_ok hv₂ hd₂ (q := .r9) (by decide) (a := 0) (c := 0)
-    (slot := 8 + i) (x := 8 * i)
-    (by rw [k₂ _ (by decide) (by decide), k₂ _ (by decide) (by decide), h4, BitVec.add_zero]) (by decide)
-    (by omega_using [hi]) (by rw [k₂ _ (by decide) (by decide), h5, BitVec.add_zero]) (by decide)
+  obtain ⟨v₃, run₃, d₃, q₃, o₃, k₃, f₃, rd₃, wr₃, fr₃⟩ := xorOut_ok hv hd (q := .r9) (by decide) (by decide)
+    (by decide) (a := 0) (c := 0) (slot := 8 + i) (x := 8 * i) (by rw [h4, BitVec.add_zero]) (by decide)
+    (by omega_using [hi]) (by rw [h5, BitVec.add_zero]) (by decide) (by omega_using [hik])
+  have hv₃ : Room v₃ := hv.congr (k₃ _ (by decide) (by decide)) wr₃
+  have hd₃ : Data v₃ D k := hd.congr (k₃ _ (by decide) (by decide)) wr₃
+  obtain ⟨v₄, run₄, d₄, q₄, o₄, k₄, f₄, rd₄, wr₄, fr₄⟩ := xorOut_ok hv₃ hd₃ (q := .r10) (by decide) (by decide)
+    (by decide) (a := 128) (c := 4) (slot := 40 + i) (x := 8 * i + 4)
+    (by rw [k₃ _ (by decide) (by decide), k₃ _ (by decide) (by decide), h4, ptr4hi]) (by decide)
+    (by omega_using [hi]) (by rw [k₃ _ (by decide) (by decide), h5, add_ofNat_ofNat]) (by decide)
     (by omega_using [hik])
-  have hv₃ : Room v₃ := hv₂.congr (k₃ _ (by decide)) wr₃
-  have hd₃ : Data v₃ D k := hd₂.congr (k₃ _ (by decide)) wr₃
-  obtain ⟨v₄, run₄, d₄, o₄, k₄, f₄, rd₄, wr₄, fr₄⟩ := xorOut_ok hv₃ hd₃ (q := .r10) (by decide) (a := 128)
-    (c := 4) (slot := 40 + i) (x := 8 * i + 4)
-    (by rw [k₃ _ (by decide), k₃ _ (by decide), k₂ _ (by decide) (by decide), k₂ _ (by decide) (by decide), h4,
-      ptr4hi]) (by decide) (by omega_using [hi])
-    (by rw [k₃ _ (by decide), k₂ _ (by decide) (by decide), h5, add_ofNat_ofNat]) (by decide)
-    (by omega_using [hik])
-  -- the ciphertext words, for the next block
-  have e₅ := exec_mov (s := v₄) (d := .r9) (o := .reg .r11) (op2_reg _ _)
-  let v₅ := v₄.setReg .r9 (v₄.gpr .r11)
-  have e₆ := exec_mov (s := v₅) (d := .r10) (o := .reg .lr) (op2_reg _ _)
-  have k₄' : ∀ r, r ≠ .r7 → r ≠ .r11 → r ≠ .lr → v₄.gpr r = v.gpr r := fun r h7 h11 hlr =>
-    (k₄ r h7).trans ((k₃ r h7).trans (k₂ r h11 hlr))
-  refine ⟨v₅.setReg .r10 (v₅.gpr .lr), runBlock_cat_some (a := [.ldr .r11 .r5 0, .ldr .lr .r5 4]) (by
-      rw [runBlock_cons, e₁, runStep_some, runBlock_cons, e₂, runStep_some, runBlock_nil])
-    (runBlock_cat_some (a := [.ldr .r7 .r4 0, .dp .eor .r7 .r7 (.reg .r9), .str .r7 .r5 0]) run₃
-      (runBlock_cat_some (a := [.ldr .r7 .r4 128, .dp .eor .r7 .r7 (.reg .r10), .str .r7 .r5 4]) run₄ (by
-        rw [runBlock_cons, e₅, runStep_some, runBlock_cons, e₆, runStep_some, runBlock_nil]))),
+  refine ⟨v₄, runBlock_cat_some
+      (a := [.ldr .r7 .r4 0, .dp .eor .r7 .r7 (.reg .r9), .ldr .r9 .r5 0, .str .r7 .r5 0]) run₃ run₄,
     ?_, ?_, ?_, ?_, fun y hy hsep => ?_, fun r hr => ?_, rd₄.trans rd₃, wr₄.trans wr₃, fr₃.trans fr₄⟩
-  · rw [RegUpd.gpr_setReg_of_ne _ _ (by decide), RegUpd.gpr_setReg_self, k₄ _ (by decide), k₃ _ (by decide), c11]
-  · rw [RegUpd.gpr_setReg_self, RegUpd.gpr_setReg_of_ne _ _ (by decide), k₄ _ (by decide), k₃ _ (by decide), clr]
-  · show dw v₄.mem D (8 * i) = _
-    rw [o₄ _ (by omega_using [hik]) (by omega_using []), d₃, fw₂, k₂ _ (by decide) (by decide)]
-  · show dw v₄.mem D (8 * i + 4) = _
-    rw [d₄, f₃ _ (by omega_using [hi]), fw₂, k₃ _ (by decide), k₂ _ (by decide) (by decide)]
-  · show dw v₄.mem D y = _
-    rw [o₄ y hy (by omega_using [hsep]), o₃ y hy (by omega_using [hsep])]
-    rfl
+  · rw [k₄ _ (by decide) (by decide), q₃]
+  · rw [q₄, o₃ _ (by omega_using [hik]) (by omega_using [])]
+  · rw [o₄ _ (by omega_using [hik]) (by omega_using []), d₃]
+  · rw [d₄, f₃ _ (by omega_using [hi]), k₃ _ (by decide) (by decide)]
+  · rw [o₄ y hy (by omega_using [hsep]), o₃ y hy (by omega_using [hsep])]
   · have h9 : r ≠ .r9 := by rcases hr with h | h | h | h <;> first | exact h.2.2.2.2.1 | (subst h; decide)
-    have h10 : r ≠ .r10 := by rcases hr with h | h | h | h <;> first | exact h.2.2.2.2.2.1 | (subst h; decide)
+    have h10 : r ≠ .r10 := by rcases hr with h | h | h | h <;> first | exact h.2.2.2.2.2 | (subst h; decide)
     have h7 : r ≠ .r7 := by rcases hr with h | h | h | h <;> first | exact h.2.2.2.1 | (subst h; decide)
-    have h11 : r ≠ .r11 := by rcases hr with h | h | h | h <;> first | exact h.2.2.2.2.2.2.1 | (subst h; decide)
-    have hlr : r ≠ .lr := by rcases hr with h | h | h | h <;> first | exact h.2.2.2.2.2.2.2 | (subst h; decide)
-    rw [RegUpd.gpr_setReg_of_ne _ _ h10, RegUpd.gpr_setReg_of_ne _ _ h9, k₄' r h7 h11 hlr]
+    rw [k₄ r h7 h10, k₃ r h7 h9]
 
 /-- The chaining value before block `i` of the batch, as words: the chaining
 value's, or the block before's. -/
@@ -361,7 +331,7 @@ theorem cbcOut_ok {s : State} (h : Room s) {D I : BitVec 32} {k : Nat} (hd : Dat
   have I0 : CbcOut s D I k 0 s₂ :=
     ⟨by rw [pk _ (by decide) (by decide), i4], by rw [pk _ (by decide) (by decide), i5, hD],
       by rw [pk _ (by decide) (by decide), i6, hc]; rfl, by rw [p9, im]; rfl, by rw [p10, im]; rfl,
-      fun r hr => (pk r hr.2.2.2.2.1 hr.2.2.2.2.2.1).trans (ik r hr.1 hr.2.1 hr.2.2.1),
+      fun r hr => (pk r hr.2.2.2.2.1 hr.2.2.2.2.2).trans (ik r hr.1 hr.2.1 hr.2.2.1),
       fun b hb => by omega, fun y _ _ => by rw [pm, im], prd.trans ird, pwr.trans iwr,
       by rw [pm, im]; exact Frame.refl _ _⟩
   apply WP.seq
@@ -725,7 +695,7 @@ theorem cfbIn_step {s : State} (h : Room s) {D I : BitVec 32} {n k : Nat} (hd : 
     congr 1
   · rw [nk _ (by decide) (by decide) (by decide), n9, prevW_succ, J.data _ (by omega_using [hi, hkn])]
   · rw [nk _ (by decide) (by decide) (by decide), n10, prevW_succ, J.data _ (by omega_using [hi, hkn])]
-  · rw [nk r hr.1 hr.2.1 hr.2.2.1, k₁ r hr.2.2.2.2.1 hr.2.2.2.2.2.1, J.keep r hr]
+  · rw [nk r hr.1 hr.2.1 hr.2.2.1, k₁ r hr.2.2.2.2.1 hr.2.2.2.2.2, J.keep r hr]
   · rw [fwv _ (by omega_using [hb, hi, hk]), fwv _ (by omega_using [hb, hi, hk])]
     by_cases e : b = i
     · subst e
@@ -763,7 +733,7 @@ theorem cfbIn_ok {s : State} (h : Room s) {D I : BitVec 32} {n k : Nat} (hd : Da
   have I0 : CfbIn s D I n k 0 s₂ :=
     ⟨by rw [pk _ (by decide) (by decide), i4], by rw [pk _ (by decide) (by decide), i5, hD],
       by rw [pk _ (by decide) (by decide), i6, hc]; rfl, by rw [p9, im]; rfl, by rw [p10, im]; rfl,
-      fun r hr => (pk r hr.2.2.2.2.1 hr.2.2.2.2.2.1).trans (ik r hr.1 hr.2.1 hr.2.2.1),
+      fun r hr => (pk r hr.2.2.2.2.1 hr.2.2.2.2.2).trans (ik r hr.1 hr.2.1 hr.2.2.1),
       fun b hb => by omega, fun x _ => by rw [pm, im], prd.trans ird, pwr.trans iwr,
       by rw [pm, im]; exact Frame.refl _ _⟩
   apply WP.seq

@@ -49,18 +49,18 @@ vg_aes_blocks_keys:
 	lsr r10, r10, #16
 	eor r3, r3, r10, ror #16
 	eor r7, r7, r10, ror #16
-	movw r11, #65280
-	movt r11, #65280
+	movw r2, #65280
+	movt r2, #65280
 	eor r0, r1, r7
-	and r0, r0, r11
+	and r0, r0, r2
 	eor r10, r7, r5
-	and r10, r10, r11
+	and r10, r10, r2
 	eor r7, r7, r10
 	eor r10, r5, r3
-	and r10, r10, r11
+	and r10, r10, r2
 	eor r5, r5, r10
 	eor r10, r3, r1
-	and r10, r10, r11
+	and r10, r10, r2
 	eor r3, r3, r10
 	eor r1, r1, r0
 24:
@@ -70,52 +70,52 @@ vg_aes_blocks_keys:
 	bne 25f
 	b 26f
 25:
-	movw r11, #65280
-	movt r11, #65280
+	movw r2, #65280
+	movt r2, #65280
 	eor r10, r1, r5
-	and r10, r10, r11
+	and r10, r10, r2
 	eor r1, r1, r10
 	eor r5, r5, r10
 	eor r10, r3, r7
-	and r10, r10, r11
+	and r10, r10, r2
 	eor r3, r3, r10
 	eor r7, r7, r10
 26:
-	movw r11, #3855
-	movt r11, #3855
+	movw r0, #3855
+	movt r0, #3855
 	eor r10, r5, r1, lsr #4
-	and r10, r10, r11
+	and r10, r10, r0
 	eor r5, r5, r10
 	eor r1, r1, r10, ror #28
 	eor r10, r7, r3, lsr #4
-	and r10, r10, r11
+	and r10, r10, r0
 	eor r7, r7, r10
 	eor r3, r3, r10, ror #28
-	movw r11, #13107
-	movt r11, #13107
+	movw r0, #13107
+	movt r0, #13107
 	eor r10, r3, r1, lsr #2
-	and r10, r10, r11
+	and r10, r10, r0
 	eor r3, r3, r10
 	eor r1, r1, r10, ror #30
 	eor r10, r7, r5, lsr #2
-	and r10, r10, r11
+	and r10, r10, r0
 	eor r7, r7, r10
 	eor r5, r5, r10, ror #30
-	movw r11, #21845
-	movt r11, #21845
-	and r0, r1, r11
+	movw r10, #21845
+	movt r10, #21845
+	and r0, r1, r10
 	eor r1, r1, r0
 	eor r0, r0, r0, ror #31
 	eor r1, r1, r1, lsr #1
-	and r2, r3, r11
+	and r2, r3, r10
 	eor r3, r3, r2
 	eor r2, r2, r2, ror #31
 	eor r3, r3, r3, lsr #1
-	and r4, r5, r11
+	and r4, r5, r10
 	eor r5, r5, r4
 	eor r4, r4, r4, ror #31
 	eor r5, r5, r5, lsr #1
-	and r6, r7, r11
+	and r6, r7, r10
 	eor r7, r7, r6
 	eor r6, r6, r6, ror #31
 	eor r7, r7, r7, lsr #1

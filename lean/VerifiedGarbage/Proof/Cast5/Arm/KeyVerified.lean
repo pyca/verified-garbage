@@ -389,7 +389,7 @@ theorem postE_ok {m0 : Mem} {cb kb : BitVec 32} {u : State} {k : KSt} (h : KS m0
   obtain v0 : u.gpr .r8 = v 0 := hv 0 (by decide)
   obtain v1 : u.gpr .r9 = v 1 := hv 1 (by decide)
   obtain v2 : u.gpr .r10 = v 2 := hv 2 (by decide)
-  obtain v3 : u.gpr .r11 = v 3 := hv 3 (by decide)
+  obtain v3 : u.gpr .r7 = v 3 := hv 3 (by decide)
   simp only [Step.post]
   unfold extraOff
   crun [h.r12, aS, inS, v0, v1, v2, v3]
@@ -408,9 +408,9 @@ theorem postE_ok {m0 : Mem} {cb kb : BitVec 32} {u : State} {k : KSt} (h : KS m0
 /-- The XORs of a line's lookups and its extra lookup, into `r0`. -/
 theorem lineHead_ok {m0 : Mem} {cb kb : BitVec 32} {u : State} {k : KSt} (h : KS m0 cb kb u k) {e : Nat}
     (he : 5 ≤ e ∧ e ≤ 8) :
-    WP isa (.block [.dp .eor .r0 .r8 (.reg .r9), .dp .eor .r0 .r0 (.reg .r10), .dp .eor .r0 .r0 (.reg .r11),
+    WP isa (.block [.dp .eor .r0 .r8 (.reg .r9), .dp .eor .r0 .r0 (.reg .r10), .dp .eor .r0 .r0 (.reg .r7),
       .ldr .r1 .r12 (extraOff + 4 * (8 - e)), .dp .eor .r0 .r0 (.reg .r1)]) u fun w =>
-      w.gpr .r0 = u.gpr .r8 ^^^ u.gpr .r9 ^^^ u.gpr .r10 ^^^ u.gpr .r11 ^^^ k.ex (8 - e) ∧
+      w.gpr .r0 = u.gpr .r8 ^^^ u.gpr .r9 ^^^ u.gpr .r10 ^^^ u.gpr .r7 ^^^ k.ex (8 - e) ∧
       Keep [.r0, .r1] u w ∧ w.mem = u.mem := by
   obtain aS := addr_off h.cfit
   obtain ho : extraOff + 4 * (8 - e) < 256 := by unfold extraOff; omega_arith
@@ -456,7 +456,7 @@ def storeCode : Store → List Instr
   | .key k => [.str .r0 .lr (4 * k)]
 
 theorem post_line (l : Impl.Cast5.Line) (st : Store) :
-    (Step.line l st).post = ([.dp .eor .r0 .r8 (.reg .r9), .dp .eor .r0 .r0 (.reg .r10), .dp .eor .r0 .r0 (.reg .r11),
+    (Step.line l st).post = ([.dp .eor .r0 .r8 (.reg .r9), .dp .eor .r0 .r0 (.reg .r10), .dp .eor .r0 .r0 (.reg .r7),
       .ldr .r1 .r12 (extraOff + 4 * (8 - l.extra.1)), .dp .eor .r0 .r0 (.reg .r1)] : List Instr) ++ wordCode l.word ++
       storeCode st := by
   obtain ⟨main, extra, word⟩ := l
@@ -512,7 +512,7 @@ def stepOk : Step → Bool
 theorem postL_ok {m0 : Mem} {cb kb : BitVec 32} {u : State} {k : KSt} (h : KS m0 cb kb u k)
     {l : Impl.Cast5.Line} {st : Store} (hok : stepOk (.line l st) = true)
     (h8 : u.gpr .r8 = Spec.Cast5.S8 (k.xz.get l.main.2.2.2)) (h9 : u.gpr .r9 = Spec.Cast5.S7 (k.xz.get l.main.2.2.1))
-    (h10 : u.gpr .r10 = Spec.Cast5.S6 (k.xz.get l.main.2.1)) (h11 : u.gpr .r11 = Spec.Cast5.S5 (k.xz.get l.main.1))
+    (h10 : u.gpr .r10 = Spec.Cast5.S6 (k.xz.get l.main.2.1)) (h7 : u.gpr .r7 = Spec.Cast5.S5 (k.xz.get l.main.1))
     {hh : Nat} (hlr : u.gpr .lr = kb + BitVec.ofNat 32 (64 * hh))
     (hkey : ∀ j, st = .key j → k.ws.length = 16 * hh + j ∧ k.ws.length < 32) :
     WP isa (.block (Step.line l st).post) u fun w => KS m0 cb kb w (stepRun (.line l st) k) ∧ Keep [.r0, .r1] u w := by
@@ -532,9 +532,9 @@ theorem postL_ok {m0 : Mem} {cb kb : BitVec 32} {u : State} {k : KSt} (h : KS m0
   obtain hw : KS m0 cb kb w k := hv.update (wk.gpr _ (by decide)) (by rw [wm]; exact hv.mem)
     (fun i hi => by rw [wm]; exact hv.ex i hi) hv.len wk.wr wsy wk.rd
   obtain wv : w.gpr .r0 = lineE k.xz k.ex l := by
-    rw [w0, v0, h8, h9, h10, h11]
+    rw [w0, v0, h8, h9, h10, h7]
     unfold lineE
-    clear hq he hok hl hkey h8 h9 h10 h11
+    clear hq he hok hl hkey h8 h9 h10 h7
     obtain ⟨main, extra, word⟩ := l
     rcases word with _ | ⟨a, q⟩ <;> rfl
   obtain kuw := vk.trans wk
@@ -712,8 +712,8 @@ theorem keyStep_ok {m0 : Mem} {cb kb : BitVec 32} {u : State} {k0 : KSt} {j hh :
     rw [show Reg.r9 = accReg 1 from rfl, ent 1 (by decide) _ v5]; simp only [tableEnt, ofNat_setWidth8]
   obtain a2 : w.gpr .r10 = Spec.Cast5.S6 (kj.xz.get (stepPos st).2.1) := by
     rw [show Reg.r10 = accReg 2 from rfl, ent 2 (by decide) _ v6]; simp only [tableEnt, ofNat_setWidth8]
-  obtain a3 : w.gpr .r11 = Spec.Cast5.S5 (kj.xz.get (stepPos st).1) := by
-    rw [show Reg.r11 = accReg 3 from rfl, ent 3 (by decide) _ v7]; simp only [tableEnt, ofNat_setWidth8]
+  obtain a3 : w.gpr .r7 = Spec.Cast5.S5 (kj.xz.get (stepPos st).1) := by
+    rw [show Reg.r7 = accReg 3 from rfl, ent 3 (by decide) _ v7]; simp only [tableEnt, ofNat_setWidth8]
   obtain kuw : Keep stepRegs u w := (Keep.mono (show Keep [.r4, .r5, .r6, .r7] u v from
     ⟨fun r hr => (vk.gpr r hr).trans (g1 r), vk.rd.trans rd1, vk.wr.trans wr1, vk.sp.trans sp1⟩) (by decide)).trans
     (wk.mono (by decide))

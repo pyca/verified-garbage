@@ -92,7 +92,7 @@ vg_dsa_probable_prime:
 	adc r1, r1, #0
 	lsl lr, r1, #8
 	add lr, lr, #256
-	mov r11, #0
+	mov r9, #0
 	movw r12, #:lower16:({VG_RSA_KEYGEN_TRIAL_PRIMES}
 	movt r12, #:upper16:({VG_RSA_KEYGEN_TRIAL_PRIMES}
 2:
@@ -123,7 +123,8 @@ vg_dsa_probable_prime:
 	mov r0, #21
 	mla r0, r0, r7, r8
 	add r0, r0, #160
-	sub r1, r9, #2
+	lsr r1, r7, #2
+	sub r1, r1, #4
 	mov r2, #0
 24:
 	ldr r5, [r0, #0]
@@ -152,7 +153,7 @@ vg_dsa_probable_prime:
 	sub r6, r6, #1
 	lsr r6, r6, #31
 	orr r5, r5, r6
-	orr r11, r11, r5
+	orr r9, r9, r5
 	lsr r3, r10, #16
 	mov r4, r3
 	mul r5, r3, r4
@@ -174,7 +175,8 @@ vg_dsa_probable_prime:
 	mov r0, #21
 	mla r0, r0, r7, r8
 	add r0, r0, #160
-	sub r1, r9, #2
+	lsr r1, r7, #2
+	sub r1, r1, #4
 	mov r2, #0
 25:
 	ldr r5, [r0, #0]
@@ -203,11 +205,14 @@ vg_dsa_probable_prime:
 	sub r6, r6, #1
 	lsr r6, r6, #31
 	orr r5, r5, r6
-	orr r11, r11, r5
+	orr r9, r9, r5
 	subs lr, lr, #1
 	bne 23b
-	str r11, [r8, #32]
-	cmp r11, #0
+	str r9, [r8, #32]
+	mov r1, r9
+	lsr r9, r7, #2
+	sub r9, r9, #2
+	cmp r1, #0
 	beq 26f
 	mov r3, #0
 	ldr r2, [sp, #8]
@@ -227,16 +232,16 @@ vg_dsa_probable_prime:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 28:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
@@ -253,9 +258,9 @@ vg_dsa_probable_prime:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 29:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
@@ -280,9 +285,9 @@ vg_dsa_probable_prime:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 211:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
@@ -301,9 +306,9 @@ vg_dsa_probable_prime:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 212:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
@@ -312,12 +317,12 @@ vg_dsa_probable_prime:
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 212b
-	mov r11, #0
+	mov r5, #0
 	mov r0, #62
 	mla r0, r0, r7, r8
 	add r0, r0, #160
 	add r1, r0, r9, lsl #2
-	str r11, [r1, #0]
+	str r5, [r1, #0]
 	mov lr, r9
 213:
 	ldr r3, [r0, #0]
@@ -350,9 +355,9 @@ vg_dsa_probable_prime:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	ldr r11, [r8, #72]
+	ldr r5, [r8, #72]
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 214:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
@@ -444,9 +449,9 @@ vg_dsa_probable_prime:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 215:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
@@ -455,12 +460,12 @@ vg_dsa_probable_prime:
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 215b
-	mov r11, #0
+	mov r5, #0
 	mov r0, #64
 	mla r0, r0, r7, r8
 	add r0, r0, #160
 	add r1, r0, r9, lsl #2
-	str r11, [r1, #0]
+	str r5, [r1, #0]
 	mov lr, r9
 216:
 	ldr r3, [r0, #0]
@@ -481,9 +486,9 @@ vg_dsa_probable_prime:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 217:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
@@ -502,9 +507,9 @@ vg_dsa_probable_prime:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 218:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
@@ -513,12 +518,12 @@ vg_dsa_probable_prime:
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 218b
-	mov r11, #0
+	mov r5, #0
 	mov r0, #62
 	mla r0, r0, r7, r8
 	add r0, r0, #160
 	add r1, r0, r9, lsl #2
-	str r11, [r1, #0]
+	str r5, [r1, #0]
 	mov lr, r9
 219:
 	ldr r3, [r0, #0]
@@ -539,9 +544,9 @@ vg_dsa_probable_prime:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	ldr r11, [r8, #80]
+	ldr r5, [r8, #80]
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 220:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
@@ -564,9 +569,9 @@ vg_dsa_probable_prime:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 221:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
@@ -585,9 +590,9 @@ vg_dsa_probable_prime:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 222:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
@@ -596,12 +601,12 @@ vg_dsa_probable_prime:
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 222b
-	mov r11, #0
+	mov r5, #0
 	mov r0, #62
 	mla r0, r0, r7, r8
 	add r0, r0, #160
 	add r1, r0, r9, lsl #2
-	str r11, [r1, #0]
+	str r5, [r1, #0]
 	mov lr, r9
 223:
 	ldr r3, [r0, #0]
@@ -622,9 +627,9 @@ vg_dsa_probable_prime:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	ldr r11, [r8, #84]
+	ldr r5, [r8, #84]
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 224:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
@@ -647,9 +652,9 @@ vg_dsa_probable_prime:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 225:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
@@ -668,9 +673,9 @@ vg_dsa_probable_prime:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 226:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
@@ -679,12 +684,12 @@ vg_dsa_probable_prime:
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 226b
-	mov r11, #0
+	mov r5, #0
 	mov r0, #62
 	mla r0, r0, r7, r8
 	add r0, r0, #160
 	add r1, r0, r9, lsl #2
-	str r11, [r1, #0]
+	str r5, [r1, #0]
 	mov lr, r9
 227:
 	ldr r3, [r0, #0]
@@ -705,9 +710,9 @@ vg_dsa_probable_prime:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	ldr r11, [r8, #88]
+	ldr r5, [r8, #88]
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 228:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
@@ -730,9 +735,9 @@ vg_dsa_probable_prime:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 229:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
@@ -875,9 +880,9 @@ vg_dsa_probable_prime:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 235:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
@@ -923,9 +928,9 @@ vg_dsa_probable_prime:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 236:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
@@ -944,16 +949,16 @@ vg_dsa_probable_prime:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 237:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
@@ -1017,23 +1022,23 @@ vg_dsa_probable_prime:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 243:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 243b
-	str r11, [r8, #60]
+	str r5, [r8, #60]
 	mov r0, #55
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -1044,23 +1049,23 @@ vg_dsa_probable_prime:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 244:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 244b
-	str r11, [r8, #64]
+	str r5, [r8, #64]
 	ldr r1, [r8, #60]
 	eor r1, r1, #1
 	ldr r2, [r8, #64]
@@ -1076,9 +1081,9 @@ vg_dsa_probable_prime:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 245:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]
@@ -1113,9 +1118,9 @@ vg_dsa_probable_prime:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	ldr r11, [r8, #56]
+	ldr r5, [r8, #56]
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 246:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
@@ -1138,9 +1143,9 @@ vg_dsa_probable_prime:
 	mla r12, r12, r7, r8
 	add r12, r12, #160
 	mov lr, r9
-	mov r11, #0
+	mov r5, #0
 	mov r4, #0
-	sub r4, r4, r11
+	sub r4, r4, r5
 247:
 	ldr r1, [r10, #0]
 	str r1, [r0, #0]

@@ -37,10 +37,10 @@ def rowLoop2 : Prog isa := .loop rowBody2 .ne
 /-- Z if the count in `lr` is even. -/
 def rowParity : List Instr := [.dp .and .r2 .lr (.imm 1), .cmp .r2 (.imm 0)]
 
-/-- Add `r1` times `lr` input words at `r12`, plus carry `r11`, into the
+/-- Add `r1` times `lr` input words at `r12`, plus carry `r5`, into the
 same number of accumulator words at `r0`. `lr` must initially be nonzero.
 An odd count takes one word first; the rest go two at a time. The carry out
-remains in `r11`; both pointers finish past their arrays, and `r1` is the
+remains in `r5`; both pointers finish past their arrays, and `r1` is the
 scalar again. -/
 def row : Prog isa :=
   .seq (.block (rowSplit ++ rowParity)) (.seq (.ite .ne rowBody (.block []))

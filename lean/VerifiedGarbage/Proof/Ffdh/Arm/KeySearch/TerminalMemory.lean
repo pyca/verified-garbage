@@ -28,8 +28,8 @@ def terminalMem (m : Mem) (base : BitVec 32) (status : BitVec 32) : Mem :=
 theorem terminal_ok (s : State) {base : BitVec 32} {status : Nat}
     (h : Controller base s) (statusBound : status = 1 ∨ status = 3) :
     WP isa (.block (VG.Impl.Ffdh.Arm.KeySearch.terminal status)) s fun t =>
-      t.mem = terminalMem s.mem base (BitVec.ofNat 32 status) ∧ Rest [.r10, .r11] s t := by
-  refine withRest_all [.r10, .r11] ?_ (by rfl) (by rfl)
+      t.mem = terminalMem s.mem base (BitVec.ofNat 32 status) ∧ Rest [.r10, .lr] s t := by
+  refine withRest_all [.r10, .lr] ?_ (by rfl) (by rfl)
   have addr28 : State.addr (s.gpr .r4 + BitVec.ofNat 32 28) = off (State.addr base) 28 := by
     rw [h.ptr]
     exact VG.Arm.addr_add (by have := h.space.nowrap; omega_using [this])
@@ -46,10 +46,10 @@ def requestMem (m : Mem) (base : BitVec 32) : Mem :=
     (off (State.addr base) 112) (0#32)
 
 theorem requestBlock_ok (s : State) {base : BitVec 32} (h : Controller base s) :
-    WP isa (.block [VG.Impl.Ffdh.Arm.KeySearch.ldf .r10 2, .mov .r11 (.imm 0),
-      VG.Impl.Ffdh.Arm.KeySearch.stf .r10 3, .str .r11 .r4 28, VG.Impl.Ffdh.Arm.KeySearch.stf .r11 14]) s fun t =>
-      t.mem = requestMem s.mem base ∧ Rest [.r10, .r11] s t := by
-  refine withRest_all [.r10, .r11] ?_ (by rfl) (by rfl)
+    WP isa (.block [VG.Impl.Ffdh.Arm.KeySearch.ldf .r10 2, .mov .lr (.imm 0),
+      VG.Impl.Ffdh.Arm.KeySearch.stf .r10 3, .str .lr .r4 28, VG.Impl.Ffdh.Arm.KeySearch.stf .lr 14]) s fun t =>
+      t.mem = requestMem s.mem base ∧ Rest [.r10, .lr] s t := by
+  refine withRest_all [.r10, .lr] ?_ (by rfl) (by rfl)
   have addr28 : State.addr (s.gpr .r4 + BitVec.ofNat 32 28) = off (State.addr base) 28 := by
     rw [h.ptr]
     exact VG.Arm.addr_add (by have := h.space.nowrap; omega_using [this])

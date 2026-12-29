@@ -22,16 +22,16 @@ theorem ret_ok (s : State) (n : BitVec 32) (enc : encodable n = true) :
 
 theorem testFlag_ok (s : State) :
     WP isa VG.Impl.Ffdh.Arm.Domain.testFlag s fun t =>
-      (t.z = (s.gpr .r11 == 0) ∧ t.mem = s.mem) ∧ Rest [] s t := by
+      (t.z = (s.gpr .r5 == 0) ∧ t.mem = s.mem) ∧ Rest [] s t := by
   refine withRest_all [] ?_ (by rfl) (by rfl)
   unfold VG.Impl.Ffdh.Arm.Domain.testFlag
   ffrun []
-  change (s.gpr .r11 - 0#32 == 0#32) = (s.gpr .r11 == 0#32)
+  change (s.gpr .r5 - 0#32 == 0#32) = (s.gpr .r5 == 0#32)
   rw [BitVec.sub_zero]
 
 theorem finishFlag_ok (s : State) :
     WP isa VG.Impl.Ffdh.Arm.Domain.finishFlag s fun t =>
-      (t.gpr .r0 = s.gpr .r11 ∧ t.mem = s.mem) ∧ Rest [.r0] s t := by
+      (t.gpr .r0 = s.gpr .r5 ∧ t.mem = s.mem) ∧ Rest [.r0] s t := by
   refine withRest_all [.r0] ?_ (by rfl) (by rfl)
   unfold VG.Impl.Ffdh.Arm.Domain.finishFlag
   ffrun []

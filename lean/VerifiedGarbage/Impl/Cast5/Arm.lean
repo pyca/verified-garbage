@@ -57,7 +57,7 @@ def idxReg : Nat → Reg
 
 /-- The register of value `k` (0–3) of a scan. -/
 def accReg : Nat → Reg
-  | 0 => .r8 | 1 => .r9 | 2 => .r10 | _ => .r11
+  | 0 => .r8 | 1 => .r9 | 2 => .r10 | _ => .r7
 
 /-- The offset from a group's pointer of word `c` of its row `r`: the
 group's entry `8 r + c` (the pointer is at the lookup's word of the group's
@@ -78,22 +78,21 @@ def lookStart (sym : String) (o : Nat) : List Instr :=
     ([.adrSym .lr sym, .ldr .r0 .r12 (o + 16), .dp .add .lr .lr (.reg .r0)] : List Instr)
 
 /-- Column `c`, if the index's low three bits (in `lr`) are `c`, added to
-`r1`, or to `r3` for a column that holds its word's negation. -/
+`r1`. -/
 def pick (c : Nat) : List Instr :=
   [.dp .eor .r0 .lr (.imm (BitVec.ofNat 32 c)), .dp .sub .r0 .r0 (.imm 1), .mov .r0 (.shifted .r0 .lsr 31),
-   if mlaCol c then .mla .r3 (colReg c) .r0 .r3 else .mla .r1 (colReg c) .r0 .r1]
+   .mla .r1 (colReg c) .r0 .r1]
 
 /-- The index's low three bits into `lr`, and the indices left to their slot. -/
 def pickStart (o : Nat) : List Instr :=
   [.ldr .r2 .r12 (o + 12), .dp .and .lr .r2 (.imm 7), .mov .r2 (.shifted .r2 .lsr 8), .str .r2 .r12 (o + 12),
-   .mov .r1 (.imm 0), .mov .r3 (.imm 0)]
+   .mov .r1 (.imm 0)]
 
-/-- The lookup's value, `r1 - r3`, to the first of the values' slots, the
+/-- The lookup's value, `r1`, to the first of the values' slots, the
 values before it moved up one; then the count of lookups (Z set after the
 fourth). -/
 def lookEnd (o : Nat) : List Instr :=
-  [.dp .sub .r1 .r1 (.reg .r3),
-   .ldr .r0 .r12 (o + 32), .str .r0 .r12 (o + 36), .ldr .r0 .r12 (o + 28), .str .r0 .r12 (o + 32),
+  [.ldr .r0 .r12 (o + 32), .str .r0 .r12 (o + 36), .ldr .r0 .r12 (o + 28), .str .r0 .r12 (o + 32),
    .ldr .r0 .r12 (o + 24), .str .r0 .r12 (o + 28), .str .r1 .r12 (o + 24),
    .ldr .r0 .r12 (o + 16), .dp .add .r0 .r0 (.imm 4), .str .r0 .r12 (o + 16), .cmp .r0 (.imm 16)]
 
@@ -102,15 +101,15 @@ def look (sym : String) (o : Nat) : Prog isa :=
   .seq (.block (lookStart sym o)) (.seq (rows wordOff 1024 (o + 20))
     (.block (pickStart o ++ (List.range 8).flatMap pick ++ lookEnd o)))
 
-/-- The values into `r8`–`r11`, and `r2`, `r3` and `lr` back. -/
+/-- The values into `r8`–`r10` and `r7`, and `r2`, `r3` and `lr` back. -/
 def scanEnd (o : Nat) : List Instr :=
-  [.ldr .r8 .r12 (o + 36), .ldr .r9 .r12 (o + 32), .ldr .r10 .r12 (o + 28), .ldr .r11 .r12 (o + 24),
+  [.ldr .r8 .r12 (o + 36), .ldr .r9 .r12 (o + 32), .ldr .r10 .r12 (o + 28), .ldr .r7 .r12 (o + 24),
    .ldr .r2 .r12 o, .ldr .r3 .r12 (o + 4), .ldr .lr .r12 (o + 8)]
 
 /-- The scan of the table `sym` (256 entries of four words) at the indices
-in `r4`–`r7` (each below 256), into `r8`–`r11`: word `k` of the entry of
+in `r4`–`r7` (each below 256), into `r8`–`r10` and `r7`: word `k` of the entry of
 index `k`. It keeps `r2`, `r3`, `lr` and `r12`, and uses the ten words at
-`o` in the working space at `r12`. Clobbers `r0`, `r1` and `r4`–`r7`. -/
+`o` in the working space at `r12`. Clobbers `r0`, `r1` and `r4`–`r6`. -/
 def scan (sym : String) (o : Nat) : Prog isa :=
   .seq (.block (scanStart o)) (.seq (.loop (look sym o) .ne) (.block (scanEnd o)))
 
@@ -157,12 +156,12 @@ def mix : Nat → List Instr
   | 2 => [.ldr .r1 .lr 0, .dp .eor .r1 .r1 (.reg .r3)]
   | _ => [.ldr .r1 .lr 0, .dp .sub .r1 .r1 (.reg .r3)]
 
-/-- `f` into `r1` from `S1[Ia], S2[Ib], S3[Ic], S4[Id]` in `r11`, `r10`,
+/-- `f` into `r1` from `S1[Ia], S2[Ib], S3[Ic], S4[Id]` in `r7`, `r10`,
 `r9`, `r8`. -/
 def comb : Nat → List Instr
-  | 1 => [.dp .eor .r1 .r11 (.reg .r10), .dp .sub .r1 .r1 (.reg .r9), .dp .add .r1 .r1 (.reg .r8)]
-  | 2 => [.dp .sub .r1 .r11 (.reg .r10), .dp .add .r1 .r1 (.reg .r9), .dp .eor .r1 .r1 (.reg .r8)]
-  | _ => [.dp .add .r1 .r11 (.reg .r10), .dp .eor .r1 .r1 (.reg .r9), .dp .sub .r1 .r1 (.reg .r8)]
+  | 1 => [.dp .eor .r1 .r7 (.reg .r10), .dp .sub .r1 .r1 (.reg .r9), .dp .add .r1 .r1 (.reg .r8)]
+  | 2 => [.dp .sub .r1 .r7 (.reg .r10), .dp .add .r1 .r1 (.reg .r9), .dp .eor .r1 .r1 (.reg .r8)]
+  | _ => [.dp .add .r1 .r7 (.reg .r10), .dp .eor .r1 .r1 (.reg .r9), .dp .sub .r1 .r1 (.reg .r8)]
 
 /-- The code of Type 1, 2 or 3 chosen by the type in its slot. -/
 def byType (f : Nat → List Instr) : Prog isa :=
@@ -299,14 +298,14 @@ def Step.gather : Step → List Instr
   | .extras a b c d => Impl.Cast5.Arm.gather a b c d
   | .line l _ => Impl.Cast5.Arm.gather l.main.1 l.main.2.1 l.main.2.2.1 l.main.2.2.2
 
-/-- What a step does with the four values in `r8`–`r11`: keep them as the
+/-- What a step does with the four values in `r8`–`r10` and `r7`: keep them as the
 group's extra lookups, or XOR them, the line's extra lookup and quadruple
 (if any) into `r0` and store it. -/
 def Step.post : Step → List Instr
   | .extras .. => [.str .r8 .r12 extraOff, .str .r9 .r12 (extraOff + 4), .str .r10 .r12 (extraOff + 8),
-      .str .r11 .r12 (extraOff + 12)]
+      .str .r7 .r12 (extraOff + 12)]
   | .line l st =>
-    ([.dp .eor .r0 .r8 (.reg .r9), .dp .eor .r0 .r0 (.reg .r10), .dp .eor .r0 .r0 (.reg .r11),
+    ([.dp .eor .r0 .r8 (.reg .r9), .dp .eor .r0 .r0 (.reg .r10), .dp .eor .r0 .r0 (.reg .r7),
       .ldr .r1 .r12 (extraOff + 4 * (8 - l.extra.1)), .dp .eor .r0 .r0 (.reg .r1)] : List Instr) ++
     (match l.word with
       | some (a, q) => [.ldr .r1 .r12 (off a + 4 * q), .rev .r1 .r1, .dp .eor .r0 .r0 (.reg .r1)]

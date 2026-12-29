@@ -21,12 +21,12 @@ import VerifiedGarbage.Proof.Rc2.PairMem
 # ECDSA on 32-bit ARM: the setup
 
 `Cfg.setupWith A` loads the working space's base from the stack argument
-into `r12` (`wp_ldrSp`), saves `r4`–`r11` and `lr` at its start (`strs_ok`),
-moves `out` to `lr`, reads `k`, `d` and the hash (`len` bytes each)
+into `r12` (`wp_ldrSp`), saves `r4`–`r11`, `lr` and `out` at its start (`kept`, `strs_ok`),
+reads `k`, `d` and the hash (`len` bytes each)
 big-endian into their slots from the registers `A` names (`setupLoad_ok`),
 shifts the slot `A.hs` holding a hash (`setupShift_ok`), stores the constants
 (`constsCode_ok`: copied from their table, `copyTbl_ok`, a loop of a slot an
-iteration counted down in `r11`) and
+iteration counted down in `r10`) and
 sets the flag to all ones: `setup_ok`, the state `SetupPost` describes.
 -/
 
@@ -121,7 +121,7 @@ theorem setupShift_ok {c : Cfg} (hc : CfgOk c) {hs : Option Nat} (hhs : ShiftOk 
 
 /-- What `copyTbl` may change: the pointers, the counter and the words in
 flight. -/
-abbrev copyClob : List Reg := [.r4, .r5, .r9, .r10, .r11]
+abbrev copyClob : List Reg := [.r4, .r5, .r9, .lr, .r10]
 
 /-- The table `ws` at `A`, as `copyTbl` reads it into `[base + dst]`: the
 range fits the working space and the address space, is readable, holds its
@@ -134,14 +134,14 @@ structure TblAt (s₀ : State) (base : Addr) (sz : Nat) (A : BitVec 32) (ws : Li
   words : ∀ i < ws.length, s₀.mem.readW (State.addr A + BitVec.ofNat 64 (8 * i)) 64 = ws.getD i 0
   sep : Region.Disjoint ⟨State.addr A, 8 * ws.length⟩ ⟨base, sz⟩
 
-/-- `copyTbl`'s invariant, at `r11 = i`: `r10` and `r9` are `P` bytes into the
+/-- `copyTbl`'s invariant, at `r10 = i`: `lr` and `r9` are `P` bytes into the
 table and the working space, the words below `w` are copied, and only the
 copy's range changed. -/
 structure CInv (base : Addr) (sz : Nat) (A : BitVec 32) (ws : List (BitVec 64)) (dst : Nat)
     (s₀ s : State) (i P w : Nat) : Prop where
   scr : Scr s base sz
-  r11 : s.gpr .r11 = BitVec.ofNat 32 i
-  r10 : s.gpr .r10 = A + BitVec.ofNat 32 P
+  r10 : s.gpr .r10 = BitVec.ofNat 32 i
+  lr : s.gpr .lr = A + BitVec.ofNat 32 P
   r9 : s.gpr .r9 = s.gpr .r12 + BitVec.ofNat 32 P
   keep : Rest copyClob s₀ s
   mem : Outside base dst (8 * ws.length) s₀.mem s.mem
@@ -151,7 +151,7 @@ structure CInv (base : Addr) (sz : Nat) (A : BitVec 32) (ws : List (BitVec 64)) 
 and the memory. -/
 theorem CInv.upd {base : Addr} {sz : Nat} {A : BitVec 32} {ws : List (BitVec 64)} {dst : Nat} {s₀ t t' : State}
     {i i' P P' w : Nat} (hI : CInv base sz A ws dst s₀ t i P w) (k : Rest copyClob t t') (hm : t'.mem = t.mem)
-    (h11 : t'.gpr .r11 = BitVec.ofNat 32 i') (h10 : t'.gpr .r10 = A + BitVec.ofNat 32 P')
+    (h11 : t'.gpr .r10 = BitVec.ofNat 32 i') (h10 : t'.gpr .lr = A + BitVec.ofNat 32 P')
     (h9 : t'.gpr .r9 = t'.gpr .r12 + BitVec.ofNat 32 P') : CInv base sz A ws dst s₀ t' i' P' w :=
   ⟨hI.scr.of_rest k (by decide), h11, h10, h9, hI.keep.trans k, hm ▸ hI.mem, fun t ht => hm ▸ hI.done t ht⟩
 
@@ -171,8 +171,8 @@ theorem copyWord_ok {s₀ t : State} {base : Addr} {sz : Nat} {A : BitVec 32} {w
     rw [← hT.words w hw]
     exact readW_keep fun j hj => keep_of_disjoint' (hI.mem.mono (o' := 0) (n' := sz) (Nat.zero_le _)
       (by omega_arith)) hT.sep (by omega_arith) (by omega_arith) (by omega_arith)
-  obtain ad0 : State.addr (t.gpr .r10 + BitVec.ofNat 32 (8 * j)) = State.addr A + BitVec.ofNat 64 (8 * w) := by
-    rw [hI.r10, Offset.add_add, hP]; exact addr_add (by omega_arith)
+  obtain ad0 : State.addr (t.gpr .lr + BitVec.ofNat 32 (8 * j)) = State.addr A + BitVec.ofNat 64 (8 * w) := by
+    rw [hI.lr, Offset.add_add, hP]; exact addr_add (by omega_arith)
   obtain rw₀ : t.rd ++ t.wr = s₀.rd ++ s₀.wr := by rw [hI.keep.rd, hI.keep.wr]
   obtain hl64 : 8 * ws.length < 2 ^ 64 := by omega_arith
   obtain hin0 : InRegions (s₀.rd ++ s₀.wr) (State.addr A + BitVec.ofNat 64 (8 * w)) 4 :=
@@ -181,7 +181,7 @@ theorem copyWord_ok {s₀ t : State} {base : Addr} {sz : Nat} {A : BitVec 32} {w
     CallLay.inRegions_sub (off := 8 * w + 4) (l := 4) hT.rd (by omega_arith) hl64
   refine wp_ldr (by omega_arith) ad0 (by rw [rw₀]; exact hin0) fun t₃ u₃ => ?_
   refine wp_ldr (a := State.addr A + BitVec.ofNat 64 (8 * w) + BitVec.ofNat 64 4) (by omega_arith)
-    (by rw [u₃.other _ (by decide), hI.r10, Offset.add_add, Offset.add_add,
+    (by rw [u₃.other _ (by decide), hI.lr, Offset.add_add, Offset.add_add,
           show P + (8 * j + 4) = 8 * w + 4 by omega_arith]; exact addr_add (by omega_arith))
     (by rw [u₃.rd, u₃.wr, rw₀, Offset.add_add]; exact hin4) fun t₄ u₄ => ?_
   obtain k₄ : Rest copyClob t t₄ := (u₃.rest (by simp)).trans (u₄.rest (by simp))
@@ -213,8 +213,8 @@ theorem copyWord_ok {s₀ t : State} {base : Addr} {sz : Nat} {A : BitVec 32} {w
       ((writeW32_outside _ _ (d := 8 * w + (dst + 4)) _ (by omega_arith)).mono (by omega_arith) (by omega_arith))
   refine ⟨hI.scr.of_rest k₇ (by decide), ?_, ?_, ?_, hI.keep.trans k₇,
     hI.mem.trans (O₇.mono (by omega_arith) (by omega_arith)), fun t' h1 => ?_⟩
-  · rw [m₇.gpr, m₆.gpr, u₄.other _ (by decide), u₃.other _ (by decide)]; exact hI.r11
   · rw [m₇.gpr, m₆.gpr, u₄.other _ (by decide), u₃.other _ (by decide)]; exact hI.r10
+  · rw [m₇.gpr, m₆.gpr, u₄.other _ (by decide), u₃.other _ (by decide)]; exact hI.lr
   · rw [m₇.gpr]; exact a₆
   rcases Nat.lt_or_ge t' w with h | h
   · rw [O₇.word (by omega_arith) (by omega_arith)]; exact hI.done t' h
@@ -245,7 +245,7 @@ theorem copyWords_ok {s₀ : State} {base : Addr} {sz : Nat} {A : BitVec 32} {ws
     exact VG.Proof.X25519.Arm.WP.append (copyWords_ok hT m hI (by omega_arith)) fun t' h =>
       copyWord_ok (w := w₀ + m) (j := m) hT h (by omega_arith) (by omega_arith)
 
-/-- One slot of `copyTbl`'s loop (`copyTblBody`), at `r11 = i + 1`, with the
+/-- One slot of `copyTbl`'s loop (`copyTblBody`), at `r10 = i + 1`, with the
 pointers at word `w`: its `n` words, the pointers on by `8 n`, and `Z` iff
 `i = 0`. -/
 theorem copyTblBody_ok {s₀ t : State} {base : Addr} {sz : Nat} {A : BitVec 32} {ws : List (BitVec 64)}
@@ -254,21 +254,21 @@ theorem copyTblBody_ok {s₀ t : State} {base : Addr} {sz : Nat} {A : BitVec 32}
     WP isa (.block (copyTblBody n dst)) t fun t' =>
       CInv base sz A ws dst s₀ t' i (8 * (w + n)) (w + n) ∧ t'.z = decide (i = 0) := by
   simp only [copyTblBody, List.singleton_append]
-  refine wp_decCounter (j := i + 1) (by omega_arith) hI.r11 fun t₁ u₁ => ?_
+  refine wp_decCounter (j := i + 1) (by omega_arith) hI.r10 fun t₁ u₁ => ?_
   obtain I₁ : CInv base sz A ws dst s₀ t₁ i (8 * w) w :=
     hI.upd (u₁.rest (by simp)) u₁.mem (by rw [u₁.gpr, Nat.add_sub_cancel])
-      (by rw [u₁.other _ (by decide)]; exact hI.r10)
+      (by rw [u₁.other _ (by decide)]; exact hI.lr)
       (by rw [u₁.other _ (by decide), u₁.other _ (by decide)]; exact hI.r9)
   refine VG.Proof.X25519.Arm.WP.append (copyWords_ok hT n I₁ hw) fun t₂ I₂ => ?_
   refine wp_dp (op2_imm h8) fun t₃ u₃ => ?_
   refine wp_dp (op2_imm h8) fun t₄ u₄ => ?_
-  obtain c₄ : t₄.gpr .r11 = BitVec.ofNat 32 i := by
-    rw [u₄.other _ (by decide), u₃.other _ (by decide)]; exact I₂.r11
+  obtain c₄ : t₄.gpr .r10 = BitVec.ofNat 32 i := by
+    rw [u₄.other _ (by decide), u₃.other _ (by decide)]; exact I₂.r10
   refine wp_testCounter (by omega_arith) c₄ fun t₅ f₅ z₅ => WP.block_nil ⟨?_, z₅⟩
   obtain e : 8 * w + 8 * n = 8 * (w + n) := by omega_arith
   refine I₂.upd ((u₃.rest (by simp)).trans ((u₄.rest (by simp)).trans (f₅.rest _)))
     (by rw [f₅.mem, u₄.mem, u₃.mem]) (by rw [f₅.gpr]; exact c₄) ?_ ?_
-  · rw [f₅.gpr, u₄.other _ (by decide), u₃.gpr, dpVal, I₂.r10, Offset.add_add, e]
+  · rw [f₅.gpr, u₄.other _ (by decide), u₃.gpr, dpVal, I₂.lr, Offset.add_add, e]
   · rw [f₅.gpr, u₄.gpr, dpVal, u₄.other _ (by decide), u₃.other _ (by decide), I₂.r9, Offset.add_add, e,
       u₃.other _ (by decide)]
 
@@ -286,7 +286,7 @@ theorem copyTbl_ok {s : State} {base : Addr} {sz : Nat} (hs : Scr s base sz) {sy
   unfold copyTbl
   refine WP.seq (VG.Proof.X25519.Arm.WP.cons exec_adrSym (wp_mov (op2_reg _ _) fun s₂ u₂ =>
     wp_mov (op2_imm henc) fun s₃ u₃ => WP.block_nil ?_))
-  obtain u₁ := Upd.setReg s .r10 (s.syms sym)
+  obtain u₁ := Upd.setReg s .lr (s.syms sym)
   obtain K₃ : Rest copyClob s s₃ := (u₁.rest (by simp)).trans ((u₂.rest (by simp)).trans (u₃.rest (by simp)))
   obtain I₃ : CInv base sz (s.syms sym) ws dst s s₃ k (8 * (n * (k - k))) (n * (k - k)) := by
     rw [Nat.sub_self, Nat.mul_zero, Nat.mul_zero]
@@ -524,13 +524,21 @@ theorem constsCode_ok {c : Cfg} (hc : CfgOk c) {t : State} {base : Addr} (hs : S
 
 /-! ## The whole setup -/
 
-theorem saveCode_eq : Cfg.saveCode = Cfg.saved.map fun p => .str p.1 wb p.2 := rfl
-
 theorem saved_pairwise : Cfg.saved.Pairwise (fun p q => p.2 + 4 ≤ q.2 ∨ q.2 + 4 ≤ p.2) := by decide
 
 theorem saved_lt : ∀ p ∈ Cfg.saved, p.2 + 4 ≤ 36 := by decide
 
 theorem saved_r12 : ∀ p ∈ Cfg.saved, p.1 ≠ .r12 ∧ p.1 ≠ .r0 := by decide
+
+theorem kept_pairwise : kept.Pairwise (fun p q => p.2 + 4 ≤ q.2 ∨ q.2 + 4 ≤ p.2) := by decide
+
+theorem kept_lt : ∀ p ∈ kept, p.2 + 4 ≤ 40 := by decide
+
+theorem kept_r12 : ∀ p ∈ kept, p.1 ≠ .r12 := by decide
+
+/-- The saved registers' words are among those the setup stores. -/
+theorem saved_of_kept {P : Reg × Nat → Prop} (h : ∀ rd ∈ kept, P rd) : ∀ rd ∈ Cfg.saved, P rd :=
+  fun rd hrd => h rd (List.mem_append_left _ hrd)
 
 /-- The working space's base to `r12`. -/
 theorem scStart_ok {A : Args} {s : State} {is : List Instr} {Q : State → Prop}
@@ -544,11 +552,12 @@ theorem scStart_ok {A : Args} {s : State} {is : List Instr} {Q : State → Prop}
     exact u₁
   · exact wp_mov (op2_reg _ _) fun s₁ u₁ => k s₁ u₁
 
-theorem setup_eq (c : Cfg) (A : Args) : c.setupWith A = .seq (.block (Cfg.scStart A :: (Cfg.saveCode ++
-    (.mov .lr (.reg .r0) :: (loadBytes c.C.len c.n (c.sl K) A.k ++ (loadBytes c.C.len c.n (c.sl D) A.d ++
-    (loadBytes c.C.len c.n (c.sl E) A.e ++ c.shiftCode A.hs)))))))
+theorem setup_eq (c : Cfg) (A : Args) : c.setupWith A = .seq (.block (Cfg.scStart A :: ((kept.map fun p => .str p.1 wb p.2) ++
+    (loadBytes c.C.len c.n (c.sl K) A.k ++ (loadBytes c.C.len c.n (c.sl D) A.d ++
+    (loadBytes c.C.len c.n (c.sl E) A.e ++ c.shiftCode A.hs))))))
     (.seq c.constsCode (.block [.mov .r4 (.imm 0), .dp .sub .r4 .r4 (.imm 1), .str .r4 wb (c.sl FLAG)])) := by
-  simp only [Cfg.setupWith, List.append_assoc, List.cons_append, List.nil_append]
+  simp only [Cfg.setupWith, kept, Cfg.saveCode, List.map_append, List.map_cons, List.map_nil, List.append_assoc,
+    List.cons_append, List.nil_append]
 
 theorem setup_ok {c : Cfg} (hc : CfgOk c) {A : Args} {s : State} (hp : SetupPre c A s) :
     WP isa (c.setupWith A) s (SetupPost c A s (scBase A s)) := by
@@ -567,21 +576,16 @@ theorem setup_ok {c : Cfg} (hc : CfgOk c) {A : Args} {s : State} (hp : SetupPre 
     by simp only [scBase, State.addr, BitVec.toNat_setWidth_of_le (by decide : 32 ≤ 64)]; omega_arith, by decide⟩
   have hn := hs₁.nowrap
   -- The saves.
-  rw [saveCode_eq]
-  refine VG.Proof.X25519.Arm.WP.append (strs_ok hs₁ Cfg.saved (fun p hp' => by have := saved_lt p hp'; omega_arith)
-    saved_pairwise) fun s₂ ⟨K₂, O₂, V₂⟩ => ?_
-  obtain hs₂ := hs₁.of_rest K₂ (by decide)
-  refine wp_mov (op2_reg _ _) fun s₃ u₃ => ?_
-  obtain hs₃ := hs₂.of_rest (u₃.rest (ws := [.lr]) (by simp)) (by decide)
-  obtain K₃ : Rest [.r12, .lr] s s₃ := (u₁.rest (by simp)).trans ((K₂.mono (by simp)).trans (u₃.rest (by simp)))
-  obtain lr₃ : s₃.gpr .lr = s.gpr .r0 := by
-    rw [u₃.gpr, K₂.gpr _ (by simp), u₁.other _ (by decide)]
-  obtain O₂' : Outside (scBase A s) 0 36 s₁.mem s₂.mem := fun x hx => O₂ x fun w hw => by
+  refine VG.Proof.X25519.Arm.WP.append (strs_ok hs₁ kept (fun p hp' => by have := kept_lt p hp'; omega_arith)
+    kept_pairwise) fun s₃ ⟨K₂, O₂, V₂⟩ => ?_
+  obtain hs₃ := hs₁.of_rest K₂ (by decide)
+  obtain K₃ : Rest [.r12, .lr] s s₃ := (u₁.rest (by simp)).trans (K₂.mono (by simp))
+  obtain O₂' : Outside (scBase A s) 0 40 s₁.mem s₃.mem := fun x hx => O₂ x fun w hw => by
     obtain ⟨p, hp', rfl⟩ := List.mem_map.mp hw
-    have := saved_lt p hp'
+    have := kept_lt p hp'
     dsimp only; omega_arith
   obtain O₃ : Outside (scBase A s) 0 size s.mem s₃.mem := by
-    rw [← u₁.mem, u₃.mem]
+    rw [← u₁.mem]
     exact O₂'.mono (Nat.le_refl _) (by omega_arith)
   obtain RW₃ : s₃.rd ++ s₃.wr = s.rd ++ s.wr := by rw [K₃.rd, K₃.wr]
   -- `k`
@@ -640,18 +644,14 @@ theorem setup_ok {c : Cfg} (hc : CfgOk c) {A : Args} {s : State} (hp : SetupPre 
     exact (((((O₄.mono (by omega_arith) (by omega_arith)).trans (O₅.mono (by omega_arith) (by omega_arith))).trans
       (O₆.mono (by omega_arith) (by omega_arith))).trans (OS.mono (by omega_arith) (by omega_arith))).trans
       (O₇.mono (by omega_arith) (by omega_arith))).trans (O'.mono (by omega_arith) (by omega_arith))
-  obtain K' : Rest [.r4, .r5, .r9, .r10, .r11, .r12, .lr] s s' := ((K₅.mono (by simp)).trans (k₆.mono (by simp))).trans
+  obtain K' : Rest [.r4, .r5, .r9, .r10, .r12, .lr] s s' := ((K₅.mono (by simp)).trans (k₆.mono (by simp))).trans
     ((kS.mono (by simp)).trans ((k₇.mono (by simp)).trans ((k₉.mono (by simp)).trans (m'.rest _))))
-  obtain K₃' : Rest [.r4, .r5, .r9, .r10, .r11, .r12] s₃ s' := ((k₄.mono (by simp)).trans (k₅.mono (by simp))).trans
-    ((k₆.mono (by simp)).trans ((kS.mono (by simp)).trans ((k₇.mono (by simp)).trans
-      ((k₉.mono (by simp)).trans (m'.rest _)))))
   refine ⟨hs₉.of_rest (m'.rest []) (by decide), ⟨by rw [K'.wr]; exact hp.wr,
-    by simp only [scBase, State.addr, BitVec.toNat_setWidth_of_le (by decide : 32 ≤ 64)]; omega_arith⟩, K', ?_, fun rd hrd => ?_, ?_, ?_, ?_, ?_, fun ix hix => ?_, ?_⟩
+    by simp only [scBase, State.addr, BitVec.toNat_setWidth_of_le (by decide : 32 ≤ 64)]; omega_arith⟩, K', ?_, fun rd hrd => ?_, ?_, ?_, ?_, fun ix hix => ?_, ?_⟩
   · exact (O₃.trans (Ol.mono (Nat.zero_le _) (by omega_arith))).unch
-  · have hlt := saved_lt rd hrd
+  · have hlt := kept_lt rd hrd
     obtain hw32 := Ol.w32 (d := rd.2) (by omega_arith) (by omega_arith)
-    rw [BitVec.eq_of_toNat_eq hw32, u₃.mem, V₂ rd hrd, u₁.other _ (saved_r12 rd hrd).1]
-  · rw [K₃'.gpr _ (by decide), lr₃]
+    rw [BitVec.eq_of_toNat_eq hw32, V₂ rd hrd, u₁.other _ (kept_r12 rd hrd)]
   · show wordsVal s'.mem _ _ _ = _
     rw [(O'.unch).wordsVal (fun w hw => by simp at hw; rw [hw]; simp; omega_arith) (by omega_arith),
       O₇.wordsVal (by omega_arith) (by omega_arith), fK, O₆.wordsVal (by omega_arith) (by omega_arith),

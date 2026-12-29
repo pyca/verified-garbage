@@ -50,12 +50,12 @@ cmp r7, #0
 beq 20f
 21:
 ldr r9, [r8, #40]
-ldr r10, [r6, #0]
-eor r9, r9, r10
+ldr r3, [r6, #0]
+eor r9, r9, r3
 str r9, [r8, #40]
 ldr r9, [r8, #44]
-ldr r10, [r6, #4]
-eor r9, r9, r10
+ldr r3, [r6, #4]
+eor r9, r9, r3
 str r9, [r8, #44]
 mov r0, r4
 add r1, r8, #40
@@ -182,12 +182,12 @@ add r1, r6, #0
 mov r2, #1
 bl {vg_idea_ecb_entry}
 ldr r9, [r6, #0]
-ldr r10, [r8, #40]
-eor r9, r9, r10
+ldr r3, [r8, #40]
+eor r9, r9, r3
 str r9, [r6, #0]
 ldr r9, [r6, #4]
-ldr r10, [r8, #44]
-eor r9, r9, r10
+ldr r3, [r8, #44]
+eor r9, r9, r3
 str r9, [r6, #4]
 ldr r9, [r8, #48]
 str r9, [r8, #40]

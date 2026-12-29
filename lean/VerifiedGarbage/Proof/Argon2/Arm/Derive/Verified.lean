@@ -94,7 +94,7 @@ theorem nextBlock_w {h0 : List Byte} {l : Nat} {s : State} (h : IB s₀ h0 l 0 s
 /-- The instructions before `initBlock`'s call of H′. -/
 theorem ibBlk_ok {s : State} (h : Inv s₀ s) (c : Nat) (hc : encodable (BitVec.ofNat 32 c) = true) :
     WP isa (.block [.mov .r0 (.imm (BitVec.ofNat 32 c)), st columnOff .r0, st laneWordOff .r5,
-      .mov .r0 (.reg .r11), .mov .r1 (.imm 72), .mov .r2 (.reg .r6), .mov .r3 (.imm 1024),
+      .mov .r0 (.reg .r8), .mov .r1 (.imm 72), .mov .r2 (.reg .r6), .mov .r3 (.imm 1024),
       ld .r12 (argOff 15)]) s fun t => Inv s₀ t ∧ t.gpr .r12 = scrP s₀ ∧ t.gpr .r0 = E s₀ ∧
       t.gpr .r1 = 72 ∧ t.gpr .r3 = 1024 ∧ t.gpr .r2 = s.gpr .r6 := by
   refine wp_mov (op2_imm hc) fun s₁ u₁ => ?_
@@ -107,7 +107,7 @@ theorem ibBlk_ok {s : State} (h : Inv s₀ s) (c : Nat) (hc : encodable (BitVec.
   refine wp_ldarg hp i₇ (i := 15) (by decide) fun s₈ u₈ => WP.block_nil
     ⟨i₇.upd u₈ (by decide), u₈.gpr, ?_, ?_, ?_, ?_⟩
   · rw [u₈.other _ (by decide), u₇.other _ (by decide), u₆.other _ (by decide), u₅.other _ (by decide), u₄.gpr,
-      g₃, g₂, u₁.other _ (by decide), h.r11]
+      g₃, g₂, u₁.other _ (by decide), h.r8]
   · rw [u₈.other _ (by decide), u₇.other _ (by decide), u₆.other _ (by decide), u₅.gpr]
   · rw [u₈.other _ (by decide), u₇.gpr]
   · rw [u₈.other _ (by decide), u₇.other _ (by decide), u₆.gpr, u₅.other _ (by decide), u₄.other _ (by decide),
@@ -123,7 +123,7 @@ include T
 theorem initBlock_rel {h₁ h₂ : List Byte} {l c : Nat} (hl : l < lanesN s₀₁) (hc : c < 2)
     (he : encodable (BitVec.ofNat 32 c) = true)
     (hchk : ∃ hc, (VG.Taint.check taint (τB [] []) (.block [.mov .r0 (.imm (BitVec.ofNat 32 c)),
-      st columnOff .r0, st laneWordOff .r5, .mov .r0 (.reg .r11), .mov .r1 (.imm 72), .mov .r2 (.reg .r6),
+      st columnOff .r0, st laneWordOff .r5, .mov .r0 (.reg .r8), .mov .r1 (.imm 72), .mov .r2 (.reg .r6),
       .mov .r3 (.imm 1024), ld .r12 (argOff 15)]) hc).isSome = true) :
     RelCT isa (fun s₁ s₂ => IB s₀₁ h₁ l c s₁ ∧ IB s₀₂ h₂ l c s₂) (Impl.Argon2.Arm.Derive.initBlock c)
       fun _ _ => True := by
@@ -487,8 +487,8 @@ open VG.Spec.Argon2 (Block zeroBlock)
 open VG.Impl.Argon2.Arm.Derive (argOff laneOff laneLenOff ld st)
 
 theorem RI.of_only {s₀ s t : State} {M : Array Block} {l : Nat} (h : RI s₀ M l s) {ds : List Reg}
-    (k : Only ds s t) (h11 : Reg.r11 ∉ ds) : RI s₀ M l t :=
-  ⟨h.inv.only k h11, h.pr.of_mem k.mem, by rw [lw_mem k.mem]; exact h.lane, by rw [k.mem]; exact h.first,
+    (k : Only ds s t) (hbase : Reg.r8 ∉ ds) : RI s₀ M l t :=
+  ⟨h.inv.only k hbase, h.pr.of_mem k.mem, by rw [lw_mem k.mem]; exact h.lane, by rw [k.mem]; exact h.first,
     fun j hj j0 => by rw [k.mem]; exact h.rest j hj j0⟩
 
 section
@@ -638,7 +638,7 @@ section
 `W`: the public words of the filling loops' locals (the parameters, the
 position and the counter), which `Two.leafF` makes public for the taint
 analysis, with any registers the runs agree on. A store of a secret through
-a register that is not `r11` makes the analysis forget every public word, so
+a register that is not `r8` makes the analysis forget every public word, so
 the pieces are cut after such stores (and around the calls of G), and the
 runs related again from what correctness says the locals and registers hold.
 `randomSource_rel`: the random word's trace depends only on the position.
@@ -679,8 +679,8 @@ theorem FS.w {s₀ s : State} {pass slice lane index ctr : Nat} {st : FillState}
   ⟨h.inv, h.pr, h.pos, h.cache.2.1⟩
 
 theorem W.of_only {s₀ s t : State} {pass slice lane index ctr : Nat} (h : W s₀ pass slice lane index ctr s)
-    {ds : List Reg} (k : Only ds s t) (h11 : Reg.r11 ∉ ds) : W s₀ pass slice lane index ctr t :=
-  ⟨h.inv.only k h11, h.pr.of_mem k.mem, h.pos.of_mem k.mem, by rw [lw_mem k.mem]; exact h.ctr⟩
+    {ds : List Reg} (k : Only ds s t) (hbase : Reg.r8 ∉ ds) : W s₀ pass slice lane index ctr t :=
+  ⟨h.inv.only k hbase, h.pr.of_mem k.mem, h.pos.of_mem k.mem, by rw [lw_mem k.mem]; exact h.ctr⟩
 
 /-- The words `W` is about. -/
 abbrev ws0 : List Nat := [72, 76, 80, 84, 88, 92, 96, 100, 132]
@@ -1476,7 +1476,7 @@ include T
 /-- The parameters' block leaks the same trace in two runs. -/
 theorem parameters_rel :
     RelCT isa (fun s₁ s₂ => s₁ = entry s₀₁ ∧ s₂ = entry s₀₂)
-      (.block (.addSp .r11 0 :: Impl.Argon2.Arm.Derive.parameters)) fun _ _ => True := by
+      (.block (.addSp .r8 0 :: Impl.Argon2.Arm.Derive.parameters)) fun _ _ => True := by
   rw [← List.singleton_append]
   refine RelCT.block_split (RelCT.seqW (F₁ := fun s => s = entry s₀₁) (F₂ := fun s => s = entry s₀₂)
     (RelCT.quiet fun _ => rfl)
@@ -1500,11 +1500,11 @@ theorem body_rel
     (G₂ := fun t => Inv s₀₂ t ∧ Prm s₀₂ t)
     (fun s h => by
       subst h
-      rw [← List.append_nil (Instr.addSp .r11 0 :: Impl.Argon2.Arm.Derive.parameters)]
+      rw [← List.append_nil (Instr.addSp .r8 0 :: Impl.Argon2.Arm.Derive.parameters)]
       exact parameters_ok T.hp₁ fun t i p => WP.block_nil ⟨i, p⟩)
     (fun s h => by
       subst h
-      rw [← List.append_nil (Instr.addSp .r11 0 :: Impl.Argon2.Arm.Derive.parameters)]
+      rw [← List.append_nil (Instr.addSp .r8 0 :: Impl.Argon2.Arm.Derive.parameters)]
       exact parameters_ok T.hp₂ fun t i p => WP.block_nil ⟨i, p⟩) ?_
   refine RelCT.seqW T.code_rel (fun s h => code_ok T.hp₁ h.1 h.2) (fun s h => code_ok T.hp₂ h.1 h.2) ?_
   refine RelCT.seqW T.memoryInit_rel (fun s h => memoryInit_ok T.hp₁ h.1 h.2.1 h.2.2)
@@ -1635,7 +1635,7 @@ theorem body_ok : WP isa Impl.Argon2.Arm.Derive.body (entry s₀) fun t => BodyD
       Spec.Argon2.derive (prm s₀) (pwB s₀) (saltB s₀) (secB s₀) (adB s₀) := by
   unfold Impl.Argon2.Arm.Derive.body
   refine WP.seq ?_
-  rw [← List.append_nil (Instr.addSp .r11 0 :: Impl.Argon2.Arm.Derive.parameters)]
+  rw [← List.append_nil (Instr.addSp .r8 0 :: Impl.Argon2.Arm.Derive.parameters)]
   refine parameters_ok hp fun s₁ i₁ p₁ => WP.block_nil ?_
   refine WP.seq ((code_ok hp i₁ p₁).mono fun s₂ ⟨i₂, p₂, b₂⟩ => ?_)
   refine WP.seq ((memoryInit_ok hp i₂ p₂ b₂).mono fun s₃ ⟨i₃, p₃, m₃⟩ => ?_)

@@ -19,7 +19,7 @@ theorem select_ok (maximum : Bool) (s : State) :
       (t.gpr .r9 = (if maximum then
         if (s.gpr .r9).toNat < (s.gpr .r10).toNat then s.gpr .r10 else s.gpr .r9
         else if (s.gpr .r9).toNat < (s.gpr .r10).toNat then s.gpr .r9 else s.gpr .r10) ∧
-        t.mem = s.mem) ∧ Rest [.r9, .r11] s t := by
+        t.mem = s.mem) ∧ Rest [.r9, .lr] s t := by
   unfold select VG.Impl.Ffdh.Arm.ParameterSearch.select
   refine WP.seq (WP.mono (less_ok s) fun u ⟨⟨flag, mem⟩, rest⟩ => ?_)
   refine WP.ite _ (by change some u.z = _; rw [flag]) ?_ ?_
@@ -53,7 +53,7 @@ theorem selectNat_ok (maximum : Bool) (s : State) {x y : Nat}
     (left : s.gpr .r9 = BitVec.ofNat 32 x) (right : s.gpr .r10 = BitVec.ofNat 32 y) :
     WP isa (select maximum) s fun t =>
       (t.gpr .r9 = BitVec.ofNat 32 (if maximum then max x y else min x y) ∧ t.mem = s.mem) ∧
-        Rest [.r9, .r11] s t := by
+        Rest [.r9, .lr] s t := by
   refine WP.mono (select_ok maximum s) ?_
   rintro t ⟨⟨value, mem⟩, rest⟩
   refine ⟨⟨?_, mem⟩, rest⟩

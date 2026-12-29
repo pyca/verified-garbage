@@ -40,8 +40,8 @@ structure GhOut (s : State) (c w sp : BitVec 32) (Y : Addr) (ds : List Block) (s
   frame : Frame [⟨Y, 16⟩, ⟨State.addr w + BitVec.ofNat 64 512, 256⟩, below sp] s.mem s'.mem
   out : blockAt s'.mem Y = ghashFrom (blockAt s.mem (State.addr c + BitVec.ofNat 64 240)) (blockAt s.mem Y) ds
 
-theorem GhOut.env {s s' : State} {c st w sp k7 k8 : BitVec 32} {Y : Addr} {ds : List Block}
-    (h : GhOut s c w sp Y ds s') (he : Env c st w sp k7 k8 s) : Env c st w sp k7 k8 s' :=
+theorem GhOut.env {s s' : State} {c st w sp fp k8 : BitVec 32} {Y : Addr} {ds : List Block}
+    (h : GhOut s c w sp Y ds s') (he : Env c st w sp fp k8 s) : Env c st w sp fp k8 s' :=
   he.of_saved h.saved h.spk h.rd h.wr
 
 theorem blocksAt_one (m : Mem) (p : Addr) : blocksAt m p 1 = [blockAt m p] := by
@@ -49,8 +49,8 @@ theorem blocksAt_one (m : Mem) (p : Addr) : blocksAt m p 1 = [blockAt m p] := by
 
 /-- The arguments of a call, from a state whose registers are its arguments,
 for `n` blocks at the 32-bit pointer `P`. -/
-theorem ghCall_mk {c st w sp k7 k8 : BitVec 32} (L : Lay c st w sp) {yo : Nat} (hyo : yo = 0 ∨ yo = 16)
-    {s : State} (he : Env c st w sp k7 k8 s) {P : BitVec 32} {n : Nat}
+theorem ghCall_mk {c st w sp fp k8 : BitVec 32} (L : Lay c st w sp) {yo : Nat} (hyo : yo = 0 ∨ yo = 16)
+    {s : State} (he : Env c st w sp fp k8 s) {P : BitVec 32} {n : Nat}
     (h0 : s.gpr .r0 = c + BitVec.ofNat 32 240) (h1 : s.gpr .r1 = st + BitVec.ofNat 32 yo)
     (h2 : s.gpr .r2 = P) (h3 : s.gpr .r3 = BitVec.ofNat 32 n) (h12 : s.gpr .r12 = w + BitVec.ofNat 32 512)
     (hfit : P.toNat + 16 * n ≤ 2 ^ 32)
@@ -80,8 +80,8 @@ theorem ghCall_mk {c st w sp k7 k8 : BitVec 32} (L : Lay c st w sp) {yo : Nat} (
 
 /-- The call itself, from a state whose registers are its arguments, for
 `n` blocks at the 32-bit pointer `P`. -/
-theorem ghCall_ok [VG.Proof.Gcm.Arm.GhashLaw] {c st w sp k7 k8 : BitVec 32} (L : Lay c st w sp) {yo : Nat} (hyo : yo = 0 ∨ yo = 16)
-    {s : State} (he : Env c st w sp k7 k8 s) {P : BitVec 32} {n : Nat}
+theorem ghCall_ok [VG.Proof.Gcm.Arm.GhashLaw] {c st w sp fp k8 : BitVec 32} (L : Lay c st w sp) {yo : Nat} (hyo : yo = 0 ∨ yo = 16)
+    {s : State} (he : Env c st w sp fp k8 s) {P : BitVec 32} {n : Nat}
     (h0 : s.gpr .r0 = c + BitVec.ofNat 32 240) (h1 : s.gpr .r1 = st + BitVec.ofNat 32 yo)
     (h2 : s.gpr .r2 = P) (h3 : s.gpr .r3 = BitVec.ofNat 32 n) (h12 : s.gpr .r12 = w + BitVec.ofNat 32 512)
     (hfit : P.toNat + 16 * n ≤ 2 ^ 32)
@@ -98,16 +98,16 @@ theorem ghCall_ok [VG.Proof.Gcm.Arm.GhashLaw] {c st w sp k7 k8 : BitVec 32} (L :
   · have o := h.out; rw [eH, eY] at o; exact o
 
 /-- The arguments of `ghash1`. -/
-theorem ghArgs_ok {c st w sp k7 k8 : BitVec 32} {s : State} (he : Env c st w sp k7 k8 s) (yo : Nat) (b : Reg) (o : Nat)
-    (hb : b = .r10 ∨ b = .r11) (hyo : encodable (BitVec.ofNat 32 yo) = true)
+theorem ghArgs_ok {c st w sp fp k8 : BitVec 32} {s : State} (he : Env c st w sp fp k8 s) (yo : Nat) (b : Reg) (o : Nat)
+    (hb : b = .r10 ∨ b = .r7) (hyo : encodable (BitVec.ofNat 32 yo) = true)
     (ho : encodable (BitVec.ofNat 32 o) = true) :
     ∃ s', runBlock isa [addI .r0 .r9 240, addI .r1 .r10 yo, addI .r2 b o, .mov .r3 (imm 1),
-        addI .r12 .r11 scrO] s = some s' ∧
+        addI .r12 .r7 scrO] s = some s' ∧
       s'.gpr .r0 = c + BitVec.ofNat 32 240 ∧ s'.gpr .r1 = st + BitVec.ofNat 32 yo ∧
       s'.gpr .r2 = s.gpr b + BitVec.ofNat 32 o ∧ s'.gpr .r3 = BitVec.ofNat 32 1 ∧
       s'.gpr .r12 = w + BitVec.ofNat 32 512 ∧
       (∀ r, r ≠ .r0 → r ≠ .r1 → r ≠ .r2 → r ≠ .r3 → r ≠ .r12 → s'.gpr r = s.gpr r) ∧ Keeps s s' := by
-  have h9 := he.r9; have h10 := he.r10; have h11 := he.r11
+  have h9 := he.r9; have h10 := he.r10; have h11 := he.r7
   rcases hb with rfl | rfl
   all_goals
     refine ⟨_, by arun [hyo, ho], ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -120,8 +120,8 @@ theorem ghArgs_ok {c st w sp k7 k8 : BitVec 32} {s : State} (he : Env c st w sp 
     · exact ⟨rfl, rfl, rfl, rfl⟩
 
 /-- `ghash1 yo b o`, for the block at `P = b + o`. -/
-theorem ghash1_ok [VG.Proof.Gcm.Arm.GhashLaw] {c st w sp k7 k8 : BitVec 32} (L : Lay c st w sp) {yo : Nat} (hyo : yo = 0 ∨ yo = 16)
-    {s : State} (he : Env c st w sp k7 k8 s) (b : Reg) (o : Nat) (hb : b = .r10 ∨ b = .r11)
+theorem ghash1_ok [VG.Proof.Gcm.Arm.GhashLaw] {c st w sp fp k8 : BitVec 32} (L : Lay c st w sp) {yo : Nat} (hyo : yo = 0 ∨ yo = 16)
+    {s : State} (he : Env c st w sp fp k8 s) (b : Reg) (o : Nat) (hb : b = .r10 ∨ b = .r7)
     (ho : encodable (BitVec.ofNat 32 o) = true) {P : BitVec 32}
     (hP : s.gpr b + BitVec.ofNat 32 o = P) (hfit : P.toNat + 16 ≤ 2 ^ 32)
     (hpy : (⟨State.addr st + BitVec.ofNat 64 yo, 16⟩ : Region).Disjoint ⟨State.addr P, 16⟩)
@@ -131,7 +131,7 @@ theorem ghash1_ok [VG.Proof.Gcm.Arm.GhashLaw] {c st w sp k7 k8 : BitVec 32} (L :
   obtain ⟨s₁, run₁, h0, h1, h2, h3, h12, hkeep, hk⟩ := ghArgs_ok he yo b o hb
     (by rcases hyo with rfl | rfl <;> decide) ho
   refine WP.seq (WP.of_runBlock ⟨s₁, run₁, ?_⟩)
-  have he₁ : Env c st w sp k7 k8 s₁ := he.keep (fun r hr => by
+  have he₁ : Env c st w sp fp k8 s₁ := he.keep (fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl <;> exact hkeep _ (by decide) (by decide) (by decide) (by decide) (by decide))
     hk.sp hk.rd hk.wr

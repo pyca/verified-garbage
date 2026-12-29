@@ -27,7 +27,7 @@ open VG.Proof.X25519.Arm (Rest)
 theorem pdCheckFirst_ok (s : State) {base : BitVec 32} {len w N R : Nat}
     (h : PdCheckState base len w N R s) :
     WP isa (.seq (smallConst 7 1) (arrayCompare 7 0)) s fun t =>
-      PdCheckState base len w N R t ∧ t.gpr .r11 = BitVec.ofNat 32 (decide (1 < N)).toNat ∧
+      PdCheckState base len w N R t ∧ t.gpr .r5 = BitVec.ofNat 32 (decide (1 < N)).toNat ∧
       Frame [⟨State.addr base, 8 * len⟩] s.mem t.mem ∧ Rest roundClobbers s t := by
   rw [WP.seq_iff]
   refine WP.mono (smallConstLayout_ok s 1 h.ready.workspace h.ready.layout h.ready.width h.ready.ptr
@@ -61,9 +61,9 @@ theorem pdOdd_ok (s : State) {base : BitVec 32} {len w : Nat} {accepted : Bool}
     (read : InRegions (s.rd ++ s.wr) (off (State.addr s.sp) 48) 4)
     (flag : s.mem.readW (off (State.addr s.sp) 48) 32 = BitVec.ofNat 32 accepted.toNat) :
     WP isa pdOdd s fun t =>
-      t.gpr .r11 = BitVec.ofNat 32 (accepted && decide (numAt s.mem (State.addr base) w 0 % 2 = 1)).toNat ∧
+      t.gpr .r5 = BitVec.ofNat 32 (accepted && decide (numAt s.mem (State.addr base) w 0 % 2 = 1)).toNat ∧
       t.z = !(accepted && decide (numAt s.mem (State.addr base) w 0 % 2 = 1)) ∧
-      t.mem = s.mem ∧ Rest [.r1, .r11] s t := by
+      t.mem = s.mem ∧ Rest [.r1, .r5] s t := by
   have positive : 0 < w := by have := h.width ▸ h.layout.1; omega_using [this]
   rw [pdOdd, WP.seq_iff]
   refine WP.mono (pdOddRead_ok s h fit read) ?_

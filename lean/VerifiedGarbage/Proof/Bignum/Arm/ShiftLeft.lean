@@ -25,11 +25,11 @@ structure ShiftLeftInv (s0 : State) (base : BitVec 32) (o n i : Nat) (s : State)
   index : i ≤ n
   ptr : s.gpr .r0 = base + BitVec.ofNat 32 (o + 4 * i)
   count : s.gpr .lr = BitVec.ofNat 32 (n - i)
-  carry : (s.gpr .r11).toNat ≤ 1
+  carry : (s.gpr .r5).toNat ≤ 1
   outside : Outside (State.addr base) o (4 * i) s0.mem s.mem
-  value : val32 s.mem (State.addr base) o i + 2 ^ (32 * i) * (s.gpr .r11).toNat =
-    2 * val32 s0.mem (State.addr base) o i + (s0.gpr .r11).toNat
-  rest : Rest [.r0, .r3, .r4, .r11, .lr] s0 s
+  value : val32 s.mem (State.addr base) o i + 2 ^ (32 * i) * (s.gpr .r5).toNat =
+    2 * val32 s0.mem (State.addr base) o i + (s0.gpr .r5).toNat
+  rest : Rest [.r0, .r3, .r4, .r5, .lr] s0 s
 
 theorem shiftLeftBody_ok {s0 s : State} {base : BitVec 32} {size o n i : Nat}
     (ctx : ShiftLeftCtx s0 base size o n) (inv : ShiftLeftInv s0 base o n i s) (hi : i < n) :
@@ -68,8 +68,8 @@ theorem shiftLeftBody_ok {s0 s : State} {base : BitVec 32} {size o n i : Nat}
     rw [BitVec.ofNat_sub_ofNat_of_le _ _ (by decide) (by omega_using [hi])]
     congr 1
   · exact (inv.outside.mono (Nat.le_refl _) (by omega_using [])).trans (wr.mono (by omega_using []) (by omega_using []))
-  · change (t.gpr .r3).toNat + 2 ^ 32 * (t.gpr .r11).toNat =
-      2 * w32 s.mem (State.addr base) (o + 4 * i) + (s.gpr .r11).toNat at value
+  · change (t.gpr .r3).toNat + 2 ^ 32 * (t.gpr .r5).toNat =
+      2 * w32 s.mem (State.addr base) (o + 4 * i) + (s.gpr .r5).toNat at value
     rw [source] at value
     rw [val32_succ, val32_succ, low, top, pow32_succ]
     have prior := inv.value
@@ -85,7 +85,7 @@ store can change it, even though the source and destination overlap. -/
 theorem shiftLeft_ok (s : State) {base : BitVec 32} {size o n : Nat}
     (ctx : ShiftLeftCtx s base size o n) (hn : 0 < n)
     (hp : s.gpr .r0 = base + BitVec.ofNat 32 o)
-    (hc : s.gpr .lr = BitVec.ofNat 32 n) (carry : (s.gpr .r11).toNat ≤ 1) :
+    (hc : s.gpr .lr = BitVec.ofNat 32 n) (carry : (s.gpr .r5).toNat ≤ 1) :
     WP isa shiftLeft s (ShiftLeftInv s base o n n) := by
   let inv := fun k t => ∃ i, i + k = n ∧ 0 < k ∧ ShiftLeftInv s base o n i t
   unfold shiftLeft
@@ -113,9 +113,9 @@ theorem shiftLeft_ok (s : State) {base : BitVec 32} {size o n : Nat}
 theorem ShiftLeftInv.result {s t : State} {base : BitVec 32} {o n : Nat}
     (h : ShiftLeftInv s base o n n t) :
     val32 t.mem (State.addr base) o n =
-      (2 * val32 s.mem (State.addr base) o n + (s.gpr .r11).toNat) % 2 ^ (32 * n) ∧
-    (t.gpr .r11).toNat =
-      (2 * val32 s.mem (State.addr base) o n + (s.gpr .r11).toNat) / 2 ^ (32 * n) := by
+      (2 * val32 s.mem (State.addr base) o n + (s.gpr .r5).toNat) % 2 ^ (32 * n) ∧
+    (t.gpr .r5).toNat =
+      (2 * val32 s.mem (State.addr base) o n + (s.gpr .r5).toNat) / 2 ^ (32 * n) := by
   rw [← h.value]
   have bound := val32_lt t.mem (State.addr base) o n
   constructor

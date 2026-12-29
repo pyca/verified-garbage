@@ -58,12 +58,12 @@ theorem initLay {c w sp : BitVec 32} (cw : c.toNat + 256 ≤ 2 ^ 32) (ww : w.toN
   · rw [e]; exact Lay.w_w (.inl (by decide)) (by decide) (by decide)
   · rw [e]; exact kw.sub_right hs
 
-/-- The entry: our caller's registers saved, `W` in `r11`, the context in
+/-- The entry: our caller's registers saved, `W` in `r7`, the context in
 `r9`, the number of rounds in `r8`, and the working space of the key
 expansion in `r3`. -/
 theorem initPre_ok {s₀ : State} (hfit : (s₀.gpr .r3).toNat + 2560 ≤ 2 ^ 32)
     (hw : Covers [⟨State.addr (s₀.gpr .r3), 2560⟩] s₀.wr) {Q : State → Prop}
-    (k : ∀ s₁, s₁.gpr .r11 = s₀.gpr .r3 → s₁.gpr .r9 = s₀.gpr .r2 →
+    (k : ∀ s₁, s₁.gpr .r7 = s₀.gpr .r3 → s₁.gpr .r11 = s₀.gpr .r11 → s₁.gpr .r9 = s₀.gpr .r2 →
       s₁.gpr .r8 = (s₀.gpr .r1 >>> 2) + BitVec.ofNat 32 6 → s₁.gpr .r3 = s₀.gpr .r3 + BitVec.ofNat 32 512 →
       s₁.gpr .r0 = s₀.gpr .r0 → s₁.gpr .r1 = s₀.gpr .r1 → s₁.gpr .r2 = s₀.gpr .r2 →
       s₁.rd = s₀.rd → s₁.wr = s₀.wr → s₁.sp = s₀.sp → SavedAt s₁.mem (s₀.gpr .r3) s₀ →
@@ -71,13 +71,13 @@ theorem initPre_ok {s₀ : State} (hfit : (s₀.gpr .r3).toNat + 2560 ≤ 2 ^ 32
     WP isa (.block initPre) s₀ Q := by
   unfold initPre
   refine save_ok rfl hfit hw fun s' g rd wr sp sv fr => WP.of_runBlock ⟨_, by arun [], ?_⟩
-  refine k _ ?_ ?_ ?_ ?_ ?_ ?_ ?_ rd wr sp sv fr
+  refine k _ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ rd wr sp sv fr
   all_goals simp [gpr_setReg, g]
 
 /-- The hash subkey's block and `T` zeroed, and the arguments of
 `vg_aes_ctr32` on them. -/
 theorem initArgs_ok {c w sp k8 : BitVec 32} (L : Lay c (w + BitVec.ofNat 32 16) w sp) {s : State}
-    (h9 : s.gpr .r9 = c) (h11 : s.gpr .r11 = w) (h8 : s.gpr .r8 = k8) (hc : Covers [⟨State.addr c, 256⟩] s.wr)
+    (h9 : s.gpr .r9 = c) (h11 : s.gpr .r7 = w) (h8 : s.gpr .r8 = k8) (hc : Covers [⟨State.addr c, 256⟩] s.wr)
     (hw : Covers [⟨State.addr w, 2560⟩] s.wr) :
     ∃ s', runBlock isa initArgs s = some s' ∧
       s'.mem = store4 (store4 s.mem (State.addr c + BitVec.ofNat 64 240) 0 0 0 0)
@@ -112,7 +112,8 @@ theorem zero_block (m : Mem) (p : Addr) : blockAt (store4 m p 0 0 0 0) p = 0 := 
 
 /-- After the entry, from `s₀`. -/
 structure IS1 (s₀ s₁ : State) : Prop where
-  r11 : s₁.gpr .r11 = s₀.gpr .r3
+  r7 : s₁.gpr .r7 = s₀.gpr .r3
+  r11 : s₁.gpr .r11 = s₀.gpr .r11
   r9 : s₁.gpr .r9 = s₀.gpr .r2
   r8 : s₁.gpr .r8 = (s₀.gpr .r1 >>> 2) + BitVec.ofNat 32 6
   r3 : s₁.gpr .r3 = s₀.gpr .r3 + BitVec.ofNat 32 512
@@ -131,7 +132,7 @@ abbrev initR (s₀ : State) : Nat := Spec.Aes.rounds ((s₀.gpr .r1).toNat / 4)
 theorem is1_wp {s₀ : State} (h : initArm.pre s₀) : WP isa (.block initPre) s₀ (IS1 s₀) := by
   obtain ⟨-, hwr, -, -, -, -, -, -, -, -, fs, -, -⟩ := h
   exact initPre_ok fs (by rw [hwr]; exact covers_of_mem (by simp))
-    fun s₁ a b c d e f g h i j k l => ⟨a, b, c, d, e, f, g, h, i, j, k, l⟩
+    fun s₁ a b c d e f g h i j k l m => ⟨a, b, c, d, e, f, g, h, i, j, k, l, m⟩
 
 theorem init_kc {s₀ s₁ : State} (h : initArm.pre s₀) (h1 : IS1 s₀ s₁) :
     KeyCall s₁ (s₀.gpr .r0) (s₀.gpr .r2) (s₀.gpr .r3 + BitVec.ofNat 32 512) (s₀.gpr .r1).toNat := by
@@ -155,10 +156,12 @@ def IS2 (s₀ s₂ : State) : Prop :=
 /-- After `initArgs`. -/
 def IS3 (s₀ s₃ : State) : Prop := ∃ s₂, IS2 s₀ s₂ ∧ runBlock isa initArgs s₂ = some s₃
 
-theorem IS2.g {s₀ s₂ : State} (h : IS2 s₀ s₂) : s₂.gpr .r9 = s₀.gpr .r2 ∧ s₂.gpr .r11 = s₀.gpr .r3 ∧
+theorem IS2.g {s₀ s₂ : State} (h : IS2 s₀ s₂) : s₂.gpr .r9 = s₀.gpr .r2 ∧ s₂.gpr .r7 = s₀.gpr .r3 ∧
+    s₂.gpr .r11 = s₀.gpr .r11 ∧
     s₂.gpr .r8 = (s₀.gpr .r1 >>> 2) + BitVec.ofNat 32 6 ∧ s₂.rd = s₀.rd ∧ s₂.wr = s₀.wr ∧ s₂.sp = s₀.sp := by
   obtain ⟨s₁, h1, kp⟩ := h
-  exact ⟨by rw [kp.saved .r9 (by decide) (by decide), h1.r9], by rw [kp.saved .r11 (by decide) (by decide), h1.r11],
+  exact ⟨by rw [kp.saved .r9 (by decide) (by decide), h1.r9], by rw [kp.saved .r7 (by decide) (by decide), h1.r7],
+    by rw [kp.saved .r11 (by decide) (by decide), h1.r11],
     by rw [kp.saved .r8 (by decide) (by decide), h1.r8], kp.rd.trans h1.rd, kp.wr.trans h1.wr, kp.sp.trans h1.sp⟩
 
 /-- What `initArgs` leaves. -/
@@ -169,12 +172,12 @@ theorem IS3.facts {s₀ s₃ : State} (h : initArm.pre s₀) (h3 : IS3 s₀ s₃
       s₃.gpr .r0 = s₀.gpr .r2 ∧ s₃.gpr .r1 = BitVec.ofNat 32 (initR s₀) ∧
       s₃.gpr .r2 = s₀.gpr .r3 + BitVec.ofNat 32 96 ∧
       s₃.gpr .r3 = s₀.gpr .r2 + BitVec.ofNat 32 240 ∧ s₃.gpr .r12 = BitVec.ofNat 32 1 ∧
-      s₃.gpr .lr = s₀.gpr .r3 + BitVec.ofNat 32 512 ∧ s₃.gpr .r11 = s₀.gpr .r3 ∧
+      s₃.gpr .lr = s₀.gpr .r3 + BitVec.ofNat 32 512 ∧ s₃.gpr .r7 = s₀.gpr .r3 ∧ s₃.gpr .r11 = s₀.gpr .r11 ∧
       s₃.rd = s₀.rd ∧ s₃.wr = s₀.wr ∧ s₃.sp = s₀.sp := by
   obtain ⟨s₂, h2, run⟩ := h3
   obtain ⟨-, hwr, -, -, dcs, -, bc, bs, -, fc, fs, sp8, hlen⟩ := h
   obtain L := initLay fc fs sp8 dcs bc bs
-  obtain ⟨g9, g11, g8, grd, gwr, gsp⟩ := h2.g
+  obtain ⟨g9, g11, g11', g8, grd, gwr, gsp⟩ := h2.g
   obtain hr8 : s₀.gpr .r1 >>> 2 + BitVec.ofNat 32 6 = BitVec.ofNat 32 (initR s₀) := by
     have := roundsOf hlen; rwa [BitVec.ofNat_toNat, BitVec.setWidth_eq] at this
   obtain ⟨s₃', run', hm, g0, g1, g2, g3, g12, glr, gg, rd, wr, sp⟩ := initArgs_ok L (s := s₂) g9 g11 g8
@@ -182,12 +185,13 @@ theorem IS3.facts {s₀ s₃ : State} (h : initArm.pre s₀) (h3 : IS3 s₀ s₃
   obtain rfl : s₃' = s₃ := Option.some.inj (run'.symm.trans run)
   exact ⟨s₂, h2, hm, g0, g1.trans hr8, g2, g3, g12, glr,
     by rw [gg _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), g11],
+    by rw [gg _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), g11'],
     rd.trans grd, wr.trans gwr, sp.trans gsp⟩
 
 theorem init_cc {s₀ s₃ : State} (h : initArm.pre s₀) (h3 : IS3 s₀ s₃) :
     CtrCall s₃ (s₀.gpr .r2) (s₀.gpr .r3 + BitVec.ofNat 32 96) (s₀.gpr .r2 + BitVec.ofNat 32 240)
       (s₀.gpr .r3 + BitVec.ofNat 32 512) (initR s₀) 1 := by
-  obtain ⟨s₂, -, -, g0, g1, g2, g3, g12, glr, -, -, wr₃, hk3⟩ := h3.facts h
+  obtain ⟨s₂, -, -, g0, g1, g2, g3, g12, glr, -, -, -, wr₃, hk3⟩ := h3.facts h
   obtain ⟨-, hwr, -, -, dcs, -, bc, bs, -, fc, fs, sp8, hlen⟩ := h
   obtain L := initLay fc fs sp8 dcs bc bs
   obtain hW : Covers [⟨State.addr (s₀.gpr .r3), 2560⟩] s₀.wr := by rw [hwr]; exact covers_of_mem (by simp)
@@ -224,7 +228,7 @@ def IS4 (s₀ s₄ : State) : Prop :=
 theorem init_fin {s₀ s₄ : State} (h : initArm.pre s₀) (h4 : IS4 s₀ s₄) :
     WP isa (.block restore) s₄ fun s' => abiPreserved s₀ s' ∧ initArm.post s₀ s' := by
   obtain ⟨s₃, h3, cp⟩ := h4
-  obtain ⟨s₂, h2, hm₃, -, -, -, -, -, -, g11, -, wr₃, hk3⟩ := h3.facts h
+  obtain ⟨s₂, h2, hm₃, -, -, -, -, -, -, g11, g11', -, wr₃, hk3⟩ := h3.facts h
   obtain ⟨s₁, h1, kp⟩ := h2
   obtain ⟨-, hwr, -, dks, dcs, -, bc, bs, -, fc, fs, sp8, hlen⟩ := h
   obtain L := initLay fc fs sp8 dcs bc bs
@@ -267,7 +271,8 @@ theorem init_fin {s₀ s₄ : State} (h : initArm.pre s₀) (h4 : IS4 s₀ s₄)
       · exact dSc (by decide)
       · exact dSv (by decide) (.inl (by decide))
       · exact (L.stk_w (show 128 + 36 ≤ 2560 by decide)).symm
-  refine WP.mono (restore_ok (s₀ := s₀) (by rw [cp.saved _ (by decide) (by decide), g11]) fs
+  refine WP.mono (restore_ok (s₀ := s₀) (by rw [cp.saved _ (by decide) (by decide), g11])
+      (by rw [cp.saved _ (by decide) (by decide), g11']) fs
       (by rw [cp.wr, wr₃]; exact covers_left hW) sv₄ (by rw [cp.sp, hk3])) fun s' hh => ⟨hh.1, ?_⟩
   have hm := hh.2.1
   obtain hRb : 16 * (initR s₀ + 1) ≤ 240 := by simp only [initR]; rcases hR with h' | h' | h' <;> omega_arith
@@ -311,7 +316,7 @@ theorem init_fin {s₀ s₄ : State} (h : initArm.pre s₀) (h4 : IS4 s₀ s₄)
 
 theorem is3_run {s₀ s₂ : State} (h : initArm.pre s₀) (h2 : IS2 s₀ s₂) : ∃ s₃, runBlock isa initArgs s₂ = some s₃ := by
   obtain ⟨-, hwr, -, -, dcs, -, bc, bs, -, fc, fs, sp8, -⟩ := h
-  obtain ⟨g9, g11, -, -, gwr, -⟩ := h2.g
+  obtain ⟨g9, g11, -, -, -, gwr, -⟩ := h2.g
   obtain ⟨s₃, run, -⟩ := initArgs_ok (initLay fc fs sp8 dcs bc bs) (s := s₂) g9 g11 rfl
     (by rw [gwr, hwr]; exact covers_of_mem (by simp)) (by rw [gwr, hwr]; exact covers_of_mem (by simp))
   exact ⟨s₃, run⟩

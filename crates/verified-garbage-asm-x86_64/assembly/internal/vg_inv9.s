@@ -5,11 +5,6 @@
 // gives.
 
 vg_inv9:
-	movq xmm0, rbx
-	movq xmm2, r12
-	movq xmm3, r13
-	movq xmm4, r14
-	movq xmm5, r15
 	mov r15, QWORD PTR [rdi+4024]
 	mov ebx, 1
 	mov r14d, 21
@@ -1561,10 +1556,5 @@ vg_inv9:
 	and rdx, rax
 	xor rdx, r8
 	mov QWORD PTR [rdi+2216], rdx
-	movq rbx, xmm0
-	movq r12, xmm2
-	movq r13, xmm3
-	movq r14, xmm4
-	movq r15, xmm5
 	ret
 	.p2align 6

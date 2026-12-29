@@ -59,7 +59,6 @@ vg_hkdf_extract:
 	str r5, [r12, #4]
 	str r6, [r12, #8]
 	str r7, [r12, #12]
-	str r10, [r12, #16]
 	str lr, [r12, #20]
 	mov r4, r2
 	mov r7, r3
@@ -79,9 +78,9 @@ vg_hkdf_extract:
 	mov r1, r4
 	ldr r2, [r5, #20]
 	mov r3, #0
-	add r10, r12, #416
+	add r12, r12, #416
 	ldr lr, [r5, #4]
-	push {r1, r7, r10, r12}
+	push {r1, r7, r12, lr}
 	blx lr
 	ldr r1, [sp], #16
 	add r12, sp, #0
@@ -90,10 +89,10 @@ vg_hkdf_extract:
 	ldr r2, [r5, #20]
 	add r2, r2, r7
 	mov r3, #0
-	mov r10, r6
+	mov r7, r6
 	add r12, r12, #416
 	ldr lr, [r5, #8]
-	push {r10, r12}
+	push {r7, r12}
 	blx lr
 	ldr r12, [sp], #8
 	add r12, sp, #0
@@ -101,7 +100,6 @@ vg_hkdf_extract:
 	ldr r5, [r12, #4]
 	ldr r6, [r12, #8]
 	ldr r7, [r12, #12]
-	ldr r10, [r12, #16]
 	ldr lr, [r12, #20]
 	add sp, sp, #3824
 	sub sp, sp, #3856
@@ -155,7 +153,7 @@ vg_hkdf_expand:
 	mov r6, r2
 	mov r8, r3
 	ldr r9, [r12, #2176]
-	ldr r11, [r12, #2180]
+	ldr r10, [r12, #2180]
 	mov r0, #1
 	str r0, [r12, #40]
 	mov r0, #0
@@ -178,57 +176,57 @@ vg_hkdf_expand:
 	add r0, r12, #112
 	add r1, r12, #48
 	ldr r7, [r12, #44]
-	ldr r2, [r11, #20]
+	ldr r2, [r10, #20]
 	mov r3, #0
-	add r10, r12, #304
-	ldr lr, [r11, #4]
-	push {r1, r7, r10, r12}
+	add r12, r12, #304
+	ldr lr, [r10, #4]
+	push {r1, r7, r12, lr}
 	blx lr
 	ldr r1, [sp], #16
 	add r12, sp, #0
 	add r0, r12, #112
 	mov r1, r5
 	mov r7, r6
-	ldr r2, [r11, #20]
+	ldr r2, [r10, #20]
 	ldr r3, [r12, #44]
 	add r2, r2, r3
 	mov r3, #0
-	add r10, r12, #304
-	ldr lr, [r11, #4]
-	push {r1, r7, r10, r12}
+	add r12, r12, #304
+	ldr lr, [r10, #4]
+	push {r1, r7, r12, lr}
 	blx lr
 	ldr r1, [sp], #16
 	add r12, sp, #0
 	add r0, r12, #112
 	add r1, r12, #40
 	mov r7, #1
-	ldr r2, [r11, #20]
+	ldr r2, [r10, #20]
 	ldr r3, [r12, #44]
 	add r2, r2, r3
 	add r2, r2, r6
 	mov r3, #0
-	add r10, r12, #304
-	ldr lr, [r11, #4]
-	push {r1, r7, r10, r12}
+	add r12, r12, #304
+	ldr lr, [r10, #4]
+	push {r1, r7, r12, lr}
 	blx lr
 	ldr r1, [sp], #16
 	add r12, sp, #0
 	add r0, r12, #112
 	add r1, r4, #192
-	ldr r2, [r11, #20]
+	ldr r2, [r10, #20]
 	ldr r3, [r12, #44]
 	add r2, r2, r3
 	add r2, r2, r6
 	add r2, r2, #1
 	mov r3, #0
-	add r10, r12, #48
+	add r7, r12, #48
 	add r12, r12, #304
-	ldr lr, [r11, #8]
-	push {r10, r12}
+	ldr lr, [r10, #8]
+	push {r7, r12}
 	blx lr
 	ldr r12, [sp], #8
 	add r12, sp, #0
-	ldr r3, [r11, #16]
+	ldr r3, [r10, #16]
 	subs r0, r3, r9
 	mov r1, #0
 	adc r1, r1, #0
@@ -248,7 +246,7 @@ vg_hkdf_expand:
 	add r12, sp, #0
 	add r8, r8, r7
 	sub r9, r9, r7
-	ldr r0, [r11, #16]
+	ldr r0, [r10, #16]
 	str r0, [r12, #44]
 	ldr r0, [r12, #40]
 	add r0, r0, #1

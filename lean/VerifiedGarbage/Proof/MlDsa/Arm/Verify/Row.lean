@@ -238,7 +238,7 @@ end
 structure KR (p : Params) (kf : KeyForm) (STK : Nat) (σ : State) (A' : Nat → Nat → Spec.MlDsa.Poly) (cc : Spec.MlDsa.Poly)
     (h : List (Vector Bool n)) (R : BitVec 32) (r : Nat) (s : State) : Prop
     extends KM p kf STK σ A' cc h p.ℓ true r 0 s where
-  r11 : s.gpr .r11 = R
+  r9 : s.gpr .r9 = R
   gd : Gd p σ r p.ℓ A' cc R
 
 /-- `KR`, with row `r` at `r4`. -/
@@ -277,7 +277,7 @@ theorem KM.cR {p : Params} {STK : Nat} {σ : State} {A' cc h nr na} {s : State}
 theorem KR.keep {p : Params} (hF : VFacts p kf) {STK : Nat} {σ s s' : State} {A' cc h R r}
     (hk : KR p kf STK σ A' cc h R r s) {W : List (Nat × Nat × Nat)} (k : Kept ((vlay p kf STK σ).RL W) s s')
     (hc : K5Chk p kf STK r 0 W) : KR p kf STK σ A' cc h R r s' :=
-  ⟨hk.toKM.keep hF k hc, (k.cs .r11 (by decide) (by decide)).trans hk.r11, hk.gd⟩
+  ⟨hk.toKM.keep hF k hc, (k.cs .r9 (by decide) (by decide)).trans hk.r9, hk.gd⟩
 
 /-- Writing a register's own value changes nothing. -/
 theorem setReg_same (s : State) (r : Reg) : s.setReg r (s.gpr r) = s := by
@@ -458,7 +458,7 @@ theorem ownSet_piece :
   have e7 : s.gpr .r7 = vScr σ := hk5.vc.site.r7
   rw [e7, ← ex]
   refine ⟨A', cc, h, R, RR.enter hF hr hp ⟨hk5.toKM.entries (nb := 0) (fun _ _ _ => rfl)
-    fun _ _ h => absurd h (Nat.not_lt_zero _), hk5.r11, hk5.gd⟩ (by rw [ea]; exact ht) fun j hj => ?_, trivial⟩
+    fun _ _ h => absurd h (Nat.not_lt_zero _), hk5.r9, hk5.gd⟩ (by rw [ea]; exact ht) fun j hj => ?_, trivial⟩
   rw [ea, show 19 + (j + 1) = 20 + j by omega_using []]
   exact hk5.a (hp.enc h0) j hj
 
@@ -481,7 +481,7 @@ theorem rowsSet_piece :
   rw [h.vc.r8, ← ex]
   refine ⟨setR A' A r, cc, hh, R,
     RR.enter hF hr hp ⟨h.toKM.entries (nb := 0) (fun r' hr' s' => setR_ne (Nat.ne_of_lt hr'))
-      (fun _ _ h => absurd h (Nat.not_lt_zero _)), h.r11, ?_⟩ ?_ fun j hj => ?_, trivial⟩
+      (fun _ _ h => absurd h (Nat.not_lt_zero _)), h.r9, ?_⟩ ?_ fun j hj => ?_, trivial⟩
   · obtain ⟨q, hq, hok, hbad⟩ := h.gd
     refine ⟨q, hq, fun hq' => ⟨fun r' s' hs' hd => ?_, (hok hq').2⟩, fun hq' => (hbad hq').imp_left
       fun ⟨r', s', hs', hd, hn⟩ => ⟨r', s', hs', by omega, hn⟩⟩
@@ -566,7 +566,7 @@ omit hP hF hS hr in
 theorem KC5.flags {σ s : State} {A' cc h R nz nc nr na} (hk5 : KC5 p kf STK σ A' cc h R nz nc nr na s) (a b : BitVec 32) :
     KC5 p kf STK σ A' cc h R nz nc nr na (subFlags s a b) :=
   ⟨⟨hk5.vc.congr (fun _ _ => rfl) rfl rfl rfl rfl, hk5.hh, hk5.hint, hk5.rho, hk5.a, hk5.z, hk5.c, hk5.rows⟩,
-    hk5.r11, hk5.gd⟩
+    hk5.r9, hk5.gd⟩
 
 theorem aRow_piece : VPiece p kf STK (KX p kf STK p.ℓ true r) (RowR p kf STK r fun _ _ _ _ _ => True) (aRow P p r) := by
   unfold aRow
@@ -863,7 +863,7 @@ theorem sbpW_piece :
         rw [← Nat.mul_succ, Nat.mul_comm p.k]; exact Nat.mul_le_mul_left _ hr
       k5chks hF (Nat.le_of_lt hr) (Nat.zero_le _))
     refine ⟨⟨hk'.vc, hk'.hh, hk'.hint, hk'.rho, fun _ _ h => absurd h (Nat.not_lt_zero _), hk'.z, hk'.c,
-      fun r' hr' => ?_⟩, hk'.r11, hk'.gd.next⟩
+      fun r' hr' => ?_⟩, hk'.r9, hk'.gd.next⟩
     rcases (by omega_using [hr'] : r' < r ∨ r' = r) with hr' | rfl
     · exact hk'.rows r' hr'
     · show bytesAt s'.mem (lpa (vlay p kf STK σ) (sc (oB + w1Len p * r'))) (w1Len p) = _

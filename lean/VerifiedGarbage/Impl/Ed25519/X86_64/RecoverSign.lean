@@ -36,7 +36,7 @@ def recoverSign (fld : Arith) : Prog isa :=
 def recoverPoint (fld : Arith) : Prog isa :=
   .seq (recoverCandidate fld) (.seq (.block (fieldEqual fld 11 6)) (.ite .e (recoverSign fld)
     (.seq (.block (fieldEqual fld 11 12)) (.ite .e
-      (.seq (.block (fieldCode fld [.const 18 Spec.Ed25519.sqrtM1, .mul 0 0 18])) (recoverSign fld))
+      (.seq (.block (fieldCodeSaved fld [.const 18 Spec.Ed25519.sqrtM1, .mul 0 0 18])) (recoverSign fld))
       recoverInvalid))))
 
 end VG.Impl.Ed25519.X86_64

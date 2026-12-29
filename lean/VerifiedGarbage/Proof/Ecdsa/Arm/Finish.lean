@@ -60,6 +60,14 @@ theorem finish_eq (c : Cfg) : c.finish = .ldr .r10 wb (c.sl FLAG) ::
     (.dp .and .r0 .r10 (.imm 1) :: Cfg.restore))) := by
   simp only [Cfg.finish, List.append_assoc, List.cons_append, List.nil_append]
 
+/-- `outLoad`: `out` from where the setup kept it. -/
+theorem outLoad_ok {s : State} {base : Addr} (hs : Scr s base size) {g : Reg → BitVec 32}
+    (hsv : ∀ rd ∈ kept, s.mem.readW (off base rd.2) 32 = g rd.1) :
+    WP isa Cfg.outLoad s fun s' => Upd s s' .lr (g .r0) := by
+  refine wp_ldr (hs.off_lt (by decide)) (hs.ea (by decide)) (hs.read (by decide)) fun s' u => WP.block_nil ?_
+  have h := hsv (.r0, Cfg.outAt) (by decide)
+  rw [← h]; exact u
+
 /-- The result, the return value and the callee-saved registers. -/
 theorem finish_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size) {o32 : BitVec 32}
     (hout : s.gpr .lr = o32) (hofit : o32.toNat + 2 * c.C.len ≤ 2 ^ 32)

@@ -58,7 +58,7 @@ theorem code_ok (s : State) {base src : BitVec 32} {len : Nat} {bs : List Byte}
       t.gpr .r1 = src + BitVec.ofNat 32 (VG.Proof.Ffdh.lead bs) ∧
       t.gpr .r2 = BitVec.ofNat 32 (bs.length - VG.Proof.Ffdh.lead bs) ∧
       t.gpr .r4 = s.gpr .r4 ∧ t.gpr .r6 = s.gpr .r6 ∧
-      t.mem = s.mem ∧ Rest [.r1,.r2,.r3,.r4,.r6,.r8,.r9,.r11] s t := by
+      t.mem = s.mem ∧ Rest [.r1,.r2,.r3,.r4,.r6,.r8,.r9,.r12] s t := by
   rw [code, WP.seq_iff]
   refine WP.mono (enter_ok s) ?_
   rintro u ⟨⟨p4,p6,p8,p9,memU⟩,restU⟩
@@ -68,7 +68,7 @@ theorem code_ok (s : State) {base src : BitVec 32} {len : Nat} {bs : List Byte}
       v.gpr .r4 = src + BitVec.ofNat 32 (VG.Proof.Ffdh.lead bs) ∧
       v.gpr .r6 = BitVec.ofNat 32 (bs.length - VG.Proof.Ffdh.lead bs) ∧
       v.gpr .r3 = (bs.getD (VG.Proof.Ffdh.lead bs) 0).setWidth 32 ∧
-      v.mem = u.mem ∧ Rest [.r3,.r4,.r6,.r11] u v :=
+      v.mem = u.mem ∧ Rest [.r3,.r4,.r6,.r12] u v :=
     keyScan_ok u sourceU positive fits (p4.trans ptr) (p6.trans count)
   rw [WP.seq_iff]
   refine WP.mono scan_ok ?_
@@ -106,7 +106,7 @@ theorem input_ok (s : State) {base src ep : BitVec 32} {len w M : Nat} {bb eb : 
     WP isa VG.Impl.Ffdh.Arm.PublicScan.code s fun t =>
       PowerInput base src (ep + BitVec.ofNat 32 (VG.Proof.Ffdh.lead eb)) len w M bb
         (eb.drop (VG.Proof.Ffdh.lead eb)) t ∧ t.mem = s.mem ∧
-      Rest [.r1,.r2,.r3,.r4,.r6,.r8,.r9,.r11] s t := by
+      Rest [.r1,.r2,.r3,.r4,.r6,.r8,.r9,.r12] s t := by
   refine WP.mono (code_ok s h.exponentBytes h.exponentPositive h.exponentFits h.exponent h.exponentCount) ?_
   rintro t ⟨epT,countT,sourceT,baseCountT,mem,rest⟩
   have frame : Frame [⟨State.addr base,8*len⟩] s.mem t.mem := by rw [mem];exact Frame.refl _ _
@@ -216,7 +216,7 @@ theorem subgroup_ok (s : State) {p : Inputs} {slots : List Nat} (slot : Nat) {bb
     (baseBytes : Octets p.base (p.slotValue slot) p.len bb s) (baseLength : bb.length = p.k) :
     WP isa (VG.Impl.Ffdh.Arm.Domain.subgroup slot) s fun t => Context p slots t ∧
       ArithmeticReady p.base p.len p.w t ∧
-      t.gpr .r11 = (if Spec.Rsa.powMod (Spec.Rsa.os2ip bb) p.Q p.P = 1 then 1 else 0) ∧
+      t.gpr .r5 = (if Spec.Rsa.powMod (Spec.Rsa.os2ip bb) p.Q p.P = 1 then 1 else 0) ∧
       numAt t.mem (State.addr p.base) p.w 0 = p.P ∧
       numAt t.mem (State.addr p.base) p.w 4 = 2 ^ (128 * p.w) % p.P ∧
       Frame [⟨State.addr p.base, 8 * p.len⟩] s.mem t.mem ∧ Rest roundClobbers s t := by

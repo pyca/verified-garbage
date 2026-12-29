@@ -20,7 +20,7 @@ theorem selectAliasRow_ok (s : State) {base : BitVec 32} {size o a b n : Nat}
     (hp0 : s.gpr .r0 = base + BitVec.ofNat 32 o)
     (hp10 : s.gpr .r10 = base + BitVec.ofNat 32 a)
     (hp12 : s.gpr .r12 = base + BitVec.ofNat 32 b)
-    (hcount : s.gpr .lr = BitVec.ofNat 32 n) (hc : (s.gpr .r11).toNat ≤ 1) :
+    (hcount : s.gpr .lr = BitVec.ofNat 32 n) (hc : (s.gpr .r5).toNat ≤ 1) :
     WP isa selectRow s (SelectInv s base o a b n n) := by
   let inv := fun k t => ∃ i, i + k = n ∧ 0 < k ∧ SelectInv s base o a b n i t
   rw [selectRow, WP.seq_iff]
@@ -49,6 +49,6 @@ theorem selectAliasRow_ok (s : State) {base : BitVec 32} {size o a b n : Nat}
     · simpa only [Nat.sub_zero] using (keep.regs .lr (by simp)).trans hcount
     · rw [keep.mem]; exact Outside.refl _ _ _ _
     · rw [keep.mem]; simp only [val32, ite_self]
-    · rw [keep.regs .r11 (by simp)]; exact mask
+    · rw [keep.regs .r5 (by simp)]; exact mask
 
 end VG.Proof.Bignum.Arm

@@ -18,7 +18,7 @@ vg_mldsa44_keygen:
 	mov r5, r1
 	mov r6, r2
 	mov r7, r3
-	mov r11, #1
+	mov r9, #1
 	movw r12, #4
 	strb r12, [r7, #896]
 	movw r12, #4
@@ -145,7 +145,7 @@ vg_mldsa44_keygen:
 	movt r3, #0
 	add r3, r7, r3
 	bl {vg_mldsa_rej_bounded_poly}
-	and r11, r11, r0
+	and r9, r9, r0
 	mov r12, #0
 	sub r12, r12, r0
 	movw r1, #4096
@@ -173,7 +173,7 @@ vg_mldsa44_keygen:
 	movt r3, #0
 	add r3, r7, r3
 	bl {vg_mldsa_rej_bounded_poly}
-	and r11, r11, r0
+	and r9, r9, r0
 	mov r12, #0
 	sub r12, r12, r0
 	movw r1, #5120
@@ -201,7 +201,7 @@ vg_mldsa44_keygen:
 	movt r3, #0
 	add r3, r7, r3
 	bl {vg_mldsa_rej_bounded_poly}
-	and r11, r11, r0
+	and r9, r9, r0
 	mov r12, #0
 	sub r12, r12, r0
 	movw r1, #6144
@@ -229,7 +229,7 @@ vg_mldsa44_keygen:
 	movt r3, #0
 	add r3, r7, r3
 	bl {vg_mldsa_rej_bounded_poly}
-	and r11, r11, r0
+	and r9, r9, r0
 	mov r12, #0
 	sub r12, r12, r0
 	movw r1, #7168
@@ -257,7 +257,7 @@ vg_mldsa44_keygen:
 	movt r3, #0
 	add r3, r7, r3
 	bl {vg_mldsa_rej_bounded_poly}
-	and r11, r11, r0
+	and r9, r9, r0
 	mov r12, #0
 	sub r12, r12, r0
 	movw r1, #8192
@@ -285,7 +285,7 @@ vg_mldsa44_keygen:
 	movt r3, #0
 	add r3, r7, r3
 	bl {vg_mldsa_rej_bounded_poly}
-	and r11, r11, r0
+	and r9, r9, r0
 	mov r12, #0
 	sub r12, r12, r0
 	movw r1, #9216
@@ -313,7 +313,7 @@ vg_mldsa44_keygen:
 	movt r3, #0
 	add r3, r7, r3
 	bl {vg_mldsa_rej_bounded_poly}
-	and r11, r11, r0
+	and r9, r9, r0
 	mov r12, #0
 	sub r12, r12, r0
 	movw r1, #10240
@@ -341,7 +341,7 @@ vg_mldsa44_keygen:
 	movt r3, #0
 	add r3, r7, r3
 	bl {vg_mldsa_rej_bounded_poly}
-	and r11, r11, r0
+	and r9, r9, r0
 	mov r12, #0
 	sub r12, r12, r0
 	movw r1, #11264
@@ -547,7 +547,7 @@ vg_mldsa44_keygen:
 	movt r2, #0
 	add r2, r7, r2
 	bl {vg_mldsa_rej_ntt_poly}
-	and r11, r11, r0
+	and r9, r9, r0
 	mov r12, #0
 	sub r12, r12, r0
 	movw r1, #15360
@@ -575,7 +575,7 @@ vg_mldsa44_keygen:
 	movt r2, #0
 	add r2, r7, r2
 	bl {vg_mldsa_rej_ntt_poly}
-	and r11, r11, r0
+	and r9, r9, r0
 	mov r12, #0
 	sub r12, r12, r0
 	movw r1, #16384
@@ -603,7 +603,7 @@ vg_mldsa44_keygen:
 	movt r2, #0
 	add r2, r7, r2
 	bl {vg_mldsa_rej_ntt_poly}
-	and r11, r11, r0
+	and r9, r9, r0
 	mov r12, #0
 	sub r12, r12, r0
 	movw r1, #17408
@@ -631,7 +631,7 @@ vg_mldsa44_keygen:
 	movt r2, #0
 	add r2, r7, r2
 	bl {vg_mldsa_rej_ntt_poly}
-	and r11, r11, r0
+	and r9, r9, r0
 	mov r12, #0
 	sub r12, r12, r0
 	movw r1, #18432
@@ -749,7 +749,7 @@ vg_mldsa44_keygen:
 	movt r2, #0
 	add r2, r7, r2
 	bl {vg_mldsa_rej_ntt_poly}
-	and r11, r11, r0
+	and r9, r9, r0
 	mov r12, #0
 	sub r12, r12, r0
 	movw r1, #15360
@@ -777,7 +777,7 @@ vg_mldsa44_keygen:
 	movt r2, #0
 	add r2, r7, r2
 	bl {vg_mldsa_rej_ntt_poly}
-	and r11, r11, r0
+	and r9, r9, r0
 	mov r12, #0
 	sub r12, r12, r0
 	movw r1, #16384
@@ -805,7 +805,7 @@ vg_mldsa44_keygen:
 	movt r2, #0
 	add r2, r7, r2
 	bl {vg_mldsa_rej_ntt_poly}
-	and r11, r11, r0
+	and r9, r9, r0
 	mov r12, #0
 	sub r12, r12, r0
 	movw r1, #17408
@@ -833,7 +833,7 @@ vg_mldsa44_keygen:
 	movt r2, #0
 	add r2, r7, r2
 	bl {vg_mldsa_rej_ntt_poly}
-	and r11, r11, r0
+	and r9, r9, r0
 	mov r12, #0
 	sub r12, r12, r0
 	movw r1, #18432
@@ -951,7 +951,7 @@ vg_mldsa44_keygen:
 	movt r2, #0
 	add r2, r7, r2
 	bl {vg_mldsa_rej_ntt_poly}
-	and r11, r11, r0
+	and r9, r9, r0
 	mov r12, #0
 	sub r12, r12, r0
 	movw r1, #15360
@@ -979,7 +979,7 @@ vg_mldsa44_keygen:
 	movt r2, #0
 	add r2, r7, r2
 	bl {vg_mldsa_rej_ntt_poly}
-	and r11, r11, r0
+	and r9, r9, r0
 	mov r12, #0
 	sub r12, r12, r0
 	movw r1, #16384
@@ -1007,7 +1007,7 @@ vg_mldsa44_keygen:
 	movt r2, #0
 	add r2, r7, r2
 	bl {vg_mldsa_rej_ntt_poly}
-	and r11, r11, r0
+	and r9, r9, r0
 	mov r12, #0
 	sub r12, r12, r0
 	movw r1, #17408
@@ -1035,7 +1035,7 @@ vg_mldsa44_keygen:
 	movt r2, #0
 	add r2, r7, r2
 	bl {vg_mldsa_rej_ntt_poly}
-	and r11, r11, r0
+	and r9, r9, r0
 	mov r12, #0
 	sub r12, r12, r0
 	movw r1, #18432
@@ -1153,7 +1153,7 @@ vg_mldsa44_keygen:
 	movt r2, #0
 	add r2, r7, r2
 	bl {vg_mldsa_rej_ntt_poly}
-	and r11, r11, r0
+	and r9, r9, r0
 	mov r12, #0
 	sub r12, r12, r0
 	movw r1, #15360
@@ -1181,7 +1181,7 @@ vg_mldsa44_keygen:
 	movt r2, #0
 	add r2, r7, r2
 	bl {vg_mldsa_rej_ntt_poly}
-	and r11, r11, r0
+	and r9, r9, r0
 	mov r12, #0
 	sub r12, r12, r0
 	movw r1, #16384
@@ -1209,7 +1209,7 @@ vg_mldsa44_keygen:
 	movt r2, #0
 	add r2, r7, r2
 	bl {vg_mldsa_rej_ntt_poly}
-	and r11, r11, r0
+	and r9, r9, r0
 	mov r12, #0
 	sub r12, r12, r0
 	movw r1, #17408
@@ -1237,7 +1237,7 @@ vg_mldsa44_keygen:
 	movt r2, #0
 	add r2, r7, r2
 	bl {vg_mldsa_rej_ntt_poly}
-	and r11, r11, r0
+	and r9, r9, r0
 	mov r12, #0
 	sub r12, r12, r0
 	movw r1, #18432
@@ -1418,7 +1418,7 @@ vg_mldsa44_keygen:
 	push {r12, lr}
 	bl {vg_keccak_squeeze_scratch}
 	ldr r12, [sp], #8
-	mov r0, r11
+	mov r0, r9
 	mov r3, r7
 	ldr r4, [r3, #840]
 	ldr r5, [r3, #844]
@@ -1544,7 +1544,7 @@ vg_mldsa44_pk_tr:
 	push {r12, lr}
 	bl {vg_keccak_squeeze_scratch}
 	ldr r12, [sp], #8
-	mov r0, r11
+	mov r0, r9
 	mov r3, r7
 	ldr r4, [r3, #840]
 	ldr r5, [r3, #844]

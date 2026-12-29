@@ -216,13 +216,13 @@ theorem rowEnv_d (i : Nat) (e : Env) : rowEnv i e 11 = e 11 := rfl
 
 /-! ## The counter and the row's index -/
 
-theorem decR11_ok {s : State} {t : Nat}
-    (hb : s.gpr .r11 = BitVec.ofNat 32 (t + 1)) :
-    WP isa (.block [.dp .sub .r11 .r11 (.imm 1)]) s fun u =>
-      u.gpr .r11 = BitVec.ofNat 32 t ∧ (∀ r, r ≠ .r11 → u.gpr r = s.gpr r) ∧ u.mem = s.mem ∧
+theorem decCounter8_ok {s : State} {t : Nat}
+    (hb : s.gpr .r8 = BitVec.ofNat 32 (t + 1)) :
+    WP isa (.block [.dp .sub .r8 .r8 (.imm 1)]) s fun u =>
+      u.gpr .r8 = BitVec.ofNat 32 t ∧ (∀ r, r ≠ .r8 → u.gpr r = s.gpr r) ∧ u.mem = s.mem ∧
         u.rd = s.rd ∧ u.wr = s.wr :=
   wp_dp (op2_imm (by decide)) fun u hu => WP.block_nil
-    ⟨by rw [hu.gpr]; change s.gpr .r11 - BitVec.ofNat 32 1 = _
+    ⟨by rw [hu.gpr]; change s.gpr .r8 - BitVec.ofNat 32 1 = _
         rw [hb, BitVec.ofNat_add, BitVec.add_sub_cancel], hu.other, hu.mem, hu.rd, hu.wr⟩
 
 theorem bit_lt (k t : Nat) : (k >>> t) &&& 1 < 2 := Nat.lt_of_le_of_lt Nat.and_le_right (by decide)
@@ -235,7 +235,7 @@ theorem digit_val : ∀ b0 < 2, ∀ b1 < 2, ∀ b2 < 2, ∀ b3 < 2,
   decide
 
 theorem combDigit_ok {s : State} {base : Addr} (hs : Scr s base) {k t : Nat} (ht : t < 114)
-    (hb : s.gpr .r11 = BitVec.ofNat 32 t)
+    (hb : s.gpr .r8 = BitVec.ofNat 32 t)
     (hbits : ∀ i < 456, s.mem (off base (BITS + i)) = BitVec.ofNat 8 ((k >>> i) &&& 1)) :
     WP isa (.block Impl.Ed448.Arm.combDigit) s fun u =>
       u.gpr .r5 = BitVec.ofNat 32 (combDigit k t) ∧ Keeps [.r7, .r5, .r3] s u ∧ u.mem = s.mem := by
@@ -243,7 +243,7 @@ theorem combDigit_ok {s : State} {base : Addr} (hs : Scr s base) {k t : Nat} (ht
   unfold Impl.Ed448.Arm.combDigit
   refine wp_dp (op2_reg _ _) fun u1 v1 => ?_
   obtain e7 : u1.gpr .r7 = s.gpr .r0 + BitVec.ofNat 32 t := by
-    rw [v1.gpr]; change s.gpr .r0 + s.gpr .r11 = _; rw [hb]
+    rw [v1.gpr]; change s.gpr .r0 + s.gpr .r8 = _; rw [hb]
   obtain ea : ∀ c, t + c < 8192 → State.addr (u1.gpr .r7 + BitVec.ofNat 32 c) = off base (c + t) := fun c hc => by
     rw [e7, Offset.add_add]
     exact (hs.ea hc).trans (congrArg (off base) (Nat.add_comm t c))
@@ -1022,8 +1022,8 @@ theorem combSelectCall_ok {s : State} {base : Addr} {T : BitVec 32} (hs : Scr s 
 structure CombInv (base : Addr) (k : Nat) (s₀ s : State) (n : Nat) : Prop where
   scr : Scr s base
   bounded : BoundedEnv s.mem base
-  regs : Keeps (.r11 :: workRegs) s₀ s
-  r11 : s.gpr .r11 = BitVec.ofNat 32 n
+  regs : Keeps (.r8 :: workRegs) s₀ s
+  r8 : s.gpr .r8 = BitVec.ofNat 32 n
   mem : Outside2 base 64 2816 ACC 512 s₀.mem s.mem
   r : pt (E s.mem base) 0 1 2 = comb k (114 - n)
   one : E s.mem base 10 = 1
@@ -1041,13 +1041,13 @@ theorem combStep_ok {s₀ s : State} {base : Addr} {k n : Nat} {T : BitVec 32} (
   have hB : BITS = 3072 := rfl
   have hA : ACC = 3584 := rfl
   unfold combStep
-  refine WP.seq (WP.mono_syms (decR11_ok hi.r11) fun s₁ ⟨b₁, g₁, m₁, rd₁, wr₁⟩ sy₁ => ?_)
-  obtain K₁ : Keeps [.r11] s s₁ := ⟨fun r hr => g₁ r (fun h => hr (by simp [h])), rd₁, wr₁⟩
+  refine WP.seq (WP.mono_syms (decCounter8_ok hi.r8) fun s₁ ⟨b₁, g₁, m₁, rd₁, wr₁⟩ sy₁ => ?_)
+  obtain K₁ : Keeps [.r8] s s₁ := ⟨fun r hr => g₁ r (fun h => hr (by simp [h])), rd₁, wr₁⟩
   obtain hs₁ := hs.of_keeps K₁ (by decide)
   rw [← doubleFields_impl]
   refine WP.seq (WP.mono_syms (ops_ok hs₁ (m₁ ▸ hi.bounded) doubleFields) fun s₂ ⟨k₂, bb₂, e₂⟩ sy₂ => ?_)
   obtain hs₂ := k₂.scr hs₁
-  obtain b₂ : s₂.gpr .r11 = BitVec.ofNat 32 n := by rw [k₂.regs.1 _ (by decide), b₁]
+  obtain b₂ : s₂.gpr .r8 = BitVec.ofNat 32 n := by rw [k₂.regs.1 _ (by decide), b₁]
   obtain bits₂ : ∀ t < 456, s₂.mem (off base (BITS + t)) = BitVec.ofNat 8 ((k >>> t) &&& 1) := fun t ht => by
     rw [k₂.mem _ (by rw [ofs_off' base (by omega_using [ht, hB])]; omega_using [hB])
       (by rw [ofs_off' base (by omega_using [ht, hB])]; omega_using [ht, hB, hA]), m₁,
@@ -1068,7 +1068,7 @@ theorem combStep_ok {s₀ s : State} {base : Addr} {k n : Nat} {T : BitVec 32} (
   refine wp_cmp (op2_imm (by decide)) fun t vt hz => WP.block_nil ?_
   obtain K₃ : Keep base s₂ s₃ := ⟨k₃.mono (by decide), by rw [m₃]; exact Outside2.refl _ _ _ _ _ _⟩
   obtain core := k₂.trans (K₃.trans (k₄.trans k₅))
-  obtain b₅ : s₅.gpr .r11 = BitVec.ofNat 32 n := by rw [core.regs.1 _ (by decide), b₁]
+  obtain b₅ : s₅.gpr .r8 = BitVec.ofNat 32 n := by rw [core.regs.1 _ (by decide), b₁]
   obtain ee : E t.mem base = rowEnv (combDigit k n) (E s.mem base) := by
     rw [vt.mem, e₅, e₄, m₃, e₂, m₁]; rfl
   intro hsy
@@ -1093,7 +1093,7 @@ theorem combStep_ok {s₀ s : State} {base : Addr} {k n : Nat} {T : BitVec 32} (
 theorem combLoop_ok {s₀ s : State} {base : Addr} {k : Nat} {T : BitVec 32}
     (hbits : ∀ t < 456, s₀.mem (off base (BITS + t)) = BitVec.ofNat 8 ((k >>> t) &&& 1))
     (hT : TblAt s₀ T) (hsym : s₀.syms combSym = T) (apart : (TBL T).Disjoint ⟨base, 8192⟩)
-    (hi : ∀ s', s'.gpr .r11 = BitVec.ofNat 32 114 → (∀ r, r ≠ .r11 → s'.gpr r = s.gpr r) →
+    (hi : ∀ s', s'.gpr .r8 = BitVec.ofNat 32 114 → (∀ r, r ≠ .r8 → s'.gpr r = s.gpr r) →
       s'.mem = s.mem → s'.rd = s.rd → s'.wr = s.wr → s'.syms = s.syms → CombInv base k s₀ s' 114) :
     WP isa (combLoop fv) s fun s' => CombInv base k s₀ s' 0 := by
   unfold combLoop
