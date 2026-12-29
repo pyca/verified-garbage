@@ -316,7 +316,7 @@ structure LInv (n : Nat) (σ : State) (k w : Nat) (s : State) : Prop where
   base : Base n σ k s
   r9 : s.gpr .r9 = lane32 σ k + BitVec.ofNat 32 (8 * w)
   r10 : s.gpr .r10 = BitVec.ofNat 32 ((σ.gpr .r2).toNat - 8 * w)
-  r11 : s.gpr .r11 = σ.gpr .r4 + BitVec.ofNat 32 (8 * (w % 17))
+  lr : s.gpr .lr = σ.gpr .r4 + BitVec.ofNat 32 (8 * (w % 17))
   st : stateAt s.mem (W σ) = Rep 136 ((msg σ k).take (8 * w))
 
 /-- After a row. -/
@@ -324,7 +324,7 @@ structure RowPost (n : Nat) (σ : State) (k w : Nat) (s : State) : Prop where
   base : Base n σ k s
   r9 : s.gpr .r9 = lane32 σ k + BitVec.ofNat 32 (8 * (w + 1))
   r10 : s.gpr .r10 = BitVec.ofNat 32 ((σ.gpr .r2).toNat - 8 * (w + 1))
-  r11 : s.gpr .r11 = σ.gpr .r4 + BitVec.ofNat 32 (8 * (w % 17) + 8)
+  lr : s.gpr .lr = σ.gpr .r4 + BitVec.ofNat 32 (8 * (w % 17) + 8)
   st : stateAt s.mem (W σ) = xorAt (Rep 136 ((msg σ k).take (8 * w))) (8 * (w % 17)) (chunk8 σ k w)
   z : s.z = decide (w % 17 = 16)
 
@@ -339,11 +339,11 @@ theorem row_ok (hp : Thash4Pre shakeFam n σ) {k w : Nat} (hk : k < 4) (hw : 8 *
     (by rw [hI.r9, BitVec.add_zero]; exact addr_lane hp hk (by omega_using [hw, hL]))
     (rw_of (in_lane hp hwr hk (by omega_using [hw, hL]))) fun s₁ u₁ => ?_
   refine wp_ldr (a := W σ + BitVec.ofNat 64 (8 * (w % 17))) (by decide)
-    (by rw [u₁.other _ (by decide), hI.r11, BitVec.add_zero]; exact addr_work hp (by omega_using [hj]))
+    (by rw [u₁.other _ (by decide), hI.lr, BitVec.add_zero]; exact addr_work hp (by omega_using [hj]))
     (rw_of (in_work hp (by rw [u₁.wr, hwr]) (by omega_using [hj]))) fun s₂ u₂ => ?_
   refine wp_eor (op2_reg _ _) fun s₃ u₃ => ?_
   refine wp_str (a := W σ + BitVec.ofNat 64 (8 * (w % 17))) (by decide)
-    (by rw [u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), hI.r11, BitVec.add_zero]
+    (by rw [u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), hI.lr, BitVec.add_zero]
         exact addr_work hp (by omega_using [hj]))
     (in_work hp (by rw [u₃.wr, u₂.wr, u₁.wr, hwr]) (by omega_using [hj])) fun s₄ m₄ => ?_
   refine wp_ldr (a := laneAt σ k + BitVec.ofNat 64 (8 * w + 4)) (by decide)
@@ -353,27 +353,27 @@ theorem row_ok (hp : Thash4Pre shakeFam n σ) {k w : Nat} (hk : k < 4) (hw : 8 *
     (rw_of (in_lane hp (by rw [m₄.wr, u₃.wr, u₂.wr, u₁.wr, hwr]) hk (by omega_using [hw, hL]))) fun s₅ u₅ => ?_
   refine wp_ldr (a := W σ + BitVec.ofNat 64 (8 * (w % 17) + 4)) (by decide)
     (by rw [u₅.other _ (by decide), m₄.gpr, u₃.other _ (by decide), u₂.other _ (by decide),
-          u₁.other _ (by decide), hI.r11, Offset.add_add]
+          u₁.other _ (by decide), hI.lr, Offset.add_add]
         exact addr_work hp (by omega_using [hj]))
     (rw_of (in_work hp (by rw [u₅.wr, m₄.wr, u₃.wr, u₂.wr, u₁.wr, hwr]) (by omega_using [hj]))) fun s₆ u₆ => ?_
   refine wp_eor (op2_reg _ _) fun s₇ u₇ => ?_
   refine wp_str (a := W σ + BitVec.ofNat 64 (8 * (w % 17) + 4)) (by decide)
     (by rw [u₇.other _ (by decide), u₆.other _ (by decide), u₅.other _ (by decide), m₄.gpr,
-          u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), hI.r11, Offset.add_add]
+          u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), hI.lr, Offset.add_add]
         exact addr_work hp (by omega_using [hj]))
     (in_work hp (by rw [u₇.wr, u₆.wr, u₅.wr, m₄.wr, u₃.wr, u₂.wr, u₁.wr, hwr]) (by omega_using [hj]))
     fun s₈ m₈ => ?_
   refine wp_add (op2_imm (by decide)) fun s₉ u₉ => wp_add (op2_imm (by decide)) fun s₁₀ u₁₀ =>
     wp_sub (op2_imm (by decide)) fun s₁₁ u₁₁ => wp_sub (op2_reg _ _) fun s₁₂ u₁₂ =>
     wp_cmp (op2_imm (by decide)) fun s₁₃ u₁₃ hz => WP.block_nil ?_
-  obtain g : ∀ r, r ≠ .r0 → r ≠ .r1 → r ≠ .r9 → r ≠ .r10 → r ≠ .r11 → s₁₃.gpr r = s.gpr r :=
+  obtain g : ∀ r, r ≠ .r0 → r ≠ .r1 → r ≠ .r9 → r ≠ .r10 → r ≠ .lr → s₁₃.gpr r = s.gpr r :=
     fun r h0 h1 h9 h10 h11 => by
       rw [u₁₃.gpr, u₁₂.other r h0, u₁₁.other r h10, u₁₀.other r h11, u₉.other r h9, m₈.gpr, u₇.other r h1,
         u₆.other r h1, u₅.other r h0, m₄.gpr, u₃.other r h1, u₂.other r h1, u₁.other r h0]
-  obtain e₁₁ : s₁₁.gpr .r11 = σ.gpr .r4 + BitVec.ofNat 32 (8 * (w % 17) + 8) := by
+  obtain e₁₁ : s₁₁.gpr .lr = σ.gpr .r4 + BitVec.ofNat 32 (8 * (w % 17) + 8) := by
     rw [u₁₁.other _ (by decide), u₁₀.gpr, u₉.other _ (by decide), m₈.gpr, u₇.other _ (by decide),
       u₆.other _ (by decide), u₅.other _ (by decide), m₄.gpr, u₃.other _ (by decide), u₂.other _ (by decide),
-      u₁.other _ (by decide), hI.r11, show (8 : BitVec 32) = BitVec.ofNat 32 8 from rfl, Offset.add_add]
+      u₁.other _ (by decide), hI.lr, show (8 : BitVec 32) = BitVec.ofNat 32 8 from rfl, Offset.add_add]
   obtain e₄ : s₁₁.gpr .r4 = σ.gpr .r4 := by
     rw [u₁₁.other _ (by decide), u₁₀.other _ (by decide), u₉.other _ (by decide), m₈.gpr, u₇.other _ (by decide),
       u₆.other _ (by decide), u₅.other _ (by decide), m₄.gpr, u₃.other _ (by decide), u₂.other _ (by decide),
@@ -452,7 +452,7 @@ private theorem LInv.of_fupd (hp : Thash4Pre shakeFam n σ) {k w : Nat} (hk : k 
   base := h.base.of_fupd hp hk u
   r9 := by rw [u.gpr]; exact h.r9
   r10 := by rw [u.gpr]; exact h.r10
-  r11 := by rw [u.gpr]; exact h.r11
+  lr := by rw [u.gpr]; exact h.lr
   st := by rw [u.mem]; exact h.st
 
 /-- The permutation of the state at `work`, for a message of the general
@@ -523,7 +523,7 @@ theorem body_ok (hp : Thash4Pre shakeFam n σ) {k w : Nat} (hk : k < 4) (hw : w 
       · rw [u₁.mem, hst, ht.st, rep_step hw8, ite_eq_left h16]
     · have h16 : ¬ w % 17 = 16 := fun h => by simp [h] at hb
       refine WP.block_nil ⟨ht.base, ht.r9, ht.r10, ?_, ?_⟩
-      · rw [ht.r11, show 8 * (w % 17) + 8 = 8 * ((w + 1) % 17) by omega_using [h16, hj]]
+      · rw [ht.lr, show 8 * (w % 17) + 8 = 8 * ((w + 1) % 17) by omega_using [h16, hj]]
       · rw [ht.st, rep_step hw8, ite_eq_right h16]
   · refine wp_cmp (op2_imm (by decide)) fun t₂ u₂ hz => WP.block_nil ⟨h₁.of_fupd hp hk4 u₂, ?_⟩
     rw [hz, h₁.r10, VG.Proof.MdStream.Arm.cmp0 (by have := (σ.gpr .r2).isLt; omega_using [this])]

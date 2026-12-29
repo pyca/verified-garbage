@@ -144,7 +144,7 @@ theorem zeros_ok (hp : Thash4Pre shakeFam n σ) : ∀ j ≤ 50, ∀ t : State, t
       exact f₁.writeW (List.mem_singleton_self _) _ (Offset.contains_base _ (by omega_using [hj]) (by omega_using [hj]))
 
 theorem start_eq : start = .mov .r12 (.imm 0) :: ((List.range 50).map fun i => .str .r12 .r4 (0 + 4 * i)) ++
-    ([mov .r9 .r5, mov .r10 .r7, mov .r11 .r4] : List Instr) := rfl
+    ([mov .r9 .r5, mov .r10 .r7, mov .lr .r4] : List Instr) := rfl
 
 theorem start_ok (hp : Thash4Pre shakeFam n σ) {k : Nat} (hk : k ≤ 4) {s : State} (hb : Base n σ k s) :
     WP isa (.block start) s (LInv n σ k 0) := by
@@ -154,7 +154,7 @@ theorem start_ok (hp : Thash4Pre shakeFam n σ) {k : Nat} (hk : k ≤ 4) {s : St
     u₁.gpr (by rw [u₁.wr, hb.wr])) fun t ⟨gt, rt, wt, pt, bt, ft⟩ => ?_)
   refine wp_mov (op2_reg _ _) fun t₁ v₁ => wp_mov (op2_reg _ _) fun t₂ v₂ => wp_mov (op2_reg _ _) fun t₃ v₃ =>
     WP.block_nil ?_
-  have g : ∀ r, r ≠ .r9 → r ≠ .r10 → r ≠ .r11 → r ≠ .r12 → t₃.gpr r = s.gpr r := fun r h9 h10 h11 h12 => by
+  have g : ∀ r, r ≠ .r9 → r ≠ .r10 → r ≠ .lr → r ≠ .r12 → t₃.gpr r = s.gpr r := fun r h9 h10 h11 h12 => by
     rw [v₃.other r h11, v₂.other r h10, v₁.other r h9, gt, u₁.other r h12]
   have hm : t₃.mem = t.mem := by rw [v₃.mem, v₂.mem, v₁.mem]
   refine ⟨hb.keep hp hk (by rw [v₃.rd, v₂.rd, v₁.rd, rt, u₁.rd]) (by rw [v₃.wr, v₂.wr, v₁.wr, wt, u₁.wr])
@@ -191,11 +191,11 @@ theorem pad_ok (hp : Thash4Pre shakeFam n σ) {k : Nat} (hk : k < 4) {s : State}
   have hwr := hI.base.wr
   unfold pad
   refine wp_ldrb (a := W σ + BitVec.ofNat 64 (8 * (nw σ % 17))) (by decide)
-    (by rw [hI.r11, BitVec.add_zero]; exact addr_work hp (by omega_using [hj]))
+    (by rw [hI.lr, BitVec.add_zero]; exact addr_work hp (by omega_using [hj]))
     (rw_of (in_work hp hwr (by omega_using [hj]))) fun s₁ u₁ => ?_
   refine wp_eor (op2_imm (by decide)) fun s₂ u₂ => ?_
   refine wp_strb (a := W σ + BitVec.ofNat 64 (8 * (nw σ % 17))) (by decide)
-    (by rw [u₂.other _ (by decide), u₁.other _ (by decide), hI.r11, BitVec.add_zero]
+    (by rw [u₂.other _ (by decide), u₁.other _ (by decide), hI.lr, BitVec.add_zero]
         exact addr_work hp (by omega_using [hj]))
     (in_work hp (by rw [u₂.wr, u₁.wr, hwr]) (by omega_using [hj])) fun s₃ m₃ => ?_
   refine wp_ldrb (a := W σ + BitVec.ofNat 64 135) (by decide)

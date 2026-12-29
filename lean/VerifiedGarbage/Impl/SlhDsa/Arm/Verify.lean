@@ -41,7 +41,7 @@ Registers (callee-saved, saved with `lr`): `forsPk` (frame 2): `r4` =
 `r8` = the height, `r9` = the node's index, `r10` = `t·2^a`; `xmssPk`
 (frame 1): `r4` = `scratch`, `r5` = `idx`, `r6` = `sig`, `r7` = the chain,
 `r8` = the step, `r9` = the chain's signature value, `r10` = the height,
-`r11` = `⌊idx / 2^z⌋`; `verify` (at `oTop`): as signing's.
+`r9` then `⌊idx / 2^z⌋`; `verify` (at `oTop`): as signing's.
 -/
 
 @[expose] public section
@@ -155,18 +155,18 @@ def wotsPk : Prog isa :=
 
 /-- Height `z` (`r10`) of the path, in lane 0 of `A`: the node and the
 authentication path's node `z` in the order bit `z` of `idx` (bit 0 of
-`r11`) says, the address (type `TREE`, height `z + 1`, index
+`r9`) says, the address (type `TREE`, height `z + 1`, index
 `⌊idx / 2^(z+1)⌋`), one `H`; then `z + 1`, with Z set after the last. -/
 def pathBody : Prog isa :=
   .seq (.block ([mov .r2 .r10] ++ mulN p.n .r2 ++
       [.dp .add .r2 .r2 (.reg .r6)] ++ addI .r2 (p.len * p.n) .r3 ++
-      [.dp .and .r0 .r11 (.imm 1), .cmp .r0 (.imm 0)]))
+      [.dp .and .r0 .r9 (.imm 1), .cmp .r0 (.imm 0)]))
     (.seq (.ite .eq
         (.block (copyWords .r4 (msgA p + p.n) .r2 0 (p.n / 4)))
         (.block (copyWords .r4 (msgA p + p.n) .r4 (msgA p) (p.n / 4) ++ copyWords .r4 (msgA p) .r2 0 (p.n / 4))))
       (.seq (.block (setField .r4 (adrsA p 16) 2 ++ setField .r4 (adrsA p 20) 0 ++
           [.dp .add .r0 .r10 (.imm 1)] ++ setFieldR .r4 (adrsA p 24) .r0 ++
-          [.mov .r11 (.shifted .r11 .lsr 1)] ++ setFieldR .r4 (adrsA p 28) .r11))
+          [.mov .r9 (.shifted .r9 .lsr 1)] ++ setFieldR .r4 (adrsA p 28) .r9))
         (.seq (thashCall f.t4name f.t4 Layout.oA Layout.strideA (3 * p.n + 32) 1)
           (.block [.dp .add .r10 .r10 (.imm 1), .cmp .r10 (.imm (BitVec.ofNat 32 p.hp))]))))
 
@@ -175,7 +175,7 @@ def xmssPk : Prog isa :=
   .seq (.seq (.block xpro) (.seq (Xmss.digits (layout p)) (.block [.mov .r7 (.imm 0), mov .r9 .r6])))
     (.seq (.loop (chainBody p f) .ne)
       (.seq (wotsPk p f)
-        (.seq (.block [.mov .r10 (.imm 0), mov .r11 .r5])
+        (.seq (.block [.mov .r10 (.imm 0), mov .r9 .r5])
           (.seq (.loop (pathBody p f) .ne)
             (.block (copyWords .r4 Layout.oMsg .r4 (msgA p) (p.n / 4) ++ restoreRegs 1 xsaved))))))
 

@@ -149,7 +149,7 @@ theorem path_rel (m : Nat) :
   unfold Impl.SlhDsa.Arm.Verify.pathBody
   refine RelCT.assoc (RelCT.assoc ?_)
   show RelCT isa _ (.seq (pathU p) _) _
-  refine relSeqK [.r0, .r2, .r3, .r11, .r12] (wo_pathU hV) rfl (taintC _ (fun x y ⟨hx, hy⟩ r hr => ?_) (ck_pathU hV))
+  refine relSeqK [.r0, .r2, .r3, .r9, .r12] (wo_pathU hV) rfl (taintC _ (fun x y ⟨hx, hy⟩ r hr => ?_) (ck_pathU hV))
     (fun a ha => by
       have := path_step hP c₁ T ht4 m a ha; unfold Impl.SlhDsa.Arm.Verify.pathBody at this
       exact WP.assoc' (WP.assoc' this))
@@ -161,7 +161,7 @@ theorem path_rel (m : Nat) :
     · rw [hx.2.2.xb.r4, hy.2.2.xb.r4, h0]
     · rw [hx.2.2.xb.r6, hy.2.2.xb.r6, h2]
     · rw [hx.2.2.r10, hy.2.2.r10]
-    · rw [hx.2.2.r11, hy.2.2.r11, idxOf, idxOf, h1]
+    · rw [hx.2.2.r9, hy.2.2.r9, idxOf, idxOf, h1]
   rw [ht4]
   refine relSeq (B₁ := fun _ => True) (B₂ := fun _ => True) ?_ (fun x ⟨_, _, _, hw⟩ => WP.mono (WP.seq_iff.mp hw)
     fun _ _ => trivial) (fun y ⟨_, _, _, hw⟩ => WP.mono (WP.seq_iff.mp hw) fun _ _ => trivial)

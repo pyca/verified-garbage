@@ -51,7 +51,6 @@ structure SI (hE : Entry p σ S SG KP pk a16 sk) (t u : Nat) (x₀ x : State) : 
   r7 : x.gpr .r7 = BitVec.ofNat 32 t
   r8 : x.gpr .r8 = SG + BitVec.ofNat 32 (t * tsl p)
   r9 : x.gpr .r9 = BitVec.ofNat 32 (u * 2 ^ sh p.a)
-  r11 : x.gpr .r11 = BitVec.ofNat 32 (t * 2 ^ p.a)
   skp : SkP hE t (u * 2 ^ sh p.a) x.mem
   auth : ∀ r < sh p.a, bytesAt x.mem (authR p SG t r).base p.n =
     acc p sk pk a16 KP t (ixOf σ S p t) (sh p.a) p.a r u
@@ -240,7 +239,7 @@ theorem sub_step (hP : FP p) (hE : Entry p σ S SG KP pk a16 sk) (T : Thash4Impl
   refine WP.seq (wp_mov (eval_imm (by decide)) fun x₁ v₁ => WP.block_nil ?_)
   have hl₁ : LI hE t u 0 x₁ x₁ := ⟨⟨hI.base.upd v₁ (by decide) (by decide), by rw [v₁.other _ (by decide), hI.r6],
     by rw [v₁.other _ (by decide), hI.r7], by rw [v₁.other _ (by decide), hI.r8], by rw [v₁.other _ (by decide), hI.r9],
-    by rw [v₁.gpr]; rfl, by rw [v₁.other _ (by decide), hI.r11]⟩, by rw [v₁.mem, Nat.add_zero]; exact hI.skp,
+    by rw [v₁.gpr]; rfl⟩, by rw [v₁.mem, Nat.add_zero]; exact hI.skp,
     fun _ h => absurd h (Nat.not_lt_zero _), Frame.refl _ _, rfl, Nat.zero_le _⟩
   refine WP.seq (WP.mono (leaves_ok hP hE T t4name ht hu hl₁) fun x₂ hl₂ => ?_)
   refine WP.seq (WP.mono (subH_ok hP hE T t4name ln ht hu hl₂.lr hl₂.nodes) fun x₃ hs₃ => ?_)
@@ -248,13 +247,13 @@ theorem sub_step (hP : FP p) (hE : Entry p σ S SG KP pk a16 sk) (T : Thash4Impl
   refine WP.mono (nextSub_ok hP hE hu hs₃.base h9₃) fun x₄ ⟨hb₄, g₄, m₄, r9₄, z₄⟩ => ⟨?_, z₄⟩
   have f₂ : Frame (loopW p S SG t) x.mem x₂.mem := by rw [← v₁.mem]; exact hl₂.frame
   have hu32 : u < 32 := by omega_using [hu, hpas]
-  have g : ∀ g ∈ [Reg.r6, .r7, .r8, .r11], x₄.gpr g = x₂.gpr g := fun g hg => by
+  have g : ∀ g ∈ [Reg.r6, .r7, .r8], x₄.gpr g = x₂.gpr g := fun g hg => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hg
-    rw [g₄ g (by rcases hg with rfl | rfl | rfl | rfl <;> decide) (by rcases hg with rfl | rfl | rfl | rfl <;> decide)
-      (by rcases hg with rfl | rfl | rfl | rfl <;> decide), hs₃.regs g (by rcases hg with rfl | rfl | rfl | rfl <;> decide)]
+    rw [g₄ g (by rcases hg with rfl | rfl | rfl <;> decide) (by rcases hg with rfl | rfl | rfl <;> decide)
+      (by rcases hg with rfl | rfl | rfl <;> decide), hs₃.regs g (by rcases hg with rfl | rfl | rfl <;> decide)]
   have hsk := sk_in (p := p) ht
   refine ⟨hb₄, by rw [g _ (by decide), hl₂.lr.r6], by rw [g _ (by decide), hl₂.lr.r7], by rw [g _ (by decide), hl₂.lr.r8],
-    r9₄, by rw [g _ (by decide), hl₂.lr.r11], ?_, fun r hr => ?_, fun r h₁ h₂ => ?_, fun v hv => ?_, ?_⟩
+    r9₄, ?_, fun r hr => ?_, fun r h₁ h₂ => ?_, fun v hv => ?_, ?_⟩
   · rw [m₄, Nat.succ_mul]
     exact hl₂.skp.keep hP hs₃.frame (sig_subHW hP hE ht hu hsk (.inl (by omega_using [])))
   · have hra : r < p.a := by omega_using [hr, hsa]

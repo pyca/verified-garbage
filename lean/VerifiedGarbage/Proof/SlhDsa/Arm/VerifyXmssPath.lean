@@ -154,12 +154,12 @@ theorem wotsPk_ok (hP : VP p) {σ : State} (c : Ctx p σ) {pk a : List Byte}
 /-! ## The path -/
 
 /-- At height `z` of the path: the node in lane 0 of `A`'s message, `z` in
-`r10`, `⌊idx / 2^z⌋` in `r11`. -/
+`r10`, `⌊idx / 2^z⌋` in `r9`. -/
 structure PI (p : Params) (σ : State) (pk a : List Byte) (z : Nat) (u : State) : Prop where
   xb : XB p σ pk a u
   zh : z ≤ p.hp
   r10 : u.gpr .r10 = BitVec.ofNat 32 z
-  r11 : u.gpr .r11 = BitVec.ofNat 32 (idxOf σ / 2 ^ z)
+  r9 : u.gpr .r9 = BitVec.ofNat 32 (idxOf σ / 2 ^ z)
   nd : bytesAt u.mem (at' (σ.gpr .r0) (mA p)) p.n = pnode p σ pk a z
 
 /-- The authentication path's node `z`. -/
@@ -184,7 +184,7 @@ theorem pp1_ok (hP : VP p) {σ : State} (c : Ctx p σ) {pk a : List Byte} {z : N
     (hu : PI p σ pk a z u) :
     WP isa (.block (([Impl.SlhDsa.Arm.mov .r2 .r10] : List Instr) ++ Impl.SlhDsa.Arm.mulN p.n .r2 ++
       ([.dp .add .r2 .r2 (.reg .r6)] : List Instr) ++ Impl.SlhDsa.Arm.addI .r2 (p.len * p.n) .r3 ++
-      ([.dp .and .r0 .r11 (.imm 1), .cmp .r0 (.imm 0)] : List Instr))) u fun v =>
+      ([.dp .and .r0 .r9 (.imm 1), .cmp .r0 (.imm 0)] : List Instr))) u fun v =>
       (∀ r, r ≠ .r0 → r ≠ .r2 → r ≠ .r3 → v.gpr r = u.gpr r) ∧ v.mem = u.mem ∧ v.sp = u.sp ∧ v.rd = u.rd ∧
       v.wr = u.wr ∧ v.gpr .r2 = σ.gpr .r2 + BitVec.ofNat 32 ((p.len + z) * p.n) ∧
       v.z = decide (idxOf σ / 2 ^ z % 2 = 0) := by
@@ -211,7 +211,7 @@ theorem pp1_ok (hP : VP p) {σ : State} (c : Ctx p σ) {pk a : List Byte} {z : N
   · rw [f₆.z, v₅.gpr]
     simp only [dpAp]
     rw [v₄.other _ (by decide) (by decide), v₃.other _ (by decide), v₂.other _ (by decide), v₁.other _ (by decide),
-      hu.r11]
+      hu.r9]
     exact zf_bit (Nat.lt_of_le_of_lt (Nat.div_le_self _ _) (by omega))
 
 /-- The node and the authentication path's node to the message, in the order
@@ -298,13 +298,13 @@ theorem pp2_ok (hP : VP p) {σ : State} (c : Ctx p σ) {pk a : List Byte} {z : N
 /-- The address of height `z + 1`: the type `TREE`, the height, the index. -/
 theorem pp3_ok {S : BitVec 32} {v : State} {z L : Nat} (hL : L < 2 ^ 32) (hz : z < 15) (hn : p.n ≤ 32)
     (hfit : S.toNat + 65536 ≤ 2 ^ 32) (h4 : v.gpr .r4 = S) (h10 : v.gpr .r10 = BitVec.ofNat 32 z)
-    (h11 : v.gpr .r11 = BitVec.ofNat 32 (L / 2 ^ z)) (hw : (⟨State.addr S, 65536⟩ : Region) ∈ v.wr) :
+    (h11 : v.gpr .r9 = BitVec.ofNat 32 (L / 2 ^ z)) (hw : (⟨State.addr S, 65536⟩ : Region) ∈ v.wr) :
     WP isa (.block (setField .r4 (Impl.SlhDsa.Arm.Verify.adrsA p 16) 2 ++
       setField .r4 (Impl.SlhDsa.Arm.Verify.adrsA p 20) 0 ++ ([.dp .add .r0 .r10 (.imm 1)] : List Instr) ++
-      setFieldR .r4 (Impl.SlhDsa.Arm.Verify.adrsA p 24) .r0 ++ ([.mov .r11 (.shifted .r11 .lsr 1)] : List Instr) ++
-      setFieldR .r4 (Impl.SlhDsa.Arm.Verify.adrsA p 28) .r11))
-      v fun w => (∀ r, r ≠ .r0 → r ≠ .r11 → r ≠ .r12 → w.gpr r = v.gpr r) ∧
-        w.gpr .r11 = BitVec.ofNat 32 (L / 2 ^ (z + 1)) ∧ Keep v w ∧ Frame [⟨at' S (fA p 16), 16⟩] v.mem w.mem ∧
+      setFieldR .r4 (Impl.SlhDsa.Arm.Verify.adrsA p 24) .r0 ++ ([.mov .r9 (.shifted .r9 .lsr 1)] : List Instr) ++
+      setFieldR .r4 (Impl.SlhDsa.Arm.Verify.adrsA p 28) .r9))
+      v fun w => (∀ r, r ≠ .r0 → r ≠ .r9 → r ≠ .r12 → w.gpr r = v.gpr r) ∧
+        w.gpr .r9 = BitVec.ofNat 32 (L / 2 ^ (z + 1)) ∧ Keep v w ∧ Frame [⟨at' S (fA p 16), 16⟩] v.mem w.mem ∧
         bytesAt w.mem (at' S (fA p 16)) 4 = toByte 2 4 ∧
         bytesAt w.mem (at' S (fA p 20)) 4 = toByte 0 4 ∧
         bytesAt w.mem (at' S (fA p 24)) 4 = toByte (z + 1) 4 ∧
@@ -331,11 +331,11 @@ theorem pp3_ok {S : BitVec 32} {v : State} {z L : Nat} (hL : L < 2 ^ 32) (hz : z
   rw [r4₃, e0, toNat32 (by omega)] at u₄
   have r4₄ : v₄.gpr .r4 = S := by rw [u₄.gpr _ (by decide), r4₃]
   refine wp_mov (eval_lsr (by decide)) fun v₅ u₅ => ?_
-  have e11 : v₅.gpr .r11 = BitVec.ofNat 32 (L / 2 ^ (z + 1)) := by
+  have e11 : v₅.gpr .r9 = BitVec.ofNat 32 (L / 2 ^ (z + 1)) := by
     rw [u₅.gpr, u₄.gpr _ (by decide), u₃.other _ (by decide), u₂.gpr _ (by decide), u₁.gpr _ (by decide), h11,
       ushr1 hq, Proof.SlhDsa.div_two_pow_succ]
   have r4₅ : v₅.gpr .r4 = S := by rw [u₅.other _ (by decide), r4₄]
-  rw [← List.append_nil (setFieldR .r4 (fA p 28) .r11)]
+  rw [← List.append_nil (setFieldR .r4 (fA p 28) .r9)]
   refine setFieldR_ok (by decide) (by xlay) (by rw [r4₅]; xlay)
     (by rw [r4₅, u₅.wr, u₄.keep.wr]; exact in_scr w₃ (by xlay)) fun v₆ u₆ => WP.block_nil ?_
   rw [r4₅, e11, toNat32 (Nat.lt_of_le_of_lt (Nat.div_le_self _ _) hL)] at u₆
