@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Impl.Ed448.X86_64.FieldVariant
 public import VerifiedGarbage.Impl.Ed448.X86_64.Scalar
 public import VerifiedGarbage.Impl.Ed448.Comb
+public import VerifiedGarbage.Impl.Outline.X86_64.Words
 
 /-!
 # Ed448 base-point multiplication on x86-64
@@ -171,8 +172,19 @@ def scalarBaseWith (F : Field) (P : Point64.Ops) (inv : Prog isa) (em : List Ite
 
 /-- The point operations call `vg_ed448_r64_point_double` and `vg_ed448_r64_point_add_affine`,
 and the inversion `vg_gf448_r64_sqn_mul`, keeping the output's address at `OUT`. -/
-def scalarBaseFor (v : FieldVariant) : Prog isa :=
+def scalarBaseCalls (v : FieldVariant) : Prog isa :=
   scalarBaseWith v.mulField v.calls (invertCall v.field v.powName [OUT]) (inCalls v.partField)
+
+/-- The code without field multiplications that `vg_ed448_scalar_base` and `vg_ed448_verify_equation` have with every
+field arithmetic, or in common: the constants, the body of the loop over the scalar's bytes and the comb's selection. -/
+def baseShared : List X86_64.Shared := [
+  Impl.Outline.X86_64.fixed "vg_ed448_r64_constants" consts,
+  Impl.Outline.X86_64.fixed "vg_ed448_r64_scalar_bits" bitsBody,
+  Impl.Outline.X86_64.fixed "vg_ed448_r64_comb_select" (combCoord 0 ++ combCoord 1)]
+
+/-- `scalarBaseCalls`, calling that code. -/
+def scalarBaseFor (v : FieldVariant) : Prog isa :=
+  (scalarBaseCalls v).outline (fun _ => []) (fun _ => false) baseShared
 
 def scalarBase : Prog isa := scalarBaseFor .scalar
 def scalarBaseAdx : Prog isa := scalarBaseFor .adx

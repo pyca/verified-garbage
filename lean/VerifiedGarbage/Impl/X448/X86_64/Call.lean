@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Impl.X86_64Parts
 public import VerifiedGarbage.Impl.X448.X86_64.Adx
 public import VerifiedGarbage.Impl.Mont.X86_64
+public import VerifiedGarbage.Impl.Outline.X86_64.Words
 
 /-!
 # X448: x86-64 multiplications and squarings as functions
@@ -125,15 +126,23 @@ def adxParts : PartField where
   sqr o a := [.code (ptr .rsi a), .fn "vg_gf448_r64_sqr_adx" sqrXBody, .code (stores o W)]
   a24 := adx.a24
 
-/-- `x448Flat`, the multiplications `G` called. -/
-def x448With (F : Field) (G : PartField) (suffix : String) : Prog isa :=
-  x448Of G.keep.flat (ladderCall G.flat ("vg_x448_ladder" ++ suffix) (callItems G))
-    (invertCall F ("vg_gf448_r64_sqn_mul" ++ suffix)) (callItems G.keep)
+/-- The code without field multiplications that `vg_x448` and `vg_x448_base` have, with every field arithmetic: the body of
+the loop over the scalar's bytes, the ladder's initial values, the swap after it and the encoding of the result. -/
+def shared : List X86_64.Shared := [
+  Impl.Outline.X86_64.fixed "vg_x448_scalar_bits" bitsBody,
+  Impl.Outline.X86_64.fixed "vg_x448_ladder_init" ladderInit,
+  Impl.Outline.X86_64.fixed "vg_x448_last_swap" lastSwap,
+  Impl.Outline.X86_64.fixed "vg_x448_encode" encodeX]
 
-/-- `x448BaseFlat`, the multiplications `G` called. -/
+/-- `x448Flat`, the multiplications `G` and the code of `shared` called. -/
+def x448With (F : Field) (G : PartField) (suffix : String) : Prog isa :=
+  (x448Of G.keep.flat (ladderCall G.flat ("vg_x448_ladder" ++ suffix) (callItems G))
+    (invertCall F ("vg_gf448_r64_sqn_mul" ++ suffix)) (callItems G.keep)).outline (fun _ => []) (fun _ => false) shared
+
+/-- `x448BaseFlat`, the multiplications `G` and the code of `shared` called. -/
 def x448BaseWith (F : Field) (G : PartField) (suffix : String) : Prog isa :=
-  x448BaseOf G.keep.flat (ladderCall G.flat ("vg_x448_ladder" ++ suffix) (callItems G))
-    (invertCall F ("vg_gf448_r64_sqn_mul" ++ suffix)) (callItems G.keep)
+  (x448BaseOf G.keep.flat (ladderCall G.flat ("vg_x448_ladder" ++ suffix) (callItems G))
+    (invertCall F ("vg_gf448_r64_sqn_mul" ++ suffix)) (callItems G.keep)).outline (fun _ => []) (fun _ => false) shared
 
 def x448 : Prog isa := x448With baseline baselineParts ""
 def x448Base : Prog isa := x448BaseWith baseline baselineParts ""
