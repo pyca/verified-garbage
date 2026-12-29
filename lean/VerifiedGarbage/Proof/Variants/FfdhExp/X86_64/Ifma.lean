@@ -125,23 +125,21 @@ theorem vecC_inline (l : VG.Impl.Rsa.X86_64.CrtIfma.Lay) :
 private theorem arrLoopC_inline (l : VG.Impl.Rsa.X86_64.CrtIfma.Lay) :
     (CrtIfma.arrLoop l 0 (CrtIfma.to52Call l)).inline = CrtIfma.arrLoop l 0 := by kernel_rfl
 
-private theorem conversion_inline {l : VG.Impl.Rsa.X86_64.CrtIfma.Lay} {code : Prog isa}
-    (h : code.noCalls = true) : (VG.Impl.Ffdh.X86_64.Ifma.conversionCall l code).inline = code := by
-  unfold VG.Impl.Ffdh.X86_64.Ifma.conversionCall
-  split
-  · rename_i he
-    rw [he]; exact arrLoopC_inline l
-  · split
-    · rfl
-    · exact Code.inline_of_noCalls h
+private theorem region_inline {l : VG.Impl.Rsa.X86_64.CrtIfma.Lay} {sp sl : Nat}
+    (h : (CrtIfma.region l 0 sp sl).all Code.noCalls = true) :
+    (CrtIfma.region l 0 sp sl (CrtIfma.to52Call l)).map Code.inline = CrtIfma.region l 0 sp sl := by
+  unfold CrtIfma.region at h ⊢
+  simp only [List.all_append, Bool.and_eq_true] at h
+  simp only [List.map_append]
+  rw [map_inline_of_noCalls h.1.1.1.1.1, map_inline_of_noCalls h.1.1.1.2, map_inline_of_noCalls h.1.1.2,
+    map_inline_of_noCalls h.1.2, map_inline_of_noCalls h.2, List.map_cons, List.map_nil, arrLoopC_inline l]
 
-private theorem map_inline_conversions {l : VG.Impl.Rsa.X86_64.CrtIfma.Lay} {cs : List (Prog isa)}
-    (h : cs.all Code.noCalls = true) :
-    (cs.map (VG.Impl.Ffdh.X86_64.Ifma.conversionCall l)).map Code.inline = cs := by
-  rw [List.map_map]
-  calc
-    _ = cs.map id := List.map_congr_left fun c hc => conversion_inline (List.all_eq_true.mp h c hc)
-    _ = cs := List.map_id cs
+private theorem callHead_inline {n : String} : ∀ {cs : List (Prog isa)}, cs.all Code.noCalls = true →
+    (VG.Impl.Ffdh.X86_64.Ifma.callHead n cs).map Code.inline = cs
+  | [], _ => rfl
+  | c :: cs, h => by
+    rw [List.all_cons, Bool.and_eq_true] at h
+    exact congrArg (c :: ·) (map_inline_of_noCalls h.2)
 
 private def ConversionsFree (l : VG.Impl.Rsa.X86_64.CrtIfma.Lay) : Prop :=
   (CrtIfma.arrLoop l 0 (CrtIfma.to52Call l)).InlineOk = true ∧
@@ -152,25 +150,21 @@ private theorem conversions_free : ConversionsFree PubIfma.pay2048 ∧
   unfold ConversionsFree
   lit_decide
 
-private theorem conversion_ok {l : VG.Impl.Rsa.X86_64.CrtIfma.Lay} (hf : ConversionsFree l)
-    {code : Prog isa} (hn : code.noCalls = true) (hk : code.InlineOk = true) :
-    (VG.Impl.Ffdh.X86_64.Ifma.conversionCall l code).InlineOk = true := by
-  unfold VG.Impl.Ffdh.X86_64.Ifma.conversionCall
-  split
-  · exact hf.1
-  · split
-    · rename_i he
-      change code.noCalls && code.allInstrs Instr.rspFree = true
-      rw [Bool.and_eq_true]
-      exact ⟨hn, by rw [he]; exact hf.2⟩
-    · exact hk
+private theorem region_ok {l : VG.Impl.Rsa.X86_64.CrtIfma.Lay} (hf : ConversionsFree l) {sp sl : Nat}
+    (hk : (CrtIfma.region l 0 sp sl).all Code.InlineOk = true) :
+    (CrtIfma.region l 0 sp sl (CrtIfma.to52Call l)).all Code.InlineOk = true := by
+  unfold CrtIfma.region at hk ⊢
+  simp only [List.all_append, List.all_cons, List.all_nil, Bool.and_eq_true, and_true] at hk ⊢
+  exact ⟨⟨⟨⟨⟨hk.1.1.1.1.1, hf.1⟩, hk.1.1.1.2⟩, hk.1.1.2⟩, hk.1.2⟩, hk.2⟩
 
-private theorem all_conversion_ok {l : VG.Impl.Rsa.X86_64.CrtIfma.Lay} (hf : ConversionsFree l)
-    {cs : List (Prog isa)} (hn : cs.all Code.noCalls = true) (hk : cs.all Code.InlineOk = true) :
-    (cs.map (VG.Impl.Ffdh.X86_64.Ifma.conversionCall l)).all Code.InlineOk = true := by
-  rw [List.all_map, List.all_eq_true]
-  intro c hc
-  exact conversion_ok hf (List.all_eq_true.mp hn c hc) (List.all_eq_true.mp hk c hc)
+private theorem callHead_ok {n : String} : ∀ {cs : List (Prog isa)},
+    (cs.headD (.block [])).allInstrs Instr.rspFree = true → cs.all Code.noCalls = true →
+    cs.all Code.InlineOk = true → (VG.Impl.Ffdh.X86_64.Ifma.callHead n cs).all Code.InlineOk = true
+  | [], _, _, _ => rfl
+  | c :: cs, hr, hn, hk => by
+    rw [List.all_cons, Bool.and_eq_true] at hn hk
+    rw [VG.Impl.Ffdh.X86_64.Ifma.callHead, List.all_cons, Bool.and_eq_true]
+    exact ⟨by change (c.noCalls && c.allInstrs Instr.rspFree) = true; rw [Bool.and_eq_true]; exact ⟨hn.1, hr⟩, hk.2⟩
 
 /-- `expC` inlines to `exp`. -/
 theorem expC_inline {l : VG.Impl.Rsa.X86_64.CrtIfma.Lay} {sp sl : Nat} 
@@ -180,8 +174,8 @@ theorem expC_inline {l : VG.Impl.Rsa.X86_64.CrtIfma.Lay} {sp sl : Nat}
   unfold VG.Impl.Ffdh.X86_64.Ifma.exp at h ⊢
   unfold VG.Impl.Ffdh.X86_64.Ifma.expC
   simp only [List.all_append, List.all_cons, List.all_nil, Bool.and_eq_true, and_true] at h
-  simp only [List.map_append, List.map_cons, List.map_nil, Code.inline, map_inline_conversions h.1.1.1.2,
-    map_inline_conversions h.1.2]
+  simp only [List.map_append, List.map_cons, List.map_nil, Code.inline, region_inline h.1.1.1.2,
+    callHead_inline h.1.2]
   rw [show @Code.inline Instr Cond (VG.Impl.Ffdh.X86_64.Ifma.vecC l) = _ from vecC_inline l]
 
 /-- `expC` can be inlined where `exp` can and its vector code can. -/
@@ -194,8 +188,8 @@ private theorem expC_inlineOk {l : VG.Impl.Rsa.X86_64.CrtIfma.Lay} {sp sl : Nat}
   unfold VG.Impl.Ffdh.X86_64.Ifma.exp at h hk
   unfold VG.Impl.Ffdh.X86_64.Ifma.expC
   simp only [List.all_append, List.all_cons, List.all_nil, Bool.and_eq_true, and_true] at h hk ⊢
-  refine ⟨⟨⟨⟨hk.1.1.1.1, all_conversion_ok hf h.1.1.1.2 hk.1.1.1.2⟩, hk.1.1.2.1, hv⟩,
-    all_conversion_ok hf h.1.2 hk.1.2⟩, hk.2⟩
+  refine ⟨⟨⟨⟨hk.1.1.1.1, region_ok hf hk.1.1.1.2⟩, hk.1.1.2.1, hv⟩,
+    callHead_ok hf.2 h.1.2 hk.1.2⟩, hk.2⟩
 
 theorem code_eq (mul : Nat → Nat → Nat → Prog isa) (sp sl : Nat) :
     VG.Impl.Ffdh.X86_64.Ifma.code mul sp sl =
