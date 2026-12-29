@@ -208,10 +208,13 @@ theorem sub_entry {p : Params} {stack : Nat} {S SG AU : Addr} {L dA tt idx : Nat
   have hK := Nat.mul_le_mul_right (2 ^ p.a) (show tt + 1 ≤ p.k from C.tk)
   have htt := C.tt
   rw [Nat.succ_mul] at hK htt
+  have h4 : 2 ^ s p.a % 4 = 0 := Nat.mod_eq_zero_of_dvd
+    (Nat.pow_dvd_pow 2 (show 2 ≤ s p.a by have := s_ge C.a6; omega_using [this]))
   exact ⟨⟨by rw [hI.fix.cs _ (by simp [calleeSaved]), C.bx], hI.fix.cs _ (by simp [calleeSaved]), C.kp,
       by rw [hI.fix.cs _ (by simp [calleeSaved]), C.r13], C.idx, by omega_using [C.idx, h2a],
       by rw [hI.fix.wr]; exact C.w, C.fit,
-      by rw [hsp]; exact C.stk, by omega_using [htt, hu1'], by omega_using [hK, hu1'],
+      by rw [hsp]; exact C.stk, by omega_using [htt, hu1'],
+      by rw [Nat.mul_mod, h4, Nat.mul_zero, Nat.zero_mod], h4, by omega_using [hK, hu1'],
       fun w hw' => by rw [hI.fix.wr]; exact sigIn C.wG C.AU (by omega_using [hw', hdAn, han, hn]) C.Gf (by decide),
       C.Gd.sub_left hAU, by rw [hsp]; exact C.Gs.sub_left hAU⟩,
     ⟨Fix.refl _, hI.env, hI.sk, hI.v1, hI.v2, hI.v4, fun _ h => absurd h (by omega_using []),

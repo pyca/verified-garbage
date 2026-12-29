@@ -60,20 +60,21 @@ theorem copyWords_nm (t : Reg) (d₂ : Nat) (s : Reg) (d₁ w : Nat) :
     (_root_.VG.Impl.SlhDsa.X86_64.copyWords t d₂ s d₁ w).all (fun i => !loadsMxcsr i) = true := by
   simp [_root_.VG.Impl.SlhDsa.X86_64.copyWords, List.all_flatMap, loadsMxcsr]
 
-theorem lanes_nm : (levelLanes ⟨p.n, p.len⟩).all (fun i => !loadsMxcsr i) = true := by
-  simp only [levelLanes, nodeLane, List.all_append, List.all_flatMap, mulN_nm,
-    copyWords_nm, _root_.VG.Impl.SlhDsa.X86_64.setFieldR]
-  simp [loadsMxcsr]
+theorem lanes_nm : (levelLanes ⟨p.n, p.len⟩).allInstrs (fun i => !loadsMxcsr i) = true := by
+  simp only [Code.allInstrs_eq, levelLanes, levelInit, nodeLane, instrs, Impl.SlhDsa.X86_64.Wots.laneLoop, List.all_append,
+    mulN_nm, copyWords_nm, _root_.VG.Impl.SlhDsa.X86_64.setFieldR]
+  rfl
 
-theorem out_nm : (levelOut ⟨p.n, p.len⟩).all (fun i => !loadsMxcsr i) = true := by
-  simp only [levelOut, List.all_append, List.all_flatMap, mulN_nm, copyWords_nm]
-  simp [loadsMxcsr]
+theorem out_nm : (levelOut ⟨p.n, p.len⟩).allInstrs (fun i => !loadsMxcsr i) = true := by
+  simp only [Code.allInstrs_eq, levelOut, instrs, Impl.SlhDsa.X86_64.Wots.laneLoop, List.all_append, mulN_nm, copyWords_nm]
+  rfl
 
 theorem group_ok (T : Thash4Impl p.family p.n) (name : String) (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32)
     (hf : FamOk p) {stack : Nat} (hst : T.stack + 16 ≤ stack) (hs63 : stack < 2 ^ 63)
     {S : Addr} {no z j P : Nat} {V6 V7 V8 : BitVec 64} {pkSeed a16 : List Byte} {t : State}
     (hbx : t.gpr .rbx = S) (h12 : t.gpr .r12 = at' S no) (h14 : t.gpr .r14 = BitVec.ofNat 64 z)
-    (hbp : t.gpr .r13 = BitVec.ofNat 64 j) (h15 : t.gpr .r15 = BitVec.ofNat 64 P) (hz : z < 14) (hj : j < 2 ^ 14)
+    (hbp : t.gpr .r13 = BitVec.ofNat 64 j) (h15 : t.gpr .r15 = BitVec.ofNat 64 P) (hz : z < 14)
+    (hj4 : j % 4 = 0) (hj : j < 2 ^ 14)
     (hP : P < 2 ^ 64) (hno : 12640 ≤ no) (hno' : no + 2 * j * p.n + 8 * p.n ≤ 2 ^ 16)
     (h6 : t.mem.readW (at' S (Layout.oVar 4 6)) 64 = V6) (h7 : t.mem.readW (at' S (Layout.oVar 4 7)) 64 = V7)
     (h8 : t.mem.readW (at' S (Layout.oVar 4 8)) 64 = V8) (hV6 : V6.toNat < 2 ^ 32)
@@ -87,7 +88,7 @@ theorem group_ok (T : Thash4Impl p.family p.n) (name : String) (hn : p.n = 16 �
   have hLB : ∀ k, Layout.laneB k = 3808 + 2208 * k := fun _ => rfl
   have hjn : no + j * p.n + 4 * p.n ≤ 2 ^ 16 := by have h := hno'; rw [Nat.mul_assoc] at h; omega
   unfold levelBody
-  refine WP.seq (WP.mono_mx (by simpa [Code.allInstrs_eq, instrs] using lanes_nm) (lanes_ok hn hbx h12 h14 hbp hz hj (by omega) hno' h6 h7 h8 hV6 hw)
+  refine WP.seq (WP.mono_mx lanes_nm (lanes_ok hn hbx h12 h14 hbp hz hj4 hj (by omega) hno' h6 h7 h8 hV6 hw)
     fun t₁ l mx₁ => ?_)
   -- the lanes changed only their fields and messages
   have lf₁ := l.frame
@@ -111,9 +112,9 @@ theorem group_ok (T : Thash4Impl p.family p.n) (name : String) (hn : p.n = 16 �
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hg
     rcases hg with rfl | rfl | rfl | rfl | rfl <;> exact l.gpr _ (by decide) (by decide) (by decide) (by decide)
       (by decide) (by decide) (by decide)
-  refine WP.mono_mx (by simpa [Code.allInstrs_eq, instrs] using out_nm) (out_ok hn hbx₂ (by rw [g₂ .r12 (by simp), k₁ .r12 (by simp), h12])
+  refine WP.mono_mx out_nm (out_ok hn hbx₂ (by rw [g₂ .r12 (by simp), k₁ .r12 (by simp), h12])
     (by rw [g₂ .r13 (by simp), k₁ .r13 (by simp), hbp]) (by rw [g₂ .r15 (by simp), k₁ .r15 (by simp), h15])
-    (by omega_using [hj]) hP (by omega) (by grind) (by rw [wr₂, l.wr]; exact hw)) fun t₃ o mx₃ => ?_
+    hj4 (by omega_using [hj]) hP (by omega) (by grind) (by rw [wr₂, l.wr]; exact hw)) fun t₃ o mx₃ => ?_
   -- the frames
   have hR : ∀ r ∈ (List.range 4).map (fun k => (⟨at' S (Layout.laneA k + p.n + 16), 16 + 2 * p.n⟩ : Region)) ++
       [⟨S, 1600⟩, ⟨at' S 2368, 32⟩, ⟨at' S (no + j * p.n), 4 * p.n⟩, below (t.gpr .rsp) stack],
@@ -185,7 +186,7 @@ theorem group_ok (T : Thash4Impl p.family p.n) (name : String) (hn : p.n = 16 �
     hE₃, fun k hk => ?_, hfr⟩
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hg
     rcases hg with rfl | rfl | rfl | rfl | rfl | rfl <;>
-      rw [o.gpr _ (by decide) (by decide) (by decide) (by decide), g₂ _ (by simp),
+      rw [o.gpr _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), g₂ _ (by simp),
         l.gpr _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]
   · have e₃ : bytesAt t₃.mem (at' S (no + (j + k) * p.n)) p.n = bytesAt t₂.mem (at' S (Layout.laneA k + p.n + 32)) p.n :=
       bytesAt_eq (by simp [bytesAt]) fun i hi => by
@@ -275,7 +276,7 @@ theorem level_ok (T : Thash4Impl p.family p.n) (name : String) (hn : p.n = 16 �
     fun o h₁ h₂ => keep_low hn32 hfs (by omega) (by grind) hstk h₁ h₂
   refine WP.mono (group_ok T name hn hf hst hs63 (j := 4 * i) (P := P) (V6 := V6) (V7 := V7) (V8 := V8)
     (by rw [hg .rbx (by simp), hbx]) (by rw [hg .r12 (by simp), h12]) (by rw [hg .r14 (by simp), h14]) hbp'
-    (by rw [hg .r15 (by simp), h15]) hz (by omega) (by omega) hno (by grind)
+    (by rw [hg .r15 (by simp), h15]) hz (by omega) (by omega) (by omega) hno (by grind)
     (by rw [hkeep _ (by rw [hv]; omega) (by rw [hv]; omega), h6])
     (by rw [hkeep _ (by rw [hv]; omega) (by rw [hv]; omega), h7])
     (by rw [hkeep _ (by rw [hv]; omega) (by rw [hv]; omega), h8]) hV6 (by rw [hwr]; exact hw) hS

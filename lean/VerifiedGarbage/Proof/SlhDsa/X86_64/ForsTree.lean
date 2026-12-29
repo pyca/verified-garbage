@@ -88,6 +88,8 @@ structure LoopC (p : Params) (stack : Nat) (S AU : Addr) (KP : BitVec 64) (V4 U2
   fit : S.toNat + 2 ^ 16 ≤ 2 ^ 64
   stk : (below (t₀.gpr .rsp) stack).Disjoint ⟨S, 2 ^ 16⟩
   X : V4 + U2 + 2 ^ s p.a < 2 ^ 32
+  U4 : U2 % 4 = 0
+  s4 : 2 ^ s p.a % 4 = 0
   /-- The subtree is one of the `k` trees'. -/
   K : V4 + U2 + 2 ^ s p.a ≤ p.k * 2 ^ p.a
   out : ∀ w < p.n / 8, InRegions t₀.wr (AU + BitVec.ofNat 64 (8 * w)) 8
@@ -107,7 +109,7 @@ theorem leaves_step {p : Params} (T : Thash4Impl p.family p.n) (name : String) (
     (h13 : t₀.gpr .r13 = BitVec.ofNat 64 idx) (hidx : idx < 2 ^ 32)
     (hw : (⟨S, 2 ^ 16⟩ : Region) ∈ t₀.wr) (hS : S.toNat + 2 ^ 16 ≤ 2 ^ 64)
     (hstk : (below (t₀.gpr .rsp) stack).Disjoint ⟨S, 2 ^ 16⟩)
-    (hX : V4 + U2 + 2 ^ s p.a < 2 ^ 32)
+    (hX : V4 + U2 + 2 ^ s p.a < 2 ^ 32) (hU4 : U2 % 4 = 0) (hs4 : 2 ^ s p.a % 4 = 0)
     (hout : ∀ w < p.n / 8, InRegions t₀.wr (AU + BitVec.ofNat 64 (8 * w)) 8)
     (hd : Region.Disjoint ⟨AU, p.n⟩ ⟨S, Layout.oSigTmp⟩) (hAs : Region.Disjoint ⟨AU, p.n⟩ (below (t₀.gpr .rsp) stack)) (m : Nat) (u : State)
     (hI : LI p stack S AU pkSeed a16 skSeed KP.toNat V4 U2 idx t₀ m u) :
@@ -129,7 +131,7 @@ theorem leaves_step {p : Params} (T : Thash4Impl p.family p.n) (name : String) (
   refine WP.mono (leaf_ok T name hn hf hst hs63 (V4 := V4) (U2 := U2) (J := J) (idx := idx) (AU := AU)
     (by rw [L.fix.cs _ (by simp [calleeSaved]), hbx]) (by rw [L.fix.cs _ (by simp [calleeSaved]), h12]) hKP
     (by rw [L.fix.cs _ (by simp [calleeSaved]), h13]) hidx (by rw [L.fix.wr]; exact hw) hS (by rw [hsp]; exact hstk)
-    L.env L.sk L.v1 L.v2 L.v3 L.v4 (by omega_using [hX, hJ, hm]) hJ4 (fun w hw' => by rw [L.fix.wr]; exact hout w hw')
+    L.env L.sk L.v1 L.v2 L.v3 L.v4 (by omega_using [hX, hJ, hm]) hU4 (by omega_using [hJ, hs4]) hJ4 (fun w hw' => by rw [L.fix.wr]; exact hout w hw')
     hd (by rw [hsp]; exact hAs)) fun u' P => ?_
   have hJn : J * p.n + 4 * p.n ≤ 32 * Layout.nodeSlots := by rw [← Nat.add_mul]; exact hJ4
   -- the bytes the four leaves leave
@@ -194,7 +196,7 @@ theorem leaves_ok {p : Params} (T : Thash4Impl p.family p.n) (name : String) (hn
     (h13 : t₀.gpr .r13 = BitVec.ofNat 64 idx) (hidx : idx < 2 ^ 32)
     (hw : (⟨S, 2 ^ 16⟩ : Region) ∈ t₀.wr) (hS : S.toNat + 2 ^ 16 ≤ 2 ^ 64)
     (hstk : (below (t₀.gpr .rsp) stack).Disjoint ⟨S, 2 ^ 16⟩)
-    (hX : V4 + U2 + 2 ^ s p.a < 2 ^ 32)
+    (hX : V4 + U2 + 2 ^ s p.a < 2 ^ 32) (hU4 : U2 % 4 = 0) (hs4 : 2 ^ s p.a % 4 = 0)
     (hout : ∀ w < p.n / 8, InRegions t₀.wr (AU + BitVec.ofNat 64 (8 * w)) 8)
     (hd : Region.Disjoint ⟨AU, p.n⟩ ⟨S, Layout.oSigTmp⟩) (hAs : Region.Disjoint ⟨AU, p.n⟩ (below (t₀.gpr .rsp) stack))
     {m : Nat} {t : State} (hm : 0 < m) {J : Nat} (hJ : J + 4 * m = 2 ^ s p.a)
@@ -202,7 +204,7 @@ theorem leaves_ok {p : Params} (T : Thash4Impl p.family p.n) (name : String) (hn
     WP isa (.loop (leafBody ⟨p.n, p.len⟩ p.a name T.code) .b) t
       (LS p stack S AU pkSeed a16 skSeed KP.toNat V4 U2 idx t₀ (2 ^ s p.a)) :=
   Levels.wpLoop (I := LI p stack S AU pkSeed a16 skSeed KP.toNat V4 U2 idx t₀) (fun m => decide (1 < m)) (fun m => m - 1)
-    (leaves_step T name hn hf hst hs63 hbx h12 hKP h13 hidx hw hS hstk hX hout hd hAs) m ⟨J, hJ, hm, hI⟩
+    (leaves_step T name hn hf hst hs63 hbx h12 hKP h13 hidx hw hS hstk hX hU4 hs4 hout hd hAs) m ⟨J, hJ, hm, hI⟩
 
 /-! ## Code for the leaves of a subtree -/
 
@@ -238,7 +240,7 @@ theorem LoopC.entry (C : LoopC p stack S AU KP V4 U2 idx t₀) (hst : 8 ≤ stac
   have g : ∀ {r}, r ≠ .rsp → t₀.callEntry.gpr r = t₀.gpr r := fun h => State.callEntry_gpr t₀ h
   have hb := below_entry hst hs63 (t₀.gpr .rsp)
   exact ⟨(g (by decide)).trans C.bx, (g (by decide)).trans C.r12, C.kp, (g (by decide)).trans C.r13, C.ia, C.idx, C.w, C.fit,
-    by rw [State.callEntry_rsp]; exact C.stk.sub_left hb, C.X, C.K, C.out, C.d,
+    by rw [State.callEntry_rsp]; exact C.stk.sub_left hb, C.X, C.U4, C.s4, C.K, C.out, C.d,
     by rw [State.callEntry_rsp]; exact C.As.sub_right hb⟩
 
 /-- The leaves' entry, called. -/
