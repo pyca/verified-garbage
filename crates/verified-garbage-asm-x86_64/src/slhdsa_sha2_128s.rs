@@ -1090,6 +1090,10 @@ pub(crate) mod vg_slhdsa_sha2_chains_n16_avx2_s112;
 pub(crate) mod vg_slhdsa_sha2_chains_n16_avx512_s112;
 
 #[rustfmt::skip]
+#[path = "internal/vg_slhdsa_sha2_compress2_shani.rs"]
+pub(crate) mod vg_slhdsa_sha2_compress2_shani;
+
+#[rustfmt::skip]
 #[path = "internal/vg_slhdsa_sha2_forsleaves_128s_avx2_s136.rs"]
 pub(crate) mod vg_slhdsa_sha2_forsleaves_128s_avx2_s136;
 
