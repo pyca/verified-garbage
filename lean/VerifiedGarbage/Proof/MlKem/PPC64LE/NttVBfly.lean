@@ -176,16 +176,19 @@ theorem exec_perm (d n m c : VReg) (s : State) :
 theorem vword_qVec {i : Nat} (hi : i < 4) : vword qVec i = Q32 := by
   rcases (by omega_using [hi] : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3) with rfl | rfl | rfl | rfl <;> decide
 
+/-- Evaluates the conditions of a word's index, a literal. -/
+local macro "which_word" : tactic => `(tactic| simp only [Nat.reduceLT, Nat.reduceMod, Nat.reduceDiv, Nat.reduceAdd, Nat.reduceSub, Nat.reduceEqDiff, ↓reduceIte])
+
 /-- The high words of the products gathered in word order. -/
 theorem vword_hi (n m : BitVec 128) {i : Nat} (hi : i < 4) :
     vword (permV (mulD 0 n m) (mulD 1 n m) ctlHi) i =
       (BitVec.ofNat 64 ((vword n i).toNat * (vword m i).toNat)).extractLsb' 32 32 := by
   rcases (by omega_using [hi] : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3) with rfl | rfl | rfl | rfl
-  · rw [vword_permV _ _ _ (k := 0) (by decide) (by decide) (by decide), mulD, vword_dwords _ _ (by decide)]; rfl
+  · rw [vword_permV _ _ _ (k := 0) (by decide) (by decide) (by decide), mulD, vword_dwords _ _ (by decide)]; which_word
   · rw [vword_permV _ _ _ (k := 4) (by decide) (by decide) (by decide)]
     simp only [show ¬ (4 : Nat) < 4 by decide, ↓reduceIte, Nat.sub_self, mulD]
     rw [vword_dwords _ _ (by decide)]; rfl
-  · rw [vword_permV _ _ _ (k := 2) (by decide) (by decide) (by decide), mulD, vword_dwords _ _ (by decide)]; rfl
+  · rw [vword_permV _ _ _ (k := 2) (by decide) (by decide) (by decide), mulD, vword_dwords _ _ (by decide)]; which_word
   · rw [vword_permV _ _ _ (k := 6) (by decide) (by decide) (by decide)]
     simp only [show ¬ (6 : Nat) < 4 by decide, ↓reduceIte, Nat.reduceSub, mulD]
     rw [vword_dwords _ _ (by decide)]; rfl
@@ -601,34 +604,34 @@ theorem body_ok {X : Nat} (hX : X ≤ 64 * 3329) {s : State}
 theorem vword_lo (n m : BitVec 128) {p : Nat} (hp : p < 4) :
     vword (permV n m ctlLo) p = if p < 2 then vword n p else vword m (p - 2) := by
   rcases (by omega_using [hp] : p = 0 ∨ p = 1 ∨ p = 2 ∨ p = 3) with rfl | rfl | rfl | rfl
-  · rw [vword_permV _ _ _ (k := 0) (by decide) (by decide) (by decide)]; rfl
-  · rw [vword_permV _ _ _ (k := 1) (by decide) (by decide) (by decide)]; rfl
-  · rw [vword_permV _ _ _ (k := 4) (by decide) (by decide) (by decide)]; rfl
-  · rw [vword_permV _ _ _ (k := 5) (by decide) (by decide) (by decide)]; rfl
+  · rw [vword_permV _ _ _ (k := 0) (by decide) (by decide) (by decide)]; which_word
+  · rw [vword_permV _ _ _ (k := 1) (by decide) (by decide) (by decide)]; which_word
+  · rw [vword_permV _ _ _ (k := 4) (by decide) (by decide) (by decide)]; which_word
+  · rw [vword_permV _ _ _ (k := 5) (by decide) (by decide) (by decide)]; which_word
 
 theorem vword_hi2 (n m : BitVec 128) {p : Nat} (hp : p < 4) :
     vword (permV n m ctlHi2) p = if p < 2 then vword n (p + 2) else vword m p := by
   rcases (by omega_using [hp] : p = 0 ∨ p = 1 ∨ p = 2 ∨ p = 3) with rfl | rfl | rfl | rfl
-  · rw [vword_permV _ _ _ (k := 2) (by decide) (by decide) (by decide)]; rfl
-  · rw [vword_permV _ _ _ (k := 3) (by decide) (by decide) (by decide)]; rfl
-  · rw [vword_permV _ _ _ (k := 6) (by decide) (by decide) (by decide)]; rfl
-  · rw [vword_permV _ _ _ (k := 7) (by decide) (by decide) (by decide)]; rfl
+  · rw [vword_permV _ _ _ (k := 2) (by decide) (by decide) (by decide)]; which_word
+  · rw [vword_permV _ _ _ (k := 3) (by decide) (by decide) (by decide)]; which_word
+  · rw [vword_permV _ _ _ (k := 6) (by decide) (by decide) (by decide)]; which_word
+  · rw [vword_permV _ _ _ (k := 7) (by decide) (by decide) (by decide)]; which_word
 
 theorem vword_pw (n : BitVec 128) {p : Nat} (hp : p < 4) :
     vword (permV n n ctlPw) p = vword n (if p < 2 then 1 else 3) := by
   rcases (by omega_using [hp] : p = 0 ∨ p = 1 ∨ p = 2 ∨ p = 3) with rfl | rfl | rfl | rfl
-  · rw [vword_permV _ _ _ (k := 1) (by decide) (by decide) (by decide)]; rfl
-  · rw [vword_permV _ _ _ (k := 1) (by decide) (by decide) (by decide)]; rfl
-  · rw [vword_permV _ _ _ (k := 3) (by decide) (by decide) (by decide)]; rfl
-  · rw [vword_permV _ _ _ (k := 3) (by decide) (by decide) (by decide)]; rfl
+  · rw [vword_permV _ _ _ (k := 1) (by decide) (by decide) (by decide)]; which_word
+  · rw [vword_permV _ _ _ (k := 1) (by decide) (by decide) (by decide)]; which_word
+  · rw [vword_permV _ _ _ (k := 3) (by decide) (by decide) (by decide)]; which_word
+  · rw [vword_permV _ _ _ (k := 3) (by decide) (by decide) (by decide)]; which_word
 
 theorem vword_pwp (n : BitVec 128) {p : Nat} (hp : p < 4) :
     vword (permV n n ctlPwp) p = vword n (if p < 2 then 0 else 2) := by
   rcases (by omega_using [hp] : p = 0 ∨ p = 1 ∨ p = 2 ∨ p = 3) with rfl | rfl | rfl | rfl
-  · rw [vword_permV _ _ _ (k := 0) (by decide) (by decide) (by decide)]; rfl
-  · rw [vword_permV _ _ _ (k := 0) (by decide) (by decide) (by decide)]; rfl
-  · rw [vword_permV _ _ _ (k := 2) (by decide) (by decide) (by decide)]; rfl
-  · rw [vword_permV _ _ _ (k := 2) (by decide) (by decide) (by decide)]; rfl
+  · rw [vword_permV _ _ _ (k := 0) (by decide) (by decide) (by decide)]; which_word
+  · rw [vword_permV _ _ _ (k := 0) (by decide) (by decide) (by decide)]; which_word
+  · rw [vword_permV _ _ _ (k := 2) (by decide) (by decide) (by decide)]; which_word
+  · rw [vword_permV _ _ _ (k := 2) (by decide) (by decide) (by decide)]; which_word
 
 /-- What a step of the last layer keeps. -/
 structure Kept2 (s s' : State) : Prop where

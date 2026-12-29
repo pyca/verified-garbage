@@ -65,9 +65,10 @@ structure ConstsAt (base T : Addr) (s : State) : Prop where
 /-- The whole working space, written. -/
 def parF : Par := { parC with zs := [(0, 8192)] }
 
-theorem constsWords_length : constsWords.length = kwLitP.length + 32 := by
-  rw [constsWords, List.length_append, List.length_map, selWords, List.length_map, List.length_range]
-  exact congrArg (· + 32) (congrArg List.length kwLitP_eq.symm)
+theorem constsWords_length : constsWords.length = kwLitP.length + 32 + 60 := by
+  rw [constsWords, List.length_append, List.length_append, List.length_map, selWords, List.length_map,
+    List.length_range, List.length_map, show VG.Impl.Fe48.X86_64.P384N.zWords.length = 60 by decide +kernel]
+  exact congrArg (· + 32 + 60) (congrArg List.length kwLitP_eq.symm)
 
 theorem parF_cst : parF.cst = kwLitP := rfl
 
@@ -75,7 +76,7 @@ theorem constsWords_small : constsWords.length < 2 ^ 32 := by rw [constsWords_le
 
 theorem constsWords_getD {i : Nat} (hi : i < kwLitP.length) :
     constsWords.getD i 0 = BitVec.ofNat 64 (kwLitP.getD i 0) := by
-  rw [constsWords, List.getD_eq_getElem?_getD,
+  rw [constsWords, List.append_assoc, List.getD_eq_getElem?_getD,
     List.getElem?_append_left (by rw [List.length_map, ← kwLitP_eq]; exact hi), kwLitP_eq, List.getElem?_map,
     List.getD_eq_getElem?_getD]
   cases (VG.Impl.Fe48.X86_64.P384Plane.kwordsP)[i]? <;> rfl

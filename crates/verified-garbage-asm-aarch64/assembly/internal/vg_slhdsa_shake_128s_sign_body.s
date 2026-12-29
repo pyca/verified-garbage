@@ -245,7 +245,7 @@ vg_slhdsa_shake_128s_sign_body:
 	add x0, x19, #0
 	add x1, x25, #16
 	add x2, x23, #0
-	bl {vg_slhdsa_shake_fors_128s_shared}
+	bl {vg_slhdsa_fors_128s_shared}
 	movz x21, #0, lsl #0
 	add x20, x25, #2928
 22:

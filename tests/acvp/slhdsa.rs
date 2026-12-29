@@ -94,10 +94,10 @@ pub fn groups<T: crate::json::FromJson>(name: &str, json: &str) -> Vec<Group<T>>
 /// Defines the tests of the parameter set named `$name`
 /// (`"SLH-DSA-SHAKE-128s"`), of the module `$module`
 /// (`verified_garbage::slhdsa_shake_128s`, …) and its keys `$SigningKey` and
-/// `$VerifyingKey`, whose seeds are `$n` bytes; `$fast` says whether it is a
-/// fast-signing (`f`) set.
+/// `$VerifyingKey`, whose seeds are `$n` bytes; `$sign_once` says whether
+/// signing is fast enough for the test `once`.
 macro_rules! slhdsa_tests {
-    ($name:literal, $module:ident, $SigningKey:ident, $VerifyingKey:ident, $n:literal, $fast:literal) => {
+    ($name:literal, $module:ident, $SigningKey:ident, $VerifyingKey:ident, $n:literal, $sign_once:literal) => {
         use super::slhdsa::{KeyGen, SigGen, SigVer, groups};
         use crate::wycheproof::harness::par_each;
         use verified_garbage::error::{InvalidSignature, SlhDsaError};
@@ -178,9 +178,10 @@ macro_rules! slhdsa_tests {
 
         /// Each function once, with as little work as it can do, for a CPU
         /// that is emulated (`ci/cpu_tests.py`'s `slhdsa_once`), on which the
-        /// other tests take too long: key generation; signing, of the fast
-        /// set (a slow set's refuses a context string that is too long); and
-        /// verification, of that signature or of one that is not valid.
+        /// other tests take too long: key generation; signing, both
+        /// deterministic and hedged, if `$sign_once` (otherwise it only
+        /// refuses a context string that is too long); and verification, of
+        /// that signature or of one that is not valid.
         #[test]
         fn once() {
             let key = SigningKey::from_seed(&[7; 3 * $n]);
@@ -190,9 +191,13 @@ macro_rules! slhdsa_tests {
                 key.sign_deterministic(b"", &long),
                 Err(SlhDsaError::ContextTooLong)
             );
-            if $fast {
+            if $sign_once {
                 let sig = key.sign_deterministic(b"message", b"").unwrap();
                 assert_eq!(pk.verify(b"message", b"", &sig), Ok(()));
+                // Deterministic signing is hedged signing with `PK.seed` as
+                // the randomness (FIPS 205 Algorithm 22).
+                let addrnd = pk.as_bytes()[..$n].try_into().unwrap();
+                assert_eq!(key.sign_with_randomness(b"message", b"", &addrnd), Ok(sig));
             } else {
                 let sig = [0u8; VerifyingKey::SIGNATURE_SIZE];
                 assert_eq!(pk.verify(b"message", b"", &sig), Err(InvalidSignature));

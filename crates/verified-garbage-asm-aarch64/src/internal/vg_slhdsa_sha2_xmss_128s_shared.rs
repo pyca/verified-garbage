@@ -26,10 +26,10 @@ cbnz x9, 21b
 .inst 0x3d801950,0x3d801d50,0x3d802150,0xd2800009,0xf902ee69,0xd2800009,0xf902f269,0xd2800049
 .inst 0xf902f669,0xd2800009,0xf902fa69,0x91000260,0xd2861801,0x8b010261,0xd2804002,0xd2800003
 .inst 0x91000144,0x91000285
-bl {vg_slhdsa_sha2_levels_n16_shared}
+bl {vg_slhdsa_levels_n16_shared}
 .inst 0x3dcc3270,0x3d81f270,0xf9424674,0xf9424a75,0xf9424e76,0xf942527e,0xf9424273,0xa8c17bfd
 .inst 0xd65f03c0
 .p2align 6",
-        vg_slhdsa_sha2_levels_n16_shared = sym crate::slhdsa_sha2_128s::vg_slhdsa_sha2_levels_n16_shared::vg_slhdsa_sha2_levels_n16_shared,
+        vg_slhdsa_levels_n16_shared = sym crate::slhdsa_sha2_128s::vg_slhdsa_levels_n16_shared::vg_slhdsa_levels_n16_shared,
     )
 }

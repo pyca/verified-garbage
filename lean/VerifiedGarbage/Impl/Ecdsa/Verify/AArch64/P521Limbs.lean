@@ -20,45 +20,60 @@ open VG.Impl.Mont VG.Impl.Weierstrass VG.Impl.Weierstrass.AArch64
 open VG.Impl.Ecdh.AArch64.P521Window (table part)
 open VG.Impl.Fe58.AArch64.Area (at_ near)
 
-/-- Where the recoding of `v` puts its digits: in the table of bits. -/
-def K : WinCfg := {P521Joint.K with bits := 3304}
-
-/-- Where that of `u` puts its own, as words: over `RX` and the slots after it. -/
-def KG : WinCfg := {P521Joint.K with bits := 1072}
-
 /-- The digits of both scalars. -/
-def prep : Prog isa := .seq (PubNafWide.prep9 KG (p521.sl U)) (PubNaf.prep K (p521.sl V))
+def prep : Prog isa := .seq (PubNafWide.prep9 P521Joint.K (p521Compact.sl U)) (PubNafWide.prepP P521Joint.K (p521Compact.sl V))
 
-/-- The sum, and whether its `Z` is zero. -/
+/-- Where `r` and the flag wait while the area is where their slots are. -/
+def R' : Nat := p521Compact.sl EXPP
+def FLAG' : Nat := 2048
+
+/-- The inversion's input, and where the table's data wait that are where the inversion's function works (byte, waiting byte and
+length in 32 bytes): in the area's first slots, which hold nothing then. -/
+def ZI : Nat := p521Compact.sl PT
+def lent : List (Nat × Nat × Nat) := [(3544, 2336, 1), (4024, 2368, 1), (4632, 2400, 4)]
+
+open VG.Impl.Ecdh.AArch64.P521Window (move)
+
+def invert : Prog isa :=
+  .seq (.block (lent.flatMap fun (a, d, k) => move d a k)) <|
+  .seq (p521Compact.invShared p521Compact.MP' p521Compact.C.p ZI) (.block (lent.flatMap fun (a, d, k) => move a d k))
+
+/-- The sum's `Z`, apart from the digits, and whether it is zero. -/
+def sumZ : List Instr := Mont.AArch64.P521.add ZI (at_ 20 P521Joint.AT) (at_ 21 P521Joint.AT) ++ zeroMask 9 ZI
+
+/-- The sum. -/
 def sum : List Instr :=
-  Mont.AArch64.P521.add (p521.sl RX) (at_ 16) (at_ 17) ++ Mont.AArch64.P521.add (p521.sl RY) (at_ 18) (at_ 19) ++
-    Mont.AArch64.P521.add (p521.sl RZ) (at_ 20) (at_ 21) ++ zeroMask 9 (p521.sl RZ)
+  Mont.AArch64.P521.add (p521Compact.sl RX) (at_ 16 P521Joint.AT) (at_ 17 P521Joint.AT) ++ Mont.AArch64.P521.add (p521Compact.sl RY) (at_ 18 P521Joint.AT) (at_ 19 P521Joint.AT) ++
+    copy 9 (p521Compact.sl RZ) ZI
 
 /-- The sum's fallback, as a function: `x30` in `v21`, which neither it nor the functions it calls write. -/
 def slow : Prog isa :=
   .call "vg_p521_verify_slow" <|
     .seq (.block [.vop (.dup .d2 .v21 .x30)]) <| .seq P521Joint.points (.block [.umov .x .x30 .v21 0])
 
-/-- The table and both scalars' digits, as a function: `x30` in `v25`, which neither it nor the functions it
+/-- Both scalars' digits and the table, as a function: `x30` in `v25`, which neither it nor the functions it
 calls write. -/
 def tablePrep : Prog isa :=
   .call "vg_p521_verify_table58" <|
-    .seq (.block [.vop (.dup .d2 .v25 .x30)]) <| .seq (.seq (table p521) prep) (.block [.umov .x .x30 .v25 0])
+    .seq (.block [.vop (.dup .d2 .v25 .x30)]) <| .seq (.seq prep (.seq
+      (.block (copy 9 R' (p521Compact.sl Impl.Ecdsa.AArch64.K) ++ copy 1 FLAG' (p521Compact.sl FLAG)))
+      (table p521Compact 8 P521Joint.WS P521Joint.AT invert ZI))) (.block [.umov .x .x30 .v25 0])
 
 /-- The sum. -/
 def points : Prog isa :=
-  .seq tablePrep <| .seq (near (.seq (Fe58.AArch64.tbackL 8) Fe58.AArch64.jmult)) <| .seq (.block sum) <|
-  .ite (.nonzero .x .x2) slow (.block [])
+  .seq tablePrep <| .seq (near (.seq (Fe58.AArch64.tbackL 8) Fe58.AArch64.jmult) P521Joint.WS P521Joint.AT) <| .seq (.block sumZ) <|
+  .seq (.ite (.nonzero .x .x2) slow (.block sum)) <|
+  .block (copy 9 (p521Compact.sl Impl.Ecdsa.AArch64.K) R' ++ copy 1 (p521Compact.sl FLAG) FLAG')
 
 /-- What comes before the sum: the checks of the key and the signature, and both scalars. -/
 def before : Prog isa :=
-  .seq (.block (Cfg.args p521)) <| .seq (VG.Impl.Ecdh.AArch64.Cfg.prefixWith p521 (some D)) <|
-  .seq (.block (Cfg.loadS p521)) <| .seq (.block (VG.Impl.Ecdh.AArch64.Cfg.peer p521)) <|
-  .seq (VG.Impl.Ecdh.AArch64.Cfg.validate p521) <|
-  .seq (Cfg.scalars p521) <| .seq p521.nPow <| .seq (Cfg.uv p521) (.block [])
+  .seq (.block (Cfg.args p521Compact)) <| .seq (VG.Impl.Ecdh.AArch64.Cfg.prefixWith p521Compact (some D)) <|
+  .seq (.block (Cfg.loadS p521Compact)) <| .seq (.block (VG.Impl.Ecdh.AArch64.Cfg.peer p521Compact)) <|
+  .seq (VG.Impl.Ecdh.AArch64.Cfg.validate p521Compact) <|
+  .seq (Cfg.scalars p521Compact) <| .seq p521Compact.nPow <| .seq (Cfg.uv p521Compact) (.block [])
 
 /-- The verification; what comes before and after the sum are functions. -/
 def verify : Prog isa :=
-  .seq (part "vg_p521_verify_scalars" before) <| .seq points (part "vg_p521_verify_final" (Cfg.tail p521))
+  .seq (part "vg_p521_verify_scalars" before) <| .seq points (part "vg_p521_verify_final" (Cfg.tail p521Compact))
 
 end VG.Impl.Ecdsa.Verify.AArch64.P521Limbs

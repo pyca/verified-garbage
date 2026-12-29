@@ -415,8 +415,8 @@ theorem final_of (hc : CfgOk p384) {s₀ s t : State} {base : Addr} {g : Reg →
   subst hp
   refine ⟨f.scr, f.k.wr.trans h.wr, f.k.rd.trans h.rd, h.fixed.unch hc.n10 h.scr.nowrap sumW_fixed f.k.mem, (f.k.mem.word sumW_flag (by decide)).trans h.flag, ?_, ?_, f.z, unch_whole (h.unch.trans f.k.mem) sumW_le,
     (f.k.sv (by simp)).trans h.k, f.x⟩
-  · rw [f.k.sv (by simp)]; exact h.rm_lt
-  · rw [f.k.sv (by simp)]; exact h.rm
+  · rw [f.k.sv (by simp)]; exact fun _ => h.rm_lt
+  · rw [f.k.sv (by simp)]; exact fun _ => h.rm
 
 theorem verify_ok (hc : CfgOk p384) (H : Crv C) (hT : CombOkW C 9 1 Impl.P384.p384G9 Impl.P384.p384G9Start) {s : State} (hp : VPreT p384 "VG_P384_GTAB" gwords s) :
     WP isa verify s fun t => (∀ r ∈ Cfg.saved.map Prod.fst, t.gpr r = s.gpr r) ∧ VPost p384 s t :=

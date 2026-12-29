@@ -347,6 +347,10 @@ def exchangeParkM : Prog isa → Bool
   | .seq _ (.seq _ (.seq _ (.seq _ (.seq m _)))) => (parkCode .xmm10 .rsi m (true, false)).1
   | _ => false
 
+/-- `exchangeParkM` of any five parts, so that the kernel does not look for the fifth in a function's code. -/
+theorem exchangeParkM_seq (a b p ch m t : Prog isa) :
+    exchangeParkM (.seq a (.seq b (.seq p (.seq ch (.seq m t))))) = (parkCode .xmm10 .rsi m (true, false)).1 := rfl
+
 /-- `middle`'s products and checks keep `xmm10` if `middle` does. -/
 theorem middle_x (hc : BaseCfgOk c) (h : keepsXCode .xmm10 (Impl.Ecdh.X86_64.Cfg.middle c).inline = true) :
     keepsXCode .xmm10 (.seq (opProg c.MP' (.mul (c.sl XM) (c.sl RX) (c.sl ACC))).inline

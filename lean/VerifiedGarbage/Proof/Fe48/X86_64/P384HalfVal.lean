@@ -147,7 +147,8 @@ theorem eB8 : (pB = 8) = False := by decide
 open Lean.Parser.Tactic in
 /-- What a step's parts leave at a place. -/
 macro "evals" "[" ls:simpLemma,* "]" : tactic => `(tactic|
-  simp only [evalOp, pcsE, pcsOf, funP, withSp, specs, List.foldl_cons, List.foldl_nil, PC.sem, spE, coreE, stpS, quad_get, trV_cons,
+  simp only [evalOp, pcsE, pcsOf, funP, withSp, specs, mvSp, List.map_cons, List.map_nil, Option.toList_some, Option.toList_none, List.cons_append, List.nil_append, List.append_nil,
+    List.foldl_cons, List.foldl_nil, PC.sem, spE, coreE, stpS, quad_get, trV_cons,
     trV_nil, l4, icf_eq, icf_one, icf_m1, icf_2, icf_neg3, Fin.add_zero, pS_inj, pS_ne0, pS_ne8, pB_ne, e80, e08, eB0, eB8, ↓reduceIte, reduceCtorEq, Bool.false_eq_true, $ls,*])
 
 theorem trV_addT (E : Nat → Nat → Fin m) (h : Nat) {k : Nat} (hh : h < 2) (hE : ∀ s ≤ 10, ∀ l < 8, E (pS s) l = S s l) : ∀ {ts : List Tm8}

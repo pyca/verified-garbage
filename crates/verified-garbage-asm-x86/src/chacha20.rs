@@ -60,12 +60,12 @@ pub const VG_CHACHA20_APPLY_SSSE3_FEATURES: verified_garbage_cpu::Features = ver
 /// * `state` must be valid for reads and writes of 768 bytes.
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `state` and `data` must not overlap each other (distinct Rust objects never do).
-/// * Neither `state` nor `data` may overlap the arguments on the stack, overlap the return address on the stack or the 32 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `data` may overlap the arguments on the stack, overlap the return address on the stack or the 64 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `ssse3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_chacha20_apply_ssse3(state: *mut [u64; 96], data: *mut u8, len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "i0QkBIuIgAAAAIuQhAAAACtMJAyD2gA="
+        r#".base64 "VYnljWQk5PYEJACLRCQkiUQkBItEJCiJRCQIi0QkLIlEJAyLRCQEi4iAAAAAi5CEAAAAK0wkDIPaAA=="
 jb 20f
 .base64 "iZhAAgAAibBEAgAAibhIAgAAiYhYAgAAiZBcAgAAicOLdCQIi3wkDIuDgAAAAIPgP4n5Ofg="
 jb 22f
@@ -101,7 +101,7 @@ jmp 21f
 20:
 .base64 "uAAAAAA="
 21:
-.base64 "Zg/vwI1kJOD2BCQA8w9/BCTzD39EJBCNZCQgugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
+.base64 "Zg/vwI1kJOD2BCQA8w9/BCTzD39EJBCNZCQgugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//iUwkBIlMJAiJTCQMjWQkHF3D"
 .p2align 6"#,
         vg_chacha20_xor_ssse3 = sym super::chacha20::vg_chacha20_xor_ssse3::vg_chacha20_xor_ssse3,
         vg_chacha20_block = sym super::chacha20::vg_chacha20_block::vg_chacha20_block,
@@ -121,11 +121,11 @@ jmp 21f
 /// * `state` must be valid for reads and writes of 768 bytes.
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `state` and `data` must not overlap each other (distinct Rust objects never do).
-/// * Neither `state` nor `data` may overlap the arguments on the stack, overlap the return address on the stack or the 32 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `data` may overlap the arguments on the stack, overlap the return address on the stack or the 64 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_chacha20_apply(state: *mut [u64; 96], data: *mut u8, len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "i0QkBIuIgAAAAIuQhAAAACtMJAyD2gA="
+        r#".base64 "VYnljWQk5PYEJACLRCQkiUQkBItEJCiJRCQIi0QkLIlEJAyLRCQEi4iAAAAAi5CEAAAAK0wkDIPaAA=="
 jb 20f
 .base64 "iZhAAgAAibBEAgAAibhIAgAAiYhYAgAAiZBcAgAAicOLdCQIi3wkDIuDgAAAAIPgP4n5Ofg="
 jb 22f
@@ -161,7 +161,7 @@ jmp 21f
 20:
 .base64 "uAAAAAA="
 21:
-.base64 "Zg/vwI1kJOD2BCQA8w9/BCTzD39EJBCNZCQgugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
+.base64 "Zg/vwI1kJOD2BCQA8w9/BCTzD39EJBCNZCQgugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//iUwkBIlMJAiJTCQMjWQkHF3D"
 .p2align 6"#,
         vg_chacha20_xor = sym super::chacha20::vg_chacha20_xor::vg_chacha20_xor,
         vg_chacha20_block = sym super::chacha20::vg_chacha20_block::vg_chacha20_block,

@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.X86
 public import VerifiedGarbage.Impl.CmacAes.X86
 public import VerifiedGarbage.Impl.Scrub.X86
 public import VerifiedGarbage.Impl.StackScratch.X86
@@ -204,17 +205,26 @@ namespace VG.Impl.CmacAes.Stream.X86.Fn
 open VG.X86
 open Impl.StackScratch.X86 (withStackScratch)
 
-/-- `vg_cmac_aes_init` over the key expansion `e` and counter-mode function
-`c`, of the variant `sfx`, as emitted. -/
-def init (e : Impl.Aes.X86.ExpandKey) (c : Impl.Aes.X86.Ctr32) (sfx : String) : Prog isa :=
+/-- `init` without its frame record. -/
+def initBody (e : Impl.Aes.X86.ExpandKey) (c : Impl.Aes.X86.Ctr32) (sfx : String) : Prog isa :=
   Impl.Scrub.X86.scrubAll 0 2376 (withStackScratch 2324 3 (Impl.CmacAes.Stream.X86.init e c sfx))
 
-/-- `vg_cmac_aes_absorb` over `c`, of the variant `sfx`, as emitted. -/
-def absorb (c : Impl.Aes.X86.Ctr32) (sfx : String) : Prog isa :=
+/-- `vg_cmac_aes_init` over the key expansion `e` and counter-mode function
+`c`, of the variant `sfx`, as emitted. -/
+def init (e : Impl.Aes.X86.ExpandKey) (c : Impl.Aes.X86.Ctr32) (sfx : String) : Prog isa := Impl.Frame.X86.framed 3 (initBody e c sfx)
+
+/-- `absorb` without its frame record. -/
+def absorbBody (c : Impl.Aes.X86.Ctr32) (sfx : String) : Prog isa :=
   Impl.Scrub.X86.scrubAll 0 2396 (withStackScratch 2336 6 (Impl.CmacAes.Stream.X86.absorb c sfx))
 
-/-- `vg_cmac_aes_finish` over `c`, of the variant `sfx`, as emitted. -/
-def finish (c : Impl.Aes.X86.Ctr32) (sfx : String) : Prog isa :=
+/-- `vg_cmac_aes_absorb` over `c`, of the variant `sfx`, as emitted. -/
+def absorb (c : Impl.Aes.X86.Ctr32) (sfx : String) : Prog isa := Impl.Frame.X86.framed 6 (absorbBody c sfx)
+
+/-- `finish` without its frame record. -/
+def finishBody (c : Impl.Aes.X86.Ctr32) (sfx : String) : Prog isa :=
   Impl.Scrub.X86.scrubAll 0 2392 (withStackScratch 2332 5 (Impl.CmacAes.Stream.X86.finish c sfx))
+
+/-- `vg_cmac_aes_finish` over `c`, of the variant `sfx`, as emitted. -/
+def finish (c : Impl.Aes.X86.Ctr32) (sfx : String) : Prog isa := Impl.Frame.X86.framed 5 (finishBody c sfx)
 
 end VG.Impl.CmacAes.Stream.X86.Fn

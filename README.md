@@ -2655,7 +2655,7 @@ provider built on it.
 
 <td>✅</td>
 
-<td>✅ SHA extensions</td>
+<td>✅ SHA extensions, AVX-512F, AVX2</td>
 
 <td>✅ SHA extensions</td>
 

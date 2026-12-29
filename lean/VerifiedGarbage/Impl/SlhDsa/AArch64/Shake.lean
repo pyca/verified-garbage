@@ -86,7 +86,9 @@ def keccakOf (sha3 : Bool) : Impl.Sha3.AArch64.Callee :=
 /-- The hash for the parameter set named `set` carries the implementation's
 suffix. The tree functions call this hash through the entry frame in the
 emitted code, so their names are independent of the implementation.
-WOTS and the tree levels are shared across parameter sets of the same `n`. -/
+WOTS and the tree levels are shared across parameter sets of the same `n`.
+The code of `levels` and `forsSign` is also the same for both hash families, so
+their names do not say which one. -/
 def Fns.ofVariant (sha3 apple : Bool) (sfx : String) (set : String) : Fns where
   t4name := s!"vg_slhdsa_shake_thash4_n{p.n}{sfx}"
   t4 := Thash4.thash4 p.n sha3 apple
@@ -94,9 +96,9 @@ def Fns.ofVariant (sha3 apple : Bool) (sfx : String) (set : String) : Fns where
   t1 := Thash4.thash4 p.n sha3 apple true
   wotsName := s!"vg_slhdsa_shake_wots4_n{p.n}_shared"
   wots := Wots.wotsLeaves4 ⟨p.n, p.len⟩ s!"vg_slhdsa_shake_thash4_n{p.n}{sfx}" (Thash4.thash4 p.n sha3 apple)
-  levelsName := s!"vg_slhdsa_shake_levels_n{p.n}_shared"
+  levelsName := s!"vg_slhdsa_levels_n{p.n}_shared"
   xmssName := s!"vg_slhdsa_shake_xmss_{set}_shared"
-  forsName := s!"vg_slhdsa_shake_fors_{set}_shared"
+  forsName := s!"vg_slhdsa_fors_{set}_shared"
   keccak := keccakOf sha3
   prep := .block []
 
@@ -106,7 +108,8 @@ def Fns.ofVariant (sha3 apple : Bool) (sfx : String) (set : String) : Fns where
 `vg_slhdsa_sha2_wots4_n16{sfx}`; the tree functions call them, and the
 functions the Rust code calls the variant's SHA-256 functions, through the
 entry frame in the emitted code (`Fn.lean`), so the tree functions' names are
-independent of the variant, as `Fns.ofVariant` names them for SHAKE. Their code hashes nothing with
+independent of the variant, and those of `levels` and `forsSign` are
+`Fns.ofVariant`'s, whose code they share. The message hashes' code hashes nothing with
 Keccak, so `keccak` is the general registers' (which nothing calls); `prep`
 computes `thash4`'s table. -/
 def Fns.ofSha2 (t4 t1 wots prep : Prog isa) (sfx : String) (set : String) : Fns where
@@ -116,9 +119,9 @@ def Fns.ofSha2 (t4 t1 wots prep : Prog isa) (sfx : String) (set : String) : Fns 
   t1 := t1
   wotsName := s!"vg_slhdsa_sha2_wots4_n{p.n}{sfx}"
   wots := wots
-  levelsName := s!"vg_slhdsa_sha2_levels_n{p.n}_shared"
+  levelsName := s!"vg_slhdsa_levels_n{p.n}_shared"
   xmssName := s!"vg_slhdsa_sha2_xmss_{set}_shared"
-  forsName := s!"vg_slhdsa_sha2_fors_{set}_shared"
+  forsName := s!"vg_slhdsa_fors_{set}_shared"
   keccak := keccakOf false
   prep := prep
 

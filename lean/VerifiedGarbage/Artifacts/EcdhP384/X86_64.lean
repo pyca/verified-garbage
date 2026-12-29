@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.TCB.X86_64.Target
 public import VerifiedGarbage.TCB.Registration
+public import VerifiedGarbage.Impl.Frame.X86_64.Dispatchers
 public import VerifiedGarbage.Spec.Ecdh.P384
 import VerifiedGarbage.Proof.Weierstrass.X86_64.InvInterface
 import VerifiedGarbage.Impl.Ecdh.P384.X86_64
@@ -54,12 +55,17 @@ namespace VG.Artifacts.EcdhP384.X86_64
 
 open VG.Proof.P384.X86_64 (hasLaw)
 
-public def artifacts : List (Artifact X86_64.target) := [
+/-- The comb with 256-bit products, never chosen on the cores in `notWith`. -/
+def ifma (notWith : List String) : Artifact X86_64.target :=
   Spec.Ecdh.P384.exchangeApi.artifact X86_64.target
     { suffix := "_ifma"
+      notWith := notWith
       code := Impl.Ecdh.X86_64.Fn.exchangeP384Ifma
       verified := Proof.Ecdh.X86_64.P384.exchangeIfma_scrubbed hasLaw.law hasLaw.inv Proof.Weierstrass.X86_64.Inv52.invSoundsI hasLaw.prime hasLaw.killed
-      spSafe := Proof.Ecdh.X86_64.P384.exchangeIfma_spSafe },
+      spSafe := Proof.Ecdh.X86_64.P384.exchangeIfma_spSafe }
+
+/-- Without IFMA, and without anything. -/
+def rest : List (Artifact X86_64.target) := [
   Spec.Ecdh.P384.exchangeApi.artifact X86_64.target
     { suffix := "_avx2"
       code := Impl.Ecdh.X86_64.Fn.exchangeP384Avx2NoAdx
@@ -69,6 +75,27 @@ public def artifacts : List (Artifact X86_64.target) := [
     { code := Impl.Ecdh.X86_64.Fn.exchangeP384
       verified := Proof.Ecdh.X86_64.P384.exchange_scrubbed hasLaw.law hasLaw.inv hasLaw.prime
       spSafe := Proof.Ecdh.X86_64.P384.exchange_spSafe }]
+
+/-- The comb whose doublings multiply in 512-bit vectors, for Zen 5, where the 256-bit comb is vetoed: on an
+EPYC 9V45 a key exchange takes 30.5 µs with it against 33.7 µs. On Zen 4 and Intel's IFMA CPUs it is slower. -/
+def zmm : Artifact X86_64.target :=
+  Spec.Ecdh.P384.exchangeApi.artifact X86_64.target
+    { suffix := "_ifma_zmm"
+      code := Impl.Ecdh.X86_64.Fn.exchangeP384Zmm
+      verified := Proof.Ecdh.X86_64.P384.exchangeZmm_scrubbed hasLaw.law hasLaw.inv Proof.Weierstrass.X86_64.Inv52.invSoundsI hasLaw.prime hasLaw.killed
+      spSafe := Proof.Ecdh.X86_64.P384.exchangeZmm_spSafe }
+
+/-- The implementations for Rust's dispatchers (`.rust`), or for Go's (`.go`), which never choose the
+512-bit comb: Go cannot see the veto of the 256-bit one, and would run it on every other CPU, where it is slower. -/
+public def artifactsFor (dispatchers : Impl.Frame.X86_64.Dispatchers) : List (Artifact X86_64.target) :=
+  match dispatchers with
+  | .rust => ifma ["zen5"] :: zmm :: rest
+  | .go => ifma [] :: rest
+
+spec_apis artifactsFor
+
+/-- The implementations for Rust's dispatchers. -/
+public def artifacts : List (Artifact X86_64.target) := artifactsFor .rust
 
 spec_apis artifacts
 

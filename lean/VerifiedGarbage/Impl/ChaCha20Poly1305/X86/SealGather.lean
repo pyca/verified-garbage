@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.X86
 public import VerifiedGarbage.Impl.AesGcm.X86.SealGather
 public import VerifiedGarbage.Impl.ChaCha20Poly1305.X86
 public import VerifiedGarbage.Impl.Scrub.X86
@@ -71,22 +72,34 @@ open VG.X86
 open VG.Impl.ChaCha20.X86 (Callee)
 open VG.Impl.StackScratch.X86 (withStackScratch)
 
-/-- `vg_chacha20_poly1305_seal`, calling the implementation `c` of `vg_chacha20_xor`, as emitted. -/
-def «seal» (c : Callee) : Prog isa :=
+/-- `seal` without its frame record. -/
+def sealBody (c : Callee) : Prog isa :=
   Impl.Scrub.X86.scrubAll 0 1424 (withStackScratch 884 7 (Impl.ChaCha20Poly1305.X86.«seal» c))
 
-/-- `vg_chacha20_poly1305_open`, as emitted. -/
-def «open» (c : Callee) : Prog isa :=
+/-- `vg_chacha20_poly1305_seal`, calling the implementation `c` of `vg_chacha20_xor`, as emitted. -/
+def «seal» (c : Callee) : Prog isa := Impl.Frame.X86.framedWiped 7 (sealBody c)
+
+/-- `open` without its frame record. -/
+def openBody (c : Callee) : Prog isa :=
   Impl.Scrub.X86.scrubAll 32 1424 (withStackScratch 884 7 (Impl.ChaCha20Poly1305.X86.«open» c))
 
-/-- `vg_chacha20_poly1305_open_to`, as emitted. -/
-def openTo (c : Callee) : Prog isa :=
+/-- `vg_chacha20_poly1305_open`, as emitted. -/
+def «open» (c : Callee) : Prog isa := Impl.Frame.X86.framedWiped 7 (openBody c)
+
+/-- `openTo` without its frame record. -/
+def openToBody (c : Callee) : Prog isa :=
   Impl.Scrub.X86.scrubAll 32 1432 (withStackScratch 892 9 (Impl.ChaCha20Poly1305.X86.openTo c))
+
+/-- `vg_chacha20_poly1305_open_to`, as emitted. -/
+def openTo (c : Callee) : Prog isa := Impl.Frame.X86.framedWiped 9 (openToBody c)
+
+/-- `sealGather` without its frame record. -/
+def sealGatherBody (c : Callee) (sfx : String) : Prog isa :=
+  Impl.Scrub.X86.scrubAll 0 1476 (SealGather.sealGather ("vg_chacha20_poly1305_seal_core" ++ sfx)
+    (withStackScratch 884 7 (Impl.ChaCha20Poly1305.X86.«seal» c)))
 
 /-- `vg_chacha20_poly1305_seal_gather`, calling `seal`'s code in its frame as
 `vg_chacha20_poly1305_seal_core` with the suffix `sfx` of `c`, as emitted. -/
-def sealGather (c : Callee) (sfx : String) : Prog isa :=
-  Impl.Scrub.X86.scrubAll 0 1476 (SealGather.sealGather ("vg_chacha20_poly1305_seal_core" ++ sfx)
-    (withStackScratch 884 7 (Impl.ChaCha20Poly1305.X86.«seal» c)))
+def sealGather (c : Callee) (sfx : String) : Prog isa := Impl.Frame.X86.framedWiped 9 (sealGatherBody c sfx)
 
 end VG.Impl.ChaCha20Poly1305.X86.Fn

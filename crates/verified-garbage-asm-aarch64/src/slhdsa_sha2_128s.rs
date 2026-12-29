@@ -448,6 +448,18 @@ pub(crate) unsafe extern "C" fn vg_slhdsa_sha2_128s_public_key(sk: *const [u8; 6
 }
 
 #[rustfmt::skip]
+#[path = "internal/vg_slhdsa_fors_128s_shared.rs"]
+pub(crate) mod vg_slhdsa_fors_128s_shared;
+
+#[rustfmt::skip]
+#[path = "internal/vg_slhdsa_forspk_128s_shared.rs"]
+pub(crate) mod vg_slhdsa_forspk_128s_shared;
+
+#[rustfmt::skip]
+#[path = "internal/vg_slhdsa_levels_n16_shared.rs"]
+pub(crate) mod vg_slhdsa_levels_n16_shared;
+
+#[rustfmt::skip]
 #[path = "internal/vg_slhdsa_sha2_128s_det_body.rs"]
 pub(crate) mod vg_slhdsa_sha2_128s_det_body;
 
@@ -470,18 +482,6 @@ pub(crate) mod vg_slhdsa_sha2_128s_sign_entry;
 #[rustfmt::skip]
 #[path = "internal/vg_slhdsa_sha2_128s_verify_body.rs"]
 pub(crate) mod vg_slhdsa_sha2_128s_verify_body;
-
-#[rustfmt::skip]
-#[path = "internal/vg_slhdsa_sha2_fors_128s_shared.rs"]
-pub(crate) mod vg_slhdsa_sha2_fors_128s_shared;
-
-#[rustfmt::skip]
-#[path = "internal/vg_slhdsa_sha2_forspk_128s_shared.rs"]
-pub(crate) mod vg_slhdsa_sha2_forspk_128s_shared;
-
-#[rustfmt::skip]
-#[path = "internal/vg_slhdsa_sha2_levels_n16_shared.rs"]
-pub(crate) mod vg_slhdsa_sha2_levels_n16_shared;
 
 #[rustfmt::skip]
 #[path = "internal/vg_slhdsa_sha2_pairs_n16_sha2.rs"]
@@ -516,5 +516,5 @@ pub(crate) mod vg_slhdsa_sha2_wots4_n16_sha2;
 pub(crate) mod vg_slhdsa_sha2_xmss_128s_shared;
 
 #[rustfmt::skip]
-#[path = "internal/vg_slhdsa_sha2_xmsspk_128s_shared.rs"]
-pub(crate) mod vg_slhdsa_sha2_xmsspk_128s_shared;
+#[path = "internal/vg_slhdsa_xmsspk_128s_shared.rs"]
+pub(crate) mod vg_slhdsa_xmsspk_128s_shared;

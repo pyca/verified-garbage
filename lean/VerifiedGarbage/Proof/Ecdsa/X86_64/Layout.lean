@@ -213,6 +213,11 @@ def TblsHeld (c : Cfg) (s : State) (wr : List Region) : Prop :=
     ∀ t ∈ Abi.constRegions (fun n => s.syms n) c.combConsts, t.base.toNat + t.len ≤ 2 ^ 64 ∧
       ∀ r ∈ wr, t.Disjoint r
 
+/-- A region that ends within the address space: stated of its base and length, which the kernel would otherwise
+compare after counting a table's words. -/
+theorem region_fits {b : BitVec 64} {n : Nat} (h : b.toNat + n ≤ 2 ^ 64) :
+    (Region.mk b n).base.toNat + (Region.mk b n).len ≤ 2 ^ 64 := h
+
 /-- The arguments: `out = rdi` (`2 len` bytes), `d = rsi`, `digest = rdx`,
 `k = rcx` (`len` bytes each) and `scratch = r8`, readable and writable as
 the contract says and apart from each other as it says, and the comb's

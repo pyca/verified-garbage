@@ -1,4 +1,7 @@
 module
+public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
+public import VerifiedGarbage.Proof.Sm4.X86.Local
+meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 public import VerifiedGarbage.Proof.Framework.TacticTemplate
 public import VerifiedGarbage.Proof.Sm4.Scratch
 public import VerifiedGarbage.Proof.Sm4.X86.AesNiWideCore
@@ -380,21 +383,23 @@ open VG.X86.Scrub in
 constant time and returns without secret residue. -/
 theorem ecbEncrypt_scrubbed :
     VerifiedScrubbed X86.target Impl.Sm4.X86.AesNiWide.Fn.ecbEncrypt
-      (Spec.Sm4.ecbContract X86.abi (specDirX86 .encrypt) 756) 0 :=
-  verifiedScrubbedSel (api := Spec.Sm4.ecbEncryptApi) (W := 756)
-    { code := Impl.StackScratch.X86.withStackScratchWiped 752 3 182 (ecb .encrypt)
-      verified := ecb_framed .encrypt }
-    Impl.Sm4.X86.AesNiWide.Fn.ecbWords (Proof.Sm4.X86.Scrub.ecbOut _ _) (by decide) ⟨_, by taint_decide_ct⟩
+      (Spec.Sm4.ecbContract X86.abi (specDirX86 .encrypt) (756 + 32)) 0 :=
+  framedWipedOf ecb_local (by x86_frame_sat) <|
+    verifiedScrubbedSel (api := Spec.Sm4.ecbEncryptApi) (W := 756)
+      { code := Impl.StackScratch.X86.withStackScratchWiped 752 3 182 (ecb .encrypt)
+        verified := ecb_framed .encrypt }
+      Impl.Sm4.X86.AesNiWide.Fn.ecbWords (Proof.Sm4.X86.Scrub.ecbOut _ _) (by decide) ⟨_, by taint_decide_ct⟩
 
 open VG.X86.Scrub in
 /-- `Spec.Sm4.ecbDecryptApi` as emitted (`Impl.Sm4.X86.AesNiWide.Fn.ecbDecrypt`) meets its contract in
 constant time and returns without secret residue. -/
 theorem ecbDecrypt_scrubbed :
     VerifiedScrubbed X86.target Impl.Sm4.X86.AesNiWide.Fn.ecbDecrypt
-      (Spec.Sm4.ecbContract X86.abi (specDirX86 .decrypt) 756) 0 :=
-  verifiedScrubbedSel (api := Spec.Sm4.ecbDecryptApi) (W := 756)
-    { code := Impl.StackScratch.X86.withStackScratchWiped 752 3 182 (ecb .decrypt)
-      verified := ecb_framed .decrypt }
-    Impl.Sm4.X86.AesNiWide.Fn.ecbWords (Proof.Sm4.X86.Scrub.ecbOut _ _) (by decide) ⟨_, by taint_decide_ct⟩
+      (Spec.Sm4.ecbContract X86.abi (specDirX86 .decrypt) (756 + 32)) 0 :=
+  framedWipedOf ecb_local (by x86_frame_sat) <|
+    verifiedScrubbedSel (api := Spec.Sm4.ecbDecryptApi) (W := 756)
+      { code := Impl.StackScratch.X86.withStackScratchWiped 752 3 182 (ecb .decrypt)
+        verified := ecb_framed .decrypt }
+      Impl.Sm4.X86.AesNiWide.Fn.ecbWords (Proof.Sm4.X86.Scrub.ecbOut _ _) (by decide) ⟨_, by taint_decide_ct⟩
 
 end VG.Proof.Sm4.X86.AesNiWide.Ecb

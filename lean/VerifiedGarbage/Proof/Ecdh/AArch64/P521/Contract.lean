@@ -34,10 +34,10 @@ def ecdhAArch64 : Contract AArch64.isa where
     let out : Region := ⟨s.gpr .x0, 66⟩
     let d : Region := ⟨s.gpr .x1, 66⟩
     let peer : Region := ⟨s.gpr .x2, 133⟩
-    let scratch : Region := ⟨s.gpr .x3, 8192⟩
+    let scratch : Region := ⟨s.gpr .x3, 5952⟩
     s.rd = [d, peer] ∧ s.wr = [out, scratch] ∧ out.Disjoint scratch ∧ out.Disjoint d ∧
       out.Disjoint peer ∧ d.Disjoint scratch ∧ peer.Disjoint scratch ∧
-      (s.gpr .x0).toNat + 66 ≤ 2 ^ 64 ∧ (s.gpr .x3).toNat + 8192 ≤ 2 ^ 64
+      (s.gpr .x0).toNat + 66 ≤ 2 ^ 64 ∧ (s.gpr .x3).toNat + 5952 ≤ 2 ^ 64
   post s s' :=
     match ex s.mem (s.gpr .x1) (s.gpr .x2) with
     | some z => (s'.gpr .x0).setWidth 32 = 1 ∧ bytesAt s'.mem (s.gpr .x0) 66 = z
@@ -52,19 +52,19 @@ def satState : State where
   sp := 0x20000
   mem _ := 0
   rd := [⟨0x2000, 66⟩, ⟨0x3000, 133⟩]
-  wr := [⟨0x1000, 66⟩, ⟨0x8000, 8192⟩]
+  wr := [⟨0x1000, 66⟩, ⟨0x8000, 5952⟩]
 
 theorem implies :
-    ecdhAArch64.Implies (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst AArch64.abi) := by
+    ecdhAArch64.Implies (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst AArch64.abi (words := Spec.EcKey.P521.compactScratchWords)) := by
   exact
     { pre := by
         sig_implies_pre [Spec.EcKey.P521.inst, Spec.Ecdh.Instance.exchangeContract,
-          Spec.Ecdh.Instance.exchangeSig, Spec.P521.curve, Spec.EcKey.scratchWords, AArch64.abi,
+          Spec.Ecdh.Instance.exchangeSig, Spec.P521.curve, Spec.EcKey.P521.compactScratchWords, AArch64.abi,
           AArch64.argRegs, ecdhAArch64, ex]
       post := by
         intro s s' _ h
         sig_post [Spec.EcKey.P521.inst, Spec.Ecdh.Instance.exchangeContract,
-          Spec.Ecdh.Instance.exchangeSig, Spec.P521.curve, Spec.EcKey.scratchWords, AArch64.abi,
+          Spec.Ecdh.Instance.exchangeSig, Spec.P521.curve, Spec.EcKey.P521.compactScratchWords, AArch64.abi,
           AArch64.argRegs, ecdhAArch64, ex]
         simp only [ecdhAArch64, ex, Spec.P521.curve] at h
         revert h
@@ -72,11 +72,11 @@ theorem implies :
         rcases q with _ | z <;> exact id
       pub := by
         sig_implies_pub [Spec.EcKey.P521.inst, Spec.Ecdh.Instance.exchangeContract,
-          Spec.Ecdh.Instance.exchangeSig, Spec.P521.curve, Spec.EcKey.scratchWords, AArch64.abi,
+          Spec.Ecdh.Instance.exchangeSig, Spec.P521.curve, Spec.EcKey.P521.compactScratchWords, AArch64.abi,
           AArch64.argRegs, ecdhAArch64, ex]
       sat := by
         sig_implies_sat [Spec.EcKey.P521.inst, Spec.Ecdh.Instance.exchangeContract,
-          Spec.Ecdh.Instance.exchangeSig, Spec.P521.curve, Spec.EcKey.scratchWords, AArch64.abi,
+          Spec.Ecdh.Instance.exchangeSig, Spec.P521.curve, Spec.EcKey.P521.compactScratchWords, AArch64.abi,
           AArch64.argRegs, satState] [satState] using satState }
 
 end VG.Proof.Ecdh.AArch64.P521

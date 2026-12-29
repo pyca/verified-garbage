@@ -61,8 +61,8 @@ public def artifacts : List (Artifact X86_64Go.target) :=
       Spec.MlDsa.matrixVerifyMessage87Api, Spec.MlDsa.sign87Api, Spec.MlDsa.signMessage87Api,
       Spec.MlDsa.verify87Api, Spec.MlDsa.verifyMessageCached87Api]
     (EcP384.X86_64.artifacts ++ EcP521.X86_64.artifacts ++
-      EcdhP384.X86_64.artifacts ++ EcdhP521.X86_64.artifacts ++
-      EcdsaP384.X86_64.artifacts ++ EcdsaP521.X86_64.artifacts ++
+      EcdhP384.X86_64.artifactsFor .go ++ EcdhP521.X86_64.artifacts ++
+      EcdsaP384.X86_64.artifactsFor .go ++ EcdsaP521.X86_64.artifacts ++
       MlKem.X86_64.artifacts ++ MlDsa.X86_64.artifacts)
 
 spec_apis artifacts

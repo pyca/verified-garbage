@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.X86
 public import VerifiedGarbage.Impl.Sm4.X86.AesNiModes
 public import VerifiedGarbage.Impl.StackScratch.X86
 public import VerifiedGarbage.Impl.Scrub.X86
@@ -33,34 +34,52 @@ of its working space's frame, and the frame's last doubleword, which
 nothing writes. -/
 def modeWords : List Nat := [1, 2, 3, 4, 5, 6, 173]
 
-/-- `Spec.Sm4.cbcEncryptChainedApi`'s function as emitted. -/
-def cbcEncryptChained : Prog isa :=
+/-- `cbcEncryptChained` without its frame record. -/
+def cbcEncryptChainedBody : Prog isa :=
   Impl.Scrub.X86.scrubSel 0 696 modeWords
     (Impl.StackScratch.X86.withStackScratchWiped 692 4 166 Impl.Sm4.X86.AesNi.cbcEncryptChained)
 
-/-- `Spec.Sm4.ofbApi`'s function as emitted. -/
-def ofb : Prog isa :=
+/-- `Spec.Sm4.cbcEncryptChainedApi`'s function as emitted. -/
+def cbcEncryptChained : Prog isa := Impl.Frame.X86.framedWiped 4 cbcEncryptChainedBody
+
+/-- `ofb` without its frame record. -/
+def ofbBody : Prog isa :=
   Impl.Scrub.X86.scrubSel 0 696 modeWords
     (Impl.StackScratch.X86.withStackScratchWiped 692 4 166 Impl.Sm4.X86.AesNi.ofb)
 
-/-- `Spec.Sm4.ofbFinalApi`'s function as emitted. -/
-def ofbFinal : Prog isa :=
+/-- `Spec.Sm4.ofbApi`'s function as emitted. -/
+def ofb : Prog isa := Impl.Frame.X86.framedWiped 4 ofbBody
+
+/-- `ofbFinal` without its frame record. -/
+def ofbFinalBody : Prog isa :=
   Impl.Scrub.X86.scrubSel 0 696 modeWords
     (Impl.StackScratch.X86.withStackScratchWiped 692 4 166 Impl.Sm4.X86.AesNi.ofbFinal)
 
-/-- `Spec.Sm4.cfbEncryptApi`'s function as emitted. -/
-def cfbEncrypt : Prog isa :=
+/-- `Spec.Sm4.ofbFinalApi`'s function as emitted. -/
+def ofbFinal : Prog isa := Impl.Frame.X86.framedWiped 4 ofbFinalBody
+
+/-- `cfbEncrypt` without its frame record. -/
+def cfbEncryptBody : Prog isa :=
   Impl.Scrub.X86.scrubSel 0 696 modeWords
     (Impl.StackScratch.X86.withStackScratchWiped 692 4 166 Impl.Sm4.X86.AesNi.cfbEncrypt)
 
-/-- `Spec.Sm4.cfbEncryptFinalApi`'s function as emitted. -/
-def cfbEncryptFinal : Prog isa :=
+/-- `Spec.Sm4.cfbEncryptApi`'s function as emitted. -/
+def cfbEncrypt : Prog isa := Impl.Frame.X86.framedWiped 4 cfbEncryptBody
+
+/-- `cfbEncryptFinal` without its frame record. -/
+def cfbEncryptFinalBody : Prog isa :=
   Impl.Scrub.X86.scrubSel 0 696 modeWords
     (Impl.StackScratch.X86.withStackScratchWiped 692 4 166 Impl.Sm4.X86.AesNi.cfbEncryptFinal)
 
-/-- `Spec.Sm4.cfbDecryptFinalApi`'s function as emitted. -/
-def cfbDecryptFinal : Prog isa :=
+/-- `Spec.Sm4.cfbEncryptFinalApi`'s function as emitted. -/
+def cfbEncryptFinal : Prog isa := Impl.Frame.X86.framedWiped 4 cfbEncryptFinalBody
+
+/-- `cfbDecryptFinal` without its frame record. -/
+def cfbDecryptFinalBody : Prog isa :=
   Impl.Scrub.X86.scrubSel 0 696 modeWords
     (Impl.StackScratch.X86.withStackScratchWiped 692 4 166 Impl.Sm4.X86.AesNi.cfbDecryptFinal)
+
+/-- `Spec.Sm4.cfbDecryptFinalApi`'s function as emitted. -/
+def cfbDecryptFinal : Prog isa := Impl.Frame.X86.framedWiped 4 cfbDecryptFinalBody
 
 end VG.Impl.Sm4.X86.AesNi.Fn

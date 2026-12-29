@@ -198,12 +198,8 @@ open VG.Proof.Fe48.X86_64.Halves (hs)
 
 /-! ## What the steps compute -/
 
-/-- The place of slot `s`, and of the multiple of the prime. -/
-def pS (s : Nat) : Nat := 32 + 8 * s
+/-- The place of the multiple of the prime. -/
 def pB : Nat := 121
-
-/-- Four combinations, one a lane. -/
-def quad (f : Nat → List (Nat × Nat × Int)) : List (List (Nat × Nat × Int)) := [f 0, f 1, f 2, f 3]
 
 /-- Lane `k`'s value of a sum, and with more terms. -/
 def lane (t : Tm8) (k : Nat) : Nat × Nat × Int := (pS t.s, t.p / 4 ^ k % 4, t.c)
@@ -217,27 +213,32 @@ def sumL (o : Sum8) (k : Nat) : List (Nat × Nat × Int) :=
   | false, t :: l => addT k l [lane t k]
   | false, [] => []
 
+/-- What a part of a step's code computes: combinations, or moves (`PC.mv`). -/
+inductive PSp where
+  | sp (l : Sp)
+  | mv (l : List (Nat × Reg × Nat)) (o : Option (Reg × Nat))
+
 /-- What each part of a step's code computes. -/
-def specs : Op → List Sp
+def specs : Op → List PSp
   | .sel _ _ | .swap _ _ | .lin _ => []
-  | .st o => [[(pS o, quad fun k => [(0, k, 1)])]]
-  | .pair a u => [[(pS a, quad fun k => [(0, k, 1), (pS a, k, -1), (pB, k, 1)]), (pS u, quad fun k => [(pS a, k, 1), (0, k, 1)])]]
-  | .rise a l => [[(0, quad fun k => [(0, k, 1), (pS a, k, -1), (pB, k, 1)]), (8, quad fun k => [(pS l, k, 1)]),
-      (pS a, quad fun k => [(pS a, k, 1), (0, k, 1)])], [], [(pS l, quad fun k => [(0, k, 1)])]]
-  | .chord s w n q => [[(0, quad fun k => [(pS n, k, 1)]), (8, quad fun k => [(pS q, k, 1)])], [],
-      [(0, quad fun k => [(pS s, k, 1)]), (pS n, quad fun k => [(0, k, 1)])], [],
-      [(0, quad fun k => [(pS s, k, 1)]), (8, quad fun k => [(0, k, 2), (pS w, k, -3), (pB, k, 1)]),
-        (pS w, quad fun k => [(0, k, 1), (pS w, k, -1)])], [], [(pS n, quad fun k => [(pS n, k, 1), (0, k, 1)])]]
-  | .mul a b o => [[(0, quad fun k => [(pS a, k, 1)]), (8, quad fun k => [(pS b, k, 1)])], [], [(pS o, quad fun k => [(0, k, 1)])]]
-  | .sqr a o => [[(0, quad fun k => [(pS a, k, 1)])], [], [(pS o, quad fun k => [(0, k, 1)])]]
+  | .st o => [.mv [] (some (.r8, o))]
+  | .pair a u => [.sp [(pS a, quad fun k => [(0, k, 1), (pS a, k, -1), (pB, k, 1)]), (pS u, quad fun k => [(pS a, k, 1), (0, k, 1)])]]
+  | .rise a l => [.sp [(0, quad fun k => [(0, k, 1), (pS a, k, -1), (pB, k, 1)]), (8, quad fun k => [(pS l, k, 1)]),
+      (pS a, quad fun k => [(pS a, k, 1), (0, k, 1)])], .sp [], .mv [] (some (.rcx, l))]
+  | .chord s w n q => [.mv [(0, .rdx, n), (8, .rbx, q)] none, .sp [], .mv [(0, .r8, s)] (some (.rdx, n)), .sp [],
+      .sp [(0, quad fun k => [(pS s, k, 1)]), (8, quad fun k => [(0, k, 2), (pS w, k, -3), (pB, k, 1)]),
+        (pS w, quad fun k => [(0, k, 1), (pS w, k, -1)])], .sp [], .sp [(pS n, quad fun k => [(pS n, k, 1), (0, k, 1)])]]
+  | .mul a b o => [.mv [(0, .r8, a), (8, .rcx, b)] none, .sp [], .mv [] (some (.rdx, o))]
+  | .sqr a o => [.mv [(0, .r8, a)] none, .sp [], .mv [] (some (.rdx, o))]
 
 /-- The parts of a function with what they compute. -/
-def withSp : List Impl.Fe48.X86_64.P384Half.Part → List Sp → List PC
-  | .code is :: ps, sp :: l => .code sp (.block is) :: withSp ps l
+def withSp : List Impl.Fe48.X86_64.P384Half.Part → List PSp → List PC
+  | .code is :: ps, .sp sp :: l => .code sp (.block is) :: withSp ps l
+  | .code _ :: ps, .mv m o :: l => .mv m o :: withSp ps l
   | .core s :: ps, _ :: l => .core s :: withSp ps l
   | _, _ => []
 
-def funP (f : Fun8) (l : List Sp) : List PC := .ptrs (.block (leas f.ls)) :: withSp f.ps l
+def funP (f : Fun8) (l : List PSp) : List PC := .ptrs (.block (leas f.ls)) :: withSp f.ps l
 
 /-- A step's parts. -/
 def pcsOf : Op → List PC
@@ -248,7 +249,7 @@ def pcsOf : Op → List PC
   | .chord s w n q => funP (chordF s w n q) (specs (.chord s w n q))
   | .mul a b o => funP (mulF a b o) (specs (.mul a b o))
   | .sqr a o => funP (sqrF a o) (specs (.sqr a o))
-  | .lin l => [.code (l.map fun o => (pS o.d, quad (sumL o))) (linC l)]
+  | .lin l => [.loop (l.map fun o => (pS o.d, quad (sumL o))) (limbI l)]
 
 /-- The elements at the places in the lanes. -/
 abbrev Env8 := Nat → Nat → Fin p
@@ -277,7 +278,11 @@ def set8 : Set8 p U where
   prods := prodsZ
   flat := coreFlat
   hX := by decide
-  hal := by decide
+  hal := rfl
+  hn := rfl
+  hwin := by decide
+  hzs := ⟨_, List.mem_singleton_self _, by decide, by decide⟩
+  parL := ⟨by decide +kernel, rfl, fun _ _ => rfl⟩
   ctx := fun _ _ _ _ h => ctxZ h
   keep := fun k h h' => h.unch k h'
 
@@ -382,30 +387,10 @@ theorem pl_row {s : State} {a h j k : Nat} (ha : a ≤ 10) (hj : j < 8) (hk : k 
   show (zmem base kb h s.mem).readW (off base 1088 + _) 64 = _
   simp only [off, VG.Offset.add_add, show 1088 + (0 + 32 * (32 + 8 * a + j - 32) + 8 * k) = 1088 + (256 * a + 32 * j) + 8 * k by omega]
 
-theorem rel_iff {K : List EntS} {E : Env8} {s : State} :
-    Rel8 base kb K E s ↔ ∀ h < 2, ∀ e ∈ K, HdS U 0 8 (zv base kb h s) e (E e.b (4 * h + e.k)) := by
-  constructor
-  · intro H h hh e he
-    obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.1 he
-    have := H h hh i hi
-    unfold xOf at this
-    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi] at this
-    exact this
-  · intro H h hh i hi
-    unfold xOf
-    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi]
-    exact H h hh _ (List.getElem_mem hi)
-
 theorem mem_inMem {K : List EntS} {e : EntS} (h : e ∈ inMem K) : e ∈ K ∧ 32 ≤ e.b ∧ e.b ≤ 121 ∧ e.k < 4 ∧ (e.b % 8 = 0 ∨ e.b = 121) := by
   obtain ⟨h1, h2⟩ := List.mem_filter.1 h
   simp only [Bool.and_eq_true, Nat.ble_eq, Nat.blt_eq, Bool.or_eq_true, Nat.beq_eq] at h2
   exact ⟨h1, h2.1.1.1, h2.1.1.2, h2.1.2, h2.2⟩
-
-theorem hdS_congr {s t : State} {a e : EntS} {x : Fin p} (h : ∀ j < 8, pl 0 t (e.b + j) e.k = pl 0 s (a.b + j) a.k) (hh : a.hi = e.hi)
-    (hl : a.lo = e.lo) (H : HdS U 0 8 s a x) : HdS U 0 8 t e x := by
-  refine ⟨fun j hj => ?_, ?_⟩
-  · rw [h j hj, ← hh, ← hl]; exact H.bd j hj
-  · rw [← H.val]; exact congrArg _ (sumL_congr fun j hj => h j (List.mem_range.1 hj))
 
 /-! ### Swaps -/
 
@@ -535,11 +520,11 @@ theorem swap_ok {a o : Nat} (ha : a ≤ 10) (ho : o ≤ 10) {s : State} {K : Lis
     ⟨hc.rdi, hc.wr, hc.nowrap⟩ ?_ ?_ 8 (Nat.le_refl _)) fun t I => ?_
   · exact (Fe48.X86_64.ea_at _ _ _).trans (by rw [hc.rdi])
   · exact (Fe48.X86_64.ea_at _ _ _).trans (by rw [show (s.setReg .r8 _).gpr .rdi = s.gpr .rdi from rfl, hc.rdi])
-  refine ⟨⟨⟨fun r hr => ?_, I.rd, I.wr⟩, fun k _ _ => by rw [I.kreg]; rfl, I.mem.cover fun w hw => ?_⟩, rel_iff.2 fun h hh e he => ?_⟩
+  refine ⟨⟨⟨fun r hr => ?_, I.rd, I.wr⟩, fun k _ _ => by rw [I.kreg]; rfl, I.mem.cover fun w hw => ?_⟩, (rel_iff (S := set8)).2 fun h hh e he => ?_⟩
   · rw [I.gpr, g, ite_eq_right (fun e : r = _ => hr (by rw [e]; decide)), ite_eq_right (fun e : r = _ => hr (by rw [e]; decide))]
   · simp only [List.mem_singleton] at hw; subst hw
     exact ⟨_, List.mem_singleton_self _, by unfold slot WIN; dsimp only; omega⟩
-  · have hR := rel_iff.1 hR
+  · have hR := (rel_iff (S := set8)).1 hR
     rcases List.mem_append.1 he with he | he
     · obtain ⟨e', he', rfl⟩ := List.mem_map.1 he
       obtain ⟨h1, h2⟩ := List.mem_filter.1 he'
@@ -549,7 +534,7 @@ theorem swap_ok {a o : Nat} (ha : a ≤ 10) (ho : o ≤ 10) {s : State} {K : Lis
       rw [h2] at this
       show HdS U 0 8 (zv base kb h t) _ (if pS o = pS o then E (pS a) ((4 * h + e'.k + 4) % 8) else _)
       rw [ite_eq_left rfl, show (4 * h + e'.k + 4) % 8 = 4 * (1 - h) + e'.k by omega]
-      refine hdS_congr (a := e') (fun j hj => ?_) rfl rfl this
+      refine hdS_mv (a := e') (fun j hj => ?_) rfl rfl this
       show pl 0 (zv base kb h t) (pS o + j) e'.k = _
       rw [h2, pl_row ho hj h4, pl_row ha hj h4, I.row j hj h hh, ite_eq_left hj]
       rfl
@@ -558,7 +543,7 @@ theorem swap_ok {a o : Nat} (ha : a ≤ 10) (ho : o ≤ 10) {s : State} {K : Lis
       obtain ⟨h3, h5, h6, h4, h7⟩ := mem_inMem h1
       show HdS U 0 8 (zv base kb h t) _ (if e.b = pS o then _ else E e.b (4 * h + e.k))
       rw [ite_eq_right h2]
-      refine hdS_congr (fun j hj => ?_) rfl rfl (hR h hh e h3)
+      refine hdS_mv (fun j hj => ?_) rfl rfl (hR h hh e h3)
       refine (pl_unch8 hs.at_.kap I.mem ho hh h5 h6 h4 hj ?_)
       unfold pS at h2 ⊢; omega
 
@@ -587,14 +572,14 @@ theorem op_ok {V : Nat → Nat → Nat → Fin p} {s₀ s : State} (hV : SelOk V
     obtain ⟨h1, h2⟩ := bif_true (show (bif Nat.ble a 1 && Nat.ble i 7 then forceK (sel4 a ++ inMem K) k else false) = true from h)
     rw [forceK_eq] at h2
     simp only [Bool.and_eq_true, Nat.ble_eq] at h1
-    refine WP.mono (hV a h1.1 i h1.2 s h0) fun t ⟨a1, a2, a3⟩ => ⟨_, h2, a1, rel_iff.2 fun h hh e he => ?_⟩
+    refine WP.mono (hV a h1.1 i h1.2 s h0) fun t ⟨a1, a2, a3⟩ => ⟨_, h2, a1, (rel_iff (S := set8)).2 fun h hh e he => ?_⟩
     rcases List.mem_append.1 he with he | he
     · obtain ⟨k, hk, rfl⟩ := List.mem_map.1 he
       exact a3 h hh k (List.mem_range.1 hk)
     · obtain ⟨h3, h5, h6, h4, -⟩ := mem_inMem he
       show HdS U 0 8 (zv base kb h t) _ (if e.b = 0 then _ else E e.b (4 * h + e.k))
       rw [ite_eq_right (by omega)]
-      refine hdS_congr (fun j hj => ?_) rfl rfl (rel_iff.1 hR h hh e h3)
+      refine hdS_mv (fun j hj => ?_) rfl rfl ((rel_iff (S := set8)).1 hR h hh e h3)
       rw [pl_slotA 0 _ (by omega), pl_slotA 0 _ (by omega)]
       show (((zmem base kb h t.mem).readW _ _).toInt : Int) = ((zmem base kb h s.mem).readW _ _).toInt
       rw [a2]; rfl
@@ -603,13 +588,13 @@ theorem op_ok {V : Nat → Nat → Nat → Fin p} {s₀ s : State} (hV : SelOk V
     rw [forceK_eq] at h2
     simp only [Bool.and_eq_true, Nat.ble_eq] at h1
     exact WP.mono (swap_ok h1.1 h1.2 hs hR) fun t ⟨a1, a2⟩ => ⟨_, h2, a1, a2⟩
-  | st o => exact pcs_op h rfl rfl hs hR
-  | pair a u => exact pcs_op h rfl rfl hs hR
-  | rise a l => exact pcs_op h rfl rfl hs hR
-  | chord s w n q => exact pcs_op h rfl rfl hs hR
-  | mul a b o => exact pcs_op h rfl rfl hs hR
-  | sqr a o => exact pcs_op h rfl rfl hs hR
-  | lin l => exact pcs_op h rfl rfl hs hR
+  | st o => dsimp only [okOp] at h; exact pcs_op h rfl rfl hs hR
+  | pair a u => dsimp only [okOp] at h; exact pcs_op h rfl rfl hs hR
+  | rise a l => dsimp only [okOp] at h; exact pcs_op h rfl rfl hs hR
+  | chord s w n q => dsimp only [okOp] at h; exact pcs_op h rfl rfl hs hR
+  | mul a b o => dsimp only [okOp] at h; exact pcs_op h rfl rfl hs hR
+  | sqr a o => dsimp only [okOp] at h; exact pcs_op h rfl rfl hs hR
+  | lin l => dsimp only [okOp] at h; exact pcs_op h rfl rfl hs hR
 
 def evalOps {m : Nat} [NeZero m] (V : Nat → Nat → Nat → Fin m) (l : List Op) (E : Nat → Nat → Fin m) : Nat → Nat → Fin m := l.foldl (fun E op => evalOp V op E) E
 

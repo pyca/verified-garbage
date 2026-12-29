@@ -46,7 +46,7 @@ open VG.Proof.X25519.X86_64 (Keeps)
 open VG.Proof.Mont.X86_64 (Keeps.regs)
 open VG.Proof.Ecdsa.X86_64 VG.Proof.Ecdh.X86_64 Spec.Weierstrass
 open VG.Proof.Ecdsa.Verify.X86_64 (Mid JointPointsPost ProjectiveInput consts_tmv)
-open VG.Proof.Ecdh.X86_64.P384 (mulQC mulQCP_ok ConstsG)
+open VG.Proof.Ecdh.X86_64.P384 (mulQC mulQCZ mulQCP_ok mulQCZP_ok ConstsG)
 open VG.Impl.Ecdh.X86_64 (p384xi PX PY)
 open VG.Impl.Ecdsa.Verify.X86_64 (U V)
 open VG.Proof.Fe48.X86_64.P384EcdhWin (combV)
@@ -116,17 +116,35 @@ theorem combPre_ok {s : State} {base : Addr} (hs : Scr s base wide) :
   · rw [(U₆.trans U₇).byte (by decide) (by omega), e₅, ← testBit0_wordsVal s₄.mem base 1552 5, e₄, v₃]
   · rw [e₇, e₆, show p384vxc.n = 6 from rfl, v₅]
 
+/-- What the points need of ECDH's comb `mq` (`mulQCP_ok`): `[k]P` in projective coordinates. -/
+def MulQCPOk (mq : Prog isa) : Prop :=
+  ∀ {base : Addr} {s : State}, Scr s base wide → ConstsG base s → ∀ {g : Reg → BitVec 64},
+    Fixed p384xi base g s.mem → ∀ {P : Point p384xi.C}, onCurve p384xi.C P = true →
+    sv p384xi base s PX < p384xi.C.p → sv p384xi base s PY < p384xi.C.p →
+    Rep p384xi.C (tmv p384xi.C p384xi.n base s (p384xi.sl PX)) (tmv p384xi.C p384xi.n base s (p384xi.sl PY))
+      (tmv p384xi.C p384xi.n base s (p384xi.sl ONEP)) P →
+    ∀ {k : Nat}, sv p384xi base s K = k → k < 2 ^ (8 * p384xi.C.len) →
+    s.mem (off base (bitsAt p384xi.n 0)) = (if k.testBit 0 then 1 else 0) →
+    WP isa mq.inline s (MulPostP p384xi (mulQJW p384xi ++ combV) base g P k s)
+
+theorem mulQC_pok (hcI : CfgOk p384xi) (hL : Weierstrass.Law Spec.P384.curve)
+    (hO : Weierstrass.PrimeOrder Spec.P384.curve) (hK : Weierstrass.KilledByN Spec.P384.curve) : MulQCPOk mulQC :=
+  by intro _ _ hs hG _ F _ hP hpx hpy hrep _ hk hk8 ht; exact mulQCP_ok hcI hL hO hK hs hG F hP hpx hpy hrep hk hk8 ht
+
+theorem mulQCZ_pok (hcI : CfgOk p384xi) (hL : Weierstrass.Law Spec.P384.curve)
+    (hO : Weierstrass.PrimeOrder Spec.P384.curve) (hK : Weierstrass.KilledByN Spec.P384.curve) : MulQCPOk mulQCZ :=
+  by intro _ _ hs hG _ F _ hP hpx hpy hrep _ hk hk8 ht; exact mulQCZP_ok hcI hL hO hK hs hG F hP hpx hpy hrep hk hk8 ht
+
 /-- What the setup and the comb change. -/
 abbrev combAW : List (Nat × Nat) := preW ++ (mulQJW p384xi ++ combV)
 
 /-- The setup and the comb: `u`, `r` and `v`'s mask kept, `[v]Q` at `R` (projective). -/
-theorem stageA_ok (hcI : CfgOk p384xi) (hc : BaseCfgOk p384vxc) (hL : Weierstrass.Law Spec.P384.curve)
-    (hO : Weierstrass.PrimeOrder Spec.P384.curve) (hK : Weierstrass.KilledByN Spec.P384.curve)
+theorem stageA_ok {mq : Prog isa} (hmq : MulQCPOk mq) (hc : BaseCfgOk p384vxc)
     {s₀ s : State} {base : Addr} {g : Reg → BitVec 64} (h : Mid p384vxc s₀ base g s) (hG : ConstsG base s)
     {Q : Point p384vxc.C} (hQ : onCurve p384vxc.C Q = true)
     (hq : Rep p384vxc.C (tmv p384vxc.C p384vxc.n base s (p384vxc.sl PX))
       (tmv p384vxc.C p384vxc.n base s (p384vxc.sl PY)) (tmv p384vxc.C p384vxc.n base s (p384vxc.sl ONEP)) Q) :
-    WP isa (.seq (.block combPre) mulQC.inline) s fun t =>
+    WP isa (.seq (.block combPre) mq.inline) s fun t =>
       Scr t base wide ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ t.syms = s.syms ∧ Fixed p384vxc base g t.mem ∧
       Unch base combAW s.mem t.mem ∧
       sv p384vxc base t D = sv p384vxc base s U ∧
@@ -162,7 +180,7 @@ theorem stageA_ok (hcI : CfgOk p384xi) (hc : BaseCfgOk p384vxc) (hL : Weierstras
   have hpy : sv p384vxc base s₁ PY < p384vxc.C.p := py ▸ h.py_lt
   have hv8 : sv p384vxc base s₁ K < 2 ^ (8 * p384vxc.C.len) := by
     rw [kv]; exact Nat.lt_of_lt_of_le h.v_lt hc.n_len
-  refine WP.mono_syms (mulQCP_ok hcI hL hO hK hs₁ hG₁ F₁ hQ hpx hpy
+  refine WP.mono_syms (hmq hs₁ hG₁ F₁ hQ hpx hpy
     (Eq.mp (by kernel_rfl : (Rep p384vxc.C (tmv p384vxc.C p384vxc.n base s₁ (p384vxc.sl PX))
       (tmv p384vxc.C p384vxc.n base s₁ (p384vxc.sl PY)) (tmv p384vxc.C p384vxc.n base s₁ (p384vxc.sl ONEP)) Q) =
       Rep p384xi.C (tmv p384xi.C p384xi.n base s₁ (p384xi.sl PX))
@@ -500,16 +518,18 @@ theorem wordsVal_six (m : Mem) (base : Addr) (a : Nat) :
   simp only [wordsVal, Nat.add_assoc, Nat.reduceAdd]
   omega
 
-/-- The points' code with its calls inlined. -/
-def pointsC : Prog isa :=
-  .seq (.block combPre) <| .seq mulQC.inline <| .seq (.block combMid) <| .seq mulBaseP384Ifma.inlineAll <|
+/-- The points' code with its calls inlined, with ECDH's comb `mq`. -/
+def pointsCG (mq : Prog isa) : Prog isa :=
+  .seq (.block combPre) <| .seq mq.inline <| .seq (.block combMid) <| .seq mulBaseP384Ifma.inlineAll <|
   .seq (.block combZero) <| .seq (fprogB p384vxc.MP' (rcb3 combS combR combT combD)).inline <|
   .seq (fprogB p384vxc.MP' combJac).inline (.block (copy 6 832 976 ++ copy 2 1552 1648 ++ copy 4 1568 2184))
 
+/-- The points' code with its calls inlined. -/
+def pointsC : Prog isa := pointsCG mulQC
+
 /-- `R = [u]G + [v]Q` (Jacobian) and `r` back at `K`, from the verifier's scalars. -/
-theorem pointsC_ok (hcI : CfgOk p384xi) (hc : BaseCfgOk p384vxc) (hcS : BaseCfgOk p384xs)
-    (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.PrimeOrder Spec.P384.curve)
-    (hK : Weierstrass.KilledByN Spec.P384.curve) (ha : Weierstrass.AM3 p384vxc.C)
+theorem pointsCG_ok {mq : Prog isa} (hmq : MulQCPOk mq) (hc : BaseCfgOk p384vxc) (hcS : BaseCfgOk p384xs)
+    (hL : Weierstrass.Law Spec.P384.curve) (ha : Weierstrass.AM3 p384vxc.C)
     {s₀ s : State} {g : Reg → BitVec 64} (h : Mid p384vxc s₀ (s₀.gpr .rcx) g s) (hG : ConstsG (s₀.gpr .rcx) s)
     (hCb : ∀ w : State, w.rd = s.rd → w.syms = s.syms → Unch (s₀.gpr .rcx) [(0, wide)] s.mem w.mem →
       CTab (s₀.gpr .rcx) (w.syms "VG_P384_COMB_IFMA") w)
@@ -520,14 +540,14 @@ theorem pointsC_ok (hcI : CfgOk p384xi) (hc : BaseCfgOk p384vxc) (hcS : BaseCfgO
     (hq : Rep p384vxc.C (tmv p384vxc.C p384vxc.n (s₀.gpr .rcx) s (p384vxc.sl PX))
       (tmv p384vxc.C p384vxc.n (s₀.gpr .rcx) s (p384vxc.sl PY))
       (tmv p384vxc.C p384vxc.n (s₀.gpr .rcx) s (p384vxc.sl ONEP)) Q) :
-    WP isa pointsC s (JointPointsPost p384vxc s₀ s g Q) := by
+    WP isa (pointsCG mq) s (JointPointsPost p384vxc s₀ s g Q) := by
   have hn := h.scr.nowrap
   have hsz : wide = 8192 := rfl
   have h6 : p384vxc.n = 6 := rfl
   have hC : Weierstrass.Law p384vxc.C := hL
   have hp0 : 0 < p384vxc.C.p := by have := hc.p_odd; omega
-  unfold pointsC
-  refine WP.assoc (WP.seq (WP.mono (stageA_ok hcI hc hL hO hK h hG hQ hq)
+  unfold pointsCG
+  refine WP.assoc (WP.seq (WP.mono (stageA_ok hmq hc h hG hQ hq)
     fun t ⟨hst, rdt, wrt, syt, Ft, Ut, dt, lot, hit, mt, qt, xt, yt, zt⟩ => ?_))
   refine WP.assoc (WP.seq (WP.mono (stageB_ok hc hcS hL hCb hTb hst rdt syt Ft Ut)
     fun w ⟨hsw, rdw, wrw, syw, Fw, Uw, tx, ty, tz, gw, rxw, ryw, rzw⟩ => ?_))

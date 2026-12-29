@@ -1,5 +1,8 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
+public import VerifiedGarbage.Proof.Camellia.X86.Local
+meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 public import VerifiedGarbage.Proof.Framework.X86.Scrub
 public import VerifiedGarbage.Proof.Framework.X86.ScrubSel
 public import VerifiedGarbage.Impl.Camellia.X86.AesNiWideFn
@@ -46,9 +49,9 @@ open VG.Proof.Camellia.X86.Scrub (cbcDecryptOut cfbDecryptOut ctrOut)
 /-- The residue analyses of the functions' code, in one kernel evaluation
 (`taint_decide_ct_all`), which analyses the code they share once. -/
 theorem residue :
-    rtaint.Ends (RTaint.init 892 0) Impl.Camellia.X86.AesNiWide.Fn.cbcDecryptChained (RTaint.done 0) ∧
-    rtaint.Ends (RTaint.init 892 0) Impl.Camellia.X86.AesNiWide.Fn.cfbDecrypt (RTaint.done 0) ∧
-    rtaint.Ends (RTaint.init 892 0) Impl.Camellia.X86.AesNiWide.Fn.ctr (RTaint.done 0) := by
+    rtaint.Ends (RTaint.init 892 0) Impl.Camellia.X86.AesNiWide.Fn.cbcDecryptChainedBody (RTaint.done 0) ∧
+    rtaint.Ends (RTaint.init 892 0) Impl.Camellia.X86.AesNiWide.Fn.cfbDecryptBody (RTaint.done 0) ∧
+    rtaint.Ends (RTaint.init 892 0) Impl.Camellia.X86.AesNiWide.Fn.ctrBody (RTaint.done 0) := by
   taint_decide_ct_all
 
 /-- `Spec.Camellia.cbcDecryptChainedApi` as emitted
@@ -56,37 +59,40 @@ theorem residue :
 constant time and returns without secret residue. -/
 theorem cbcDecryptChained_scrubbed :
     VerifiedScrubbed X86.target Impl.Camellia.X86.AesNiWide.Fn.cbcDecryptChained
-      (Spec.Camellia.cbcDecryptChainedContract X86.abi 892) 0 :=
-  verifiedScrubbedSel (api := Spec.Camellia.cbcDecryptChainedApi) (W := 892)
-    { code := Impl.StackScratch.X86.withStackScratchWiped 888 5 214 Impl.Camellia.X86.AesNiWide.cbcDecryptChained
-      verified := Proof.Camellia.X86.AesNiWide.Modes.cbcDecryptChained_framed }
-    Impl.Camellia.X86.AesNiWide.Fn.modeWords (cbcDecryptOut _) (by decide) residue.1
+      (Spec.Camellia.cbcDecryptChainedContract X86.abi (892 + 32)) 0 :=
+  framedWipedOf cbcDecryptChained_local (by x86_frame_sat) <|
+    verifiedScrubbedSel (api := Spec.Camellia.cbcDecryptChainedApi) (W := 892)
+      { code := Impl.StackScratch.X86.withStackScratchWiped 888 5 214 Impl.Camellia.X86.AesNiWide.cbcDecryptChained
+        verified := Proof.Camellia.X86.AesNiWide.Modes.cbcDecryptChained_framed }
+      Impl.Camellia.X86.AesNiWide.Fn.modeWords (cbcDecryptOut _) (by decide) residue.1
 
 /-- `Spec.Camellia.cfbDecryptApi` as emitted (`Impl.Camellia.X86.AesNiWide.Fn.cfbDecrypt`)
 meets its contract in constant time and returns without secret residue. -/
 theorem cfbDecrypt_scrubbed :
     VerifiedScrubbed X86.target Impl.Camellia.X86.AesNiWide.Fn.cfbDecrypt
-      (Spec.Camellia.cfbDecryptContract X86.abi 892) 0 :=
-  verifiedScrubbedSel (api := Spec.Camellia.cfbDecryptApi) (W := 892)
-    { code := Impl.StackScratch.X86.withStackScratchWiped 888 5 214 Impl.Camellia.X86.AesNiWide.cfbDecrypt
-      verified := Proof.Camellia.X86.AesNiWide.Modes.cfbDecrypt_framed }
-    Impl.Camellia.X86.AesNiWide.Fn.modeWords (cfbDecryptOut _) (by decide) residue.2.1
+      (Spec.Camellia.cfbDecryptContract X86.abi (892 + 32)) 0 :=
+  framedWipedOf cfbDecrypt_local (by x86_frame_sat) <|
+    verifiedScrubbedSel (api := Spec.Camellia.cfbDecryptApi) (W := 892)
+      { code := Impl.StackScratch.X86.withStackScratchWiped 888 5 214 Impl.Camellia.X86.AesNiWide.cfbDecrypt
+        verified := Proof.Camellia.X86.AesNiWide.Modes.cfbDecrypt_framed }
+      Impl.Camellia.X86.AesNiWide.Fn.modeWords (cfbDecryptOut _) (by decide) residue.2.1
 
 /-- `Spec.Camellia.ctrApi` as emitted (`Impl.Camellia.X86.AesNiWide.Fn.ctr`) meets its
 contract in constant time and returns without secret residue. -/
 theorem ctr_scrubbed :
-    VerifiedScrubbed X86.target Impl.Camellia.X86.AesNiWide.Fn.ctr (Spec.Camellia.ctrContract X86.abi 892) 0 :=
-  verifiedScrubbedSel (api := Spec.Camellia.ctrApi) (W := 892)
-    { code := Impl.StackScratch.X86.withStackScratchWiped 888 5 214 Impl.Camellia.X86.AesNiWide.ctr
-      verified := Proof.Camellia.X86.AesNiWide.Modes.ctr_framed }
-    Impl.Camellia.X86.AesNiWide.Fn.modeWords (ctrOut _) (by decide) residue.2.2
+    VerifiedScrubbed X86.target Impl.Camellia.X86.AesNiWide.Fn.ctr (Spec.Camellia.ctrContract X86.abi (892 + 32)) 0 :=
+  framedWipedOf ctr_local (by x86_frame_sat) <|
+    verifiedScrubbedSel (api := Spec.Camellia.ctrApi) (W := 892)
+      { code := Impl.StackScratch.X86.withStackScratchWiped 888 5 214 Impl.Camellia.X86.AesNiWide.ctr
+        verified := Proof.Camellia.X86.AesNiWide.Modes.ctr_framed }
+      Impl.Camellia.X86.AesNiWide.Fn.modeWords (ctrOut _) (by decide) residue.2.2
 
 /-- `Spec.Camellia.ctrApi`'s function as emitted, as `vg_camellia_ctr_final`
-calls it: on its contract with the 1580 bytes of stack that call leaves it
+calls it: on its contract with the 1612 bytes of stack that call leaves it
 (`Proof.Camellia.X86.CtrFinal.calleeK`). -/
 theorem ctr_fnK :
-    Verified X86.target Impl.Camellia.X86.AesNiWide.Fn.ctr (Proof.Camellia.ctrContractSk X86.abi 1580) :=
-  Verified.scrubSel ScrubAbi.plain Proof.Camellia.X86.AesNiWide.Modes.ctr_framedK (by decide) (by decide)
+    Verified X86.target Impl.Camellia.X86.AesNiWide.Fn.ctr (Proof.Camellia.ctrContractSk X86.abi 1612) :=
+  verified_framedWiped ctrSk_local (W := 1580) (by x86_frame_sat) <| Verified.scrubSel ScrubAbi.plain Proof.Camellia.X86.AesNiWide.Modes.ctr_framedK (by decide) (by decide)
     (by decide) rfl (postOut_of_local ScrubAbi.plain (Proof.Camellia.ctrPostOut_local _))
 
 end VG.Proof.Camellia.X86.AesNiWide.Scrub

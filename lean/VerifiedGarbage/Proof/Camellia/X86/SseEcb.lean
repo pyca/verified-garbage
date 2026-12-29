@@ -1,4 +1,7 @@
 module
+public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
+public import VerifiedGarbage.Proof.Camellia.X86.Local
+meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 public import VerifiedGarbage.Proof.Camellia.Scratch
 public import VerifiedGarbage.Proof.Camellia.X86.SseModes
 public import VerifiedGarbage.Proof.Camellia.X86.Scrub
@@ -291,8 +294,8 @@ theorem ecb_framed (d : Dir) :
 /-- The residue analyses of the functions' code, in one kernel evaluation
 (`taint_decide_ct_all`), which analyses the code they share once. -/
 theorem residue :
-    rtaint.Ends (RTaint.init 1576 0) Impl.Camellia.X86.Sse.Fn.ecbEncrypt (RTaint.done 0) ∧
-    rtaint.Ends (RTaint.init 1576 0) Impl.Camellia.X86.Sse.Fn.ecbDecrypt (RTaint.done 0) := by
+    rtaint.Ends (RTaint.init 1576 0) Impl.Camellia.X86.Sse.Fn.ecbEncryptBody (RTaint.done 0) ∧
+    rtaint.Ends (RTaint.init 1576 0) Impl.Camellia.X86.Sse.Fn.ecbDecryptBody (RTaint.done 0) := by
   taint_decide_ct_all
 
 open VG.X86.Scrub in
@@ -300,23 +303,25 @@ open VG.X86.Scrub in
 its contract in constant time and returns without secret residue. -/
 theorem ecbEncrypt_scrubbed :
     VerifiedScrubbed X86.target Impl.Camellia.X86.Sse.Fn.ecbEncrypt
-      (Spec.Camellia.ecbContract X86.abi .encrypt 1576) 0 :=
-  verifiedScrubbedSel (api := Spec.Camellia.ecbEncryptApi) (W := 1576)
-    { code := Impl.StackScratch.X86.withStackScratchWiped 1572 4 386 (ecb .encrypt) false
-      verified := ecb_framed .encrypt }
-    Impl.Camellia.X86.Sse.Fn.ecbWords (Proof.Camellia.X86.Scrub.ecbOut _ _) (by decide)
-    residue.1
+      (Spec.Camellia.ecbContract X86.abi .encrypt (1576 + 32)) 0 :=
+  framedOf ecb_local (by x86_frame_sat) <|
+    verifiedScrubbedSel (api := Spec.Camellia.ecbEncryptApi) (W := 1576)
+      { code := Impl.StackScratch.X86.withStackScratchWiped 1572 4 386 (ecb .encrypt) false
+        verified := ecb_framed .encrypt }
+      Impl.Camellia.X86.Sse.Fn.ecbWords (Proof.Camellia.X86.Scrub.ecbOut _ _) (by decide)
+      residue.1
 
 open VG.X86.Scrub in
 /-- `Spec.Camellia.ecbDecryptApi` as emitted (`Impl.Camellia.X86.Sse.Fn.ecbDecrypt`) meets
 its contract in constant time and returns without secret residue. -/
 theorem ecbDecrypt_scrubbed :
     VerifiedScrubbed X86.target Impl.Camellia.X86.Sse.Fn.ecbDecrypt
-      (Spec.Camellia.ecbContract X86.abi .decrypt 1576) 0 :=
-  verifiedScrubbedSel (api := Spec.Camellia.ecbDecryptApi) (W := 1576)
-    { code := Impl.StackScratch.X86.withStackScratchWiped 1572 4 386 (ecb .decrypt) false
-      verified := ecb_framed .decrypt }
-    Impl.Camellia.X86.Sse.Fn.ecbWords (Proof.Camellia.X86.Scrub.ecbOut _ _) (by decide)
-    residue.2
+      (Spec.Camellia.ecbContract X86.abi .decrypt (1576 + 32)) 0 :=
+  framedOf ecb_local (by x86_frame_sat) <|
+    verifiedScrubbedSel (api := Spec.Camellia.ecbDecryptApi) (W := 1576)
+      { code := Impl.StackScratch.X86.withStackScratchWiped 1572 4 386 (ecb .decrypt) false
+        verified := ecb_framed .decrypt }
+      Impl.Camellia.X86.Sse.Fn.ecbWords (Proof.Camellia.X86.Scrub.ecbOut _ _) (by decide)
+      residue.2
 
 end VG.Proof.Camellia.X86.Sse.Ecb

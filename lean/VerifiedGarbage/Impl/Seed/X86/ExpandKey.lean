@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.X86
 public import VerifiedGarbage.Impl.Aes.X86.Ctr32
 public import VerifiedGarbage.Impl.Seed.X86.Sse
 public import VerifiedGarbage.Impl.StackScratch.X86
@@ -112,12 +113,15 @@ analysis finds the function may leave different in two runs: where it calls
 doublewords, which nothing writes. -/
 def expandKeyWords : List Nat := [0, 1, 2, 3, 4, 189, 190, 191]
 
+/-- `expandKey` without its frame record. -/
+def expandKeyBody : Prog isa :=
+  Impl.Scrub.X86.scrubSel 0 768 expandKeyWords
+    (Impl.StackScratch.X86.withStackScratchWiped 764 2 184 Impl.Seed.X86.expandKey)
+
 /-- `vg_seed_expand_key`, as emitted. Its frame is larger than its working
 space and header need, so that the working space is at a multiple of 16 when
 `esp` is one at the call. -/
-def expandKey : Prog isa :=
-  Impl.Scrub.X86.scrubSel 0 768 expandKeyWords
-    (Impl.StackScratch.X86.withStackScratchWiped 764 2 184 Impl.Seed.X86.expandKey)
+def expandKey : Prog isa := Impl.Frame.X86.framed 2 expandKeyBody
 
 end Fn
 

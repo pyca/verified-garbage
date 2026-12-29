@@ -605,7 +605,12 @@ theorem pointAddCached_spec : AddSpec pointAddCached cache true := fun _ _ q hs 
 theorem cachedP_eval (e : Env) :
     evalOps pointAddCachedOps.dropLast e 0 = evalOps pointAddCachedOps e 0 ∧
     evalOps pointAddCachedOps.dropLast e 1 = evalOps pointAddCachedOps e 1 ∧
-    evalOps pointAddCachedOps.dropLast e 2 = evalOps pointAddCachedOps e 2 := ⟨rfl, rfl, rfl⟩
+    evalOps pointAddCachedOps.dropLast e 2 = evalOps pointAddCachedOps e 2 := by
+  have h : evalOps pointAddCachedOps e = evalOp (.mul 3 12 15) (evalOps pointAddCachedOps.dropLast e) :=
+    List.foldl_append (l := pointAddCachedOps.dropLast) (l' := [.mul 3 12 15])
+  rw [h]
+  generalize evalOps pointAddCachedOps.dropLast e = f
+  exact ⟨rfl, rfl, rfl⟩
 
 theorem pointAddCachedP_spec : AddSpec pointAddCachedP cache false := fun s base q hs _ hq => by
   refine WP.mono (pointAddCachedP_env hs) fun t ⟨kt, vt⟩ => ⟨kt, ?_, fun i hi => by

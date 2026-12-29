@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.X86
 public import VerifiedGarbage.Impl.AesGcm.X86.DirectGather
 public import VerifiedGarbage.Impl.StackScratch.X86
 public import VerifiedGarbage.Impl.Scrub.X86
@@ -31,45 +32,75 @@ variable (c : Callees)
 
 -- Qualified: inside `Fn`, a bare `init` is the `Fn.init` being defined.
 
-/-- `vg_aes_gcm_init`, as emitted. -/
-def init : Prog isa := Impl.Scrub.X86.scrubAll 0 2612 (withStackScratch 2580 3 (Impl.AesGcm.X86.init c))
+/-- `init` without its frame record. -/
+def initBody : Prog isa := Impl.Scrub.X86.scrubAll 0 2612 (withStackScratch 2580 3 (Impl.AesGcm.X86.init c))
 
-/-- `vg_aes_gcm_stream_init`, as emitted. -/
-def streamInit : Prog isa :=
+/-- `vg_aes_gcm_init`, as emitted. -/
+def init : Prog isa := Impl.Frame.X86.framedWiped 3 (initBody c)
+
+/-- `streamInit` without its frame record. -/
+def streamInitBody : Prog isa :=
   Impl.Scrub.X86.scrubAll 0 2608 (withStackScratch 2584 4 (Impl.AesGcm.X86.streamInit c))
 
-/-- `vg_aes_gcm_stream_aad`, as emitted. -/
-def streamAad : Prog isa :=
+/-- `vg_aes_gcm_stream_init`, as emitted. -/
+def streamInit : Prog isa := Impl.Frame.X86.framedWiped 4 (streamInitBody c)
+
+/-- `streamAad` without its frame record. -/
+def streamAadBody : Prog isa :=
   Impl.Scrub.X86.scrubAll 0 2616 (withStackScratch 2592 6 (Impl.AesGcm.X86.streamAad c))
 
-/-- `vg_aes_gcm_stream_encrypt`, as emitted. -/
-def streamEncrypt : Prog isa :=
+/-- `vg_aes_gcm_stream_aad`, as emitted. -/
+def streamAad : Prog isa := Impl.Frame.X86.framedWiped 6 (streamAadBody c)
+
+/-- `streamEncrypt` without its frame record. -/
+def streamEncryptBody : Prog isa :=
   Impl.Scrub.X86.scrubAll 0 2636 (withStackScratch 2604 9 (Impl.AesGcm.X86.streamEncrypt c))
 
-/-- `vg_aes_gcm_stream_decrypt`, as emitted. -/
-def streamDecrypt : Prog isa :=
+/-- `vg_aes_gcm_stream_encrypt`, as emitted. -/
+def streamEncrypt : Prog isa := Impl.Frame.X86.framedWiped 9 (streamEncryptBody c)
+
+/-- `streamDecrypt` without its frame record. -/
+def streamDecryptBody : Prog isa :=
   Impl.Scrub.X86.scrubAll 0 2636 (withStackScratch 2604 9 (Impl.AesGcm.X86.streamDecrypt c))
 
-/-- `vg_aes_gcm_stream_finish`, as emitted. -/
-def streamFinish : Prog isa :=
+/-- `vg_aes_gcm_stream_decrypt`, as emitted. -/
+def streamDecrypt : Prog isa := Impl.Frame.X86.framedWiped 9 (streamDecryptBody c)
+
+/-- `streamFinish` without its frame record. -/
+def streamFinishBody : Prog isa :=
   Impl.Scrub.X86.scrubAll 0 2632 (withStackScratch 2600 8 (Impl.AesGcm.X86.streamFinish c))
 
-/-- `vg_aes_gcm_stream_verify`, as emitted. -/
-def streamVerify : Prog isa :=
+/-- `vg_aes_gcm_stream_finish`, as emitted. -/
+def streamFinish : Prog isa := Impl.Frame.X86.framedWiped 8 (streamFinishBody c)
+
+/-- `streamVerify` without its frame record. -/
+def streamVerifyBody : Prog isa :=
   Impl.Scrub.X86.scrubAll 32 2636 (withStackScratch 2604 9 (Impl.AesGcm.X86.streamVerify c))
 
-/-- `vg_aes_gcm_open`, as emitted, with a working space of `n` words, as `seal`'s. -/
-def «open» (n : Nat) : Prog isa :=
+/-- `vg_aes_gcm_stream_verify`, as emitted. -/
+def streamVerify : Prog isa := Impl.Frame.X86.framedWiped 9 (streamVerifyBody c)
+
+/-- `open` without its frame record. -/
+def openBody (n : Nat) : Prog isa :=
   Impl.Scrub.X86.scrubAll 32 (8 * n + 80) (withStackScratch (8 * n + 48) 10 (Impl.AesGcm.X86.«open» c))
+
+/-- `vg_aes_gcm_open`, as emitted, with a working space of `n` words, as `seal`'s. -/
+def «open» (n : Nat) : Prog isa := Impl.Frame.X86.framedWiped 10 (openBody c n)
+
+/-- `openTo` without its frame record. -/
+def openToBody (f : Impl.AesGcm.X86.Fn) : Prog isa :=
+  Impl.Scrub.X86.scrubAll 32 2696 (withStackScratch 2616 12 (Impl.AesGcm.X86.Open.openTo c f))
 
 /-- `vg_aes_gcm_open_to`, calling `vg_aes_ctr32_to` (`f`) for its whole
 blocks, as emitted. -/
-def openTo (f : Impl.AesGcm.X86.Fn) : Prog isa :=
-  Impl.Scrub.X86.scrubAll 32 2696 (withStackScratch 2616 12 (Impl.AesGcm.X86.Open.openTo c f))
+def openTo (f : Impl.AesGcm.X86.Fn) : Prog isa := Impl.Frame.X86.framedWiped 12 (openToBody c f)
+
+/-- `sealGather` without its frame record. -/
+def sealGatherBody (n : Nat) : Prog isa :=
+  Impl.Scrub.X86.scrubAll 0 (8 * n + 128) (DirectGather.sealGather c (8 * n))
 
 /-- Seal directly from the source descriptors and wipe the private workspace, of `n` words as
 `seal`'s. -/
-def sealGather (n : Nat) : Prog isa :=
-  Impl.Scrub.X86.scrubAll 0 (8 * n + 128) (DirectGather.sealGather c (8 * n))
+def sealGather (n : Nat) : Prog isa := Impl.Frame.X86.framedWiped 11 (sealGatherBody c n)
 
 end VG.Impl.AesGcm.X86.Fn

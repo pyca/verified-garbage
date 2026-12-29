@@ -1,5 +1,8 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
+public import VerifiedGarbage.Proof.CmacTripleDes.X86.Local
+meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 public import VerifiedGarbage.Impl.CmacTripleDes.X86.Ssse3
 public import VerifiedGarbage.Proof.TripleDes.X86.Ssse3Core
 public import VerifiedGarbage.Proof.CmacTripleDes.Stream.X86.Frame
@@ -1628,21 +1631,23 @@ open VG.Proof.CmacTripleDes.Stream.X86.Scrub (absorbOut finishOut)
 /-- `Spec.Cmac.tdesAbsorbApi` as emitted (`Impl.CmacTripleDes.X86.Ssse3.Fn.absorb`) meets its contract in
 constant time and returns without secret residue. -/
 theorem absorb_scrubbed :
-    VerifiedScrubbed X86.target Impl.CmacTripleDes.X86.Ssse3.Fn.absorb (Spec.Cmac.tdesAbsorbContract X86.abi 752) 0 :=
-  verifiedScrubbedAll (api := Spec.Cmac.tdesAbsorbApi)
-    { suffix := "_ssse3"
-      code := Impl.StackScratch.X86.withStackScratch 728 5 absorb
-      verified := absorb_framed }
-    (absorbOut _)
+    VerifiedScrubbed X86.target Impl.CmacTripleDes.X86.Ssse3.Fn.absorb (Spec.Cmac.tdesAbsorbContract X86.abi (752 + 32)) 0 :=
+  X86.Scrub.framedOf tdesAbsorb_local (by x86_frame_sat) <|
+    verifiedScrubbedAll (api := Spec.Cmac.tdesAbsorbApi)
+      { suffix := "_ssse3"
+        code := Impl.StackScratch.X86.withStackScratch 728 5 absorb
+        verified := absorb_framed }
+      (absorbOut _)
 
 /-- `Spec.Cmac.tdesFinishApi` as emitted (`Impl.CmacTripleDes.X86.Ssse3.Fn.finish`) meets its contract in
 constant time and returns without secret residue. -/
 theorem finish_scrubbed :
-    VerifiedScrubbed X86.target Impl.CmacTripleDes.X86.Ssse3.Fn.finish (Spec.Cmac.tdesFinishContract X86.abi 748) 0 :=
-  verifiedScrubbedAll (api := Spec.Cmac.tdesFinishApi)
-    { suffix := "_ssse3"
-      code := Impl.StackScratch.X86.withStackScratch 724 4 finish
-      verified := finish_framed }
-    (finishOut _)
+    VerifiedScrubbed X86.target Impl.CmacTripleDes.X86.Ssse3.Fn.finish (Spec.Cmac.tdesFinishContract X86.abi (748 + 32)) 0 :=
+  X86.Scrub.framedOf tdesFinish_local (by x86_frame_sat) <|
+    verifiedScrubbedAll (api := Spec.Cmac.tdesFinishApi)
+      { suffix := "_ssse3"
+        code := Impl.StackScratch.X86.withStackScratch 724 4 finish
+        verified := finish_framed }
+      (finishOut _)
 
 end VG.Proof.CmacTripleDes.X86.Ssse3

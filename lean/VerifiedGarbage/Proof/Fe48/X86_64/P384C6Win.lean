@@ -42,7 +42,8 @@ theorem selOff_eq : selOff = 8 * kwLitP.length := by
 
 theorem constsWords_sel {i : Nat} (hi : i < 32) :
     constsWords.getD (kwLitP.length + i) 0 = BitVec.ofNat 64 (2 ^ i) := by
-  rw [constsWords, List.getD_eq_getElem?_getD,
+  rw [constsWords, List.getD_eq_getElem?_getD, List.getElem?_append_left (by
+      rw [List.length_append, List.length_map, ← kwLitP_eq, selWords, List.length_map, List.length_range]; omega),
     List.getElem?_append_right (by rw [List.length_map, ← kwLitP_eq]; omega), List.length_map, ← kwLitP_eq,
     Nat.add_sub_cancel_left, selWords, List.getElem?_map, List.getElem?_range hi]
   rfl
@@ -630,6 +631,20 @@ theorem c6plane_okG {m : Nat} [NeZero m] (hm : m = Spec.P384.p) {X Y Ri : Fin m}
       PF s₀ s ∧ HoldsS U 0 8 s (svPre 7) (svVal (entPS (X * Ri) (Y * Ri))) := by
   cases hm; exact c6plane_ok hc hk hE
 
+/-- What the window needs of its plane's phase `pl`: `c6plane_ok`'s result, in the window's static. -/
+def PlaneOk (pl : Prog isa) : Prop :=
+  ∀ {base T : Addr} {X Y Ri : Fin Spec.P384.p} {s₀ : State}, St base T s₀ → Ctx parS s₀ → KOk kFix s₀ →
+    HoldsS U 0 8 s₀ P384Plane.entK (P384Plane.entV X Y Ri) → WP isa pl.inlineAll s₀ fun s =>
+      PF s₀ s ∧ HoldsS U 0 8 s (svPre 7) (svVal (entPS (X * Ri) (Y * Ri)))
+
+theorem plane_ok : PlaneOk Impl.Fe48.X86_64.P384C6.plane := fun _ hc hk hE => c6plane_ok hc hk hE
+
+theorem PlaneOk.G {pl : Prog isa} (h : PlaneOk pl) {m : Nat} [NeZero m] (hm : m = Spec.P384.p) {base T : Addr}
+    {X Y Ri : Fin m} {s₀ : State} (hT : St base T s₀) (hc : Ctx parS s₀) (hk : KOk kFix s₀)
+    (hE : HoldsS U 0 8 s₀ P384Plane.entK (P384Plane.entV X Y Ri)) :
+    WP isa pl.inlineAll s₀ fun s => PF s₀ s ∧ HoldsS U 0 8 s (svPre 7) (svVal (entPS (X * Ri) (Y * Ri))) := by
+  cases hm; exact h hT hc hk hE
+
 theorem setC_okG {m : Nat} [NeZero m] (hm : m = Spec.P384.p) {base : Addr} {s : State} (hs : Scr s base 8192) :
     WP isa (.block setC) s fun t => (∀ k < 4, HdS U 0 8 t (cE k) ([0, 0, 0, Fin.ofNat m inv24].getD k 0)) ∧
       KeepRegs [.rax] s t ∧ VG.Proof.Weierstrass.Unch base [(896, 256)] s.mem t.mem := by
@@ -754,13 +769,13 @@ theorem scal_rep {C : Curve} {P : Point C} {Q : Point C → Prop} {k : Nat} (hn 
   rw [hacc, Int.natCast_dvd_natCast] at hd
   exact absurd (Nat.le_of_dvd (by omega) hd) (by omega)
 
-/-- The six-base comb: `k - (2^384 - 2^65)` times `P`, in Montgomery's Jacobian form at `KW.R`, for an odd `k` in
-`(2^384 - 2^65, 2^384 - 2^65 + n)`. -/
-theorem c6win_ok {base T : Addr} {s : State} {P : Point Spec.P384.curve} {k : Nat}
+/-- The six-base comb with the plane's phase `pl`: `k - (2^384 - 2^65)` times `P`, in Montgomery's Jacobian form
+at `KW.R`, for an odd `k` in `(2^384 - 2^65, 2^384 - 2^65 + n)`. -/
+theorem c6win_okG {pl : Prog isa} (hpl : PlaneOk pl) {base T : Addr} {s : State} {P : Point Spec.P384.curve} {k : Nat}
     (hL : Law Spec.P384.curve) (hO : PrimeOrder Spec.P384.curve) (hA : AM3 Spec.P384.curve)
     (hs : Scr s base 8192) (hC : ConstsAt base T s) (hM : Mont.ModOkW KW.M 8192 Spec.P384.p s.mem base)
     (hF : JacWinFixedO KW Spec.P384.curve base s P k) (hP : onCurve Spec.P384.curve P = true) :
-    WP isa (combWin KW).inlineAll s fun s' => KeepRegs (VG.Proof.Weierstrass.X86_64.powClob 6) s s' ∧
+    WP isa (combWinG pl KW).inlineAll s fun s' => KeepRegs (VG.Proof.Weierstrass.X86_64.powClob 6) s s' ∧
       Unch base combV s.mem s'.mem ∧ Mont.ModOkW KW.M 8192 Spec.P384.p s'.mem base ∧
       (∀ x ∈ [KW.R.x, KW.R.y, KW.R.z], Mont.wordsVal s'.mem base x 6 < Spec.P384.p) ∧
       (k % 2 = 1 ∧ 2 ^ 384 - 2 ^ 65 < k ∧ k < 2 ^ 384 - 2 ^ 65 + Spec.P384.curve.n →
@@ -772,7 +787,7 @@ theorem c6win_ok {base T : Addr} {s : State} {P : Point Spec.P384.curve} {k : Na
   show WP isa (.seq (.block [.movqR .rsi .xmm10]) (.seq (digits KW.bits)
     (.seq (.block ([.leaSym .r10 VG.Impl.Fe48.X86_64.P384EcdhWin.constsName] ++ VG.Impl.Fe48.X86_64.P384Ecdh.cLo ++
       VG.Impl.Fe48.X86_64.P384Ecdh.entryP KW.P.x KW.P.y ++ VG.Impl.Fe48.X86_64.LanesK.kInit))
-    (.seq Impl.Fe48.X86_64.P384C6.plane.inlineAll (.seq (.block setC) (.seq (steps tblSteps).inlineAll
+    (.seq pl.inlineAll (.seq (.block setC) (.seq (steps tblSteps).inlineAll
     (.seq (.block setOne) (.seq (lookup [.mov32 .rcx (.imm 63)] 2240) (.seq (steps initSteps).inlineAll
       (.seq chain.inlineAll (.seq (steps finSteps).inlineAll
       (.seq (steps [.lin [175] [⟨126, VG.Impl.Fe48.X86_64.P384Plane.idLanes 0⟩]]).inlineAll
@@ -813,7 +828,7 @@ theorem c6win_ok {base T : Addr} {s : State} {P : Point Spec.P384.curve} {k : Na
   have C₂ : ConstsAt base T s₂ := C₁.unch y₂ (by rw [K₂.rd, K₂.wr]) U₂ (by decide)
   have T₂ : St base T s₂ := ⟨h₂, C₂, r₂⟩
   -- the plane
-  refine WP.seq (WP.mono_syms (c6plane_okG curve_p (Ctx.zs (P := parF) (zs := zS) (by decide) (by decide) c₂) k₂ E₂)
+  refine WP.seq (WP.mono_syms (hpl.G curve_p T₂ (Ctx.zs (P := parF) (zs := zS) (by decide) (by decide) c₂) k₂ E₂)
     fun s₃ ⟨F₃, H₃⟩ y₃ => ?_)
   have U₃ : Unch base zS s₂.mem s₃.mem := by rw [← h₂.rdi]; exact F₃.mem
   have T₃ : St base T s₃ := T₂.step (F₃.gpr .rdi rfl (by decide)) (F₃.gpr .r10 rfl (by decide)) F₃.rd F₃.wr y₃ U₃
@@ -877,9 +892,44 @@ theorem c6win_ok {base T : Addr} {s : State} {P : Point Spec.P384.curve} {k : Na
     (by decide +kernel)) h
   exact ⟨keep_pow k₀ F', by rw [← m₀]; exact U', M', L', R'⟩
 
+/-- `c6win_okG` with the 256-bit doublings. -/
+theorem c6win_ok {base T : Addr} {s : State} {P : Point Spec.P384.curve} {k : Nat}
+    (hL : Law Spec.P384.curve) (hO : PrimeOrder Spec.P384.curve) (hA : AM3 Spec.P384.curve)
+    (hs : Scr s base 8192) (hC : ConstsAt base T s) (hM : Mont.ModOkW KW.M 8192 Spec.P384.p s.mem base)
+    (hF : JacWinFixedO KW Spec.P384.curve base s P k) (hP : onCurve Spec.P384.curve P = true) :
+    WP isa (combWin KW).inlineAll s fun s' => KeepRegs (VG.Proof.Weierstrass.X86_64.powClob 6) s s' ∧
+      Unch base combV s.mem s'.mem ∧ Mont.ModOkW KW.M 8192 Spec.P384.p s'.mem base ∧
+      (∀ x ∈ [KW.R.x, KW.R.y, KW.R.z], Mont.wordsVal s'.mem base x 6 < Spec.P384.p) ∧
+      (k % 2 = 1 ∧ 2 ^ 384 - 2 ^ 65 < k ∧ k < 2 ^ 384 - 2 ^ 65 + Spec.P384.curve.n →
+        Rep Spec.P384.curve (tmv Spec.P384.curve 6 base s' KW.R.x) (tmv Spec.P384.curve 6 base s' KW.R.y)
+          (tmv Spec.P384.curve 6 base s' KW.R.z) (mul (k - (2 ^ 384 - 2 ^ 65)) P)) :=
+  c6win_okG plane_ok hL hO hA hs hC hM hF hP
+
 theorem combE_eq : VG.Impl.Ecdh.X86_64.combE = 2 ^ 384 - 2 ^ 65 := by decide +kernel
 
-/-- `c6win_ok` for any curve equal to P-384's, so that its points keep their type. -/
+/-- `c6win_okG` for any curve equal to P-384's, so that its points keep their type. -/
+theorem combWin_okCG {pl : Prog isa} (hpl : PlaneOk pl) {C : Spec.Weierstrass.Curve} (hCe : C = Spec.P384.curve)
+    {base T : Addr} {s : State} {P : Spec.Weierstrass.Point C} {k : Nat}
+    (hL : Weierstrass.Law C) (hO : Weierstrass.PrimeOrder C) (hA : Weierstrass.AM3 C)
+    (hs : Mont.X86_64.Scr s base 8192) (hC : ConstsAt base T s) (hM : Mont.ModOkW KW.M 8192 C.p s.mem base)
+    (hF : Weierstrass.X86_64.JacWinFixedO KW C base s P k)
+    (hP : Spec.Weierstrass.onCurve C P = true) :
+    WP isa (Impl.Fe48.X86_64.P384C6.combWinG pl KW).inlineAll s fun s' =>
+      Mont.X86_64.KeepRegs (Weierstrass.X86_64.powClob KW.M.n) s s' ∧
+      Weierstrass.Unch base combV s.mem s'.mem ∧ Mont.ModOkW KW.M 8192 C.p s'.mem base ∧
+      (∀ x ∈ [KW.R.x, KW.R.y, KW.R.z], Mont.wordsVal s'.mem base x KW.M.n < C.p) ∧
+      (k % 2 = 1 ∧ VG.Impl.Ecdh.X86_64.combE < k ∧ k < VG.Impl.Ecdh.X86_64.combE + C.n →
+        Weierstrass.Rep C (Weierstrass.X86_64.tmv C KW.M.n base s' KW.R.x)
+          (Weierstrass.X86_64.tmv C KW.M.n base s' KW.R.y)
+          (Weierstrass.X86_64.tmv C KW.M.n base s' KW.R.z) (Spec.Weierstrass.mul (k - VG.Impl.Ecdh.X86_64.combE) P)) := by
+  subst hCe
+  have hp := VG.Proof.Fe48.X86_64.P384EcdhWin.curve_p
+  have h6 : KW.M.n = 6 := rfl
+  rw [hp] at hM ⊢
+  rw [h6, combE_eq]
+  exact c6win_okG hpl hL hO hA hs hC hM hF hP
+
+/-- `combWin_okCG` with the 256-bit doublings. -/
 theorem combWin_okC {C : Spec.Weierstrass.Curve} (hCe : C = Spec.P384.curve) {base T : Addr} {s : State}
     {P : Spec.Weierstrass.Point C} {k : Nat}
     (hL : Weierstrass.Law C) (hO : Weierstrass.PrimeOrder C) (hA : Weierstrass.AM3 C)
@@ -893,13 +943,8 @@ theorem combWin_okC {C : Spec.Weierstrass.Curve} (hCe : C = Spec.P384.curve) {ba
       (k % 2 = 1 ∧ VG.Impl.Ecdh.X86_64.combE < k ∧ k < VG.Impl.Ecdh.X86_64.combE + C.n →
         Weierstrass.Rep C (Weierstrass.X86_64.tmv C KW.M.n base s' KW.R.x)
           (Weierstrass.X86_64.tmv C KW.M.n base s' KW.R.y)
-          (Weierstrass.X86_64.tmv C KW.M.n base s' KW.R.z) (Spec.Weierstrass.mul (k - VG.Impl.Ecdh.X86_64.combE) P)) := by
-  subst hCe
-  have hp := VG.Proof.Fe48.X86_64.P384EcdhWin.curve_p
-  have h6 : KW.M.n = 6 := rfl
-  rw [hp] at hM ⊢
-  rw [h6, combE_eq]
-  exact c6win_ok hL hO hA hs hC hM hF hP
+          (Weierstrass.X86_64.tmv C KW.M.n base s' KW.R.z) (Spec.Weierstrass.mul (k - VG.Impl.Ecdh.X86_64.combE) P)) :=
+  combWin_okCG plane_ok hCe hL hO hA hs hC hM hF hP
 
 end Win
 

@@ -121,20 +121,4 @@ theorem jointSignEntryG_ok (c : Joint.Cfg) {s : State} {base : Addr} {size : Nat
     refine ⟨E,kp,ia,?_,hz⟩
     simpa only [hn,Bool.false_eq_true,ite_false] using hp
 
-theorem jointSignEntry_ok (c : Joint.Cfg) {s : State} {base : Addr} {size j : Nat} {C : Curve}
-    {Sl : Nat → Prop} {V : List Nat} {E : Nat → Fe C} {b : BitVec 8} (h9 : c.gw≠9)
-    (hL : Lay c.K.M size Sl) (hAl : Aligned c.K.M Sl)
-    (hm : UnitMod C.p (2^(64*c.K.M.n))) (hi : Inv c.K.M base size C.p Sl V E s)
-    (hV : ∀ x∈[c.K.E.x,c.K.E.y,c.K.E.z,c.K.zero],x∈V)
-    (hxy : c.K.E.x≠c.K.E.y) (hzy : c.K.E.z≠c.K.E.y) (hzero : E c.K.zero=0)
-    (hBits : c.gBits<4096) (hj : c.gBits+j<size)
-    (h19 : s.gpr .x19=BitVec.ofNat 64 j) (hb : s.mem (off base (c.gBits+j))=b)
-    {P : Point C} (hp : InvJ C (E c.K.E.x) (E c.K.E.y) (E c.K.E.z) P) (hz : E c.K.E.z=1) :
-    WP isa (Joint.signEntry c) s fun t =>
-      ∃ E', ProgKeep c.K.M base [c.K.E.y] s t ∧ Inv c.K.M base size C.p Sl V E' t ∧
-      InvJ C (E' c.K.E.x) (E' c.K.E.y) (E' c.K.E.z) (if nafNegative b then negPt P else P) ∧
-      E' c.K.E.z=1 :=
-  jointSignEntryG_ok c (nafNegative b) hL hAl hm hi hV hxy hzy hzero
-    (by rw [Joint.signRead,ite_eq_right h9]; exact nafSignRead_ok (K:=c.G) hi.scr hBits hj h19 hb) hp hz
-
 end VG.Proof.Weierstrass.AArch64

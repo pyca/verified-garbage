@@ -468,9 +468,20 @@ def Out (s t : State) : Prop :=
   (∀ r ∈ calleeSaved, t.gpr r = s.gpr r) ∧ t.mem.readW (s.gpr .rsp) 64 = s.mem.readW (s.gpr .rsp) 64 ∧
     roundPost s t
 
+/-- What the backend needs of a layout's code: from one walk of it, with
+one match for the tests of each instruction (`hasBits`); code that never
+touches MXCSR never loads it, which is `ctlOk`. -/
+theorem ifma_checks (hl : MrOk l) :
+    ctlOk (ifma l) = true ∧ (ifma l).all (fun i => !isa.writesSp i) = true ∧
+      (ifma l).allInstrs (fun i => !touchesMxcsr i) = true ∧ noFp (ifma l) = true := by
+  have h : (ifma l).allInstrs (hasBits (bMx + bSp + bFp)) = true := by
+    rcases hl with rfl | rfl | rfl | rfl | rfl <;> lit_decide
+  have hm := Code.noTouchMx_of_bits rfl h
+  exact ⟨ctlOk_of_noLoad (noLoad_of_noTouch hm), Code.spSafe_of_bits rfl h, hm,
+    Code.all_of_allInstrs (Code.noRbp_of_bits rfl h)⟩
+
 /-- A layout's round never writes `rbp`. -/
-theorem ifma_fp (hl : MrOk l) : noFp (ifma l) = true := by
-  rcases hl with rfl | rfl | rfl | rfl | rfl <;> lit_decide
+theorem ifma_fp (hl : MrOk l) : noFp (ifma l) = true := (ifma_checks hl).2.2.2
 
 /-- A layout's round, from a state of the dispatch. -/
 theorem ifma_out (hl : MrOk l) {s u : State} (h : roundPre s) (hm : u.mem = s.mem) (k : Keep [.rax] s u)
@@ -548,17 +559,6 @@ theorem code_wp (v : RoundArith) (s : State) (h : roundPre s) : WP isa (code v.m
 
 /-! ## The round's properties as a backend's -/
 
-/-- What the backend needs of a layout's code: from one walk of it, with
-one match for the tests of each instruction (`hasBits`); code that never
-touches MXCSR never loads it, which is `ctlOk`. -/
-theorem ifma_checks (hl : MrOk l) :
-    ctlOk (ifma l) = true ∧ (ifma l).all (fun i => !isa.writesSp i) = true ∧
-      (ifma l).allInstrs (fun i => !touchesMxcsr i) = true := by
-  have h : (ifma l).allInstrs (hasBits (bMx + bSp)) = true := by
-    rcases hl with rfl | rfl | rfl | rfl | rfl <;> lit_decide
-  have hm := Code.noTouchMx_of_bits rfl h
-  exact ⟨ctlOk_of_noLoad (noLoad_of_noTouch hm), Code.spSafe_of_bits rfl h, hm⟩
-
 theorem ifma_ctl (hl : MrOk l) : ctlOk (ifma l) = true := (ifma_checks hl).1
 
 theorem code_ctl (v : RoundArith) : ctlOk (code v.mm) = true :=
@@ -576,7 +576,7 @@ theorem code_correct (v : RoundArith) (s : State) (h : roundPre s) :
 
 theorem ifma_sp (hl : MrOk l) : (ifma l).all (fun i => !isa.writesSp i) = true := (ifma_checks hl).2.1
 
-theorem ifma_noMx (hl : MrOk l) : (ifma l).allInstrs (fun i => !touchesMxcsr i) = true := (ifma_checks hl).2.2
+theorem ifma_noMx (hl : MrOk l) : (ifma l).allInstrs (fun i => !touchesMxcsr i) = true := (ifma_checks hl).2.2.1
 
 /-- The round with the IFMA layouts never touches MXCSR, where `round mul` does not. -/
 theorem code_noMx (v : RoundArith) : (code v.mm).allInstrs (fun i => !touchesMxcsr i) = true := by
@@ -600,6 +600,13 @@ theorem code_spSafe (v : RoundArith)
     (all_seq (by decide) (all_ite (ifma_sp (.inr (.inr (.inl rfl))))
       (all_seq (by decide) (all_ite (ifma_sp (.inr (.inr (.inr (.inl rfl)))))
         (all_seq (by decide) (all_ite (ifma_sp (.inr (.inr (.inr (.inr rfl))))) hr)))))))))
+
+/-- The round with the IFMA layouts never writes `rbp`. -/
+theorem code_fp (v : RoundArith) : noFp (code v.mm) = true :=
+  all_seq (by decide) (all_ite (ifma_fp (.inl rfl)) (all_seq (by decide) (all_ite (ifma_fp (.inr (.inl rfl)))
+    (all_seq (by decide) (all_ite (ifma_fp (.inr (.inr (.inl rfl))))
+      (all_seq (by decide) (all_ite (ifma_fp (.inr (.inr (.inr (.inl rfl)))))
+        (all_seq (by decide) (all_ite (ifma_fp (.inr (.inr (.inr (.inr rfl))))) v.fpSafe)))))))))
 
 theorem ifma_depth (hl : MrOk l) : (ifma l).x86_64Depth = 56 := by
   rcases hl with rfl | rfl | rfl | rfl | rfl <;> lit_decide

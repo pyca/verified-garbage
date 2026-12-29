@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.X86
 public import VerifiedGarbage.Impl.TripleDes.X86.Ssse3
 public import VerifiedGarbage.Impl.CmacTripleDes.Stream.X86
 public import VerifiedGarbage.Impl.StackScratch.X86
@@ -203,13 +204,19 @@ cleared, so that it returns without secret residue. -/
 
 namespace Fn
 
-/-- `Spec.Cmac.tdesAbsorbApi`'s function as emitted. -/
-def absorb : Prog isa :=
+/-- `absorb` without its frame record. -/
+def absorbBody : Prog isa :=
   Impl.Scrub.X86.scrubAll 0 752 (Impl.StackScratch.X86.withStackScratch 728 5 Ssse3.absorb)
 
-/-- `Spec.Cmac.tdesFinishApi`'s function as emitted. -/
-def finish : Prog isa :=
+/-- `Spec.Cmac.tdesAbsorbApi`'s function as emitted. -/
+def absorb : Prog isa := Impl.Frame.X86.framed 5 absorbBody
+
+/-- `finish` without its frame record. -/
+def finishBody : Prog isa :=
   Impl.Scrub.X86.scrubAll 0 748 (Impl.StackScratch.X86.withStackScratch 724 4 Ssse3.finish)
+
+/-- `Spec.Cmac.tdesFinishApi`'s function as emitted. -/
+def finish : Prog isa := Impl.Frame.X86.framed 4 finishBody
 
 end Fn
 

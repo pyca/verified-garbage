@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.X86
 public import VerifiedGarbage.Impl.Cast5.X86.Ssse3Wide
 
 /-!
@@ -156,11 +157,14 @@ call and its table's address, the frame's header, and the twelve bytes at
 the frame's top that the working space does not reach. -/
 def words : List Nat := [1, 2, 3, 4, 5, 6, 219, 220, 221]
 
+/-- `expandKey` without its frame record. -/
+def expandKeyBody : Prog isa :=
+  Impl.Scrub.X86.scrubSel 0 888 words (Impl.StackScratch.X86.withStackScratchWiped 880 3 212 Key.expandKey)
+
 /-- `Spec.Cast5.expandKeyApi`'s function as emitted: the working space is
 its own, in a frame, and the caller's `scratch`, the fourth argument, is not
 used. -/
-def expandKey : Prog isa :=
-  Impl.Scrub.X86.scrubSel 0 888 words (Impl.StackScratch.X86.withStackScratchWiped 880 3 212 Key.expandKey)
+def expandKey : Prog isa := Impl.Frame.X86.framed 4 expandKeyBody
 
 end Fn
 

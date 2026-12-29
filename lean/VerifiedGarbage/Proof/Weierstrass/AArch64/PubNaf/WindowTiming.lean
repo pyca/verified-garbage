@@ -147,37 +147,6 @@ theorem dblR_relCT {K : WinCfg} {C : Curve} {base : Addr} {size : Nat} (hW : Win
       (Exec.rdwr es).2.2.trans (hp.sp.trans (Exec.rdwr et).2.2.symm)⟩
   exact ⟨he₁, E', pair₁⟩
 
-/-- The decrement and the doubling in place, before the digit operation. -/
-theorem doubleRRaw_relCT {K : WinCfg} {C : Curve} {base : Addr} {size j : Nat}
-    (hL : NafLay K size) (hc : StepChecks K)
-    {d : Prog isa} (hd : DblSpec K C base size d K.R K.R (dblVR K))
-    (hct : ConstantTime isa (fun _ => True) (AArch64.Taint.Agree (Taint.ofRegs [.x0])) d)
-    {P : Point C} {s₀ t₀ : State}
-    (hj : j < 64 * K.M.n + 1) :
-    RelCT isa (fun s t => (∃ E, FieldPair K.M base size C.p (· ∈ winSlots K) (loopLive K) E s t) ∧
-      NSt K C base size P s₀ s ∧ NSt K C base size P t₀ t ∧
-      CacheOk K C base s ∧ CacheOk K C base t ∧
-      s.gpr .x19 = BitVec.ofNat 64 (j + 1) ∧ t.gpr .x19 = BitVec.ofNat 64 (j + 1))
-      (.seq (.block [decCounter]) d)
-      (fun s t => ∃ E', FieldPair K.M base size C.p (· ∈ winSlots K) (loopLive K) E' s t) := by
-  have hW := hL.win
-  have dec : RelCT isa (fun s t => (∃ E, FieldPair K.M base size C.p (· ∈ winSlots K) (loopLive K) E s t) ∧
-      NSt K C base size P s₀ s ∧ NSt K C base size P t₀ t ∧
-      CacheOk K C base s ∧ CacheOk K C base t ∧
-      s.gpr .x19 = BitVec.ofNat 64 (j + 1) ∧ t.gpr .x19 = BitVec.ofNat 64 (j + 1))
-      (.block [decCounter])
-      (fun s t => ∃ E, FieldPair K.M base size C.p (· ∈ winSlots K) (loopLive K) E s t) := by
-    intro s t ts tt s' t' ⟨⟨E, hp⟩, ss, st, cs, ct, s19, t19⟩ es et
-    obtain ⟨_, _, xs, vs, ks⟩ := decCounter_ok s (j := j + 1) (by omega_using []) (by have := hL.n6; omega_using [hj, this]) s19
-    obtain ⟨_, _, xt, vt, kt⟩ := decCounter_ok t (j := j + 1) (by omega_using []) (by have := hL.n6; omega_using [hj, this]) t19
-    obtain ⟨_, rfl⟩ := Exec.det es xs
-    obtain ⟨_, rfl⟩ := Exec.det et xt
-    exact ⟨hc.dec _ _ _ _ _ _ trivial trivial (agree_of hp (s19.trans t19.symm)) es et,
-      E, hp.left.of_keeps ks (by decide), hp.right.of_keeps kt (by decide),
-        ks.sp.trans (hp.sp.trans kt.sp.symm)⟩
-  apply RelCT.seq dec
-  exact RelCT.exists_ (dblR_relCT hL.win hd hct)
-
 end VG.Proof.Weierstrass.AArch64.PubNaf
 
 end
@@ -629,7 +598,6 @@ end VG.Proof.Weierstrass.AArch64.PubNaf
 end
 
 end
-
 
 /-!
 # Timing of the public NAF multiplication

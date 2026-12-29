@@ -17,15 +17,12 @@ pub(crate) unsafe extern "sysv64" fn vg_slhdsa_shake_xmss_256s_s128() {
 jne 20b
 .base64 "QbvAAwAATSnTTInYSMHoCEiD4A+Ig+B2AABMidhIwegESIPgD4iD4XYAAEyJ2EiD4A+Ig+J2AAC4AAAAAEiJgxAKAABIiYMYCgAA"
 21:
-.base64 "SInfSIuzEAoAAEyJ4kyJ6Q=="
-call {vg_slhdsa_shake_wots4_n32_s136}
-.base64 "SIuDEAoAAEiDwARIiYMQCgAASD0AAQAA"
+.base64 "SInfSIuzEAoAAEyJ4kyJ6f+UJIgAAABIi4MQCgAASIPABEiJgxAKAABIPQABAAA="
 jne 21b
 .base64 "TYnqSYHCYAgAALgAAAAASYkCSYlCCEmJQhBJiUIYSYlCIEmJQihJiUIwSYlCOEmJQkBJiUJISYlCUEmJQlhJiUJgSYlCaEmJQnBJiUJ4SYmCgAAAAEmJgogAAABJiYKQAAAASYmCmAAAAEmJgqAAAABJiYKoAAAASYmCsAAAAEmJgrgAAABJiYLAAAAASYmCyAAAAEmJgtAAAABJiYLYAAAASYmC4AAAAEmJgugAAABJiYLwAAAASYmC+AAAAEjHwAAAAABIiYO4CwAASMfAAAAAAEiJg8ALAABIx8ACAAAASImDyAsAAEjHwAAAAABIiYPQCwAASInfSIneSIHGYDEAALoAAQAAuQAAAABNidBNieE="
 call {vg_slhdsa_shake_levels_n32_s136}
 .base64 "SIuDYDEAAEmJB0iLg2gxAABJiUcISIuDcDEAAEmJRxBIi4N4MQAASYlHGEyLuwAKAABMi7P4CQAATIur8AkAAEyLo+gJAABIi5vgCQAAww=="
 .p2align 6"#,
-        vg_slhdsa_shake_wots4_n32_s136 = sym crate::slhdsa_shake_256s::vg_slhdsa_shake_wots4_n32_s136::vg_slhdsa_shake_wots4_n32_s136,
         vg_slhdsa_shake_levels_n32_s136 = sym crate::slhdsa_shake_256s::vg_slhdsa_shake_levels_n32_s136::vg_slhdsa_shake_levels_n32_s136,
     )
 }

@@ -1,5 +1,8 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
+public import VerifiedGarbage.Proof.Modes.Local
+meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 public import VerifiedGarbage.Proof.Framework.X86.ScrubCall
 public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Proof.AesCfb.X86.Verified
@@ -249,70 +252,86 @@ theorem decryptFinal_scrub (v : BlocksImpl) :
 meets its contract in constant time and returns without secret residue. -/
 theorem encrypt_scrubbed (v : BlocksImpl) :
     VerifiedScrubbed X86.target (Impl.AesCfb.X86.Fn.encrypt (encryptCode v))
-      (Spec.Cfb.aesEncryptContract X86.abi 24) 0 :=
-  verifiedScrubbedAll (api := Spec.Cfb.aesEncryptApi) {
-      suffix := v.suffix
-      code := encryptCode v
-      verified := Proof.AesCfb.encrypt_keyed (encryptCode_verified v)
-      spSafe := encryptCode_spSafe v }
-    (encryptOut _) (W := 24) (hs := encrypt_scrub v)
+      (Spec.Cfb.aesEncryptContract X86.abi (24 + 32)) 0 :=
+  framedOf (Modes.cfbEncrypt_local X86.abi) (by x86_frame_sat)
+    (hc := (Frameable.of_scrub (encrypt_scrub v) (encryptCode_spSafe v)).scrubAll _) <|
+    verifiedScrubbedAll (api := Spec.Cfb.aesEncryptApi) {
+        suffix := v.suffix
+        code := encryptCode v
+        verified := Proof.AesCfb.encrypt_keyed (encryptCode_verified v)
+        spSafe := encryptCode_spSafe v }
+      (encryptOut _) (W := 24) (hs := encrypt_scrub v)
 
 /-- `vg_aes_cfb128_decrypt` over `v` as emitted (`Impl.AesCfb.X86.Fn.decrypt`)
 meets its contract in constant time and returns without secret residue. -/
 theorem decrypt_scrubbed (v : BlocksImpl) :
     VerifiedScrubbed X86.target (Impl.AesCfb.X86.Fn.decrypt (decryptCode v) (decStack v))
-      (Spec.Cfb.aesDecryptContract X86.abi (decStack v)) 0 :=
-  verifiedScrubbedAll (api := Spec.Cfb.aesDecryptApi) {
-      suffix := v.suffix
-      code := decryptCode v
-      verified := decryptCode_verified v
-      spSafe := decryptCode_spSafe v }
-    (decryptOut _) (W := decStack v) (hs := decrypt_scrub v)
+      (Spec.Cfb.aesDecryptContract X86.abi (decStack v + 32)) 0 :=
+  framedOf (Modes.cfbDecrypt_local X86.abi)
+    (by rcases AesCbc.X86.Wiped.decStack_le v with h | h <;> rw [h] <;> x86_frame_sat)
+    (hc := (Frameable.of_scrub (decrypt_scrub v) (decryptCode_spSafe v)).scrubAll _)
+    (hN := rfl) <|
+    verifiedScrubbedAll (api := Spec.Cfb.aesDecryptApi) {
+        suffix := v.suffix
+        code := decryptCode v
+        verified := decryptCode_verified v
+        spSafe := decryptCode_spSafe v }
+      (decryptOut _) (W := decStack v) (hs := decrypt_scrub v)
 
 /-- `vg_aes_cfb128_encrypt_final` over `v` as emitted (`Impl.AesCfb.X86.Fn.encryptFinal`)
 meets its contract in constant time and returns without secret residue. -/
 theorem encryptFinal_scrubbed (v : BlocksImpl) :
     VerifiedScrubbed X86.target (Impl.AesCfb.X86.Fn.encryptFinal (encryptCode v) v.enc v.suffix)
-      (Spec.Cfb.aesEncryptFinalContract X86.abi 100) 0 :=
-  verifiedScrubbedAll (api := Spec.Cfb.aesEncryptFinalApi) {
-      suffix := v.suffix
-      code := withStackScratchWiped 48 6 4 (Impl.AesCfb.X86.encryptFinal (encryptCode v) v.enc v.suffix)
-      verified := Proof.AesCfb.encryptFinal_keyed (encryptFinal_framed v)
-      spSafe := encryptFinal_framed_spSafe v }
-    (encryptFinalOut _) (W := 100) (hs := encryptFinal_scrub v)
+      (Spec.Cfb.aesEncryptFinalContract X86.abi (100 + 32)) 0 :=
+  framedOf (Modes.cfbEncryptFinal_local X86.abi) (by x86_frame_sat)
+    (hc := (Frameable.of_scrub (encryptFinal_scrub v) (encryptFinal_framed_spSafe v)).scrubAll _) <|
+    verifiedScrubbedAll (api := Spec.Cfb.aesEncryptFinalApi) {
+        suffix := v.suffix
+        code := withStackScratchWiped 48 6 4 (Impl.AesCfb.X86.encryptFinal (encryptCode v) v.enc v.suffix)
+        verified := Proof.AesCfb.encryptFinal_keyed (encryptFinal_framed v)
+        spSafe := encryptFinal_framed_spSafe v }
+      (encryptFinalOut _) (W := 100) (hs := encryptFinal_scrub v)
 
 /-- `vg_aes_cfb128_decrypt_final` over `v` as emitted (`Impl.AesCfb.X86.Fn.decryptFinal`)
 meets its contract in constant time and returns without secret residue. -/
 theorem decryptFinal_scrubbed (v : BlocksImpl) :
     VerifiedScrubbed X86.target (Impl.AesCfb.X86.Fn.decryptFinal (decryptCode v) v.enc v.suffix (decStack v))
-      (Spec.Cfb.aesDecryptFinalContract X86.abi (28 + decStack v + 48)) 0 :=
-  verifiedScrubbedAll (api := Spec.Cfb.aesDecryptFinalApi) {
-      suffix := v.suffix
-      code := withStackScratchWiped 48 6 4 (Impl.AesCfb.X86.decryptFinal (decryptCode v) v.enc v.suffix)
-      verified := Proof.AesCfb.decryptFinal_keyed (decryptFinal_framed v)
-      spSafe := decryptFinal_framed_spSafe v }
-    (decryptFinalOut _) (W := 28 + decStack v + 48) (hs := decryptFinal_scrub v)
+      (Spec.Cfb.aesDecryptFinalContract X86.abi (28 + decStack v + 48 + 32)) 0 :=
+  framedOf (Modes.cfbDecryptFinal_local X86.abi)
+    (by rcases AesCbc.X86.Wiped.decStack_le v with h | h <;> rw [h] <;> x86_frame_sat)
+    (hc := (Frameable.of_scrub (decryptFinal_scrub v) (decryptFinal_framed_spSafe v)).scrubAll _)
+    (hN := rfl) <|
+    verifiedScrubbedAll (api := Spec.Cfb.aesDecryptFinalApi) {
+        suffix := v.suffix
+        code := withStackScratchWiped 48 6 4 (Impl.AesCfb.X86.decryptFinal (decryptCode v) v.enc v.suffix)
+        verified := Proof.AesCfb.decryptFinal_keyed (decryptFinal_framed v)
+        spSafe := decryptFinal_framed_spSafe v }
+      (decryptFinalOut _) (W := 28 + decStack v + 48) (hs := decryptFinal_scrub v)
 
 /-- `Impl.AesCfb.X86.Fn.encrypt` writes `esp` only in its frames and calls. -/
 theorem encrypt_fnSpSafe (v : BlocksImpl) :
     (Impl.AesCfb.X86.Fn.encrypt (encryptCode v)).all (fun i => !X86.isa.writesSp i) = true :=
-  scrubAll_spSafe (encryptCode_spSafe v)
+  X86.Scrub.framed_spSafe <|
+    scrubAll_spSafe (encryptCode_spSafe v)
 
 /-- `Impl.AesCfb.X86.Fn.decrypt` writes `esp` only in its frames and calls. -/
 theorem decrypt_fnSpSafe (v : BlocksImpl) :
     (Impl.AesCfb.X86.Fn.decrypt (decryptCode v) (decStack v)).all (fun i => !X86.isa.writesSp i) = true :=
-  scrubAll_spSafe (decryptCode_spSafe v)
+  X86.Scrub.framed_spSafe <|
+    scrubAll_spSafe (decryptCode_spSafe v)
 
 /-- `Impl.AesCfb.X86.Fn.encryptFinal` writes `esp` only in its frames and calls. -/
 theorem encryptFinal_fnSpSafe (v : BlocksImpl) :
     (Impl.AesCfb.X86.Fn.encryptFinal (encryptCode v) v.enc v.suffix).all
       (fun i => !X86.isa.writesSp i) = true :=
-  scrubAll_spSafe (encryptFinal_framed_spSafe v)
+  X86.Scrub.framed_spSafe <|
+    scrubAll_spSafe (encryptFinal_framed_spSafe v)
 
 /-- `Impl.AesCfb.X86.Fn.decryptFinal` writes `esp` only in its frames and calls. -/
 theorem decryptFinal_fnSpSafe (v : BlocksImpl) :
     (Impl.AesCfb.X86.Fn.decryptFinal (decryptCode v) v.enc v.suffix (decStack v)).all
       (fun i => !X86.isa.writesSp i) = true :=
-  scrubAll_spSafe (decryptFinal_framed_spSafe v)
+  X86.Scrub.framed_spSafe <|
+    scrubAll_spSafe (decryptFinal_framed_spSafe v)
 
 end VG.Proof.AesCfb.X86.Scrub

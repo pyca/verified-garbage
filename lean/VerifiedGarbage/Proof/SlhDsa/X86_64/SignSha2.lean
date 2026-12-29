@@ -178,7 +178,7 @@ theorem len_msg (hL : L.Ok) : L.len.toNat + 65536 ≤ 2 ^ 64 := by
 /-- The body of SHA2's frame: the signature of `slh_sign_internal`. -/
 theorem body2_ok {p : Params} (h16 : p.n = 16) (hf2 : p.family = .sha2) (hcat : p.category = 1)
     (hm : 0 < p.m ∧ p.m ≤ 32) (hsl : 32 ≤ p.sigLen) {f : Impl.SlhDsa.X86_64.Sha2.Fns} (T : Thash4Impl p.family p.n)
-    (ht : f.t4 = T.code) (F : ForsFn p (Impl.SlhDsa.X86_64.Shake.forsCode p f.toFns)) (hB : BP p L T F.stack)
+    (ht : f.t4 = T.code) (W : Wots4.WotsFn p T f.wots) (F : ForsFn p (Impl.SlhDsa.X86_64.Shake.forsCode p f.toFns)) (hB : BP p L T F.stack)
     {so : Nat} (hso : so ≤ 560) (hc : CalleeOk (P := Proof.Sha256.X86_64.Stream.paramsS so) md f.cCode)
     (hcm : f.cCode.allInstrs (fun i => !loadsMxcsr i) = true)
     (hH : StreamOK f.hs) (hS : f.hs.S = 96) (hWb : hH.Wb ≤ 1024) (hF : f.hs.F = 32) (hD : f.hs.D = 32)
@@ -247,7 +247,7 @@ theorem body2_ok {p : Params} (h16 : p.n = 16) (hf2 : p.family = .sha2) (hcat : 
   have hRt : bytesAt t₂.mem L.sig 16 = prfMsg p (bytesAt m₀ (L.sk + BitVec.ofNat 64 (p.n * 1)) p.n)
       (bytesAt m₀ L.rnd p.n) (Mp L m₀) := by
     rw [prfMsg_sha2 hf2 hcat, h16, ← bytesAt_take' _ _ (show 16 ≤ 32 by decide), hR₂', hM hc₁, hrnd]
-  refine rest_ok T ht F hB hc₃ (by rw [h16, hR₃, hRt, h16]) ?_ (mx₁.trans (mx₂.trans mx₃))
+  refine rest_ok T ht W F hB hc₃ (by rw [h16, hR₃, hRt, h16]) ?_ (mx₁.trans (mx₂.trans mx₃))
   have hD₃' : bytesAt t₃.mem (at' L.S Layout.oDigest) 32 = Spec.Sha256.hash (bytesAt t₂.mem L.sig 16 ++
       bytesAt t₂.mem (at' L.S Layout.oPkSeed) 16 ++ Spec.Sha256.hash (bytesAt t₂.mem L.sig 16 ++
         bytesAt t₂.mem (at' L.S Layout.oPkSeed) 16 ++ bytesAt t₂.mem (at' L.S Layout.oPkRoot) 16 ++

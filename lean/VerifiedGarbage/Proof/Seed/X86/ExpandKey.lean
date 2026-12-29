@@ -1,5 +1,8 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
+public import VerifiedGarbage.Proof.Seed.X86.Local
+meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 public import VerifiedGarbage.Proof.Framework.TacticTemplate
 public meta import VerifiedGarbage.Proof.Framework.TacticTemplate
 public import VerifiedGarbage.Impl.Seed.X86.ExpandKey
@@ -1311,11 +1314,12 @@ theorem expandKey_framed :
 /-- `vg_seed_expand_key` as emitted (`Impl.Seed.X86.Fn.expandKey`) meets its contract in
 constant time and returns without secret residue. -/
 theorem expandKey_scrubbed :
-    VerifiedScrubbed X86.target Impl.Seed.X86.Fn.expandKey (Spec.Seed.expandKeyContract X86.abi 768) 0 :=
-  X86.Scrub.verifiedScrubbedSel (api := Spec.Seed.expandKeyApi) (W := 768)
-    { code := Impl.StackScratch.X86.withStackScratchWiped 764 2 184 expandKey
-      verified := expandKey_framed }
-    Impl.Seed.X86.Fn.expandKeyWords (X86.Scrub.postOut_of_local (leak := none) X86.Scrub.ScrubAbi.plain
-      (Proof.Seed.expandKeyPostOut_local _)) (by decide) ⟨_, by taint_decide_ct⟩
+    VerifiedScrubbed X86.target Impl.Seed.X86.Fn.expandKey (Spec.Seed.expandKeyContract X86.abi (768 + 16)) 0 :=
+  X86.Scrub.framedOf expandKey_local (by x86_frame_sat) <|
+    X86.Scrub.verifiedScrubbedSel (api := Spec.Seed.expandKeyApi) (W := 768)
+      { code := Impl.StackScratch.X86.withStackScratchWiped 764 2 184 expandKey
+        verified := expandKey_framed }
+      Impl.Seed.X86.Fn.expandKeyWords (X86.Scrub.postOut_of_local (leak := none) X86.Scrub.ScrubAbi.plain
+        (Proof.Seed.expandKeyPostOut_local _)) (by decide) ⟨_, by taint_decide_ct⟩
 
 end VG.Proof.Seed.X86

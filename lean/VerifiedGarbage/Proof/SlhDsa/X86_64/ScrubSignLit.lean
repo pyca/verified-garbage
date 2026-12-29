@@ -12,7 +12,7 @@ meta import VerifiedGarbage.Proof.Framework.X86_64.Lit
 # SLH-DSA (SHAKE) on x86-64: signing over a stub, as literals
 
 Signing of each SHAKE parameter set over the stub `KeyGen.stubFns`, whose
-`thash4` is empty, as literals (`materialize_code`), which the check of
+`thash4` and `wotsLeaves4` are empty, as literals (`materialize_code`), which the check of
 what its cleanup needs (`stubSide`) reads.
 -/
 

@@ -46,7 +46,7 @@ cbnz x9, 20f
 .inst 0xb90ce66e,0xf906766c,0xb917026d,0xb917066e,0xf90b866c,0xb90d626d,0xb90d666e,0xf906b66c
 .inst 0xb91fa26d,0xb91fa66e,0xf90fd66c,0xb90de26d,0xb90de66e,0xf906f66c,0xb928426d,0xb928466e
 .inst 0xf914266c,0x91000260,0x91008321,0x910002e2
-bl {vg_slhdsa_shake_fors_256s_shared}
+bl {vg_slhdsa_fors_256s_shared}
 .inst 0xd2800015,0xd2852c14,0x8b140334
 22:
 .inst 0xdac00ecc,0x5ac00aad,0xd280000e,0xb90c626d,0xb90c666e,0xf906366c,0xb90e626d,0xb90e666e
@@ -64,7 +64,7 @@ b 21f
 21:
 .inst 0xa8c17bfd,0xd65f03c0
 .p2align 6",
-        vg_slhdsa_shake_fors_256s_shared = sym crate::slhdsa_shake_256s::vg_slhdsa_shake_fors_256s_shared::vg_slhdsa_shake_fors_256s_shared,
+        vg_slhdsa_fors_256s_shared = sym crate::slhdsa_shake_256s::vg_slhdsa_fors_256s_shared::vg_slhdsa_fors_256s_shared,
         vg_slhdsa_shake_xmss_256s_shared = sym crate::slhdsa_shake_256s::vg_slhdsa_shake_xmss_256s_shared::vg_slhdsa_shake_xmss_256s_shared,
     )
 }

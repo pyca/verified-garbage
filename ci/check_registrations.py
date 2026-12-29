@@ -52,12 +52,13 @@ compiled code and the theorem on its `Api`s, loads no proof (`public_problems`):
 
   * no `public section`, and the only thing it declares `public` is `def artifacts`, or
     also `def artifactsFor (frames : Impl.Frame.AArch64.Frames)`, the same functions with
-    the frames `frames` says, whose Go's (`.go`) the Go target's file lists, and then exactly
-    `public def artifacts : List (Artifact <T>.target) := artifactsFor .rust`;
+    the frames `frames` says, or `def artifactsFor (dispatchers : Impl.Frame.X86_64.Dispatchers)`,
+    the implementations for those dispatchers, whose Go's (`.go`) the Go target's file lists,
+    and then exactly `public def artifacts : List (Artifact <T>.target) := artifactsFor .rust`;
   * its last command but its namespace's `end` is `spec_apis artifacts`, which proves
     which `Api`s the artifacts are of (`Proof/Framework/SpecApis.lean`);
-  * it imports no module of `Proof/` or `Impl/` publicly, but `Impl/Frame/AArch64/Frames.lean`,
-    the type of `artifactsFor`'s argument.
+  * it imports no module of `Proof/` or `Impl/` publicly, but `Impl/Frame/AArch64/Frames.lean`
+    and `Impl/Frame/X86_64/Dispatchers.lean`, the types of `artifactsFor`'s argument.
 
 A registration file of a Go target (`Artifacts/Go/<T>Go.lean`, for the targets
 `GO_TARGETS` names) is, from its namespace on, exactly this (`go_problems`):
@@ -356,14 +357,17 @@ def target_problems(rel: str, target: str, code: str, line) -> list[str]:
 
 PUBLIC = re.compile(r"^(?:@\[expose\]\s*)?public\s+(?!import|meta import)(.*)", re.M)
 LIST = re.compile(r"def artifacts :")
-# The same functions with the stack frames of Rust's (`.rust`) or Go's (`.go`), whose Go's the Go
-# target's file lists:
+# The same functions with the stack frames of Rust's (`.rust`) or Go's (`.go`), or for Rust's or Go's
+# dispatchers, whose Go's the Go target's file lists:
 # the list is then those for Rust's.
-GO_LIST = re.compile(r"def artifactsFor \(frames : Impl\.Frame\.AArch64\.Frames\) :")
+GO_LIST = re.compile(r"def artifactsFor \((?:frames : Impl\.Frame\.AArch64\.Frames"
+                     r"|dispatchers : Impl\.Frame\.X86_64\.Dispatchers)\) :")
 FROM_GO_LIST = re.compile(r"^public def artifacts : List \(Artifact \w+\.target\) := artifactsFor \.rust$", re.M)
 LAST = re.compile(r"\nspec_apis artifacts\s+end VG\.Artifacts\.[\w.]+\s*\Z")
-# But `Impl/Frame/AArch64/Frames.lean`, which defines only the type of `artifactsFor`'s argument.
-PUBLIC_IMPORT = re.compile(r"^public (?:meta )?import VerifiedGarbage\.(?:Proof|Impl)\.(?!Frame\.AArch64\.Frames$).*", re.M)
+# But `Impl/Frame/AArch64/Frames.lean` and `Impl/Frame/X86_64/Dispatchers.lean`, which define only
+# the type of `artifactsFor`'s argument.
+PUBLIC_IMPORT = re.compile(r"^public (?:meta )?import VerifiedGarbage\.(?:Proof|Impl)\."
+                           r"(?!Frame\.(?:AArch64\.Frames|X86_64\.Dispatchers)$).*", re.M)
 
 
 def public_problems(rel: str, code: str, line) -> list[str]:

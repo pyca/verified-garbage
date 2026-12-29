@@ -57,9 +57,9 @@ theorem spSafe_of_nosp {c : Prog isa} (h : NoSp c) : c.all (fun i => !isa.writes
 
 /-- Key generation never writes `rsp` itself. -/
 theorem keyGen_nosp {p : Params} (hz : Wots4.Sz p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.X86_64.Shake.Fns}
-    (ht : f.t4 = T.code) : NoSp (Impl.SlhDsa.X86_64.Shake.keyGen p f) := by
+    (ht : f.t4 = T.code) (W : Wots4.WotsFn p T f.wots) : NoSp (Impl.SlhDsa.X86_64.Shake.keyGen p f) := by
   have hcode : Impl.SlhDsa.X86_64.Shake.xmssCode p f =
-      Impl.SlhDsa.X86_64.Xmss.xmssTree (Wots4.L p) p.hp f.t4name f.wotsName f.levelsName T.code := by
+      Impl.SlhDsa.X86_64.Xmss.xmssTree (Wots4.L p) p.hp f.t4name f.wotsName f.levelsName f.wots T.code := by
     rw [Impl.SlhDsa.X86_64.Shake.xmssCode, ht]; rfl
   unfold Impl.SlhDsa.X86_64.Shake.keyGen Impl.SlhDsa.X86_64.Shake.keyGenPro
   rw [hcode]
@@ -68,7 +68,7 @@ theorem keyGen_nosp {p : Params} (hz : Wots4.Sz p) (T : Thash4Impl p.family p.n)
   · simp [Impl.SlhDsa.X86_64.Shake.kgSave, Impl.SlhDsa.X86_64.Shake.seedLanes, Impl.SlhDsa.X86_64.Shake.treeLanes,
       Impl.SlhDsa.X86_64.setField, Impl.SlhDsa.X86_64.setFieldR, Impl.SlhDsa.X86_64.copyWords, List.all_flatMap,
       List.all_map, reduceClobbers, reduceDstOf]
-  · exact XmssTree.xmss_nosp hz f.t4name f.wotsName f.levelsName T.nosp i hi
+  · exact XmssTree.xmss_nosp hz f.t4name f.wotsName f.levelsName W.nosp T.nosp i hi
   · simp [Impl.SlhDsa.X86_64.Shake.writeKeys, Impl.SlhDsa.X86_64.Shake.kgRestore, Impl.SlhDsa.X86_64.copyWords, List.all_flatMap,
       List.all_map, reduceClobbers, reduceDstOf]
     decide
@@ -78,3 +78,24 @@ abbrev fnsOf {φ : Spec.SlhDsa.Family} {n : Nat} (p : Params) (T : Thash4Impl φ
   Impl.SlhDsa.X86_64.Shake.Fns.ofVariant p T.sfx T.code set
 
 end VG.Proof.SlhDsa.X86_64.KeyGen
+
+namespace VG.Proof.SlhDsa.X86_64
+
+open VG VG.X86_64 VG.X86_64.Scrub
+
+/-- What the code that calls `thash4` and `wotsLeaves4` may use of the stack
+in each, by its name in a stub (`KeyGen.stubFns`). -/
+def ShakeImpl.room (f : String) : Nat := if f = "w" then 24 else 16
+
+/-- An implementation of the functions of the SHAKE parameter set `p`: a
+`thash4`, whose suffix and level are the functions', and a `wotsLeaves4` over
+it, with the name of the shared function it is. -/
+structure ShakeImpl (p : Spec.SlhDsa.Params) where
+  T : Thash4Impl p.family p.n
+  wotsName : String
+  wots : Prog isa
+  W : Wots4.WotsFn p T wots
+  /-- What the cleanup of a function that calls it needs of its code. -/
+  wside : calleeSide wots T.level.level (ShakeImpl.room "w") = true
+
+end VG.Proof.SlhDsa.X86_64

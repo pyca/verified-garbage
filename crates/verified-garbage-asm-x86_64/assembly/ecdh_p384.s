@@ -145,6 +145,147 @@ vg_ecdh_p384_ifma:
 	ret
 	.p2align 6
 
+vg_ecdh_p384_ifma_zmm:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
+	mov r8, rcx
+	mov r9, rdx
+	mov rcx, rsi
+	add rdx, 1
+	call {vg_p384_setup}
+	xor ebx, ebx
+20:
+	movzx eax, BYTE PTR [rdi+rbx*1+1552]
+	mov rdx, rax
+	and rdx, 1
+	mov BYTE PTR [rdi+rbx*8+2224], dl
+	mov rdx, rax
+	shr rdx, 1
+	and rdx, 1
+	mov BYTE PTR [rdi+rbx*8+2225], dl
+	mov rdx, rax
+	shr rdx, 2
+	and rdx, 1
+	mov BYTE PTR [rdi+rbx*8+2226], dl
+	mov rdx, rax
+	shr rdx, 3
+	and rdx, 1
+	mov BYTE PTR [rdi+rbx*8+2227], dl
+	mov rdx, rax
+	shr rdx, 4
+	and rdx, 1
+	mov BYTE PTR [rdi+rbx*8+2228], dl
+	mov rdx, rax
+	shr rdx, 5
+	and rdx, 1
+	mov BYTE PTR [rdi+rbx*8+2229], dl
+	mov rdx, rax
+	shr rdx, 6
+	and rdx, 1
+	mov BYTE PTR [rdi+rbx*8+2230], dl
+	mov rdx, rax
+	shr rdx, 7
+	and rdx, 1
+	mov BYTE PTR [rdi+rbx*8+2231], dl
+	add rbx, 1
+	cmp rbx, 48
+	jne 20b
+	call {vg_p384_peer}
+	call {vg_p384_check_point_adx}
+	call {vg_p384_comb6_zmm}
+	mov r9d, 880
+	mov r8d, 64
+	call {vg_p384_copy}
+	mov r9d, 928
+	mov r8d, 832
+	call {vg_p384_copy}
+	movabs rax, 4294967297
+	mov QWORD PTR [rdi+4048], rax
+	movabs rax, -4503599626846208
+	mov QWORD PTR [rdi+1504], rax
+	movabs rax, 4503599627894783
+	mov QWORD PTR [rdi+1512], rax
+	movabs rax, -4503599627370496
+	mov QWORD PTR [rdi+1520], rax
+	movabs rax, 4503599627894783
+	mov QWORD PTR [rdi+1528], rax
+	mov eax, 524288
+	mov QWORD PTR [rdi+1536], rax
+	xor eax, eax
+	mov QWORD PTR [rdi+1544], rax
+	call {vg_inv6_ifma}
+	mov esi, 1696
+	mov edx, 736
+	mov ecx, 1456
+	call {vg_p384_mul_mod_p_adx}
+	mov esi, 1744
+	mov edx, 1696
+	mov ecx, 256
+	call {vg_p384_mul_mod_p_adx}
+	call {vg_ecdh_p384_finish}
+	vpxor xmm0, xmm0, xmm0
+	vpxor xmm1, xmm1, xmm1
+	vpxor xmm2, xmm2, xmm2
+	vpxor xmm3, xmm3, xmm3
+	vpxor xmm4, xmm4, xmm4
+	vpxor xmm5, xmm5, xmm5
+	vpxor xmm6, xmm6, xmm6
+	vpxor xmm7, xmm7, xmm7
+	vpxor xmm8, xmm8, xmm8
+	vpxor xmm9, xmm9, xmm9
+	vpxor xmm10, xmm10, xmm10
+	vpxor xmm11, xmm11, xmm11
+	vpxor xmm12, xmm12, xmm12
+	vpxor xmm13, xmm13, xmm13
+	vpxor xmm14, xmm14, xmm14
+	vpxor xmm15, xmm15, xmm15
+	vpxorq zmm16, zmm16, zmm16
+	vpxorq zmm17, zmm17, zmm17
+	vpxorq zmm18, zmm18, zmm18
+	vpxorq zmm19, zmm19, zmm19
+	vpxorq zmm20, zmm20, zmm20
+	vpxorq zmm21, zmm21, zmm21
+	vpxorq zmm22, zmm22, zmm22
+	vpxorq zmm23, zmm23, zmm23
+	vpxorq zmm24, zmm24, zmm24
+	vpxorq zmm25, zmm25, zmm25
+	vpxorq zmm26, zmm26, zmm26
+	vpxorq zmm27, zmm27, zmm27
+	vpxorq zmm28, zmm28, zmm28
+	vpxorq zmm29, zmm29, zmm29
+	vpxorq zmm30, zmm30, zmm30
+	vpxorq zmm31, zmm31, zmm31
+	xor r11d, r11d
+	sub rsp, 8
+	test byte ptr [rsp], 0
+	mov QWORD PTR [rsp], r11
+	sub rsp, 32
+	test byte ptr [rsp], 0
+	vmovdqu YMMWORD PTR [rsp], ymm0
+	add rsp, 32
+	add rsp, 8
+	mov eax, eax
+	xor ecx, ecx
+	xor edx, edx
+	xor esi, esi
+	xor edi, edi
+	xor r8d, r8d
+	xor r9d, r9d
+	xor r10d, r10d
+	kxorw k1, k1, k1
+	kxorw k2, k2, k2
+	kxorw k3, k3, k3
+	kxorw k4, k4, k4
+	kxorw k5, k5, k5
+	kxorw k6, k6, k6
+	kxorw k7, k7, k7
+	add rsp, 8
+	pop rbp
+	ret
+	.p2align 6
+
 vg_ecdh_p384_avx2:
 	push rbp
 	mov rbp, rsp

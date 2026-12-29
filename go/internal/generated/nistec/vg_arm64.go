@@ -118,7 +118,7 @@ func vgECDHP384(out *[48]byte, d *[48]byte, peer *[97]byte, scratch *[1024]uint6
 //   - out must be valid for reads and writes of 66 bytes.
 //   - d must be valid for reads of 66 bytes.
 //   - peer must be valid for reads of 133 bytes.
-//   - scratch must be valid for reads and writes of 8192 bytes.
+//   - scratch must be valid for reads and writes of 5952 bytes.
 //   - The contents of scratch on return are unspecified and may contain
 //     secrets; the caller must destroy them after use.
 //   - out and scratch must not overlap each other, d or peer (distinct Go
@@ -128,7 +128,7 @@ func vgECDHP384(out *[48]byte, d *[48]byte, peer *[97]byte, scratch *[1024]uint6
 //     object does).
 //
 //go:noescape
-func vgECDHP521(out *[66]byte, d *[66]byte, peer *[133]byte, scratch *[1024]uint64) (ret uint32)
+func vgECDHP521(out *[66]byte, d *[66]byte, peer *[133]byte, scratch *[744]uint64) (ret uint32)
 
 // vgECDSAP384Verify implements ECDSA signature verification over P-384 (FIPS
 // 186-5 §6.4.2): whether the signature at sig (r then s, 48 bytes each, most
@@ -188,7 +188,7 @@ func vgECDSAP384Verify(public *[97]byte, digest []byte, sig *[96]byte, scratch *
 //   - public must be valid for reads of 133 bytes.
 //   - digest must be valid for reads of digest_len bytes.
 //   - sig must be valid for reads of 132 bytes.
-//   - scratch must be valid for reads and writes of 8192 bytes.
+//   - scratch must be valid for reads and writes of 5952 bytes.
 //   - The contents of scratch on return are unspecified; the caller may reuse
 //     or destroy them.
 //   - scratch must not overlap public, digest or sig (distinct Go objects never
@@ -198,7 +198,7 @@ func vgECDSAP384Verify(public *[97]byte, digest []byte, sig *[96]byte, scratch *
 //     space (no Go object does).
 //
 //go:noescape
-func vgECDSAP521Verify(public *[133]byte, digest []byte, sig *[132]byte, scratch *[1024]uint64) (ret uint32)
+func vgECDSAP521Verify(public *[133]byte, digest []byte, sig *[132]byte, scratch *[744]uint64) (ret uint32)
 
 // ECP384PublicKeyAuto implements P-384 public-key derivation (FIPS 186-5 §A.2,
 // SP 800-56A §5.6.1.2): writes the public key Q = dG of the private key d at d
@@ -322,7 +322,7 @@ func ECDHP384Auto(out *[48]byte, d *[48]byte, peer *[97]byte, scratch *[1024]uin
 //   - out must be valid for reads and writes of 66 bytes.
 //   - d must be valid for reads of 66 bytes.
 //   - peer must be valid for reads of 133 bytes.
-//   - scratch must be valid for reads and writes of 8192 bytes.
+//   - scratch must be valid for reads and writes of 5952 bytes.
 //   - The contents of scratch on return are unspecified and may contain
 //     secrets; the caller must destroy them after use.
 //   - out and scratch must not overlap each other, d or peer (distinct Go
@@ -330,7 +330,7 @@ func ECDHP384Auto(out *[48]byte, d *[48]byte, peer *[97]byte, scratch *[1024]uin
 //   - None of out, d, peer and scratch may overlap the 96 bytes of stack below
 //     the stack pointer, or wrap around the end of the address space (no Go
 //     object does).
-func ECDHP521Auto(out *[66]byte, d *[66]byte, peer *[133]byte, scratch *[1024]uint64) uint32 {
+func ECDHP521Auto(out *[66]byte, d *[66]byte, peer *[133]byte, scratch *[744]uint64) uint32 {
 	return vgECDHP521(out, d, peer, scratch)
 }
 
@@ -396,7 +396,7 @@ func ECDSAP384VerifyAuto(public *[97]byte, digest []byte, sig *[96]byte, scratch
 //   - public must be valid for reads of 133 bytes.
 //   - digest must be valid for reads of digest_len bytes.
 //   - sig must be valid for reads of 132 bytes.
-//   - scratch must be valid for reads and writes of 8192 bytes.
+//   - scratch must be valid for reads and writes of 5952 bytes.
 //   - The contents of scratch on return are unspecified; the caller may reuse
 //     or destroy them.
 //   - scratch must not overlap public, digest or sig (distinct Go objects never
@@ -404,6 +404,6 @@ func ECDSAP384VerifyAuto(public *[97]byte, digest []byte, sig *[96]byte, scratch
 //   - None of public, digest, sig and scratch may overlap the 240 bytes of
 //     stack below the stack pointer, or wrap around the end of the address
 //     space (no Go object does).
-func ECDSAP521VerifyAuto(public *[133]byte, digest []byte, sig *[132]byte, scratch *[1024]uint64) uint32 {
+func ECDSAP521VerifyAuto(public *[133]byte, digest []byte, sig *[132]byte, scratch *[744]uint64) uint32 {
 	return vgECDSAP521Verify(public, digest, sig, scratch)
 }

@@ -422,6 +422,10 @@ theorem push_unreached {D : Nat} {s s₁ : State} {i : Instr} (hA : Unreached X 
       exact hA.word (n := (s.gpr r).toNat + 16) (by omega) hv
   | _ => simp only [push, reduceCtorEq] at h
 
+-- Not `:= rfl`, so that `simp` rewrites with it and leaves the kernel no states to compare.
+theorem State.write_withMem (s : State) (m : Mem) (sz : Size) (r : Reg) (v : BitVec sz.bits) :
+    (s.withMem m).write sz r v = (s.write sz r v).withMem m := by cases s; rfl
+
 /-- Closing a frame, with other bytes in `X`. -/
 theorem pop_unreached {D : Nat} {j : Instr} {s₁ s₂ s' : State} (hA : Unreached X D s₂) {m₁ m₂ : Mem}
     (hm : AgreeOff X s₂.mem m₂) (hX : ∀ x, (popReads s₁).Contains x 1 → ¬ X x)
@@ -445,6 +449,7 @@ theorem pop_unreached {D : Nat} {j : Instr} {s₁ s₂ s' : State} (hA : Unreach
     rw [hc.1] at hread
     refine ⟨_, ?_, hm.lose _ _ _⟩
     simp only [State.withMem_sp, State.withMem_wr, hc, and_self, ite_true, State.withMem_mem, ← hread]
+    simp only [State.write_withMem]
     rfl
   | popPair t1 t2 bytes =>
     simp only [pop] at h ⊢
@@ -459,6 +464,7 @@ theorem pop_unreached {D : Nat} {j : Instr} {s₁ s₂ s' : State} (hA : Unreach
     refine ⟨_, ?_, hm.lose _ _ _⟩
     simp only [State.withMem_sp, State.withMem_wr, hc, ne_eq, not_false_eq_true, and_self, ite_true,
       State.withMem_mem, ← hread₁, ← hread₂]
+    simp only [State.write_withMem]
     rfl
   | ldrLrPost bytes =>
     simp only [pop] at h ⊢
@@ -470,6 +476,7 @@ theorem pop_unreached {D : Nat} {j : Instr} {s₁ s₂ s' : State} (hA : Unreach
     rw [hc.2.2.2.1] at hread
     refine ⟨_, ?_, hm.lose _ _ _⟩
     simp only [State.withMem_sp, State.withMem_wr, hc, and_self, ite_true, State.withMem_mem, ← hread]
+    simp only [State.write_withMem]
     rfl
   | ldurFp =>
     simp only [pop] at h ⊢
@@ -481,6 +488,7 @@ theorem pop_unreached {D : Nat} {j : Instr} {s₁ s₂ s' : State} (hA : Unreach
     rw [hc.1] at hread
     refine ⟨_, ?_, hm.lose _ _ _⟩
     simp only [State.withMem_sp, State.withMem_wr, hc, and_self, ite_true, State.withMem_mem, ← hread]
+    simp only [State.write_withMem]
     rfl
   | freeDyn tmp =>
     simp only [pop] at h ⊢

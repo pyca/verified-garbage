@@ -1,5 +1,8 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
+public import VerifiedGarbage.Proof.Scrypt.Local
+meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 public import VerifiedGarbage.Proof.Framework.X86.ScrubCall
 public import VerifiedGarbage.Proof.Framework.X86.ScrubProved
 public import VerifiedGarbage.Proof.Framework.Registration
@@ -101,17 +104,21 @@ theorem scrypt_scrub (v : Proof.Sha256.X86.Variants.Backend) :
 meets its contract in constant time and returns without secret residue. -/
 theorem scrypt_scrubbed (v : Proof.Sha256.X86.Variants.Backend) :
     VerifiedScrubbed target (Impl.Scrypt.X86.Fn.scrypt (pbkName v) (pbkOf v))
-      (Spec.Scrypt.scryptContract X86.abi 116) 0 :=
-  verifiedScrubbedAll (api := Spec.Scrypt.scryptApi)
-    { suffix := v.suffix
-      code := Impl.Scrypt.X86.scrypt (pbkName v) (pbkOf v)
-      verified := scrypt_verified v
-      spSafe := scrypt_spSafe v }
-    (scryptOut _) (hs := scrypt_scrub v)
+      (Spec.Scrypt.scryptContract X86.abi (116 + 64)) 0 :=
+  framedWipedOf (Scrypt.scrypt_local X86.abi) (by x86_frame_sat [0, 0, 0, 0, 1, 0, 1, 0, 2, 0, 17, 0, 1]
+    using ⟨by decide, by decide, by decide, by decide, by decide, by decide⟩)
+    (hc := (Frameable.of_scrub (scrypt_scrub v) (scrypt_spSafe v)).scrubAll _) <|
+    verifiedScrubbedAll (api := Spec.Scrypt.scryptApi)
+      { suffix := v.suffix
+        code := Impl.Scrypt.X86.scrypt (pbkName v) (pbkOf v)
+        verified := scrypt_verified v
+        spSafe := scrypt_spSafe v }
+      (scryptOut _) (hs := scrypt_scrub v)
 
 /-- No instruction of `vg_scrypt` as emitted writes `esp`. -/
 theorem scrypt_spSafeFn (v : Proof.Sha256.X86.Variants.Backend) :
     (Impl.Scrypt.X86.Fn.scrypt (pbkName v) (pbkOf v)).all (fun i => !isa.writesSp i) = true :=
-  scrubAll_spSafe (scrypt_spSafe v)
+  X86.Scrub.framedWiped_spSafe <|
+    scrubAll_spSafe (scrypt_spSafe v)
 
 end VG.Proof.Scrypt.X86.Scrub

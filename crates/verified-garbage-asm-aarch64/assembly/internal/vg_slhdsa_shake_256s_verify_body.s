@@ -192,7 +192,7 @@ vg_slhdsa_shake_256s_verify_body:
 	add x0, x19, #0
 	add x1, x24, #32
 	add x2, x23, #0
-	bl {vg_slhdsa_shake_forspk_256s_shared}
+	bl {vg_slhdsa_forspk_256s_shared}
 	movz x21, #0, lsl #0
 	movz x20, #10592, lsl #0
 	add x20, x24, x20
@@ -227,7 +227,7 @@ vg_slhdsa_shake_256s_verify_body:
 	add x0, x19, #0
 	add x1, x23, #0
 	add x2, x20, #0
-	bl {vg_slhdsa_shake_xmsspk_256s_shared}
+	bl {vg_slhdsa_xmsspk_256s_shared}
 	add x20, x20, #2400
 	movz x11, #255, lsl #0
 	and x23, x22, x11

@@ -1,5 +1,8 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
+import VerifiedGarbage.Proof.Sha1.Local
+meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 public import VerifiedGarbage.Proof.Pbkdf2.Contract
 public import VerifiedGarbage.Proof.Hmac.Contract
 public import VerifiedGarbage.TCB.Registration
@@ -411,20 +414,26 @@ theorem iterate : Verified X86.target v.M.iterate (Proof.Pbkdf2.Instance.iterate
 without secret residue (`StreamFn.scrubbed`). -/
 theorem update_scrubbed :
     VerifiedScrubbed X86.target (Impl.Sha1.X86.Fn.update v.stream.upd)
-      (Spec.Sha1.updateApi.contract X86.abi (20 + 188)) (Spec.Sha1.updateApi.sig.retBits 32) :=
-  v.update.scrubbed
+      (Spec.Sha1.updateApi.contract X86.abi (20 + 188 + 32)) (Spec.Sha1.updateApi.sig.retBits 32) :=
+  X86.Scrub.framedWipedOf (Proof.Sha1.update_local X86.abi) (by x86_frame_sat)
+    (hc := (X86.Scrub.Frameable.of_scrub v.update.scrub v.update.spSafe).scrubAll _) (hK := v.update.ofSig) <|
+    v.update.scrubbed
 
 theorem update_spSafe : (Impl.Sha1.X86.Fn.update v.stream.upd).all (fun i => !isa.writesSp i) = true :=
-  X86.Scrub.scrubAll_spSafe v.update.spSafe
+  X86.Scrub.framedWiped_spSafe <|
+    X86.Scrub.scrubAll_spSafe v.update.spSafe
 
 /-- `vg_sha1_finalize` as emitted with `v`'s streaming `finalize`, likewise. -/
 theorem finalize_scrubbed :
     VerifiedScrubbed X86.target (Impl.Sha1.X86.Fn.finalize v.stream.fin)
-      (Spec.Sha1.finalizeApi.contract X86.abi (20 + 184)) (Spec.Sha1.finalizeApi.sig.retBits 32) :=
-  v.finalize.scrubbed
+      (Spec.Sha1.finalizeApi.contract X86.abi (20 + 184 + 32)) (Spec.Sha1.finalizeApi.sig.retBits 32) :=
+  X86.Scrub.framedWipedOf (Proof.Sha1.finalize_local X86.abi) (by x86_frame_sat)
+    (hc := (X86.Scrub.Frameable.of_scrub v.finalize.scrub v.finalize.spSafe).scrubAll _) (hK := v.finalize.ofSig) <|
+    v.finalize.scrubbed
 
 theorem finalize_spSafe : (Impl.Sha1.X86.Fn.finalize v.stream.fin).all (fun i => !isa.writesSp i) = true :=
-  X86.Scrub.scrubAll_spSafe v.finalize.spSafe
+  X86.Scrub.framedWiped_spSafe <|
+    X86.Scrub.scrubAll_spSafe v.finalize.spSafe
 
 end Backend
 

@@ -1,5 +1,8 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
+public import VerifiedGarbage.Proof.ChaCha20.Local
+meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 public import VerifiedGarbage.Impl.ChaCha20.X86.Stream
 public import VerifiedGarbage.Proof.ChaCha20.X86.Stream.Apply
 public import VerifiedGarbage.Proof.ChaCha20.X86.Stream.Init
@@ -409,18 +412,21 @@ theorem setNonce_scrubbed :
 
 /-- `vg_chacha20_apply`, calling the implementation `v` of `vg_chacha20_xor`, as emitted. -/
 theorem apply_scrubbed (v : XorImpl) :
-    VerifiedScrubbed target (Impl.ChaCha20.X86.Fn.apply v.callee) (applyContract X86.abi 32) 32 :=
-  verifiedScrubbedAll (api := applyApi)
-    { suffix := v.suffix
-      code := Impl.ChaCha20.X86.Stream.apply v.callee
-      stack := 32
-      verified := Proof.ChaCha20.X86.Stream.apply_verified v
-      spSafe := Proof.ChaCha20.X86.Stream.apply_spSafe v }
-    (applyOut _) (hs := apply_scrub v)
+    VerifiedScrubbed target (Impl.ChaCha20.X86.Fn.apply v.callee) (applyContract X86.abi (32 + 32)) 32 :=
+  framedWipedOf (Proof.ChaCha20.apply_local X86.abi) (by x86_frame_sat)
+    (hc := (Frameable.of_scrub (apply_scrub v) (Proof.ChaCha20.X86.Stream.apply_spSafe v)).scrubAll _) <|
+    verifiedScrubbedAll (api := applyApi)
+      { suffix := v.suffix
+        code := Impl.ChaCha20.X86.Stream.apply v.callee
+        stack := 32
+        verified := Proof.ChaCha20.X86.Stream.apply_verified v
+        spSafe := Proof.ChaCha20.X86.Stream.apply_spSafe v }
+      (applyOut _) (hs := apply_scrub v)
 
 /-- `vg_chacha20_apply` as emitted never writes `esp` but by its frames. -/
 theorem apply_spSafe (v : XorImpl) :
     (Impl.ChaCha20.X86.Fn.apply v.callee).all (fun i => !X86.isa.writesSp i) = true :=
-  scrubAll_spSafe (Proof.ChaCha20.X86.Stream.apply_spSafe v)
+  X86.Scrub.framedWiped_spSafe <|
+    scrubAll_spSafe (Proof.ChaCha20.X86.Stream.apply_spSafe v)
 
 end VG.Proof.ChaCha20.X86.Scrub

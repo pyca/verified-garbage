@@ -199,6 +199,202 @@ call {vg_ecdsa_p384_verify_tail_adx}
     )
 }
 
+/// The CPU features `vg_ecdsa_p384_verify_ifma_zmm` requires (`Artifact.features`).
+pub const VG_ECDSA_P384_VERIFY_IFMA_ZMM_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::BMI2 | verified_garbage_cpu::feature::ADX | verified_garbage_cpu::feature::AVX512VL | verified_garbage_cpu::feature::AVX512IFMA | verified_garbage_cpu::feature::AVX512BW);
+
+/// ECDSA signature verification over P-384 (FIPS 186-5 §6.4.2): whether the signature at `sig` (`r` then `s`, 48 bytes each, most significant first) of the hash at `digest` (`digest_len` bytes, the hash function's output, of any length; `e` is its leftmost 384 bits, or all of it if it is shorter) verifies with the public key at `public`, which must be a valid public key in the uncompressed form of SEC 1 §2.3.3 (`04`, then `x` and `y` in 48 bytes each, most significant first, both below `p`, on the curve; SP 800-56A §5.6.2.3.3). Returns 1 if it does, and 0 if it does not or the public key is not valid.
+///
+/// Contract: `VG.Spec.Ecdsa.Instance.verifyHashContract`. Every input is public: timing may depend on the pointers, `digest_len` and the contents of `public`, `digest` and `sig`.
+///
+/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+///
+/// # Safety
+///
+/// * `public` must be valid for reads of 97 bytes.
+/// * `digest` must be valid for reads of `digest_len` bytes.
+/// * `sig` must be valid for reads of 96 bytes.
+/// * `scratch` must be valid for reads and writes of 8192 bytes.
+/// * The contents of `scratch` on return are unspecified; the caller may reuse or destroy them.
+/// * `scratch` must not overlap `public`, `digest` or `sig` (distinct Rust objects never do).
+/// * None of `public`, `digest`, `sig` and `scratch` may overlap the return address on the stack or the 144 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `avx`, `avx512f`, `bmi2`, `adx`, `avx512vl`, `avx512ifma` and `avx512bw` target features.
+#[unsafe(naked)]
+pub(crate) unsafe extern "sysv64" fn vg_ecdsa_p384_verify_ifma_zmm(public: *const [u8; 97], digest: *const u8, digest_len: usize, sig: *const [u8; 96], scratch: *mut [u64; 1024]) -> u32 {
+    core::arch::naked_asm!(
+        r#".base64 "VUiJ5UiD7Aj2BCQASIPsWPYEJABJieFJg8EISIP6MA=="
+jb 20f
+.base64 "TYnLujAAAAA="
+22:
+.base64 "RA+2FkWIE0iDxgFJg8MBSIPqAQ=="
+jne 22b
+jmp 21f
+20:
+.base64 "RTHSQbtIAAAA"
+23:
+.base64 "SYPrAUeIFBk="
+jne 23b
+.base64 "TYnLSYPDMEkp00iF0g=="
+je 24f
+25:
+.base64 "RA+2FkWIE0iDxgFJg8MBSIPqAQ=="
+jne 25b
+24:
+21:
+.base64 "TInOSInKTInBSYnISYn5SInRSYnSSYPCMEiJ+kiDwgE="
+call {vg_p384_setup}
+.base64 "SYtCKEgPyEiJh+AFAABJi0IgSA/ISImH6AUAAEmLQhhID8hIiYfwBQAASYtCEEgPyEiJh/gFAABJi0IISA/ISImHAAYAAEmLAkgPyEiJhwgGAAA="
+call {vg_p384_peer}
+call {vg_p384_check_point_adx}
+call {vg_ecdsa_p384_verify_scalars_adx}
+.base64 "QblwAwAAQbhwAAAA"
+call {vg_p384_copy}
+.base64 "QbmgAwAAQbgwBwAA"
+call {vg_p384_copy}
+.base64 "SLhF3I/oiWDUbkiJh9APAABIuHvDDRdeNjuHSImH4AUAAEi4RuFzDEc+3XVIiYfoBQAASLh7vuyHj1NwF0iJh/AFAABIuBj4LeZYVbpISImH+AUAAEi4aqCuRDNB0dtIiYcABgAASLiC/Qn5zVkJcEiJhwgGAAA="
+call {vg_inv6_ifma}
+call {vg_ecdsa_p384_verify_uv_adx}
+.base64 "QblABgAAQbigBgAA"
+call {vg_p384_copy}
+.base64 "SIuHEAYAAEiJh3AGAABIi4cYBgAASImHeAYAAEiLhyAGAABIiYeICAAASIuHKAYAAEiJh5AIAABIi4cwBgAASImHmAgAAEiLhzgGAABIiYegCAAAQbkQBgAAQbjQBgAA"
+call {vg_p384_copy}
+.base64 "SIuHEAYAAEiD4AGIh7AIAABIi5fQBgAASAuX2AYAAEgLl+AGAABIC5foBgAASAuX8AYAAEgLl/gGAAAxyUgp0UgZ0kiJl6gIAAA="
+call {vg_p384_comb6_zmm}
+.base64 "QbmAGgAAQbjgAgAA"
+call {vg_p384_copy}
+.base64 "QbmwGgAAQbgQAwAA"
+call {vg_p384_copy}
+.base64 "QbngGgAAQbhAAwAA"
+call {vg_p384_copy}
+.base64 "QbkQBgAAQbhABgAA"
+call {vg_p384_copy}
+call {vg_p384_mul_base_ifma}
+.base64 "SIuXQAYAAEgLl0gGAABIC5dQBgAASAuXWAYAAEgLl2AGAABIC5doBgAAMclIKdFIGdJIidFBueACAABBuNAAAABBu+ACAAA="
+call {vg_p384_select}
+.base64 "QbkQAwAAQbgwAQAAQbsQAwAA"
+call {vg_p384_select}
+.base64 "QblAAwAAQbjQAAAAQbtAAwAA"
+call {vg_p384_select}
+.base64 "SIuPqAgAAEG5gBoAAEG40AAAAEG7gBoAAA=="
+call {vg_p384_select}
+.base64 "QbmwGgAAQbgwAQAAQbuwGgAA"
+call {vg_p384_select}
+.base64 "QbngGgAAQbjQAAAAQbvgGgAA"
+call {vg_p384_select}
+.base64 "SLjMLUGdcYgRCEiJh+AFAABIuOwyTHrYrSn3SImH6AUAAEi4LgIgGZsg8ndIiYfwBQAASLjiipOU7ks340iJh/gFAABIuJQgAh/0ISu2SImHAAYAAEi4+b9PYEsRCM1IiYcIBgAAvpAEAAC64AIAALmAGgAA"
+call {vg_p384_mul_mod_p_adx}
+.base64 "vsAEAAC6EAMAALmwGgAA"
+call {vg_p384_mul_mod_p_adx}
+.base64 "vvAEAAC6QAMAALngGgAA"
+call {vg_p384_mul_mod_p_adx}
+.base64 "viAFAAC64AIAALkQAwAA"
+call {vg_p384_add}
+.base64 "vlAFAAC6gBoAALmwGgAA"
+call {vg_p384_add}
+.base64 "viAFAAC6IAUAALlQBQAA"
+call {vg_p384_mul_mod_p_adx}
+.base64 "vlAFAAC6kAQAALnABAAA"
+call {vg_p384_add}
+.base64 "viAFAAC6IAUAALlQBQAA"
+call {vg_p384_sub}
+.base64 "vlAFAAC6EAMAALlAAwAA"
+call {vg_p384_add}
+.base64 "vnADAAC6sBoAALngGgAA"
+call {vg_p384_add}
+.base64 "vlAFAAC6UAUAALlwAwAA"
+call {vg_p384_mul_mod_p_adx}
+.base64 "vnADAAC6wAQAALnwBAAA"
+call {vg_p384_add}
+.base64 "vlAFAAC6UAUAALlwAwAA"
+call {vg_p384_sub}
+.base64 "vnADAAC64AIAALlAAwAA"
+call {vg_p384_add}
+.base64 "vqADAAC6gBoAALngGgAA"
+call {vg_p384_add}
+.base64 "vnADAAC6cAMAALmgAwAA"
+call {vg_p384_mul_mod_p_adx}
+.base64 "vqADAAC6kAQAALnwBAAA"
+call {vg_p384_add}
+.base64 "vqADAAC6cAMAALmgAwAA"
+call {vg_p384_sub}
+.base64 "vtADAAC64AUAALnwBAAA"
+call {vg_p384_mul_mod_p_adx}
+.base64 "vnADAAC6oAMAALnQAwAA"
+call {vg_p384_sub}
+.base64 "vtADAAC6cAMAALlwAwAA"
+call {vg_p384_add}
+.base64 "vnADAAC6cAMAALnQAwAA"
+call {vg_p384_add}
+.base64 "vtADAAC6wAQAALlwAwAA"
+call {vg_p384_sub}
+.base64 "vnADAAC6wAQAALlwAwAA"
+call {vg_p384_add}
+.base64 "vqADAAC64AUAALmgAwAA"
+call {vg_p384_mul_mod_p_adx}
+.base64 "vsAEAAC68AQAALnwBAAA"
+call {vg_p384_add}
+.base64 "vvAEAAC6wAQAALnwBAAA"
+call {vg_p384_add}
+.base64 "vqADAAC6oAMAALnwBAAA"
+call {vg_p384_sub}
+.base64 "vqADAAC6oAMAALmQBAAA"
+call {vg_p384_sub}
+.base64 "vsAEAAC6oAMAALmgAwAA"
+call {vg_p384_add}
+.base64 "vqADAAC6wAQAALmgAwAA"
+call {vg_p384_add}
+.base64 "vsAEAAC6kAQAALmQBAAA"
+call {vg_p384_add}
+.base64 "vpAEAAC6wAQAALmQBAAA"
+call {vg_p384_add}
+.base64 "vpAEAAC6kAQAALnwBAAA"
+call {vg_p384_sub}
+.base64 "vsAEAAC6UAUAALmgAwAA"
+call {vg_p384_mul_mod_p_adx}
+.base64 "vvAEAAC6kAQAALmgAwAA"
+call {vg_p384_mul_mod_p_adx}
+.base64 "vqADAAC6cAMAALnQAwAA"
+call {vg_p384_mul_mod_p_adx}
+.base64 "vqADAAC6oAMAALnwBAAA"
+call {vg_p384_add}
+.base64 "vnADAAC6IAUAALlwAwAA"
+call {vg_p384_mul_mod_p_adx}
+.base64 "vnADAAC6cAMAALnABAAA"
+call {vg_p384_sub}
+.base64 "vtADAAC6UAUAALnQAwAA"
+call {vg_p384_mul_mod_p_adx}
+.base64 "vsAEAAC6IAUAALmQBAAA"
+call {vg_p384_mul_mod_p_adx}
+.base64 "vtADAAC60AMAALnABAAA"
+call {vg_p384_add}
+.base64 "vuACAAC6cAMAALnQAwAA"
+call {vg_p384_mul_mod_p_adx}
+.base64 "vpAEAAC60AMAALnQAwAA"
+call {vg_p384_mul_mod_p_adx}
+.base64 "vhADAAC6oAMAALmQBAAA"
+call {vg_p384_mul_mod_p_adx}
+.base64 "QblAAwAAQbjQAwAA"
+call {vg_p384_copy}
+.base64 "SIuHcAYAAEiJhxAGAABIi4d4BgAASImHGAYAAEiLh4gIAABIiYcgBgAASIuHkAgAAEiJhygGAABIi4eYCAAASImHMAYAAEiLh6AIAABIiYc4BgAA"
+call {vg_ecdsa_p384_verify_tail_adx}
+.base64 "SIPEWMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiD7Hj2BCQAxf5/RCRYxf5/RCQ4xf5/RCQY8w9/RCQITIkcJEiDxHhIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sX0R8nF7EfSxeRH28XcR+TF1EftxcxH9sXER/9Ig8QIXcM="
+.p2align 6"#,
+        vg_p384_setup = sym super::ec_p384::vg_p384_setup::vg_p384_setup,
+        vg_p384_peer = sym super::ec_p384_compressed::vg_p384_peer::vg_p384_peer,
+        vg_p384_check_point_adx = sym super::ec_p384_compressed::vg_p384_check_point_adx::vg_p384_check_point_adx,
+        vg_ecdsa_p384_verify_scalars_adx = sym super::ecdsa_p384::vg_ecdsa_p384_verify_scalars_adx::vg_ecdsa_p384_verify_scalars_adx,
+        vg_p384_copy = sym super::ec_p384::vg_p384_copy::vg_p384_copy,
+        vg_inv6_ifma = sym super::ec_p384::vg_inv6_ifma::vg_inv6_ifma,
+        vg_ecdsa_p384_verify_uv_adx = sym super::ecdsa_p384::vg_ecdsa_p384_verify_uv_adx::vg_ecdsa_p384_verify_uv_adx,
+        vg_p384_comb6_zmm = sym super::ecdh_p384::vg_p384_comb6_zmm::vg_p384_comb6_zmm,
+        vg_p384_mul_base_ifma = sym super::ec_p384::vg_p384_mul_base_ifma::vg_p384_mul_base_ifma,
+        vg_p384_select = sym super::ec_p384::vg_p384_select::vg_p384_select,
+        vg_p384_mul_mod_p_adx = sym super::ec_p384::vg_p384_mul_mod_p_adx::vg_p384_mul_mod_p_adx,
+        vg_p384_add = sym super::ec_p384::vg_p384_add::vg_p384_add,
+        vg_p384_sub = sym super::ec_p384::vg_p384_sub::vg_p384_sub,
+        vg_ecdsa_p384_verify_tail_adx = sym super::ecdsa_p384::vg_ecdsa_p384_verify_tail_adx::vg_ecdsa_p384_verify_tail_adx,
+    )
+}
+
 /// The CPU features `vg_ecdsa_p384_verify_avx2` requires (`Artifact.features`).
 pub const VG_ECDSA_P384_VERIFY_AVX2_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX2);
 

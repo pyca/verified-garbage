@@ -17,11 +17,11 @@
 /// * `outer` must be valid for reads and writes of 80 bytes.
 /// * `key` must be valid for reads of `key_len` bytes.
 /// * `inner` and `outer` must not overlap each other or `key` (distinct Rust objects never do).
-/// * None of `inner`, `outer` and `key` may overlap the arguments on the stack, overlap the return address on the stack or the 1124 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `inner`, `outer` and `key` may overlap the arguments on the stack, overlap the return address on the stack or the 1156 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_hmac_md5_init(inner: *mut [u8; 80], outer: *mut [u8; 80], key: *const u8, key_len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "i0QkEIP4QQ=="
+        r#".base64 "VYnljWQk5PYEJACLRCQkiUQkBItEJCiJRCQIi0QkLIlEJAyLRCQwiUQkEItEJBCD+EE="
 jae 20f
 .base64 "jaQkaP7///YEJACLhCScAQAAiUQkBIuEJKABAACJRCQIi4QkpAEAAIlEJAyLhCSoAQAAiUQkEIngg8AYiUQkFItEJBSJWHCJcHSJeHiLXCQEi3QkCFM="
 call {vg_md5_init_core}
@@ -43,7 +43,7 @@ call {vg_md5_compress}
 26:
 .base64 "g+lA8w9/AfMPf0EQ8w9/QSDzD39BMDnh"
 jne 26b
-.base64 "uQAAAACNpCRkBAAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
+.base64 "uQAAAACNpCRkBAAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/+JTCQEiUwkCIlMJAyJTCQQjWQkHF3D"
 20:
 .base64 "jaQk6Pv///YEJACLhCQcBAAAiUQkBIuEJCAEAACJRCQIi4QkJAQAAIlEJAyLhCQoBAAAiUQkEIngg8AYiUQkFItEJBSJmIABAACJsIQBAACJuIgBAACJw4tMJBCD+UE="
 jae 24f
@@ -86,15 +86,15 @@ jmp 21b
 /// * `out` must be valid for reads and writes of 16 bytes.
 /// * The contents of `inner` on return are unspecified.
 /// * `inner` and `out` must not overlap each other or `outer` (distinct Rust objects never do).
-/// * None of `inner`, `outer` and `out` may overlap the arguments on the stack, overlap the return address on the stack or the 460 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `inner`, `outer` and `out` may overlap the arguments on the stack, overlap the return address on the stack or the 492 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_hmac_md5_finalize(inner: *mut [u8; 80], outer: *const [u8; 80], count: u64, out: *mut [u8; 16]) {
     core::arch::naked_asm!(
-        r#".base64 "jaQkZP7///YEJACLhCSgAQAAiUQkBIuEJKQBAACJRCQIi4QkqAEAAIlEJAyLhCSsAQAAiUQkEIuEJLABAACJRCQUieCDwByJRCQYi0QkGIlYcIlwdIl4eInHi1wkBIt0JAiLRCQMi0wkEIn6gcKAAAAAV1JRUFM="
+        r#".base64 "VYnljWQk5PYEJACLRCQkiUQkBItEJCiJRCQIi0QkLIlEJAyLRCQwiUQkEItEJDSJRCQUjaQkZP7///YEJACLhCSgAQAAiUQkBIuEJKQBAACJRCQIi4QkqAEAAIlEJAyLhCSsAQAAiUQkEIuEJLABAACJRCQUieCDwByJRCQYi0QkGIlYcIlwdIl4eInHi1wkBIt0JAiLRCQMi0wkEIn6gcKAAAAAV1JRUFM="
 call {vg_md5_finalize_scratch}
 .base64 "WFhYWFiLDokLi04EiUsEi04IiUsIi04MiUsMi4+AAAAAiUsQi4+EAAAAiUsUi4+IAAAAiUsYi4+MAAAAiUscuYAAAACJSyC5AAAAAIlLJLkAAAAAiUsouQAAAACJSyy5AAAAAIlLMLkAAAAAiUs0uQAAAACJSzi5AAAAAIlLPLkAAAAAiUtAuQAAAACJS0S5gAIAAIlLSLkAAAAAiUtMidiDwBC5AQAAAFdRUFM="
 call {vg_md5_compress}
-.base64 "WFhYWIt0JBSJ8IsLiQiLSwSJSASLSwiJSAiLSwyJSAyJ+ItYcItwdIt4eI2kJJwBAABmD+/AuQAAAACNpCQ0/v//9gQkAPMPfwQk8w9/RCQQ8w9/RCQg8w9/RCQw8w9/RCRA8w9/RCRQ8w9/RCRg8w9/RCRw8w9/hCSAAAAA8w9/hCSQAAAA8w9/hCSgAAAA8w9/hCSwAAAA8w9/hCTAAAAA8w9/hCTQAAAA8w9/hCTgAAAA8w9/hCTwAAAA8w9/hCQAAQAA8w9/hCQQAQAA8w9/hCQgAQAA8w9/hCQwAQAA8w9/hCRAAQAA8w9/hCRQAQAA8w9/hCRgAQAA8w9/hCRwAQAA8w9/hCSAAQAA8w9/hCSQAQAA8w9/hCSgAQAA8w9/hCSwAQAAiYwkwAEAAImMJMQBAACJjCTIAQAAjaQkzAEAALgAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
+.base64 "WFhYWIt0JBSJ8IsLiQiLSwSJSASLSwiJSAiLSwyJSAyJ+ItYcItwdIt4eI2kJJwBAABmD+/AuQAAAACNpCQ0/v//9gQkAPMPfwQk8w9/RCQQ8w9/RCQg8w9/RCQw8w9/RCRA8w9/RCRQ8w9/RCRg8w9/RCRw8w9/hCSAAAAA8w9/hCSQAAAA8w9/hCSgAAAA8w9/hCSwAAAA8w9/hCTAAAAA8w9/hCTQAAAA8w9/hCTgAAAA8w9/hCTwAAAA8w9/hCQAAQAA8w9/hCQQAQAA8w9/hCQgAQAA8w9/hCQwAQAA8w9/hCRAAQAA8w9/hCRQAQAA8w9/hCRgAQAA8w9/hCRwAQAA8w9/hCSAAQAA8w9/hCSQAQAA8w9/hCSgAQAA8w9/hCSwAQAAiYwkwAEAAImMJMQBAACJjCTIAQAAjaQkzAEAALgAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//iUwkBIlMJAiJTCQMiUwkEIlMJBSNZCQcXcM="
 .p2align 6"#,
         vg_md5_finalize_scratch = sym super::md5::vg_md5_finalize_scratch::vg_md5_finalize_scratch,
         vg_md5_compress = sym super::md5::vg_md5_compress::vg_md5_compress,

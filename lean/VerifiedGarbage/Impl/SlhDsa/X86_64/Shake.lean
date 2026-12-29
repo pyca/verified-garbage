@@ -47,6 +47,8 @@ structure Fns where
   t4name : String
   t4 : Prog isa
   wotsName : String
+  /-- The code of `wotsName`, which computes four leaves. -/
+  wots : Prog isa
   levelsName : String
   xmssName : String
   forsName : String
@@ -63,6 +65,7 @@ def Fns.ofVariant (sfx : String) (t4 : Prog isa) (set : String) : Fns where
   t4name := s!"vg_slhdsa_shake_thash4_n{p.n}{sfx}"
   t4 := t4
   wotsName := s!"vg_slhdsa_shake_wots4_n{p.n}{sfx}"
+  wots := Wots.wotsLeaves4 ⟨p.n, p.len⟩ s!"vg_slhdsa_shake_thash4_n{p.n}{sfx}" t4
   levelsName := s!"vg_slhdsa_shake_levels_n{p.n}{sfx}"
   xmssName := s!"vg_slhdsa_shake_xmss_{set}{sfx}"
   forsName := s!"vg_slhdsa_shake_fors_{set}{sfx}"
@@ -70,9 +73,9 @@ def Fns.ofVariant (sfx : String) (t4 : Prog isa) (set : String) : Fns where
 /-- The layout for `p`. -/
 def layout : Layout := ⟨p.n, p.len⟩
 
-/-- The code of `wotsLeaves4`, `levels`, `xmssTree` and `forsSign` for `p`. -/
+/-- The code of `levels`, `xmssTree` and `forsSign` for `p`. -/
 def levelsCode : Prog isa := Tree.levels (layout p) f.t4name f.t4
-def xmssCode : Prog isa := Xmss.xmssTree (layout p) p.hp f.t4name f.wotsName f.levelsName f.t4
+def xmssCode : Prog isa := Xmss.xmssTree (layout p) p.hp f.t4name f.wotsName f.levelsName f.wots f.t4
 def forsCode : Prog isa := Fors.forsSign (layout p) p.a p.k f.t4name f.levelsName f.t4
 
 /-- Where key generation and signing save the callee-saved registers: past the

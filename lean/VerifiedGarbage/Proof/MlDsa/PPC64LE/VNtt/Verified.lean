@@ -44,37 +44,41 @@ open VG VG.PPC64LE VG.Impl.MlDsa.PPC64LE.VNtt
 
 /-! ## The transpose -/
 
+-- The word that a literal index chooses.
+local macro "which_word" : tactic =>
+  `(tactic| simp only [Nat.reduceLT, Nat.reduceMod, Nat.reduceDiv, Nat.reduceAdd, Nat.reduceSub, Nat.reduceEqDiff, ↓reduceIte])
+
 theorem vword_ca (n m : BitVec 128) {i : Nat} (hi : i < 4) :
     vword (permV n m caC) i = if i % 2 = 0 then vword n (i / 2) else vword m (i / 2) := by
   rcases (by omega_using [hi] : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3) with rfl | rfl | rfl | rfl
-  · rw [vword_permV _ _ _ (k := 0) (by decide) (by decide) (by decide)]; rfl
-  · rw [vword_permV _ _ _ (k := 4) (by decide) (by decide) (by decide)]; rfl
-  · rw [vword_permV _ _ _ (k := 1) (by decide) (by decide) (by decide)]; rfl
-  · rw [vword_permV _ _ _ (k := 5) (by decide) (by decide) (by decide)]; rfl
+  · rw [vword_permV _ _ _ (k := 0) (by decide) (by decide) (by decide)]; which_word
+  · rw [vword_permV _ _ _ (k := 4) (by decide) (by decide) (by decide)]; which_word
+  · rw [vword_permV _ _ _ (k := 1) (by decide) (by decide) (by decide)]; which_word
+  · rw [vword_permV _ _ _ (k := 5) (by decide) (by decide) (by decide)]; which_word
 
 theorem vword_cb (n m : BitVec 128) {i : Nat} (hi : i < 4) :
     vword (permV n m cbC) i = if i % 2 = 0 then vword n (2 + i / 2) else vword m (2 + i / 2) := by
   rcases (by omega_using [hi] : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3) with rfl | rfl | rfl | rfl
-  · rw [vword_permV _ _ _ (k := 2) (by decide) (by decide) (by decide)]; rfl
-  · rw [vword_permV _ _ _ (k := 6) (by decide) (by decide) (by decide)]; rfl
-  · rw [vword_permV _ _ _ (k := 3) (by decide) (by decide) (by decide)]; rfl
-  · rw [vword_permV _ _ _ (k := 7) (by decide) (by decide) (by decide)]; rfl
+  · rw [vword_permV _ _ _ (k := 2) (by decide) (by decide) (by decide)]; which_word
+  · rw [vword_permV _ _ _ (k := 6) (by decide) (by decide) (by decide)]; which_word
+  · rw [vword_permV _ _ _ (k := 3) (by decide) (by decide) (by decide)]; which_word
+  · rw [vword_permV _ _ _ (k := 7) (by decide) (by decide) (by decide)]; which_word
 
 theorem vword_cc (n m : BitVec 128) {i : Nat} (hi : i < 4) :
     vword (permV n m ccC) i = if i < 2 then vword n i else vword m (i - 2) := by
   rcases (by omega_using [hi] : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3) with rfl | rfl | rfl | rfl
-  · rw [vword_permV _ _ _ (k := 0) (by decide) (by decide) (by decide)]; rfl
-  · rw [vword_permV _ _ _ (k := 1) (by decide) (by decide) (by decide)]; rfl
-  · rw [vword_permV _ _ _ (k := 4) (by decide) (by decide) (by decide)]; rfl
-  · rw [vword_permV _ _ _ (k := 5) (by decide) (by decide) (by decide)]; rfl
+  · rw [vword_permV _ _ _ (k := 0) (by decide) (by decide) (by decide)]; which_word
+  · rw [vword_permV _ _ _ (k := 1) (by decide) (by decide) (by decide)]; which_word
+  · rw [vword_permV _ _ _ (k := 4) (by decide) (by decide) (by decide)]; which_word
+  · rw [vword_permV _ _ _ (k := 5) (by decide) (by decide) (by decide)]; which_word
 
 theorem vword_cd (n m : BitVec 128) {i : Nat} (hi : i < 4) :
     vword (permV n m cdC) i = if i < 2 then vword n (i + 2) else vword m i := by
   rcases (by omega_using [hi] : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3) with rfl | rfl | rfl | rfl
-  · rw [vword_permV _ _ _ (k := 2) (by decide) (by decide) (by decide)]; rfl
-  · rw [vword_permV _ _ _ (k := 3) (by decide) (by decide) (by decide)]; rfl
-  · rw [vword_permV _ _ _ (k := 6) (by decide) (by decide) (by decide)]; rfl
-  · rw [vword_permV _ _ _ (k := 7) (by decide) (by decide) (by decide)]; rfl
+  · rw [vword_permV _ _ _ (k := 2) (by decide) (by decide) (by decide)]; which_word
+  · rw [vword_permV _ _ _ (k := 3) (by decide) (by decide) (by decide)]; which_word
+  · rw [vword_permV _ _ _ (k := 6) (by decide) (by decide) (by decide)]; which_word
+  · rw [vword_permV _ _ _ (k := 7) (by decide) (by decide) (by decide)]; which_word
 
 /-- The four vectors of a group, `v8 … v11`. -/
 def tv : Nat → VReg

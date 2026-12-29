@@ -17,11 +17,11 @@
 /// * `iv` must be valid for reads and writes of 8 bytes.
 /// * `data` must be valid for reads and writes of `8 * n` bytes.
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the arguments on the stack, overlap the return address on the stack or the 212 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the arguments on the stack, overlap the return address on the stack or the 244 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_idea_cfb64_encrypt(schedule: *const [u8; 104], iv: *mut [u8; 8], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
-        r#".base64 "jaQkMP////YEJACLhCTUAAAAiUQkBIuEJNgAAACJRCQIi4Qk3AAAAIlEJAyLhCTgAAAAiUQkEIngg8AYiUQkFItEJBSJmIwAAACJsJAAAACJuJQAAACJx4t0JAiLBomHpAAAAItGBImHqAAAAIn+i1QkBIsCiQaLQgSJRgSLQgiJRgiLQgyJRgyLQhCJRhCLQhSJRhSLQhiJRhiLQhyJRhyLQiCJRiCLQiSJRiSLQiiJRiiLQiyJRiyLQjCJRjCLQjSJRjSLQjiJRjiLQjyJRjyLQkCJRkCLQkSJRkSLQkiJRkiLQkyJRkyLQlCJRlCLQlSJRlSLQliJRliLQlyJRlyLQmCJRmCLQmSJRmSLRCQMiYecAAAAi0QkEImHoAAAAIXA"
+        r#".base64 "VYnljWQk5PYEJACLRCQkiUQkBItEJCiJRCQIi0QkLIlEJAyLRCQwiUQkEI2kJDD////2BCQAi4Qk1AAAAIlEJASLhCTYAAAAiUQkCIuEJNwAAACJRCQMi4Qk4AAAAIlEJBCJ4IPAGIlEJBSLRCQUiZiMAAAAibCQAAAAibiUAAAAiceLdCQIiwaJh6QAAACLRgSJh6gAAACJ/otUJASLAokGi0IEiUYEi0IIiUYIi0IMiUYMi0IQiUYQi0IUiUYUi0IYiUYYi0IciUYci0IgiUYgi0IkiUYki0IoiUYoi0IsiUYsi0IwiUYwi0I0iUY0i0I4iUY4i0I8iUY8i0JAiUZAi0JEiUZEi0JIiUZIi0JMiUZMi0JQiUZQi0JUiUZUi0JYiUZYi0JciUZci0JgiUZgi0JkiUZki0QkDImHnAAAAItEJBCJh6AAAACFwA=="
 je 20f
 21:
 .base64 "i7ecAAAAi5egAAAAi4ekAAAAiYeEAAAAi4eoAAAAiYeIAAAA"
@@ -29,7 +29,7 @@ call {vg_idea_modes_crypt}
 .base64 "i7ecAAAAi5egAAAAiwYzh4QAAACJBotGBDOHiAAAAIlGBIsGiYekAAAAi0YEiYeoAAAAg8YIg+oBibecAAAAiZegAAAA"
 jne 21b
 20:
-.base64 "i3QkCIuHpAAAAIkGi4eoAAAAiUYEi5+MAAAAi7eQAAAAi7+UAAAAZg/vwLkAAAAA8w9/RCQY8w9/RCQo8w9/RCQ48w9/RCRI8w9/RCRY8w9/RCRo8w9/RCR48w9/hCSIAAAA8w9/hCSYAAAA8w9/hCSoAAAA8w9/hCS4AAAAiYwkyAAAAImMJMwAAACNpCTQAAAAjaQkLP////YEJAC5AAAAAIkMJIlMJASJTCQIiUwkDIlMJBCJTCQUiUwkGI2kJNQAAAC4AAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
+.base64 "i3QkCIuHpAAAAIkGi4eoAAAAiUYEi5+MAAAAi7eQAAAAi7+UAAAAZg/vwLkAAAAA8w9/RCQY8w9/RCQo8w9/RCQ48w9/RCRI8w9/RCRY8w9/RCRo8w9/RCR48w9/hCSIAAAA8w9/hCSYAAAA8w9/hCSoAAAA8w9/hCS4AAAAiYwkyAAAAImMJMwAAACNpCTQAAAAjaQkLP////YEJAC5AAAAAIkMJIlMJASJTCQIiUwkDIlMJBCJTCQUiUwkGI2kJNQAAAC4AAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/4lMJASJTCQIiUwkDIlMJBCNZCQcXcM="
 .p2align 6"#,
         vg_idea_modes_crypt = sym super::idea::vg_idea_modes_crypt::vg_idea_modes_crypt,
     )
@@ -49,11 +49,11 @@ jne 21b
 /// * `iv` must be valid for reads and writes of 8 bytes.
 /// * `data` must be valid for reads and writes of `8 * n` bytes.
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the arguments on the stack, overlap the return address on the stack or the 212 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the arguments on the stack, overlap the return address on the stack or the 244 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_idea_cfb64_decrypt(schedule: *const [u8; 104], iv: *mut [u8; 8], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
-        r#".base64 "jaQkMP////YEJACLhCTUAAAAiUQkBIuEJNgAAACJRCQIi4Qk3AAAAIlEJAyLhCTgAAAAiUQkEIngg8AYiUQkFItEJBSJmIwAAACJsJAAAACJuJQAAACJx4t0JAiLBomHpAAAAItGBImHqAAAAIn+i1QkBIsCiQaLQgSJRgSLQgiJRgiLQgyJRgyLQhCJRhCLQhSJRhSLQhiJRhiLQhyJRhyLQiCJRiCLQiSJRiSLQiiJRiiLQiyJRiyLQjCJRjCLQjSJRjSLQjiJRjiLQjyJRjyLQkCJRkCLQkSJRkSLQkiJRkiLQkyJRkyLQlCJRlCLQlSJRlSLQliJRliLQlyJRlyLQmCJRmCLQmSJRmSLRCQMiYecAAAAi0QkEImHoAAAAIXA"
+        r#".base64 "VYnljWQk5PYEJACLRCQkiUQkBItEJCiJRCQIi0QkLIlEJAyLRCQwiUQkEI2kJDD////2BCQAi4Qk1AAAAIlEJASLhCTYAAAAiUQkCIuEJNwAAACJRCQMi4Qk4AAAAIlEJBCJ4IPAGIlEJBSLRCQUiZiMAAAAibCQAAAAibiUAAAAiceLdCQIiwaJh6QAAACLRgSJh6gAAACJ/otUJASLAokGi0IEiUYEi0IIiUYIi0IMiUYMi0IQiUYQi0IUiUYUi0IYiUYYi0IciUYci0IgiUYgi0IkiUYki0IoiUYoi0IsiUYsi0IwiUYwi0I0iUY0i0I4iUY4i0I8iUY8i0JAiUZAi0JEiUZEi0JIiUZIi0JMiUZMi0JQiUZQi0JUiUZUi0JYiUZYi0JciUZci0JgiUZgi0JkiUZki0QkDImHnAAAAItEJBCJh6AAAACFwA=="
 je 20f
 21:
 .base64 "i7ecAAAAi5egAAAAi4ekAAAAiYeEAAAAi4eoAAAAiYeIAAAA"
@@ -61,7 +61,7 @@ call {vg_idea_modes_crypt}
 .base64 "i7ecAAAAi5egAAAAiwaJh6QAAACLRgSJh6gAAACLBjOHhAAAAIkGi0YEM4eIAAAAiUYEg8YIg+oBibecAAAAiZegAAAA"
 jne 21b
 20:
-.base64 "i3QkCIuHpAAAAIkGi4eoAAAAiUYEi5+MAAAAi7eQAAAAi7+UAAAAZg/vwLkAAAAA8w9/RCQY8w9/RCQo8w9/RCQ48w9/RCRI8w9/RCRY8w9/RCRo8w9/RCR48w9/hCSIAAAA8w9/hCSYAAAA8w9/hCSoAAAA8w9/hCS4AAAAiYwkyAAAAImMJMwAAACNpCTQAAAAjaQkLP////YEJAC5AAAAAIkMJIlMJASJTCQIiUwkDIlMJBCJTCQUiUwkGI2kJNQAAAC4AAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
+.base64 "i3QkCIuHpAAAAIkGi4eoAAAAiUYEi5+MAAAAi7eQAAAAi7+UAAAAZg/vwLkAAAAA8w9/RCQY8w9/RCQo8w9/RCQ48w9/RCRI8w9/RCRY8w9/RCRo8w9/RCR48w9/hCSIAAAA8w9/hCSYAAAA8w9/hCSoAAAA8w9/hCS4AAAAiYwkyAAAAImMJMwAAACNpCTQAAAAjaQkLP////YEJAC5AAAAAIkMJIlMJASJTCQIiUwkDIlMJBCJTCQUiUwkGI2kJNQAAAC4AAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/4lMJASJTCQIiUwkDIlMJBCNZCQcXcM="
 .p2align 6"#,
         vg_idea_modes_crypt = sym super::idea::vg_idea_modes_crypt::vg_idea_modes_crypt,
     )
@@ -81,11 +81,11 @@ jne 21b
 /// * `iv` must be valid for reads and writes of 8 bytes.
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the arguments on the stack, overlap the return address on the stack or the 212 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the arguments on the stack, overlap the return address on the stack or the 244 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_idea_cfb64_encrypt_final(schedule: *const [u8; 104], iv: *mut [u8; 8], data: *mut u8, len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "jaQkMP////YEJACLhCTUAAAAiUQkBIuEJNgAAACJRCQIi4Qk3AAAAIlEJAyLhCTgAAAAiUQkEIngg8AYiUQkFItEJBSJmIwAAACJsJAAAACJuJQAAACJx4t0JAiLBomHpAAAAItGBImHqAAAAIn+i1QkBIsCiQaLQgSJRgSLQgiJRgiLQgyJRgyLQhCJRhCLQhSJRhSLQhiJRhiLQhyJRhyLQiCJRiCLQiSJRiSLQiiJRiiLQiyJRiyLQjCJRjCLQjSJRjSLQjiJRjiLQjyJRjyLQkCJRkCLQkSJRkSLQkiJRkiLQkyJRkyLQlCJRlCLQlSJRlSLQliJRliLQlyJRlyLQmCJRmCLQmSJRmSLRCQMiYecAAAAi0QkEImHoAAAAIXA"
+        r#".base64 "VYnljWQk5PYEJACLRCQkiUQkBItEJCiJRCQIi0QkLIlEJAyLRCQwiUQkEI2kJDD////2BCQAi4Qk1AAAAIlEJASLhCTYAAAAiUQkCIuEJNwAAACJRCQMi4Qk4AAAAIlEJBCJ4IPAGIlEJBSLRCQUiZiMAAAAibCQAAAAibiUAAAAiceLdCQIiwaJh6QAAACLRgSJh6gAAACJ/otUJASLAokGi0IEiUYEi0IIiUYIi0IMiUYMi0IQiUYQi0IUiUYUi0IYiUYYi0IciUYci0IgiUYgi0IkiUYki0IoiUYoi0IsiUYsi0IwiUYwi0I0iUY0i0I4iUY4i0I8iUY8i0JAiUZAi0JEiUZEi0JIiUZIi0JMiUZMi0JQiUZQi0JUiUZUi0JYiUZYi0JciUZci0JgiUZgi0JkiUZki0QkDImHnAAAAItEJBCJh6AAAACFwA=="
 je 20f
 21:
 .base64 "i7ecAAAAi5egAAAAi4ekAAAAiYeEAAAAi4eoAAAAiYeIAAAA"
@@ -103,7 +103,7 @@ jne 24b
 23:
 jne 21b
 20:
-.base64 "i3QkCIuHpAAAAIkGi4eoAAAAiUYEi5+MAAAAi7eQAAAAi7+UAAAAZg/vwLkAAAAA8w9/RCQY8w9/RCQo8w9/RCQ48w9/RCRI8w9/RCRY8w9/RCRo8w9/RCR48w9/hCSIAAAA8w9/hCSYAAAA8w9/hCSoAAAA8w9/hCS4AAAAiYwkyAAAAImMJMwAAACNpCTQAAAAjaQkLP////YEJAC5AAAAAIkMJIlMJASJTCQIiUwkDIlMJBCJTCQUiUwkGI2kJNQAAAC4AAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
+.base64 "i3QkCIuHpAAAAIkGi4eoAAAAiUYEi5+MAAAAi7eQAAAAi7+UAAAAZg/vwLkAAAAA8w9/RCQY8w9/RCQo8w9/RCQ48w9/RCRI8w9/RCRY8w9/RCRo8w9/RCR48w9/hCSIAAAA8w9/hCSYAAAA8w9/hCSoAAAA8w9/hCS4AAAAiYwkyAAAAImMJMwAAACNpCTQAAAAjaQkLP////YEJAC5AAAAAIkMJIlMJASJTCQIiUwkDIlMJBCJTCQUiUwkGI2kJNQAAAC4AAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/4lMJASJTCQIiUwkDIlMJBCNZCQcXcM="
 .p2align 6"#,
         vg_idea_modes_crypt = sym super::idea::vg_idea_modes_crypt::vg_idea_modes_crypt,
     )
@@ -123,11 +123,11 @@ jne 21b
 /// * `iv` must be valid for reads and writes of 8 bytes.
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the arguments on the stack, overlap the return address on the stack or the 212 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the arguments on the stack, overlap the return address on the stack or the 244 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_idea_cfb64_decrypt_final(schedule: *const [u8; 104], iv: *mut [u8; 8], data: *mut u8, len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "jaQkMP////YEJACLhCTUAAAAiUQkBIuEJNgAAACJRCQIi4Qk3AAAAIlEJAyLhCTgAAAAiUQkEIngg8AYiUQkFItEJBSJmIwAAACJsJAAAACJuJQAAACJx4t0JAiLBomHpAAAAItGBImHqAAAAIn+i1QkBIsCiQaLQgSJRgSLQgiJRgiLQgyJRgyLQhCJRhCLQhSJRhSLQhiJRhiLQhyJRhyLQiCJRiCLQiSJRiSLQiiJRiiLQiyJRiyLQjCJRjCLQjSJRjSLQjiJRjiLQjyJRjyLQkCJRkCLQkSJRkSLQkiJRkiLQkyJRkyLQlCJRlCLQlSJRlSLQliJRliLQlyJRlyLQmCJRmCLQmSJRmSLRCQMiYecAAAAi0QkEImHoAAAAIXA"
+        r#".base64 "VYnljWQk5PYEJACLRCQkiUQkBItEJCiJRCQIi0QkLIlEJAyLRCQwiUQkEI2kJDD////2BCQAi4Qk1AAAAIlEJASLhCTYAAAAiUQkCIuEJNwAAACJRCQMi4Qk4AAAAIlEJBCJ4IPAGIlEJBSLRCQUiZiMAAAAibCQAAAAibiUAAAAiceLdCQIiwaJh6QAAACLRgSJh6gAAACJ/otUJASLAokGi0IEiUYEi0IIiUYIi0IMiUYMi0IQiUYQi0IUiUYUi0IYiUYYi0IciUYci0IgiUYgi0IkiUYki0IoiUYoi0IsiUYsi0IwiUYwi0I0iUY0i0I4iUY4i0I8iUY8i0JAiUZAi0JEiUZEi0JIiUZIi0JMiUZMi0JQiUZQi0JUiUZUi0JYiUZYi0JciUZci0JgiUZgi0JkiUZki0QkDImHnAAAAItEJBCJh6AAAACFwA=="
 je 20f
 21:
 .base64 "i7ecAAAAi5egAAAAi4ekAAAAiYeEAAAAi4eoAAAAiYeIAAAA"
@@ -145,7 +145,7 @@ jne 24b
 23:
 jne 21b
 20:
-.base64 "i3QkCIuHpAAAAIkGi4eoAAAAiUYEi5+MAAAAi7eQAAAAi7+UAAAAZg/vwLkAAAAA8w9/RCQY8w9/RCQo8w9/RCQ48w9/RCRI8w9/RCRY8w9/RCRo8w9/RCR48w9/hCSIAAAA8w9/hCSYAAAA8w9/hCSoAAAA8w9/hCS4AAAAiYwkyAAAAImMJMwAAACNpCTQAAAAjaQkLP////YEJAC5AAAAAIkMJIlMJASJTCQIiUwkDIlMJBCJTCQUiUwkGI2kJNQAAAC4AAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
+.base64 "i3QkCIuHpAAAAIkGi4eoAAAAiUYEi5+MAAAAi7eQAAAAi7+UAAAAZg/vwLkAAAAA8w9/RCQY8w9/RCQo8w9/RCQ48w9/RCRI8w9/RCRY8w9/RCRo8w9/RCR48w9/hCSIAAAA8w9/hCSYAAAA8w9/hCSoAAAA8w9/hCS4AAAAiYwkyAAAAImMJMwAAACNpCTQAAAAjaQkLP////YEJAC5AAAAAIkMJIlMJASJTCQIiUwkDIlMJBCJTCQUiUwkGI2kJNQAAAC4AAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/4lMJASJTCQIiUwkDIlMJBCNZCQcXcM="
 .p2align 6"#,
         vg_idea_modes_crypt = sym super::idea::vg_idea_modes_crypt::vg_idea_modes_crypt,
     )

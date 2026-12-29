@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.X86
 public import VerifiedGarbage.Impl.Scrypt.X86.Scrypt
 public import VerifiedGarbage.Impl.Scrub.X86
 
@@ -19,9 +20,12 @@ namespace VG.Impl.Scrypt.X86.Fn
 
 open VG.X86
 
-/-- `vg_scrypt`, calling `pbk` named `pbkName`, as emitted. -/
-def scrypt (pbkName : String) (pbk : Prog isa) : Prog isa :=
+/-- `scrypt` without its frame record. -/
+def scryptBody (pbkName : String) (pbk : Prog isa) : Prog isa :=
   -- qualified: inside `Fn`, a bare `scrypt` is `Fn.scrypt` itself
   Impl.Scrub.X86.scrubAll 0 116 (Scrypt.X86.scrypt pbkName pbk)
+
+/-- `vg_scrypt`, calling `pbk` named `pbkName`, as emitted. -/
+def scrypt (pbkName : String) (pbk : Prog isa) : Prog isa := Impl.Frame.X86.framedWiped 13 (scryptBody pbkName pbk)
 
 end VG.Impl.Scrypt.X86.Fn

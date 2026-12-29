@@ -1,5 +1,8 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
+public import VerifiedGarbage.Proof.Modes.Local
+meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 public import VerifiedGarbage.Proof.Framework.X86.ScrubCall
 public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Proof.AesCtr.X86.Ctr32
@@ -128,34 +131,40 @@ theorem final_scrub (v : BlocksImpl) :
 meets its contract in constant time and returns without secret residue. -/
 theorem ctr_scrubbed (v : Ctr32Impl) :
     VerifiedScrubbed X86.target (Impl.AesCtr.X86.Fn.crypt32 v.callee)
-      (Spec.Ctr.aesContract X86.abi 32) 0 :=
-  verifiedScrubbedAll (api := Spec.Ctr.aesApi) {
-      suffix := v.suffix
-      code := Impl.AesCtr.X86.crypt32 v.callee
-      verified := Proof.AesCtr.keyed (Ctr32.crypt32_verified v)
-      spSafe := Ctr32.crypt32_spSafe v }
-    (ctrOut _) (W := 32) (hs := crypt32_scrub v)
+      (Spec.Ctr.aesContract X86.abi (32 + 32)) 0 :=
+  framedOf (Modes.ctr_local X86.abi) (by x86_frame_sat)
+    (hc := (Frameable.of_scrub (crypt32_scrub v) (Ctr32.crypt32_spSafe v)).scrubAll _) <|
+    verifiedScrubbedAll (api := Spec.Ctr.aesApi) {
+        suffix := v.suffix
+        code := Impl.AesCtr.X86.crypt32 v.callee
+        verified := Proof.AesCtr.keyed (Ctr32.crypt32_verified v)
+        spSafe := Ctr32.crypt32_spSafe v }
+      (ctrOut _) (W := 32) (hs := crypt32_scrub v)
 
 /-- `vg_aes_ctr_final` over `v` as emitted (`Impl.AesCtr.X86.Fn.cryptFinal`)
 meets its contract in constant time and returns without secret residue. -/
 theorem ctrFinal_scrubbed (v : BlocksImpl) :
     VerifiedScrubbed X86.target (Impl.AesCtr.X86.Fn.cryptFinal v.enc v.suffix)
-      (Spec.Ctr.aesFinalContract X86.abi 116) 0 :=
-  verifiedScrubbedAll (api := Spec.Ctr.aesFinalApi) {
-      suffix := v.suffix
-      code := withStackScratchWiped 64 6 8 (Impl.AesCtr.X86.cryptFinal v.enc v.suffix)
-      verified := Proof.AesCtr.final_keyed (cryptFinal_framed v)
-      spSafe := cryptFinal_framed_spSafe v }
-    (ctrFinalOut _) (W := 116) (hs := final_scrub v)
+      (Spec.Ctr.aesFinalContract X86.abi (116 + 32)) 0 :=
+  framedOf (Modes.ctrFinal_local X86.abi) (by x86_frame_sat)
+    (hc := (Frameable.of_scrub (final_scrub v) (cryptFinal_framed_spSafe v)).scrubAll _) <|
+    verifiedScrubbedAll (api := Spec.Ctr.aesFinalApi) {
+        suffix := v.suffix
+        code := withStackScratchWiped 64 6 8 (Impl.AesCtr.X86.cryptFinal v.enc v.suffix)
+        verified := Proof.AesCtr.final_keyed (cryptFinal_framed v)
+        spSafe := cryptFinal_framed_spSafe v }
+      (ctrFinalOut _) (W := 116) (hs := final_scrub v)
 
 /-- `Impl.AesCtr.X86.Fn.crypt32` writes `esp` only in its frames and calls. -/
 theorem ctr_fnSpSafe (v : Ctr32Impl) :
     (Impl.AesCtr.X86.Fn.crypt32 v.callee).all (fun i => !X86.isa.writesSp i) = true :=
-  scrubAll_spSafe (Ctr32.crypt32_spSafe v)
+  X86.Scrub.framed_spSafe <|
+    scrubAll_spSafe (Ctr32.crypt32_spSafe v)
 
 /-- `Impl.AesCtr.X86.Fn.cryptFinal` writes `esp` only in its frames and calls. -/
 theorem ctrFinal_fnSpSafe (v : BlocksImpl) :
     (Impl.AesCtr.X86.Fn.cryptFinal v.enc v.suffix).all (fun i => !X86.isa.writesSp i) = true :=
-  scrubAll_spSafe (cryptFinal_framed_spSafe v)
+  X86.Scrub.framed_spSafe <|
+    scrubAll_spSafe (cryptFinal_framed_spSafe v)
 
 end VG.Proof.AesCtr.X86.Scrub

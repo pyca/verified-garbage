@@ -232,7 +232,7 @@ vg_slhdsa_sha2_128s_verify_body:
 	add x0, x19, #0
 	add x1, x24, #16
 	add x2, x23, #0
-	bl {vg_slhdsa_sha2_forspk_128s_shared}
+	bl {vg_slhdsa_forspk_128s_shared}
 	movz x21, #0, lsl #0
 	add x20, x24, #2928
 22:
@@ -266,7 +266,7 @@ vg_slhdsa_sha2_128s_verify_body:
 	add x0, x19, #0
 	add x1, x23, #0
 	add x2, x20, #0
-	bl {vg_slhdsa_sha2_xmsspk_128s_shared}
+	bl {vg_slhdsa_xmsspk_128s_shared}
 	add x20, x20, #704
 	movz x11, #511, lsl #0
 	and x23, x22, x11

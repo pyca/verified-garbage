@@ -1,5 +1,8 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
+public import VerifiedGarbage.Proof.Sha1.Local
+meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 public import VerifiedGarbage.Proof.Sha1.X86.Shared
 public import VerifiedGarbage.Proof.Framework.X86.ScrubProved
 public import VerifiedGarbage.Proof.Framework.X86.ScrubSel
@@ -67,6 +70,23 @@ again here. -/
 open VG.Impl.MdStream.X86.Digest (digest dframe)
 open VG.Proof.Sha1.X86.Variants (Backend)
 
+/-- What the frame needs of the digest's code, with stub streaming functions. -/
+theorem digestSide : scrubFSide (digest (Proof.Sha1.X86.Variants.hmacHash "" (.block []) (.block []))) []
+    (28 + dframe (Proof.Sha1.X86.Variants.hmacHash "" (.block []) (.block []))) = true := by
+  lit_decide
+
+theorem digestFill (sfx : String) (u f : Prog isa) (hu : calleeSide u 20 = true) (hf : calleeSide f 20 = true) :
+    Fill 20 (digest (Proof.Sha1.X86.Variants.hmacHash "" (.block []) (.block []))) (digest (Proof.Sha1.X86.Variants.hmacHash sfx u f)) := by
+  fill_calls
+
+theorem digestFrameable (v : Backend) :
+    Frameable (digest (Proof.Pbkdf2.Stream.X86.sha1H v.stream)) []
+      (48 + dframe (Proof.Pbkdf2.Stream.X86.sha1H v.stream)) :=
+  .of_scrub (scrubFSide_of_fill (digestFill _ _ _ (calleeSide_of_le v.stream.updSU v.updScrub)
+    (calleeSide_of_le v.stream.finSU v.finScrub)) digestSide
+    (hW := show 28 + dframe (Proof.Sha1.X86.Variants.hmacHash "" (.block []) (.block [])) + 20 ≤ 48 + dframe (Proof.Sha1.X86.Variants.hmacHash "" (.block []) (.block [])) ∧
+      (48 + dframe (Proof.Sha1.X86.Variants.hmacHash "" (.block []) (.block []))) % 4 = 0 by decide)) (Proof.MdStream.X86.Digest.sha1_digestSp v.stream)
+
 theorem digestRegOut (stack : Nat) : PostOut (Spec.Sha1.digestContract X86.abi stack) (Spec.Sha1.digestSig.retBits 32) :=
   postOut_of_local ScrubAbi.plain (Proof.Sha1.digestPost_out 32)
 
@@ -74,20 +94,26 @@ theorem digestRegOut (stack : Nat) : PostOut (Spec.Sha1.digestContract X86.abi s
 contract in constant time and returns without secret residue. -/
 theorem digest_scrubbed (v : Backend) :
     VerifiedScrubbed target (Impl.Sha1.X86.Fn.digest (Proof.Pbkdf2.Stream.X86.sha1H v.stream))
-      (Spec.Sha1.digestContract X86.abi (48 + dframe (Proof.Pbkdf2.Stream.X86.sha1H v.stream))) 0 :=
-  SelScrub.scrubbed (api := Spec.Sha1.digestApi)
-    { suffix := v.suffix
-      code := digest (Proof.Pbkdf2.Stream.X86.sha1H v.stream)
-      stack := 48 + dframe (Proof.Pbkdf2.Stream.X86.sha1H v.stream)
-      verified := Proof.MdStream.X86.Digest.sha1_digest v.stream
-      spSafe := Proof.MdStream.X86.Digest.sha1_digestSp v.stream }
-    v.digestSel (digestRegOut _)
+      (Spec.Sha1.digestContract X86.abi (48 + dframe (Proof.Pbkdf2.Stream.X86.sha1H v.stream) + 32)) 0 :=
+  framedOf (Proof.Sha1.digest_local X86.abi)
+    (by
+      show ∃ s, (Spec.Sha1.digestContract X86.abi (48 + dframe (Proof.Sha1.X86.Variants.hmacHash "" (.block []) (.block [])) + 32)).pre s
+      x86_frame_sat)
+    (hc := (digestFrameable v).scrubSel (Nat.le_refl _) _ _) (hN := rfl) <|
+    SelScrub.scrubbed (api := Spec.Sha1.digestApi)
+      { suffix := v.suffix
+        code := digest (Proof.Pbkdf2.Stream.X86.sha1H v.stream)
+        stack := 48 + dframe (Proof.Pbkdf2.Stream.X86.sha1H v.stream)
+        verified := Proof.MdStream.X86.Digest.sha1_digest v.stream
+        spSafe := Proof.MdStream.X86.Digest.sha1_digestSp v.stream }
+      v.digestSel (digestRegOut _)
 
 /-- No instruction of `vg_sha1_digest` with the backend `v`, as emitted, writes `esp` but
 in its frames and calls. -/
 theorem digest_spSafe (v : Backend) :
     (Impl.Sha1.X86.Fn.digest (Proof.Pbkdf2.Stream.X86.sha1H v.stream)).all
       (fun i => !isa.writesSp i) = true :=
-  scrubSel_spSafe (Proof.MdStream.X86.Digest.sha1_digestSp v.stream)
+  X86.Scrub.framed_spSafe <|
+    scrubSel_spSafe (Proof.MdStream.X86.Digest.sha1_digestSp v.stream)
 
 end VG.Proof.Sha1.X86.Scrub

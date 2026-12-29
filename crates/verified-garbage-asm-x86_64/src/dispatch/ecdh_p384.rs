@@ -6,7 +6,7 @@
 ///
 /// Contract: `VG.Spec.Ecdh.Instance.exchangeContract`. Constant time but for the peer's public key: timing may depend on the pointers and the contents of `peer`, not on the private key.
 ///
-/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_ecdh_p384_ifma` if the CPU supports its features (`VG_ECDH_P384_IFMA_FEATURES`); `vg_ecdh_p384_avx2` if the CPU supports its features (`VG_ECDH_P384_AVX2_FEATURES`); or else `vg_ecdh_p384`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
+/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_ecdh_p384_ifma` if the CPU supports its features (`VG_ECDH_P384_IFMA_FEATURES`) and detection does not report `zen5`; `vg_ecdh_p384_ifma_zmm` if the CPU supports its features (`VG_ECDH_P384_IFMA_ZMM_FEATURES`); `vg_ecdh_p384_avx2` if the CPU supports its features (`VG_ECDH_P384_AVX2_FEATURES`); or else `vg_ecdh_p384`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
@@ -31,10 +31,16 @@ pub unsafe fn vg_ecdh_p384_auto(_dit: verified_garbage_cpu::Dit<'_>, out: *mut [
     #[cold]
     fn select() -> Impl {
         let cpu = verified_garbage_cpu::detected();
-        if const { verified_garbage_cpu::target_contains(crate::ecdh_p384::VG_ECDH_P384_IFMA_FEATURES) }
-            || cpu.contains(crate::ecdh_p384::VG_ECDH_P384_IFMA_FEATURES)
+        if (const { verified_garbage_cpu::target_contains(crate::ecdh_p384::VG_ECDH_P384_IFMA_FEATURES) }
+            || cpu.contains(crate::ecdh_p384::VG_ECDH_P384_IFMA_FEATURES))
+            && !cpu.contains(verified_garbage_cpu::Features(verified_garbage_cpu::feature::ZEN5))
         {
             return crate::ecdh_p384::vg_ecdh_p384_ifma;
+        }
+        if const { verified_garbage_cpu::target_contains(crate::ecdh_p384::VG_ECDH_P384_IFMA_ZMM_FEATURES) }
+            || cpu.contains(crate::ecdh_p384::VG_ECDH_P384_IFMA_ZMM_FEATURES)
+        {
+            return crate::ecdh_p384::vg_ecdh_p384_ifma_zmm;
         }
         if const { verified_garbage_cpu::target_contains(crate::ecdh_p384::VG_ECDH_P384_AVX2_FEATURES) }
             || cpu.contains(crate::ecdh_p384::VG_ECDH_P384_AVX2_FEATURES)

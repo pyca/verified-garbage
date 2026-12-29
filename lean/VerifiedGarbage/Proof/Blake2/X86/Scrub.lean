@@ -1,5 +1,8 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
+public import VerifiedGarbage.Proof.Blake2.Local
+meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 public import VerifiedGarbage.Proof.Framework.X86.ScrubProved
 public import VerifiedGarbage.Proof.Blake2.X86.Blake2b
 public import VerifiedGarbage.Proof.Blake2.X86.Blake2s
@@ -40,20 +43,22 @@ theorem initB_scrubbed :
       verified := Proof.Blake2.X86.B.initB_verified }
 
 theorem updateB_scrubbed :
-    VerifiedScrubbed target Impl.Blake2.X86.Fn.updateB (updateBContract X86.abi (32 + 604)) 0 :=
-  verifiedScrubbedAll (api := updateBApi)
-    { code := Impl.StackScratch.X86.withStackScratch 604 5
-        (Impl.Blake2.X86.Stream.update 64 "vg_blake2b_compress" Impl.Blake2.X86.CompressB.compress)
-      verified := Proof.Blake2.X86.B.updateB_framed }
-    (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Blake2.updateBPost_out _))
+    VerifiedScrubbed target Impl.Blake2.X86.Fn.updateB (updateBContract X86.abi (32 + 604 + 32)) 0 :=
+  framedOf (Proof.Blake2.updateB_local X86.abi) (by x86_frame_sat) <|
+    verifiedScrubbedAll (api := updateBApi)
+      { code := Impl.StackScratch.X86.withStackScratch 604 5
+          (Impl.Blake2.X86.Stream.update 64 "vg_blake2b_compress" Impl.Blake2.X86.CompressB.compress)
+        verified := Proof.Blake2.X86.B.updateB_framed }
+      (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Blake2.updateBPost_out _))
 
 theorem finalizeB_scrubbed :
-    VerifiedScrubbed target Impl.Blake2.X86.Fn.finalizeB (finalizeBContract X86.abi (32 + 600)) 0 :=
-  verifiedScrubbedAll (api := finalizeBApi)
-    { code := Impl.StackScratch.X86.withStackScratch 600 4
-        (Impl.Blake2.X86.Stream.finalize 64 "vg_blake2b_compress" Impl.Blake2.X86.CompressB.compress)
-      verified := Proof.Blake2.X86.B.finalizeB_framed }
-    (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Blake2.finalizeBPost_out _))
+    VerifiedScrubbed target Impl.Blake2.X86.Fn.finalizeB (finalizeBContract X86.abi (32 + 600 + 32)) 0 :=
+  framedOf (Proof.Blake2.finalizeB_local X86.abi) (by x86_frame_sat) <|
+    verifiedScrubbedAll (api := finalizeBApi)
+      { code := Impl.StackScratch.X86.withStackScratch 600 4
+          (Impl.Blake2.X86.Stream.finalize 64 "vg_blake2b_compress" Impl.Blake2.X86.CompressB.compress)
+        verified := Proof.Blake2.X86.B.finalizeB_framed }
+      (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Blake2.finalizeBPost_out _))
 
 theorem initS_scrubbed :
     VerifiedScrubbed target (Impl.Blake2.X86.Fn.init s) (initSContract X86.abi) 0 :=
@@ -62,19 +67,21 @@ theorem initS_scrubbed :
       verified := Proof.Blake2.X86.S.init_verified }
 
 theorem updateS_scrubbed :
-    VerifiedScrubbed target Impl.Blake2.X86.Fn.updateS (updateSContract X86.abi (32 + 604)) 0 :=
-  verifiedScrubbedAll (api := updateSApi)
-    { code := Impl.StackScratch.X86.withStackScratch 604 5
-        (Impl.Blake2.X86.Stream.update 32 "vg_blake2s_compress" Impl.Blake2.X86.CompressS.compress)
-      verified := Proof.Blake2.X86.S.update_framed }
-    (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Blake2.updateSPost_out _))
+    VerifiedScrubbed target Impl.Blake2.X86.Fn.updateS (updateSContract X86.abi (32 + 604 + 32)) 0 :=
+  framedOf (Proof.Blake2.updateS_local X86.abi) (by x86_frame_sat) <|
+    verifiedScrubbedAll (api := updateSApi)
+      { code := Impl.StackScratch.X86.withStackScratch 604 5
+          (Impl.Blake2.X86.Stream.update 32 "vg_blake2s_compress" Impl.Blake2.X86.CompressS.compress)
+        verified := Proof.Blake2.X86.S.update_framed }
+      (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Blake2.updateSPost_out _))
 
 theorem finalizeS_scrubbed :
-    VerifiedScrubbed target Impl.Blake2.X86.Fn.finalizeS (finalizeSContract X86.abi (32 + 600)) 0 :=
-  verifiedScrubbedAll (api := finalizeSApi)
-    { code := Impl.StackScratch.X86.withStackScratch 600 4
-        (Impl.Blake2.X86.Stream.finalize 32 "vg_blake2s_compress" Impl.Blake2.X86.CompressS.compress)
-      verified := Proof.Blake2.X86.S.finalize_framed }
-    (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Blake2.finalizeSPost_out _))
+    VerifiedScrubbed target Impl.Blake2.X86.Fn.finalizeS (finalizeSContract X86.abi (32 + 600 + 32)) 0 :=
+  framedOf (Proof.Blake2.finalizeS_local X86.abi) (by x86_frame_sat) <|
+    verifiedScrubbedAll (api := finalizeSApi)
+      { code := Impl.StackScratch.X86.withStackScratch 600 4
+          (Impl.Blake2.X86.Stream.finalize 32 "vg_blake2s_compress" Impl.Blake2.X86.CompressS.compress)
+        verified := Proof.Blake2.X86.S.finalize_framed }
+      (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Blake2.finalizeSPost_out _))
 
 end VG.Proof.Blake2.X86.Scrub

@@ -311,6 +311,9 @@ theorem push_widen {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) (
         and_self, ite_true]
       rfl⟩
 
+theorem State.write_withRegions (s : State) (rd wr : List Region) (r : Reg) (v : BitVec 64) :
+    (s.withRegions rd wr).write r v = (s.write r v).withRegions rd wr := rfl
+
 theorem pop_widen {j : Instr} {s₁ s₂ s' : State} (h : isa.pop j s₁ s₂ = some s') (rd : List Region)
     {wr : List Region} (hw : wr.head? = s₁.wr.head?) :
     isa.pop j (s₁.withRegions rd wr) (s₂.withRegions rd wr) = some (s'.withRegions rd wr.tail) := by
@@ -319,17 +322,19 @@ theorem pop_widen {j : Instr} {s₁ s₂ s' : State} (h : isa.pop j s₁ s₂ = 
     rename_i hc
     simp only [isa, pop, State.withRegions_sp, State.withRegions_wr, hw, hc.1, hc.2.2, and_self,
       ite_true]
-    rfl
+    simp only [State.withRegions_mem, State.write_withRegions]
+    simp only [State.withRegions]
   · split at h <;> cases h
     rename_i hc
     simp only [isa, pop, State.withRegions_sp, State.withRegions_wr, hw, hc.1, hc.2.1, hc.2.2.2,
       and_self, ite_true, ne_eq, not_false_eq_true]
-    rfl
+    simp only [State.withRegions_mem, State.write_withRegions]
+    simp only [State.withRegions]
   · split at h <;> cases h
     rename_i hc
     simp only [isa, pop, State.withRegions_sp, State.withRegions_wr, hw, hc.1, hc.2.1, hc.2.2.1,
       hc.2.2.2.1, hc.2.2.2.2.2, and_self, ite_true]
-    rfl
+    simp only [State.withRegions]
   · split at h
     · rename_i b v hd
       split at h <;> cases h

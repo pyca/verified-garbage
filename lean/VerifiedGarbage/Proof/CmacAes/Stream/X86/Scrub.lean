@@ -1,5 +1,8 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
+public import VerifiedGarbage.Proof.Modes.Local
+meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 public import VerifiedGarbage.Proof.Framework.X86.ScrubCall
 public import VerifiedGarbage.Proof.Aes.X86.Variant
 public import VerifiedGarbage.Impl.CmacAes.Stream.X86
@@ -155,51 +158,60 @@ theorem finishOut (stack : Nat) :
 meets its contract in constant time and returns without secret residue. -/
 theorem init_scrubbed (v : Ctr32Impl) :
     VerifiedScrubbed X86.target (Impl.CmacAes.Stream.X86.Fn.init v.expand v.callee v.suffix)
-      (Spec.Cmac.aesInitContract X86.abi 2376) 0 :=
-  verifiedScrubbedAll (api := Spec.Cmac.aesInitApi) {
-      suffix := v.suffix
-      code := withStackScratch 2324 3 (init v.expand v.callee v.suffix)
-      verified := Proof.CmacAes.Stream.X86.init_framed v
-      spSafe := Proof.CmacAes.Stream.X86.withStackScratch_spSafe (Proof.CmacAes.Stream.X86.init_spSafe v) }
-    (initOut _) (W := 2376) (hs := init_scrub v)
+      (Spec.Cmac.aesInitContract X86.abi (2376 + 32)) 0 :=
+  framedOf (Modes.cmacInit_local X86.abi) (by x86_frame_sat)
+    (hc := (Frameable.of_scrub (init_scrub v) (Proof.CmacAes.Stream.X86.withStackScratch_spSafe (Proof.CmacAes.Stream.X86.init_spSafe v))).scrubAll _) <|
+    verifiedScrubbedAll (api := Spec.Cmac.aesInitApi) {
+        suffix := v.suffix
+        code := withStackScratch 2324 3 (init v.expand v.callee v.suffix)
+        verified := Proof.CmacAes.Stream.X86.init_framed v
+        spSafe := Proof.CmacAes.Stream.X86.withStackScratch_spSafe (Proof.CmacAes.Stream.X86.init_spSafe v) }
+      (initOut _) (W := 2376) (hs := init_scrub v)
 
 /-- `vg_cmac_aes_absorb` over `v` as emitted (`Impl.CmacAes.Stream.X86.Fn.absorb`)
 meets its contract in constant time and returns without secret residue. -/
 theorem absorb_scrubbed (v : Ctr32Impl) :
     VerifiedScrubbed X86.target (Impl.CmacAes.Stream.X86.Fn.absorb v.callee v.suffix)
-      (Spec.Cmac.aesAbsorbContract X86.abi 2396) 0 :=
-  verifiedScrubbedAll (api := Spec.Cmac.aesAbsorbApi) {
-      suffix := v.suffix
-      code := withStackScratch 2336 6 (absorb v.callee v.suffix)
-      verified := Proof.CmacAes.Stream.X86.absorb_framed v
-      spSafe := Proof.CmacAes.Stream.X86.withStackScratch_spSafe (Proof.CmacAes.Stream.X86.absorb_spSafe v) }
-    (absorbOut _) (W := 2396) (hs := absorb_scrub v)
+      (Spec.Cmac.aesAbsorbContract X86.abi (2396 + 32)) 0 :=
+  framedOf (Modes.cmacAbsorb_local X86.abi) (by x86_frame_sat)
+    (hc := (Frameable.of_scrub (absorb_scrub v) (Proof.CmacAes.Stream.X86.withStackScratch_spSafe (Proof.CmacAes.Stream.X86.absorb_spSafe v))).scrubAll _) <|
+    verifiedScrubbedAll (api := Spec.Cmac.aesAbsorbApi) {
+        suffix := v.suffix
+        code := withStackScratch 2336 6 (absorb v.callee v.suffix)
+        verified := Proof.CmacAes.Stream.X86.absorb_framed v
+        spSafe := Proof.CmacAes.Stream.X86.withStackScratch_spSafe (Proof.CmacAes.Stream.X86.absorb_spSafe v) }
+      (absorbOut _) (W := 2396) (hs := absorb_scrub v)
 
 /-- `vg_cmac_aes_finish` over `v` as emitted (`Impl.CmacAes.Stream.X86.Fn.finish`)
 meets its contract in constant time and returns without secret residue. -/
 theorem finish_scrubbed (v : Ctr32Impl) :
     VerifiedScrubbed X86.target (Impl.CmacAes.Stream.X86.Fn.finish v.callee v.suffix)
-      (Spec.Cmac.aesFinishContract X86.abi 2392) 0 :=
-  verifiedScrubbedAll (api := Spec.Cmac.aesFinishApi) {
-      suffix := v.suffix
-      code := withStackScratch 2332 5 (finish v.callee v.suffix)
-      verified := Proof.CmacAes.Stream.X86.finish_framed v
-      spSafe := Proof.CmacAes.Stream.X86.withStackScratch_spSafe (Proof.CmacAes.Stream.X86.finish_spSafe v) }
-    (finishOut _) (W := 2392) (hs := finish_scrub v)
+      (Spec.Cmac.aesFinishContract X86.abi (2392 + 32)) 0 :=
+  framedOf (Modes.cmacFinish_local X86.abi) (by x86_frame_sat)
+    (hc := (Frameable.of_scrub (finish_scrub v) (Proof.CmacAes.Stream.X86.withStackScratch_spSafe (Proof.CmacAes.Stream.X86.finish_spSafe v))).scrubAll _) <|
+    verifiedScrubbedAll (api := Spec.Cmac.aesFinishApi) {
+        suffix := v.suffix
+        code := withStackScratch 2332 5 (finish v.callee v.suffix)
+        verified := Proof.CmacAes.Stream.X86.finish_framed v
+        spSafe := Proof.CmacAes.Stream.X86.withStackScratch_spSafe (Proof.CmacAes.Stream.X86.finish_spSafe v) }
+      (finishOut _) (W := 2392) (hs := finish_scrub v)
 
 /-- `Impl.CmacAes.Stream.X86.Fn.init` writes `esp` only in its frames and calls. -/
 theorem init_fnSpSafe (v : Ctr32Impl) :
     (Impl.CmacAes.Stream.X86.Fn.init v.expand v.callee v.suffix).all (fun i => !X86.isa.writesSp i) = true :=
-  scrubAll_spSafe (Proof.CmacAes.Stream.X86.withStackScratch_spSafe (Proof.CmacAes.Stream.X86.init_spSafe v))
+  X86.Scrub.framed_spSafe <|
+    scrubAll_spSafe (Proof.CmacAes.Stream.X86.withStackScratch_spSafe (Proof.CmacAes.Stream.X86.init_spSafe v))
 
 /-- `Impl.CmacAes.Stream.X86.Fn.absorb` writes `esp` only in its frames and calls. -/
 theorem absorb_fnSpSafe (v : Ctr32Impl) :
     (Impl.CmacAes.Stream.X86.Fn.absorb v.callee v.suffix).all (fun i => !X86.isa.writesSp i) = true :=
-  scrubAll_spSafe (Proof.CmacAes.Stream.X86.withStackScratch_spSafe (Proof.CmacAes.Stream.X86.absorb_spSafe v))
+  X86.Scrub.framed_spSafe <|
+    scrubAll_spSafe (Proof.CmacAes.Stream.X86.withStackScratch_spSafe (Proof.CmacAes.Stream.X86.absorb_spSafe v))
 
 /-- `Impl.CmacAes.Stream.X86.Fn.finish` writes `esp` only in its frames and calls. -/
 theorem finish_fnSpSafe (v : Ctr32Impl) :
     (Impl.CmacAes.Stream.X86.Fn.finish v.callee v.suffix).all (fun i => !X86.isa.writesSp i) = true :=
-  scrubAll_spSafe (Proof.CmacAes.Stream.X86.withStackScratch_spSafe (Proof.CmacAes.Stream.X86.finish_spSafe v))
+  X86.Scrub.framed_spSafe <|
+    scrubAll_spSafe (Proof.CmacAes.Stream.X86.withStackScratch_spSafe (Proof.CmacAes.Stream.X86.finish_spSafe v))
 
 end VG.Proof.CmacAes.Stream.X86.Scrub

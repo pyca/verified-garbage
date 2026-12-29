@@ -18,11 +18,11 @@
 /// * `out` must be valid for reads and writes of `out_len` bytes.
 /// * `c` must be positive, and `out_len` at most `(2^32 - 1) * 16`.
 /// * `out` must not overlap `password` or `salt` (distinct Rust objects never do).
-/// * None of `password`, `salt` and `out` may overlap the arguments on the stack, overlap the return address on the stack or the 1136 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `password`, `salt` and `out` may overlap the arguments on the stack, overlap the return address on the stack or the 1184 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_pbkdf2_hmac_md5(password: *const u8, password_len: usize, salt: *const u8, salt_len: usize, c: u32, out: *mut u8, out_len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "jaQk3Pv///YEJACLhCQoBAAAiUQkBIuEJCwEAACJRCQIi4QkMAQAAIlEJAyLhCQ0BAAAiUQkEIuEJDgEAACJRCQUi4QkPAQAAIlEJBiLhCRABAAAiUQkHIngg8AkiUQkIItEJCCJmIABAACJsIQBAACJuIgBAACJw4tMJAiD+UE="
+        r#".base64 "VYnljWQk1PYEJACLRCQ0iUQkBItEJDiJRCQIi0QkPIlEJAyLRCRAiUQkEItEJESJRCQUi0QkSIlEJBiLRCRMiUQkHI2kJNz7///2BCQAi4QkKAQAAIlEJASLhCQsBAAAiUQkCIuEJDAEAACJRCQMi4QkNAQAAIlEJBCLhCQ4BAAAiUQkFIuEJDwEAACJRCQYi4QkQAQAAIlEJByJ4IPAJIlEJCCLRCQgiZiAAQAAibCEAQAAibiIAQAAicOLTCQIg/lB"
 jae 20f
 .base64 "i1QkBA=="
 jmp 21f
@@ -75,7 +75,7 @@ jne 24b
 29:
 .base64 "g+lA8w9/AfMPf0EQ8w9/QSDzD39BMDnh"
 jne 29b
-.base64 "uQAAAACNpCRwBAAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
+.base64 "uQAAAACNpCRwBAAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/+JTCQEiUwkCIlMJAyJTCQQiUwkFIlMJBiJTCQcjWQkLF3D"
 .p2align 6"#,
         vg_md5_init_core = sym super::md5::vg_md5_init_core::vg_md5_init_core,
         vg_md5_update_scratch = sym super::md5::vg_md5_update_scratch::vg_md5_update_scratch,

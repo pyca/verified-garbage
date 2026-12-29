@@ -294,6 +294,35 @@ theorem framedWipedOf (hl : LocalContract A sig K) (hsat : ∃ s, (K N).pre s) (
     VerifiedScrubbed target (framedWiped m c) (K N) rb :=
   framedThenOf hl hsat h hA hc hK hm hN h0 hM hp
 
+/-- `framedWipedOf` for a function that other verified code calls: that it meets its contract. -/
+theorem verified_framedWiped (hl : LocalContract A sig K) (hsat : ∃ s, (K N).pre s) (h : Verified target c (K W))
+    (hA : FrameAbi A sig j fs := by x86_frame_abi) (hc : Frameable c fs W := by x86_frameable)
+    (hK : ∃ pre post leak, K W = sig.contract A pre post true W leak := by exact ⟨_, _, _, rfl⟩)
+    (hm : m = slots sig := by decide) (hN : N = W + argDrop m := by decide) (h0 : m ≠ 0 := by decide)
+    (hM : argFrame m ≤ frameMax := by decide) :
+    Verified target (framedWiped m c) (K N) := by
+  subst hm hN
+  obtain ⟨pre, post, wa', leak, hk, hloc⟩ := hl
+  obtain ⟨pre', post', leak', e⟩ := hK
+  rw [hk] at h e
+  obtain rfl := wa_unique hA.move h0 e h.2.2
+  rw [hk] at hsat ⊢
+  exact h.framedX86 hA.move hloc (noSp_of_all hc.sp) hc.depth hM hsat
+
+theorem copyArgs_all (m : Nat) : (copyArgs m).all (fun i => !isa.writesSp i) = true := by
+  simp only [copyArgs, Impl.StackScratch.X86.copyArg, List.all_flatMap]
+  exact List.all_eq_true.mpr fun _ _ => rfl
+
+theorem framed_spSafe {m : Nat} (h : c.all (fun i => !isa.writesSp i) = true) :
+    (framed m c).all (fun i => !isa.writesSp i) = true := by
+  simp only [framed, framedThen, Code.all, copyArgs_all, h]; rfl
+
+theorem framedWiped_spSafe {m : Nat} (h : c.all (fun i => !isa.writesSp i) = true) :
+    (framedWiped m c).all (fun i => !isa.writesSp i) = true := by
+  have hw : (overwriteArgs m).all (fun i => !isa.writesSp i) = true := by
+    simp only [overwriteArgs, List.all_map]; exact List.all_eq_true.mpr fun _ _ => rfl
+  simp only [framedWiped, framedThen, Code.all, copyArgs_all, hw, h]; rfl
+
 end
 
 end VG.X86.Scrub

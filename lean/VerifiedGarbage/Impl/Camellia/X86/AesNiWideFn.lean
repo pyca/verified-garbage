@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.X86
 public import VerifiedGarbage.Impl.Camellia.X86.AesNiWide
 public import VerifiedGarbage.Impl.StackScratch.X86
 public import VerifiedGarbage.Impl.Scrub.X86
@@ -39,26 +40,35 @@ core calls the block function, the header of its working space's frame, and the 
 nothing writes. -/
 def modeWords : List Nat := [0, 1, 2, 3, 4, 5, 6, 7, 222]
 
-/-- And of the 1664 bytes of `vg_camellia_ctr_final` calling `Fn.ctr`:
+/-- And of the 1696 bytes of `vg_camellia_ctr_final` calling `Fn.ctr`:
 that call's frame and `vg_camellia_ctr_final`'s own above it (`Fn.ctr`
 zeroes what it leaves below them itself). -/
 def ctrFinalWords : List Nat :=
-  [395, 396, 397, 398, 399, 400, 401, 402, 403, 404, 405, 406, 407]
+  [395, 401, 402, 403, 404, 405, 406, 407, 408, 409, 410, 411, 412, 413, 414, 415]
 
-/-- `Spec.Camellia.cbcDecryptChainedApi`'s function as emitted. -/
-def cbcDecryptChained : Prog isa :=
+/-- `cbcDecryptChained` without its frame record. -/
+def cbcDecryptChainedBody : Prog isa :=
   Impl.Scrub.X86.scrubSel 0 892 modeWords
     (Impl.StackScratch.X86.withStackScratchWiped 888 5 214 Impl.Camellia.X86.AesNiWide.cbcDecryptChained)
 
-/-- `Spec.Camellia.cfbDecryptApi`'s function as emitted. -/
-def cfbDecrypt : Prog isa :=
+/-- `Spec.Camellia.cbcDecryptChainedApi`'s function as emitted. -/
+def cbcDecryptChained : Prog isa := Impl.Frame.X86.framedWiped 5 cbcDecryptChainedBody
+
+/-- `cfbDecrypt` without its frame record. -/
+def cfbDecryptBody : Prog isa :=
   Impl.Scrub.X86.scrubSel 0 892 modeWords
     (Impl.StackScratch.X86.withStackScratchWiped 888 5 214 Impl.Camellia.X86.AesNiWide.cfbDecrypt)
 
-/-- `Spec.Camellia.ctrApi`'s function as emitted. -/
-def ctr : Prog isa :=
+/-- `Spec.Camellia.cfbDecryptApi`'s function as emitted. -/
+def cfbDecrypt : Prog isa := Impl.Frame.X86.framedWiped 5 cfbDecryptBody
+
+/-- `ctr` without its frame record. -/
+def ctrBody : Prog isa :=
   Impl.Scrub.X86.scrubSel 0 892 modeWords
     (Impl.StackScratch.X86.withStackScratchWiped 888 5 214 Impl.Camellia.X86.AesNiWide.ctr)
+
+/-- `Spec.Camellia.ctrApi`'s function as emitted. -/
+def ctr : Prog isa := Impl.Frame.X86.framedWiped 5 ctrBody
 
 end Fn
 

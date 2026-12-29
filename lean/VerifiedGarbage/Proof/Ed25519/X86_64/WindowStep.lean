@@ -1110,7 +1110,14 @@ def AddSpecT (add : Prog isa) (f : Spec.Ed25519.Point → Spec.Ed25519.Point) (t
 
 theorem addCachedOps_xyz (t : Bool) (e : Env) :
     xyz (point (evalOps (addCachedOps t) e) 0 1 2 3) = xyz (point (evalOps pointAddCachedOps e) 0 1 2 3) := by
-  cases t <;> rfl
+  cases t with
+  | true => exact rfl
+  | false =>
+    have h : evalOps pointAddCachedOps e = evalOp (.mul 3 12 15) (evalOps (addCachedOps false) e) :=
+      List.foldl_append (l := addCachedOps false) (l' := [.mul 3 12 15])
+    rw [h]
+    generalize evalOps (addCachedOps false) e = f
+    rfl
 
 theorem addCachedOps_true : addCachedOps true = pointAddCachedOps := rfl
 

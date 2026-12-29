@@ -34,7 +34,7 @@ namespace VG.Impl.SlhDsa.X86_64.Xmss
 open VG.X86_64
 open VG.Impl.Sha3.X86_64 (at_)
 
-variable (L : Layout) (hp : Nat) (t4name wotsName levelsName : String) (t4 : Prog isa)
+variable (L : Layout) (hp : Nat) (t4name wotsName levelsName : String) (wots t4 : Prog isa)
 
 /-- Variable `i` of frame 1. -/
 def var (i : Nat) : MemOp := at_ .rbx (Layout.oVar 1 i)
@@ -80,7 +80,7 @@ def digits : Prog isa :=
 then the next, setting ZF after the last. -/
 def leafBody : Prog isa :=
   .seq (.block [.mov .rdi (.reg .rbx), .mov .rsi (.mem (var 0)), .mov .rdx (.reg .r12), .mov .rcx (.reg .r13)])
-    (.seq (.call wotsName (Wots.wotsLeaves4 L t4name t4))
+    (.seq (.call wotsName wots)
       (.block [.mov .rax (.mem (var 0)), .alu .add .rax (.imm 4), .store (var 0) .rax,
         .alu .cmp .rax (.imm (BitVec.ofNat 32 (2 ^ hp)))]))
 
@@ -98,7 +98,7 @@ def heights : Prog isa :=
 /-- `xmssTree` for trees of height `h′`. -/
 def xmssTree : Prog isa :=
   .seq (.seq (.block pro) (digits L))
-    (.seq (.loop (leafBody L hp t4name wotsName t4) .ne)
+    (.seq (.loop (leafBody hp wotsName wots) .ne)
       (.seq (heights L hp t4name levelsName t4)
         (.block (copyWords .r15 0 .rbx Layout.oN (L.n / 8) ++ restoreRegs 1))))
 

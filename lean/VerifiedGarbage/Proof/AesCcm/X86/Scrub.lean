@@ -1,5 +1,8 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
+public import VerifiedGarbage.Proof.Modes.Local
+meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 public import VerifiedGarbage.Impl.AesCcm.X86
 public import VerifiedGarbage.Impl.StackScratch.X86
 public import VerifiedGarbage.Proof.Aes.X86.VariantProof
@@ -877,34 +880,40 @@ theorem open_scrub (v : Ctr32Impl) :
 meets its contract in constant time and returns without secret residue. -/
 theorem seal_scrubbed (v : Ctr32Impl) :
     VerifiedScrubbed X86.target (Impl.AesCcm.X86.Fn.«seal» v.callee v.suffix)
-      (Spec.Ccm.sealContract X86.abi 2668) 0 :=
-  verifiedScrubbedAll (api := Spec.Ccm.sealApi) {
-      suffix := v.suffix
-      code := withStackScratch 2608 10 (Impl.AesCcm.X86.«seal» v.callee v.suffix)
-      verified := Proof.AesCcm.seal_keyed (seal_framed v)
-      spSafe := Proof.CmacAes.Stream.X86.withStackScratch_spSafe (seal_spSafe v) }
-    (sealOut _) (W := 2668) (hs := seal_scrub v)
+      (Spec.Ccm.sealContract X86.abi (2668 + 48)) 0 :=
+  framedWipedOf (Modes.ccmSeal_local X86.abi) (by x86_frame_sat [0, 10, 0, 7, 0, 0, 0, 0, 0, 16] using ⟨.inl rfl, by decide⟩)
+    (hc := (Frameable.of_scrub (seal_scrub v) (Proof.CmacAes.Stream.X86.withStackScratch_spSafe (seal_spSafe v))).scrubAll _) <|
+    verifiedScrubbedAll (api := Spec.Ccm.sealApi) {
+        suffix := v.suffix
+        code := withStackScratch 2608 10 (Impl.AesCcm.X86.«seal» v.callee v.suffix)
+        verified := Proof.AesCcm.seal_keyed (seal_framed v)
+        spSafe := Proof.CmacAes.Stream.X86.withStackScratch_spSafe (seal_spSafe v) }
+      (sealOut _) (W := 2668) (hs := seal_scrub v)
 
 /-- `vg_aes_ccm_open` over `v` as emitted (`Impl.AesCcm.X86.Fn.«open»`)
 meets its contract in constant time and returns without secret residue. -/
 theorem open_scrubbed (v : Ctr32Impl) :
     VerifiedScrubbed X86.target (Impl.AesCcm.X86.Fn.«open» v.callee v.suffix)
-      (Spec.Ccm.openContract X86.abi 2668) 32 :=
-  verifiedScrubbedAll (api := Spec.Ccm.openApi) {
-      suffix := v.suffix
-      code := withStackScratch 2608 10 (Impl.AesCcm.X86.«open» v.callee v.suffix)
-      verified := Proof.AesCcm.open_keyed (open_framed v)
-      spSafe := Proof.CmacAes.Stream.X86.withStackScratch_spSafe (open_spSafe v) }
-    (openOut _) (W := 2668) (hs := open_scrub v)
+      (Spec.Ccm.openContract X86.abi (2668 + 48)) 32 :=
+  framedWipedOf (Modes.ccmOpen_local X86.abi) (by x86_frame_sat [0, 10, 0, 7, 0, 0, 0, 0, 0, 16] using ⟨.inl rfl, by decide⟩)
+    (hc := (Frameable.of_scrub (open_scrub v) (Proof.CmacAes.Stream.X86.withStackScratch_spSafe (open_spSafe v))).scrubAll _) <|
+    verifiedScrubbedAll (api := Spec.Ccm.openApi) {
+        suffix := v.suffix
+        code := withStackScratch 2608 10 (Impl.AesCcm.X86.«open» v.callee v.suffix)
+        verified := Proof.AesCcm.open_keyed (open_framed v)
+        spSafe := Proof.CmacAes.Stream.X86.withStackScratch_spSafe (open_spSafe v) }
+      (openOut _) (W := 2668) (hs := open_scrub v)
 
 /-- `Impl.AesCcm.X86.Fn.«seal»` writes `esp` only in its frames and calls. -/
 theorem seal_fnSpSafe (v : Ctr32Impl) :
-    (Impl.AesCcm.X86.Fn.«seal» v.callee v.suffix).all (fun i => !X86.isa.writesSp i) = true :=
-  scrubAll_spSafe (Proof.CmacAes.Stream.X86.withStackScratch_spSafe (seal_spSafe v))
+    (Impl.AesCcm.X86.Fn.seal v.callee v.suffix).all (fun i => !X86.isa.writesSp i) = true :=
+  X86.Scrub.framedWiped_spSafe <|
+    scrubAll_spSafe (Proof.CmacAes.Stream.X86.withStackScratch_spSafe (seal_spSafe v))
 
 /-- `Impl.AesCcm.X86.Fn.«open»` writes `esp` only in its frames and calls. -/
 theorem open_fnSpSafe (v : Ctr32Impl) :
-    (Impl.AesCcm.X86.Fn.«open» v.callee v.suffix).all (fun i => !X86.isa.writesSp i) = true :=
-  scrubAll_spSafe (Proof.CmacAes.Stream.X86.withStackScratch_spSafe (open_spSafe v))
+    (Impl.AesCcm.X86.Fn.open v.callee v.suffix).all (fun i => !X86.isa.writesSp i) = true :=
+  X86.Scrub.framedWiped_spSafe <|
+    scrubAll_spSafe (Proof.CmacAes.Stream.X86.withStackScratch_spSafe (open_spSafe v))
 
 end VG.Proof.AesCcm.X86.Scrub

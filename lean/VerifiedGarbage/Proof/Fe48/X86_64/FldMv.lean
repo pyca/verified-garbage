@@ -78,16 +78,17 @@ theorem unch_mv {base : Addr} {d : Nat} {W : List (Nat × Nat)} {m m' : Mem} (h 
   · subst hd; omega
   · rw [Nat.mod_eq_of_lt (show d < 2 ^ 64 by omega)]; omega
 
-/-- A block through `b`, `d` bytes into the working space, from its symbolic run as if `b` were `rdi`. -/
-theorem pass_ok {b : Reg} {is : List Instr} (hs : is.all (safeI b) = true) {u : State} {d win al : Nat} {zs : List (Nat × Nat)}
+/-- A block through `b`, `d` bytes into the working space, from its symbolic run as if `b` were `rdi`:
+`b` is `δ` bytes from there. -/
+theorem pass_okD {b : Reg} {is : List Instr} (hs : is.all (safeI b) = true) {u : State} {d win al : Nat} {δ : Int} {zs : List (Nat × Nat)}
     {km : List (KReg × Nat)} {σ : VSym} (hc : Ctx (parV win al zs) (mvS u d)) (hk : KOk km u)
-    (hb : u.gpr b = u.gpr .rdi + BitVec.ofNat 64 d) (hd : d + win ≤ 2 ^ 64)
-    (e : VSym.init.runK' (parV win al zs) km (is.map (rbI 0)) = some σ) :
+    (hb : u.gpr b = u.gpr .rdi + BitVec.ofNat 64 d + BitVec.ofInt 64 δ) (hd : d + win ≤ 2 ^ 64)
+    (e : VSym.init.runK' (parV win al zs) km (is.map (rbI δ)) = some σ) :
     WP isa (.block is) u fun v => Kp u v ∧ SRel (parV win al zs) σ (mvS u d) (mvS v d) ∧
       ∀ P : Par, Vs { P with zs := σ.st.map fun e => (d + e.1, 32) } u v := by
-  have hw := srun_okK hc (km := km) hk (is.map (rbI 0)) (SRel.init _ (mvS u d)) e
-  have h := block_rb (b := b) (δ := 0) (g := u.gpr) (c := u.cf) (z := u.zf) (sg := u.sf) (o := u.of) is hs (t := mvS u d)
-    (by rw [mvS_rdi, hb]; exact (BitVec.add_zero _).symm) hw
+  have hw := srun_okK hc (km := km) hk (is.map (rbI δ)) (SRel.init _ (mvS u d)) e
+  have h := block_rb (b := b) (δ := δ) (g := u.gpr) (c := u.cf) (z := u.zf) (sg := u.sf) (o := u.of) is hs (t := mvS u d)
+    (by rw [mvS_rdi, hb]) hw
   refine WP.mono (show WP isa (.block is) u _ from h) fun v ⟨t, hq, hkp, hv⟩ => ?_
   have hvt : mvS v d = t := by
     obtain ⟨h1, h2, h3, h4, h5⟩ := hkp
@@ -115,6 +116,15 @@ theorem pass_ok {b : Reg} {is : List Instr} (hs : is.all (safeI b) = true) {u : 
       omega
     rw [show (parV win al (σ.st.map fun e => (e.1, 32))).zs = σ.st.map fun e => (e.1, 32) from rfl, List.map_map] at this
     exact this
+
+/-- `pass_okD` where `b` is there. -/
+theorem pass_ok {b : Reg} {is : List Instr} (hs : is.all (safeI b) = true) {u : State} {d win al : Nat} {zs : List (Nat × Nat)}
+    {km : List (KReg × Nat)} {σ : VSym} (hc : Ctx (parV win al zs) (mvS u d)) (hk : KOk km u)
+    (hb : u.gpr b = u.gpr .rdi + BitVec.ofNat 64 d) (hd : d + win ≤ 2 ^ 64)
+    (e : VSym.init.runK' (parV win al zs) km (is.map (rbI 0)) = some σ) :
+    WP isa (.block is) u fun v => Kp u v ∧ SRel (parV win al zs) σ (mvS u d) (mvS v d) ∧
+      ∀ P : Par, Vs { P with zs := σ.st.map fun e => (d + e.1, 32) } u v :=
+  pass_okD hs hc hk (hb.trans (BitVec.add_zero _).symm) hd e
 
 /-- A place apart from what changed. -/
 theorem pl_keep {zs : List (Nat × Nat)} {u v : State} (hr : v.gpr .rdi = u.gpr .rdi) (h : Unch (u.gpr .rdi) zs u.mem v.mem) {al p k : Nat} (hp : 32 ≤ p) (hk : k < 4)
@@ -163,13 +173,14 @@ theorem ite_unit {b : Bool} (h : (bif b then some () else none) = some ()) : b =
   | false => cases h
   | true => rfl
 
-theorem ld_mv {b : Reg} {is : List Instr} {y n : Nat} (hs : is.all (safeI b) = true) (h : ldChk y n is = some ()) {P : Par} {u : State}
+theorem ld_mvD {b : Reg} {is is' : List Instr} {δ : Int} {y n : Nat} (hs : is.all (safeI b) = true) (h : ldChk y n is' = some ()) (he : is.map (rbI δ) = is'.map (rbI 0)) {P : Par} {u : State}
     (hc : Ctx P u) (hal : P.al < 32) {a : Nat} (ha : a % 32 = P.al) (hw : a + 32 * n ≤ P.win) (hy : y + n ≤ 32)
-    (hb : u.gpr b = u.gpr .rdi + BitVec.ofNat 64 a) :
+    (hb : u.gpr b = u.gpr .rdi + BitVec.ofNat 64 a + BitVec.ofInt 64 δ) :
     WP isa (.block is) u fun v => Kp u v ∧ Vs { P with zs := [] } u v ∧
       (∀ p < 32, p < y ∨ y + n ≤ p → ∀ k < 4, pl P.al v p k = pl P.al u p k) ∧
       ∀ j < n, ∀ k < 4, pl P.al v (y + j) k = pl P.al u (a / 32 + 32 + j) k := by
   obtain ⟨σ, t, e, ht, hf⟩ := VSym.runKK_ok h
+  rw [← he] at e
   have hf := ite_unit hf
   rw [Bool.and_eq_true] at hf
   have hst : σ.st = [] := List.isEmpty_iff.1 hf.1
@@ -178,7 +189,7 @@ theorem ld_mv {b : Reg} {is : List Instr} {y n : Nat} (hs : is.all (safeI b) = t
     have := allLt_ok hf.2 r hr
     rwa [SymRun.Tree.get_eq 5 ht (k := r) hr] at this
   have small := hc.small
-  refine WP.mono (pass_ok (d := a) hs (parV_ctx hc hw) (fun _ _ h => by cases h) hb (by omega) e) fun v ⟨kp, hq, hv⟩ => ⟨kp, ?_, ?_, ?_⟩
+  refine WP.mono (pass_okD (d := a) hs (parV_ctx hc hw) (fun _ _ h => by cases h) hb (by omega) e) fun v ⟨kp, hq, hv⟩ => ⟨kp, ?_, ?_, ?_⟩
   · have := hv P; rwa [hst] at this
   · intro p hp hpy k hk
     have h1 := hr p hp
@@ -204,15 +215,24 @@ theorem ld_mv {b : Reg} {is : List Instr} {y n : Nat} (hs : is.all (safeI b) = t
     rw [show Nat.blt (32 + j) 32 = false from Bool.eq_false_iff.mpr fun h => by have := Nat.blt_eq.mp h; omega, Bool.cond_false,
       show Nat.add 0 (Nat.mul 32 (Nat.sub (32 + j) 32)) = 32 * j by show 0 + 32 * (32 + j - 32) = _; omega]
 
-theorem st_mv {b : Reg} {is : List Instr} {n : Nat} (hs : is.all (safeI b) = true) (h : stChk n is = some ()) {P : Par} {u : State}
+theorem ld_mv {b : Reg} {is : List Instr} {y n : Nat} (hs : is.all (safeI b) = true) (h : ldChk y n is = some ()) {P : Par} {u : State}
+    (hc : Ctx P u) (hal : P.al < 32) {a : Nat} (ha : a % 32 = P.al) (hw : a + 32 * n ≤ P.win) (hy : y + n ≤ 32)
+    (hb : u.gpr b = u.gpr .rdi + BitVec.ofNat 64 a) :
+    WP isa (.block is) u fun v => Kp u v ∧ Vs { P with zs := [] } u v ∧
+      (∀ p < 32, p < y ∨ y + n ≤ p → ∀ k < 4, pl P.al v p k = pl P.al u p k) ∧
+      ∀ j < n, ∀ k < 4, pl P.al v (y + j) k = pl P.al u (a / 32 + 32 + j) k :=
+  ld_mvD hs h rfl hc hal ha hw hy (hb.trans (BitVec.add_zero _).symm)
+
+theorem st_mvD {b : Reg} {is is' : List Instr} {δ : Int} {n : Nat} (hs : is.all (safeI b) = true) (h : stChk n is' = some ()) (he : is.map (rbI δ) = is'.map (rbI 0)) {P : Par} {u : State}
     (hc : Ctx P u) (hal : P.al < 32) {o : Nat} (ho : o % 32 = P.al) (hw : o + 32 * n ≤ P.win) (hn : n ≤ 32)
-    (hb : u.gpr b = u.gpr .rdi + BitVec.ofNat 64 o) :
+    (hb : u.gpr b = u.gpr .rdi + BitVec.ofNat 64 o + BitVec.ofInt 64 δ) :
     WP isa (.block is) u fun v => Kp u v ∧ Vs { P with zs := [(o, 32 * n)] } u v ∧
       ∀ j < n, ∀ k < 4, pl P.al v (o / 32 + 32 + j) k = pl P.al u j k := by
   obtain ⟨σ, t, e, ht, hf⟩ := VSym.runKK_ok h
+  rw [← he] at e
   have hf := allLt_ok (ite_unit hf)
   have small := hc.small
-  refine WP.mono (pass_ok (d := o) hs (parV_ctx hc hw) (fun _ _ h => by cases h) hb (by omega) e) fun v ⟨kp, hq, hv⟩ => ⟨kp, ?_, ?_⟩
+  refine WP.mono (pass_okD (d := o) hs (parV_ctx hc hw) (fun _ _ h => by cases h) hb (by omega) e) fun v ⟨kp, hq, hv⟩ => ⟨kp, ?_, ?_⟩
   · refine ⟨(hv P).eq, Unch.cover (hv P).mem fun w hw => ⟨_, List.mem_singleton_self _, ?_⟩⟩
     obtain ⟨e, he, rfl⟩ := List.mem_map.1 hw
     have : e.1 + 32 ≤ 32 * n := (hq.al e he).2
@@ -230,6 +250,13 @@ theorem st_mv {b : Reg} {is : List Instr} {n : Nat} (hs : is.all (safeI b) = tru
         show 0 + 32 * (32 + j - 32) = _; omega, T.isReg_ok (hf j hj)]
     unfold leafP
     rw [Nat.blt_eq.mpr (show j < 32 by omega)]; rfl
+
+theorem st_mv {b : Reg} {is : List Instr} {n : Nat} (hs : is.all (safeI b) = true) (h : stChk n is = some ()) {P : Par} {u : State}
+    (hc : Ctx P u) (hal : P.al < 32) {o : Nat} (ho : o % 32 = P.al) (hw : o + 32 * n ≤ P.win) (hn : n ≤ 32)
+    (hb : u.gpr b = u.gpr .rdi + BitVec.ofNat 64 o) :
+    WP isa (.block is) u fun v => Kp u v ∧ Vs { P with zs := [(o, 32 * n)] } u v ∧
+      ∀ j < n, ∀ k < 4, pl P.al v (o / 32 + 32 + j) k = pl P.al u j k :=
+  st_mvD hs h rfl hc hal ho hw hn (hb.trans (BitVec.add_zero _).symm)
 
 /-! ## Elements with bounds in units of each limb's own -/
 

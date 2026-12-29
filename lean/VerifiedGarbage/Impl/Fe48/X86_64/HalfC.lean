@@ -127,6 +127,12 @@ def flatP (e : Regs) : Prog isa → Option (List Instr × Regs)
       (flatN e l.dropLast 8).map fun r => (r, setV .rax (.num 0) e) else none
   | _ => none
 
+/-! ## Slots -/
+
+/-- The slot at `r` to the registers from `b`, and back. -/
+def ld (b : Nat) (r : Reg) : List Instr := (List.range 8).map fun j => .e5Load (vreg (b + j)) (at_ r (64 * j))
+def st (r : Reg) : List Instr := (List.range 8).map fun j => .e5Store (at_ r (64 * j)) (vreg j)
+
 /-! ## Products -/
 
 /-- An instruction of a four-lane product (`P384NCode.lean`) on `zmm`: its constants, rows at `r10`, are broadcast from words,

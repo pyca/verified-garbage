@@ -529,10 +529,11 @@ theorem tail_nm (n : Nat) :
   simp only [Code.allInstrs_eq, instrs, List.all_append, Levels.copyWords_nm, Bool.true_and]; rfl
 
 /-- `xmssTree`, from its precondition: its postcondition and the calling convention. -/
-theorem xmss_wp (hz : Wots4.Sz p) (T : Thash4Impl p.family p.n) (t4name wn ln : String) {stack : Nat}
+theorem xmss_wp (hz : Wots4.Sz p) (T : Thash4Impl p.family p.n) {wc : Prog isa} (W : Wots4.WotsFn p T wc)
+    (t4name wn ln : String) {stack : Nat}
     (hst : T.stack + 24 ≤ stack) (hs63 : stack < 2 ^ 63) (hhp : 2 ≤ p.hp) (hhp9 : p.hp ≤ 9) {s : State}
     (hpre : (xmssContract p stack).pre s) :
-    WP isa (Impl.SlhDsa.X86_64.Xmss.xmssTree (Wots4.L p) p.hp t4name wn ln T.code) s fun s' =>
+    WP isa (Impl.SlhDsa.X86_64.Xmss.xmssTree (Wots4.L p) p.hp t4name wn ln wc T.code) s fun s' =>
       abiPreserved s s' ∧ (xmssContract p stack).post s s' := by
   have hn32 := hz.n32
   have hn8 := hz.n8
@@ -545,7 +546,7 @@ theorem xmss_wp (hz : Wots4.Sz p) (T : Thash4Impl p.family p.n) (t4name wn ln : 
   have hsk : SkAt p s.mem S (bytesAt s.mem (at' S Layout.oSkSeed) p.n) := rfl
   unfold Impl.SlhDsa.X86_64.Xmss.xmssTree
   refine WP.seq (entry_ok hz hS hR hE hsk fun u hu => ?_)
-  refine WP.seq (WP.mono (leaves_ok hz T t4name wn hst hs63 hhp hhp9 hR hidx hu) fun u' hu' => ?_)
+  refine WP.seq (WP.mono (leaves_ok hz T W wn hst hs63 hhp hhp9 hR hidx hu) fun u' hu' => ?_)
   refine WP.seq (WP.mono (heights_ok hz T t4name ln hst hs63 hhp hhp9 hR hidx hu') fun w hw => ?_)
   refine WP.mono_mx (tail_nm p.n) (Q := fun v => v.mxcsr = w.mxcsr → _) ?_ fun _ h hm => h hm
   have hw8 : 8 * (p.n / 8) = p.n := by omega
@@ -606,12 +607,13 @@ theorem xmss_wp (hz : Wots4.Sz p) (T : Thash4Impl p.family p.n) (t4name wn ln : 
     exact hw.xsig hi
 
 /-- The first part of `Verified`. -/
-theorem xmss_correct (hz : Wots4.Sz p) (T : Thash4Impl p.family p.n) (t4name wn ln : String) {stack : Nat}
+theorem xmss_correct (hz : Wots4.Sz p) (T : Thash4Impl p.family p.n) {wc : Prog isa} (W : Wots4.WotsFn p T wc)
+    (t4name wn ln : String) {stack : Nat}
     (hst : T.stack + 24 ≤ stack) (hs63 : stack < 2 ^ 63) (hhp : 2 ≤ p.hp) (hhp9 : p.hp ≤ 9) :
     ∀ s, (xmssContract p stack).pre s → ∃ t s',
-      Exec isa (Impl.SlhDsa.X86_64.Xmss.xmssTree (Wots4.L p) p.hp t4name wn ln T.code) s t s' ∧
+      Exec isa (Impl.SlhDsa.X86_64.Xmss.xmssTree (Wots4.L p) p.hp t4name wn ln wc T.code) s t s' ∧
       abiPreserved s s' ∧ (xmssContract p stack).post s s' := fun s h => by
-  obtain ⟨t, s', e, abi, post⟩ := xmss_wp hz T t4name wn ln hst hs63 hhp hhp9 h
+  obtain ⟨t, s', e, abi, post⟩ := xmss_wp hz T W t4name wn ln hst hs63 hhp hhp9 h
   exact ⟨t, s', e, abi, post⟩
 
 end VG.Proof.SlhDsa.X86_64.XmssTree

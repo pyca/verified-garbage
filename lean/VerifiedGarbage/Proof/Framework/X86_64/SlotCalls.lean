@@ -65,6 +65,10 @@ inductive Slotted (slots : List (Nat × String)) : Nat → Prog isa → Prog isa
       Slotted slots off b b' → Slotted slots off (.loop b k) (.loop b' k)
   | call {off : Nat} {b b' : Prog isa} (n n' : String) :
       Slotted slots (off + 8) b b' → Slotted slots off (.call n b) (.call n' b')
+  /-- A call through the slot of a function whose own calls are made so. -/
+  | nest {off j : Nat} {n n' : String} {b b' : Prog isa} :
+      (j, n') ∈ slots → Slotted slots (off + 8) b b' →
+      Slotted slots off (.call n b) (.icall (slotCall (off + j)) n' b' (.block []))
   | frame {off : Nat} {b b' : Prog isa} (i j : Instr) (h : Slotted slots (off + i.frameBytes) b b')
       (hi : i.dynFrame = false := by decide) : Slotted slots off (.frame i b j) (.frame i b' j)
 
@@ -90,6 +94,7 @@ theorem depth (h : Slotted slots off c c') : c'.x86_64Depth = c.x86_64Depth := b
   | refl => rfl
   | slot => simp [Code.x86_64Depth]
   | slotR => simp [Code.x86_64Depth, VG.Impl.ForwardCall.X86_64.leaCall]
+  | nest _ _ ih => simp [Code.x86_64Depth, ih]
   | seq _ _ iha ihb | ite _ _ _ iha ihb => simp only [Code.x86_64Depth, iha, ihb]
   | loop _ _ ih | call _ _ _ ih | frame _ _ _ _ ih => simp only [Code.x86_64Depth, ih]
 
@@ -103,6 +108,7 @@ theorem all {p : Instr → Bool} (hp : ∀ d, p (slotCall d) = true) (h : Slotte
   | slotR =>
     simp only [Code.all, VG.Impl.ForwardCall.X86_64.leaCall, Bool.and_eq_true] at hc ⊢
     simp [hpR.1, hpR.2, hc.2]
+  | nest _ _ ih => simp only [Code.all, Bool.and_eq_true] at hc ⊢; exact ⟨⟨hp _, ih hc⟩, by simp⟩
   | seq _ _ iha ihb | ite _ _ _ iha ihb =>
     simp only [Code.all, Bool.and_eq_true] at hc ⊢; exact ⟨iha hc.1, ihb hc.2⟩
   | loop _ _ ih | call _ _ _ ih => simp only [Code.all] at hc ⊢; exact ih hc
@@ -118,6 +124,7 @@ theorem allInstrs {p : Instr → Bool} (hp : ∀ d, p (slotCall d) = true) (h : 
   | slotR =>
     simp only [Code.allInstrs, VG.Impl.ForwardCall.X86_64.leaCall, Bool.and_eq_true] at hc ⊢
     simp [hpR.1, hpR.2, hc.2]
+  | nest _ _ ih => simp only [Code.allInstrs, Bool.and_eq_true] at hc ⊢; exact ⟨⟨hp _, ih hc⟩, by simp⟩
   | seq _ _ iha ihb | ite _ _ _ iha ihb =>
     simp only [Code.allInstrs, Bool.and_eq_true] at hc ⊢; exact ⟨iha hc.1, ihb hc.2⟩
   | loop _ _ ih | call _ _ _ ih => simp only [Code.allInstrs] at hc ⊢; exact ih hc
@@ -141,6 +148,13 @@ theorem inames (h : Slotted slots off c c') (hc : UpperLock.inames c = []) :
     simp only [hc, List.append_nil, List.mem_singleton] at hn
     subst hn
     exact List.mem_map.mpr ⟨_, hm, rfl⟩
+  | nest hm _ ih =>
+    simp only [UpperLock.inames] at hc ⊢
+    intro n hn
+    simp only [List.append_nil, List.mem_cons] at hn
+    rcases hn with rfl | hn
+    · exact List.mem_map.mpr ⟨_, hm, rfl⟩
+    · exact ih hc n hn
   | seq _ _ iha ihb | ite _ _ _ iha ihb =>
     simp only [UpperLock.inames, List.append_eq_nil_iff] at hc
     simp only [UpperLock.inames, List.mem_append]
@@ -377,6 +391,30 @@ theorem slotR_run {off j : Nat} {n : String} {b : Prog isa} {s s' : State} {t : 
     rw [hea, hca, had, hfn] at hy
     simpa only [List.map_nil, List.nil_append, List.singleton_append] using hy
 
+/-- Two runs of a call that leak the same are two runs of the call of `b'` that
+leak the same, to the same states, if those of its body are (`h`). -/
+theorem call_run₂ {off : Nat} {b b' : Prog isa} (n n' : String) (hd : off + 8 ≤ D) (hD : D < 2 ^ 64)
+    {s₁ s₂ s₁' s₂' : State} {t₁ t₂ r₁ r₂ : List Leak} (i₁ : SlotInv slots sp D off s₁) (i₂ : SlotInv slots sp D off s₂)
+    (h : ∀ {a₁ a₂ : State} {t₁ t₂ r₁ r₂ : List Leak}, SlotInv slots sp D (off + 8) s₁.callEntry →
+      SlotInv slots sp D (off + 8) s₂.callEntry → Exec isa b s₁.callEntry t₁ a₁ → Exec isa b s₂.callEntry t₂ a₂ →
+      t₁ ++ r₁ = t₂ ++ r₂ → t₁ = t₂ ∧ ∃ u, Exec isa b' s₁.callEntry u a₁ ∧ Exec isa b' s₂.callEntry u a₂)
+    (e₁ : Exec isa (.call n b) s₁ t₁ s₁') (e₂ : Exec isa (.call n b) s₂ t₂ s₂') (ht : t₁ ++ r₁ = t₂ ++ r₂) :
+    t₁ = t₂ ∧ ∃ u, Exec isa (.call n' b') s₁ u s₁' ∧ Exec isa (.call n' b') s₂ u s₂' := by
+  cases e₁ with
+  | @call _ _ _ _ _ _ _ c₁ f₁ q₁ =>
+  cases e₂ with
+  | @call _ _ _ _ _ _ _ c₂ f₂ q₂ =>
+  obtain rfl := Option.some.inj ((call_callEntry s₁).symm.trans c₁)
+  obtain rfl := Option.some.inj ((call_callEntry s₂).symm.trans c₂)
+  have j₁ := i₁.callEntry hd hD
+  have j₂ := i₂.callEntry hd hD
+  obtain ⟨ea, rfl, er, et⟩ := leak_mid (by simp only [List.length_map]; rfl) (by simp only [List.length_map]; rfl)
+    (fun hl => (h j₁ j₂ f₁ f₂ hl).1) ht
+  obtain ⟨-, u, a₁, a₂⟩ := h j₁ j₂ f₁ f₂ (r₁ := []) (r₂ := []) rfl
+  refine ⟨et, _, .call c₁ a₁ q₁, ?_⟩
+  rw [ea, er]
+  exact .call c₂ a₂ q₂
+
 /-- Two runs of `c` that leak the same are two runs of `c'` that leak the
 same, to the same states. -/
 theorem run₂ {off : Nat} {c c' : Prog isa} (h : Slotted slots off c c') (hc : SpSafe c)
@@ -466,20 +504,14 @@ theorem run₂ {off : Nat} {c c' : Prog isa} (h : Slotted slots off c c') (hc : 
         exact ⟨rfl, _, .loopNext a₁ k₁ b₁, .loopNext a₂ k₂ b₂⟩
   | call n n' _ ih =>
     simp only [Code.x86_64Depth] at hd
-    cases e₁ with
-    | @call _ _ _ _ _ _ _ c₁ f₁ q₁ =>
-    cases e₂ with
-    | @call _ _ _ _ _ _ _ c₂ f₂ q₂ =>
-    obtain rfl := Option.some.inj ((call_callEntry s₁).symm.trans c₁)
-    obtain rfl := Option.some.inj ((call_callEntry s₂).symm.trans c₂)
-    have j₁ := i₁.callEntry (by omega) hD
-    have j₂ := i₂.callEntry (by omega) hD
-    obtain ⟨ea, rfl, er, et⟩ := leak_mid (by simp only [List.length_map]; rfl) (by simp only [List.length_map]; rfl)
-      (fun h => (ih hc hn (by omega) j₁ j₂ hs f₁ f₂ h).1) ht
-    obtain ⟨-, u, a₁, a₂⟩ := ih hc hn (by omega) j₁ j₂ hs f₁ f₂ (r₁ := []) (r₂ := []) rfl
-    refine ⟨et, _, .call c₁ a₁ q₁, ?_⟩
-    rw [ea, er]
-    exact .call c₂ a₂ q₂
+    exact call_run₂ n n' (by omega) hD i₁ i₂ (fun j₁ j₂ f₁ f₂ h => ih hc hn (by omega) j₁ j₂ hs f₁ f₂ h) e₁ e₂ ht
+  | nest hm _ ih =>
+    simp only [Code.x86_64Depth] at hd
+    obtain ⟨et, _, a₁, a₂⟩ := call_run₂ _ _ (by omega) hD i₁ i₂
+      (fun j₁ j₂ f₁ f₂ h => ih hc hn (by omega) j₁ j₂ hs f₁ f₂ h) e₁ e₂ ht
+    refine ⟨et, _, slot_run i₁ hm a₁, ?_⟩
+    rw [hs _ hm]
+    exact slot_run i₂ hm a₂
   | @frame off b b' i j _ hi ih =>
     simp only [Code.x86_64Depth] at hd
     have hcb : SpSafe b := fun x hx => hc x (by simp [instrs, hx])

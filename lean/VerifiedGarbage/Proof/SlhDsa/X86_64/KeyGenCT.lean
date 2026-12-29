@@ -84,19 +84,19 @@ structure After (σ : State) (S : Addr) (w : State) : Prop where
   r13 : w.gpr .r13 = σ.gpr .rdx
 
 theorem call_after {p : Params} (hz : Wots4.Sz p) (hh : XmssTree.Hps p.hp) (T : Thash4Impl p.family p.n)
-    (t4name wn ln xn : String) {stack : Nat} (hst : T.stack + 32 ≤ stack) (hs63 : stack < 2 ^ 63)
+    {wc : Prog isa} (W : Wots4.WotsFn p T wc) (t4name wn ln xn : String) {stack : Nat} (hst : T.stack + 32 ≤ stack) (hs63 : stack < 2 ^ 63)
     {σ : State} {S X : Addr} (hK : KG p stack σ) (hS : σ.gpr .rcx = S) {u : State} (hu : KPro p σ S X u) :
-    WP isa (.call xn (Impl.SlhDsa.X86_64.Xmss.xmssTree (Wots4.L p) p.hp t4name wn ln T.code)) u (After σ S) := by
+    WP isa (.call xn (Impl.SlhDsa.X86_64.Xmss.xmssTree (Wots4.L p) p.hp t4name wn ln wc T.code)) u (After σ S) := by
   have hhp : 2 ≤ p.hp := by rcases hh with h | h | h | h <;> omega
   have hhp9 : p.hp ≤ 9 := by rcases hh with h | h | h | h <;> omega
   obtain ⟨hpre, hc, hw⟩ := call_pre hz hh (by omega) hs63 hK hS hu
-  exact XmssTree.xmsscall_ok hz T t4name wn ln xn (stack := stack - 8) (by omega) (by omega) hhp hhp9 hpre hc hw
+  exact XmssTree.xmsscall_ok hz T W t4name wn ln xn (stack := stack - 8) (by omega) (by omega) hhp hhp9 hpre hc hw
     fun s' _ _ hcs _ _ _ => ⟨by rw [hcs _ (by decide), hu.bx], by rw [hcs _ (by decide), hu.r12],
       by rw [hcs _ (by decide), hu.r13]⟩
 
 /-- `keyGen` is constant time: its timing depends only on the pointers. -/
 theorem keyGen_ct {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.X86_64.Shake.Fns}
-    (ht : f.t4 = T.code) {stack : Nat} (hst : T.stack + 32 ≤ stack) (hs63 : stack < 2 ^ 63) :
+    (ht : f.t4 = T.code) (W : Wots4.WotsFn p T f.wots) {stack : Nat} (hst : T.stack + 32 ≤ stack) (hs63 : stack < 2 ^ 63) :
     ConstantTime isa (kgK p stack).pre (kgK p stack).pub (Impl.SlhDsa.X86_64.Shake.keyGen p f) := by
   have hz := hp.sz
   have hh := hp.hps
@@ -114,7 +114,7 @@ theorem keyGen_ct {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) {f 
     pro_ok hp.shake hn32 hn8 hd hS rfl (by rw [hK.wr, hS]; simp [scratchLen]) (by rw [hK.rd]; simp) hK.f_seed
       (by rw [← hS]; exact hK.d_seed_scr)
   have hcode : Impl.SlhDsa.X86_64.Shake.xmssCode p f =
-      Impl.SlhDsa.X86_64.Xmss.xmssTree (Wots4.L p) p.hp f.t4name f.wotsName f.levelsName T.code := by
+      Impl.SlhDsa.X86_64.Xmss.xmssTree (Wots4.L p) p.hp f.t4name f.wotsName f.levelsName f.wots T.code := by
     rw [Impl.SlhDsa.X86_64.Shake.xmssCode, ht]; rfl
   have hct : RelCT isa (fun a b => a = s₁ ∧ b = s₂) (Impl.SlhDsa.X86_64.Shake.keyGen p f) fun _ _ => True := by
     unfold Impl.SlhDsa.X86_64.Shake.keyGen
@@ -126,12 +126,12 @@ theorem keyGen_ct {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) {f 
       · rw [hx, hy, p1]
       · rw [hx, hy, p4]
       · rw [hx, hy, p5]
-    refine Levels.relSeq (RelCT.call (XmssTree.xmss_correct hz T f.t4name f.wotsName f.levelsName (stack := stack - 8)
+    refine Levels.relSeq (RelCT.call (XmssTree.xmss_correct hz T W f.t4name f.wotsName f.levelsName (stack := stack - 8)
         (by omega) (by omega) (by rcases hh with h | h | h | h <;> omega) (by rcases hh with h | h | h | h <;> omega))
-      (XmssTree.xmss_ct hz T f.t4name f.wotsName f.levelsName (stack := stack - 8) (by omega) (by omega) hh)
+      (XmssTree.xmss_ct hz T W f.t4name f.wotsName f.levelsName (stack := stack - 8) (by omega) (by omega) hh)
       [] (callW p S) fun x y ⟨hx, hy⟩ => ?_)
-      (fun x hx => call_after hz hh T _ _ _ _ hst hs63 hK₁ hS₁ hx)
-      (fun y hy => call_after hz hh T _ _ _ _ hst hs63 hK₂ hS₂ hy) (ct_tail hp fun x y ⟨hx, hy⟩ r hr => ?_)
+      (fun x hx => call_after hz hh T W _ _ _ _ hst hs63 hK₁ hS₁ hx)
+      (fun y hy => call_after hz hh T W _ _ _ _ hst hs63 hK₂ hS₂ hy) (ct_tail hp fun x y ⟨hx, hy⟩ r hr => ?_)
     · obtain ⟨q₁, c₁, w₁⟩ := call_pre hz hh (by omega) hs63 hK₁ hS₁ hx
       obtain ⟨q₂, c₂, w₂⟩ := call_pre hz hh (by omega) hs63 hK₂ hS₂ hy
       refine ⟨q₁, q₂, ?_, c₁, w₁, c₂, w₂, by rw [hx.sp, hy.sp, p5]⟩
@@ -198,10 +198,10 @@ theorem kg_implies {p : Params} (hz : Wots4.Sz p) (n : Nat) (hs : n + 1 < 2 ^ 63
 /-- `vg_slhdsa_shake_*_keygen` for a SHAKE parameter set `p` and any
 implementation `T` of `thash4` meets `keyGenContract` in constant time. -/
 theorem keyGen_verified {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.X86_64.Shake.Fns}
-    (ht : f.t4 = T.code) {stack : Nat} (hst : T.stack + 32 ≤ stack) (hs63 : stack < 2 ^ 63) :
+    (ht : f.t4 = T.code) (W : Wots4.WotsFn p T f.wots) {stack : Nat} (hst : T.stack + 32 ≤ stack) (hs63 : stack < 2 ^ 63) :
     Verified X86_64.target (Impl.SlhDsa.X86_64.Shake.keyGen p f) (Spec.SlhDsa.keyGenContract p X86_64.abi stack) := by
   obtain ⟨n, rfl⟩ : ∃ n, stack = n + 1 := ⟨stack - 1, by omega⟩
-  exact Verified.of_correct (fun s h => keyGen_wp hp.shake hp.sz hp.hps hp.d T ht hst hs63 h)
-    (keyGen_ct hp T ht hst hs63) (kg_implies hp.sz n hs63)
+  exact Verified.of_correct (fun s h => keyGen_wp hp.shake hp.sz hp.hps hp.d T ht W hst hs63 h)
+    (keyGen_ct hp T ht W hst hs63) (kg_implies hp.sz n hs63)
 
 end VG.Proof.SlhDsa.X86_64.KeyGen

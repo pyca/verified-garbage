@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.X86
 public import VerifiedGarbage.Impl.Aes.X86.Callee
 public import VerifiedGarbage.Impl.CallWipe.X86
 public import VerifiedGarbage.Impl.Zeroize.X86
@@ -48,9 +49,9 @@ open VG.Impl.Aes.X86 (Blocks)
 /-- `vg_aes_ecb_encrypt` or `vg_aes_ecb_decrypt` over the block function
 `b`, which writes the first `n` bytes of `scratch`, as emitted: `b`'s own
 code where `free` (it writes nothing in `scratch` and calls nothing), the
-call wiping `scratch` otherwise. -/
+call wiping `scratch`, in a frame with a frame record, otherwise. -/
 def crypt (free : Bool) (b : Blocks) (n : Nat) : Prog isa :=
   if free then Impl.Scrub.X86.scrub 0 b.code
-  else Impl.Scrub.X86.scrubAll 0 32 (Impl.AesEcb.X86.wiped b n)
+  else Impl.Frame.X86.framed 5 (Impl.Scrub.X86.scrubAll 0 32 (Impl.AesEcb.X86.wiped b n))
 
 end VG.Impl.AesEcb.X86.Fn

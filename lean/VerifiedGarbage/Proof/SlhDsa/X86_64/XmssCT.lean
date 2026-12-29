@@ -173,14 +173,14 @@ theorem wots_pub {v₁ v₂ : State} {T : Thash4Impl p.family p.n} {σ₁ σ₂ 
   exact ⟨rfl, rfl, rfl, rfl⟩
 
 /-- A pass of the leaves' loop, in two runs at the same point. -/
-theorem body_ct (hz : Wots4.Sz p) (T : Thash4Impl p.family p.n) (t4name wn : String) {stack : Nat}
+theorem body_ct (hz : Wots4.Sz p) (T : Thash4Impl p.family p.n) {wc : Prog isa} (W : Wots4.WotsFn p T wc) (wn : String) {stack : Nat}
     (hst : T.stack + 24 ≤ stack) (hs63 : stack < 2 ^ 63) (hh : Hps p.hp)
     {σ₁ σ₂ : State} {S sig : Addr} {pk₁ a₁ sk₁ M₁ pk₂ a₂ sk₂ M₂ : List Byte}
     (hR₁ : Regions stack σ₁ S [] ⟨sig, p.xmssSigLen⟩) (hR₂ : Regions stack σ₂ S [] ⟨sig, p.xmssSigLen⟩)
     (hidx₁ : (σ₁.gpr .rsi).toNat < 2 ^ 32) (hidx₂ : (σ₂.gpr .rsi).toNat < 2 ^ 32)
     (hsp : σ₁.gpr .rsp = σ₂.gpr .rsp) (m : Nat) :
     RelCT isa (fun a b => LI p stack σ₁ S sig pk₁ a₁ sk₁ M₁ m a ∧ LI p stack σ₂ S sig pk₂ a₂ sk₂ M₂ m b)
-      (Impl.SlhDsa.X86_64.Xmss.leafBody (Wots4.L p) p.hp t4name wn T.code) fun _ _ => True := by
+      (Impl.SlhDsa.X86_64.Xmss.leafBody p.hp wn wc) fun _ _ => True := by
   have hhp : 2 ≤ p.hp := by rcases hh with h | h | h | h <;> omega
   have hhp9 : p.hp ≤ 9 := by rcases hh with h | h | h | h <;> omega
   have h4 : 2 ^ p.hp = 4 * 2 ^ (p.hp - 2) := by
@@ -196,12 +196,12 @@ theorem body_ct (hz : Wots4.Sz p) (T : Thash4Impl p.family p.n) (t4name wn : Str
       (fun y hy => b1_ok hz T hst hs63 hhp9 hR₂ hidx₂ hj (key hy)) ?_
     · simp only [List.mem_singleton] at hr; subst hr; rw [(key hx).bx, (key hy).bx]
     refine Levels.relSeq (B₁ := fun w => w.gpr .rbx = S) (B₂ := fun w => w.gpr .rbx = S)
-      (RelCT.call (Wots4.wots4_correct hz T t4name) (Wots4.wots4_ct hz T t4name) []
+      (RelCT.call W.verified.1 W.verified.2.1 []
         [⟨S, scratchLen⟩, ⟨sig, p.len * p.n⟩] fun x y ⟨hx, hy⟩ =>
           ⟨hx.pre, hy.pre, wots_pub hx hy hsp, hx.c₁, hx.c₂, hy.c₁, hy.c₂, by rw [hx.sp, hy.sp, hsp]⟩)
-      (fun x hx => Wots4.wots4call_ok hz T t4name wn hx.pre hx.c₁ hx.c₂ fun s' _ _ h₃ _ _ _ => by
+      (fun x hx => Wots4.wots4call_ok W wn hx.pre hx.c₁ hx.c₂ fun s' _ _ h₃ _ _ _ => by
         rw [h₃ .rbx (by simp [calleeSaved]), hx.bx])
-      (fun y hy => Wots4.wots4call_ok hz T t4name wn hy.pre hy.c₁ hy.c₂ fun s' _ _ h₃ _ _ _ => by
+      (fun y hy => Wots4.wots4call_ok W wn hy.pre hy.c₁ hy.c₂ fun s' _ _ h₃ _ _ _ => by
         rw [h₃ .rbx (by simp [calleeSaved]), hy.bx])
       (ct_leaf3 hh fun x y ⟨hx, hy⟩ r hr => ?_)
     simp only [List.mem_singleton] at hr; subst hr; rw [hx, hy]
@@ -248,10 +248,11 @@ theorem heights_ct (hz : Wots4.Sz p) (T : Thash4Impl p.family p.n) (t4name ln : 
 abbrev XPub (p : Params) (stack : Nat) (S SIG SP : Addr) (s : State) : Prop :=
   (xmssContract p stack).pre s ∧ s.gpr .rdi = S ∧ s.gpr .rdx = SIG ∧ s.gpr .rsp = SP
 
-theorem xmss_ct (hz : Wots4.Sz p) (T : Thash4Impl p.family p.n) (t4name wn ln : String) {stack : Nat}
+theorem xmss_ct (hz : Wots4.Sz p) (T : Thash4Impl p.family p.n) {wc : Prog isa} (W : Wots4.WotsFn p T wc)
+    (t4name wn ln : String) {stack : Nat}
     (hst : T.stack + 24 ≤ stack) (hs63 : stack < 2 ^ 63) (hh : Hps p.hp) :
     ConstantTime isa (xmssContract p stack).pre (xmssContract p stack).pub
-      (Impl.SlhDsa.X86_64.Xmss.xmssTree (Wots4.L p) p.hp t4name wn ln T.code) := by
+      (Impl.SlhDsa.X86_64.Xmss.xmssTree (Wots4.L p) p.hp t4name wn ln wc T.code) := by
   have hhp : 2 ≤ p.hp := by rcases hh with h | h | h | h <;> omega
   have hhp9 : p.hp ≤ 9 := by rcases hh with h | h | h | h <;> omega
   intro s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂
@@ -265,7 +266,7 @@ theorem xmss_ct (hz : Wots4.Sz p) (T : Thash4Impl p.family p.n) (t4name wn ln : 
   have hR₂' : Regions stack s₂ S [] ⟨s₁.gpr .rdx, p.xmssSigLen⟩ := by rw [hp2]; exact hR₂
   -- the runs, each with its own invariants
   have hct : RelCT isa (fun a b => a = s₁ ∧ b = s₂)
-      (Impl.SlhDsa.X86_64.Xmss.xmssTree (Wots4.L p) p.hp t4name wn ln T.code) fun _ _ => True := by
+      (Impl.SlhDsa.X86_64.Xmss.xmssTree (Wots4.L p) p.hp t4name wn ln wc T.code) fun _ _ => True := by
     unfold Impl.SlhDsa.X86_64.Xmss.xmssTree
     refine Levels.relSeq (ct_b1 hz.lays fun x y ⟨hx, hy⟩ r hr => ?_)
       (fun x hx => by rw [hx]; exact entry_ok hz eS hR₁ hE₁ rfl fun u hu => (⟨0, by omega, Nat.one_le_two_pow, hu⟩ :
@@ -275,12 +276,12 @@ theorem xmss_ct (hz : Wots4.Sz p) (T : Thash4Impl p.family p.n) (t4name wn ln : 
           LI p stack s₂ S (s₁.gpr .rdx) pk₂ a₂ _ _ (2 ^ (p.hp - 2)) u)) ?_
     · simp only [List.mem_singleton] at hr; subst hr; rw [hx, hy, hp1]
     refine Levels.relSeq (RelCT.mono (Levels.relLoop (fun m => decide (m ≠ 1)) (fun m => m - 1)
-        (body_ct hz T t4name wn hst hs63 hh hR₁ hR₂' hidx₁ hidx₂ hp3)
-        (leaves_step hz T t4name wn hst hs63 hhp hhp9 hR₁ hidx₁)
-        (leaves_step hz T t4name wn hst hs63 hhp hhp9 hR₂' hidx₂) (2 ^ (p.hp - 2))) (fun _ _ h => h)
+        (body_ct hz T W wn hst hs63 hh hR₁ hR₂' hidx₁ hidx₂ hp3)
+        (leaves_step hz T W wn hst hs63 hhp hhp9 hR₁ hidx₁)
+        (leaves_step hz T W wn hst hs63 hhp hhp9 hR₂' hidx₂) (2 ^ (p.hp - 2))) (fun _ _ h => h)
           fun _ _ _ => trivial)
-      (fun x hx => Levels.wpLoop _ _ (leaves_step hz T t4name wn hst hs63 hhp hhp9 hR₁ hidx₁) _ hx)
-      (fun y hy => Levels.wpLoop _ _ (leaves_step hz T t4name wn hst hs63 hhp hhp9 hR₂' hidx₂) _ hy) ?_
+      (fun x hx => Levels.wpLoop _ _ (leaves_step hz T W wn hst hs63 hhp hhp9 hR₁ hidx₁) _ hx)
+      (fun y hy => Levels.wpLoop _ _ (leaves_step hz T W wn hst hs63 hhp hhp9 hR₂' hidx₂) _ hy) ?_
     refine Levels.relSeq (heights_ct hz T t4name ln hst hs63 hh hR₁ hR₂' hidx₁ hidx₂ hp3)
       (fun x hx => heights_ok hz T t4name ln hst hs63 hhp hhp9 hR₁ hidx₁ hx)
       (fun y hy => heights_ok hz T t4name ln hst hs63 hhp hhp9 hR₂' hidx₂ hy)
@@ -294,15 +295,15 @@ theorem xmss_ct (hz : Wots4.Sz p) (T : Thash4Impl p.family p.n) (t4name wn ln : 
 /-! ## The stack pointer, the depth of calls, and calls of `xmssTree` -/
 
 /-- `xmssTree` never writes `rsp` itself. -/
-theorem xmss_nosp (hz : Wots4.Sz p) (t4name wn ln : String) {t4 : Prog isa} (hT : NoSp t4) :
-    NoSp (Impl.SlhDsa.X86_64.Xmss.xmssTree (Wots4.L p) p.hp t4name wn ln t4) := by
+theorem xmss_nosp (hz : Wots4.Sz p) (t4name wn ln : String) {wc t4 : Prog isa} (hW : NoSp wc) (hT : NoSp t4) :
+    NoSp (Impl.SlhDsa.X86_64.Xmss.xmssTree (Wots4.L p) p.hp t4name wn ln wc t4) := by
   unfold Impl.SlhDsa.X86_64.Xmss.xmssTree Impl.SlhDsa.X86_64.Xmss.leafBody Impl.SlhDsa.X86_64.Xmss.heights
   refine Levels.nosp_seq (Levels.nosp_seq (Levels.nosp_block ?_) (Levels.nosp_seq (Levels.nosp_block ?_)
     (Levels.nosp_seq (fun i hi => Levels.nosp_block (is := Impl.SlhDsa.X86_64.Xmss.digitByte (Wots4.L p))
       (by simp [Impl.SlhDsa.X86_64.Xmss.digitByte, Impl.SlhDsa.X86_64.Xmss.msgByteOp,
         Impl.SlhDsa.X86_64.Xmss.digitOp, reduceClobbers, reduceDstOf]) i hi)
       (Levels.nosp_block ?_)))) (Levels.nosp_seq (fun i hi => Levels.nosp_seq
-    (Levels.nosp_block (by kernel_rfl)) (Levels.nosp_seq (fun i hi => Wots4.wots4_nosp hz.lays t4name hT i hi)
+    (Levels.nosp_block (by kernel_rfl)) (Levels.nosp_seq (fun i hi => hW i hi)
       (Levels.nosp_block (by kernel_rfl))) i hi)
     (Levels.nosp_seq (Levels.nosp_seq (Levels.nosp_block ?_) (fun i hi => Levels.levels_nosp hz.nv t4name hT i hi))
       (Levels.nosp_block ?_)))
@@ -312,18 +313,18 @@ theorem xmss_nosp (hz : Wots4.Sz p) (t4name wn ln : String) {t4 : Prog isa} (hT 
   · simp [Impl.SlhDsa.X86_64.Tree.setParams, reduceClobbers, reduceDstOf]
   · simp [Impl.SlhDsa.X86_64.copyWords, restoreRegs, List.all_flatMap, reduceClobbers, reduceDstOf]; decide
 
-theorem xmss_depth (L : Layout) (hp : Nat) (t4name wn ln : String) (t4 : Prog isa) :
-    (Impl.SlhDsa.X86_64.Xmss.xmssTree L hp t4name wn ln t4).depth = t4.depth + 2 := by
-  have h₁ := Wots4.wots4_depth L t4name t4
+theorem xmss_depth (L : Layout) (hp : Nat) (t4name wn ln : String) {wc t4 : Prog isa} (hW : wc.depth = t4.depth + 1) :
+    (Impl.SlhDsa.X86_64.Xmss.xmssTree L hp t4name wn ln wc t4).depth = t4.depth + 2 := by
   have h₂ := Levels.levels_depth L t4name t4
   have h₀ : (Impl.SlhDsa.X86_64.Xmss.digits L : Prog isa).depth = 0 := by
     simp [Impl.SlhDsa.X86_64.Xmss.digits, Code.depth]
   simp only [Impl.SlhDsa.X86_64.Xmss.xmssTree, Impl.SlhDsa.X86_64.Xmss.leafBody, Impl.SlhDsa.X86_64.Xmss.heights,
-    Code.depth, h₀, h₁, h₂, Nat.zero_max, Nat.max_zero, Nat.max_self]
+    Code.depth, h₀, hW, h₂, Nat.zero_max, Nat.max_zero, Nat.max_self]
 
 /-- A call of `xmssTree`, given its precondition at the call's entry
 (narrowed to the regions `rd` and `wr`). -/
-theorem xmsscall_ok (hz : Wots4.Sz p) (T : Thash4Impl p.family p.n) (t4name wn ln xn : String) {stack : Nat}
+theorem xmsscall_ok (hz : Wots4.Sz p) (T : Thash4Impl p.family p.n) {wc : Prog isa} (W : Wots4.WotsFn p T wc)
+    (t4name wn ln xn : String) {stack : Nat}
     (hst : T.stack + 24 ≤ stack) (hs63 : stack < 2 ^ 63) (hhp : 2 ≤ p.hp) (hhp9 : p.hp ≤ 9) {s : State}
     {rd wr : List Region} (hpre : (xmssContract p stack).pre (s.callEntry.withRegions rd wr))
     (hc : Covers (rd ++ wr) (s.rd ++ s.wr)) (hw : Covers wr s.wr) {Q : State → Prop}
@@ -332,11 +333,11 @@ theorem xmsscall_ok (hz : Wots4.Sz p) (T : Thash4Impl p.family p.n) (t4name wn l
       (∃ s₂ : State, s₂.mem = s'.mem ∧ (∀ r, r ≠ .rsp → s₂.gpr r = s'.gpr r) ∧
         (xmssContract p stack).post (s.callEntry.withRegions rd wr) s₂) →
       s'.mxcsr.extractLsb' 6 10 = s.mxcsr.extractLsb' 6 10 → Q s') :
-    WP isa (.call xn (Impl.SlhDsa.X86_64.Xmss.xmssTree (Wots4.L p) p.hp t4name wn ln T.code)) s Q := by
+    WP isa (.call xn (Impl.SlhDsa.X86_64.Xmss.xmssTree (Wots4.L p) p.hp t4name wn ln wc T.code)) s Q := by
   have hd := T.depth_le
-  exact WP.call_mx (xmss_correct hz T t4name wn ln hst hs63 hhp hhp9) (xmss_nosp hz t4name wn ln T.nosp)
-    (by rw [xmss_depth]; omega_using [hd]) hpre hc hw fun s' h₁ h₂ h₃ h₄ _ h₆ h₇ =>
-      hQ s' h₁ h₂ h₃ (by rw [xmss_depth] at h₄; exact h₄) h₆ h₇
+  exact WP.call_mx (xmss_correct hz T W t4name wn ln hst hs63 hhp hhp9) (xmss_nosp hz t4name wn ln W.nosp T.nosp)
+    (by rw [xmss_depth _ _ _ _ _ W.depth]; omega_using [hd]) hpre hc hw fun s' h₁ h₂ h₃ h₄ _ h₆ h₇ =>
+      hQ s' h₁ h₂ h₃ (by rw [xmss_depth _ _ _ _ _ W.depth] at h₄; exact h₄) h₆ h₇
 
 /-! ## A state satisfying the precondition -/
 
@@ -385,13 +386,14 @@ theorem xsat_pre (hz : Wots4.Sz p) (hhp9 : p.hp ≤ 9) {stack : Nat} (hs63 : sta
 /-! ## `Verified` -/
 
 /-- `xmssTree` for the SHAKE parameter sets, with any `thash4`. -/
-theorem xmss_verified (hz : Wots4.Sz p) (hh : Hps p.hp) (T : Thash4Impl p.family p.n) (t4name wn ln : String) :
-    Verified X86_64.target (Impl.SlhDsa.X86_64.Xmss.xmssTree ⟨p.n, p.len⟩ p.hp t4name wn ln T.code)
+theorem xmss_verified (hz : Wots4.Sz p) (hh : Hps p.hp) (T : Thash4Impl p.family p.n) {wc : Prog isa} (W : Wots4.WotsFn p T wc)
+    (t4name wn ln : String) :
+    Verified X86_64.target (Impl.SlhDsa.X86_64.Xmss.xmssTree ⟨p.n, p.len⟩ p.hp t4name wn ln wc T.code)
       (xmssContract p (T.stack + 24)) := by
   have hhp : 2 ≤ p.hp := by rcases hh with h | h | h | h <;> omega
   have hhp9 : p.hp ≤ 9 := by rcases hh with h | h | h | h <;> omega
   have hs : T.stack + 24 < 2 ^ 63 := by have := T.stack_le; omega
-  exact ⟨xmss_correct hz T t4name wn ln (Nat.le_refl _) hs hhp hhp9, xmss_ct hz T t4name wn ln (Nat.le_refl _) hs hh,
+  exact ⟨xmss_correct hz T W t4name wn ln (Nat.le_refl _) hs hhp hhp9, xmss_ct hz T W t4name wn ln (Nat.le_refl _) hs hh,
     ⟨xsat p, xsat_pre hz hhp9 hs⟩⟩
 
 end VG.Proof.SlhDsa.X86_64.XmssTree

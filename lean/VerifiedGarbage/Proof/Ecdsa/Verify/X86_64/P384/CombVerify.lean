@@ -58,12 +58,12 @@ namespace VG.Proof.Ecdsa.Verify.X86_64.P384.Comb
 
 open VG VG.X86_64 Spec.Weierstrass Spec.Ecdsa
 open VG.Impl.Ecdsa.X86_64
-open VG.Impl.Ecdsa.Verify.X86_64 (p384vxc p384vxi points384Comb)
+open VG.Impl.Ecdsa.Verify.X86_64 (p384vxc p384vxi points384Comb points384CombG)
 open VG.Proof.Mont VG.Proof.Ecdsa.X86_64 VG.Proof.Weierstrass VG.Proof.Weierstrass.X86_64 VG.Proof.Ecdh.X86_64
 open VG.Proof.Ecdsa.Verify.X86_64
 open VG.Proof.Ecdsa.X86_64.P384 (p384x8W p384x8W_length p384cW p384cW_length ctab_of p384xs_ok)
 open VG.Proof.Fe48.X86_64.P384Half (CTab)
-open VG.Proof.Ecdh.X86_64.P384 (ConstsG constsWords_length)
+open VG.Proof.Ecdh.X86_64.P384 (ConstsG constsWords_length mulQCZ)
 open VG.Impl.Fe48.X86_64.P384EcdhWin (constsName constsWords)
 
 /-! ## The contract -/
@@ -86,13 +86,13 @@ def TblHeldC (s : State) (wr : List Region) : Prop :=
 
 /-- The words at `0x200000` in `satMemC`: the comb's constants, zeros up to a multiple of 64 bytes, and
 `vg_p384_mul_base_ifma`'s constants. -/
-def satWords : List (BitVec 64) := constsWords ++ (List.replicate 4 0 ++ p384cW)
+def satWords : List (BitVec 64) := constsWords ++ (List.replicate 8 0 ++ p384cW)
 
-theorem satWords_length : satWords.length = 309 := by
+theorem satWords_length : satWords.length = 373 := by
   rw [satWords, List.length_append, List.length_append, constsWords_length, p384cW_length, List.length_replicate]
 
 /-- The memory of the contracts' witnesses: `vg_p384_mul_base_ifma`'s table at `0x100000`, the comb's
-constants at `0x200000`, `vg_p384_mul_base_ifma`'s at `0x200780`. -/
+constants at `0x200000`, `vg_p384_mul_base_ifma`'s at `0x200980`. -/
 @[irreducible] def satMemC : Mem := constMem2 0x100000 p384x8W 0x200000 satWords
 
 theorem satMemC_held : ∀ i < p384x8W.length,
@@ -111,12 +111,12 @@ theorem satMemC_heldT : ∀ i < constsWords.length,
     List.getD_eq_getElem?_getD, List.getElem?_append_left hi, ← List.getD_eq_getElem?_getD]
 
 theorem satMemC_heldW : ∀ i < p384cW.length,
-    satMemC.readW (0x200780 + BitVec.ofNat 64 (8 * i)) 64 = p384cW.getD i 0 := fun i hi => by
-  have h := satMemC_words (236 + (4 + i)) (by rw [satWords_length]; rw [p384cW_length] at hi; omega)
+    satMemC.readW (0x200980 + BitVec.ofNat 64 (8 * i)) 64 = p384cW.getD i 0 := fun i hi => by
+  have h := satMemC_words (296 + (8 + i)) (by rw [satWords_length]; rw [p384cW_length] at hi; omega)
   rw [satWords, List.getD_eq_getElem?_getD, List.getElem?_append_right (by rw [constsWords_length]; omega), constsWords_length,
     Nat.add_sub_cancel_left, List.getElem?_append_right (by rw [List.length_replicate]; omega),
     List.length_replicate, Nat.add_sub_cancel_left, ← List.getD_eq_getElem?_getD] at h
-  rw [← h, show 8 * (236 + (4 + i)) = 1920 + 8 * i by omega, ← BitVec.ofNat_add_ofNat, ← BitVec.add_assoc]
+  rw [← h, show 8 * (296 + (8 + i)) = 2432 + 8 * i by omega, ← BitVec.ofNat_add_ofNat, ← BitVec.add_assoc]
   rfl
 
 def verifyX86_64C : Contract X86_64.isa where
@@ -145,9 +145,9 @@ def satStateC : State where
   sf := none
   of := none
   mem := satMemC
-  rd := [⟨0x1000, 97⟩, ⟨0x2000, 48⟩, ⟨0x3000, 96⟩, ⟨0x100000, 49152⟩, ⟨0x200000, 1888⟩, ⟨0x200780, 552⟩]
+  rd := [⟨0x1000, 97⟩, ⟨0x2000, 48⟩, ⟨0x3000, 96⟩, ⟨0x100000, 49152⟩, ⟨0x200000, 2368⟩, ⟨0x200980, 552⟩]
   wr := [⟨0x8000, 8192⟩]
-  syms n := if n = "VG_P384_ECDH_IFMA" then 0x200000 else if n = "VG_P384_COMB_IFMA" then 0x200780 else 0x100000
+  syms n := if n = "VG_P384_ECDH_IFMA" then 0x200000 else if n = "VG_P384_COMB_IFMA" then 0x200980 else 0x100000
 
 /-- The shared contract's precondition, from its facts. -/
 theorem spec_preC {s : State}
@@ -341,11 +341,11 @@ theorem pre_ofC {s : State} (h : verifyX86_64C.pre s) : VPre p384vxc s := by
     · exact heldW
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at ht
     rcases ht with rfl | rfl | rfl
-    · refine ⟨fit, fun r hr => hdw r ?_⟩
+    · refine ⟨region_fits fit, fun r hr => hdw r ?_⟩
       rw [h2] at hr
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢
       simp [hr]
-    · refine ⟨fitT, fun r hr => hdwT r ?_⟩
+    · refine ⟨region_fits fitT, fun r hr => hdwT r ?_⟩
       rw [h2] at hr
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢
       simp [hr]
@@ -397,20 +397,39 @@ theorem ctabC_of {s₀ s : State} {g : Reg → BitVec 64} (hp : VPre p384vxc s�
 variable (hL : Law Spec.P384.curve) (hI : InvSounds) (hII : InvSoundsI) (hO : PrimeOrder Spec.P384.curve)
     (hK : KilledByN Spec.P384.curve)
 
+/-- The points' code with the comb of 512-bit products in the plane's doublings (`callComb6Z`). -/
+abbrev points384CombZ : Prog isa := points384CombG Impl.Ecdh.X86_64.callComb6Z
+
 theorem points_link : points384Comb.inlineAll = pointsC := by kernel_rfl
+
+theorem pointsZ_link : points384CombZ.inlineAll = pointsCG mulQCZ := by kernel_rfl
+
+/-- What the verifier needs of its points' code `core`: `R = [u]G + [v]Q` from the verifier's scalars. -/
+def PtsOk (core : Prog isa) : Prop :=
+  ∀ {s₀ s : State} {g : Reg → BitVec 64}, VPre p384vxc s₀ → Mid p384vxc s₀ (s₀.gpr .rcx) g s →
+    ∀ {Q : Point p384vxc.C}, onCurve p384vxc.C Q = true →
+    Rep p384vxc.C (tmv p384vxc.C p384vxc.n (s₀.gpr .rcx) s (p384vxc.sl Impl.Ecdh.X86_64.PX))
+      (tmv p384vxc.C p384vxc.n (s₀.gpr .rcx) s (p384vxc.sl Impl.Ecdh.X86_64.PY))
+      (tmv p384vxc.C p384vxc.n (s₀.gpr .rcx) s (p384vxc.sl ONEP)) Q →
+    WP isa core.inlineAll.inline s (JointPointsPost p384vxc s₀ s g Q)
 
 include hL hI hII hO hK in
 /-- `R = [u]G + [v]Q` from the verifier's scalars. -/
-theorem points384C_ok {s₀ s : State} {g : Reg → BitVec 64} (hp : VPre p384vxc s₀)
-    (h : Mid p384vxc s₀ (s₀.gpr .rcx) g s) {Q : Point p384vxc.C} (hQ : onCurve p384vxc.C Q = true)
-    (hq : Rep p384vxc.C (tmv p384vxc.C p384vxc.n (s₀.gpr .rcx) s (p384vxc.sl Impl.Ecdh.X86_64.PX))
-      (tmv p384vxc.C p384vxc.n (s₀.gpr .rcx) s (p384vxc.sl Impl.Ecdh.X86_64.PY))
-      (tmv p384vxc.C p384vxc.n (s₀.gpr .rcx) s (p384vxc.sl ONEP)) Q) :
-    WP isa points384Comb.inlineAll.inline s (JointPointsPost p384vxc s₀ s g Q) := by
+theorem points384C_ok : PtsOk points384Comb := by
+  intro _ _ _ hp h _ hQ hq
   have hcc := p384vxc_ok hI hII
   rw [Fe48.X86_64.P384.inline_inlineAll, points_link]
-  exact pointsC_ok (Ecdh.X86_64.P384.p384xi_ok hI hII) hcc.toBaseCfgOk (p384xs_ok hI hII).toBaseCfgOk hL hO hK
-    hcc.am3 h (consts_of hp h) (ctabC_of hp h) (tbl_of hp h) hQ hq
+  exact pointsCG_ok (mulQC_pok (Ecdh.X86_64.P384.p384xi_ok hI hII) hL hO hK) hcc.toBaseCfgOk
+    (p384xs_ok hI hII).toBaseCfgOk hL hcc.am3 h (consts_of hp h) (ctabC_of hp h) (tbl_of hp h) hQ hq
+
+include hL hI hII hO hK in
+/-- `points384C_ok` with 512-bit products in the plane's doublings. -/
+theorem points384CZ_ok : PtsOk points384CombZ := by
+  intro _ _ _ hp h _ hQ hq
+  have hcc := p384vxc_ok hI hII
+  rw [Fe48.X86_64.P384.inline_inlineAll, pointsZ_link]
+  exact pointsCG_ok (mulQCZ_pok (Ecdh.X86_64.P384.p384xi_ok hI hII) hL hO hK) hcc.toBaseCfgOk
+    (p384xs_ok hI hII).toBaseCfgOk hL hcc.am3 h (consts_of hp h) (ctabC_of hp h) (tbl_of hp h) hQ hq
 
 /-- `points384Comb` without its displacements, as a literal of shared blocks (`materialize_shared`): what its
 constant-time check analyses. -/
@@ -418,10 +437,26 @@ def pointsCombErased : Prog isa := Code.erase points384Comb.inlineAll
 
 materialize_shared pointsCombErased
 
+/-- `points384CombZ` without its displacements, as a literal of shared blocks. -/
+def pointsCombZErased : Prog isa := Code.erase points384CombZ.inlineAll
+
+materialize_shared pointsCombZErased
+
+/-- What the verifier needs of its points' code's timing: it depends only on the scratch's address and the
+tables'. -/
+def PtsCT (core : Prog isa) : Prop :=
+  ConstantTime isa (fun _ => True)
+    (Taint.AgreeS [constsName, "VG_P384_HCOMB64", "VG_P384_COMB_IFMA"] (Taint.ofRegs [.rdi])) core.inlineAll
+
 /-- The points' code is constant time from the scratch's address and the tables'. -/
-theorem points_ct : ConstantTime isa (fun _ => True)
-    (Taint.AgreeS [constsName, "VG_P384_HCOMB64", "VG_P384_COMB_IFMA"] (Taint.ofRegs [.rdi])) points384Comb.inlineAll :=
-  VG.Taint.constantTime_mapBlocks (c' := pointsCombErased) (taintSym_eraseInv [constsName, "VG_P384_HCOMB64", "VG_P384_COMB_IFMA"])
+theorem points_ct : PtsCT points384Comb :=
+  VG.Taint.constantTime_mapBlocks (c' := pointsCombErased)
+    (taintSym_eraseInv [constsName, "VG_P384_HCOMB64", "VG_P384_COMB_IFMA"])
+    (Taint.ofRegs [.rdi]) rfl (fun _ _ _ _ h => h) rfl (by taint_decide)
+
+theorem pointsZ_ct : PtsCT points384CombZ :=
+  VG.Taint.constantTime_mapBlocks (c' := pointsCombZErased)
+    (taintSym_eraseInv [constsName, "VG_P384_HCOMB64", "VG_P384_COMB_IFMA"])
     (Taint.ofRegs [.rdi]) rfl (fun _ _ _ _ h => h) rfl (by taint_decide)
 
 /-- What the verification's timing may depend on: the pointers and the tables' addresses. -/
@@ -430,10 +465,10 @@ def PubC (a b : State) : Prop :=
     a.syms "VG_P384_HCOMB64" = b.syms "VG_P384_HCOMB64" ∧ a.syms constsName = b.syms constsName ∧
     a.syms "VG_P384_COMB_IFMA" = b.syms "VG_P384_COMB_IFMA"
 
-include hL hI hII hO hK in
 /-- Where the points' code leaves `rdi`: at the scratch. -/
-theorem points_rdi {s₀ s s' : State} {g : Reg → BitVec 64} {tr : List Leak} (hp : VPre p384vxc s₀)
-    (h : Mid p384vxc s₀ (s₀.gpr .rcx) g s) (e : Exec isa points384Comb.inlineAll s tr s') :
+theorem points_rdi {core : Prog isa} (hok : PtsOk core) (hL : Law Spec.P384.curve) (hI : InvSounds)
+    (hII : InvSoundsI) {s₀ s s' : State} {g : Reg → BitVec 64} {tr : List Leak} (hp : VPre p384vxc s₀)
+    (h : Mid p384vxc s₀ (s₀.gpr .rcx) g s) (e : Exec isa core.inlineAll s tr s') :
     s'.gpr .rdi = s₀.gpr .rcx := by
   have hc := (p384vxc_ok hI hII).toBaseCfgOk
   have one := (consts_tmv hc h.fixed).2.2
@@ -444,21 +479,22 @@ theorem points_rdi {s₀ s s' : State} {g : Reg → BitVec 64} {tr : List Leak} 
       (tmv p384vxc.C p384vxc.n (s₀.gpr .rcx) s (p384vxc.sl ONEP)) Q := by
     rw [one]
     exact peerPt_rep hL _ _ _ h.px h.py
-  have w := points384C_ok hL hI hII hO hK hp h hQ rep
+  have w := @hok _ _ _ hp h Q hQ rep
   rw [Fe48.X86_64.P384.inline_inlineAll] at w
   obtain ⟨_, _, e', post⟩ := w
   obtain ⟨-, rfl⟩ := Exec.det e e'
   exact post.input.scr.rdi
 
-include hL hI hII hO hK in
 /-- The points' code leaks only the scratch's address and the tables'. -/
-theorem points_relCT {s₀ t₀ : State} (ps : VPre p384vxc s₀) (pt : VPre p384vxc t₀) (pub : PubC s₀ t₀) :
+theorem points_relCT {core : Prog isa} (hok : PtsOk core) (hct : PtsCT core) (hL : Law Spec.P384.curve)
+    (hI : InvSounds) (hII : InvSoundsI) {s₀ t₀ : State} (ps : VPre p384vxc s₀) (pt : VPre p384vxc t₀)
+    (pub : PubC s₀ t₀) :
     RelCT isa (fun s t => (∃ g, Mid p384vxc s₀ (s₀.gpr .rcx) g s) ∧ (∃ h, Mid p384vxc t₀ (t₀.gpr .rcx) h t))
-      points384Comb.inlineAll.inline (fun s t => X86_64.Taint.Agree (Taint.ofRegs [.rdi]) s t) := by
+      core.inlineAll.inline (fun s t => X86_64.Taint.Agree (Taint.ofRegs [.rdi]) s t) := by
   rw [Fe48.X86_64.P384.inline_inlineAll]
   intro s t ls lt s' t' ⟨⟨g, hs⟩, ⟨h, ht⟩⟩ es et
   have base : s₀.gpr .rcx = t₀.gpr .rcx := pub.1.rf.1 .rcx (by decide)
-  refine ⟨points_ct _ _ _ _ _ _ trivial trivial ⟨Taint.agree_ofRegs fun r hr => ?_, fun n hn => ?_⟩ es et,
+  refine ⟨hct _ _ _ _ _ _ trivial trivial ⟨Taint.agree_ofRegs fun r hr => ?_, fun n hn => ?_⟩ es et,
     Taint.agree_ofRegs fun r hr => ?_⟩
   · rw [List.mem_singleton] at hr; subst hr
     rw [hs.scr.rdi, ht.scr.rdi, base]
@@ -469,7 +505,7 @@ theorem points_relCT {s₀ t₀ : State} (ps : VPre p384vxc s₀) (pt : VPre p38
     · exact pub.2.1
     · exact pub.2.2.2
   · rw [List.mem_singleton] at hr; subst hr
-    rw [points_rdi hL hI hII hO hK ps hs es, points_rdi hL hI hII hO hK pt ht et, base]
+    rw [points_rdi hok hL hI hII ps hs es, points_rdi hok hL hI hII pt ht et, base]
 
 /-! ## The verifier -/
 
@@ -507,32 +543,32 @@ theorem jointVerifyWith_ct_of_pointsR {c : Cfg} {pts : Prog isa} {flat : Bool} {
   have hf := after _ _ _ _ _ _ trivial trivial hpub ef ef'
   rw [he, he', hp, hct, hf]
 
-include hL hI hII hO hK in
-/-- The verifier on the comb is constant time between runs from the same pointers and tables. -/
-theorem jointVerify_comb_public_ct :
+/-- The verifier on the points' code `core` is constant time between runs from the same pointers and tables. -/
+theorem jointVerify_comb_public_ct {core : Prog isa} (hok : PtsOk core) (hct : PtsCT core)
+    (hL : Law Spec.P384.curve) (hI : InvSounds) (hII : InvSoundsI) :
     ConstantTime isa (VPre p384vxc) PubC
-      (Impl.Ecdsa.Verify.X86_64.Cfg.jointVerifyU p384vxc points384Comb.inlineAll true).inline :=
+      (Impl.Ecdsa.Verify.X86_64.Cfg.jointVerifyU p384vxc core.inlineAll true).inline :=
   jointVerifyWith_ct_of_pointsR (fun h => h.1) (p384vxc_ok hI hII).toBaseCfgOk joint_comb_before_ct
-    (fun ps pt pub => points_relCT hL hI hII hO hK ps pt pub)
+    (fun ps pt pub => points_relCT hok hct hL hI hII ps pt pub)
     (by exact Proof.Ecdsa.Verify.X86_64.P384.joint_adx_after_ct)
 
-include hL hI hII hO hK in
-/-- The verifier on the comb meets the verifier's functional specification. -/
-theorem jointVerify_comb_ok {s : State} (hp : VPre p384vxc s) :
-    WP isa (Impl.Ecdsa.Verify.X86_64.Cfg.jointVerifyU p384vxc points384Comb.inlineAll true).inline s fun t =>
+/-- The verifier on the points' code `core` meets the verifier's functional specification. -/
+theorem jointVerify_comb_ok {core : Prog isa} (hok : PtsOk core) (hL : Law Spec.P384.curve) (hI : InvSounds)
+    (hII : InvSoundsI) {s : State} (hp : VPre p384vxc s) :
+    WP isa (Impl.Ecdsa.Verify.X86_64.Cfg.jointVerifyU p384vxc core.inlineAll true).inline s fun t =>
       (∀ r ∈ Cfg.saved.map Prod.fst, t.gpr r = s.gpr r) ∧ VPost p384vxc s t :=
   jointVerifyWith_ok (p384vxc_ok hI hII).toBaseCfgOk hL rfl (by decide +kernel) (by decide +kernel) hp
-    (fun hM _ hQ hRep => points384C_ok hL hI hII hO hK hp hM hQ hRep) true
+    (fun hM _ hQ hRep => @hok _ _ _ hp hM _ hQ hRep) true
 
-include hL hI hII hO hK in
-theorem jointVerify_comb_ct :
+theorem jointVerify_comb_ct {core : Prog isa} (hok : PtsOk core) (hct : PtsCT core) (hL : Law Spec.P384.curve)
+    (hI : InvSounds) (hII : InvSoundsI) :
     ConstantTime isa
       (Proof.Ecdsa.verifyContract Spec.Ecdsa.P384.inst (X86_64.abi.withConsts p384vxc.combConsts)).pre
       (Proof.Ecdsa.verifyContract Spec.Ecdsa.P384.inst (X86_64.abi.withConsts p384vxc.combConsts)).pub
-      (Impl.Ecdsa.Verify.X86_64.Cfg.jointVerifyU p384vxc points384Comb.inlineAll true).inline := by
+      (Impl.Ecdsa.Verify.X86_64.Cfg.jointVerifyU p384vxc core.inlineAll true).inline := by
   intro s₁ s₂ t₁ t₂ s₁' s₂' pre₁ pre₂ pub e₁ e₂
   obtain ⟨-, h1, h2, h3, h4, hs, hsT, hsW⟩ := impliesC.pub _ _ pre₁ pre₂ pub
-  refine jointVerify_comb_public_ct hL hI hII hO hK _ _ _ _ _ _ (pre_ofC (impliesC.pre _ pre₁))
+  refine jointVerify_comb_public_ct hok hct hL hI hII _ _ _ _ _ _ (pre_ofC (impliesC.pre _ pre₁))
     (pre_ofC (impliesC.pre _ pre₂)) ⟨Taint.agree_ofRegs fun r hr => ?_, hs, hsT, hsW⟩ e₁ e₂
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl

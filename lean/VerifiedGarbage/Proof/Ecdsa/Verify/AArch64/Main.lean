@@ -46,8 +46,9 @@ structure FinalState (c : Cfg) (s₀ : State) (base : Addr) (g : Reg → BitVec 
   fixed : Fixed c base g s.mem
   flag : word s.mem base (c.sl FLAG) =
     mask (KeyOk c s₀ ∧ (0 < sigR c s₀ ∧ sigR c s₀ < c.C.n) ∧ (0 < sigS c s₀ ∧ sigS c s₀ < c.C.n))
-  rm_lt : sv c base s RM' < c.C.n
-  rm : toM c.C.n (2 ^ (64 * c.n)) (sv c base s RM') = Fin.ofNat c.C.n (sigR c s₀)
+  /-- `r R mod n`, which only the check of an affine `x` reads (`Cfg.tail`). -/
+  rm_lt : ¬(c.C.n < c.C.p ∧ c.C.p ≤ 2 * c.C.n) → sv c base s RM' < c.C.n
+  rm : ¬(c.C.n < c.C.p ∧ c.C.p ≤ 2 * c.C.n) → toM c.C.n (2 ^ (64 * c.n)) (sv c base s RM') = Fin.ofNat c.C.n (sigR c s₀)
   rz_lt : sv c base s RZ < c.C.p
   unch : Unch base [(0, size c)] s₀.mem s.mem
   k : sv c base s K = sigR c s₀
@@ -57,7 +58,7 @@ structure FinalState (c : Cfg) (s₀ : State) (base : Addr) (g : Reg → BitVec 
 theorem Pts.toFinalState {c : Cfg} {s₀ : State} {base : Addr} {g : Reg → BitVec 64}
     {Q₁ Q₂ : Nat → Fe c.C → Fe c.C → Fe c.C → Prop} {s : State}
     (h : Pts c s₀ base g Q₁ Q₂ s) : FinalState c s₀ base g s :=
-  ⟨h.scr,h.wr,h.rd,h.fixed,h.flag,h.rm_lt,h.rm,h.rz_lt,h.unch,h.k,h.rx_lt⟩
+  ⟨h.scr,h.wr,h.rd,h.fixed,h.flag,fun _ => h.rm_lt,fun _ => h.rm,h.rz_lt,h.unch,h.k,h.rx_lt⟩
 
 end VG.Proof.Ecdsa.Verify.AArch64
 
@@ -142,7 +143,7 @@ theorem final_eq (c : Cfg) : Impl.Ecdsa.Verify.AArch64.Cfg.final c =
 
 /-- `Z^(p-2)`, `x`, the last checks and the result. -/
 theorem tail_ok (hc : BaseCfgOk c) {s₀ : State} {base : Addr} {g : Reg → BitVec 64}
-    {s : State} (hP : FinalState c s₀ base g s) :
+    {s : State} (hP : FinalState c s₀ base g s) (haff : ¬(c.C.n < c.C.p ∧ c.C.p ≤ 2 * c.C.n)) :
     WP isa (.seq c.pPow (Impl.Ecdsa.Verify.AArch64.Cfg.final c)) s fun s' =>
       (∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = g r) ∧ ∃ xo, xo < c.C.p ∧
         Fin.ofNat c.C.p xo = tmv c.C c.n base s (c.sl RX) * tmv c.C c.n base s (c.sl RZ) ^ (c.C.p - 2) ∧
@@ -205,13 +206,13 @@ theorem tail_ok (hc : BaseCfgOk c) {s₀ : State} {base : Addr} {g : Reg → Bit
     rw [v₄ (by decide) (by decide) (by decide), v₃ (by decide) (by decide) (by decide),
       v₂ (by decide) (by decide) (by decide), e₁ (by decide) (by decide)]
   refine WP.seq (WP.mono (slSub_ok (MN'_n c) h7 hs₄ M₄ (MN'_A c) (o := W) (a := XN) (b := RM') (by decide)
-    (by decide) (by decide) lt₄ (by rw [rm₄]; exact hP.rm_lt)) fun s₅ ⟨k₅, e₅⟩ => ?_)
+    (by decide) (by decide) lt₄ (by rw [rm₄]; exact (hP.rm_lt haff))) fun s₅ ⟨k₅, e₅⟩ => ?_)
   obtain hs₅ := k₅.scr hs₄
   obtain v₅ : ∀ {i}, i < 45 → i ≠ W → i ≠ TMP → sv c base s₅ i = sv c base s₄ i := fun hi h₁ h₂ =>
     sv_keep (MN'_n c) rfl h7 hn k₅ hi h₁ h₂
   obtain w₅ : sv c base s₅ W = 0 ↔ Fin.ofNat c.C.n (sv c base s₃ X) = Fin.ofNat c.C.n (sigR c s₀) := by
     obtain hlt : sv c base s₅ W < c.C.n := by rw [e₅]; exact Nat.mod_lt _ (by omega_arith)
-    rw [← toM_eq_zero_iff hnR hlt, e₅, toM_sub (by rw [rm₄]; have := hP.rm_lt; omega_arith), rm₄, hP.rm,
+    rw [← toM_eq_zero_iff hnR hlt, e₅, toM_sub (by rw [rm₄]; have := (hP.rm_lt haff); omega_arith), rm₄, hP.rm haff,
       toM_r2 hnR (by rw [e₄, r2₃])]
     constructor <;> intro h <;> grind
   -- The checks and the result.
@@ -686,7 +687,8 @@ theorem tail_dispatch_ok (hc : BaseCfgOk c) (hC : Law c.C) {s₀ : State} {base 
   split
   · rename_i h
     exact projectiveFinal_ok hc hC h.1 h.2 hP
-  · exact tail_ok hc hP
+  · rename_i h
+    exact tail_ok hc hP h
 
 end VG.Proof.Ecdsa.Verify.AArch64
 

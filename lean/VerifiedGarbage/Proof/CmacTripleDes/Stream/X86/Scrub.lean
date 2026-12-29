@@ -1,5 +1,8 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
+public import VerifiedGarbage.Proof.CmacTripleDes.X86.Local
+meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 public import VerifiedGarbage.Proof.Framework.X86.ScrubProved
 public import VerifiedGarbage.Impl.CmacTripleDes.Stream.X86
 public import VerifiedGarbage.Proof.Framework.Registration
@@ -64,28 +67,31 @@ theorem finishOut (stack : Nat) :
 /-- `Spec.Cmac.tdesStreamInitApi` as emitted (`Impl.CmacTripleDes.Stream.X86.Fn.init`) meets its contract
 in constant time and returns without secret residue. -/
 theorem init_scrubbed :
-    VerifiedScrubbed X86.target Impl.CmacTripleDes.Stream.X86.Fn.init (Spec.Cmac.tdesStreamInitContract X86.abi 696) 0 :=
-  verifiedScrubbedAll (api := Spec.Cmac.tdesStreamInitApi)
-    { code := Impl.StackScratch.X86.withStackScratch 660 3 Impl.CmacTripleDes.Stream.X86.streamInit
-      verified := Proof.CmacTripleDes.Stream.X86.init_framed }
-    (initOut _)
+    VerifiedScrubbed X86.target Impl.CmacTripleDes.Stream.X86.Fn.init (Spec.Cmac.tdesStreamInitContract X86.abi (696 + 32)) 0 :=
+  framedOf Proof.CmacTripleDes.X86.tdesStreamInit_local (by x86_frame_sat) <|
+    verifiedScrubbedAll (api := Spec.Cmac.tdesStreamInitApi)
+      { code := Impl.StackScratch.X86.withStackScratch 660 3 Impl.CmacTripleDes.Stream.X86.streamInit
+        verified := Proof.CmacTripleDes.Stream.X86.init_framed }
+      (initOut _)
 
 /-- `Spec.Cmac.tdesAbsorbApi` as emitted (`Impl.CmacTripleDes.Stream.X86.Fn.absorb`) meets its contract
 in constant time and returns without secret residue. -/
 theorem absorb_scrubbed :
-    VerifiedScrubbed X86.target Impl.CmacTripleDes.Stream.X86.Fn.absorb (Spec.Cmac.tdesAbsorbContract X86.abi 756) 0 :=
-  verifiedScrubbedAll (api := Spec.Cmac.tdesAbsorbApi)
-    { code := Impl.StackScratch.X86.withStackScratch 716 5 Impl.CmacTripleDes.Stream.X86.absorb
-      verified := Proof.CmacTripleDes.Stream.X86.absorb_framed }
-    (absorbOut _)
+    VerifiedScrubbed X86.target Impl.CmacTripleDes.Stream.X86.Fn.absorb (Spec.Cmac.tdesAbsorbContract X86.abi (756 + 32)) 0 :=
+  framedOf Proof.CmacTripleDes.X86.tdesAbsorb_local (by x86_frame_sat) <|
+    verifiedScrubbedAll (api := Spec.Cmac.tdesAbsorbApi)
+      { code := Impl.StackScratch.X86.withStackScratch 716 5 Impl.CmacTripleDes.Stream.X86.absorb
+        verified := Proof.CmacTripleDes.Stream.X86.absorb_framed }
+      (absorbOut _)
 
 /-- `Spec.Cmac.tdesFinishApi` as emitted (`Impl.CmacTripleDes.Stream.X86.Fn.finish`) meets its contract
 in constant time and returns without secret residue. -/
 theorem finish_scrubbed :
-    VerifiedScrubbed X86.target Impl.CmacTripleDes.Stream.X86.Fn.finish (Spec.Cmac.tdesFinishContract X86.abi 752) 0 :=
-  verifiedScrubbedAll (api := Spec.Cmac.tdesFinishApi)
-    { code := Impl.StackScratch.X86.withStackScratch 712 4 Impl.CmacTripleDes.Stream.X86.finish
-      verified := Proof.CmacTripleDes.Stream.X86.finish_framed }
-    (finishOut _)
+    VerifiedScrubbed X86.target Impl.CmacTripleDes.Stream.X86.Fn.finish (Spec.Cmac.tdesFinishContract X86.abi (752 + 32)) 0 :=
+  framedOf Proof.CmacTripleDes.X86.tdesFinish_local (by x86_frame_sat) <|
+    verifiedScrubbedAll (api := Spec.Cmac.tdesFinishApi)
+      { code := Impl.StackScratch.X86.withStackScratch 712 4 Impl.CmacTripleDes.Stream.X86.finish
+        verified := Proof.CmacTripleDes.Stream.X86.finish_framed }
+      (finishOut _)
 
 end VG.Proof.CmacTripleDes.Stream.X86.Scrub

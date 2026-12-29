@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.Fe48.X86_64.P384EcdhWin
 import VerifiedGarbage.Proof.Fe48.X86_64.P384C6Win
+import VerifiedGarbage.Proof.Fe48.X86_64.P384C6Z
 public import VerifiedGarbage.Impl.Ecdh.P384.X86_64.Ifma
 public import VerifiedGarbage.Proof.Ecdh.X86_64.WinJacOddG
 import VerifiedGarbage.Proof.Framework.Offset
@@ -69,23 +70,69 @@ theorem ConstsG.keep {base : Addr} {s s' : State} (h : ConstsG base s) (hy : s'.
   rw [hy, ← hv i hi]
   exact Mem.readW_congr fun b hb' => hb _ (consts_out hn hf i hi b (by omega_using [hb']))
 
-/-- The multiplication with the comb inlined at every depth. -/
-def mulQC : Prog isa := .seq (.block (Impl.Ecdh.X86_64.Cfg.maskK p384xi))
+/-- The multiplication with the comb of the plane's phase `pl` inlined at every depth. -/
+def mulQCG (pl : Prog isa) : Prog isa := .seq (.block (Impl.Ecdh.X86_64.Cfg.maskK p384xi))
   (.seq (Impl.Ecdh.X86_64.Cfg.jwinPrepO p384xi combE)
-    (.seq (Impl.Fe48.X86_64.P384C6.combWin KW).inlineAll (.block (Impl.Ecdh.X86_64.Cfg.fixSign p384xi))))
+    (.seq (Impl.Fe48.X86_64.P384C6.combWinG pl KW).inlineAll (.block (Impl.Ecdh.X86_64.Cfg.fixSign p384xi))))
+
+/-- The multiplication with the comb inlined at every depth. -/
+def mulQC : Prog isa := mulQCG Impl.Fe48.X86_64.P384C6.plane
+
+/-- The multiplication with the comb of 512-bit products in its doublings (`P384C6Z.planeZ`). -/
+def mulQCZ : Prog isa := mulQCG Impl.Fe48.X86_64.P384C6Z.planeZ
 
 theorem jwQO_eq : jwQO p384xi = KW := by kernel_rfl
 
-/-- The comb computes `[d]P` on P-384, reading the static table of its constants. -/
-theorem mulQC_ok (hc : CfgOk p384xi) (hL : Weierstrass.Law Spec.P384.curve)
+private theorem mulQCG_ok {pl : Prog isa} (hpl : VG.Proof.Fe48.X86_64.P384C6.PlaneOk pl) (hc : CfgOk p384xi) (hL : Weierstrass.Law Spec.P384.curve)
     (hO : Weierstrass.PrimeOrder Spec.P384.curve) (hK : Weierstrass.KilledByN Spec.P384.curve) :
-    MulOkG p384xi mulQC (mulQJW p384xi ++ combV) [] ConstsG := by
-  unfold mulQC
+    MulOkG p384xi (mulQCG pl) (mulQJW p384xi ++ combV) [] ConstsG := by
+  unfold mulQCG
   refine mulQJEG_with hc (Or.inr rfl) hL hK (by decide +kernel) (by decide +kernel) (fun h hy hrd hb => h.keep hy hrd hb)
     (by unfold FixedOk; decide) (by decide) fun {P} hP {k} _ {base} {s} hs hM hG {g} _ hF => ?_
   rw [Proof.Fe48.X86_64.P384.inline_inlineAll, jwQO_eq]
   rw [jwQO_eq] at hM hF
-  have hw := VG.Proof.Fe48.X86_64.P384C6.combWin_okC (C := p384xi.C) rfl hL hO hc.am3 hs hG.at hM hF hP
+  have hw := VG.Proof.Fe48.X86_64.P384C6.combWin_okCG hpl (C := p384xi.C) rfl hL hO hc.am3 hs hG.at hM hF hP
+  refine WP.mono hw fun s' ⟨a, b, c, d, e⟩ => ⟨a, b.mono fun w hw => List.mem_append_right _ hw, c, d, ?_⟩
+  intro kO hk h1 h2
+  have he : combE % 2 = 0 := by decide +kernel
+  have hE1 : 0 < combE := by decide +kernel
+  have hk' : k - combE = kO := by omega
+  have := e ⟨by omega, by omega, by omega⟩
+  rw [hk'] at this
+  exact this
+
+/-- The comb computes `[d]P` on P-384, reading the static table of its constants. -/
+theorem mulQC_ok (hc : CfgOk p384xi) (hL : Weierstrass.Law Spec.P384.curve)
+    (hO : Weierstrass.PrimeOrder Spec.P384.curve) (hK : Weierstrass.KilledByN Spec.P384.curve) :
+    MulOkG p384xi mulQC (mulQJW p384xi ++ combV) [] ConstsG :=
+  mulQCG_ok VG.Proof.Fe48.X86_64.P384C6.plane_ok hc hL hO hK
+
+/-- `mulQC_ok` with 512-bit products in the plane's doublings. -/
+theorem mulQCZ_ok (hc : CfgOk p384xi) (hL : Weierstrass.Law Spec.P384.curve)
+    (hO : Weierstrass.PrimeOrder Spec.P384.curve) (hK : Weierstrass.KilledByN Spec.P384.curve) :
+    MulOkG p384xi mulQCZ (mulQJW p384xi ++ combV) [] ConstsG :=
+  mulQCG_ok VG.Proof.Fe48.X86_64.P384C6Z.plane_okZ hc hL hO hK
+
+open VG.Proof.Mont.X86_64 VG.Proof.Mont VG.Proof.Weierstrass.X86_64 VG.Proof.Weierstrass Spec.Weierstrass in
+/-- `mulQC_ok`'s comb before the power: `[k]P` in projective coordinates (`mulQJEG_proj`), for a caller other than
+the exchange (verification). -/
+private theorem mulQCPG_ok {pl : Prog isa} (hpl : VG.Proof.Fe48.X86_64.P384C6.PlaneOk pl) (hc : CfgOk p384xi) (hL : Weierstrass.Law Spec.P384.curve)
+    (hO : Weierstrass.PrimeOrder Spec.P384.curve) (hK : Weierstrass.KilledByN Spec.P384.curve)
+    {base : Addr} {s : State} (hs : Scr s base wide) (hG₀ : ConstsG base s) {g : Reg → BitVec 64}
+    (F : Fixed p384xi base g s.mem) {P : Spec.Weierstrass.Point p384xi.C} (hP : Spec.Weierstrass.onCurve p384xi.C P = true)
+    (hpx : sv p384xi base s PX < p384xi.C.p) (hpy : sv p384xi base s PY < p384xi.C.p)
+    (hrep : Weierstrass.Rep p384xi.C (tmv p384xi.C p384xi.n base s (p384xi.sl PX))
+      (tmv p384xi.C p384xi.n base s (p384xi.sl PY)) (tmv p384xi.C p384xi.n base s (p384xi.sl ONEP)) P)
+    {k : Nat} (hk : sv p384xi base s K = k) (hk8 : k < 2 ^ (8 * p384xi.C.len))
+    (ht₀ : s.mem (off base (bitsAt p384xi.n 0)) = if k.testBit 0 then 1 else 0) :
+    WP isa (mulQCG pl).inline s (MulPostP p384xi (mulQJW p384xi ++ combV) base g P k s) := by
+  unfold mulQCG
+  refine mulQJEG_proj hc (Or.inr rfl) hL hK (by decide +kernel) (by decide +kernel) (fun h hy hrd hb => h.keep hy hrd hb)
+    (by unfold FixedOk; decide) (by decide) (fun {P} hP {k} _ {base} {s} hs hM hG {g} _ hF => ?_) hs hG₀ F hP hpx hpy
+    hrep hk hk8 ht₀
+  rw [Proof.Fe48.X86_64.P384.inline_inlineAll, jwQO_eq]
+  rw [jwQO_eq] at hM hF
+  have hw := VG.Proof.Fe48.X86_64.P384C6.combWin_okCG hpl (C := p384xi.C) rfl hL hO hc.am3 hs hG.at hM hF hP
   refine WP.mono hw fun s' ⟨a, b, c, d, e⟩ => ⟨a, b.mono fun w hw => List.mem_append_right _ hw, c, d, ?_⟩
   intro kO hk h1 h2
   have he : combE % 2 = 0 := by decide +kernel
@@ -107,26 +154,26 @@ theorem mulQCP_ok (hc : CfgOk p384xi) (hL : Weierstrass.Law Spec.P384.curve)
       (tmv p384xi.C p384xi.n base s (p384xi.sl PY)) (tmv p384xi.C p384xi.n base s (p384xi.sl ONEP)) P)
     {k : Nat} (hk : sv p384xi base s K = k) (hk8 : k < 2 ^ (8 * p384xi.C.len))
     (ht₀ : s.mem (off base (bitsAt p384xi.n 0)) = if k.testBit 0 then 1 else 0) :
-    WP isa mulQC.inline s (MulPostP p384xi (mulQJW p384xi ++ combV) base g P k s) := by
-  unfold mulQC
-  refine mulQJEG_proj hc (Or.inr rfl) hL hK (by decide +kernel) (by decide +kernel) (fun h hy hrd hb => h.keep hy hrd hb)
-    (by unfold FixedOk; decide) (by decide) (fun {P} hP {k} _ {base} {s} hs hM hG {g} _ hF => ?_) hs hG₀ F hP hpx hpy
-    hrep hk hk8 ht₀
-  rw [Proof.Fe48.X86_64.P384.inline_inlineAll, jwQO_eq]
-  rw [jwQO_eq] at hM hF
-  have hw := VG.Proof.Fe48.X86_64.P384C6.combWin_okC (C := p384xi.C) rfl hL hO hc.am3 hs hG.at hM hF hP
-  refine WP.mono hw fun s' ⟨a, b, c, d, e⟩ => ⟨a, b.mono fun w hw => List.mem_append_right _ hw, c, d, ?_⟩
-  intro kO hk h1 h2
-  have he : combE % 2 = 0 := by decide +kernel
-  have hE1 : 0 < combE := by decide +kernel
-  have hk' : k - combE = kO := by omega
-  have := e ⟨by omega, by omega, by omega⟩
-  rw [hk'] at this
-  exact this
+    WP isa mulQC.inline s (MulPostP p384xi (mulQJW p384xi ++ combV) base g P k s) :=
+  mulQCPG_ok VG.Proof.Fe48.X86_64.P384C6.plane_ok hc hL hO hK hs hG₀ F hP hpx hpy hrep hk hk8 ht₀
+
+open VG.Proof.Mont.X86_64 VG.Proof.Mont VG.Proof.Weierstrass.X86_64 VG.Proof.Weierstrass Spec.Weierstrass in
+/-- `mulQCP_ok` with 512-bit products in the plane's doublings. -/
+theorem mulQCZP_ok (hc : CfgOk p384xi) (hL : Weierstrass.Law Spec.P384.curve)
+    (hO : Weierstrass.PrimeOrder Spec.P384.curve) (hK : Weierstrass.KilledByN Spec.P384.curve)
+    {base : Addr} {s : State} (hs : Scr s base wide) (hG₀ : ConstsG base s) {g : Reg → BitVec 64}
+    (F : Fixed p384xi base g s.mem) {P : Spec.Weierstrass.Point p384xi.C} (hP : Spec.Weierstrass.onCurve p384xi.C P = true)
+    (hpx : sv p384xi base s PX < p384xi.C.p) (hpy : sv p384xi base s PY < p384xi.C.p)
+    (hrep : Weierstrass.Rep p384xi.C (tmv p384xi.C p384xi.n base s (p384xi.sl PX))
+      (tmv p384xi.C p384xi.n base s (p384xi.sl PY)) (tmv p384xi.C p384xi.n base s (p384xi.sl ONEP)) P)
+    {k : Nat} (hk : sv p384xi base s K = k) (hk8 : k < 2 ^ (8 * p384xi.C.len))
+    (ht₀ : s.mem (off base (bitsAt p384xi.n 0)) = if k.testBit 0 then 1 else 0) :
+    WP isa mulQCZ.inline s (MulPostP p384xi (mulQJW p384xi ++ combV) base g P k s) :=
+  mulQCPG_ok VG.Proof.Fe48.X86_64.P384C6Z.plane_okZ hc hL hO hK hs hG₀ F hP hpx hpy hrep hk hk8 ht₀
 
 /-! ## The contract with the table of constants -/
 
-theorem constsWords_length : constsWords.length = 236 := by decide +kernel
+theorem constsWords_length : constsWords.length = 296 := by decide +kernel
 
 /-- The comb's table of constants at its static, held, not wrapping around, and apart from the regions `wr`. -/
 def TblHeldC (s : State) (wr : List Region) : Prop :=
@@ -170,7 +217,7 @@ def satStateC : State where
   sf := none
   of := none
   mem := satMemC
-  rd := [⟨0x2000, 48⟩, ⟨0x3000, 97⟩, ⟨0x100000, 1888⟩]
+  rd := [⟨0x2000, 48⟩, ⟨0x3000, 97⟩, ⟨0x100000, 2368⟩]
   wr := [⟨0x1000, 48⟩, ⟨0x8000, 8192⟩]
   syms _ := 0x100000
 
@@ -179,26 +226,24 @@ theorem ecdhConsts_eq : ecdhConsts = [("VG_P384_ECDH_IFMA", constsWords)] := rfl
 theorem sat_specC :
     (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P384.inst (X86_64.abi.withConsts ecdhConsts)).pre
       satStateC := by
-  have held : ∀ i < constsWords.length, satStateC.mem.readW (satStateC.syms "VG_P384_ECDH_IFMA" +
-      BitVec.ofNat 64 (8 * i)) 64 = constsWords.getD i 0 := satMemC_held
+  have held := constsWords_length ▸ satMemC_held
   sig_pre [Spec.EcKey.P384.inst, Spec.Ecdh.Instance.exchangeContract,
     Spec.Ecdh.Instance.exchangeSig, Spec.P384.curve, Spec.EcKey.scratchWords, X86_64.abi,
     X86_64.argRegs, ecdhConsts_eq, Abi.withConsts, VG.Proof.Ecdsa.X86_64.constRegions_single, constsWords_length, Abi.constsHeld,
     stackBelow]
   sig_and_intros
-  all_goals first | exact Region.disjoint_of_sep (by decide) | rfl | exact held | decide
+  all_goals first | exact Region.disjoint_of_sep (by decide) | (with_reducible exact held) | rfl | decide
 
 theorem sat_specC40 :
     (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P384.inst (X86_64.abi.withConsts ecdhConsts) 40).pre
       satStateC := by
-  have held : ∀ i < constsWords.length, satStateC.mem.readW (satStateC.syms "VG_P384_ECDH_IFMA" +
-      BitVec.ofNat 64 (8 * i)) 64 = constsWords.getD i 0 := satMemC_held
+  have held := constsWords_length ▸ satMemC_held
   sig_pre [Spec.EcKey.P384.inst, Spec.Ecdh.Instance.exchangeContract,
     Spec.Ecdh.Instance.exchangeSig, Spec.P384.curve, Spec.EcKey.scratchWords, X86_64.abi,
     X86_64.argRegs, ecdhConsts_eq, Abi.withConsts, VG.Proof.Ecdsa.X86_64.constRegions_single, constsWords_length, Abi.constsHeld,
     stackBelow]
   sig_and_intros
-  all_goals first | exact Region.disjoint_of_sep (by decide) | rfl | exact held | decide
+  all_goals first | exact Region.disjoint_of_sep (by decide) | (with_reducible exact held) | rfl | decide
 
 theorem impliesC :
     ecdhX86_64C.Implies (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P384.inst (X86_64.abi.withConsts ecdhConsts)) where
@@ -318,6 +363,17 @@ theorem exchangeC_ok (hc : CfgOk p384xi) (hL : Weierstrass.Law Spec.P384.curve)
     WP isa (Impl.Ecdh.X86_64.Cfg.exchangeWith p384xi mulQC true).inline s₀ fun s' =>
       (∀ r ∈ (Cfg.saved).map Prod.fst, s'.gpr r = s₀.gpr r) ∧ EPost p384xi s₀ s' := by
   exact exchangeWithVG_ok hc hL (mulQC_ok hc hL hO hK) (mulQC_w hc) (pre_of_xC hp)
+    (fun _ hy hrd hb => (consts_start hp).keep hy hrd hb) true hk hx (by decide)
+
+/-- `exchangeC_ok` with 512-bit products in the plane's doublings. -/
+theorem exchangeCZ_ok (hc : CfgOk p384xi) (hL : Weierstrass.Law Spec.P384.curve)
+    (hO : Weierstrass.PrimeOrder Spec.P384.curve) (hK : Weierstrass.KilledByN Spec.P384.curve) {s₀ : State}
+    (hp : ecdhX86_64C.pre s₀)
+    (hk : exchangeParkM (Impl.Ecdh.X86_64.Cfg.exchangeWith p384xi mulQCZ true).inline = true)
+    (hx : exchangeTailK (Impl.Ecdh.X86_64.Cfg.exchangeWith p384xi mulQCZ true).inline = true) :
+    WP isa (Impl.Ecdh.X86_64.Cfg.exchangeWith p384xi mulQCZ true).inline s₀ fun s' =>
+      (∀ r ∈ (Cfg.saved).map Prod.fst, s'.gpr r = s₀.gpr r) ∧ EPost p384xi s₀ s' := by
+  exact exchangeWithVG_ok hc hL (mulQCZ_ok hc hL hO hK) (mulQC_w hc) (pre_of_xC hp)
     (fun _ hy hrd hb => (consts_start hp).keep hy hrd hb) true hk hx (by decide)
 
 end VG.Proof.Ecdh.X86_64.P384

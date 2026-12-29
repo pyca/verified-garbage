@@ -5,6 +5,20 @@
 // gives.
 
 vg_camellia_ctr_aesni:
+	push ebp
+	mov ebp, esp
+	lea esp, [esp-28]
+	test byte ptr [esp], 0
+	mov eax, DWORD PTR [esp+36]
+	mov DWORD PTR [esp+4], eax
+	mov eax, DWORD PTR [esp+40]
+	mov DWORD PTR [esp+8], eax
+	mov eax, DWORD PTR [esp+44]
+	mov DWORD PTR [esp+12], eax
+	mov eax, DWORD PTR [esp+48]
+	mov DWORD PTR [esp+16], eax
+	mov eax, DWORD PTR [esp+52]
+	mov DWORD PTR [esp+20], eax
 	lea esp, [esp-888]
 	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+892]
@@ -669,10 +683,31 @@ vg_camellia_ctr_aesni:
 	pxor xmm5, xmm5
 	pxor xmm6, xmm6
 	pxor xmm7, xmm7
+	mov DWORD PTR [esp+4], ecx
+	mov DWORD PTR [esp+8], ecx
+	mov DWORD PTR [esp+12], ecx
+	mov DWORD PTR [esp+16], ecx
+	mov DWORD PTR [esp+20], ecx
+	lea esp, [esp+28]
+	pop ebp
 	ret
 	.p2align 6
 
 vg_camellia_ctr:
+	push ebp
+	mov ebp, esp
+	lea esp, [esp-28]
+	test byte ptr [esp], 0
+	mov eax, DWORD PTR [esp+36]
+	mov DWORD PTR [esp+4], eax
+	mov eax, DWORD PTR [esp+40]
+	mov DWORD PTR [esp+8], eax
+	mov eax, DWORD PTR [esp+44]
+	mov DWORD PTR [esp+12], eax
+	mov eax, DWORD PTR [esp+48]
+	mov DWORD PTR [esp+16], eax
+	mov eax, DWORD PTR [esp+52]
+	mov DWORD PTR [esp+20], eax
 	lea esp, [esp-1576]
 	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+1580]
@@ -2142,10 +2177,31 @@ vg_camellia_ctr:
 	pxor xmm5, xmm5
 	pxor xmm6, xmm6
 	pxor xmm7, xmm7
+	mov DWORD PTR [esp+4], ecx
+	mov DWORD PTR [esp+8], ecx
+	mov DWORD PTR [esp+12], ecx
+	mov DWORD PTR [esp+16], ecx
+	mov DWORD PTR [esp+20], ecx
+	lea esp, [esp+28]
+	pop ebp
 	ret
 	.p2align 6
 
 vg_camellia_ctr_final_aesni:
+	push ebp
+	mov ebp, esp
+	lea esp, [esp-28]
+	test byte ptr [esp], 0
+	mov eax, DWORD PTR [esp+36]
+	mov DWORD PTR [esp+4], eax
+	mov eax, DWORD PTR [esp+40]
+	mov DWORD PTR [esp+8], eax
+	mov eax, DWORD PTR [esp+44]
+	mov DWORD PTR [esp+12], eax
+	mov eax, DWORD PTR [esp+48]
+	mov DWORD PTR [esp+16], eax
+	mov eax, DWORD PTR [esp+52]
+	mov DWORD PTR [esp+20], eax
 	lea esp, [esp-60]
 	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+64]
@@ -2236,15 +2292,10 @@ vg_camellia_ctr_final_aesni:
 	movdqu XMMWORD PTR [esp+28], xmm0
 	movdqu XMMWORD PTR [esp+44], xmm0
 	lea esp, [esp+60]
-	lea esp, [esp-1664]
+	lea esp, [esp-1696]
 	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp+1580], ecx
-	mov DWORD PTR [esp+1584], ecx
-	mov DWORD PTR [esp+1588], ecx
-	mov DWORD PTR [esp+1592], ecx
-	mov DWORD PTR [esp+1596], ecx
-	mov DWORD PTR [esp+1600], ecx
 	mov DWORD PTR [esp+1604], ecx
 	mov DWORD PTR [esp+1608], ecx
 	mov DWORD PTR [esp+1612], ecx
@@ -2252,7 +2303,15 @@ vg_camellia_ctr_final_aesni:
 	mov DWORD PTR [esp+1620], ecx
 	mov DWORD PTR [esp+1624], ecx
 	mov DWORD PTR [esp+1628], ecx
-	lea esp, [esp+1664]
+	mov DWORD PTR [esp+1632], ecx
+	mov DWORD PTR [esp+1636], ecx
+	mov DWORD PTR [esp+1640], ecx
+	mov DWORD PTR [esp+1644], ecx
+	mov DWORD PTR [esp+1648], ecx
+	mov DWORD PTR [esp+1652], ecx
+	mov DWORD PTR [esp+1656], ecx
+	mov DWORD PTR [esp+1660], ecx
+	lea esp, [esp+1696]
 	mov eax, 0
 	mov edx, 0
 	xor ecx, ecx
@@ -2264,10 +2323,31 @@ vg_camellia_ctr_final_aesni:
 	pxor xmm5, xmm5
 	pxor xmm6, xmm6
 	pxor xmm7, xmm7
+	mov DWORD PTR [esp+4], ecx
+	mov DWORD PTR [esp+8], ecx
+	mov DWORD PTR [esp+12], ecx
+	mov DWORD PTR [esp+16], ecx
+	mov DWORD PTR [esp+20], ecx
+	lea esp, [esp+28]
+	pop ebp
 	ret
 	.p2align 6
 
 vg_camellia_ctr_final:
+	push ebp
+	mov ebp, esp
+	lea esp, [esp-28]
+	test byte ptr [esp], 0
+	mov eax, DWORD PTR [esp+36]
+	mov DWORD PTR [esp+4], eax
+	mov eax, DWORD PTR [esp+40]
+	mov DWORD PTR [esp+8], eax
+	mov eax, DWORD PTR [esp+44]
+	mov DWORD PTR [esp+12], eax
+	mov eax, DWORD PTR [esp+48]
+	mov DWORD PTR [esp+16], eax
+	mov eax, DWORD PTR [esp+52]
+	mov DWORD PTR [esp+20], eax
 	lea esp, [esp-60]
 	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+64]
@@ -2358,15 +2438,10 @@ vg_camellia_ctr_final:
 	movdqu XMMWORD PTR [esp+28], xmm0
 	movdqu XMMWORD PTR [esp+44], xmm0
 	lea esp, [esp+60]
-	lea esp, [esp-1664]
+	lea esp, [esp-1696]
 	test byte ptr [esp], 0
 	mov ecx, 0
 	mov DWORD PTR [esp+1580], ecx
-	mov DWORD PTR [esp+1584], ecx
-	mov DWORD PTR [esp+1588], ecx
-	mov DWORD PTR [esp+1592], ecx
-	mov DWORD PTR [esp+1596], ecx
-	mov DWORD PTR [esp+1600], ecx
 	mov DWORD PTR [esp+1604], ecx
 	mov DWORD PTR [esp+1608], ecx
 	mov DWORD PTR [esp+1612], ecx
@@ -2374,7 +2449,15 @@ vg_camellia_ctr_final:
 	mov DWORD PTR [esp+1620], ecx
 	mov DWORD PTR [esp+1624], ecx
 	mov DWORD PTR [esp+1628], ecx
-	lea esp, [esp+1664]
+	mov DWORD PTR [esp+1632], ecx
+	mov DWORD PTR [esp+1636], ecx
+	mov DWORD PTR [esp+1640], ecx
+	mov DWORD PTR [esp+1644], ecx
+	mov DWORD PTR [esp+1648], ecx
+	mov DWORD PTR [esp+1652], ecx
+	mov DWORD PTR [esp+1656], ecx
+	mov DWORD PTR [esp+1660], ecx
+	lea esp, [esp+1696]
 	mov eax, 0
 	mov edx, 0
 	xor ecx, ecx
@@ -2386,5 +2469,12 @@ vg_camellia_ctr_final:
 	pxor xmm5, xmm5
 	pxor xmm6, xmm6
 	pxor xmm7, xmm7
+	mov DWORD PTR [esp+4], ecx
+	mov DWORD PTR [esp+8], ecx
+	mov DWORD PTR [esp+12], ecx
+	mov DWORD PTR [esp+16], ecx
+	mov DWORD PTR [esp+20], ecx
+	lea esp, [esp+28]
+	pop ebp
 	ret
 	.p2align 6

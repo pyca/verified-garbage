@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.X86
 public import VerifiedGarbage.Impl.AesCbc.X86
 public import VerifiedGarbage.Impl.AesCbc.X86.Groups
 public import VerifiedGarbage.Impl.Scrub.X86
@@ -149,10 +150,16 @@ namespace VG.Impl.AesCfb8.X86.Fn
 open VG.X86
 open VG.Impl.Aes.X86 (Blocks)
 
+/-- `encrypt` without its frame record. -/
+def encryptBody (b : Blocks) : Prog isa := Impl.Scrub.X86.scrubAll 0 24 (Impl.AesCfb8.X86.encrypt b)
+
 /-- `vg_aes_cfb8_encrypt` over the block function `b`, as emitted. -/
-def encrypt (b : Blocks) : Prog isa := Impl.Scrub.X86.scrubAll 0 24 (Impl.AesCfb8.X86.encrypt b)
+def encrypt (b : Blocks) : Prog isa := Impl.Frame.X86.framed 6 (encryptBody b)
+
+/-- `decrypt` without its frame record. -/
+def decryptBody (b : Blocks) : Prog isa := Impl.Scrub.X86.scrubAll 0 1108 (Impl.AesCfb8.X86.decrypt b)
 
 /-- `vg_aes_cfb8_decrypt` over the block function `b`, as emitted. -/
-def decrypt (b : Blocks) : Prog isa := Impl.Scrub.X86.scrubAll 0 1108 (Impl.AesCfb8.X86.decrypt b)
+def decrypt (b : Blocks) : Prog isa := Impl.Frame.X86.framed 6 (decryptBody b)
 
 end VG.Impl.AesCfb8.X86.Fn

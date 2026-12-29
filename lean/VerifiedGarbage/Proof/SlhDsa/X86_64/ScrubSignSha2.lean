@@ -90,7 +90,7 @@ theorem signBody2_nosp (V : Sha2Impl) (set : String) :
   refine Levels.nosp_seq (Levels.nosp_block ?_) (Levels.nosp_seq (fun i hi => V.C.okS.nosp i hi)
     (Levels.nosp_seq (hashR2_nosp hH.initSp hH.updSp hH.finSp) (Levels.nosp_seq
       (hashD2_nosp hH.initSp hH.updSp hH.finSp)
-      (signTail_nosp (.inr (.inr (.inr (.inr (.inr (.inr rfl)))))) KeyGenSha2.sz_128s V.T rfl
+      (signTail_nosp (.inr (.inr (.inr (.inr (.inr (.inr rfl)))))) KeyGenSha2.sz_128s V.T rfl (V.W _)
         (forsFn2 V.T rfl).nosp))))
   kernel_rfl
 

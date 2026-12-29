@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.TCB.X86_64.Target
 public import VerifiedGarbage.TCB.Registration
+public import VerifiedGarbage.Impl.Frame.X86_64.Dispatchers
 public import VerifiedGarbage.Spec.Ecdsa.Verify.P384
 public import VerifiedGarbage.Spec.Ecdsa.Rfc6979.Curves
 import VerifiedGarbage.Proof.Weierstrass.X86_64.Inv52.Code
@@ -126,12 +127,17 @@ namespace VG.Artifacts.EcdsaP384.X86_64
 
 open VG.Proof.P384.X86_64 (hasLaw)
 
-public def artifacts : List (Artifact X86_64.target) := [
+/-- Verification with ECDH's comb with 256-bit products, never chosen on the cores in `notWith`. -/
+def ifma (notWith : List String) : Artifact X86_64.target :=
   Spec.Ecdsa.P384.verifyHashApi.artifact X86_64.target
     { suffix := "_ifma"
+      notWith := notWith
       code := Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHashEvex Spec.Ecdsa.P384.inst.curve.len false Impl.Ecdsa.Verify.X86_64.jointVerifyP384IfmaS 128
       verified := Proof.Ecdsa.Verify.X86_64.P384.verifyHashIfma_scrubbed hasLaw.law hasLaw.inv Proof.Weierstrass.X86_64.Inv52.invSoundsI hasLaw.prime hasLaw.killed
-      spSafe := Proof.Ecdsa.Verify.X86_64.P384.verifyHashIfma_spSafe },
+      spSafe := Proof.Ecdsa.Verify.X86_64.P384.verifyHashIfma_spSafe }
+
+/-- Without IFMA, and without anything. -/
+def rest : List (Artifact X86_64.target) := [
   Spec.Ecdsa.P384.verifyHashApi.artifact X86_64.target
     { suffix := "_avx2"
       code := Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHashAvx Spec.Ecdsa.P384.inst.curve.len false Impl.Ecdsa.Verify.X86_64.jointVerifyP384Avx2NoAdxS 128
@@ -140,8 +146,29 @@ public def artifacts : List (Artifact X86_64.target) := [
   Spec.Ecdsa.P384.verifyHashApi.artifact X86_64.target
     { code := Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash Spec.Ecdsa.P384.inst.curve.len false Impl.Ecdsa.Verify.X86_64.jointVerifyP384S 120
       verified := Proof.Ecdsa.Verify.X86_64.P384.verifyHash_scrubbed hasLaw.law (Proof.P384.gtabOk9 hasLaw.law) hasLaw.inv hasLaw.prime
-      spSafe := Proof.Ecdsa.Verify.X86_64.P384.verifyHash_spSafe }] ++
-  Rfc6979.artifacts
+      spSafe := Proof.Ecdsa.Verify.X86_64.P384.verifyHash_spSafe }]
+
+/-- Verification with the comb whose doublings multiply in 512-bit vectors, for Zen 5, where the 256-bit comb is
+vetoed: on an EPYC 9V45 verifying a signature of a 64-byte message takes 33.8 µs with it against 37.2 µs. On Zen 4
+and Intel's IFMA CPUs it is slower. -/
+def zmm : Artifact X86_64.target :=
+  Spec.Ecdsa.P384.verifyHashApi.artifact X86_64.target
+    { suffix := "_ifma_zmm"
+      code := Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHashEvex Spec.Ecdsa.P384.inst.curve.len false Impl.Ecdsa.Verify.X86_64.jointVerifyP384ZmmS 128
+      verified := Proof.Ecdsa.Verify.X86_64.P384.verifyHashZmm_scrubbed hasLaw.law hasLaw.inv Proof.Weierstrass.X86_64.Inv52.invSoundsI hasLaw.prime hasLaw.killed
+      spSafe := Proof.Ecdsa.Verify.X86_64.P384.verifyHashZmm_spSafe }
+
+/-- The implementations for Rust's dispatchers (`.rust`), or for Go's (`.go`), which never choose the
+512-bit comb: Go cannot see the veto of the 256-bit one, and would run it on every other CPU, where it is slower. -/
+public def artifactsFor (dispatchers : Impl.Frame.X86_64.Dispatchers) : List (Artifact X86_64.target) :=
+  match dispatchers with
+  | .rust => (ifma ["zen5"] :: zmm :: rest) ++ Rfc6979.artifacts
+  | .go => (ifma [] :: rest) ++ Rfc6979.artifacts
+
+spec_apis artifactsFor
+
+/-- The implementations for Rust's dispatchers. -/
+public def artifacts : List (Artifact X86_64.target) := artifactsFor .rust
 
 spec_apis artifacts
 

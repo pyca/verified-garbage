@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.X86
 public import VerifiedGarbage.Impl.Seed.X86.Sse
 public import VerifiedGarbage.Impl.StackScratch.X86
 public import VerifiedGarbage.Impl.Scrub.X86
@@ -36,53 +37,83 @@ def ecbWords : List Nat := [0, 1, 2, 3, 4, 5, 6, 465]
 /-- And of the other functions' 1868. -/
 def modeWords : List Nat := [0, 1, 2, 3, 4, 5, 6, 7, 466]
 
-/-- `Spec.Seed.ecbEncryptApi`'s function as emitted. -/
-def ecbEncrypt : Prog isa :=
+/-- `ecbEncrypt` without its frame record. -/
+def ecbEncryptBody : Prog isa :=
   Impl.Scrub.X86.scrubSel 0 1864 ecbWords (Impl.StackScratch.X86.withStackScratchWiped 1856 3 458 (ecb .encrypt))
 
-/-- `Spec.Seed.ecbDecryptApi`'s function as emitted. -/
-def ecbDecrypt : Prog isa :=
+/-- `Spec.Seed.ecbEncryptApi`'s function as emitted. -/
+def ecbEncrypt : Prog isa := Impl.Frame.X86.framedWiped 3 ecbEncryptBody
+
+/-- `ecbDecrypt` without its frame record. -/
+def ecbDecryptBody : Prog isa :=
   Impl.Scrub.X86.scrubSel 0 1864 ecbWords (Impl.StackScratch.X86.withStackScratchWiped 1856 3 458 (ecb .decrypt))
 
-/-- `Spec.Seed.cbcEncryptChainedApi`'s function as emitted. -/
-def cbcEncryptChained : Prog isa :=
+/-- `Spec.Seed.ecbDecryptApi`'s function as emitted. -/
+def ecbDecrypt : Prog isa := Impl.Frame.X86.framedWiped 3 ecbDecryptBody
+
+/-- `cbcEncryptChained` without its frame record. -/
+def cbcEncryptChainedBody : Prog isa :=
   Impl.Scrub.X86.scrubSel 0 1868 modeWords
     (Impl.StackScratch.X86.withStackScratchWiped 1860 4 458 Impl.Seed.X86.Sse.cbcEncryptChained)
 
-/-- `Spec.Seed.cbcDecryptChainedApi`'s function as emitted. -/
-def cbcDecryptChained : Prog isa :=
+/-- `Spec.Seed.cbcEncryptChainedApi`'s function as emitted. -/
+def cbcEncryptChained : Prog isa := Impl.Frame.X86.framedWiped 4 cbcEncryptChainedBody
+
+/-- `cbcDecryptChained` without its frame record. -/
+def cbcDecryptChainedBody : Prog isa :=
   Impl.Scrub.X86.scrubSel 0 1868 modeWords
     (Impl.StackScratch.X86.withStackScratchWiped 1860 4 458 Impl.Seed.X86.Sse.cbcDecryptChained)
 
-/-- `Spec.Seed.ofbApi`'s function as emitted. -/
-def ofb : Prog isa :=
+/-- `Spec.Seed.cbcDecryptChainedApi`'s function as emitted. -/
+def cbcDecryptChained : Prog isa := Impl.Frame.X86.framedWiped 4 cbcDecryptChainedBody
+
+/-- `ofb` without its frame record. -/
+def ofbBody : Prog isa :=
   Impl.Scrub.X86.scrubSel 0 1868 modeWords
     (Impl.StackScratch.X86.withStackScratchWiped 1860 4 458 Impl.Seed.X86.Sse.ofb)
 
-/-- `Spec.Seed.ofbFinalApi`'s function as emitted. -/
-def ofbFinal : Prog isa :=
+/-- `Spec.Seed.ofbApi`'s function as emitted. -/
+def ofb : Prog isa := Impl.Frame.X86.framedWiped 4 ofbBody
+
+/-- `ofbFinal` without its frame record. -/
+def ofbFinalBody : Prog isa :=
   Impl.Scrub.X86.scrubSel 0 1868 modeWords
     (Impl.StackScratch.X86.withStackScratchWiped 1860 4 458 Impl.Seed.X86.Sse.ofbFinal)
 
-/-- `Spec.Seed.cfbEncryptApi`'s function as emitted. -/
-def cfbEncrypt : Prog isa :=
+/-- `Spec.Seed.ofbFinalApi`'s function as emitted. -/
+def ofbFinal : Prog isa := Impl.Frame.X86.framedWiped 4 ofbFinalBody
+
+/-- `cfbEncrypt` without its frame record. -/
+def cfbEncryptBody : Prog isa :=
   Impl.Scrub.X86.scrubSel 0 1868 modeWords
     (Impl.StackScratch.X86.withStackScratchWiped 1860 4 458 Impl.Seed.X86.Sse.cfbEncrypt)
 
-/-- `Spec.Seed.cfbDecryptApi`'s function as emitted. -/
-def cfbDecrypt : Prog isa :=
+/-- `Spec.Seed.cfbEncryptApi`'s function as emitted. -/
+def cfbEncrypt : Prog isa := Impl.Frame.X86.framedWiped 4 cfbEncryptBody
+
+/-- `cfbDecrypt` without its frame record. -/
+def cfbDecryptBody : Prog isa :=
   Impl.Scrub.X86.scrubSel 0 1868 modeWords
     (Impl.StackScratch.X86.withStackScratchWiped 1860 4 458 Impl.Seed.X86.Sse.cfbDecrypt)
 
-/-- `Spec.Seed.cfbEncryptFinalApi`'s function as emitted. -/
-def cfbEncryptFinal : Prog isa :=
+/-- `Spec.Seed.cfbDecryptApi`'s function as emitted. -/
+def cfbDecrypt : Prog isa := Impl.Frame.X86.framedWiped 4 cfbDecryptBody
+
+/-- `cfbEncryptFinal` without its frame record. -/
+def cfbEncryptFinalBody : Prog isa :=
   Impl.Scrub.X86.scrubSel 0 1868 modeWords
     (Impl.StackScratch.X86.withStackScratchWiped 1860 4 458 Impl.Seed.X86.Sse.cfbEncryptFinal)
 
-/-- `Spec.Seed.cfbDecryptFinalApi`'s function as emitted. -/
-def cfbDecryptFinal : Prog isa :=
+/-- `Spec.Seed.cfbEncryptFinalApi`'s function as emitted. -/
+def cfbEncryptFinal : Prog isa := Impl.Frame.X86.framedWiped 4 cfbEncryptFinalBody
+
+/-- `cfbDecryptFinal` without its frame record. -/
+def cfbDecryptFinalBody : Prog isa :=
   Impl.Scrub.X86.scrubSel 0 1868 modeWords
     (Impl.StackScratch.X86.withStackScratchWiped 1860 4 458 Impl.Seed.X86.Sse.cfbDecryptFinal)
+
+/-- `Spec.Seed.cfbDecryptFinalApi`'s function as emitted. -/
+def cfbDecryptFinal : Prog isa := Impl.Frame.X86.framedWiped 4 cfbDecryptFinalBody
 
 end Fn
 

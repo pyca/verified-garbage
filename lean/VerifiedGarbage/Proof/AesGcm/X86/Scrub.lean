@@ -1,5 +1,8 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
+public import VerifiedGarbage.Proof.AesGcm.Local
+meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 public import VerifiedGarbage.Proof.Framework.X86.ScrubProved
 public import VerifiedGarbage.Proof.Framework.X86.ScrubCall
 public import VerifiedGarbage.Proof.Framework.Registration
@@ -296,149 +299,185 @@ theorem sealGatherS_scrub :
 /-! ## The functions as emitted -/
 
 theorem init_scrubbed :
-    VerifiedScrubbed target (Impl.AesGcm.X86.Fn.init v.callees) (Spec.Gcm.initContract X86.abi 2612) 0 :=
-  verifiedScrubbedAll (api := Spec.Gcm.initApi)
-    { code := withStackScratch 2580 3 (init v.callees)
-      verified := init_framed v
-      spSafe := withStackScratch_spSafe (init_spSafe v) }
-    (initOut _) (hs := init_scrub v)
+    VerifiedScrubbed target (Impl.AesGcm.X86.Fn.init v.callees) (Spec.Gcm.initContract X86.abi (2612 + 32)) 0 :=
+  framedWipedOf (AesGcm.init_local X86.abi) (by x86_frame_sat)
+    (hc := (Frameable.of_scrub (init_scrub v) (withStackScratch_spSafe (init_spSafe v))).scrubAll _) <|
+    verifiedScrubbedAll (api := Spec.Gcm.initApi)
+      { code := withStackScratch 2580 3 (init v.callees)
+        verified := init_framed v
+        spSafe := withStackScratch_spSafe (init_spSafe v) }
+      (initOut _) (hs := init_scrub v)
 
 theorem streamInit_scrubbed :
     VerifiedScrubbed target (Impl.AesGcm.X86.Fn.streamInit v.callees)
-      (Spec.Gcm.streamInitContract X86.abi 2608) 0 :=
-  verifiedScrubbedAll (api := Spec.Gcm.streamInitApi)
-    { code := withStackScratch 2584 4 (streamInit v.callees)
-      verified := streamInit_framed v
-      spSafe := withStackScratch_spSafe (streamInit_spSafe v) }
-    (streamInitOut _) (hs := streamInit_scrub v)
+      (Spec.Gcm.streamInitContract X86.abi (2608 + 32)) 0 :=
+  framedWipedOf (AesGcm.streamInit_local X86.abi) (by x86_frame_sat)
+    (hc := (Frameable.of_scrub (streamInit_scrub v) (withStackScratch_spSafe (streamInit_spSafe v))).scrubAll _) <|
+    verifiedScrubbedAll (api := Spec.Gcm.streamInitApi)
+      { code := withStackScratch 2584 4 (streamInit v.callees)
+        verified := streamInit_framed v
+        spSafe := withStackScratch_spSafe (streamInit_spSafe v) }
+      (streamInitOut _) (hs := streamInit_scrub v)
 
 theorem streamAad_scrubbed :
     VerifiedScrubbed target (Impl.AesGcm.X86.Fn.streamAad v.callees)
-      (Spec.Gcm.streamAadContract X86.abi 2616) 0 :=
-  verifiedScrubbedAll (api := Spec.Gcm.streamAadApi)
-    { code := withStackScratch 2592 6 (streamAad v.callees)
-      verified := streamAad_framed v
-      spSafe := withStackScratch_spSafe (streamAad_spSafe v) }
-    (streamAadOut _) (hs := streamAad_scrub v)
+      (Spec.Gcm.streamAadContract X86.abi (2616 + 32)) 0 :=
+  framedWipedOf (AesGcm.streamAad_local X86.abi) (by x86_frame_sat)
+    (hc := (Frameable.of_scrub (streamAad_scrub v) (withStackScratch_spSafe (streamAad_spSafe v))).scrubAll _) <|
+    verifiedScrubbedAll (api := Spec.Gcm.streamAadApi)
+      { code := withStackScratch 2592 6 (streamAad v.callees)
+        verified := streamAad_framed v
+        spSafe := withStackScratch_spSafe (streamAad_spSafe v) }
+      (streamAadOut _) (hs := streamAad_scrub v)
 
 theorem streamEncrypt_scrubbed :
     VerifiedScrubbed target (Impl.AesGcm.X86.Fn.streamEncrypt v.callees)
-      (Spec.Gcm.streamEncryptContract X86.abi 2636) 0 :=
-  verifiedScrubbedAll (api := Spec.Gcm.streamEncryptApi)
-    { code := withStackScratch 2604 9 (streamEncrypt v.callees)
-      verified := Proof.AesGcm.streamEncrypt_keyed (streamEncrypt_framed v)
-      spSafe := withStackScratch_spSafe (streamEncrypt_spSafe v) }
-    (streamEncryptOut _) (hs := streamEncrypt_scrub v)
+      (Spec.Gcm.streamEncryptContract X86.abi (2636 + 48)) 0 :=
+  framedWipedOf (AesGcm.streamEncrypt_local X86.abi) (by x86_frame_sat)
+    (hc := (Frameable.of_scrub (streamEncrypt_scrub v) (withStackScratch_spSafe (streamEncrypt_spSafe v))).scrubAll _) <|
+    verifiedScrubbedAll (api := Spec.Gcm.streamEncryptApi)
+      { code := withStackScratch 2604 9 (streamEncrypt v.callees)
+        verified := Proof.AesGcm.streamEncrypt_keyed (streamEncrypt_framed v)
+        spSafe := withStackScratch_spSafe (streamEncrypt_spSafe v) }
+      (streamEncryptOut _) (hs := streamEncrypt_scrub v)
 
 theorem streamDecrypt_scrubbed :
     VerifiedScrubbed target (Impl.AesGcm.X86.Fn.streamDecrypt v.callees)
-      (Spec.Gcm.streamDecryptContract X86.abi 2636) 0 :=
-  verifiedScrubbedAll (api := Spec.Gcm.streamDecryptApi)
-    { code := withStackScratch 2604 9 (streamDecrypt v.callees)
-      verified := Proof.AesGcm.streamDecrypt_keyed (streamDecrypt_framed v)
-      spSafe := withStackScratch_spSafe (streamDecrypt_spSafe v) }
-    (streamDecryptOut _) (hs := streamDecrypt_scrub v)
+      (Spec.Gcm.streamDecryptContract X86.abi (2636 + 48)) 0 :=
+  framedWipedOf (AesGcm.streamDecrypt_local X86.abi) (by x86_frame_sat)
+    (hc := (Frameable.of_scrub (streamDecrypt_scrub v) (withStackScratch_spSafe (streamDecrypt_spSafe v))).scrubAll _) <|
+    verifiedScrubbedAll (api := Spec.Gcm.streamDecryptApi)
+      { code := withStackScratch 2604 9 (streamDecrypt v.callees)
+        verified := Proof.AesGcm.streamDecrypt_keyed (streamDecrypt_framed v)
+        spSafe := withStackScratch_spSafe (streamDecrypt_spSafe v) }
+      (streamDecryptOut _) (hs := streamDecrypt_scrub v)
 
 theorem streamFinish_scrubbed :
     VerifiedScrubbed target (Impl.AesGcm.X86.Fn.streamFinish v.callees)
-      (Spec.Gcm.streamFinishContract X86.abi 2632) 0 :=
-  verifiedScrubbedAll (api := Spec.Gcm.streamFinishApi)
-    { code := withStackScratch 2600 8 (streamFinish v.callees)
-      verified := Proof.AesGcm.streamFinish_keyed (streamFinish_framed v)
-      spSafe := withStackScratch_spSafe (streamFinish_spSafe v) }
-    (streamFinishOut _) (hs := streamFinish_scrub v)
+      (Spec.Gcm.streamFinishContract X86.abi (2632 + 48)) 0 :=
+  framedWipedOf (AesGcm.streamFinish_local X86.abi) (by x86_frame_sat)
+    (hc := (Frameable.of_scrub (streamFinish_scrub v) (withStackScratch_spSafe (streamFinish_spSafe v))).scrubAll _) <|
+    verifiedScrubbedAll (api := Spec.Gcm.streamFinishApi)
+      { code := withStackScratch 2600 8 (streamFinish v.callees)
+        verified := Proof.AesGcm.streamFinish_keyed (streamFinish_framed v)
+        spSafe := withStackScratch_spSafe (streamFinish_spSafe v) }
+      (streamFinishOut _) (hs := streamFinish_scrub v)
 
 theorem streamVerify_scrubbed :
     VerifiedScrubbed target (Impl.AesGcm.X86.Fn.streamVerify v.callees)
-      (Spec.Gcm.streamVerifyContract X86.abi 2636) 32 :=
-  verifiedScrubbedAll (api := Spec.Gcm.streamVerifyApi)
-    { code := withStackScratch 2604 9 (streamVerify v.callees)
-      verified := Proof.AesGcm.streamVerify_keyed (streamVerify_framed v)
-      spSafe := withStackScratch_spSafe (streamVerify_spSafe v) }
-    (streamVerifyOut _) (hs := streamVerify_scrub v)
+      (Spec.Gcm.streamVerifyContract X86.abi (2636 + 48)) 32 :=
+  framedWipedOf (AesGcm.streamVerify_local X86.abi) (by x86_frame_sat)
+    (hc := (Frameable.of_scrub (streamVerify_scrub v) (withStackScratch_spSafe (streamVerify_spSafe v))).scrubAll _) <|
+    verifiedScrubbedAll (api := Spec.Gcm.streamVerifyApi)
+      { code := withStackScratch 2604 9 (streamVerify v.callees)
+        verified := Proof.AesGcm.streamVerify_keyed (streamVerify_framed v)
+        spSafe := withStackScratch_spSafe (streamVerify_spSafe v) }
+      (streamVerifyOut _) (hs := streamVerify_scrub v)
 
 /-- `vg_aes_gcm_open`. (`@openOut`: applied without `@`, the elaborator
 reduces its type to see what it is a function of.) -/
 theorem open_scrubbed :
-    VerifiedScrubbed target (Impl.AesGcm.X86.Fn.«open» v.callees 320) (Spec.Gcm.openContract X86.abi 2640) 32 :=
-  verifiedScrubbedAll (api := Spec.Gcm.openApi)
-    { code := withStackScratch 2608 10 («open» v.callees)
-      verified := Proof.AesGcm.open_keyed (open_framed v)
-      spSafe := withStackScratch_spSafe (open_spSafe v) }
-    (@openOut _) (hs := open_scrub v)
+    VerifiedScrubbed target (Impl.AesGcm.X86.Fn.«open» v.callees 320) (Spec.Gcm.openContract X86.abi (2640 + 48)) 32 :=
+  framedWipedOf (AesGcm.open_local X86.abi) (by x86_frame_sat)
+    (hc := (Frameable.of_scrub (open_scrub v) (withStackScratch_spSafe (open_spSafe v))).scrubAll _) <|
+    verifiedScrubbedAll (api := Spec.Gcm.openApi)
+      { code := withStackScratch 2608 10 («open» v.callees)
+        verified := Proof.AesGcm.open_keyed (open_framed v)
+        spSafe := withStackScratch_spSafe (open_spSafe v) }
+      (@openOut _) (hs := open_scrub v)
 
 /-- `vg_aes_gcm_open` with 768 bytes of working space, as `sealS_scrubbed`. -/
 theorem openS_scrubbed (h : v.ctr.scr ≤ 256) :
-    VerifiedScrubbed target (Impl.AesGcm.X86.Fn.«open» v.callees 96) (Spec.Gcm.openContract X86.abi 848) 32 :=
-  have := WSize.small h
-  verifiedScrubbedAll (api := Spec.Gcm.openApi)
-    { code := withStackScratch 816 10 («open» v.callees)
-      verified := Proof.AesGcm.open_keyed (open_framedS v)
-      spSafe := withStackScratch_spSafe (open_spSafe v) }
-    (@openOut _) (hs := openS_scrub v)
+    VerifiedScrubbed target (Impl.AesGcm.X86.Fn.«open» v.callees 96) (Spec.Gcm.openContract X86.abi (848 + 48)) 32 :=
+  framedWipedOf (AesGcm.open_local X86.abi) (by x86_frame_sat)
+    (hc := (Frameable.of_scrub (openS_scrub v) (withStackScratch_spSafe (open_spSafe v))).scrubAll _) <|
+    have := WSize.small h
+    verifiedScrubbedAll (api := Spec.Gcm.openApi)
+      { code := withStackScratch 816 10 («open» v.callees)
+        verified := Proof.AesGcm.open_keyed (open_framedS v)
+        spSafe := withStackScratch_spSafe (open_spSafe v) }
+      (@openOut _) (hs := openS_scrub v)
 
 theorem openTo_scrubbed :
     VerifiedScrubbed target (Impl.AesGcm.X86.Fn.openTo v.callees (OpenTo.toFn v))
-      (Spec.Gcm.openToContract X86.abi 2696) 32 :=
-  verifiedScrubbedAll (api := Spec.Gcm.openToApi)
-    { code := withStackScratch 2616 12 (Open.openTo v.callees (OpenTo.toFn v))
-      verified := Proof.AesGcm.openTo_keyed (OpenTo.openTo_framed v)
-      spSafe := OpenTo.openTo_spSafe v }
-    (@openToOut _) (hs := openTo_scrub v)
+      (Spec.Gcm.openToContract X86.abi (2696 + 64)) 32 :=
+  framedWipedOf (AesGcm.openTo_local X86.abi) (by x86_frame_sat)
+    (hc := (Frameable.of_scrub (openTo_scrub v) (OpenTo.openTo_spSafe v)).scrubAll _) <|
+    verifiedScrubbedAll (api := Spec.Gcm.openToApi)
+      { code := withStackScratch 2616 12 (Open.openTo v.callees (OpenTo.toFn v))
+        verified := Proof.AesGcm.openTo_keyed (OpenTo.openTo_framed v)
+        spSafe := OpenTo.openTo_spSafe v }
+      (@openToOut _) (hs := openTo_scrub v)
 
 theorem sealGather_scrubbed :
     VerifiedScrubbed target (Impl.AesGcm.X86.Fn.sealGather v.callees 320)
-      (Spec.Gcm.sealGatherContract X86.abi 2688) 0 :=
-  verifiedScrubbedAll (api := Spec.Gcm.sealGatherApi)
-    { code := VG.Impl.AesGcm.X86.DirectGather.sealGather v.callees 2560
-      verified := Proof.AesGcm.sealGather_keyed (DirectGather.sealGather_verified (N := 2560) v (.inr rfl))
-      spSafe := DirectGather.core_safe v (.inr rfl) }
-    (sealGatherOut _) (hs := sealGather_scrub v)
+      (Spec.Gcm.sealGatherContract X86.abi (2688 + 64)) 0 :=
+  framedWipedOf (AesGcm.sealGather_local X86.abi) (by x86_frame_sat)
+    (hc := (Frameable.of_scrub (sealGather_scrub v) (DirectGather.core_safe v (.inr rfl))).scrubAll _) <|
+    verifiedScrubbedAll (api := Spec.Gcm.sealGatherApi)
+      { code := VG.Impl.AesGcm.X86.DirectGather.sealGather v.callees 2560
+        verified := Proof.AesGcm.sealGather_keyed (DirectGather.sealGather_verified (N := 2560) v (.inr rfl))
+        spSafe := DirectGather.core_safe v (.inr rfl) }
+      (sealGatherOut _) (hs := sealGather_scrub v)
 
 /-- `vg_aes_gcm_seal_gather` with 768 bytes of working space, as `sealS_scrubbed`. -/
 theorem sealGatherS_scrubbed (h : v.ctr.scr ≤ 256) :
     VerifiedScrubbed target (Impl.AesGcm.X86.Fn.sealGather v.callees 96)
-      (Spec.Gcm.sealGatherContract X86.abi 896) 0 :=
-  have := WSize.small h
-  verifiedScrubbedAll (api := Spec.Gcm.sealGatherApi)
-    { code := VG.Impl.AesGcm.X86.DirectGather.sealGather v.callees 768
-      verified := Proof.AesGcm.sealGather_keyed (DirectGather.sealGather_verified (N := 768) v (.inl rfl))
-      spSafe := DirectGather.core_safe v (.inl rfl) }
-    (sealGatherOut _) (hs := sealGatherS_scrub v)
+      (Spec.Gcm.sealGatherContract X86.abi (896 + 64)) 0 :=
+  framedWipedOf (AesGcm.sealGather_local X86.abi) (by x86_frame_sat)
+    (hc := (Frameable.of_scrub (sealGatherS_scrub v) (DirectGather.core_safe v (.inl rfl))).scrubAll _) <|
+    have := WSize.small h
+    verifiedScrubbedAll (api := Spec.Gcm.sealGatherApi)
+      { code := VG.Impl.AesGcm.X86.DirectGather.sealGather v.callees 768
+        verified := Proof.AesGcm.sealGather_keyed (DirectGather.sealGather_verified (N := 768) v (.inl rfl))
+        spSafe := DirectGather.core_safe v (.inl rfl) }
+      (sealGatherOut _) (hs := sealGatherS_scrub v)
 
 /-! ## `spSafe` of the functions as emitted, which their registrations state -/
 
 theorem init_spSafeF : (Impl.AesGcm.X86.Fn.init v.callees).all (fun i => !isa.writesSp i) = true :=
-  scrubAll_spSafe (withStackScratch_spSafe (init_spSafe v))
+  X86.Scrub.framedWiped_spSafe <|
+    scrubAll_spSafe (withStackScratch_spSafe (init_spSafe v))
 theorem streamInit_spSafeF :
     (Impl.AesGcm.X86.Fn.streamInit v.callees).all (fun i => !isa.writesSp i) = true :=
-  scrubAll_spSafe (withStackScratch_spSafe (streamInit_spSafe v))
+  X86.Scrub.framedWiped_spSafe <|
+    scrubAll_spSafe (withStackScratch_spSafe (streamInit_spSafe v))
 theorem streamAad_spSafeF : (Impl.AesGcm.X86.Fn.streamAad v.callees).all (fun i => !isa.writesSp i) = true :=
-  scrubAll_spSafe (withStackScratch_spSafe (streamAad_spSafe v))
+  X86.Scrub.framedWiped_spSafe <|
+    scrubAll_spSafe (withStackScratch_spSafe (streamAad_spSafe v))
 theorem streamEncrypt_spSafeF :
     (Impl.AesGcm.X86.Fn.streamEncrypt v.callees).all (fun i => !isa.writesSp i) = true :=
-  scrubAll_spSafe (withStackScratch_spSafe (streamEncrypt_spSafe v))
+  X86.Scrub.framedWiped_spSafe <|
+    scrubAll_spSafe (withStackScratch_spSafe (streamEncrypt_spSafe v))
 theorem streamDecrypt_spSafeF :
     (Impl.AesGcm.X86.Fn.streamDecrypt v.callees).all (fun i => !isa.writesSp i) = true :=
-  scrubAll_spSafe (withStackScratch_spSafe (streamDecrypt_spSafe v))
+  X86.Scrub.framedWiped_spSafe <|
+    scrubAll_spSafe (withStackScratch_spSafe (streamDecrypt_spSafe v))
 theorem streamFinish_spSafeF :
     (Impl.AesGcm.X86.Fn.streamFinish v.callees).all (fun i => !isa.writesSp i) = true :=
-  scrubAll_spSafe (withStackScratch_spSafe (streamFinish_spSafe v))
+  X86.Scrub.framedWiped_spSafe <|
+    scrubAll_spSafe (withStackScratch_spSafe (streamFinish_spSafe v))
 theorem streamVerify_spSafeF :
     (Impl.AesGcm.X86.Fn.streamVerify v.callees).all (fun i => !isa.writesSp i) = true :=
-  scrubAll_spSafe (withStackScratch_spSafe (streamVerify_spSafe v))
+  X86.Scrub.framedWiped_spSafe <|
+    scrubAll_spSafe (withStackScratch_spSafe (streamVerify_spSafe v))
 theorem open_spSafeF : (Impl.AesGcm.X86.Fn.«open» v.callees 320).all (fun i => !isa.writesSp i) = true :=
-  scrubAll_spSafe (withStackScratch_spSafe (open_spSafe v))
+  X86.Scrub.framedWiped_spSafe <|
+    scrubAll_spSafe (withStackScratch_spSafe (open_spSafe v))
 theorem openS_spSafeF : (Impl.AesGcm.X86.Fn.«open» v.callees 96).all (fun i => !isa.writesSp i) = true :=
-  scrubAll_spSafe (withStackScratch_spSafe (open_spSafe v))
+  X86.Scrub.framedWiped_spSafe <|
+    scrubAll_spSafe (withStackScratch_spSafe (open_spSafe v))
 theorem openTo_spSafeF :
     (Impl.AesGcm.X86.Fn.openTo v.callees (OpenTo.toFn v)).all (fun i => !isa.writesSp i) = true :=
-  scrubAll_spSafe (OpenTo.openTo_spSafe v)
+  X86.Scrub.framedWiped_spSafe <|
+    scrubAll_spSafe (OpenTo.openTo_spSafe v)
 theorem sealGather_spSafeF :
     (Impl.AesGcm.X86.Fn.sealGather v.callees 320).all (fun i => !isa.writesSp i) = true :=
-  scrubAll_spSafe (DirectGather.core_safe v (.inr rfl))
+  X86.Scrub.framedWiped_spSafe <|
+    scrubAll_spSafe (DirectGather.core_safe v (.inr rfl))
 theorem sealGatherS_spSafeF :
     (Impl.AesGcm.X86.Fn.sealGather v.callees 96).all (fun i => !isa.writesSp i) = true :=
-  scrubAll_spSafe (DirectGather.core_safe v (.inl rfl))
+  X86.Scrub.framedWiped_spSafe <|
+    scrubAll_spSafe (DirectGather.core_safe v (.inl rfl))
 
 end VG.Proof.AesGcm.X86.Scrub

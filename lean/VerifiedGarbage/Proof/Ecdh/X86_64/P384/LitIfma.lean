@@ -33,6 +33,8 @@ namespace VG
 
 materialize_code Impl.Ecdh.X86_64.exchangeP384Ifma
 materialize_code Impl.Ecdh.X86_64.exchangeP384IfmaS
+materialize_code Impl.Ecdh.X86_64.exchangeP384Zmm
+materialize_code Impl.Ecdh.X86_64.exchangeP384ZmmS
 materialize_code Impl.Ecdh.X86_64.exchangeP384Avx2NoAdx
 materialize_code Impl.Ecdh.X86_64.exchangeP384Avx2NoAdxS
 
@@ -44,6 +46,10 @@ namespace VG.Proof.Ecdh.X86_64.P384
 def exchangeErasedIfma : Prog VG.X86_64.isa := VG.X86_64.Code.erase Impl.Ecdh.X86_64.exchangeP384Ifma
 
 materialize_shared exchangeErasedIfma
+
+def exchangeErasedZmm : Prog VG.X86_64.isa := VG.X86_64.Code.erase Impl.Ecdh.X86_64.exchangeP384Zmm
+
+materialize_shared exchangeErasedZmm
 
 def exchangeErasedAvx2NoAdx : Prog VG.X86_64.isa := VG.X86_64.Code.erase Impl.Ecdh.X86_64.exchangeP384Avx2NoAdx
 

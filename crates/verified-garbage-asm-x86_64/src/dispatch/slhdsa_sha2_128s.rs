@@ -6,7 +6,7 @@
 ///
 /// Contract: `VG.Spec.SlhDsa.keyGenContract`. Constant time: timing may depend on the pointers and on the public key, but not on `SK.seed` or `SK.prf`.
 ///
-/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_slhdsa_sha2_128s_keygen_shani` if the CPU supports its features (`VG_SLHDSA_SHA2_128S_KEYGEN_SHANI_FEATURES`); or else `vg_slhdsa_sha2_128s_keygen`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
+/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_slhdsa_sha2_128s_keygen_avx512_shani` if the CPU supports its features (`VG_SLHDSA_SHA2_128S_KEYGEN_AVX512_SHANI_FEATURES`); `vg_slhdsa_sha2_128s_keygen_avx512` if the CPU supports its features (`VG_SLHDSA_SHA2_128S_KEYGEN_AVX512_FEATURES`); `vg_slhdsa_sha2_128s_keygen_shani` if the CPU supports its features (`VG_SLHDSA_SHA2_128S_KEYGEN_SHANI_FEATURES`); `vg_slhdsa_sha2_128s_keygen_avx2` if the CPU supports its features (`VG_SLHDSA_SHA2_128S_KEYGEN_AVX2_FEATURES`); or else `vg_slhdsa_sha2_128s_keygen`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
@@ -19,7 +19,7 @@
 /// * `seeds` must be random bytes from an approved RBG (FIPS 205 §3.1), or seeds so generated before.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 205 §3.1).
 /// * `sk`, `pk` and `scratch` must not overlap each other or `seeds` (distinct Rust objects never do).
-/// * None of `seeds`, `sk`, `pk` and `scratch` may overlap the return address on the stack or the 200 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `seeds`, `sk`, `pk` and `scratch` may overlap the return address on the stack or the 208 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[allow(clippy::too_many_arguments)]
 #[inline]
 pub unsafe fn vg_slhdsa_sha2_128s_keygen_auto(_dit: verified_garbage_cpu::Dit<'_>, seeds: *const [u8; 48], sk: *mut [u8; 64], pk: *mut [u8; 32], scratch: *mut [u64; 8192]) {
@@ -30,10 +30,25 @@ pub unsafe fn vg_slhdsa_sha2_128s_keygen_auto(_dit: verified_garbage_cpu::Dit<'_
     #[cold]
     fn select() -> Impl {
         let cpu = verified_garbage_cpu::detected();
+        if const { verified_garbage_cpu::target_contains(crate::slhdsa_sha2_128s::VG_SLHDSA_SHA2_128S_KEYGEN_AVX512_SHANI_FEATURES) }
+            || cpu.contains(crate::slhdsa_sha2_128s::VG_SLHDSA_SHA2_128S_KEYGEN_AVX512_SHANI_FEATURES)
+        {
+            return crate::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_keygen_avx512_shani;
+        }
+        if const { verified_garbage_cpu::target_contains(crate::slhdsa_sha2_128s::VG_SLHDSA_SHA2_128S_KEYGEN_AVX512_FEATURES) }
+            || cpu.contains(crate::slhdsa_sha2_128s::VG_SLHDSA_SHA2_128S_KEYGEN_AVX512_FEATURES)
+        {
+            return crate::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_keygen_avx512;
+        }
         if const { verified_garbage_cpu::target_contains(crate::slhdsa_sha2_128s::VG_SLHDSA_SHA2_128S_KEYGEN_SHANI_FEATURES) }
             || cpu.contains(crate::slhdsa_sha2_128s::VG_SLHDSA_SHA2_128S_KEYGEN_SHANI_FEATURES)
         {
             return crate::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_keygen_shani;
+        }
+        if const { verified_garbage_cpu::target_contains(crate::slhdsa_sha2_128s::VG_SLHDSA_SHA2_128S_KEYGEN_AVX2_FEATURES) }
+            || cpu.contains(crate::slhdsa_sha2_128s::VG_SLHDSA_SHA2_128S_KEYGEN_AVX2_FEATURES)
+        {
+            return crate::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_keygen_avx2;
         }
         crate::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_keygen
     }
@@ -60,7 +75,7 @@ pub unsafe fn vg_slhdsa_sha2_128s_keygen_auto(_dit: verified_garbage_cpu::Dit<'_
 ///
 /// Contract: `VG.Spec.SlhDsa.signContract`. Constant time but for what the signature reveals: timing may depend on the pointers, on `msg_len` and `ctx_len`, on the public key (the last `2n` bytes of `*sk`), on the message digest `H_msg(R, PK.seed, PK.root, M′)` and on the signature (`signLeak`), but not on anything else of the key, the message, the context string or the randomness.
 ///
-/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_slhdsa_sha2_128s_sign_shani` if the CPU supports its features (`VG_SLHDSA_SHA2_128S_SIGN_SHANI_FEATURES`); or else `vg_slhdsa_sha2_128s_sign`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
+/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_slhdsa_sha2_128s_sign_avx512_shani` if the CPU supports its features (`VG_SLHDSA_SHA2_128S_SIGN_AVX512_SHANI_FEATURES`); `vg_slhdsa_sha2_128s_sign_avx512` if the CPU supports its features (`VG_SLHDSA_SHA2_128S_SIGN_AVX512_FEATURES`); `vg_slhdsa_sha2_128s_sign_shani` if the CPU supports its features (`VG_SLHDSA_SHA2_128S_SIGN_SHANI_FEATURES`); `vg_slhdsa_sha2_128s_sign_avx2` if the CPU supports its features (`VG_SLHDSA_SHA2_128S_SIGN_AVX2_FEATURES`); or else `vg_slhdsa_sha2_128s_sign`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
@@ -76,7 +91,7 @@ pub unsafe fn vg_slhdsa_sha2_128s_keygen_auto(_dit: verified_garbage_cpu::Dit<'_
 /// * `addrnd` must point to fresh random bytes (FIPS 205 §3.1), or to bytes `2n` to `3n - 1` of `*sk` (`PK.seed`) for deterministic signing.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 205 §3.1).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx`, `addrnd` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `addrnd`, `sig` and `scratch` may overlap the return address on the stack or the 216 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `msg`, `ctx`, `addrnd`, `sig` and `scratch` may overlap the return address on the stack or the 224 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[allow(clippy::too_many_arguments)]
 #[inline]
 pub unsafe fn vg_slhdsa_sha2_128s_sign_auto(_dit: verified_garbage_cpu::Dit<'_>, sk: *const [u8; 64], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, addrnd: *const [u8; 16], sig: *mut [u8; 7856], scratch: *mut [u64; 8192]) -> u32 {
@@ -87,10 +102,25 @@ pub unsafe fn vg_slhdsa_sha2_128s_sign_auto(_dit: verified_garbage_cpu::Dit<'_>,
     #[cold]
     fn select() -> Impl {
         let cpu = verified_garbage_cpu::detected();
+        if const { verified_garbage_cpu::target_contains(crate::slhdsa_sha2_128s::VG_SLHDSA_SHA2_128S_SIGN_AVX512_SHANI_FEATURES) }
+            || cpu.contains(crate::slhdsa_sha2_128s::VG_SLHDSA_SHA2_128S_SIGN_AVX512_SHANI_FEATURES)
+        {
+            return crate::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_sign_avx512_shani;
+        }
+        if const { verified_garbage_cpu::target_contains(crate::slhdsa_sha2_128s::VG_SLHDSA_SHA2_128S_SIGN_AVX512_FEATURES) }
+            || cpu.contains(crate::slhdsa_sha2_128s::VG_SLHDSA_SHA2_128S_SIGN_AVX512_FEATURES)
+        {
+            return crate::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_sign_avx512;
+        }
         if const { verified_garbage_cpu::target_contains(crate::slhdsa_sha2_128s::VG_SLHDSA_SHA2_128S_SIGN_SHANI_FEATURES) }
             || cpu.contains(crate::slhdsa_sha2_128s::VG_SLHDSA_SHA2_128S_SIGN_SHANI_FEATURES)
         {
             return crate::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_sign_shani;
+        }
+        if const { verified_garbage_cpu::target_contains(crate::slhdsa_sha2_128s::VG_SLHDSA_SHA2_128S_SIGN_AVX2_FEATURES) }
+            || cpu.contains(crate::slhdsa_sha2_128s::VG_SLHDSA_SHA2_128S_SIGN_AVX2_FEATURES)
+        {
+            return crate::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_sign_avx2;
         }
         crate::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_sign
     }
@@ -117,7 +147,7 @@ pub unsafe fn vg_slhdsa_sha2_128s_sign_auto(_dit: verified_garbage_cpu::Dit<'_>,
 ///
 /// Contract: `VG.Spec.SlhDsa.signDeterministicContract`. Constant time but for what the signature reveals: timing may depend on the pointers, on `msg_len` and `ctx_len`, on the public key (the last `2n` bytes of `*sk`), on the message digest `H_msg(R, PK.seed, PK.root, M′)` and on the signature (`signLeak`), but not on anything else of the key, the message or the context string.
 ///
-/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_slhdsa_sha2_128s_sign_deterministic_shani` if the CPU supports its features (`VG_SLHDSA_SHA2_128S_SIGN_DETERMINISTIC_SHANI_FEATURES`); or else `vg_slhdsa_sha2_128s_sign_deterministic`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
+/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_slhdsa_sha2_128s_sign_deterministic_avx512_shani` if the CPU supports its features (`VG_SLHDSA_SHA2_128S_SIGN_DETERMINISTIC_AVX512_SHANI_FEATURES`); `vg_slhdsa_sha2_128s_sign_deterministic_avx512` if the CPU supports its features (`VG_SLHDSA_SHA2_128S_SIGN_DETERMINISTIC_AVX512_FEATURES`); `vg_slhdsa_sha2_128s_sign_deterministic_shani` if the CPU supports its features (`VG_SLHDSA_SHA2_128S_SIGN_DETERMINISTIC_SHANI_FEATURES`); `vg_slhdsa_sha2_128s_sign_deterministic_avx2` if the CPU supports its features (`VG_SLHDSA_SHA2_128S_SIGN_DETERMINISTIC_AVX2_FEATURES`); or else `vg_slhdsa_sha2_128s_sign_deterministic`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
@@ -131,7 +161,7 @@ pub unsafe fn vg_slhdsa_sha2_128s_sign_auto(_dit: verified_garbage_cpu::Dit<'_>,
 /// * `sk` must have been written by `vg_slhdsa_sha2_128s_keygen`.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 205 §3.1).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the return address on the stack or the 216 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the return address on the stack or the 224 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[allow(clippy::too_many_arguments)]
 #[inline]
 pub unsafe fn vg_slhdsa_sha2_128s_sign_deterministic_auto(_dit: verified_garbage_cpu::Dit<'_>, sk: *const [u8; 64], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 7856], scratch: *mut [u64; 8192]) -> u32 {
@@ -142,10 +172,25 @@ pub unsafe fn vg_slhdsa_sha2_128s_sign_deterministic_auto(_dit: verified_garbage
     #[cold]
     fn select() -> Impl {
         let cpu = verified_garbage_cpu::detected();
+        if const { verified_garbage_cpu::target_contains(crate::slhdsa_sha2_128s::VG_SLHDSA_SHA2_128S_SIGN_DETERMINISTIC_AVX512_SHANI_FEATURES) }
+            || cpu.contains(crate::slhdsa_sha2_128s::VG_SLHDSA_SHA2_128S_SIGN_DETERMINISTIC_AVX512_SHANI_FEATURES)
+        {
+            return crate::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_sign_deterministic_avx512_shani;
+        }
+        if const { verified_garbage_cpu::target_contains(crate::slhdsa_sha2_128s::VG_SLHDSA_SHA2_128S_SIGN_DETERMINISTIC_AVX512_FEATURES) }
+            || cpu.contains(crate::slhdsa_sha2_128s::VG_SLHDSA_SHA2_128S_SIGN_DETERMINISTIC_AVX512_FEATURES)
+        {
+            return crate::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_sign_deterministic_avx512;
+        }
         if const { verified_garbage_cpu::target_contains(crate::slhdsa_sha2_128s::VG_SLHDSA_SHA2_128S_SIGN_DETERMINISTIC_SHANI_FEATURES) }
             || cpu.contains(crate::slhdsa_sha2_128s::VG_SLHDSA_SHA2_128S_SIGN_DETERMINISTIC_SHANI_FEATURES)
         {
             return crate::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_sign_deterministic_shani;
+        }
+        if const { verified_garbage_cpu::target_contains(crate::slhdsa_sha2_128s::VG_SLHDSA_SHA2_128S_SIGN_DETERMINISTIC_AVX2_FEATURES) }
+            || cpu.contains(crate::slhdsa_sha2_128s::VG_SLHDSA_SHA2_128S_SIGN_DETERMINISTIC_AVX2_FEATURES)
+        {
+            return crate::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_sign_deterministic_avx2;
         }
         crate::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_sign_deterministic
     }

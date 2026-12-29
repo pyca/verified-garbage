@@ -1,4 +1,7 @@
 module
+public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
+public import VerifiedGarbage.Proof.Seed.X86.Local
+meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 public import VerifiedGarbage.Proof.Framework.TacticTemplate
 public import VerifiedGarbage.Proof.Seed.Scratch
 public import VerifiedGarbage.Proof.Seed.X86.AesNiWideCore
@@ -431,21 +434,23 @@ open VG.X86.Scrub in
 constant time and returns without secret residue. -/
 theorem ecbEncrypt_scrubbed :
     VerifiedScrubbed X86.target Impl.Seed.X86.AesNiWide.Fn.ecbEncrypt
-      (Spec.Seed.ecbContract X86.abi .encrypt 740) 0 :=
-  verifiedScrubbedSel (api := Spec.Seed.ecbEncryptApi) (W := 740)
-    { code := Impl.StackScratch.X86.withStackScratchWiped 736 3 178 (ecb .encrypt)
-      verified := ecb_framed .encrypt }
-    Impl.Seed.X86.AesNiWide.Fn.ecbEncWords (ecbOut _ _) (by decide) ⟨_, by taint_decide_ct⟩
+      (Spec.Seed.ecbContract X86.abi .encrypt (740 + 32)) 0 :=
+  framedWipedOf ecb_local (by x86_frame_sat) <|
+    verifiedScrubbedSel (api := Spec.Seed.ecbEncryptApi) (W := 740)
+      { code := Impl.StackScratch.X86.withStackScratchWiped 736 3 178 (ecb .encrypt)
+        verified := ecb_framed .encrypt }
+      Impl.Seed.X86.AesNiWide.Fn.ecbEncWords (ecbOut _ _) (by decide) ⟨_, by taint_decide_ct⟩
 
 open VG.X86.Scrub in
 /-- `Spec.Seed.ecbDecryptApi` as emitted (`Impl.Seed.X86.AesNiWide.Fn.ecbDecrypt`) meets its contract in
 constant time and returns without secret residue. -/
 theorem ecbDecrypt_scrubbed :
     VerifiedScrubbed X86.target Impl.Seed.X86.AesNiWide.Fn.ecbDecrypt
-      (Spec.Seed.ecbContract X86.abi .decrypt 740) 0 :=
-  verifiedScrubbedSel (api := Spec.Seed.ecbDecryptApi) (W := 740)
-    { code := Impl.StackScratch.X86.withStackScratchWiped 736 3 178 (ecb .decrypt)
-      verified := ecb_framed .decrypt }
-    Impl.Seed.X86.AesNiWide.Fn.ecbDecWords (ecbOut _ _) (by decide) ⟨_, by taint_decide_ct⟩
+      (Spec.Seed.ecbContract X86.abi .decrypt (740 + 32)) 0 :=
+  framedWipedOf ecb_local (by x86_frame_sat) <|
+    verifiedScrubbedSel (api := Spec.Seed.ecbDecryptApi) (W := 740)
+      { code := Impl.StackScratch.X86.withStackScratchWiped 736 3 178 (ecb .decrypt)
+        verified := ecb_framed .decrypt }
+      Impl.Seed.X86.AesNiWide.Fn.ecbDecWords (ecbOut _ _) (by decide) ⟨_, by taint_decide_ct⟩
 
 end VG.Proof.Seed.X86.AesNiWide.Ecb

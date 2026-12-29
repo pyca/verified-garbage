@@ -276,10 +276,10 @@ gives an element where its first pass gives the element's first limb, if no pass
 /-- The symbolic run's stores, as the places they are to. -/
 noncomputable def plcs (st : List (Nat × T)) : List Nat := st.map fun e => Nat.add (Nat.div e.1 32) 32
 
-/-- An element's place is apart from those of the later limbs (`lt`: the earlier ones) of the stores to `W`. -/
-noncomputable def apE (n : Nat) (W : List Nat) (b : Nat) : Bool := W.all fun w => Nat.ble b w || Nat.ble (Nat.add w n) b
+/-- An element's place is apart from those of the other limbs of the stores to `W`. -/
+noncomputable def apE (n : Nat) (W : List Nat) (b : Nat) : Bool := W.all fun w => Nat.beq w b || (Nat.ble (Nat.add b n) w || Nat.ble (Nat.add w n) b)
 noncomputable def apL (n : Nat) (W : List Nat) (b : Nat) : Bool :=
-  Nat.ble 32 b && Nat.ble b (2 ^ 30) && W.all fun w => Nat.ble w b || Nat.ble (Nat.add b n) w
+  Nat.ble 32 b && Nat.ble b (2 ^ 30) && apE n W b
 noncomputable def apB (n : Nat) (W : List Nat) (b : Nat) : Bool :=
   Nat.ble 32 b && Nat.ble b (2 ^ 30) && W.all fun w => Nat.ble (Nat.add w n) b || Nat.ble (Nat.add b n) w
 
@@ -297,12 +297,13 @@ noncomputable def outP (P : Par) (n X : Nat) (K : List EntS) (W : List Nat) (t :
 noncomputable def cpP (n : Nat) (W : List Nat) (o : Out) (e : EntS) : Bool :=
   EntS.rec (fun b k _ _ => Nat.beq b o.b && Nat.beq k o.k && Nat.blt k 4 && apB n W b) e
 
-/-- The checks of the elements the loop makes, `S` the elements of `K` from `cur` on, as `chkR`'s. -/
-noncomputable def chkP (P : Par) (n X : Nat) (K : List EntS) (W : List Nat) (t : SymRun.Tree T) (st : List (Nat × T)) (outs : List Out) :
+/-- The checks of the elements the loop makes, `S` the elements of `K` from `cur` on, as `chkR`'s: `f`, but for one
+left where it was. -/
+noncomputable def chkP (n : Nat) (W : List Nat) (f : Out → Bool) (K : List EntS) (outs : List Out) :
     Nat → List EntS → Bool :=
   List.rec (motive := fun _ => Nat → List EntS → Bool) (fun _ _ => true) (fun o _ ih cur S =>
-    cpI o.l (bif outP P n X K W t st o then ih cur S else false) fun i =>
-      walkS K cur S i false fun e S' => bif bif cpP n W o e then true else outP P n X K W t st o then ih i S' else false) outs
+    cpI o.l (bif f o then ih cur S else false) fun i =>
+      walkS K cur S i false fun e S' => bif bif cpP n W o e then true else f o then ih i S' else false) outs
 
 /-- `k` of the list `l` evaluated. -/
 noncomputable def natsF {β : Type} (l : List Nat) (k : List Nat → β) : β :=
@@ -318,24 +319,24 @@ theorem natsF_eq {β : Type} : ∀ {l : List Nat} {k : List Nat → β}, natsF l
 noncomputable def loopChk (P : Par) (km : List (KReg × Nat)) (n X : Nat) (K : List EntS) (outs : List Out) (body : List Instr) : Option Unit :=
   VSym.runKK (parP P n) km (body.map (rbI 0)) fun t st =>
     bif Nat.ble (32 * n) P.win && st.all fun e => P.zs.any fun z => Nat.ble z.1 e.1 && Nat.ble (Nat.add e.1 (32 * n)) (Nat.add z.1 z.2) then
-      natsF (plcs st) fun W => bif chkP (parP P n) n X K W t st outs 0 K then some () else none
+      natsF (plcs st) fun W => bif chkP n W (outP (parP P n) n X K W t st) K outs 0 K then some () else none
     else none
 
-/-- What the check finds of an element: it is one left where it was, or its first limb is right. -/
-theorem chkP_ok {P : Par} {n X : Nat} {K : List EntS} {W : List Nat} {t : SymRun.Tree T} {st : List (Nat × T)} :
-    ∀ (outs : List Out) (cur : Nat) (S : List EntS), S = K.drop cur → chkP P n X K W t st outs cur S = true →
-      ∀ o ∈ outs, outP P n X K W t st o = true ∨ ∃ i, i < K.length ∧ o.l = [⟨i, 1, false⟩] ∧ cpP n W o (K.getD i .zero) = true := by
+/-- What the check finds of an element: it is one left where it was, or `f` holds of it. -/
+theorem chkP_ok {n : Nat} {W : List Nat} {f : Out → Bool} {K : List EntS} :
+    ∀ (outs : List Out) (cur : Nat) (S : List EntS), S = K.drop cur → chkP n W f K outs cur S = true →
+      ∀ o ∈ outs, f o = true ∨ ∃ i, i < K.length ∧ o.l = [⟨i, 1, false⟩] ∧ cpP n W o (K.getD i .zero) = true := by
   intro outs
   induction outs with
   | nil => exact fun _ _ _ _ _ h => absurd h List.not_mem_nil
   | cons o outs ih =>
     intro cur S hS h o' ho
-    have h : cpI o.l (bif outP P n X K W t st o then chkP P n X K W t st outs cur S else false) (fun i =>
+    have h : cpI o.l (bif f o then chkP n W f K outs cur S else false) (fun i =>
       walkS K cur S i false fun e S' =>
-        bif bif cpP n W o e then true else outP P n X K W t st o then chkP P n X K W t st outs i S' else false) = true := h
-    rcases cpI_cases o.l (bif outP P n X K W t st o then chkP P n X K W t st outs cur S else false) (fun i =>
+        bif bif cpP n W o e then true else f o then chkP n W f K outs i S' else false) = true := h
+    rcases cpI_cases o.l (bif f o then chkP n W f K outs cur S else false) (fun i =>
       walkS K cur S i false fun e S' =>
-        bif bif cpP n W o e then true else outP P n X K W t st o then chkP P n X K W t st outs i S' else false) with e | ⟨i, hl, e⟩
+        bif bif cpP n W o e then true else f o then chkP n W f K outs i S' else false) with e | ⟨i, hl, e⟩
     · rw [e] at h
       obtain ⟨h1, h2⟩ := bif_true h
       rcases List.mem_cons.1 ho with rfl | ho
@@ -360,7 +361,7 @@ theorem evI_congr {f g : Nat → Int} : ∀ {l : List Tm}, (∀ t ∈ l, f t.i =
 theorem outP_ok {P : Par} {n X : Nat} {K : List EntS} {W : List Nat} {t : SymRun.Tree T} {st : List (Nat × T)} {o : Out}
     (h : outP P n X K W t st o = true) :
     o.k < 4 ∧ 32 ≤ o.b ∧ o.b ≤ 2 ^ 30 ∧ evHS K o.l ≤ X ∧ evLS K o.l ≤ X ∧ (∀ t ∈ o.l, t.i < K.length ∧ (K.getD t.i .zero).k < 4) ∧
-      (∀ w ∈ W, o.b ≤ w ∨ w + n ≤ o.b) ∧ (∀ t ∈ o.l, apL n W (K.getD t.i .zero).b = true) ∧ limbOk P (entsS K) t st o 0 = true := by
+      (∀ w ∈ W, w = o.b ∨ o.b + n ≤ w ∨ w + n ≤ o.b) ∧ (∀ t ∈ o.l, apL n W (K.getD t.i .zero).b = true) ∧ limbOk P (entsS K) t st o 0 = true := by
   obtain ⟨a1, h⟩ := bif_true h
   obtain ⟨a2, h⟩ := bif_true h
   obtain ⟨a3, h⟩ := bif_true h
@@ -373,142 +374,200 @@ theorem outP_ok {P : Par} {n X : Nat} {K : List EntS} {W : List Nat} {t : SymRun
   · have := inK_ok a6 t ht
     rwa [entsS_length, entsS_getD] at this
   · have := List.all_eq_true.1 a7 w hw
-    rwa [Bool.or_eq_true, Nat.ble_eq, Nat.ble_eq] at this
+    rwa [Bool.or_eq_true, Bool.or_eq_true, Nat.beq_eq, Nat.ble_eq, Nat.ble_eq] at this
+
+theorem apL_ok {n : Nat} {W : List Nat} {b : Nat} (h : apL n W b = true) :
+    32 ≤ b ∧ b ≤ 2 ^ 30 ∧ ∀ w ∈ W, w = b ∨ b + n ≤ w ∨ w + n ≤ b := by
+  simp only [apL, apE, Bool.and_eq_true, Nat.ble_eq, List.all_eq_true, Bool.or_eq_true, Nat.beq_eq] at h
+  exact ⟨h.1.1, h.1.2, h.2⟩
+
+/-- The parts of the working space that the passes write. -/
+abbrev zsL (n : Nat) (st : List (Nat × T)) : List (Nat × Nat) := st.map fun e => (e.1, 32 * n)
+
+/-- What a loop's check says of its first pass's symbolic run `σ`. -/
+structure LoopC (P : Par) (km : List (KReg × Nat)) (n X : Nat) (K : List EntS) (outs : List Out) (body : List Instr) (σ : VSym)
+    (t : SymRun.Tree T) : Prop where
+  run : VSym.init.runK' (parP P n) km (body.map (rbI 0)) = some σ
+  reg : SymRun.Tree.Holds 5 t σ.reg
+  win : 32 * n ≤ P.win
+  zs : ∀ e ∈ σ.st, ∃ z ∈ P.zs, z.1 ≤ e.1 ∧ e.1 + 32 * n ≤ z.1 + z.2
+  out : ∀ o ∈ outs, outP (parP P n) n X K (plcs σ.st) t σ.st o = true ∨
+    ∃ i, i < K.length ∧ o.l = [⟨i, 1, false⟩] ∧ cpP n (plcs σ.st) o (K.getD i .zero) = true
+
+theorem loopChk_ok {P : Par} {km : List (KReg × Nat)} {n X : Nat} {K : List EntS} {outs : List Out} {body : List Instr}
+    (e : loopChk P km n X K outs body = some ()) : ∃ σ t, LoopC P km n X K outs body σ t := by
+  obtain ⟨σ, t, h1, h2, h3⟩ := VSym.runKK_ok e
+  cases h : (Nat.ble (32 * n) P.win && σ.st.all fun e => P.zs.any fun z => Nat.ble z.1 e.1 && Nat.ble (Nat.add e.1 (32 * n)) (Nat.add z.1 z.2)) with
+  | false => rw [h] at h3; cases h3
+  | true =>
+    rw [h, Bool.cond_true, natsF_eq] at h3
+    rw [Bool.and_eq_true, Nat.ble_eq, List.all_eq_true] at h
+    refine ⟨σ, t, h1, h2, h.1, fun e he => ?_, chkP_ok outs 0 K rfl (ite_unit h3)⟩
+    obtain ⟨z, hz, h⟩ := List.any_eq_true.1 (h.2 e he)
+    rw [Bool.and_eq_true, Nat.ble_eq, Nat.ble_eq] at h
+    exact ⟨z, hz, h⟩
+
+/-- What holds from `s₀` after the passes of the limbs `D`, in any order: the elements that the loop makes have these limbs, and what it
+reads has its other ones. -/
+structure LoopI (P : Par) (km : List (KReg × Nat)) (n X : Nat) (K : List EntS) (σ : VSym) (t : SymRun.Tree T) (s₀ : State) (D : Nat → Prop)
+    (u : State) : Prop where
+  vs : VsL { P with zs := zsL n σ.st } s₀ u
+  ks : KOk km u
+  al : (∃ i, D i) → ∀ e ∈ σ.st, e.1 % 32 = P.al
+  out : ∀ o, outP (parP P n) n X K (plcs σ.st) t σ.st o = true → ∀ i < n, D i →
+    pl P.al u (o.b + i) o.k = evI (fun q => pl P.al s₀ ((K.getD q .zero).b + i) (K.getD q .zero).k) o.l
+  src : ∀ b, apL n (plcs σ.st) b = true → ∀ k < 4, ∀ i < n, ¬D i → pl P.al u (b + i) k = pl P.al s₀ (b + i) k
+
+section
+variable {m : Nat} [NeZero m] {P : Par} {km : List (KReg × Nat)} {U : Nat → Nat} {n X : Nat} {K : List EntS} {x : Nat → Fin m} {outs : List Out}
+  {body : List Instr} {s₀ : State} {σ : VSym} {t : SymRun.Tree T}
+
+theorem LoopI.start (hk : KOk km s₀) : LoopI P km n X K σ t s₀ (fun _ => False) s₀ :=
+  ⟨VsL.refl _ _, hk, fun ⟨_, h⟩ => h.elim, fun _ _ _ _ h => h.elim, fun _ _ _ _ _ _ _ => rfl⟩
+
+theorem LoopI.congr {D D' : Nat → Prop} {u : State} (h : LoopI P km n X K σ t s₀ D u) (e : ∀ i, D i ↔ D' i) : LoopI P km n X K σ t s₀ D' u :=
+  (funext fun i => propext (e i) : D = D') ▸ h
+
+theorem LoopC.toP (hC : LoopC P km n X K outs body σ t) {s u : State} (h : VsL { P with zs := zsL n σ.st } s u) : VsL P s u :=
+  ⟨h.eq, h.gpr, h.kreg, Unch.cover h.mem fun w hw => by
+    obtain ⟨e, he, rfl⟩ := List.mem_map.1 hw
+    exact hC.zs e he⟩
+
+/-- The limbs of an element the loop makes. -/
+theorem outP_lim (hX : ∀ j < n, X * U j < 2 ^ 63) (hH : HoldsW U P.al n s₀ K x) {W : List Nat} {st : List (Nat × T)} {o : Out}
+    (ho : outP (parP P n) n X K W t st o = true) {j : Nat} (hj : j < n) {v : Int}
+    (hv : v = evI (fun q => pl P.al s₀ ((K.getD q .zero).b + j) (K.getD q .zero).k) o.l) :
+    -(evLS K o.l * U j) ≤ v ∧ v ≤ evHS K o.l * U j ∧ -2 ^ 63 ≤ v ∧ v < 2 ^ 63 := by
+  subst hv
+  obtain ⟨_, _, _, a4, a5, a6, _⟩ := outP_ok ho
+  have b := evIS_bound (K := K) (g := fun q => pl P.al s₀ ((K.getD q .zero).b + j) (K.getD q .zero).k) (l := o.l) (U j) fun t ht => (hH t.i (a6 t ht).1).bd j hj
+  have l := Int.mul_le_mul_of_nonneg_right a4 (Int.natCast_nonneg (U j))
+  have l' := Int.mul_le_mul_of_nonneg_right a5 (Int.natCast_nonneg (U j))
+  have hX' : ((X * U j : Nat) : Int) < 2 ^ 63 := by exact_mod_cast hX j hj
+  rw [Int.natCast_mul] at hX'
+  exact ⟨b.1, b.2, by omega, by omega⟩
+
+/-- The pass of limb `j`, whose code `is` is the first's from `32 j` bytes on, through `b`. -/
+theorem LoopI.step (hC : LoopC P km n X K outs body σ t) (hn' : n < 2 ^ 32) (hp : ParL P) (hX : ∀ j < n, X * U j < 2 ^ 63) (hal : P.al < 32) (hc : Ctx P s₀)
+    (hH : HoldsW U P.al n s₀ K x) {D : Nat → Prop} {u : State} (h : LoopI P km n X K σ t s₀ D u) {j : Nat} (hj : j < n) (hD : ¬D j)
+    {b : Reg} {is : List Instr} {δ : Int} (hs : is.all (safeI b) = true) (he : is.map (rbI δ) = body.map (rbI 0))
+    (hb : u.gpr b = u.gpr .rdi + BitVec.ofNat 64 (32 * j) + BitVec.ofInt 64 δ) :
+    WP isa (.block is) u fun v => Kp u v ∧ LoopI P km n X K σ t s₀ (fun i => D i ∨ i = j) v := by
+  obtain ⟨v1, v2, v3, v4, v5⟩ := h
+  have small := hc.small
+  have hwin := hC.win
+  have hW : ∀ e ∈ σ.st, e.1 / 32 + 32 ∈ plcs σ.st := fun e he => List.mem_map_of_mem (f := fun e => Nat.add (Nat.div e.1 32) 32) he
+  have hcu := Ctx.vsL hp hc (hC.toP v1)
+  have hr := hC.run
+  rw [← he] at hr
+  refine WP.mono (pass_okD hs (parV_ctx hcu (d := 32 * j) (win := P.win - 32 * (n - 1)) (by omega)) v2 hb (by omega) hr) fun v ⟨kp, hq, hv⟩ => ⟨kp, ?_⟩
+  have hv := hv P
+  have hsm : (parP P n).win < 2 ^ 62 := by show P.win - 32 * (n - 1) < _; omega
+  have hal' : ∀ e ∈ σ.st, e.1 % 32 = P.al := fun e he => (hq.al e he).1
+  have kr : v.kreg = u.kreg := by rw [← hv.eq]; rfl
+  have keep : ∀ p, 32 ≤ p → p ≤ 2 ^ 40 → (∀ w ∈ plcs σ.st, p ≠ w + j) → ∀ k < 4, pl P.al v p k = pl P.al u p k := by
+    intro p hp1 hp2 hw k hk'
+    refine pl_keep (by rw [kp.1]) hv.mem hp1 hk' (by omega) fun z hz' => ?_
+    obtain ⟨e, he, rfl⟩ := List.mem_map.1 hz'
+    have := hw _ (hW e he)
+    have := hal' e he
+    show _ ≤ 32 * j + e.1 ∨ 32 * j + e.1 + 32 ≤ _
+    omega
+  refine ⟨v1.trans (Vs.vsL (P := { P with zs := zsL n σ.st }) ⟨hv.eq, Unch.cover hv.mem fun w hw => ?_⟩), fun k m' h => by rw [kr]; exact v2 k m' h,
+    fun _ => hal', fun o ho i hi hd => ?_, fun b hb k hk' i hi hd => ?_⟩
+  · obtain ⟨e, he, rfl⟩ := List.mem_map.1 hw
+    exact ⟨_, List.mem_map_of_mem he, by show e.1 ≤ 32 * j + e.1 ∧ 32 * j + e.1 + 32 ≤ e.1 + 32 * n; omega⟩
+  · obtain ⟨a1, a2, a3, a4, a5, a6, a7, a8, a9⟩ := outP_ok ho
+    by_cases hij : i = j
+    · subst hij
+      have r := limb_r64 (P := parP P n) hal hsm hq hC.reg a1 (fun t ht => (a6 t ht).2) a9
+      have ec : evI (fun q => pl P.al (mvS u (32 * i)) ((K.getD q .zero).b + 0) (K.getD q .zero).k) o.l =
+          evI (fun q => pl P.al s₀ ((K.getD q .zero).b + i) (K.getD q .zero).k) o.l :=
+        evI_congr fun t ht => by
+          have h := a8 t ht
+          rw [Nat.add_zero, pl_mv u (apL_ok h).1 (al := P.al) (q := i) (by omega)]
+          exact v5 _ h _ (a6 t ht).2 i hj hD
+      have r : R64 ((leafP P.al (o.b + 0)).eval (mvS v (32 * i)) o.k) _ := ec ▸ r
+      obtain ⟨_, _, l3, l4⟩ := outP_lim hX hH ho hj rfl
+      rw [← pl_mv v a2 (al' := P.al) (d := 32 * i) (by omega)]
+      exact r.int l3 l4
+    · rw [keep (o.b + i) (by omega) (by omega) (fun w hw => by have := a7 w hw; omega) o.k a1]
+      exact v4 o ho i hi (hd.resolve_right hij)
+  · obtain ⟨h1, h2, h3⟩ := apL_ok hb
+    rw [keep (b + i) (by omega) (by omega) (fun w hw => by have := h3 w hw; have : i ≠ j := fun h => hd (.inr h); omega) k hk']
+    exact v5 b hb k hk' i hi fun h => hd (.inl h)
+
+/-- What the passes of all limbs leave. -/
+theorem LoopI.fin (hC : LoopC P km n X K outs body σ t) (hn : 0 < n) (hal : P.al < 32) (hX : ∀ j < n, X * U j < 2 ^ 63) (hc : Ctx P s₀)
+    (hH : HoldsW U P.al n s₀ K x) {D : Nat → Prop} (hD : ∀ i < n, D i) {v : State} (h : LoopI P km n X K σ t s₀ D v) :
+    VsL P s₀ v ∧ HoldsW U P.al n v (outKS K outs) (outX x outs) := by
+  obtain ⟨v1, _, v3, v4, _⟩ := h
+  have small := hc.small
+  have hwin := hC.win
+  have hW : ∀ e ∈ σ.st, e.1 / 32 + 32 ∈ plcs σ.st := fun e he => List.mem_map_of_mem (f := fun e => Nat.add (Nat.div e.1 32) 32) he
+  refine ⟨hC.toP v1, ?_⟩
+  have v3 := v3 ⟨0, hD 0 hn⟩
+  have h5 : ∀ o ∈ outs, HdW U P.al n v ⟨o.b, o.k, evHS K o.l, evLS K o.l⟩ (evF x o.l) := by
+    intro o ho
+    rcases hC.out o ho with h | ⟨i, hi, hl, h⟩
+    · obtain ⟨_, _, _, _, _, a6, _⟩ := outP_ok h
+      refine ⟨fun j hj => ?_, ?_⟩
+      · have l := outP_lim hX hH h hj (v4 o h j hj (hD j hj)); exact ⟨l.1, l.2.1⟩
+      · show ofI m (sumL (wds n) (fun j => pl P.al v (o.b + j) o.k) (List.range n)) = _
+        rw [sumL_congr fun j hj => v4 o h j (List.mem_range.1 hj) (hD j (List.mem_range.1 hj)), sumL_evI, evF_ofI]
+        exact evF_congr fun t ht => (hH t.i (a6 t ht).1).val
+    · have h : (Nat.beq (K.getD i .zero).b o.b && Nat.beq (K.getD i .zero).k o.k && Nat.blt (K.getD i .zero).k 4 &&
+        apB n (plcs σ.st) (K.getD i .zero).b) = true := h
+      simp only [apB, Bool.and_eq_true, Nat.beq_eq, Nat.blt_eq, Nat.ble_eq, List.all_eq_true, Bool.or_eq_true] at h
+      obtain ⟨⟨⟨hb, hk'⟩, h4⟩, ⟨hb1, hb2⟩, hap⟩ := h
+      have H := hH i hi
+      have eq : ∀ j < n, pl P.al v (o.b + j) o.k = pl P.al s₀ ((K.getD i .zero).b + j) (K.getD i .zero).k := by
+        intro j hj
+        rw [← hb, ← hk']
+        refine pl_keep v1.rdi v1.mem (by omega) h4 (by omega) fun z hz' => ?_
+        obtain ⟨e, he, rfl⟩ := List.mem_map.1 hz'
+        have := hap _ (hW e he)
+        have := v3 e he
+        simp only [Nat.add_eq] at *
+        omega
+      have eF : evF x o.l = x i := by
+        rw [hl]
+        show 0 + Fin.ofNat m 1 * x i = x i
+        rw [ofNat_one_mul, Fin.zero_add]
+      rw [eF, hl, show evHS K [⟨i, 1, false⟩] = (K.getD i .zero).hi by show 0 + ((1 : Nat) : Int) * (K.getD i .zero).hi = _; omega,
+        show evLS K [⟨i, 1, false⟩] = (K.getD i .zero).lo by show 0 + ((1 : Nat) : Int) * (K.getD i .zero).lo = _; omega]
+      refine ⟨fun j hj => ?_, ?_⟩
+      · rw [eq j hj]; exact H.bd j hj
+      · rw [← H.val]
+        exact congrArg _ (sumL_congr fun j hj => eq j (List.mem_range.1 hj))
+  intro i hi
+  simp only [outKS, List.length_map] at hi
+  have e1 : (outKS K outs).getD i .zero = ⟨outs[i].b, outs[i].k, evHS K outs[i].l, evLS K outs[i].l⟩ := by
+    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by simp only [outKS, List.length_map]; exact hi)]
+    simp only [outKS, List.getElem_map, Option.getD_some]
+  have e2 : outX x outs i = evF x outs[i].l := by
+    unfold outX; rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi]; rfl
+  rw [e1, e2]
+  exact h5 _ (List.getElem_mem hi)
 
 /-- What a loop over `n` limbs does to the field elements known. -/
-theorem loop_okW {m : Nat} [NeZero m] {P : Par} (hp : ParL P) {km : List (KReg × Nat)} {U : Nat → Nat} {n X : Nat} (hn : 0 < n) (hn' : n < 2 ^ 32)
-    (hX : ∀ j < n, X * U j < 2 ^ 63) {K : List EntS} {x : Nat → Fin m} {outs : List Out} {body : List Instr} {s₀ : State} (hal : P.al < 32)
+theorem loop_okW (hp : ParL P) (hn : 0 < n) (hn' : n < 2 ^ 32) (hX : ∀ j < n, X * U j < 2 ^ 63) (hal : P.al < 32)
     (hc : Ctx P s₀) (hk : KOk km s₀) (hH : HoldsW U P.al n s₀ K x) (hs : body.all (safeI .r11) = true) (h11 : s₀.gpr .r11 = s₀.gpr .rdi)
     (hcx : s₀.gpr .rcx = BitVec.ofNat 64 n) (e : loopChk P km n X K outs body = some ()) :
     WP isa (limbLoop body) s₀ fun v => VsL P s₀ v ∧ HoldsW U P.al n v (outKS K outs) (outX x outs) := by
-  obtain ⟨σ, t, h1, h2, h3⟩ := VSym.runKK_ok e
-  have small := hc.small
-  obtain ⟨hwin, hz, hchk⟩ : 32 * n ≤ P.win ∧ (∀ e ∈ σ.st, ∃ z ∈ P.zs, z.1 ≤ e.1 ∧ e.1 + 32 * n ≤ z.1 + z.2) ∧
-      chkP (parP P n) n X K (plcs σ.st) t σ.st outs 0 K = true := by
-    cases h : (Nat.ble (32 * n) P.win && σ.st.all fun e => P.zs.any fun z => Nat.ble z.1 e.1 && Nat.ble (Nat.add e.1 (32 * n)) (Nat.add z.1 z.2)) with
-    | false => rw [h] at h3; cases h3
-    | true =>
-      rw [h, Bool.cond_true, natsF_eq] at h3
-      rw [Bool.and_eq_true, Nat.ble_eq, List.all_eq_true] at h
-      refine ⟨h.1, fun e he => ?_, ite_unit h3⟩
-      obtain ⟨z, hz, h⟩ := List.any_eq_true.1 (h.2 e he)
-      rw [Bool.and_eq_true, Nat.ble_eq, Nat.ble_eq] at h
-      exact ⟨z, hz, h⟩
-  have hchk := chkP_ok outs 0 K rfl hchk
-  clear h3 e
-  have hW : ∀ e ∈ σ.st, e.1 / 32 + 32 ∈ plcs σ.st := fun e he => List.mem_map_of_mem (f := fun e => Nat.add (Nat.div e.1 32) 32) he
-  generalize hWd : plcs σ.st = W at hchk hW
-  let Z : List (Nat × Nat) := σ.st.map fun e => (e.1, 32 * n)
-  have toP : ∀ u, VsL { P with zs := Z } s₀ u → VsL P s₀ u := fun u h => ⟨h.eq, h.gpr, h.kreg, Unch.cover h.mem fun w hw => by
-    obtain ⟨e, he, rfl⟩ := List.mem_map.1 hw
-    exact hz e he⟩
-  let g (i q : Nat) : Int := pl P.al s₀ ((K.getD q .zero).b + i) (K.getD q .zero).k
-  let J (j : Nat) (u : State) : Prop := VsL { P with zs := Z } s₀ u ∧ KOk km u ∧ (0 < j → ∀ e ∈ σ.st, e.1 % 32 = P.al) ∧
-    (∀ o, outP (parP P n) n X K W t σ.st o = true → ∀ i < j, pl P.al u (o.b + i) o.k = evI (g i) o.l) ∧
-    ∀ b, apL n W b = true → ∀ k < 4, ∀ i < n, j ≤ i → pl P.al u (b + i) k = pl P.al s₀ (b + i) k
-  -- the limbs of an element the loop makes
-  have lim : ∀ o, outP (parP P n) n X K W t σ.st o = true → ∀ j < n,
-      -(evLS K o.l * U j) ≤ evI (g j) o.l ∧ evI (g j) o.l ≤ evHS K o.l * U j ∧ -2 ^ 63 ≤ evI (g j) o.l ∧ evI (g j) o.l < 2 ^ 63 := by
-    intro o ho j hj
-    obtain ⟨_, _, _, a4, a5, a6, _⟩ := outP_ok ho
-    have b := evIS_bound (K := K) (g := g j) (l := o.l) (U j) fun t ht => (hH t.i (a6 t ht).1).bd j hj
-    have l := Int.mul_le_mul_of_nonneg_right a4 (Int.natCast_nonneg (U j))
-    have l' := Int.mul_le_mul_of_nonneg_right a5 (Int.natCast_nonneg (U j))
-    have hX' : ((X * U j : Nat) : Int) < 2 ^ 63 := by exact_mod_cast hX j hj
-    rw [Int.natCast_mul] at hX'
-    exact ⟨b.1, b.2, by omega, by omega⟩
-  have fin := limbLoop_inv (N := n) hn hn' (body := body) (s := s₀) J
-    ⟨VsL.refl _ _, hk, fun h => absurd h (Nat.lt_irrefl _), fun _ _ i hi => absurd hi (Nat.not_lt_zero i), fun _ _ _ _ _ _ _ => rfl⟩ h11 hcx
-    (fun j u h => h.1.rdi) (fun j v g' c z sg o hg h => ?_) (fun j hj u h hb => ?_)
-  · refine WP.mono fin fun v ⟨v1, _, v3, v4, _⟩ => ⟨toP v v1, ?_⟩
-    have v3 := v3 hn
-    have h5 : ∀ o ∈ outs, HdW U P.al n v ⟨o.b, o.k, evHS K o.l, evLS K o.l⟩ (evF x o.l) := by
-      intro o ho
-      rcases hchk o ho with h | ⟨i, hi, hl, h⟩
-      · obtain ⟨_, _, _, _, _, a6, _⟩ := outP_ok h
-        refine ⟨fun j hj => ?_, ?_⟩
-        · rw [v4 o h j hj]; exact ⟨(lim o h j hj).1, (lim o h j hj).2.1⟩
-        · show ofI m (sumL (wds n) (fun j => pl P.al v (o.b + j) o.k) (List.range n)) = _
-          rw [sumL_congr fun j hj => v4 o h j (List.mem_range.1 hj), sumL_evI, evF_ofI]
-          exact evF_congr fun t ht => (hH t.i (a6 t ht).1).val
-      · have h : (Nat.beq (K.getD i .zero).b o.b && Nat.beq (K.getD i .zero).k o.k && Nat.blt (K.getD i .zero).k 4 &&
-          apB n W (K.getD i .zero).b) = true := h
-        simp only [apB, Bool.and_eq_true, Nat.beq_eq, Nat.blt_eq, Nat.ble_eq, List.all_eq_true, Bool.or_eq_true] at h
-        obtain ⟨⟨⟨hb, hk'⟩, h4⟩, ⟨hb1, hb2⟩, hap⟩ := h
-        have H := hH i hi
-        have eq : ∀ j < n, pl P.al v (o.b + j) o.k = pl P.al s₀ ((K.getD i .zero).b + j) (K.getD i .zero).k := by
-          intro j hj
-          rw [← hb, ← hk']
-          refine pl_keep v1.rdi v1.mem (by omega) h4 (by omega) fun z hz' => ?_
-          obtain ⟨e, he, rfl⟩ := List.mem_map.1 hz'
-          have := hap _ (hW e he)
-          have := v3 e he
-          simp only [Nat.add_eq] at *
-          omega
-        have eF : evF x o.l = x i := by
-          rw [hl]
-          show 0 + Fin.ofNat m 1 * x i = x i
-          rw [ofNat_one_mul, Fin.zero_add]
-        rw [eF, hl, show evHS K [⟨i, 1, false⟩] = (K.getD i .zero).hi by show 0 + ((1 : Nat) : Int) * (K.getD i .zero).hi = _; omega,
-          show evLS K [⟨i, 1, false⟩] = (K.getD i .zero).lo by show 0 + ((1 : Nat) : Int) * (K.getD i .zero).lo = _; omega]
-        refine ⟨fun j hj => ?_, ?_⟩
-        · rw [eq j hj]; exact H.bd j hj
-        · rw [← H.val]
-          exact congrArg _ (sumL_congr fun j hj => eq j (List.mem_range.1 hj))
-    intro i hi
-    simp only [outKS, List.length_map] at hi
-    have e1 : (outKS K outs).getD i .zero = ⟨outs[i].b, outs[i].k, evHS K outs[i].l, evLS K outs[i].l⟩ := by
-      rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by simp only [outKS, List.length_map]; exact hi)]
-      simp only [outKS, List.getElem_map, Option.getD_some]
-    have e2 : outX x outs i = evF x outs[i].l := by
-      unfold outX; rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi]; rfl
-    rw [e1, e2]
-    exact h5 _ (List.getElem_mem hi)
+  obtain ⟨σ, t, hC⟩ := loopChk_ok e
+  have fin := limbLoop_inv (N := n) hn hn' (body := body) (s := s₀) (fun j => LoopI P km n X K σ t s₀ (· < j))
+    ((LoopI.start hk).congr fun i => by simp only [Nat.not_lt_zero]) h11 hcx
+    (fun j u h => h.vs.rdi) (fun j v g' c z sg o hg h => ?_) (fun j hj u h hb => ?_)
+  · exact WP.mono fin fun v h => h.fin hC hn hal hX hc hH fun _ h => h
   · obtain ⟨v1, v2, v3, v4, v5⟩ := h
     have hl : Lt v (withGpr v g' c z sg o) := ⟨g', c, z, sg, o, v.kreg, rfl, hg .rdi (by decide) (by decide)⟩
     exact ⟨Lt.vsL v1 hl (fun r hr => hg r (by rintro rfl; cases hr) (by rintro rfl; cases hr)) (fun _ _ _ => rfl), v2, v3,
-      fun o ho i hi => (pl_lt hl _ _).trans (v4 o ho i hi), fun b hb k hk' i hi hj => (pl_lt hl _ _).trans (v5 b hb k hk' i hi hj)⟩
-  · obtain ⟨v1, v2, v3, v4, v5⟩ := h
-    have hcu := Ctx.vsL hp hc (toP u v1)
-    refine WP.mono (pass_ok hs (parV_ctx hcu (d := 32 * j) (win := P.win - 32 * (n - 1)) (by omega)) v2 hb (by omega) h1)
-      fun v ⟨kp, hq, hv⟩ => ⟨kp, ?_⟩
-    have hv := hv P
-    have hsm : (parP P n).win < 2 ^ 62 := by show P.win - 32 * (n - 1) < _; omega
-    have hal' : ∀ e ∈ σ.st, e.1 % 32 = P.al := fun e he => (hq.al e he).1
-    have kr : v.kreg = u.kreg := by rw [← hv.eq]; rfl
-    have keep : ∀ p, 32 ≤ p → p ≤ 2 ^ 40 → (∀ w ∈ W, p ≠ w + j) → ∀ k < 4, pl P.al v p k = pl P.al u p k := by
-      intro p hp1 hp2 hw k hk'
-      refine pl_keep (by rw [kp.1]) hv.mem hp1 hk' (by omega) fun z hz' => ?_
-      obtain ⟨e, he, rfl⟩ := List.mem_map.1 hz'
-      have := hw _ (hW e he)
-      have := hal' e he
-      show _ ≤ 32 * j + e.1 ∨ 32 * j + e.1 + 32 ≤ _
-      omega
-    refine ⟨v1.trans (Vs.vsL (P := { P with zs := Z }) ⟨hv.eq, Unch.cover hv.mem fun w hw => ?_⟩), fun k m' h => by rw [kr]; exact v2 k m' h,
-      fun _ => hal', fun o ho i hi => ?_, fun b hb k hk' i hi hj => ?_⟩
-    · obtain ⟨e, he, rfl⟩ := List.mem_map.1 hw
-      exact ⟨_, List.mem_map_of_mem he, by show e.1 ≤ 32 * j + e.1 ∧ 32 * j + e.1 + 32 ≤ e.1 + 32 * n; omega⟩
-    · obtain ⟨a1, a2, a3, a4, a5, a6, a7, a8, a9⟩ := outP_ok ho
-      rcases Nat.lt_succ_iff_lt_or_eq.1 hi with hi | rfl
-      · rw [keep (o.b + i) (by omega) (by omega) (fun w hw => by have := a7 w hw; omega) o.k a1]
-        exact v4 o ho i hi
-      · have r := limb_r64 (P := parP P n) hal hsm hq h2 a1 (fun t ht => (a6 t ht).2) a9
-        have ec : evI (fun q => pl P.al (mvS u (32 * i)) ((K.getD q .zero).b + 0) (K.getD q .zero).k) o.l = evI (g i) o.l :=
-          evI_congr fun t ht => by
-            have h := a8 t ht
-            have hb1 : 32 ≤ (K.getD t.i .zero).b := by
-              simp only [apL, Bool.and_eq_true, Nat.ble_eq] at h; exact h.1.1
-            rw [Nat.add_zero, pl_mv u hb1 (al := P.al) (q := i) (by omega)]
-            exact v5 _ h _ (a6 t ht).2 i hj (Nat.le_refl i)
-        have r : R64 ((leafP P.al (o.b + 0)).eval (mvS v (32 * i)) o.k) (evI (g i) o.l) := ec ▸ r
-        obtain ⟨_, _, l3, l4⟩ := lim o ho i hj
-        rw [← pl_mv v a2 (al' := P.al) (d := 32 * i) (by omega)]
-        exact r.int l3 l4
-    · have h := hb
-      simp only [apL, Bool.and_eq_true, Nat.ble_eq, List.all_eq_true, Bool.or_eq_true] at h
-      rw [keep (b + i) (by omega) (by omega) (fun w hw => by have := h.2 w hw; simp only [Nat.add_eq] at this; omega) k hk']
-      exact v5 b hb k hk' i hi (by omega)
+      fun o ho i hi hd => (pl_lt hl _ _).trans (v4 o ho i hi hd), fun b hb k hk' i hi hd => (pl_lt hl _ _).trans (v5 b hb k hk' i hi hd)⟩
+  · exact WP.mono (h.step hC hn' hp hX hal hc hH hj (Nat.lt_irrefl j) hs rfl (hb.trans (BitVec.add_zero _).symm)) fun v ⟨kp, h⟩ =>
+      ⟨kp, h.congr fun i => Nat.lt_succ_iff_lt_or_eq.symm⟩
 
+end
 
 /-! ## Blocks -/
 

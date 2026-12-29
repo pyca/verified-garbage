@@ -5,6 +5,16 @@
 // gives.
 
 vg_cmac_aes_init_aesni:
+	push ebp
+	mov ebp, esp
+	lea esp, [esp-28]
+	test byte ptr [esp], 0
+	mov eax, DWORD PTR [esp+36]
+	mov DWORD PTR [esp+4], eax
+	mov eax, DWORD PTR [esp+40]
+	mov DWORD PTR [esp+8], eax
+	mov eax, DWORD PTR [esp+44]
+	mov DWORD PTR [esp+12], eax
 	lea esp, [esp-2324]
 	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2328]
@@ -89,10 +99,28 @@ vg_cmac_aes_init_aesni:
 	pxor xmm5, xmm5
 	pxor xmm6, xmm6
 	pxor xmm7, xmm7
+	lea esp, [esp+28]
+	pop ebp
 	ret
 	.p2align 6
 
 vg_cmac_aes_absorb_aesni:
+	push ebp
+	mov ebp, esp
+	lea esp, [esp-28]
+	test byte ptr [esp], 0
+	mov eax, DWORD PTR [esp+36]
+	mov DWORD PTR [esp+4], eax
+	mov eax, DWORD PTR [esp+40]
+	mov DWORD PTR [esp+8], eax
+	mov eax, DWORD PTR [esp+44]
+	mov DWORD PTR [esp+12], eax
+	mov eax, DWORD PTR [esp+48]
+	mov DWORD PTR [esp+16], eax
+	mov eax, DWORD PTR [esp+52]
+	mov DWORD PTR [esp+20], eax
+	mov eax, DWORD PTR [esp+56]
+	mov DWORD PTR [esp+24], eax
 	lea esp, [esp-2336]
 	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2340]
@@ -297,10 +325,26 @@ vg_cmac_aes_absorb_aesni:
 	pxor xmm5, xmm5
 	pxor xmm6, xmm6
 	pxor xmm7, xmm7
+	lea esp, [esp+28]
+	pop ebp
 	ret
 	.p2align 6
 
 vg_cmac_aes_finish_aesni:
+	push ebp
+	mov ebp, esp
+	lea esp, [esp-28]
+	test byte ptr [esp], 0
+	mov eax, DWORD PTR [esp+36]
+	mov DWORD PTR [esp+4], eax
+	mov eax, DWORD PTR [esp+40]
+	mov DWORD PTR [esp+8], eax
+	mov eax, DWORD PTR [esp+44]
+	mov DWORD PTR [esp+12], eax
+	mov eax, DWORD PTR [esp+48]
+	mov DWORD PTR [esp+16], eax
+	mov eax, DWORD PTR [esp+52]
+	mov DWORD PTR [esp+20], eax
 	lea esp, [esp-2332]
 	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2336]
@@ -396,10 +440,22 @@ vg_cmac_aes_finish_aesni:
 	pxor xmm5, xmm5
 	pxor xmm6, xmm6
 	pxor xmm7, xmm7
+	lea esp, [esp+28]
+	pop ebp
 	ret
 	.p2align 6
 
 vg_cmac_aes_init_ssse3:
+	push ebp
+	mov ebp, esp
+	lea esp, [esp-28]
+	test byte ptr [esp], 0
+	mov eax, DWORD PTR [esp+36]
+	mov DWORD PTR [esp+4], eax
+	mov eax, DWORD PTR [esp+40]
+	mov DWORD PTR [esp+8], eax
+	mov eax, DWORD PTR [esp+44]
+	mov DWORD PTR [esp+12], eax
 	lea esp, [esp-2324]
 	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2328]
@@ -484,10 +540,28 @@ vg_cmac_aes_init_ssse3:
 	pxor xmm5, xmm5
 	pxor xmm6, xmm6
 	pxor xmm7, xmm7
+	lea esp, [esp+28]
+	pop ebp
 	ret
 	.p2align 6
 
 vg_cmac_aes_absorb_ssse3:
+	push ebp
+	mov ebp, esp
+	lea esp, [esp-28]
+	test byte ptr [esp], 0
+	mov eax, DWORD PTR [esp+36]
+	mov DWORD PTR [esp+4], eax
+	mov eax, DWORD PTR [esp+40]
+	mov DWORD PTR [esp+8], eax
+	mov eax, DWORD PTR [esp+44]
+	mov DWORD PTR [esp+12], eax
+	mov eax, DWORD PTR [esp+48]
+	mov DWORD PTR [esp+16], eax
+	mov eax, DWORD PTR [esp+52]
+	mov DWORD PTR [esp+20], eax
+	mov eax, DWORD PTR [esp+56]
+	mov DWORD PTR [esp+24], eax
 	lea esp, [esp-2336]
 	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2340]
@@ -692,10 +766,26 @@ vg_cmac_aes_absorb_ssse3:
 	pxor xmm5, xmm5
 	pxor xmm6, xmm6
 	pxor xmm7, xmm7
+	lea esp, [esp+28]
+	pop ebp
 	ret
 	.p2align 6
 
 vg_cmac_aes_finish_ssse3:
+	push ebp
+	mov ebp, esp
+	lea esp, [esp-28]
+	test byte ptr [esp], 0
+	mov eax, DWORD PTR [esp+36]
+	mov DWORD PTR [esp+4], eax
+	mov eax, DWORD PTR [esp+40]
+	mov DWORD PTR [esp+8], eax
+	mov eax, DWORD PTR [esp+44]
+	mov DWORD PTR [esp+12], eax
+	mov eax, DWORD PTR [esp+48]
+	mov DWORD PTR [esp+16], eax
+	mov eax, DWORD PTR [esp+52]
+	mov DWORD PTR [esp+20], eax
 	lea esp, [esp-2332]
 	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2336]
@@ -791,10 +881,22 @@ vg_cmac_aes_finish_ssse3:
 	pxor xmm5, xmm5
 	pxor xmm6, xmm6
 	pxor xmm7, xmm7
+	lea esp, [esp+28]
+	pop ebp
 	ret
 	.p2align 6
 
 vg_cmac_aes_init:
+	push ebp
+	mov ebp, esp
+	lea esp, [esp-28]
+	test byte ptr [esp], 0
+	mov eax, DWORD PTR [esp+36]
+	mov DWORD PTR [esp+4], eax
+	mov eax, DWORD PTR [esp+40]
+	mov DWORD PTR [esp+8], eax
+	mov eax, DWORD PTR [esp+44]
+	mov DWORD PTR [esp+12], eax
 	lea esp, [esp-2324]
 	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2328]
@@ -879,10 +981,28 @@ vg_cmac_aes_init:
 	pxor xmm5, xmm5
 	pxor xmm6, xmm6
 	pxor xmm7, xmm7
+	lea esp, [esp+28]
+	pop ebp
 	ret
 	.p2align 6
 
 vg_cmac_aes_absorb:
+	push ebp
+	mov ebp, esp
+	lea esp, [esp-28]
+	test byte ptr [esp], 0
+	mov eax, DWORD PTR [esp+36]
+	mov DWORD PTR [esp+4], eax
+	mov eax, DWORD PTR [esp+40]
+	mov DWORD PTR [esp+8], eax
+	mov eax, DWORD PTR [esp+44]
+	mov DWORD PTR [esp+12], eax
+	mov eax, DWORD PTR [esp+48]
+	mov DWORD PTR [esp+16], eax
+	mov eax, DWORD PTR [esp+52]
+	mov DWORD PTR [esp+20], eax
+	mov eax, DWORD PTR [esp+56]
+	mov DWORD PTR [esp+24], eax
 	lea esp, [esp-2336]
 	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2340]
@@ -1087,10 +1207,26 @@ vg_cmac_aes_absorb:
 	pxor xmm5, xmm5
 	pxor xmm6, xmm6
 	pxor xmm7, xmm7
+	lea esp, [esp+28]
+	pop ebp
 	ret
 	.p2align 6
 
 vg_cmac_aes_finish:
+	push ebp
+	mov ebp, esp
+	lea esp, [esp-28]
+	test byte ptr [esp], 0
+	mov eax, DWORD PTR [esp+36]
+	mov DWORD PTR [esp+4], eax
+	mov eax, DWORD PTR [esp+40]
+	mov DWORD PTR [esp+8], eax
+	mov eax, DWORD PTR [esp+44]
+	mov DWORD PTR [esp+12], eax
+	mov eax, DWORD PTR [esp+48]
+	mov DWORD PTR [esp+16], eax
+	mov eax, DWORD PTR [esp+52]
+	mov DWORD PTR [esp+20], eax
 	lea esp, [esp-2332]
 	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+2336]
@@ -1186,5 +1322,7 @@ vg_cmac_aes_finish:
 	pxor xmm5, xmm5
 	pxor xmm6, xmm6
 	pxor xmm7, xmm7
+	lea esp, [esp+28]
+	pop ebp
 	ret
 	.p2align 6

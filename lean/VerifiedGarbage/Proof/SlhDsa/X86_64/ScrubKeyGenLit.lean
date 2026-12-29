@@ -12,7 +12,7 @@ meta import VerifiedGarbage.Proof.Framework.X86_64.Lit
 # SLH-DSA (SHAKE) on x86-64: key generation over a stub, as literals
 
 Key generation of each SHAKE parameter set over the stub `stubFns`, whose
-`thash4` is empty, as literals (`materialize_code`), which the check of
+`thash4` and `wotsLeaves4` are empty, as literals (`materialize_code`), which the check of
 what its cleanup needs (`stubSide`) reads.
 -/
 
@@ -23,8 +23,9 @@ namespace VG.Proof.SlhDsa.X86_64.KeyGen
 open VG.X86_64
 open VG.Spec.SlhDsa
 
-/-- The functions key generation calls, with an empty `thash4`, by names of the stub's own. -/
-def stubFns : Impl.SlhDsa.X86_64.Shake.Fns := ⟨"t", .block [], "w", "l", "x", "f"⟩
+/-- The functions key generation calls, with an empty `thash4` and `wotsLeaves4`, by names of the stub's own. -/
+def stubFns : Impl.SlhDsa.X86_64.Shake.Fns :=
+  ⟨"t", .block [], "w", .block [], "l", "x", "f"⟩
 
 def stub128s : Prog isa := Impl.SlhDsa.X86_64.Shake.keyGen shake_128s stubFns
 def stub128f : Prog isa := Impl.SlhDsa.X86_64.Shake.keyGen shake_128f stubFns

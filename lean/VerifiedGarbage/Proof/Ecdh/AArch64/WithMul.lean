@@ -58,7 +58,7 @@ structure EMid (c : Cfg) (Z : List Nat) (s₀ s : State) (g : Reg → BitVec 64)
     WP isa (Impl.Ecdh.AArch64.Cfg.middle c) t (EFin c s₀)
 
 /-- What comes before the multiplication. -/
-theorem exchangeFront_ok (hc : CfgOk c) (hC : Law c.C) {Z : List Nat}
+theorem exchangeFront_ok (hc : BaseCfgOk c) (hC : Law c.C) {Z : List Nat}
     (hucl : ∀ r ∈ untouched, r ∉ clob c.n)
     (hmc : CallsKeep (Impl.Ecdh.AArch64.Cfg.middle c))
     (hmu : KeepsUntouched (Impl.Ecdh.AArch64.Cfg.middle c)) {s₀ : State} (hp : EPreX c Z s₀) :
@@ -211,7 +211,7 @@ theorem exchangeWithX_ok' (hc : CfgOk c) (hC : Law c.C) {mq : Prog isa} {Z : Lis
     (hmc : CallsKeep (Impl.Ecdh.AArch64.Cfg.middle c))
     (hmu : KeepsUntouched (Impl.Ecdh.AArch64.Cfg.middle c)) {s₀ : State} (hp : EPreX c Z s₀) :
     WP isa (Impl.Ecdh.AArch64.Cfg.exchangeWith c mq) s₀ (EFin c s₀) := by
-  have h := exchangeFront_ok hc hC hucl hmc hmu hp
+  have h := exchangeFront_ok hc.toBaseCfgOk hC hucl hmc hmu hp
   unfold Impl.Ecdh.AArch64.Cfg.exchangeFront at h
   unfold Impl.Ecdh.AArch64.Cfg.exchangeWith
   refine WP.seq (WP.mono (WP.seq_iff.1 h) fun _ h => WP.seq (WP.mono (WP.seq_iff.1 h) fun _ h =>

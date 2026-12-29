@@ -94,7 +94,7 @@ theorem pro2Call_ct (hL : L.Ok) {so : Nat} (hso : so ≤ 560) {name : String} {c
 
 /-- The body of SHA2's frame, in two runs of the same frame. -/
 theorem body2_ct {f : Impl.SlhDsa.X86_64.Sha2.Fns} (T : Thash4Impl sha2_128s.family sha2_128s.n)
-    (ht : f.t4 = T.code) (F : ForsFn sha2_128s (Impl.SlhDsa.X86_64.Shake.forsCode sha2_128s f.toFns))
+    (ht : f.t4 = T.code) (W : Wots4.WotsFn sha2_128s T f.wots) (F : ForsFn sha2_128s (Impl.SlhDsa.X86_64.Shake.forsCode sha2_128s f.toFns))
     (hB : BP sha2_128s L T F.stack) {so : Nat} (hso : so ≤ 560)
     (hc : CalleeOk (P := Proof.Sha256.X86_64.Stream.paramsS so) md f.cCode)
     (hH : StreamOK f.hs) (hS : f.hs.S = 96) (hWb : hH.Wb ≤ 1024) (hF : f.hs.F = 32) (hD : f.hs.D = 32)
@@ -159,7 +159,7 @@ theorem body2_ct {f : Impl.SlhDsa.X86_64.Sha2.Fns} (T : Thash4Impl sha2_128s.fam
       hL.sCtx.symm (k16 hL hst8 hL.kCtx) (env_msg hL hst8 _) hL.sMsg.symm (k16 hL hst8 hL.kMsg)
       (by show 50 + L.ctxLen.toNat + L.len.toNat < 2 ^ 64; omega) hDf)
     (fun _ _ ⟨ha, hb⟩ => ⟨up ha, up hb⟩) fun _ _ h => h) (fun _ ha => wD ha) (fun _ hb => wD hb) ?_
-  exact rest_ct (.inr (.inr (.inr (.inr (.inr (.inr rfl)))))) T ht F hB
+  exact rest_ct (.inr (.inr (.inr (.inr (.inr (.inr rfl)))))) T ht W F hB
 
 /-! ## The function -/
 
@@ -171,36 +171,36 @@ theorem par_128s : VerifyTop.VPar sha2_128s :=
 
 section
 variable {f : Impl.SlhDsa.X86_64.Sha2.Fns} (T : Thash4Impl sha2_128s.family sha2_128s.n)
-  (ht : f.t4 = T.code) (F : ForsFn sha2_128s (Impl.SlhDsa.X86_64.Shake.forsCode sha2_128s f.toFns))
+  (ht : f.t4 = T.code) (W : Wots4.WotsFn sha2_128s T f.wots) (F : ForsFn sha2_128s (Impl.SlhDsa.X86_64.Shake.forsCode sha2_128s f.toFns))
   {so : Nat} (hso : so ≤ 560) (hc : CalleeOk (P := Proof.Sha256.X86_64.Stream.paramsS so) md f.cCode)
   (hcm : f.cCode.allInstrs (fun i => !loadsMxcsr i) = true)
   (hH : StreamOK f.hs) (hS : f.hs.S = 96) (hWb : hH.Wb ≤ 1024) (hF : f.hs.F = 32) (hD : f.hs.D = 32)
   (hhash : ∀ x, hH.SH.H.hash x = Spec.Sha256.hash x)
   {stack : Nat} (hst : T.stack + 104 ≤ stack) (hFs : F.stack + 80 ≤ stack) (h62 : stack < 2 ^ 62)
 
-include ht hso hc hcm hS hWb hF hD hhash hst hFs h62 in
+include ht W hso hc hcm hS hWb hF hD hhash hst hFs h62 in
 theorem sign2_wp {σ : State} (hK : SG sha2_128s stack σ) :
     WP isa (Impl.SlhDsa.X86_64.Sha2.sign sha2_128s f) σ fun s' => abiPreserved σ s' ∧ (sgK sha2_128s stack).post σ s' :=
   signWith_wp par_128s (by omega) h62 hK fun _ hL _ hpush =>
-    body2_ok rfl rfl rfl (by decide) (by decide) T ht F ⟨⟨par_128s, KeyGenSha2.sz_128s, KeyGenSha2.hps_128s, rfl, rfl, rfl⟩,
+    body2_ok rfl rfl rfl (by decide) (by decide) T ht W F ⟨⟨par_128s, KeyGenSha2.sz_128s, KeyGenSha2.hps_128s, rfl, rfl, rfl⟩,
       by simp only [SL.of]; omega, by simp only [SL.of]; omega, hL⟩ hso hc hcm hH hS hWb hF hD hhash hpush
 
-include ht hso hc hS hWb hF hD hhash hst hFs h62 in
+include ht W hso hc hS hWb hF hD hhash hst hFs h62 in
 theorem sign2_ct :
     ConstantTime isa (sgK sha2_128s stack).pre (sgK sha2_128s stack).pub (Impl.SlhDsa.X86_64.Sha2.sign sha2_128s f) :=
   signWith_ct par_128s (by omega) h62 fun _ _ _ _ hL =>
-    body2_ct T ht F ⟨⟨par_128s, KeyGenSha2.sz_128s, KeyGenSha2.hps_128s, rfl, rfl, rfl⟩, by simp only [SL.of]; omega,
+    body2_ct T ht W F ⟨⟨par_128s, KeyGenSha2.sz_128s, KeyGenSha2.hps_128s, rfl, rfl, rfl⟩, by simp only [SL.of]; omega,
       by simp only [SL.of]; omega, hL⟩ hso hc hH hS hWb hF hD hhash
 
-include ht hso hc hcm hS hWb hF hD hhash hst hFs h62 in
+include ht W hso hc hcm hS hWb hF hD hhash hst hFs h62 in
 /-- `vg_slhdsa_sha2_128s_sign`, for any implementation `T` of `thash4`, any
 FORS signing function `F`, compression function and streaming SHA-256,
 meets `signContract` in constant time. -/
 theorem sign2_verified :
     Verified X86_64.target (Impl.SlhDsa.X86_64.Sha2.sign sha2_128s f) (Spec.SlhDsa.signContract sha2_128s X86_64.abi stack) := by
   obtain ⟨n, rfl⟩ : ∃ n, stack = n + 1 := ⟨stack - 1, by omega⟩
-  exact Verified.of_correct (fun s h => sign2_wp T ht F hso hc hcm hH hS hWb hF hD hhash hst hFs h62 h)
-    (sign2_ct T ht F hso hc hH hS hWb hF hD hhash hst hFs h62) (sg_implies par_128s n (by omega))
+  exact Verified.of_correct (fun s h => sign2_wp T ht W F hso hc hcm hH hS hWb hF hD hhash hst hFs h62 h)
+    (sign2_ct T ht W F hso hc hH hS hWb hF hD hhash hst hFs h62) (sg_implies par_128s n (by omega))
 
 end
 

@@ -361,18 +361,21 @@ theorem leaves_rel (hE₁ : Entry p stk σ₁ S sig kp idx₁ pk₁ a₁ sk₁) 
       (by omega_using []) hlm hll h.base fun _ hb _ _ _ _ => hb)
     (ct_leaf hz.lays fun _ _ h => base_eq hsp h.1 h.2)
 
+theorem entry_eq (hE₁ : Entry p stk σ₁ S sig kp idx₁ pk₁ a₁ sk₁) (hE₂ : Entry p stk σ₂ S sig kp idx₂ pk₂ a₂ sk₂)
+    (hsp : σ₁.gpr .rsp = σ₂.gpr .rsp) : ∀ r ∈ [Reg.rdi, .rsi, .rcx, .rsp], σ₁.gpr r = σ₂.gpr r := by
+  intro r hr
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl | rfl | rfl
+  · rw [hE₁.rdi, hE₂.rdi]
+  · rw [hE₁.rsi, hE₂.rsi]
+  · rw [hE₁.rcx, hE₂.rcx]
+  · exact hsp
+
 theorem wots_rel (hE₁ : Entry p stk σ₁ S sig kp idx₁ pk₁ a₁ sk₁) (hE₂ : Entry p stk σ₂ S sig kp idx₂ pk₂ a₂ sk₂)
     (hsp : σ₁.gpr .rsp = σ₂.gpr .rsp) (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String) (hs : stk = 8 + T.stack) :
     RelCT isa (fun a b => a = σ₁ ∧ b = σ₂) (Wots.wotsLeaves4 (L p) name T.code) fun _ _ => True :=
   relSeq (B₁ := ChainInv hE₁ 0) (B₂ := ChainInv hE₂ 0)
-    (ct_start hz.lays fun _ _ ⟨e₁, e₂⟩ r hr => by
-      rw [e₁, e₂]
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl | rfl
-      · rw [hE₁.rdi, hE₂.rdi]
-      · rw [hE₁.rsi, hE₂.rsi]
-      · rw [hE₁.rcx, hE₂.rcx]
-      · exact hsp)
+    (ct_start hz.lays fun _ _ ⟨e₁, e₂⟩ => by rw [e₁, e₂]; exact entry_eq hE₁ hE₂ hsp)
     (fun _ e => by rw [e]; exact start_ok hE₁ hz) (fun _ e => by rw [e]; exact start_ok hE₂ hz)
   (RelCT.seq (chains_rel hE₁ hE₂ hsp hz T name hs)
   (relSeq (B₁ := Base hE₁) (B₂ := Base hE₂) (leaves_rel hE₁ hE₂ hsp hz T name hs)
@@ -391,22 +394,34 @@ theorem entry_of {p : Params} {stk : Nat} {s : State} (h : (wots4Contract p stk)
   obtain ⟨hreg, ⟨pkSeed, a16, henv⟩, hkp4, hkpN, hidx, hdig⟩ := h
   exact ⟨pkSeed, a16, rfl, by simp, by simp, rfl, hreg, henv, rfl, hkp4, hkpN, hidx, hdig⟩
 
-/-- `wotsLeaves4` is constant time. -/
-theorem wots4_ct {p : Params} (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String) :
-    ConstantTime isa (wots4Contract p (8 + T.stack)).pre (wots4Contract p (8 + T.stack)).pub
-      (Wots.wotsLeaves4 (L p) name T.code) := by
+/-- Code that leaks the same from any two entry states that agree on `rsp` is constant time. -/
+theorem ct_of_rel {p : Params} {stk : Nat} {c : Prog isa}
+    (h : ∀ {σ₁ σ₂ : State} {S sig : Addr} {kp idx₁ idx₂ : Nat} {pk₁ a₁ sk₁ pk₂ a₂ sk₂ : List Byte},
+      Entry p stk σ₁ S sig kp idx₁ pk₁ a₁ sk₁ → Entry p stk σ₂ S sig kp idx₂ pk₂ a₂ sk₂ → σ₁.gpr .rsp = σ₂.gpr .rsp →
+      RelCT isa (fun a b => a = σ₁ ∧ b = σ₂) c fun _ _ => True) :
+    ConstantTime isa (wots4Contract p stk).pre (wots4Contract p stk).pub c := by
   intro s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp e₁ e₂
   obtain ⟨_, _, hE₁⟩ := entry_of h₁ rfl rfl rfl
   obtain ⟨_, _, hE₂⟩ := entry_of h₂ hp.1.symm hp.2.2.1.symm (congrArg BitVec.toNat hp.2.1.symm)
-  exact (wots_rel hE₁ hE₂ hp.2.2.2 hz T name rfl _ _ _ _ _ _ ⟨rfl, rfl⟩ e₁ e₂).1
+  exact (h hE₁ hE₂ hp.2.2.2 _ _ _ _ _ _ ⟨rfl, rfl⟩ e₁ e₂).1
 
-/-! ## The stack pointer, the depth of calls, and calls of `wotsLeaves4` -/
+/-- `wotsLeaves4` is constant time. -/
+theorem wots4_ct {p : Params} (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String) :
+    ConstantTime isa (wots4Contract p (8 + T.stack)).pre (wots4Contract p (8 + T.stack)).pub
+      (Wots.wotsLeaves4 (L p) name T.code) :=
+  ct_of_rel fun hE₁ hE₂ hsp => wots_rel hE₁ hE₂ hsp hz T name rfl
+
+/-! ## The stack pointer and the depth of calls -/
 
 theorem nosp_seq {a b : Prog isa} (ha : NoSp a) (hb : NoSp b) : NoSp (.seq a b) :=
   fun i hi => (List.mem_append.mp hi).elim (ha i) (hb i)
 
 theorem nosp_block {is : List Instr} (h : is.all (fun i => !Taint.clobbers i .rsp) = true) : NoSp (.block is) :=
   fun i hi => by simpa using List.all_eq_true.mp h i hi
+
+/-- The same of any code, by its instructions. -/
+theorem nospB {c : Prog isa} (h : c.allInstrs (fun i => !Taint.clobbers i .rsp) = true) : NoSp c :=
+  fun i hi => by rw [Code.allInstrs_eq] at h; simpa using List.all_eq_true.mp h i hi
 
 /-- `wotsLeaves4` never writes `rsp` itself, for each layout. -/
 theorem wots4_nosp {L : Layout} (hL : Lays L) (name : String) {t4 : Prog isa} (hT : NoSp t4) :
@@ -425,22 +440,6 @@ theorem wots4_nosp {L : Layout} (hL : Lays L) (name : String) {t4 : Prog isa} (h
 theorem wots4_depth (L : Layout) (name : String) (t4 : Prog isa) :
     (Wots.wotsLeaves4 L name t4).depth = t4.depth + 1 := by
   simp [Wots.wotsLeaves4, Wots.chainBody, Wots.stepBody, Wots.leaves, thashCall, Code.depth]
-
-/-- A call of `wotsLeaves4`, given its precondition at the call's entry
-(narrowed to the regions `rd` and `wr`). -/
-theorem wots4call_ok {p : Params} (hz : Sz p) (T : Thash4Impl p.family p.n) (name wn : String) {s : State}
-    {rd wr : List Region} (hpre : (wots4Contract p (8 + T.stack)).pre (s.callEntry.withRegions rd wr))
-    (hc : Covers (rd ++ wr) (s.rd ++ s.wr)) (hw : Covers wr s.wr) {Q : State → Prop}
-    (hQ : ∀ s', s'.rd = s.rd → s'.wr = s.wr → (∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) →
-      Frame (wr ++ [below (s.gpr .rsp) (8 * (T.code.depth + 2))]) s.mem s'.mem →
-      (∃ s₂ : State, s₂.mem = s'.mem ∧ (∀ r, r ≠ .rsp → s₂.gpr r = s'.gpr r) ∧
-        (wots4Contract p (8 + T.stack)).post (s.callEntry.withRegions rd wr) s₂) →
-      s'.mxcsr.extractLsb' 6 10 = s.mxcsr.extractLsb' 6 10 → Q s') :
-    WP isa (.call wn (Wots.wotsLeaves4 (L p) name T.code)) s Q := by
-  have hd := T.depth_le
-  exact WP.call_mx (wots4_correct hz T name) (wots4_nosp hz.lays name T.nosp)
-    (by rw [wots4_depth]; omega_using [hd]) hpre hc hw fun s' h₁ h₂ h₃ h₄ _ h₆ h₇ =>
-      hQ s' h₁ h₂ h₃ (by rw [wots4_depth] at h₄; exact h₄) h₆ h₇
 
 /-! ## A state satisfying the precondition -/
 
@@ -519,5 +518,35 @@ theorem wsat_pre {p : Params} (hz : Sz p) {stk : Nat} (hstk : stk ≤ 24) : (wot
 theorem wots4_verified {p : Params} (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String) :
     Verified X86_64.target (Wots.wotsLeaves4 ⟨p.n, p.len⟩ name T.code) (wots4Contract p (8 + T.stack)) :=
   ⟨wots4_correct hz T name, wots4_ct hz T name, ⟨wsat p, wsat_pre hz (by have := T.stack_le; omega_using [this])⟩⟩
+
+/-! ## The implementations of `wotsLeaves4` -/
+
+/-- `c` is an implementation of `wotsLeaves4` over the `thash4` `T`: what the
+code that calls it needs of it. -/
+structure WotsFn (p : Params) (T : Thash4Impl p.family p.n) (c : Prog isa) : Prop where
+  verified : Verified X86_64.target c (wots4Contract p (8 + T.stack))
+  nosp : NoSp c
+  depth : c.depth = T.code.depth + 1
+
+/-- `wotsLeaves4`, a chain of four lanes at a time. -/
+theorem wotsFn {p : Params} (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String) :
+    WotsFn p T (Wots.wotsLeaves4 ⟨p.n, p.len⟩ name T.code) :=
+  ⟨wots4_verified hz T name, wots4_nosp hz.lays name T.nosp, wots4_depth _ name T.code⟩
+
+/-- A call of `wotsLeaves4`, given its precondition at the call's entry
+(narrowed to the regions `rd` and `wr`). -/
+theorem wots4call_ok {p : Params} {T : Thash4Impl p.family p.n} {c : Prog isa} (W : WotsFn p T c) (wn : String) {s : State}
+    {rd wr : List Region} (hpre : (wots4Contract p (8 + T.stack)).pre (s.callEntry.withRegions rd wr))
+    (hc : Covers (rd ++ wr) (s.rd ++ s.wr)) (hw : Covers wr s.wr) {Q : State → Prop}
+    (hQ : ∀ s', s'.rd = s.rd → s'.wr = s.wr → (∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) →
+      Frame (wr ++ [below (s.gpr .rsp) (8 * (T.code.depth + 2))]) s.mem s'.mem →
+      (∃ s₂ : State, s₂.mem = s'.mem ∧ (∀ r, r ≠ .rsp → s₂.gpr r = s'.gpr r) ∧
+        (wots4Contract p (8 + T.stack)).post (s.callEntry.withRegions rd wr) s₂) →
+      s'.mxcsr.extractLsb' 6 10 = s.mxcsr.extractLsb' 6 10 → Q s') :
+    WP isa (.call wn c) s Q := by
+  have hd := T.depth_le
+  exact WP.call_mx W.verified.1 W.nosp
+    (by rw [W.depth]; omega_using [hd]) hpre hc hw fun s' h₁ h₂ h₃ h₄ _ h₆ h₇ =>
+      hQ s' h₁ h₂ h₃ (by rw [W.depth] at h₄; exact h₄) h₆ h₇
 
 end VG.Proof.SlhDsa.X86_64.Wots4

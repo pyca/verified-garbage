@@ -72,7 +72,7 @@ vg_slhdsa_shake_xmss_128f_shared:
 	movz x3, #0, lsl #0
 	add x4, x10, #0
 	add x5, x20, #0
-	bl {vg_slhdsa_shake_levels_n16_shared}
+	bl {vg_slhdsa_levels_n16_shared}
 	ldr q16, [x19, #12480]
 	str q16, [x19, #1984]
 	ldr x20, [x19, #1160]

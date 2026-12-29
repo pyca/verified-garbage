@@ -9,8 +9,9 @@ public import VerifiedGarbage.Impl.Ecdsa.P384.X86_64
 /-!
 # P-384 on x86-64 with AVX512_IFMA: the comb's static of constants
 
-The static `VG_P384_ECDH_IFMA` (`constsWords`): the products' constants and the lanes' masks, then the six-base comb's
-lookup rows, at `r10` for all of the comb's vector code (`Impl/Fe48/X86_64/P384C6.lean`); and where the window keeps
+The static `VG_P384_ECDH_IFMA` (`constsWords`): the products' constants and the lanes' masks, the six-base comb's
+lookup rows, then the 512-bit products' constants, at `r10` for all of the comb's vector code
+(`Impl/Fe48/X86_64/P384C6.lean`); and where the window keeps
 its digits.
 
 Nothing here is trusted or proved.
@@ -31,8 +32,9 @@ def selWords : List (BitVec 64) := (List.range 32).map fun i => BitVec.ofNat 64 
 /-- Where the lookup rows start in the static. -/
 def selOff : Nat := 8 * P384Plane.kwordsP.length
 
-/-- Its words: the products' constants and the lanes' masks, then the lookup rows. -/
-def constsWords : List (BitVec 64) := P384Plane.kwordsP.map (BitVec.ofNat 64) ++ selWords
+/-- Its words: the products' constants and the lanes' masks, the lookup rows, then the constants of the 512-bit
+products (`P384N.zWords`). -/
+def constsWords : List (BitVec 64) := P384Plane.kwordsP.map (BitVec.ofNat 64) ++ selWords ++ P384N.zWords.map (BitVec.ofNat 64)
 
 /-- The table of constants of the functions that run the comb (`Artifact.consts`). -/
 def ecdhConsts : List (String × List (BitVec 64)) := [(constsName, constsWords)]
