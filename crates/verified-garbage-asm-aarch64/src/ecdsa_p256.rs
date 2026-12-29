@@ -675,7 +675,7 @@ cbnz x10, 213b
 .inst 0x910a03ff,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_ecdsa_p256_sign_k = sym super::ecdsa_p256::vg_ecdsa_p256_sign_k::vg_ecdsa_p256_sign_k,
-        vg_clear_regs = sym super::ec_brainpoolp224r1::vg_clear_regs::vg_clear_regs,
+        vg_clear_regs = sym super::camellia::vg_clear_regs::vg_clear_regs,
     )
 }
 
