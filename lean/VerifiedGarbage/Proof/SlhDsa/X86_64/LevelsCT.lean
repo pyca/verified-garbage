@@ -56,18 +56,18 @@ theorem ct_loop (hr : ∀ x y, P x y → ∀ r ∈ [Reg.rbx, .r8, .r12, .r13, .r
   · exact taintR _ hr (c := .loop (.block (scanBody ⟨32, 0⟩)) .ne) (by taint_decide)
 
 theorem ct_lanes (hr : ∀ x y, P x y → ∀ r ∈ [Reg.rbx, .r12, .r14, .r13], x.gpr r = y.gpr r) :
-    RelCT isa P (.block (levelLanes ⟨n, len⟩)) fun _ _ => True := by
+    RelCT isa P (levelLanes ⟨n, len⟩) fun _ _ => True := by
   rcases hn with rfl | rfl | rfl
-  · exact taintR _ hr (c := .block (levelLanes ⟨16, 0⟩)) (by taint_decide)
-  · exact taintR _ hr (c := .block (levelLanes ⟨24, 0⟩)) (by taint_decide)
-  · exact taintR _ hr (c := .block (levelLanes ⟨32, 0⟩)) (by taint_decide)
+  · exact taintR _ hr (c := levelLanes ⟨16, 0⟩) (by taint_decide)
+  · exact taintR _ hr (c := levelLanes ⟨24, 0⟩) (by taint_decide)
+  · exact taintR _ hr (c := levelLanes ⟨32, 0⟩) (by taint_decide)
 
 theorem ct_out (hr : ∀ x y, P x y → ∀ r ∈ [Reg.rbx, .r12, .r13, .r15], x.gpr r = y.gpr r) :
-    RelCT isa P (.block (levelOut ⟨n, len⟩)) fun _ _ => True := by
+    RelCT isa P (levelOut ⟨n, len⟩) fun _ _ => True := by
   rcases hn with rfl | rfl | rfl
-  · exact taintR _ hr (c := .block (levelOut ⟨16, 0⟩)) (by taint_decide)
-  · exact taintR _ hr (c := .block (levelOut ⟨24, 0⟩)) (by taint_decide)
-  · exact taintR _ hr (c := .block (levelOut ⟨32, 0⟩)) (by taint_decide)
+  · exact taintR _ hr (c := levelOut ⟨16, 0⟩) (by taint_decide)
+  · exact taintR _ hr (c := levelOut ⟨24, 0⟩) (by taint_decide)
+  · exact taintR _ hr (c := levelOut ⟨32, 0⟩) (by taint_decide)
 
 theorem ct_args (hr : ∀ x y, P x y → ∀ r ∈ [Reg.rbx], x.gpr r = y.gpr r) :
     RelCT isa P (.block (thashArgs ⟨n, len⟩ Layout.oA Layout.strideA (3 * n + 32))) fun _ _ => True := by
@@ -203,6 +203,7 @@ structure GPre (p : Params) (S : Addr) (stack no z j P : Nat) (sp : Addr) (t : S
   r15 : t.gpr .r15 = BitVec.ofNat 64 P
   rsp : t.gpr .rsp = sp
   z_lt : z < 14
+  j4 : j % 4 = 0
   j_lt : j < 2 ^ 14
   P_lt : P < 2 ^ 64
   no_lo : 12640 ≤ no
@@ -219,11 +220,11 @@ abbrev RVo (S : Addr) (no j P : Nat) (u : State) : Prop :=
 
 theorem lanes_t4 (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) {S : Addr} {stack no z j P : Nat} {sp : Addr} {t : State}
     (g : GPre p S stack no z j P sp t) :
-    WP isa (.block (levelLanes ⟨p.n, p.len⟩)) t fun u => (T4Ok p S stack u ∧ u.gpr .rsp = sp) ∧ RVo S no j P u := by
+    WP isa (levelLanes ⟨p.n, p.len⟩) t fun u => (T4Ok p S stack u ∧ u.gpr .rsp = sp) ∧ RVo S no j P u := by
   have hn32 : p.n ≤ 32 := by omega_using [hn]
   have hLA : ∀ k, Layout.laneA k = 3296 + 128 * k := fun _ => rfl
   obtain ⟨pkSeed, a16, hE, -⟩ := g.env
-  refine WP.mono (lanes_ok hn g.bx g.r12 g.r14 g.bp g.z_lt g.j_lt (by have := g.no_lo; omega) g.no_hi rfl rfl rfl
+  refine WP.mono (lanes_ok hn g.bx g.r12 g.r14 g.bp g.z_lt g.j4 g.j_lt (by have := g.no_lo; omega) g.no_hi rfl rfl rfl
     g.v6 g.wr) fun u l => ?_
   have hk : ∀ r : Reg, r ∈ [Reg.rbx, .r12, .r13, .r15, .rsp] → u.gpr r = t.gpr r := fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -292,7 +293,7 @@ theorem level_step (T : Thash4Impl p.family p.n) (name : String) (hn : p.n = 16 
   intro m s ⟨i, hm, hi, g⟩
   obtain ⟨pk, a, hE, ha⟩ := g.env
   subst hm
-  refine WP.mono (group_ok T name hn hf hst hs63 g.bx g.r12 g.r14 g.bp g.r15 g.z_lt g.j_lt g.P_lt g.no_lo g.no_hi
+  refine WP.mono (group_ok T name hn hf hst hs63 g.bx g.r12 g.r14 g.bp g.r15 g.z_lt g.j4 g.j_lt g.P_lt g.no_lo g.no_hi
     rfl rfl rfl g.v6 g.wr g.fit (by rw [g.rsp]; exact g.stk) hE ha) fun s' gp => ?_
   have e : P - (P - 4 * i) + 4 = 4 * i + 4 := by omega
   rw [e]
@@ -307,7 +308,7 @@ theorem level_step (T : Thash4Impl p.family p.n) (name : String) (hn : p.n = 16 
   have hin' : (4 * i + 4) * p.n ≤ (2 * P + 8) * p.n := Nat.mul_le_mul_right _ (by omega)
   refine ⟨by omega, i + 1, by omega, by omega, ⟨by rw [hk _ (by simp), g.bx], by rw [hk _ (by simp), g.r12],
     by rw [hk _ (by simp), g.r14], by rw [gp.bp]; congr 1, by rw [hk _ (by simp), g.r15],
-    by rw [hk _ (by simp), g.rsp], g.z_lt, by omega, g.P_lt, g.no_lo, by grind, ?_, by rw [gp.wr]; exact g.wr, g.fit,
+    by rw [hk _ (by simp), g.rsp], g.z_lt, by omega, by omega, g.P_lt, g.no_lo, by grind, ?_, by rw [gp.wr]; exact g.wr, g.fit,
     g.stk, pk, a, gp.env, ha⟩⟩
   rw [keep_low hn32 hfr (by have := g.no_lo; omega) (by grind) g.stk (by rw [hv]; omega) (by rw [hv]; omega)]
   exact g.v6
@@ -414,7 +415,7 @@ theorem halve_li (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) {S : Addr} {stack no 
   have eT : Layout.oSigTmp = 31648 := rfl
   refine wp_shr (d := .r15) (by decide) (by decide) fun u₁ v₁ => Proof.Sha3.X86_64.wp_mov32i (d := .r13)
     fun u₂ v₂ => WP.block_nil ⟨0, by omega, by have := g.P_pos; omega, ⟨?_, ?_, ?_, by rw [v₂.gpr]; rfl, ?_, ?_, g.z_lt,
-      by decide, by have := g.P_le; omega, g.no_lo, by have := g.cap; omega, ?_, by rw [v₂.wr, v₁.wr, hwr]; exact g.wr,
+      by decide, by decide, by have := g.P_le; omega, g.no_lo, by have := g.cap; omega, ?_, by rw [v₂.wr, v₁.wr, hwr]; exact g.wr,
       g.fit, g.stk, pk, a, by rw [v₂.mem, v₁.mem]; exact hE, ha⟩⟩
   · rw [v₂.other _ (by decide), v₁.other _ (by decide), hk _ (by simp), g.bx]
   · rw [v₂.other _ (by decide), v₁.other _ (by decide), hk _ (by simp), g.r12]
@@ -738,7 +739,8 @@ theorem levels_nosp (hn : Ns p.n) (name : String) {t4 : Prog isa} (hT : NoSp t4)
 
 theorem levels_depth (L : Layout) (name : String) (t4 : Prog isa) :
     (levels L name t4).depth = t4.depth + 1 := by
-  simp [levels, heightBody, levelBody, Impl.SlhDsa.X86_64.thashCall, Code.depth]
+  simp [levels, heightBody, levelBody, levelLanes, levelOut, Impl.SlhDsa.X86_64.Wots.laneLoop,
+    Impl.SlhDsa.X86_64.thashCall, Code.depth]
 
 /-- `levels`, from its precondition, as `WP.call` needs it. -/
 theorem levels_correct (T : Thash4Impl p.family p.n) (name : String) (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32)

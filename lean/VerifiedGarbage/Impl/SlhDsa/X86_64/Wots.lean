@@ -59,12 +59,16 @@ def idxOp : MemOp := at_ .rbx (Layout.oVar 0 0)
 def pro : List Instr :=
   saveRegs 0 .rdi ++ [.mov .rbx (.reg .rdi), .mov .r12 (.reg .rsi), .mov .r15 (.reg .rcx), .store idxOp .rdx]
 
+/-- `c` for each of the four lanes, with a lane's number, from a multiple of
+4 on, in `r9`, which `c` keeps: the loop ends when the next is a multiple of 4
+again. -/
+def laneLoop (c : List Instr) : Prog isa :=
+  .loop (.block (c ++ [.alu .add .r9 (.imm 1), .mov .rax (.reg .r9), .alu .and .rax (.imm 3)])) .ne
+
 /-- `init`, and `c` for each of the four lanes, with the lane's key pair
-`kp + k` in `r9`, which `c` keeps. `kp` is a multiple of 4, so the loop ends
-when the next key pair is one again. -/
+`kp + k` in `r9`. `kp` is a multiple of 4. -/
 def lanes (init c : List Instr) : Prog isa :=
-  .seq (.block (init ++ [.mov .r9 (.reg .r12)]))
-    (.loop (.block (c ++ [.alu .add .r9 (.imm 1), .mov .rax (.reg .r9), .alu .and .rax (.imm 3)])) .ne)
+  .seq (.block (init ++ [.mov .r9 (.reg .r12)])) (laneLoop c)
 
 /-- `r` to the next lane of `A`, and of `B`. -/
 def nextA (r : Reg) : Instr := .alu .add r (.imm (BitVec.ofNat 32 Layout.strideA))

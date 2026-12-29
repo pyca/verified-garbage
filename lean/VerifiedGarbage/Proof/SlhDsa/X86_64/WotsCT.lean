@@ -392,8 +392,8 @@ theorem wots4_nosp {L : Layout} (hL : Lays L) (name : String) {t4 : Prog isa} (h
 
 theorem wots4_depth (L : Layout) (name : String) (t4 : Prog isa) :
     (Wots.wotsLeaves4 L name t4).depth = t4.depth + 1 := by
-  simp [Wots.wotsLeaves4, Wots.start, Wots.setup, Wots.lanes, Wots.chainBody, Wots.prfLanes, Wots.stepBody, Wots.toB, Wots.leaves,
-    Wots.leafCopy, thashCall, Code.depth]
+  simp [Wots.wotsLeaves4, Wots.start, Wots.setup, Wots.lanes, Wots.laneLoop, Wots.chainBody, Wots.prfLanes, Wots.stepBody, Wots.toB,
+    Wots.leaves, Wots.leafCopy, thashCall, Code.depth]
 
 /-! ## A state satisfying the precondition -/
 

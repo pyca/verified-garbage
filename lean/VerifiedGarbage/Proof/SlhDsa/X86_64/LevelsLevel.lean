@@ -45,238 +45,162 @@ structure LanesPost (n : Nat) (S : Addr) (s s' : State) (b ty kp z x : Nat) : Pr
 theorem laneA_le (k : Nat) (hk : k < 4) : 3296 ≤ Layout.laneA k ∧ Layout.laneA k + 128 ≤ 3808 := by
   simp only [Layout.laneA, Layout.oA, Layout.strideA]; omega_using [hk]
 
-/-- The four lanes, from `r10 = z`, `r9 = x` and `rsi = S + b`. -/
-theorem lanes_four {p : Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) {S : Addr} {z x b : Nat} {V7 V8 : BitVec 64}
+/-- A byte of `scratch` outside the lanes' fields and messages. -/
+theorem lanes_byte {n : Nat} (hn32 : n ≤ 32) {S : Addr} {m m' : Mem}
+    (hf : Frame ((List.range 4).map fun k => (⟨at' S (Layout.laneA k + n + 16), 16 + 2 * n⟩ : Region)) m m') {q : Nat}
+    (hq : q < 2 ^ 16) (h : q < 3296 ∨ 3808 ≤ q) : m' (at' S q) = m (at' S q) := by
+  have e := hf.bytes (R := ⟨at' S q, 1⟩) (fun r hr => by
+      simp only [List.mem_map, List.mem_range] at hr
+      obtain ⟨k, hk, rfl⟩ := hr
+      have := laneA_le k hk
+      exact disj_scr S (by omega_using [h, this, hn32]) (by omega_using [hq]) (by omega_using [this, hn32]))
+    (by show 1 ≤ 2 ^ 64; decide) (show 0 < 1 by decide)
+  simpa using e
+
+/-- The loop over the four lanes, from `r10 = z`, `rcx = c`, `r9 = j`, `rsi = S + b` and `r11 = S`. -/
+theorem lanes_loop {p : Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) {S : Addr} {z c j b : Nat} {V7 V8 : BitVec 64}
     {s : State} (hbx : s.gpr .rbx = S) (h10 : s.gpr .r10 = BitVec.ofNat 64 z) (hz : z < 2 ^ 32)
-    (h9 : s.gpr .r9 = BitVec.ofNat 64 x) (hx : x + 3 < 2 ^ 32) (hsi : s.gpr .rsi = at' S b)
+    (hcx : s.gpr .rcx = BitVec.ofNat 64 c) (h9 : s.gpr .r9 = BitVec.ofNat 64 j) (hj4 : j % 4 = 0)
+    (hx : c + j + 4 < 2 ^ 32) (hsi : s.gpr .rsi = at' S b) (h11 : s.gpr .r11 = S)
     (hb : 3808 ≤ b) (hb' : b + 8 * p.n ≤ 2 ^ 16)
     (h7 : s.mem.readW (at' S (Layout.oVar 4 7)) 64 = V7) (h8 : s.mem.readW (at' S (Layout.oVar 4 8)) 64 = V8)
     (hw : (⟨S, 2 ^ 16⟩ : Region) ∈ s.wr) :
-    WP isa (.block (nodeLane ⟨p.n, p.len⟩ 0 ++ (nodeLane ⟨p.n, p.len⟩ 1 ++ (nodeLane ⟨p.n, p.len⟩ 2 ++
-      nodeLane ⟨p.n, p.len⟩ 3)))) s fun s' => LanesPost p.n S s s' b V7.toNat V8.toNat z x := by
+    WP isa (Impl.SlhDsa.X86_64.Wots.laneLoop (nodeLane ⟨p.n, p.len⟩)) s
+      fun s' => LanesPost p.n S s s' b V7.toNat V8.toNat z (c + j) := by
   have hn32 : p.n ≤ 32 := by omega_using [hn]
-  -- each lane keeps the registers the next needs and the bytes outside it
-  have keepV : ∀ {s s' : State} {k : Nat}, k < 4 → LanePost p.n S s s' (Layout.laneA k) (b + 2 * p.n * k)
-      V7.toNat V8.toNat z (x + k) →
-      ∀ o, o + 8 ≤ 3296 → s'.mem.readW (at' S o) 64 = s.mem.readW (at' S o) 64 := fun {s s' k} hk hl o ho => by
-    have hla := laneA_le k hk
-    refine hl.frame.readW (r := ⟨at' S o, 8⟩) (Region.contains_self _ _) (fun r hr => ?_) (by decide)
+  have hl : ∀ k, Layout.laneA k = 3296 + 128 * k := fun _ => rfl
+  have v : ∀ i, Layout.oVar 4 i = 2960 + 8 * i := fun _ => rfl
+  let I : Nat → State → Prop := fun k u =>
+    (∀ g, g ≠ .rax → g ≠ .rdx → g ≠ .rsi → g ≠ .r9 → g ≠ .r11 → u.gpr g = s.gpr g) ∧ u.rd = s.rd ∧ u.wr = s.wr ∧
+    u.gpr .rsi = at' S (b + 2 * p.n * k) ∧ u.gpr .r11 = at' S (128 * k) ∧
+    (∀ k' < k, (∀ i < 4, u.mem (at' S (Layout.laneA k' + p.n + 16 + i)) = (toByte V7.toNat 4).getD i 0) ∧
+      (∀ i < 4, u.mem (at' S (Layout.laneA k' + p.n + 20 + i)) = (toByte V8.toNat 4).getD i 0) ∧
+      (∀ i < 4, u.mem (at' S (Layout.laneA k' + p.n + 24 + i)) = (toByte z 4).getD i 0) ∧
+      (∀ i < 4, u.mem (at' S (Layout.laneA k' + p.n + 28 + i)) = (toByte (c + j + k') 4).getD i 0) ∧
+      ∀ i < 2 * p.n, u.mem (at' S (Layout.laneA k' + p.n + 32 + i)) = s.mem (at' S (b + 2 * p.n * k' + i))) ∧
+    Frame ((List.range 4).map fun k => (⟨at' S (Layout.laneA k + p.n + 16), 16 + 2 * p.n⟩ : Region)) s.mem u.mem
+  refine WP.mono (laneLoop_ok (I := I) hj4 (by omega_using [hx]) ⟨fun _ _ _ _ _ _ => rfl, rfl, rfl, hsi,
+      by rw [h11]; exact scr0 S, fun _ h => absurd h (Nat.not_lt_zero _), Frame.refl _ _⟩ h9
+    (fun k t t' ⟨g, r, w, si, r11, f, fr⟩ m' r' w' g' => ⟨fun x h1 h2 h3 h4 h5 => by rw [g' _ h1 h4, g _ h1 h2 h3 h4 h5],
+      by rw [r', r], by rw [w', w], by rw [g' _ (by decide) (by decide), si], by rw [g' _ (by decide) (by decide), r11],
+      by rw [m']; exact f, by rw [m']; exact fr⟩)
+    fun k hk t ⟨g, r, w, si, r11, f, fr⟩ h9 => ?_)
+    fun t ⟨⟨g, r, w, _, _, f, fr⟩, _⟩ => ⟨fun x h1 _ h3 h4 h5 _ h7 => g x h1 h3 h4 h5 h7, r, w, fun k hk => (f k hk).1,
+      fun k hk => (f k hk).2.1, fun k hk => (f k hk).2.2.1, fun k hk => (f k hk).2.2.2.1, fun k hk => (f k hk).2.2.2.2, fr⟩
+  have hk3 := Nat.mul_le_mul_left (2 * p.n) (show k ≤ 3 by omega_using [hk])
+  have kv : ∀ i < 9, t.mem.readW (at' S (Layout.oVar 4 i)) 64 = s.mem.readW (at' S (Layout.oVar 4 i)) 64 := fun i hi =>
+    Mem.readW_congr fun q hq => by
+      rw [add_add, v]; exact lanes_byte hn32 fr (by omega_using [hi, hq]) (.inl (by omega_using [hi, hq]))
+  refine WP.mono (lane_ok (c := c) (q := j + k) (V7 := V7) (V8 := V8) hn hk (by rw [g _ (by decide) (by decide) (by decide) (by decide) (by decide), hbx]) r11
+    (by rw [g _ (by decide) (by decide) (by decide) (by decide) (by decide), h10]) hz
+    (by rw [g _ (by decide) (by decide) (by decide) (by decide) (by decide), hcx]) h9 (by omega_using [hx, hk]) si
+    (by omega_using [hb]) (by omega_using [hb', hk3]) (by rw [kv 7 (by decide), h7]) (by rw [kv 8 (by decide), h8])
+    (by rw [w]; exact hw)) fun t' ⟨l, r11'⟩ => ⟨⟨fun x h1 h2 h3 h4 h5 => by rw [l.gpr _ h1 h2 h3 h5, g _ h1 h2 h3 h4 h5],
+      by rw [l.rd, r], by rw [l.wr, w], by rw [l.rsi, Nat.mul_succ, Nat.add_assoc b], r11', fun k' hk' => ?_, ?_⟩,
+      by rw [l.gpr _ (by decide) (by decide) (by decide) (by decide), h9]⟩
+  · by_cases e : k' = k
+    · subst e
+      refine ⟨l.ty, l.kp, l.z, by rw [Nat.add_assoc c]; exact l.x, fun i hi => ?_⟩
+      rw [l.msg i hi]
+      exact lanes_byte hn32 fr (by omega_using [hb', hk3, hi]) (.inr (by omega_using [hb]))
+    · -- an earlier lane
+      have hlt : k' < k := by omega_using [hk', e]
+      have kb : ∀ q, q < Layout.laneA k' + 128 → t'.mem (at' S q) = t.mem (at' S q) := fun q hq => by
+        rw [hl] at hq
+        have e := l.frame.bytes (R := ⟨at' S q, 1⟩) (fun r hr => by
+            simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+            rcases hr with rfl | rfl <;>
+              exact disj_scr S (.inl (by rw [hl]; omega_using [hq, hlt])) (by omega_using [hq, hlt, hk])
+                (by rw [hl]; omega_using [hk, hn32])) (by show 1 ≤ 2 ^ 64; decide) (show 0 < 1 by decide)
+        simpa using e
+      obtain ⟨a1, a2, a3, a4, a5⟩ := f k' hlt
+      exact ⟨fun i hi => by rw [kb _ (by omega_using [hi, hn32]), a1 i hi], fun i hi => by rw [kb _ (by omega_using [hi, hn32]), a2 i hi],
+        fun i hi => by rw [kb _ (by omega_using [hi, hn32]), a3 i hi], fun i hi => by rw [kb _ (by omega_using [hi, hn32]), a4 i hi],
+        fun i hi => by rw [kb _ (by omega_using [hi, hn32]), a5 i hi]⟩
+  · refine fr.trans (l.frame.sub fun r hr => ⟨_, List.mem_map.mpr ⟨k, List.mem_range.mpr hk, rfl⟩, ?_⟩)
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl
-    · exact disj_scr S (.inl (by omega_using [ho, hla])) (by omega_using [ho]) (by omega_using [hla, hn32])
-    · exact disj_scr S (.inl (by omega_using [ho, hla])) (by omega_using [ho]) (by omega_using [hla, hn32])
-  have keepB : ∀ {s s' : State} {k : Nat}, k < 4 → LanePost p.n S s s' (Layout.laneA k) (b + 2 * p.n * k)
-      V7.toNat V8.toNat z (x + k) →
-      ∀ q, (q < Layout.laneA k + p.n + 16 ∨ Layout.laneA k + 128 ≤ q) → q < 2 ^ 16 →
-        s'.mem (at' S q) = s.mem (at' S q) := fun {s s' k} hk hl q hq hq' => by
-    have hla := laneA_le k hk
-    have e := hl.frame.bytes (R := ⟨at' S q, 1⟩) (fun r hr => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl
-      · exact disj_scr S (by omega_using [hq, hn32]) (by omega_using [hq']) (by omega_using [hla, hn32])
-      · exact disj_scr S (by omega_using [hq, hn32]) (by omega_using [hq']) (by omega_using [hla, hn32]))
-      (by show 1 ≤ 2 ^ 64; decide) (show 0 < 1 by decide)
-    simpa using e
-  have v7 : Layout.oVar 4 7 + 8 ≤ 3296 := by decide
-  have v8 : Layout.oVar 4 8 + 8 ≤ 3296 := by decide
-  refine WP.block_append (WP.mono (lane_ok hn (k := 0) (by decide) hbx h10 hz h9 (by omega_using [hx])
-    hsi hb (by omega_using [hb']) h7 h8 hw) fun s₁ l₀ => ?_)
-  have g₁ : ∀ g, g ≠ .rax → g ≠ .rdx → g ≠ .r11 → s₁.gpr g = s.gpr g := l₀.gpr
-  refine WP.block_append (WP.mono (lane_ok hn (k := 1) (by decide) (by rw [g₁ _ (by decide) (by decide) (by decide), hbx])
-    (by rw [g₁ _ (by decide) (by decide) (by decide), h10]) hz
-    (by rw [g₁ _ (by decide) (by decide) (by decide), h9]) (by omega_using [hx])
-    (by rw [g₁ _ (by decide) (by decide) (by decide), hsi]) hb (by omega_using [hb'])
-    (by rw [keepV (k := 0) (by decide) l₀ _ v7, h7]) (by rw [keepV (k := 0) (by decide) l₀ _ v8, h8])
-    (by rw [l₀.wr]; exact hw)) fun s₂ l₁ => ?_)
-  have g₂ : ∀ g, g ≠ .rax → g ≠ .rdx → g ≠ .r11 → s₂.gpr g = s.gpr g := fun g h1 h2 h3 => by
-    rw [l₁.gpr _ h1 h2 h3, g₁ _ h1 h2 h3]
-  refine WP.block_append (WP.mono (lane_ok hn (k := 2) (by decide) (by rw [g₂ _ (by decide) (by decide) (by decide), hbx])
-    (by rw [g₂ _ (by decide) (by decide) (by decide), h10]) hz
-    (by rw [g₂ _ (by decide) (by decide) (by decide), h9]) (by omega_using [hx])
-    (by rw [g₂ _ (by decide) (by decide) (by decide), hsi]) hb (by omega_using [hb'])
-    (by rw [keepV (k := 1) (by decide) l₁ _ v7, keepV (k := 0) (by decide) l₀ _ v7, h7])
-    (by rw [keepV (k := 1) (by decide) l₁ _ v8, keepV (k := 0) (by decide) l₀ _ v8, h8])
-    (by rw [l₁.wr, l₀.wr]; exact hw)) fun s₃ l₂ => ?_)
-  have g₃ : ∀ g, g ≠ .rax → g ≠ .rdx → g ≠ .r11 → s₃.gpr g = s.gpr g := fun g h1 h2 h3 => by
-    rw [l₂.gpr _ h1 h2 h3, g₂ _ h1 h2 h3]
-  refine WP.mono (lane_ok hn (k := 3) (by decide) (by rw [g₃ _ (by decide) (by decide) (by decide), hbx])
-    (by rw [g₃ _ (by decide) (by decide) (by decide), h10]) hz
-    (by rw [g₃ _ (by decide) (by decide) (by decide), h9]) (by omega_using [hx])
-    (by rw [g₃ _ (by decide) (by decide) (by decide), hsi]) hb (by omega_using [hb'])
-    (by rw [keepV (k := 2) (by decide) l₂ _ v7, keepV (k := 1) (by decide) l₁ _ v7,
-      keepV (k := 0) (by decide) l₀ _ v7, h7])
-    (by rw [keepV (k := 2) (by decide) l₂ _ v8, keepV (k := 1) (by decide) l₁ _ v8,
-      keepV (k := 0) (by decide) l₀ _ v8, h8])
-    (by rw [l₂.wr, l₁.wr, l₀.wr]; exact hw)) fun t' l3 => ?_
-  -- bytes of the later lanes' outsides
-  have kb3 : ∀ q, (q < 3680 + p.n + 16 ∨ 3808 ≤ q) → q < 2 ^ 16 → t'.mem (at' S q) = s₃.mem (at' S q) :=
-    fun q hq hq' => keepB (k := 3) (by decide) l3 q hq hq'
-  have kb2 : ∀ q, (q < 3552 + p.n + 16 ∨ 3680 ≤ q) → q < 2 ^ 16 → s₃.mem (at' S q) = s₂.mem (at' S q) :=
-    fun q hq hq' => keepB (k := 2) (by decide) l₂ q hq hq'
-  have kb1 : ∀ q, (q < 3424 + p.n + 16 ∨ 3552 ≤ q) → q < 2 ^ 16 → s₂.mem (at' S q) = s₁.mem (at' S q) :=
-    fun q hq hq' => keepB (k := 1) (by decide) l₁ q hq hq'
-  have kb0 : ∀ q, (q < 3296 + p.n + 16 ∨ 3424 ≤ q) → q < 2 ^ 16 → s₁.mem (at' S q) = s.mem (at' S q) :=
-    fun q hq hq' => keepB (k := 0) (by decide) l₀ q hq hq'
-  have fin0 : ∀ q, 3296 ≤ q → q < 3424 → t'.mem (at' S q) = s₁.mem (at' S q) := fun q h1 h2 => by
-    rw [kb3 q (.inl (by omega_using [h2])) (by omega_using [h2]), kb2 q (.inl (by omega_using [h2])) (by omega_using [h2]),
-      kb1 q (.inl (by omega_using [h2])) (by omega_using [h2])]
-  have fin1 : ∀ q, 3424 ≤ q → q < 3552 → t'.mem (at' S q) = s₂.mem (at' S q) := fun q h1 h2 => by
-    rw [kb3 q (.inl (by omega_using [h2])) (by omega_using [h2]), kb2 q (.inl (by omega_using [h2])) (by omega_using [h2])]
-  have fin2 : ∀ q, 3552 ≤ q → q < 3680 → t'.mem (at' S q) = s₃.mem (at' S q) := fun q h1 h2 => by
-    rw [kb3 q (.inl (by omega_using [h2])) (by omega_using [h2])]
-  have src0 : ∀ q, 3808 ≤ q → q < 2 ^ 16 → s₁.mem (at' S q) = s.mem (at' S q) := fun q h1 h2 =>
-    kb0 q (.inr (by omega_using [h1])) h2
-  have src1 : ∀ q, 3808 ≤ q → q < 2 ^ 16 → s₂.mem (at' S q) = s.mem (at' S q) := fun q h1 h2 => by
-    rw [kb1 q (.inr (by omega_using [h1])) h2, src0 q h1 h2]
-  have src2 : ∀ q, 3808 ≤ q → q < 2 ^ 16 → s₃.mem (at' S q) = s.mem (at' S q) := fun q h1 h2 => by
-    rw [kb2 q (.inr (by omega_using [h1])) h2, src1 q h1 h2]
-  refine ⟨fun g h1 h2 h3 h4 h5 h6 h7 => ?_, by rw [l3.rd, l₂.rd, l₁.rd, l₀.rd],
-    by rw [l3.wr, l₂.wr, l₁.wr, l₀.wr], fun k hk i hi => ?_, fun k hk i hi => ?_, fun k hk i hi => ?_,
-    fun k hk i hi => ?_, fun k hk i hi => ?_, ?_⟩
-  · rw [l3.gpr _ h1 h3 h7, g₃ _ h1 h3 h7]
-  · rcases (by omega_using [hk] : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3) with rfl | rfl | rfl | rfl
-    · rw [fin0 _ (by simp only [Layout.laneA, Layout.oA, Layout.strideA]; omega_using [hn32, hi]) (by simp only [Layout.laneA, Layout.oA, Layout.strideA]; omega_using [hn32, hi])]; exact l₀.ty i hi
-    · rw [fin1 _ (by simp only [Layout.laneA, Layout.oA, Layout.strideA]; omega_using [hn32, hi]) (by simp only [Layout.laneA, Layout.oA, Layout.strideA]; omega_using [hn32, hi])]; exact l₁.ty i hi
-    · rw [fin2 _ (by simp only [Layout.laneA, Layout.oA, Layout.strideA]; omega_using [hn32, hi]) (by simp only [Layout.laneA, Layout.oA, Layout.strideA]; omega_using [hn32, hi])]; exact l₂.ty i hi
-    · exact l3.ty i hi
-  · rcases (by omega_using [hk] : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3) with rfl | rfl | rfl | rfl
-    · rw [fin0 _ (by simp only [Layout.laneA, Layout.oA, Layout.strideA]; omega_using [hn32, hi]) (by simp only [Layout.laneA, Layout.oA, Layout.strideA]; omega_using [hn32, hi])]; exact l₀.kp i hi
-    · rw [fin1 _ (by simp only [Layout.laneA, Layout.oA, Layout.strideA]; omega_using [hn32, hi]) (by simp only [Layout.laneA, Layout.oA, Layout.strideA]; omega_using [hn32, hi])]; exact l₁.kp i hi
-    · rw [fin2 _ (by simp only [Layout.laneA, Layout.oA, Layout.strideA]; omega_using [hn32, hi]) (by simp only [Layout.laneA, Layout.oA, Layout.strideA]; omega_using [hn32, hi])]; exact l₂.kp i hi
-    · exact l3.kp i hi
-  · rcases (by omega_using [hk] : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3) with rfl | rfl | rfl | rfl
-    · rw [fin0 _ (by simp only [Layout.laneA, Layout.oA, Layout.strideA]; omega_using [hn32, hi]) (by simp only [Layout.laneA, Layout.oA, Layout.strideA]; omega_using [hn32, hi])]; exact l₀.z i hi
-    · rw [fin1 _ (by simp only [Layout.laneA, Layout.oA, Layout.strideA]; omega_using [hn32, hi]) (by simp only [Layout.laneA, Layout.oA, Layout.strideA]; omega_using [hn32, hi])]; exact l₁.z i hi
-    · rw [fin2 _ (by simp only [Layout.laneA, Layout.oA, Layout.strideA]; omega_using [hn32, hi]) (by simp only [Layout.laneA, Layout.oA, Layout.strideA]; omega_using [hn32, hi])]; exact l₂.z i hi
-    · exact l3.z i hi
-  · rcases (by omega_using [hk] : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3) with rfl | rfl | rfl | rfl
-    · rw [fin0 _ (by simp only [Layout.laneA, Layout.oA, Layout.strideA]; omega_using [hn32, hi]) (by simp only [Layout.laneA, Layout.oA, Layout.strideA]; omega_using [hn32, hi])]; exact l₀.x i hi
-    · rw [fin1 _ (by simp only [Layout.laneA, Layout.oA, Layout.strideA]; omega_using [hn32, hi]) (by simp only [Layout.laneA, Layout.oA, Layout.strideA]; omega_using [hn32, hi])]; exact l₁.x i hi
-    · rw [fin2 _ (by simp only [Layout.laneA, Layout.oA, Layout.strideA]; omega_using [hn32, hi]) (by simp only [Layout.laneA, Layout.oA, Layout.strideA]; omega_using [hn32, hi])]; exact l₂.x i hi
-    · exact l3.x i hi
-  · have hsb : ∀ k < 4, 3808 ≤ b + 2 * p.n * k + i ∧ b + 2 * p.n * k + i < 2 ^ 16 := fun k hk => by
-      rcases (by omega_using [hk] : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3) with rfl | rfl | rfl | rfl <;>
-        exact ⟨by omega_using [hb], by omega_using [hb', hi]⟩
-    rcases (by omega_using [hk] : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3) with rfl | rfl | rfl | rfl
-    · rw [fin0 _ (by simp only [Layout.laneA, Layout.oA, Layout.strideA]; omega_using [hn32, hi]) (by simp only [Layout.laneA, Layout.oA, Layout.strideA]; omega_using [hn32, hi]), l₀.msg i hi]
-    · rw [fin1 _ (by simp only [Layout.laneA, Layout.oA, Layout.strideA]; omega_using [hn32, hi]) (by simp only [Layout.laneA, Layout.oA, Layout.strideA]; omega_using [hn32, hi]), l₁.msg i hi, src0 _ (hsb 1 (by decide)).1 (hsb 1 (by decide)).2]
-    · rw [fin2 _ (by simp only [Layout.laneA, Layout.oA, Layout.strideA]; omega_using [hn32, hi]) (by simp only [Layout.laneA, Layout.oA, Layout.strideA]; omega_using [hn32, hi]), l₂.msg i hi, src1 _ (hsb 2 (by decide)).1 (hsb 2 (by decide)).2]
-    · rw [l3.msg i hi, src2 _ (hsb 3 (by decide)).1 (hsb 3 (by decide)).2]
-  -- the frame
-  · have sub2 : ∀ k < 4, ∀ r ∈ [(⟨at' S (Layout.laneA k + p.n + 16), 16⟩ : Region), ⟨at' S (Layout.laneA k + p.n + 32), 2 * p.n⟩],
-        ∃ r' ∈ ((List.range 4).map fun k => (⟨at' S (Layout.laneA k + p.n + 16), 16 + 2 * p.n⟩ : Region)), Region.Sub r r' :=
-      fun k hk r hr => by
-        refine ⟨_, List.mem_map.mpr ⟨k, List.mem_range.mpr hk, rfl⟩, ?_⟩
-        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-        rcases hr with rfl | rfl
-        · exact Offset.sub S (d := Layout.laneA k + p.n + 16) (e := Layout.laneA k + p.n + 16) (Nat.le_refl _)
-            (by omega_using [])
-        · exact Offset.sub S (d := Layout.laneA k + p.n + 32) (e := Layout.laneA k + p.n + 16) (by omega_using [])
-            (by omega_using [])
-    exact (l₀.frame.sub (sub2 0 (by decide))).trans ((l₁.frame.sub (sub2 1 (by decide))).trans
-      ((l₂.frame.sub (sub2 2 (by decide))).trans (l3.frame.sub (sub2 3 (by decide)))))
+    rcases hr with rfl | rfl <;> exact Offset.sub S (by omega_using []) (by omega_using [])
 
-/-- `levelLanes`' setup: `r10 = z + 1`, `r9 = ⌊V6 / 2^(z+1)⌋ + j`,
-`rsi = S + no + 2jn`, before the four lanes. -/
-theorem lanes_setup {p : Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) {S : Addr} {no z j : Nat} {V6 : BitVec 64}
+/-- `levelInit`: `r10 = z + 1`, `rcx = ⌊V6 / 2^(z+1)⌋`, `r9 = j`,
+`rsi = S + no + 2jn` and `r11 = S`, before the loop. -/
+theorem lanes_init {p : Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) {S : Addr} {no z j : Nat} {V6 : BitVec 64}
     {t : State} {Q : State → Prop} (hbx : t.gpr .rbx = S) (h12 : t.gpr .r12 = at' S no)
     (h14 : t.gpr .r14 = BitVec.ofNat 64 z) (hbp : t.gpr .r13 = BitVec.ofNat 64 j) (hz : z < 14)
     (h6 : t.mem.readW (at' S (Layout.oVar 4 6)) 64 = V6) (hw : (⟨S, 2 ^ 16⟩ : Region) ∈ t.wr)
     (k : ∀ s, s.mem = t.mem → s.rd = t.rd → s.wr = t.wr →
-      (∀ g, g ≠ .rcx → g ≠ .rsi → g ≠ .r9 → g ≠ .r10 → s.gpr g = t.gpr g) →
-      s.gpr .r10 = BitVec.ofNat 64 (z + 1) → s.gpr .r9 = BitVec.ofNat 64 (V6.toNat / 2 ^ (z + 1) + j) →
-      s.gpr .rsi = at' S (no + 2 * j * p.n) →
-      WP isa (.block (nodeLane ⟨p.n, p.len⟩ 0 ++ (nodeLane ⟨p.n, p.len⟩ 1 ++ (nodeLane ⟨p.n, p.len⟩ 2 ++
-        nodeLane ⟨p.n, p.len⟩ 3)))) s Q) :
-    WP isa (.block (levelLanes ⟨p.n, p.len⟩)) t Q := by
-  have e : levelLanes ⟨p.n, p.len⟩ =
-      [.mov .r10 (.reg .r14), .alu .add .r10 (.imm 1), .mov .r9 (.mem (var 6)), .mov .rcx (.reg .r10),
-        .shiftCl .shr .r9, .alu .add .r9 (.reg .r13), .mov .rsi (.reg .r13)] ++
-      (Impl.SlhDsa.X86_64.Wots.mulN p.n .rsi .rcx ++
-        (.alu .add .rsi (.reg .rsi) :: .alu .add .rsi (.reg .r12) ::
-          (nodeLane ⟨p.n, p.len⟩ 0 ++ (nodeLane ⟨p.n, p.len⟩ 1 ++ (nodeLane ⟨p.n, p.len⟩ 2 ++ nodeLane ⟨p.n, p.len⟩ 3))))) := by
-    simp only [levelLanes, show List.range 4 = [0, 1, 2, 3] from rfl, List.append_assoc, List.nil_append,
-      List.cons_append, List.flatMap_cons,
-      List.flatMap_nil, List.append_nil]
-  rw [e]
-  refine WP.block_append (wp_mov fun s₁ u₁ => wp_addi fun s₂ u₂ =>
-    wp_movm (a := at' S (Layout.oVar 4 6)) (by rw [var, ea_at, u₂.other _ (by decide), u₁.other _ (by decide), hbx])
-      (by rw [u₂.rd, u₂.wr, u₁.rd, u₁.wr]; exact in_scr' hw (by decide)) fun s₃ u₃ =>
-    wp_mov fun s₄ u₄ => wp_shrcl fun s₅ u₅ => wp_add fun s₆ u₆ => wp_mov fun s₇ u₇ => WP.block_nil ?_)
-  refine mulN_ok hn (by decide) fun s₈ g₈ o₈ m₈ r₈ w₈ => wp_add fun s₉ u₉ => wp_add fun s₁₀ u₁₀ => ?_
-  have hgo : ∀ g, g ≠ .rcx → g ≠ .rsi → g ≠ .r9 → g ≠ .r10 → s₁₀.gpr g = t.gpr g := fun g h1 h2 h3 h4 => by
-    rw [u₁₀.other _ h2, u₉.other _ h2, o₈ _ h2 h1, u₇.other _ h2, u₆.other _ h3, u₅.other _ h3, u₄.other _ h1,
-      u₃.other _ h3, u₂.other _ h4, u₁.other _ h4]
-  have a2 : s₂.gpr .r10 = BitVec.ofNat 64 z + 1 := by
-    rw [u₂.gpr, u₁.gpr, h14]; rfl
-  have a3 : s₃.gpr .r9 = V6 := by rw [u₃.gpr, u₂.mem, u₁.mem, h6]
-  have a4 : s₄.gpr .rcx = BitVec.ofNat 64 z + 1 := by rw [u₄.gpr, u₃.other _ (by decide), a2]
-  have a4' : s₄.gpr .r9 = V6 := by rw [u₄.other _ (by decide), a3]
-  have h9 : s₁₀.gpr .r9 = BitVec.ofNat 64 (V6.toNat / 2 ^ (z + 1) + j) := by
-    rw [u₁₀.other _ (by decide), u₉.other _ (by decide), o₈ _ (by decide) (by decide), u₇.other _ (by decide), u₆.gpr,
-      u₅.gpr, a4', a4, u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide),
-      u₂.other _ (by decide), u₁.other _ (by decide), hbp]
-    have hz1 : (BitVec.ofNat 64 z + 1).toNat % 64 = z + 1 := by
-      rw [BitVec.toNat_add, BitVec.toNat_ofNat, show (1 : BitVec 64).toNat = 1 from rfl]; omega_using [hz]
-    have hsh : V6 >>> (z + 1) = BitVec.ofNat 64 (V6.toNat / 2 ^ (z + 1)) := by
-      apply BitVec.eq_of_toNat_eq
-      rw [BitVec.toNat_ushiftRight, BitVec.toNat_ofNat, Nat.shiftRight_eq_div_pow,
-        Nat.mod_eq_of_lt (Nat.lt_of_le_of_lt (Nat.div_le_self _ _) V6.isLt)]
-    rw [hz1, hsh, BitVec.ofNat_add]
-  have r12₉ : s₉.gpr .r12 = at' S no := by
-    rw [← u₁₀.other _ (by decide), hgo _ (by decide) (by decide) (by decide) (by decide), h12]
-  have hsi : s₁₀.gpr .rsi = at' S (no + 2 * j * p.n) := by
-    rw [u₁₀.gpr, r12₉, u₉.gpr, g₈, u₇.gpr, u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide),
-      u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), hbp, ← BitVec.ofNat_mul,
-      ← BitVec.ofNat_add, at', at', show no + 2 * j * p.n = (j * p.n + j * p.n) + no by
-        rw [Nat.mul_assoc]; omega_using [], BitVec.ofNat_add (j * p.n + j * p.n) no]
+      (∀ g, g ≠ .rcx → g ≠ .rdx → g ≠ .rsi → g ≠ .r9 → g ≠ .r10 → g ≠ .r11 → s.gpr g = t.gpr g) →
+      s.gpr .r10 = BitVec.ofNat 64 (z + 1) → s.gpr .rcx = BitVec.ofNat 64 (V6.toNat / 2 ^ (z + 1)) →
+      s.gpr .r9 = BitVec.ofNat 64 j → s.gpr .rsi = at' S (no + 2 * j * p.n) → s.gpr .r11 = S → Q s) :
+    WP isa (.block (levelInit ⟨p.n, p.len⟩)) t Q := by
+  simp only [levelInit, List.cons_append, List.nil_append]
+  refine wp_mov fun s₁ u₁ => mulN_ok hn (by decide) fun s₂ g₂ o₂ m₂ r₂ w₂ => wp_add fun s₃ u₃ => wp_add fun s₄ u₄ =>
+    wp_mov fun s₅ u₅ => wp_addi fun s₆ u₆ => ?_
+  have k₆ : ∀ g, g ≠ .rcx → g ≠ .rsi → g ≠ .r10 → s₆.gpr g = t.gpr g := fun g h1 h2 h3 => by
+    rw [u₆.other _ h3, u₅.other _ h3, u₄.other _ h2, u₃.other _ h2, o₂ _ h2 h1, u₁.other _ h2]
+  have m₆ : s₆.mem = t.mem := by rw [u₆.mem, u₅.mem, u₄.mem, u₃.mem, m₂, u₁.mem]
+  have r₆ : s₆.rd = t.rd := by rw [u₆.rd, u₅.rd, u₄.rd, u₃.rd, r₂, u₁.rd]
+  have w₆ : s₆.wr = t.wr := by rw [u₆.wr, u₅.wr, u₄.wr, u₃.wr, w₂, u₁.wr]
+  refine wp_movm (a := at' S (Layout.oVar 4 6)) (by rw [var, ea_at, k₆ _ (by decide) (by decide) (by decide), hbx])
+    (by rw [r₆, w₆]; exact in_scr' hw (by decide)) fun s₇ u₇ => wp_mov fun s₈ u₈ => wp_shrcl fun s₉ u₉ =>
+    wp_mov fun s₁₀ u₁₀ => wp_mov fun s₁₁ u₁₁ => wp_mov fun s₁₂ u₁₂ => WP.block_nil ?_
+  have r12₃ : s₃.gpr .r12 = at' S no := by
+    rw [u₃.other _ (by decide), o₂ _ (by decide) (by decide), u₁.other _ (by decide), h12]
+  have hsi : s₁₂.gpr .rsi = at' S (no + 2 * j * p.n) := by
+    rw [u₁₂.other _ (by decide), u₁₁.other _ (by decide), u₁₀.other _ (by decide), u₉.other _ (by decide),
+      u₈.other _ (by decide), u₇.other _ (by decide), u₆.other _ (by decide), u₅.other _ (by decide), u₄.gpr, r12₃,
+      u₃.gpr, g₂, u₁.gpr, hbp, ← BitVec.ofNat_mul, ← BitVec.ofNat_add, at', at',
+      show no + 2 * j * p.n = (j * p.n + j * p.n) + no by rw [Nat.mul_assoc]; omega_using [],
+      BitVec.ofNat_add (j * p.n + j * p.n) no]
     ac_rfl
-  have h10 : s₁₀.gpr .r10 = BitVec.ofNat 64 (z + 1) := by
-    rw [u₁₀.other _ (by decide), u₉.other _ (by decide), o₈ _ (by decide) (by decide), u₇.other _ (by decide),
-      u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), a2,
-      BitVec.ofNat_add]; rfl
-  exact k s₁₀ (by rw [u₁₀.mem, u₉.mem, m₈, u₇.mem, u₆.mem, u₅.mem, u₄.mem, u₃.mem, u₂.mem, u₁.mem])
-    (by rw [u₁₀.rd, u₉.rd, r₈, u₇.rd, u₆.rd, u₅.rd, u₄.rd, u₃.rd, u₂.rd, u₁.rd])
-    (by rw [u₁₀.wr, u₉.wr, w₈, u₇.wr, u₆.wr, u₅.wr, u₄.wr, u₃.wr, u₂.wr, u₁.wr]) hgo h10 h9 hsi
+  have a6 : s₆.gpr .r10 = BitVec.ofNat 64 (z + 1) := by
+    rw [u₆.gpr, u₅.gpr, u₄.other _ (by decide), u₃.other _ (by decide), o₂ _ (by decide) (by decide),
+      u₁.other _ (by decide), h14, BitVec.ofNat_add]; rfl
+  have hc : s₁₀.gpr .rcx = BitVec.ofNat 64 (V6.toNat / 2 ^ (z + 1)) := by
+    rw [u₁₀.gpr, u₉.gpr, u₈.other _ (by decide), u₈.gpr, u₇.gpr, u₇.other _ (by decide), a6, m₆, h6, BitVec.toNat_ofNat,
+      show (z + 1) % 2 ^ 64 % 64 = z + 1 by omega_using [hz]]
+    apply BitVec.eq_of_toNat_eq
+    rw [BitVec.toNat_ushiftRight, BitVec.toNat_ofNat, Nat.shiftRight_eq_div_pow,
+      Nat.mod_eq_of_lt (Nat.lt_of_le_of_lt (Nat.div_le_self _ _) V6.isLt)]
+  have k₁₀ : ∀ g, g ≠ .rcx → g ≠ .rdx → s₁₀.gpr g = s₆.gpr g := fun g h1 h2 => by
+    rw [u₁₀.other _ h1, u₉.other _ h2, u₈.other _ h1, u₇.other _ h2]
+  exact k s₁₂ (by rw [u₁₂.mem, u₁₁.mem, u₁₀.mem, u₉.mem, u₈.mem, u₇.mem, m₆])
+    (by rw [u₁₂.rd, u₁₁.rd, u₁₀.rd, u₉.rd, u₈.rd, u₇.rd, r₆]) (by rw [u₁₂.wr, u₁₁.wr, u₁₀.wr, u₉.wr, u₈.wr, u₇.wr, w₆])
+    (fun g h1 h2 h3 h4 h5 h6 => by rw [u₁₂.other _ h6, u₁₁.other _ h4, k₁₀ _ h1 h2, k₆ _ h1 h3 h5])
+    (by rw [u₁₂.other _ (by decide), u₁₁.other _ (by decide), k₁₀ _ (by decide) (by decide), a6])
+    (by rw [u₁₂.other _ (by decide), u₁₁.other _ (by decide), hc])
+    (by rw [u₁₂.other _ (by decide), u₁₁.gpr, k₁₀ _ (by decide) (by decide), k₆ _ (by decide) (by decide) (by decide), hbp])
+    hsi (by rw [u₁₂.gpr, u₁₁.other _ (by decide), k₁₀ _ (by decide) (by decide), k₆ _ (by decide) (by decide) (by decide), hbx])
 
 /-- `levelLanes` from the group's `j` (`r13`), at height `z` (`r14`), with the
 nodes at `S + no` (`r12`) and the parameters `V6`, `V7`, `V8` in frame 4. -/
 theorem lanes_ok {p : Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) {S : Addr} {no z j : Nat} {V6 V7 V8 : BitVec 64}
     {t : State} (hbx : t.gpr .rbx = S) (h12 : t.gpr .r12 = at' S no) (h14 : t.gpr .r14 = BitVec.ofNat 64 z)
-    (hbp : t.gpr .r13 = BitVec.ofNat 64 j) (hz : z < 14) (hj : j < 2 ^ 14) (hno : 3808 ≤ no)
+    (hbp : t.gpr .r13 = BitVec.ofNat 64 j) (hz : z < 14) (hj4 : j % 4 = 0) (hj : j < 2 ^ 14) (hno : 3808 ≤ no)
     (hno' : no + 2 * j * p.n + 8 * p.n ≤ 2 ^ 16)
     (h6 : t.mem.readW (at' S (Layout.oVar 4 6)) 64 = V6) (h7 : t.mem.readW (at' S (Layout.oVar 4 7)) 64 = V7)
     (h8 : t.mem.readW (at' S (Layout.oVar 4 8)) 64 = V8) (hV6 : V6.toNat < 2 ^ 32)
     (hw : (⟨S, 2 ^ 16⟩ : Region) ∈ t.wr) :
-    WP isa (.block (levelLanes ⟨p.n, p.len⟩)) t fun t' =>
+    WP isa (levelLanes ⟨p.n, p.len⟩) t fun t' =>
       LanesPost p.n S t t' (no + 2 * j * p.n) V7.toNat V8.toNat (z + 1) (V6.toNat / 2 ^ (z + 1) + j) := by
-  refine lanes_setup hn hbx h12 h14 hbp hz h6 hw fun s hm hrd hwr hgo h10 h9 hsi => ?_
-  have hx : V6.toNat / 2 ^ (z + 1) + j + 3 < 2 ^ 32 := by
+  refine WP.seq (lanes_init hn hbx h12 h14 hbp hz h6 hw fun s hm hrd hwr hgo h10 hcx h9 hsi h11 => ?_)
+  have hx : V6.toNat / 2 ^ (z + 1) + j + 4 < 2 ^ 32 := by
     have : V6.toNat / 2 ^ (z + 1) ≤ V6.toNat / 2 := Nat.div_le_div_left (a := V6.toNat)
       (Nat.le_trans (by decide : 2 ≤ 2 ^ 1) (Nat.pow_le_pow_right (by decide) (by omega_using []))) (by decide : 0 < 2)
     omega_using [this, hV6, hj]
-  refine WP.mono (lanes_four hn (V7 := V7) (V8 := V8) (by rw [hgo _ (by decide) (by decide) (by decide) (by decide), hbx])
-    h10 (by omega_using [hz]) h9 hx hsi (by omega_using [hno]) hno' (by rw [hm, h7]) (by rw [hm, h8])
+  refine WP.mono (lanes_loop hn (V7 := V7) (V8 := V8)
+    (by rw [hgo _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hbx])
+    h10 (by omega_using [hz]) hcx h9 hj4 hx hsi h11 (by omega_using [hno]) hno' (by rw [hm, h7]) (by rw [hm, h8])
     (by rw [hwr]; exact hw)) fun t' l => ?_
-  exact ⟨fun g h1 h2 h3 h4 h5 h6 h7 => by rw [l.gpr g h1 h2 h3 h4 h5 h6 h7, hgo g h2 h4 h5 h6],
+  exact ⟨fun g h1 h2 h3 h4 h5 h6 h7 => by rw [l.gpr g h1 h2 h3 h4 h5 h6 h7, hgo g h2 h3 h4 h5 h6 h7],
     by rw [l.rd, hrd], by rw [l.wr, hwr], l.ty, l.kp, l.z, l.x, fun k hk i hi => by rw [l.msg k hk i hi, hm],
     by rw [← hm]; exact l.frame⟩
 
 /-! ## The outputs -/
 
-/-- A byte of `scratch` outside the one region a frame changes. -/
-theorem frame_byte {S : Addr} {o l q : Nat} {m m' : Mem} (hf : Frame [⟨at' S o, l⟩] m m')
-    (hq : q < o ∨ o + l ≤ q) (h₁ : o + l ≤ 2 ^ 16) (h₂ : q < 2 ^ 16) : m' (at' S q) = m (at' S q) := by
-  have e := hf.bytes (R := ⟨at' S q, 1⟩) (fun r hr => by
-      simp only [List.mem_singleton] at hr; subst hr
-      exact disj_scr S (by omega_using [hq]) (by omega_using [h₂]) h₁)
-    (by show 1 ≤ 2 ^ 64; decide) (show 0 < 1 by decide)
-  simpa using e
-
 /-- What `levelOut` does: the four outputs copied to the nodes `j` to `j + 3`
 at `S + no`, `r13` advanced by 4 and compared with the count `P` (`r15`). -/
 structure OutPost (n : Nat) (S : Addr) (s s' : State) (no j P : Nat) : Prop where
-  gpr : ∀ g, g ≠ .rax → g ≠ .rcx → g ≠ .rdx → g ≠ .r13 → s'.gpr g = s.gpr g
+  gpr : ∀ g, g ≠ .rax → g ≠ .rcx → g ≠ .rdx → g ≠ .r9 → g ≠ .r11 → g ≠ .r13 → s'.gpr g = s.gpr g
   bp : s'.gpr .r13 = BitVec.ofNat 64 (j + 4)
   cf : s'.cf = some (decide (j + 4 < P))
   rd : s'.rd = s.rd
@@ -286,98 +210,32 @@ structure OutPost (n : Nat) (S : Addr) (s s' : State) (no j P : Nat) : Prop wher
 
 theorem out_ok {p : Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) {S : Addr} {no j P : Nat} {t : State}
     (hbx : t.gpr .rbx = S) (h12 : t.gpr .r12 = at' S no) (hbp : t.gpr .r13 = BitVec.ofNat 64 j)
-    (h15 : t.gpr .r15 = BitVec.ofNat 64 P) (hj : j < 2 ^ 16) (hP : P < 2 ^ 64) (hno : 3808 ≤ no)
+    (h15 : t.gpr .r15 = BitVec.ofNat 64 P) (hj4 : j % 4 = 0) (hj : j < 2 ^ 16) (hP : P < 2 ^ 64) (hno : 3808 ≤ no)
     (hno' : no + (j + 4) * p.n ≤ 2 ^ 16) (hw : (⟨S, 2 ^ 16⟩ : Region) ∈ t.wr) :
-    WP isa (.block (levelOut ⟨p.n, p.len⟩)) t fun t' => OutPost p.n S t t' no j P := by
-  have hn32 : p.n ≤ 32 := by omega_using [hn]
-  have h8 : 8 * (p.n / 8) = p.n := by omega_using [hn]
+    WP isa (levelOut ⟨p.n, p.len⟩) t fun t' => OutPost p.n S t t' no j P := by
   have hjn : no + j * p.n + 4 * p.n ≤ 2 ^ 16 := by rw [Nat.add_mul] at hno'; omega_using [hno']
-  simp only [levelOut, show List.range 4 = [0, 1, 2, 3] from rfl, List.append_assoc, List.nil_append,
-    List.cons_append, List.flatMap_cons, List.flatMap_nil, List.append_nil, Layout.msgOff]
-  refine wp_mov fun s₁ u₁ => mulN_ok hn (by decide) fun s₂ g₂ o₂ m₂ r₂ w₂ => wp_add fun s₃ u₃ => ?_
-  have hd : s₃.gpr .rdx = at' S (no + j * p.n) := by
-    rw [u₃.gpr, o₂ .r12 (by decide) (by decide), u₁.other .r12 (by decide), h12, g₂, u₁.gpr, hbp,
-      ← BitVec.ofNat_mul, at', at', Nat.add_comm no, BitVec.ofNat_add (j * p.n) no]
-    ac_rfl
-  have g₃ : ∀ g, g ≠ .rcx → g ≠ .rdx → s₃.gpr g = t.gpr g := fun g h1 h2 => by
-    rw [u₃.other _ h2, o₂ _ h2 h1, u₁.other _ h2]
-  have hm₃ : s₃.mem = t.mem := by rw [u₃.mem, m₂, u₁.mem]
-  have hb₃ : s₃.gpr .rbx = S + BitVec.ofNat 64 0 := by rw [g₃ _ (by decide) (by decide), hbx]; exact scr0 S
-  have hw₃ : (⟨S, 2 ^ 16⟩ : Region) ∈ s₃.wr := by rw [u₃.wr, w₂, u₁.wr]; exact hw
-  have hla : ∀ k < 4, 0 + (Layout.laneA k + (p.n + 32)) + 8 * (p.n / 8) ≤ 3808 := fun k hk => by
-    have := laneA_le k hk; omega_using [this, h8, hn32]
-  have hdst : ∀ k < 4, no + j * p.n + p.n * k + 8 * (p.n / 8) ≤ 2 ^ 16 := fun k hk => by
-    rcases (by omega_using [hk] : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3) with rfl | rfl | rfl | rfl <;>
-      omega_using [hjn, h8]
-  refine WP.block_append (WP.mono (copy_ok (by decide) (by decide) _ s₃ hd hb₃ hw₃
-    (by omega_using [hla 0 (by decide)]) (hdst 0 (by decide)) (.inl (by omega_using [hla 0 (by decide), hno])))
-    fun s₄ h₄ => ?_)
-  obtain ⟨g₄, r₄, w₄, c₄, f₄⟩ := h₄
-  refine WP.block_append (WP.mono (copy_ok (by decide) (by decide) _ s₄ (by rw [g₄ _ (by decide), hd])
-    (by rw [g₄ _ (by decide), hb₃]) (by rw [w₄]; exact hw₃)
-    (by omega_using [hla 1 (by decide)]) (hdst 1 (by decide)) (.inl (by omega_using [hla 1 (by decide), hno])))
-    fun s₅ h₅ => ?_)
-  obtain ⟨g₅, r₅, w₅, c₅, f₅⟩ := h₅
-  refine WP.block_append (WP.mono (copy_ok (by decide) (by decide) _ s₅
-    (by rw [g₅ _ (by decide), g₄ _ (by decide), hd]) (by rw [g₅ _ (by decide), g₄ _ (by decide), hb₃])
-    (by rw [w₅, w₄]; exact hw₃)
-    (by omega_using [hla 2 (by decide)]) (hdst 2 (by decide)) (.inl (by omega_using [hla 2 (by decide), hno])))
-    fun s₆ h₆ => ?_)
-  obtain ⟨g₆, r₆, w₆, c₆, f₆⟩ := h₆
-  refine WP.block_append (WP.mono (copy_ok (by decide) (by decide) _ s₆
-    (by rw [g₆ _ (by decide), g₅ _ (by decide), g₄ _ (by decide), hd])
-    (by rw [g₆ _ (by decide), g₅ _ (by decide), g₄ _ (by decide), hb₃]) (by rw [w₆, w₅, w₄]; exact hw₃)
-    (by omega_using [hla 3 (by decide)]) (hdst 3 (by decide)) (.inl (by omega_using [hla 3 (by decide), hno])))
-    fun s₇ h₇ => ?_)
-  obtain ⟨g₇, r₇, w₇, c₇, f₇⟩ := h₇
-  refine wp_addi fun s₈ u₈ => wp_cmpr fun s₉ g₉ m₉ r₉ w₉ _ cf₉ => WP.block_nil ?_
-  have g₇' : ∀ g, g ≠ .rax → g ≠ .rcx → g ≠ .rdx → s₇.gpr g = t.gpr g := fun g h1 h2 h3 => by
-    rw [g₇ _ h1, g₆ _ h1, g₅ _ h1, g₄ _ h1, g₃ _ h2 h3]
-  have hbp₈ : s₈.gpr .r13 = BitVec.ofNat 64 (j + 4) := by
-    rw [u₈.gpr, g₇' _ (by decide) (by decide) (by decide), hbp, BitVec.ofNat_add]; rfl
-  have hm₉ : s₉.mem = s₇.mem := by rw [m₉, u₈.mem]
-  -- the bytes each copy wrote
-  have hidx : ∀ k < 4, ∀ i < p.n, no + (j + k) * p.n + i = no + j * p.n + p.n * k + i := fun k _ i _ => by
+  have hjk : ∀ k, no + (j + k) * p.n = no + j * p.n + p.n * k := fun k => by
     rw [Nat.add_mul, Nat.mul_comm k]; omega_using []
-  refine ⟨fun g h1 h2 h3 h4 => ?_, by rw [g₉, hbp₈], ?_, by rw [r₉, u₈.rd, r₇, r₆, r₅, r₄, u₃.rd, r₂, u₁.rd],
-    by rw [w₉, u₈.wr, w₇, w₆, w₅, w₄, u₃.wr, w₂, u₁.wr], fun k hk i hi => ?_, ?_⟩
-  · rw [g₉, u₈.other _ h4, g₇' _ h1 h2 h3]
-  · rw [cf₉, hbp₈, u₈.other _ (by decide), g₇' _ (by decide) (by decide) (by decide), h15, BitVec.toNat_ofNat,
-      BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hj]), Nat.mod_eq_of_lt hP]
-  · rw [hm₉, hidx k hk i hi]
-    -- the lanes, as the copies leave them
-    have src : ∀ q, q < 3808 → s₆.mem (at' S q) = t.mem (at' S q) ∧ s₅.mem (at' S q) = t.mem (at' S q) ∧
-        s₄.mem (at' S q) = t.mem (at' S q) := fun q hq => by
-      have e4 := frame_byte f₄ (q := q) (.inl (by omega_using [hq, hno])) (hdst 0 (by decide)) (by omega_using [hq])
-      have e5 := frame_byte f₅ (q := q) (.inl (by omega_using [hq, hno])) (hdst 1 (by decide)) (by omega_using [hq])
-      have e6 := frame_byte f₆ (q := q) (.inl (by omega_using [hq, hno])) (hdst 2 (by decide)) (by omega_using [hq])
-      rw [hm₃] at e4
-      exact ⟨by rw [e6, e5, e4], by rw [e5, e4], e4⟩
-    have hq : ∀ k < 4, 0 + (Layout.laneA k + (p.n + 32)) + i < 3808 := fun k hk => by
-      have := hla k hk; omega_using [this, hi, h8]
-    have hlane : Layout.laneA k + p.n + 32 + i = 0 + (Layout.laneA k + (p.n + 32)) + i := by omega_using []
-    rw [hlane]
-    have hi8 : i < 8 * (p.n / 8) := by omega_using [hi, h8]
-    rcases (by omega_using [hk] : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3) with rfl | rfl | rfl | rfl
-    · rw [frame_byte f₇ (.inl (by omega_using [hi])) (hdst 3 (by decide)) (by omega_using [hi, h8, hdst 0 (by decide)]),
-        frame_byte f₆ (.inl (by omega_using [hi])) (hdst 2 (by decide)) (by omega_using [hi, h8, hdst 0 (by decide)]),
-        frame_byte f₅ (.inl (by omega_using [hi])) (hdst 1 (by decide)) (by omega_using [hi, h8, hdst 0 (by decide)]),
-        c₄ i hi8, hm₃]
-    · rw [frame_byte f₇ (.inl (by omega_using [hi])) (hdst 3 (by decide)) (by omega_using [hi, h8, hdst 1 (by decide)]),
-        frame_byte f₆ (.inl (by omega_using [hi])) (hdst 2 (by decide)) (by omega_using [hi, h8, hdst 1 (by decide)]),
-        c₅ i hi8, (src _ (hq 1 (by decide))).2.2]
-    · rw [frame_byte f₇ (.inl (by omega_using [hi])) (hdst 3 (by decide)) (by omega_using [hi, h8, hdst 2 (by decide)]),
-        c₆ i hi8, (src _ (hq 2 (by decide))).2.1]
-    · rw [c₇ i hi8, (src _ (hq 3 (by decide))).1]
-  · rw [hm₉, ← hm₃]
-    have sub1 : ∀ k < 4, ∀ r ∈ [(⟨S + BitVec.ofNat 64 (no + j * p.n + p.n * k), 8 * (p.n / 8)⟩ : Region)],
-        ∃ r' ∈ [(⟨at' S (no + j * p.n), 4 * p.n⟩ : Region)], Region.Sub r r' := fun k hk r hr => by
-      simp only [List.mem_singleton] at hr; subst hr
-      refine ⟨_, List.mem_singleton_self _, Offset.sub S (d := no + j * p.n + p.n * k) (e := no + j * p.n)
-        (by omega_using []) ?_⟩
-      rcases (by omega_using [hk] : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3) with rfl | rfl | rfl | rfl <;> omega_using [h8]
-    exact (f₄.sub (sub1 0 (by decide))).trans ((f₅.sub (sub1 1 (by decide))).trans
-      ((f₆.sub (sub1 2 (by decide))).trans (f₇.sub (sub1 3 (by decide)))))
+  simp only [levelOut, List.nil_append, List.cons_append, Layout.msgOff]
+  refine WP.seq (wp_mov fun s₁ u₁ => mulN_ok hn (by decide) fun s₂ g₂ o₂ m₂ r₂ w₂ => wp_add fun s₃ u₃ =>
+    wp_mov fun s₄ u₄ => wp_mov fun s₅ u₅ => WP.block_nil (WP.seq (WP.mono (copyOut_ok hn (S := S) (a := no + j * p.n) (d := 0) rfl
+      hj4 (by omega_using [hj]) ?_ ?_ ?_ (by rw [u₅.wr, u₄.wr, u₃.wr, w₂, u₁.wr]; exact hw) (by omega_using [hno])
+      hjn) fun u ⟨g, r, w, h9, f, fr⟩ => ?_)))
+  · rw [u₅.other _ (by decide), u₄.gpr, u₃.other _ (by decide), o₂ _ (by decide) (by decide), u₁.other _ (by decide), hbp]
+  · rw [u₅.other _ (by decide), u₄.other _ (by decide), u₃.gpr, o₂ .r12 (by decide) (by decide), u₁.other .r12 (by decide),
+      h12, g₂, u₁.gpr, hbp, ← BitVec.ofNat_mul, at', at', Nat.add_comm no, BitVec.ofNat_add (j * p.n) no]
+    ac_rfl
+  · rw [u₅.gpr, u₄.other _ (by decide), u₃.other _ (by decide), o₂ _ (by decide) (by decide), u₁.other _ (by decide), hbx]
+  -- the next group
+  have hm : s₅.mem = t.mem := by rw [u₅.mem, u₄.mem, u₃.mem, m₂, u₁.mem]
+  have g' : ∀ x, x ≠ .rax → x ≠ .rcx → x ≠ .rdx → x ≠ .r9 → x ≠ .r11 → u.gpr x = t.gpr x := fun x h1 h2 h3 h4 h5 => by
+    rw [g _ h1 h3 h4 h5, u₅.other _ h5, u₄.other _ h4, u₃.other _ h3, o₂ _ h3 h2, u₁.other _ h3]
+  refine wp_mov fun v₁ e₁ => wp_cmpr fun v₂ g₂' m₂' r₂' w₂' _ cf₂ => WP.block_nil ?_
+  refine ⟨fun x h1 h2 h3 h4 h5 h6 => by rw [g₂', e₁.other _ h6, g' _ h1 h2 h3 h4 h5], by rw [g₂', e₁.gpr, h9], ?_,
+    by rw [r₂', e₁.rd, r, u₅.rd, u₄.rd, u₃.rd, r₂, u₁.rd], by rw [w₂', e₁.wr, w, u₅.wr, u₄.wr, u₃.wr, w₂, u₁.wr],
+    fun k hk i hi => by rw [m₂', e₁.mem, hjk, ← hm]; exact f k hk i hi, by rw [m₂', e₁.mem, ← hm]; exact fr⟩
+  rw [cf₂, e₁.gpr, h9, e₁.other _ (by decide), g' _ (by decide) (by decide) (by decide) (by decide) (by decide), h15,
+    BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hj]), Nat.mod_eq_of_lt hP]
 
 /-! ## A lane's message -/
 

@@ -119,7 +119,7 @@ theorem nosp (G : Group (L p)) (T : Thash4Impl p.family p.n) (name : String) : N
 
 theorem depth (Λ : Layout) (name : String) (t4 : Prog isa) : (wotsLeaves8 Λ name t4).depth = t4.depth + 1 := by
   have e : Impl.Sha3.X86_64.X4R.permute8R.depth = 0 := by kernel_rfl
-  simp [wotsLeaves8, Wots.start, Wots.setup, Wots.lanes, group, step, out, Wots.outLanes, Wots.leafCopy, Impl.Sha3.X86_64.X4.permute8C, Wots.leaves, thashCall, Code.depth, e]
+  simp [wotsLeaves8, Wots.start, Wots.setup, Wots.lanes, Wots.laneLoop, group, step, out, Wots.outLanes, Wots.leafCopy, Impl.Sha3.X86_64.X4.permute8C, Wots.leaves, thashCall, Code.depth, e]
 
 /-- `wotsLeaves8` over `T`. -/
 theorem wotsFn (hz : Sz p) (hf : p.family = .shake) (G : Group (L p)) (T : Thash4Impl p.family p.n) (name : String) :

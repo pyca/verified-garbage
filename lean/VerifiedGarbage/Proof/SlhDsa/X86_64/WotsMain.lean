@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Proof.SlhDsa.X86_64.WotsBlocks
 public import VerifiedGarbage.Proof.SlhDsa.X86_64.Thash4Impl
 public import VerifiedGarbage.Proof.SlhDsa.X86_64.Contracts
+public import VerifiedGarbage.Proof.SlhDsa.X86_64.LaneLoop
 import VerifiedGarbage.Proof.Framework.Covers
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Omega
@@ -257,32 +258,6 @@ theorem wp_range_map {f : Nat → Instr} {P : Nat → State → Prop} (K : Nat) 
 
 /-! ## Loops over the four lanes -/
 
-/-- `and d, imm32`, with ZF. -/
-theorem wp_andiz {d : Reg} {v : BitVec 32} {is : List Instr} {s : State} {Q : State → Prop}
-    (k : ∀ s', Upd s s' d (s.gpr d &&& v.signExtend 64) → s'.zf = some ((s.gpr d &&& v.signExtend 64) == 0) →
-      WP isa (.block is) s' Q) :
-    WP isa (.block (.alu .and d (.imm v) :: is)) s Q :=
-  WP.cons rfl (k _ (Upd.flags _ _ _ _ _ _) rfl)
-
-/-- `and` with 3 is zero for a multiple of 4. -/
-theorem and3_zf {x : Nat} (hx : x < 2 ^ 64) :
-    (BitVec.ofNat 64 x &&& BitVec.signExtend 64 (3 : BitVec 32) == 0) = decide (x % 4 = 0) := by
-  have h4 : x % 4 < 2 ^ 64 := by omega_using []
-  have e : BitVec.ofNat 64 x &&& BitVec.signExtend 64 (3 : BitVec 32) = BitVec.ofNat 64 (x % 4) := by
-    apply BitVec.eq_of_toNat_eq
-    rw [show BitVec.signExtend 64 (3 : BitVec 32) = BitVec.ofNat 64 3 from by decide, BitVec.toNat_and,
-      BitVec.toNat_ofNat, BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hx, Nat.mod_eq_of_lt h4]
-    exact Nat.and_two_pow_sub_one_eq_mod x 2
-  rw [e]
-  by_cases h : x % 4 = 0
-  · rw [h]; rfl
-  · rw [decide_eq_false h]
-    refine beq_eq_false_iff_ne.mpr fun c => h ?_
-    have := congrArg BitVec.toNat c
-    rwa [BitVec.toNat_ofNat, Nat.mod_eq_of_lt h4] at this
-
-theorem sx1 : BitVec.signExtend 64 (1 : BitVec 32) = BitVec.ofNat 64 1 := by decide
-
 /-- A loop over the four lanes (`Wots.lanes`), from an invariant `I` of the lanes done that says
 nothing of `rax`, `r9` and the flags. -/
 theorem lanes_ok {init c : List Instr} {I : Nat → State → Prop} {kp : Nat} (h4 : kp % 4 = 0) (hkp : kp + 4 < 2 ^ 32)
@@ -291,28 +266,17 @@ theorem lanes_ok {init c : List Instr} {I : Nat → State → Prop} {kp : Nat} (
       (∀ g, g ≠ .rax → g ≠ .r9 → t'.gpr g = t.gpr g) → I k t')
     (hc : ∀ k < 4, ∀ t, I k t → t.gpr .r9 = BitVec.ofNat 64 (kp + k) →
       WP isa (.block c) t fun t' => I (k + 1) t' ∧ t'.gpr .r9 = BitVec.ofNat 64 (kp + k)) :
-    WP isa (Wots.lanes init c) s (I 4) := by
-  refine WP.seq (WP.block_append (WP.mono h0 fun t ⟨h, hr⟩ => wp_mov fun t₁ u₁ => WP.block_nil ?_))
-  refine WP.mono (count_wp (I := fun k t => I k t ∧ t.gpr .r9 = BitVec.ofNat 64 (kp + k)) (N := 4)
-    (fun k hk t ⟨ht, h9⟩ => ?_) (by decide)
-    ⟨hI 0 t t₁ h u₁.mem u₁.rd u₁.wr fun g _ h₂ => u₁.other g h₂, by rw [u₁.gpr, hr]; rfl⟩) fun _ h => h.1
-  refine WP.block_append (WP.mono (hc k hk t ht h9) fun t₁ ⟨h₁, h9₁⟩ => ?_)
-  refine wp_addi fun t₂ u₂ => wp_mov fun t₃ u₃ => wp_andiz fun t₄ u₄ z => WP.block_nil ⟨⟨hI _ t₁ t₄ h₁
-    (by rw [u₄.mem, u₃.mem, u₂.mem]) (by rw [u₄.rd, u₃.rd, u₂.rd]) (by rw [u₄.wr, u₃.wr, u₂.wr])
-    fun g a b => by rw [u₄.other g a, u₃.other g a, u₂.other g b], ?_⟩, ?_⟩
-  · rw [u₄.other _ (by decide), u₃.other _ (by decide), u₂.gpr, h9₁, sx1, ← BitVec.ofNat_add]; rfl
-  · rw [z, u₃.gpr, u₂.gpr, h9₁, sx1, ← BitVec.ofNat_add, and3_zf (by omega_using [hkp, hk])]
-    exact congrArg some (decide_eq_decide.mpr ⟨fun h => by omega_using [h, h4, hk], fun h => by omega_using [h, h4]⟩)
-
-/-- Code that never loads MXCSR keeps it. -/
-theorem wp_mxP {c : Prog isa} (h : c.allInstrs (fun i => !loadsMxcsr i) = true) {s : State} {Q : State → Prop}
-    (hw : WP isa c s fun t => t.mxcsr = s.mxcsr → Q t) : WP isa c s Q :=
-  WP.mono_mx h hw fun _ h₁ h₂ => h₁ h₂
+    WP isa (Wots.lanes init c) s (I 4) :=
+  WP.seq (WP.block_append (WP.mono h0 fun t ⟨h, hr⟩ => wp_mov fun t₁ u₁ => WP.block_nil
+    (WP.mono (laneLoop_ok h4 hkp (hI 0 t t₁ h u₁.mem u₁.rd u₁.wr fun g _ h₂ => u₁.other g h₂)
+      (by rw [u₁.gpr, hr]) hI hc) fun _ h => h.1)))
 
 theorem nm_lanes {init c : List Instr} (h₁ : init.all (fun i => !loadsMxcsr i) = true)
     (h₂ : c.all (fun i => !loadsMxcsr i) = true) :
     (Wots.lanes init c).allInstrs (fun i => !loadsMxcsr i) = true := by
-  simp only [Code.allInstrs_eq, Wots.lanes, instrs, List.all_append, h₁, h₂]; rfl
+  have h := nm_laneLoop h₂
+  rw [Code.allInstrs_eq] at h ⊢
+  simp only [Wots.lanes, instrs, List.all_append, h₁, h]; rfl
 
 /-! ## The layout, as numbers -/
 
