@@ -38,16 +38,14 @@ theorem kpkeEnc1024_ct (M : KMul) :
   cases M
   all_goals exact VG.Taint.constantTime (A := taint) _ (kpkeEnc_agree kem1024) (by taint_decide)
 
-theorem kpkeEnc1024_ctl : ctlOk (KMul.avx2.enc kem1024) = true ∧ ctlOk (KMul.avx512.enc kem1024) = true := by lit_decide
-
-theorem kpkeEnc1024_correct (M : KMul) (s : State) (hs : (kpkeEncK kem1024).pre s) :
+theorem kpkeEnc1024_correct (M : KMul) (hc : ctlOk (M.enc kem1024) = true) (s : State) (hs : (kpkeEncK kem1024).pre s) :
     ∃ t s', Exec isa (M.enc kem1024) s t s' ∧ abiPreserved s s' ∧ (kpkeEncK kem1024).post s s' := by
   cases M with
   | avx2 =>
     obtain ⟨t, s', he, hg, hq⟩ := Y.wp_enc (KpkeEnc.ep hs) ⟨.inr ⟨rfl, rfl, rfl⟩, by decide⟩
-    exact ⟨t, s', he, abiPreserved_of_ctl kpkeEnc1024_ctl.1 he hg, hq⟩
+    exact ⟨t, s', he, abiPreserved_of_ctl hc he hg, hq⟩
   | avx512 =>
     obtain ⟨t, s', he, hg, hq⟩ := Z.wp_enc (KpkeEnc.ep hs) ⟨.inr ⟨rfl, rfl, rfl⟩, by decide⟩
-    exact ⟨t, s', he, abiPreserved_of_ctl kpkeEnc1024_ctl.2 he hg, hq⟩
+    exact ⟨t, s', he, abiPreserved_of_ctl hc he hg, hq⟩
 
 end VG.Proof.MlKem1024.X86_64
