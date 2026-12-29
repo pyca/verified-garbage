@@ -41,14 +41,14 @@ variable (p : Params) (f : Fns)
 
 /-- The functions of the parameter set `p`, named `set`, over the `thash4`
 `t4` whose name ends with `t4sfx`, the code `wots` that computes four leaves
-with the `thash4` of a name, and the compression function `cCode` named
-`cName`: `vg_slhdsa_sha2_thash4_n16{t4sfx}`, `vg_slhdsa_sha2_wots4_n16{sfx}`,
-… as `Shake.Fns.ofVariant` names them for SHAKE. -/
-def Fns.ofVariant (sfx t4sfx : String) (t4 : Prog isa) (wots : String → Prog isa) (set : String) (cName : String) (cCode : Prog isa)
+with the `thash4` of a name, whose name ends with `wsfx`, and the compression
+function `cCode` named `cName`: `vg_slhdsa_sha2_thash4_n16{t4sfx}`,
+`vg_slhdsa_sha2_wots4_n16{wsfx}`, `vg_slhdsa_sha2_levels_n16{sfx}`, … as `Shake.Fns.ofVariant` names them for SHAKE. -/
+def Fns.ofVariant (sfx t4sfx wsfx : String) (t4 : Prog isa) (wots : String → Prog isa) (set : String) (cName : String) (cCode : Prog isa)
     (hs : Impl.Pbkdf2.Md.X86_64.Stream) : Fns where
   t4name := s!"vg_slhdsa_sha2_thash4_n{p.n}{t4sfx}"
   t4 := t4
-  wotsName := s!"vg_slhdsa_sha2_wots4_n{p.n}{sfx}"
+  wotsName := s!"vg_slhdsa_sha2_wots4_n{p.n}{wsfx}"
   wots := wots s!"vg_slhdsa_sha2_thash4_n{p.n}{t4sfx}"
   levelsName := s!"vg_slhdsa_sha2_levels_n{p.n}{sfx}"
   xmssName := s!"vg_slhdsa_sha2_xmss_{set}{sfx}"

@@ -57,6 +57,9 @@ structure Sha2Impl where
   /-- What the cleanup of a function that calls it needs of each function's
   code, at `level`. -/
   t4side : X86_64.Scrub.calleeSide T.code level.level 16 = true
+  /-- The suffix of the name of `wots`, which differs only where its code
+  over the same `thash4` does. -/
+  wsfx : String
   wots : String → Prog isa
   W : ∀ name, Wots4.WotsFn sha2_128s T (wots name)
   wside : ∀ name, X86_64.Scrub.calleeSide (wots name) level.level (Sha2Impl.room "w") = true
@@ -66,7 +69,7 @@ structure Sha2Impl where
 
 /-- The functions of the parameter set named `set` over the variant `V`. -/
 abbrev Sha2Impl.fns (V : Sha2Impl) (p : Spec.SlhDsa.Params) (set : String) : Impl.SlhDsa.X86_64.Sha2.Fns :=
-  Impl.SlhDsa.X86_64.Sha2.Fns.ofVariant p V.sfx V.T.sfx V.T.code V.wots set V.C.callee.name V.C.callee.code
+  Impl.SlhDsa.X86_64.Sha2.Fns.ofVariant p V.sfx V.T.sfx V.wsfx V.T.code V.wots set V.C.callee.name V.C.callee.code
     (Proof.Pbkdf2.Md.X86_64.Sha256.hash V.C).stream
 
 end VG.Proof.SlhDsa.X86_64

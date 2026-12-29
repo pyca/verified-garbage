@@ -21,7 +21,7 @@ open VG.X86_64.Scrub (calleeSide_mono)
 /-- The hashes with the scalar compression function, each chain of WOTS⁺ in
 one of four lanes, a lane at a time. -/
 def base : Sha2Impl :=
-  ⟨"", .sse, Thash4Sha2.base16, Thash4Sha2.base16.side,
+  ⟨"", .sse, Thash4Sha2.base16, Thash4Sha2.base16.side, "",
     fun name => Wots.wotsLeaves4 ⟨16, 35⟩ name Thash4Sha2.base16.code,
     fun name => Wots4.wotsFn WotsSha2.sz Thash4Sha2.base16 name,
     fun name => WotsSha2.side_seq (v := .sse) Thash4Sha2.base16.side name,
@@ -30,7 +30,7 @@ def base : Sha2Impl :=
 
 /-- The hashes with the SHA extensions, a lane at a time. -/
 def shani : Sha2Impl :=
-  ⟨"_shani", .sse, Thash4Sha2.shani16, Thash4Sha2.shani16.side,
+  ⟨"_shani", .sse, Thash4Sha2.shani16, Thash4Sha2.shani16.side, "",
     fun name => Wots.wotsLeaves4 ⟨16, 35⟩ name Thash4Sha2.shani16.code,
     fun name => Wots4.wotsFn WotsSha2.sz Thash4Sha2.shani16 name,
     fun name => WotsSha2.side_seq (v := .sse) Thash4Sha2.shani16.side name,
@@ -39,7 +39,7 @@ def shani : Sha2Impl :=
 
 /-- `V`, with the chains of WOTS⁺ 16 at a time with AVX-512. -/
 def withAvx512 (V : Sha2Impl) (sfx : String) (h : V.level = .sse) : Sha2Impl :=
-  ⟨sfx, .evex, V.T, calleeSide_mono (by rw [h]; decide) (Nat.le_refl _) V.t4side,
+  ⟨sfx, .evex, V.T, calleeSide_mono (by rw [h]; decide) (Nat.le_refl _) V.t4side, "_avx512",
     fun name => WotsSha2.avx512.wotsLeaves name V.T.code,
     fun name => Proof.SlhDsa.X86_64.WotsSha2.wotsFn Proof.SlhDsa.X86_64.WotsSha2.group_avx512 V.T name,
     fun name => WotsSha2.side_avx512 (calleeSide_mono (by rw [h]; decide) (Nat.le_refl _) V.t4side) name,
@@ -47,7 +47,7 @@ def withAvx512 (V : Sha2Impl) (sfx : String) (h : V.level = .sse) : Sha2Impl :=
 
 /-- `V`, with the chains of WOTS⁺ 8 at a time with AVX2. -/
 def withAvx2 (V : Sha2Impl) (sfx : String) (h : V.level = .sse) : Sha2Impl :=
-  ⟨sfx, .avx, V.T, calleeSide_mono (by rw [h]; decide) (Nat.le_refl _) V.t4side,
+  ⟨sfx, .avx, V.T, calleeSide_mono (by rw [h]; decide) (Nat.le_refl _) V.t4side, "_avx2",
     fun name => WotsSha2.avx2.wotsLeaves name V.T.code,
     fun name => Proof.SlhDsa.X86_64.WotsSha2.wotsFn Proof.SlhDsa.X86_64.WotsSha2.group_avx2 V.T name,
     fun name => WotsSha2.side_avx2 (calleeSide_mono (by rw [h]; decide) (Nat.le_refl _) V.t4side) name,

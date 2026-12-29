@@ -12,7 +12,7 @@ vg_slhdsa_sha2_128s_keygen_avx512_shani:
 	test byte ptr [rsp], 0
 	lea rax, {vg_slhdsa_sha2_thash4_n16_shani}
 	mov QWORD PTR [rsp+112], rax
-	lea rax, {vg_slhdsa_sha2_wots4_n16_avx512_shani}
+	lea rax, {vg_slhdsa_sha2_wots4_n16_avx512_s136}
 	mov QWORD PTR [rsp+120], rax
 	lea rax, {vg_sha256_compress_shani}
 	mov QWORD PTR [rsp+128], rax
@@ -91,7 +91,7 @@ vg_slhdsa_sha2_128s_sign_avx512_shani:
 	mov QWORD PTR [rsp+8], rax
 	lea rax, {vg_slhdsa_sha2_thash4_n16_shani}
 	mov QWORD PTR [rsp+16], rax
-	lea rax, {vg_slhdsa_sha2_wots4_n16_avx512_shani}
+	lea rax, {vg_slhdsa_sha2_wots4_n16_avx512_s136}
 	mov QWORD PTR [rsp+24], rax
 	lea rax, {vg_sha256_compress_shani}
 	mov QWORD PTR [rsp+32], rax
@@ -174,7 +174,7 @@ vg_slhdsa_sha2_128s_sign_deterministic_avx512_shani:
 	mov QWORD PTR [rsp+8], rax
 	lea rax, {vg_slhdsa_sha2_thash4_n16_shani}
 	mov QWORD PTR [rsp+16], rax
-	lea rax, {vg_slhdsa_sha2_wots4_n16_avx512_shani}
+	lea rax, {vg_slhdsa_sha2_wots4_n16_avx512_s136}
 	mov QWORD PTR [rsp+24], rax
 	lea rax, {vg_sha256_compress_shani}
 	mov QWORD PTR [rsp+32], rax
@@ -252,7 +252,7 @@ vg_slhdsa_sha2_128s_keygen_avx512:
 	test byte ptr [rsp], 0
 	lea rax, {vg_slhdsa_sha2_thash4_n16}
 	mov QWORD PTR [rsp+112], rax
-	lea rax, {vg_slhdsa_sha2_wots4_n16_avx512}
+	lea rax, {vg_slhdsa_sha2_wots4_n16_avx512_s136}
 	mov QWORD PTR [rsp+120], rax
 	lea rax, {vg_sha256_compress}
 	mov QWORD PTR [rsp+128], rax
@@ -331,7 +331,7 @@ vg_slhdsa_sha2_128s_sign_avx512:
 	mov QWORD PTR [rsp+8], rax
 	lea rax, {vg_slhdsa_sha2_thash4_n16}
 	mov QWORD PTR [rsp+16], rax
-	lea rax, {vg_slhdsa_sha2_wots4_n16_avx512}
+	lea rax, {vg_slhdsa_sha2_wots4_n16_avx512_s136}
 	mov QWORD PTR [rsp+24], rax
 	lea rax, {vg_sha256_compress}
 	mov QWORD PTR [rsp+32], rax
@@ -414,7 +414,7 @@ vg_slhdsa_sha2_128s_sign_deterministic_avx512:
 	mov QWORD PTR [rsp+8], rax
 	lea rax, {vg_slhdsa_sha2_thash4_n16}
 	mov QWORD PTR [rsp+16], rax
-	lea rax, {vg_slhdsa_sha2_wots4_n16_avx512}
+	lea rax, {vg_slhdsa_sha2_wots4_n16_avx512_s136}
 	mov QWORD PTR [rsp+24], rax
 	lea rax, {vg_sha256_compress}
 	mov QWORD PTR [rsp+32], rax
@@ -492,7 +492,7 @@ vg_slhdsa_sha2_128s_keygen_shani:
 	test byte ptr [rsp], 0
 	lea rax, {vg_slhdsa_sha2_thash4_n16_shani}
 	mov QWORD PTR [rsp+112], rax
-	lea rax, {vg_slhdsa_sha2_wots4_n16_shani}
+	lea rax, {vg_slhdsa_sha2_wots4_n16_s136}
 	mov QWORD PTR [rsp+120], rax
 	lea rax, {vg_sha256_compress_shani}
 	mov QWORD PTR [rsp+128], rax
@@ -560,7 +560,7 @@ vg_slhdsa_sha2_128s_sign_shani:
 	mov QWORD PTR [rsp+8], rax
 	lea rax, {vg_slhdsa_sha2_thash4_n16_shani}
 	mov QWORD PTR [rsp+16], rax
-	lea rax, {vg_slhdsa_sha2_wots4_n16_shani}
+	lea rax, {vg_slhdsa_sha2_wots4_n16_s136}
 	mov QWORD PTR [rsp+24], rax
 	lea rax, {vg_sha256_compress_shani}
 	mov QWORD PTR [rsp+32], rax
@@ -633,7 +633,7 @@ vg_slhdsa_sha2_128s_sign_deterministic_shani:
 	mov QWORD PTR [rsp+8], rax
 	lea rax, {vg_slhdsa_sha2_thash4_n16_shani}
 	mov QWORD PTR [rsp+16], rax
-	lea rax, {vg_slhdsa_sha2_wots4_n16_shani}
+	lea rax, {vg_slhdsa_sha2_wots4_n16_s136}
 	mov QWORD PTR [rsp+24], rax
 	lea rax, {vg_sha256_compress_shani}
 	mov QWORD PTR [rsp+32], rax
@@ -701,7 +701,7 @@ vg_slhdsa_sha2_128s_keygen_avx2:
 	test byte ptr [rsp], 0
 	lea rax, {vg_slhdsa_sha2_thash4_n16}
 	mov QWORD PTR [rsp+112], rax
-	lea rax, {vg_slhdsa_sha2_wots4_n16_avx2}
+	lea rax, {vg_slhdsa_sha2_wots4_n16_avx2_s136}
 	mov QWORD PTR [rsp+120], rax
 	lea rax, {vg_sha256_compress}
 	mov QWORD PTR [rsp+128], rax
@@ -764,7 +764,7 @@ vg_slhdsa_sha2_128s_sign_avx2:
 	mov QWORD PTR [rsp+8], rax
 	lea rax, {vg_slhdsa_sha2_thash4_n16}
 	mov QWORD PTR [rsp+16], rax
-	lea rax, {vg_slhdsa_sha2_wots4_n16_avx2}
+	lea rax, {vg_slhdsa_sha2_wots4_n16_avx2_s136}
 	mov QWORD PTR [rsp+24], rax
 	lea rax, {vg_sha256_compress}
 	mov QWORD PTR [rsp+32], rax
@@ -831,7 +831,7 @@ vg_slhdsa_sha2_128s_sign_deterministic_avx2:
 	mov QWORD PTR [rsp+8], rax
 	lea rax, {vg_slhdsa_sha2_thash4_n16}
 	mov QWORD PTR [rsp+16], rax
-	lea rax, {vg_slhdsa_sha2_wots4_n16_avx2}
+	lea rax, {vg_slhdsa_sha2_wots4_n16_avx2_s136}
 	mov QWORD PTR [rsp+24], rax
 	lea rax, {vg_sha256_compress}
 	mov QWORD PTR [rsp+32], rax
@@ -893,7 +893,7 @@ vg_slhdsa_sha2_128s_keygen:
 	test byte ptr [rsp], 0
 	lea rax, {vg_slhdsa_sha2_thash4_n16}
 	mov QWORD PTR [rsp+112], rax
-	lea rax, {vg_slhdsa_sha2_wots4_n16}
+	lea rax, {vg_slhdsa_sha2_wots4_n16_s136}
 	mov QWORD PTR [rsp+120], rax
 	lea rax, {vg_sha256_compress}
 	mov QWORD PTR [rsp+128], rax
@@ -961,7 +961,7 @@ vg_slhdsa_sha2_128s_sign:
 	mov QWORD PTR [rsp+8], rax
 	lea rax, {vg_slhdsa_sha2_thash4_n16}
 	mov QWORD PTR [rsp+16], rax
-	lea rax, {vg_slhdsa_sha2_wots4_n16}
+	lea rax, {vg_slhdsa_sha2_wots4_n16_s136}
 	mov QWORD PTR [rsp+24], rax
 	lea rax, {vg_sha256_compress}
 	mov QWORD PTR [rsp+32], rax
@@ -1034,7 +1034,7 @@ vg_slhdsa_sha2_128s_sign_deterministic:
 	mov QWORD PTR [rsp+8], rax
 	lea rax, {vg_slhdsa_sha2_thash4_n16}
 	mov QWORD PTR [rsp+16], rax
-	lea rax, {vg_slhdsa_sha2_wots4_n16}
+	lea rax, {vg_slhdsa_sha2_wots4_n16_s136}
 	mov QWORD PTR [rsp+24], rax
 	lea rax, {vg_sha256_compress}
 	mov QWORD PTR [rsp+32], rax

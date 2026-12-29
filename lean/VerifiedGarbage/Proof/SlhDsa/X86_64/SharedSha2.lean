@@ -32,25 +32,34 @@ without `V`'s suffix (`stripSfx`), so that every implementation shares them.
 namespace VG.Proof.SlhDsa.X86_64.Shared
 
 open VG VG.X86_64 VG.X86_64.Scrub
-open VG.Impl.SlhDsa.X86_64.Shared (slotCL sha2Targets sha2Names sha2TargetsV sha2NamesV sha2TargetsKG sha2NamesKG
+open VG.Impl.SlhDsa.X86_64.Shared (sha2Wots sha2Targets sha2Names sha2TargetsV sha2NamesV sha2TargetsKG sha2NamesKG
   slotSha2 signBodyNameSha2 signBodySlottedSha2)
 open VG.Impl.Scrub.X86_64 (VecLevel)
 open VG.Spec.SlhDsa
 
-/-- `ts` lists the slots of the functions `ns`, consecutive from the first. -/
-def Consec (ts : Nat → List (String × Nat)) (ns : List String) : Prop :=
-  ∀ j, ts j = ns.zipIdx.map fun (t, i) => (t, j + 8 * i)
+/-- `ts` and `ws` name slots of the functions `ns`, which are consecutive from the first. -/
+structure Consec (ws : Nat → List (String × String × Nat)) (ts : Nat → List (String × Nat)) (ns : List String) : Prop where
+  ws : ∀ j, ∀ e ∈ ws j, (e.2.1, e.2.2) ∈ ns.zipIdx.map fun (t, i) => (t, j + 8 * i)
+  ts : ∀ j, ∀ e ∈ ts j, e ∈ ns.zipIdx.map fun (t, i) => (t, j + 8 * i)
 
-theorem consec_sign (f : Impl.SlhDsa.X86_64.Sha2.Fns) : Consec (sha2Targets f) (sha2Names f) := fun _ => rfl
-theorem consec_verify (f : Impl.SlhDsa.X86_64.Sha2.Fns) : Consec (sha2TargetsV f) (sha2NamesV f) := fun _ => rfl
-theorem consec_keyGen (f : Impl.SlhDsa.X86_64.Sha2.Fns) : Consec (sha2TargetsKG f) (sha2NamesKG f) := fun _ => rfl
+theorem consec_sign (f : Impl.SlhDsa.X86_64.Sha2.Fns) : Consec (sha2Wots f) (sha2Targets f) (sha2Names f) :=
+  ⟨fun _ _ h => by obtain rfl := List.mem_singleton.mp h; exact .tail _ (.head _), fun _ _ h => by
+    simp only [sha2Targets, List.mem_cons, List.not_mem_nil, or_false] at h
+    rcases h with rfl | rfl | rfl | rfl <;> simp [sha2Names, List.zipIdx]⟩
+
+theorem consec_verify (f : Impl.SlhDsa.X86_64.Sha2.Fns) : Consec (fun _ => []) (sha2TargetsV f) (sha2NamesV f) :=
+  ⟨fun _ _ h => absurd h List.not_mem_nil, fun _ _ h => h⟩
+
+theorem consec_keyGen (f : Impl.SlhDsa.X86_64.Sha2.Fns) : Consec (sha2Wots f) (sha2TargetsKG f) (sha2NamesKG f) :=
+  ⟨fun _ _ h => by obtain rfl := List.mem_singleton.mp h; exact .tail _ (.head _), fun _ _ h => by
+    simp only [sha2TargetsKG, List.mem_cons, List.not_mem_nil, or_false] at h
+    rcases h with rfl | rfl <;> simp [sha2NamesKG, List.zipIdx]⟩
 
 /-- The slots of SHA2's implementation are where `forwardS` and `forwardAt`
 put them, after the functions `xs`. -/
-theorem sha2_slots {ts : Nat → List (String × Nat)} {ns : List String} (h : Consec ts ns) (m : Nat) (xs : List String) :
-    ∀ t j, (t, j) ∈ ts (8 * (m + xs.length + 1)) → (j, t) ∈ slotOffs m (xs ++ ns) := by
-  intro t j hm
-  rw [h, List.mem_map] at hm
+theorem sha2_slots (ns : List String) (m : Nat) (xs : List String) {t : String} {j : Nat}
+    (hm : (t, j) ∈ ns.zipIdx.map fun (t, i) => (t, 8 * (m + xs.length + 1) + 8 * i)) : (j, t) ∈ slotOffs m (xs ++ ns) := by
+  rw [List.mem_map] at hm
   obtain ⟨⟨t', i⟩, hi, he⟩ := hm
   simp only [Prod.mk.injEq] at he
   obtain ⟨rfl, rfl⟩ := he
@@ -61,10 +70,10 @@ theorem sha2_slots {ts : Nat → List (String × Nat)} {ns : List String} (h : C
   · simp only [Prod.mk.injEq, and_true]; omega
 
 /-- `slotSha2` makes the calls of SHA2's implementation calls through its slots. -/
-theorem slotSha2_slotted {ts : Nat → List (String × Nat)} {ns : List String} (h : Consec ts ns) (sfx : String) (m : Nat)
-    (xs : List String) (c : Prog isa) :
-    Slotted (slotOffs m (xs ++ ns)) 0 c (slotSha2 ts sfx (8 * (m + xs.length + 1)) c) :=
-  slotCL_slotted (sha2_slots h m xs) c 0
+theorem slotSha2_slotted {ws : Nat → List (String × String × Nat)} {ts : Nat → List (String × Nat)} {ns : List String}
+    (h : Consec ws ts ns) (sfx : String) (m : Nat) (xs : List String) (c : Prog isa) :
+    Slotted (slotOffs m (xs ++ ns)) 0 c (slotSha2 ws ts sfx (8 * (m + xs.length + 1)) c) :=
+  slotCW_slotted (fun _ _ _ e => sha2_slots ns m xs (h.ws _ _ e)) (fun _ _ e => sha2_slots ns m xs (h.ts _ _ e)) c 0
 
 /-! ## What the shared code is verified as calling by name -/
 
@@ -130,7 +139,7 @@ theorem keyGenSha2_scrubbed.body (V : Sha2Impl) :
       (keyGenSha2_128sApi.contract (X86_64.abi.withFns (sha2NamesKG (V.fns sha2_128s "128s"))) 192) 0 :=
   verifiedScrubbedSlottedR (sig := keyGenSig sha2_128s) (stack := 48) (bytes := 136) (j := 14) V.level
     (KeyGenSha2.keyGen_verified V.T (f := V.fns sha2_128s "128s") rfl (V.W _) V.hso V.C.okS V.C.mxcsr (by have := V.T.stack_le; omega) (by decide))
-    (slotCL_slotted (sha2_slots (consec_keyGen _) 14 []) _ 0) (KeyGen.spSafe_of_nosp (KeyGenSha2.keyGen_nosp V "128s")) (keyGen2_side V)
+    (slotSha2_slotted (consec_keyGen _) _ 14 [] _) (KeyGen.spSafe_of_nosp (KeyGenSha2.keyGen_nosp V "128s")) (keyGen2_side V)
     (by show 4 ≤ 6; decide) rfl (by show 8 * (14 + 3) ≤ 136 ∧ 136 < 4096 ∧ 136 % 8 = 0; decide) (by decide)
     (fun vs m₁ m₂ hl _ h => by
       match vs, hl with
@@ -182,8 +191,8 @@ theorem keyGenSha2_scrubbed (V : Sha2Impl) :
   unfold keyGenContract at hb hs ⊢
   unfold Impl.SlhDsa.X86_64.Shared.keyGenSha2.body at hb
   unfold Impl.SlhDsa.X86_64.Shared.keyGenSha2
-  exact framedSlottedR (stack := 48) (bytes := 136) hb (slotCL_slotted (sha2_slots (consec_keyGen _) 14 []) _ 0)
-    ((slotCL_slotted (sha2_slots (consec_keyGen _) 14 []) _ 0).all (fun _ => rfl) (KeyGen.spSafe_of_nosp (KeyGenSha2.keyGen_nosp V "128s")))
+  exact framedSlottedR (stack := 48) (bytes := 136) hb (slotSha2_slotted (consec_keyGen _) _ 14 [] _)
+    ((slotSha2_slotted (consec_keyGen _) _ 14 [] _).all (fun _ => rfl) (KeyGen.spSafe_of_nosp (KeyGenSha2.keyGen_nosp V "128s")))
     (keyGen2_side V) (PostOut.withFns (postOut_of_local_pre ScrubAbi.plain (fun vs m m₁ m₂ r hl _ hb h => by
       match vs, hl with
       | [seeds, sk, pk, sc], _ =>
@@ -198,7 +207,7 @@ theorem keyGenSha2_spSafe (V : Sha2Impl) :
     (Impl.SlhDsa.X86_64.Shared.keyGenSha2 V.level sha2_128s (V.fns sha2_128s "128s") "128s" V.sfx).all
       (fun i => !isa.writesSp i) = true := by
   unfold Impl.SlhDsa.X86_64.Shared.keyGenSha2
-  exact VG.X86_64.Scrub.framed_spSafe (scrubKs_spSafe (forwardAt_spSafe ((slotCL_slotted (sha2_slots (consec_keyGen _) 14 []) _ 0).all (fun _ => rfl)
+  exact VG.X86_64.Scrub.framed_spSafe (scrubKs_spSafe (forwardAt_spSafe ((slotSha2_slotted (consec_keyGen _) _ 14 [] _).all (fun _ => rfl)
     (KeyGen.spSafe_of_nosp (KeyGenSha2.keyGen_nosp V "128s")))))
 
 /-! ## Signing -/
