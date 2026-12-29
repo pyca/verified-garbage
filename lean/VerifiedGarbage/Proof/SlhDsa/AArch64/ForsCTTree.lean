@@ -142,7 +142,7 @@ section
 variable {S SG AU : Addr} {L dA tt V4 idx : Nat} {pk a16 : List Byte} {sp : BitVec 64} {u : State}
 
 theorem TPre.tbc (hz : Sz p) (hA : As p) (hsa : s p.a < p.a) (h : TPre p S SG AU L dA tt V4 idx pk a16 sp u) :
-    WP isa (.block (tbList p.n p.a)) u (TBC p S AU pk a16 u) :=
+    WP isa (tbCode p.n p.len p.a) u (TBC p S AU pk a16 u) :=
   tbc_ok hz hA.facts.2.2.1 hsa h.x19 h.kp h.x21 h.idx h.x24 h.x27 h.V h.scr h.wG h.AU h.dA h.Gf h.fit h.Gd h.env
     (by rw [h.sp]; exact h.sp_le) (by rw [h.sp]; exact h.stk) (by rw [h.sp]; exact h.stkG)
 
@@ -184,10 +184,10 @@ theorem top_ct (hz : Sz p) (hA : As p) {t4name ln : String} {t4 : Prog isa}
     refine relSeq (B₁ := RB S tt sp) (B₂ := RB S tt sp) ?_
       (fun u hu => WP.seq (WP.mono (hu.tbc hz hA hsa) fun v hv => tbc_call hL hLd hu hv))
       (fun u hu => WP.seq (WP.mono (hu.tbc hz hA hsa) fun v hv => tbc_call hL hLd hu hv)) hrb
-    refine relSeq (c₁ := .block (tbList p.n p.a))
+    refine relSeq (c₁ := tbCode p.n p.len p.a)
       (B₁ := fun v => ∃ u, TPre p S SG AU L dA tt V4 idx₁ pk₁ a₁ sp u ∧ TBC p S AU pk₁ a₁ u v)
       (B₂ := fun v => ∃ u, TPre p S SG AU L dA tt V4 idx₂ pk₂ a₂ sp u ∧ TBC p S AU pk₂ a₂ u v)
-      (ct_top hA fun a b ⟨ha, hb⟩ => ⟨by rw [ha.sp, hb.sp], fun r hr => by
+      (ct_top hz hA fun a b ⟨ha, hb⟩ => ⟨by rw [ha.sp, hb.sp], fun r hr => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
         rcases hr with rfl | rfl | rfl
         · rw [ha.x19, hb.x19]

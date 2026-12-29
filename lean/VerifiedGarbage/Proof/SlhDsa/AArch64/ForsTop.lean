@@ -31,17 +31,117 @@ open VG.Proof.SlhDsa.X86_64.Fors (node sib acc up_node pick_eq)
 
 variable {p : Params}
 
-/-- The first block of `topHeights` for `s < a`. -/
+/-! ## The subtree roots copied -/
+
+/-- The state before a pass of `copyRoots` with `m` of `N` left, from `s`. -/
+structure CR (N : Nat) (S : Addr) (s : State) (m : Nat) (u : State) : Prop where
+  h1 : 1 ≤ m
+  hN : m ≤ N
+  x9 : u.gpr .x9 = at' S (16 * (N - m))
+  keep : Keep [.x9, .x10, .x14] s u
+  frame : Frame [⟨at' S Layout.oN, 16 * N⟩] s.mem u.mem
+  bytes : ∀ j < 16 * (N - m), u.mem (at' S Layout.oN + BitVec.ofNat 64 j) = s.mem (at' S Layout.oRoots + BitVec.ofNat 64 j)
+
+/-- What `copyRoots` leaves. -/
+abbrev CRQ (N : Nat) (S : Addr) (s u : State) : Prop :=
+  Keep [.x9, .x10, .x14] s u ∧ Frame [⟨at' S Layout.oN, 16 * N⟩] s.mem u.mem ∧
+    bytesAt u.mem (at' S Layout.oN) (16 * N) = bytesAt s.mem (at' S Layout.oRoots) (16 * N)
+
+theorem copyRoots_step {N : Nat} (hN : N ≤ 64) {S : Addr} {s : State} (h19 : s.gpr .x19 = S)
+    (hw : (⟨S, 65536⟩ : Region) ∈ s.wr) (m : Nat) (u : State) (hu : CR N S s m u) :
+    WP isa (.block (Impl.SlhDsa.AArch64.copyWords .x9 Layout.oN .x9 Layout.oRoots 2 ++
+        ([.addImm .x .x9 .x9 16, .sub .x .x10 .x9 .x19, .subImm .x .x10 .x10 (16 * N)] : List Instr))) u
+      fun u' => isa.eval (.nonzero .x .x10) u' = some (decide (m ≠ 1)) ∧
+        (decide (m ≠ 1) = false → CRQ N S s u') ∧ (decide (m ≠ 1) = true → m - 1 < m ∧ CR N S s (m - 1) u') := by
+  have h1 := hu.h1
+  have hmN := hu.hN
+  have eN : Layout.oN = 12480 := rfl
+  have eR : Layout.oRoots = 29120 := rfl
+  have hw' : (⟨S, 65536⟩ : Region) ∈ u.wr := by rw [hu.keep.wr]; exact hw
+  have hD : u.gpr .x9 + BitVec.ofNat 64 Layout.oN = at' S (Layout.oN + 16 * (N - m)) := by
+    rw [hu.x9, at_add, Nat.add_comm]
+  have hS : u.gpr .x9 + BitVec.ofNat 64 Layout.oRoots = at' S (Layout.oRoots + 16 * (N - m)) := by
+    rw [hu.x9, at_add, Nat.add_comm]
+  refine copyWords_ok ⟨by decide, by decide, by decide, by decide,
+      by rw [hS]; exact in_scr' hw' (by rw [eR]; omega), by rw [hD]; exact in_scr hw' (by rw [eN]; omega),
+      by rw [hD, hS]; exact disj_scr S (by rw [eN, eR]; omega) (by rw [eN]; omega) (by rw [eR]; omega)⟩
+    fun t₁ k₁ f₁ c₁ => ?_
+  rw [hD] at f₁ c₁
+  rw [hS] at c₁
+  refine MlKem.AArch64.wp_addImm (by decide) fun s₁ o₁ e₁ => MlKem.AArch64.wp_sub fun s₂ o₂ e₂ =>
+    MlKem.AArch64.wp_subImm (by omega) fun s₃ o₃ e₃ => WP.block_nil ?_
+  have O : Only [.x9, .x10] t₁ s₃ := ((o₁.trans o₂).trans o₃).mono (by simp)
+  have K : Keep [.x9, .x10, .x14] s s₃ := ((hu.keep.trans k₁).trans O.keep).mono (by simp)
+  have h9 : s₃.gpr .x9 = at' S (16 * (N - m + 1)) := by
+    rw [o₃.get .x9, o₂.get .x9, e₁, k₁.get .x9, hu.x9, at_add]; congr 1
+  have h10 : s₃.gpr .x10 = BitVec.ofNat 64 (16 * (N - m + 1)) - BitVec.ofNat 64 (16 * N) := by
+    rw [e₃, e₂, ← o₂.get .x9, ← o₃.get .x9, h9, o₁.get .x19, k₁.get .x19, hu.keep.get .x19, h19, at',
+      BitVec.add_comm, BitVec.add_sub_cancel]
+  have hf : Frame [⟨at' S Layout.oN, 16 * N⟩] s.mem s₃.mem := by
+    rw [O.mem]
+    refine hu.frame.trans (f₁.sub fun r hr => ?_)
+    simp only [List.mem_singleton] at hr; subst hr
+    refine ⟨_, List.mem_singleton_self _, ?_⟩
+    rw [← at_add]; exact Offset.sub_base _ (by omega)
+  have hb : ∀ j < 16 * (N - m + 1), s₃.mem (at' S Layout.oN + BitVec.ofNat 64 j) =
+      s.mem (at' S Layout.oRoots + BitVec.ofNat 64 j) := by
+    intro j hj
+    rw [O.mem]
+    by_cases hj' : j < 16 * (N - m)
+    · rw [← hu.bytes j hj']
+      refine f₁.bytes (R := ⟨at' S Layout.oN, 16 * (N - m)⟩) (fun r hr => ?_) (by show 16 * (N - m) ≤ 2 ^ 64; omega) hj'
+      simp only [List.mem_singleton] at hr; subst hr
+      exact disj_scr S (by rw [eN]; omega) (by rw [eN]; omega) (by rw [eN]; omega)
+    · have e := congrArg (fun l => l.getD (j - 16 * (N - m)) 0) c₁
+      simp only [bytesAt_getD _ _ (show j - 16 * (N - m) < 8 * 2 by omega), at_add,
+        show ∀ o, o + 16 * (N - m) + (j - 16 * (N - m)) = o + j by omega] at e
+      rw [at_add, e, ← at_add]
+      refine hu.frame.bytes (R := ⟨at' S Layout.oRoots, 16 * N⟩) (fun r hr => ?_) (by show 16 * N ≤ 2 ^ 64; omega)
+        (by show j < 16 * N; omega)
+      simp only [List.mem_singleton] at hr; subst hr
+      exact disj_scr S (by rw [eN, eR]; omega) (by rw [eR]; omega) (by rw [eN]; omega)
+  have hev : isa.eval (.nonzero .x .x10) s₃ = some (decide (m ≠ 1)) := by
+    rw [MlKem.AArch64.eval_nonzero, h10]
+    refine congrArg some ?_
+    rw [MlKem.AArch64.ne_zero_iff]
+    refine decide_eq_decide.mpr ?_
+    simp only [BitVec.toNat_sub, BitVec.toNat_ofNat]
+    omega
+  refine ⟨hev, fun hd => ?_, fun hd => ?_⟩
+  · have hm : m = 1 := by simpa using hd
+    rw [show N - m + 1 = N by omega] at hb
+    exact ⟨K, hf, bytesAt_ext hb⟩
+  · have hm : m ≠ 1 := by simpa using hd
+    have e : N - m + 1 = N - (m - 1) := by omega
+    exact ⟨by omega, by omega, by omega, e ▸ h9, K, hf, e ▸ hb⟩
+
+theorem copyRoots_ok {n l a N : Nat} (hn : 2 ^ (a - s a) * n = 16 * N) (h1 : 1 ≤ N) (hN : N ≤ 64) {S : Addr} {u : State}
+    (h19 : u.gpr .x19 = S) (hw : (⟨S, 65536⟩ : Region) ∈ u.wr) :
+    WP isa (Impl.SlhDsa.AArch64.Fors.copyRoots ⟨n, l⟩ a) u (CRQ N S u) := by
+  unfold Impl.SlhDsa.AArch64.Fors.copyRoots
+  rw [show 2 ^ (a - s a) * (⟨n, l⟩ : Layout).n = 16 * N from hn]
+  refine WP.seq (MlKem.AArch64.wp_addImm (by decide) fun t o e => WP.block_nil ?_)
+  refine wpLoop _ _ (copyRoots_step hN h19 hw) N ⟨h1, Nat.le_refl _, ?_, o.keep.mono (by simp), ?_, fun j hj => ?_⟩
+  · rw [e, h19, Nat.sub_self]
+  · rw [o.mem]; exact Frame.refl _ _
+  · rw [Nat.sub_self] at hj; exact absurd hj (Nat.not_lt_zero _)
+
+/-! ## The heights -/
+
+/-- What `topHeights` runs before the call for `s < a`, after the copy. -/
 abbrev tbList (n a : Nat) : List Instr :=
-  Impl.SlhDsa.AArch64.copyWords .x19 Layout.oN .x19 Layout.oRoots (2 ^ (a - s a) * n / 8) ++
-    ([.addImm .x .x10 .x24 (n + s a * n)] : List Instr) ++
+  ([.addImm .x .x10 .x24 (n + s a * n)] : List Instr) ++
     Impl.SlhDsa.AArch64.Tree.setParams (.imm 0) (.reg .x27) (.imm 3) (.reg .x20) ++
     ([Impl.SlhDsa.AArch64.Thash4.mov .x0 .x19] : List Instr) ++ Impl.SlhDsa.AArch64.lea .x1 .x19 Layout.oN ++
     Impl.SlhDsa.AArch64.movV .x2 (2 ^ (a - s a)) ++
     ([.movz .x .x3 (BitVec.ofNat 16 (s a)) 0, Impl.SlhDsa.AArch64.Thash4.mov .x4 .x10,
       Impl.SlhDsa.AArch64.Thash4.mov .x5 .x21] : List Instr)
 
-/-- The registers the first block writes. -/
+/-- What `topHeights` runs before the call for `s < a`. -/
+abbrev tbCode (n l a : Nat) : Prog isa :=
+  .seq (Impl.SlhDsa.AArch64.Fors.copyRoots ⟨n, l⟩ a) (.block (tbList n a))
+
+/-- The registers `tbCode` writes. -/
 abbrev tbRegs : List Reg := [.x0, .x1, .x2, .x3, .x4, .x5, .x9, .x10, .x14]
 
 /-- After the first block of `topHeights`, before the call of `levels`. -/
@@ -64,30 +164,30 @@ theorem pow_as_le {a : Nat} (ha : a ≤ 14) : 2 ^ (a - s a) ≤ 32 :=
   calc 2 ^ (a - s a) ≤ 2 ^ 5 := Nat.pow_le_pow_right (by decide) (by simp only [Impl.SlhDsa.AArch64.Fors.s]; omega)
     _ = 32 := rfl
 
-theorem tb_ok (hz : Sz p) (ha : p.a ≤ 14) {u : State} {S : Addr} (h19 : u.gpr .x19 = S)
+theorem tb_ok (hz : Sz p) (ha : p.a ≤ 14) (hsa : s p.a < p.a) {u : State} {S : Addr} (h19 : u.gpr .x19 = S)
     (hwS : (⟨S, 65536⟩ : Region) ∈ u.wr) {Q : State → Prop} (k : ∀ v, TB u v S p.n p.a → Q v) :
-    WP isa (.block (tbList p.n p.a)) u Q := by
+    WP isa (tbCode p.n p.len p.a) u Q := by
   have hn32 := hz.n32
   have hs9 := s_le9 p.a
   have hU := pow_as_le ha
   have hsn : s p.a * p.n ≤ 9 * 32 := Nat.mul_le_mul hs9 hn32
   have hUn : 2 ^ (p.a - s p.a) * p.n ≤ 1024 := by have := Nat.mul_le_mul hU hn32; omega
-  have e8 : 8 * (2 ^ (p.a - s p.a) * p.n / 8) = 2 ^ (p.a - s p.a) * p.n :=
-    Nat.mul_div_cancel' (Nat.dvd_mul_left_of_dvd (by have := hz.n8; omega) _)
   have eN : Layout.oN = 12480 := rfl
-  have eR : Layout.oRoots = 29120 := rfl
+  obtain ⟨N, hNn⟩ : ∃ N, 2 ^ (p.a - s p.a) * p.n = 16 * N :=
+    ⟨2 ^ (p.a - s p.a - 1) * (p.n / 8), by
+      rw [show 16 * (2 ^ (p.a - s p.a - 1) * (p.n / 8)) = 2 ^ (p.a - s p.a - 1) * 2 * (8 * (p.n / 8)) by
+          rw [Nat.mul_assoc, ← Nat.mul_assoc 2 8, Nat.mul_left_comm],
+        ← Nat.pow_succ, Nat.mul_div_cancel' (Nat.dvd_of_mod_eq_zero hz.n8), show (p.a - s p.a - 1).succ = p.a - s p.a by omega]⟩
+  have h1N : 1 ≤ N := by
+    have : 0 < 2 ^ (p.a - s p.a) * p.n := Nat.mul_pos (Nat.two_pow_pos _) (by have := hz.n16; omega)
+    omega
+  refine WP.seq (WP.mono (copyRoots_ok hNn h1N (by omega) h19 hwS) fun t₁ ⟨k₁, f₁, c₁⟩ => ?_)
+  rw [← hNn] at f₁ c₁
   rw [tbList]
   generalize hMV : Impl.SlhDsa.AArch64.movV .x2 (2 ^ (p.a - s p.a)) = MV
   generalize hLE : Impl.SlhDsa.AArch64.lea .x1 .x19 Layout.oN = LE
   simp only [Impl.SlhDsa.AArch64.Tree.setParams, Impl.SlhDsa.AArch64.Tree.Src.mov, Impl.SlhDsa.AArch64.Tree.var,
     Impl.SlhDsa.AArch64.Thash4.mov, List.append_assoc, List.cons_append, List.nil_append]
-  refine copyWords_ok ⟨by decide, by decide, ⟨by rw [eR] <;> omega, by rw [eR] <;> omega⟩,
-      ⟨by rw [eN] <;> omega, by rw [eN] <;> omega⟩,
-      by rw [h19, e8]; exact in_scr' hwS (by rw [eR]; omega),
-      by rw [h19, e8]; exact in_scr hwS (by rw [eN]; omega),
-      by rw [h19, e8]; exact disj_scr S (by rw [eN, eR]; omega) (by rw [eN]; omega) (by rw [eR]; omega)⟩
-    fun t₁ k₁ f₁ c₁ => ?_
-  rw [h19, e8] at f₁ c₁
   have g19₁ : t₁.gpr .x19 = S := by rw [k₁.get .x19, h19]
   have hw₁ : (⟨S, 65536⟩ : Region) ∈ t₁.wr := by rw [k₁.wr]; exact hwS
   refine MlKem.AArch64.wp_addImm (by omega) fun t₂ o₂ e₂ => movV_ok (by decide) fun t₃ o₃ e₃ => ?_
@@ -184,12 +284,12 @@ theorem tbc_ok (hz : Sz p) (ha : p.a ≤ 14) (hsa : s p.a < p.a) {S SG AU : Addr
     (hGd : Region.Disjoint ⟨SG, L⟩ ⟨S, Layout.oSigTmp⟩) (hE : Env p u.mem S pk a16)
     (hsp : t4Stack ≤ u.sp.toNat) (hstk : (below u.sp t4Stack).Disjoint ⟨S, scratchLen⟩)
     (hstkG : (below u.sp t4Stack).Disjoint ⟨SG, L⟩) :
-    WP isa (.block (tbList p.n p.a)) u (TBC p S AU pk a16 u) := by
+    WP isa (tbCode p.n p.len p.a) u (TBC p S AU pk a16 u) := by
   have hn32 := hz.n32
   have hs9 := s_le9 p.a
   have hU := pow_as_le ha
   have eN : Layout.oN = 12480 := rfl
-  refine tb_ok hz ha h19 hw fun v hv => ?_
+  refine tb_ok hz ha hsa h19 hw fun v hv => ?_
   have hve : Env p v.mem S pk a16 := env_keep hn32 hE hv.frame (fun r hr k hk => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl

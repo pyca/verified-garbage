@@ -34,7 +34,7 @@ jobs:
       contents: read
       pull-requests: write
     steps:
-      - uses: $/.github/actions/checkout
+      - uses: pyca/actions/checkout@main
         timeout-minutes: 5
         with:
           sparse-checkout: ci/conflict_comments.py

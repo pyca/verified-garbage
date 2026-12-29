@@ -27,14 +27,14 @@ theorem jointFixedPoint_ok (c : Joint.Cfg) {s : State} {base T : Addr} {size a :
     (hx1 : c.K.E.x≠c.onep) (hy1 : c.K.E.y≠c.onep)
     (hOne : c.onep∈V) (hOneVal : E c.onep=1)
     (hr : ∀ i<8, InRegions (s.rd++s.wr)
-      (T+BitVec.ofNat 64 (128*(a-1))+BitVec.ofNat 64 (8*i)) 8)
+      (T+BitVec.ofNat 64 (64*(a-1))+BitVec.ofNat 64 (8*i)) 8)
     (hout : ∀ i<8, ∀ b<8, size≤ofs base
-      (T+BitVec.ofNat 64 (128*(a-1))+BitVec.ofNat 64 (8*i)+BitVec.ofNat 64 b))
-    (hxy : wordsVal s.mem (T+BitVec.ofNat 64 (128*(a-1))) 0 4<C.p ∧
-      wordsVal s.mem (T+BitVec.ofNat 64 (128*(a-1))) 32 4<C.p)
+      (T+BitVec.ofNat 64 (64*(a-1))+BitVec.ofNat 64 (8*i)+BitVec.ofNat 64 b))
+    (hxy : wordsVal s.mem (T+BitVec.ofNat 64 (64*(a-1))) 0 4<C.p ∧
+      wordsVal s.mem (T+BitVec.ofNat 64 (64*(a-1))) 32 4<C.p)
     {P : Point C} (hJ : InvJ C
-      (toM C.p (2^256) (wordsVal s.mem (T+BitVec.ofNat 64 (128*(a-1))) 0 4))
-      (toM C.p (2^256) (wordsVal s.mem (T+BitVec.ofNat 64 (128*(a-1))) 32 4)) 1 P) :
+      (toM C.p (2^256) (wordsVal s.mem (T+BitVec.ofNat 64 (64*(a-1))) 0 4))
+      (toM C.p (2^256) (wordsVal s.mem (T+BitVec.ofNat 64 (64*(a-1))) 32 4)) 1 P) :
     WP isa (.block (Joint.fixedLoad c)) s fun t =>
       ProgKeep c.K.M base [c.K.E.x,c.K.E.y,c.K.E.z] s t ∧
       Inv c.K.M base size C.p Sl ([c.K.E.x,c.K.E.y,c.K.E.z]++V) (tmv C c.K.M.n base t) t ∧

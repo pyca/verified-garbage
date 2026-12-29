@@ -14,64 +14,30 @@ vg_slhdsa_sha2_wots4_chains_n16_avx512:
 	mov r12, rsi
 	mov r15, rcx
 	mov QWORD PTR [rbx+2448], rdx
-	mov r10, r12
-	add r10, 0
-	mov eax, r10d
-	bswap eax
-	mov DWORD PTR [rbx+3332], eax
-	mov eax, r10d
-	bswap eax
-	mov DWORD PTR [rbx+3844], eax
-	mov eax, 16777216
-	mov DWORD PTR [rbx+3840], eax
-	mov eax, 0
-	mov DWORD PTR [rbx+3848], eax
-	mov eax, 0
-	mov DWORD PTR [rbx+3852], eax
-	mov r10, r12
-	add r10, 1
-	mov eax, r10d
-	bswap eax
-	mov DWORD PTR [rbx+3460], eax
-	mov eax, r10d
-	bswap eax
-	mov DWORD PTR [rbx+6052], eax
-	mov eax, 16777216
-	mov DWORD PTR [rbx+6048], eax
-	mov eax, 0
-	mov DWORD PTR [rbx+6056], eax
-	mov eax, 0
-	mov DWORD PTR [rbx+6060], eax
-	mov r10, r12
-	add r10, 2
-	mov eax, r10d
-	bswap eax
-	mov DWORD PTR [rbx+3588], eax
-	mov eax, r10d
-	bswap eax
-	mov DWORD PTR [rbx+8260], eax
-	mov eax, 16777216
-	mov DWORD PTR [rbx+8256], eax
-	mov eax, 0
-	mov DWORD PTR [rbx+8264], eax
-	mov eax, 0
-	mov DWORD PTR [rbx+8268], eax
-	mov r10, r12
-	add r10, 3
-	mov eax, r10d
-	bswap eax
-	mov DWORD PTR [rbx+3716], eax
-	mov eax, r10d
-	bswap eax
-	mov DWORD PTR [rbx+10468], eax
-	mov eax, 16777216
-	mov DWORD PTR [rbx+10464], eax
-	mov eax, 0
-	mov DWORD PTR [rbx+10472], eax
-	mov eax, 0
-	mov DWORD PTR [rbx+10476], eax
 	mov r13d, 0
+	mov r11, rbx
+	mov r10, rbx
+	mov r9, r12
 20:
+	mov eax, r9d
+	bswap eax
+	mov DWORD PTR [r11+3332], eax
+	mov eax, r9d
+	bswap eax
+	mov DWORD PTR [r10+3844], eax
+	mov eax, 16777216
+	mov DWORD PTR [r10+3840], eax
+	mov eax, 0
+	mov DWORD PTR [r10+3848], eax
+	mov eax, 0
+	mov DWORD PTR [r10+3852], eax
+	add r11, 128
+	add r10, 2208
+	add r9, 1
+	mov rax, r9
+	and rax, 3
+	jne 20b
+21:
 	mov r8, rbx
 	add r8, 63
 	and r8, -64
@@ -119,7 +85,7 @@ vg_slhdsa_sha2_wots4_chains_n16_avx512:
 	vpbroadcastd zmm8, DWORD PTR [r8+192]
 	vmovdqu32 ZMMWORD PTR [r8+192], zmm8
 	mov r10d, 0
-21:
+22:
 	mov rax, r10
 	and rax, 3
 	add rax, r12
@@ -134,8 +100,8 @@ vg_slhdsa_sha2_wots4_chains_n16_avx512:
 	mov DWORD PTR [r8+r10*4+1344], eax
 	add r10, 1
 	cmp r10, 16
-	jne 21b
-22:
+	jne 22b
+23:
 	call {vg_slhdsa_sha2_hash_n16_avx512}
 	vmovdqu32 zmm9, ZMMWORD PTR [r8+1408]
 	vpbroadcastd zmm8, DWORD PTR [r8+1488]
@@ -172,70 +138,34 @@ vg_slhdsa_sha2_wots4_chains_n16_avx512:
 	add r14, 1
 	mov DWORD PTR [r8+1488], r14d
 	cmp r14, 16
-	jne 22b
+	jne 23b
 	mov r10, r13
 	add r10, 4
 	mov eax, 35
 	cmp r10, rax
 	cmova r10, rax
-23:
-	movzx r14d, BYTE PTR [rbx+r13*1+30368]
-	mov eax, DWORD PTR [r8+1024]
-	bswap eax
-	mov DWORD PTR [rbx+3344], eax
-	mov eax, DWORD PTR [r8+1088]
-	bswap eax
-	mov DWORD PTR [rbx+3348], eax
-	mov eax, DWORD PTR [r8+1152]
-	bswap eax
-	mov DWORD PTR [rbx+3352], eax
-	mov eax, DWORD PTR [r8+1216]
-	bswap eax
-	mov DWORD PTR [rbx+3356], eax
-	mov eax, DWORD PTR [r8+1028]
-	bswap eax
-	mov DWORD PTR [rbx+3472], eax
-	mov eax, DWORD PTR [r8+1092]
-	bswap eax
-	mov DWORD PTR [rbx+3476], eax
-	mov eax, DWORD PTR [r8+1156]
-	bswap eax
-	mov DWORD PTR [rbx+3480], eax
-	mov eax, DWORD PTR [r8+1220]
-	bswap eax
-	mov DWORD PTR [rbx+3484], eax
-	mov eax, DWORD PTR [r8+1032]
-	bswap eax
-	mov DWORD PTR [rbx+3600], eax
-	mov eax, DWORD PTR [r8+1096]
-	bswap eax
-	mov DWORD PTR [rbx+3604], eax
-	mov eax, DWORD PTR [r8+1160]
-	bswap eax
-	mov DWORD PTR [rbx+3608], eax
-	mov eax, DWORD PTR [r8+1224]
-	bswap eax
-	mov DWORD PTR [rbx+3612], eax
-	mov eax, DWORD PTR [r8+1036]
-	bswap eax
-	mov DWORD PTR [rbx+3728], eax
-	mov eax, DWORD PTR [r8+1100]
-	bswap eax
-	mov DWORD PTR [rbx+3732], eax
-	mov eax, DWORD PTR [r8+1164]
-	bswap eax
-	mov DWORD PTR [rbx+3736], eax
-	mov eax, DWORD PTR [r8+1228]
-	bswap eax
-	mov DWORD PTR [rbx+3740], eax
-	movzx ecx, BYTE PTR [rbx+r13*1+30368]
-	mov rdx, r14
-	xor rdx, rcx
+24:
 	mov rsi, r13
 	shl rsi, 4
+	mov r14, rsi
+	add r14, rbx
 	add rsi, r15
-	mov rax, r12
-	add rax, 0
+	mov edx, 0
+	mov r9, r12
+25:
+	mov eax, DWORD PTR [r8+1024]
+	bswap eax
+	mov DWORD PTR [r14+3856], eax
+	mov eax, DWORD PTR [r8+1088]
+	bswap eax
+	mov DWORD PTR [r14+3860], eax
+	mov eax, DWORD PTR [r8+1152]
+	bswap eax
+	mov DWORD PTR [r14+3864], eax
+	mov eax, DWORD PTR [r8+1216]
+	bswap eax
+	mov DWORD PTR [r14+3868], eax
+	mov rax, r9
 	xor rax, QWORD PTR [rbx+2448]
 	or rax, rdx
 	sub rax, 1
@@ -243,150 +173,40 @@ vg_slhdsa_sha2_wots4_chains_n16_avx512:
 	mov edi, 0
 	sub rdi, rax
 	mov rax, QWORD PTR [rsi]
-	mov rcx, QWORD PTR [rbx+3344]
+	mov rcx, QWORD PTR [r14+3856]
 	xor rcx, rax
 	and rcx, rdi
 	xor rax, rcx
 	mov QWORD PTR [rsi], rax
 	mov rax, QWORD PTR [rsi+8]
-	mov rcx, QWORD PTR [rbx+3352]
-	xor rcx, rax
-	and rcx, rdi
-	xor rax, rcx
-	mov QWORD PTR [rsi+8], rax
-	mov rax, r12
-	add rax, 1
-	xor rax, QWORD PTR [rbx+2448]
-	or rax, rdx
-	sub rax, 1
-	shr rax, 63
-	mov edi, 0
-	sub rdi, rax
-	mov rax, QWORD PTR [rsi]
-	mov rcx, QWORD PTR [rbx+3472]
-	xor rcx, rax
-	and rcx, rdi
-	xor rax, rcx
-	mov QWORD PTR [rsi], rax
-	mov rax, QWORD PTR [rsi+8]
-	mov rcx, QWORD PTR [rbx+3480]
-	xor rcx, rax
-	and rcx, rdi
-	xor rax, rcx
-	mov QWORD PTR [rsi+8], rax
-	mov rax, r12
-	add rax, 2
-	xor rax, QWORD PTR [rbx+2448]
-	or rax, rdx
-	sub rax, 1
-	shr rax, 63
-	mov edi, 0
-	sub rdi, rax
-	mov rax, QWORD PTR [rsi]
-	mov rcx, QWORD PTR [rbx+3600]
-	xor rcx, rax
-	and rcx, rdi
-	xor rax, rcx
-	mov QWORD PTR [rsi], rax
-	mov rax, QWORD PTR [rsi+8]
-	mov rcx, QWORD PTR [rbx+3608]
-	xor rcx, rax
-	and rcx, rdi
-	xor rax, rcx
-	mov QWORD PTR [rsi+8], rax
-	mov rax, r12
-	add rax, 3
-	xor rax, QWORD PTR [rbx+2448]
-	or rax, rdx
-	sub rax, 1
-	shr rax, 63
-	mov edi, 0
-	sub rdi, rax
-	mov rax, QWORD PTR [rsi]
-	mov rcx, QWORD PTR [rbx+3728]
-	xor rcx, rax
-	and rcx, rdi
-	xor rax, rcx
-	mov QWORD PTR [rsi], rax
-	mov rax, QWORD PTR [rsi+8]
-	mov rcx, QWORD PTR [rbx+3736]
+	mov rcx, QWORD PTR [r14+3864]
 	xor rcx, rax
 	and rcx, rdi
 	xor rax, rcx
 	mov QWORD PTR [rsi+8], rax
 	mov eax, DWORD PTR [r8]
 	bswap eax
-	mov DWORD PTR [rbx+3344], eax
+	mov DWORD PTR [r14+3856], eax
 	mov eax, DWORD PTR [r8+64]
 	bswap eax
-	mov DWORD PTR [rbx+3348], eax
+	mov DWORD PTR [r14+3860], eax
 	mov eax, DWORD PTR [r8+128]
 	bswap eax
-	mov DWORD PTR [rbx+3352], eax
+	mov DWORD PTR [r14+3864], eax
 	mov eax, DWORD PTR [r8+192]
 	bswap eax
-	mov DWORD PTR [rbx+3356], eax
-	mov eax, DWORD PTR [r8+4]
-	bswap eax
-	mov DWORD PTR [rbx+3472], eax
-	mov eax, DWORD PTR [r8+68]
-	bswap eax
-	mov DWORD PTR [rbx+3476], eax
-	mov eax, DWORD PTR [r8+132]
-	bswap eax
-	mov DWORD PTR [rbx+3480], eax
-	mov eax, DWORD PTR [r8+196]
-	bswap eax
-	mov DWORD PTR [rbx+3484], eax
-	mov eax, DWORD PTR [r8+8]
-	bswap eax
-	mov DWORD PTR [rbx+3600], eax
-	mov eax, DWORD PTR [r8+72]
-	bswap eax
-	mov DWORD PTR [rbx+3604], eax
-	mov eax, DWORD PTR [r8+136]
-	bswap eax
-	mov DWORD PTR [rbx+3608], eax
-	mov eax, DWORD PTR [r8+200]
-	bswap eax
-	mov DWORD PTR [rbx+3612], eax
-	mov eax, DWORD PTR [r8+12]
-	bswap eax
-	mov DWORD PTR [rbx+3728], eax
-	mov eax, DWORD PTR [r8+76]
-	bswap eax
-	mov DWORD PTR [rbx+3732], eax
-	mov eax, DWORD PTR [r8+140]
-	bswap eax
-	mov DWORD PTR [rbx+3736], eax
-	mov eax, DWORD PTR [r8+204]
-	bswap eax
-	mov DWORD PTR [rbx+3740], eax
-	mov rdx, r13
-	shl rdx, 4
-	add rdx, rbx
-	mov rax, QWORD PTR [rbx+3344]
-	mov QWORD PTR [rdx+3856], rax
-	mov rax, QWORD PTR [rbx+3352]
-	mov QWORD PTR [rdx+3864], rax
-	mov rax, QWORD PTR [rbx+3472]
-	mov QWORD PTR [rdx+6064], rax
-	mov rax, QWORD PTR [rbx+3480]
-	mov QWORD PTR [rdx+6072], rax
-	mov rax, QWORD PTR [rbx+3600]
-	mov QWORD PTR [rdx+8272], rax
-	mov rax, QWORD PTR [rbx+3608]
-	mov QWORD PTR [rdx+8280], rax
-	mov rax, QWORD PTR [rbx+3728]
-	mov QWORD PTR [rdx+10480], rax
-	mov rax, QWORD PTR [rbx+3736]
-	mov QWORD PTR [rdx+10488], rax
-	add r8, 16
+	mov DWORD PTR [r14+3868], eax
+	add r8, 4
+	add r14, 2208
+	add r9, 1
+	mov rax, r9
+	and rax, 3
+	jne 25b
 	add r13, 1
 	cmp r13, r10
-	jne 23b
+	jne 24b
 	vzeroupper
 	cmp r13, 35
-	jne 20b
+	jne 21b
 	ret
 	.p2align 6

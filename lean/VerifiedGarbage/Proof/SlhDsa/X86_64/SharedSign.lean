@@ -7,8 +7,9 @@ public import VerifiedGarbage.Proof.Framework.X86_64.ForwardCall
 import VerifiedGarbage.Proof.SlhDsa.X86_64.ScrubSignLit
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.X86_64.ForwardSlotsG
-import VerifiedGarbage.Proof.Framework.X86_64.ScrubVclear
+import VerifiedGarbage.Proof.Framework.X86_64.ScrubClearAll
 import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.X86_64.FlagBranch
 import VerifiedGarbage.Proof.Framework.SigEval
 meta import VerifiedGarbage.Proof.SlhDsa.X86_64.ScrubSignLit
 meta import VerifiedGarbage.Proof.Framework.Lit
@@ -24,7 +25,7 @@ stack arguments, and deterministic signing by `Fn.signDetBody`, both from a
 frame of 16 bytes and with `thash4`'s slot 24 bytes above their stack
 pointer on entry. What is verified of each, calling `thash4` by name, is
 verified of the entry that calls it with `thash4`'s address in its frame
-(`goVerifiedScrubbedSlottedGCall`).
+(`Scrubber.goSlottedG`).
 -/
 
 @[expose] public section
@@ -65,11 +66,12 @@ abbrev signFwd (p : Params) (f : Impl.SlhDsa.X86_64.Shake.Fns) (set : String) : 
   Impl.ForwardCall.X86_64.forward 16 2 (signBodyName set) (Impl.SlhDsa.X86_64.Shake.sign p f)
 
 theorem signFwd_verified (hp : KeyGen.Shake6 p) (V : ShakeImpl p) (set : String) :
-    Verified X86_64.target (signFwd p (fnsOf V set) set) (signContract p X86_64.abi 144) :=
-  Verified.forward (sig := signSig p) (stack := 120) (bytes := 16)
+    Verified X86_64.target (signFwd p (fnsOf V set) set) (signContract p X86_64.abi 168) :=
+  Verified.forward (sig := signSig p) (stack := 144) (bytes := 16)
     (SignTop.sign_verified hp V.T (f := fnsOf V set) rfl V.W V.Lv (by have := V.T.stack_le; omega) (by decide))
     (by show 6 ≤ 8; decide) (by show 0 < 2; decide) (by show 8 * 2 ≤ 16 ∧ 16 < 4096 ∧ 16 % 8 = 0; decide)
-    (by decide) (SignTop.sign_spSafe hp V.T rfl V.W V.Lv) (SignDet.depth_of_side (sign_side' hp V set))
+    (by decide) (SignTop.sign_spSafe hp V.T rfl V.W V.Lv)
+    (Nat.le_trans (SignDet.depth_of_side (sign_side' hp V set)) (by decide))
     (fun vs m₁ m₂ hl _ _ h => by
       match_len vs, hl with
       | [_, _, _, _, _, _, _, _], _ => exact h)
@@ -108,7 +110,7 @@ theorem signFwd_verified (hp : KeyGen.Shake6 p) (V : ShakeImpl p) (set : String)
               signInternal p M' (Spec.Sha3.bytesAt m sk p.skLen) (Spec.Sha3.bytesAt m rnd p.n))
         rw [e]
         exact id)
-    (SignTop.sign_verified hp V.T (f := fnsOf V set) (stack := 144) rfl V.W V.Lv (by have := V.T.stack_le; omega)
+    (SignTop.sign_verified hp V.T (f := fnsOf V set) (stack := 168) rfl V.W V.Lv (by have := V.T.stack_le; omega)
       (by decide)).2.2
     (fun vs m₁ m₂ hl hb _ => by
       match_len vs, hl with
@@ -123,7 +125,7 @@ theorem signFwd_verified (hp : KeyGen.Shake6 p) (V : ShakeImpl p) (set : String)
           KeyGen.bytesAt_of (Nat.le_refl _) hb.2.2.1, KeyGen.bytesAt_of (Nat.le_refl _) hb.2.2.2.1])
 
 theorem signFwd_side (hp : KeyGen.Shake6 p) (V : ShakeImpl p) (set : String) :
-    calleeSide (signFwd p (fnsOf V set) set) V.T.level.level 144 = true :=
+    calleeSide (signFwd p (fnsOf V set) set) V.T.level.level 168 = true :=
   frameCall_side (sign_side' hp V set) (List.all_eq_true.mpr fun i hi => by
     obtain ⟨j, -, hj⟩ := List.mem_flatMap.mp hi
     simp only [Impl.ForwardCall.X86_64.copyDown, List.mem_cons, List.not_mem_nil, or_false] at hj
@@ -135,8 +137,8 @@ theorem signFwd_spSafe (hp : KeyGen.Shake6 p) (V : ShakeImpl p) (set : String) :
 
 theorem sign_scrubbed (hp : KeyGen.Shake6 p) (V : ShakeImpl p) (module name set : String) :
     VerifiedScrubbed target (Impl.SlhDsa.X86_64.Shared.sign V.T.level p (fnsOf V set) set)
-      ((signApi p module name).contract (X86_64.abi.withFns (shakeNamesS (fnsOf V set))) 208) 32 :=
-  goVerifiedScrubbedSlottedGCall (sig := signSig p) (stack := 144) (bytes := 40) V.T.level
+      ((signApi p module name).contract (X86_64.abi.withFns (shakeNamesS (fnsOf V set))) 232) 32 :=
+  (scrubber_shared V.T.level (rb := 32) (by decide)).goSlottedG (sig := signSig p) (stack := 168) (bytes := 40)
     (signFwd_verified hp V set) (slotShakeS_slotted _ 2 [] _) (signFwd_spSafe hp V set) (signFwd_side hp V set)
     (by show 6 ≤ 8; decide) (by show 8 * (2 + 3) ≤ 40 ∧ 40 < 4096 ∧ 40 % 8 = 0; decide)
     (fun vs m₁ m₂ hl _ _ h => by
@@ -177,7 +179,7 @@ theorem sign_scrubbed (hp : KeyGen.Shake6 p) (V : ShakeImpl p) (module name set 
               signInternal p M' (Spec.Sha3.bytesAt m sk p.skLen) (Spec.Sha3.bytesAt m rnd p.n))
         rw [e]
         exact id)
-    (SignTop.sign_verified hp V.T (f := fnsOf V set) (stack := 208) rfl V.W V.Lv (by have := V.T.stack_le; omega)
+    (SignTop.sign_verified hp V.T (f := fnsOf V set) (stack := 232) rfl V.W V.Lv (by have := V.T.stack_le; omega)
       (by decide)).2.2
     (fun f hf vs m₁ m₂ hl _ hb _ => by
       obtain rfl := Option.some.inj hf
@@ -194,7 +196,7 @@ theorem sign_scrubbed (hp : KeyGen.Shake6 p) (V : ShakeImpl p) (module name set 
 
 theorem sign_spSafe (hp : KeyGen.Shake6 p) (V : ShakeImpl p) (set : String) :
     (Impl.SlhDsa.X86_64.Shared.sign V.T.level p (fnsOf V set) set).all (fun i => !isa.writesSp i) = true :=
-  goFramed_spSafe <| scrubKsCall_spSafe (forwardS_spSafeG ((slotShakeS_slotted _ 2 [] _).all (fun _ => rfl) (signFwd_spSafe hp V set)))
+  goFramed_spSafe <| scrubAllShared_spSafe (forwardS_spSafeG ((slotShakeS_slotted _ 2 [] _).all (fun _ => rfl) (signFwd_spSafe hp V set)))
 
 /-! ## Deterministic signing -/
 
@@ -202,25 +204,8 @@ theorem sign_spSafe (hp : KeyGen.Shake6 p) (V : ShakeImpl p) (set : String) :
 abbrev detCode (p : Params) (f : Impl.SlhDsa.X86_64.Shake.Fns) (set : String) : Prog isa :=
   Impl.SlhDsa.X86_64.Fn.signDetBody p (signBodyName set) (Impl.SlhDsa.X86_64.Shake.sign p f)
 
-theorem det_verified (hp : KeyGen.Shake6 p) (V : ShakeImpl p) (set : String) :
-    Verified X86_64.target (detCode p (fnsOf V set) set) (signDeterministicContract p X86_64.abi 144) :=
-  SignDet.signDet_verified (KeyGen.Sets7.of_shake hp)
-    (SignTop.sign_verified hp V.T (f := fnsOf V set) rfl V.W V.Lv (by have := V.T.stack_le; omega) (by decide))
-    (SpSafe.of_all (SignTop.sign_spSafe hp V.T rfl V.W V.Lv)) (SignDet.depth_of_side (sign_side' hp V set))
-
-theorem det_side (hp : KeyGen.Shake6 p) (V : ShakeImpl p) (set : String) :
-    calleeSide (detCode p (fnsOf V set) set) V.T.level.level 144 = true :=
-  frameCall_side (sign_side' hp V set) (by
-    simp [Impl.SlhDsa.X86_64.Fn.signDetArgs, Instr.vecLevelR, Instr.vecLevel, loadsMxcsr, reduceClobbers, reduceDstOf]) (by decide)
-
-theorem det_spSafe' (hp : KeyGen.Shake6 p) (V : ShakeImpl p) (set : String) :
-    (detCode p (fnsOf V set) set).all (fun i => !isa.writesSp i) = true := by
-  have h := SignTop.sign_spSafe hp V.T (f := fnsOf V set) rfl V.W V.Lv
-  simp only [detCode, Impl.SlhDsa.X86_64.Fn.signDetBody, Impl.SlhDsa.X86_64.Fn.signDetArgs, Code.all, h]
-  rfl
-
-/-- `signDeterministicContract`'s precondition, with 208 bytes of stack, holds of a state. -/
-theorem det_sat (hp : KeyGen.Sets7 p) : ∃ s, (signDeterministicContract p X86_64.abi 208).pre s := by
+/-- `signDeterministicContract`'s precondition, with up to 232 bytes of stack, holds of a state. -/
+theorem det_sat (hp : KeyGen.Sets7 p) {n : Nat} (hn : n + 1 ≤ 232) : ∃ s, (signDeterministicContract p X86_64.abi (n + 1)).pre s := by
   refine ⟨SignDet.dgSat p, ?_⟩
   have hsk : p.skLen ≤ 128 := by simp only [Params.skLen]; rcases hp with h | h | h | h | h | h | h <;> subst h <;> decide
   have hsl : p.sigLen < 2 ^ 20 := by rcases hp with h | h | h | h | h | h | h <;> subst h <;> decide
@@ -236,7 +221,7 @@ theorem det_sat (hp : KeyGen.Sets7 p) : ∃ s, (signDeterministicContract p X86_
   have e7 : (BitVec.ofNat 64 (2 ^ 64 - 24)).toNat = 2 ^ 64 - 24 := rfl
   have e8 : (BitVec.ofNat 64 (2 ^ 64 - 32)).toNat = 2 ^ 64 - 32 := rfl
   have e0 : (0 : BitVec 64).toNat = 0 := rfl
-  have e9 : (BitVec.ofNat 64 (2 ^ 64 - 32) - BitVec.ofNat 64 208).toNat = 2 ^ 64 - 32 - 208 := rfl
+  have e9 : (BitVec.ofNat 64 (2 ^ 64 - 32) - BitVec.ofNat 64 (n + 1)).toNat = 2 ^ 64 - 32 - (n + 1) := by bv_omega
   sig_and_intros
   all_goals try rw [ea]
   all_goals first
@@ -245,11 +230,30 @@ theorem det_sat (hp : KeyGen.Sets7 p) : ∃ s, (signDeterministicContract p X86_
     | (apply Region.Disjoint.symm; apply Offset.disjoint_of_le <;> dsimp only <;> omega)
     | rfl
 
+theorem det_verified (hp : KeyGen.Shake6 p) (V : ShakeImpl p) (set : String) :
+    Verified X86_64.target (detCode p (fnsOf V set) set) (signDeterministicContract p X86_64.abi 168) :=
+  VG.X86_64.Verified.stack_mono (by decide)
+    (SignDet.signDet_verified (KeyGen.Sets7.of_shake hp)
+    (SignTop.sign_verified hp V.T (f := fnsOf V set) rfl V.W V.Lv (by have := V.T.stack_le; omega) (by decide))
+    (SpSafe.of_all (SignTop.sign_spSafe hp V.T rfl V.W V.Lv)) (SignDet.depth_of_side (sign_side' hp V set)))
+    (det_sat (n := 167) (KeyGen.Sets7.of_shake hp) (by decide))
+
+theorem det_side (hp : KeyGen.Shake6 p) (V : ShakeImpl p) (set : String) :
+    calleeSide (detCode p (fnsOf V set) set) V.T.level.level 168 = true :=
+  frameCall_side (sign_side' hp V set) (by
+    simp [Impl.SlhDsa.X86_64.Fn.signDetArgs, Instr.vecLevelR, Instr.vecLevel, loadsMxcsr, reduceClobbers, reduceDstOf]) (by decide)
+
+theorem det_spSafe' (hp : KeyGen.Shake6 p) (V : ShakeImpl p) (set : String) :
+    (detCode p (fnsOf V set) set).all (fun i => !isa.writesSp i) = true := by
+  have h := SignTop.sign_spSafe hp V.T (f := fnsOf V set) rfl V.W V.Lv
+  simp only [detCode, Impl.SlhDsa.X86_64.Fn.signDetBody, Impl.SlhDsa.X86_64.Fn.signDetArgs, Code.all, h]
+  rfl
+
 theorem signDeterministic_scrubbed (hp : KeyGen.Shake6 p) (V : ShakeImpl p) (module name set : String) :
     VerifiedScrubbed target (Impl.SlhDsa.X86_64.Shared.signDeterministic V.T.level p (fnsOf V set) set)
       ((signDeterministicApi p module name).contract
-        (X86_64.abi.withFns (signBodySlotted set :: shakeNamesS (fnsOf V set))) 208) 32 :=
-  goVerifiedScrubbedSlottedGCall (sig := signDeterministicSig p) (stack := 144) (bytes := 40) V.T.level
+        (X86_64.abi.withFns (signBodySlotted set :: shakeNamesS (fnsOf V set))) 232) 32 :=
+  (scrubber_shared V.T.level (rb := 32) (by decide)).goSlottedG (sig := signDeterministicSig p) (stack := 168) (bytes := 40)
     (det_verified hp V set) (slotShakeS_slotted _ 1 [signBodySlotted set] _)
     (det_spSafe' hp V set) (det_side hp V set)
     (by show 6 ≤ 7; decide) (by show 8 * (1 + 4) ≤ 40 ∧ 40 < 4096 ∧ 40 % 8 = 0; decide)
@@ -290,7 +294,7 @@ theorem signDeterministic_scrubbed (hp : KeyGen.Shake6 p) (V : ShakeImpl p) (mod
               signInternal p M' (Spec.Sha3.bytesAt m sk p.skLen) (skPkSeed p (Spec.Sha3.bytesAt m sk p.skLen)))
         rw [e]
         exact id)
-    (det_sat (KeyGen.Sets7.of_shake hp))
+    (det_sat (n := 231) (KeyGen.Sets7.of_shake hp) (by decide))
     (fun f hf vs m₁ m₂ hl _ hb _ => by
       obtain rfl := Option.some.inj hf
       match_len vs, hl with
@@ -307,38 +311,38 @@ theorem signDeterministic_scrubbed (hp : KeyGen.Shake6 p) (V : ShakeImpl p) (mod
 theorem signDeterministic_spSafe (hp : KeyGen.Shake6 p) (V : ShakeImpl p) (set : String) :
     (Impl.SlhDsa.X86_64.Shared.signDeterministic V.T.level p (fnsOf V set) set).all
       (fun i => !isa.writesSp i) = true :=
-  goFramed_spSafe <| scrubKsCall_spSafe (forwardS_spSafeG ((slotShakeS_slotted _ 1 [signBodySlotted set] _).all (fun _ => rfl) (det_spSafe' hp V set)))
+  goFramed_spSafe <| scrubAllShared_spSafe (forwardS_spSafeG ((slotShakeS_slotted _ 1 [signBodySlotted set] _).all (fun _ => rfl) (det_spSafe' hp V set)))
 
 /-! The parameter sets, as their registrations name them. -/
 
 theorem sign128s_scrubbed (V : ShakeImpl shake_128s) :
     VerifiedScrubbed target (Impl.SlhDsa.X86_64.Shared.sign V.T.level shake_128s (fnsOf V "128s") "128s")
-      (signShake_128sApi.contract (X86_64.abi.withFns (shakeNamesS (fnsOf V "128s"))) 208) 32 :=
+      (signShake_128sApi.contract (X86_64.abi.withFns (shakeNamesS (fnsOf V "128s"))) 232) 32 :=
   sign_scrubbed (.inl rfl) V _ _ "128s"
 
 theorem signDeterministic128s_scrubbed (V : ShakeImpl shake_128s) :
     VerifiedScrubbed target (Impl.SlhDsa.X86_64.Shared.signDeterministic V.T.level shake_128s (fnsOf V "128s") "128s")
-      (signDeterministicShake_128sApi.contract (X86_64.abi.withFns (signBodySlotted "128s" :: shakeNamesS (fnsOf V "128s"))) 208) 32 :=
+      (signDeterministicShake_128sApi.contract (X86_64.abi.withFns (signBodySlotted "128s" :: shakeNamesS (fnsOf V "128s"))) 232) 32 :=
   signDeterministic_scrubbed (.inl rfl) V _ _ "128s"
 
 theorem sign128f_scrubbed (V : ShakeImpl shake_128f) :
     VerifiedScrubbed target (Impl.SlhDsa.X86_64.Shared.sign V.T.level shake_128f (fnsOf V "128f") "128f")
-      (signShake_128fApi.contract (X86_64.abi.withFns (shakeNamesS (fnsOf V "128f"))) 208) 32 :=
+      (signShake_128fApi.contract (X86_64.abi.withFns (shakeNamesS (fnsOf V "128f"))) 232) 32 :=
   sign_scrubbed (.inr (.inl rfl)) V _ _ "128f"
 
 theorem signDeterministic128f_scrubbed (V : ShakeImpl shake_128f) :
     VerifiedScrubbed target (Impl.SlhDsa.X86_64.Shared.signDeterministic V.T.level shake_128f (fnsOf V "128f") "128f")
-      (signDeterministicShake_128fApi.contract (X86_64.abi.withFns (signBodySlotted "128f" :: shakeNamesS (fnsOf V "128f"))) 208) 32 :=
+      (signDeterministicShake_128fApi.contract (X86_64.abi.withFns (signBodySlotted "128f" :: shakeNamesS (fnsOf V "128f"))) 232) 32 :=
   signDeterministic_scrubbed (.inr (.inl rfl)) V _ _ "128f"
 
 theorem sign256s_scrubbed (V : ShakeImpl shake_256s) :
     VerifiedScrubbed target (Impl.SlhDsa.X86_64.Shared.sign V.T.level shake_256s (fnsOf V "256s") "256s")
-      (signShake_256sApi.contract (X86_64.abi.withFns (shakeNamesS (fnsOf V "256s"))) 208) 32 :=
+      (signShake_256sApi.contract (X86_64.abi.withFns (shakeNamesS (fnsOf V "256s"))) 232) 32 :=
   sign_scrubbed (.inr (.inr (.inr (.inr (.inl rfl))))) V _ _ "256s"
 
 theorem signDeterministic256s_scrubbed (V : ShakeImpl shake_256s) :
     VerifiedScrubbed target (Impl.SlhDsa.X86_64.Shared.signDeterministic V.T.level shake_256s (fnsOf V "256s") "256s")
-      (signDeterministicShake_256sApi.contract (X86_64.abi.withFns (signBodySlotted "256s" :: shakeNamesS (fnsOf V "256s"))) 208) 32 :=
+      (signDeterministicShake_256sApi.contract (X86_64.abi.withFns (signBodySlotted "256s" :: shakeNamesS (fnsOf V "256s"))) 232) 32 :=
   signDeterministic_scrubbed (.inr (.inr (.inr (.inr (.inl rfl))))) V _ _ "256s"
 
 end VG.Proof.SlhDsa.X86_64.Shared

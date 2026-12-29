@@ -12,6 +12,8 @@ import VerifiedGarbage.Proof.Ecdsa.X86_64.SharedSlots
 import VerifiedGarbage.Proof.Weierstrass.X86_64.Unch
 import VerifiedGarbage.Proof.EcKey.PublicKey
 import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.X86_64.Exec
 import VerifiedGarbage.Proof.Framework.X86_64.Syms
 
@@ -346,6 +348,8 @@ to `rsi` and back (`parkCode`). -/
 def exchangeParkM : Prog isa → Bool
   | .seq _ (.seq _ (.seq _ (.seq _ (.seq m _)))) => (parkCode .xmm10 .rsi m (true, false)).1
   | _ => false
+
+kernel_fn keepsXI, Taint.clobbers, parkI, parkBlock, @parkLoop, parkCode, keepsXCode, exchangeParkM, exchangeTailK
 
 /-- `exchangeParkM` of any five parts, so that the kernel does not look for the fifth in a function's code. -/
 theorem exchangeParkM_seq (a b p ch m t : Prog isa) :

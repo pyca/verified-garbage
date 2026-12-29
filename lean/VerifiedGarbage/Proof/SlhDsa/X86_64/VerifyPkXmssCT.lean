@@ -257,7 +257,7 @@ theorem pb_ct {K : Nat} (T : ThashImpl p.family p.n K) (hK : 0 < K) (ht : f.t1 =
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl
       · rw [ha.1.r12, hb.1.r12]
-      · rw [ha.1.r13, hb.1.r13]) (hsl1 _ (by rw [oVar13]; omega))
+      · rw [ha.1.r13, hb.1.r13]) (fun x hx => by rw [List.mem_singleton] at hx; subst hx; rw [oVar13]; omega)
       fun o ho => by rw [List.mem_singleton] at ho; subst ho; rw [ha.2, hb.2]) hPP hPP ?_
   rw [ht]
   refine relSeq (B₁ := fun u => u.gpr .rbx = S) (B₂ := fun u => u.gpr .rbx = S)

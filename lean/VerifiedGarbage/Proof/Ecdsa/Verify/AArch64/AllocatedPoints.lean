@@ -220,28 +220,29 @@ open VG.Proof.Weierstrass Spec.Weierstrass
 namespace JointGenerator
 
 theorem coordinates (hc : CfgOk p256)
-    (hT : CombOkW p256.C 9 1 P256Joint.p256v.tbl P256Joint.p256v.start)
+    (hT : CombOkW p256.C 9 1 Impl.P256.p256G9 Impl.P256.p256G9Start)
     {s : State} {T : Addr} (ht : TblMem s T P256Joint.p256v.combWords)
     (a : Nat) (ha : 1≤a) (ha32 : a≤128) :
-    wordsVal s.mem (T+BitVec.ofNat 64 (128*(a-1))) 0 4=p256.mont (combAt P256Joint.p256v.tbl 0 (2*a-2)).1 ∧
-    wordsVal s.mem (T+BitVec.ofNat 64 (128*(a-1))) 32 4=p256.mont (combAt P256Joint.p256v.tbl 0 (2*a-2)).2 := by
-  have he := tbl_entry (n:=4) (R:=p256.R) (p:=p256.C.p) (H:=256) (J:=1)
-    ht hT.len hT.lenH (j:=0) (m:=2*a-2) (by decide) (by omega)
+    wordsVal s.mem (T+BitVec.ofNat 64 (64*(a-1))) 0 4=p256.mont (combAt Impl.P256.p256G9 0 (2*a-2)).1 ∧
+    wordsVal s.mem (T+BitVec.ofNat 64 (64*(a-1))) 32 4=p256.mont (combAt Impl.P256.p256G9 0 (2*a-2)).2 := by
+  have he := tbl_entry (n:=4) (R:=p256.R) (p:=p256.C.p) (H:=128) (J:=1)
+    ht rfl (oddRows_rows hT.len hT.lenH (by decide)) (j:=0) (m:=a-1) (by decide) (by omega)
     (Nat.lt_trans (mont_lt hc _) hc.p_lt) (Nat.lt_trans (mont_lt hc _) hc.p_lt)
   simp only [Nat.zero_mul,BitVec.add_zero,Nat.reduceMul] at he
   rw [wordsVal_addr,wordsVal_addr,Nat.add_zero]
-  rw [show 128*(a-1)=64*(2*a-2) from by omega_using []]
+  rw [show P256Joint.p256v.tbl=oddRows Impl.P256.p256G9 from rfl,oddRows_combAt,
+    show 2*(a-1)=2*a-2 from by omega_using []] at he
   exact he
 
 theorem of_table (hc : CfgOk p256) (hC : Law p256.C)
-    (hT : CombOkW p256.C 9 1 P256Joint.p256v.tbl P256Joint.p256v.start)
+    (hT : CombOkW p256.C 9 1 Impl.P256.p256G9 Impl.P256.p256G9Start)
     {s : State} {T base : Addr} (ht : TblMem s T P256Joint.p256v.combWords)
     (hout : ∀ i<P256Joint.p256v.combWords.length,∀ b<8,
       8192≤ofs base (T+BitVec.ofNat 64 (8*i)+BitVec.ofNat 64 b))
     (hsym : s.syms P256Joint.cfg.tsym=T) :
     Weierstrass.AArch64.JointGenerator P256Joint.cfg p256.C base 8192 (G p256.C) T s := by
-  have hlen : P256Joint.p256v.combWords.length=2048 :=
-    tcombWords_length (n:=4) (R:=p256.R) (p:=p256.C.p) hT.len hT.lenH
+  have hlen : P256Joint.p256v.combWords.length=1024 :=
+    tcombWords_length (n:=4) (R:=p256.R) (p:=p256.C.p) (H:=128) rfl (oddRows_rows hT.len hT.lenH (by decide))
   refine ⟨hsym,?_,?_,?_,?_⟩
   · intro a ha ha32 i hi
     change a≤128 at ha32
@@ -250,8 +251,8 @@ theorem of_table (hc : CfgOk p256) (hC : Law p256.C)
     exact ⟨r,hr,Region.contains_off hreg (by rw [hlen]; omega_using [hi, ha32])⟩
   · intro a ha ha32 i hi b hb
     change a≤128 at ha32
-    rw [Offset.add_add T (128*(a-1)) (8*i)]
-    have hd : 128*(a-1)+8*i=8*(16*(a-1)+i) := by omega_using []
+    rw [Offset.add_add T (64*(a-1)) (8*i)]
+    have hd : 64*(a-1)+8*i=8*(8*(a-1)+i) := by omega_using []
     rw [hd]
     exact hout _ (by rw [hlen]; omega_using [hi, ha32]) b hb
   · intro a ha ha32
@@ -261,8 +262,8 @@ theorem of_table (hc : CfgOk p256) (hC : Law p256.C)
   · intro a ha ha32
     change a≤128 at ha32
     rw [(coordinates hc hT ht a ha ha32).1,(coordinates hc hT ht a ha ha32).2]
-    have hx := toM_cmont hc.toPointCfgOk (combAt P256Joint.p256v.tbl 0 (2*a-2)).1
-    have hy := toM_cmont hc.toPointCfgOk (combAt P256Joint.p256v.tbl 0 (2*a-2)).2
+    have hx := toM_cmont hc.toPointCfgOk (combAt Impl.P256.p256G9 0 (2*a-2)).1
+    have hy := toM_cmont hc.toPointCfgOk (combAt Impl.P256.p256G9 0 (2*a-2)).2
     change toM p256.C.p (2^256) _=_ at hx hy
     rw [hx,hy]
     have hp := hT.entry 0 (by decide) (2*a-2) (by omega_using [ha32])
@@ -271,7 +272,7 @@ theorem of_table (hc : CfgOk p256) (hC : Law p256.C)
     exact InvJ.affine hC _ _
 
 theorem of_pre (hc : CfgOk p256) (hC : Law p256.C)
-    (hT : CombOkW p256.C 9 1 P256Joint.p256v.tbl P256Joint.p256v.start)
+    (hT : CombOkW p256.C 9 1 Impl.P256.p256G9 Impl.P256.p256G9Start)
     {s : State} {T base : Addr} (ht : TblPre P256Joint.p256v s T base)
     (hsym : s.syms P256Joint.cfg.tsym=T) :
     Weierstrass.AArch64.JointGenerator P256Joint.cfg p256.C base 8192 (G p256.C) T s := by
@@ -545,7 +546,7 @@ structure AllocatedSetupPost (base T : Addr) (P : Point p256.C) (u v : Nat) (s t
 theorem allocatedSetup_bounds : ∀ w∈allocatedSetupRanges,w.1+w.2≤(size p256) := by decide +kernel
 
 theorem allocatedSetup_ok (hc : CfgOk p256) (hC : Law p256.C) (hO : PrimeOrder p256.C)
-    (hT : CombOkW p256.C 9 1 P256Joint.p256v.tbl P256Joint.p256v.start)
+    (hT : CombOkW p256.C 9 1 Impl.P256.p256G9 Impl.P256.p256G9Start)
     {s₀ s : State} {base : Addr} {g : Reg → BitVec 64} (hM : Mid p256 s₀ base g s)
     (hTP : TblPre P256Joint.p256v s₀ (s₀.syms P256Joint.p256v.tsym) base)
     {P : Point p256.C} (hP : onCurve p256.C P=true)
@@ -688,7 +689,7 @@ structure BodyPost (base : Addr) (P : Point C) (s t : State) : Prop where
     (tmv C 4 base t (p256.sl RZ)) P
 
 theorem body_ok (raw : RawCorrect) (hc : CfgOk p256) (hC : Law p256.C) (hO : PrimeOrder p256.C)
-    (hT : CombOkW p256.C 9 1 P256Joint.p256v.tbl P256Joint.p256v.start)
+    (hT : CombOkW p256.C 9 1 Impl.P256.p256G9 Impl.P256.p256G9Start)
     {s₀ s : State} {base : Addr} {g : Reg → BitVec 64} (hM : Mid p256 s₀ base g s)
     (hTP : TblPre P256Joint.p256v s₀ (s₀.syms P256Joint.p256v.tsym) base)
     {P : Point p256.C} (hP : onCurve p256.C P=true)
@@ -731,7 +732,7 @@ theorem body_ok (raw : RawCorrect) (hc : CfgOk p256) (hC : Law p256.C) (hO : Pri
 /-- Allocated point arithmetic restores its additional callee-saved registers and
 returns the same numerical and geometric verification postcondition. -/
 theorem points_ok (hc : CfgOk p256) (hC : Law p256.C) (hO : PrimeOrder p256.C)
-    (hT : CombOkW p256.C 9 1 P256Joint.p256v.tbl P256Joint.p256v.start)
+    (hT : CombOkW p256.C 9 1 Impl.P256.p256G9 Impl.P256.p256G9Start)
     {s₀ s : State} {base : Addr} {g : Reg → BitVec 64} (hM : Mid p256 s₀ base g s)
     (hTP : TblPre P256Joint.p256v s₀ (s₀.syms P256Joint.p256v.tsym) base)
     {P : Point p256.C} (hP : onCurve p256.C P=true)
@@ -772,7 +773,7 @@ theorem points_ok (hc : CfgOk p256) (hC : Law p256.C) (hO : PrimeOrder p256.C)
 
 /-- The extra-register wrapper preserves precisely the verifier's untouched registers. -/
 theorem points_untouched (hc : CfgOk p256) (hC : Law p256.C) (hO : PrimeOrder p256.C)
-    (hT : CombOkW p256.C 9 1 P256Joint.p256v.tbl P256Joint.p256v.start)
+    (hT : CombOkW p256.C 9 1 Impl.P256.p256G9 Impl.P256.p256G9Start)
     {s₀ s : State} {g : Reg → BitVec 64} (hp : VPreG s₀)
     (hm : Mid p256 s₀ (s₀.gpr .x3) g s) :
     WP isa P256Allocated.points s fun t => ∀ r∈untouched,t.gpr r=s.gpr r := by

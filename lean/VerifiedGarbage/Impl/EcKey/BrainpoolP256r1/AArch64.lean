@@ -41,7 +41,7 @@ def publicKeyBrainpoolP256r1.body : Prog VG.AArch64.isa :=
 /-- `vg_ec_brainpoolp256r1_public_key`: its code, then the registers it writes cleared, but its
 result. -/
 def publicKeyBrainpoolP256r1 : Prog AArch64.isa :=
-  Frame.AArch64.framed (Frame.AArch64.recordCalls 1 publicKeyBrainpoolP256r1.body)
+  Frame.AArch64.framed (Frame.AArch64.recordCalls 2 publicKeyBrainpoolP256r1.body)
 
 /-- The code of `compressBrainpoolP256r1`, cleanup included, before its frame. -/
 def compressBrainpoolP256r1.body : Prog VG.AArch64.isa :=

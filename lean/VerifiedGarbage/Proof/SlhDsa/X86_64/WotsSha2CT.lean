@@ -133,12 +133,12 @@ theorem verified (G : Group V) (T : Thash4Impl .sha2 16) (h8 : 8 ≤ T.stack) (n
     ⟨wsat sha2_128s, wsat_pre sz (by have := T.stack_le; omega_using [this])⟩⟩
 
 theorem nosp (G : Group V) (T : Thash4Impl .sha2 16) (name : String) : NoSp (V.wotsLeaves name T.code) :=
-  nosp_seq (fun i hi => nosp_seq (a := .block (Wots.pro ++ Wots.setup L)) (b := V.group) (nosp_block (by kernel_rfl)) G.nosp i hi)
-    (nosp_seq (nosp_seq (nosp_seq (nosp_block (by kernel_rfl)) (fun i hi => T.nosp i hi)) (nosp_block (by kernel_rfl)))
+  nosp_seq (fun i hi => nosp_seq (a := Wots.start L) (b := V.group) (nospB (by kernel_rfl)) G.nosp i hi)
+    (nosp_seq (nosp_seq (nosp_seq (nosp_block (by kernel_rfl)) (fun i hi => T.nosp i hi)) (nospB (by kernel_rfl)))
       (nosp_block (by kernel_rfl)))
 
 theorem depth (V : Vec) (name : String) {t4 : Prog isa} (h : 1 ≤ t4.depth) : (V.wotsLeaves name t4).depth = t4.depth + 1 := by
-  simp [Vec.wotsLeaves, Vec.chains, Vec.group, Vec.step, Vec.hash, Vec.rounds8, Wots.leaves, thashCall, Code.depth]
+  simp [Vec.wotsLeaves, Vec.chains, Wots.start, Wots.setup, Wots.lanes, Wots.laneLoop, Vec.group, Vec.out, Wots.outLanes, Wots.leafCopy, Vec.step, Vec.hash, Vec.rounds8, Wots.leaves, thashCall, Code.depth]
   exact Nat.max_eq_right (Nat.succ_le_succ h)
 
 /-- The vector `wotsLeaves4` over `T`. -/

@@ -14,16 +14,16 @@ import VerifiedGarbage.Proof.Framework.Omega
 # SLH-DSA (SHAKE) on AArch64, `forsPk`: what holds throughout, the prologue, a lane's tree
 
 `forsPk(scratch = x0, sig = x1, kp = x2)` (`Impl/SlhDsa/AArch64/Verify.lean`)
-saves the caller's `x19`–`x27` and `x30` in frame 2 (`slotsF`), keeps
+saves the caller's `x19`–`x25` and `x30` in frame 2 (`slotsF`), keeps
 `scratch`, `kp` and `sig` in `x19`–`x21` and computes the FORS indices
-(`entry_ok`). Throughout (`FK`), it keeps those, the caller's `x28`, the
+(`entry_ok`). Throughout (`FK`), it keeps those, the caller's `x26`–`x28`, the
 stack pointer, the permissions, the low halves of `v8`–`v15`, `Env`, the
 saved registers and the indices, and changes memory only in `changes p S`.
 A group's steps write only `gw` (`work`, the lanes `A` but their `PK.seed`
 and `a16`, the roots in lane 0 of `B`), which keeps all of that (`FK.keep`).
 
-Each lane's tree `t₀ + k` (`treeT_ok`) and its signature
-(`treeSig_ok`).
+A lane's tree `t₀ + k` (`tOf`) and its signature (`treeSig_ok`); a loop over
+the four lanes (`overLanes_ok`).
 -/
 
 @[expose] public section
@@ -93,8 +93,7 @@ theorem oMsg_eq : Layout.oMsg = 1984 := rfl
 
 /-- Frame 2's slots of the registers `forsPk` saves. -/
 def slotsF : List (Reg × Nat) :=
-  [(.x19, 1280), (.x20, 1288), (.x21, 1296), (.x22, 1304), (.x23, 1312), (.x24, 1320), (.x25, 1328),
-    (.x26, 1336), (.x27, 1344), (.x30, 1352)]
+  [(.x19, 1280), (.x20, 1288), (.x21, 1296), (.x22, 1304), (.x23, 1312), (.x24, 1320), (.x25, 1328), (.x30, 1336)]
 
 theorem fpro_eq : Impl.SlhDsa.AArch64.Verify.fpro =
     Spill.saveCode .x0 slotsF ++ ([.addImm .x .x19 .x0 0, .addImm .x .x21 .x1 0, .addImm .x .x20 .x2 0] : List Instr) :=
@@ -130,7 +129,7 @@ structure FK (p : Params) (σ : State) (S sig : Addr) (pk a : List Byte) (I : Na
   x19 : t.gpr .x19 = S
   x20 : t.gpr .x20 = σ.gpr .x2
   x21 : t.gpr .x21 = sig
-  x28 : t.gpr .x28 = σ.gpr .x28
+  cs : ∀ r ∈ [Reg.x26, .x27, .x28], t.gpr r = σ.gpr r
   sp : t.sp = σ.sp
   rd : t.rd = σ.rd
   wr : t.wr = σ.wr
@@ -255,16 +254,16 @@ theorem env_gw (hF : FP p) {m m' : Mem} {S sp : Addr} (hstk : (below sp t4Stack)
   · simp only [Layout.laneB, Layout.oB, Layout.strideB]
     exact gw_disj hF S hstk (by simp only [workUsed]; omega) (by omega) (fun j hj => by omega) (by omega) r hr
 
-/-- `FK` past a step that writes only `gw` and keeps `x19`–`x21` and `x28`. -/
+/-- `FK` past a step that writes only `gw` and keeps `x19`–`x21` and `x26`–`x28`. -/
 theorem FK.keep {σ : State} {S sig : Addr} {pk a : List Byte} {I : Nat → Nat} {t t' : State} (hF : FP p)
     (h : FK p σ S sig pk a I t) {rs : List Reg} (hk : Keep rs t t') (h19 : Reg.x19 ∉ rs) (h20 : Reg.x20 ∉ rs)
-    (h21 : Reg.x21 ∉ rs) (h28 : Reg.x28 ∉ rs) (hf : Frame (gw p S σ.sp) t.mem t'.mem) : FK p σ S sig pk a I t' := by
+    (h21 : Reg.x21 ∉ rs) (h28 : ∀ r ∈ [Reg.x26, .x27, .x28], r ∉ rs) (hf : Frame (gw p S σ.sp) t.mem t'.mem) : FK p σ S sig pk a I t' := by
   have hn := hF.n32
   have hkn := hF.kn
   have hk35 := hF.k
   have hstk := h.stk
   refine ⟨by rw [hk.gpr _ h19, h.x19], by rw [hk.gpr _ h20, h.x20], by rw [hk.gpr _ h21, h.x21],
-    by rw [hk.gpr _ h28, h.x28], by rw [hk.sp, h.sp], by rw [hk.rd, h.rd], by rw [hk.wr, h.wr],
+    fun r hr => by rw [hk.gpr _ (h28 r hr), h.cs r hr], by rw [hk.sp, h.sp], by rw [hk.rd, h.rd], by rw [hk.wr, h.wr],
     fun r hr => by rw [hk.vcs r hr, h.vcs r hr], env_gw hF hstk h.env hf, ?_, fun i hi => ?_, ?_, h.sp_le, h.stk⟩
   · refine h.saved.frame_in (lo := 1280) (n := 80) slotsF_in hf fun r hr => ?_
     exact gw_disj hF S hstk (by simp only [workUsed]; omega) (by omega) (fun j hj => by omega) (by omega) r hr
@@ -347,7 +346,11 @@ theorem entry_ok (hF : FP p) {σ : State} {S sig : Addr} (c : Ctx p σ S sig) {p
   · rw [o₅.get .x19, ix.gpr _ (by decide) (by decide) (by decide) (by decide) (by decide), h19]
   · rw [o₅.get .x20, ix.gpr _ (by decide) (by decide) (by decide) (by decide) (by decide), e₃, o₂.get .x2, o₁.get .x2, BitVec.add_zero]
   · rw [o₅.get .x21, ix.gpr _ (by decide) (by decide) (by decide) (by decide) (by decide), o₃.get .x21, e₂, o₁.get .x1, BitVec.add_zero]; exact c.x1
-  · rw [o₅.get .x28, ix.gpr _ (by decide) (by decide) (by decide) (by decide) (by decide), o₃.get .x28, o₂.get .x28, o₁.get .x28]
+  · intro r hr
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl <;>
+      rw [o₅.gpr _ (by decide), ix.gpr _ (by decide) (by decide) (by decide) (by decide) (by decide),
+        o₃.gpr _ (by decide), o₂.gpr _ (by decide), o₁.gpr _ (by decide)]
   · rw [o₅.sp, ix.sp, o₃.sp, o₂.sp, o₁.sp]
   · rw [o₅.rd, ix.rd, o₃.rd, o₂.rd, o₁.rd]
   · rw [o₅.wr, ix.wr, o₃.wr, o₂.wr, o₁.wr]
@@ -408,14 +411,8 @@ abbrev sigOff (p : Params) (t : Nat) : Nat := p.n * (t * (p.a + 1))
 
 theorem tOf_lt {t₀ k' : Nat} (ht : t₀ + 4 ≤ p.k) (hk' : k' < 4) : tOf t₀ k' < p.k := by simp only [tOf]; omega
 
-theorem treeT_ok {k' t₀ : Nat} (hk' : k' < 4) {s : State}
-    (h22 : s.gpr .x22 = BitVec.ofNat 64 t₀) {is : List Instr} {Q : State → Prop}
-    (K : ∀ s', Only [.x10] s s' → s'.gpr .x10 = BitVec.ofNat 64 (tOf t₀ k') → WP isa (.block is) s' Q) :
-    WP isa (.block (Impl.SlhDsa.AArch64.Verify.treeT k' ++ is)) s Q :=
-  MlKem.AArch64.wp_addImm (by omega) fun s₁ o₁ e₁ => K s₁ o₁ (by rw [e₁, h22, BitVec.ofNat_add_ofNat])
-
 theorem treeSig_ok {t : Nat} (hF : FP p) {s : State} {sig : Addr}
-    (h10 : s.gpr .x10 = BitVec.ofNat 64 t) (h21 : s.gpr .x21 = sig) {is : List Instr} {Q : State → Prop}
+    (h25 : s.gpr .x25 = BitVec.ofNat 64 t) (h21 : s.gpr .x21 = sig) {is : List Instr} {Q : State → Prop}
     (K : ∀ s', Only [.x13, .x12] s s' → s'.gpr .x12 = sig + BitVec.ofNat 64 (sigOff p t) →
       WP isa (.block is) s' Q) :
     WP isa (.block (Impl.SlhDsa.AArch64.Verify.treeSig p ++ is)) s Q := by
@@ -425,7 +422,79 @@ theorem treeSig_ok {t : Nat} (hF : FP p) {s : State} {sig : Addr}
   simp only [Impl.SlhDsa.AArch64.Verify.treeSig, List.append_assoc, List.cons_append, List.nil_append]
   refine movV_ok (by omega) fun s₁ o₁ e₁ => MlKem.AArch64.wp_mul fun s₂ o₂ e₂ =>
     MlKem.AArch64.wp_add fun s₃ o₃ e₃ => K s₃ ((o₁.trans (o₂.trans o₃)).mono (by decide)) ?_
-  rw [e₃, o₂.get .x21, o₁.get .x21, h21, e₂, o₁.get .x10, h10, e₁, BitVec.ofNat_mul_ofNat, BitVec.add_comm, sigOff,
+  rw [e₃, o₂.get .x21, o₁.get .x21, h21, e₂, o₁.get .x25, h25, e₁, BitVec.ofNat_mul_ofNat, BitVec.add_comm, sigOff,
     Nat.mul_comm (p.a + 1) p.n, Nat.mul_left_comm]
+
+/-! ## A loop over the lanes -/
+
+/-- The registers of lane `K` in the group from `t₀`. -/
+structure LaneRegs (S : Addr) (t₀ K : Nat) (u : State) : Prop where
+  x24 : u.gpr .x24 = at' S (128 * K)
+  x25 : u.gpr .x25 = BitVec.ofNat 64 (tOf t₀ K)
+
+/-- What keeps an invariant of the lanes: a step that writes only the loop's registers. -/
+abbrev Stable (P : Nat → State → Prop) : Prop :=
+  ∀ K u u', Only [.x9, .x24, .x25] u u' → P K u → P K u'
+
+/-- The loop's registers at the start. -/
+abbrev lanesInit : List Instr := [Impl.SlhDsa.AArch64.Thash4.mov .x24 .x19, Impl.SlhDsa.AArch64.Thash4.mov .x25 .x22]
+
+/-- The step to the next lane. -/
+abbrev lanesNext : List Instr :=
+  [.addImm .x .x24 .x24 Layout.strideA, .addImm .x .x25 .x25 1, .sub .x .x9 .x25 .x22, .subImm .x .x9 .x9 4]
+
+theorem lanesInit_ok {S : Addr} {t₀ : Nat} {P : Nat → State → Prop} (hP : Stable P) {s : State}
+    (h19 : s.gpr .x19 = S) (h22 : s.gpr .x22 = BitVec.ofNat 64 t₀) (h : P 0 s) :
+    WP isa (.block lanesInit) s fun u => P 0 u ∧ LaneRegs S t₀ 0 u :=
+  MlKem.AArch64.wp_addImm (by decide) fun s₁ o₁ e₁ => MlKem.AArch64.wp_addImm (by decide) fun s₂ o₂ e₂ =>
+    WP.block_nil ⟨hP _ _ _ ((o₁.trans o₂).mono (by decide)) h, by rw [o₂.get .x24, e₁, h19],
+      by rw [e₂, o₁.get .x22, h22, BitVec.add_zero]; rfl⟩
+
+/-- The lanes' loop at measure `m`: lane `4 - m`. -/
+def LI (S : Addr) (t₀ : Nat) (P : Nat → State → Prop) (m : Nat) (u : State) : Prop :=
+  1 ≤ m ∧ m ≤ 4 ∧ P (4 - m) u ∧ LaneRegs S t₀ (4 - m) u ∧ u.gpr .x22 = BitVec.ofNat 64 t₀
+
+/-- A pass of the lanes' loop. -/
+theorem lanes_step {S : Addr} {t₀ : Nat} (ht₀ : t₀ < 2 ^ 32) {c : Prog isa} {P : Nat → State → Prop} (hP : Stable P)
+    (hc : ∀ K < 4, ∀ u, P K u → LaneRegs S t₀ K u → WP isa c u fun u' =>
+      P (K + 1) u' ∧ LaneRegs S t₀ K u' ∧ u'.gpr .x22 = u.gpr .x22) (m : Nat) (u : State) (hu : LI S t₀ P m u) :
+    WP isa (.seq c (.block lanesNext)) u fun u' => isa.eval (.nonzero .x .x9) u' = some (decide (m ≠ 1)) ∧
+      (decide (m ≠ 1) = false → P 4 u') ∧ (decide (m ≠ 1) = true → m - 1 < m ∧ LI S t₀ P (m - 1) u') := by
+  obtain ⟨h1, h4, hp, hl, h22⟩ := hu
+  refine WP.seq (WP.mono (hc _ (by omega) u hp hl) fun v ⟨hv, hr, h22'⟩ => ?_)
+  refine MlKem.AArch64.wp_addImm (by decide) fun s₁ o₁ e₁ => MlKem.AArch64.wp_addImm (by decide) fun s₂ o₂ e₂ =>
+    MlKem.AArch64.wp_sub fun s₃ o₃ e₃ => MlKem.AArch64.wp_subImm (by decide) fun s₄ o₄ e₄ => WP.block_nil ?_
+  have O : Only [.x9, .x24, .x25] v s₄ := (((o₁.trans o₂).trans o₃).trans o₄).mono (by decide)
+  have hP' := hP _ _ _ O hv
+  have hx25 : s₂.gpr .x25 = BitVec.ofNat 64 (t₀ + (4 - m + 1)) := by
+    rw [e₂, o₁.get .x25, hr.x25, BitVec.ofNat_add_ofNat]; rfl
+  have h9 : s₄.gpr .x9 = BitVec.ofNat 64 (t₀ + (4 - m + 1)) - BitVec.ofNat 64 t₀ - BitVec.ofNat 64 4 := by
+    rw [e₄, e₃, hx25, o₂.get .x22, o₁.get .x22, h22', h22]
+  have hev : isa.eval (.nonzero .x .x9) s₄ = some (decide (m ≠ 1)) := by
+    rw [MlKem.AArch64.eval_nonzero, h9]
+    refine congrArg some ?_
+    rw [MlKem.AArch64.ne_zero_iff]
+    refine decide_eq_decide.mpr ?_
+    simp only [BitVec.toNat_sub, BitVec.toNat_ofNat]
+    omega
+  refine ⟨hev, fun hd => ?_, fun hd => ?_⟩
+  · have : m = 1 := by simpa using hd
+    subst this; exact hP'
+  · have : m ≠ 1 := by simpa using hd
+    have e : 4 - m + 1 = 4 - (m - 1) := by omega
+    refine ⟨by omega, by omega, by omega, e ▸ hP', ⟨?_, ?_⟩, by rw [O.get .x22, h22', h22]⟩
+    · rw [o₄.get .x24, o₃.get .x24, o₂.get .x24, e₁, hr.x24, TreeBase.at_add]
+      congr 1; simp only [Layout.strideA]; omega
+    · rw [o₄.get .x25, o₃.get .x25, hx25, e]
+
+/-- Code run for each of the four lanes. -/
+theorem overLanes_ok {S : Addr} {t₀ : Nat} (ht₀ : t₀ < 2 ^ 32) {c : Prog isa} {P : Nat → State → Prop} (hP : Stable P)
+    (hc : ∀ K < 4, ∀ u, P K u → LaneRegs S t₀ K u → WP isa c u fun u' =>
+      P (K + 1) u' ∧ LaneRegs S t₀ K u' ∧ u'.gpr .x22 = u.gpr .x22) {s : State}
+    (h19 : s.gpr .x19 = S) (h22 : s.gpr .x22 = BitVec.ofNat 64 t₀) (h : P 0 s) :
+    WP isa (Impl.SlhDsa.AArch64.Verify.overLanes c) s (P 4) :=
+  WP.seq (WP.mono (lanesInit_ok (P := fun K u => P K u ∧ u.gpr .x22 = BitVec.ofNat 64 t₀)
+      (fun K u u' o h => ⟨hP K u u' o h.1, by rw [o.get .x22, h.2]⟩) h19 h22 ⟨h, h22⟩) fun _ ⟨hu, hr⟩ =>
+    TreeBase.wpLoop _ _ (lanes_step ht₀ hP hc) 4 ⟨by decide, by decide, hu.1, hr, hu.2⟩)
 
 end VG.Proof.SlhDsa.AArch64.ForsPk

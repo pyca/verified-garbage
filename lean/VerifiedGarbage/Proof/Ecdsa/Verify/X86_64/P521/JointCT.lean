@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Spec.EcKey.P521
 public import VerifiedGarbage.Proof.Ecdsa.Verify.Contract
 public import VerifiedGarbage.Proof.Ecdsa.Verify.X86_64.P521.JointChecks
 public import VerifiedGarbage.Impl.Ecdsa.Verify.P521.X86_64
@@ -26,17 +27,17 @@ import VerifiedGarbage.Proof.Ecdsa.X86_64.Tables
 # ECDSA verification over P-521 on x86-64: the contract the proof is written against
 
 The facts of `Proof.Ecdsa.verifyContract Spec.Ecdsa.P521.inst` for x86-64, with
-16 KiB of working space (`Spec.Ecdsa.P521.wideScratchWords`), under the calling
+24 KiB of working space (`Spec.EcKey.P521.wideScratchWords`), under the calling
 convention with the verifier's table of the generator's multiples
 (`Abi.withConsts p521v.combConsts`), by name: `vg_ecdsa_p521_verify(public =
 rdi, digest = rsi, sig = rdx, scratch = rcx)`, the result in `eax`, and the
 table at the address of the static `VG_P521_GTAB`.
 
 The proofs of the parts of the verification that P-521 shares with signing see
-the first 8 KiB of the working space, and the joint multiplication all 16 KiB
+the first 8 KiB of the working space, and the joint multiplication all 24 KiB
 (its generator digits are past the first 8 KiB). So the proof runs the code
 from the state the contract gives, also permitted to write the first 8 KiB as
-a region of its own (`widen`), which the 16 KiB cover: `verifyX86_64` states
+a region of its own (`widen`), which the 24 KiB cover: `verifyX86_64` states
 the facts of that state, and `RegionModel.verified_narrowTo` moves the proof
 to the contract's state (`JointVerified.lean`).
 -/
@@ -147,21 +148,21 @@ region of its own. -/
 def widen (s : State) : State := s.withRegions s.rd (⟨s.gpr .rcx, 8192⟩ :: s.wr)
 
 /-- The facts of a widened state (`widen`) of the contract's: the working
-space of 16 KiB, and its first 8 KiB as a region of its own. -/
+space of 24 KiB, and its first 8 KiB as a region of its own. -/
 def verifyX86_64 : Contract X86_64.isa where
   pre s :=
     let pk : Region := ⟨s.gpr .rdi, 133⟩
     let digest : Region := ⟨s.gpr .rsi, 66⟩
     let sig : Region := ⟨s.gpr .rdx, 132⟩
-    let scratch : Region := ⟨s.gpr .rcx, 16384⟩
+    let scratch : Region := ⟨s.gpr .rcx, 24576⟩
     let ret : Region := ⟨s.gpr .rsp, 8⟩
     s.rd = [pk, digest, sig, ⟨s.syms "VG_P521_GTAB", 8 * p521GW.length⟩] ∧
       s.wr = [⟨s.gpr .rcx, 8192⟩, scratch] ∧
       pk.Disjoint scratch ∧ digest.Disjoint scratch ∧ sig.Disjoint scratch ∧ ret.Disjoint scratch ∧
-      (s.gpr .rcx).toNat + 16384 ≤ 2 ^ 64 ∧ TblHeldG s [scratch, ret]
+      (s.gpr .rcx).toNat + 24576 ≤ 2 ^ 64 ∧ TblHeldG s [scratch, ret]
   post s s' := (s'.gpr .rax).setWidth 32 = if vf s.mem (s.gpr .rdi) (s.gpr .rsi) (s.gpr .rdx) then 1 else 0
   pub s₁ s₂ := (Proof.Ecdsa.verifyContract Spec.Ecdsa.P521.inst (X86_64.abi.withConsts p521v.combConsts) 0
-    Spec.Ecdsa.P521.wideScratchWords).pub s₁ s₂
+    Spec.EcKey.P521.wideScratchWords).pub s₁ s₂
 
 /-- A state satisfying the contract's precondition. -/
 def satState : State where
@@ -174,16 +175,16 @@ def satState : State where
   of := none
   mem := satMemG
   rd := [⟨0x1000, 133⟩, ⟨0x2000, 66⟩, ⟨0x3000, 132⟩, ⟨0x100000, 18432⟩]
-  wr := [⟨0x8000, 16384⟩]
+  wr := [⟨0x8000, 24576⟩]
   syms _ := 0x100000
 
 theorem sat_spec32 :
     (Proof.Ecdsa.verifyContract Spec.Ecdsa.P521.inst (X86_64.abi.withConsts p521v.combConsts) 32
-      Spec.Ecdsa.P521.wideScratchWords).pre satState := by
+      Spec.EcKey.P521.wideScratchWords).pre satState := by
   have held : ∀ i < p521GW.length, satState.mem.readW (satState.syms "VG_P521_GTAB" +
       BitVec.ofNat 64 (8 * i)) 64 = p521GW.getD i 0 := satMemG_held
   sig_pre [Spec.Ecdsa.P521.inst, Proof.Ecdsa.verifyContract, Proof.Ecdsa.verifySig,
-    Spec.P521.curve, Spec.Ecdsa.P521.wideScratchWords, X86_64.abi, X86_64.argRegs, p521v_combConsts,
+    Spec.P521.curve, Spec.EcKey.P521.wideScratchWords, X86_64.abi, X86_64.argRegs, p521v_combConsts,
     Abi.withConsts, p521G_constRegions, Abi.constsHeld, stackBelow]
   sig_and_intros
   all_goals first | exact Region.disjoint_of_sep (by decide) | rfl | exact held | decide
@@ -191,9 +192,9 @@ theorem sat_spec32 :
 /-- The facts of the widened state, from the contract's. -/
 theorem pre_widen {s : State}
     (h : (Proof.Ecdsa.verifyContract Spec.Ecdsa.P521.inst (X86_64.abi.withConsts p521v.combConsts) 0
-      Spec.Ecdsa.P521.wideScratchWords).pre s) : verifyX86_64.pre (widen s) := by
+      Spec.EcKey.P521.wideScratchWords).pre s) : verifyX86_64.pre (widen s) := by
   sig_pre [Spec.Ecdsa.P521.inst, Proof.Ecdsa.verifyContract, Proof.Ecdsa.verifySig,
-    Spec.P521.curve, Spec.Ecdsa.P521.wideScratchWords, X86_64.abi, X86_64.argRegs, p521v_combConsts,
+    Spec.P521.curve, Spec.EcKey.P521.wideScratchWords, X86_64.abi, X86_64.argRegs, p521v_combConsts,
     Abi.withConsts, p521G_constRegions, Abi.constsHeld, stackBelow] at h
   obtain ⟨hd, hheld, hfit, hdw, hdr, -, ht, hw, h1, h2, h3, -, -, -, r4, -, -, -, f4⟩ := h
   simp only [verifyX86_64, widen, State.withRegions_gpr, State.withRegions_mem, State.withRegions_rd,
@@ -208,12 +209,12 @@ theorem pre_widen {s : State}
 
 /-- `verifyX86_64`'s postcondition gives the contract's. -/
 theorem post_spec : ∀ s s', (Proof.Ecdsa.verifyContract Spec.Ecdsa.P521.inst
-      (X86_64.abi.withConsts p521v.combConsts) 0 Spec.Ecdsa.P521.wideScratchWords).pre s →
+      (X86_64.abi.withConsts p521v.combConsts) 0 Spec.EcKey.P521.wideScratchWords).pre s →
     verifyX86_64.post s s' →
     (Proof.Ecdsa.verifyContract Spec.Ecdsa.P521.inst (X86_64.abi.withConsts p521v.combConsts) 0
-      Spec.Ecdsa.P521.wideScratchWords).post s s' := by
+      Spec.EcKey.P521.wideScratchWords).post s s' := by
   sig_implies_post [Spec.Ecdsa.P521.inst, Proof.Ecdsa.verifyContract,
-    Proof.Ecdsa.verifySig, Spec.P521.curve, Spec.Ecdsa.P521.wideScratchWords, X86_64.abi,
+    Proof.Ecdsa.verifySig, Spec.P521.curve, Spec.EcKey.P521.wideScratchWords, X86_64.abi,
     X86_64.argRegs, p521v_combConsts, Abi.withConsts, verifyX86_64, vf]
 
 end VG.Proof.Ecdsa.Verify.X86_64.P521
@@ -226,8 +227,8 @@ end
 `p521v` and `p521vx` are `p521` and `p521x` with the table of the
 generator's multiples in place of the comb: the same curve, layout and
 multiplications, so the same facts (`p521v_ok`, from `p521_ok`), and the
-widened state's facts give theirs (`pre_of`), with the 16 KiB its joint
-multiplication sees (`wr16`, `fit16`). The shared contract makes the key,
+widened state's facts give theirs (`pre_of`), with the 24 KiB its joint
+multiplication sees (`wr24`, `fit24`). The shared contract makes the key,
 the digest and the signature public (`jointPublic_of_spec`).
 -/
 
@@ -243,8 +244,8 @@ theorem p521v_ok (hI : InvSounds) : CfgOk p521v := cfgOk_gtab (p521_ok hI) _ tru
 
 theorem p521vx_ok (hI : InvSounds) : CfgOk p521vx := cfgOk_gtab (p521x_ok hI) _
 
-/-- The first 8 KiB of the working space are inside its 16 KiB. -/
-theorem sub8 (b : Addr) : Region.Sub ⟨b, wide⟩ ⟨b, 16384⟩ := Region.sub_of_ble rfl
+/-- The first 8 KiB of the working space are inside its 24 KiB. -/
+theorem sub8 (b : Addr) : Region.Sub ⟨b, wide⟩ ⟨b, 24576⟩ := Region.sub_of_ble rfl
 
 theorem pre_of {s : State} (h : verifyX86_64.pre s) : VPre p521v s := by
   obtain ⟨h1, h2, h3, h4, h5, -, h7, held, fit, hdw⟩ := h
@@ -274,17 +275,17 @@ theorem pre_of_x {s : State} (h : verifyX86_64.pre s) : VPre p521vx s := by
     · exact (hdw _ (by simp)).sub_right (sub8 _)
     · exact hdw _ (by simp)
 
-/-- The 16 KiB of working space are writable. -/
-theorem wr16 {s : State} (h : verifyX86_64.pre s) : (⟨s.gpr .rcx, 16384⟩ : Region) ∈ s.wr := by
+/-- The 24 KiB of working space are writable. -/
+theorem wr24 {s : State} (h : verifyX86_64.pre s) : (⟨s.gpr .rcx, 24576⟩ : Region) ∈ s.wr := by
   rw [h.2.1]; simp
 
-theorem fit16 {s : State} (h : verifyX86_64.pre s) : (s.gpr .rcx).toNat + 16384 ≤ 2 ^ 64 :=
+theorem fit24 {s : State} (h : verifyX86_64.pre s) : (s.gpr .rcx).toNat + 24576 ≤ 2 ^ 64 :=
   h.2.2.2.2.2.2.1
 
 theorem jointPublic_of_spec {a b : State} (pub : verifyX86_64.pub a b) :
     JointPublic p521v p521GTab a b := by
   sig_pub [verifyX86_64, Spec.Ecdsa.P521.inst,Proof.Ecdsa.verifyContract,Proof.Ecdsa.verifySig,
-    Spec.P521.curve,Spec.Ecdsa.P521.wideScratchWords,X86_64.abi,X86_64.argRegs,p521v_combConsts,
+    Spec.P521.curve,Spec.EcKey.P521.wideScratchWords,X86_64.abi,X86_64.argRegs,p521v_combConsts,
     Abi.withConsts] at pub
   obtain ⟨_,hsy,inputs,h0,h1,h2,h3⟩ := pub
   have eqBytes := (List.map_inj_right (fun (a b : BitVec 8) h => BitVec.eq_of_toNat_eq h)).mp inputs
@@ -349,7 +350,7 @@ theorem jointVerify_p521_public_ct :
   intro s₀ t₀ ps pt pub
   exact jointPointsS_relCT hc.toBaseCfgOk hL (hc.jdbl hL) (.ofGTab rfl hT (by decide) (by decide) rfl rfl rfl rfl) rfl
     (by decide +kernel) (by decide) joint_add_layout joint_init_layout joint_prep_layout (joint_doubler hc hL)
-    joint_mul_checks (fun h => absurd h (by decide)) (pre_of ps) (pre_of pt) (wr16 ps) (wr16 pt) (fit16 ps) pub
+    joint_mul_checks (fun h => absurd h (by decide)) (pre_of ps) (pre_of pt) (wr24 ps) (wr24 pt) (fit24 ps) pub
 
 theorem jointVerify_ct :
     ConstantTime isa verifyX86_64.pre verifyX86_64.pub Impl.Ecdsa.Verify.X86_64.jointVerifyP521F.inline :=

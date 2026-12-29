@@ -263,10 +263,12 @@ structure CombCode (code : Prog isa) : Prop where
   mxcsr : code.allInstrs (fun i => !loadsMxcsr i) = true
   fp : code.allInstrs (fun i => !Taint.clobbers i .rbp) = true
   ct : ConstantTime isa ecdhX86_64WC.pre ecdhX86_64WC.pub code
-  park : exchangeParkM (code.joinCallsTo "vg_inv_ifma_pass").inlineAll = true
-  tail : exchangeTailK (code.joinCallsTo "vg_inv_ifma_pass").inlineAll = true
+  keep : exchangeParkM (code.joinCallsTo "vg_inv_ifma_pass").inlineAll = true ∧
+    exchangeTailK (code.joinCallsTo "vg_inv_ifma_pass").inlineAll = true
 
-theorem ecdhS_inlineOk_ifma : exchangeP521IfmaS.InlineOkN 3 = true := by lit_decide
+theorem ecdhS_checks_ifma : exchangeP521IfmaS.InlineOkNB 3 bSp = true := by lit_decide
+
+theorem ecdhS_inlineOk_ifma : exchangeP521IfmaS.InlineOkN 3 = true := Code.inlineOkN_of_B ecdhS_checks_ifma
 
 theorem combCode_ifma_checks : exchangeP521Ifma.InlineOkNB 3 (bMx + bFp) = true := by lit_decide
 
@@ -277,8 +279,7 @@ theorem combCode_ifma : CombCode exchangeP521Ifma where
   mxcsr := Code.noMx_of_bits rfl (Code.allInstrs_of_inlineOkNB combCode_ifma_checks)
   fp := Code.noRbp_of_bits rfl (Code.allInstrs_of_inlineOkNB combCode_ifma_checks)
   ct := ecdh_ct_ifma
-  park := by lit_decide
-  tail := by lit_decide
+  keep := by lit_decide
 
 theorem ecdh_verified_comb {code : Prog isa} (h : CombCode code) (hL : Weierstrass.Law Spec.P521.curve)
     (hI : Weierstrass.X86_64.InvSounds) (hII : Weierstrass.X86_64.InvSoundsI) (hO : Weierstrass.PrimeOrder Spec.P521.curve)
@@ -289,7 +290,7 @@ theorem ecdh_verified_comb {code : Prog isa} (h : CombCode code) (hL : Weierstra
     (fun s hs => ecdh_abi_ofWC
       (WP.same (SameRuns.of_joinCallsTo h.all) (exchangeWithKG_ok (p521xi_ok hI hII).toBaseCfgOk hL (mulQC_ok hI hII hL hO hK)
         mulQC_w (pre_of_xC hs) (fun _ hy hrd hb => (consts_start hs).keep hy hrd hb) true
-        (KeepsLow.of_park (by decide) (by have k := h.all ▸ h.park; rw [exchangeWith_inline, exchangeParkM_seq] at k; exact k)) (h.all ▸ h.tail)))
+        (KeepsLow.of_park (by decide) (by have k := h.all ▸ h.keep.1; rw [exchangeWith_inline, exchangeParkM_seq] at k; exact k)) (h.all ▸ h.keep.2)))
       (Code.clobbers_rsp_of_inlineOkN h.ok) (Code.clobbers_of_allInstrs (Code.allInstrs_inlineAll h.fp)) (Code.noCalls_inlineAll h.ok) (Code.allInstrs_inlineAll h.mxcsr) hs)
     h.ct implies24C (fun _ h => Sig.clearN_of_pre_consts (d := 2) h) ecdh_patch24C
     fun _ _ _ _ h => Sig.rsp_of_pub (pub_consts.mp h).1
@@ -297,6 +298,16 @@ theorem ecdh_verified_comb {code : Prog isa} (h : CombCode code) (hL : Weierstra
 
 
 /-! ## Without secret residue -/
+
+theorem exchangeIfma_codeSp : exchangeP521IfmaS.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
+  Code.spSafe_of_bits rfl (Code.allInstrs_of_inlineOkNB ecdhS_checks_ifma)
+
+theorem exchangeIfma_spSafe :
+    Impl.Ecdh.X86_64.Fn.exchangeP521Ifma.all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+  unfold Impl.Ecdh.X86_64.Fn.exchangeP521Ifma
+  refine VG.X86_64.goFramed_spSafe ?_
+  unfold Impl.Ecdh.X86_64.Fn.exchangeP521Ifma.body
+  exact X86_64.Scrub.scrubKs_spSafe exchangeIfma_codeSp
 
 /-- `vg_ecdh_p521_ifma` as emitted (`Impl.Ecdh.X86_64.Fn.exchangeP521Ifma`), its cleanup included,
 meets its contract in constant time and returns without secret residue. -/
