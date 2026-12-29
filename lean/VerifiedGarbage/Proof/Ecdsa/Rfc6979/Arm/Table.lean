@@ -124,8 +124,8 @@ theorem coreArgs_ok {t : State} (hc : Ctx L g m₀ t) :
   obtain m : t₂.mem = t.mem := by rw [m₂, m₁]
   refine fpAdd_ok c₂ (d := .r2) (by decide) (o := (cfgOf P).fDg) he fun t₃ c₃ m₃ v₃ k₃ => ?_
   refine fpAdd_ok c₃ (d := .r3) (by decide) (o := fT) (by decide) fun t₄ c₄ m₄ v₄ k₄ => ?_
-  refine movr_ok c₄ (d := .r12) (r := .r11) (by decide) fun t₅ c₅ m₅ v₅ k₅ => WP.block_nil ?_
-  refine ⟨c₅, by rw [m₅, m₄, m₃, m], ?_, ?_, ?_, ?_, by rw [v₅, c₄.r11], ?_⟩
+  refine movr_ok c₄ (d := .r12) (r := .r10) (by decide) fun t₅ c₅ m₅ v₅ k₅ => WP.block_nil ?_
+  refine ⟨c₅, by rw [m₅, m₄, m₃, m], ?_, ?_, ?_, ?_, by rw [v₅, c₄.r10], ?_⟩
   · rw [k₅ _ (by decide), k₄ _ (by decide), k₃ _ (by decide), h0]
   · rw [k₅ _ (by decide), k₄ _ (by decide), k₃ _ (by decide), h1]
   · rw [k₅ _ (by decide), k₄ _ (by decide), v₃]
@@ -1154,7 +1154,7 @@ theorem entry_ok {ns : List String} {s : State} (h : (rfcP P ns).pre s) :
   refine wp_ldr (by decide) (by rw [v₆.other _ (by decide), h12₅, show frameBytes + 4 = 512 + 4 from rfl,
     fp_arg]) (by rw [v₆.rd, v₆.wr]; exact hin 4 (by decide)) fun u₇ v₇ => ?_
   refine wp_mov (op2_reg _ _) fun u₈ v₈ => WP.block_nil (fun syEnd => ?_)
-  obtain K₈ : VG.Proof.X25519.Arm.Rest [.r4, .r5, .r11, .r6, .r8] u₂ u₈ :=
+  obtain K₈ : VG.Proof.X25519.Arm.Rest [.r4, .r5, .r10, .r6, .r8] u₂ u₈ :=
     (K₄.mono (by simp)).trans <| (v₅₀.rest _).trans <| (v₅.rest _).trans <| (v₆.rest (by simp)).trans <| (v₇.rest (by simp)).trans
       (v₈.rest (by simp))
   obtain hm : u₈.mem = u₅.mem := by rw [v₈.mem, v₇.mem, v₆.mem]
@@ -1447,7 +1447,7 @@ theorem ptr_two {dn : Nat} {L : Lay dn} {t₁ t₂ : State} {g₁ g₂ : Reg →
   · rw [c₁.r5, c₂.r5]
   · rw [c₁.r6, c₂.r6]
   · rw [c₁.r8, c₂.r8]
-  · rw [c₁.r11, c₂.r11]
+  · rw [c₁.r10, c₂.r10]
 
 /-- A block whose addresses depend only on the registers that hold pointers. -/
 theorem two_blk {is : List Instr} {Φ : Pred P} (h : TaintOk is) : RelCT isa (Two P Φ) (.block is) fun _ _ => True :=
@@ -1545,12 +1545,12 @@ def IA (P : RfcHash) : Pred P := fun L _ _ u =>
 data at `dv L` of `len` bytes. -/
 def UA (P : RfcHash) (cnt : Nat) (dv : Lay P.I.hashLen → BitVec 32) (len : Nat) : Pred P := fun L _ _ u =>
   u.gpr .r0 = L.scr + BitVec.ofNat 32 0 ∧ u.gpr .r1 = dv L ∧ u.gpr .r2 = BitVec.ofNat 32 cnt ∧
-    u.gpr .r3 = 0 ∧ u.gpr .r7 = BitVec.ofNat 32 len ∧ u.gpr .r10 = L.scr + BitVec.ofNat 32 384
+    u.gpr .r3 = 0 ∧ u.gpr .r7 = BitVec.ofNat 32 len ∧ u.gpr .r12 = L.scr + BitVec.ofNat 32 384
 
 /-- The arguments of HMAC's `finalize`, for `cnt` bytes held and the MAC to `dst`. -/
 def FA (P : RfcHash) (cnt dst : Nat) : Pred P := fun L _ _ u =>
   u.gpr .r0 = L.scr + BitVec.ofNat 32 0 ∧ u.gpr .r1 = L.scr + BitVec.ofNat 32 192 ∧
-    u.gpr .r2 = BitVec.ofNat 32 cnt ∧ u.gpr .r3 = 0 ∧ u.gpr .r10 = L.fp + BitVec.ofNat 32 dst ∧
+    u.gpr .r2 = BitVec.ofNat 32 cnt ∧ u.gpr .r3 = 0 ∧ u.gpr .r7 = L.fp + BitVec.ofNat 32 dst ∧
     u.gpr .r12 = L.scr + BitVec.ofNat 32 384
 
 theorem lr_ia : LR (IA P) := fun _ _ _ _ _ ⟨a, b, c, d, e⟩ hr => ⟨(hr _ (by decide)).trans a,
@@ -1574,8 +1574,8 @@ theorem hinit_ct :
 theorem hupd_ct {cnt : Nat} {dv : Lay P.I.hashLen → BitVec 32} {len : Nat}
     (hd : ∀ L : Lay P.I.hashLen, L.Ok → DataOk L (dv L) len) (hlen : len ≤ 256) :
     RelCT isa (Two P (UA P cnt dv len))
-      (.frame (.push [.r1, .r7, .r10, .r12]) (.call P.F.H.updN P.F.H.updC) (.pop .r1 16)) fun _ _ => True :=
-  two_exists fun e => Proof.Pbkdf2.Whole.Arm.upd_rel P.ok.hH (sp := e.1.fp) fun _ _ ⟨hL, _, _, c₁, c₂, a₁, a₂⟩ =>
+      (.frame (.push [.r1, .r7, .r12, .lr]) (.call P.F.H.updN P.F.H.updC) (.pop .r1 16)) fun _ _ => True :=
+  two_exists fun e => Proof.Pbkdf2.Whole.Arm.upd_rel (hi := true) P.ok.hH (sp := e.1.fp) fun _ _ ⟨hL, _, _, c₁, c₂, a₁, a₂⟩ =>
     ⟨updA (P := P) hL c₁ (hd _ hL) hlen a₁.1 a₁.2.1 a₁.2.2.2.2.1 a₁.2.2.2.2.2,
       updA (P := P) hL c₂ (hd _ hL) hlen a₂.1 a₂.2.1 a₂.2.2.2.2.1 a₂.2.2.2.2.2,
       by rw [Pbkdf2.Stream.Arm.count, Pbkdf2.Stream.Arm.count, a₁.2.2.1, a₁.2.2.2.1, a₂.2.2.1, a₂.2.2.2.1],
@@ -1583,7 +1583,7 @@ theorem hupd_ct {cnt : Nat} {dv : Lay P.I.hashLen → BitVec 32} {len : Nat}
 
 theorem hfin_ct {cnt dst : Nat} (hdst : dst + P.F.H.D ≤ 128) :
     RelCT isa (Two P (FA P cnt dst))
-      (.frame (.push [.r10, .r12]) (.call P.F.hfN P.F.hfC) (.pop .r12 8)) fun _ _ => True :=
+      (.frame (.push [.r7, .r12]) (.call P.F.hfN P.F.hfC) (.pop .r12 8)) fun _ _ => True :=
   two_exists fun e => hf_rel P.ok.hf (sp := e.1.fp) fun _ _ ⟨hL, _, _, c₁, c₂, a₁, a₂⟩ =>
     ⟨finA (P := P) hL c₁ hdst a₁.1 a₁.2.1 a₁.2.2.2.2.1 a₁.2.2.2.2.2,
       finA (P := P) hL c₂ hdst a₂.1 a₂.2.1 a₂.2.2.2.2.1 a₂.2.2.2.2.2,
@@ -1612,8 +1612,8 @@ theorem updV_ct {Φ : Pred P} : RelCT isa (Two P Φ) (cfgOf P).updV fun _ _ => T
   refine ldB_ok hL c₂ (d := .r2) (by decide) fun t₃ c₃ _ v₃ k₃ => ?_
   refine mov0_ok c₃ (d := .r3) (by decide) fun t₄ c₄ _ v₄ k₄ => ?_
   refine ldD_ok hL c₄ (d := .r7) (by decide) fun t₅ c₅ _ v₅ k₅ => ?_
-  rw [← List.append_nil (scrAt .r10 sWork)]
-  refine scrAt_ok c₅ (d := .r10) (by decide) (o := sWork) (by decide) fun t₆ c₆ _ v₆ k₆ => ?_
+  rw [← List.append_nil (scrAt .r12 sWork)]
+  refine scrAt_ok c₅ (d := .r12) (by decide) (o := sWork) (by decide) fun t₆ c₆ _ v₆ k₆ => ?_
   refine WP.block_nil ⟨c₆, ?_, ?_, ?_, ?_, ?_, v₆⟩
   · rw [k₆ _ (by decide) (by decide), k₅ _ (by decide), k₄ _ (by decide), k₃ _ (by decide), k₂ _ (by decide)]
     exact v₁
@@ -1639,8 +1639,8 @@ theorem updM_ct {Φ : Pred P} {len : Nat} (hlen : len ≤ 256) (ht : TaintOk (Cf
   have c₅ := c₄.upd u₅ (by decide)
   refine mov0_ok c₅ (d := .r3) (by decide) fun t₆ c₆ _ v₆ k₆ => ?_
   refine movw_ok c₆ (d := .r7) (v := len) (by decide) (by omega_using [hlen]) fun t₇ c₇ _ v₇ k₇ => ?_
-  rw [← List.append_nil (scrAt .r10 sWork)]
-  refine scrAt_ok c₇ (d := .r10) (by decide) (o := sWork) (by decide) fun t₈ c₈ _ v₈ k₈ => ?_
+  rw [← List.append_nil (scrAt .r12 sWork)]
+  refine scrAt_ok c₇ (d := .r12) (by decide) (o := sWork) (by decide) fun t₈ c₈ _ v₈ k₈ => ?_
   refine WP.block_nil ⟨c₈, ?_, ?_, ?_, ?_, ?_, v₈⟩
   · rw [k₈ _ (by decide) (by decide), k₇ _ (by decide), k₆ _ (by decide), u₅.other _ (by decide),
       k₄ _ (by decide), k₃ _ (by decide), k₂ _ (by decide) (by decide)]; exact v₁
@@ -1669,7 +1669,7 @@ theorem fin_ct {Φ : Pred P} {len dst : Nat} (hdst : dst + P.F.H.D ≤ 128)
   refine wp_dpS (op2_imm hle) fun t₆ u₆ => ?_
   have c₆ := c₅.upd u₆ (by decide)
   refine mov0_ok c₆ (d := .r3) (by decide) fun t₇ c₇ _ v₇ k₇ => ?_
-  refine fpAdd_ok c₇ (d := .r10) (by decide) he fun t₈ c₈ _ v₈ k₈ => ?_
+  refine fpAdd_ok c₇ (d := .r7) (by decide) he fun t₈ c₈ _ v₈ k₈ => ?_
   rw [← List.append_nil (scrAt .r12 sWork)]
   refine scrAt_ok c₈ (d := .r12) (by decide) (o := sWork) (by decide) fun t₉ c₉ _ v₉ k₉ => ?_
   refine WP.block_nil ⟨c₉, ?_, ?_, ?_, ?_, ?_, v₉⟩
@@ -2095,7 +2095,7 @@ def Entered (P : RfcHash) (ns : List String) (a b : State) : Prop :=
 theorem prologue_tail : ∃ hc, (VG.Taint.check taint (τr [.r12])
     (.block (Impl.Ecdsa.Rfc6979.Arm.saved.map (fun p => Instr.str p.1 .r12 p.2) ++
       ([.mov .r4 (.reg .r0), .mov .r5 (.reg .r1), .str .r2 .r12 fDigest, .str .r3 .r12 fCore,
-        .ldr .r11 .r12 frameBytes, .ldr .r6 .r12 (frameBytes + 4), .mov .r8 (.reg .r12)] : List Instr)))
+        .ldr .r10 .r12 frameBytes, .ldr .r6 .r12 (frameBytes + 4), .mov .r8 (.reg .r12)] : List Instr)))
     hc).isSome = true := ⟨_, by taint_decide⟩
 
 /-- The prologue reads `sp`, which agrees, and then addresses the frame through `r12`. -/

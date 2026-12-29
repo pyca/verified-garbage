@@ -48,7 +48,7 @@ theorem digest_ok (ho : OutOk H out) {s : State} (hpre : (digestK H).pre s) :
   refine WP.mono (Q := fun s' => abiPreserved s s' ∧ (digestK H).post s s') ?_ fun _ h => h
   unfold digest
   rw [WP.block_append_iff, WP.block_append_iff]
-  let t := (((s.setReg .r2 (s.gpr .r6)).setReg .r3 (s.gpr .r9)).setReg .r12 (s.gpr .r10)).setReg .r6 (s.gpr .r1)
+  let t := ((s.setReg .r2 (s.gpr .r6)).setReg .r3 (s.gpr .r9)).setReg .r6 (s.gpr .r1)
   refine WP.mono (Q := fun u => u = t) ?_ fun u hu => ?_
   · apply WP.of_runBlock
     simp [runBlock_cons, runStep_some, runBlock_nil, exec, Op2.eval, gpr_setReg, t]
@@ -61,16 +61,16 @@ theorem digest_ok (ho : OutOk H out) {s : State} (hpre : (digestK H).pre s) :
     (by rw [e6]; exact ⟨_, by rw [show t.wr = s.wr from rfl, hwr]; exact List.mem_singleton_self _,
       Region.contains_self _ _⟩)
     (by rw [e0, e6]; exact hd)) fun u ⟨hg, _, _, hsp, hm⟩ => ?_
-  refine WP.mono (Q := fun v => v = ((u.setReg .r6 (u.gpr .r2)).setReg .r9 (u.gpr .r3)).setReg .r10 (u.gpr .r12))
+  refine WP.mono (Q := fun v => v = (u.setReg .r6 (u.gpr .r2)).setReg .r9 (u.gpr .r3))
     (by apply WP.of_runBlock; simp [runBlock_cons, runStep_some, runBlock_nil, exec, Op2.eval, gpr_setReg]) fun v hv => ?_
   subst hv
-  have k : ∀ r, r ≠ .r9 → r ≠ .r10 → u.gpr r = t.gpr r := hg
+  have k : ∀ r, r ≠ .r9 → r ≠ .r12 → u.gpr r = t.gpr r := hg
   refine ⟨⟨fun r hr => ?_, by simp only [sp_setReg, hsp]; rfl⟩, ?_⟩
   · simp only [preserved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
       simp [gpr_setReg, k, t]
   · show (_ : State).mem = _
-    rw [mem_setReg, mem_setReg, mem_setReg, hm, e0, e6]; rfl
+    rw [mem_setReg, mem_setReg, hm, e0, e6]; rfl
 
 theorem digest_ct (hc : ∃ hc, (VG.Taint.check VG.Arm.taint (Taint.ofRegs [.r0, .r1]) (digest out) hc).isSome = true) :
     ConstantTime isa (digestK H).pre (digestK H).pub (digest out) :=

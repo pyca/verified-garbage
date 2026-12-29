@@ -16,7 +16,7 @@ called with the key or its digest.
 `scratch` has `pbkdf2`'s working space, `W + S` words, laid out as its
 (`Impl/Pbkdf2/Whole/Arm.lean`): the working space of the functions we call
 (`8 W` bytes), our caller's registers and our return address, and for a long
-key the working state (at `stWO`) and its digest (at `hkO`). `r11` is always
+key the working state (at `stWO`) and its digest (at `hkO`). `r10` is always
 `scratch`, `r5` and `r6` the states. The only branch is on `key_len`, which
 is public.
 
@@ -37,16 +37,16 @@ namespace Fns
 
 variable (F : Fns)
 
-/-- Our caller's registers into `scratch`, which `r11` then holds; the key in
+/-- Our caller's registers into `scratch`, which `r10` then holds; the key in
 `r8` and `r9`, as `key` takes it, and the states in `r5` and `r6`. -/
 def anyPrologue : List Instr :=
   ([.ldrSp .r12 0] : List Instr) ++ F.L.save ++
-    ([.mov .r11 (.reg .r12), .mov .r8 (.reg .r2), .mov .r9 (.reg .r3), .mov .r5 (.reg .r0), .mov .r6 (.reg .r1)] :
+    ([.mov .r10 (.reg .r12), .mov .r8 (.reg .r2), .mov .r9 (.reg .r3), .mov .r5 (.reg .r0), .mov .r6 (.reg .r1)] :
       List Instr)
 
 /-- HMAC's `init`'s arguments but the key (in `r2` and `r3`): the states and
 `scratch`. -/
-def anyArgs : List Instr := [.mov .r0 (.reg .r5), .mov .r1 (.reg .r6), .mov .r12 (.reg .r11)]
+def anyArgs : List Instr := [.mov .r0 (.reg .r5), .mov .r1 (.reg .r6), .mov .r12 (.reg .r10)]
 
 def hmacInitAny : Prog isa :=
   .seq (.block F.anyPrologue)

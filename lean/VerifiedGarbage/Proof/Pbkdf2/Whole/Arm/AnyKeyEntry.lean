@@ -201,12 +201,12 @@ structure KR (F : Fns) (s₀ s : State) : Prop where
   sp : s.sp = s₀.sp
   r5 : s.gpr .r5 = inn s₀
   r6 : s.gpr .r6 = out s₀
-  r11 : s.gpr .r11 = scr s₀
+  r10 : s.gpr .r10 = scr s₀
   saved : SavedRegs F.L (scr s₀) s₀ s.mem
   frame : Frame (wrs F s₀) s₀.mem s.mem
 
 /-- The registers `KR` fixes. -/
-abbrev kregs : List Reg := [.r5, .r6, .r11]
+abbrev kregs : List Reg := [.r5, .r6, .r10]
 
 theorem kregs_pres : ∀ r ∈ kregs, r ∈ preserved ∧ r ≠ .lr := by decide
 
@@ -221,7 +221,7 @@ theorem KR.keep {s₀ s s' : State} (h : KR F s₀ s) (hrd : s'.rd = s.rd) (hwr 
     (hs : ∀ r ∈ rs, (svR F s₀).Disjoint r) (hsub : ∀ r ∈ rs, ∃ r' ∈ wrs F s₀, Region.Sub r r') :
     KR F s₀ s' :=
   ⟨hrd.trans h.rd, hwr.trans h.wr, hsp.trans h.sp, (hg _ (by simp)).trans h.r5, (hg _ (by simp)).trans h.r6,
-    (hg _ (by simp)).trans h.r11, h.saved.frame F.L hf hs, h.frame.trans (hf.sub hsub)⟩
+    (hg _ (by simp)).trans h.r10, h.saved.frame F.L hf hs, h.frame.trans (hf.sub hsub)⟩
 
 theorem KR.same {s₀ s s' : State} (h : KR F s₀ s) (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr) (hsp : s'.sp = s.sp)
     (hg : ∀ r ∈ kregs, s'.gpr r = s.gpr r) (hm : s'.mem = s.mem) : KR F s₀ s' :=
@@ -310,7 +310,7 @@ theorem scr_ok {s₀ s : State} (hk : KR F s₀ s) {d : Reg} {o : Nat} (ho : o <
   refine Pbkdf2.Stream.Arm.wp_movw fun s₁ u₁ => VG.Proof.MdStream.Arm.wp_add (VG.Proof.MdStream.Arm.op2_reg _ _)
     fun s₂ u₂ => k s₂ ⟨?_, fun r h₁ h₂ => by rw [u₂.other r h₁, u₁.other r h₂], by rw [u₂.mem, u₁.mem],
       by rw [u₂.rd, u₁.rd], by rw [u₂.wr, u₁.wr], by rw [u₂.sp, u₁.sp]⟩
-  rw [u₂.gpr, u₁.gpr, u₁.other _ (by decide), hk.r11, Pbkdf2.Stream.Arm.movw_ofNat ho]
+  rw [u₂.gpr, u₁.gpr, u₁.other _ (by decide), hk.r10, Pbkdf2.Stream.Arm.movw_ofNat ho]
 
 /-! ## The prologue -/
 
@@ -441,30 +441,29 @@ theorem hk2_ok {s : State} (hk : KK F s₀ s) (h4 : s.gpr .r4 = dO s₀ F.stWO) 
 omit hp hz hH in
 /-- `update`'s arguments: the key. -/
 theorem hk3_ok {s : State} (hk : KK F s₀ s) (h4 : s.gpr .r4 = dO s₀ F.stWO) :
-    WP isa (.block [.mov .r0 (.reg .r4), .mov .r1 (.reg .r8), .mov .r7 (.reg .r9), .mov .r10 (.reg .r11),
-      .mov .r2 (.imm 0), .mov .r3 (.imm 0)]) s fun t => KK F s₀ t ∧ t.gpr .r4 = dO s₀ F.stWO ∧
+    WP isa (.block [.mov .r0 (.reg .r4), .mov .r1 (.reg .r8), .mov .r7 (.reg .r9), .mov .r2 (.imm 0), .mov .r3 (.imm 0)]) s fun t => KK F s₀ t ∧ t.gpr .r4 = dO s₀ F.stWO ∧
         t.gpr .r0 = dO s₀ F.stWO ∧ t.gpr .r1 = key s₀ ∧ t.gpr .r7 = s₀.gpr .r3 ∧ t.gpr .r10 = scr s₀ ∧
         count t = BitVec.ofNat 64 0 ∧ t.mem = s.mem := by
   refine wp_mov (op2_reg _ _) fun s₁ u₁ => wp_mov (op2_reg _ _) fun s₂ u₂ => wp_mov (op2_reg _ _) fun s₃ u₃ =>
-    wp_mov (op2_reg _ _) fun s₄ u₄ => wp_mov (op2_imm (by decide)) fun s₅ u₅ => wp_mov (op2_imm (by decide))
+    wp_mov (op2_imm (by decide)) fun s₅ u₅ => wp_mov (op2_imm (by decide))
     fun s₆ u₆ => WP.block_nil ?_
-  have k₆ := (((((hk.kr.upd (by decide) u₁).upd (by decide) u₂).upd (by decide) u₃).upd (by decide) u₄).upd
+  have k₆ := ((((hk.kr.upd (by decide) u₁).upd (by decide) u₂).upd (by decide) u₃).upd
     (by decide) u₅).upd (by decide) u₆
-  refine ⟨⟨k₆, ?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, by rw [u₆.mem, u₅.mem, u₄.mem, u₃.mem, u₂.mem, u₁.mem]⟩
-  · rw [u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide),
+  refine ⟨⟨k₆, ?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, by rw [u₆.mem, u₅.mem, u₃.mem, u₂.mem, u₁.mem]⟩
+  · rw [u₆.other _ (by decide), u₅.other _ (by decide), u₃.other _ (by decide),
       u₂.other _ (by decide), u₁.other _ (by decide), hk.r8]
-  · rw [u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide),
+  · rw [u₆.other _ (by decide), u₅.other _ (by decide), u₃.other _ (by decide),
       u₂.other _ (by decide), u₁.other _ (by decide), hk.r9]
-  · rw [u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide),
+  · rw [u₆.other _ (by decide), u₅.other _ (by decide), u₃.other _ (by decide),
       u₂.other _ (by decide), u₁.other _ (by decide), h4]
-  · rw [u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide),
+  · rw [u₆.other _ (by decide), u₅.other _ (by decide), u₃.other _ (by decide),
       u₂.other _ (by decide), u₁.gpr, h4]
-  · rw [u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide),
+  · rw [u₆.other _ (by decide), u₅.other _ (by decide), u₃.other _ (by decide),
       u₂.gpr, u₁.other _ (by decide), hk.r8]
-  · rw [u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide), u₃.gpr, u₂.other _ (by decide),
+  · rw [u₆.other _ (by decide), u₅.other _ (by decide), u₃.gpr, u₂.other _ (by decide),
       u₁.other _ (by decide), hk.r9]
-  · rw [u₆.other _ (by decide), u₅.other _ (by decide), u₄.gpr, u₃.other _ (by decide), u₂.other _ (by decide),
-      u₁.other _ (by decide), hk.kr.r11]
+  · rw [u₆.other _ (by decide), u₅.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide),
+      u₁.other _ (by decide), hk.kr.r10]
   · simp only [count]; rw [u₆.gpr, u₆.other .r2 (by decide), u₅.gpr]; rfl
 
 theorem hk4_args {s : State} (hk : KK F s₀ s) (h0 : s.gpr .r0 = dO s₀ F.stWO) (h1 : s.gpr .r1 = key s₀)
@@ -478,7 +477,7 @@ theorem hk4_args {s : State} (hk : KK F s₀ s) (h0 : s.gpr .r0 = dO s₀ F.stWO
     { r0 := h0
       r1 := h1
       r7 := by rw [h7, ofNat_toNat32]
-      r10 := h10
+      rsc := h10
       hlen := (s₀.gpr .r3).isLt
       sp16 := by rw [k.sp]; have := hp.sp24; omega_arith
       cd := cov_key hp k
@@ -522,7 +521,7 @@ omit hp hz hH in
 /-- `finalize`'s arguments: the digest into `scratch`. -/
 theorem hk5_ok {s : State} (hk : KK F s₀ s) (h4 : s.gpr .r4 = dO s₀ F.stWO) (ho : F.hkO < 2 ^ 16) :
     WP isa (.block (([.mov .r0 (.reg .r4)] : List Instr) ++ scrAt .r1 F.hkO ++
-      ([.mov .r12 (.reg .r11), .mov .r2 (.reg .r9), .mov .r3 (.imm 0)] : List Instr))) s fun t =>
+      ([.mov .r12 (.reg .r10), .mov .r2 (.reg .r9), .mov .r3 (.imm 0)] : List Instr))) s fun t =>
         KK F s₀ t ∧ t.gpr .r0 = dO s₀ F.stWO ∧ t.gpr .r1 = dO s₀ F.hkO ∧
         t.gpr .r12 = scr s₀ ∧ count t = BitVec.ofNat 64 (kln s₀) ∧ t.mem = s.mem := by
   simp only [List.cons_append, List.nil_append]
@@ -542,7 +541,7 @@ theorem hk5_ok {s : State} (hk : KK F s₀ s) (h4 : s.gpr .r4 = dO s₀ F.stWO) 
       u₁.gpr, h4]
   · rw [u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), u₂.gpr]
   · rw [u₅.other _ (by decide), u₄.other _ (by decide), u₃.gpr, u₂.other _ (by decide) (by decide),
-      u₁.other _ (by decide), hk.kr.r11]
+      u₁.other _ (by decide), hk.kr.r10]
   · simp only [count]; rw [u₅.gpr, u₅.other .r2 (by decide), u₄.gpr, u₃.other _ (by decide), e9, zero_append]
 
 theorem hk6_args {s : State} (hk : KK F s₀ s) (h0 : s.gpr .r0 = dO s₀ F.stWO) (h1 : s.gpr .r1 = dO s₀ F.hkO)
@@ -762,7 +761,7 @@ theorem args_ok {s : State} (h : Keyed hF s₀ s) :
   · rw [u₃.mem, u₂.mem, u₁.mem]; exact h.k0
   · rw [u₃.other _ (by decide), u₂.other _ (by decide), u₁.gpr, h.kr.r5]
   · rw [u₃.other _ (by decide), u₂.gpr, u₁.other _ (by decide), h.kr.r6]
-  · rw [u₃.gpr, u₂.other _ (by decide), u₁.other _ (by decide), h.kr.r11]
+  · rw [u₃.gpr, u₂.other _ (by decide), u₁.other _ (by decide), h.kr.r10]
 
 theorem call_args {s : State} (h : Keyed hF s₀ s) (h0 : s.gpr .r0 = inn s₀) (h1 : s.gpr .r1 = out s₀)
     (h12 : s.gpr .r12 = scr s₀) :
@@ -833,7 +832,7 @@ theorem correct : WP isa F.hmacInitAny s₀ fun s' =>
   refine WP.seq (WP.mono (args_ok hF h₂) fun s₃ ⟨h₃, a₀, a₁, a₁₂⟩ => ?_)
   refine WP.seq (WP.mono (call_ok hp hz hF h₃ a₀ a₁ a₁₂) fun s₄ ⟨k₄, r0, r1⟩ => ?_)
   have hr := hz.reach; have := end_le hz; have := layout (F := F)
-  refine WP.mono (restore_ok F.L k₄.r11 (by simp only [Fns.L]; omega_arith) k₄.saved
+  refine WP.mono (restore_ok F.L k₄.r10 (by simp only [Fns.L]; omega_arith) k₄.saved
     (by rw [k₄.wr]; exact sc_mem hp) (show 8 * F.W + 36 ≤ F.L8 by omega_arith) hp.nsc)
     fun s' ⟨hm, _, _, hsp, hg⟩ => ⟨⟨fun r hr => hg r (Pbkdf2.Stream.Arm.preserved_saved r hr), by rw [hsp, k₄.sp]⟩,
       ?_⟩
@@ -889,9 +888,8 @@ structure AnyChecks (F : Fns) : Prop where
   cmp : Ck kkRegs (.block F.cmpPw)
   hk1 : Ck kkRegs (.block (scrAt .r4 F.stWO))
   hk2 : Ck hkRegs (.block [.mov .r0 (.reg .r4)])
-  hk3 : Ck hkRegs (.block [.mov .r0 (.reg .r4), .mov .r1 (.reg .r8), .mov .r7 (.reg .r9), .mov .r10 (.reg .r11),
-    .mov .r2 (.imm 0), .mov .r3 (.imm 0)])
-  hk5 : Ck hkRegs (.block ([.mov .r0 (.reg .r4)] ++ scrAt .r1 F.hkO ++ [.mov .r12 (.reg .r11), .mov .r2 (.reg .r9),
+  hk3 : Ck hkRegs (.block [.mov .r0 (.reg .r4), .mov .r1 (.reg .r8), .mov .r7 (.reg .r9), .mov .r2 (.imm 0), .mov .r3 (.imm 0)])
+  hk5 : Ck hkRegs (.block ([.mov .r0 (.reg .r4)] ++ scrAt .r1 F.hkO ++ [.mov .r12 (.reg .r10), .mov .r2 (.reg .r9),
     .mov .r3 (.imm 0)]))
   hk7 : Ck krRegs (.block (scrAt .r2 F.hkO ++ [.movw .r3 (BitVec.ofNat 16 F.H.D)]))
   short : Ck kkRegs (.block [.mov .r2 (.reg .r8), .mov .r3 (.reg .r9)])
@@ -967,7 +965,7 @@ theorem ag_kr {s s' : State} (h : KR F s₀ s) (h' : KR F s₀' s') : ∀ r ∈ 
   rcases hr with rfl | rfl | rfl
   · rw [h.r5, h'.r5, hq.innEq]
   · rw [h.r6, h'.r6, hq.outEq]
-  · rw [h.r11, h'.r11, hq.scrEq]
+  · rw [h.r10, h'.r10, hq.scrEq]
 
 omit hp hp' in
 theorem ag_kk {s s' : State} (h : KK F s₀ s) (h' : KK F s₀' s') : ∀ r ∈ kkRegs, s.gpr r = s'.gpr r := by
@@ -1056,7 +1054,7 @@ theorem hashKey_rel :
   have r4 : RelCT isa (fun s s' => Hk3 hF.hH s₀ s ∧ Hk3 hF.hH s₀' s')
       (.frame (.push [.r1, .r7, .r10, .r12]) (.call F.H.updN F.H.updC) (.pop .r1 16))
       fun s s' => Hk4 hF.hH s₀ s ∧ Hk4 hF.hH s₀' s' :=
-    rel_wp (upd_rel hF.hH (sp := s₀.sp)
+    rel_wp (upd_rel (hi := false) hF.hH (sp := s₀.sp)
         fun s s' ⟨⟨⟨k, _, a₀, a₁, a₇, a₁₀, c, _⟩, _⟩, ⟨⟨k', _, a₀', a₁', a₇', a₁₀', c', _⟩, _⟩⟩ =>
         ⟨hk4_args hp hz hF.hH k a₀ a₁ a₇ a₁₀,
           by have := hk4_args hp' hz hF.hH k' a₀' a₁' a₇' a₁₀'; rwa [hq.dOEq, hq.keyEq, hq.scrEq, hq.klnEq] at this,

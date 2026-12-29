@@ -60,10 +60,10 @@ digest if `big` (68 bytes each), `T` (136 bytes), the length of `T`, our
 caller's `r4`–`r11` and `lr`, and the pointer `digest`. The functions we
 call preserve `r4`–`r11`, which hold what lives across the calls: `out` and
 `d` in `r4` and `r5`, the table in `r6`, the frame in `r8`, the number of
-candidates left in `r9` and `scratch` in `r11`; `core`'s address is at `fCore`. Each call's arguments beyond
+candidates left in `r9` and `scratch` in `r10`; `core`'s address is at `fCore`. Each call's arguments beyond
 `r0`–`r3` are pushed by a frame of its own, as on main: `push {r12, lr}` for
-HMAC's `init` and for `core`, `push {r1, r7, r10, r12}` for `update` and
-`push {r10, r12}` for HMAC's `finalize`, so that the stack pointer stays
+HMAC's `init` and for `core`, `push {r1, r7, r12, lr}` for `update` and
+`push {r7, r12}` for HMAC's `finalize`, so that the stack pointer stays
 8-byte aligned. The calls use only `scratch`, which `core` overwrites
 entirely, and the stack below the frame; the frame below the saved
 registers is cleared (`wipe`, a loop of word stores) before it is freed. In
@@ -189,7 +189,7 @@ the frame, and the frame's base to `r8`. -/
 def prologue : List Instr :=
   .addSp .r12 0 :: saved.map (fun p => .str p.1 .r12 p.2) ++
     ([.mov .r4 (.reg .r0), .mov .r5 (.reg .r1), .str .r2 .r12 fDigest, .str .r3 .r12 fCore,
-      .ldr .r11 .r12 frameBytes, .ldr .r6 .r12 (frameBytes + 4), .mov .r8 (.reg .r12)] : List Instr)
+      .ldr .r10 .r12 frameBytes, .ldr .r6 .r12 (frameBytes + 4), .mov .r8 (.reg .r12)] : List Instr)
 
 /-- Our caller's registers back, through `r12` (the frame's base). -/
 def epilogue : List Instr := saved.map fun p => .ldr p.1 .r12 p.2
@@ -210,10 +210,10 @@ def initArgs : List Instr :=
 
 /-- The arguments of the streaming `update` with `V`: the inner state, the
 `B` bytes it holds (`r2:r3`), and, pushed, `V` (`r1`), its `D` bytes (`r7`)
-and the working space (`r10`). -/
+and the working space (`r12`). -/
 def updVArgs : List Instr :=
   scrAt .r0 sInner ++ ([.dp .add .r1 .r8 (imm fV), .ldr .r2 .r6 tB, .mov .r3 (imm 0), .ldr .r7 .r6 tD] :
-    List Instr) ++ scrAt .r10 sWork
+    List Instr) ++ scrAt .r12 sWork
 
 /-- The arguments of the streaming `update` with the message: the inner
 state, the `B + D` bytes it holds, and, pushed, the message, its `len` bytes
@@ -221,27 +221,27 @@ and the working space. -/
 def updMArgs (len : Nat) : List Instr :=
   scrAt .r0 sInner ++ scrAt .r1 sMsg ++
     ([.ldr .r2 .r6 tB, .ldr .r3 .r6 tD, .dp .add .r2 .r2 (.reg .r3), .mov .r3 (imm 0),
-      .movw .r7 (BitVec.ofNat 16 len)] : List Instr) ++ scrAt .r10 sWork
+      .movw .r7 (BitVec.ofNat 16 len)] : List Instr) ++ scrAt .r12 sWork
 
 /-- The arguments of HMAC's `finalize`: the states, the `B + D + len` bytes
 the inner one holds (`r2:r3`), and, pushed, the MAC's place in the frame
-(`r10`) and the working space (`r12`). -/
+(`r7`) and the working space (`r12`). -/
 def finArgs (len dst : Nat) : List Instr :=
   scrAt .r0 sInner ++ scrAt .r1 sOuter ++
     ([.ldr .r2 .r6 tB, .ldr .r3 .r6 tD, .dp .add .r2 .r2 (.reg .r3), .dp .add .r2 .r2 (imm len),
-      .mov .r3 (imm 0), .dp .add .r10 .r8 (imm dst)] : List Instr) ++ scrAt .r12 sWork
+      .mov .r3 (imm 0), .dp .add .r7 .r8 (imm dst)] : List Instr) ++ scrAt .r12 sWork
 
 /-- HMAC's states for `K`, by `init`. -/
 def initK : Prog isa := .seq (.block initArgs) (tcall 0 c.f.init [.r12, .lr] .r12 8)
 
 /-- The inner state updated with `V`. -/
-def updV : Prog isa := .seq (.block updVArgs) (tcall 1 c.f.upd [.r1, .r7, .r10, .r12] .r1 16)
+def updV : Prog isa := .seq (.block updVArgs) (tcall 1 c.f.upd [.r1, .r7, .r12, .lr] .r1 16)
 
 /-- The inner state updated with the message's `len` bytes. -/
-def updM (len : Nat) : Prog isa := .seq (.block (updMArgs len)) (tcall 1 c.f.upd [.r1, .r7, .r10, .r12] .r1 16)
+def updM (len : Nat) : Prog isa := .seq (.block (updMArgs len)) (tcall 1 c.f.upd [.r1, .r7, .r12, .lr] .r1 16)
 
 /-- The MAC, of `D + len` bytes of text, to the frame at `dst`. -/
-def fin (len dst : Nat) : Prog isa := .seq (.block (finArgs len dst)) (tcall 2 c.f.fin [.r10, .r12] .r12 8)
+def fin (len dst : Nat) : Prog isa := .seq (.block (finArgs len dst)) (tcall 2 c.f.fin [.r7, .r12] .r12 8)
 
 /-- `V = HMAC_K(V)`. -/
 def hmacV : Prog isa := .seq c.initK (.seq c.updV (c.fin 0 fV))
@@ -264,8 +264,8 @@ def copyBytes (len : Nat) (src : Reg) (so : Nat) (dst : Reg) (d : Nat) : List In
 `scratch + sMsg`: `b` a byte, then the private key (from `r5`) and `h` from
 the frame. -/
 def msg (b : Nat) (full : Bool) : List Instr :=
-  ([.mov .r0 (imm b), .strb .r0 .r11 sMsg] : List Instr) ++
-    (if full then copyBytes c.len .r5 0 .r11 (sMsg + 1) ++ copyBytes c.len .r8 c.fHo .r11 (sMsg + 1 + c.len)
+  ([.mov .r0 (imm b), .strb .r0 .r10 sMsg] : List Instr) ++
+    (if full then copyBytes c.len .r5 0 .r10 (sMsg + 1) ++ copyBytes c.len .r8 c.fHo .r10 (sMsg + 1 + c.len)
     else [])
 
 /-- `K = HMAC_K(V ‖ b ‖ d ‖ h)`, then `V = HMAC_K(V)` (steps d–e, f–g). -/
@@ -303,14 +303,14 @@ def movImm (x : Nat) : List Instr :=
 /-- Digit `k` (0 low, 1 high) of `X - n`, from the carry `r7` (1 for the
 first): `r2` (the low digit) or `r3` (the high one, shifted to its place),
 the carry to `r7`; `r0` and `r1` hold word `j` of `X`'s number and of `n`,
-`r10` is `0xffff`. -/
+`lr` is `0xffff`. -/
 def subDigit (k : Nat) : List Instr :=
   if k = 0 then
-    [.dp .and .r2 .r0 (.reg .r10), .dp .and .r3 .r1 (.reg .r10), .dp .add .r2 .r2 (.reg .r10),
+    [.dp .and .r2 .r0 (.reg .lr), .dp .and .r3 .r1 (.reg .lr), .dp .add .r2 .r2 (.reg .lr),
       .dp .sub .r2 .r2 (.reg .r3), .dp .add .r2 .r2 (.reg .r7), .mov .r7 (.shifted .r2 .lsr 16),
-      .dp .and .r2 .r2 (.reg .r10)]
+      .dp .and .r2 .r2 (.reg .lr)]
   else
-    [.mov .r3 (.shifted .r0 .lsr 16), .mov .r12 (.shifted .r1 .lsr 16), .dp .add .r3 .r3 (.reg .r10),
+    [.mov .r3 (.shifted .r0 .lsr 16), .mov .r12 (.shifted .r1 .lsr 16), .dp .add .r3 .r3 (.reg .lr),
       .dp .sub .r3 .r3 (.reg .r12), .dp .add .r3 .r3 (.reg .r7), .mov .r7 (.shifted .r3 .lsr 16),
       .mov .r3 (.shifted .r3 .lsl 16)]
 
@@ -332,17 +332,18 @@ def selWord (j : Nat) : List Instr :=
 
 /-- `h`, unless `big`: `X`, minus `n` if that does not borrow. -/
 def reduce : List Instr :=
-  ([.movw .r10 0xffff, .mov .r7 (imm 1)] : List Instr) ++ (List.range c.w).flatMap c.subWord ++
+  ([.movw .lr 0xffff, .mov .r7 (imm 1)] : List Instr) ++ (List.range c.w).flatMap c.subWord ++
     ([.mov .r12 (imm 0), .dp .sub .r7 .r12 (.reg .r7)] : List Instr) ++ (List.range c.w).flatMap c.selWord
 
 /-- The `Q` bytes at `r8 + o`, as a big-endian number, shifted right by `s`
 bits in place (`0 < s < 32`), through the words at `scratch + sSlot`: `out`
-and `d` to `r2` and `r3` and back, as the conversions use `r4` and `r5`. -/
+and `d` to `r2` and `r3` and back, and `scratch` (`r12`) back to `r10`, as
+the conversions use `r4`, `r5` and `r10`. -/
 def conv (o s : Nat) : List Instr :=
-  ([.mov .r2 (.reg .r4), .mov .r3 (.reg .r5), .dp .add .r1 .r8 (imm o), .mov .r12 (.reg .r11)] : List Instr) ++
+  ([.mov .r2 (.reg .r4), .mov .r3 (.reg .r5), .dp .add .r1 .r8 (imm o), .mov .r12 (.reg .r10)] : List Instr) ++
     Impl.Weierstrass.Arm.loadBytes c.len (c.w / 2) sSlot .r1 ++ Impl.Weierstrass.Arm.shrWords (c.w / 2) sSlot s ++
     ([.movw .r10 0xffff, .movt .r10 0xffff] : List Instr) ++ Impl.Weierstrass.Arm.storeBytes c.len (c.w / 2) .r8 o sSlot ++
-    ([.mov .r4 (.reg .r2), .mov .r5 (.reg .r3)] : List Instr)
+    ([.mov .r4 (.reg .r2), .mov .r5 (.reg .r3), .mov .r10 (.reg .r12)] : List Instr)
 
 /-- The arguments of the copy of `core`'s digest, if `big`: it cleared;
 then `r3 = D`, the digest in `r1`, `fXc + Q - 1 - D` in `r2`. -/
@@ -400,14 +401,14 @@ def cand : Prog isa := .seq (.block tInit) (.seq (.loop c.candStep .ne) (.block 
 `X` (or, if `big`, the one at `fXc`) and `k = T`. -/
 def coreArgs : List Instr :=
   [.mov .r0 (.reg .r4), .mov .r1 (.reg .r5), .dp .add .r2 .r8 (imm c.fDg), .dp .add .r3 .r8 (imm fT),
-    .mov .r12 (.reg .r11)]
+    .mov .r12 (.reg .r10)]
 
 /-- One candidate fewer, and `Z` clear iff the signature failed (`r0 = 0`)
 and candidates are left: `r7 = (C - 1) & count`, `C` the carry of `r0 - 1`
 (set iff `r0 ≥ 1`). -/
 def goOn : List Instr :=
-  [.dp .sub .r9 .r9 (imm 1), .subs .r10 .r0 (imm 1), .mov .r10 (imm 0), .adc .r10 .r10 (imm 0),
-    .dp .sub .r10 .r10 (imm 1), .dp .and .r7 .r10 (.reg .r9), .cmp .r7 (imm 0)]
+  [.dp .sub .r9 .r9 (imm 1), .subs .r12 .r0 (imm 1), .mov .r12 (imm 0), .adc .r12 .r12 (imm 0),
+    .dp .sub .r12 .r12 (imm 1), .dp .and .r7 .r12 (.reg .r9), .cmp .r7 (imm 0)]
 
 /-- `Z` clear: go on. -/
 def again : List Instr := [.mov .r7 (imm 1), .cmp .r7 (imm 0)]

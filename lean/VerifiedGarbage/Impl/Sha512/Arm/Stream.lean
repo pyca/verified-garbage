@@ -42,8 +42,8 @@ def init (iv : Spec.Sha512.HashValue) : Prog isa :=
 
 /-- Word `k` of the final hash value, big-endian. -/
 def outW (k : Nat) : List Instr :=
-  [.ldr .r9 .r0 (8 * k), .ldr .r10 .r0 (8 * k + 4), .rev .r10 .r10, .rev .r9 .r9,
-   .str .r10 .r6 (8 * k), .str .r9 .r6 (8 * k + 4)]
+  [.ldr .r9 .r0 (8 * k), .ldr .r12 .r0 (8 * k + 4), .rev .r12 .r12, .rev .r9 .r9,
+   .str .r12 .r6 (8 * k), .str .r9 .r6 (8 * k + 4)]
 
 /-- The sizes, the length field and the digest. -/
 def params : Params where
@@ -67,7 +67,7 @@ and the high half of the fourth (`outHi`). -/
 
 /-- The high half of word `k` of the final hash value, big-endian. -/
 def outHi (k : Nat) : List Instr :=
-  [.ldr .r10 .r0 (8 * k + 4), .rev .r10 .r10, .str .r10 .r6 (8 * k)]
+  [.ldr .r12 .r0 (8 * k + 4), .rev .r12 .r12, .str .r12 .r6 (8 * k)]
 
 def params384 : Params := { params with out := (List.range 6).flatMap outW }
 def params512_256 : Params := { params with out := (List.range 4).flatMap outW }

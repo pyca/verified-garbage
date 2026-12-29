@@ -663,7 +663,7 @@ def Post (P : Params) (H : Md P.B P.N P.L) (D : Nat) (s₀ s' : State) : Prop :=
 
 theorem epilogue_ok (hd : Dims P) (hDN : D ≤ P.N) {s₀ : State} (hp : PreD P D s₀) {sD : State}
     (hD : Done H s₀ sD) {s : State}
-    (hrd : s.rd = s₀.rd) (hwr : s.wr = s₀.wr) (hkeep : ∀ r, r ≠ .r9 → r ≠ .r10 → s.gpr r = sD.gpr r)
+    (hrd : s.rd = s₀.rd) (hwr : s.wr = s₀.wr) (hkeep : ∀ r, r ≠ .r9 → r ≠ .r12 → s.gpr r = sD.gpr r)
     (hsp : s.sp = sD.sp)
     (hm : s.mem = writeBytes sD.mem (outA s₀) ((H.digest (H.stateAt sD.mem (stA s₀))).take D)) :
     WP isa (.block (restore P)) s (Post P H D s₀) := by

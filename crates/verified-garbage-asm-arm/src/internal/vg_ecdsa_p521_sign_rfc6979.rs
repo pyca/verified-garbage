@@ -28,7 +28,7 @@ mov r4, r0
 mov r5, r1
 str r2, [r12, #504]
 str r3, [r12, #508]
-ldr r11, [r12, #512]
+ldr r10, [r12, #512]
 ldr r6, [r12, #516]
 mov r8, r12
 mov r0, #0
@@ -101,7 +101,7 @@ bne 21b
 mov r2, r4
 mov r3, r5
 add r1, r8, #260
-mov r12, r11
+mov r12, r10
 ldr r4, [r1, #62]
 rev r4, r4
 str r4, [r12, #3936]
@@ -317,6 +317,7 @@ strb r5, [r8, #260]
 strb r4, [r8, #261]
 mov r4, r2
 mov r5, r3
+mov r10, r12
 movw r0, #257
 movt r0, #257
 mov r1, #0
@@ -353,333 +354,333 @@ str r1, [r8, #56]
 str r0, [r8, #124]
 str r1, [r8, #60]
 mov r0, #0
-strb r0, [r11, #3792]
+strb r0, [r10, #3792]
 ldr r0, [r5, #0]
-str r0, [r11, #3793]
+str r0, [r10, #3793]
 ldr r0, [r5, #4]
-str r0, [r11, #3797]
+str r0, [r10, #3797]
 ldr r0, [r5, #8]
-str r0, [r11, #3801]
+str r0, [r10, #3801]
 ldr r0, [r5, #12]
-str r0, [r11, #3805]
+str r0, [r10, #3805]
 ldr r0, [r5, #16]
-str r0, [r11, #3809]
+str r0, [r10, #3809]
 ldr r0, [r5, #20]
-str r0, [r11, #3813]
+str r0, [r10, #3813]
 ldr r0, [r5, #24]
-str r0, [r11, #3817]
+str r0, [r10, #3817]
 ldr r0, [r5, #28]
-str r0, [r11, #3821]
+str r0, [r10, #3821]
 ldr r0, [r5, #32]
-str r0, [r11, #3825]
+str r0, [r10, #3825]
 ldr r0, [r5, #36]
-str r0, [r11, #3829]
+str r0, [r10, #3829]
 ldr r0, [r5, #40]
-str r0, [r11, #3833]
+str r0, [r10, #3833]
 ldr r0, [r5, #44]
-str r0, [r11, #3837]
+str r0, [r10, #3837]
 ldr r0, [r5, #48]
-str r0, [r11, #3841]
+str r0, [r10, #3841]
 ldr r0, [r5, #52]
-str r0, [r11, #3845]
+str r0, [r10, #3845]
 ldr r0, [r5, #56]
-str r0, [r11, #3849]
+str r0, [r10, #3849]
 ldr r0, [r5, #60]
-str r0, [r11, #3853]
+str r0, [r10, #3853]
 ldr r0, [r5, #62]
-str r0, [r11, #3855]
+str r0, [r10, #3855]
 ldr r0, [r8, #192]
-str r0, [r11, #3859]
+str r0, [r10, #3859]
 ldr r0, [r8, #196]
-str r0, [r11, #3863]
+str r0, [r10, #3863]
 ldr r0, [r8, #200]
-str r0, [r11, #3867]
+str r0, [r10, #3867]
 ldr r0, [r8, #204]
-str r0, [r11, #3871]
+str r0, [r10, #3871]
 ldr r0, [r8, #208]
-str r0, [r11, #3875]
+str r0, [r10, #3875]
 ldr r0, [r8, #212]
-str r0, [r11, #3879]
+str r0, [r10, #3879]
 ldr r0, [r8, #216]
-str r0, [r11, #3883]
+str r0, [r10, #3883]
 ldr r0, [r8, #220]
-str r0, [r11, #3887]
+str r0, [r10, #3887]
 ldr r0, [r8, #224]
-str r0, [r11, #3891]
+str r0, [r10, #3891]
 ldr r0, [r8, #228]
-str r0, [r11, #3895]
+str r0, [r10, #3895]
 ldr r0, [r8, #232]
-str r0, [r11, #3899]
+str r0, [r10, #3899]
 ldr r0, [r8, #236]
-str r0, [r11, #3903]
+str r0, [r10, #3903]
 ldr r0, [r8, #240]
-str r0, [r11, #3907]
+str r0, [r10, #3907]
 ldr r0, [r8, #244]
-str r0, [r11, #3911]
+str r0, [r10, #3911]
 ldr r0, [r8, #248]
-str r0, [r11, #3915]
+str r0, [r10, #3915]
 ldr r0, [r8, #252]
-str r0, [r11, #3919]
+str r0, [r10, #3919]
 ldr r0, [r8, #254]
-str r0, [r11, #3921]
+str r0, [r10, #3921]
 movw r12, #0
-add r0, r11, r12
+add r0, r10, r12
 movw r12, #192
-add r1, r11, r12
+add r1, r10, r12
 add r2, r8, #0
 ldr r3, [r6, #16]
 movw r12, #384
-add r12, r11, r12
+add r12, r10, r12
 ldr lr, [r6, #0]
 push {{r12, lr}}
 blx lr
 ldr r12, [sp], #8
 movw r12, #0
-add r0, r11, r12
+add r0, r10, r12
 add r1, r8, #64
 ldr r2, [r6, #20]
 mov r3, #0
 ldr r7, [r6, #16]
 movw r12, #384
-add r10, r11, r12
+add r12, r10, r12
 ldr lr, [r6, #4]
-push {{r1, r7, r10, r12}}
+push {{r1, r7, r12, lr}}
 blx lr
 ldr r1, [sp], #16
 movw r12, #0
-add r0, r11, r12
+add r0, r10, r12
 movw r12, #3792
-add r1, r11, r12
+add r1, r10, r12
 ldr r2, [r6, #20]
 ldr r3, [r6, #16]
 add r2, r2, r3
 mov r3, #0
 movw r7, #133
 movw r12, #384
-add r10, r11, r12
+add r12, r10, r12
 ldr lr, [r6, #4]
-push {{r1, r7, r10, r12}}
+push {{r1, r7, r12, lr}}
 blx lr
 ldr r1, [sp], #16
 movw r12, #0
-add r0, r11, r12
+add r0, r10, r12
 movw r12, #192
-add r1, r11, r12
+add r1, r10, r12
 ldr r2, [r6, #20]
 ldr r3, [r6, #16]
 add r2, r2, r3
 add r2, r2, #133
 mov r3, #0
-add r10, r8, #0
+add r7, r8, #0
 movw r12, #384
-add r12, r11, r12
+add r12, r10, r12
 ldr lr, [r6, #8]
-push {{r10, r12}}
+push {{r7, r12}}
 blx lr
 ldr r12, [sp], #8
 movw r12, #0
-add r0, r11, r12
+add r0, r10, r12
 movw r12, #192
-add r1, r11, r12
+add r1, r10, r12
 add r2, r8, #0
 ldr r3, [r6, #16]
 movw r12, #384
-add r12, r11, r12
+add r12, r10, r12
 ldr lr, [r6, #0]
 push {{r12, lr}}
 blx lr
 ldr r12, [sp], #8
 movw r12, #0
-add r0, r11, r12
+add r0, r10, r12
 add r1, r8, #64
 ldr r2, [r6, #20]
 mov r3, #0
 ldr r7, [r6, #16]
 movw r12, #384
-add r10, r11, r12
+add r12, r10, r12
 ldr lr, [r6, #4]
-push {{r1, r7, r10, r12}}
+push {{r1, r7, r12, lr}}
 blx lr
 ldr r1, [sp], #16
 movw r12, #0
-add r0, r11, r12
+add r0, r10, r12
 movw r12, #192
-add r1, r11, r12
+add r1, r10, r12
 ldr r2, [r6, #20]
 ldr r3, [r6, #16]
 add r2, r2, r3
 add r2, r2, #0
 mov r3, #0
-add r10, r8, #64
+add r7, r8, #64
 movw r12, #384
-add r12, r11, r12
+add r12, r10, r12
 ldr lr, [r6, #8]
-push {{r10, r12}}
+push {{r7, r12}}
 blx lr
 ldr r12, [sp], #8
 mov r0, #1
-strb r0, [r11, #3792]
+strb r0, [r10, #3792]
 ldr r0, [r5, #0]
-str r0, [r11, #3793]
+str r0, [r10, #3793]
 ldr r0, [r5, #4]
-str r0, [r11, #3797]
+str r0, [r10, #3797]
 ldr r0, [r5, #8]
-str r0, [r11, #3801]
+str r0, [r10, #3801]
 ldr r0, [r5, #12]
-str r0, [r11, #3805]
+str r0, [r10, #3805]
 ldr r0, [r5, #16]
-str r0, [r11, #3809]
+str r0, [r10, #3809]
 ldr r0, [r5, #20]
-str r0, [r11, #3813]
+str r0, [r10, #3813]
 ldr r0, [r5, #24]
-str r0, [r11, #3817]
+str r0, [r10, #3817]
 ldr r0, [r5, #28]
-str r0, [r11, #3821]
+str r0, [r10, #3821]
 ldr r0, [r5, #32]
-str r0, [r11, #3825]
+str r0, [r10, #3825]
 ldr r0, [r5, #36]
-str r0, [r11, #3829]
+str r0, [r10, #3829]
 ldr r0, [r5, #40]
-str r0, [r11, #3833]
+str r0, [r10, #3833]
 ldr r0, [r5, #44]
-str r0, [r11, #3837]
+str r0, [r10, #3837]
 ldr r0, [r5, #48]
-str r0, [r11, #3841]
+str r0, [r10, #3841]
 ldr r0, [r5, #52]
-str r0, [r11, #3845]
+str r0, [r10, #3845]
 ldr r0, [r5, #56]
-str r0, [r11, #3849]
+str r0, [r10, #3849]
 ldr r0, [r5, #60]
-str r0, [r11, #3853]
+str r0, [r10, #3853]
 ldr r0, [r5, #62]
-str r0, [r11, #3855]
+str r0, [r10, #3855]
 ldr r0, [r8, #192]
-str r0, [r11, #3859]
+str r0, [r10, #3859]
 ldr r0, [r8, #196]
-str r0, [r11, #3863]
+str r0, [r10, #3863]
 ldr r0, [r8, #200]
-str r0, [r11, #3867]
+str r0, [r10, #3867]
 ldr r0, [r8, #204]
-str r0, [r11, #3871]
+str r0, [r10, #3871]
 ldr r0, [r8, #208]
-str r0, [r11, #3875]
+str r0, [r10, #3875]
 ldr r0, [r8, #212]
-str r0, [r11, #3879]
+str r0, [r10, #3879]
 ldr r0, [r8, #216]
-str r0, [r11, #3883]
+str r0, [r10, #3883]
 ldr r0, [r8, #220]
-str r0, [r11, #3887]
+str r0, [r10, #3887]
 ldr r0, [r8, #224]
-str r0, [r11, #3891]
+str r0, [r10, #3891]
 ldr r0, [r8, #228]
-str r0, [r11, #3895]
+str r0, [r10, #3895]
 ldr r0, [r8, #232]
-str r0, [r11, #3899]
+str r0, [r10, #3899]
 ldr r0, [r8, #236]
-str r0, [r11, #3903]
+str r0, [r10, #3903]
 ldr r0, [r8, #240]
-str r0, [r11, #3907]
+str r0, [r10, #3907]
 ldr r0, [r8, #244]
-str r0, [r11, #3911]
+str r0, [r10, #3911]
 ldr r0, [r8, #248]
-str r0, [r11, #3915]
+str r0, [r10, #3915]
 ldr r0, [r8, #252]
-str r0, [r11, #3919]
+str r0, [r10, #3919]
 ldr r0, [r8, #254]
-str r0, [r11, #3921]
+str r0, [r10, #3921]
 movw r12, #0
-add r0, r11, r12
+add r0, r10, r12
 movw r12, #192
-add r1, r11, r12
+add r1, r10, r12
 add r2, r8, #0
 ldr r3, [r6, #16]
 movw r12, #384
-add r12, r11, r12
+add r12, r10, r12
 ldr lr, [r6, #0]
 push {{r12, lr}}
 blx lr
 ldr r12, [sp], #8
 movw r12, #0
-add r0, r11, r12
+add r0, r10, r12
 add r1, r8, #64
 ldr r2, [r6, #20]
 mov r3, #0
 ldr r7, [r6, #16]
 movw r12, #384
-add r10, r11, r12
+add r12, r10, r12
 ldr lr, [r6, #4]
-push {{r1, r7, r10, r12}}
+push {{r1, r7, r12, lr}}
 blx lr
 ldr r1, [sp], #16
 movw r12, #0
-add r0, r11, r12
+add r0, r10, r12
 movw r12, #3792
-add r1, r11, r12
+add r1, r10, r12
 ldr r2, [r6, #20]
 ldr r3, [r6, #16]
 add r2, r2, r3
 mov r3, #0
 movw r7, #133
 movw r12, #384
-add r10, r11, r12
+add r12, r10, r12
 ldr lr, [r6, #4]
-push {{r1, r7, r10, r12}}
+push {{r1, r7, r12, lr}}
 blx lr
 ldr r1, [sp], #16
 movw r12, #0
-add r0, r11, r12
+add r0, r10, r12
 movw r12, #192
-add r1, r11, r12
+add r1, r10, r12
 ldr r2, [r6, #20]
 ldr r3, [r6, #16]
 add r2, r2, r3
 add r2, r2, #133
 mov r3, #0
-add r10, r8, #0
+add r7, r8, #0
 movw r12, #384
-add r12, r11, r12
+add r12, r10, r12
 ldr lr, [r6, #8]
-push {{r10, r12}}
+push {{r7, r12}}
 blx lr
 ldr r12, [sp], #8
 movw r12, #0
-add r0, r11, r12
+add r0, r10, r12
 movw r12, #192
-add r1, r11, r12
+add r1, r10, r12
 add r2, r8, #0
 ldr r3, [r6, #16]
 movw r12, #384
-add r12, r11, r12
+add r12, r10, r12
 ldr lr, [r6, #0]
 push {{r12, lr}}
 blx lr
 ldr r12, [sp], #8
 movw r12, #0
-add r0, r11, r12
+add r0, r10, r12
 add r1, r8, #64
 ldr r2, [r6, #20]
 mov r3, #0
 ldr r7, [r6, #16]
 movw r12, #384
-add r10, r11, r12
+add r12, r10, r12
 ldr lr, [r6, #4]
-push {{r1, r7, r10, r12}}
+push {{r1, r7, r12, lr}}
 blx lr
 ldr r1, [sp], #16
 movw r12, #0
-add r0, r11, r12
+add r0, r10, r12
 movw r12, #192
-add r1, r11, r12
+add r1, r10, r12
 ldr r2, [r6, #20]
 ldr r3, [r6, #16]
 add r2, r2, r3
 add r2, r2, #0
 mov r3, #0
-add r10, r8, #64
+add r7, r8, #64
 movw r12, #384
-add r12, r11, r12
+add r12, r10, r12
 ldr lr, [r6, #8]
-push {{r10, r12}}
+push {{r7, r12}}
 blx lr
 ldr r12, [sp], #8
 movw r9, #8
@@ -688,43 +689,43 @@ mov r0, #0
 str r0, [r8, #464]
 23:
 movw r12, #0
-add r0, r11, r12
+add r0, r10, r12
 movw r12, #192
-add r1, r11, r12
+add r1, r10, r12
 add r2, r8, #0
 ldr r3, [r6, #16]
 movw r12, #384
-add r12, r11, r12
+add r12, r10, r12
 ldr lr, [r6, #0]
 push {{r12, lr}}
 blx lr
 ldr r12, [sp], #8
 movw r12, #0
-add r0, r11, r12
+add r0, r10, r12
 add r1, r8, #64
 ldr r2, [r6, #20]
 mov r3, #0
 ldr r7, [r6, #16]
 movw r12, #384
-add r10, r11, r12
+add r12, r10, r12
 ldr lr, [r6, #4]
-push {{r1, r7, r10, r12}}
+push {{r1, r7, r12, lr}}
 blx lr
 ldr r1, [sp], #16
 movw r12, #0
-add r0, r11, r12
+add r0, r10, r12
 movw r12, #192
-add r1, r11, r12
+add r1, r10, r12
 ldr r2, [r6, #20]
 ldr r3, [r6, #16]
 add r2, r2, r3
 add r2, r2, #0
 mov r3, #0
-add r10, r8, #64
+add r7, r8, #64
 movw r12, #384
-add r12, r11, r12
+add r12, r10, r12
 ldr lr, [r6, #8]
-push {{r10, r12}}
+push {{r7, r12}}
 blx lr
 ldr r12, [sp], #8
 add r1, r8, #64
@@ -752,7 +753,7 @@ bne 23b
 mov r2, r4
 mov r3, r5
 add r1, r8, #328
-mov r12, r11
+mov r12, r10
 ldr r4, [r1, #62]
 rev r4, r4
 str r4, [r12, #3936]
@@ -968,21 +969,22 @@ strb r5, [r8, #328]
 strb r4, [r8, #329]
 mov r4, r2
 mov r5, r3
+mov r10, r12
 mov r0, r4
 mov r1, r5
 add r2, r8, #260
 add r3, r8, #328
-mov r12, r11
+mov r12, r10
 ldr lr, [r8, #508]
 push {{r12, lr}}
 blx lr
 ldr r12, [sp], #8
 sub r9, r9, #1
-subs r10, r0, #1
-mov r10, #0
-adc r10, r10, #0
-sub r10, r10, #1
-and r7, r10, r9
+subs r12, r0, #1
+mov r12, #0
+adc r12, r12, #0
+sub r12, r12, #1
+and r7, r12, r9
 cmp r7, #0
 bne 25f
 mov r7, #0
@@ -990,100 +992,100 @@ cmp r7, #0
 b 26f
 25:
 mov r0, #0
-strb r0, [r11, #3792]
+strb r0, [r10, #3792]
 movw r12, #0
-add r0, r11, r12
+add r0, r10, r12
 movw r12, #192
-add r1, r11, r12
+add r1, r10, r12
 add r2, r8, #0
 ldr r3, [r6, #16]
 movw r12, #384
-add r12, r11, r12
+add r12, r10, r12
 ldr lr, [r6, #0]
 push {{r12, lr}}
 blx lr
 ldr r12, [sp], #8
 movw r12, #0
-add r0, r11, r12
+add r0, r10, r12
 add r1, r8, #64
 ldr r2, [r6, #20]
 mov r3, #0
 ldr r7, [r6, #16]
 movw r12, #384
-add r10, r11, r12
+add r12, r10, r12
 ldr lr, [r6, #4]
-push {{r1, r7, r10, r12}}
+push {{r1, r7, r12, lr}}
 blx lr
 ldr r1, [sp], #16
 movw r12, #0
-add r0, r11, r12
+add r0, r10, r12
 movw r12, #3792
-add r1, r11, r12
+add r1, r10, r12
 ldr r2, [r6, #20]
 ldr r3, [r6, #16]
 add r2, r2, r3
 mov r3, #0
 movw r7, #1
 movw r12, #384
-add r10, r11, r12
+add r12, r10, r12
 ldr lr, [r6, #4]
-push {{r1, r7, r10, r12}}
+push {{r1, r7, r12, lr}}
 blx lr
 ldr r1, [sp], #16
 movw r12, #0
-add r0, r11, r12
+add r0, r10, r12
 movw r12, #192
-add r1, r11, r12
+add r1, r10, r12
 ldr r2, [r6, #20]
 ldr r3, [r6, #16]
 add r2, r2, r3
 add r2, r2, #1
 mov r3, #0
-add r10, r8, #0
+add r7, r8, #0
 movw r12, #384
-add r12, r11, r12
+add r12, r10, r12
 ldr lr, [r6, #8]
-push {{r10, r12}}
+push {{r7, r12}}
 blx lr
 ldr r12, [sp], #8
 movw r12, #0
-add r0, r11, r12
+add r0, r10, r12
 movw r12, #192
-add r1, r11, r12
+add r1, r10, r12
 add r2, r8, #0
 ldr r3, [r6, #16]
 movw r12, #384
-add r12, r11, r12
+add r12, r10, r12
 ldr lr, [r6, #0]
 push {{r12, lr}}
 blx lr
 ldr r12, [sp], #8
 movw r12, #0
-add r0, r11, r12
+add r0, r10, r12
 add r1, r8, #64
 ldr r2, [r6, #20]
 mov r3, #0
 ldr r7, [r6, #16]
 movw r12, #384
-add r10, r11, r12
+add r12, r10, r12
 ldr lr, [r6, #4]
-push {{r1, r7, r10, r12}}
+push {{r1, r7, r12, lr}}
 blx lr
 ldr r1, [sp], #16
 movw r12, #0
-add r0, r11, r12
+add r0, r10, r12
 movw r12, #192
-add r1, r11, r12
+add r1, r10, r12
 ldr r2, [r6, #20]
 ldr r3, [r6, #16]
 add r2, r2, r3
 add r2, r2, #0
 mov r3, #0
-add r10, r8, #64
+add r7, r8, #64
 movw r12, #384
-add r12, r11, r12
+add r12, r10, r12
 ldr lr, [r6, #8]
-push {{r10, r12}}
+push {{r7, r12}}
 blx lr
 ldr r12, [sp], #8
 mov r7, #1
