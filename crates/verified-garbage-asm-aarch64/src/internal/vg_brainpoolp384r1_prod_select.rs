@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_brainpoolp384r1_prod_select() {
     core::arch::naked_asm!(
-        r".inst 0x4e081f5d,0xd3402e62,0xd2830011,0x9b117c51",
+        r".inst 0x4e081f52,0xd3402e62,0xd2830011,0x9b117c51",
         concat!("adrp x26, ", vg_sym_page!("{VG_BRAINPOOLP384R1_HCOMB}")),
         concat!("add x26, x26, ", vg_sym_pageoff!("{VG_BRAINPOOLP384R1_HCOMB}")),
         r".inst 0x8b11035a,0x8b01035a,0xf9402018,0x4efc8631,0xf9402419,0xd2800007,0xf94002e4,0x6ef38e30
@@ -83,7 +83,7 @@ pub(crate) unsafe extern "C" fn vg_brainpoolp384r1_prod_select() {
 .inst 0xf9402802,0xfa020104,0x6eb01ea1,0xf9402c02,0xfa020125,0xf9403002,0xfa020146,0x6eb01ec2
 .inst 0xf9403402,0xfa020170,0xfa070182,0x9a8e202e,0x6eb01ee3,0x9a8f206f,0x9a882088,0x9a8920a9
 .inst 0x9a8a20ca,0x6eb01f04,0x9a8b220b,0xf90002ae,0xf90006af,0xf9000aa8,0x6eb01f25,0xf9000ea9
-.inst 0xf90012aa,0xf90016ab,0x4e083fba,0xd65f03c0
+.inst 0xf90012aa,0xf90016ab,0x4e083e5a,0xd65f03c0
 .p2align 6",
         VG_BRAINPOOLP384R1_HCOMB = sym crate::consts::VG_BRAINPOOLP384R1_HCOMB,
     )

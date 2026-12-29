@@ -5,7 +5,7 @@
 // gives.
 
 vg_brainpoolp512r1_prod_select:
-	mov v29.d[0], x26
+	mov v18.d[0], x26
 	ubfx x2, x19, #0, #12
 	movz x17, #8192, lsl #0
 	mul x17, x2, x17
@@ -953,6 +953,6 @@ vg_brainpoolp512r1_prod_select:
 	str x11, [x23, #40]
 	str x12, [x23, #48]
 	str x13, [x23, #56]
-	umov x26, v29.d[0]
+	umov x26, v18.d[0]
 	ret
 	.p2align 6
