@@ -255,7 +255,7 @@ theorem step_keeps {F Φ σ σ' : T} (i : Instr) (hk : keeps F i = true) (hΦF :
       refine le_iff.mpr ⟨hΦ', ?_⟩
       rcases hk' with h0 | hv
       · exact vec_sub hΦF h0 _
-      · simp only [vkeeps, Bool.not_eq_true'] at hv
+      · (unfold_step vkeeps at hv; simp only [Bool.not_eq_true'] at hv)
         unfold setV; split
         · exact RegSet.subset_insert_of hΦv d
         · exact RegSet.subset_erase_of (le_iff.mp hΦF).2 hΦv hv
@@ -264,7 +264,7 @@ theorem step_keeps {F Φ σ σ' : T} (i : Instr) (hk : keeps F i = true) (hΦF :
       refine le_iff.mpr ⟨hΦ', ?_⟩
       rcases hk' with h0 | hv
       · exact vec_sub hΦF h0 _
-      · simp only [vkeeps, Bool.not_eq_true'] at hv
+      · (unfold_step vkeeps at hv; simp only [Bool.not_eq_true'] at hv)
         unfold setV; split
         · exact RegSet.subset_insert_of hΦv d
         · exact RegSet.subset_erase_of (le_iff.mp hΦF).2 hΦv hv
@@ -273,14 +273,14 @@ theorem step_keeps {F Φ σ σ' : T} (i : Instr) (hk : keeps F i = true) (hΦF :
       refine le_iff.mpr ⟨hΦ', ?_⟩
       rcases hk' with h0 | hv
       · exact vec_sub hΦF h0 _
-      · simp only [vkeeps, Bool.not_eq_true'] at hv
+      · (unfold_step vkeeps at hv; simp only [Bool.not_eq_true'] at hv)
         unfold setV; split
         · exact RegSet.subset_insert_of hΦv d
         · exact RegSet.subset_erase_of (le_iff.mp hΦF).2 hΦv hv
     all_goals exact ordinary hs (none rfl)
   | umov sz d n k =>
     simp only [step, Option.some.injEq] at hs; subst hs
-    simp only [Taint.keepsI, Taint.gprDst, Bool.not_eq_true'] at hg
+    (unfold_step Taint.keepsI Taint.gprDst at hg; simp only [Bool.not_eq_true'] at hg)
     exact le_iff.mpr ⟨Taint.set_keeps hΦF' hΦ' hg _, hΦv⟩
   | ldrq | ldurq | ldrd | fmovDX | ldpq | ldpqPost | ld1Post
   | ldrdPost | ldrdR | ld1 | ld1PostR | ld1x4 | ld1x4Post | ld1rPost | fmovSW => exact ordinary hs (none rfl)
@@ -289,7 +289,7 @@ theorem step_keeps {F Φ σ σ' : T} (i : Instr) (hk : keeps F i = true) (hΦF :
     refine le_iff.mpr ⟨hΦ', ?_⟩
     rcases hk' with h0 | hv
     · exact vec_sub hΦF h0 _
-    · simp only [vkeeps, Bool.not_eq_true'] at hv
+    · (unfold_step vkeeps at hv; simp only [Bool.not_eq_true'] at hv)
       unfold setV; split
       · exact RegSet.subset_insert_of hΦv t
       · exact RegSet.subset_erase_of (le_iff.mp hΦF).2 hΦv hv
@@ -356,7 +356,7 @@ instance : VG.Taint.LeFrame taint where
   keeps_bot i := by
     have h : ∀ d : Reg, (RegSet.empty : RegSet Reg).mem d = false := fun d => by
       simp [RegSet.mem, RegSet.empty]
-    simp only [keeps, Taint.keepsI]
+    (simp only [keeps]; delta Taint.keepsI)
     split
     · rw [h, h]; rfl
     · rw [h, h]; rfl
@@ -389,10 +389,10 @@ instance : VG.Taint.LeFrame taint where
     obtain ⟨g, hg, rfl⟩ := Option.map_eq_some_iff.mp hs
     have hg' := keeps_gpr hk
     cases i <;> simp only [Taint.pop, reduceCtorEq, Option.some.injEq] at hg <;> subst hg
-    · simp only [Taint.keepsI, Taint.gprDst, Bool.not_eq_true'] at hg'
+    · (unfold_step Taint.keepsI Taint.gprDst at hg'; simp only [Bool.not_eq_true'] at hg')
       exact le_iff.mpr ⟨RegSet.subset_erase_of (le_iff.mp hΦF).1 (le_iff.mp hΦ).1 hg',
         (le_iff.mp hΦ).2⟩
-    · simp only [Taint.keepsI, Bool.and_eq_true, Bool.not_eq_true'] at hg'
+    · (unfold_step Taint.keepsI at hg'; simp only [Bool.and_eq_true, Bool.not_eq_true'] at hg')
       exact le_iff.mpr ⟨RegSet.subset_erase_of (le_iff.mp hΦF).1
         (RegSet.subset_erase_of (le_iff.mp hΦF).1 (le_iff.mp hΦ).1 hg'.1) hg'.2, (le_iff.mp hΦ).2⟩
     · exact hΦ

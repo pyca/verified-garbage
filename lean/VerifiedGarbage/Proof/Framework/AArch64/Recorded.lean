@@ -68,7 +68,7 @@ theorem vop_tw {op : VOp} (h : plainI (.vop op) = true) (s : State) : op.eval (s
   have hv : (s.tw a f u).v = s.v := rfl
   cases op with
   | dup b _ _ | ins b _ _ _ =>
-    simp only [plainI, Bool.not_eq_true'] at h
+    (unfold_step plainI at h; simp only [Bool.not_eq_true'] at h)
     cases b <;> simp only [reduceVOpEval, gpr_tw h, hv]
   | _ => rfl
 
@@ -966,7 +966,7 @@ theorem leaf_src {n : Nat} {p a g : BitVec 64} {U : Nat → BitVec 64} {w : List
       ∀ x, ¬ (x - a).toNat < n → τ₂.mem x = τ.mem x
   | [], _, τ, _, m, _, _, hs, _, _, h => by
     simp only [execBlock, Option.some.injEq, Prod.mk.injEq] at h
-    exact ⟨τ, m, by rw [execBlock, leafTr], h.1.symm, hs, rfl, rfl, rfl, fun _ _ => rfl, fun _ _ => rfl⟩
+    exact ⟨τ, m, by rw [execBlock]; rfl, h.1.symm, hs, rfl, rfl, rfl, fun _ _ => rfl, fun _ _ => rfl⟩
   | i :: is, S, τ, σ₂, m, t, hl, hs, hr, hS, h => by
     rw [execBlock] at h
     obtain ⟨σ₁, e⟩ : ∃ σ₁, isa.exec i (τ.lf p g m w U) = some σ₁ := by
@@ -1087,11 +1087,11 @@ theorem Recs.tight {fr : Frames} {lf : Bool} {j : Nat} {c c' : Prog isa} (h : Re
   | block => exact fun _ _ => rfl
   | seq _ _ ih₁ ih₂ =>
     intro hg hp
-    simp only [plain, Bool.and_eq_true] at hp
+    (unfold_step plain at hp; simp only [Bool.and_eq_true] at hp)
     simp only [VG.AArch64.tight, ih₁ hg hp.1, ih₂ hg hp.2, Bool.and_self]
   | ite _ _ ih₁ ih₂ =>
     intro hg hp
-    simp only [plain, Bool.and_eq_true] at hp
+    (unfold_step plain at hp; simp only [Bool.and_eq_true] at hp)
     simp only [VG.AArch64.tight, ih₁ hg hp.1.2, ih₂ hg hp.2, Bool.and_self]
   | loop _ ih => exact fun hg hp => ih hg (Bool.and_eq_true_iff.mp hp).2
   | call _ _ ih => exact fun hg hp => ih hg ((plain_call hp).resolve_right fun h => by rw [hg] at h; cases h.1)
@@ -1800,7 +1800,7 @@ theorem Exec.recs {fr : Frames} {lf : Bool} {c : Prog isa} {σ₀ σ₀' : State
     cases hr with
     | @seq _ _ a' _ b' r₁ r₂ =>
       simp only [Code.aarch64Depth] at hlo
-      simp only [plain, Bool.and_eq_true] at hm
+      (unfold_step plain at hm; simp only [Bool.and_eq_true] at hm)
       have hsp := (Exec.rdwr x₁).2.2
       have hsy := Exec.syms x₁
       obtain ⟨t₁', k₁, ih₁⟩ := ih₁ r₁ hfp.1 lo a (by omega_using [hlo]) ha hj (fun h => (hm h).1)
@@ -1824,7 +1824,7 @@ theorem Exec.recs {fr : Frames} {lf : Bool} {c : Prog isa} {σ₀ σ₀' : State
     cases hr with
     | @ite _ _ _ th' _ el' r₁ r₂ =>
       simp only [Code.aarch64Depth] at hlo
-      simp only [plain, Bool.and_eq_true] at hm
+      (unfold_step plain at hm; simp only [Bool.and_eq_true] at hm)
       obtain ⟨t', k, ih⟩ := ih r₁ hfp.1 lo a (by omega_using [hlo]) ha hj (fun h => (hm h).1.2)
       refine ⟨.branch true :: t', k, fun f g W V β hfg hβ hT => ?_⟩
       obtain ⟨U, α, hα, hT', ih⟩ := ih f g W V β hfg hβ hT
@@ -1839,7 +1839,7 @@ theorem Exec.recs {fr : Frames} {lf : Bool} {c : Prog isa} {σ₀ σ₀' : State
     cases hr with
     | @ite _ _ _ th' _ el' r₁ r₂ =>
       simp only [Code.aarch64Depth] at hlo
-      simp only [plain, Bool.and_eq_true] at hm
+      (unfold_step plain at hm; simp only [Bool.and_eq_true] at hm)
       obtain ⟨t', k, ih⟩ := ih r₂ hfp.2 lo a (by omega_using [hlo]) ha hj (fun h => (hm h).2)
       refine ⟨.branch false :: t', k, fun f g W V β hfg hβ hT => ?_⟩
       obtain ⟨U, α, hα, hT', ih⟩ := ih f g W V β hfg hβ hT
@@ -1854,7 +1854,7 @@ theorem Exec.recs {fr : Frames} {lf : Bool} {c : Prog isa} {σ₀ σ₀' : State
     cases hr with
     | @loop _ _ b' _ r =>
       simp only [Code.aarch64Depth] at hlo
-      simp only [plain, Bool.and_eq_true] at hm
+      (unfold_step plain at hm; simp only [Bool.and_eq_true] at hm)
       obtain ⟨t', k, ih⟩ := ih r hfp lo a hlo ha hj (fun h => (hm h).2)
       refine ⟨t' ++ [.branch false], k, fun f g W V β hfg hβ hT => ?_⟩
       obtain ⟨U, α, hα, hT', ih⟩ := ih f g W V β hfg hβ hT
@@ -1875,7 +1875,7 @@ theorem Exec.recs {fr : Frames} {lf : Bool} {c : Prog isa} {σ₀ σ₀' : State
       obtain ⟨t₂', k₂, ih₂⟩ := ih₂ (.loop r) hfp lo a hlo (hsp ▸ ha) hj hm
       simp only [Code.aarch64Depth] at hlo
       rw [hsp, hsy] at ih₂
-      simp only [plain, Bool.and_eq_true] at hm
+      (unfold_step plain at hm; simp only [Bool.and_eq_true] at hm)
       obtain ⟨t₁', k₁, ih₁⟩ := ih₁ r hfp lo a hlo ha hj (fun h => (hm h).2)
       refine ⟨t₁' ++ .branch true :: t₂', k₁ + k₂, fun f g W V β hfg hβ hT => ?_⟩
       obtain ⟨U₂, α₂, hα₂, hT₂, ih₂⟩ := ih₂ f g (fun m => W (m + k₁)) V β hfg hβ (by first | exact hT | (rw [hsp]; exact hT))

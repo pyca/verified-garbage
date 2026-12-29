@@ -86,14 +86,14 @@ theorem sim_load {K : List (Reg × BitVec 64)} {r : Reg} {m m' : MemOp}
     (hf : (K.all fun p => (Instr.mov r (.mem m)).regFree p.1 && !(Instr.mov r (.mem m)).implicit p.1) = true)
     (h : ∀ s, (setAll K s).ea m' = (setAll K s).ea m) : Sim (setAll K) (.mov r (.mem m)) (.mov r (.mem m')) := fun s => by
   rw [← (exec_setAll hf s).1, ← (exec_setAll hf s).2]
-  simp only [reduceExec, readSrc, addrs, srcAddrs, h, and_self]
+  simp only [reduceExec, readSrc, reduceAddrs, srcAddrs, h, and_self]
 
 /-- A store through another operand of the same address. -/
 theorem sim_store {K : List (Reg × BitVec 64)} {r : Reg} {m m' : MemOp}
     (hf : (K.all fun p => (Instr.store m r).regFree p.1 && !(Instr.store m r).implicit p.1) = true)
     (h : ∀ s, (setAll K s).ea m' = (setAll K s).ea m) : Sim (setAll K) (.store m r) (.store m' r) := fun s => by
   rw [← (exec_setAll hf s).1, ← (exec_setAll hf s).2]
-  simp only [reduceExec, addrs, h, and_self]
+  simp only [reduceExec, reduceAddrs, h, and_self]
 
 /-- An offset's register. -/
 abbrev off (r : Reg) (a : Nat) : Reg × BitVec 64 := (r, (BitVec.ofNat 32 a).setWidth 64)

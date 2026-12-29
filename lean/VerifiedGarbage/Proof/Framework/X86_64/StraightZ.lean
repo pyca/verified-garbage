@@ -4,6 +4,7 @@ public import VerifiedGarbage.Proof.Framework.X86_64.StraightY
 public import VerifiedGarbage.Proof.Framework.X86_64.Avx512
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.X86_64.Exec
+import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 
 /-!
 # x86-64: straight-line bitwise AVX-512 code, quadword lane by quadword lane
@@ -616,7 +617,7 @@ theorem step_ok (hD : ∀ q < 8, D.Sound (R q)) {e e' : Env α} {s : State} (hok
       · simpa [State.setReg, State.zmm, State.ymm] using hrel.xc r w hw
       · simp [State.setReg, Ne.symm hdb]
       · simp [State.setReg, Ne.symm hdb]
-      · simp only [Instr.dst, Option.some.injEq] at hr
+      · simp only [reduceInstrDst, Option.some.injEq] at hr
         simp [State.setReg, Ne.symm hr]
       · simp only [State.setReg]; exact Frame.refl _ _
   | _ => simp [step] at h

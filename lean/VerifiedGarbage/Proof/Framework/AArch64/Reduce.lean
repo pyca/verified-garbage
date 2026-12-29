@@ -27,6 +27,11 @@ dsimproc reduceVOpEval (VOp.eval _ _) := fun e => do
   let some e' ← unfoldStep? e | return .continue
   return .visit e'
 
+/-- `addrs` unfolded on constructors (see `unfoldStep?`). -/
+dsimproc_decl reduceAddrs (addrs _ _) := fun e => do
+  let some e' ← unfoldStep? e | return .continue
+  return .visit e'
+
 end VG.AArch64
 
 end

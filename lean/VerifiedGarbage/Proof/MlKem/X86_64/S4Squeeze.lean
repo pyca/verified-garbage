@@ -83,7 +83,28 @@ theorem Rcs.of_off {N r : Nat} {s : State} (hdx : s.gpr .rdx = s.syms rcName) (h
     rw [hax]; exact rcOff_row r (by omega_using [hr]) i (by omega_using [hi, hN]) (by omega_using [hr, hi]), rfl⟩⟩
 
 theorem rcTab_length : rcTab.length = 192 := by decide +kernel
-theorem rcTab_get : ∀ k < 24, ∀ i < 8, rcTab.getD (8 * k + i) 0 = RC k := by decide +kernel
+
+/-- An entry of a table made of `m` copies of each `f k`. -/
+theorem getD_copies (f : Nat → BitVec 64) (m : Nat) (l : List (BitVec 64)) :
+    ∀ n k i, k < n → i < m → ((List.range n).flatMap (fun r => List.replicate m (f r)) ++ l).getD (m * k + i) 0 = f k := by
+  have hl n : ((List.range n).flatMap fun r => List.replicate m (f r)).length = n * m := by
+    rw [List.length_flatMap]; simp only [List.length_replicate, List.map_const', List.sum_replicate_nat, List.length_range]
+  intro n
+  induction n generalizing l with
+  | zero => intro k i h; omega
+  | succ n ih =>
+    intro k i h hi
+    rw [List.range_succ, List.flatMap_append, List.flatMap_singleton, List.append_assoc]
+    by_cases hk : k < n
+    · exact ih _ k i hk hi
+    · obtain rfl : k = n := by omega_using [h, hk]
+      rw [List.getD_eq_getElem?_getD, List.getElem?_append_right (by rw [hl, Nat.mul_comm]; exact Nat.le_add_right _ _), hl,
+        Nat.mul_comm, Nat.add_sub_cancel_left, List.getElem?_append_left (by rw [List.length_replicate]; exact hi),
+        List.getElem?_replicate, ite_eq_left hi, Option.getD_some]
+
+theorem rcTab_get : ∀ k < 24, ∀ i < 8, rcTab.getD (8 * k + i) 0 = RC k := fun k hk i hi => by
+  have h := getD_copies RC 8 [] 24 k i hk hi
+  rwa [List.append_nil] at h
 
 theorem Rcs.ea {N : Nat} {rc : Nat → BitVec 64} {s : State} (h : Rcs N rc s) (r : Nat) :
     s.ea (rcAt r) - s.syms rcName = s.gpr .rax + BitVec.ofInt 64 ((1536 + 64 * r : Nat) : Int) := by
@@ -1014,7 +1035,8 @@ theorem Tab.of_off {N r : Nat} {s : State} (hdx : s.gpr .rdx = s.syms tabName) (
     rw [rowRot, rowRot, Nat.mul_add_mod]⟩⟩
 
 theorem tab_length : tab.length = 112 := by decide +kernel
-theorem tab_rc : ∀ k < 24, ∀ i < 4, tab.getD (4 * k + i) 0 = (RC k).rotateRight (rowRot k) := by decide +kernel
+theorem tab_rc : ∀ k < 24, ∀ i < 4, tab.getD (4 * k + i) 0 = (RC k).rotateRight (rowRot k) := fun k hk i hi =>
+  getD_copies (fun k => (RC k).rotateRight (rowRot k)) 4 _ 24 k i hk hi
 theorem tab_msk : ∀ m < 4, ∀ i < 4, tab.getD (96 + 4 * m + i) 0 = mskQ.getD (2 * m + i % 2) 0 := by decide +kernel
 theorem msk_off : ∀ m < 4, (BitVec.ofInt 64 ((768 + 32 * m : Nat) : Int)).toNat = 8 * (96 + 4 * m) := by decide +kernel
 

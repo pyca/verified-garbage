@@ -7,6 +7,7 @@ import VerifiedGarbage.Proof.Framework.X86_64.Abi
 import VerifiedGarbage.Proof.Framework.Mem
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Omega
+import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 
 /-!
 # Frames (x86-64)
@@ -279,6 +280,6 @@ theorem RelCT.frame {rs : List Reg} {r : Reg} {k : Nat} {body : Prog isa}
       rw [pushed_rsp] at g₁ g₂
       have e := hsp _ _ hp
       refine ⟨?_, trivial⟩
-      simp only [addrs, g₁, g₂, e]
+      simp only [reduceAddrs, g₁, g₂, e]
 
 end VG.X86_64

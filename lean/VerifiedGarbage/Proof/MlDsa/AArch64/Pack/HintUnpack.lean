@@ -20,6 +20,7 @@ public import VerifiedGarbage.Proof.MlDsa.AArch64.Pack.Contracts
 public import VerifiedGarbage.Proof.MlDsa.Pack.Hint
 import VerifiedGarbage.Proof.MlDsa.AArch64.Pack.Loop
 import VerifiedGarbage.Proof.Framework.Block
+import VerifiedGarbage.Proof.Framework.AArch64.Reduce
 meta import VerifiedGarbage.Impl.MlDsa.AArch64.Pack.Hint
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Pack.Contracts
 meta import VerifiedGarbage.Proof.MlDsa.Pack.Hint
@@ -124,7 +125,7 @@ private theorem wp_zero32 {s : State} {is : List Instr} {Q : State → Prop} {of
   Proof.MlKem.AArch64.WP.cons (s' := { s with mem := (s.mem.write a 16 0).write (a + BitVec.ofNat 64 16) 16 0 })
     (by
       have h' : InRegions s.wr (a + 16) 16 := h'
-      simp only [exec, ho, and_self, ite_true, ha, State.store, h, h', hv, Option.bind_some]; rfl)
+      simp only [reduceExec, ho, and_self, ite_true, ha, State.store, h, h', hv, Option.bind_some]; rfl)
     (k _ ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩)
 
 include hp in

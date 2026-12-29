@@ -33,6 +33,7 @@ meta import VerifiedGarbage.Proof.Framework.Offset
 meta import VerifiedGarbage.Proof.Framework.RegionsSub
 public import VerifiedGarbage.Proof.Framework.X86_64.Taint
 public import VerifiedGarbage.Proof.Framework.Mem
+import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 meta import VerifiedGarbage.Proof.Framework.X86_64.Taint
 meta import VerifiedGarbage.Proof.Framework.Mem
 
@@ -216,7 +217,7 @@ theorem mstep_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha
       split at l₁ <;> [rename_i hi; cases l₁]
       split at l₂ <;> [skip; cases l₂]
       cases l₁; cases l₂
-      refine ⟨by simp only [addrs, ea], agree_setXmm ha ?_ rfl fun r hr => RegSet.mem_insert.mp hr⟩
+      refine ⟨by simp only [reduceAddrs, ea], agree_setXmm ha ?_ rfl fun r hr => RegSet.mem_insert.mp hr⟩
       simp only [Mem.readW, ← ea, ha.2.2.2.read hi (by decide)]
     · rename_i d r _
       split at hs <;> [rename_i hr; cases hs]

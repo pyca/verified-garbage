@@ -520,7 +520,7 @@ theorem load_ok {a : Access} {s : State} (ha : accOk a = true)
       refine wp_ldrq ⟨h16, by omega_using [h4]⟩ rfl hin fun t u => wp_nil ⟨⟨fun r _ => by rw [u.gpr], fun r hr =>
         u.other r (by simpa using hr), u.rd, u.wr, u.sp⟩, u.mem, fun i hi => ?_⟩
       rw [u.v]; exact bits i hi
-    · refine WP.cons (s' := s.write .x .x9 (s.gpr b + BitVec.ofNat 64 off)) (by simp [exec, h4, State.read]) ?_
+    · refine WP.cons (s' := s.write .x .x9 (s.gpr b + BitVec.ofNat 64 off)) (by simp [reduceExec, h4, State.read]) ?_
       refine wp_ldrq (a := s.gpr b + BitVec.ofNat 64 off) (by decide) (by simp [State.write]) hin fun t u =>
         wp_nil ⟨⟨fun r hr => by rw [u.gpr]; simp [State.write, hr], fun r hr =>
         u.other r (by simpa using hr), u.rd, u.wr, u.sp⟩, u.mem, fun i hi => ?_⟩
@@ -529,7 +529,7 @@ theorem load_ok {a : Access} {s : State} (ha : accOk a = true)
     simp only [Access.load]
     refine WP.cons (s' := s.write .w .x9 (s.mem.readW (s.gpr b + BitVec.ofNat 64 off) 32)) ?_ ?_
     · have hin' : InRegions (s.rd ++ s.wr) (s.gpr b + BitVec.ofNat 64 off) 4 := hin
-      simp only [exec, addr, Size.bytes, h0, show off < 4096 * 4 by omega_using [h4], and_self, ite_true,
+      simp only [reduceExec, addr, Size.bytes, h0, show off < 4096 * 4 by omega_using [h4], and_self, ite_true,
         Option.bind_some, State.load, hin', Option.map_some, Mem.readW]
     refine wp_vop (d := v) rfl fun t u => wp_nil ⟨⟨fun r hr => by rw [u.gpr]; simp [State.write, hr], fun r hr =>
         u.other r (by simpa using hr), u.rd, u.wr, u.sp⟩, u.mem, fun i hi => ?_⟩
@@ -612,13 +612,13 @@ theorem store_ok {a : Access} {s : State} {m₀ : Mem} {p : Addr} {N t u : Nat} 
       refine wp_strq ⟨h16, by omega_using [h4]⟩ hp hw fun t w => wp_nil ⟨⟨fun r _ => by rw [w.gpr], fun r _ => by rw [w.v],
         w.rd, w.wr, w.sp⟩, ?_⟩
       rw [w.mem]; exact h.write hN hu hn hx
-    · refine WP.cons (s' := s.write .x .x9 (s.gpr b + BitVec.ofNat 64 off)) (by simp [exec, h4, State.read]) ?_
+    · refine WP.cons (s' := s.write .x .x9 (s.gpr b + BitVec.ofNat 64 off)) (by simp [reduceExec, h4, State.read]) ?_
       refine wp_strq (a := p + BitVec.ofNat 64 u) (by decide) (by simp [State.write, hp]) hw fun t w =>
         wp_nil ⟨⟨fun r hr => by rw [w.gpr]; simp [State.write, hr], fun r _ => by rw [w.v]; rfl, w.rd, w.wr, w.sp⟩, ?_⟩
       rw [w.mem]; exact h.write hN hu hn hx
   · have h0 : off % 4 = 0 := by simpa using hq
     simp only [Access.store]
-    refine WP.cons (s' := s.write .w .x9 (vword (s.v v) 0)) (by simp [exec]; rfl) ?_
+    refine WP.cons (s' := s.write .w .x9 (vword (s.v v) 0)) (by simp [reduceExec]; rfl) ?_
     refine WP.cons (s' := { s.write .w .x9 (vword (s.v v) 0) with
       mem := s.mem.writeW (p + BitVec.ofNat 64 u) (vword (s.v v) 0) }) ?_ (wp_nil ⟨⟨fun r hr => by
         simp [State.write, hr], fun r _ => rfl, rfl, rfl, rfl⟩, ?_⟩)
@@ -626,7 +626,7 @@ theorem store_ok {a : Access} {s : State} {m₀ : Mem} {p : Addr} {N t u : Nat} 
       have e : ((s.write .w .x9 (vword (s.v v) 0)).gpr .x9).setWidth 32 = vword (s.v v) 0 := by
         simp [State.write, Size.bits]
       have e' : (s.write .w .x9 (vword (s.v v) 0)).gpr b = s.gpr b := by simp [State.write, hb]
-      simp only [exec, addr, Size.bytes, h0, show off < 4096 * 4 by omega_using [h4], and_self, ite_true, e', hp,
+      simp only [reduceExec, addr, Size.bytes, h0, show off < 4096 * 4 by omega_using [h4], and_self, ite_true, e', hp,
         Option.bind_some, State.store, State.read, Size.bits, e]
       rw [ite_eq_left (show InRegions (s.write .w .x9 (vword (s.v v) 0)).wr (p + BitVec.ofNat 64 u) 4 from hw')]
       rfl
@@ -675,7 +675,7 @@ theorem steps_ok : ∀ {ps : List (Reg × Nat)} {s : State}, (ps.map (·.1)).Nod
     rw [List.map_cons, List.nodup_cons] at hn
     rw [List.map_cons]
     refine WP.cons (s' := s.write .x p.1 (s.gpr p.1 + BitVec.ofNat 64 p.2))
-      (by simp [exec, hp p (List.mem_cons_self ..), State.read]) ?_
+      (by simp [reduceExec, hp p (List.mem_cons_self ..), State.read]) ?_
     refine WP.mono (steps_ok hn.2 fun q hq => hp q (List.mem_cons_of_mem _ hq)) fun t ⟨v, m, rd, wr, sp, g, a⟩ => ?_
     refine ⟨v, m, rd, wr, sp, fun r hr => ?_, fun q hq => ?_⟩
     · simp only [List.map_cons, List.mem_cons, not_or] at hr
@@ -848,7 +848,7 @@ theorem step_ok {c : Codec} {dst : Reg} {nb : Nat} {V : List VReg} {L : Nat → 
   refine WP.mono (steps_ok hc.snodup fun p hp => (hc.steps p hp).2.2.1) fun s4 ⟨v4, m4, rd4, wr4, sp4, g4, p4⟩ => ?_
   have x11 : .x11 ∉ c.steps.map (·.1) := fun hx => (x9 _ hx).2 rfl
   have e4 : s4.gpr .x11 = s.gpr .x11 := by rw [g4 _ x11, c3.gpr _ (by decide), g2 _ (by decide)]
-  refine WP.cons (s' := s4.write .x .x11 (s4.gpr .x11 - BitVec.ofNat 64 1)) (by simp [exec, State.read]) (wp_nil ?_)
+  refine WP.cons (s' := s4.write .x .x11 (s4.gpr .x11 - BitVec.ofNat 64 1)) (by simp [reduceExec, State.read]) (wp_nil ?_)
   have hcnt : (s4.gpr .x11 - BitVec.ofNat 64 1).toNat = c.n - (k + 1) := by
     have := h.count
     have hn := hc.n.2
@@ -891,7 +891,7 @@ theorem code_ok {c : Codec} {dst : Reg} {nb : Nat} {V : List VReg} {L : Nat → 
   simp only [Codec.setup]
   rw [WP.block_append_iff]
   refine WP.mono (consts_ok hc.cnodup fun p hp => (hc.consts p hp).2) fun s1 ⟨c1, m1, k1⟩ => ?_
-  refine WP.cons (s' := s1.write .x .x11 ((BitVec.ofNat 16 c.n).setWidth 64)) (by simp [exec]) (wp_nil ?_)
+  refine WP.cons (s' := s1.write .x .x11 ((BitVec.ofNat 16 c.n).setWidth 64)) (by simp [reduceExec]) (wp_nil ?_)
   have wo : ∀ r, r ≠ .x11 → (s1.write .x .x11 ((BitVec.ofNat 16 c.n).setWidth 64)).gpr r = s1.gpr r := fun r hr => by
     simp [State.write, hr]
   refine ⟨fun r hr => ?_, fun p hp => ?_, ?_, fun r _ hr => c1.v r hr, c1.rd, c1.wr, c1.sp, k1, ⟨fun j hj => ?_, ?_⟩⟩

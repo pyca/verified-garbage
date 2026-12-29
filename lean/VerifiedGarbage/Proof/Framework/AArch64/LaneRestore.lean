@@ -4,6 +4,7 @@ public import VerifiedGarbage.Proof.Framework.AArch64.Inline
 public import VerifiedGarbage.Proof.Framework.AArch64.VecPreserved
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 import VerifiedGarbage.Proof.Framework.AArch64.Reduce
+import VerifiedGarbage.Proof.Framework.EveryInstr
 
 /-!
 # Registers restored from a vector lane, on AArch64
@@ -112,7 +113,7 @@ theorem keepsLane_ok {v : VReg} {l : Nat} (hl : l < 2) {i : Instr} (h : keepsLan
   split at h
   · rename_i d l' n
     simp only [Bool.or_eq_true, bne_iff_ne, ne_eq] at h
-    simp only [reduceExec, VOp.eval] at he
+    simp only [reduceExec, reduceVOpEval] at he
     split at he
     · rename_i hl'
       simp only [Option.map_some, Option.some.injEq] at he
@@ -225,11 +226,11 @@ theorem restores_ok {r : Reg} : ∀ {is : List Instr}, restores r is = true →
       · rename_i hr
         obtain ⟨rfl, hl⟩ := hr
         rw [restoresMid_ok hl h e₂]
-        simp only [reduceExec, VOp.eval, hl, ite_true, Option.map_some, Option.some.injEq] at he
+        simp only [reduceExec, reduceVOpEval, hl, ite_true, Option.map_some, Option.some.injEq] at he
         subst he
         simp only [laneOf, RegUpd.v_setV, ite_true]
         rw [extract_setLane64 _ _ hl hl]; simp
-      · rw [restores_ok h e₂, exec_gpr (by simp [clobbers, dstOf]) he]
+      · rw [restores_ok h e₂, exec_gpr (by (unfold_step clobbers dstOf; simp)) he]
     · simp only [Bool.and_eq_true] at h
       rw [restores_ok h.2 e₂, exec_gpr (by simpa [keepsReg] using h.1) he]
 
