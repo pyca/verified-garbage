@@ -180,7 +180,7 @@ def grp : List Instr :=
     let q := 256 * (t % 4)
     plane .v28 q ++ plane .v31 (q + 128) ++ [.vop (.perm .zip1 .b16 (Q8 t) .v28 .v31)] ++
       (if t % 4 = 3 then [.addImm .x .x9 .x9 1024] else [])) ++
-  [.vop (.perm .zip1 .h8 .v16 .v0 .v1), .vop (.perm .zip1 .h8 .v17 .v2 .v3), .vop (.perm .zip1 .h8 .v18 .v4 .v5),
+  ([.vop (.perm .zip1 .h8 .v16 .v0 .v1), .vop (.perm .zip1 .h8 .v17 .v2 .v3), .vop (.perm .zip1 .h8 .v18 .v4 .v5),
    .vop (.perm .zip1 .h8 .v19 .v6 .v7), .vop (.perm .zip2 .h8 .v23 .v0 .v1), .vop (.perm .zip2 .h8 .v24 .v2 .v3),
    .vop (.perm .zip2 .h8 .v25 .v4 .v5), .vop (.perm .zip2 .h8 .v26 .v6 .v7),
    .vop (.perm .zip1 .s4 .v0 .v16 .v17), .vop (.perm .zip2 .s4 .v1 .v16 .v17), .vop (.perm .zip1 .s4 .v2 .v18 .v19),
@@ -188,7 +188,7 @@ def grp : List Instr :=
    .vop (.perm .zip1 .d2 .v16 .v0 .v2), .vop (.perm .zip2 .d2 .v17 .v0 .v2), .vop (.perm .zip1 .d2 .v18 .v1 .v3),
    .vop (.perm .zip2 .d2 .v19 .v1 .v3), .vop (.perm .zip1 .d2 .v23 .v4 .v5), .vop (.perm .zip2 .d2 .v24 .v4 .v5),
    .strq .v16 .x6 0, .strq .v17 .x6 384, .strq .v18 .x6 768, .strq .v19 .x6 1152, .strq .v23 .x6 1536,
-   .strq .v24 .x6 1920]
+   .strq .v24 .x6 1920] : List Instr)
 
 /-- The entries of six columns, whose digits are at `x8`: comb `c`'s of the `i`th at `BUF + 384 i + 96 c`, the halves of its
 coordinates `x` then `y`. -/

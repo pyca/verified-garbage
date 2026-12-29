@@ -75,7 +75,7 @@ def dIn : List DI :=
 
 /-- One doubling. -/
 def dBody : List DI :=
-  [.perm 9 5 160, .st 0 8, .perm 10 4 160, .st 1 7, .perm 11 3 160, .st 2 6, .subM false 9 2 5, .perm 12 2 245,
+  ([.perm 9 5 160, .st 0 8, .perm 10 4 160, .st 1 7, .perm 11 3 160, .st 2 6, .subM false 9 2 5, .perm 12 2 245,
    .st 3 9, .subM false 10 1 4, .perm 13 1 245, .align 14 9 10 6, .subM false 11 0 3, .st 4 10, .add 15 11 11,
    .add 16 10 10, .st 5 11, .align 17 10 11 2, .st 6 16, .addM false 12 9 12, .align 18 15 14 2, .addM false 13 10 13,
    .bc1 19 3 4, .bc1 20 3 2, .align 21 9 10 2, .add 22 11 11, .bc1 23 3 0, .align 24 15 14 4, .bc1 25 4 6, .st 3 22,
@@ -84,8 +84,8 @@ def dBody : List DI :=
    .madd false 6 18 19, .ldc 2 1, .madd false 2 10 19, .addM false 9 11 9, .zero 1, .madd true 1 14 19, .ldc 0 0,
    .madd false 0 11 19, .madd true 7 21 20, .madd true 8 17 20, .madd false 6 24 20, .madd false 2 21 20,
    .madd true 1 18 20, .madd false 0 17 20, .bc1 19 4 0, .madd true 7 26 23, .madd true 8 28 23, .madd false 6 31 23,
-   .madd false 2 26 23] ++
-  [.madd true 1 24 23, .madd false 0 28 23, .bc1 20 6 0, .madd true 7 14 25, .madd true 8 22 25, .madd false 6 11 29,
+   .madd false 2 26 23] : List DI) ++
+  ([.madd true 1 24 23, .madd false 0 28 23, .bc1 20 6 0, .madd true 7 14 25, .madd true 8 22 25, .madd false 6 11 29,
    .madd false 2 14 25, .bc1 23 3 6, .madd true 1 31 25, .madd false 0 22 25, .bc1 29 5 6, .madd true 7 18 27,
    .madd true 8 10 27, .madd false 6 17 30, .madd false 2 18 27, .madd true 1 11 30, .bc1 25 5 4, .madd false 0 10 27,
    .align 30 12 13 2, .madd true 7 24 15, .madd true 8 21 15, .madd false 6 28 16, .madd false 2 24 15,
@@ -95,8 +95,8 @@ def dBody : List DI :=
    .madd true 1 22 23, .align 11 12 16 4, .madd false 0 14 29, .align 23 12 16 6, .bc1 29 3 2, .madd true 7 17 15,
    .madd true 8 18 25, .madd false 2 17 15, .madd false 6 21 15, .bc1 12 3 0, .madd true 1 10 15, .add 17 16 16,
    .bc1 10 5 0, .madd false 0 18 25, .zero 15, .madd true 15 30 30, .madd true 8 24 19, .zero 18, .madd true 18 11 11,
-   .madd true 1 21 29, .madd true 7 28 29, .madd false 0 24 19, .madd false 2 28 29] ++
-  [.madd false 6 26 29, .zero 25, .madd true 25 20 17, .madd true 8 31 10, .ldc 21 11, .madd false 21 11 11,
+   .madd true 1 21 29, .madd true 7 28 29, .madd false 0 24 19, .madd false 2 28 29] : List DI) ++
+  ([.madd false 6 26 29, .zero 25, .madd true 25 20 17, .madd true 8 31 10, .ldc 21 11, .madd false 21 11 11,
    .madd true 1 26 12, .madd true 7 22 12, .madd false 0 31 10, .ldc 19 10, .madd false 19 30 30, .madd false 2 22 12,
    .ldc 24 12, .madd false 24 20 17, .madd false 6 14 12, .add 28 13 13, .add 29 20 20, .madd true 15 27 28,
    .madd true 18 23 29, .madd false 21 23 29, .add 26 27 27, .madd false 19 27 28, .align 10 13 9 6,
@@ -106,8 +106,8 @@ def dBody : List DI :=
    .madd true 25 27 14, .madd true 18 31 14, .madd true 15 20 14, .madd false 21 31 14, .madd false 24 27 14,
    .madd false 19 20 14, .add 22 10 10, .add 16 9 9, .madd true 18 26 22, .madd true 25 29 22, .madd true 15 11 22,
    .madd false 21 26 22, .madd false 19 11 22, .madd false 24 29 22, .ldc 13 8, .ldc 31 9, .andor 13 12 31, .ldc 27 3,
-   .shrv 20 30 27, .add 14 13 20, .shl 10 1 4, .madd true 15 23 16, .add 9 0 10, .madd true 18 17 16] ++
-  [.madd true 25 28 16, .madd false 21 17 16, .madd false 19 23 16, .madd false 24 28 16, .shr 26 12 48, .ldc 11 6,
+   .shrv 20 30 27, .add 14 13 20, .shl 10 1 4, .madd true 15 23 16, .add 9 0 10, .madd true 18 17 16] : List DI) ++
+  ([.madd true 25 28 16, .madd false 21 17 16, .madd false 19 23 16, .madd false 24 28 16, .shr 26 12 48, .ldc 11 6,
    .ldc 29 7, .andor 11 30 29, .align 22 26 20 6, .shr 31 9 47, .shl 27 18 4, .shl 13 15 5, .ldc 10 13,
    .shrv 17 21 10, .ldc 23 14, .shlv 28 25 23, .add 16 11 31, .ldc 12 4, .ldc 30 5, .andor 12 9 30, .ldc 29 15,
    .perm2 29 19 17, .add 20 12 22, .ld 26 0, .ldc 18 18, .perm2 18 17 24, .ld 15 1, .ldc 10 17, .perm2 10 19 24,
@@ -115,8 +115,8 @@ def dBody : List DI :=
    .blend true 30 20 3, .ldc 9 16, .perm2 9 28 27, .add 12 30 30, .add 22 10 23, .ldc 17 23, .perm2 17 14 26,
    .add 19 18 31, .ldc 24 3, .shrv 13 22 24, .ldc 27 8, .ldc 28 22, .andor 27 19 28, .add 10 29 9, .add 23 27 13,
    .shr 26 19 48, .st 0 17, .shr 18 10 47, .align 31 26 13 6, .ldc 24 6, .ldc 28 21, .andor 24 22 28, .ldc 29 4,
-   .ldc 9 20, .andor 29 10 9, .add 27 24 18, .align 19 21 11 6, .add 17 29 31] ++
-  [.ldc 26 23, .perm2 26 16 15, .bc2 13 0 2, .bc2 28 0 1, .align 22 11 30 2, .align 10 12 19 2, .bc2 9 0 0,
+   .ldc 9 20, .andor 29 10 9, .add 27 24 18, .align 19 21 11 6, .add 17 29 31] : List DI) ++
+  ([.ldc 26 23, .perm2 26 16 15, .bc2 13 0 2, .bc2 28 0 1, .align 22 11 30 2, .align 10 12 19 2, .bc2 9 0 0,
    .add 24 26 26, .st 0 26, .align 18 21 11 2, .st 1 24, .align 31 12 19 4, .align 29 21 11 4, .align 15 11 30 4,
    .align 26 12 19 6, .zero 24, .madd true 24 30 13, .zero 21, .madd true 21 11 13, .bc2 12 0 3, .bc2 8 0 2, .zero 7,
    .madd false 7 11 13, .zero 6, .madd false 6 10 13, .bc2 2 1 3, .bc2 1 1 2, .ldc 0 23, .perm2 0 20 25, .zero 25,
@@ -125,8 +125,8 @@ def dBody : List DI :=
    .madd false 3 22 28, .st 3 13, .align 28 11 30 6, .bc2 13 0 0, .madd true 24 15 9, .madd true 21 29 9,
    .madd false 6 26 9, .madd false 7 29 9, .madd true 25 31 9, .madd false 3 15 9, .bc2 9 1 0, .madd true 24 28 12,
    .madd true 21 19 12, .madd false 6 30 2, .madd false 7 19 12, .bc2 0 2 3, .madd true 25 26 12, .madd false 3 28 12,
-   .bc2 12 3 3, .madd true 21 10 8, .madd true 24 11 8, .madd false 7 10 8] ++
-  [.madd false 6 22 1, .madd true 25 30 1, .bc2 2 3 2, .madd false 3 11 8, .sub 16 16 27, .bc2 1 2 2, .sub 20 20 17,
+   .bc2 12 3 3, .madd true 21 10 8, .madd true 24 11 8, .madd false 7 10 8] : List DI) ++
+  ([.madd false 6 22 1, .madd true 25 30 1, .bc2 2 3 2, .madd false 3 11 8, .sub 16 16 27, .bc2 1 2 2, .sub 20 20 17,
    .madd true 24 18 5, .madd true 21 31 5, .madd false 6 15 4, .madd true 25 22 4, .sub 8 14 23, .bc2 14 2 1,
    .madd false 7 31 5, .madd false 3 18 5, .bc2 4 3 1, .madd true 24 29 13, .madd true 21 26 13, .madd false 6 28 9,
    .madd true 25 15 9, .perm 9 16 245, .madd false 7 26 13, .madd false 3 29 13, .bc2 13 3 0, .madd true 24 19 0,
@@ -136,8 +136,8 @@ def dBody : List DI :=
    .subM false 12 17 12, .madd false 6 18 2, .bc1 22 0 5, .add 11 12 12, .align 17 27 9 2, .align 27 27 9 4,
    .madd true 24 10 1, .madd false 3 10 1, .madd true 25 18 4, .bc1 10 0 3, .align 18 11 23 2, .madd true 21 15 4,
    .madd false 7 15 4, .madd false 6 29 4, .align 15 9 12 2, .madd true 24 31 14, .madd false 3 31 14, .bc1 14 0 1,
-   .madd true 25 29 13, .zero 31] ++
-  [.madd true 31 12 22, .zero 29, .madd true 29 9 22, .madd false 6 19 13, .ldc 19 25, .madd false 19 9 22, .ldc 5 26,
+   .madd true 25 29 13, .zero 31] : List DI) ++
+  ([.madd true 31 12 22, .zero 29, .madd true 29 9 22, .madd false 6 19 13, .ldc 19 25, .madd false 19 9 22, .ldc 5 26,
    .madd false 5 18 22, .align 0 11 23 4, .align 11 11 23 6, .zero 2, .madd true 2 23 22, .ldc 1 24,
    .madd false 1 12 22, .madd true 29 17 10, .madd true 31 15 10, .madd false 19 17 10, .madd false 5 0 10,
    .align 22 9 12 4, .madd true 2 18 10, .madd true 24 26 30, .madd false 1 15 10, .madd false 3 26 30,
@@ -147,8 +147,8 @@ def dBody : List DI :=
    .ldc 21 3, .shrv 24 28 21, .andc 30 28 6, .shr 21 25 48, .andc 28 25 8, .madd true 29 23 26, .madd true 31 10 26,
    .madd false 19 23 26, .madd true 2 11 26, .madd false 1 10 26, .align 25 21 24 6, .add 26 28 24, .andc 21 14 4,
    .madd false 5 12 13, .shr 24 14 47, .bc1 28 1 5, .bc1 13 2 5, .add 4 30 24, .add 3 21 25, .bc1 14 1 3, .bc1 30 2 3,
-   .bc1 24 1 1] ++
-  [.bc1 21 2 1, .bc1 25 3 7, .bc1 6 0 7, .madd true 31 9 28, .madd true 29 18 28, .madd false 19 18 28,
+   .bc1 24 1 1] : List DI) ++
+  ([.bc1 21 2 1, .bc1 25 3 7, .bc1 6 0 7, .madd true 31 9 28, .madd true 29 18 28, .madd false 19 18 28,
    .madd false 1 9 28, .bc1 28 0 5, .madd false 5 15 13, .madd true 2 12 13, .bc1 13 3 5, .madd true 29 0 14,
    .madd true 31 17 14, .madd false 19 0 14, .madd false 1 17 14, .bc1 14 3 3, .madd false 5 22 30,
    .madd true 2 15 30, .bc1 30 0 3, .madd true 31 27 24, .madd true 29 11 24, .madd false 19 11 24,
@@ -159,9 +159,9 @@ def dBody : List DI :=
    .madd false 5 27 30, .madd true 2 17 30, .madd true 29 10 21, .madd true 31 11 24, .madd false 19 10 21,
    .madd false 1 11 24, .madd false 5 23 21, .madd true 2 27 21, .shl 12 31 5, .shl 25 29 5, .add 13 19 12,
    .add 18 5 25, .ldc 15 3, .shrv 28 13 15, .shr 9 18 48, .shl 22 2 4, .align 14 9 28 6, .add 17 1 22, .shr 30 17 47,
-   .ldc 10 4, .ldc 11 27] ++
-  [.andor 10 17 11, .ldc 24 6, .ldc 23 28, .andor 24 13 23, .ldc 27 8, .ldc 21 29, .andor 27 18 21, .add 2 27 28,
-   .add 1 24 30, .add 0 10 14, .mov 5 26, .mov 6 20, .mov 7 16]
+   .ldc 10 4, .ldc 11 27] : List DI) ++
+  ([.andor 10 17 11, .ldc 24 6, .ldc 23 28, .andor 24 13 23, .ldc 27 8, .ldc 21 29, .andor 27 18 21, .add 2 27 28,
+   .add 1 24 30, .add 0 10 14, .mov 5 26, .mov 6 20, .mov 7 16] : List DI)
 
 /-- The state to the rows: `(s, η')`, `(t, H)` and `(1, F)`. -/
 def dOut : List DI :=

@@ -1632,17 +1632,29 @@ theorem codeChecks_of_B {c : Prog isa} (h : codeChecksB c = true) : codeChecks c
 theorem scalar_checks : codeChecks (Impl.MlKem.X86_64.Callee4.scalar).code = true :=
   codeChecks_of_B (by decide +kernel)
 
-/-- What the cleanup of ML-KEM's functions over `scalar` needs of their code,
-with a stub in the place of the permutation. -/
-theorem scalar_stub : kemSidesG { Impl.MlKem.X86_64.Callee4.scalar with keccak := Proof.Sha3.X86_64.hole }
-    Impl.Scrub.X86_64.VecLevel.sse.level = true := by
-  lit_decide
-
-/-- The same, the sponge's functions called with their addresses in `r11`
+/-- What the cleanup of ML-KEM's functions over each implementation needs of their code, with a stub in the place of the
+permutation, whose sponge's functions are called by name or (`Lea`) with their addresses in `r11`
 (`Stream.SpongeVia.lea`). -/
-theorem scalar_stubLea : kemSidesG { Impl.MlKem.X86_64.Callee4.scalar with keccak := { Proof.Sha3.X86_64.hole with via := .lea } }
-    Impl.Scrub.X86_64.VecLevel.sse.level = true := by
-  lit_decide
+structure KemStubs : Prop where
+  scalar : kemSidesG { Impl.MlKem.X86_64.Callee4.scalar with keccak := Proof.Sha3.X86_64.hole }
+    Impl.Scrub.X86_64.VecLevel.sse.level = true
+  scalarLea : kemSidesG { Impl.MlKem.X86_64.Callee4.scalar with keccak := { Proof.Sha3.X86_64.hole with via := .lea } }
+    Impl.Scrub.X86_64.VecLevel.sse.level = true
+  avx2 : kemSidesG { Impl.MlKem.X86_64.Callee4.avx2 with keccak := Proof.Sha3.X86_64.hole }
+    Impl.Scrub.X86_64.VecLevel.avx.level = true
+  avx2Lea : kemSidesG { Impl.MlKem.X86_64.Callee4.avx2 with keccak := { Proof.Sha3.X86_64.hole with via := .lea } }
+    Impl.Scrub.X86_64.VecLevel.avx.level = true
+  avx512 : kemSidesG { Impl.MlKem.X86_64.Callee4.avx512 with keccak := Proof.Sha3.X86_64.hole }
+    Impl.Scrub.X86_64.VecLevel.evex.level = true
+  avx512Lea : kemSidesG { Impl.MlKem.X86_64.Callee4.avx512 with keccak := { Proof.Sha3.X86_64.hole with via := .lea } }
+    Impl.Scrub.X86_64.VecLevel.evex.level = true
+  vbmi2 : kemSidesG { Impl.MlKem.X86_64.Callee4.vbmi2 with keccak := Proof.Sha3.X86_64.hole }
+    Impl.Scrub.X86_64.VecLevel.evex.level = true
+  vbmi2Lea : kemSidesG { Impl.MlKem.X86_64.Callee4.vbmi2 with keccak := { Proof.Sha3.X86_64.hole with via := .lea } }
+    Impl.Scrub.X86_64.VecLevel.evex.level = true
+
+/-- One evaluation: the kernel walks the code that they share once. -/
+theorem kemStubs : KemStubs := by lit_decide_all
 
 /-- What the cleanup of ML-KEM's functions over `scalar` needs of their code,
 with any permutation. -/
@@ -1650,10 +1662,10 @@ theorem scalar_ksides : KemSidesK .scalar Impl.Scrub.X86_64.VecLevel.sse.level :
   obtain ⟨K₀, v, rfl⟩ : ∃ K₀ v, K = { K₀ with via := v } := ⟨K, K.via, rfl⟩
   cases v with
   | direct =>
-    exact kemSides_of_stub scalar_stub hk (by fill_code) (by fill_code) (by fill_code) (by fill_code) (by fill_code) (by fill_code)
+    exact kemSides_of_stub kemStubs.scalar hk (by fill_code) (by fill_code) (by fill_code) (by fill_code) (by fill_code) (by fill_code)
       (by fill_code) (by fill_code) (by fill_code) (by fill_code) (by fill_code) (by fill_code)
   | lea =>
-    exact kemSides_of_stub scalar_stubLea hk (by fill_code) (by fill_code) (by fill_code) (by fill_code) (by fill_code) (by fill_code)
+    exact kemSides_of_stub kemStubs.scalarLea hk (by fill_code) (by fill_code) (by fill_code) (by fill_code) (by fill_code) (by fill_code)
       (by fill_code) (by fill_code) (by fill_code) (by fill_code) (by fill_code) (by fill_code)
   | slots => exact absurd hv Bool.false_ne_true
 
@@ -1706,27 +1718,15 @@ theorem ntt4C_s16 {fast c : Bool} (hf : (fast, c) ∈ kinds) : S16Ok (Impl.MlKem
     hk.1, hk.2.1, hk.2.2.1, hk.2.2.2⟩
 
 /-- What the cleanup of ML-KEM's functions over `avx2` needs of their code,
-with a stub in the place of the permutation. -/
-theorem avx2_stub : kemSidesG { Impl.MlKem.X86_64.Callee4.avx2 with keccak := Proof.Sha3.X86_64.hole }
-    Impl.Scrub.X86_64.VecLevel.avx.level = true := by
-  lit_decide
-
-/-- The same, the sponge's functions called with their addresses in `r11`
-(`Stream.SpongeVia.lea`). -/
-theorem avx2_stubLea : kemSidesG { Impl.MlKem.X86_64.Callee4.avx2 with keccak := { Proof.Sha3.X86_64.hole with via := .lea } }
-    Impl.Scrub.X86_64.VecLevel.avx.level = true := by
-  lit_decide
-
-/-- What the cleanup of ML-KEM's functions over `avx2` needs of their code,
 with any permutation. -/
 theorem avx2_ksides : KemSidesK .avx2 Impl.Scrub.X86_64.VecLevel.avx.level := fun K _ hv hk _ _ => by
   obtain ⟨K₀, v, rfl⟩ : ∃ K₀ v, K = { K₀ with via := v } := ⟨K, K.via, rfl⟩
   cases v with
   | direct =>
-    exact kemSides_of_stub avx2_stub hk (by fill_code) (by fill_code) (by fill_code) (by fill_code) (by fill_code) (by fill_code)
+    exact kemSides_of_stub kemStubs.avx2 hk (by fill_code) (by fill_code) (by fill_code) (by fill_code) (by fill_code) (by fill_code)
       (by fill_code) (by fill_code) (by fill_code) (by fill_code) (by fill_code) (by fill_code)
   | lea =>
-    exact kemSides_of_stub avx2_stubLea hk (by fill_code) (by fill_code) (by fill_code) (by fill_code) (by fill_code) (by fill_code)
+    exact kemSides_of_stub kemStubs.avx2Lea hk (by fill_code) (by fill_code) (by fill_code) (by fill_code) (by fill_code) (by fill_code)
       (by fill_code) (by fill_code) (by fill_code) (by fill_code) (by fill_code) (by fill_code)
   | slots => exact absurd hv Bool.false_ne_true
 
@@ -1758,27 +1758,15 @@ def avx2 : Sample4Impl where
   ksides := avx2_ksides
 
 /-- What the cleanup of ML-KEM's functions over `avx512` needs of their code,
-with a stub in the place of the permutation. -/
-theorem avx512_stub : kemSidesG { Impl.MlKem.X86_64.Callee4.avx512 with keccak := Proof.Sha3.X86_64.hole }
-    Impl.Scrub.X86_64.VecLevel.evex.level = true := by
-  lit_decide
-
-/-- The same, the sponge's functions called with their addresses in `r11`
-(`Stream.SpongeVia.lea`). -/
-theorem avx512_stubLea : kemSidesG { Impl.MlKem.X86_64.Callee4.avx512 with keccak := { Proof.Sha3.X86_64.hole with via := .lea } }
-    Impl.Scrub.X86_64.VecLevel.evex.level = true := by
-  lit_decide
-
-/-- What the cleanup of ML-KEM's functions over `avx512` needs of their code,
 with any permutation. -/
 theorem avx512_ksides : KemSidesK .avx512 Impl.Scrub.X86_64.VecLevel.evex.level := fun K _ hv hk _ _ => by
   obtain ⟨K₀, v, rfl⟩ : ∃ K₀ v, K = { K₀ with via := v } := ⟨K, K.via, rfl⟩
   cases v with
   | direct =>
-    exact kemSides_of_stub avx512_stub hk (by fill_code) (by fill_code) (by fill_code) (by fill_code) (by fill_code) (by fill_code)
+    exact kemSides_of_stub kemStubs.avx512 hk (by fill_code) (by fill_code) (by fill_code) (by fill_code) (by fill_code) (by fill_code)
       (by fill_code) (by fill_code) (by fill_code) (by fill_code) (by fill_code) (by fill_code)
   | lea =>
-    exact kemSides_of_stub avx512_stubLea hk (by fill_code) (by fill_code) (by fill_code) (by fill_code) (by fill_code) (by fill_code)
+    exact kemSides_of_stub kemStubs.avx512Lea hk (by fill_code) (by fill_code) (by fill_code) (by fill_code) (by fill_code) (by fill_code)
       (by fill_code) (by fill_code) (by fill_code) (by fill_code) (by fill_code) (by fill_code)
   | slots => exact absurd hv Bool.false_ne_true
 
@@ -1817,27 +1805,15 @@ def avx512 : Sample4Impl where
   slotted := fun _ => avx512_slotted
 
 /-- What the cleanup of ML-KEM's functions over `vbmi2` needs of their code,
-with a stub in the place of the permutation. -/
-theorem vbmi2_stub : kemSidesG { Impl.MlKem.X86_64.Callee4.vbmi2 with keccak := Proof.Sha3.X86_64.hole }
-    Impl.Scrub.X86_64.VecLevel.evex.level = true := by
-  lit_decide
-
-/-- The same, the sponge's functions called with their addresses in `r11`
-(`Stream.SpongeVia.lea`). -/
-theorem vbmi2_stubLea : kemSidesG { Impl.MlKem.X86_64.Callee4.vbmi2 with keccak := { Proof.Sha3.X86_64.hole with via := .lea } }
-    Impl.Scrub.X86_64.VecLevel.evex.level = true := by
-  lit_decide
-
-/-- What the cleanup of ML-KEM's functions over `vbmi2` needs of their code,
 with any permutation. -/
 theorem vbmi2_ksides : KemSidesK .vbmi2 Impl.Scrub.X86_64.VecLevel.evex.level := fun K _ hv hk _ _ => by
   obtain ⟨K₀, v, rfl⟩ : ∃ K₀ v, K = { K₀ with via := v } := ⟨K, K.via, rfl⟩
   cases v with
   | direct =>
-    exact kemSides_of_stub vbmi2_stub hk (by fill_code) (by fill_code) (by fill_code) (by fill_code) (by fill_code) (by fill_code)
+    exact kemSides_of_stub kemStubs.vbmi2 hk (by fill_code) (by fill_code) (by fill_code) (by fill_code) (by fill_code) (by fill_code)
       (by fill_code) (by fill_code) (by fill_code) (by fill_code) (by fill_code) (by fill_code)
   | lea =>
-    exact kemSides_of_stub vbmi2_stubLea hk (by fill_code) (by fill_code) (by fill_code) (by fill_code) (by fill_code) (by fill_code)
+    exact kemSides_of_stub kemStubs.vbmi2Lea hk (by fill_code) (by fill_code) (by fill_code) (by fill_code) (by fill_code) (by fill_code)
       (by fill_code) (by fill_code) (by fill_code) (by fill_code) (by fill_code) (by fill_code)
   | slots => exact absurd hv Bool.false_ne_true
 
