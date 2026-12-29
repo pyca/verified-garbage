@@ -337,9 +337,9 @@ theorem stz_ok {s : State} (hs : Scr s base 8192) {A : Addr} {d : Nat} (hd : d +
     exact r1.trans r2
 
 /-- The `n` bytes at `T` are none of the working space's. -/
-def Far (base T : Addr) (n : Nat) : Prop := ∀ i < n, 8192 ≤ VG.Proof.Mont.ofs base (T + BitVec.ofNat 64 i)
+def Far (base T : Addr) (n : Nat) (N : Nat := 8192) : Prop := ∀ i < n, N ≤ VG.Proof.Mont.ofs base (T + BitVec.ofNat 64 i)
 
-theorem Far.word {T : Addr} {n : Nat} (h : Far base T n) {m m' : Mem} {W : List (Nat × Nat)} (hU : Unch base W m m') (hW : ∀ w ∈ W, w.1 + w.2 ≤ 8192)
+theorem Far.word {T : Addr} {n N : Nat} (h : Far base T n N) {m m' : Mem} {W : List (Nat × Nat)} (hU : Unch base W m m') (hW : ∀ w ∈ W, w.1 + w.2 ≤ N)
     {d : Nat} (hd : d + 8 ≤ n) : m'.readW (T + BitVec.ofNat 64 d) 64 = m.readW (T + BitVec.ofNat 64 d) 64 := by
   refine Mem.readW_congr fun b hb => ?_
   rw [Offset.add_add]

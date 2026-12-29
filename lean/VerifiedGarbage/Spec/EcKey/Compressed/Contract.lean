@@ -28,24 +28,24 @@ namespace VG.Spec.EcKey.Instance
 variable (I : Instance)
 
 /-- `(out: *mut [u8; len + 1], public: *const [u8; 2 len + 1],
-scratch: *mut [u64; 1024]) -> u32`. -/
-def compressPublicKeySig : Sig where
+scratch: *mut [u64; words]) -> u32`. -/
+def compressPublicKeySig (words : Nat := scratchWords) : Sig where
   params := [("out", .array true .u8 (I.curve.len + 1)),
     ("public", .array false .u8 (2 * I.curve.len + 1)),
-    ("scratch", .array true .u64 scratchWords)]
+    ("scratch", .array true .u64 words)]
   ret := some .u32
 
 /-- `(out: *mut [u8; 2 len + 1], public: *const [u8; len + 1],
-scratch: *mut [u64; 1024]) -> u32`. -/
-def decompressPublicKeySig : Sig where
+scratch: *mut [u64; words]) -> u32`. -/
+def decompressPublicKeySig (words : Nat := scratchWords) : Sig where
   params := [("out", .array true .u8 (2 * I.curve.len + 1)),
     ("public", .array false .u8 (I.curve.len + 1)),
-    ("scratch", .array true .u64 scratchWords)]
+    ("scratch", .array true .u64 words)]
   ret := some .u32
 
 /-- Validate and compress, or return zero and clear the output. -/
-def compressPublicKeyContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
-  I.compressPublicKeySig.contract A
+def compressPublicKeyContract {M : ISA} (A : Abi M) (stack : Nat := 0) (words : Nat := scratchWords) : Contract M :=
+  (I.compressPublicKeySig words).contract A
     (post := fun out pk _scratch m m' r =>
       match compressPublicKey I.curve (bytesAt m pk (2 * I.curve.len + 1)) with
       | some bs => r = 1 ∧ bytesAt m' out (I.curve.len + 1) = bs
@@ -56,8 +56,8 @@ def compressPublicKeyContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contrac
 
 /-- Recover a validated finite point with the encoded `x` and `y` parity,
 or, exactly when no such point exists, return zero and clear the output. -/
-def decompressPublicKeyContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
-  I.decompressPublicKeySig.contract A
+def decompressPublicKeyContract {M : ISA} (A : Abi M) (stack : Nat := 0) (words : Nat := scratchWords) : Contract M :=
+  (I.decompressPublicKeySig words).contract A
     (post := fun out pk _scratch m m' r =>
       let bs := bytesAt m pk (I.curve.len + 1)
       (r = 1 ∧ ∃ Q, matchesCompressedPublicKey I.curve bs Q ∧
@@ -68,13 +68,13 @@ def decompressPublicKeyContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contr
     (leak := some fun _out pk _scratch m =>
       (bytesAt m pk (I.curve.len + 1)).map (·.toNat))
 
-/-- `vg_ec_<name>_compress_public_key` on every target. -/
-def compressPublicKeyApi : Api where
+/-- `vg_ec_<name>_compress_public_key` on every target, with `words` of working space. -/
+def compressPublicKeyApiWith (words : Nat) : Api where
   module := s!"ec_{I.name}_compressed"
   name := s!"vg_ec_{I.name}_compress_public_key"
-  sig := I.compressPublicKeySig
+  sig := I.compressPublicKeySig words
   writeArgs := true
-  contracts := some fun A stack => I.compressPublicKeyContract A stack
+  contracts := some fun A stack => I.compressPublicKeyContract A stack words
   summary := s!"Validate and compress a {I.title} public key (SEC 1 §§2.3.3–2.3.4, \
     SP 800-56A §5.6.2.3.3): reads `04` then `x` and `y` in {I.curve.len} bytes each, \
     most significant first; checks both coordinates below the field prime and the curve \
@@ -86,13 +86,16 @@ def compressPublicKeyApi : Api where
   safety := ["The contents of `scratch` on return are unspecified; the caller may reuse or \
     destroy them."]
 
-/-- `vg_ec_<name>_decompress_public_key` on every target. -/
-def decompressPublicKeyApi : Api where
+/-- `vg_ec_<name>_compress_public_key` on every target, with 8 KiB of working space. -/
+def compressPublicKeyApi : Api := I.compressPublicKeyApiWith scratchWords
+
+/-- `vg_ec_<name>_decompress_public_key` on every target, with `words` of working space. -/
+def decompressPublicKeyApiWith (words : Nat) : Api where
   module := s!"ec_{I.name}_compressed"
   name := s!"vg_ec_{I.name}_decompress_public_key"
-  sig := I.decompressPublicKeySig
+  sig := I.decompressPublicKeySig words
   writeArgs := true
-  contracts := some fun A stack => I.decompressPublicKeyContract A stack
+  contracts := some fun A stack => I.decompressPublicKeyContract A stack words
   summary := s!"Validate and decompress a {I.title} public key (SEC 1 §2.3.4, \
     SP 800-56A §5.6.2.3.3): reads `02` or `03` followed by `x` in {I.curve.len} bytes, \
     most significant first; checks `x` below the field prime and recovers a coordinate `y` \
@@ -105,5 +108,8 @@ def decompressPublicKeyApi : Api where
     timing may depend on the pointers and the contents of `public`."
   safety := ["The contents of `scratch` on return are unspecified; the caller may reuse or \
     destroy them."]
+
+/-- `vg_ec_<name>_decompress_public_key` on every target, with 8 KiB of working space. -/
+def decompressPublicKeyApi : Api := I.decompressPublicKeyApiWith scratchWords
 
 end VG.Spec.EcKey.Instance

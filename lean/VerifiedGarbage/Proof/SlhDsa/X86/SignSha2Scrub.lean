@@ -68,7 +68,8 @@ abbrev fnsOf (T : Thash4Impl .sha2 16) (b : Backend) (set : String) : Impl.SlhDs
 theorem checks : TT sha2_128s ∧ NB sha2_128s :=
   ⟨⟨⟨_, by taint_decide⟩, ⟨_, by taint_decide⟩, ⟨_, by taint_decide⟩, ⟨_, by taint_decide⟩, ⟨_, by taint_decide⟩⟩,
     ⟨nospL (by kernel_rfl), nospL (by kernel_rfl), nospL (by kernel_rfl), nospL (by kernel_rfl),
-      nospL (by kernel_rfl)⟩⟩
+      nospL (by kernel_rfl), fpL (by kernel_rfl), fpL (by kernel_rfl), fpL (by kernel_rfl), fpL (by kernel_rfl),
+      fpL (by kernel_rfl)⟩⟩
 
 theorem sign_sat : ∃ s, (signContract sha2_128s X86.abi 136).pre s := by
   refine ⟨signSat sha2_128s, ?_⟩
@@ -82,7 +83,8 @@ theorem hyp (T : Thash4Impl .sha2 16) (b : Backend) (set : String) :
   ⟨P2.sha2, checks.1, checks.2, InstSha2.fors_verified T set, InstSha2.fors_nosp T set,
     InstSha2.fors_stackUse T set, InstSha2.xmss_verified T set, InstSha2.xmss_nosp T set,
     InstSha2.xmss_stackUse T set, b.cmp, b.cmpSp, b.cmpStack, rfl, rfl, Nat.le_refl 160, rfl, rfl, fun _ => rfl,
-    Proof.Pbkdf2.Stream.X86.sha256_initSp, b.stream.updSp, b.stream.finSp⟩
+    Proof.Pbkdf2.Stream.X86.sha256_initSp, b.stream.updSp, b.stream.finSp, InstSha2.fors_fp T set,
+    InstSha2.xmss_fp T set, b.cmpFp, Proof.Pbkdf2.Stream.X86.sha256_initFp, b.stream.updFp, b.stream.finFp⟩
 
 /-- `sign` over `T` and `b` meets `signContract` with 136 bytes of stack. -/
 theorem sign_verified (T : Thash4Impl .sha2 16) (b : Backend) (set : String) :

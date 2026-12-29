@@ -576,12 +576,12 @@ theorem ifma_frame_layout : FrameLayout p256vx ifmaRanges := by
 coordinates reduced, and no table of `Q`'s multiples as words. -/
 theorem frame_res (hc : BaseCfgOk p256vx) {W : List (Nat × Nat)} (hF : FrameLayout p256vx W)
     {s₀ s t : State} {base : Addr} {g : Reg → BitVec 64} (h : Mid p256vx s₀ base g s) {A : Point p256vx.C}
-    (ht : VRes publicJointAdx base size A t) (hu : Unch base W s.mem t.mem) :
+    (ht : VRes publicJointAdx base wide A t) (hu : Unch base W s.mem t.mem) :
     ProjectiveInput p256vx s₀ base g t := by
   refine ⟨ht.scr, h.fixed.unch hc.n10 h.scr.nowrap hF.fixed hu,
     (sv_unch hu hc.n10 h.scr.nowrap (by decide) hF.k).trans h.k, ?_, ht.x, ht.z⟩
   refine (hu.word hF.flag ?_).trans h.flag
-  have := sl_le p256vx hc.n10 (i := FLAG) (by decide)
+  have := sl_leW p256vx hc.n10 (i := FLAG) (by decide)
   have := hc.n0
   have := h.scr.nowrap
   omega_arith
@@ -594,9 +594,9 @@ variable (hL : Law Spec.P256.curve)
 /-- The generator's table, from what the calling convention gives of it. -/
 theorem ifma_gtab {s₀ s : State} {g : Reg → BitVec 64} (hp : VPre p256vx s₀)
     (h : Mid p256vx s₀ (s₀.gpr .rcx) g s) :
-    GTab (s₀.gpr .rcx) (s₀.syms p256GTab.tsym) size s := by
+    GTab (s₀.gpr .rcx) (s₀.syms p256GTab.tsym) wide s := by
   have hm : (p256GTab.tsym, p256vx.combWords p256GTab) ∈ p256vx.combConsts := gtab_mem_consts rfl
-  have table := tbl_of_held_mem hm hp.tbls hp.wr (s := s)
+  have table := tbl_of_held_mem hm hp.tbls (.of_mem hp.wr) (s := s)
     (fun r hr => by rw [h.rd, hp.rd]; simp [hr]) h.unch
   have len : (p256vx.combWords p256GTab).length = 1024 := by decide +kernel
   rw [len] at table
@@ -643,7 +643,7 @@ theorem ifmaPoints_ok {s₀ s : State} {g : Reg → BitVec 64} (hp : VPre p256vx
   apply WP.seq
   refine WP.mono (jointMulPrep_ok joint_adx_prep_layout joint_adx_init_layout.naf.lay field point
     (jointMid_affine hc hK h) zero generator (sv4 U) (sv4 V) (fun h => absurd h (by decide)) (fun h => absurd h (by decide))) fun a ⟨ia, pa, ka, ua⟩ => ?_
-  have hTa : GTab (s₀.gpr .rcx) (s₀.syms p256GTab.tsym) size a := ⟨by rw [ka.rd, ka.wr]; exact hTs.1, hTs.2⟩
+  have hTa : GTab (s₀.gpr .rcx) (s₀.syms p256GTab.tsym) wide a := ⟨by rw [ka.rd, ka.wr]; exact hTs.1, hTs.2⟩
   refine WP.mono (vwindow_ok hL hO hcc.am3 joint_ifma_vlay joint_adx_add_layout joint_adx_init_layout rfl hm
     (hcc.jdbl hL) (joint_adx_doubler hcc hL) hone honeval hc.onG hQ (fun _ => ⟨hO, by decide, hcc.am3⟩)
     (Nat.lt_trans h.u_lt nlt) (Nat.lt_trans h.v_lt nlt) (ia.to_tmv (C := p256vx.C)) pa hTa)
@@ -683,12 +683,12 @@ theorem ifmaPoints_relCT {s₀ t₀ : State} (ps : VPre p256vx s₀) (pt : VPre 
   have point := jointMid_point hc hL hK hs rep
   have zero := jointMid_zero hK hs
   have genS := jointMid_generator hc hL hG hK ps hs
-  have genT : JointGenerator publicJointAdx p256vx.C (s₀.gpr .rcx) (s₀.syms p256GTab.tsym) size
+  have genT : JointGenerator publicJointAdx p256vx.C (s₀.gpr .rcx) (s₀.syms p256GTab.tsym) wide
       (jointCombRow hc hL hG) t := by
     rw [base, pub.sym]
     exact jointMid_generator hc hL hG hK pt ht
   have hTs := ifma_gtab ps hs
-  have hTt : GTab (s₀.gpr .rcx) (s₀.syms p256GTab.tsym) size t := by
+  have hTt : GTab (s₀.gpr .rcx) (s₀.syms p256GTab.tsym) wide t := by
     rw [base, pub.sym]
     exact ifma_gtab pt ht
   have hm : UnitMod p256vx.C.p (2 ^ (64 * publicJointAdx.K.M.n)) := unitMod_pow_two hc.p_odd _
@@ -710,19 +710,19 @@ theorem ifmaPoints_relCT {s₀ t₀ : State} (ps : VPre p256vx s₀) (pt : VPre 
     (row := jointCombRow hc hL hG) (u := sv p256vx (s₀.gpr .rcx) s U) (v := sv p256vx (s₀.gpr .rcx) s V)
     joint_adx_prep_layout joint_adx_init_layout.naf.lay point (jointMid_affine hc hK hs) zero checks.prepG
     checks.prepQ (fun h => absurd h (by decide)) (fun h => absurd h (by decide))).mono
-    (P' := fun (a b : State) => (FieldPair publicJointAdx.K.M (s₀.gpr .rcx) size p256vx.C.p
+    (P' := fun (a b : State) => (FieldPair publicJointAdx.K.M (s₀.gpr .rcx) wide p256vx.C.p
         (· ∈ nafSlots publicJointAdx.K) (winRo publicJointAdx.K)
         (tmv p256vx.C publicJointAdx.K.M.n (s₀.gpr .rcx) s) a b ∧
-      JointGenerator publicJointAdx p256vx.C (s₀.gpr .rcx) (s₀.syms p256GTab.tsym) size (jointCombRow hc hL hG) a ∧
-      JointGenerator publicJointAdx p256vx.C (s₀.gpr .rcx) (s₀.syms p256GTab.tsym) size (jointCombRow hc hL hG) b ∧
+      JointGenerator publicJointAdx p256vx.C (s₀.gpr .rcx) (s₀.syms p256GTab.tsym) wide (jointCombRow hc hL hG) a ∧
+      JointGenerator publicJointAdx p256vx.C (s₀.gpr .rcx) (s₀.syms p256GTab.tsym) wide (jointCombRow hc hL hG) b ∧
       wordsVal a.mem (s₀.gpr .rcx) (p256vx.sl U) publicJointAdx.K.M.n = sv p256vx (s₀.gpr .rcx) s U ∧
       wordsVal a.mem (s₀.gpr .rcx) (p256vx.sl V) publicJointAdx.K.M.n = sv p256vx (s₀.gpr .rcx) s V ∧
       wordsVal b.mem (s₀.gpr .rcx) (p256vx.sl U) publicJointAdx.K.M.n = sv p256vx (s₀.gpr .rcx) s U ∧
       wordsVal b.mem (s₀.gpr .rcx) (p256vx.sl V) publicJointAdx.K.M.n = sv p256vx (s₀.gpr .rcx) s V) ∧
-      GTab (s₀.gpr .rcx) (s₀.syms p256GTab.tsym) size a ∧ GTab (s₀.gpr .rcx) (s₀.syms p256GTab.tsym) size b)
+      GTab (s₀.gpr .rcx) (s₀.syms p256GTab.tsym) wide a ∧ GTab (s₀.gpr .rcx) (s₀.syms p256GTab.tsym) wide b)
     (fun _ _ h => h.1) (fun _ _ h => h)
-  have prep' := prep.wp (F₁ := GTab (s₀.gpr .rcx) (s₀.syms p256GTab.tsym) size)
-    (F₂ := GTab (s₀.gpr .rcx) (s₀.syms p256GTab.tsym) size)
+  have prep' := prep.wp (F₁ := GTab (s₀.gpr .rcx) (s₀.syms p256GTab.tsym) wide)
+    (F₂ := GTab (s₀.gpr .rcx) (s₀.syms p256GTab.tsym) wide)
     (fun a b ⟨⟨p, ga, gb, au, av, bu, bv⟩, ta, tb⟩ =>
       ⟨WP.mono (jointMulPrep_ok joint_adx_prep_layout joint_adx_init_layout.naf.lay p.1 point
           (jointMid_affine hc hK hs) zero ga au av (fun h => absurd h (by decide)) (fun h => absurd h (by decide)))

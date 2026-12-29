@@ -331,6 +331,37 @@ theorem body_nosp (hsp : NoSp f.cCode) (hH : Proof.Pbkdf2.Stream.X86.HashOK f.hs
   NoSp.seq (blocks hP).pro (NoSp.seq (Sha2Mid.midState_nosp rfl hsp)
     (NoSp.seq (hashD_nosp hH.initSp hH.updSp hH.finSp) (tail_nosp hP hspF hspX)))
 
+theorem frame_fp {rs : List Reg} {nm : String} {c : Prog isa} {k : Nat} (hc : noFp c = true) :
+    noFp (.frame (.push rs) (.call nm c) (.pop .eax k)) = true :=
+  noFp_frame rfl (noFp_call hc) rfl
+
+theorem sInit_fp (hI : noFp f.hs.initC = true) : noFp (Impl.SlhDsa.X86.Sha2.sInit f) = true :=
+  noFp_seq (fp_list (by kernel_rfl)) (frame_fp hI)
+
+theorem sUpd_fp {cnt src len : List Instr} (hb : noFp (.block (Impl.SlhDsa.X86.Sha2.updBlk cnt src len)) = true)
+    (hU : noFp f.hs.updC = true) : noFp (Impl.SlhDsa.X86.Sha2.sUpd f cnt src len) = true :=
+  noFp_seq hb (noFp_seq (fp_list (by kernel_rfl)) (noFp_seq (frame_fp hU) (fp_list (by kernel_rfl))))
+
+theorem sFin_fp {cnt dst : List Instr} (hb : noFp (.block (Impl.SlhDsa.X86.Sha2.finBlk cnt dst)) = true)
+    (hF : noFp f.hs.finC = true) : noFp (Impl.SlhDsa.X86.Sha2.sFin f cnt dst) = true :=
+  noFp_seq hb (noFp_seq (fp_list (by kernel_rfl)) (noFp_seq (frame_fp hF) (fp_list (by kernel_rfl))))
+
+/-- The digest writes `ebp` only if its callees do. -/
+theorem hashD_fp (hI : noFp f.hs.initC = true) (hU : noFp f.hs.updC = true) (hF : noFp f.hs.finC = true) :
+    noFp (Impl.SlhDsa.X86.Sha2.hashD P f Impl.SlhDsa.X86.Verify.vSig) = true := by
+  simp only [Impl.SlhDsa.X86.Sha2.hashD, Impl.SlhDsa.X86.Sha2.hashM, Impl.SlhDsa.X86.Sha2.sPieces]
+  refine noFp_seq (noFp_seq (sInit_fp hI) (noFp_seq (sUpd_fp ?_ hU) (noFp_seq (sUpd_fp ?_ hU)
+    (noFp_seq (sUpd_fp ?_ hU) (noFp_seq (sUpd_fp ?_ hU) (noFp_seq (sUpd_fp ?_ hU)
+      (noFp_seq (sUpd_fp ?_ hU) (sFin_fp ?_ hF)))))))) (noFp_seq ?_ (noFp_seq ?_
+        (noFp_seq (sInit_fp hI) (noFp_seq (sUpd_fp ?_ hU) (sFin_fp ?_ hF)))))
+  all_goals exact fp_list (by kernel_rfl)
+
+theorem body_fp (hsp : noFp f.cCode = true) (hH : Proof.Pbkdf2.Stream.X86.HashOK f.hs)
+    (hspF : noFp (Impl.SlhDsa.X86.Verify.forsPk P f.toFns) = true) (hspX : noFp (Impl.SlhDsa.X86.Verify.xmssPk P f.toFns) = true) :
+    noFp (Impl.SlhDsa.X86.FnSha2.verifyBody P f g) = true :=
+  noFp_seq (blocks hP).fpPro (noFp_seq (Sha2Mid.midState_fp rfl hsp)
+    (noFp_seq (hashD_fp hH.initFp hH.updFp hH.finFp) (tail_fp hP hspF hspX)))
+
 end Whole
 
 /-! ## Over any `thash4` and SHA-256 backend -/

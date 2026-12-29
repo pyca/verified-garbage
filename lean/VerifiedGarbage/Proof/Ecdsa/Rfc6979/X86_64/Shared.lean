@@ -1631,7 +1631,7 @@ open VG.Proof.Ecdsa.Rfc6979.X86_64
 theorem sat_oneW {T : Spec.Ecdsa.Rfc6979.TableInstance} {vs : List MdHash} (hO : OK vs) {n : String}
     {W : List (BitVec 64)} (m₀ : Mem) (hna : n ∉ names vs) (hW : 8 * W.length ≤ 0x100000)
     (hheld : ∀ i < W.length, m₀.readW (0x100000 + BitVec.ofNat 64 (8 * i)) 64 = W.getD i 0)
-    (hQ : T.ecdsa.curve.len ≤ 66) (hsw : WordsOk T) (fn : String) (k : Nat) (hk : k < 65536) :
+    (hQ : T.ecdsa.curve.len ≤ 66) (hsw : WordsOk T 0) (fn : String) (k : Nat) (hk : k < 65536) :
     ∃ s, (specKW T [(n, W)] vs fn (k + 1)).pre s := by
   obtain ⟨w, hv⟩ := List.exists_mem_of_ne_nil vs hO.2.2.1
   have hw := hO.2.2.2 w hv
@@ -1680,7 +1680,7 @@ theorem sat_twoW {T : Spec.Ecdsa.Rfc6979.TableInstance} {vs : List MdHash} (hO :
     (hW : 8 * W.length ≤ 0x100000) (hW₂ : 8 * W₂.length ≤ 0x100000)
     (hheld : ∀ i < W.length, m₀.readW (0x100000 + BitVec.ofNat 64 (8 * i)) 64 = W.getD i 0)
     (hheld₂ : ∀ i < W₂.length, m₀.readW (0x200000 + BitVec.ofNat 64 (8 * i)) 64 = W₂.getD i 0)
-    (hQ : T.ecdsa.curve.len ≤ 66) (hsw : WordsOk T) (fn : String) (k : Nat) (hk : k < 65536) :
+    (hQ : T.ecdsa.curve.len ≤ 66) (hsw : WordsOk T 0) (fn : String) (k : Nat) (hk : k < 65536) :
     ∃ s, (specKW T [(n, W), (n₂, W₂)] vs fn (k + 1)).pre s := by
   obtain ⟨w, hv⟩ := List.exists_mem_of_ne_nil vs hO.2.2.1
   have hw := hO.2.2.2 w hv
@@ -1738,7 +1738,7 @@ theorem sat_twoW {T : Spec.Ecdsa.Rfc6979.TableInstance} {vs : List MdHash} (hO :
     | decide
 
 theorem sat_nilW {T : Spec.Ecdsa.Rfc6979.TableInstance} {vs : List MdHash} (hO : OK vs)
-    (hQ : T.ecdsa.curve.len ≤ 66) (hsw : WordsOk T) (fn : String) (k : Nat) (hk : k < 65536) :
+    (hQ : T.ecdsa.curve.len ≤ 66) (hsw : WordsOk T 0) (fn : String) (k : Nat) (hk : k < 65536) :
     ∃ s, (specKW T [] vs fn (k + 1)).pre s := by
   obtain ⟨w, hv⟩ := List.exists_mem_of_ne_nil vs hO.2.2.1
   have hw := hO.2.2.2 w hv

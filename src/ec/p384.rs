@@ -17,9 +17,10 @@ use crate::zeroize::zeroize;
 /// SEC 1 §2.3.3, or `None` if `d` is not in `[1, n − 1]`.
 pub(crate) fn public_key(dit: crate::dit::Dit<'_>, d: &[u8; 48]) -> Option<[u8; 97]> {
     let mut out = [0; 97];
-    let mut scratch = CacheAligned([0u64; 1024]);
-    // SAFETY: `out` is valid for reads and writes of 97 bytes, `d` for reads of
-    // 48 and `scratch` for reads and writes of 8192; `out` and `scratch` are
+    let mut scratch = CacheAligned([0u64; _]);
+    // SAFETY: `out` is valid for reads and writes of 97 bytes, `d` for reads
+    // of 48 and `scratch` for reads and writes of its length, which is the one
+    // the dispatcher takes on this architecture; `out` and `scratch` are
     // distinct objects from each other and `d`, so none overlaps another or the
     // call's stack frame, and, as Rust objects, none wraps around the address
     // space. The dispatcher calls only an implementation the CPU has the

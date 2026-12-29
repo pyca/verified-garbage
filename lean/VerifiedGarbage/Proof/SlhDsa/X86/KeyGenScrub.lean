@@ -74,11 +74,12 @@ theorem keyGen_scrubbed_of {p : Params} (hps : Sets p) (module name : String) {f
     {stkX : Nat} (hst : stkX ≤ 100)
     (hvX : Verified X86.target (Impl.SlhDsa.X86.Shake.xmssCode p f) (xmssContract p stkX))
     (hspX : NoSp (Impl.SlhDsa.X86.Shake.xmssCode p f)) (hsuX : stackUse (Impl.SlhDsa.X86.Shake.xmssCode p f) ≤ stkX)
+    (hfpX : noFp (Impl.SlhDsa.X86.Shake.xmssCode p f) = true)
     (hs : scrubFSide (Impl.SlhDsa.X86.Shake.keyGen p f) [] 128 = true) :
     VerifiedScrubbed X86.target (Impl.SlhDsa.X86.Fn.keyGen p f) (keyGenContract p X86.abi 128) 0 :=
   verifiedScrubbedAll (api := keyGenApi p module name)
     { code := Impl.SlhDsa.X86.Shake.keyGen p f
-      verified := keyGen_verified hps hst hvX hspX hsuX
+      verified := keyGen_verified hps hst hvX hspX hsuX hfpX
       spSafe := writesSp_of_noSp (keyGen_nosp hps hspX) }
     (by exact keyGenOut p _) hs
 
@@ -128,7 +129,7 @@ theorem keyGen_scrubbed {p : Params} (hp : p = shake_128s ∨ p = shake_128f ∨
       ((keyGenApi p module name).contract X86.abi 128) 0 := by
   have := Inst.stack_le hp T
   exact keyGen_scrubbed_of hp module name (stkX := T.stack + 72) (by omega) (Inst.xmss_verified hp T set)
-    (Inst.xmss_nosp hp T set) (Inst.xmss_stackUse T set) (keyGen_side hp T set)
+    (Inst.xmss_nosp hp T set) (Inst.xmss_stackUse T set) (Inst.xmss_fp hp T set) (keyGen_side hp T set)
 
 /-! The parameter sets, as their registrations name them. -/
 

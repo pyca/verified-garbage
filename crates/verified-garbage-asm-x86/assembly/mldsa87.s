@@ -8,7 +8,7 @@ vg_mldsa87_keygen:
 	push ebx
 	push esi
 	push edi
-	push ebp
+	push edi
 	mov esi, DWORD PTR [esp+32]
 	mov eax, 1
 	mov DWORD PTR [esi+900], eax
@@ -4110,7 +4110,6 @@ vg_mldsa87_keygen:
 	mov eax, DWORD PTR [esi+900]
 	mov esi, DWORD PTR [esp+8]
 	mov edi, DWORD PTR [esp+4]
-	mov ebp, DWORD PTR [esp]
 	pop ebx
 	pop ebx
 	pop ebx
@@ -4142,7 +4141,7 @@ vg_mldsa87_pk_tr:
 	push ebx
 	push esi
 	push edi
-	push ebp
+	push edi
 	mov esi, DWORD PTR [esp+28]
 	mov edx, esi
 	add edx, 0
@@ -4219,7 +4218,6 @@ vg_mldsa87_pk_tr:
 	mov esi, DWORD PTR [esp+28]
 	mov esi, DWORD PTR [esp+8]
 	mov edi, DWORD PTR [esp+4]
-	mov ebp, DWORD PTR [esp]
 	pop ebx
 	pop ebx
 	pop ebx
@@ -4252,7 +4250,7 @@ vg_mldsa87_prepare_verifying_key_matrix:
 	push ebx
 	push esi
 	push edi
-	push ebp
+	push edi
 	mov esi, DWORD PTR [esp+28]
 	mov edi, DWORD PTR [esp+20]
 	add edi, 0
@@ -5560,7 +5558,6 @@ vg_mldsa87_prepare_verifying_key_matrix:
 	jne 22b
 	mov esi, DWORD PTR [esp+8]
 	mov edi, DWORD PTR [esp+4]
-	mov ebp, DWORD PTR [esp]
 	pop ebx
 	pop ebx
 	pop ebx
@@ -5988,7 +5985,7 @@ vg_mldsa87_verify:
 	push ebx
 	push esi
 	push edi
-	push ebp
+	push edi
 	mov esi, DWORD PTR [esp+32]
 	mov eax, 0
 	mov DWORD PTR [esi+1088], eax
@@ -6011,7 +6008,6 @@ vg_mldsa87_verify:
 	pop ecx
 	mov esi, DWORD PTR [esp+8]
 	mov edi, DWORD PTR [esp+4]
-	mov ebp, DWORD PTR [esp]
 	pop ebx
 	pop ebx
 	pop ebx
@@ -6048,7 +6044,7 @@ vg_mldsa87_verify_prepared_matrix:
 	push ebx
 	push esi
 	push edi
-	push ebp
+	push edi
 	mov esi, DWORD PTR [esp+32]
 	mov eax, DWORD PTR [esp+20]
 	mov eax, DWORD PTR [eax+2592]
@@ -6079,7 +6075,6 @@ vg_mldsa87_verify_prepared_matrix:
 21:
 	mov esi, DWORD PTR [esp+8]
 	mov edi, DWORD PTR [esp+4]
-	mov ebp, DWORD PTR [esp]
 	pop ebx
 	pop ebx
 	pop ebx
@@ -6116,7 +6111,7 @@ vg_mldsa87_verify_message_cached:
 	push ebx
 	push esi
 	push edi
-	push ebp
+	push edi
 	mov eax, DWORD PTR [esp+36]
 	cmp eax, 256
 	jae 20f
@@ -6332,7 +6327,6 @@ vg_mldsa87_verify_message_cached:
 21:
 	mov esi, DWORD PTR [esp+8]
 	mov edi, DWORD PTR [esp+4]
-	mov ebp, DWORD PTR [esp]
 	pop ebx
 	pop ebx
 	pop ebx
@@ -6372,7 +6366,7 @@ vg_mldsa87_verify_message_prepared_matrix:
 	push ebx
 	push esi
 	push edi
-	push ebp
+	push edi
 	mov eax, DWORD PTR [esp+36]
 	cmp eax, 256
 	jae 20f
@@ -6588,7 +6582,6 @@ vg_mldsa87_verify_message_prepared_matrix:
 21:
 	mov esi, DWORD PTR [esp+8]
 	mov edi, DWORD PTR [esp+4]
-	mov ebp, DWORD PTR [esp]
 	pop ebx
 	pop ebx
 	pop ebx

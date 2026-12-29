@@ -430,12 +430,12 @@ theorem joint_adx_mul_checks : JointMulChecks p256vx publicJointAdx :=
     fastPeer_adx_checks⟩
 
 theorem joint_doubler (hc : CfgOk p256v) (hC : Weierstrass.Law p256.C) :
-    JointDoubler publicJoint p256.C size (jointDouble publicJoint.K) :=
+    JointDoubler publicJoint p256.C wide (jointDouble publicJoint.K) :=
   p256_doubler joint_layout rfl (Weierstrass.unitMod_pow_two hc.p_odd _) hC hc.am3 joint_double_nodup
     doubleHalfPublic_ct (by kernel_rfl)
 
 theorem joint_adx_doubler (hc : CfgOk p256vx) (hC : Weierstrass.Law p256vx.C) :
-    JointDoubler publicJointAdx p256vx.C size (jointDouble publicJointAdx.K) :=
+    JointDoubler publicJointAdx p256vx.C wide (jointDouble publicJointAdx.K) :=
   p256_doubler joint_adx_layout rfl (Weierstrass.unitMod_pow_two hc.p_odd _) hC hc.am3 joint_adx_double_nodup
     doubleHalfPublic_adx_ct (by kernel_rfl)
 

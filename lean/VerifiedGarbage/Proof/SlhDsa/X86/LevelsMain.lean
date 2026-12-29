@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 public import VerifiedGarbage.Proof.SlhDsa.X86.LevelsHeight
 public import VerifiedGarbage.Impl.SlhDsa.X86.Shake
 public import VerifiedGarbage.Proof.SlhDsa.X86.TabWitness
@@ -227,6 +228,20 @@ theorem levels_nosp (L : Layout) {t4name : String} {t4 : Prog isa} (hsp : NoSp t
     NoSp (levels L t4name t4) :=
   NoSp.leaf (body_nosp L hsp)
 
+local macro "fp_tac" : tactic => `(tactic| (refine noFp_of_instrs ?_; nosp_tac))
+
+/-- The body of the leaf writes `ebp` only if `thash4` does. -/
+theorem body_fp (L : Layout) {t4name : String} {t4 : Prog isa} (hsp : noFp t4 = true) :
+    noFp (.seq (.block levelsInit) (.loop (heightBody L t4name t4) .ne)) = true := by
+  unfold heightBody levelBody
+  refine noFp_seq (by unfold levelsInit; fp_tac) (noFp_loop (noFp_seq (by fp_tac) (noFp_seq (noFp_loop (by fp_tac))
+    (noFp_seq (by fp_tac) (noFp_seq (noFp_loop (noFp_seq (by fp_tac)
+      (noFp_seq (thashCall_fp _ _ _ hsp) (by fp_tac)))) (by fp_tac))))))
+
+theorem levels_fp (L : Layout) {t4name : String} {t4 : Prog isa} (hsp : noFp t4 = true) :
+    noFp (levels L t4name t4) = true :=
+  Fp.leaf (body_fp L hsp)
+
 /-- The stack `levels` uses: its frame (16), `thash4`'s argument frames
 (4 and 12) and return address (4), and `thash4`'s. -/
 theorem levels_stackUse (L : Layout) (t4name : String) (t4 : Prog isa) :
@@ -264,12 +279,13 @@ theorem Pre.ret_below1 {s₀ : State} (hp : Pre p stack s₀) (hs : 16 ≤ stack
 /-- `levels`, from its entry: the calling convention and the postcondition. -/
 theorem levels_piece {L : Layout} (hL : L.n = p.n) (hn : p.n = 16 ∨ p.n = 32) (hf : FamOk p) {stk4 : Nat}
     (hst : stk4 + 36 ≤ stack) {t4name : String} {t4 : Prog isa}
-    (hv : Verified X86.target t4 (thash4Contract (famOf p) p.n stk4)) (hsp : NoSp t4) (hsu : stackUse t4 ≤ stk4) :
+    (hv : Verified X86.target t4 (thash4Contract (famOf p) p.n stk4)) (hsp : NoSp t4)
+    (hfp : noFp t4 = true) (hsu : stackUse t4 ≤ stk4) :
     Piece (Pre p stack) (Pub p stack) (fun s₀ s => s = s₀)
       (fun s₀ s' => abiPreserved s₀ s' ∧ (levelsContract p stack).post s₀ s') (levels L t4name t4) := by
   have hs : 16 ≤ stack := by omega_using [hst]
   have hn32 : p.n ≤ 32 := by omega_using [hn]
-  refine (Piece.leaf (fun s₀ => Wr p stack s₀) (body_nosp _ hsp)
+  refine (Piece.leaf (fun s₀ => Wr p stack s₀) (body_nosp _ hsp) (body_fp _ hfp)
     (fun s₀ hp => ⟨hp.sp16 hs, by have := hp.regs.sp'; simp only [E0]; omega_using [this]⟩)
     (fun s₀ hp r hr => ⟨hp.wr_disj hn32 ((hp.regs.stk_scr.sub_left (hp.frame_sub hs)).sub_right (sigTmp_sub _))
         (hp.regs.stk_out.sub_left (hp.frame_sub hs)) (hp.frame_below1 hs) r hr,
@@ -415,13 +431,17 @@ include hn hf in
 with any stack of at least `stk4 + 36` bytes (and at most `2^30`), for any
 `thash4` verified against `thash4Contract` with the stack `stk4`. -/
 theorem levels_verified (hst : stk4 + 36 ≤ stack) (hs30 : stack ≤ 2 ^ 30)
-    (hv : Verified X86.target t4 (thash4Contract (famOf p) p.n stk4)) (hsp : NoSp t4) (hsu : stackUse t4 ≤ stk4) :
+    (hv : Verified X86.target t4 (thash4Contract (famOf p) p.n stk4)) (hsp : NoSp t4) (hfp : noFp t4 = true)
+    (hsu : stackUse t4 ≤ stk4) :
     Verified X86.target (levels (Impl.SlhDsa.X86.Shake.layout p) t4name t4) (levelsContract p stack) :=
-  Piece.verified (levels_piece rfl hn (FamOk.of_fam7 hf) hst hv hsp hsu) ⟨lsat p, lsat_pre hn hf hs30⟩
+  Piece.verified (levels_piece rfl hn (FamOk.of_fam7 hf) hst hv hsp hfp hsu) ⟨lsat p, lsat_pre hn hf hs30⟩
 
 /-- `levels` writes `esp` only by frames and calls. -/
 theorem levelsShake_nosp (hsp : NoSp t4) : NoSp (levels (Impl.SlhDsa.X86.Shake.layout p) t4name t4) :=
   levels_nosp _ hsp
+
+theorem levelsShake_fp (hsp : noFp t4 = true) : noFp (levels (Impl.SlhDsa.X86.Shake.layout p) t4name t4) = true :=
+  levels_fp _ hsp
 
 /-- The stack `levels`' frames and calls use. -/
 theorem levelsShake_stackUse (hsu : stackUse t4 ≤ stk4) :

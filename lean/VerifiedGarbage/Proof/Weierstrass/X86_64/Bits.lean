@@ -44,7 +44,7 @@ theorem bitMask_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
     WP isa (.block (bitMask d)) s fun s' =>
       s'.gpr .rcx = 0 - (s.mem (off base (d + t))).setWidth 64 ∧ Keeps [.rax, .rcx] s s' := by
   have hr : InRegions (s.rd ++ s.wr) (off base (d + t)) 1 :=
-    ⟨_, List.mem_append_right _ hs.wr, hs.contains (d := d + t) (n := 1) hd (by decide)⟩
+    (hs.wr.append _).inRegions (hs.contains (d := d + t) (n := 1) hd (by decide))
   apply WP.of_runBlock
   simp only [bitMask, runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, execAlu, execAlu32_xor_self,
     Option.map_some, Option.bind_some, State.load8, ea_tbl hs.rdi ht, hr,
@@ -113,7 +113,7 @@ theorem bitJ_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {i
     WP isa (.block (bitJ dst j)) s fun s' => KeepRegs [.rdx] s s' ∧
       s'.mem = s.mem.writeW (off base (dst + (8 * i + j))) (if b.getLsbD j then 1 else 0 : BitVec 8) := by
   have w : InRegions s.wr (off base (dst + (8 * i + j))) 1 :=
-    ⟨_, hs.wr, hs.contains (n := 1) hd (by decide)⟩
+    hs.wr.inRegions (hs.contains (n := 1) hd (by decide))
   apply WP.of_runBlock
   rcases Nat.eq_zero_or_pos j with rfl | hj0
   · simp only [bitJ, ite_true, List.nil_append, List.cons_append, runBlock_cons, runStep_some,
@@ -191,7 +191,7 @@ theorem bitsBody_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size
         if (s.mem (off base (src + i))).getLsbD j then 1 else 0) ∧
       Outside base (dst + 8 * i) 8 s.mem s'.mem := by
   have hr : InRegions (s.rd ++ s.wr) (off base (src + i)) 1 :=
-    ⟨_, List.mem_append_right _ hs.wr, hs.contains (n := 1) hsrc (by decide)⟩
+    (hs.wr.append _).inRegions (hs.contains (n := 1) hsrc (by decide))
   rw [bitsBody, List.append_assoc, WP.block_append_iff]
   refine WP.mono (show WP isa (.block [.movzx8 .rax (tbl src)]) s (fun s₁ =>
       s₁.gpr .rax = (s.mem (off base (src + i))).setWidth 64 ∧ Keeps [.rax] s s₁) by

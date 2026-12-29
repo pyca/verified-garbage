@@ -8,7 +8,7 @@ vg_mldsa87_verify_core:
 	push ebx
 	push esi
 	push edi
-	push ebp
+	push edi
 	mov esi, DWORD PTR [esp+32]
 	mov eax, DWORD PTR [esp+28]
 	add eax, 4544
@@ -2994,7 +2994,6 @@ vg_mldsa87_verify_core:
 	mov eax, DWORD PTR [esi+900]
 	mov esi, DWORD PTR [esp+8]
 	mov edi, DWORD PTR [esp+4]
-	mov ebp, DWORD PTR [esp]
 	pop ebx
 	pop ebx
 	pop ebx

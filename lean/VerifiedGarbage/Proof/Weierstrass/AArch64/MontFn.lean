@@ -1228,19 +1228,20 @@ theorem mulFnS_wp (n m : Nat) {s : State} {Q : State → Prop} : WP isa (mulFnS 
 /-- The function around a body that computes `[po] = F [pa] [pb] R⁻¹ mod m`
 from operands with `pre [pa] [pb]` (the product or the square), changing only
 the registers `bodyW n` and the memory at `[po]`: the entry (`zext_ok`,
-`saves_ok`, `ptrsF_ok`), the body, the restores. -/
-theorem mulFnOf_ok {n m W : Nat} (hn : n = 6 ∨ n = 9) {body : List Instr} (pre : Nat → Nat → Prop)
-    (F : Nat → Nat → Nat) (hnv : ∀ i ∈ body, vdstOf i = none)
+`saves_ok`, `ptrsF_ok`), the body, the restores. The body may have loops. -/
+theorem mulFnProg_ok {n m W : Nat} (hn : n = 6 ∨ n = 9) {body : Prog isa} (pre : Nat → Nat → Prop)
+    (F : Nat → Nat → Nat)
     (hbody : ∀ {s : State} {base : Addr} {size : Nat}, Scr s base size → ∀ {pa pb po : Addr},
       Ptr s (raF n) pa (8 * n) → Ptr s .x3 pb (8 * n) → PtrW s (roF n) po (8 * n) →
       pre (wordsVal s.mem pa 0 n) (wordsVal s.mem pb 0 n) →
-      WP isa (.block body) s fun s' =>
-        (∀ r, r ∉ bodyW n → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧
+      WP isa body s fun s' =>
+        ((∀ r, r ∉ bodyW n → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧
         Outside po 0 (8 * n) s.mem s'.mem ∧ wordsVal s'.mem po 0 n < m ∧
-        wordsVal s'.mem po 0 n * 2 ^ (64 * n) % m = F (wordsVal s.mem pa 0 n) (wordsVal s.mem pb 0 n) % m)
+        wordsVal s'.mem po 0 n * 2 ^ (64 * n) % m = F (wordsVal s.mem pa 0 n) (wordsVal s.mem pb 0 n) % m) ∧ s'.v = s.v)
     {s : State} (hp : Pre n W s)
     (hb : pre (wordsVal s.mem (s.gpr .x0) (arg s .x2) n) (wordsVal s.mem (s.gpr .x0) (arg s .x3) n)) :
-    WP isa (.block (zextCode ++ (saveCode n ++ (ptrsCode n ++ (body ++ restoreCode n))))) s fun s' =>
+    WP isa (.block zextCode) s fun s₁ => WP isa (.block (saveCode n)) s₁ fun s₂ => WP isa (.block (ptrsCode n)) s₂ fun s₃ =>
+      WP isa body s₃ fun s₄ => WP isa (.block (restoreCode n)) s₄ fun s' =>
       KeepsAbi s s' ∧ Kept n (s.gpr .x0) (arg s .x1) s.mem s'.mem ∧
       (wordsVal s'.mem (s.gpr .x0) (arg s .x1) n < m ∧
       wordsVal s'.mem (s.gpr .x0) (arg s .x1) n * 2 ^ (64 * n) % m =
@@ -1260,11 +1261,10 @@ theorem mulFnOf_ok {n m W : Nat} (hn : n = 6 ∨ n = 9) {body : List Instr} (pre
   obtain k29 := R.keep0 .x29 (by simp)
   obtain hn4 : 4 ≤ n := by rcases hn with rfl | rfl <;> decide
   obtain ⟨hmo1, hmo2, hmo8⟩ := moAt_facts hn9 hn4
-  rw [WP.block_append_iff]
   refine WP.mono (zext_ok s) fun s₁ ⟨g1, g2, g3, K₁, V₁⟩ => ?_
-  rw [WP.block_append_iff, saveCode_eq]
+  rw [saveCode_eq]
   refine WP.mono (saves_ok (saved n) 0 (s := s₁) (by have := R.slen; omega_arith)) fun s₂ ⟨K₂, L₂, _, V₂⟩ => ?_
-  rw [WP.block_append_iff, ptrsCode]
+  rw [ptrsCode]
   obtain ⟨r3a, r3o, rao, ra0, ro0, ra1, ra2, ro1, ro2⟩ := R.ra3
   refine WP.mono (ptrsF_ok s₂ (ra := raF n) (ro := roF n) (by simp [ra0, ra1, ra2, r3a]) (by simp [ro0, ro1, ro2, r3o])
     rao) fun s₃ ⟨go, ga, gb, K₃, V₃⟩ => ?_
@@ -1297,8 +1297,7 @@ theorem mulFnOf_ok {n m W : Nat} (hn : n = 6 ∨ n = 9) {body : List Instr} (pre
   obtain hB : pre (wordsVal s₃.mem (off (s.gpr .x0) (arg s .x2)) 0 n)
       (wordsVal s₃.mem (off (s.gpr .x0) (arg s .x3)) 0 n) := by
     rw [wordsVal_off, wordsVal_off, Nat.add_zero, Nat.add_zero, hmem₃]; exact hb
-  rw [WP.block_append_iff]
-  refine WP.mono (WP.block_novec hnv (hbody hs₃ hpa hpb hpo hB)) fun s₄ ⟨⟨G₄, rd₄, wr₄, sp₄, O₄, V, C⟩, Vv⟩ => ?_
+  refine WP.mono (hbody hs₃ hpa hpb hpo hB) fun s₄ ⟨⟨G₄, rd₄, wr₄, sp₄, O₄, V, C⟩, Vv⟩ => ?_
   rw [restoreCode_eq]
   refine WP.mono (restores_ok (saved n) 0 (by have := R.slen; omega_arith) R.snd) fun s₅ ⟨K₅, V₅, R₅⟩ => ?_
   have mem₅ : s₅.mem = s₄.mem := K₅.mem
@@ -1340,6 +1339,29 @@ theorem mulFnOf_ok {n m W : Nat} (hn : n = 6 ∨ n = 9) {body : List Instr} (pre
   · have e := wordsVal_off s₄.mem (s.gpr .x0) (arg s .x1) 0 n
     rw [Nat.add_zero] at e
     rw [mem₅, ← e, C, ev, ev]
+
+/-- `mulFnProg_ok` for a body that is a block. -/
+theorem mulFnOf_ok {n m W : Nat} (hn : n = 6 ∨ n = 9) {body : List Instr} (pre : Nat → Nat → Prop)
+    (F : Nat → Nat → Nat) (hnv : ∀ i ∈ body, vdstOf i = none)
+    (hbody : ∀ {s : State} {base : Addr} {size : Nat}, Scr s base size → ∀ {pa pb po : Addr},
+      Ptr s (raF n) pa (8 * n) → Ptr s .x3 pb (8 * n) → PtrW s (roF n) po (8 * n) →
+      pre (wordsVal s.mem pa 0 n) (wordsVal s.mem pb 0 n) →
+      WP isa (.block body) s fun s' =>
+        (∀ r, r ∉ bodyW n → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧
+        Outside po 0 (8 * n) s.mem s'.mem ∧ wordsVal s'.mem po 0 n < m ∧
+        wordsVal s'.mem po 0 n * 2 ^ (64 * n) % m = F (wordsVal s.mem pa 0 n) (wordsVal s.mem pb 0 n) % m)
+    {s : State} (hp : Pre n W s)
+    (hb : pre (wordsVal s.mem (s.gpr .x0) (arg s .x2) n) (wordsVal s.mem (s.gpr .x0) (arg s .x3) n)) :
+    WP isa (.block (zextCode ++ (saveCode n ++ (ptrsCode n ++ (body ++ restoreCode n))))) s fun s' =>
+      KeepsAbi s s' ∧ Kept n (s.gpr .x0) (arg s .x1) s.mem s'.mem ∧
+      (wordsVal s'.mem (s.gpr .x0) (arg s .x1) n < m ∧
+      wordsVal s'.mem (s.gpr .x0) (arg s .x1) n * 2 ^ (64 * n) % m =
+        F (wordsVal s.mem (s.gpr .x0) (arg s .x2) n) (wordsVal s.mem (s.gpr .x0) (arg s .x3) n) % m) ∧
+      s'.gpr .x0 = s.gpr .x0 ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
+      ∀ d, (∀ i < 10, d ≠ (slot i).1) → s'.v d = s.v d := by
+  have H := mulFnProg_ok hn pre F (fun hs _ _ _ hpa hpb hpo h => WP.block_novec hnv (hbody hs hpa hpb hpo h)) hp hb
+  exact WP.block_append_iff.mpr (WP.mono H fun _ h => WP.block_append_iff.mpr (WP.mono h fun _ h =>
+    WP.block_append_iff.mpr (WP.mono h fun _ h => WP.block_append_iff.mpr h)))
 
 /-- `vg_<curve>_mul_mod_<p|n>`: `[o] = [a] [b] R⁻¹ mod m`. -/
 theorem mulFnS_ok {n m W : Nat} (hM : ModOkS n m) {s : State} (hp : Pre n W s)

@@ -174,10 +174,10 @@ theorem copy_ok {nm : String} {n : Nat} {ro ra : Reg} (hr : copyArgsOk ro ra = t
   split at hs
   case isFalse => cases hs
   rename_i hc
-  simp only [Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at hc
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at hc
   obtain ⟨⟨ho, ha⟩, hl⟩ := hc
   cases hs
-  rw [hl] at he
+  rw [startsWith_take hl] at he
   refine ⟨_, ?_, eqv_setAll [off ro m'.disp.toNat, off ra m.disp.toNat] s'⟩
   refine execBlock_cons_of (exec_arg _ _ _) rfl <| execBlock_cons_of (exec_arg _ _ _) rfl ?_
   exact (execBlock_sim (copy_sim hr ho ha n 0) s).trans (by rw [Nat.add_zero, Nat.add_zero, he]; rfl)
@@ -191,10 +191,10 @@ theorem sel_ok {nm : String} {n : Nat} {ro ra rb : Reg} (hr : argsOk [ro, ra, rb
   split at hs
   case isFalse => cases hs
   rename_i hc
-  simp only [Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at hc
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at hc
   obtain ⟨⟨⟨ho, ha⟩, hb⟩, hl⟩ := hc
   cases hs
-  rw [hl] at he
+  rw [startsWith_take hl] at he
   refine ⟨_, ?_, eqv_setAll [off ro m''.disp.toNat, off ra m.disp.toNat, off rb m'.disp.toNat] s'⟩
   refine execBlock_cons_of (exec_arg _ _ _) rfl <| execBlock_cons_of (exec_arg _ _ _) rfl <|
     execBlock_cons_of (exec_arg _ _ _) rfl ?_
@@ -208,8 +208,7 @@ theorem fixed_ok {nm : String} {l : List Instr} : (fixed nm l).Ok := by
   rename_i hl
   cases hs
   refine ⟨s', ?_, rfl⟩
-  rw [List.isPrefixOf_iff_prefix] at hl
-  rw [← List.prefix_iff_eq_take.mp hl] at he
+  rw [startsWith_take hl] at he
   exact he
 
 end VG.Proof.Outline.X86_64

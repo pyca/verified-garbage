@@ -50,14 +50,14 @@ theorem mid_pt {c : Cfg} {j : Joint.Cfg} (hc : BaseCfgOk c) (hC : Law c.C) (hK :
 /-- What `jwindow` leaves is what the rest of the verifier needs. -/
 theorem jfin_post {c : Cfg} {j : Joint.Cfg} (hc : BaseCfgOk c) (hK : j.K = c.winCfg PX PY BP) {W : List (Nat × Nat)} (hF : FrameLayout c W)
     {s₀ s t : State} {g : Reg → BitVec 64} {Q : Point c.C} (h : Mid c s₀ (s₀.gpr .rcx) g s)
-    (ht : JFin j (s₀.gpr .rcx) size (add (mul (sv c (s₀.gpr .rcx) s U) (G c.C)) (mul (sv c (s₀.gpr .rcx) s V) Q)) t)
+    (ht : JFin j (s₀.gpr .rcx) wide (add (mul (sv c (s₀.gpr .rcx) s U) (G c.C)) (mul (sv c (s₀.gpr .rcx) s V) Q)) t)
     (hu : Unch (s₀.gpr .rcx) W s.mem t.mem) : JointPointsPost c s₀ s g Q t := by
   obtain ⟨st, rx, rz, pt⟩ := ht
   rw [hK] at rx rz pt
   refine ⟨⟨st, h.fixed.unch hc.n10 h.scr.nowrap hF.fixed hu,
     (sv_unch hu hc.n10 h.scr.nowrap (by decide) hF.k).trans h.k, ?_, rx, rz⟩, pt⟩
   refine (hu.word hF.flag ?_).trans h.flag
-  have := sl_le c hc.n10 (i := FLAG) (by decide)
+  have := sl_leW c hc.n10 (i := FLAG) (by decide)
   have := hc.n0
   have := h.scr.nowrap
   omega_arith
@@ -68,7 +68,7 @@ theorem gtab_ofS {c : Cfg} {j : Joint.Cfg} {sym : String} {ws : List (BitVec 64)
     (hl : 16 * j.K.M.n * ((jointGTop j + 1) / 2) ≤ 8 * ws.length) {s₀ s : State} {g : Reg → BitVec 64} (hp : VPre c s₀)
     (h : Mid c s₀ (s₀.gpr .rcx) g s) {S : Nat} (hW : (⟨s₀.gpr .rcx, S⟩ : Region) ∈ s₀.wr) :
     GTab j (s₀.gpr .rcx) (s₀.syms sym) S s := by
-  have table := tbl_of_held_mem hm hp.tbls hp.wr (s := s)
+  have table := tbl_of_held_mem hm hp.tbls (.of_mem hp.wr) (s := s)
     (fun r hr => by rw [h.rd, hp.rd]; simp [hr]) h.unch
   have hout := tbl_outside hm hp.tbls hW
   obtain ⟨⟨hrd, -⟩, -⟩ := table
@@ -86,7 +86,7 @@ theorem gtab_ofS {c : Cfg} {j : Joint.Cfg} {sym : String} {ws : List (BitVec 64)
 /-- The generator's table, from what the calling convention gives of it. -/
 theorem gtab_of {c : Cfg} {j : Joint.Cfg} {sym : String} {ws : List (BitVec 64)} (hm : (sym, ws) ∈ c.combConsts)
     (hl : 16 * j.K.M.n * ((jointGTop j + 1) / 2) ≤ 8 * ws.length) {s₀ s : State} {g : Reg → BitVec 64} (hp : VPre c s₀)
-    (h : Mid c s₀ (s₀.gpr .rcx) g s) : GTab j (s₀.gpr .rcx) (s₀.syms sym) size s :=
+    (h : Mid c s₀ (s₀.gpr .rcx) g s) : GTab j (s₀.gpr .rcx) (s₀.syms sym) wide s :=
   gtab_ofS hm hl hp h hp.wr
 
 /-- `jfin_post` from the result over `S` bytes of working space, in a state

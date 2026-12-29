@@ -24,7 +24,7 @@ load of the next, which makes no call, so it is in `edx` (`ebp` is left for
 frame records). The loop ends when `esi` reaches `y + 64 r`, computed from
 the arguments (`64 r` with `mul`). `scratch`
 (128 bytes) holds Salsa20/8's working space (`[0, 64)`) and our caller's
-`ebx`, `esi`, `edi` and `ebp` (`[64, 80)`). Each call of `vg_salsa20_8`
+`ebx`, `esi` and `edi` (`[64, 76)`); no instruction writes `ebp`. Each call of `vg_salsa20_8`
 pushes its two arguments in a frame of its own, popped (into `eax`) when it
 returns: with the return address the call stores, it uses the 12 bytes
 below `esp`. Every address is `esp` or one of our variables plus a constant,
@@ -38,7 +38,7 @@ namespace VG.Impl.Scrypt.X86
 open VG.X86
 
 /-- The callee-saved registers, and where they are saved in `scratch`. -/
-def bmSaved : List (Reg × Nat) := [(.ebx, 64), (.esi, 68), (.edi, 72), (.ebp, 76)]
+def bmSaved : List (Reg × Nat) := [(.ebx, 64), (.esi, 68), (.edi, 72)]
 
 /-- Bytes `16 k` to `16 k + 15` of `[dst] ← [x] xor [src]`, through `xmm0`
 and `xmm1`. -/

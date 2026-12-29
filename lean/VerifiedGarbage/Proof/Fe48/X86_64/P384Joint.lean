@@ -188,7 +188,7 @@ theorem limbsV_ok1 {base : Addr} {size : Nat} {s : State} (hs : Scr s base size)
   have ea (t : State) (hg : t.gpr = s.gpr) (o : Nat) : t.ea (at_ .r10 o) = base + BitVec.ofNat 64 (3296 + o) := by
     rw [ea_at, hg, h10, BitVec.add_assoc, ← BitVec.ofNat_add]
   have rr (t : State) (hg : t.gpr = s.gpr ∧ t.rd = s.rd ∧ t.wr = s.wr) (o : Nat) (ho : o + 32 ≤ 240) : InRegions (t.rd ++ t.wr) (t.ea (at_ .r10 o)) 32 := by
-    rw [ea t hg.1, hg.2.1, hg.2.2]; exact ⟨_, List.mem_append_right _ hs.wr, Offset.contains_base base (by omega) (by omega)⟩
+    rw [ea t hg.1, hg.2.1, hg.2.2]; exact (hs.wr.append _).inRegions (Offset.contains_base base (by omega) (by omega))
   unfold limbsV
   rw [WP.block_append_iff]
   refine wmovq (by decide) fun s₁ q1 => wprm (by decide) fun s₂ q2 => ?_
@@ -326,7 +326,7 @@ theorem limbsV_ok2 {base : Addr} {size : Nat} {s : State} (hs : Scr s base size)
   have w3 := q3.wr.trans (q2.wr.trans q1.wr)
   have e0 : s₃.ea (at_ .r10 0) = base + BitVec.ofNat 64 3296 := by rw [ea_at, g3, h10]; simp
   refine vld (d := 9) (by decide) (by
-    rw [e0, r3, w3]; exact ⟨_, List.mem_append_right _ hs.wr, Offset.contains_base base (by omega) (by omega)⟩) fun s₄ q4 =>
+    rw [e0, r3, w3]; exact (hs.wr.append _).inRegions (Offset.contains_base base (by omega) (by omega))) fun s₄ q4 =>
     vbl (d := 9) (a := 9) (b := 11) (m := 12) (by decide) (by decide) (by decide) (by decide) fun s₅ q5 => WP.block_nil ?_
   have L0 : LI2 b 0 s s₅ := by
     refine ⟨q5.gpr.trans (q4.gpr.trans g3), q5.mem.trans (q4.mem.trans m3), q5.rd.trans (q4.rd.trans r3), q5.wr.trans (q4.wr.trans w3),
@@ -449,7 +449,7 @@ theorem lW_at : ∀ w ∈ lW A, 2240 ≤ w.1 ∧ w.1 + w.2 ≤ 3296 ∨ w ∈ xz
   · exact .inl (by decide)
   · exact .inr h
 
-theorem lW_k : ∀ w ∈ lW A, 3536 ≤ w.1 ∨ w.1 + w.2 ≤ 3296 := fun w hw => by
+theorem lW_k : ∀ w ∈ lW A, 3296 + 8 * (cst A).length ≤ w.1 ∨ w.1 + w.2 ≤ 3296 := fun w hw => by
   rcases lW_at w hw with h | h
   · omega
   · have := xz_at w h; omega
@@ -489,7 +489,7 @@ structure Rdy (A : Vec) (base : Addr) (size : Nat) (s : State) : Prop where
 
 theorem Rdy.lk {base : Addr} {size : Nat} {rs : List Reg} {s t : State} (h : Rdy A base size s) (k : LK A base rs s t) (hr : .rdi ∉ rs ∧ .r10 ∉ rs) :
     Rdy A base size t :=
-  ⟨h.scr.of_keepRegs k.keep hr.1, h.kok.unch k.unch lW_k, (k.keep.gpr _ hr.2).trans h.r10⟩
+  ⟨h.scr.of_keepRegs k.keep hr.1, h.kok.unchN k.unch lW_k, (k.keep.gpr _ hr.2).trans h.r10⟩
 
 section
 variable {base : Addr} {size : Nat}
@@ -512,7 +512,7 @@ theorem zl_ok {s : State} (hs : Scr s base size) (hz : 3536 ≤ size) (hax : s.g
     have st := hs.of_keepRegs k (by simp)
     have e : t.ea (sc (la SE 3 (n + 1))) = base + BitVec.ofNat 64 (2264 + 32 * (n + 1)) := by
       rw [ea_sc, st.rdi]; unfold la SE SLOTS off; congr 2; omega
-    have w : InRegions t.wr (base + BitVec.ofNat 64 (2264 + 32 * (n + 1))) 8 := ⟨_, st.wr, Offset.contains_base base (by omega) (by omega)⟩
+    have w : InRegions t.wr (base + BitVec.ofNat 64 (2264 + 32 * (n + 1))) 8 := st.wr.inRegions (Offset.contains_base base (by omega) (by omega))
     refine WP.block_cons_iff.2 ⟨{ t with mem := t.mem.writeW (base + BitVec.ofNat 64 (2264 + 32 * (n + 1))) (t.gpr .rax) }, by
       simp only [exec, e, State.store64, w, ite_true], WP.block_nil ?_⟩
     have U' : Unch base [(2264 + 32 * (n + 1), 8)] t.mem (t.mem.writeW (base + BitVec.ofNat 64 (2264 + 32 * (n + 1))) (t.gpr .rax)) :=
@@ -831,7 +831,7 @@ theorem qPass_ok {add : Prog isa} (hadd : add.inlineAll = (addOrSet A).inlineAll
     rw [WP.block_append_iff]
     refine WP.mono (entry_ok' hz' rd (b := N) (by rw [kd.gpr _ (by decide)]; exact b9) (fun o n' ho' => by
       rw [e2, off, BitVec.add_assoc, ← BitVec.ofNat_add]
-      exact ⟨_, List.mem_append_right _ rd.scr.wr, Offset.contains_base base (by omega) (by have := rd.scr.nowrap; omega)⟩) Ad.sl)
+      exact (rd.scr.wr.append _).inRegions (Offset.contains_base base (by omega) (by have := rd.scr.nowrap; omega))) Ad.sl)
       fun e ⟨le, eg, em', He⟩ => ?_
     rw [e2, wordsVal_off, wordsVal_off, dms, Nat.add_zero, tx, ty] at He
     have re := rd.lk le (by decide)
@@ -853,7 +853,7 @@ theorem rib_ok {s : State} (hs : Scr s base size) (hz : 6080 ≤ size) (hr : RiO
     refine WP.mono (rib_ok hs hz hr n (by omega)) fun t ⟨⟨tg, tm, td, tw⟩, hi, ho⟩ => ?_
     have e : t.ea (sc (RI + 8 * n)) = off base (RI + 8 * n) := by rw [ea_sc, tg, hs.rdi]
     refine wbcast (by omega) (by
-      rw [e, td, tw]; exact ⟨_, List.mem_append_right _ hs.wr, hs.contains (by unfold RI; omega) (by decide)⟩) fun u q => WP.block_nil ?_
+      rw [e, td, tw]; exact (hs.wr.append _).inRegions (hs.contains (by unfold RI; omega) (by decide))) fun u q => WP.block_nil ?_
     refine ⟨⟨q.gpr.trans tg, q.mem.trans tm, q.rd.trans td, q.wr.trans tw⟩, fun i hi' k hk => ?_, fun r hr k => ?_⟩
     · by_cases h : i = n
       · subst h
@@ -888,7 +888,7 @@ theorem riY2_ok {base : Addr} {size ri : Nat} {s : State} (hs : Scr s base size)
     simp only [List.flatMap_cons, List.flatMap_nil, List.append_nil]
     have e (u : State) (hu : u.gpr = s.gpr) (d : Nat) : u.ea (sc d) = base + BitVec.ofNat 64 d := by rw [ea_sc, hu, hs.rdi]
     refine vld (d := 8) (by decide) (by
-      rw [e t tg, td, tw]; exact ⟨_, List.mem_append_right _ hs.wr, Offset.contains_base base (by unfold RI; omega) (by unfold RI; omega)⟩) fun a q1 =>
+      rw [e t tg, td, tw]; exact (hs.wr.append _).inRegions (Offset.contains_base base (by unfold RI; omega) (by unfold RI; omega))) fun a q1 =>
       vprm (d := 8) (a := 8) (by decide) (by decide) fun b q2 => ?_
     have bg : b.gpr = s.gpr := q2.gpr.trans (q1.gpr.trans tg)
     have bw : b.wr = s.wr := q2.wr.trans (q1.wr.trans tw)
@@ -899,7 +899,7 @@ theorem riY2_ok {base : Addr} {size ri : Nat} {s : State} (hs : Scr s base size)
         show RI + 32 * (n / 4) + 8 * (n % 4) = RI + 8 * n by omega, ← hr n (by omega)]
       exact tU.word (by simp [RI]; omega) (by unfold RI; omega)
     have w : InRegions b.wr (base + BitVec.ofNat 64 (992 + 32 * n)) 32 := by
-      rw [bw]; exact ⟨_, hs.wr, Offset.contains_base base (by omega) (by omega)⟩
+      rw [bw]; exact hs.wr.inRegions (Offset.contains_base base (by omega) (by omega))
     refine WP.block_cons_iff.2 ⟨{ b with mem := b.mem.writeW (base + BitVec.ofNat 64 (992 + 32 * n)) (b.ymm (yr 8)) }, by
       simp only [exec, e b bg, State.store256, w, ite_true], WP.block_nil ?_⟩
     have U : Unch base [(992 + 32 * n, 32)] b.mem (b.mem.writeW (base + BitVec.ofNat 64 (992 + 32 * n)) (b.ymm (yr 8))) := fun x hx => by
@@ -1227,7 +1227,7 @@ theorem jinit_ok (hL : JLay J c size A) (hR : JApart c size [(RI, 64)]) (hT : J.
   have lt : LK A base [.r15, .rbx] d t := .regs kt tm
   have l : LK A base [.r10, .r15, .rbx] a t := ((lb.mono (by simp)).trans (ld.mono (by simp))).trans (lt.mono (by simp))
   have U : Unch base ((RI, 64) :: lW A) s.mem t.mem := Oa.unch.trans l.unch
-  refine ⟨⟨⟨sca.of_keepRegs l.keep (by decide), Ka.unch l.unch lW_k, ?_⟩, fun i h1 h8 => ?_, fun i hi => ?_,
+  refine ⟨⟨⟨sca.of_keepRegs l.keep (by decide), Ka.unchN l.unch lW_k, ?_⟩, fun i h1 h8 => ?_, fun i hi => ?_,
     ⟨t15, (holds_vk tv tm (kt.gpr _ (by decide)) hd)⟩, by rw [tb, hL.n]⟩, ⟨l.keep.rd.trans ka.rd, l.keep.wr.trans ka.wr⟩, U⟩
   · rw [lt.keep.gpr _ (by decide), ld.keep.gpr _ (by simp)]; exact b10
   · have wv (x : Nat) (hd : J.tbl ≤ x) (hd' : x + 48 ≤ J.tbl + 1920) : wordsVal t.mem base x 6 = wordsVal s.mem base x 6 :=
@@ -1407,10 +1407,10 @@ theorem JRes.fin (hC : Law Cv) (h2 : (2 : Fe Cv) ≠ 0) {acc : Acc3 p} {A : Poin
   show InvJ Cv _ _ _ _
   exact (congr (congr (congrArg (InvJ Cv) ex) ey) ez ▸ this)
 
-/-- What `jwindow` writes. -/
-def jwWr (J : JacWinCfg) (c : Joint.Cfg) (V : List (Nat × Nat)) (A : Vec := .ifma) : List (Nat × Nat) :=
+/-- What `jwindow` writes, with `X` for what its loop in scalar code writes besides `winW`. -/
+def jwWr (J : JacWinCfg) (c : Joint.Cfg) (V : List (Nat × Nat)) (A : Vec := .ifma) (X : List (Nat × Nat) := []) : List (Nat × Nat) :=
   (jwW J ++ V) ++ jointPrepRanges c ++ (RI, 64) :: lW A ++ oW J A ++
-    ((jointInitWork c ++ jointWork c).map (·, 8 * c.K.M.n) ++ [(c.K.M.tmp, 8 * c.K.M.n)])
+    ((jointInitWork c ++ jointWork c).map (·, 8 * c.K.M.n) ++ [(c.K.M.tmp, 8 * c.K.M.n)]) ++ X
 
 /-- `Joint.prep` calls nothing. -/
 theorem jointPrep_inlineAll (c : Joint.Cfg) (u v : Nat) : (Joint.prep c u v).inlineAll = Joint.prep c u v := by
@@ -1433,12 +1433,12 @@ def winW (c : Joint.Cfg) : List (Nat × Nat) :=
   (jointInitWork c ++ jointWork c).map (·, 8 * c.K.M.n) ++ [(c.K.M.tmp, 8 * c.K.M.n)]
 
 /-- What the loop in scalar code `win` that `jwindow` runs where the vectors leave `Z` zero
-does: from the field and the scalars' digits, `[u]G + [v]Q` in `R`. -/
+does: from the field and the scalars' digits, `[u]G + [v]Q` in `R`, writing `X` too. -/
 def WinOk (c : Joint.Cfg) (base T : Addr) (size u v : Nat) {G : Point Cv} (Q : Point Cv)
-    (row : JointGeneratorRow c.K.M.n Cv G (jointGTop c)) (win : Prog isa) : Prop :=
+    (row : JointGeneratorRow c.K.M.n Cv G (jointGTop c)) (win : Prog isa) (X : List (Nat × Nat) := []) : Prop :=
   ∀ s, Weierstrass.X86_64.Inv c.K.M base size Cv.p (· ∈ nafSlots c.K) (winRo c.K) (tmv Cv c.K.M.n base s) s →
     JointWindowInput c Cv base T size u v Q row s →
-    WP isa win.inline s fun t => JFin c base size (add (mul u G) (mul v Q)) t ∧ Unch base (winW c) s.mem t.mem
+    WP isa win.inline s fun t => JFin c base size (add (mul u G) (mul v Q)) t ∧ Unch base (winW c ++ X) s.mem t.mem
 
 /-- The timing of the loop in scalar code `win`: two runs from the same scalars take the same
 branches and addresses. -/
@@ -1456,7 +1456,7 @@ theorem winOk_window (hA : JointAddLayout c size) (hN : JointInitLayout c size) 
     (hu : u < 2 ^ Joint.sbits c) (hv : v < 2 ^ Joint.sbits c) : WinOk c base T size u v Q row (Joint.window c double) :=
   fun _ hi hw => WP.mono (jointMulWindow_ok hA hN hp hC hd hD hOne hOneVal hG hQ hZ hu hv hi hw) fun _ ⟨kt, ct, _⟩ =>
     ⟨⟨ct.field.scr, ct.field.lt _ (jointLive_R c _ (by simp [jacCoords])), ct.field.lt _ (jointLive_R c _ (by simp [jacCoords])), ct.point⟩,
-      kt.unch⟩
+      by rw [List.append_nil]; exact kt.unch⟩
 
 theorem jwindow_ok (hL : JWLay J c size srcU srcV V A) (hV : VW J V IW A) (hN : JointInitLayout c size)
     (hP : JointPrepLayout c size srcU srcV) (hp : UnitMod Cv.p (2 ^ (64 * c.K.M.n)))
@@ -1464,13 +1464,13 @@ theorem jwindow_ok (hL : JWLay J c size srcU srcV V A) (hV : VW J V IW A) (hN : 
     (hri' : toM Cv.p (2 ^ (64 * c.K.M.n)) ri = toM Cv.p (2 ^ (64 * c.K.M.n)) 1 * toM Cv.p (2 ^ (64 * c.K.M.n)) 1)
     (hrv : Fin.ofNat p ri = rinv p (2 ^ (64 * c.K.M.n))) (hrb : limbWords ri < 2 ^ (64 * 8))
     (hrl : ∀ i < 8, limbWords ri / 2 ^ (64 * i) % 2 ^ 64 = ri / 2 ^ (48 * i) % 2 ^ 48)
-    (hW : WinOk c base T size u v Q row win)
+    {X : List (Nat × Nat)} (hW : WinOk c base T size u v Q row win X)
     (hG : onCurve Cv G = true) (hQ : onCurve Cv Q = true)
     (hu : u < 2 ^ Joint.sbits c) (hv : v < 2 ^ Joint.sbits c)
     (hQp : JPt c E Q) (hI : InvSpecJ J Cv base size inv IW) (hinv : inv.inlineAll = inv.inline) (hwin : win.inlineAll = win.inline)
     {s : State} (h : JSt c base T size srcU srcV u v row E s) :
     WP isa (jwindow J c inv (2 * (2 ^ (64 * c.K.M.n) * 2 ^ (64 * c.K.M.n)) % Cv.p) ri srcU srcV win A).inlineAll s fun t =>
-      JFin c base size (add (mul u G) (mul v Q)) t ∧ Unch base (jwWr J c V A) s.mem t.mem := by
+      JFin c base size (add (mul u G) (mul v Q)) t ∧ Unch base (jwWr J c V A X) s.mem t.mem := by
   rw [jwindow_inline _ _ _ _ _ _ _ _ hwin]
   refine WP.seq (WP.mono (jtab_ok hL hV hp hC hM3 hO h1 hri hri' hQ hQp hI hinv h) fun a ⟨⟨ja, hT⟩, ua⟩ => ?_)
   refine WP.seq (WP.mono (jprep_ok hL hP hN.naf.lay hQp ja) fun b ⟨jb, ub⟩ => ?_)
@@ -1478,7 +1478,7 @@ theorem jwindow_ok (hL : JWLay J c size srcU srcV V A) (hV : VW J V IW A) (hN : 
   refine WP.seq (WP.mono (jloop_ok rfl hL.jl hri hrv jd) fun e ⟨je, ke⟩ => ?_)
   refine WP.seq (WP.mono (jout_ok hL hp je) fun f ⟨jf, uf⟩ => ?_)
   refine WP.seq (WP.mono (jzero_ok hL hN.naf.lay hp jf) fun g ⟨⟨jg, zg⟩, ug⟩ => ?_)
-  have U : Unch base (jwWr J c V A) s.mem g.mem := ((((((ua.trans ub).trans ud).trans ke.unch).trans uf).trans ug)).mono fun w hw => by
+  have U : Unch base (jwWr J c V A X) s.mem g.mem := ((((((ua.trans ub).trans ud).trans ke.unch).trans uf).trans ug)).mono fun w hw => by
     simp only [jwWr, List.mem_append, List.mem_cons] at hw ⊢
     grind
   have hpt := accN_pt (gw := 9) (H := jointGTop c) hC hM3 h2 (fun k j => by have := gmag_le (Or.inr hL.jl.g9) k j; rw [hL.jl.g9] at this; exact this) (gTab_pts row) hT hG hQ
@@ -1685,6 +1685,229 @@ theorem jwindow_relCT (hL : JWLay J c size srcU srcV V A) (hV : VW J V IW A) (hN
     exact h.1.2.trans h.2.2.symm
   · exact (hW E).mono (fun s t h => ⟨⟨h.1.1.1.field, h.1.2.1.field⟩, h.1.1.1.input, h.1.2.1.input⟩) fun _ _ h => h
   · exact RelCT.block_nil fun s t h => ⟨h.1.1.1.field.scr.rdi, h.1.2.1.field.scr.rdi⟩
+
+end
+
+/-! ## `Q` moved for the products' slots -/
+
+/-- `n` words at `x` and at `y` are apart. -/
+abbrev Ap (n x y : Nat) : Prop := x + 8 * n ≤ y ∨ y + 8 * n ≤ x
+
+/-- What `moves` writes. -/
+def mvW (n : Nat) (L : List (Nat × Nat)) : List (Nat × Nat) := L.map fun p => (p.1, 8 * n)
+
+theorem moves_ok {n size : Nat} {base : Addr} : ∀ (L : List (Nat × Nat)) {s : State}, Scr s base size →
+    (∀ p ∈ L, p.1 + 8 * n ≤ size ∧ p.2 + 8 * n ≤ size ∧ ∀ q ∈ L, Ap n p.1 q.2) → L.Pairwise (fun p q => Ap n p.1 q.1) →
+    WP isa (.block (moves n L)) s fun t => (∀ p ∈ L, wordsVal t.mem base p.1 n = wordsVal s.mem base p.2 n) ∧
+      KeepRegs [.rax] s t ∧ Unch base (mvW n L) s.mem t.mem
+  | [], s, _, _, _ => WP.block_nil ⟨nofun, ⟨fun _ _ => rfl, rfl, rfl⟩, fun _ _ => rfl⟩
+  | p :: L, s, hs, hb, hd => by
+    have hn := hs.nowrap
+    obtain ⟨b1, b2, b3⟩ := hb p List.mem_cons_self
+    have hd := List.pairwise_cons.1 hd
+    show WP isa (.block (copy n p.1 p.2 ++ moves n L)) s _
+    rw [WP.block_append_iff]
+    refine WP.mono (copy_ok n hs b1 b2 (by have := b3 p List.mem_cons_self; omega)) fun a ⟨e₁, k₁, O₁⟩ => ?_
+    refine WP.mono (moves_ok L (hs.of_keepRegs k₁ (by decide)) (fun q hq =>
+      let ⟨h1, h2, h3⟩ := hb q (List.mem_cons_of_mem _ hq); ⟨h1, h2, fun r hr => h3 r (List.mem_cons_of_mem _ hr)⟩) hd.2)
+      fun t ⟨e₂, k₂, U₂⟩ => ⟨fun q hq => ?_, k₁.trans k₂, ?_⟩
+    · rcases List.mem_cons.1 hq with rfl | hq
+      · refine (U₂.wordsVal (fun w hw => ?_) (by omega)).trans e₁
+        obtain ⟨r, hr, rfl⟩ := List.mem_map.1 hw
+        exact hd.1 r hr
+      · refine (e₂ q hq).trans (O₁.wordsVal ?_ ?_)
+        · have := b3 q (List.mem_cons_of_mem _ hq); omega
+        · have := (hb q (List.mem_cons_of_mem _ hq)).2.1; omega
+    · exact (O₁.unch.trans U₂).mono fun w hw => by simpa [mvW] using hw
+
+/-- Where `moves` takes the number that it leaves at `z` from. -/
+def mvSrc (L : List (Nat × Nat)) (z : Nat) : Nat := (L.lookup z).getD z
+
+/-- After the moves `L`, what the loops read with `Q` at `P` and `b` for `3b`'s slot is what they read before. -/
+structure MvLay (c : Joint.Cfg) (P : Pt) (b : Nat) (L : List (Nat × Nat)) (size : Nat) : Prop where
+  ro : ∀ z ∈ winRo (setP c P b).K, mvSrc L z ∈ winRo c.K ∧
+    ((z, mvSrc L z) ∈ L ∨ (mvSrc L z = z ∧ z + 8 * c.K.M.n ≤ size ∧ ∀ p ∈ L, Ap c.K.M.n z p.1))
+  mv : ∀ p ∈ L, p.1 + 8 * c.K.M.n ≤ size ∧ p.2 + 8 * c.K.M.n ≤ size ∧ ∀ q ∈ L, Ap c.K.M.n p.1 q.2
+  dst : L.Pairwise fun p q => Ap c.K.M.n p.1 q.1
+  x : mvSrc L P.x = c.K.P.x
+  y : mvSrc L P.y = c.K.P.y
+  z : mvSrc L P.z = c.K.P.z
+  zero : mvSrc L c.K.zero = c.K.zero
+  mo : ∀ p ∈ L, Ap c.K.M.n c.K.M.mo p.1
+  bits : ∀ r ∈ [(c.K.bits, 64 * c.K.M.n + 1), (c.gBits, jointGLen c)],
+    r.1 + r.2 ≤ size ∧ ∀ p ∈ L, r.1 + r.2 ≤ p.1 ∨ p.1 + 8 * c.K.M.n ≤ r.1
+
+section
+variable {c : Joint.Cfg} {base T : Addr} {size u v srcU srcV b : Nat} {P : Pt} {L : List (Nat × Nat)} {G Q : Point Cv}
+  {row : JointGeneratorRow c.K.M.n Cv G (jointGTop c)} {E : Nat → Fe Cv}
+
+/-- The moves keep the slots that are read. -/
+theorem mvP_ok (h : MvLay c P b L size) {s : State}
+    (hi : Weierstrass.X86_64.Inv c.K.M base size Cv.p (· ∈ nafSlots c.K) (winRo c.K) E s) :
+    WP isa (.block (moves c.K.M.n L)) s fun t =>
+      Weierstrass.X86_64.Inv (setP c P b).K.M base size Cv.p (· ∈ nafSlots (setP c P b).K) (winRo (setP c P b).K)
+        (fun z => E (mvSrc L z)) t ∧ KeepRegs [.rax] s t ∧ Unch base (mvW c.K.M.n L) s.mem t.mem := by
+  have hn := hi.scr.nowrap
+  refine WP.mono (moves_ok L hi.scr h.mv h.dst) fun t ⟨e, k, U⟩ => ⟨⟨hi.scr.of_keepRegs k (by decide), ?_, ?_, ?_, ?_⟩, k, U⟩
+  · exact hi.mod.unch U (fun w hw => by obtain ⟨p, hp, rfl⟩ := List.mem_map.1 hw; exact h.mo p hp) hn
+  · intro z hz
+    simp only [nafSlots, List.mem_append]
+    exact .inl (.inl hz)
+  all_goals
+    intro z hz
+    obtain ⟨hw, hz⟩ := h.ro z hz
+    have ez : wordsVal t.mem base z c.K.M.n = wordsVal s.mem base (mvSrc L z) c.K.M.n := by
+      rcases hz with hz | ⟨hz, hs, ha⟩
+      · exact e _ hz
+      · rw [hz]
+        exact U.wordsVal (fun w hw => by obtain ⟨p, hp, rfl⟩ := List.mem_map.1 hw; exact ha p hp) (by omega)
+  · show wordsVal t.mem base z c.K.M.n < Cv.p
+    rw [ez]; exact hi.lt _ hw
+  · show toM Cv.p (2 ^ (64 * c.K.M.n)) (wordsVal t.mem base z c.K.M.n) = _
+    rw [ez]; exact hi.val _ hw
+
+theorem JPt.mv (h : MvLay c P b L size) (hQ : JPt c E Q) : JPt (setP c P b) (fun z => E (mvSrc L z)) Q := by
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · show Rep Cv (E (mvSrc L P.x)) (E (mvSrc L P.y)) (E (mvSrc L P.z)) Q
+    rw [h.x, h.y, h.z]; exact hQ.rep
+  · show InvJ Cv (E (mvSrc L P.x)) (E (mvSrc L P.y)) (E (mvSrc L P.z)) Q
+    rw [h.x, h.y, h.z]; exact hQ.inv
+  · exact (congrArg E h.z).trans hQ.one
+  · exact (congrArg E h.zero).trans hQ.zero
+
+theorem mvW_sz (h : MvLay c P b L size) : ∀ w ∈ mvW c.K.M.n L, w.1 + w.2 ≤ size := fun w hw => by
+  obtain ⟨p, hp, rfl⟩ := List.mem_map.1 hw; exact (h.mv p hp).1
+
+/-- The moves before the code in vectors. -/
+theorem JSt.mv (h : MvLay c P b L size)
+    (hs : ∀ z ∈ [srcU, srcV], z + 8 * c.K.M.n ≤ size ∧ ∀ w ∈ mvW c.K.M.n L, z + 8 * c.K.M.n ≤ w.1 ∨ w.1 + w.2 ≤ z)
+    {s : State} (st : JSt c base T size srcU srcV u v row E s) :
+    WP isa (.block (moves c.K.M.n L)) s fun t =>
+      JSt (setP c P b) base T size srcU srcV u v row (fun z => E (mvSrc L z)) t ∧ Unch base (mvW c.K.M.n L) s.mem t.mem := by
+  have hn := st.field.scr.nowrap
+  have hu := hs srcU (by simp)
+  have hv := hs srcV (by simp)
+  refine WP.mono_syms (mvP_ok h st.field) fun t ⟨hi, k, U⟩ sy => ⟨⟨hi, ?_, ?_, ?_, ?_⟩, U⟩
+  · exact fun a ha hb ho => (st.gen a ha hb ho).keep_of_mem sy k.rd k.wr fun z hz => U z fun w hw => by
+      have := mvW_sz h w hw; omega
+  · exact (U.wordsVal hu.2 (by omega)).trans st.u
+  · exact (U.wordsVal hv.2 (by omega)).trans st.v
+  · exact ⟨by rw [k.rd, k.wr]; exact st.gtab.1, st.gtab.2⟩
+
+/-- The moves with the scalars' digits. -/
+theorem input_mv (h : MvLay c P b L size) {s : State}
+    (hi : Weierstrass.X86_64.Inv c.K.M base size Cv.p (· ∈ nafSlots c.K) (winRo c.K) E s)
+    (hw : JointWindowInput c Cv base T size u v Q row s) :
+    WP isa (.block (moves c.K.M.n L)) s fun t =>
+      (Weierstrass.X86_64.Inv (setP c P b).K.M base size Cv.p (· ∈ nafSlots (setP c P b).K) (winRo (setP c P b).K)
+        (fun z => E (mvSrc L z)) t ∧ JointWindowInput (setP c P b) Cv base T size u v Q row t) ∧
+        Unch base (mvW c.K.M.n L) s.mem t.mem := by
+  have hn := hi.scr.nowrap
+  refine WP.mono_syms (mvP_ok h hi) fun t ⟨ht, k, U⟩ sy => ⟨⟨ht, ?_⟩, U⟩
+  have ro (z w : Nat) (hz : z ∈ winRo (setP c P b).K) (hw : w ∈ winRo c.K) (e : mvSrc L z = w) :
+      tmv Cv c.K.M.n base t z = tmv Cv c.K.M.n base s w := by
+    have h1 : tmv Cv c.K.M.n base t z = E (mvSrc L z) := ht.val z hz
+    have h2 : tmv Cv c.K.M.n base s w = E w := hi.val w hw
+    rw [h1, h2, e]
+  have ex := ro P.x _ (by simp [winRo, setP]) (by simp [winRo]) h.x
+  have ey := ro P.y _ (by simp [winRo, setP]) (by simp [winRo]) h.y
+  have ez := ro P.z _ (by simp [winRo, setP]) (by simp [winRo]) h.z
+  have e0 := ro c.K.zero _ (by simp [winRo, setP]) (by simp [winRo]) h.zero
+  have hb (d l : Nat) (ho : (d, l) ∈ [(c.K.bits, 64 * c.K.M.n + 1), (c.gBits, jointGLen c)]) (j : Nat) (hj : j < l) :
+      t.mem (off base (d + j)) = s.mem (off base (d + j)) := by
+    obtain ⟨h1, h2⟩ := h.bits _ ho
+    dsimp only at h1 h2
+    exact U.byte (fun w hw => by
+      obtain ⟨p, hp, rfl⟩ := List.mem_map.1 hw
+      have := h2 p hp
+      dsimp only; omega) (by omega)
+  refine ⟨?_, ez.trans hw.affine, e0.trans hw.zero, fun j hj => (hb c.K.bits (64 * c.K.M.n + 1) (by simp) j hj).trans (hw.peer j hj),
+    fun j hj => (hb c.gBits (jointGLen c) (by simp) j hj).trans (hw.generator j hj), fun a ha hb ho => ?_⟩
+  · show InvJ Cv (tmv Cv c.K.M.n base t P.x) (tmv Cv c.K.M.n base t P.y) (tmv Cv c.K.M.n base t P.z) Q
+    rw [ex, ey, ez]; exact hw.point
+  · exact (hw.external a ha hb ho).keep_of_mem sy k.rd k.wr fun z hz => U z fun w hw => by
+      have := mvW_sz h w hw; omega
+
+/-- The loop in scalar code after the moves. -/
+theorem WinOk.mv {win : Prog isa} (h : MvLay c P b L size) (hW : WinOk (setP c P b) base T size u v Q row win) :
+    WinOk c base T size u v Q row (.seq (.block (moves c.K.M.n L)) win) (mvW c.K.M.n L) :=
+  fun _ hi hw => WP.seq (WP.mono (input_mv h hi hw) fun a ⟨⟨ia, wa⟩, ua⟩ =>
+    WP.mono (hW a (ia.to_tmv (C := Cv)) wa) fun _ ⟨ft, ut⟩ => ⟨⟨ft.scr, ft.x, ft.z, ft.point⟩, (ua.trans ut).mono fun w hw => by
+      rw [List.append_nil] at hw
+      exact (List.mem_append.1 hw).elim (List.mem_append_right _) (List.mem_append_left _)⟩)
+
+theorem WinCT.mv {win : Prog isa} (h : MvLay c P b L size)
+    (hc : RegCT [.rdi] (.block (moves c.K.M.n L))) (hW : WinCT (setP c P b) base T size u v Q row win) :
+    WinCT c base T size u v Q row (.seq (.block (moves c.K.M.n L)) win) := fun E =>
+  RelCT.seq ((rel_stage hc (I := fun s => Weierstrass.X86_64.Inv c.K.M base size Cv.p (· ∈ nafSlots c.K)
+      (winRo c.K) E s ∧ JointWindowInput c Cv base T size u v Q row s)
+    (fun s t hs ht r hr => by
+      rw [List.mem_singleton] at hr; subst hr
+      exact hs.1.scr.rdi.trans ht.1.scr.rdi.symm)
+    (fun s hs => WP.mono (input_mv h hs.1 hs.2) fun _ x => x.1)).mono (fun _ _ h => ⟨⟨h.1.1, h.2.1⟩, ⟨h.1.2, h.2.2⟩⟩) fun _ _ h => h)
+    ((hW (fun z => E (mvSrc L z))).mono (fun _ _ h => ⟨⟨h.1.1, h.2.1⟩, h.1.2, h.2.2⟩) fun _ _ h => h)
+
+end
+
+section
+variable {J : JacWinCfg} {c : Joint.Cfg} {base T : Addr} {size u v ri srcU srcV x y : Nat} {G Q : Point Cv} {V IW : List (Nat × Nat)}
+  {row : JointGeneratorRow c.K.M.n Cv G (jointGTop c)} {E : Nat → Fe Cv} {inv win : Prog isa}
+
+/-- The configuration of the window method's table for `atP c x y`. -/
+abbrev jacP (J : JacWinCfg) (c : Joint.Cfg) (x y : Nat) : JacWinCfg := { J with P := (atP c x y).K.P }
+
+/-- The layouts of `jwindowP`. -/
+structure JPLay (J : JacWinCfg) (c : Joint.Cfg) (x y size srcU srcV : Nat) (V IW : List (Nat × Nat)) (A : Vec) : Prop where
+  lay : JWLay (jacP J c x y) (atP c x y) size srcU srcV V A
+  vw : VW (jacP J c x y) V IW A
+  init : JointInitLayout (atP c x y) size
+  prep : JointPrepLayout (atP c x y) size srcU srcV
+  mvTo : MvLay c (atP c x y).K.P c.K.S.a (mvTo c x y) size
+  mvBack : MvLay (atP c x y) c.K.P c.K.S.b3 (mvBack c x y) size
+  src : ∀ z ∈ [srcU, srcV], z + 8 * c.K.M.n ≤ size ∧ ∀ w ∈ mvW c.K.M.n (P384.mvTo c x y), z + 8 * c.K.M.n ≤ w.1 ∨ w.1 + w.2 ≤ z
+
+/-- What `jwindowP` writes. -/
+def jwpWr (J : JacWinCfg) (c : Joint.Cfg) (x y : Nat) (V : List (Nat × Nat)) (A : Vec) : List (Nat × Nat) :=
+  mvW c.K.M.n (mvTo c x y) ++ jwWr (jacP J c x y) (atP c x y) V A (mvW c.K.M.n (mvBack c x y))
+
+theorem jwindowP_ok (hL : JPLay J c x y size srcU srcV V IW A) (hp : UnitMod Cv.p (2 ^ (64 * c.K.M.n)))
+    (hC : Law Cv) (hM3 : AM3 Cv) (hO : PrimeOrder Cv) (h1 : (1 : Fe Cv) ≠ 0) (h2 : (2 : Fe Cv) ≠ 0) (hri : ri < Cv.p)
+    (hri' : toM Cv.p (2 ^ (64 * c.K.M.n)) ri = toM Cv.p (2 ^ (64 * c.K.M.n)) 1 * toM Cv.p (2 ^ (64 * c.K.M.n)) 1)
+    (hrv : Fin.ofNat p ri = rinv p (2 ^ (64 * c.K.M.n))) (hrb : limbWords ri < 2 ^ (64 * 8))
+    (hrl : ∀ i < 8, limbWords ri / 2 ^ (64 * i) % 2 ^ 64 = ri / 2 ^ (48 * i) % 2 ^ 48)
+    (hW : WinOk c base T size u v Q row win) (hG : onCurve Cv G = true) (hQ : onCurve Cv Q = true)
+    (hu : u < 2 ^ Joint.sbits c) (hv : v < 2 ^ Joint.sbits c)
+    (hQp : JPt c E Q) (hI : InvSpecJ (jacP J c x y) Cv base size inv IW) (hinv : inv.inlineAll = inv.inline) (hwin : win.inlineAll = win.inline)
+    {s : State} (h : JSt c base T size srcU srcV u v row E s) :
+    WP isa (jwindowP J c x y inv (2 * (2 ^ (64 * c.K.M.n) * 2 ^ (64 * c.K.M.n)) % Cv.p) ri srcU srcV win A).inlineAll s fun t =>
+      JFin c base size (add (mul u G) (mul v Q)) t ∧ Unch base (jwpWr J c x y V A) s.mem t.mem :=
+  WP.seq (WP.mono (JSt.mv hL.mvTo hL.src h) fun _ ⟨sa, ua⟩ =>
+    WP.mono (jwindow_ok (c := atP c x y) (row := row) hL.lay hL.vw hL.init hL.prep hp hC hM3 hO h1 h2 hri hri' hrv hrb hrl
+      (WinOk.mv (c := atP c x y) (P := c.K.P) (b := c.K.S.b3) (row := row) hL.mvBack hW) hG hQ hu hv (JPt.mv hL.mvTo hQp) hI hinv
+      (congrArg (Code.seq _) hwin) sa) fun _ ⟨ft, ut⟩ => ⟨⟨ft.scr, ft.x, ft.z, ft.point⟩, ua.trans ut⟩)
+
+/-- `jwindowP`, in two runs from the same scalars and point. -/
+theorem jwindowP_relCT (hL : JPLay J c x y size srcU srcV V IW A) (hp : UnitMod Cv.p (2 ^ (64 * c.K.M.n)))
+    (hC : Law Cv) (hM3 : AM3 Cv) (hO : PrimeOrder Cv) (h1 : (1 : Fe Cv) ≠ 0) (hri : ri < Cv.p)
+    (hri' : toM Cv.p (2 ^ (64 * c.K.M.n)) ri = toM Cv.p (2 ^ (64 * c.K.M.n)) 1 * toM Cv.p (2 ^ (64 * c.K.M.n)) 1)
+    (hrv : Fin.ofNat p ri = rinv p (2 ^ (64 * c.K.M.n))) (hrb : limbWords ri < 2 ^ (64 * 8))
+    (hrl : ∀ i < 8, limbWords ri / 2 ^ (64 * i) % 2 ^ 64 = ri / 2 ^ (48 * i) % 2 ^ 48)
+    (hQ : onCurve Cv Q = true)
+    (hk : JChecks A (jacP J c x y) (atP c x y) inv (2 * (2 ^ (64 * c.K.M.n) * 2 ^ (64 * c.K.M.n)) % Cv.p) ri)
+    (hcG : JointPrepGChecks (atP c x y) srcU) (hcQ : JointPrepQChecks (atP c x y) srcV)
+    (hTo : RegCT [.rdi] (.block (moves c.K.M.n (mvTo c x y)))) (hBack : RegCT [.rdi] (.block (moves c.K.M.n (mvBack c x y))))
+    (hW : WinCT c base T size u v Q row win)
+    (hQp : JPt c E Q) (hI : InvSpecJ (jacP J c x y) Cv base size inv IW) (hinv : inv.inlineAll = inv.inline) (hwin : win.inlineAll = win.inline) :
+    RelCT isa (fun s t => JSt c base T size srcU srcV u v row E s ∧ JSt c base T size srcU srcV u v row E t)
+      (jwindowP J c x y inv (2 * (2 ^ (64 * c.K.M.n) * 2 ^ (64 * c.K.M.n)) % Cv.p) ri srcU srcV win A).inlineAll
+      (fun s t => s.gpr .rdi = base ∧ t.gpr .rdi = base) :=
+  RelCT.seq (rel_stage hTo (fun s t hs ht r hr => by
+      rw [List.mem_singleton] at hr; subst hr
+      exact hs.field.scr.rdi.trans ht.field.scr.rdi.symm)
+    (fun s hs => WP.mono (JSt.mv hL.mvTo hL.src hs) fun _ x => x.1))
+    (jwindow_relCT (c := atP c x y) (row := row) hL.lay hL.vw hL.init hL.prep hp hC hM3 hO h1 hri hri' hrv hrb hrl hQ hk hcG hcQ
+      (WinCT.mv (c := atP c x y) (P := c.K.P) (b := c.K.S.b3) (row := row) hL.mvBack hBack hW) (JPt.mv hL.mvTo hQp) hI hinv
+      (congrArg (Code.seq _) hwin))
 
 end
 

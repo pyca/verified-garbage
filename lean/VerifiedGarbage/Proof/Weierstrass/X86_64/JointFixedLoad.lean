@@ -39,7 +39,7 @@ theorem nafExternalPiece_ok {s : State} {base X : Addr} {size o : Nat} {src dst 
     WP isa (.block [.movdquLoad r src,.movdquStore dst r]) s fun t =>
       t.mem.readW (off base o) 128=s.mem.readW X 128 ∧
       Outside base o 16 s.mem t.mem ∧ t.gpr=s.gpr ∧ t.rd=s.rd ∧ t.wr=s.wr := by
-  have hw : InRegions s.wr (off base o) 16 := ⟨_,hs.wr,hs.contains ho (by decide)⟩
+  have hw : InRegions s.wr (off base o) 16 := hs.wr.inRegions (hs.contains ho (by decide))
   have ed : (s.setXmm r (s.mem.readW X 128)).ea dst=s.ea dst := rfl
   apply WP.of_runBlock
   simp only [runBlock_cons,runStep_some,runBlock_nil,exec,State.load128,State.store128,

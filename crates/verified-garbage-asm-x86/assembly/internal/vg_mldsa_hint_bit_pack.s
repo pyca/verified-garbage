@@ -8,7 +8,7 @@ vg_mldsa_hint_bit_pack:
 	push ebx
 	push esi
 	push edi
-	push ebp
+	push edi
 	mov edi, DWORD PTR [esp+32]
 	mov ecx, DWORD PTR [esp+36]
 	mov eax, 0
@@ -45,7 +45,6 @@ vg_mldsa_hint_bit_pack:
 	jne 21b
 	mov esi, DWORD PTR [esp+8]
 	mov edi, DWORD PTR [esp+4]
-	mov ebp, DWORD PTR [esp]
 	pop ebx
 	pop ebx
 	pop ebx

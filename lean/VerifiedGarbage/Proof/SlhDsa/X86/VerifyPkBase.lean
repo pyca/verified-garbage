@@ -1022,6 +1022,7 @@ structure T4 (p : Params) (stk4 : Nat) (t4 : Prog isa) (count : Nat := 4) : Prop
   v : Verified X86.target t4 (thash4Contract (famOf p) p.n stk4 count)
   sp : NoSp t4
   su : stackUse t4 ≤ stk4
+  fp : noFp t4 = true
 
 theorem geoF {p : Params} (hp : FP p) : Geo (famOf p) p.n Layout.oA Layout.strideA (2 * p.n + 32) := by
   have := hp.n

@@ -75,8 +75,9 @@ def twoSite (mid : List Instr) (l : List Instr) : Option (Nat × List Instr) :=
   | .alu .add .rdi (.imm a) :: _ => (moveAt l 10).bind fun ab => (moveAt l (11 + mid.length)).bind fun bo =>
       let b := a + ab
       let o := b + bo
-      if small a && small o && isMove ab a b && isMove bo b o && l.take (35 + mid.length) == two mid a ab bo o then
-        some (35 + mid.length, [.mov32 .rax (.imm a), .mov32 .rcx (.imm b), .mov32 .rdx (.imm o)])
+      let p := two mid a ab bo o
+      if small a && small o && isMove ab a b && isMove bo b o && startsWith p l then
+        some (p.length, [.mov32 .rax (.imm a), .mov32 .rcx (.imm b), .mov32 .rdx (.imm o)])
       else none
   | _ => none
 
@@ -85,16 +86,20 @@ def oneSite (l : List Instr) : Option (Nat × List Instr) :=
   match l with
   | .alu .add .rdi (.imm a) :: _ => (moveAt l 23).bind fun ao =>
       let o := a + ao
-      if small a && small o && isMove ao a o && l.take 34 == one a ao o then
-        some (34, [.mov32 .rax (.imm a), .mov32 .rcx (.imm o)])
+      let p := one a ao o
+      if small a && small o && isMove ao a o && startsWith p l then
+        some (p.length, [.mov32 .rax (.imm a), .mov32 .rcx (.imm o)])
       else none
   | _ => none
 
 /-- The functions but the selection. -/
 def noSel : List X86_64.Shared := [
-  { name := "vg_p521_add_mod_p", body := twoFn addMid, dirty := [.rcx, .rdx], site := twoSite addMid },
-  { name := "vg_p521_sub_mod_p", body := twoFn subMid, dirty := [.rcx, .rdx], site := twoSite subMid },
-  { name := "vg_p521_double_mod_p", body := oneFn, dirty := [.rcx, .rdx], site := oneSite },
+  { name := "vg_p521_add_mod_p", body := twoFn addMid, dirty := [.rcx, .rdx], heads := (move 0).headBit,
+    site := twoSite addMid },
+  { name := "vg_p521_sub_mod_p", body := twoFn subMid, dirty := [.rcx, .rdx], heads := (move 0).headBit,
+    site := twoSite subMid },
+  { name := "vg_p521_double_mod_p", body := oneFn, dirty := [.rcx, .rdx], heads := (move 0).headBit,
+    site := oneSite },
   copyShared "vg_p521_copy" .rsi .rdx 9]
 
 /-- The functions. -/

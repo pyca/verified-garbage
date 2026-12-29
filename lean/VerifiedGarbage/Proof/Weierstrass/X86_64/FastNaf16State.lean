@@ -75,7 +75,7 @@ theorem fastStore16_ok {s : State} {base : Addr} {size bits k j : Nat}
     WP isa (.block [.store16 (FastNaf.tbl16 bits) .rcx]) s fun t =>
       t.mem=s.mem.writeW (off base (bits+2*j)) (FastNaf.word k j) ∧ KeepRegs [] s t := by
   have hw : InRegions s.wr (off base (bits+2*j)) 2 :=
-    ⟨_,hs.wr,hs.contains (by omega_using [hb]) (by decide)⟩
+    hs.wr.inRegions (hs.contains (by omega_using [hb]) (by decide))
   apply WP.of_runBlock
   simp only [runBlock_cons,runStep_some,runBlock_nil,exec,State.store16,
     ea_tbl16 hs.rdi hc,hw,hd,fastWord16,ite_true,Option.some.injEq,exists_eq_left']
@@ -115,7 +115,7 @@ theorem nafRead16_ok {s : State} {base : Addr} {size bits j : Nat} {d : BitVec 1
     WP isa (.block [.movzx16 .r8 (FastNaf.tbl16 bits),.alu .test .r8 (.reg .r8)]) s fun t =>
       t.gpr .r8=d.setWidth 64 ∧ t.zf=some (decide (d=0)) ∧ Keeps [.r8] s t := by
   have hr : InRegions (s.rd++s.wr) (off base (bits+2*j)) 2 :=
-    ⟨_,List.mem_append_right _ hs.wr,hs.contains (by omega_using [hj]) (by decide)⟩
+    (hs.wr.append _).inRegions (hs.contains (by omega_using [hj]) (by decide))
   have h1' : s.mem (off base (bits+2*j)+1)=d.extractLsb' 8 8 := by
     rw [← h1]; simp only [off]
     rw [BitVec.add_assoc,show BitVec.ofNat 64 (bits+2*j)+1=BitVec.ofNat 64 (bits+2*j+1) from by

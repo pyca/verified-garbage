@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Impl.MlDsa.X86.Message
 public import VerifiedGarbage.Proof.MlDsa.X86.Message.Hash
 public import VerifiedGarbage.Spec.MlDsa.CachedVerify
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.NativeTaintCore
 import VerifiedGarbage.Proof.Framework.Offset
@@ -426,10 +427,12 @@ theorem top_piece (hS : Shape Pre Pub lay si w) {ht : Taint.Hint VG.X86.Taint.T}
     (hW : ∀ s₀, Pre s₀ → ∀ r ∈ W s₀, (frameR s₀).Disjoint r ∧ (retR s₀).Disjoint r)
     (hsp : NoSp (.seq (.block [.mov .eax (.mem (argAt 4)), .alu .cmp .eax (.imm 256)])
       (.ite .ae (.block [.mov .eax (.imm 2)]) (.seq (enter si w) rest))))
+    (hfp : noFp (.seq (.block [.mov .eax (.mem (argAt 4)), .alu .cmp .eax (.imm 256)])
+      (.ite .ae (.block [.mov .eax (.imm 2)]) (.seq (enter si w) rest))) = true)
     (hr : Piece Pre Pub (CtxO lay) (fun s₀ s => LeafEnd s₀ (W s₀) s ∧ B s₀ s) rest) :
     Piece Pre Pub (fun s₀ s => s = s₀) (fun s₀ s' => LeafPost (fun s => (256 ≤ (arg s₀ 4).toNat ∧
       s.gpr .eax = 2 ∧ s.mem = (P0 s₀).mem) ∨ B s₀ s) s₀ s') (top (enter si w) rest) := by
-  refine Piece.leaf W hsp hS.e16 hW hS.pubE ?_
+  refine Piece.leaf W hsp hfp hS.e16 hW hS.pubE ?_
   refine Piece.seq (chk_piece hS) (Piece.ite (fun s₀ => !decide ((arg s₀ 4).toNat < 256))
     (fun s₀ s h₀ h => ?_) (fun s₀ s₀' h₀ h₀' hq => ?_) (ret2_piece fun s₀ s h₀ o hc h2 => ?_)
     (Piece.seq (enter_piece hS tt) (hr.mono (fun _ _ _ h => h) fun s₀ s h₀ ⟨he, hb⟩ => ⟨he, .inr hb⟩)))
@@ -1086,6 +1089,7 @@ open VG.Spec.MlDsa
 structure SignFn (p : Params) (K : KeyArg) (c : Prog isa) : Prop where
   ver : Verified X86.target c (signKContract p K X86.abi 136)
   nosp : NoSp c
+  fp : noFp c = true
   su : stackUse c ≤ 136
 
 /-- The size of the working space of the functions on `μ`. -/
@@ -1530,14 +1534,31 @@ theorem callRet_nosp {rs : List Reg} {n : String} {c : Prog isa} (hc : NoSp c) :
   · exact hc i hi
   · rfl
 
+theorem setX_fp (si W : Nat) : noFp ((.block (setX si W) : Prog isa)) = true := rfl
+
+theorem enter_fp (si w : Nat) : noFp (enter si w) = true := rfl
+
+theorem callRet_fp {rs : List Reg} {n : String} {c : Prog isa} (hc : noFp c = true) :
+    noFp (Impl.MlKem.X86.callRet rs n c) = true :=
+  noFp_frame rfl (noFp_call hc) rfl
+
 theorem kabs_nosp {si W : Nat} {src len pos : Arg}
     (h : NoSp (.seq (.block (setArgs (absArgs src len pos)))
       (Impl.MlKem.X86.callRet rs6 "vg_keccak_absorb_scratch" Impl.Sha3.X86.Stream.absorb))) :
     NoSp (kabs si W src len pos) :=
   nosp_seq h (setX_nosp si W)
 
+theorem kabs_fp {si W : Nat} {src len pos : Arg}
+    (h : noFp (.seq (.block (setArgs (absArgs src len pos)))
+      (Impl.MlKem.X86.callRet rs6 "vg_keccak_absorb_scratch" Impl.Sha3.X86.Stream.absorb)) = true) :
+    noFp (kabs si W src len pos) = true :=
+  noFp_seq h (setX_fp si W)
+
 theorem ksqz_nosp (si W : Nat) : NoSp (ksqz si W) :=
   nosp_seq (NoSp.of_all (by decide +kernel)) (setX_nosp si W)
+
+theorem ksqz_fp (si W : Nat) : noFp (ksqz si W) = true :=
+  noFp_seq (by lit_decide) (setX_fp si W)
 
 /-- `μ`'s hash never writes `esp`, if the moves and call of its first absorb do not. -/
 theorem muHash_nosp (si W : Nat) {tr : Arg}
@@ -1549,12 +1570,29 @@ theorem muHash_nosp (si W : Nat) {tr : Arg}
       (nosp_seq (kabs_nosp (NoSp.of_all (by decide +kernel)))
         (nosp_seq (NoSp.of_all (by decide +kernel)) (ksqz_nosp si W))))))
 
+/-- `μ`'s hash never writes `ebp`, if the moves and call of its first absorb do not. -/
+theorem muHash_fp (si W : Nat) {tr : Arg}
+    (h : noFp (.seq (.block (setArgs (absArgs tr (.imm 64) (.imm 0))))
+      (Impl.MlKem.X86.callRet rs6 "vg_keccak_absorb_scratch" Impl.Sha3.X86.Stream.absorb)) = true) :
+    noFp (muHash si W tr) = true :=
+  noFp_seq (by lit_decide) (noFp_seq (kabs_fp h)
+    (noFp_seq (kabs_fp (by lit_decide)) (noFp_seq (kabs_fp (by lit_decide))
+      (noFp_seq (kabs_fp (by lit_decide))
+        (noFp_seq (by lit_decide) (ksqz_fp si W))))))
+
 /-- The body of a leaf `top (enter si w) rest` never writes `esp`, if `rest` does not. -/
 theorem topBody_nosp (si w : Nat) {rest : Prog isa} (hr : NoSp rest) :
     NoSp (.seq (.block [.mov .eax (.mem (argAt 4)), .alu .cmp .eax (.imm 256)])
       (.ite .ae (.block [.mov .eax (.imm 2)]) (.seq (enter si w) rest))) :=
   nosp_seq (NoSp.of_all (by decide +kernel)) (nosp_ite (NoSp.of_all (by decide +kernel))
     (nosp_seq (enter_nosp si w) hr))
+
+/-- The body of a leaf `top (enter si w) rest` never writes `ebp`, if `rest` does not. -/
+theorem topBody_fp (si w : Nat) {rest : Prog isa} (hr : noFp rest = true) :
+    noFp (.seq (.block [.mov .eax (.mem (argAt 4)), .alu .cmp .eax (.imm 256)])
+      (.ite .ae (.block [.mov .eax (.imm 2)]) (.seq (enter si w) rest))) = true :=
+  noFp_seq (by lit_decide) (noFp_ite (by lit_decide)
+    (noFp_seq (enter_fp si w) hr))
 
 /-- What `sign_message` runs after `enter` never writes `esp`, if the signing
 function it calls does not. -/
@@ -1563,6 +1601,14 @@ theorem signRest_nosp (W : Nat) {n : String} {f : Prog isa} (hf : NoSp f) :
       (.seq (.block (setArgs [(.eax, .arg 0), (.ecx, .off oMU), (.edx, .arg 5), (.ebx, .arg 6), (.edi, .arg 7)]))
         (Impl.MlKem.X86.callRet rs5 n f))) :=
   nosp_seq (muHash_nosp 7 W (NoSp.of_all (by decide +kernel))) (nosp_seq (NoSp.of_all (by decide +kernel)) (callRet_nosp hf))
+
+/-- What `sign_message` runs after `enter` never writes `ebp`, if the signing
+function it calls does not. -/
+theorem signRest_fp (W : Nat) {n : String} {f : Prog isa} (hf : noFp f = true) :
+    noFp (.seq (muHash 7 W (.argOff 0 64))
+      (.seq (.block (setArgs [(.eax, .arg 0), (.ecx, .off oMU), (.edx, .arg 5), (.ebx, .arg 6), (.edi, .arg 7)]))
+        (Impl.MlKem.X86.callRet rs5 n f))) = true :=
+  noFp_seq (muHash_fp 7 W (by lit_decide)) (noFp_seq (by lit_decide) (callRet_fp hf))
 
 /-- `sign_message` never writes `esp`, if the signing function it calls does not. -/
 theorem signMessage_nosp (p : Params) {kf : KeyForm} {n : String} {f : Prog isa} (hf : NoSp f) :
@@ -1576,7 +1622,8 @@ theorem signMessage_piece (hK : K.Ok p.skLen) {n : String} {f : Prog isa} (hf : 
       .alu .add .esi (.imm (BitVec.ofNat 32 (oE (signWords p K.form))))]) ht).isSome = true) :
     Piece (SPre p K) (SPub p K) (fun s₀ s => s = s₀) (fun s₀ s' => LeafPost (fun s => (256 ≤ (arg s₀ 4).toNat ∧
       s.gpr .eax = 2 ∧ s.mem = (P0 s₀).mem) ∨ SB p K s₀ s) s₀ s') (signMessage n f p K.form) :=
-  top_piece (sShape hK) tt (sW p K) sign_hW (topBody_nosp 7 _ (signRest_nosp _ hf.nosp)) (signRest_piece hK hf tt)
+  top_piece (sShape hK) tt (sW p K) sign_hW (topBody_nosp 7 _ (signRest_nosp _ hf.nosp))
+    (topBody_fp 7 _ (signRest_fp _ hf.fp)) (signRest_piece hK hf tt)
 
 theorem signMessage_verified (hK : K.Ok p.skLen) {n : String} {f : Prog isa} (hf : SignFn p K f)
     {ht : Taint.Hint VG.X86.Taint.T}

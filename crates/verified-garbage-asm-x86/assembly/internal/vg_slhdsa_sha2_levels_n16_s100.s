@@ -8,7 +8,7 @@ vg_slhdsa_sha2_levels_n16_s100:
 	push ebx
 	push esi
 	push edi
-	push ebp
+	push edi
 	mov esi, DWORD PTR [esp+24]
 	mov eax, DWORD PTR [esp+28]
 	mov DWORD PTR [ebx+2920], eax
@@ -203,7 +203,6 @@ vg_slhdsa_sha2_levels_n16_s100:
 	jne 20b
 	mov esi, DWORD PTR [esp+8]
 	mov edi, DWORD PTR [esp+4]
-	mov ebp, DWORD PTR [esp]
 	pop ebx
 	pop ebx
 	pop ebx

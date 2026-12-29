@@ -14,7 +14,7 @@ vg_p384_mul_tiles_avx2:
 	vpsrlq ymm11, ymm8, 24
 	vpsllq ymm9, ymm9, 24
 	vpaddq ymm10, ymm10, ymm9
-	vmovdqu YMMWORD PTR [rdi+8096], ymm10
+	vmovdqu YMMWORD PTR [rdi+3968], ymm10
 	vpmuludq ymm8, ymm0, YMMWORD PTR [rdi+704]
 	vpmuludq ymm9, ymm1, YMMWORD PTR [rdi+672]
 	vpaddq ymm8, ymm8, ymm9
@@ -169,7 +169,7 @@ vg_p384_mul_tiles_avx2:
 	vpaddq ymm8, ymm8, ymm9
 	vpmuludq ymm9, ymm7, YMMWORD PTR [rdi+896]
 	vpaddq ymm8, ymm8, ymm9
-	vmovdqu YMMWORD PTR [rdi+1952], ymm8
+	vmovdqu YMMWORD PTR [rdi+1888], ymm8
 	vpmuludq ymm8, ymm0, YMMWORD PTR [rdi+1152]
 	vpmuludq ymm9, ymm1, YMMWORD PTR [rdi+1120]
 	vpaddq ymm8, ymm8, ymm9
@@ -185,7 +185,7 @@ vg_p384_mul_tiles_avx2:
 	vpaddq ymm8, ymm8, ymm9
 	vpmuludq ymm9, ymm7, YMMWORD PTR [rdi+928]
 	vpaddq ymm8, ymm8, ymm9
-	vmovdqu YMMWORD PTR [rdi+2048], ymm8
+	vmovdqu YMMWORD PTR [rdi+1920], ymm8
 	vpmuludq ymm8, ymm0, YMMWORD PTR [rdi+1184]
 	vpmuludq ymm9, ymm1, YMMWORD PTR [rdi+1152]
 	vpaddq ymm8, ymm8, ymm9
@@ -201,7 +201,7 @@ vg_p384_mul_tiles_avx2:
 	vpaddq ymm8, ymm8, ymm9
 	vpmuludq ymm9, ymm7, YMMWORD PTR [rdi+960]
 	vpaddq ymm8, ymm8, ymm9
-	vmovdqu YMMWORD PTR [rdi+2080], ymm8
+	vmovdqu YMMWORD PTR [rdi+1952], ymm8
 	vpmuludq ymm8, ymm0, YMMWORD PTR [rdi+1216]
 	vpmuludq ymm9, ymm1, YMMWORD PTR [rdi+1184]
 	vpaddq ymm8, ymm8, ymm9
@@ -217,7 +217,7 @@ vg_p384_mul_tiles_avx2:
 	vpaddq ymm8, ymm8, ymm9
 	vpmuludq ymm9, ymm7, YMMWORD PTR [rdi+992]
 	vpaddq ymm8, ymm8, ymm9
-	vmovdqu YMMWORD PTR [rdi+3264], ymm8
+	vmovdqu YMMWORD PTR [rdi+1984], ymm8
 	vpmuludq ymm8, ymm1, YMMWORD PTR [rdi+1216]
 	vpmuludq ymm9, ymm2, YMMWORD PTR [rdi+1184]
 	vpaddq ymm8, ymm8, ymm9
@@ -231,7 +231,7 @@ vg_p384_mul_tiles_avx2:
 	vpaddq ymm8, ymm8, ymm9
 	vpmuludq ymm9, ymm7, YMMWORD PTR [rdi+1024]
 	vpaddq ymm8, ymm8, ymm9
-	vmovdqu YMMWORD PTR [rdi+3968], ymm8
+	vmovdqu YMMWORD PTR [rdi+2016], ymm8
 	vpmuludq ymm8, ymm2, YMMWORD PTR [rdi+1216]
 	vpmuludq ymm9, ymm3, YMMWORD PTR [rdi+1184]
 	vpaddq ymm8, ymm8, ymm9
@@ -243,7 +243,7 @@ vg_p384_mul_tiles_avx2:
 	vpaddq ymm8, ymm8, ymm9
 	vpmuludq ymm9, ymm7, YMMWORD PTR [rdi+1056]
 	vpaddq ymm8, ymm8, ymm9
-	vmovdqu YMMWORD PTR [rdi+4000], ymm8
+	vmovdqu YMMWORD PTR [rdi+2048], ymm8
 	vpmuludq ymm8, ymm3, YMMWORD PTR [rdi+1216]
 	vpmuludq ymm9, ymm4, YMMWORD PTR [rdi+1184]
 	vpaddq ymm8, ymm8, ymm9
@@ -253,7 +253,7 @@ vg_p384_mul_tiles_avx2:
 	vpaddq ymm8, ymm8, ymm9
 	vpmuludq ymm9, ymm7, YMMWORD PTR [rdi+1088]
 	vpaddq ymm8, ymm8, ymm9
-	vmovdqu YMMWORD PTR [rdi+7936], ymm8
+	vmovdqu YMMWORD PTR [rdi+2080], ymm8
 	vpmuludq ymm8, ymm4, YMMWORD PTR [rdi+1216]
 	vpmuludq ymm9, ymm5, YMMWORD PTR [rdi+1184]
 	vpaddq ymm8, ymm8, ymm9
@@ -261,19 +261,19 @@ vg_p384_mul_tiles_avx2:
 	vpaddq ymm8, ymm8, ymm9
 	vpmuludq ymm9, ymm7, YMMWORD PTR [rdi+1120]
 	vpaddq ymm8, ymm8, ymm9
-	vmovdqu YMMWORD PTR [rdi+7968], ymm8
+	vmovdqu YMMWORD PTR [rdi+2112], ymm8
 	vpmuludq ymm8, ymm5, YMMWORD PTR [rdi+1216]
 	vpmuludq ymm9, ymm6, YMMWORD PTR [rdi+1184]
 	vpaddq ymm8, ymm8, ymm9
 	vpmuludq ymm9, ymm7, YMMWORD PTR [rdi+1152]
 	vpaddq ymm8, ymm8, ymm9
-	vmovdqu YMMWORD PTR [rdi+8000], ymm8
+	vmovdqu YMMWORD PTR [rdi+2144], ymm8
 	vpmuludq ymm8, ymm6, YMMWORD PTR [rdi+1216]
 	vpmuludq ymm9, ymm7, YMMWORD PTR [rdi+1184]
 	vpaddq ymm8, ymm8, ymm9
-	vmovdqu YMMWORD PTR [rdi+8032], ymm8
+	vmovdqu YMMWORD PTR [rdi+3264], ymm8
 	vpmuludq ymm8, ymm7, YMMWORD PTR [rdi+1216]
-	vmovdqu YMMWORD PTR [rdi+8064], ymm8
+	vmovdqu YMMWORD PTR [rdi+3520], ymm8
 	vmovdqu ymm0, YMMWORD PTR [rdi+1248]
 	vmovdqu ymm1, YMMWORD PTR [rdi+1280]
 	vmovdqu ymm2, YMMWORD PTR [rdi+1312]
@@ -323,7 +323,7 @@ vg_p384_mul_tiles_avx2:
 	vpaddq ymm8, ymm8, ymm9
 	vpmuludq ymm9, ymm4, YMMWORD PTR [rdi+640]
 	vpaddq ymm8, ymm8, ymm9
-	vpaddq ymm8, ymm8, YMMWORD PTR [rdi+1952]
+	vpaddq ymm8, ymm8, YMMWORD PTR [rdi+1888]
 	vpaddq ymm10, ymm8, ymm11
 	vpmuludq ymm8, ymm0, YMMWORD PTR [rdi+896]
 	vpmuludq ymm9, ymm1, YMMWORD PTR [rdi+864]
@@ -336,12 +336,12 @@ vg_p384_mul_tiles_avx2:
 	vpaddq ymm8, ymm8, ymm9
 	vpmuludq ymm9, ymm5, YMMWORD PTR [rdi+640]
 	vpaddq ymm8, ymm8, ymm9
-	vpaddq ymm8, ymm8, YMMWORD PTR [rdi+2048]
+	vpaddq ymm8, ymm8, YMMWORD PTR [rdi+1920]
 	vpand ymm9, ymm8, ymm15
 	vpsrlq ymm11, ymm8, 24
 	vpsllq ymm9, ymm9, 24
 	vpaddq ymm10, ymm10, ymm9
-	vmovdqu YMMWORD PTR [rdi+2048], ymm10
+	vmovdqu YMMWORD PTR [rdi+1920], ymm10
 	vpmuludq ymm8, ymm0, YMMWORD PTR [rdi+928]
 	vpmuludq ymm9, ymm1, YMMWORD PTR [rdi+896]
 	vpaddq ymm8, ymm8, ymm9
@@ -355,7 +355,7 @@ vg_p384_mul_tiles_avx2:
 	vpaddq ymm8, ymm8, ymm9
 	vpmuludq ymm9, ymm6, YMMWORD PTR [rdi+640]
 	vpaddq ymm8, ymm8, ymm9
-	vpaddq ymm8, ymm8, YMMWORD PTR [rdi+2080]
+	vpaddq ymm8, ymm8, YMMWORD PTR [rdi+1952]
 	vpaddq ymm10, ymm8, ymm11
 	vpmuludq ymm8, ymm0, YMMWORD PTR [rdi+960]
 	vpmuludq ymm9, ymm1, YMMWORD PTR [rdi+928]
@@ -372,12 +372,12 @@ vg_p384_mul_tiles_avx2:
 	vpaddq ymm8, ymm8, ymm9
 	vpmuludq ymm9, ymm7, YMMWORD PTR [rdi+640]
 	vpaddq ymm8, ymm8, ymm9
-	vpaddq ymm8, ymm8, YMMWORD PTR [rdi+3264]
+	vpaddq ymm8, ymm8, YMMWORD PTR [rdi+1984]
 	vpand ymm9, ymm8, ymm15
 	vpsrlq ymm11, ymm8, 24
 	vpsllq ymm9, ymm9, 24
 	vpaddq ymm10, ymm10, ymm9
-	vmovdqu YMMWORD PTR [rdi+3264], ymm10
+	vmovdqu YMMWORD PTR [rdi+1984], ymm10
 	vpmuludq ymm8, ymm0, YMMWORD PTR [rdi+992]
 	vpmuludq ymm9, ymm1, YMMWORD PTR [rdi+960]
 	vpaddq ymm8, ymm8, ymm9
@@ -393,7 +393,7 @@ vg_p384_mul_tiles_avx2:
 	vpaddq ymm8, ymm8, ymm9
 	vpmuludq ymm9, ymm7, YMMWORD PTR [rdi+672]
 	vpaddq ymm8, ymm8, ymm9
-	vpaddq ymm8, ymm8, YMMWORD PTR [rdi+3968]
+	vpaddq ymm8, ymm8, YMMWORD PTR [rdi+2016]
 	vpaddq ymm10, ymm8, ymm11
 	vpmuludq ymm8, ymm0, YMMWORD PTR [rdi+1024]
 	vpmuludq ymm9, ymm1, YMMWORD PTR [rdi+992]
@@ -410,12 +410,12 @@ vg_p384_mul_tiles_avx2:
 	vpaddq ymm8, ymm8, ymm9
 	vpmuludq ymm9, ymm7, YMMWORD PTR [rdi+704]
 	vpaddq ymm8, ymm8, ymm9
-	vpaddq ymm8, ymm8, YMMWORD PTR [rdi+4000]
+	vpaddq ymm8, ymm8, YMMWORD PTR [rdi+2048]
 	vpand ymm9, ymm8, ymm15
 	vpsrlq ymm11, ymm8, 24
 	vpsllq ymm9, ymm9, 24
 	vpaddq ymm10, ymm10, ymm9
-	vmovdqu YMMWORD PTR [rdi+4000], ymm10
+	vmovdqu YMMWORD PTR [rdi+2048], ymm10
 	vpmuludq ymm8, ymm0, YMMWORD PTR [rdi+1056]
 	vpmuludq ymm9, ymm1, YMMWORD PTR [rdi+1024]
 	vpaddq ymm8, ymm8, ymm9
@@ -431,7 +431,7 @@ vg_p384_mul_tiles_avx2:
 	vpaddq ymm8, ymm8, ymm9
 	vpmuludq ymm9, ymm7, YMMWORD PTR [rdi+832]
 	vpaddq ymm8, ymm8, ymm9
-	vpaddq ymm8, ymm8, YMMWORD PTR [rdi+7936]
+	vpaddq ymm8, ymm8, YMMWORD PTR [rdi+2080]
 	vpaddq ymm10, ymm8, ymm11
 	vpmuludq ymm8, ymm0, YMMWORD PTR [rdi+1088]
 	vpmuludq ymm9, ymm1, YMMWORD PTR [rdi+1056]
@@ -448,12 +448,12 @@ vg_p384_mul_tiles_avx2:
 	vpaddq ymm8, ymm8, ymm9
 	vpmuludq ymm9, ymm7, YMMWORD PTR [rdi+864]
 	vpaddq ymm8, ymm8, ymm9
-	vpaddq ymm8, ymm8, YMMWORD PTR [rdi+7968]
+	vpaddq ymm8, ymm8, YMMWORD PTR [rdi+2112]
 	vpand ymm9, ymm8, ymm15
 	vpsrlq ymm11, ymm8, 24
 	vpsllq ymm9, ymm9, 24
 	vpaddq ymm10, ymm10, ymm9
-	vmovdqu YMMWORD PTR [rdi+7968], ymm10
+	vmovdqu YMMWORD PTR [rdi+2112], ymm10
 	vpmuludq ymm8, ymm0, YMMWORD PTR [rdi+1120]
 	vpmuludq ymm9, ymm1, YMMWORD PTR [rdi+1088]
 	vpaddq ymm8, ymm8, ymm9
@@ -469,7 +469,7 @@ vg_p384_mul_tiles_avx2:
 	vpaddq ymm8, ymm8, ymm9
 	vpmuludq ymm9, ymm7, YMMWORD PTR [rdi+896]
 	vpaddq ymm8, ymm8, ymm9
-	vpaddq ymm8, ymm8, YMMWORD PTR [rdi+8000]
+	vpaddq ymm8, ymm8, YMMWORD PTR [rdi+2144]
 	vpaddq ymm10, ymm8, ymm11
 	vpmuludq ymm8, ymm0, YMMWORD PTR [rdi+1152]
 	vpmuludq ymm9, ymm1, YMMWORD PTR [rdi+1120]
@@ -486,12 +486,12 @@ vg_p384_mul_tiles_avx2:
 	vpaddq ymm8, ymm8, ymm9
 	vpmuludq ymm9, ymm7, YMMWORD PTR [rdi+928]
 	vpaddq ymm8, ymm8, ymm9
-	vpaddq ymm8, ymm8, YMMWORD PTR [rdi+8032]
+	vpaddq ymm8, ymm8, YMMWORD PTR [rdi+3264]
 	vpand ymm9, ymm8, ymm15
 	vpsrlq ymm11, ymm8, 24
 	vpsllq ymm9, ymm9, 24
 	vpaddq ymm10, ymm10, ymm9
-	vmovdqu YMMWORD PTR [rdi+8032], ymm10
+	vmovdqu YMMWORD PTR [rdi+3264], ymm10
 	vpmuludq ymm8, ymm0, YMMWORD PTR [rdi+1184]
 	vpmuludq ymm9, ymm1, YMMWORD PTR [rdi+1152]
 	vpaddq ymm8, ymm8, ymm9
@@ -507,7 +507,7 @@ vg_p384_mul_tiles_avx2:
 	vpaddq ymm8, ymm8, ymm9
 	vpmuludq ymm9, ymm7, YMMWORD PTR [rdi+960]
 	vpaddq ymm8, ymm8, ymm9
-	vpaddq ymm8, ymm8, YMMWORD PTR [rdi+8064]
+	vpaddq ymm8, ymm8, YMMWORD PTR [rdi+3520]
 	vpaddq ymm10, ymm8, ymm11
 	vpmuludq ymm8, ymm0, YMMWORD PTR [rdi+1216]
 	vpmuludq ymm9, ymm1, YMMWORD PTR [rdi+1184]
@@ -602,14 +602,14 @@ vg_p384_mul_tiles_avx2:
 	vmovdqu YMMWORD PTR [rdi+1440], ymm13
 	vmovdqu YMMWORD PTR [rdi+1472], ymm14
 	vmovdqu ymm15, YMMWORD PTR [r10]
-	vmovdqu ymm8, YMMWORD PTR [rdi+4000]
+	vmovdqu ymm8, YMMWORD PTR [rdi+2048]
 	vpsllq ymm9, ymm8, 32
 	vpand ymm9, ymm9, ymm15
 	vpaddq ymm13, ymm8, ymm9
 	vpsubq ymm9, ymm8, ymm9
-	vpaddq ymm0, ymm9, YMMWORD PTR [rdi+8096]
+	vpaddq ymm0, ymm9, YMMWORD PTR [rdi+3968]
 	vmovdqa ymm10, ymm13
-	vmovdqu ymm12, YMMWORD PTR [rdi+7968]
+	vmovdqu ymm12, YMMWORD PTR [rdi+2112]
 	vpsllq ymm9, ymm12, 32
 	vpand ymm9, ymm9, ymm15
 	vpsrlq ymm8, ymm8, 16
@@ -618,7 +618,7 @@ vg_p384_mul_tiles_avx2:
 	vpsubq ymm9, ymm12, ymm9
 	vpaddq ymm1, ymm9, YMMWORD PTR [rdi+1408]
 	vmovdqa ymm11, ymm13
-	vmovdqu ymm8, YMMWORD PTR [rdi+8032]
+	vmovdqu ymm8, YMMWORD PTR [rdi+3264]
 	vpsllq ymm9, ymm8, 32
 	vpand ymm9, ymm9, ymm15
 	vpsrlq ymm12, ymm12, 16
@@ -665,7 +665,7 @@ vg_p384_mul_tiles_avx2:
 	vpaddq ymm9, ymm9, ymm12
 	vpaddq ymm13, ymm8, ymm9
 	vpsubq ymm9, ymm8, ymm9
-	vpaddq ymm6, ymm9, YMMWORD PTR [rdi+2048]
+	vpaddq ymm6, ymm9, YMMWORD PTR [rdi+1920]
 	vpaddq ymm6, ymm6, ymm10
 	vmovdqa ymm10, ymm13
 	vmovdqu ymm12, YMMWORD PTR [rdi+1376]
@@ -675,7 +675,7 @@ vg_p384_mul_tiles_avx2:
 	vpaddq ymm9, ymm9, ymm8
 	vpaddq ymm13, ymm12, ymm9
 	vpsubq ymm9, ymm12, ymm9
-	vpaddq ymm7, ymm9, YMMWORD PTR [rdi+3264]
+	vpaddq ymm7, ymm9, YMMWORD PTR [rdi+1984]
 	vpaddq ymm7, ymm7, ymm11
 	vmovdqa ymm11, ymm13
 	vpsrlq ymm12, ymm12, 16

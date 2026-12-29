@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.MlKem.X86.Common
 public import VerifiedGarbage.Proof.MlKem.X86.Leaf
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.RegionsSub
@@ -287,11 +288,11 @@ theorem loop_piece {op : List Instr} {F : Nat → Nat → Nat} (hop : OpSpec op 
         · rw [h.ecx, h'.ecx]) ht
 
 theorem map_piece {op : List Instr} {F : Nat → Nat → Nat} (hop : OpSpec op F)
-    (hsp : NoSp (mapLoop op)) {hc : Taint.Hint VG.X86.Taint.T}
+    (hsp : NoSp (mapLoop op)) (hfp : noFp (mapLoop op) = true) {hc : Taint.Hint VG.X86.Taint.T}
     (ht : (VG.X86.taint.check (τr [.esp, .esi, .edi, .ecx]) (.block (mapBody op)) hc).isSome = true) :
     Piece AccPre AccPub (fun s₀ s => s = s₀) (fun s₀ s' => LeafPost (MapInv F s₀ 256) s₀ s')
       (leaf (mapLoop op)) :=
-  Piece.leaf (fun s₀ => [polyRegion (fA s₀)]) hsp (fun _ hp => ⟨hp.sp, by have := hp.sp'; omega_using [this]⟩)
+  Piece.leaf (fun s₀ => [polyRegion (fA s₀)]) hsp hfp (fun _ hp => ⟨hp.sp, by have := hp.sp'; omega_using [this]⟩)
     (fun _ hp r hr => by
       simp only [List.mem_singleton] at hr
       subst hr
@@ -337,7 +338,7 @@ theorem accSat_red (p : Nat) (hp : p + 1024 ≤ 0x5000) : Reduced accSatMem (Bit
       rw [BitVec.toNat_add, BitVec.toNat_ofNat, BitVec.toNat_ofNat]; simp; omega_using [hp, hk])]
 
 theorem add_verified : Verified X86.target add (addContract X86.abi 16) := by
-  refine Piece.verified (((map_piece addOp_spec (NoSp.of_all (by decide +kernel)) (by taint_decide)).pre_mono
+  refine Piece.verified (((map_piece addOp_spec (NoSp.of_all (by decide +kernel)) (by lit_decide) (by taint_decide)).pre_mono
     (fun _ h => AccPre.of_add h) fun s s' _ _ h => by
       sig_pub [addContract, accSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes] at h
       exact h).mono (fun _ _ _ h => h) fun s₀ s' h₀ hq => ?_) ?_
@@ -361,7 +362,7 @@ theorem add_verified : Verified X86.target add (addContract X86.abi 16) := by
         | decide +kernel
 
 theorem sub_verified : Verified X86.target sub (subContract X86.abi 16) := by
-  refine Piece.verified (((map_piece subOp_spec (NoSp.of_all (by decide +kernel)) (by taint_decide)).pre_mono
+  refine Piece.verified (((map_piece subOp_spec (NoSp.of_all (by decide +kernel)) (by lit_decide) (by taint_decide)).pre_mono
     (fun _ h => AccPre.of_sub h) fun s s' _ _ h => by
       sig_pub [subContract, accSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes] at h
       exact h).mono (fun _ _ _ h => h) fun s₀ s' h₀ hq => ?_) ?_

@@ -64,7 +64,7 @@ theorem mok : MaddOk par0 p 8 [(3264, 32)] 102 SLOTS (carI ++ sqrI) (car2I ++ mu
 theorem wok : WideOk par0 p 8 [(3264, 32)] geo 102 (carI ++ sqrI) (car2I ++ mulI) (car2Z ++ mulZ) where
   ok := by constructor <;> decide
   madd := mok
-  ctx hl hs h10 hk := ctxG_ok (A := .ifma) hs (by omega) h10 hk (by decide) (fun _ h => absurd h List.not_mem_nil)
+  ctx hl hs h10 hk := ctxG_ok (A := .ifma) hs (by decide) (by have : geo.k = 3296 := rfl; omega) h10 hk (by decide) (fun _ h => absurd h List.not_mem_nil)
   m1 := by kernel_rfl
   m2 := by kernel_rfl
   m3 := by kernel_rfl
@@ -186,8 +186,8 @@ theorem Tab.next {xy : Nat → Nat → Fin p × Fin p} {s t : State} (h : Tab ba
     rw [h.word hU hW (by omega), h.word hU hW (by omega)]; exact h.val j hj e he⟩
 
 /-- What the blocks need. -/
-structure CR (base : Addr) (s : State) : Prop where
-  scr : Scr s base 8192
+structure CR (base : Addr) (s : State) (N : Nat := 8192) : Prop where
+  scr : Scr s base N
   kok : KOk base s.mem
   r10 : s.gpr .r10 = base + BitVec.ofNat 64 3296
 
@@ -443,9 +443,9 @@ theorem r2 : ∃ c, c = 2 ^ 768 % p ∧ c < p ∧ ∀ v, toM p (2 ^ (64 * 6)) v 
   generalize 2 ^ (64 * 6) = R at hR ⊢
   exact fun h hl => ⟨c, rfl, hl, mul_dx hR h⟩
 
-theorem slots6 {M : Impl.Mont.Mod} (h : MP M) : Lay M 8192 (· ∈ [736, 784, 832, 880]) := by
+theorem slots6 {M : Impl.Mont.Mod} (h : MP M) {N : Nat} (hN : 4096 ≤ N := by decide) : Lay M N (· ∈ [736, 784, 832, 880]) := by
   refine ⟨?_, ?_, ?_, ?_⟩
-  · rw [h.n]; decide
+  · rw [h.n]; exact fun x hx => Nat.le_trans ((by decide : ∀ x ∈ [736, 784, 832, 880], x + 8 * 6 ≤ 4096) x hx) hN
   · rw [h.n]; exact fun x y hx hy => (by decide : ∀ x ∈ [736, 784, 832, 880], ∀ y ∈ [736, 784, 832, 880], x ≠ y → x + 8 * 6 ≤ y ∨ y + 8 * 6 ≤ x) x hx y hy
   · rw [h.n, h.mo]; decide
   · rw [h.n, h.tmp]; decide
@@ -454,11 +454,11 @@ theorem slots6 {M : Impl.Mont.Mod} (h : MP M) : Lay M 8192 (· ∈ [736, 784, 83
 def oW : List (Nat × Nat) := [(736, 192), (2240, 1056), (4048, 48)]
 
 /-- A lane of the last product into words. -/
-theorem lane_ok {M : Impl.Mont.Mod} (h : MP M) {s t : State} (F : Fr base 8192 oW s t) (hM : ModOkW M 8192 p s.mem base) {l o : Nat} (hl : l < 4) (ho : o = 736 ∨ o = 784 ∨ o = 832)
-    (hb : ln base t.mem l < 2 * p) : WP isa (.block (pack M l o)) t fun u => wordsVal u.mem base o 6 = ln base t.mem l % p ∧ Fr base 8192 oW s u ∧
+theorem lane_ok {M : Impl.Mont.Mod} (h : MP M) {N : Nat} {s t : State} (F : Fr base N oW s t) (hM : ModOkW M N p s.mem base) {l o : Nat} (hl : l < 4) (ho : o = 736 ∨ o = 784 ∨ o = 832)
+    (hb : ln base t.mem l < 2 * p) (hN : 4096 ≤ N := by decide) : WP isa (.block (pack M l o)) t fun u => wordsVal u.mem base o 6 = ln base t.mem l % p ∧ Fr base N oW s u ∧
       Unch base [(o, 48), (4048, 48)] t.mem u.mem := by
   have hM' := hM.unch F.unch (by rw [h.n, h.mo]; decide) F.scr.nowrap
-  refine WP.mono (pack_ok (m := p) F.scr (by decide) h.n hM' (by rw [h.tmp]; decide) hl (by omega) (by omega) (by rw [h.mo]; omega) hb) fun u ⟨v, k, U⟩ => ?_
+  refine WP.mono (pack_ok (m := p) F.scr (by omega) h.n hM' (by rw [h.tmp]; decide) hl (by omega) (by omega) (by rw [h.mo]; omega) hb) fun u ⟨v, k, U⟩ => ?_
   rw [h.tmp] at U
   refine ⟨v, F.next k (by decide) U fun w hw => ?_, U⟩
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hw

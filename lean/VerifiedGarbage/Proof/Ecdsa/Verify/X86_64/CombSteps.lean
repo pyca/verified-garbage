@@ -76,7 +76,7 @@ theorem bit0_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {k
       t.mem (off base b) = (if (word s.mem base k).toNat.testBit 0 then 1 else 0) ∧ KeepRegs [.rax] s t ∧
         Unch base [(b, 1)] s.mem t.mem := by
   have hn := hs.nowrap
-  have hw : InRegions s.wr (off base b) 1 := ⟨_, hs.wr, hs.contains hb (by decide)⟩
+  have hw : InRegions s.wr (off base b) 1 := hs.wr.inRegions (hs.contains hb (by decide))
   apply WP.of_runBlock
   simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, execAlu, Option.map_some,
     Option.bind_some, State.load64, State.store8, ea_sc, RegUpd.gpr_setReg, RegUpd.gpr_arithFlags,

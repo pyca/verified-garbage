@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.MlDsa.X86.Verify.Base
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 public import VerifiedGarbage.Proof.MlKem.X86.DecapsCmp
 import VerifiedGarbage.Impl.MlKem.X86.Ntt
 import VerifiedGarbage.Proof.Framework.Contract
@@ -1347,8 +1348,14 @@ theorem NoSp.ite {cnd : Cond} {a b : Prog isa} (ha : NoSp a) (hb : NoSp b) : NoS
 theorem NoSp.ifNoKeys {c d : Prog isa} (hc : NoSp c) (hd : NoSp d) : NoSp (ifNoKeys c d) :=
   NoSp.seq (NoSp.of_all (by kernel_rfl)) (NoSp.ite hc hd)
 
+theorem Fp.ifNoKeys {c d : Prog isa} (hc : noFp c = true) (hd : noFp d = true) : noFp (ifNoKeys c d) = true :=
+  noFp_seq (by kernel_rfl) (noFp_ite hc hd)
+
 theorem NoSp.ifOk {c : Prog isa} (hc : NoSp c) : NoSp (ifOk c) :=
   NoSp.seq (NoSp.of_all (by kernel_rfl)) (NoSp.ite hc (NoSp.of_all (by kernel_rfl)))
+
+theorem Fp.ifOk {c : Prog isa} (hc : noFp c = true) : noFp (ifOk c) = true :=
+  noFp_seq (by kernel_rfl) (noFp_ite hc (by kernel_rfl))
 
 theorem body_nosp {P : Prims} (hP : PrimsOk P) {p : Params} (hl : p.ℓ ∈ [4, 5, 7]) : NoSp (body P p) := by
   unfold body
@@ -1370,6 +1377,27 @@ theorem body_nosp {P : Prims} (hP : PrimsOk P) {p : Params} (hl : p.ℓ ∈ [4, 
       exact NoSp.seq (NoSp.of_all (by kernel_rfl)) (NoSp.seq (NoSp.of_all (by kernel_rfl))
         (NoSp.seq (NoSp.callPR hP.rejNtt.nosp) (NoSp.of_all (by kernel_rfl))))
     exact NoSp.seq (NoSp.callP hP.invNtt.nosp) (NoSp.seq (NoSp.callP hP.useHint.nosp) (NoSp.callP hP.simpleBitPack.nosp))
+
+theorem body_fp {P : Prims} (hP : PrimsOk P) {p : Params} (hl : p.ℓ ∈ [4, 5, 7]) : noFp (body P p) = true := by
+  unfold body
+  refine noFp_seq (by kernel_rfl) (noFp_seq ?_ (noFp_seq (Fp.ifOk (noFp_seq (Fp.seqR (fun i => ?_) _ _)
+    (Fp.ifOk (noFp_seq ?_ ?_)))) (by kernel_rfl)))
+  · unfold hint
+    exact noFp_seq (Fp.callPR hP.hintUnpack.fp) (by kernel_rfl)
+  · unfold zOne
+    exact noFp_seq (Fp.callP hP.bitUnpack.fp) (noFp_seq (Fp.callPR hP.normLt.fp) (by kernel_rfl))
+  · unfold samples
+    exact noFp_seq (by kernel_rfl) (noFp_seq (Fp.callPR hP.ball.fp) (by kernel_rfl))
+  · unfold compute
+    refine noFp_seq (Fp.seqR (fun i => Fp.callP hP.ntt.fp) _ _) (noFp_seq (Fp.callP hP.ntt.fp)
+      (noFp_seq (Fp.seqR (fun r => ?_) _ _) (noFp_seq (by kernel_rfl) (by kernel_rfl))))
+    unfold row rowW
+    refine noFp_seq (Fp.ifNoKeys (noFp_seq (Fp.seqR (fun s => ?_) _ _) (noFp_seq (noFp_seq (Fp.callP hP.unpackT1.fp)
+      (Fp.callP hP.ntt.fp)) (Fp.callP (hP.row p.ℓ hl).fp))) (Fp.callP (hP.row p.ℓ hl).fp)) ?_
+    · unfold aOne
+      exact noFp_seq (by kernel_rfl) (noFp_seq (by kernel_rfl)
+        (noFp_seq (Fp.callPR hP.rejNtt.fp) (by kernel_rfl)))
+    exact noFp_seq (Fp.callP hP.invNtt.fp) (noFp_seq (Fp.callP hP.useHint.fp) (Fp.callP hP.simpleBitPack.fp))
 
 end VG.Proof.MlDsa.X86.Verify
 
@@ -1430,7 +1458,8 @@ theorem verify_kernelOk {P : Prims} (hP : PrimsOk P) (p : Params) {g : Nat} (hg 
     { wp := fun s₀ s h₀ ha => ((body_piece hP hF).wp s₀ s h₀.1 ⟨ha, h₀.2⟩).mono fun _ h => ⟨h.1.1.1, h.1⟩
       ct := fun s₀ s₀' h₀ h₀' hq => ((body_piece hP hF).ct s₀ s₀' h₀.1 h₀'.1 hq).mono
         (fun _ _ ⟨a, a'⟩ => ⟨⟨a, h₀.2⟩, ⟨a', h₀'.2⟩⟩) fun _ _ h => h }
-  have hl := Piece.leaf (W (YV p g)) (body_nosp hP hF.ls) (fun _ hp => ⟨hp.1.E0_big, by have := hp.1.sp'; omega_using [this]⟩)
+  have hl := Piece.leaf (W (YV p g)) (body_nosp hP hF.ls) (body_fp hP hF.ls)
+    (fun _ hp => ⟨hp.1.E0_big, by have := hp.1.sp'; omega_using [this]⟩)
     (fun _ hp => hp.1.hW) (fun _ _ _ _ hq => hq.1) (hb.mono (fun _ _ _ h => h)
       fun _ _ _ h => ⟨⟨h.1.frame, h.1.esp, h.1.rd, h.1.wr⟩, h.2⟩)
   refine .of_piece ((hl.pre_mono (fun _ h => ⟨(pre_of h).1, given_of hF (pre_of h).1 (pre_of h).2⟩)

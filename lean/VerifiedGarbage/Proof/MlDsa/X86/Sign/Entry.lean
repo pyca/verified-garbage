@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Proof.MlDsa.X86.Sign.Pre
 public import VerifiedGarbage.Proof.MlDsa.X86.Sign.Params
 public import VerifiedGarbage.Proof.MlDsa.X86.KeyGen.Call
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 public import VerifiedGarbage.Impl.MlDsa.X86.Sign.Entry
 public import VerifiedGarbage.Proof.MlDsa.KeyForm
 public import VerifiedGarbage.Proof.MlDsa.Prepare
@@ -541,10 +542,20 @@ theorem entryBody_nosp (p : Params) {np n : String} {prep f : Prog isa} (hP : No
     NoSp (entryBody p .encoded np prep n f) :=
   NoSp.seq (NoSp.of_all (by kernel_rfl)) (NoSp.seq (NoSp.callPR hP) (NoSp.callPR hsp))
 
+/-- The body of `vg_mldsa*_sign` never writes `ebp`, if what it calls does not. -/
+theorem entryBody_fp (p : Params) {np n : String} {prep f : Prog isa} (hP : noFp prep = true) (hsp : noFp f = true) :
+    noFp (entryBody p .encoded np prep n f) = true :=
+  noFp_seq (by kernel_rfl) (noFp_seq (Fp.callPR hP) (Fp.callPR hsp))
+
 /-- The body of `vg_mldsa*_sign_prepared_matrix` never writes `esp`, if the core does not. -/
 theorem preparedBody_nosp (p : Params) {n : String} {f : Prog isa} (hsp : NoSp f) :
     NoSp (entryBody p .matrix "" (.block []) n f) :=
   NoSp.seq (NoSp.of_all (by kernel_rfl)) (NoSp.seq (NoSp.of_all (by kernel_rfl)) (NoSp.callPR hsp))
+
+/-- The body of `vg_mldsa*_sign_prepared_matrix` never writes `ebp`, if the core does not. -/
+theorem preparedBody_fp (p : Params) {n : String} {f : Prog isa} (hsp : noFp f = true) :
+    noFp (entryBody p .matrix "" (.block []) n f) = true :=
+  noFp_seq (by kernel_rfl) (noFp_seq (by kernel_rfl) (Fp.callPR hsp))
 
 /-- `vg_mldsa*_sign` never writes `esp`, if what it calls does not. -/
 theorem signEntry_nosp (p : Params) {np n : String} {prep f : Prog isa} (hP : NoSp prep) (hsp : NoSp f) :
@@ -555,7 +566,7 @@ theorem signPrepared_nosp (p : Params) {n : String} {f : Prog isa} (hsp : NoSp f
   NoSp.leaf (preparedBody_nosp p hsp)
 
 /-- The two functions, leaves around their bodies. -/
-theorem entry_leaf {b : Prog isa} (kf : KeyForm) (hsp : NoSp b)
+theorem entry_leaf {b : Prog isa} (kf : KeyForm) (hsp : NoSp b) (hfp : noFp b = true)
     (h : EP p kf (VG.Proof.MlDsa.keySize p p.skLen kf) (fun s₀ s => s = P0 s₀ ∧ Holds p kf s₀)
       (fun s₀ s' => Ctx (YE p (VG.Proof.MlDsa.keySize p p.skLen kf) kf) s₀ s' ∧ CoreDone p s₀ s') b) :
     Piece (fun s => TPre (YE p (VG.Proof.MlDsa.keySize p p.skLen kf) kf) s ∧ Holds p kf s)
@@ -567,7 +578,7 @@ theorem entry_leaf {b : Prog isa} (kf : KeyForm) (hsp : NoSp b)
     { wp := fun s₀ s h₀ ha => h.wp s₀ s h₀.1 ⟨ha, h₀.2⟩
       ct := fun s₀ s₀' h₀ h₀' hq => (h.ct s₀ s₀' h₀.1 h₀'.1 hq).mono
         (fun _ _ ⟨a, a'⟩ => ⟨⟨a, h₀.2⟩, ⟨a', h₀'.2⟩⟩) fun _ _ h => h }
-  exact Piece.leaf (W (YE p (VG.Proof.MlDsa.keySize p p.skLen kf) kf)) hsp
+  exact Piece.leaf (W (YE p (VG.Proof.MlDsa.keySize p p.skLen kf) kf)) hsp hfp
     (fun _ hp => ⟨hp.1.E0_big, by have := hp.1.sp'; omega_using [this]⟩)
     (fun _ hp => hp.1.hW) (fun _ _ _ _ hq => hq.1.1) (hb.mono (fun _ _ _ h => h)
       fun _ _ _ h => ⟨⟨h.1.frame, h.1.esp, h.1.rd, h.1.wr⟩, h.2⟩)
@@ -588,14 +599,15 @@ theorem entry_sat (h3 : Ok3 p) : ∃ s, (signContract p X86.abi 136).pre s := by
 /-- `vg_mldsa{44,65,87}_sign`, calling functions verified against `secretContract` and `coreContract`,
 is verified against `signContract`. -/
 theorem entry_verified {np n : String} {prep f : Prog isa} (h3 : Ok3 p)
-    (hP : Verified X86.target prep (Prepare.secretContract p X86.abi 96)) (hPsp : NoSp prep) (hPst : stackUse prep ≤ 96)
-    (hv : Verified X86.target f (coreContract p)) (hsp : NoSp f) (hst : stackUse f ≤ 96)
+    (hP : Verified X86.target prep (Prepare.secretContract p X86.abi 96)) (hPsp : NoSp prep) (hPfp : noFp prep = true)
+    (hPst : stackUse prep ≤ 96) (hv : Verified X86.target f (coreContract p)) (hsp : NoSp f) (hfp : noFp f = true)
+    (hst : stackUse f ≤ 96)
     {ht₁ ht₂ : Taint.Hint VG.X86.Taint.T}
     (t₁ : (VG.X86.taint.check (τr [.esp, .esi]) (.block (setArgs 4 VG.Impl.MlDsa.X86.KeyGen.argRegs (prepArgs p))) ht₁).isSome = true)
     (t₂ : (VG.X86.taint.check (τr [.esp, .esi]) (.block (setArgs 4 VG.Impl.MlDsa.X86.KeyGen.argRegs (coreArgs p .encoded))) ht₂).isSome = true) :
     Verified X86.target (signEntry p np prep n f) (signContract p X86.abi 136) := by
   obtain ps := PS.of h3
-  refine Piece.verified (((entry_leaf .encoded (entryBody_nosp p hPsp hsp) (entry_piece hP hPsp hPst hv hsp hst h3 t₁ t₂)).pre_mono
+  refine Piece.verified (((entry_leaf .encoded (entryBody_nosp p hPsp hsp) (entryBody_fp p hPfp hfp) (entry_piece hP hPsp hPst hv hsp hst h3 t₁ t₂)).pre_mono
     (fun _ h => ⟨ePre_of h, trivial⟩) fun _ _ _ _ h => ePub_of h).mono (fun _ _ _ h => h) fun s₀ s' h₀ hq => ?_) (entry_sat h3)
   obtain ⟨habi, -, -, s, hd, hm, hax⟩ := hq
   refine ⟨habi, ?_⟩
@@ -649,11 +661,11 @@ theorem prepared_sat (hp : Ok3 p) : ∃ s, (matrixSignContract p X86.abi 136).pr
 /-- `vg_mldsa{44,65,87}_sign_prepared_matrix`, calling a core verified against `coreContract`,
 is verified against `matrixSignContract`. -/
 theorem prepared_verified {n : String} {f : Prog isa} (h3 : Ok3 p) (hv : Verified X86.target f (coreContract p))
-    (hsp : NoSp f) (hst : stackUse f ≤ 96) {ht : Taint.Hint VG.X86.Taint.T}
+    (hsp : NoSp f) (hfp : noFp f = true) (hst : stackUse f ≤ 96) {ht : Taint.Hint VG.X86.Taint.T}
     (tt : (VG.X86.taint.check (τr [.esp, .esi]) (.block (setArgs 4 VG.Impl.MlDsa.X86.KeyGen.argRegs (coreArgs p .matrix))) ht).isSome = true) :
     Verified X86.target (signPrepared p n f) (matrixSignContract p X86.abi 136) := by
   obtain ps := PS.of h3
-  refine Piece.verified (((entry_leaf .matrix (preparedBody_nosp p hsp) (prepared_piece hv hsp hst h3 tt)).pre_mono
+  refine Piece.verified (((entry_leaf .matrix (preparedBody_nosp p hsp) (preparedBody_fp p hfp) (prepared_piece hv hsp hst h3 tt)).pre_mono
     (fun _ h => mPre_of h) fun _ _ _ _ h => mPub_of h).mono (fun _ _ _ h => h) fun s₀ s' h₀ hq => ?_) (prepared_sat h3)
   obtain ⟨habi, -, -, s, hd, hm, hax⟩ := hq
   refine ⟨habi, ?_⟩

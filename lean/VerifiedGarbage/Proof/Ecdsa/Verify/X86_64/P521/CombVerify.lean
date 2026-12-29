@@ -286,7 +286,7 @@ theorem pre_ofC {s : State} (h : verifyX86_64C.pre s) : VPre p521vxc s := by
   obtain ⟨h1, h2, h3, h4, h5, -, h7, held, fit, hdw, heldT, fitT, hdwT⟩ := h
   refine ⟨by rw [h1, p521vxc_combConsts, show p521vxc.C.len = 66 from rfl]; simp only [Abi.constRegions_cons,
     Abi.constRegions_nil, List.cons_append, List.nil_append], (by rw [h2]; simp),
-    h3.sub_right (sub8 _), h4.sub_right (sub8 _), h5.sub_right (sub8 _), by unfold size; omega_using [h7], ?_⟩
+    h3.sub_right (sub8 _), h4.sub_right (sub8 _), h5.sub_right (sub8 _), by unfold wide; omega_using [h7], ?_⟩
   rw [TblsHeld, p521vxc_combConsts, Abi.constRegions_cons, Abi.constRegions_cons, Abi.constRegions_nil]
   refine ⟨fun c hc => ?_, fun t ht => ?_⟩
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hc
@@ -371,7 +371,7 @@ theorem tbl_of {s₀ s : State} {g : Reg → BitVec 64} (hp : VPre p521vxc s₀)
     ∀ w : State, w.rd = s.rd → w.syms = s.syms → Unch (s₀.gpr .rcx) [(0, 16384)] s.mem w.mem →
       TblMem w (w.syms "VG_P521_HCOMB6") (p521xs.combWords p521h.d) ∧
         ∀ i < (p521xs.combWords p521h.d).length, ∀ b < 8,
-        size ≤ ofs (s₀.gpr .rcx) (w.syms "VG_P521_HCOMB6" + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b) := by
+        wide ≤ ofs (s₀.gpr .rcx) (w.syms "VG_P521_HCOMB6" + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b) := by
   intro w hrd hsy hu
   have hm : ("VG_P521_HCOMB6", p521xs.combWords p521h.d) ∈ p521vxc.combConsts := by
     rw [xs_combWords, p521vxc_combConsts]; exact .head _
@@ -415,7 +415,7 @@ theorem points521C_ok {s₀ s : State} {g : Reg → BitVec 64} (hp : VPre p521vx
     WP isa points521Comb.inlineAll.inline s (JointPointsPost p521vxc s₀ s g Q) := by
   have hcc := p521vxc_ok hI hII
   rw [inline_inlineAll, points_link]
-  exact pointsC_ok hI hII hcc.toBaseCfgOk hL hO hK hcc.am3 h ⟨h.scr.rdi, by rw [h.wr]; exact hW, hf⟩
+  exact pointsC_ok hI hII hcc.toBaseCfgOk hL hO hK hcc.am3 h ⟨h.scr.rdi, by rw [h.wr]; exact .of_mem hW, hf⟩
     (consts_of hp hW h) (tbl_of hp hW h) hQ hq
 
 /-! ### Timing
@@ -530,12 +530,12 @@ include hL hI hII hO hK in
 theorem pointsX_ok {s₀ s : State} {g : Reg → BitVec 64} (hp : VPre p521vxc s₀)
     (hW : (⟨s₀.gpr .rcx, 16384⟩ : Region) ∈ s₀.wr) (hf : (s₀.gpr .rcx).toNat + 16384 ≤ 2 ^ 64)
     (h : Mid p521vxc s₀ (s₀.gpr .rcx) g s) :
-    WP isa pointsX s fun u => VG.Proof.Mont.X86_64.Scr u (s₀.gpr .rcx) size ∧ u.rd = s.rd ∧ u.syms = s.syms ∧
+    WP isa pointsX s fun u => VG.Proof.Mont.X86_64.Scr u (s₀.gpr .rcx) wide ∧ u.rd = s.rd ∧ u.syms = s.syms ∧
       Fixed p521vxc (s₀.gpr .rcx) g u.mem ∧ Unch (s₀.gpr .rcx) [(0, 16384)] s.mem u.mem ∧
       wordsVal u.mem (s₀.gpr .rcx) 2296 9 = sv p521vxc (s₀.gpr .rcx) s U := by
   have hc := (p521vxc_ok hI hII).toBaseCfgOk
   obtain ⟨Q, hQ, rep⟩ := peer_rep hL hI hII h
-  refine WP.seq (WP.mono (stageA_ok hI hII hc hL hO hK h ⟨h.scr.rdi, by rw [h.wr]; exact hW, hf⟩ (consts_of hp hW h)
+  refine WP.seq (WP.mono (stageA_ok hI hII hc hL hO hK h ⟨h.scr.rdi, by rw [h.wr]; exact .of_mem hW, hf⟩ (consts_of hp hW h)
     hQ rep) fun t ⟨hst, rdt, _, syt, Ft, Ut, dt, _⟩ => ?_)
   refine WP.mono_syms (stageMid_ok hst) fun u ⟨hsu, k, syu, V, _, _, _, kv⟩ _ => ?_
   exact ⟨hsu, k.rd.trans rdt, syu.trans syt, Ft.unch hc.n10 hst.nowrap (by unfold FixedOk; decide) V,
@@ -566,31 +566,30 @@ include hL hI hII hO in
 narrowed to the scratch's first 8 KiB, and it leaves the scratch's address in `rdi`. -/
 theorem pointsMb_narrow {s₀ s u u' : State} {g : Reg → BitVec 64} {l : List Leak} (hp : VPre p521vxc s₀)
     (hW : (⟨s₀.gpr .rcx, 16384⟩ : Region) ∈ s₀.wr)
-    (h : Mid p521vxc s₀ (s₀.gpr .rcx) g s) (hu : VG.Proof.Mont.X86_64.Scr u (s₀.gpr .rcx) size) (rdu : u.rd = s.rd)
+    (h : Mid p521vxc s₀ (s₀.gpr .rcx) g s) (hu : VG.Proof.Mont.X86_64.Scr u (s₀.gpr .rcx) wide) (rdu : u.rd = s.rd)
     (syu : u.syms = s.syms) (Fu : Fixed p521vxc (s₀.gpr .rcx) g u.mem)
     (Uu : Unch (s₀.gpr .rcx) [(0, 16384)] s.mem u.mem) (e : Exec isa pointsMb u l u') :
     (∃ u'', Exec isa pointsMb (u.withRegions u.rd [⟨s₀.gpr .rcx, 8192⟩]) l u'') ∧
       u'.gpr .rdi = s₀.gpr .rcx ∧ u'.syms = u.syms := by
   have hn := hu.nowrap
-  let Pre : State → Prop := fun v => VG.Proof.Mont.X86_64.Scr v (s₀.gpr .rcx) size ∧ Fixed p521xs (s₀.gpr .rcx) g v.mem ∧
+  let Pre : State → Prop := fun v => VG.Proof.Mont.X86_64.Scr v (s₀.gpr .rcx) wide ∧ Fixed p521xs (s₀.gpr .rcx) g v.mem ∧
     TblMem v (v.syms "VG_P521_HCOMB6") (p521xs.combWords p521h.d) ∧
     ∀ i < (p521xs.combWords p521h.d).length, ∀ b < 8,
-      size ≤ ofs (s₀.gpr .rcx) (v.syms "VG_P521_HCOMB6" + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)
+      wide ≤ ofs (s₀.gpr .rcx) (v.syms "VG_P521_HCOMB6" + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)
   have hv : ∀ v, Pre v → ∃ t v', Exec isa pointsMb v t v' ∧ VG.Proof.Mont.X86_64.KeepRegs (powClob p521xs.n) v v' := by
     intro v ⟨hs, hF, hT, ho⟩
     obtain ⟨t, v', ev, kv, -⟩ := VG.Proof.Ecdsa.X86_64.P521.mulBasePubIfma_ok hI hII hL hO hs hF hT ho rfl
     exact ⟨t, v', ev, kv⟩
-  have pre_of : ∀ v : State, v.rd = s.rd → v.syms = s.syms → v.mem = u.mem → VG.Proof.Mont.X86_64.Scr v (s₀.gpr .rcx) size → Pre v :=
+  have pre_of : ∀ v : State, v.rd = s.rd → v.syms = s.syms → v.mem = u.mem → VG.Proof.Mont.X86_64.Scr v (s₀.gpr .rcx) wide → Pre v :=
     fun v hrd hsy hm hs => by
       obtain ⟨hT, ho⟩ := tbl_of hp hW h v hrd hsy (by rw [hm]; exact Uu)
       exact ⟨hs, by rw [hm]; exact VG.Proof.Ecdsa.Verify.X86_64.CombSteps.Fixed.cfg (c := p521vxc) (c' := p521xs) rfl rfl Fu, hT, ho⟩
-  have hsz : size = 8192 := rfl
-  refine ⟨regionModel.trace_narrow (r := u.rd) (w := [⟨s₀.gpr .rcx, 8192⟩]) hv (pre_of _ rdu syu rfl ⟨hu.rdi, List.mem_singleton_self _, hn⟩)
-    (Covers.of_mem fun r hr => ?_) (Covers.of_mem fun r hr => ?_) e, ?_⟩
+  refine ⟨regionModel.trace_narrow (r := u.rd) (w := [⟨s₀.gpr .rcx, 8192⟩]) hv (pre_of _ rdu syu rfl ⟨hu.rdi, .of_mem (List.mem_singleton_self _), hn⟩)
+    (fun a n ⟨r, hr, hc⟩ => ?_) (fun a n ⟨r, hr, hc⟩ => ?_) e, ?_⟩
   · rcases List.mem_append.mp hr with hr | hr
-    · exact List.mem_append_left _ hr
-    · rw [List.mem_singleton.mp hr]; exact List.mem_append_right _ (hsz ▸ hu.wr)
-  · rw [List.mem_singleton.mp hr]; exact hsz ▸ hu.wr
+    · exact ⟨r, List.mem_append_left _ hr, hc⟩
+    · rw [List.mem_singleton.mp hr] at hc; exact (hu.wr.append _).inRegions hc
+  · rw [List.mem_singleton.mp hr] at hc; exact hu.wr.inRegions hc
   obtain ⟨_, _, e', kv⟩ := hv u (pre_of u rdu syu rfl hu)
   obtain ⟨-, rfl⟩ := Exec.det e e'
   exact ⟨(kv.gpr .rdi (by decide)).trans hu.rdi, Exec.syms e⟩

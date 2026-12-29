@@ -8,7 +8,7 @@ vg_slhdsa_shake_thash4_n32:
 	push ebx
 	push esi
 	push edi
-	push ebp
+	push edi
 	mov esi, DWORD PTR [esp+20]
 20:
 	mov eax, 0
@@ -393,7 +393,6 @@ vg_slhdsa_shake_thash4_n32:
 	jne 20b
 	mov esi, DWORD PTR [esp+8]
 	mov edi, DWORD PTR [esp+4]
-	mov ebp, DWORD PTR [esp]
 	pop ebx
 	pop ebx
 	pop ebx

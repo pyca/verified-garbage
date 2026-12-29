@@ -59,11 +59,12 @@ theorem verify_scrubbed_of {p : Params} (hP : PS3 p) (module name : String) {f :
     (hspF : NoSp (Impl.SlhDsa.X86.Verify.forsPk p f)) (hsuF : stackUse (Impl.SlhDsa.X86.Verify.forsPk p f) ≤ stk)
     (hvX : Verified X86.target (Impl.SlhDsa.X86.Verify.xmssPk p f) (xmssPkContract p stk))
     (hspX : NoSp (Impl.SlhDsa.X86.Verify.xmssPk p f)) (hsuX : stackUse (Impl.SlhDsa.X86.Verify.xmssPk p f) ≤ stk)
+    (hfpF : noFp (Impl.SlhDsa.X86.Verify.forsPk p f) = true) (hfpX : noFp (Impl.SlhDsa.X86.Verify.xmssPk p f) = true)
     (hs : scrubFSide (Impl.SlhDsa.X86.Verify.verify p f g) [] 92 = true) :
     VerifiedScrubbed X86.target (Impl.SlhDsa.X86.Fn.verify p f g) (verifyContract p X86.abi 92) 32 :=
   verifiedScrubbedAll (api := verifyApi p module name)
     { code := Impl.SlhDsa.X86.Verify.verify p f g
-      verified := verify_verified hP hstk hvF hspF hsuF hvX hspX hsuX
+      verified := verify_verified hP hstk hvF hspF hsuF hvX hspX hsuX hfpF hfpX
       spSafe := writesSp_of_noSp (verify_nosp hP hspF hspX) }
     (by exact verifyOut p _) hs
 
@@ -107,7 +108,8 @@ theorem verify_scrubbed {p : Params} (hp : PS3 p) (T : Thash4Impl p.family p.n) 
   have := Inst.stack_le hp T
   exact verify_scrubbed_of hp module name (stk := T.stack + 36) (by omega) (Inst.forsPk_verified hp T set)
     (Inst.forsPk_nosp T set) (Inst.forsPk_stackUse T set) (Inst.xmssPk_verified hp T set)
-    (Inst.xmssPk_nosp T set) (Inst.xmssPk_stackUse T set) (verify_side hp T set)
+    (Inst.xmssPk_nosp T set) (Inst.xmssPk_stackUse T set) (Inst.forsPk_fp T set) (Inst.xmssPk_fp T set)
+    (verify_side hp T set)
 
 theorem verify_spSafeFn {p : Params} (hp : PS3 p) (T : Thash4Impl p.family p.n) (set : String) :
     (Impl.SlhDsa.X86.Fn.verify p (Inst.fnsOf p T set) (vfnsOf T set)).all (fun i => !isa.writesSp i) = true :=

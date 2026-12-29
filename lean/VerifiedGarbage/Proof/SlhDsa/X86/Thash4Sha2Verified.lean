@@ -495,13 +495,27 @@ theorem lane_nosp {name : String} {c : Prog isa} (hsp : NoSp c) : NoSp (Impl.Slh
         (NoSp.of_all (by kernel_rfl))))))
     (NoSp.seq (NoSp.callWith hsp) (NoSp.of_all (by kernel_rfl)))
 
+theorem lane_fp {name : String} {c : Prog isa} (hsp : noFp c = true) : noFp (Impl.SlhDsa.X86.Thash4Sha2.lane name c) = true :=
+  noFp_seq (noFp_seq (by kernel_rfl) (noFp_seq (noFp_loop (by kernel_rfl))
+      (noFp_seq (by kernel_rfl) (noFp_seq (noFp_loop (by kernel_rfl))
+        (by kernel_rfl)))))
+    (noFp_seq (Fp.callWith hsp) (by kernel_rfl))
+
 theorem body_nosp {name : String} {c : Prog isa} (hsp : NoSp c) :
     NoSp (.seq (.block Impl.SlhDsa.X86.Thash4Sha2.start) (.loop (Impl.SlhDsa.X86.Thash4Sha2.lane name c) .ne)) :=
   NoSp.seq (NoSp.of_all (by kernel_rfl)) (NoSp.loop (lane_nosp hsp))
 
+theorem body_fp {name : String} {c : Prog isa} (hsp : noFp c = true) :
+    noFp (.seq (.block Impl.SlhDsa.X86.Thash4Sha2.start) (.loop (Impl.SlhDsa.X86.Thash4Sha2.lane name c) .ne)) = true :=
+  noFp_seq (by kernel_rfl) (noFp_loop (lane_fp hsp))
+
 /-- The code writes `esp` only in its frames and calls. -/
 theorem thash4_nosp {name : String} {c : Prog isa} (hsp : NoSp c) :
     NoSp (Impl.SlhDsa.X86.Thash4Sha2.thash4 name c) := NoSp.leaf (body_nosp hsp)
+
+/-- The code writes `esp` only in its frames and calls. -/
+theorem thash4_fp {name : String} {c : Prog isa} (hsp : noFp c = true) :
+    noFp (Impl.SlhDsa.X86.Thash4Sha2.thash4 name c) = true := Fp.leaf (body_fp hsp)
 
 /-- Its frames and calls take 36 bytes of stack and the compression function's: the leaf's frame (16), the
 call's arguments (16) and return address (4). -/
@@ -584,11 +598,11 @@ theorem post_of {L : Nat} (hL : L ≤ 4) {s₀ s' : State} (hp : Pre s₀)
       exact ⟨below (s₀.gpr .esp) 36, by simp [thash4Changes], hfr⟩
 
 /-- The leaf around a body that hashes the first `L` lanes. -/
-theorem leaf_piece_of {L : Nat} (hL : L ≤ 4) {body : Prog isa} (hsp : NoSp body)
+theorem leaf_piece_of {L : Nat} (hL : L ≤ 4) {body : Prog isa} (hsp : NoSp body) (hfp : noFp body = true)
     (hb : Piece Pre Pub (fun s₀ s => s = P0 s₀) (fun s₀ s => LB s₀ L s) body) :
     Piece Pre Pub (fun s₀ s => s = s₀) (fun s₀ s' => abiPreserved s₀ s' ∧ (thash4Contract sha2Fam 16 36 L).post s₀ s')
       (Impl.MlKem.X86.leaf body) :=
-  (Piece.leaf (B := fun s₀ s => LeafEnd s₀ (chg s₀ L) s ∧ Done s₀ L s.mem) (fun s₀ => chg s₀ L) hsp
+  (Piece.leaf (B := fun s₀ s => LeafEnd s₀ (chg s₀ L) s ∧ Done s₀ L s.mem) (fun s₀ => chg s₀ L) hsp hfp
     (fun s₀ h => ⟨h.shake.sp16, by have := h.sp'; simp only [E0]; omega_using [this]⟩)
     (fun s₀ h => h.chg_ok hL) (fun _ _ _ _ hp => by simp only [E0, hp.1])
     (hb.mono (fun _ _ _ h => h) fun _ _ _ h =>
@@ -597,10 +611,10 @@ theorem leaf_piece_of {L : Nat} (hL : L ≤ 4) {body : Prog isa} (hsp : NoSp bod
     fun _ _ hp h => post_of hL hp h
 
 theorem leaf_piece {name : String} {c : Prog isa} (hv : Verified X86.target c Proof.Sha256.compressX86)
-    (hsp : NoSp c) (hst : stackUse c = 0) :
+    (hsp : NoSp c) (hfp : noFp c = true) (hst : stackUse c = 0) :
     Piece Pre Pub (fun s₀ s => s = s₀) (fun s₀ s' => abiPreserved s₀ s' ∧ (thash4Contract sha2Fam 16 36).post s₀ s')
       (Impl.SlhDsa.X86.Thash4Sha2.thash4 name c) :=
-  leaf_piece_of (Nat.le_refl 4) (body_nosp hsp) (body_piece hv hsp hst)
+  leaf_piece_of (Nat.le_refl 4) (body_nosp hsp) (body_fp hfp) (body_piece hv hsp hst)
 
 /-- `thash1`'s body: the start, and lane 0. -/
 theorem body1_piece {name : String} {c : Prog isa} (hv : Verified X86.target c Proof.Sha256.compressX86)
@@ -614,9 +628,17 @@ theorem body1_nosp {name : String} {c : Prog isa} (hsp : NoSp c) :
     NoSp (.seq (.block Impl.SlhDsa.X86.Thash4Sha2.start) (Impl.SlhDsa.X86.Thash4Sha2.lane name c)) :=
   NoSp.seq (NoSp.of_all (by kernel_rfl)) (lane_nosp hsp)
 
+theorem body1_fp {name : String} {c : Prog isa} (hsp : noFp c = true) :
+    noFp (.seq (.block Impl.SlhDsa.X86.Thash4Sha2.start) (Impl.SlhDsa.X86.Thash4Sha2.lane name c)) = true :=
+  noFp_seq (by kernel_rfl) (lane_fp hsp)
+
 /-- `thash1` writes `esp` only in its frames and calls. -/
 theorem thash1_nosp {name : String} {c : Prog isa} (hsp : NoSp c) :
     NoSp (Impl.SlhDsa.X86.Thash4Sha2.thash1 name c) := NoSp.leaf (body1_nosp hsp)
+
+/-- `thash1` writes `esp` only in its frames and calls. -/
+theorem thash1_fp {name : String} {c : Prog isa} (hsp : noFp c = true) :
+    noFp (Impl.SlhDsa.X86.Thash4Sha2.thash1 name c) = true := Fp.leaf (body1_fp hsp)
 
 /-- Its frames and calls take `thash4`'s stack. -/
 theorem thash1_stack (name : String) (c : Prog isa) :
@@ -684,14 +706,14 @@ theorem sat_pre : Pre sat := by
     | exact ⟨by decide, by decide⟩
 
 theorem verified_of {name : String} {c : Prog isa} (hv : Verified X86.target c Proof.Sha256.compressX86)
-    (hsp : NoSp c) (hst : stackUse c = 0) :
+    (hsp : NoSp c) (hfp : noFp c = true) (hst : stackUse c = 0) :
     Verified X86.target (Impl.SlhDsa.X86.Thash4Sha2.thash4 name c) (thash4Contract sha2Fam 16 36) :=
-  Piece.verified (leaf_piece hv hsp hst) ⟨sat, sat_pre⟩
+  Piece.verified (leaf_piece hv hsp hfp hst) ⟨sat, sat_pre⟩
 
 /-- `thash1 name c` meets `thash4`'s contract for lane 0. -/
 theorem verified1_of {name : String} {c : Prog isa} (hv : Verified X86.target c Proof.Sha256.compressX86)
-    (hsp : NoSp c) (hst : stackUse c = 0) :
+    (hsp : NoSp c) (hfp : noFp c = true) (hst : stackUse c = 0) :
     Verified X86.target (Impl.SlhDsa.X86.Thash4Sha2.thash1 name c) (thash4Contract sha2Fam 16 36 1) :=
-  Piece.verified (leaf_piece_of (by decide) (body1_nosp hsp) (body1_piece hv hsp hst)) ⟨sat, sat_pre⟩
+  Piece.verified (leaf_piece_of (by decide) (body1_nosp hsp) (body1_fp hfp) (body1_piece hv hsp hst)) ⟨sat, sat_pre⟩
 
 end VG.Proof.SlhDsa.X86.Thash4Sha2

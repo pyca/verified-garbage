@@ -8,8 +8,8 @@ public import VerifiedGarbage.Impl.Fe48.X86_64.P384Avx2N
 
 `[k]G` for a secret `k`, with elements of eight limbs of 48 bits, from Hamburg's signed comb's table
 (`VG_P384_HCOMB64`: 16 combs of 6 teeth 4 bits apart, 32 entries each, `(x, y)` as they are) for
-`B = k + (2^384 - 1 - n) / 2`. Digit `16 r + c` is comb `c`'s in round `r`: the table of `B`'s bits at `TB` is followed by
-its bits from the second, the third and the fourth on, so that each round is read as round 0.
+`B = k + (2^384 - 1 - n) / 2`. Digit `16 r + c` is comb `c`'s in round `r`, whose bits are 4 apart from bit `24 c + r` of
+`B`'s, in the table at `TB`.
 
 Two accumulators (`[ZZ, ZZZ, Y, X]`, in slots `SA` and `SB`) take the digits of two rounds, one each, in two phases: rounds
 2 and 3, then, after each is doubled twice (`dbl2`), rounds 0 and 1. A step adds comb `j`'s entry of each, in five products
@@ -42,10 +42,10 @@ def zx (d : Nat) : Instr := bin .vpxor d d d
 
 /-! ## The working space
 
-That of `P384HCombAvx2.lean`, with the table of bits at `TB` (1536 bytes, to 7808), the slots `U0` to `U3` from 4096, and
-`1` in lane 0 of the slot at `ONE`. -/
+That of `P384HCombAvx2.lean`, with the products' constants at `KC`, the table of bits at `TB` (448 bytes, to 6720), the
+slots `U0` to `U3` from 4096, and `1` in lane 0 of the slot at `ONE`. -/
 
-def KC : Nat := 3296
+def KC : Nat := 5568
 def EN : Nat := 3648
 def KD : Nat := 3776
 def ONE : Nat := 5120
@@ -67,8 +67,20 @@ def lq (o i k : Nat) : MemOp := at_ .rdi (o + 32 * i + 8 * k)
 
 /-! ## The entries -/
 
-/-- The teeth: the signed comb's of four rounds, with the table of bits at `TB`, read as round 0 for each round. -/
+/-- The teeth: the signed comb's of four rounds, with the table of bits at `TB`. -/
 def K4 : TCombCfg := { Ecdsa.X86_64.p384x.combCfgHJ Ecdsa.X86_64.p384h4 with bits := TB }
+
+/-- `rcx = 24 (rbx mod 16) + rbx / 16`, the first bit of digit `rbx`, through `rax` and `rdx`. -/
+def digIndex : List Instr :=
+  [.mov .rax (.reg .rbx), .alu .and .rax (.imm 15), .mov32 .rcx (.imm 24), .mul .rcx, .mov .rcx (.reg .rbx), .shift .shr .rcx 4,
+    .alu .add .rcx (.reg .rax)]
+
+/-- The entry, from 1, of the digit whose first bit is `rcx`, into `rax` and `r8`, as `TCombCfg.hdigit`, and `r9` all ones if
+its top tooth is clear. -/
+def digit : List Instr :=
+  TCombCfg.hornerStride 4 TB 5 ++
+  [.movzx8 .rdx (winByte (TB + 20)), .alu .sub .rdx (.imm 1), .mov .r9 (.reg .rdx), .alu .and .rdx (.imm 31),
+    .alu .xor .rax (.reg .rdx), .alu .add .rax (.imm 1), .mov .r8 (.reg .rax)]
 
 /-- `rdx` at the table of comb `rbx mod 16`. -/
 def table : List Instr :=
@@ -151,8 +163,7 @@ def t4Conv : List Instr :=
 
 /-- The point of digit `63 - rbx` into slot `SE`, as `(x, y, 0, 0)`, negated if its top tooth is clear. -/
 def pointCode : List Instr :=
-  ([.alu .xor .rbx (.imm 63)] : List Instr) ++ K4.hsignMask 4 0 ++ ([.mov .r9 (.reg .rcx)] : List Instr) ++ K4.hdigit 4 0 ++
-    CombAvx2.index ++ table ++ t4Sel ++ t4Conv ++ saveE .avx2 ++ ([.alu .xor .rbx (.imm 63)] : List Instr)
+  ([.alu .xor .rbx (.imm 63)] : List Instr) ++ digIndex ++ digit ++ CombAvx2.index ++ table ++ t4Sel ++ t4Conv ++ saveE .avx2 ++ ([.alu .xor .rbx (.imm 63)] : List Instr)
 
 def point : Prog isa := .call "vg_p384_hcomb_point_avx2" (.block pointCode)
 
@@ -285,19 +296,9 @@ def sum : Prog isa :=
   .seq (.seq (.block (HComb.sum0 8 SLOTS)) <| .seq mul4n <| .seq (.block (HComb.sum1 8 SLOTS)) mul4n) <| .seq (.block riO) <|
   .seq (.block (HComb.sum2 8 SLOTS)) <| .seq mul4n <| .seq (.block (HComb.sum3 8 SLOTS)) <| .seq mul4n <| .seq (.block (HComb.sum4 8 SLOTS)) mul4n
 
-/-- One word of each of the copies of `shifts`, below `rbx`. -/
-def shBody : List Instr :=
-  [.mov .rax (.mem (tbl (TB + 1 - 8))), .store (tbl (TB + 384 - 8)) .rax, .mov .rax (.mem (tbl (TB + 2 - 8))), .store (tbl (TB + 768 - 8)) .rax,
-    .mov .rax (.mem (tbl (TB + 3 - 8))), .store (tbl (TB + 1152 - 8)) .rax, .alu .sub .rbx (.imm 8)]
-
-/-- The table of bits from bit `r` on, at `TB + 384 r`, for `r = 1, 2, 3`: copies of its bytes from `TB + r`, a word of each a round,
-from the top down, so that each reads the bytes from `TB + 384` before the first copy writes them. -/
-def shifts : Prog isa :=
-  .seq (.block [.mov32 .rbx (.imm 384)]) (.loop (.block shBody) .ne)
-
-/-- `B`, the table of its bits and its bits from the second, third and fourth on, and the constants. -/
+/-- `B`, the table of its bits, and the constants. -/
 def init : Prog isa :=
-  .seq (.block (WinCfg.addConst 6 KS KD c0)) <| .seq (bits KD TB 56) <| .seq shifts <|
+  .seq (.block (WinCfg.addConst 6 KS KD c0)) <| .seq (bits KD TB 56) <|
   .block (one ++ setConst 44 KC Avx2.knumN ++ setConst 24 MK mkNum ++
     ([.mov .r10 (.reg .rdi), .alu .add .r10 (.imm (BitVec.ofNat 32 KC))] : List Instr))
 

@@ -266,9 +266,56 @@ def mulFn384 : Prog isa := fn384 (P384Field.prod (raF 6) .x3 0 0)
 /-- `vg_p384_sqr_mod_p`: `[a]` through `ra`. -/
 def sqrFn384 : Prog isa := fn384 (P384Field.sqr (raF 6) 0)
 
+/-! ## A modulus of six words just below `2^384`
+
+For `m = 2^384 - d` with `d` of three words, such as P-384's order, the product's rows are a loop.
+A row's multiple `u m` of the modulus is `u 2^384 - u d`: one word added at the top, and three
+words' products subtracted below, whose lowest word cancels `T`'s. -/
+
+/-- Whether `m` is of six words and at least `2^384 - 2^192`. -/
+def nearOk (n m : Nat) : Bool := n == 6 && decide (2 ^ 384 < m + 2 ^ 192)
+
+/-- The words of `[b]`. -/
+abbrev bsN : List Reg := [.x4, .x5, .x16, .x17, .x21, .x22]
+
+/-- `T = (T + x1 [b] + u m) / 2^64`, for the next word `x1` of `[a]`: `T`'s seven words from `x8`, `d`'s in
+`x23`–`x25` and `d⁻¹` in `x6`, with `u` in `x1` and `(u d) / 2^64` in `x8`, `x26` and `x2`; and the count in `x3`. -/
+def rowN : List Instr :=
+  .ldr .x .x1 (raF 6) 0 :: (P384Field.muls false .x1 true [.x8, .x9, .x10, .x11, .x12, .x13] bsN ++
+    (.adc .x .x14 .x14 .x7 :: (P384Field.muls true .x1 true [.x9, .x10, .x11, .x12, .x13, .x14] bsN ++
+      ([.adc .x .x15 .x7 .x7, .mul .x .x1 .x8 .x6,
+        .umulh .x8 .x1 .x23, .mul .x .x2 .x1 .x24, .adds .x .x8 .x8 .x2,
+        .umulh .x26 .x1 .x24, .mul .x .x2 .x1 .x25, .adcs .x .x26 .x26 .x2,
+        .umulh .x2 .x1 .x25, .adc .x .x2 .x2 .x7] ++
+        (P384Field.adds true [.x14, .x15] [.x14, .x15] [.x1, .x7] ++
+          (P384Field.subs true [.x8, .x9, .x10, .x11, .x12, .x13, .x14] [.x9, .x10, .x11, .x12, .x13, .x14, .x15]
+            [.x8, .x26, .x2, .x7, .x7, .x7, .x7] ++
+            ([.addImm .x (raF 6) (raF 6) 8, .subImm .x .x3 .x3 1] : List Instr)))))))
+
+/-- Before the rows: `[b]`, `d` and `d⁻¹` into their registers, `T = 0`, and the count. -/
+def startN (m : Nat) : List Instr :=
+  loadsR .x3 bsN 0 ++ (const64 .x23 (mWord (2 ^ 384 - m) 0) ++ (const64 .x24 (mWord (2 ^ 384 - m) 1) ++
+    (const64 .x25 (mWord (2 ^ 384 - m) 2) ++ (const64 .x6 (BitVec.ofNat 64 (minv m)) ++
+      (zero7 :: zeros [.x8, .x9, .x10, .x11, .x12, .x13, .x14] ++ ([.movz .x .x3 6 0] : List Instr))))))
+
+/-- After them: `T + d`, which is `T - m` where it carries out of six words, that or `T` by the carry, the store,
+and the pointer to `[a]` as it was. -/
+def endN : List Instr :=
+  .movn .x .x3 0 0 :: (P384Field.adds true [.x4, .x5, .x6, .x16, .x17, .x1, .x14] [.x8, .x9, .x10, .x11, .x12, .x13, .x14]
+    [.x23, .x24, .x25, .x7, .x7, .x7, .x3] ++
+    (selectsR [.x8, .x9, .x10, .x11, .x12, .x13] [.x4, .x5, .x6, .x16, .x17, .x1] ++
+      (storesR (roF 6) [.x8, .x9, .x10, .x11, .x12, .x13] 0 ++ ([.subImm .x (raF 6) (raF 6) 48] : List Instr))))
+
+/-- `vg_p384_mul_mod_n`, for a modulus just below `2^384`. -/
+def mulFnN (m : Nat) : Prog isa :=
+  .seq (.block zextCode) <|
+  .seq (.block (saveCode 6 ++ (([.add .x (roF 6) .x0 .x1, .add .x (raF 6) .x0 .x2, .add .x .x3 .x0 .x3] : List Instr) ++
+    startN m))) <|
+  .seq (.loop (.block rowN) (.nonzero .x .x3)) (.block (endN ++ restoreCode 6))
+
 /-- `vg_<curve>_mul_mod_<p|n>`. -/
 def mulFn (n m : Nat) : Prog isa :=
-  if sparseOk n m then mulFn384 else if general n m then mulFnG n m else mulFnS n m
+  if sparseOk n m then mulFn384 else if nearOk n m then mulFnN m else if general n m then mulFnG n m else mulFnS n m
 
 open Impl.Weierstrass.Mont in
 /-- The moduli whose products are functions on AArch64: P-384's, P-521's,

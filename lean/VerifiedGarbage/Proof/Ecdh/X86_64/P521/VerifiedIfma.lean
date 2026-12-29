@@ -139,13 +139,13 @@ theorem lt9 {n x : Nat} (hn : n = 9) (h : x < 2 ^ (64 * n)) : x < 2 ^ (64 * 9) :
 /-- The power, as the window method takes it. -/
 theorem invOk (hI : Weierstrass.X86_64.InvSounds) (base : Addr) : InvOk p521x.MP' p521x.pPow base := by
   intro s hs hM hB hO
-  refine WP.mono (pPow_ok (c := p521x) (p521x_ok hI).toBaseCfgOk hs hM hB) fun t ⟨k, U, l, v⟩ => ?_
+  refine WP.mono (pPow_ok (c := p521x) (p521x_ok hI).toBaseCfgOk hs (modP_of (p521x_ok hI).toBaseCfgOk hM.val) hB) fun t ⟨k, U, l, v⟩ => ?_
   exact ⟨k, U.cover (by decide), l, pow9 (show p521x.n = 9 from rfl) (show p521x.C.p = p from rfl) v⟩
 
 /-- The power with the IFMA inversion (`p521xi`), as the window method takes it. -/
 theorem invOkI (hI : Weierstrass.X86_64.InvSounds) (hII : Weierstrass.X86_64.InvSoundsI) (base : Addr) : InvOk p521xi.MP' p521xi.pPow base := by
   intro s hs hM hB hO
-  refine WP.mono (pPow_ok (c := p521xi) (p521xi_ok hI hII).toBaseCfgOk hs hM hB) fun t ⟨k, U, l, v⟩ => ?_
+  refine WP.mono (pPow_ok (c := p521xi) (p521xi_ok hI hII).toBaseCfgOk hs (modP_of (p521xi_ok hI hII).toBaseCfgOk hM.val) hB) fun t ⟨k, U, l, v⟩ => ?_
   exact ⟨k, U.cover (by decide), l, pow9 n9 cp v⟩
 
 /-- What the multiplication writes. -/
@@ -175,7 +175,7 @@ theorem fix_ok (hI : Weierstrass.X86_64.InvSounds) (hII : Weierstrass.X86_64.Inv
     (hy : wordsVal s.mem base 1144 9 < p) {b : Bool} (hb : s.mem (off base 3304) = if b then 1 else 0) :
     WP isa (.block (Impl.Ecdh.X86_64.Cfg.fixSign p521xi)) s fun t => Scr t base 8192 ∧ KeepRegs (clob 9) s t ∧ Unch base [(2224, 72), (4024, 72), (1144, 72)] s.mem t.mem ∧
       wordsVal t.mem base 1144 9 = if b then wordsVal s.mem base 1144 9 else (0 + p - wordsVal s.mem base 1144 9) % p := by
-  have hM := modP_of (p521xi_ok hI hII).toBaseCfgOk F.mp
+  have hM := modPW_of (p521xi_ok hI hII).toBaseCfgOk F.mp
   have hz : wordsVal s.mem base (p521xi.sl ZERO) 9 = 0 := F.zero
   simp only [Impl.Ecdh.X86_64.Cfg.fixSign, List.append_assoc]
   rw [WP.block_append_iff]
@@ -335,7 +335,7 @@ theorem cp : p521xNoAdx.C.p = p := rfl
 
 theorem invOk (hI : Weierstrass.X86_64.InvSounds) (base : Addr) : InvOk p521xNoAdx.MP' p521xNoAdx.pPow base := by
   intro s hs hM hB hO
-  refine WP.mono (pPow_ok (c := p521xNoAdx) (p521xNoAdx_ok hI).toBaseCfgOk hs hM hB) fun t ⟨k, U, l, v⟩ => ?_
+  refine WP.mono (pPow_ok (c := p521xNoAdx) (p521xNoAdx_ok hI).toBaseCfgOk hs (modP_of (p521xNoAdx_ok hI).toBaseCfgOk hM.val) hB) fun t ⟨k, U, l, v⟩ => ?_
   exact ⟨k, U.cover (by decide), l, pow9 n9 cp v⟩
 
 theorem odd_ok (hI : Weierstrass.X86_64.InvSounds) {base : Addr} {s : State} (hs : Scr s base 8192) {k : Nat} (hk : sv p521xNoAdx base s K = k) (hk8 : k < 2 ^ (8 * p521xNoAdx.C.len)) :
@@ -360,7 +360,7 @@ theorem fix_ok (hI : Weierstrass.X86_64.InvSounds) {base : Addr} {s : State} (hs
     (hy : wordsVal s.mem base 1144 9 < p) {b : Bool} (hb : s.mem (off base 3304) = if b then 1 else 0) :
     WP isa (.block (Impl.Ecdh.X86_64.Cfg.fixSign p521xNoAdx)) s fun t => Scr t base 8192 ∧ KeepRegs (clob 9) s t ∧ Unch base [(2224, 72), (4024, 72), (1144, 72)] s.mem t.mem ∧
       wordsVal t.mem base 1144 9 = if b then wordsVal s.mem base 1144 9 else (0 + p - wordsVal s.mem base 1144 9) % p := by
-  have hM := modP_of (p521xNoAdx_ok hI).toBaseCfgOk F.mp
+  have hM := modPW_of (p521xNoAdx_ok hI).toBaseCfgOk F.mp
   have hz : wordsVal s.mem base (p521xNoAdx.sl ZERO) 9 = 0 := F.zero
   simp only [Impl.Ecdh.X86_64.Cfg.fixSign, List.append_assoc]
   rw [WP.block_append_iff]
@@ -414,7 +414,7 @@ theorem mulQP521Vec_ok (hI : Weierstrass.X86_64.InvSounds) (hL : Law Spec.P521.c
     rw [tm_eq ex, tm_eq ey, ← tm9 (s := s) n9, ← tm9 (s := s) n9]; exact hj
   have za : Scr a base 16384 := ⟨sa.rdi, by rw [ka.wr]; exact (hZ _ (List.mem_singleton_self _)).wr,
     (hZ _ (List.mem_singleton_self _)).nowrap⟩
-  refine WP.seq (WP.mono (winP521_ok hI hL hO hP hP0 sa za (modP_of hc Fa.mp)
+  refine WP.seq (WP.mono (winP521_ok hI hL hO hP hP0 sa za (modPW_of hc Fa.mp)
     (by rw [ex]; exact hpx) (by rw [ey]; exact hpy) hj' ((one9 n9 cp).1 Fa.onep)) fun b ⟨fb, lb, rb⟩ => ?_)
   have Fb := Fa.unch h7 hs.nowrap (by unfold FixedOk; decide) fb.unch
   have tb : b.mem (off base 3304) = if k.testBit 0 then 1 else 0 :=

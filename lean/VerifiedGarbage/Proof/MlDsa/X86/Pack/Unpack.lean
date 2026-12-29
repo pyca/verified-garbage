@@ -1372,7 +1372,7 @@ theorem main_piece : Piece QPre QPub (fun s₀ s => s = P0 s₀) Fin
 
 theorem piece : Piece QPre QPub (fun s₀ s => s = s₀) (fun s₀ s' => LeafPost (Fin s₀) s₀ s')
     Impl.MlDsa.X86.Sample.sampleInBall :=
-  Piece.leaf L.W (NoSp.of_all (by decide +kernel))
+  Piece.leaf L.W (NoSp.of_all (by decide +kernel)) (by lit_decide)
     (fun _ hp => ⟨by have := hp.1.sp; omega_using [this], by have := hp.1.sp'; omega_using [this]⟩)
     (fun _ hp => hp.1.hW) (fun _ _ _ _ hq => hq.1.1)
     (main_piece.mono (fun _ _ _ h => h) fun _ _ _ h => ⟨⟨h.frame, h.esp, h.rd, h.wr⟩, h⟩)
@@ -1607,7 +1607,7 @@ theorem maskN_zero (s₀ : State) : maskN s₀ 0 = BitVec.allOnes 32 :=
 
 theorem nl_piece : Piece NPre NPub (fun s₀ s => s = s₀)
     (fun s₀ s' => LeafPost (fun s => NInv s₀ 256 s ∧ s.gpr .eax = maskN s₀ 256 &&& 1) s₀ s') normLt := by
-  refine Piece.leaf (fun _ => []) (NoSp.of_all (by decide +kernel))
+  refine Piece.leaf (fun _ => []) (NoSp.of_all (by decide +kernel)) (by lit_decide)
     (fun _ hp => ⟨hp.sp, by have := hp.sp'; omega_using [this]⟩) (fun _ _ r hr => absurd hr (by simp)) (fun _ _ _ _ hq => hq.1)
     ((Piece.seq (B := NS1) ?_ (Piece.seq (B := fun s₀ s => NInv s₀ 256 s)
       (Piece.seq (B := fun s₀ s => NInv s₀ 0 s) ?_ ?_) ?_)).mono
@@ -1746,7 +1746,7 @@ theorem HPre.of_uh {s₀ : State} (h : (useHintContract X86.abi 16).pre s₀) : 
 
 theorem uh_piece : Piece (HPre false) HPub (fun s₀ s => s = s₀)
     (fun s₀ s' => LeafPost (fun s => HInv (uhV (arg s₀ 2).toNat) false s₀ 256 s) s₀ s') useHint :=
-  Piece.leaf (fun s₀ => [pR (pA s₀ 3), aR s₀ 4]) (NoSp.of_all (by decide +kernel))
+  Piece.leaf (fun s₀ => [pR (pA s₀ 3), aR s₀ 4]) (NoSp.of_all (by decide +kernel)) (by lit_decide)
     (fun _ hp => ⟨hp.sp, by have := hp.sp'; omega_using [this]⟩) (fun _ hp => hW hp) (fun _ _ _ _ hq => hq.1)
     ((Piece.seq (hintInit_piece false) (hint_ite (fun g hg => uhCore_spec hg) (by native_taint_decide)
       (by native_taint_decide))).mono (fun _ _ _ h => h) fun _ _ _ h => ⟨⟨h.frame, h.esp, h.rd, h.wr⟩, h⟩)
@@ -1818,7 +1818,7 @@ def MhEnd (s₀ s : State) : Prop :=
 
 theorem mh_piece : Piece (HPre true) HPub (fun s₀ s => s = s₀) (fun s₀ s' => LeafPost (MhEnd s₀) s₀ s')
     makeHint :=
-  Piece.leaf (fun s₀ => [pR (pA s₀ 3), aR s₀ 4]) (NoSp.of_all (by decide +kernel))
+  Piece.leaf (fun s₀ => [pR (pA s₀ 3), aR s₀ 4]) (NoSp.of_all (by decide +kernel)) (by lit_decide)
     (fun _ hp => ⟨hp.sp, by have := hp.sp'; omega_using [this]⟩) (fun _ hp => hW hp) (fun _ _ _ _ hq => hq.1)
     ((Piece.seq (hintInit_piece true) (Piece.seq (hint_ite (fun g hg => mhCore_spec hg) (by native_taint_decide)
       (by native_taint_decide)) (Piece.taint [] (fun s₀ s hp h => wp_mov fun s₁ u₁ => WP.block_nil_iff.mpr
@@ -2050,7 +2050,7 @@ theorem body_piece : Piece Pre Pub (fun s₀ s => s = P0 s₀) Fin
 
 theorem piece : Piece Pre Pub (fun s₀ s => s = s₀) (fun s₀ s' => LeafPost (Fin s₀) s₀ s')
     Impl.MlDsa.X86.Pack.bitUnpack :=
-  Piece.leaf (fun s₀ => [outR fP (fun _ => 1024) s₀]) (NoSp.of_all (by decide +kernel))
+  Piece.leaf (fun s₀ => [outR fP (fun _ => 1024) s₀]) (NoSp.of_all (by decide +kernel)) (by lit_decide)
     (fun _ h => h.lay.leafE) (fun _ h => h.lay.leafW) (fun _ _ _ _ hq => hq.1)
     (body_piece.mono (fun _ _ _ h => h) fun _ _ _ h => ⟨h.1, h⟩)
 
@@ -2129,7 +2129,7 @@ theorem body_piece : Piece Pre Pub (fun s₀ s => s = P0 s₀) Fin
 
 theorem piece : Piece Pre Pub (fun s₀ s => s = s₀) (fun s₀ s' => LeafPost (Fin s₀) s₀ s')
     Impl.MlDsa.X86.Pack.unpackT1 :=
-  Piece.leaf (fun s₀ => [outR fP (fun _ => 1024) s₀]) (NoSp.of_all (by decide +kernel))
+  Piece.leaf (fun s₀ => [outR fP (fun _ => 1024) s₀]) (NoSp.of_all (by decide +kernel)) (by lit_decide)
     (fun _ h => h.leafE) (fun _ h => h.leafW) (fun _ _ _ _ hq => hq.1)
     (body_piece.mono (fun _ _ _ h => h) fun _ _ _ h => ⟨h.1, h⟩)
 

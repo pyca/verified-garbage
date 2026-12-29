@@ -256,7 +256,7 @@ theorem peer_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base si
   have hn := hs.nowrap
   have hpl := hc.p_lt
   have hp3 := hc.p_ge
-  have hsz : size = 8192 := rfl
+  have hsz : size = 6784 := rfl
   obtain hF : c.sl FLAG + 8 ≤ size := by have := sl_le c h7 (i := FLAG) (by decide); omega_arith
   obtain hR2 := sl_le c h7 (i := R2P) (by decide)
   obtain hB := sl_le c h7 (i := BP) (by decide)

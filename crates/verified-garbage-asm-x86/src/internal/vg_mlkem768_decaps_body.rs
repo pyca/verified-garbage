@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mlkem768_decaps_body() {
     core::arch::naked_asm!(
-        r#".base64 "U1ZXVYt0JCCLRCQYg8AAuUABAAC6CgAAAIn3gccAFAAAV1JRUA=="
+        r#".base64 "U1ZXV4t0JCCLRCQYg8AAuUABAAC6CgAAAIn3gccAFAAAV1JRUA=="
 call {vg_mlkem_decode_decompress}
 .base64 "WFhYWInwBQAUAACJ8YHBACQAAFFQ"
 call {vg_mlkem_ntt}
@@ -301,7 +301,7 @@ jne 219b
 220:
 .base64 "D7aGkDgAAA+2lhg9AAAx0CHYMdCIB4PGAYPHAYPpAQ=="
 jne 220b
-.base64 "i3QkIIuGyDMAAIt0JAiLfCQEiywkW1tbW8M="
+.base64 "i3QkIIuGyDMAAIt0JAiLfCQEW1tbW8M="
 .p2align 6"#,
         vg_mlkem_decode_decompress = sym crate::mlkem1024::vg_mlkem_decode_decompress::vg_mlkem_decode_decompress,
         vg_mlkem_ntt = sym crate::mlkem1024::vg_mlkem_ntt::vg_mlkem_ntt,

@@ -255,7 +255,7 @@ theorem pub_of {s₀ s₀' : State} (h : (Proof.MlKem.Scrubbed.keyGenBodyContrac
 def satMem : Mem := fun a => if a = 0x5009 then 1 else if a = 0x500d then 0x10 else if a = 0x5012 then 1 else 0
 
 theorem verified : Verified X86.target Impl.MlKem.X86.keyGen (Proof.MlKem.Scrubbed.keyGenBodyContract X86.abi 88) := by
-  refine Piece.verified (((piece (L := L768) (NoSp.of_all (by lit_decide))).pre_mono (fun _ h => pre_of h) fun _ _ _ _ h => pub_of h).mono
+  refine Piece.verified (((piece (L := L768) (NoSp.of_all (by lit_decide)) (by lit_decide)).pre_mono (fun _ h => pre_of h) fun _ _ _ _ h => pub_of h).mono
     (fun _ _ _ h => h) fun s₀ s' h₀ hq => ?_) ?_
   · have hp := pre_of h₀
     obtain ⟨habi, -, -, s, hfin, hm, hax⟩ := hq
@@ -379,7 +379,7 @@ def satMem : Mem := fun a =>
   else 0
 
 theorem verified : Verified X86.target Impl.MlKem.X86.encaps (Proof.MlKem.Scrubbed.encapsBodyContract X86.abi 88) := by
-  refine Piece.verified (((piece (L := L768) (by decide) (NoSp.of_all (by lit_decide))).pre_mono (fun _ h => pre_of h) fun _ _ _ _ h => pub_of h).mono
+  refine Piece.verified (((piece (L := L768) (by decide) (NoSp.of_all (by lit_decide)) (by lit_decide)).pre_mono (fun _ h => pre_of h) fun _ _ _ _ h => pub_of h).mono
     (fun _ _ _ h => h) fun s₀ s' h₀ hq => ?_) ?_
   · obtain ⟨habi, -, -, s, hfin, hm, hax⟩ := hq
     refine ⟨habi, ?_⟩
@@ -483,7 +483,7 @@ theorem satStH_ek : BitVec.setWidth 64 (arg satStH 0) = 0x1000 := by decide +ker
 theorem satStH_h : BitVec.setWidth 64 (arg satStH 1) = 0x2000 := by decide +kernel
 
 theorem verifiedH : Verified X86.target Impl.MlKem.X86.encapsH (Proof.MlKem.Scrubbed.encapsHBodyContract X86.abi 88) := by
-  refine Piece.verified (((pieceH (L := L768) (by decide) (NoSp.of_all (by lit_decide))).pre_mono
+  refine Piece.verified (((pieceH (L := L768) (by decide) (NoSp.of_all (by lit_decide)) (by lit_decide)).pre_mono
     (fun _ h => (pre_ofH h).1) fun _ _ _ _ h => pub_ofH h).mono (fun _ _ _ h => h) fun s₀ s' hpre hq => ?_) ?_
   · obtain ⟨habi, -, -, s, hfin, hm, hax⟩ := hq
     refine ⟨habi, ?_⟩
@@ -618,7 +618,7 @@ def satMem : Mem := fun a =>
   if a = 0x5009 then 0x10 else if a = 0x500d then 0x20 else if a = 0x5012 then 1 else 0
 
 theorem verified : Verified X86.target Impl.MlKem.X86.decaps (Proof.MlKem.Scrubbed.decapsBodyContract X86.abi 88) := by
-  refine Piece.verified (((piece (L := L768) (by decide) (NoSp.of_all (by lit_decide))).pre_mono (fun _ h => pre_of h) fun _ _ _ _ h => pub_of h).mono
+  refine Piece.verified (((piece (L := L768) (by decide) (NoSp.of_all (by lit_decide)) (by lit_decide)).pre_mono (fun _ h => pre_of h) fun _ _ _ _ h => pub_of h).mono
     (fun _ _ _ h => h) fun s₀ s' h₀ hq => ?_) ?_
   · have hp := pre_of h₀
     obtain ⟨habi, -, -, s, hfin, hm, hax⟩ := hq
@@ -758,7 +758,7 @@ theorem pub_of {s₀ s₀' : State} (h : (Proof.MlKem.Scrubbed.keyGen1024BodyCon
 def satMem : Mem := fun a => if a = 0x5009 then 1 else if a = 0x500d then 0x10 else if a = 0x5012 then 1 else 0
 
 theorem verified : Verified X86.target Impl.MlKem1024.X86.keyGen (Proof.MlKem.Scrubbed.keyGen1024BodyContract X86.abi 88) := by
-  refine Piece.verified (((piece (L := L1024) (NoSp.of_all (by lit_decide))).pre_mono (fun _ h => pre_of h) fun _ _ _ _ h => pub_of h).mono
+  refine Piece.verified (((piece (L := L1024) (NoSp.of_all (by lit_decide)) (by lit_decide)).pre_mono (fun _ h => pre_of h) fun _ _ _ _ h => pub_of h).mono
     (fun _ _ _ h => h) fun s₀ s' h₀ hq => ?_) ?_
   · have hp := pre_of h₀
     obtain ⟨habi, -, -, s, hfin, hm, hax⟩ := hq
@@ -885,7 +885,7 @@ def satMem : Mem := fun a =>
   else 0
 
 theorem verified : Verified X86.target Impl.MlKem1024.X86.encaps (Proof.MlKem.Scrubbed.encaps1024BodyContract X86.abi 88) := by
-  refine Piece.verified (((piece (L := L1024) (by decide) (NoSp.of_all (by lit_decide))).pre_mono (fun _ h => pre_of h) fun _ _ _ _ h => pub_of h).mono
+  refine Piece.verified (((piece (L := L1024) (by decide) (NoSp.of_all (by lit_decide)) (by lit_decide)).pre_mono (fun _ h => pre_of h) fun _ _ _ _ h => pub_of h).mono
     (fun _ _ _ h => h) fun s₀ s' h₀ hq => ?_) ?_
   · obtain ⟨habi, -, -, s, hfin, hm, hax⟩ := hq
     refine ⟨habi, ?_⟩
@@ -990,7 +990,7 @@ theorem satStH1024_ek : BitVec.setWidth 64 (arg satStH1024 0) = 0x1000 := by dec
 theorem satStH1024_h : BitVec.setWidth 64 (arg satStH1024 1) = 0x2000 := by decide +kernel
 
 theorem verifiedH : Verified X86.target Impl.MlKem1024.X86.encapsH (Proof.MlKem.Scrubbed.encapsH1024BodyContract X86.abi 88) := by
-  refine Piece.verified (((pieceH (L := L1024) (by decide) (NoSp.of_all (by lit_decide))).pre_mono
+  refine Piece.verified (((pieceH (L := L1024) (by decide) (NoSp.of_all (by lit_decide)) (by lit_decide)).pre_mono
     (fun _ h => (pre_ofH h).1) fun _ _ _ _ h => pub_ofH h).mono (fun _ _ _ h => h) fun s₀ s' hpre hq => ?_) ?_
   · obtain ⟨habi, -, -, s, hfin, hm, hax⟩ := hq
     refine ⟨habi, ?_⟩
@@ -1126,7 +1126,7 @@ def satMem : Mem := fun a =>
   if a = 0x5009 then 0x10 else if a = 0x500d then 0x20 else if a = 0x5012 then 1 else 0
 
 theorem verified : Verified X86.target Impl.MlKem1024.X86.decaps (Proof.MlKem.Scrubbed.decaps1024BodyContract X86.abi 88) := by
-  refine Piece.verified (((piece (L := L1024) (by decide) (NoSp.of_all (by lit_decide))).pre_mono (fun _ h => pre_of h) fun _ _ _ _ h => pub_of h).mono
+  refine Piece.verified (((piece (L := L1024) (by decide) (NoSp.of_all (by lit_decide)) (by lit_decide)).pre_mono (fun _ h => pre_of h) fun _ _ _ _ h => pub_of h).mono
     (fun _ _ _ h => h) fun s₀ s' h₀ hq => ?_) ?_
   · have hp := pre_of h₀
     obtain ⟨habi, -, -, s, hfin, hm, hax⟩ := hq

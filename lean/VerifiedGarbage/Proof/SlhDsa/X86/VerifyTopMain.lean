@@ -278,6 +278,45 @@ theorem hash_ok (xs : List Impl.SlhDsa.X86.Shake.Arg) (dst : Impl.SlhDsa.X86.Sha
   dsimp only [Impl.SlhDsa.X86.Shake.hashM', stackUse]
   exact Nat.max_le.mpr ⟨Nat.zero_le _, h₂⟩
 
+theorem fp_list {is : List Instr} (h : is.all (fun i => !VG.X86.Taint.clobbers i .ebp) = true) :
+    noFp (.block is) = true :=
+  noFp_block h
+
+theorem set_fp {d : Reg} (hd : d ≠ .ebp) (a : Impl.SlhDsa.X86.Shake.Arg) :
+    ∀ i ∈ a.set d, VG.X86.Taint.clobbers i .ebp = false := by
+  cases a <;> simp only [Impl.SlhDsa.X86.Shake.Arg.set] <;> (try split) <;>
+    simp [Impl.SlhDsa.X86.scr, VG.X86.Taint.clobbers, VG.X86.Taint.dst, hd]
+
+theorem setArgs_fp (as : List (Reg × Impl.SlhDsa.X86.Shake.Arg)) (h : ∀ x ∈ as, x.1 ≠ .ebp) :
+    noFp (.block (Impl.SlhDsa.X86.Shake.setArgs as)) = true := noFp_of_instrs fun i hi => by
+  simp only [VG.instrs, Impl.SlhDsa.X86.Shake.setArgs, List.mem_flatMap] at hi
+  obtain ⟨⟨d, a⟩, hm, hi⟩ := hi
+  exact set_fp (h _ hm) a i hi
+
+theorem absorb_fp : noFp Impl.Sha3.X86.Stream.absorb = true := by lit_decide
+theorem pad_fp : noFp Impl.Sha3.X86.Stream.pad = true := by lit_decide
+theorem squeeze_fp : noFp Impl.Sha3.X86.Stream.squeeze = true := by lit_decide
+
+theorem kabs_fp (a b c : Impl.SlhDsa.X86.Shake.Arg) : noFp (Impl.SlhDsa.X86.Shake.kabs a b c) = true :=
+  noFp_seq (noFp_seq (setArgs_fp _ (by simp)) (noFp_frame rfl (noFp_call absorb_fp) rfl)) (by kernel_rfl)
+
+theorem kpad_fp (a : Impl.SlhDsa.X86.Shake.Arg) : noFp (Impl.SlhDsa.X86.Shake.kpad a) = true :=
+  noFp_seq (setArgs_fp _ (by simp)) (Fp.callWith pad_fp)
+
+theorem ksqz_fp (a : Impl.SlhDsa.X86.Shake.Arg) (n : Nat) : noFp (Impl.SlhDsa.X86.Shake.ksqz a n) = true :=
+  noFp_seq (noFp_seq (setArgs_fp _ (by simp)) (Fp.callWith squeeze_fp)) (by kernel_rfl)
+
+theorem fold_fp {base : Prog isa} (hb : noFp base = true) :
+    ∀ l : List (Impl.SlhDsa.X86.Shake.Arg × Nat),
+      noFp (l.foldr (fun (x, i) c => .seq (Impl.SlhDsa.X86.Shake.kabs x (.imm p.n) (.imm (p.n * i))) c) base) = true
+  | [] => hb
+  | (_, _) :: l => noFp_seq (kabs_fp _ _ _) (fold_fp hb l)
+
+theorem hash_fp (xs : List Impl.SlhDsa.X86.Shake.Arg) (dst : Impl.SlhDsa.X86.Shake.Arg) (len : Nat) :
+    noFp (Impl.SlhDsa.X86.Shake.hashM' p xs dst len) = true :=
+  noFp_seq (fp_list (by kernel_rfl)) (fold_fp (p := p) (noFp_seq (kabs_fp _ _ _) (noFp_seq (kabs_fp _ _ _)
+    (noFp_seq (kabs_fp _ _ _) (noFp_seq (kpad_fp _) (ksqz_fp _ _))))) xs.zipIdx)
+
 /-- The blocks of `verify`, each of which writes no `esp`. -/
 structure Blocks (p : Params) : Prop where
   pro : NoSp (.block (Impl.SlhDsa.X86.Verify.verifyPro p))
@@ -286,11 +325,18 @@ structure Blocks (p : Params) : Prop where
   l1 : NoSp (.block (l1I p))
   l3 : NoSp (.block (l3I p))
   cmp : NoSp (.block (cmpI p))
+  fpPro : noFp (.block (Impl.SlhDsa.X86.Verify.verifyPro p)) = true
+  fpD1 : noFp (.block (d1I p)) = true
+  fpD3 : noFp (.block (d3I p)) = true
+  fpL1 : noFp (.block (l1I p)) = true
+  fpL3 : noFp (.block (l3I p)) = true
+  fpCmp : noFp (.block (cmpI p)) = true
 
 theorem blocks (hP : PSV p) : Blocks p := by
   rcases hP with (rfl | rfl | rfl) | rfl <;>
     exact ⟨nosp_list (by kernel_rfl), nosp_list (by kernel_rfl), nosp_list (by kernel_rfl),
-      nosp_list (by kernel_rfl), nosp_list (by kernel_rfl), nosp_list (by kernel_rfl)⟩
+      nosp_list (by kernel_rfl), nosp_list (by kernel_rfl), nosp_list (by kernel_rfl), by kernel_rfl, by kernel_rfl,
+      by kernel_rfl, by kernel_rfl, by kernel_rfl, by kernel_rfl⟩
 
 theorem tail_nosp (hP : PSV p) {f : Impl.SlhDsa.X86.Shake.Fns} {g : Impl.SlhDsa.X86.Verify.VFns}
     (hspF : NoSp (Impl.SlhDsa.X86.Verify.forsPk p f)) (hspX : NoSp (Impl.SlhDsa.X86.Verify.xmssPk p f)) :
@@ -304,6 +350,19 @@ theorem body_nosp (hP : PS3 p) {f : Impl.SlhDsa.X86.Shake.Fns} {g : Impl.SlhDsa.
     (hspF : NoSp (Impl.SlhDsa.X86.Verify.forsPk p f)) (hspX : NoSp (Impl.SlhDsa.X86.Verify.xmssPk p f)) :
     NoSp (Impl.SlhDsa.X86.Verify.verifyBody p f g) :=
   NoSp.seq (blocks hP.psv).pro (NoSp.seq (hash_ok _ _ _).1 (tail_nosp hP.psv hspF hspX))
+
+theorem tail_fp (hP : PSV p) {f : Impl.SlhDsa.X86.Shake.Fns} {g : Impl.SlhDsa.X86.Verify.VFns}
+    (hspF : noFp (Impl.SlhDsa.X86.Verify.forsPk p f) = true) (hspX : noFp (Impl.SlhDsa.X86.Verify.xmssPk p f) = true) :
+    noFp (Impl.SlhDsa.X86.Verify.verifyTail p f g) = true := by
+  have hb := blocks hP
+  exact noFp_seq hb.fpD1 (noFp_seq (Fp.callWith hspF)
+    (noFp_seq hb.fpD3 (noFp_seq (noFp_loop (noFp_seq hb.fpL1 (noFp_seq (Fp.callWith hspX) hb.fpL3)))
+      (noFp_seq hb.fpCmp (noFp_ite (fp_list (by kernel_rfl)) (fp_list (by kernel_rfl)))))))
+
+theorem body_fp (hP : PS3 p) {f : Impl.SlhDsa.X86.Shake.Fns} {g : Impl.SlhDsa.X86.Verify.VFns}
+    (hspF : noFp (Impl.SlhDsa.X86.Verify.forsPk p f) = true) (hspX : noFp (Impl.SlhDsa.X86.Verify.xmssPk p f) = true) :
+    noFp (Impl.SlhDsa.X86.Verify.verifyBody p f g) = true :=
+  noFp_seq (blocks hP.psv).fpPro (noFp_seq (hash_fp _ _ _) (tail_fp hP.psv hspF hspX))
 
 theorem body_su {f : Impl.SlhDsa.X86.Shake.Fns} {g : Impl.SlhDsa.X86.Verify.VFns}
     (hsuF : stackUse (Impl.SlhDsa.X86.Verify.forsPk p f) ≤ 64)
@@ -331,6 +390,10 @@ theorem verify_eq (p : Params) (f : Impl.SlhDsa.X86.Shake.Fns) (g : Impl.SlhDsa.
 theorem innerB_nosp {b : Prog isa} (hb : NoSp b) : NoSp (innerB p b) :=
   NoSp.seq (nosp_list (by kernel_rfl)) (NoSp.ite (NoSp.seq (nosp_list (by kernel_rfl))
     (NoSp.ite hb (nosp_list (by kernel_rfl)))) (nosp_list (by kernel_rfl)))
+
+theorem innerB_fp {b : Prog isa} (hb : noFp b = true) : noFp (innerB p b) = true :=
+  noFp_seq (fp_list (by kernel_rfl)) (noFp_ite (noFp_seq (fp_list (by kernel_rfl))
+    (noFp_ite hb (fp_list (by kernel_rfl)))) (fp_list (by kernel_rfl)))
 
 theorem inner_nosp (hP : PS3 p) {f : Impl.SlhDsa.X86.Shake.Fns} {g : Impl.SlhDsa.X86.Verify.VFns}
     (hspF : NoSp (Impl.SlhDsa.X86.Verify.forsPk p f)) (hspX : NoSp (Impl.SlhDsa.X86.Verify.xmssPk p f)) :
@@ -365,11 +428,11 @@ theorem Ctx.leafEnd {s₀ s : State} (hc : Ctx p s₀ s) : LeafEnd s₀ (W p s�
   ⟨hc.fr, by rw [hc.sp, Proof.MlKem.X86.P0_esp], by rw [hc.rd]; exact (pushed_rd _ _).symm,
     by rw [hc.wr, Proof.MlKem.X86.P0_wr]⟩
 
-theorem leaf_piece {b : Prog isa} (hP : PSV p) (hsp : NoSp b)
+theorem leaf_piece {b : Prog isa} (hP : PSV p) (hsp : NoSp b) (hfp : noFp b = true)
     (hb : Piece (BPre p) (VPub p) (fun s₀ s => Ctx p s₀ s) (Out p) b) :
     Piece (Ent p) (VPub p) (fun s₀ s => s = s₀) (fun s₀ s' => LeafPost (Out p s₀) s₀ s')
       (Impl.MlKem.X86.leaf (innerB p b)) :=
-  Piece.leaf (W p) (innerB_nosp hsp) (fun s₀ h => ⟨by have := h.sp; have := vstk_ge p; show 16 ≤ (s₀.gpr .esp).toNat; omega,
+  Piece.leaf (W p) (innerB_nosp hsp) (innerB_fp hfp) (fun s₀ h => ⟨by have := h.sp; have := vstk_ge p; show 16 ≤ (s₀.gpr .esp).toNat; omega,
       by have := h.spA; show (s₀.gpr .esp).toNat + 4 ≤ 2 ^ 32; omega⟩)
     (fun _ h => h.wApart) (fun _ _ _ _ hq => hq.esp)
     ((inner_piece hP hb).mono (fun _ _ _ h => h) fun _ _ _ h => ⟨h.1.leafEnd, h⟩)
@@ -391,12 +454,12 @@ theorem sat (hP : PSV p) : ∃ s, (verifyContract p X86.abi (vstk p)).pre s := b
 
 /-- `verifyWith` around any body that computes the result meets
 `verifyContract` with `vstk p` bytes of stack. -/
-theorem verifyWith_verified {b : Prog isa} (hP : PSV p) (hsp : NoSp b)
+theorem verifyWith_verified {b : Prog isa} (hP : PSV p) (hsp : NoSp b) (hfp : noFp b = true)
     (hb : Piece (BPre p) (VPub p) (fun s₀ s => Ctx p s₀ s) (Out p) b) :
     Verified X86.target (Impl.SlhDsa.X86.Verify.verifyWith p b) (verifyContract p X86.abi (vstk p)) := by
   rw [verifyWith_eq]
   have h92 := vstk_ge p
-  refine Piece.verified (((leaf_piece hP hsp hb).pre_mono
+  refine Piece.verified (((leaf_piece hP hsp hfp hb).pre_mono
     (fun _ h => ⟨vPre_of (by omega) h, hP⟩) fun _ _ _ _ h => vpub_of h).mono (fun _ _ _ h => h)
     fun s₀ s' h₀ hq => ?_) (sat hP)
   have he : Ent p s₀ := ⟨vPre_of (by omega) h₀, hP⟩
@@ -417,9 +480,10 @@ theorem verify_verified (hP : PS3 p) {f : Impl.SlhDsa.X86.Shake.Fns} {g : Impl.S
     (hvF : Verified X86.target (Impl.SlhDsa.X86.Verify.forsPk p f) (forsPkContract p stk))
     (hspF : NoSp (Impl.SlhDsa.X86.Verify.forsPk p f)) (hsuF : stackUse (Impl.SlhDsa.X86.Verify.forsPk p f) ≤ stk)
     (hvX : Verified X86.target (Impl.SlhDsa.X86.Verify.xmssPk p f) (xmssPkContract p stk))
-    (hspX : NoSp (Impl.SlhDsa.X86.Verify.xmssPk p f)) (hsuX : stackUse (Impl.SlhDsa.X86.Verify.xmssPk p f) ≤ stk) :
+    (hspX : NoSp (Impl.SlhDsa.X86.Verify.xmssPk p f)) (hsuX : stackUse (Impl.SlhDsa.X86.Verify.xmssPk p f) ≤ stk)
+    (hfpF : noFp (Impl.SlhDsa.X86.Verify.forsPk p f) = true) (hfpX : noFp (Impl.SlhDsa.X86.Verify.xmssPk p f) = true) :
     Verified X86.target (Impl.SlhDsa.X86.Verify.verify p f g) (verifyContract p X86.abi 92) := by
   rw [← vstk_shake hP.fam]
-  exact verifyWith_verified hP.psv (body_nosp hP hspF hspX) (body_piece hP hstk hvF hspF hsuF hvX hspX hsuX)
+  exact verifyWith_verified hP.psv (body_nosp hP hspF hspX) (body_fp hP hfpF hfpX) (body_piece hP hstk hvF hspF hsuF hvX hspX hsuX)
 
 end VG.Proof.SlhDsa.X86.VerifyTop

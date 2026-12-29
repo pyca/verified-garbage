@@ -8,7 +8,7 @@ vg_mldsa_norm_lt:
 	push ebx
 	push esi
 	push edi
-	push ebp
+	push edi
 	mov esi, DWORD PTR [esp+20]
 	mov ebx, DWORD PTR [esp+24]
 	mov edi, -1
@@ -30,7 +30,6 @@ vg_mldsa_norm_lt:
 	and eax, 1
 	mov esi, DWORD PTR [esp+8]
 	mov edi, DWORD PTR [esp+4]
-	mov ebp, DWORD PTR [esp]
 	pop ebx
 	pop ebx
 	pop ebx

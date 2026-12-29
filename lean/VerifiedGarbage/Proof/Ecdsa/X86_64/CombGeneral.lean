@@ -129,9 +129,9 @@ theorem apart_hW4 : ∀ i ∈ [K, D, E, FLAG], ∀ w ∈ hW c, c.sl i + 8 * c.n 
 need of their `[k]G`. -/
 def GMulSrc (c : Cfg) (gm : Prog isa) (src : Nat) : Prop :=
   ∀ {s₀ : State} {base : Addr} {g : Reg → BitVec 64} {s : State}, Scr s base size → Fixed c base g s.mem →
-    TblsHeld c s₀ s₀.wr → (⟨base, size⟩ : Region) ∈ s₀.wr →
+    TblsHeld c s₀ s₀.wr → Begins s₀.wr base wide →
     (∀ r ∈ Abi.constRegions (fun n => s₀.syms n) c.combConsts, r ∈ s.rd) → s.syms = s₀.syms →
-    Unch base [(0, size)] s₀.mem s.mem →
+    Unch base [(0, wide)] s₀.mem s.mem →
     WP isa gm.inline s fun s' =>
       KeepRegs (powClob c.n) s s' ∧ Unch base (hW c) s.mem s'.mem ∧
       ModOkW c.MP' size c.C.p s'.mem base ∧
@@ -141,9 +141,9 @@ def GMulSrc (c : Cfg) (gm : Prog isa) (src : Nat) : Prop :=
 
 /-- `[k]G` from `K`, for the signature: a `GMul` that makes the table of bits itself. -/
 theorem GMulSrc.gMul {gm : Prog isa} (h : GMulSrc c gm K) : GMul c true gm.inline (hW c) :=
-  ⟨fixedOk_hW, apart_hW4, fun hp s hS =>
-    WP.mono (h hS.scr hS.fixed hp.tbls (by rw [hp.wr]; simp) (fun r hr => by rw [hS.rd, hp.rd]; simp [hr])
-      hS.syms hS.unch)
+  ⟨by decide, fixedOk_hW, apart_hW4, fun hp s hS =>
+    WP.mono (h hS.scr hS.fixed hp.tbls (.of_mem (by rw [hp.wr]; simp)) (fun r hr => by rw [hS.rd, hp.rd]; simp [hr])
+      hS.syms (hS.unch.cover (by decide)))
       fun s' ⟨K', U', M', L', R'⟩ => ⟨K', U', M', L', fun _ h => by
         rw [← hS.k]; exact R' (by rw [hS.k]; exact h)⟩⟩
 
@@ -169,6 +169,6 @@ theorem signGM_ok (hc : BaseCfgOk c) (hC : Law c.C) {gm : Prog isa} (hgm : GMulS
   rw [signTail_eq] at h
   simp only [keepsXCode, Bool.and_eq_true] at h
   exact stage₁ hc (Or.inr (Or.inr rfl)) hp.setup fun _ S₁ => stage₂ hc hgm.gMul (hgm.gMul.keepsOut h.1) (signRest_x h.2).1 hp rfl S₁
-    fun _ S₂ => stage₃ hc S₂ (signRest_x h.2).2.1 fun _ S₃ => stage₄ hc hC hp rfl S₃ (signRest_x h.2).2.2
+    fun _ S₂ => stage₃ hc S₂ (signRest_x h.2).2.1 fun _ S₃ => stage₄ hc hC (by decide) hp rfl S₃ (signRest_x h.2).2.2
 
 end VG.Proof.Ecdsa.X86_64

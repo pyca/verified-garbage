@@ -10,15 +10,15 @@ vg_p384_sel_x8_ifma:
 	vpbroadcastq zmm5, QWORD PTR [rbx]
 	vpbroadcastq zmm7, QWORD PTR [rbx+24]
 	vpblendmq zmm5 {k7}, zmm5, zmm7
-	vmovdqu64 zmm6, ZMMWORD PTR [rdi+7936]
+	vmovdqu64 zmm6, ZMMWORD PTR [r10+384]
 	vprolvq zmm5, zmm5, zmm6
 	vpsllq zmm17, zmm5, 43
 	vpsraq zmm17, zmm17, 63
-	vpbroadcastq zmm8, QWORD PTR [rdi+8000]
+	vpbroadcastq zmm8, QWORD PTR [r10+448]
 	vpternlogq zmm5, zmm17, zmm8, 210
 	vpsllq zmm16, zmm5, 47
 	vpsraq zmm16, zmm16, 63
-	vpbroadcastq zmm9, QWORD PTR [rdi+8008]
+	vpbroadcastq zmm9, QWORD PTR [r10+456]
 	vpandq zmm11, zmm5, zmm9
 	vpsrlq zmm12, zmm11, 3
 	vpsrlq zmm13, zmm11, 6
@@ -27,9 +27,9 @@ vg_p384_sel_x8_ifma:
 	vporq zmm11, zmm11, zmm14
 	vpsllq zmm12, zmm11, 1
 	vpsllq zmm13, zmm11, 33
-	vpbroadcastq zmm4, QWORD PTR [rdi+8016]
+	vpbroadcastq zmm4, QWORD PTR [r10+464]
 	vpternlogq zmm4, zmm12, zmm13, 224
-	vpbroadcastq zmm15, QWORD PTR [rdi+8024]
+	vpbroadcastq zmm15, QWORD PTR [r10+472]
 	vporq zmm4, zmm4, zmm15
 	vmovdqu64 zmm0, ZMMWORD PTR [rdx]
 	vmovdqu64 zmm1, ZMMWORD PTR [rdx+64]
@@ -121,7 +121,7 @@ vg_p384_sel_x8_ifma:
 	vpermt2d zmm7, zmm4, zmm8
 	vpternlogq zmm5, zmm7, zmm16, 216
 	vpblendmq zmm25 {k7}, zmm0, zmm5
-	vpbroadcastq zmm15, QWORD PTR [rdi+8032]
+	vpbroadcastq zmm15, QWORD PTR [r10+480]
 	vpandq zmm0, zmm20, zmm15
 	vpsrlq zmm1, zmm20, 48
 	vpsllq zmm27, zmm21, 16

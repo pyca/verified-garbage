@@ -155,7 +155,7 @@ theorem fixedOk_pwW : FixedOk c (pwW c) := by
 
 /-- The inversions' working area is in the working space. -/
 theorem pwA_le (h7 : c.n < 10) : bitsAt c.n 3 + (64 * c.n + 64) ≤ size := by
-  simp only [bitsAt_eq]; show _ ≤ 8192
+  simp only [bitsAt_eq]; show _ ≤ 6784
   have : 8 * c.n * 45 ≤ 8 * 9 * 45 := Nat.mul_le_mul_right _ (by omega_arith)
   omega_arith
 
@@ -196,7 +196,7 @@ theorem invLay_of (hc : BaseCfgOk c) (h6 : c.n ≤ 9) (h4 : 4 ≤ c.n) {M : Mod}
   have hjm45 : jm < 45 := by rcases hjm with rfl | rfl | rfl <;> decide
   have hb45 : base < 45 := by rcases hb with rfl | rfl | rfl <;> decide
   have hT : bitsAt c.n 3 + invTbl c.n ≤ size := by
-    simp only [bitsAt_eq, invTbl]; show _ ≤ 8192
+    simp only [bitsAt_eq, invTbl]; show _ ≤ 6784
     have : 8 * c.n * 45 ≤ 8 * 9 * 45 := Nat.mul_le_mul_right _ (by omega_arith)
     omega_arith
   have below : ∀ {i}, i < 45 → i ≠ TMP → c.sl i + 8 * c.n ≤ bitsAt c.n 3 := fun hi hT => by
@@ -327,7 +327,7 @@ theorem invSaved_slots (h6 : 6 ≤ c.n) :
 
 theorem invSaved_spill (hc : BaseCfgOk c) : Spill.Slots c.invSaved := by
   have := sl_le c hc.n10 (i := PT) (by decide)
-  have hsz : size = 8192 := rfl
+  have hsz : size = 6784 := rfl
   refine ⟨fun p hp => ?_, ?_⟩
   · simp only [Cfg.invSaved, Cfg.saved, List.map_cons, List.map_nil, List.mem_cons,
       List.not_mem_nil, or_false] at hp
@@ -350,7 +350,7 @@ theorem invFn_ok (hc : BaseCfgOk c) (h6 : 6 ≤ c.n) {body : Prog isa} {base : A
       KeepRegs (invClob c.n) s s' ∧ Unch base (pwW c) s.mem s'.mem ∧ Q s'.mem := by
   have h7 := hc.n10
   have hn := hs.nowrap
-  have hsz : size = 8192 := rfl
+  have hsz : size = 6784 := rfl
   have hpt := sl_le c h7 (i := PT) (by decide)
   have hsl := invSaved_slots (c := c) h6
   rw [show c.invFn body = c.invFnS body from ite_eq_right_of_eq_false _ _ (eq_false (by omega_arith))]
@@ -360,7 +360,7 @@ theorem invFn_ok (hc : BaseCfgOk c) (h6 : 6 ≤ c.n) {body : Prog isa} {base : A
   refine WP.seq (WP.mono (Spill.save_ok .rdi c.invSaved s fun p hp => ?_) fun s₁ ⟨g₁, rd₁, wr₁, m₁⟩ => ?_)
   · rw [hs.rdi]
     have := (hsl p hp).2
-    exact ⟨_, hs.wr, Offset.contains_base base (by omega_arith) (by omega_arith)⟩
+    exact hs.wr.inRegions (Offset.contains_base base (by omega_arith) (by omega_arith))
   rw [hs.rdi] at m₁
   have U₁ : Unch base (slW c [PT]) s.mem s₁.mem := m₁ ▸ saveMem_unch _ _ _ _ hsl (by omega_arith)
   have sv₁ : Spill.Saved s₁.mem base s.gpr c.invSaved :=
@@ -380,7 +380,7 @@ theorem invFn_ok (hc : BaseCfgOk c) (h6 : 6 ≤ c.n) {body : Prog isa} {base : A
     fun s' ⟨gs, go, ms, rds, wrs⟩ => ?_
   · rw [rdi₂, K₂.wr, wr₁]
     have := (hsl p hp).2
-    exact ⟨_, List.mem_append_right _ hs.wr, Offset.contains_base base (by omega_arith) (by omega_arith)⟩
+    exact (hs.wr.append _).inRegions (Offset.contains_base base (by omega_arith) (by omega_arith))
   have hsv : c.invSaved.map Prod.fst = Cfg.saved.map Prod.fst := by
     simp [Cfg.invSaved, Cfg.saved]
   rw [hsv] at gs go

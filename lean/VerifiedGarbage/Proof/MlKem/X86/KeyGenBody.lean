@@ -915,10 +915,10 @@ theorem body_piece [GOK L] [PrfOK L] [KgRowOK L] [FinOK L] :
       fun e => absurd (h.acc.symm.trans e) (by decide), fun _ _ h => absurd h (Nat.not_lt_zero _)⟩)
     fun _ _ _ h => h
 
-theorem piece [GOK L] [PrfOK L] [KgRowOK L] [FinOK L] (hsp : NoSp (kgBody L)) :
+theorem piece [GOK L] [PrfOK L] [KgRowOK L] [FinOK L] (hsp : NoSp (kgBody L)) (hfp : noFp (kgBody L) = true) :
     Piece (TPre (Y L)) (TPub (Y L) (lk L)) (fun s₀ s => s = s₀) (fun s₀ s' => LeafPost (Done L s₀) s₀ s')
       (leaf (kgBody L)) :=
-  topLeaf hsp (body_piece.mono (fun _ _ _ h => h) fun _ _ _ h => ⟨h.ctx, h⟩)
+  topLeaf hsp hfp (body_piece.mono (fun _ _ _ h => h) fun _ _ _ h => ⟨h.ctx, h⟩)
 
 /-- Every sample, within one bound. -/
 theorem samples {s₀ s : State} (h : Done L s₀ s) (e : accV L s₀ s = 1) :

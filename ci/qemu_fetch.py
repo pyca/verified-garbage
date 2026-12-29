@@ -15,6 +15,8 @@ import sys
 import tomllib
 import urllib.request
 
+import github_release
+
 PINS = Path(__file__).resolve().parent / "qemu.toml"
 
 # The suffix of the release's assets built for each host (`platform.machine()`).
@@ -42,8 +44,7 @@ def main(argv):
         sys.exit(__doc__)
     guest, directory = argv
     url, sha256 = pin(guest, platform.machine())
-    with urllib.request.urlopen(url) as response:
-        data = response.read()
+    data = github_release.read(urllib.request.Request(url))
     digest = hashlib.sha256(data).hexdigest()
     if digest != sha256:
         sys.exit(f"{url}: SHA-256 {digest}, but ci/qemu.toml pins {sha256}")

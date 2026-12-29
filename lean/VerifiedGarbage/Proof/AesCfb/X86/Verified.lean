@@ -308,6 +308,9 @@ theorem stack : stackUse (encryptChain c) = 0 := by rcases of_cases h with rfl |
 theorem spSafe : (encryptChain c).all (fun i => !isa.writesSp i) = true := by
   rcases of_cases h with rfl | rfl <;> exact Code.all_of_spTest (by lit_decide)
 
+/-- No instruction of it writes `ebp`. -/
+theorem fp : noFp (encryptChain c) = true := by rcases of_cases h with rfl | rfl <;> lit_decide
+
 end
 
 end VG.Proof.AesCfb.X86.Chained
@@ -818,6 +821,9 @@ theorem stack : stackUse decryptNi = 0 := by lit_decide
 
 theorem spSafe : decryptNi.all (fun i => !isa.writesSp i) = true := Code.all_of_spTest (by lit_decide)
 
+/-- No instruction of it writes `ebp`. -/
+theorem fp : noFp decryptNi = true := by lit_decide
+
 end VG.Proof.AesCfb.X86.NiDec
 
 end
@@ -921,6 +927,12 @@ theorem encryptCode_spSafe (v : BlocksImpl) : (encryptCode v).all (fun i => !isa
   · exact Chained.spSafe h
   · exact encrypt_spSafe v
 
+/-- No instruction of `encryptCode v`, or of the block function it calls, writes `ebp`. -/
+theorem encryptCode_fp (v : BlocksImpl) : noFp (encryptCode v) = true := by
+  rcases encryptCode_cases v with ⟨c, h, e⟩ | e <;> rw [e]
+  · exact Chained.fp h
+  · exact Proof.AesCbc.X86.ends_fp (mid := .loop (body v.enc encPost) .ne) (by simpa [noFp, Code.all] using encBody_fp v) (by decide)
+
 /-- The shared contract of decryption, from the code's own
 (`modeX86 (cfbMode false)`). -/
 theorem decrypt_implies :
@@ -977,5 +989,12 @@ theorem decryptCode_spSafe (v : BlocksImpl) : (decryptCode v).all (fun i => !isa
   split
   · exact NiDec.spSafe
   · exact framed_spSafe _ _ v.encSpSafe
+
+/-- No instruction of `decryptCode v`, or of the block function it calls, writes `ebp`. -/
+theorem decryptCode_fp (v : BlocksImpl) : noFp (decryptCode v) = true := by
+  unfold decryptCode
+  split
+  · exact NiDec.fp
+  · exact Proof.AesCbc.X86.Groups.framed_fp _ _ v.encFp
 
 end VG.Proof.AesCfb.X86

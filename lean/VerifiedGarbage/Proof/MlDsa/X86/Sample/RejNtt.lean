@@ -1262,7 +1262,7 @@ theorem main_piece : Piece (Pre L) Pub (fun s₀ s => s = P0 s₀) Fin
 
 theorem piece : Piece (Pre L) Pub (fun s₀ s => s = s₀) (fun s₀ s' => LeafPost (Fin s₀) s₀ s')
     Impl.MlDsa.X86.Sample.rejNTT :=
-  Piece.leaf L.W (NoSp.of_all (by decide +kernel)) (fun _ hp => ⟨by have := hp.sp; omega_arith, by have := hp.sp'; omega_arith⟩)
+  Piece.leaf L.W (NoSp.of_all (by decide +kernel)) (by lit_decide) (fun _ hp => ⟨by have := hp.sp; omega_arith, by have := hp.sp'; omega_arith⟩)
     (fun _ hp => hp.hW) (fun _ _ _ _ hq => hq.1.1)
     (main_piece.mono (fun _ _ _ h => h) fun _ _ _ h => ⟨⟨h.frame, h.esp, h.rd, h.wr⟩, h⟩)
 

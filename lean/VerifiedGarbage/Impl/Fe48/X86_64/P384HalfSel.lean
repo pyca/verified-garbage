@@ -13,7 +13,7 @@ undoes.
 
 The tables are stored by columns of words: comb `c` at `3072 c`, its column `l` (word `l` of `x`, or word `l - 6` of `y`)
 at `256 l`, entry `e`'s at `8 e`. A selection chooses one coordinate of one leaf, for four rounds of each of two combs, into
-the limbs in `zmm0`-`zmm7`, for `y` negated as `2p - y`. Its constants are words of the working space, from `SC`. No
+the limbs in `zmm0`-`zmm7`, for `y` negated as `2p - y`. Its constants are words of the static at `r10`, from `SC`. No
 instruction writes `zmm10`, which the curves' entries keep. Nothing here is trusted: `Proof/Fe48/X86_64/P384HalfComb.lean` has
 the proof.
 -/
@@ -49,7 +49,7 @@ open VG.Impl.Fe48.X86_64.P384.CombSel (tl twoP)
 
 /-- Where the constants are: the lanes' rotations (a row), then words: the masks of the digits' teeth and of their four low
 teeth, of the index's doubleword pair, bit 32, the mask of 48 bits, and `2p`'s limbs. -/
-def SC : Nat := 7936
+def SC : Nat := 384
 def K01 : Nat := SC + 64
 def K4 : Nat := SC + 72
 def CIDX : Nat := SC + 80
@@ -62,7 +62,7 @@ def consts (p : Nat) : List Nat :=
   [0, 63, 62, 61, 0, 63, 62, 61, 0x11111, 0x1111, 0x1E + 0x1E * 2 ^ 32, 2 ^ 32, 2 ^ 48 - 1] ++ twoP p
 
 /-- Where the scalar's bits are. -/
-def BOFF : Nat := 1696
+def BOFF : Nat := 736
 
 def bc (d : Nat) (b : Reg) (o : Nat) : Instr := .emem .vpbroadcastq (vreg d) (at_ b o)
 
@@ -70,23 +70,23 @@ def bc (d : Nat) (b : Reg) (o : Nat) : Instr := .emem .vpbroadcastq (vreg d) (at
 and the mask `k7` of quadwords 4 to 7. -/
 def digits : List Instr :=
   [.mov32 .rax (.imm 240), .kmovwK .k7 .rax, bc 5 .rbx 0, bc 7 .rbx 24, .vpblendmq (vreg 5) .k7 (vreg 5) (vreg 7),
-    .e5Load (vreg 6) (at_ .rdi SC), .zop (.vprolvq .xmm5 .xmm5 .xmm6),
+    .e5Load (vreg 6) (at_ .r10 SC), .zop (.vprolvq .xmm5 .xmm5 .xmm6),
     -- `m`: all ones where the top tooth is set
     .e5op (.shift .vpsllq (vreg 17) (vreg 5) 43), .e5op (.vpsraq (vreg 17) (vreg 17) 63),
     -- the five low teeth complemented where it is clear
-    bc 8 .rdi K01, .e5op (.vpternlogq (vreg 5) (vreg 17) (vreg 8) (tl fun a b c => a ^^ (!b && c))),
+    bc 8 .r10 K01, .e5op (.vpternlogq (vreg 5) (vreg 17) (vreg 8) (tl fun a b c => a ^^ (!b && c))),
     -- tooth 4 (at 16)
     .e5op (.shift .vpsllq (vreg 16) (vreg 5) 47), .e5op (.vpsraq (vreg 16) (vreg 16) 63),
     -- teeth 3:0 gathered (and bits above them)
-    bc 9 .rdi K4, .e5op (.bin .vpandq (vreg 11) (vreg 5) (vreg 9)),
+    bc 9 .r10 K4, .e5op (.bin .vpandq (vreg 11) (vreg 5) (vreg 9)),
     .e5op (.shift .vpsrlq (vreg 12) (vreg 11) 3), .e5op (.shift .vpsrlq (vreg 13) (vreg 11) 6),
     .e5op (.shift .vpsrlq (vreg 14) (vreg 11) 9),
     .e5op (.vpternlogq (vreg 11) (vreg 12) (vreg 13) (tl fun a b c => a || b || c)),
     .e5op (.bin .vporq (vreg 11) (vreg 11) (vreg 14)),
     -- the doubleword pair (2 e, 2 e + 1)
     .e5op (.shift .vpsllq (vreg 12) (vreg 11) 1), .e5op (.shift .vpsllq (vreg 13) (vreg 11) 33),
-    bc 4 .rdi CIDX, .e5op (.vpternlogq (vreg 4) (vreg 12) (vreg 13) (tl fun a b c => a && (b || c))),
-    bc 15 .rdi ONE32, .e5op (.bin .vporq (vreg 4) (vreg 4) (vreg 15))]
+    bc 4 .r10 CIDX, .e5op (.vpternlogq (vreg 4) (vreg 12) (vreg 13) (tl fun a b c => a && (b || c))),
+    bc 15 .r10 ONE32, .e5op (.bin .vporq (vreg 4) (vreg 4) (vreg 15))]
 
 /-- Column `l` of both combs, chosen into `zmm r`. -/
 def column (l r : Nat) : List Instr :=
@@ -114,12 +114,12 @@ def limb (j : Nat) : List Instr :=
 /-- Limb `j` of coordinate `y`: `2p - y`'s where `zmm17` is all ones. -/
 def limbN (a j : Nat) : List Instr :=
   limb j ++ if a = 0 then [] else
-    [bc 27 .rdi (TWOP j), .e5op (.bin .vpsubq (vreg 27) (vreg 27) (vreg j)),
+    [bc 27 .r10 (TWOP j), .e5op (.bin .vpsubq (vreg 27) (vreg 27) (vreg j)),
       .e5op (.vpternlogq (vreg j) (vreg 27) (vreg 17) (tl fun a b c => if c then b else a))]
 
 /-- The selection of coordinate `a` (`x`, or `y` for `a = 1`) of a leaf, its bits at `rbx` and its table at `rdx`. -/
 def selBody (a : Nat) : List Instr :=
-  digits ++ (List.range 6).flatMap (fun w => column (6 * a + w) (20 + w)) ++ [bc 15 .rdi M48] ++ (List.range 8).flatMap (limbN a)
+  digits ++ (List.range 6).flatMap (fun w => column (6 * a + w) (20 + w)) ++ [bc 15 .r10 M48] ++ (List.range 8).flatMap (limbN a)
 
 /-- Coordinate `a` of leaf `i` into `zmm0`-`zmm7`, with the tables at `r9`. -/
 def sel (a i : Nat) : Prog isa :=

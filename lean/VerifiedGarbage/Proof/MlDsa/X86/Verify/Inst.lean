@@ -1341,7 +1341,7 @@ theorem body_piece : Piece Pre Pub (fun s₀ s => s = P0 s₀)
 
 theorem piece : Piece Pre Pub (fun s₀ s => s = s₀)
     (fun s₀ s' => LeafPost (fun s => TB s₀ s ∧ s.gpr .eax = res s₀) s₀ s') Impl.MlDsa.X86.Pack.hintBitUnpack :=
-  Piece.leaf W (NoSp.of_all (by decide +kernel)) (fun _ hp => ⟨hp.sp, by have := hp.sp'; omega_using [this]⟩)
+  Piece.leaf W (NoSp.of_all (by decide +kernel)) (by lit_decide) (fun _ hp => ⟨hp.sp, by have := hp.sp'; omega_using [this]⟩)
     (fun _ hp => hp.hW) (fun _ _ _ _ hq => hq.e0) body_piece
 
 /-- The spec, as the result. -/
@@ -1438,11 +1438,11 @@ theorem yr_n (ℓ : Nat) : (YR ℓ).n = 3 := rfl
 abbrev VR (ℓ : Nat) := Piece (TPre (YR ℓ)) (TPub (YR ℓ) fun _ => [])
 
 theorem mul_callee : Callee Arith.mul (fun stk => Proof.MlDsa.mulContract X86.abi stk) 16 :=
-  ⟨⟨15, by decide, Arith.mul_verified⟩, by lit_decide, NoSp.of_all (by lit_decide)⟩
+  ⟨⟨15, by decide, Arith.mul_verified⟩, by lit_decide, NoSp.of_all (by lit_decide), by lit_decide⟩
 theorem mulAdd_callee : Callee Arith.mulAdd (fun stk => Proof.MlDsa.mulAddContract X86.abi stk) 16 :=
-  ⟨⟨15, by decide, Arith.mulAdd_verified⟩, by lit_decide, NoSp.of_all (by lit_decide)⟩
+  ⟨⟨15, by decide, Arith.mulAdd_verified⟩, by lit_decide, NoSp.of_all (by lit_decide), by lit_decide⟩
 theorem sub_callee : Callee Arith.sub (fun stk => Proof.MlDsa.subContract X86.abi stk) 16 :=
-  ⟨⟨15, by decide, Arith.sub_verified⟩, by lit_decide, NoSp.of_all (by lit_decide)⟩
+  ⟨⟨15, by decide, Arith.sub_verified⟩, by lit_decide, NoSp.of_all (by lit_decide), by lit_decide⟩
 
 section
 variable {ℓ : Nat}
@@ -1559,6 +1559,11 @@ theorem nosp (ℓ : Nat) : NoSp (rowProducts Arith.mul Arith.mulAdd Arith.sub �
     (NoSp.seq (NoSp.seqR (fun _ => NoSp.callP mulAdd_callee.nosp) _ _)
       (NoSp.seq (NoSp.callP mul_callee.nosp) (NoSp.callP sub_callee.nosp)))))
 
+theorem fp (ℓ : Nat) : noFp (rowProducts Arith.mul Arith.mulAdd Arith.sub ℓ) = true :=
+  VG.Proof.MlKem.X86.noFp_leaf (noFp_seq (by kernel_rfl) (noFp_seq (Fp.callP mul_callee.fp)
+    (noFp_seq (Fp.seqR (fun _ => Fp.callP mulAdd_callee.fp) _ _)
+      (noFp_seq (Fp.callP mul_callee.fp) (Fp.callP sub_callee.fp)))))
+
 theorem pre_of {ℓ : Nat} {s₀ : State} (h : (rowContract ℓ X86.abi 56).pre s₀) : TPre (YR ℓ) s₀ ∧ In ℓ s₀ := by
   sig_pre [rowContract, rowSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes] at h
   obtain ⟨h1, h2, h3, h4, d01, d02, d0g, d1g, d2g, r0, r1, r2, -, s0, s1, s2, sg, f0, f1, f2, hi⟩ := h
@@ -1668,6 +1673,9 @@ theorem verified {ℓ : Nat} (hℓ : ℓ ∈ [4, 5, 7]) :
   have hs := Piece.leaf (W (YR ℓ)) (NoSp.seq (NoSp.of_all (by kernel_rfl)) (NoSp.seq (NoSp.callP mul_callee.nosp)
     (NoSp.seq (NoSp.seqR (fun _ => NoSp.callP mulAdd_callee.nosp) _ _)
       (NoSp.seq (NoSp.callP mul_callee.nosp) (NoSp.callP sub_callee.nosp)))))
+    (noFp_seq (by kernel_rfl) (noFp_seq (Fp.callP mul_callee.fp)
+      (noFp_seq (Fp.seqR (fun _ => Fp.callP mulAdd_callee.fp) _ _)
+        (noFp_seq (Fp.callP mul_callee.fp) (Fp.callP sub_callee.fp)))))
     (fun _ hp => ⟨hp.1.E0_big, by have := hp.1.sp'; omega_using [this]⟩)
     (fun _ hp => hp.1.hW) (fun _ _ _ _ hq => hq.1) (hb.mono (fun _ _ _ h => h)
       fun _ _ _ h => ⟨⟨h.1.frame, h.1.esp, h.1.rd, h.1.wr⟩, h.2⟩)
@@ -1686,7 +1694,7 @@ theorem callee {ℓ : Nat} (hℓ : ℓ ∈ [4, 5, 7]) :
     Callee (rowProducts Arith.mul Arith.mulAdd Arith.sub ℓ) fun stk => rowContract ℓ X86.abi stk :=
   ⟨⟨55, by decide, verified hℓ⟩, by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hℓ
-    rcases hℓ with rfl | rfl | rfl <;> lit_decide, nosp ℓ⟩
+    rcases hℓ with rfl | rfl | rfl <;> lit_decide, nosp ℓ, fp ℓ⟩
 
 end VG.Proof.MlDsa.X86.Verify.Row
 
@@ -1711,19 +1719,19 @@ open VG VG.X86 VG.Proof.MlDsa.X86.KeyGen
 open VG.Impl.MlDsa.X86.Verify (prims verify)
 
 theorem prims_ok : PrimsOk prims where
-  ntt := ⟨⟨15, by decide, Arith.NttFwd.verified⟩, by lit_decide, NoSp.of_all (by lit_decide)⟩
-  invNtt := ⟨⟨15, by decide, Arith.NttInvP.verified⟩, by lit_decide, NoSp.of_all (by lit_decide)⟩
+  ntt := ⟨⟨15, by decide, Arith.NttFwd.verified⟩, by lit_decide, NoSp.of_all (by lit_decide), by lit_decide⟩
+  invNtt := ⟨⟨15, by decide, Arith.NttInvP.verified⟩, by lit_decide, NoSp.of_all (by lit_decide), by lit_decide⟩
   row := fun _ h => Row.callee h
-  rejNtt := ⟨⟨55, by decide, Sample.RejNtt.verified⟩, by lit_decide, NoSp.of_all (by lit_decide)⟩
-  ball := ⟨⟨55, by decide, Sample.Ball.verified⟩, by lit_decide, NoSp.of_all (by lit_decide)⟩
-  useHint := ⟨⟨15, by decide, Round.useHint_verified⟩, by lit_decide, NoSp.of_all (by lit_decide)⟩
+  rejNtt := ⟨⟨55, by decide, Sample.RejNtt.verified⟩, by lit_decide, NoSp.of_all (by lit_decide), by lit_decide⟩
+  ball := ⟨⟨55, by decide, Sample.Ball.verified⟩, by lit_decide, NoSp.of_all (by lit_decide), by lit_decide⟩
+  useHint := ⟨⟨15, by decide, Round.useHint_verified⟩, by lit_decide, NoSp.of_all (by lit_decide), by lit_decide⟩
   simpleBitPack := ⟨⟨15, by decide, Pack.SimpleBitPack.verified⟩, by lit_decide,
-    NoSp.of_all (by lit_decide)⟩
-  bitUnpack := ⟨⟨15, by decide, Pack.Unpack.BU.verified⟩, by lit_decide, NoSp.of_all (by lit_decide)⟩
-  unpackT1 := ⟨⟨15, by decide, Pack.Unpack.T1.verified⟩, by lit_decide, NoSp.of_all (by lit_decide)⟩
+    NoSp.of_all (by lit_decide), by lit_decide⟩
+  bitUnpack := ⟨⟨15, by decide, Pack.Unpack.BU.verified⟩, by lit_decide, NoSp.of_all (by lit_decide), by lit_decide⟩
+  unpackT1 := ⟨⟨15, by decide, Pack.Unpack.T1.verified⟩, by lit_decide, NoSp.of_all (by lit_decide), by lit_decide⟩
   hintUnpack := ⟨⟨15, by decide, Pack.Hint.hintBitUnpack_verified⟩, by lit_decide,
-    NoSp.of_all (by lit_decide)⟩
-  normLt := ⟨⟨15, by decide, Round.normLt_verified⟩, by lit_decide, NoSp.of_all (by lit_decide)⟩
+    NoSp.of_all (by lit_decide), by lit_decide⟩
+  normLt := ⟨⟨15, by decide, Round.normLt_verified⟩, by lit_decide, NoSp.of_all (by lit_decide), by lit_decide⟩
 
 /-- `vg_mldsa{44,65,87}_verify_core` never write `esp`. -/
 theorem verify_nosp {p : Spec.MlDsa.Params} (hl : p.ℓ ∈ [4, 5, 7]) : NoSp (verify prims p) :=

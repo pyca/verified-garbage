@@ -11,9 +11,9 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa44_sign_prepared_matrix_entry() {
     core::arch::naked_asm!(
-        r#".base64 "U1ZXVYt0JCSLRCQUg8AAi0wkGIPBAItUJByDwgCLXCQgg8MAifeDxwBXU1JRUA=="
+        r#".base64 "U1ZXV4t0JCSLRCQUg8AAi0wkGIPBAItUJByDwgCLXCQgg8MAifeDxwBXU1JRUA=="
 call {vg_mldsa44_sign_core}
-.base64 "WVlZWVmLdCQIi3wkBIssJFtbW1vD"
+.base64 "WVlZWVmLdCQIi3wkBFtbW1vD"
 .p2align 6"#,
         vg_mldsa44_sign_core = sym crate::mldsa44::vg_mldsa44_sign_core::vg_mldsa44_sign_core,
     )

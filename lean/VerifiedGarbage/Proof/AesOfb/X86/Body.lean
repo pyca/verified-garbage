@@ -293,6 +293,9 @@ theorem noSp : NoSp (cryptChain c) := by
 
 theorem stack : stackUse (cryptChain c) = 0 := by rcases of_cases h with rfl | rfl <;> lit_decide
 
+/-- No instruction of it writes `ebp`. -/
+theorem fp : noFp (cryptChain c) = true := by rcases of_cases h with rfl | rfl <;> lit_decide
+
 theorem spSafe : (cryptChain c).all (fun i => !isa.writesSp i) = true := by
   rcases of_cases h with rfl | rfl <;> exact Code.all_of_spTest (by lit_decide)
 

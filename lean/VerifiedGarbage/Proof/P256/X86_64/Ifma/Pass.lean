@@ -829,7 +829,7 @@ theorem storeEnt_ok {s : State} {base : Addr} {size o : Nat} (hs : Scr s base si
     have : e.1 + 32 ≤ 224 := by
       simp only [entRegs, List.mem_cons, List.not_mem_nil, or_false] at he
       rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
-    exact ⟨_, hs.wr, hs.contains (by omega_using [ho, hsize, this]) (by decide)⟩
+    exact hs.wr.inRegions (hs.contains (by omega_using [ho, hsize, this]) (by decide))
   refine WP.mono (evStores_ok .r14 base o entRegs s hp hin) fun t ht => ?_
   subst ht
   obtain hal : ∀ e ∈ entRegs.map fun e => (o + e.1, s.vy e.2), e.1 % 32 = o % 32 ∧ e.1 < 2 ^ 62 := by
@@ -1052,11 +1052,11 @@ theorem vtab_ok {c : Joint.Cfg} {s : State} {base : Addr} {size : Nat} (hs : Scr
     rcases hr with rfl | rfl | rfl
     · have hd' : d + 32 ≤ 96 := hd
       rw [ucx, Offset.add_add, hs.rdi]
-      exact ⟨⟨_, List.mem_append_right _ hs.wr, hs.contains (by omega_using [hsize, hpx, hto, hd']) (by decide)⟩,
+      exact ⟨(hs.wr.append _).inRegions (hs.contains (by omega_using [hsize, hpx, hto, hd']) (by decide)),
         Offset.sep base (Or.inl (by omega_using [hpx, hlo, hto, hd'])) (by omega_using [hpx, hto, hd']) (by omega_using [hlo, hwin])⟩
     · have hd' : d + 32 ≤ 64 := hd
       rw [udx, Offset.add_add, hs.rdi]
-      exact ⟨⟨_, List.mem_append_right _ hs.wr, hs.contains (by omega_using [hsize, hpy, hto, hd']) (by decide)⟩,
+      exact ⟨(hs.wr.append _).inRegions (hs.contains (by omega_using [hsize, hpy, hto, hd']) (by decide)),
         Offset.sep base (Or.inl (by omega_using [hpy, hlo, hto, hd'])) (by omega_using [hpy, hto, hd']) (by omega_using [hlo, hwin])⟩
     · rw [lim_other (by decide) (by decide) (by decide)] at hd; omega
   obtain hBu : EnvOK u stB := envOK_skeep ku (by decide) hB
@@ -1200,11 +1200,11 @@ theorem qEntry_ok {s : State} {base : Addr} {size : Nat} {b : BitVec 8}
     · rw [lim_other (by decide) (by decide) (by decide)] at hd; omega
     · have hd' : d + 32 ≤ 96 := hd
       rw [ecx, Offset.add_add, hs.rdi]
-      exact ⟨⟨_, List.mem_append_right _ hs.wr, hs.contains (by omega_using [ha', hsize, hto, hd']) (by decide)⟩,
+      exact ⟨(hs.wr.append _).inRegions (hs.contains (by omega_using [ha', hsize, hto, hd']) (by decide)),
         Offset.sep base (Or.inl (by omega_using [ha', hlo, hto, hd'])) (by omega_using [ha', hto, hd']) (by omega_using [hlo, hwin])⟩
     · have hd' : d + 32 ≤ 64 := hd
       rw [edx, Offset.add_add, hs.rdi]
-      exact ⟨⟨_, List.mem_append_right _ hs.wr, hs.contains (by omega_using [ha', hsize, hto, hd']) (by decide)⟩,
+      exact ⟨(hs.wr.append _).inRegions (hs.contains (by omega_using [ha', hsize, hto, hd']) (by decide)),
         Offset.sep base (Or.inl (by omega_using [ha', hlo, hto, hd'])) (by omega_using [ha', hto, hd']) (by omega_using [hlo, hwin])⟩
     · rw [lim_other (by decide) (by decide) (by decide)] at hd; omega
     · rw [lim_other (by decide) (by decide) (by decide)] at hd; omega
@@ -1224,7 +1224,7 @@ theorem qEntry_ok {s : State} {base : Addr} {size : Nat} {b : BitVec 8}
     rw [List.mem_singleton] at hr; subst hr
     have hd' : d + 32 ≤ 64 := hd
     rw [gdx', off, Offset.add_add, Offset.add_add, fdi, kf.rd, kf.wr, kse.rd, kse.wr]
-    exact ⟨⟨_, List.mem_append_right _ hs.wr, hs.contains (by omega_using [ha', hsize, hto, hd']) (by decide)⟩,
+    exact ⟨(hs.wr.append _).inRegions (hs.contains (by omega_using [ha', hsize, hto, hd']) (by decide)),
       Offset.sep base (Or.inl (by omega_using [ha', hlo, hto, hd'])) (by omega_using [ha', hto, hd']) (by omega_using [hlo, hwin])⟩
   obtain hBg := envOK_skeep kg (by decide) hBf
   obtain hEg : LEnt g.mem (off base (TOFF + 100 * (qMag b - 1))) (entQN X Y Z false 0 0 0) := by

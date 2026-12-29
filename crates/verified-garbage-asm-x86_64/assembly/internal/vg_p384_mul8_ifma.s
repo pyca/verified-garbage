@@ -98,7 +98,7 @@ vg_p384_mul8_ifma:
 	vpsubq zmm17, zmm17, zmm16
 	vpbroadcastq zmm16, QWORD PTR [r10+240]
 	vpmadd52luq zmm16, zmm0, zmm8
-	vmovdqu64 ZMMWORD PTR [rdi+7872], zmm16
+	vmovdqu64 ZMMWORD PTR [rdi+6720], zmm16
 	vpxorq zmm16, zmm16, zmm16
 	vpmadd52luq zmm16, zmm1, zmm8
 	vpmadd52luq zmm16, zmm0, zmm9
@@ -224,7 +224,7 @@ vg_p384_mul8_ifma:
 	vpaddq zmm17, zmm16, zmm17
 	vpsrlq zmm16, zmm17, 16
 	vpaddq zmm24, zmm24, zmm16
-	vmovdqu64 zmm16, ZMMWORD PTR [rdi+7872]
+	vmovdqu64 zmm16, ZMMWORD PTR [rdi+6720]
 	vpaddq zmm16, zmm16, zmm24
 	vpsraq zmm15, zmm16, 32
 	vpsubq zmm15, zmm15, zmm24

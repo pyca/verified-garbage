@@ -68,7 +68,7 @@ open VG.Proof.Ecdsa.X86_64
 
 /-- The window method's working space for P-256 leaves the vectors' part (`EVLay`). -/
 theorem evLay (hI : Weierstrass.X86_64.InvSounds) :
-    Proof.P256.X86_64.Ifma.EVLay (Impl.Ecdh.X86_64.Cfg.jwinCfgO p256x) size where
+    Proof.P256.X86_64.Ifma.EVLay (Impl.Ecdh.X86_64.Cfg.jwinCfgO p256x) wide where
   lay := jwLayQO (p256x_ok hI) (Or.inl rfl)
   n4 := rfl
   sz := by decide

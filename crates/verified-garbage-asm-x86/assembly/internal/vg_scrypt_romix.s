@@ -9,7 +9,6 @@ vg_scrypt_romix:
 	mov DWORD PTR [eax+128], ebx
 	mov DWORD PTR [eax+132], esi
 	mov DWORD PTR [eax+136], edi
-	mov DWORD PTR [eax+140], ebp
 	mov eax, DWORD PTR [esp+8]
 	mov ecx, 1
 	mov edx, DWORD PTR [esp+16]
@@ -109,6 +108,5 @@ vg_scrypt_romix:
 	mov ebx, DWORD PTR [eax+128]
 	mov esi, DWORD PTR [eax+132]
 	mov edi, DWORD PTR [eax+136]
-	mov ebp, DWORD PTR [eax+140]
 	ret
 	.p2align 6

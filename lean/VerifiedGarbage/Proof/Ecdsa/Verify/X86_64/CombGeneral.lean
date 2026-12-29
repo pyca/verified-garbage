@@ -60,15 +60,15 @@ theorem apart_vWA {i : Nat} (hi : i < 45) (hl : i ∉ vIA) :
   apart_append (apart_winX hi) (apart_slW hl)
 
 /-- What `mulVA` writes is in the working space. -/
-theorem vWA_le (h9 : c.n ≤ 9) : ∀ w ∈ vWA c, w.1 + w.2 ≤ size := by
+theorem vWA_le (h9 : c.n ≤ 9) : ∀ w ∈ vWA c, w.1 + w.2 ≤ wide := by
   intro w hw
   rcases List.mem_append.mp hw with hw | hw
   · simp only [winX, List.mem_cons, List.not_mem_nil, or_false] at hw
     rcases hw with rfl | rfl
-    · show c.sl WK + 16 * c.n ≤ size
+    · show c.sl WK + 16 * c.n ≤ wide
       have := sl_le_win c h9 (i := WK + 1) (by decide)
       simp (disch := sl_ne) only [sl_eq] at this ⊢; rw [Nat.mul_add] at this; omega_arith
-    · show c.sl WB + 80 * c.n ≤ size
+    · show c.sl WB + 80 * c.n ≤ wide
       have := sl_le_win c h9 (i := WB + 9) (by decide)
       simp (disch := sl_ne) only [sl_eq] at this ⊢; rw [Nat.mul_add] at this; omega_arith
   · obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hw
@@ -78,7 +78,7 @@ theorem vWA_le (h9 : c.n ≤ 9) : ∀ w ∈ vWA c, w.1 + w.2 ≤ size := by
 /-- `[v]P`, for `v` at `V` and `P` at `PX`, `PY`, by the window method for any
 `a` (`winMulA_ok`). -/
 theorem mulVA_ok (hc : BaseCfgOk c) (hC : Law c.C) (h9 : c.n ≤ 9) {base : Addr} {s : State}
-    (hs : Scr s base size) {g : Reg → BitVec 64} (F : Fixed c base g s.mem)
+    (hs : Scr s base wide) {g : Reg → BitVec 64} (F : Fixed c base g s.mem)
     {P : Point c.C} (hP : onCurve c.C P = true) (hpx : sv c base s PX < c.C.p) (hpy : sv c base s PY < c.C.p)
     (hrep : Rep c.C (tmv c.C c.n base s (c.sl PX)) (tmv c.C c.n base s (c.sl PY))
       (tmv c.C c.n base s (c.sl ONEP)) P)
@@ -106,7 +106,7 @@ theorem apart_hW {i : Nat} (hi : i < 45)
 theorem pointsGM_ok (hc : BaseCfgOk c) (hC : Law c.C) (h9n : c.n ≤ 9) {gm : Prog isa} (hgm : GMulSrc c gm U)
     {s₀ : State} {base : Addr}
     {g : Reg → BitVec 64} {s : State} (hM : Mid c s₀ base g s) (htb : TblsHeld c s₀ s₀.wr)
-    (hsc : (⟨base, size⟩ : Region) ∈ s₀.wr)
+    (hsc : (⟨base, wide⟩ : Region) ∈ s₀.wr)
     (hrdT : ∀ r ∈ Abi.constRegions (fun n => s₀.syms n) c.combConsts, r ∈ s₀.rd)
     {P : Point c.C} (hP : onCurve c.C P = true)
     (hrep : Rep c.C (tmv c.C c.n base s (c.sl PX)) (tmv c.C c.n base s (c.sl PY))
@@ -124,7 +124,7 @@ theorem pointsGM_ok (hc : BaseCfgOk c) (hC : Law c.C) (h9n : c.n ≤ 9) {gm : Pr
   unfold Impl.Ecdsa.Verify.X86_64.Cfg.pointsGW
   refine WP.seq ?_
   -- `[u]G`.
-  refine WP.seq (WP.mono (hgm hM.scr F htb hsc (fun r hr => by rw [hM.rd]; exact hrdT r hr) hM.syms hM.unch)
+  refine WP.seq (WP.mono (hgm hM.scr F htb (.of_mem hsc) (fun r hr => by rw [hM.rd]; exact hrdT r hr) hM.syms hM.unch)
     fun s₂ ⟨K₂, U₂, M₂, L₂, q₂⟩ => ?_)
   obtain hs₂ := hM.scr.of_keepRegs K₂ (rdi_not_powClob _)
   obtain F₂ := F.unch h7 hn fixedOk_hW U₂
@@ -201,7 +201,7 @@ theorem pointsGM_ok (hc : BaseCfgOk c) (hC : Law c.C) (h9n : c.n ≤ 9) {gm : Pr
     ⟨_, _, _, _, _, _, q₂ hM.u_lt, V₅.q, by
       rw [t₆, tu (by decide) (by decide) ux₃,
         tu (by decide) (by decide) uy₃, tu (by decide) (by decide) uz₃]⟩, ?_⟩
-  · rw [UW.word (fun w hw => ?_) (by have := sl_le c h7 (i := FLAG) (by decide); omega_arith)]
+  · rw [UW.word (fun w hw => ?_) (by have := sl_leW c h7 (i := FLAG) (by decide); omega_arith)]
     · exact hM.flag
     · rcases List.mem_append.mp hw with hw | hw
       · rw [List.mem_singleton.mp hw]
@@ -216,7 +216,7 @@ theorem pointsGM_ok (hc : BaseCfgOk c) (hC : Law c.C) (h9n : c.n ≤ 9) {gm : Pr
     simp only [List.mem_append] at hw
     rcases hw with hw | hw | hw | hw
     · rw [List.mem_singleton.mp hw]; exact Nat.le_of_eq (Nat.zero_add _)
-    · rw [List.mem_singleton.mp hw, bitsAt_eq, show size = 8192 from rfl]; dsimp only; omega_arith
+    · rw [List.mem_singleton.mp hw, bitsAt_eq, show wide = 8192 from rfl]; dsimp only; omega_arith
     · exact slW_le84 h7 (by decide) w hw
     · exact vWA_le h9n w hw
 

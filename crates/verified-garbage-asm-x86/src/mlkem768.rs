@@ -16,11 +16,11 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mlkem768_check_ek(ek: *const [u8; 1184]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "U1ZXVYt0JBS5gAEAALv/////"
+        r#".base64 "U1ZXV4t0JBS5gAEAALv/////"
 20:
 .base64 "D7YGD7ZWAYnXg+IPwcoYAdDB7wQPtlYCwcocAdctAQ0AABnAIcOB7wENAAAZ/yH7g8YDg+kB"
 jne 20b
-.base64 "idiD4AGLdCQIi3wkBIssJFtbW1tmD+/AjWQk8PYEJADzD38EJI1kJBC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
+.base64 "idiD4AGLdCQIi3wkBFtbW1tmD+/AjWQk8PYEJADzD38EJI1kJBC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
 .p2align 6"#,
     )
 }

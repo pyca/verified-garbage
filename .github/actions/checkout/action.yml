@@ -1,0 +1,64 @@
+name: Check out a repository
+description: >
+  `actions/checkout`, with slow downloads retried. A few connections in a
+  thousand to GitHub get about 0.3 MB/s, not the usual 7 or more, and a new
+  one is usually fast; git by default stays on the slow one. A composite
+  action's steps take no `timeout-minutes`, so a workflow's step that uses
+  this has one. Name it `$/.github/actions/checkout`, which the runner fetches
+  itself: `./` needs a checkout first. To do so it downloads the whole
+  repository's source archive, 10 to 40 s in every job (`export-ignore` would
+  shrink that, but also the archives people download).
+
+inputs:
+  repository:
+    description: actions/checkout's, with its default.
+    default: ${{ github.repository }}
+  ref:
+    description: actions/checkout's, with its default.
+    default: ""
+  path:
+    description: actions/checkout's, with its default.
+    default: ""
+  fetch-depth:
+    description: actions/checkout's, with its default.
+    default: "1"
+  sparse-checkout:
+    description: actions/checkout's, with its default.
+    default: ""
+  sparse-checkout-cone-mode:
+    description: actions/checkout's, with its default.
+    default: "true"
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      env:
+        # git gives up on a transfer that stays under 1 MB/s for 30 s.
+        # actions/checkout retries a `git fetch` that fails, twice.
+        GIT_HTTP_LOW_SPEED_LIMIT: "1000000"
+        GIT_HTTP_LOW_SPEED_TIME: "30"
+        # A sparse checkout downloads its files in `git checkout`, which it
+        # does not retry. git itself tries the next promisor remote when a
+        # download from one fails: these are all the same repository.
+        GIT_CONFIG_COUNT: ${{ inputs.sparse-checkout && '6' || '0' }}
+        GIT_CONFIG_KEY_0: remote.retry-1.promisor
+        GIT_CONFIG_VALUE_0: "true"
+        GIT_CONFIG_KEY_1: remote.retry-1.url
+        GIT_CONFIG_VALUE_1: ${{ github.server_url }}/${{ inputs.repository }}
+        GIT_CONFIG_KEY_2: remote.retry-2.promisor
+        GIT_CONFIG_VALUE_2: "true"
+        GIT_CONFIG_KEY_3: remote.retry-2.url
+        GIT_CONFIG_VALUE_3: ${{ github.server_url }}/${{ inputs.repository }}
+        GIT_CONFIG_KEY_4: remote.retry-3.promisor
+        GIT_CONFIG_VALUE_4: "true"
+        GIT_CONFIG_KEY_5: remote.retry-3.url
+        GIT_CONFIG_VALUE_5: ${{ github.server_url }}/${{ inputs.repository }}
+      with:
+        repository: ${{ inputs.repository }}
+        ref: ${{ inputs.ref }}
+        path: ${{ inputs.path }}
+        fetch-depth: ${{ inputs.fetch-depth }}
+        sparse-checkout: ${{ inputs.sparse-checkout }}
+        sparse-checkout-cone-mode: ${{ inputs.sparse-checkout-cone-mode }}
+        persist-credentials: false

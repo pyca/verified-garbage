@@ -8,7 +8,7 @@ vg_slhdsa_sha2_thash1_n16_s100:
 	push ebx
 	push esi
 	push edi
-	push ebp
+	push edi
 	mov esi, DWORD PTR [esp+20]
 	mov edi, DWORD PTR [esp+28]
 	mov ecx, edi
@@ -103,7 +103,6 @@ vg_slhdsa_sha2_thash1_n16_s100:
 	cmp esi, eax
 	mov esi, DWORD PTR [esp+8]
 	mov edi, DWORD PTR [esp+4]
-	mov ebp, DWORD PTR [esp]
 	pop ebx
 	pop ebx
 	pop ebx

@@ -112,7 +112,7 @@ theorem finish_ok {c : Cfg} (hc : BaseCfgOk c) {s₀ s : State} {g : Reg → Bit
     WP isa (.block (Impl.EcKey.Validate.X86_64.finish c)) s fun s' =>
       (s'.gpr .rax).setWidth 32 = (if KeyOk c s₀ then 1 else 0) ∧
       (∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = s₀.gpr r) := by
-  have hsz : size = 8192 := rfl
+  have hsz : size = 6784 := rfl
   have hF : c.sl FLAG + 8 ≤ size := by
     have := sl_le c hc.n10 (i := FLAG) (by decide)
     have := hc.n0
@@ -128,7 +128,7 @@ theorem finish_ok {c : Cfg} (hc : BaseCfgOk c) {s₀ s : State} {g : Reg → Bit
     (fun p hp => ?_) saved₂) fun s₃ ⟨saved₃, kept₃, _⟩ => ?_
   · have := saved_lt p hp
     rw [hs₂.rdi]
-    exact ⟨_, List.mem_append_right _ hs₂.wr, Offset.contains_base _ (by omega_using [hsz, this]) (by omega_using [this])⟩
+    exact (hs₂.wr.append _).inRegions (Offset.contains_base _ (by omega_using [hsz, this]) (by omega_using [this]))
   · refine ⟨?_, fun r hr => (saved₃ r hr).trans (F.original r hr)⟩
     rw [kept₃ .rax (by decide), e₂, e₁, F.flag]
     simpa only [mask, decide_eq_true_eq] using (mask_bit (decide (KeyOk c s₀)))
@@ -197,9 +197,11 @@ theorem correct (c : Cfg) (hc : BaseCfgOk c) {flat : Bool}
     ∃ t s', Exec isa (Impl.EcKey.Validate.X86_64.validate c flat).inline s t s' ∧
       abiPreserved s s' ∧ (keyContract c.C).post s s' := by
   obtain ⟨hrd, hwr, hd, hret, hfit⟩ := hs
+  replace hd := hd.sub_right (Region.sub_prefix (show size ≤ 8192 by decide))
+  replace hfit := Nat.le_trans (Nat.add_le_add_left (show size ≤ 8192 by decide) _) hfit
   have hp : Pre c s :=
     ⟨by rw [hrd, show 1 + 2 * c.C.len = 2 * c.C.len + 1 from Nat.add_comm _ _]; simp,
-      by rw [hwr]; simp, by simpa only [Nat.add_comm] using hd, hfit⟩
+      by rw [hwr]; exact Begins.mono (.of_mem (by simp)) (show size ≤ 8192 by decide), by simpa only [Nat.add_comm] using hd, hfit⟩
   obtain ⟨t, s', he, hpost, saved⟩ := front_ok hc hp (fun g t F => finish_ok hc F) hci
   have he' : Exec isa (Impl.EcKey.Validate.X86_64.validate c flat).inline s t s' := he
   have hsp := Code.clobbers_rsp_of_inlineOk hi

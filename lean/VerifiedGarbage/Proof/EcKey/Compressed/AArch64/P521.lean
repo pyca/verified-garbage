@@ -80,7 +80,7 @@ returns without secret residue. -/
 theorem scrubbed (hI : Proof.Weierstrass.AArch64.InvSounds) :
     VerifiedScrubbed AArch64.target Impl.EcKey.AArch64.Fn.compressP521
       (Spec.EcKey.P521.inst.compressPublicKeyContract abi (16 * 1 + 16)) 32 :=
-  AArch64.framed_recorded (d := 1) .abi .abi (Proof.EcKey.compress_local Spec.EcKey.P521.inst _)
+  AArch64.framed_recorded (d := 1) (K := fun n => Spec.EcKey.P521.inst.compressPublicKeyContract AArch64.abi n) .abi .abi (Proof.EcKey.compress_local Spec.EcKey.P521.inst _)
     (scrubbed.body hI) (by lit_decide) (by decide)
     (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 

@@ -64,7 +64,7 @@ variable (b : Proof.Sha256.X86.Variants.Backend)
 /-- `thash4` with the backend's compression function. -/
 abbrev code : Prog isa := Impl.SlhDsa.X86.Thash4Sha2.thash4 b.cmpN b.cmpC
 
-theorem verified : Verified X86.target (code b) (thash4Contract sha2Fam 16 36) := verified_of b.cmp b.cmpSp b.cmpStack
+theorem verified : Verified X86.target (code b) (thash4Contract sha2Fam 16 36) := verified_of b.cmp b.cmpSp b.cmpFp b.cmpStack
 
 theorem nosp : NoSp (code b) := thash4_nosp b.cmpSp
 
@@ -76,9 +76,13 @@ theorem side : VG.X86.Scrub.calleeSide (code b) 36 = true := side_of b.cmpScrub 
 abbrev code1 : Prog isa := Impl.SlhDsa.X86.Thash4Sha2.thash1 b.cmpN b.cmpC
 
 theorem verified1 : Verified X86.target (code1 b) (thash4Contract sha2Fam 16 36 1) :=
-  verified1_of b.cmp b.cmpSp b.cmpStack
+  verified1_of b.cmp b.cmpSp b.cmpFp b.cmpStack
 
 theorem nosp1 : NoSp (code1 b) := thash1_nosp b.cmpSp
+
+theorem fp : noFp (code b) = true := thash4_fp b.cmpFp
+
+theorem fp1 : noFp (code1 b) = true := thash1_fp b.cmpFp
 
 theorem side1 : VG.X86.Scrub.calleeSide (code1 b) 36 = true := side1_of b.cmpScrub b.cmpStack
 
@@ -89,6 +93,6 @@ the functions emitted with it: the registration emits a SHA2 function for
 each of SHA-256's variants (`Proof.Variants.Sha256.X86.variants`), best
 first. -/
 def ofBackend (b : Proof.Sha256.X86.Variants.Backend) : Thash4Impl .sha2 16 :=
-  ⟨b.suffix, code b, 36, verified b, nosp b, Nat.le_refl _, side b, code1 b, verified1 b, nosp1 b, side1 b⟩
+  ⟨b.suffix, code b, 36, verified b, nosp b, Nat.le_refl _, side b, code1 b, verified1 b, nosp1 b, side1 b, fp b, fp1 b⟩
 
 end VG.Proof.SlhDsa.X86.Thash4Sha2

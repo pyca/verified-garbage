@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mlkem1024_compress_encode() {
     core::arch::naked_asm!(
-        r#".base64 "U1ZXVYt0JBSLfCQci0QkGIP4BQ=="
+        r#".base64 "U1ZXV4t0JBSLfCQci0QkGIP4BQ=="
 je 20f
 .base64 "uSAAAAA="
 22:
@@ -24,7 +24,7 @@ jmp 21f
 .base64 "i0YYurATAAD34gUA/wMAwegTg+AficOD4wOLRhS6sBMAAPfiBQD/AwDB6BOD4B/ByxsBw4tGELqwEwAA9+IFAP8DAMHoE4PgH8HLGwHDi0YMurATAAD34gUA/wMAwegTg+AfwcsbAcOLRgi6sBMAAPfiBQD/AwDB6BOD4B/ByxsBw4tGBLqwEwAA9+IFAP8DAMHoE4PgH8HLGwHDiwa6sBMAAPfiBQD/AwDB6BOD4B/ByxsBw4nYiAfB6AiIRwHB6AiIRwLB6AiIRwOLRhi6sBMAAPfiBQD/AwDB6BOD4B/B6AKJw4tGHLqwEwAA9+IFAP8DAMHoE4PgH8HIHQHYiEcEg8Ygg8cFg+kB"
 jne 23b
 21:
-.base64 "i3QkCIt8JASLLCRbW1tbww=="
+.base64 "i3QkCIt8JARbW1tbww=="
 .p2align 6"#,
     )
 }

@@ -222,14 +222,18 @@ theorem forsPk_piece {p : Params} {stk4 : Nat} (hp : FP p) {f : Impl.SlhDsa.X86.
     (hsp : NoSp (.seq (.block (Impl.SlhDsa.X86.Fors.indices p.a p.k ++
       ([.mov .eax (.imm 0), .store (Impl.SlhDsa.X86.Fors.var 0) .eax] : List Instr)))
       (.seq (.loop (Impl.SlhDsa.X86.Verify.forsGroup p f) .b)
-        (Impl.SlhDsa.X86.Fors.pkFors (Impl.SlhDsa.X86.Shake.layout p) p.k f.t1name f.t1)))) :
+        (Impl.SlhDsa.X86.Fors.pkFors (Impl.SlhDsa.X86.Shake.layout p) p.k f.t1name f.t1))))
+    (hfp : noFp (.seq (.block (Impl.SlhDsa.X86.Fors.indices p.a p.k ++
+      ([.mov .eax (.imm 0), .store (Impl.SlhDsa.X86.Fors.var 0) .eax] : List Instr)))
+      (.seq (.loop (Impl.SlhDsa.X86.Verify.forsGroup p f) .b)
+        (Impl.SlhDsa.X86.Fors.pkFors (Impl.SlhDsa.X86.Shake.layout p) p.k f.t1name f.t1))) = true) :
     Piece (FPre p stk4) (FPub p stk4) (fun s₀ s => s = s₀)
       (fun s₀ s' => LeafPost (fun s => Body p stk4 s₀ s ∧ bytesAt s.mem (at' (scrA s₀) Layout.oMsg) p.n = fpkV p s₀)
         s₀ s')
       (Impl.SlhDsa.X86.Verify.forsPk p f) := by
   have hk := hp.k1
   rw [forsPk_eq]
-  refine Piece.leaf (W p stk4) hsp (fun s₀ h₀ => h₀.base.hE) (fun s₀ h₀ => h₀.base.leafW hp.n32)
+  refine Piece.leaf (W p stk4) hsp hfp (fun s₀ h₀ => h₀.base.hE) (fun s₀ h₀ => h₀.base.leafW hp.n32)
     (fun _ _ _ _ hpb => by simp only [E0, hpb.2.1]) ?_
   refine Piece.seq (fpro_piece hp) (Piece.seq (Piece.loop (fun g s₀ s => Body p stk4 s₀ s ∧ GOk p s₀ s.mem g)
     (N := nGroups p) (by simp only [nGroups]; omega)
@@ -244,14 +248,28 @@ theorem nosp_all {l : List Instr} (h : l.all (fun i => !Taint.clobbers i .esp) =
     have := List.all_eq_true.mp h i hi
     simpa using this
 
+theorem fp_all {l : List Instr} (h : l.all (fun i => !Taint.clobbers i .ebp) = true) : noFp (.block l) = true :=
+  noFp_of_instrs fun i hi => by
+    have := List.all_eq_true.mp h i hi
+    simpa using this
+
 theorem all_copy (t : Reg) (d₂ : Nat) (sr : Reg) (d₁ w : Nat) :
     (copyWords t d₂ sr d₁ w).all (fun i => !Taint.clobbers i .esp) = true := by
+  rw [Copy.copyWords_split, List.all_append, List.all_flatMap, List.all_flatMap]
+  exact Bool.and_eq_true_iff.mpr ⟨List.all_eq_true.mpr fun _ _ => rfl, List.all_eq_true.mpr fun _ _ => rfl⟩
+
+theorem all_copyB (t : Reg) (d₂ : Nat) (sr : Reg) (d₁ w : Nat) :
+    (copyWords t d₂ sr d₁ w).all (fun i => !Taint.clobbers i .ebp) = true := by
   rw [Copy.copyWords_split, List.all_append, List.all_flatMap, List.all_flatMap]
   exact Bool.and_eq_true_iff.mpr ⟨List.all_eq_true.mpr fun _ _ => rfl, List.all_eq_true.mpr fun _ _ => rfl⟩
 
 theorem treeOf_nosp (p : Params) (k' : Nat) : NoSp (Impl.SlhDsa.X86.Verify.treeOf p k') :=
   NoSp.seq (nosp_all (by kernel_rfl)) (NoSp.seq (NoSp.ite (nosp_all (by kernel_rfl)) (nosp_all (by kernel_rfl)))
     (nosp_all (by kernel_rfl)))
+
+theorem treeOf_fp (p : Params) (k' : Nat) : noFp (Impl.SlhDsa.X86.Verify.treeOf p k') = true :=
+  noFp_seq (fp_all (by kernel_rfl)) (noFp_seq (noFp_ite (fp_all (by kernel_rfl)) (fp_all (by kernel_rfl)))
+    (fp_all (by kernel_rfl)))
 
 theorem forsGroup_nosp (p : Params) (f : Impl.SlhDsa.X86.Shake.Fns) (hsp : NoSp f.t4) :
     NoSp (Impl.SlhDsa.X86.Verify.forsGroup p f) := by
@@ -288,6 +306,41 @@ theorem forsGroup_nosp (p : Params) (f : Impl.SlhDsa.X86.Shake.Fns) (hsp : NoSp 
       (NoSp.seq (hu 3) (NoSp.seq (ht _ _ _ hsp) (nosp_all (by kernel_rfl))))))))
       (NoSp.seq (hr 0) (NoSp.seq (hr 1) (NoSp.seq (hr 2) (NoSp.seq (hr 3) (nosp_all (by kernel_rfl))))))))
 
+theorem forsGroup_fp (p : Params) (f : Impl.SlhDsa.X86.Shake.Fns) (hsp : noFp f.t4 = true) :
+    noFp (Impl.SlhDsa.X86.Verify.forsGroup p f) = true := by
+  have hl : ∀ k', noFp (Impl.SlhDsa.X86.Verify.leafLane p k') = true := fun k' => by
+    rw [leafLane_eq]
+    refine noFp_seq (treeOf_fp p k') (fp_all ?_)
+    have e : leafBody p k' = ([.mov .eax (.reg .ecx), .imul3 .eax .eax 8, .alu .add .eax (.reg .ebx),
+        .mov .edx (.mem (Impl.MlKem.X86.at_ .eax Layout.oFidx)), .mov .eax (.reg .ecx),
+        .imul3 .eax .eax (BitVec.ofNat 32 (2 ^ p.a)), .alu .add .edx (.reg .eax),
+        .store (Impl.SlhDsa.X86.Fors.var (2 + k')) .edx] ++
+      (setField .ebx (Layout.laneA k' + p.n + 16) 3 ++
+      (setFieldM .ebx (Layout.laneA k' + p.n + 20) .esp (20 + 4 * 1) ++
+      (setField .ebx (Layout.laneA k' + p.n + 24) 0 ++
+      setFieldR .ebx (Layout.laneA k' + p.n + 28) .edx)))) ++
+      copyWords .ebx (Layout.laneA k' + (p.n + 32)) .esi 0 (p.n / 4) := by simp only [leafBody, List.append_assoc]
+    rw [e, List.all_append, all_copyB, Bool.and_true]
+    rfl
+  have hu : ∀ k', noFp (Impl.SlhDsa.X86.Verify.forsUpLane p k') = true := fun k' => by
+    rw [forsUpLane_eq]
+    refine noFp_seq (treeOf_fp p k') (noFp_seq (fp_all (by kernel_rfl)) (noFp_seq (noFp_ite
+      (fp_all (by rw [upC1, all_copyB])) (fp_all (by rw [upC2, List.all_append, all_copyB, all_copyB]; rfl)))
+      (fp_all (by kernel_rfl))))
+  have hr : ∀ k', noFp (Impl.SlhDsa.X86.Verify.rootOut p k') = true := fun k' => by
+    rw [rootOut_eq]
+    refine noFp_seq (treeOf_fp p k') (fp_all ?_)
+    have e : rootBody p k' = ([.mov .edx (.reg .ecx)] ++ (mulN p.n .edx ++ [.alu .add .edx (.reg .ebx)])) ++
+        copyWords .edx (Layout.laneB 0 + (p.n + 32)) .ebx (Layout.laneA k' + (p.n + 32)) (p.n / 4) := by
+      simp only [rootBody, List.append_assoc]
+    rw [e, List.all_append, all_copyB, Bool.and_true]
+    rfl
+  have ht := thashCall_fp (name := f.t4name) (t4 := f.t4)
+  exact noFp_seq (noFp_seq (hl 0) (noFp_seq (hl 1) (noFp_seq (hl 2) (noFp_seq (hl 3) (ht _ _ _ hsp)))))
+    (noFp_seq (fp_all (by kernel_rfl)) (noFp_seq (noFp_loop (noFp_seq (hu 0) (noFp_seq (hu 1) (noFp_seq (hu 2)
+      (noFp_seq (hu 3) (noFp_seq (ht _ _ _ hsp) (fp_all (by kernel_rfl))))))))
+      (noFp_seq (hr 0) (noFp_seq (hr 1) (noFp_seq (hr 2) (noFp_seq (hr 3) (fp_all (by kernel_rfl))))))))
+
 theorem forsPk_body_nosp (p : Params) (f : Impl.SlhDsa.X86.Shake.Fns) (hsp : NoSp f.t4) (hsp1 : NoSp f.t1) :
     NoSp (.seq (.block (Impl.SlhDsa.X86.Fors.indices p.a p.k ++
       ([.mov .eax (.imm 0), .store (Impl.SlhDsa.X86.Fors.var 0) .eax] : List Instr)))
@@ -301,9 +354,26 @@ theorem forsPk_body_nosp (p : Params) (f : Impl.SlhDsa.X86.Shake.Fns) (hsp : NoS
   · rw [pkFors_eq]
     exact NoSp.seq (nosp_all (by kernel_rfl)) (NoSp.seq (thashCall_nosp _ _ _ hsp1) (nosp_all (all_copy _ _ _ _ _)))
 
+theorem forsPk_body_fp (p : Params) (f : Impl.SlhDsa.X86.Shake.Fns) (hsp : noFp f.t4 = true) (hsp1 : noFp f.t1 = true) :
+    noFp (.seq (.block (Impl.SlhDsa.X86.Fors.indices p.a p.k ++
+      ([.mov .eax (.imm 0), .store (Impl.SlhDsa.X86.Fors.var 0) .eax] : List Instr)))
+      (.seq (.loop (Impl.SlhDsa.X86.Verify.forsGroup p f) .b)
+        (Impl.SlhDsa.X86.Fors.pkFors (Impl.SlhDsa.X86.Shake.layout p) p.k f.t1name f.t1))) = true := by
+  refine noFp_seq (fp_all ?_) (noFp_seq (noFp_loop (forsGroup_fp p f hsp)) ?_)
+  · have hi : ((List.range p.k).all fun a => (Impl.SlhDsa.X86.Fors.index p.a a).all fun i =>
+        !Taint.clobbers i .ebp) = true := List.all_eq_true.mpr fun _ _ => rfl
+    rw [Impl.SlhDsa.X86.Fors.indices, List.all_append, List.all_append, List.all_flatMap, hi]
+    rfl
+  · rw [pkFors_eq]
+    exact noFp_seq (fp_all (by kernel_rfl)) (noFp_seq (thashCall_fp _ _ _ hsp1) (fp_all (all_copyB _ _ _ _ _)))
+
 theorem forsPk_nosp (p : Params) (f : Impl.SlhDsa.X86.Shake.Fns) (hsp : NoSp f.t4) (hsp1 : NoSp f.t1) :
     NoSp (Impl.SlhDsa.X86.Verify.forsPk p f) := by
   rw [forsPk_eq]; exact NoSp.leaf (forsPk_body_nosp p f hsp hsp1)
+
+theorem forsPk_fp (p : Params) (f : Impl.SlhDsa.X86.Shake.Fns) (hsp : noFp f.t4 = true) (hsp1 : noFp f.t1 = true) :
+    noFp (Impl.SlhDsa.X86.Verify.forsPk p f) = true := by
+  rw [forsPk_eq]; exact Fp.leaf (forsPk_body_fp p f hsp hsp1)
 
 
 theorem thashCall_su (name : String) (t4 : Prog isa) (o st len : Nat) :
@@ -330,7 +400,7 @@ theorem forsSigLen_le {p : Params} (hp : FP p) : p.forsSigLen ≤ 16800 :=
 theorem forsPk_verified {p : Params} (hp : FP p) (hf : Proof.SlhDsa.Fam7 p) {stk4 : Nat} (hs : stk4 ≤ 4096)
     {f : Impl.SlhDsa.X86.Shake.Fns} (ht4 : T4 p stk4 f.t4) (ht1 : T4 p stk4 f.t1 1) :
     Verified X86.target (Impl.SlhDsa.X86.Verify.forsPk p f) (forsPkContract p (stk4 + 36)) := by
-  refine Piece.verified ((forsPk_piece hp ht4 ht1 (forsPk_body_nosp p f ht4.sp ht1.sp)).mono (fun _ _ _ h => h)
+  refine Piece.verified ((forsPk_piece hp ht4 ht1 (forsPk_body_nosp p f ht4.sp ht1.sp) (forsPk_body_fp p f ht4.fp ht1.fp)).mono (fun _ _ _ h => h)
     fun s₀ s' h₀ hl => ?_) ⟨vsat p.forsSigLen, vsat_regions hs (forsSigLen_le hp), _, _, vsat_env hf hp.n32 _⟩
   obtain ⟨habi, henv, hv, fr⟩ := h₀.base.post hp.n32 hl
   refine ⟨habi, fun pk a16 he => ⟨henv pk a16 he, ?_, fr⟩⟩

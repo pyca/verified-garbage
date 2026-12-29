@@ -91,7 +91,7 @@ theorem scrubbed (hL : Proof.Weierstrass.Law Spec.P521.curve)
     (hI : Proof.Weierstrass.AArch64.InvSounds) :
     VerifiedScrubbed AArch64.target Impl.EcKey.AArch64.Fn.decompressP521
       (Spec.EcKey.P521.inst.decompressPublicKeyContract abi (16)) 32 :=
-  AArch64.framed_recorded (d := 0) (skip := []) .abi .abi (Proof.EcKey.decompress_local Spec.EcKey.P521.inst _)
+  AArch64.framed_recorded (d := 0) (K := fun n => Spec.EcKey.P521.inst.decompressPublicKeyContract abi n) (skip := []) .abi .abi (Proof.EcKey.decompress_local Spec.EcKey.P521.inst _)
     (scrubbed.body hL hI) (by lit_decide) (by decide)
     (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 

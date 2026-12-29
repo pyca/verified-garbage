@@ -11,11 +11,11 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa65_sign_entry() {
     core::arch::naked_asm!(
-        r#".base64 "U1ZXVYt0JCSLRCQUg8AAifGBwQCYAACJ8oPCAFJRUA=="
+        r#".base64 "U1ZXV4t0JCSLRCQUg8AAifGBwQCYAACJ8oPCAFJRUA=="
 call {vg_mldsa65_prepare_signing_key_matrix_core}
 .base64 "WVlZifAFAJgAAItMJBiDwQCLVCQcg8IAi1wkIIPDAIn3g8cAV1NSUVA="
 call {vg_mldsa65_sign_core}
-.base64 "WVlZWVmLdCQIi3wkBIssJFtbW1vD"
+.base64 "WVlZWVmLdCQIi3wkBFtbW1vD"
 .p2align 6"#,
         vg_mldsa65_prepare_signing_key_matrix_core = sym crate::mldsa65::vg_mldsa65_prepare_signing_key_matrix_core::vg_mldsa65_prepare_signing_key_matrix_core,
         vg_mldsa65_sign_core = sym crate::mldsa65::vg_mldsa65_sign_core::vg_mldsa65_sign_core,

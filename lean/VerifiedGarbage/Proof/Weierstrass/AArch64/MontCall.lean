@@ -99,7 +99,7 @@ theorem arg_of {v : BitVec 64} {x : Nat} (h : v.toNat = x) : (v.setWidth 32).toN
   rw [BitVec.toNat_setWidth, h]
 
 theorem mulFn_noFrames (n m : Nat) : (mulFn n m).noFrames = true := by
-  unfold mulFn; split <;> (try split) <;> rfl
+  unfold mulFn; split <;> (try split) <;> (try split) <;> rfl
 
 /-- `[o] = F [a] [b] R⁻¹ mod m` by a call of a function whose code `code`
 does that from operands with `pre`, as the inline product (`mul_ok`). -/

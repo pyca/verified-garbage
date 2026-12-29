@@ -211,7 +211,7 @@ theorem lane_ok {xy : Nat → Nat → Fin p × Fin p} {B : Nat} {s : State} {m0 
   refine WP.mono (storeL_ok a (F := G) (j := j) hm hl (by omega) (by rw [ka.gpr _ (nr _ (by simp))]; exact hb)
     (by rw [ka.gpr _ (nr _ (List.mem_cons_self ..))]; exact hr)
     (by have := hS.nowrap; have := hD.2.1; omega)
-    (fun o h1 h2 => by rw [ka.wr]; have := hD.2.1; exact ⟨_, hS.wr, hS.contains (by omega) (by decide)⟩)
+    (fun o h1 h2 => by rw [ka.wr]; have := hD.2.1; exact hS.wr.inRegions (hS.contains (by omega) (by decide)))
     (fun i hi => by
       rw [← qv_xr a hi (by decide), ← qv_xr a hi (by decide), (hXY i hi).1, (hXY i hi).2]
       simp only [G, ↓reduceIte, and_self]) hp') fun t ⟨tg, tb, trd, twr, tp, tu⟩ => ?_

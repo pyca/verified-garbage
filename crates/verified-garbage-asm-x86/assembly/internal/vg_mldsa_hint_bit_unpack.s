@@ -8,7 +8,7 @@ vg_mldsa_hint_bit_unpack:
 	push ebx
 	push esi
 	push edi
-	push ebp
+	push edi
 	mov ecx, DWORD PTR [esp+32]
 	mov edx, DWORD PTR [esp+36]
 	mov eax, 0
@@ -112,7 +112,6 @@ vg_mldsa_hint_bit_unpack:
 	sbb eax, 0
 	mov esi, DWORD PTR [esp+8]
 	mov edi, DWORD PTR [esp+4]
-	mov ebp, DWORD PTR [esp]
 	pop ebx
 	pop ebx
 	pop ebx

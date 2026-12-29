@@ -58,11 +58,10 @@ jobs:
             ahead|identical) ;;
             *) echo "::error::$HEAD_SHA is not a commit of main ($status)"; exit 1 ;;
           esac
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: $/.github/actions/checkout
         timeout-minutes: 5
         with:
           ref: ${{ inputs.sha }}
-          persist-credentials: false
       # The keys CI saved this commit's build under.
       - uses: ./.github/actions/lean-keys
         id: keys
@@ -70,7 +69,7 @@ jobs:
       - name: Install oras
         run: |
           tarball="oras_${ORAS_VERSION}_linux_amd64.tar.gz"
-          curl -fsSLo "$RUNNER_TEMP/$tarball" \
+          curl -fsSL --retry 5 --retry-all-errors --connect-timeout 10 -o "$RUNNER_TEMP/$tarball" \
             "https://github.com/oras-project/oras/releases/download/v$ORAS_VERSION/$tarball"
           echo "$ORAS_SHA256  $RUNNER_TEMP/$tarball" | sha256sum -c -
           mkdir -p "$RUNNER_TEMP/oras"

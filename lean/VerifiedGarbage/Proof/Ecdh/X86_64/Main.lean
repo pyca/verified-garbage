@@ -44,9 +44,9 @@ theorem finish_eq (c : Cfg) : Impl.Ecdh.X86_64.Cfg.finish c =
   simp only [Impl.Ecdh.X86_64.Cfg.finish, List.append_assoc]; rfl
 
 /-- `x` or zeros, the return value and the callee-saved registers. -/
-theorem ecFinish_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base size) {out : Addr}
+theorem ecFinish_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base wide) {out : Addr}
     (hrsi : (s.xmm .xmm10).extractLsb' 0 64 = out) (hw : (⟨out, c.C.len⟩ : Region) ∈ s.wr)
-    (hd : Region.Disjoint ⟨out, c.C.len⟩ ⟨base, size⟩) (hfit : out.toNat + c.C.len ≤ 2 ^ 64)
+    (hd : Region.Disjoint ⟨out, c.C.len⟩ ⟨base, wide⟩) (hfit : out.toNat + c.C.len ≤ 2 ^ 64)
     {g : Reg → BitVec 64} (hsv : Spill.Saved s.mem base g Cfg.saved) (b : Bool)
     (hf : word s.mem base (c.sl FLAG) = if b then BitVec.allOnes 64 else 0) :
     WP isa (.block (Impl.Ecdh.X86_64.Cfg.finish c)) s fun s' =>
@@ -58,12 +58,13 @@ theorem ecFinish_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s bas
   have hn0 := hc.n0
   have := hc.len8; have := hc.len_lo; have := hc.len_hi
   have hn := hs.nowrap
-  obtain hX := sl_le c h7 (i := X) (by decide)
+  have hsz : Scr s base size := hs
+  obtain hX := sl_leW c h7 (i := X) (by decide)
   obtain hF := sl_le c h7 (i := FLAG) (by decide)
   obtain h0 : ∀ e, out + BitVec.ofNat 64 0 + BitVec.ofNat 64 e = out + BitVec.ofNat 64 e := fun e =>
     congrArg (· + BitVec.ofNat 64 e) (BitVec.add_zero out)
   rw [finish_eq, WP.block_append_iff]
-  refine WP.mono (finishHead_ok hs (d := c.sl FLAG) (by omega_arith)) fun s₁ ⟨e₁, r₁, k₁⟩ => ?_
+  refine WP.mono (finishHead_ok hsz (d := c.sl FLAG) (by omega_arith)) fun s₁ ⟨e₁, r₁, k₁⟩ => ?_
   obtain hs₁ := hs.of_keeps k₁ (by decide)
   have hm₁ : s₁.mem = s.mem := k₁.2.1
   obtain hrsi₁ : s₁.gpr .rsi = out := by rw [r₁, hrsi]
@@ -84,13 +85,13 @@ theorem ecFinish_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s bas
   obtain hs₃ := hs₂.of_keeps k₃ (by decide)
   obtain hsv₃ : Spill.Saved s₃.mem base g Cfg.saved := by
     rw [k₃.2.1]
-    obtain h48 : ∀ w ∈ [(size, 2 ^ 64)], 48 ≤ w.1 := fun w hw => by
+    obtain h48 : ∀ w ∈ [(wide, 2 ^ 64)], 48 ≤ w.1 := fun w hw => by
       simp only [List.mem_singleton] at hw; subst hw; decide
     exact Saved.unch (hm₁ ▸ hsv) h48 U₂
   refine WP.mono (Spill.restore_ok .rdi Cfg.saved g s₃ (by decide) (fun p hp => ?_)
     (by rw [hs₃.rdi]; exact hsv₃)) fun s₄ ⟨g₄, r₄, m₄, _, _⟩ => ?_
   · have := saved_lt p hp
-    rw [hs₃.rdi]; exact ⟨_, List.mem_append_right _ hs₃.wr, hs₃.contains (by have : size = 8192 := rfl; omega_arith) (by decide)⟩
+    rw [hs₃.rdi]; exact (hs₃.wr.append _).inRegions (hs₃.contains (by have : wide = 8192 := rfl; omega_arith) (by decide))
   refine ⟨?_, ?_, g₄⟩
   · rw [m₄, k₃.2.1, e₂, hm₁]
   · have hra : Reg.rax ∉ Cfg.saved.map Prod.fst := by decide
@@ -115,14 +116,14 @@ abbrev ok (c : Cfg) (base : Addr) (s : State) (V : Prop) [Decidable V] : Bool :=
   decide ((V ∧ 0 < sv c base s D ∧ sv c base s D < c.C.n) ∧ sv c base s RZ ≠ 0)
 
 /-- `x`, the checks of `d` and `Z`, and the result. -/
-theorem middle_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base size)
+theorem middle_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base wide)
     {g : Reg → BitVec 64} (F : Fixed c base g s.mem) (hacc : sv c base s ACC < c.C.p)
     {V : Prop} [Decidable V] (hflag : word s.mem base (c.sl FLAG) = mask V) {out : Addr}
     (hrsi : (s.xmm .xmm10).extractLsb' 0 64 = out)
     (hkx : keepsXCode .xmm10 (.seq (opProg c.MP' (.mul (c.sl XM) (c.sl RX) (c.sl ACC))).inline
       (.seq (opProg c.MP' (.mul (c.sl X) (c.sl XM) (c.sl ONE))).inline
       (.block (c.checkRange (c.sl D) ++ c.checkNonzero (c.sl RZ))))) = true) (hw : (⟨out, c.C.len⟩ : Region) ∈ s.wr)
-    (hd : Region.Disjoint ⟨out, c.C.len⟩ ⟨base, size⟩) (hfit : out.toNat + c.C.len ≤ 2 ^ 64) :
+    (hd : Region.Disjoint ⟨out, c.C.len⟩ ⟨base, wide⟩) (hfit : out.toNat + c.C.len ≤ 2 ^ 64) :
     WP isa (Impl.Ecdh.X86_64.Cfg.middle c).inline s fun s' => ∃ xv, xv < c.C.p ∧
       Fin.ofNat c.C.p xv =
         toM c.C.p (2 ^ (64 * c.n)) (sv c base s RX) * toM c.C.p (2 ^ (64 * c.n)) (sv c base s ACC) ∧
@@ -135,7 +136,7 @@ theorem middle_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base 
   have hn := hs.nowrap
   obtain hpR := unitMod_pow_two hc.p_odd (64 * c.n)
   have hp3 := hc.p_ge
-  obtain hf : c.sl FLAG + 8 ≤ size := by have := sl_le c h7 (i := FLAG) (by decide); omega_arith
+  obtain hf : c.sl FLAG + 8 ≤ wide := by have := sl_leW c h7 (i := FLAG) (by decide); omega_arith
   rw [middle_eq hc]
   obtain hM := modP_of hc F.mp
   have hone : sv c base s ONE = 1 := F.one
@@ -164,11 +165,11 @@ theorem middle_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base 
       fun w hw => by simp only [List.mem_append, or_self] at hw; exact hw
   obtain F₂ := F.unch h7 hn (fixedOk_slW (l := [XM, X, TMP]) (by decide)) U₂
   rw [List.append_assoc, WP.block_append_iff]
-  refine WP.mono (WP.xKeep (c := .block _) hkx.2.2.1 (checkRange_ok c hs₂ h0 (sl_le c h7 (i := D) (by decide))
-    (sl_le c h7 (i := MN) (by decide)) hf)) fun s₅ ⟨⟨f₅, k₅, O₅⟩, x₅⟩ => ?_
+  refine WP.mono (WP.xKeep (c := .block _) hkx.2.2.1 (checkRange_ok c hs₂ h0 (sl_leW c h7 (i := D) (by decide))
+    (sl_leW c h7 (i := MN) (by decide)) hf)) fun s₅ ⟨⟨f₅, k₅, O₅⟩, x₅⟩ => ?_
   obtain hs₅ := hs₂.of_keepRegs k₅ (by decide)
   rw [WP.block_append_iff]
-  refine WP.mono (WP.xKeep (c := .block _) hkx.2.2.2 (checkNonzero_ok c hs₅ h0 (sl_le c h7 (i := RZ) (by decide)) hf))
+  refine WP.mono (WP.xKeep (c := .block _) hkx.2.2.2 (checkNonzero_ok c hs₅ h0 (sl_leW c h7 (i := RZ) (by decide)) hf))
     fun s₆ ⟨⟨f₆, k₆, O₆⟩, x₆'⟩ => ?_
   obtain hs₆ := hs₅.of_keepRegs k₆ (by decide)
   obtain F₆ := (F₂.unch h7 hn fixedOk_flag O₅.unch).unch h7 hn fixedOk_flag O₆.unch
@@ -221,23 +222,23 @@ variable {c : Cfg}
 as the contract says and apart from each other as it says. -/
 structure EPre (c : Cfg) (s : State) : Prop where
   rd : s.rd = [⟨s.gpr .rsi, c.C.len⟩, ⟨s.gpr .rdx, 1 + 2 * c.C.len⟩]
-  wr : s.wr = [⟨s.gpr .rdi, c.C.len⟩, ⟨s.gpr .rcx, size⟩]
-  out_sc : Region.Disjoint ⟨s.gpr .rdi, c.C.len⟩ ⟨s.gpr .rcx, size⟩
-  d_sc : Region.Disjoint ⟨s.gpr .rsi, c.C.len⟩ ⟨s.gpr .rcx, size⟩
-  peer_sc : Region.Disjoint ⟨s.gpr .rdx, 1 + 2 * c.C.len⟩ ⟨s.gpr .rcx, size⟩
+  wr : s.wr = [⟨s.gpr .rdi, c.C.len⟩, ⟨s.gpr .rcx, wide⟩]
+  out_sc : Region.Disjoint ⟨s.gpr .rdi, c.C.len⟩ ⟨s.gpr .rcx, wide⟩
+  d_sc : Region.Disjoint ⟨s.gpr .rsi, c.C.len⟩ ⟨s.gpr .rcx, wide⟩
+  peer_sc : Region.Disjoint ⟨s.gpr .rdx, 1 + 2 * c.C.len⟩ ⟨s.gpr .rcx, wide⟩
   out_fit : (s.gpr .rdi).toNat + c.C.len ≤ 2 ^ 64
-  sc_fit : (s.gpr .rcx).toNat + size ≤ 2 ^ 64
+  sc_fit : (s.gpr .rcx).toNat + wide ≤ 2 ^ 64
 
 /-- `EPre`, where the code may also write the working space at lengths `Z`
 (a multiplication that uses more of it than `size`). -/
 structure EPreX (c : Cfg) (Z : List Nat) (s : State) : Prop where
   rd : s.rd = [⟨s.gpr .rsi, c.C.len⟩, ⟨s.gpr .rdx, 1 + 2 * c.C.len⟩]
-  wr : s.wr = [⟨s.gpr .rdi, c.C.len⟩, ⟨s.gpr .rcx, size⟩] ++ Z.map fun z => ⟨s.gpr .rcx, z⟩
-  out_sc : Region.Disjoint ⟨s.gpr .rdi, c.C.len⟩ ⟨s.gpr .rcx, size⟩
-  d_sc : Region.Disjoint ⟨s.gpr .rsi, c.C.len⟩ ⟨s.gpr .rcx, size⟩
-  peer_sc : Region.Disjoint ⟨s.gpr .rdx, 1 + 2 * c.C.len⟩ ⟨s.gpr .rcx, size⟩
+  wr : s.wr = [⟨s.gpr .rdi, c.C.len⟩, ⟨s.gpr .rcx, wide⟩] ++ Z.map fun z => ⟨s.gpr .rcx, z⟩
+  out_sc : Region.Disjoint ⟨s.gpr .rdi, c.C.len⟩ ⟨s.gpr .rcx, wide⟩
+  d_sc : Region.Disjoint ⟨s.gpr .rsi, c.C.len⟩ ⟨s.gpr .rcx, wide⟩
+  peer_sc : Region.Disjoint ⟨s.gpr .rdx, 1 + 2 * c.C.len⟩ ⟨s.gpr .rcx, wide⟩
   out_fit : (s.gpr .rdi).toNat + c.C.len ≤ 2 ^ 64
-  sc_fit : (s.gpr .rcx).toNat + size ≤ 2 ^ 64
+  sc_fit : (s.gpr .rcx).toNat + wide ≤ 2 ^ 64
   z_fit : ∀ z ∈ Z, (s.gpr .rcx).toNat + z ≤ 2 ^ 64
 
 theorem EPre.toX {s : State} (h : EPre c s) : EPreX c [] s :=
@@ -375,7 +376,7 @@ theorem Beyond.trans {base : Addr} {n : Nat} {m₁ m₂ m₃ : Mem} (h₁ : Beyo
 
 /-- `MulOkX`, for a multiplication that may also assume `G base s` of the state it starts from. -/
 def MulOkG (c : Cfg) (mq : Prog isa) (W : List (Nat × Nat)) (Z : List Nat) (G : Addr → State → Prop) : Prop :=
-  ∀ {base : Addr} {s : State}, Scr s base size → (∀ z ∈ Z, Scr s base z) → G base s →
+  ∀ {base : Addr} {s : State}, Scr s base wide → (∀ z ∈ Z, Scr s base z) → G base s →
     ∀ {g : Reg → BitVec 64}, Fixed c base g s.mem → sv c base s BP = c.mont c.C.b →
     ∀ {P : Point c.C}, onCurve c.C P = true → sv c base s PX < c.C.p → sv c base s PY < c.C.p →
     Rep c.C (tmv c.C c.n base s (c.sl PX)) (tmv c.C c.n base s (c.sl PY))
@@ -393,12 +394,12 @@ theorem MulOkX.g {mq : Prog isa} {W : List (Nat × Nat)} {Z : List Nat} (h : Mul
 /-- `EPreX`, where the function may also read the regions `X` (tables of constants). -/
 structure EPreR (c : Cfg) (Z : List Nat) (X : List Region) (s : State) : Prop where
   rd : s.rd = [⟨s.gpr .rsi, c.C.len⟩, ⟨s.gpr .rdx, 1 + 2 * c.C.len⟩] ++ X
-  wr : s.wr = [⟨s.gpr .rdi, c.C.len⟩, ⟨s.gpr .rcx, size⟩] ++ Z.map fun z => ⟨s.gpr .rcx, z⟩
-  out_sc : Region.Disjoint ⟨s.gpr .rdi, c.C.len⟩ ⟨s.gpr .rcx, size⟩
-  d_sc : Region.Disjoint ⟨s.gpr .rsi, c.C.len⟩ ⟨s.gpr .rcx, size⟩
-  peer_sc : Region.Disjoint ⟨s.gpr .rdx, 1 + 2 * c.C.len⟩ ⟨s.gpr .rcx, size⟩
+  wr : s.wr = [⟨s.gpr .rdi, c.C.len⟩, ⟨s.gpr .rcx, wide⟩] ++ Z.map fun z => ⟨s.gpr .rcx, z⟩
+  out_sc : Region.Disjoint ⟨s.gpr .rdi, c.C.len⟩ ⟨s.gpr .rcx, wide⟩
+  d_sc : Region.Disjoint ⟨s.gpr .rsi, c.C.len⟩ ⟨s.gpr .rcx, wide⟩
+  peer_sc : Region.Disjoint ⟨s.gpr .rdx, 1 + 2 * c.C.len⟩ ⟨s.gpr .rcx, wide⟩
   out_fit : (s.gpr .rdi).toNat + c.C.len ≤ 2 ^ 64
-  sc_fit : (s.gpr .rcx).toNat + size ≤ 2 ^ 64
+  sc_fit : (s.gpr .rcx).toNat + wide ≤ 2 ^ 64
   z_fit : ∀ z ∈ Z, (s.gpr .rcx).toNat + z ≤ 2 ^ 64
 
 theorem EPreX.toR {Z : List Nat} {s : State} (h : EPreX c Z s) : EPreR c Z [] s :=
@@ -409,7 +410,7 @@ that names the statics `s₀` names, has its readable regions, and its memory be
 theorem exchangeWithKG_ok (hc : BaseCfgOk c) (hC : Law c.C) {mq : Prog isa} {W : List (Nat × Nat)} {Z : List Nat}
     {G : Addr → State → Prop} {X : List Region}
     (hmq : MulOkG c mq W Z G) (hW : MulW c W) {s₀ : State} (hp : EPreR c Z X s₀)
-    (hG : ∀ s : State, s.syms = s₀.syms → s.rd = s₀.rd → Beyond (s₀.gpr .rcx) size s₀.mem s.mem → G (s₀.gpr .rcx) s)
+    (hG : ∀ s : State, s.syms = s₀.syms → s.rd = s₀.rd → Beyond (s₀.gpr .rcx) wide s₀.mem s.mem → G (s₀.gpr .rcx) s)
     (flat : Bool := false)
     (hk : KeepsLow .xmm10 mq.inline)
     (hx : exchangeTailK (Impl.Ecdh.X86_64.Cfg.exchangeWith c mq flat).inline = true)
@@ -419,7 +420,7 @@ theorem exchangeWithKG_ok (hc : BaseCfgOk c) (hC : Law c.C) {mq : Prog isa} {W :
   have h0 := hc.n0
   have h7 := hc.n10
   have := hc.len8; have := hc.len_lo; have := hc.len_hi
-  have hsz : size = 8192 := rfl
+  have hsz : wide = 8192 := rfl
   obtain hpR := unitMod_pow_two hc.p_odd (64 * c.n)
   have hp3 := hc.p_ge
   rw [exchangeWith_inline] at hx ⊢
@@ -430,8 +431,8 @@ theorem exchangeWithKG_ok (hc : BaseCfgOk c) (hC : Law c.C) {mq : Prog isa} {W :
   obtain rdi₁ : s₁.gpr .rdi = s₀.gpr .rdi := k₁.1 _ (by decide)
   obtain hrd₁ : s₁.rd ++ s₁.wr = s₀.rd ++ s₀.wr := by rw [k₁.2.2.1, k₁.2.2.2]
   obtain hsp : SetupPre c s₁ := by
-    refine ⟨by rw [k₁.2.2.2, hp.wr, r8₁]; simp, fun e he => ?_, fun e he => ?_, fun e he => ?_, ?_, ?_, ?_,
-      by rw [r8₁]; exact hp.sc_fit⟩
+    refine ⟨⟨wide, by decide, by rw [k₁.2.2.2, hp.wr, r8₁]; simp⟩, fun e he => ?_, fun e he => ?_, fun e he => ?_, ?_, ?_, ?_,
+      by rw [r8₁]; exact Nat.le_trans (Nat.add_le_add_left (by decide) _) hp.sc_fit⟩
     · rw [rcx₁, hrd₁, hp.rd]
       exact ⟨_, by simp, Offset.contains_base _ he (by have := hp.out_fit; omega_arith)⟩
     · rw [rsi₁, hrd₁, hp.rd]
@@ -439,9 +440,9 @@ theorem exchangeWithKG_ok (hc : BaseCfgOk c) (hC : Law c.C) {mq : Prog isa} {W :
     · rw [rdx₁, hrd₁, hp.rd, BitVec.add_assoc, BitVec.ofNat_add_ofNat]
       exact ⟨⟨s₀.gpr .rdx, 1 + 2 * c.C.len⟩, by simp,
         Offset.contains_base _ (by omega_arith) (by have := hp.out_fit; omega_arith)⟩
-    · rw [rsi₁, r8₁]; exact hp.d_sc
-    · rw [rdx₁, r8₁]; exact hp.peer_sc.sub_left (Offset.sub_base _ (by omega_arith))
-    · rw [rcx₁, r8₁]; exact hp.d_sc
+    · rw [rsi₁, r8₁]; exact hp.d_sc.sub_right (Region.sub_prefix (by decide))
+    · rw [rdx₁, r8₁]; exact (hp.peer_sc.sub_left (Offset.sub_base _ (by omega_arith))).sub_right (Region.sub_prefix (by decide))
+    · rw [rcx₁, r8₁]; exact hp.d_sc.sub_right (Region.sub_prefix (by decide))
   refine WP.seq (WP.mono (stage₁ hc (hs := none) (Or.inl rfl) hsp (rest := .block [])
     (Q := St₁ c none s₁ (s₁.gpr .r8))
     fun _ S => WP.block_nil S) fun s₂ S₂ => ?_)
@@ -449,17 +450,23 @@ theorem exchangeWithKG_ok (hc : BaseCfgOk c) (hC : Law c.C) {mq : Prog isa} {W :
   have hn := S₂.scr.nowrap
   obtain hq₂ : s₂.gpr .r9 = s₀.gpr .rdx := by rw [S₂.gpr _ (by decide), r9₁]
   obtain hrw₂ : s₂.rd ++ s₂.wr = s₀.rd ++ s₀.wr := by rw [S₂.rd, S₂.wr, hrd₁]
+  have hsW₂ : Scr s₂ (s₀.gpr .rcx) wide := ⟨S₂.scr.rdi, by
+    rw [S₂.wr, k₁.2.2.2, hp.wr]; exact .of_mem (by simp), hp.sc_fit⟩
   -- The peer's key.
-  refine WP.seq (WP.mono_syms (WP.xKeep (c := .block _) xp (peer_ok hc S₂.scr hq₂ (by rw [hrw₂, hp.rd]; simp) hp.peer_sc))
-    fun s₃ ⟨⟨hs₃, k₃, U₃, r2₃, bp₃, y₃, f₃⟩, x₃'⟩ sy₃ => ?_)
+  refine WP.seq (WP.mono_syms (WP.xKeep (c := .block _) xp (peer_ok hc hsW₂ hq₂ (by rw [hrw₂, hp.rd]; simp)
+    (hp.peer_sc.sub_right (Region.sub_prefix (by decide)))))
+    fun s₃ ⟨⟨hz₃, k₃, U₃, r2₃, bp₃, y₃, f₃⟩, x₃'⟩ sy₃ => ?_)
+  have hs₃ := hsW₂.regrow hz₃ k₃.wr
   obtain F₃ := S₂.fixed.unch h7 hn ((fixedOk_slW (l := [R2P, BP, QY]) (by decide)).append fixedOk_flag) U₃
   obtain e₃ : ∀ {i}, i < 45 → i ∉ [R2P, BP, QY] → i ≠ FLAG →
       sv c (s₀.gpr .rcx) s₃ i = sv c (s₀.gpr .rcx) s₂ i := fun hi hl hf =>
     sv_unch U₃ h7 hn hi (apart_append (apart_slW hl) (apart_flag h0 hf))
   obtain x₃ : sv c (s₀.gpr .rcx) s₃ E = sv c (s₀.gpr .rcx) s₂ E := e₃ (by decide) (by decide) (by decide)
   -- The peer's key has not changed.
-  obtain W₂ : Outside (s₀.gpr .rcx) 0 size s₀.mem s₂.mem := fun x hx =>
-    (S₂.unch x fun w hw => by rw [List.mem_singleton.mp hw]; exact hx).trans (congrFun k₁.2.1 x)
+  obtain W₂ : Outside (s₀.gpr .rcx) 0 wide s₀.mem s₂.mem := fun x hx =>
+    (S₂.unch x fun w hw => by
+      rw [List.mem_singleton.mp hw]
+      exact hx.imp_right (Nat.le_trans (Nat.add_le_add_left (show size ≤ wide by decide) 0))).trans (congrFun k₁.2.1 x)
   obtain hq0 : s₂.mem (s₀.gpr .rdx) = s₀.mem (s₀.gpr .rdx) := by
     have := keep_of_disjoint' W₂ hp.peer_sc (by omega_arith) (i := 0) (by omega_arith) (by omega_arith)
     rwa [BitVec.add_zero] at this
@@ -468,7 +475,7 @@ theorem exchangeWithKG_ok (hc : BaseCfgOk c) (hC : Law c.C) {mq : Prog isa} {W :
     rw [f₃, S₂.flag, BitVec.allOnes_and, hq0]
   refine WP.seq (WP.mono_syms (WP.xKeep xc (check_ok hc hs₃ F₃.mp F₃.ap r2₃ bp₃ hf₃ hci)) fun s₄ ⟨C₄, x₄'⟩ sy₄ => ?_)
   obtain ⟨px_lt, py_lt, px, py⟩ := C₄.point hc F₃
-  have hs₄ := C₄.scr
+  have hs₄ := hs₃.regrow C₄.scr C₄.wr
   have g₄ := C₄.gpr
   have rd₄ := C₄.rd
   have wr₄ := C₄.wr
@@ -490,25 +497,25 @@ theorem exchangeWithKG_ok (hc : BaseCfgOk c) (hC : Law c.C) {mq : Prog isa} {W :
   obtain hk₄ : sv c (s₀.gpr .rcx) s₄ K = sv c (s₀.gpr .rcx) s₂ K := by
     rw [e₄ (by decide) (by decide) (by decide), e₃ (by decide) (by decide) (by decide)]
   obtain hG₄ : G (s₀.gpr .rcx) s₄ := by
-    have hsl : ∀ i ∈ ([R2P, BP, QY] : List Nat), c.sl i + 8 * c.n ≤ size := fun i hi => sl_le c h7 (by
+    have hsl : ∀ i ∈ ([R2P, BP, QY] : List Nat), c.sl i + 8 * c.n ≤ wide := fun i hi => sl_leW c h7 (by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hi; rcases hi with rfl | rfl | rfl <;> decide)
-    have hsl' : ∀ i ∈ ([QXM, QYM, TMP, W0, W1, W2, W3, PY] : List Nat), c.sl i + 8 * c.n ≤ size := fun i hi => sl_le c h7 (by
+    have hsl' : ∀ i ∈ ([QXM, QYM, TMP, W0, W1, W2, W3, PY] : List Nat), c.sl i + 8 * c.n ≤ wide := fun i hi => sl_leW c h7 (by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
       rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
-    have hfl : c.sl FLAG + 8 ≤ size := by have := sl_le c h7 (i := FLAG) (by decide); omega_arith
-    have bW : ∀ (l : List Nat), (∀ i ∈ l, c.sl i + 8 * c.n ≤ size) →
-        ∀ w ∈ slW c l ++ [(c.sl FLAG, 8)], w.1 + w.2 ≤ size := fun l hl w hw => by
+    have hfl : c.sl FLAG + 8 ≤ wide := by have := sl_leW c h7 (i := FLAG) (by decide); omega_arith
+    have bW : ∀ (l : List Nat), (∀ i ∈ l, c.sl i + 8 * c.n ≤ wide) →
+        ∀ w ∈ slW c l ++ [(c.sl FLAG, 8)], w.1 + w.2 ≤ wide := fun l hl w hw => by
       rcases List.mem_append.mp hw with hw | hw
       · obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hw; exact hl i hi
       · rw [List.mem_singleton.mp hw]; exact hfl
     refine hG s₄ (by rw [sy₄, sy₃, S₂.syms, sy₁]) (by rw [rd₄, k₃.rd, S₂.rd, k₁.2.2.1]) ?_
-    refine (((show Beyond (s₀.gpr .rcx) size s₀.mem s₁.mem from fun x _ => by rw [k₁.2.1]).trans
-      (Unch.beyond S₂.unch fun w hw => by rw [List.mem_singleton.mp hw]; exact Nat.le_refl _)).trans
+    refine (((show Beyond (s₀.gpr .rcx) wide s₀.mem s₁.mem from fun x _ => by rw [k₁.2.1]).trans
+      (Unch.beyond S₂.unch fun w hw => by rw [List.mem_singleton.mp hw]; exact by decide)).trans
       (Unch.beyond U₃ (bW _ hsl))).trans (Unch.beyond U₄ (bW _ hsl'))
   -- `[d]P`, then `Z^(p-2)`.
   refine WP.seqsX_keepLow' (x := .xmm10) mq.inline [c.pPow.inline] hk (by simp only [List.all_cons, List.all_nil, xw, Bool.and_self])
     (hmq hs₄ (fun z hz => ⟨hs₄.rdi, by
-      rw [wr₄, k₃.wr, S₂.wr, k₁.2.2.2, hp.wr]; exact List.mem_append_right _ (List.mem_map.mpr ⟨z, hz, rfl⟩),
+      rw [wr₄, k₃.wr, S₂.wr, k₁.2.2.2, hp.wr]; exact .of_mem (List.mem_append_right _ (List.mem_map.mpr ⟨z, hz, rfl⟩)),
       hp.z_fit z hz⟩) hG₄ F₄
     (by rw [e₄ (by decide) (by decide) (by decide)]; exact bp₃)
     (peerPt_onCurve hc _ _ _) px_lt py_lt
@@ -527,7 +534,7 @@ theorem exchangeWithKG_ok (hc : BaseCfgOk c) (hC : Law c.C) {mq : Prog isa} {W :
   obtain F₅ := F₄.unch h7 hn hW.fixed L.unch
   obtain d₅ : sv c (s₀.gpr .rcx) s₅ D = sv c (s₀.gpr .rcx) s₄ D := sv_unch L.unch h7 hn (by decide) hW.d
   have hflag₅ := f₄
-  obtain hF := sl_le c h7 (i := FLAG) (by decide)
+  obtain hF := sl_leW c h7 (i := FLAG) (by decide)
   rw [← L.unch.word hW.flag (by omega_arith)] at hflag₅
   obtain hrsi₅ : (s₅.xmm .xmm10).extractLsb' 0 64 = s₀.gpr .rdi := by
     rw [x₅', x₄', x₃', S₂.out, rdi₁]

@@ -186,7 +186,7 @@ pub const VG_CAMELLIA_CTR_FINAL_AESNI_FEATURES: verified_garbage_cpu::Features =
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_camellia_ctr_final_aesni(schedule: *const [u8; 272], rounds: usize, ctr: *mut [u8; 16], data: *mut u8, len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "jWQkxPYEJACLRCRAiUQkBItEJESJRCQIi0QkSIlEJAyLRCRMiUQkEItEJFCJRCQUieCDwByJRCQYi0QkGIkYiXAEiXgIiWgMi0QkBItMJAiLVCQMi1wkEIt0JBTB7gRWU1JRUA=="
+        r#".base64 "jWQkxPYEJACLRCRAiUQkBItEJESJRCQIi0QkSIlEJAyLRCRMiUQkEItEJFCJRCQUieCDwByJRCQYi0QkGIkYiXAEiXgIi0QkBItMJAiLVCQMi1wkEIt0JBTB7gRWU1JRUA=="
 call {vg_camellia_ctr_aesni}
 .base64 "WFhYWFiLRCQUg+APhcA="
 je 20f
@@ -197,7 +197,7 @@ call {vg_camellia_ctr_aesni}
 .base64 "D7YDD7YOMcGIDoPDAYPGAYPqAQ=="
 jne 21b
 20:
-.base64 "i0QkGIsYi3AEi3gIi2gMZg/vwLkAAAAA8w9/RCQc8w9/RCQsjWQkPI2kJID5///2BCQAuQAAAACJjCQsBgAAiYwkMAYAAImMJDQGAACJjCQ4BgAAiYwkPAYAAImMJEAGAACJjCREBgAAiYwkSAYAAImMJEwGAACJjCRQBgAAiYwkVAYAAImMJFgGAACJjCRcBgAAjaQkgAYAALgAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
+.base64 "i0QkGIsYi3AEi3gIZg/vwLkAAAAA8w9/RCQc8w9/RCQsjWQkPI2kJID5///2BCQAuQAAAACJjCQsBgAAiYwkMAYAAImMJDQGAACJjCQ4BgAAiYwkPAYAAImMJEAGAACJjCREBgAAiYwkSAYAAImMJEwGAACJjCRQBgAAiYwkVAYAAImMJFgGAACJjCRcBgAAjaQkgAYAALgAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
 .p2align 6"#,
         vg_camellia_ctr_aesni = sym super::camellia_ctr::vg_camellia_ctr_aesni,
     )
@@ -222,7 +222,7 @@ jne 21b
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_camellia_ctr_final(schedule: *const [u8; 272], rounds: usize, ctr: *mut [u8; 16], data: *mut u8, len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "jWQkxPYEJACLRCRAiUQkBItEJESJRCQIi0QkSIlEJAyLRCRMiUQkEItEJFCJRCQUieCDwByJRCQYi0QkGIkYiXAEiXgIiWgMi0QkBItMJAiLVCQMi1wkEIt0JBTB7gRWU1JRUA=="
+        r#".base64 "jWQkxPYEJACLRCRAiUQkBItEJESJRCQIi0QkSIlEJAyLRCRMiUQkEItEJFCJRCQUieCDwByJRCQYi0QkGIkYiXAEiXgIi0QkBItMJAiLVCQMi1wkEIt0JBTB7gRWU1JRUA=="
 call {vg_camellia_ctr}
 .base64 "WFhYWFiLRCQUg+APhcA="
 je 20f
@@ -233,7 +233,7 @@ call {vg_camellia_ctr}
 .base64 "D7YDD7YOMcGIDoPDAYPGAYPqAQ=="
 jne 21b
 20:
-.base64 "i0QkGIsYi3AEi3gIi2gMZg/vwLkAAAAA8w9/RCQc8w9/RCQsjWQkPI2kJID5///2BCQAuQAAAACJjCQsBgAAiYwkMAYAAImMJDQGAACJjCQ4BgAAiYwkPAYAAImMJEAGAACJjCREBgAAiYwkSAYAAImMJEwGAACJjCRQBgAAiYwkVAYAAImMJFgGAACJjCRcBgAAjaQkgAYAALgAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
+.base64 "i0QkGIsYi3AEi3gIZg/vwLkAAAAA8w9/RCQc8w9/RCQsjWQkPI2kJID5///2BCQAuQAAAACJjCQsBgAAiYwkMAYAAImMJDQGAACJjCQ4BgAAiYwkPAYAAImMJEAGAACJjCREBgAAiYwkSAYAAImMJEwGAACJjCRQBgAAiYwkVAYAAImMJFgGAACJjCRcBgAAjaQkgAYAALgAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
 .p2align 6"#,
         vg_camellia_ctr = sym super::camellia_ctr::vg_camellia_ctr,
     )

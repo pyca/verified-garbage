@@ -54,7 +54,7 @@ structure JointMulChecks (c : Cfg) (j : Joint.Cfg) : Prop where
 theorem jointPointsS_relCT {c : Cfg} {j : Joint.Cfg} {d : CombData} {double : Prog isa}
     (hc : BaseCfgOk c) (hC : Law c.C) (hd : JDblOk c.C j.dbl) {J : Nat} (hG : JointGTable c j d J)
     (hK : j.K=c.winCfg PX PY BP) (hn : c.C.n≤c.C.p ∧ c.C.n<2^(Joint.sbits j))
-    {S : Nat} (hS : size ≤ S)
+    {S : Nat} (hS : wide ≤ S)
     (hL : JointAddLayout j S) (hInit : JointInitLayout j S)
     (hPrep : JointPrepLayout j S (c.sl U) (c.sl V)) (hD : JointDoubler j c.C S double)
     (checks : JointMulChecks c j) (hZ : j.coZ=true → PrimeOrder c.C ∧ 17≤c.C.n ∧ AM3 c.C)
@@ -117,8 +117,8 @@ theorem jointPointsS_relCT {c : Cfg} {j : Joint.Cfg} {d : CombData} {double : Pr
 theorem jointPoints_relCT {c : Cfg} {j : Joint.Cfg} {d : CombData} {double : Prog isa}
     (hc : BaseCfgOk c) (hC : Law c.C) (hd : JDblOk c.C j.dbl) {J : Nat} (hG : JointGTable c j d J)
     (hK : j.K=c.winCfg PX PY BP) (hn : c.C.n≤c.C.p ∧ c.C.n<2^(Joint.sbits j))
-    (hL : JointAddLayout j size) (hInit : JointInitLayout j size)
-    (hPrep : JointPrepLayout j size (c.sl U) (c.sl V)) (hD : JointDoubler j c.C size double)
+    (hL : JointAddLayout j wide) (hInit : JointInitLayout j wide)
+    (hPrep : JointPrepLayout j wide (c.sl U) (c.sl V)) (hD : JointDoubler j c.C wide double)
     (checks : JointMulChecks c j) (hZ : j.coZ=true → PrimeOrder c.C ∧ 17≤c.C.n ∧ AM3 c.C)
     {s₀ t₀ : State} (ps : VPre c s₀) (pt : VPre c t₀) (pub : JointPublic c d s₀ t₀) :
     RelCT isa (fun s t => (∃ g,Mid c s₀ (s₀.gpr .rcx) g s) ∧ (∃ h,Mid c t₀ (t₀.gpr .rcx) h t))

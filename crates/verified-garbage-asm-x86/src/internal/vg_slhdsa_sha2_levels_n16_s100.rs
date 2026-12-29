@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_slhdsa_sha2_levels_n16_s100() {
     core::arch::naked_asm!(
-        r#".base64 "U1ZXVYt0JBiLRCQciYNoCwAA"
+        r#".base64 "U1ZXV4t0JBiLRCQciYNoCwAA"
 20:
 .base64 "i4NgCwAAg/ABiYN4CwAAuAAAAACJg7ALAACJg7QLAACJg7gLAACJg7wLAAC/AAAAAA=="
 21:
@@ -25,7 +25,7 @@ call {vg_slhdsa_sha2_thash4_n16_s136}
 jb 22b
 .base64 "i4NgCwAA0eiJg2ALAACLg4gLAADR6ImDiAsAAIuDkAsAANHoiYOQCwAAi4NoCwAAg8ABiYNoCwAAg/4B"
 jne 20b
-.base64 "i3QkCIt8JASLLCRbW1tbww=="
+.base64 "i3QkCIt8JARbW1tbww=="
 .p2align 6"#,
         vg_slhdsa_sha2_thash4_n16_s136 = sym crate::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16_s136::vg_slhdsa_sha2_thash4_n16_s136,
     )

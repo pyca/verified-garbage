@@ -95,6 +95,26 @@ theorem fixedO_unch (hL : JacWinLay K size) {base : Addr} {s s' : State}
     rw [hU.byte (fun w hw => by have := hb w hw; omega_using [ht, this]) (by omega_using [hn, ht, hbl])]
     exact hF.bits t ht
 
+/-- What the loop over the digits reads and never writes: zero, and the bits of the digits. -/
+structure JacWinBits (K : JacWinCfg) (base : Addr) (s₀ : State) (k : Nat) : Prop where
+  zero : wordsVal s₀.mem base K.zero K.M.n = 0
+  bits : ∀ t < 5 * K.J, s₀.mem (off base (K.bits + t)) =
+    if (OddWin.oq K.J k).testBit t then 1 else 0
+
+theorem JacWinFixedO.toBits {base : Addr} {s₀ : State} {P : Point C} {k : Nat} (h : JacWinFixedO K C base s₀ P k) :
+    JacWinBits K base s₀ k := ⟨h.zero, h.bits⟩
+
+/-- It is kept where memory changes apart from it. -/
+theorem JacWinBits.unch (hL : JacWinLay K size) {base : Addr} {s s' : State} {k : Nat} (hF : JacWinBits K base s k)
+    {W : List (Nat × Nat)} (hU : Unch base W s.mem s'.mem) (hn : base.toNat + size ≤ 2 ^ 64)
+    (hz : ∀ w ∈ W, K.zero + 8 * K.M.n ≤ w.1 ∨ w.1 + w.2 ≤ K.zero)
+    (hb : ∀ w ∈ W, K.bits + 5 * K.J ≤ w.1 ∨ w.1 + w.2 ≤ K.bits) : JacWinBits K base s' k := by
+  obtain hle := hL.le (x := K.zero) (ro_mem (by jw_mem))
+  obtain hbl := hL.bits
+  refine ⟨(hU.wordsVal hz (by omega_using [hn, hle])).trans hF.zero, fun t ht => ?_⟩
+  rw [hU.byte (fun w hw => by have := hb w hw; omega_using [ht, this]) (by omega_using [hn, ht, hbl])]
+  exact hF.bits t ht
+
 /-- What holds between doublings: the frame, the odd table, and `R` a
 Jacobian triple of `Q`. -/
 structure RStO (K : JacWinCfg) (C : Curve) (base : Addr) (size : Nat) (P : Point C) (s₀ : State)

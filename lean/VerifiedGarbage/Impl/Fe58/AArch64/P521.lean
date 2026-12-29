@@ -219,20 +219,6 @@ def dblS : List Step := [
   ⟨4, .sc 3 9, none, .one 2 10⟩,                 -- X = 9 a² - 2 b
   ⟨5, .sc 3 9, some (.diff 10 4), .one 2 11⟩]    -- Y = 3 a (b - X) - 2 s
 
-/-- The affine point in slots `x` and `y` added to the accumulator, which is neither it nor its negative. -/
-def maddS (x y : Nat) : List Step := [
-  ⟨7, .sc 1 6, none, .no⟩,                       -- a = Z²
-  ⟨8, .sc 1 6, some (.sc 1 7), .no⟩,             -- b = Z³
-  ⟨7, .sc 1 x, some (.sc 1 7), .no⟩,             -- a = x Z²
-  ⟨8, .sc 1 y, some (.sc 1 8), .no⟩,             -- b = y Z³
-  ⟨6, .sc 1 6, some (.diff 7 4), .no⟩,           -- Z = Z h for h = a - X
-  ⟨9, .diff 7 4, none, .no⟩,                     -- c = h²
-  ⟨7, .diff 7 4, some (.sc 1 9), .no⟩,           -- a = h³
-  ⟨9, .sc 1 4, some (.sc 1 9), .no⟩,             -- c = X h²
-  ⟨4, .diff 8 5, none, .two 1 7 2 9⟩,            -- X = r² - a - 2 c for r = b - Y
-  ⟨7, .sc 1 5, some (.sc 1 7), .no⟩,             -- a = Y h³
-  ⟨5, .diff 8 5, some (.diff 9 4), .one 1 7⟩]    -- Y = r (c - X) - a
-
 /-- After the doubling of an affine `(X, Y)`: that point with the doubled one's `Z`, in slots 10 and 11, and `Z (U - X)`, where
 `(U, V)` is the doubled one. -/
 def dblu : List Step := [
@@ -383,9 +369,6 @@ def select : List Instr :=
 
 /-- The entry's `y` negated if the digit is negative. -/
 def neg : List Instr := lod A 14 ++ bias 4 12 ++ [.movz .x T1 8 0, .subs .x T0 (B 0) T1] ++ (List.range 9).flatMap (fun i => [.sub .x T0 (biasR i) (A i), .csel .x (A i) (A i) T0]) ++ sto 14
-
-/-- The affine point in slots 13 and 14 added to the accumulator: a function. -/
-def maddF : Prog isa := stepsFn "vg_p521_madd58" (maddS 13 14)
 
 end VG.Impl.Fe58.AArch64
 

@@ -943,7 +943,7 @@ theorem prepO_ok (hL : JacWinLay K size) (hn4 : K.M.n = 4) {base : Addr} {P : Po
   have hn := hs.nowrap
   have hJ := hL.J
   have hbl := hL.bits
-  obtain hbits := hf.bitsO hL hF
+  obtain hbits := hf.bitsO hL hF.toBits
   rw [JacWinCfg.prepO, List.append_assoc, List.append_assoc, WP.block_append_iff]
   refine WP.mono (decRbx_ok s hj1 (by omega_arith) hb) fun s₁ ⟨b₁, k₁⟩ => ?_
   obtain hs₁ := hs.of_keeps k₁ (by decide)
@@ -959,7 +959,7 @@ theorem prepO_ok (hL : JacWinLay K size) (hn4 : K.M.n = 4) {base : Addr} {P : Po
   · have hg := hL.grid_le
     have := st16 K
     rw [k₄.2.2.2, k₃.2.2.2, k₂.2.2.2, k₁.2.2.2]
-    exact ⟨_, List.mem_append_right _ hs.wr, hs.contains (d := K.tbl) (by omega_arith) (by omega_arith)⟩
+    exact (hs.wr.append _).inRegions (hs.contains (d := K.tbl) (by omega_arith) (by omega_arith))
   · rw [k₄.1 _ (by decide), k₃.1 _ (by decide), k₂.1 _ (by decide), k₁.1 _ (by decide)]; exact hs.rdi
   · refine ⟨fun r hr => ?_, by rw [k₄.2.1, k₃.2.1, k₂.2.1, k₁.2.1], by rw [k₄.2.2.1, k₃.2.2.1, k₂.2.2.1, k₁.2.2.1],
       by rw [k₄.2.2.2, k₃.2.2.2, k₂.2.2.2, k₁.2.2.2]⟩

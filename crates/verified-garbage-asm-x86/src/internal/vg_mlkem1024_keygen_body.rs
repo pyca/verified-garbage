@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mlkem1024_keygen_body() {
     core::arch::naked_asm!(
-        r#".base64 "U1ZXVYt0JCC4AQAAAImGEDwAALgEAAAAiIaIOwAAifKBwgA4AAC4AAAAALkyAAAA"
+        r#".base64 "U1ZXV4t0JCC4AQAAAImGEDwAALgEAAAAiIaIOwAAifKBwgA4AAC4AAAAALkyAAAA"
 20:
 .base64 "iQKDwgSD6QE="
 jne 20b
@@ -333,7 +333,7 @@ call {vg_keccak_squeeze_scratch}
 228:
 .base64 "iweJAoPHBIPCBIPpAQ=="
 jne 228b
-.base64 "i4YQPAAAi3QkCIt8JASLLCRbW1tbww=="
+.base64 "i4YQPAAAi3QkCIt8JARbW1tbww=="
 .p2align 6"#,
         vg_keccak_absorb_scratch = sym crate::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
         vg_keccak_pad_scratch = sym crate::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,

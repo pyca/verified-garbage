@@ -11,9 +11,9 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa87_verify_entry() {
     core::arch::naked_asm!(
-        r#".base64 "U1ZXVYt0JCC4AAAAAImGQAQAAItEJBSDwACLTCQYg8EAi1QkHIPCAInzg8MAU1JRUA=="
+        r#".base64 "U1ZXV4t0JCC4AAAAAImGQAQAAItEJBSDwACLTCQYg8EAi1QkHIPCAInzg8MAU1JRUA=="
 call {vg_mldsa87_verify_core}
-.base64 "WVlZWYt0JAiLfCQEiywkW1tbW8M="
+.base64 "WVlZWYt0JAiLfCQEW1tbW8M="
 .p2align 6"#,
         vg_mldsa87_verify_core = sym crate::mldsa87::vg_mldsa87_verify_core::vg_mldsa87_verify_core,
     )

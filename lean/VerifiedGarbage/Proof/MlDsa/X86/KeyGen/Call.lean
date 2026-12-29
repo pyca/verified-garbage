@@ -47,6 +47,7 @@ structure Callee (c : Prog isa) (k : Nat → Contract isa) (M : Nat := 56) : Pro
   verified : ∃ K, K + 1 ≤ M ∧ Verified X86.target c (k (K + 1))
   stack : stackUse c ≤ M
   nosp : NoSp c
+  fp : noFp c = true
 
 
 variable {Y : Lay} {lk : State → List Byte} {A B : State → State → Prop}
@@ -106,10 +107,10 @@ structure Ent (Y : Lay) (s₀ s : State) (as : List Arg) (e : State) : Prop wher
   argAddr0 : argAddr e 0 = (E1 s₀ - BitVec.ofNat 32 (4 * as.length)).setWidth 64
   mem : ∀ b, Y.ok b = true → ∀ i < b.len, e.mem (b.addr s₀ + BitVec.ofNat 64 i) = s.mem (b.addr s₀ + BitVec.ofNat 64 i)
 
-theorem argRs_len {n : Nat} (hn : n ≤ 6) : (argRs n).length = n := by
+theorem argRs_len {n : Nat} (hn : n ≤ 5) : (argRs n).length = n := by
   simp only [argRs, List.length_reverse, List.length_take, argRegs, List.length_cons, List.length_nil]; omega_arith
 
-theorem argRs_ne {n : Nat} (hn : n ≠ 0) (hn' : n ≤ 6) : argRs n ≠ [] := fun h => by
+theorem argRs_ne {n : Nat} (hn : n ≠ 0) (hn' : n ≤ 5) : argRs n ≠ [] := fun h => by
   have := argRs_len hn'; rw [h] at this; exact hn this.symm
 
 theorem esp_argRs (n : Nat) : Reg.esp ∉ argRs n := by
@@ -118,7 +119,7 @@ theorem esp_argRs (n : Nat) : Reg.esp ∉ argRs n := by
   have := List.mem_of_mem_take h
   simp [argRegs] at this
 
-theorem argRs_getD : ∀ n ≤ 6, ∀ i < n, (argRs n).getD ((argRs n).length - 1 - i) .esp = argRegs.getD i .esp := by
+theorem argRs_getD : ∀ n ≤ 5, ∀ i < n, (argRs n).getD ((argRs n).length - 1 - i) .esp = argRegs.getD i .esp := by
   decide
 
 theorem ctx_E' {s₀ s : State} (hp : TPre Y s₀) (h : Ctx Y s₀ s) {M : Nat} (hN : M + 40 ≤ Y.stk) :

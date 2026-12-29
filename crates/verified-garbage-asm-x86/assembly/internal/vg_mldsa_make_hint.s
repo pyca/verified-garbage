@@ -8,7 +8,7 @@ vg_mldsa_make_hint:
 	push ebx
 	push esi
 	push edi
-	push ebp
+	push edi
 	mov edx, DWORD PTR [esp+28]
 	mov esi, DWORD PTR [esp+20]
 	mov edi, DWORD PTR [esp+24]
@@ -103,7 +103,6 @@ vg_mldsa_make_hint:
 	mov eax, ecx
 	mov esi, DWORD PTR [esp+8]
 	mov edi, DWORD PTR [esp+4]
-	mov ebp, DWORD PTR [esp]
 	pop ebx
 	pop ebx
 	pop ebx

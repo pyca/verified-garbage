@@ -60,6 +60,13 @@ theorem lay_map (hc : BaseCfgOk c) {M : Mod} (hmo : M.mo = c.sl MP) (htmp : M.tm
   · obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hx
     rw [hMn, htmp]; exact sl_apart c (hl i hi).2.2
 
+/-- `lay_map`, for code that has `wide` bytes. -/
+theorem lay_mapW (hc : BaseCfgOk c) {M : Mod} (hmo : M.mo = c.sl MP) (htmp : M.tmp = c.sl TMP)
+    (hMn : M.n = c.n) {l : List Nat} (hl : ∀ i ∈ l, i < 45 ∧ i ≠ MP ∧ i ≠ TMP) :
+    Lay M wide (· ∈ l.map c.sl) :=
+  have h := lay_map hc hmo htmp hMn hl
+  ⟨fun x hx => Nat.le_trans (h.1 x hx) (by decide), h.2, h.3, h.4⟩
+
 /-- A numbered slot is below the tables, but the temporary area, which for
 nine words is between the second and the third, and for six past them all. -/
 theorem sl_below_bits (c : Cfg) {i : Nat} (hi : i < 45) (j t : Nat)
@@ -229,15 +236,15 @@ open VG.Proof.Mont.X86_64 VG.Proof.Mont VG.Proof.Weierstrass.X86_64 VG.Proof.Wei
 theorem setupSaved_lt : ∀ rd ∈ Cfg.saved, rd.2 + 8 ≤ 48 := by decide
 
 theorem setupSaves_ok {s : State} {base : Addr} (hb : s.gpr .r8 = base)
-    (hw : (⟨base, size⟩ : Region) ∈ s.wr) :
+    (hw : Begins s.wr base size) :
     WP isa (.block (Spill.saveCode .r8 Cfg.saved)) s fun s' =>
       s'.gpr = s.gpr ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ Outside base 0 48 s.mem s'.mem ∧
       Spill.Saved s'.mem base s.gpr Cfg.saved := by
   refine WP.mono (Spill.save_ok .r8 Cfg.saved s fun p hp => ?_) fun s' ⟨hg, hrd, hwr, hm⟩ =>
     ⟨hg, hrd, hwr, ?_, ?_⟩
   · have := setupSaved_lt p hp
-    have hsz : size = 8192 := rfl
-    rw [hb]; exact ⟨_, hw, Offset.contains_base base (by omega_arith) (by omega_arith)⟩
+    have hsz : size = 6784 := rfl
+    rw [hb]; exact hw.inRegions (Offset.contains_base base (by omega_arith) (by omega_arith))
   · rw [hm, hb]
     intro x hx
     refine Spill.saveMem_frame_base _ _ _ _ setupSaved_lt (by decide) x fun r hr hx' => ?_
@@ -281,7 +288,7 @@ theorem setupLoad_ok {c : Cfg} (hc : BaseCfgOk c) {s t : State} {base p : Addr} 
   obtain hl := sl_le c hc.n10 hi
   have h7 := hc.n10
   have := hc.len8; have := hc.len_lo; have := hc.len_hi
-  have hsz : size = 8192 := rfl
+  have hsz : size = 6784 := rfl
   refine WP.mono (loadBytes_ok hs hsrc hl hc.len8 hc.len_lo hc.len_hi (by rw [hp]; exact hin)
     (by rw [hp]; exact hd.sub_right (Offset.sub_base base hl))) fun t' ⟨e, k, O⟩ => ⟨?_, k, O⟩
   obtain hb : Spec.Ecdsa.bytesAt t.mem p c.C.len = Spec.Ecdsa.bytesAt s.mem p c.C.len :=
@@ -344,7 +351,7 @@ theorem setupConsts_ok {c : Cfg} (hc : BaseCfgOk c) {base : Addr} : ∀ (l : Lis
     rw [List.flatMap_cons, WP.block_append_iff]
     obtain hi := hb (i, x) List.mem_cons_self
     obtain hl := sl_le c hc.n10 (i := i) (by omega_arith)
-    have hsz : size = 8192 := rfl
+    have hsz : size = 6784 := rfl
     refine WP.mono (setConst_ok hs hl hi.2) fun t₁ ⟨e₁, k₁, O₁⟩ => ?_
     obtain hs₁ := hs.of_keepRegs k₁ (by decide)
     rw [List.map_cons, List.nodup_cons] at hnd
@@ -431,8 +438,8 @@ private theorem setupNone_ok {c : Cfg} (hc : BaseCfgOk c) {s : State}
     (hp : SetupPre c s) : WP isa (.block c.setup) s (SetupPost c none s (s.gpr .r8)) := by
   have h7 := hc.n10
   have h0 := hc.n0
-  have hsz : size = 8192 := rfl
-  have hw : (⟨s.gpr .r8, size⟩ : Region) ∈ s.wr := hp.wr
+  have hsz : size = 6784 := rfl
+  have hw : Begins s.wr (s.gpr .r8) size := hp.wr
   rw [setup_eq c, WP.block_append_iff]
   refine WP.mono (setupSaves_ok rfl hw) fun s₁ ⟨g₁, rd₁, wr₁, O₁, sv₁⟩ => ?_
   rw [WP.block_append_iff]
@@ -545,7 +552,7 @@ theorem setup_ok {c : Cfg} (hc : BaseCfgOk c) {hs : Option Nat} (hhs : ShiftOk h
   | some i =>
     refine WP.seq (WP.mono (setupNone_ok hc hp) fun u P => ?_)
     have h7 := hc.n10
-    have hsz : size = 8192 := rfl
+    have hsz : size = 6784 := rfl
     have hK : c.sl K = 64 + 8 * c.n * 31 := sl_eq c K
     have hD : c.sl D = 64 + 8 * c.n * 32 := sl_eq c D
     have hF : c.sl FLAG = 64 + 8 * c.n * 44 := sl_eq c FLAG
@@ -605,9 +612,10 @@ structure Fixed (c : Cfg) (base : Addr) (g : Reg → BitVec 64) (m : Mem) : Prop
   onen : wordsVal m base (c.sl ONEN) c.n = 2 ^ (64 * c.n) % c.C.n
   saved : Spill.Saved m base g Cfg.saved
 
-/-- What a phase writes misses the constants and the saved registers. -/
+/-- What a phase writes misses the constants and the saved registers: it is in the third place, which holds the
+temporary area or (for six and nine words, `Cfg.sl`) nothing the phases keep, or past the constants. -/
 def FixedOk (c : Cfg) (W : List (Nat × Nat)) : Prop :=
-  ∀ w ∈ W, (w.1 = c.sl TMP ∧ w.2 = 8 * c.n) ∨ c.sl 12 ≤ w.1
+  ∀ w ∈ W, (slot c.n TMP ≤ w.1 ∧ w.1 + w.2 ≤ slot c.n TMP + 8 * c.n) ∨ c.sl 12 ≤ w.1
 
 /-- The ranges of numbered slots. -/
 abbrev slW (c : Cfg) (l : List Nat) : List (Nat × Nat) := l.map fun i => (c.sl i, 8 * c.n)
@@ -621,7 +629,14 @@ theorem fixedOk_slW {l : List Nat} (hl : ∀ i ∈ l, i = TMP ∨ 12 ≤ i) (h55
   intro w hw
   obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hw
   rcases hl i hi with h | h
-  · exact Or.inl ⟨by rw [h], rfl⟩
+  · subst h
+    show (64 + 8 * c.n * TMP ≤ c.sl TMP ∧ c.sl TMP + 8 * c.n ≤ 64 + 8 * c.n * TMP + 8 * c.n) ∨ c.sl 12 ≤ c.sl TMP
+    rw [sl_eq c 12, sl_eq']
+    rcases ix_cases c TMP with ⟨-, -, e⟩ | ⟨-, e, -⟩ | e
+    · rw [e]
+      exact Or.inr (Nat.add_le_add_left (Nat.mul_le_mul_left _ (by unfold tk; split <;> decide)) _)
+    · unfold tk at e; split at e <;> exact absurd e (by decide)
+    · rw [e]; exact Or.inl ⟨Nat.le_refl _, Nat.le_refl _⟩
   · refine Or.inr ?_
     rcases Nat.eq_or_lt_of_le h with h | h
     · rw [h]
@@ -642,7 +657,11 @@ theorem fixed_apart {W : List (Nat × Nat)} (hW : FixedOk c W) {i : Nat} (hi : i
     ∀ w ∈ W, c.sl i + 8 * c.n ≤ w.1 ∨ w.1 + w.2 ≤ c.sl i := by
   intro w hw
   rcases hW w hw with ⟨h1, h2⟩ | h
-  · rw [h1, h2]; exact sl_apart c hit
+  · unfold slot at h1 h2
+    rw [sl_eq c i ⟨hit, by omega, by omega⟩]
+    rcases Nat.lt_or_gt_of_ne hit with h | h
+    · have := Nat.mul_le_mul_left (8 * c.n) (show i + 1 ≤ TMP from h); rw [Nat.mul_add, Nat.mul_one] at this; omega
+    · have := Nat.mul_le_mul_left (8 * c.n) (show TMP + 1 ≤ i from h); rw [Nat.mul_add, Nat.mul_one] at this; omega
   · exact Or.inl (Nat.le_trans (sl_lt c hi) h)
 
 theorem Fixed.unch {base : Addr} {g : Reg → BitVec 64} {m m' : Mem} (h : Fixed c base g m)
@@ -659,7 +678,7 @@ theorem Fixed.unch {base : Addr} {g : Reg → BitVec 64} {m m' : Mem} (h : Fixed
   have := setupSaved_lt p hp
   refine (hu.word (d := p.2) (fun w hw => Or.inl ?_) (by omega_using [this])).trans (h.saved p hp)
   rcases hW w hw with ⟨h1, -⟩ | h
-  · rw [h1, sl_eq']; exact Nat.le_trans this (Nat.le_trans (by decide) (Nat.le_add_right 64 _))
+  · unfold slot at h1; exact Nat.le_trans this (Nat.le_trans (by decide) (Nat.le_trans (Nat.le_add_right 64 _) h1))
   · simp (disch := sl_ne) only [sl_eq] at h; omega_using [this, h]
 
 /-- A slot apart from the ranges of other numbered slots. -/
@@ -741,9 +760,21 @@ theorem modP_of (hc : BaseCfgOk c) {base : Addr} {m : Mem} (h : wordsVal m base 
   ⟨hc.n0, sl_le c hc.n10 (by decide), sl_le c hc.n10 (by decide), sl_apart c (by decide), h,
     hc.minv_p, hc.red_p⟩
 
+/-- `modP_of`, for code that has `wide` bytes. -/
+theorem modPW_of (hc : BaseCfgOk c) {base : Addr} {m : Mem} (h : wordsVal m base (c.sl MP) c.n = c.C.p) :
+    ModOkW c.MP' wide c.C.p m base :=
+  have h := modP_of hc h
+  ⟨h.n0, Nat.le_trans h.mo (by decide), Nat.le_trans h.tmp (by decide), h.sep, h.val, h.inv, h.red⟩
+
 theorem modN_of (hc : BaseCfgOk c) {base : Addr} {m : Mem} (h : wordsVal m base (c.sl MN) c.n = c.C.n) :
     ModOkW c.MN' size c.C.n m base :=
   ⟨hc.n0, sl_le c hc.n10 (by decide), sl_le c hc.n10 (by decide), sl_apart c (by decide), h,
     hc.minv_n, hc.red_n⟩
+
+/-- `modN_of`, for code that has `wide` bytes. -/
+theorem modNW_of (hc : BaseCfgOk c) {base : Addr} {m : Mem} (h : wordsVal m base (c.sl MN) c.n = c.C.n) :
+    ModOkW c.MN' wide c.C.n m base :=
+  have h := modN_of hc h
+  ⟨h.n0, Nat.le_trans h.mo (by decide), Nat.le_trans h.tmp (by decide), h.sep, h.val, h.inv, h.red⟩
 
 end VG.Proof.Ecdsa.X86_64

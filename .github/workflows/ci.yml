@@ -60,10 +60,8 @@ jobs:
       manifest-cache: ${{ steps.keys.outputs.manifest-cache }}
       manifest-cache-prefix: ${{ steps.keys.outputs.manifest-cache-prefix }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: $/.github/actions/checkout
         timeout-minutes: 5
-        with:
-          persist-credentials: false
       - uses: ./.github/actions/runner-info
       # The keys of the caches of the build and of its manifest.
       - uses: ./.github/actions/lean-keys
@@ -191,10 +189,8 @@ jobs:
       run:
         working-directory: lean
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: $/.github/actions/checkout
         timeout-minutes: 5
-        with:
-          persist-credentials: false
       - uses: ./.github/actions/runner-info
       - uses: ./.github/actions/download-artifact
         with:
@@ -354,10 +350,9 @@ jobs:
     name: Static checks
     runs-on: ubuntu-26.04
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: $/.github/actions/checkout
         timeout-minutes: 5
         with:
-          persist-credentials: false
           # A pull request's merge commit, and its first parent, the base:
           # check_lean_single_importer.py checks the modules it adds.
           fetch-depth: 2
@@ -408,10 +403,9 @@ jobs:
       go: ${{ steps.arches.outputs.go }}
       bench_cache: ${{ steps.arches.outputs.bench_cache }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: $/.github/actions/checkout
         timeout-minutes: 5
         with:
-          persist-credentials: false
           # A pull request's merge commit, and its first parent, the base.
           fetch-depth: 2
           # Only ci/rust_arches.py and its matrix: the diff reads trees, not files.
@@ -462,17 +456,14 @@ jobs:
     env:
       WYCHEPROOF_ROOT: ${{ github.workspace }}/wycheproof
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: $/.github/actions/checkout
         timeout-minutes: 5
-        with:
-          persist-credentials: false
       - uses: ./.github/actions/runner-info
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: $/.github/actions/checkout
         timeout-minutes: 5
         with:
           repository: C2SP/wycheproof
           path: wycheproof
-          persist-credentials: false
           # Naming the branch saves the action's lookup of the default one.
           ref: main
       # The toolchain go.mod names (its `toolchain` line, which the action
@@ -553,10 +544,9 @@ jobs:
       # Whether this job runs its tests (see `rust-arches`).
       TESTS: ${{ matrix.tests }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: $/.github/actions/checkout
         timeout-minutes: 5
         with:
-          persist-credentials: false
           # Not the proofs, nor other architectures' verified functions, which
           # this target never compiles (but their crates' manifests, which
           # Cargo reads for every path dependency, built or not), nor the text
@@ -786,10 +776,9 @@ jobs:
       # As bench.yml's `compare`: stable, or the runner's toolchain (`host`).
       RUSTUP_TOOLCHAIN: ${{ matrix.rust != 'host' && 'stable' || '' }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: $/.github/actions/checkout
         timeout-minutes: 5
         with:
-          persist-credentials: false
           # As `rust`'s: only this target's verified functions, without their
           # text.
           sparse-checkout-cone-mode: false
@@ -862,10 +851,9 @@ jobs:
       # Whether this job runs its tests (see `rust-arches`).
       TESTS: ${{ matrix.tests }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: $/.github/actions/checkout
         timeout-minutes: 5
         with:
-          persist-credentials: false
           # Not the proofs, nor other architectures' verified functions, which
           # this target never compiles (or formats: rustfmt skips a missing
           # module file that a `cfg` leaves out), but their crates'
@@ -882,12 +870,11 @@ jobs:
             /crates/verified-garbage-asm-${{ matrix.arch }}/
             !/crates/verified-garbage-asm-*/assembly/
       - uses: ./.github/actions/runner-info
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: $/.github/actions/checkout
         timeout-minutes: 5
         with:
           repository: C2SP/wycheproof
           path: wycheproof
-          persist-credentials: false
           # Naming the branch saves the action's lookup of the default one.
           ref: main
 
@@ -967,10 +954,9 @@ jobs:
       LINT: ${{ needs.rust-arches.outputs.lint }}
       CRATE: ${{ matrix.crate }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: $/.github/actions/checkout
         timeout-minutes: 5
         with:
-          persist-credentials: false
           # Every architecture's verified functions, but not the proofs, nor
           # their text (`assembly/`, as `rust`'s).
           sparse-checkout-cone-mode: false
@@ -1019,10 +1005,9 @@ jobs:
       RUSTDOCFLAGS: -D warnings
       TESTS: ${{ github.event_name != 'push' }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: $/.github/actions/checkout
         timeout-minutes: 5
         with:
-          persist-credentials: false
           # As `rust-thumb`'s: x86-64's verified functions and every crate's
           # manifest, not the proofs or the other targets' functions.
           sparse-checkout-cone-mode: false
@@ -1104,10 +1089,9 @@ jobs:
       # Whether this job runs its tests (see `rust-arches`).
       TESTS: ${{ matrix.tests }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: $/.github/actions/checkout
         timeout-minutes: 5
         with:
-          persist-credentials: false
           # Not the proofs, nor other architectures' verified functions, which
           # this target never compiles (or formats: rustfmt skips a missing
           # module file that a `cfg` leaves out), but their crates'
@@ -1123,12 +1107,11 @@ jobs:
             /crates/verified-garbage-asm-*/Cargo.toml
             /crates/verified-garbage-asm-${{ matrix.arch || 'x86_64' }}/
             !/crates/verified-garbage-asm-*/assembly/
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: $/.github/actions/checkout
         timeout-minutes: 5
         with:
           repository: C2SP/wycheproof
           path: wycheproof
-          persist-credentials: false
           # Naming the branch saves the action's lookup of the default one.
           ref: main
       - name: This runner's CPU
@@ -1327,10 +1310,9 @@ jobs:
       actions: read
       contents: read
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: $/.github/actions/checkout
         timeout-minutes: 5
         with:
-          persist-credentials: false
           sparse-checkout: |
             .github
             ci
@@ -1390,10 +1372,9 @@ jobs:
       && contains(fromJSON('["success", "skipped"]'), needs.rust-cpu-features.result) }}
     runs-on: ubuntu-26.04
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: $/.github/actions/checkout
         timeout-minutes: 5
         with:
-          persist-credentials: false
           # The Rust sources the coverage maps, but not the proofs, nor the
           # verified functions' text (`assembly/`, as `rust`'s).
           sparse-checkout-cone-mode: false
@@ -1589,10 +1570,8 @@ jobs:
           esac
       # What `lean` does without shards, after them.
       - if: ${{ steps.check.outputs.assemble == 'true' }}
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        uses: $/.github/actions/checkout
         timeout-minutes: 5
-        with:
-          persist-credentials: false
       - uses: ./.github/actions/lean-prepare
         id: prepare
         if: ${{ steps.check.outputs.assemble == 'true' }}

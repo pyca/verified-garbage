@@ -195,9 +195,9 @@ theorem selSetHead_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base si
   have hn := hs.nowrap
   rw [selW_sz] at hsz
   have hctrw : InRegions s.wr (off base CTR) 16 :=
-    ⟨_, hs.wr, hs.contains (d := CTR) (by unfold CTR; omega_using [hsz]) (by decide)⟩
+    hs.wr.inRegions (hs.contains (d := CTR) (by unfold CTR; omega_using [hsz]) (by decide))
   have hcw : InRegions s.wr (off base COLP) 8 :=
-    ⟨_, hs.wr, hs.contains (d := COLP) (by unfold COLP; omega_using [hsz]) (by decide)⟩
+    hs.wr.inRegions (hs.contains (d := COLP) (by unfold COLP; omega_using [hsz]) (by decide))
   apply WP.of_runBlock
   simp only [runBlock_cons, runStep_some, runBlock_nil, exec, ea_sc, hs.rdi, State.store64, hcw, ↓reduceIte,
     readSrc32, Option.map_some, State.setReg32, RegUpd.gpr_setReg, RegUpd.wr_setReg, RegUpd.wr_setXmm,
@@ -309,7 +309,7 @@ theorem st2_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {d 
       Outside base d 16 s.mem t.mem ∧
       (∀ x, x ≠ selX q → t.xmm x = s.xmm x) ∧ GK s t := by
   have hn := hs.nowrap
-  have hw : InRegions s.wr (off base d) 16 := ⟨_, hs.wr, hs.contains (d := d) hd (by decide)⟩
+  have hw : InRegions s.wr (off base d) 16 := hs.wr.inRegions (hs.contains (d := d) hd (by decide))
   apply WP.of_runBlock
   simp only [runBlock_cons, runStep_some, runBlock_nil, exec, XOp.exec, ea_sc, RegUpd.gpr_setXmm, hs.rdi,
     State.store128, RegUpd.wr_setXmm, hw, ↓reduceIte, Option.some.injEq, exists_eq_left', xmm_setXmm']
@@ -402,7 +402,7 @@ theorem clamp_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) (
       t.gpr .rbx = BitVec.ofNat 64 (v - 1) ∧ t.gpr .rax = BitVec.ofNat 64 (v - 1) ∧
       Fr [.rax, .rbx] base (fun y => RBXW ≤ y ∧ y < RBXW + 8) s t ∧ t.xmm = s.xmm ∧ t.syms = s.syms := by
   have hn := hs.nowrap
-  have hw : InRegions s.wr (off base RBXW) 8 := ⟨_, hs.wr, hs.contains (d := RBXW) hsz (by decide)⟩
+  have hw : InRegions s.wr (off base RBXW) 8 := hs.wr.inRegions (hs.contains (d := RBXW) hsz (by decide))
   apply WP.of_runBlock
   simp only [clamp, runBlock_cons, runStep_some, runBlock_nil, exec, execAlu, readSrc, Option.bind_some, ea_sc,
     hs.rdi, State.store64, hw, ↓reduceIte, RegUpd.gpr_setReg, RegUpd.cf_setReg,

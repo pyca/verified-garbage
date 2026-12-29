@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 public import VerifiedGarbage.Proof.SlhDsa.X86.Thash4Contract
 public import VerifiedGarbage.Proof.SlhDsa.X86.NoSp
 public import VerifiedGarbage.Proof.MlKem.X86.Piece
@@ -381,6 +382,15 @@ theorem thashCall_nosp {name : String} {t4 : Prog isa} (o stride len : Nat) (hsp
     · rfl
     · exact argsBody_nosp (name := name) o stride len hsp i (by simp only [VG.instrs, List.mem_append]; exact hi)
     · rfl)
+
+theorem argsBody_fp {name : String} {t4 : Prog isa} (o stride len : Nat) (hsp : noFp t4 = true) :
+    noFp (.seq (.block (thashArgs o stride len)) (Impl.MlKem.X86.callWith [.edx, .ecx, .eax] name t4)) = true :=
+  noFp_seq rfl (Fp.callWith hsp)
+
+/-- A call of `thash4` writes `ebp` only if `thash4` does. -/
+theorem thashCall_fp {name : String} {t4 : Prog isa} (o stride len : Nat) (hsp : noFp t4 = true) :
+    noFp (thashCall name t4 o stride len) = true :=
+  noFp_seq rfl (noFp_frame rfl (argsBody_fp o stride len hsp) rfl)
 
 /-- A region of `scratch` is apart from the stack the call uses. -/
 theorem TC.apart {F : Thash4Fam} {stack : Nat} {s : State} (hc : TC F stack s) {r : Region}

@@ -484,6 +484,9 @@ theorem mPub_of {s₀ s₀' : State} (h : (matrixVerifyContract p X86.abi 136).p
 theorem coreWith_nosp (p : Params) {n : String} {f : Prog isa} (hsp : NoSp f) (v : Nat) : NoSp (coreWith p n f v) :=
   NoSp.seq (NoSp.of_all (by rfl)) (NoSp.callPR hsp)
 
+theorem coreWith_fp (p : Params) {n : String} {f : Prog isa} (hsp : noFp f = true) (v : Nat) : noFp (coreWith p n f v) = true :=
+  noFp_seq ((by rfl)) (Fp.callPR hsp)
+
 /-- The body never writes `esp`, if its core does not. -/
 theorem entry_nosp (p : Params) {n : String} {f : Prog isa} (hsp : NoSp f) (kf : KeyForm) :
     NoSp (entryBody p n f kf) := by
@@ -493,6 +496,16 @@ theorem entry_nosp (p : Params) {n : String} {f : Prog isa} (hsp : NoSp f) (kf :
     exact NoSp.seq (NoSp.of_all (by kernel_rfl)) (NoSp.seq (NoSp.of_all (by kernel_rfl))
       (NoSp.seq (NoSp.of_all (by rfl)) (Verify.NoSp.ite
         (coreWith_nosp p hsp 1) (NoSp.of_all (by rfl)))))
+
+/-- The body never writes `ebp`, if its core does not. -/
+theorem entry_fp (p : Params) {n : String} {f : Prog isa} (hsp : noFp f = true) (kf : KeyForm) :
+    noFp (entryBody p n f kf) = true := by
+  cases kf with
+  | encoded => exact noFp_seq (by kernel_rfl) (coreWith_fp p hsp 0)
+  | matrix =>
+    exact noFp_seq (by kernel_rfl) (noFp_seq (by kernel_rfl)
+      (noFp_seq ((by rfl)) (noFp_ite
+        (coreWith_fp p hsp 1) ((by rfl)))))
 
 /-- `vg_mldsa*_verify` never writes `esp`, if its core does not. -/
 theorem verifyEntry_nosp (p : Params) {n : String} {f : Prog isa} (hsp : NoSp f) :
@@ -509,13 +522,14 @@ def satMemV : Mem := fun a => if a = 0x5009 then 0x10 else if a = 0x500d then 0x
 is verified against `verifyContract`. -/
 theorem entry_verified
     (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) {n : String} {f : Prog isa}
-    (hv : ∀ g < 2, KernelOk f (verifyCoreContract p g X86.abi 96)) (hsp : NoSp f) (hst : stackUse f ≤ 96)
+    (hv : ∀ g < 2, KernelOk f (verifyCoreContract p g X86.abi 96)) (hsp : NoSp f)
+    (hfp : noFp f = true) (hst : stackUse f ≤ 96)
     {ht' : Taint.Hint VG.X86.Taint.T}
     (tt : (VG.X86.taint.check (τr [.esp, .esi])
       (.block (setArgs 3 VG.Impl.MlDsa.X86.KeyGen.argRegs (coreArgs p))) ht').isSome = true) :
     Verified X86.target (verifyEntry p n f) (verifyContract p X86.abi 136) := by
   obtain hF := vfacts hp
-  refine Piece.verified (((topLeaf (entry_nosp p hsp .encoded) ((entry_piece hF hv hsp hst tt .encoded).mono
+  refine Piece.verified (((topLeaf (entry_nosp p hsp .encoded) (entry_fp p hfp .encoded) ((entry_piece hF hv hsp hst tt .encoded).mono
     (fun _ _ _ h => ⟨h, trivial⟩) fun _ _ _ h => h)).pre_mono (fun _ h => ePre_of h)
     fun _ _ _ _ h => ePub_of h).mono (fun _ _ _ h => h) fun s₀ s' h₀ hq => ?_) ?_
   · obtain ⟨habi, -, -, s, hd, hm, hax⟩ := hq
@@ -577,7 +591,8 @@ theorem prepared_sat (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) : ∃ s,
 is verified against `matrixVerifyContract`. -/
 theorem prepared_verified
     (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) {n : String} {f : Prog isa}
-    (hv : ∀ g < 2, KernelOk f (verifyCoreContract p g X86.abi 96)) (hsp : NoSp f) (hst : stackUse f ≤ 96)
+    (hv : ∀ g < 2, KernelOk f (verifyCoreContract p g X86.abi 96)) (hsp : NoSp f)
+    (hfp : noFp f = true) (hst : stackUse f ≤ 96)
     {ht' : Taint.Hint VG.X86.Taint.T}
     (tt : (VG.X86.taint.check (τr [.esp, .esi])
       (.block (setArgs 3 VG.Impl.MlDsa.X86.KeyGen.argRegs (coreArgs p))) ht').isSome = true) :
@@ -590,7 +605,7 @@ theorem prepared_verified
     { wp := fun s₀ s h₀ ha => h.wp s₀ s h₀.1 ⟨ha, h₀.2⟩
       ct := fun s₀ s₀' h₀ h₀' hq => (h.ct s₀ s₀' h₀.1 h₀'.1 hq).mono
         (fun _ _ ⟨a, a'⟩ => ⟨⟨a, h₀.2⟩, ⟨a', h₀'.2⟩⟩) fun _ _ h => h }
-  have hl := Piece.leaf (W (YVE p .matrix (matrixKeyBytes p p.pkLen))) (entry_nosp p hsp .matrix)
+  have hl := Piece.leaf (W (YVE p .matrix (matrixKeyBytes p p.pkLen))) (entry_nosp p hsp .matrix) (entry_fp p hfp .matrix)
     (fun _ hp => ⟨hp.1.E0_big, by have := hp.1.sp'; omega_using [this]⟩)
     (fun _ hp => hp.1.hW) (fun _ _ _ _ hq => hq.1) (hb.mono (fun _ _ _ h => h)
       fun _ _ _ h => ⟨⟨h.1.frame, h.1.esp, h.1.rd, h.1.wr⟩, h.2⟩)

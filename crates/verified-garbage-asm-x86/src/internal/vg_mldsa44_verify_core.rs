@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa44_verify_core() {
     core::arch::naked_asm!(
-        r#".base64 "U1ZXVYt0JCCLRCQcBSAJAAC5VAAAALpQAAAAifOBwwAgAAC/AAQAAFdTUlFQ"
+        r#".base64 "U1ZXV4t0JCCLRCQcBSAJAAC5VAAAALpQAAAAifOBwwAgAAC/AAQAAFdTUlFQ"
 call {vg_mldsa_hint_bit_unpack}
 .base64 "WVlZWVmJhoQDAACLhoQDAACFwA=="
 jne 20f
@@ -256,7 +256,7 @@ jne 231b
 .base64 "i3QkIIPqARnAi46EAwAAIcGJjoQDAAA="
 23:
 21:
-.base64 "i4aEAwAAi3QkCIt8JASLLCRbW1tbww=="
+.base64 "i4aEAwAAi3QkCIt8JARbW1tbww=="
 .p2align 6"#,
         vg_mldsa_hint_bit_unpack = sym crate::mldsa44::vg_mldsa_hint_bit_unpack::vg_mldsa_hint_bit_unpack,
         vg_mldsa_bit_unpack = sym crate::mldsa44::vg_mldsa_bit_unpack::vg_mldsa_bit_unpack,

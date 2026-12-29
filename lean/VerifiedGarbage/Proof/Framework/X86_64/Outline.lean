@@ -22,6 +22,59 @@ end, `c.outline F H fs` runs as `c` does, its calls inlined, and leaks the same
 
 namespace VG.X86_64
 
+theorem sameInt_eq {a b : Int} (h : sameInt a b = true) : a = b := by
+  unfold sameInt at h
+  split at h
+  · rw [Nat.eq_of_beq_eq_true h]
+  · rw [Nat.eq_of_beq_eq_true h]
+  · cases h
+
+theorem Reg.same_eq {a b : Reg} (h : a.same b = true) : a = b := by
+  have h := Nat.eq_of_beq_eq_true h
+  cases a <;> cases b <;> first | rfl | cases h
+
+theorem MemOp.same_eq {a b : MemOp} (h : a.same b = true) : a = b := by
+  simp only [MemOp.same, Bool.and_eq_true, beq_iff_eq] at h
+  obtain ⟨h₁, h₂, h₃, h₄⟩ := h
+  cases a; cases b
+  cases sameInt_eq h₁; cases Reg.same_eq h₂; cases h₃; cases Nat.eq_of_beq_eq_true h₄; rfl
+
+theorem Src.same_eq {a b : Src} (h : a.same b = true) : a = b := by
+  unfold Src.same at h
+  split at h
+  · rw [Reg.same_eq h]
+  · rw [BitVec.eq_of_toNat_eq (Nat.eq_of_beq_eq_true h)]
+  · rw [MemOp.same_eq h]
+  · cases h
+
+theorem Instr.same_eq {i j : Instr} (h : i.same j = true) : i = j := by
+  unfold Instr.same at h
+  split at h
+  · split at h
+    · simp only [Bool.and_eq_true] at h
+      rw [Reg.same_eq h.1, Src.same_eq h.2]
+    · cases h
+  · split at h
+    · simp only [Bool.and_eq_true] at h
+      rw [Reg.same_eq h.1, MemOp.same_eq h.2]
+    · cases h
+  · split at h
+    · rename_i op d x _ op' d' x'
+      simp only [Bool.and_eq_true] at h
+      have e : op = op' := by
+        have h := Nat.eq_of_beq_eq_true h.1
+        cases op <;> cases op' <;> first | rfl | cases h
+      rw [e, Reg.same_eq h.2.1, Src.same_eq h.2.2]
+    · cases h
+  · exact beq_iff_eq.mp h
+
+theorem startsWith_take : ∀ {p l : List Instr}, startsWith p l = true → l.take p.length = p
+  | [], _, _ => rfl
+  | _ :: _, [], h => by cases h
+  | i :: p, j :: l, h => by
+    simp only [startsWith, Bool.and_eq_true] at h
+    rw [List.length_cons, List.take_succ_cons, startsWith_take h.2, Instr.same_eq h.1]
+
 /-- The function runs as the pieces of code it is called for, but for the registers `dirty`. -/
 def Shared.Ok (f : Shared) : Prop := ∀ l k args, f.site l = some (k, args) → ∀ s s' t,
   execBlock isa (l.take k) s = some (s', t) → ∃ v', execBlock isa (args ++ f.body) s = some (v', t) ∧ Eqv f.dirty s' v'
@@ -41,10 +94,22 @@ theorem subset_addRegs_right (D E : List Reg) : E ⊆ addRegs D E := by
 def deadBlock (fs : List Shared) : Nat → List Instr → List Reg → Option (List Reg)
   | 0, l, D => deadSteps l D
   | _ + 1, [], D => some D
-  | n + 1, i :: l, D => match findShared fs (i :: l) with
+  | n + 1, i :: l, D => match findShared fs i l with
     | none => (deadStep i D).bind (deadBlock fs n l)
     | some (f, k, _) => (deadSteps ((i :: l).take k) D).bind fun D' =>
         deadBlock fs n ((i :: l).drop k) (addRegs D' f.dirty)
+
+/-- `deadSteps`, which nothing differs before or after. -/
+def deadPlain (l : List Instr) : List Reg → Option (List Reg)
+  | [] => some []
+  | q :: D => deadSteps l (q :: D)
+
+theorem deadPlain_eq (l : List Instr) : ∀ D, deadPlain l D = deadSteps l D
+  | _ :: _ => rfl
+  | [] => by
+    induction l with
+    | nil => rfl
+    | cons i l ih => exact ih
 
 /-- The registers that differ after a loop whose body is `f`, from those that
 do before it, if those before each iteration settle in `n` steps. -/
@@ -56,7 +121,7 @@ def deadLoop (f : List Reg → Option (List Reg)) : Nat → List Reg → Option 
 differ in `D`; none if `c` reads one. -/
 def _root_.VG.Code.dead (F : String → List Shared) (H : Prog isa → Bool) :
     List Shared → Prog isa → List Reg → Option (List Reg)
-  | fs, .block l, D => deadBlock fs l.length l D
+  | fs, .block l, D => bif noHead (headsOf fs) l then deadPlain l D else deadBlock fs l.length l D
   | fs, .seq a b, D =>
     let fs := bif H (.seq a b) then [] else fs
     (a.dead F H fs D).bind (b.dead F H fs)
@@ -66,15 +131,25 @@ def _root_.VG.Code.dead (F : String → List Shared) (H : Prog isa → Bool) :
   | _, .frame .., [] | _, .icall .., [] => some []
   | _, .frame .., _ :: _ | _, .icall .., _ :: _ => none
 
-theorem findShared_ok {fs : List Shared} (hfs : ∀ f ∈ fs, f.Ok) {l : List Instr} {f : Shared} {k : Nat}
-    {args : List Instr} (h : findShared fs l = some (f, k, args)) : f.Ok ∧ f.site l = some (k, args) := by
+theorem findAt_ok {fs : List Shared} (hfs : ∀ f ∈ fs, f.Ok) {l : List Instr} {f : Shared} {n k : Nat}
+    {args : List Instr} (h : findAt n l fs = some (f, k, args)) : f.Ok ∧ f.site l = some (k, args) := by
   induction fs with
   | nil => cases h
   | cons g fs ih =>
-    simp only [findShared] at h
+    have ih := ih fun f hf => hfs f (List.mem_cons_of_mem _ hf)
+    simp only [findAt, Bool.cond_eq_ite] at h
     split at h
-    · rename_i he; cases h; exact ⟨hfs _ List.mem_cons_self, he⟩
-    · exact ih (fun f hf => hfs f (List.mem_cons_of_mem _ hf)) h
+    · split at h
+      · rename_i he; cases h; exact ⟨hfs _ List.mem_cons_self, he⟩
+      · exact ih h
+    · exact ih h
+
+theorem findShared_ok {fs : List Shared} (hfs : ∀ f ∈ fs, f.Ok) {i : Instr} {l : List Instr} {f : Shared} {k : Nat}
+    {args : List Instr} (h : findShared fs i l = some (f, k, args)) : f.Ok ∧ f.site (i :: l) = some (k, args) := by
+  simp only [findShared, Bool.cond_eq_ite] at h
+  split at h
+  · exact findAt_ok hfs h
+  · cases h
 
 theorem execBlock_append_some {l l' : List Instr} {s s' : State} {t : List Leak}
     (h : execBlock isa (l ++ l') s = some (s', t)) :
@@ -100,7 +175,7 @@ theorem outlineBlock_ok {fs : List Shared} (hfs : ∀ f ∈ fs, f.Ok) : ∀ {n :
   | n + 1, acc, i :: l, D, D', v₀, s, v, s', t₀, t, hd, h₀, h, he => by
     simp only [deadBlock] at hd
     simp only [outlineBlock]
-    cases hf : findShared fs (i :: l) with
+    cases hf : findShared fs i l with
     | none =>
       rw [hf] at hd
       simp only [Option.bind_eq_some_iff] at hd ⊢
@@ -165,8 +240,18 @@ theorem Follows.loop {f : List Reg → Option (List Reg)} {a b : Prog isa} {c : 
 
 theorem Follows.outline {F : String → List Shared} {H : Prog isa → Bool} (hF : ∀ n, ∀ f ∈ F n, f.Ok) : ∀ {fs : List Shared},
     (∀ f ∈ fs, f.Ok) → ∀ c : Prog isa, Follows (c.dead F H fs) c.inlineAll (c.outline F H fs).inlineAll
-  | _, hfs, .block l => fun D D' s v s' t hd hv he => by
-    cases he with | block he => exact outlineBlock_ok hfs (acc := []) hd rfl hv he
+  | fs, hfs, .block l => fun D D' s v s' t hd hv he => by
+    cases he with | block he =>
+      simp only [Code.dead] at hd
+      simp only [Code.outline]
+      cases hn : noHead (headsOf fs) l with
+      | true =>
+        rw [hn, Bool.cond_true, deadPlain_eq] at hd
+        obtain ⟨v', h₁, h₂⟩ := execBlock_deadSteps hd hv he
+        exact ⟨v', .block h₁, h₂⟩
+      | false =>
+        rw [hn] at hd
+        exact outlineBlock_ok hfs (acc := []) hd rfl hv he
   | fs, hfs, .seq a b => fun D D' s v s' t hd hv he => by
     replace hfs : ∀ f ∈ (bif H (.seq a b) then [] else fs), f.Ok := by
       cases H (.seq a b)

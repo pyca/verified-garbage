@@ -8,7 +8,7 @@ vg_rsa_mont_mul:
 	push ebx
 	push esi
 	push edi
-	push ebp
+	push edi
 	mov edi, DWORD PTR [esp+20]
 	mov eax, DWORD PTR [esp+36]
 	add eax, eax
@@ -1123,7 +1123,6 @@ vg_rsa_mont_mul:
 	pop eax
 	pop eax
 	pop eax
-	mov ebp, DWORD PTR [esp]
 	mov edi, DWORD PTR [esp+4]
 	mov esi, DWORD PTR [esp+8]
 	pop ebx

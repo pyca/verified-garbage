@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_slhdsa_shake_thash4_n32() {
     core::arch::naked_asm!(
-        r#".base64 "U1ZXVYt0JBQ="
+        r#".base64 "U1ZXV4t0JBQ="
 20:
 .base64 "uAAAAABmD+/A8w9/A/MPf0MQ8w9/QyDzD39DMPMPf0NA8w9/Q1DzD39DYPMPf0Nw8w9/g4AAAADzD3+DkAAAAPMPf4OgAAAA8w9/g7AAAACJg8AAAACJg8QAAACJ94tUJBw="
 21:
@@ -232,7 +232,7 @@ jmp 271f
 call {vg_keccak_f1600}
 .base64 "WFjzD28L8w9/TkDzD29LEPMPf05QA3QkGItEJBhrwAQDRCQUOcY="
 jne 20b
-.base64 "i3QkCIt8JASLLCRbW1tbww=="
+.base64 "i3QkCIt8JARbW1tbww=="
 .p2align 6"#,
         vg_keccak_f1600 = sym crate::ed448::vg_keccak_f1600::vg_keccak_f1600,
     )

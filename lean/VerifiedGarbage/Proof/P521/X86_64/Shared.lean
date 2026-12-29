@@ -125,7 +125,7 @@ theorem two_mid {a b o ab bo : BitVec 32} (ha : small a = true) (ho : small o = 
 theorem two_ok {mid : List Instr} {D : List Reg} (hm : deadSteps mid [.rax] = some D)
     (hD : ∀ c, deadStep (.alu .add .rdi (.imm c)) D = some D) (hn : deadSteps (xCanon 0 0) D = some [])
     (fm : (mid.all fun i => i.regFree .rcx && !i.implicit .rcx && (i.regFree .rdx && !i.implicit .rdx)) = true)
-    {n : String} : Shared.Ok { name := n, body := twoFn mid, dirty := [.rcx, .rdx], site := twoSite mid } := by
+    {n : String} : Shared.Ok { name := n, body := twoFn mid, dirty := [.rcx, .rdx], heads := (move 0).headBit, site := twoSite mid } := by
   intro l k args hs s s' t he
   simp only [twoSite] at hs
   split at hs
@@ -136,10 +136,10 @@ theorem two_ok {mid : List Instr} {D : List Reg} (hm : deadSteps mid [.rax] = so
   split at hs
   case isFalse => cases hs
   rename_i hc
-  simp only [Bool.and_eq_true, beq_iff_eq] at hc
+  simp only [Bool.and_eq_true] at hc
   obtain ⟨⟨⟨⟨ha, ho⟩, hab⟩, hbo⟩, hl⟩ := hc
   cases hs
-  rw [hl] at he
+  rw [startsWith_take hl] at he
   generalize a + ab = b at *
   generalize b + bo = o at *
   simp only [two] at he
@@ -174,7 +174,7 @@ theorem one_args {a o ao : BitVec 32} (ha : small a = true) (ho : small o = true
     State.setFlags, State.mk.injEq, reduceCtorEq, ↓reduceIte]
   funext r; cases r <;> rfl
 
-theorem one_ok {n : String} : Shared.Ok { name := n, body := oneFn, dirty := [.rcx, .rdx], site := oneSite } := by
+theorem one_ok {n : String} : Shared.Ok { name := n, body := oneFn, dirty := [.rcx, .rdx], heads := (move 0).headBit, site := oneSite } := by
   intro l k args hs s s' t he
   simp only [oneSite] at hs
   split at hs
@@ -185,10 +185,10 @@ theorem one_ok {n : String} : Shared.Ok { name := n, body := oneFn, dirty := [.r
   split at hs
   case isFalse => cases hs
   rename_i hc
-  simp only [Bool.and_eq_true, beq_iff_eq] at hc
+  simp only [Bool.and_eq_true] at hc
   obtain ⟨⟨⟨ha, ho⟩, hao⟩, hl⟩ := hc
   cases hs
-  rw [hl] at he
+  rw [startsWith_take hl] at he
   generalize a + ao = o at *
   simp only [one] at he
   obtain ⟨s₁, t₁, t', h₁, h', rfl⟩ := execBlock_append_some he
@@ -199,11 +199,11 @@ theorem one_ok {n : String} : Shared.Ok { name := n, body := oneFn, dirty := [.r
   exact execBlock_append_of (one_args ha ho hao k₁) g
 
 theorem addMid_ok {n : String} :
-    Shared.Ok { name := n, body := twoFn addMid, dirty := [.rcx, .rdx], site := twoSite addMid } :=
+    Shared.Ok { name := n, body := twoFn addMid, dirty := [.rcx, .rdx], heads := (move 0).headBit, site := twoSite addMid } :=
   two_ok (D := []) (by rfl) (fun _ => rfl) (by rfl) (by rfl)
 
 theorem subMid_ok {n : String} :
-    Shared.Ok { name := n, body := twoFn subMid, dirty := [.rcx, .rdx], site := twoSite subMid } :=
+    Shared.Ok { name := n, body := twoFn subMid, dirty := [.rcx, .rdx], heads := (move 0).headBit, site := twoSite subMid } :=
   two_ok (D := [.rax]) (by rfl) (fun _ => rfl) (by rfl) (by rfl)
 
 /-- Every shared function runs as the code it replaces. -/

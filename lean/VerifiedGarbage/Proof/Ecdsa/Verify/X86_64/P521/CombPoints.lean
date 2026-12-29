@@ -62,8 +62,8 @@ theorem combPre_eq : comb521Pre = copy 9 2368 2512 ++ copy 9 1576 2296 ++ copy 9
     p521vxc.nonzero 2584 ++ ([.store (sc 3240) .rdx] : List Instr) := rfl
 
 /-- `comb521Pre`: `u` into `D`, `r` into `TY`, `v` into `K`, `v`'s low bit and mask. -/
-theorem combPre_ok {s : State} {base : Addr} (hs : Scr s base size) :
-    WP isa (.block comb521Pre) s fun t => Scr t base size ∧ KeepRegs [.rax, .rcx, .rdx] s t ∧
+theorem combPre_ok {s : State} {base : Addr} (hs : Scr s base wide) :
+    WP isa (.block comb521Pre) s fun t => Scr t base wide ∧ KeepRegs [.rax, .rcx, .rdx] s t ∧
       Unch base preW s.mem t.mem ∧
       wordsVal t.mem base 2368 9 = wordsVal s.mem base 2512 9 ∧
       wordsVal t.mem base 1576 9 = wordsVal s.mem base 2296 9 ∧
@@ -71,7 +71,7 @@ theorem combPre_ok {s : State} {base : Addr} (hs : Scr s base size) :
       t.mem (off base 3304) = (if (wordsVal s.mem base 2584 9).testBit 0 then 1 else 0) ∧
       word t.mem base 3240 = mask (wordsVal s.mem base 2584 9 ≠ 0) := by
   have hn := hs.nowrap
-  have hsz : size = 8192 := rfl
+  have hsz : wide = 8192 := rfl
   rw [combPre_eq]
   simp only [List.append_assoc]
   rw [WP.block_append_iff]
@@ -120,7 +120,7 @@ theorem stageA_ok (hI : InvSounds) (hII : InvSoundsI) (hc : BaseCfgOk p521vxc) (
     (hq : Rep p521vxc.C (tmv p521vxc.C p521vxc.n base s (p521vxc.sl PX))
       (tmv p521vxc.C p521vxc.n base s (p521vxc.sl PY)) (tmv p521vxc.C p521vxc.n base s (p521vxc.sl ONEP)) Q) :
     WP isa (.seq (.block comb521Pre) mulQC.inline) s fun t =>
-      Scr t base size ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ t.syms = s.syms ∧ Fixed p521vxc base g t.mem ∧
+      Scr t base wide ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ t.syms = s.syms ∧ Fixed p521vxc base g t.mem ∧
       Unch base combAW s.mem t.mem ∧
       sv p521vxc base t D = sv p521vxc base s U ∧
       wordsVal t.mem base 1576 9 = sv p521vxc base s K ∧
@@ -133,7 +133,7 @@ theorem stageA_ok (hI : InvSounds) (hII : InvSoundsI) (hc : BaseCfgOk p521vxc) (
       sv p521vxc base t RZ < p521vxc.C.p := by
   have hs := h.scr
   have hn := hs.nowrap
-  have hsz : size = 8192 := rfl
+  have hsz : wide = 8192 := rfl
   refine WP.seq (WP.mono_syms (combPre_ok hs) fun s₁ ⟨hs₁, k₁, U₁, d₁, r₁, kv₁, b₁, m₁⟩ sy₁ => ?_)
   obtain F₁ : Fixed p521xi base g s₁.mem :=
     Fixed.cfg (c := p521vxc) (c' := p521xi) rfl rfl (h.fixed.unch hc.n10 hn (by unfold FixedOk; decide) U₁)
@@ -205,15 +205,15 @@ theorem movRcxRdi_ok (s : State) :
   simp only [RegUpd.gpr_setReg, hr, ite_false]
 
 /-- `[v]Q` from `R` to `DY`, `DZ`, `TX`, `u` to `K`, and `rcx` set to the working space. -/
-theorem stageMid_ok {t : State} {base : Addr} (hs : Scr t base size) :
-    WP isa (.block comb521Mid) t fun s₄ => Scr s₄ base size ∧ KeepRegs [.rax, .rcx] t s₄ ∧ s₄.syms = t.syms ∧
+theorem stageMid_ok {t : State} {base : Addr} (hs : Scr t base wide) :
+    WP isa (.block comb521Mid) t fun s₄ => Scr s₄ base wide ∧ KeepRegs [.rax, .rcx] t s₄ ∧ s₄.syms = t.syms ∧
       Unch base midW t.mem s₄.mem ∧
       wordsVal s₄.mem base 1360 9 = wordsVal t.mem base 1072 9 ∧
       wordsVal s₄.mem base 1432 9 = wordsVal t.mem base 1144 9 ∧
       wordsVal s₄.mem base 1504 9 = wordsVal t.mem base 1216 9 ∧
       wordsVal s₄.mem base 2296 9 = wordsVal t.mem base 2368 9 := by
   have hn := hs.nowrap
-  have hsz : size = 8192 := rfl
+  have hsz : wide = 8192 := rfl
   rw [combMid_eq]
   simp only [List.append_assoc]
   rw [WP.block_append_iff]
@@ -249,11 +249,11 @@ theorem stageB_ok (hI : InvSounds) (hII : InvSoundsI) (hc : BaseCfgOk p521vxc) (
     (hTb : ∀ w : State, w.rd = s.rd → w.syms = s.syms → Unch base [(0, 16384)] s.mem w.mem →
       TblMem w (w.syms "VG_P521_HCOMB6") (p521xs.combWords p521h.d) ∧
         ∀ i < (p521xs.combWords p521h.d).length, ∀ b < 8,
-        size ≤ ofs base (w.syms "VG_P521_HCOMB6" + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b))
-    (hs : Scr t base size) (hrd : t.rd = s.rd) (hsy : t.syms = s.syms) (F : Fixed p521vxc base g t.mem)
+        wide ≤ ofs base (w.syms "VG_P521_HCOMB6" + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b))
+    (hs : Scr t base wide) (hrd : t.rd = s.rd) (hsy : t.syms = s.syms) (F : Fixed p521vxc base g t.mem)
     (U : Unch base combAW s.mem t.mem) :
     WP isa (.seq (.block comb521Mid) mulBasePubP521Ifma.inline) t fun w =>
-      Scr w base size ∧ w.rd = s.rd ∧ w.wr = t.wr ∧ w.syms = s.syms ∧ Fixed p521vxc base g w.mem ∧
+      Scr w base wide ∧ w.rd = s.rd ∧ w.wr = t.wr ∧ w.syms = s.syms ∧ Fixed p521vxc base g w.mem ∧
       Unch base (midW ++ mbWS) t.mem w.mem ∧
       wordsVal w.mem base 1360 9 = wordsVal t.mem base 1072 9 ∧
       wordsVal w.mem base 1432 9 = wordsVal t.mem base 1144 9 ∧
@@ -282,16 +282,16 @@ theorem stageB_ok (hI : InvSounds) (hII : InvSoundsI) (hc : BaseCfgOk p521vxc) (
       (mul (sv p521vxc base t D) (G p521vxc.C))) (qw h1 h2)
 
 /-- A point at `x`, `y`, `z` kept where the mask `rcx` is all ones (`c`), else `(Z, O, Z)` from `ZERO` and `ONEP`. -/
-theorem keepPt_ok {s : State} {base : Addr} (hs : Scr s base size) (c : Bool)
+theorem keepPt_ok {s : State} {base : Addr} (hs : Scr s base wide) (c : Bool)
     (hc : s.gpr .rcx = if c then BitVec.allOnes 64 else 0) {x y z : Nat} (hx : 496 ≤ x) (hy : x + 72 ≤ y)
-    (hz : y + 72 ≤ z) (hz' : z + 72 ≤ size) :
+    (hz : y + 72 ≤ z) (hz' : z + 72 ≤ wide) :
     WP isa (.block (sel 9 x 280 x ++ sel 9 y 424 y ++ sel 9 z 280 z)) s fun t =>
       wordsVal t.mem base x 9 = (if c then wordsVal s.mem base x 9 else wordsVal s.mem base 280 9) ∧
       wordsVal t.mem base y 9 = (if c then wordsVal s.mem base y 9 else wordsVal s.mem base 424 9) ∧
       wordsVal t.mem base z 9 = (if c then wordsVal s.mem base z 9 else wordsVal s.mem base 280 9) ∧
       KeepRegs [.rax, .rdx] s t ∧ Unch base [(x, 72), (y, 72), (z, 72)] s.mem t.mem := by
   have hn := hs.nowrap
-  have hsz : size = 8192 := rfl
+  have hsz : wide = 8192 := rfl
   rw [List.append_assoc, WP.block_append_iff]
   refine WP.mono (sel_ok c 9 hs hc (o := x) (a := 280) (b := x) (by omega) (by omega) (by omega) (by omega)
     (by omega)) fun s₁ ⟨e₁, k₁, O₁⟩ => ?_
@@ -303,13 +303,13 @@ theorem keepPt_ok {s : State} {base : Addr} (hs : Scr s base size) (c : Bool)
   refine WP.mono (sel_ok c 9 hs₂ (by rw [k₂.gpr _ (by decide), k₁.gpr _ (by decide), hc]) (o := z) (a := 280)
     (b := z) (by omega) (by omega) (by omega) (by omega) (by omega)) fun s₃ ⟨e₃, k₃, O₃⟩ => ?_
   have U₁ := O₁.unch; have U₂ := O₂.unch; have U₃ := O₃.unch
-  have a₁ : ∀ d, d + 72 ≤ size → (d + 72 ≤ x ∨ x + 72 ≤ d) →
+  have a₁ : ∀ d, d + 72 ≤ wide → (d + 72 ≤ x ∨ x + 72 ≤ d) →
       wordsVal s₁.mem base d 9 = wordsVal s.mem base d 9 := fun d h1 h2 =>
     U₁.wordsVal (fun w hw => by simp only [List.mem_singleton] at hw; subst hw; omega) (by omega)
-  have a₂ : ∀ d, d + 72 ≤ size → (d + 72 ≤ y ∨ y + 72 ≤ d) →
+  have a₂ : ∀ d, d + 72 ≤ wide → (d + 72 ≤ y ∨ y + 72 ≤ d) →
       wordsVal s₂.mem base d 9 = wordsVal s₁.mem base d 9 := fun d h1 h2 =>
     U₂.wordsVal (fun w hw => by simp only [List.mem_singleton] at hw; subst hw; omega) (by omega)
-  have a₃ : ∀ d, d + 72 ≤ size → (d + 72 ≤ z ∨ z + 72 ≤ d) →
+  have a₃ : ∀ d, d + 72 ≤ wide → (d + 72 ≤ z ∨ z + 72 ≤ d) →
       wordsVal s₃.mem base d 9 = wordsVal s₂.mem base d 9 := fun d h1 h2 =>
     U₃.wordsVal (fun w hw => by simp only [List.mem_singleton] at hw; subst hw; omega) (by omega)
   refine ⟨?_, ?_, ?_, (k₁.trans k₂).trans k₃, ((U₁.trans U₂).trans U₃).mono (by simp)⟩
@@ -327,10 +327,10 @@ theorem combZero_eq : comb521Zero = p521vxc.nonzero 2368 ++ (([.mov .rcx (.reg .
 abbrev zeroW : List (Nat × Nat) := [(1072, 72), (1144, 72), (1216, 72), (1360, 72), (1432, 72), (1504, 72), (2224, 72)]
 
 /-- `comb521Zero`: `R` kept if `u ≠ 0`, `T` if `v ≠ 0`, else `(Z, O, Z)`; `b` (Montgomery) into `PT`. -/
-theorem combZero_ok (hc : BaseCfgOk p521vxc) {s : State} {base : Addr} (hs : Scr s base size) {v : Nat}
+theorem combZero_ok (hc : BaseCfgOk p521vxc) {s : State} {base : Addr} (hs : Scr s base wide) {v : Nat}
     (hm : word s.mem base 3240 = mask (v ≠ 0)) :
     WP isa (.block comb521Zero) s fun t =>
-      Scr t base size ∧ KeepRegs [.rax, .rcx, .rdx] s t ∧ Unch base zeroW s.mem t.mem ∧
+      Scr t base wide ∧ KeepRegs [.rax, .rcx, .rdx] s t ∧ Unch base zeroW s.mem t.mem ∧
       wordsVal t.mem base 1072 9 = (if decide (wordsVal s.mem base 2368 p521vxc.n ≠ 0) then wordsVal s.mem base 1072 9
         else wordsVal s.mem base 280 9) ∧
       wordsVal t.mem base 1144 9 = (if decide (wordsVal s.mem base 2368 p521vxc.n ≠ 0) then wordsVal s.mem base 1144 9
@@ -342,7 +342,7 @@ theorem combZero_ok (hc : BaseCfgOk p521vxc) {s : State} {base : Addr} (hs : Scr
       wordsVal t.mem base 1504 9 = (if decide (v ≠ 0) then wordsVal s.mem base 1504 9 else wordsVal s.mem base 280 9) ∧
       wordsVal t.mem base 2224 p521vxc.n = p521vxc.mont p521vxc.C.b := by
   have hn := hs.nowrap
-  have hsz : size = 8192 := rfl
+  have hsz : wide = 8192 := rfl
   have h9 : p521vxc.n = 9 := rfl
   rw [combZero_eq, WP.block_append_iff]
   refine WP.mono (nonzero_ok p521vxc hs (a := 2368) (by decide) (by decide)) fun s₁ ⟨e₁, k₁⟩ => ?_
@@ -369,10 +369,10 @@ theorem combZero_ok (hc : BaseCfgOk p521vxc) {s : State} {base : Addr} (hs : Scr
   have U₆ := O₆.unch
   have M₂ : s₂.mem = s.mem := k₂.2.1.trans k₁.2.1
   have M₄ : s₄.mem = s₃.mem := k₄.2.1
-  have w₃ : ∀ d, d + 72 ≤ size → (d + 72 ≤ 1072 ∨ 1288 ≤ d) → wordsVal s₃.mem base d 9 = wordsVal s.mem base d 9 :=
+  have w₃ : ∀ d, d + 72 ≤ wide → (d + 72 ≤ 1072 ∨ 1288 ≤ d) → wordsVal s₃.mem base d 9 = wordsVal s.mem base d 9 :=
     fun d h1 h2 => by
       rw [U₃.wordsVal (fun w hw => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hw; rcases hw with rfl | rfl | rfl <;> omega) (by omega), M₂]
-  have w₆ : ∀ d, d + 72 ≤ size → (d + 72 ≤ 1360 ∨ 1576 ≤ d) → (d + 72 ≤ 2224 ∨ 2296 ≤ d) →
+  have w₆ : ∀ d, d + 72 ≤ wide → (d + 72 ≤ 1360 ∨ 1576 ≤ d) → (d + 72 ≤ 2224 ∨ 2296 ≤ d) →
       wordsVal s₆.mem base d 9 = wordsVal s₄.mem base d 9 := fun d h1 h2 h3 => by
     rw [U₆.wordsVal (fun w hw => by simp only [List.mem_singleton] at hw; subst hw; omega) (by omega),
       U₅.wordsVal (fun w hw => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hw; rcases hw with rfl | rfl | rfl <;> omega) (by omega)]
@@ -396,7 +396,7 @@ abbrev SlC : Nat → Prop := (· ∈ combSl.map p521vxc.sl)
 
 /-- `D = R + T` by the complete addition (`rcb3`, `a = -3`), `T` at `DY`, `DZ`, `TX`, the sum at `D`, `U`, `V`. -/
 theorem addStage_ok (hc : BaseCfgOk p521vxc) (hC : Weierstrass.Law p521vxc.C) (ha : Weierstrass.AM3 p521vxc.C)
-    {z : State} {base : Addr} {g : Reg → BitVec 64} (hs : Scr z base size) (F : Fixed p521vxc base g z.mem)
+    {z : State} {base : Addr} {g : Reg → BitVec 64} (hs : Scr z base wide) (F : Fixed p521vxc base g z.mem)
     (hb : wordsVal z.mem base 2224 p521vxc.n = p521vxc.mont p521vxc.C.b)
     (hlt : ∀ i ∈ [RX, RY, RZ, DY, DZ, TX], sv p521vxc base z i < p521vxc.C.p) {A B : Point p521vxc.C}
     (hA : onCurve p521vxc.C A = true) (hB : onCurve p521vxc.C B = true)
@@ -406,16 +406,16 @@ theorem addStage_ok (hc : BaseCfgOk p521vxc) (hC : Weierstrass.Law p521vxc.C) (h
       (tmv p521vxc.C p521vxc.n base z (p521vxc.sl DZ)) (tmv p521vxc.C p521vxc.n base z (p521vxc.sl TX)) B) :
     WP isa (fprogB p521vxc.MP' (rcb3 comb521S comb521R comb521T comb521D)).inline z fun t =>
       ProgKeep p521vxc.MP' base (rcbW comb521S comb521D) z t ∧
-      Inv p521vxc.MP' base size p521vxc.C.p SlC ([D, U, V].map p521vxc.sl) (tmv p521vxc.C p521vxc.MP'.n base t) t ∧
+      Inv p521vxc.MP' base wide p521vxc.C.p SlC ([D, U, V].map p521vxc.sl) (tmv p521vxc.C p521vxc.MP'.n base t) t ∧
       Rep p521vxc.C (tmv p521vxc.C p521vxc.n base t (p521vxc.sl D))
         (tmv p521vxc.C p521vxc.n base t (p521vxc.sl U)) (tmv p521vxc.C p521vxc.n base t (p521vxc.sl V))
         (Spec.Weierstrass.add A B) := by
   have hp0 : 0 < p521vxc.C.p := by have := hc.p_odd; omega
   have hMn : p521vxc.MP'.n = p521vxc.n := rfl
-  obtain hL : Lay p521vxc.MP' size SlC := lay_map hc rfl rfl rfl (by decide)
-  obtain I : Inv p521vxc.MP' base size p521vxc.C.p SlC (rcbR comb521S comb521R comb521T)
+  obtain hL : Lay p521vxc.MP' wide SlC := lay_mapW hc rfl rfl rfl (by decide)
+  obtain I : Inv p521vxc.MP' base wide p521vxc.C.p SlC (rcbR comb521S comb521R comb521T)
       (tmv p521vxc.C p521vxc.MP'.n base z) z := by
-    refine ⟨hs, modP_of hc F.mp, by decide, fun x hx => ?_, fun _ _ => rfl⟩
+    refine ⟨hs, modPW_of hc F.mp, by decide, fun x hx => ?_, fun _ _ => rfl⟩
     rw [hMn]
     simp only [rcbR, comb521S, comb521R, comb521T, List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -453,22 +453,22 @@ theorem jacTail_eq : copy p521vxc.n (p521vxc.sl RZ) comb521D.z ++ copy p521vxc.n
 
 /-- `R = (X Z, Y Z², Z)` from `D = (X : Y : Z)` (at `D`, `U`, `V`), then `r` back at `K`. -/
 theorem jacStage_ok (hc : BaseCfgOk p521vxc) (hC : Weierstrass.Law p521vxc.C) {t : State} {base : Addr}
-    (I : Inv p521vxc.MP' base size p521vxc.C.p SlC ([D, U, V].map p521vxc.sl) (tmv p521vxc.C p521vxc.MP'.n base t) t)
+    (I : Inv p521vxc.MP' base wide p521vxc.C.p SlC ([D, U, V].map p521vxc.sl) (tmv p521vxc.C p521vxc.MP'.n base t) t)
     {P : Point p521vxc.C}
     (hP : Rep p521vxc.C (tmv p521vxc.C p521vxc.n base t (p521vxc.sl D))
       (tmv p521vxc.C p521vxc.n base t (p521vxc.sl U)) (tmv p521vxc.C p521vxc.n base t (p521vxc.sl V)) P) :
     WP isa (.seq (fprogB p521vxc.MP' comb521Jac).inline
       (.block (copy 9 1216 2584 ++ copy 9 2296 1576))) t fun f =>
-      Scr f base size ∧ f.rd = t.rd ∧ f.wr = t.wr ∧ Unch base jacW t.mem f.mem ∧
+      Scr f base wide ∧ f.rd = t.rd ∧ f.wr = t.wr ∧ Unch base jacW t.mem f.mem ∧
       InvJ p521vxc.C (tmv p521vxc.C p521vxc.n base f (p521vxc.sl RX))
         (tmv p521vxc.C p521vxc.n base f (p521vxc.sl RY)) (tmv p521vxc.C p521vxc.n base f (p521vxc.sl RZ)) P ∧
       sv p521vxc base f RX < p521vxc.C.p ∧ sv p521vxc base f RZ < p521vxc.C.p ∧
       wordsVal f.mem base 2296 9 = wordsVal t.mem base 1576 9 := by
   have hs := I.scr
   have hn := hs.nowrap
-  have hsz : size = 8192 := rfl
+  have hsz : wide = 8192 := rfl
   have hMn : p521vxc.MP'.n = p521vxc.n := rfl
-  obtain hL : Lay p521vxc.MP' size SlC := lay_map hc rfl rfl rfl (by decide)
+  obtain hL : Lay p521vxc.MP' wide SlC := lay_mapW hc rfl rfl rfl (by decide)
   refine WP.seq (WP.mono (fprogB_ok hL (unitMod_pow_two hc.p_odd _) comb521Jac I (by decide) (by decide))
     fun t₁ ⟨P₁, I₁⟩ => ?_)
   have hs₁ := P₁.scr hs
@@ -522,14 +522,14 @@ theorem pointsC_ok (hI : InvSounds) (hII : InvSoundsI) (hc : BaseCfgOk p521vxc)
     (hTb : ∀ w : State, w.rd = s.rd → w.syms = s.syms → Unch (s₀.gpr .rcx) [(0, 16384)] s.mem w.mem →
       TblMem w (w.syms "VG_P521_HCOMB6") (p521xs.combWords p521h.d) ∧
         ∀ i < (p521xs.combWords p521h.d).length, ∀ b < 8,
-        size ≤ ofs (s₀.gpr .rcx) (w.syms "VG_P521_HCOMB6" + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b))
+        wide ≤ ofs (s₀.gpr .rcx) (w.syms "VG_P521_HCOMB6" + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b))
     {Q : Point p521vxc.C} (hQ : onCurve p521vxc.C Q = true)
     (hq : Rep p521vxc.C (tmv p521vxc.C p521vxc.n (s₀.gpr .rcx) s (p521vxc.sl PX))
       (tmv p521vxc.C p521vxc.n (s₀.gpr .rcx) s (p521vxc.sl PY))
       (tmv p521vxc.C p521vxc.n (s₀.gpr .rcx) s (p521vxc.sl ONEP)) Q) :
     WP isa pointsC s (JointPointsPost p521vxc s₀ s g Q) := by
   have hn := h.scr.nowrap
-  have hsz : size = 8192 := rfl
+  have hsz : wide = 8192 := rfl
   have h9 : p521vxc.n = 9 := rfl
   have hC : Weierstrass.Law p521vxc.C := hL
   have hp0 : 0 < p521vxc.C.p := by have := hc.p_odd; omega

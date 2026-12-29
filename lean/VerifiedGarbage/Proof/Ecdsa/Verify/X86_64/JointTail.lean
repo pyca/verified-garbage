@@ -33,9 +33,9 @@ theorem jointSquare_ok {c : Cfg} (hc : BaseCfgOk c)
       ProjectiveInput c s₀ base g t ∧
       tmv c.C c.n base t (c.sl RX)=tmv c.C c.n base s (c.sl RX) ∧
       tmv c.C c.n base t (c.sl RZ)=tmv c.C c.n base s (c.sl RZ)*tmv c.C c.n base s (c.sl RZ) := by
-  have lay : Lay c.MP' size (·∈[c.sl RX,c.sl RZ]) := lay_map hc rfl rfl rfl (l:=[RX,RZ]) (by decide)
-  have hi : Inv c.MP' base size c.C.p (·∈[c.sl RX,c.sl RZ]) [c.sl RX,c.sl RZ] (tmv c.C c.n base s) s := by
-    refine ⟨h.scr,modP_of hc h.fixed.mp,fun _ hx => hx,?_,fun _ _ => rfl⟩
+  have lay : Lay c.MP' wide (·∈[c.sl RX,c.sl RZ]) := lay_mapW hc rfl rfl rfl (l:=[RX,RZ]) (by decide)
+  have hi : Inv c.MP' base wide c.C.p (·∈[c.sl RX,c.sl RZ]) [c.sl RX,c.sl RZ] (tmv c.C c.n base s) s := by
+    refine ⟨h.scr,modPW_of hc h.fixed.mp,fun _ hx => hx,?_,fun _ _ => rfl⟩
     intro x hx
     simp only [List.mem_cons,List.not_mem_nil,or_false] at hx
     rcases hx with rfl|rfl
@@ -55,7 +55,7 @@ theorem jointSquare_ok {c : Cfg} (hc : BaseCfgOk c)
       have hh := apart_slW (c:=c) (i:=FLAG) (l:=[RZ,TMP]) (by decide) w hw
       have := hc.n0
       omega
-    · have := sl_le c hc.n10 (i:=FLAG) (by decide)
+    · have := sl_leW c hc.n10 (i:=FLAG) (by decide)
       have := h.scr.nowrap
       have := hc.n0
       omega

@@ -19,8 +19,9 @@ namespace VG.Proof.Weierstrass.X86_64.Inv52
 
 open VG VG.X86_64 VG.Impl.Weierstrass.X86_64.Inv52
 
-/-- The frame is writable: in a writable region (of at most `2^64` bytes). -/
-def FrameOk (s : State) : Prop := ∃ r ∈ s.wr, r.Contains (s.gpr .rdi) FRAME ∧ r.len ≤ 2 ^ 64
+/-- The frame is writable: in a writable region, and does not wrap around within it. -/
+def FrameOk (s : State) : Prop := ∃ r ∈ s.wr, r.Contains (s.gpr .rdi) FRAME ∧
+  (s.gpr .rdi - r.base).toNat + FRAME ≤ 2 ^ 64
 
 /-- Slot `o`, `n` bits. -/
 def sl (m : Mem) (sp : Addr) (o n : Nat) : BitVec n := m.readW (sp + BitVec.ofNat 64 o) n
@@ -36,7 +37,7 @@ theorem fr_wr {s : State} (h : FrameOk s) {o k : Nat} (hk : o + k ≤ FRAME) (hk
   rw [show s.gpr .rdi + BitVec.ofNat 64 o - r.base = (s.gpr .rdi - r.base) + BitVec.ofNat 64 o by
     rw [BitVec.sub_eq_add_neg, BitVec.sub_eq_add_neg, BitVec.add_assoc, BitVec.add_comm (BitVec.ofNat 64 o),
       ← BitVec.add_assoc], BitVec.toNat_add, BitVec.toNat_ofNat]
-  simp only [FRAME] at hk hc
+  simp only [FRAME] at hk hc hl
   rw [Nat.mod_eq_of_lt (a := o) (by omega), Nat.mod_eq_of_lt (by omega)]
   omega
 

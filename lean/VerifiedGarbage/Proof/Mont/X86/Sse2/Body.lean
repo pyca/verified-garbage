@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.Mont.X86.Sse2.Column
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Mont.X86.Rt.Step
 public import VerifiedGarbage.Proof.Mont.X86.Rt.Sub
@@ -931,7 +932,7 @@ theorem frame_ws {s : State} {W : Addr} {L : Nat} (E : Entry s W L) {c n : Nat} 
 
 theorem kernel_noSp : NoSp kernel := NoSp.of_all (by decide +kernel)
 
-abbrev rs4 : List Reg := [.ebx, .esi, .edi, .ebp]
+abbrev rs4 : List Reg := [.ebx, .esi, .edi, .edi]
 
 /-- The byte `d` of the stack from 56 bytes below `sp`. -/
 abbrev stk (sp : BitVec 32) (d : Nat) : Addr := sp.setWidth 64 - 56 + BitVec.ofNat 64 d
@@ -1073,6 +1074,7 @@ state after the callee-saved registers' push. -/
 theorem body_ok {s : State} {params : List Instr} {fix : Nat} {fixCode : List Instr} {W : Addr}
     {L N S mo inv o a b : Nat} (hj : fix < 7) (E : Entry s W L) (Ly : Lay L N S mo inv o a b)
     (hns : NoSp (seqs [.block params, withParams fix fixCode, .block restoreRegs]))
+    (hfp : noFp (body params fix fixCode) = true)
     (hp : WP isa (.block params) (pushed rs4 s) (ParamsPost s W N S mo inv o a b fix fixCode))
     (hinv : (w32 s.mem W mo * w32 s.mem W inv + 1) % 2 ^ 32 = 0)
     (hB : val32 s.mem W b N < val32 s.mem W mo N) :
@@ -1088,6 +1090,7 @@ theorem body_ok {s : State} {params : List Instr} {fix : Nat} {fixCode : List In
   have hn := E.ws.nowrap
   obtain hs16 : (s.gpr .esp - 16).toNat = (s.gpr .esp).toNat - 16 := by
     rw [BitVec.toNat_sub, show (16 : BitVec 32).toNat = 16 from rfl]; omega_arith
+  refine WP.of_fp hfp ?_
   unfold body
   refine WP.frame (rs := rs4) (r := .ebx) (by decide) (by decide) (by decide)
     (by simp only [List.length_cons, List.length_nil]; omega_arith) hns ?_
@@ -1184,16 +1187,14 @@ theorem body_ok {s : State} {params : List Instr} {fix : Nat} {fixCode : List In
       omega_arith
   -- The callee-saved registers back.
   unfold restoreRegs
-  refine wp_movS (saved 0 (by decide)) fun z1 y1 _ =>
-    wp_movS ((Dynamic.readSrc_upd y1 (by decide)).trans (saved 1 (by decide))) fun z2 y2 _ =>
-    wp_movS (((Dynamic.readSrc_upd y2 (by decide)).trans (Dynamic.readSrc_upd y1 (by decide))).trans
-      (saved 2 (by decide))) fun z3 y3 _ => WP.block_nil ?_
+  refine wp_movS (saved 1 (by decide)) fun z2 y2 _ =>
+    wp_movS ((Dynamic.readSrc_upd y2 (by decide)).trans (saved 2 (by decide))) fun z3 y3 _ => WP.block_nil ?_
   rw [show rs4.length = 4 from rfl]
-  obtain g3 : ∀ r, r ≠ .ebp → r ≠ .edi → r ≠ .esi → z3.gpr r = pw.gpr r := fun r h1 h2 h3 => by
-    rw [y3.other _ h3, y2.other _ h2, y1.other _ h1]
-  obtain mem3 : z3.mem = pw.mem := by rw [y3.mem, y2.mem, y1.mem]
+  obtain g3 : ∀ r, r ≠ .edi → r ≠ .esi → z3.gpr r = pw.gpr r := fun r h2 h3 => by
+    rw [y3.other _ h3, y2.other _ h2]
+  obtain mem3 : z3.mem = pw.mem := by rw [y3.mem, y2.mem]
   obtain pwm : pw.mem = m₁ := by rw [hpw]
-  obtain esp3 : z3.gpr .esp = s.gpr .esp - 16 := by rw [g3 _ (by decide) (by decide) (by decide), espw]
+  obtain esp3 : z3.gpr .esp = s.gpr .esp - 16 := by rw [g3 _ (by decide) (by decide), espw]
   obtain ebx3 : (popped .ebx 4 z3).gpr .ebx = s.gpr .ebx := by
     obtain h := saved 3 (by decide)
     simp only [readSrc, State.load32] at h
@@ -1203,7 +1204,7 @@ theorem body_ok {s : State} {params : List Instr} {fix : Nat} {fixCode : List In
       rw [popReg_last _ (by decide), esp3, mem3, show s.gpr .ebx = s.gpr rs4[rs4.length - 1 - 3] from rfl, ← h]
       simp only [State.ea, at_, espw]
     · cases h
-  intro m₂ u₂ fl₂
+  intro m₂ u₂ fl₂ hbp
   obtain fl₂ : Frame [below (s.gpr .esp) 16] z3.mem m₂ := fl₂
   obtain O3 : Outs W [(L, 2 ^ 64)] v.mem m₂ :=
     (frame_ws E (c := 16) (n := 28) (by decide) (by decide) (by rw [esp1] at fl₁; exact fl₁)).trans
@@ -1235,9 +1236,9 @@ theorem body_ok {s : State} {params : List Instr} {fix : Nat} {fixCode : List In
     · exact ebx3
     · rw [popped_gpr _ _ _ (by decide) (by decide), y3.gpr]; rfl
     · rw [popped_gpr _ _ _ (by decide) (by decide), y3.other _ (by decide), y2.gpr]; rfl
-    · rw [popped_gpr _ _ _ (by decide) (by decide), y3.other _ (by decide), y2.other _ (by decide), y1.gpr]; rfl
+    · exact hbp
     · rw [popped_esp, esp3, show BitVec.ofNat 32 (4 * 4) = 16 from rfl, BitVec.sub_add_cancel]
-  · rw [popped_rd, y3.rd, y2.rd, y1.rd, rdw]
-  · rw [popped_wr, y3.wr, y2.wr, y1.wr, wrw]; rfl
+  · rw [popped_rd, y3.rd, y2.rd, rdw]
+  · rw [popped_wr, y3.wr, y2.wr, wrw]; rfl
 
 end VG.Proof.Mont.X86.Sse2

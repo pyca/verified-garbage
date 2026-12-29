@@ -34,9 +34,16 @@ open VG.Impl.SlhDsa.X86.Thash4 (permuteCall absorbRows block pad extract lane th
 theorem permuteCall_nosp : NoSp permuteCall :=
   NoSp.seq (NoSp.of_all (by kernel_rfl)) (NoSp.callWith Proof.Sha3.X86.permute_nosp)
 
+theorem permuteCall_fp : noFp permuteCall = true :=
+  noFp_seq (by kernel_rfl) (Fp.callWith (show noFp Impl.Sha3.X86.permute = true by lit_decide))
+
 theorem block_nosp : NoSp block :=
   NoSp.seq (NoSp.of_all (by kernel_rfl)) (NoSp.seq (NoSp.of_all (by kernel_rfl))
     (NoSp.ite (NoSp.seq permuteCall_nosp (NoSp.of_all (by kernel_rfl))) (NoSp.of_all (by kernel_rfl))))
+
+theorem block_fp : noFp block = true :=
+  noFp_seq (by kernel_rfl) (noFp_seq (by kernel_rfl)
+    (noFp_ite (noFp_seq permuteCall_fp (by kernel_rfl)) (by kernel_rfl)))
 
 theorem tail_nosp (n : Nat) : NoSp (.block (extract n ++
     ([.alu .add .esi (.mem Impl.SlhDsa.X86.Thash4.aStride), .mov .eax (.mem Impl.SlhDsa.X86.Thash4.aStride),
@@ -47,15 +54,34 @@ theorem tail_nosp (n : Nat) : NoSp (.block (extract n ++
       List.mem_range, List.mem_cons, List.not_mem_nil, or_false] at hi
     rcases hi with (⟨_, _, rfl | rfl⟩ | ⟨_, _, rfl | rfl⟩) | rfl | rfl | rfl | rfl | rfl <;> rfl
 
+theorem tail_fp (n : Nat) : noFp (.block (extract n ++
+    ([.alu .add .esi (.mem Impl.SlhDsa.X86.Thash4.aStride), .mov .eax (.mem Impl.SlhDsa.X86.Thash4.aStride),
+      .imul3 .eax .eax 4, .alu .add .eax (.mem Impl.SlhDsa.X86.Thash4.aLanes), .alu .cmp .esi (.reg .eax)] :
+      List Instr))) = true :=
+  noFp_of_instrs fun i hi => by
+    simp only [VG.instrs, extract, Copy.copyWords_split, List.mem_append, List.mem_flatMap,
+      List.mem_range, List.mem_cons, List.not_mem_nil, or_false] at hi
+    rcases hi with (⟨_, _, rfl | rfl⟩ | ⟨_, _, rfl | rfl⟩) | rfl | rfl | rfl | rfl | rfl <;> rfl
+
 theorem lane_nosp (n : Nat) : NoSp (lane n) :=
   NoSp.seq (NoSp.of_all (by kernel_rfl)) (NoSp.seq (NoSp.loop block_nosp)
     (NoSp.seq (NoSp.of_all (by kernel_rfl)) (NoSp.seq permuteCall_nosp (tail_nosp n))))
+
+theorem lane_fp (n : Nat) : noFp (lane n) = true :=
+  noFp_seq (by kernel_rfl) (noFp_seq (noFp_loop block_fp)
+    (noFp_seq (by kernel_rfl) (noFp_seq permuteCall_fp (tail_fp n))))
 
 theorem body_nosp (n : Nat) :
     NoSp (.seq (.block [.mov .esi (.mem Impl.SlhDsa.X86.Thash4.aLanes)]) (.loop (lane n) .ne)) :=
   NoSp.seq (NoSp.of_all (by kernel_rfl)) (NoSp.loop (lane_nosp n))
 
+theorem body_fp (n : Nat) :
+    noFp (.seq (.block [.mov .esi (.mem Impl.SlhDsa.X86.Thash4.aLanes)]) (.loop (lane n) .ne)) = true :=
+  noFp_seq (by kernel_rfl) (noFp_loop (lane_fp n))
+
 theorem thash4_nosp (n : Nat) : NoSp (thash4 n) := NoSp.leaf (body_nosp n)
+
+theorem thash4_fp (n : Nat) : noFp (thash4 n) = true := Fp.leaf (body_fp n)
 
 /-! ## The body -/
 
@@ -165,7 +191,8 @@ theorem correct {n : Nat} (hn : n % 4 = 0) (hn' : n ≤ 136) (s₀ : State) (hp 
       (fun s₀ s => LeafEnd s₀ (W n s₀) s ∧ (LeafEnd s₀ (W n s₀) s ∧ Done n s₀ s))
       (.seq (.block [.mov .esi (.mem Impl.SlhDsa.X86.Thash4.aLanes)]) (.loop (lane n) .ne)) :=
     ⟨fun s₀ s h e => e ▸ (body_wp h hn hn').mono fun _ h => ⟨h.1, h⟩, fun _ _ _ _ hp => hp.elim⟩
-  have hl := Piece.leaf (B := fun s₀ s => LeafEnd s₀ (W n s₀) s ∧ Done n s₀ s) (W n) (body_nosp n) (fun s₀ h => ⟨h.sp16, by have := h.sp'; simp only [E0]; omega_using [this]⟩)
+  have hl := Piece.leaf (B := fun s₀ s => LeafEnd s₀ (W n s₀) s ∧ Done n s₀ s) (W n) (body_nosp n) (body_fp n)
+    (fun s₀ h => ⟨h.sp16, by have := h.sp'; simp only [E0]; omega_using [this]⟩)
     (fun s₀ h => h.W_ok) (fun _ _ _ _ hp => hp.elim) hb
   exact (hl.wp s₀ s₀ hp rfl).mono fun s' h => post_of hp h
 

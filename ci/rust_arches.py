@@ -107,6 +107,7 @@ RUST_CI = {
     "ci/cpu_shards.py",
     "ci/cpu_tests.py",
     "ci/export_rust_coverage.py",
+    "ci/github_release.py",
     "ci/merge_rust_coverage.py",
     "ci/qemu.toml",
     "ci/qemu_fetch.py",
@@ -124,7 +125,8 @@ RUST_CI = {
 # What the `go` job reads: the Go module, the vectors its tests read but
 # Wycheproof's (a checkout of its own), the SDE download and patch, and the
 # workflow. ci/test_check_rust_arches.py checks that its scripts are here.
-GO_PREFIXES = ("go/", "vectors/nist-cavp/ecc-cdh/", ".github/actions/sde/")
+GO_PREFIXES = ("go/", "vectors/nist-cavp/ecc-cdh/", ".github/actions/checkout/",
+               ".github/actions/sde/")
 GO_FILES = {".github/workflows/ci.yml", "ci/sde/futex.S", "ci/sde/index.S", "ci/sde/patch.py",
             "ci/sde/ternary.S"}
 

@@ -154,6 +154,13 @@ theorem midState_nosp {p : Spec.SlhDsa.Params} (h16 : p.n = 16) {f : Impl.SlhDsa
   rw [midPrep_eq h16]
   exact NoSp.seq (NoSp.of_all (by kernel_rfl)) (NoSp.callWith hsp)
 
+/-- `midState` writes `esp` only in its call's frame. -/
+theorem midState_fp {p : Spec.SlhDsa.Params} (h16 : p.n = 16) {f : Impl.SlhDsa.X86.Sha2.Fns} (hsp : noFp f.cCode = true) :
+    noFp (Impl.SlhDsa.X86.Sha2.midState p f) = true := by
+  unfold Impl.SlhDsa.X86.Sha2.midState
+  rw [midPrep_eq h16]
+  exact noFp_seq (by kernel_rfl) (Fp.callWith hsp)
+
 /-- Its call takes 20 bytes of stack and the compression function's: its
 arguments (16) and return address (4). -/
 theorem midState_stack (p : Spec.SlhDsa.Params) (f : Impl.SlhDsa.X86.Sha2.Fns) :

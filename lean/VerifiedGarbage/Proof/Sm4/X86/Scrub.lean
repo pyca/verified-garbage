@@ -304,6 +304,7 @@ def scalar : CtrImpl where
   nosp := NoSp.of_all (by unfold Impl.Sm4.X86.Fn.ctr; lit_decide)
   stack := by unfold Impl.Sm4.X86.Fn.ctr; lit_decide
   spSafe := Code.all_of_spTest (by unfold Impl.Sm4.X86.Fn.ctr; lit_decide)
+  fp := by unfold Impl.Sm4.X86.Fn.ctr; lit_decide
   suffix := ""
   features := []
   words := Impl.Sm4.X86.Fn.ctrFinalWords

@@ -1126,7 +1126,7 @@ theorem body_piece : Piece Pre Pub (fun s₀ s => s = P0 s₀) Fin
 
 theorem piece : Piece Pre Pub (fun s₀ s => s = s₀) (fun s₀ s' => LeafPost (Fin s₀) s₀ s')
     Impl.MlDsa.X86.Pack.simpleBitPack :=
-  Piece.leaf (fun s₀ => [outR oP oL s₀]) (NoSp.of_all (by decide +kernel)) (fun _ h => h.lay.leafE)
+  Piece.leaf (fun s₀ => [outR oP oL s₀]) (NoSp.of_all (by decide +kernel)) (by lit_decide) (fun _ h => h.lay.leafE)
     (fun _ h => h.lay.leafW) (fun _ _ _ _ hq => hq.1) (body_piece.mono (fun _ _ _ h => h) fun _ _ _ h => ⟨h.1, h⟩)
 
 /-- Memory with the arguments `0`, `15`, `0x400` and `128` at `0x5004`. -/
@@ -1356,7 +1356,7 @@ theorem body_piece : Piece Pre Pub (fun s₀ s => s = P0 s₀) Fin
 
 theorem piece : Piece Pre Pub (fun s₀ s => s = s₀) (fun s₀ s' => LeafPost (Fin s₀) s₀ s')
     Impl.MlDsa.X86.Pack.bitPack :=
-  Piece.leaf (fun s₀ => [outR oP oL s₀]) (NoSp.of_all (by decide +kernel)) (fun _ h => h.lay.leafE)
+  Piece.leaf (fun s₀ => [outR oP oL s₀]) (NoSp.of_all (by decide +kernel)) (by lit_decide) (fun _ h => h.lay.leafE)
     (fun _ h => h.lay.leafW) (fun _ _ _ _ hq => hq.1) (body_piece.mono (fun _ _ _ h => h) fun _ _ _ h => ⟨h.1, h⟩)
 
 /-- Memory with the arguments `0`, `2`, `2`, `0x400` and `96` at `0x5004`. -/
