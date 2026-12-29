@@ -6,7 +6,7 @@ public import VerifiedGarbage.Impl.Dsa.Arm.Shape
 /-! # AAPCS entry, public-width dispatch and register restoration on ARM
 
 The arguments are `r0`–`r3` and then words on the stack. The entry saves
-`r4`–`r11` and `lr` in the header of `scratch`, whose address it keeps in
+`r4`–`r10` and `lr` in the header of `scratch`, whose address it keeps in
 `r12`, and the arguments the bodies use; the exit restores them. Only the
 public lengths and domain shape choose a path; acceptance checks inside each
 body accumulate a mask. `operation true` and `operation false` are
@@ -19,8 +19,8 @@ open VG VG.Arm VG.Impl.Mont.Arm VG.Impl.Dsa.Layout
 
 variable (umaal : Bool)
 
-/-- The registers saved at `[saved + 4i]`. -/
-def savedRegs : List Reg := [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .lr]
+/-- The registers saved at `[saved + 4i]`; nothing writes `r11`. -/
+def savedRegs : List Reg := [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .lr]
 
 def save : List Instr := savedRegs.zipIdx.map fun (r, i) => .str r .r12 (Layout.saved + 4 * i)
 

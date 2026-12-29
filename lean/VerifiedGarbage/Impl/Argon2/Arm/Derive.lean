@@ -67,9 +67,10 @@ def body : Prog isa :=
   (.seq passesLoop
   (.seq reduce finalOutput))))
 
-/-- The caller's registers, in the frame that saves them (at `[sp, #4]` …). -/
+/-- The caller's registers, in the frame that saves them (at `[sp, #4]` …), but `r11`, which nothing
+writes. -/
 def savedSlots : List (Reg × Nat) :=
-  [(.r4, 4), (.r5, 8), (.r6, 12), (.r7, 16), (.r8, 20), (.r9, 24), (.r10, 28), (.r11, 32), (.lr, 36)]
+  [(.r4, 4), (.r5, 8), (.r6, 12), (.r7, 16), (.r8, 20), (.r9, 24), (.r10, 28), (.lr, 36)]
 
 /-- Restore them, before the frame's pop. -/
 def restoreRegs : List Instr := savedSlots.map fun p => .ldrSp p.1 p.2

@@ -995,12 +995,12 @@ theorem loads_ok {base : Addr} {size : Nat} :
     · exact (v₁.rest (List.mem_cons_self ..)).trans (R.mono fun _ h => List.mem_cons_of_mem _ h)
 
 theorem slots_eq : slots =
-    [(.r4, 8), (.r5, 12), (.r6, 16), (.r7, 20), (.r8, 24), (.r9, 28), (.r10, 32), (.r11, 36), (.lr, 40)] := rfl
+    [(.r4, 8), (.r5, 12), (.r6, 16), (.r7, 20), (.r8, 24), (.r9, 28), (.r10, 32), (.lr, 36)] := rfl
 
 theorem slots_fit {size : Nat} (hz : 44 ≤ size) : Fit size slots := by
   intro x hx
   simp only [slots_eq, List.mem_cons, List.not_mem_nil, or_false] at hx
-  rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact ⟨by decide, by omega_using [hz]⟩
+  rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact ⟨by decide, by omega_using [hz]⟩
 
 theorem slots_apart : Apart slots := by unfold Apart; decide
 
@@ -1008,8 +1008,8 @@ theorem slots_r12 : ∀ x ∈ slots, x.1 ≠ .r12 := by decide
 
 theorem slots_nodup : (slots.map (·.1)).Nodup := by decide
 
-/-- Every slot's register is kept by the calling convention. -/
-theorem slots_regs : slots.map (·.1) = preserved := rfl
+/-- Every register that the calling convention keeps has a slot, but `r11`. -/
+theorem slots_or : ∀ r ∈ preserved, r = .r11 ∨ r ∈ slots.map (·.1) := by decide
 
 /-- The saved words lie in the header, from its byte 8 on, past `m'`. -/
 theorem slots_words : ∀ r ∈ words slots, 8 ≤ r.1 ∧ r.1 + r.2 ≤ 44 := by decide
@@ -3016,7 +3016,8 @@ theorem body_ok {s : State} {base : Addr} {size n e m : Nat} (E : Entry s base s
   · have O₂' : Outs base (scratch n) s.mem s₂.mem := by rw [← u₁.mem]; exact outs_within O₂ (words_scratch n)
     rw [M₅]
     exact (O₂'.trans (outs_within O₃ (setup_scratch hn))).trans (outs_within O₄ (scratchP_scratch hn))
-  · rw [← slots_regs] at hr
+  · rcases slots_or r hr with rfl | hr
+    · rw [R₅.gpr _ (by decide), R₄.gpr _ (by decide), R₃.gpr _ (by decide), R₂.gpr _ (by decide), u₁.other _ (by decide)]
     obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hr
     have hx12 := slots_r12 x hx
     have hw := slots_words _ (List.mem_map_of_mem (f := fun x => (x.2, 4)) hx)
@@ -3107,7 +3108,8 @@ theorem body2_ok {s : State} {base : Addr} {size n e m b1 b2 k : Nat} (E : Entry
     rw [M₆]
     exact ((O₂'.trans (by rw [← m₃]; exact outs_within I.mem (exponent2_scratch n)))).trans
       (outs_within K₅.mem (opRanges9_scratch n))
-  · rw [← slots_regs] at hr
+  · rcases slots_or r hr with rfl | hr
+    · rw [R₆.gpr _ (by decide), K₅.rest.gpr _ (by decide), I.rest.gpr _ (by decide), u₃.other _ (by decide), R₂.gpr _ (by decide), u₁.other _ (by decide)]
     obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hr
     have hx12 := slots_r12 x hx
     have hw := slots_words _ (List.mem_map_of_mem (f := fun x => (x.2, 4)) hx)
@@ -3389,7 +3391,8 @@ theorem bodyT_ok {s : State} {base : Addr} {size n m : Nat} (E : Entry s base si
   · have O₂' : Outs base (scratch n) s.mem s₂.mem := by rw [← u₁.mem]; exact outs_within O₂ (words_scratch n)
     rw [M₅]
     exact (O₂'.trans (outs_within O₃ (exponent2_scratch n))).trans (outs_within K₄.mem (opRanges9_scratch n))
-  · rw [← slots_regs] at hr
+  · rcases slots_or r hr with rfl | hr
+    · rw [R₅.gpr _ (by decide), K₄.rest.gpr _ (by decide), R₃.gpr _ (by decide), R₂.gpr _ (by decide), u₁.other _ (by decide)]
     obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hr
     have hw := slots_words _ (List.mem_map_of_mem (f := fun x => (x.2, 4)) hx)
     simp only at hw

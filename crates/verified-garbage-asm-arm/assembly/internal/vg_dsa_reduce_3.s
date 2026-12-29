@@ -13,8 +13,7 @@ vg_dsa_reduce_3:
 	str r8, [r12, #24]
 	str r9, [r12, #28]
 	str r10, [r12, #32]
-	str r11, [r12, #36]
-	str lr, [r12, #40]
+	str lr, [r12, #36]
 	mov lr, r2
 	add r3, r3, r2
 	str r3, [r12, #44]
@@ -268,7 +267,6 @@ vg_dsa_reduce_3:
 	ldr r8, [r12, #24]
 	ldr r9, [r12, #28]
 	ldr r10, [r12, #32]
-	ldr r11, [r12, #36]
-	ldr lr, [r12, #40]
+	ldr lr, [r12, #36]
 	bx lr
 	.p2align 6

@@ -18,8 +18,9 @@ the nonce and publishes the consumed draws.
 namespace VG.Impl.Dsa.Arm.RandomSign
 open VG VG.Arm Random
 
-/-- The registers saved at `4i` of the frame; the base, `r10`, restored last. -/
-def savedRegs : List Reg := [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .lr]
+/-- The registers saved at `4i` of the frame; the base, `r10`, restored last.
+Nothing writes `r11`. -/
+def savedRegs : List Reg := [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .lr]
 
 /-- Save the callee-saved registers and the register arguments, and start
 with no draws consumed. -/

@@ -1,5 +1,8 @@
 module
 
+import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 public import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.Arm.Exec
 import VerifiedGarbage.Proof.Argon2.Arm.CompressLit
@@ -1437,6 +1440,7 @@ theorem words_zero {m : Mem} {B : BitVec 32} {f : Nat → BitVec 32} (h : Words 
 theorem correct {s₀ : State} (hp : Pre s₀) :
     WP isa Impl.Argon2.Arm.compress s₀ fun t =>
       (∀ r ∈ preserved, t.gpr r = s₀.gpr r) ∧ compressArm.post s₀ t := by
+  refine WP.of_fp (show noFp Impl.Argon2.Arm.compress = true by lit_decide) ?_
   have fits := hp.scr_fits
   unfold Impl.Argon2.Arm.compress
   refine WP.seq (prologue_ok hp fun s₁ h₁ => (init_ok hp h₁ 256 (Nat.le_refl _)).mono fun s₂ h₂ => ?_)
@@ -1475,9 +1479,8 @@ theorem correct {s₀ : State} (hp : Pre s₀) :
   rw [← List.append_nil (List.map _ saved)]
   refine Spill.restore_slots_ok saved_slots saved_restorable (g := s₀.gpr) (by rw [h₆.r3]; omega_arith)
     (fun d h₁ h₂ => by rw [h₆.r3, h₆.rd, h₆.wr, ← A_eq (by omega_arith)]; exact hp.in_scr rfl (by omega_arith))
-    (by rw [h₆.r3]; exact sv₆) fun t ht ho hm hrd hwr hsp => WP.block_nil ⟨?_, ?_⟩
-  · intro r hr
-    exact Spill.restored_of ht (by decide) r hr
+    (by rw [h₆.r3]; exact sv₆) fun t ht ho hm hrd hwr hsp => WP.block_nil fun hfp =>
+      ⟨Spill.restored_fp ht hfp (by decide), ?_⟩
   · -- The output.
     have R₂ : blk s₂.mem (scr s₀) 0 = ofWords (xy s₀) := words_zero h₂.low
     have W₂ : working s₂.mem (scr s₀) = ofWords (xy s₀) := by

@@ -13,8 +13,7 @@ vg_dsa_public_validate_128_20_umaal:
 	str r8, [r12, #184]
 	str r9, [r12, #188]
 	str r10, [r12, #192]
-	str r11, [r12, #196]
-	str lr, [r12, #200]
+	str lr, [r12, #196]
 	mov r0, r12
 	bl {vg_dsa_range_128_256_272_1}
 	mov r0, r12
@@ -240,7 +239,6 @@ vg_dsa_public_validate_128_20_umaal:
 	ldr r8, [r12, #184]
 	ldr r9, [r12, #188]
 	ldr r10, [r12, #192]
-	ldr r11, [r12, #196]
-	ldr lr, [r12, #200]
+	ldr lr, [r12, #196]
 	bx lr
 	.p2align 6

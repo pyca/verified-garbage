@@ -10,7 +10,7 @@ public import VerifiedGarbage.Impl.Blake2.Arm.CompressB
 
 * `r3` holds `scratch`, but in the loops below. `[0, 1024)` holds R = X XOR Y, and
   `[1024, 2048)` the block P permutes (word `k` at `1024 + 8k`). The caller's
-  `r4`–`r11` and our return address (`lr`) are kept in `scratch[2048, 2084)`,
+  `r4`–`r10` and our return address (`lr`) are kept in `scratch[2048, 2080)`,
   and `out` in `scratch[2084, 2088)`.
 * P runs on the rows in a loop, then on the columns in another: GB, which
   uses every other register but `r11`, addresses the words of row 0 (column 0) at `r3`,
@@ -116,10 +116,10 @@ def pass (index : Fin 16 → Fin 128) (stride : Nat) : Prog isa :=
 /-- The rows, then the columns. -/
 def rounds : Prog isa := .seq (pass (Spec.Argon2.rowIndex 0) 128) (pass (Spec.Argon2.colIndex 0) 16)
 
-/-- Where the caller's registers and `out` are kept. -/
+/-- Where the caller's registers and `out` are kept; nothing writes `r11`. -/
 def saved : List (Reg × Nat) :=
   [(.r4, 2048), (.r5, 2052), (.r6, 2056), (.r7, 2060), (.r8, 2064), (.r9, 2068), (.r10, 2072),
-   (.r11, 2076), (.lr, 2080)]
+   (.lr, 2076)]
 
 def outOff : Nat := 2084
 

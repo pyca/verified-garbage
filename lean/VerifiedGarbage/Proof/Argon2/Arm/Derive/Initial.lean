@@ -1,5 +1,8 @@
 module
 
+import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 public import VerifiedGarbage.Proof.Argon2.Initial
 public import VerifiedGarbage.Proof.Argon2.Arm.HPrime.Finish
 import VerifiedGarbage.Proof.Blake2.Arm.CompressB
@@ -289,6 +292,7 @@ theorem frames_ok {s₀ : State} (hlo : 240 ≤ (E0 s₀).toNat) {Q : State → 
     (hb : WP isa body (entry s₀) fun t => BodyDone s₀ t ∧ t.wr = (entry s₀).wr ∧ Q t)
     (hQ : ∀ t u, Q t → Frame [stkR (E0 s₀) 200] t.mem u.mem → Q u) :
     WP isa derive s₀ fun u => abiPreserved s₀ u ∧ Q u := by
+  refine WP.of_fp (show noFp derive = true by lit_decide) ?_
   have hE := (E0 s₀).isLt
   have e0 : (E0 s₀).toNat = s₀.sp.toNat := rfl
   have h1 := sp1 (s₀ := s₀) (by omega_arith)
@@ -347,9 +351,9 @@ theorem frames_ok {s₀ : State} (hlo : 240 ≤ (E0 s₀).toNat) {Q : State → 
   rw [← List.append_nil (List.map _ _)]
   refine restoreSp_ok _ _ _ (by decide) (fun p hpm => ⟨?_, inS2 p.2 ?_⟩) fun u hu ho hm hrd hwr hsp => WP.block_nil ?_
   · simp only [Impl.Argon2.Arm.Derive.savedSlots, List.mem_cons, List.not_mem_nil, or_false] at hpm
-    rcases hpm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
+    rcases hpm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
   · simp only [Impl.Argon2.Arm.Derive.savedSlots, List.mem_cons, List.not_mem_nil, or_false] at hpm
-    rcases hpm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
+    rcases hpm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
   -- The values restored.
   have key : ∀ j < 9, State.addr (S2.sp + BitVec.ofNat 32 (4 * (j + 1))) =
       State.addr (E s₀ + BitVec.ofNat 32 (148 + 4 * j)) := fun j hj => by
@@ -368,13 +372,13 @@ theorem frames_ok {s₀ : State} (hlo : 240 ≤ (E0 s₀).toNat) {Q : State → 
     rw [spS2]
     have hd : p.2 + 4 ≤ 40 := by
       simp only [Impl.Argon2.Arm.Derive.savedSlots, List.mem_cons, List.not_mem_nil, or_false] at hpm
-      rcases hpm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
+      rcases hpm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
     have hlc : locals = 144 := rfl
     rw [hA.readW (r := ⟨State.addr (S2.sp + BitVec.ofNat 32 p.2), 4⟩) (Region.contains_self _ _) (fun r hr => by
       rw [List.mem_singleton.mp hr, addr_add (by rw [S2sp]; omega_arith), hlc, addr_sub' (by rw [S2sp]; omega_arith)]
       exact Offset.disjoint_below _ (by omega_arith)) (by decide)]
     simp only [Impl.Argon2.Arm.Derive.savedSlots, List.mem_cons, List.not_mem_nil, or_false] at hpm
-    rcases hpm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    rcases hpm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact tv 0 (by decide)
     · exact tv 1 (by decide)
     · exact tv 2 (by decide)
@@ -382,9 +386,8 @@ theorem frames_ok {s₀ : State} (hlo : 240 ≤ (E0 s₀).toNat) {Q : State → 
     · exact tv 4 (by decide)
     · exact tv 5 (by decide)
     · exact tv 6 (by decide)
-    · exact tv 7 (by decide)
     · exact tv 8 (by decide)
-  intro m₂ u₂ f₂ m₁ u₁ f₁
+  intro m₂ u₂ f₂ m₁ u₁ f₁ hfp
   refine ⟨⟨fun r hr => ?_, ?_⟩, hQ t _ q ?_⟩
   rotate_left 2
   · -- The memory: what the body left, but in the three released regions.
@@ -401,7 +404,9 @@ theorem frames_ok {s₀ : State} (hlo : 240 ≤ (E0 s₀).toNat) {Q : State → 
     simp only [preserved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
     exacts [hv (.r4, 4) (by decide), hv (.r5, 8) (by decide), hv (.r6, 12) (by decide), hv (.r7, 16) (by decide),
-      hv (.r8, 20) (by decide), hv (.r9, 24) (by decide), hv (.r10, 28) (by decide), hv (.r11, 32) (by decide),
+      hv (.r8, 20) (by decide), hv (.r9, 24) (by decide), hv (.r10, 28) (by decide), (by
+        dsimp only at hfp
+        rwa [popped_gpr (by decide), popped_gpr (by decide)] at hfp),
       hv (.lr, 36) (by decide)]
   · dsimp only
     simp only [popped_sp, hsp, spS2, hS2, pushed_sp, List.length_cons, List.length_nil]

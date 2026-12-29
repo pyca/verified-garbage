@@ -20,7 +20,7 @@ digest's address and the functions' scratch).
 * `[192, 768)`: the BLAKE2b functions' scratch;
 * `[768, 832)`: the digest;
 * `[832, 836)`: the length prefix LE32(`out_len`);
-* `[840, 876)`: the caller's `r4`–`r11` and our return address.
+* `[840, 872)`: the caller's `r4`–`r10` and our return address.
 `r5` and `r6` hold the input and its length, `r7` where the next output byte
 goes and `r8` how many are left. The streaming functions preserve `r4`–`r11`;
 H′'s macros (`init`, `update`, `finalize`) write only `r0`–`r3`, `r9`, `r10`,
@@ -35,9 +35,9 @@ namespace VG.Impl.Argon2.Arm.HPrime
 
 open VG.Arm
 
-/-- Where the caller's registers are saved. -/
+/-- Where the caller's registers are saved; nothing writes `r11`. -/
 def saved : List (Reg × Nat) :=
-  [(.r5, 844), (.r6, 848), (.r7, 852), (.r8, 856), (.r9, 860), (.r10, 864), (.r11, 868), (.lr, 872)]
+  [(.r5, 844), (.r6, 848), (.r7, 852), (.r8, 856), (.r9, 860), (.r10, 864), (.lr, 868)]
 
 /-- The base register, saved (and restored) last. -/
 def baseSlot : Nat := 840

@@ -13,8 +13,7 @@ vg_argon2_hprime:
 	str r8, [r12, #856]
 	str r9, [r12, #860]
 	str r10, [r12, #864]
-	str r11, [r12, #868]
-	str lr, [r12, #872]
+	str lr, [r12, #868]
 	mov r4, r12
 	mov r5, r0
 	mov r6, r1
@@ -155,8 +154,7 @@ vg_argon2_hprime:
 	ldr r8, [r4, #856]
 	ldr r9, [r4, #860]
 	ldr r10, [r4, #864]
-	ldr r11, [r4, #868]
-	ldr lr, [r4, #872]
+	ldr lr, [r4, #868]
 	ldr r4, [r4, #840]
 	bx lr
 	.p2align 6

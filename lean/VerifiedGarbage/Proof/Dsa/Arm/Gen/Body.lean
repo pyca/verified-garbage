@@ -108,7 +108,7 @@ theorem GI.saved_of {t : State} (h : GI G σ V LS s) {rs : List Region} (f : Fra
     Spill.Saved t.mem (State.addr G.sp) σ.gpr VG.Impl.Dsa.Arm.Generation.saved := fun p hp => by
   obtain hb : p.2 + 4 ≤ F := by
     simp only [VG.Impl.Dsa.Arm.Generation.saved, List.mem_cons, List.not_mem_nil, or_false] at hp
-    rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
+    rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
   show fw t.mem G p.2 = _
   rw [frame_readW f hd hb]
   exact h.saved p hp
@@ -1090,7 +1090,7 @@ theorem entry_ok {σ : State} (hpre : CIn σ) :
     have hb := saved_ok p hp
     show u₁₄.mem.readW _ 32 = _
     rw [hmem, wmem_sep _ _ (by omega_arith) _ fun q hq => ?_, mem₂]
-    · exact Spill.saveMem_saved (lo := 0) (hi := 36) _ _ _ _ (by decide) p hp
+    · exact Spill.saveMem_saved (lo := 0) (hi := 32) _ _ _ _ (by decide) p hp
     · simp only [eWords, List.mem_cons, List.not_mem_nil, or_false] at hq
       rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
         exact ⟨Or.inl (Nat.le_trans hb.1 (by dsimp only; decide)), by dsimp only; decide⟩

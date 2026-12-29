@@ -18,7 +18,7 @@ variable (umaal : Bool)
 
 def slots : List (Reg × Nat) :=
   [(.r4, 168), (.r5, 172), (.r6, 176), (.r7, 180), (.r8, 184),
-    (.r9, 188), (.r10, 192), (.r11, 196), (.lr, 200)]
+    (.r9, 188), (.r10, 192), (.lr, 196)]
 
 def save : List Instr := .mov .r12 (.reg .r0) :: slots.map fun (r, o) => .str r .r12 o
 
