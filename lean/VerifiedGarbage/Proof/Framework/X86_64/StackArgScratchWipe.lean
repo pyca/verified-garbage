@@ -52,7 +52,7 @@ theorem wipeStoresAt_run (R : Region) (u : State) (off : Nat) (hR : R ∈ u.wr) 
       hf.writeW (List.mem_singleton_self _) _ (hc w (by omega_using []))⟩
     rw [wipeStoresAt_succ, execBlock_append, he]
     simp only [Option.bind_some, execBlock, isa, reduceExec, State.store64, State.ea, BitVec.ofInt_natCast,
-      hin, ↓reduceIte, Option.map_some, addrs, List.map_cons, List.map_nil, List.append_nil,
+      hin, ↓reduceIte, Option.map_some, reduceAddrs, List.map_cons, List.map_nil, List.append_nil,
       wipeAtTrace, List.range_succ, List.map_append]
 
 /-- `wipeAt off words` from `u`, with the `words` quadwords at `rsp + off`
@@ -69,7 +69,7 @@ theorem wipeAt_run (R : Region) (u : State) (off words : Nat) (hR : R ∈ u.wr)
   refine ⟨m', ?_, by simpa [State.setReg32, State.setReg] using hf⟩
   simp only [wipeAt, execBlock, isa, reduceExec, readSrc32, Option.map_some]
   rw [he, hsp]
-  simp [addrs, srcAddrs]
+  simp [reduceAddrs, srcAddrs]
 
 theorem wipeAt_spSafe (off words : Nat) : (wipeAt off words).all (fun i => !isa.writesSp i) = true := by
   simp [wipeAt, wipeStoresAt, reduceInstrDst]
@@ -99,7 +99,7 @@ theorem wipeStoresAtX_run (R : Region) (u : State) (off : Nat) (hR : R ∈ u.wr)
       hf.writeW (List.mem_singleton_self _) _ (hc w (by omega_using []))⟩
     rw [wipeStoresAtX_succ, execBlock_append, he]
     simp only [Option.bind_some, execBlock, isa, reduceExec, State.store128, State.ea, BitVec.ofInt_natCast,
-      hin, ↓reduceIte, Option.map_some, addrs, List.map_cons, List.map_nil, List.append_nil,
+      hin, ↓reduceIte, Option.map_some, reduceAddrs, List.map_cons, List.map_nil, List.append_nil,
       wipeAtXTrace, List.range_succ, List.map_append]
 
 /-- `wipeAtX off n` from `u`, with the `n` 16-byte words at `rsp + off` in
@@ -117,7 +117,7 @@ theorem wipeAtX_run (R : Region) (u : State) (off n : Nat) (hR : R ∈ u.wr)
   refine ⟨m', ?_, by simpa [State.setXmm] using hf⟩
   simp only [wipeAtX, execBlock, isa, reduceExec, hx]
   rw [he]
-  simp [addrs, State.setXmm]
+  simp [reduceAddrs, State.setXmm]
 
 theorem wipeAtX_spSafe (off n : Nat) : (wipeAtX off n).all (fun i => !isa.writesSp i) = true := by
   simp [wipeAtX, wipeStoresAtX, reduceInstrDst]

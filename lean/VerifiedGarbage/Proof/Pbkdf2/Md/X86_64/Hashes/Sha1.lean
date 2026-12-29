@@ -29,6 +29,7 @@ meta import VerifiedGarbage.Proof.Sha1.Md
 meta import VerifiedGarbage.Impl.Sha1.X86_64.Stream
 meta import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.MdStream.DigestScratch
+import VerifiedGarbage.Proof.Framework.X86_64.ReduceClobbers
 meta import VerifiedGarbage.Proof.MdStream.DigestScratch
 
 /-! ### `Sha1.X86_64.OneShot`, which only this module used -/
@@ -88,7 +89,7 @@ theorem init_sp : init.all (fun i => !isa.writesSp i) = true := by
 theorem init_writes : ∀ r, r ≠ .rax → ∀ i ∈ instrs init, Taint.clobbers i r = false := by
   intro r hr i hi
   simp only [init, instrs, List.mem_flatMap, List.mem_range, List.mem_cons, List.not_mem_nil, or_false] at hi
-  obtain ⟨_, _, rfl | rfl⟩ := hi <;> simp [Taint.clobbers, Taint.dstOf, Ne.symm hr]
+  obtain ⟨_, _, rfl | rfl⟩ := hi <;> simp [reduceClobbers, reduceDstOf, Ne.symm hr]
 
 theorem init_hi :
     ∀ s, (OneShot.initK (P := params) md Spec.Sha1.H0).pre s → ∃ t s', Exec isa init s t s' ∧ abiPreserved s s' ∧

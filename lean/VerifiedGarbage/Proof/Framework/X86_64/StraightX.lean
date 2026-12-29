@@ -6,6 +6,7 @@ import VerifiedGarbage.Proof.Framework.X86_64.Words
 import VerifiedGarbage.Proof.Framework.X86_64.Sse
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.X86_64.Exec
+import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 
 /-!
 # x86-64: straight-line bitwise SSE2 code, quadword lane by lane
@@ -521,7 +522,7 @@ theorem step_ok (hD : ∀ q < 2, D.Sound (R q)) {e e' : Env α} {s : State} (hok
       · simpa [State.setReg] using hrel.xc r w hw
       · simp [State.setReg, Ne.symm hdb]
       · simp [State.setReg, Ne.symm hdb]
-      · simp only [Instr.dst, Option.some.injEq] at hr
+      · simp only [reduceInstrDst, Option.some.injEq] at hr
         simp [State.setReg, Ne.symm hr]
       · simp only [State.setReg]; exact Frame.refl _ _
   | _ => simp [step] at h

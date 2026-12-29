@@ -7,6 +7,7 @@ import VerifiedGarbage.Proof.Framework.X86_64.RelCT
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Sha3.X86_64.Round
 import VerifiedGarbage.Proof.Framework.X86_64.ReduceClobbers
+import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 
 /-!
 # Ed448 verification on x86-64: relating two runs
@@ -70,7 +71,7 @@ theorem arg_spOnly (d : Reg) (hd : d ≠ .rsp) (a : Arg) : ∀ i ∈ a.mov d, Sp
   intro i hi
   cases a <;> simp only [Arg.mov, List.mem_cons, List.not_mem_nil, or_false] at hi <;>
     rcases hi with rfl | rfl <;>
-    exact ⟨fun s₁ s₂ h => by simp [addrs, srcAddrs, State.ea, stk, h],
+    exact ⟨fun s₁ s₂ h => by simp [reduceAddrs, srcAddrs, State.ea, stk, h],
       by cases d <;> simp_all [reduceClobbers, reduceDstOf]⟩
 
 theorem setArgs_spOnly (as : List Arg) : ∀ i ∈ setArgs as, SpOnly i := by

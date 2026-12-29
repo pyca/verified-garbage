@@ -522,7 +522,7 @@ theorem addrs_patch (hc : Clear H s) {i : Instr} {s₁ : State} (h : exec i s = 
     · cases h
     obtain ⟨v, hl, -⟩ := Option.map_eq_some_iff.mp h
     have e := EPubLoadOp.load_eq ((epubLoad_patch (hv := hv) (u := u) hc op (s.ea m)).trans hl)
-    simp only [addrs]
+    simp only [reduceAddrs]
     rw [show (s.patch H hv u).ea m = s.ea m from rfl, ← e, ← EPubLoadOp.load_eq hl]
     cases op with
     | ypermb r =>
@@ -1088,34 +1088,34 @@ theorem srcAddrs_setRsp {src : Src} (h : src.noRsp = true) : srcAddrs (s.setReg 
 theorem addrs_setRsp {i : Instr} (hi : i.rspFree = true) : addrs i (s.setReg .rsp x) = addrs i s := by
   cases i
   case mov | mov32 | alu | alu32 | adcx | adox | cmov | mulx =>
-    simp only [reduceRspFree, Bool.and_eq_true] at hi; simp only [addrs]; rw [srcAddrs_setRsp hi.2]
+    simp only [reduceRspFree, Bool.and_eq_true] at hi; simp only [reduceAddrs]; rw [srcAddrs_setRsp hi.2]
   case store | store32 | store8 | store16 =>
-    simp only [reduceRspFree, Bool.and_eq_true] at hi; simp only [addrs]; rw [ea_setRsp hi.1]
+    simp only [reduceRspFree, Bool.and_eq_true] at hi; simp only [reduceAddrs]; rw [ea_setRsp hi.1]
   case storeImm | storeImm8 | movdquLoad | movdquStore | vbinLoad | vmovdquStore | evLoad | evStore | evMadd52Load | vmovdquLoad | vmovdqu32Load | vmovdqu32Store | vbroadcasti32x4
       | vbroadcasti32x4H | vbroadcasti128 | vmovqLoad | vmovqStore | vpbroadcastqLoad | vpbroadcastdLoad | zbcst | zbcstd | vpbroadcastdZ | vmovshdupLoad | evBroadcastLoad | e5InsertLoad | e5ExtractStore | e5Load
       | e5Store | e5Broadcast | emem | decMem =>
-    simp only [reduceRspFree] at hi; simp only [addrs]; rw [ea_setRsp hi]
+    simp only [reduceRspFree] at hi; simp only [reduceAddrs]; rw [ea_setRsp hi]
   case kAddSubBcst =>
-    simp only [reduceRspFree] at hi; simp only [addrs]; rw [ea_setRsp hi]; rfl
+    simp only [reduceRspFree] at hi; simp only [reduceAddrs]; rw [ea_setRsp hi]; rfl
   case movzx8 | movzx16 =>
-    simp only [reduceRspFree, Bool.and_eq_true] at hi; simp only [addrs]; rw [ea_setRsp hi.2]
+    simp only [reduceRspFree, Bool.and_eq_true] at hi; simp only [reduceAddrs]; rw [ea_setRsp hi.2]
   case kLoad8 | kStore8 =>
     simp only [reduceRspFree,Bool.and_eq_true,bne_iff_ne,ne_eq] at hi
-    simp only [addrs,ea_setRsp hi.1,setRsp_gpr hi.2]
+    simp only [reduceAddrs,ea_setRsp hi.1,setRsp_gpr hi.2]
   case vpcompressw =>
     simp only [reduceRspFree,bne_iff_ne,ne_eq] at hi
-    simp only [addrs, setRsp_gpr hi]; rfl
+    simp only [reduceAddrs, setRsp_gpr hi]; rfl
   case popcnt | bitScan =>
     simp only [reduceRspFree,Bool.and_eq_true,bne_iff_ne,ne_eq] at hi
-    simp only [addrs, setRsp_gpr hi.2]
+    simp only [reduceAddrs, setRsp_gpr hi.2]
   case aluTbl =>
     simp only [reduceRspFree,Bool.and_eq_true,bne_iff_ne,ne_eq,MemOp.noRsp] at hi
-    simp only [addrs]; rw [ea_setRsp (by simp [MemOp.noRsp, hi.2]), setRsp_gpr hi.2.1]
+    simp only [reduceAddrs]; rw [ea_setRsp (by simp [MemOp.noRsp, hi.2]), setRsp_gpr hi.2.1]
   case movdquTbl d m name ws | vmovdquTbl d m name ws | vmovdqu32Tbl d m name ws =>
     have hb : m.base ≠ .rsp := by
       simp only [reduceRspFree,MemOp.noRsp,Bool.and_eq_true,bne_iff_ne,ne_eq] at hi
       exact hi.1
-    simp only [addrs, ea_setRsp hi, setRsp_gpr hb]
+    simp only [reduceAddrs, ea_setRsp hi, setRsp_gpr hb]
   all_goals first | rfl | cases hi
 
 end
@@ -1133,15 +1133,15 @@ theorem srcAddrs_length (src : Src) (s s' : State) : (srcAddrs s src).length = (
 
 theorem addrs_length (i : Instr) (s s' : State) : (addrs i s).length = (addrs i s').length := by
   cases i
-  case vpcompressw => simp only [addrs, List.length_cons, List.length_map]
+  case vpcompressw => simp only [reduceAddrs, List.length_cons, List.length_map]
   case epub op _ => cases op <;>
-    simp only [addrs, EPubOp.inputs, List.length_cons, List.length_append, List.length_map]
+    simp only [reduceAddrs, EPubOp.inputs, List.length_cons, List.length_append, List.length_map]
   case epubLoad op _ _ => cases op <;>
-    simp only [addrs, EPubLoadOp.inputs, List.length_cons, List.length_append, List.length_map]
+    simp only [reduceAddrs, EPubLoadOp.inputs, List.length_cons, List.length_append, List.length_map]
   all_goals first
     | rfl
     | exact srcAddrs_length _ _ _
-    | simp only [addrs, List.length_map, List.length_range]
+    | simp only [reduceAddrs, List.length_map, List.length_range]
 
 /-- The number of addresses a block leaks. -/
 def blockLen (l : List Instr) : Nat := (l.map fun i => (addrs i State.zero).length).sum

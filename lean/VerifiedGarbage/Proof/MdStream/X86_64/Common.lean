@@ -23,6 +23,7 @@ meta import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.Sha256.Stream
 meta import VerifiedGarbage.Proof.Sha256.Stream
 public import VerifiedGarbage.TCB.X86_64.Sse
+import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 meta import VerifiedGarbage.TCB.X86_64.Sse
 
 /-! ### `MdStream.X86_64.Pad`, which only this module used -/
@@ -1011,7 +1012,7 @@ theorem loadOut_rel (P : Params) {P' : State → State → Prop} (h : ∀ s₁ s
   simp only [Option.map_some, List.append_nil, Option.some.injEq, Prod.mk.injEq] at e₁ e₂
   refine ⟨?_, trivial⟩
   rw [← e₁.2, ← e₂.2]
-  simp only [addrs, srcAddrs, State.ea, at_, h _ _ hp]
+  simp only [reduceAddrs, srcAddrs, State.ea, at_, h _ _ hp]
 
 /-- It loads `out`, which `saveOut` saved. -/
 theorem loadOut_ok {P : Params} {s₀ s : State} {b : Reg} (hs : SavedOut P s₀ b s.mem) (h15 : s.gpr .r15 = s₀.gpr b)

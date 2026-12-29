@@ -70,6 +70,6 @@ theorem frame_alloc_ct {bytes : Nat} {P : State → State → Prop} {body : Prog
       obtain rfl := allocated_some p₁
       obtain rfl := allocated_some p₂
       obtain ⟨he, _⟩ := hb _ _ _ _ _ _ ⟨s₁, s₂, hp, rfl, rfl⟩ b₁ b₂
-      exact ⟨by simpa only [isa, addrs, List.map_nil, List.nil_append, List.append_nil] using he, trivial⟩
+      exact ⟨by simpa only [isa, reduceAddrs, List.map_nil, List.nil_append, List.append_nil] using he, trivial⟩
 
 end VG.Proof.Ffdh.X86_64.Generation
