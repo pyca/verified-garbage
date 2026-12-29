@@ -632,7 +632,7 @@ theorem body_trace {s₁ s₂ : State} {base : Addr} {size₁ size₂ pLen qLen 
     simpa only [VG.Proof.X25519.Arm.addr_toNat] using H'
   unfold body
   refine SameTrace.seq (SameTrace.of_relCT
-    (relCT_of_check (τ := Taint.ofRegs [.r0]) (σ := wsT false false) (h := .block []) (by decide))
+    (relCT_of_check (τ := Taint.ofRegs [.r0]) (σ := wsT false) (h := .block []) (by decide))
     (Taint.agree_ofRegs fun r hr => by
       simp only [List.mem_singleton] at hr
       subst r
@@ -668,9 +668,9 @@ theorem body_trace {s₁ s₂ : State} {base : Addr} {size₁ size₂ pLen qLen 
     (publicKey_ok X.C₂.S (X.C₂.inp mp) (X.C₂.inp mq) (X.C₂.inp mg) (X.C₂.inp my) D₂.hP D₂.hPo D₂.hQ D₂.hQo)
     fun u₁ u₂ ⟨_, _, R₁⟩ ⟨_, _, R₂⟩ => ?_
   exact SameTrace.of_relCT
-    (relCT_of_check (τ := wsT false false) (σ := Taint.ofRegs []) (h := .block []) (by decide))
+    (relCT_of_check (τ := wsT false) (σ := Taint.ofRegs []) (h := .block []) (by decide))
     (Taint.agree_ofRegs fun r hr => by
-      simp only [wsRegs, Bool.false_eq_true, ↓reduceIte, List.nil_append, List.mem_singleton] at hr
+      simp only [wsRegs, Bool.false_eq_true, ↓reduceIte, List.mem_singleton] at hr
       subst r
       exact Ws.r12_eq (R₁.ws W₁) (R₂.ws W₂))
 
@@ -692,10 +692,10 @@ variable {umaal : Bool}
 
 theorem head_ok {s : State} {base : Addr} {size : Nat} (W : Ws s base size) (big : 68 ≤ size)
     (pLen qLen : Nat) :
-    WP isa (.block [.mov .r11 (.reg .r12), .mov .r0 (.reg .r12), .movw .r1 2048,
+    WP isa (.block [.mov .r10 (.reg .r12), .mov .r0 (.reg .r12), .movw .r1 2048,
       .ldr .r2 .r12 (Impl.Dsa.Arm.Layout.field .p), .movw .r3 (BitVec.ofNat 16 (3 * pLen + qLen))]) s
-      fun u => u.gpr .r11 = s.gpr .r12 ∧ u.gpr .r0 = s.gpr .r12 ∧
-        Rest [.r0, .r1, .r2, .r3, .r11] s u ∧ u.mem = s.mem := by
+      fun u => u.gpr .r10 = s.gpr .r12 ∧ u.gpr .r0 = s.gpr .r12 ∧
+        Rest [.r0, .r1, .r2, .r3, .r10] s u ∧ u.mem = s.mem := by
   refine wp_mov (op2_reg s .r12) fun s₁ U₁ => wp_mov (op2_reg s₁ .r12) fun s₂ U₂ =>
     wp_movw fun s₃ U₃ => ?_
   have W₃ := ((W.of_upd U₁ (by decide)).of_upd U₂ (by decide)).of_upd U₃ (by decide)
@@ -714,7 +714,7 @@ theorem call_ok {s : State} {base : Addr} {size pLen qLen nP nQ P Q G Y : Nat}
       maskW base t = maskW base s &&& VG.Proof.Ecdsa.Arm.mask32 (publicChecks P Q G Y) ∧
       localVal base t Impl.Dsa.Layout.qMinusTwo qLen = Q - 2 ∧ Run base s t := by
   unfold Impl.Dsa.Arm.PublicValidation.call
-  refine WP.seq (WP.mono (head_ok S.ws (by have := S.big; omega_using [this]) pLen qLen) fun u ⟨h11, h0, R, M⟩ => ?_)
+  refine WP.seq (WP.mono (head_ok S.ws (by have := S.big; omega_using [this]) pLen qLen) fun u ⟨hr10, h0, R, M⟩ => ?_)
   have E : Pow.Entry u.callEntry base size :=
     ⟨by rw [State.callEntry_gpr _ (by decide), h0, S.ws.wb], by rw [State.callEntry_wr, R.wr]; exact S.ws.wr,
       S.ws.nowrap⟩
@@ -727,16 +727,17 @@ theorem call_ok {s : State} {base : Addr} {size pLen qLen nP nQ P Q G Y : Nat}
   have Ret : isa.ret u.callEntry v = some v := by
     have L := Regs .lr (by decide)
     simp only [isa, ret, L, ite_true]
-  have v11 : v.gpr .r11 = s.gpr .r12 := by rw [Regs _ (by decide), State.callEntry_gpr _ (by decide), h11]
+  have vr10 : v.gpr .r10 = s.gpr .r12 := by rw [Regs _ (by decide), State.callEntry_gpr _ (by decide), hr10]
   refine WP.seq ⟨_, v, .call (call_callEntry u) Ex Ret,
-    wp_mov (op2_reg v .r11) fun t U => WP.block_nil ⟨?_, ?_, ?_⟩⟩
+    wp_mov (op2_reg v .r10) fun t U => WP.block_nil ⟨?_, ?_, ?_⟩⟩
   · rw [show maskW base t = maskW base v from congrArg (fun m => m.readW (off base 116) 32) U.mem, F]
     rw [show maskW base u.callEntry = maskW base s from congrArg (fun m => m.readW (off base 116) 32) Mu]
   · rw [localVal, U.mem]; exact V
   · refine ⟨⟨fun r hr => ?_, by rw [U.rd, RD, Ru], by rw [U.wr, WR, Wu], by rw [U.sp, SP, State.callEntry_sp, R.sp]⟩, ?_⟩
-    · have hr12 : r = .r12 := by revert hr; cases r <;> decide
-      subst r
-      rw [U.gpr, v11]
+    · have hr' : r = .r11 ∨ r = .r12 := by revert hr; cases r <;> decide
+      rcases hr' with rfl | rfl
+      · rw [U.other .r11 (by decide), Regs .r11 (by decide), State.callEntry_gpr _ (by decide), R.gpr .r11 (by decide)]
+      · rw [U.gpr, vr10]
     · rw [U.mem, ← Mu]
       exact O
 
@@ -751,13 +752,13 @@ theorem call_trace {base : Addr} {size₁ size₂ pLen qLen nP nQ : Nat}
   have w₁ := X.C₁.S.ws
   have w₂ := X.C₂.S.ws
   unfold Impl.Dsa.Arm.PublicValidation.call
-  refine SameTrace.seq (SameTrace.of_relCT (erased_relCT (τ := wsT false false)
+  refine SameTrace.seq (SameTrace.of_relCT (erased_relCT (τ := wsT false)
       (σ := Taint.ofRegs [])
-      (c₀ := .block [.mov .r11 (.reg .r12), .mov .r0 (.reg .r12), .movw .r1 0,
+      (c₀ := .block [.mov .r10 (.reg .r12), .mov .r0 (.reg .r12), .movw .r1 0,
         .ldr .r2 .r12 (Impl.Dsa.Arm.Layout.field .p), .movw .r3 0])
       (.block []) rfl (Taint.noBase_ofRegs _) (by decide))
       (Taint.agree_ofRegs fun r hr => by
-        simp only [wsRegs, Bool.false_eq_true, ↓reduceIte, List.nil_append, List.mem_singleton] at hr
+        simp only [wsRegs, Bool.false_eq_true, ↓reduceIte, List.mem_singleton] at hr
         subst r; exact Ws.r12_eq w₁ w₂))
     (head_ok w₁ (by have := X.C₁.S.big; omega_using [this]) pLen qLen)
     (head_ok w₂ (by have := X.C₂.S.big; omega_using [this]) pLen qLen)
@@ -1138,8 +1139,8 @@ theorem writeScalar_ok {s : State} {base : Addr} {size qLen nQ input v : Nat} (h
   have hP32 : (pointerValue base s (.input .out)).toNat + 2 * qLen ≤ 2 ^ 32 := O.fits
   -- The pointer: `out`, or `out + qLen`.
   obtain ptr : WP isa (.block (SignVerify.outputPointer qLen second ++ [.ldr .r3 .r12 (Impl.Dsa.Arm.Layout.field .mask)])) u
-      fun w => w.gpr .r11 = pointerValue base s (.input .out) + BitVec.ofNat 32 (if second then qLen else 0) ∧ w.gpr .r3 = mask32 acc ∧
-        Rest [.r3, .r4, .r11] u w ∧ w.mem = u.mem := by
+      fun w => w.gpr .r10 = pointerValue base s (.input .out) + BitVec.ofNat 32 (if second then qLen else 0) ∧ w.gpr .r3 = mask32 acc ∧
+        Rest [.r3, .r4, .r10] u w ∧ w.mem = u.mem := by
     simp only [SignVerify.outputPointer, List.append_assoc]
     refine VG.Proof.X25519.Arm.WP.append (pointer_ok wu (by omega_arith) (p := .input .out)
       (by decide : Impl.Dsa.Layout.Field.out ≠ .mask))
@@ -1149,7 +1150,7 @@ theorem writeScalar_ok {s : State} {base : Addr} {size qLen nQ input v : Nat} (h
     cases second
     · simp only [Bool.false_eq_true, ↓reduceIte, List.nil_append]
       refine wp_ldr (by decide) (w₁s.ea12 (by omega_arith)) (w₁s.read (by omega_arith)) fun w u₂ => WP.block_nil
-        ⟨by rw [u₂.other .r11 (by decide), P₁]; exact (BitVec.add_zero _).symm, ?_,
+        ⟨by rw [u₂.other .r10 (by decide), P₁]; exact (BitVec.add_zero _).symm, ?_,
           (R₁.mono (by decide)).trans (u₂.rest (by decide)), by rw [u₂.mem, M₁]⟩
       rw [u₂.gpr, M₁, fm]; exact mu.trans hm
     · simp only [↓reduceIte, List.cons_append, List.nil_append]
@@ -1159,12 +1160,12 @@ theorem writeScalar_ok {s : State} {base : Addr} {size qLen nQ input v : Nat} (h
         ⟨?_, ?_, (((R₁.mono (by decide)).trans (u₂.rest (by decide))).trans (u₃.rest (by decide))).trans
           (u₄.rest (by decide)),
           by rw [u₄.mem, u₃.mem, u₂.mem, M₁]⟩
-      · rw [u₄.other .r11 (by decide), u₃.gpr, dpVal, u₂.other .r11 (by decide), u₂.gpr, P₁, movw_ofNat (by omega_arith)]
+      · rw [u₄.other .r10 (by decide), u₃.gpr, dpVal, u₂.other .r10 (by decide), u₂.gpr, P₁, movw_ofNat (by omega_arith)]
       · rw [u₄.gpr, u₃.mem, u₂.mem, M₁, fm]; exact mu.trans hm
   refine WP.seq (WP.mono ptr fun w ⟨Pw, Cw, Rw, Mw⟩ => ?_)
   obtain ww := wu.of_rest Rw (by decide)
   obtain off32 : (if second then qLen else 0) + qLen ≤ 2 * qLen := by split <;> omega_arith
-  obtain addr : State.addr (w.gpr .r11) = State.addr (pointerValue base s (.input .out)) + BitVec.ofNat 64 (if second then qLen else 0) := by
+  obtain addr : State.addr (w.gpr .r10) = State.addr (pointerValue base s (.input .out)) + BitVec.ofNat 64 (if second then qLen else 0) := by
     rw [Pw, VG.Arm.addr_add (by omega_arith)]
   obtain hc : w.gpr .r3 = if decide acc then BitVec.allOnes 32 else 0 := by
     rw [Cw]; by_cases h : acc <;> simp [mask32, h]

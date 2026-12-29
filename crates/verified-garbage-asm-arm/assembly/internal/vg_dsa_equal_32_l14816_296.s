@@ -6,10 +6,10 @@
 
 vg_dsa_equal_32_l14816_296:
 	mov r12, r0
-	movw r11, #14816
-	add r11, r12, r11
+	movw r10, #14816
+	add r10, r12, r10
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #576
 	add r10, r12, r10
 	movw r9, #608
@@ -22,9 +22,9 @@ vg_dsa_equal_32_l14816_296:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 20b
-	ldr r11, [r12, #84]
+	ldr r10, [r12, #84]
 	movw r8, #28
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #696
 	add r10, r12, r10
 	movw r9, #728

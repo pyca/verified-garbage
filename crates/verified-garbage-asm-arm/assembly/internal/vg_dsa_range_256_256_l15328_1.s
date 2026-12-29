@@ -6,9 +6,9 @@
 
 vg_dsa_range_256_256_l15328_1:
 	mov r12, r0
-	ldr r11, [r12, #64]
+	ldr r10, [r12, #64]
 	movw r8, #252
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #256
 	add r10, r12, r10
 	movw r9, #512
@@ -21,10 +21,10 @@ vg_dsa_range_256_256_l15328_1:
 	add r10, r10, #4
 	cmp r10, r9
 	bne 20b
-	movw r11, #15328
-	add r11, r12, r11
+	movw r10, #15328
+	add r10, r12, r10
 	movw r8, #252
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #2368
 	add r10, r12, r10
 	movw r9, #2624

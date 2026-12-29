@@ -213,9 +213,10 @@ theorem parameters_ok {s : State} {base : Addr} {size pLen qLen nP nQ P Q G : Na
   refine ⟨_, v, .call (call_callEntry u) Ex Ret, ?_, ?_, ?_⟩
   · rw [F, show maskW base u.callEntry = maskW base s from congrArg (fun m => m.readW (off base 116) 32) Mu]
   · refine ⟨fun r hr => ?_, by rw [Rv.rd, Ru], by rw [Rv.wr, Wu], by rw [Rv.sp, State.callEntry_sp, U.sp]⟩
-    have hr12 : r = .r12 := by revert hr; cases r <;> decide
-    subst hr12
-    rw [V12, e0]
+    have hr' : r = .r11 ∨ r = .r12 := by revert hr; cases r <;> decide
+    rcases hr' with rfl | rfl
+    · rw [Rv.gpr .r11 (by decide), State.callEntry_gpr _ (by decide), U.other .r11 (by decide)]
+    · rw [V12, e0]
   · rw [← Mu]; exact Ov
 
 /-- The flag `&=` x's range and y's, with y = g^x mod p stored at `t2`. -/

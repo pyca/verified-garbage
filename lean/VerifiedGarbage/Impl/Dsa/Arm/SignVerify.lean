@@ -17,7 +17,7 @@ variable (umaal : Bool)
 
 def outputPointer (qLen : Nat) (second : Bool) : List Instr :=
   Core.pointer (.input .out) ++
-    (if second then [.movw .r4 (BitVec.ofNat 16 qLen), .dp .add .r11 .r11 (.reg .r4)] else [])
+    (if second then [.movw .r4 (BitVec.ofNat 16 qLen), .dp .add .r10 .r10 (.reg .r4)] else [])
 
 def writeScalar (qLen input : Nat) (second : Bool) : Prog isa :=
   let n := (qLen + 7) / 8

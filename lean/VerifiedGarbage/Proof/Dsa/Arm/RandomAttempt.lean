@@ -88,7 +88,7 @@ abbrev rangeRegs : List Reg := [.r0, .r1, .r2, .r3, .r4, .r5, .r6]
 structure RangeInv (s₀ t₀ : State) (cs : List Byte) (k : Nat) (t : State) : Prop where
   ready : RReady s₀ t
   mem : t.mem = t₀.mem
-  r4 : t.gpr .r4 = t.gpr .r11 + BitVec.ofNat 32 (drawPlace s₀ + k)
+  r4 : t.gpr .r4 = t.gpr .r10 + BitVec.ofNat 32 (drawPlace s₀ + k)
   r1 : t.gpr .r1 = rQ s₀ + BitVec.ofNat 32 ((rQBytes s₀).length - rWidth s₀ + k)
   r2 : t.gpr .r2 = BitVec.ofNat 32 k
   r3 : t.gpr .r3 = BitVec.ofNat 32 (randomBorrow (cs.drop k) ((qSig s₀).drop k))
@@ -113,7 +113,7 @@ theorem rangeByte_ok {s₀ t₀ t : State} (A : RandomABI s₀) {cs : List Byte}
   unfold rangeByte borrow
   simp only [List.cons_append, List.nil_append]
   refine wp_dp (op2_imm (by decide)) fun t₁ u₁ => wp_dp (op2_imm (by decide)) fun t₂ u₂ => ?_
-  obtain e₂ : t₂.gpr .r4 = t.gpr .r11 + BitVec.ofNat 32 (drawPlace s₀ + k) := by
+  obtain e₂ : t₂.gpr .r4 = t.gpr .r10 + BitVec.ofNat 32 (drawPlace s₀ + k) := by
     rw [u₂.other _ (by decide), u₁.gpr]
     show t.gpr .r4 - 1 = _
     rw [I.r4, show drawPlace s₀ + (k + 1) = drawPlace s₀ + k + 1 from rfl, ofNat_add_one_sub (by omega_using [hk, hon, hdp])]
@@ -122,7 +122,7 @@ theorem rangeByte_ok {s₀ t₀ t : State} (A : RandomABI s₀) {cs : List Byte}
     show t.gpr .r1 - 1 = _
     rw [I.r1, show (rQBytes s₀).length - rWidth s₀ + (k + 1) = (rQBytes s₀).length - rWidth s₀ + k + 1 from rfl,
       ofNat_add_one_sub (by omega_using [hk, hql, hfit])]
-  obtain r11₂ : t₂.gpr .r11 = t.gpr .r11 := by rw [u₂.other _ (by decide), u₁.other _ (by decide)]
+  obtain ptr₂ : t₂.gpr .r10 = t.gpr .r10 := by rw [u₂.other _ (by decide), u₁.other _ (by decide)]
   obtain hn := hnonce k hk
   rw [← I.mem] at hn
   refine wp_ldrb (a := off (rBase s₀) (drawPlace s₀ + k)) (by decide)
@@ -175,7 +175,7 @@ theorem rangeByte_ok {s₀ t₀ t : State} (A : RandomABI s₀) {cs : List Byte}
     I.rest.trans R⟩, ?_⟩
   · rw [u₁₀.other _ (by decide), u₉.other _ (by decide), u₈.other _ (by decide), u₇.other _ (by decide),
       u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), e₂,
-      R.gpr .r11 (by decide)]
+      R.gpr .r10 (by decide)]
   · rw [u₁₀.other _ (by decide), u₉.other _ (by decide), u₈.other _ (by decide), u₇.other _ (by decide),
       u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), s₂]
   · rw [u₁₀.gpr, u₉.other _ (by decide), u₈.other _ (by decide), u₇.other _ (by decide),
@@ -255,10 +255,10 @@ theorem rangeInit_ok {s₀ t : State} (A : RandomABI s₀) (h : RReady s₀ t) {
   obtain hqd : (qSig s₀).drop (rWidth s₀) = [] := List.drop_eq_nil_of_le (by rw [qSig_length])
   refine ⟨⟨h.congr R (by rw [m₈]; exact Frame.refl _ _), m₈, ?_, ?_, ?_, ?_, ?_, ?_, R⟩, m₈⟩
   · rw [u₈.other _ (by decide), u₇.other _ (by decide), u₆.other _ (by decide), u₅.other _ (by decide),
-      u₄.other _ (by decide), u₃.gpr, R.gpr .r11 (by decide)]
+      u₄.other _ (by decide), u₃.gpr, R.gpr .r10 (by decide)]
     show t₂.gpr .r4 + t₂.gpr .r0 = _
     rw [u₂.gpr, u₂.other _ (by decide), u₁.gpr]
-    show t.gpr .r11 + BitVec.ofNat 32 oNonce + stackArg s₀ 2 = _
+    show t.gpr .r10 + BitVec.ofNat 32 oNonce + stackArg s₀ 2 = _
     rw [show stackArg s₀ 2 = BitVec.ofNat 32 (rQBytes s₀).length by rw [hqn, BitVec.ofNat_toNat, BitVec.setWidth_eq],
       Offset.add_add]
     unfold drawPlace; congr 2; omega_using [hfit]
@@ -927,7 +927,7 @@ structure CallRegs (s₀ u : State) : Prop where
   r2 : u.gpr .r2 = s₀.gpr .r3
   r3 : u.gpr .r3 = stackArg s₀ 0
   r4 : u.gpr .r4 = stackArg s₀ 1
-  r5 : u.gpr .r5 = u.gpr .r11 + BitVec.ofNat 32 oNonce
+  r5 : State.addr (u.gpr .r5) = off (rBase s₀) oNonce
   r6 : u.gpr .r6 = stackArg s₀ 2
   r7 : u.gpr .r7 = stackArg s₀ 3
   r8 : u.gpr .r8 = stackArg s₀ 4
@@ -937,7 +937,7 @@ structure CallRegs (s₀ u : State) : Prop where
 abbrev callRegs : List Reg := [.r0, .r1, .r2, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10]
 
 theorem callArgs_ok {s₀ t : State} (A : RandomABI s₀) (h : RReady s₀ t) (sv : Saved s₀ t.mem) :
-    WP isa (.block callArgs) t fun u => RReady s₀ u ∧ u.mem = t.mem ∧ CallRegs s₀ u ∧ Rest callRegs t u := by
+    WP isa (.block callArgs) t fun u => RCall s₀ u ∧ u.mem = t.mem ∧ CallRegs s₀ u ∧ Rest callRegs t u := by
   obtain ⟨-, s0, s1, -, s3⟩ := sv
   unfold callArgs
   refine wp_ld h (by decide) fun t₁ u₁ => wp_ld (h.upd u₁) (by decide) fun t₂ u₂ =>
@@ -953,7 +953,7 @@ theorem callArgs_ok {s₀ t : State} (A : RandomABI s₀) (h : RReady s₀ t) (s
       (by decide) fun t₁₀ u₁₀ =>
     wp_ldArg A ((((((((((h.upd u₁).upd u₂).upd u₃).upd u₄).upd u₅).upd u₆).upd u₇).upd u₈).upd u₉).upd u₁₀)
       (j := 8) (by decide) fun t₁₁ u₁₁ => WP.block_nil ?_
-  have h₁₁ := (((((((((((h.upd u₁).upd u₂).upd u₃).upd u₄).upd u₅).upd u₆).upd u₇).upd u₈).upd u₉).upd u₁₀).upd u₁₁)
+  have h₁₁ := ((((((((((h.upd u₁).upd u₂).upd u₃).upd u₄).upd u₅).upd u₆).upd u₇).upd u₈).upd u₉).upd u₁₀).toCall.upd u₁₁
   have R : Rest callRegs t t₁₁ := (u₁.rest (by decide)).trans ((u₂.rest (by decide)).trans ((u₃.rest (by decide)).trans
     ((u₄.rest (by decide)).trans ((u₅.rest (by decide)).trans ((u₆.rest (by decide)).trans ((u₇.rest (by decide)).trans
     ((u₈.rest (by decide)).trans ((u₉.rest (by decide)).trans ((u₁₀.rest (by decide)).trans
@@ -969,11 +969,11 @@ theorem callArgs_ok {s₀ t : State} (A : RandomABI s₀) (h : RReady s₀ t) (s
       ↓reduceIte, u₃.gpr, m₂, s3]
   · simp only [u₁₁.get, u₁₀.get, u₉.get, u₈.get, u₇.get, u₆.get, u₅.get, reduceCtorEq, ↓reduceIte, u₄.gpr]
   · simp only [u₁₁.get, u₁₀.get, u₉.get, u₈.get, u₇.get, u₆.get, reduceCtorEq, ↓reduceIte, u₅.gpr]
-  · rw [R.gpr .r11 (by decide)]
-    simp only [u₁₁.get, u₁₀.get, u₉.get, u₈.get, u₇.get, reduceCtorEq, ↓reduceIte, u₆.gpr]
-    show t₅.gpr .r11 + _ = _
+  · simp only [u₁₁.get, u₁₀.get, u₉.get, u₈.get, u₇.get, reduceCtorEq, ↓reduceIte, u₆.gpr]
+    show State.addr (t₅.gpr .r10 + _) = _
     rw [u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide),
       u₁.other _ (by decide)]
+    exact h.rf.ea (by decide)
   · simp only [u₁₁.get, u₁₀.get, u₉.get, u₈.get, reduceCtorEq, ↓reduceIte, u₇.gpr]
   · simp only [u₁₁.get, u₁₀.get, u₉.get, reduceCtorEq, ↓reduceIte, u₈.gpr]
   · simp only [u₁₁.get, u₁₀.get, reduceCtorEq, ↓reduceIte, u₉.gpr]
@@ -1046,7 +1046,7 @@ theorem storeWords_read : ∀ (vs : List (BitVec 32)) (m : Mem) (a : BitVec 32),
     exact storeWords_read vs _ (a + 4) (by omega_using [h, ha]) j (by omega_using [hi])
 
 section
-variable {s₀ u : State} (A : RandomABI s₀) (h : RReady s₀ u)
+variable {s₀ u : State} (A : RandomABI s₀) (h : RCall s₀ u)
 include A h
 
 theorem call_sp_toNat : (u.sp - BitVec.ofNat 32 32).toNat = s₀.sp.toNat - 144 := by
@@ -1087,7 +1087,7 @@ end
 /-! ## The signer's precondition -/
 
 section
-variable {s₀ u : State} (A : RandomABI s₀) (h : RReady s₀ u) (C : CallRegs s₀ u)
+variable {s₀ u : State} (A : RandomABI s₀) (h : RCall s₀ u) (C : CallRegs s₀ u)
 include A h C
 
 omit A h in
@@ -1102,7 +1102,7 @@ theorem ce_a0 : stackArg (callEntryOf s₀ u) 0 = stackArg s₀ 1 := (callEntry_
 theorem ce_a1 : State.addr (stackArg (callEntryOf s₀ u) 1) = off (rBase s₀) oNonce := by
   rw [callEntry_arg A h (by decide)]
   show State.addr (u.gpr .r5) = _
-  rw [C.r5]; exact h.rf.ea (by decide)
+  exact C.r5
 theorem ce_a2 : stackArg (callEntryOf s₀ u) 2 = stackArg s₀ 2 := (callEntry_arg A h (by decide)).trans C.r6
 theorem ce_a3 : stackArg (callEntryOf s₀ u) 3 = stackArg s₀ 3 := (callEntry_arg A h (by decide)).trans C.r7
 theorem ce_a4 : stackArg (callEntryOf s₀ u) 4 = stackArg s₀ 4 := (callEntry_arg A h (by decide)).trans C.r8
@@ -1121,7 +1121,7 @@ theorem low_sub (s₀ : State) {n : Nat} (hn : n ≤ 144) : Region.Sub (⟨rLow 
   rwa [BitVec.add_zero] at this
 
 section
-variable {s₀ u : State} (A : RandomABI s₀) (h : RReady s₀ u) (C : CallRegs s₀ u)
+variable {s₀ u : State} (A : RandomABI s₀) (h : RCall s₀ u) (C : CallRegs s₀ u)
 include A h C
 
 theorem call_pre : signPre (callEntryOf s₀ u) := by
@@ -1189,7 +1189,7 @@ theorem call_covers :
 end
 
 /-- The key's bytes, while the frame is allocated. -/
-theorem callKey {s₀ t : State} (A : RandomABI s₀) (h : RReady s₀ t) :
+theorem callKey {s₀ t : State} (A : RandomABI s₀) (h : RCall s₀ t) :
     Spec.Rsa.bytesAt t.mem (State.addr (s₀.gpr .r3)) (stackArg s₀ 0).toNat = (rInput s₀).key := by
   refine rBytes_frame h.frame (fun r hr => ?_) (Nat.le_of_lt (Nat.lt_of_lt_of_le (BitVec.isLt _) (by decide)))
   simp only [rWrites, List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -1226,7 +1226,7 @@ def RValid (S : Signer) (s₀ : State) : Prop :=
   S.valid (rInput s₀).pLen (rInput s₀).qLen (rInput s₀).key = true
 
 /-- The key the signer reads at its entry is the wrapper's. -/
-theorem entry_key {s₀ u : State} (A : RandomABI s₀) (h : RReady s₀ u) (C : CallRegs s₀ u) :
+theorem entry_key {s₀ u : State} (A : RandomABI s₀) (h : RCall s₀ u) (C : CallRegs s₀ u) :
     Spec.Rsa.bytesAt (callEntryOf s₀ u).mem (State.addr ((callEntryOf s₀ u).gpr .r2))
       ((callEntryOf s₀ u).gpr .r3).toNat = (rInput s₀).key := by
   have hql := rQBytes_le A
@@ -1236,7 +1236,7 @@ theorem entry_key {s₀ u : State} (A : RandomABI s₀) (h : RReady s₀ u) (C :
       (by have := (stackArg s₀ 0).isLt; omega_using []), callKey A h]
 
 /-- The signer's contract at the wrapper's call, for a key it accepts. -/
-theorem call_pre_with (S : Signer) {s₀ u : State} (A : RandomABI s₀) (h : RReady s₀ u) (C : CallRegs s₀ u)
+theorem call_pre_with (S : Signer) {s₀ u : State} (A : RandomABI s₀) (h : RCall s₀ u) (C : CallRegs s₀ u)
     (V : RValid S s₀) : (signArmWith S.valid).pre (callEntryOf s₀ u) := by
   refine ⟨call_pre A h C, ?_⟩
   show S.valid (stackArg (callEntryOf s₀ u) 0).toNat (stackArg (callEntryOf s₀ u) 2).toNat _ = true
@@ -1247,9 +1247,9 @@ theorem status_lt (r : Option (List Byte)) : Spec.Dsa.signStatus r < 2 := by
   unfold Spec.Dsa.signStatus; split <;> decide
 
 /-- The call of the signer, its stack arguments pushed. -/
-theorem callSigner_ok (S : Signer) {s₀ u : State} (A : RandomABI s₀) (h : RReady s₀ u) (C : CallRegs s₀ u)
+theorem callSigner_ok (S : Signer) {s₀ u : State} (A : RandomABI s₀) (h : RCall s₀ u) (C : CallRegs s₀ u)
     (V : RValid S s₀) (name : String) :
-    WP isa (callSigner name S.code) u fun v => RReady s₀ v ∧ Frame (callWrites s₀) u.mem v.mem ∧
+    WP isa (callSigner name S.code) u fun v => RCall s₀ v ∧ Frame (callWrites s₀) u.mem v.mem ∧
       (∀ r ∈ [Reg.r5, .r6, .r7, .r8, .r9, .r10, .r11], v.gpr r = u.gpr r) ∧
       v.gpr .r0 = BitVec.ofNat 32 (Spec.Dsa.signStatus (callResult s₀ u)) ∧
       Spec.Rsa.bytesAt v.mem (State.addr (s₀.gpr .r0)) (s₀.gpr .r1).toNat =
@@ -1278,11 +1278,9 @@ theorem callSigner_ok (S : Signer) {s₀ u : State} (A : RandomABI s₀) (h : RR
     Fc.trans (hfl'.mono fun r hr => by simp only [List.mem_singleton] at hr; subst hr; simp [callWrites])
   have hspv : s'.sp + BitVec.ofNat 32 (4 * callPush.length) = u.sp := by
     rw [hsp, pushed_sp, BitVec.sub_add_cancel]
-  have hv : RReady s₀ { popped .r4 (4 * callPush.length) s' with mem := lm, unknowns := lu } := by
-    refine ⟨⟨?_, ?_, ?_, h.rf.nowrap⟩, ?_, ?_, ?_, ?_⟩
-    · dsimp only; rw [popped_gpr (by decide), hpu .r11 (by decide) (by decide)]; exact h.rf.base
-    · dsimp only; rw [popped_wr, hwr, pushed_wr, List.tail_cons]; exact h.rf.wr
-    · dsimp only; rw [popped_rd, hrd, pushed_rd]; exact h.rf.args
+  have hv : RCall s₀ { popped .r4 (4 * callPush.length) s' with mem := lm, unknowns := lu } := by
+    refine ⟨?_, h.nowrap, ?_, ?_, ?_, ?_⟩
+    · dsimp only; rw [popped_rd, hrd, pushed_rd]; exact h.args
     · dsimp only; rw [popped_sp, hspv]; exact h.sp
     · dsimp only; rw [popped_rd, hrd, pushed_rd]; exact h.rd
     · dsimp only; rw [popped_wr, hwr, pushed_wr, List.tail_cons]; exact h.wr
@@ -1396,6 +1394,21 @@ theorem Saved.after_call {s₀ : State} (A : RandomABI s₀) {m m' : Mem} (sv : 
   sv.of_slots fun _ _ hd => call_frame_slot A hf hd
 
 /-! ## The status -/
+
+/-- The frame's base back from `sp`. -/
+theorem rebase_ok {s₀ u : State} (A : RandomABI s₀) (h : RCall s₀ u) :
+    WP isa (.block [.addSp .r10 0]) u fun v => RReady s₀ v ∧ Rest [.r10] u v ∧ v.mem = u.mem := by
+  refine VG.Proof.X25519.Arm.WP.cons (s' := u.setReg .r10 (u.sp + BitVec.ofNat 32 0)) rfl (WP.block_nil ?_)
+  have U : Upd u (u.setReg .r10 (u.sp + BitVec.ofNat 32 0)) .r10 (u.sp + BitVec.ofNat 32 0) := .setReg _ _ _
+  have C := h.upd U
+  refine ⟨⟨⟨?_, by rw [C.wr]; exact List.mem_cons_self .., C.args, C.nowrap⟩, C.sp, C.rd, C.wr, C.frame⟩,
+    U.rest (by decide), U.mem⟩
+  apply BitVec.eq_of_toNat_eq
+  rw [U.gpr, BitVec.add_zero, h.sp, VG.Proof.X25519.Arm.addr_toNat, rBase_toNat A, BitVec.toNat_sub, BitVec.toNat_ofNat]
+  have := A.stackLow
+  have := s₀.sp.isLt
+  have hF : frameBytes = 112 := rfl
+  omega
 
 /-- Record the signer's status `st`, and test it. -/
 theorem finHead_ok {s₀ u : State} (h : RReady s₀ u) {k : Nat} (hst : k ≤ 1)
@@ -1511,7 +1524,7 @@ theorem frameOuts_bytes {s₀ : State} {m m' : Mem} {rs : List (Nat × Nat)}
   · right; omega_using [hb, hx]
 
 /-- The signer's input is the specification's, with the sampled nonce. -/
-theorem callResult_eq {s₀ t : State} (A : RandomABI s₀) (h : RReady s₀ t) {k : Nat}
+theorem callResult_eq {s₀ t : State} (A : RandomABI s₀) (h : RCall s₀ t) {k : Nat}
     (hn : Spec.Rsa.bytesAt t.mem (off (rBase s₀) oNonce) (rQBytes s₀).length =
       Spec.Dsa.encodeBE (rQBytes s₀).length k) :
     callResult s₀ t = Spec.Dsa.signBytes (rInput s₀).pLen (rInput s₀).qLen (rInput s₀).key
@@ -1601,10 +1614,15 @@ theorem attempt_ok (S : Signer) (name : String) {s₀ t : State} (A : RandomABI 
         Spec.Dsa.encodeBE (rQBytes s₀).length k := by
       rw [m₃, m₂]; exact O.nonce k hsc
     have hres := callResult_eq A h₃ hk
-    refine WP.seq (WP.mono (callSigner_ok S A h₃ C₃ V name) fun u₄ ⟨h₄, f₄, _, r0₄, out₄⟩ => ?_)
+    refine WP.seq (WP.mono (callSigner_ok S A h₃ C₃ V name) fun u₄' ⟨h₄', f₄', _, r0₄', out₄'⟩ => ?_)
+    refine WP.seq (WP.mono (rebase_ok A h₄') fun u₄ ⟨h₄, R₄, m₄⟩ => ?_)
+    have f₄ : Frame (callWrites s₀) u₃.mem u₄.mem := by rw [m₄]; exact f₄'
+    have r0₄ := (R₄.gpr .r0 (by decide)).trans r0₄'
+    have out₄ := out₄'
+    rw [← m₄] at out₄
     have at₄ : slot u₄.mem (rBase s₀) oAttempts = BitVec.ofNat 32 (f + 1) := by
       rw [call_frame_slot A f₄ (by decide), m₃, m₂]; exact at₁
-    have S₄ := (S₂.mem A h₃ m₃).after_call A h₄ f₄
+    have S₄ := S₂.after_call A h₄ (m₃ ▸ f₄)
     have sv₄ : Saved s₀ u₄.mem := Saved.after_call A (by rw [m₃, m₂]; exact sv₁) f₄
     rw [hres] at r0₄ out₄
     refine WP.mono (callFinish_ok h₄ (Nat.le_of_lt_succ (status_lt _)) r0₄ at₄ hf)

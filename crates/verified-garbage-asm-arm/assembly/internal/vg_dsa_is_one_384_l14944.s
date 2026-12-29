@@ -6,10 +6,10 @@
 
 vg_dsa_is_one_384_l14944:
 	mov r12, r0
-	movw r11, #14944
-	add r11, r12, r11
+	movw r10, #14944
+	add r10, r12, r10
 	movw r8, #380
-	add r8, r11, r8
+	add r8, r10, r8
 	movw r10, #3392
 	add r10, r12, r10
 	movw r9, #3776

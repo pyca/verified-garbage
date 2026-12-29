@@ -6,7 +6,7 @@ public import VerifiedGarbage.TCB.Arm.Isa
 # Bounded DSA scalar sampling on 32-bit ARM
 
 An internal program for a caller with a stack frame of `frameBytes` bytes,
-whose base `r11` holds: its slots are below, and the caller's stack
+whose base `r10` holds: its slots are below, and the caller's stack
 arguments above it (`arg`). `prepare` scans the public q and clears the
 padded nonce. `sample` consumes at most 128 complete draws from the tape at
 `rand`, from the offset `[oUsed]`, and returns status 1 (accepted), 2 (short
@@ -38,9 +38,9 @@ def oUsedPtr : Nat := 104
 def oKey : Nat := 108
 def frameBytes : Nat := 112
 
-/-- `t = [r11 + o]`, `[r11 + o] = t`. -/
-def ld (t : Reg) (o : Nat) : Instr := .ldr t .r11 o
-def st (t : Reg) (o : Nat) : Instr := .str t .r11 o
+/-- `t = [r10 + o]`, `[r10 + o] = t`. -/
+def ld (t : Reg) (o : Nat) : Instr := .ldr t .r10 o
+def st (t : Reg) (o : Nat) : Instr := .str t .r10 o
 
 /-- The caller's stack argument `j`, above the frame. -/
 def arg (j : Nat) : Nat := frameBytes + 4 * j
@@ -118,7 +118,7 @@ def copyByte : List Instr :=
 `q_len`-byte nonce. -/
 def copyHeader : List Instr :=
   [ld .r1 (arg aRand), ld .r0 oUsed, .dp .add .r1 .r1 (.reg .r0), ld .r2 oWidth,
-    .dp .add .r4 .r11 (.imm (BitVec.ofNat 32 oNonce)), ld .r0 (arg aQLen), .dp .add .r4 .r4 (.reg .r0),
+    .dp .add .r4 .r10 (.imm (BitVec.ofNat 32 oNonce)), ld .r0 (arg aQLen), .dp .add .r4 .r4 (.reg .r0),
     .dp .sub .r4 .r4 (.reg .r2)]
 
 def copyFirst : List Instr :=
@@ -144,7 +144,7 @@ def rangeByte : List Instr :=
 
 /-- The nonce from its end (`r4`), q from its end (`r1`), `r2` bytes. -/
 def rangeInit : List Instr :=
-  [.dp .add .r4 .r11 (.imm (BitVec.ofNat 32 oNonce)), ld .r0 (arg aQLen), .dp .add .r4 .r4 (.reg .r0),
+  [.dp .add .r4 .r10 (.imm (BitVec.ofNat 32 oNonce)), ld .r0 (arg aQLen), .dp .add .r4 .r4 (.reg .r0),
     ld .r1 oQ, ld .r2 oWidth, .dp .add .r1 .r1 (.reg .r2), .mov .r3 (.imm 0), .mov .r6 (.imm 0)]
 
 /-- Declassify only the conjunction of below q and nonzero: `r3 = 1` iff

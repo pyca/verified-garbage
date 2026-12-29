@@ -323,7 +323,7 @@ theorem callCheck_ok {s₀ u : State} (A : KeyABI s₀) (h : RReady s₀ u) (C :
     rw [hsp, pushed_sp, BitVec.sub_add_cancel]
   have hv : RReady s₀ { popped .r4 (4 * callPush.length) s' with mem := lm, unknowns := lu } := by
     refine ⟨⟨?_, ?_, ?_, h.rf.nowrap⟩, ?_, ?_, ?_, ?_⟩
-    · dsimp only; rw [popped_gpr (by decide), hpu .r11 (by decide) (by decide)]; exact h.rf.base
+    · dsimp only; rw [popped_gpr (by decide), hpu .r10 (by decide) (by decide)]; exact h.rf.base
     · dsimp only; rw [popped_wr, hwr, pushed_wr, List.tail_cons]; exact h.rf.wr
     · dsimp only; rw [popped_rd, hrd, pushed_rd]; exact h.rf.args
     · dsimp only; rw [popped_sp, hspv]; exact h.sp
@@ -357,7 +357,7 @@ structure DeriveRegs (s₀ u : State) : Prop where
   r2 : u.gpr .r2 = s₀.gpr .r3
   r3 : u.gpr .r3 = stackArg s₀ 0
   r4 : u.gpr .r4 = stackArg s₀ 1
-  r5 : u.gpr .r5 = u.gpr .r11 + BitVec.ofNat 32 oNonce
+  r5 : u.gpr .r5 = u.gpr .r10 + BitVec.ofNat 32 oNonce
   r6 : u.gpr .r6 = stackArg s₀ 2
   r7 : u.gpr .r7 = stackArg s₀ 5
   r8 : u.gpr .r8 = stackArg s₀ 6
@@ -391,9 +391,9 @@ theorem deriveArgs_ok {s₀ t : State} (A : KeyABI s₀) (h : RReady s₀ t) (sv
   · simp only [u₉.get, u₈.get, u₇.get, u₆.get, u₅.get, u₄.get, reduceCtorEq, ↓reduceIte, u₃.gpr, m₂, s3]
   · simp only [u₉.get, u₈.get, u₇.get, u₆.get, u₅.get, reduceCtorEq, ↓reduceIte, u₄.gpr]
   · simp only [u₉.get, u₈.get, u₇.get, u₆.get, reduceCtorEq, ↓reduceIte, u₅.gpr]
-  · rw [R.gpr .r11 (by decide)]
+  · rw [R.gpr .r10 (by decide)]
     simp only [u₉.get, u₈.get, u₇.get, reduceCtorEq, ↓reduceIte, u₆.gpr]
-    show t₅.gpr .r11 + _ = _
+    show t₅.gpr .r10 + _ = _
     rw [u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide),
       u₁.other _ (by decide)]
   · simp only [u₉.get, u₈.get, reduceCtorEq, ↓reduceIte, u₇.gpr]
@@ -564,7 +564,7 @@ theorem callDerive_ok {s₀ u : State} (A : KeyABI s₀) (h : RReady s₀ u) (C 
     rw [hsp, pushed_sp, BitVec.sub_add_cancel]
   have hv : RReady s₀ { popped .r4 (4 * callPush.length) s' with mem := lm, unknowns := lu } := by
     refine ⟨⟨?_, ?_, ?_, h.rf.nowrap⟩, ?_, ?_, ?_, ?_⟩
-    · dsimp only; rw [popped_gpr (by decide), hpu .r11 (by decide) (by decide)]; exact h.rf.base
+    · dsimp only; rw [popped_gpr (by decide), hpu .r10 (by decide) (by decide)]; exact h.rf.base
     · dsimp only; rw [popped_wr, hwr, pushed_wr, List.tail_cons]; exact h.rf.wr
     · dsimp only; rw [popped_rd, hrd, pushed_rd]; exact h.rf.args
     · dsimp only; rw [popped_sp, hspv]; exact h.sp

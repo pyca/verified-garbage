@@ -69,10 +69,10 @@ def lessThanConstant (k a tmp x : Nat) : Prog isa :=
 a full-width value the upper bound is its storage width. -/
 def widthMask (n a tmp bits : Nat) : Prog isa :=
   .seq (lessThanConstant (2 * n) a tmp (2 ^ (bits - 1))) <|
-  .seq (.block (allOnes ++ [.dp .eor .r2 .r2 (.reg .r4), .mov .r11 (.reg .r2)]))
+  .seq (.block (allOnes ++ [.dp .eor .r2 .r2 (.reg .r4), .mov .r8 (.reg .r2)]))
   (if bits < 64 * n then
-    .seq (lessThanConstant (2 * n) a tmp (2 ^ bits)) (.block [.dp .and .r2 .r2 (.reg .r11)])
-   else .block [.mov .r2 (.reg .r11)])
+    .seq (lessThanConstant (2 * n) a tmp (2 ^ bits)) (.block [.dp .and .r2 .r2 (.reg .r8)])
+   else .block [.mov .r2 (.reg .r8)])
 
 /-- A supported width larger than the buffer cannot match. -/
 def optionalWidth (n a tmp bits : Nat) : Prog isa :=

@@ -13,7 +13,6 @@
 pub(crate) unsafe extern "C" fn vg_dsa_pow_table_4_umaal() {
     core::arch::naked_asm!(
         r"mov r12, r0
-str r11, [r12, #44]
 movw r0, #1376
 add r0, r12, r0
 str r4, [r0, #0]
@@ -278,9 +277,8 @@ add r8, r8, #4
 add r1, r1, #4
 cmp r10, r9
 bne 211b
-movw r11, #736
-add r11, r12, r11
-mov lr, #16
+movw lr, #736
+add lr, r12, lr
 212:
 movw r10, #656
 add r10, r12, r10
@@ -288,9 +286,9 @@ movw r9, #688
 add r9, r12, r9
 213:
 ldr r5, [r10, #0]
-str r5, [r11, #0]
+str r5, [lr, #0]
 add r10, r10, #4
-add r11, r11, #4
+add lr, lr, #4
 cmp r10, r9
 bne 213b
 movw r10, #336
@@ -420,8 +418,10 @@ add r8, r8, #4
 add r1, r1, #4
 cmp r10, r9
 bne 219b
-add r11, r11, #8
-subs lr, lr, #1
+add lr, lr, #8
+movw r10, #1376
+add r10, r12, r10
+cmp lr, r10
 bne 212b
 movw r10, #336
 add r10, r12, r10
@@ -560,7 +560,6 @@ ldr r8, [r0, #16]
 ldr r9, [r0, #20]
 ldr r10, [r0, #24]
 ldr lr, [r0, #28]
-ldr r11, [r12, #44]
 bx lr
 .p2align 6",
     )
