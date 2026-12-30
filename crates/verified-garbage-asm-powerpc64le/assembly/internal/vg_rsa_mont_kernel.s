@@ -16,6 +16,15 @@ vg_rsa_mont_kernel:
 	mtvsrd 40, %r25
 	mtvsrd 41, %r26
 	mtvsrd 42, %r10
+	mulld %r5, %r5, %r29
+	add %r5, %r10, %r5
+	mulld %r6, %r6, %r29
+	add %r6, %r10, %r6
+	mulld %r7, %r7, %r29
+	add %r7, %r10, %r7
+	add %r8, %r10, %r29
+	add %r8, %r8, %r29
+	add %r9, %r8, %r29
 	addi %r12, %r3, 0
 	addi %r11, %r4, 0
 	rldicr %r3, %r4, 2, 61

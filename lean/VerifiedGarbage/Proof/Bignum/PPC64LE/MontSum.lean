@@ -43,18 +43,18 @@ theorem mem_regUnion {a b : T} {r : Reg} : r ∈ regUnion a b ↔ r ∈ a ∨ r 
   show (a.bits ||| b.bits).testBit _ = true ↔ _
   rw [Nat.testBit_or, Bool.or_eq_true]
 
-/-- What the kernel needs public: `2 w` and the bases. -/
-def kernelPre : T := ofRegs [.r4, .r5, .r6, .r7, .r8, .r9, .r10]
+/-- What the kernel needs public: `2 w`, the arrays' numbers, array 0's base and the arrays' size. -/
+def kernelPre : T := ofRegs [.r4, .r5, .r6, .r7, .r10, .r29]
 
 /-- What the kernel's analysis from `kernelPre` leaves public. -/
 def kernelPost : T := ofRegs [.r3, .r5, .r6, .r7, .r8, .r9, .r11, .r15, .r16, .r17]
 
 /-- The callers' registers: the kernel writes only `kernelSaved`'s, which it
 restores, and the call none. -/
-def kernelKeep : T := ofRegs [.r2, .r5, .r10, .r21, .r23, .r24, .r25, .r26, .r27, .r28, .r29, .r30, .r31]
+def kernelKeep : T := ofRegs [.r2, .r10, .r21, .r23, .r24, .r25, .r26, .r27, .r28, .r29, .r30, .r31]
 
 /-- The callers' registers that no instruction of the kernel writes. -/
-def kernelKeepW : T := ofRegs [.r5, .r21]
+def kernelKeepW : T := ofRegs [.r21]
 
 /-- The call of the kernel, its code and its summary. -/
 def kernelCall : Prog isa := .call kernelName kernel
@@ -133,12 +133,12 @@ theorem kernel_run {s s' : State} {t : List Leak} (e : Exec isa kernelCall s t s
               hR.1.sp, hR.2.2, hr, by simp⟩
 
 private theorem kernelBody_noCalls : Code.noCalls kernelBody = true := by
-  unfold kernelBody kernelEntry kernelExit tail8 sqrFlag sqr8 sqrInit sqrTri sqrDbl sqrRed sqrCopy zeroAcc roundsK
+  unfold kernelBody kernelBases kernelMain kernelEntry kernelExit tail8 sqrFlag sqr8 sqrInit sqrTri sqrDbl sqrRed sqrCopy zeroAcc roundsK
     subMod64M selectAcc64
   decide +kernel
 
 private theorem kernelBody_noV : ∀ i ∈ instrs kernelBody, vWrites i = false := by
-  unfold kernelBody kernelEntry kernelExit tail8 sqrFlag sqr8 sqrInit sqrTri sqrDbl sqrRed sqrCopy zeroAcc roundsK
+  unfold kernelBody kernelBases kernelMain kernelEntry kernelExit tail8 sqrFlag sqr8 sqrInit sqrTri sqrDbl sqrRed sqrCopy zeroAcc roundsK
     subMod64M selectAcc64
   decide +kernel
 
@@ -147,7 +147,7 @@ theorem kernel_keeps {s s' : State} {t : List Leak} (e : Exec isa kernelCall s t
     s'.gpr r = s.gpr r := by
   have hl : r ∉ linkRegs := by
     simp only [kernelKeep, mem_ofRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
+    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
   by_cases hw : r ∈ kernelKeepW
   · exact Exec.gpr (fun i hi => kernel_keep i hi r hw) e (.inr hl)
   obtain ⟨c, x, tb, y, d, hc, -, -, xv, eB, -, -, dv, hrt, -⟩ := kernel_run e
@@ -155,7 +155,7 @@ theorem kernel_keeps {s s' : State} {t : List Leak} (e : Exec isa kernelCall s t
   have hp : ∃ v, (v, r) ∈ kernelSaved := by
     simp only [kernelKeep, kernelKeepW, mem_ofRegs, List.mem_cons, List.not_mem_nil, or_false] at hr hw
     simp only [kernelSaved, List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq]
-    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp at hw ⊢
+    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp at hw ⊢
   obtain ⟨v, hv⟩ := hp
   rw [ret_eq hrt, dv _ hv, yv, xv _ hv, (call_eq hc).2.2.2.2 r hl]
 

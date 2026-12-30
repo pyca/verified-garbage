@@ -135,7 +135,7 @@ bne %cr0, 235b
 bne %cr0, 232b
 .base64 "BgAAOw=="
 236:
-.base64 "pgLIfQAAbDgAAKo4FOqlfAAAyjgU6sZ8AADqOBTq53wAAAo5FOoIfRTqCH0DACA50ukpfRRKKn0AAIs4"
+.base64 "pgLIfQAAbDgBAKA4AQDAOAEA4DgAAIs4"
 bl {vg_rsa_mont_kernel}
 .base64 "pgPIff//GDsAADgo"
 bne %cr0, 236b
@@ -176,7 +176,7 @@ bne %cr0, 246b
 247:
 .base64 "AAAP6AAAbuh4AmN8OKBjfHgCY3wAAHD4CADOOQgA7zkIABA6//8xOgAAMSg="
 bne %cr0, 247b
-.base64 "EAB/6BSqY3wQAH/4OACf6cYHjHkiAIx5pgLIfQAAbDgFAKA40umlfBQqqnwEAMA40unGfBQyynwAAOo4FOrnfAAACjkU6gh9FOoIfQMAIDnS6Sl9FEoqfQAAizg="
+.base64 "EAB/6BSqY3wQAH/4OACf6cYHjHkiAIx5pgLIfQAAbDgFAKA4BADAOAEA4DgAAIs4"
 bl {vg_rsa_mont_kernel}
 .base64 "pgPIfQAAfzgAAJ/o"
 bl {vg_miller_rabin_round}

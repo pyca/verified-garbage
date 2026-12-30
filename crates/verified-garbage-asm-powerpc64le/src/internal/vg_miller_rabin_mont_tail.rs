@@ -15,7 +15,7 @@ pub(crate) unsafe extern "C" fn vg_miller_rabin_mont_tail() {
 20:
 .base64 "AAAO+AgAzjn//zE6AAAxKA=="
 bne %cr0, 20b
-.base64 "BwDAOdLpzn0Ucsp9AQAAOAAADpCmAsh9AABsOAYAoDjS6aV8FCqqfAAAyjgU6sZ8BwDgONLp53wUOup8AAAKORTqCH0U6gh9AwAgOdLpKX0USip9AACLOA=="
+.base64 "BwDAOdLpzn0Ucsp9AQAAOAAADpCmAsh9AABsOAYAoDgBAMA4BwDgOAAAizg="
 bl {vg_rsa_mont_kernel}
 .base64 "pgPIfQAACjkKACA50ukpfRRKKn0AAEo5FOpKfRTqSn0U6kp9FOpKfRTqSn0U6kp9AADIOQAA6TkAAAo6AAArOgAAgDo="
 21:
