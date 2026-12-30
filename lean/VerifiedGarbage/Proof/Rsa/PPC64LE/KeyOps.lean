@@ -193,7 +193,7 @@ and the function does `R` (of the memory and `r9`) from them, changing no
 register but `subFnRegs`. -/
 theorem callR_ok {s : State} {B : Addr} {Z w N : Nat} (h : Ws s B Z w N) {args : List Instr} {name : String}
     {fn : Prog isa} {v5 v6 v7 v9 : BitVec 64} {R : Mem → BitVec 64 → Prop}
-    (hp : WP isa (.block ([.mflr .r10] ++ args ++ [.addi .r3 .r11 0])) s fun u =>
+    (hp : WP isa (.block (([.mflr .r10] : List Instr) ++ args ++ ([.addi .r3 .r11 0] : List Instr))) s fun u =>
       (u.gpr .r10 = s.lr ∧ u.gpr .r3 = s.gpr .r11 ∧ u.mem = s.mem ∧
         u.gpr .r5 = v5 ∧ u.gpr .r6 = v6 ∧ u.gpr .r7 = v7 ∧ u.gpr .r9 = v9) ∧ Keep [.r3, .r5, .r6, .r7, .r9, .r10] s u)
     (hf : ∀ u : State, Ws u B Z w N → u.mem = s.mem → u.gpr .r5 = v5 → u.gpr .r6 = v6 → u.gpr .r7 = v7 →
