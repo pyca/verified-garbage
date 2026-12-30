@@ -47,8 +47,9 @@ theorem ofbFinal_local :
     LocalContract X86.abi Spec.Blowfish.ofbFinalSig fun n => Spec.Blowfish.ofbFinalContract X86.abi n := by
   x86_entry_local [Spec.Blowfish.ofbFinalSig]
 
-theorem expandKey_local :
-    LocalContract X86.abi Spec.Blowfish.expandKeySig fun n => Spec.Blowfish.expandKeyContract X86.abi n := by
+theorem expandKey_local {cs : List (String × List (BitVec 64))} :
+    LocalContract (X86.abi.withConsts cs) Spec.Blowfish.expandKeySig
+      fun n => Spec.Blowfish.expandKeyContract (X86.abi.withConsts cs) n := by
   x86_entry_local [Spec.Blowfish.expandKeySig]
 
 theorem cbcDecryptChained_local :

@@ -239,16 +239,20 @@ def decrypt : Prog isa := ecb false
 
 `vg_blowfish_expand_key(key, key_len, schedule, scratch)`, all on the stack. -/
 
-/-- Word `i` of the initial schedule's image, little-endian. -/
-def initWord32 (i : Nat) : BitVec 32 :=
-  (initWord (i / 2)).extractLsb' (32 * (i % 2)) 32
+/-- The table of the initial schedule. -/
+def initSym : String := "VG_BLOWFISH_INIT"
 
-/-- Word `i` of the initial schedule, through `ecx`, at `ebx`. -/
-def initStore (i : Nat) : List Instr :=
-  [.mov .ecx (.imm (initWord32 i)), .store (at_ .ebx (4 * i)) .ecx]
+def initConsts : List (String × List (BitVec 64)) := [(initSym, Impl.Blowfish.initWords)]
 
-def initSchedule : List Instr :=
-  [.mov .ebx (.mem (at_ .esp 12)), .alu .add .ebx (imm 0)] ++ (List.range 1042).flatMap initStore
+/-- Eight bytes of the initial schedule, from `ecx` to `ebx`, and the rest in `edi`. -/
+def copyStep : List Instr :=
+  [.movqLoad .xmm0 (at_ .ecx 0), .movqStore (at_ .ebx 0) .xmm0, .alu .add .ecx (imm 8), .alu .add .ebx (imm 8),
+   .alu .sub .edi (imm 1)]
+
+/-- The initial schedule, 521 quadwords, from the table at `ecx`. -/
+def initSchedule : Prog isa :=
+  .seq (.block [.mov .ebx (.mem (at_ .esp 12)), .alu .add .ebx (imm 0), .mov .edi (imm 521)])
+    (.loop (.block copyStep) .ne)
 
 /-- The next key byte into the low byte of `edx` (rotated up a byte, which
 moves only zeros while the word has three bytes or fewer), cycling: the
@@ -312,13 +316,19 @@ def encryptSWith (blk : Prog isa) : Prog isa :=
       .store (at_ .eax cntOff) .ecx])
     (.loop (.seq blk storeS) .ne)
 
-/-- Key expansion with the block function `blk` for its 521 encryptions. -/
+/-- Key expansion with the block function `blk`, once the table's address is in `eax`. -/
+def expandKeyFrom (blk : Prog isa) : Prog isa :=
+  .seq (.block (.mov .ecx (.reg .eax) :: save))
+    (.seq initSchedule
+      (.seq keyP
+        (.seq (.block [.mov .eax (.mem (at_ .esp 16)), .mov .ecx (imm 0), .store (at_ .eax xlOff) .ecx,
+            .store (at_ .eax xrOff) .ecx])
+          (.seq (encryptPWith blk) (.seq (encryptSWith blk) (.block restore))))))
+
+/-- Key expansion with the block function `blk` for its 521 encryptions. The
+table's address takes four bytes of stack, those a call of `blk` uses later. -/
 def expandKeyWith (blk : Prog isa) : Prog isa :=
-  .seq (.block (save ++ initSchedule))
-    (.seq keyP
-      (.seq (.block [.mov .eax (.mem (at_ .esp 16)), .mov .ecx (imm 0), .store (at_ .eax xlOff) .ecx,
-          .store (at_ .eax xrOff) .ecx])
-        (.seq (encryptPWith blk) (.seq (encryptSWith blk) (.block restore)))))
+  .seq (.frame (.symPush .eax initSym) (.block []) (.pop .ecx 1)) (expandKeyFrom blk)
 
 /-- Key expansion's block function: a call of the encryption under the
 schedule whose address is the caller's third stack argument (`esp + 12`,

@@ -12,10 +12,9 @@ import VerifiedGarbage.Proof.Framework.GetElem
 
 The ECB functions, and key expansion where it needs one, keep their working
 space in a frame of their own (`Verified.stackScratchWiped`), around code
-proved with the working space as an argument: `ecbScratchContract`,
-`expandKeyScratchContract` and `expandKeyScratch8Contract` (with 64 bytes of
-it) are the shared contracts with the `scratch` buffer appended, whatever it
-holds.
+proved with the working space as an argument: `ecbScratchContract` and
+`expandKeyScratchContract` are the shared contracts with the `scratch` buffer
+appended, whatever it holds.
 
 The frames zero the working space before returning, which needs the
 postcondition to read the memory on return only within the function's
@@ -57,18 +56,6 @@ def expandKeyScratchSig : Sig where
 /-- `expandKeyContract`, whatever `scratch` is. -/
 def expandKeyScratchContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
   expandKeyScratchSig.contract A
-    (pre := fun key keyLen schedule _scratch => expandKeyPre A.ptrBits key keyLen schedule)
-    (post := fun key keyLen schedule _scratch => expandKeyPost A.ptrBits key keyLen schedule)
-    (stack := stack)
-
-/-- `vg_blowfish_expand_key` with `scratch: *mut [u64; 8]`. -/
-def expandKeyScratch8Sig : Sig where
-  params := [("key", .slice false .u8 "key_len"), ("schedule", .array true .u8 4168),
-    ("scratch", .array true .u64 8)]
-
-/-- `expandKeyContract`, whatever `scratch` is, for a working space of 64 bytes. -/
-def expandKeyScratch8Contract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
-  expandKeyScratch8Sig.contract A
     (pre := fun key keyLen schedule _scratch => expandKeyPre A.ptrBits key keyLen schedule)
     (post := fun key keyLen schedule _scratch => expandKeyPost A.ptrBits key keyLen schedule)
     (stack := stack)

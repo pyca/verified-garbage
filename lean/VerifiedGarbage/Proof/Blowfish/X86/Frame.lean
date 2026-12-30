@@ -4,9 +4,9 @@ public import VerifiedGarbage.Impl.StackScratch.X86
 import VerifiedGarbage.Proof.Framework.X86.StackScratchWipe
 public import VerifiedGarbage.Impl.Blowfish.X86
 import VerifiedGarbage.Proof.Blowfish.X86.Run
-import VerifiedGarbage.Proof.Blowfish.X86.KeyMain
+public import VerifiedGarbage.Proof.Blowfish.X86.KeyVerified
 public meta import VerifiedGarbage.Proof.Framework.TacticTemplate
-meta import VerifiedGarbage.Proof.Blowfish.X86.KeyMain
+meta import VerifiedGarbage.Proof.Blowfish.X86.KeyVerified
 public import VerifiedGarbage.Proof.Blowfish.X86.Lit
 meta import VerifiedGarbage.Proof.Blowfish.X86.Lit
 public import VerifiedGarbage.Proof.Framework.X86.Inline
@@ -56,12 +56,11 @@ section
 section
 
 /-!
-# Blowfish on x86 (32-bit): the contracts the proofs use
+# Blowfish on x86 (32-bit): the contracts ECB's proofs use
 
-`Proof.Blowfish.ecbScratchContract` and
-`Proof.Blowfish.expandKeyScratch8Contract` spelled out for x86: `ecbC`,
+`Proof.Blowfish.ecbScratchContract` spelled out for x86: `ecbC`,
 with the arguments only read (the taint analysis follows them in memory only
-while nothing that may alias them is written), and `keyC`. `wideEcb` lets
+while nothing that may alias them is written). `wideEcb` lets
 the code write the arguments, as the shared contract does, and implies it;
 `Verified.lean` narrows it back.
 -/
@@ -110,25 +109,6 @@ def wideEcb (up : Bool) : Contract isa :=
         (s.gpr .esp).toNat + 20 ≤ 2 ^ 32 ∧ stack.Disjoint sch ∧ stack.Disjoint data ∧ stack.Disjoint scratch ∧
         4 ≤ (s.gpr .esp).toNat ∧ args.Disjoint sch }
 
-def keyC : Contract isa where
-  pre s :=
-    let key : Region := ⟨(arg s 0).setWidth 64, (arg s 1).toNat⟩
-    let sch : Region := ⟨(arg s 2).setWidth 64, 4168⟩
-    let scratch : Region := ⟨(arg s 3).setWidth 64, 64⟩
-    let args : Region := ⟨argAddr s 0, 16⟩
-    let ret : Region := ⟨(s.gpr .esp).setWidth 64, 4⟩
-    let stack := below (s.gpr .esp) 4
-    s.rd = [key, args] ∧ s.wr = [sch, scratch] ∧ key.Disjoint sch ∧ key.Disjoint scratch ∧
-      sch.Disjoint scratch ∧ args.Disjoint sch ∧ args.Disjoint scratch ∧ ret.Disjoint sch ∧
-      ret.Disjoint scratch ∧ stack.Disjoint sch ∧ stack.Disjoint scratch ∧
-      (arg s 0).toNat + (arg s 1).toNat ≤ 2 ^ 32 ∧
-      (arg s 2).toNat + 4168 ≤ 2 ^ 32 ∧ (arg s 3).toNat + 64 ≤ 2 ^ 32 ∧
-      (s.gpr .esp).toNat + 20 ≤ 2 ^ 32 ∧ 4 ≤ (s.gpr .esp).toNat ∧ validKey (arg s 1).toNat
-  post s s' :=
-    scheduleAt s'.mem ((arg s 2).setWidth 64) =
-      expandKey (bytesAt s.mem ((arg s 0).setWidth 64) (arg s 1).toNat)
-  pub s₁ s₂ := s₁.gpr .esp = s₂.gpr .esp ∧ ∀ i < 4, arg s₁ i = arg s₂ i
-
 /-- `ecb(0x1000, 0x2000, 0, 0x3000)`. -/
 def ecbSat : State where
   gpr r := if r = .esp then 0x6000 else 0
@@ -139,18 +119,6 @@ def ecbSat : State where
   mem a := if a = 0x6005 then 0x10 else if a = 0x6009 then 0x20 else if a = 0x6011 then 0x30 else 0
   rd := [⟨0x1000, 4168⟩]
   wr := [⟨0x2000, 0⟩, ⟨0x3000, 256⟩, ⟨0x6004, 16⟩]
-
-/-- `expand_key(0x1000, 4, 0x2000, 0x4000)`. -/
-def keySat : State where
-  gpr r := if r = .esp then 0x6000 else 0
-  cf := none
-  zf := none
-  sf := none
-  of := none
-  mem a := if a = 0x6005 then 0x10 else if a = 0x6008 then 4 else if a = 0x600d then 0x20 else
-    if a = 0x6011 then 0x40 else 0
-  rd := [⟨0x1000, 4⟩, ⟨0x6004, 16⟩]
-  wr := [⟨0x2000, 4168⟩, ⟨0x4000, 64⟩]
 
 tactic_template "bf_pre" "[" ls:Lean.Parser.Tactic.simpLemma,* "]" : tactic => `(tactic| (
     intro s h
@@ -187,21 +155,6 @@ theorem ecb_implies (up : Bool) : (wideEcb up).Implies (ecbScratchContract abi (
       | decide
       | (intro a _ h₂; simp only [Region.Contains, h0] at h₂; omega)
       | exact Region.disjoint_of_sep (by decide)
-
-theorem key_implies : keyC.Implies (expandKeyScratch8Contract abi 4) where
-  pre := by
-    bf_pre [expandKeyScratch8Contract, expandKeyScratch8Sig, expandKeyPre, expandKeyPost, abi, argSlots,
-      argVal, argBytes, keyC, validKey]
-  post := by
-    sig_implies_post [expandKeyScratch8Contract, expandKeyScratch8Sig, expandKeyPre, expandKeyPost, abi, argSlots,
-      argVal, argBytes, keyC, validKey]
-  pub := by
-    sig_implies_pub [expandKeyScratch8Contract, expandKeyScratch8Sig, expandKeyPre, expandKeyPost, abi, argSlots,
-      argVal, argBytes, keyC, validKey]
-  sat := by
-    sig_implies_sat [expandKeyScratch8Contract, expandKeyScratch8Sig, expandKeyPre, expandKeyPost, abi, argSlots,
-      argVal, argBytes, keyC, validKey]
-      [keySat, arg, argAddr, Mem.readW, Mem.read] using keySat
 
 end VG.Proof.Blowfish.X86
 
@@ -350,73 +303,17 @@ theorem ecb_verified (up : Bool) :
 
 /-! ## Key expansion -/
 
-theorem expandKey_ok (s : State) (hs : keyC.pre s) :
-    ∃ t s', Exec isa Impl.Blowfish.X86.expandKey s t s' ∧ abiPreserved s s' ∧ keyC.post s s' := by
-  obtain ⟨hrd, hwr, ks, kb, sb, as, ab, rs, rb, ss, sbf, fKey, fSch, fBuf, fsp, hlo, valid⟩ := hs
-  obtain ⟨t, s', he, ha, hp⟩ :=
-    expandKey_correct ⟨hrd, hwr, ks, kb, sb, as, ab, rs, rb, fKey, fSch, fBuf, fsp, valid, Nat.le_refl 64⟩ hlo
-      ss.symm sbf.symm
+theorem expandKey_ok (s : State) (hs : (keyX 8 4).pre s) :
+    ∃ t s', Exec isa Impl.Blowfish.X86.expandKey s t s' ∧ abiPreserved s s' ∧ (keyX 8 4).post s s' := by
+  obtain ⟨t, s', he, ha, hp⟩ := expandKey_correct hs.pre hs.lo hs.stS.symm hs.stB.symm hs.stK hs.stT
   exact ⟨t, s', he, ha, hp⟩
 
-/-- The initial taint of key expansion: the stack pointer, and the schedule
-and the working space, the writable regions, at the arguments 12 and 16
-bytes up. -/
-def τK : VG.X86.Taint.T :=
-  { regs := .ofList [.esp], flags := false, lens := [4168, 64], argLen := 20, argBases := [(12, 0), (16, 1)],
-    room := 4 }
+theorem expandKey_ct : ConstantTime isa (keyX 8 4).pre (keyX 8 4).pub Impl.Blowfish.X86.expandKey :=
+  expandKeyWith_ct (by decide) <| VG.Taint.constantTime (A := VG.X86.sseTaint) (τK 8 4)
+    (fun _ _ h₁ h₂ hp => τK_agree h₁ h₂ hp) (by taint_decide)
 
-theorem τK_wf {s : State} (hs : keyC.pre s) : VG.X86.Taint.Wf τK s := by
-  obtain ⟨_, hwr, _, _, sb, as, ab, rs, rb, ss, sbf, _, fS, fB, fsp, hlo, _⟩ := hs
-  refine VG.X86.Taint.Wf.entryRoom rfl ⟨fun _ => ⟨?_, ?_, ?_⟩,
-    fun _ h => (List.not_mem_nil h).elim, fun _ h => (List.not_mem_nil h).elim,
-    fun _ => ⟨fsp, ?_⟩, ?_⟩ ?_
-  · rw [hwr]
-    exact .cons (Nat.le_refl _) (.cons (Nat.le_refl _) .nil)
-  · simp only [hwr, List.pairwise_cons, List.mem_cons, List.not_mem_nil, or_false,
-      forall_eq, List.Pairwise.nil, and_true]
-    exact ⟨sb, fun _ h => h.elim⟩
-  · simp only [hwr, List.mem_cons, List.not_mem_nil, or_false]
-    rintro r (rfl | rfl) <;> simp only [BitVec.toNat_setWidth] <;> omega_arith
-  · simp only [hwr, List.mem_cons, List.not_mem_nil, or_false]
-    rintro r (rfl | rfl)
-    · exact VG.X86.Taint.frame_disjoint (n := 16) (by omega_using [fsp]) rs as
-    · exact VG.X86.Taint.frame_disjoint (n := 16) (by omega_using [fsp]) rb ab
-  · intro p hp
-    simp only [τK, List.mem_cons, List.not_mem_nil, or_false] at hp
-    rcases hp with rfl | rfl <;> refine ⟨by decide, ?_⟩ <;>
-      simp [VG.X86.Taint.region, hwr, addr, arg, argAddr]
-  · intro _
-    refine ⟨hlo, fun r hr => ?_⟩
-    have e : (s.gpr .esp).setWidth 64 - BitVec.ofNat 64 4 = (s.gpr .esp - BitVec.ofNat 32 4).setWidth 64 :=
-      (VG.X86.Taint.sub_setWidth hlo).symm
-    change (⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 4, 4⟩ : Region).Disjoint r
-    rw [e]
-    simp only [hwr, List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl
-    exacts [ss, sbf]
-
-theorem expandKey_agree {s t : State} (hs : keyC.pre s) (ht : keyC.pre t) (hp : keyC.pub s t) :
-    VG.X86.Taint.Agree τK s t := by
-  obtain ⟨sp, args⟩ := hp
-  have fit : ∀ s, keyC.pre s → (s.gpr .esp).toNat + 20 ≤ 2 ^ 32 := by
-    intro s hs; obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, h, _⟩ := hs; exact h
-  refine ⟨⟨fun r hr => ?_, fun h => nomatch h⟩, fun _ => ?_, τK_wf hs, τK_wf ht,
-    VG.X86.Taint.slotsOk_empty, VG.X86.Taint.slotsAgree_empty, fun _ => sp, fun k h4 hk => ?_⟩
-  · simp only [τK, RegSet.mem_ofList, List.mem_singleton] at hr
-    subst r; exact sp
-  · rw [hs.2.1, ht.2.1, args 2 (by decide), args 3 (by decide)]
-  · simp only [τK] at hk
-    rw [show VG.X86.Taint.depth τK.stk = 0 from rfl, Nat.zero_add]
-    rw [VG.X86.Taint.argByte_eq (fit _ hs) h4 hk, VG.X86.Taint.argByte_eq (fit _ ht) h4 hk,
-      Mem.readW_byte s.mem _ (Nat.mod_lt _ (by decide)),
-      Mem.readW_byte t.mem _ (Nat.mod_lt _ (by decide))]
-    exact congrArg _ (args ((k - 4) / 4) (by omega_using [hk]))
-
-theorem expandKey_ct : ConstantTime isa keyC.pre keyC.pub Impl.Blowfish.X86.expandKey :=
-  VG.Taint.constantTime (A := VG.X86.sseTaint) τK (fun _ _ h₁ h₂ hp => expandKey_agree h₁ h₂ hp) (by taint_decide)
-
-theorem expandKey_verified : Verified target Impl.Blowfish.X86.expandKey (expandKeyScratch8Contract abi 4) :=
-  Verified.of_correct expandKey_ok expandKey_ct key_implies
+theorem expandKey_verified : Verified target Impl.Blowfish.X86.expandKey (keyScratch 8 4) :=
+  Verified.of_correct expandKey_ok expandKey_ct (key_implies (.inl ⟨rfl, rfl⟩))
 
 end VG.Proof.Blowfish.X86
 
@@ -443,32 +340,10 @@ namespace VG.Proof.Blowfish.X86
 
 open VG VG.X86
 
-/-- A state satisfying `vg_blowfish_expand_key`'s precondition: a 4-byte key
-at `0x1000` and the schedule at `0x2000`, as stack arguments at `0x8004`. -/
-def expandKeyFrameSat : State where
-  gpr r := match r with | .esp => 0x8000 | _ => 0
-  cf := none
-  zf := none
-  sf := none
-  of := none
-  mem a := if a = 0x8005 then 0x10 else if a = 0x8008 then 4 else if a = 0x800d then 0x20 else 0
-  rd := [⟨0x1000, 4⟩, ⟨0x8004, 12⟩]
-  wr := [⟨0x2000, 4168⟩]
-
-theorem expandKeyFrameSat_pre : ∃ s, (Spec.Blowfish.expandKeyContract X86.abi 88).pre s := by
-  implies_sat [Spec.Blowfish.expandKeyContract, Spec.Blowfish.expandKeySig, Spec.Blowfish.expandKeyPre,
-    Spec.Blowfish.expandKeyPost, Spec.Blowfish.validKey, X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
-    [expandKeyFrameSat, X86.arg, X86.argAddr, Mem.readW, Mem.read] using expandKeyFrameSat
-
 theorem expandKey_framed :
     Verified X86.target (Impl.StackScratch.X86.withStackScratchWiped 84 3 10 Impl.Blowfish.X86.expandKey)
-      (Spec.Blowfish.expandKeyContract X86.abi 88) :=
-  X86.Verified.stackScratchWiped (sig := Spec.Blowfish.expandKeySig) (nm := "scratch") (e := .u64) (n := 8)
-    (pre := Spec.Blowfish.expandKeyPre X86.abi.ptrBits) (post := Spec.Blowfish.expandKeyPost X86.abi.ptrBits)
-    (wa := false) (stack := 4) (bytes := 84)
-    expandKey_verified (by decide) (by decide +kernel) (by decide +kernel) (by decide)
-    (Proof.Blowfish.expandKeyPre_local _) (Proof.Blowfish.expandKeyPost_local _)
-    (Proof.Blowfish.expandKeyPostOut_local _) expandKeyFrameSat_pre
+      (Spec.Blowfish.expandKeyContract (X86.abi.withConsts Impl.Blowfish.X86.initConsts) 88) :=
+  expandKey_framedOf expandKey_verified (by decide) (by lit_decide) (by lit_decide) (by decide) (.inl rfl)
 
 /-- A state satisfying the ECB functions' precondition: the schedule at
 `0x1000` and no data at `0x2000`, as stack arguments at `0x8004`, which are
