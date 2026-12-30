@@ -940,7 +940,7 @@ theorem openToStackF_eq (v : GcmVariant) : openToStackF v = 2776 := by
 theorem openToStackF16_eq (v : GcmVariant) : openToStackF16 v = 2776 := by
   unfold openToStackF16 openToStackR16 openToStack; split <;> rfl
 
-/-- The stub of `vg_aes_gcm_open_prepared<suffix>_core`. -/
+/-- The stub of `vg_aes_gcm_open_prepared_body<suffix>`. -/
 def openStubO : Fn := ⟨"O", .block []⟩
 
 /-- The stub of `vg_aes_gcm_open_split_prepared`. -/
