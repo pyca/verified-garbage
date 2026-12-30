@@ -22,8 +22,8 @@ of frames its callers' calls need evaluate.
 
 namespace VG
 
--- The entry's selection is appends nested to the left (`CombU.select`,
--- `scanWord`, `groups` and `tree`): flattened, the kernel checks it in less time.
+-- The entry's selection is appends nested to the left (`CombU.selectA`,
+-- `scanStep`, `groups` and `tree`): flattened, the kernel checks it in less time.
 materialize_code Impl.Ecdsa.RISCV64.CombU.mulGP521
 
 /-- `vg_p521_mul_g`'s code has no frame, which its callers' calls need. -/

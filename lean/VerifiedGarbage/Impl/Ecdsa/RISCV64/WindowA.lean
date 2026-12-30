@@ -23,7 +23,7 @@ Montgomery's form, the result in `R`), with the curve's Jacobian doubling
    `R = 16 R + [k_j]Q`:
    * the nibble `k_j` (`nibble`) and the masks of its four bits, then the
      entry by the comb's tree of selections over the sixteen entries at
-     `a0 = s0 + jt` (`scanWord`), into `E`;
+     `a0 = s0 + jt` (`Comb.scans`), into `E`;
    * `R = 16 R` (`quad`): `R` in Jacobian coordinates, four doublings by
      `dbl`, back in projective coordinates, and `Y = 1` where `Z = 0`;
    * `T = R + E` by the complete addition, copied to `R`.
@@ -71,10 +71,10 @@ def nibble : List Instr :=
 
 /-- The entry of the nibble to `E`: the nibble, its bits' masks, `a0` at the
 table, and its `3 n` quadwords, as verification selects its table's
-(`Verify.Cfg.scanWord`). -/
-def select : List Instr :=
-  nibble c ++ (List.range 4).flatMap Comb.Cfg.maskOfBit ++ addAt .a0 wb c.jt ++
-    (List.range (3 * c.n)).flatMap (Verify.Cfg.scanWord c)
+(`Verify.Cfg.select`). -/
+def select : Prog isa :=
+  .seq (.block (nibble c ++ (List.range 4).flatMap Comb.Cfg.maskOfBit ++ addAt .a0 wb c.jt))
+    (Comb.scans 4 (Verify.Cfg.jb c) (3 * c.n) (c.sl c.EX))
 
 /-- `R = 16 R`: to Jacobian coordinates in `D`, four doublings between `D`
 and `T`, back to `R`, then `Y = 1` where `Z` is zero. -/
@@ -90,7 +90,8 @@ def quad : Prog isa :=
 /-- One window: `s1 -= 1`, the entry `E` of the nibble, `R = 16 R`, and
 `R = R + E`. -/
 def step : Prog isa :=
-  .seq (.block (decCounter :: select c)) <|
+  .seq (.block [decCounter]) <|
+  .seq (select c) <|
   .seq (quad c dbl) <|
   .seq (Verify.Cfg.addPt c (c.pt RX RY RZ) (c.pt c.EX c.EY c.EZ) (c.pt TX TY TZ))
     (.block (copyPt c (c.pt RX RY RZ) (c.pt TX TY TZ)))

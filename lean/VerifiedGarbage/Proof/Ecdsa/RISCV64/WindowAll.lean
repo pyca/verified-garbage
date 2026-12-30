@@ -66,7 +66,7 @@ theorem mul_one' {C : Spec.Weierstrass.Curve} (P : Point C) : mul 1 P = P := by
   rfl
 
 /-- The registers the selection writes. -/
-abbrev selRegs : List Reg := [.t0, .t1, .t2, .t3, .t4, .t5, .t6, .a0, .a1, .a2, .a3, .a4]
+abbrev selRegs : List Reg := [.t0, .t1, .t2, .t3, .t4, .t5, .t6, .a0, .a1, .a2, .a3, .a4, .a6, .a7]
 
 /-- A point in the slots `p`: its coordinates below `p`, representing `P`. -/
 structure PtOk (c : Cfg) (base : Addr) (s : State) (p : Pt) (P : Point c.C) : Prop where
@@ -850,20 +850,21 @@ open VG.Impl.Ecdsa.RISCV64.Comb (maskReg treeRegs) in
 /-- The window's entry `[k_j]Q` to `E`. -/
 theorem select_ok (Kt : Kit) {s : State} {base : Addr} (hw : WsReg s base) {j : Nat} (hj : j < 16 * Kt.c.n)
     (h1 : s.gpr .s1 = BitVec.ofNat 64 j) {Q : Point Kt.c.C} (hT : TabTo Kt.c base s Q 15) :
-    WP isa (.block (Cfg.select Kt.c)) s fun s' =>
+    WP isa (Cfg.select Kt.c) s fun s' =>
       PtOk Kt.c base s' (ePt Kt.c) (mul ((wordsVal s.mem base (Kt.c.sl K) Kt.c.n >>> (4 * j)) % 16) Q) ∧
       Outside base (64 + 8 * Kt.c.n * 58) (24 * Kt.c.n) s.mem s'.mem ∧ Rest selRegs s s' := by
   have L := Kt.bounds
   have hn := hw.nowrap
   rw [Cfg.select]
   simp only [List.append_assoc]
-  refine WP.block_append (WP.mono (nibble_ok Kt.c hw hj (sl_top L (by decide)) h1) fun s₁ ⟨v₁, r₁, m₁⟩ => ?_)
+  refine WP.seq (WP.block_append (WP.mono (nibble_ok Kt.c hw hj (sl_top L (by decide)) h1) fun s₁ ⟨v₁, r₁, m₁⟩ => ?_))
   generalize ha : (wordsVal s.mem base (Kt.c.sl K) Kt.c.n >>> (4 * j)) % 16 = a at v₁
   obtain ha16 : a < 16 := ha ▸ Nat.mod_lt _ (by decide)
   obtain hw₁ := hw.of_rest r₁
   refine WP.block_append (WP.mono masks4_ok fun s₂ ⟨v₂, r₂, m₂⟩ => ?_)
   obtain hw₂ := hw₁.of_rest r₂
-  refine wp_addAt (by wa_dec) fun s₄ u₄ => ?_
+  rw [← List.append_nil (addAt .a0 wb _)]
+  refine wp_addAt (by wa_dec) fun s₄ u₄ => WP.block_nil ?_
   obtain r₄ : Rest [.a0] s₂ s₄ := u₄.rest (by decide)
   obtain hw₄ := hw₂.of_rest r₄
   obtain h0 : s₄.gpr .a0 = base + BitVec.ofNat 64 Kt.c.jt := by
@@ -873,9 +874,8 @@ theorem select_ok (Kt : Kit) {s : State} {base : Addr} (hw : WsReg s base) {j : 
       have : b = 0 ∨ b = 1 ∨ b = 2 ∨ b = 3 := by omega_using [hb]
       rcases this with rfl | rfl | rfl | rfl <;> decide), v₂ b hb, v₁, BitVec.getLsbD_ofNat]
     simp [show b < 64 by omega_using [hb]]
-  refine WP.mono (WP.rdwr (scansJ_ok Kt.c Kt.jt8 (by wa_dec) (by wa_dec) (by rw [Kt.slE]; wa_dec)
-    (by rw [Kt.slE]; wa_dec) (3 * Kt.c.n)
-    (Nat.le_refl _) hw₄ h0 hm)) fun s₅ ⟨⟨v₅, O₅, k₅⟩, rd₅, wr₅, sp₅⟩ => ?_
+  refine WP.mono (scansJ_ok Kt.c Kt.jt8 (by wa_dec) (by wa_dec) (by rw [Kt.slE]; wa_dec)
+    (by rw [Kt.slE]; wa_dec) Kt.n1 hw₄ h0 hm) fun s₅ ⟨v₅, O₅, r₅⟩ => ?_
   simp only [Kt.slE] at v₅ O₅
   obtain m₄ : s₄.mem = s.mem := by rw [u₄.mem, m₂, m₁]
   rw [m₄] at v₅ O₅
@@ -899,9 +899,7 @@ theorem select_ok (Kt : Kit) {s : State} {base : Addr} (hw : WsReg s base) {j : 
         show 8 * Kt.c.n * 2 = 16 * Kt.c.n by omega_using []] at this
       exact this),
     O₅.mono (Nat.le_refl _) (by omega_using []), ?_⟩
-  exact ((r₁.mono (by decide)).trans ((r₂.mono (by decide)).trans ((r₄.mono (by decide)).trans
-    ⟨fun r hr => k₅.1 r (fun h => hr ((by decide : ∀ r ∈ treeRegs, r ∈ selRegs) r h)),
-      rd₅, wr₅, sp₅⟩)))
+  exact ((r₁.mono (by decide)).trans ((r₂.mono (by decide)).trans ((r₄.mono (by decide)).trans (r₅.mono (by decide)))))
 
 /-! ## The windows -/
 
@@ -925,10 +923,10 @@ theorem step_ok (Kt : Kit) (hL : Law Kt.c.C) {base : Addr} {s₀ : State} {Q : P
   obtain hT : TabTo Kt.c base s Q 15 := hP.tab.of_eq (fun d h1 h2 => Kt.stepW_far hI.unch (.inr (by omega_using [h1, L, T]))
     (.inr (by omega_using [h1, L, T])) (by omega_using [h1, h2, L, T])) (by decide)
   rw [Cfg.step, Kt.ePt_eq]
-  refine WP.seq (wp_decCounter hj1 hI.ctr fun s₁ u₁ => ?_)
+  refine WP.seq (wp_decCounter hj1 hI.ctr fun s₁ u₁ => WP.block_nil ?_)
   obtain hw₁ := hI.ws.of_kc (Kc.of_rest (u₁.rest (ws := [.s1]) (by decide)))
-  refine WP.mono (Kt.select_ok hw₁ (j := j - 1) (by omega_using [hj, L, T]) u₁.gpr
-    (hT.of_eq (fun d _ _ => by rw [u₁.mem]) (by decide))) fun s₂ ⟨pE, O₂, r₂⟩ => ?_
+  refine WP.seq (WP.mono (Kt.select_ok hw₁ (j := j - 1) (by omega_using [hj, L, T]) u₁.gpr
+    (hT.of_eq (fun d _ _ => by rw [u₁.mem]) (by decide))) fun s₂ ⟨pE, O₂, r₂⟩ => ?_)
   rw [u₁.mem, Kt.stepW_far hI.unch (d := Kt.c.sl K) (.inr (by wa_dec)) (.inl (sl_lt _ (by decide))) (sl_own L (by decide)), hP.kk] at pE
   rw [u₁.mem] at O₂
   obtain hw₂ := hw₁.of_rest r₂

@@ -28,7 +28,7 @@ with the pieces of ECDH (`Impl/Ecdh/RISCV64.lean`) and of signing
    addition for `a = -3` (`rcb3`, with `b` at `BP`); then from `R = O`, for
    the windows `j` from `32 n - 1` down to 0 (the counter `s1`), the window's
    entry `4 u_j + v_j` selected from the sixteen without a secret address
-   (the comb's tree of masks, `Comb.treeAt`, over entries at
+   (the comb's tree of masks, `Comb.scans`, over entries at
    `a0 = s0 + c.jt`), and `R = 4 R + E` by three complete additions
    (`D = R + R`, `T = D + D`, `R = T + E`);
 5. `Z^(p-2)` and `x = X Z^(p-2)`;
@@ -184,16 +184,11 @@ def window : List Instr :=
    .logicImm .and .t2 .t2 3, .logicImm .and .t3 .t3 3,
    .shift .sll .d .t2 .t2 2, .logic .or .t2 .t2 .t3]
 
-/-- Quadword `q` of the entry, selected by the masks of the entry number's
-four bits from the sixteen at `a0`, to `E`'s word `q`. -/
-def scanWord (q : Nat) : List Instr :=
-  Comb.treeAt .a0 (jb c) 4 (8 * q) Comb.treeRegs ++ sdAt .t0 wb (c.sl c.EX + 8 * q)
-
 /-- The window's entry to `E`: the number, the masks of its four bits, the
 table's address in `a0`, and the `3 n` quadwords. -/
-def select : List Instr :=
-  window c ++ (List.range 4).flatMap Comb.Cfg.maskOfBit ++ addAt .a0 wb c.jt ++
-    (List.range (3 * c.n)).flatMap (scanWord c)
+def select : Prog isa :=
+  .seq (.block (window c ++ (List.range 4).flatMap Comb.Cfg.maskOfBit ++ addAt .a0 wb c.jt))
+    (Comb.scans 4 (jb c) (3 * c.n) (c.sl c.EX))
 
 /-- `x mod n`, `r mod n` and their difference. -/
 def compare : Prog isa :=
