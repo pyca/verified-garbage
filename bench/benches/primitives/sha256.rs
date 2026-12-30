@@ -59,8 +59,13 @@ std::arch::global_asm!(".text\n", include_str!("sha256_proto.s"), options(raw));
 unsafe extern "sysv64" {
     fn vgp_old(s: *mut u32, b: *const u8, n: u64, w: *mut u8);
     fn vgp_new(s: *mut u32, b: *const u8, n: u64, w: *mut u8);
+    #[allow(dead_code)]
     fn vgp_b(s: *mut u32, b: *const u8, n: u64, w: *mut u8);
+    #[allow(dead_code)]
     fn vgp_c(s: *mut u32, b: *const u8, n: u64, w: *mut u8);
+    fn vgp_e(s: *mut u32, b: *const u8, n: u64, w: *mut u8);
+    fn vgp_f(s: *mut u32, b: *const u8, n: u64, w: *mut u8);
+    #[allow(dead_code)]
     fn vgp_d(s: *mut u32, b: *const u8, n: u64, w: *mut u8);
 }
 
@@ -71,10 +76,10 @@ fn proto(c: &mut Criterion) {
     struct W([u8; 2048]);
     type F = unsafe extern "sysv64" fn(*mut u32, *const u8, u64, *mut u8);
     let fs: [(&str, F); 5] =
-        [("old", vgp_old), ("new", vgp_new), ("b", vgp_b), ("c", vgp_c), ("d", vgp_d)];
+        [("old", vgp_old), ("new", vgp_new), ("e", vgp_e), ("f", vgp_f), ("old2", vgp_old)];
     let data = vec![0x5a_u8; 64 * 64];
     let mut w = W([0; 2048]);
-    for off in [0usize, 8, 16] {
+    for off in [8usize, 16] {
         for (name, f) in fs {
             let mut g = c.benchmark_group(format!("sha256-proto-{name}-{off}"));
             for n in [1u64, 2, 64] {
