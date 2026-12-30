@@ -1419,17 +1419,13 @@ omit hP hF hS hr in
 /-- `r30` set to a pointer leaks nothing. -/
 theorem set_tr {P' : State → State → Prop} (q : Ptr) :
     RelCT isa P' (.block (Arg.instrs .r30 (.ptr q))) fun _ _ => True :=
-  Pack.relct_noMem rfl
+  Pack.relct_noMem (KeyGen.arg_noMem _ _)
 
 omit hP hF hS hr in
 /-- A pointer from a register other than the one it is loaded to. -/
 theorem set_ok {b : Reg} (hb : b ≠ .r30) (_ : b ≠ .r0) {o : Nat} (ho : o < 2 ^ 31) (s : State) :
-    WP isa (.block (Arg.instrs .r30 (.ptr (b, o)))) s (· = s.write .r30 (s.gpr b + BitVec.ofNat 64 o)) := by
-  rw [Arg.instrs, WP.block_append_iff]
-  refine WP.mono (KeyGen.loadImm_ok .r30 ho s) fun s1 e => ?_
-  subst e
-  refine WP.cons exec_add (WP.block_nil ?_)
-  rw [gpr_write_self, gpr_write_of_ne _ _ hb, write_write, BitVec.add_comm]
+    WP isa (.block (Arg.instrs .r30 (.ptr (b, o)))) s (· = s.write .r30 (s.gpr b + BitVec.ofNat 64 o)) :=
+  KeyGen.ptrArg_ok .r30 b hb ho s
 
 omit hP hF hS hr in
 /-- A fact about the entry state holds throughout. -/

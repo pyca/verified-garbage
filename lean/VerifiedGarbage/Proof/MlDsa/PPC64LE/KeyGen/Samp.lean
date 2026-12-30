@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.MlDsa.KeyGen.Good
+import VerifiedGarbage.Proof.Framework.PPC64LE.CallOf
 import VerifiedGarbage.Proof.MlDsa.KeyGen.Masked
 import VerifiedGarbage.Proof.MlDsa.KeyGen.Leak
 import VerifiedGarbage.Proof.MlKem.Mem
@@ -80,13 +81,14 @@ theorem and_mask {r : BitVec 64} (hr : r = 0 ∨ r = 1) (x : BitVec 32) :
 section
 variable {s : State} {x c M : BitVec 64}
 
-theorem maskBody_ok (h4 : s.gpr .r4 = x) (h5 : s.gpr .r5 = c) (h12 : s.gpr .r12 = M)
+theorem maskBody_ok (h4 : s.gpr .r4 = x) (h5 : s.gpr .r5 = c) (h7 : ~~~(s.gpr .r7) = M)
     (ir : InRegions (s.rd ++ s.wr) x 4) (ow : InRegions s.wr x 4) :
     WP isa (.block maskBody) s fun s' =>
-      s'.gpr .r4 = x + 4 ∧ s'.gpr .r5 = c - 1 ∧ s'.gpr .r12 = M ∧ s'.gpr .r3 = s.gpr .r3 ∧
+      s'.gpr .r4 = x + 4 ∧ s'.gpr .r5 = c - 1 ∧ ~~~(s'.gpr .r7) = M ∧ s'.gpr .r3 = s.gpr .r3 ∧
       s'.mem = s.mem.writeW x (((s.mem.readW x 32).setWidth 64 &&& M).setWidth 32) ∧
       s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧ ∀ r ∈ preserved, s'.gpr r = s.gpr r := by
-  crun [maskBody, h4, h5, h12, ir, ow, preserved, List.forall_mem_cons, List.not_mem_nil, false_imp_iff]
+  subst h7
+  crun [maskBody, h4, h5, ir, ow, preserved, List.forall_mem_cons, List.not_mem_nil, false_imp_iff]
   simp [Mem.writeW, Mem.readW, Mem.read]
 
 end
@@ -95,7 +97,7 @@ end
 structure MaskInv (P M : Addr) (s₀ : State) (k : Nat) (s : State) : Prop where
   r4 : s.gpr .r4 = P + BitVec.ofNat 64 (4 * k)
   r5 : s.gpr .r5 = BitVec.ofNat 64 (256 - k)
-  r12 : s.gpr .r12 = M
+  r7 : ~~~(s.gpr .r7) = M
   r3 : s.gpr .r3 = s₀.gpr .r3
   cs : ∀ r ∈ preserved, s.gpr r = s₀.gpr r
   rd : s.rd = s₀.rd
@@ -113,8 +115,8 @@ theorem mask_step {P M : Addr} {s₀ : State} (cw : Covers [reg P 1024] s₀.wr)
     rw [h.wr]; exact cw _ _ ⟨_, List.mem_singleton_self _, cP⟩
   have ir : InRegions (s.rd ++ s.wr) (P + BitVec.ofNat 64 (4 * k)) 4 :=
     let ⟨r, hr, hc⟩ := ow; ⟨r, List.mem_append_right _ hr, hc⟩
-  refine WP.mono (maskBody_ok h.r4 h.r5 h.r12 ir ow)
-    fun s' ⟨r4, r5, r12, r3, m, rd, wr, sp, cs⟩ => ⟨⟨?_, ?_, r12, r3.trans h.r3, fun r hr => (cs r hr).trans (h.cs r hr),
+  refine WP.mono (maskBody_ok h.r4 h.r5 h.r7 ir ow)
+    fun s' ⟨r4, r5, r7, r3, m, rd, wr, sp, cs⟩ => ⟨⟨?_, ?_, r7, r3.trans h.r3, fun r hr => (cs r hr).trans (h.cs r hr),
       rd.trans h.rd, wr.trans h.wr, sp.trans h.sp, ?_, fun t ht => ?_⟩, ?_⟩
   · rw [r4]; exact ptr_succ _ 4 k
   · rw [r5]; exact count_sub hk
@@ -132,59 +134,78 @@ theorem mask_step {P M : Addr} {s₀ : State} (cw : Covers [reg P 1024] s₀.wr)
   · rw [r5, show (1 : BitVec 64) = BitVec.ofNat 64 1 from rfl, count_sub hk]; exact count_nz hk (by decide)
 
 theorem mask_loop {P M : Addr} {s₀ : State} (cw : Covers [reg P 1024] s₀.wr)
-    (h4 : s₀.gpr .r4 = P) (h5 : s₀.gpr .r5 = BitVec.ofNat 64 256) (h12 : s₀.gpr .r12 = M) :
+    (h4 : s₀.gpr .r4 = P) (h5 : s₀.gpr .r5 = BitVec.ofNat 64 256) (h7 : ~~~(s₀.gpr .r7) = M) :
     WP isa (.loop (.block maskBody) (.nonzero .d .r5)) s₀ fun s =>
       Kept [reg P 1024] s₀ s ∧ s.gpr .r3 = s₀.gpr .r3 ∧
         ∀ t < 256, coeffAt s.mem P t = ((coeffAt s₀.mem P t).setWidth 64 &&& M).setWidth 32 :=
   wp_loop_nz (MaskInv P M s₀) (N := 256) (by decide) (fun k hk s h => mask_step cw hk h)
     (fun s h => ⟨⟨h.cs, h.sp, h.rd, h.wr, h.frame⟩, h.r3, fun t ht => by rw [h.co t ht, ifp ht]⟩)
-    ⟨by rw [h4]; simp, by rw [h5], h12, rfl, fun _ _ => rfl, rfl, rfl, rfl, Frame.refl _ _,
+    ⟨by rw [h4]; simp, by rw [h5], h7, rfl, fun _ _ => rfl, rfl, rfl, rfl, Frame.refl _ _,
       fun t _ => by rw [ifn (Nat.not_lt_zero t)]⟩
 
 /-! ## The polynomial -/
 
-abbrev maskPre (res : Reg) (a : Ptr) : List Instr :=
-  ([.li .r12 0, .sub .r12 .r12 res] : List Instr) ++ Arg.instrs .r4 (.ptr a) ++ ([.li .r5 256] : List Instr)
+theorem not_sub_one (x : BitVec 64) : ~~~(x - BitVec.ofNat 64 1) = 0 - x := by
+  apply BitVec.eq_of_toNat_eq
+  simp only [BitVec.toNat_not, BitVec.toNat_sub, BitVec.toNat_ofNat, show (0 : BitVec 64).toNat = 0 from rfl]
+  have := x.isLt
+  omega_using [this]
 
-theorem maskPre_ok {res : Reg} (hres : res ≠ .r12) {a : Ptr} (ha : argOk (.ptr a) = true) (s : State) :
+abbrev maskPre (res : Reg) (a : Ptr) : List Instr :=
+  ([.subi .r7 res 1] : List Instr) ++ Arg.instrs .r4 (.ptr a)
+
+theorem maskPre_ok {res : Reg} (hres : res ≠ .r0) {a : Ptr} (ha : argOk (.ptr a) = true) (s : State) :
     WP isa (.block (maskPre res a)) s fun s' =>
-      Only s s' ∧ s'.gpr .r12 = 0 - s.gpr res ∧ s'.gpr .r4 = s.gpr a.1 + BitVec.ofNat 64 a.2 ∧
-        s'.gpr .r5 = BitVec.ofNat 64 256 ∧ s'.gpr .r3 = s.gpr .r3 := by
+      Only s s' ∧ ~~~(s'.gpr .r7) = 0 - s.gpr res ∧ s'.gpr .r4 = s.gpr a.1 + BitVec.ofNat 64 a.2 ∧
+        s'.gpr .r3 = s.gpr .r3 := by
   have hb := baseReg_of ha
-  have ha2 : a.2 < 2 ^ 31 := by simp only [argOk, Bool.and_eq_true, decide_eq_true_eq] at ha; exact ha.2
-  have hn : a.1 ≠ .r4 ∧ a.1 ≠ .r5 ∧ a.1 ≠ .r12 := by
+  have hn : a.1 ≠ .r7 := by
     simp only [baseReg, Bool.or_eq_true, beq_iff_eq] at hb
     rcases hb with ((h | h) | h) | h <;> rw [h] <;> decide
-  rw [maskPre, WP.block_append_iff, WP.block_append_iff]
-  refine WP.cons (exec_li (by decide)) (WP.cons exec_sub (wp_nil ?_))
+  rw [maskPre, WP.block_append_iff]
+  refine WP.cons (exec_subi hres (by decide)) (wp_nil ?_)
   refine WP.mono (arg_ok .r4 ha (argOk_ne (by decide) ha) _) fun s1 e1 => ?_
   subst e1
-  refine WP.cons (exec_li (by decide)) (wp_nil ⟨⟨fun r hr => ?_, rfl, rfl, rfl, rfl⟩, ?_, ?_, ?_, ?_⟩)
-  · have : r ≠ .r12 ∧ r ≠ .r4 ∧ r ≠ .r5 := by revert r; decide
-    simp only [RegUpd.gpr_write, this.1, this.2.1, this.2.2, ite_false]
-  · simp only [RegUpd.gpr_write, reduceCtorEq, ite_false, ite_true, BitVec.ofNat_eq_ofNat, hres]
-  · simp only [RegUpd.gpr_write, reduceCtorEq, ite_false, ite_true, argVal, hn.2.2]
-  · simp only [RegUpd.gpr_write, ite_true]
+  refine ⟨⟨fun r hr => ?_, rfl, rfl, rfl, rfl⟩, ?_, ?_, ?_⟩
+  · have : r ≠ .r7 ∧ r ≠ .r4 := by revert r; decide
+    simp only [RegUpd.gpr_write, this.1, this.2, ite_false]
+  · simp only [RegUpd.gpr_write, reduceCtorEq, ite_false, ite_true]
+    exact not_sub_one _
+  · simp only [RegUpd.gpr_write, reduceCtorEq, ite_false, ite_true, argVal, hn]
   · simp only [RegUpd.gpr_write, reduceCtorEq, ite_false]
+
+/-- The call that masks the polynomial at `r4`. -/
+theorem maskPoly_ok {P M : Addr} {s : State} (cw : Covers [reg P 1024] s.wr) (h4 : s.gpr .r4 = P)
+    (h7 : ~~~(s.gpr .r7) = M) :
+    WP isa (.call "vg_mldsa_mask_poly" maskPoly) s fun s' =>
+      Kept [reg P 1024] s s' ∧ s'.gpr .r3 = s.gpr .r3 ∧
+        ∀ t < 256, coeffAt s'.mem P t = ((coeffAt s.mem P t).setWidth 64 &&& M).setWidth 32 := by
+  refine WP.callSafe (by decide) (WP.seq (WP.cons (exec_li (by decide)) (wp_nil ?_)))
+  have g : ∀ r, r ≠ .r5 → r ∉ linkRegs → (s.callEntry.write .r5 (BitVec.ofNat 64 256)).gpr r = s.gpr r :=
+    fun r h1 h2 => by rw [RegUpd.gpr_write_of_ne _ _ h1, State.callEntry_gpr _ h2]
+  refine WP.mono (mask_loop (P := P) (M := M) cw (by rw [g _ (by decide) (by decide), h4]) (RegUpd.gpr_write_self _ _ _)
+    (by rw [g _ (by decide) (by decide), h7])) fun s' ⟨k, r3, co⟩ => ⟨⟨fun r hr => ?_, k.sp, k.rd, k.wr, k.frame⟩,
+      r3.trans (g _ (by decide) (by decide)), co⟩
+  exact (k.cs r hr).trans (g r (by revert r; decide) (preserved_not_link r hr))
 
 /-- The polynomial at `a` masked by `-res`; `r3` is kept. -/
 theorem maskR_gen {L : Lay} {Wb : List Nat} {STK : Nat} {s : State} (hs : Site L Wb STK s) {res : Reg}
-    (hres : res ≠ .r12) {a : Ptr} (pa : PtrIn L a 1024) (hw : ix a.1 ∈ Wb) :
+    (hres : res ≠ .r0) {a : Ptr} (pa : PtrIn L a 1024) (hw : ix a.1 ∈ Wb) :
     WP isa (maskR res a) s fun s' => Kept (L.RL [tri a 1024]) s s' ∧ s'.gpr .r3 = s.gpr .r3 ∧
       ∀ t < 256, coeffAt s'.mem (lpa L a) t = ((coeffAt s.mem (lpa L a) t).setWidth 64 &&& (0 - s.gpr res)).setWidth 32 := by
   have gb := hs.val pa.1
   simp only [argVal] at gb
   have cw := hs.cwE pa hw
   unfold maskR
-  refine WP.seq (WP.mono (maskPre_ok hres pa.1 s) fun s₁ ⟨o₁, g12, g4, g5, g3⟩ => ?_)
+  refine WP.seq (WP.mono (maskPre_ok hres pa.1 s) fun s₁ ⟨o₁, g7, g4, g3⟩ => ?_)
   rw [gb] at g4
-  refine WP.mono (mask_loop (by rw [o₁.wr]; exact cw) g4 g5 g12) fun s' ⟨k, r3, co⟩ => ⟨?_, r3.trans g3, fun t ht => ?_⟩
+  refine WP.mono (maskPoly_ok (by rw [o₁.wr]; exact cw) g4 g7) fun s' ⟨k, r3, co⟩ => ⟨?_, r3.trans g3, fun t ht => ?_⟩
   · exact (o₁.kept _).trans k
   · rw [co t ht, o₁.mem]
 
 /-- The polynomial at `a` masked by `res`, 0 or 1; `r3` is kept. -/
 theorem maskR_ok {L : Lay} {Wb : List Nat} {STK : Nat} {s : State} (hs : Site L Wb STK s) {res : Reg}
-    (hres : res ≠ .r12) {a : Ptr} (pa : PtrIn L a 1024) (hw : ix a.1 ∈ Wb) (hr : s.gpr res = 0 ∨ s.gpr res = 1) :
+    (hres : res ≠ .r0) {a : Ptr} (pa : PtrIn L a 1024) (hw : ix a.1 ∈ Wb) (hr : s.gpr res = 0 ∨ s.gpr res = 1) :
     WP isa (maskR res a) s fun s' => Kept (L.RL [tri a 1024]) s s' ∧ s'.gpr .r3 = s.gpr .r3 ∧
       ∀ t < 256, coeffAt s'.mem (lpa L a) t = if s.gpr res = 1 then coeffAt s.mem (lpa L a) t else 0 :=
   WP.mono (maskR_gen hs hres pa hw) fun _ ⟨k, r3, co⟩ => ⟨k, r3, fun t ht => by rw [co t ht, and_mask hr]⟩

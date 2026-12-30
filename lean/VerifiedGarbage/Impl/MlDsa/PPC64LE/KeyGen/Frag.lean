@@ -20,10 +20,10 @@ functions they call preserve.
 
 A buffer is at `p.1 + p.2` for a pointer `p` (a register and an offset).
 Each call is preceded by the moves of its arguments into `r3`–`r10`
-(`glue`): `lis` and `ori` of the offset (or of an integer argument), then an
-`add` of the register for a pointer, so that any offset or integer below
-2³¹ can be moved, whatever the parameter set. Every argument is in a
-register.
+(`glue`): one `addi` or two for a pointer at a small offset, `li` for a small
+integer, and otherwise `lis` and `ori` (then `add` for a pointer), so that
+any offset or integer below 2³¹ can be moved, whatever the parameter set.
+Every argument is in a register.
 -/
 
 @[expose] public section
@@ -44,10 +44,16 @@ inductive Arg
   | ptr (p : Ptr)
   | imm (v : Nat)
 
+/-- `d ← b + o`. In `addi`, `r0` stands for zero. -/
+def addOff (d b : Reg) (o : Nat) : List Instr :=
+  if b ≠ .r0 ∧ d ≠ .r0 ∧ o < 0xFFF0 then
+    if o < 0x8000 then [.addi d b o] else [.addi d b 0x7FF0, .addi d d (o - 0x7FF0)]
+  else loadImm d o ++ ([.add d b d] : List Instr)
+
 /-- `d ← a`. -/
 def Arg.instrs (d : Reg) : Arg → List Instr
-  | .ptr p => loadImm d p.2 ++ ([.add d p.1 d] : List Instr)
-  | .imm v => loadImm d v
+  | .ptr p => addOff d p.1 p.2
+  | .imm v => if v < 0x8000 then [.li d v] else loadImm d v
 
 /-- The moves of the arguments `as` into their registers. -/
 def glue : List (Reg × Arg) → List Instr
@@ -73,15 +79,16 @@ is anything), then `r24 ← r24 ∧ r3`. -/
 def and24 : List Instr := [.lsr .w .r3 .r3 0, .logic .and .r24 .r24 .r3]
 
 def maskBody : List Instr :=
-  [.load .w .r6 .r4 0, .logic .and .r6 .r6 .r12, .store .w .r6 .r4 0, .addi .r4 .r4 4, .subi .r5 .r5 1]
+  [.load .w .r6 .r4 0, .logic .andc .r6 .r6 .r7, .store .w .r6 .r4 0, .addi .r4 .r4 4, .subi .r5 .r5 1]
+
+/-- `vg_mldsa_mask_poly(r4, r7)`: every coefficient of the polynomial at `r4` `∧ ¬r7`. -/
+def maskPoly : Prog isa := .seq (.block [.li .r5 256]) (.loop (.block maskBody) (.nonzero .d .r5))
 
 /-- The polynomial at `a` masked by the result `res` (0 or 1) of the sampler
 that wrote it: unchanged if 1, and zero if 0, so that it is reduced either
-way, without a branch. `r12 ← -res`, then each coefficient `∧ r12`. -/
+way, without a branch: `r7 ← res - 1`, whose complement is `-res`. -/
 def maskR (res : Reg) (a : Ptr) : Prog isa :=
-  .seq (.block (([.li .r12 0, .sub .r12 .r12 res] : List Instr) ++ Arg.instrs .r4 (.ptr a) ++
-      ([.li .r5 256] : List Instr)))
-    (.loop (.block maskBody) (.nonzero .d .r5))
+  .seq (.block (([.subi .r7 res 1] : List Instr) ++ Arg.instrs .r4 (.ptr a))) (.call "vg_mldsa_mask_poly" maskPoly)
 
 /-- `maskR` by `r3`, the result of a sampler (after `and24`). -/
 def mask (a : Ptr) : Prog isa := maskR .r3 a
