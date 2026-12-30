@@ -33,20 +33,19 @@ core `c.withOne one`, whose code `one` enciphers the buffer's first block
 (`OneOk`), and is a core of its own (`CoreSpec.withOne`). `seq2`'s loops are those of `one = c.crypt` (`OneOk.self`), whose core
 takes the same steps as `c` (`withOne_steps`).
 
-`levels_ok`: the loops of `Core.levels`, a wide loop for each level in
-turn, each on the blocks the ones before it left, then `rest`: each wide
-loop (`wideThen_ok`, whose level `WideOk` states what it needs) leaves the
-blocks after its groups to the code after it, which takes all the steps
-from wherever it starts (`StepsOk`), as the narrow steps on `c.withOne one`
-do (`stepsOne_ok`). `wideStepsWith_ok` is the case of one level.
+`wideThen_ok`: a wide loop (whose `WideOk` states what it needs), then `rest`:
+the loop leaves the blocks after its groups to `rest`, which takes all the
+steps from wherever it starts (`StepsOk`), as the narrow steps on
+`c.withOne one` do (`stepsOne_ok`). `group_start` and `groups_rest` are the
+two halves of the argument, for groups of any number of blocks
+(`Proof/Modes/PPC64LE/Groups.lean` uses them too).
 
 `cbcDecWide_wp`, `cfbDecWide_wp`, `ctrWide_wp` and `ctr32Wide_wp`: the
 function (`seq2_changes_wp`, as `seq_changes_wp`) over CBC and CFB
 decryption and the two counter modes, with the conclusions of
 `cbcDecChained_wp`, `cfbDec_wp`, `ctr_wp` and `ctr32_wp`;
 `cbcDecWideWith_wp`, `cfbDecWideWith_wp` and `ctrWideWith_wp` the same of
-`seq2With`, and `cbcDecLevelsWith_wp` and `cfbDecLevelsWith_wp` of
-`seqLevelsWith`, whose levels fit the core (`LevelsFit`); `cfbDecSeq_wp`, `ctrSeq_wp` and
+`seq2With`; `cfbDecSeq_wp`, `ctrSeq_wp` and
 `ctr32Seq_wp` those of CFB decryption and the counter modes, one block a
 step (`seq`), for the short messages of `pick`.
 
@@ -125,6 +124,137 @@ def StepsOk (Mn : Mode) (F : StepFn) (k : cs.Key) (P : Prog isa) : Prop :=
     Fixed c s B D n Mn.step (4 * c.bw) W n 1 → Inv cs s B D n Mn.step W n 1 k F c0 xs 0 s →
     WP isa P s (Done (c := c) s B D n Mn.step F c0 xs)
 
+/-- The first `q` groups of `g` blocks as steps. -/
+theorem group_start {s₂ : State} {B D : Addr} {n st g q : Nat} {W : List Region} {iv : List Byte}
+    {xs : List (List Byte)} (hFx : Fixed c s₂ B D n st (4 * c.bw) W n 1)
+    (hI : Inv cs s₂ B D n st W n 1 k F iv xs 0 s₂) (hg : 0 < g) (hG : g ≤ c.G) (hg15 : g ≤ 2 ^ 15)
+    (hstle : g * st < 2 ^ 15) (hq : g * q ≤ n) :
+    Fixed c s₂ B D q (g * st) (4 * c.bw * g) W n g ∧
+      Inv cs s₂ B D q (g * st) W n g k (group st g F) iv (chunksAt (g * st) s₂.mem D q) 0 s₂ := by
+  have hL := hFx.layout
+  obtain hbw : 0 < c.bw := by rcases hL.bw with h | h <;> omega_using [h]
+  have hDf := hFx.dataFit
+  obtain hwq : g * st * q ≤ st * n := by rw [Nat.mul_assoc, Nat.mul_left_comm]; exact Nat.mul_le_mul_left _ hq
+  obtain ⟨RW, hRW, hDW⟩ := hFx.dataIn
+  refine ⟨⟨hFx.scr, dataW_mono hFx.dataW hwq, by omega_using [hDf, hwq], hFx.dataScr.sub_left (Region.sub_prefix hwq),
+      hFx.nFit, hq, hg15, ⟨Nat.mul_pos hg hFx.step.1, hstle⟩,
+      ⟨Nat.mul_pos (by omega_using [hbw]) hg, Nat.mul_le_mul_left _ hG⟩,
+      ⟨RW, hRW, fun a ha => hDW a (Region.sub_prefix hwq a ha)⟩, hFx.scrIn, hL⟩,
+    ⟨hI.b, hI.keep, hI.rd, hI.wr, ?_, ?_, hI.ready, ?_, hI.chn, Frame.refl _ _⟩⟩
+  · rw [hI.dp, Nat.mul_zero, Nat.mul_zero]
+  · rw [hI.np, Nat.mul_zero, Nat.mul_zero]
+  · simp only [List.take_zero, run, List.nil_append, List.drop_zero]
+
+/-- After `q` groups of `g` blocks from `s₂` (in `s₃`), taken as steps that
+compute `group st g F`: the blocks left, at `D'`, are ready for the steps of
+`F`, and once those are done all `n` are. -/
+theorem groups_rest {s₂ s₃ : State} {B D : Addr} {n st g q : Nat} {W : List Region} {iv : List Byte}
+    {xs xw : List (List Byte)} (hFx : Fixed c s₂ B D n st (4 * c.bw) W n 1)
+    (hI : Inv cs s₂ B D n st W n 1 k F iv xs 0 s₂) (hFb : Blockwise F st (4 * c.bw)) (hq : g * q ≤ n)
+    (hxw : chunksAt (g * st) s₂.mem D q = xw)
+    (h₃ : Inv cs s₂ B D q (g * st) W n g k (group st g F) iv xw q s₃) :
+    ∃ D' iv' xn, Fixed c s₃ B D' (n - g * q) st (4 * c.bw) W (n - g * q) 1 ∧
+      Inv cs s₃ B D' (n - g * q) st W (n - g * q) 1 k F iv' xn 0 s₃ ∧
+      ∀ s₄, Done (c := c) s₃ B D' (n - g * q) st F iv' xn s₄ → Done (c := c) s₂ B D n st F iv xs s₄ := by
+  have hL := hFx.layout
+  obtain hbw : 0 < c.bw := by rcases hL.bw with h | h <;> omega_using [h]
+  obtain hivl : iv.length = 4 * c.bw := by
+    have e : bytesAt s₂.mem (slotA B c.chnSlot) (4 * c.bw) = iv := hI.chn
+    rw [← e]; simp [bytesAt]
+  have hst := hFx.step
+  have hN := hFx.nFit
+  have hDf := hFx.dataFit
+  let r := n - g * q
+  obtain hnr : n = g * q + r := by omega_using [hq]
+  obtain hwq' : g * st * q = st * (g * q) := by rw [Nat.mul_assoc, Nat.mul_left_comm]
+  obtain hwq : g * st * q + st * r = st * n := by rw [hwq', ← Nat.mul_add, ← hnr]
+  obtain ⟨RW, hRW, hDW⟩ := hFx.dataIn
+  obtain coreScr : Region.Sub (coreRegion c B) (scrRegion c B) := Region.sub_prefix (by
+    have := hL.room; omega_using [this])
+  obtain chnScr : Region.Sub (chnRegion c B) (scrRegion c B) := VG.Offset.sub_base _ (by
+    obtain h1 := hL.room; have h2 := bw_le hL; simp only [Core.chnSlot]; omega_using [h1, h2])
+  obtain hxwl : xw.length = q := by rw [← hxw, chunksAt_length]
+  -- The blocks left.
+  let D' := D + BitVec.ofNat 64 ((g * st) * q)
+  obtain hD'fit : D'.toNat + st * r ≤ 2 ^ 64 := by
+    show (D + BitVec.ofNat 64 ((g * st) * q)).toNat + st * r ≤ 2 ^ 64
+    have := D.isLt
+    rw [VG.Offset.toNat_add_ofNat]; omega_using [hDf, hwq, this]
+  obtain hsubN : Region.Sub (dataRegion D' st r) (dataRegion D st n) := VG.Offset.sub_base _ (by omega_using [hwq])
+  obtain hFn : Fixed c s₃ B D' r st (4 * c.bw) W r 1 :=
+    ⟨⟨by rw [h₃.wr]; exact hFx.scr.wr, hFx.scr.fit⟩, by rw [h₃.wr]; exact dataW_shift hFx.dataW (by omega_using [hwq]),
+      hD'fit, hFx.dataScr.sub_left hsubN, by omega_using [hN], by omega_using [], by decide, hst,
+      ⟨by omega_using [hbw], Nat.le_trans (Nat.le_of_eq (Nat.mul_one _).symm) (Nat.mul_le_mul_left _ hL.G_pos)⟩,
+      ⟨RW, hRW, fun a ha => hDW a (hsubN a ha)⟩, hFx.scrIn, hL⟩
+  generalize hxn : chunksAt st s₃.mem D' r = xn
+  obtain hIn : Inv cs s₃ B D' r st W r 1 k F (run (group st (g) F) iv xw).2 xn 0 s₃ := by
+    refine ⟨h₃.b, fun _ _ _ _ => rfl, rfl, rfl, ?_, ?_, h₃.ready, ?_, ?_, Frame.refl _ _⟩
+    · rw [h₃.dp, Nat.mul_zero, BitVec.add_zero]
+    · rw [h₃.np, Nat.mul_zero, Nat.sub_zero]
+    · simp only [hxn, List.take_zero, run, List.nil_append, List.drop_zero]
+    · show bytesAt s₃.mem (slotA B c.chnSlot) (4 * c.bw) = _
+      rw [h₃.chn, List.take_of_length_le (by omega_using [hxwl])]; rfl
+  obtain hxnl : xn.length = r := by rw [← hxn, chunksAt_length]
+  refine ⟨D', _, xn, hFn, hIn, fun s₄ d₄ => ?_⟩
+  obtain d₃ := h₃.done hxwl
+  -- How the data split.
+  obtain hdis₃ : ∀ R ∈ big c B D q (g * st), Region.Disjoint (dataRegion D' st r) R := by
+    intro R hR
+    simp only [big, List.mem_cons, List.not_mem_nil, or_false] at hR
+    rcases hR with rfl | rfl | rfl
+    · exact (hFx.dataScr.sub_left hsubN).sub_right coreScr
+    · exact (hFx.dataScr.sub_left hsubN).sub_right chnScr
+    · exact (VG.Offset.disjoint_base _ (Nat.le_refl _) (by omega_using [hDf, hwq]))
+  obtain hdis₄ : ∀ R ∈ big c B D' r st, Region.Disjoint (dataRegion D st (g * q)) R := by
+    intro R hR
+    simp only [big, List.mem_cons, List.not_mem_nil, or_false] at hR
+    obtain hpre' : Region.Sub (dataRegion D st (g * q)) (dataRegion D st n) :=
+      Region.sub_prefix (by omega_using [hwq, hwq'])
+    rcases hR with rfl | rfl | rfl
+    · exact (hFx.dataScr.sub_left hpre').sub_right coreScr
+    · exact (hFx.dataScr.sub_left hpre').sub_right chnScr
+    · show Region.Disjoint ⟨D, st * (g * q)⟩ ⟨D + BitVec.ofNat 64 ((g * st) * q), st * r⟩
+      rw [hwq']
+      exact VG.Offset.base_disjoint _ (Nat.le_refl _) (by omega_using [hDf, hwq, hwq'])
+  obtain hsplit : ∀ m : Mem, chunksAt st m D n = chunksAt st m D (g * q) ++ chunksAt st m D' r :=
+    fun m => by
+      show _ = _ ++ chunksAt st m (D + BitVec.ofNat 64 ((g * st) * q)) r
+      rw [hnr, chunksAt_add, hwq']
+  obtain hgroup : ∀ m : Mem, chunksAt st m D (g * q) = (chunksAt (g * st) m D q).flatMap (split st g) :=
+    fun m => by rw [chunksAt_group]
+  obtain hlen : ∀ x ∈ xw, x.length = g * st := fun x hx => by
+    rw [← hxw] at hx
+    simp only [chunksAt, List.mem_map, List.mem_range] at hx
+    obtain ⟨_, _, rfl⟩ := hx
+    simp only [bytesAt, List.length_map, List.length_range]
+  obtain ⟨rg1, rg2⟩ := run_group_blocks hFb iv xw hivl hlen
+  -- The inputs: the groups' blocks, then the blocks left.
+  obtain hxs' : xs = xw.flatMap (split st g) ++ xn := by
+    have e := hI.data
+    simp only [List.take_zero, run, List.nil_append, List.drop_zero] at e
+    rw [← e, hsplit, hgroup, hxw, ← hxn,
+      chunksAt_frame h₃.frame hdis₃ (by omega_using [hD'fit])]
+  obtain hrun := run_append F iv (xw.flatMap (split st g)) xn
+  rw [← rg2] at hrun
+  refine ⟨d₄.b, fun r' hr h3 h2 => by rw [d₄.keep r' hr h3 h2, d₃.keep r' hr h3 h2], by rw [d₄.rd, d₃.rd],
+    by rw [d₄.wr, d₃.wr], ?_, ?_, ?_⟩
+  · rw [hxs', hrun, hsplit, d₄.data, chunksAt_frame d₄.frame hdis₄ (by omega_using [hDf, hwq, hwq']), hgroup,
+      d₃.data, rg1]
+  · have e₄ : bytesAt s₄.mem (slotA B c.chnSlot) (4 * c.bw) = _ := d₄.chn
+    rw [hxs', hrun, e₄]
+  · refine (d₃.frame.sub fun R hR => ?_).trans (d₄.frame.sub fun R hR => ?_)
+    · simp only [big, List.mem_cons, List.not_mem_nil, or_false] at hR
+      rcases hR with rfl | rfl | rfl
+      · exact ⟨_, List.mem_cons_self, fun _ h => h⟩
+      · exact ⟨_, List.mem_cons_of_mem _ List.mem_cons_self, fun _ h => h⟩
+      · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self),
+          Region.sub_prefix (by omega_using [hwq])⟩
+    · simp only [big, List.mem_cons, List.not_mem_nil, or_false] at hR
+      rcases hR with rfl | rfl | rfl
+      · exact ⟨_, List.mem_cons_self, fun _ h => h⟩
+      · exact ⟨_, List.mem_cons_of_mem _ List.mem_cons_self, fun _ h => h⟩
+      · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self), hsubN⟩
+
 /-- What a wide loop of the mode `Mw`, on groups of `2 ^ lg` blocks of the
 mode `Mn`, needs. -/
 structure WideOk (Mn : Mode) (F : StepFn) (k : cs.Key) (Mw : Mode) (lg : Nat) : Prop where
@@ -166,147 +296,15 @@ theorem wideThen_ok {rest : Prog isa} (hw : WideOk cs Mn F k Mw lg) (hFb : Block
     StepsOk cs Mn F k (.seq (c.loopWide Mw lg) rest) := by
   intro s₂ B D n W iv xs hFx hI
   obtain ⟨hlg, hG, hstw, hstle, hpreW, hpostW, ciphB, hcompW, hB⟩ := hw
-  have hL := hFx.layout
   obtain hg : 0 < 2 ^ lg := Nat.two_pow_pos lg
-  obtain hg15 : 2 ^ lg ≤ 2 ^ 15 := Nat.pow_le_pow_right (by decide) hlg
-  obtain hbw : 0 < c.bw := by rcases hL.bw with h | h <;> omega_using [h]
-  obtain hivl : iv.length = 4 * c.bw := by
-    have e : bytesAt s₂.mem (slotA B c.chnSlot) (4 * c.bw) = iv := hI.chn
-    rw [← e]; simp [bytesAt]
-  generalize hsd : Mn.step = st at hFx hI hstw hstle hcompW hFb ⊢
-  have hst := hFx.step
-  have hN := hFx.nFit
-  have hDf := hFx.dataFit
-  -- The groups and the blocks left.
-  let g := 2 ^ lg
-  let q := n / g
-  let r := n - g * q
-  obtain hq : g * q ≤ n := Nat.mul_div_le _ _
-  obtain hnr : n = g * q + r := by omega_using [hq]
-  obtain hwq' : Mw.step * q = st * (g * q) := by rw [hstw, Nat.mul_assoc, Nat.mul_left_comm]
-  obtain hwq : Mw.step * q + st * r = st * n := by rw [hwq', ← Nat.mul_add, ← hnr]
-  obtain ⟨RW, hRW, hDW⟩ := hFx.dataIn
-  obtain coreScr : Region.Sub (coreRegion c B) (scrRegion c B) := Region.sub_prefix (by
-    have := hL.room; omega_using [this])
-  obtain chnScr : Region.Sub (chnRegion c B) (scrRegion c B) := VG.Offset.sub_base _ (by
-    obtain h1 := hL.room; have h2 := bw_le hL; simp only [Core.chnSlot]; omega_using [h1, h2])
-  -- The groups.
-  obtain hFw : Fixed c s₂ B D q Mw.step (4 * c.bw * 2 ^ lg) W n (2 ^ lg) :=
-    ⟨hFx.scr, dataW_mono hFx.dataW (by omega_using [hwq]), by omega_using [hDf, hwq],
-      hFx.dataScr.sub_left (Region.sub_prefix (by omega_using [hwq])), hN, Nat.mul_div_le _ _, hg15,
-      ⟨by rw [hstw]; exact Nat.mul_pos hg hst.1, by rw [hstw]; exact hstle⟩,
-      ⟨Nat.mul_pos (by omega_using [hbw]) hg, Nat.mul_le_mul_left _ hG⟩,
-      ⟨RW, hRW, fun a ha => hDW a (Region.sub_prefix (by omega_using [hwq]) a ha)⟩, hFx.scrIn, hL⟩
-  generalize hxw : chunksAt Mw.step s₂.mem D q = xw
-  obtain hIw : Inv cs s₂ B D q Mw.step W n (2 ^ lg) k (group st (2 ^ lg) F) iv xw 0 s₂ := by
-    refine ⟨hI.b, hI.keep, hI.rd, hI.wr, ?_, ?_, hI.ready, ?_, ?_, Frame.refl _ _⟩
-    · rw [hI.dp, Nat.mul_zero, Nat.mul_zero]
-    · rw [hI.np, Nat.mul_zero, Nat.mul_zero]
-    · simp only [hxw, List.take_zero, run, List.nil_append, List.drop_zero]
-    · rw [hI.chn]; rfl
-  obtain hxwl : xw.length = q := by rw [← hxw, chunksAt_length]
-  refine WP.seq (WP.mono (loopWide_wp cs (by omega_using [hlg]) hFw rfl rfl hB hpreW hpostW hcompW hxwl hIw)
-    fun s₃ h₃ => ?_)
-  -- The blocks left.
-  let D' := D + BitVec.ofNat 64 (Mw.step * q)
-  obtain hD'fit : D'.toNat + st * r ≤ 2 ^ 64 := by
-    show (D + BitVec.ofNat 64 (Mw.step * q)).toNat + st * r ≤ 2 ^ 64
-    have := D.isLt
-    rw [VG.Offset.toNat_add_ofNat]; omega_using [hDf, hwq, this]
-  obtain hsubN : Region.Sub (dataRegion D' st r) (dataRegion D st n) := VG.Offset.sub_base _ (by omega_using [hwq])
-  obtain hFn : Fixed c s₃ B D' r st (4 * c.bw) W r 1 :=
-    ⟨⟨by rw [h₃.wr]; exact hFx.scr.wr, hFx.scr.fit⟩, by rw [h₃.wr]; exact dataW_shift hFx.dataW (by omega_using [hwq]),
-      hD'fit, hFx.dataScr.sub_left hsubN, by omega_using [hN], by omega_using [], by decide, hst,
-      ⟨by omega_using [hbw], Nat.le_trans (Nat.le_of_eq (Nat.mul_one _).symm) (Nat.mul_le_mul_left _ hL.G_pos)⟩,
-      ⟨RW, hRW, fun a ha => hDW a (hsubN a ha)⟩, hFx.scrIn, hL⟩
-  generalize hxn : chunksAt st s₃.mem D' r = xn
-  obtain hIn : Inv cs s₃ B D' r st W r 1 k F (run (group st (2 ^ lg) F) iv xw).2 xn 0 s₃ := by
-    refine ⟨h₃.b, fun _ _ _ _ => rfl, rfl, rfl, ?_, ?_, h₃.ready, ?_, ?_, Frame.refl _ _⟩
-    · rw [h₃.dp, Nat.mul_zero, BitVec.add_zero]
-    · rw [h₃.np, Nat.mul_zero, Nat.sub_zero]
-    · simp only [hxn, List.take_zero, run, List.nil_append, List.drop_zero]
-    · show bytesAt s₃.mem (slotA B c.chnSlot) (4 * c.bw) = _
-      rw [h₃.chn, List.take_of_length_le (by omega_using [hxwl])]; rfl
-  obtain hxnl : xn.length = r := by rw [← hxn, chunksAt_length]
-  subst hsd
-  refine WP.mono (hrest hFn hIn) fun s₄ d₄ => ?_
-  obtain d₃ := h₃.done hxwl
-  -- How the data split.
-  obtain hdis₃ : ∀ R ∈ big c B D q Mw.step, Region.Disjoint (dataRegion D' Mn.step r) R := by
-    intro R hR
-    simp only [big, List.mem_cons, List.not_mem_nil, or_false] at hR
-    rcases hR with rfl | rfl | rfl
-    · exact (hFx.dataScr.sub_left hsubN).sub_right coreScr
-    · exact (hFx.dataScr.sub_left hsubN).sub_right chnScr
-    · exact (VG.Offset.disjoint_base _ (Nat.le_refl _) (by omega_using [hDf, hwq]))
-  obtain hdis₄ : ∀ R ∈ big c B D' r Mn.step, Region.Disjoint (dataRegion D Mn.step (g * q)) R := by
-    intro R hR
-    simp only [big, List.mem_cons, List.not_mem_nil, or_false] at hR
-    obtain hpre' : Region.Sub (dataRegion D Mn.step (g * q)) (dataRegion D Mn.step n) :=
-      Region.sub_prefix (by omega_using [hwq, hwq'])
-    rcases hR with rfl | rfl | rfl
-    · exact (hFx.dataScr.sub_left hpre').sub_right coreScr
-    · exact (hFx.dataScr.sub_left hpre').sub_right chnScr
-    · show Region.Disjoint ⟨D, Mn.step * (g * q)⟩ ⟨D + BitVec.ofNat 64 (Mw.step * q), Mn.step * r⟩
-      rw [hwq']
-      exact VG.Offset.base_disjoint _ (Nat.le_refl _) (by omega_using [hDf, hwq, hwq'])
-  obtain hsplit : ∀ m : Mem, chunksAt Mn.step m D n = chunksAt Mn.step m D (g * q) ++ chunksAt Mn.step m D' r :=
-    fun m => by
-      show _ = _ ++ chunksAt Mn.step m (D + BitVec.ofNat 64 (Mw.step * q)) r
-      rw [hnr, chunksAt_add, hwq']
-  obtain hgroup : ∀ m : Mem, chunksAt Mn.step m D (g * q) = (chunksAt Mw.step m D q).flatMap (split Mn.step g) :=
-    fun m => by rw [chunksAt_group, hstw]
-  obtain hlen : ∀ x ∈ xw, x.length = g * Mn.step := fun x hx => by
-    rw [← hxw] at hx
-    simp only [chunksAt, List.mem_map, List.mem_range] at hx
-    obtain ⟨_, _, rfl⟩ := hx
-    simp only [bytesAt, List.length_map, List.length_range, hstw]; rfl
-  obtain ⟨rg1, rg2⟩ := run_group_blocks hFb iv xw hivl hlen
-  -- The inputs: the groups' blocks, then the blocks left.
-  obtain hxs' : xs = xw.flatMap (split Mn.step g) ++ xn := by
-    have e := hI.data
-    simp only [List.take_zero, run, List.nil_append, List.drop_zero] at e
-    rw [← e, hsplit, hgroup, hxw, ← hxn,
-      chunksAt_frame h₃.frame hdis₃ (by omega_using [hD'fit])]
-  obtain hrun := run_append F iv (xw.flatMap (split Mn.step g)) xn
-  rw [← rg2] at hrun
-  refine ⟨d₄.b, fun r' hr h3 h2 => by rw [d₄.keep r' hr h3 h2, d₃.keep r' hr h3 h2], by rw [d₄.rd, d₃.rd],
-    by rw [d₄.wr, d₃.wr], ?_, ?_, ?_⟩
-  · rw [hxs', hrun, hsplit, d₄.data, chunksAt_frame d₄.frame hdis₄ (by omega_using [hDf, hwq, hwq']), hgroup,
-      d₃.data, rg1]
-  · have e₄ : bytesAt s₄.mem (slotA B c.chnSlot) (4 * c.bw) = _ := d₄.chn
-    rw [hxs', hrun, e₄]
-  · refine (d₃.frame.sub fun R hR => ?_).trans (d₄.frame.sub fun R hR => ?_)
-    · simp only [big, List.mem_cons, List.not_mem_nil, or_false] at hR
-      rcases hR with rfl | rfl | rfl
-      · exact ⟨_, List.mem_cons_self, fun _ h => h⟩
-      · exact ⟨_, List.mem_cons_of_mem _ List.mem_cons_self, fun _ h => h⟩
-      · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self),
-          Region.sub_prefix (by omega_using [hwq])⟩
-    · simp only [big, List.mem_cons, List.not_mem_nil, or_false] at hR
-      rcases hR with rfl | rfl | rfl
-      · exact ⟨_, List.mem_cons_self, fun _ h => h⟩
-      · exact ⟨_, List.mem_cons_of_mem _ List.mem_cons_self, fun _ h => h⟩
-      · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self), hsubN⟩
-
-/-- The wide loops of `levels`, then `rest`. -/
-theorem levels_ok {wide : Nat → Mode} {lgs : List Nat} {rest : Prog isa}
-    (hw : ∀ lg ∈ lgs, WideOk cs Mn F k (wide (2 ^ lg)) lg) (hFb : Blockwise F Mn.step (4 * c.bw))
-    (hrest : StepsOk cs Mn F k rest) : StepsOk cs Mn F k (c.levels wide lgs rest) := by
-  induction lgs with
-  | nil => exact hrest
-  | cons lg lgs ih =>
-    exact wideThen_ok cs (hw lg List.mem_cons_self) hFb (ih fun l hl => hw l (List.mem_cons_of_mem _ hl))
-
-/-- The loops of `seqLevelsWith`: the levels' groups, then the blocks left on
-`c.withOne one`. -/
-theorem levelsWith_loops {wide : Nat → Mode} {lgs : List Nat} (hone : OneOk cs one)
-    (hw : ∀ lg ∈ lgs, WideOk cs Mn F k (wide (2 ^ lg)) lg) (hFb : Blockwise F Mn.step (4 * c.bw))
-    (hpre : ∀ o ∈ Mn.pre, o.InBounds (lens c Mn.step (4 * c.bw)))
-    (hpost : ∀ o ∈ Mn.post, o.InBounds (lens c Mn.step (4 * c.bw)))
-    (hcomp : Computes Mn (4 * c.bw) (cs.cipher k) F) :
-    LoopsOk cs Mn F s₀ k (c.levels wide lgs ((c.withOne one).steps Mn)) := fun _ hFx hI =>
-  levels_ok cs hw hFb (stepsOne_ok cs hone hpre hpost hcomp) hFx hI
+  obtain hq : 2 ^ lg * (n / 2 ^ lg) ≤ n := Nat.mul_div_le _ _
+  obtain ⟨hFw, hIw⟩ := group_start cs (q := n / 2 ^ lg) hFx hI hg hG (Nat.pow_le_pow_right (by decide) hlg) hstle hq
+  rw [← hstw] at hFw hIw
+  refine WP.seq (WP.mono (loopWide_wp cs (by omega_using [hlg]) hFw rfl rfl hB hpreW hpostW hcompW
+    (chunksAt_length _ _ _ _) hIw) fun s₃ h₃ => ?_)
+  rw [hstw] at h₃
+  obtain ⟨D', iv', xn, hFn, hIn, hd⟩ := groups_rest cs hFx hI hFb hq rfl h₃
+  exact WP.mono (hrest hFn hIn) hd
 
 /-- The loops of `seq2With`: the groups, then the blocks left on `c.withOne one`. -/
 theorem wideStepsWith_ok (hone : OneOk cs one) (hlg : lg ≤ 15) (hG : 2 ^ lg ≤ c.G) (hstw : Mw.step = 2 ^ lg * Mn.step)
@@ -320,11 +318,8 @@ theorem wideStepsWith_ok (hone : OneOk cs one) (hlg : lg ≤ 15) (hG : 2 ^ lg �
     (hpost : ∀ o ∈ Mn.post, o.InBounds (lens c Mn.step (4 * c.bw)))
     (hcomp : Computes Mn (4 * c.bw) (cs.cipher k) F) :
     LoopsOk cs Mn F s₀ k (.seq (c.loopWide Mw lg) ((c.withOne one).steps Mn)) :=
-  levelsWith_loops cs (wide := fun _ => Mw) (lgs := [lg]) hone
-    (fun l hl => by
-      obtain rfl : l = lg := List.mem_singleton.mp hl
-      exact ⟨hlg, hG, hstw, hstle, hpreW, hpostW, ⟨ciphB, hcompW, hB⟩⟩)
-    hFb hpre hpost hcomp
+  fun _ hFx hI => wideThen_ok cs ⟨hlg, hG, hstw, hstle, hpreW, hpostW, ⟨ciphB, hcompW, hB⟩⟩ hFb
+    (stepsOne_ok cs hone hpre hpost hcomp) hFx hI
 
 end
 
@@ -365,27 +360,22 @@ theorem cfbDecWide_ok (hlg : lg ≤ 15) (hG : 2 ^ lg ≤ c.G) (hstle : 2 ^ lg * 
     (2 ^ lg) (lens_wide _ _ (by decide)) (lens_wide _ _ (by decide)) (by simp [lens])
   exact ⟨hlg, hG, rfl, hstle, hw1, hw2, ⟨_, cfbDecWide_computes (cs.cipher_len k) _, bufCipher_blocks hG⟩⟩
 
-/-- What a level of `lgs` needs: groups of at most `G` blocks, of at most
-`2 ^ 15` bytes. -/
-abbrev LevelsFit (c : Core) (lgs : List Nat) : Prop :=
-  ∀ lg ∈ lgs, lg ≤ 15 ∧ 2 ^ lg ≤ c.G ∧ 2 ^ lg * (4 * c.bw) < 2 ^ 15
-
-theorem cbcDecLevelsWith_loops {one : Prog isa} {lgs : List Nat} (hone : OneOk cs one) (hfit : LevelsFit c lgs) :
-    LoopsOk cs (Mode.cbcDecChained c.bw) (cbcDecF (cs.cipher k)) s₀ k
-      (c.levels (Mode.cbcDecWide c.bw) lgs ((c.withOne one).steps (Mode.cbcDecChained c.bw))) := by
+/-- The narrow steps of CBC decryption on `c.withOne one`. -/
+theorem cbcDecOne_ok {one : Prog isa} (hone : OneOk cs one) :
+    StepsOk cs (Mode.cbcDecChained c.bw) (cbcDecF (cs.cipher k)) k
+      ((c.withOne one).steps (Mode.cbcDecChained c.bw)) := by
   obtain b := blk_bounds (c := c) (st := (Mode.cbcDecChained c.bw).step) rfl
-  exact levelsWith_loops cs hone (fun lg hl => cbcDecWide_ok cs (hfit lg hl).1 (hfit lg hl).2.1 (hfit lg hl).2.2)
-    (cbcDecF_blockwise (cs.cipher_len k)) (copyBlk_inBounds (b _) (b _))
+  exact stepsOne_ok cs hone (copyBlk_inBounds (b _) (b _))
     (append_ok (append_ok (xorBlk_inBounds (b _) (b _) (b _)) (copyBlk_inBounds (b _) (b _)))
       (copyBlk_inBounds (b _) (b _)))
     (cbcDecChained_computes (cs.cipher_len k))
 
-theorem cfbDecLevelsWith_loops {one : Prog isa} {lgs : List Nat} (hone : OneOk cs one) (hfit : LevelsFit c lgs) :
-    LoopsOk cs (Mode.cfbDecEarly c.bw) (cfbDecF (cs.cipher k)) s₀ k
-      (c.levels (Mode.cfbDecWide c.bw) lgs ((c.withOne one).steps (Mode.cfbDecEarly c.bw))) := by
+/-- The narrow steps of CFB decryption on `c.withOne one`. -/
+theorem cfbDecOne_ok {one : Prog isa} (hone : OneOk cs one) :
+    StepsOk cs (Mode.cfbDecEarly c.bw) (cfbDecF (cs.cipher k)) k
+      ((c.withOne one).steps (Mode.cfbDecEarly c.bw)) := by
   obtain b := blk_bounds (c := c) (st := (Mode.cfbDecEarly c.bw).step) rfl
-  exact levelsWith_loops cs hone (fun lg hl => cfbDecWide_ok cs (hfit lg hl).1 (hfit lg hl).2.1 (hfit lg hl).2.2)
-    (cfbDecF_blockwise (cs.cipher_len k))
+  exact stepsOne_ok cs hone
     (append_ok (copyBlk_inBounds (b _) (b _)) (copyBlk_inBounds (b _) (b _))) (xorBlk_inBounds (b _) (b _) (b _))
     (cfbDecEarly_computes (cs.cipher_len k))
 
@@ -393,15 +383,15 @@ theorem cbcDecWideWith_loops {one : Prog isa} (hone : OneOk cs one) (hlg : lg �
     (hstle : 2 ^ lg * (4 * c.bw) < 2 ^ 15) :
     LoopsOk cs (Mode.cbcDecChained c.bw) (cbcDecF (cs.cipher k)) s₀ k
       (.seq (c.loopWide (Mode.cbcDecWide c.bw (2 ^ lg)) lg) ((c.withOne one).steps (Mode.cbcDecChained c.bw))) :=
-  cbcDecLevelsWith_loops cs (lgs := [lg]) hone fun _ h => by
-    obtain rfl := List.mem_singleton.mp h; exact ⟨hlg, hG, hstle⟩
+  fun _ hFx hI => wideThen_ok cs (cbcDecWide_ok cs hlg hG hstle) (cbcDecF_blockwise (cs.cipher_len k))
+    (cbcDecOne_ok cs hone) hFx hI
 
 theorem cfbDecWideWith_loops {one : Prog isa} (hone : OneOk cs one) (hlg : lg ≤ 15) (hG : 2 ^ lg ≤ c.G)
     (hstle : 2 ^ lg * (4 * c.bw) < 2 ^ 15) :
     LoopsOk cs (Mode.cfbDecEarly c.bw) (cfbDecF (cs.cipher k)) s₀ k
       (.seq (c.loopWide (Mode.cfbDecWide c.bw (2 ^ lg)) lg) ((c.withOne one).steps (Mode.cfbDecEarly c.bw))) :=
-  cfbDecLevelsWith_loops cs (lgs := [lg]) hone fun _ h => by
-    obtain rfl := List.mem_singleton.mp h; exact ⟨hlg, hG, hstle⟩
+  fun _ hFx hI => wideThen_ok cs (cfbDecWide_ok cs hlg hG hstle) (cfbDecF_blockwise (cs.cipher_len k))
+    (cfbDecOne_ok cs hone) hFx hI
 
 /-- CBC decryption, `2 ^ lg` blocks at a time. -/
 theorem cbcDecWide_wp (hlg : lg ≤ 15) (hG : 2 ^ lg ≤ c.G) (hstle : 2 ^ lg * (4 * c.bw) < 2 ^ 15)
@@ -447,30 +437,6 @@ theorem cfbDecWideWith_wp {one : Prog isa} (hone : OneOk cs one) (hlg : lg ≤ 1
       bytesAt s'.mem (P s₀) (4 * c.bw) = Spec.Cbc.next (iv0 c s₀) (blocks0 (c := c) s₀) ∧
       Changes c (Mode.cfbDecEarly c.bw) s₀ s' :=
   WP.mono (seqWith_changes_wp cs hp (cfbDecWideWith_loops cs hone hlg hG hstle) hk) fun s' ⟨h1, h2, h3, h4⟩ =>
-    ⟨h1, h2.trans (by rw [(cfbDec_run _ _ _).1]; rfl), by rw [h3 rfl, (cfbDec_run _ _ _).2]; rfl, h4⟩
-
-/-- CBC decryption, by groups of `2 ^ lg` blocks for each `lg` of `lgs` in
-turn, then the blocks left by `one`. -/
-theorem cbcDecLevelsWith_wp {one : Prog isa} {lgs : List Nat} (hone : OneOk cs one) (hfit : LevelsFit c lgs)
-    (hp : SeqPre c (Mode.cbcDecChained c.bw) s₀) (hk : cs.KeyArgs s₀ (wrs0 c (Mode.cbcDecChained c.bw) s₀) k) :
-    WP isa (c.seqLevelsWith one (Mode.cbcDecWide c.bw) lgs (Mode.cbcDecChained c.bw)) s₀ fun s' =>
-      abiPreserved s₀ s' ∧
-      chunksAt (4 * c.bw) s'.mem (Dp s₀) (N s₀) = Spec.Cbc.decrypt (cs.cipher k) (iv0 c s₀) (blocks0 (c := c) s₀) ∧
-      bytesAt s'.mem (P s₀) (4 * c.bw) = Spec.Cbc.next (iv0 c s₀) (blocks0 (c := c) s₀) ∧
-      Changes c (Mode.cbcDecChained c.bw) s₀ s' :=
-  WP.mono (seqWith_changes_wp cs hp (cbcDecLevelsWith_loops cs hone hfit) hk) fun s' ⟨h1, h2, h3, h4⟩ =>
-    ⟨h1, h2.trans (by rw [decrypt_run]; rfl), by rw [h3 rfl, decrypt_run_next]; rfl, h4⟩
-
-/-- CFB decryption, by groups of `2 ^ lg` blocks for each `lg` of `lgs` in
-turn, then the blocks left by `one`. -/
-theorem cfbDecLevelsWith_wp {one : Prog isa} {lgs : List Nat} (hone : OneOk cs one) (hfit : LevelsFit c lgs)
-    (hp : SeqPre c (Mode.cfbDecEarly c.bw) s₀) (hk : cs.KeyArgs s₀ (wrs0 c (Mode.cfbDecEarly c.bw) s₀) k) :
-    WP isa (c.seqLevelsWith one (Mode.cfbDecWide c.bw) lgs (Mode.cfbDecEarly c.bw)) s₀ fun s' =>
-      abiPreserved s₀ s' ∧
-      chunksAt (4 * c.bw) s'.mem (Dp s₀) (N s₀) = Spec.Cfb.decrypt (cs.cipher k) (iv0 c s₀) (blocks0 (c := c) s₀) ∧
-      bytesAt s'.mem (P s₀) (4 * c.bw) = Spec.Cbc.next (iv0 c s₀) (blocks0 (c := c) s₀) ∧
-      Changes c (Mode.cfbDecEarly c.bw) s₀ s' :=
-  WP.mono (seqWith_changes_wp cs hp (cfbDecLevelsWith_loops cs hone hfit) hk) fun s' ⟨h1, h2, h3, h4⟩ =>
     ⟨h1, h2.trans (by rw [(cfbDec_run _ _ _).1]; rfl), by rw [h3 rfl, (cfbDec_run _ _ _).2]; rfl, h4⟩
 
 /-! ## Counter mode -/
