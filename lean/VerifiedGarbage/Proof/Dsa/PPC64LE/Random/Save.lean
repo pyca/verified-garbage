@@ -188,7 +188,7 @@ theorem randomSign_implies : rsContract.Implies (Spec.Dsa.randomSignPrevalidated
 
 /-- A state that meets `vg_dsa_sign_random_prevalidated`'s contract with the stack its frame record
 and the copies of its stack arguments take (`framedArgs`). -/
-theorem randomSignPrevalidatedArgsSat : ∃ s, (Spec.Dsa.randomSignPrevalidatedContract abi 504).pre s := by
+theorem randomSignPrevalidatedArgsSat : ∃ s, (Spec.Dsa.randomSignPrevalidatedContract abi 584).pre s := by
   have hv : Spec.Dsa.validatePrivateKeyBytes 128 20 (Spec.Rsa.bytesAt rsSatState.mem 0x1000 424) = true := by
     rw [rsSat_key]; exact VG.Proof.Dsa.validPrivateKeyWitness_valid
   refine ⟨rsSatState, ?_⟩

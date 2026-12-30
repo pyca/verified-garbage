@@ -73,8 +73,11 @@ b 213f
 213:
 .base64 "//8xOgAAMSg="
 bne %cr0, 211b
-.base64 "IACG6aYDiH0AAMbpCADm6RAABuoYACbqIACBOQAAADgAAAz4CAAM+BAADPgYAAz4IAAM+CgADPhQACE4AAAAOAAAYDgAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDnEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKEcRcaxHEZIwRxGytEcR0zhHEfO8RxIQQEsSMMRIgACE4IACATg==""#,
+.base64 "IACG6aYDiH0AAMbpCADm6RAABuoYACbqIACBOQAAADgAAAz4CAAM+BAADPgYAAz4IAAM+CgADPhQACE4pgKIfA=="
+bl {vg_clear_all_0}
+.base64 "pgOIfAAAgDgAAGA4IAAhOCAAgE4=""#,
         vg_blowfish_encrypt_block = sym super::blowfish::vg_blowfish_encrypt_block::vg_blowfish_encrypt_block,
+        vg_clear_all_0 = sym super::aes_cfb::vg_clear_all_0::vg_clear_all_0,
         VG_BLOWFISH_INIT = sym super::consts::VG_BLOWFISH_INIT,
     )
 }
@@ -90,7 +93,7 @@ bne %cr0, 211b
 /// * `schedule` must be valid for reads of 4168 bytes.
 /// * `data` must be valid for reads and writes of `8 * n` bytes.
 /// * `data` must not overlap `schedule` (distinct Rust objects never do).
-/// * Neither `schedule` nor `data` may overlap the 344 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
+/// * Neither `schedule` nor `data` may overlap the 440 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_blowfish_ecb_encrypt(schedule: *const [u8; 4168], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
@@ -102,8 +105,11 @@ bl {vg_blowfish_encrypt_block}
 .base64 "LAWQfAQAkDksBax8CAAQOv//MToAADEo"
 bne %cr0, 21b
 20:
-.base64 "IACG6aYDiH0AAMbpCADm6RAABuoYACbqIACBOQAAADgAAAz4CAAM+BAADPgYAAz4IAEhOAAAADjh/iH4IACBOQAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAAz4iAAM+JAADPiYAAz4oAAM+KgADPiwAAz4uAAM+MAADPjIAAz40AAM+NgADPjgAAz46AAM+PAADPj4AAz4IAEhOAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAOcQEABDEDCEQxBRCEMQcYxDEJIQQxCylEMQ0xhDEPOcQxEQIEcRMKRHEVEoRxFxrEcRkjBHEbK0RxHTOEcR87xHEhBASxIwxEiAAITggAIBO""#,
+.base64 "IACG6aYDiH0AAMbpCADm6RAABuoYACbqIACBOQAAADgAAAz4CAAM+BAADPgYAAz4IAEhOKYCiHw="
+bl {vg_clear_all_384}
+.base64 "pgOIfAAAgDgAAGA4IAAhOCAAgE4=""#,
         vg_blowfish_encrypt_block = sym super::blowfish::vg_blowfish_encrypt_block::vg_blowfish_encrypt_block,
+        vg_clear_all_384 = sym super::aes_ocb::vg_clear_all_384::vg_clear_all_384,
     )
 }
 
@@ -118,7 +124,7 @@ bne %cr0, 21b
 /// * `schedule` must be valid for reads of 4168 bytes.
 /// * `data` must be valid for reads and writes of `8 * n` bytes.
 /// * `data` must not overlap `schedule` (distinct Rust objects never do).
-/// * Neither `schedule` nor `data` may overlap the 344 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
+/// * Neither `schedule` nor `data` may overlap the 440 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_blowfish_ecb_decrypt(schedule: *const [u8; 4168], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
@@ -130,8 +136,11 @@ bl {vg_blowfish_decrypt_block}
 .base64 "LAWQfAQAkDksBax8CAAQOv//MToAADEo"
 bne %cr0, 21b
 20:
-.base64 "IACG6aYDiH0AAMbpCADm6RAABuoYACbqIACBOQAAADgAAAz4CAAM+BAADPgYAAz4IAEhOAAAADjh/iH4IACBOQAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAAz4iAAM+JAADPiYAAz4oAAM+KgADPiwAAz4uAAM+MAADPjIAAz40AAM+NgADPjgAAz46AAM+PAADPj4AAz4IAEhOAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAOcQEABDEDCEQxBRCEMQcYxDEJIQQxCylEMQ0xhDEPOcQxEQIEcRMKRHEVEoRxFxrEcRkjBHEbK0RxHTOEcR87xHEhBASxIwxEiAAITggAIBO""#,
+.base64 "IACG6aYDiH0AAMbpCADm6RAABuoYACbqIACBOQAAADgAAAz4CAAM+BAADPgYAAz4IAEhOKYCiHw="
+bl {vg_clear_all_384}
+.base64 "pgOIfAAAgDgAAGA4IAAhOCAAgE4=""#,
         vg_blowfish_decrypt_block = sym super::blowfish::vg_blowfish_decrypt_block::vg_blowfish_decrypt_block,
+        vg_clear_all_384 = sym super::aes_ocb::vg_clear_all_384::vg_clear_all_384,
     )
 }
 

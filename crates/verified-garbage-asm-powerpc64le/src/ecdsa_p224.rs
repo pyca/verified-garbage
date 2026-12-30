@@ -164,7 +164,9 @@ bl {vg_p224_mul_mod_p}
 bl {vg_p224_mul_mod_n}
 .base64 "QAWAOAAFoDggBcA4"
 bl {vg_p224_sub_mod_n}
-.base64 "QAKj6EgCg+h4I6V8UAKD6HgjpXxYAoPoeCOlfAAAgDhQIIV8eCuEfOAPhHgAAKA4UCikfMAFg+g4KIR8wAWD+EAFo+hIBYPoeCOlfFAFg+h4I6V8WAWD6HgjpXwAAIA4UCCFfHgrhHzgD4R4AACgOFAopHwAAIA4UCClfP//pTjABYPoOCiEfMAFg/jABUPpAQCAODggRH0QAAPopgMIfAAAw+kIAOPreCODfHAAITgAAAA4kf8h+CAAgTkAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4cAAhOMYHY3giAGN4AACAOAAAoDgAAMA4AADgOAAAADkAACA5AABAOQAAYDkAAIA5FAAAfMQEABDEDCEQxBRCEMQcYxDEJIQQxCylEMSUUhLEnHMSIAAhOCAAgE4=""#,
+.base64 "QAKj6EgCg+h4I6V8UAKD6HgjpXxYAoPoeCOlfAAAgDhQIIV8eCuEfOAPhHgAAKA4UCikfMAFg+g4KIR8wAWD+EAFo+hIBYPoeCOlfFAFg+h4I6V8WAWD6HgjpXwAAIA4UCCFfHgrhHzgD4R4AACgOFAopHwAAIA4UCClfP//pTjABYPoOCiEfMAFg/jABUPpAQCAODggRH0QAAPopgMIfAAAw+kIAOPreCODfHAAITimAoh8"
+bl {vg_clear_all_112}
+.base64 "pgOIfAAAgDjGB2N4IgBjeCAAITggAIBO""#,
         vg_ec4_check_peer = sym super::ec_brainpoolp224r1_compressed::vg_ec4_check_peer::vg_ec4_check_peer,
         vg_p224_validate = sym super::ec_p224_compressed::vg_p224_validate::vg_p224_validate,
         vg_ec4_check_k = sym super::ecdsa_brainpoolp224r1::vg_ec4_check_k::vg_ec4_check_k,
@@ -178,6 +180,7 @@ bl {vg_p224_sub_mod_n}
         vg_p224_sub_mod_p = sym super::ec_p224::vg_p224_sub_mod_p::vg_p224_sub_mod_p,
         vg_p224_inv_mod_p = sym super::ec_p224::vg_p224_inv_mod_p::vg_p224_inv_mod_p,
         vg_p224_sub_mod_n = sym super::ecdsa_p224::vg_p224_sub_mod_n::vg_p224_sub_mod_n,
+        vg_clear_all_112 = sym super::aes_cbc::vg_clear_all_112::vg_clear_all_112,
         VG_P224_FRAME_CONSTS = sym super::consts::VG_P224_FRAME_CONSTS,
     )
 }
@@ -199,7 +202,7 @@ bl {vg_p224_sub_mod_n}
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `hmac` is a table of HMAC over the hash function of the digest, which RFC 6979 uses: the one of `VG.Spec.Mgf1.hashes` at the index in its first word of data (the HMAC tables of this crate, `fn_tables`, say which they name).
 /// * `out` and `scratch` must not overlap each other, `d`, `digest` or `hmac` (distinct Rust objects never do).
-/// * None of `out`, `d`, `digest`, `scratch` and `hmac` may overlap the 840 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `d`, `digest`, `scratch` and `hmac` may overlap the 1016 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 /// * `hmac` must be the `as_ptr()` of one of the `Hmac` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ecdsa_p224_sign(out: *mut [u8; 56], d: *const [u8; 28], digest: *const u8, digest_len: usize, scratch: *mut [u64; 1024], hmac: *const [usize; 6]) -> u32 {
@@ -265,8 +268,11 @@ bne %cr0, 213b
 214:
 .base64 "AADEmAEAhDj//6U4AAAlKA=="
 bne %cr0, 214b
-.base64 "UAIhOCAAAegwACE4pgMIfAAAADjx/CH4IACBOQAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfAAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAAz4iAAM+JAADPiYAAz4oAAM+KgADPiwAAz4uAAM+MAADPjIAAz40AAM+NgADPjgAAz46AAM+BADITjGB2N4IgBjeAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAORQAAHzEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKEcRcaxHEZIwRxGytEcR0zhHEfO8RxIQQEsSMMRLElFISxJxzEtAEAPDQDCHw0BRC8NAcY/DQJITw0Cyl8NA0xvDQPOfw0EQI8dBMKfHQVErx0Fxr8dBkjPHQbK3xIAAhOCAAgE4=""#,
+.base64 "UAIhOCAAAegwACE4pgMIfKYCiHw="
+bl {vg_clear_all_960}
+.base64 "pgOIfAAAgDjGB2N4IgBjeCAAITggAIBO""#,
         vg_ecdsa_p224_sign_k = sym super::ecdsa_p224::vg_ecdsa_p224_sign_k::vg_ecdsa_p224_sign_k,
+        vg_clear_all_960 = sym super::chacha20poly1305::vg_clear_all_960::vg_clear_all_960,
     )
 }
 

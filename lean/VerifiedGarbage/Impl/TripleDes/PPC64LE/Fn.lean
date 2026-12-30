@@ -1,7 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.Frame.PPC64LE
-public import VerifiedGarbage.Impl.Scrub.PPC64LE
+public import VerifiedGarbage.Impl.Scrub.PPC64LE.ClearAll
 public import VerifiedGarbage.Impl.StackScratch.PPC64LE
 public import VerifiedGarbage.Impl.TripleDes.PPC64LE.Bitsliced
 public import VerifiedGarbage.Impl.TripleDes.PPC64LE.ExpandKey
@@ -11,11 +11,12 @@ public import VerifiedGarbage.Impl.TripleDes.PPC64LE.Modes
 /-!
 # TripleDes on PPC64LE: the functions as emitted
 
-Each function followed by its cleanup (`Impl.Scrub.PPC64LE.scrubAll`): the
-result's bits, the bytes of stack its frames use, which the cleanup zeroes
-(none for a function that wipes its own frame before it releases it), and the
-volatile registers it writes, which the cleanup clears, so that it returns
-without secret residue (`Proof/TripleDes/PPC64LE/Scrub.lean`).
+Each function followed by its cleanup (`Impl.Scrub.PPC64LE.scrubAllShared`, or
+`scrubAll` where a call would save little): the result's bits, and the bytes
+of stack its frames use or a few more, which the cleanup zeroes (none for a
+function that wipes its own frame before it releases it). The cleanup also
+clears the volatile registers, so that the function returns without secret
+residue (`Proof/TripleDes/PPC64LE/Scrub.lean`).
 -/
 
 @[expose] public section
@@ -25,7 +26,7 @@ namespace VG.Impl.TripleDes.PPC64LE.Fn
 open VG.Impl.Frame.PPC64LE (framed)
 
 open VG.PPC64LE
-open VG.Impl.Scrub.PPC64LE (scrubAll)
+open VG.Impl.Scrub.PPC64LE (scrubAll scrubAllShared)
 
 /-- `vg_triple_des_expand_key`, as emitted. -/
 def expandKey : Prog isa :=
@@ -34,62 +35,62 @@ def expandKey : Prog isa :=
 
 /-- `vg_triple_des_ecb_encrypt`, as emitted. -/
 def ecbEncrypt : Prog isa :=
-  framed (scrubAll 0 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
+  framed (scrubAllShared 0 0
     (Impl.StackScratch.PPC64LE.withStackScratchWiped 1056 .r6 128 Impl.TripleDes.PPC64LE.Bitslice.encrypt))
 
 /-- `vg_triple_des_ecb_decrypt`, as emitted. -/
 def ecbDecrypt : Prog isa :=
-  framed (scrubAll 0 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
+  framed (scrubAllShared 0 0
     (Impl.StackScratch.PPC64LE.withStackScratchWiped 1056 .r6 128 Impl.TripleDes.PPC64LE.Bitslice.decrypt))
 
 /-- `vg_triple_des_cbc_encrypt_chained`, as emitted. -/
 def cbcEncryptChained : Prog isa :=
-  framed (scrubAll 0 0 ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
+  framed (scrubAllShared 0 0
     (Impl.StackScratch.PPC64LE.withStackScratchWiped 608 .r7 72 Impl.TripleDes.PPC64LE.cbcEncryptChained))
 
 /-- `vg_triple_des_cbc_decrypt_chained`, as emitted. -/
 def cbcDecryptChained : Prog isa :=
-  framed (scrubAll 0 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
+  framed (scrubAllShared 0 0
     (Impl.StackScratch.PPC64LE.withStackScratchWiped 1632 .r7 200 Impl.TripleDes.PPC64LE.cbcDecryptChained))
 
 /-- `vg_triple_des_cfb64_encrypt`, as emitted. -/
 def cfbEncrypt : Prog isa :=
-  framed (scrubAll 0 0 ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
+  framed (scrubAllShared 0 0
     (Impl.StackScratch.PPC64LE.withStackScratchWiped 608 .r7 72 Impl.TripleDes.PPC64LE.cfbEncrypt))
 
 /-- `vg_triple_des_cfb64_decrypt`, as emitted. -/
 def cfbDecrypt : Prog isa :=
-  framed (scrubAll 0 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
+  framed (scrubAllShared 0 0
     (Impl.StackScratch.PPC64LE.withStackScratchWiped 1632 .r7 200 Impl.TripleDes.PPC64LE.cfbDecrypt))
 
 /-- `vg_triple_des_cfb64_encrypt_final`, as emitted. -/
 def cfbEncryptFinal : Prog isa :=
-  framed (scrubAll 0 0 ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
+  framed (scrubAllShared 0 0
     (Impl.StackScratch.PPC64LE.withStackScratchWiped 608 .r7 72 Impl.TripleDes.PPC64LE.cfbEncryptFinal))
 
 /-- `vg_triple_des_cfb64_decrypt_final`, as emitted. -/
 def cfbDecryptFinal : Prog isa :=
-  framed (scrubAll 0 0 ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
+  framed (scrubAllShared 0 0
     (Impl.StackScratch.PPC64LE.withStackScratchWiped 608 .r7 72 Impl.TripleDes.PPC64LE.cfbDecryptFinal))
 
 /-- `vg_triple_des_cfb8_encrypt`, as emitted. -/
 def cfb8Encrypt : Prog isa :=
-  framed (scrubAll 0 0 ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
+  framed (scrubAllShared 0 0
     (Impl.StackScratch.PPC64LE.withStackScratchWiped 608 .r7 72 Impl.TripleDes.PPC64LE.cfb8Encrypt))
 
 /-- `vg_triple_des_cfb8_decrypt`, as emitted. -/
 def cfb8Decrypt : Prog isa :=
-  framed (scrubAll 0 0 ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
+  framed (scrubAllShared 0 0
     (Impl.StackScratch.PPC64LE.withStackScratchWiped 608 .r7 72 Impl.TripleDes.PPC64LE.cfb8Decrypt))
 
 /-- `vg_triple_des_ofb`, as emitted. -/
 def ofb : Prog isa :=
-  framed (scrubAll 0 0 ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
+  framed (scrubAllShared 0 0
     (Impl.StackScratch.PPC64LE.withStackScratchWiped 608 .r7 72 Impl.TripleDes.PPC64LE.ofb))
 
 /-- `vg_triple_des_ofb_final`, as emitted. -/
 def ofbFinal : Prog isa :=
-  framed (scrubAll 0 0 ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
+  framed (scrubAllShared 0 0
     (Impl.StackScratch.PPC64LE.withStackScratchWiped 608 .r7 72 Impl.TripleDes.PPC64LE.ofbFinal))
 
 end VG.Impl.TripleDes.PPC64LE.Fn

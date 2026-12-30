@@ -10,16 +10,16 @@ public import VerifiedGarbage.Impl.Dsa.PPC64LE.ProbablePrime
 public import VerifiedGarbage.Impl.Dsa.PPC64LE.Prevalidated
 public import VerifiedGarbage.Impl.Dsa.PPC64LE.PrevalidatedSign
 public import VerifiedGarbage.Impl.Dsa.PPC64LE.RandomSign
-public import VerifiedGarbage.Impl.Scrub.PPC64LE
+public import VerifiedGarbage.Impl.Scrub.PPC64LE.ClearAll
 
 /-!
 # Dsa on PPC64LE: the functions as emitted
 
-Each function followed by its cleanup (`Impl.Scrub.PPC64LE.scrubAll`): the
-result's bits, the bytes of stack its frames use, which the cleanup zeroes
-(none for a function that wipes its own frame before it releases it), and the
-volatile registers it writes, which the cleanup clears, so that it returns
-without secret residue (`Proof/Dsa/PPC64LE/Scrub.lean`).
+Each function followed by its cleanup (`Impl.Scrub.PPC64LE.scrubAllShared`):
+the result's bits, and the bytes of stack its frames use or a few more, which
+the cleanup zeroes (none for a function that wipes its own frame before it
+releases it). The cleanup also clears the volatile registers, so that the
+function returns without secret residue (`Proof/Dsa/PPC64LE/Scrub.lean`).
 -/
 
 @[expose] public section
@@ -29,36 +29,36 @@ namespace VG.Impl.Dsa.PPC64LE.Fn
 open VG.Impl.Frame.PPC64LE (framed framedArgs)
 
 open VG.PPC64LE
-open VG.Impl.Scrub.PPC64LE (scrubAll)
+open VG.Impl.Scrub.PPC64LE (scrubAllShared)
 
 /-- `vg_dsa_derive_key`, as emitted. -/
 def deriveKey : Prog isa :=
-  framedArgs 1 (scrubAll 32 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
+  framedArgs 1 (scrubAllShared 32 0
     (Impl.Dsa.PPC64LE.Derive.derive))
 
 /-- `vg_dsa_sign_random_prevalidated`, as emitted. -/
 def randomSignPrevalidated : Prog isa :=
-  framedArgs 5 (scrubAll 32 304 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
+  framedArgs 5 (scrubAllShared 32 384
     (Impl.Dsa.PPC64LE.RandomSign.code))
 
 /-- `vg_dsa_generate_key`, as emitted. -/
 def generateKey : Prog isa :=
-  framedArgs 3 (scrubAll 32 304 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
+  framedArgs 3 (scrubAllShared 32 384
     (Impl.Dsa.PPC64LE.Generate.code))
 
 /-- `vg_dsa_validate_public_key`, as emitted. -/
 def validatePublicKey : Prog isa :=
-  framed (scrubAll 32 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
+  framed (scrubAllShared 32 0
     (Impl.Dsa.PPC64LE.Prevalidated.validate))
 
 /-- `vg_dsa_validate_private_key`, as emitted. -/
 def validatePrivateKey : Prog isa :=
-  framed (scrubAll 32 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
+  framed (scrubAllShared 32 0
     (Impl.Dsa.PPC64LE.PrevalidatedSign.validate))
 
 /-- `vg_dsa_verify_prevalidated`, as emitted. -/
 def verifyPrevalidated : Prog isa :=
-  framedArgs 2 (scrubAll 32 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
+  framedArgs 2 (scrubAllShared 32 0
     (Impl.Dsa.PPC64LE.Prevalidated.verify))
 
 /-- `vg_dsa_probable_prime_{L}<suffix>` for `p_len` octets, with the
@@ -90,7 +90,7 @@ round `round`: the search for (1024, 160) parameters, and for (2048, 256)
 and (3072, 256) ones, whose p it tests by the probable-prime test of its
 width, then the clearing of the 176 bytes of stack its frames use. -/
 def parameterSearch (suffix : String) (round : Prog isa) : Prog isa :=
-  framed (scrubAll 32 176 .all
+  framed (scrubAllShared 32 240
     (Impl.Dsa.PPC64LE.Generation.code
       (searchGeo 20 Impl.Dsa.PPC64LE.Generation.sha1 suffix round
         (.call (primeName 128 suffix) (primeCode 128 suffix round)))

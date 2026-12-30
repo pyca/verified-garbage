@@ -12,7 +12,8 @@ public import VerifiedGarbage.Proof.AesOcb.PPC64LE.Body
 public import VerifiedGarbage.Proof.AesOcb.PPC64LE.FnCT
 public import VerifiedGarbage.Proof.AesOcb.Scratch
 public import VerifiedGarbage.Proof.Framework.Contract
-public import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubProved
+public import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubShared
+import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubProved
 public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Proof.Framework.Semantics
 public import VerifiedGarbage.Proof.Framework.WriteBytes
@@ -738,7 +739,7 @@ end
 # AES-OCB on PPC64LE, without secret residue
 
 `vg_aes_ocb_init`, `vg_aes_ocb_seal` and `vg_aes_ocb_open`, each followed by
-`Impl.Scrub.PPC64LE.scrubTail` (`PPC64LE.Scrub.verifiedScrubbedAll`), which clears the
+`Impl.Scrub.PPC64LE.clearTail` (`PPC64LE.Scrub.sharedScrubbedAll`), which clears the
 volatile registers they may write and the whole frame that holds their
 working space, which they do not wipe themselves: 320 bytes for `init`
 (`withStackScratch`, AES-GCM's frame: its callees need no working space), and
@@ -844,26 +845,25 @@ theorem openOut (stack : Nat) :
 contract in constant time and returns without secret residue. -/
 theorem init_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.AesOcb.PPC64LE.Fn.init
-      (Spec.Ocb.initContract PPC64LE.abi (320 + 56)) 0 :=
-  framedScrubbedAll (api := Spec.Ocb.initApi) {
+      (Spec.Ocb.initContract PPC64LE.abi (384 + 56)) 0 :=
+  sharedScrubbedAll (api := Spec.Ocb.initApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratch 320 .r6 Impl.AesGcm.PPC64LE.init
       verified := Proof.AesOcb.PPC64LE.init_framed }
-    320 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v19], []⟩
+    384
     (initOut _)
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat [0, 16])
 
 /-- A state that meets `vg_aes_ocb_seal`'s contract with the stack its frame record and the copies
 of its arguments take (`framedArgs`). -/
-theorem sealArgsSat : ∃ s, (Spec.Ocb.sealContract PPC64LE.abi 808).pre s := by
+theorem sealArgsSat : ∃ s, (Spec.Ocb.sealContract PPC64LE.abi 840).pre s := by
   implies_sat [Spec.Ocb.sealContract, Spec.Ocb.sealSig, Spec.Ocb.sealPre, PPC64LE.abi,
     PPC64LE.argRegs, stackArg, stackArgAddr, List.getD, List.range, List.range.loop]
     [sealFrameSat, sealSat, stackArg, stackArgAddr, Mem.readW, Mem.read] using sealFrameSat
 
 /-- A state that meets `vg_aes_ocb_open`'s contract with the stack its frame record and the copies
 of its arguments take (`framedArgs`). -/
-theorem openArgsSat : ∃ s, (Spec.Ocb.openContract PPC64LE.abi 808).pre s := by
+theorem openArgsSat : ∃ s, (Spec.Ocb.openContract PPC64LE.abi 840).pre s := by
   implies_sat [Spec.Ocb.openContract, Spec.Ocb.openSig, Spec.Ocb.openPre, Spec.Ocb.openLeak,
     PPC64LE.abi, PPC64LE.argRegs, stackArg, stackArgAddr, List.getD, List.range, List.range.loop]
     [openFrameSat, sealSat, stackArg, stackArgAddr, Mem.readW, Mem.read] using openFrameSat
@@ -872,30 +872,24 @@ theorem openArgsSat : ∃ s, (Spec.Ocb.openContract PPC64LE.abi 808).pre s := by
 contract in constant time and returns without secret residue. -/
 theorem seal_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.AesOcb.PPC64LE.Fn.seal
-      (Spec.Ocb.sealContract PPC64LE.abi 808) 0 :=
-  (fun hs => framedArgsScrubbedAll (ts := []) (Proof.Modes.ocbSeal_local PPC64LE.abi)
-    (verifiedScrubbedAll   (api := Spec.Ocb.sealApi) {
+      (Spec.Ocb.sealContract PPC64LE.abi 840) 0 :=
+  sharedArgsScrubbedAll (api := Spec.Ocb.sealApi) {
         code := Impl.StackScratch.PPC64LE.withStackScratchArgs 640 2 Impl.AesOcb.PPC64LE.«seal»
         verified := Proof.AesOcb.seal_keyed Proof.AesOcb.PPC64LE.seal_framed }
-      640 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
-        [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v19], []⟩
-      (sealOut _) hs)
-    hs sealArgsSat)
-    (by dsimp only; lit_decide)
+    (Proof.Modes.ocbSeal_local PPC64LE.abi) 672
+    (sealOut _)
+    (by dsimp only; lit_decide) sealArgsSat
 
 /-- `vg_aes_ocb_open` as emitted (`Impl.AesOcb.PPC64LE.Fn.open`) meets its
 contract in constant time and returns without secret residue. -/
 theorem open_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.AesOcb.PPC64LE.Fn.open
-      (Spec.Ocb.openContract PPC64LE.abi 808) 32 :=
-  (fun hs => framedArgsScrubbedAll (ts := []) (Proof.Modes.ocbOpen_local PPC64LE.abi)
-    (verifiedScrubbedAll   (api := Spec.Ocb.openApi) {
+      (Spec.Ocb.openContract PPC64LE.abi 840) 32 :=
+  sharedArgsScrubbedAll (api := Spec.Ocb.openApi) {
         code := Impl.StackScratch.PPC64LE.withStackScratchArgs 640 2 Impl.AesOcb.PPC64LE.«open»
         verified := Proof.AesOcb.open_keyed Proof.AesOcb.PPC64LE.open_framed }
-      640 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
-        [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v19], []⟩
-      (openOut _) hs)
-    hs openArgsSat)
-    (by dsimp only; lit_decide)
+    (Proof.Modes.ocbOpen_local PPC64LE.abi) 672
+    (openOut _)
+    (by dsimp only; lit_decide) openArgsSat
 
 end VG.Proof.AesOcb.PPC64LE.Scrub

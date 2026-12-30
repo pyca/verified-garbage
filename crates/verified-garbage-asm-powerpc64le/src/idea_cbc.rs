@@ -27,8 +27,11 @@ bl {vg_idea_crypt_block}
 .base64 "eCOFfAAABYEoAAWRBAAFgSwABZEAAAWBAAAfkQQABYEEAB+RCAD/O///3jsAAD4o"
 bne %cr0, 21b
 20:
-.base64 "eOu/fygABYEAAB+RLAAFgQQAH5EIAKXrEADF6xgA5esgAAXopgMIfCAAgTkAAAA4AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhgACE4AAAAOAAAYDgAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDkgACE4IACATg==""#,
+.base64 "eOu/fygABYEAAB+RLAAFgQQAH5EIAKXrEADF6xgA5esgAAXopgMIfCAAgTkAAAA4AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhgACE4pgKIfA=="
+bl {vg_clear_all_0}
+.base64 "pgOIfAAAgDgAAGA4IAAhOCAAgE4=""#,
         vg_idea_crypt_block = sym super::idea::vg_idea_crypt_block::vg_idea_crypt_block,
+        vg_clear_all_0 = sym super::aes_cfb::vg_clear_all_0::vg_clear_all_0,
     )
 }
 
@@ -56,7 +59,10 @@ bl {vg_idea_crypt_block}
 .base64 "eCOFfAAABYEoACWBeEoIfQAABZEEAAWBLAAlgXhKCH0EAAWRAAAfgSgABZEEAB+BLAAFkQAABYEAAB+RBAAFgQQAH5EIAP87///eOwAAPig="
 bne %cr0, 21b
 20:
-.base64 "eOu/fygABYEAAB+RLAAFgQQAH5EIAKXrEADF6xgA5esgAAXopgMIfCAAgTkAAAA4AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhgACE4AAAAOAAAYDgAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDkgACE4IACATg==""#,
+.base64 "eOu/fygABYEAAB+RLAAFgQQAH5EIAKXrEADF6xgA5esgAAXopgMIfCAAgTkAAAA4AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhgACE4pgKIfA=="
+bl {vg_clear_all_0}
+.base64 "pgOIfAAAgDgAAGA4IAAhOCAAgE4=""#,
         vg_idea_crypt_block = sym super::idea::vg_idea_crypt_block::vg_idea_crypt_block,
+        vg_clear_all_0 = sym super::aes_cfb::vg_clear_all_0::vg_clear_all_0,
     )
 }

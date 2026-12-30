@@ -163,7 +163,7 @@ theorem key_sat : ∃ s, (cachedKeySearchContract abi stackUse).pre s := ⟨_, k
 
 /-- A state that meets the contract with the stack the frame record and the copies of the stack
 arguments take (`framedArgs`). -/
-theorem key_sat_framed : ∃ s, (cachedKeySearchContract abi 408).pre s :=
+theorem key_sat_framed : ∃ s, (cachedKeySearchContract abi 456).pre s :=
   ⟨_, pre_stack_grow (ts := []) key_pre (by decide) (by decide) (by decide)⟩
 
 theorem key_implies : keyContract.Implies (cachedKeySearchContract abi stackUse) where

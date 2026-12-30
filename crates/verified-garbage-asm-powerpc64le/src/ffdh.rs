@@ -166,13 +166,16 @@ b 28f
 .base64 "AABgOA=="
 28:
 25:
-.base64 "cADX6XgA9+mAABfqiAA36pAAV+qYAHfqoACX6qgAt+qwANfquAAX68AAN+vIAFfr0AB369gAl+vgALfr6ADX6/AA9+v4APfqAAAAOMYHY3giAGN4AACAOAAAoDgAAMA4AADgOAAAADkAACA5AABAOQAAYDkAAIA5FAAAfMQEABDEDCEQxBRCEMQcYxDEJIQQxCylEMQ0xhDEPOcQxEQIEcRMKRHEVEoRIAAhOCAAgE4=""#,
+.base64 "cADX6XgA9+mAABfqiAA36pAAV+qYAHfqoACX6qgAt+qwANfquAAX68AAN+vIAFfr0AB369gAl+vgALfr6ADX6/AA9+v4APfqpgKIfA=="
+bl {vg_clear_all_0}
+.base64 "pgOIfAAAgDjGB2N4IgBjeCAAITggAIBO""#,
         vg_bignum_load = sym super::dsa::vg_bignum_load::vg_bignum_load,
         vg_bignum_one = sym super::dsa::vg_bignum_one::vg_bignum_one,
         vg_bignum_sub_mod = sym super::dsa::vg_bignum_sub_mod::vg_bignum_sub_mod,
         vg_bignum_eq_mask = sym super::dsa::vg_bignum_eq_mask::vg_bignum_eq_mask,
         vg_rsa_mont_kernel = sym super::rsa::vg_rsa_mont_kernel::vg_rsa_mont_kernel,
         vg_bignum_pow_win = sym super::dsa::vg_bignum_pow_win::vg_bignum_pow_win,
+        vg_clear_all_0 = sym super::aes_cfb::vg_clear_all_0::vg_clear_all_0,
     )
 }
 
@@ -576,13 +579,16 @@ b 251f
 250:
 .base64 "AQBgOA=="
 251:
-.base64 "AAAAOMYHY3giAGN4AACAOAAAoDgAAMA4AADgOAAAADkAACA5AABAOQAAYDkAAIA5FAAAfMQEABDEDCEQxBRCEMQcYxDEJIQQxCylEMQ0xhDEPOcQxEQIEcRMKRHEVEoRIAAhOCAAgE4=""#,
+.base64 "pgKIfA=="
+bl {vg_clear_all_0}
+.base64 "pgOIfAAAgDjGB2N4IgBjeCAAITggAIBO""#,
         vg_bignum_load = sym super::dsa::vg_bignum_load::vg_bignum_load,
         vg_bignum_one = sym super::dsa::vg_bignum_one::vg_bignum_one,
         vg_bignum_sub_mod = sym super::dsa::vg_bignum_sub_mod::vg_bignum_sub_mod,
         vg_bignum_eq_mask = sym super::dsa::vg_bignum_eq_mask::vg_bignum_eq_mask,
         vg_rsa_mont_kernel = sym super::rsa::vg_rsa_mont_kernel::vg_rsa_mont_kernel,
         vg_bignum_pow_win = sym super::dsa::vg_bignum_pow_win::vg_bignum_pow_win,
+        vg_clear_all_0 = sym super::aes_cfb::vg_clear_all_0::vg_clear_all_0,
         VG_FFDH_VETTED_GROUPS_PPC = sym super::consts::VG_FFDH_VETTED_GROUPS_PPC,
     )
 }
@@ -680,13 +686,16 @@ bl {vg_bignum_eq_mask}
 bne %cr0, 212b
 .base64 "AQBgODjQY3w="
 25:
-.base64 "cADX6XgA9+mAABfqiAA36pAAV+qYAHfqoACX6qgAt+qwANfquAAX68AAN+vIAFfr0AB369gAl+vgALfr6ADX6/AA9+v4APfqAAAAOMYHY3giAGN4AACAOAAAoDgAAMA4AADgOAAAADkAACA5AABAOQAAYDkAAIA5FAAAfMQEABDEDCEQxBRCEMQcYxDEJIQQxCylEMQ0xhDEPOcQxEQIEcRMKRHEVEoRgAAhOCAAITggAIBO""#,
+.base64 "cADX6XgA9+mAABfqiAA36pAAV+qYAHfqoACX6qgAt+qwANfquAAX68AAN+vIAFfr0AB369gAl+vgALfr6ADX6/AA9+v4APfqpgKIfA=="
+bl {vg_clear_all_0}
+.base64 "pgOIfAAAgDjGB2N4IgBjeIAAITggACE4IACATg==""#,
         vg_bignum_load = sym super::dsa::vg_bignum_load::vg_bignum_load,
         vg_bignum_sub_mod = sym super::dsa::vg_bignum_sub_mod::vg_bignum_sub_mod,
         vg_rsa_mont_kernel = sym super::rsa::vg_rsa_mont_kernel::vg_rsa_mont_kernel,
         vg_bignum_pow_win = sym super::dsa::vg_bignum_pow_win::vg_bignum_pow_win,
         vg_bignum_one = sym super::dsa::vg_bignum_one::vg_bignum_one,
         vg_bignum_eq_mask = sym super::dsa::vg_bignum_eq_mask::vg_bignum_eq_mask,
+        vg_clear_all_0 = sym super::aes_cfb::vg_clear_all_0::vg_clear_all_0,
     )
 }
 
@@ -814,13 +823,16 @@ bne %cr0, 218b
 .base64 "AQBgODjQY3wCAGA4"
 210:
 25:
-.base64 "cADX6XgA9+mAABfqiAA36pAAV+qYAHfqoACX6qgAt+qwANfquAAX68AAN+vIAFfr0AB369gAl+vgALfr6ADX6/AA9+v4APfqAAAAOMYHY3giAGN4AACAOAAAoDgAAMA4AADgOAAAADkAACA5AABAOQAAYDkAAIA5FAAAfMQEABDEDCEQxBRCEMQcYxDEJIQQxCylEMQ0xhDEPOcQxEQIEcRMKRHEVEoRcAAhOCAAITggAIBO""#,
+.base64 "cADX6XgA9+mAABfqiAA36pAAV+qYAHfqoACX6qgAt+qwANfquAAX68AAN+vIAFfr0AB369gAl+vgALfr6ADX6/AA9+v4APfqpgKIfA=="
+bl {vg_clear_all_0}
+.base64 "pgOIfAAAgDjGB2N4IgBjeHAAITggACE4IACATg==""#,
         vg_bignum_load = sym super::dsa::vg_bignum_load::vg_bignum_load,
         vg_bignum_one = sym super::dsa::vg_bignum_one::vg_bignum_one,
         vg_bignum_sub_mod = sym super::dsa::vg_bignum_sub_mod::vg_bignum_sub_mod,
         vg_bignum_eq_mask = sym super::dsa::vg_bignum_eq_mask::vg_bignum_eq_mask,
         vg_rsa_mont_kernel = sym super::rsa::vg_rsa_mont_kernel::vg_rsa_mont_kernel,
         vg_bignum_pow_win = sym super::dsa::vg_bignum_pow_win::vg_bignum_pow_win,
+        vg_clear_all_0 = sym super::aes_cfb::vg_clear_all_0::vg_clear_all_0,
     )
 }
 
@@ -944,13 +956,16 @@ b 210f
 .base64 "AgBgOA=="
 210:
 25:
-.base64 "cADX6XgA9+mAABfqiAA36pAAV+qYAHfqoACX6qgAt+qwANfquAAX68AAN+vIAFfr0AB369gAl+vgALfr6ADX6/AA9+v4APfqAAAAOMYHY3giAGN4AACAOAAAoDgAAMA4AADgOAAAADkAACA5AABAOQAAYDkAAIA5FAAAfMQEABDEDCEQxBRCEMQcYxDEJIQQxCylEMQ0xhDEPOcQxEQIEcRMKRHEVEoRcAAhOCAAITggAIBO""#,
+.base64 "cADX6XgA9+mAABfqiAA36pAAV+qYAHfqoACX6qgAt+qwANfquAAX68AAN+vIAFfr0AB369gAl+vgALfr6ADX6/AA9+v4APfqpgKIfA=="
+bl {vg_clear_all_0}
+.base64 "pgOIfAAAgDjGB2N4IgBjeHAAITggACE4IACATg==""#,
         vg_bignum_load = sym super::dsa::vg_bignum_load::vg_bignum_load,
         vg_bignum_one = sym super::dsa::vg_bignum_one::vg_bignum_one,
         vg_bignum_sub_mod = sym super::dsa::vg_bignum_sub_mod::vg_bignum_sub_mod,
         vg_bignum_eq_mask = sym super::dsa::vg_bignum_eq_mask::vg_bignum_eq_mask,
         vg_rsa_mont_kernel = sym super::rsa::vg_rsa_mont_kernel::vg_rsa_mont_kernel,
         vg_bignum_pow_win = sym super::dsa::vg_bignum_pow_win::vg_bignum_pow_win,
+        vg_clear_all_0 = sym super::aes_cfb::vg_clear_all_0::vg_clear_all_0,
     )
 }
 
@@ -1306,11 +1321,14 @@ bne %cr0, 275b
 bne %cr0, 272b
 .base64 "AQBgOA=="
 255:
-.base64 "cADX6XgA9+mAABfqiAA36pAAV+qYAHfqoACX6qgAt+qwANfquAAX68AAN+vIAFfr0AB369gAl+vgALfr6ADX6/AA9+v4APfqAAAAOMYHY3giAGN4AACAOAAAoDgAAMA4AADgOAAAADkAACA5AABAOQAAYDkAAIA5FAAAfMQEABDEDCEQxBRCEMQcYxDEJIQQxCylEMQ0xhDEPOcQxEQIEcRMKRHEVEoRIAAhOCAAgE4=""#,
+.base64 "cADX6XgA9+mAABfqiAA36pAAV+qYAHfqoACX6qgAt+qwANfquAAX68AAN+vIAFfr0AB369gAl+vgALfr6ADX6/AA9+v4APfqpgKIfA=="
+bl {vg_clear_all_0}
+.base64 "pgOIfAAAgDjGB2N4IgBjeCAAITggAIBO""#,
         vg_bignum_load = sym super::dsa::vg_bignum_load::vg_bignum_load,
         vg_bignum_sub_mod = sym super::dsa::vg_bignum_sub_mod::vg_bignum_sub_mod,
         vg_bignum_one = sym super::dsa::vg_bignum_one::vg_bignum_one,
         vg_rsa_mont_kernel = sym super::rsa::vg_rsa_mont_kernel::vg_rsa_mont_kernel,
+        vg_clear_all_0 = sym super::aes_cfb::vg_clear_all_0::vg_clear_all_0,
         VG_FFDH_VETTED_GROUPS_PPC = sym super::consts::VG_FFDH_VETTED_GROUPS_PPC,
     )
 }
@@ -1338,7 +1356,7 @@ bne %cr0, 272b
 /// * `scratch_len` must be at least `16 * p_len + 32`.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `x`, `y`, `used`, `scratch` and `state` must not overlap each other, `domain`, `rand`, `ctx` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `x`, `y`, `used`, `domain`, `rand`, `scratch`, `state` and `ctx` may overlap the 408 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
+/// * None of `x`, `y`, `used`, `domain`, `rand`, `scratch`, `state` and `ctx` may overlap the 456 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ffdh_generate_key_search_cached(x: *mut u8, x_len: usize, y: *mut u8, y_len: usize, used: *mut [u64; 1], domain: *const u8, domain_len: usize, p_len: usize, rand: *const u8, rand_len: usize, scratch: *mut u64, scratch_len: usize, state: *mut [u64; 16], ctx: *const u64, ctx_len: usize) -> u32 {
     core::arch::naked_asm!(
@@ -1413,8 +1431,11 @@ bne %cr0, 220b
 22:
 .base64 "cAA/6fz/KTkAACko"
 beq %cr0, 20b
-.base64 "IAAB6DAAITimAwh8eACf6FgAv+hwAH/oAACk+CAA/+sAAAA4Qf8h+CAAgTkAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gAAM+IgADPiQAAz4mAAM+MAAITjGB2N4IgBjeAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAORQAAHzEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKEaAAITggACE4IACATg==""#,
+.base64 "IAAB6DAAITimAwh8eACf6FgAv+hwAH/oAACk+CAA/+umAoh8"
+bl {vg_clear_all_240}
+.base64 "pgOIfAAAgDjGB2N4IgBjeKAAITggACE4IACATg==""#,
         vg_ffdh_generate_key_cached = sym super::ffdh::vg_ffdh_generate_key_cached::vg_ffdh_generate_key_cached,
+        vg_clear_all_240 = sym super::aes_siv::vg_clear_all_240::vg_clear_all_240,
     )
 }
 

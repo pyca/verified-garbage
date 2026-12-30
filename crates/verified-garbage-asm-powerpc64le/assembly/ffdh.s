@@ -430,30 +430,12 @@ vg_ffdh_check_public:
 	ld %r30, 232(%r23)
 	ld %r31, 240(%r23)
 	ld %r23, 248(%r23)
-	li %r0, 0
+	mflr %r4
+	bl {vg_clear_all_0}
+	mtlr %r4
+	li %r4, 0
 	rldicr %r3, %r3, 32, 31
 	rldicl %r3, %r3, 32, 32
-	li %r4, 0
-	li %r5, 0
-	li %r6, 0
-	li %r7, 0
-	li %r8, 0
-	li %r9, 0
-	li %r10, 0
-	li %r11, 0
-	li %r12, 0
-	addc %r0, %r0, %r0
-	vxor %v0, %v0, %v0
-	vxor %v1, %v1, %v1
-	vxor %v2, %v2, %v2
-	vxor %v3, %v3, %v3
-	vxor %v4, %v4, %v4
-	vxor %v5, %v5, %v5
-	vxor %v6, %v6, %v6
-	vxor %v7, %v7, %v7
-	vxor %v8, %v8, %v8
-	vxor %v9, %v9, %v9
-	vxor %v10, %v10, %v10
 	addi %r1, %r1, 32
 	blr
 
@@ -1415,30 +1397,12 @@ vg_ffdh_check_domain:
 250:
 	li %r3, 1
 251:
-	li %r0, 0
+	mflr %r4
+	bl {vg_clear_all_0}
+	mtlr %r4
+	li %r4, 0
 	rldicr %r3, %r3, 32, 31
 	rldicl %r3, %r3, 32, 32
-	li %r4, 0
-	li %r5, 0
-	li %r6, 0
-	li %r7, 0
-	li %r8, 0
-	li %r9, 0
-	li %r10, 0
-	li %r11, 0
-	li %r12, 0
-	addc %r0, %r0, %r0
-	vxor %v0, %v0, %v0
-	vxor %v1, %v1, %v1
-	vxor %v2, %v2, %v2
-	vxor %v3, %v3, %v3
-	vxor %v4, %v4, %v4
-	vxor %v5, %v5, %v5
-	vxor %v6, %v6, %v6
-	vxor %v7, %v7, %v7
-	vxor %v8, %v8, %v8
-	vxor %v9, %v9, %v9
-	vxor %v10, %v10, %v10
 	addi %r1, %r1, 32
 	blr
 
@@ -1750,30 +1714,12 @@ vg_ffdh_exchange:
 	ld %r30, 232(%r23)
 	ld %r31, 240(%r23)
 	ld %r23, 248(%r23)
-	li %r0, 0
+	mflr %r4
+	bl {vg_clear_all_0}
+	mtlr %r4
+	li %r4, 0
 	rldicr %r3, %r3, 32, 31
 	rldicl %r3, %r3, 32, 32
-	li %r4, 0
-	li %r5, 0
-	li %r6, 0
-	li %r7, 0
-	li %r8, 0
-	li %r9, 0
-	li %r10, 0
-	li %r11, 0
-	li %r12, 0
-	addc %r0, %r0, %r0
-	vxor %v0, %v0, %v0
-	vxor %v1, %v1, %v1
-	vxor %v2, %v2, %v2
-	vxor %v3, %v3, %v3
-	vxor %v4, %v4, %v4
-	vxor %v5, %v5, %v5
-	vxor %v6, %v6, %v6
-	vxor %v7, %v7, %v7
-	vxor %v8, %v8, %v8
-	vxor %v9, %v9, %v9
-	vxor %v10, %v10, %v10
 	addi %r1, %r1, 128
 	addi %r1, %r1, 32
 	blr
@@ -2206,30 +2152,12 @@ vg_ffdh_derive_public:
 	ld %r30, 232(%r23)
 	ld %r31, 240(%r23)
 	ld %r23, 248(%r23)
-	li %r0, 0
+	mflr %r4
+	bl {vg_clear_all_0}
+	mtlr %r4
+	li %r4, 0
 	rldicr %r3, %r3, 32, 31
 	rldicl %r3, %r3, 32, 32
-	li %r4, 0
-	li %r5, 0
-	li %r6, 0
-	li %r7, 0
-	li %r8, 0
-	li %r9, 0
-	li %r10, 0
-	li %r11, 0
-	li %r12, 0
-	addc %r0, %r0, %r0
-	vxor %v0, %v0, %v0
-	vxor %v1, %v1, %v1
-	vxor %v2, %v2, %v2
-	vxor %v3, %v3, %v3
-	vxor %v4, %v4, %v4
-	vxor %v5, %v5, %v5
-	vxor %v6, %v6, %v6
-	vxor %v7, %v7, %v7
-	vxor %v8, %v8, %v8
-	vxor %v9, %v9, %v9
-	vxor %v10, %v10, %v10
 	addi %r1, %r1, 112
 	addi %r1, %r1, 32
 	blr
@@ -2645,30 +2573,12 @@ vg_ffdh_check_private:
 	ld %r30, 232(%r23)
 	ld %r31, 240(%r23)
 	ld %r23, 248(%r23)
-	li %r0, 0
+	mflr %r4
+	bl {vg_clear_all_0}
+	mtlr %r4
+	li %r4, 0
 	rldicr %r3, %r3, 32, 31
 	rldicl %r3, %r3, 32, 32
-	li %r4, 0
-	li %r5, 0
-	li %r6, 0
-	li %r7, 0
-	li %r8, 0
-	li %r9, 0
-	li %r10, 0
-	li %r11, 0
-	li %r12, 0
-	addc %r0, %r0, %r0
-	vxor %v0, %v0, %v0
-	vxor %v1, %v1, %v1
-	vxor %v2, %v2, %v2
-	vxor %v3, %v3, %v3
-	vxor %v4, %v4, %v4
-	vxor %v5, %v5, %v5
-	vxor %v6, %v6, %v6
-	vxor %v7, %v7, %v7
-	vxor %v8, %v8, %v8
-	vxor %v9, %v9, %v9
-	vxor %v10, %v10, %v10
 	addi %r1, %r1, 112
 	addi %r1, %r1, 32
 	blr
@@ -3493,30 +3403,12 @@ vg_ffdh_generate_key_precompute:
 	ld %r30, 232(%r23)
 	ld %r31, 240(%r23)
 	ld %r23, 248(%r23)
-	li %r0, 0
+	mflr %r4
+	bl {vg_clear_all_0}
+	mtlr %r4
+	li %r4, 0
 	rldicr %r3, %r3, 32, 31
 	rldicl %r3, %r3, 32, 32
-	li %r4, 0
-	li %r5, 0
-	li %r6, 0
-	li %r7, 0
-	li %r8, 0
-	li %r9, 0
-	li %r10, 0
-	li %r11, 0
-	li %r12, 0
-	addc %r0, %r0, %r0
-	vxor %v0, %v0, %v0
-	vxor %v1, %v1, %v1
-	vxor %v2, %v2, %v2
-	vxor %v3, %v3, %v3
-	vxor %v4, %v4, %v4
-	vxor %v5, %v5, %v5
-	vxor %v6, %v6, %v6
-	vxor %v7, %v7, %v7
-	vxor %v8, %v8, %v8
-	vxor %v9, %v9, %v9
-	vxor %v10, %v10, %v10
 	addi %r1, %r1, 32
 	blr
 
@@ -3763,53 +3655,12 @@ vg_ffdh_generate_key_search_cached:
 	ld %r3, 112(%r31)
 	std %r5, 0(%r4)
 	ld %r31, 32(%r31)
-	li %r0, 0
-	stdu %r1, -192(%r1)
-	addi %r12, %r1, 32
-	std %r0, 0(%r12)
-	std %r0, 8(%r12)
-	std %r0, 16(%r12)
-	std %r0, 24(%r12)
-	std %r0, 32(%r12)
-	std %r0, 40(%r12)
-	std %r0, 48(%r12)
-	std %r0, 56(%r12)
-	std %r0, 64(%r12)
-	std %r0, 72(%r12)
-	std %r0, 80(%r12)
-	std %r0, 88(%r12)
-	std %r0, 96(%r12)
-	std %r0, 104(%r12)
-	std %r0, 112(%r12)
-	std %r0, 120(%r12)
-	std %r0, 128(%r12)
-	std %r0, 136(%r12)
-	std %r0, 144(%r12)
-	std %r0, 152(%r12)
-	addi %r1, %r1, 192
+	mflr %r4
+	bl {vg_clear_all_240}
+	mtlr %r4
+	li %r4, 0
 	rldicr %r3, %r3, 32, 31
 	rldicl %r3, %r3, 32, 32
-	li %r4, 0
-	li %r5, 0
-	li %r6, 0
-	li %r7, 0
-	li %r8, 0
-	li %r9, 0
-	li %r10, 0
-	li %r11, 0
-	li %r12, 0
-	addc %r0, %r0, %r0
-	vxor %v0, %v0, %v0
-	vxor %v1, %v1, %v1
-	vxor %v2, %v2, %v2
-	vxor %v3, %v3, %v3
-	vxor %v4, %v4, %v4
-	vxor %v5, %v5, %v5
-	vxor %v6, %v6, %v6
-	vxor %v7, %v7, %v7
-	vxor %v8, %v8, %v8
-	vxor %v9, %v9, %v9
-	vxor %v10, %v10, %v10
 	addi %r1, %r1, 160
 	addi %r1, %r1, 32
 	blr

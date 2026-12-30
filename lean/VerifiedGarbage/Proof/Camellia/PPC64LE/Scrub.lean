@@ -2,7 +2,8 @@ module
 
 public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Impl.Camellia.PPC64LE.Fn
-public import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubProved
+public import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubShared
+import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubProved
 public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Proof.Camellia.PPC64LE.ModesVerified
 public import VerifiedGarbage.Proof.Camellia.PPC64LE.ModesFrame
@@ -34,7 +35,7 @@ buffers (`cbcEncOut`, …).
 (`Impl.Camellia.PPC64LE.ctrCall`), inside its own
 frame, so its body has a frame inside the one it wipes: the tail after it
 wipes the whole stack both frames use, the 336 bytes of its contract's
-`stack`, and clears the volatile registers (`PPC64LE.Scrub.verifiedScrubbedAll`).
+`stack`, and clears the volatile registers (`PPC64LE.Scrub.sharedScrubbedAll`, `verifiedScrubbedAll`).
 -/
 
 @[expose] public section
@@ -395,11 +396,10 @@ returns without secret residue. -/
 theorem cbcEnc_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Camellia.PPC64LE.Fn.cbcEnc
       (Spec.Camellia.cbcEncryptChainedContract PPC64LE.abi (224 + 56)) 0 :=
-  framedScrubbedWiped (api := Spec.Camellia.cbcEncryptChainedApi) {
+  sharedScrubbedWiped (api := Spec.Camellia.cbcEncryptChainedApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 224 .r8 24 Impl.Camellia.PPC64LE.cbcEncryptChained
       verified := Proof.Camellia.PPC64LE.cbcEnc_framed Proof.Camellia.PPC64LE.Modes.cbcEncryptChained_verified }
-    224 .r8 24 Impl.Camellia.PPC64LE.cbcEncryptChained
-    Impl.Camellia.PPC64LE.modeClear rfl (cbcEncOut _) (by dsimp only; lit_decide)
+    224 .r8 24 Impl.Camellia.PPC64LE.cbcEncryptChained rfl (cbcEncOut _) (by lit_decide)
     (hsat := by ppc_frame_sat [0, 18])
 
 /-- `vg_camellia_cbc_decrypt_chained` as emitted
@@ -408,11 +408,10 @@ returns without secret residue. -/
 theorem cbcDec_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Camellia.PPC64LE.Fn.cbcDec
       (Spec.Camellia.cbcDecryptChainedContract PPC64LE.abi (224 + 56)) 0 :=
-  framedScrubbedWiped (api := Spec.Camellia.cbcDecryptChainedApi) {
+  sharedScrubbedWiped (api := Spec.Camellia.cbcDecryptChainedApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 224 .r8 24 Impl.Camellia.PPC64LE.cbcDecryptChained
       verified := Proof.Camellia.PPC64LE.cbcDec_framed Proof.Camellia.PPC64LE.Modes.cbcDecryptChained_verified }
-    224 .r8 24 Impl.Camellia.PPC64LE.cbcDecryptChained
-    Impl.Camellia.PPC64LE.modeClear rfl (cbcDecOut _) (by dsimp only; lit_decide)
+    224 .r8 24 Impl.Camellia.PPC64LE.cbcDecryptChained rfl (cbcDecOut _) (by lit_decide)
     (hsat := by ppc_frame_sat [0, 18])
 
 /-- `vg_camellia_expand_key` as emitted (`Impl.Camellia.PPC64LE.Fn.expandKey`)
@@ -430,11 +429,10 @@ its contract in constant time and returns without secret residue. -/
 theorem ecbEnc_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Camellia.PPC64LE.Fn.ecbEnc
       (Spec.Camellia.ecbContract PPC64LE.abi Spec.Camellia.Direction.encrypt (64 + 56)) 0 :=
-  framedScrubbedWiped (api := Spec.Camellia.ecbEncryptApi) {
+  sharedScrubbedWiped (api := Spec.Camellia.ecbEncryptApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 64 .r7 4 (Impl.Camellia.PPC64LE.ecb .encrypt)
       verified := Proof.Camellia.PPC64LE.ecb_framed .encrypt }
-    64 .r7 4 (Impl.Camellia.PPC64LE.ecb .encrypt)
-    Impl.Camellia.PPC64LE.modeClear rfl (ecbOut .encrypt _) (by dsimp only; lit_decide)
+    64 .r7 4 (Impl.Camellia.PPC64LE.ecb .encrypt) rfl (ecbOut .encrypt _) (by lit_decide)
     (hsat := by ppc_frame_sat [0, 18])
 
 /-- `vg_camellia_ecb_decrypt` as emitted (`Impl.Camellia.PPC64LE.Fn.ecbDec`) meets
@@ -442,11 +440,10 @@ its contract in constant time and returns without secret residue. -/
 theorem ecbDec_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Camellia.PPC64LE.Fn.ecbDec
       (Spec.Camellia.ecbContract PPC64LE.abi Spec.Camellia.Direction.decrypt (64 + 56)) 0 :=
-  framedScrubbedWiped (api := Spec.Camellia.ecbDecryptApi) {
+  sharedScrubbedWiped (api := Spec.Camellia.ecbDecryptApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 64 .r7 4 (Impl.Camellia.PPC64LE.ecb .decrypt)
       verified := Proof.Camellia.PPC64LE.ecb_framed .decrypt }
-    64 .r7 4 (Impl.Camellia.PPC64LE.ecb .decrypt)
-    Impl.Camellia.PPC64LE.modeClear rfl (ecbOut .decrypt _) (by dsimp only; lit_decide)
+    64 .r7 4 (Impl.Camellia.PPC64LE.ecb .decrypt) rfl (ecbOut .decrypt _) (by lit_decide)
     (hsat := by ppc_frame_sat [0, 18])
 
 /-- `vg_camellia_cfb128_encrypt` as emitted (`Impl.Camellia.PPC64LE.Fn.cfbEnc`)
@@ -454,11 +451,10 @@ meets its contract in constant time and returns without secret residue. -/
 theorem cfbEnc_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Camellia.PPC64LE.Fn.cfbEnc
       (Spec.Camellia.cfbEncryptContract PPC64LE.abi (224 + 56)) 0 :=
-  framedScrubbedWiped (api := Spec.Camellia.cfbEncryptApi) {
+  sharedScrubbedWiped (api := Spec.Camellia.cfbEncryptApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 224 .r8 24 Impl.Camellia.PPC64LE.cfbEncrypt
       verified := Proof.Camellia.PPC64LE.cfbEnc_framed Proof.Camellia.PPC64LE.Modes.cfbEncrypt_verified }
-    224 .r8 24 Impl.Camellia.PPC64LE.cfbEncrypt
-    Impl.Camellia.PPC64LE.modeClear rfl (cfbEncOut _) (by dsimp only; lit_decide)
+    224 .r8 24 Impl.Camellia.PPC64LE.cfbEncrypt rfl (cfbEncOut _) (by lit_decide)
     (hsat := by ppc_frame_sat [0, 18])
 
 /-- `vg_camellia_cfb128_decrypt` as emitted (`Impl.Camellia.PPC64LE.Fn.cfbDec`)
@@ -466,11 +462,10 @@ meets its contract in constant time and returns without secret residue. -/
 theorem cfbDec_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Camellia.PPC64LE.Fn.cfbDec
       (Spec.Camellia.cfbDecryptContract PPC64LE.abi (224 + 56)) 0 :=
-  framedScrubbedWiped (api := Spec.Camellia.cfbDecryptApi) {
+  sharedScrubbedWiped (api := Spec.Camellia.cfbDecryptApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 224 .r8 24 Impl.Camellia.PPC64LE.cfbDecrypt
       verified := Proof.Camellia.PPC64LE.cfbDec_framed Proof.Camellia.PPC64LE.Modes.cfbDecrypt_verified }
-    224 .r8 24 Impl.Camellia.PPC64LE.cfbDecrypt
-    Impl.Camellia.PPC64LE.modeClear rfl (cfbDecOut _) (by dsimp only; lit_decide)
+    224 .r8 24 Impl.Camellia.PPC64LE.cfbDecrypt rfl (cfbDecOut _) (by lit_decide)
     (hsat := by ppc_frame_sat [0, 18])
 
 /-- `vg_camellia_cfb128_encrypt_final` as emitted
@@ -479,11 +474,10 @@ and returns without secret residue. -/
 theorem cfbEncFinal_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Camellia.PPC64LE.Fn.cfbEncFinal
       (Spec.Camellia.cfbEncryptFinalContract PPC64LE.abi (224 + 56)) 0 :=
-  framedScrubbedWiped (api := Spec.Camellia.cfbEncryptFinalApi) {
+  sharedScrubbedWiped (api := Spec.Camellia.cfbEncryptFinalApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 224 .r8 24 Impl.Camellia.PPC64LE.cfbEncryptFinal
       verified := Proof.Camellia.PPC64LE.FbFinal.cfbEncryptFinal_framed }
-    224 .r8 24 Impl.Camellia.PPC64LE.cfbEncryptFinal
-    Impl.Camellia.PPC64LE.modeClear rfl (cfbEncFinalOut _) (by dsimp only; lit_decide)
+    224 .r8 24 Impl.Camellia.PPC64LE.cfbEncryptFinal rfl (cfbEncFinalOut _) (by lit_decide)
     (hsat := by ppc_frame_sat [0, 18])
 
 /-- `vg_camellia_cfb128_decrypt_final` as emitted
@@ -492,11 +486,10 @@ and returns without secret residue. -/
 theorem cfbDecFinal_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Camellia.PPC64LE.Fn.cfbDecFinal
       (Spec.Camellia.cfbDecryptFinalContract PPC64LE.abi (224 + 56)) 0 :=
-  framedScrubbedWiped (api := Spec.Camellia.cfbDecryptFinalApi) {
+  sharedScrubbedWiped (api := Spec.Camellia.cfbDecryptFinalApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 224 .r8 24 Impl.Camellia.PPC64LE.cfbDecryptFinal
       verified := Proof.Camellia.PPC64LE.FbFinal.cfbDecryptFinal_framed }
-    224 .r8 24 Impl.Camellia.PPC64LE.cfbDecryptFinal
-    Impl.Camellia.PPC64LE.modeClear rfl (cfbDecFinalOut _) (by dsimp only; lit_decide)
+    224 .r8 24 Impl.Camellia.PPC64LE.cfbDecryptFinal rfl (cfbDecFinalOut _) (by lit_decide)
     (hsat := by ppc_frame_sat [0, 18])
 
 /-- `vg_camellia_ofb` as emitted (`Impl.Camellia.PPC64LE.Fn.ofb`) meets its
@@ -504,11 +497,10 @@ contract in constant time and returns without secret residue. -/
 theorem ofb_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Camellia.PPC64LE.Fn.ofb
       (Spec.Camellia.ofbContract PPC64LE.abi (224 + 56)) 0 :=
-  framedScrubbedWiped (api := Spec.Camellia.ofbApi) {
+  sharedScrubbedWiped (api := Spec.Camellia.ofbApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 224 .r8 24 Impl.Camellia.PPC64LE.ofb
       verified := Proof.Camellia.PPC64LE.ofb_framed Proof.Camellia.PPC64LE.Modes.ofb_verified }
-    224 .r8 24 Impl.Camellia.PPC64LE.ofb
-    Impl.Camellia.PPC64LE.modeClear rfl (ofbOut _) (by dsimp only; lit_decide)
+    224 .r8 24 Impl.Camellia.PPC64LE.ofb rfl (ofbOut _) (by lit_decide)
     (hsat := by ppc_frame_sat [0, 18])
 
 /-- `vg_camellia_ofb_final` as emitted (`Impl.Camellia.PPC64LE.Fn.ofbFinal`) meets
@@ -516,11 +508,10 @@ its contract in constant time and returns without secret residue. -/
 theorem ofbFinal_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Camellia.PPC64LE.Fn.ofbFinal
       (Spec.Camellia.ofbFinalContract PPC64LE.abi (224 + 56)) 0 :=
-  framedScrubbedWiped (api := Spec.Camellia.ofbFinalApi) {
+  sharedScrubbedWiped (api := Spec.Camellia.ofbFinalApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 224 .r8 24 Impl.Camellia.PPC64LE.ofbFinal
       verified := Proof.Camellia.PPC64LE.FbFinal.ofbFinal_framed }
-    224 .r8 24 Impl.Camellia.PPC64LE.ofbFinal
-    Impl.Camellia.PPC64LE.modeClear rfl (ofbFinalOut _) (by dsimp only; lit_decide)
+    224 .r8 24 Impl.Camellia.PPC64LE.ofbFinal rfl (ofbFinalOut _) (by lit_decide)
     (hsat := by ppc_frame_sat [0, 18])
 
 /-- `vg_camellia_ctr_entry` (`Impl.Camellia.PPC64LE.ctrFn`), which
@@ -593,11 +584,11 @@ theorem ctrCall_verified (hsat : ∃ s, (Spec.Camellia.ctrContract PPC64LE.abi (
 contract in constant time and returns without secret residue. -/
 theorem ctr_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Camellia.PPC64LE.Fn.ctr
-      (Spec.Camellia.ctrContract PPC64LE.abi (224 + 48 + 56)) 0 :=
-  framedScrubbedAll (api := Spec.Camellia.ctrApi)
+      (Spec.Camellia.ctrContract PPC64LE.abi (384 + 56)) 0 :=
+  sharedScrubbedAll (api := Spec.Camellia.ctrApi)
     { code := Impl.CallLr.PPC64LE.callLr "vg_camellia_ctr_entry" Impl.Camellia.PPC64LE.ctrFn
       verified := ctrCall_verified (by ppc_frame_sat [0, 18]) }
-    272 Impl.Camellia.PPC64LE.modeClear
+    384
     (ctrOut _) (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat [0, 18])
 
@@ -605,11 +596,11 @@ theorem ctr_scrubbed :
 its contract in constant time and returns without secret residue. -/
 theorem ctrFinal_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Camellia.PPC64LE.Fn.ctrFinal
-      (Spec.Camellia.ctrFinalContract PPC64LE.abi (336 + 56)) 0 :=
-  framedScrubbedAll (api := Spec.Camellia.ctrFinalApi) {
+      (Spec.Camellia.ctrFinalContract PPC64LE.abi (384 + 56)) 0 :=
+  sharedScrubbedAll (api := Spec.Camellia.ctrFinalApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 112 .r8 10 Impl.Camellia.PPC64LE.ctrFinal
       verified := Proof.Camellia.PPC64LE.CtrFinal.ctrFinal_framed }
-    336 Impl.Camellia.PPC64LE.modeClear
+    384
     (ctrFinalOut _) (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat [0, 18])
 

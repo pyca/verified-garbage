@@ -1,7 +1,8 @@
 module
 
 public import VerifiedGarbage.Impl.RsaPkcs1Sig.PPC64LE.Fn
-public import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubProved
+public import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubShared
+import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubProved
 public import VerifiedGarbage.Proof.Rsa.PPC64LE.Scrub
 public import VerifiedGarbage.Proof.Rsa.PreKey
 public import VerifiedGarbage.Proof.RsaPkcs1Sig.PPC64LE.RecoverVerified
@@ -182,7 +183,7 @@ end
 
 `vg_rsa_pkcs1_verify_precomputed`, `vg_rsa_pkcs1_recover_precomputed` and
 `vg_rsa_pkcs1_sign_precomputed`, each followed by
-`Impl.Scrub.PPC64LE.scrubTail` (`PPC64LE.Scrub.verifiedScrubbedAll`), which clears the
+`Impl.Scrub.PPC64LE.clearTail` (`PPC64LE.Scrub.sharedScrubbedAll`), which clears the
 volatile registers each may write and zeroes the stack their frames used:
 signing keeps the CRT's halves and the encoded message in frames that it
 does not wipe itself. Their postconditions read the memory on return only
@@ -245,13 +246,13 @@ theorem signPrecomputedOut (stack : Nat) :
 
 /-! ## States meeting the contracts with the stack of the frame (`framedArgs`) -/
 
-theorem verifyArgsSat : ∃ s, (Spec.RsaPkcs1Sig.verifyPrecomputedContract PPC64LE.abi 2424).pre s :=
+theorem verifyArgsSat : ∃ s, (Spec.RsaPkcs1Sig.verifyPrecomputedContract PPC64LE.abi 2840).pre s :=
   ⟨_, pre_stack_grow (ts := []) Proof.RsaPkcs1Sig.PPC64LE.Ver.satPre (by decide) (by decide) (by decide)⟩
 
-theorem recoverArgsSat : ∃ s, (Spec.RsaPkcs1Sig.recoverPrecomputedContract PPC64LE.abi 2424).pre s :=
+theorem recoverArgsSat : ∃ s, (Spec.RsaPkcs1Sig.recoverPrecomputedContract PPC64LE.abi 2840).pre s :=
   ⟨_, pre_stack_grow (ts := []) Proof.RsaPkcs1Sig.PPC64LE.Rec.satPre (by decide) (by decide) (by decide)⟩
 
-theorem signArgsSat : ∃ s, (Spec.RsaPkcs1Sig.signPrecomputedContract PPC64LE.abi 4888).pre s :=
+theorem signArgsSat : ∃ s, (Spec.RsaPkcs1Sig.signPrecomputedContract PPC64LE.abi 5768).pre s :=
   ⟨_, pre_stack_grow (ts := []) Proof.RsaPkcs1Sig.PPC64LE.Sign.satP_pre (by decide) (by decide) (by decide)⟩
 
 /-! ## The functions as emitted -/
@@ -261,47 +262,38 @@ theorem signArgsSat : ∃ s, (Spec.RsaPkcs1Sig.signPrecomputedContract PPC64LE.a
 constant time and returns without secret residue. -/
 theorem verifyPrecomputed_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.RsaPkcs1Sig.PPC64LE.Fn.verifyPrecomputed
-      (Spec.RsaPkcs1Sig.verifyPrecomputedContract PPC64LE.abi 2424) 32 :=
-  (fun hs => framedArgsScrubbedAll (ts := []) (Proof.RsaPkcs1Sig.verifyPrecomputed_local PPC64LE.abi)
-    (verifiedScrubbedAll   (api := Spec.RsaPkcs1Sig.verifyPrecomputedApi) {
+      (Spec.RsaPkcs1Sig.verifyPrecomputedContract PPC64LE.abi 2840) 32 :=
+  sharedArgsScrubbedAll (api := Spec.RsaPkcs1Sig.verifyPrecomputedApi) {
         code := Impl.RsaPkcs1Sig.PPC64LE.Precomputed.code
         verified := Proof.RsaPkcs1Sig.PPC64LE.Ver.code_verified }
-      2224 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
-        [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
-      (verifyPrecomputedOut _) hs)
-    hs verifyArgsSat)
-    (by dsimp only; lit_decide)
+    (Proof.RsaPkcs1Sig.verifyPrecomputed_local PPC64LE.abi) 2640
+    (verifyPrecomputedOut _)
+    (by dsimp only; lit_decide) verifyArgsSat
 
 /-- `vg_rsa_pkcs1_recover_precomputed` as emitted
 (`Impl.RsaPkcs1Sig.PPC64LE.Fn.recoverPrecomputed`) meets its contract in
 constant time and returns without secret residue. -/
 theorem recoverPrecomputed_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.RsaPkcs1Sig.PPC64LE.Fn.recoverPrecomputed
-      (Spec.RsaPkcs1Sig.recoverPrecomputedContract PPC64LE.abi 2424) 32 :=
-  (fun hs => framedArgsScrubbedAll (ts := []) (Proof.RsaPkcs1Sig.recoverPrecomputed_local PPC64LE.abi)
-    (verifiedScrubbedAll   (api := Spec.RsaPkcs1Sig.recoverPrecomputedApi) {
+      (Spec.RsaPkcs1Sig.recoverPrecomputedContract PPC64LE.abi 2840) 32 :=
+  sharedArgsScrubbedAll (api := Spec.RsaPkcs1Sig.recoverPrecomputedApi) {
         code := Impl.RsaPkcs1Sig.PPC64LE.RecoverPrecomputed.code
         verified := Proof.RsaPkcs1Sig.PPC64LE.Rec.code_verified }
-      2224 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
-        [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
-      (recoverPrecomputedOut _) hs)
-    hs recoverArgsSat)
-    (by dsimp only; lit_decide)
+    (Proof.RsaPkcs1Sig.recoverPrecomputed_local PPC64LE.abi) 2640
+    (recoverPrecomputedOut _)
+    (by dsimp only; lit_decide) recoverArgsSat
 
 /-- `vg_rsa_pkcs1_sign_precomputed` as emitted
 (`Impl.RsaPkcs1Sig.PPC64LE.Fn.signPrecomputed`) meets its contract in constant
 time and returns without secret residue. -/
 theorem signPrecomputed_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.RsaPkcs1Sig.PPC64LE.Fn.signPrecomputed
-      (Spec.RsaPkcs1Sig.signPrecomputedContract PPC64LE.abi 4888) 32 :=
-  (fun hs => framedArgsScrubbedAll (ts := []) (Proof.RsaPkcs1Sig.signPrecomputed_local PPC64LE.abi)
-    (verifiedScrubbedAll   (api := Spec.RsaPkcs1Sig.signPrecomputedApi) {
+      (Spec.RsaPkcs1Sig.signPrecomputedContract PPC64LE.abi 5768) 32 :=
+  sharedArgsScrubbedAll (api := Spec.RsaPkcs1Sig.signPrecomputedApi) {
         code := Impl.RsaPkcs1Sig.PPC64LE.Sign.codeP
         verified := Proof.RsaPkcs1Sig.PPC64LE.Sign.codeP_verified }
-      4608 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
-        [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
-      (signPrecomputedOut _) hs)
-    hs signArgsSat)
-    (by dsimp only; lit_decide)
+    (Proof.RsaPkcs1Sig.signPrecomputed_local PPC64LE.abi) 5488
+    (signPrecomputedOut _)
+    (by dsimp only; lit_decide) signArgsSat
 
 end VG.Proof.RsaPkcs1Sig.PPC64LE.Scrub

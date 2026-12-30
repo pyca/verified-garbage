@@ -11,7 +11,8 @@ public import VerifiedGarbage.Proof.AesCbc.PPC64LE.Vec
 public import VerifiedGarbage.Proof.AesXts.PPC64LE.Rounds
 public import VerifiedGarbage.Proof.AesXts.PPC64LE.Unit.Dec
 public import VerifiedGarbage.Proof.AesXts.Spec
-public import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubProved
+public import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubShared
+import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubProved
 public import VerifiedGarbage.Proof.Framework.PPC64LE.Taint
 public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Proof.Framework.Semantics
@@ -1204,7 +1205,7 @@ end
 # XTS-AES on PPC64LE, without secret residue
 
 `vg_aes_xts_encrypt_unit` and `vg_aes_xts_decrypt_unit`, each followed by
-`Impl.Scrub.PPC64LE.scrubTail` (`PPC64LE.Scrub.verifiedScrubbedAll`), which clears the
+`Impl.Scrub.PPC64LE.clearTail` (`PPC64LE.Scrub.sharedScrubbedAll`), which clears the
 volatile registers they may write: they have no frames (their working space
 is the caller's scratch buffer, and their calls keep the return address in
 the link register), so there is no stack to wipe. Their postconditions read
@@ -1254,12 +1255,10 @@ meets its contract in constant time and returns without secret residue. -/
 theorem encryptUnit_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.AesXts.PPC64LE.Fn.encryptUnit
       (Spec.Xts.aesEncryptUnitContract PPC64LE.abi 56) 0 :=
-  framedScrubbedAll (api := Spec.Xts.aesEncryptUnitApi) {
+  sharedScrubbedAll (api := Spec.Xts.aesEncryptUnitApi) {
       code := Impl.AesXts.PPC64LEUnit.encrypt
       verified := Proof.AesXts.PPC64LE.Unit.encrypt_verified }
-    0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17,
-        .v18, .v19], []⟩
+    0
     (encryptUnitOut _)
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat [0, 0, 10, 0, 0, 16])
@@ -1269,12 +1268,10 @@ meets its contract in constant time and returns without secret residue. -/
 theorem decryptUnit_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.AesXts.PPC64LE.Fn.decryptUnit
       (Spec.Xts.aesDecryptUnitContract PPC64LE.abi 56) 0 :=
-  framedScrubbedAll (api := Spec.Xts.aesDecryptUnitApi) {
+  sharedScrubbedAll (api := Spec.Xts.aesDecryptUnitApi) {
       code := Impl.AesXts.PPC64LEUnit.decrypt
       verified := Proof.AesXts.PPC64LE.Unit.decrypt_verified }
-    0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17,
-        .v18, .v19], []⟩
+    0
     (decryptUnitOut _)
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat [0, 0, 10, 0, 0, 16])
