@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.CmacTripleDes.X86_64.Round
+public import VerifiedGarbage.Impl.TripleDes.X86_64.ExpandKey
 
 /-!
 # TDEA-CMAC (3DES-CMAC): x86-64 implementation
@@ -13,13 +14,13 @@ with `block` (`X86_64/Round.lean`), which the emitted code calls
 (`initCall`, …) and which `init`, …, that the proofs run, inline: the block as a big-endian 64-bit
 integer in `rax`, the key schedule at `r14` and the scratch buffer at `r15`.
 
-The scratch buffer: slots 0–5 (bytes `[0, 48)`) are the block's, slots
-6–11 hold our caller's callee-saved registers, and slots 12–14 are working
-space: `init`'s three DES keys, `update`'s data pointer and the blocks
-left, `finalize`'s last block `Mₙ`.
+The scratch buffer: slots 0–5 (bytes `[0, 48)`) are the block's and the key
+schedule's, slots 6–11 hold our caller's callee-saved registers, and slots
+12–14 are working space: `update`'s data pointer and the blocks left,
+`finalize`'s last block `Mₙ`.
 
-* `init` reads the three DES keys (the third is the first for a 16-byte
-  key), writes their round keys (`roundKeys`, 128 bytes each) to `out`, and
+* `init` writes the key schedule to `out` by Triple DES's key expansion
+  (`Impl.TripleDes.X86_64.Key.expandKey`, whose arguments are its own), and
   then encrypts the zero block with them (`L`) and doubles it twice, as a
   64-bit integer: shifted left by one bit, and XORed with `0x1b` masked by
   the bit shifted out.
@@ -53,23 +54,10 @@ def restore : List Instr := saved.map fun (r, d) => .mov r (.mem (at_ .r15 d))
 
 /-! ## `vg_cmac_triple_des_init` -/
 
-/-- The DES key at `[rdi + d]`, as a big-endian integer, to slot `k`. -/
-def keyWord (d k : Nat) : List Instr :=
-  [.mov .rax (.mem (at_ .rdi d)), .bswap .rax, .store (at_ .r15 (8 * k)) .rax]
-
-/-- Saves the registers, and the three DES keys to slots 12–14: `K3` is
-`K1` if `key_len` is 16. -/
-def initPre : Prog isa :=
-  .seq (.block (save .rcx ++ [.mov .r15 (.reg .rcx), .mov .r14 (.reg .rdx)] ++ keyWord 0 12 ++
-      keyWord 8 13 ++ [.alu .cmp .rsi (.imm 16)]))
-    (.seq (.ite .e (.block [.mov .rax (.mem (at_ .rdi 0))]) (.block [.mov .rax (.mem (at_ .rdi 16))]))
-      (.block [.bswap .rax, .store (at_ .r15 112) .rax, .mov .rbx (.reg .r15), .alu .add .rbx (.imm 96),
-        .mov32 .r10 (.imm 3)]))
-
-/-- The round keys of the DES key at `[rbx]` to `[r14]`, and on to the next. -/
-def keysBody : List Instr :=
-  [.mov .rax (.mem (at_ .rbx 0))] ++ roundKeys ++
-    [.alu .add .r14 (.imm 128), .alu .add .rbx (.imm 8), .alu .sub .r10 (.imm 1)]
+/-- Saves the registers (after `Key.expandKey`, which restored them and
+keeps `rdx` and `rcx`), and the zero block in `rax` for the block function. -/
+def initMid : List Instr :=
+  save .rcx ++ [.mov .r15 (.reg .rcx), .mov .r14 (.reg .rdx), .alu32 .xor .rax (.reg .rax)]
 
 /-- The block in `rax`, doubled (`VG.Spec.Cmac.dbl 8`), and stored at
 `[r14 + 384 + d]` (as bytes), after the key schedule at `r14`. -/
@@ -79,9 +67,8 @@ def dbl (d : Nat) : List Instr :=
    .mov .rcx (.reg .rax), .bswap .rcx, .store (at_ .r14 (384 + d)) .rcx]
 
 def init : Prog isa :=
-  .seq initPre (.seq (.loop (.block keysBody) .ne)
-    (.seq (.block [.alu .sub .r14 (.imm 384), .alu32 .xor .rax (.reg .rax)])
-      (.seq block (.block (dbl 0 ++ dbl 8 ++ restore)))))
+  .seq TripleDes.X86_64.Key.expandKey
+    (.seq (.block initMid) (.seq block (.block (dbl 0 ++ dbl 8 ++ restore))))
 
 /-! ## `vg_cmac_triple_des_update` -/
 
@@ -156,11 +143,10 @@ def finalize : Prog isa :=
 /-- A call of `block`. -/
 def blockCall : Prog isa := .call "vg_cmac_triple_des_block" block
 
-/-- `init`, calling the block function. -/
+/-- `init`, calling the key schedule of a DES key and the block function. -/
 def initCall : Prog isa :=
-  .seq initPre (.seq (.loop (.block keysBody) .ne)
-    (.seq (.block [.alu .sub .r14 (.imm 384), .alu32 .xor .rax (.reg .rax)])
-      (.seq blockCall (.block (dbl 0 ++ dbl 8 ++ restore)))))
+  .seq TripleDes.X86_64.Key.expandKeyCall
+    (.seq (.block initMid) (.seq blockCall (.block (dbl 0 ++ dbl 8 ++ restore))))
 
 /-- `update`, calling the block function. -/
 def updateCall : Prog isa :=

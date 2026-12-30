@@ -18,8 +18,8 @@ public import VerifiedGarbage.TCB.X86_64.Isa
 public import VerifiedGarbage.TCB.X86_64.Target
 import VerifiedGarbage.Proof.CmacTripleDes.IndexLit
 meta import VerifiedGarbage.Proof.CmacTripleDes.IndexLit
-import VerifiedGarbage.Proof.CmacTripleDes.X86_64.KeysLit
-meta import VerifiedGarbage.Proof.CmacTripleDes.X86_64.KeysLit
+import VerifiedGarbage.Proof.TripleDes.X86_64.FunctionsLit
+meta import VerifiedGarbage.Proof.TripleDes.X86_64.FunctionsLit
 import VerifiedGarbage.Proof.Cmac.Frame
 import VerifiedGarbage.Proof.Cmac.Mem
 import VerifiedGarbage.Proof.Cmac.Spec

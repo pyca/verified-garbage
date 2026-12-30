@@ -5,13 +5,12 @@ public import VerifiedGarbage.Impl.CmacTripleDes.Sbox
 public import VerifiedGarbage.TCB.X86_64.Isa
 
 /-!
-# DES on x86-64, in constant time: the round, the block and the key schedule
+# DES on x86-64, in constant time: the round and the block
 
 DES's permutations and S-boxes are computed without secret-dependent memory
 accesses or branches, on 64-bit words:
 
-* A bit permutation (IP, the expansion E, P, the round keys' selections)
-  is a XOR of *groups*: the source rotated right by `r` and masked by the
+* A bit permutation (IP, the expansion E, P) is a XOR of *groups*: the source rotated right by `r` and masked by the
   destination bits whose source bit is `r` places above them (`groups`,
   `linCode`).
 * The eight S-boxes are evaluated at once by a multiplexer tree on 64-bit
@@ -176,14 +175,5 @@ def block : Prog isa :=
   .seq (.block (ipCode ++ [.mov32 .r10 (.imm 3), .mov32 .rbx (.imm 8)]))
     (.seq (.loop (.seq pass (.block passTail)) .ne)
       (.block ([.alu .sub .r14 (.imm 504)] ++ fpCode)))
-
-/-! ## The key schedule -/
-
-/-- The sixteen round keys of the DES key in `rax` (as a 64-bit integer), to
-`[r14 + 8 j]`. -/
-def roundKeys : List Instr :=
-  (List.range 16).flatMap fun j =>
-    linCode .rax .rcx .rdx .r9 true (groups (fun q => if q < 48 then some (rkSrc j q) else none) 48) ++
-      [.store (at_ .r14 (8 * j)) .rcx]
 
 end VG.Impl.CmacTripleDes.X86_64
