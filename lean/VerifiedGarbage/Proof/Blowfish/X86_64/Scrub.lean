@@ -193,8 +193,8 @@ section
 /-!
 # Key expansion: the initial schedule
 
-`initSchedule_run`: the 521 quadwords of the initial schedule's image, as
-immediates, into the schedule at `rdx`.
+`initSchedule_run`: the 521 quadwords of the initial schedule's image, from
+the static, into the schedule at `rdx`.
 -/
 
 @[expose] public section
@@ -213,49 +213,93 @@ theorem exec_store64 {s : State} {m : MemOp} {r : Reg} (h : InRegions s.wr (s.ea
     exec (.store m r) s = some { s with mem := s.mem.writeW (s.ea m) (s.gpr r) } := by
   simp only [reduceExec, State.store64, h, ite_true]
 
-theorem GM.trans {t u v : State} (h₁ : u = { t with gpr := u.gpr, mem := u.mem })
-    (h₂ : v = { u with gpr := v.gpr, mem := v.mem }) : v = { t with gpr := v.gpr, mem := v.mem } := by
-  rw [h₂]; conv => lhs; rw [h₁]
+theorem initWords_length : Impl.Blowfish.initWords.length = 521 := by simp [Impl.Blowfish.initWords]
 
-/-- Quadword `i` of the initial schedule. -/
-def initStep (i : Nat) : List Instr :=
-  [.movImm64 .r11 (Impl.Blowfish.initWord i), .store (mem .rdx (8 * i)) .r11]
+/-- The schedule after `k` quadwords of the copy. -/
+structure CopyInv (S : Addr) (s t : State) (k : Nat) : Prop where
+  done : ∀ i < k, t.mem.readW (S + BitVec.ofNat 64 (8 * i)) 64 = Impl.Blowfish.initWord i
+  frame : Frame [⟨S, 4168⟩] s.mem t.mem
+  gpr : ∀ g, g ≠ .r8 → g ≠ .r10 → g ≠ .r11 → t.gpr g = s.gpr g
+  rd : t.rd = s.rd
+  wr : t.wr = s.wr
+  table : t.gpr .r8 = t.syms initSym
+  off : t.gpr .r10 = BitVec.ofNat 64 (8 * k)
 
-theorem initSchedule_eq : initSchedule = (List.range 521).flatMap initStep := rfl
+theorem exec_initTbl {t : State} {k : Nat} (hk : k < 521) (h8 : t.gpr .r8 = t.syms initSym)
+    (h10 : t.gpr .r10 = BitVec.ofNat 64 (8 * k)) :
+    exec (.aluTbl .xor .r11 { base := .r8, index := some .r10 } initSym Impl.Blowfish.initWords) t =
+      execAluW .xor .r11 (Impl.Blowfish.initWord k) t := by
+  have e : t.ea { base := .r8, index := some .r10 } - t.syms initSym = BitVec.ofNat 64 (8 * k) := by
+    simp only [State.ea, h8, h10]
+    rw [show BitVec.ofInt 64 0 = 0#64 from rfl, BitVec.add_zero, BitVec.mul_one,
+      BitVec.add_comm, BitVec.add_sub_cancel]
+  have e' : (BitVec.ofNat 64 (8 * k)).toNat = 8 * k := by
+    rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hk])]
+  simp only [exec, h8, e, e', Nat.mul_mod_right, Nat.mul_div_right k (by decide : 0 < 8), initWords_length, hk,
+    and_self, ↓reduceIte, initWords_getD hk]
 
-theorem flatMap_range_succ {α : Type} (f : Nat → List α) (k : Nat) :
-    (List.range (k + 1)).flatMap f = (List.range k).flatMap f ++ f k := by
-  simp only [List.range_succ, List.flatMap_append, List.flatMap_cons, List.flatMap_nil, List.append_nil]
+theorem initStep_run {S : Addr} {s t : State} {k : Nat} (hk : k < 521) (hS : s.gpr .rdx = S) (hW : SchedW S s)
+    (I : CopyInv S s t k) :
+    ∃ t', runBlock isa initStep t = some t' ∧ CopyInv S s t' (k + 1) ∧
+      t'.zf = some (BitVec.ofNat 64 (8 * (k + 1)) - 4168 == 0) := by
+  have hd : t.gpr .rdx = S := (I.gpr .rdx (by decide) (by decide) (by decide)).trans hS
+  have hw : InRegions t.wr (S + BitVec.ofNat 64 (8 * k)) 8 := by rw [I.wr]; exact hW _ _ (by omega_using [hk])
+  have next : BitVec.ofNat 64 (8 * k) + 8 = BitVec.ofNat 64 (8 * (k + 1)) := by
+    rw [Nat.mul_succ, BitVec.ofNat_add]; rfl
+  have h8 : (t.setReg32 .r11 0).gpr .r8 = (t.setReg32 .r11 0).syms initSym := I.table
+  have h10 : (t.setReg32 .r11 0).gpr .r10 = BitVec.ofNat 64 (8 * k) := I.off
+  have hx := exec_initTbl hk h8 h10
+  obtain ⟨w, hv⟩ : ∃ w, w = Impl.Blowfish.initWord k := ⟨_, rfl⟩
+  rw [← hv] at hx
+  let m := t.mem.writeW (S + BitVec.ofNat 64 (8 * k)) w
+  refine ⟨_, by
+    rw [initStep, runBlock_cons, exec_mov32_imm, runStep_some, runBlock_cons, hx]
+    simp only [reduceCtorEq, ↓reduceIte, execAluW, runBlock_cons, runStep_some, runBlock_nil, exec, execAlu,
+      readSrc, Option.bind_some, State.store64, State.ea, State.setReg32, gpr_setReg,
+      gpr_arithFlags, wr_setReg, wr_arithFlags, mem_setReg, mem_arithFlags, hd, I.off,
+      show BitVec.ofInt 64 0 = 0#64 from rfl, BitVec.add_zero, BitVec.mul_one, hw,
+      show (0 : BitVec 32).setWidth 64 ^^^ w = w from BitVec.zero_xor]
+    rfl, ?_, ?_⟩
+  refine ⟨fun i hi => ?_, ?_, fun g h1 h2 h3 => ?_, I.rd, I.wr, ?_, ?_⟩
+  · show m.readW _ _ = _
+    rcases Nat.lt_succ_iff_lt_or_eq.mp hi with hi | rfl
+    · rw [Mem.readW_writeW_sep (Offset.sep S (by omega_using [hi]) (by omega_arith) (by omega_using [hk])) (by decide)]
+      exact I.done i hi
+    · exact (Mem.readW_writeW_self64 _ _ _).trans hv
+  · exact I.frame.writeW (List.mem_singleton_self _) _
+      (Offset.contains_base S (by omega_using [hk]) (by omega_using [hk]))
+  · simp only [gpr_setReg, gpr_arithFlags, h2, h3, ite_false]
+    exact I.gpr g h1 h2 h3
+  · exact I.table
+  · simp only [gpr_setReg, gpr_arithFlags, ite_true]
+    exact next
+  · rw [← next]; rfl
 
-theorem initSteps_run {S : Addr} {t : State} (hS : t.gpr .rdx = S) (hW : SchedW S t) :
-    ∀ k ≤ 521, ∃ t', runBlock isa ((List.range k).flatMap initStep) t = some t' ∧
-      (∀ i < k, t'.mem.readW (S + BitVec.ofNat 64 (8 * i)) 64 = Impl.Blowfish.initWord i) ∧
-      Frame [⟨S, 4168⟩] t.mem t'.mem ∧ (∀ g, g ≠ .r11 → t'.gpr g = t.gpr g) ∧
-      t' = { t with gpr := t'.gpr, mem := t'.mem }
-  | 0, _ => ⟨t, rfl, fun i hi => by omega, Frame.refl _ _, fun _ _ => rfl, rfl⟩
-  | k + 1, hk => by
-    obtain ⟨u, r, d, f, g, e⟩ := initSteps_run hS hW k (by omega_using [hk])
-    let u₁ := u.setReg .r11 (Impl.Blowfish.initWord k)
-    obtain ea : u₁.ea (mem .rdx (8 * k)) = S + BitVec.ofNat 64 (8 * k) := by
-      rw [ea_mem]; simp only [u₁, gpr_setReg_of_ne _ _ (show Reg.rdx ≠ Reg.r11 by decide)]
-      rw [g .rdx (by decide), hS]
-    obtain hw : InRegions u₁.wr (u₁.ea (mem .rdx (8 * k))) 8 := by
-      rw [ea, show u₁.wr = t.wr by simp only [u₁, wr_setReg]; rw [e]]; exact hW _ _ (by omega_using [hk])
-    let u₂ : State := { u₁ with mem := u₁.mem.writeW (u₁.ea (mem .rdx (8 * k))) (u₁.gpr .r11) }
-    obtain m₂ : u₂.mem = u.mem.writeW (S + BitVec.ofNat 64 (8 * k)) (Impl.Blowfish.initWord k) := by
-      simp only [u₂, ea]; simp only [u₁, mem_setReg, gpr_setReg_self]
-    refine ⟨u₂, ?_, fun i hi => ?_, ?_, fun g' h => ?_, ?_⟩
-    · rw [flatMap_range_succ, runBlock_append_x r, initStep, runBlock_cons, exec_movImm64, runStep_some,
-        runBlock_cons, exec_store64 hw, runStep_some, runBlock_nil]
-    · rw [m₂]
-      rcases Nat.lt_succ_iff_lt_or_eq.mp hi with hi | rfl
-      · rw [Mem.readW_writeW_sep (Offset.sep S (by omega_using [hi]) (by omega_arith) (by omega_using [hk])) (by decide)]
-        exact d i hi
-      · exact Mem.readW_writeW_self64 _ _ _
-    · rw [m₂]
-      exact f.writeW (List.mem_singleton_self _) _ (Offset.contains_base S (by omega_using [hk]) (by omega_using [hk]))
-    · simp only [u₂, u₁, gpr_setReg_of_ne _ _ h]; exact g g' h
-    · exact GM.trans e (by simp only [u₂, u₁, State.setReg])
+theorem initSchedule_run {S : Addr} {s : State} (hS : s.gpr .rdx = S) (hW : SchedW S s) :
+    WP isa initSchedule s fun t => CopyInv S s t 521 := by
+  rw [initSchedule]
+  apply WP.seq
+  let u := (s.setReg .r8 (s.syms initSym)).setReg32 .r10 0
+  refine WP.of_runBlock ⟨u, rfl, ?_⟩
+  have I : CopyInv S s u 0 := ⟨fun i hi => absurd hi (Nat.not_lt_zero i), Frame.refl _ _, fun g h1 h2 _ => by
+    simp only [u, State.setReg32, gpr_setReg_of_ne _ _ h1, gpr_setReg_of_ne _ _ h2], rfl, rfl, rfl, rfl⟩
+  refine WP.loop (M := isa) (fun n v => ∃ k, n = 521 - k ∧ k < 521 ∧ CopyInv S s v k) ?_ 521 u
+    ⟨0, rfl, by decide, I⟩
+  intro n v ⟨k, hn, hk, I⟩
+  obtain ⟨v', run, I', z⟩ := initStep_run hk hS hW I
+  refine WP.of_runBlock ⟨v', run, ?_⟩
+  have ev : isa.eval .ne v' = some (!(BitVec.ofNat 64 (8 * (k + 1)) - 4168 == 0)) := by
+    show v'.zf.map (!·) = _; rw [z]; rfl
+  by_cases h : k + 1 = 521
+  · left; exact ⟨by rw [ev, h]; rfl, h ▸ I'⟩
+  · right
+    have nz : BitVec.ofNat 64 (8 * (k + 1)) - 4168 ≠ 0 := by
+      intro h'
+      have := congrArg BitVec.toNat (BitVec.sub_eq_iff_eq_add.mp h')
+      rw [BitVec.toNat_ofNat, show ((0 : BitVec 64) + 4168).toNat = 4168 from rfl] at this
+      omega_using [hk, h, this]
+    exact ⟨by rw [ev, beq_false_of_ne nz]; rfl, 521 - (k + 1), by omega_using [hn, hk], k + 1, rfl,
+      by omega_using [hk, h], I'⟩
 
 end VG.Proof.Blowfish.X86_64
 
@@ -1331,10 +1375,7 @@ theorem expandKey_correct {s : State} (P : KeyPre s) :
   rw [Impl.Blowfish.X86_64.expandKey]
   -- the initial schedule
   apply WP.seq
-  obtain ⟨t₁, r₁, d₁, f₁, g₁, e₁⟩ := initSteps_run (S := S) (t := s) rfl (SchedW.of_mem mS) 521 (by omega_using [])
-  refine WP.of_runBlock ⟨t₁, by rw [initSchedule_eq]; exact r₁, ?_⟩
-  obtain rd₁ : t₁.rd = s.rd := by rw [e₁]
-  obtain wr₁ : t₁.wr = s.wr := by rw [e₁]
+  refine WP.mono (initSchedule_run (S := S) rfl (SchedW.of_mem mS)) fun t₁ ⟨d₁, f₁, g₁, rd₁, wr₁, _, _⟩ => ?_
   obtain hT : ∀ o < 4168, t₁.mem (S + BitVec.ofNat 64 o) = Impl.Blowfish.initByte o :=
     fun o ho => table_byte (fun i hi => by rw [initWords_getD hi]; exact d₁ i hi) ho
   obtain keyS : ∀ c < L, ¬ (⟨S, 4168⟩ : Region).Contains (K + BitVec.ofNat 64 c) 1 := fun c hc h =>
@@ -1346,8 +1387,8 @@ theorem expandKey_correct {s : State} (P : KeyPre s) :
   obtain KE : KeyPEnv S K L t₁ :=
     ⟨by omega_using [hL], hL64, fun c hc => by
         rw [rd₁, wr₁, P.rd]; exact ⟨_, List.mem_cons_self, Offset.contains_base K (by omega_using [hc]) (by omega_using [hc])⟩,
-      by rw [g₁ _ (by decide)], by rw [g₁ _ (by decide)]; simp [L],
-      by rw [g₁ _ (by decide)], SchedW.of_mem (by rw [wr₁]; exact mS), fitS, keyS⟩
+      by rw [g₁ _ (by decide) (by decide) (by decide)], by rw [g₁ _ (by decide) (by decide) (by decide)]; simp [L],
+      by rw [g₁ _ (by decide) (by decide) (by decide)], SchedW.of_mem (by rw [wr₁]; exact mS), fitS, keyS⟩
   refine WP.mono (keyP_run KE) fun t₂ I₂ => ?_
   obtain hK : scheduleAt t₂.mem S = keyed (bytesAt s.mem K L) := by
     refine keyed_of_mem (fun o ho => ?_) (fun i hi => ?_)
@@ -1367,7 +1408,7 @@ theorem expandKey_correct {s : State} (P : KeyPre s) :
     rw [show t₅.mem = t₄.mem by rw [up₅], show t₄.mem = t₃.mem by rw [up₄], up₃]
   obtain G₅ : ∀ g, g ≠ .r11 → t₅.gpr g = t₂.gpr g := fun g h => by rw [g₅, g₄, g₃ _ h]
   obtain G₂ : ∀ g, g ≠ .rax → g ≠ .r8 → g ≠ .r10 → g ≠ .r11 → t₂.gpr g = s.gpr g := fun g h1 h2 h3 h4 => by
-    rw [I₂.gpr g h1 h2 h3 h4, g₁ g h4]
+    rw [I₂.gpr g h1 h2 h3 h4, g₁ g h2 h3 h4]
   obtain EE : EncEnv S B t₅ := by
     refine ⟨by rw [G₅ _ (by decide), G₂ _ (by decide) (by decide) (by decide) (by decide)],
       by rw [G₅ _ (by decide), G₂ _ (by decide) (by decide) (by decide) (by decide)],

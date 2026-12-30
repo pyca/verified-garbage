@@ -227,10 +227,19 @@ def decrypt : Prog isa := ecb false
 scratch = rcx)`: the 32 bytes at the working space carry each encryption's
 output out of the vector registers. -/
 
-/-- The initial schedule (`Impl.Blowfish.initWords`), a quadword at a time,
-as immediates. -/
-def initSchedule : List Instr :=
-  (List.range 521).flatMap fun i => [.movImm64 .r11 (initWord i), .store (mem .rdx (8 * i)) .r11]
+/-- The name of the static holding the initial schedule (`Impl.Blowfish.initWords`). -/
+def initSym : String := "VG_BLOWFISH_INIT"
+
+/-- The quadword of the initial schedule at offset `r10`, from the static at
+`r8`; the next offset. -/
+def initStep : List Instr :=
+  [.mov32 .r11 (.imm 0),
+   .aluTbl .xor .r11 { base := .r8, index := some .r10 } initSym Impl.Blowfish.initWords,
+   .store { base := .rdx, index := some .r10 } .r11, .alu .add .r10 (.imm 8), .alu .cmp .r10 (.imm 4168)]
+
+/-- The initial schedule, copied from the static. -/
+def initSchedule : Prog isa :=
+  .seq (.block [.leaSym .r8 initSym, .mov32 .r10 (.imm 0)]) (.loop (.block initStep) .ne)
 
 /-- The next key byte into the low byte of `r11` (shifted up), cycling: the
 byte at `rdi + r10`, then `r10 := r10 + 1`, or 0 at `key_len`. -/
@@ -297,7 +306,7 @@ def encryptS : Prog isa :=
       .ne)
 
 def expandKey : Prog isa :=
-  .seq (.block initSchedule)
+  .seq initSchedule
     (.seq keyP
       (.seq (.block (constants ++ [bin .pxor xL xL, bin .pxor xR xR])) (.seq encryptP encryptS)))
 
