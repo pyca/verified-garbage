@@ -60,17 +60,17 @@ fn proto(c: &mut Criterion) {
     let data = vec![0x5a_u8; 128 * 64];
     let mut w = [0u64; 100];
     for (name, old, new) in fs {
-        let mut g = c.benchmark_group(format!("proto_{name}"));
-        for n in [1u64, 2, 4, 64] {
-            for (v, f) in [("old", old), ("new", new), ("old2", old), ("new2", new)] {
-                g.bench_function(BenchmarkId::new(v, n), |b| {
+        for (v, f) in [("old", old), ("new", new), ("old2", old), ("new2", new)] {
+            let mut g = c.benchmark_group(format!("proto-{name}-{v}"));
+            for n in [1u64, 2, 4, 64] {
+                g.bench_function(BenchmarkId::new("verified-garbage", n), |b| {
                     let mut s = [1u64; 8];
                     b.iter(|| unsafe {
                         f(s.as_mut_ptr(), data.as_ptr(), n, w.as_mut_ptr().cast())
                     })
                 });
             }
+            g.finish();
         }
-        g.finish();
     }
 }
