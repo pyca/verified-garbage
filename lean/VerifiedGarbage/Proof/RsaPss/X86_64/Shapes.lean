@@ -325,7 +325,7 @@ theorem cpadding_done (lk : Pbkdf2.Md.X86_64.MgfLink T.H hH)
 include hH hf hg in
 theorem chkBody_safe : (chkBody T.f T.H T.g).allInstrs safeI = true := by
   simp only [chkBody, chkMain, chkPrologue, maskBits, fitH, ret0, saltFits, copyIn, anyReg, hSlots, gSlots, seqs,
-    Code.allInstrs, mgfXor_safe hg, saltBack_safe hH hf, rec_all, List.all_append, scanCheck, prefixCheck,
+    Code.allInstrs, mgfXor_safe hg, saltBack_safe hH hf, rec_all, List.all_append, scanCheck, fixedTest, prefixCheck,
     prefixWords, prefixBytes, posScan, posCheck, byteLoop, step, Bool.and_true, Bool.true_and]
   rfl
 
@@ -333,7 +333,7 @@ include hf hg in
 theorem chkBody_xd : (chkBody T.f T.H T.g).x86_64Depth ≤ 16 := by
   have := mgfXor_xd (H := T.H) hg
   have := saltBack_xd (H := T.H) hf
-  simp only [chkBody, chkMain, ret0, copyIn, anyReg, seqs, Code.x86_64Depth, scanCheck, prefixCheck, prefixWords,
+  simp only [chkBody, chkMain, ret0, copyIn, anyReg, seqs, Code.x86_64Depth, scanCheck, fixedTest, prefixCheck, prefixWords,
     prefixBytes, posScan, posCheck, byteLoop, Nat.max_le]
   omega_arith
 
