@@ -557,14 +557,15 @@ theorem code_ok (s : State) (lo : 0 < (s.gpr .x1).toNat)
     · exact (ht.2.regs .x7 (by decide)).trans ha.original
     · intro r hr; exact List.mem_append_left _ hr
 
-theorem highArgs_secret_rel : RelCT isa (fun s t => s.sp = t.sp) (.block highArgs)
-    (fun s t => s.sp = t.sp) :=
-  (RelCT.taintRegs (τ := Taint.ofRegs [])
-    (fun _ _ h => ⟨h, by simp [Taint.mem_ofRegs]⟩) [] (by taint_decide)).mono
-    (fun _ _ h => h) (fun _ _ h => h.1)
-
-theorem code_secret_rel : RelCT isa (fun s t => s.sp = t.sp) code (fun s t => s.sp = t.sp) :=
-  highArgs_secret_rel.seq Remainder.code_secret_rel
+theorem code_secret_rel : RelCT isa (fun s t => s.sp = t.sp ∧ s.gpr .x1 = t.gpr .x1) code
+    (fun s t => s.sp = t.sp) := by
+  refine RelCT.seq ((RelCT.taintRegs (τ := Taint.ofRegs [.x1])
+    (fun _ _ h => ⟨h.1, by
+      intro r hr
+      simp only [Taint.mem_ofRegs, List.mem_singleton] at hr
+      subst r
+      exact h.2⟩) [.x1] (by taint_decide)).mono (fun _ _ h => h)
+      (fun _ _ h => ⟨h.1, h.2 .x1 (by simp)⟩)) Remainder.code_secret_rel
 
 end VG.Proof.Argon2.AArch64.ReferenceLane
 end

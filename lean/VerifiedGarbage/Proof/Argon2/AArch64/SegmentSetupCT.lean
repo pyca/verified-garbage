@@ -269,7 +269,8 @@ theorem division_rel (p : Spec.Argon2.Params) (pass lane slice index : Nat) :
     RelCT isa (Related p pass lane slice index)
       VG.Impl.Argon2.AArch64.ReferenceLane.code (Related p pass lane slice index) := by
   have full := (ReferenceLane.code_secret_rel.mono
-    (P' := Related p pass lane slice index) (fun _ _ hp => hp.2.2.2)
+    (P' := Related p pass lane slice index)
+    (fun _ _ hp => ⟨hp.2.2.2, hp.1.lanes.trans hp.2.1.lanes.symm⟩)
     (fun _ _ h => h)).wpDep (fun s t hp =>
       ⟨division_keeps s p pass lane slice index hp.1,
         division_keeps t p pass lane slice index hp.2.1⟩)

@@ -767,26 +767,7 @@ vg_argon2:
 	mul x8, x8, x20
 	add x8, x8, x3
 	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
+	lsl x8, x8, #10
 	add x8, x8, x4
 	add x15, x8, #0
 	ldr x0, [x8, #0]
@@ -795,6 +776,9 @@ vg_argon2:
 	add x7, x0, #0
 	lsr x0, x0, #32
 	add x15, x0, #0
+	sub x4, x1, #1
+	and x9, x1, x4
+	cbz x9, 217f
 	movz x4, #0, lsl #0
 	lsl x0, x0, #32
 	extr x4, x4, x0, #63
@@ -925,21 +909,25 @@ vg_argon2:
 	lsl x0, x0, #1
 	subs x9, x4, x1
 	csel x4, x9, x4, hs
+	b 218f
+217:
+	and x4, x0, x4
+218:
 	ldr x5, [x19, #0]
 	add x8, x5, #0
 	orr x8, x8, x22
 	add x15, x8, #0
-	cbz x15, 217f
-	b 218f
-217:
+	cbz x15, 219f
+	b 220f
+219:
 	add x4, x24, #0
-218:
+220:
 	add x0, x4, #0
 	add x1, x24, #0
 	movz x13, #0, lsl #0
 	subs x15, x5, x13
 	lsr x14, x15, #63
-	cbz x15, 219f
+	cbz x15, 221f
 	add x8, x22, #0
 	add x8, x8, #1
 	add x15, x8, #0
@@ -949,19 +937,19 @@ vg_argon2:
 	movz x13, #3, lsl #0
 	subs x15, x22, x13
 	lsr x14, x15, #63
-	cbz x15, 221f
+	cbz x15, 223f
+	b 224f
+223:
+	movz x6, #0, lsl #0
+224:
 	b 222f
 221:
 	movz x6, #0, lsl #0
 222:
-	b 220f
-219:
-	movz x6, #0, lsl #0
-220:
 	movz x13, #0, lsl #0
 	subs x15, x5, x13
 	lsr x14, x15, #63
-	cbz x15, 223f
+	cbz x15, 225f
 	add x8, x20, #0
 	subs x8, x8, x21
 	add x15, x8, #0
@@ -972,8 +960,8 @@ vg_argon2:
 	movz x12, #1, lsl #0
 	subs x2, x2, x12
 	add x15, x2, #0
-	b 224f
-223:
+	b 226f
+225:
 	add x8, x21, #0
 	umulh x2, x8, x22
 	mul x8, x8, x22
@@ -984,7 +972,7 @@ vg_argon2:
 	movz x12, #1, lsl #0
 	subs x2, x2, x12
 	add x15, x2, #0
-224:
+226:
 	add x4, x23, #0
 	movz x12, #1, lsl #0
 	subs x4, x4, x12
@@ -1053,12 +1041,12 @@ vg_argon2:
 	movz x13, #0, lsl #0
 	subs x15, x3, x13
 	lsr x14, x15, #63
-	cbz x15, 225f
+	cbz x15, 227f
 	add x0, x3, #0
-	b 226f
-225:
+	b 228f
+227:
 	add x0, x20, #0
-226:
+228:
 	movz x12, #1, lsl #0
 	subs x0, x0, x12
 	add x15, x0, #0
@@ -1067,26 +1055,7 @@ vg_argon2:
 	mul x8, x8, x20
 	add x8, x8, x3
 	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
+	lsl x8, x8, #10
 	add x8, x8, x4
 	add x15, x8, #0
 	add x6, x8, #0
@@ -1096,26 +1065,7 @@ vg_argon2:
 	mul x8, x8, x20
 	add x8, x8, x3
 	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
+	lsl x8, x8, #10
 	add x8, x8, x4
 	add x15, x8, #0
 	add x7, x8, #0
@@ -1125,26 +1075,7 @@ vg_argon2:
 	mul x8, x8, x20
 	add x8, x8, x3
 	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
+	lsl x8, x8, #10
 	add x8, x8, x4
 	add x15, x8, #0
 	add x1, x8, #0
@@ -1183,7 +1114,7 @@ vg_argon2:
 	movz x24, #0, lsl #0
 	movz x8, #0, lsl #0
 	movz x9, #8, lsl #0
-227:
+229:
 	str x8, [x0, #0]
 	str x8, [x0, #8]
 	str x8, [x0, #16]
@@ -1202,9 +1133,9 @@ vg_argon2:
 	str x8, [x0, #120]
 	add x0, x0, #128
 	sub x9, x9, #1
-	cbnz x9, 227b
+	cbnz x9, 229b
 	sub x0, x0, #1024
-228:
+230:
 	ldr x4, [x19, #232]
 	add x8, x24, #0
 	add x3, x20, #0
@@ -1215,32 +1146,13 @@ vg_argon2:
 	mul x8, x8, x20
 	add x8, x8, x3
 	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
+	lsl x8, x8, #10
 	add x8, x8, x4
 	add x15, x8, #0
 	add x1, x8, #0
 	add x0, x4, #0
 	movz x14, #16, lsl #0
-229:
+231:
 	ldr x8, [x1, #0]
 	ldr x13, [x0, #0]
 	eor x8, x8, x13
@@ -1276,7 +1188,7 @@ vg_argon2:
 	add x0, x0, #64
 	add x1, x1, #64
 	sub x14, x14, #1
-	cbnz x14, 229b
+	cbnz x14, 231b
 	sub x0, x0, #1024
 	sub x1, x1, #1024
 	add x24, x24, #1
@@ -1284,7 +1196,7 @@ vg_argon2:
 	ldr x13, [x19, #184]
 	subs x15, x24, x13
 	lsr x14, x15, #63
-	cbnz x14, 228b
+	cbnz x14, 230b
 	ldr x0, [x19, #232]
 	movz x1, #1024, lsl #0
 	ldr x2, [x19, #256]
@@ -1349,14 +1261,14 @@ vg_argon2:
 	movi v31.2d, #0
 	add x9, sp, #0
 	movz x10, #7, lsl #0
-230:
+232:
 	str q31, [x9, #0]
 	str q31, [x9, #16]
 	str q31, [x9, #32]
 	str q31, [x9, #48]
 	add x9, x9, #64
 	sub x10, x10, #1
-	cbnz x10, 230b
+	cbnz x10, 232b
 	str q31, [x9, #0]
 	str q31, [x9, #16]
 	str q31, [x9, #32]

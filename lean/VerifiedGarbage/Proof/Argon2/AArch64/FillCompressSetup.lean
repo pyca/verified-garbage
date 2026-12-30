@@ -105,12 +105,16 @@ theorem flatten_ok (s : State) : WP isa (.block flatten) s fun t =>
 
 theorem scale_ok (s : State) : WP isa (.block scale) s fun t =>
     t.gpr .x8 = s.gpr .x8 * 1024 ∧ Divide.Keeps [.x8, .x15] s t := by
-  refine (MemoryInit.scale_ok s .x8 10).mono ?_
-  intro t h
-  refine ⟨h.value, ?_, h.mem, h.rd, h.wr, h.sp⟩
-  intro r hr
-  simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-  exact h.other r hr.1 hr.2
+  apply WP.of_runBlock
+  simp only [scale, runBlock_cons, runStep_some, runBlock_nil, exec, State.read,
+    RegUpd.gpr_write, Size.bits, BitVec.setWidth_eq, show 10 < 64 from by decide,
+    ite_true, Option.some.injEq, exists_eq_left']
+  refine ⟨by rw [BitVec.shiftLeft_eq_mul_twoPow]; rfl, ?_⟩
+  constructor
+  · intro r hr
+    simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+    simp only [RegUpd.gpr_write, hr.1, ite_false]
+  all_goals rfl
 
 theorem base_ok (s : State) : WP isa (.block ([Instructions.add .x8 .x4].flatten)) s fun t =>
     t.gpr .x8 = s.gpr .x8 + s.gpr .x4 ∧ Divide.Keeps [.x8, .x15] s t := by
