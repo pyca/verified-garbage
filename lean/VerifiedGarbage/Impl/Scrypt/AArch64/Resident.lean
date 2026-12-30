@@ -34,7 +34,7 @@ def finishWord (out : Reg) (k : Nat) : List Instr :=
 
 def step (out : Reg) : Prog isa :=
  .seq (.block ((List.range 16).flatMap (xorWord out)))
- (.seq (rounds 4) (.block ((List.range 16).flatMap (finishWord out))))
+ (.seq rounds (.block ((List.range 16).flatMap (finishWord out))))
 
 def tail : List Instr := [mov .x24 .x21,.addImm .x .x19 .x19 64,
  .addImm .x .x20 .x20 64,.addImm .x .x21 .x21 64,.subImm .x .x23 .x23 1]

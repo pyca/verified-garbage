@@ -3,21 +3,14 @@ module
 public import VerifiedGarbage.TCB.AArch64.Isa
 
 /-!
-# The Salsa20/8 Core: AArch64 implementation
+# The rounds of the Salsa20/8 Core (RFC 7914 §3): AArch64 implementation
 
-`vg_salsa20_8(b = x0, scratch = x1)`: replaces the 64 bytes at `b` by their
-Salsa20/8 Core (RFC 7914 §3).
+The four double rounds, on words in registers, that `Resident.lean` runs for each block.
 
-* Word `k` lives in `w(k + 2)` (`x2`–`x17`) throughout; the four double
-  rounds are fully unrolled.
-* `w1` is the temporary of every line `x[i] ^= R(x[j] + x[k], n)` (a
-  rotation left by `n` is a rotation right by `32 - n`). `scratch` is never
-  used, so its pointer `x1` is free.
-* The input stays in `b` until the final addition, which re-reads word `k`
-  into `w1` just before storing word `k` of the result over it.
-* Only caller-saved registers are used and nothing is saved.
-* Every address is `x0` plus a constant, and there are no branches, so only
-  the pointers can affect timing.
+* Word `k` lives in `w(k + 2)` (`x2`–`x17`) throughout.
+* `w1` is the temporary of every line `x[i] ^= R(x[j] + x[k], n)`: a rotation left by `n` is a
+  rotation right by `32 - n`, which the exclusive-or does to its operand.
+* The double rounds are a loop, counted down in `x0`. The count is all that is branched on.
 -/
 
 @[expose] public section
@@ -32,8 +25,7 @@ def wreg (k : Nat) : Reg :=
 
 /-- `x[i] ^= R(x[j] + x[k], n)`. -/
 def line (i j k n : Nat) : List Instr :=
-  [.add .w .x1 (wreg j) (wreg k), .ror .w .x1 .x1 (32 - n),
-   .logic .eor .w (wreg i) (wreg i) .x1]
+  [.add .w .x1 (wreg j) (wreg k), .logicRor .eor .w (wreg i) (wreg i) .x1 (32 - n)]
 
 /-- The lines `(i, j, k, n)` of a double round (a column round and a row
 round), in the order of RFC 7914 §3. -/
@@ -49,21 +41,9 @@ def lines : List (Nat × Nat × Nat × Nat) := [
 
 def doubleRound : Prog isa := .block (lines.flatMap fun (i, j, k, n) => line i j k n)
 
-/-- `n` double rounds. -/
-def rounds : Nat → Prog isa
-  | 0 => .block []
-  | n + 1 => .seq (rounds n) doubleRound
-
-/-- Load the input into the registers. -/
-def load : List Instr := (List.range 16).flatMap fun k => [.ldr .w (wreg k) .x0 (4 * k)]
-
-/-- Add word `k` of the input (re-read from `b` into `w1`) to word `k` of the
-rounds' result, and store the sum over it. -/
-def finishWord (k : Nat) : List Instr :=
-  [.ldr .w .x1 .x0 (4 * k), .add .w (wreg k) (wreg k) .x1, .str .w (wreg k) .x0 (4 * k)]
-
-def finish : List Instr := (List.range 16).flatMap finishWord
-
-def salsa : Prog isa := .seq (.block load) (.seq (rounds 4) (.block finish))
+/-- The four double rounds. -/
+def rounds : Prog isa :=
+  .seq (.block [.movz .x .x0 4 0])
+    (.loop (.seq doubleRound (.block [.subImm .x .x0 .x0 1])) (.nonzero .x .x0))
 
 end VG.Impl.Scrypt.AArch64
