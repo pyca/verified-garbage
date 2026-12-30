@@ -22,8 +22,12 @@ vg_ed448_scalar_mul_add:
 	addi %r17, %r6, 0
 	addi %r6, %r7, 0
 	addi %r14, %r5, 0
+	li %r3, 0
+	rldicr %r3, %r3, 8, 55
+	lbz %r4, 56(%r14)
+	add %r3, %r3, %r4
 	mflr %r9
-	li %r15, 57
+	li %r15, 56
 	bl {vg_ed448_scalar_engine}
 	mtlr %r9
 	ld %r7, 0(%r6)
@@ -41,8 +45,12 @@ vg_ed448_scalar_mul_add:
 	ld %r7, 48(%r6)
 	std %r7, 160(%r6)
 	addi %r14, %r17, 0
+	li %r3, 0
+	rldicr %r3, %r3, 8, 55
+	lbz %r4, 56(%r14)
+	add %r3, %r3, %r4
 	mflr %r9
-	li %r15, 57
+	li %r15, 56
 	bl {vg_ed448_scalar_engine}
 	mtlr %r9
 	ld %r7, 0(%r6)
@@ -60,8 +68,12 @@ vg_ed448_scalar_mul_add:
 	ld %r7, 48(%r6)
 	std %r7, 216(%r6)
 	addi %r14, %r26, 0
+	li %r3, 0
+	rldicr %r3, %r3, 8, 55
+	lbz %r4, 56(%r14)
+	add %r3, %r3, %r4
 	mflr %r9
-	li %r15, 57
+	li %r15, 56
 	bl {vg_ed448_scalar_engine}
 	mtlr %r9
 	ld %r7, 0(%r6)
@@ -399,6 +411,7 @@ vg_ed448_scalar_mul_add:
 	stw %r7, 104(%r14)
 	lwz %r7, 1060(%r6)
 	stw %r7, 108(%r14)
+	li %r3, 0
 	mflr %r9
 	li %r15, 112
 	bl {vg_ed448_scalar_engine}

@@ -20,8 +20,15 @@ vg_ed448_scalar_reduce:
 	addi %r6, %r5, 0
 	addi %r27, %r3, 0
 	addi %r14, %r4, 0
+	li %r3, 0
+	rldicr %r3, %r3, 8, 55
+	lbz %r4, 113(%r14)
+	add %r3, %r3, %r4
+	rldicr %r3, %r3, 8, 55
+	lbz %r4, 112(%r14)
+	add %r3, %r3, %r4
 	mflr %r9
-	li %r15, 114
+	li %r15, 112
 	bl {vg_ed448_scalar_engine}
 	mtlr %r9
 	addi %r14, %r27, 0
