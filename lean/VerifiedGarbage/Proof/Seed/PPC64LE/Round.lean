@@ -1,5 +1,7 @@
 module
 
+-- separate module: the proof of the block functions is split in a chain of modules, so that a change rebuilds only the modules after it
+
 public import VerifiedGarbage.Impl.Seed.PPC64LE.Layers
 public import VerifiedGarbage.Proof.Framework.PPC64LE.VSR
 public import VerifiedGarbage.Proof.Framework.PPC64LE.VectorBytes
@@ -7,7 +9,7 @@ public import VerifiedGarbage.Proof.Framework.PPC64LE.VWords
 public import VerifiedGarbage.Proof.Seed.G
 public import VerifiedGarbage.Proof.Seed.PPC64LE.SerialSbox
 public import VerifiedGarbage.Proof.Seed.Rounds
-public import VerifiedGarbage.Proof.VBlocks.PPC64LE.Groups
+public import VerifiedGarbage.Proof.VBlocks.PPC64LE.Blocks
 import VerifiedGarbage.Proof.Aes.Vector
 import VerifiedGarbage.Proof.Framework.Interleave
 import VerifiedGarbage.Proof.Framework.Omega

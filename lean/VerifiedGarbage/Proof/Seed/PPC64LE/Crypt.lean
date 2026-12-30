@@ -1,5 +1,7 @@
 module
 
+-- separate module: the proof of the block functions is split in a chain of modules, so that a change rebuilds only the modules after it
+
 public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Proof.Seed.PPC64LE.Round
 import VerifiedGarbage.Proof.Framework.AddrArith
