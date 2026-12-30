@@ -197,7 +197,10 @@ theorem wreg_ne_x1 {k : Nat} (hk : k < 16) : wreg k ≠ .x1 := by
   exact key k hk
 
 /-- The registers that hold words. -/
-def Words (r : Reg) : Prop := ∃ k < 16, r = wreg k
+def WordReg (r : Reg) : Prop := ∃ k < 16, r = wreg k
+
+/-- The registers that the rounds write besides `x1`: the words' and the count's. -/
+def Words (r : Reg) : Prop := r = .x0 ∨ WordReg r
 
 /-! ## One line, on registers -/
 
@@ -229,7 +232,7 @@ structure RI (v : Vector Word 16) (s₀ s : State) : Prop where
   mem : s.mem = s₀.mem
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
-  keep : ∀ r, ¬ Words r → r ≠ .x1 → s.gpr r = s₀.gpr r
+  keep : ∀ r, ¬ WordReg r → r ≠ .x1 → s.gpr r = s₀.gpr r
 
 /-- The side conditions of `line_ok`, decidable for concrete arguments. -/
 def LSide (i j k n : Nat) : Bool :=
@@ -276,10 +279,49 @@ theorem doubleRound_ok {v : Vector Word 16} {s₀ s : State} (h : RI v s₀ s) :
   rw [doubleRound_eq]
   exact lines_ok lines (by decide) v s h
 
+/-- What holds between double rounds, relative to the state `s₀` before the first: `RI`, but for
+the count. -/
+structure RO (v : Vector Word 16) (s₀ s : State) : Prop where
+  holds : Holds v s
+  mem : s.mem = s₀.mem
+  rd : s.rd = s₀.rd
+  wr : s.wr = s₀.wr
+  keep : ∀ r, ¬ Words r → r ≠ .x1 → s.gpr r = s₀.gpr r
+
+theorem wreg_ne_x0 {k : Nat} (hk : k < 16) : wreg k ≠ .x0 := by
+  have key : ∀ k, k < 16 → wreg k ≠ .x0 := by decide
+  exact key k hk
+
+open VG.Proof.MdStream.AArch64 (wp_movz wp_subImm eval_nonzero ofNat_beq_zero) in
 theorem rounds_ok {v : Vector Word 16} {s₀ : State} (h : Holds v s₀) :
-    ∀ n, WP isa (rounds n) s₀ (RI (Nat.repeat Spec.Scrypt.doubleRound n v) s₀)
-  | 0 => WP.block_nil ⟨h, rfl, rfl, rfl, fun _ _ _ => rfl⟩
-  | n + 1 => WP.seq (WP.mono (rounds_ok h n) fun _ h' => doubleRound_ok h')
+    WP isa rounds s₀ (RO (Nat.repeat Spec.Scrypt.doubleRound 4 v) s₀) := by
+  refine WP.seq (wp_movz fun s u => WP.block_nil ?_)
+  refine WP.loop (M := isa) (fun rem t => ∃ k, k < 4 ∧ rem = 4 - k ∧
+    RO (Nat.repeat Spec.Scrypt.doubleRound k v) s₀ t ∧ t.gpr .x0 = BitVec.ofNat 64 (4 - k)) ?_ 4 s
+    ⟨0, by decide, rfl, ⟨fun j hj => (u.other _ (wreg_ne_x0 hj)).trans (h j hj), u.mem, u.rd, u.wr,
+      fun r hr _ => u.other r fun e => hr (.inl e)⟩, u.gpr⟩
+  rintro rem t ⟨k, hk, rfl, i, c⟩
+  refine WP.seq (WP.mono (doubleRound_ok ⟨i.holds, rfl, rfl, rfl, fun _ _ _ => rfl⟩) fun a r => ?_)
+  refine wp_subImm (by decide) fun b w => WP.block_nil ?_
+  have o : RO (Nat.repeat Spec.Scrypt.doubleRound (k + 1) v) s₀ b :=
+    ⟨fun j hj => (w.other _ (wreg_ne_x0 hj)).trans (r.holds j hj),
+      w.mem.trans (r.mem.trans i.mem), w.rd.trans (r.rd.trans i.rd), w.wr.trans (r.wr.trans i.wr),
+      fun g hg h1 => (w.other g fun e => hg (.inl e)).trans
+        ((r.keep g (fun e => hg (.inr e)) h1).trans (i.keep g hg h1))⟩
+  have x0 : ¬ WordReg .x0 := fun ⟨_, hj, e⟩ => wreg_ne_x0 hj e.symm
+  have c' : b.gpr .x0 = BitVec.ofNat 64 (4 - (k + 1)) := by
+    rw [w.gpr, r.keep .x0 x0 (by decide), c]
+    match k, hk with
+    | 0, _ | 1, _ | 2, _ | 3, _ => rfl
+  have hz : isa.eval (.nonzero .x .x0) b = some (decide (4 - (k + 1) ≠ 0)) := by
+    show VG.AArch64.eval (.nonzero .x .x0) b = _
+    rw [eval_nonzero, c', bne, ofNat_beq_zero (by omega_using [])]
+    simp
+  by_cases hl : k + 1 = 4
+  · rw [hl] at hz o
+    exact .inl ⟨hz, o⟩
+  · exact .inr ⟨by rw [hz, decide_eq_true (by omega_using [hk, hl])], 4 - (k + 1), by omega_using [hk],
+      k + 1, by omega_using [hk, hl], rfl, o, c'⟩
 
 end VG.Proof.Scrypt.AArch64
 
@@ -313,7 +355,10 @@ theorem readW_writeW_word (m : Mem) (p : Addr) (v : Word) {j k : Nat} (hj : j < 
 
 theorem not_words_preserved {r : Reg} (hr : r ∈ preserved) : ¬ Words r ∧ r ≠ .x1 := by
   have key : ∀ r ∈ preserved, ∀ k, k < 16 → wreg k ≠ r := by decide
-  refine ⟨fun ⟨k, hk, h⟩ => key r hr k hk h.symm, ?_⟩
+  refine ⟨?_, ?_⟩
+  · rintro (rfl | ⟨k, hk, h⟩)
+    · simp [preserved] at hr
+    · exact key r hr k hk h.symm
   rintro rfl; simp [preserved] at hr
 
 end VG.Proof.Scrypt.AArch64
@@ -831,7 +876,12 @@ theorem pin_ne {r : Reg} (hr : r = .x19 ∨ r = .x20 ∨ r = .x21 ∨ r = .x22 �
       wreg k ≠ .x22 ∧ wreg k ≠ .x23 ∧ wreg k ≠ .x24 := by decide
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl
   all_goals constructor
-  all_goals first | decide | (rintro ⟨k,hk,e⟩; obtain ⟨a,b,c,d,e',f⟩ := h k hk; first | exact a e.symm | exact b e.symm | exact c e.symm | exact d e.symm | exact e' e.symm | exact f e.symm)
+  all_goals first
+    | decide
+    | (rintro (e | ⟨k,hk,e⟩)
+       · cases e
+       · obtain ⟨a,b,c,d,e',f⟩ := h k hk
+         first | exact a e.symm | exact b e.symm | exact c e.symm | exact d e.symm | exact e' e.symm | exact f e.symm)
 
 structure Meta (s₀ : State) (out : Addr) (s : State) : Prop where
   rd : s.rd = s₀.rd
@@ -869,7 +919,7 @@ theorem xor_step {s₀ s : State} {src out : Addr} {x : Vector Word 16} {i : Nat
   have h19 : s.gpr .x19 = src := (h.keep _ ns.1 ns.2).trans hsrc
   have hD : s.gpr d = out := (h.keep _ nd.1 nd.2).trans hdst
   have n1 := wreg_ne_x1 hi
-  have dn : d ≠ wreg i := fun e => nd.1 ⟨i,hi,e⟩
+  have dn : d ≠ wreg i := fun e => nd.1 (.inr ⟨i,hi,e⟩)
   have hread : s.mem.readW (addr src i) 32 = s₀.mem.readW (addr src i) 32 :=
     h.frame.readW (part src hi) (by intro r hr; obtain rfl := List.mem_singleton.mp hr; exact sep) (by decide)
   have hread' : s.mem.readW (src + BitVec.ofNat 64 (4*i)) 32 =
@@ -888,7 +938,7 @@ theorem xor_step {s₀ s : State} {src out : Addr} {x : Vector Word 16} {i : Nat
   simp only [runStep_some,runBlock_nil,Option.some.injEq,exists_eq_left',↓reduceIte,narrow64]
   refine ⟨⟨h.rd,h.wr,h.sp,?_,?_⟩,?_,?_⟩
   · intro r hr hn
-    have n : r ≠ wreg i := fun e => hr ⟨i,hi,e⟩
+    have n : r ≠ wreg i := fun e => hr (.inr ⟨i,hi,e⟩)
     simp only [n,hn,ite_false]
     exact h.keep r hr hn
   · simpa only [hD, dn, nd.2, ite_false, addr, narrow64, hread'] using
@@ -946,7 +996,7 @@ theorem finish_step {s₀ s : State} {out : Addr} {R : Vector Word 16} {i : Nat}
   have nd := pin_ne (r := d) (by rcases hd with rfl | rfl <;> simp)
   have hD : s.gpr d = out := (h.keep _ nd.1 nd.2).trans hdst
   have n1 := wreg_ne_x1 hi
-  have dn : d ≠ wreg i := fun e => nd.1 ⟨i,hi,e⟩
+  have dn : d ≠ wreg i := fun e => nd.1 (.inr ⟨i,hi,e⟩)
   have hread : s.mem.readW (out + BitVec.ofNat 64 (4*i)) 32 = (words s₀.mem out)[i] := by
     exact (h.written i hi).trans (VG.Proof.Scrypt.AArch64.ite_neg' (Nat.lt_irrefl i))
   have hw : s.gpr (wreg i) = R[i].setWidth 64 := by
@@ -966,7 +1016,7 @@ theorem finish_step {s₀ s : State} {out : Addr} {R : Vector Word 16} {i : Nat}
   simp only [runStep_some,runBlock_nil,Option.some.injEq,exists_eq_left',↓reduceIte,narrow64]
   refine ⟨⟨h.rd,h.wr,h.sp,?_,?_⟩,?_,?_⟩
   · intro r hr hn
-    have n : r ≠ wreg i := fun e => hr ⟨i,hi,e⟩
+    have n : r ≠ wreg i := fun e => hr (.inr ⟨i,hi,e⟩)
     simp only [n,hn,ite_false]
     exact h.keep r hr hn
   · simpa only [hD,dn,nd.2,ite_false,addr,narrow64] using
@@ -1019,7 +1069,7 @@ theorem step_words {s₀ : State} {src out : Addr} {x : Vector Word 16} {d : Reg
       Meta s₀ out s ∧ Holds (core (mixed s₀ src x)) s ∧
       words s.mem out = core (mixed s₀ src x) ∧ bytesAt s.mem out 64 = serialize (core (mixed s₀ src x)) := by
   refine WP.seq (WP.mono (xor_ok hd hsrc hdst sep hin hout hh) fun s₁ ⟨m₁,h₁,w₁⟩ => ?_)
-  obtain ⟨t,s₂,e₂,h₂⟩ := VG.Proof.Scrypt.AArch64.rounds_ok h₁ 4
+  obtain ⟨t,s₂,e₂,h₂⟩ := VG.Proof.Scrypt.AArch64.rounds_ok h₁
   have wo : words s₂.mem out = mixed s₀ src x := by
     apply Vector.ext
     intro j hj
@@ -1116,7 +1166,7 @@ theorem load_step {s₀ s : State} {i : Nat} (hi : i < 16)
       exact h.holds j hj hji
     · simp only [State.write,ite_true,Size.bits,h.mem,hx,words_get _ _ hi,addr]
   · intro r hr
-    have ne : r ≠ wreg i := fun e => hr ⟨i,hi,e⟩
+    have ne : r ≠ wreg i := fun e => hr (.inr ⟨i,hi,e⟩)
     simp only [State.write,ne,ite_false]
     exact h.keep r hr
 
@@ -1217,7 +1267,7 @@ theorem body_ok {s₀ : State} (hp : BlockMix.Pre s₀) {k : Nat} (hk : k < Bloc
   have b21 : b.gpr .x21 = BlockMix.yO s₀ k := by rw [ub.other _ (by decide),ma.pin (by simp),h.x21]
   have hb : Holds (words b.mem (BlockMix.yE s₀ k)) b := by
     intro j hj
-    have ne : wreg j ≠ .x19 := fun e => (pin_ne (r := .x19) (by simp)).1 ⟨j,hj,e.symm⟩
+    have ne : wreg j ≠ .x19 := fun e => (pin_ne (r := .x19) (by simp)).1 (.inr ⟨j,hj,e.symm⟩)
     rw [ub.other _ ne,ub.mem]
     exact ha j hj
   have ib' : ∀ j < 16, InRegions (b.rd ++ b.wr) (addr (BlockMix.bP s₀ + BitVec.ofNat 64 (64*(2*k+1))) j) 4 := by

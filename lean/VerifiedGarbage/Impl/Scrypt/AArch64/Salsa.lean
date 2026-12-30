@@ -9,7 +9,7 @@ public import VerifiedGarbage.TCB.AArch64.Isa
 Salsa20/8 Core (RFC 7914 §3).
 
 * Word `k` lives in `w(k + 2)` (`x2`–`x17`) throughout; the four double
-  rounds are fully unrolled.
+  rounds are a loop, counted in `x0`, which BlockMix does not need by then.
 * `w1` is the temporary of every line `x[i] ^= R(x[j] + x[k], n)` (a
   rotation left by `n` is a rotation right by `32 - n`). `scratch` is never
   used, so its pointer `x1` is free.
@@ -49,10 +49,10 @@ def lines : List (Nat × Nat × Nat × Nat) := [
 
 def doubleRound : Prog isa := .block (lines.flatMap fun (i, j, k, n) => line i j k n)
 
-/-- `n` double rounds. -/
-def rounds : Nat → Prog isa
-  | 0 => .block []
-  | n + 1 => .seq (rounds n) doubleRound
+/-- The four double rounds. -/
+def rounds : Prog isa :=
+  .seq (.block [.movz .x .x0 4 0])
+    (.loop (.seq doubleRound (.block [.subImm .x .x0 .x0 1])) (.nonzero .x .x0))
 
 /-- Load the input into the registers. -/
 def load : List Instr := (List.range 16).flatMap fun k => [.ldr .w (wreg k) .x0 (4 * k)]
@@ -64,6 +64,6 @@ def finishWord (k : Nat) : List Instr :=
 
 def finish : List Instr := (List.range 16).flatMap finishWord
 
-def salsa : Prog isa := .seq (.block load) (.seq (rounds 4) (.block finish))
+def salsa : Prog isa := .seq (.block load) (.seq rounds (.block finish))
 
 end VG.Impl.Scrypt.AArch64
