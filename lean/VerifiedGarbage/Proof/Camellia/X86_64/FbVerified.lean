@@ -293,12 +293,12 @@ theorem ofb_verified :
       Spec.Camellia.ofbSig, Spec.Camellia.ofbPre, Proof.Camellia.ofbPostSk, ofbX86_64, fbPre, fbPub, X86_64.abi,
       X86_64.argRegs, slots, tailSlot, endSlot, keySlot] [fbSat] using fbSat)
 
-theorem ofbFrameSat_pre : ∃ s, (Proof.Camellia.ofbContractSk X86_64.abi 3288).pre s := by
+theorem ofbFrameSat_pre : ∃ s, (Proof.Camellia.ofbContractSk X86_64.abi 3296).pre s := by
   implies_sat [Proof.Camellia.ofbContractSk, Spec.Camellia.ofbSig, Spec.Camellia.ofbPre,
     Proof.Camellia.ofbPostSk, X86_64.abi, X86_64.argRegs] [fbFrameSat] using fbFrameSat
 
 /-- `ofbFrameSat_pre` with the 16 bytes of a frame record. -/
-theorem ofbFrameSat_pre16 : ∃ s, (Proof.Camellia.ofbContractSk X86_64.abi (3288 + 16)).pre s := by
+theorem ofbFrameSat_pre16 : ∃ s, (Proof.Camellia.ofbContractSk X86_64.abi (3296 + 16)).pre s := by
   implies_sat [Proof.Camellia.ofbContractSk, Spec.Camellia.ofbSig, Spec.Camellia.ofbPre,
     Proof.Camellia.ofbPostSk, X86_64.abi, X86_64.argRegs] [fbFrameSat] using fbFrameSat
 
@@ -315,12 +315,12 @@ theorem cfbEncrypt_verified :
       Spec.Camellia.cfbSig, Spec.Camellia.cfbPre, Proof.Camellia.cfbEncryptPostSk, cfbEncX86_64, fbPre, fbPub, X86_64.abi,
       X86_64.argRegs, slots, tailSlot, endSlot, keySlot] [fbSat] using fbSat)
 
-theorem cfbEncryptFrameSat_pre : ∃ s, (Proof.Camellia.cfbEncryptContractSk X86_64.abi 3288).pre s := by
+theorem cfbEncryptFrameSat_pre : ∃ s, (Proof.Camellia.cfbEncryptContractSk X86_64.abi 3296).pre s := by
   implies_sat [Proof.Camellia.cfbEncryptContractSk, Spec.Camellia.cfbSig, Spec.Camellia.cfbPre,
     Proof.Camellia.cfbEncryptPostSk, X86_64.abi, X86_64.argRegs] [fbFrameSat] using fbFrameSat
 
 /-- `cfbEncryptFrameSat_pre` with the 16 bytes of a frame record. -/
-theorem cfbEncryptFrameSat_pre16 : ∃ s, (Proof.Camellia.cfbEncryptContractSk X86_64.abi (3288 + 16)).pre s := by
+theorem cfbEncryptFrameSat_pre16 : ∃ s, (Proof.Camellia.cfbEncryptContractSk X86_64.abi (3296 + 16)).pre s := by
   implies_sat [Proof.Camellia.cfbEncryptContractSk, Spec.Camellia.cfbSig, Spec.Camellia.cfbPre,
     Proof.Camellia.cfbEncryptPostSk, X86_64.abi, X86_64.argRegs] [fbFrameSat] using fbFrameSat
 
@@ -337,24 +337,24 @@ theorem cfbDecrypt_verified :
       Spec.Camellia.cfbSig, Spec.Camellia.cfbPre, Proof.Camellia.cfbDecryptPostSk, cfbDecX86_64, fbPre, fbPub, X86_64.abi,
       X86_64.argRegs, slots, tailSlot, endSlot, keySlot] [fbSat] using fbSat)
 
-theorem cfbDecryptFrameSat_pre : ∃ s, (Proof.Camellia.cfbDecryptContractSk X86_64.abi 3288).pre s := by
+theorem cfbDecryptFrameSat_pre : ∃ s, (Proof.Camellia.cfbDecryptContractSk X86_64.abi 3296).pre s := by
   implies_sat [Proof.Camellia.cfbDecryptContractSk, Spec.Camellia.cfbSig, Spec.Camellia.cfbPre,
     Proof.Camellia.cfbDecryptPostSk, X86_64.abi, X86_64.argRegs] [fbFrameSat] using fbFrameSat
 
 /-- `cfbDecryptFrameSat_pre` with the 16 bytes of a frame record. -/
-theorem cfbDecryptFrameSat_pre16 : ∃ s, (Proof.Camellia.cfbDecryptContractSk X86_64.abi (3288 + 16)).pre s := by
+theorem cfbDecryptFrameSat_pre16 : ∃ s, (Proof.Camellia.cfbDecryptContractSk X86_64.abi (3296 + 16)).pre s := by
   implies_sat [Proof.Camellia.cfbDecryptContractSk, Spec.Camellia.cfbSig, Spec.Camellia.cfbPre,
     Proof.Camellia.cfbDecryptPostSk, X86_64.abi, X86_64.argRegs] [fbFrameSat] using fbFrameSat
 
 /-- OFB with its working space on the stack. -/
 theorem ofb_framed :
     Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratch 3280 .r9 Shared.ofb)
-      (Spec.Camellia.ofbContract X86_64.abi 3288) :=
+      (Spec.Camellia.ofbContract X86_64.abi 3296) :=
   Proof.Camellia.ofb_of_sk <|
   X86_64.Verified.stackScratchRecut (sig := Spec.Camellia.ofbSig) (nm := "scratch") (e := .u64)
     (n := 409) (pre := Spec.Camellia.ofbPre X86_64.abi.ptrBits)
     (post := Proof.Camellia.ofbPostSk X86_64.abi.ptrBits) (wa := true) (stack := 8)
-    (bytes := 3280) (old := ofb) (d := 0)
+    (bytes := 3280) (old := ofb) (d := 1)
     (by lit_decide) (by lit_decide) Shared.ofb_inlineAll (by rw [← Proof.Camellia.ofbScratchContract_eq]; exact ofb_verified)
     (by decide) (by decide) (by decide) (by decide) (Code.all_of_spTest (by lit_decide))
     (by lit_decide) (Proof.Camellia.ofbPostOut_local _) ofbFrameSat_pre
@@ -362,12 +362,12 @@ theorem ofb_framed :
 /-- CFB128 encryption with its working space on the stack. -/
 theorem cfbEncrypt_framed :
     Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratch 3280 .r9 Shared.cfbEncrypt)
-      (Spec.Camellia.cfbEncryptContract X86_64.abi 3288) :=
+      (Spec.Camellia.cfbEncryptContract X86_64.abi 3296) :=
   Proof.Camellia.cfbEncrypt_of_sk <|
   X86_64.Verified.stackScratchRecut (sig := Spec.Camellia.cfbSig) (nm := "scratch") (e := .u64)
     (n := 409) (pre := Spec.Camellia.cfbPre X86_64.abi.ptrBits)
     (post := Proof.Camellia.cfbEncryptPostSk X86_64.abi.ptrBits) (wa := true) (stack := 8)
-    (bytes := 3280) (old := cfbEncrypt) (d := 0)
+    (bytes := 3280) (old := cfbEncrypt) (d := 1)
     (by lit_decide) (by lit_decide) Shared.cfbEncrypt_inlineAll (by rw [← Proof.Camellia.cfbEncScratchContract_eq]; exact cfbEncrypt_verified)
     (by decide) (by decide) (by decide) (by decide) (Code.all_of_spTest (by lit_decide))
     (by lit_decide) (Proof.Camellia.cfbEncryptPostOut_local _) cfbEncryptFrameSat_pre
@@ -375,12 +375,12 @@ theorem cfbEncrypt_framed :
 /-- CFB128 decryption with its working space on the stack. -/
 theorem cfbDecrypt_framed :
     Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratch 3280 .r9 Shared.cfbDecrypt)
-      (Spec.Camellia.cfbDecryptContract X86_64.abi 3288) :=
+      (Spec.Camellia.cfbDecryptContract X86_64.abi 3296) :=
   Proof.Camellia.cfbDecrypt_of_sk <|
   X86_64.Verified.stackScratchRecut (sig := Spec.Camellia.cfbSig) (nm := "scratch") (e := .u64)
     (n := 409) (pre := Spec.Camellia.cfbPre X86_64.abi.ptrBits)
     (post := Proof.Camellia.cfbDecryptPostSk X86_64.abi.ptrBits) (wa := true) (stack := 8)
-    (bytes := 3280) (old := cfbDecrypt) (d := 0)
+    (bytes := 3280) (old := cfbDecrypt) (d := 1)
     (by lit_decide) (by lit_decide) Shared.cfbDecrypt_inlineAll (by rw [← Proof.Camellia.cfbDecScratchContract_eq]; exact cfbDecrypt_verified)
     (by decide) (by decide) (by decide) (by decide) (Code.all_of_spTest (by lit_decide))
     (by lit_decide) (Proof.Camellia.cfbDecryptPostOut_local _) cfbDecryptFrameSat_pre

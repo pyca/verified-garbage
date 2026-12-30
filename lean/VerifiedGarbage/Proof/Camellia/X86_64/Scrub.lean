@@ -230,24 +230,24 @@ theorem cfbEncryptFinal_verified :
       Curry.app, Spec.Camellia.cfbFinalSig, Spec.Camellia.cfbFinalPre, Proof.Camellia.cfbEncryptFinalPostSk, cfbEncFinalX86_64, fbPre,
       fbPub, X86_64.abi, X86_64.argRegs, slots, tailSlot, endSlot, keySlot] [finalSat] using finalSat)
 
-theorem cfbEncryptFinalFrameSat_pre : ∃ s, (Proof.Camellia.cfbEncryptFinalContractSk X86_64.abi 3288).pre s := by
+theorem cfbEncryptFinalFrameSat_pre : ∃ s, (Proof.Camellia.cfbEncryptFinalContractSk X86_64.abi 3296).pre s := by
   implies_sat [Proof.Camellia.cfbEncryptFinalContractSk, Spec.Camellia.cfbFinalSig, Spec.Camellia.cfbFinalPre,
     Proof.Camellia.cfbEncryptFinalPostSk, X86_64.abi, X86_64.argRegs] [finalFrameSat] using finalFrameSat
 
 /-- `cfbEncryptFinalFrameSat_pre` with the 16 bytes of a frame record. -/
-theorem cfbEncryptFinalFrameSat_pre16 : ∃ s, (Proof.Camellia.cfbEncryptFinalContractSk X86_64.abi (3288 + 16)).pre s := by
+theorem cfbEncryptFinalFrameSat_pre16 : ∃ s, (Proof.Camellia.cfbEncryptFinalContractSk X86_64.abi (3296 + 16)).pre s := by
   implies_sat [Proof.Camellia.cfbEncryptFinalContractSk, Spec.Camellia.cfbFinalSig, Spec.Camellia.cfbFinalPre,
     Proof.Camellia.cfbEncryptFinalPostSk, X86_64.abi, X86_64.argRegs] [finalFrameSat] using finalFrameSat
 
 /-- The final CFB128 encryption with its working space on the stack. -/
 theorem cfbEncryptFinal_framed :
     Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratch 3280 .r9 Shared.cfbEncryptFinal)
-      (Spec.Camellia.cfbEncryptFinalContract X86_64.abi 3288) :=
+      (Spec.Camellia.cfbEncryptFinalContract X86_64.abi 3296) :=
   Proof.Camellia.cfbEncryptFinal_of_sk <|
   X86_64.Verified.stackScratchRecut (sig := Spec.Camellia.cfbFinalSig) (nm := "scratch") (e := .u64)
     (n := 409) (pre := Spec.Camellia.cfbFinalPre X86_64.abi.ptrBits)
     (post := Proof.Camellia.cfbEncryptFinalPostSk X86_64.abi.ptrBits) (wa := true) (stack := 8)
-    (bytes := 3280) (old := cfbEncryptFinal) (d := 0)
+    (bytes := 3280) (old := cfbEncryptFinal) (d := 1)
     (by lit_decide) (by lit_decide) Shared.cfbEncryptFinal_inlineAll cfbEncryptFinal_verified
     (by decide) (by decide) (by decide) (by decide) (Code.all_of_spTest (by lit_decide))
     (by lit_decide) (Proof.Camellia.cfbEncryptFinalPostOut_local _) cfbEncryptFinalFrameSat_pre
@@ -265,24 +265,24 @@ theorem cfbDecryptFinal_verified :
       Curry.app, Spec.Camellia.cfbFinalSig, Spec.Camellia.cfbFinalPre, Proof.Camellia.cfbDecryptFinalPostSk, cfbDecFinalX86_64, fbPre,
       fbPub, X86_64.abi, X86_64.argRegs, slots, tailSlot, endSlot, keySlot] [finalSat] using finalSat)
 
-theorem cfbDecryptFinalFrameSat_pre : ∃ s, (Proof.Camellia.cfbDecryptFinalContractSk X86_64.abi 3288).pre s := by
+theorem cfbDecryptFinalFrameSat_pre : ∃ s, (Proof.Camellia.cfbDecryptFinalContractSk X86_64.abi 3296).pre s := by
   implies_sat [Proof.Camellia.cfbDecryptFinalContractSk, Spec.Camellia.cfbFinalSig, Spec.Camellia.cfbFinalPre,
     Proof.Camellia.cfbDecryptFinalPostSk, X86_64.abi, X86_64.argRegs] [finalFrameSat] using finalFrameSat
 
 /-- `cfbDecryptFinalFrameSat_pre` with the 16 bytes of a frame record. -/
-theorem cfbDecryptFinalFrameSat_pre16 : ∃ s, (Proof.Camellia.cfbDecryptFinalContractSk X86_64.abi (3288 + 16)).pre s := by
+theorem cfbDecryptFinalFrameSat_pre16 : ∃ s, (Proof.Camellia.cfbDecryptFinalContractSk X86_64.abi (3296 + 16)).pre s := by
   implies_sat [Proof.Camellia.cfbDecryptFinalContractSk, Spec.Camellia.cfbFinalSig, Spec.Camellia.cfbFinalPre,
     Proof.Camellia.cfbDecryptFinalPostSk, X86_64.abi, X86_64.argRegs] [finalFrameSat] using finalFrameSat
 
 /-- The final CFB128 decryption with its working space on the stack. -/
 theorem cfbDecryptFinal_framed :
     Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratch 3280 .r9 Shared.cfbDecryptFinal)
-      (Spec.Camellia.cfbDecryptFinalContract X86_64.abi 3288) :=
+      (Spec.Camellia.cfbDecryptFinalContract X86_64.abi 3296) :=
   Proof.Camellia.cfbDecryptFinal_of_sk <|
   X86_64.Verified.stackScratchRecut (sig := Spec.Camellia.cfbFinalSig) (nm := "scratch") (e := .u64)
     (n := 409) (pre := Spec.Camellia.cfbFinalPre X86_64.abi.ptrBits)
     (post := Proof.Camellia.cfbDecryptFinalPostSk X86_64.abi.ptrBits) (wa := true) (stack := 8)
-    (bytes := 3280) (old := cfbDecryptFinal) (d := 0)
+    (bytes := 3280) (old := cfbDecryptFinal) (d := 1)
     (by lit_decide) (by lit_decide) Shared.cfbDecryptFinal_inlineAll cfbDecryptFinal_verified
     (by decide) (by decide) (by decide) (by decide) (Code.all_of_spTest (by lit_decide))
     (by lit_decide) (Proof.Camellia.cfbDecryptFinalPostOut_local _) cfbDecryptFinalFrameSat_pre
@@ -315,24 +315,24 @@ theorem ofbFinal_verified :
       Curry.app, Spec.Camellia.ofbFinalSig, Spec.Camellia.ofbFinalPre, Proof.Camellia.ofbFinalPostSk, ofbFinalX86_64, fbPre,
       fbPub, X86_64.abi, X86_64.argRegs, slots, tailSlot, endSlot, keySlot] [finalSat] using finalSat)
 
-theorem ofbFinalFrameSat_pre : ∃ s, (Proof.Camellia.ofbFinalContractSk X86_64.abi 3288).pre s := by
+theorem ofbFinalFrameSat_pre : ∃ s, (Proof.Camellia.ofbFinalContractSk X86_64.abi 3296).pre s := by
   implies_sat [Proof.Camellia.ofbFinalContractSk, Spec.Camellia.ofbFinalSig, Spec.Camellia.ofbFinalPre,
     Proof.Camellia.ofbFinalPostSk, X86_64.abi, X86_64.argRegs] [finalFrameSat] using finalFrameSat
 
 /-- `ofbFinalFrameSat_pre` with the 16 bytes of a frame record. -/
-theorem ofbFinalFrameSat_pre16 : ∃ s, (Proof.Camellia.ofbFinalContractSk X86_64.abi (3288 + 16)).pre s := by
+theorem ofbFinalFrameSat_pre16 : ∃ s, (Proof.Camellia.ofbFinalContractSk X86_64.abi (3296 + 16)).pre s := by
   implies_sat [Proof.Camellia.ofbFinalContractSk, Spec.Camellia.ofbFinalSig, Spec.Camellia.ofbFinalPre,
     Proof.Camellia.ofbFinalPostSk, X86_64.abi, X86_64.argRegs] [finalFrameSat] using finalFrameSat
 
 /-- The final OFB function with its working space on the stack. -/
 theorem ofbFinal_framed :
     Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratch 3280 .r9 Shared.ofbFinal)
-      (Spec.Camellia.ofbFinalContract X86_64.abi 3288) :=
+      (Spec.Camellia.ofbFinalContract X86_64.abi 3296) :=
   Proof.Camellia.ofbFinal_of_sk <|
   X86_64.Verified.stackScratchRecut (sig := Spec.Camellia.ofbFinalSig) (nm := "scratch") (e := .u64)
     (n := 409) (pre := Spec.Camellia.ofbFinalPre X86_64.abi.ptrBits)
     (post := Proof.Camellia.ofbFinalPostSk X86_64.abi.ptrBits) (wa := true) (stack := 8)
-    (bytes := 3280) (old := ofbFinal) (d := 0)
+    (bytes := 3280) (old := ofbFinal) (d := 1)
     (by lit_decide) (by lit_decide) Shared.ofbFinal_inlineAll ofbFinal_verified
     (by decide) (by decide) (by decide) (by decide) (Code.all_of_spTest (by lit_decide))
     (by lit_decide) (Proof.Camellia.ofbFinalPostOut_local _) ofbFinalFrameSat_pre
@@ -796,18 +796,18 @@ theorem cbcEncrypt_codeSp : (Impl.StackScratch.X86_64.withStackScratch 3280 .r9 
 /-- `Spec.Camellia.cbcEncryptChainedApi`'s function as emitted (`Impl.Camellia.X86_64.Fn.cbcEncrypt`) meets its contract in
 constant time and returns without secret residue. -/
 theorem cbcEncrypt_scrubbed.body :
-    VerifiedScrubbed target Impl.Camellia.X86_64.Fn.cbcEncrypt.body (Spec.Camellia.cbcEncryptChainedApi.contract X86_64.abi 3288) 0 :=
+    VerifiedScrubbed target Impl.Camellia.X86_64.Fn.cbcEncrypt.body (Spec.Camellia.cbcEncryptChainedApi.contract X86_64.abi 3296) 0 :=
   verifiedScrubbedAll (api := Spec.Camellia.cbcEncryptChainedApi)
     { code := cbcEncryptCode
-      stack := 3288
+      stack := 3296
       verified := Proof.Camellia.X86_64.cbcEncryptChained_framed
       spSafe := cbcEncrypt_codeSp }
     .sse (cbcEncryptOut _)
 
 /-- `cbcEncrypt_scrubbed.body` in a frame with a record. -/
 theorem cbcEncrypt_scrubbed :
-    VerifiedScrubbed target Impl.Camellia.X86_64.Fn.cbcEncrypt (Spec.Camellia.cbcEncryptChainedApi.contract X86_64.abi 3304) 0 :=
-  VG.X86_64.Scrub.framed_scrubKs (c := cbcEncryptCode) (n := 3288) cbcEncrypt_scrubbed.body (cbcEncryptOut _)
+    VerifiedScrubbed target Impl.Camellia.X86_64.Fn.cbcEncrypt (Spec.Camellia.cbcEncryptChainedApi.contract X86_64.abi 3312) 0 :=
+  VG.X86_64.Scrub.framed_scrubKs (c := cbcEncryptCode) (n := 3296) cbcEncrypt_scrubbed.body (cbcEncryptOut _)
     cbcEncrypt_codeSp (by lit_decide) (Nat.le_refl _) (by lit_decide)
     (hsat := by exact cbcEncFrameSat_pre16)
 
@@ -820,18 +820,18 @@ theorem cbcDecrypt_codeSp : (Impl.StackScratch.X86_64.withStackScratch 3280 .r9 
 /-- `Spec.Camellia.cbcDecryptChainedApi`'s function as emitted (`Impl.Camellia.X86_64.Fn.cbcDecrypt`) meets its contract in
 constant time and returns without secret residue. -/
 theorem cbcDecrypt_scrubbed.body :
-    VerifiedScrubbed target Impl.Camellia.X86_64.Fn.cbcDecrypt.body (Spec.Camellia.cbcDecryptChainedApi.contract X86_64.abi 3288) 0 :=
+    VerifiedScrubbed target Impl.Camellia.X86_64.Fn.cbcDecrypt.body (Spec.Camellia.cbcDecryptChainedApi.contract X86_64.abi 3296) 0 :=
   verifiedScrubbedAll (api := Spec.Camellia.cbcDecryptChainedApi)
     { code := cbcDecryptCode
-      stack := 3288
+      stack := 3296
       verified := Proof.Camellia.X86_64.cbcDecryptChained_framed
       spSafe := cbcDecrypt_codeSp }
     .sse (cbcDecryptOut _)
 
 /-- `cbcDecrypt_scrubbed.body` in a frame with a record. -/
 theorem cbcDecrypt_scrubbed :
-    VerifiedScrubbed target Impl.Camellia.X86_64.Fn.cbcDecrypt (Spec.Camellia.cbcDecryptChainedApi.contract X86_64.abi 3304) 0 :=
-  VG.X86_64.Scrub.framed_scrubKs (c := cbcDecryptCode) (n := 3288) cbcDecrypt_scrubbed.body (cbcDecryptOut _)
+    VerifiedScrubbed target Impl.Camellia.X86_64.Fn.cbcDecrypt (Spec.Camellia.cbcDecryptChainedApi.contract X86_64.abi 3312) 0 :=
+  VG.X86_64.Scrub.framed_scrubKs (c := cbcDecryptCode) (n := 3296) cbcDecrypt_scrubbed.body (cbcDecryptOut _)
     cbcDecrypt_codeSp (by lit_decide) (Nat.le_refl _) (by lit_decide)
     (hsat := by exact cbcDecFrameSat_pre16)
 
@@ -844,18 +844,18 @@ theorem cfbEncrypt_codeSp : (Impl.StackScratch.X86_64.withStackScratch 3280 .r9 
 /-- `Spec.Camellia.cfbEncryptApi`'s function as emitted (`Impl.Camellia.X86_64.Fn.cfbEncrypt`) meets its contract in
 constant time and returns without secret residue. -/
 theorem cfbEncrypt_scrubbed.body :
-    VerifiedScrubbed target Impl.Camellia.X86_64.Fn.cfbEncrypt.body (Spec.Camellia.cfbEncryptApi.contract X86_64.abi 3288) 0 :=
+    VerifiedScrubbed target Impl.Camellia.X86_64.Fn.cfbEncrypt.body (Spec.Camellia.cfbEncryptApi.contract X86_64.abi 3296) 0 :=
   verifiedScrubbedAll (api := Spec.Camellia.cfbEncryptApi)
     { code := cfbEncryptCode
-      stack := 3288
+      stack := 3296
       verified := Proof.Camellia.X86_64.cfbEncrypt_framed
       spSafe := cfbEncrypt_codeSp }
     .sse (cfbEncryptOut _)
 
 /-- `cfbEncrypt_scrubbed.body` in a frame with a record. -/
 theorem cfbEncrypt_scrubbed :
-    VerifiedScrubbed target Impl.Camellia.X86_64.Fn.cfbEncrypt (Spec.Camellia.cfbEncryptApi.contract X86_64.abi 3304) 0 :=
-  VG.X86_64.Scrub.framed_scrubKs (c := cfbEncryptCode) (n := 3288) cfbEncrypt_scrubbed.body (cfbEncryptOut _)
+    VerifiedScrubbed target Impl.Camellia.X86_64.Fn.cfbEncrypt (Spec.Camellia.cfbEncryptApi.contract X86_64.abi 3312) 0 :=
+  VG.X86_64.Scrub.framed_scrubKs (c := cfbEncryptCode) (n := 3296) cfbEncrypt_scrubbed.body (cfbEncryptOut _)
     cfbEncrypt_codeSp (by lit_decide) (Nat.le_refl _) (by lit_decide)
     (hsat := by exact cfbEncryptFrameSat_pre16)
 
@@ -868,18 +868,18 @@ theorem cfbEncryptFinal_codeSp : (Impl.StackScratch.X86_64.withStackScratch 3280
 /-- `Spec.Camellia.cfbEncryptFinalApi`'s function as emitted (`Impl.Camellia.X86_64.Fn.cfbEncryptFinal`) meets its contract in
 constant time and returns without secret residue. -/
 theorem cfbEncryptFinal_scrubbed.body :
-    VerifiedScrubbed target Impl.Camellia.X86_64.Fn.cfbEncryptFinal.body (Spec.Camellia.cfbEncryptFinalApi.contract X86_64.abi 3288) 0 :=
+    VerifiedScrubbed target Impl.Camellia.X86_64.Fn.cfbEncryptFinal.body (Spec.Camellia.cfbEncryptFinalApi.contract X86_64.abi 3296) 0 :=
   verifiedScrubbedAll (api := Spec.Camellia.cfbEncryptFinalApi)
     { code := cfbEncryptFinalCode
-      stack := 3288
+      stack := 3296
       verified := Proof.Camellia.X86_64.cfbEncryptFinal_framed
       spSafe := cfbEncryptFinal_codeSp }
     .sse (cfbEncryptFinalOut _)
 
 /-- `cfbEncryptFinal_scrubbed.body` in a frame with a record. -/
 theorem cfbEncryptFinal_scrubbed :
-    VerifiedScrubbed target Impl.Camellia.X86_64.Fn.cfbEncryptFinal (Spec.Camellia.cfbEncryptFinalApi.contract X86_64.abi 3304) 0 :=
-  VG.X86_64.Scrub.framed_scrubKs (c := cfbEncryptFinalCode) (n := 3288) cfbEncryptFinal_scrubbed.body (cfbEncryptFinalOut _)
+    VerifiedScrubbed target Impl.Camellia.X86_64.Fn.cfbEncryptFinal (Spec.Camellia.cfbEncryptFinalApi.contract X86_64.abi 3312) 0 :=
+  VG.X86_64.Scrub.framed_scrubKs (c := cfbEncryptFinalCode) (n := 3296) cfbEncryptFinal_scrubbed.body (cfbEncryptFinalOut _)
     cfbEncryptFinal_codeSp (by lit_decide) (Nat.le_refl _) (by lit_decide)
     (hsat := by exact cfbEncryptFinalFrameSat_pre16)
 
@@ -892,18 +892,18 @@ theorem cfbDecrypt_codeSp : (Impl.StackScratch.X86_64.withStackScratch 3280 .r9 
 /-- `Spec.Camellia.cfbDecryptApi`'s function as emitted (`Impl.Camellia.X86_64.Fn.cfbDecrypt`) meets its contract in
 constant time and returns without secret residue. -/
 theorem cfbDecrypt_scrubbed.body :
-    VerifiedScrubbed target Impl.Camellia.X86_64.Fn.cfbDecrypt.body (Spec.Camellia.cfbDecryptApi.contract X86_64.abi 3288) 0 :=
+    VerifiedScrubbed target Impl.Camellia.X86_64.Fn.cfbDecrypt.body (Spec.Camellia.cfbDecryptApi.contract X86_64.abi 3296) 0 :=
   verifiedScrubbedAll (api := Spec.Camellia.cfbDecryptApi)
     { code := cfbDecryptCode
-      stack := 3288
+      stack := 3296
       verified := Proof.Camellia.X86_64.cfbDecrypt_framed
       spSafe := cfbDecrypt_codeSp }
     .sse (cfbDecryptOut _)
 
 /-- `cfbDecrypt_scrubbed.body` in a frame with a record. -/
 theorem cfbDecrypt_scrubbed :
-    VerifiedScrubbed target Impl.Camellia.X86_64.Fn.cfbDecrypt (Spec.Camellia.cfbDecryptApi.contract X86_64.abi 3304) 0 :=
-  VG.X86_64.Scrub.framed_scrubKs (c := cfbDecryptCode) (n := 3288) cfbDecrypt_scrubbed.body (cfbDecryptOut _)
+    VerifiedScrubbed target Impl.Camellia.X86_64.Fn.cfbDecrypt (Spec.Camellia.cfbDecryptApi.contract X86_64.abi 3312) 0 :=
+  VG.X86_64.Scrub.framed_scrubKs (c := cfbDecryptCode) (n := 3296) cfbDecrypt_scrubbed.body (cfbDecryptOut _)
     cfbDecrypt_codeSp (by lit_decide) (Nat.le_refl _) (by lit_decide)
     (hsat := by exact cfbDecryptFrameSat_pre16)
 
@@ -916,18 +916,18 @@ theorem cfbDecryptFinal_codeSp : (Impl.StackScratch.X86_64.withStackScratch 3280
 /-- `Spec.Camellia.cfbDecryptFinalApi`'s function as emitted (`Impl.Camellia.X86_64.Fn.cfbDecryptFinal`) meets its contract in
 constant time and returns without secret residue. -/
 theorem cfbDecryptFinal_scrubbed.body :
-    VerifiedScrubbed target Impl.Camellia.X86_64.Fn.cfbDecryptFinal.body (Spec.Camellia.cfbDecryptFinalApi.contract X86_64.abi 3288) 0 :=
+    VerifiedScrubbed target Impl.Camellia.X86_64.Fn.cfbDecryptFinal.body (Spec.Camellia.cfbDecryptFinalApi.contract X86_64.abi 3296) 0 :=
   verifiedScrubbedAll (api := Spec.Camellia.cfbDecryptFinalApi)
     { code := cfbDecryptFinalCode
-      stack := 3288
+      stack := 3296
       verified := Proof.Camellia.X86_64.cfbDecryptFinal_framed
       spSafe := cfbDecryptFinal_codeSp }
     .sse (cfbDecryptFinalOut _)
 
 /-- `cfbDecryptFinal_scrubbed.body` in a frame with a record. -/
 theorem cfbDecryptFinal_scrubbed :
-    VerifiedScrubbed target Impl.Camellia.X86_64.Fn.cfbDecryptFinal (Spec.Camellia.cfbDecryptFinalApi.contract X86_64.abi 3304) 0 :=
-  VG.X86_64.Scrub.framed_scrubKs (c := cfbDecryptFinalCode) (n := 3288) cfbDecryptFinal_scrubbed.body (cfbDecryptFinalOut _)
+    VerifiedScrubbed target Impl.Camellia.X86_64.Fn.cfbDecryptFinal (Spec.Camellia.cfbDecryptFinalApi.contract X86_64.abi 3312) 0 :=
+  VG.X86_64.Scrub.framed_scrubKs (c := cfbDecryptFinalCode) (n := 3296) cfbDecryptFinal_scrubbed.body (cfbDecryptFinalOut _)
     cfbDecryptFinal_codeSp (by lit_decide) (Nat.le_refl _) (by lit_decide)
     (hsat := by exact cfbDecryptFinalFrameSat_pre16)
 
@@ -940,18 +940,18 @@ theorem ofb_codeSp : (Impl.StackScratch.X86_64.withStackScratch 3280 .r9 Impl.Ca
 /-- `Spec.Camellia.ofbApi`'s function as emitted (`Impl.Camellia.X86_64.Fn.ofb`) meets its contract in
 constant time and returns without secret residue. -/
 theorem ofb_scrubbed.body :
-    VerifiedScrubbed target Impl.Camellia.X86_64.Fn.ofb.body (Spec.Camellia.ofbApi.contract X86_64.abi 3288) 0 :=
+    VerifiedScrubbed target Impl.Camellia.X86_64.Fn.ofb.body (Spec.Camellia.ofbApi.contract X86_64.abi 3296) 0 :=
   verifiedScrubbedAll (api := Spec.Camellia.ofbApi)
     { code := ofbCode
-      stack := 3288
+      stack := 3296
       verified := Proof.Camellia.X86_64.ofb_framed
       spSafe := ofb_codeSp }
     .sse (ofbOut _)
 
 /-- `ofb_scrubbed.body` in a frame with a record. -/
 theorem ofb_scrubbed :
-    VerifiedScrubbed target Impl.Camellia.X86_64.Fn.ofb (Spec.Camellia.ofbApi.contract X86_64.abi 3304) 0 :=
-  VG.X86_64.Scrub.framed_scrubKs (c := ofbCode) (n := 3288) ofb_scrubbed.body (ofbOut _)
+    VerifiedScrubbed target Impl.Camellia.X86_64.Fn.ofb (Spec.Camellia.ofbApi.contract X86_64.abi 3312) 0 :=
+  VG.X86_64.Scrub.framed_scrubKs (c := ofbCode) (n := 3296) ofb_scrubbed.body (ofbOut _)
     ofb_codeSp (by lit_decide) (Nat.le_refl _) (by lit_decide)
     (hsat := by exact ofbFrameSat_pre16)
 
@@ -964,18 +964,18 @@ theorem ofbFinal_codeSp : (Impl.StackScratch.X86_64.withStackScratch 3280 .r9 Im
 /-- `Spec.Camellia.ofbFinalApi`'s function as emitted (`Impl.Camellia.X86_64.Fn.ofbFinal`) meets its contract in
 constant time and returns without secret residue. -/
 theorem ofbFinal_scrubbed.body :
-    VerifiedScrubbed target Impl.Camellia.X86_64.Fn.ofbFinal.body (Spec.Camellia.ofbFinalApi.contract X86_64.abi 3288) 0 :=
+    VerifiedScrubbed target Impl.Camellia.X86_64.Fn.ofbFinal.body (Spec.Camellia.ofbFinalApi.contract X86_64.abi 3296) 0 :=
   verifiedScrubbedAll (api := Spec.Camellia.ofbFinalApi)
     { code := ofbFinalCode
-      stack := 3288
+      stack := 3296
       verified := Proof.Camellia.X86_64.ofbFinal_framed
       spSafe := ofbFinal_codeSp }
     .sse (ofbFinalOut _)
 
 /-- `ofbFinal_scrubbed.body` in a frame with a record. -/
 theorem ofbFinal_scrubbed :
-    VerifiedScrubbed target Impl.Camellia.X86_64.Fn.ofbFinal (Spec.Camellia.ofbFinalApi.contract X86_64.abi 3304) 0 :=
-  VG.X86_64.Scrub.framed_scrubKs (c := ofbFinalCode) (n := 3288) ofbFinal_scrubbed.body (ofbFinalOut _)
+    VerifiedScrubbed target Impl.Camellia.X86_64.Fn.ofbFinal (Spec.Camellia.ofbFinalApi.contract X86_64.abi 3312) 0 :=
+  VG.X86_64.Scrub.framed_scrubKs (c := ofbFinalCode) (n := 3296) ofbFinal_scrubbed.body (ofbFinalOut _)
     ofbFinal_codeSp (by lit_decide) (Nat.le_refl _) (by lit_decide)
     (hsat := by exact ofbFinalFrameSat_pre16)
 
@@ -988,18 +988,18 @@ theorem ctr_codeSp : (Impl.StackScratch.X86_64.withStackScratch 3280 .r9 Impl.Ca
 /-- `Spec.Camellia.ctrApi`'s function as emitted (`Impl.Camellia.X86_64.Fn.ctr`) meets its contract in
 constant time and returns without secret residue. -/
 theorem ctr_scrubbed.body :
-    VerifiedScrubbed target Impl.Camellia.X86_64.Fn.ctr.body (Spec.Camellia.ctrApi.contract X86_64.abi 3288) 0 :=
+    VerifiedScrubbed target Impl.Camellia.X86_64.Fn.ctr.body (Spec.Camellia.ctrApi.contract X86_64.abi 3296) 0 :=
   verifiedScrubbedAll (api := Spec.Camellia.ctrApi)
     { code := ctrCode
-      stack := 3288
+      stack := 3296
       verified := Proof.Camellia.X86_64.ctr_framed
       spSafe := ctr_codeSp }
     .sse (ctrOut _)
 
 /-- `ctr_scrubbed.body` in a frame with a record. -/
 theorem ctr_scrubbed :
-    VerifiedScrubbed target Impl.Camellia.X86_64.Fn.ctr (Spec.Camellia.ctrApi.contract X86_64.abi 3304) 0 :=
-  VG.X86_64.Scrub.framed_scrubKs (c := ctrCode) (n := 3288) ctr_scrubbed.body (ctrOut _)
+    VerifiedScrubbed target Impl.Camellia.X86_64.Fn.ctr (Spec.Camellia.ctrApi.contract X86_64.abi 3312) 0 :=
+  VG.X86_64.Scrub.framed_scrubKs (c := ctrCode) (n := 3296) ctr_scrubbed.body (ctrOut _)
     ctr_codeSp (by lit_decide) (Nat.le_refl _) (by lit_decide)
     (hsat := by exact ctrFrameSat_pre16)
 
@@ -1012,18 +1012,18 @@ theorem ctrFinal_codeSp : (Impl.StackScratch.X86_64.withStackScratch 72 .r9 Impl
 /-- `Spec.Camellia.ctrFinalApi`'s function as emitted (`Impl.Camellia.X86_64.Fn.ctrFinal`) meets its contract in
 constant time and returns without secret residue. -/
 theorem ctrFinal_scrubbed.body :
-    VerifiedScrubbed target Impl.Camellia.X86_64.Fn.ctrFinal.body (Spec.Camellia.ctrFinalApi.contract X86_64.abi 3368) 0 :=
+    VerifiedScrubbed target Impl.Camellia.X86_64.Fn.ctrFinal.body (Spec.Camellia.ctrFinalApi.contract X86_64.abi 3376) 0 :=
   verifiedScrubbedAll (api := Spec.Camellia.ctrFinalApi)
     { code := Impl.StackScratch.X86_64.withStackScratch 72 .r9 Impl.Camellia.X86_64.ctrFinal
-      stack := 3368
+      stack := 3376
       verified := Proof.Camellia.X86_64.ctrFinal_framed
       spSafe := ctrFinal_codeSp }
     .sse (ctrFinalOut _)
 
 /-- `ctrFinal_scrubbed.body` in a frame with a record. -/
 theorem ctrFinal_scrubbed :
-    VerifiedScrubbed target Impl.Camellia.X86_64.Fn.ctrFinal (Spec.Camellia.ctrFinalApi.contract X86_64.abi 3384) 0 :=
-  VG.X86_64.Scrub.framed_scrubKs (c := (Impl.StackScratch.X86_64.withStackScratch 72 .r9 Impl.Camellia.X86_64.ctrFinal)) (n := 3368) ctrFinal_scrubbed.body (ctrFinalOut _)
+    VerifiedScrubbed target Impl.Camellia.X86_64.Fn.ctrFinal (Spec.Camellia.ctrFinalApi.contract X86_64.abi 3392) 0 :=
+  VG.X86_64.Scrub.framed_scrubKs (c := (Impl.StackScratch.X86_64.withStackScratch 72 .r9 Impl.Camellia.X86_64.ctrFinal)) (n := 3376) ctrFinal_scrubbed.body (ctrFinalOut _)
     ctrFinal_codeSp (by lit_decide) (Nat.le_refl _) (by lit_decide)
     (hsat := by exact ctrFinalFrameSat_pre16)
 
