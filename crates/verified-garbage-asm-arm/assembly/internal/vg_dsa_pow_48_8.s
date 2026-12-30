@@ -17,15 +17,18 @@ vg_dsa_pow_48_8:
 	mov r4, r12
 	mov r0, r12
 	movw r1, #1502
-	bl {vg_dsa_context_48}
+	ldr r12, [sp, #192]
+	blx r12
 	mov r12, r4
 	mov r10, r12
 	mov r0, r12
-	bl {vg_dsa_pow_table_48}
+	ldr r12, [sp, #204]
+	blx r12
 	mov r12, r10
 	mov r0, r12
 	movw r1, #256
-	bl {vg_dsa_windows_48}
+	ldr r12, [sp, #216]
+	blx r12
 	mov r12, r0
 	ldr r4, [r12, #8]
 	ldr r5, [r12, #12]

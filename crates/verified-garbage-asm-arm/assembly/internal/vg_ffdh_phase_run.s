@@ -283,7 +283,8 @@ vg_ffdh_phase_run:
 	ldr r1, [r0, #48]
 	add r1, r1, #6
 	lsl r1, r1, #3
-	bl {vg_rsa_mont_mul}
+	ldr r12, [sp, #208]
+	blx r12
 	add sp, sp, #8
 	ldr r0, [sp, #0]
 	sub sp, sp, #8
@@ -297,7 +298,8 @@ vg_ffdh_phase_run:
 	ldr r1, [r0, #48]
 	add r1, r1, #6
 	lsl r1, r1, #3
-	bl {vg_rsa_mont_mul}
+	ldr r12, [sp, #208]
+	blx r12
 	add sp, sp, #8
 	ldr r0, [sp, #0]
 	sub sp, sp, #8
@@ -311,7 +313,8 @@ vg_ffdh_phase_run:
 	ldr r1, [r0, #48]
 	add r1, r1, #6
 	lsl r1, r1, #3
-	bl {vg_rsa_mont_mul}
+	ldr r12, [sp, #208]
+	blx r12
 	add sp, sp, #8
 	ldr r0, [sp, #0]
 	sub sp, sp, #8
@@ -325,7 +328,8 @@ vg_ffdh_phase_run:
 	ldr r1, [r0, #48]
 	add r1, r1, #6
 	lsl r1, r1, #3
-	bl {vg_rsa_mont_mul}
+	ldr r12, [sp, #208]
+	blx r12
 	add sp, sp, #8
 	ldr r0, [sp, #0]
 	sub sp, sp, #8
@@ -339,7 +343,8 @@ vg_ffdh_phase_run:
 	ldr r1, [r0, #48]
 	add r1, r1, #6
 	lsl r1, r1, #3
-	bl {vg_rsa_mont_mul}
+	ldr r12, [sp, #208]
+	blx r12
 	add sp, sp, #8
 	ldr r0, [sp, #0]
 	sub sp, sp, #8
@@ -353,7 +358,8 @@ vg_ffdh_phase_run:
 	ldr r1, [r0, #48]
 	add r1, r1, #6
 	lsl r1, r1, #3
-	bl {vg_rsa_mont_mul}
+	ldr r12, [sp, #208]
+	blx r12
 	add sp, sp, #8
 	ldr r0, [sp, #0]
 	b 21f
@@ -621,7 +627,8 @@ vg_ffdh_phase_run:
 	ldr r1, [r0, #48]
 	add r1, r1, #6
 	lsl r1, r1, #3
-	bl {vg_rsa_mont_mul}
+	ldr r12, [sp, #208]
+	blx r12
 	add sp, sp, #8
 	ldr r0, [sp, #0]
 	sub sp, sp, #8
@@ -635,7 +642,8 @@ vg_ffdh_phase_run:
 	ldr r1, [r0, #48]
 	add r1, r1, #6
 	lsl r1, r1, #3
-	bl {vg_rsa_mont_mul}
+	ldr r12, [sp, #208]
+	blx r12
 	add sp, sp, #8
 	ldr r0, [sp, #0]
 	sub sp, sp, #8
@@ -649,7 +657,8 @@ vg_ffdh_phase_run:
 	ldr r1, [r0, #48]
 	add r1, r1, #6
 	lsl r1, r1, #3
-	bl {vg_rsa_mont_mul}
+	ldr r12, [sp, #208]
+	blx r12
 	add sp, sp, #8
 	ldr r0, [sp, #0]
 	sub sp, sp, #8
@@ -663,7 +672,8 @@ vg_ffdh_phase_run:
 	ldr r1, [r0, #48]
 	add r1, r1, #6
 	lsl r1, r1, #3
-	bl {vg_rsa_mont_mul}
+	ldr r12, [sp, #208]
+	blx r12
 	add sp, sp, #8
 	ldr r0, [sp, #0]
 	sub sp, sp, #8
@@ -677,7 +687,8 @@ vg_ffdh_phase_run:
 	ldr r1, [r0, #48]
 	add r1, r1, #6
 	lsl r1, r1, #3
-	bl {vg_rsa_mont_mul}
+	ldr r12, [sp, #208]
+	blx r12
 	add sp, sp, #8
 	ldr r0, [sp, #0]
 	sub sp, sp, #8
@@ -691,7 +702,8 @@ vg_ffdh_phase_run:
 	ldr r1, [r0, #48]
 	add r1, r1, #6
 	lsl r1, r1, #3
-	bl {vg_rsa_mont_mul}
+	ldr r12, [sp, #208]
+	blx r12
 	add sp, sp, #8
 	ldr r0, [sp, #0]
 21:
@@ -721,7 +733,8 @@ vg_ffdh_phase_run:
 	ldr r1, [r0, #48]
 	add r1, r1, #6
 	lsl r1, r1, #3
-	bl {vg_rsa_mont_mul}
+	ldr r12, [sp, #208]
+	blx r12
 	add sp, sp, #8
 	ldr r0, [sp, #0]
 	ldr r0, [sp, #0]
@@ -1151,12 +1164,14 @@ vg_ffdh_phase_run:
 	ldr r1, [r0, #48]
 	add r1, r1, #6
 	lsl r1, r1, #3
-	bl {vg_rsa_mont_mul}
+	ldr r12, [sp, #208]
+	blx r12
 	add sp, sp, #8
 	ldr r0, [sp, #0]
 	ldr r0, [sp, #0]
 	ldr r1, [sp, #36]
-	bl {vg_miller_rabin_round}
+	ldr r12, [sp, #204]
+	blx r12
 	cmp r0, #0
 	beq 252f
 	ldr r1, [sp, #56]

@@ -118,7 +118,7 @@ theorem verifyHash_verified_slots {I : Spec.Ecdsa.Instance} {wide : Bool} {core 
     (pre_local I) h₁
   have hv' : Verified target (slotFrame F 2 (slotsFrom off (f :: fs)) name (Code.renameCalls ρ (hashed I.curve.len
       wide core)))
-      (innerF I c₀ cs f fs F) := Verified.slotFrame (A := (abi.withConsts (c₀ :: cs)).withFns (f :: fs))
+      (innerF I c₀ cs f fs F) := Verified.slotFrameFlat (A := (abi.withConsts (c₀ :: cs)).withFns (f :: fs))
     (sig := I.verifyHashSig.withScratch "buf" .u8 80) (wa := true) hA (inner_local I) hv (flat_facts hs').1
         (flat_icallFree hs') hF (fun _ h => h)
     ⟨_, hw⟩

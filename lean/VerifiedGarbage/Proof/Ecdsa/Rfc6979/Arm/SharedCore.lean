@@ -112,7 +112,7 @@ theorem slotCore_verified {b : Prog isa} {f : String} {fs : List String} {F off 
   obtain ⟨pre, post, wa, leak, hk, hloc⟩ := hl
   have h₂ : (coreS E ((abi.withConsts (c :: cs)).withFns (f :: fs)) (F + 1)).pre s := h₁
   rw [hk] at hv' h₂ ⊢
-  exact Verified.slotFrame hA hloc hv' (flat_facts hb').1 (flat_icallFree hb') hF (fun _ h => h) ⟨_, h₂⟩
+  exact Verified.slotFrameFlat hA hloc hv' (flat_facts hb').1 (flat_icallFree hb') hF (fun _ h => h) ⟨_, h₂⟩
 
 theorem slotCore_runs {b : Prog isa} {f : String} {fs : List String} {x off : Nat} {name : String} (ρ : String → String)
     (hX : ∀ s, (coreK E (c :: cs)).pre s → ∃ t s', Exec isa b s t s' ∧ abiPreserved s s' ∧ (coreK E (c :: cs)).post s s')

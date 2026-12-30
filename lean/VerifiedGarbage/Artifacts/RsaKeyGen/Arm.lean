@@ -259,7 +259,7 @@ public def artifacts : List (Artifact Arm.target) :=
     fun ((v, i) : Proof.MillerRabin.Arm.RoundImpl × Proof.Variants.RsaInverse.Arm.Variant) =>
     Spec.RsaKeyGen.keySearchApi.artifact Arm.target {
       suffix := v.suffix
-      code := Impl.RsaKeyGen.Arm.Fn.generate
+      code := Impl.RsaKeyGen.Arm.Fn.generate (Proof.RsaKeyGen.Arm.Fn.generateFns v i.um)
         (.call ("vg_rsa_prime_search" ++ v.suffix) (Proof.RsaKeyGen.Arm.Search.searchCode v i.um))
         (.call (Impl.RsaKeyGen.Arm.Key.name i.um) (Impl.RsaKeyGen.Arm.Key.code i.um))
       verified := Proof.RsaKeyGen.Arm.Fn.generate v i.um

@@ -8,6 +8,7 @@
 /// # Safety
 ///
 /// * Only the verified functions of this crate may call it, as their code does: it is not visible outside the crate.
+#[cfg(any(target_os = "linux", target_os = "android", target_os = "freebsd", target_os = "netbsd", target_os = "openbsd"))]
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_dsa_probable_prime() {
     core::arch::naked_asm!(
@@ -832,7 +833,8 @@ str lr, [r12, #0]
 ldr r1, [r0, #48]
 add r1, r1, #6
 lsl r1, r1, #3
-bl {vg_rsa_mont_double}
+ldr r12, [sp, #320]
+blx r12
 add sp, sp, #8
 ldr r0, [sp, #0]
 ldr r1, [r0, #208]
@@ -853,7 +855,8 @@ str lr, [r12, #0]
 ldr r1, [r0, #48]
 add r1, r1, #6
 lsl r1, r1, #3
-bl {vg_rsa_mont_mul}
+ldr r12, [sp, #316]
+blx r12
 add sp, sp, #8
 ldr r0, [sp, #0]
 ldr r1, [r0, #208]
@@ -909,7 +912,8 @@ str lr, [r12, #0]
 ldr r1, [r0, #48]
 add r1, r1, #6
 lsl r1, r1, #3
-bl {vg_rsa_mont_mul}
+ldr r12, [sp, #316]
+blx r12
 add sp, sp, #8
 ldr r0, [sp, #0]
 ldr r8, [sp, #76]
@@ -1172,7 +1176,8 @@ str lr, [r12, #0]
 ldr r1, [r0, #48]
 add r1, r1, #6
 lsl r1, r1, #3
-bl {vg_rsa_mont_mul}
+ldr r12, [sp, #316]
+blx r12
 add sp, sp, #8
 ldr r0, [sp, #0]
 ldr r0, [sp, #0]
@@ -1183,7 +1188,8 @@ mov r3, #21
 mul r2, r2, r3
 add r2, r2, #30
 sub r1, r1, r2
-bl {vg_miller_rabin_round}
+ldr r12, [sp, #316]
+blx r12
 ldr r8, [sp, #76]
 ldr r9, [r8, #16]
 add r7, r9, #2
@@ -1266,9 +1272,6 @@ add sp, sp, #32
 bx lr
 .p2align 6",
         vg_bignum_precompute_inverse = sym crate::dsa::vg_bignum_precompute_inverse::vg_bignum_precompute_inverse,
-        vg_rsa_mont_double = sym crate::rsa::vg_rsa_mont_double::vg_rsa_mont_double,
-        vg_rsa_mont_mul = sym crate::rsa::vg_rsa_mont_mul::vg_rsa_mont_mul,
-        vg_miller_rabin_round = sym crate::dsa::vg_miller_rabin_round::vg_miller_rabin_round,
         VG_RSA_KEYGEN_TRIAL_PRIMES = sym crate::consts::VG_RSA_KEYGEN_TRIAL_PRIMES,
     )
 }

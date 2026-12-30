@@ -8,6 +8,7 @@
 /// # Safety
 ///
 /// * Only the verified functions of this crate may call it, as their code does: it is not visible outside the crate.
+#[cfg(any(target_os = "linux", target_os = "android", target_os = "freebsd", target_os = "netbsd", target_os = "openbsd"))]
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_keygen_key() {
     core::arch::naked_asm!(
@@ -1215,7 +1216,8 @@ add r0, r0, #4
 add r12, r12, #4
 subs lr, lr, #1
 bne 253b
-bl {vg_rsa_inverse}
+ldr r12, [sp, #176]
+blx r12
 mov r0, #31
 mla r0, r0, r7, r8
 add r0, r0, #160
@@ -1643,7 +1645,8 @@ add r0, r0, #4
 add r12, r12, #4
 subs lr, lr, #1
 bne 278b
-bl {vg_rsa_inverse}
+ldr r12, [sp, #176]
+blx r12
 add r0, r8, r7
 add r0, r0, #160
 mov r1, #22
@@ -1821,7 +1824,8 @@ add r0, r0, #4
 add r12, r12, #4
 subs lr, lr, #1
 bne 286b
-bl {vg_rsa_inverse}
+ldr r12, [sp, #176]
+blx r12
 add r0, r8, r7
 add r0, r0, #160
 mov r1, #22
@@ -2705,7 +2709,8 @@ add r0, r0, #4
 add r12, r12, #4
 subs lr, lr, #1
 bne 2126b
-bl {vg_rsa_inverse}
+ldr r12, [sp, #176]
+blx r12
 add r0, r8, r7
 add r0, r0, #160
 mov r1, #22
@@ -3932,6 +3937,5 @@ ldr lr, [sp, #52]
 ldr r12, [sp], #56
 bx lr
 .p2align 6",
-        vg_rsa_inverse = sym crate::rsa::vg_rsa_inverse::vg_rsa_inverse,
     )
 }

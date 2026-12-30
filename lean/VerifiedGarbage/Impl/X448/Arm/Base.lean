@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Impl.Ed448.Arm.ScalarBase
 public import VerifiedGarbage.Impl.Frame.Arm
 public import VerifiedGarbage.Impl.ICall.Arm
+public import VerifiedGarbage.Impl.ICall.ArmFrame
 public import VerifiedGarbage.Impl.Scrub.Arm
 public import VerifiedGarbage.Impl.Xdh.Arm
 
@@ -56,9 +57,12 @@ namespace VG.Impl.X448.Arm.Fn
 
 open VG.Arm VG.Impl.Scrub.Arm
 
-/-- `vg_x448_base`, with either multiplication of the field (`u`): `x448Base u`,
-then the registers a callee may change and the flags set to constants. -/
-def x448Base (u : Bool) : Prog isa := Impl.Frame.Arm.framed 0 (scrub 0 (Arm.x448Base u))
+/-- `vg_x448_base`, with either multiplication of the field (`u`): `vg_x448_base_core`, the same code for both,
+which calls the multiplication by its address in the frame of 16 bytes that it is called from
+(`Impl.Arm.slotFrame`); then that frame zeroed, and the registers a callee may change and the flags set to constants. -/
+def x448Base (u : Bool) : Prog isa :=
+  Impl.Frame.Arm.framed 0 (scrubAll 0 16 (Impl.Arm.slotFrame 16 0 (Impl.Arm.slotsFrom 8 [mulName u])
+    "vg_x448_base_core" (Impl.Arm.Code.renameCalls id (Arm.x448Base u))))
 
 /-- `vg_x448`, with either multiplication of the field: `vg_x448_core`, the
 same code for both, which calls the multiplication by the address in `r10`

@@ -8,6 +8,7 @@
 /// # Safety
 ///
 /// * Only the verified functions of this crate may call it, as their code does: it is not visible outside the crate.
+#[cfg(any(target_os = "linux", target_os = "android", target_os = "freebsd", target_os = "netbsd", target_os = "openbsd"))]
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_dsa_pow_32_5() {
     core::arch::naked_asm!(
@@ -23,15 +24,18 @@ str lr, [r12, #36]
 mov r4, r12
 mov r0, r12
 movw r1, #1022
-bl {vg_dsa_context_32}
+ldr r12, [sp, #188]
+blx r12
 mov r12, r4
 mov r10, r12
 mov r0, r12
-bl {vg_dsa_pow_table_32}
+ldr r12, [sp, #200]
+blx r12
 mov r12, r10
 mov r0, r12
 movw r1, #160
-bl {vg_dsa_windows_32}
+ldr r12, [sp, #212]
+blx r12
 mov r12, r0
 ldr r4, [r12, #8]
 ldr r5, [r12, #12]
@@ -43,8 +47,5 @@ ldr r10, [r12, #32]
 ldr lr, [r12, #36]
 bx lr
 .p2align 6",
-        vg_dsa_context_32 = sym crate::dsa::vg_dsa_context_32::vg_dsa_context_32,
-        vg_dsa_pow_table_32 = sym crate::dsa::vg_dsa_pow_table_32::vg_dsa_pow_table_32,
-        vg_dsa_windows_32 = sym crate::dsa::vg_dsa_windows_32::vg_dsa_windows_32,
     )
 }

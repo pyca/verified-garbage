@@ -4,6 +4,7 @@ public import VerifiedGarbage.Impl.X448.Arm.Base
 public import VerifiedGarbage.Proof.Ed448.Arm.BaseStep
 public import VerifiedGarbage.Proof.Ed448.CombFacts
 public import VerifiedGarbage.Proof.Ed448.CombRef
+public import VerifiedGarbage.Proof.Framework.Arm.SlotFrame
 public import VerifiedGarbage.Proof.Framework.Arm.FramedFlat
 public import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 public import VerifiedGarbage.Proof.Framework.Arm.ScrubFns
@@ -692,14 +693,22 @@ theorem exchange (u : Bool) :
       (Scrub.exchange_stack u) Scrub.frameOk_16 (Scrub.exchange_fns u) (by cases u <;> lit_decide) rfl)
     (hc := .of_fnsCall (Scrub.exchange_stack u) (Scrub.exchange_fns u) _)
 
-/-- `vg_x448_base`, with either multiplication of the field. -/
+/-- `vg_x448_base`, with either multiplication of the field, whose address is public. -/
 theorem x448Base (u : Bool) :
     VerifiedScrubbed target (Impl.X448.Arm.Fn.x448Base u)
-      (Spec.X448.x448BaseContract (abi.withConsts Impl.Ed448.Arm.combConsts) 8) 0 :=
-  framedFlat (K := fun n => Spec.X448.x448BaseContract (abi.withConsts Impl.Ed448.Arm.combConsts) n)
-    (api := Spec.X448.x448BaseApi)
-    { code := Impl.X448.Arm.x448Base u, consts := Impl.Ed448.Arm.combConsts,
-      verified := Proof.X448.Arm.x448Base_verified Proof.Ed448.baseCombU_ok }
-    (Scrub.x448Base_flat u) (Proof.X448.x448Base_local _)
+      (Spec.X448.x448BaseContract ((abi.withConsts Impl.Ed448.Arm.combConsts).withFns [Impl.X448.Arm.mulName u]) 24)
+      0 :=
+  framedSlots (K := fun n => Spec.X448.x448BaseContract
+      ((abi.withConsts Impl.Ed448.Arm.combConsts).withFns [Impl.X448.Arm.mulName u]) n)
+    (Proof.X448.x448Base_local _)
+    (Verified.withFns _ _ (Proof.X448.Arm.x448Base_verified Proof.Ed448.baseCombU_ok))
+    (Scrub.x448Base_flat u)
+    (by
+      change ∃ s, (Spec.X448.x448BaseContract (abi.withConsts Impl.Ed448.Arm.combConsts) 24).pre s
+      arm_frame_sat)
+    (by
+      change ∃ s, (Spec.X448.x448BaseContract (abi.withConsts Impl.Ed448.Arm.combConsts) 16).pre s
+      arm_frame_sat)
+    (FrameAbi.fns' (FrameAbi.consts _ _ (by decide)) _ _) (by cases u <;> decide)
 
 end VG.Proof.X448.Arm.Fn

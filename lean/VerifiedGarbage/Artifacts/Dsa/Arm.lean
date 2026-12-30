@@ -59,7 +59,8 @@ public def artifacts : List (Artifact Arm.target) :=
   (searchPairs.map fun (p : Proof.Variants.DsaArithmetic.Arm.Variant × Proof.MillerRabin.Arm.RoundImpl) =>
     Spec.Dsa.parameterSearchApi.artifact Arm.target {
       suffix := p.1.suffix
-      code := Impl.Dsa.Arm.Fn.parameterSearch p.1.umaal p.2.suffix p.2.code p.2.mont.callOp.op p.2.mont.dbl
+      code := Impl.Dsa.Arm.Fn.parameterSearch (Proof.Dsa.Arm.Fn.roundFns p.2) p.1.umaal p.2.suffix p.2.code
+        p.2.mont.callOp.op p.2.mont.dbl
       verified := Proof.Dsa.Arm.Fn.parameterSearch p.1.umaal p.2
       publicOutOk := Proof.Dsa.Arm.Fn.parameterSearch_public p.1.umaal p.2 })
 

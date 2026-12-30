@@ -594,7 +594,8 @@ vg_rsa_keygen_candidate:
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 234b
-	bl {vg_rsa_inverse}
+	ldr r12, [sp, #224]
+	blx r12
 	add r0, r8, r7
 	add r0, r0, #160
 	mov r1, #56
@@ -1222,7 +1223,8 @@ vg_rsa_keygen_candidate:
 	ldr r1, [r0, #48]
 	add r1, r1, #6
 	lsl r1, r1, #3
-	bl {vg_rsa_mont_double}
+	ldr r12, [sp, #228]
+	blx r12
 	add sp, sp, #8
 	ldr r0, [sp, #0]
 	ldr r1, [r0, #208]
@@ -1243,7 +1245,8 @@ vg_rsa_keygen_candidate:
 	ldr r1, [r0, #48]
 	add r1, r1, #6
 	lsl r1, r1, #3
-	bl {vg_rsa_mont_mul}
+	ldr r12, [sp, #224]
+	blx r12
 	add sp, sp, #8
 	ldr r0, [sp, #0]
 	ldr r1, [r0, #208]
@@ -1299,7 +1302,8 @@ vg_rsa_keygen_candidate:
 	ldr r1, [r0, #48]
 	add r1, r1, #6
 	lsl r1, r1, #3
-	bl {vg_rsa_mont_mul}
+	ldr r12, [sp, #224]
+	blx r12
 	add sp, sp, #8
 	ldr r0, [sp, #0]
 	ldr r8, [sp, #76]
@@ -1578,7 +1582,8 @@ vg_rsa_keygen_candidate:
 	ldr r1, [r0, #48]
 	add r1, r1, #6
 	lsl r1, r1, #3
-	bl {vg_rsa_mont_mul}
+	ldr r12, [sp, #224]
+	blx r12
 	add sp, sp, #8
 	ldr r0, [sp, #0]
 	ldr r0, [sp, #0]
@@ -1589,7 +1594,8 @@ vg_rsa_keygen_candidate:
 	mul r2, r2, r3
 	add r2, r2, #30
 	sub r1, r1, r2
-	bl {vg_miller_rabin_round}
+	ldr r12, [sp, #228]
+	blx r12
 	ldr r8, [sp, #76]
 	ldr r9, [r8, #16]
 	add r7, r9, #2

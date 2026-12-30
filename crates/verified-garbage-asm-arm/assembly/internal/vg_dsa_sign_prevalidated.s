@@ -307,7 +307,8 @@ vg_dsa_sign_prevalidated:
 	mov r10, r12
 	mov r0, r12
 	movw r1, #152
-	bl {vg_dsa_pow_3_5}
+	ldr r12, [sp, #228]
+	blx r12
 	mov r12, r10
 	movw r10, #14784
 	add r10, r12, r10
@@ -384,7 +385,8 @@ vg_dsa_sign_prevalidated:
 	mov r10, r12
 	mov r0, r12
 	movw r1, #152
-	bl {vg_dsa_mulmod_3}
+	ldr r12, [sp, #220]
+	blx r12
 	mov r12, r10
 	movw r10, #14816
 	add r10, r12, r10
@@ -695,7 +697,8 @@ vg_dsa_sign_prevalidated:
 	mov r10, r12
 	mov r0, r12
 	movw r1, #152
-	bl {vg_dsa_mulmod_3}
+	ldr r12, [sp, #220]
+	blx r12
 	mov r12, r10
 	movw r10, #14752
 	add r10, r12, r10
@@ -994,7 +997,8 @@ vg_dsa_sign_prevalidated:
 	mov r10, r12
 	mov r0, r12
 	movw r1, #182
-	bl {vg_dsa_pow_4_8}
+	ldr r12, [sp, #236]
+	blx r12
 	mov r12, r10
 	movw r10, #14784
 	add r10, r12, r10
@@ -1065,7 +1069,8 @@ vg_dsa_sign_prevalidated:
 	mov r10, r12
 	mov r0, r12
 	movw r1, #182
-	bl {vg_dsa_mulmod_4}
+	ldr r12, [sp, #224]
+	blx r12
 	mov r12, r10
 	movw r10, #14816
 	add r10, r12, r10
@@ -1362,7 +1367,8 @@ vg_dsa_sign_prevalidated:
 	mov r10, r12
 	mov r0, r12
 	movw r1, #182
-	bl {vg_dsa_mulmod_4}
+	ldr r12, [sp, #224]
+	blx r12
 	mov r12, r10
 	movw r10, #14752
 	add r10, r12, r10
@@ -1657,7 +1663,8 @@ vg_dsa_sign_prevalidated:
 	mov r10, r12
 	mov r0, r12
 	movw r1, #182
-	bl {vg_dsa_pow_4_8}
+	ldr r12, [sp, #236]
+	blx r12
 	mov r12, r10
 	movw r10, #14784
 	add r10, r12, r10
@@ -1728,7 +1735,8 @@ vg_dsa_sign_prevalidated:
 	mov r10, r12
 	mov r0, r12
 	movw r1, #182
-	bl {vg_dsa_mulmod_4}
+	ldr r12, [sp, #224]
+	blx r12
 	mov r12, r10
 	movw r10, #14816
 	add r10, r12, r10
@@ -2025,7 +2033,8 @@ vg_dsa_sign_prevalidated:
 	mov r10, r12
 	mov r0, r12
 	movw r1, #182
-	bl {vg_dsa_mulmod_4}
+	ldr r12, [sp, #224]
+	blx r12
 	mov r12, r10
 	movw r10, #14752
 	add r10, r12, r10
@@ -2328,7 +2337,8 @@ vg_dsa_sign_prevalidated:
 	mov r10, r12
 	mov r0, r12
 	movw r1, #182
-	bl {vg_dsa_pow_4_7}
+	ldr r12, [sp, #232]
+	blx r12
 	mov r12, r10
 	movw r10, #14784
 	add r10, r12, r10
@@ -2405,7 +2415,8 @@ vg_dsa_sign_prevalidated:
 	mov r10, r12
 	mov r0, r12
 	movw r1, #182
-	bl {vg_dsa_mulmod_4}
+	ldr r12, [sp, #224]
+	blx r12
 	mov r12, r10
 	movw r10, #14816
 	add r10, r12, r10
@@ -2716,7 +2727,8 @@ vg_dsa_sign_prevalidated:
 	mov r10, r12
 	mov r0, r12
 	movw r1, #182
-	bl {vg_dsa_mulmod_4}
+	ldr r12, [sp, #224]
+	blx r12
 	mov r12, r10
 	movw r10, #14752
 	add r10, r12, r10
@@ -3023,7 +3035,8 @@ vg_dsa_sign_prevalidated:
 	mov r10, r12
 	mov r0, r12
 	movw r1, #152
-	bl {vg_dsa_pow_3_5}
+	ldr r12, [sp, #228]
+	blx r12
 	mov r12, r10
 	movw r10, #14784
 	add r10, r12, r10
@@ -3100,7 +3113,8 @@ vg_dsa_sign_prevalidated:
 	mov r10, r12
 	mov r0, r12
 	movw r1, #152
-	bl {vg_dsa_mulmod_3}
+	ldr r12, [sp, #220]
+	blx r12
 	mov r12, r10
 	movw r10, #14816
 	add r10, r12, r10
@@ -3411,7 +3425,8 @@ vg_dsa_sign_prevalidated:
 	mov r10, r12
 	mov r0, r12
 	movw r1, #152
-	bl {vg_dsa_mulmod_3}
+	ldr r12, [sp, #220]
+	blx r12
 	mov r12, r10
 	movw r10, #14752
 	add r10, r12, r10

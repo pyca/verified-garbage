@@ -8,6 +8,7 @@
 /// # Safety
 ///
 /// * Only the verified functions of this crate may call it, as their code does: it is not visible outside the crate.
+#[cfg(any(target_os = "linux", target_os = "android", target_os = "freebsd", target_os = "netbsd", target_os = "openbsd"))]
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_dsa_sign_prevalidated() {
     core::arch::naked_asm!(
@@ -313,7 +314,8 @@ str r4, [r10, #0]
 mov r10, r12
 mov r0, r12
 movw r1, #152
-bl {vg_dsa_pow_3_5}
+ldr r12, [sp, #228]
+blx r12
 mov r12, r10
 movw r10, #14784
 add r10, r12, r10
@@ -390,7 +392,8 @@ str r4, [r10, #0]
 mov r10, r12
 mov r0, r12
 movw r1, #152
-bl {vg_dsa_mulmod_3}
+ldr r12, [sp, #220]
+blx r12
 mov r12, r10
 movw r10, #14816
 add r10, r12, r10
@@ -701,7 +704,8 @@ str r4, [r10, #0]
 mov r10, r12
 mov r0, r12
 movw r1, #152
-bl {vg_dsa_mulmod_3}
+ldr r12, [sp, #220]
+blx r12
 mov r12, r10
 movw r10, #14752
 add r10, r12, r10
@@ -1000,7 +1004,8 @@ bne 267b
 mov r10, r12
 mov r0, r12
 movw r1, #182
-bl {vg_dsa_pow_4_8}
+ldr r12, [sp, #236]
+blx r12
 mov r12, r10
 movw r10, #14784
 add r10, r12, r10
@@ -1071,7 +1076,8 @@ bne 271b
 mov r10, r12
 mov r0, r12
 movw r1, #182
-bl {vg_dsa_mulmod_4}
+ldr r12, [sp, #224]
+blx r12
 mov r12, r10
 movw r10, #14816
 add r10, r12, r10
@@ -1368,7 +1374,8 @@ bne 284b
 mov r10, r12
 mov r0, r12
 movw r1, #182
-bl {vg_dsa_mulmod_4}
+ldr r12, [sp, #224]
+blx r12
 mov r12, r10
 movw r10, #14752
 add r10, r12, r10
@@ -1663,7 +1670,8 @@ bne 2102b
 mov r10, r12
 mov r0, r12
 movw r1, #182
-bl {vg_dsa_pow_4_8}
+ldr r12, [sp, #236]
+blx r12
 mov r12, r10
 movw r10, #14784
 add r10, r12, r10
@@ -1734,7 +1742,8 @@ bne 2106b
 mov r10, r12
 mov r0, r12
 movw r1, #182
-bl {vg_dsa_mulmod_4}
+ldr r12, [sp, #224]
+blx r12
 mov r12, r10
 movw r10, #14816
 add r10, r12, r10
@@ -2031,7 +2040,8 @@ bne 2119b
 mov r10, r12
 mov r0, r12
 movw r1, #182
-bl {vg_dsa_mulmod_4}
+ldr r12, [sp, #224]
+blx r12
 mov r12, r10
 movw r10, #14752
 add r10, r12, r10
@@ -2334,7 +2344,8 @@ str r4, [r10, #0]
 mov r10, r12
 mov r0, r12
 movw r1, #182
-bl {vg_dsa_pow_4_7}
+ldr r12, [sp, #232]
+blx r12
 mov r12, r10
 movw r10, #14784
 add r10, r12, r10
@@ -2411,7 +2422,8 @@ str r4, [r10, #0]
 mov r10, r12
 mov r0, r12
 movw r1, #182
-bl {vg_dsa_mulmod_4}
+ldr r12, [sp, #224]
+blx r12
 mov r12, r10
 movw r10, #14816
 add r10, r12, r10
@@ -2722,7 +2734,8 @@ str r4, [r10, #0]
 mov r10, r12
 mov r0, r12
 movw r1, #182
-bl {vg_dsa_mulmod_4}
+ldr r12, [sp, #224]
+blx r12
 mov r12, r10
 movw r10, #14752
 add r10, r12, r10
@@ -3029,7 +3042,8 @@ str r4, [r10, #0]
 mov r10, r12
 mov r0, r12
 movw r1, #152
-bl {vg_dsa_pow_3_5}
+ldr r12, [sp, #228]
+blx r12
 mov r12, r10
 movw r10, #14784
 add r10, r12, r10
@@ -3106,7 +3120,8 @@ str r4, [r10, #0]
 mov r10, r12
 mov r0, r12
 movw r1, #152
-bl {vg_dsa_mulmod_3}
+ldr r12, [sp, #220]
+blx r12
 mov r12, r10
 movw r10, #14816
 add r10, r12, r10
@@ -3417,7 +3432,8 @@ str r4, [r10, #0]
 mov r10, r12
 mov r0, r12
 movw r1, #152
-bl {vg_dsa_mulmod_3}
+ldr r12, [sp, #220]
+blx r12
 mov r12, r10
 movw r10, #14752
 add r10, r12, r10
@@ -3547,8 +3563,6 @@ bx lr
         vg_dsa_range_20_264_304 = sym crate::dsa::vg_dsa_range_20_264_304::vg_dsa_range_20_264_304,
         vg_dsa_pow_32_5 = sym crate::dsa::vg_dsa_pow_32_5::vg_dsa_pow_32_5,
         vg_dsa_reduce_3 = sym crate::dsa::vg_dsa_reduce_3::vg_dsa_reduce_3,
-        vg_dsa_pow_3_5 = sym crate::dsa::vg_dsa_pow_3_5::vg_dsa_pow_3_5,
-        vg_dsa_mulmod_3 = sym crate::dsa::vg_dsa_mulmod_3::vg_dsa_mulmod_3,
         vg_dsa_zero_20_l14720_nonzero = sym crate::dsa::vg_dsa_zero_20_l14720_nonzero::vg_dsa_zero_20_l14720_nonzero,
         vg_dsa_zero_20_l14752_nonzero = sym crate::dsa::vg_dsa_zero_20_l14752_nonzero::vg_dsa_zero_20_l14752_nonzero,
         vg_dsa_shape_384_32 = sym crate::dsa::vg_dsa_shape_384_32::vg_dsa_shape_384_32,
@@ -3556,8 +3570,6 @@ bx lr
         vg_dsa_range_32_264_304 = sym crate::dsa::vg_dsa_range_32_264_304::vg_dsa_range_32_264_304,
         vg_dsa_pow_48_8 = sym crate::dsa::vg_dsa_pow_48_8::vg_dsa_pow_48_8,
         vg_dsa_reduce_4 = sym crate::dsa::vg_dsa_reduce_4::vg_dsa_reduce_4,
-        vg_dsa_pow_4_8 = sym crate::dsa::vg_dsa_pow_4_8::vg_dsa_pow_4_8,
-        vg_dsa_mulmod_4 = sym crate::dsa::vg_dsa_mulmod_4::vg_dsa_mulmod_4,
         vg_dsa_zero_32_l14720_nonzero = sym crate::dsa::vg_dsa_zero_32_l14720_nonzero::vg_dsa_zero_32_l14720_nonzero,
         vg_dsa_zero_32_l14752_nonzero = sym crate::dsa::vg_dsa_zero_32_l14752_nonzero::vg_dsa_zero_32_l14752_nonzero,
         vg_dsa_shape_256_32 = sym crate::dsa::vg_dsa_shape_256_32::vg_dsa_shape_256_32,
@@ -3566,7 +3578,6 @@ bx lr
         vg_dsa_minus_28_264_2_14912 = sym crate::dsa::vg_dsa_minus_28_264_2_14912::vg_dsa_minus_28_264_2_14912,
         vg_dsa_range_28_264_304 = sym crate::dsa::vg_dsa_range_28_264_304::vg_dsa_range_28_264_304,
         vg_dsa_pow_32_7 = sym crate::dsa::vg_dsa_pow_32_7::vg_dsa_pow_32_7,
-        vg_dsa_pow_4_7 = sym crate::dsa::vg_dsa_pow_4_7::vg_dsa_pow_4_7,
         vg_dsa_zero_28_l14720_nonzero = sym crate::dsa::vg_dsa_zero_28_l14720_nonzero::vg_dsa_zero_28_l14720_nonzero,
         vg_dsa_zero_28_l14752_nonzero = sym crate::dsa::vg_dsa_zero_28_l14752_nonzero::vg_dsa_zero_28_l14752_nonzero,
         vg_dsa_shape_128_20 = sym crate::dsa::vg_dsa_shape_128_20::vg_dsa_shape_128_20,

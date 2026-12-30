@@ -1209,7 +1209,8 @@ vg_rsa_keygen_key:
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 253b
-	bl {vg_rsa_inverse}
+	ldr r12, [sp, #176]
+	blx r12
 	mov r0, #31
 	mla r0, r0, r7, r8
 	add r0, r0, #160
@@ -1637,7 +1638,8 @@ vg_rsa_keygen_key:
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 278b
-	bl {vg_rsa_inverse}
+	ldr r12, [sp, #176]
+	blx r12
 	add r0, r8, r7
 	add r0, r0, #160
 	mov r1, #22
@@ -1815,7 +1817,8 @@ vg_rsa_keygen_key:
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 286b
-	bl {vg_rsa_inverse}
+	ldr r12, [sp, #176]
+	blx r12
 	add r0, r8, r7
 	add r0, r0, #160
 	mov r1, #22
@@ -2699,7 +2702,8 @@ vg_rsa_keygen_key:
 	add r12, r12, #4
 	subs lr, lr, #1
 	bne 2126b
-	bl {vg_rsa_inverse}
+	ldr r12, [sp, #176]
+	blx r12
 	add r0, r8, r7
 	add r0, r0, #160
 	mov r1, #22

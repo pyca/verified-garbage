@@ -22624,6 +22624,10 @@ pub(crate) mod vg_rsa_check_key_div_umaal;
 pub(crate) mod vg_rsa_check_key_unbalanced;
 
 #[rustfmt::skip]
+#[path = "internal/vg_rsa_generate_core.rs"]
+pub(crate) mod vg_rsa_generate_core;
+
+#[rustfmt::skip]
 #[path = "internal/vg_rsa_inverse.rs"]
 pub(crate) mod vg_rsa_inverse;
 
@@ -22682,10 +22686,6 @@ pub(crate) mod vg_rsa_pkcs1_verify_precomputed_body;
 #[rustfmt::skip]
 #[path = "internal/vg_rsa_prime_search.rs"]
 pub(crate) mod vg_rsa_prime_search;
-
-#[rustfmt::skip]
-#[path = "internal/vg_rsa_prime_search_umaal.rs"]
-pub(crate) mod vg_rsa_prime_search_umaal;
 
 #[rustfmt::skip]
 #[path = "internal/vg_rsa_private_checked_precomputed.rs"]
