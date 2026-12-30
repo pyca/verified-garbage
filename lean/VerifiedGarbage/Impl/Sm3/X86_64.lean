@@ -19,6 +19,15 @@ public import VerifiedGarbage.TCB.X86_64.Isa
 * `rbx, r12–r15` are saved in `scratch[64..72)` and `scratch[80..112)`, and
   restored on exit; `rbp`, the frame pointer, is never written. The count of
   blocks left is in `scratch[72..80)`, so that a working variable has `rdx`.
+* Sixteen iterations bring the registers and the window's slots back to where
+  they were, so iterations 16–63 are a loop of sixteen, the same code each
+  time: iteration `16 + 16 j + n` adds its constant from a table (`Ks`),
+  through `rsi = 128 j`. A quadword holds a constant, its high half zero, for
+  the 64-bit `add` that carries a table (`aluTbl`): the low half of the sum is
+  that of the 32-bit addition, and the next, 32-bit, addition clears the high
+  half.
+* Iterations 0–15 read the block through `rsi`; while `rsi` is the loop's
+  index, the block's address is kept in `xmm1`.
 * Rotations left are rotations right by the complement (`ror`).
 * `rdi, rsi, rdx, rcx` (the pointers and the block count) are public; no
   address and no branch depends on anything else.
@@ -84,16 +93,33 @@ def expand (i : Nat) : List Instr :=
 /-- `T_j <<< (j mod 32)`, an immediate. -/
 def tj (j : Nat) : BitVec 32 := (Spec.Sm3.T j).rotateLeft (j % 32)
 
-/-- Iteration `j`, with `W_j` and `W_{j+4}` in their slots. -/
+/-- The start of iteration `j < 16`: `T1 := E + (T_j <<< j)`. -/
+def const (j : Nat) : List Instr :=
+  [.mov32 T1 (.reg (var j 4)), .alu32 .add T1 (.imm (tj j))]
+
+/-- The name of the table of the constants of iterations 16–63. -/
+def kSym : String := "VG_SM3_K48"
+
+/-- `T_j <<< (j mod 32)` for `j` from 16 to 63, a quadword each. -/
+def Ks : List (BitVec 64) := (List.range 48).map fun i => (tj (16 + i)).setWidth 64
+
+/-- Where iteration `16 + 16 j + n` reads its constant: `rsi = 128 j`, and the
+table at `T2`. -/
+def kSlot (n : Nat) : MemOp := { base := T2, index := some .rsi, scale := 1, disp := ((8 * n : Nat) : Int) }
+
+/-- The start of iteration `16 + 16 j + n`: `T1 := E + (T <<< …)`, in the low half. -/
+def constK (n : Nat) : List Instr :=
+  [.leaSym T2 kSym, .mov32 T1 (.reg (var n 4)), .aluTbl .add T1 (kSlot n) kSym Ks]
+
+/-- Iteration `j` after its start (`const`, `constK`), with `W_j` and `W_{j+4}`
+in their slots. -/
 def round (j : Nat) : List Instr :=
   let a := var j 0; let b := var j 1; let c := var j 2; let d := var j 3
   let e := var j 4; let f := var j 5; let g := var j 6; let h := var j 7
   [ -- T0 := A <<< 12; T1 := SS1 = ((A <<< 12) + E + (T_j <<< j)) <<< 7
     .mov32 T0 (.reg a),
     .shift32 .ror T0 20,
-    .mov32 T1 (.reg T0),
-    .alu32 .add T1 (.reg e),
-    .alu32 .add T1 (.imm (tj j)),
+    .alu32 .add T1 (.reg T0),
     .shift32 .ror T1 25,
     -- h := H + SS1
     .alu32 .add h (.reg T1),
@@ -145,7 +171,22 @@ def round (j : Nat) : List Instr :=
 /-- `W_0 … W_3`, then iterations `0 … n-1`, each computing `W_{j+4}` first. -/
 def rounds : Nat → Prog isa
   | 0 => .block (expand 0 ++ expand 1 ++ expand 2 ++ expand 3)
-  | n + 1 => .seq (rounds n) (.block (expand (n + 4) ++ round n))
+  | n + 1 => .seq (rounds n) (.block (expand (n + 4) ++ (const n ++ round n)))
+
+/-- Iterations `0 … n-1` of the loop's body: iteration `16 + 16 j + n` in
+time `j`. -/
+def iter : Nat → Prog isa
+  | 0 => .block []
+  | n + 1 => .seq (iter n) (.block (expand (20 + n) ++ (constK n ++ round (16 + n))))
+
+/-- Keep `rsi` in `xmm1`, and make it the loop's index. -/
+def toLoop : List Instr := [.xop (.movq .xmm1 .rsi), .mov32 .rsi (.imm 0)]
+
+/-- The next time: `rsi` steps by 128, up to 384 (iteration 64). -/
+def step : List Instr := [.alu .add .rsi (.imm 128), .alu .cmp .rsi (.imm 384)]
+
+/-- Get back `rsi`. -/
+def leave : List Instr := [.movqR .rsi .xmm1]
 
 /-- The callee-saved registers we use, and where they are saved. -/
 def saved : List (Reg × Nat) := [(.rbx, 64), (.r12, 80), (.r13, 88), (.r14, 96), (.r15, 104)]
@@ -171,7 +212,9 @@ def advance : List Instr :=
   [.alu .add .rsi (.imm 64), .mov T0 (.mem left), .alu .sub T0 (.imm 1), .store left T0]
 
 /-- One block. -/
-def body : Prog isa := .seq (.block load) (.seq (rounds 64) (.block (update ++ advance)))
+def body : Prog isa :=
+  .seq (.block load) (.seq (rounds 16) (.seq (.block toLoop)
+    (.seq (.loop (.seq (iter 16) (.block step)) .ne) (.block (leave ++ (update ++ advance))))))
 
 def compress : Prog isa :=
   .seq (.block (save ++ ([.store left .rdx, .alu .test .rdx (.reg .rdx)] : List Instr)))
