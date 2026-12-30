@@ -4,6 +4,7 @@ public import VerifiedGarbage.Impl.Idea.RISCV64
 public import VerifiedGarbage.Impl.Idea.RISCV64.FbFinal
 public import VerifiedGarbage.Impl.Idea.RISCV64.Modes
 public import VerifiedGarbage.Impl.Scrub.RISCV64
+public import VerifiedGarbage.Impl.Frame.RISCV64
 
 /-! # IDEA on RISC-V: the functions as emitted
 
@@ -18,6 +19,7 @@ namespace VG.Impl.Idea.RISCV64.Fn
 
 open VG.RISCV64
 open VG.Impl.Scrub.RISCV64 (scrubAll)
+open VG.Impl.Frame.RISCV64 (framed)
 
 /-- `Spec.Idea.expandKeyApi`'s function as emitted. -/
 def expandKey : Prog isa :=
@@ -25,42 +27,42 @@ def expandKey : Prog isa :=
 
 /-- `Spec.Idea.invertKeyApi`'s function as emitted. -/
 def invertKey : Prog isa :=
-  scrubAll 0 0 Impl.Idea.RISCV64.invertKey
+  framed (scrubAll 0 0 Impl.Idea.RISCV64.invertKey)
 
 /-- `Spec.Idea.ecbApi`'s function as emitted. -/
 def ecb : Prog isa :=
-  scrubAll 0 0 Impl.Idea.RISCV64.ecb
+  framed (scrubAll 0 0 Impl.Idea.RISCV64.ecb)
 
 /-- `Spec.Idea.cbcEncryptChainedApi`'s function as emitted. -/
 def cbcEncryptChained : Prog isa :=
-  scrubAll 0 64 Impl.Idea.RISCV64.cbcEncryptChained
+  framed (scrubAll 0 80 Impl.Idea.RISCV64.cbcEncryptChained)
 
 /-- `Spec.Idea.cbcDecryptChainedApi`'s function as emitted. -/
 def cbcDecryptChained : Prog isa :=
-  scrubAll 0 64 Impl.Idea.RISCV64.cbcDecryptChained
+  framed (scrubAll 0 80 Impl.Idea.RISCV64.cbcDecryptChained)
 
 /-- `Spec.Idea.cfbEncryptApi`'s function as emitted. -/
 def cfbEncrypt : Prog isa :=
-  scrubAll 0 64 Impl.Idea.RISCV64.cfbEncrypt
+  framed (scrubAll 0 80 Impl.Idea.RISCV64.cfbEncrypt)
 
 /-- `Spec.Idea.cfbDecryptApi`'s function as emitted. -/
 def cfbDecrypt : Prog isa :=
-  scrubAll 0 64 Impl.Idea.RISCV64.cfbDecrypt
+  framed (scrubAll 0 80 Impl.Idea.RISCV64.cfbDecrypt)
 
 /-- `Spec.Idea.cfbEncryptFinalApi`'s function as emitted. -/
 def cfbEncryptFinal : Prog isa :=
-  scrubAll 0 64 Impl.Idea.RISCV64.cfbEncryptFinal
+  framed (scrubAll 0 80 Impl.Idea.RISCV64.cfbEncryptFinal)
 
 /-- `Spec.Idea.cfbDecryptFinalApi`'s function as emitted. -/
 def cfbDecryptFinal : Prog isa :=
-  scrubAll 0 64 Impl.Idea.RISCV64.cfbDecryptFinal
+  framed (scrubAll 0 80 Impl.Idea.RISCV64.cfbDecryptFinal)
 
 /-- `Spec.Idea.ofbApi`'s function as emitted. -/
 def ofb : Prog isa :=
-  scrubAll 0 64 Impl.Idea.RISCV64.ofb
+  framed (scrubAll 0 80 Impl.Idea.RISCV64.ofb)
 
 /-- `Spec.Idea.ofbFinalApi`'s function as emitted. -/
 def ofbFinal : Prog isa :=
-  scrubAll 0 64 Impl.Idea.RISCV64.ofbFinal
+  framed (scrubAll 0 80 Impl.Idea.RISCV64.ofbFinal)
 
 end VG.Impl.Idea.RISCV64.Fn

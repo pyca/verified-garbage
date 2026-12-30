@@ -67,13 +67,9 @@ vg_seed_cbc_encrypt_chained:
 	or t0, t0, t2
 	sw t0, 44(s4)
 	addi s2, a2, 0
-	addi t6, s4, 2032
-	addi t6, t6, -928
-	sd ra, 0(t6)
+	sd ra, 1104(s4)
 	call {vg_legacy_modes_prepare_empty}
-	addi t6, s4, 2032
-	addi t6, t6, -928
-	ld ra, 0(t6)
+	ld ra, 1104(s4)
 	andi t0, s2, 3
 	beqz t0, 20f
 	beqz s3, 22f
@@ -130,13 +126,9 @@ vg_seed_cbc_encrypt_chained:
 	lwu t1, 44(s4)
 	xor t0, t0, t1
 	sw t0, 1092(s4)
-	addi t6, s4, 2032
-	addi t6, t6, -928
-	sd ra, 0(t6)
+	sd ra, 1104(s4)
 	call {vg_seed_modes_crypt_encrypt_1}
-	addi t6, s4, 2032
-	addi t6, t6, -928
-	ld ra, 0(t6)
+	ld ra, 1104(s4)
 	lwu t0, 1080(s4)
 	sw t0, 32(s4)
 	lwu t0, 1084(s4)
@@ -201,13 +193,9 @@ vg_seed_cbc_encrypt_chained:
 	lwu t1, 44(s4)
 	xor t0, t0, t1
 	sw t0, 1092(s4)
-	addi t6, s4, 2032
-	addi t6, t6, -928
-	sd ra, 0(t6)
+	sd ra, 1104(s4)
 	call {vg_seed_modes_crypt_encrypt_1}
-	addi t6, s4, 2032
-	addi t6, t6, -928
-	ld ra, 0(t6)
+	ld ra, 1104(s4)
 	lwu t0, 1080(s4)
 	sw t0, 32(s4)
 	lwu t0, 1084(s4)
@@ -383,13 +371,9 @@ vg_seed_cbc_decrypt_chained:
 	or t0, t0, t2
 	sw t0, 44(s4)
 	addi s2, a2, 0
-	addi t6, s4, 2032
-	addi t6, t6, -688
-	sd ra, 0(t6)
+	sd ra, 1344(s4)
 	call {vg_legacy_modes_prepare_empty}
-	addi t6, s4, 2032
-	addi t6, t6, -688
-	ld ra, 0(t6)
+	ld ra, 1344(s4)
 	andi t0, s2, 3
 	beqz t0, 20f
 	srli t0, s3, 4
@@ -447,13 +431,9 @@ vg_seed_cbc_decrypt_chained:
 	addi t4, t4, 16
 	addi t5, t5, -1
 	bnez t5, 24b
-	addi t6, s4, 2032
-	addi t6, t6, -688
-	sd ra, 0(t6)
+	sd ra, 1344(s4)
 	call {vg_seed_modes_crypt_decrypt_16}
-	addi t6, s4, 2032
-	addi t6, t6, -688
-	ld ra, 0(t6)
+	ld ra, 1344(s4)
 	addi t3, s4, 1080
 	addi t4, s2, 0
 	addi t5, zero, 16
@@ -614,13 +594,9 @@ vg_seed_cbc_decrypt_chained:
 	addi t4, t4, 16
 	addi t5, t5, -1
 	bnez t5, 28b
-	addi t6, s4, 2032
-	addi t6, t6, -688
-	sd ra, 0(t6)
+	sd ra, 1344(s4)
 	call {vg_seed_modes_crypt_decrypt_16}
-	addi t6, s4, 2032
-	addi t6, t6, -688
-	ld ra, 0(t6)
+	ld ra, 1344(s4)
 	addi t3, s4, 1080
 	addi t4, s2, 0
 	addi t5, zero, 8
@@ -781,13 +757,9 @@ vg_seed_cbc_decrypt_chained:
 	addi t4, t4, 16
 	addi t5, t5, -1
 	bnez t5, 212b
-	addi t6, s4, 2032
-	addi t6, t6, -688
-	sd ra, 0(t6)
+	sd ra, 1344(s4)
 	call {vg_seed_modes_crypt_decrypt_16}
-	addi t6, s4, 2032
-	addi t6, t6, -688
-	ld ra, 0(t6)
+	ld ra, 1344(s4)
 	addi t3, s4, 1080
 	addi t4, s2, 0
 	addi t5, zero, 4
@@ -948,13 +920,9 @@ vg_seed_cbc_decrypt_chained:
 	addi t4, t4, 16
 	addi t5, t5, -1
 	bnez t5, 216b
-	addi t6, s4, 2032
-	addi t6, t6, -688
-	sd ra, 0(t6)
+	sd ra, 1344(s4)
 	call {vg_seed_modes_crypt_decrypt_16}
-	addi t6, s4, 2032
-	addi t6, t6, -688
-	ld ra, 0(t6)
+	ld ra, 1344(s4)
 	addi t3, s4, 1080
 	addi t4, s2, 0
 	addi t5, zero, 2
@@ -1106,13 +1074,9 @@ vg_seed_cbc_decrypt_chained:
 	slli t2, t2, 24
 	or t0, t0, t2
 	sw t0, 1092(s4)
-	addi t6, s4, 2032
-	addi t6, t6, -688
-	sd ra, 0(t6)
+	sd ra, 1344(s4)
 	call {vg_seed_modes_crypt_decrypt_16}
-	addi t6, s4, 2032
-	addi t6, t6, -688
-	ld ra, 0(t6)
+	ld ra, 1344(s4)
 	lwu t0, 1080(s4)
 	lwu t1, 32(s4)
 	xor t0, t0, t1
@@ -1230,13 +1194,9 @@ vg_seed_cbc_decrypt_chained:
 	addi t4, t4, 16
 	addi t5, t5, -1
 	bnez t5, 222b
-	addi t6, s4, 2032
-	addi t6, t6, -688
-	sd ra, 0(t6)
+	sd ra, 1344(s4)
 	call {vg_seed_modes_crypt_decrypt_16}
-	addi t6, s4, 2032
-	addi t6, t6, -688
-	ld ra, 0(t6)
+	ld ra, 1344(s4)
 	addi t3, s4, 1080
 	addi t4, s2, 0
 	addi t5, zero, 16
@@ -1301,13 +1261,9 @@ vg_seed_cbc_decrypt_chained:
 	addi t4, t4, 16
 	addi t5, t5, -1
 	bnez t5, 226b
-	addi t6, s4, 2032
-	addi t6, t6, -688
-	sd ra, 0(t6)
+	sd ra, 1344(s4)
 	call {vg_seed_modes_crypt_decrypt_16}
-	addi t6, s4, 2032
-	addi t6, t6, -688
-	ld ra, 0(t6)
+	ld ra, 1344(s4)
 	addi t3, s4, 1080
 	addi t4, s2, 0
 	addi t5, zero, 8
@@ -1372,13 +1328,9 @@ vg_seed_cbc_decrypt_chained:
 	addi t4, t4, 16
 	addi t5, t5, -1
 	bnez t5, 230b
-	addi t6, s4, 2032
-	addi t6, t6, -688
-	sd ra, 0(t6)
+	sd ra, 1344(s4)
 	call {vg_seed_modes_crypt_decrypt_16}
-	addi t6, s4, 2032
-	addi t6, t6, -688
-	ld ra, 0(t6)
+	ld ra, 1344(s4)
 	addi t3, s4, 1080
 	addi t4, s2, 0
 	addi t5, zero, 4
@@ -1443,13 +1395,9 @@ vg_seed_cbc_decrypt_chained:
 	addi t4, t4, 16
 	addi t5, t5, -1
 	bnez t5, 234b
-	addi t6, s4, 2032
-	addi t6, t6, -688
-	sd ra, 0(t6)
+	sd ra, 1344(s4)
 	call {vg_seed_modes_crypt_decrypt_16}
-	addi t6, s4, 2032
-	addi t6, t6, -688
-	ld ra, 0(t6)
+	ld ra, 1344(s4)
 	addi t3, s4, 1080
 	addi t4, s2, 0
 	addi t5, zero, 2
@@ -1505,13 +1453,9 @@ vg_seed_cbc_decrypt_chained:
 	sw t0, 1088(s4)
 	lwu t0, 12(s2)
 	sw t0, 1092(s4)
-	addi t6, s4, 2032
-	addi t6, t6, -688
-	sd ra, 0(t6)
+	sd ra, 1344(s4)
 	call {vg_seed_modes_crypt_decrypt_16}
-	addi t6, s4, 2032
-	addi t6, t6, -688
-	ld ra, 0(t6)
+	ld ra, 1344(s4)
 	lwu t0, 1080(s4)
 	lwu t1, 32(s4)
 	xor t0, t0, t1

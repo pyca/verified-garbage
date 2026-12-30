@@ -9,6 +9,7 @@ public import VerifiedGarbage.Proof.Framework.RISCV64.ByteLoad64
 public import VerifiedGarbage.Proof.Framework.RISCV64.Keep
 public import VerifiedGarbage.Proof.Framework.RISCV64.Scrub
 public import VerifiedGarbage.Proof.Framework.RISCV64.ScrubProved
+public import VerifiedGarbage.Proof.Framework.RISCV64.FramedScrub
 public import VerifiedGarbage.Proof.Framework.RISCV64.Taint
 public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Proof.Idea.Inverse
@@ -17,6 +18,7 @@ public import VerifiedGarbage.Proof.Idea.ScrubLocal
 public import VerifiedGarbage.Proof.Modes.RISCV64.Core
 public import VerifiedGarbage.Proof.Modes.RISCV64.Seq
 public import VerifiedGarbage.Proof.Modes.RISCV64.SeqFinal
+public import VerifiedGarbage.Proof.Modes.RISCV64.Shared
 public import VerifiedGarbage.Proof.Modes.Steps
 public import VerifiedGarbage.Spec.Idea.Cbc
 public import VerifiedGarbage.Spec.Idea.Cfb
@@ -87,9 +89,9 @@ section
 
 Each decryption subkey is a copy, the negation or the inverse of an
 encryption subkey (`invertKey_getD`, `Impl.Idea.invOp`), computed into
-`t1` (`invWord_ok`; the inverse by a loop of fifteen steps of
-`t := (t ⊙ t) ⊙ a`, `invLoop_ok`), as on PPC64LE, and stored a byte at a
-time (`storeKey_ok`).
+`t1` (`invWord_ok`; the inverse by a call of a loop of fifteen steps of
+`t := (t ⊙ t) ⊙ a`, `inverseCall_ok`, `invLoop_ok`), as on PPC64LE, and
+stored a byte at a time (`storeKey_ok`).
 -/
 
 @[expose] public section
@@ -118,7 +120,7 @@ theorem write1_off (m : Mem) (a : Addr) (v : BitVec 8) {i j : Nat} (hi : i < 2 ^
     intro h'; omega
 
 /-- The registers computing a decryption subkey writes. -/
-abbrev invWrites : List Reg := [.a2, .a3, .a4, .t0, .t1, .t3]
+abbrev invWrites : List Reg := [.a2, .a3, .a4] ++ linkRegs
 
 theorem invStep_ok (t : State) (h2 : t.gpr .t2 = 65535) :
     WP isa (.block invStep) t fun t' =>
@@ -127,38 +129,23 @@ theorem invStep_ok (t : State) (h2 : t.gpr .t2 = 65535) :
       t'.gpr .a2 = t.gpr .a2 - 1#64 ∧ t'.mem = t.mem ∧ Keep [.a2, .a4, .t0, .t1] t t' := by
   simp only [invStep, List.append_assoc]
   rw [WP.block_append_iff]
-  have h1 : WP isa (.block [mov .t0 .a4, mov .t1 .a4]) t fun u =>
-      u.gpr .t0 = t.gpr .a4 ∧ u.gpr .t1 = t.gpr .a4 ∧ u.mem = t.mem ∧ Keep [.t0, .t1] t u := by
-    refine WP.mono (WP.keep [.t0, .t1] (Q := fun u =>
-      u.gpr .t0 = t.gpr .a4 ∧ u.gpr .t1 = t.gpr .a4 ∧ u.mem = t.mem) ?_ (by decide) rfl)
-      fun u ⟨⟨a, b, c⟩, d⟩ => ⟨a, b, c, d⟩
-    unfold mov
-    mrun
-  refine WP.mono h1 fun u ⟨u0, u1, um, ue⟩ => ?_
+  refine WP.mono (mov_ok .t1 .a4 t) fun u ⟨u1, um, ue⟩ => ?_
   rw [WP.block_append_iff]
-  refine WP.mono (mul_keep u ((ue.gpr (by decide)).trans h2)) fun v ⟨v1, vm, ve⟩ => ?_
+  refine WP.mono (mul_keep u ((ue.gpr (by decide)).trans h2) .a4 .a4) fun v ⟨v4, vm, ve⟩ => ?_
   rw [WP.block_append_iff]
-  have h3 : WP isa (.block [mov .t0 .t1, mov .t1 .a3]) v fun w =>
-      w.gpr .t0 = v.gpr .t1 ∧ w.gpr .t1 = v.gpr .a3 ∧ w.mem = v.mem ∧ Keep [.t0, .t1] v w := by
-    refine WP.mono (WP.keep [.t0, .t1] (Q := fun w =>
-      w.gpr .t0 = v.gpr .t1 ∧ w.gpr .t1 = v.gpr .a3 ∧ w.mem = v.mem) ?_ (by decide) rfl)
-      fun w ⟨⟨a, b, c⟩, d⟩ => ⟨a, b, c, d⟩
-    unfold mov
-    mrun
-  refine WP.mono h3 fun w ⟨w0, w1, wm, we⟩ => ?_
-  have e₃ : Keep [.t0, .t1] t w := ((ue.trans ve).trans we).mono (by decide)
+  refine WP.mono (mov_ok .t1 .a3 v) fun w ⟨w1, wm, we⟩ => ?_
+  have e₃ : Keep [.a4, .t0, .t1] t w := ((ue.trans ve).trans we).mono (by decide)
   rw [WP.block_append_iff]
-  refine WP.mono (mul_keep w ((e₃.gpr (by decide)).trans h2)) fun x ⟨x1, xm, xe⟩ => ?_
-  have h5 : WP isa (.block [mov .a4 .t1, .addi .a2 .a2 (-1)]) x fun y =>
-      y.gpr .a4 = x.gpr .t1 ∧ y.gpr .a2 = x.gpr .a2 - 1#64 ∧ y.mem = x.mem ∧ Keep [.a2, .a4] x y := by
-    refine WP.mono (WP.keep [.a2, .a4] (Q := fun y =>
-      y.gpr .a4 = x.gpr .t1 ∧ y.gpr .a2 = x.gpr .a2 - 1#64 ∧ y.mem = x.mem) ?_ (by decide) rfl)
-      fun y ⟨⟨a, b, c⟩, d⟩ => ⟨a, b, c, d⟩
-    unfold mov
+  refine WP.mono (mul_keep w ((e₃.gpr (by decide)).trans h2) .a4 .a4) fun x ⟨x4, xm, xe⟩ => ?_
+  have h5 : WP isa (.block [.addi .a2 .a2 (-1)]) x fun y =>
+      y.gpr .a2 = x.gpr .a2 - 1#64 ∧ y.mem = x.mem ∧ Keep [.a2] x y := by
+    refine WP.mono (WP.keep [.a2] (Q := fun y => y.gpr .a2 = x.gpr .a2 - 1#64 ∧ y.mem = x.mem) ?_
+      (by decide) rfl) fun y ⟨⟨a, b⟩, c⟩ => ⟨a, b, c⟩
     mrun
-  refine WP.mono h5 fun y ⟨y4, y2, ym, ye⟩ => ?_
+  refine WP.mono h5 fun y ⟨y2, ym, ye⟩ => ?_
   refine ⟨?_, ?_, by rw [ym, xm, wm, vm, um], ((e₃.trans xe).trans ye).mono (by decide)⟩
-  · rw [y4, x1, w0, w1, v1, u0, u1, setWidth_setWidth16, ve.gpr (by decide), ue.gpr (by decide)]
+  · rw [ye.gpr (by decide), x4, we.gpr (by decide), v4, w1, u1, ue.gpr (by decide), setWidth_setWidth16,
+      ve.gpr (by decide), ue.gpr (by decide)]
   · rw [y2, xe.gpr (by decide), e₃.gpr (by decide)]
 
 /-- `c` steps remain: `a4` holds `chain a (15 - c)` in its low word. -/
@@ -203,9 +190,41 @@ theorem invLoop_ok (a : Spec.Idea.Word) (t₀ : State) (c : Nat) (t : State) (hi
     · rw [hv, setWidth_setWidth16, show 15 - c + 1 = 15 - (c - 1) by omega_arith]
     · rw [e'.gpr (by decide)]; exact hi.mask
 
+/-- The inverse function: the ⊙-inverse of `a3`'s low word in `t1`, and the mask
+in `t2`. -/
+theorem inverseFn_ok (s : State) :
+    WP isa inverseFn s fun t => (t.gpr .t1 = (Spec.Idea.inv ((s.gpr .a3).setWidth 16)).setWidth 64 ∧
+      t.gpr .t2 = 65535 ∧ t.mem = s.mem) ∧ Keep [.a2, .a4, .t0, .t1, .t2] s t := by
+  refine WP.seq ?_
+  rw [WP.block_append_iff]
+  refine WP.mono (WP.keep [.t2] (setMask_ok s) (by decide) rfl) fun s₁ ⟨⟨h2₁, m₁⟩, e₁⟩ => ?_
+  have h2 : WP isa (.block [mov .a4 .a3, .li .a2 15]) s₁ fun t₂ =>
+      t₂.gpr .a4 = s₁.gpr .a3 ∧ t₂.gpr .a2 = 15 ∧ t₂.mem = s₁.mem ∧ Keep [.a2, .a4] s₁ t₂ := by
+    refine WP.mono (WP.keep [.a2, .a4] (Q := fun t₂ =>
+      t₂.gpr .a4 = s₁.gpr .a3 ∧ t₂.gpr .a2 = 15 ∧ t₂.mem = s₁.mem) ?_
+      (by decide) rfl) fun u ⟨⟨a, b, c⟩, e⟩ => ⟨a, b, c, e⟩
+    unfold mov
+    mrun
+    rfl
+  refine WP.mono h2 fun t₂ ⟨a4₂, a2₂, m₂, e₂⟩ => ?_
+  have a3₂ : t₂.gpr .a3 = s.gpr .a3 := (e₂.gpr (by decide)).trans (e₁.gpr (by decide))
+  refine WP.seq (WP.mono (invLoop_ok ((s.gpr .a3).setWidth 16) t₂ 15 t₂ ⟨by decide, by decide, a2₂,
+    by rw [a3₂], by rw [a4₂, e₁.gpr (by decide)]; rfl, (e₂.gpr (by decide)).trans h2₁, rfl, Keep.refl _ _⟩)
+    fun t₃ ⟨a4₃, m₃, e₃⟩ => ?_)
+  refine WP.mono (mov_ok .t1 .a4 t₃) fun t₄ ⟨v₄, m₄, e₄⟩ => ⟨⟨by rw [v₄, a4₃], ?_, by rw [m₄, m₃, m₂, m₁]⟩,
+    (((e₁.trans e₂).trans e₃).trans e₄).mono (by decide)⟩
+  rw [e₄.gpr (by decide), e₃.gpr (by decide), e₂.gpr (by decide), h2₁]
+
+theorem inverseCall_ok (s : State) :
+    WP isa (.call inverseName inverseFn) s fun t =>
+      (t.gpr .t1 = (Spec.Idea.inv ((s.gpr .a3).setWidth 16)).setWidth 64 ∧ t.gpr .t2 = 65535 ∧
+        t.mem = s.mem) ∧ Keep (linkRegs ++ [.a2, .a4, .t0, .t1, .t2]) s t := by
+  have h := WP.callKeep inverseName (by decide) (inverseFn_ok s.callEntry)
+  rwa [State.callEntry_gpr s (by decide)] at h
+
 theorem invWord_ok (z : Spec.Idea.Schedule) {n : Nat} (hn : n < 52) (t : State) (hz : KeyOk z t) :
     WP isa (invWord n) t (fun t' =>
-      t'.gpr .t1 = ((Spec.Idea.invertKey z).getD n 0).setWidth 64 ∧ t'.mem = t.mem ∧
+      t'.gpr .t1 = ((Spec.Idea.invertKey z).getD n 0).setWidth 64 ∧ t'.gpr .t2 = 65535 ∧ t'.mem = t.mem ∧
       Keep invWrites t t') := by
   rw [invertKey_getD z hn]
   have hk := invOp_lt hn
@@ -215,7 +234,7 @@ theorem invWord_ok (z : Spec.Idea.Schedule) {n : Nat} (hn : n < 52) (t : State) 
   cases op with
   | copy =>
     exact WP.mono (loadKey_ok hz (r := .t1) (by decide) hk) fun t₁ ⟨v₁, m₁, e₁⟩ =>
-      ⟨v₁, m₁, e₁.mono (by decide)⟩
+      ⟨v₁, (e₁.gpr (by decide)).trans hz.mask, m₁, e₁.mono (by decide)⟩
   | neg =>
     rw [WP.block_append_iff]
     refine WP.mono (loadKey_ok hz (r := .a3) (by decide) hk) fun t₁ ⟨v₁, m₁, e₁⟩ => ?_
@@ -226,37 +245,14 @@ theorem invWord_ok (z : Spec.Idea.Schedule) {n : Nat} (hn : n < 52) (t : State) 
         fun u ⟨⟨a, b⟩, c⟩ => ⟨a, b, c⟩
       mrun [(e₁.gpr (by decide)).trans hz.mask]
       rfl
-    refine WP.mono h2 fun t₂ ⟨v₂, m₂, e₂⟩ => ⟨?_, m₂.trans m₁, (e₁.trans e₂).mono (by decide)⟩
+    refine WP.mono h2 fun t₂ ⟨v₂, m₂, e₂⟩ => ⟨?_, (e₂.gpr (by decide)).trans
+      ((e₁.gpr (by decide)).trans hz.mask), m₂.trans m₁, (e₁.trans e₂).mono (by decide)⟩
     rw [v₂, neg_mask, v₁, setWidth_setWidth16]; rfl
   | inv =>
-    apply WP.seq
-    rw [WP.block_append_iff]
-    refine WP.mono (loadKey_ok hz (r := .a3) (by decide) hk) fun t₁ ⟨v₁, m₁, e₁⟩ => ?_
-    have h2 : WP isa (.block [mov .a4 .a3, .li .a2 15]) t₁ fun t₂ =>
-        t₂.gpr .a3 = t₁.gpr .a3 ∧ t₂.gpr .a4 = t₁.gpr .a3 ∧ t₂.gpr .a2 = 15 ∧ t₂.mem = t₁.mem ∧
-        Keep [.a2, .a4] t₁ t₂ := by
-      refine WP.mono (WP.keep [.a2, .a4] (Q := fun t₂ =>
-        t₂.gpr .a3 = t₁.gpr .a3 ∧ t₂.gpr .a4 = t₁.gpr .a3 ∧ t₂.gpr .a2 = 15 ∧ t₂.mem = t₁.mem) ?_
-        (by decide) rfl) fun u ⟨⟨a, b, c, d⟩, e⟩ => ⟨a, b, c, d, e⟩
-      unfold mov
-      mrun
-      rfl
-    refine WP.mono h2 fun t₂ ⟨a3₂, a4₂, a2₂, m₂, e₂⟩ => ?_
-    apply WP.seq
-    refine WP.mono (invLoop_ok (z.getD k 0) t₂ 15 t₂ ⟨by decide, by decide, a2₂,
-      by rw [a3₂, v₁, setWidth_setWidth16],
-      by rw [a4₂, v₁, setWidth_setWidth16]; rfl,
-      (e₂.gpr (by decide)).trans ((e₁.gpr (by decide)).trans hz.mask),
-      rfl, Keep.refl _ _⟩) fun t₃ ⟨a4₃, m₃, e₃⟩ => ?_
-    have h4 : WP isa (.block [mov .t1 .a4]) t₃ fun t₄ => t₄.gpr .t1 = t₃.gpr .a4 ∧
-        t₄.mem = t₃.mem ∧ Keep [.t1] t₃ t₄ := by
-      refine WP.mono (WP.keep [.t1] (Q := fun t₄ => t₄.gpr .t1 = t₃.gpr .a4 ∧ t₄.mem = t₃.mem) ?_
-        (by decide) rfl) fun u ⟨⟨a, b⟩, c⟩ => ⟨a, b, c⟩
-      unfold mov
-      mrun
-    refine WP.mono h4 fun t₄ ⟨v₄, m₄, e₄⟩ => ⟨?_, by rw [m₄, m₃, m₂, m₁],
-      (((e₁.trans e₂).trans e₃).trans e₄).mono (by decide)⟩
-    rw [v₄, a4₃]; rfl
+    refine WP.seq (WP.mono (loadKey_ok hz (r := .a3) (by decide) hk) fun t₁ ⟨v₁, m₁, e₁⟩ => ?_)
+    refine WP.mono (inverseCall_ok t₁) fun t₂ ⟨⟨v₂, h₂, m₂⟩, e₂⟩ =>
+      ⟨?_, h₂, m₂.trans m₁, (e₁.trans e₂).mono (by decide)⟩
+    rw [v₂, v₁, setWidth_setWidth16]; rfl
 
 /-- A word's two bytes, as `storeKey` stores them, read back little-endian. -/
 theorem join16 (x : BitVec 16) : (x.setWidth 64 >>> 8).setWidth 8 ++ (x.setWidth 64).setWidth 8 = x := by
@@ -300,26 +296,26 @@ structure InvPre (s : State) : Prop where
 structure SInv (s₀ : State) (n : Nat) (t : State) : Prop where
   le : n ≤ 52
   keep : Keep invWrites s₀ t
+  mask : t.gpr .t2 = 65535
   frame : Frame [⟨s₀.gpr .a1, 104⟩] s₀.mem t.mem
   words : ∀ i < n, t.mem (s₀.gpr .a1 + BitVec.ofNat 64 (2 * i + 1)) ++
     t.mem (s₀.gpr .a1 + BitVec.ofNat 64 (2 * i)) = dk (Spec.Idea.scheduleAt s₀.mem (s₀.gpr .a0)) i
 
-theorem SInv.keyOk {s₀ t : State} {n : Nat} (hp : InvPre s₀) (h2 : s₀.gpr .t2 = 65535)
-    (hi : SInv s₀ n t) : KeyOk (Spec.Idea.scheduleAt s₀.mem (s₀.gpr .a0)) t := by
+theorem SInv.keyOk {s₀ t : State} {n : Nat} (hp : InvPre s₀) (hi : SInv s₀ n t) : KeyOk (Spec.Idea.scheduleAt s₀.mem (s₀.gpr .a0)) t := by
   have h0 : t.gpr .a0 = s₀.gpr .a0 := hi.keep.gpr (by decide)
   have h := keyOk_of t (by rw [h0, hi.keep.2.1, hi.keep.2.2]; exact hp.sched)
-    ((hi.keep.gpr (by decide)).trans h2)
+    hi.mask
   rwa [h0, scheduleAt_congr (frame_bytes hi.frame (by
     intro r hr; simp only [List.mem_singleton] at hr; subst hr
     exact hp.sep) (by decide))] at h
 
-theorem subkey_ok (s₀ : State) (hp : InvPre s₀) (h2 : s₀.gpr .t2 = 65535) (n : Nat) (hn : n < 52)
+theorem subkey_ok (s₀ : State) (hp : InvPre s₀) (n : Nat) (hn : n < 52)
     (t : State) (hi : SInv s₀ n t) {rest : Prog isa} {Q : State → Prop}
     (hrest : ∀ t', SInv s₀ (n + 1) t' → WP isa rest t' Q) :
     WP isa (.seq (invWord n) (.seq (.block (storeKey .t1 n)) rest)) t Q := by
-  have hz := hi.keyOk hp h2
+  have hz := hi.keyOk hp
   apply WP.seq
-  refine WP.mono (invWord_ok _ hn t hz) fun t₁ ⟨v₁, m₁, e₁⟩ => ?_
+  refine WP.mono (invWord_ok _ hn t hz) fun t₁ ⟨v₁, h₁, m₁, e₁⟩ => ?_
   apply WP.seq
   have e : Keep invWrites s₀ t₁ := (hi.keep.trans e₁).mono (by decide)
   have ha : t₁.gpr .a1 = s₀.gpr .a1 := e.gpr (by decide)
@@ -329,7 +325,7 @@ theorem subkey_ok (s₀ : State) (hp : InvPre s₀) (h2 : s₀.gpr .t2 = 65535) 
   refine WP.mono (storeKey_ok (r := .t1) (by decide) n hn t₁ (hw _ (by omega_using [hn])) (hw _ (by omega_using [hn])))
     fun t₂ ⟨m₂, e₂⟩ => hrest t₂ ?_
   rw [ha, v₁] at m₂
-  refine ⟨by omega_using [hn], (e.trans e₂).mono (by decide), ?_, fun i hin => ?_⟩
+  refine ⟨by omega_using [hn], (e.trans e₂).mono (by decide), (e₂.gpr (by decide)).trans h₁, ?_, fun i hin => ?_⟩
   · rw [m₂, m₁]
     have hc (o : Nat) (ho : o < 104) : (⟨s₀.gpr .a1, 104⟩ : Region).Contains
         (s₀.gpr .a1 + BitVec.ofNat 64 o) 1 := Offset.contains_base _ (by omega_using [ho]) (by omega_using [ho])
@@ -350,16 +346,16 @@ def subs (n k : Nat) : Prog isa :=
   (List.range' n k).foldr (fun n rest => .seq (invWord n) (.seq (.block (storeKey .t1 n)) rest))
     (.block [])
 
-theorem subs_ok (s₀ : State) (hp : InvPre s₀) (h2 : s₀.gpr .t2 = 65535) :
+theorem subs_ok (s₀ : State) (hp : InvPre s₀) :
     ∀ k n, n + k = 52 → ∀ t, SInv s₀ n t → WP isa (subs n k) t (SInv s₀ 52)
   | 0, n, h, t, hi => by
     rw [Nat.add_zero] at h; subst h
     exact WP.block_nil hi
   | k + 1, n, h, t, hi => by
     simp only [subs, List.range'_succ, List.foldr_cons]
-    exact subkey_ok s₀ hp h2 n (by omega_using [h]) t hi fun t₁ h₁ => subs_ok s₀ hp h2 k (n + 1) (by omega_using [h]) t₁ h₁
+    exact subkey_ok s₀ hp n (by omega_using [h]) t hi fun t₁ h₁ => subs_ok s₀ hp k (n + 1) (by omega_using [h]) t₁ h₁
 
-theorem invertKey_eq : invertKey = .seq (.block setMask) (subs 0 52) := rfl
+theorem invertKey_eq : invertKey = .seq (.block (mov .a5 .ra :: setMask)) (.seq (subs 0 52) (.block [mov .ra .a5])) := rfl
 
 /-- `vg_idea_invert_key` on RISC-V. -/
 def invertContract : Contract isa where
@@ -371,27 +367,31 @@ def invertContract : Contract isa where
     Spec.Idea.invertKey (Spec.Idea.scheduleAt s.mem (s.gpr .a0))
   pub s₁ s₂ := s₁.gpr .a0 = s₂.gpr .a0 ∧ s₁.gpr .a1 = s₂.gpr .a1 ∧ s₁.sp = s₂.sp
 
-/-- The registers `invertKey` writes: temporaries and argument registers. -/
-abbrev invertWrites : List Reg := [.t2, .a2, .a3, .a4, .t0, .t1, .t3]
+/-- The registers `invertKey` writes but `ra`, which it restores: temporaries and
+argument registers. -/
+abbrev invertWrites : List Reg := .a5 :: invWrites
 
 theorem invert_wp (s : State) (hs : invertContract.pre s) :
-    WP isa invertKey s (invertContract.post s) := by
+    WP isa invertKey s fun t => invertContract.post s t ∧ Keep invertWrites s t ∧ t.gpr .ra = s.gpr .ra := by
   obtain ⟨hrd, hwr, hsep⟩ := hs
   rw [invertKey_eq]
   apply WP.seq
-  have h1 : WP isa (.block setMask) s fun t => t.gpr .t2 = 65535 ∧ t.mem = s.mem ∧
-      Keep [.t2] s t := by
-    refine WP.mono (WP.keep [.t2] (Q := fun t => t.gpr .t2 = 65535 ∧ t.mem = s.mem) ?_
-      (by decide) rfl) fun t ⟨⟨a, b⟩, c⟩ => ⟨a, b, c⟩
-    exact WP.mono (setMask_ok s) fun t ⟨a, b⟩ => ⟨a, b⟩
-  refine WP.mono h1 fun s₁ ⟨h2₁, m₁, e₁⟩ => ?_
+  have h1 : WP isa (.block ([mov .a5 .ra] ++ setMask)) s fun t => t.gpr .t2 = 65535 ∧ t.gpr .a5 = s.gpr .ra ∧
+      t.mem = s.mem ∧ Keep [.a5, .t2] s t := by
+    rw [WP.block_append_iff]
+    refine WP.mono (mov_ok .a5 .ra s) fun t ⟨a5, m, e⟩ => ?_
+    exact WP.mono (WP.keep [.t2] (setMask_ok t) (by decide) rfl) fun u ⟨⟨a, b⟩, c⟩ =>
+      ⟨a, (c.gpr (by decide)).trans a5, b.trans m, e.trans c⟩
+  refine WP.mono h1 fun s₁ ⟨h2₁, r₁, m₁, e₁⟩ => ?_
   have hp : InvPre s₁ := ⟨by rw [e₁.gpr (by decide), e₁.2.1, e₁.2.2, hrd]; simp,
     by rw [e₁.gpr (by decide), e₁.2.2, hwr]; simp,
     by rw [e₁.gpr (by decide), e₁.gpr (by decide)]; exact hsep⟩
-  refine WP.mono (subs_ok s₁ hp h2₁ 52 0 rfl s₁ ⟨by decide, Keep.refl _ _, Frame.refl _ _,
-    fun i hi => absurd hi (by omega_using [])⟩) fun s' hi => ?_
+  refine WP.seq (WP.mono (subs_ok s₁ hp 52 0 rfl s₁ ⟨by decide, Keep.refl _ _, h2₁, Frame.refl _ _,
+    fun i hi => absurd hi (by omega_using [])⟩) fun s₂ hi => ?_)
+  refine WP.mono (mov_ok .ra .a5 s₂) fun s' ⟨ra', m', e'⟩ => ⟨?_, ((e₁.trans hi.keep).trans e').mono (by decide),
+    by rw [ra', hi.keep.gpr (by decide), r₁]⟩
   show Spec.Idea.scheduleAt s'.mem (s.gpr .a1) = _
-  rw [← e₁.gpr (show Reg.a1 ∉ [Reg.t2] by decide), ← e₁.gpr (show Reg.a0 ∉ [Reg.t2] by decide),
+  rw [m', ← e₁.gpr (show Reg.a1 ∉ [Reg.a5, Reg.t2] by decide), ← e₁.gpr (show Reg.a0 ∉ [Reg.a5, Reg.t2] by decide),
     ← m₁]
   apply Vector.ext
   intro n hn
@@ -400,9 +400,8 @@ theorem invert_wp (s : State) (hs : invertContract.pre s) :
 
 theorem invert_correct (s : State) (hs : invertContract.pre s) :
     ∃ t s', Exec isa invertKey s t s' ∧ abiPreserved s s' ∧ invertContract.post s s' := by
-  obtain ⟨tr, s', he, ⟨hp, hk⟩⟩ :=
-    WP.keep invertWrites (invert_wp s hs) (by lit_decide) (by lit_decide)
-  exact ⟨tr, s', he, abiPreserved_of_keep he hk (by decide) (by decide), hp⟩
+  obtain ⟨tr, s', he, hp, hk, hra⟩ := invert_wp s hs
+  exact ⟨tr, s', he, ⟨fun r hr => hk.gpr (by revert r; decide), Exec.sp he, hra⟩, hp⟩
 
 theorem invert_ct : ConstantTime isa invertContract.pre invertContract.pub invertKey := by
   refine VG.Taint.constantTime (A := taint) (Taint.ofRegs [.a0, .a1]) ?_ (by taint_decide)
@@ -759,8 +758,8 @@ of a core (`Proof.Modes.RISCV64.CoreSpec`), with the key a schedule of
 subkeys, read in place through `a0`, its cipher `Spec.Idea.cipher`, as on
 PPC64LE. The schedule is readable and apart from the regions the mode
 writes (`KeyArgs`), and from the frame (`Ready`), so nothing the mode or
-the core writes changes it. The core runs ECB's block code on its buffer
-(`cryptBlock_ok`).
+the core writes changes it. The core calls the block function on its buffer
+(`cryptFn_ok`), with the return address kept in the frame (`sharedCall_wp`).
 -/
 
 @[expose] public section
@@ -769,7 +768,7 @@ namespace VG.Proof.Idea.RISCV64.Mode
 
 open VG VG.RISCV64 VG.RISCV64.Steps VG.Impl.Idea.RISCV64
 open VG.Impl.Modes.RISCV64 (sb)
-open VG.Proof.Modes.RISCV64 (coreRegion blkRegion blkAddr slotA CoreSpec Layout ScrIn kept KeptBut)
+open VG.Proof.Modes.RISCV64 (coreRegion blkAddr slotA CoreSpec Layout ScrIn kept)
 
 /-- The schedule. -/
 abbrev keyR (s : State) : Region := ⟨s.gpr .a0, 104⟩
@@ -780,7 +779,7 @@ def KeyArgs (s : State) (rs : List Region) (k : Spec.Idea.Schedule) : Prop :=
 
 /-- The key's arguments, apart from the frame at `B` too. -/
 def Ready (s : State) (B : Addr) (ws : List Region) (k : Spec.Idea.Schedule) : Prop :=
-  KeyArgs s ws k ∧ (keyR s).Disjoint ⟨B, 8 * 8⟩
+  KeyArgs s ws k ∧ (keyR s).Disjoint ⟨B, 8 * 10⟩
 
 theorem keyArgs_congr {s s' : State} {rs : List Region} {k : Spec.Idea.Schedule} (h : KeyArgs s rs k)
     (e : s'.gpr .a0 = s.gpr .a0) (hrd : s'.rd = s.rd) (hwr : ∃ ws, s'.wr = ws ++ s.wr)
@@ -805,6 +804,9 @@ theorem ready_frame {s s' : State} {B : Addr} {ws : List Region} {k : Spec.Idea.
   refine ⟨⟨?_, by rw [hrd, hwr, keyR, e]; exact hin, by rw [keyR, e]; exact hd⟩, by rw [keyR, e]; exact hB⟩
   rw [e, Proof.Idea.scheduleAt_frame hf hd', hk]
 
+theorem inlineLayout : Layout inlineCore :=
+  ⟨by decide, .inl rfl, by decide, by decide, by decide, by decide, by decide⟩
+
 theorem layout : Layout core :=
   ⟨by decide, .inl rfl, by decide, by decide, by decide, by decide, by decide⟩
 
@@ -816,11 +818,8 @@ theorem prepare_wp {s : State} {B : Addr} {rs : List Region} {k : Spec.Idea.Sche
       s'.rd = s.rd ∧ s'.wr = s.wr :=
   WP.block_nil ⟨⟨hk, hk.2.2 _ hm⟩, hB, fun _ _ => rfl, Frame.refl _ _, rfl, rfl⟩
 
-/-- The registers the core writes. -/
-abbrev coreWrites : List Reg := [.t2, .a1] ++ roundWrites
-
-/-- The kept registers are none the core writes. -/
-theorem kept_apart : ∀ r ∈ kept, r ∉ coreWrites := by decide
+/-- The kept registers are none the block function writes. -/
+theorem kept_apart : ∀ r ∈ kept, r ∉ fnWrites := by decide
 
 theorem crypt_wp {s : State} {B : Addr} {ws : List Region} {k : Spec.Idea.Schedule}
     (hB : s.gpr sb = B) (hS : ScrIn s B core.total) (hR : Ready s B ws k) :
@@ -829,55 +828,68 @@ theorem crypt_wp {s : State} {B : Addr} {ws : List Region} {k : Spec.Idea.Schedu
       (∀ j < core.G, Spec.Aes.bytesAt s'.mem (blkAddr core B j) (4 * core.bw) =
         Spec.Idea.cipher k (Spec.Aes.bytesAt s.mem (blkAddr core B j) (4 * core.bw))) ∧
       s'.rd = s.rd ∧ s'.wr = s.wr := by
-  have hfit : B.toNat + 8 * 8 ≤ 2 ^ 64 := hS.fit
-  have hW : (⟨B, 8 * 8⟩ : Region) ∈ s.wr := hS.whole (by decide)
+  have hfit : B.toNat + 8 * 10 ≤ 2 ^ 64 := hS.fit
+  have hW : (⟨B, 8 * 10⟩ : Region) ∈ s.wr := hS.whole (by decide)
   obtain ⟨⟨hk, hin, hd⟩, hkB⟩ := hR
-  simp only [core]
-  -- The mask.
-  refine WP.seq (WP.mono (WP.keep [.t2] (Q := fun t => t.gpr .t2 = 65535 ∧ t.mem = s.mem)
-    (setMask_ok s) (by decide) rfl) fun s₁ ⟨⟨h2₁, m₁⟩, k₁⟩ => ?_)
-  -- The buffer's address.
-  refine WP.seq (wp_addi (by decide) fun s₂ u₂ => WP.block_nil ?_)
-  have a₂ : s₂.gpr .a1 = B + BitVec.ofNat 64 48 := by
-    rw [u₂.gpr, k₁.gpr (show sb ∉ [Reg.t2] by decide), hB]; rfl
-  have K₂ : Keep [.t2, .a1] s s₂ := ⟨fun r hr => by
-      rw [u₂.other r fun e => hr (by rw [e]; decide), k₁.gpr fun h => hr (by
-        simp only [List.mem_singleton] at h; rw [h]; decide)],
-    by rw [u₂.rd, k₁.2.1], by rw [u₂.wr, k₁.2.2]⟩
-  have m₂ : s₂.mem = s.mem := by rw [u₂.mem, m₁]
-  have a0₂ : s₂.gpr .a0 = s.gpr .a0 := K₂.gpr (by decide)
-  have hk₂ : KeyOk k s₂ := by
-    have h := keyOk_of s₂ (by rw [a0₂, K₂.2.1, K₂.2.2]; exact hin)
-      (by rw [u₂.other _ (by decide)]; exact h2₁)
-    rwa [m₂, a0₂, hk] at h
-  have hc (i : Nat) (hi : i < 8) : (⟨B, 8 * 8⟩ : Region).Contains
+  have hc (i : Nat) (hi : i < 8) : (⟨B, 8 * 10⟩ : Region).Contains
       (B + BitVec.ofNat 64 48 + BitVec.ofNat 64 i) 1 := by
     rw [Offset.add_add]; exact Offset.contains_base _ (by omega_using [hi]) (by omega_using [hi])
-  have hread : BlockRead s₂ (B + BitVec.ofNat 64 48) := fun i hi => by
-    rw [K₂.2.1, K₂.2.2]
-    exact ⟨_, List.mem_append_right _ hW, hc i hi⟩
-  have hwrite : BlockWrite s₂ (B + BitVec.ofNat 64 48) := fun i hi => by
-    rw [K₂.2.2]
-    exact ⟨_, hW, hc i hi⟩
-  -- The block.
-  refine WP.mono (cryptBlock_ok k s₂ a₂ hread hwrite hk₂) fun t ⟨b, f, e⟩ => ?_
-  have Kt : Keep coreWrites s t := (K₂.trans e).mono (by decide)
-  have a0t : t.gpr .a0 = s.gpr .a0 := Kt.gpr (by decide)
-  have ft : Frame [⟨B + BitVec.ofNat 64 48, 8⟩] s.mem t.mem := by rw [← m₂]; exact f
   have hbuf : (keyR s).Disjoint ⟨B + BitVec.ofNat 64 48, 8⟩ :=
     hkB.sub_right (Offset.sub_base B (by omega_using []))
-  have hB0 : blkAddr core B 0 = B + BitVec.ofNat 64 48 := by simp [blkAddr, slotA, core, bufSlot]
-  refine ⟨(Kt.gpr (by decide)).trans hB, fun r hr => Kt.gpr (kept_apart r hr),
-    ⟨⟨?_, by rw [Kt.2.1, Kt.2.2, keyR, a0t]; exact hin, by rw [keyR, a0t]; exact hd⟩,
-      by rw [keyR, a0t]; exact hkB⟩,
-    ft.sub fun r hr => ⟨_, List.mem_singleton_self _, ?_⟩, fun j hj => ?_, Kt.2.1, Kt.2.2⟩
-  · rw [a0t, Proof.Idea.scheduleAt_frame ft fun r hr => by
-      simp only [List.mem_singleton] at hr; subst hr; exact hbuf, hk]
-  · simp only [List.mem_singleton] at hr; subst hr
+  -- The buffer's address.
+  refine WP.seq (wp_addi (by decide) fun s₁ u₁ => WP.block_nil ?_)
+  have B₁ : s₁.gpr sb = B := (u₁.other _ (by decide)).trans hB
+  have a1₁ : s₁.gpr .a1 = B + BitVec.ofNat 64 48 := by rw [u₁.gpr, hB]; rfl
+  -- The call.
+  refine WP.mono (Proof.Modes.RISCV64.sharedCall_wp inlineLayout (by decide) B₁ (hS.congr u₁.wr)
+    (P := fun t u => u.gpr .a0 = t.gpr .a0 ∧ Frame [⟨B + BitVec.ofNat 64 48, 8⟩] t.mem u.mem ∧
+      Spec.Idea.blockAt u.mem (B + BitVec.ofNat 64 48) =
+        Spec.Idea.cryptBlock k (Spec.Idea.blockAt t.mem (B + BitVec.ofNat 64 48)))
+    fun t hi => ?_) ?_
+  · have a0t : t.gpr .a0 = s.gpr .a0 := (hi.args _ (by decide)).trans (u₁.other _ (by decide))
+    have hkt : Spec.Idea.scheduleAt t.mem (t.gpr .a0) = k := by
+      rw [a0t, Proof.Idea.scheduleAt_frame (u₁.mem ▸ hi.frame) (fun r hr => ?_), hk]
+      simp only [List.mem_singleton] at hr; subst hr
+      exact hkB.sub_right (Offset.sub_base B (by decide))
+    refine WP.mono (cryptFn_ok t ((hi.args _ (by decide)).trans a1₁)
+      (fun i hi' => by rw [hi.rd, hi.wr, u₁.rd, u₁.wr]; exact ⟨_, List.mem_append_right _ hW, hc i hi'⟩)
+      (fun i hi' => by rw [hi.wr, u₁.wr]; exact ⟨_, hW, hc i hi'⟩)
+      (by rw [a0t, hi.rd, hi.wr, u₁.rd, u₁.wr]; exact hin)) fun u ⟨b, f, e⟩ => ?_
+    rw [hkt] at b
+    refine ⟨fun r hr => e.gpr (kept_apart r hr), f.sub fun r hr => ⟨_, List.mem_singleton_self _, ?_⟩, e.2.1, e.2.2,
+      e.gpr (by decide), f, b⟩
+    simp only [List.mem_singleton] at hr; subst hr
     exact Region.sub_prefix (by decide)
-  · obtain rfl : j = 0 := by simpa [core] using hj
-    simp only [core] at hB0
-    rw [show 4 * 2 = 8 from rfl, hB0, Proof.Idea.bytesAt_eq, b, ← m₂, Proof.Idea.cipher_bytes]
+  · intro v ⟨t, u, hi, ku, _, rdu, wru, ⟨a0u, fu, b⟩, hv⟩
+    have a0v : v.gpr .a0 = s.gpr .a0 := (hv.regs _ (by decide) (by decide)).trans
+      (a0u.trans ((hi.args _ (by decide)).trans (u₁.other _ (by decide))))
+    have ft : Frame [⟨slotA B 8, 8⟩] s.mem t.mem := u₁.mem ▸ hi.frame
+    have fv : Frame [⟨slotA B 8, 8⟩, ⟨B + BitVec.ofNat 64 48, 8⟩] s.mem v.mem := by
+      rw [hv.mem]
+      exact (ft.sub fun r hr => ⟨r, by simp only [List.mem_singleton] at hr; subst hr; exact List.mem_cons_self, fun _ h => h⟩).trans
+        (fu.sub fun r hr => ⟨r, List.mem_cons_of_mem _ hr, fun _ h => h⟩)
+    have hB0 : blkAddr core B 0 = B + BitVec.ofNat 64 48 := by simp [blkAddr, slotA, core, inlineCore, bufSlot]
+    refine ⟨((hv.kept hi ku) _ (by decide)).trans B₁, fun r hr => ((hv.kept hi ku) r hr).trans
+        (u₁.other r (by intro e; subst e; exact absurd hr (by decide))),
+      ⟨⟨?_, by rw [hv.rd, hv.wr, u₁.rd, u₁.wr, keyR, a0v]; exact hin, by rw [keyR, a0v]; exact hd⟩,
+        by rw [keyR, a0v]; exact hkB⟩,
+      fv.sub fun r hr => ⟨_, List.mem_singleton_self _, ?_⟩, fun j hj => ?_, hv.rd.trans u₁.rd, hv.wr.trans u₁.wr⟩
+    · rw [a0v, Proof.Idea.scheduleAt_frame fv fun r hr => by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+        rcases hr with rfl | rfl
+        · exact hkB.sub_right (Offset.sub_base B (by decide))
+        · exact hbuf, hk]
+    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl
+      · exact Offset.sub B (by decide) (by decide)
+      · exact Region.sub_prefix (by decide)
+    · obtain rfl : j = 0 := by have : j < 1 := hj; omega_using [this]
+      have ht : Spec.Idea.blockAt t.mem (B + BitVec.ofNat 64 48) =
+          Spec.Idea.blockAt s.mem (B + BitVec.ofNat 64 48) :=
+        blockAt_congr (frame_bytes ft (fun r hr => by
+          simp only [List.mem_singleton] at hr; subst hr
+          exact Offset.disjoint B (.inl (by decide)) (by decide) (by omega_arith)) (by decide))
+      rw [show 4 * core.bw = 8 from rfl, hB0, Proof.Idea.bytesAt_eq, hv.mem, b, ht, Proof.Idea.cipher_bytes]
 
 /-- IDEA's core meets what the modes need. -/
 def coreSpec : CoreSpec core where
@@ -885,7 +897,7 @@ def coreSpec : CoreSpec core where
   cipher := Spec.Idea.cipher
   KeyArgs := KeyArgs
   Ready := Ready
-  cipher_len _ _ := by simp [Spec.Idea.cipher, core]
+  cipher_len _ _ := by simp [Spec.Idea.cipher, core, inlineCore]
   layout := layout
   keyArgs_congr h e r w _ f := keyArgs_congr h e.a0 r w f
   ready_frame h e r w _ f hs _ := ready_frame h e.a0 r w f hs
@@ -958,7 +970,7 @@ end
 
 `cbcEncryptChained_verified`, `ofb_verified`, … : the modes of
 `Proof/Modes/RISCV64/` over IDEA's core (`Mode.coreSpec`) meet the shared
-contracts, with `stack := 64`: the mode's frame of 8 slots below the stack
+contracts, with `stack := 80`: the mode's frame of 10 slots below the stack
 pointer, which it zeroes before returning. The proofs are written against
 `modeContract`, which states the frame.
 -/
@@ -973,7 +985,7 @@ open VG.Proof.Idea.RISCV64.Mode (coreSpec KeyArgs layout)
 open VG.Proof.Idea.RISCV64 (modePub)
 
 /-- The frame's bytes. -/
-abbrev frameBytes : Nat := 64
+abbrev frameBytes : Nat := 80
 
 /-- IDEA under the subkeys at `a0`. -/
 abbrev ciph (s : State) : Spec.Cbc.Cipher :=
@@ -1142,7 +1154,7 @@ end
 
 The modes' CFB and OFB over a message's last piece (`Proof.Modes.RISCV64.cfbEncFinal_wp`,
 `cfbDecFinal_wp`, `ofbFinal_wp`) over IDEA's core (`Mode.coreSpec`) meet the contracts,
-with `stack := 64`, the frame of the whole-block functions (`ModesVerified.lean`),
+with `stack := 80`, the frame of the whole-block functions (`ModesVerified.lean`),
 whose precondition, with the data `len` bytes, is `seq`'s for the data a byte
 at a time (`byteMode`). Constant time as the whole-block functions.
 -/
@@ -1471,100 +1483,110 @@ theorem expandKey_scrubbed :
 in constant time and returns without secret residue. -/
 theorem invertKey_scrubbed :
     VerifiedScrubbed RISCV64.target Impl.Idea.RISCV64.Fn.invertKey
-      (Spec.Idea.invertKeyContract RISCV64.abi) 0 :=
-  verifiedScrubbedAll (api := Spec.Idea.invertKeyApi) (W := 0) (rb := 0)
+      (Spec.Idea.invertKeyContract RISCV64.abi 16) 0 :=
+  framedScrubbedAll (api := Spec.Idea.invertKeyApi) (W := 0) (rb := 0)
     { code := Impl.Idea.RISCV64.invertKey
       verified := Proof.Idea.RISCV64.invertKey_verified }
     (invertKeyOut _) (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
 
 /-- `Spec.Idea.ecbApi` as emitted (`Impl.Idea.RISCV64.Fn.ecb`) meets its contract
 in constant time and returns without secret residue. -/
 theorem ecb_scrubbed :
     VerifiedScrubbed RISCV64.target Impl.Idea.RISCV64.Fn.ecb
-      (Spec.Idea.ecbContract RISCV64.abi) 0 :=
-  verifiedScrubbedAll (api := Spec.Idea.ecbApi) (W := 0) (rb := 0)
+      (Spec.Idea.ecbContract RISCV64.abi 16) 0 :=
+  framedScrubbedAll (api := Spec.Idea.ecbApi) (W := 0) (rb := 0)
     { code := Impl.Idea.RISCV64.ecb
       verified := Proof.Idea.RISCV64.ecb_verified }
     (ecbOut _) (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
 
 /-- `Spec.Idea.cbcEncryptChainedApi` as emitted (`Impl.Idea.RISCV64.Fn.cbcEncryptChained`) meets its contract
 in constant time and returns without secret residue. -/
 theorem cbcEncryptChained_scrubbed :
     VerifiedScrubbed RISCV64.target Impl.Idea.RISCV64.Fn.cbcEncryptChained
-      (Spec.Idea.cbcEncryptChainedContract RISCV64.abi Proof.Idea.RISCV64.Modes.frameBytes) 0 :=
-  verifiedScrubbedAll (api := Spec.Idea.cbcEncryptChainedApi) (W := 64) (rb := 0)
+      (Spec.Idea.cbcEncryptChainedContract RISCV64.abi (Proof.Idea.RISCV64.Modes.frameBytes + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Idea.cbcEncryptChainedApi) (W := 80) (rb := 0)
     { code := Impl.Idea.RISCV64.cbcEncryptChained
       verified := Proof.Idea.RISCV64.Modes.cbcEncryptChained_verified }
     (cbcEncryptOut _) (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
 
 /-- `Spec.Idea.cbcDecryptChainedApi` as emitted (`Impl.Idea.RISCV64.Fn.cbcDecryptChained`) meets its contract
 in constant time and returns without secret residue. -/
 theorem cbcDecryptChained_scrubbed :
     VerifiedScrubbed RISCV64.target Impl.Idea.RISCV64.Fn.cbcDecryptChained
-      (Spec.Idea.cbcDecryptChainedContract RISCV64.abi Proof.Idea.RISCV64.Modes.frameBytes) 0 :=
-  verifiedScrubbedAll (api := Spec.Idea.cbcDecryptChainedApi) (W := 64) (rb := 0)
+      (Spec.Idea.cbcDecryptChainedContract RISCV64.abi (Proof.Idea.RISCV64.Modes.frameBytes + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Idea.cbcDecryptChainedApi) (W := 80) (rb := 0)
     { code := Impl.Idea.RISCV64.cbcDecryptChained
       verified := Proof.Idea.RISCV64.Modes.cbcDecryptChained_verified }
     (cbcDecryptOut _) (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
 
 /-- `Spec.Idea.cfbEncryptApi` as emitted (`Impl.Idea.RISCV64.Fn.cfbEncrypt`) meets its contract
 in constant time and returns without secret residue. -/
 theorem cfbEncrypt_scrubbed :
     VerifiedScrubbed RISCV64.target Impl.Idea.RISCV64.Fn.cfbEncrypt
-      (Spec.Idea.cfbEncryptContract RISCV64.abi Proof.Idea.RISCV64.Modes.frameBytes) 0 :=
-  verifiedScrubbedAll (api := Spec.Idea.cfbEncryptApi) (W := 64) (rb := 0)
+      (Spec.Idea.cfbEncryptContract RISCV64.abi (Proof.Idea.RISCV64.Modes.frameBytes + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Idea.cfbEncryptApi) (W := 80) (rb := 0)
     { code := Impl.Idea.RISCV64.cfbEncrypt
       verified := Proof.Idea.RISCV64.Modes.cfbEncrypt_verified }
     (cfbEncryptOut _) (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
 
 /-- `Spec.Idea.cfbDecryptApi` as emitted (`Impl.Idea.RISCV64.Fn.cfbDecrypt`) meets its contract
 in constant time and returns without secret residue. -/
 theorem cfbDecrypt_scrubbed :
     VerifiedScrubbed RISCV64.target Impl.Idea.RISCV64.Fn.cfbDecrypt
-      (Spec.Idea.cfbDecryptContract RISCV64.abi Proof.Idea.RISCV64.Modes.frameBytes) 0 :=
-  verifiedScrubbedAll (api := Spec.Idea.cfbDecryptApi) (W := 64) (rb := 0)
+      (Spec.Idea.cfbDecryptContract RISCV64.abi (Proof.Idea.RISCV64.Modes.frameBytes + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Idea.cfbDecryptApi) (W := 80) (rb := 0)
     { code := Impl.Idea.RISCV64.cfbDecrypt
       verified := Proof.Idea.RISCV64.Modes.cfbDecrypt_verified }
     (cfbDecryptOut _) (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
 
 /-- `Spec.Idea.cfbEncryptFinalApi` as emitted (`Impl.Idea.RISCV64.Fn.cfbEncryptFinal`) meets its contract
 in constant time and returns without secret residue. -/
 theorem cfbEncryptFinal_scrubbed :
     VerifiedScrubbed RISCV64.target Impl.Idea.RISCV64.Fn.cfbEncryptFinal
-      (Spec.Idea.cfbEncryptFinalContract RISCV64.abi Proof.Idea.RISCV64.Modes.frameBytes) 0 :=
-  verifiedScrubbedAll (api := Spec.Idea.cfbEncryptFinalApi) (W := 64) (rb := 0)
+      (Spec.Idea.cfbEncryptFinalContract RISCV64.abi (Proof.Idea.RISCV64.Modes.frameBytes + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Idea.cfbEncryptFinalApi) (W := 80) (rb := 0)
     { code := Impl.Idea.RISCV64.cfbEncryptFinal
       verified := Proof.Idea.RISCV64.Modes.cfbEncryptFinal_verified }
     (cfbEncryptFinalOut _) (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
 
 /-- `Spec.Idea.cfbDecryptFinalApi` as emitted (`Impl.Idea.RISCV64.Fn.cfbDecryptFinal`) meets its contract
 in constant time and returns without secret residue. -/
 theorem cfbDecryptFinal_scrubbed :
     VerifiedScrubbed RISCV64.target Impl.Idea.RISCV64.Fn.cfbDecryptFinal
-      (Spec.Idea.cfbDecryptFinalContract RISCV64.abi Proof.Idea.RISCV64.Modes.frameBytes) 0 :=
-  verifiedScrubbedAll (api := Spec.Idea.cfbDecryptFinalApi) (W := 64) (rb := 0)
+      (Spec.Idea.cfbDecryptFinalContract RISCV64.abi (Proof.Idea.RISCV64.Modes.frameBytes + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Idea.cfbDecryptFinalApi) (W := 80) (rb := 0)
     { code := Impl.Idea.RISCV64.cfbDecryptFinal
       verified := Proof.Idea.RISCV64.Modes.cfbDecryptFinal_verified }
     (cfbDecryptFinalOut _) (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
 
 /-- `Spec.Idea.ofbApi` as emitted (`Impl.Idea.RISCV64.Fn.ofb`) meets its contract
 in constant time and returns without secret residue. -/
 theorem ofb_scrubbed :
     VerifiedScrubbed RISCV64.target Impl.Idea.RISCV64.Fn.ofb
-      (Spec.Idea.ofbContract RISCV64.abi Proof.Idea.RISCV64.Modes.frameBytes) 0 :=
-  verifiedScrubbedAll (api := Spec.Idea.ofbApi) (W := 64) (rb := 0)
+      (Spec.Idea.ofbContract RISCV64.abi (Proof.Idea.RISCV64.Modes.frameBytes + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Idea.ofbApi) (W := 80) (rb := 0)
     { code := Impl.Idea.RISCV64.ofb
       verified := Proof.Idea.RISCV64.Modes.ofb_verified }
     (ofbOut _) (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
 
 /-- `Spec.Idea.ofbFinalApi` as emitted (`Impl.Idea.RISCV64.Fn.ofbFinal`) meets its contract
 in constant time and returns without secret residue. -/
 theorem ofbFinal_scrubbed :
     VerifiedScrubbed RISCV64.target Impl.Idea.RISCV64.Fn.ofbFinal
-      (Spec.Idea.ofbFinalContract RISCV64.abi Proof.Idea.RISCV64.Modes.frameBytes) 0 :=
-  verifiedScrubbedAll (api := Spec.Idea.ofbFinalApi) (W := 64) (rb := 0)
+      (Spec.Idea.ofbFinalContract RISCV64.abi (Proof.Idea.RISCV64.Modes.frameBytes + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Idea.ofbFinalApi) (W := 80) (rb := 0)
     { code := Impl.Idea.RISCV64.ofbFinal
       verified := Proof.Idea.RISCV64.Modes.ofbFinal_verified }
     (ofbFinalOut _) (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
 
 end VG.Proof.Idea.RISCV64.Scrub

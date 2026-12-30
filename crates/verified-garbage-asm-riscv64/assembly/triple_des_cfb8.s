@@ -45,26 +45,18 @@ vg_triple_des_cfb8_encrypt:
 	or t0, t0, t2
 	sw t0, 36(s4)
 	addi s2, a2, 0
-	addi t6, s4, 2032
-	addi t6, t6, -1088
-	sd ra, 0(t6)
+	sd ra, 944(s4)
 	call {vg_triple_des_prepare}
-	addi t6, s4, 2032
-	addi t6, t6, -1088
-	ld ra, 0(t6)
+	ld ra, 944(s4)
 	beqz s3, 20f
 21:
 	lwu t0, 32(s4)
 	sw t0, 48(s4)
 	lwu t0, 36(s4)
 	sw t0, 52(s4)
-	addi t6, s4, 2032
-	addi t6, t6, -1088
-	sd ra, 0(t6)
+	sd ra, 944(s4)
 	call {vg_triple_des_block}
-	addi t6, s4, 2032
-	addi t6, t6, -1088
-	ld ra, 0(t6)
+	ld ra, 944(s4)
 	lbu t0, 0(s2)
 	lbu t1, 48(s4)
 	xor t0, t0, t1
@@ -201,26 +193,18 @@ vg_triple_des_cfb8_decrypt:
 	or t0, t0, t2
 	sw t0, 36(s4)
 	addi s2, a2, 0
-	addi t6, s4, 2032
-	addi t6, t6, -1088
-	sd ra, 0(t6)
+	sd ra, 944(s4)
 	call {vg_triple_des_prepare}
-	addi t6, s4, 2032
-	addi t6, t6, -1088
-	ld ra, 0(t6)
+	ld ra, 944(s4)
 	beqz s3, 20f
 21:
 	lwu t0, 32(s4)
 	sw t0, 48(s4)
 	lwu t0, 36(s4)
 	sw t0, 52(s4)
-	addi t6, s4, 2032
-	addi t6, t6, -1088
-	sd ra, 0(t6)
+	sd ra, 944(s4)
 	call {vg_triple_des_block}
-	addi t6, s4, 2032
-	addi t6, t6, -1088
-	ld ra, 0(t6)
+	ld ra, 944(s4)
 	lbu t0, 33(s4)
 	sb t0, 32(s4)
 	lbu t0, 34(s4)

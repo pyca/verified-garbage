@@ -21,24 +21,24 @@ pub(crate) unsafe extern "C" fn vg_triple_des_ofb(schedule: *const [u8; 384], iv
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "QREG5CLgAAgTAQHEAzABAIqCI7CSACO0IgEjuDIBI7xCARaKroQuibaJg0IJAINDGQCiA7PicgCDQykAwgOz4nIAg0M5AOIDs+JyACMgWgKDQkkAg0NZAKIDs+JyAINDaQDCA7PicgCDQ3kA4gOz4nIAIyJaAjKJkw8Kf5OPD7wjsB8A"
+.base64 "QREG5CLgAAgTAQHEAzABAIqCI7CSACO0IgEjuDIBI7xCARaKroQuibaJg0IJAINDGQCiA7PicgCDQykAwgOz4nIAg0M5AOIDs+JyACMgWgKDQkkAg0NZAKIDs+JyAINDaQDCA7PicgCDQ3kA4gOz4nIAIyJaAjKJIzgaOg=="
 call {vg_triple_des_prepare}
-.base64 "kw8Kf5OPD7yDsA8Ak3I5AA=="
+.base64 "gzAKO5NyOQA="
 beqz t0, 20f
 beqz s3, 22f
 23:
-.base64 "g2IKAiMoWgKDYkoCIypaApMPCn+Tjw+8I7AfAA=="
+.base64 "g2IKAiMoWgKDYkoCIypaAiM4Gjo="
 call {vg_triple_des_block}
-.base64 "kw8Kf5OPD7yDsA8Ag2IKAyMgWgKDYkoDIyJaAoNCCQCDQxkAogOz4nIAg0MpAMIDs+JyAINDOQDiA7PicgADYwoDs8JiACMAWQCT04IAowB5AJPTAgEjAXkAk9OCAaMBeQCDQkkAg0NZAKIDs+JyAINDaQDCA7PicgCDQ3kA4gOz4nIAA2NKA7PCYgAjAlkAk9OCAKMCeQCT0wIBIwN5AJPTggGjA3kAIQn9GQ=="
+.base64 "gzAKO4NiCgMjIFoCg2JKAyMiWgKDQgkAg0MZAKIDs+JyAINDKQDCA7PicgCDQzkA4gOz4nIAA2MKA7PCYgAjAFkAk9OCAKMAeQCT0wIBIwF5AJPTggGjAXkAg0JJAINDWQCiA7PicgCDQ2kAwgOz4nIAg0N5AOIDs+JyAANjSgOzwmIAIwJZAJPTggCjAnkAk9MCASMDeQCT04IBowN5ACEJ/Rk="
 bnez s3, 23b
 22:
 j 21f
 20:
 beqz s3, 24f
 25:
-.base64 "g2IKAiMoWgKDYkoCIypaApMPCn+Tjw+8I7AfAA=="
+.base64 "g2IKAiMoWgKDYkoCIypaAiM4Gjo="
 call {vg_triple_des_block}
-.base64 "kw8Kf5OPD7yDsA8Ag2IKAyMgWgKDYkoDIyJaAoNiCQADYwoDs8JiACMgWQCDYkkAA2NKA7PCYgAjIlkAIQn9GQ=="
+.base64 "gzAKO4NiCgMjIFoCg2JKAyMiWgKDYgkAA2MKA7PCYgAjIFkAg2JJAANjSgOzwmIAIyJZACEJ/Rk="
 bnez s3, 25b
 24:
 21:
@@ -76,15 +76,15 @@ pub(crate) unsafe extern "C" fn vg_triple_des_ofb_final(schedule: *const [u8; 38
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "QREG5CLgAAgTAQHEAzABAIqCI7CSACO0IgEjuDIBI7xCARaKroQuibaJg0IJAINDGQCiA7PicgCDQykAwgOz4nIAg0M5AOIDs+JyACMgWgKDQkkAg0NZAKIDs+JyAINDaQDCA7PicgCDQ3kA4gOz4nIAIyJaAjKJkw8Kf5OPD7wjsB8A"
+.base64 "QREG5CLgAAgTAQHEAzABAIqCI7CSACO0IgEjuDIBI7xCARaKroQuibaJg0IJAINDGQCiA7PicgCDQykAwgOz4nIAg0M5AOIDs+JyACMgWgKDQkkAg0NZAKIDs+JyAINDaQDCA7PicgCDQ3kA4gOz4nIAIyJaAjKJIzgaOg=="
 call {vg_triple_des_prepare}
-.base64 "kw8Kf5OPD7yDsA8Ak3I5AA=="
+.base64 "gzAKO5NyOQA="
 beqz t0, 20f
 beqz s3, 22f
 23:
-.base64 "g2IKAiMoWgKDYkoCIypaApMPCn+Tjw+8I7AfAA=="
+.base64 "g2IKAiMoWgKDYkoCIypaAiM4Gjo="
 call {vg_triple_des_block}
-.base64 "kw8Kf5OPD7yDsA8AoUI="
+.base64 "gzAKO6FC"
 bltu s3, t0, 24f
 .base64 "g2IKAyMgWgKDYkoDIyJaAoNCCQCDQxkAogOz4nIAg0MpAMIDs+JyAINDOQDiA7PicgADYwoDs8JiACMAWQCT04IAowB5AJPTAgEjAXkAk9OCAaMBeQCDQkkAg0NZAKIDs+JyAINDaQDCA7PicgCDQ3kA4gOz4nIAA2NKA7PCYgAjAlkAk9OCAKMCeQCT0wIBIwN5AJPTggGjA3kAIQnhGQ=="
 j 25f
@@ -100,9 +100,9 @@ j 21f
 20:
 beqz s3, 27f
 28:
-.base64 "g2IKAiMoWgKDYkoCIypaApMPCn+Tjw+8I7AfAA=="
+.base64 "g2IKAiMoWgKDYkoCIypaAiM4Gjo="
 call {vg_triple_des_block}
-.base64 "kw8Kf5OPD7yDsA8AoUI="
+.base64 "gzAKO6FC"
 bltu s3, t0, 29f
 .base64 "g2IKAyMgWgKDYkoDIyJaAoNiCQADYwoDs8JiACMgWQCDYkkAA2NKA7PCYgAjIlkAIQnhGQ=="
 j 210f
