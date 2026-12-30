@@ -182,10 +182,6 @@ bnez t2, 22b
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_ed448_comb_product.rs"]
-pub(crate) mod vg_ed448_comb_product;
-
-#[rustfmt::skip]
 #[path = "internal/vg_ed448_decode_core.rs"]
 pub(crate) mod vg_ed448_decode_core;
 

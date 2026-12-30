@@ -456,13 +456,14 @@ theorem lastSwap_ok {s : State} (hc : Ctx b s) {sw : Nat} (hsw : sw ≤ 1)
   obtain e11 : s2.gpr .t0 = 0 - BitVec.ofNat 64 sw := by
     rw [u2.gpr, u1.gpr, u1.other _ (by decide), h0]; rfl
   obtain hm2 : s2.mem = s.mem := by rw [u2.mem, u1.mem]
-  refine WP.append (cswapS (v := v) (qs := LQ) (by decide) (by decide) (by decide) (by decide) (by decide) hc2
+  refine WP.append (cswapS (v := v) (qs := LQ) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) hc2
     hsw e11 (by rw [hm2]; exact hS)) fun s3 ⟨hr3, hf3, hS3⟩ => ?_
   obtain hc3 : Ctx b s3 := hc2.of_rest hr3 (by decide)
-  refine WP.mono (cswapS (by decide) (by decide) (by decide) (by decide) (by decide) hc3 hsw
+  refine WP.mono (cswapS (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) hc3 hsw
     (by rw [hr3.gpr _ (by decide), e11]) hS3) fun s4 ⟨hr4, hf4, hS4⟩ =>
     ⟨⟨(hr2.mono (by decide)).trans ((hr3.mono (by decide)).trans (hr4.mono (by decide))),
-      by rw [← hm2]; exact hf3.trans hf4⟩, hc3.of_rest hr4 (by decide), hS4⟩
+      by rw [← hm2]; exact (hf3.trans hf4).sub fun r hr =>
+        ⟨_, List.mem_singleton_self _, List.mem_singleton.mp hr ▸ Region.sub_prefix (by decide)⟩⟩, hc3.of_rest hr4 (by decide), hS4⟩
 
 end
 
@@ -492,14 +493,16 @@ theorem tail_correct {s s1 : State} {pb : List Byte}
   refine WP.seq (WP.mono (lastSwap_ok hc3 (ladderAfter_swap_le _ _ (by decide)) h0 hS3)
     fun s4 ⟨hst4, hc4, hS4⟩ => ?_)
   refine WP.seq (WP.mono (invert_ok hc4 (hS4.mono (by decide)) rfl) fun s5 ⟨hst5, hc5, hS5⟩ => ?_)
-  refine WP.seq (WP.mono (mulS (o := X2) (x := X2) (y := R) (by decide) (by decide) (by decide)
-    (by decide) hc5 hS5) fun s6 ⟨hr6, hf6, hS6⟩ => ?_)
+  refine WP.seq (WP.mono (mulAt_ok (sv := T0) (o := X2) (x := X2) (y := R) (by decide) (by decide) (by decide)
+    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+    ⟨_, hc5, Stp.refl _ _, rfl, rfl, hS5⟩) fun s6 ⟨_, C6⟩ => ?_)
+  obtain hS6 := C6.slots
   -- The registers and regions along the way.
-  obtain hst6 : R64.Stp (wsB s) s2 s6 := hst3.trans (hst4.trans (hst5.trans ⟨hr6.mono (by decide), hf6⟩))
+  obtain hst6 : R64.Stp (wsB s) s2 s6 := hst3.trans (hst4.trans (hst5.trans C6.stp))
   obtain h3' : s6.gpr .a0 = s.gpr .a0 := by
     rw [hst6.rest.gpr _ (by decide), hr2.gpr _ (by decide), hr1.gpr _ (by decide)]
   obtain hwr6 : s6.wr = s.wr := by rw [hst6.rest.wr, hr2.wr, hr1.wr]
-  obtain hc6 : Ctx (wsB s) s6 := hc5.of_rest hr6 (by decide)
+  obtain hc6 : Ctx (wsB s) s6 := C6.ctx
   refine WP.mono (freeze_ok hc6 h3'
     (fun k hk => in_base (len := 56) (by rw [hwr6]; exact hout) (by omega_using [hk]) (by omega_using [hk])) (out_ws.sub_right hsub).symm)
     fun s7 ⟨hbytes, hr7, hf7, _⟩ => ?_
