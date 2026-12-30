@@ -11,7 +11,7 @@ import VerifiedGarbage.Proof.Framework.Offset
 /-!
 # Ed448 on PPC64LE: one bit of the reduction modulo `L`
 
-`scalarBit o j` takes bit `j` of the byte in `r16` into the remainder at `o`:
+`scalarBit o` takes the top bit of `r16`, bit `j` of a byte, into the remainder at `o`:
 from `r < L` there, it leaves `(2 r + bit) mod L` (`scalarBit_ok`). The
 remainder is doubled with the bit as the carry in; `o + (2⁴⁴⁸ - 1 - L) + 1`
 goes to `SD`, whose carry out is 1 exactly when the doubled remainder is at
@@ -65,7 +65,7 @@ theorem lis_ori_word (w : Nat) :
   rw [e1, e2] at h
   rw [← toNat_lo32, h, BitVec.toNat_ofNat]
 
-/-- Bit `j` of a byte, as `lsl` and `lsr` take it. -/
+/-- Bit `j` of a byte, as `lsr` takes it from the top. -/
 theorem bit_of_byte : ∀ w < 256, ∀ j < 8, w * 2 ^ (63 - j) % 2 ^ 64 / 2 ^ 63 = w / 2 ^ j % 2 := by
   decide +kernel
 
@@ -173,11 +173,11 @@ theorem subtract_ok {o : Nat} (ho : Rem o) {s : State} (hc : Ctx b s) (h8 : s.gp
       rw [hch, ite_eq_left_iff.mpr (fun h => absurd hge h)] at hv
       omega_arith
 
-/-- **One bit**: bit `j` of the byte in `r16` into the remainder at `o`. -/
+/-- **One bit**: bit `j` of the byte `w`, at the top of `r16`, into the remainder at `o`. -/
 theorem scalarBit_ok {o : Nat} (ho : Rem o) {s : State} (hc : Ctx b s) {w j : Nat} (hw : w < 256)
-    (hj : j < 8) (h16 : (s.gpr .r16).toNat = w) (hr : V s.mem b o < L) :
-    WP isa (.block (scalarBit o j)) s fun t =>
-      Rest [.r5, .r7, .r8, .r11] s t ∧
+    (hj : j < 8) (h16 : (s.gpr .r16).toNat = w * 2 ^ (63 - j) % 2 ^ 64) (hr : V s.mem b o < L) :
+    WP isa (.block (scalarBit o)) s fun t =>
+      Rest [.r5, .r7, .r8, .r11, .r16] s t ∧ (t.gpr .r16).toNat = w * 2 ^ (64 - j) % 2 ^ 64 ∧
       Frame [⟨b + BitVec.ofNat 64 o, 56⟩, ⟨b + BitVec.ofNat 64 SD, 56⟩] s.mem t.mem ∧
       V t.mem b o = (2 * V s.mem b o + w / 2 ^ j % 2) % L := by
   have hf := ho.fits
@@ -185,10 +185,13 @@ theorem scalarBit_ok {o : Nat} (ho : Rem o) {s : State} (hc : Ctx b s) {w j : Na
   have hD := SD_eq
   unfold scalarBit
   simp only [List.cons_append, List.nil_append, List.append_assoc]
-  refine wp_lsl (by omega_arith) fun s1 u1 => wp_lsr (by decide) fun s2 u2 => ?_
+  refine wp_lsr (by decide) fun s1 u1 => wp_lsl (by decide) fun s2 u2 => ?_
   obtain e8 : (s2.gpr .r8).toNat = w / 2 ^ j % 2 := by
-    rw [u2.gpr, toNat_shr, u1.gpr, toNat_shl, h16, bit_of_byte w hw j hj]
-  obtain hr2 : Rest [.r8] s s2 := (u1.rest (by decide)).trans (u2.rest (by decide))
+    rw [u2.other _ (by decide), u1.gpr, toNat_shr, h16, bit_of_byte w hw j hj]
+  obtain e16 : (s2.gpr .r16).toNat = w * 2 ^ (64 - j) % 2 ^ 64 := by
+    rw [u2.gpr, toNat_shl, u1.other _ (by decide), h16, Nat.mod_mul_mod, Nat.mul_assoc, ← Nat.pow_succ,
+      show (63 - j).succ = 64 - j by omega_arith]
+  obtain hr2 : Rest [.r8, .r16] s s2 := (u1.rest (by decide)).trans (u2.rest (by decide))
   obtain hm2 : s2.mem = s.mem := by rw [u2.mem, u1.mem]
   obtain hc2 : Ctx b s2 := hc.of_rest hr2 (by decide)
   refine WP.append (double_ok ho hc2 (Nat.mod_lt _ (by decide)) e8 (by rw [hm2]; exact hr))
@@ -215,9 +218,11 @@ theorem scalarBit_ok {o : Nat} (ho : Rem o) {s : State} (hc : Ctx b s) {w j : Na
   obtain hr7 : Rest [.r11] s5 s7 := (u6.rest (by decide)).trans (u7.rest (by decide))
   obtain hc7 : Ctx b s7 := hc5'.of_rest hr7 (by decide)
   obtain hm7 : s7.mem = s5.mem := by rw [u7.mem, u6.mem]
-  refine WP.mono (cswap_ok (by omega_arith) (by omega_arith) (by omega_arith) hc7 hsw h11) fun t ht => ⟨?_, ?_, ?_⟩
+  refine WP.mono (cswap_ok (by omega_arith) (by omega_arith) (by omega_arith) hc7 hsw h11) fun t ht => ⟨?_, ?_, ?_, ?_⟩
   · exact (hr2.mono (by decide)).trans ((hr3.mono (by decide)).trans (((u4.rest (by decide))).trans
       ((hr5.mono (by decide)).trans ((hr7.mono (by decide)).trans (ht.rest.mono (by decide))))))
+  · rw [ht.rest.gpr _ (by decide), hr7.gpr _ (by decide), hr5.gpr _ (by decide), u4.other _ (by decide),
+      hr3.gpr _ (by decide), e16]
   · have f1 : Frame [⟨b + BitVec.ofNat 64 o, 56⟩, ⟨b + BitVec.ofNat 64 SD, 56⟩] s.mem s3.mem :=
       hf3.mono fun r hr => by simp [List.mem_singleton.mp hr]
     obtain f2 : Frame [⟨b + BitVec.ofNat 64 o, 56⟩, ⟨b + BitVec.ofNat 64 SD, 56⟩] s3.mem s5.mem :=

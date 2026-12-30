@@ -14,8 +14,8 @@ in X448's fourteen 32-bit limbs (`Impl/X448/PPC64LE.lean`): a remainder
 below `L < 2⁴⁴⁶` at `o` is doubled, plus the next bit of the input, then
 `o + (2⁴⁴⁸ - 1 - L) + 1` computed at `SD`, whose carry out is 1 exactly
 when the doubled remainder is at least `L`, and selected with a mask. The
-input's bytes are read from the top, at `r14` (counted by `r15`, the byte in
-`r16`).
+input's bytes are read from the top, at `r14` (counted by `r15`), and each
+byte's bits from the top of `r16` (counted by `r12`).
 
 Multiply-add reduces `k`, `s` and `r` modulo `L` into `SK`, `SS` and `SA`,
 multiplies the first two with X448's rows (its field multiplication without
@@ -25,8 +25,8 @@ of the sum, copied to `WIDE`.
 The working space's base is in `r6`. The nonvolatile registers the functions
 use are saved at `SAVE`; the pointers stay in nonvolatile registers (`r14`,
 `r17`–`r19`, `r26`, `r27`), which are never stored. The only branches are on
-the byte counter, and every address is a pointer plus a constant or the
-counter, so only the pointers can affect timing.
+the byte and bit counters, and every address is a pointer plus a constant or
+the byte counter, so only the pointers can affect timing.
 -/
 
 @[expose] public section
@@ -63,22 +63,25 @@ def scalarSubtractSrc (o k : Nat) : List Instr :=
   [.load .w .r7 .r6 (o + 4 * k), .lis .r5 (BitVec.ofNat 16 (scalarComplement k / 2 ^ 16)),
     .ori .r5 .r5 (BitVec.ofNat 16 (scalarComplement k)), .rotr .w .r5 .r5 0, .add .r7 .r7 .r5]
 
-/-- Bit `j` of `r16` into the remainder at `o`: doubled with the bit as the
-carry in, then `L` subtracted if it is at least `L`. -/
-def scalarBit (o j : Nat) : List Instr :=
-  [.lsl .r8 .r16 (63 - j), .lsr .d .r8 .r8 63] ++ pass .r6 o (scalarDoubleSrc o) ++ [.li .r8 1] ++
+/-- The top bit of `r16`, shifted out, into the remainder at `o`: doubled with
+the bit as the carry in, then `L` subtracted if it is at least `L`. -/
+def scalarBit (o : Nat) : List Instr :=
+  [.lsr .d .r8 .r16 63, .lsl .r16 .r16 1] ++ pass .r6 o (scalarDoubleSrc o) ++ [.li .r8 1] ++
     pass .r6 SD (scalarSubtractSrc o) ++ [.li .r11 0, .sub .r11 .r11 .r8] ++ cswap o SD
 
-/-- The next byte from the top, at `r14 + r15 - 1`, into `r16`. -/
-def scalarRead : List Instr := [.subi .r15 .r15 1, .add .r7 .r14 .r15, .lbz .r16 .r7 0]
+/-- The next byte from the top, at `r14 + r15 - 1`, into the top of `r16`, and
+the count of its bits. -/
+def scalarRead : List Instr :=
+  [.subi .r15 .r15 1, .add .r7 .r14 .r15, .lbz .r16 .r7 0, .lsl .r16 .r16 56, .li .r12 8]
 
-def scalarByte (o : Nat) : List Instr := scalarRead ++ (List.range 8).reverse.flatMap (scalarBit o)
+def scalarByte (o : Nat) : Prog isa :=
+  .seq (.block scalarRead) (.loop (.block (scalarBit o ++ [.subi .r12 .r12 1])) (.nonzero .d .r12))
 
-/-- The unrolled reduction writes its result at `o`. The caller sets the
+/-- The reduction writes its result at `o`. The caller sets the
 input pointer in `r14` and its byte count in `r15`. -/
 def scalarEngine (o : Nat) : Prog isa :=
   .seq (.block (.li .r7 0 :: storeN .r7 o 14))
-    (.loop (.block (scalarByte o)) (.nonzero .d .r15))
+    (.loop (scalarByte o) (.nonzero .d .r15))
 
 /-- Save the incoming link in `r9`, which the reduction keeps. -/
 def scalarEngineCall (n : Nat) : Prog isa :=

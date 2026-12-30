@@ -4,7 +4,7 @@ import VerifiedGarbage.Proof.Ed448.PPC64LE.BaseVerified
 public import VerifiedGarbage.Proof.X448.PPC64LE.Slots
 import VerifiedGarbage.Proof.X448.PPC64LE.Freeze
 import VerifiedGarbage.Proof.Ed448.Scalar
-import VerifiedGarbage.Proof.Ed448.Binary
+public import VerifiedGarbage.Proof.Ed448.Binary
 public import VerifiedGarbage.Proof.X25519.Bytes
 import VerifiedGarbage.Proof.Framework.PPC64LE.Exec
 import VerifiedGarbage.Proof.Framework.Offset
@@ -169,6 +169,7 @@ namespace VG.Proof.Ed448.PPC64LE
 open VG VG.PPC64LE VG.Impl.Ed448.PPC64LE VG.Proof.X448.PPC64LE
 open VG.Proof.X25519.PPC64LE hiding V FS V_lt pass_ok limb_frame
 open VG.Spec.Ed448 (L decodeLE bytesAt)
+open VG.Proof.Ed448 (consumeBits)
 
 /-- Bit `j` of a byte, as `consumeBits` takes it. -/
 theorem bit_toNat {w : Nat} (hw : w < 256) (j : Nat) :
@@ -186,59 +187,83 @@ abbrev RD (b : Addr) (o : Nat) : List Region := [⟨b + BitVec.ofNat 64 o, 56⟩
 section
 variable {b : Addr}
 
-/-- The bits `js` of the byte in `r16`, in turn. -/
-theorem scalarBits_ok {o : Nat} (ho : Rem o) {w : Nat} (hw : w < 256) :
-    ∀ (js : List Nat), (∀ j ∈ js, j < 8) → ∀ {s : State}, Ctx b s → (s.gpr .r16).toNat = w →
-      V s.mem b o < L →
-      WP isa (.block (js.flatMap (scalarBit o))) s fun t =>
-        Rest [.r5, .r7, .r8, .r11] s t ∧ Frame (RD b o) s.mem t.mem ∧
-        V t.mem b o = js.foldl (fun v j => (2 * v + w / 2 ^ j % 2) % L) (V s.mem b o)
-  | [], _, _, _, _, _ => WP.block_nil ⟨Rest.refl _ _, Frame.refl _ _, List.foldl_nil.symm⟩
-  | j :: js, hj, s, hc, h16, hr => by
-    rw [List.flatMap_cons]
-    refine WP.append (scalarBit_ok ho hc hw (hj j List.mem_cons_self) h16 hr) fun t ⟨rt, ft, vt⟩ => ?_
-    refine WP.mono (scalarBits_ok ho hw js (fun j h => hj j (List.mem_cons_of_mem _ h))
-      (hc.of_rest rt (by decide)) (by rw [rt.gpr _ (by decide), h16])
-      (by rw [vt]; exact Nat.mod_lt _ Proof.Ed448.order_pos))
-      fun u ⟨ru, fu, vu⟩ => ⟨rt.trans ru, ft.trans fu, by rw [vu, vt]; rfl⟩
+/-- With `n` bits of the byte `w` left: they are at the top of `r16`, and what is left to consume. -/
+structure BitInv (b : Addr) (o w : Nat) (s0 : State) (n : Nat) (t : State) : Prop where
+  le : n ≤ 8
+  pos : 1 ≤ n
+  rest : Rest [.r5, .r7, .r8, .r11, .r12, .r16] s0 t
+  frame : Frame (RD b o) s0.mem t.mem
+  r12 : t.gpr .r12 = BitVec.ofNat 64 n
+  r16 : (t.gpr .r16).toNat = w * 2 ^ (64 - n) % 2 ^ 64
+  lt : V t.mem b o < L
+  val : consumeBits (BitVec.ofNat 64 w) n (V t.mem b o) = consumeBits (BitVec.ofNat 64 w) 8 (V s0.mem b o)
+
+/-- The eight bits of the byte `w`, from the top of `r16`. -/
+theorem scalarBits_ok {o : Nat} (ho : Rem o) {w : Nat} (hw : w < 256) {s : State} (hc : Ctx b s)
+    (h12 : s.gpr .r12 = 8) (h16 : (s.gpr .r16).toNat = w * 2 ^ 56 % 2 ^ 64) (hr : V s.mem b o < L) :
+    WP isa (.loop (.block (scalarBit o ++ [.subi .r12 .r12 1])) (.nonzero .d .r12)) s fun t =>
+      Rest [.r5, .r7, .r8, .r11, .r12, .r16] s t ∧ Frame (RD b o) s.mem t.mem ∧
+      V t.mem b o = consumeBits (BitVec.ofNat 64 w) 8 (V s.mem b o) := by
+  refine WP.loop (M := isa) (BitInv b o w s) ?_ 8 s
+    ⟨Nat.le_refl _, by decide, Rest.refl _ _, Frame.refl _ _, h12, h16, hr, rfl⟩
+  intro n t h
+  obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by have := h.pos; omega_using [this]⟩
+  have hk : k < 8 := by have := h.le; omega_using [this]
+  refine WP.append (scalarBit_ok ho (hc.of_rest h.rest (by decide)) hw hk
+    (by rw [h.r16, show 64 - (k + 1) = 63 - k by omega_using []]) h.lt) fun u ⟨ru, e16, fu, vu⟩ => ?_
+  refine wp_subi (by decide) (by decide) fun t' u1 => WP.block_nil ?_
+  have e12 : t'.gpr .r12 = BitVec.ofNat 64 k := by
+    rw [u1.gpr, ru.gpr _ (by decide), h.r12, ofNat_sub_one (by omega_using []) (by omega_using [hk]),
+      Nat.add_sub_cancel]
+  have rt : Rest [.r5, .r7, .r8, .r11, .r12, .r16] s t' :=
+    h.rest.trans ((ru.mono (by decide)).trans (u1.rest (by decide)))
+  have ft : Frame (RD b o) s.mem t'.mem := by rw [u1.mem]; exact h.frame.trans fu
+  have hv : consumeBits (BitVec.ofNat 64 w) k (V t'.mem b o) =
+      consumeBits (BitVec.ofNat 64 w) 8 (V s.mem b o) := by
+    rw [← h.val, Proof.Ed448.consumeBits_succ, bit_toNat hw k, u1.mem, vu]
+  have hz : (t'.gpr .r12 != 0) = decide (k ≠ 0) := by rw [e12, ofNat_ne_zero (by omega_using [hk])]
+  rw [eval_nonzero, hz]
+  by_cases hk0 : k = 0
+  · subst hk0
+    have h0 : ∀ v, consumeBits (BitVec.ofNat 64 w) 0 v = v := fun _ => rfl
+    exact .inl ⟨by simp, rt, ft, by rw [← hv, h0]⟩
+  · exact .inr ⟨by simp [hk0], k, by omega_using [], ⟨by omega_using [hk], by omega_using [hk0], rt, ft, e12,
+      by rw [u1.other _ (by decide), e16], by rw [u1.mem, vu]; exact Nat.mod_lt _ Proof.Ed448.order_pos, hv⟩⟩
 
 /-- One byte: `r15` counted down, the byte at `r14 + r15` into the remainder. -/
 theorem scalarByte_ok {o : Nat} (ho : Rem o) {s : State} (hc : Ctx b s) {p : Addr} (h14 : s.gpr .r14 = p)
     {n : Nat} (hn : n + 1 < 2 ^ 15) (h15 : s.gpr .r15 = BitVec.ofNat 64 (n + 1))
     (hin : InRegions (s.rd ++ s.wr) (p + BitVec.ofNat 64 n) 1) (hr : V s.mem b o < L) :
-    WP isa (.block (scalarByte o)) s fun t =>
-      Rest [.r5, .r7, .r8, .r11, .r15, .r16] s t ∧ Frame (RD b o) s.mem t.mem ∧
+    WP isa (scalarByte o) s fun t =>
+      Rest [.r5, .r7, .r8, .r11, .r12, .r15, .r16] s t ∧ Frame (RD b o) s.mem t.mem ∧
       t.gpr .r15 = BitVec.ofNat 64 n ∧
       V t.mem b o = (256 * V s.mem b o + (s.mem (p + BitVec.ofNat 64 n)).toNat) % L := by
   unfold scalarByte scalarRead
-  simp only [List.cons_append, List.nil_append]
+  refine WP.seq ?_
   refine wp_subi (by decide) (by decide) fun s1 u1 => wp_add fun s2 u2 => ?_
   have e15 : s1.gpr .r15 = BitVec.ofNat 64 n := by
     rw [u1.gpr, h15, ofNat_sub_one (by omega_using []) (by omega_using [hn]), Nat.add_sub_cancel]
   refine wp_lbz (a := p + BitVec.ofNat 64 n) (by decide) (by decide)
     (by rw [BitVec.add_zero, u2.gpr, u1.other .r14 (by decide), h14, e15])
-    (by rw [u2.rd, u2.wr, u1.rd, u1.wr]; exact hin) fun s3 u3 => ?_
-  have hr3 : Rest [.r7, .r15, .r16] s s3 :=
-    (u1.rest (by decide)).trans ((u2.rest (by decide)).trans (u3.rest (by decide)))
-  have hm3 : s3.mem = s.mem := by rw [u3.mem, u2.mem, u1.mem]
+    (by rw [u2.rd, u2.wr, u1.rd, u1.wr]; exact hin) fun s3 u3 =>
+      wp_lsl (by decide) fun s4 u4 => wp_li (by decide) fun s5 u5 => WP.block_nil ?_
+  have hr5 : Rest [.r7, .r12, .r15, .r16] s s5 :=
+    (u1.rest (by decide)).trans ((u2.rest (by decide)).trans ((u3.rest (by decide)).trans
+      ((u4.rest (by decide)).trans (u5.rest (by decide)))))
+  have hm5 : s5.mem = s.mem := by rw [u5.mem, u4.mem, u3.mem, u2.mem, u1.mem]
   have hw := (s.mem (p + BitVec.ofNat 64 n)).isLt
   have h16 : (s3.gpr .r16).toNat = (s.mem (p + BitVec.ofNat 64 n)).toNat := by
     rw [u3.gpr, u2.mem, u1.mem, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [])]
-  refine WP.mono (scalarBits_ok ho hw _ (fun j hj => by simpa using hj) (hc.of_rest hr3 (by decide)) h16
-    (by rw [hm3]; exact hr)) fun t ⟨rt, ft, vt⟩ => ⟨(hr3.mono (by decide)).trans (rt.mono (by decide)),
-      by rw [hm3] at ft; exact ft, by rw [rt.gpr _ (by decide), u3.other _ (by decide), u2.other _ (by decide), e15], ?_⟩
-  rw [vt, hm3]
-  obtain ⟨w, hw'⟩ : ∃ w, w = (s.mem (p + BitVec.ofNat 64 n)).toNat := ⟨_, rfl⟩
-  rw [← hw'] at hw ⊢
-  have e : (fun v j => (2 * v + w / 2 ^ j % 2) % L) =
-      fun v j => (2 * v + ((BitVec.ofNat 64 w).getLsbD j).toNat) % L :=
-    funext fun v => funext fun j => by rw [bit_toNat hw j]
-  rw [e]
-  have hc8 := Proof.Ed448.consumeBits_eq (BitVec.ofNat 64 w) 8 (V s.mem b o) hr
-  have hw64 : (BitVec.ofNat 64 w).toNat = w := by rw [BitVec.toNat_ofNat]; omega_using [hw]
-  rw [hw64, Nat.mod_eq_of_lt (show w < 2 ^ 8 by omega_using [hw]), show (2 : Nat) ^ 8 = 256 from rfl] at hc8
-  unfold Proof.Ed448.consumeBits at hc8
-  exact hc8
+  have e16 : (s5.gpr .r16).toNat = (s.mem (p + BitVec.ofNat 64 n)).toNat * 2 ^ 56 % 2 ^ 64 := by
+    rw [u5.other _ (by decide), u4.gpr, toNat_shl, h16]
+  refine WP.mono (scalarBits_ok ho hw (hc.of_rest hr5 (by decide)) u5.gpr e16 (by rw [hm5]; exact hr))
+    fun t ⟨rt, ft, vt⟩ => ⟨(hr5.mono (by decide)).trans (rt.mono (by decide)), by rw [hm5] at ft; exact ft,
+      by rw [rt.gpr _ (by decide), u5.other _ (by decide), u4.other _ (by decide), u3.other _ (by decide),
+        u2.other _ (by decide), e15], ?_⟩
+  have e64 : (BitVec.ofNat 64 (s.mem (p + BitVec.ofNat 64 n)).toNat).toNat = (s.mem (p + BitVec.ofNat 64 n)).toNat := by
+    rw [BitVec.toNat_ofNat]; omega_using [hw]
+  rw [vt, hm5, Proof.Ed448.consumeBits_eq _ _ _ hr, e64,
+    Nat.mod_eq_of_lt (show (s.mem (p + BitVec.ofNat 64 n)).toNat < 2 ^ 8 from hw)]
 
 theorem bytesAt_drop (m : Mem) (p : Addr) {N n : Nat} (hn : n < N) :
     (bytesAt m p N).drop n = m (p + BitVec.ofNat 64 n) :: (bytesAt m p N).drop (n + 1) := by
@@ -249,7 +274,7 @@ theorem bytesAt_drop (m : Mem) (p : Addr) {N n : Nat} (hn : n < N) :
 structure EngInv (b p : Addr) (o N : Nat) (s0 : State) (n : Nat) (t : State) : Prop where
   le : n ≤ N
   pos : 1 ≤ n
-  rest : Rest [.r5, .r7, .r8, .r11, .r15, .r16] s0 t
+  rest : Rest [.r5, .r7, .r8, .r11, .r12, .r15, .r16] s0 t
   frame : Frame (RD b o) s0.mem t.mem
   r15 : t.gpr .r15 = BitVec.ofNat 64 n
   val : V t.mem b o = decodeLE ((bytesAt s0.mem p N).drop n) % L
@@ -261,7 +286,7 @@ theorem engine_ok {o : Nat} (ho : Rem o) {N : Nat} (hN : 1 ≤ N) (hN' : N < 2 ^
     (hin : ∀ i < N, InRegions (s.rd ++ s.wr) (p + BitVec.ofNat 64 i) 1)
     (hd : ∀ i < N, ∀ r ∈ RD b o, ¬ r.Contains (p + BitVec.ofNat 64 i) 1) :
     WP isa (scalarEngine o) s fun t =>
-      Rest [.r5, .r7, .r8, .r11, .r15, .r16] s t ∧ Frame (RD b o) s.mem t.mem ∧
+      Rest [.r5, .r7, .r8, .r11, .r12, .r15, .r16] s t ∧ Frame (RD b o) s.mem t.mem ∧
       V t.mem b o = decodeLE (bytesAt s.mem p N) % L := by
   have hf := ho.fits
   unfold scalarEngine
@@ -269,7 +294,7 @@ theorem engine_ok {o : Nat} (ho : Rem o) {N : Nat} (hN : 1 ≤ N) (hN' : N < 2 ^
   have hc0 : Ctx b s0 := hc.of_rest (u0.rest (ws := [.r7]) (by decide)) (by decide)
   refine WP.mono (stores_ok (r := .r7) (o := o) (n := 14) (by omega_using [hf]) hc0)
     fun s1 ⟨hz, hf1, hg1, hr1⟩ => ?_
-  have rest : Rest [.r5, .r7, .r8, .r11, .r15, .r16] s s1 :=
+  have rest : Rest [.r5, .r7, .r8, .r11, .r12, .r15, .r16] s s1 :=
     (u0.rest (by decide)).trans (hr1.mono (by decide))
   have iN : EngInv b p o N s N s1 := by
     refine ⟨Nat.le_refl _, hN, rest, ?_, ?_, ?_⟩
