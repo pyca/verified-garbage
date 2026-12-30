@@ -107,6 +107,7 @@ bl {vg_rsa_key_copy}
 bl {vg_rsa_key_copy}
 .base64 "pgPofAAAYzkAAIk5gvDLeqYCCHwJAKA40vGlfBT6pXygAKU4AAAF+AAASzk="
 bl {vg_rsa_inv_batch}
+bl {vg_rsa_inv_batch_scale}
 .base64 "CQCgONLxpXwU+qV8oAClOAAABeimAwh8pgJIfSMAoDgBAMA4DwDgOHQAP4EAAGs4"
 bl {vg_rsa_key_sel}
 .base64 "pgNIfQAAYzmmAuh8PACgOCAAwDgAAGs4AAAsOQ=="
@@ -143,6 +144,7 @@ bl {vg_rsa_key_copy}
 bl {vg_rsa_key_copy}
 .base64 "pgPofAAAYzkAAIk5AgBgOaYCCHwJAKA40vGlfBT6pXygAKU4AAAF+AAASzk="
 bl {vg_rsa_inv_batch}
+bl {vg_rsa_inv_batch_scale}
 .base64 "CQCgONLxpXwU+qV8oAClOAAABeimAwh8pgKofAEAwDgPAOA4AABrOAAALDk="
 bl {vg_rsa_key_eq}
 .base64 "pgOofAAAYzkAAIk5dADfkKYCSH0rAKA4KADAOAMA4DgAAGs4"
@@ -229,6 +231,7 @@ bl {vg_rsa_key_copy}
 bl {vg_rsa_key_copy}
 .base64 "pgPofAAAYzkAAIk5AAB9OaYCCHwJAKA40vGlfBT6pXygAKU4AAAF+AAASzk="
 bl {vg_rsa_inv_batch}
+bl {vg_rsa_inv_batch_scale}
 .base64 "CQCgONLxpXwU+qV8oAClOAAABeimAwh8pgKofAEAwDgPAOA4AABrOAAALDk="
 bl {vg_rsa_key_eq}
 .base64 "pgOofAAAYzkAAIk5cADfkHgAH4BwAH+AOBgAfHQAH5B0AB+AlAB/gHgCY3yIAD+BOEhjfHgaAHyUAB+QpgJIfTEAoDgDAMA4HQDgOIgAP4EAAGs4"
@@ -245,6 +248,7 @@ bl {vg_rsa_key_copy}
 bl {vg_rsa_key_copy}
 .base64 "pgPofAAAYzkAAIk5gvDLeqYCCHwJAKA40vGlfBT6pXygAKU4AAAF+AAASzk="
 bl {vg_rsa_inv_batch}
+bl {vg_rsa_inv_batch_scale}
 .base64 "CQCgONLxpXwU+qV8oAClOAAABeimAwh8pgKofAEAwDgPAOA4AABrOAAALDk="
 bl {vg_rsa_key_eq}
 .base64 "pgOofAAAYzkAAIk5dADfkKYC6Hw0AKA4AwDAOAAAazgAACw5"
@@ -343,6 +347,7 @@ bne %cr0, 215b
         vg_rsa_key_sel = sym crate::rsa::vg_rsa_key_sel::vg_rsa_key_sel,
         vg_rsa_key_copy = sym crate::rsa::vg_rsa_key_copy::vg_rsa_key_copy,
         vg_rsa_inv_batch = sym crate::rsa::vg_rsa_inv_batch::vg_rsa_inv_batch,
+        vg_rsa_inv_batch_scale = sym crate::rsa::vg_rsa_inv_batch_scale::vg_rsa_inv_batch_scale,
         vg_rsa_key_div = sym crate::rsa::vg_rsa_key_div::vg_rsa_key_div,
         vg_rsa_key_eq = sym crate::rsa::vg_rsa_key_eq::vg_rsa_key_eq,
     )

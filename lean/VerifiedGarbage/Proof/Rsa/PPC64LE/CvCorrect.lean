@@ -129,7 +129,7 @@ open VG.Proof.Rsa.CrtValues (maskOf)
 theorem arith_eq : arith = seqs (partA ++ (partB ++ partC)) := rfl
 
 /-- The arrays and slots `arith` writes. -/
-abbrev arithArrs : List Nat := partAArrs ++ partBArrs ++ [aDR2, aDR3, aDQ]
+abbrev arithArrs : List Nat := partAArrs ++ partBArrs ++ [aDR2, aDR3, aDQ, aD]
 abbrev arithSlots : List Nat := partASlots ++ partBSlots
 
 /-- The registers `arith` changes. -/
@@ -219,7 +219,7 @@ theorem arith_ok [InvLaw] {s : State} {B : Addr} {Z w Nv P Q Dd pL qL : Nat} (h 
   -- What the later parts keep.
   obtain n2 : ∀ j, j < nArr → j ∉ partBArrs → num t2.mem B w j = num t1.mem B w j := fun j hj hn =>
     k2.num (fun x hx e => hn (by subst e; exact hx)) (by decide) (fit _ hj)
-  obtain n4' : ∀ j, j < nArr → j ∉ [aDQ, aDD, aDR2, aDT, aDR3, aDR, 3, 4, 5] → num t.mem B w j = num t2.mem B w j :=
+  obtain n4' : ∀ j, j < nArr → j ∉ [aDQ, aDD, aDR2, aDT, aDR3, aDR, aNM, aD, 3] → num t.mem B w j = num t2.mem B w j :=
     fun j hj hn => k4.num (fun x hx e => hn (by subst e; exact hx)) (by simp) (fit _ hj)
   obtain d2 : num t2.mem B w aD = Dd := by rw [n2 _ (by decide) (by decide), keepA _ (by decide) (by decide), hi.d]
   refine ⟨h4, ?_, ⟨Nv / P, Nv % P, num t2.mem B w 1, ?_, fun _ => ⟨rfl, rfl⟩, fun hm => ?_⟩, ?_, ?_,
