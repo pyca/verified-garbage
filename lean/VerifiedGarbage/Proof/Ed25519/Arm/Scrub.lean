@@ -1996,8 +1996,9 @@ once for both, from those lemmas and the SHA-512 functions' (`ShaScrub`). -/
 theorem publicKey_codeOk (umaal : Bool) : CodeOk (PublicKey.codeExpanded umaal) 280 := by
   refine ⟨?_, by
     have h₁ := fun ops => (Proof.Ed25519.Arm.Shape.fieldCode umaal ops).2.2
-    have h₂ := fun o a b => (Proof.Ed25519.Arm.Shape.mulIn umaal o a b).2.2
     have h₃ := (Proof.Ed25519.Arm.Shape.mulFn umaal).2.2
+    have h₄ := fun ops => (Proof.Ed25519.Arm.Shape.fieldFn umaal ops).2.2
+    have h₅ := fun o n => (Proof.Ed25519.Arm.Shape.sqrCall umaal o n).2.2
     callee_ok⟩
   simp only [
     Impl.Ed25519.Arm.PublicKey.codeExpanded, Impl.Ed25519.Arm.PublicKey.bodyFrom,
@@ -2005,15 +2006,13 @@ theorem publicKey_codeOk (umaal : Bool) : CodeOk (PublicKey.codeExpanded umaal) 
     Impl.Ed25519.Arm.scalarBaseEngine, Impl.Ed25519.Arm.initFields, Impl.Ed25519.Arm.combMultiply, Impl.Ed25519.Arm.combMultiplyFn, Impl.Ed25519.Arm.combMultiplyInline, Impl.Ed25519.Arm.combPrepare,
     Impl.Ed25519.Arm.combInit, Impl.Ed25519.Arm.combStep, Impl.Ed25519.Arm.combNeg,
     Impl.Ed25519.Arm.combSelect, Impl.Ed25519.Arm.combBits, Impl.Ed25519.Arm.combPasses, Impl.Ed25519.Arm.doublings, Impl.Ed25519.Arm.passEnd,
-    Impl.Ed25519.Arm.Point16.doubleCall, Impl.Ed25519.Arm.Point16.doubleFn, Impl.Ed25519.Arm.pointDouble,
-    Impl.Ed25519.Arm.pointEncode, Impl.Ed25519.Arm.pointAffine, Impl.Ed25519.Arm.invert,
-    Impl.Ed25519.Arm.asFn,
-    Impl.Ed25519.Arm.chain250, Impl.Ed25519.Arm.sqn, Impl.Ed25519.Arm.sqnLoop, Impl.Ed25519.Arm.sqrCall, Impl.Ed25519.Arm.sqrFn,
-    Impl.Ed25519.Arm.sqLoop, Impl.Ed25519.Arm.mulP,
+    Impl.Ed25519.Arm.Point16.doubleCall, Impl.Ed25519.Arm.Point16.doubleFn, Impl.Ed25519.Arm.pointEncode, Impl.Ed25519.Arm.pointAffine, Impl.Ed25519.Arm.invert,
+    Impl.Ed25519.Arm.chain250, Impl.Ed25519.Arm.sqn, Impl.Ed25519.Arm.sqnLoop,
     Impl.Ed25519.Arm.mulPc, Impl.Ed25519.Arm.mulCall, Impl.Ed25519.Arm.Whole.callWith,
-    Impl.Ed25519.Arm.FieldOp.code, Impl.Ed25519.Arm.fieldCode, armStack,
-    (Proof.Ed25519.Arm.Shape.fieldCode _ _).2.1, (Proof.Ed25519.Arm.Shape.mulIn _ _ _ _).2.1,
+    armStack,
+    (Proof.Ed25519.Arm.Shape.fieldCode _ _).2.1,
     (Proof.Ed25519.Arm.Shape.mulFn _).2.1,
+    (Proof.Ed25519.Arm.Shape.fieldFn _ _).2.1, (Proof.Ed25519.Arm.Shape.sqrCall _ _ _).2.1,
     Nat.max_self, List.length_cons, List.length_nil]
   decide
 
@@ -2033,19 +2032,19 @@ theorem signExpanded_codeOk (umaal : Bool) : CodeOk (SignCached.codeExpanded uma
   rw [Nat.le_zero] at i1 u1 f1
   refine ⟨?_, by
     have h₁ := fun ops => (Proof.Ed25519.Arm.Shape.fieldCode umaal ops).2.2
-    have h₂ := fun o a b => (Proof.Ed25519.Arm.Shape.mulIn umaal o a b).2.2
     have h₃ := (Proof.Ed25519.Arm.Shape.mulFn umaal).2.2
+    have h₄ := fun ops => (Proof.Ed25519.Arm.Shape.fieldFn umaal ops).2.2
+    have h₅ := fun o n => (Proof.Ed25519.Arm.Shape.sqrCall umaal o n).2.2
     callee_ok⟩
   simp only [
     i1, u1, f1, Impl.Ed25519.Arm.combNeg, Impl.Ed25519.Arm.combStep,
     Impl.Ed25519.Arm.combInit, Impl.Ed25519.Arm.combPrepare, Impl.Ed25519.Arm.combMultiply, Impl.Ed25519.Arm.combMultiplyFn, Impl.Ed25519.Arm.combMultiplyInline,
     Impl.Ed25519.Arm.combSelect, Impl.Ed25519.Arm.combBits, Impl.Ed25519.Arm.combPasses, Impl.Ed25519.Arm.doublings, Impl.Ed25519.Arm.passEnd,
-    Impl.Ed25519.Arm.Point16.doubleCall, Impl.Ed25519.Arm.Point16.doubleFn, Impl.Ed25519.Arm.pointDouble,
-    Impl.Ed25519.Arm.mulCall, Impl.Ed25519.Arm.asFn, Impl.Ed25519.Arm.pointAffine,
+    Impl.Ed25519.Arm.Point16.doubleCall, Impl.Ed25519.Arm.Point16.doubleFn, Impl.Ed25519.Arm.mulCall, Impl.Ed25519.Arm.pointAffine,
     Impl.Ed25519.Arm.pointEncode, Impl.Ed25519.Arm.sqn,
     Impl.Ed25519.Arm.chain250,
-    Impl.Ed25519.Arm.mulPc, Impl.Ed25519.Arm.sqnLoop, Impl.Ed25519.Arm.sqrCall, Impl.Ed25519.Arm.sqrFn,
-    Impl.Ed25519.Arm.sqLoop, Impl.Ed25519.Arm.mulP, Impl.Ed25519.Arm.invert,
+    Impl.Ed25519.Arm.mulPc, Impl.Ed25519.Arm.sqnLoop,
+    Impl.Ed25519.Arm.invert,
     Impl.Ed25519.Arm.PublicKey.copyExpanded, Impl.Ed25519.Arm.scalarMulD, Impl.Ed25519.Arm.scalarFold,
     Impl.Ed25519.Arm.scalarTailCall, Impl.Ed25519.Arm.scalarTail, Impl.Ed25519.Arm.scalarWideMul, Impl.Ed25519.Arm.scalarReduce,
     Impl.Ed25519.Arm.scalarBaseEngine, Impl.Ed25519.Arm.initFields, Impl.Ed25519.Arm.scalarBase, Impl.Ed25519.Arm.scalarBaseBody,
@@ -2055,9 +2054,9 @@ theorem signExpanded_codeOk (umaal : Bool) : CodeOk (SignCached.codeExpanded uma
     Impl.Ed25519.Arm.SignCached.reduce, Impl.Ed25519.Arm.SignCached.hashChallenge,
     Impl.Ed25519.Arm.SignCached.nonceCode, Impl.Ed25519.Arm.SignCached.challengeCode,
     Impl.Ed25519.Arm.SignCached.bodyFrom, Impl.Ed25519.Arm.SignCached.codeExpanded,
-    Impl.Ed25519.Arm.Whole.wrap, Impl.Ed25519.Arm.Whole.callWith, Impl.Ed25519.Arm.FieldOp.code,
-    Impl.Ed25519.Arm.fieldCode, armStack, (Proof.Ed25519.Arm.Shape.fieldCode _ _).2.1,
-    (Proof.Ed25519.Arm.Shape.mulIn _ _ _ _).2.1, (Proof.Ed25519.Arm.Shape.mulFn _).2.1,
+    Impl.Ed25519.Arm.Whole.wrap, Impl.Ed25519.Arm.Whole.callWith, armStack, (Proof.Ed25519.Arm.Shape.fieldCode _ _).2.1,
+    (Proof.Ed25519.Arm.Shape.mulFn _).2.1,
+    (Proof.Ed25519.Arm.Shape.fieldFn _ _).2.1, (Proof.Ed25519.Arm.Shape.sqrCall _ _ _).2.1,
      Nat.max_self, List.length_cons,
     List.length_nil]
   decide
@@ -2070,24 +2069,24 @@ theorem verify_codeOk (umaal : Bool) : CodeOk (VerifyMessage.code umaal) 280 := 
   rw [Nat.le_zero] at i1 u1 f1
   refine ⟨?_, by
     have h₁ := fun ops => (Proof.Ed25519.Arm.Shape.fieldCode umaal ops).2.2
-    have h₂ := fun o a b => (Proof.Ed25519.Arm.Shape.mulIn umaal o a b).2.2
     have h₃ := (Proof.Ed25519.Arm.Shape.mulFn umaal).2.2
+    have h₄ := fun ops => (Proof.Ed25519.Arm.Shape.fieldFn umaal ops).2.2
+    have h₅ := fun o n => (Proof.Ed25519.Arm.Shape.sqrCall umaal o n).2.2
     callee_ok⟩
   simp only [
     i1, u1, f1, Impl.Ed25519.Arm.combNeg, Impl.Ed25519.Arm.combStep,
     Impl.Ed25519.Arm.combInit, Impl.Ed25519.Arm.combPrepare, Impl.Ed25519.Arm.combMultiply, Impl.Ed25519.Arm.combMultiplyFn, Impl.Ed25519.Arm.combMultiplyInline,
     Impl.Ed25519.Arm.combSelect, Impl.Ed25519.Arm.combBits, Impl.Ed25519.Arm.combPasses, Impl.Ed25519.Arm.doublings, Impl.Ed25519.Arm.passEnd,
-    Impl.Ed25519.Arm.pointAdd, Impl.Ed25519.Arm.pointDouble, Impl.Ed25519.Arm.fieldZero,
+    Impl.Ed25519.Arm.fieldZero,
     Impl.Ed25519.Arm.fieldEqual, Impl.Ed25519.Arm.constPoint, Impl.Ed25519.Arm.copyPointToQ,
-    Impl.Ed25519.Arm.mulCall, Impl.Ed25519.Arm.asFn, Impl.Ed25519.Arm.Point16.addFn,
+    Impl.Ed25519.Arm.mulCall, Impl.Ed25519.Arm.asFn, Impl.Ed25519.Arm.savedFn, Impl.Ed25519.Arm.Point16.addFn,
     Impl.Ed25519.Arm.Point16.doubleFn, Impl.Ed25519.Arm.Point16.addCall,
     Impl.Ed25519.Arm.Point16.doubleTFn, Impl.Ed25519.Arm.Point16.doubleTCall,
     Impl.Ed25519.Arm.Point16.copyQFn, Impl.Ed25519.Arm.Point16.copyQCall,
     Impl.Ed25519.Arm.Point16.doubleCall, Impl.Ed25519.Arm.canonicalY, Impl.Ed25519.Arm.pointDecodeLoad,
     Impl.Ed25519.Arm.pointDecode, Impl.Ed25519.Arm.pointEqual,
     Impl.Ed25519.Arm.sqn, Impl.Ed25519.Arm.chain250,
-    Impl.Ed25519.Arm.mulPc, Impl.Ed25519.Arm.sqnLoop, Impl.Ed25519.Arm.sqrCall, Impl.Ed25519.Arm.sqrFn,
-    Impl.Ed25519.Arm.sqLoop, Impl.Ed25519.Arm.mulP,
+    Impl.Ed25519.Arm.mulPc, Impl.Ed25519.Arm.sqnLoop,
     Impl.Ed25519.Arm.rootPower, Impl.Ed25519.Arm.recoverCandidate, Impl.Ed25519.Arm.recoverSuccess,
     Impl.Ed25519.Arm.recoverInvalid, Impl.Ed25519.Arm.recoverAdjustSign, Impl.Ed25519.Arm.recoverSign,
     Impl.Ed25519.Arm.signCheck, Impl.Ed25519.Arm.rootCheck,
@@ -2104,9 +2103,10 @@ theorem verify_codeOk (umaal : Bool) : CodeOk (VerifyMessage.code umaal) 280 := 
     Impl.Ed25519.Arm.VerifyMessage.update, Impl.Ed25519.Arm.VerifyMessage.finalize,
     Impl.Ed25519.Arm.VerifyMessage.hash, Impl.Ed25519.Arm.VerifyMessage.body,
     Impl.Ed25519.Arm.VerifyMessage.code, Impl.Ed25519.Arm.Whole.wrap, Impl.Ed25519.Arm.Whole.callWith,
-    Impl.Ed25519.Arm.repeatThen, Impl.Ed25519.Arm.FieldOp.code, Impl.Ed25519.Arm.fieldCode, armStack,
-    (Proof.Ed25519.Arm.Shape.fieldCode _ _).2.1, (Proof.Ed25519.Arm.Shape.mulIn _ _ _ _).2.1,
+    Impl.Ed25519.Arm.repeatThen, armStack,
+    (Proof.Ed25519.Arm.Shape.fieldCode _ _).2.1,
     (Proof.Ed25519.Arm.Shape.mulFn _).2.1,
+    (Proof.Ed25519.Arm.Shape.fieldFn _ _).2.1, (Proof.Ed25519.Arm.Shape.sqrCall _ _ _).2.1,
     Nat.max_self, List.length_cons, List.length_nil]
   decide
 

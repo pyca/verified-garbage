@@ -12,8 +12,7 @@ meta import VerifiedGarbage.Proof.Framework.RegionsSub
 meta import VerifiedGarbage.Proof.Framework.Taint
 meta import VerifiedGarbage.Proof.Framework.Arm.Lit
 
-/-! The functions of point arithmetic and the inversion chain, and their
-bodies, as literals (`materialize_code`), which their own constant-time
+/-! The functions of the field and of point arithmetic, and the inversion chain, as literals (`materialize_code`), which their own constant-time
 checks and the literals of the code that calls them read rather than build
 each field multiplication again: each with the baseline's multiplication
 (`…Plain`) and with `umaal` (`…Umaal`). -/
@@ -22,10 +21,10 @@ each field multiplication again: each with the baseline's multiplication
 
 namespace VG.Impl.Ed25519.Arm
 
-materialize_code pointAddPlain := pointAdd false
-materialize_code pointAddUmaal := pointAdd true
-materialize_code pointDoublePlain := pointDouble false
-materialize_code pointDoubleUmaal := pointDouble true
+materialize_code mulFnPlain := mulFn false
+materialize_code mulFnUmaal := mulFn true
+materialize_code sumFnAdd := sumFn addFnSrc
+materialize_code sumFnSub := sumFn subFnSrc
 materialize_code chain250Plain := chain250 false
 materialize_code chain250Umaal := chain250 true
 materialize_code addFnPlain := Point16.addFn false

@@ -727,8 +727,9 @@ end VG.Proof.Ed25519.Arm
 
 What the cleanup of a function that multiplies in the field needs of its code
 (`Code.noFrames`, `armStack`, `calleeOk`) depends only on its shape, which is
-the same with either product (`umaal`) but where the product is chosen
-(`mulIn`, `mulFn`): so these lemmas state it once for both, and each caller
+the same with either product (`umaal`) but where the flag chooses the product,
+or a call instead of inlined code (`mulIn`, `mulFn`, `addIn`, `subIn`,
+`fieldFn`, `sqrCall`): so these lemmas state it once for both, and each caller
 proves its own shape for any `umaal` from them, rather than evaluating each
 variant's code again. -/
 
@@ -746,6 +747,14 @@ theorem mulFn (umaal : Bool) : (mulFn umaal).noFrames = true ∧
     armStack (mulFn umaal) = 0 ∧ calleeOk (mulFn umaal) = true := by
   cases umaal <;> exact ⟨rfl, rfl, rfl⟩
 
+theorem addIn (umaal : Bool) (o a b : Nat) : (addIn umaal o a b).noFrames = true ∧
+    armStack (addIn umaal o a b) = 0 ∧ calleeOk (addIn umaal o a b) = true := by
+  cases umaal <;> exact ⟨rfl, rfl, rfl⟩
+
+theorem subIn (umaal : Bool) (o a b : Nat) : (subIn umaal o a b).noFrames = true ∧
+    armStack (subIn umaal o a b) = 0 ∧ calleeOk (subIn umaal o a b) = true := by
+  cases umaal <;> exact ⟨rfl, rfl, rfl⟩
+
 theorem fieldCode (umaal : Bool) (ops : List FieldOp) : (fieldCode umaal ops).noFrames = true ∧
     armStack (fieldCode umaal ops) = 0 ∧ calleeOk (fieldCode umaal ops) = true := by
   induction ops with
@@ -754,13 +763,32 @@ theorem fieldCode (umaal : Bool) (ops : List FieldOp) : (fieldCode umaal ops).no
     obtain ⟨h1, h2, h3⟩ := ih
     obtain ⟨m1, m2, m3⟩ := mulFn umaal
     have hmu (o a b : Nat) : fpOk (.block (mulArgs o a b)) = true := rfl
-    have had (o a b : Nat) : fpOk (.block (add o a b)) = true := rfl
-    have hsu (o a b : Nat) : fpOk (.block (sub o a b)) = true := rfl
     have hcp (o a : Slot) : fpOk (.block (copyField o a)) = true := rfl
     have hco (o : Slot) (v : Spec.X25519.Fe) : fpOk (.block (constField o v)) = true := rfl
-    cases op <;> simp only [hmu, had, hsu, hcp, hco, Impl.Ed25519.Arm.fieldCode, FieldOp.code, mulCall, Code.noFrames, armStack,
+    cases op <;> simp only [hmu, hcp, hco, Impl.Ed25519.Arm.fieldCode, FieldOp.code, mulCall, Code.noFrames, armStack,
       calleeOk, h1, h2, h3, m1, m2, m3, (mulIn umaal _ _ _).1, (mulIn umaal _ _ _).2.1, (mulIn umaal _ _ _).2.2,
+      (addIn umaal _ _ _).1, (addIn umaal _ _ _).2.1, (addIn umaal _ _ _).2.2,
+      (subIn umaal _ _ _).1, (subIn umaal _ _ _).2.1, (subIn umaal _ _ _).2.2,
       Bool.and_self, Nat.max_self, and_self]
+
+theorem fieldFn (umaal : Bool) (ops : List FieldOp) : (fieldFn umaal ops).noFrames = true ∧
+    armStack (fieldFn umaal ops) = 0 ∧ calleeOk (fieldFn umaal ops) = true := by
+  cases umaal
+  · obtain ⟨h1, h2, h3⟩ := fieldCode false ops
+    show (linkFn (Impl.Ed25519.Arm.fieldCode false ops)).noFrames = true ∧ armStack (linkFn (Impl.Ed25519.Arm.fieldCode false ops)) = 0 ∧
+      calleeOk (linkFn (Impl.Ed25519.Arm.fieldCode false ops)) = true
+    simp only [linkFn, Code.noFrames, armStack, calleeOk, h1, h2, h3]
+    exact ⟨rfl, rfl, rfl⟩
+  · obtain ⟨h1, h2, h3⟩ := fieldCode true ops
+    show (asFn false (Impl.Ed25519.Arm.fieldCode true ops)).noFrames = true ∧ armStack (asFn false (Impl.Ed25519.Arm.fieldCode true ops)) = 0 ∧
+      calleeOk (asFn false (Impl.Ed25519.Arm.fieldCode true ops)) = true
+    simp only [asFn, savedFn, Code.noFrames, armStack, calleeOk, h1, h2, h3]
+    exact ⟨rfl, rfl, rfl⟩
+
+/-- The run of squarings, whichever way its loop is run. -/
+theorem sqrCall (umaal : Bool) (o : Slot) (n : Nat) : (sqrCall umaal o n).noFrames = true ∧
+    armStack (sqrCall umaal o n) = 0 ∧ calleeOk (sqrCall umaal o n) = true := by
+  cases umaal <;> exact ⟨rfl, rfl, rfl⟩
 
 end VG.Proof.Ed25519.Arm.Shape
 
