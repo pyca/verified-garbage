@@ -73,12 +73,12 @@ def finalContract (post : State → State → Prop) : Contract isa where
     let key : Region := ⟨s.gpr .r3, 128⟩
     let iv : Region := ⟨s.gpr .r4, 16⟩
     let data : Region := ⟨s.gpr .r5, (s.gpr .r6).toNat⟩
-    let scratch : Region := ⟨s.gpr .r7, 8 * 144⟩
+    let scratch : Region := ⟨s.gpr .r7, 8 * 40⟩
     s.rd = [key] ∧ s.wr = [iv, data, scratch] ∧
       key.Disjoint iv ∧ key.Disjoint data ∧ key.Disjoint scratch ∧ iv.Disjoint data ∧
       iv.Disjoint scratch ∧ data.Disjoint scratch ∧
       (s.gpr .r4).toNat + 16 ≤ 2 ^ 64 ∧ (s.gpr .r5).toNat + (s.gpr .r6).toNat ≤ 2 ^ 64 ∧
-      (s.gpr .r7).toNat + 8 * 144 ≤ 2 ^ 64
+      (s.gpr .r7).toNat + 8 * 40 ≤ 2 ^ 64
   post := post
   pub := modePub
 
@@ -87,7 +87,7 @@ theorem seqPre_of {post : State → State → Prop} {s : State} (h : (finalContr
     SeqPre (Serial.core .encrypt) byteMode s := by
   obtain ⟨hrd, hwr, -, -, -, dVD, dVS, dDS, fV, fD, fS⟩ := h
   have eB : 4 * (Serial.core .encrypt).bw = 16 := rfl
-  have eS : scrRegion (Serial.core .encrypt) (S s) = ⟨s.gpr .r7, 8 * 144⟩ := rfl
+  have eS : scrRegion (Serial.core .encrypt) (S s) = ⟨s.gpr .r7, 8 * 40⟩ := rfl
   have eV : ivR s (Serial.core .encrypt) = ⟨s.gpr .r4, 16⟩ := rfl
   have eD : Proof.Modes.PPC64LE.dataRegion (s.gpr .r5) byteMode.step (s.gpr .r6).toNat =
       ⟨s.gpr .r5, (s.gpr .r6).toNat⟩ := by simp [byteMode]
@@ -147,12 +147,12 @@ abbrev finalSig : Sig := Proof.Modes.finalSig "schedule" .u8 128 16
 
 /-- The final encryption's contract with the working space as an argument. -/
 abbrev encScratch : Contract isa :=
-  Sig.scratchContract PPC64LE.abi finalSig "scratch" .u64 144 (Curry.const (fun _ => True) _)
+  Sig.scratchContract PPC64LE.abi finalSig "scratch" .u64 40 (Curry.const (fun _ => True) _)
     (Proof.Modes.encFinalPost ciphAt 16 PPC64LE.abi.ptrBits) true 0
 
 /-- The final decryption's contract with the working space as an argument. -/
 abbrev decScratch : Contract isa :=
-  Sig.scratchContract PPC64LE.abi finalSig "scratch" .u64 144 (Curry.const (fun _ => True) _)
+  Sig.scratchContract PPC64LE.abi finalSig "scratch" .u64 40 (Curry.const (fun _ => True) _)
     (Proof.Modes.decFinalPost ciphAt 16 PPC64LE.abi.ptrBits) true 0
 
 theorem cfbEncryptFinal_verified : Verified target cfbEncryptFinal encScratch := by
@@ -169,7 +169,7 @@ theorem cfbDecryptFinal_verified : Verified target cfbDecryptFinal decScratch :=
 
 theorem frameSat_pre (post : Spec.Seed.cfbFinalSig.Post PPC64LE.abi.ptrBits) :
     ∃ s, (Spec.Seed.cfbFinalSig.contract PPC64LE.abi (post := post) (writeArgs := true)
-      (stack := 0 + 1184)).pre s := by
+      (stack := 0 + 352)).pre s := by
   implies_sat [Spec.Seed.cfbFinalSig, PPC64LE.abi, PPC64LE.argRegs] [modeFrameSat] using modeFrameSat
 
 theorem ciphAt_congr {m₁ m₂ : Mem} {k : Addr}
@@ -179,21 +179,21 @@ theorem ciphAt_congr {m₁ m₂ : Mem} {k : Addr}
 
 /-- The final CFB128 encryption with its working space on the stack. -/
 theorem cfbEncryptFinal_framed :
-    Verified PPC64LE.target (Impl.StackScratch.PPC64LE.withStackScratchWiped 1184 .r7 144 cfbEncryptFinal)
-      (Spec.Seed.cfbEncryptFinalContract PPC64LE.abi 1184) :=
+    Verified PPC64LE.target (Impl.StackScratch.PPC64LE.withStackScratchWiped 352 .r7 40 cfbEncryptFinal)
+      (Spec.Seed.cfbEncryptFinalContract PPC64LE.abi 352) :=
   PPC64LE.Verified.stackScratchWiped (sig := Spec.Seed.cfbFinalSig) (nm := "scratch") (e := .u64)
-    (n := 144) (post := Proof.Modes.encFinalPost ciphAt 16 PPC64LE.abi.ptrBits) (wa := true) (stack := 0)
-    (bytes := 1184) (words := 144) cfbEncryptFinal_verified (by decide) (by decide) (by decide)
+    (n := 40) (post := Proof.Modes.encFinalPost ciphAt 16 PPC64LE.abi.ptrBits) (wa := true) (stack := 0)
+    (bytes := 352) (words := 40) cfbEncryptFinal_verified (by decide) (by decide) (by decide)
     (fun _ _ _ _ _ _ => by rw [Curry.apply_const]; trivial)
     (Proof.Modes.encFinalPostIn_local _ ciphAt_congr) (Proof.Modes.encFinalPost_local _) (frameSat_pre _)
 
 /-- The final CFB128 decryption with its working space on the stack. -/
 theorem cfbDecryptFinal_framed :
-    Verified PPC64LE.target (Impl.StackScratch.PPC64LE.withStackScratchWiped 1184 .r7 144 cfbDecryptFinal)
-      (Spec.Seed.cfbDecryptFinalContract PPC64LE.abi 1184) :=
+    Verified PPC64LE.target (Impl.StackScratch.PPC64LE.withStackScratchWiped 352 .r7 40 cfbDecryptFinal)
+      (Spec.Seed.cfbDecryptFinalContract PPC64LE.abi 352) :=
   PPC64LE.Verified.stackScratchWiped (sig := Spec.Seed.cfbFinalSig) (nm := "scratch") (e := .u64)
-    (n := 144) (post := Proof.Modes.decFinalPost ciphAt 16 PPC64LE.abi.ptrBits) (wa := true) (stack := 0)
-    (bytes := 1184) (words := 144) cfbDecryptFinal_verified (by decide) (by decide) (by decide)
+    (n := 40) (post := Proof.Modes.decFinalPost ciphAt 16 PPC64LE.abi.ptrBits) (wa := true) (stack := 0)
+    (bytes := 352) (words := 40) cfbDecryptFinal_verified (by decide) (by decide) (by decide)
     (fun _ _ _ _ _ _ => by rw [Curry.apply_const]; trivial)
     (Proof.Modes.decFinalPostIn_local _ ciphAt_congr) (Proof.Modes.decFinalPost_local _) (frameSat_pre _)
 
@@ -215,7 +215,7 @@ theorem ofbFinal_constantTime {post : State → State → Prop} :
 
 /-- The final OFB function's contract with the working space as an argument. -/
 abbrev ofbScratch : Contract isa :=
-  Sig.scratchContract PPC64LE.abi finalSig "scratch" .u64 144 (Curry.const (fun _ => True) _)
+  Sig.scratchContract PPC64LE.abi finalSig "scratch" .u64 40 (Curry.const (fun _ => True) _)
     (Proof.Modes.ofbFinalPost ciphAt 16 PPC64LE.abi.ptrBits) true 0
 
 theorem ofbFinal_verified : Verified target ofbFinal ofbScratch := by
@@ -226,16 +226,16 @@ theorem ofbFinal_verified : Verified target ofbFinal ofbScratch := by
 
 theorem ofbFrameSat_pre (post : Spec.Seed.ofbFinalSig.Post PPC64LE.abi.ptrBits) :
     ∃ s, (Spec.Seed.ofbFinalSig.contract PPC64LE.abi (post := post) (writeArgs := true)
-      (stack := 0 + 1184)).pre s := by
+      (stack := 0 + 352)).pre s := by
   implies_sat [Spec.Seed.ofbFinalSig, PPC64LE.abi, PPC64LE.argRegs] [modeFrameSat] using modeFrameSat
 
 /-- The final OFB function with its working space on the stack. -/
 theorem ofbFinal_framed :
-    Verified PPC64LE.target (Impl.StackScratch.PPC64LE.withStackScratchWiped 1184 .r7 144 ofbFinal)
-      (Spec.Seed.ofbFinalContract PPC64LE.abi 1184) :=
+    Verified PPC64LE.target (Impl.StackScratch.PPC64LE.withStackScratchWiped 352 .r7 40 ofbFinal)
+      (Spec.Seed.ofbFinalContract PPC64LE.abi 352) :=
   PPC64LE.Verified.stackScratchWiped (sig := Spec.Seed.ofbFinalSig) (nm := "scratch") (e := .u64)
-    (n := 144) (post := Proof.Modes.ofbFinalPost ciphAt 16 PPC64LE.abi.ptrBits) (wa := true) (stack := 0)
-    (bytes := 1184) (words := 144) ofbFinal_verified (by decide) (by decide) (by decide)
+    (n := 40) (post := Proof.Modes.ofbFinalPost ciphAt 16 PPC64LE.abi.ptrBits) (wa := true) (stack := 0)
+    (bytes := 352) (words := 40) ofbFinal_verified (by decide) (by decide) (by decide)
     (fun _ _ _ _ _ _ => by rw [Curry.apply_const]; trivial)
     (Proof.Modes.ofbFinalPostIn_local _ ciphAt_congr) (Proof.Modes.ofbFinalPost_local _) (ofbFrameSat_pre _)
 

@@ -104,6 +104,17 @@ def storeBlock (base : Reg) (off k : Nat) : List Instr :=
    else vperm .v16 .v1 .v0 (if k = 2 then .v3 else .v4),
    .li .r11 off, .stxvd2x .v16 base .r11]
 
+/-- Block `k` of group `j`, of blocks that begin at offset `o`. -/
+def blockOff (o j k : Nat) : Nat := o + 16 * (4 * j + k)
+
+/-- The words of the `4 n` blocks at `base + o` to the first `n` groups. -/
+def loadGroups (base : Reg) (o n : Nat) : List Instr := (List.range n).flatMap fun j => loadGroup base (blockOff o j) j
+
+/-- The first `n` groups back to the `4 n` blocks at `base + o`, the words in
+the order `w`. -/
+def storeGroups (base : Reg) (o : Nat) (w : Nat → Nat) (n : Nat) : List Instr :=
+  (List.range n).flatMap fun j => turnGroup w j ++ (List.range 4).flatMap fun k => storeBlock base (blockOff o j k) k
+
 /-! ## Copies -/
 
 /-- Copy `r3` blocks from `r6` to `r10` (through `r9`). -/

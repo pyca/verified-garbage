@@ -32,14 +32,14 @@ open VG VG.PPC64LE
 
 /-- What the modes have public at their calls of the blocks functions. -/
 def τCall : SlotTaint.T :=
-  { regs := .ofList [.r3, .r4, .r5, .r6, .r7, .r29, .r30, .r31], lens := [16, 0, 8 * 144],
-    bases := [(.r4, 2, 8 * 136), (.r6, 2, 0)] }
+  { regs := .ofList [.r3, .r4, .r5, .r6, .r7, .r29, .r30, .r31], lens := [16, 0, 8 * 40],
+    bases := [(.r4, 2, 8 * 32), (.r6, 2, 0)] }
 
 taint_summary encryptSum : slotTaint τCall (Impl.Seed.PPC64LE.blockCall .encrypt)
 taint_summary decryptSum : slotTaint τCall (Impl.Seed.PPC64LE.blockCall .decrypt)
 
 /-- `τCall`, with the scratch buffer of the core on sixteen blocks. -/
-def τCallW : SlotTaint.T := { τCall with lens := [16, 0, 8 * 174] }
+def τCallW : SlotTaint.T := { τCall with lens := [16, 0, 8 * 70] }
 
 taint_summary encryptSumW : slotTaint τCallW (Impl.Seed.PPC64LE.blockCall .encrypt)
 taint_summary decryptSumW : slotTaint τCallW (Impl.Seed.PPC64LE.blockCall .decrypt)
