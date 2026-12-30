@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
 public import VerifiedGarbage.Proof.Framework.Arm.ViaReg
+public import VerifiedGarbage.Proof.Framework.Arm.ViaSlot
 
 /-!
 # Scrubbed code that calls functions of public address (ARMv7)
@@ -114,19 +115,35 @@ theorem inames_viaRegAt {n : String} {r : Reg} {c : Prog isa} (hc : VG.Proof.Arm
   | icall _ _ _ _ _ _ => simp only [VG.Proof.Arm.Code.icallFree, Bool.false_eq_true] at hc
 
 
+/-- Code without indirect calls has none to list. -/
+theorem inames_icallFree {c : Prog isa} (hc : VG.Proof.Arm.Code.icallFree c = true) : inames c = [] := by
+  induction c with
+  | block is => rfl
+  | seq a b iha ihb | ite _ a b iha ihb =>
+    simp only [VG.Proof.Arm.Code.icallFree, Bool.and_eq_true] at hc
+    simp only [inames, iha hc.1, ihb hc.2, List.append_nil]
+  | loop _ _ ih | call _ _ ih | frame _ _ _ ih => exact ih hc
+  | icall => simp only [VG.Proof.Arm.Code.icallFree, Bool.false_eq_true] at hc
+
 /-- Code without indirect calls, made to call `n` by its address in a stack
 slot, calls indirectly only `n`. -/
 theorem inames_viaSlotAt {n : String} {off : Nat} {r : Reg} {c : Prog isa}
     (hc : VG.Proof.Arm.Code.icallFree c = true) :
     ∀ m ∈ inames (Impl.Arm.Code.viaSlotAt n off c r), m = n := by
-  induction c with
+  induction c generalizing off with
   | block is => intro m hm; cases hm
   | seq a b iha ihb | ite _ a b iha ihb =>
     simp only [VG.Proof.Arm.Code.icallFree, Bool.and_eq_true] at hc
     intro m hm
     simp only [Impl.Arm.Code.viaSlotAt, inames, List.mem_append] at hm
     exact hm.elim (iha hc.1 m) (ihb hc.2 m)
-  | loop b _ ih | frame _ b _ ih => exact ih hc
+  | loop b _ ih => exact ih hc
+  | frame i b _ ih =>
+    intro m hm
+    simp only [Impl.Arm.Code.viaSlotAt, inames] at hm
+    split at hm
+    · exact ih hc m hm
+    · rw [inames_icallFree (c := b) hc] at hm; cases hm
   | call m' b ih =>
     intro m hm
     simp only [Impl.Arm.Code.viaSlotAt] at hm
@@ -141,13 +158,19 @@ theorem inames_viaSlotAt {n : String} {off : Nat} {r : Reg} {c : Prog isa}
 only `n` and what it called indirectly. -/
 theorem inames_viaSlotAt_sub {n : String} {off : Nat} {r : Reg} {c : Prog isa} :
     ∀ m ∈ inames (Impl.Arm.Code.viaSlotAt n off c r), m = n ∨ m ∈ inames c := by
-  induction c with
+  induction c generalizing off with
   | block is => intro m hm; cases hm
   | seq a b iha ihb | ite _ a b iha ihb =>
     intro m hm
     simp only [Impl.Arm.Code.viaSlotAt, inames, List.mem_append] at hm ⊢
     exact hm.elim (fun h => (iha m h).imp_right .inl) (fun h => (ihb m h).imp_right .inr)
-  | loop b _ ih | frame _ b _ ih => exact ih
+  | loop b _ ih => exact ih
+  | frame i b _ ih =>
+    intro m hm
+    simp only [Impl.Arm.Code.viaSlotAt, inames] at hm ⊢
+    split at hm
+    · exact ih m hm
+    · exact .inr hm
   | call m' b ih =>
     intro m hm
     simp only [Impl.Arm.Code.viaSlotAt] at hm
@@ -170,26 +193,5 @@ theorem inames_viaSlotsAt_sub {ns : List (String × Nat)} {r : Reg} {c : Prog is
     rcases inames_viaSlotAt_sub m hm with rfl | h
     · exact .inl (List.mem_cons_self ..)
     · exact (ih m h).imp_left (List.mem_cons_of_mem _)
-
-/-- Calling `n` by its address in a stack slot takes no more stack. -/
-theorem armStack_viaSlotAt (n : String) (off : Nat) (c : Prog isa) (r : Reg) :
-    armStack (Impl.Arm.Code.viaSlotAt n off c r) = armStack c := by
-  induction c with
-  | block is => rfl
-  | seq a b iha ihb | ite _ a b iha ihb => simp only [Impl.Arm.Code.viaSlotAt, armStack, iha, ihb]
-  | loop b _ ih => simp only [Impl.Arm.Code.viaSlotAt, armStack, ih]
-  | frame i b _ ih => cases i <;> simp only [Impl.Arm.Code.viaSlotAt, armStack, ih]
-  | call m b ih =>
-    simp only [Impl.Arm.Code.viaSlotAt]
-    split <;> simp only [Impl.Arm.callSlot, Impl.Arm.callReg, Code.icalls, armStack, ih, Nat.zero_max,
-      Nat.max_zero]
-  | icall _ _ _ _ _ _ => rfl
-
-/-- Calling functions by their addresses in stack slots takes no more stack. -/
-theorem armStack_viaSlotsAt (ns : List (String × Nat)) (c : Prog isa) (r : Reg) :
-    armStack (Impl.Arm.Code.viaSlotsAt ns c r) = armStack c := by
-  induction ns with
-  | nil => rfl
-  | cons p ns ih => exact (armStack_viaSlotAt p.1 p.2 _ r).trans ih
 
 end VG.Arm.Scrub
