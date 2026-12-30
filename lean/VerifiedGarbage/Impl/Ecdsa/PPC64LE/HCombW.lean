@@ -33,11 +33,24 @@ def hbW : Nat := bitsAt c.n 4
 
 /-- `B = k + c₀` into `ACC` (`n + 1` words), from `k` at `src`, and its bits
 to `hbW`. -/
-def hPrepW (N src : Nat) : Prog isa :=
-  .seq (.block (setConst (c.n + 1) (c.sl DX) (c.hC0 N) ++
+def hPrepWC (c0 src : Nat) : Prog isa :=
+  .seq (.block (setConst (c.n + 1) (c.sl DX) c0 ++
     chain false .r3 (c.sl src) .r3 (c.sl DX) (c.sl ACC) c.n ++
     [.load .d .r11 .r3 (c.sl DX + 8 * c.n), .addze .r11 .r11, .store .d .r11 .r3 (c.sl ACC + 8 * c.n)]))
   (bits (c.sl ACC) c.hbW (8 * (c.n + 1)))
+
+/-- `hPrepWC` for `c₀ = hC0 N`. -/
+def hPrepW (N src : Nat) : Prog isa := c.hPrepWC (c.hC0 N) src
+
+/-- `k mod n` into `PT`, from `k < 2n` in `DX` (`n` words): `hRed` after its
+copy, which the caller makes, before the call. -/
+def hRedT : List Instr :=
+  [.li .r11 0, .store .d .r11 .r3 (c.sl DX + 8 * c.n), .addi .r4 .r3 (c.sl PT), setMo c.MN'] ++
+    csub c.MN' (c.sl DX)
+
+/-- `B = k mod n + c₀` into `ACC` (`n + 1` words), from `k < 2n` in `DX`
+(`hRedT`, into `PT`), and its bits to `hbW`. -/
+def hPrepWR (c0 : Nat) : Prog isa := .seq (.block c.hRedT) (c.hPrepWC c0 PT)
 
 /-- `R = [k]G` by the comb `K` of `s` rounds and `N = w s J` bits, with the
 addition inlined by the curve's form (for `a = -3`, `b` in `ACC`), from `k`

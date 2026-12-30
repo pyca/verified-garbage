@@ -37,14 +37,20 @@ def hRed (src : Nat) : List Instr :=
   copy c.n (c.sl DX) (c.sl src) ++ [.li .r11 0, .store .d .r11 .r3 (c.sl DX + 8 * c.n),
     .addi .r4 .r3 (c.sl PT), setMo c.MN'] ++ csub c.MN' (c.sl DX)
 
+/-- `c₀ = (2^N - 1 - n) / 2 + r n`: with `r = 0`, `hC0`. -/
+def hC0R (N r : Nat) : Nat := (2 ^ N - 1 - c.C.n) / 2 + r * c.C.n
+
 /-- `B = k + c₀` into `ACC` (`n + 1` words), from `k` at `src` (`k mod n`
 first, for `red`), and its bits to `DX`. -/
-def hPrep (N : Nat) (red : Bool) (src : Nat) : Prog isa :=
+def hPrepC (c0 : Nat) (red : Bool) (src : Nat) : Prog isa :=
   .seq (.block ((if red then c.hRed src else []) ++
-    setConst (c.n + 1) (c.sl DX) (c.hC0 N) ++
+    setConst (c.n + 1) (c.sl DX) c0 ++
     chain false .r3 (c.sl (if red then PT else src)) .r3 (c.sl DX) (c.sl ACC) c.n ++
     [.load .d .r11 .r3 (c.sl DX + 8 * c.n), .addze .r11 .r11, .store .d .r11 .r3 (c.sl ACC + 8 * c.n)]))
   (bits (c.sl ACC) (c.sl DX) (8 * (c.n + 1)))
+
+/-- `hPrepC` for `c₀ = hC0 N`. -/
+def hPrep (N : Nat) (red : Bool) (src : Nat) : Prog isa := c.hPrepC (c.hC0 N) red src
 
 /-- The formulas of the comb's additions, by the curve's `a`. -/
 def hForm : CombForm := CombForm.ofA c.C.p c.C.a
