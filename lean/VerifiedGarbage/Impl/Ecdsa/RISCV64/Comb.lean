@@ -71,6 +71,18 @@ def treeAt (base : Reg) (stride : Nat) : Nat → Nat → List Reg → List Instr
       pick a b (maskReg L)
   | _, _, _ => []
 
+/-- One quadword of the entry selected among the `2 ^ L` from `a0`, each
+`stride` bytes, to `a7`; then the next one's addresses, and `a6 -= 1`. -/
+def scanStep (L stride : Nat) : List Instr :=
+  treeAt .a0 stride L 0 treeRegs ++
+    [.store .d .t0 .a7 0, .addi .a0 .a0 8, .addi .a7 .a7 8, .addi .a6 .a6 (-1)]
+
+/-- The `k` quadwords of the entry selected among the `2 ^ L` from `a0`
+(`L < 6`), by the masks of the bits of its number, to `o(s5)`: a loop, whose
+branch is a small part of a quadword's selection. -/
+def scans (L stride k o : Nat) : Prog isa :=
+  .seq (.block (addAt .a7 wb o ++ [.li .a6 k])) (.loop (.block (scanStep L stride)) (.nonzero .a6))
+
 namespace Cfg
 
 variable (c : Cfg)

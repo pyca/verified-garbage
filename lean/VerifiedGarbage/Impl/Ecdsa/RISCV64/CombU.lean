@@ -29,7 +29,7 @@ Montgomery's form, to limbs (`convIn`). Then, for the counter `s1 = j` from
    masks of the entry's number's six bits;
 2. the row: `c`, but `18 + i` for the top comb (`rowSel`); each of the
    entry's 18 quadwords selected from its 64 entries without a secret
-   address (`scanWord`): eight groups of eight entries, each by `Comb.tree`
+   address (`scans`): eight groups of eight entries, each by `Comb.tree`
    over the masks of bits 0 to 2 at `a7`, which steps through the groups,
    then the pairs, the fours and the two by the masks of bits 3, 4 and 5
    (`groups`); the entry to `D`'s first two slots;
@@ -74,9 +74,19 @@ def groups (q : Nat) : Nat → List Reg → List Instr
   | L + 1, a :: b :: rs => groups q L (a :: b :: rs) ++ groups q L (b :: rs) ++ pick a b (maskReg (3 + L))
   | _, _ => []
 
-/-- Quadword `q` of the entry selected from the row at `a0`, to `D` at `8 q`. -/
-def scanWord (q : Nat) : List Instr :=
-  .addi .a7 .a0 0 :: (groups q 3 treeRegs ++ [.store .d .t0 wb (c.sl DX + 8 * q)])
+/-- One quadword of the entry selected from the row at `a7`, to `a0`; then the
+next one's addresses (`a7` back by the row less 8 bytes, `8 (1 - 8 eb)`), and
+in `t1` the end of `D`'s first two slots. -/
+def scanStep : List Instr :=
+  groups 0 3 treeRegs ++
+    [.store .d .t0 .a0 0, .addi .a0 .a0 8, .li .t2 (1 - 8 * (eb : Int)), .shift .sll .d .t2 .t2 3, .add .a7 .a7 .t2,
+     .addi .t1 wb ((c.sl DX + 144 : Nat) : Int)]
+
+/-- The 18 quadwords of the entry selected from the row at `a0`, to `D`: a
+loop, whose end is told from the address in `a0`, as the selection leaves no
+register for a counter. -/
+def scans : Prog isa :=
+  .seq (.block [.addi .a7 .a0 0, .addi .a0 wb ((c.sl DX : Nat) : Int)]) (.loop (.block scanStep) (.ne .a0 .t1))
 
 /-- `t6`'s bits `d, d + 4, …, d + 4 (k - 1)`, by Horner's rule from the
 top, into `t2` (through `t1`). -/
@@ -119,9 +129,9 @@ def row : List Instr :=
 /-- The entry of the step, in Montgomery's form, to `D`'s first two slots:
 its comb and bit (a round's combs in ascending order), the window, the
 digit, the masks, the row and the 18 quadwords. -/
-def selectA : List Instr :=
-  posS ++ CombH.Cfg.window c ++ digit ++ (List.range 6).flatMap Comb.Cfg.maskOfBit ++ rowSel ++ row ++
-    (List.range 18).flatMap scanWord
+def selectA : Prog isa :=
+  .seq (.block (posS ++ CombH.Cfg.window c ++ digit ++ (List.range 6).flatMap Comb.Cfg.maskOfBit ++ rowSel ++ row))
+    scans
 
 /-- `D`: the entry in limbs with `Z = 1`, and `y = -y` by the mask at `MS`. -/
 def entry : Prog isa :=
@@ -151,7 +161,7 @@ def tailS : Prog isa :=
 /-- One step, from `s1 = j`: `s1 -= 1`, the signed entry `D`, then
 `tailS`. -/
 def stepA : Prog isa :=
-  .seq (.block (decCounter :: selectA)) (.seq entry tailS)
+  .seq (.block [decCounter]) (.seq selectA (.seq entry tailS))
 
 /-- In: one, `a` and `b` to limbs (`b` into `UB`, for Algorithms 4 and 5). -/
 def convIn : Prog isa :=

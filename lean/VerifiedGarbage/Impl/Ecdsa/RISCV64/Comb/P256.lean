@@ -1,6 +1,6 @@
 module
 
-public import VerifiedGarbage.Impl.Ecdsa.RISCV64.CombS
+public import VerifiedGarbage.Impl.Ecdsa.RISCV64.CombSFix
 public import VerifiedGarbage.Impl.Ecdsa.P256.RISCV64
 public import VerifiedGarbage.Impl.P256.HComb6Table
 public import VerifiedGarbage.Impl.Weierstrass.TCombWords
@@ -25,7 +25,7 @@ def p256CombConsts : List (String × List (BitVec 64)) := [(p256Sym, p256CombWor
 
 /-- `vg_p256_mul_g`. -/
 def mulGP256 : Prog isa :=
-  CombS.Cfg.combFn p256 p256Sym 6 21 2 (CombS.sC0 Spec.P256.curve.n 6 21 2)
+  CombS.Cfg.combFnG p256 p256Sym 6 21 2 (CombS.sC0 Spec.P256.curve.n 6 21 2)
 
 /-- The name of `vg_p256_mul_g`. -/
 def mulGP256Name : String := "vg_p256_mul_g"

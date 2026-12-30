@@ -24,7 +24,7 @@ of `n` words:
 * `jstep`, `jp_zero`, `jp_top`: the points of the steps, `[u >>> 2 j]G +
   [v >>> 2 j]Q`;
 * `window_ok`: the window's entry number `4 u_j + v_j`;
-* `treeAt_ok`, `scanWordJ_ok`, `scansJ_ok`, `masks4_ok`: the entry to `E`, by
+* `treeAt_ok`, `scanStep_ok`, `scansJ_ok`, `masks4_ok`: the entry to `E`, by
   the comb's tree of masks with its loads by `ldAt`.
 -/
 
@@ -443,7 +443,7 @@ theorem window_ok (c : Cfg) {s : State} {base : Addr} (hw : WsReg s base) {j : N
 /-! ## The entry -/
 
 open VG.Proof.Ecdsa.RISCV64.Comb (wp_pick mod_two_pow_succ' maskOfBit_ok upd_keep)
-open VG.Impl.Ecdsa.RISCV64.Comb (maskReg treeRegs treeAt)
+open VG.Impl.Ecdsa.RISCV64.Comb (maskReg treeRegs treeAt scanStep scans)
 
 /-- `tree_ok` for `treeAt`, whose loads reach offsets up to 4094. -/
 theorem treeAt_ok (base : Reg) (stride : Nat) (t : Nat) (L : Nat) :
@@ -511,83 +511,159 @@ theorem treeAt_ok (base : Reg) (stride : Nat) (t : Nat) (L : Nat) :
       simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hr ⊢
       rcases hr with ((h | h | h) | h | h) | h | h <;> simp only [h, true_or, or_true])
 
-/-- Quadword `q` of entry `t % 16`, to `E`'s word `q`. -/
-theorem scanWordJ_ok (c : Cfg) {s : State} {base : Addr} (hw : WsReg s base) {q t : Nat} (hq : q < 3 * c.n)
-    (hJ : c.jt % 8 = 0) (hJ8 : c.jt + 24 * c.n * 16 ≤ 8192) (hT : 24 * c.n * 15 + 8 * q < 4095)
-    (hE : c.sl c.EX + 8 * q < 4095)
-    (hm : ∀ c < 4, s.gpr (maskReg c) = maskOf (t.testBit c)) (h0 : s.gpr .a0 = base + BitVec.ofNat 64 c.jt) :
-    WP isa (.block (Cfg.scanWord c q)) s fun s' =>
-      s'.mem = s.mem.writeW (off base (c.sl c.EX + 8 * q)) (word s.mem base (c.jt + 8 * q + 24 * c.n * (t % 16))) ∧
-      Keep treeRegs s s' := by
+/-- The registers `scans` writes. -/
+abbrev scanRegs : List Reg := treeRegs ++ [.a0, .a6, .a7]
+
+/-- What `scans` needs of the `2 ^ L` entries at `A`: the quadwords aligned
+and readable, and past the `k` it writes at `base + o`. -/
+structure ScanTab (base A : Addr) (L stride k o : Nat) (s : State) : Prop where
+  al : ∀ q < k, ∀ e < 2 ^ L, (A + BitVec.ofNat 64 (8 * q + stride * e)).toNat % 8 = 0
+  rd : ∀ q < k, ∀ e < 2 ^ L, InRegions (s.rd ++ s.wr) (A + BitVec.ofNat 64 (8 * q + stride * e)) 8
+  far : ∀ q < k, ∀ e < 2 ^ L, ∀ b < 8,
+    o + 8 * k ≤ ofs base (A + BitVec.ofNat 64 (8 * q + stride * e) + BitVec.ofNat 64 b)
+
+/-- While the entry's quadwords are selected, `j` of the `k` left. -/
+structure ScanInv (base A : Addr) (L stride k o t : Nat) (s₀ : State) (j : Nat) (s : State) : Prop where
+  le : j ≤ k
+  a0 : s.gpr .a0 = A + BitVec.ofNat 64 (8 * (k - j))
+  a7 : s.gpr .a7 = base + BitVec.ofNat 64 (o + 8 * (k - j))
+  a6 : s.gpr .a6 = BitVec.ofNat 64 j
+  val : ∀ q < k - j,
+    word s.mem base (o + 8 * q) = s₀.mem.readW (A + BitVec.ofNat 64 (8 * q + stride * (t % 2 ^ L))) 64
+  out : Outside base o (8 * (k - j)) s₀.mem s.mem
+  rest : Rest scanRegs s₀ s
+
+theorem scanReg_ne : ∀ r ∈ treeRegs, r ≠ .a0 ∧ ∀ c < 5, r ≠ maskReg c := by decide
+
+theorem scanMask_ne : ∀ c < 5, maskReg c ∉ scanRegs := by decide
+
+/-- One quadword of entry `t % 2 ^ L`. -/
+theorem scanStep_ok {base A : Addr} {L stride k o t : Nat} (hL : L ≤ 5) (hS : stride * (2 ^ L - 1) < 4095)
+    (ho8 : o % 8 = 0) (ho : o + 8 * k ≤ 8192) {s₀ : State} (hw : WsReg s₀ base)
+    (hT : ScanTab base A L stride k o s₀)
+    (hm : ∀ c < L, s₀.gpr (maskReg c) = maskOf (t.testBit c)) {j : Nat} (h1 : 1 ≤ j) {s : State}
+    (hI : ScanInv base A L stride k o t s₀ j s) :
+    WP isa (.block (scanStep L stride)) s (ScanInv base A L stride k o t s₀ (j - 1)) := by
   have hn := hw.nowrap
   have hal := hw.al
-  have hjb : Cfg.jb c = 24 * c.n := rfl
+  have hle := hI.le
+  generalize hq : k - j = q at hI
+  obtain ⟨-, ha0, ha7, ha6, hv, hO, hR⟩ := hI
+  rw [hq] at ha0 ha7 hv hO
+  obtain hqn : q < k := by omega_using [hq, h1, hle]
+  obtain hq' : k - (j - 1) = q + 1 := by omega_using [hq, h1, hle]
+  obtain hwr : (⟨base, 8192⟩ : Region) ∈ s.wr := by rw [hR.wr]; exact hw.wr
+  obtain hm' : ∀ c < L, s.gpr (maskReg c) = maskOf (t.testBit c) := fun c hc => by
+    rw [hR.gpr _ (scanMask_ne c (by omega_using [hc, hL]))]
+    exact hm c hc
+  obtain ea : ∀ e, s.gpr .a0 + BitVec.ofNat 64 (0 + stride * e) = A + BitVec.ofNat 64 (8 * q + stride * e) := by
+    intro e; rw [ha0, BitVec.add_assoc, BitVec.ofNat_add_ofNat, Nat.zero_add]
+  unfold scanStep
+  refine WP.block_append (WP.mono (WP.rdwr (treeAt_ok .a0 stride t L 0 .t0 [.t1, .t2, .t3, .t4, .t5, .t6] s
+    (by simp only [List.length_cons, List.length_nil]; omega_using [hL]) (by decide)
+    (fun r hr => ⟨(scanReg_ne r hr).1, fun c hc => (scanReg_ne r hr).2 c (by omega_using [hc, hL])⟩)
+    hm' (by omega_using [hS])
+    (fun e he => by rw [ea, hR.rd, hR.wr]; exact ⟨hT.al q hqn e he, hT.rd q hqn e he⟩)))
+    fun s₁ ⟨⟨v₁, k₁, m₁⟩, rd₁, wr₁, sp₁⟩ => ?_)
+  refine wp_sd (a := off base (o + 8 * q)) (by decide)
+    (by rw [k₁.gpr (by decide), ha7, off]; exact BitVec.add_zero _)
+    (by simp only [off]; rw [BitVec.toNat_add, BitVec.toNat_ofNat]; omega_using [hal, ho8])
+    ⟨_, by rw [wr₁]; exact hwr, Offset.contains_base base (by omega_using [ho, hqn])
+      (by omega_using [ho, hqn])⟩ fun s₂ u₂ => ?_
+  refine wp_addi (imm := 8) (by decide) fun s₃ u₃ => wp_addi (imm := 8) (by decide) fun s₄ u₄ => ?_
+  refine WP.cons (exec_addi (by decide)) (WP.block_nil ?_)
+  obtain u₅ := Upd.write s₄ .a6 (s₄.gpr .a6 + BitVec.ofInt 64 (-1))
+  generalize s₄.write .a6 (s₄.gpr .a6 + BitVec.ofInt 64 (-1)) = s₅ at u₅ ⊢
+  obtain m₅ : s₅.mem = s.mem.writeW (off base (o + 8 * q))
+      (s.mem.readW (A + BitVec.ofNat 64 (8 * q + stride * (t % 2 ^ L))) 64) := by
+    rw [u₅.mem, u₄.mem, u₃.mem, u₂.mem, m₁, v₁, ea]
+  obtain O₅ : Outside base (o + 8 * q) 8 s.mem s₅.mem := by
+    rw [m₅]; exact writeW_outside _ _ _ (by omega_using [ho, hqn])
+  obtain g : ∀ r, r ∉ treeRegs → s₂.gpr r = s.gpr r := fun r hr => by
+    rw [u₂.gpr, k₁.gpr (by simpa only [treeRegs] using hr)]
+  refine ⟨by omega_using [hle], ?_, ?_, ?_, ?_, ?_, hR.trans ?_⟩
+  · rw [u₅.other _ (by decide), u₄.other _ (by decide), u₃.gpr, g _ (by decide), ha0, hq', BitVec.add_assoc,
+      BitVec.ofNat_add_ofNat]
+    rfl
+  · rw [u₅.other _ (by decide), u₄.gpr, u₃.other _ (by decide), g _ (by decide), ha7, hq', BitVec.add_assoc,
+      BitVec.ofNat_add_ofNat]
+    rfl
+  · rw [u₅.gpr, u₄.other _ (by decide), u₃.other _ (by decide), g _ (by decide), ha6, ofNat_pred64 h1]
+  · rw [hq']
+    intro i hi
+    by_cases hin : i < q
+    · rw [O₅.word (by omega_using [hin]) (by omega_using [ho, hqn, hin]), hv i hin]
+    · obtain rfl : i = q := by omega_using [hi, hin]
+      rw [m₅, word_writeW_self]
+      exact (Mem.readW_congr fun b hb => (hO _ (.inr (Nat.le_trans (by omega_using [hqn])
+        (hT.far i hqn _ (Nat.mod_lt _ (Nat.two_pow_pos L)) b hb)))).symm).symm
+  · rw [hq']
+    exact (hO.mono (Nat.le_refl _) (by omega_using [])).trans (O₅.mono (by omega_using []) (by omega_using []))
+  · refine Rest.trans (s₂ := s₂) ⟨fun r hr => g r fun h => hr (List.mem_append_left _ h), ?_, ?_, ?_⟩
+      ((u₃.rest (by decide)).trans ((u₄.rest (by decide)).trans (u₅.rest (by decide))))
+    · rw [u₂.rd, rd₁]
+    · rw [u₂.wr, wr₁]
+    · rw [u₂.sp, sp₁]
+
+/-- The `k` quadwords of entry `t % 2 ^ L` to `o`. -/
+theorem scans_ok {base A : Addr} {L stride k o t : Nat} (hL : L ≤ 5) (hS : stride * (2 ^ L - 1) < 4095)
+    (ho8 : o % 8 = 0) (ho : o + 8 * k ≤ 8192) (ho' : o < 6141) (hk : 1 ≤ k) (hk' : k < 2048)
+    {s : State} (hw : WsReg s base) (hT : ScanTab base A L stride k o s) (h0 : s.gpr .a0 = A)
+    (hm : ∀ c < L, s.gpr (maskReg c) = maskOf (t.testBit c)) :
+    WP isa (scans L stride k o) s fun s' =>
+      (∀ q < k, word s'.mem base (o + 8 * q) =
+        s.mem.readW (A + BitVec.ofNat 64 (8 * q + stride * (t % 2 ^ L))) 64) ∧
+      Outside base o (8 * k) s.mem s'.mem ∧ Rest scanRegs s s' := by
+  unfold scans
+  refine WP.seq (wp_addAt ho' fun s₁ u₁ => wp_li hk' fun s₂ u₂ => WP.block_nil ?_)
+  obtain r₂ : Rest scanRegs s s₂ := (u₁.rest (by decide)).trans (u₂.rest (by decide))
+  obtain m₂ : s₂.mem = s.mem := by rw [u₂.mem, u₁.mem]
+  obtain hI : ScanInv base A L stride k o t s k s₂ := by
+    refine ⟨Nat.le_refl _, ?_, ?_, u₂.gpr, fun q hq => absurd hq (by omega_using []), ?_, r₂⟩
+    · rw [u₂.other _ (by decide), u₁.other _ (by decide), h0, Nat.sub_self]; exact (BitVec.add_zero _).symm
+    · rw [u₂.other _ (by decide), u₁.gpr, hw.s0, Nat.sub_self]; rfl
+    · rw [m₂]; exact Outside.refl _ _ _ _
+  refine WP.loop (M := isa) (fun j s' => 1 ≤ j ∧ ScanInv base A L stride k o t s j s') (fun j s' ⟨h1, hi⟩ => ?_) k s₂
+    ⟨hk, hI⟩
+  refine WP.mono (scanStep_ok hL hS ho8 ho hw hT hm h1 hi) fun s₃ hi' => ?_
+  obtain he := eval_nonzero_ofNat s₃ .a6 (k := j - 1) (by have := hi'.le; omega_using [this, hk']) hi'.a6
+  by_cases hj : j - 1 = 0
+  · rw [hj] at hi'
+    exact .inl ⟨by rw [he]; simp [hj], hi'.val, hi'.out, hi'.rest⟩
+  · exact .inr ⟨by rw [he]; simp [hj], j - 1, by omega_using [h1], by omega_using [hj], hi'⟩
+
+/-- The entry `t % 16` of the joint table to `E`. -/
+theorem scansJ_ok (c : Cfg) {base : Addr} {t : Nat} (hJ : c.jt % 8 = 0) (hJ8 : c.jt + 24 * c.n * 16 ≤ 8192)
+    (hT : 24 * c.n * 15 < 4095) (hE : c.sl c.EX < 6141)
+    (hEJ : c.sl c.EX + 8 * (3 * c.n) ≤ c.jt) (hn0 : 1 ≤ c.n) {s : State} (hw : WsReg s base)
+    (h0 : s.gpr .a0 = base + BitVec.ofNat 64 c.jt) (hm : ∀ c < 4, s.gpr (maskReg c) = maskOf (t.testBit c)) :
+    WP isa (scans 4 (24 * c.n) (3 * c.n) (c.sl c.EX)) s fun s' =>
+      (∀ q < 3 * c.n, word s'.mem base (c.sl c.EX + 8 * q) = word s.mem base (c.jt + 8 * q + 24 * c.n * (t % 16))) ∧
+      Outside base (c.sl c.EX) (8 * (3 * c.n)) s.mem s'.mem ∧ Rest scanRegs s s' := by
+  have hn := hw.nowrap
+  have hal := hw.al
   obtain hEX8 : c.sl c.EX % 8 = 0 := by simp only [Cfg.sl, slot]; rw [Nat.mul_assoc]; omega_using []
-  unfold Cfg.scanWord
-  rw [hjb]
-  obtain hne : ∀ r ∈ treeRegs, r ≠ .a0 ∧ ∀ c < 4, r ≠ maskReg c := by
-    intro r hr
-    simp only [treeRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
-    refine ⟨?_, fun c hc => ?_⟩
-    · rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
-    · have : c = 0 ∨ c = 1 ∨ c = 2 ∨ c = 3 := by omega_using [hc]
-      rcases this with rfl | rfl | rfl | rfl <;> rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
-  obtain ea : ∀ e, s.gpr .a0 + BitVec.ofNat 64 (8 * q + 24 * c.n * e) = off base (c.jt + 8 * q + 24 * c.n * e) := by
-    intro e; rw [h0, off, BitVec.add_assoc, BitVec.ofNat_add_ofNat, Nat.add_assoc]
-  refine WP.block_append (WP.mono (treeAt_ok .a0 (24 * c.n) t 4 (8 * q) .t0 [.t1, .t2, .t3, .t4, .t5, .t6] s
-    (by decide) (by decide) hne hm (by omega_using [hT])
-    (fun e he => by
-      rw [ea]
-      have : 24 * c.n * e ≤ 24 * c.n * 15 := Nat.mul_le_mul_left _ (by omega_using [he])
+  obtain ea : ∀ q e, base + BitVec.ofNat 64 c.jt + BitVec.ofNat 64 (8 * q + 24 * c.n * e) =
+      off base (c.jt + 8 * q + 24 * c.n * e) := fun q e => by
+    rw [BitVec.add_assoc, BitVec.ofNat_add_ofNat, ← Nat.add_assoc]
+  obtain hb : ∀ q < 3 * c.n, ∀ e < 2 ^ 4, c.jt + 8 * q + 24 * c.n * e + 8 ≤ 8192 := fun q hq e he => by
+    have : 24 * c.n * e ≤ 24 * c.n * 15 := Nat.mul_le_mul_left _ (by omega_using [he])
+    omega_using [this, hq, hJ8]
+  obtain hS : ScanTab base (base + BitVec.ofNat 64 c.jt) 4 (24 * c.n) (3 * c.n) (c.sl c.EX) s := by
+    refine ⟨fun q hq e he => ?_, fun q hq e he => ?_, fun q hq e he b hb' => ?_⟩
+    · rw [ea]
       have : 24 * c.n * e % 8 = 0 := by
         rw [show 24 = 8 * 3 from rfl, Nat.mul_assoc, Nat.mul_assoc, Nat.mul_mod_right]
-      refine ⟨by simp only [off]; rw [BitVec.toNat_add, BitVec.toNat_ofNat]; omega_using [hJ, hal, this],
-        ⟨_, List.mem_append_right _ hw.wr, Offset.contains_base base (by omega_arith) (by omega_arith)⟩⟩))
-    fun s₁ ⟨v₁, k₁, m₁⟩ => ?_)
-  obtain hw₁ : WsReg s₁ base := ⟨by rw [k₁.gpr (by decide), hw.s0], by rw [k₁.2.2]; exact hw.wr, hw.nowrap, hw.al⟩
-  rw [← List.append_nil (sdAt .t0 wb _)]
-  refine sdAt_ws hw₁ (by decide) (by omega_using [hE]) (by omega_using [hEX8]) fun s₂ u₂ => WP.block_nil ⟨?_, ?_⟩
-  · rw [u₂.mem, m₁, v₁, ea]
-  · exact ⟨fun r hr => by
-      rw [u₂.gpr, k₁.gpr (by simpa only [treeRegs] using hr)],
-      by rw [u₂.rd, k₁.2.1], by rw [u₂.wr, k₁.2.2]⟩
-
-/-- The entry's `n` first quadwords to `E`. -/
-theorem scansJ_ok (c : Cfg) {base : Addr} {t : Nat} (hJ : c.jt % 8 = 0) (hJ8 : c.jt + 24 * c.n * 16 ≤ 8192)
-    (hT : 24 * c.n * 15 + 8 * (3 * c.n) ≤ 4095) (hE : c.sl c.EX + 8 * (3 * c.n) ≤ 4095)
-    (hEJ : c.sl c.EX + 8 * (3 * c.n) ≤ c.jt) :
-    ∀ n ≤ 3 * c.n, ∀ {s : State}, WsReg s base →
-    s.gpr .a0 = base + BitVec.ofNat 64 c.jt → (∀ c < 4, s.gpr (maskReg c) = maskOf (t.testBit c)) →
-    WP isa (.block ((List.range n).flatMap (Cfg.scanWord c))) s fun s' =>
-      (∀ q < n, word s'.mem base (c.sl c.EX + 8 * q) = word s.mem base (c.jt + 8 * q + 24 * c.n * (t % 16))) ∧
-      Outside base (c.sl c.EX) (8 * n) s.mem s'.mem ∧ Keep treeRegs s s'
-  | 0, _, s, _, _, _ => WP.block_nil ⟨fun q hq => absurd hq (by omega_using []), Outside.refl _ _ _ _, Keep.refl _ _⟩
-  | n + 1, hn, s, hw, h0, hm => by
-    have hnw := hw.nowrap
-    rw [List.range_succ, List.flatMap_append, List.flatMap_singleton]
-    refine WP.block_append (WP.mono (scansJ_ok c hJ hJ8 hT hE hEJ n (by omega_using [hn]) hw h0 hm) fun s₁ ⟨v₁, O₁, k₁⟩ => ?_)
-    obtain ne : ∀ r ∈ [Reg.s5, .a0, .a1, .a2, .a3, .a4], r ∉ treeRegs := by decide
-    obtain e0 : s₁.gpr .a0 = s.gpr .a0 := k₁.gpr (ne _ (by simp))
-    obtain hw₁ : WsReg s₁ base := ⟨by rw [k₁.gpr (ne _ (by simp)), hw.s0], by rw [k₁.2.2]; exact hw.wr, hw.nowrap, hw.al⟩
-    obtain hm₁ : ∀ c < 4, s₁.gpr (maskReg c) = maskOf (t.testBit c) := fun c hc => by
-      rw [k₁.gpr (by
-        have : c = 0 ∨ c = 1 ∨ c = 2 ∨ c = 3 := by omega_using [hc]
-        rcases this with rfl | rfl | rfl | rfl <;> decide)]
-      exact hm c hc
-    refine WP.mono (scanWordJ_ok c hw₁ (q := n) (by omega_using [hn]) hJ hJ8 (by omega_using [hT, hn]) (by omega_using [hE, hn]) hm₁ (by rw [e0, h0]))
-      fun s₂ ⟨m₂, k₂⟩ => ?_
-    obtain ht := Nat.mod_lt t (show 16 > 0 by decide)
-    obtain hr : word s₁.mem base (c.jt + 8 * n + 24 * c.n * (t % 16)) =
-        word s.mem base (c.jt + 8 * n + 24 * c.n * (t % 16)) := by
-      have : 24 * c.n * (t % 16) ≤ 24 * c.n * 15 := Nat.mul_le_mul_left _ (by omega_using [])
-      exact O₁.word (by omega_using [hEJ]) (by omega_using [hJ8, hn, this])
-    obtain O₂ : Outside base (c.sl c.EX + 8 * n) 8 s₁.mem s₂.mem := by rw [m₂]; exact writeW_outside _ _ _ (by omega_using [hE, hn])
-    refine ⟨fun q hq => ?_, ?_, k₁.trans k₂ |>.mono (by simp [treeRegs])⟩
-    · by_cases hqn : q < n
-      · rw [O₂.word (by omega_using [hqn]) (by omega_using [hE, hn, hq]), v₁ q hqn]
-      · obtain rfl : q = n := by omega_using [hq, hqn]
-        rw [m₂, word_writeW_self, hr]
-    · exact (O₁.mono (Nat.le_refl _) (by omega_using [])).trans (O₂.mono (by omega_using []) (by omega_using []))
+      simp only [off]; rw [BitVec.toNat_add, BitVec.toNat_ofNat]; omega_using [hJ, hal, this]
+    · rw [ea]
+      have := hb q hq e he
+      exact ⟨_, List.mem_append_right _ hw.wr, Offset.contains_base base this (by omega_using [this])⟩
+    · have := hb q hq e he
+      rw [ea, ofs_off base (by omega_using [this, hb'])]
+      omega_using [hEJ]
+  refine WP.mono (scans_ok (t := t) (by decide) (by omega_using [hT]) hEX8 (by omega_using [hEJ, hJ8]) hE (by omega_using [hn0])
+    (by omega_using [hT]) hw hS h0 hm) fun s' ⟨v, O, r⟩ => ⟨fun q hq => ?_, O, r⟩
+  rw [v q hq, ea]
 
 /-- Numbers of words equal word by word. -/
 theorem wordsVal_of_words {m m' : Mem} {base : Addr} : ∀ (k : Nat) {d d' : Nat},
