@@ -137,9 +137,6 @@ theorem Allows.of_mem {rs : List Region} {q p : Addr} {d len : Nat} (h : (⟨p, 
 
 /-! ### One load or store -/
 
-theorem write_two (s : State) (q : Addr) (B : Nat) {k w : Nat} (hw : B + k = w) {n : Reg} (hn : s.gpr n = off q (8 * B)) :
-    s.gpr n + BitVec.ofNat 64 (8 * k) = off q (8 * w) := past hn (by omega_using [hw])
-
 theorem next8 (q : Addr) (w : Nat) : off q (8 * w) + 8 = off q (8 * (w + 1)) :=
   (Offset.add_add q (8 * w) 8).trans (congrArg (off q) (by omega_using []))
 
