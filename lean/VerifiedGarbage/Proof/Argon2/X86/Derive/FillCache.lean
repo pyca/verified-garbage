@@ -27,7 +27,7 @@ namespace VG.Proof.Argon2.X86.Derive
 open VG VG.X86
 open VG.X86.Wp (Upd Mupd Fupd wp_movi wp_mov wp_add wp_addi wp_subi wp_addm wp_cmpi wp_ldm wp_stm)
 open VG.Spec.Argon2 (Block zeroBlock FillState)
-open VG.Proof.Argon2.X86 (blk ofWords blk_of_words)
+open VG.Proof.Argon2.X86 (blk)
 open VG.Impl.Sha512.X86 (at_)
 open VG.Impl.Argon2.X86.Derive (sliceOff segLenOff indexOff laneOff laneLenOff argOff passOff counterOff)
 
@@ -200,6 +200,24 @@ theorem zero_append32 (x : BitVec 32) : 0#32 ++ x = BitVec.ofNat 64 x.toNat := b
   simp
   have := x.isLt
   omega_arith
+
+/-- The block made of the 32-bit words `f 0, f 1, …` (two per 64-bit word, the low one first). -/
+def ofWords (f : Nat → BitVec 32) : Block := Vector.ofFn fun j => f (2 * j.val + 1) ++ f (2 * j.val)
+
+theorem blk_of_words {m : Mem} {B : BitVec 32} {o : Nat} {f : Nat → BitVec 32}
+    (h : ∀ i < 256, m.readW (addr B (o + 4 * i)) 32 = f i) : blk m B o = ofWords f := by
+  apply Vector.ext
+  intro j hj
+  simp only [blk, ofWords, Vector.getElem_ofFn, Proof.Sha512.X86.rd64]
+  rw [show o + 8 * j + 4 = o + 4 * (2 * j + 1) by omega_arith, show o + 8 * j = o + 4 * (2 * j) by omega_arith,
+    h _ (by omega_arith), h _ (by omega_arith)]
+
+theorem xor_words (f g : Nat → BitVec 32) :
+    Spec.Argon2.xorBlock (ofWords f) (ofWords g) = ofWords fun i => f i ^^^ g i := by
+  apply Vector.ext
+  intro j hj
+  simp only [Spec.Argon2.xorBlock, ofWords, Vector.getElem_zipWith, Vector.getElem_ofFn]
+  exact BitVec.xor_append ..
 
 /-- The input block's words. -/
 def inWord (s₀ : State) (pass lane slice c : Nat) (i : Nat) : BitVec 32 :=

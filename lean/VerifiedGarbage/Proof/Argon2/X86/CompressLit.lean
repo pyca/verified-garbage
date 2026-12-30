@@ -15,9 +15,9 @@ meta import VerifiedGarbage.Proof.Framework.X86.Lit
 /-!
 # Argon2 compression on x86 (32-bit): the code as a literal
 
-The compression function is fully unrolled: its literal (`materialize_code`)
-spares the kernel building the instructions in every check that evaluates
-the code (constant time, `spSafe`), and its callers call it.
+The compression function as a literal (`materialize_code`), which spares the
+kernel building its instructions in every check that evaluates the code
+(constant time, `spSafe`), and which its callers call.
 -/
 
 @[expose] public section

@@ -99,7 +99,7 @@ open VG VG.X86
 open VG.X86.Wp (Upd Mupd Fupd wp_movi wp_mov wp_add wp_addi wp_subi wp_sub wp_addm wp_cmpi wp_ldm wp_stm)
 open VG.Spec.Argon2 (Block zeroBlock FillState compress xorBlock)
 open VG.Spec.Blake2 (bytesAt)
-open VG.Proof.Argon2.X86 (blk ofWords blk_of_words xor_words)
+open VG.Proof.Argon2.X86 (blk)
 open VG.Impl.Sha512.X86 (at_)
 open VG.Impl.Argon2.X86.Derive (laneOff laneLenOff argOff divisorOff segLenOff strideOff)
 

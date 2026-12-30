@@ -2088,7 +2088,7 @@ open VG.Spec.Argon2 (Block compress)
 open VG.Proof.Argon2.X86 (blk compressX86)
 
 theorem compress_nosp : NoSp Impl.Argon2.X86.compress := NoSp.of_all (by lit_decide)
-theorem compress_stack : stackUse Impl.Argon2.X86.compress = 0 := by lit_decide
+theorem compress_stack : stackUse Impl.Argon2.X86.compress = 12 := by lit_decide
 
 /-- `scratch`, as an address. -/
 abbrev scrB (s₀ : State) : Addr := (scrP s₀).setWidth 64
@@ -2186,7 +2186,9 @@ theorem ccall_pre {s : State} (h : Inv s₀ s) (hdx : s.gpr .edx = scrP s₀) {o
   obtain e20 : (s.gpr .esp - BitVec.ofNat 32 20).toNat = (E s₀).toNat - 20 := by rw [esp, sub_nat (by omega_arith)]
   obtain cA : Region.Sub ⟨(s.gpr .esp - BitVec.ofNat 32 16).setWidth 64, 16⟩ (callR s₀) :=
     in_call hp (by omega_arith) (by omega_arith)
-  obtain cR : Region.Sub ⟨(s.gpr .esp - BitVec.ofNat 32 20).setWidth 64, 4⟩ (callR s₀) :=
+  obtain e32 : (s.gpr .esp - BitVec.ofNat 32 20 - 12).toNat = (E s₀).toNat - 32 := by
+    rw [show (12 : BitVec 32) = BitVec.ofNat 32 12 from rfl, sub_nat (by omega_arith), e20]; omega_arith
+  obtain cR : Region.Sub ⟨(s.gpr .esp - BitVec.ofNat 32 20 - 12).setWidth 64, 16⟩ (callR s₀) :=
     in_call hp (by omega_arith) (by omega_arith)
   obtain a16 : argAddr (pushed [Reg.edx, .ecx, .esi, .eax] s).callEntry 0 =
       (s.gpr .esp - BitVec.ofNat 32 16).setWidth 64 := callEntry_argAddr0 _ _
@@ -2197,7 +2199,7 @@ theorem ccall_pre {s : State} (h : Inv s₀ s) (hdx : s.gpr .edx = scrP s₀) {o
       argAddr_withRegions, a0, a1, a2, a3, a16, ce, eO]
     refine ⟨trivial, trivial, O_W, X_out, X_scr, Y_out, Y_scr, O_call.symm.sub_left cA,
       W_call.symm.sub_left cA, O_call.symm.sub_left cR, W_call.symm.sub_left cR, fX, fY,
-      by rw [add_nat (by omega_arith)]; omega_arith, hs |> fun _ => by omega_arith, by rw [e20]; omega_arith⟩
+      by rw [add_nat (by omega_arith)]; omega_arith, hs |> fun _ => by omega_arith, by rw [e20]; omega_arith, by rw [e20]; omega_arith⟩
   · intro a n ⟨q, hq, hc⟩
     simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hq
     rcases hq with rfl | rfl | rfl | rfl | rfl
@@ -2277,8 +2279,6 @@ theorem ccall_ok {s : State} (h : Inv s₀ s) (hdx : s.gpr .edx = scrP s₀) {o 
   obtain e20 : (s.gpr .esp - BitVec.ofNat 32 20).toNat = (E s₀).toNat - 20 := by rw [esp, sub_nat (by omega_arith)]
   obtain cA : Region.Sub ⟨(s.gpr .esp - BitVec.ofNat 32 16).setWidth 64, 16⟩ (callR s₀) :=
     in_call hp (by omega_arith) (by omega_arith)
-  obtain cR : Region.Sub ⟨(s.gpr .esp - BitVec.ofNat 32 20).setWidth 64, 4⟩ (callR s₀) :=
-    in_call hp (by omega_arith) (by omega_arith)
   obtain a16 : argAddr (pushed [Reg.edx, .ecx, .esi, .eax] s).callEntry 0 =
       (s.gpr .esp - BitVec.ofNat 32 16).setWidth 64 := callEntry_argAddr0 _ _
   obtain ce : (pushed [Reg.edx, .ecx, .esi, .eax] s).callEntry.gpr .esp = s.gpr .esp - BitVec.ofNat 32 20 :=
@@ -2288,18 +2288,20 @@ theorem ccall_ok {s : State} (h : Inv s₀ s) (hdx : s.gpr .edx = scrP s₀) {o 
     (by rw [compress_stack, esp]; simp only [List.length_cons, List.length_nil]; omega_arith) pre
     fun t rd' wr' cs' f' ⟨s₂, m₂, post⟩ => ?_
   simp only [compressX86, arg_withRegions, State.withRegions_mem, a0, a1, a2] at post
+  obtain e32 : (s.gpr .esp - BitVec.ofNat 32 32).toNat = (E s₀).toNat - 32 := by rw [esp, sub_nat (by omega_arith)]
+  obtain cB' : Region.Sub (below (s.gpr .esp) 32) (callR s₀) := in_call hp (by rw [e32]; omega_arith) (by rw [e32]; omega_arith)
   obtain cB : Region.Sub (below (s.gpr .esp) 20) (callR s₀) := in_call hp (by rw [e20]; omega_arith) (by rw [e20]; omega_arith)
   obtain cf := callEntry_frame fit nesp
   simp only [List.length_cons, List.length_nil, Nat.reduceAdd, Nat.reduceMul, Nat.zero_add] at cf
   rw [compress_stack] at f'
   simp only [List.length_cons, List.length_nil, Nat.reduceAdd, Nat.reduceMul, Nat.zero_add] at f'
-  obtain m₂ : Frame [below (s.gpr .esp) 20] s₂.mem t.mem :=
+  obtain m₂ : Frame [below (s.gpr .esp) 32] s₂.mem t.mem :=
     Frame.below_mono (wr := []) m₂ (by simp only [List.length_cons, List.length_nil]; omega_using [])
       (by rw [esp]; omega_arith)
   rw [← blockAt_keep m₂ (p := (scrP s₀ + BitVec.ofNat 32 o).setWidth 64) (fun q hq => by
       simp only [List.mem_singleton] at hq; subst hq
       rw [show (scrP s₀ + BitVec.ofNat 32 o).setWidth 64 = addr (scrP s₀) o from rfl, addr_eq (by omega_arith)]
-      exact O_call.sub_right cB),
+      exact O_call.sub_right cB'),
     blockAt_keep cf (fun q hq => by
       simp only [List.mem_singleton] at hq; subst hq; exact X_call.sub_right cB),
     blockAt_keep cf (fun q hq => by
@@ -2311,7 +2313,7 @@ theorem ccall_ok {s : State} (h : Inv s₀ s) (hdx : s.gpr .edx = scrP s₀) {o 
       rcases hq with rfl | rfl | rfl
       · exact ⟨_, List.mem_cons_self, fun _ h => h⟩
       · exact ⟨_, List.mem_cons_of_mem _ List.mem_cons_self, fun _ h => h⟩
-      · exact ⟨callR s₀, by simp, cB⟩
+      · exact ⟨callR s₀, by simp, cB'⟩
   refine k t (h.step (cs' .esp (by decide)) (cs' .ebp (by decide)) rd' wr' (f₁.sub fun q hq => ?_)) cs' f₁ post
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
   rcases hq with rfl | rfl | rfl
