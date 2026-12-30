@@ -108,6 +108,8 @@ def p224CombCurveWith (hL : Weierstrass.Law Spec.P224.curve) (u : Bool) : RfcCur
   coreN := if u then "vg_ecdsa_p224_sign_k" ++ "_umaal" else "vg_ecdsa_p224_sign_k"
   coreConsts := combSignK u
   coreC := Impl.Ecdsa.Arm.signP224CombWith u
+  coreFns := []
+  coreExtra := 0
   coreX := by
     intro s hs
     obtain ⟨tr,t,exec,keep,post⟩ := combSign_ok hL (u := u) (p224_comb_core_pre hs)

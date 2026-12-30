@@ -11,6 +11,7 @@ public import VerifiedGarbage.Proof.EcKey.Local
 public import VerifiedGarbage.Proof.Ecdsa.Arm.OutCT
 public import VerifiedGarbage.Proof.Ecdsa.Arm.P256.CombGenerator
 public import VerifiedGarbage.Proof.Framework.Arm.FramedFlat
+public import VerifiedGarbage.Proof.Framework.Arm.SlotFrame
 public import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
 public import VerifiedGarbage.Proof.Framework.Arm.StackScratchConsts
@@ -55,6 +56,7 @@ meta import VerifiedGarbage.Proof.Ecdsa.Arm.P256.CombLit
 meta import VerifiedGarbage.Proof.Ecdsa.Arm.P256.Umaal
 meta import VerifiedGarbage.Proof.Ecdsa.Arm.Setup
 meta import VerifiedGarbage.Proof.Framework.Arm.FramedFlat
+meta import VerifiedGarbage.Proof.Framework.Arm.SlotFrame
 meta import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 meta import VerifiedGarbage.Proof.Framework.Arm.NativeHintData
 meta import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
@@ -304,10 +306,11 @@ end
 `vg_ec_p256_public_key`, `_compress_public_key` and
 `_decompress_public_key`, with and without `umaal`, have no frames: they keep
 the registers they save in their scratch buffer, and the field functions they
-call do too (`Code.noFrames`, evaluated by `lit_decide` on their literals).
-Each is emitted with its cleanup (`Impl.EcKey.Arm.Fn`), and `Fn` below has the
-theorem of each, that it meets its contract and returns without secret residue
-(`Arm.Scrub.verifiedScrubbed`), which is what its registration binds.
+call do too (`flat`, evaluated by `lit_decide` on their literals).
+Each is emitted as the call of a body that both variants share, with its
+cleanup (`Impl.EcKey.Arm.Fn`), and `Fn` below has the theorem of each that its
+registrations bind: that it meets its contract, with the addresses of its field
+operations public, and returns without secret residue (`Arm.Rec.framedSlots`).
 -/
 
 @[expose] public section
@@ -316,17 +319,26 @@ namespace VG.Proof.EcKey.Arm.P256.Scrub
 
 open VG VG.Arm VG.Arm.Rec
 
-theorem publicKey_flat : flat Impl.Ecdsa.Arm.publicKeyP256Comb = true := by lit_decide
+theorem publicKeyF_flat : flat Impl.Ecdsa.Arm.publicKeyP256Comb = true := by lit_decide
 
 theorem publicKeyU_flat : flat Impl.Ecdsa.Arm.publicKeyP256CombU = true := by lit_decide
 
-theorem compress_flat : flat Proof.EcKey.Compressed.Arm.P256.code = true := by lit_decide
+theorem publicKey_flat (u : Bool) : flat (Impl.Ecdsa.Arm.publicKeyP256CombWith u) = true := by
+  cases u <;> [exact publicKeyF_flat; exact publicKeyU_flat]
+
+theorem compressF_flat : flat Proof.EcKey.Compressed.Arm.P256.code = true := by lit_decide
 
 theorem compressU_flat : flat Proof.EcKey.Compressed.Arm.P256.codeU = true := by lit_decide
 
-theorem decompress_flat : flat Proof.EcKey.Compressed.Arm.P256Decompress.code = true := by lit_decide
+theorem compress_flat (u : Bool) : flat (Impl.EcKey.Compressed.Arm.compress (Impl.Ecdsa.Arm.p256With u)) = true := by
+  cases u <;> [exact compressF_flat; exact compressU_flat]
+
+theorem decompressF_flat : flat Proof.EcKey.Compressed.Arm.P256Decompress.code = true := by lit_decide
 
 theorem decompressU_flat : flat Proof.EcKey.Compressed.Arm.P256Decompress.codeU = true := by lit_decide
+
+theorem decompress_flat (u : Bool) : flat (Impl.EcKey.Compressed.Arm.decompress (Impl.Ecdsa.Arm.p256With u)) = true := by
+  cases u <;> [exact decompressF_flat; exact decompressU_flat]
 
 end VG.Proof.EcKey.Arm.P256.Scrub
 
@@ -334,68 +346,67 @@ namespace VG.Proof.EcKey.Arm.Fn
 
 open VG VG.Arm VG.Arm.Scrub VG.Arm.Rec
 
-/-- `vg_ec_p256_public_key`, given the group law. -/
-theorem publicKeyP256 (hL : Proof.Weierstrass.Law Spec.P256.curve) :
-    VerifiedScrubbed target Impl.EcKey.Arm.Fn.publicKeyP256
-      (Proof.EcKey.Arm.P256.combPkSpec false 8) 32 :=
-  framedFlat (K := fun n => Proof.EcKey.Arm.P256.combPkSpec false n) (api := Spec.EcKey.P256.publicKeyApi)
-    { code := Impl.Ecdsa.Arm.publicKeyP256Comb
-      verified := Proof.EcKey.Arm.P256.combPk_verified hL }
-    P256.Scrub.publicKey_flat (Proof.EcKey.publicKey_local _ _)
-    (by arm_frame_sat tables (tablesOk_two (by decide) Proof.P256.Arm.comb_words_length (Proof.Ecdsa.Arm.constTbl_length _) (by decide)))
+/-- `vg_ec_p256_public_key`, or with `u` `vg_ec_p256_public_key_umaal`, given the group law. -/
+theorem publicKeyP256 (hL : Proof.Weierstrass.Law Spec.P256.curve) (u : Bool) :
+    VerifiedScrubbed target (Impl.EcKey.Arm.Fn.publicKeyP256 u)
+      (Spec.EcKey.P256.inst.publicKeyContract ((abi.withConsts (Proof.EcKey.Arm.P256.combPkK u)).withFns
+          (Impl.Ecdsa.Arm.p256With u).fieldFns) 32) 32 :=
+  framedSlots (K := fun n => Spec.EcKey.P256.inst.publicKeyContract ((abi.withConsts (Proof.EcKey.Arm.P256.combPkK
+      u)).withFns (Impl.Ecdsa.Arm.p256With u).fieldFns) n)
+    (Proof.EcKey.publicKey_local _ _)
+    (Verified.withFns _ _ (by cases u; exacts [Proof.EcKey.Arm.P256.combPk_verified hL,
+        Proof.EcKey.Arm.P256.combPkU_verified hL]))
+    (P256.Scrub.publicKey_flat u)
+    (by
+      change ∃ s, (Spec.EcKey.P256.inst.publicKeyContract (abi.withConsts (Proof.EcKey.Arm.P256.combPkK u)) 32).pre s
+      cases u <;> arm_frame_sat tables (tablesOk_two (by decide) Proof.P256.Arm.comb_words_length
+          (Proof.Ecdsa.Arm.constTbl_length _) (by decide)))
+    (by
+      change ∃ s, (Spec.EcKey.P256.inst.publicKeyContract (abi.withConsts (Proof.EcKey.Arm.P256.combPkK u)) 24).pre s
+      cases u <;> arm_frame_sat tables (tablesOk_two (by decide) Proof.P256.Arm.comb_words_length
+          (Proof.Ecdsa.Arm.constTbl_length _) (by decide)))
+    (FrameAbi.fns' (FrameAbi.consts _ _ (by decide)) _ _) (by cases u <;> decide)
 
-/-- `vg_ec_p256_public_key_umaal`, given the group law. -/
-theorem publicKeyP256U (hL : Proof.Weierstrass.Law Spec.P256.curve) :
-    VerifiedScrubbed target Impl.EcKey.Arm.Fn.publicKeyP256U
-      (Proof.EcKey.Arm.P256.combPkSpec true 8) 32 :=
-  framedFlat (K := fun n => Proof.EcKey.Arm.P256.combPkSpec true n) (api := Spec.EcKey.P256.publicKeyApi)
-    { code := Impl.Ecdsa.Arm.publicKeyP256CombU
-      verified := Proof.EcKey.Arm.P256.combPkU_verified hL }
-    P256.Scrub.publicKeyU_flat (Proof.EcKey.publicKey_local _ _)
-    (by arm_frame_sat tables (tablesOk_two (by decide) Proof.P256.Arm.comb_words_length (Proof.Ecdsa.Arm.constTbl_length _) (by decide)))
+/-- `vg_ec_p256_compress_public_key`, or with `u` its `_umaal` variant. -/
+theorem compressP256 (u : Bool) :
+    VerifiedScrubbed target (Impl.EcKey.Arm.Fn.compressP256 u)
+      (Spec.EcKey.P256.inst.compressPublicKeyContract ((abi.withConsts (Impl.Ecdsa.Arm.p256With u).constsK).withFns
+          (Impl.Ecdsa.Arm.p256With u).fieldFns) 32) 32 :=
+  framedSlots (K := fun n => Spec.EcKey.P256.inst.compressPublicKeyContract ((abi.withConsts (Impl.Ecdsa.Arm.p256With
+      u).constsK).withFns (Impl.Ecdsa.Arm.p256With u).fieldFns) n)
+    (Proof.EcKey.compress_local _ _)
+    (Verified.withFns _ _ (by cases u; exacts [Proof.EcKey.Compressed.Arm.P256.verified,
+        Proof.EcKey.Compressed.Arm.P256.verifiedU]))
+    (P256.Scrub.compress_flat u)
+    (by
+      change ∃ s, (Spec.EcKey.P256.inst.compressPublicKeyContract (abi.withConsts (Impl.Ecdsa.Arm.p256With
+          u).constsK) 32).pre s
+      cases u <;> arm_frame_sat)
+    (by
+      change ∃ s, (Spec.EcKey.P256.inst.compressPublicKeyContract (abi.withConsts (Impl.Ecdsa.Arm.p256With
+          u).constsK) 24).pre s
+      cases u <;> arm_frame_sat)
+    (FrameAbi.fns' (FrameAbi.consts _ _ (by decide)) _ _) (by cases u <;> decide)
 
-/-- `vg_ec_p256_compress_public_key`. -/
-theorem compressP256 :
-    VerifiedScrubbed target Impl.EcKey.Arm.Fn.compressP256
-      (Spec.EcKey.P256.inst.compressPublicKeyContract
-        (abi.withConsts (Impl.Ecdsa.Arm.p256With false).constsK) 8) 32 :=
-  framedFlat (K := fun n => Spec.EcKey.P256.inst.compressPublicKeyContract (abi.withConsts _) n)
-    (api := Spec.EcKey.P256.inst.compressPublicKeyApi)
-    { code := Proof.EcKey.Compressed.Arm.P256.code
-      verified := Proof.EcKey.Compressed.Arm.P256.verified }
-    P256.Scrub.compress_flat (Proof.EcKey.compress_local _ _)
-
-/-- `vg_ec_p256_compress_public_key_umaal`. -/
-theorem compressP256U :
-    VerifiedScrubbed target Impl.EcKey.Arm.Fn.compressP256U
-      (Spec.EcKey.P256.inst.compressPublicKeyContract
-        (abi.withConsts (Impl.Ecdsa.Arm.p256With true).constsK) 8) 32 :=
-  framedFlat (K := fun n => Spec.EcKey.P256.inst.compressPublicKeyContract (abi.withConsts _) n)
-    (api := Spec.EcKey.P256.inst.compressPublicKeyApi)
-    { code := Proof.EcKey.Compressed.Arm.P256.codeU
-      verified := Proof.EcKey.Compressed.Arm.P256.verifiedU }
-    P256.Scrub.compressU_flat (Proof.EcKey.compress_local _ _)
-
-/-- `vg_ec_p256_decompress_public_key`, given the group law. -/
-theorem decompressP256 (hL : Proof.Weierstrass.Law Spec.P256.curve) :
-    VerifiedScrubbed target Impl.EcKey.Arm.Fn.decompressP256
-      (Spec.EcKey.P256.inst.decompressPublicKeyContract
-        (abi.withConsts (Impl.Ecdsa.Arm.p256With false).constsK) 8) 32 :=
-  framedFlat (K := fun n => Spec.EcKey.P256.inst.decompressPublicKeyContract (abi.withConsts _) n)
-    (api := Spec.EcKey.P256.inst.decompressPublicKeyApi)
-    { code := Proof.EcKey.Compressed.Arm.P256Decompress.code
-      verified := Proof.EcKey.Compressed.Arm.P256Decompress.verified hL }
-    P256.Scrub.decompress_flat (Proof.EcKey.decompress_local _ _)
-
-/-- `vg_ec_p256_decompress_public_key_umaal`, given the group law. -/
-theorem decompressP256U (hL : Proof.Weierstrass.Law Spec.P256.curve) :
-    VerifiedScrubbed target Impl.EcKey.Arm.Fn.decompressP256U
-      (Spec.EcKey.P256.inst.decompressPublicKeyContract
-        (abi.withConsts (Impl.Ecdsa.Arm.p256With true).constsK) 8) 32 :=
-  framedFlat (K := fun n => Spec.EcKey.P256.inst.decompressPublicKeyContract (abi.withConsts _) n)
-    (api := Spec.EcKey.P256.inst.decompressPublicKeyApi)
-    { code := Proof.EcKey.Compressed.Arm.P256Decompress.codeU
-      verified := Proof.EcKey.Compressed.Arm.P256Decompress.verifiedU hL }
-    P256.Scrub.decompressU_flat (Proof.EcKey.decompress_local _ _)
+/-- `vg_ec_p256_decompress_public_key`, or with `u` its `_umaal` variant, given the group law. -/
+theorem decompressP256 (hL : Proof.Weierstrass.Law Spec.P256.curve) (u : Bool) :
+    VerifiedScrubbed target (Impl.EcKey.Arm.Fn.decompressP256 u)
+      (Spec.EcKey.P256.inst.decompressPublicKeyContract ((abi.withConsts (Impl.Ecdsa.Arm.p256With u).constsK).withFns
+          (Impl.Ecdsa.Arm.p256With u).fieldFns) 32) 32 :=
+  framedSlots (K := fun n => Spec.EcKey.P256.inst.decompressPublicKeyContract ((abi.withConsts
+      (Impl.Ecdsa.Arm.p256With u).constsK).withFns (Impl.Ecdsa.Arm.p256With u).fieldFns) n)
+    (Proof.EcKey.decompress_local _ _)
+    (Verified.withFns _ _ (by cases u; exacts [Proof.EcKey.Compressed.Arm.P256Decompress.verified hL,
+        Proof.EcKey.Compressed.Arm.P256Decompress.verifiedU hL]))
+    (P256.Scrub.decompress_flat u)
+    (by
+      change ∃ s, (Spec.EcKey.P256.inst.decompressPublicKeyContract (abi.withConsts (Impl.Ecdsa.Arm.p256With
+          u).constsK) 32).pre s
+      cases u <;> arm_frame_sat)
+    (by
+      change ∃ s, (Spec.EcKey.P256.inst.decompressPublicKeyContract (abi.withConsts (Impl.Ecdsa.Arm.p256With
+          u).constsK) 24).pre s
+      cases u <;> arm_frame_sat)
+    (FrameAbi.fns' (FrameAbi.consts _ _ (by decide)) _ _) (by cases u <;> decide)
 
 end VG.Proof.EcKey.Arm.Fn

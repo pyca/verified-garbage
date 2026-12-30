@@ -233,6 +233,8 @@ def secp256k1CombCurveWith (hL : Weierstrass.Law Spec.Secp256k1.curve) (u : Bool
   coreN := if u then "vg_ecdsa_secp256k1_sign_k" ++ "_umaal" else "vg_ecdsa_secp256k1_sign_k"
   coreConsts := combSignK u
   coreC := Impl.Ecdsa.Arm.signSecp256k1CombWith u
+  coreFns := []
+  coreExtra := 0
   coreX := by
     intro s hs
     obtain ⟨tr,t,exec,keep,post⟩ := combSign_ok hL (u := u) (comb_core_pre hs)

@@ -16,456 +16,50 @@
 /// * `scratch` must be valid for reads and writes of 8192 bytes.
 /// * The contents of `scratch` on return are unspecified; the caller may reuse or destroy them.
 /// * `out` and `scratch` must not overlap each other or `public` (distinct Rust objects never do).
-/// * None of `out`, `public` and `scratch` may overlap the 8 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `public` and `scratch` may overlap the 32 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ec_p256_compress_public_key(out: *mut [u8; 33], public: *const [u8; 65], scratch: *mut [u64; 1024]) -> u32 {
     core::arch::naked_asm!(
         r"push {{r11, lr}}
 add r11, sp, #0
-mov r12, r2
-str r4, [r12, #0]
-str r5, [r12, #4]
-str r6, [r12, #8]
-str r7, [r12, #12]
-str r8, [r12, #16]
-str r9, [r12, #20]
-str r10, [r12, #24]
-str lr, [r12, #32]
-str r0, [r12, #36]
-ldr r4, [r1, #28]
-rev r4, r4
-str r4, [r12, #1056]
-ldr r4, [r1, #24]
-rev r4, r4
-str r4, [r12, #1060]
-ldr r4, [r1, #20]
-rev r4, r4
-str r4, [r12, #1064]
-ldr r4, [r1, #16]
-rev r4, r4
-str r4, [r12, #1068]
-ldr r4, [r1, #12]
-rev r4, r4
-str r4, [r12, #1072]
-ldr r4, [r1, #8]
-rev r4, r4
-str r4, [r12, #1076]
-ldr r4, [r1, #4]
-rev r4, r4
-str r4, [r12, #1080]
-ldr r4, [r1, #0]
-rev r4, r4
-str r4, [r12, #1084]
-ldr r4, [r1, #28]
-rev r4, r4
-str r4, [r12, #1088]
-ldr r4, [r1, #24]
-rev r4, r4
-str r4, [r12, #1092]
-ldr r4, [r1, #20]
-rev r4, r4
-str r4, [r12, #1096]
-ldr r4, [r1, #16]
-rev r4, r4
-str r4, [r12, #1100]
-ldr r4, [r1, #12]
-rev r4, r4
-str r4, [r12, #1104]
-ldr r4, [r1, #8]
-rev r4, r4
-str r4, [r12, #1108]
-ldr r4, [r1, #4]
-rev r4, r4
-str r4, [r12, #1112]
-ldr r4, [r1, #0]
-rev r4, r4
-str r4, [r12, #1116]
-ldr r4, [r1, #28]
-rev r4, r4
-str r4, [r12, #1120]
-ldr r4, [r1, #24]
-rev r4, r4
-str r4, [r12, #1124]
-ldr r4, [r1, #20]
-rev r4, r4
-str r4, [r12, #1128]
-ldr r4, [r1, #16]
-rev r4, r4
-str r4, [r12, #1132]
-ldr r4, [r1, #12]
-rev r4, r4
-str r4, [r12, #1136]
-ldr r4, [r1, #8]
-rev r4, r4
-str r4, [r12, #1140]
-ldr r4, [r1, #4]
-rev r4, r4
-str r4, [r12, #1144]
-ldr r4, [r1, #0]
-rev r4, r4
-str r4, [r12, #1148]
-movw lr, #:lower16:({VG_P256_FRAME_CONSTS} - (2f + 2 * (3f - 2f)))
-movt lr, #:upper16:({VG_P256_FRAME_CONSTS} - (2f + 2 * (3f - 2f)))
+sub sp, sp, #24
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+str lr, [r12, #20]
+movw lr, #:lower16:({vg_p256_mul_mod_p} - (2f + 2 * (3f - 2f)))
+movt lr, #:upper16:({vg_p256_mul_mod_p} - (2f + 2 * (3f - 2f)))
 2:
 add lr, pc
 3:
-mov r9, r12
-mov r10, #17
-20:
-sub r10, r10, #1
-ldr r4, [lr, #0]
-ldr r5, [lr, #4]
-str r4, [r9, #64]
-str r5, [r9, #68]
-ldr r4, [lr, #8]
-ldr r5, [lr, #12]
-str r4, [r9, #72]
-str r5, [r9, #76]
-ldr r4, [lr, #16]
-ldr r5, [lr, #20]
-str r4, [r9, #80]
-str r5, [r9, #84]
-ldr r4, [lr, #24]
-ldr r5, [lr, #28]
-str r4, [r9, #88]
-str r5, [r9, #92]
-add lr, lr, #32
-add r9, r9, #32
-cmp r10, #0
-bne 20b
-mov r4, #0
-sub r4, r4, #1
-str r4, [r12, #1472]
-movw r4, #3
-movt r4, #0
-str r4, [r12, #1312]
-movw r4, #0
-movt r4, #0
-str r4, [r12, #1316]
-movw r4, #65535
-movt r4, #65535
-str r4, [r12, #1320]
-movw r4, #65531
-movt r4, #65535
-str r4, [r12, #1324]
-movw r4, #65534
-movt r4, #65535
-str r4, [r12, #1328]
-movw r4, #65535
-movt r4, #65535
-str r4, [r12, #1332]
-movw r4, #65533
-movt r4, #65535
-str r4, [r12, #1336]
-movw r4, #4
-movt r4, #0
-str r4, [r12, #1340]
-movw r4, #48607
-movt r4, #10692
-str r4, [r12, #1344]
-movw r4, #57186
-movt r4, #55452
-str r4, [r12, #1348]
-movw r4, #12432
-movt r4, #30852
-str r4, [r12, #1352]
-movw r4, #1485
-movt r4, #44272
-str r4, [r12, #1356]
-movw r4, #11990
-movt r4, #63265
-str r4, [r12, #1360]
-movw r4, #8363
-movt r4, #58786
-str r4, [r12, #1364]
-movw r4, #18484
-movt r4, #1159
-str r4, [r12, #1368]
-movw r4, #1565
-movt r4, #56368
-str r4, [r12, #1372]
-add r6, r1, #1
-ldr r4, [r6, #28]
-rev r4, r4
-str r4, [r12, #1120]
-ldr r4, [r6, #24]
-rev r4, r4
-str r4, [r12, #1124]
-ldr r4, [r6, #20]
-rev r4, r4
-str r4, [r12, #1128]
-ldr r4, [r6, #16]
-rev r4, r4
-str r4, [r12, #1132]
-ldr r4, [r6, #12]
-rev r4, r4
-str r4, [r12, #1136]
-ldr r4, [r6, #8]
-rev r4, r4
-str r4, [r12, #1140]
-ldr r4, [r6, #4]
-rev r4, r4
-str r4, [r12, #1144]
-ldr r4, [r6, #0]
-rev r4, r4
-str r4, [r12, #1148]
-add r6, r6, #32
-ldr r4, [r6, #28]
-rev r4, r4
-str r4, [r12, #1216]
-ldr r4, [r6, #24]
-rev r4, r4
-str r4, [r12, #1220]
-ldr r4, [r6, #20]
-rev r4, r4
-str r4, [r12, #1224]
-ldr r4, [r6, #16]
-rev r4, r4
-str r4, [r12, #1228]
-ldr r4, [r6, #12]
-rev r4, r4
-str r4, [r12, #1232]
-ldr r4, [r6, #8]
-rev r4, r4
-str r4, [r12, #1236]
-ldr r4, [r6, #4]
-rev r4, r4
-str r4, [r12, #1240]
-ldr r4, [r6, #0]
-rev r4, r4
-str r4, [r12, #1244]
-ldrb r4, [r1, #0]
-eor r4, r4, #4
-sub r4, r4, #1
-lsr r4, r4, #31
-mov r5, #0
-sub r5, r5, r4
-ldr r4, [r12, #1472]
-and r4, r4, r5
-str r4, [r12, #1472]
-add r9, r12, #0
-mov r0, r12
-bl {vg_ec256_check_lt_p}
-add r9, r12, #96
-mov r0, r12
-bl {vg_ec256_check_lt_p}
-mov r0, r12
-movw r1, #1152
-movw r2, #1120
-movw r3, #1312
-bl {vg_p256_mul_mod_p}
-mov r0, r12
-movw r1, #1184
-movw r2, #1216
-movw r3, #1312
-bl {vg_p256_mul_mod_p}
-mov r0, r12
-movw r1, #1248
-movw r2, #1184
-movw r3, #1184
-bl {vg_p256_mul_mod_p}
-mov r0, r12
-movw r1, #1376
-movw r2, #1152
-movw r3, #1152
-bl {vg_p256_mul_mod_p}
-mov r0, r12
-movw r1, #1408
-movw r2, #1376
-movw r3, #1152
-bl {vg_p256_mul_mod_p}
-mov r0, r12
-movw r1, #1376
-movw r2, #256
-movw r3, #1152
-bl {vg_p256_mul_mod_p}
-mov r0, r12
-movw r1, #1280
-movw r2, #1408
-movw r3, #1376
-bl {vg_p256_add_mod_p}
-mov r0, r12
-movw r1, #1408
-movw r2, #1280
-movw r3, #1344
-bl {vg_p256_add_mod_p}
-mov r0, r12
-movw r1, #1376
-movw r2, #1248
-movw r3, #1408
-bl {vg_p256_sub_mod_p}
-ldr r5, [r12, #1376]
-ldr r4, [r12, #1380]
-orr r5, r5, r4
-ldr r4, [r12, #1384]
-orr r5, r5, r4
-ldr r4, [r12, #1388]
-orr r5, r5, r4
-ldr r4, [r12, #1392]
-orr r5, r5, r4
-ldr r4, [r12, #1396]
-orr r5, r5, r4
-ldr r4, [r12, #1400]
-orr r5, r5, r4
-ldr r4, [r12, #1404]
-orr r5, r5, r4
-mov r4, #0
-sub r4, r4, r5
-orr r4, r4, r5
-lsr r4, r4, #31
-mov r5, #0
-sub r5, r5, r4
-mov r4, #0
-sub r5, r4, r5
-sub r5, r5, #1
-ldr r4, [r12, #1472]
-and r4, r4, r5
-str r4, [r12, #1472]
-ldr r10, [r12, #1472]
-ldr r4, [r12, #320]
-ldr r5, [r12, #1152]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1280]
-ldr r4, [r12, #324]
-ldr r5, [r12, #1156]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1284]
-ldr r4, [r12, #328]
-ldr r5, [r12, #1160]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1288]
-ldr r4, [r12, #332]
-ldr r5, [r12, #1164]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1292]
-ldr r4, [r12, #336]
-ldr r5, [r12, #1168]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1296]
-ldr r4, [r12, #340]
-ldr r5, [r12, #1172]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1300]
-ldr r4, [r12, #344]
-ldr r5, [r12, #1176]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1304]
-ldr r4, [r12, #348]
-ldr r5, [r12, #1180]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1308]
-ldr r4, [r12, #352]
-ldr r5, [r12, #1184]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1440]
-ldr r4, [r12, #356]
-ldr r5, [r12, #1188]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1444]
-ldr r4, [r12, #360]
-ldr r5, [r12, #1192]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1448]
-ldr r4, [r12, #364]
-ldr r5, [r12, #1196]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1452]
-ldr r4, [r12, #368]
-ldr r5, [r12, #1200]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1456]
-ldr r4, [r12, #372]
-ldr r5, [r12, #1204]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1460]
-ldr r4, [r12, #376]
-ldr r5, [r12, #1208]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1464]
-ldr r4, [r12, #380]
-ldr r5, [r12, #1212]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1468]
-ldr lr, [r12, #36]
-ldr r10, [r12, #1472]
-ldr r4, [r12, #1216]
-and r4, r4, #1
-orr r4, r4, #2
-and r4, r4, r10
-strb r4, [lr, #0]
-ldr r4, [r12, #1120]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #29]
-ldr r4, [r12, #1124]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #25]
-ldr r4, [r12, #1128]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #21]
-ldr r4, [r12, #1132]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #17]
-ldr r4, [r12, #1136]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #13]
-ldr r4, [r12, #1140]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #9]
-ldr r4, [r12, #1144]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #5]
-ldr r4, [r12, #1148]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #1]
-and r0, r10, #1
-ldr r4, [r12, #0]
-ldr r5, [r12, #4]
-ldr r6, [r12, #8]
-ldr r7, [r12, #12]
-ldr r8, [r12, #16]
-ldr r9, [r12, #20]
-ldr r10, [r12, #24]
-ldr lr, [r12, #32]
+str lr, [r12, #8]
+movw lr, #:lower16:({vg_p256_add_mod_p} - (2f + 2 * (3f - 2f)))
+movt lr, #:upper16:({vg_p256_add_mod_p} - (2f + 2 * (3f - 2f)))
+2:
+add lr, pc
+3:
+str lr, [r12, #12]
+movw lr, #:lower16:({vg_p256_sub_mod_p} - (2f + 2 * (3f - 2f)))
+movt lr, #:upper16:({vg_p256_sub_mod_p} - (2f + 2 * (3f - 2f)))
+2:
+add lr, pc
+3:
+str lr, [r12, #16]
+bl {vg_ec_p256_compress_public_key_core}
+ldr lr, [sp, #20]
+add sp, sp, #24
+sub sp, sp, #24
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+mov r2, #0
+str r2, [r12, #0]
+str r2, [r12, #4]
+str r2, [r12, #8]
+str r2, [r12, #12]
+str r2, [r12, #16]
+str r2, [r12, #20]
+add sp, sp, #24
 mov r1, #0
 mov r2, #0
 mov r3, #0
@@ -474,11 +68,10 @@ cmp r2, r2
 ldr r11, [sp], #8
 bx lr
 .p2align 6",
-        vg_ec256_check_lt_p = sym super::ec_brainpoolp224r1_compressed::vg_ec256_check_lt_p::vg_ec256_check_lt_p,
+        vg_ec_p256_compress_public_key_core = sym super::ec_p256::vg_ec_p256_compress_public_key_core::vg_ec_p256_compress_public_key_core,
         vg_p256_mul_mod_p = sym super::ec_p256::vg_p256_mul_mod_p::vg_p256_mul_mod_p,
         vg_p256_add_mod_p = sym super::ec_p256::vg_p256_add_mod_p::vg_p256_add_mod_p,
         vg_p256_sub_mod_p = sym super::ec_p256::vg_p256_sub_mod_p::vg_p256_sub_mod_p,
-        VG_P256_FRAME_CONSTS = sym super::consts::VG_P256_FRAME_CONSTS,
     )
 }
 
@@ -495,694 +88,50 @@ bx lr
 /// * `scratch` must be valid for reads and writes of 8192 bytes.
 /// * The contents of `scratch` on return are unspecified; the caller may reuse or destroy them.
 /// * `out` and `scratch` must not overlap each other or `public` (distinct Rust objects never do).
-/// * None of `out`, `public` and `scratch` may overlap the 8 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `public` and `scratch` may overlap the 32 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ec_p256_decompress_public_key(out: *mut [u8; 65], public: *const [u8; 33], scratch: *mut [u64; 1024]) -> u32 {
     core::arch::naked_asm!(
         r"push {{r11, lr}}
 add r11, sp, #0
-mov r12, r2
-str r4, [r12, #0]
-str r5, [r12, #4]
-str r6, [r12, #8]
-str r7, [r12, #12]
-str r8, [r12, #16]
-str r9, [r12, #20]
-str r10, [r12, #24]
-str lr, [r12, #32]
-str r0, [r12, #36]
-ldr r4, [r1, #28]
-rev r4, r4
-str r4, [r12, #1056]
-ldr r4, [r1, #24]
-rev r4, r4
-str r4, [r12, #1060]
-ldr r4, [r1, #20]
-rev r4, r4
-str r4, [r12, #1064]
-ldr r4, [r1, #16]
-rev r4, r4
-str r4, [r12, #1068]
-ldr r4, [r1, #12]
-rev r4, r4
-str r4, [r12, #1072]
-ldr r4, [r1, #8]
-rev r4, r4
-str r4, [r12, #1076]
-ldr r4, [r1, #4]
-rev r4, r4
-str r4, [r12, #1080]
-ldr r4, [r1, #0]
-rev r4, r4
-str r4, [r12, #1084]
-ldr r4, [r1, #28]
-rev r4, r4
-str r4, [r12, #1088]
-ldr r4, [r1, #24]
-rev r4, r4
-str r4, [r12, #1092]
-ldr r4, [r1, #20]
-rev r4, r4
-str r4, [r12, #1096]
-ldr r4, [r1, #16]
-rev r4, r4
-str r4, [r12, #1100]
-ldr r4, [r1, #12]
-rev r4, r4
-str r4, [r12, #1104]
-ldr r4, [r1, #8]
-rev r4, r4
-str r4, [r12, #1108]
-ldr r4, [r1, #4]
-rev r4, r4
-str r4, [r12, #1112]
-ldr r4, [r1, #0]
-rev r4, r4
-str r4, [r12, #1116]
-ldr r4, [r1, #28]
-rev r4, r4
-str r4, [r12, #1120]
-ldr r4, [r1, #24]
-rev r4, r4
-str r4, [r12, #1124]
-ldr r4, [r1, #20]
-rev r4, r4
-str r4, [r12, #1128]
-ldr r4, [r1, #16]
-rev r4, r4
-str r4, [r12, #1132]
-ldr r4, [r1, #12]
-rev r4, r4
-str r4, [r12, #1136]
-ldr r4, [r1, #8]
-rev r4, r4
-str r4, [r12, #1140]
-ldr r4, [r1, #4]
-rev r4, r4
-str r4, [r12, #1144]
-ldr r4, [r1, #0]
-rev r4, r4
-str r4, [r12, #1148]
-movw lr, #:lower16:({VG_P256_FRAME_CONSTS} - (2f + 2 * (3f - 2f)))
-movt lr, #:upper16:({VG_P256_FRAME_CONSTS} - (2f + 2 * (3f - 2f)))
+sub sp, sp, #24
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+str lr, [r12, #20]
+movw lr, #:lower16:({vg_p256_mul_mod_p} - (2f + 2 * (3f - 2f)))
+movt lr, #:upper16:({vg_p256_mul_mod_p} - (2f + 2 * (3f - 2f)))
 2:
 add lr, pc
 3:
-mov r9, r12
-mov r10, #17
-20:
-sub r10, r10, #1
-ldr r4, [lr, #0]
-ldr r5, [lr, #4]
-str r4, [r9, #64]
-str r5, [r9, #68]
-ldr r4, [lr, #8]
-ldr r5, [lr, #12]
-str r4, [r9, #72]
-str r5, [r9, #76]
-ldr r4, [lr, #16]
-ldr r5, [lr, #20]
-str r4, [r9, #80]
-str r5, [r9, #84]
-ldr r4, [lr, #24]
-ldr r5, [lr, #28]
-str r4, [r9, #88]
-str r5, [r9, #92]
-add lr, lr, #32
-add r9, r9, #32
-cmp r10, #0
-bne 20b
-mov r4, #0
-sub r4, r4, #1
-str r4, [r12, #1472]
-movw r4, #3
-movt r4, #0
-str r4, [r12, #1312]
-movw r4, #0
-movt r4, #0
-str r4, [r12, #1316]
-movw r4, #65535
-movt r4, #65535
-str r4, [r12, #1320]
-movw r4, #65531
-movt r4, #65535
-str r4, [r12, #1324]
-movw r4, #65534
-movt r4, #65535
-str r4, [r12, #1328]
-movw r4, #65535
-movt r4, #65535
-str r4, [r12, #1332]
-movw r4, #65533
-movt r4, #65535
-str r4, [r12, #1336]
-movw r4, #4
-movt r4, #0
-str r4, [r12, #1340]
-movw r4, #48607
-movt r4, #10692
-str r4, [r12, #1344]
-movw r4, #57186
-movt r4, #55452
-str r4, [r12, #1348]
-movw r4, #12432
-movt r4, #30852
-str r4, [r12, #1352]
-movw r4, #1485
-movt r4, #44272
-str r4, [r12, #1356]
-movw r4, #11990
-movt r4, #63265
-str r4, [r12, #1360]
-movw r4, #8363
-movt r4, #58786
-str r4, [r12, #1364]
-movw r4, #18484
-movt r4, #1159
-str r4, [r12, #1368]
-movw r4, #1565
-movt r4, #56368
-str r4, [r12, #1372]
-add r6, r1, #1
-ldr r4, [r6, #28]
-rev r4, r4
-str r4, [r12, #1120]
-ldr r4, [r6, #24]
-rev r4, r4
-str r4, [r12, #1124]
-ldr r4, [r6, #20]
-rev r4, r4
-str r4, [r12, #1128]
-ldr r4, [r6, #16]
-rev r4, r4
-str r4, [r12, #1132]
-ldr r4, [r6, #12]
-rev r4, r4
-str r4, [r12, #1136]
-ldr r4, [r6, #8]
-rev r4, r4
-str r4, [r12, #1140]
-ldr r4, [r6, #4]
-rev r4, r4
-str r4, [r12, #1144]
-ldr r4, [r6, #0]
-rev r4, r4
-str r4, [r12, #1148]
-ldrb r4, [r1, #0]
-str r4, [r12, #1088]
-orr r4, r4, #1
-eor r4, r4, #3
-sub r4, r4, #1
-lsr r4, r4, #31
-mov r5, #0
-sub r5, r5, r4
-ldr r4, [r12, #1472]
-and r4, r4, r5
-str r4, [r12, #1472]
-movw r6, #65535
-mov r3, #1
-ldr r7, [r12, #1120]
-ldr r8, [r12, #64]
-and r4, r7, r6
-and r5, r8, r6
-add r4, r4, r6
-sub r4, r4, r5
-add r4, r4, r3
-lsr r3, r4, #16
-lsr r4, r7, #16
-lsr r5, r8, #16
-add r4, r4, r6
-sub r4, r4, r5
-add r4, r4, r3
-lsr r3, r4, #16
-ldr r7, [r12, #1124]
-ldr r8, [r12, #68]
-and r4, r7, r6
-and r5, r8, r6
-add r4, r4, r6
-sub r4, r4, r5
-add r4, r4, r3
-lsr r3, r4, #16
-lsr r4, r7, #16
-lsr r5, r8, #16
-add r4, r4, r6
-sub r4, r4, r5
-add r4, r4, r3
-lsr r3, r4, #16
-ldr r7, [r12, #1128]
-ldr r8, [r12, #72]
-and r4, r7, r6
-and r5, r8, r6
-add r4, r4, r6
-sub r4, r4, r5
-add r4, r4, r3
-lsr r3, r4, #16
-lsr r4, r7, #16
-lsr r5, r8, #16
-add r4, r4, r6
-sub r4, r4, r5
-add r4, r4, r3
-lsr r3, r4, #16
-ldr r7, [r12, #1132]
-ldr r8, [r12, #76]
-and r4, r7, r6
-and r5, r8, r6
-add r4, r4, r6
-sub r4, r4, r5
-add r4, r4, r3
-lsr r3, r4, #16
-lsr r4, r7, #16
-lsr r5, r8, #16
-add r4, r4, r6
-sub r4, r4, r5
-add r4, r4, r3
-lsr r3, r4, #16
-ldr r7, [r12, #1136]
-ldr r8, [r12, #80]
-and r4, r7, r6
-and r5, r8, r6
-add r4, r4, r6
-sub r4, r4, r5
-add r4, r4, r3
-lsr r3, r4, #16
-lsr r4, r7, #16
-lsr r5, r8, #16
-add r4, r4, r6
-sub r4, r4, r5
-add r4, r4, r3
-lsr r3, r4, #16
-ldr r7, [r12, #1140]
-ldr r8, [r12, #84]
-and r4, r7, r6
-and r5, r8, r6
-add r4, r4, r6
-sub r4, r4, r5
-add r4, r4, r3
-lsr r3, r4, #16
-lsr r4, r7, #16
-lsr r5, r8, #16
-add r4, r4, r6
-sub r4, r4, r5
-add r4, r4, r3
-lsr r3, r4, #16
-ldr r7, [r12, #1144]
-ldr r8, [r12, #88]
-and r4, r7, r6
-and r5, r8, r6
-add r4, r4, r6
-sub r4, r4, r5
-add r4, r4, r3
-lsr r3, r4, #16
-lsr r4, r7, #16
-lsr r5, r8, #16
-add r4, r4, r6
-sub r4, r4, r5
-add r4, r4, r3
-lsr r3, r4, #16
-ldr r7, [r12, #1148]
-ldr r8, [r12, #92]
-and r4, r7, r6
-and r5, r8, r6
-add r4, r4, r6
-sub r4, r4, r5
-add r4, r4, r3
-lsr r3, r4, #16
-lsr r4, r7, #16
-lsr r5, r8, #16
-add r4, r4, r6
-sub r4, r4, r5
-add r4, r4, r3
-lsr r3, r4, #16
-sub r5, r3, #1
-ldr r4, [r12, #1472]
-and r4, r4, r5
-str r4, [r12, #1472]
-mov r0, r12
-movw r1, #1152
-movw r2, #1120
-movw r3, #1312
-bl {vg_p256_mul_mod_p}
-mov r0, r12
-movw r1, #1376
-movw r2, #1152
-movw r3, #1152
-bl {vg_p256_mul_mod_p}
-mov r0, r12
-movw r1, #1408
-movw r2, #1376
-movw r3, #1152
-bl {vg_p256_mul_mod_p}
-mov r0, r12
-movw r1, #1376
-movw r2, #256
-movw r3, #1152
-bl {vg_p256_mul_mod_p}
-mov r0, r12
-movw r1, #1280
-movw r2, #1408
-movw r3, #1376
-bl {vg_p256_add_mod_p}
-mov r0, r12
-movw r1, #1408
-movw r2, #1280
-movw r3, #1344
-bl {vg_p256_add_mod_p}
-movw r4, #0
-movt r4, #0
-str r4, [r12, #448]
-movw r4, #0
-movt r4, #0
-str r4, [r12, #452]
-movw r4, #0
-movt r4, #16384
-str r4, [r12, #456]
-movw r4, #0
-movt r4, #0
-str r4, [r12, #460]
-movw r4, #0
-movt r4, #0
-str r4, [r12, #464]
-movw r4, #0
-movt r4, #16384
-str r4, [r12, #468]
-movw r4, #0
-movt r4, #49152
-str r4, [r12, #472]
-movw r4, #65535
-movt r4, #16383
-str r4, [r12, #476]
-mov r10, #32
-21:
-sub r10, r10, #1
-add r4, r12, r10
-ldrb r4, [r4, #448]
-add r5, r12, r10, lsl #3
-add r5, r5, #4096
-and r7, r4, #1
-strb r7, [r5, #512]
-lsr r7, r4, #1
-and r7, r7, #1
-strb r7, [r5, #513]
-lsr r7, r4, #2
-and r7, r7, #1
-strb r7, [r5, #514]
-lsr r7, r4, #3
-and r7, r7, #1
-strb r7, [r5, #515]
-lsr r7, r4, #4
-and r7, r7, #1
-strb r7, [r5, #516]
-lsr r7, r4, #5
-and r7, r7, #1
-strb r7, [r5, #517]
-lsr r7, r4, #6
-and r7, r7, #1
-strb r7, [r5, #518]
-lsr r7, r4, #7
-and r7, r7, #1
-strb r7, [r5, #519]
-cmp r10, #0
-bne 21b
-ldr r4, [r12, #224]
-str r4, [r12, #992]
-ldr r4, [r12, #228]
-str r4, [r12, #996]
-ldr r4, [r12, #232]
-str r4, [r12, #1000]
-ldr r4, [r12, #236]
-str r4, [r12, #1004]
-ldr r4, [r12, #240]
-str r4, [r12, #1008]
-ldr r4, [r12, #244]
-str r4, [r12, #1012]
-ldr r4, [r12, #248]
-str r4, [r12, #1016]
-ldr r4, [r12, #252]
-str r4, [r12, #1020]
-mov r10, #256
-22:
-sub r10, r10, #1
-mov r0, r12
-movw r1, #992
-movw r2, #992
-movw r3, #992
-bl {vg_p256_mul_mod_p}
-mov r0, r12
-movw r1, #1024
-movw r2, #992
-movw r3, #1408
-bl {vg_p256_mul_mod_p}
-add r4, r12, r10
-add r4, r4, #4096
-ldrb r4, [r4, #512]
-mov r5, #0
-sub lr, r5, r4
-ldr r4, [r12, #992]
-ldr r5, [r12, #1024]
-eor r5, r5, r4
-and r5, r5, lr
-eor r4, r4, r5
-str r4, [r12, #992]
-ldr r4, [r12, #996]
-ldr r5, [r12, #1028]
-eor r5, r5, r4
-and r5, r5, lr
-eor r4, r4, r5
-str r4, [r12, #996]
-ldr r4, [r12, #1000]
-ldr r5, [r12, #1032]
-eor r5, r5, r4
-and r5, r5, lr
-eor r4, r4, r5
-str r4, [r12, #1000]
-ldr r4, [r12, #1004]
-ldr r5, [r12, #1036]
-eor r5, r5, r4
-and r5, r5, lr
-eor r4, r4, r5
-str r4, [r12, #1004]
-ldr r4, [r12, #1008]
-ldr r5, [r12, #1040]
-eor r5, r5, r4
-and r5, r5, lr
-eor r4, r4, r5
-str r4, [r12, #1008]
-ldr r4, [r12, #1012]
-ldr r5, [r12, #1044]
-eor r5, r5, r4
-and r5, r5, lr
-eor r4, r4, r5
-str r4, [r12, #1012]
-ldr r4, [r12, #1016]
-ldr r5, [r12, #1048]
-eor r5, r5, r4
-and r5, r5, lr
-eor r4, r4, r5
-str r4, [r12, #1016]
-ldr r4, [r12, #1020]
-ldr r5, [r12, #1052]
-eor r5, r5, r4
-and r5, r5, lr
-eor r4, r4, r5
-str r4, [r12, #1020]
-cmp r10, #0
-bne 22b
-mov r0, r12
-movw r1, #1216
-movw r2, #992
-movw r3, #192
-bl {vg_p256_mul_mod_p}
-mov r0, r12
-movw r1, #1248
-movw r2, #160
-movw r3, #1216
-bl {vg_p256_sub_mod_p}
-ldr r4, [r12, #1216]
-ldr r5, [r12, #1088]
-eor r5, r5, r4
-and r5, r5, #1
-mov r4, #0
-sub lr, r4, r5
-ldr r4, [r12, #1216]
-ldr r5, [r12, #1248]
-eor r5, r5, r4
-and r5, r5, lr
-eor r4, r4, r5
-str r4, [r12, #1216]
-ldr r4, [r12, #1220]
-ldr r5, [r12, #1252]
-eor r5, r5, r4
-and r5, r5, lr
-eor r4, r4, r5
-str r4, [r12, #1220]
-ldr r4, [r12, #1224]
-ldr r5, [r12, #1256]
-eor r5, r5, r4
-and r5, r5, lr
-eor r4, r4, r5
-str r4, [r12, #1224]
-ldr r4, [r12, #1228]
-ldr r5, [r12, #1260]
-eor r5, r5, r4
-and r5, r5, lr
-eor r4, r4, r5
-str r4, [r12, #1228]
-ldr r4, [r12, #1232]
-ldr r5, [r12, #1264]
-eor r5, r5, r4
-and r5, r5, lr
-eor r4, r4, r5
-str r4, [r12, #1232]
-ldr r4, [r12, #1236]
-ldr r5, [r12, #1268]
-eor r5, r5, r4
-and r5, r5, lr
-eor r4, r4, r5
-str r4, [r12, #1236]
-ldr r4, [r12, #1240]
-ldr r5, [r12, #1272]
-eor r5, r5, r4
-and r5, r5, lr
-eor r4, r4, r5
-str r4, [r12, #1240]
-ldr r4, [r12, #1244]
-ldr r5, [r12, #1276]
-eor r5, r5, r4
-and r5, r5, lr
-eor r4, r4, r5
-str r4, [r12, #1244]
-mov r0, r12
-movw r1, #1184
-movw r2, #1216
-movw r3, #1312
-bl {vg_p256_mul_mod_p}
-mov r0, r12
-movw r1, #1376
-movw r2, #1184
-movw r3, #1184
-bl {vg_p256_mul_mod_p}
-mov r0, r12
-movw r1, #1280
-movw r2, #1376
-movw r3, #1408
-bl {vg_p256_sub_mod_p}
-ldr r5, [r12, #1280]
-ldr r4, [r12, #1284]
-orr r5, r5, r4
-ldr r4, [r12, #1288]
-orr r5, r5, r4
-ldr r4, [r12, #1292]
-orr r5, r5, r4
-ldr r4, [r12, #1296]
-orr r5, r5, r4
-ldr r4, [r12, #1300]
-orr r5, r5, r4
-ldr r4, [r12, #1304]
-orr r5, r5, r4
-ldr r4, [r12, #1308]
-orr r5, r5, r4
-mov r4, #0
-sub r4, r4, r5
-orr r4, r4, r5
-lsr r4, r4, #31
-mov r5, #0
-sub r5, r5, r4
-mov r4, #0
-sub r5, r4, r5
-sub r5, r5, #1
-ldr r4, [r12, #1472]
-and r4, r4, r5
-str r4, [r12, #1472]
-ldr r4, [r12, #1216]
-ldr r5, [r12, #1088]
-eor r5, r5, r4
-and r5, r5, #1
-mov r4, #0
-sub lr, r4, r5
-add r5, lr, #1
-mov r4, #0
-sub r5, r4, r5
-ldr r4, [r12, #1472]
-and r4, r4, r5
-str r4, [r12, #1472]
-ldr lr, [r12, #36]
-ldr r10, [r12, #1472]
-mov r4, #4
-and r4, r4, r10
-strb r4, [lr, #0]
-ldr r4, [r12, #1120]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #29]
-ldr r4, [r12, #1124]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #25]
-ldr r4, [r12, #1128]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #21]
-ldr r4, [r12, #1132]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #17]
-ldr r4, [r12, #1136]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #13]
-ldr r4, [r12, #1140]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #9]
-ldr r4, [r12, #1144]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #5]
-ldr r4, [r12, #1148]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #1]
-ldr r4, [r12, #1216]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #61]
-ldr r4, [r12, #1220]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #57]
-ldr r4, [r12, #1224]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #53]
-ldr r4, [r12, #1228]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #49]
-ldr r4, [r12, #1232]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #45]
-ldr r4, [r12, #1236]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #41]
-ldr r4, [r12, #1240]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #37]
-ldr r4, [r12, #1244]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #33]
-and r0, r10, #1
-ldr r4, [r12, #0]
-ldr r5, [r12, #4]
-ldr r6, [r12, #8]
-ldr r7, [r12, #12]
-ldr r8, [r12, #16]
-ldr r9, [r12, #20]
-ldr r10, [r12, #24]
-ldr lr, [r12, #32]
+str lr, [r12, #8]
+movw lr, #:lower16:({vg_p256_add_mod_p} - (2f + 2 * (3f - 2f)))
+movt lr, #:upper16:({vg_p256_add_mod_p} - (2f + 2 * (3f - 2f)))
+2:
+add lr, pc
+3:
+str lr, [r12, #12]
+movw lr, #:lower16:({vg_p256_sub_mod_p} - (2f + 2 * (3f - 2f)))
+movt lr, #:upper16:({vg_p256_sub_mod_p} - (2f + 2 * (3f - 2f)))
+2:
+add lr, pc
+3:
+str lr, [r12, #16]
+bl {vg_ec_p256_decompress_public_key_core}
+ldr lr, [sp, #20]
+add sp, sp, #24
+sub sp, sp, #24
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+mov r2, #0
+str r2, [r12, #0]
+str r2, [r12, #4]
+str r2, [r12, #8]
+str r2, [r12, #12]
+str r2, [r12, #16]
+str r2, [r12, #20]
+add sp, sp, #24
 mov r1, #0
 mov r2, #0
 mov r3, #0
@@ -1191,10 +140,10 @@ cmp r2, r2
 ldr r11, [sp], #8
 bx lr
 .p2align 6",
+        vg_ec_p256_decompress_public_key_core = sym super::ec_p256::vg_ec_p256_decompress_public_key_core::vg_ec_p256_decompress_public_key_core,
         vg_p256_mul_mod_p = sym super::ec_p256::vg_p256_mul_mod_p::vg_p256_mul_mod_p,
         vg_p256_add_mod_p = sym super::ec_p256::vg_p256_add_mod_p::vg_p256_add_mod_p,
         vg_p256_sub_mod_p = sym super::ec_p256::vg_p256_sub_mod_p::vg_p256_sub_mod_p,
-        VG_P256_FRAME_CONSTS = sym super::consts::VG_P256_FRAME_CONSTS,
     )
 }
 
@@ -1215,7 +164,7 @@ pub const VG_EC_P256_COMPRESS_PUBLIC_KEY_UMAAL_FEATURES: verified_garbage_cpu::F
 /// * `scratch` must be valid for reads and writes of 8192 bytes.
 /// * The contents of `scratch` on return are unspecified; the caller may reuse or destroy them.
 /// * `out` and `scratch` must not overlap each other or `public` (distinct Rust objects never do).
-/// * None of `out`, `public` and `scratch` may overlap the 8 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `public` and `scratch` may overlap the 32 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `umaal` target feature.
 #[cfg(any(target_os = "linux", target_os = "android", target_os = "freebsd", target_os = "netbsd", target_os = "openbsd"))]
 #[unsafe(naked)]
@@ -1223,450 +172,44 @@ pub(crate) unsafe extern "C" fn vg_ec_p256_compress_public_key_umaal(out: *mut [
     core::arch::naked_asm!(
         r"push {{r11, lr}}
 add r11, sp, #0
-mov r12, r2
-str r4, [r12, #0]
-str r5, [r12, #4]
-str r6, [r12, #8]
-str r7, [r12, #12]
-str r8, [r12, #16]
-str r9, [r12, #20]
-str r10, [r12, #24]
-str lr, [r12, #32]
-str r0, [r12, #36]
-ldr r4, [r1, #28]
-rev r4, r4
-str r4, [r12, #1056]
-ldr r4, [r1, #24]
-rev r4, r4
-str r4, [r12, #1060]
-ldr r4, [r1, #20]
-rev r4, r4
-str r4, [r12, #1064]
-ldr r4, [r1, #16]
-rev r4, r4
-str r4, [r12, #1068]
-ldr r4, [r1, #12]
-rev r4, r4
-str r4, [r12, #1072]
-ldr r4, [r1, #8]
-rev r4, r4
-str r4, [r12, #1076]
-ldr r4, [r1, #4]
-rev r4, r4
-str r4, [r12, #1080]
-ldr r4, [r1, #0]
-rev r4, r4
-str r4, [r12, #1084]
-ldr r4, [r1, #28]
-rev r4, r4
-str r4, [r12, #1088]
-ldr r4, [r1, #24]
-rev r4, r4
-str r4, [r12, #1092]
-ldr r4, [r1, #20]
-rev r4, r4
-str r4, [r12, #1096]
-ldr r4, [r1, #16]
-rev r4, r4
-str r4, [r12, #1100]
-ldr r4, [r1, #12]
-rev r4, r4
-str r4, [r12, #1104]
-ldr r4, [r1, #8]
-rev r4, r4
-str r4, [r12, #1108]
-ldr r4, [r1, #4]
-rev r4, r4
-str r4, [r12, #1112]
-ldr r4, [r1, #0]
-rev r4, r4
-str r4, [r12, #1116]
-ldr r4, [r1, #28]
-rev r4, r4
-str r4, [r12, #1120]
-ldr r4, [r1, #24]
-rev r4, r4
-str r4, [r12, #1124]
-ldr r4, [r1, #20]
-rev r4, r4
-str r4, [r12, #1128]
-ldr r4, [r1, #16]
-rev r4, r4
-str r4, [r12, #1132]
-ldr r4, [r1, #12]
-rev r4, r4
-str r4, [r12, #1136]
-ldr r4, [r1, #8]
-rev r4, r4
-str r4, [r12, #1140]
-ldr r4, [r1, #4]
-rev r4, r4
-str r4, [r12, #1144]
-ldr r4, [r1, #0]
-rev r4, r4
-str r4, [r12, #1148]
-movw lr, #:lower16:({VG_P256_FRAME_CONSTS} - (2f + 2 * (3f - 2f)))
-movt lr, #:upper16:({VG_P256_FRAME_CONSTS} - (2f + 2 * (3f - 2f)))
+sub sp, sp, #24
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+str lr, [r12, #20]
+movw lr, #:lower16:({vg_p256_mul_mod_p_umaal} - (2f + 2 * (3f - 2f)))
+movt lr, #:upper16:({vg_p256_mul_mod_p_umaal} - (2f + 2 * (3f - 2f)))
 2:
 add lr, pc
 3:
-mov r9, r12
-mov r10, #17
-20:
-sub r10, r10, #1
-ldr r4, [lr, #0]
-ldr r5, [lr, #4]
-str r4, [r9, #64]
-str r5, [r9, #68]
-ldr r4, [lr, #8]
-ldr r5, [lr, #12]
-str r4, [r9, #72]
-str r5, [r9, #76]
-ldr r4, [lr, #16]
-ldr r5, [lr, #20]
-str r4, [r9, #80]
-str r5, [r9, #84]
-ldr r4, [lr, #24]
-ldr r5, [lr, #28]
-str r4, [r9, #88]
-str r5, [r9, #92]
-add lr, lr, #32
-add r9, r9, #32
-cmp r10, #0
-bne 20b
-mov r4, #0
-sub r4, r4, #1
-str r4, [r12, #1472]
-movw r4, #3
-movt r4, #0
-str r4, [r12, #1312]
-movw r4, #0
-movt r4, #0
-str r4, [r12, #1316]
-movw r4, #65535
-movt r4, #65535
-str r4, [r12, #1320]
-movw r4, #65531
-movt r4, #65535
-str r4, [r12, #1324]
-movw r4, #65534
-movt r4, #65535
-str r4, [r12, #1328]
-movw r4, #65535
-movt r4, #65535
-str r4, [r12, #1332]
-movw r4, #65533
-movt r4, #65535
-str r4, [r12, #1336]
-movw r4, #4
-movt r4, #0
-str r4, [r12, #1340]
-movw r4, #48607
-movt r4, #10692
-str r4, [r12, #1344]
-movw r4, #57186
-movt r4, #55452
-str r4, [r12, #1348]
-movw r4, #12432
-movt r4, #30852
-str r4, [r12, #1352]
-movw r4, #1485
-movt r4, #44272
-str r4, [r12, #1356]
-movw r4, #11990
-movt r4, #63265
-str r4, [r12, #1360]
-movw r4, #8363
-movt r4, #58786
-str r4, [r12, #1364]
-movw r4, #18484
-movt r4, #1159
-str r4, [r12, #1368]
-movw r4, #1565
-movt r4, #56368
-str r4, [r12, #1372]
-add r6, r1, #1
-ldr r4, [r6, #28]
-rev r4, r4
-str r4, [r12, #1120]
-ldr r4, [r6, #24]
-rev r4, r4
-str r4, [r12, #1124]
-ldr r4, [r6, #20]
-rev r4, r4
-str r4, [r12, #1128]
-ldr r4, [r6, #16]
-rev r4, r4
-str r4, [r12, #1132]
-ldr r4, [r6, #12]
-rev r4, r4
-str r4, [r12, #1136]
-ldr r4, [r6, #8]
-rev r4, r4
-str r4, [r12, #1140]
-ldr r4, [r6, #4]
-rev r4, r4
-str r4, [r12, #1144]
-ldr r4, [r6, #0]
-rev r4, r4
-str r4, [r12, #1148]
-add r6, r6, #32
-ldr r4, [r6, #28]
-rev r4, r4
-str r4, [r12, #1216]
-ldr r4, [r6, #24]
-rev r4, r4
-str r4, [r12, #1220]
-ldr r4, [r6, #20]
-rev r4, r4
-str r4, [r12, #1224]
-ldr r4, [r6, #16]
-rev r4, r4
-str r4, [r12, #1228]
-ldr r4, [r6, #12]
-rev r4, r4
-str r4, [r12, #1232]
-ldr r4, [r6, #8]
-rev r4, r4
-str r4, [r12, #1236]
-ldr r4, [r6, #4]
-rev r4, r4
-str r4, [r12, #1240]
-ldr r4, [r6, #0]
-rev r4, r4
-str r4, [r12, #1244]
-ldrb r4, [r1, #0]
-eor r4, r4, #4
-sub r4, r4, #1
-lsr r4, r4, #31
-mov r5, #0
-sub r5, r5, r4
-ldr r4, [r12, #1472]
-and r4, r4, r5
-str r4, [r12, #1472]
-add r9, r12, #0
-mov r0, r12
-bl {vg_ec256_check_lt_p}
-add r9, r12, #96
-mov r0, r12
-bl {vg_ec256_check_lt_p}
-mov r0, r12
-movw r1, #1152
-movw r2, #1120
-movw r3, #1312
-bl {vg_p256_mul_mod_p_umaal}
-mov r0, r12
-movw r1, #1184
-movw r2, #1216
-movw r3, #1312
-bl {vg_p256_mul_mod_p_umaal}
-mov r0, r12
-movw r1, #1248
-movw r2, #1184
-movw r3, #1184
-bl {vg_p256_mul_mod_p_umaal}
-mov r0, r12
-movw r1, #1376
-movw r2, #1152
-movw r3, #1152
-bl {vg_p256_mul_mod_p_umaal}
-mov r0, r12
-movw r1, #1408
-movw r2, #1376
-movw r3, #1152
-bl {vg_p256_mul_mod_p_umaal}
-mov r0, r12
-movw r1, #1376
-movw r2, #256
-movw r3, #1152
-bl {vg_p256_mul_mod_p_umaal}
-mov r0, r12
-movw r1, #1280
-movw r2, #1408
-movw r3, #1376
-bl {vg_p256_add_mod_p_umaal}
-mov r0, r12
-movw r1, #1408
-movw r2, #1280
-movw r3, #1344
-bl {vg_p256_add_mod_p_umaal}
-mov r0, r12
-movw r1, #1376
-movw r2, #1248
-movw r3, #1408
-bl {vg_p256_sub_mod_p_umaal}
-ldr r5, [r12, #1376]
-ldr r4, [r12, #1380]
-orr r5, r5, r4
-ldr r4, [r12, #1384]
-orr r5, r5, r4
-ldr r4, [r12, #1388]
-orr r5, r5, r4
-ldr r4, [r12, #1392]
-orr r5, r5, r4
-ldr r4, [r12, #1396]
-orr r5, r5, r4
-ldr r4, [r12, #1400]
-orr r5, r5, r4
-ldr r4, [r12, #1404]
-orr r5, r5, r4
-mov r4, #0
-sub r4, r4, r5
-orr r4, r4, r5
-lsr r4, r4, #31
-mov r5, #0
-sub r5, r5, r4
-mov r4, #0
-sub r5, r4, r5
-sub r5, r5, #1
-ldr r4, [r12, #1472]
-and r4, r4, r5
-str r4, [r12, #1472]
-ldr r10, [r12, #1472]
-ldr r4, [r12, #320]
-ldr r5, [r12, #1152]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1280]
-ldr r4, [r12, #324]
-ldr r5, [r12, #1156]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1284]
-ldr r4, [r12, #328]
-ldr r5, [r12, #1160]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1288]
-ldr r4, [r12, #332]
-ldr r5, [r12, #1164]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1292]
-ldr r4, [r12, #336]
-ldr r5, [r12, #1168]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1296]
-ldr r4, [r12, #340]
-ldr r5, [r12, #1172]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1300]
-ldr r4, [r12, #344]
-ldr r5, [r12, #1176]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1304]
-ldr r4, [r12, #348]
-ldr r5, [r12, #1180]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1308]
-ldr r4, [r12, #352]
-ldr r5, [r12, #1184]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1440]
-ldr r4, [r12, #356]
-ldr r5, [r12, #1188]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1444]
-ldr r4, [r12, #360]
-ldr r5, [r12, #1192]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1448]
-ldr r4, [r12, #364]
-ldr r5, [r12, #1196]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1452]
-ldr r4, [r12, #368]
-ldr r5, [r12, #1200]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1456]
-ldr r4, [r12, #372]
-ldr r5, [r12, #1204]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1460]
-ldr r4, [r12, #376]
-ldr r5, [r12, #1208]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1464]
-ldr r4, [r12, #380]
-ldr r5, [r12, #1212]
-eor r5, r5, r4
-and r5, r5, r10
-eor r4, r4, r5
-str r4, [r12, #1468]
-ldr lr, [r12, #36]
-ldr r10, [r12, #1472]
-ldr r4, [r12, #1216]
-and r4, r4, #1
-orr r4, r4, #2
-and r4, r4, r10
-strb r4, [lr, #0]
-ldr r4, [r12, #1120]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #29]
-ldr r4, [r12, #1124]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #25]
-ldr r4, [r12, #1128]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #21]
-ldr r4, [r12, #1132]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #17]
-ldr r4, [r12, #1136]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #13]
-ldr r4, [r12, #1140]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #9]
-ldr r4, [r12, #1144]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #5]
-ldr r4, [r12, #1148]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #1]
-and r0, r10, #1
-ldr r4, [r12, #0]
-ldr r5, [r12, #4]
-ldr r6, [r12, #8]
-ldr r7, [r12, #12]
-ldr r8, [r12, #16]
-ldr r9, [r12, #20]
-ldr r10, [r12, #24]
-ldr lr, [r12, #32]
+str lr, [r12, #8]
+movw lr, #:lower16:({vg_p256_add_mod_p_umaal} - (2f + 2 * (3f - 2f)))
+movt lr, #:upper16:({vg_p256_add_mod_p_umaal} - (2f + 2 * (3f - 2f)))
+2:
+add lr, pc
+3:
+str lr, [r12, #12]
+movw lr, #:lower16:({vg_p256_sub_mod_p_umaal} - (2f + 2 * (3f - 2f)))
+movt lr, #:upper16:({vg_p256_sub_mod_p_umaal} - (2f + 2 * (3f - 2f)))
+2:
+add lr, pc
+3:
+str lr, [r12, #16]
+bl {vg_ec_p256_compress_public_key_core}
+ldr lr, [sp, #20]
+add sp, sp, #24
+sub sp, sp, #24
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+mov r2, #0
+str r2, [r12, #0]
+str r2, [r12, #4]
+str r2, [r12, #8]
+str r2, [r12, #12]
+str r2, [r12, #16]
+str r2, [r12, #20]
+add sp, sp, #24
 mov r1, #0
 mov r2, #0
 mov r3, #0
@@ -1675,11 +218,10 @@ cmp r2, r2
 ldr r11, [sp], #8
 bx lr
 .p2align 6",
-        vg_ec256_check_lt_p = sym super::ec_brainpoolp224r1_compressed::vg_ec256_check_lt_p::vg_ec256_check_lt_p,
+        vg_ec_p256_compress_public_key_core = sym super::ec_p256::vg_ec_p256_compress_public_key_core::vg_ec_p256_compress_public_key_core,
         vg_p256_mul_mod_p_umaal = sym super::ec_p256::vg_p256_mul_mod_p_umaal::vg_p256_mul_mod_p_umaal,
         vg_p256_add_mod_p_umaal = sym super::ec_p256::vg_p256_add_mod_p_umaal::vg_p256_add_mod_p_umaal,
         vg_p256_sub_mod_p_umaal = sym super::ec_p256::vg_p256_sub_mod_p_umaal::vg_p256_sub_mod_p_umaal,
-        VG_P256_FRAME_CONSTS = sym super::consts::VG_P256_FRAME_CONSTS,
     )
 }
 
@@ -1700,7 +242,7 @@ pub const VG_EC_P256_DECOMPRESS_PUBLIC_KEY_UMAAL_FEATURES: verified_garbage_cpu:
 /// * `scratch` must be valid for reads and writes of 8192 bytes.
 /// * The contents of `scratch` on return are unspecified; the caller may reuse or destroy them.
 /// * `out` and `scratch` must not overlap each other or `public` (distinct Rust objects never do).
-/// * None of `out`, `public` and `scratch` may overlap the 8 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `public` and `scratch` may overlap the 32 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `umaal` target feature.
 #[cfg(any(target_os = "linux", target_os = "android", target_os = "freebsd", target_os = "netbsd", target_os = "openbsd"))]
 #[unsafe(naked)]
@@ -1708,688 +250,44 @@ pub(crate) unsafe extern "C" fn vg_ec_p256_decompress_public_key_umaal(out: *mut
     core::arch::naked_asm!(
         r"push {{r11, lr}}
 add r11, sp, #0
-mov r12, r2
-str r4, [r12, #0]
-str r5, [r12, #4]
-str r6, [r12, #8]
-str r7, [r12, #12]
-str r8, [r12, #16]
-str r9, [r12, #20]
-str r10, [r12, #24]
-str lr, [r12, #32]
-str r0, [r12, #36]
-ldr r4, [r1, #28]
-rev r4, r4
-str r4, [r12, #1056]
-ldr r4, [r1, #24]
-rev r4, r4
-str r4, [r12, #1060]
-ldr r4, [r1, #20]
-rev r4, r4
-str r4, [r12, #1064]
-ldr r4, [r1, #16]
-rev r4, r4
-str r4, [r12, #1068]
-ldr r4, [r1, #12]
-rev r4, r4
-str r4, [r12, #1072]
-ldr r4, [r1, #8]
-rev r4, r4
-str r4, [r12, #1076]
-ldr r4, [r1, #4]
-rev r4, r4
-str r4, [r12, #1080]
-ldr r4, [r1, #0]
-rev r4, r4
-str r4, [r12, #1084]
-ldr r4, [r1, #28]
-rev r4, r4
-str r4, [r12, #1088]
-ldr r4, [r1, #24]
-rev r4, r4
-str r4, [r12, #1092]
-ldr r4, [r1, #20]
-rev r4, r4
-str r4, [r12, #1096]
-ldr r4, [r1, #16]
-rev r4, r4
-str r4, [r12, #1100]
-ldr r4, [r1, #12]
-rev r4, r4
-str r4, [r12, #1104]
-ldr r4, [r1, #8]
-rev r4, r4
-str r4, [r12, #1108]
-ldr r4, [r1, #4]
-rev r4, r4
-str r4, [r12, #1112]
-ldr r4, [r1, #0]
-rev r4, r4
-str r4, [r12, #1116]
-ldr r4, [r1, #28]
-rev r4, r4
-str r4, [r12, #1120]
-ldr r4, [r1, #24]
-rev r4, r4
-str r4, [r12, #1124]
-ldr r4, [r1, #20]
-rev r4, r4
-str r4, [r12, #1128]
-ldr r4, [r1, #16]
-rev r4, r4
-str r4, [r12, #1132]
-ldr r4, [r1, #12]
-rev r4, r4
-str r4, [r12, #1136]
-ldr r4, [r1, #8]
-rev r4, r4
-str r4, [r12, #1140]
-ldr r4, [r1, #4]
-rev r4, r4
-str r4, [r12, #1144]
-ldr r4, [r1, #0]
-rev r4, r4
-str r4, [r12, #1148]
-movw lr, #:lower16:({VG_P256_FRAME_CONSTS} - (2f + 2 * (3f - 2f)))
-movt lr, #:upper16:({VG_P256_FRAME_CONSTS} - (2f + 2 * (3f - 2f)))
+sub sp, sp, #24
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+str lr, [r12, #20]
+movw lr, #:lower16:({vg_p256_mul_mod_p_umaal} - (2f + 2 * (3f - 2f)))
+movt lr, #:upper16:({vg_p256_mul_mod_p_umaal} - (2f + 2 * (3f - 2f)))
 2:
 add lr, pc
 3:
-mov r9, r12
-mov r10, #17
-20:
-sub r10, r10, #1
-ldr r4, [lr, #0]
-ldr r5, [lr, #4]
-str r4, [r9, #64]
-str r5, [r9, #68]
-ldr r4, [lr, #8]
-ldr r5, [lr, #12]
-str r4, [r9, #72]
-str r5, [r9, #76]
-ldr r4, [lr, #16]
-ldr r5, [lr, #20]
-str r4, [r9, #80]
-str r5, [r9, #84]
-ldr r4, [lr, #24]
-ldr r5, [lr, #28]
-str r4, [r9, #88]
-str r5, [r9, #92]
-add lr, lr, #32
-add r9, r9, #32
-cmp r10, #0
-bne 20b
-mov r4, #0
-sub r4, r4, #1
-str r4, [r12, #1472]
-movw r4, #3
-movt r4, #0
-str r4, [r12, #1312]
-movw r4, #0
-movt r4, #0
-str r4, [r12, #1316]
-movw r4, #65535
-movt r4, #65535
-str r4, [r12, #1320]
-movw r4, #65531
-movt r4, #65535
-str r4, [r12, #1324]
-movw r4, #65534
-movt r4, #65535
-str r4, [r12, #1328]
-movw r4, #65535
-movt r4, #65535
-str r4, [r12, #1332]
-movw r4, #65533
-movt r4, #65535
-str r4, [r12, #1336]
-movw r4, #4
-movt r4, #0
-str r4, [r12, #1340]
-movw r4, #48607
-movt r4, #10692
-str r4, [r12, #1344]
-movw r4, #57186
-movt r4, #55452
-str r4, [r12, #1348]
-movw r4, #12432
-movt r4, #30852
-str r4, [r12, #1352]
-movw r4, #1485
-movt r4, #44272
-str r4, [r12, #1356]
-movw r4, #11990
-movt r4, #63265
-str r4, [r12, #1360]
-movw r4, #8363
-movt r4, #58786
-str r4, [r12, #1364]
-movw r4, #18484
-movt r4, #1159
-str r4, [r12, #1368]
-movw r4, #1565
-movt r4, #56368
-str r4, [r12, #1372]
-add r6, r1, #1
-ldr r4, [r6, #28]
-rev r4, r4
-str r4, [r12, #1120]
-ldr r4, [r6, #24]
-rev r4, r4
-str r4, [r12, #1124]
-ldr r4, [r6, #20]
-rev r4, r4
-str r4, [r12, #1128]
-ldr r4, [r6, #16]
-rev r4, r4
-str r4, [r12, #1132]
-ldr r4, [r6, #12]
-rev r4, r4
-str r4, [r12, #1136]
-ldr r4, [r6, #8]
-rev r4, r4
-str r4, [r12, #1140]
-ldr r4, [r6, #4]
-rev r4, r4
-str r4, [r12, #1144]
-ldr r4, [r6, #0]
-rev r4, r4
-str r4, [r12, #1148]
-ldrb r4, [r1, #0]
-str r4, [r12, #1088]
-orr r4, r4, #1
-eor r4, r4, #3
-sub r4, r4, #1
-lsr r4, r4, #31
-mov r5, #0
-sub r5, r5, r4
-ldr r4, [r12, #1472]
-and r4, r4, r5
-str r4, [r12, #1472]
-movw r6, #65535
-mov r3, #1
-ldr r7, [r12, #1120]
-ldr r8, [r12, #64]
-and r4, r7, r6
-and r5, r8, r6
-add r4, r4, r6
-sub r4, r4, r5
-add r4, r4, r3
-lsr r3, r4, #16
-lsr r4, r7, #16
-lsr r5, r8, #16
-add r4, r4, r6
-sub r4, r4, r5
-add r4, r4, r3
-lsr r3, r4, #16
-ldr r7, [r12, #1124]
-ldr r8, [r12, #68]
-and r4, r7, r6
-and r5, r8, r6
-add r4, r4, r6
-sub r4, r4, r5
-add r4, r4, r3
-lsr r3, r4, #16
-lsr r4, r7, #16
-lsr r5, r8, #16
-add r4, r4, r6
-sub r4, r4, r5
-add r4, r4, r3
-lsr r3, r4, #16
-ldr r7, [r12, #1128]
-ldr r8, [r12, #72]
-and r4, r7, r6
-and r5, r8, r6
-add r4, r4, r6
-sub r4, r4, r5
-add r4, r4, r3
-lsr r3, r4, #16
-lsr r4, r7, #16
-lsr r5, r8, #16
-add r4, r4, r6
-sub r4, r4, r5
-add r4, r4, r3
-lsr r3, r4, #16
-ldr r7, [r12, #1132]
-ldr r8, [r12, #76]
-and r4, r7, r6
-and r5, r8, r6
-add r4, r4, r6
-sub r4, r4, r5
-add r4, r4, r3
-lsr r3, r4, #16
-lsr r4, r7, #16
-lsr r5, r8, #16
-add r4, r4, r6
-sub r4, r4, r5
-add r4, r4, r3
-lsr r3, r4, #16
-ldr r7, [r12, #1136]
-ldr r8, [r12, #80]
-and r4, r7, r6
-and r5, r8, r6
-add r4, r4, r6
-sub r4, r4, r5
-add r4, r4, r3
-lsr r3, r4, #16
-lsr r4, r7, #16
-lsr r5, r8, #16
-add r4, r4, r6
-sub r4, r4, r5
-add r4, r4, r3
-lsr r3, r4, #16
-ldr r7, [r12, #1140]
-ldr r8, [r12, #84]
-and r4, r7, r6
-and r5, r8, r6
-add r4, r4, r6
-sub r4, r4, r5
-add r4, r4, r3
-lsr r3, r4, #16
-lsr r4, r7, #16
-lsr r5, r8, #16
-add r4, r4, r6
-sub r4, r4, r5
-add r4, r4, r3
-lsr r3, r4, #16
-ldr r7, [r12, #1144]
-ldr r8, [r12, #88]
-and r4, r7, r6
-and r5, r8, r6
-add r4, r4, r6
-sub r4, r4, r5
-add r4, r4, r3
-lsr r3, r4, #16
-lsr r4, r7, #16
-lsr r5, r8, #16
-add r4, r4, r6
-sub r4, r4, r5
-add r4, r4, r3
-lsr r3, r4, #16
-ldr r7, [r12, #1148]
-ldr r8, [r12, #92]
-and r4, r7, r6
-and r5, r8, r6
-add r4, r4, r6
-sub r4, r4, r5
-add r4, r4, r3
-lsr r3, r4, #16
-lsr r4, r7, #16
-lsr r5, r8, #16
-add r4, r4, r6
-sub r4, r4, r5
-add r4, r4, r3
-lsr r3, r4, #16
-sub r5, r3, #1
-ldr r4, [r12, #1472]
-and r4, r4, r5
-str r4, [r12, #1472]
-mov r0, r12
-movw r1, #1152
-movw r2, #1120
-movw r3, #1312
-bl {vg_p256_mul_mod_p_umaal}
-mov r0, r12
-movw r1, #1376
-movw r2, #1152
-movw r3, #1152
-bl {vg_p256_mul_mod_p_umaal}
-mov r0, r12
-movw r1, #1408
-movw r2, #1376
-movw r3, #1152
-bl {vg_p256_mul_mod_p_umaal}
-mov r0, r12
-movw r1, #1376
-movw r2, #256
-movw r3, #1152
-bl {vg_p256_mul_mod_p_umaal}
-mov r0, r12
-movw r1, #1280
-movw r2, #1408
-movw r3, #1376
-bl {vg_p256_add_mod_p_umaal}
-mov r0, r12
-movw r1, #1408
-movw r2, #1280
-movw r3, #1344
-bl {vg_p256_add_mod_p_umaal}
-movw r4, #0
-movt r4, #0
-str r4, [r12, #448]
-movw r4, #0
-movt r4, #0
-str r4, [r12, #452]
-movw r4, #0
-movt r4, #16384
-str r4, [r12, #456]
-movw r4, #0
-movt r4, #0
-str r4, [r12, #460]
-movw r4, #0
-movt r4, #0
-str r4, [r12, #464]
-movw r4, #0
-movt r4, #16384
-str r4, [r12, #468]
-movw r4, #0
-movt r4, #49152
-str r4, [r12, #472]
-movw r4, #65535
-movt r4, #16383
-str r4, [r12, #476]
-mov r10, #32
-21:
-sub r10, r10, #1
-add r4, r12, r10
-ldrb r4, [r4, #448]
-add r5, r12, r10, lsl #3
-add r5, r5, #4096
-and r7, r4, #1
-strb r7, [r5, #512]
-lsr r7, r4, #1
-and r7, r7, #1
-strb r7, [r5, #513]
-lsr r7, r4, #2
-and r7, r7, #1
-strb r7, [r5, #514]
-lsr r7, r4, #3
-and r7, r7, #1
-strb r7, [r5, #515]
-lsr r7, r4, #4
-and r7, r7, #1
-strb r7, [r5, #516]
-lsr r7, r4, #5
-and r7, r7, #1
-strb r7, [r5, #517]
-lsr r7, r4, #6
-and r7, r7, #1
-strb r7, [r5, #518]
-lsr r7, r4, #7
-and r7, r7, #1
-strb r7, [r5, #519]
-cmp r10, #0
-bne 21b
-ldr r4, [r12, #224]
-str r4, [r12, #992]
-ldr r4, [r12, #228]
-str r4, [r12, #996]
-ldr r4, [r12, #232]
-str r4, [r12, #1000]
-ldr r4, [r12, #236]
-str r4, [r12, #1004]
-ldr r4, [r12, #240]
-str r4, [r12, #1008]
-ldr r4, [r12, #244]
-str r4, [r12, #1012]
-ldr r4, [r12, #248]
-str r4, [r12, #1016]
-ldr r4, [r12, #252]
-str r4, [r12, #1020]
-mov r10, #256
-22:
-sub r10, r10, #1
-mov r0, r12
-movw r1, #992
-movw r2, #992
-movw r3, #992
-bl {vg_p256_mul_mod_p_umaal}
-mov r0, r12
-movw r1, #1024
-movw r2, #992
-movw r3, #1408
-bl {vg_p256_mul_mod_p_umaal}
-add r4, r12, r10
-add r4, r4, #4096
-ldrb r4, [r4, #512]
-mov r5, #0
-sub lr, r5, r4
-ldr r4, [r12, #992]
-ldr r5, [r12, #1024]
-eor r5, r5, r4
-and r5, r5, lr
-eor r4, r4, r5
-str r4, [r12, #992]
-ldr r4, [r12, #996]
-ldr r5, [r12, #1028]
-eor r5, r5, r4
-and r5, r5, lr
-eor r4, r4, r5
-str r4, [r12, #996]
-ldr r4, [r12, #1000]
-ldr r5, [r12, #1032]
-eor r5, r5, r4
-and r5, r5, lr
-eor r4, r4, r5
-str r4, [r12, #1000]
-ldr r4, [r12, #1004]
-ldr r5, [r12, #1036]
-eor r5, r5, r4
-and r5, r5, lr
-eor r4, r4, r5
-str r4, [r12, #1004]
-ldr r4, [r12, #1008]
-ldr r5, [r12, #1040]
-eor r5, r5, r4
-and r5, r5, lr
-eor r4, r4, r5
-str r4, [r12, #1008]
-ldr r4, [r12, #1012]
-ldr r5, [r12, #1044]
-eor r5, r5, r4
-and r5, r5, lr
-eor r4, r4, r5
-str r4, [r12, #1012]
-ldr r4, [r12, #1016]
-ldr r5, [r12, #1048]
-eor r5, r5, r4
-and r5, r5, lr
-eor r4, r4, r5
-str r4, [r12, #1016]
-ldr r4, [r12, #1020]
-ldr r5, [r12, #1052]
-eor r5, r5, r4
-and r5, r5, lr
-eor r4, r4, r5
-str r4, [r12, #1020]
-cmp r10, #0
-bne 22b
-mov r0, r12
-movw r1, #1216
-movw r2, #992
-movw r3, #192
-bl {vg_p256_mul_mod_p_umaal}
-mov r0, r12
-movw r1, #1248
-movw r2, #160
-movw r3, #1216
-bl {vg_p256_sub_mod_p_umaal}
-ldr r4, [r12, #1216]
-ldr r5, [r12, #1088]
-eor r5, r5, r4
-and r5, r5, #1
-mov r4, #0
-sub lr, r4, r5
-ldr r4, [r12, #1216]
-ldr r5, [r12, #1248]
-eor r5, r5, r4
-and r5, r5, lr
-eor r4, r4, r5
-str r4, [r12, #1216]
-ldr r4, [r12, #1220]
-ldr r5, [r12, #1252]
-eor r5, r5, r4
-and r5, r5, lr
-eor r4, r4, r5
-str r4, [r12, #1220]
-ldr r4, [r12, #1224]
-ldr r5, [r12, #1256]
-eor r5, r5, r4
-and r5, r5, lr
-eor r4, r4, r5
-str r4, [r12, #1224]
-ldr r4, [r12, #1228]
-ldr r5, [r12, #1260]
-eor r5, r5, r4
-and r5, r5, lr
-eor r4, r4, r5
-str r4, [r12, #1228]
-ldr r4, [r12, #1232]
-ldr r5, [r12, #1264]
-eor r5, r5, r4
-and r5, r5, lr
-eor r4, r4, r5
-str r4, [r12, #1232]
-ldr r4, [r12, #1236]
-ldr r5, [r12, #1268]
-eor r5, r5, r4
-and r5, r5, lr
-eor r4, r4, r5
-str r4, [r12, #1236]
-ldr r4, [r12, #1240]
-ldr r5, [r12, #1272]
-eor r5, r5, r4
-and r5, r5, lr
-eor r4, r4, r5
-str r4, [r12, #1240]
-ldr r4, [r12, #1244]
-ldr r5, [r12, #1276]
-eor r5, r5, r4
-and r5, r5, lr
-eor r4, r4, r5
-str r4, [r12, #1244]
-mov r0, r12
-movw r1, #1184
-movw r2, #1216
-movw r3, #1312
-bl {vg_p256_mul_mod_p_umaal}
-mov r0, r12
-movw r1, #1376
-movw r2, #1184
-movw r3, #1184
-bl {vg_p256_mul_mod_p_umaal}
-mov r0, r12
-movw r1, #1280
-movw r2, #1376
-movw r3, #1408
-bl {vg_p256_sub_mod_p_umaal}
-ldr r5, [r12, #1280]
-ldr r4, [r12, #1284]
-orr r5, r5, r4
-ldr r4, [r12, #1288]
-orr r5, r5, r4
-ldr r4, [r12, #1292]
-orr r5, r5, r4
-ldr r4, [r12, #1296]
-orr r5, r5, r4
-ldr r4, [r12, #1300]
-orr r5, r5, r4
-ldr r4, [r12, #1304]
-orr r5, r5, r4
-ldr r4, [r12, #1308]
-orr r5, r5, r4
-mov r4, #0
-sub r4, r4, r5
-orr r4, r4, r5
-lsr r4, r4, #31
-mov r5, #0
-sub r5, r5, r4
-mov r4, #0
-sub r5, r4, r5
-sub r5, r5, #1
-ldr r4, [r12, #1472]
-and r4, r4, r5
-str r4, [r12, #1472]
-ldr r4, [r12, #1216]
-ldr r5, [r12, #1088]
-eor r5, r5, r4
-and r5, r5, #1
-mov r4, #0
-sub lr, r4, r5
-add r5, lr, #1
-mov r4, #0
-sub r5, r4, r5
-ldr r4, [r12, #1472]
-and r4, r4, r5
-str r4, [r12, #1472]
-ldr lr, [r12, #36]
-ldr r10, [r12, #1472]
-mov r4, #4
-and r4, r4, r10
-strb r4, [lr, #0]
-ldr r4, [r12, #1120]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #29]
-ldr r4, [r12, #1124]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #25]
-ldr r4, [r12, #1128]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #21]
-ldr r4, [r12, #1132]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #17]
-ldr r4, [r12, #1136]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #13]
-ldr r4, [r12, #1140]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #9]
-ldr r4, [r12, #1144]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #5]
-ldr r4, [r12, #1148]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #1]
-ldr r4, [r12, #1216]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #61]
-ldr r4, [r12, #1220]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #57]
-ldr r4, [r12, #1224]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #53]
-ldr r4, [r12, #1228]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #49]
-ldr r4, [r12, #1232]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #45]
-ldr r4, [r12, #1236]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #41]
-ldr r4, [r12, #1240]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #37]
-ldr r4, [r12, #1244]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #33]
-and r0, r10, #1
-ldr r4, [r12, #0]
-ldr r5, [r12, #4]
-ldr r6, [r12, #8]
-ldr r7, [r12, #12]
-ldr r8, [r12, #16]
-ldr r9, [r12, #20]
-ldr r10, [r12, #24]
-ldr lr, [r12, #32]
+str lr, [r12, #8]
+movw lr, #:lower16:({vg_p256_add_mod_p_umaal} - (2f + 2 * (3f - 2f)))
+movt lr, #:upper16:({vg_p256_add_mod_p_umaal} - (2f + 2 * (3f - 2f)))
+2:
+add lr, pc
+3:
+str lr, [r12, #12]
+movw lr, #:lower16:({vg_p256_sub_mod_p_umaal} - (2f + 2 * (3f - 2f)))
+movt lr, #:upper16:({vg_p256_sub_mod_p_umaal} - (2f + 2 * (3f - 2f)))
+2:
+add lr, pc
+3:
+str lr, [r12, #16]
+bl {vg_ec_p256_decompress_public_key_core}
+ldr lr, [sp, #20]
+add sp, sp, #24
+sub sp, sp, #24
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+mov r2, #0
+str r2, [r12, #0]
+str r2, [r12, #4]
+str r2, [r12, #8]
+str r2, [r12, #12]
+str r2, [r12, #16]
+str r2, [r12, #20]
+add sp, sp, #24
 mov r1, #0
 mov r2, #0
 mov r3, #0
@@ -2398,9 +296,9 @@ cmp r2, r2
 ldr r11, [sp], #8
 bx lr
 .p2align 6",
+        vg_ec_p256_decompress_public_key_core = sym super::ec_p256::vg_ec_p256_decompress_public_key_core::vg_ec_p256_decompress_public_key_core,
         vg_p256_mul_mod_p_umaal = sym super::ec_p256::vg_p256_mul_mod_p_umaal::vg_p256_mul_mod_p_umaal,
         vg_p256_add_mod_p_umaal = sym super::ec_p256::vg_p256_add_mod_p_umaal::vg_p256_add_mod_p_umaal,
         vg_p256_sub_mod_p_umaal = sym super::ec_p256::vg_p256_sub_mod_p_umaal::vg_p256_sub_mod_p_umaal,
-        VG_P256_FRAME_CONSTS = sym super::consts::VG_P256_FRAME_CONSTS,
     )
 }

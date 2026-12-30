@@ -218,12 +218,14 @@ pointer that the code uses, from `B` up (`Lay dn`): the 24 bytes the calls
 use (their frames and the 16 bytes HMAC's functions use below theirs), then
 the frame of 512
 bytes, from `B + 24`: `K`, `V`, `h`, `X`, `core`'s digest, `T` and its
-length (`LOW`, with the calls' 24 bytes), then our caller's `r4`–`r11` and
+length, then our caller's `r4`–`r11` and
 `lr` and the pointer `digest` (`TOP`). The contract gives 8 more bytes of
-stack, below `B`, which nothing writes: HMAC's `init` for a key of any
+stack, below `B`: HMAC's `init` for a key of any
 length, which the table holds, takes the 24 bytes below its stack pointer
 to be apart from its buffers, though it writes only 16 of them
-(`Lay.Ok.x8`, `Lay.Ok.low32_SCR`). `Ctx` is what holds between the
+(`Lay.Ok.low32_SCR`); and below those the `x` bytes more that `core` uses
+(`RfcCurve.coreExtra`). `LOW` is all of this below `TOP`, and `CSTK` what of it is
+below the frame. `Ctx` is what holds between the
 prologue and the frame's release: the permissions, `sp`, the registers that
 hold the pointers (`r4`–`r6`, `r8`, `r10`), our caller's registers and
 `digest` in the frame, that memory changed only in `out`, `scratch` and the
@@ -243,9 +245,9 @@ open VG.Proof.X25519.Arm (Upd Mupd)
 open VG.Impl.Ecdsa.Rfc6979.Arm (Fns)
 open VG.Proof.HmacTable.Arm (TabOK TabMem tA)
 
-/-- The stack the contract reserves: the frame, the calls' 24 bytes, and 8
-bytes below them that nothing writes (`Lay.Ok.x8`). -/
-def stackT : Nat := 544
+/-- The stack the contract reserves: the frame, the calls' 24 bytes, 8
+bytes below them (`Lay.Ok.low32_SCR`), and `x` bytes that only `core` uses. -/
+def stackT (x : Nat) : Nat := 544 + x
 
 /-- The buffers, as the registers and stack arguments hold them, and the
 stack pointer on entry, for a digest of `dn` bytes and scalars of `q`. -/
@@ -265,11 +267,15 @@ structure Lay (dn : Nat) where
   functions an indirect call of a table's functions may reach. -/
   F : Impl.Pbkdf2.Whole.Arm.Fns
   f : Fns
-  /-- The addresses of `F`'s HMAC functions, public. -/
+  /-- The addresses of `F`'s HMAC functions, and of those of `cfs`, public. -/
   fa : String → BitVec 32
   /-- The name of `core`, and its address, public. -/
   coN : String := ""
   co : BitVec 32 := 0
+  /-- The functions `core` calls by their addresses. -/
+  cfs : List String := []
+  /-- The stack `core` uses beyond the calls' 24 bytes and the 8 below them. -/
+  x : Nat := 0
 
 namespace Lay
 
@@ -289,12 +295,14 @@ abbrev TAB : Region := ⟨State.addr L.tab, 24⟩
 /-- The stack arguments. -/
 abbrev ARGS : Region := ⟨State.addr L.sp, 8⟩
 abbrev TBLs : List Region := Abi.constRegions (fun n => State.addr (L.sy n)) L.cs
-/-- The stack used. -/
-abbrev STK : Region := ⟨L.B, 536⟩
+/-- The stack the contract reserves. -/
+abbrev STK : Region := ⟨L.B - BitVec.ofNat 64 (8 + L.x), 544 + L.x⟩
 /-- The frame. -/
 abbrev FR : Region := ⟨L.B + BitVec.ofNat 64 24, 512⟩
 /-- The stack below the saved registers: the calls', and the frame's buffers. -/
-abbrev LOW : Region := ⟨L.B, 492⟩
+abbrev LOW : Region := ⟨L.B - BitVec.ofNat 64 (8 + L.x), 500 + L.x⟩
+/-- The stack below the frame. -/
+abbrev CSTK : Region := ⟨L.B - BitVec.ofNat 64 (8 + L.x), 32 + L.x⟩
 
 /-- What the contract says of where the buffers and the stack are (`d` and
 `digest`, which are only read, may overlap, and the table with them). -/
@@ -320,14 +328,10 @@ structure Ok : Prop where
   /-- The stack arguments are apart from what the code writes. -/
   ao : L.ARGS.Disjoint L.OUT
   ac : L.ARGS.Disjoint L.SCR
-  nB : 544 ≤ L.sp.toNat
+  nB : 544 + L.x ≤ L.sp.toNat
   na : L.sp.toNat + 8 ≤ 2 ^ 32
   tables : ∀ r∈L.TBLs,r.base.toNat+r.len≤2^32 ∧ (∀ w∈[L.OUT,L.SCR,L.STK],r.Disjoint w) ∧ r.base.toNat%64=0
-  /-- The 8 bytes below the stack used are apart from `scratch`: HMAC's
-  `init` for a key of any length, which the table holds, takes the 24 bytes
-  below its stack pointer to be apart from its buffers, though it writes
-  only 16. -/
-  x8 : Region.Disjoint ⟨L.B - BitVec.ofNat 64 8, 8⟩ L.SCR
+  hx : L.x ≤ 8
 
 end Lay
 
@@ -335,10 +339,40 @@ theorem toNat_addr (a : BitVec 32) : (State.addr a).toNat = a.toNat := by
   simp only [State.addr, BitVec.toNat_setWidth]
   exact Nat.mod_eq_of_lt (Nat.lt_trans a.isLt (by decide))
 
+/-- A region at `B` or above is within one from `k` bytes below it. -/
+theorem up_sub {B : Addr} {d n k m : Nat} (h : k + d + n ≤ m) :
+    Region.Sub ⟨B + BitVec.ofNat 64 d, n⟩ ⟨B - BitVec.ofNat 64 k, m⟩ := by
+  rw [show B + BitVec.ofNat 64 d = B - BitVec.ofNat 64 k + BitVec.ofNat 64 (k + d) by
+    rw [← Offset.add_add, BitVec.sub_add_cancel]]
+  exact Offset.sub_base _ h
+
+theorem up_sub0 {B : Addr} {n k m : Nat} (h : k + n ≤ m) : Region.Sub ⟨B, n⟩ ⟨B - BitVec.ofNat 64 k, m⟩ := by
+  have := up_sub (B := B) (d := 0) (n := n) (k := k) (m := m) (by omega_using [h])
+  rwa [BitVec.add_zero] at this
+
+/-- A region above `B` is apart from one from `k` bytes below it that ends before it. -/
+theorem up_disj {B : Addr} {d n k m : Nat} (h : m ≤ k + d) (h' : k + d + n ≤ 2 ^ 64) :
+    Region.Disjoint ⟨B + BitVec.ofNat 64 d, n⟩ ⟨B - BitVec.ofNat 64 k, m⟩ := by
+  rw [show B + BitVec.ofNat 64 d = B - BitVec.ofNat 64 k + BitVec.ofNat 64 (k + d) by
+    rw [← Offset.add_add, BitVec.sub_add_cancel]]
+  exact Offset.disjoint_base _ h h'
+
 namespace Lay.Ok
 
 variable {dn : Nat} {L : Lay dn} (h : L.Ok)
 include h
+
+omit h in
+theorem stk_sub {d n : Nat} (h₁ : d + n ≤ 536) : Region.Sub ⟨L.B + BitVec.ofNat 64 d, n⟩ L.STK :=
+  up_sub (by omega_using [h₁])
+
+omit h in
+theorem stk_sub0 {n : Nat} (h₁ : n ≤ 536) : Region.Sub ⟨L.B, n⟩ L.STK := up_sub0 (by omega_using [h₁])
+
+/-- A region of the frame is apart from the stack below it. -/
+theorem up_CSTK {d n : Nat} (h₁ : 24 ≤ d) (h₂ : d + n ≤ 536) : Region.Disjoint ⟨L.B + BitVec.ofNat 64 d, n⟩ L.CSTK := by
+  have := h.hx
+  exact up_disj (by omega_using [h₁]) (by omega_using [h₂, this])
 
 theorem B_toNat : L.B.toNat = L.sp.toNat - 536 := by
   have := h.nB; have := L.sp.isLt
@@ -366,32 +400,20 @@ theorem fpA0 : State.addr L.fp = L.B + BitVec.ofNat 64 24 := by
 
 theorem stk_scr {d n e k : Nat} (h₁ : d + n ≤ 536) (h₂ : e + k ≤ 8192) :
     Region.Disjoint ⟨L.B + BitVec.ofNat 64 d, n⟩ ⟨State.addr L.scr + BitVec.ofNat 64 e, k⟩ :=
-  (h.kc.sub_left (Offset.sub_base _ h₁)).sub_right (Offset.sub_base _ h₂)
+  (h.kc.sub_left (stk_sub h₁)).sub_right (Offset.sub_base _ h₂)
 
 theorem stk_SCR {d n : Nat} (h₁ : d + n ≤ 536) :
-    Region.Disjoint ⟨L.B + BitVec.ofNat 64 d, n⟩ L.SCR := h.kc.sub_left (Offset.sub_base _ h₁)
+    Region.Disjoint ⟨L.B + BitVec.ofNat 64 d, n⟩ L.SCR := h.kc.sub_left (stk_sub h₁)
 
-/-- The 32 bytes below the frame (`x8`, then the calls' 24) are apart from
-`scratch`. -/
-theorem low32_SCR : Region.Disjoint ⟨L.B - BitVec.ofNat 64 8, 32⟩ L.SCR := by
-  intro a ha hs
-  by_cases hlt : (a - (L.B - BitVec.ofNat 64 8)).toNat < 8
-  · exact h.x8 a (show (a - (L.B - BitVec.ofNat 64 8)).toNat + 1 ≤ 8 by omega_using [hlt]) hs
-  · have e : a - L.B = a - (L.B - BitVec.ofNat 64 8) - BitVec.ofNat 64 8 := by
-      rw [BitVec.sub_sub, BitVec.sub_add_cancel]
-    have hle : BitVec.ofNat 64 8 ≤ a - (L.B - BitVec.ofNat 64 8) := by
-      rw [BitVec.le_def, BitVec.toNat_ofNat]; omega_using [hlt]
-    refine h.stk_SCR (d := 0) (n := 24) (by omega_using []) a ?_ hs
-    show (a - (L.B + BitVec.ofNat 64 0)).toNat + 1 ≤ 24
-    have ha' : (a - (L.B - BitVec.ofNat 64 8)).toNat + 1 ≤ 32 := ha
-    rw [BitVec.add_zero, e, BitVec.toNat_sub_of_le hle, BitVec.toNat_ofNat]
-    omega_using [ha', hlt]
+/-- The 32 bytes below the frame are apart from `scratch`. -/
+theorem low32_SCR : Region.Disjoint ⟨L.B - BitVec.ofNat 64 8, 32⟩ L.SCR :=
+  h.kc.sub_left (Offset.sub_below _ (by omega_using []) (by omega_using []))
 
 theorem stk_OUT {d n : Nat} (h₁ : d + n ≤ 536) :
-    Region.Disjoint ⟨L.B + BitVec.ofNat 64 d, n⟩ L.OUT := h.ko.sub_left (Offset.sub_base _ h₁)
+    Region.Disjoint ⟨L.B + BitVec.ofNat 64 d, n⟩ L.OUT := h.ko.sub_left (stk_sub h₁)
 
 theorem stk_DG {d n : Nat} (h₁ : d + n ≤ 536) :
-    Region.Disjoint ⟨L.B + BitVec.ofNat 64 d, n⟩ L.DG := h.kg.sub_left (Offset.sub_base _ h₁)
+    Region.Disjoint ⟨L.B + BitVec.ofNat 64 d, n⟩ L.DG := h.kg.sub_left (stk_sub h₁)
 
 end Lay.Ok
 
@@ -422,7 +444,10 @@ def Safe {dn : Nat} (L : Lay dn) (r : Region) : Prop :=
   Region.Sub r L.OUT ∨ Region.Sub r L.SCR ∨ Region.Sub r L.LOW
 
 theorem safe_low {dn : Nat} (L : Lay dn) {d n : Nat} (h : d + n ≤ 492) : Safe L ⟨L.B + BitVec.ofNat 64 d, n⟩ :=
-  .inr (.inr (Offset.sub_base _ h))
+  .inr (.inr (up_sub (by omega_using [h])))
+
+/-- The stack below the frame is safe. -/
+theorem safe_cstk {dn : Nat} (L : Lay dn) : Safe L L.CSTK := .inr (.inr (Region.sub_prefix (by omega_using [])))
 
 theorem safe_scr {dn : Nat} (L : Lay dn) {d n : Nat} (h : d + n ≤ 8192) :
     Safe L ⟨State.addr L.scr + BitVec.ofNat 64 d, n⟩ :=
@@ -435,11 +460,11 @@ variable {dn : Nat} {L : Lay dn}
 /-- The saved registers and `digest` are apart from every safe region. -/
 theorem top_safe (h : L.Ok) {r : Region} (hs : Safe L r) :
     Region.Disjoint ⟨L.B + BitVec.ofNat 64 492, 44⟩ r := by
-  have := h.B_fit
+  have := h.hx
   rcases hs with hs | hs | hs
   · exact (h.stk_OUT (by omega_using [])).sub_right hs
   · exact (h.stk_SCR (by omega_using [])).sub_right hs
-  · exact (Offset.disjoint_base _ (by omega_using []) (by omega_using [])).sub_right hs
+  · exact (up_disj (by omega_using []) (by omega_using [this])).sub_right hs
 
 end Lay.Ok
 
@@ -471,7 +496,7 @@ structure Ctx {dn : Nat} (L : Lay dn) (g : Reg → BitVec 32) (m₀ : Mem) (t : 
   tabMem : TabMem L.F t.syms L.tab m₀
   tabD : m₀.readW (tA L.tab Impl.Ecdsa.Rfc6979.Arm.tD) 32 = BitVec.ofNat 32 L.F.H.D
   tabB : m₀.readW (tA L.tab Impl.Ecdsa.Rfc6979.Arm.tB) 32 = BitVec.ofNat 32 L.F.H.B
-  fsy : ∀ n ∈ [L.F.hiAnyN, L.F.H.updN, L.F.hfN], t.syms n = L.fa n
+  fsy : ∀ n ∈ [L.F.hiAnyN, L.F.H.updN, L.F.hfN] ++ L.cfs, t.syms n = L.fa n
   /-- The address of `core`, at the frame's top. -/
   pCo : t.mem.readW (L.B + BitVec.ofNat 64 (24 + Impl.Ecdsa.Rfc6979.Arm.fCore)) 32 = L.co
   coSy : t.syms L.coN = L.co
@@ -481,7 +506,7 @@ theorem Safe.sub_frame {dn : Nat} {L : Lay dn} {r : Region} (h : Safe L r) :
   rcases h with h | h | h
   · exact ⟨_, by simp, h⟩
   · exact ⟨_, by simp, h⟩
-  · exact ⟨L.STK, by simp, fun a ha => Region.sub_prefix (base := L.B) (by omega_using []) a (h a ha)⟩
+  · exact ⟨L.STK, by simp, fun a ha => Region.sub_prefix (by omega_using []) a (h a ha)⟩
 
 theorem saved_off : ∀ p ∈ Impl.Ecdsa.Rfc6979.Arm.saved, 468 ≤ p.2 ∧ p.2 + 4 ≤ 504 := by decide
 
@@ -668,6 +693,45 @@ def coreK (E : Impl.Ecdsa.Arm.Cfg) (cs : List (String × List (BitVec 64)) := []
   pub s₁ s₂ := s₁.sp = s₂.sp ∧ s₁.gpr .r0 = s₂.gpr .r0 ∧ s₁.gpr .r1 = s₂.gpr .r1 ∧
     s₁.gpr .r2 = s₂.gpr .r2 ∧ s₁.gpr .r3 = s₂.gpr .r3 ∧ stackArg s₁ 0 = stackArg s₂ 0 ∧ ∀ c∈cs,s₁.syms c.1=s₂.syms c.1
 
+/-- `P`, and that the addresses of the functions `ns` agree. -/
+def pubFns (P : State → State → Prop) : List String → State → State → Prop
+  | [] => P
+  | n :: ns => fun s₁ s₂ => P s₁ s₂ ∧ ∀ m ∈ n :: ns, s₁.syms m = s₂.syms m
+
+theorem pubFns_of {P : State → State → Prop} : ∀ {ns : List String} {s₁ s₂ : State}, P s₁ s₂ →
+    (∀ m ∈ ns, s₁.syms m = s₂.syms m) → pubFns P ns s₁ s₂
+  | [], _, _, h, _ => h
+  | _ :: _, _, _, h, h' => ⟨h, h'⟩
+
+/-- What a `core` that uses `N` bytes of stack needs beyond `coreK`: the stack below its stack
+pointer apart from its buffers and tables, and `out` from what it reads. -/
+def CoreStk (E : Impl.Ecdsa.Arm.Cfg) (cs : List (String × List (BitVec 64))) (N : Nat) (s : State) : Prop :=
+  let out : Region := ⟨State.addr (s.gpr .r0), 2 * E.C.len⟩
+  let d : Region := ⟨State.addr (s.gpr .r1), E.C.len⟩
+  let digest : Region := ⟨State.addr (s.gpr .r2), E.C.len⟩
+  let k : Region := ⟨State.addr (s.gpr .r3), E.C.len⟩
+  let scratch : Region := ⟨State.addr (stackArg s 0), 8192⟩
+  let stk : Region := stkR s.sp N
+  N ≤ s.sp.toNat ∧ out.Disjoint d ∧ out.Disjoint digest ∧ out.Disjoint k ∧ stk.Disjoint out ∧ stk.Disjoint d ∧
+    stk.Disjoint digest ∧ stk.Disjoint k ∧ stk.Disjoint scratch ∧
+    ∀ c ∈ cs, Region.Disjoint ⟨State.addr (s.syms c.1), 8 * c.2.length⟩ stk
+
+/-- `coreK`, or for a `core` that calls the functions `ns` by their addresses, from a frame,
+`coreK` with those public and the `24 + x` bytes of stack below the call's frame for it. -/
+def coreKF (E : Impl.Ecdsa.Arm.Cfg) (cs : List (String × List (BitVec 64))) (ns : List String) (x : Nat) :
+    Contract Arm.isa where
+  pre := match ns with
+    | [] => (coreK E cs).pre
+    | _ :: _ => fun s => (coreK E cs).pre s ∧ CoreStk E cs (24 + x) s
+  post := (coreK E cs).post
+  pub := pubFns (coreK E cs).pub ns
+
+theorem coreKF_pre {E : Impl.Ecdsa.Arm.Cfg} {cs : List (String × List (BitVec 64))} {ns : List String} {x : Nat}
+    {s : State} (h : (coreK E cs).pre s) (h' : CoreStk E cs (24 + x) s) : (coreKF E cs ns x).pre s := by
+  cases ns with
+  | nil => exact h
+  | cons => exact ⟨h, h'⟩
+
 /-- The code's blocks that depend only on the curve `E` (and on whether it
 is `big`, and its shift `sh`). -/
 def cfgC (E : Impl.Ecdsa.Arm.Cfg) (big : Bool) (sh : Nat) : Cfg where
@@ -735,11 +799,16 @@ structure RfcCurve where
   coreN : String
   coreConsts : List (String × List (BitVec 64)) := []
   coreC : Prog isa
-  coreX : ∀ s, (coreK E coreConsts).pre s → ∃ t s', Exec isa coreC s t s' ∧ abiPreserved s s' ∧
-    (coreK E coreConsts).post s s'
-  coreCT : ConstantTime isa (coreK E coreConsts).pre (coreK E coreConsts).pub coreC
-  /-- It uses no stack. -/
-  coreStack : VG.Arm.FrameStack.armStack coreC = 0
+  /-- The functions that it calls by their addresses, which are public. -/
+  coreFns : List String := []
+  /-- The bytes of stack it uses beyond the 24 that signing's contract has below the
+  frame of its call for every curve. -/
+  coreExtra : Nat := 0
+  coreExtra_le : coreExtra ≤ 8 := by decide
+  coreX : ∀ s, (coreKF E coreConsts coreFns coreExtra).pre s → ∃ t s', Exec isa coreC s t s' ∧
+    abiPreserved s s' ∧ (coreK E coreConsts).post s s'
+  coreCT : ConstantTime isa (coreKF E coreConsts coreFns coreExtra).pre (coreKF E coreConsts coreFns coreExtra).pub coreC
+  coreStack : VG.Arm.FrameStack.armStack coreC ≤ 24 + coreExtra
   /-- It does not write `r11`. -/
   coreFp : noFp coreC = true
   /-- The name of the body, which calls `core` by its address. -/

@@ -652,7 +652,8 @@ vg_p256_mul_g:
 	movw r1, #992
 	movw r2, #160
 	movw r3, #3456
-	bl {vg_p256_sub_mod_p}
+	ldr r12, [sp, #16]
+	blx r12
 	mov r4, #20
 	and lr, r10, #255
 	mul r4, r4, lr
