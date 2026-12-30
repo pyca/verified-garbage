@@ -302,8 +302,7 @@ def enumFVar? (e : Expr) : MetaM (Option FVarId) := do
       return some fv
   return none
 
-/-- `calls_in_record` where the target does not require it; else from an instance of `InRecordCode`
-of the code, where its record is in a variant's code; else, for code that depends on a value of an
+/-- `calls_in_record` from an instance of `InRecordCode` of the code, where its record is in a variant's code; else, for code that depends on a value of an
 enumeration (Rust's frames or Go's), for each value; else by the kernel, once, when it checks the
 declaration, through `decide`: the check stops at the code's own frame record, so it evaluates the
 code no further than that, variables of code generic over variants after it included, and spends
@@ -317,12 +316,8 @@ macro_rules
 elab_rules : tactic
   | `(tactic| calls_in_record_kernel) => do
     let t ← instantiateMVars (← getMainTarget)
-    let .forallE _ h b _ := t | throwUnsupportedSyntax
-    let some (_, l, _) := h.eq? | throwUnsupportedSyntax
-    if !(← withDefault (isDefEq l (mkConst ``FramedCalls.exported))) then
-      return ← evalTactic (← `(tactic| exact fun h => absurd h (by decide)))
-    if b.hasMVar then throwUnsupportedSyntax
-    let inst? ← match b.eq? with
+    if t.hasMVar then throwUnsupportedSyntax
+    let inst? ← match t.eq? with
       | some (_, lhs, _) =>
         let c := lhs.appArg!
         let ty ← inferType c
@@ -332,19 +327,19 @@ elab_rules : tactic
       | none => pure none
     -- Code that depends on a value of an enumeration (Rust's frames or Go's), one case at a time.
     if inst?.isNone then
-      if let some fv ← enumFVar? b then
+      if let some fv ← enumFVar? t then
         let gs ← (← getMainGoal).cases fv
         for g in gs do
           setGoals [g.mvarId]
           evalTactic (← `(tactic| calls_in_record_kernel))
         return
     let g ← getMainGoal
-    let pf ← match inst?, b.eq? with
+    let pf ← match inst?, t.eq? with
       | some inst, some (_, lhs, _) =>
         let c := lhs.appArg!
         pure (mkApp3 (mkConst ``InRecordCode.ok) (← inferType c).appArg! c inst)
-      | _, _ => mkDecideProof b
-    g.assign (← mkExpectedTypeHint (mkLambda `h .default h pf) t)
+      | _, _ => mkDecideProof t
+    g.assign (← mkExpectedTypeHint pf t)
     replaceMainGoal []
 
 /-- `spSafe` of the code `c`, from an instance of `SpSafeCode c`. -/

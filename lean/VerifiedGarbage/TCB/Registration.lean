@@ -223,14 +223,13 @@ def Abi.withFns {M : ISA} (A : Abi M) (fns : List String) : Abi M :=
   | [] => A
   | fns => { A with pub s₁ s₂ := A.pub s₁ s₂ ∧ ∀ f ∈ fns, M.fnAddr s₁ f = M.fnAddr s₂ f }
 
-/-- Proves `Artifact.callsInRecord` and `Registration.callsInRecord`, by default: where the target
-does not require it, and else by evaluating the check on the code;
-`Proof/Framework/Registration.lean` leaves it to the kernel. How it is proven is not trusted. -/
+/-- Proves `Artifact.callsInRecord` and `Registration.callsInRecord`, by default, by
+evaluating the check on the code, which `Proof/Framework/Registration.lean`
+leaves to the kernel; how it is proven is not trusted. -/
 syntax (name := callsInRecordTac) "calls_in_record" : tactic
 
 macro_rules
-  | `(tactic| calls_in_record) =>
-    `(tactic| (first | exact fun h => absurd h (by decide) | exact fun _ => by decide))
+  | `(tactic| calls_in_record) => `(tactic| exact rfl)
 
 /-- A verified function of the target `target`, ready to be emitted into the
 Rust crate. -/
@@ -295,11 +294,13 @@ structure Artifact (target : Target) where
   push only ever stores below the stack pointer on entry, where no Rust
   object lies. -/
   spSafe : code.all (fun i => !target.isa.writesSp i) = true := by decide +kernel
-  /-- On a target that requires it (`Target.framesCalls`), the code makes its
-  calls only inside a frame that saved a frame record of its own
-  (`Code.callsInRecord`): so a profiler that follows the frame pointer from
-  anywhere in the code finds this function, and its caller. -/
-  callsInRecord : target.framesCalls = .exported → code.callsInRecord target.isa.recordsCaller = true := by
+  /-- The code makes its calls only inside a frame that saved a frame record
+  of its own (`Code.callsInRecord`): so a profiler that follows the records from
+  anywhere in the code, or in a function it calls, finds this function, and its
+  caller. No target is exempt. The internal functions it calls are not asked, so
+  a profiler finds every artifact on the stack, but may miss an internal
+  function. -/
+  callsInRecord : code.callsInRecord target.isa.recordsCaller = true := by
     calls_in_record
   /-- The CPU features beyond the target's baseline ISA that the code needs,
   by their Rust `target_feature` names: exactly those its instructions, and
@@ -553,7 +554,7 @@ structure Registration (api : Api) (target : Target) where
   /-- `Artifact.spSafe`. -/
   spSafe : code.all (fun i => !target.isa.writesSp i) = true := by sp_safe
   /-- `Artifact.callsInRecord`. -/
-  callsInRecord : target.framesCalls = .exported → code.callsInRecord target.isa.recordsCaller = true := by
+  callsInRecord : code.callsInRecord target.isa.recordsCaller = true := by
     calls_in_record
   /-- `Artifact.written`. -/
   written : List (String × Nat) := []
