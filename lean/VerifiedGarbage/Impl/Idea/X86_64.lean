@@ -37,8 +37,10 @@ operands. The loop counts are public.
 ## `vg_idea_ecb` (`schedule = rdi`, `data = rsi`, `n = rdx`, scratch `rcx`)
 
 Each block is loaded into `r8`–`r11` (one 16-bit word each, a byte at a time), run through
-the eight rounds (unrolled) and the output transformation, and stored;
-`rbx` holds a round's `t₀`, and `r14` counts the blocks left. `rbx` and
+the eight rounds (a loop, which moves `rdi` along the subkeys) and the output
+transformation, and stored; `rbx` holds a round's `t₀`, and `r14` counts the
+rounds left in all the blocks, so that a block's are done when its low three
+bits are zero. `rbx` and
 `r14` are saved in the scratch buffer (two quadwords, on the stack) and
 restored. Subkeys are read with 64-bit loads at their own offsets, of which
 the code uses the low 16 bits (or, for the last three, shifts).
@@ -149,15 +151,14 @@ def mulKey (r : Reg) (d : Nat) : List Instr :=
 def addKey (r : Reg) (d : Nat) : List Instr :=
   [.mov .rdx (.mem (at_ .rdi d)), .alu .add r (.reg .rdx), .alu .and r (.imm 0xffff)]
 
-/-- Round `j` (0–7), its subkeys at `rdi + 12 j`, on `r8`–`r11`. -/
-def round (j : Nat) : List Instr :=
-  let o := 12 * j
-  mulKey .r8 o ++ mulKey .r11 (o + 6) ++ addKey .r9 (o + 2) ++ addKey .r10 (o + 4) ++
-  ([.mov .rax (.reg .r8), .alu .xor .rax (.reg .r10), .mov .rdx (.mem (at_ .rdi (o + 8)))] : List Instr) ++
+/-- A round, its subkeys at `rdi`, on `r8`–`r11`. -/
+def round : List Instr :=
+  mulKey .r8 0 ++ mulKey .r11 6 ++ addKey .r9 2 ++ addKey .r10 4 ++
+  ([.mov .rax (.reg .r8), .alu .xor .rax (.reg .r10), .mov .rdx (.mem (at_ .rdi 8))] : List Instr) ++
   mulCode ++
   ([.mov .rbx (.reg .rdx),
    .mov .rax (.reg .r9), .alu .xor .rax (.reg .r11), .alu .add .rax (.reg .rbx),
-   .mov .rdx (.mem (at_ .rdi (o + 10)))] : List Instr) ++
+   .mov .rdx (.mem (at_ .rdi 10))] : List Instr) ++
   mulCode ++
   ([.alu .add .rbx (.reg .rdx), .alu .and .rbx (.imm 0xffff),
    .alu .xor .r8 (.reg .rdx), .alu .xor .r10 (.reg .rdx),
@@ -193,14 +194,21 @@ def storeWord (r : Reg) (k : Nat) : List Instr :=
 def store : List Instr :=
   storeWord .r8 0 ++ storeWord .r10 1 ++ storeWord .r9 2 ++ storeWord .r11 3
 
-def cryptBlock : List Instr :=
-  load ++ (List.range 8).flatMap round ++ output ++ store
+/-- To the next round's subkeys; `ZF` is set after a block's eighth round. -/
+def advance : List Instr :=
+  [.alu .add .rdi (.imm 12), .alu .sub .r14 (.imm 1), .alu .test .r14 (.imm 7)]
+
+/-- The block at `rsi`, with `r14` a multiple of 8, not zero, of which it takes 8. -/
+def cryptBlock : Prog isa :=
+  .seq (.block load) (.seq (.loop (.block (round ++ advance)) .ne)
+    (.block (([.alu .sub .rdi (.imm 96)] : List Instr) ++ output ++ store)))
 
 def ecb : Prog isa :=
   .seq (.block [.alu .test .rdx (.reg .rdx)])
     (.ite .e (.block [])
-      (.seq (.block [.store (at_ .rcx 0) .rbx, .store (at_ .rcx 8) .r14, .mov .r14 (.reg .rdx)])
-        (.seq (.loop (.block (cryptBlock ++ ([.alu .add .rsi (.imm 8), .alu .sub .r14 (.imm 1)] : List Instr))) .ne)
+      (.seq (.block [.store (at_ .rcx 0) .rbx, .store (at_ .rcx 8) .r14, .mov .r14 (.reg .rdx),
+        .shift .shl .r14 3])
+        (.seq (.loop (.seq cryptBlock (.block [.alu .add .rsi (.imm 8), .alu .test .r14 (.reg .r14)])) .ne)
           (.block [.mov .rbx (.mem (at_ .rcx 0)), .mov .r14 (.mem (at_ .rcx 8))]))))
 
 end VG.Impl.Idea.X86_64

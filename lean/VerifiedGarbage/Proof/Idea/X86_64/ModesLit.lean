@@ -22,7 +22,7 @@ namespace VG
 
 /-! The block code the functions share, evaluated once. -/
 
-materialize_value Impl.Idea.X86_64.cryptBlock
+materialize_code Impl.Idea.X86_64.cryptBlock
 
 /-! The functions. -/
 
