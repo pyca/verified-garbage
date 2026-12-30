@@ -5,14 +5,13 @@ public import VerifiedGarbage.Impl.Camellia.X86_64.FbFinal
 public import VerifiedGarbage.Impl.Camellia.X86_64.ExpandKey
 
 /-!
-# Camellia on x86-64, sharing the key setup, and ECB the rounds
+# Camellia on x86-64, sharing the key setup and the rounds
 
 ECB and the modes as emitted: each calls the code that builds the table of
-bitsliced subkeys (`keysCall`), and ECB in both directions the rounds of
-eight blocks (`crypt8Call`), functions that they share, where the functions
-of `Ecb.lean`, `Cbc.lean`, `Ctr.lean`, `Fb.lean` and `FbFinal.lean`, which
-the proofs run, hold them inline. (The modes call `vg_camellia_crypt_prepared`,
-which holds the rounds inline: another call in it is measurably slower.)
+bitsliced subkeys (`keysCall`) and the rounds of eight blocks (`crypt8Call`,
+which the modes reach through `vg_camellia_crypt_prepared`), functions that
+they share, where the functions of `Ecb.lean`, `Cbc.lean`, `Ctr.lean`,
+`Fb.lean` and `FbFinal.lean`, which the proofs run, hold them inline.
 
 The key schedule as emitted calls, for each pair of rounds, its spread of a
 word into the planes, its F-function but the subkey and the Feistel XOR, and
@@ -39,12 +38,26 @@ def keysCall (d : Dir) (g : Nat) : Prog isa := .call (keysName d g) (keys d g)
 /-- The rounds of eight blocks, called. -/
 def crypt8Call : Prog isa := .call "vg_camellia_crypt8" crypt8
 
+/-- `vg_camellia_crypt_prepared`, calling the rounds. -/
+def cryptPrepared : Prog isa :=
+  .seq (.block ([movR sb .rsi] ++ saveRegs ++ ([.alu .cmp .rdi (.imm 18)] : List Instr)))
+    (.seq (.ite .e (.block (endAddr 3)) (.block (endAddr 4)))
+      (.seq (.block ([st endSlot .rdi] ++ tailAddr .rdx)) (.seq crypt8Call (.block restoreRegs))))
+
+/-- `Impl.Camellia.X86_64.cryptCall`, of `cryptPrepared`. -/
+def cryptCall : Prog isa :=
+  .seq (.block [movR .r12 .rdx, movR .r13 .r8, movR .r14 .rdi, movR .rsi sb,
+      .movImm64 .rdx (BitVec.ofNat 64 slots)])
+    (.seq (.call "vg_camellia_crypt_prepared" cryptPrepared)
+      (.block [movR .rdx .r12, movR .r8 .r13, movR .rdi .r14]))
+
 /-- Camellia's core in the direction `d`, calling its parts. -/
 def core (d : Dir) : Impl.Modes.X86_64.Core :=
   { dirCore d with
     prepare := .seq (.block (setMasks layerMasks ++ ([.alu .cmp .rsi (.imm 18)] : List Instr)))
       (parked .xmm14 .r8 (.ite .e (.seq (keysCall d 3) (.block [.movImm64 .rdi 18]))
-        (.seq (keysCall d 4) (.block [.movImm64 .rdi 24])))) }
+        (.seq (keysCall d 4) (.block [.movImm64 .rdi 24]))))
+    crypt := cryptCall }
 
 /-- ECB's group, calling the rounds. -/
 def group : Prog isa :=

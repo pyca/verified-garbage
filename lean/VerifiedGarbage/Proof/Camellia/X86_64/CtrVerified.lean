@@ -212,24 +212,24 @@ def ctrFrameSat : State where
   rd := [⟨0x1000, 272⟩]
   wr := [⟨0x2000, 16⟩, ⟨0x3000, 16⟩]
 
-theorem ctrFrameSat_pre : ∃ s, (Proof.Camellia.ctrContractSk X86_64.abi 3288).pre s := by
+theorem ctrFrameSat_pre : ∃ s, (Proof.Camellia.ctrContractSk X86_64.abi 3296).pre s := by
   implies_sat [Proof.Camellia.ctrContractSk, Spec.Camellia.ctrSig, Spec.Camellia.ctrPre,
     Proof.Camellia.ctrPostSk, X86_64.abi, X86_64.argRegs] [ctrFrameSat] using ctrFrameSat
 
 /-- `ctrFrameSat_pre` with the 16 bytes of a frame record. -/
-theorem ctrFrameSat_pre16 : ∃ s, (Proof.Camellia.ctrContractSk X86_64.abi (3288 + 16)).pre s := by
+theorem ctrFrameSat_pre16 : ∃ s, (Proof.Camellia.ctrContractSk X86_64.abi (3296 + 16)).pre s := by
   implies_sat [Proof.Camellia.ctrContractSk, Spec.Camellia.ctrSig, Spec.Camellia.ctrPre,
     Proof.Camellia.ctrPostSk, X86_64.abi, X86_64.argRegs] [ctrFrameSat] using ctrFrameSat
 
 /-- CTR with its working space on the stack. -/
 theorem ctr_framed :
     Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratch 3280 .r9 Shared.ctr)
-      (Spec.Camellia.ctrContract X86_64.abi 3288) :=
+      (Spec.Camellia.ctrContract X86_64.abi 3296) :=
   Proof.Camellia.ctr_of_sk <|
   X86_64.Verified.stackScratchRecut (sig := Spec.Camellia.ctrSig) (nm := "scratch") (e := .u64)
     (n := 409) (pre := Spec.Camellia.ctrPre X86_64.abi.ptrBits)
     (post := Proof.Camellia.ctrPostSk X86_64.abi.ptrBits) (wa := true) (stack := 8)
-    (bytes := 3280) (old := ctr) (d := 0)
+    (bytes := 3280) (old := ctr) (d := 1)
     (by lit_decide) (by lit_decide) Shared.ctr_inlineAll (by rw [← Proof.Camellia.ctrScratchContract_eq]; exact ctr_verified)
     (by decide) (by decide) (by decide) (by decide) (Code.all_of_spTest (by lit_decide))
     (by lit_decide) (Proof.Camellia.ctrPostOut_local _) ctrFrameSat_pre

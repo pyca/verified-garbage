@@ -102,8 +102,8 @@ def ctrFinalX86_64 : Contract isa where
     let data : Region := ⟨s.gpr .rcx, (s.gpr .r8).toNat⟩
     let sv : Region := ⟨s.gpr .r9, 64⟩
     let ret : Region := ⟨s.gpr .rsp, 8⟩
-    let stack := below (s.gpr .rsp) 3296
-    3296 ≤ (s.gpr .rsp).toNat ∧ s.rd = [sched] ∧ s.wr = [ctr, data, sv] ∧
+    let stack := below (s.gpr .rsp) 3304
+    3304 ≤ (s.gpr .rsp).toNat ∧ s.rd = [sched] ∧ s.wr = [ctr, data, sv] ∧
       sched.Disjoint ctr ∧ sched.Disjoint data ∧ sched.Disjoint sv ∧ ctr.Disjoint data ∧ ctr.Disjoint sv ∧
       data.Disjoint sv ∧
       ret.Disjoint sched ∧ ret.Disjoint ctr ∧ ret.Disjoint data ∧ ret.Disjoint sv ∧
@@ -120,11 +120,11 @@ def ctrFinalX86_64 : Contract isa where
       s₁.gpr .rsp = s₂.gpr .rsp ∧ s₁.mxcsr = s₂.mxcsr
 
 /-- The contract the frame needs: the shared one on the subkeys, with `save`,
-64 bytes, as a sixth argument, and 3296 bytes of stack (the return address of
+64 bytes, as a sixth argument, and 3304 bytes of stack (the return address of
 `vg_camellia_ctr`, and its frame and calls). -/
 abbrev ctrFinalScratchContract : Contract isa :=
   Sig.scratchContract X86_64.abi Spec.Camellia.ctrFinalSig "save" .u64 8
-    (Spec.Camellia.ctrFinalPre X86_64.abi.ptrBits) (Proof.Camellia.ctrFinalPostSk X86_64.abi.ptrBits) true 3296
+    (Spec.Camellia.ctrFinalPre X86_64.abi.ptrBits) (Proof.Camellia.ctrFinalPostSk X86_64.abi.ptrBits) true 3304
 
 /-- A state satisfying the precondition (no data, 18 rounds). -/
 def ctrFinalSat : State where
@@ -147,11 +147,11 @@ theorem ctrFinal_implies : ctrFinalX86_64.Implies ctrFinalScratchContract := by
 /-! ## The callee -/
 
 /-- `vg_camellia_ctr` meets its contract on the subkeys. -/
-theorem ctrFramed_sk : Verified X86_64.target ctrFramed (Proof.Camellia.ctrContractSk X86_64.abi 3288) :=
+theorem ctrFramed_sk : Verified X86_64.target ctrFramed (Proof.Camellia.ctrContractSk X86_64.abi 3296) :=
   X86_64.Verified.stackScratchRecut (sig := Spec.Camellia.ctrSig) (nm := "scratch") (e := .u64)
     (n := 409) (pre := Spec.Camellia.ctrPre X86_64.abi.ptrBits)
     (post := Proof.Camellia.ctrPostSk X86_64.abi.ptrBits) (wa := true) (stack := 8)
-    (bytes := 3280) (old := Impl.Camellia.X86_64.ctr) (d := 0)
+    (bytes := 3280) (old := Impl.Camellia.X86_64.ctr) (d := 1)
     (by lit_decide) (by lit_decide) Shared.ctr_inlineAll (by rw [← Proof.Camellia.ctrScratchContract_eq]; exact ctr_verified)
     (by decide) (by decide) (by decide) (by decide) (Code.all_of_spTest (by lit_decide))
     (by lit_decide) (Proof.Camellia.ctrPostOut_local _) ctrFrameSat_pre
@@ -160,10 +160,10 @@ theorem ctrFramed_spSafe : SpSafe ctrFramed := SpSafe.of_all (Code.all_of_spTest
 
 theorem ctrFramed_mx : ctrFramed.allInstrs (fun i => !loadsMxcsr i) = true := by lit_decide
 
-theorem ctrFramed_depth : ctrFramed.x86_64Depth = 3288 := by lit_decide
+theorem ctrFramed_depth : ctrFramed.x86_64Depth = 3296 := by lit_decide
 
 /-- The callee's contract at a call. -/
-abbrev calleeK : Contract isa := Proof.Camellia.ctrContractSk X86_64.abi 3288
+abbrev calleeK : Contract isa := Proof.Camellia.ctrContractSk X86_64.abi 3296
 
 theorem callee_args {s : State} {W C D : Addr} {R n : Nat} (hrdi : s.gpr .rdi = W)
     (hrsi : s.gpr .rsi = BitVec.ofNat 64 R) (hrdx : s.gpr .rdx = C) (hrcx : s.gpr .rcx = D)
@@ -183,19 +183,19 @@ theorem callee_bufs (W C D : Addr) {R n : Nat} (hn : n < 2 ^ 64) :
 theorem callee_pre {s : State} {W C D : Addr} {R n : Nat} (hrdi : s.gpr .rdi = W)
     (hrsi : s.gpr .rsi = BitVec.ofNat 64 R) (hrdx : s.gpr .rdx = C) (hrcx : s.gpr .rcx = D)
     (hr8 : s.gpr .r8 = BitVec.ofNat 64 n) (hn : n < 2 ^ 64) (hR : R = 18 ∨ R = 24)
-    (hsp : 3296 ≤ (s.gpr .rsp).toNat)
+    (hsp : 3304 ≤ (s.gpr .rsp).toNat)
     (dWC : (⟨W, 272⟩ : Region).Disjoint ⟨C, 16⟩) (dWD : (⟨W, 272⟩ : Region).Disjoint ⟨D, 16 * n⟩)
     (dCD : (⟨C, 16⟩ : Region).Disjoint ⟨D, 16 * n⟩)
-    (hstk : ∀ r ∈ ([⟨W, 272⟩, ⟨C, 16⟩, ⟨D, 16 * n⟩] : List Region), (below (s.gpr .rsp) 3296).Disjoint r)
+    (hstk : ∀ r ∈ ([⟨W, 272⟩, ⟨C, 16⟩, ⟨D, 16 * n⟩] : List Region), (below (s.gpr .rsp) 3304).Disjoint r)
     (fW : W.toNat + 272 ≤ 2 ^ 64) (fC : C.toNat + 16 ≤ 2 ^ 64) (fD : D.toNat + 16 * n ≤ 2 ^ 64) :
     calleeK.pre (s.callEntry.withRegions [⟨W, 272⟩] [⟨C, 16⟩, ⟨D, 16 * n⟩]) := by
   unfold calleeK Proof.Camellia.ctrContractSk
   rw [pre_regs (by decide) (by decide), callee_args hrdi hrsi hrdx hrcx hr8, callee_bufs W C D hn]
   obtain hsp8 : (s.gpr .rsp - 8).toNat = (s.gpr .rsp).toNat - 8 := by
     rw [BitVec.toNat_sub_of_le (by rw [BitVec.le_def]; simp; omega_using [hsp])]; rfl
-  obtain hret : Region.Sub ⟨s.gpr .rsp - 8, 8⟩ (below (s.gpr .rsp) 3296) :=
+  obtain hret : Region.Sub ⟨s.gpr .rsp - 8, 8⟩ (below (s.gpr .rsp) 3304) :=
     Offset.sub_below _ (by decide) (by decide)
-  obtain hcal : Region.Sub (below (s.gpr .rsp - 8) 3288) (below (s.gpr .rsp) 3296) := below_callee _ 3288
+  obtain hcal : Region.Sub (below (s.gpr .rsp - 8) 3296) (below (s.gpr .rsp) 3304) := below_callee _ 3296
   refine ⟨.inr (by rw [State.withRegions_gpr, State.callEntry_rsp, hsp8]; omega_using [hsp]), rfl, rfl, ?_, ?_, ?_, ?_⟩
   · simp only [List.pairwise_cons, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq,
       List.Pairwise.nil, Bool.true_or, Bool.false_or, forall_const, and_true]
@@ -261,7 +261,7 @@ abbrev kSv : Region := ⟨kV s₀, 64⟩
 abbrev kBk : Addr := kV s₀ + BitVec.ofNat 64 48
 abbrev kBlk : Region := ⟨kBk s₀, 16⟩
 /-- The stack the calls use. -/
-abbrev kStk : Region := below (fSp s₀) 3296
+abbrev kStk : Region := below (fSp s₀) 3304
 /-- The registers' values once `save` is in `rax`, and the memory once they
 are saved. -/
 abbrev kG : Reg → BitVec 64 := (s₀.setReg .rax (kV s₀)).gpr
@@ -282,7 +282,7 @@ end
 
 /-- The precondition, by name. -/
 structure KPre (s₀ : State) : Prop where
-  sp : 3296 ≤ (fSp s₀).toNat
+  sp : 3304 ≤ (fSp s₀).toNat
   rd : s₀.rd = [kSch s₀]
   wr : s₀.wr = [kIv s₀, fData s₀, kSv s₀]
   sch_iv : (kSch s₀).Disjoint (kIv s₀)
@@ -1062,7 +1062,7 @@ theorem final_ct : ConstantTime isa ctrFinalX86_64.pre ctrFinalX86_64.pub ctrFin
 
 theorem ctrFinal_spSafe : ctrFinal.all (fun i => !X86_64.isa.writesSp i) = true := Code.all_of_spTest (by lit_decide)
 
-theorem ctrFinal_xdepth : ctrFinal.x86_64Depth ≤ 3296 := by lit_decide
+theorem ctrFinal_xdepth : ctrFinal.x86_64Depth ≤ 3304 := by lit_decide
 
 theorem ctrFinal_verified : Verified X86_64.target ctrFinal ctrFinalScratchContract :=
   Verified.of_correct final_correct final_ct ctrFinal_implies
@@ -1073,29 +1073,29 @@ theorem ctrFinal_verified : Verified X86_64.target ctrFinal ctrFinalScratchContr
 it runs its code in a frame of 72 bytes (`withStackScratch`), the
 quadword standing for the return address and `save`'s 64 bytes (the
 registers, then the block that held the last output block), which the
-cleanup zeroes. The code's calls use 3296 bytes below it, so 3368 in all. -/
+cleanup zeroes. The code's calls use 3304 bytes below it, so 3376 in all. -/
 
 /-- A state satisfying the precondition, without `save`. -/
 def ctrFinalFrameSat : State := { ctrFinalSat with wr := [⟨0x2000, 16⟩, ⟨0x3000, 0⟩] }
 
-theorem ctrFinalFrameSat_pre : ∃ s, (Proof.Camellia.ctrFinalContractSk X86_64.abi 3368).pre s := by
+theorem ctrFinalFrameSat_pre : ∃ s, (Proof.Camellia.ctrFinalContractSk X86_64.abi 3376).pre s := by
   implies_sat [Proof.Camellia.ctrFinalContractSk, Spec.Camellia.ctrFinalSig, Spec.Camellia.ctrFinalPre,
     Proof.Camellia.ctrFinalPostSk, X86_64.abi, X86_64.argRegs] [ctrFinalFrameSat, ctrFinalSat]
     using ctrFinalFrameSat
 
 /-- `ctrFinalFrameSat_pre` with the 16 bytes of a frame record. -/
-theorem ctrFinalFrameSat_pre16 : ∃ s, (Proof.Camellia.ctrFinalContractSk X86_64.abi (3368 + 16)).pre s := by
+theorem ctrFinalFrameSat_pre16 : ∃ s, (Proof.Camellia.ctrFinalContractSk X86_64.abi (3376 + 16)).pre s := by
   implies_sat [Proof.Camellia.ctrFinalContractSk, Spec.Camellia.ctrFinalSig, Spec.Camellia.ctrFinalPre,
     Proof.Camellia.ctrFinalPostSk, X86_64.abi, X86_64.argRegs] [ctrFinalFrameSat, ctrFinalSat]
     using ctrFinalFrameSat
 
 theorem ctrFinal_framed :
     Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratch 72 .r9 ctrFinal)
-      (Spec.Camellia.ctrFinalContract X86_64.abi 3368) :=
+      (Spec.Camellia.ctrFinalContract X86_64.abi 3376) :=
   Proof.Camellia.ctrFinal_of_sk <|
   X86_64.Verified.stackScratch (sig := Spec.Camellia.ctrFinalSig) (nm := "save") (e := .u64)
     (n := 8) (pre := Spec.Camellia.ctrFinalPre X86_64.abi.ptrBits)
-    (post := Proof.Camellia.ctrFinalPostSk X86_64.abi.ptrBits) (wa := true) (stack := 3296)
+    (post := Proof.Camellia.ctrFinalPostSk X86_64.abi.ptrBits) (wa := true) (stack := 3304)
     (bytes := 72) ctrFinal_verified (by decide) (by decide) (by decide) ctrFinal_spSafe ctrFinal_xdepth
     (Proof.Camellia.ctrFinalPostOut_local _) ctrFinalFrameSat_pre
 
