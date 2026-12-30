@@ -167,62 +167,83 @@ theorem mulCore_lrSafe : lrSafe (.block mulCore) = true := by
     simp [Instr.writesLr]
   show lrSafeBlock mulCore = true
   rw [show lrSafeBlock mulCore = mulCore.all (fun i => !i.writesLr) from rfl]
-  simp only [mulCore, List.all_append, List.all_cons, List.all_nil, hr, List.all_flatMap, hc]
+  simp only [mulCore, ldsVia, List.all_append, List.all_cons, List.all_map, List.all_nil, hr, List.all_flatMap, hc]
   simp [Instr.writesLr]
 
 /-- `mul_ok`, for `mulC`: the product a call of `vg_x448_mul_core`, which
 gives `r12` and `r0` back as they were. -/
 theorem mulC_ok {b : Addr} {o x y : Nat} (ho : o + 56 ≤ ACC) (hx : x + 56 ≤ ACC)
-    (hy : y + 56 ≤ ACC) (hx4 : x % 4 = 0) (hy4 : y % 4 = 0) (ho4 : o % 4 = 0) {s : State}
+    (hy : y + 56 ≤ ACC) (ho4 : o % 4 = 0) {s : State}
     (hc : Ctx b s) :
     WP isa (mulC o x y) s fun s' => Ctx b s' ∧ Rest clobR s s' ∧
       Frame [⟨b + BitVec.ofNat 64 o, 56⟩] s.mem s'.mem ∧
       V s'.mem b o % P = (V s.mem b x * V s.mem b y) % P := by
   have hA := ACC_eq
   unfold mulC
-  simp only [List.append_assoc]
-  refine WP.seq ?_
-  -- The operands, and `r12` and `r0` into `r4` and `r5`.
-  refine ldsAt_ok (l := slotsOf opA 7) hx4 (slotsOf_fit hx4 (by omega_using [hx, hA])) (by decide) (by decide) hc
-    fun s2 hc2 r2 m2 _ v2 => ?_
-  refine ldsAt_ok (l := slotsOf opB 7) hy4 (slotsOf_fit hy4 (by omega_using [hy, hA])) (by decide) (by decide) hc2
-    fun s3 hc3 r3 m3 _ v3 => ?_
-  refine wp_addi (by decide) (by decide) fun s4 u4 => WP.cons exec_logic ?_
-  refine WP.block_nil ?_
-  generalize hs5 : s4.write .r5 (s4.gpr .r0 ||| s4.gpr .r0) = s5
-  obtain u5 : Upd s4 s5 .r5 (s4.gpr .r0 ||| s4.gpr .r0) := hs5 ▸ Upd.write _ _ _
-  obtain hr5 : Rest [.r4, .r5] s3 s5 := (u4.rest (by decide)).trans (u5.rest (by decide))
-  obtain hc5 : Ctx b s5 := hc3.of_rest hr5 (by decide)
-  obtain k12 : s5.gpr .r4 = s.gpr .r12 := by
-    rw [u5.other _ (by decide), u4.gpr, BitVec.add_zero, r3.gpr _ (by decide), r2.gpr _ (by decide)]
-  obtain k0 : s5.gpr .r5 = s.gpr .r0 := by
-    rw [u5.gpr, BitVec.or_self, u4.other _ (by decide), r3.gpr _ (by decide), r2.gpr _ (by decide)]
-  obtain opsA : ∀ i < 7, (s5.gpr (opA i)).toNat = ew s.mem b x i := fun i hi => by
-    rw [hr5.gpr _ (by revert i; decide), r3.gpr _ (by revert i; decide),
-      v2 (opA i, 8 * i) (List.mem_map.mpr ⟨i, List.mem_range.mpr hi, rfl⟩), Offset.add_add]; rfl
-  obtain opsB : ∀ j < 7, (s5.gpr (opB j)).toNat = ew s.mem b y j := fun j hj => by
-    rw [hr5.gpr _ (by revert j; decide), v3 (opB j, 8 * j) (List.mem_map.mpr ⟨j, List.mem_range.mpr hj, rfl⟩),
-      m2, Offset.add_add]; rfl
-  obtain m5 : s5.mem = s.mem := by rw [u5.mem, u4.mem, m3, m2]
+  -- The pointers, and `r12` and `r0` into `r7` and `r8`.
+  refine WP.seq (wp_addi (by decide) (by omega_using [hx, hA]) fun s1 u1 =>
+    wp_addi (by decide) (by omega_using [hy, hA]) fun s2 u2 => wp_addi (by decide) (by decide) fun s4 u4 =>
+    WP.cons exec_logic (WP.block_nil ?_))
+  generalize hs5 : s4.write .r8 (s4.gpr .r0 ||| s4.gpr .r0) = s5
+  obtain u5 : Upd s4 s5 .r8 (s4.gpr .r0 ||| s4.gpr .r0) := hs5 ▸ Upd.write _ _ _
+  obtain hr5 : Rest [.r4, .r5, .r7, .r8] s s5 :=
+    (((u1.rest (by decide)).trans (u2.rest (by decide))).trans (u4.rest (by decide))).trans (u5.rest (by decide))
+  obtain hc5 : Ctx b s5 := hc.of_rest hr5 (by decide)
+  obtain k4 : s5.gpr .r4 = b + BitVec.ofNat 64 x := by
+    rw [u5.other _ (by decide), u4.other _ (by decide), u2.other _ (by decide), u1.gpr, hc.r6]
+  obtain k5 : s5.gpr .r5 = b + BitVec.ofNat 64 y := by
+    rw [u5.other _ (by decide), u4.other _ (by decide), u2.gpr, u1.other _ (by decide), hc.r6]
+  obtain k12 : s5.gpr .r7 = s.gpr .r12 := by
+    rw [u5.other _ (by decide), u4.gpr, BitVec.add_zero, u2.other _ (by decide), u1.other _ (by decide)]
+  obtain k0 : s5.gpr .r8 = s.gpr .r0 := by
+    rw [u5.gpr, BitVec.or_self, u4.other _ (by decide), u2.other _ (by decide), u1.other _ (by decide)]
+  obtain m5 : s5.mem = s.mem := by rw [u5.mem, u4.mem, u2.mem, u1.mem]
   -- The call.
   refine WP.seq (WP.callSafe mulCore_lrSafe ?_)
-  obtain e4 : s5.callEntry.gpr .r4 = s.gpr .r12 := by rw [State.callEntry_gpr _ (by decide), k12]
-  obtain e5 : s5.callEntry.gpr .r5 = s.gpr .r0 := by rw [State.callEntry_gpr _ (by decide), k0]
   obtain hce : Ctx b s5.callEntry :=
     ⟨by rw [State.callEntry_gpr _ (by decide)]; exact hc5.r6, by rw [State.callEntry_wr]; exact hc5.wr⟩
   unfold mulCore
+  simp only [List.append_assoc]
   refine wp_addi (by decide) (by decide) fun s6 u6 => wp_addi (by decide) (by decide) fun s7 u7 => ?_
+  obtain hr7 : Rest [.r12, .r0] s5.callEntry s7 := (u6.rest (by decide)).trans (u7.rest (by decide))
+  obtain hc7 : Ctx b s7 := hce.of_rest hr7 (by decide)
+  obtain e4 : s7.gpr .r4 = b + BitVec.ofNat 64 x := by
+    rw [hr7.gpr _ (by decide), State.callEntry_gpr _ (by decide), k4]
+  obtain e5 : s7.gpr .r5 = b + BitVec.ofNat 64 y := by
+    rw [hr7.gpr _ (by decide), State.callEntry_gpr _ (by decide), k5]
+  obtain m7 : s7.mem = s.mem := by rw [u7.mem, u6.mem, State.callEntry_mem, m5]
+  refine ldsVia_ok (by decide) (by decide) (by decide) (by decide) e4 (fun p hp => by
+    obtain ⟨i, hi, rfl⟩ := slotsOf_mem hp
+    rw [Offset.add_add]; exact hc7.inR (by omega_using [hx, hA, hi])) fun s3 r3 m3 v3 => ?_
+  obtain hc3 : Ctx b s3 := hc7.of_rest r3 (by decide)
+  refine ldsVia_ok (by decide) (by decide) (by decide) (by decide) (by rw [r3.gpr _ (by decide), e5]) (fun p hp => by
+    obtain ⟨i, hi, rfl⟩ := slotsOf_mem hp
+    rw [Offset.add_add]; exact hc3.inR (by omega_using [hy, hA, hi])) fun s8' r8' m8' v8' => ?_
   refine wp_li (by decide) fun s8 u8 => wp_li (by decide) fun s9 u9 => ?_
-  obtain hr9 : Rest [.r12, .r0, Impl.X448.PPC64LE.pw 0, Impl.X448.PPC64LE.pw 1] s5.callEntry s9 :=
-    (((u6.rest (by decide)).trans (u7.rest (by decide))).trans (u8.rest (by decide))).trans (u9.rest (by decide))
-  refine WP.append (columns_ok (b := b) (hce.of_rest hr9 (by decide))
+  obtain hc8' : Ctx b s8' := hc3.of_rest r8' (by decide)
+  obtain hrz : Rest [Impl.X448.PPC64LE.pw 0, Impl.X448.PPC64LE.pw 1] s8' s9 :=
+    (u8.rest (by decide)).trans (u9.rest (by decide))
+  obtain opsA : ∀ i < 7, (s9.gpr (opA i)).toNat = ew s.mem b x i := fun i hi => by
+    rw [hrz.gpr _ (by revert i; decide), r8'.gpr _ (by revert i; decide),
+      v3 (opA i, 8 * i) (List.mem_map.mpr ⟨i, List.mem_range.mpr hi, rfl⟩), m7, Offset.add_add]; rfl
+  obtain opsB : ∀ j < 7, (s9.gpr (opB j)).toNat = ew s.mem b y j := fun j hj => by
+    rw [hrz.gpr _ (by revert j; decide), v8' (opB j, 8 * j) (List.mem_map.mpr ⟨j, List.mem_range.mpr hj, rfl⟩),
+      m3, m7, Offset.add_add]; rfl
+  obtain m9 : s9.mem = s.mem := by rw [u9.mem, u8.mem, m8', m3, m7]
+  obtain q12 : s9.gpr .r12 = s.gpr .r12 := by
+    rw [hrz.gpr _ (by decide), r8'.gpr _ (by decide), r3.gpr _ (by decide), u7.other _ (by decide), u6.gpr,
+      BitVec.add_zero, State.callEntry_gpr _ (by decide), k12]
+  obtain q0 : s9.gpr .r0 = s.gpr .r0 := by
+    rw [hrz.gpr _ (by decide), r8'.gpr _ (by decide), r3.gpr _ (by decide), u7.gpr, BitVec.add_zero,
+      u6.other _ (by decide), State.callEntry_gpr _ (by decide), k0]
+  obtain hrO : Rest clobR s7 s9 := ((r3.mono (by decide)).trans (r8'.mono (by decide))).trans (hrz.mono (by decide))
+  show WP isa (.block ((List.range 13).flatMap colR ++ reduceR)) s9 _
+  refine WP.append (columns_ok (b := b) (hc8'.of_rest hrz (by decide))
     (by rw [u9.other _ (by decide), u8.gpr]; rfl) (by rw [u9.gpr]; rfl)) fun s10 ⟨hc10, r10, m10, v10⟩ => ?_
   obtain hA10 : colsV (fun i => (s9.gpr (opA i)).toNat) 7 = V s.mem b x := by
-    rw [V_eq_cols]; exact colsV_congr fun i hi => by
-      rw [hr9.gpr _ (by revert i; decide), State.callEntry_gpr _ (by revert i; decide), opsA i hi]
+    rw [V_eq_cols]; exact colsV_congr opsA
   obtain hB10 : colsV (fun j => (s9.gpr (opB j)).toNat) 7 = V s.mem b y := by
-    rw [V_eq_cols]; exact colsV_congr fun j hj => by
-      rw [hr9.gpr _ (by revert j; decide), State.callEntry_gpr _ (by revert j; decide), opsB j hj]
+    rw [V_eq_cols]; exact colsV_congr opsB
   rw [hA10, hB10] at v10
   refine WP.mono (reduceR_ok hc10) fun s11 ⟨hc11, r11, m11, v11⟩ => ?_
   -- The result stored at `o`.
@@ -232,25 +253,18 @@ theorem mulC_ok {b : Addr} {o x y : Nat} (ho : o + 56 ≤ ACC) (hx : x + 56 ≤ 
       ⟨fun r hr => ?_, ?_, ?_, ?_⟩, ?_, ?_⟩
   · rw [congrFun g12, r11.gpr _ hr, r10.gpr _ hr]
     by_cases h12 : r = .r12
-    · subst h12
-      rw [u9.other _ (by decide), u8.other _ (by decide), u7.other _ (by decide), u6.gpr, BitVec.add_zero, e4]
+    · subst h12; exact q12
     by_cases h0 : r = .r0
-    · subst h0
-      rw [u9.other _ (by decide), u8.other _ (by decide), u7.gpr, BitVec.add_zero, u6.other _ (by decide), e5]
-    have hp : r ∉ [Reg.r12, .r0, Impl.X448.PPC64LE.pw 0, Impl.X448.PPC64LE.pw 1] := by
-      simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]
-      exact ⟨h12, h0, fun e => hr (e ▸ by decide), fun e => hr (e ▸ by decide)⟩
+    · subst h0; exact q0
     have hl : r ∉ linkRegs := by
       simp only [linkRegs, List.mem_cons, List.not_mem_nil, or_false, not_or]
       exact ⟨h0, fun e => hr (e ▸ by decide), h12⟩
-    rw [hr9.gpr _ hp, State.callEntry_gpr _ hl, hr5.gpr _ (fun e => hr (by
-        simp only [List.mem_cons, List.not_mem_nil, or_false] at e; rcases e with rfl | rfl <;> decide)),
-      r3.gpr _ (fun h => hr (by obtain ⟨q, hq, rfl⟩ := List.mem_map.mp h; exact opsB_in q hq)),
-      r2.gpr _ (fun h => hr (by obtain ⟨q, hq, rfl⟩ := List.mem_map.mp h; exact opsA_in q hq))]
-  · rw [rd12, r11.rd, r10.rd, hr9.rd, State.callEntry_rd, hr5.rd, r3.rd, r2.rd]
-  · rw [wr12, r11.wr, r10.wr, hr9.wr, State.callEntry_wr, hr5.wr, r3.wr, r2.wr]
-  · rw [sp12, r11.sp, r10.sp, hr9.sp, State.callEntry_sp, hr5.sp, r3.sp, r2.sp]
-  · rw [mem12, m11, m10, u9.mem, u8.mem, u7.mem, u6.mem, State.callEntry_mem, m5]
+    rw [hrO.gpr _ hr, hr7.gpr _ (by simp [h12, h0]), State.callEntry_gpr _ hl,
+      hr5.gpr _ (fun e => hr ((by decide : ∀ q ∈ [Reg.r4, .r5, .r7, .r8], q ∈ clobR) r e))]
+  · rw [rd12, r11.rd, r10.rd, hrO.rd, hr7.rd, State.callEntry_rd, hr5.rd]
+  · rw [wr12, r11.wr, r10.wr, hrO.wr, hr7.wr, State.callEntry_wr, hr5.wr]
+  · rw [sp12, r11.sp, r10.sp, hrO.sp, hr7.sp, State.callEntry_sp, hr5.sp]
+  · rw [mem12, m11, m10, m9]
     exact VG.PPC64LE.Spill.saveMem_frame_base (fun p hp => by obtain ⟨i, hi, rfl⟩ := slotsOf_mem hp; omega) (by decide) _ _ _
   · rw [V_eq_cols, ← v10, ← v11]
     congr 1
@@ -262,11 +276,11 @@ theorem mulC_ok {b : Addr} {o x y : Nat} (ho : o + 56 ≤ ACC) (hx : x + 56 ≤ 
 
 
 theorem mulCS {b : Addr} {o x y : Nat} {qs : List Nat} {v : Nat → Fe} (hq : Sep1 o qs = true)
-    (ho : o + 56 ≤ ACC) (hx : x ∈ qs) (hy : y ∈ qs) (hx4 : x % 4 = 0) (hy4 : y % 4 = 0)
+    (ho : o + 56 ≤ ACC) (hx : x ∈ qs) (hy : y ∈ qs)
     (ho4 : o % 4 = 0) {s : State} (hc : Ctx b s) (hS : SlotsOk s.mem b qs v) :
     WP isa (mulC o x y) s fun s' => Rest clobR s s' ∧ Frame [FA b] s.mem s'.mem ∧
       SlotsOk s'.mem b (o :: qs) (upd v o (v x * v y)) := by
-  refine WP.mono (mulC_ok ho (sep1_get hq hx).2 (sep1_get hq hy).2 hx4 hy4 ho4 hc)
+  refine WP.mono (mulC_ok ho (sep1_get hq hx).2 (sep1_get hq hy).2 ho4 hc)
     fun s' ⟨_, hr, hf1, hv⟩ => ?_
   have hf : Frame [⟨b + BitVec.ofNat 64 o, 56⟩, ⟨b + BitVec.ofNat 64 ACC, 112⟩] s.mem s'.mem :=
     hf1.mono fun r hr => by simp [List.mem_singleton.mp hr]
@@ -278,8 +292,8 @@ theorem mulCS {b : Addr} {o x y : Nat} {qs : List Nat} {v : Nat → Fe} (hq : Se
   · rw [upd_of_ne _ _ hqo]
     exact slots_after hq ho hf hS ((List.mem_cons.mp hq').resolve_left hqo) hqo
 
-theorem mulCur_mulC : MulCur work mulC := fun hq ho hx hy hx4 hy4 ho4 _ h =>
-  WP.mono (mulCS hq ho hx hy hx4 hy4 ho4 h.ctx h.slots) fun _ ⟨hr, hf, hS⟩ =>
+theorem mulCur_mulC : MulCur work mulC := fun hq ho hx hy _ _ ho4 _ h =>
+  WP.mono (mulCS hq ho hx hy ho4 h.ctx h.slots) fun _ ⟨hr, hf, hS⟩ =>
     h.nextR (by decide) (by decide) (by decide) (by decide) hr hf hS
 /-! ## Sequences of field operations -/
 

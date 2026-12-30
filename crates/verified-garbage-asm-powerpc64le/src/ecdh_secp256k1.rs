@@ -45,7 +45,7 @@ bl {vg_secp256k1_mul_mod_p}
 .base64 "oASAOIAEoDjAAMA4"
 bl {vg_secp256k1_mul_mod_p}
 bl {vg_ec4_check_d}
-.base64 "QAKj6EgCg+h4I6V8UAKD6HgjpXxYAoPoeCOlfAAAgDhQIIV8eCuEfOAPhHgAAKA4UCikfMAFg+g4KIR8wAWD+MAFQ+mgBIPoOFCEfBgAwDgoNY58qASD6DhQhHwQAMA4KDWOfLAEg+g4UIR8CADAOCg1jny4BIPoOFCEfAAAwDgoNY58AQCAODggRH0QAAPopgMIfAAAw+kIAOPreCODfAAAADjGB2N4IgBjeAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAORQAAHwgACE4IACATg==""#,
+.base64 "QAKj6EgCg+h4I6V8UAKD6HgjpXxYAoPoeCOlfAAAgDhQIIV8eCuEfOAPhHgAAKA4UCikfMAFg+g4KIR8wAWD+MAFQ+mgBIPoOFCEfBgAwDgoNY58qASD6DhQhHwQAMA4KDWOfLAEg+g4UIR8CADAOCg1jny4BIPoOFCEfAAAwDgoNY58AQCAODggRH0QAAPopgMIfAAAw+kIAOPreCODfAAAADjGB2N4IgBjeAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAORQAAHzEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDElFISxJxzEiAAITggAIBO""#,
         vg_ec4_check_peer = sym super::ec_brainpoolp224r1_compressed::vg_ec4_check_peer::vg_ec4_check_peer,
         vg_secp256k1_validate = sym super::ec_secp256k1_compressed::vg_secp256k1_validate::vg_secp256k1_validate,
         vg_secp256k1_windows = sym super::ecdh_secp256k1::vg_secp256k1_windows::vg_secp256k1_windows,

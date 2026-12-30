@@ -280,17 +280,22 @@ def mulX (o a b : Nat) : List Instr :=
 /-- `[o] = [a] · [b]` (`o` may be `a` or `b`): `mulX`, as a program. -/
 def mul (o a b : Nat) : Prog isa := .block (mulX o a b)
 
-/-- `mulX`'s product and reduction, in registers: `vg_x448_mul_core`'s code.
-A call changes `r0` and `r12`, which it does not write, so its caller passes
-them in `r5` and `r4` (which it writes only after), and it moves them back
-first. -/
-def mulCore : List Instr :=
-  [.addi .r12 .r4 0, .addi .r0 .r5 0, .li (pw 0) 0, .li (pw 1) 0] ++ (List.range 13).flatMap colR ++ reduceR
+/-- Each `(r, d)`'s register loaded from `d` past the pointer `n`. -/
+def ldsVia (n : Reg) (l : List (Reg × Nat)) : List Instr := l.map fun (r, d) => .load .d r n d
 
-/-- `mul`, with the product a call of `vg_x448_mul_core`: the operands' words
-loaded, `r12` and `r0` into `r4` and `r5` (`mr`), the call, and the result stored. -/
+/-- `vg_x448_mul_core`'s code: the operands' words loaded through `r4` and
+`r5`, then `mulX`'s product and reduction, in registers. A call changes `r0`
+and `r12`, which it does not write, so its caller passes them in `r8` and
+`r7` (which it writes only after), and it moves them back first. -/
+def mulCore : List Instr :=
+  [.addi .r12 .r7 0, .addi .r0 .r8 0] ++ ldsVia .r4 (slotsOf opA 7) ++ ldsVia .r5 (slotsOf opB 7) ++
+    [.li (pw 0) 0, .li (pw 1) 0] ++ (List.range 13).flatMap colR ++ reduceR
+
+/-- `mul`, with the product a call of `vg_x448_mul_core`: pointers to the
+operands in `r4` and `r5`, `r12` and `r0` into `r7` and `r8` (`mr`), the
+call, and the result stored. -/
 def mulC (o a b : Nat) : Prog isa :=
-  .seq (.block (ldsAt a (slotsOf opA 7) ++ ldsAt b (slotsOf opB 7) ++ [.addi .r4 .r12 0, .logic .or .r5 .r0 .r0]))
+  .seq (.block [.addi .r4 .r6 a, .addi .r5 .r6 b, .addi .r7 .r12 0, .logic .or .r8 .r0 .r0])
     (.seq (.call "vg_x448_mul_core" (.block mulCore)) (.block (stdsAt o (slotsOf pw 7))))
 
 /-- The nonvolatile registers `r15`–`r31`, which `mulX` uses. -/
@@ -344,14 +349,11 @@ def lastSwap : List Instr := mask ++ cswap X2 X3 ++ cswap Z2 Z3
 `[R] = [Z2]^(p-2)` by the addition chain of `Proof/X448/Invert.lean`, as
 RISC-V's `R64` implementation has it. -/
 
-/-- `[R] = 1` (Ed448's verification uses it). -/
-def one : List Instr :=
-  [.li .r4 1, .li .r5 0, .store .w .r4 .r6 R] ++ storeN .r5 (R + 4) 13
-
-/-- The inversion's temporaries: the ladder's `A`, `B`, `C`, `D`, `AA`, `BB`
-and `E`, free after it. -/
+/-- The inversion's temporaries: the ladder's `A`, `C`, `D`, `AA`, `BB` and
+`E`, free after it, and a slot the ladder does not use (Ed448's verification
+keeps an element at `B` while it runs the chain). -/
 def T0 : Nat := A
-def T1 : Nat := B
+def T1 : Nat := 784
 def T2 : Nat := C
 def T3 : Nat := D
 def T4 : Nat := AA
@@ -419,6 +421,9 @@ def freeze : List Instr :=
   [.li .r8 1, .li .r10 1] ++ pass .r6 Y (foldSrc X2) ++ [.li .r4 0, .sub .r11 .r4 .r8] ++
     (List.range 14).flatMap outStep
 
+/-- `freeze`, as the function `vg_x448_freeze`, which Ed448 shares. -/
+def freezeC : Prog isa := .call "vg_x448_freeze" (.block freeze)
+
 /-- Limb `k` of `u` (word `k` at `r5`) into `X1` and `X3`. -/
 def decodeStep (k : Nat) : List Instr :=
   [.load .w .r7 .r5 (4 * k), .store .w .r7 .r6 (X1 + 4 * k), .store .w .r7 .r6 (X3 + 4 * k)]
@@ -445,14 +450,14 @@ def bits : Prog isa :=
       (.block [.li .r7 0, .stb .r7 .r6 BITS, .stb .r7 .r6 (BITS + 1), .li .r7 1, .stb .r7 .r6 (BITS + 447)]))
 
 /-- What `vg_x448` saves at `NV`: `r15`–`r31`, then the link register, which
-waits in `r0` (the call of the inversion changes it). -/
+goes through `r0` (the calls change it). -/
 def nvSlots : List (Reg × Nat) := slotsOf nvR 17 ++ [(.r0, 136)]
 
 /-- What follows the setup. -/
 def afterSetup : Prog isa :=
   .seq (.block (.mflr .r0 :: stdsAt NV nvSlots)) <|
   .seq bits <| .seq ladder <| .seq (.block lastSwap) <| .seq invertCall <|
-  .seq (mulC X2 X2 R) (.block (ldsAt NV nvSlots ++ .mtlr .r0 :: freeze))
+  .seq (mulC X2 X2 R) <| .seq freezeC (.block (ldsAt NV nvSlots ++ [.mtlr .r0]))
 
 def x448 : Prog isa := .seq (.block setup) afterSetup
 

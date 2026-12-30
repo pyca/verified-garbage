@@ -14,6 +14,7 @@ import VerifiedGarbage.Proof.Framework.PPC64LE.Exec
 import VerifiedGarbage.Proof.Framework.PPC64LE.Inline
 import VerifiedGarbage.Proof.Framework.PPC64LE.Lit
 import VerifiedGarbage.Proof.Framework.PPC64LE.RegUpd
+import VerifiedGarbage.Proof.Framework.PPC64LE.Step
 import VerifiedGarbage.Proof.Framework.PPC64LE.Vector
 import VerifiedGarbage.Proof.Framework.Taint
 import VerifiedGarbage.Proof.Sm4.PPC64LE.Lit
@@ -35,6 +36,8 @@ words.
 @[expose] public section
 
 namespace VG.Proof.Sm4.PPC64LE
+
+open VG.Impl.VBlocks.PPC64LE VG.Proof.VBlocks.PPC64LE
 
 open VG VG.PPC64LE VG.PPC64LE.Bytes VG.PPC64LE.RegUpd VG.Impl.Sm4.PPC64LE
 open VG.Proof.Sm4 (specDirPPC64LE)
@@ -275,47 +278,27 @@ theorem blocks_of (B : Addr) {m m' : Mem} {k : Spec.Sm4.Schedule} {d : Spec.Sm4.
   exact h j hj
 
 /-- The words of the sixteen blocks. -/
-def blk (m : Mem) (b : Addr) (j k : Nat) : Spec.Sm4.Block := Spec.Sm4.blockAt m (b + BitVec.ofNat 64 (blockOff j k))
-
-theorem blockOff_eq (j k : Nat) : blockOff j k = 0 + 16 * (4 * j + k) := by rw [blockOff, tailSlot_eq]
+def blk (m : Mem) (b : Addr) (j k : Nat) : Spec.Sm4.Block := Spec.Sm4.blockAt m (b + BitVec.ofNat 64 (blockOff (8 * tailSlot) j k))
 
 /-- The registers a batch writes. -/
 def allX : List VSR := consts ++ bch ++ xs 4
 
-theorem gregs_mem : ∀ j < 4, ∀ x ∈ gregs j, x ∈ xs 4 := by decide
-theorem gregs_sep : ∀ i < 4, ∀ j < 4, i = j ∨ ∀ w < 4, xr (4 * i + w) ∉ gregs j ++ bch := by decide
+/-- The tail buffer is in the working space. -/
+theorem buf_in {R rs : List Region} {b : Addr} {len : Nat} (hw : (⟨b, len⟩ : Region) ∈ rs) (hlen : 8 * slots ≤ len) :
+    ∀ i < 16, InRegions (R ++ rs) (b + BitVec.ofNat 64 (8 * tailSlot + 16 * i)) 16 := fun i hi => by
+  rw [slots_eq] at hlen; rw [tailSlot_eq]
+  exact ⟨_, List.mem_append_right _ hw, VG.Offset.contains_base _ (by omega) (by omega)⟩
 
-theorem loadGroups_run (s : State) (h : Ctls s.readX) (hl : Regs .enc s.readX) {len : Nat}
+theorem cryptHead_run (s : State) (h : Ctls s.readX) (hl : Regs .enc s.readX) {len : Nat}
     (hw : (⟨s.gpr .r3, len⟩ : Region) ∈ s.wr) (hlen : 8 * slots ≤ len) :
-    ∀ n ≤ 4, ∃ t, runBlock isa ((List.range n).flatMap fun j => loadGroup .r3 (blockOff j) j) s = some t ∧
+    ∃ t, runBlock isa (loadGroups .r3 (8 * tailSlot) 4) s = some t ∧
       Same [.r11] allX s t ∧ t.mem = s.mem ∧ Ctls t.readX ∧ Regs .enc t.readX ∧
-      ∀ j < n, ∀ e < 4, ∀ w < 4, lane t.readX j e w = Proof.Sm4.ofBlock (blk s.mem (s.gpr .r3) j e) w := by
-  intro n
-  induction n with
-  | zero => exact fun _ => ⟨s, rfl, .refl _ _ s, rfl, h, hl, fun _ h => absurd h (by omega)⟩
-  | succ n ih =>
-    intro hn
-    obtain ⟨a, ea, sa, ma, ca, ra, va⟩ := ih (by omega)
-    have r3 : a.gpr .r3 = s.gpr .r3 := sa.gpr _ (by decide)
-    obtain ⟨b, eb, sb, mb, vb⟩ := loadGroup_run (base := .r3) (by decide) (blockOff n) (j := n) (by omega) a ca
-      (fun k hk => by rw [blockOff_eq]; omega) (fun k hk => by
-        rw [slots_eq] at hlen
-        rw [r3, sa.rd, sa.wr, blockOff_eq]
-        exact ⟨_, List.mem_append_right _ hw, VG.Offset.contains_base _ (by omega) (by omega)⟩)
-    have cb : ∀ x ∈ consts, b.readX x = a.readX x := fun x hx => sb.vec x fun hm =>
-      (List.mem_append.mp hm).elim (fun h => (xs_ne (by decide) (gregs_mem n (by omega) x h)).2.1 hx)
-        ((show ∀ x ∈ consts, x ∉ bch by decide) x hx)
-    refine ⟨b, ?_, sa.trans (sb.imp (fun _ h => h) fun x hx => ?_), mb.trans ma, ca.congr cb, ra.congr cb,
-      fun j hj e he w hw => ?_⟩
-    · rw [List.range_succ, List.flatMap_append, List.flatMap_cons, List.flatMap_nil, List.append_nil]
-      exact run_append ea eb
-    · rcases List.mem_append.mp hx with h | h
-      · exact List.mem_append_right _ (gregs_mem n (by omega) x h)
-      · exact List.mem_append_left _ (List.mem_append_right _ h)
-    · by_cases ej : j = n
-      · subst ej; rw [vb e he w hw, ma, r3]; rfl
-      · rw [lane, sb.vec _ ((gregs_sep j (by omega) n (by omega)).resolve_left ej w hw)]
-        exact va j (by omega) e he w hw
+      ∀ j < 4, ∀ e < 4, ∀ w < 4, lane t.readX j e w = Proof.Sm4.ofBlock (blk s.mem (s.gpr .r3) j e) w := by
+  obtain ⟨t, e, sm, m, v⟩ := loadGroups_run (base := .r3) (by decide) (8 * tailSlot) s h 4 (by decide) (by decide) (buf_in hw hlen)
+  have c : ∀ x ∈ consts, t.readX x = s.readX x := fun x hx => sm.vec x
+    ((show ∀ x ∈ consts, x ∉ VBlocks.PPC64LE.xs 4 ++ bch by decide) x hx)
+  exact ⟨t, e, sm.imp (fun _ h => h) (by decide), m, h.congr fun x hx => c x (ctlRegs_consts x hx), hl.congr c,
+    fun j hj e he w hw => (v j hj e he w hw).trans (readBE_word _ _ _ hw)⟩
 
 /-! ### The rounds -/
 
@@ -379,13 +362,13 @@ theorem rounds_wp {s : State} {len : Nat} (hw : (⟨s.gpr .r3, len⟩ : Region) 
     refine (lb j hj e he w hw).trans (quad_congr _ _ _ (fun w hw => ?_) w hw)
     rw [lane, readX_writeX_of_ne _ _ (xr_tmps _ (by omega)).2.2.1]
     exact lt j hj e he w hw
-  have cu : Ctls u.readX := ct.congr fun x hx => (xu x).trans (cb x hx)
+  have cu : Ctls u.readX := ct.congr fun x hx => (xu x).trans (cb x (ctlRegs_consts x hx))
   refine WP.of_runBlock ⟨u, ?_, ?_⟩
   · refine run_append (run_append (t := a) ?_ eb) ?_
     · rw [runBlock_cons, ea, runStep_some, runBlock_nil]
     · rw [runBlock_cons, exec_addi (by decide) (by decide), runStep_some, runBlock_cons, exec_subi (by decide) (by decide),
         runStep_some, runBlock_nil]
-  · have ev : isa.eval (.nonzero .d .r11) u = some !(BitVec.ofNat 64 (n - 1) == 0) := by rw [eval_nonzero, u11]
+  · have ev : isa.eval (.nonzero .d .r11) u = some !(BitVec.ofNat 64 (n - 1) == 0) := by rw [eval_nonzero_beq, u11]
     rcases (by omega : n = 1 ∨ 1 < n) with rfl | h1
     · exact .inl ⟨ev, su, mu, cu, lu⟩
     · refine .inr ⟨ev.trans ?_, n - 1, by omega, by omega, su, mu, cu, rt.congr fun x hx => (xu x).trans (cb x hx), u10, u11, lu⟩
@@ -397,72 +380,14 @@ theorem rounds_wp {s : State} {len : Nat} (hw : (⟨s.gpr .r3, len⟩ : Region) 
 
 /-! ### The blocks back -/
 
-theorem storeGroup_run {s : State} (h : Ctls s.readX) {len : Nat} (hw : (⟨s.gpr .r3, len⟩ : Region) ∈ s.wr)
-    (hlen : 8 * slots ≤ len) {j : Nat} (hj : j < 4) {z : Nat → Nat → BitVec 32} (hz : Turned s.readX z) : ∀ n ≤ 4,
-    ∃ t, runBlock isa ((List.range n).flatMap fun k => storeBlock .r3 (blockOff j k) k) s = some t ∧
-      Same [.r11] [.v .v16] s t ∧ Frame [⟨s.gpr .r3 + BitVec.ofNat 64 (0 + 64 * j), 16 * n⟩] s.mem t.mem ∧
-      ∀ k < n, blk t.mem (s.gpr .r3) j k = Proof.Sm4.outBlock (z k) := by
-  intro n
-  induction n with
-  | zero => exact fun _ => ⟨s, rfl, .refl _ _ s, .refl _ _, fun _ h => absurd h (by omega)⟩
-  | succ n ih =>
-    intro hn
-    obtain ⟨a, ea, sa, fa, va⟩ := ih (by omega)
-    have r3 : a.gpr .r3 = s.gpr .r3 := sa.gpr _ (by decide)
-    have za : Turned a.readX z := fun e he i hi => by
-      rw [sa.vec _ (by split <;> decide), sa.vec _ (by split <;> decide)]; exact hz e he i hi
-    have hslots := slots_eq
-    obtain ⟨b, eb, sb, fb, vb⟩ := storeBlock_run (base := .r3) (by decide) (off := blockOff j n) (k := n) (by omega)
-      (h.congr fun x hx => sa.vec x fun hm => by rw [List.mem_singleton.mp hm] at hx; exact absurd hx (by decide)) za
-      (by rw [blockOff_eq]; omega)
-      (by rw [r3, sa.wr, blockOff_eq]; exact ⟨_, hw, VG.Offset.contains_base _ (by omega) (by omega)⟩)
-    rw [r3] at fb vb
-    refine ⟨b, ?_, sa.trans sb, ?_, fun k hk => ?_⟩
-    · rw [List.range_succ, List.flatMap_append, List.flatMap_cons, List.flatMap_nil, List.append_nil]
-      exact run_append ea eb
-    · refine (fa.sub fun r hr => ⟨_, List.mem_cons_self, ?_⟩).trans (fb.sub fun r hr => ⟨_, List.mem_cons_self, ?_⟩)
-      · rw [List.mem_singleton.mp hr]; exact Region.sub_prefix (by omega)
-      · rw [List.mem_singleton.mp hr, blockOff_eq]; exact VG.Offset.sub _ (by omega) (by omega)
-    · by_cases e : k = n
-      · subst e; exact vb
-      · rw [← va k (by omega), blk, blockOff_eq]
-        rw [blockOff_eq] at fb
-        exact blockAt_frame fb (by omega) (by omega) (by omega)
-
 theorem cryptTail_run {s : State} (h : Ctls s.readX) {len : Nat} (hw : (⟨s.gpr .r3, len⟩ : Region) ∈ s.wr)
-    (hlen : 8 * slots ≤ len) : ∀ n ≤ 4,
-    ∃ t, runBlock isa ((List.range n).flatMap fun j => turnGroup j ++
-        (List.range 4).flatMap fun k => storeBlock .r3 (blockOff j k) k) s = some t ∧
-      Same [.r11] bch s t ∧ Frame [⟨s.gpr .r3 + BitVec.ofNat 64 0, 64 * n⟩] s.mem t.mem ∧
-      ∀ j < n, ∀ k < 4, blk t.mem (s.gpr .r3) j k = Proof.Sm4.outBlock (lane s.readX j k) := by
-  intro n
-  induction n with
-  | zero => exact fun _ => ⟨s, rfl, .refl _ _ s, .refl _ _, fun _ h => absurd h (by omega)⟩
-  | succ n ih =>
-    intro hn
-    obtain ⟨a, ea, sa, fa, va⟩ := ih (by omega)
-    have cx : ∀ x ∈ consts, x ∉ bch := by decide
-    have ca := h.congr fun x hx => sa.vec x (cx x hx)
-    obtain ⟨b, eb, sb, mb, zb⟩ := (turnGroup_run ca (j := n) (by omega)).same
-    have r3 : b.gpr .r3 = s.gpr .r3 := (sb.gpr _ (by decide)).trans (sa.gpr _ (by decide))
-    obtain ⟨c, ec, sc, fc, vc⟩ := storeGroup_run (ca.congr fun x hx => sb.vec x (cx x hx)) (len := len)
-      (by rw [r3, sb.wr, sa.wr]; exact hw) hlen (j := n) (by omega) zb 4 (by decide)
-    rw [r3, mb] at fc
-    rw [r3] at vc
-    refine ⟨c, ?_, sa.trans ((sb.imp nil_sub fun _ h => h).trans (sc.imp (fun _ h => h) (by decide))), ?_,
-      fun j hj k hk => ?_⟩
-    · rw [List.range_succ (n := n), List.flatMap_append, List.flatMap_cons, List.flatMap_nil, List.append_nil]
-      exact run_append ea (run_append eb ec)
-    · refine (fa.sub fun r hr => ⟨_, List.mem_cons_self, ?_⟩).trans (fc.sub fun r hr => ⟨_, List.mem_cons_self, ?_⟩)
-      · rw [List.mem_singleton.mp hr]; exact Region.sub_prefix (by omega)
-      · rw [List.mem_singleton.mp hr]; exact VG.Offset.sub _ (by omega) (by omega)
-    · by_cases e : j = n
-      · subst e
-        rw [vc k hk]
-        refine outBlock_congr fun w hw => ?_
-        rw [lane, sa.vec _ (xr_bch _ (by omega)).1, lane]
-      · rw [← va j (by omega) k hk, blk, blockOff_eq]
-        exact blockAt_frame fc (by omega) (by omega) (by omega)
+    (hlen : 8 * slots ≤ len) :
+    ∃ t, runBlock isa cryptTail s = some t ∧
+      Same [.r11] bch s t ∧ Frame [⟨s.gpr .r3 + BitVec.ofNat 64 0, 256⟩] s.mem t.mem ∧
+      ∀ j < 4, ∀ k < 4, blk t.mem (s.gpr .r3) j k = Proof.Sm4.outBlock (lane s.readX j k) := by
+  obtain ⟨t, e, sm, f, v⟩ := storeGroups_run (base := .r3) (by decide) (8 * tailSlot) (3 - ·) (fun _ _ => by omega) s h 4
+    (by decide) (by decide) (buf_in (R := []) hw hlen)
+  exact ⟨t, e, sm, f, fun j hj k hk => stored_block (v j hj k hk)⟩
 
 /-! ### The function -/
 
@@ -486,7 +411,7 @@ theorem cryptBody_wp {s : State} {len : Nat} (hw : (⟨s.gpr .r3, len⟩ : Regio
   obtain ⟨b, eb, sb, mb, rb, cb⟩ := setup_run .enc a a10
   have b3 : b.gpr .r3 = s.gpr .r3 := (sb.gpr _ (by decide)).trans (sa.gpr _ (by decide))
   have bw : b.wr = s.wr := sb.wr.trans sa.wr
-  obtain ⟨c, ec, sc, mc, cc, rc, lc⟩ := loadGroups_run b cb rb (len := len) (by rw [b3, bw]; exact hw) hlen 4 (by decide)
+  obtain ⟨c, ec, sc, mc, cc, rc, lc⟩ := cryptHead_run b cb rb (len := len) (by rw [b3, bw]; exact hw) hlen
   let e₁ := c.write .r10 (BitVec.ofNat 64 256)
   let e₂ := e₁.write .r11 (BitVec.ofNat 64 8)
   have xe : ∀ x, e₂.readX x = c.readX x := fun x => (readX_write e₁ _ _ x).trans (readX_write c _ _ x)
@@ -503,7 +428,7 @@ theorem cryptBody_wp {s : State} {len : Nat} (hw : (⟨s.gpr .r3, len⟩ : Regio
     (rc.congr fun x _ => xe x) (by rw [me, e3]; exact hk) ((gpr_write_of_ne e₁ _ (by decide)).trans (gpr_write_self c _ _))
     (gpr_write_self e₁ _ _)) fun f ⟨sf, mf, cf, lf⟩ => ?_)
   have f3 : f.gpr .r3 = s.gpr .r3 := (sf.gpr _ (by decide)).trans e3
-  obtain ⟨g, eg, sg, fg, bg⟩ := cryptTail_run cf (len := len) (by rw [f3, sf.wr, se.wr]; exact hw) hlen 4 (by decide)
+  obtain ⟨g, eg, sg, fg, bg⟩ := cryptTail_run cf (len := len) (by rw [f3, sf.wr, se.wr]; exact hw) hlen
   rw [f3] at fg bg
   rw [mf, me] at fg
   refine WP.of_runBlock ⟨g, eg, se.trans ((sf.imp (by decide) fun _ h => h).trans (sg.imp (by decide) (by decide))), fg,

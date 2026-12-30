@@ -342,17 +342,16 @@ theorem tw_frame {m m' : Mem} (hf : Frame [SR b] m m') {i j : Nat} (hi : i < 16)
 /-- The state of a selection from `s0`. -/
 structure SelCtx (b : Addr) (s0 s : State) : Prop where
   ctx : Ctx b s
-  r10 : s.gpr .r10 = s0.gpr .r10
   rest : Rest [.r4, .r5, .r11] s0 s
   frame : Frame [SR b] s0.mem s.mem
 
 theorem SelCtx.next {s0 s s' : State} (h : SelCtx b s0 s) (hr : Rest [.r4, .r5, .r11] s s')
     (hf : Frame [SR b] s.mem s'.mem) : SelCtx b s0 s' :=
-  ⟨h.ctx.of_rest hr (by decide), by rw [hr.gpr _ (by decide), h.r10], h.rest.trans hr, h.frame.trans hf⟩
+  ⟨h.ctx.of_rest hr (by decide), h.rest.trans hr, h.frame.trans hf⟩
 
 theorem selWord_ok {s0 : State} {i j : Nat} (hi : i < 16) (hj : j < 14) {s : State}
-    (h : SelCtx b s0 s) :
-    WP isa (.block (selWord i j)) s fun s' => SelCtx b s0 s' ∧ s'.gpr .r11 = s.gpr .r11 ∧
+    (h : SelCtx b s0 s) (h9 : s.gpr .r9 = b + BitVec.ofNat 64 (112 * i)) :
+    WP isa (.block (selWord j)) s fun s' => SelCtx b s0 s' ∧ s'.gpr .r11 = s.gpr .r11 ∧
       sw s'.mem b j = sw s.mem b j ||| (tw s.mem b i j &&& s.gpr .r11) ∧
       ∀ j' < 14, j' ≠ j → sw s'.mem b j' = sw s.mem b j' := by
   have hc := h.ctx
@@ -360,7 +359,8 @@ theorem selWord_ok {s0 : State} {i j : Nat} (hi : i < 16) (hj : j < 14) {s : Sta
   have hT : CTAB = 2048 := rfl
   simp only [selWord]
   refine wp_ld (by decide) ⟨by omega_using [hj, hS], by omega_using [hS]⟩ (by rw [hc.r6]) (hc.inR (by omega_using [hj, hS])) fun s1 u1 => ?_
-  refine wp_ld (by decide) ⟨by omega_using [hi, hj, hT], by omega_using [hT]⟩ (by rw [u1.other _ (by decide), hc.r6])
+  refine wp_ld (by decide) ⟨by omega_using [hj, hT], by omega_using [hT]⟩
+    (by rw [u1.other _ (by decide), h9, Offset.add_add, show 112 * i + (CTAB + 8 * j) = CTAB + 112 * i + 8 * j by omega_using []])
     (by rw [u1.rd, u1.wr]; exact hc.inR (by omega_using [hi, hj, hT])) fun s2 u2 => wp_and fun s3 u3 => wp_or fun s4 u4 => ?_
   obtain hr4 : Rest [.r4, .r5] s s4 :=
     ((u1.rest (by decide)).trans ((u2.rest (by decide)).trans ((u3.rest (by decide)).trans
@@ -388,34 +388,39 @@ theorem mask_eq : ∀ d < 16, ∀ i < 16,
       if d = i then BitVec.allOnes 64 else 0 := by decide
 
 /-- After the first `n` entries: `(SX, SY)` holds the index's entry if it is
-below `n`, else zero. -/
+below `n`, else zero; the next is `r7 = n`, at `r9`, and `16 - n` are left. -/
 structure SelInv (b : Addr) (s0 : State) (d n : Nat) (s : State) : Prop where
-  ctx : SelCtx b s0 s
+  ctx : Ctx b s
+  rest : Rest [.r4, .r5, .r7, .r8, .r9, .r11] s0 s
+  frame : Frame [SR b] s0.mem s.mem
+  r7 : s.gpr .r7 = BitVec.ofNat 64 n
+  r8 : s.gpr .r8 = BitVec.ofNat 64 (16 - n)
+  r9 : s.gpr .r9 = b + BitVec.ofNat 64 (112 * n)
   vals : ∀ j < 14, sw s.mem b j = if d < n then tw s0.mem b d j else 0
 
 theorem entry_ok {s0 : State} {d : Nat} (hd : d < 16) (h10 : s0.gpr .r10 = BitVec.ofNat 64 d)
     {i : Nat} (hi : i < 16) {s : State} (h : SelInv b s0 d i s) :
-    WP isa (.block (selEntry i)) s (SelInv b s0 d (i + 1)) := by
-  have hc := h.ctx
+    WP isa (.block selEntry) s fun t => SelInv b s0 d (i + 1) t ∧ t.gpr .r8 = BitVec.ofNat 64 (16 - (i + 1)) := by
   simp only [selEntry, List.cons_append, List.nil_append]
-  refine wp_li (by omega_using [hi]) fun s1 u1 => wp_xor fun s2 u2 => wp_subi (by decide) (by decide) fun s3 u3 =>
+  refine wp_xor fun s2 u2 => wp_subi (by decide) (by decide) fun s3 u3 =>
     wp_lsr (by decide) fun s4 u4 => wp_li (by decide) fun s5 u5 => wp_sub fun s6 u6 => ?_
   obtain hr6 : Rest [.r4, .r5, .r11] s s6 :=
-    (u1.rest (by decide)).trans ((u2.rest (by decide)).trans ((u3.rest (by decide)).trans
-      ((u4.rest (by decide)).trans ((u5.rest (by decide)).trans (u6.rest (by decide))))))
-  obtain hm6 : s6.mem = s.mem := by rw [u6.mem, u5.mem, u4.mem, u3.mem, u2.mem, u1.mem]
+    (u2.rest (by decide)).trans ((u3.rest (by decide)).trans
+      ((u4.rest (by decide)).trans ((u5.rest (by decide)).trans (u6.rest (by decide)))))
+  obtain hm6 : s6.mem = s.mem := by rw [u6.mem, u5.mem, u4.mem, u3.mem, u2.mem]
   obtain e6 : s6.gpr .r11 = if d = i then BitVec.allOnes 64 else 0 := by
-    rw [u6.gpr, u5.gpr, u5.other Reg.r4 (by decide), u4.gpr, u3.gpr, u2.gpr, u1.gpr,
-      u1.other Reg.r10 (by decide), hc.r10, h10, ← mask_eq d hd i hi]
+    rw [u6.gpr, u5.gpr, u5.other Reg.r4 (by decide), u4.gpr, u3.gpr, u2.gpr, h.r7,
+      h.rest.gpr _ (by decide), h10, ← mask_eq d hd i hi]
     rfl
-  obtain c6 : SelCtx b s0 s6 := hc.next hr6 (by rw [hm6]; exact Frame.refl _ _)
+  obtain c6 : SelCtx b s s6 := ⟨h.ctx.of_rest hr6 (by decide), hr6, by rw [hm6]; exact Frame.refl _ _⟩
+  obtain tab : ∀ j < 14, tw s.mem b i j = tw s0.mem b i j := fun j hj => tw_frame h.frame hi hj
   -- The doublewords, one at a time.
-  refine WP.mono (wp_range_flatMap (M := isa) (fun k t => SelCtx b s0 t ∧ t.gpr .r11 = s6.gpr .r11 ∧
-      ∀ j < 14, sw t.mem b j = if j < k then sw s6.mem b j ||| (tw s0.mem b i j &&& s6.gpr .r11)
+  refine WP.append (wp_range_flatMap (M := isa) (fun k t => SelCtx b s t ∧ t.gpr .r11 = s6.gpr .r11 ∧
+      ∀ j < 14, sw t.mem b j = if j < k then sw s6.mem b j ||| (tw s.mem b i j &&& s6.gpr .r11)
         else sw s6.mem b j)
-    (fun k t hk ⟨ct, mt, vt⟩ => WP.mono (selWord_ok hi hk ct) fun u ⟨cu, mu, wu, ou⟩ =>
-      ⟨cu, mu.trans mt, fun j hj => ?_⟩) 14 (Nat.le_refl _) s6
-      ⟨c6, rfl, fun j hj => by simp⟩) fun t ⟨ct, _, vt⟩ => ⟨ct, fun j hj => ?_⟩
+    (fun k t hk ⟨ct, mt, vt⟩ => WP.mono (selWord_ok hi hk ct (by rw [ct.rest.gpr _ (by decide), h.r9]))
+      fun u ⟨cu, mu, wu, ou⟩ => ⟨cu, mu.trans mt, fun j hj => ?_⟩) 14 (Nat.le_refl _) s6
+      ⟨c6, rfl, fun j hj => by simp⟩) fun t ⟨ct, _, vt⟩ => ?_
   · by_cases e : j = k
     · subst e
       rw [wu, vt j hj, tw_frame ct.frame hi hk, mt]
@@ -424,9 +429,21 @@ theorem entry_ok {s0 : State} {d : Nat} (hd : d < 16) (h10 : s0.gpr .r10 = BitVe
       by_cases hjk : j < k
       · simp only [hjk, ite_true, Nat.lt_succ_of_lt hjk]
       · simp only [hjk, ite_false, show ¬ j < k + 1 by omega_using [e, hjk]]
-  · rw [vt j hj]
+  refine wp_addi (by decide) (by decide) fun t1 v1 => wp_addi (by decide) (by decide) fun t2 v2 =>
+    wp_subi (by decide) (by decide) fun t3 v3 => WP.block_nil ?_
+  obtain hrt : Rest [.r7, .r8, .r9] t t3 := (v1.rest (by decide)).trans ((v2.rest (by decide)).trans (v3.rest (by decide)))
+  obtain hmt : t3.mem = t.mem := by rw [v3.mem, v2.mem, v1.mem]
+  obtain e8 : t3.gpr .r8 = BitVec.ofNat 64 (16 - (i + 1)) := by
+    rw [v3.gpr, v2.other _ (by decide), v1.other _ (by decide), ct.rest.gpr _ (by decide), h.r8,
+      ofNat_sub_one (by omega_using [hi]) (by omega_using []), Nat.sub_sub]
+  refine ⟨⟨ct.ctx.of_rest hrt (by decide), h.rest.trans ((ct.rest.mono (by decide)).trans (hrt.mono (by decide))),
+    by rw [hmt]; exact h.frame.trans ct.frame, ?_, e8, ?_, fun j hj => ?_⟩, e8⟩
+  · rw [v3.other _ (by decide), v2.other _ (by decide), v1.gpr, ct.rest.gpr _ (by decide), h.r7, ← BitVec.ofNat_add]
+  · rw [v3.other _ (by decide), v2.gpr, v1.other _ (by decide), ct.rest.gpr _ (by decide), h.r9, Offset.add_add]
+    rfl
+  · rw [hmt, vt j hj]
     simp only [hj, ite_true]
-    rw [show sw s6.mem b j = sw s.mem b j by rw [sw, sw, hm6], h.vals j hj, e6]
+    rw [show sw s6.mem b j = sw s.mem b j by rw [sw, sw, hm6], h.vals j hj, e6, tab j hj]
     by_cases e : d = i
     · subst e
       simp only [Nat.lt_irrefl, ite_false, ite_true, Nat.lt_succ_self]
@@ -440,11 +457,11 @@ theorem entry_ok {s0 : State} {d : Nat} (hd : d < 16) (h10 : s0.gpr .r10 = BitVe
 
 theorem select_ok {d : Nat} (hd : d < 16) {s : State} (hc : Ctx b s)
     (h10 : s.gpr .r10 = BitVec.ofNat 64 d) :
-    WP isa (.block combSelect) s fun s' => Ctx b s' ∧ Rest [.r4, .r5, .r11] s s' ∧
+    WP isa combSelect s fun s' => Ctx b s' ∧ Rest [.r4, .r5, .r7, .r8, .r9, .r11] s s' ∧
       Frame [SR b] s.mem s'.mem ∧ ∀ j < 14, sw s'.mem b j = tw s.mem b d j := by
   have hS : SX = 168 := rfl
   simp only [combSelect, List.cons_append]
-  refine wp_li (by decide) fun s1 u1 => ?_
+  refine WP.seq (wp_li (by decide) fun s1 u1 => ?_)
   obtain hc1 : Ctx b s1 := hc.of_rest (u1.rest (ws := [.r4]) (by decide)) (by decide)
   -- Zero `(SX, SY)`.
   refine WP.append (wp_range_flatMap (M := isa) (fun k t => Ctx b t ∧ Rest [.r4] s t ∧
@@ -465,16 +482,32 @@ theorem select_ok {d : Nat} (hd : d < 16) {s : State} (hc : Ctx b s)
         · rw [Mem.readW_writeW_self64, zt])
     14 (Nat.le_refl _) s1 ⟨hc1, u1.rest (by decide), by rw [u1.gpr]; rfl, by rw [u1.mem]; exact Frame.refl _ _,
       fun j hj => by omega⟩) fun t ⟨ct, rt, _, ft, vt⟩ => ?_
-  obtain c0 : SelCtx b t t := ⟨ct, rfl, Rest.refl _ _, Frame.refl _ _⟩
-  obtain tab : ∀ i < 16, ∀ j < 14, tw t.mem b i j = tw s.mem b i j := fun i hi j hj => tw_frame ft hi hj
-  refine WP.mono (wp_range_flatMap (M := isa) (SelInv b t d) (fun i u hi h => entry_ok hd
-    (by rw [rt.gpr _ (by decide), h10]) hi h) 16 (Nat.le_refl _) t
-    ⟨c0, fun j hj => by rw [vt j hj]; simp⟩) fun u ⟨cu, vu⟩ => ⟨cu.ctx, ?_, ?_, fun j hj => ?_⟩
-  · exact (rt.mono (by decide)).trans cu.rest
-  · exact ft.trans cu.frame
-  · rw [vu j hj]
-    simp only [hd, ite_true]
-    exact tab d hd j hj
+  refine wp_li (by decide) fun t1 v1 => wp_addi (by decide) (by decide) fun t2 v2 =>
+    wp_li (by decide) fun t3 v3 => WP.block_nil ?_
+  obtain hrt : Rest [.r7, .r8, .r9] t t3 := (v1.rest (by decide)).trans ((v2.rest (by decide)).trans (v3.rest (by decide)))
+  obtain hmt : t3.mem = t.mem := by rw [v3.mem, v2.mem, v1.mem]
+  obtain tab : ∀ i < 16, ∀ j < 14, tw t3.mem b i j = tw s.mem b i j := fun i hi j hj => by
+    rw [hmt]; exact tw_frame ft hi hj
+  obtain i0 : SelInv b t3 d 0 t3 := ⟨ct.of_rest hrt (by decide), Rest.refl _ _, Frame.refl _ _,
+    by rw [v3.other _ (by decide), v2.other _ (by decide), v1.gpr], v3.gpr,
+    by rw [v3.other _ (by decide), v2.gpr, v1.other _ (by decide), ct.r6],
+    fun j hj => by rw [hmt, vt j hj]; simp⟩
+  refine WP.mono (Q := SelInv b t3 d 16) (WP.loop (M := isa)
+    (fun m s' => ∃ i, m = 16 - i ∧ i < 16 ∧ SelInv b t3 d i s') ?_ 16 t3 ⟨0, rfl, by decide, i0⟩) fun u hu => ?_
+  · rintro m s' ⟨i, rfl, hi, hI⟩
+    refine WP.mono (entry_ok hd (by rw [hrt.gpr _ (by decide), rt.gpr _ (by decide), h10]) hi hI) fun s'' ⟨hI', h8⟩ => ?_
+    obtain hz : ∀ k < 17, ((BitVec.ofNat 64 k : BitVec 64) != 0) = decide (k ≠ 0) := by decide
+    by_cases h16 : i + 1 = 16
+    · exact .inl ⟨by rw [eval_nonzero, h8, hz _ (by omega_using [])]; simp [h16], by rw [h16] at hI'; exact hI'⟩
+    · exact .inr ⟨by rw [eval_nonzero, h8, hz _ (by omega_using [])]; simp; omega_using [hi, h16],
+        16 - (i + 1), by omega_using [hi], i + 1, rfl, by omega_using [hi, h16], hI'⟩
+  · refine ⟨hu.ctx, (rt.mono (by decide)).trans ((hrt.mono (by decide)).trans hu.rest), ?_, fun j hj => ?_⟩
+    · have f := hu.frame
+      rw [hmt] at f
+      exact ft.trans f
+    · rw [hu.vals j hj]
+      simp only [hd, ite_true]
+      exact tab d hd j hj
 
 end
 
@@ -595,9 +628,9 @@ theorem step_ok {k : Nat} {s0 : State} (hfx : Fixed b k s0) {t : Nat} (ht : t < 
   obtain e2 : s2.gpr .r3 = BitVec.ofNat 64 t := by rw [st2.rest.gpr _ (by decide), e1]
   -- The row's index and its entry.
   obtain bs2 := fixed_bits hfx hst2
-  refine WP.seq (WP.append (digit_ok hc2 bs2 ht e2) fun s3 ⟨a3, r3, m3⟩ => ?_)
+  refine WP.seq (WP.mono (digit_ok hc2 bs2 ht e2) fun s3 ⟨a3, r3, m3⟩ => ?_)
   obtain hc3 : Ctx b s3 := hc2.of_rest r3 (by decide)
-  refine WP.mono (select_ok (Proof.Ed448.Comb.digit_lt k t) hc3 a3) fun s4 ⟨hc4, r4, f4, v4⟩ => ?_
+  refine WP.seq (WP.mono (select_ok (Proof.Ed448.Comb.digit_lt k t) hc3 a3) fun s4 ⟨hc4, r4, f4, v4⟩ => ?_)
   obtain hr34 : Rest cw s2 s4 := (r3.mono (by decide)).trans (r4.mono (by decide))
   obtain hst4 : CStp b s0 s4 := hst2.trans ⟨hr34, by
     rw [← m3]; exact f4.sub fun r hr => ⟨_, List.mem_singleton_self _, by

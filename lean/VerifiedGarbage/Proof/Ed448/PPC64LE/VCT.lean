@@ -67,6 +67,6 @@ theorem addNegR_ct (hP : ∀ a b, P a b → a.sp = b.sp ∧ ∀ r ∈ [Reg.r6], 
     RelCT isa P addNegR fun _ _ => True := ctp _ hP (by taint_decide)
 
 theorem vEnd_ct (hP : ∀ a b, P a b → a.sp = b.sp ∧ ∀ r ∈ [Reg.r3, .r6], a.gpr r = b.gpr r) :
-    RelCT isa P (.block (vRestore ++ vFinish)) fun _ _ => True := ctp _ hP (by taint_decide)
+    RelCT isa P (.seq vFinish (.block vRestore)) fun _ _ => True := ctp _ hP (by taint_decide)
 
 end VG.Proof.Ed448.PPC64LE

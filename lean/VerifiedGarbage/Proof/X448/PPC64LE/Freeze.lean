@@ -493,6 +493,22 @@ theorem freeze_ok {s : State} (hc : Ctx b s) {o : Addr}
   · rw [V, ← hv]
     exact val32_congr fun j hj => by rw [h6'.words j hj, hx5 j hj, hy5 j hj]; rfl
 
+/-- The registers `freezeC` changes: `freeze`'s, and those a call does. -/
+abbrev clobF : List Reg := .r0 :: .r12 :: clob
+
+/-- `freeze_ok`, for the call `freezeC`. -/
+theorem freezeC_ok {s : State} (hc : Ctx b s) {o : Addr}
+    (h3 : s.gpr .r3 = o) (hout : ∀ k < 14, InRegions s.wr (o + BitVec.ofNat 64 (4 * k)) 4)
+    (hdisj : Region.Disjoint ⟨b, 4096⟩ ⟨o, 56⟩) :
+    WP isa freezeC s fun s' =>
+      bytesAt s'.mem o 56 = leBytes 56 (V s.mem b X2 % P) ∧ Rest clobF s s' ∧
+      Frame [⟨b + BitVec.ofNat 64 Y, 56⟩, ⟨o, 56⟩] s.mem s'.mem ∧
+      val32 (fun j => wd s'.mem o (4 * j)) 14 = V s.mem b X2 % P := by
+  obtain hrc : Rest linkRegs s s.callEntry := ⟨fun r hr => State.callEntry_gpr s hr, rfl, rfl, rfl⟩
+  exact WP.callSafe (by decide) (WP.mono (freeze_ok (hc.of_rest hrc (by decide))
+    (by rw [hrc.gpr _ (by decide), h3]) hout hdisj) fun s' ⟨h1, h2, h3, h4⟩ =>
+      ⟨h1, (hrc.mono (by decide)).trans (h2.mono (by decide)), h3, h4⟩)
+
 end
 
 end VG.Proof.X448.PPC64LE

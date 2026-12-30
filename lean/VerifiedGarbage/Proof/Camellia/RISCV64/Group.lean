@@ -21,7 +21,7 @@ section
 /-!
 # Bitslicing a subkey on RISC-V, by evaluation
 
-As on PPC64LE (`Proof/Camellia/PPC64LE/Group.lean`): `keyOne d` loads
+`keyOne d` loads
 the subkey at `[a0 + d]` (a byte at a time, `Words64.loadLE64_ok`) into
 `q 0`, copies it to the other state registers and bitslices them as `toBs`
 does eight blocks' halves (`keyRest`), and stores the planes to the entry
@@ -83,7 +83,7 @@ section
 /-!
 # The table of bitsliced subkeys on RISC-V
 
-As on PPC64LE (`Proof/Camellia/PPC64LE/Group.lean`): `keyOne_step`:
+`keyOne_step`:
 `keyOne d` bitslices the subkey at `[a0 + d]` (its eight bytes, the most
 significant first: `wordAt`) into the table's entry at `kp`, every block's
 copy of it alike, and steps `kp` to the next entry. `encKeys_wp` and
@@ -582,7 +582,7 @@ section
 /-!
 # Copying blocks on RISC-V
 
-As on PPC64LE (`Proof/Camellia/PPC64LE/Copy.lean`): the loops `copyInBlocks`
+The loops `copyInBlocks`
 and `copyOutBlocks` copy `c ≥ 1` blocks of 16 bytes from `t3` to `t4`
 (areas that do not overlap), through `t0`–`t2`, counting down `t5`, and
 change nothing else in memory. `copyLoop_wp` proves the loop once for any

@@ -52,15 +52,6 @@ theorem bytesAt_writeBytes_self (m : Mem) (q : Addr) (xs : List Byte) (h : xs.le
       BitVec.toNat_ofNat, Nat.mod_eq_of_lt (show i < 2 ^ 64 by omega_using [h, h₂]), h₂, ite_true]
     rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem h₂, Option.getD_some]
 
-/-- `d ← b + o`, for a base register other than `d`. -/
-theorem ptr_ok (d b : Reg) (hb : b ≠ d) {o : Nat} (ho : o < 2 ^ 31) (s : State) :
-    WP isa (.block (Arg.instrs d (.ptr (b, o)))) s (· = s.write d (s.gpr b + BitVec.ofNat 64 o)) := by
-  rw [Arg.instrs, WP.block_append_iff]
-  refine WP.mono (KeyGen.loadImm_ok d ho s) fun s1 e => ?_
-  subst e
-  refine WP.cons exec_add (WP.block_nil ?_)
-  rw [gpr_write_self, gpr_write_of_ne _ _ hb, KeyGen.write_write, BitVec.add_comm]
-
 theorem pres_ne {r : Reg} (h : r ∈ preserved) : r ≠ .r3 ∧ r ≠ .r5 ∧ r ≠ .r9 ∧ r ∉ ([.r0, .r3, .r4, .r5, .r6, .r9] : List Reg) := by
   revert r; decide
 
@@ -75,12 +66,12 @@ theorem copy_glue {sb db : Reg} {so dO n : Nat} (s3 : sb ≠ .r3) (d9 : db ≠ .
       (· = copySt sb db so dO n s) := by
   simp only [glue, List.append_nil]
   rw [WP.block_append_iff]
-  refine WP.mono (ptr_ok .r3 sb s3 hso s) fun s₁ e₁ => ?_
+  refine WP.mono (KeyGen.ptrArg_ok .r3 sb s3 hso s) fun s₁ e₁ => ?_
   subst e₁
   rw [WP.block_append_iff]
-  refine WP.mono (ptr_ok .r9 db d9 hdo _) fun s₂ e₂ => ?_
+  refine WP.mono (KeyGen.ptrArg_ok .r9 db d9 hdo _) fun s₂ e₂ => ?_
   subst e₂
-  exact KeyGen.loadImm_ok .r5 hn _
+  exact KeyGen.imm_ok .r5 hn _
 
 /-- `copyW`: the `8n` bytes at `sb + so` to `db + dO`, apart. -/
 theorem copyW_ok {sb db : Reg} {so dO n : Nat} {s : State} (hsb : sb ∈ preserved) (hdb : db ∈ preserved)

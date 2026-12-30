@@ -733,5 +733,19 @@ vg_ecdh_brainpoolp512r1:
 	li %r11, 0
 	li %r12, 0
 	addc %r0, %r0, %r0
+	vxor %v0, %v0, %v0
+	vxor %v1, %v1, %v1
+	vxor %v2, %v2, %v2
+	vxor %v3, %v3, %v3
+	vxor %v4, %v4, %v4
+	vxor %v5, %v5, %v5
+	vxor %v6, %v6, %v6
+	vxor %v7, %v7, %v7
+	vxor %v8, %v8, %v8
+	vxor %v9, %v9, %v9
+	vxor %v10, %v10, %v10
+	vxor %v11, %v11, %v11
+	vxor %v18, %v18, %v18
+	vxor %v19, %v19, %v19
 	addi %r1, %r1, 32
 	blr

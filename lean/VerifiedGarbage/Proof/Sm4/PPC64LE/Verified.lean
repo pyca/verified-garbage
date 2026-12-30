@@ -89,10 +89,11 @@ end VG.Proof.Sm4
 
 namespace VG.Proof.Sm4.PPC64LE
 
+open VG.Impl.VBlocks.PPC64LE VG.Proof.VBlocks.PPC64LE
+
 open VG VG.PPC64LE VG.Impl.Sm4.PPC64LE
 open VG.Proof.Sm4 (specDirPPC64LE ecbPPC64LE DInv blocksAt_of_dinv ecb_eq blockFn not_contains_off)
 open VG.Proof.Sm4.Prepared (Holds)
-open VG.Impl.Aes.PPC64LE (sb movR)
 open VG.PPC64LE.StraightK (wordAddr slot_sep)
 
 theorem ecbSlots_eq : ecbSlots = 52 := rfl
@@ -107,7 +108,7 @@ theorem ecbPrepare_wp (d : Dir) {s : State} {b K : Addr} (h7 : s.gpr .r7 = b) (h
     (dKS : Region.Disjoint ⟨K, 128⟩ ⟨b, 8 * slots⟩) :
     WP isa (ecbPrepare d) s fun s' =>
       Holds layout s'.mem b (Spec.Sm4.scheduleAt s.mem K) (specDirPPC64LE d) ∧
-      s'.gpr .r5 = s.gpr .r30 ∧ s'.gpr .r7 = b ∧ s'.gpr sb = b ∧ (∀ r ∈ preserved, s'.gpr r = s.gpr r) ∧
+      s'.gpr .r5 = s.gpr .r30 ∧ s'.gpr .r7 = b ∧ s'.gpr .r8 = b ∧ (∀ r ∈ preserved, s'.gpr r = s.gpr r) ∧
       Frame [⟨b, 8 * slots⟩] s.mem s'.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
   refine WP.seq (wp_li (by cases d <;> decide) fun s₁ u₁ => wp_mr fun s₂ u₂ =>
     wp_li slots_lt fun s₃ u₃ => wp_nil ?_)
@@ -157,8 +158,8 @@ theorem ecbPrepare_wp (d : Dir) {s : State} {b K : Addr} (h7 : s.gpr .r7 = b) (h
     · rw [u₅.other _ (by decide), u₄.gpr, p30]
     · rw [u₅.other _ (by decide), u₄.other _ (by decide), r7']
     · rw [u₅.gpr, u₄.other _ (by decide), r7']
-    · obtain hne : r ≠ .r4 ∧ r ≠ .r5 ∧ r ≠ .r6 ∧ r ≠ sb :=
-        (by decide : ∀ r ∈ preserved, r ≠ .r4 ∧ r ≠ .r5 ∧ r ≠ .r6 ∧ r ≠ sb) r hr
+    · obtain hne : r ≠ .r4 ∧ r ≠ .r5 ∧ r ≠ .r6 ∧ r ≠ .r8 :=
+        (by decide : ∀ r ∈ preserved, r ≠ .r4 ∧ r ≠ .r5 ∧ r ≠ .r6 ∧ r ≠ .r8) r hr
       rw [u₅.other r hne.2.2.2, u₄.other r hne.2.1, hpres r hr, g₃ r hne.1 hne.2.1 hne.2.2.1]
     · rw [u₅.mem, u₄.mem, ← m₃]; exact hf
     · rw [u₅.rd, u₄.rd, hrd, rd₃]
@@ -169,7 +170,7 @@ the tail buffer transformed, the table kept. -/
 theorem ecbCrypt_wp {s : State} {b : Addr} {K : Spec.Sm4.Schedule} {sd : Spec.Sm4.Direction}
     (h7 : s.gpr .r7 = b) (hS : Covers [⟨b, 8 * slots⟩] s.wr) (fb : b.toNat + 8 * slots ≤ 2 ^ 64)
     (hH : Holds layout s.mem b K sd) :
-    WP isa ecbCrypt s fun s' => s'.gpr .r5 = s.gpr .r5 ∧ s'.gpr .r7 = b ∧ s'.gpr sb = b ∧
+    WP isa ecbCrypt s fun s' => s'.gpr .r5 = s.gpr .r5 ∧ s'.gpr .r7 = b ∧ s'.gpr .r8 = b ∧
       (∀ r ∈ preserved, s'.gpr r = s.gpr r) ∧ Holds layout s'.mem b K sd ∧
       Frame [⟨b, 8 * slots⟩] s.mem s'.mem ∧
       (∀ j < 16, Spec.Sm4.blockAt s'.mem (b + BitVec.ofNat 64 (8 * tailSlot + 16 * j)) =
@@ -210,8 +211,8 @@ theorem ecbCrypt_wp {s : State} {b : Addr} {K : Spec.Sm4.Schedule} {sd : Spec.Sm
     refine wp_mr fun s₃ u₃ => wp_nil ⟨by rw [u₃.other _ (by decide), r5'], by rw [u₃.other _ (by decide), r7'],
       by rw [u₃.gpr, r7'], fun r hr => ?_, by rw [u₃.mem]; exact holds_of_keeps hH hK,
       by rw [u₃.mem, ← m₂]; exact hf, fun j hj => ?_, by rw [u₃.rd, hrd, rd₂], by rw [u₃.wr, hwr, wr₂]⟩
-    · obtain hne : r ≠ .r3 ∧ r ≠ .r4 ∧ r ≠ sb :=
-        (by decide : ∀ r ∈ preserved, r ≠ .r3 ∧ r ≠ .r4 ∧ r ≠ sb) r hr
+    · obtain hne : r ≠ .r3 ∧ r ≠ .r4 ∧ r ≠ .r8 :=
+        (by decide : ∀ r ∈ preserved, r ≠ .r3 ∧ r ≠ .r4 ∧ r ≠ .r8) r hr
       rw [u₃.other r hne.2.2, hpres r hr, g₂ r hne.1 hne.2.1]
     · obtain ha : b + BitVec.ofNat 64 (8 * tailSlot + 16 * j) =
           b + BitVec.ofNat 64 layout.buf + BitVec.ofNat 64 (16 * j) := by
@@ -261,7 +262,7 @@ structure EPre (S : State) (b D : Addr) (n : Nat) : Prop where
 and the data's memory `m₀`. -/
 structure EInv (m₀ : Mem) (S : State) (b D : Addr) (n : Nat) (K : Spec.Sm4.Schedule) (sd : Spec.Sm4.Direction)
     (k : Nat) (s : State) : Prop where
-  base : s.gpr sb = b
+  base : s.gpr .r8 = b
   r7 : s.gpr .r7 = b
   r31 : s.gpr .r31 = D + BitVec.ofNat 64 (256 * k)
   r5 : s.gpr .r5 = BitVec.ofNat 64 (n - 16 * k)
@@ -385,7 +386,7 @@ theorem ecbGroup_wp {m₀ : Mem} {S : State} {b D : Addr} {n : Nat} {K : Spec.Sm
   obtain r12₉ : s₉.gpr .r12 = BitVec.ofNat 64 c := by
     rw [g₉ _ (by decide) (by decide) (by decide) (by decide), o₈ _ (by decide), o₈b _ (by decide),
       o₈a _ (by decide), c₇]
-  obtain base₉ : s₉.gpr sb = b := by rw [g₉' _ (by decide) (by decide) (by decide) (by decide) (by decide), base₅]
+  obtain base₉ : s₉.gpr .r8 = b := by rw [g₉' _ (by decide) (by decide) (by decide) (by decide) (by decide), base₅]
   obtain r7₉ : s₉.gpr .r7 = b := by rw [g₉' _ (by decide) (by decide) (by decide) (by decide) (by decide), r7₅]
   obtain r31₉ : s₉.gpr .r31 = A := by rw [g₉' _ (by decide) (by decide) (by decide) (by decide) (by decide), r31₅]
   obtain r5₉ : s₉.gpr .r5 = BitVec.ofNat 64 v := by
@@ -459,7 +460,7 @@ theorem ecbGroup_wp {m₀ : Mem} {S : State} {b D : Addr} {n : Nat} {K : Spec.Sm
   obtain hm : s₁₁.mem = s₉.mem := by rw [m₁₁, m₁₀]
   obtain r5₁₁ : s₁₁.gpr .r5 = BitVec.ofNat 64 (v - c) := by
     rw [o₁₁ _ (by decide), r₁₀, r5₉, r12₉, VG.Offset.ofNat_sub_ofNat (by omega_arith)]
-  obtain base₁₁ : s₁₁.gpr sb = b := by rw [o₁₁ _ (by decide), o₁₀ _ (by decide), base₉]
+  obtain base₁₁ : s₁₁.gpr .r8 = b := by rw [o₁₁ _ (by decide), o₁₀ _ (by decide), base₉]
   obtain r7₁₁ : s₁₁.gpr .r7 = b := by rw [o₁₁ _ (by decide), o₁₀ _ (by decide), r7₉]
   obtain rd₁₁' : s₁₁.rd = S.rd := by rw [rd₁₁, rd₁₀, rd₉']
   obtain wr₁₁' : s₁₁.wr = S.wr := by rw [wr₁₁, wr₁₀, wr₉']
@@ -488,8 +489,8 @@ theorem ecbLoop_wp {m₀ : Mem} {S : State} {b D : Addr} {n : Nat} {K : Spec.Sm4
   obtain ⟨k, rfl, hk⟩ := hs
   refine WP.mono (ecbGroup_wp hp hk) fun s' h => ?_
   rcases h with ⟨z, d⟩ | ⟨z, d⟩
-  · exact .inl ⟨(eval_nonzero s' .r5).trans (by rw [z]; rfl), d⟩
-  · exact .inr ⟨(eval_nonzero s' .r5).trans (by rw [beq_false_of_ne z]; rfl), n - 16 * (k + 1),
+  · exact .inl ⟨(eval_nonzero_beq s' .r5).trans (by rw [z]; rfl), d⟩
+  · exact .inr ⟨(eval_nonzero_beq s' .r5).trans (by rw [beq_false_of_ne z]; rfl), n - 16 * (k + 1),
       by have := d.lt; have := hk.lt; omega_arith, k + 1, rfl, d⟩
 
 /-! ## The whole function -/

@@ -72,9 +72,10 @@ def doubleRound : List Instr :=
  quarter .xmm0 .xmm1 .xmm2 .xmm3 ++ toRows ++
  quarter .xmm0 .xmm3 .xmm2 .xmm1 ++ toCols
 
-def rounds : Nat → Prog isa
- | 0 => .block []
- | n+1 => .seq (rounds n) (.block doubleRound)
+/-- The four double rounds, counted down in `rax`. -/
+def rounds : Prog isa :=
+ .seq (.block [.mov32 .rax (.imm 4)])
+  (.loop (.block (doubleRound ++ ([.alu .sub .rax (.imm 1)] : List Instr))) .ne)
 
 /-- Copy the retained state and invert pack, without modifying xmm0–3.
 Natural output rows occupy xmm12/xmm5/xmm4/xmm7. -/
@@ -104,7 +105,7 @@ def finish : List Instr :=
  (List.range 4).map (fun k => .xop (.bin .paddd (row k) (savedInput k)))
 
 def half (off : Nat) (dst : Reg) : Prog isa :=
- .seq (.block (absorb off)) (.seq (rounds 4) (.block (finish ++ store dst)))
+ .seq (.block (absorb off)) (.seq rounds (.block (finish ++ store dst)))
 
 def tail : List Instr :=
  [.mov .r15 (.reg .r12), .alu .add .rbx (.imm 128), .alu .add .rdx (.imm 64),

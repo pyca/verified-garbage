@@ -8,7 +8,7 @@ public import VerifiedGarbage.Impl.Camellia.RISCV64.Layers
 `ecb dir(schedule = a0, rounds = a1, data = a2, n = a3, scratch = a4)`:
 `vg_camellia_ecb_encrypt` and `vg_camellia_ecb_decrypt` with their working
 space in the scratch buffer (`Layers.lean` has its layout), which the
-artifact allocates on the stack. As on PPC64LE (`Impl/Camellia/PPC64LE/Ecb.lean`):
+artifact allocates on the stack:
 * The scratch buffer moves to `a5`, the callee-saved registers are saved,
   the masks set.
 * The subkeys are bitsliced into the table at slot 128, in the order the

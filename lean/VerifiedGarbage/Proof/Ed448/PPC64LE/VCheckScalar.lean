@@ -27,6 +27,7 @@ import VerifiedGarbage.Proof.X448.Invert
 import VerifiedGarbage.Proof.Ed448.PPC64LE.BaseInit
 import VerifiedGarbage.Proof.Framework.Range
 import VerifiedGarbage.Proof.Framework.WriteBytes
+import VerifiedGarbage.Proof.Ed448.PPC64LE.VDigits
 public import VerifiedGarbage.Impl.Ed448.PPC64LE.ScalarBase
 
 /-! ### `Ed448.PPC64LE.VSel`, which this module and modules that import it used -/
@@ -80,6 +81,24 @@ theorem selG {o q r : Nat} {qs : List Nat} {v : Nat → Fe} {x y : Fe} (hq : Sep
       exact slots_after hq ho (frame_o (h.frame : Frame [⟨b + BitVec.ofNat 64 o, 56⟩] _ _)) hS
         ((List.mem_cons.mp hq').resolve_left hqo) hqo
 
+/-- `copySlot o q` as an update of the slots. -/
+theorem copyG {o q : Nat} {qs : List Nat} {v : Nat → Fe} (hq : Sep1 o qs = true) (ho : o + 56 ≤ ACC)
+    (hqf : q ∈ qs) (hq' : q + 56 ≤ 4096) (ho4 : o % 4 = 0) (hq4 : q % 4 = 0) (hoq : q + 56 ≤ o ∨ o + 56 ≤ q)
+    {s : State} (hc : VCtx b s) (hS : SlotsOk s.mem b qs v) :
+    WP isa (.block (copySlot o q)) s fun s' => Rest [.r5, .r7] s s' ∧ Frame [FA b] s.mem s'.mem ∧
+      SlotsOk s'.mem b (o :: qs) (upd v o (v q)) := by
+  have hA := X448.PPC64LE.ACC_eq
+  refine WP.mono (copyS_ok 0 (by omega_using [ho, hA]) hq' ho4 hq4 hoq hc)
+    fun s' h => ⟨h.rest, ?_, fun q' hq' => ?_⟩
+  · exact h.frame.sub fun x hx => ⟨_, List.mem_singleton_self _, by
+      rw [List.mem_singleton.mp hx]; exact Offset.sub_base _ (by omega_using [ho])⟩
+  · by_cases hqo : q' = o
+    · subst hqo
+      rw [upd_self, fs_pick (by decide) h.lo, hS q hqf]; rfl
+    · rw [upd_of_ne _ _ hqo]
+      exact slots_after hq ho (frame_o (h.frame : Frame [⟨b + BitVec.ofNat 64 o, 56⟩] _ _)) hS
+        ((List.mem_cons.mp hq').resolve_left hqo) hqo
+
 end
 
 end VG.Proof.Ed448.PPC64LE
@@ -111,7 +130,7 @@ namespace VG.Proof.Ed448.PPC64LE
 
 open VG VG.PPC64LE VG.Impl.Ed448.PPC64LE VG.Proof.X448.PPC64LE
 open VG.Proof.X25519.PPC64LE hiding V FS V_lt pass_ok limb_frame ACC_eq
-open VG.Impl.X448.PPC64LE (X2 Y ACC freeze)
+open VG.Impl.X448.PPC64LE (X2 Y ACC freezeC)
 open VG.Spec.X448 (P)
 
 /-- The number of the 56 bytes at `p`, as fourteen words. -/
@@ -201,7 +220,7 @@ theorem toNat_and127 (x : Nat) (hx : x < 2 ^ 64) :
     show (127 : Nat) = 2 ^ 7 - 1 from rfl, Nat.and_two_pow_sub_one_eq_mod]
 
 theorem decodeY_ok {s : State} (hc : VCtx b s) {p : Nat} (hp : 1064 ≤ p) (hp' : p + 57 ≤ 3520) :
-    WP isa (.block (decodeY p)) s fun t => VCtx b t ∧ Rest [.r4, .r5, .r7, .r8, .r9, .r10, .r11] s t ∧
+    WP isa (decodeY p) s fun t => VCtx b t ∧ Rest work s t ∧
       Frame (yW b) s.mem t.mem ∧ V t.mem b DY = yw s.mem b p ∧ V t.mem b DON = 1 ∧
       FS t.mem b DK = FS s.mem b DK ∧
       t.mem (b + BitVec.ofNat 64 SIGN) = BitVec.ofNat 8 ((s.mem (b + BitVec.ofNat 64 (p + 56))).toNat / 128) ∧
@@ -214,16 +233,16 @@ theorem decodeY_ok {s : State} (hc : VCtx b s) {p : Nat} (hp : 1064 ≤ p) (hp' 
   unfold decodeY
   simp only [List.append_assoc, List.cons_append, List.nil_append]
   -- The copy.
-  refine WP.append (copyIn_ok hc.ctx (by omega_arith) hp) fun s1 h1 => ?_
+  refine WP.seq (WP.mono (copyIn_ok hc.ctx (by omega_arith) hp) fun s1 h1 => ?_)
   obtain hc1 : VCtx b s1 := hc.of_rest h1.rest (by decide) (by decide)
   obtain f1 : Frame (yW b) s.mem s1.mem := h1.frame.sub fun r hr => ⟨_, List.mem_cons_self .., by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl <;> exact Offset.sub_base _ (by omega_arith)⟩
   -- The full reduction.
-  refine WP.append (freeze_ok hc1.ctx hc1.r3 (fun k hk => by
+  refine WP.seq (WP.mono (freezeC_ok hc1.ctx hc1.r3 (fun k hk => by
       rw [Offset.add_add]; exact hc1.inW (by unfold OUT; omega_arith))
     ((Offset.disjoint_base b (d := OUT) (n := 56) (k := 4096) (by decide) (by decide)).symm))
-    fun s2 ⟨_, hr2, hf2, hw2⟩ => ?_
+    fun s2 ⟨_, hr2, hf2, hw2⟩ => ?_)
   obtain hc2 : VCtx b s2 := hc1.of_rest hr2 (by decide) (by decide)
   obtain f2 : Frame (yW b) s1.mem s2.mem := hf2.sub fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -268,7 +287,7 @@ theorem decodeY_ok {s : State} (hc : VCtx b s) {p : Nat} (hp : 1064 ≤ p) (hp' 
     exact (Frame.refl _ _).writeW (by simp) _ (Region.contains_self _ (8 / 8))
   obtain f7 : Frame (yW b) s3.mem s7.mem := by
     rw [← hm6]; exact hf7.mono fun r hr => by rw [List.mem_singleton.mp hr]; simp
-  obtain hrt' : Rest [.r4, .r5, .r7, .r8, .r9, .r10, .r11] s t :=
+  obtain hrt' : Rest work s t :=
     (h1.rest.mono (by decide)).trans ((hr2.mono (by decide)).trans ((hr3.mono (by decide)).trans
       ((hr6.mono (by decide)).trans ((hr7.mono (by decide)).trans (((u8.rest (ws := [.r7]) (by decide)).trans
         (u9.rest _)).trans hrt |>.mono (by decide))))))
@@ -364,7 +383,7 @@ namespace VG.Proof.Ed448.PPC64LE
 
 open VG VG.PPC64LE VG.Impl.Ed448.PPC64LE VG.Proof.X448.PPC64LE
 open VG.Proof.X25519.PPC64LE hiding V FS V_lt pass_ok limb_frame ACC_eq
-open VG.Impl.X448.PPC64LE (X2 Y ACC freeze)
+open VG.Impl.X448.PPC64LE (X2 Y ACC freezeC)
 open VG.Spec.X448 (P Fe)
 
 /-- `z - 1 >> 63` is 1 exactly when `z` is 0, for `z < 2³²`. -/
@@ -387,7 +406,8 @@ section
 variable {b : Addr}
 
 theorem decodeCheck_eq : decodeCheck = opsCodeW Impl.X448.PPC64LE.mulC [.mul DTMP DXX DXX, .mul DTMP DV DTMP]
-    (.block (Impl.X448.PPC64LE.sub X2 DTMP DU ++ freeze ++ outZero ++ copy X2 DXX ++ freeze ++ outOr ++
+    (.seq (.block (Impl.X448.PPC64LE.sub X2 DTMP DU)) <| .seq freezeC <|
+      .seq (.block (outZero ++ copySlot X2 DXX)) <| .seq freezeC <| .block (outOr ++
       ([.subi .r10 .r10 1, .lsr .d .r10 .r10 63, .lbz .r7 .r6 SIGN, .logic .and .r8 .r10 .r7] : List Instr) ++
         orBad .r8)) := rfl
 
@@ -406,42 +426,39 @@ theorem decodeCheck_ok {s : State} (hc : VCtx b s) {x v u : Fe} (hx : FS s.mem b
   obtain h0 : Cur b s (s.gpr .r0) (s.gpr .r12) CQ (FS s.mem b) s := ⟨hc.ctx, Stp.refl _ _, rfl, rfl, fun _ _ => rfl⟩
   rw [decodeCheck_eq]
   refine ops_okW (by decide) mulCur_mulC _ CQ _ s (by decide) h0 fun s1 h1 => ?_
-  simp only [outZero, copy, List.append_assoc, List.cons_append, List.nil_append]
+  simp only [outZero, List.append_assoc, List.cons_append, List.nil_append]
   obtain hc1 : VCtx b s1 := hc.of_rest h1.stp.rest (by decide) (by decide)
   -- `v x² - u` into `X2`.
-  refine WP.append (subS (o := X2) (x := DTMP) (y := DU) (by decide) (by decide) (by decide) (by decide) (by decide)
-    (by decide) (by decide)
-    h1.ctx h1.slots) fun s2 ⟨hr2, hf2, hS2⟩ => ?_
+  refine WP.seq (WP.mono (subS (o := X2) (x := DTMP) (y := DU) (by decide) (by decide) (by decide) (by decide)
+    (by decide) (by decide) (by decide) h1.ctx h1.slots) fun s2 ⟨hr2, hf2, hS2⟩ => ?_)
   obtain hc2 : VCtx b s2 := hc1.of_rest hr2 (by decide) (by decide)
   obtain e2 : FS s2.mem b X2 = v * (x * x) - u := by
     rw [hS2 X2 (by decide)]
     have hx' : FS s.mem b 672 = x := hx
-    have hv' : FS s.mem b 448 = v := hv
-    have hu' : FS s.mem b 392 = u := hu
+    have hv' : FS s.mem b 728 = v := hv
+    have hu' : FS s.mem b 0 = u := hu
     simp only [upd, runOps, FOp.out, FOp.val, X2, DTMP, DXX, DV, DU, Nat.reduceEqDiff, ↓reduceIte, hx', hv', hu']
   -- Its full reduction, checked to be 0.
-  refine WP.append (freeze_ok hc2.ctx hc2.r3 (fun k hk => by rw [Offset.add_add]; exact hc2.inW (by omega_arith))
+  refine WP.seq (WP.mono (freezeC_ok hc2.ctx hc2.r3 (fun k hk => by rw [Offset.add_add]; exact hc2.inW (by omega_arith))
     ((Offset.disjoint_base b (d := OUT) (n := 56) (k := 4096) (by omega_arith) (by omega_arith)).symm))
-    fun s3 ⟨_, hr3, hf3, hw3⟩ => ?_
+    fun s3 ⟨_, hr3, hf3, hw3⟩ => ?_)
   obtain hc3 : VCtx b s3 := hc2.of_rest hr3 (by decide) (by decide)
   obtain hdo : Region.Disjoint ⟨b, 4096⟩ ⟨b + BitVec.ofNat 64 OUT, 56⟩ :=
     (Offset.disjoint_base b (d := OUT) (n := 56) (k := 4096) (by omega_arith) (by omega_arith)).symm
   obtain hS3 := slots_freeze hf3 hdo hS2 (by decide)
-  refine WP.append (outOr_ok hc3) fun s4 ⟨hr4, hm4, hv4⟩ => ?_
+  refine WP.seq (WP.append (outOr_ok hc3) fun s4 ⟨hr4, hm4, hv4⟩ => ?_)
   obtain hc4 : VCtx b s4 := hc3.of_rest hr4 (by decide) (by decide)
   refine WP.append (orBad_ok hc4 (r := .r10) (by decide)) fun s5 ⟨hr5, hf5, hb5⟩ => ?_
   obtain hc5 : VCtx b s5 := hc4.of_rest hr5 (by decide) (by decide)
   obtain hS5 := SlotsOk.lo (m := s3.mem) (m' := s5.mem) (by rw [← hm4]; exact hf5) (fun r hr => by
     rw [List.mem_singleton.mp hr]; exact disj_hi (by omega_arith) (by omega_arith)) hS3 (by decide)
   -- `x` into `X2`, and its full reduction.
-  refine wp_li (by decide) fun s6 u6 => ?_
-  obtain hc6 : VCtx b s6 := hc5.of_rest (u6.rest (ws := [.r11]) (by decide)) (by decide) (by decide)
-  refine WP.append (sel_ok (b := b) (o := X2) (q := DXX) (r := DXX) (by decide) (by decide) (by decide)
-    (by decide) (by decide) hc6.ctx (sw := 0) (by decide) (by rw [u6.gpr]; rfl)) fun s7 h7 => ?_
-  obtain hc7 : VCtx b s7 := hc6.of_rest h7.rest (by decide) (by decide)
-  obtain e7 : V s7.mem b X2 = V s6.mem b DXX := val32_congr fun j hj => h7.lo j hj
-  refine WP.append (freeze_ok hc7.ctx hc7.r3 (fun k hk => by rw [Offset.add_add]; exact hc7.inW (by omega_arith))
-    hdo) fun s8 ⟨hb8, hr8, hf8, hw8⟩ => ?_
+  refine WP.mono (copyS_ok (o := X2) (q := DXX) 0 (by decide) (by decide) (by decide) (by decide)
+    (by decide) hc5) fun s7 h7 => ?_
+  obtain hc7 : VCtx b s7 := hc5.of_rest h7.rest (by decide) (by decide)
+  obtain e7 : V s7.mem b X2 = V s5.mem b DXX := val32_congr fun j hj => h7.lo j hj
+  refine WP.seq (WP.mono (freezeC_ok hc7.ctx hc7.r3 (fun k hk => by rw [Offset.add_add]; exact hc7.inW (by omega_arith))
+    hdo) fun s8 ⟨hb8, hr8, hf8, hw8⟩ => ?_)
   obtain hc8 : VCtx b s8 := hc7.of_rest hr8 (by decide) (by decide)
   refine WP.append (outOr_ok hc8) fun s9 ⟨hr9, hm9, hv9⟩ => ?_
   obtain hc9 : VCtx b s9 := hc8.of_rest hr9 (by decide) (by decide)
@@ -460,9 +477,8 @@ theorem decodeCheck_ok {s : State} (hc : VCtx b s) {x v u : Fe} (hx : FS s.mem b
   obtain hrw : Rest work s t := by
     refine h1.stp.rest.trans ((hr2.mono (by decide)).trans ((hr3.mono (by decide)).trans ?_))
     refine (hr4.mono (by decide)).trans ((hr5.mono (by decide)).trans ?_)
-    refine ((u6.rest (ws := [.r11]) (by decide)).mono (by decide)).trans ((h7.rest.mono (by decide)).trans ?_)
-    exact (hr8.mono (by decide)).trans ((hr9.mono (by decide)).trans ((hr13.mono (by decide)).trans
-      (hrt.mono (by decide))))
+    exact (h7.rest.mono (by decide)).trans ((hr8.mono (by decide)).trans ((hr9.mono (by decide)).trans
+      ((hr13.mono (by decide)).trans (hrt.mono (by decide)))))
   -- The memory.
   let L2 : List Region := [FA b, ⟨b + BitVec.ofNat 64 OUT, 56⟩, ⟨b + BitVec.ofNat 64 BAD, 8⟩]
   obtain sFA : ∀ {m m' : Mem} {o n : Nat}, o + n ≤ 1064 → Frame [⟨b + BitVec.ofNat 64 o, n⟩] m m' → Frame L2 m m' :=
@@ -479,7 +495,7 @@ theorem decodeCheck_ok {s : State} (hc : VCtx b s) {x v u : Fe} (hx : FS s.mem b
   obtain fs3 : Frame L2 s.mem s3.mem :=
     (h1.stp.frame.mono (by simp [L2])).trans ((hf2.mono (by simp [L2])).trans (sYO hf3))
   obtain f58 : Frame L2 s5.mem s8.mem := by
-    rw [← u6.mem]; exact (sFA (o := X2) (n := 4 * 14) (by omega_arith) h7.frame).trans (sYO hf8)
+    exact (sFA (o := X2) (n := 4 * 14) (by omega_arith) h7.frame).trans (sYO hf8)
   obtain f8t : Frame L2 s8.mem t.mem := by rw [← hm9, ← hm13]; exact sB hft
   obtain fst : Frame L2 s.mem t.mem := fs3.trans ((by rw [← hm4]; exact sB hf5 : Frame L2 s3.mem s5.mem).trans
     (f58.trans f8t))
@@ -496,7 +512,6 @@ theorem decodeCheck_ok {s : State} (hc : VCtx b s) {x v u : Fe} (hx : FS s.mem b
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hq; exact hq
     obtain f : Frame [⟨b + BitVec.ofNat 64 X2, 56⟩, ⟨b + BitVec.ofNat 64 Y, 56⟩, ⟨b + BitVec.ofNat 64 OUT, 56⟩,
         ⟨b + BitVec.ofNat 64 BAD, 8⟩] s5.mem t.mem := by
-      rw [← u6.mem]
       refine (h7.frame.mono (by simp)).trans ((hf8.mono ?_).trans ?_)
       · intro r hr; simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢; rcases hr with rfl | rfl <;> simp
       · rw [← hm9, ← hm13]; exact hft.mono (by simp)
@@ -505,7 +520,7 @@ theorem decodeCheck_ok {s : State} (hc : VCtx b s) {x v u : Fe} (hx : FS s.mem b
       rcases hr with rfl | rfl | rfl | rfl <;> exact Offset.disjoint _ (by omega_arith) (by omega_arith) (by omega_arith)
     rw [FS, V, val32_congr e]; rfl
   obtain hxv : V s7.mem b X2 % P = x.val := by
-    rw [e7, ← VG.Proof.X448.toFe_val, ← FS, show FS s6.mem b DXX = FS s5.mem b DXX by rw [u6.mem], k5 _ (by simp),
+    rw [e7, ← VG.Proof.X448.toFe_val, ← FS, k5 _ (by simp),
       hx]
   refine ⟨hc.of_rest hrw (by decide) (by decide), hrw, fst.mono (by simp [L2]), fun q hq => (kt q hq).trans (k5 q hq),
     ?_, ?_, ?_⟩
@@ -540,10 +555,9 @@ theorem decodeCheck_ok {s : State} (hc : VCtx b s) {x v u : Fe} (hx : FS s.mem b
       obtain e2 : bad s8.mem b = bad s7.mem b := rB hf8 (fun r hr => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
         rcases hr with rfl | rfl <;> exact Offset.disjoint _ (by omega_arith) (by omega_arith) (by omega_arith))
-      obtain e3 : bad s7.mem b = bad s6.mem b :=
+      obtain e3 : bad s7.mem b = bad s5.mem b :=
         rB h7.frame (fun r hr => by rw [List.mem_singleton.mp hr]; exact Offset.disjoint _ (by omega_arith) (by omega_arith) (by omega_arith))
-      obtain e4 : bad s6.mem b = bad s5.mem b := by rw [bad, bad, u6.mem]
-      rw [e1, e2, e3, e4]
+      rw [e1, e2, e3]
     obtain fs8 : Frame L2 s.mem s8.mem :=
       fs3.trans ((by rw [← hm4]; exact sB hf5 : Frame L2 s3.mem s5.mem).trans f58)
     obtain hsg12 : (s12.gpr .r7).toNat = sg := by
@@ -563,7 +577,7 @@ theorem decodeCheck_ok {s : State} (hc : VCtx b s) {x v u : Fe} (hx : FS s.mem b
       congr 3
       exact BitVec.eq_of_toNat_eq (by rw [hv9, toNat_imm (by omega_arith)])
     obtain hx7 : FS s7.mem b X2 = x := by
-      rw [FS, e7, ← FS, show FS s6.mem b DXX = FS s5.mem b DXX by rw [u6.mem], k5 _ (by simp), hx]
+      rw [FS, e7, ← FS, k5 _ (by simp), hx]
     rw [hbt, b13, hb5, hm4, b3, hv4, u13.gpr, BitVec.toNat_and, hz12, hsg12, Nat.or_eq_zero_iff, Nat.or_eq_zero_iff,
       orw_eq_zero, ← val32_eq_zero, ← fs_zero hw3, e2, fin_sub_eq_zero]
     obtain hz0 : orw (fun k => wd s8.mem (b + BitVec.ofNat 64 OUT) (4 * k)) 14 = 0 ↔ x = 0 := by
@@ -619,7 +633,7 @@ theorem xor_le_one' {x y : Nat} (hx : x ≤ 1) (hy : y ≤ 1) : x ^^^ y ≤ 1 :=
 def NegOut (xo yo : Nat) : Prop :=
   1064 ≤ xo ∧ xo + 56 ≤ PK ∧ 1064 ≤ yo ∧ yo + 56 ≤ PK ∧ (xo + 56 ≤ yo ∨ yo + 56 ≤ xo)
 
-theorem decodeNeg_ok {s : State} (hc : VCtx b s) {xo yo : Nat} (ho : NegOut xo yo) {x y : Fe}
+theorem decodeNeg_ok {s : State} (hc : VCtx b s) {xo yo : Nat} (ho : NegOut xo yo) (hy4 : yo % 4 = 0) {x y : Fe}
     (hx : FS s.mem b DXX = x) (hy : FS s.mem b DY = y)
     (hout : VG.Spec.X448.bytesAt s.mem (b + BitVec.ofNat 64 OUT) 56 = Proof.X25519.leBytes 56 x.val)
     {sg : Nat} (hsg : sg ≤ 1) (hs : s.mem (b + BitVec.ofNat 64 SIGN) = BitVec.ofNat 8 sg) :
@@ -689,9 +703,8 @@ theorem decodeNeg_ok {s : State} (hc : VCtx b s) {xo yo : Nat} (ho : NegOut xo y
   refine WP.append (sel_ok (b := b) (o := xo) (q := DNEG) (r := DXX) (by omega_arith) (by decide) (by decide)
     (by unfold DNEG; omega_arith) (by unfold DXX; omega_arith) hc9.ctx hm e11) fun s10 h10 => ?_
   obtain hc10 : VCtx b s10 := hc9.of_rest h10.rest (by decide) (by decide)
-  refine WP.mono (sel_ok (b := b) (o := yo) (q := DY) (r := DY) (by omega_arith) (by decide) (by decide)
-    (by unfold DY; omega_arith) (by unfold DY; omega_arith) hc10.ctx hm (by rw [h10.rest.gpr _ (by decide), e11]))
-    fun t ht => ?_
+  refine WP.mono (copyS_ok (o := yo) (q := DY) (x.val % 2 ^^^ sg) (by omega_arith) (by decide) hy4 (by decide)
+    (by unfold DY; omega_arith) hc10) fun t ht => ?_
   obtain hrt : Rest [.r4, .r5, .r7, .r8, .r9, .r10, .r11] s t :=
     (hr1.mono (by decide)).trans ((hr2.mono (by decide)).trans ((hr9.mono (by decide)).trans
       ((h10.rest.mono (by decide)).trans (ht.rest.mono (by decide)))))
@@ -757,10 +770,10 @@ section
 /-!
 # Ed448 on PPC64LE: the square root's power
 
-`root` computes `z^((p-3)/4)` into `R` for the element `z` at `Z2` by
-square-and-multiply over the bits of `(p - 3) / 4` from 445 down to 0
-(`rootQ_ok`), as X448's inversion computes `z^(p-2)`
-(`Proof/X448/PPC64LE/Invert.lean`).
+`root` computes `z^((p-3)/4)` into `R` for the element `z` at `Z2`
+(`rootQ_ok`) by X448's addition chain for the inversion as far as
+`z^(2²²³ - 1)` (`chain223_ok`), then 223 squarings and the product with
+`z^(2²²² - 1)`, since `(p-3)/4 = (2²²³ - 1) 2²²³ + (2²²² - 1)` (`root_exp`).
 -/
 
 @[expose] public section
@@ -769,152 +782,41 @@ namespace VG.Proof.Ed448.PPC64LE
 
 open VG VG.PPC64LE VG.Impl.Ed448.PPC64LE VG.Proof.X448.PPC64LE
 open VG.Proof.X25519.PPC64LE hiding V FS V_lt pass_ok limb_frame ACC_eq
-open VG.Impl.X448.PPC64LE (R Z2 one)
+open VG.Impl.X448.PPC64LE (R Z2 T6)
 open VG.Spec.X448 (P Fe)
-
-/-! ## The bits of `(p - 3) / 4` -/
 
 /-- The exponent `(p - 3) / 4`. -/
 def RE : Nat := (P - 3) / 4
 
-def rbitsB : Nat → Bool
-  | 0 => true
-  | t + 1 => (RE >>> t % 2 == if t = 222 then 0 else 1) && rbitsB t
-
-theorem rbitsB_ok : rbitsB 446 = true := by decide +kernel
-
-/-- Every bit of `RE = 2⁴⁴⁶ - 2²²² - 1` below 446 but bit 222 is 1. -/
-theorem rbits : ∀ t < 446, RE >>> t % 2 = if t = 222 then 0 else 1 := by
-  have : ∀ n, rbitsB n = true → ∀ t < n, RE >>> t % 2 = if t = 222 then 0 else 1 := by
-    intro n; induction n with
-    | zero => intro _ t ht; omega_using [ht]
-    | succ n ih =>
-      intro h t ht
-      simp only [rbitsB, Bool.and_eq_true, beq_iff_eq] at h
-      rcases Nat.lt_succ_iff_lt_or_eq.mp ht with ht | rfl
-      · exact ih h.2 t ht
-      · exact h.1
-  exact this 446 rbitsB_ok
-
-theorem r446 : RE >>> 446 = 0 := by decide +kernel
+/-- `(p - 3) / 4 = (2²²³ - 1) 2²²³ + (2²²² - 1)`. -/
+theorem root_exp : (2 ^ 223 - 1) * 2 ^ 223 + (2 ^ 222 - 1) = RE := by decide +kernel
 
 section
 variable {b : Addr}
 
-/-- `z^(((p - 3) / 4) >> n)` in `R`, for `z` at `Z2`. -/
-def rootV (v : Nat → Fe) (n : Nat) : Nat → Fe := upd v R (VG.Proof.X448.pw (v Z2) (RE >>> n))
-
-/-- The loop invariant of `root` from `sI`, before the step for the bit `n - 1`. -/
-structure RootInv (b : Addr) (sI : State) (a : BitVec 64) (qs : List Nat) (v : Nat → Fe) (n : Nat)
-    (s : State) : Prop where
-  cur : Cur b sI a (BitVec.ofNat 64 n) qs (rootV v n) s
-
-theorem rootStep_ok {sI : State} {a : BitVec 64} {qs : List Nat} (hq : Sep1 R qs = true) (hR : R ∈ qs)
-    (hZ : Z2 ∈ qs) {v : Nat → Fe} {n : Nat} (hn : 1 ≤ n) (hn' : n ≤ 446)
-    {s : State} (h : RootInv b sI a qs v n s) :
-    WP isa rootStep s fun s' => RootInv b sI a qs v (n - 1) s' ∧ (s'.gpr .r12 != 0) = decide (n - 1 ≠ 0) := by
-  obtain ⟨hcur⟩ := h
-  obtain hb := rbits (n - 1) (by omega_using [hn'])
-  obtain he := shr_step RE (n - 1)
-  rw [Nat.sub_add_cancel hn] at he
-  unfold rootStep
-  refine WP.seq (wp_subi (by decide) (by decide) fun s1 u1 => WP.block_nil ?_)
-  obtain h1 : Cur b sI a (BitVec.ofNat 64 (n - 1)) qs (rootV v n) s1 := by
-    refine ⟨hcur.ctx.of_rest (u1.rest (ws := [.r12]) (by decide)) (by decide),
-      hcur.stp.trans (Stp.of_rest (u1.rest (ws := [.r12]) (by decide)) (by decide) u1.mem),
-      by rw [u1.other _ (by decide), hcur.r0], ?_, by rw [u1.mem]; exact hcur.slots⟩
-    rw [u1.gpr, hcur.r12, ofNat_sub_one hn (by omega_using [hn'])]
-  refine WP.seq (WP.mono (opMul (o := R) (x := R) (y := R) hq (by decide) hR hR (by decide) (by decide) (by decide) h1)
-    fun s2 h2 => ?_)
-  obtain hsq : ∀ q ∈ qs, upd (rootV v n) R (rootV v n R * rootV v n R) q =
-      upd v R (VG.Proof.X448.pw (v Z2) (2 * (RE >>> n))) q := by
-    intro q _
-    by_cases hq : q = R
-    · subst hq; rw [upd_self, rootV, upd_self, upd_self, Nat.two_mul, ← VG.Proof.X448.pw_mul]
-    · rw [upd_of_ne _ _ hq, rootV, upd_of_ne _ _ hq, upd_of_ne _ _ hq]
-  obtain h2' := h2.congr (qs' := qs) (fun q hq' => List.mem_cons_of_mem _ hq') hsq
-  refine WP.seq (WP.mono (cmp_ok (d := 222) (by omega_using [hn']) (by decide) h2') fun s3 ⟨h3, hz3⟩ => ?_)
-  refine WP.mono (Q := Cur b sI a (BitVec.ofNat 64 (n - 1)) qs (rootV v (n - 1))) ?_ fun s4 h4 =>
-    ⟨⟨h4⟩, by rw [h4.r12, ofNat_ne_zero (by omega_using [hn'])]⟩
-  refine WP.ite _ hz3 (fun ht => WP.block_nil (h3.congr (fun q hq => hq) fun q _ => ?_)) (fun hf => ?_)
-  · have h4 : n - 1 = 222 := by simpa using ht
-    by_cases hq : q = R
-    · subst hq; rw [upd_self, rootV, upd_self, he, hb, iteT h4, Nat.add_zero]
-    · rw [upd_of_ne _ _ hq, rootV, upd_of_ne _ _ hq]
-  · have h4 : n - 1 ≠ 222 := by simpa using hf
-    refine WP.mono (opMul (o := R) (x := R) (y := Z2) hq (by decide) hR hZ (by decide) (by decide) (by decide) h3)
-      fun s5 h5 => h5.congr (fun q hq' => List.mem_cons_of_mem _ hq') fun q _ => ?_
-    by_cases hq : q = R
-    · subst hq
-      rw [upd_self, upd_self, upd_of_ne _ _ (by decide : Z2 ≠ R), rootV, upd_self, he, hb,
-        iteF h4, ← VG.Proof.X448.pw_mul, VG.Proof.X448.pw_one]
-    · rw [upd_of_ne _ _ hq, upd_of_ne _ _ hq, rootV, upd_of_ne _ _ hq]
-
-theorem rootQ_ok {qs : List Nat} (hq : Sep1 R qs = true) (hR' : R ∈ qs) (hZ : Z2 ∈ qs)
+theorem rootQ_ok {qs : List Nat} (hq : Sep1 R qs = true) (hZ : Z2 ∈ qs) (hT : TempsOk qs = true)
     {a : BitVec 64} {v : Nat → Fe} {s : State} (hc : Ctx b s)
     (hS : ∀ q ∈ qs, q ≠ R → FS s.mem b q = v q) (h0 : s.gpr .r0 = a) :
     WP isa root s fun s' => Stp b s s' ∧ Ctx b s' ∧
-      SlotsOk s'.mem b qs (upd v R (VG.Proof.X448.pw (v Z2) (RE))) := by
-  have hR : R = 840 := rfl
+      SlotsOk s'.mem b qs (upd v R (VG.Proof.X448.pw (v Z2) RE)) := by
+  have hW : ∀ r ∈ work, r ∈ work := fun _ h => h
+  obtain ⟨hfR, hfT, hC⟩ := drop_R (W := work) hq hT hc hS h0
+  obtain hZf : Z2 ∈ qs.filter (· ≠ R) := by simp [hZ, show Z2 ≠ R by decide]
+  obtain ⟨f6, _⟩ := temps_get hfT (t := T6) (by decide)
   unfold root
-  refine WP.seq ?_
-  simp only [one, List.cons_append, List.nil_append]
-  refine wp_li (by decide) fun s1 u1 => wp_li (by decide) fun s2 u2 => ?_
-  obtain hr2 : Rest [.r4, .r5] s s2 := (u1.rest (by decide)).trans (u2.rest (by decide))
-  obtain hc2 : Ctx b s2 := hc.of_rest hr2 (by decide)
-  refine sw0_ok hc2 (d := R) (by decide) fun s3 u3 => ?_
-  refine WP.append (stores_ok (o := R + 4) (n := 13) (by decide) (hc2.of_rest (u3.rest []) (by decide)))
-    fun s4 ⟨h4w, h4f, h4g, h4r⟩ => ?_
-  refine wp_li (by decide) fun s5 u5 => WP.block_nil ?_
-  obtain hr5 : Rest [.r4, .r5, .r12] s s5 :=
-    (hr2.mono (by decide)).trans ((u3.rest _).trans ((h4r.mono (by decide)).trans (u5.rest (by decide))))
-  obtain hm2 : s2.mem = s.mem := by rw [u2.mem, u1.mem]
-  -- The limbs of `R`: 1, then zeros.
-  obtain hlimb : ∀ k < 14, limb s5.mem b R k = if k = 0 then 1 else 0 := by
-    intro k hk
-    rw [limb, u5.mem]
-    rcases Nat.eq_zero_or_pos k with rfl | hk0
-    · rw [Nat.mul_zero, Nat.add_zero, wd_frame h4f fun r hr => by
-        rw [List.mem_singleton.mp hr]; exact Offset.disjoint _ (.inl (by decide)) (by decide) (by decide),
-        u3.mem, wd_write_self, toNat_lo32, u2.other _ (by decide), u1.gpr]; rfl
-    · have := h4w (k - 1) (by omega_using [hk])
-      rw [show R + 4 + 4 * (k - 1) = R + 4 * k by omega_using [hk0], u3.gpr, u2.gpr] at this
-      rw [this]; simp only [show k ≠ 0 by omega_using [hk0], ite_false]; rfl
-  obtain hf5 : Frame [⟨b + BitVec.ofNat 64 R, 56⟩] s.mem s5.mem := by
-    rw [u5.mem, ← hm2]
-    refine ((Frame.refl _ _).writeW (List.mem_singleton_self _) ((s2.gpr .r4).setWidth 32)
-      (Offset.contains b (d := R) (n := 32 / 8) (e := R) (k := 56) (Nat.le_refl _) (by decide)
-        (by decide))).trans ?_
-    rw [← u3.mem]
-    exact h4f.sub fun r hr => ⟨_, List.mem_singleton_self _, by
-      rw [List.mem_singleton.mp hr]; exact Offset.sub _ (by decide) (by decide)⟩
-  obtain hc5 : Ctx b s5 := hc.of_rest hr5 (by decide)
-  obtain hst5 : Stp b s s5 := ⟨hr5.mono (by decide), hf5.sub fun r hr => ⟨_, List.mem_singleton_self _, by
-      rw [List.mem_singleton.mp hr]; exact Offset.sub_base _ (by decide)⟩⟩
-  obtain hS5 : SlotsOk s5.mem b qs (rootV v 446) := by
-    have hA := ACC_eq
-    intro q hq'
-    by_cases hqR : q = R
-    · subst hqR
-      rw [FS, V, val32_congr hlimb, rootV, upd_self, r446, pw_zero, val32_single _ (by decide)]
-      rfl
-    · obtain ⟨h1, h3⟩ := sep1_get hq hq'
-      obtain e := limb_frame (o := q) hf5 fun r hr k hk => by
-        rw [List.mem_singleton.mp hr]
-        exact Offset.disjoint _ (by omega_using [hqR, h1, hk]) (by omega_using [hA, h3, hk]) (by omega_using [hR])
-      rw [FS, V, val32_congr e, rootV, upd_of_ne _ _ hqR]; exact hS q hq' hqR
-  obtain h446 : RootInv b s5 a qs v 446 s5 :=
-    ⟨⟨hc5, Stp.refl _ _, by rw [hr5.gpr _ (by decide), h0], u5.gpr, hS5⟩⟩
-  refine WP.mono (Q := RootInv b s5 a qs v 0) (WP.loop (M := isa)
-    (fun m s' => 1 ≤ m ∧ m ≤ 446 ∧ RootInv b s5 a qs v m s') ?_ 446 s5 ⟨by decide, Nat.le_refl _, h446⟩)
-    fun s' ⟨h'⟩ => ⟨hst5.trans h'.stp, h'.ctx, h'.slots.congr fun q _ => by
-      simp only [rootV, Nat.shiftRight_zero]⟩
-  rintro m s' ⟨h1, h2, hl⟩
-  refine WP.mono (rootStep_ok hq hR' hZ h1 h2 hl) fun s'' ⟨hl', hz⟩ => ?_
-  by_cases hm : m - 1 = 0
-  · exact .inl ⟨by rw [eval_nonzero, hz]; simp [hm], by rw [hm] at hl'; exact hl'⟩
-  · exact .inr ⟨by rw [eval_nonzero, hz]; simp [hm], m - 1, by omega_using [hm], by omega_using [hm], by omega_using [h2], hl'⟩
-
+  refine WP.seq (WP.mono (chain223_ok hW mulCur_mulC hfR hZf hfT hC) fun s1 h1 => ?_)
+  refine WP.seq (WP.mono (sqnP hW mulCur_mulC (z := v Z2) (ea := 2 ^ 223 - 1) (by decide) (by decide) (by sep1)
+    (by decide) (by simp) (by look) (by decide) (by decide) h1) fun s2 h2 => ?_)
+  refine WP.mono (opMulP mulCur_mulC (z := v Z2) (ea := (2 ^ 223 - 1) * 2 ^ 223) (eb := 2 ^ 222 - 1) (ee := RE)
+    (by sep1) (by decide) (by simp) (by simp) (by look) (by look) root_exp (by decide) (by decide) (by decide) h2)
+    fun s3 ⟨c3, h3⟩ => ⟨h3.stp, h3.ctx, fun q hq' => ?_⟩
+  by_cases eR : q = R
+  · subst eR
+    rw [h3.slots _ List.mem_cons_self, upd_self, upd_self]
+  · have hq'' : q ∈ qs.filter (· ≠ R) := by simp [hq', eR]
+    obtain e6 : q ≠ T6 := fun e => (temps_get hT (t := T6) (by decide)).2 (e ▸ hq')
+    rw [h3.slots q (by repeat (first | exact hq'' | apply List.mem_cons_of_mem)), upd_of_ne _ _ eR]
+    simp only [chainV, upd_of_ne _ _ e6, upd_of_ne _ _ eR]
 
 end
 
@@ -953,6 +855,11 @@ theorem decodeX_eq : decodeX = opsCodeW Impl.X448.PPC64LE.mulC xOps (.seq root (
 /-- The slots `decodeX` reads, and `R` and `Z2`. -/
 def XQ : List Nat := [DY, DON, DK, R, Z2]
 
+/-- The slots `decodeX` keeps while the power runs. -/
+def KQ : List Nat := [DU, DV, DT, DY, DK, Z2, R]
+
+theorem KQ_sub : ∀ q ∈ KQ, q ∈ outsQ xOps XQ := by decide
+
 theorem xOps_ok : opsOk xOps XQ = true := by decide
 
 /-- `u`, `v`, `t` and the candidate `x` for `y`. -/
@@ -975,10 +882,10 @@ theorem decodeX_ok {s : State} (hc : Ctx b s) {y : Fe} (hy : FS s.mem b DY = y) 
   obtain h0 : Cur b s (s.gpr .r0) (s.gpr .r12) XQ (FS s.mem b) s := ⟨hc, Stp.refl _ _, rfl, rfl, fun _ _ => rfl⟩
   rw [decodeX_eq]
   refine ops_okW (by decide) mulCur_mulC xOps XQ _ s xOps_ok h0 fun s1 h1 => ?_
-  refine WP.seq (WP.mono (rootQ_ok (qs := outsQ xOps XQ) (by decide) (by decide) (by decide) h1.ctx
-    (fun q hq _ => h1.slots q hq) h1.r0) fun s2 ⟨hst2, hc2, hS2⟩ => ?_)
+  refine WP.seq (WP.mono (rootQ_ok (qs := KQ) (by decide) (by decide) (by decide) h1.ctx
+    (fun q hq _ => h1.slots q (KQ_sub q hq)) h1.r0) fun s2 ⟨hst2, hc2, hS2⟩ => ?_)
   refine WP.mono (mulCS (o := DXX) (x := DT) (y := R) (by decide) (by decide) (by decide) (by decide)
-    (by decide) (by decide) (by decide) hc2 hS2)
+    (by decide) hc2 hS2)
     fun t ⟨hrt, hft, hSt⟩ => ?_
   refine ⟨h1.stp.trans (hst2.trans ⟨hrt.mono (by decide), hft⟩), hc2.of_rest hrt (by decide), ?_, ?_, ?_, ?_, ?_⟩
   all_goals
@@ -1037,7 +944,7 @@ section
 variable {b : Addr}
 
 theorem decode_eq (p xo yo : Nat) : decode p xo yo =
-    .seq (.block (decodeY p)) (.seq decodeX (.seq decodeCheck (.block (decodeNeg xo yo)))) := rfl
+    .seq (decodeY p) (.seq decodeX (.seq decodeCheck (.block (decodeNeg xo yo)))) := rfl
 
 /-- The 57 bytes at `p` in terms of the words and the last byte. -/
 theorem bytes57 (m : Mem) (p : Nat) :
@@ -1053,7 +960,7 @@ theorem bytes57 (m : Mem) (p : Nat) :
   · rw [getD_bytesAt _ _ (by decide), Offset.add_add]
 
 theorem decode_ok (hR : Proof.Ed448.RecoverOk) {s : State} (hc : VCtx b s) {p : Nat} (hp : 1064 ≤ p)
-    (hp' : p + 57 ≤ 3520) {xo yo : Nat} (ho : NegOut xo yo) (hd : FS s.mem b DK = Spec.Ed448.d) :
+    (hp' : p + 57 ≤ 3520) {xo yo : Nat} (ho : NegOut xo yo) (hy4 : yo % 4 = 0) (hd : FS s.mem b DK = Spec.Ed448.d) :
     WP isa (decode p xo yo) s fun t => VCtx b t ∧ Rest work s t ∧ Frame (decW b xo yo) s.mem t.mem ∧
       FS t.mem b DK = Spec.Ed448.d ∧
       (bad t.mem b = 0 ↔ bad s.mem b = 0 ∧
@@ -1083,7 +990,7 @@ theorem decode_ok (hR : Proof.Ed448.RecoverOk) {s : State} (hc : VCtx b s) {p : 
     unfold bad
     rw [hst2.frame.readW (Region.contains_self _ (64 / 8)) (fun r hr => by
       rw [List.mem_singleton.mp hr]; exact Offset.disjoint_base _ (by decide) (by decide)) (by decide)]
-  refine WP.mono (decodeNeg_ok hc3 ho (x := xOf y) (y := y) (by rw [hk3 DXX (by simp), hx2])
+  refine WP.mono (decodeNeg_ok hc3 ho hy4 (x := xOf y) (y := y) (by rw [hk3 DXX (by simp), hx2])
     (by rw [hk3 DY (by simp), hy2]) hout3 hsg (by rw [hs3, hs2])) fun t ⟨hct, hrt, hft, hxt, hyt, hkt⟩ => ?_
   obtain ⟨ho1, ho2, ho3, ho4, ho5⟩ := ho
   have hPK : PK = 3288 := rfl

@@ -122,7 +122,7 @@ theorem p224Verify_scrubbed (hL : Law Spec.P224.curve) (hI : Weierstrass.PPC64LE
         Impl.Ecdsa.Verify.PPC64LE.verifyP224
       verified := Proof.Ecdsa.Verify.PPC64LE.P224.verifyHash_verified hL hI }
     112 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
-      [.v0, .v1, .v2, .v3, .v18, .v19], []⟩
+      [.v0, .v1, .v2, .v3, .v4, .v5, .v18, .v19], []⟩
     (Proof.EcKey.PPC64LE.Scrub.verifyHashOut _ Proof.Ecdsa.Verify.PPC64LE.P224.vK Spec.Ecdsa.P224.inst)
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat tables (tablesOk_two (by decide)
@@ -139,7 +139,7 @@ theorem p256Verify_scrubbed (hL : Law Spec.P256.curve) (hI : Weierstrass.PPC64LE
         Impl.Ecdsa.Verify.PPC64LE.verifyP256
       verified := Proof.Ecdsa.Verify.PPC64LE.verifyHash_verified hL hI }
     112 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
-      [.v0, .v1, .v2, .v3, .v18, .v19], []⟩
+      [.v0, .v1, .v2, .v3, .v4, .v5, .v18, .v19], []⟩
     (Proof.EcKey.PPC64LE.Scrub.verifyHashOut _ Proof.Ecdsa.Verify.PPC64LE.vK Spec.Ecdsa.P256.inst)
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat tables (tablesOk_two (by decide)
@@ -156,7 +156,7 @@ theorem p384Verify_scrubbed (hL : Law Spec.P384.curve) (hI : Weierstrass.PPC64LE
         Impl.Ecdsa.Verify.PPC64LE.verifyP384
       verified := Proof.Ecdsa.Verify.PPC64LE.P384.verifyHash_verified hL hI }
     112 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v18, .v19], []⟩
+      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v18, .v19], []⟩
     (Proof.EcKey.PPC64LE.Scrub.verifyHashOut _ Proof.Ecdsa.Verify.PPC64LE.P384.vK Spec.Ecdsa.P384.inst)
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat tables (tablesOk_two (by decide)
@@ -173,7 +173,7 @@ theorem p521Verify_scrubbed (hL : Law Spec.P521.curve) (hI : Weierstrass.PPC64LE
         Impl.Ecdsa.Verify.PPC64LE.verifyP521
       verified := Proof.Ecdsa.Verify.PPC64LE.P521.verifyHash_verified hL hI }
     112 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v18, .v19], []⟩
+      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v18, .v19], []⟩
     (Proof.EcKey.PPC64LE.Scrub.verifyHashOut _ Proof.Ecdsa.Verify.PPC64LE.P521.vK Spec.Ecdsa.P521.inst)
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat tables (tablesOk_two (by decide)
@@ -190,7 +190,7 @@ theorem secp256k1Verify_scrubbed (hL : Law Spec.Secp256k1.curve) (hI : Weierstra
         Impl.Ecdsa.Verify.PPC64LE.verifySecp256k1
       verified := Proof.Ecdsa.Verify.PPC64LE.Secp256k1.verifyHash_verified hL hI }
     112 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
-      [.v0, .v1, .v2, .v3, .v18, .v19], []⟩
+      [.v0, .v1, .v2, .v3, .v4, .v5, .v18, .v19], []⟩
     (Proof.EcKey.PPC64LE.Scrub.verifyHashOut _ Proof.Ecdsa.Verify.PPC64LE.Secp256k1.vK Spec.Ecdsa.Secp256k1.inst)
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat tables (tablesOk_two (by decide)
@@ -207,7 +207,7 @@ theorem brainpoolp224r1Verify_scrubbed (hL : Law Spec.BrainpoolP224r1.curve) (hI
         Impl.Ecdsa.Verify.PPC64LE.verifyBrainpoolP224r1
       verified := Proof.Ecdsa.Verify.PPC64LE.BrainpoolP224r1.verifyHash_verified hL hI }
     112 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
-      [.v0, .v1, .v2, .v3, .v18, .v19], []⟩
+      [.v0, .v1, .v2, .v3, .v4, .v5, .v18, .v19], []⟩
     (Proof.EcKey.PPC64LE.Scrub.verifyHashOut _ Proof.Ecdsa.Verify.PPC64LE.BrainpoolP224r1.vK Spec.Ecdsa.BrainpoolP224r1.inst)
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat tables (tablesOk_two (by decide)
@@ -224,7 +224,7 @@ theorem brainpoolp256r1Verify_scrubbed (hL : Law Spec.BrainpoolP256r1.curve) (hI
         Impl.Ecdsa.Verify.PPC64LE.verifyBrainpoolP256r1
       verified := Proof.Ecdsa.Verify.PPC64LE.BrainpoolP256r1.verifyHash_verified hL hI }
     112 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
-      [.v0, .v1, .v2, .v3, .v18, .v19], []⟩
+      [.v0, .v1, .v2, .v3, .v4, .v5, .v18, .v19], []⟩
     (Proof.EcKey.PPC64LE.Scrub.verifyHashOut _ Proof.Ecdsa.Verify.PPC64LE.BrainpoolP256r1.vK Spec.Ecdsa.BrainpoolP256r1.inst)
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat tables (tablesOk_two (by decide)
@@ -241,7 +241,7 @@ theorem brainpoolp320r1Verify_scrubbed (hL : Law Spec.BrainpoolP320r1.curve) (hI
         Impl.Ecdsa.Verify.PPC64LE.verifyBrainpoolP320r1
       verified := Proof.Ecdsa.Verify.PPC64LE.BrainpoolP320r1.verifyHash_verified hL hI }
     112 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
-      [.v0, .v1, .v2, .v3, .v4, .v18, .v19], []⟩
+      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v18, .v19], []⟩
     (Proof.EcKey.PPC64LE.Scrub.verifyHashOut _ Proof.Ecdsa.Verify.PPC64LE.BrainpoolP320r1.vK Spec.Ecdsa.BrainpoolP320r1.inst)
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat tables (tablesOk_two (by decide)
@@ -258,7 +258,7 @@ theorem brainpoolp384r1Verify_scrubbed (hL : Law Spec.BrainpoolP384r1.curve) (hI
         Impl.Ecdsa.Verify.PPC64LE.verifyBrainpoolP384r1
       verified := Proof.Ecdsa.Verify.PPC64LE.BrainpoolP384r1.verifyHash_verified hL hI }
     112 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v18, .v19], []⟩
+      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v18, .v19], []⟩
     (Proof.EcKey.PPC64LE.Scrub.verifyHashOut _ Proof.Ecdsa.Verify.PPC64LE.BrainpoolP384r1.vK Spec.Ecdsa.BrainpoolP384r1.inst)
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat tables (tablesOk_two (by decide)
@@ -275,7 +275,7 @@ theorem brainpoolp512r1Verify_scrubbed (hL : Law Spec.BrainpoolP512r1.curve) (hI
         Impl.Ecdsa.Verify.PPC64LE.verifyBrainpoolP512r1
       verified := Proof.Ecdsa.Verify.PPC64LE.BrainpoolP512r1.verifyHash_verified hL hI }
     112 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v18, .v19], []⟩
+      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v18, .v19], []⟩
     (Proof.EcKey.PPC64LE.Scrub.verifyHashOut _ Proof.Ecdsa.Verify.PPC64LE.BrainpoolP512r1.vK Spec.Ecdsa.BrainpoolP512r1.inst)
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat tables (tablesOk_two (by decide)

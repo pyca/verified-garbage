@@ -45,16 +45,21 @@ open VG.Impl.AesCfb.PPC64LE (finalSaved finalRestore)
 open VG.Impl.AesCtr.PPC64LE (zeroSlots tailKey)
 open VG.Impl.Modes.PPC64LE (tailByte)
 
+/-- The registers wiped after the modes and ECB: every volatile register that
+the cipher or a mode writes. -/
+def modeClear : Impl.Scrub.PPC64LE.Clear :=
+  ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
+   [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19],
+   [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10]⟩
+
 /-- `vg_camellia_ctr`'s code, with its working space on the stack. -/
-def ctrFramed : Prog isa := Impl.StackScratch.PPC64LE.withStackScratchWiped 3408 .r8 422 ctr
+def ctrFramed : Prog isa := Impl.StackScratch.PPC64LE.withStackScratchWiped 224 .r8 24 ctr
 
 /-- `vg_camellia_ctr_entry`, which `vg_camellia_ctr` (`Fn.ctr`) and
 `vg_camellia_ctr_final` call: `ctrFramed` and the clearing of the registers
 it leaves. -/
 def ctrFn : Prog isa :=
-  Impl.Scrub.PPC64LE.scrubAll 0 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
-    [.v0, .v1, .v2, .v3, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], []⟩
-    ctrFramed
+  Impl.Scrub.PPC64LE.scrubAll 0 0 modeClear ctrFramed
 
 /-- A call of `vg_camellia_ctr`'s code, the internal function
 `vg_camellia_ctr_entry` that `vg_camellia_ctr` calls too. -/

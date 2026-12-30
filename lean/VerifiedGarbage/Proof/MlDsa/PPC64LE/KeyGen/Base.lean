@@ -67,21 +67,46 @@ def argOk : Arg → Bool
   | .ptr p => (p.1 == .r28 || p.1 == .r29 || p.1 == .r30 || p.1 == .r31) && decide (p.2 < 2 ^ 31)
   | .imm v => decide (v < 2 ^ 31)
 
+/-- `d ← b + o`, for a base register other than `d`. -/
+theorem ptrArg_ok (d b : Reg) (hb : b ≠ d) {o : Nat} (ho : o < 2 ^ 31) (s : State) :
+    WP isa (.block (Arg.instrs d (.ptr (b, o)))) s (· = s.write d (s.gpr b + BitVec.ofNat 64 o)) := by
+  rw [Arg.instrs, addOff]
+  split
+  · rename_i h
+    split
+    · rename_i ho
+      exact WP.cons (exec_addi h.1 ho) (wp_nil rfl)
+    · rename_i ho'
+      refine WP.cons (exec_addi h.1 (by decide)) (WP.cons (exec_addi h.2.1 (by omega_using [h])) (wp_nil ?_))
+      rw [gpr_write_self, write_write, BitVec.add_assoc, ← BitVec.ofNat_add, Nat.add_sub_cancel' (by omega_using [ho'])]
+  · rw [WP.block_append_iff]
+    refine WP.mono (loadImm_ok d ho s) fun s1 e => ?_
+    subst e
+    refine WP.cons exec_add (wp_nil ?_)
+    rw [gpr_write_self, gpr_write_of_ne _ _ hb, write_write, BitVec.add_comm]
+
+theorem imm_ok (d : Reg) {v : Nat} (hv : v < 2 ^ 31) (s : State) :
+    WP isa (.block (Arg.instrs d (.imm v))) s (· = s.write d (BitVec.ofNat 64 v)) := by
+  rw [Arg.instrs]
+  split
+  · rename_i h; exact WP.cons (exec_li h) (wp_nil rfl)
+  · exact loadImm_ok d hv s
+
+theorem arg_noMem (d : Reg) (a : Arg) : (a.instrs d).all noMem = true := by
+  cases a with
+  | ptr p => simp only [Arg.instrs, addOff]; split <;> [split; skip] <;> rfl
+  | imm v => simp only [Arg.instrs]; split <;> rfl
+
 theorem arg_ok (d : Reg) {a : Arg} (ha : argOk a = true) (h : ∀ p : Ptr, a = .ptr p → p.1 ≠ d) (s : State) :
     WP isa (.block (a.instrs d)) s (· = s.write d (argVal s a)) := by
   cases a with
   | ptr p =>
     have hb := h p rfl
     simp only [argOk, Bool.and_eq_true, decide_eq_true_eq] at ha
-    rw [Arg.instrs, WP.block_append_iff]
-    refine WP.mono (loadImm_ok d ha.2 s) fun s1 e => ?_
-    subst e
-    refine WP.cons exec_add (wp_nil ?_)
-    rw [gpr_write_self, gpr_write_of_ne _ _ (fun e => hb e), write_write]
-    simp only [argVal, BitVec.add_comm]
+    exact ptrArg_ok d p.1 hb ha.2 s
   | imm v =>
     simp only [argOk, decide_eq_true_eq] at ha
-    exact loadImm_ok d ha s
+    exact imm_ok d ha s
 
 /-- The state after the moves of the arguments `as`. -/
 def glueSt (s : State) : List (Reg × Arg) → State
@@ -142,8 +167,7 @@ theorem glueSt_pres (s : State) {as : List (Reg × Arg)} (h : glueOk as = true) 
 theorem glue_noMem : ∀ as : List (Reg × Arg), (glue as).all noMem = true
   | [] => rfl
   | (d, a) :: as => by
-    rw [glue, List.all_append, glue_noMem as, Bool.and_true]
-    cases a <;> rfl
+    rw [glue, List.all_append, glue_noMem as, Bool.and_true, arg_noMem]
 
 /-- The registers the moves of `as` do not write. -/
 theorem glueSt_gpr' {r : Reg} : ∀ (s : State) {as : List (Reg × Arg)}, r ∉ as.map Prod.fst →

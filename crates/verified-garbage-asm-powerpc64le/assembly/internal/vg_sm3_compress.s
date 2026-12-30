@@ -42,8 +42,7 @@ vg_sm3_compress:
 	add %r18, %r18, %r11
 	lwz %r19, 0(%r6)
 	add %r15, %r15, %r19
-	lwz %r17, 16(%r6)
-	xor %r17, %r19, %r17
+	xor %r17, %r19, %r16
 	add %r10, %r10, %r17
 	xor %r19, %r7, %r8
 	xor %r19, %r19, %r9
@@ -71,8 +70,7 @@ vg_sm3_compress:
 	add %r18, %r18, %r15
 	lwz %r19, 4(%r6)
 	add %r14, %r14, %r19
-	lwz %r17, 20(%r6)
-	xor %r17, %r19, %r17
+	xor %r17, %r19, %r16
 	add %r9, %r9, %r17
 	xor %r19, %r10, %r7
 	xor %r19, %r19, %r8
@@ -100,8 +98,7 @@ vg_sm3_compress:
 	add %r18, %r18, %r14
 	lwz %r19, 8(%r6)
 	add %r12, %r12, %r19
-	lwz %r17, 24(%r6)
-	xor %r17, %r19, %r17
+	xor %r17, %r19, %r16
 	add %r8, %r8, %r17
 	xor %r19, %r9, %r10
 	xor %r19, %r19, %r7
@@ -129,8 +126,7 @@ vg_sm3_compress:
 	add %r18, %r18, %r12
 	lwz %r19, 12(%r6)
 	add %r11, %r11, %r19
-	lwz %r17, 28(%r6)
-	xor %r17, %r19, %r17
+	xor %r17, %r19, %r16
 	add %r7, %r7, %r17
 	xor %r19, %r8, %r9
 	xor %r19, %r19, %r10
@@ -158,8 +154,7 @@ vg_sm3_compress:
 	add %r18, %r18, %r11
 	lwz %r19, 16(%r6)
 	add %r15, %r15, %r19
-	lwz %r17, 32(%r6)
-	xor %r17, %r19, %r17
+	xor %r17, %r19, %r16
 	add %r10, %r10, %r17
 	xor %r19, %r7, %r8
 	xor %r19, %r19, %r9
@@ -187,8 +182,7 @@ vg_sm3_compress:
 	add %r18, %r18, %r15
 	lwz %r19, 20(%r6)
 	add %r14, %r14, %r19
-	lwz %r17, 36(%r6)
-	xor %r17, %r19, %r17
+	xor %r17, %r19, %r16
 	add %r9, %r9, %r17
 	xor %r19, %r10, %r7
 	xor %r19, %r19, %r8
@@ -216,8 +210,7 @@ vg_sm3_compress:
 	add %r18, %r18, %r14
 	lwz %r19, 24(%r6)
 	add %r12, %r12, %r19
-	lwz %r17, 40(%r6)
-	xor %r17, %r19, %r17
+	xor %r17, %r19, %r16
 	add %r8, %r8, %r17
 	xor %r19, %r9, %r10
 	xor %r19, %r19, %r7
@@ -245,8 +238,7 @@ vg_sm3_compress:
 	add %r18, %r18, %r12
 	lwz %r19, 28(%r6)
 	add %r11, %r11, %r19
-	lwz %r17, 44(%r6)
-	xor %r17, %r19, %r17
+	xor %r17, %r19, %r16
 	add %r7, %r7, %r17
 	xor %r19, %r8, %r9
 	xor %r19, %r19, %r10
@@ -274,8 +266,7 @@ vg_sm3_compress:
 	add %r18, %r18, %r11
 	lwz %r19, 32(%r6)
 	add %r15, %r15, %r19
-	lwz %r17, 48(%r6)
-	xor %r17, %r19, %r17
+	xor %r17, %r19, %r16
 	add %r10, %r10, %r17
 	xor %r19, %r7, %r8
 	xor %r19, %r19, %r9
@@ -303,8 +294,7 @@ vg_sm3_compress:
 	add %r18, %r18, %r15
 	lwz %r19, 36(%r6)
 	add %r14, %r14, %r19
-	lwz %r17, 52(%r6)
-	xor %r17, %r19, %r17
+	xor %r17, %r19, %r16
 	add %r9, %r9, %r17
 	xor %r19, %r10, %r7
 	xor %r19, %r19, %r8
@@ -332,8 +322,7 @@ vg_sm3_compress:
 	add %r18, %r18, %r14
 	lwz %r19, 40(%r6)
 	add %r12, %r12, %r19
-	lwz %r17, 56(%r6)
-	xor %r17, %r19, %r17
+	xor %r17, %r19, %r16
 	add %r8, %r8, %r17
 	xor %r19, %r9, %r10
 	xor %r19, %r19, %r7
@@ -361,8 +350,7 @@ vg_sm3_compress:
 	add %r18, %r18, %r12
 	lwz %r19, 44(%r6)
 	add %r11, %r11, %r19
-	lwz %r17, 60(%r6)
-	xor %r17, %r19, %r17
+	xor %r17, %r19, %r16
 	add %r7, %r7, %r17
 	xor %r19, %r8, %r9
 	xor %r19, %r19, %r10
@@ -403,8 +391,7 @@ vg_sm3_compress:
 	add %r18, %r18, %r11
 	lwz %r19, 48(%r6)
 	add %r15, %r15, %r19
-	lwz %r17, 0(%r6)
-	xor %r17, %r19, %r17
+	xor %r17, %r19, %r16
 	add %r10, %r10, %r17
 	xor %r19, %r7, %r8
 	xor %r19, %r19, %r9
@@ -445,8 +432,7 @@ vg_sm3_compress:
 	add %r18, %r18, %r15
 	lwz %r19, 52(%r6)
 	add %r14, %r14, %r19
-	lwz %r17, 4(%r6)
-	xor %r17, %r19, %r17
+	xor %r17, %r19, %r16
 	add %r9, %r9, %r17
 	xor %r19, %r10, %r7
 	xor %r19, %r19, %r8
@@ -487,8 +473,7 @@ vg_sm3_compress:
 	add %r18, %r18, %r14
 	lwz %r19, 56(%r6)
 	add %r12, %r12, %r19
-	lwz %r17, 8(%r6)
-	xor %r17, %r19, %r17
+	xor %r17, %r19, %r16
 	add %r8, %r8, %r17
 	xor %r19, %r9, %r10
 	xor %r19, %r19, %r7
@@ -529,8 +514,7 @@ vg_sm3_compress:
 	add %r18, %r18, %r12
 	lwz %r19, 60(%r6)
 	add %r11, %r11, %r19
-	lwz %r17, 12(%r6)
-	xor %r17, %r19, %r17
+	xor %r17, %r19, %r16
 	add %r7, %r7, %r17
 	xor %r19, %r8, %r9
 	xor %r19, %r19, %r10
@@ -550,6 +534,11 @@ vg_sm3_compress:
 	rlwinm %r17, %r11, 17, 0, 31
 	xor %r11, %r11, %r16
 	xor %r11, %r11, %r17
+	lis %r0, -25206
+	ori %r0, %r0, 31367
+	rldicr %r5, %r5, 2, 61
+	addi %r5, %r5, 3
+22:
 	lwz %r16, 16(%r6)
 	lwz %r17, 44(%r6)
 	xor %r16, %r16, %r17
@@ -566,13 +555,11 @@ vg_sm3_compress:
 	lwz %r17, 56(%r6)
 	xor %r16, %r16, %r17
 	stw %r16, 16(%r6)
-	lis %r18, -25206
-	ori %r18, %r18, 31367
-	add %r18, %r18, %r11
+	add %r18, %r0, %r11
+	rlwinm %r0, %r0, 1, 0, 31
 	lwz %r19, 0(%r6)
 	add %r15, %r15, %r19
-	lwz %r17, 16(%r6)
-	xor %r17, %r19, %r17
+	xor %r17, %r19, %r16
 	add %r10, %r10, %r17
 	or %r19, %r7, %r8
 	and %r19, %r19, %r9
@@ -611,13 +598,11 @@ vg_sm3_compress:
 	lwz %r17, 60(%r6)
 	xor %r16, %r16, %r17
 	stw %r16, 20(%r6)
-	lis %r18, 15124
-	ori %r18, %r18, 62735
-	add %r18, %r18, %r15
+	add %r18, %r0, %r15
+	rlwinm %r0, %r0, 1, 0, 31
 	lwz %r19, 4(%r6)
 	add %r14, %r14, %r19
-	lwz %r17, 20(%r6)
-	xor %r17, %r19, %r17
+	xor %r17, %r19, %r16
 	add %r9, %r9, %r17
 	or %r19, %r10, %r7
 	and %r19, %r19, %r8
@@ -656,13 +641,11 @@ vg_sm3_compress:
 	lwz %r17, 0(%r6)
 	xor %r16, %r16, %r17
 	stw %r16, 24(%r6)
-	lis %r18, 30249
-	ori %r18, %r18, 59934
-	add %r18, %r18, %r14
+	add %r18, %r0, %r14
+	rlwinm %r0, %r0, 1, 0, 31
 	lwz %r19, 8(%r6)
 	add %r12, %r12, %r19
-	lwz %r17, 24(%r6)
-	xor %r17, %r19, %r17
+	xor %r17, %r19, %r16
 	add %r8, %r8, %r17
 	or %r19, %r9, %r10
 	and %r19, %r19, %r7
@@ -701,13 +684,11 @@ vg_sm3_compress:
 	lwz %r17, 4(%r6)
 	xor %r16, %r16, %r17
 	stw %r16, 28(%r6)
-	lis %r18, -5037
-	ori %r18, %r18, 54332
-	add %r18, %r18, %r12
+	add %r18, %r0, %r12
+	rlwinm %r0, %r0, 1, 0, 31
 	lwz %r19, 12(%r6)
 	add %r11, %r11, %r19
-	lwz %r17, 28(%r6)
-	xor %r17, %r19, %r17
+	xor %r17, %r19, %r16
 	add %r7, %r7, %r17
 	or %r19, %r8, %r9
 	and %r19, %r19, %r10
@@ -746,13 +727,11 @@ vg_sm3_compress:
 	lwz %r17, 8(%r6)
 	xor %r16, %r16, %r17
 	stw %r16, 32(%r6)
-	lis %r18, -10073
-	ori %r18, %r18, 43129
-	add %r18, %r18, %r11
+	add %r18, %r0, %r11
+	rlwinm %r0, %r0, 1, 0, 31
 	lwz %r19, 16(%r6)
 	add %r15, %r15, %r19
-	lwz %r17, 32(%r6)
-	xor %r17, %r19, %r17
+	xor %r17, %r19, %r16
 	add %r10, %r10, %r17
 	or %r19, %r7, %r8
 	and %r19, %r19, %r9
@@ -791,13 +770,11 @@ vg_sm3_compress:
 	lwz %r17, 12(%r6)
 	xor %r16, %r16, %r17
 	stw %r16, 36(%r6)
-	lis %r18, -20145
-	ori %r18, %r18, 20723
-	add %r18, %r18, %r15
+	add %r18, %r0, %r15
+	rlwinm %r0, %r0, 1, 0, 31
 	lwz %r19, 20(%r6)
 	add %r14, %r14, %r19
-	lwz %r17, 36(%r6)
-	xor %r17, %r19, %r17
+	xor %r17, %r19, %r16
 	add %r9, %r9, %r17
 	or %r19, %r10, %r7
 	and %r19, %r19, %r8
@@ -836,13 +813,11 @@ vg_sm3_compress:
 	lwz %r17, 16(%r6)
 	xor %r16, %r16, %r17
 	stw %r16, 40(%r6)
-	lis %r18, 25246
-	ori %r18, %r18, 41447
-	add %r18, %r18, %r14
+	add %r18, %r0, %r14
+	rlwinm %r0, %r0, 1, 0, 31
 	lwz %r19, 24(%r6)
 	add %r12, %r12, %r19
-	lwz %r17, 40(%r6)
-	xor %r17, %r19, %r17
+	xor %r17, %r19, %r16
 	add %r8, %r8, %r17
 	or %r19, %r9, %r10
 	and %r19, %r19, %r7
@@ -881,13 +856,11 @@ vg_sm3_compress:
 	lwz %r17, 20(%r6)
 	xor %r16, %r16, %r17
 	stw %r16, 44(%r6)
-	lis %r18, -15043
-	ori %r18, %r18, 17358
-	add %r18, %r18, %r12
+	add %r18, %r0, %r12
+	rlwinm %r0, %r0, 1, 0, 31
 	lwz %r19, 28(%r6)
 	add %r11, %r11, %r19
-	lwz %r17, 44(%r6)
-	xor %r17, %r19, %r17
+	xor %r17, %r19, %r16
 	add %r7, %r7, %r17
 	or %r19, %r8, %r9
 	and %r19, %r19, %r10
@@ -926,13 +899,11 @@ vg_sm3_compress:
 	lwz %r17, 24(%r6)
 	xor %r16, %r16, %r17
 	stw %r16, 48(%r6)
-	lis %r18, -30086
-	ori %r18, %r18, 34717
-	add %r18, %r18, %r11
+	add %r18, %r0, %r11
+	rlwinm %r0, %r0, 1, 0, 31
 	lwz %r19, 32(%r6)
 	add %r15, %r15, %r19
-	lwz %r17, 48(%r6)
-	xor %r17, %r19, %r17
+	xor %r17, %r19, %r16
 	add %r10, %r10, %r17
 	or %r19, %r7, %r8
 	and %r19, %r19, %r9
@@ -971,13 +942,11 @@ vg_sm3_compress:
 	lwz %r17, 28(%r6)
 	xor %r16, %r16, %r17
 	stw %r16, 52(%r6)
-	lis %r18, 5365
-	ori %r18, %r18, 3899
-	add %r18, %r18, %r15
+	add %r18, %r0, %r15
+	rlwinm %r0, %r0, 1, 0, 31
 	lwz %r19, 36(%r6)
 	add %r14, %r14, %r19
-	lwz %r17, 52(%r6)
-	xor %r17, %r19, %r17
+	xor %r17, %r19, %r16
 	add %r9, %r9, %r17
 	or %r19, %r10, %r7
 	and %r19, %r19, %r8
@@ -1016,13 +985,11 @@ vg_sm3_compress:
 	lwz %r17, 32(%r6)
 	xor %r16, %r16, %r17
 	stw %r16, 56(%r6)
-	lis %r18, 10730
-	ori %r18, %r18, 7798
-	add %r18, %r18, %r14
+	add %r18, %r0, %r14
+	rlwinm %r0, %r0, 1, 0, 31
 	lwz %r19, 40(%r6)
 	add %r12, %r12, %r19
-	lwz %r17, 56(%r6)
-	xor %r17, %r19, %r17
+	xor %r17, %r19, %r16
 	add %r8, %r8, %r17
 	or %r19, %r9, %r10
 	and %r19, %r19, %r7
@@ -1061,13 +1028,11 @@ vg_sm3_compress:
 	lwz %r17, 36(%r6)
 	xor %r16, %r16, %r17
 	stw %r16, 60(%r6)
-	lis %r18, 21460
-	ori %r18, %r18, 15596
-	add %r18, %r18, %r12
+	add %r18, %r0, %r12
+	rlwinm %r0, %r0, 1, 0, 31
 	lwz %r19, 44(%r6)
 	add %r11, %r11, %r19
-	lwz %r17, 60(%r6)
-	xor %r17, %r19, %r17
+	xor %r17, %r19, %r16
 	add %r7, %r7, %r17
 	or %r19, %r8, %r9
 	and %r19, %r19, %r10
@@ -1106,13 +1071,11 @@ vg_sm3_compress:
 	lwz %r17, 40(%r6)
 	xor %r16, %r16, %r17
 	stw %r16, 0(%r6)
-	lis %r18, -22616
-	ori %r18, %r18, 31192
-	add %r18, %r18, %r11
+	add %r18, %r0, %r11
+	rlwinm %r0, %r0, 1, 0, 31
 	lwz %r19, 48(%r6)
 	add %r15, %r15, %r19
-	lwz %r17, 0(%r6)
-	xor %r17, %r19, %r17
+	xor %r17, %r19, %r16
 	add %r10, %r10, %r17
 	or %r19, %r7, %r8
 	and %r19, %r19, %r9
@@ -1151,13 +1114,11 @@ vg_sm3_compress:
 	lwz %r17, 44(%r6)
 	xor %r16, %r16, %r17
 	stw %r16, 4(%r6)
-	lis %r18, 20304
-	ori %r18, %r18, 62385
-	add %r18, %r18, %r15
+	add %r18, %r0, %r15
+	rlwinm %r0, %r0, 1, 0, 31
 	lwz %r19, 52(%r6)
 	add %r14, %r14, %r19
-	lwz %r17, 4(%r6)
-	xor %r17, %r19, %r17
+	xor %r17, %r19, %r16
 	add %r9, %r9, %r17
 	or %r19, %r10, %r7
 	and %r19, %r19, %r8
@@ -1196,13 +1157,11 @@ vg_sm3_compress:
 	lwz %r17, 48(%r6)
 	xor %r16, %r16, %r17
 	stw %r16, 8(%r6)
-	lis %r18, -24927
-	ori %r18, %r18, 59234
-	add %r18, %r18, %r14
+	add %r18, %r0, %r14
+	rlwinm %r0, %r0, 1, 0, 31
 	lwz %r19, 56(%r6)
 	add %r12, %r12, %r19
-	lwz %r17, 8(%r6)
-	xor %r17, %r19, %r17
+	xor %r17, %r19, %r16
 	add %r8, %r8, %r17
 	or %r19, %r9, %r10
 	and %r19, %r19, %r7
@@ -1241,13 +1200,11 @@ vg_sm3_compress:
 	lwz %r17, 52(%r6)
 	xor %r16, %r16, %r17
 	stw %r16, 12(%r6)
-	lis %r18, 15683
-	ori %r18, %r18, 52933
-	add %r18, %r18, %r12
+	add %r18, %r0, %r12
+	rlwinm %r0, %r0, 1, 0, 31
 	lwz %r19, 60(%r6)
 	add %r11, %r11, %r19
-	lwz %r17, 12(%r6)
-	xor %r17, %r19, %r17
+	xor %r17, %r19, %r16
 	add %r7, %r7, %r17
 	or %r19, %r8, %r9
 	and %r19, %r19, %r10
@@ -1270,1446 +1227,11 @@ vg_sm3_compress:
 	rlwinm %r17, %r11, 17, 0, 31
 	xor %r11, %r11, %r16
 	xor %r11, %r11, %r17
-	lwz %r16, 16(%r6)
-	lwz %r17, 44(%r6)
-	xor %r16, %r16, %r17
-	lwz %r17, 4(%r6)
-	rlwinm %r17, %r17, 15, 0, 31
-	xor %r16, %r16, %r17
-	rlwinm %r17, %r16, 15, 0, 31
-	rlwinm %r18, %r16, 23, 0, 31
-	xor %r16, %r16, %r17
-	xor %r16, %r16, %r18
-	lwz %r17, 28(%r6)
-	rlwinm %r17, %r17, 7, 0, 31
-	xor %r16, %r16, %r17
-	lwz %r17, 56(%r6)
-	xor %r16, %r16, %r17
-	stw %r16, 16(%r6)
-	lis %r18, 31367
-	ori %r18, %r18, 40330
-	add %r18, %r18, %r11
-	lwz %r19, 0(%r6)
-	add %r15, %r15, %r19
-	lwz %r17, 16(%r6)
-	xor %r17, %r19, %r17
-	add %r10, %r10, %r17
-	or %r19, %r7, %r8
-	and %r19, %r19, %r9
-	and %r17, %r7, %r8
-	or %r19, %r19, %r17
-	add %r10, %r10, %r19
-	xor %r19, %r12, %r14
-	and %r19, %r19, %r11
-	xor %r19, %r19, %r14
-	add %r15, %r15, %r19
-	rlwinm %r16, %r7, 12, 0, 31
-	add %r17, %r16, %r18
-	rlwinm %r17, %r17, 7, 0, 31
-	add %r15, %r15, %r17
-	xor %r16, %r16, %r17
-	add %r10, %r10, %r16
-	rlwinm %r8, %r8, 9, 0, 31
-	rlwinm %r12, %r12, 19, 0, 31
-	rlwinm %r16, %r15, 9, 0, 31
-	rlwinm %r17, %r15, 17, 0, 31
-	xor %r15, %r15, %r16
-	xor %r15, %r15, %r17
-	lwz %r16, 20(%r6)
-	lwz %r17, 48(%r6)
-	xor %r16, %r16, %r17
-	lwz %r17, 8(%r6)
-	rlwinm %r17, %r17, 15, 0, 31
-	xor %r16, %r16, %r17
-	rlwinm %r17, %r16, 15, 0, 31
-	rlwinm %r18, %r16, 23, 0, 31
-	xor %r16, %r16, %r17
-	xor %r16, %r16, %r18
-	lwz %r17, 32(%r6)
-	rlwinm %r17, %r17, 7, 0, 31
-	xor %r16, %r16, %r17
-	lwz %r17, 60(%r6)
-	xor %r16, %r16, %r17
-	stw %r16, 20(%r6)
-	lis %r18, -2801
-	ori %r18, %r18, 15124
-	add %r18, %r18, %r15
-	lwz %r19, 4(%r6)
-	add %r14, %r14, %r19
-	lwz %r17, 20(%r6)
-	xor %r17, %r19, %r17
-	add %r9, %r9, %r17
-	or %r19, %r10, %r7
-	and %r19, %r19, %r8
-	and %r17, %r10, %r7
-	or %r19, %r19, %r17
-	add %r9, %r9, %r19
-	xor %r19, %r11, %r12
-	and %r19, %r19, %r15
-	xor %r19, %r19, %r12
-	add %r14, %r14, %r19
-	rlwinm %r16, %r10, 12, 0, 31
-	add %r17, %r16, %r18
-	rlwinm %r17, %r17, 7, 0, 31
-	add %r14, %r14, %r17
-	xor %r16, %r16, %r17
-	add %r9, %r9, %r16
-	rlwinm %r7, %r7, 9, 0, 31
-	rlwinm %r11, %r11, 19, 0, 31
-	rlwinm %r16, %r14, 9, 0, 31
-	rlwinm %r17, %r14, 17, 0, 31
-	xor %r14, %r14, %r16
-	xor %r14, %r14, %r17
-	lwz %r16, 24(%r6)
-	lwz %r17, 52(%r6)
-	xor %r16, %r16, %r17
-	lwz %r17, 12(%r6)
-	rlwinm %r17, %r17, 15, 0, 31
-	xor %r16, %r16, %r17
-	rlwinm %r17, %r16, 15, 0, 31
-	rlwinm %r18, %r16, 23, 0, 31
-	xor %r16, %r16, %r17
-	xor %r16, %r16, %r18
-	lwz %r17, 36(%r6)
-	rlwinm %r17, %r17, 7, 0, 31
-	xor %r16, %r16, %r17
-	lwz %r17, 0(%r6)
-	xor %r16, %r16, %r17
-	stw %r16, 24(%r6)
-	lis %r18, -5602
-	ori %r18, %r18, 30249
-	add %r18, %r18, %r14
-	lwz %r19, 8(%r6)
-	add %r12, %r12, %r19
-	lwz %r17, 24(%r6)
-	xor %r17, %r19, %r17
-	add %r8, %r8, %r17
-	or %r19, %r9, %r10
-	and %r19, %r19, %r7
-	and %r17, %r9, %r10
-	or %r19, %r19, %r17
-	add %r8, %r8, %r19
-	xor %r19, %r15, %r11
-	and %r19, %r19, %r14
-	xor %r19, %r19, %r11
-	add %r12, %r12, %r19
-	rlwinm %r16, %r9, 12, 0, 31
-	add %r17, %r16, %r18
-	rlwinm %r17, %r17, 7, 0, 31
-	add %r12, %r12, %r17
-	xor %r16, %r16, %r17
-	add %r8, %r8, %r16
-	rlwinm %r10, %r10, 9, 0, 31
-	rlwinm %r15, %r15, 19, 0, 31
-	rlwinm %r16, %r12, 9, 0, 31
-	rlwinm %r17, %r12, 17, 0, 31
-	xor %r12, %r12, %r16
-	xor %r12, %r12, %r17
-	lwz %r16, 28(%r6)
-	lwz %r17, 56(%r6)
-	xor %r16, %r16, %r17
-	lwz %r17, 16(%r6)
-	rlwinm %r17, %r17, 15, 0, 31
-	xor %r16, %r16, %r17
-	rlwinm %r17, %r16, 15, 0, 31
-	rlwinm %r18, %r16, 23, 0, 31
-	xor %r16, %r16, %r17
-	xor %r16, %r16, %r18
-	lwz %r17, 40(%r6)
-	rlwinm %r17, %r17, 7, 0, 31
-	xor %r16, %r16, %r17
-	lwz %r17, 4(%r6)
-	xor %r16, %r16, %r17
-	stw %r16, 28(%r6)
-	lis %r18, -11204
-	ori %r18, %r18, 60499
-	add %r18, %r18, %r12
-	lwz %r19, 12(%r6)
-	add %r11, %r11, %r19
-	lwz %r17, 28(%r6)
-	xor %r17, %r19, %r17
-	add %r7, %r7, %r17
-	or %r19, %r8, %r9
-	and %r19, %r19, %r10
-	and %r17, %r8, %r9
-	or %r19, %r19, %r17
-	add %r7, %r7, %r19
-	xor %r19, %r14, %r15
-	and %r19, %r19, %r12
-	xor %r19, %r19, %r15
-	add %r11, %r11, %r19
-	rlwinm %r16, %r8, 12, 0, 31
-	add %r17, %r16, %r18
-	rlwinm %r17, %r17, 7, 0, 31
-	add %r11, %r11, %r17
-	xor %r16, %r16, %r17
-	add %r7, %r7, %r16
-	rlwinm %r9, %r9, 9, 0, 31
-	rlwinm %r14, %r14, 19, 0, 31
-	rlwinm %r16, %r11, 9, 0, 31
-	rlwinm %r17, %r11, 17, 0, 31
-	xor %r11, %r11, %r16
-	xor %r11, %r11, %r17
-	lwz %r16, 32(%r6)
-	lwz %r17, 60(%r6)
-	xor %r16, %r16, %r17
-	lwz %r17, 20(%r6)
-	rlwinm %r17, %r17, 15, 0, 31
-	xor %r16, %r16, %r17
-	rlwinm %r17, %r16, 15, 0, 31
-	rlwinm %r18, %r16, 23, 0, 31
-	xor %r16, %r16, %r17
-	xor %r16, %r16, %r18
-	lwz %r17, 44(%r6)
-	rlwinm %r17, %r17, 7, 0, 31
-	xor %r16, %r16, %r17
-	lwz %r17, 8(%r6)
-	xor %r16, %r16, %r17
-	stw %r16, 32(%r6)
-	lis %r18, -22407
-	ori %r18, %r18, 55463
-	add %r18, %r18, %r11
-	lwz %r19, 16(%r6)
-	add %r15, %r15, %r19
-	lwz %r17, 32(%r6)
-	xor %r17, %r19, %r17
-	add %r10, %r10, %r17
-	or %r19, %r7, %r8
-	and %r19, %r19, %r9
-	and %r17, %r7, %r8
-	or %r19, %r19, %r17
-	add %r10, %r10, %r19
-	xor %r19, %r12, %r14
-	and %r19, %r19, %r11
-	xor %r19, %r19, %r14
-	add %r15, %r15, %r19
-	rlwinm %r16, %r7, 12, 0, 31
-	add %r17, %r16, %r18
-	rlwinm %r17, %r17, 7, 0, 31
-	add %r15, %r15, %r17
-	xor %r16, %r16, %r17
-	add %r10, %r10, %r16
-	rlwinm %r8, %r8, 9, 0, 31
-	rlwinm %r12, %r12, 19, 0, 31
-	rlwinm %r16, %r15, 9, 0, 31
-	rlwinm %r17, %r15, 17, 0, 31
-	xor %r15, %r15, %r16
-	xor %r15, %r15, %r17
-	lwz %r16, 36(%r6)
-	lwz %r17, 0(%r6)
-	xor %r16, %r16, %r17
-	lwz %r17, 24(%r6)
-	rlwinm %r17, %r17, 15, 0, 31
-	xor %r16, %r16, %r17
-	rlwinm %r17, %r16, 15, 0, 31
-	rlwinm %r18, %r16, 23, 0, 31
-	xor %r16, %r16, %r17
-	xor %r16, %r16, %r18
-	lwz %r17, 48(%r6)
-	rlwinm %r17, %r17, 7, 0, 31
-	xor %r16, %r16, %r17
-	lwz %r17, 12(%r6)
-	xor %r16, %r16, %r17
-	stw %r16, 36(%r6)
-	lis %r18, 20723
-	ori %r18, %r18, 45391
-	add %r18, %r18, %r15
-	lwz %r19, 20(%r6)
-	add %r14, %r14, %r19
-	lwz %r17, 36(%r6)
-	xor %r17, %r19, %r17
-	add %r9, %r9, %r17
-	or %r19, %r10, %r7
-	and %r19, %r19, %r8
-	and %r17, %r10, %r7
-	or %r19, %r19, %r17
-	add %r9, %r9, %r19
-	xor %r19, %r11, %r12
-	and %r19, %r19, %r15
-	xor %r19, %r19, %r12
-	add %r14, %r14, %r19
-	rlwinm %r16, %r10, 12, 0, 31
-	add %r17, %r16, %r18
-	rlwinm %r17, %r17, 7, 0, 31
-	add %r14, %r14, %r17
-	xor %r16, %r16, %r17
-	add %r9, %r9, %r16
-	rlwinm %r7, %r7, 9, 0, 31
-	rlwinm %r11, %r11, 19, 0, 31
-	rlwinm %r16, %r14, 9, 0, 31
-	rlwinm %r17, %r14, 17, 0, 31
-	xor %r14, %r14, %r16
-	xor %r14, %r14, %r17
-	lwz %r16, 40(%r6)
-	lwz %r17, 4(%r6)
-	xor %r16, %r16, %r17
-	lwz %r17, 28(%r6)
-	rlwinm %r17, %r17, 15, 0, 31
-	xor %r16, %r16, %r17
-	rlwinm %r17, %r16, 15, 0, 31
-	rlwinm %r18, %r16, 23, 0, 31
-	xor %r16, %r16, %r17
-	xor %r16, %r16, %r18
-	lwz %r17, 52(%r6)
-	rlwinm %r17, %r17, 7, 0, 31
-	xor %r16, %r16, %r17
-	lwz %r17, 16(%r6)
-	xor %r16, %r16, %r17
-	stw %r16, 40(%r6)
-	lis %r18, -24089
-	ori %r18, %r18, 25246
-	add %r18, %r18, %r14
-	lwz %r19, 24(%r6)
-	add %r12, %r12, %r19
-	lwz %r17, 40(%r6)
-	xor %r17, %r19, %r17
-	add %r8, %r8, %r17
-	or %r19, %r9, %r10
-	and %r19, %r19, %r7
-	and %r17, %r9, %r10
-	or %r19, %r19, %r17
-	add %r8, %r8, %r19
-	xor %r19, %r15, %r11
-	and %r19, %r19, %r14
-	xor %r19, %r19, %r11
-	add %r12, %r12, %r19
-	rlwinm %r16, %r9, 12, 0, 31
-	add %r17, %r16, %r18
-	rlwinm %r17, %r17, 7, 0, 31
-	add %r12, %r12, %r17
-	xor %r16, %r16, %r17
-	add %r8, %r8, %r16
-	rlwinm %r10, %r10, 9, 0, 31
-	rlwinm %r15, %r15, 19, 0, 31
-	rlwinm %r16, %r12, 9, 0, 31
-	rlwinm %r17, %r12, 17, 0, 31
-	xor %r12, %r12, %r16
-	xor %r12, %r12, %r17
-	lwz %r16, 44(%r6)
-	lwz %r17, 8(%r6)
-	xor %r16, %r16, %r17
-	lwz %r17, 32(%r6)
-	rlwinm %r17, %r17, 15, 0, 31
-	xor %r16, %r16, %r17
-	rlwinm %r17, %r16, 15, 0, 31
-	rlwinm %r18, %r16, 23, 0, 31
-	xor %r16, %r16, %r17
-	xor %r16, %r16, %r18
-	lwz %r17, 56(%r6)
-	rlwinm %r17, %r17, 7, 0, 31
-	xor %r16, %r16, %r17
-	lwz %r17, 20(%r6)
-	xor %r16, %r16, %r17
-	stw %r16, 44(%r6)
-	lis %r18, 17358
-	ori %r18, %r18, 50493
-	add %r18, %r18, %r12
-	lwz %r19, 28(%r6)
-	add %r11, %r11, %r19
-	lwz %r17, 44(%r6)
-	xor %r17, %r19, %r17
-	add %r7, %r7, %r17
-	or %r19, %r8, %r9
-	and %r19, %r19, %r10
-	and %r17, %r8, %r9
-	or %r19, %r19, %r17
-	add %r7, %r7, %r19
-	xor %r19, %r14, %r15
-	and %r19, %r19, %r12
-	xor %r19, %r19, %r15
-	add %r11, %r11, %r19
-	rlwinm %r16, %r8, 12, 0, 31
-	add %r17, %r16, %r18
-	rlwinm %r17, %r17, 7, 0, 31
-	add %r11, %r11, %r17
-	xor %r16, %r16, %r17
-	add %r7, %r7, %r16
-	rlwinm %r9, %r9, 9, 0, 31
-	rlwinm %r14, %r14, 19, 0, 31
-	rlwinm %r16, %r11, 9, 0, 31
-	rlwinm %r17, %r11, 17, 0, 31
-	xor %r11, %r11, %r16
-	xor %r11, %r11, %r17
-	lwz %r16, 48(%r6)
-	lwz %r17, 12(%r6)
-	xor %r16, %r16, %r17
-	lwz %r17, 36(%r6)
-	rlwinm %r17, %r17, 15, 0, 31
-	xor %r16, %r16, %r17
-	rlwinm %r17, %r16, 15, 0, 31
-	rlwinm %r18, %r16, 23, 0, 31
-	xor %r16, %r16, %r17
-	xor %r16, %r16, %r18
-	lwz %r17, 60(%r6)
-	rlwinm %r17, %r17, 7, 0, 31
-	xor %r16, %r16, %r17
-	lwz %r17, 24(%r6)
-	xor %r16, %r16, %r17
-	stw %r16, 48(%r6)
-	lis %r18, -30819
-	ori %r18, %r18, 35450
-	add %r18, %r18, %r11
-	lwz %r19, 32(%r6)
-	add %r15, %r15, %r19
-	lwz %r17, 48(%r6)
-	xor %r17, %r19, %r17
-	add %r10, %r10, %r17
-	or %r19, %r7, %r8
-	and %r19, %r19, %r9
-	and %r17, %r7, %r8
-	or %r19, %r19, %r17
-	add %r10, %r10, %r19
-	xor %r19, %r12, %r14
-	and %r19, %r19, %r11
-	xor %r19, %r19, %r14
-	add %r15, %r15, %r19
-	rlwinm %r16, %r7, 12, 0, 31
-	add %r17, %r16, %r18
-	rlwinm %r17, %r17, 7, 0, 31
-	add %r15, %r15, %r17
-	xor %r16, %r16, %r17
-	add %r10, %r10, %r16
-	rlwinm %r8, %r8, 9, 0, 31
-	rlwinm %r12, %r12, 19, 0, 31
-	rlwinm %r16, %r15, 9, 0, 31
-	rlwinm %r17, %r15, 17, 0, 31
-	xor %r15, %r15, %r16
-	xor %r15, %r15, %r17
-	lwz %r16, 52(%r6)
-	lwz %r17, 16(%r6)
-	xor %r16, %r16, %r17
-	lwz %r17, 40(%r6)
-	rlwinm %r17, %r17, 15, 0, 31
-	xor %r16, %r16, %r17
-	rlwinm %r17, %r16, 15, 0, 31
-	rlwinm %r18, %r16, 23, 0, 31
-	xor %r16, %r16, %r17
-	xor %r16, %r16, %r18
-	lwz %r17, 0(%r6)
-	rlwinm %r17, %r17, 7, 0, 31
-	xor %r16, %r16, %r17
-	lwz %r17, 28(%r6)
-	xor %r16, %r16, %r17
-	stw %r16, 52(%r6)
-	lis %r18, 3899
-	ori %r18, %r18, 5365
-	add %r18, %r18, %r15
-	lwz %r19, 36(%r6)
-	add %r14, %r14, %r19
-	lwz %r17, 52(%r6)
-	xor %r17, %r19, %r17
-	add %r9, %r9, %r17
-	or %r19, %r10, %r7
-	and %r19, %r19, %r8
-	and %r17, %r10, %r7
-	or %r19, %r19, %r17
-	add %r9, %r9, %r19
-	xor %r19, %r11, %r12
-	and %r19, %r19, %r15
-	xor %r19, %r19, %r12
-	add %r14, %r14, %r19
-	rlwinm %r16, %r10, 12, 0, 31
-	add %r17, %r16, %r18
-	rlwinm %r17, %r17, 7, 0, 31
-	add %r14, %r14, %r17
-	xor %r16, %r16, %r17
-	add %r9, %r9, %r16
-	rlwinm %r7, %r7, 9, 0, 31
-	rlwinm %r11, %r11, 19, 0, 31
-	rlwinm %r16, %r14, 9, 0, 31
-	rlwinm %r17, %r14, 17, 0, 31
-	xor %r14, %r14, %r16
-	xor %r14, %r14, %r17
-	lwz %r16, 56(%r6)
-	lwz %r17, 20(%r6)
-	xor %r16, %r16, %r17
-	lwz %r17, 44(%r6)
-	rlwinm %r17, %r17, 15, 0, 31
-	xor %r16, %r16, %r17
-	rlwinm %r17, %r16, 15, 0, 31
-	rlwinm %r18, %r16, 23, 0, 31
-	xor %r16, %r16, %r17
-	xor %r16, %r16, %r18
-	lwz %r17, 4(%r6)
-	rlwinm %r17, %r17, 7, 0, 31
-	xor %r16, %r16, %r17
-	lwz %r17, 32(%r6)
-	xor %r16, %r16, %r17
-	stw %r16, 56(%r6)
-	lis %r18, 7798
-	ori %r18, %r18, 10730
-	add %r18, %r18, %r14
-	lwz %r19, 40(%r6)
-	add %r12, %r12, %r19
-	lwz %r17, 56(%r6)
-	xor %r17, %r19, %r17
-	add %r8, %r8, %r17
-	or %r19, %r9, %r10
-	and %r19, %r19, %r7
-	and %r17, %r9, %r10
-	or %r19, %r19, %r17
-	add %r8, %r8, %r19
-	xor %r19, %r15, %r11
-	and %r19, %r19, %r14
-	xor %r19, %r19, %r11
-	add %r12, %r12, %r19
-	rlwinm %r16, %r9, 12, 0, 31
-	add %r17, %r16, %r18
-	rlwinm %r17, %r17, 7, 0, 31
-	add %r12, %r12, %r17
-	xor %r16, %r16, %r17
-	add %r8, %r8, %r16
-	rlwinm %r10, %r10, 9, 0, 31
-	rlwinm %r15, %r15, 19, 0, 31
-	rlwinm %r16, %r12, 9, 0, 31
-	rlwinm %r17, %r12, 17, 0, 31
-	xor %r12, %r12, %r16
-	xor %r12, %r12, %r17
-	lwz %r16, 60(%r6)
-	lwz %r17, 24(%r6)
-	xor %r16, %r16, %r17
-	lwz %r17, 48(%r6)
-	rlwinm %r17, %r17, 15, 0, 31
-	xor %r16, %r16, %r17
-	rlwinm %r17, %r16, 15, 0, 31
-	rlwinm %r18, %r16, 23, 0, 31
-	xor %r16, %r16, %r17
-	xor %r16, %r16, %r18
-	lwz %r17, 8(%r6)
-	rlwinm %r17, %r17, 7, 0, 31
-	xor %r16, %r16, %r17
-	lwz %r17, 36(%r6)
-	xor %r16, %r16, %r17
-	stw %r16, 60(%r6)
-	lis %r18, 15596
-	ori %r18, %r18, 21460
-	add %r18, %r18, %r12
-	lwz %r19, 44(%r6)
-	add %r11, %r11, %r19
-	lwz %r17, 60(%r6)
-	xor %r17, %r19, %r17
-	add %r7, %r7, %r17
-	or %r19, %r8, %r9
-	and %r19, %r19, %r10
-	and %r17, %r8, %r9
-	or %r19, %r19, %r17
-	add %r7, %r7, %r19
-	xor %r19, %r14, %r15
-	and %r19, %r19, %r12
-	xor %r19, %r19, %r15
-	add %r11, %r11, %r19
-	rlwinm %r16, %r8, 12, 0, 31
-	add %r17, %r16, %r18
-	rlwinm %r17, %r17, 7, 0, 31
-	add %r11, %r11, %r17
-	xor %r16, %r16, %r17
-	add %r7, %r7, %r16
-	rlwinm %r9, %r9, 9, 0, 31
-	rlwinm %r14, %r14, 19, 0, 31
-	rlwinm %r16, %r11, 9, 0, 31
-	rlwinm %r17, %r11, 17, 0, 31
-	xor %r11, %r11, %r16
-	xor %r11, %r11, %r17
-	lwz %r16, 0(%r6)
-	lwz %r17, 28(%r6)
-	xor %r16, %r16, %r17
-	lwz %r17, 52(%r6)
-	rlwinm %r17, %r17, 15, 0, 31
-	xor %r16, %r16, %r17
-	rlwinm %r17, %r16, 15, 0, 31
-	rlwinm %r18, %r16, 23, 0, 31
-	xor %r16, %r16, %r17
-	xor %r16, %r16, %r18
-	lwz %r17, 12(%r6)
-	rlwinm %r17, %r17, 7, 0, 31
-	xor %r16, %r16, %r17
-	lwz %r17, 40(%r6)
-	xor %r16, %r16, %r17
-	stw %r16, 0(%r6)
-	lis %r18, 31192
-	ori %r18, %r18, 42920
-	add %r18, %r18, %r11
-	lwz %r19, 48(%r6)
-	add %r15, %r15, %r19
-	lwz %r17, 0(%r6)
-	xor %r17, %r19, %r17
-	add %r10, %r10, %r17
-	or %r19, %r7, %r8
-	and %r19, %r19, %r9
-	and %r17, %r7, %r8
-	or %r19, %r19, %r17
-	add %r10, %r10, %r19
-	xor %r19, %r12, %r14
-	and %r19, %r19, %r11
-	xor %r19, %r19, %r14
-	add %r15, %r15, %r19
-	rlwinm %r16, %r7, 12, 0, 31
-	add %r17, %r16, %r18
-	rlwinm %r17, %r17, 7, 0, 31
-	add %r15, %r15, %r17
-	xor %r16, %r16, %r17
-	add %r10, %r10, %r16
-	rlwinm %r8, %r8, 9, 0, 31
-	rlwinm %r12, %r12, 19, 0, 31
-	rlwinm %r16, %r15, 9, 0, 31
-	rlwinm %r17, %r15, 17, 0, 31
-	xor %r15, %r15, %r16
-	xor %r15, %r15, %r17
-	lwz %r16, 4(%r6)
-	lwz %r17, 32(%r6)
-	xor %r16, %r16, %r17
-	lwz %r17, 56(%r6)
-	rlwinm %r17, %r17, 15, 0, 31
-	xor %r16, %r16, %r17
-	rlwinm %r17, %r16, 15, 0, 31
-	rlwinm %r18, %r16, 23, 0, 31
-	xor %r16, %r16, %r17
-	xor %r16, %r16, %r18
-	lwz %r17, 16(%r6)
-	rlwinm %r17, %r17, 7, 0, 31
-	xor %r16, %r16, %r17
-	lwz %r17, 44(%r6)
-	xor %r16, %r16, %r17
-	stw %r16, 4(%r6)
-	lis %r18, -3151
-	ori %r18, %r18, 20304
-	add %r18, %r18, %r15
-	lwz %r19, 52(%r6)
-	add %r14, %r14, %r19
-	lwz %r17, 4(%r6)
-	xor %r17, %r19, %r17
-	add %r9, %r9, %r17
-	or %r19, %r10, %r7
-	and %r19, %r19, %r8
-	and %r17, %r10, %r7
-	or %r19, %r19, %r17
-	add %r9, %r9, %r19
-	xor %r19, %r11, %r12
-	and %r19, %r19, %r15
-	xor %r19, %r19, %r12
-	add %r14, %r14, %r19
-	rlwinm %r16, %r10, 12, 0, 31
-	add %r17, %r16, %r18
-	rlwinm %r17, %r17, 7, 0, 31
-	add %r14, %r14, %r17
-	xor %r16, %r16, %r17
-	add %r9, %r9, %r16
-	rlwinm %r7, %r7, 9, 0, 31
-	rlwinm %r11, %r11, 19, 0, 31
-	rlwinm %r16, %r14, 9, 0, 31
-	rlwinm %r17, %r14, 17, 0, 31
-	xor %r14, %r14, %r16
-	xor %r14, %r14, %r17
-	lwz %r16, 8(%r6)
-	lwz %r17, 36(%r6)
-	xor %r16, %r16, %r17
-	lwz %r17, 60(%r6)
-	rlwinm %r17, %r17, 15, 0, 31
-	xor %r16, %r16, %r17
-	rlwinm %r17, %r16, 15, 0, 31
-	rlwinm %r18, %r16, 23, 0, 31
-	xor %r16, %r16, %r17
-	xor %r16, %r16, %r18
-	lwz %r17, 20(%r6)
-	rlwinm %r17, %r17, 7, 0, 31
-	xor %r16, %r16, %r17
-	lwz %r17, 48(%r6)
-	xor %r16, %r16, %r17
-	stw %r16, 8(%r6)
-	lis %r18, -6302
-	ori %r18, %r18, 40609
-	add %r18, %r18, %r14
-	lwz %r19, 56(%r6)
-	add %r12, %r12, %r19
-	lwz %r17, 8(%r6)
-	xor %r17, %r19, %r17
-	add %r8, %r8, %r17
-	or %r19, %r9, %r10
-	and %r19, %r19, %r7
-	and %r17, %r9, %r10
-	or %r19, %r19, %r17
-	add %r8, %r8, %r19
-	xor %r19, %r15, %r11
-	and %r19, %r19, %r14
-	xor %r19, %r19, %r11
-	add %r12, %r12, %r19
-	rlwinm %r16, %r9, 12, 0, 31
-	add %r17, %r16, %r18
-	rlwinm %r17, %r17, 7, 0, 31
-	add %r12, %r12, %r17
-	xor %r16, %r16, %r17
-	add %r8, %r8, %r16
-	rlwinm %r10, %r10, 9, 0, 31
-	rlwinm %r15, %r15, 19, 0, 31
-	rlwinm %r16, %r12, 9, 0, 31
-	rlwinm %r17, %r12, 17, 0, 31
-	xor %r12, %r12, %r16
-	xor %r12, %r12, %r17
-	lwz %r16, 12(%r6)
-	lwz %r17, 40(%r6)
-	xor %r16, %r16, %r17
-	lwz %r17, 0(%r6)
-	rlwinm %r17, %r17, 15, 0, 31
-	xor %r16, %r16, %r17
-	rlwinm %r17, %r16, 15, 0, 31
-	rlwinm %r18, %r16, 23, 0, 31
-	xor %r16, %r16, %r17
-	xor %r16, %r16, %r18
-	lwz %r17, 24(%r6)
-	rlwinm %r17, %r17, 7, 0, 31
-	xor %r16, %r16, %r17
-	lwz %r17, 52(%r6)
-	xor %r16, %r16, %r17
-	stw %r16, 12(%r6)
-	lis %r18, -12603
-	ori %r18, %r18, 15683
-	add %r18, %r18, %r12
-	lwz %r19, 60(%r6)
-	add %r11, %r11, %r19
-	lwz %r17, 12(%r6)
-	xor %r17, %r19, %r17
-	add %r7, %r7, %r17
-	or %r19, %r8, %r9
-	and %r19, %r19, %r10
-	and %r17, %r8, %r9
-	or %r19, %r19, %r17
-	add %r7, %r7, %r19
-	xor %r19, %r14, %r15
-	and %r19, %r19, %r12
-	xor %r19, %r19, %r15
-	add %r11, %r11, %r19
-	rlwinm %r16, %r8, 12, 0, 31
-	add %r17, %r16, %r18
-	rlwinm %r17, %r17, 7, 0, 31
-	add %r11, %r11, %r17
-	xor %r16, %r16, %r17
-	add %r7, %r7, %r16
-	rlwinm %r9, %r9, 9, 0, 31
-	rlwinm %r14, %r14, 19, 0, 31
-	rlwinm %r16, %r11, 9, 0, 31
-	rlwinm %r17, %r11, 17, 0, 31
-	xor %r11, %r11, %r16
-	xor %r11, %r11, %r17
-	lwz %r16, 16(%r6)
-	lwz %r17, 44(%r6)
-	xor %r16, %r16, %r17
-	lwz %r17, 4(%r6)
-	rlwinm %r17, %r17, 15, 0, 31
-	xor %r16, %r16, %r17
-	rlwinm %r17, %r16, 15, 0, 31
-	rlwinm %r18, %r16, 23, 0, 31
-	xor %r16, %r16, %r17
-	xor %r16, %r16, %r18
-	lwz %r17, 28(%r6)
-	rlwinm %r17, %r17, 7, 0, 31
-	xor %r16, %r16, %r17
-	lwz %r17, 56(%r6)
-	xor %r16, %r16, %r17
-	stw %r16, 16(%r6)
-	lis %r18, -25206
-	ori %r18, %r18, 31367
-	add %r18, %r18, %r11
-	lwz %r19, 0(%r6)
-	add %r15, %r15, %r19
-	lwz %r17, 16(%r6)
-	xor %r17, %r19, %r17
-	add %r10, %r10, %r17
-	or %r19, %r7, %r8
-	and %r19, %r19, %r9
-	and %r17, %r7, %r8
-	or %r19, %r19, %r17
-	add %r10, %r10, %r19
-	xor %r19, %r12, %r14
-	and %r19, %r19, %r11
-	xor %r19, %r19, %r14
-	add %r15, %r15, %r19
-	rlwinm %r16, %r7, 12, 0, 31
-	add %r17, %r16, %r18
-	rlwinm %r17, %r17, 7, 0, 31
-	add %r15, %r15, %r17
-	xor %r16, %r16, %r17
-	add %r10, %r10, %r16
-	rlwinm %r8, %r8, 9, 0, 31
-	rlwinm %r12, %r12, 19, 0, 31
-	rlwinm %r16, %r15, 9, 0, 31
-	rlwinm %r17, %r15, 17, 0, 31
-	xor %r15, %r15, %r16
-	xor %r15, %r15, %r17
-	lwz %r16, 20(%r6)
-	lwz %r17, 48(%r6)
-	xor %r16, %r16, %r17
-	lwz %r17, 8(%r6)
-	rlwinm %r17, %r17, 15, 0, 31
-	xor %r16, %r16, %r17
-	rlwinm %r17, %r16, 15, 0, 31
-	rlwinm %r18, %r16, 23, 0, 31
-	xor %r16, %r16, %r17
-	xor %r16, %r16, %r18
-	lwz %r17, 32(%r6)
-	rlwinm %r17, %r17, 7, 0, 31
-	xor %r16, %r16, %r17
-	lwz %r17, 60(%r6)
-	xor %r16, %r16, %r17
-	stw %r16, 20(%r6)
-	lis %r18, 15124
-	ori %r18, %r18, 62735
-	add %r18, %r18, %r15
-	lwz %r19, 4(%r6)
-	add %r14, %r14, %r19
-	lwz %r17, 20(%r6)
-	xor %r17, %r19, %r17
-	add %r9, %r9, %r17
-	or %r19, %r10, %r7
-	and %r19, %r19, %r8
-	and %r17, %r10, %r7
-	or %r19, %r19, %r17
-	add %r9, %r9, %r19
-	xor %r19, %r11, %r12
-	and %r19, %r19, %r15
-	xor %r19, %r19, %r12
-	add %r14, %r14, %r19
-	rlwinm %r16, %r10, 12, 0, 31
-	add %r17, %r16, %r18
-	rlwinm %r17, %r17, 7, 0, 31
-	add %r14, %r14, %r17
-	xor %r16, %r16, %r17
-	add %r9, %r9, %r16
-	rlwinm %r7, %r7, 9, 0, 31
-	rlwinm %r11, %r11, 19, 0, 31
-	rlwinm %r16, %r14, 9, 0, 31
-	rlwinm %r17, %r14, 17, 0, 31
-	xor %r14, %r14, %r16
-	xor %r14, %r14, %r17
-	lwz %r16, 24(%r6)
-	lwz %r17, 52(%r6)
-	xor %r16, %r16, %r17
-	lwz %r17, 12(%r6)
-	rlwinm %r17, %r17, 15, 0, 31
-	xor %r16, %r16, %r17
-	rlwinm %r17, %r16, 15, 0, 31
-	rlwinm %r18, %r16, 23, 0, 31
-	xor %r16, %r16, %r17
-	xor %r16, %r16, %r18
-	lwz %r17, 36(%r6)
-	rlwinm %r17, %r17, 7, 0, 31
-	xor %r16, %r16, %r17
-	lwz %r17, 0(%r6)
-	xor %r16, %r16, %r17
-	stw %r16, 24(%r6)
-	lis %r18, 30249
-	ori %r18, %r18, 59934
-	add %r18, %r18, %r14
-	lwz %r19, 8(%r6)
-	add %r12, %r12, %r19
-	lwz %r17, 24(%r6)
-	xor %r17, %r19, %r17
-	add %r8, %r8, %r17
-	or %r19, %r9, %r10
-	and %r19, %r19, %r7
-	and %r17, %r9, %r10
-	or %r19, %r19, %r17
-	add %r8, %r8, %r19
-	xor %r19, %r15, %r11
-	and %r19, %r19, %r14
-	xor %r19, %r19, %r11
-	add %r12, %r12, %r19
-	rlwinm %r16, %r9, 12, 0, 31
-	add %r17, %r16, %r18
-	rlwinm %r17, %r17, 7, 0, 31
-	add %r12, %r12, %r17
-	xor %r16, %r16, %r17
-	add %r8, %r8, %r16
-	rlwinm %r10, %r10, 9, 0, 31
-	rlwinm %r15, %r15, 19, 0, 31
-	rlwinm %r16, %r12, 9, 0, 31
-	rlwinm %r17, %r12, 17, 0, 31
-	xor %r12, %r12, %r16
-	xor %r12, %r12, %r17
-	lwz %r16, 28(%r6)
-	lwz %r17, 56(%r6)
-	xor %r16, %r16, %r17
-	lwz %r17, 16(%r6)
-	rlwinm %r17, %r17, 15, 0, 31
-	xor %r16, %r16, %r17
-	rlwinm %r17, %r16, 15, 0, 31
-	rlwinm %r18, %r16, 23, 0, 31
-	xor %r16, %r16, %r17
-	xor %r16, %r16, %r18
-	lwz %r17, 40(%r6)
-	rlwinm %r17, %r17, 7, 0, 31
-	xor %r16, %r16, %r17
-	lwz %r17, 4(%r6)
-	xor %r16, %r16, %r17
-	stw %r16, 28(%r6)
-	lis %r18, -5037
-	ori %r18, %r18, 54332
-	add %r18, %r18, %r12
-	lwz %r19, 12(%r6)
-	add %r11, %r11, %r19
-	lwz %r17, 28(%r6)
-	xor %r17, %r19, %r17
-	add %r7, %r7, %r17
-	or %r19, %r8, %r9
-	and %r19, %r19, %r10
-	and %r17, %r8, %r9
-	or %r19, %r19, %r17
-	add %r7, %r7, %r19
-	xor %r19, %r14, %r15
-	and %r19, %r19, %r12
-	xor %r19, %r19, %r15
-	add %r11, %r11, %r19
-	rlwinm %r16, %r8, 12, 0, 31
-	add %r17, %r16, %r18
-	rlwinm %r17, %r17, 7, 0, 31
-	add %r11, %r11, %r17
-	xor %r16, %r16, %r17
-	add %r7, %r7, %r16
-	rlwinm %r9, %r9, 9, 0, 31
-	rlwinm %r14, %r14, 19, 0, 31
-	rlwinm %r16, %r11, 9, 0, 31
-	rlwinm %r17, %r11, 17, 0, 31
-	xor %r11, %r11, %r16
-	xor %r11, %r11, %r17
-	lwz %r16, 32(%r6)
-	lwz %r17, 60(%r6)
-	xor %r16, %r16, %r17
-	lwz %r17, 20(%r6)
-	rlwinm %r17, %r17, 15, 0, 31
-	xor %r16, %r16, %r17
-	rlwinm %r17, %r16, 15, 0, 31
-	rlwinm %r18, %r16, 23, 0, 31
-	xor %r16, %r16, %r17
-	xor %r16, %r16, %r18
-	lwz %r17, 44(%r6)
-	rlwinm %r17, %r17, 7, 0, 31
-	xor %r16, %r16, %r17
-	lwz %r17, 8(%r6)
-	xor %r16, %r16, %r17
-	stw %r16, 32(%r6)
-	lis %r18, -10073
-	ori %r18, %r18, 43129
-	add %r18, %r18, %r11
-	lwz %r19, 16(%r6)
-	add %r15, %r15, %r19
-	lwz %r17, 32(%r6)
-	xor %r17, %r19, %r17
-	add %r10, %r10, %r17
-	or %r19, %r7, %r8
-	and %r19, %r19, %r9
-	and %r17, %r7, %r8
-	or %r19, %r19, %r17
-	add %r10, %r10, %r19
-	xor %r19, %r12, %r14
-	and %r19, %r19, %r11
-	xor %r19, %r19, %r14
-	add %r15, %r15, %r19
-	rlwinm %r16, %r7, 12, 0, 31
-	add %r17, %r16, %r18
-	rlwinm %r17, %r17, 7, 0, 31
-	add %r15, %r15, %r17
-	xor %r16, %r16, %r17
-	add %r10, %r10, %r16
-	rlwinm %r8, %r8, 9, 0, 31
-	rlwinm %r12, %r12, 19, 0, 31
-	rlwinm %r16, %r15, 9, 0, 31
-	rlwinm %r17, %r15, 17, 0, 31
-	xor %r15, %r15, %r16
-	xor %r15, %r15, %r17
-	lwz %r16, 36(%r6)
-	lwz %r17, 0(%r6)
-	xor %r16, %r16, %r17
-	lwz %r17, 24(%r6)
-	rlwinm %r17, %r17, 15, 0, 31
-	xor %r16, %r16, %r17
-	rlwinm %r17, %r16, 15, 0, 31
-	rlwinm %r18, %r16, 23, 0, 31
-	xor %r16, %r16, %r17
-	xor %r16, %r16, %r18
-	lwz %r17, 48(%r6)
-	rlwinm %r17, %r17, 7, 0, 31
-	xor %r16, %r16, %r17
-	lwz %r17, 12(%r6)
-	xor %r16, %r16, %r17
-	stw %r16, 36(%r6)
-	lis %r18, -20145
-	ori %r18, %r18, 20723
-	add %r18, %r18, %r15
-	lwz %r19, 20(%r6)
-	add %r14, %r14, %r19
-	lwz %r17, 36(%r6)
-	xor %r17, %r19, %r17
-	add %r9, %r9, %r17
-	or %r19, %r10, %r7
-	and %r19, %r19, %r8
-	and %r17, %r10, %r7
-	or %r19, %r19, %r17
-	add %r9, %r9, %r19
-	xor %r19, %r11, %r12
-	and %r19, %r19, %r15
-	xor %r19, %r19, %r12
-	add %r14, %r14, %r19
-	rlwinm %r16, %r10, 12, 0, 31
-	add %r17, %r16, %r18
-	rlwinm %r17, %r17, 7, 0, 31
-	add %r14, %r14, %r17
-	xor %r16, %r16, %r17
-	add %r9, %r9, %r16
-	rlwinm %r7, %r7, 9, 0, 31
-	rlwinm %r11, %r11, 19, 0, 31
-	rlwinm %r16, %r14, 9, 0, 31
-	rlwinm %r17, %r14, 17, 0, 31
-	xor %r14, %r14, %r16
-	xor %r14, %r14, %r17
-	lwz %r16, 40(%r6)
-	lwz %r17, 4(%r6)
-	xor %r16, %r16, %r17
-	lwz %r17, 28(%r6)
-	rlwinm %r17, %r17, 15, 0, 31
-	xor %r16, %r16, %r17
-	rlwinm %r17, %r16, 15, 0, 31
-	rlwinm %r18, %r16, 23, 0, 31
-	xor %r16, %r16, %r17
-	xor %r16, %r16, %r18
-	lwz %r17, 52(%r6)
-	rlwinm %r17, %r17, 7, 0, 31
-	xor %r16, %r16, %r17
-	lwz %r17, 16(%r6)
-	xor %r16, %r16, %r17
-	stw %r16, 40(%r6)
-	lis %r18, 25246
-	ori %r18, %r18, 41447
-	add %r18, %r18, %r14
-	lwz %r19, 24(%r6)
-	add %r12, %r12, %r19
-	lwz %r17, 40(%r6)
-	xor %r17, %r19, %r17
-	add %r8, %r8, %r17
-	or %r19, %r9, %r10
-	and %r19, %r19, %r7
-	and %r17, %r9, %r10
-	or %r19, %r19, %r17
-	add %r8, %r8, %r19
-	xor %r19, %r15, %r11
-	and %r19, %r19, %r14
-	xor %r19, %r19, %r11
-	add %r12, %r12, %r19
-	rlwinm %r16, %r9, 12, 0, 31
-	add %r17, %r16, %r18
-	rlwinm %r17, %r17, 7, 0, 31
-	add %r12, %r12, %r17
-	xor %r16, %r16, %r17
-	add %r8, %r8, %r16
-	rlwinm %r10, %r10, 9, 0, 31
-	rlwinm %r15, %r15, 19, 0, 31
-	rlwinm %r16, %r12, 9, 0, 31
-	rlwinm %r17, %r12, 17, 0, 31
-	xor %r12, %r12, %r16
-	xor %r12, %r12, %r17
-	lwz %r16, 44(%r6)
-	lwz %r17, 8(%r6)
-	xor %r16, %r16, %r17
-	lwz %r17, 32(%r6)
-	rlwinm %r17, %r17, 15, 0, 31
-	xor %r16, %r16, %r17
-	rlwinm %r17, %r16, 15, 0, 31
-	rlwinm %r18, %r16, 23, 0, 31
-	xor %r16, %r16, %r17
-	xor %r16, %r16, %r18
-	lwz %r17, 56(%r6)
-	rlwinm %r17, %r17, 7, 0, 31
-	xor %r16, %r16, %r17
-	lwz %r17, 20(%r6)
-	xor %r16, %r16, %r17
-	stw %r16, 44(%r6)
-	lis %r18, -15043
-	ori %r18, %r18, 17358
-	add %r18, %r18, %r12
-	lwz %r19, 28(%r6)
-	add %r11, %r11, %r19
-	lwz %r17, 44(%r6)
-	xor %r17, %r19, %r17
-	add %r7, %r7, %r17
-	or %r19, %r8, %r9
-	and %r19, %r19, %r10
-	and %r17, %r8, %r9
-	or %r19, %r19, %r17
-	add %r7, %r7, %r19
-	xor %r19, %r14, %r15
-	and %r19, %r19, %r12
-	xor %r19, %r19, %r15
-	add %r11, %r11, %r19
-	rlwinm %r16, %r8, 12, 0, 31
-	add %r17, %r16, %r18
-	rlwinm %r17, %r17, 7, 0, 31
-	add %r11, %r11, %r17
-	xor %r16, %r16, %r17
-	add %r7, %r7, %r16
-	rlwinm %r9, %r9, 9, 0, 31
-	rlwinm %r14, %r14, 19, 0, 31
-	rlwinm %r16, %r11, 9, 0, 31
-	rlwinm %r17, %r11, 17, 0, 31
-	xor %r11, %r11, %r16
-	xor %r11, %r11, %r17
-	lwz %r16, 48(%r6)
-	lwz %r17, 12(%r6)
-	xor %r16, %r16, %r17
-	lwz %r17, 36(%r6)
-	rlwinm %r17, %r17, 15, 0, 31
-	xor %r16, %r16, %r17
-	rlwinm %r17, %r16, 15, 0, 31
-	rlwinm %r18, %r16, 23, 0, 31
-	xor %r16, %r16, %r17
-	xor %r16, %r16, %r18
-	lwz %r17, 60(%r6)
-	rlwinm %r17, %r17, 7, 0, 31
-	xor %r16, %r16, %r17
-	lwz %r17, 24(%r6)
-	xor %r16, %r16, %r17
-	stw %r16, 48(%r6)
-	lis %r18, -30086
-	ori %r18, %r18, 34717
-	add %r18, %r18, %r11
-	lwz %r19, 32(%r6)
-	add %r15, %r15, %r19
-	lwz %r17, 48(%r6)
-	xor %r17, %r19, %r17
-	add %r10, %r10, %r17
-	or %r19, %r7, %r8
-	and %r19, %r19, %r9
-	and %r17, %r7, %r8
-	or %r19, %r19, %r17
-	add %r10, %r10, %r19
-	xor %r19, %r12, %r14
-	and %r19, %r19, %r11
-	xor %r19, %r19, %r14
-	add %r15, %r15, %r19
-	rlwinm %r16, %r7, 12, 0, 31
-	add %r17, %r16, %r18
-	rlwinm %r17, %r17, 7, 0, 31
-	add %r15, %r15, %r17
-	xor %r16, %r16, %r17
-	add %r10, %r10, %r16
-	rlwinm %r8, %r8, 9, 0, 31
-	rlwinm %r12, %r12, 19, 0, 31
-	rlwinm %r16, %r15, 9, 0, 31
-	rlwinm %r17, %r15, 17, 0, 31
-	xor %r15, %r15, %r16
-	xor %r15, %r15, %r17
-	lwz %r16, 52(%r6)
-	lwz %r17, 16(%r6)
-	xor %r16, %r16, %r17
-	lwz %r17, 40(%r6)
-	rlwinm %r17, %r17, 15, 0, 31
-	xor %r16, %r16, %r17
-	rlwinm %r17, %r16, 15, 0, 31
-	rlwinm %r18, %r16, 23, 0, 31
-	xor %r16, %r16, %r17
-	xor %r16, %r16, %r18
-	lwz %r17, 0(%r6)
-	rlwinm %r17, %r17, 7, 0, 31
-	xor %r16, %r16, %r17
-	lwz %r17, 28(%r6)
-	xor %r16, %r16, %r17
-	stw %r16, 52(%r6)
-	lis %r18, 5365
-	ori %r18, %r18, 3899
-	add %r18, %r18, %r15
-	lwz %r19, 36(%r6)
-	add %r14, %r14, %r19
-	lwz %r17, 52(%r6)
-	xor %r17, %r19, %r17
-	add %r9, %r9, %r17
-	or %r19, %r10, %r7
-	and %r19, %r19, %r8
-	and %r17, %r10, %r7
-	or %r19, %r19, %r17
-	add %r9, %r9, %r19
-	xor %r19, %r11, %r12
-	and %r19, %r19, %r15
-	xor %r19, %r19, %r12
-	add %r14, %r14, %r19
-	rlwinm %r16, %r10, 12, 0, 31
-	add %r17, %r16, %r18
-	rlwinm %r17, %r17, 7, 0, 31
-	add %r14, %r14, %r17
-	xor %r16, %r16, %r17
-	add %r9, %r9, %r16
-	rlwinm %r7, %r7, 9, 0, 31
-	rlwinm %r11, %r11, 19, 0, 31
-	rlwinm %r16, %r14, 9, 0, 31
-	rlwinm %r17, %r14, 17, 0, 31
-	xor %r14, %r14, %r16
-	xor %r14, %r14, %r17
-	lwz %r16, 56(%r6)
-	lwz %r17, 20(%r6)
-	xor %r16, %r16, %r17
-	lwz %r17, 44(%r6)
-	rlwinm %r17, %r17, 15, 0, 31
-	xor %r16, %r16, %r17
-	rlwinm %r17, %r16, 15, 0, 31
-	rlwinm %r18, %r16, 23, 0, 31
-	xor %r16, %r16, %r17
-	xor %r16, %r16, %r18
-	lwz %r17, 4(%r6)
-	rlwinm %r17, %r17, 7, 0, 31
-	xor %r16, %r16, %r17
-	lwz %r17, 32(%r6)
-	xor %r16, %r16, %r17
-	stw %r16, 56(%r6)
-	lis %r18, 10730
-	ori %r18, %r18, 7798
-	add %r18, %r18, %r14
-	lwz %r19, 40(%r6)
-	add %r12, %r12, %r19
-	lwz %r17, 56(%r6)
-	xor %r17, %r19, %r17
-	add %r8, %r8, %r17
-	or %r19, %r9, %r10
-	and %r19, %r19, %r7
-	and %r17, %r9, %r10
-	or %r19, %r19, %r17
-	add %r8, %r8, %r19
-	xor %r19, %r15, %r11
-	and %r19, %r19, %r14
-	xor %r19, %r19, %r11
-	add %r12, %r12, %r19
-	rlwinm %r16, %r9, 12, 0, 31
-	add %r17, %r16, %r18
-	rlwinm %r17, %r17, 7, 0, 31
-	add %r12, %r12, %r17
-	xor %r16, %r16, %r17
-	add %r8, %r8, %r16
-	rlwinm %r10, %r10, 9, 0, 31
-	rlwinm %r15, %r15, 19, 0, 31
-	rlwinm %r16, %r12, 9, 0, 31
-	rlwinm %r17, %r12, 17, 0, 31
-	xor %r12, %r12, %r16
-	xor %r12, %r12, %r17
-	lwz %r16, 60(%r6)
-	lwz %r17, 24(%r6)
-	xor %r16, %r16, %r17
-	lwz %r17, 48(%r6)
-	rlwinm %r17, %r17, 15, 0, 31
-	xor %r16, %r16, %r17
-	rlwinm %r17, %r16, 15, 0, 31
-	rlwinm %r18, %r16, 23, 0, 31
-	xor %r16, %r16, %r17
-	xor %r16, %r16, %r18
-	lwz %r17, 8(%r6)
-	rlwinm %r17, %r17, 7, 0, 31
-	xor %r16, %r16, %r17
-	lwz %r17, 36(%r6)
-	xor %r16, %r16, %r17
-	stw %r16, 60(%r6)
-	lis %r18, 21460
-	ori %r18, %r18, 15596
-	add %r18, %r18, %r12
-	lwz %r19, 44(%r6)
-	add %r11, %r11, %r19
-	lwz %r17, 60(%r6)
-	xor %r17, %r19, %r17
-	add %r7, %r7, %r17
-	or %r19, %r8, %r9
-	and %r19, %r19, %r10
-	and %r17, %r8, %r9
-	or %r19, %r19, %r17
-	add %r7, %r7, %r19
-	xor %r19, %r14, %r15
-	and %r19, %r19, %r12
-	xor %r19, %r19, %r15
-	add %r11, %r11, %r19
-	rlwinm %r16, %r8, 12, 0, 31
-	add %r17, %r16, %r18
-	rlwinm %r17, %r17, 7, 0, 31
-	add %r11, %r11, %r17
-	xor %r16, %r16, %r17
-	add %r7, %r7, %r16
-	rlwinm %r9, %r9, 9, 0, 31
-	rlwinm %r14, %r14, 19, 0, 31
-	rlwinm %r16, %r11, 9, 0, 31
-	rlwinm %r17, %r11, 17, 0, 31
-	xor %r11, %r11, %r16
-	xor %r11, %r11, %r17
-	lwz %r16, 0(%r6)
-	lwz %r17, 28(%r6)
-	xor %r16, %r16, %r17
-	lwz %r17, 52(%r6)
-	rlwinm %r17, %r17, 15, 0, 31
-	xor %r16, %r16, %r17
-	rlwinm %r17, %r16, 15, 0, 31
-	rlwinm %r18, %r16, 23, 0, 31
-	xor %r16, %r16, %r17
-	xor %r16, %r16, %r18
-	lwz %r17, 12(%r6)
-	rlwinm %r17, %r17, 7, 0, 31
-	xor %r16, %r16, %r17
-	lwz %r17, 40(%r6)
-	xor %r16, %r16, %r17
-	stw %r16, 0(%r6)
-	lis %r18, -22616
-	ori %r18, %r18, 31192
-	add %r18, %r18, %r11
-	lwz %r19, 48(%r6)
-	add %r15, %r15, %r19
-	lwz %r17, 0(%r6)
-	xor %r17, %r19, %r17
-	add %r10, %r10, %r17
-	or %r19, %r7, %r8
-	and %r19, %r19, %r9
-	and %r17, %r7, %r8
-	or %r19, %r19, %r17
-	add %r10, %r10, %r19
-	xor %r19, %r12, %r14
-	and %r19, %r19, %r11
-	xor %r19, %r19, %r14
-	add %r15, %r15, %r19
-	rlwinm %r16, %r7, 12, 0, 31
-	add %r17, %r16, %r18
-	rlwinm %r17, %r17, 7, 0, 31
-	add %r15, %r15, %r17
-	xor %r16, %r16, %r17
-	add %r10, %r10, %r16
-	rlwinm %r8, %r8, 9, 0, 31
-	rlwinm %r12, %r12, 19, 0, 31
-	rlwinm %r16, %r15, 9, 0, 31
-	rlwinm %r17, %r15, 17, 0, 31
-	xor %r15, %r15, %r16
-	xor %r15, %r15, %r17
-	lwz %r16, 4(%r6)
-	lwz %r17, 32(%r6)
-	xor %r16, %r16, %r17
-	lwz %r17, 56(%r6)
-	rlwinm %r17, %r17, 15, 0, 31
-	xor %r16, %r16, %r17
-	rlwinm %r17, %r16, 15, 0, 31
-	rlwinm %r18, %r16, 23, 0, 31
-	xor %r16, %r16, %r17
-	xor %r16, %r16, %r18
-	lwz %r17, 16(%r6)
-	rlwinm %r17, %r17, 7, 0, 31
-	xor %r16, %r16, %r17
-	lwz %r17, 44(%r6)
-	xor %r16, %r16, %r17
-	stw %r16, 4(%r6)
-	lis %r18, 20304
-	ori %r18, %r18, 62385
-	add %r18, %r18, %r15
-	lwz %r19, 52(%r6)
-	add %r14, %r14, %r19
-	lwz %r17, 4(%r6)
-	xor %r17, %r19, %r17
-	add %r9, %r9, %r17
-	or %r19, %r10, %r7
-	and %r19, %r19, %r8
-	and %r17, %r10, %r7
-	or %r19, %r19, %r17
-	add %r9, %r9, %r19
-	xor %r19, %r11, %r12
-	and %r19, %r19, %r15
-	xor %r19, %r19, %r12
-	add %r14, %r14, %r19
-	rlwinm %r16, %r10, 12, 0, 31
-	add %r17, %r16, %r18
-	rlwinm %r17, %r17, 7, 0, 31
-	add %r14, %r14, %r17
-	xor %r16, %r16, %r17
-	add %r9, %r9, %r16
-	rlwinm %r7, %r7, 9, 0, 31
-	rlwinm %r11, %r11, 19, 0, 31
-	rlwinm %r16, %r14, 9, 0, 31
-	rlwinm %r17, %r14, 17, 0, 31
-	xor %r14, %r14, %r16
-	xor %r14, %r14, %r17
-	lwz %r16, 8(%r6)
-	lwz %r17, 36(%r6)
-	xor %r16, %r16, %r17
-	lwz %r17, 60(%r6)
-	rlwinm %r17, %r17, 15, 0, 31
-	xor %r16, %r16, %r17
-	rlwinm %r17, %r16, 15, 0, 31
-	rlwinm %r18, %r16, 23, 0, 31
-	xor %r16, %r16, %r17
-	xor %r16, %r16, %r18
-	lwz %r17, 20(%r6)
-	rlwinm %r17, %r17, 7, 0, 31
-	xor %r16, %r16, %r17
-	lwz %r17, 48(%r6)
-	xor %r16, %r16, %r17
-	stw %r16, 8(%r6)
-	lis %r18, -24927
-	ori %r18, %r18, 59234
-	add %r18, %r18, %r14
-	lwz %r19, 56(%r6)
-	add %r12, %r12, %r19
-	lwz %r17, 8(%r6)
-	xor %r17, %r19, %r17
-	add %r8, %r8, %r17
-	or %r19, %r9, %r10
-	and %r19, %r19, %r7
-	and %r17, %r9, %r10
-	or %r19, %r19, %r17
-	add %r8, %r8, %r19
-	xor %r19, %r15, %r11
-	and %r19, %r19, %r14
-	xor %r19, %r19, %r11
-	add %r12, %r12, %r19
-	rlwinm %r16, %r9, 12, 0, 31
-	add %r17, %r16, %r18
-	rlwinm %r17, %r17, 7, 0, 31
-	add %r12, %r12, %r17
-	xor %r16, %r16, %r17
-	add %r8, %r8, %r16
-	rlwinm %r10, %r10, 9, 0, 31
-	rlwinm %r15, %r15, 19, 0, 31
-	rlwinm %r16, %r12, 9, 0, 31
-	rlwinm %r17, %r12, 17, 0, 31
-	xor %r12, %r12, %r16
-	xor %r12, %r12, %r17
-	lwz %r16, 12(%r6)
-	lwz %r17, 40(%r6)
-	xor %r16, %r16, %r17
-	lwz %r17, 0(%r6)
-	rlwinm %r17, %r17, 15, 0, 31
-	xor %r16, %r16, %r17
-	rlwinm %r17, %r16, 15, 0, 31
-	rlwinm %r18, %r16, 23, 0, 31
-	xor %r16, %r16, %r17
-	xor %r16, %r16, %r18
-	lwz %r17, 24(%r6)
-	rlwinm %r17, %r17, 7, 0, 31
-	xor %r16, %r16, %r17
-	lwz %r17, 52(%r6)
-	xor %r16, %r16, %r17
-	stw %r16, 12(%r6)
-	lis %r18, 15683
-	ori %r18, %r18, 52933
-	add %r18, %r18, %r12
-	lwz %r19, 60(%r6)
-	add %r11, %r11, %r19
-	lwz %r17, 12(%r6)
-	xor %r17, %r19, %r17
-	add %r7, %r7, %r17
-	or %r19, %r8, %r9
-	and %r19, %r19, %r10
-	and %r17, %r8, %r9
-	or %r19, %r19, %r17
-	add %r7, %r7, %r19
-	xor %r19, %r14, %r15
-	and %r19, %r19, %r12
-	xor %r19, %r19, %r15
-	add %r11, %r11, %r19
-	rlwinm %r16, %r8, 12, 0, 31
-	add %r17, %r16, %r18
-	rlwinm %r17, %r17, 7, 0, 31
-	add %r11, %r11, %r17
-	xor %r16, %r16, %r17
-	add %r7, %r7, %r16
-	rlwinm %r9, %r9, 9, 0, 31
-	rlwinm %r14, %r14, 19, 0, 31
-	rlwinm %r16, %r11, 9, 0, 31
-	rlwinm %r17, %r11, 17, 0, 31
-	xor %r11, %r11, %r16
-	xor %r11, %r11, %r17
+	addi %r5, %r5, -1
+	rldicr %r16, %r5, 62, 1
+	cmpldi %cr0, %r16, 0
+	bne %cr0, 22b
+	rldicl %r5, %r5, 62, 2
 	lwz %r16, 0(%r3)
 	lwz %r17, 4(%r3)
 	lwz %r18, 8(%r3)

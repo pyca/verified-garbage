@@ -134,7 +134,7 @@ end
 
 Untrusted: everything here is checked by Lean. A word of the hash
 function's table (its index, word 5, or its digest length, word 6), loaded
-after the frame's push (`twordA_ok`, `twordU_ok`, `argU_ok`, `wordU_ok`);
+after the frame's push (`twordU_ok`, `argU_ok`, `wordU_ok`);
 `byFam b` with the index `i` in `r11` runs `b` for its family's parameters
 (`byFam_ok`), and two runs with the same index leak alike (`byFam_ct`): each
 test is of `r11` alone, by the taint analysis with `r11` public, and its
@@ -161,34 +161,9 @@ theorem ofNat_sub_beq64 {j N : Nat} (hj : j < 2 ^ 64) (hN : N < 2 ^ 64) :
     simp only [BitVec.toNat_sub, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hj, Nat.mod_eq_of_lt hN, h0] at this
     omega_using [hj, hN, h, this]
 
-/-- The table's word `k`, through our stack argument `j`, into `r11`, from
-the state after the frame's push. -/
-theorem twordA_ok {s : State} {j k : Nat} {p : Addr} (hj : arg j < 2 ^ 15 ∧ arg j % 4 = 0)
-    (hk : 8 * k < 2 ^ 15 ∧ 8 * k % 4 = 0) (hA : InRegions s.rd (stackArgAddr s j) 8)
-    (hAk : Region.Disjoint ⟨stackArgAddr s j, 8⟩ (kR s)) (harg : s.mem.readW (stackArgAddr s j) 64 = p)
-    (hT : InRegions s.rd (p + BitVec.ofNat 64 (8 * k)) 8) (hTk : Region.Disjoint ⟨p + BitVec.ofNat 64 (8 * k), 8⟩ (kR s))
-    {is : List Instr} {Q : State → Prop}
-    (kk : ∀ u, Only [.r11] (allocated frameBytes s) u → u.gpr .r11 = s.mem.readW (p + BitVec.ofNat 64 (8 * k)) 64 →
-      WP isa (.block is) u Q) :
-    WP isa (.block (tword .r11 j k ++ is)) (allocated frameBytes s) Q := by
-  have hm0 : Frame [kR s] s.mem (allocated frameBytes s).mem := by
-    rw [allocated_mem]
-    exact (Frame.refl _ _).write (List.mem_singleton_self _) _ (by
-      have := frame_contains s (d := 0) (n := 8) (by decide); rwa [BitVec.add_zero] at this)
-  have rd : ∀ {a : Addr}, Region.Disjoint ⟨a, 8⟩ (kR s) →
-      (allocated frameBytes s).mem.readW a 64 = s.mem.readW a 64 := fun hd =>
-    hm0.readW (Region.contains_self _ _) (fun r hr => by rw [List.mem_singleton.mp hr]; exact hd) (by decide)
-  simp only [tword, List.cons_append, List.nil_append]
-  refine wp_addSp fun u₁ o₁ e₁ => wp_ld (a := stackArgAddr s j) (by
-      rw [e₁, allocated_sp, BitVec.add_zero, stackArgAddr_fb])
-    (by rw [o₁.rd, allocated_rd]; exact let ⟨R, hR, hc⟩ := hA; ⟨R, List.mem_append_left _ hR, hc⟩)
-    (fun u₂ o₂ e₂ => wp_ld (a := p + BitVec.ofNat 64 (8 * k)) (by rw [e₂, o₁.mem, rd hAk, harg])
-      (by rw [o₂.rd, o₁.rd, allocated_rd]; exact let ⟨R, hR, hc⟩ := hT; ⟨R, List.mem_append_left _ hR, hc⟩)
-      (fun u₃ o₃ e₃ => kk u₃ ((o₁.trans (o₂.trans o₃)).mono fun r hr => by
-        simp only [List.mem_append, List.mem_singleton, or_self] at hr ⊢; exact hr)
-        (by rw [e₃, o₂.mem, o₁.mem, rd hTk])) (by decide) hk) (by decide) hj
-
-/-- `twordA_ok` from a state that differs from the one after the frame's push only in `r11` and `r12`. -/
+/-- The table's word `k`, through our stack argument `j`, into `r11`, from a
+state that differs from the one after the frame's push only in `r11` and
+`r12`. -/
 theorem twordU_ok {s u : State} (hu : Only [.r11, .r12] (allocated frameBytes s) u) {j k : Nat} {p : Addr}
     (hj : arg j < 2 ^ 15 ∧ arg j % 4 = 0)
     (hk : 8 * k < 2 ^ 15 ∧ 8 * k % 4 = 0) (hA : InRegions s.rd (stackArgAddr s j) 8)
@@ -213,46 +188,8 @@ theorem twordU_ok {s u : State} (hu : Only [.r11, .r12] (allocated frameBytes s)
       (fun u₃ o₃ e₃ => kk u₃ ((hu.trans (o₁.trans (o₂.trans o₃))).mono)
         (by rw [e₃, o₂.mem, o₁.mem, rd hTk])) (by decide) hk) (by decide) hj
 
-/-- Our stack argument `j` into `r11`, from the state after the frame's
-push. -/
-theorem argA_ok {s : State} {j : Nat} (hj : arg j < 2 ^ 15 ∧ arg j % 4 = 0)
-    (hA : InRegions s.rd (stackArgAddr s j) 8) (hAk : Region.Disjoint ⟨stackArgAddr s j, 8⟩ (kR s)) :
-    WP isa (.block [.addSp .r11 0, .load .d .r11 .r11 (arg j)]) (allocated frameBytes s) fun u =>
-      Only [.r11] (allocated frameBytes s) u ∧ u.gpr .r11 = stackArg s j := by
-  have hm0 : Frame [kR s] s.mem (allocated frameBytes s).mem := by
-    rw [allocated_mem]
-    exact (Frame.refl _ _).write (List.mem_singleton_self _) _ (by
-      have := frame_contains s (d := 0) (n := 8) (by decide); rwa [BitVec.add_zero] at this)
-  refine wp_addSp fun u₁ o₁ e₁ => wp_ld (a := stackArgAddr s j) (by
-      rw [e₁, allocated_sp, BitVec.add_zero, stackArgAddr_fb])
-    (by rw [o₁.rd, allocated_rd]; exact let ⟨R, hR, hc⟩ := hA; ⟨R, List.mem_append_left _ hR, hc⟩)
-    (fun u₂ o₂ e₂ => wp_nil ⟨(o₁.trans o₂).mono fun r hr => by
-      simp only [List.mem_append, List.mem_singleton, or_self] at hr ⊢; exact hr, by
-        rw [e₂, o₁.mem]
-        exact hm0.readW (Region.contains_self _ _) (fun r hr => by rw [List.mem_singleton.mp hr]; exact hAk)
-          (by decide)⟩) (by decide) hj
-
-/-- The word at `r11 + o` into `r11`, from a state after the frame's push
-whose only change is `r11`. -/
-theorem wordA_ok {s u : State} {o : Nat} {p : Addr} (hu : Only [.r11] (allocated frameBytes s) u)
-    (h11 : u.gpr .r11 = p) (ho : o < 2 ^ 15 ∧ o % 4 = 0) (hT : InRegions s.rd (p + BitVec.ofNat 64 o) 8)
-    (hTk : Region.Disjoint ⟨p + BitVec.ofNat 64 o, 8⟩ (kR s)) :
-    WP isa (.block [.load .d .r11 .r11 o]) u fun u' =>
-      Only [.r11] (allocated frameBytes s) u' ∧ u'.gpr .r11 = s.mem.readW (p + BitVec.ofNat 64 o) 64 := by
-  have hm0 : Frame [kR s] s.mem (allocated frameBytes s).mem := by
-    rw [allocated_mem]
-    exact (Frame.refl _ _).write (List.mem_singleton_self _) _ (by
-      have := frame_contains s (d := 0) (n := 8) (by decide); rwa [BitVec.add_zero] at this)
-  refine wp_ld (a := p + BitVec.ofNat 64 o) (by rw [h11])
-    (by rw [hu.rd, allocated_rd]; exact let ⟨R, hR, hc⟩ := hT; ⟨R, List.mem_append_left _ hR, hc⟩)
-    (fun u₂ o₂ e₂ => wp_nil ⟨(hu.trans o₂).mono fun r hr => by
-      simp only [List.mem_append, List.mem_singleton, or_self] at hr ⊢; exact hr, by
-        rw [e₂, hu.mem]
-        exact hm0.readW (Region.contains_self _ _) (fun r hr => by rw [List.mem_singleton.mp hr]; exact hTk)
-          (by decide)⟩) (by decide) ho
-
-/-- `argA_ok`, from a state after the frame's push whose only changes are
-`r11` and `r12`. -/
+/-- Our stack argument `j` into `r11`, from a state after the frame's push
+whose only changes are `r11` and `r12`. -/
 theorem argU_ok {s u : State} {j : Nat} (hu : Only [.r11, .r12] (allocated frameBytes s) u)
     (hj : arg j < 2 ^ 15 ∧ arg j % 4 = 0)
     (hA : InRegions s.rd (stackArgAddr s j) 8) (hAk : Region.Disjoint ⟨stackArgAddr s j, 8⟩ (kR s)) :
@@ -270,8 +207,8 @@ theorem argU_ok {s u : State} {j : Nat} (hu : Only [.r11, .r12] (allocated frame
         exact hm0.readW (Region.contains_self _ _) (fun r hr => by rw [List.mem_singleton.mp hr]; exact hAk)
           (by decide)⟩) (by decide) hj
 
-/-- `wordA_ok`, from a state after the frame's push whose only changes are
-`r11` and `r12`. -/
+/-- The word at `r11 + o` into `r11`, from a state after the frame's push
+whose only changes are `r11` and `r12`. -/
 theorem wordU_ok {s u : State} {o : Nat} {p : Addr} (hu : Only [.r11, .r12] (allocated frameBytes s) u)
     (h11 : u.gpr .r11 = p) (ho : o < 2 ^ 15 ∧ o % 4 = 0) (hT : InRegions s.rd (p + BitVec.ofNat 64 o) 8)
     (hTk : Region.Disjoint ⟨p + BitVec.ofNat 64 o, 8⟩ (kR s)) :
