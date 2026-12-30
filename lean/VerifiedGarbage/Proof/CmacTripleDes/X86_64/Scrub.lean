@@ -15,7 +15,7 @@ import VerifiedGarbage.Proof.CmacTripleDes.Stream
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.CmacTripleDes.X86_64.Lit
 import VerifiedGarbage.Proof.CmacTripleDes.X86_64.RoundLit
-import VerifiedGarbage.Proof.CmacTripleDes.X86_64.KeysLit
+import VerifiedGarbage.Proof.TripleDes.X86_64.FunctionsLit
 meta import VerifiedGarbage.Spec.Cmac.TripleDesContract
 meta import VerifiedGarbage.Proof.Framework.X86_64.Scrub
 meta import VerifiedGarbage.Proof.Framework.X86_64.ResidueScrub
@@ -25,7 +25,7 @@ meta import VerifiedGarbage.Proof.CmacTripleDes.Stream
 meta import VerifiedGarbage.Proof.Framework.Offset
 meta import VerifiedGarbage.Proof.CmacTripleDes.X86_64.Lit
 meta import VerifiedGarbage.Proof.CmacTripleDes.X86_64.RoundLit
-meta import VerifiedGarbage.Proof.CmacTripleDes.X86_64.KeysLit
+meta import VerifiedGarbage.Proof.TripleDes.X86_64.FunctionsLit
 
 /-!
 # Streaming TDEA-CMAC on x86-64, without secret residue

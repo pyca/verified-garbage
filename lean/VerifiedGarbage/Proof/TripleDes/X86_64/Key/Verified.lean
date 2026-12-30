@@ -27,7 +27,7 @@ def satState : State where
 
 theorem correct (s : State) (hs : contract.pre s) :
     ∃ t s', Exec isa Impl.TripleDes.X86_64.Key.expandKey s t s' ∧ abiPreserved s s' ∧ contract.post s s' := by
-  obtain ⟨t, s', he, ha, hp⟩ := expand_correct s hs
+  obtain ⟨t, s', he, ha, hp⟩ := expand_correct (by decide) s hs
   exact ⟨t, s', he, abiPreserved_of_exec (by lit_decide) he ha, hp⟩
 
 theorem publicRegs_four (s₁ s₂ : State) : PublicRegs [.rdi, .rsi, .rdx, .rcx] s₁ s₂ ↔
@@ -38,6 +38,6 @@ theorem verified : Verified target Impl.TripleDes.X86_64.Key.expandKey
     (Proof.TripleDes.expandKeyScratchContract abi) := by
   refine Verified.of_correct correct (expandKey_constantTime _) ?_
   sig_implies [Proof.TripleDes.expandKeyScratchContract, Proof.TripleDes.expandKeyScratchSig, Spec.TripleDes.expandKeyPre, Spec.TripleDes.expandKeyPost, abi, argRegs,
-    contract, publicRegs_four] [satState] using satState
+    contract, contractN, publicRegs_four] [satState] using satState
 
 end VG.Proof.TripleDes.X86_64.Key

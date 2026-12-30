@@ -189,11 +189,12 @@ namespace VG.Proof.TripleDes.X86_64.Key
 
 open VG VG.X86_64
 
-def contract : Contract isa where
+/-- The key expansion with `n` bytes of working space. -/
+def contractN (n : Nat) : Contract isa where
   pre s :=
     let key : Region := ⟨s.gpr .rdi, (s.gpr .rsi).toNat⟩
     let output : Region := ⟨s.gpr .rdx, 384⟩
-    let scratch : Region := ⟨s.gpr .rcx, 512⟩
+    let scratch : Region := ⟨s.gpr .rcx, n⟩
     let ret : Region := ⟨s.gpr .rsp, 8⟩
     s.rd = [key] ∧ s.wr = [output, scratch] ∧ key.Disjoint output ∧ key.Disjoint scratch ∧
       output.Disjoint scratch ∧ ret.Disjoint output ∧ ret.Disjoint scratch ∧
@@ -201,6 +202,9 @@ def contract : Contract isa where
   post s s' := Spec.TripleDes.scheduleAt s'.mem (s.gpr .rdx) =
     Spec.TripleDes.expandKey (Spec.TripleDes.bytesAt s.mem (s.gpr .rdi) (s.gpr .rsi).toNat)
   pub := PublicRegs [.rdi, .rsi, .rdx, .rcx]
+
+/-- The key expansion with the working space of its registered function. -/
+abbrev contract : Contract isa := contractN 512
 
 end VG.Proof.TripleDes.X86_64.Key
 
@@ -357,14 +361,15 @@ namespace VG.Proof.TripleDes.X86_64.Key
 
 open VG VG.X86_64
 
- theorem expand_correct (s : State) (hs : contract.pre s) :
-    WP isa Impl.TripleDes.X86_64.Key.expandKey s (fun s' => gprPreserved s s' ∧ contract.post s s') := by
+/-- The code uses only the first 40 bytes of its working space. -/
+theorem expand_correct {n : Nat} (hn : 40 ≤ n) (s : State) (hs : (contractN n).pre s) :
+    WP isa Impl.TripleDes.X86_64.Key.expandKey s (fun s' => gprPreserved s s' ∧ (contractN n).post s s') := by
   refine WP.gprPreserved_fp (by lit_decide) ?_
   obtain ⟨hrd, hwr, keyOutput, keyScratch, outputScratch, retOutput, retScratch, valid⟩ := hs
   have scratchWrites : ∀ i < 5, InRegions s.wr (s.gpr .rcx + BitVec.ofNat 64 (8 * i)) 8 := by
     intro i hi
     rw [hwr]
-    exact ⟨⟨s.gpr .rcx, 512⟩, by simp, Offset.contains_base _ (by omega_using [hi]) (by omega_using [hi])⟩
+    exact ⟨⟨s.gpr .rcx, n⟩, by simp, Offset.contains_base _ (by omega_using [hi, hn]) (by omega_using [hi])⟩
   rw [Impl.TripleDes.X86_64.Key.expandKey]
   apply WP.seq
   apply WP.mono (save_ok s scratchWrites)
@@ -394,8 +399,8 @@ open VG VG.X86_64
     exact h
   have saved₂ : Saved s s₂ := by
     intro i hi
-    have sub : Region.Sub ⟨s.gpr .rcx + BitVec.ofNat 64 (8 * i), 8⟩ ⟨s.gpr .rcx, 512⟩ :=
-      Offset.sub_base _ (by omega_using [hi])
+    have sub : Region.Sub ⟨s.gpr .rcx + BitVec.ofNat 64 (8 * i), 8⟩ ⟨s.gpr .rcx, n⟩ :=
+      Offset.sub_base _ (by omega_using [hi, hn])
     have mem := frame₂.readW (a := s.gpr .rcx + BitVec.ofNat 64 (8 * i)) (w := 64)
       (r := ⟨s.gpr .rcx + BitVec.ofNat 64 (8 * i), 8⟩) (Region.contains_self _ _)
       (fun r hr => by obtain rfl := List.mem_singleton.mp hr; exact (outputScratch.sub_right sub).symm)
@@ -411,10 +416,10 @@ open VG VG.X86_64
     exact ⟨r, List.mem_append_right _ hr, hc⟩
   apply WP.mono (restore_ok s s₂ saved₂ scratchReads)
   intro s₃ h₃
-  have scratchFrame : Frame [⟨s.gpr .rcx, 512⟩] s.mem s₁.mem := h₁.2.2.2.2.sub (by
+  have scratchFrame : Frame [⟨s.gpr .rcx, n⟩] s.mem s₁.mem := h₁.2.2.2.2.sub (by
     intro r hr
     obtain rfl := List.mem_singleton.mp hr
-    exact ⟨⟨s.gpr .rcx, 512⟩, by simp, Region.sub_prefix (by decide)⟩)
+    exact ⟨⟨s.gpr .rcx, n⟩, by simp, Region.sub_prefix hn⟩)
   have initialBytes := VG.Proof.TripleDes.bytesAt_eq_of_frame (s.gpr .rdi) (s.gpr .rsi).toNat
     scratchFrame (Nat.le_of_lt (BitVec.isLt _)) (by simpa using keyScratch)
   constructor
@@ -425,7 +430,7 @@ open VG VG.X86_64
         exact (h₃.2.reg .rsp (by decide)).trans (g₂ .rsp (by decide))
       · have saved : ∀ r ∈ calleeSaved, r ≠ .rsp → r ≠ .rbp → r ∈ Impl.TripleDes.X86_64.Key.savedRegs := by decide
         exact h₃.1 r (saved r hr hrsp hbp)
-    · have frame : Frame [⟨s.gpr .rdx, 384⟩, ⟨s.gpr .rcx, 512⟩] s.mem s₃.mem := by
+    · have frame : Frame [⟨s.gpr .rdx, 384⟩, ⟨s.gpr .rcx, n⟩] s.mem s₃.mem := by
         rw [h₃.2.mem]
         exact (scratchFrame.mono (by simp)).trans (frame₂.mono (by simp))
       apply frame.readW (r := ⟨s.gpr .rsp, 8⟩) (Region.contains_self _ _) _ (by decide)
