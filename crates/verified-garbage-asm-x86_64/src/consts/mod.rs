@@ -223,6 +223,10 @@ mod vg_secp256k1_gtab;
 pub use vg_secp256k1_gtab::VG_SECP256K1_GTAB;
 
 #[rustfmt::skip]
+mod vg_sha256_k64;
+pub use vg_sha256_k64::VG_SHA256_K64;
+
+#[rustfmt::skip]
 mod vg_sha256_shani_k;
 pub use vg_sha256_shani_k::VG_SHA256_SHANI_K;
 
