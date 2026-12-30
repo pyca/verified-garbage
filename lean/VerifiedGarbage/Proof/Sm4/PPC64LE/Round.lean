@@ -416,7 +416,7 @@ theorem outBlock_congr {x y : Nat → BitVec 32} (h : ∀ w < 4, x w = y w) : Pr
 
 /-- A round with its key from a word of `v16`. -/
 theorem splatRound_run {l : Lin} {n : Nat} (hn : n ≤ 4) {s : State} (h : Regs l s.readX) (i : Nat) {e : Nat} (he : e < 4) :
-    VRun ([.vop (.splat true .v17 .v16 e)] ++ rounds1 n l i) s (rch n) fun t => ∀ j < n, ∀ b < 4, ∀ w < 4,
+    VRun (([.vop (.splat true .v17 .v16 e)] : List Instr) ++ rounds1 n l i) s (rch n) fun t => ∀ j < n, ∀ b < 4, ∀ w < 4,
       lane t.readX j b w = sround l (vword (s.readX (.v .v16)) e) (i % 4) (lane s.readX j b) w := by
   refine .one (exec_splat he) List.mem_cons_self ?_
   have c : ∀ x, x ≠ .v .v17 → (s.writeX (.v .v17) (splatV (s.readX (.v .v16)) e)).readX x = s.readX x :=

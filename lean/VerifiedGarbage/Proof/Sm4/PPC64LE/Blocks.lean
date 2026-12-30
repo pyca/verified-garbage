@@ -317,7 +317,7 @@ theorem setup_run (l : Lin) (s : State) (h10 : s.gpr .r10 = s.syms tableSym) :
   refine ⟨b, run_append ea eb, sa.trans (sb.imp nil_sub (by decide)), mb.trans ma, ⟨?_, cb⟩, ?_⟩
   · rw [sb.vec _ (by decide), sb.vec _ (by decide), sb.vec _ (by decide), sb.vec _ (by decide)]; exact ta
   · obtain ⟨c, d, e, f⟩ := ca
-    refine ⟨?_, ?_, ?_, ?_⟩ <;> rw [sb.vec _ (by decide)] <;> assumption
+    refine ⟨?_, ?_, ?_, ?_⟩ <;> rw [sb.vec _ (by decide)] <;> with_reducible assumption
 
 /-! ## The words of four blocks -/
 
