@@ -9,7 +9,8 @@ modulus in slot 0 of the working space and raises the base in slot 8 to the
 exponent of `e` words in slot 11, into slot 9 (`Context.call`,
 `exponentiateP`): the table of the base's powers and `R mod m`, which do not
 depend on the exponent, are `vg_dsa_pow_table_{n}`'s (`callP`), and the
-windows over the exponent its own. The working space is in `r0`, which it keeps in `r12`; it
+windows over the exponent `vg_dsa_windows_{n}`'s (`windowsCall`), which take the exponent's
+length. The working space is in `r0`, which it keeps in `r12`; it
 saves `r4`–`r10` and `lr` in the header, from its byte 8 on, past `m'`, and
 restores them on return.
 
@@ -51,8 +52,7 @@ def restoreP (n : Nat) : Prog isa :=
   .block (ptr .r0 (base2S n) ++ slotsP.map fun (r, o) => .ldr r .r0 o)
 
 def bodyP (n : Nat) : Prog isa :=
-  .seq (saveP n) <| .seq (table umaal n) <|
-  .seq (mul umaal (contextMod n) invO (accS n) (resS n) (rrS n) (oneS n)) (restoreP n)
+  .seq (saveP n) <| .seq (table umaal n) <| .seq (oneC n) (restoreP n)
 
 def nameP (n : Nat) : String := s!"vg_dsa_pow_table_{n}" ++ suffix umaal
 
@@ -62,13 +62,9 @@ def callP (n : Nat) : Prog isa :=
     (.seq (.call (nameP umaal n) (bodyP umaal n)) (.block [.mov .r12 (.reg .r10)]))
 
 /-- `[resS] = [baseS]^[expS] mod m`, the exponent `e` words, with a public number of
-iterations: the table and `R mod m` from `vg_dsa_pow_table_{n}`, then `8 e` windows of four
-squarings each. -/
-def exponentiateP (n e : Nat) : Prog isa :=
-  .seq (callP umaal n) <|
-  .seq (.block [.movw .lr (BitVec.ofNat 16 (32 * e))]) <|
-  .seq (.loop (windowStep umaal n e) .ne)
-    (mul umaal (contextMod n) invO (accS n) (resS n) (resS n) (oneS n))
+iterations: the table and `R mod m` from `vg_dsa_pow_table_{n}`, then the `8 e` windows of
+`vg_dsa_windows_{n}`, which every length of exponent shares. -/
+def exponentiateP (n e : Nat) : Prog isa := .seq (callP umaal n) (windowsCall umaal n e)
 
 def body (n e : Nat) : Prog isa :=
   .seq (.block save) (.seq (Context.call umaal n) (.seq (exponentiateP umaal n e) (.block restore)))
@@ -120,8 +116,7 @@ windows. Its working space is in `r0`, kept in `r12`; it saves `r4`–`r10` and 
 `vg_dsa_pow_{n}_{e}` does. -/
 
 def bodyT (n : Nat) : Prog isa :=
-  .seq (.block save) <| .seq (table2 umaal n) <|
-  .seq (mul umaal (contextMod n) invO (accS n) (resS n) (rrS n) (oneS n)) (.block restore)
+  .seq (.block save) <| .seq (table2 umaal n) <| .seq (oneC n) (.block restore)
 
 def nameT (n : Nat) : String := s!"vg_dsa_table2_{n}" ++ suffix umaal
 

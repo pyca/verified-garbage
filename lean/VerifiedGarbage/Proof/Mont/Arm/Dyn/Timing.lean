@@ -22,8 +22,8 @@ the context's setup on bits of the modulus (below): the analysis
 of an operation's code without its offsets and `movw` immediates
 (`Code.eraseOff`) is the analysis of the code itself (`check_eraseOff`),
 and that code is the same for every modulus and layout, so each check below
-evaluates the analysis of one instance (`erased_relCT`). The exponentiation's
-shift has a word a step (`shiftUp_check`), checked by induction. The
+evaluates the analysis of one instance (`erased_relCT`). The shift of a
+product of two powers has a word a step (`shiftUp2_check`), checked by induction. The
 analysis is `taintU`, which follows the `umaal` of the multiplication on
 words.
 -/
@@ -127,16 +127,38 @@ theorem tableEnd_eraseOff (k : Nat) :
     Code.eraseOff (@Code.block Instr Cond (bump .lr 8 :: (ptr .r10 k ++ ([.cmp .lr (.reg .r10)] : List Instr)))) =
       Code.eraseOff (@Code.block Instr Cond (bump .lr 8 :: (ptr .r10 0 ++ ([.cmp .lr (.reg .r10)] : List Instr)))) := rfl
 
+theorem copyS_eraseOff (n o a : Nat) : Code.eraseOff (copyS n o a) = Code.eraseOff (copyS 1 0 0) := by
+  simp only [copyS, eraseOff_seq, copyOut_eraseOff, eraseOff_ptr_nil]
+
+theorem montCall_eraseOff (n : Nat) : Code.eraseOff (montCall umaal n) = Code.eraseOff (montCall umaal 1) := by
+  simp only [montCall, mulFn, Code.eraseOff, List.map_cons, List.map_nil, Instr.eraseOff, mul_eraseOff]
+
+theorem mulC_eraseOff (n o a b : Nat) :
+    Code.eraseOff (mulC umaal n o a b) = Code.eraseOff (mulC umaal 1 0 0 0) := by
+  simp only [mulC, eraseOff_seq, copyS_eraseOff, montCall_eraseOff]
+
+theorem lastC_eraseOff (n : Nat) : Code.eraseOff (lastC umaal n) = Code.eraseOff (lastC umaal 1) := by
+  simp only [lastC, eraseOff_seq, copyS_eraseOff, montCall_eraseOff]
+
 theorem table_eraseOff (n : Nat) : Code.eraseOff (table umaal n) = Code.eraseOff (table umaal 1) := by
-  simp only [table, tableStep, eraseOff_seq, eraseOff_loop, mul_eraseOff, copyOut_eraseOff, eraseOff_ptr_nil,
-    tableEnd_eraseOff]
+  simp only [table, tableStep, eraseOff_seq, eraseOff_loop, mul_eraseOff, mulC_eraseOff, copyOut_eraseOff,
+    eraseOff_ptr_nil, tableEnd_eraseOff]
 
 theorem squareFour_eraseOff (n : Nat) :
     Code.eraseOff (squareFour umaal n) = Code.eraseOff (squareFour umaal 1) := by
   simp only [squareFour, eraseOff_seq, eraseOff_loop, mul_eraseOff]
 
-theorem scan_eraseOff (n : Nat) : Code.eraseOff (scan n) = Code.eraseOff (scan 1) := by
-  simp only [scan, scanFrom, pick, eraseOff_seq, selectW_eraseOff]
+theorem scan_eraseOff (n : Nat) : Code.eraseOff (scan n) = Code.eraseOff (scan 1) := rfl
+
+theorem digit_eraseOff (n : Nat) : Code.eraseOff (digit n) = Code.eraseOff (digit 1) := rfl
+
+theorem windowStep_eraseOff (n : Nat) :
+    Code.eraseOff (windowStep umaal n) = Code.eraseOff (windowStep umaal 1) := by
+  simp only [windowStep, eraseOff_seq, squareFour_eraseOff, digit_eraseOff, scan_eraseOff, mul_eraseOff]
+
+theorem windowsFn_eraseOff (n : Nat) :
+    Code.eraseOff (windowsFn umaal n) = Code.eraseOff (windowsFn umaal 1) := by
+  simp only [windowsFn, eraseOff_seq, eraseOff_loop, windowStep_eraseOff, lastC_eraseOff]
 
 /-! ## The operations -/
 
@@ -231,41 +253,6 @@ theorem checkBlock_append {M : ISA} (A : VG.Taint M) (τ : A.T) (a b : List M.In
     simp only [ih]
 
 
-/-- The taint of a window's shift: the exponent's address in `r1` public too. -/
-def shiftT : taintU.T := Taint.ofRegs (.r1 :: wsRegs true)
-
-theorem shiftT_noBase : Taint.NoBase shiftT := Taint.noBase_ofRegs _
-
-/-- A word of the shift, which leaves its taint as it was. -/
-theorem shiftUpWord_check (j : Nat) :
-    taintU.checkBlock shiftT ([.ldr .r4 .r1 (4 * j), .dp .orr .r5 .r2 (.shifted .r4 .lsl 4),
-      .mov .r2 (.shifted .r4 .lsr 28), .str .r5 .r1 (4 * j)] : List Instr) = some shiftT := by
-  rw [← Taint.checkBlockU_eraseOff shiftT_noBase]
-  rfl
-
-theorem shiftUp_check : ∀ k j, taintU.checkBlock shiftT (shiftUp k j) = some shiftT
-  | 0, _ => rfl
-  | k + 1, j => by
-    rw [shiftUp, checkBlock_append taintU, shiftUpWord_check, Option.bind_some, shiftUp_check k (j + 1)]
-
-/-- The window's block: the bits that come in are zero, which is public,
-until the first word's go out. -/
-theorem window_check (n expWords : Nat) :
-    (taintU.checkBlock (wsT true) (window n expWords)).map (taintU.le shiftT) = some true := by
-  rw [window, checkBlock_append taintU,
-    show taintU.checkBlock (wsT true) (ptr .r1 (expS n)) = some shiftT by
-      rw [← Taint.checkBlockU_eraseOff (wsT_noBase true)]; rfl,
-    Option.bind_some]
-  cases expWords with
-  | zero => rfl
-  | succ k =>
-    rw [shiftUp, ← List.cons_append, checkBlock_append taintU,
-      show taintU.checkBlock shiftT (.mov .r2 (.imm 0) :: ([.ldr .r4 .r1 (4 * 0),
-        .dp .orr .r5 .r2 (.shifted .r4 .lsl 4), .mov .r2 (.shifted .r4 .lsr 28),
-        .str .r5 .r1 (4 * 0)] : List Instr)) = some shiftT from rfl,
-      Option.bind_some, shiftUp_check]
-    rfl
-
 theorem check_erased_map {c c₀ : Prog isa} {τ : taintU.T} {h : VG.Taint.Hint taintU.T} {P : taintU.T → Bool}
     (e : Code.eraseOff c = Code.eraseOff c₀) (hn : Taint.NoBase τ)
     (L : (VG.Taint.check taintU τ c₀ h).map P = some true) : (VG.Taint.check taintU τ c h).map P = some true := by
@@ -292,29 +279,16 @@ theorem relCT_of_check {c : Prog isa} {τ σ : taintU.T} {h : VG.Taint.Hint tain
   obtain ⟨T, B⟩ := VG.Taint.check_sound H A E F
   exact ⟨T, taintU.le_sound L' B⟩
 
-theorem windowStep_check (n expWords : Nat) :
-    ∃ h, (VG.Taint.check taintU (wsT true) (windowStep umaal n expWords) h).map
-      (fun σ' => taintU.le (wsT true) σ' && taintU.condPub σ' .ne) = some true := by
-  obtain ⟨h₁, H₁⟩ : ∃ h, (VG.Taint.check taintU (wsT true) (squareFour umaal 1) h).map
-      (taintU.le (wsT true)) = some true := by cases umaal <;> exact ⟨_, by taint_decide⟩
-  obtain ⟨h₂, H₂⟩ : ∃ h, (VG.Taint.check taintU shiftT (scan 1) h).map (taintU.le (wsT true)) = some true :=
-    ⟨_, by taint_decide⟩
-  obtain ⟨h₃, H₃⟩ := mul_check (umaal := umaal) true
-  unfold windowStep
-  refine ⟨.seq (wsT true) h₁ (.seq shiftT (.block []) (.seq (wsT true) h₂
-      (.seq (wsT true) h₃ (.block [])))),
-    check_seq_of (check_erased_map (squareFour_eraseOff n) (wsT_noBase _) H₁)
-      (check_seq_of (window_check n expWords)
-        (check_seq_of (check_erased_map (scan_eraseOff n) shiftT_noBase H₂)
-          (check_seq_of (check_erased_map (mul_eraseOff ..) (wsT_noBase _) H₃) ?_)))⟩
-  rfl
+/-- A call of the windows, which their function's count, public, and the working space's base
+determine. -/
+theorem windowsCall_relCT (n e : Nat) :
+    RelCT isa (VG.Arm.Taint.Agree (wsT false)) (windowsCall umaal n e) (VG.Arm.Taint.Agree (wsT false)) := by
+  obtain ⟨h, H⟩ : ∃ h, (VG.Taint.check taintU (wsT false) (windowsCall umaal 1 0) h).map
+      (taintU.le (wsT false)) = some true := by cases umaal <;> exact ⟨_, by taint_decide⟩
+  refine erased_relCT h ?_ (wsT_noBase _) H
+  simp only [windowsCall, Code.eraseOff, List.map_cons, List.map_nil, Instr.eraseOff, windowsFn_eraseOff]
 
 /-! ## A product of two powers -/
-
-theorem mulC_eraseOff (n o a b : Nat) :
-    Code.eraseOff (mulC umaal n o a b) = Code.eraseOff (mulC umaal 1 0 0 0) := by
-  simp only [mulC, mulFn, Code.eraseOff, ptr, List.map_cons, List.map_nil, Instr.eraseOff, copyOut_eraseOff,
-    mul_eraseOff]
 
 theorem mulC_check :
     ∃ h, (VG.Taint.check taintU (wsT false) (mulC umaal 1 0 0 0) h).map (taintU.le (wsT false)) =
@@ -383,28 +357,23 @@ theorem windowStep2_check (n expWords : Nat) :
             (check_seq_of (check_erased_map (mul_eraseOff ..) (wsT_noBase _) H₁) ?_))))⟩
   rfl
 
-/-- The product of two powers, from the working space's base alone. -/
-theorem exponentiate2_relCT (n expWords : Nat) :
-    RelCT isa (VG.Arm.Taint.Agree (wsT false)) (exponentiate2 umaal n expWords)
-      (VG.Arm.Taint.Agree (wsT false)) := by
-  obtain ⟨h₁, H₁⟩ := mul_check (umaal := umaal) false
+/-- The table's first entry copied. -/
+theorem oneC_relCT (n : Nat) :
+    RelCT isa (VG.Arm.Taint.Agree (wsT false)) (oneC n) (VG.Arm.Taint.Agree (wsT false)) := by
+  obtain ⟨h, H⟩ : ∃ h, (VG.Taint.check taintU (wsT false) (copyS 1 0 0) h).map (taintU.le (wsT false)) =
+      some true := ⟨_, by taint_decide⟩
+  exact erased_relCT h (copyS_eraseOff ..) (wsT_noBase _) H
+
+/-- The table of a product of two powers, from the working space's base alone. -/
+theorem table2_relCT (n : Nat) :
+    RelCT isa (VG.Arm.Taint.Agree (wsT false)) (table2 umaal n) (VG.Arm.Taint.Agree (wsT false)) := by
   obtain ⟨h₀, H₀⟩ := mulC_check (umaal := umaal)
   obtain ⟨h₂, H₂⟩ := tableFill_check (umaal := umaal) n tableOps
-  obtain ⟨h₃, H₃⟩ := windowStep2_check (umaal := umaal) n expWords
-  obtain ⟨h₄, H₄⟩ : ∃ h, (VG.Taint.check taintU (wsT true) (mul umaal eraseMod 0 0 0 0 0) h).map
-      (taintU.le (wsT false)) = some true := by cases umaal <;> exact ⟨_, by taint_decide⟩
-  refine relCT_of_check (h := .seq (wsT false)
-    (.seq (wsT false) h₀ (.seq (wsT false) h₀ (.seq (wsT false) h₀ h₂)))
-    (.seq (wsT false) h₁ (.seq (wsT true) (.block [])
-      (.seq (wsT true) (.loop (wsT true) h₃) h₄)))) ?_
-  unfold exponentiate2 table2
-  refine check_seq_of (check_seq_of (check_erased_map (mulC_eraseOff ..) (wsT_noBase _) H₀)
+  refine relCT_of_check (h := .seq (wsT false) h₀ (.seq (wsT false) h₀ (.seq (wsT false) h₀ h₂))) ?_
+  unfold table2
+  exact check_seq_of (check_erased_map (mulC_eraseOff ..) (wsT_noBase _) H₀)
     (check_seq_of (check_erased_map (mulC_eraseOff ..) (wsT_noBase _) H₀)
-      (check_seq_of (check_erased_map (mulC_eraseOff ..) (wsT_noBase _) H₀) H₂))) ?_
-  refine check_seq_of (check_erased_map (mul_eraseOff ..) (wsT_noBase _) H₁) ?_
-  refine check_seq_of (check_erased_map (c₀ := .block [.movw .lr 0]) rfl (wsT_noBase _) rfl) ?_
-  refine check_seq_of (check_loop_of rfl H₃) ?_
-  exact check_erased_map (mul_eraseOff ..) (wsT_noBase _) H₄
+      (check_seq_of (check_erased_map (mulC_eraseOff ..) (wsT_noBase _) H₀) H₂))
 
 /-- The windows of a product of two powers and its last product, from the working space's base and
 the count of windows in `lr`. -/
@@ -412,12 +381,20 @@ theorem windows2_relCT (n expWords : Nat) :
     RelCT isa (VG.Arm.Taint.Agree (wsT true)) (windows2 umaal n expWords)
       (VG.Arm.Taint.Agree (wsT false)) := by
   obtain ⟨h₃, H₃⟩ := windowStep2_check (umaal := umaal) n expWords
-  obtain ⟨h₄, H₄⟩ : ∃ h, (VG.Taint.check taintU (wsT true) (mul umaal eraseMod 0 0 0 0 0) h).map
+  obtain ⟨h₄, H₄⟩ : ∃ h, (VG.Taint.check taintU (wsT true) (lastC umaal 1) h).map
       (taintU.le (wsT false)) = some true := by cases umaal <;> exact ⟨_, by taint_decide⟩
   refine relCT_of_check (h := .seq (wsT true) (.loop (wsT true) h₃) h₄) ?_
   unfold windows2
   refine check_seq_of (check_loop_of rfl H₃) ?_
-  exact check_erased_map (mul_eraseOff ..) (wsT_noBase _) H₄
+  exact check_erased_map (lastC_eraseOff ..) (wsT_noBase _) H₄
+
+/-- The product of two powers, from the working space's base alone. -/
+theorem exponentiate2_relCT (n expWords : Nat) :
+    RelCT isa (VG.Arm.Taint.Agree (wsT false)) (exponentiate2 umaal n expWords)
+      (VG.Arm.Taint.Agree (wsT false)) :=
+  RelCT.seq (table2_relCT n) <| RelCT.seq (oneC_relCT n) <| RelCT.seq
+    (relCT_of_check (σ := wsT true) (h := .block [])
+      (check_erased_map (c₀ := .block [.movw .lr 0]) rfl (wsT_noBase _) rfl)) (windows2_relCT n expWords)
 
 /-- The pre-shift of both exponents, from the working space's base: its count of windows is a
 constant of the code. -/
