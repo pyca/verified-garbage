@@ -22,7 +22,7 @@ public import VerifiedGarbage.Impl.Ecdsa.RISCV64.Comb
    * the nibble (`nibble`: the word `j >>> 4` shifted right by `4 j`,
      which `srl` takes modulo 64) and the masks of its four bits (the
      comb's `maskOfBit`), then the entry by the comb's tree of selections
-     over the sixteen entries at `a0 = s0 + 2048` (`scanWord`), into `E`;
+     over the sixteen entries at `a0 = s0 + 2048` (`Comb.scans`), into `E`;
    * `R = 16 R` (`quad`): `R` in Jacobian coordinates (`toJ`), four
      doublings (`dblJ`, dbl-2001-b), back in projective coordinates
      (`fromJ`), and `Y = 1` where `Z = 0` (the double of `O`);
@@ -39,7 +39,6 @@ affect timing.
 namespace VG.Impl.Ecdsa.RISCV64.Window
 
 open VG.RISCV64 VG.Impl.Mont VG.Impl.Weierstrass VG.Impl.Weierstrass.RISCV64 VG.Impl.Ecdsa.RISCV64
-open VG.Impl.Ecdsa.RISCV64.Comb (treeAt treeRegs)
 
 /-- The slots of the selected entry `E`. -/
 def EX := 58
@@ -102,15 +101,11 @@ def nibble : List Instr :=
   [.shift .srl .d .t0 ctr 4, .shift .sll .d .t0 .t0 3, .add .t0 .t0 wb, .load .d .t2 .t0 (c.sl K),
     .shift .sll .d .t1 ctr 2, .shiftReg .srl .d .t2 .t2 .t1, .logicImm .and .t2 .t2 15]
 
-/-- Quadword `q` of the entry selected into `t0`, then to `E` at `8 q`. -/
-def scanWord (q : Nat) : List Instr :=
-  treeAt .a0 (eb c) 4 (8 * q) treeRegs ++ sdAt .t0 wb (c.sl EX + 8 * q)
-
 /-- The entry of the nibble to `E`: the nibble, its bits' masks, `a0` at the
 table, and its `3 n` quadwords. -/
-def select : List Instr :=
-  nibble c ++ (List.range 4).flatMap Comb.Cfg.maskOfBit ++ [.addi .a0 wb 2047, .addi .a0 .a0 1] ++
-    (List.range (3 * c.n)).flatMap (scanWord c)
+def select : Prog isa :=
+  .seq (.block (nibble c ++ (List.range 4).flatMap Comb.Cfg.maskOfBit ++ [.addi .a0 wb 2047, .addi .a0 .a0 1]))
+    (Comb.scans 4 (eb c) (3 * c.n) (c.sl EX))
 
 /-- `R = 16 R`: to Jacobian coordinates in `D`, four doublings between `D`
 and `T`, back to `R`, then `Y = 1` where `Z` is zero. -/
@@ -126,7 +121,8 @@ def quad : Prog isa :=
 /-- One window: `s1 -= 1`, the entry `E` of the nibble, `R = 16 R`, and
 `R = R + E`. -/
 def step : Prog isa :=
-  .seq (.block (decCounter :: select c)) <|
+  .seq (.block [decCounter]) <|
+  .seq (select c) <|
   .seq (quad c) <|
   .seq (addPt c (c.pt RX RY RZ) (c.pt EX EY EZ) (c.pt TX TY TZ))
     (.block (copyPt c (c.pt RX RY RZ) (c.pt TX TY TZ)))

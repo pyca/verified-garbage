@@ -683,19 +683,19 @@ theorem build_ok (hL : Law W) {base : Addr} {s : State} {Q : Point W} (hp : JPre
   exact ⟨hi.1.kp, hi.1.unch, fun e he => (hi.1.ents e ((by decide : ∀ e < 16, e ∈ Lj 0) e he)).2⟩
 
 /-- The registers `select` writes. -/
-abbrev selRegs : List Reg := [.t0, .t1, .t2, .t3, .t4, .t5, .t6, .a0, .a1, .a2, .a3, .a4]
+abbrev selRegs : List Reg := [.t0, .t1, .t2, .t3, .t4, .t5, .t6, .a0, .a1, .a2, .a3, .a4, .a6, .a7]
 
 /-- The window's entry to `E`. -/
 theorem select_ok {s : State} {base : Addr} (hw : WsReg s base) {j : Nat} (hj : j < 256)
     (h1 : s.gpr .s1 = BitVec.ofNat 64 j) {G Q : Point W} (hT : JTab base s G Q) :
-    WP isa (.block (Cfg.select brainpoolp512r1)) s fun s' =>
+    WP isa (Cfg.select brainpoolp512r1) s fun s' =>
       PtOk base s' (brainpoolp512r1.pt brainpoolp512r1.EX brainpoolp512r1.EY brainpoolp512r1.EZ) (ent G Q ((wordsVal s.mem base (brainpoolp512r1.sl UU) 8 >>> (2 * j)) % 4)
         ((wordsVal s.mem base (brainpoolp512r1.sl VV) 8 >>> (2 * j)) % 4)) ∧
       Outside base 3776 192 s.mem s'.mem ∧ Rest selRegs s s' := by
   have hn := hw.nowrap
   rw [Cfg.select]
   simp only [List.append_assoc]
-  refine WP.block_append (WP.mono (window_ok brainpoolp512r1 hw hj (by decide) (by decide) h1) fun s₁ ⟨v₁, r₁, m₁⟩ => ?_)
+  refine WP.seq (WP.block_append (WP.mono (window_ok brainpoolp512r1 hw hj (by decide) (by decide) h1) fun s₁ ⟨v₁, r₁, m₁⟩ => ?_))
   simp only [show brainpoolp512r1.n = 8 from rfl] at v₁
   generalize ha : (wordsVal s.mem base (brainpoolp512r1.sl UU) 8 >>> (2 * j)) % 4 = a at v₁
   generalize hb : (wordsVal s.mem base (brainpoolp512r1.sl VV) 8 >>> (2 * j)) % 4 = b at v₁
@@ -704,7 +704,8 @@ theorem select_ok {s : State} {base : Addr} (hw : WsReg s base) {j : Nat} (hj : 
   obtain hw₁ := hw.of_rest r₁
   refine WP.block_append (WP.mono masks4_ok fun s₂ ⟨v₂, r₂, m₂⟩ => ?_)
   obtain hw₂ := hw₁.of_rest r₂
-  refine wp_addAt (by decide) fun s₄ u₄ => ?_
+  rw [← List.append_nil (addAt .a0 wb _)]
+  refine wp_addAt (by decide) fun s₄ u₄ => WP.block_nil ?_
   obtain r₄ : Rest [.a0] s₂ s₄ := u₄.rest (by decide)
   obtain hw₄ := hw₂.of_rest r₄
   obtain h0 : s₄.gpr .a0 = base + BitVec.ofNat 64 brainpoolp512r1.jt := by
@@ -714,8 +715,7 @@ theorem select_ok {s : State} {base : Addr} (hw : WsReg s base) {j : Nat} (hj : 
       have : c = 0 ∨ c = 1 ∨ c = 2 ∨ c = 3 := by omega_using [hc]
       rcases this with rfl | rfl | rfl | rfl <;> decide), v₂ c hc, v₁, BitVec.getLsbD_ofNat]
     simp [show c < 64 by omega_using [hc]]
-  refine WP.mono (WP.rdwr (scansJ_ok brainpoolp512r1 (by decide) (by decide) (by decide) (by decide) (by decide) 24
-    (Nat.le_refl _) hw₄ h0 hm)) fun s₅ ⟨⟨v₅, O₅, k₅⟩, rd₅, wr₅, sp₅⟩ => ?_
+  refine WP.mono (scansJ_ok brainpoolp512r1 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) hw₄ h0 hm) fun s₅ ⟨v₅, O₅, r₅⟩ => ?_
   simp only [show brainpoolp512r1.jt = 4096 from rfl, show brainpoolp512r1.sl brainpoolp512r1.EX = 3776 from rfl, show brainpoolp512r1.n = 8 from rfl,
     Nat.reduceMul] at v₅ O₅
   obtain m₄ : s₄.mem = s.mem := by rw [u₄.mem, m₂, m₁]
@@ -731,9 +731,7 @@ theorem select_ok {s : State} {base : Addr} (hw : WsReg s base) {j : Nat} (hj : 
       rw [show 3776 + 64 * c + 8 * q = 3776 + 8 * (8 * c + q) by omega_using [], v₅ _ (by omega_using [hc, hq])]
       congr 1; omega_using []
   refine ⟨he.move (wv 0 (by decide)) (wv 1 (by decide)) (wv 2 (by decide)), O₅.mono (Nat.le_refl _) (by omega_using []), ?_⟩
-  exact ((r₁.mono (by decide)).trans ((r₂.mono (by decide)).trans ((r₄.mono (by decide)).trans
-    ⟨fun r hr => k₅.1 r (fun h => hr ((by decide : ∀ r ∈ treeRegs, r ∈ selRegs) r h)),
-      rd₅, wr₅, sp₅⟩)))
+  exact ((r₁.mono (by decide)).trans ((r₂.mono (by decide)).trans ((r₄.mono (by decide)).trans (r₅.mono (by decide)))))
 
 /-! ## The table, kept -/
 

@@ -34,7 +34,7 @@ section
 `vg_p256_mul_g(ws = a0)`, an internal function: `vg_p256_mul`'s contract
 (`mulRVc`) for `Q = G`, which it does not read, with the table of the
 comb (`VG_P256_HCOMB6`, its only readable region): `mulGRVc`. `mulG_rv` proves
-it from `CombS.bodyS_ok` and `hamb_final`, around the table's address
+it from `CombS.bodyG_ok` and `hamb_final`, around the table's address
 (`lla`, first), the saves of `s5`, `s1`, `ra` and `s4` (past the numbered
 slots) and their loads.
 -/
@@ -131,7 +131,7 @@ theorem mulG_rv (hL : Law W) (s : State) (hs : mulGRVc.pre s) :
     VG.Proof.Weierstrass.Point.dec_eq MC.toPoint hL.one_ne_zero (VG.Proof.Weierstrass.Point.fermat_of_law hL) unit
   suffices h : WP isa mulGP256 s fun s' => abiPreserved s s' ∧ mulGRVc.post s s' by
     obtain ⟨t, s', he, h⟩ := h; exact ⟨t, s', he, h⟩
-  rw [mulGP256, CombS.Cfg.combFn, show p256.mulSave = 1504 from rfl]
+  rw [mulGP256, CombS.Cfg.combFnG, show p256.mulSave = 1504 from rfl]
   refine WP.seq (WP.cons exec_lla ?_)
   generalize hs₀ : s.write .t0 (s.syms p256Sym) = s₀
   have u₀ : Upd s s₀ .t0 (s.syms p256Sym) := hs₀ ▸ Upd.write _ _ _
@@ -173,11 +173,11 @@ theorem mulG_rv (hL : Law W) (s : State) (hs : mulGRVc.pre s) :
     rw [e₆ 256 (by omega_using []), ← cs 256 (by omega_using [])]; exact ha
   -- The body.
   have hR := (scfg hL).rows
-  refine WP.seq (WP.mono (CombS.bodyS_ok (F := p256Field) (scfg hL)
+  refine WP.seq (WP.mono (CombS.bodyG_ok (F := p256Field) (scfg hL)
     (SSafe.of_prime hL hR.onP hR.dbl hR.ord VG.Proof.P256.n_prime (by decide) (by decide)) hw₆
     (by rw [u₆.gpr, u₅.other _ (by decide), g₄, u₀.gpr])
     hT₆ hz₆ h1₆ (by simp only [tmv]; rw [ha₆]; exact tm _) (by rw [ha₆]; exact Nat.mod_lt _ (by decide))
-    (CombS.sC0_fits (w := 6) (J := 21) (w' := 2) W.n (by decide)))
+    (CombS.sC0_fits W.n (by decide)))
     fun s₇ ⟨K₇, U₇, _, lt₇, R₇⟩ => ?_)
   have hw₇ := hw₆.of_kc K₇
   -- The loads.

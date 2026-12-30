@@ -198,10 +198,10 @@ theorem stepJ_ok (hL : Law W) {base : Addr} {s₀ : State} {G Q : Point W} {u v 
     hI.unch.wordsVal (by simp; omega_using [h1, h2, h3]) (by omega_using [h4])
   obtain hT : JTab base s G Q := hP.tab.of_eq fun d h1 h2 => uS d (by omega_using [h1]) (by omega_using [h1]) (.inr h1) h2
   rw [VerifyJ.Cfg.step]
-  refine WP.seq (wp_decCounter hj1 hI.ctr fun s₁ u₁ => ?_)
+  refine WP.seq (wp_decCounter hj1 hI.ctr fun s₁ u₁ => WP.block_nil ?_)
   obtain hw₁ := hI.ws.of_kc (Kc.of_rest (u₁.rest (ws := [.s1]) (by decide)))
-  refine WP.mono (select_ok hw₁ (j := j - 1) (by omega_using [hj]) u₁.gpr (hT.of_eq fun d _ _ => by rw [u₁.mem]))
-    fun s₂ ⟨pE, O₂, r₂⟩ => ?_
+  refine WP.seq (WP.mono (select_ok hw₁ (j := j - 1) (by omega_using [hj]) u₁.gpr (hT.of_eq fun d _ _ => by rw [u₁.mem]))
+    fun s₂ ⟨pE, O₂, r₂⟩ => ?_)
   rw [u₁.mem, uS _ (by decide) (by decide) (by decide) (by decide), uS _ (by decide) (by decide) (by decide) (by decide), hP.uu, hP.vv] at pE
   rw [u₁.mem] at O₂
   obtain hw₂ := hw₁.of_rest r₂

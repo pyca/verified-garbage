@@ -3,7 +3,7 @@ module
 public import VerifiedGarbage.Impl.Ecdsa.RISCV64.CombSFix
 public import VerifiedGarbage.Proof.Ecdsa.RISCV64.CombS.Main
 public import VerifiedGarbage.Proof.Ecdsa.RISCV64.P384.Comb
-import VerifiedGarbage.Proof.Ecdsa.RISCV64.Joint.Table
+public import VerifiedGarbage.Proof.Ecdsa.RISCV64.Joint.Table
 import VerifiedGarbage.Proof.Framework.RISCV64.Exec
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Omega
@@ -143,89 +143,30 @@ theorem entAddr_rowS (T : Addr) (j q e : Nat) :
 
 /-! ## The scans -/
 
-/-- Quadword `q` of entry `t % 2^L` of the row at `a0`, to `D`'s word `q`. -/
-theorem scanL_ok {nw words} {base T : Addr} {j t L q : Nat} (hL : L ≤ 5) (hq : q < 12)
-    (hrow : ∀ e < 2 ^ L, 8 * (j * 384 + e * 12 + q) + 8 ≤ 8 * nw) {s : State} (hw : WsReg s base)
+/-- The 12 quadwords of entry `t % 2^L` of the row at `a0` to `D`. -/
+theorem scansL_ok {nw words} {base T : Addr} {j t L : Nat} (hL : L ≤ 5)
+    (hrow : ∀ e < 2 ^ L, ∀ q < 12, 8 * (j * 384 + e * 12 + q) + 8 ≤ 8 * nw) {s : State} (hw : WsReg s base)
     (hT : TabS nw words s base T) (h0 : s.gpr .a0 = T + BitVec.ofNat 64 (3072 * j))
     (hm : ∀ c < L, s.gpr (maskReg c) = maskOf (t.testBit c)) :
-    WP isa (.block (Impl.Ecdsa.RISCV64.CombS.Cfg.scan p384 L q)) s fun s' =>
-      s'.mem = s.mem.writeW (off base (880 + 8 * q)) (s.mem.readW (entAddr (s.gpr .a0) q (t % 2 ^ L)) 64) ∧
-      Keep treeRegs s s' := by
-  have hn := hw.nowrap
+    WP isa (Impl.Ecdsa.RISCV64.Comb.scans L 96 12 880) s fun s' =>
+      (∀ q < 12, word s'.mem base (880 + 8 * q) = s.mem.readW (entAddr (s.gpr .a0) q (t % 2 ^ L)) 64) ∧
+      Outside base 880 (8 * 12) s.mem s'.mem ∧ Rest Joint.scanRegs s s' := by
   have hf := hT.fit
   have hal := hT.al
-  have heb : Impl.Ecdsa.RISCV64.Comb.Cfg.eb p384 = 96 := rfl
   have h2L : 2 ^ L ≤ 32 := Nat.le_trans (Nat.pow_le_pow_right (by decide) hL) (by decide)
-  rw [Impl.Ecdsa.RISCV64.CombS.Cfg.scan, heb, show p384.sl DX = 880 from rfl,
-    VG.Proof.Weierstrass.RISCV64.sdAt_lo (by omega_using [hq])]
-  obtain hne : ∀ r ∈ Reg.t0 :: [Reg.t1, .t2, .t3, .t4, .t5, .t6], r ≠ .a0 ∧ ∀ c < L, r ≠ maskReg c := by
-    intro r hr
-    refine ⟨?_, fun c hc => ?_⟩
-    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
-    · have : c = 0 ∨ c = 1 ∨ c = 2 ∨ c = 3 ∨ c = 4 := by omega_using [hc, hL]
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases this with rfl | rfl | rfl | rfl | rfl <;>
-        rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
-  refine WP.block_append (WP.mono (Joint.treeAt_ok .a0 96 t L (8 * q) .t0 [.t1, .t2, .t3, .t4, .t5, .t6] s
-    (by simp only [List.length_cons, List.length_nil]; omega_using [hL]) (by decide)
-    hne hm (by omega_using [hq, h2L])
-    (fun e he => by
-      rw [h0, show T + BitVec.ofNat 64 (3072 * j) + BitVec.ofNat 64 (8 * q + 96 * e) = entAddr (T + BitVec.ofNat 64 (3072 * j)) q e from rfl,
-        entAddr_rowS]
-      obtain hd := hrow e he
-      refine ⟨?_, ⟨_, List.mem_append_left _ hT.rd, Offset.contains_base T hd (by omega_using [hd, hf])⟩⟩
-      obtain ev : (T + BitVec.ofNat 64 (8 * (j * 384 + e * 12 + q))).toNat = T.toNat + 8 * (j * 384 + e * 12 + q) := by
+  obtain hS : Joint.ScanTab base (s.gpr .a0) L 96 12 880 s := by
+    refine ⟨fun q hq e he => ?_, fun q hq e he => ?_, fun q hq e he b hb => ?_⟩ <;>
+      rw [show s.gpr .a0 + BitVec.ofNat 64 (8 * q + 96 * e) = entAddr (s.gpr .a0) q e from rfl, h0, entAddr_rowS] <;>
+      obtain hd := hrow e he q hq
+    · obtain ev : (T + BitVec.ofNat 64 (8 * (j * 384 + e * 12 + q))).toNat = T.toNat + 8 * (j * 384 + e * 12 + q) := by
         rw [BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (show 8 * (j * 384 + e * 12 + q) < 2 ^ 64 by
           omega_using [hd, hf]), Nat.mod_eq_of_lt (by omega_using [hd, hf])]
       rw [ev]
-      omega_using [hal])) fun s₁ ⟨v₁, k₁, m₁⟩ => ?_)
-  obtain hw₁ : WsReg s₁ base := ⟨by rw [k₁.gpr (by decide), hw.s0], by rw [k₁.2.2]; exact hw.wr, hw.nowrap, hw.al⟩
-  refine sd_ws hw₁ (by omega_using [hq]) (by omega_using []) fun s₂ u₂ => WP.block_nil ⟨?_, ?_⟩
-  · rw [u₂.mem, m₁, v₁]
-  · exact (k₁.trans (rs' := []) ⟨fun r _ => congrFun u₂.gpr r, u₂.rd, u₂.wr⟩).mono (by decide)
-
-/-- The `n` quadwords of entry `t % 2^L` of the row at `a0` to `D`. -/
-theorem scansL_ok {nw words} {base T : Addr} {j t L : Nat} (hL : L ≤ 5)
-    (hrow : ∀ e < 2 ^ L, ∀ q < 12, 8 * (j * 384 + e * 12 + q) + 8 ≤ 8 * nw) : ∀ n ≤ 12, ∀ {s : State}, WsReg s base →
-    TabS nw words s base T → s.gpr .a0 = T + BitVec.ofNat 64 (3072 * j) →
-    (∀ c < L, s.gpr (maskReg c) = maskOf (t.testBit c)) →
-    WP isa (.block ((List.range n).flatMap (Impl.Ecdsa.RISCV64.CombS.Cfg.scan p384 L))) s fun s' =>
-      (∀ q < n, word s'.mem base (880 + 8 * q) = s.mem.readW (entAddr (s.gpr .a0) q (t % 2 ^ L)) 64) ∧
-      Outside base 880 (8 * n) s.mem s'.mem ∧ Keep treeRegs s s'
-  | 0, _, s, _, _, _, _ => WP.block_nil ⟨fun q hq => absurd hq (by omega_using []), Outside.refl _ _ _ _, Keep.refl _ _⟩
-  | n + 1, hn, s, hw, hT, h0, hm => by
-    have hnw := hw.nowrap
-    rw [List.range_succ, List.flatMap_append, List.flatMap_singleton]
-    refine WP.block_append (WP.mono (scansL_ok hL hrow n (by omega_using [hn]) hw hT h0 hm) fun s₁ ⟨v₁, O₁, k₁⟩ => ?_)
-    obtain ne : ∀ r ∈ [Reg.s5, .a0, .a1, .a2, .a3, .a4, .a5, .a6], r ∉ treeRegs := by decide
-    obtain e0 : s₁.gpr .a0 = s.gpr .a0 := k₁.gpr (ne _ (by simp))
-    obtain hw₁ : WsReg s₁ base := ⟨by rw [k₁.gpr (ne _ (by simp)), hw.s0], by rw [k₁.2.2]; exact hw.wr, hw.nowrap, hw.al⟩
-    obtain hT₁ : TabS nw words s₁ base T := hT.of_outside k₁.2.1 (by omega_using [hn]) O₁
-    obtain hm₁ : ∀ c < L, s₁.gpr (maskReg c) = maskOf (t.testBit c) := fun c hc => by
-      rw [k₁.gpr (by
-        have : c = 0 ∨ c = 1 ∨ c = 2 ∨ c = 3 ∨ c = 4 := by omega_using [hc, hL]
-        rcases this with rfl | rfl | rfl | rfl | rfl <;> decide)]
-      exact hm c hc
-    refine WP.mono (scanL_ok (q := n) hL (by omega_using [hn]) (fun e he => hrow e he n (by omega_using [hn])) hw₁ hT₁
-      (by rw [e0, h0]) hm₁) fun s₂ ⟨m₂, k₂⟩ => ?_
-    rw [e0] at m₂
-    obtain hr : s₁.mem.readW (entAddr (s.gpr .a0) n (t % 2 ^ L)) 64 =
-        s.mem.readW (entAddr (s.gpr .a0) n (t % 2 ^ L)) 64 := by
-      refine Mem.readW_congr fun b hb => O₁ _ (.inr ?_)
-      rw [h0, entAddr_rowS, BitVec.add_assoc, BitVec.ofNat_add_ofNat]
-      have := hT.far (8 * (j * 384 + t % 2 ^ L * 12 + n) + b) (by
-        have := hrow (t % 2 ^ L) (Nat.mod_lt _ (Nat.two_pow_pos L)) n (by omega_using [hn])
-        omega_using [this, hb])
-      omega
-    obtain O₂ : Outside base (880 + 8 * n) 8 s₁.mem s₂.mem := by
-      rw [m₂]; exact writeW_outside _ _ _ (by omega_using [hn])
-    refine ⟨fun q hq => ?_, ?_, (k₁.trans k₂).mono (by simp [treeRegs])⟩
-    · by_cases hqn : q < n
-      · rw [O₂.word (by omega_using [hqn]) (by omega_using [hn, hq]), v₁ q hqn]
-      · obtain rfl : q = n := by omega_using [hq, hqn]
-        rw [m₂, word_writeW_self, hr]
-    · exact (O₁.mono (Nat.le_refl _) (by omega_using [])).trans (O₂.mono (by omega_using []) (by omega_using []))
+      omega_using [hal]
+    · exact ⟨_, List.mem_append_left _ hT.rd, Offset.contains_base T hd (by omega_using [hd, hf])⟩
+    · rw [BitVec.add_assoc, BitVec.ofNat_add_ofNat]
+      exact Nat.le_trans (by decide) (hT.far _ (by omega_using [hd, hb]))
+  exact Joint.scans_ok hL (by omega_using [h2L]) (by decide) (by decide) (by decide) (by decide) (by decide) hw hS rfl hm
 
 /-! ## The rows -/
 
@@ -295,9 +236,11 @@ theorem entryS_ok (F : Field) (hF : FieldOk F) (hk : F.S.k = 6) {pm : Nat} (hm :
   obtain hw5 : w - 1 ≤ 5 := by omega_using [hw]
   rw [show Impl.Ecdsa.RISCV64.CombS.Cfg.entry (c6 F) w row = .seq (.block (Impl.Ecdsa.RISCV64.CombH.Cfg.window p384 ++
       (Impl.Ecdsa.RISCV64.CombS.Cfg.digit p384 w ++ ((List.range (w - 1)).flatMap Impl.Ecdsa.RISCV64.Comb.Cfg.maskOfBit ++
-      (row ++ (List.range 12).flatMap (Impl.Ecdsa.RISCV64.CombS.Cfg.scan p384 (w - 1)))))))
-      (Impl.Ecdsa.RISCV64.Comb.Cfg.negate (c6 F)) by
-    simp only [Impl.Ecdsa.RISCV64.CombS.Cfg.entry, List.append_assoc]; rfl]
+      row)))) (.seq (Impl.Ecdsa.RISCV64.Comb.scans (w - 1) 96 12 880)
+      (Impl.Ecdsa.RISCV64.Comb.Cfg.negate (c6 F))) by
+    rw [Impl.Ecdsa.RISCV64.CombS.Cfg.entry, show Impl.Ecdsa.RISCV64.Comb.Cfg.eb (c6 F) = 96 from rfl,
+      show 2 * (c6 F).n = 12 from rfl, show (c6 F).sl DX = p384.sl DX from rfl, show p384.sl DX = 880 from rfl]
+    simp only [List.append_assoc]; rfl]
   refine WP.seq ?_
   -- The window.
   refine WP.block_append (WP.mono (Comb.window_ok hws hpos h0) fun s₁ ⟨t₁, r₁, m₁⟩ => ?_)
@@ -316,8 +259,8 @@ theorem entryS_ok (F : Field) (hF : FieldOk F) (hk : F.S.k = 6) {pm : Nat} (hm :
   refine WP.block_append (WP.mono (masksL_ok (w - 1) (by omega_using [hw5])) fun s₃ ⟨v₃, r₃, m₃⟩ => ?_)
   obtain hw₃ := hw₂.of_rest r₃
   -- The row.
-  refine WP.block_append (WP.mono (hrow s₃ (by rw [r₃.gpr _ (by decide), r₂.gpr _ (by decide), r₁.gpr _ (by decide)])
-    (by rw [r₃.gpr _ (by decide), r₂.gpr _ (by decide), r₁.gpr _ (by decide)])) fun s₄ ⟨a₄, r₄, m₄⟩ => ?_)
+  refine WP.mono (hrow s₃ (by rw [r₃.gpr _ (by decide), r₂.gpr _ (by decide), r₁.gpr _ (by decide)])
+    (by rw [r₃.gpr _ (by decide), r₂.gpr _ (by decide), r₁.gpr _ (by decide)])) fun s₄ ⟨a₄, r₄, m₄⟩ => ?_
   obtain hw₄ := hw₃.of_rest r₄
   obtain U₄ : Unch base [(1504, 8)] s.mem s₄.mem := by
     rw [m₄, m₃, ← m₁]; exact O₂.unch
@@ -336,9 +279,7 @@ theorem entryS_ok (F : Field) (hF : FieldOk F) (hk : F.S.k = 6) {pm : Nat} (hm :
       omega_using [hjJ, this, hq]
     · obtain rfl : j = J := by omega_using [hj, hjJ]
       rw [hlen]; omega_using [he, hq]
-  refine WP.mono (WP.rdwr (scansL_ok hw5 hrowB 12 (Nat.le_refl _) hw₄ hT₄ a₄ hm₄))
-    fun s₅ ⟨⟨v₅, O₅, k₅⟩, rd₅, wr₅, sp₅⟩ => ?_
-  obtain r₅ : Rest treeRegs s₄ s₅ := ⟨k₅.1, rd₅, wr₅, sp₅⟩
+  refine WP.seq (WP.mono (scansL_ok hw5 hrowB hw₄ hT₄ a₄ hm₄) fun s₅ ⟨v₅, O₅, r₅⟩ => ?_)
   obtain hw₅ := hw₄.of_rest r₅
   -- What `D` holds.
   rw [Nat.mod_eq_of_lt hixl, a₄] at v₅
