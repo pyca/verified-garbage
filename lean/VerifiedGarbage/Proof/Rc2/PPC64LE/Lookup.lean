@@ -323,7 +323,7 @@ theorem ctl_hi (x y : BitVec 64) :
 theorem keyScan_run (s : State) {T : Addr} (h3 : s.gpr .r3 = T) (hq : (s.gpr .r10).toNat < 128)
     (he : (s.gpr .r10).toNat % 2 = 0)
     (hr : ∀ i < 4, InRegions (s.rd ++ s.wr) (ch T i) 16 ∧ InRegions (s.rd ++ s.wr) (ch T i + 16#64) 16) :
-    WP isa (.block (vscan .r3 .r5 false true)) s fun t =>
+    WP isa (.block (vscan .r3 .r11 false true)) s fun t =>
       t.gpr .r11 = (s.mem (T + s.gpr .r10)).setWidth 64 |||
         (s.mem (T + s.gpr .r10 + 1#64)).setWidth 64 <<< 8 ∧ t.mem = s.mem := by
   have a0 := hr 0 (by decide); have a1 := hr 1 (by decide); have a2 := hr 2 (by decide)
@@ -413,10 +413,10 @@ theorem keyLookup_run (s : State) {T : Addr} (hT : s.gpr .r3 = T) {idx : Nat} (h
     (hr : ∀ o n, o + n ≤ 128 → InRegions (s.rd ++ s.wr) (T + BitVec.ofNat 64 o) n) :
     WP isa keyLookup s fun t =>
       t.gpr .r11 = ((Spec.Rc2.scheduleAt s.mem T).getD idx 0).setWidth 64 ∧
-      Keep [.r0, .r11, .r12, .r5] s t ∧ t.mem = s.mem := by
+      Keep [.r0, .r11, .r12] s t ∧ t.mem = s.mem := by
   have h2 : (BitVec.ofNat 64 (2 * idx)).toNat = 2 * idx := by
     rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hidx])]
-  refine WP.mono (WP.keep [.r0, .r11, .r12, .r5] (keyScan_run s hT (by rw [hq, h2]; omega_using [hidx]) (by rw [hq, h2]; omega_using [])
+  refine WP.mono (WP.keep [.r0, .r11, .r12] (keyScan_run s hT (by rw [hq, h2]; omega_using [hidx]) (by rw [hq, h2]; omega_using [])
     (fun i hi => chunks_in hr (by omega_using [hi]))) (by decide) rfl) fun t ⟨⟨t11, tm⟩, tk⟩ => ⟨?_, tk, tm⟩
   rw [t11, hq, entry_word _ _ hidx]
 
