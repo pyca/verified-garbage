@@ -245,3 +245,7 @@ pub use vg_sha512_k::VG_SHA512_K;
 #[rustfmt::skip]
 mod vg_sha512_k2;
 pub use vg_sha512_k2::VG_SHA512_K2;
+
+#[rustfmt::skip]
+mod vg_sm3_k48;
+pub use vg_sm3_k48::VG_SM3_K48;
