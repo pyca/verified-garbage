@@ -408,16 +408,60 @@ theorem doubleRound_keep (s : State) (r : XReg)
   quarter_keep .xmm0 .xmm1 .xmm2 .xmm3 (by decide) (by decide) (by decide) (by decide)
    _ r h0 h1 h2 h3 h4 h5]
 
-theorem rounds_ok {v : Vector Word 16} {s : State} (h : Holds v s) (n : Nat) :
- WP isa (rounds n) s fun t => Holds (Nat.repeat Spec.Scrypt.doubleRound n v) t ∧ F s t ∧
-  ∀ r, r≠.xmm0 → r≠.xmm1 → r≠.xmm2 → r≠.xmm3 → r≠.xmm4 → r≠.xmm5 → t.xmm r=s.xmm r := by
- induction n generalizing v s with
- | zero => exact WP.block_nil ⟨h,F.refl s,fun _ _ _ _ _ _ _ => rfl⟩
- | succ n ih =>
-  apply WP.seq_iff.mpr
-  exact WP.mono (ih h) fun t ht => block_run (by decide) t
-   ⟨doubleRound_holds ht.1,
-    ht.2.1.trans (run_frame _ _),fun r h0 h1 h2 h3 h4 h5 =>
-     (doubleRound_keep t r h0 h1 h2 h3 h4 h5).trans (ht.2.2 r h0 h1 h2 h3 h4 h5)⟩
+/-- What the rounds keep: `F`, but for `rax`, and the vector registers they do not use. -/
+structure Kept (s t : State) : Prop where
+ gpr : ∀ r, r≠.rax → t.gpr r = s.gpr r
+ mem : t.mem = s.mem
+ rd : t.rd = s.rd
+ wr : t.wr = s.wr
+ xmm : ∀ r, r≠.xmm0 → r≠.xmm1 → r≠.xmm2 → r≠.xmm3 → r≠.xmm4 → r≠.xmm5 → t.xmm r=s.xmm r
+
+theorem Kept.trans {s t u : State} (h : Kept s t) (k : Kept t u) : Kept s u :=
+ ⟨fun r hr => (k.gpr r hr).trans (h.gpr r hr),k.mem.trans h.mem,k.rd.trans h.rd,k.wr.trans h.wr,
+  fun r h0 h1 h2 h3 h4 h5 => (k.xmm r h0 h1 h2 h3 h4 h5).trans (h.xmm r h0 h1 h2 h3 h4 h5)⟩
+
+theorem set_rax_kept (s : State) (x : BitVec 64) : Kept s (s.setReg .rax x) :=
+ ⟨fun _ hr => RegUpd.gpr_setReg_of_ne _ _ hr,rfl,rfl,rfl,fun _ _ _ _ _ _ _ => rfl⟩
+
+theorem repeat_succ {α : Type} (f : α → α) (n : Nat) (x : α) :
+ Nat.repeat f (n+1) x = f (Nat.repeat f n x) := rfl
+
+theorem rounds_ok {v : Vector Word 16} {s : State} (h : Holds v s) :
+ WP isa rounds s fun t => Holds (Nat.repeat Spec.Scrypt.doubleRound 4 v) t ∧ Kept s t := by
+ refine WP.seq (WP.block_cons_iff.mpr ⟨_,rfl,WP.block_nil ?_⟩)
+ refine WP.loop (M:=isa) (fun rem t => ∃ k,k<4 ∧ rem=4-k ∧ Holds (Nat.repeat Spec.Scrypt.doubleRound k v) t ∧
+   Kept s t ∧ t.gpr .rax=BitVec.ofNat 64 (4-k)) ?_ 4 _
+  ⟨0,by decide,rfl,h,set_rax_kept _ _,RegUpd.gpr_setReg_self _ _ _⟩
+ intro rem t ⟨k,hk,hrem,ht,kt,ct⟩
+ rw [WP.block_append_iff]
+ refine block_run (by decide) t ?_
+ obtain ⟨u,hu⟩ : ∃ u,u=run doubleRound t := ⟨_,rfl⟩
+ rw [← hu]
+ have fu : F t u := hu ▸ run_frame _ _
+ have ku : Kept t u := ⟨fun r _ => congrFun fu.gpr r,fu.mem,fu.rd,fu.wr,
+  fun r h0 h1 h2 h3 h4 h5 => hu ▸ doubleRound_keep t r h0 h1 h2 h3 h4 h5⟩
+ have hh : Holds (Nat.repeat Spec.Scrypt.doubleRound (k+1) v) u := hu ▸ doubleRound_holds ht
+ have cu : u.gpr .rax=BitVec.ofNat 64 (4-k) := (congrFun fu.gpr _).trans ct
+ refine WP.block_cons_iff.mpr ⟨(arithFlags u (u.gpr .rax-1) (decide ((u.gpr .rax).toNat<1))
+  (subOverflow (u.gpr .rax) 1 (u.gpr .rax-1))).setReg .rax (u.gpr .rax-1),rfl,WP.block_nil ?_⟩
+ have hz : ((arithFlags u (u.gpr .rax-1) (decide ((u.gpr .rax).toNat<1))
+  (subOverflow (u.gpr .rax) 1 (u.gpr .rax-1))).setReg .rax (u.gpr .rax-1)).zf=some (u.gpr .rax-1==0) := rfl
+ have kf : Kept u ((arithFlags u (u.gpr .rax-1) (decide ((u.gpr .rax).toNat<1))
+  (subOverflow (u.gpr .rax) 1 (u.gpr .rax-1))).setReg .rax (u.gpr .rax-1)) :=
+  ⟨fun _ hr => RegUpd.gpr_setReg_of_ne _ _ hr,rfl,rfl,rfl,fun _ _ _ _ _ _ _ => rfl⟩
+ have next : u.gpr .rax-1=BitVec.ofNat 64 (4-(k+1)) := by
+  rw [cu]; rcases cases4 hk with rfl|rfl|rfl|rfl <;> rfl
+ rw [next] at hz kf ⊢
+ by_cases he : k+1=4
+ · left
+   refine ⟨by rw [he] at hz ⊢; simp only [eval,hz]; rfl,?_,(kt.trans ku).trans kf⟩
+   rw [he] at hh; exact hh
+ · right
+   have hn : (BitVec.ofNat 64 (4-(k+1))==0)=false := by
+    have h3 : k<3 := by omega_using [hk,he]
+    match k,h3 with
+    | 0,_ | 1,_ | 2,_ => rfl
+   exact ⟨by simp only [eval,hz,hn]; rfl,4-(k+1),by omega_using [hk,hrem],k+1,by omega_using [hk,he],rfl,hh,
+    (kt.trans ku).trans kf,RegUpd.gpr_setReg_self _ _ _⟩
 
 end VG.Proof.Scrypt.X86_64.Packed
