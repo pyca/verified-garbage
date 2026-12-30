@@ -2,7 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.Argon2.AArch64.DependentWord
 public import VerifiedGarbage.Proof.Argon2.AArch64.FillCompressSetup
-import VerifiedGarbage.Proof.Argon2.AArch64.Initialize
+import VerifiedGarbage.Proof.Argon2.AArch64.Compress
 import VerifiedGarbage.Proof.Argon2.AArch64.Instructions
 import VerifiedGarbage.Proof.Argon2.FillPositions
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
@@ -557,14 +557,15 @@ theorem code_ok (s : State) (lo : 0 < (s.gpr .x1).toNat)
     · exact (ht.2.regs .x7 (by decide)).trans ha.original
     · intro r hr; exact List.mem_append_left _ hr
 
-theorem highArgs_secret_rel : RelCT isa (fun s t => s.sp = t.sp) (.block highArgs)
-    (fun s t => s.sp = t.sp) :=
-  (RelCT.taintRegs (τ := Taint.ofRegs [])
-    (fun _ _ h => ⟨h, by simp [Taint.mem_ofRegs]⟩) [] (by taint_decide)).mono
-    (fun _ _ h => h) (fun _ _ h => h.1)
-
-theorem code_secret_rel : RelCT isa (fun s t => s.sp = t.sp) code (fun s t => s.sp = t.sp) :=
-  highArgs_secret_rel.seq Remainder.code_secret_rel
+theorem code_secret_rel : RelCT isa (fun s t => s.sp = t.sp ∧ s.gpr .x1 = t.gpr .x1) code
+    (fun s t => s.sp = t.sp) := by
+  refine RelCT.seq ((RelCT.taintRegs (τ := Taint.ofRegs [.x1])
+    (fun _ _ h => ⟨h.1, by
+      intro r hr
+      simp only [Taint.mem_ofRegs, List.mem_singleton] at hr
+      subst r
+      exact h.2⟩) [.x1] (by taint_decide)).mono (fun _ _ h => h)
+      (fun _ _ h => ⟨h.1, h.2 .x1 (by simp)⟩)) Remainder.code_secret_rel
 
 end VG.Proof.Argon2.AArch64.ReferenceLane
 end
@@ -1537,16 +1538,15 @@ def matrix (s : State) : Addr := s.mem.readW (off (s.gpr .x19) 232) 64
 def work (s : State) : Addr := s.mem.readW (off (s.gpr .x19) 248) 64
 
 structure Layout (p : Params) (s : State) : Prop where
-  frameRead : ∀ d ∈ [0, 16, 184, 232, 248], InRegions (s.rd ++ s.wr) (off (s.gpr .x19) d) 8
-  frameWrite : InRegions s.wr (off (s.gpr .x19) 16) 8
+  frameRead : ∀ d ∈ [0, 184, 232, 248], InRegions (s.rd ++ s.wr) (off (s.gpr .x19) d) 8
   matrixWrite : Covers [⟨matrix s, p.blocks * 1024⟩] s.wr
-  workWrite : Covers [⟨work s, 5120⟩] s.wr
-  matrixWork : (⟨matrix s, p.blocks * 1024⟩ : Region).Disjoint ⟨work s, 5120⟩
+  workWrite : Covers [⟨work s, 4096⟩] s.wr
+  matrixWork : (⟨matrix s, p.blocks * 1024⟩ : Region).Disjoint ⟨work s, 4096⟩
   matrixFrame : (⟨matrix s, p.blocks * 1024⟩ : Region).Disjoint ⟨s.gpr .x19, 272⟩
   matrixStack : (⟨matrix s, p.blocks * 1024⟩ : Region).Disjoint (below s.sp 8)
-  frameWork : (⟨s.gpr .x19, 272⟩ : Region).Disjoint ⟨work s, 5120⟩
+  frameWork : (⟨s.gpr .x19, 272⟩ : Region).Disjoint ⟨work s, 4096⟩
   frameStack : (⟨s.gpr .x19, 272⟩ : Region).Disjoint (below s.sp 8)
-  stackWork : (below s.sp 8).Disjoint ⟨work s, 5120⟩
+  stackWork : (below s.sp 8).Disjoint ⟨work s, 4096⟩
 
 theorem Layout.of_keeps {p : Params} {s t : State} (h : Layout p s)
     (k : Divide.Keeps ReferenceMap.changed s t) : Layout p t := by
@@ -1556,7 +1556,6 @@ theorem Layout.of_keeps {p : Params} {s t : State} (h : Layout p s)
   have work' : work t = work s := by unfold work; rw [bp, k.mem]
   constructor
   · rw [k.rd, k.wr, bp]; exact h.frameRead
-  · rw [k.wr, bp]; exact h.frameWrite
   · rw [matrix', k.wr]; exact h.matrixWrite
   · rw [work', k.wr]; exact h.workWrite
   · rw [matrix', work']; exact h.matrixWork
@@ -1584,7 +1583,7 @@ theorem Layout.cell_cover {p : Params} {s : State} (h : Layout p s) (positive : 
   exact fun a n ha => h.matrixWrite a n (sub a n ha)
 
 theorem compress_ready (p : Params) (s : State) (layout : Layout p s)
-    (positive : 0 < p.lanes) (leftLane leftColumn rightLane rightColumn destLane destColumn : Nat)
+    (positive : 0 < p.lanes) (small : p.blocks * 1024 < 2 ^ 64) (leftLane leftColumn rightLane rightColumn destLane destColumn : Nat)
     (ll : leftLane < p.lanes) (lc : leftColumn < p.laneLen)
     (rl : rightLane < p.lanes) (rc : rightColumn < p.laneLen)
     (dl : destLane < p.lanes) (dc : destColumn < p.laneLen)
@@ -1599,12 +1598,19 @@ theorem compress_ready (p : Params) (s : State) (layout : Layout p s)
     intro a n ha
     obtain ⟨r, hr, hc⟩ := layout.cell_cover positive hl hc a n ha
     exact ⟨r, List.mem_append_right _ hr, hc⟩
+  have apart (lane column : Nat) (hl : lane < p.lanes) (hc : column < p.laneLen) :
+      FillPointers.cell (matrix s) p lane column = FillPointers.cell (matrix s) p destLane destColumn ∨
+        (⟨FillPointers.cell (matrix s) p lane column, 1024⟩ : Region).Disjoint
+          ⟨FillPointers.cell (matrix s) p destLane destColumn, 1024⟩ := by
+    by_cases same : lane * p.laneLen + column = destLane * p.laneLen + destColumn
+    · exact .inl (congrArg (Proof.Argon2.matrixCell (matrix s)) same)
+    · exact .inr (Proof.Argon2.matrixCell_disjoint _ p.blocks _ _ small
+        (Proof.Argon2.cell_lt p positive hl hc) (Proof.Argon2.cell_lt p positive dl dc) same)
   constructor
   · intro d hd
     exact layout.frameRead d (by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hd
-      rcases hd with rfl | rfl | rfl <;> simp)
-  · exact layout.frameWrite
+      rcases hd with rfl | rfl <;> simp)
   · rw [left]; exact read leftLane leftColumn ll lc
   · rw [right]; exact read rightLane rightColumn rl rc
   · rw [dest]; exact layout.cell_cover positive dl dc
@@ -1612,15 +1618,12 @@ theorem compress_ready (p : Params) (s : State) (layout : Layout p s)
   · rw [left]; exact layout.matrixWork.sub_left leftSub
   · rw [right]; exact layout.matrixWork.sub_left rightSub
   · rw [dest]; exact layout.matrixWork.sub_left destSub
-  · exact layout.frameWork
-  · rw [left]; exact layout.matrixFrame.sub_left leftSub
-  · rw [right]; exact layout.matrixFrame.sub_left rightSub
-  · rw [dest]; exact layout.matrixFrame.sub_left destSub
+  · rw [left, dest]; exact apart leftLane leftColumn ll lc
+  · rw [right, dest]; exact apart rightLane rightColumn rl rc
   · rw [left]; exact (layout.matrixStack.sub_left leftSub).symm
   · rw [right]; exact (layout.matrixStack.sub_left rightSub).symm
+  · rw [dest]; exact (layout.matrixStack.sub_left destSub).symm
   · exact layout.stackWork
-  · rw [dest]; exact layout.matrixStack.sub_left destSub
-  · exact layout.frameStack
 
 end VG.Proof.Argon2.AArch64.FillKernel
 end
@@ -1700,67 +1703,6 @@ end
 
 end
 
-/-! ### `Argon2.AArch64.FillCompress`, which this module and modules that import it used -/
-
-section
-
-/-! The complete compression/update sequence from allocation and frame invariants. -/
-
-@[expose] public section
-
-namespace VG.Proof.Argon2.AArch64.FillCompress
-
-open VG VG.AArch64 VG.Spec.Argon2 VG.Impl.Argon2.AArch64.FillCompress
-
-def writes (s : State) : List Region :=
-  [⟨s.gpr .x6, 1024⟩, ⟨work s + 4096, 1024⟩, ⟨work s, 4096⟩,
-    below s.sp 8, ⟨off (s.gpr .x19) 16, 8⟩]
-
-structure Done (s t : State) : Prop where
-  block : blockAt t.mem (s.gpr .x6) =
-    let next := Spec.Argon2.compress (blockAt s.mem (s.gpr .x0)) (blockAt s.mem (s.gpr .x1))
-    if pass s = 0 then next else xorBlock next (blockAt s.mem (s.gpr .x6))
-  regs : ∀ r ∈ loopRegs, t.gpr r = s.gpr r
-  rd : t.rd = s.rd
-  wr : t.wr = s.wr
-  sp : t.sp = s.sp
-  frame : Frame (writes s) s.mem t.mem
-
-theorem code_ok (s : State) (h : Ready s) : WP isa code s (Done s) := by
-  unfold code
-  refine WP.seq ((setup_ok s h).mono ?_)
-  intro a prepared
-  refine (operation_ok a prepared.ready).mono ?_
-  intro t done
-  refine ⟨?_, fun r hr => (done.regs r hr).trans (prepared.regs r hr),
-    done.rd.trans prepared.rd, done.wr.trans prepared.wr, done.sp.trans prepared.sp, ?_⟩
-  · have block := done.block
-    rw [prepared.oldBlock, prepared.dest, prepared.counter, prepared.leftBlock,
-      prepared.rightBlock] at block
-    exact block
-  · have frame : Frame (writes s) a.mem t.mem := by
-      have original := done.frame
-      rw [prepared.dest] at original
-      simp only [callWrites, prepared.output, prepared.scratch,
-        prepared.sp] at original
-      exact original.mono (by intro r hr; exact List.mem_append_left _ hr)
-    have savedFrame : Frame (writes s) s.mem a.mem := prepared.frame.mono (by
-      intro r hr
-      simp only [prefixWrites, List.mem_singleton] at hr
-      subst r
-      simp [writes])
-    exact savedFrame.trans frame
-
-theorem code_sp_ok (s : State) (h : Ready s) :
-    WP isa code s fun t => Done s t ∧ t.sp = s.sp :=
-  (code_ok s h).mono (fun _ done => ⟨done, done.sp⟩)
-
-end VG.Proof.Argon2.AArch64.FillCompress
-
-end
-
-end
-
 /-! ### `Argon2.AArch64.FillKernelSpec`, which this module and modules that import it used -/
 
 section
@@ -1830,8 +1772,10 @@ theorem prepare_ok (s : State) (p : Params) (pass lane slice index : Nat)
     (slice * p.segmentLen + index)
   obtain ⟨refLane, refColumn⟩ := Proof.Argon2.reference_bounds p h.bounds.lanesPositive
     h.bounds.memoryMinimum pass lane slice index (s.gpr .x0) h.bounds.laneBound
+  have small : p.blocks * 1024 < 2 ^ 64 := Nat.lt_trans (Nat.mul_lt_mul_of_pos_right
+    (Nat.lt_of_le_of_lt (Proof.Argon2.blocks_le_memory p) h.bounds.memoryBound) (by decide)) (by decide)
   have compressReady : FillCompress.Ready b := by
-    apply compress_ready p b (h.layout.of_keeps keeps) h.bounds.lanesPositive
+    apply compress_ready p b (h.layout.of_keeps keeps) h.bounds.lanesPositive small
       lane (previousColumn p slice index) ref.1 ref.2 lane (currentColumn p slice index)
       h.bounds.laneBound previousBound refLane refColumn h.bounds.laneBound columnBound
     · rw [pointers.previous, matrixB]; rfl
@@ -1855,8 +1799,7 @@ namespace VG.Proof.Argon2.AArch64.FillKernel
 open VG VG.AArch64 VG.Spec.Argon2
 
 def writes (s : State) (p : Params) (lane slice index : Nat) : List Region :=
-  [⟨current s p lane slice index, 1024⟩, ⟨work s, 5120⟩,
-    below s.sp 8, ⟨off (s.gpr .x19) 16, 8⟩]
+  [⟨current s p lane slice index, 1024⟩, ⟨work s, 4096⟩, below s.sp 8]
 
 structure Done (s t : State) (p : Params) (pass lane slice index : Nat) : Prop where
   block : blockAt t.mem (current s p lane slice index) =
@@ -1879,15 +1822,15 @@ theorem code_ok (s : State) (p : Params) (pass lane slice index : Nat)
   have cur := prepared.currentPtr
   have prev := prepared.previousPtr
   have other := prepared.referencePtr
-  refine (FillCompress.code_sp_ok b prepared.ready).mono ?_
-  rintro t ⟨done, mx⟩
+  refine (FillCompress.code_ok b prepared.ready).mono ?_
+  intro t done
   have counter : FillCompress.pass b = BitVec.ofNat 64 pass := by
     unfold FillCompress.pass
     rw [keeps.mem, keeps.regs .x19 (by decide)]
     exact h.passWord
-  refine ⟨?_, ?_, done.rd.trans keeps.rd, done.wr.trans keeps.wr, ?_, mx.trans keeps.sp⟩
+  refine ⟨?_, ?_, done.rd.trans keeps.rd, done.wr.trans keeps.wr, ?_, done.sp.trans keeps.sp⟩
   · have block := done.block
-    rw [cur, prev, other, keeps.mem, counter] at block
+    rw [cur, prev, other, keeps.mem, counter, update] at block
     simp only [ReferenceMap.word_zero pass (Nat.lt_trans h.bounds.passBound (by decide))] at block
     exact block
   · intro r hr
@@ -1899,18 +1842,8 @@ theorem code_ok (s : State) (p : Params) (pass lane slice index : Nat)
       unfold FillCompress.work work
       rw [keeps.regs .x19 (by decide), keeps.mem]
     have frame := done.frame
-    rw [FillCompress.writes, workB, cur, keeps.sp, keeps.regs .x19 (by decide), keeps.mem] at frame
-    change Frame [⟨current s p lane slice index, 1024⟩, ⟨work s + 4096, 1024⟩,
-      ⟨work s, 4096⟩, below s.sp 8, ⟨off (s.gpr .x19) 16, 8⟩] s.mem t.mem at frame
-    apply frame.sub
-    intro r hr
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl | rfl
-    · exact ⟨_, by simp [writes], fun _ h => h⟩
-    · exact ⟨⟨work s, 5120⟩, by simp [writes], Offset.sub_base _ (by decide)⟩
-    · exact ⟨⟨work s, 5120⟩, by simp [writes], Region.sub_prefix (by decide)⟩
-    · exact ⟨_, by simp [writes], fun _ h => h⟩
-    · exact ⟨_, by simp [writes], fun _ h => h⟩
+    rw [FillCompress.writes, workB, cur, keeps.sp, keeps.mem] at frame
+    exact frame
 
 end VG.Proof.Argon2.AArch64.FillKernel
 
@@ -1970,14 +1903,12 @@ theorem Done.represents {s t : State} {p : Params} {pass lane slice index : Nat}
     apply FillCompress.block_frame done.frame
     intro r hr
     simp only [writes, List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl
+    rcases hr with rfl | rfl | rfl
     · have blocksBound := Nat.lt_of_le_of_lt (Proof.Argon2.blocks_le_memory p) ready.bounds.memoryBound
       exact Proof.Argon2.matrixCell_disjoint _ p.blocks j (currentIndex p lane slice index)
         (Nat.lt_trans (Nat.mul_lt_mul_of_pos_right blocksBound (by decide)) (by decide)) hj currentBound different
     · exact ready.layout.matrixWork.sub_left (Proof.Argon2.matrixCell_sub _ _ _ hj)
     · exact ready.layout.matrixStack.sub_left (Proof.Argon2.matrixCell_sub _ _ _ hj)
-    · exact (ready.layout.matrixFrame.sub_left (Proof.Argon2.matrixCell_sub _ _ _ hj)).sub_right
-        (Offset.sub_base _ (by decide))
 
 end VG.Proof.Argon2.AArch64.FillKernel
 end

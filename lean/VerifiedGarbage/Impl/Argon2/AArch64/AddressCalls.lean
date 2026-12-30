@@ -20,7 +20,8 @@ open VG.Impl.Argon2.AArch64.Instructions
 
 def pointer (offset : Nat) : List Instr := [load .x0 .x19 248, addi .x0 offset].flatten
 
-def args (x y out : Nat) : List Instr := [load .x3 .x19 248, mov .x0 .x3, addi .x0 x, mov .x1 .x3, addi .x1 y, mov .x2 .x3, addi .x2 out].flatten
+def args (x y out : Nat) : List Instr := [load .x3 .x19 248, mov .x0 .x3, addi .x0 x, mov .x1 .x3, addi .x1 y,
+  mov .x2 .x3, addi .x2 out, imm .x4 0].flatten
 
 def stage (x y out : Nat) : Prog isa := .seq (.block (args x y out))
   (.call "vg_argon2_compress" VG.Impl.Argon2.AArch64.compress)

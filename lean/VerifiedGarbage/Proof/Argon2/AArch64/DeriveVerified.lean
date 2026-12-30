@@ -582,11 +582,11 @@ theorem private_fill_layout {s t : State} (h : AbiEnvironment s)
     (prepared : PrivatePrepared (prologueState s) t) : FillKernel.Layout (abiParams s) t := by
   have space := private_memory_space h prepared
   rw [private_matrix_bytes h] at space
-  refine ⟨?_, private_local_write prepared 16 8 (by decide), space.matrix,
-    private_work_cover h prepared 5120 (by decide), ?_, space.frameMatrix.symm, ?_, ?_,
+  refine ⟨?_, space.matrix,
+    private_work_cover h prepared 4096 (by decide), ?_, space.frameMatrix.symm, ?_, ?_,
     private_frame_stack prepared 8 (by decide), ?_⟩
   · intro d hd
-    have bounds : ∀ d ∈ [0, 16, 184, 232, 248], d + 8 ≤ 272 := by decide
+    have bounds : ∀ d ∈ [0, 184, 232, 248], d + 8 ≤ 272 := by decide
     exact private_local_read prepared d 8 (bounds d hd)
   · have pointer : t.gpr .x24 = FillKernel.work t := by
       rw [private_scratch h prepared]; exact (private_words h prepared).work.symm

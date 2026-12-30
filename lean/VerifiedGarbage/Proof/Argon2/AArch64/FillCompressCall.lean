@@ -26,14 +26,17 @@ structure CallReady (s : State) : Prop where
   leftScratch : (⟨s.gpr .x0, 1024⟩ : Region).Disjoint ⟨s.gpr .x3, 4096⟩
   rightScratch : (⟨s.gpr .x1, 1024⟩ : Region).Disjoint ⟨s.gpr .x3, 4096⟩
   outputScratch : (⟨s.gpr .x2, 1024⟩ : Region).Disjoint ⟨s.gpr .x3, 4096⟩
+  leftOutput : s.gpr .x0 = s.gpr .x2 ∨ (⟨s.gpr .x0, 1024⟩ : Region).Disjoint ⟨s.gpr .x2, 1024⟩
+  rightOutput : s.gpr .x1 = s.gpr .x2 ∨ (⟨s.gpr .x1, 1024⟩ : Region).Disjoint ⟨s.gpr .x2, 1024⟩
   stackLeft : (below s.sp 8).Disjoint ⟨s.gpr .x0, 1024⟩
   stackRight : (below s.sp 8).Disjoint ⟨s.gpr .x1, 1024⟩
   stackOutput : (below s.sp 8).Disjoint ⟨s.gpr .x2, 1024⟩
   stackScratch : (below s.sp 8).Disjoint ⟨s.gpr .x3, 4096⟩
 
 structure Called (s t : State) : Prop where
-  result : Proof.Argon2.blockAt t.mem (s.gpr .x2) = Spec.Argon2.compress
-    (Proof.Argon2.blockAt s.mem (s.gpr .x0)) (Proof.Argon2.blockAt s.mem (s.gpr .x1))
+  result : Proof.Argon2.blockAt t.mem (s.gpr .x2) = update (s.gpr .x4) (Spec.Argon2.compress
+    (Proof.Argon2.blockAt s.mem (s.gpr .x0)) (Proof.Argon2.blockAt s.mem (s.gpr .x1)))
+    (Proof.Argon2.blockAt s.mem (s.gpr .x2))
   regs : ∀ r ∈ loopRegs, t.gpr r = s.gpr r
   rd : t.rd = s.rd
   wr : t.wr = s.wr
@@ -52,7 +55,7 @@ theorem call_hyps (s : State) (h : CallReady s) :
       State.withRegions_wr, g _ (by decide : Reg.x0 ∉ linkRegs),
       g _ (by decide : Reg.x1 ∉ linkRegs), g _ (by decide : Reg.x2 ∉ linkRegs),
       g _ (by decide : Reg.x3 ∉ linkRegs)]
-    exact ⟨trivial, trivial, h.outputScratch, h.leftScratch, h.rightScratch⟩
+    exact ⟨trivial, trivial, h.outputScratch, h.leftScratch, h.rightScratch, h.leftOutput, h.rightOutput⟩
   · intro p n ⟨r, hr, hc⟩
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl
@@ -73,12 +76,13 @@ theorem call_ok (name : String) (s : State) (h : CallReady s) :
   obtain ⟨pre, cover, writes⟩ := call_hyps s h
   refine WP.call (k := compressLocal) compress_correct pre cover writes ?_ (by lit_decide)
   intro t rd wr sp frame regs _ result
-  change Proof.Argon2.blockAt t.mem (s.callEntry.gpr .x2) = Spec.Argon2.compress
+  change Proof.Argon2.blockAt t.mem (s.callEntry.gpr .x2) = update (s.callEntry.gpr .x4) (Spec.Argon2.compress
     (Proof.Argon2.blockAt s.mem (s.callEntry.gpr .x0))
-    (Proof.Argon2.blockAt s.mem (s.callEntry.gpr .x1)) at result
+    (Proof.Argon2.blockAt s.mem (s.callEntry.gpr .x1))) (Proof.Argon2.blockAt s.mem (s.callEntry.gpr .x2)) at result
   rw [State.callEntry_gpr _ (by decide : Reg.x2 ∉ linkRegs),
     State.callEntry_gpr _ (by decide : Reg.x0 ∉ linkRegs),
-    State.callEntry_gpr _ (by decide : Reg.x1 ∉ linkRegs)] at result
+    State.callEntry_gpr _ (by decide : Reg.x1 ∉ linkRegs),
+    State.callEntry_gpr _ (by decide : Reg.x4 ∉ linkRegs)] at result
   refine ⟨result, ?_, rd, wr, sp, frame.mono ?_⟩
   · intro r hr
     have hp : r ∈ preserved ∧ r ≠ .x30 := by

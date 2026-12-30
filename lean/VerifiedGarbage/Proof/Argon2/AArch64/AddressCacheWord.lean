@@ -2,7 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.Argon2.AArch64.AddressCache
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
-import VerifiedGarbage.Proof.Argon2.AArch64.Initialize
+import VerifiedGarbage.Proof.Argon2.AArch64.Compress
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
 import VerifiedGarbage.Proof.Framework.Offset
 public import VerifiedGarbage.Proof.Argon2.Contract
@@ -44,12 +44,20 @@ theorem pointer_ok (s : State) (offset : Nat) (bound : offset ≤ 8192)
   refine ⟨out.trans (congrArg (· + BitVec.ofNat 64 offset) value), ?_⟩
   exact (keeps.mono (by simp)).trans kt
 
+theorem overwrite_ok (s : State) : WP isa (.block (Instructions.imm .x4 0)) s fun t =>
+    t.gpr .x4 = 0 ∧ Divide.Keeps [.x4] s t := by
+  apply WP.of_runBlock
+  simp only [Instructions.imm, show 0 < 65536 from by decide, ite_true, runBlock_cons, runStep_some, runBlock_nil,
+    exec, Size.bits, Nat.reduceMul, Nat.reduceLT, BitVec.shiftLeft_zero, Option.some.injEq, exists_eq_left']
+  exact ⟨RegUpd.gpr_write_self .., fun r hr => RegUpd.gpr_write_of_ne _ _ _ (List.ne_of_not_mem_cons hr),
+    rfl, rfl, rfl, rfl⟩
+
 theorem args_ok (s : State) (x y out : Nat) (hx : x ≤ 8192) (hy : y ≤ 8192) (ho : out ≤ 8192)
     (hr : InRegions (s.rd ++ s.wr) (off (s.gpr .x19) 248) 8) :
     WP isa (.block (args x y out)) s fun t =>
       t.gpr .x3 = work s ∧ t.gpr .x0 = work s + BitVec.ofNat 64 x ∧
       t.gpr .x1 = work s + BitVec.ofNat 64 y ∧ t.gpr .x2 = work s + BitVec.ofNat 64 out ∧
-      Divide.Keeps [.x3, .x0, .x1, .x2, .x12, .x15] s t := by
+      t.gpr .x4 = 0 ∧ Divide.Keeps [.x3, .x0, .x1, .x2, .x4, .x12, .x15] s t := by
   simp only [args, List.flatten_cons, List.flatten_nil,
     List.append_nil]
   apply WP.block_append
@@ -63,15 +71,21 @@ theorem args_ok (s : State) (x y out : Nat) (hx : x ≤ 8192) (hy : y ≤ 8192) 
   apply WP.block_append
   refine (Instructions.pointer_ok b .x1 .x3 y (by omega_using [hy]) (by decide) (by decide)).mono ?_
   rintro c ⟨right, kc⟩
+  rw [← List.append_assoc (Instructions.mov .x2 .x3) (Instructions.addi .x2 out)]
+  apply WP.block_append
   refine (Instructions.pointer_ok c .x2 .x3 out (by omega_using [ho]) (by decide) (by decide)).mono ?_
-  rintro t ⟨output, kt⟩
+  rintro d ⟨output, kd⟩
+  refine (overwrite_ok d).mono ?_
+  rintro t ⟨zero, kt'⟩
+  have kt := (kd.mono (rs' := [.x2, .x4, .x12, .x15]) (by decide)).trans (kt'.mono (by decide))
   have scrB := kb.regs .x3 (by decide)
   have scrC := kc.regs .x3 (by decide)
   refine ⟨(kt.regs .x3 (by decide)).trans (scrC.trans (scrB.trans scratch)),
     (kt.regs .x0 (by decide)).trans ((kc.regs .x0 (by decide)).trans
       (left.trans (congrArg (· + BitVec.ofNat 64 x) scratch))),
     (kt.regs .x1 (by decide)).trans (right.trans (congrArg (· + BitVec.ofNat 64 y) (scrB.trans scratch))),
-    output.trans (congrArg (· + BitVec.ofNat 64 out) (scrC.trans (scrB.trans scratch))), ?_⟩
+    (kt'.regs .x2 (by decide)).trans (output.trans (congrArg (· + BitVec.ofNat 64 out) (scrC.trans (scrB.trans scratch)))),
+    zero, ?_⟩
   exact (ka.mono (by decide)).trans ((kb.mono (by decide)).trans
     ((kc.mono (by decide)).trans (kt.mono (by decide))))
 end VG.Proof.Argon2.AArch64.AddressCalls
@@ -105,18 +119,20 @@ structure Args (s a : State) (x y out : Nat) : Prop where
   left : a.gpr .x0 = off (work s) x
   right : a.gpr .x1 = off (work s) y
   output : a.gpr .x2 = off (work s) out
-  keeps : Divide.Keeps [.x3, .x0, .x1, .x2, .x12, .x15] s a
+  overwrite : a.gpr .x4 = 0
+  keeps : Divide.Keeps [.x3, .x0, .x1, .x2, .x4, .x12, .x15] s a
 
 theorem args_nat_ok (s : State) (h : Ready s) (x y out : Nat)
     (hx : x ≤ 8192) (hy : y ≤ 8192) (ho : out ≤ 8192) :
     WP isa (.block (Impl.Argon2.AArch64.AddressCalls.args x y out)) s (Args s · x y out) := by
   refine (args_ok s x y out hx hy ho h.frameRead).mono ?_
-  rintro a ⟨scratch, left, right, output, keeps⟩
-  exact ⟨scratch, left, right, output, keeps⟩
+  rintro a ⟨scratch, left, right, output, overwrite, keeps⟩
+  exact ⟨scratch, left, right, output, overwrite, keeps⟩
 
 theorem args_call_ready (s a : State) (h : Ready s) (x y out : Nat)
     (hx : 4096 ≤ x) (hy : 4096 ≤ y) (ho : 4096 ≤ out)
     (bx : x + 1024 ≤ 8192) (by_ : y + 1024 ≤ 8192) (bo : out + 1024 ≤ 8192)
+    (sx : x + 1024 ≤ out ∨ out + 1024 ≤ x) (sy : y + 1024 ≤ out ∨ out + 1024 ≤ y)
     (args : Args s a x y out) : FillCompress.CallReady a := by
   have read (d : Nat) (hd : d + 1024 ≤ 8192) :
       Covers [⟨off (work s) d, 1024⟩] (a.rd ++ a.wr) := by
@@ -125,7 +141,7 @@ theorem args_call_ready (s a : State) (h : Ready s) (x y out : Nat)
     obtain ⟨r, hr, hc⟩ := work_cover s h d 1024 hd p n hp
     exact ⟨r, List.mem_append_right _ hr, hc⟩
   have sp : a.sp = s.sp := args.keeps.sp
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rw [args.left]; exact read x bx
   · rw [args.right]; exact read y by_
   · rw [args.output, args.keeps.wr]; exact work_cover s h out 1024 bo
@@ -135,6 +151,8 @@ theorem args_call_ready (s a : State) (h : Ready s) (x y out : Nat)
   · rw [args.left, args.scratch]; exact Offset.disjoint_base _ hx (by omega_using [bx])
   · rw [args.right, args.scratch]; exact Offset.disjoint_base _ hy (by omega_using [by_])
   · rw [args.output, args.scratch]; exact Offset.disjoint_base _ ho (by omega_using [bo])
+  · rw [args.left, args.output]; exact .inr (Offset.disjoint _ sx (by omega_using [bx]) (by omega_using [bo]))
+  · rw [args.right, args.output]; exact .inr (Offset.disjoint _ sy (by omega_using [by_]) (by omega_using [bo]))
   · rw [sp, args.left]; exact h.stackWork.sub_right (Offset.sub_base _ bx)
   · rw [sp, args.right]; exact h.stackWork.sub_right (Offset.sub_base _ by_)
   · rw [sp, args.output]; exact h.stackWork.sub_right (Offset.sub_base _ bo)
@@ -193,12 +211,13 @@ theorem ready_of_frame {s t : State} (h : Ready s) (out : Nat) (ho : out + 1024 
 
 theorem stage_ok (s : State) (h : Ready s) (x y out : Nat)
     (hx : 4096 ≤ x) (hy : 4096 ≤ y) (ho : 4096 ≤ out)
-    (bx : x + 1024 ≤ 8192) (by_ : y + 1024 ≤ 8192) (bo : out + 1024 ≤ 8192) :
+    (bx : x + 1024 ≤ 8192) (by_ : y + 1024 ≤ 8192) (bo : out + 1024 ≤ 8192)
+    (sx : x + 1024 ≤ out ∨ out + 1024 ≤ x) (sy : y + 1024 ≤ out ∨ out + 1024 ≤ y) :
     WP isa (stage x y out) s (StageDone s · x y out) := by
   unfold stage
   refine WP.seq ((args_nat_ok s h x y out (by omega_using [bx]) (by omega_using [by_]) (by omega_using [bo])).mono ?_)
   intro a args
-  have callReady := args_call_ready s a h x y out hx hy ho bx by_ bo args
+  have callReady := args_call_ready s a h x y out hx hy ho bx by_ bo sx sy args
   refine (FillCompress.call_ok _ a callReady).mono ?_
   intro t called
   have regs : ∀ r ∈ FillCompress.loopRegs, t.gpr r = s.gpr r :=
@@ -213,7 +232,7 @@ theorem stage_ok (s : State) (h : Ready s) (x y out : Nat)
   obtain ⟨ready, work'⟩ := ready_of_frame h out bo regs rd wr sp frame
   refine ⟨?_, ready, work', regs, rd, wr, sp, frame⟩
   have result := called.result
-  rw [args.output, args.left, args.right, args.keeps.mem] at result
+  rw [args.output, args.left, args.right, args.overwrite, args.keeps.mem] at result
   exact result
 
 end VG.Proof.Argon2.AArch64.AddressCalls

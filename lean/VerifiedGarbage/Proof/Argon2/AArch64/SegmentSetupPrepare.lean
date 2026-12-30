@@ -9,7 +9,6 @@ public import VerifiedGarbage.Impl.Argon2.AArch64.RandomSource
 public import VerifiedGarbage.Proof.Argon2.Matrix
 public import VerifiedGarbage.Proof.Argon2.AArch64.AddressCacheWord
 public import VerifiedGarbage.Proof.Argon2.AddressInput
-public import VerifiedGarbage.Proof.Argon2.AArch64.Initialize
 import VerifiedGarbage.Proof.Argon2.AArch64.FillCompressSetup
 import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Impl.Argon2.AArch64.MemoryInit
@@ -175,6 +174,21 @@ end
 /-! Zero every word, preserving the enclosing loop's registers and memory. -/
 
 @[expose] public section
+
+namespace VG.Proof.Argon2.AArch64
+
+open VG VG.AArch64
+
+/-- Clearing loops change only x8, x9, and memory. -/
+def CopyKeeps (s t : State) : Prop :=
+  (∀ r, r ≠ .x8 → r ≠ .x9 → t.gpr r = s.gpr r) ∧ t.rd = s.rd ∧ t.wr = s.wr
+
+theorem CopyKeeps.refl (s : State) : CopyKeeps s s := ⟨fun _ _ _ => rfl, rfl, rfl⟩
+
+theorem CopyKeeps.trans {s t u : State} (h : CopyKeeps s t) (h' : CopyKeeps t u) : CopyKeeps s u :=
+  ⟨fun r hr hr9 => (h'.1 r hr hr9).trans (h.1 r hr hr9), h'.2.1.trans h.2.1, h'.2.2.trans h.2.2⟩
+
+end VG.Proof.Argon2.AArch64
 
 namespace VG.Proof.Argon2.AArch64.ClearBlock
 
@@ -751,10 +765,10 @@ theorem calls_ok (p : Params) (pass lane slice counter : Nat) (s : State) (h : R
     WP isa calls s (Generated s · p pass lane slice counter) := by
   unfold calls
   refine WP.seq ((stage_ok s h 7168 5120 4096 (by decide) (by decide) (by decide)
-    (by decide) (by decide) (by decide)).mono ?_)
+    (by decide) (by decide) (by decide) (by decide) (by decide)).mono ?_)
   intro a first
   refine (stage_ok a first.ready 7168 4096 6144 (by decide) (by decide) (by decide)
-    (by decide) (by decide) (by decide)).mono ?_
+    (by decide) (by decide) (by decide) (by decide) (by decide)).mono ?_
   intro t second
   refine ⟨?_, second.ready, second.work.trans first.work,
     fun r hr => (second.regs r hr).trans (first.regs r hr),
@@ -1134,7 +1148,7 @@ open VG VG.AArch64 VG.Spec.Argon2
 
 theorem Done.frame_word {s t : State} {p : Params} {pass lane slice index : Nat}
     (h : Ready p pass lane slice index s) (done : Done s t p pass lane slice index)
-    (d : Nat) (bound : d + 8 ≤ 272) (separate : d + 8 ≤ 16 ∨ 24 ≤ d) :
+    (d : Nat) (bound : d + 8 ≤ 272) :
     t.mem.readW (off (t.gpr .x19) d) 64 = s.mem.readW (off (s.gpr .x19) d) 64 := by
   rw [done.regs .x19 (by simp [FillCompress.loopRegs])]
   have sub : Region.Sub ⟨off (s.gpr .x19) d, 8⟩ ⟨s.gpr .x19, 272⟩ := Offset.sub_base _ bound
@@ -1144,24 +1158,22 @@ theorem Done.frame_word {s t : State} {p : Params} {pass lane slice index : Nat}
   exact done.frame.readW (r := ⟨off (s.gpr .x19) d, 8⟩) (Region.contains_self _ _) (by
     intro r hr
     simp only [writes, List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl
+    rcases hr with rfl | rfl | rfl
     · exact ((h.layout.matrixFrame.sub_left currentSub).symm).sub_left sub
     · exact h.layout.frameWork.sub_left sub
-    · exact h.layout.frameStack.sub_left sub
-    · exact Offset.disjoint _ separate (by omega_using [bound]) (by decide)) (by decide)
+    · exact h.layout.frameStack.sub_left sub) (by decide)
 
 theorem Done.retains {s t : State} {p : Params} {pass lane slice index : Nat}
     (h : Ready p pass lane slice index s) (done : Done s t p pass lane slice index) :
     Ready p pass lane slice index t := by
   have bp := done.regs .x19 (by simp [FillCompress.loopRegs])
   have sp := done.sp
-  have matrix' : matrix t = matrix s := done.frame_word h 232 (by decide) (by decide)
-  have work' : work t = work s := done.frame_word h 248 (by decide) (by decide)
-  refine ⟨?_, h.bounds, ?_, (done.frame_word h 0 (by decide) (by decide)).trans h.passWord,
-    (done.frame_word h 184 (by decide) (by decide)).trans h.lanesWord⟩
+  have matrix' : matrix t = matrix s := done.frame_word h 232 (by decide)
+  have work' : work t = work s := done.frame_word h 248 (by decide)
+  refine ⟨?_, h.bounds, ?_, (done.frame_word h 0 (by decide)).trans h.passWord,
+    (done.frame_word h 184 (by decide)).trans h.lanesWord⟩
   · constructor
     · rw [done.rd, done.wr, bp]; exact h.layout.frameRead
-    · rw [done.wr, bp]; exact h.layout.frameWrite
     · rw [matrix', done.wr]; exact h.layout.matrixWrite
     · rw [work', done.wr]; exact h.layout.workWrite
     · rw [matrix', work']; exact h.layout.matrixWork
@@ -1358,7 +1370,6 @@ theorem Selected.filling_ready {s t : State} {p : Params} {pass lane slice index
     (done.frame_word cacheLayout 184 (by decide) (by decide)).trans h.lanesWord⟩
   · constructor
     · rw [done.rd, done.wr, bp]; exact h.layout.frameRead
-    · rw [done.wr, bp]; exact h.layout.frameWrite
     · rw [matrix', done.wr]; exact h.layout.matrixWrite
     · rw [work', done.wr]; exact h.layout.workWrite
     · rw [matrix', work']; exact h.layout.matrixWork
@@ -1721,8 +1732,8 @@ theorem Ready.after_fill {p : Params} {pass lane slice index old : Nat} {s t : S
     Ready p pass lane slice index old t := by
   have bp := done.regs .x19 (by simp [FillCompress.loopRegs])
   have sp := done.sp
-  have base : FillKernel.matrix t = FillKernel.matrix s := done.frame_word h.filling 232 (by decide) (by decide)
-  have work : AddressCalls.work t = AddressCalls.work s := done.frame_word h.filling 248 (by decide) (by decide)
+  have base : FillKernel.matrix t = FillKernel.matrix s := done.frame_word h.filling 232 (by decide)
+  have work : AddressCalls.work t = AddressCalls.work s := done.frame_word h.filling 248 (by decide)
   refine ⟨done.retains h.filling, ?_, ?_⟩
   · refine ⟨?_, ?_, ?_, ?_, h.cache.bound, ?_⟩
     · constructor
@@ -1733,13 +1744,13 @@ theorem Ready.after_fill {p : Params} {pass lane slice index old : Nat} {s t : S
       · rw [sp, work]; exact h.cache.layout.stackWork
     · rw [done.rd, done.wr, bp]; exact h.cache.reads
     · rw [done.wr, bp]; exact h.cache.write
-    · exact ⟨(done.frame_word h.filling 0 (by decide) (by decide)).trans h.cache.words.passWord,
+    · exact ⟨(done.frame_word h.filling 0 (by decide)).trans h.cache.words.passWord,
         (done.regs .x24 (by simp [FillCompress.loopRegs])).trans h.cache.words.laneWord,
         (done.regs .x22 (by simp [FillCompress.loopRegs])).trans h.cache.words.sliceWord,
-        (done.frame_word h.filling 240 (by decide) (by decide)).trans h.cache.words.blocksWord,
-        (done.frame_word h.filling 72 (by decide) (by decide)).trans h.cache.words.passesWord,
-        (done.frame_word h.filling 112 (by decide) (by decide)).trans h.cache.words.variantWord,
-        (done.frame_word h.filling 8 (by decide) (by decide)).trans h.cache.words.counterWord⟩
+        (done.frame_word h.filling 240 (by decide)).trans h.cache.words.blocksWord,
+        (done.frame_word h.filling 72 (by decide)).trans h.cache.words.passesWord,
+        (done.frame_word h.filling 112 (by decide)).trans h.cache.words.variantWord,
+        (done.frame_word h.filling 8 (by decide)).trans h.cache.words.counterWord⟩
     · rcases h.cache.cached with zero | cached
       · exact Or.inl zero
       · apply Or.inr
@@ -1751,16 +1762,14 @@ theorem Ready.after_fill {p : Params} {pass lane slice index old : Nat} {s t : S
           simp only [FillKernel.writes, List.mem_cons, List.not_mem_nil, or_false] at hr
           have cacheSub : Region.Sub ⟨off (AddressCalls.work s) 6144, 1024⟩ ⟨AddressCalls.work s, 8192⟩ :=
             Offset.sub_base _ (by decide)
-          rcases hr with rfl | rfl | rfl | rfl
+          rcases hr with rfl | rfl | rfl
           · exact (h.matrixWork.symm.sub_left cacheSub).sub_right
               (FillKernel.cell_sub p _ h.filling.bounds.lanesPositive h.filling.bounds.laneBound
                 (Proof.Argon2.column_lt p h.filling.bounds.lanesPositive
                   h.filling.bounds.sliceBound h.filling.bounds.indexBound))
-          · exact Offset.disjoint_base (AddressCalls.work s) (d := 6144) (n := 1024) (k := 5120)
+          · exact Offset.disjoint_base (AddressCalls.work s) (d := 6144) (n := 1024) (k := 4096)
               (by decide) (by decide)
           · exact h.cache.layout.stackWork.symm.sub_left cacheSub
-          · exact (h.cache.layout.frameWork.symm.sub_left cacheSub).sub_right
-              (Offset.sub_base _ (by decide))
         exact kept.trans cached
   · rw [base, work]; exact h.matrixWork
 
@@ -1777,7 +1786,7 @@ open VG VG.AArch64 VG.Spec.Argon2
 
 def writes (s : State) (p : Params) : List Region :=
   [⟨FillKernel.matrix s, p.blocks * 1024⟩, ⟨AddressCalls.work s, 8192⟩,
-    below s.sp 8, ⟨off (s.gpr .x19) 8, 16⟩]
+    below s.sp 8, ⟨off (s.gpr .x19) 8, 8⟩]
 
 theorem source_frame {s t : State} {p : Params} {pass lane slice index : Nat} {state : FillState}
     (done : RandomSource.Done s t p pass lane slice index state) : Frame (writes s p) s.mem t.mem := by
@@ -1787,7 +1796,7 @@ theorem source_frame {s t : State} {p : Params} {pass lane slice index : Nat} {s
   rcases hr with rfl | rfl | rfl
   · exact ⟨_, by simp [writes], fun _ h => h⟩
   · exact ⟨_, by simp [writes], fun _ h => h⟩
-  · exact ⟨⟨off (s.gpr .x19) 8, 16⟩, by simp [writes], Region.sub_prefix (by decide)⟩
+  · exact ⟨_, by simp [writes], fun _ h => h⟩
 
 theorem kernel_frame {s t : State} {p : Params} {pass lane slice index : Nat}
     (ready : FillKernel.Ready p pass lane slice index s) (done : FillKernel.Done s t p pass lane slice index) :
@@ -1795,13 +1804,11 @@ theorem kernel_frame {s t : State} {p : Params} {pass lane slice index : Nat}
   apply done.frame.sub
   intro r hr
   simp only [FillKernel.writes, List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl | rfl
+  rcases hr with rfl | rfl | rfl
   · exact ⟨_, by simp [writes], FillKernel.cell_sub p _ ready.bounds.lanesPositive ready.bounds.laneBound
       (Proof.Argon2.column_lt p ready.bounds.lanesPositive ready.bounds.sliceBound ready.bounds.indexBound)⟩
   · exact ⟨⟨AddressCalls.work s, 8192⟩, by simp [writes], Region.sub_prefix (by decide)⟩
   · exact ⟨_, by simp [writes], fun _ h => h⟩
-  · exact ⟨_, by simp [writes], Offset.sub _ (d := 16) (n := 8) (e := 8) (k := 16)
-      (by decide) (by decide)⟩
 
 end VG.Proof.Argon2.AArch64.FillBlock
 end
@@ -1836,8 +1843,8 @@ theorem code_ok (s : State) (p : Params) (pass lane slice index old : Nat)
   have workA : AddressCalls.work a = AddressCalls.work s := source.frame_word h 248 (by decide) (by decide)
   refine (FillKernel.code_spec_ok a p pass lane slice index ready.filling state source.represented source.random).mono ?_
   rintro t ⟨done, matrix⟩
-  have baseT : FillKernel.matrix t = FillKernel.matrix a := done.frame_word ready.filling 232 (by decide) (by decide)
-  have workT : AddressCalls.work t = AddressCalls.work a := done.frame_word ready.filling 248 (by decide) (by decide)
+  have baseT : FillKernel.matrix t = FillKernel.matrix a := done.frame_word ready.filling 232 (by decide)
+  have workT : AddressCalls.work t = AddressCalls.work a := done.frame_word ready.filling 248 (by decide)
   refine ⟨⟨counter, ready.after_fill done⟩, ?_, baseT.trans baseA, workT.trans workA, ?_,
     done.rd.trans source.rd, done.wr.trans source.wr, ?_, done.sp.trans source.sp⟩
   · rw [baseT]; exact matrix
@@ -1933,7 +1940,6 @@ theorem next_ready {p : Params} {pass lane slice index old : Nat} {s t : State}
   · refine ⟨?_, ?_, ?_, ?_, ?_⟩
     · constructor
       · rw [k.rd, k.wr, bp]; exact h.filling.layout.frameRead
-      · rw [k.wr, bp]; exact h.filling.layout.frameWrite
       · rw [base, k.wr]; exact h.filling.layout.matrixWrite
       · rw [kernelWork, k.wr]; exact h.filling.layout.workWrite
       · rw [base, kernelWork]; exact h.filling.layout.matrixWork
@@ -1974,7 +1980,6 @@ theorem Layout.of_preserved {p : Params} {s t : State} (h : Layout p s)
     (rd : t.rd = s.rd) (wr : t.wr = s.wr) : Layout p t := by
   constructor
   · rw [rd, wr, bp]; exact h.frameRead
-  · rw [wr, bp]; exact h.frameWrite
   · rw [base, wr]; exact h.matrixWrite
   · rw [scratch, wr]; exact h.workWrite
   · rw [base, scratch]; exact h.matrixWork

@@ -63,7 +63,8 @@ open VG.Impl.Scrub.AArch64 (Clear scrubAll)
 /-- The registers `vg_argon2_derive`'s own instructions write. -/
 def deriveOwn : Clear :=
   ⟨[.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17],
-   [.v0, .v1, .v16, .v17], []⟩
+   [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v16, .v17, .v18, .v19, .v20, .v21, .v22, .v23, .v24, .v25, .v26, .v27,
+     .v28, .v29, .v30, .v31], []⟩
 
 /-- `vg_argon2_derive` over the hash functions `hash`, whose H′ is the
 internal function `vg_argon2_hprime` with the suffix `sfx`: `code` in its

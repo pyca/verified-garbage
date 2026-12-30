@@ -704,6 +704,7 @@ vg_argon2:
 	movz x12, #4096, lsl #0
 	add x2, x2, x12
 	add x15, x2, #0
+	movz x4, #0, lsl #0
 	bl {vg_argon2_compress}
 	ldr x3, [x19, #248]
 	add x0, x3, #0
@@ -718,6 +719,7 @@ vg_argon2:
 	movz x12, #6144, lsl #0
 	add x2, x2, x12
 	add x15, x2, #0
+	movz x4, #0, lsl #0
 	bl {vg_argon2_compress}
 214:
 	ldr x3, [x19, #248]
@@ -765,26 +767,7 @@ vg_argon2:
 	mul x8, x8, x20
 	add x8, x8, x3
 	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
+	lsl x8, x8, #10
 	add x8, x8, x4
 	add x15, x8, #0
 	ldr x0, [x8, #0]
@@ -793,6 +776,9 @@ vg_argon2:
 	add x7, x0, #0
 	lsr x0, x0, #32
 	add x15, x0, #0
+	sub x4, x1, #1
+	and x9, x1, x4
+	cbz x9, 217f
 	movz x4, #0, lsl #0
 	lsl x0, x0, #32
 	extr x4, x4, x0, #63
@@ -923,21 +909,25 @@ vg_argon2:
 	lsl x0, x0, #1
 	subs x9, x4, x1
 	csel x4, x9, x4, hs
+	b 218f
+217:
+	and x4, x0, x4
+218:
 	ldr x5, [x19, #0]
 	add x8, x5, #0
 	orr x8, x8, x22
 	add x15, x8, #0
-	cbz x15, 217f
-	b 218f
-217:
+	cbz x15, 219f
+	b 220f
+219:
 	add x4, x24, #0
-218:
+220:
 	add x0, x4, #0
 	add x1, x24, #0
 	movz x13, #0, lsl #0
 	subs x15, x5, x13
 	lsr x14, x15, #63
-	cbz x15, 219f
+	cbz x15, 221f
 	add x8, x22, #0
 	add x8, x8, #1
 	add x15, x8, #0
@@ -947,19 +937,19 @@ vg_argon2:
 	movz x13, #3, lsl #0
 	subs x15, x22, x13
 	lsr x14, x15, #63
-	cbz x15, 221f
+	cbz x15, 223f
+	b 224f
+223:
+	movz x6, #0, lsl #0
+224:
 	b 222f
 221:
 	movz x6, #0, lsl #0
 222:
-	b 220f
-219:
-	movz x6, #0, lsl #0
-220:
 	movz x13, #0, lsl #0
 	subs x15, x5, x13
 	lsr x14, x15, #63
-	cbz x15, 223f
+	cbz x15, 225f
 	add x8, x20, #0
 	subs x8, x8, x21
 	add x15, x8, #0
@@ -970,8 +960,8 @@ vg_argon2:
 	movz x12, #1, lsl #0
 	subs x2, x2, x12
 	add x15, x2, #0
-	b 224f
-223:
+	b 226f
+225:
 	add x8, x21, #0
 	umulh x2, x8, x22
 	mul x8, x8, x22
@@ -982,7 +972,7 @@ vg_argon2:
 	movz x12, #1, lsl #0
 	subs x2, x2, x12
 	add x15, x2, #0
-224:
+226:
 	add x4, x23, #0
 	movz x12, #1, lsl #0
 	subs x4, x4, x12
@@ -1051,12 +1041,12 @@ vg_argon2:
 	movz x13, #0, lsl #0
 	subs x15, x3, x13
 	lsr x14, x15, #63
-	cbz x15, 225f
+	cbz x15, 227f
 	add x0, x3, #0
-	b 226f
-225:
+	b 228f
+227:
 	add x0, x20, #0
-226:
+228:
 	movz x12, #1, lsl #0
 	subs x0, x0, x12
 	add x15, x0, #0
@@ -1065,26 +1055,7 @@ vg_argon2:
 	mul x8, x8, x20
 	add x8, x8, x3
 	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
+	lsl x8, x8, #10
 	add x8, x8, x4
 	add x15, x8, #0
 	add x6, x8, #0
@@ -1094,26 +1065,7 @@ vg_argon2:
 	mul x8, x8, x20
 	add x8, x8, x3
 	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
+	lsl x8, x8, #10
 	add x8, x8, x4
 	add x15, x8, #0
 	add x7, x8, #0
@@ -1123,434 +1075,15 @@ vg_argon2:
 	mul x8, x8, x20
 	add x8, x8, x3
 	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
+	lsl x8, x8, #10
 	add x8, x8, x4
 	add x15, x8, #0
 	add x1, x8, #0
 	add x0, x7, #0
-	str x6, [x19, #16]
+	add x2, x6, #0
 	ldr x3, [x19, #248]
-	add x2, x3, #0
-	movz x12, #4096, lsl #0
-	add x2, x2, x12
-	add x15, x2, #0
+	ldr x4, [x19, #0]
 	bl {vg_argon2_compress}
-	ldr x0, [x19, #16]
-	ldr x1, [x19, #248]
-	movz x12, #4096, lsl #0
-	add x1, x1, x12
-	add x15, x1, #0
-	ldr x5, [x19, #0]
-	movz x13, #0, lsl #0
-	subs x15, x5, x13
-	lsr x14, x15, #63
-	cbz x15, 227f
-	ldr q0, [x1, #0]
-	ldr q1, [x0, #0]
-	eor v0.16b, v0.16b, v1.16b
-	str q0, [x0, #0]
-	ldr q0, [x1, #16]
-	ldr q1, [x0, #16]
-	eor v0.16b, v0.16b, v1.16b
-	str q0, [x0, #16]
-	ldr q0, [x1, #32]
-	ldr q1, [x0, #32]
-	eor v0.16b, v0.16b, v1.16b
-	str q0, [x0, #32]
-	ldr q0, [x1, #48]
-	ldr q1, [x0, #48]
-	eor v0.16b, v0.16b, v1.16b
-	str q0, [x0, #48]
-	ldr q0, [x1, #64]
-	ldr q1, [x0, #64]
-	eor v0.16b, v0.16b, v1.16b
-	str q0, [x0, #64]
-	ldr q0, [x1, #80]
-	ldr q1, [x0, #80]
-	eor v0.16b, v0.16b, v1.16b
-	str q0, [x0, #80]
-	ldr q0, [x1, #96]
-	ldr q1, [x0, #96]
-	eor v0.16b, v0.16b, v1.16b
-	str q0, [x0, #96]
-	ldr q0, [x1, #112]
-	ldr q1, [x0, #112]
-	eor v0.16b, v0.16b, v1.16b
-	str q0, [x0, #112]
-	ldr q0, [x1, #128]
-	ldr q1, [x0, #128]
-	eor v0.16b, v0.16b, v1.16b
-	str q0, [x0, #128]
-	ldr q0, [x1, #144]
-	ldr q1, [x0, #144]
-	eor v0.16b, v0.16b, v1.16b
-	str q0, [x0, #144]
-	ldr q0, [x1, #160]
-	ldr q1, [x0, #160]
-	eor v0.16b, v0.16b, v1.16b
-	str q0, [x0, #160]
-	ldr q0, [x1, #176]
-	ldr q1, [x0, #176]
-	eor v0.16b, v0.16b, v1.16b
-	str q0, [x0, #176]
-	ldr q0, [x1, #192]
-	ldr q1, [x0, #192]
-	eor v0.16b, v0.16b, v1.16b
-	str q0, [x0, #192]
-	ldr q0, [x1, #208]
-	ldr q1, [x0, #208]
-	eor v0.16b, v0.16b, v1.16b
-	str q0, [x0, #208]
-	ldr q0, [x1, #224]
-	ldr q1, [x0, #224]
-	eor v0.16b, v0.16b, v1.16b
-	str q0, [x0, #224]
-	ldr q0, [x1, #240]
-	ldr q1, [x0, #240]
-	eor v0.16b, v0.16b, v1.16b
-	str q0, [x0, #240]
-	ldr q0, [x1, #256]
-	ldr q1, [x0, #256]
-	eor v0.16b, v0.16b, v1.16b
-	str q0, [x0, #256]
-	ldr q0, [x1, #272]
-	ldr q1, [x0, #272]
-	eor v0.16b, v0.16b, v1.16b
-	str q0, [x0, #272]
-	ldr q0, [x1, #288]
-	ldr q1, [x0, #288]
-	eor v0.16b, v0.16b, v1.16b
-	str q0, [x0, #288]
-	ldr q0, [x1, #304]
-	ldr q1, [x0, #304]
-	eor v0.16b, v0.16b, v1.16b
-	str q0, [x0, #304]
-	ldr q0, [x1, #320]
-	ldr q1, [x0, #320]
-	eor v0.16b, v0.16b, v1.16b
-	str q0, [x0, #320]
-	ldr q0, [x1, #336]
-	ldr q1, [x0, #336]
-	eor v0.16b, v0.16b, v1.16b
-	str q0, [x0, #336]
-	ldr q0, [x1, #352]
-	ldr q1, [x0, #352]
-	eor v0.16b, v0.16b, v1.16b
-	str q0, [x0, #352]
-	ldr q0, [x1, #368]
-	ldr q1, [x0, #368]
-	eor v0.16b, v0.16b, v1.16b
-	str q0, [x0, #368]
-	ldr q0, [x1, #384]
-	ldr q1, [x0, #384]
-	eor v0.16b, v0.16b, v1.16b
-	str q0, [x0, #384]
-	ldr q0, [x1, #400]
-	ldr q1, [x0, #400]
-	eor v0.16b, v0.16b, v1.16b
-	str q0, [x0, #400]
-	ldr q0, [x1, #416]
-	ldr q1, [x0, #416]
-	eor v0.16b, v0.16b, v1.16b
-	str q0, [x0, #416]
-	ldr q0, [x1, #432]
-	ldr q1, [x0, #432]
-	eor v0.16b, v0.16b, v1.16b
-	str q0, [x0, #432]
-	ldr q0, [x1, #448]
-	ldr q1, [x0, #448]
-	eor v0.16b, v0.16b, v1.16b
-	str q0, [x0, #448]
-	ldr q0, [x1, #464]
-	ldr q1, [x0, #464]
-	eor v0.16b, v0.16b, v1.16b
-	str q0, [x0, #464]
-	ldr q0, [x1, #480]
-	ldr q1, [x0, #480]
-	eor v0.16b, v0.16b, v1.16b
-	str q0, [x0, #480]
-	ldr q0, [x1, #496]
-	ldr q1, [x0, #496]
-	eor v0.16b, v0.16b, v1.16b
-	str q0, [x0, #496]
-	ldr q0, [x1, #512]
-	ldr q1, [x0, #512]
-	eor v0.16b, v0.16b, v1.16b
-	str q0, [x0, #512]
-	ldr q0, [x1, #528]
-	ldr q1, [x0, #528]
-	eor v0.16b, v0.16b, v1.16b
-	str q0, [x0, #528]
-	ldr q0, [x1, #544]
-	ldr q1, [x0, #544]
-	eor v0.16b, v0.16b, v1.16b
-	str q0, [x0, #544]
-	ldr q0, [x1, #560]
-	ldr q1, [x0, #560]
-	eor v0.16b, v0.16b, v1.16b
-	str q0, [x0, #560]
-	ldr q0, [x1, #576]
-	ldr q1, [x0, #576]
-	eor v0.16b, v0.16b, v1.16b
-	str q0, [x0, #576]
-	ldr q0, [x1, #592]
-	ldr q1, [x0, #592]
-	eor v0.16b, v0.16b, v1.16b
-	str q0, [x0, #592]
-	ldr q0, [x1, #608]
-	ldr q1, [x0, #608]
-	eor v0.16b, v0.16b, v1.16b
-	str q0, [x0, #608]
-	ldr q0, [x1, #624]
-	ldr q1, [x0, #624]
-	eor v0.16b, v0.16b, v1.16b
-	str q0, [x0, #624]
-	ldr q0, [x1, #640]
-	ldr q1, [x0, #640]
-	eor v0.16b, v0.16b, v1.16b
-	str q0, [x0, #640]
-	ldr q0, [x1, #656]
-	ldr q1, [x0, #656]
-	eor v0.16b, v0.16b, v1.16b
-	str q0, [x0, #656]
-	ldr q0, [x1, #672]
-	ldr q1, [x0, #672]
-	eor v0.16b, v0.16b, v1.16b
-	str q0, [x0, #672]
-	ldr q0, [x1, #688]
-	ldr q1, [x0, #688]
-	eor v0.16b, v0.16b, v1.16b
-	str q0, [x0, #688]
-	ldr q0, [x1, #704]
-	ldr q1, [x0, #704]
-	eor v0.16b, v0.16b, v1.16b
-	str q0, [x0, #704]
-	ldr q0, [x1, #720]
-	ldr q1, [x0, #720]
-	eor v0.16b, v0.16b, v1.16b
-	str q0, [x0, #720]
-	ldr q0, [x1, #736]
-	ldr q1, [x0, #736]
-	eor v0.16b, v0.16b, v1.16b
-	str q0, [x0, #736]
-	ldr q0, [x1, #752]
-	ldr q1, [x0, #752]
-	eor v0.16b, v0.16b, v1.16b
-	str q0, [x0, #752]
-	ldr q0, [x1, #768]
-	ldr q1, [x0, #768]
-	eor v0.16b, v0.16b, v1.16b
-	str q0, [x0, #768]
-	ldr q0, [x1, #784]
-	ldr q1, [x0, #784]
-	eor v0.16b, v0.16b, v1.16b
-	str q0, [x0, #784]
-	ldr q0, [x1, #800]
-	ldr q1, [x0, #800]
-	eor v0.16b, v0.16b, v1.16b
-	str q0, [x0, #800]
-	ldr q0, [x1, #816]
-	ldr q1, [x0, #816]
-	eor v0.16b, v0.16b, v1.16b
-	str q0, [x0, #816]
-	ldr q0, [x1, #832]
-	ldr q1, [x0, #832]
-	eor v0.16b, v0.16b, v1.16b
-	str q0, [x0, #832]
-	ldr q0, [x1, #848]
-	ldr q1, [x0, #848]
-	eor v0.16b, v0.16b, v1.16b
-	str q0, [x0, #848]
-	ldr q0, [x1, #864]
-	ldr q1, [x0, #864]
-	eor v0.16b, v0.16b, v1.16b
-	str q0, [x0, #864]
-	ldr q0, [x1, #880]
-	ldr q1, [x0, #880]
-	eor v0.16b, v0.16b, v1.16b
-	str q0, [x0, #880]
-	ldr q0, [x1, #896]
-	ldr q1, [x0, #896]
-	eor v0.16b, v0.16b, v1.16b
-	str q0, [x0, #896]
-	ldr q0, [x1, #912]
-	ldr q1, [x0, #912]
-	eor v0.16b, v0.16b, v1.16b
-	str q0, [x0, #912]
-	ldr q0, [x1, #928]
-	ldr q1, [x0, #928]
-	eor v0.16b, v0.16b, v1.16b
-	str q0, [x0, #928]
-	ldr q0, [x1, #944]
-	ldr q1, [x0, #944]
-	eor v0.16b, v0.16b, v1.16b
-	str q0, [x0, #944]
-	ldr q0, [x1, #960]
-	ldr q1, [x0, #960]
-	eor v0.16b, v0.16b, v1.16b
-	str q0, [x0, #960]
-	ldr q0, [x1, #976]
-	ldr q1, [x0, #976]
-	eor v0.16b, v0.16b, v1.16b
-	str q0, [x0, #976]
-	ldr q0, [x1, #992]
-	ldr q1, [x0, #992]
-	eor v0.16b, v0.16b, v1.16b
-	str q0, [x0, #992]
-	ldr q0, [x1, #1008]
-	ldr q1, [x0, #1008]
-	eor v0.16b, v0.16b, v1.16b
-	str q0, [x0, #1008]
-	b 228f
-227:
-	ldr q0, [x1, #0]
-	str q0, [x0, #0]
-	ldr q0, [x1, #16]
-	str q0, [x0, #16]
-	ldr q0, [x1, #32]
-	str q0, [x0, #32]
-	ldr q0, [x1, #48]
-	str q0, [x0, #48]
-	ldr q0, [x1, #64]
-	str q0, [x0, #64]
-	ldr q0, [x1, #80]
-	str q0, [x0, #80]
-	ldr q0, [x1, #96]
-	str q0, [x0, #96]
-	ldr q0, [x1, #112]
-	str q0, [x0, #112]
-	ldr q0, [x1, #128]
-	str q0, [x0, #128]
-	ldr q0, [x1, #144]
-	str q0, [x0, #144]
-	ldr q0, [x1, #160]
-	str q0, [x0, #160]
-	ldr q0, [x1, #176]
-	str q0, [x0, #176]
-	ldr q0, [x1, #192]
-	str q0, [x0, #192]
-	ldr q0, [x1, #208]
-	str q0, [x0, #208]
-	ldr q0, [x1, #224]
-	str q0, [x0, #224]
-	ldr q0, [x1, #240]
-	str q0, [x0, #240]
-	ldr q0, [x1, #256]
-	str q0, [x0, #256]
-	ldr q0, [x1, #272]
-	str q0, [x0, #272]
-	ldr q0, [x1, #288]
-	str q0, [x0, #288]
-	ldr q0, [x1, #304]
-	str q0, [x0, #304]
-	ldr q0, [x1, #320]
-	str q0, [x0, #320]
-	ldr q0, [x1, #336]
-	str q0, [x0, #336]
-	ldr q0, [x1, #352]
-	str q0, [x0, #352]
-	ldr q0, [x1, #368]
-	str q0, [x0, #368]
-	ldr q0, [x1, #384]
-	str q0, [x0, #384]
-	ldr q0, [x1, #400]
-	str q0, [x0, #400]
-	ldr q0, [x1, #416]
-	str q0, [x0, #416]
-	ldr q0, [x1, #432]
-	str q0, [x0, #432]
-	ldr q0, [x1, #448]
-	str q0, [x0, #448]
-	ldr q0, [x1, #464]
-	str q0, [x0, #464]
-	ldr q0, [x1, #480]
-	str q0, [x0, #480]
-	ldr q0, [x1, #496]
-	str q0, [x0, #496]
-	ldr q0, [x1, #512]
-	str q0, [x0, #512]
-	ldr q0, [x1, #528]
-	str q0, [x0, #528]
-	ldr q0, [x1, #544]
-	str q0, [x0, #544]
-	ldr q0, [x1, #560]
-	str q0, [x0, #560]
-	ldr q0, [x1, #576]
-	str q0, [x0, #576]
-	ldr q0, [x1, #592]
-	str q0, [x0, #592]
-	ldr q0, [x1, #608]
-	str q0, [x0, #608]
-	ldr q0, [x1, #624]
-	str q0, [x0, #624]
-	ldr q0, [x1, #640]
-	str q0, [x0, #640]
-	ldr q0, [x1, #656]
-	str q0, [x0, #656]
-	ldr q0, [x1, #672]
-	str q0, [x0, #672]
-	ldr q0, [x1, #688]
-	str q0, [x0, #688]
-	ldr q0, [x1, #704]
-	str q0, [x0, #704]
-	ldr q0, [x1, #720]
-	str q0, [x0, #720]
-	ldr q0, [x1, #736]
-	str q0, [x0, #736]
-	ldr q0, [x1, #752]
-	str q0, [x0, #752]
-	ldr q0, [x1, #768]
-	str q0, [x0, #768]
-	ldr q0, [x1, #784]
-	str q0, [x0, #784]
-	ldr q0, [x1, #800]
-	str q0, [x0, #800]
-	ldr q0, [x1, #816]
-	str q0, [x0, #816]
-	ldr q0, [x1, #832]
-	str q0, [x0, #832]
-	ldr q0, [x1, #848]
-	str q0, [x0, #848]
-	ldr q0, [x1, #864]
-	str q0, [x0, #864]
-	ldr q0, [x1, #880]
-	str q0, [x0, #880]
-	ldr q0, [x1, #896]
-	str q0, [x0, #896]
-	ldr q0, [x1, #912]
-	str q0, [x0, #912]
-	ldr q0, [x1, #928]
-	str q0, [x0, #928]
-	ldr q0, [x1, #944]
-	str q0, [x0, #944]
-	ldr q0, [x1, #960]
-	str q0, [x0, #960]
-	ldr q0, [x1, #976]
-	str q0, [x0, #976]
-	ldr q0, [x1, #992]
-	str q0, [x0, #992]
-	ldr q0, [x1, #1008]
-	str q0, [x0, #1008]
-228:
 	add x23, x23, #1
 	add x15, x23, #0
 	subs x15, x23, x21
@@ -1613,26 +1146,7 @@ vg_argon2:
 	mul x8, x8, x20
 	add x8, x8, x3
 	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
-	add x8, x8, x8
-	add x15, x8, #0
+	lsl x8, x8, #10
 	add x8, x8, x4
 	add x15, x8, #0
 	add x1, x8, #0
@@ -1718,8 +1232,28 @@ vg_argon2:
 	movz x17, #0, lsl #0
 	movi v0.2d, #0
 	movi v1.2d, #0
+	movi v2.2d, #0
+	movi v3.2d, #0
+	movi v4.2d, #0
+	movi v5.2d, #0
+	movi v6.2d, #0
+	movi v7.2d, #0
 	movi v16.2d, #0
 	movi v17.2d, #0
+	movi v18.2d, #0
+	movi v19.2d, #0
+	movi v20.2d, #0
+	movi v21.2d, #0
+	movi v22.2d, #0
+	movi v23.2d, #0
+	movi v24.2d, #0
+	movi v25.2d, #0
+	movi v26.2d, #0
+	movi v27.2d, #0
+	movi v28.2d, #0
+	movi v29.2d, #0
+	movi v30.2d, #0
+	movi v31.2d, #0
 	tst x1, x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #496

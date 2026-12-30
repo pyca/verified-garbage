@@ -9,7 +9,6 @@ import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
 import VerifiedGarbage.Proof.Framework.AddrArith
 public import VerifiedGarbage.Proof.Argon2.AArch64.DivideStep
-public import VerifiedGarbage.Proof.Argon2.AArch64.Initialize
 import VerifiedGarbage.Proof.Argon2.AArch64.Compress
 import VerifiedGarbage.Proof.Argon2.AArch64.ReferenceCount
 public import VerifiedGarbage.Proof.Argon2.FinalReduction
@@ -34,7 +33,60 @@ Each pass XORs eight words at the advancing pointers `x0` and `x1` and counts
 namespace VG.Proof.Argon2.AArch64.ReduceBlock
 
 open VG VG.AArch64 VG.Spec.Argon2
-open VG.Proof.Argon2.AArch64.FillWrite (result result_get frame_extend source_read old_read)
+
+/-- Registers preserved by the loop. -/
+def CopyKeeps (s t : State) : Prop :=
+  (∀ r, r ≠ .x8 → r ≠ .x13 → r ≠ .x14 → r ≠ .x15 → t.gpr r = s.gpr r) ∧
+    t.rd = s.rd ∧ t.wr = s.wr
+
+/-- A prefix of the output block has been written. -/
+def Written (m : Mem) (out : Addr) (r : Block) (n : Nat) : Prop :=
+  ∀ i : Fin 128, i.val < n → m.readW (off out (8 * i.val)) 64 = r[i]
+
+theorem written_step {m : Mem} {out : Addr} {r : Block} {n : Nat}
+    (hn : n < 128) (h : Written m out r n) :
+    Written (m.writeW (off out (8 * n)) r[n]) out r (n + 1) := by
+  intro i hi
+  by_cases he : i.val = n
+  · subst n
+    exact Mem.readW_writeW_self64 _ _ _
+  · rw [Mem.readW_writeW_sep (Offset.sep out (by omega_using [he]) (by omega_using []) (by omega_using [hn])) (by decide)]
+    exact h i (by omega_using [hi, he])
+
+theorem written_block {m : Mem} {out : Addr} {r : Block} (h : Written m out r (2 * 64)) :
+    blockAt m out = r := by
+  apply Vector.ext
+  intro i hi
+  have he := h ⟨i, hi⟩ hi
+  rw [← blockAt_get m out ⟨i, hi⟩] at he
+  exact he
+
+theorem frame_extend {m m' : Mem} {dest : Addr} {n k : Nat}
+    (hf : Frame [⟨dest, 8 * n⟩] m m') (h : n ≤ k) : Frame [⟨dest, 8 * k⟩] m m' := by
+  apply hf.sub
+  intro r hr
+  simp only [List.mem_singleton] at hr
+  subst r
+  exact ⟨_, by simp, Region.sub_prefix (Nat.mul_le_mul_left 8 h)⟩
+
+theorem source_read {m m' : Mem} {src dest : Addr} {n : Nat}
+    (hf : Frame [⟨dest, 8 * n⟩] m m') (hn : n ≤ 128)
+    (hd : (⟨src, 1024⟩ : Region).Disjoint ⟨dest, 1024⟩) (i : Fin 128) :
+    m'.readW (off src (8 * i.val)) 64 = m.readW (off src (8 * i.val)) 64 := by
+  have full := frame_extend hf hn
+  exact full.readW (r := ⟨src, 1024⟩)
+    (Offset.contains_base src (by omega_using []) (by omega_using []))
+    (by intro r hr; simp only [List.mem_singleton] at hr; subst r; exact hd) (by decide)
+
+theorem old_read {m m' : Mem} {dest : Addr} {n k : Nat}
+    (hf : Frame [⟨dest, 8 * n⟩] m m') (hk : n ≤ k) (hk' : k < 128) :
+    m'.readW (off dest (8 * k)) 64 = m.readW (off dest (8 * k)) 64 :=
+  hf.readW (r := ⟨off dest (8 * k), 8⟩) (Region.contains_self _ _)
+    (by
+      intro r hr
+      simp only [List.mem_singleton] at hr
+      subst r
+      exact Offset.disjoint_base dest (by omega_using [hk]) (by omega_using [hk'])) (by decide)
 
 theorem word_ok (s : State) (i : Nat) (hi : i < 8)
     (hr : InRegions (s.rd ++ s.wr) (off (s.gpr .x1) (8 * i)) 8)
@@ -57,8 +109,8 @@ theorem word_ok (s : State) (i : Nat) (hi : i < 8)
   intro r h8 h13
   simp only [h8, h13, ite_false]
 
-/-- The XOR of the two blocks, as `FillWrite` writes it on later passes. -/
-abbrev R (m : Mem) (src dest : Addr) : Block := result true m src dest
+/-- The XOR of the two blocks. -/
+abbrev R (m : Mem) (src dest : Addr) : Block := xorBlock (blockAt m src) (blockAt m dest)
 
 /-- The words of one pass: `n` words at the pointers of pass `j`. -/
 theorem words_ok (m₀ : Mem) (dest src : Addr) (j : Nat) (hj : j < 16) (s : State)
@@ -102,9 +154,8 @@ theorem words_ok (m₀ : Mem) (dest src : Addr) (j : Nat) (hj : j < 16) (s : Sta
     rintro u ⟨mem, regs', rd', wr', mx'⟩
     have v : t.mem.readW (off (t.gpr .x1) (8 * n)) 64 ^^^ t.mem.readW (off (t.gpr .x0) (8 * n)) 64 =
         (R m₀ src dest)[(⟨8 * j + n, k⟩ : Fin 128)] := by
-      rw [R, result_get, src', dest', source_read frameT (by omega_using [hj, hn]) hd ⟨8 * j + n, k⟩,
+      rw [R, xorBlock_get, blockAt_get, blockAt_get, src', dest', source_read frameT (by omega_using [hj, hn]) hd ⟨8 * j + n, k⟩,
         old_read frameT (Nat.le_refl _) k]
-      rfl
     refine ⟨?_, ?_, fun r h8 h13 => (regs' r h8 h13).trans (regs r h8 h13),
       rd'.trans rd, wr'.trans wr, mx'.trans mx⟩
     · rw [mem, v, dest']
@@ -225,7 +276,7 @@ theorem code_ok (s : State)
     (separate : (⟨s.gpr .x1, 1024⟩ : Region).Disjoint ⟨s.gpr .x0, 1024⟩) :
     WP isa Impl.Argon2.AArch64.ReduceBlock.code s fun t =>
       blockAt t.mem (s.gpr .x0) = xorBlock (blockAt s.mem (s.gpr .x0)) (blockAt s.mem (s.gpr .x1)) ∧
-      Frame [⟨s.gpr .x0, 1024⟩] s.mem t.mem ∧ FillWrite.CopyKeeps s t ∧ t.sp = s.sp := by
+      Frame [⟨s.gpr .x0, 1024⟩] s.mem t.mem ∧ CopyKeeps s t ∧ t.sp = s.sp := by
   unfold Impl.Argon2.AArch64.ReduceBlock.code
   refine WP.seq ((setup_ok s).mono ?_)
   intro a ha
@@ -234,7 +285,7 @@ theorem code_ok (s : State)
   refine (restore_ok b).mono ?_
   rintro t ⟨dst, sr, regs, mem, rd, wr, sp⟩
   refine ⟨?_, ?_, ⟨?_, rd.trans hb.rd, wr.trans hb.wr⟩, sp.trans hb.sp⟩
-  · rw [mem, written_block hb.written, R, FillWrite.result]
+  · rw [mem, written_block hb.written, R]
     exact Proof.Argon2.xorBlock_comm _ _
   · rw [mem]; exact hb.frame
   · intro r h8 h13 h14 _
