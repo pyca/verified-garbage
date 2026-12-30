@@ -8,9 +8,8 @@ public import VerifiedGarbage.Impl.Ecdsa.P384.PPC64LEComb
 public import VerifiedGarbage.Proof.Ecdsa.PPC64LE.LadPow
 public import VerifiedGarbage.Proof.Ecdsa.PPC64LE.Stages
 import VerifiedGarbage.Proof.Ecdsa.PPC64LE.P384
-public import VerifiedGarbage.Proof.P384.HComb6
-import VerifiedGarbage.Proof.Weierstrass.HambSafeTwo
-import VerifiedGarbage.Proof.Weierstrass.HambFinal
+public import VerifiedGarbage.Proof.P384.HComb64
+import VerifiedGarbage.Proof.Weierstrass.HambSafeS
 import VerifiedGarbage.Proof.Weierstrass.TCombWords
 import VerifiedGarbage.Proof.Weierstrass.Env
 import VerifiedGarbage.Proof.Weierstrass.BytesLen
@@ -25,9 +24,8 @@ The configuration the proof of the comb with XYZZ formulas takes
 fifth table of bits), and the comb as the generator (`GeneratorPost`) of the
 signature's and the public key's stages, from `k` in `K`
 (`comb_generator_ok`), and of the verification's, from `u` in `XM`
-(`comb_gen_ok`), from the table's words in memory, for `k < 2^384`: the
-comb's last addition is of distinct points but for `k mod n` one of `717`
-and `n - 717` (`safe62`), the scalars it sets after it.
+(`comb_gen_ok`), from the table's words in memory, for `k < 2^384`: every
+addition of the comb is of distinct points (`Proof.P384.hcomb64Safe`).
 -/
 
 @[expose] public section
@@ -58,7 +56,7 @@ theorem comb_layout : LayoutI p384Comb where
 
 set_option exponentiation.threshold 512 in
 theorem comb_config (hC : Law Spec.P384.curve) :
-    HConfigZ p384Comb Spec.P384.curve (ptN Spec.P384.curve Proof.P384.hcomb6P) hcomb6 2 p384.hbW where
+    HConfigZ p384Comb Spec.P384.curve (ptN Spec.P384.curve Proof.P384.hcomb64P) hcomb64 4 p384.hbW where
   e := {
     layout := comb_layout
     fieldK := rfl
@@ -66,7 +64,7 @@ theorem comb_config (hC : Law Spec.P384.curve) :
     modulus := modP p384_ok
     odd := p384_ok.p_odd
     unit := unitMod_pow_two p384_ok.p_odd _
-    hamb := Proof.P384.hcomb6Ok hC
+    hamb := Proof.P384.hcomb64Ok hC
     one_lt := Nat.mod_lt _ (by decide)
     one := toM_one (unitMod_pow_two p384_ok.p_odd _)
     w2 := by decide
@@ -89,14 +87,14 @@ theorem comb_config (hC : Law Spec.P384.curve) :
   t5D := by decide
 
 set_option exponentiation.threshold 512 in
-theorem comb_words_eq : tableWords p384Comb Spec.P384.curve hcomb6 = p384CombWords := by
+theorem comb_words_eq : tableWords p384Comb Spec.P384.curve hcomb64 = p384CombWords := by
   unfold p384CombWords
   rfl
 
 set_option exponentiation.threshold 512 in
-theorem comb_words_length : p384CombWords.length = 12288 := by
+theorem comb_words_length : p384CombWords.length = 6144 := by
   unfold p384CombWords
-  rw [tcombWords_length (H := 32) (J := 32) (by rfl) (by decide)]
+  rw [tcombWords_length (H := 32) (J := 16) (by rfl) (by decide)]
 
 theorem comb_writes_cover : ∀ w ∈ slW p384 [XM] ++ (p384.gAt, 24) :: (hPrepWf p384 ++
     [(p384.hbW, 64 * (p384.n + 1))] ++ ladWx p384Comb.L ++ slW p384 [RY] ++
@@ -104,40 +102,19 @@ theorem comb_writes_cover : ∀ w ∈ slW p384 [XM] ++ (p384.gAt, 24) :: (hPrepW
     ∃ v ∈ ladWp (ladderAt p384 GX GY) ++ genX p384, v.1 ≤ w.1 ∧ w.1 + w.2 ≤ v.1 + v.2 := by decide
 
 set_option exponentiation.threshold 512 in
-/-- `[k]G` for the scalars the comb sets after it. -/
-theorem comb_fix (hC : Law Spec.P384.curve) : ∀ f ∈ p384CombFix, 0 < f.1 ∧ f.1 < 2 ^ (64 * p384.n) ∧
-    mul f.1 (G p384.C) = ptN p384.C (f.2.1, f.2.2) := by
-  intro f hf
-  simp only [p384CombFix, List.mem_cons, List.not_mem_nil, or_false] at hf
-  obtain hT := Proof.P384.hcomb6Ok hC
-  rcases hf with rfl | rfl | rfl
-  · exact ⟨by decide, by decide, Proof.P384.mul717 hC⟩
-  · refine ⟨by decide, by decide, Eq.trans ?_ (Proof.P384.mul717 hC)⟩
-    exact (hamb_final_mod (N := 384) (k' := 717) hC hT.onP hT.dbl hT.ord (by decide) (by decide) (by decide)
-      (by decide) (Nat.add_mod_left _ _).symm).symm.trans
-      (hamb_final_mod (N := 384) (k' := 717) hC hT.onP hT.dbl hT.ord (by decide) (by decide) (by decide)
-        (by decide) rfl)
-  · exact ⟨by decide, by decide, Proof.P384.mulN717 hC⟩
-
-set_option exponentiation.threshold 512 in
-/-- Every mixed addition of the comb is of distinct points but for the
-scalars it sets after it. -/
-theorem comb_safe : ∀ k < 2 ^ (8 * p384.C.len), (∀ f ∈ p384CombFix, k ≠ f.1) →
-    HSafeZ p384.C (k % p384.C.n + p384.hC0 (p384Comb.w * 2 * p384Comb.J)) p384Comb.w 2 p384Comb.J True := by
-  intro k hk hf
-  simp only [p384CombFix, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq] at hf
-  obtain ⟨a1, a2, a3⟩ := hf
-  obtain hc0 : p384.hC0 (p384Comb.w * 2 * p384Comb.J) = (2 ^ (32 * 6 * 2) - 1 - p384.C.n) / 2 := by decide
-  obtain h := hsafeZ_of_bound (C := p384.C) (t := 6) (nc := 32) (k := k % p384.C.n) (by decide) (by decide)
-    (by decide) (by decide) (by decide) (Nat.mod_lt _ (by decide))
-  obtain hc0' : (2 ^ (32 * 6 * 2) - 1 - p384.C.n) / 2 = 694062309031186191973521007654973366310363626097168182086 :=
+/-- Every mixed addition of the comb is of distinct points. -/
+theorem comb_safe : ∀ k < 2 ^ (8 * p384.C.len), (∀ f ∈ ([] : List (Nat × Nat × Nat)), k ≠ f.1) →
+    HSafeZ p384.C (k % p384.C.n + p384.hC0 (p384Comb.w * 4 * p384Comb.J)) p384Comb.w 4 p384Comb.J True := by
+  intro k _ _
+  obtain hk : k % Spec.P384.curve.n < Spec.P384.curve.n := Nat.mod_lt _ (by decide)
+  obtain hc0 : p384.hC0 (p384Comb.w * 4 * p384Comb.J) = (2 ^ (16 * 6 * 4) - 1 - p384.C.n) / 2 := by decide
+  obtain h := hsafeZ_of_boundS (C := p384.C) (t := 6) (nc := 16) (st := 4) (k := k % p384.C.n) (by decide) (by decide)
+    (by decide) (by decide) (by decide) (by decide) hk
+  obtain hc0' : (2 ^ (16 * 6 * 4) - 1 - p384.C.n) / 2 = 694062309031186191973521007654973366310363626097168182086 :=
     by decide
-  rw [hc0' ] at h
+  rw [hc0'] at h
   rw [hc0, hc0']
-  refine fun _ => h ?_
-  exact safe62 (n := Spec.P384.curve.n) (c0 := 694062309031186191973521007654973366310363626097168182086)
-    (k1 := 717) (L := 8 * Spec.P384.curve.len) (by decide) (by decide) (by decide) (by decide)
-    (by decide) Proof.P384.hcomb6Lo Proof.P384.hcomb6Hi k hk a1 a2 a3
+  exact fun _ => h (Proof.P384.hcomb64Safe _ hk)
 
 theorem comb_src_apart : ∀ src < 45, PT < src → ∀ w ∈ ladWx p384Comb.L, ∀ i ∈ [src, ONEP],
     p384.sl i + 8 * p384.n ≤ w.1 ∨ w.1 + w.2 ≤ p384.sl i := by decide
@@ -151,17 +128,17 @@ theorem comb_gen_ok (hC : Law Spec.P384.curve) {s : State} {base : Addr}
     (hd : Region.Disjoint ⟨T, 8 * p384CombWords.length⟩ ⟨base, 8192⟩)
     {src k : Nat} (hsrc1 : PT < src) (hsrc2 : src < 45) (hk : sv p384 base s src = k)
     (hkl : k < 2 ^ (8 * Spec.P384.curve.len)) :
-    WP isa (p384.hGenZGS p384Comb 2 src [] p384CombFix) s (GeneratorPost p384 base k (G Spec.P384.curve) s) := by
+    WP isa (p384.hGenZGS p384Comb 4 src [] []) s (GeneratorPost p384 base k (G Spec.P384.curve) s) := by
   have eC : p384.C = Spec.P384.curve := rfl
-  have ht' : TableMem s T (tableWords p384Comb p384.C hcomb6) := by
+  have ht' : TableMem s T (tableWords p384Comb p384.C hcomb64) := by
     rw [eC, comb_words_eq]; exact ht
-  have hd' : Region.Disjoint ⟨T, 8 * (tableWords p384Comb p384.C hcomb6).length⟩ ⟨base, 8192⟩ := by
+  have hd' : Region.Disjoint ⟨T, 8 * (tableWords p384Comb p384.C hcomb64).length⟩ ⟨base, 8192⟩ := by
     rw [eC, comb_words_eq]; exact hd
-  obtain hT := Proof.P384.hcomb6Ok hC
+  obtain hT := Proof.P384.hcomb64Ok hC
   exact hGenZGS_ok p384_ok (comb_config hC) hC (by unfold AM3; decide)
     (HSafe.of_prime hC hT.onP hT.dbl hT.ord (by unfold AM3; decide) VG.Proof.P384.n_prime (by decide) (by decide)) rfl rfl rfl rfl rfl
     (fun w hw => comb_writes_cover w (List.mem_append_right _ hw))
-    (by decide) hsrc1 hsrc2 (comb_src_apart src hsrc2 hsrc1) (by decide) (by decide) (by decide) (comb_fix hC) comb_safe hw ht' sym hd'
+    (by decide) hsrc1 hsrc2 (comb_src_apart src hsrc2 hsrc1) (by decide) (by decide) (by decide) (by simp) comb_safe hw ht' sym hd'
     F'.zero (by unfold sv Cfg.mont; rw [F'.onep, Nat.one_mul]; rfl) F'.mn (ms := []) rfl hk
     (Nat.lt_of_lt_of_le hkl (by decide)) hkl
 
@@ -174,17 +151,17 @@ theorem comb_generator_ok (hC : Law Spec.P384.curve) {A : Args} {s₀ : State}
     (sym : s.syms p384Comb.tsym = T) (hd : Region.Disjoint ⟨T, 8 * p384CombWords.length⟩ ⟨base, 8192⟩) :
     WP isa mulGeneratorP384 s (GeneratorPost p384 base (kv p384 A s₀) (G Spec.P384.curve) s) := by
   have eC : p384.C = Spec.P384.curve := rfl
-  have ht' : TableMem s T (tableWords p384Comb p384.C hcomb6) := by
+  have ht' : TableMem s T (tableWords p384Comb p384.C hcomb64) := by
     rw [eC, comb_words_eq]; exact ht
-  have hd' : Region.Disjoint ⟨T, 8 * (tableWords p384Comb p384.C hcomb6).length⟩ ⟨base, 8192⟩ := by
+  have hd' : Region.Disjoint ⟨T, 8 * (tableWords p384Comb p384.C hcomb64).length⟩ ⟨base, 8192⟩ := by
     rw [eC, comb_words_eq]; exact hd
-  obtain hT := Proof.P384.hcomb6Ok hC
+  obtain hT := Proof.P384.hcomb64Ok hC
   obtain hkl : kv p384 A s₀ < 2 ^ (8 * Spec.P384.curve.len) :=
     Nat.lt_of_le_of_lt (Nat.shiftRight_le _ _) (ofBytes_bytesAt_lt _ _ _)
   exact hGenZGSFrom_ok p384_ok (comb_config hC) hC (by unfold AM3; decide)
     (HSafe.of_prime hC hT.onP hT.dbl hT.ord (by unfold AM3; decide) VG.Proof.P384.n_prime (by decide) (by decide))
     rfl rfl rfl rfl rfl comb_writes_cover (by decide) (by decide) (by decide) (by decide) (by decide)
-    (comb_src_apart XM (by decide) (by decide)) (by decide) (by decide) (by decide) (comb_fix hC) comb_safe
+    (comb_src_apart XM (by decide) (by decide)) (by decide) (by decide) (by decide) (by simp) comb_safe
     S.ws ht' sym hd' S.fixed.zero (by unfold sv Cfg.mont; rw [S.fixed.onep, Nat.one_mul]; rfl) S.fixed.mn
     (ms := []) rfl S.k (Nat.lt_of_lt_of_le hkl (by decide)) hkl
 
