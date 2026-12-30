@@ -768,7 +768,6 @@ theorem tabs_of (hc : MdHashTable.PPC64LE.Coh vs) (hc' : MdHashTable.PPC64LE.Coh
       Abi.tableHeld 64 s.mem (stackArg s 6) (FnTable.words isa s (MdHashTable.PPC64LE.tableOf w)) ∧
       Abi.tableHeld 64 s.mem (stackArg s 7) (FnTable.words isa s (MdHashTable.PPC64LE.tableOf w')) ∧
       Spec.MdHashTable.hashAt 64 s.mem (stackArg s 6) = some w.l.G ∧
-      s.mem.readW (stackArg s 6 + BitVec.ofNat 64 40) 64 = BitVec.ofNat 64 (MdHashTable.PPC64LE.idx w) ∧
       ∀ {D : Nat}, PreP D s → TabsOn (tabsOf vs gs w w') s := by
   obtain ⟨⟨T, hT, hh⟩, ⟨T', hT', hh'⟩, hpw⟩ := spec_tab h
   obtain ⟨w, hw, rfl⟩ := List.mem_map.mp hT
@@ -776,7 +775,7 @@ theorem tabs_of (hc : MdHashTable.PPC64LE.Coh vs) (hc' : MdHashTable.PPC64LE.Coh
   have hpH := hpw.sublist (List.sublist_append_left _ _)
   have hpG := hpw.sublist (List.sublist_append_right _ _)
   have hi := (MdHashTable.PPC64LE.held_tableOf hh).2.2.2
-  refine ⟨w, hw, w', hw', hh, hh', MdHashTable.PPC64LE.hashAt_tableOf hi, hi, fun P => ⟨?_, ?_⟩⟩
+  refine ⟨w, hw, w', hw', hh, hh', MdHashTable.PPC64LE.hashAt_tableOf hi, fun P => ⟨?_, ?_, hi⟩⟩
   · refine MdHashTable.PPC64LE.tabS_of (by decide) rfl (A := aR s) (by rw [P.hrd]; simp)
       (in_aR (by decide)) (in_aR_sub (by decide)) P.ka (P.sa.sub_left (sc_sub P)) (show tGR s ∈ s.rd by rw [P.hrd]; simp) P.ktg
       (P.stg.sub_left (sc_sub P)) hc' hpG hw' hh'
@@ -790,10 +789,10 @@ theorem code_correct (hc : MdHashTable.PPC64LE.Coh vs) (hc' : MdHashTable.PPC64L
     (h : (verSpec (MdHashTable.PPC64LE.tables vs) (MdHashTable.PPC64LE.tables gs)).pre s) :
     ∃ t s', Exec isa (verifyPrecomputed (MdHashTable.PPC64LE.fnsOf vs) (MdHashTable.PPC64LE.fns3 gs)) s t s' ∧
       abiPreserved s s' ∧ (verSpec (MdHashTable.PPC64LE.tables vs) (MdHashTable.PPC64LE.tables gs)).post s s' := by
-  obtain ⟨w, hw, w', hw', hh, hh', hH, hi, hT⟩ := tabs_of hc hc' h
+  obtain ⟨w, hw, w', hw', hh, hh', hH, hT⟩ := tabs_of hc hc' h
   have hG := MdHashTable.PPC64LE.hashAt_tableOf (MdHashTable.PPC64LE.held_tableOf hh').2.2.2
   have P := preP_of h hH
-  obtain ⟨Tg, T⟩ := hT P
+  obtain ⟨Tg, T, hi⟩ := hT P
   have hl : w.F.md.Link w.l.ok.SH w.iv w.l.G.len := w.l.len ▸ w.link
   obtain ⟨t, s', he, habi, hr⟩ := verify_ok P w.l.ok w.l.hash w.l.len w.l.valid w'.l.ok Tg w'.l.hash w'.l.len
     w'.l.valid T w.F.ok hl w.hN w.hB hi w.sh.1 w.sh.2.2
@@ -816,7 +815,7 @@ theorem code_constantTime (hc : MdHashTable.PPC64LE.Coh vs) (hc' : MdHashTable.P
       (verSpec (MdHashTable.PPC64LE.tables vs) (MdHashTable.PPC64LE.tables gs)).pub
       (verifyPrecomputed (MdHashTable.PPC64LE.fnsOf vs) (MdHashTable.PPC64LE.fns3 gs)) := by
   refine RelCT.constantTime (Q := fun _ _ => True) fun s₁ s₂ t₁ t₂ s₁' s₂' ⟨h₁, h₂, hp⟩ e₁ e₂ => ?_
-  obtain ⟨w, hw, w', hw', hh₁, hh₁', hH₁, hi₁, hT₁⟩ := tabs_of hc hc' h₁
+  obtain ⟨w, hw, w', hw', hh₁, hh₁', hH₁, hT₁⟩ := tabs_of hc hc' h₁
   obtain ⟨p, hsy, hiffH, hiffG⟩ := pubT_of hp
   have hh₂ := (hiffH _ (List.mem_map_of_mem hw)).mp hh₁
   have hh₂' := (hiffG _ (List.mem_map_of_mem hw')).mp hh₁'
@@ -831,7 +830,7 @@ theorem code_constantTime (hc : MdHashTable.PPC64LE.Coh vs) (hc' : MdHashTable.P
       (P₂.stg.sub_left (sc_sub P₂)) hc' (hpw₂.sublist (List.sublist_append_right _ _)) hw' hh₂',
     MdHashTable.PPC64LE.mdTabS_of (by decide) rfl (A := aR s₂) (by rw [P₂.hrd]; simp)
       (in_aR (by decide)) (in_aR_sub (by decide)) P₂.ka (P₂.sa.sub_left (sc_sub P₂)) (show tHR s₂ ∈ s₂.rd by rw [P₂.hrd]; simp) P₂.kth
-      (P₂.sth.sub_left (sc_sub P₂)) hc (hpw₂.sublist (List.sublist_append_left _ _)) hw hh₂⟩
+      (P₂.sth.sub_left (sc_sub P₂)) hc (hpw₂.sublist (List.sublist_append_left _ _)) hw hh₂, hi₂⟩
   have hn := MdHashTable.PPC64LE.mem_names hw
   have hn' := MdHashTable.PPC64LE.mem_names hw'
   have sH : ∀ {f}, f ∈ MdHashTable.PPC64LE.names vs → s₂.syms f = s₁.syms f := fun hf =>
@@ -840,11 +839,13 @@ theorem code_constantTime (hc : MdHashTable.PPC64LE.Coh vs) (hc' : MdHashTable.P
     (hsy _ (List.mem_append_right _ hf)).symm
   have hl : w.F.md.Link w.l.ok.SH w.iv w.l.G.len := w.l.len ▸ w.link
   have hk : ∀ {s}, PreP w.l.G.len s → 1 ≤ kk s := fun P => Nat.le_trans (by decide) P.k1
+  have hi8 : MdHashTable.PPC64LE.idx w < 8 :=
+    (by decide : ∀ i ∈ Impl.RsaPss.PPC64LE.idxs, i < 8) _ w.sh.1
   exact code_ct (Z := tabsOf vs gs w w') w.l.ok w.l.ct w.l.hash w.l.len w.l.valid w'.l.ok w'.l.ct w'.l.hash
-    w'.l.len w'.l.valid w.F.ok w.F.ct w.F.hcc w.F.hdc hl w.hN w.hB w.sh.1 w.sh.2.2 _ _ _ _ _ _
-    ⟨s₁, ⟨⟨⟨P₁, hT₁ P₁⟩, ⟨pubP_refl s₁, hk P₁⟩, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩, hi₁⟩,
-      ⟨⟨⟨P₂, T₂⟩, ⟨p, hk P₂⟩, p.args 7 (by decide) (by decide), sG hn'.1, sG hn'.2.1, sG hn'.2.2.1,
-        p.args 6 (by decide) (by decide), sH hn.1, sH hn.2.1, sH hn.2.2.1, sH hn.2.2.2.1, sH hn.2.2.2.2⟩, hi₂⟩⟩
+    w'.l.len w'.l.valid w.F.ok w.F.ct w.F.hcc w.F.hdc hl w.hN w.hB hi8 w.sh.2.2 _ _ _ _ _ _
+    ⟨s₁, ⟨⟨P₁, hT₁ P₁⟩, ⟨pubP_refl s₁, hk P₁⟩, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩,
+      ⟨⟨P₂, T₂⟩, ⟨p, hk P₂⟩, p.args 7 (by decide) (by decide), sG hn'.1, sG hn'.2.1, sG hn'.2.2.1,
+        p.args 6 (by decide) (by decide), sH hn.1, sH hn.2.1, sH hn.2.2.1, sH hn.2.2.2.1, sH hn.2.2.2.2⟩⟩
     e₁ e₂
 
 /-- `vg_rsa_pss_verify_precomputed` against its contract, for the tables of
