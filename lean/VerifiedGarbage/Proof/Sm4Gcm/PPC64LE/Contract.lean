@@ -10,7 +10,7 @@ public import VerifiedGarbage.Proof.Framework.PowLit
 Untrusted: everything here is checked by Lean. As AES-GCM's
 (`Proof/AesGcm/PPC64LE/Fn.lean`), for SM4-GCM's signatures, which have
 no number of rounds, with AES-GCM's working space of 288 bytes and SM4's of
-3264 (`sm4`), the argument after it. The artifacts'
+432 (`sm4`), the argument after it. The artifacts'
 contracts are the shared ones of `Spec/Sm4/Gcm/Contract.lean`, which imply
 these (`Verified.lean`). No stack is used.
 -/
@@ -28,7 +28,7 @@ open VG.Spec.Sm4.Gcm (KeyRepr ctxCiph)
 abbrev scrBytes : Nat := 288
 
 /-- SM4's working space's bytes. -/
-abbrev xBytes : Nat := 3264
+abbrev xBytes : Nat := 432
 
 /-- `vg_sm4_gcm_init(key = r3, ctx = r4, scratch = r5, sm4 = r6)`. -/
 def initPPC64LE : Contract isa where

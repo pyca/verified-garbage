@@ -20,1081 +20,155 @@ vg_sm4_serial:
 	lxvd2x 46, %r10, %r11
 	li %r11, 48
 	lxvd2x 47, %r10, %r11
-	lis %r12, 3855
-	ori %r12, %r12, 3855
-	li %r0, 768
-	lwbrx %r4, %r5, %r0
-	li %r0, 772
-	lwbrx %r6, %r5, %r0
-	li %r0, 776
-	lwbrx %r7, %r5, %r0
-	li %r0, 780
-	lwbrx %r8, %r5, %r0
-	or %r0, %r9, %r9
-	lwz %r9, 0(%r3)
-	add %r3, %r3, %r0
-	xor %r9, %r9, %r6
-	xor %r9, %r9, %r7
-	xor %r9, %r9, %r8
-	and %r10, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r10
-	mtvsrd 33, %r11
+	li %r11, 64
+	lxvd2x 35, %r10, %r11
+	li %r11, 80
+	lxvd2x 36, %r10, %r11
+	li %r11, 96
+	lxvd2x 37, %r10, %r11
+	li %r11, 112
+	lxvd2x 38, %r10, %r11
+	vspltisw %v7, -4
+	vspltisw %v8, 2
+	vspltisw %v9, 10
+	vspltisw %v10, -14
+	vspltisw %v11, -8
+	li %r11, 0
+	lxvd2x 32, %r5, %r11
+	li %r11, 0
+	lxvd2x 33, %r5, %r11
+	li %r11, 0
+	lxvd2x 34, %r5, %r11
+	li %r11, 0
+	lxvd2x 48, %r5, %r11
+	vperm %v17, %v0, %v1, %v4
+	vperm %v0, %v0, %v1, %v3
+	vperm %v1, %v2, %v16, %v4
+	vperm %v2, %v2, %v16, %v3
+	vperm %v16, %v17, %v1, %v5
+	xxlor 0, 48, 48
+	vperm %v16, %v0, %v2, %v5
+	xxlor 1, 48, 48
+	vperm %v16, %v17, %v1, %v6
+	xxlor 2, 48, 48
+	vperm %v16, %v0, %v2, %v6
+	xxlor 3, 48, 48
+	li %r11, 8
+20:
+	lwz %r10, 0(%r3)
+	add %r3, %r3, %r9
+	mtvsrd 49, %r10
+	vspltw %v17, %v17, 1
+	xxlxor 32, 49, 1
+	xxlxor 32, 32, 2
+	xxlxor 32, 32, 3
+	vrlw %v1, %v0, %v7
 	vperm %v0, %v12, %v12, %v0
 	vperm %v1, %v13, %v13, %v1
-	vxor %v0, %v0, %v1
+	xxlxor 32, 32, 33
 	vsbox %v0, %v0
-	mfvsrd %r9, 32
-	and %r10, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r10
-	mtvsrd 33, %r11
+	vrlw %v1, %v0, %v7
 	vperm %v0, %v14, %v14, %v0
 	vperm %v1, %v15, %v15, %v1
-	vxor %v0, %v0, %v1
-	mfvsrd %r9, 32
-	rlwinm %r10, %r9, 2, 0, 31
-	xor %r11, %r9, %r10
-	rlwinm %r10, %r9, 10, 0, 31
-	xor %r11, %r11, %r10
-	rlwinm %r10, %r9, 18, 0, 31
-	xor %r11, %r11, %r10
-	rlwinm %r10, %r9, 24, 0, 31
-	xor %r11, %r11, %r10
-	xor %r4, %r4, %r11
-	lwz %r9, 0(%r3)
-	add %r3, %r3, %r0
-	xor %r9, %r9, %r7
-	xor %r9, %r9, %r8
-	xor %r9, %r9, %r4
-	and %r10, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r10
-	mtvsrd 33, %r11
+	xxlxor 32, 32, 33
+	vrlw %v1, %v0, %v8
+	vrlw %v2, %v0, %v9
+	xxlxor 33, 33, 34
+	vrlw %v2, %v0, %v10
+	xxlxor 34, 34, 0
+	xxlxor 33, 33, 34
+	vrlw %v2, %v0, %v11
+	xxlxor 32, 32, 34
+	xxlxor 0, 32, 33
+	lwz %r10, 0(%r3)
+	add %r3, %r3, %r9
+	mtvsrd 49, %r10
+	vspltw %v17, %v17, 1
+	xxlxor 32, 49, 2
+	xxlxor 32, 32, 3
+	xxlxor 32, 32, 0
+	vrlw %v1, %v0, %v7
 	vperm %v0, %v12, %v12, %v0
 	vperm %v1, %v13, %v13, %v1
-	vxor %v0, %v0, %v1
+	xxlxor 32, 32, 33
 	vsbox %v0, %v0
-	mfvsrd %r9, 32
-	and %r10, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r10
-	mtvsrd 33, %r11
+	vrlw %v1, %v0, %v7
 	vperm %v0, %v14, %v14, %v0
 	vperm %v1, %v15, %v15, %v1
-	vxor %v0, %v0, %v1
-	mfvsrd %r9, 32
-	rlwinm %r10, %r9, 2, 0, 31
-	xor %r11, %r9, %r10
-	rlwinm %r10, %r9, 10, 0, 31
-	xor %r11, %r11, %r10
-	rlwinm %r10, %r9, 18, 0, 31
-	xor %r11, %r11, %r10
-	rlwinm %r10, %r9, 24, 0, 31
-	xor %r11, %r11, %r10
-	xor %r6, %r6, %r11
-	lwz %r9, 0(%r3)
-	add %r3, %r3, %r0
-	xor %r9, %r9, %r8
-	xor %r9, %r9, %r4
-	xor %r9, %r9, %r6
-	and %r10, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r10
-	mtvsrd 33, %r11
+	xxlxor 32, 32, 33
+	vrlw %v1, %v0, %v8
+	vrlw %v2, %v0, %v9
+	xxlxor 33, 33, 34
+	vrlw %v2, %v0, %v10
+	xxlxor 34, 34, 1
+	xxlxor 33, 33, 34
+	vrlw %v2, %v0, %v11
+	xxlxor 32, 32, 34
+	xxlxor 1, 32, 33
+	lwz %r10, 0(%r3)
+	add %r3, %r3, %r9
+	mtvsrd 49, %r10
+	vspltw %v17, %v17, 1
+	xxlxor 32, 49, 3
+	xxlxor 32, 32, 0
+	xxlxor 32, 32, 1
+	vrlw %v1, %v0, %v7
 	vperm %v0, %v12, %v12, %v0
 	vperm %v1, %v13, %v13, %v1
-	vxor %v0, %v0, %v1
+	xxlxor 32, 32, 33
 	vsbox %v0, %v0
-	mfvsrd %r9, 32
-	and %r10, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r10
-	mtvsrd 33, %r11
+	vrlw %v1, %v0, %v7
 	vperm %v0, %v14, %v14, %v0
 	vperm %v1, %v15, %v15, %v1
-	vxor %v0, %v0, %v1
-	mfvsrd %r9, 32
-	rlwinm %r10, %r9, 2, 0, 31
-	xor %r11, %r9, %r10
-	rlwinm %r10, %r9, 10, 0, 31
-	xor %r11, %r11, %r10
-	rlwinm %r10, %r9, 18, 0, 31
-	xor %r11, %r11, %r10
-	rlwinm %r10, %r9, 24, 0, 31
-	xor %r11, %r11, %r10
-	xor %r7, %r7, %r11
-	lwz %r9, 0(%r3)
-	add %r3, %r3, %r0
-	xor %r9, %r9, %r4
-	xor %r9, %r9, %r6
-	xor %r9, %r9, %r7
-	and %r10, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r10
-	mtvsrd 33, %r11
+	xxlxor 32, 32, 33
+	vrlw %v1, %v0, %v8
+	vrlw %v2, %v0, %v9
+	xxlxor 33, 33, 34
+	vrlw %v2, %v0, %v10
+	xxlxor 34, 34, 2
+	xxlxor 33, 33, 34
+	vrlw %v2, %v0, %v11
+	xxlxor 32, 32, 34
+	xxlxor 2, 32, 33
+	lwz %r10, 0(%r3)
+	add %r3, %r3, %r9
+	mtvsrd 49, %r10
+	vspltw %v17, %v17, 1
+	xxlxor 32, 49, 0
+	xxlxor 32, 32, 1
+	xxlxor 32, 32, 2
+	vrlw %v1, %v0, %v7
 	vperm %v0, %v12, %v12, %v0
 	vperm %v1, %v13, %v13, %v1
-	vxor %v0, %v0, %v1
+	xxlxor 32, 32, 33
 	vsbox %v0, %v0
-	mfvsrd %r9, 32
-	and %r10, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r10
-	mtvsrd 33, %r11
+	vrlw %v1, %v0, %v7
 	vperm %v0, %v14, %v14, %v0
 	vperm %v1, %v15, %v15, %v1
-	vxor %v0, %v0, %v1
-	mfvsrd %r9, 32
-	rlwinm %r10, %r9, 2, 0, 31
-	xor %r11, %r9, %r10
-	rlwinm %r10, %r9, 10, 0, 31
-	xor %r11, %r11, %r10
-	rlwinm %r10, %r9, 18, 0, 31
-	xor %r11, %r11, %r10
-	rlwinm %r10, %r9, 24, 0, 31
-	xor %r11, %r11, %r10
-	xor %r8, %r8, %r11
-	lwz %r9, 0(%r3)
-	add %r3, %r3, %r0
-	xor %r9, %r9, %r6
-	xor %r9, %r9, %r7
-	xor %r9, %r9, %r8
-	and %r10, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r10
-	mtvsrd 33, %r11
-	vperm %v0, %v12, %v12, %v0
-	vperm %v1, %v13, %v13, %v1
-	vxor %v0, %v0, %v1
-	vsbox %v0, %v0
-	mfvsrd %r9, 32
-	and %r10, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r10
-	mtvsrd 33, %r11
-	vperm %v0, %v14, %v14, %v0
-	vperm %v1, %v15, %v15, %v1
-	vxor %v0, %v0, %v1
-	mfvsrd %r9, 32
-	rlwinm %r10, %r9, 2, 0, 31
-	xor %r11, %r9, %r10
-	rlwinm %r10, %r9, 10, 0, 31
-	xor %r11, %r11, %r10
-	rlwinm %r10, %r9, 18, 0, 31
-	xor %r11, %r11, %r10
-	rlwinm %r10, %r9, 24, 0, 31
-	xor %r11, %r11, %r10
-	xor %r4, %r4, %r11
-	lwz %r9, 0(%r3)
-	add %r3, %r3, %r0
-	xor %r9, %r9, %r7
-	xor %r9, %r9, %r8
-	xor %r9, %r9, %r4
-	and %r10, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r10
-	mtvsrd 33, %r11
-	vperm %v0, %v12, %v12, %v0
-	vperm %v1, %v13, %v13, %v1
-	vxor %v0, %v0, %v1
-	vsbox %v0, %v0
-	mfvsrd %r9, 32
-	and %r10, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r10
-	mtvsrd 33, %r11
-	vperm %v0, %v14, %v14, %v0
-	vperm %v1, %v15, %v15, %v1
-	vxor %v0, %v0, %v1
-	mfvsrd %r9, 32
-	rlwinm %r10, %r9, 2, 0, 31
-	xor %r11, %r9, %r10
-	rlwinm %r10, %r9, 10, 0, 31
-	xor %r11, %r11, %r10
-	rlwinm %r10, %r9, 18, 0, 31
-	xor %r11, %r11, %r10
-	rlwinm %r10, %r9, 24, 0, 31
-	xor %r11, %r11, %r10
-	xor %r6, %r6, %r11
-	lwz %r9, 0(%r3)
-	add %r3, %r3, %r0
-	xor %r9, %r9, %r8
-	xor %r9, %r9, %r4
-	xor %r9, %r9, %r6
-	and %r10, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r10
-	mtvsrd 33, %r11
-	vperm %v0, %v12, %v12, %v0
-	vperm %v1, %v13, %v13, %v1
-	vxor %v0, %v0, %v1
-	vsbox %v0, %v0
-	mfvsrd %r9, 32
-	and %r10, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r10
-	mtvsrd 33, %r11
-	vperm %v0, %v14, %v14, %v0
-	vperm %v1, %v15, %v15, %v1
-	vxor %v0, %v0, %v1
-	mfvsrd %r9, 32
-	rlwinm %r10, %r9, 2, 0, 31
-	xor %r11, %r9, %r10
-	rlwinm %r10, %r9, 10, 0, 31
-	xor %r11, %r11, %r10
-	rlwinm %r10, %r9, 18, 0, 31
-	xor %r11, %r11, %r10
-	rlwinm %r10, %r9, 24, 0, 31
-	xor %r11, %r11, %r10
-	xor %r7, %r7, %r11
-	lwz %r9, 0(%r3)
-	add %r3, %r3, %r0
-	xor %r9, %r9, %r4
-	xor %r9, %r9, %r6
-	xor %r9, %r9, %r7
-	and %r10, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r10
-	mtvsrd 33, %r11
-	vperm %v0, %v12, %v12, %v0
-	vperm %v1, %v13, %v13, %v1
-	vxor %v0, %v0, %v1
-	vsbox %v0, %v0
-	mfvsrd %r9, 32
-	and %r10, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r10
-	mtvsrd 33, %r11
-	vperm %v0, %v14, %v14, %v0
-	vperm %v1, %v15, %v15, %v1
-	vxor %v0, %v0, %v1
-	mfvsrd %r9, 32
-	rlwinm %r10, %r9, 2, 0, 31
-	xor %r11, %r9, %r10
-	rlwinm %r10, %r9, 10, 0, 31
-	xor %r11, %r11, %r10
-	rlwinm %r10, %r9, 18, 0, 31
-	xor %r11, %r11, %r10
-	rlwinm %r10, %r9, 24, 0, 31
-	xor %r11, %r11, %r10
-	xor %r8, %r8, %r11
-	lwz %r9, 0(%r3)
-	add %r3, %r3, %r0
-	xor %r9, %r9, %r6
-	xor %r9, %r9, %r7
-	xor %r9, %r9, %r8
-	and %r10, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r10
-	mtvsrd 33, %r11
-	vperm %v0, %v12, %v12, %v0
-	vperm %v1, %v13, %v13, %v1
-	vxor %v0, %v0, %v1
-	vsbox %v0, %v0
-	mfvsrd %r9, 32
-	and %r10, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r10
-	mtvsrd 33, %r11
-	vperm %v0, %v14, %v14, %v0
-	vperm %v1, %v15, %v15, %v1
-	vxor %v0, %v0, %v1
-	mfvsrd %r9, 32
-	rlwinm %r10, %r9, 2, 0, 31
-	xor %r11, %r9, %r10
-	rlwinm %r10, %r9, 10, 0, 31
-	xor %r11, %r11, %r10
-	rlwinm %r10, %r9, 18, 0, 31
-	xor %r11, %r11, %r10
-	rlwinm %r10, %r9, 24, 0, 31
-	xor %r11, %r11, %r10
-	xor %r4, %r4, %r11
-	lwz %r9, 0(%r3)
-	add %r3, %r3, %r0
-	xor %r9, %r9, %r7
-	xor %r9, %r9, %r8
-	xor %r9, %r9, %r4
-	and %r10, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r10
-	mtvsrd 33, %r11
-	vperm %v0, %v12, %v12, %v0
-	vperm %v1, %v13, %v13, %v1
-	vxor %v0, %v0, %v1
-	vsbox %v0, %v0
-	mfvsrd %r9, 32
-	and %r10, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r10
-	mtvsrd 33, %r11
-	vperm %v0, %v14, %v14, %v0
-	vperm %v1, %v15, %v15, %v1
-	vxor %v0, %v0, %v1
-	mfvsrd %r9, 32
-	rlwinm %r10, %r9, 2, 0, 31
-	xor %r11, %r9, %r10
-	rlwinm %r10, %r9, 10, 0, 31
-	xor %r11, %r11, %r10
-	rlwinm %r10, %r9, 18, 0, 31
-	xor %r11, %r11, %r10
-	rlwinm %r10, %r9, 24, 0, 31
-	xor %r11, %r11, %r10
-	xor %r6, %r6, %r11
-	lwz %r9, 0(%r3)
-	add %r3, %r3, %r0
-	xor %r9, %r9, %r8
-	xor %r9, %r9, %r4
-	xor %r9, %r9, %r6
-	and %r10, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r10
-	mtvsrd 33, %r11
-	vperm %v0, %v12, %v12, %v0
-	vperm %v1, %v13, %v13, %v1
-	vxor %v0, %v0, %v1
-	vsbox %v0, %v0
-	mfvsrd %r9, 32
-	and %r10, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r10
-	mtvsrd 33, %r11
-	vperm %v0, %v14, %v14, %v0
-	vperm %v1, %v15, %v15, %v1
-	vxor %v0, %v0, %v1
-	mfvsrd %r9, 32
-	rlwinm %r10, %r9, 2, 0, 31
-	xor %r11, %r9, %r10
-	rlwinm %r10, %r9, 10, 0, 31
-	xor %r11, %r11, %r10
-	rlwinm %r10, %r9, 18, 0, 31
-	xor %r11, %r11, %r10
-	rlwinm %r10, %r9, 24, 0, 31
-	xor %r11, %r11, %r10
-	xor %r7, %r7, %r11
-	lwz %r9, 0(%r3)
-	add %r3, %r3, %r0
-	xor %r9, %r9, %r4
-	xor %r9, %r9, %r6
-	xor %r9, %r9, %r7
-	and %r10, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r10
-	mtvsrd 33, %r11
-	vperm %v0, %v12, %v12, %v0
-	vperm %v1, %v13, %v13, %v1
-	vxor %v0, %v0, %v1
-	vsbox %v0, %v0
-	mfvsrd %r9, 32
-	and %r10, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r10
-	mtvsrd 33, %r11
-	vperm %v0, %v14, %v14, %v0
-	vperm %v1, %v15, %v15, %v1
-	vxor %v0, %v0, %v1
-	mfvsrd %r9, 32
-	rlwinm %r10, %r9, 2, 0, 31
-	xor %r11, %r9, %r10
-	rlwinm %r10, %r9, 10, 0, 31
-	xor %r11, %r11, %r10
-	rlwinm %r10, %r9, 18, 0, 31
-	xor %r11, %r11, %r10
-	rlwinm %r10, %r9, 24, 0, 31
-	xor %r11, %r11, %r10
-	xor %r8, %r8, %r11
-	lwz %r9, 0(%r3)
-	add %r3, %r3, %r0
-	xor %r9, %r9, %r6
-	xor %r9, %r9, %r7
-	xor %r9, %r9, %r8
-	and %r10, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r10
-	mtvsrd 33, %r11
-	vperm %v0, %v12, %v12, %v0
-	vperm %v1, %v13, %v13, %v1
-	vxor %v0, %v0, %v1
-	vsbox %v0, %v0
-	mfvsrd %r9, 32
-	and %r10, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r10
-	mtvsrd 33, %r11
-	vperm %v0, %v14, %v14, %v0
-	vperm %v1, %v15, %v15, %v1
-	vxor %v0, %v0, %v1
-	mfvsrd %r9, 32
-	rlwinm %r10, %r9, 2, 0, 31
-	xor %r11, %r9, %r10
-	rlwinm %r10, %r9, 10, 0, 31
-	xor %r11, %r11, %r10
-	rlwinm %r10, %r9, 18, 0, 31
-	xor %r11, %r11, %r10
-	rlwinm %r10, %r9, 24, 0, 31
-	xor %r11, %r11, %r10
-	xor %r4, %r4, %r11
-	lwz %r9, 0(%r3)
-	add %r3, %r3, %r0
-	xor %r9, %r9, %r7
-	xor %r9, %r9, %r8
-	xor %r9, %r9, %r4
-	and %r10, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r10
-	mtvsrd 33, %r11
-	vperm %v0, %v12, %v12, %v0
-	vperm %v1, %v13, %v13, %v1
-	vxor %v0, %v0, %v1
-	vsbox %v0, %v0
-	mfvsrd %r9, 32
-	and %r10, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r10
-	mtvsrd 33, %r11
-	vperm %v0, %v14, %v14, %v0
-	vperm %v1, %v15, %v15, %v1
-	vxor %v0, %v0, %v1
-	mfvsrd %r9, 32
-	rlwinm %r10, %r9, 2, 0, 31
-	xor %r11, %r9, %r10
-	rlwinm %r10, %r9, 10, 0, 31
-	xor %r11, %r11, %r10
-	rlwinm %r10, %r9, 18, 0, 31
-	xor %r11, %r11, %r10
-	rlwinm %r10, %r9, 24, 0, 31
-	xor %r11, %r11, %r10
-	xor %r6, %r6, %r11
-	lwz %r9, 0(%r3)
-	add %r3, %r3, %r0
-	xor %r9, %r9, %r8
-	xor %r9, %r9, %r4
-	xor %r9, %r9, %r6
-	and %r10, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r10
-	mtvsrd 33, %r11
-	vperm %v0, %v12, %v12, %v0
-	vperm %v1, %v13, %v13, %v1
-	vxor %v0, %v0, %v1
-	vsbox %v0, %v0
-	mfvsrd %r9, 32
-	and %r10, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r10
-	mtvsrd 33, %r11
-	vperm %v0, %v14, %v14, %v0
-	vperm %v1, %v15, %v15, %v1
-	vxor %v0, %v0, %v1
-	mfvsrd %r9, 32
-	rlwinm %r10, %r9, 2, 0, 31
-	xor %r11, %r9, %r10
-	rlwinm %r10, %r9, 10, 0, 31
-	xor %r11, %r11, %r10
-	rlwinm %r10, %r9, 18, 0, 31
-	xor %r11, %r11, %r10
-	rlwinm %r10, %r9, 24, 0, 31
-	xor %r11, %r11, %r10
-	xor %r7, %r7, %r11
-	lwz %r9, 0(%r3)
-	add %r3, %r3, %r0
-	xor %r9, %r9, %r4
-	xor %r9, %r9, %r6
-	xor %r9, %r9, %r7
-	and %r10, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r10
-	mtvsrd 33, %r11
-	vperm %v0, %v12, %v12, %v0
-	vperm %v1, %v13, %v13, %v1
-	vxor %v0, %v0, %v1
-	vsbox %v0, %v0
-	mfvsrd %r9, 32
-	and %r10, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r10
-	mtvsrd 33, %r11
-	vperm %v0, %v14, %v14, %v0
-	vperm %v1, %v15, %v15, %v1
-	vxor %v0, %v0, %v1
-	mfvsrd %r9, 32
-	rlwinm %r10, %r9, 2, 0, 31
-	xor %r11, %r9, %r10
-	rlwinm %r10, %r9, 10, 0, 31
-	xor %r11, %r11, %r10
-	rlwinm %r10, %r9, 18, 0, 31
-	xor %r11, %r11, %r10
-	rlwinm %r10, %r9, 24, 0, 31
-	xor %r11, %r11, %r10
-	xor %r8, %r8, %r11
-	lwz %r9, 0(%r3)
-	add %r3, %r3, %r0
-	xor %r9, %r9, %r6
-	xor %r9, %r9, %r7
-	xor %r9, %r9, %r8
-	and %r10, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r10
-	mtvsrd 33, %r11
-	vperm %v0, %v12, %v12, %v0
-	vperm %v1, %v13, %v13, %v1
-	vxor %v0, %v0, %v1
-	vsbox %v0, %v0
-	mfvsrd %r9, 32
-	and %r10, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r10
-	mtvsrd 33, %r11
-	vperm %v0, %v14, %v14, %v0
-	vperm %v1, %v15, %v15, %v1
-	vxor %v0, %v0, %v1
-	mfvsrd %r9, 32
-	rlwinm %r10, %r9, 2, 0, 31
-	xor %r11, %r9, %r10
-	rlwinm %r10, %r9, 10, 0, 31
-	xor %r11, %r11, %r10
-	rlwinm %r10, %r9, 18, 0, 31
-	xor %r11, %r11, %r10
-	rlwinm %r10, %r9, 24, 0, 31
-	xor %r11, %r11, %r10
-	xor %r4, %r4, %r11
-	lwz %r9, 0(%r3)
-	add %r3, %r3, %r0
-	xor %r9, %r9, %r7
-	xor %r9, %r9, %r8
-	xor %r9, %r9, %r4
-	and %r10, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r10
-	mtvsrd 33, %r11
-	vperm %v0, %v12, %v12, %v0
-	vperm %v1, %v13, %v13, %v1
-	vxor %v0, %v0, %v1
-	vsbox %v0, %v0
-	mfvsrd %r9, 32
-	and %r10, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r10
-	mtvsrd 33, %r11
-	vperm %v0, %v14, %v14, %v0
-	vperm %v1, %v15, %v15, %v1
-	vxor %v0, %v0, %v1
-	mfvsrd %r9, 32
-	rlwinm %r10, %r9, 2, 0, 31
-	xor %r11, %r9, %r10
-	rlwinm %r10, %r9, 10, 0, 31
-	xor %r11, %r11, %r10
-	rlwinm %r10, %r9, 18, 0, 31
-	xor %r11, %r11, %r10
-	rlwinm %r10, %r9, 24, 0, 31
-	xor %r11, %r11, %r10
-	xor %r6, %r6, %r11
-	lwz %r9, 0(%r3)
-	add %r3, %r3, %r0
-	xor %r9, %r9, %r8
-	xor %r9, %r9, %r4
-	xor %r9, %r9, %r6
-	and %r10, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r10
-	mtvsrd 33, %r11
-	vperm %v0, %v12, %v12, %v0
-	vperm %v1, %v13, %v13, %v1
-	vxor %v0, %v0, %v1
-	vsbox %v0, %v0
-	mfvsrd %r9, 32
-	and %r10, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r10
-	mtvsrd 33, %r11
-	vperm %v0, %v14, %v14, %v0
-	vperm %v1, %v15, %v15, %v1
-	vxor %v0, %v0, %v1
-	mfvsrd %r9, 32
-	rlwinm %r10, %r9, 2, 0, 31
-	xor %r11, %r9, %r10
-	rlwinm %r10, %r9, 10, 0, 31
-	xor %r11, %r11, %r10
-	rlwinm %r10, %r9, 18, 0, 31
-	xor %r11, %r11, %r10
-	rlwinm %r10, %r9, 24, 0, 31
-	xor %r11, %r11, %r10
-	xor %r7, %r7, %r11
-	lwz %r9, 0(%r3)
-	add %r3, %r3, %r0
-	xor %r9, %r9, %r4
-	xor %r9, %r9, %r6
-	xor %r9, %r9, %r7
-	and %r10, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r10
-	mtvsrd 33, %r11
-	vperm %v0, %v12, %v12, %v0
-	vperm %v1, %v13, %v13, %v1
-	vxor %v0, %v0, %v1
-	vsbox %v0, %v0
-	mfvsrd %r9, 32
-	and %r10, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r10
-	mtvsrd 33, %r11
-	vperm %v0, %v14, %v14, %v0
-	vperm %v1, %v15, %v15, %v1
-	vxor %v0, %v0, %v1
-	mfvsrd %r9, 32
-	rlwinm %r10, %r9, 2, 0, 31
-	xor %r11, %r9, %r10
-	rlwinm %r10, %r9, 10, 0, 31
-	xor %r11, %r11, %r10
-	rlwinm %r10, %r9, 18, 0, 31
-	xor %r11, %r11, %r10
-	rlwinm %r10, %r9, 24, 0, 31
-	xor %r11, %r11, %r10
-	xor %r8, %r8, %r11
-	lwz %r9, 0(%r3)
-	add %r3, %r3, %r0
-	xor %r9, %r9, %r6
-	xor %r9, %r9, %r7
-	xor %r9, %r9, %r8
-	and %r10, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r10
-	mtvsrd 33, %r11
-	vperm %v0, %v12, %v12, %v0
-	vperm %v1, %v13, %v13, %v1
-	vxor %v0, %v0, %v1
-	vsbox %v0, %v0
-	mfvsrd %r9, 32
-	and %r10, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r10
-	mtvsrd 33, %r11
-	vperm %v0, %v14, %v14, %v0
-	vperm %v1, %v15, %v15, %v1
-	vxor %v0, %v0, %v1
-	mfvsrd %r9, 32
-	rlwinm %r10, %r9, 2, 0, 31
-	xor %r11, %r9, %r10
-	rlwinm %r10, %r9, 10, 0, 31
-	xor %r11, %r11, %r10
-	rlwinm %r10, %r9, 18, 0, 31
-	xor %r11, %r11, %r10
-	rlwinm %r10, %r9, 24, 0, 31
-	xor %r11, %r11, %r10
-	xor %r4, %r4, %r11
-	lwz %r9, 0(%r3)
-	add %r3, %r3, %r0
-	xor %r9, %r9, %r7
-	xor %r9, %r9, %r8
-	xor %r9, %r9, %r4
-	and %r10, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r10
-	mtvsrd 33, %r11
-	vperm %v0, %v12, %v12, %v0
-	vperm %v1, %v13, %v13, %v1
-	vxor %v0, %v0, %v1
-	vsbox %v0, %v0
-	mfvsrd %r9, 32
-	and %r10, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r10
-	mtvsrd 33, %r11
-	vperm %v0, %v14, %v14, %v0
-	vperm %v1, %v15, %v15, %v1
-	vxor %v0, %v0, %v1
-	mfvsrd %r9, 32
-	rlwinm %r10, %r9, 2, 0, 31
-	xor %r11, %r9, %r10
-	rlwinm %r10, %r9, 10, 0, 31
-	xor %r11, %r11, %r10
-	rlwinm %r10, %r9, 18, 0, 31
-	xor %r11, %r11, %r10
-	rlwinm %r10, %r9, 24, 0, 31
-	xor %r11, %r11, %r10
-	xor %r6, %r6, %r11
-	lwz %r9, 0(%r3)
-	add %r3, %r3, %r0
-	xor %r9, %r9, %r8
-	xor %r9, %r9, %r4
-	xor %r9, %r9, %r6
-	and %r10, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r10
-	mtvsrd 33, %r11
-	vperm %v0, %v12, %v12, %v0
-	vperm %v1, %v13, %v13, %v1
-	vxor %v0, %v0, %v1
-	vsbox %v0, %v0
-	mfvsrd %r9, 32
-	and %r10, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r10
-	mtvsrd 33, %r11
-	vperm %v0, %v14, %v14, %v0
-	vperm %v1, %v15, %v15, %v1
-	vxor %v0, %v0, %v1
-	mfvsrd %r9, 32
-	rlwinm %r10, %r9, 2, 0, 31
-	xor %r11, %r9, %r10
-	rlwinm %r10, %r9, 10, 0, 31
-	xor %r11, %r11, %r10
-	rlwinm %r10, %r9, 18, 0, 31
-	xor %r11, %r11, %r10
-	rlwinm %r10, %r9, 24, 0, 31
-	xor %r11, %r11, %r10
-	xor %r7, %r7, %r11
-	lwz %r9, 0(%r3)
-	add %r3, %r3, %r0
-	xor %r9, %r9, %r4
-	xor %r9, %r9, %r6
-	xor %r9, %r9, %r7
-	and %r10, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r10
-	mtvsrd 33, %r11
-	vperm %v0, %v12, %v12, %v0
-	vperm %v1, %v13, %v13, %v1
-	vxor %v0, %v0, %v1
-	vsbox %v0, %v0
-	mfvsrd %r9, 32
-	and %r10, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r10
-	mtvsrd 33, %r11
-	vperm %v0, %v14, %v14, %v0
-	vperm %v1, %v15, %v15, %v1
-	vxor %v0, %v0, %v1
-	mfvsrd %r9, 32
-	rlwinm %r10, %r9, 2, 0, 31
-	xor %r11, %r9, %r10
-	rlwinm %r10, %r9, 10, 0, 31
-	xor %r11, %r11, %r10
-	rlwinm %r10, %r9, 18, 0, 31
-	xor %r11, %r11, %r10
-	rlwinm %r10, %r9, 24, 0, 31
-	xor %r11, %r11, %r10
-	xor %r8, %r8, %r11
-	lwz %r9, 0(%r3)
-	add %r3, %r3, %r0
-	xor %r9, %r9, %r6
-	xor %r9, %r9, %r7
-	xor %r9, %r9, %r8
-	and %r10, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r10
-	mtvsrd 33, %r11
-	vperm %v0, %v12, %v12, %v0
-	vperm %v1, %v13, %v13, %v1
-	vxor %v0, %v0, %v1
-	vsbox %v0, %v0
-	mfvsrd %r9, 32
-	and %r10, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r10
-	mtvsrd 33, %r11
-	vperm %v0, %v14, %v14, %v0
-	vperm %v1, %v15, %v15, %v1
-	vxor %v0, %v0, %v1
-	mfvsrd %r9, 32
-	rlwinm %r10, %r9, 2, 0, 31
-	xor %r11, %r9, %r10
-	rlwinm %r10, %r9, 10, 0, 31
-	xor %r11, %r11, %r10
-	rlwinm %r10, %r9, 18, 0, 31
-	xor %r11, %r11, %r10
-	rlwinm %r10, %r9, 24, 0, 31
-	xor %r11, %r11, %r10
-	xor %r4, %r4, %r11
-	lwz %r9, 0(%r3)
-	add %r3, %r3, %r0
-	xor %r9, %r9, %r7
-	xor %r9, %r9, %r8
-	xor %r9, %r9, %r4
-	and %r10, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r10
-	mtvsrd 33, %r11
-	vperm %v0, %v12, %v12, %v0
-	vperm %v1, %v13, %v13, %v1
-	vxor %v0, %v0, %v1
-	vsbox %v0, %v0
-	mfvsrd %r9, 32
-	and %r10, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r10
-	mtvsrd 33, %r11
-	vperm %v0, %v14, %v14, %v0
-	vperm %v1, %v15, %v15, %v1
-	vxor %v0, %v0, %v1
-	mfvsrd %r9, 32
-	rlwinm %r10, %r9, 2, 0, 31
-	xor %r11, %r9, %r10
-	rlwinm %r10, %r9, 10, 0, 31
-	xor %r11, %r11, %r10
-	rlwinm %r10, %r9, 18, 0, 31
-	xor %r11, %r11, %r10
-	rlwinm %r10, %r9, 24, 0, 31
-	xor %r11, %r11, %r10
-	xor %r6, %r6, %r11
-	lwz %r9, 0(%r3)
-	add %r3, %r3, %r0
-	xor %r9, %r9, %r8
-	xor %r9, %r9, %r4
-	xor %r9, %r9, %r6
-	and %r10, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r10
-	mtvsrd 33, %r11
-	vperm %v0, %v12, %v12, %v0
-	vperm %v1, %v13, %v13, %v1
-	vxor %v0, %v0, %v1
-	vsbox %v0, %v0
-	mfvsrd %r9, 32
-	and %r10, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r10
-	mtvsrd 33, %r11
-	vperm %v0, %v14, %v14, %v0
-	vperm %v1, %v15, %v15, %v1
-	vxor %v0, %v0, %v1
-	mfvsrd %r9, 32
-	rlwinm %r10, %r9, 2, 0, 31
-	xor %r11, %r9, %r10
-	rlwinm %r10, %r9, 10, 0, 31
-	xor %r11, %r11, %r10
-	rlwinm %r10, %r9, 18, 0, 31
-	xor %r11, %r11, %r10
-	rlwinm %r10, %r9, 24, 0, 31
-	xor %r11, %r11, %r10
-	xor %r7, %r7, %r11
-	lwz %r9, 0(%r3)
-	add %r3, %r3, %r0
-	xor %r9, %r9, %r4
-	xor %r9, %r9, %r6
-	xor %r9, %r9, %r7
-	and %r10, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r10
-	mtvsrd 33, %r11
-	vperm %v0, %v12, %v12, %v0
-	vperm %v1, %v13, %v13, %v1
-	vxor %v0, %v0, %v1
-	vsbox %v0, %v0
-	mfvsrd %r9, 32
-	and %r10, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r10
-	mtvsrd 33, %r11
-	vperm %v0, %v14, %v14, %v0
-	vperm %v1, %v15, %v15, %v1
-	vxor %v0, %v0, %v1
-	mfvsrd %r9, 32
-	rlwinm %r10, %r9, 2, 0, 31
-	xor %r11, %r9, %r10
-	rlwinm %r10, %r9, 10, 0, 31
-	xor %r11, %r11, %r10
-	rlwinm %r10, %r9, 18, 0, 31
-	xor %r11, %r11, %r10
-	rlwinm %r10, %r9, 24, 0, 31
-	xor %r11, %r11, %r10
-	xor %r8, %r8, %r11
-	lwz %r9, 0(%r3)
-	add %r3, %r3, %r0
-	xor %r9, %r9, %r6
-	xor %r9, %r9, %r7
-	xor %r9, %r9, %r8
-	and %r10, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r10
-	mtvsrd 33, %r11
-	vperm %v0, %v12, %v12, %v0
-	vperm %v1, %v13, %v13, %v1
-	vxor %v0, %v0, %v1
-	vsbox %v0, %v0
-	mfvsrd %r9, 32
-	and %r10, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r10
-	mtvsrd 33, %r11
-	vperm %v0, %v14, %v14, %v0
-	vperm %v1, %v15, %v15, %v1
-	vxor %v0, %v0, %v1
-	mfvsrd %r9, 32
-	rlwinm %r10, %r9, 2, 0, 31
-	xor %r11, %r9, %r10
-	rlwinm %r10, %r9, 10, 0, 31
-	xor %r11, %r11, %r10
-	rlwinm %r10, %r9, 18, 0, 31
-	xor %r11, %r11, %r10
-	rlwinm %r10, %r9, 24, 0, 31
-	xor %r11, %r11, %r10
-	xor %r4, %r4, %r11
-	lwz %r9, 0(%r3)
-	add %r3, %r3, %r0
-	xor %r9, %r9, %r7
-	xor %r9, %r9, %r8
-	xor %r9, %r9, %r4
-	and %r10, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r10
-	mtvsrd 33, %r11
-	vperm %v0, %v12, %v12, %v0
-	vperm %v1, %v13, %v13, %v1
-	vxor %v0, %v0, %v1
-	vsbox %v0, %v0
-	mfvsrd %r9, 32
-	and %r10, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r10
-	mtvsrd 33, %r11
-	vperm %v0, %v14, %v14, %v0
-	vperm %v1, %v15, %v15, %v1
-	vxor %v0, %v0, %v1
-	mfvsrd %r9, 32
-	rlwinm %r10, %r9, 2, 0, 31
-	xor %r11, %r9, %r10
-	rlwinm %r10, %r9, 10, 0, 31
-	xor %r11, %r11, %r10
-	rlwinm %r10, %r9, 18, 0, 31
-	xor %r11, %r11, %r10
-	rlwinm %r10, %r9, 24, 0, 31
-	xor %r11, %r11, %r10
-	xor %r6, %r6, %r11
-	lwz %r9, 0(%r3)
-	add %r3, %r3, %r0
-	xor %r9, %r9, %r8
-	xor %r9, %r9, %r4
-	xor %r9, %r9, %r6
-	and %r10, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r10
-	mtvsrd 33, %r11
-	vperm %v0, %v12, %v12, %v0
-	vperm %v1, %v13, %v13, %v1
-	vxor %v0, %v0, %v1
-	vsbox %v0, %v0
-	mfvsrd %r9, 32
-	and %r10, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r10
-	mtvsrd 33, %r11
-	vperm %v0, %v14, %v14, %v0
-	vperm %v1, %v15, %v15, %v1
-	vxor %v0, %v0, %v1
-	mfvsrd %r9, 32
-	rlwinm %r10, %r9, 2, 0, 31
-	xor %r11, %r9, %r10
-	rlwinm %r10, %r9, 10, 0, 31
-	xor %r11, %r11, %r10
-	rlwinm %r10, %r9, 18, 0, 31
-	xor %r11, %r11, %r10
-	rlwinm %r10, %r9, 24, 0, 31
-	xor %r11, %r11, %r10
-	xor %r7, %r7, %r11
-	lwz %r9, 0(%r3)
-	add %r3, %r3, %r0
-	xor %r9, %r9, %r4
-	xor %r9, %r9, %r6
-	xor %r9, %r9, %r7
-	and %r10, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r10
-	mtvsrd 33, %r11
-	vperm %v0, %v12, %v12, %v0
-	vperm %v1, %v13, %v13, %v1
-	vxor %v0, %v0, %v1
-	vsbox %v0, %v0
-	mfvsrd %r9, 32
-	and %r10, %r9, %r12
-	rlwinm %r11, %r9, 28, 4, 31
-	and %r11, %r11, %r12
-	mtvsrd 32, %r10
-	mtvsrd 33, %r11
-	vperm %v0, %v14, %v14, %v0
-	vperm %v1, %v15, %v15, %v1
-	vxor %v0, %v0, %v1
-	mfvsrd %r9, 32
-	rlwinm %r10, %r9, 2, 0, 31
-	xor %r11, %r9, %r10
-	rlwinm %r10, %r9, 10, 0, 31
-	xor %r11, %r11, %r10
-	rlwinm %r10, %r9, 18, 0, 31
-	xor %r11, %r11, %r10
-	rlwinm %r10, %r9, 24, 0, 31
-	xor %r11, %r11, %r10
-	xor %r8, %r8, %r11
-	rldicr %r10, %r0, 5, 58
+	xxlxor 32, 32, 33
+	vrlw %v1, %v0, %v8
+	vrlw %v2, %v0, %v9
+	xxlxor 33, 33, 34
+	vrlw %v2, %v0, %v10
+	xxlxor 34, 34, 3
+	xxlxor 33, 33, 34
+	vrlw %v2, %v0, %v11
+	xxlxor 32, 32, 34
+	xxlxor 3, 32, 33
+	addi %r11, %r11, -1
+	cmpldi %cr0, %r11, 0
+	bne %cr0, 20b
+	rldicr %r10, %r9, 5, 58
 	subf %r3, %r10, %r3
-	li %r0, 768
-	stwbrx %r8, %r5, %r0
-	li %r0, 772
-	stwbrx %r7, %r5, %r0
-	li %r0, 776
-	stwbrx %r6, %r5, %r0
-	li %r0, 780
-	stwbrx %r4, %r5, %r0
+	xxlor 32, 3, 3
+	xxlor 33, 2, 2
+	xxlor 34, 1, 1
+	xxlor 48, 0, 0
+	vperm %v17, %v0, %v2, %v5
+	vperm %v0, %v0, %v2, %v6
+	vperm %v2, %v1, %v16, %v5
+	vperm %v1, %v1, %v16, %v6
+	vperm %v16, %v2, %v17, %v3
+	li %r11, 0
+	stxvd2x 48, %r5, %r11
 	blr

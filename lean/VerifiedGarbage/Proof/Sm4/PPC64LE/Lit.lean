@@ -2,12 +2,10 @@ module
 
 public import VerifiedGarbage.Impl.Sm4.PPC64LE.ExpandKey
 public import VerifiedGarbage.Impl.Sm4.PPC64LE.Prepared
-public import VerifiedGarbage.Proof.Sm4.PPC64LE.LayersLit
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.Taint
 meta import VerifiedGarbage.Impl.Sm4.PPC64LE.ExpandKey
 meta import VerifiedGarbage.Impl.Sm4.PPC64LE.Prepared
-meta import VerifiedGarbage.Proof.Sm4.PPC64LE.LayersLit
 meta import VerifiedGarbage.Proof.Framework.Lit
 meta import VerifiedGarbage.Proof.Framework.Taint
 meta import VerifiedGarbage.Proof.Framework.PPC64LE.Lit
@@ -26,10 +24,6 @@ code again.
 
 namespace VG.Proof.Sm4.PPC64LE
 
-materialize_code encKeyPair := Impl.Sm4.PPC64LE.keyPairsInline (.addi .r10 .r10 64) 1
-materialize_code decKeyPair := Impl.Sm4.PPC64LE.keyPairsInline (.subi .r10 .r10 64) 1
-materialize_code encKeyChunk := Impl.Sm4.PPC64LE.keyPairsInline (.addi .r10 .r10 64) 2
-materialize_code decKeyChunk := Impl.Sm4.PPC64LE.keyPairsInline (.subi .r10 .r10 64) 2
 
 materialize_code expandKeyCode := Impl.Sm4.PPC64LE.expandKey
 materialize_code ecbEncrypt := Impl.Sm4.PPC64LE.ecb .encrypt

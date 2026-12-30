@@ -161,7 +161,13 @@ theorem step_upd (hr : τ.regs.subset r = true) (hsl : Sub τ.slots sl) (i : Ins
   have and_imp : ∀ {a b : Reg}, (pub τ a && pub τ b) = true → (pub (upd τ r sl) a && pub (upd τ r sl) b) = true :=
     and_upd hr
   cases i with
-  | push | pop | alloc | free | allocDyn | freeDyn | pushLr | popLr | bctrl | lxvd2x | stxvd2x | dcbz => simp only [step, reduceCtorEq] at hs
+  | push | pop | alloc | free | allocDyn | freeDyn | pushLr | popLr | bctrl | dcbz => simp only [step, reduceCtorEq] at hs
+  | lxvd2x _ a b | stxvd2x _ a b =>
+    simp only [step] at hs ⊢
+    split at hs <;> [rename_i hn; cases hs]
+    cases hs
+    rw [ite_t (and_imp hn)]
+    exact ⟨_, rfl, ⟨hr, by first | exact hsl | exact fun _ h => h, rfl⟩⟩
   | vop _ | mtvsrd _ _ | xxlogic _ _ _ _ =>
     simp only [step, Option.some.injEq] at hs ⊢; subst hs
     exact ⟨_, rfl, ⟨hr, hsl, rfl⟩⟩

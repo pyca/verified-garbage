@@ -5,3156 +5,540 @@
 // gives.
 
 vg_sm4_crypt_prepared:
-	or %r8, %r3, %r3
-	std %r14, 3072(%r8)
-	std %r15, 3080(%r8)
-	std %r16, 3088(%r8)
-	std %r17, 3096(%r8)
-	std %r18, 3104(%r8)
-	std %r19, 3112(%r8)
-	std %r20, 3120(%r8)
-	std %r21, 3128(%r8)
-	std %r22, 3136(%r8)
-	std %r23, 3144(%r8)
-	std %r24, 3152(%r8)
-	std %r25, 3160(%r8)
-	std %r26, 3168(%r8)
-	std %r27, 3176(%r8)
-	std %r28, 3184(%r8)
-	std %r29, 3192(%r8)
-	std %r30, 3200(%r8)
-	std %r31, 3208(%r8)
-	addi %r11, %r8, 3072
-	lis %r26, 0
-	ori %r26, %r26, 0
-	rldicr %r26, %r26, 32, 31
-	oris %r26, %r26, 65535
-	ori %r26, %r26, 0
-	lis %r27, 0
-	ori %r27, %r27, 65280
-	rldicr %r27, %r27, 32, 31
-	oris %r27, %r27, 0
-	ori %r27, %r27, 65280
-	lis %r28, 255
-	ori %r28, %r28, 255
-	rldicr %r28, %r28, 32, 31
-	oris %r28, %r28, 255
-	ori %r28, %r28, 255
-	lis %r29, 21845
-	ori %r29, %r29, 21845
-	rldicr %r29, %r29, 32, 31
-	oris %r29, %r29, 21845
-	ori %r29, %r29, 21845
-	lis %r30, 13107
-	ori %r30, %r30, 13107
-	rldicr %r30, %r30, 32, 31
-	oris %r30, %r30, 13107
-	ori %r30, %r30, 13107
-	lis %r31, 3855
-	ori %r31, %r31, 3855
-	rldicr %r31, %r31, 32, 31
-	oris %r31, %r31, 3855
-	ori %r31, %r31, 3855
-	ld %r14, 768(%r8)
-	ld %r18, 896(%r8)
-	ld %r15, 784(%r8)
-	ld %r19, 912(%r8)
-	ld %r16, 800(%r8)
-	ld %r20, 928(%r8)
-	ld %r17, 816(%r8)
-	ld %r21, 944(%r8)
-	rldicl %r22, %r14, 48, 0
-	xor %r22, %r22, %r14
-	and %r22, %r22, %r26
-	xor %r14, %r14, %r22
-	rldicl %r22, %r22, 16, 0
-	xor %r14, %r14, %r22
-	rldicl %r22, %r15, 48, 0
-	xor %r22, %r22, %r15
-	and %r22, %r22, %r26
-	xor %r15, %r15, %r22
-	rldicl %r22, %r22, 16, 0
-	xor %r15, %r15, %r22
-	rldicl %r22, %r16, 48, 0
-	xor %r22, %r22, %r16
-	and %r22, %r22, %r26
-	xor %r16, %r16, %r22
-	rldicl %r22, %r22, 16, 0
-	xor %r16, %r16, %r22
-	rldicl %r22, %r17, 48, 0
-	xor %r22, %r22, %r17
-	and %r22, %r22, %r26
-	xor %r17, %r17, %r22
-	rldicl %r22, %r22, 16, 0
-	xor %r17, %r17, %r22
-	rldicl %r22, %r18, 48, 0
-	xor %r22, %r22, %r18
-	and %r22, %r22, %r26
-	xor %r18, %r18, %r22
-	rldicl %r22, %r22, 16, 0
-	xor %r18, %r18, %r22
-	rldicl %r22, %r19, 48, 0
-	xor %r22, %r22, %r19
-	and %r22, %r22, %r26
-	xor %r19, %r19, %r22
-	rldicl %r22, %r22, 16, 0
-	xor %r19, %r19, %r22
-	rldicl %r22, %r20, 48, 0
-	xor %r22, %r22, %r20
-	and %r22, %r22, %r26
-	xor %r20, %r20, %r22
-	rldicl %r22, %r22, 16, 0
-	xor %r20, %r20, %r22
-	rldicl %r22, %r21, 48, 0
-	xor %r22, %r22, %r21
-	and %r22, %r22, %r26
-	xor %r21, %r21, %r22
-	rldicl %r22, %r22, 16, 0
-	xor %r21, %r21, %r22
-	rldicl %r22, %r14, 56, 0
-	xor %r22, %r22, %r14
-	and %r22, %r22, %r27
-	xor %r14, %r14, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r14, %r14, %r22
-	rldicl %r22, %r15, 56, 0
-	xor %r22, %r22, %r15
-	and %r22, %r22, %r27
-	xor %r15, %r15, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r15, %r15, %r22
-	rldicl %r22, %r16, 56, 0
-	xor %r22, %r22, %r16
-	and %r22, %r22, %r27
-	xor %r16, %r16, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r16, %r16, %r22
-	rldicl %r22, %r17, 56, 0
-	xor %r22, %r22, %r17
-	and %r22, %r22, %r27
-	xor %r17, %r17, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r17, %r17, %r22
-	rldicl %r22, %r18, 56, 0
-	xor %r22, %r22, %r18
-	and %r22, %r22, %r27
-	xor %r18, %r18, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r18, %r18, %r22
-	rldicl %r22, %r19, 56, 0
-	xor %r22, %r22, %r19
-	and %r22, %r22, %r27
-	xor %r19, %r19, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r19, %r19, %r22
-	rldicl %r22, %r20, 56, 0
-	xor %r22, %r22, %r20
-	and %r22, %r22, %r27
-	xor %r20, %r20, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r20, %r20, %r22
-	rldicl %r22, %r21, 56, 0
-	xor %r22, %r22, %r21
-	and %r22, %r22, %r27
-	xor %r21, %r21, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r21, %r21, %r22
-	rldicl %r22, %r14, 56, 0
-	xor %r22, %r22, %r18
-	and %r22, %r22, %r28
-	xor %r18, %r18, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r14, %r14, %r22
-	rldicl %r22, %r15, 56, 0
-	xor %r22, %r22, %r19
-	and %r22, %r22, %r28
-	xor %r19, %r19, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r15, %r15, %r22
-	rldicl %r22, %r16, 56, 0
-	xor %r22, %r22, %r20
-	and %r22, %r22, %r28
-	xor %r20, %r20, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r16, %r16, %r22
-	rldicl %r22, %r17, 56, 0
-	xor %r22, %r22, %r21
-	and %r22, %r22, %r28
-	xor %r21, %r21, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r17, %r17, %r22
-	std %r14, 768(%r8)
-	std %r18, 896(%r8)
-	std %r15, 784(%r8)
-	std %r19, 912(%r8)
-	std %r16, 800(%r8)
-	std %r20, 928(%r8)
-	std %r17, 816(%r8)
-	std %r21, 944(%r8)
-	ld %r14, 832(%r8)
-	ld %r18, 960(%r8)
-	ld %r15, 848(%r8)
-	ld %r19, 976(%r8)
-	ld %r16, 864(%r8)
-	ld %r20, 992(%r8)
-	ld %r17, 880(%r8)
-	ld %r21, 1008(%r8)
-	rldicl %r22, %r14, 48, 0
-	xor %r22, %r22, %r14
-	and %r22, %r22, %r26
-	xor %r14, %r14, %r22
-	rldicl %r22, %r22, 16, 0
-	xor %r14, %r14, %r22
-	rldicl %r22, %r15, 48, 0
-	xor %r22, %r22, %r15
-	and %r22, %r22, %r26
-	xor %r15, %r15, %r22
-	rldicl %r22, %r22, 16, 0
-	xor %r15, %r15, %r22
-	rldicl %r22, %r16, 48, 0
-	xor %r22, %r22, %r16
-	and %r22, %r22, %r26
-	xor %r16, %r16, %r22
-	rldicl %r22, %r22, 16, 0
-	xor %r16, %r16, %r22
-	rldicl %r22, %r17, 48, 0
-	xor %r22, %r22, %r17
-	and %r22, %r22, %r26
-	xor %r17, %r17, %r22
-	rldicl %r22, %r22, 16, 0
-	xor %r17, %r17, %r22
-	rldicl %r22, %r18, 48, 0
-	xor %r22, %r22, %r18
-	and %r22, %r22, %r26
-	xor %r18, %r18, %r22
-	rldicl %r22, %r22, 16, 0
-	xor %r18, %r18, %r22
-	rldicl %r22, %r19, 48, 0
-	xor %r22, %r22, %r19
-	and %r22, %r22, %r26
-	xor %r19, %r19, %r22
-	rldicl %r22, %r22, 16, 0
-	xor %r19, %r19, %r22
-	rldicl %r22, %r20, 48, 0
-	xor %r22, %r22, %r20
-	and %r22, %r22, %r26
-	xor %r20, %r20, %r22
-	rldicl %r22, %r22, 16, 0
-	xor %r20, %r20, %r22
-	rldicl %r22, %r21, 48, 0
-	xor %r22, %r22, %r21
-	and %r22, %r22, %r26
-	xor %r21, %r21, %r22
-	rldicl %r22, %r22, 16, 0
-	xor %r21, %r21, %r22
-	rldicl %r22, %r14, 56, 0
-	xor %r22, %r22, %r14
-	and %r22, %r22, %r27
-	xor %r14, %r14, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r14, %r14, %r22
-	rldicl %r22, %r15, 56, 0
-	xor %r22, %r22, %r15
-	and %r22, %r22, %r27
-	xor %r15, %r15, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r15, %r15, %r22
-	rldicl %r22, %r16, 56, 0
-	xor %r22, %r22, %r16
-	and %r22, %r22, %r27
-	xor %r16, %r16, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r16, %r16, %r22
-	rldicl %r22, %r17, 56, 0
-	xor %r22, %r22, %r17
-	and %r22, %r22, %r27
-	xor %r17, %r17, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r17, %r17, %r22
-	rldicl %r22, %r18, 56, 0
-	xor %r22, %r22, %r18
-	and %r22, %r22, %r27
-	xor %r18, %r18, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r18, %r18, %r22
-	rldicl %r22, %r19, 56, 0
-	xor %r22, %r22, %r19
-	and %r22, %r22, %r27
-	xor %r19, %r19, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r19, %r19, %r22
-	rldicl %r22, %r20, 56, 0
-	xor %r22, %r22, %r20
-	and %r22, %r22, %r27
-	xor %r20, %r20, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r20, %r20, %r22
-	rldicl %r22, %r21, 56, 0
-	xor %r22, %r22, %r21
-	and %r22, %r22, %r27
-	xor %r21, %r21, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r21, %r21, %r22
-	rldicl %r22, %r14, 56, 0
-	xor %r22, %r22, %r18
-	and %r22, %r22, %r28
-	xor %r18, %r18, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r14, %r14, %r22
-	rldicl %r22, %r15, 56, 0
-	xor %r22, %r22, %r19
-	and %r22, %r22, %r28
-	xor %r19, %r19, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r15, %r15, %r22
-	rldicl %r22, %r16, 56, 0
-	xor %r22, %r22, %r20
-	and %r22, %r22, %r28
-	xor %r20, %r20, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r16, %r16, %r22
-	rldicl %r22, %r17, 56, 0
-	xor %r22, %r22, %r21
-	and %r22, %r22, %r28
-	xor %r21, %r21, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r17, %r17, %r22
-	std %r14, 832(%r8)
-	std %r18, 960(%r8)
-	std %r15, 848(%r8)
-	std %r19, 976(%r8)
-	std %r16, 864(%r8)
-	std %r20, 992(%r8)
-	std %r17, 880(%r8)
-	std %r21, 1008(%r8)
-	ld %r14, 776(%r8)
-	ld %r18, 904(%r8)
-	ld %r15, 792(%r8)
-	ld %r19, 920(%r8)
-	ld %r16, 808(%r8)
-	ld %r20, 936(%r8)
-	ld %r17, 824(%r8)
-	ld %r21, 952(%r8)
-	rldicl %r22, %r14, 48, 0
-	xor %r22, %r22, %r14
-	and %r22, %r22, %r26
-	xor %r14, %r14, %r22
-	rldicl %r22, %r22, 16, 0
-	xor %r14, %r14, %r22
-	rldicl %r22, %r15, 48, 0
-	xor %r22, %r22, %r15
-	and %r22, %r22, %r26
-	xor %r15, %r15, %r22
-	rldicl %r22, %r22, 16, 0
-	xor %r15, %r15, %r22
-	rldicl %r22, %r16, 48, 0
-	xor %r22, %r22, %r16
-	and %r22, %r22, %r26
-	xor %r16, %r16, %r22
-	rldicl %r22, %r22, 16, 0
-	xor %r16, %r16, %r22
-	rldicl %r22, %r17, 48, 0
-	xor %r22, %r22, %r17
-	and %r22, %r22, %r26
-	xor %r17, %r17, %r22
-	rldicl %r22, %r22, 16, 0
-	xor %r17, %r17, %r22
-	rldicl %r22, %r18, 48, 0
-	xor %r22, %r22, %r18
-	and %r22, %r22, %r26
-	xor %r18, %r18, %r22
-	rldicl %r22, %r22, 16, 0
-	xor %r18, %r18, %r22
-	rldicl %r22, %r19, 48, 0
-	xor %r22, %r22, %r19
-	and %r22, %r22, %r26
-	xor %r19, %r19, %r22
-	rldicl %r22, %r22, 16, 0
-	xor %r19, %r19, %r22
-	rldicl %r22, %r20, 48, 0
-	xor %r22, %r22, %r20
-	and %r22, %r22, %r26
-	xor %r20, %r20, %r22
-	rldicl %r22, %r22, 16, 0
-	xor %r20, %r20, %r22
-	rldicl %r22, %r21, 48, 0
-	xor %r22, %r22, %r21
-	and %r22, %r22, %r26
-	xor %r21, %r21, %r22
-	rldicl %r22, %r22, 16, 0
-	xor %r21, %r21, %r22
-	rldicl %r22, %r14, 56, 0
-	xor %r22, %r22, %r14
-	and %r22, %r22, %r27
-	xor %r14, %r14, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r14, %r14, %r22
-	rldicl %r22, %r15, 56, 0
-	xor %r22, %r22, %r15
-	and %r22, %r22, %r27
-	xor %r15, %r15, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r15, %r15, %r22
-	rldicl %r22, %r16, 56, 0
-	xor %r22, %r22, %r16
-	and %r22, %r22, %r27
-	xor %r16, %r16, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r16, %r16, %r22
-	rldicl %r22, %r17, 56, 0
-	xor %r22, %r22, %r17
-	and %r22, %r22, %r27
-	xor %r17, %r17, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r17, %r17, %r22
-	rldicl %r22, %r18, 56, 0
-	xor %r22, %r22, %r18
-	and %r22, %r22, %r27
-	xor %r18, %r18, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r18, %r18, %r22
-	rldicl %r22, %r19, 56, 0
-	xor %r22, %r22, %r19
-	and %r22, %r22, %r27
-	xor %r19, %r19, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r19, %r19, %r22
-	rldicl %r22, %r20, 56, 0
-	xor %r22, %r22, %r20
-	and %r22, %r22, %r27
-	xor %r20, %r20, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r20, %r20, %r22
-	rldicl %r22, %r21, 56, 0
-	xor %r22, %r22, %r21
-	and %r22, %r22, %r27
-	xor %r21, %r21, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r21, %r21, %r22
-	rldicl %r22, %r14, 56, 0
-	xor %r22, %r22, %r18
-	and %r22, %r22, %r28
-	xor %r18, %r18, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r14, %r14, %r22
-	rldicl %r22, %r15, 56, 0
-	xor %r22, %r22, %r19
-	and %r22, %r22, %r28
-	xor %r19, %r19, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r15, %r15, %r22
-	rldicl %r22, %r16, 56, 0
-	xor %r22, %r22, %r20
-	and %r22, %r22, %r28
-	xor %r20, %r20, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r16, %r16, %r22
-	rldicl %r22, %r17, 56, 0
-	xor %r22, %r22, %r21
-	and %r22, %r22, %r28
-	xor %r21, %r21, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r17, %r17, %r22
-	std %r14, 776(%r8)
-	std %r18, 904(%r8)
-	std %r15, 792(%r8)
-	std %r19, 920(%r8)
-	std %r16, 808(%r8)
-	std %r20, 936(%r8)
-	std %r17, 824(%r8)
-	std %r21, 952(%r8)
-	ld %r14, 840(%r8)
-	ld %r18, 968(%r8)
-	ld %r15, 856(%r8)
-	ld %r19, 984(%r8)
-	ld %r16, 872(%r8)
-	ld %r20, 1000(%r8)
-	ld %r17, 888(%r8)
-	ld %r21, 1016(%r8)
-	rldicl %r22, %r14, 48, 0
-	xor %r22, %r22, %r14
-	and %r22, %r22, %r26
-	xor %r14, %r14, %r22
-	rldicl %r22, %r22, 16, 0
-	xor %r14, %r14, %r22
-	rldicl %r22, %r15, 48, 0
-	xor %r22, %r22, %r15
-	and %r22, %r22, %r26
-	xor %r15, %r15, %r22
-	rldicl %r22, %r22, 16, 0
-	xor %r15, %r15, %r22
-	rldicl %r22, %r16, 48, 0
-	xor %r22, %r22, %r16
-	and %r22, %r22, %r26
-	xor %r16, %r16, %r22
-	rldicl %r22, %r22, 16, 0
-	xor %r16, %r16, %r22
-	rldicl %r22, %r17, 48, 0
-	xor %r22, %r22, %r17
-	and %r22, %r22, %r26
-	xor %r17, %r17, %r22
-	rldicl %r22, %r22, 16, 0
-	xor %r17, %r17, %r22
-	rldicl %r22, %r18, 48, 0
-	xor %r22, %r22, %r18
-	and %r22, %r22, %r26
-	xor %r18, %r18, %r22
-	rldicl %r22, %r22, 16, 0
-	xor %r18, %r18, %r22
-	rldicl %r22, %r19, 48, 0
-	xor %r22, %r22, %r19
-	and %r22, %r22, %r26
-	xor %r19, %r19, %r22
-	rldicl %r22, %r22, 16, 0
-	xor %r19, %r19, %r22
-	rldicl %r22, %r20, 48, 0
-	xor %r22, %r22, %r20
-	and %r22, %r22, %r26
-	xor %r20, %r20, %r22
-	rldicl %r22, %r22, 16, 0
-	xor %r20, %r20, %r22
-	rldicl %r22, %r21, 48, 0
-	xor %r22, %r22, %r21
-	and %r22, %r22, %r26
-	xor %r21, %r21, %r22
-	rldicl %r22, %r22, 16, 0
-	xor %r21, %r21, %r22
-	rldicl %r22, %r14, 56, 0
-	xor %r22, %r22, %r14
-	and %r22, %r22, %r27
-	xor %r14, %r14, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r14, %r14, %r22
-	rldicl %r22, %r15, 56, 0
-	xor %r22, %r22, %r15
-	and %r22, %r22, %r27
-	xor %r15, %r15, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r15, %r15, %r22
-	rldicl %r22, %r16, 56, 0
-	xor %r22, %r22, %r16
-	and %r22, %r22, %r27
-	xor %r16, %r16, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r16, %r16, %r22
-	rldicl %r22, %r17, 56, 0
-	xor %r22, %r22, %r17
-	and %r22, %r22, %r27
-	xor %r17, %r17, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r17, %r17, %r22
-	rldicl %r22, %r18, 56, 0
-	xor %r22, %r22, %r18
-	and %r22, %r22, %r27
-	xor %r18, %r18, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r18, %r18, %r22
-	rldicl %r22, %r19, 56, 0
-	xor %r22, %r22, %r19
-	and %r22, %r22, %r27
-	xor %r19, %r19, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r19, %r19, %r22
-	rldicl %r22, %r20, 56, 0
-	xor %r22, %r22, %r20
-	and %r22, %r22, %r27
-	xor %r20, %r20, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r20, %r20, %r22
-	rldicl %r22, %r21, 56, 0
-	xor %r22, %r22, %r21
-	and %r22, %r22, %r27
-	xor %r21, %r21, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r21, %r21, %r22
-	rldicl %r22, %r14, 56, 0
-	xor %r22, %r22, %r18
-	and %r22, %r22, %r28
-	xor %r18, %r18, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r14, %r14, %r22
-	rldicl %r22, %r15, 56, 0
-	xor %r22, %r22, %r19
-	and %r22, %r22, %r28
-	xor %r19, %r19, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r15, %r15, %r22
-	rldicl %r22, %r16, 56, 0
-	xor %r22, %r22, %r20
-	and %r22, %r22, %r28
-	xor %r20, %r20, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r16, %r16, %r22
-	rldicl %r22, %r17, 56, 0
-	xor %r22, %r22, %r21
-	and %r22, %r22, %r28
-	xor %r21, %r21, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r17, %r17, %r22
-	std %r14, 840(%r8)
-	std %r18, 968(%r8)
-	std %r15, 856(%r8)
-	std %r19, 984(%r8)
-	std %r16, 872(%r8)
-	std %r20, 1000(%r8)
-	std %r17, 888(%r8)
-	std %r21, 1016(%r8)
-	ld %r14, 768(%r8)
-	ld %r15, 784(%r8)
-	ld %r16, 800(%r8)
-	ld %r17, 816(%r8)
-	ld %r18, 832(%r8)
-	ld %r19, 848(%r8)
-	ld %r20, 864(%r8)
-	ld %r21, 880(%r8)
-	rldicl %r22, %r14, 60, 0
-	xor %r22, %r22, %r18
-	and %r22, %r22, %r31
-	xor %r18, %r18, %r22
-	rldicl %r22, %r22, 4, 0
-	xor %r14, %r14, %r22
-	rldicl %r22, %r15, 60, 0
-	xor %r22, %r22, %r19
-	and %r22, %r22, %r31
-	xor %r19, %r19, %r22
-	rldicl %r22, %r22, 4, 0
-	xor %r15, %r15, %r22
-	rldicl %r22, %r16, 60, 0
-	xor %r22, %r22, %r20
-	and %r22, %r22, %r31
-	xor %r20, %r20, %r22
-	rldicl %r22, %r22, 4, 0
-	xor %r16, %r16, %r22
-	rldicl %r22, %r17, 60, 0
-	xor %r22, %r22, %r21
-	and %r22, %r22, %r31
-	xor %r21, %r21, %r22
-	rldicl %r22, %r22, 4, 0
-	xor %r17, %r17, %r22
-	rldicl %r22, %r14, 62, 0
-	xor %r22, %r22, %r16
-	and %r22, %r22, %r30
-	xor %r16, %r16, %r22
-	rldicl %r22, %r22, 2, 0
-	xor %r14, %r14, %r22
-	rldicl %r22, %r15, 62, 0
-	xor %r22, %r22, %r17
-	and %r22, %r22, %r30
-	xor %r17, %r17, %r22
-	rldicl %r22, %r22, 2, 0
-	xor %r15, %r15, %r22
-	rldicl %r22, %r18, 62, 0
-	xor %r22, %r22, %r20
-	and %r22, %r22, %r30
-	xor %r20, %r20, %r22
-	rldicl %r22, %r22, 2, 0
-	xor %r18, %r18, %r22
-	rldicl %r22, %r19, 62, 0
-	xor %r22, %r22, %r21
-	and %r22, %r22, %r30
-	xor %r21, %r21, %r22
-	rldicl %r22, %r22, 2, 0
-	xor %r19, %r19, %r22
-	rldicl %r22, %r14, 63, 0
-	xor %r22, %r22, %r15
-	and %r22, %r22, %r29
-	xor %r15, %r15, %r22
-	rldicl %r22, %r22, 1, 0
-	xor %r14, %r14, %r22
-	rldicl %r22, %r16, 63, 0
-	xor %r22, %r22, %r17
-	and %r22, %r22, %r29
-	xor %r17, %r17, %r22
-	rldicl %r22, %r22, 1, 0
-	xor %r16, %r16, %r22
-	rldicl %r22, %r18, 63, 0
-	xor %r22, %r22, %r19
-	and %r22, %r22, %r29
-	xor %r19, %r19, %r22
-	rldicl %r22, %r22, 1, 0
-	xor %r18, %r18, %r22
-	rldicl %r22, %r20, 63, 0
-	xor %r22, %r22, %r21
-	and %r22, %r22, %r29
-	xor %r21, %r21, %r22
-	rldicl %r22, %r22, 1, 0
-	xor %r20, %r20, %r22
-	std %r14, 512(%r8)
-	std %r15, 520(%r8)
-	std %r16, 528(%r8)
-	std %r17, 536(%r8)
-	std %r18, 544(%r8)
-	std %r19, 552(%r8)
-	std %r20, 560(%r8)
-	std %r21, 568(%r8)
-	ld %r14, 896(%r8)
-	ld %r15, 912(%r8)
-	ld %r16, 928(%r8)
-	ld %r17, 944(%r8)
-	ld %r18, 960(%r8)
-	ld %r19, 976(%r8)
-	ld %r20, 992(%r8)
-	ld %r21, 1008(%r8)
-	rldicl %r22, %r14, 60, 0
-	xor %r22, %r22, %r18
-	and %r22, %r22, %r31
-	xor %r18, %r18, %r22
-	rldicl %r22, %r22, 4, 0
-	xor %r14, %r14, %r22
-	rldicl %r22, %r15, 60, 0
-	xor %r22, %r22, %r19
-	and %r22, %r22, %r31
-	xor %r19, %r19, %r22
-	rldicl %r22, %r22, 4, 0
-	xor %r15, %r15, %r22
-	rldicl %r22, %r16, 60, 0
-	xor %r22, %r22, %r20
-	and %r22, %r22, %r31
-	xor %r20, %r20, %r22
-	rldicl %r22, %r22, 4, 0
-	xor %r16, %r16, %r22
-	rldicl %r22, %r17, 60, 0
-	xor %r22, %r22, %r21
-	and %r22, %r22, %r31
-	xor %r21, %r21, %r22
-	rldicl %r22, %r22, 4, 0
-	xor %r17, %r17, %r22
-	rldicl %r22, %r14, 62, 0
-	xor %r22, %r22, %r16
-	and %r22, %r22, %r30
-	xor %r16, %r16, %r22
-	rldicl %r22, %r22, 2, 0
-	xor %r14, %r14, %r22
-	rldicl %r22, %r15, 62, 0
-	xor %r22, %r22, %r17
-	and %r22, %r22, %r30
-	xor %r17, %r17, %r22
-	rldicl %r22, %r22, 2, 0
-	xor %r15, %r15, %r22
-	rldicl %r22, %r18, 62, 0
-	xor %r22, %r22, %r20
-	and %r22, %r22, %r30
-	xor %r20, %r20, %r22
-	rldicl %r22, %r22, 2, 0
-	xor %r18, %r18, %r22
-	rldicl %r22, %r19, 62, 0
-	xor %r22, %r22, %r21
-	and %r22, %r22, %r30
-	xor %r21, %r21, %r22
-	rldicl %r22, %r22, 2, 0
-	xor %r19, %r19, %r22
-	rldicl %r22, %r14, 63, 0
-	xor %r22, %r22, %r15
-	and %r22, %r22, %r29
-	xor %r15, %r15, %r22
-	rldicl %r22, %r22, 1, 0
-	xor %r14, %r14, %r22
-	rldicl %r22, %r16, 63, 0
-	xor %r22, %r22, %r17
-	and %r22, %r22, %r29
-	xor %r17, %r17, %r22
-	rldicl %r22, %r22, 1, 0
-	xor %r16, %r16, %r22
-	rldicl %r22, %r18, 63, 0
-	xor %r22, %r22, %r19
-	and %r22, %r22, %r29
-	xor %r19, %r19, %r22
-	rldicl %r22, %r22, 1, 0
-	xor %r18, %r18, %r22
-	rldicl %r22, %r20, 63, 0
-	xor %r22, %r22, %r21
-	and %r22, %r22, %r29
-	xor %r21, %r21, %r22
-	rldicl %r22, %r22, 1, 0
-	xor %r20, %r20, %r22
-	std %r14, 576(%r8)
-	std %r15, 584(%r8)
-	std %r16, 592(%r8)
-	std %r17, 600(%r8)
-	std %r18, 608(%r8)
-	std %r19, 616(%r8)
-	std %r20, 624(%r8)
-	std %r21, 632(%r8)
-	ld %r14, 776(%r8)
-	ld %r15, 792(%r8)
-	ld %r16, 808(%r8)
-	ld %r17, 824(%r8)
-	ld %r18, 840(%r8)
-	ld %r19, 856(%r8)
-	ld %r20, 872(%r8)
-	ld %r21, 888(%r8)
-	rldicl %r22, %r14, 60, 0
-	xor %r22, %r22, %r18
-	and %r22, %r22, %r31
-	xor %r18, %r18, %r22
-	rldicl %r22, %r22, 4, 0
-	xor %r14, %r14, %r22
-	rldicl %r22, %r15, 60, 0
-	xor %r22, %r22, %r19
-	and %r22, %r22, %r31
-	xor %r19, %r19, %r22
-	rldicl %r22, %r22, 4, 0
-	xor %r15, %r15, %r22
-	rldicl %r22, %r16, 60, 0
-	xor %r22, %r22, %r20
-	and %r22, %r22, %r31
-	xor %r20, %r20, %r22
-	rldicl %r22, %r22, 4, 0
-	xor %r16, %r16, %r22
-	rldicl %r22, %r17, 60, 0
-	xor %r22, %r22, %r21
-	and %r22, %r22, %r31
-	xor %r21, %r21, %r22
-	rldicl %r22, %r22, 4, 0
-	xor %r17, %r17, %r22
-	rldicl %r22, %r14, 62, 0
-	xor %r22, %r22, %r16
-	and %r22, %r22, %r30
-	xor %r16, %r16, %r22
-	rldicl %r22, %r22, 2, 0
-	xor %r14, %r14, %r22
-	rldicl %r22, %r15, 62, 0
-	xor %r22, %r22, %r17
-	and %r22, %r22, %r30
-	xor %r17, %r17, %r22
-	rldicl %r22, %r22, 2, 0
-	xor %r15, %r15, %r22
-	rldicl %r22, %r18, 62, 0
-	xor %r22, %r22, %r20
-	and %r22, %r22, %r30
-	xor %r20, %r20, %r22
-	rldicl %r22, %r22, 2, 0
-	xor %r18, %r18, %r22
-	rldicl %r22, %r19, 62, 0
-	xor %r22, %r22, %r21
-	and %r22, %r22, %r30
-	xor %r21, %r21, %r22
-	rldicl %r22, %r22, 2, 0
-	xor %r19, %r19, %r22
-	rldicl %r22, %r14, 63, 0
-	xor %r22, %r22, %r15
-	and %r22, %r22, %r29
-	xor %r15, %r15, %r22
-	rldicl %r22, %r22, 1, 0
-	xor %r14, %r14, %r22
-	rldicl %r22, %r16, 63, 0
-	xor %r22, %r22, %r17
-	and %r22, %r22, %r29
-	xor %r17, %r17, %r22
-	rldicl %r22, %r22, 1, 0
-	xor %r16, %r16, %r22
-	rldicl %r22, %r18, 63, 0
-	xor %r22, %r22, %r19
-	and %r22, %r22, %r29
-	xor %r19, %r19, %r22
-	rldicl %r22, %r22, 1, 0
-	xor %r18, %r18, %r22
-	rldicl %r22, %r20, 63, 0
-	xor %r22, %r22, %r21
-	and %r22, %r22, %r29
-	xor %r21, %r21, %r22
-	rldicl %r22, %r22, 1, 0
-	xor %r20, %r20, %r22
-	std %r14, 640(%r8)
-	std %r15, 648(%r8)
-	std %r16, 656(%r8)
-	std %r17, 664(%r8)
-	std %r18, 672(%r8)
-	std %r19, 680(%r8)
-	std %r20, 688(%r8)
-	std %r21, 696(%r8)
-	ld %r14, 904(%r8)
-	ld %r15, 920(%r8)
-	ld %r16, 936(%r8)
-	ld %r17, 952(%r8)
-	ld %r18, 968(%r8)
-	ld %r19, 984(%r8)
-	ld %r20, 1000(%r8)
-	ld %r21, 1016(%r8)
-	rldicl %r22, %r14, 60, 0
-	xor %r22, %r22, %r18
-	and %r22, %r22, %r31
-	xor %r18, %r18, %r22
-	rldicl %r22, %r22, 4, 0
-	xor %r14, %r14, %r22
-	rldicl %r22, %r15, 60, 0
-	xor %r22, %r22, %r19
-	and %r22, %r22, %r31
-	xor %r19, %r19, %r22
-	rldicl %r22, %r22, 4, 0
-	xor %r15, %r15, %r22
-	rldicl %r22, %r16, 60, 0
-	xor %r22, %r22, %r20
-	and %r22, %r22, %r31
-	xor %r20, %r20, %r22
-	rldicl %r22, %r22, 4, 0
-	xor %r16, %r16, %r22
-	rldicl %r22, %r17, 60, 0
-	xor %r22, %r22, %r21
-	and %r22, %r22, %r31
-	xor %r21, %r21, %r22
-	rldicl %r22, %r22, 4, 0
-	xor %r17, %r17, %r22
-	rldicl %r22, %r14, 62, 0
-	xor %r22, %r22, %r16
-	and %r22, %r22, %r30
-	xor %r16, %r16, %r22
-	rldicl %r22, %r22, 2, 0
-	xor %r14, %r14, %r22
-	rldicl %r22, %r15, 62, 0
-	xor %r22, %r22, %r17
-	and %r22, %r22, %r30
-	xor %r17, %r17, %r22
-	rldicl %r22, %r22, 2, 0
-	xor %r15, %r15, %r22
-	rldicl %r22, %r18, 62, 0
-	xor %r22, %r22, %r20
-	and %r22, %r22, %r30
-	xor %r20, %r20, %r22
-	rldicl %r22, %r22, 2, 0
-	xor %r18, %r18, %r22
-	rldicl %r22, %r19, 62, 0
-	xor %r22, %r22, %r21
-	and %r22, %r22, %r30
-	xor %r21, %r21, %r22
-	rldicl %r22, %r22, 2, 0
-	xor %r19, %r19, %r22
-	rldicl %r22, %r14, 63, 0
-	xor %r22, %r22, %r15
-	and %r22, %r22, %r29
-	xor %r15, %r15, %r22
-	rldicl %r22, %r22, 1, 0
-	xor %r14, %r14, %r22
-	rldicl %r22, %r16, 63, 0
-	xor %r22, %r22, %r17
-	and %r22, %r22, %r29
-	xor %r17, %r17, %r22
-	rldicl %r22, %r22, 1, 0
-	xor %r16, %r16, %r22
-	rldicl %r22, %r18, 63, 0
-	xor %r22, %r22, %r19
-	and %r22, %r22, %r29
-	xor %r19, %r19, %r22
-	rldicl %r22, %r22, 1, 0
-	xor %r18, %r18, %r22
-	rldicl %r22, %r20, 63, 0
-	xor %r22, %r22, %r21
-	and %r22, %r22, %r29
-	xor %r21, %r21, %r22
-	rldicl %r22, %r22, 1, 0
-	xor %r20, %r20, %r22
-	std %r14, 704(%r8)
-	std %r15, 712(%r8)
-	std %r16, 720(%r8)
-	std %r17, 728(%r8)
-	std %r18, 736(%r8)
-	std %r19, 744(%r8)
-	std %r20, 752(%r8)
-	std %r21, 760(%r8)
-	addi %r10, %r8, 1024
+	mflr %r0
+	bcl 20, 31, 2f
+2:
+	mflr %r10
+	addis %r10, %r10, ({VG_SM4_PPC64LE_AFFINE}
+	addi %r10, %r10, ({VG_SM4_PPC64LE_AFFINE}
+	mtlr %r0
+	li %r11, 0
+	lxvd2x 44, %r10, %r11
+	li %r11, 16
+	lxvd2x 45, %r10, %r11
+	li %r11, 32
+	lxvd2x 46, %r10, %r11
+	li %r11, 48
+	lxvd2x 47, %r10, %r11
+	li %r11, 64
+	lxvd2x 35, %r10, %r11
+	li %r11, 80
+	lxvd2x 36, %r10, %r11
+	li %r11, 96
+	lxvd2x 37, %r10, %r11
+	li %r11, 112
+	lxvd2x 38, %r10, %r11
+	vspltisw %v7, -4
+	vspltisw %v8, 2
+	vspltisw %v9, 10
+	vspltisw %v10, -14
+	vspltisw %v11, -8
+	li %r11, 0
+	lxvd2x 32, %r3, %r11
+	li %r11, 16
+	lxvd2x 33, %r3, %r11
+	li %r11, 32
+	lxvd2x 34, %r3, %r11
+	li %r11, 48
+	lxvd2x 48, %r3, %r11
+	vperm %v17, %v0, %v1, %v4
+	vperm %v0, %v0, %v1, %v3
+	vperm %v1, %v2, %v16, %v4
+	vperm %v2, %v2, %v16, %v3
+	vperm %v16, %v17, %v1, %v5
+	xxlor 0, 48, 48
+	vperm %v16, %v0, %v2, %v5
+	xxlor 1, 48, 48
+	vperm %v16, %v17, %v1, %v6
+	xxlor 2, 48, 48
+	vperm %v16, %v0, %v2, %v6
+	xxlor 3, 48, 48
+	li %r11, 64
+	lxvd2x 32, %r3, %r11
+	li %r11, 80
+	lxvd2x 33, %r3, %r11
+	li %r11, 96
+	lxvd2x 34, %r3, %r11
+	li %r11, 112
+	lxvd2x 48, %r3, %r11
+	vperm %v17, %v0, %v1, %v4
+	vperm %v0, %v0, %v1, %v3
+	vperm %v1, %v2, %v16, %v4
+	vperm %v2, %v2, %v16, %v3
+	vperm %v16, %v17, %v1, %v5
+	xxlor 4, 48, 48
+	vperm %v16, %v0, %v2, %v5
+	xxlor 5, 48, 48
+	vperm %v16, %v17, %v1, %v6
+	xxlor 6, 48, 48
+	vperm %v16, %v0, %v2, %v6
+	xxlor 7, 48, 48
+	li %r11, 128
+	lxvd2x 32, %r3, %r11
+	li %r11, 144
+	lxvd2x 33, %r3, %r11
+	li %r11, 160
+	lxvd2x 34, %r3, %r11
+	li %r11, 176
+	lxvd2x 48, %r3, %r11
+	vperm %v17, %v0, %v1, %v4
+	vperm %v0, %v0, %v1, %v3
+	vperm %v1, %v2, %v16, %v4
+	vperm %v2, %v2, %v16, %v3
+	vperm %v16, %v17, %v1, %v5
+	xxlor 8, 48, 48
+	vperm %v16, %v0, %v2, %v5
+	xxlor 9, 48, 48
+	vperm %v16, %v17, %v1, %v6
+	xxlor 10, 48, 48
+	vperm %v16, %v0, %v2, %v6
+	xxlor 11, 48, 48
+	li %r11, 192
+	lxvd2x 32, %r3, %r11
+	li %r11, 208
+	lxvd2x 33, %r3, %r11
+	li %r11, 224
+	lxvd2x 34, %r3, %r11
+	li %r11, 240
+	lxvd2x 48, %r3, %r11
+	vperm %v17, %v0, %v1, %v4
+	vperm %v0, %v0, %v1, %v3
+	vperm %v1, %v2, %v16, %v4
+	vperm %v2, %v2, %v16, %v3
+	vperm %v16, %v17, %v1, %v5
+	xxlor 12, 48, 48
+	vperm %v16, %v0, %v2, %v5
+	xxlor 13, 48, 48
+	vperm %v16, %v17, %v1, %v6
+	xxlor 50, 48, 48
+	vperm %v16, %v0, %v2, %v6
+	xxlor 51, 48, 48
+	li %r10, 256
+	li %r11, 8
 20:
-	ld %r14, 576(%r8)
-	ld %r22, 640(%r8)
-	xor %r14, %r14, %r22
-	ld %r22, 704(%r8)
-	xor %r14, %r14, %r22
-	ld %r22, 0(%r10)
-	xor %r14, %r14, %r22
-	ld %r15, 584(%r8)
-	ld %r22, 648(%r8)
-	xor %r15, %r15, %r22
-	ld %r22, 712(%r8)
-	xor %r15, %r15, %r22
-	ld %r22, 8(%r10)
-	xor %r15, %r15, %r22
-	ld %r16, 592(%r8)
-	ld %r22, 656(%r8)
-	xor %r16, %r16, %r22
-	ld %r22, 720(%r8)
-	xor %r16, %r16, %r22
-	ld %r22, 16(%r10)
-	xor %r16, %r16, %r22
-	ld %r17, 600(%r8)
-	ld %r22, 664(%r8)
-	xor %r17, %r17, %r22
-	ld %r22, 728(%r8)
-	xor %r17, %r17, %r22
-	ld %r22, 24(%r10)
-	xor %r17, %r17, %r22
-	ld %r18, 608(%r8)
-	ld %r22, 672(%r8)
-	xor %r18, %r18, %r22
-	ld %r22, 736(%r8)
-	xor %r18, %r18, %r22
-	ld %r22, 32(%r10)
-	xor %r18, %r18, %r22
-	ld %r19, 616(%r8)
-	ld %r22, 680(%r8)
-	xor %r19, %r19, %r22
-	ld %r22, 744(%r8)
-	xor %r19, %r19, %r22
-	ld %r22, 40(%r10)
-	xor %r19, %r19, %r22
-	ld %r20, 624(%r8)
-	ld %r22, 688(%r8)
-	xor %r20, %r20, %r22
-	ld %r22, 752(%r8)
-	xor %r20, %r20, %r22
-	ld %r22, 48(%r10)
-	xor %r20, %r20, %r22
-	ld %r21, 632(%r8)
-	ld %r22, 696(%r8)
-	xor %r21, %r21, %r22
-	ld %r22, 760(%r8)
-	xor %r21, %r21, %r22
-	ld %r22, 56(%r10)
-	xor %r21, %r21, %r22
-	li %r31, 0
-	addi %r31, %r31, -1
-	xor %r22, %r18, %r16
-	xor %r23, %r17, %r14
-	xor %r24, %r15, %r23
-	xor %r25, %r21, %r22
-	xor %r26, %r19, %r24
-	xor %r27, %r20, %r16
-	xor %r18, %r21, %r18
-	xor %r28, %r19, %r25
-	xor %r29, %r20, %r28
-	xor %r30, %r21, %r17
-	xor %r0, %r20, %r18
-	xor %r9, %r19, %r22
-	xor %r28, %r15, %r28
-	xor %r28, %r28, %r31
-	std %r28, 0(%r8)
-	xor %r28, %r23, %r25
-	std %r29, 8(%r8)
-	xor %r29, %r14, %r0
-	xor %r0, %r26, %r0
-	std %r0, 16(%r8)
-	xor %r0, %r15, %r27
-	xor %r20, %r20, %r28
-	xor %r14, %r14, %r25
-	xor %r14, %r14, %r31
-	xor %r28, %r15, %r30
-	xor %r17, %r17, %r9
-	xor %r17, %r17, %r31
-	xor %r18, %r24, %r18
-	std %r25, 24(%r8)
-	xor %r25, %r22, %r26
-	std %r25, 32(%r8)
-	xor %r25, %r26, %r27
-	xor %r16, %r21, %r16
-	xor %r16, %r16, %r31
-	xor %r29, %r15, %r29
-	xor %r29, %r29, %r31
-	xor %r23, %r23, %r9
-	xor %r19, %r19, %r30
-	xor %r19, %r19, %r31
-	ld %r30, 8(%r8)
-	xor %r9, %r15, %r30
-	xor %r22, %r22, %r24
-	xor %r22, %r22, %r31
-	xor %r21, %r21, %r24
-	xor %r21, %r21, %r31
-	ld %r24, 0(%r8)
-	std %r31, 40(%r8)
-	and %r31, %r9, %r24
-	std %r9, 48(%r8)
-	and %r9, %r26, %r17
-	xor %r9, %r9, %r31
-	std %r26, 56(%r8)
-	and %r26, %r20, %r28
-	xor %r26, %r26, %r31
-	and %r31, %r15, %r23
-	std %r15, 64(%r8)
-	and %r15, %r27, %r19
-	xor %r15, %r15, %r31
-	std %r27, 72(%r8)
-	and %r27, %r0, %r14
-	xor %r27, %r27, %r31
-	and %r31, %r18, %r22
-	std %r18, 80(%r8)
-	and %r18, %r30, %r21
-	xor %r18, %r18, %r31
-	ld %r30, 24(%r8)
-	std %r0, 88(%r8)
-	and %r0, %r25, %r30
-	xor %r0, %r0, %r31
-	xor %r9, %r9, %r18
-	xor %r26, %r26, %r0
-	xor %r15, %r15, %r18
-	xor %r27, %r27, %r0
-	xor %r9, %r9, %r16
-	ld %r16, 16(%r8)
-	xor %r26, %r26, %r16
-	ld %r16, 32(%r8)
-	xor %r15, %r15, %r16
-	xor %r27, %r27, %r29
-	xor %r29, %r9, %r26
-	and %r9, %r9, %r15
-	xor %r16, %r27, %r9
-	and %r0, %r29, %r16
-	xor %r0, %r0, %r26
-	xor %r18, %r15, %r27
-	xor %r26, %r26, %r9
-	and %r26, %r26, %r18
-	xor %r26, %r26, %r27
-	xor %r15, %r15, %r26
-	xor %r18, %r16, %r26
-	and %r27, %r27, %r18
-	xor %r15, %r27, %r15
-	xor %r16, %r16, %r27
-	and %r16, %r0, %r16
-	xor %r29, %r29, %r16
-	xor %r16, %r29, %r15
-	xor %r27, %r0, %r26
-	xor %r18, %r0, %r29
-	xor %r9, %r26, %r15
-	xor %r31, %r27, %r16
-	and %r24, %r9, %r24
-	and %r17, %r15, %r17
-	and %r28, %r26, %r28
-	and %r23, %r18, %r23
-	and %r19, %r29, %r19
-	and %r14, %r0, %r14
-	and %r22, %r27, %r22
-	and %r21, %r31, %r21
-	and %r30, %r16, %r30
-	std %r28, 24(%r8)
-	ld %r28, 48(%r8)
-	and %r9, %r9, %r28
-	ld %r28, 56(%r8)
-	and %r15, %r15, %r28
-	and %r26, %r26, %r20
-	ld %r20, 64(%r8)
-	and %r18, %r18, %r20
-	ld %r20, 72(%r8)
-	and %r29, %r29, %r20
-	ld %r20, 88(%r8)
-	and %r0, %r0, %r20
-	ld %r20, 80(%r8)
-	and %r27, %r27, %r20
-	ld %r20, 8(%r8)
-	and %r31, %r31, %r20
-	and %r16, %r16, %r25
-	xor %r9, %r9, %r27
-	xor %r22, %r22, %r15
-	xor %r14, %r24, %r14
-	xor %r25, %r29, %r22
-	xor %r0, %r0, %r25
-	xor %r30, %r17, %r30
-	xor %r25, %r21, %r0
-	xor %r16, %r16, %r9
-	xor %r20, %r19, %r14
-	xor %r28, %r25, %r16
-	std %r19, 8(%r8)
-	xor %r19, %r26, %r20
-	std %r28, 80(%r8)
-	xor %r28, %r31, %r30
-	xor %r9, %r9, %r28
-	xor %r14, %r23, %r14
-	xor %r14, %r9, %r14
-	xor %r26, %r26, %r16
-	xor %r29, %r29, %r31
-	xor %r18, %r18, %r27
-	xor %r22, %r22, %r20
-	xor %r30, %r30, %r19
-	xor %r0, %r0, %r30
-	ld %r30, 40(%r8)
-	xor %r0, %r0, %r30
-	xor %r15, %r15, %r14
-	ld %r14, 24(%r8)
-	xor %r14, %r14, %r25
-	xor %r21, %r21, %r15
-	xor %r21, %r21, %r30
-	xor %r29, %r29, %r18
-	xor %r29, %r29, %r30
-	xor %r24, %r24, %r17
-	ld %r17, 80(%r8)
-	xor %r23, %r23, %r17
-	xor %r17, %r17, %r24
-	xor %r19, %r19, %r14
-	xor %r20, %r19, %r30
-	ld %r19, 8(%r8)
-	xor %r16, %r19, %r23
-	xor %r9, %r9, %r22
-	xor %r18, %r9, %r30
-	std %r21, 40(%r8)
-	or %r21, %r29, %r29
-	or %r19, %r17, %r17
-	or %r17, %r26, %r26
-	or %r15, %r0, %r0
-	ld %r14, 40(%r8)
-	rldicl %r24, %r20, 48, 0
-	rldicl %r23, %r24, 48, 0
-	xor %r22, %r24, %r23
-	rldicl %r23, %r24, 32, 0
-	xor %r22, %r22, %r23
-	xor %r22, %r22, %r14
-	rldicl %r23, %r14, 16, 0
-	xor %r22, %r22, %r23
-	ld %r23, 512(%r8)
-	xor %r22, %r22, %r23
-	std %r22, 512(%r8)
-	rldicl %r24, %r21, 48, 0
-	rldicl %r23, %r24, 48, 0
-	xor %r22, %r24, %r23
-	rldicl %r23, %r24, 32, 0
-	xor %r22, %r22, %r23
-	xor %r22, %r22, %r15
-	rldicl %r23, %r15, 16, 0
-	xor %r22, %r22, %r23
-	ld %r23, 520(%r8)
-	xor %r22, %r22, %r23
-	std %r22, 520(%r8)
-	rldicl %r23, %r14, 48, 0
-	xor %r22, %r14, %r23
-	rldicl %r23, %r14, 32, 0
-	xor %r22, %r22, %r23
-	xor %r22, %r22, %r16
-	rldicl %r23, %r16, 16, 0
-	xor %r22, %r22, %r23
-	ld %r23, 528(%r8)
-	xor %r22, %r22, %r23
-	std %r22, 528(%r8)
-	rldicl %r23, %r15, 48, 0
-	xor %r22, %r15, %r23
-	rldicl %r23, %r15, 32, 0
-	xor %r22, %r22, %r23
-	xor %r22, %r22, %r17
-	rldicl %r23, %r17, 16, 0
-	xor %r22, %r22, %r23
-	ld %r23, 536(%r8)
-	xor %r22, %r22, %r23
-	std %r22, 536(%r8)
-	rldicl %r23, %r16, 48, 0
-	xor %r22, %r16, %r23
-	rldicl %r23, %r16, 32, 0
-	xor %r22, %r22, %r23
-	xor %r22, %r22, %r18
-	rldicl %r23, %r18, 16, 0
-	xor %r22, %r22, %r23
-	ld %r23, 544(%r8)
-	xor %r22, %r22, %r23
-	std %r22, 544(%r8)
-	rldicl %r23, %r17, 48, 0
-	xor %r22, %r17, %r23
-	rldicl %r23, %r17, 32, 0
-	xor %r22, %r22, %r23
-	xor %r22, %r22, %r19
-	rldicl %r23, %r19, 16, 0
-	xor %r22, %r22, %r23
-	ld %r23, 552(%r8)
-	xor %r22, %r22, %r23
-	std %r22, 552(%r8)
-	rldicl %r23, %r18, 48, 0
-	xor %r22, %r18, %r23
-	rldicl %r23, %r18, 32, 0
-	xor %r22, %r22, %r23
-	xor %r22, %r22, %r20
-	rldicl %r23, %r20, 16, 0
-	xor %r22, %r22, %r23
-	ld %r23, 560(%r8)
-	xor %r22, %r22, %r23
-	std %r22, 560(%r8)
-	rldicl %r23, %r19, 48, 0
-	xor %r22, %r19, %r23
-	rldicl %r23, %r19, 32, 0
-	xor %r22, %r22, %r23
-	xor %r22, %r22, %r21
-	rldicl %r23, %r21, 16, 0
-	xor %r22, %r22, %r23
-	ld %r23, 568(%r8)
-	xor %r22, %r22, %r23
-	std %r22, 568(%r8)
-	ld %r14, 640(%r8)
-	ld %r22, 704(%r8)
-	xor %r14, %r14, %r22
-	ld %r22, 512(%r8)
-	xor %r14, %r14, %r22
-	ld %r22, 64(%r10)
-	xor %r14, %r14, %r22
-	ld %r15, 648(%r8)
-	ld %r22, 712(%r8)
-	xor %r15, %r15, %r22
-	ld %r22, 520(%r8)
-	xor %r15, %r15, %r22
-	ld %r22, 72(%r10)
-	xor %r15, %r15, %r22
-	ld %r16, 656(%r8)
-	ld %r22, 720(%r8)
-	xor %r16, %r16, %r22
-	ld %r22, 528(%r8)
-	xor %r16, %r16, %r22
-	ld %r22, 80(%r10)
-	xor %r16, %r16, %r22
-	ld %r17, 664(%r8)
-	ld %r22, 728(%r8)
-	xor %r17, %r17, %r22
-	ld %r22, 536(%r8)
-	xor %r17, %r17, %r22
-	ld %r22, 88(%r10)
-	xor %r17, %r17, %r22
-	ld %r18, 672(%r8)
-	ld %r22, 736(%r8)
-	xor %r18, %r18, %r22
-	ld %r22, 544(%r8)
-	xor %r18, %r18, %r22
-	ld %r22, 96(%r10)
-	xor %r18, %r18, %r22
-	ld %r19, 680(%r8)
-	ld %r22, 744(%r8)
-	xor %r19, %r19, %r22
-	ld %r22, 552(%r8)
-	xor %r19, %r19, %r22
-	ld %r22, 104(%r10)
-	xor %r19, %r19, %r22
-	ld %r20, 688(%r8)
-	ld %r22, 752(%r8)
-	xor %r20, %r20, %r22
-	ld %r22, 560(%r8)
-	xor %r20, %r20, %r22
-	ld %r22, 112(%r10)
-	xor %r20, %r20, %r22
-	ld %r21, 696(%r8)
-	ld %r22, 760(%r8)
-	xor %r21, %r21, %r22
-	ld %r22, 568(%r8)
-	xor %r21, %r21, %r22
-	ld %r22, 120(%r10)
-	xor %r21, %r21, %r22
-	li %r31, 0
-	addi %r31, %r31, -1
-	xor %r22, %r18, %r16
-	xor %r23, %r17, %r14
-	xor %r24, %r15, %r23
-	xor %r25, %r21, %r22
-	xor %r26, %r19, %r24
-	xor %r27, %r20, %r16
-	xor %r18, %r21, %r18
-	xor %r28, %r19, %r25
-	xor %r29, %r20, %r28
-	xor %r30, %r21, %r17
-	xor %r0, %r20, %r18
-	xor %r9, %r19, %r22
-	xor %r28, %r15, %r28
-	xor %r28, %r28, %r31
-	std %r28, 0(%r8)
-	xor %r28, %r23, %r25
-	std %r29, 8(%r8)
-	xor %r29, %r14, %r0
-	xor %r0, %r26, %r0
-	std %r0, 16(%r8)
-	xor %r0, %r15, %r27
-	xor %r20, %r20, %r28
-	xor %r14, %r14, %r25
-	xor %r14, %r14, %r31
-	xor %r28, %r15, %r30
-	xor %r17, %r17, %r9
-	xor %r17, %r17, %r31
-	xor %r18, %r24, %r18
-	std %r25, 24(%r8)
-	xor %r25, %r22, %r26
-	std %r25, 32(%r8)
-	xor %r25, %r26, %r27
-	xor %r16, %r21, %r16
-	xor %r16, %r16, %r31
-	xor %r29, %r15, %r29
-	xor %r29, %r29, %r31
-	xor %r23, %r23, %r9
-	xor %r19, %r19, %r30
-	xor %r19, %r19, %r31
-	ld %r30, 8(%r8)
-	xor %r9, %r15, %r30
-	xor %r22, %r22, %r24
-	xor %r22, %r22, %r31
-	xor %r21, %r21, %r24
-	xor %r21, %r21, %r31
-	ld %r24, 0(%r8)
-	std %r31, 40(%r8)
-	and %r31, %r9, %r24
-	std %r9, 48(%r8)
-	and %r9, %r26, %r17
-	xor %r9, %r9, %r31
-	std %r26, 56(%r8)
-	and %r26, %r20, %r28
-	xor %r26, %r26, %r31
-	and %r31, %r15, %r23
-	std %r15, 64(%r8)
-	and %r15, %r27, %r19
-	xor %r15, %r15, %r31
-	std %r27, 72(%r8)
-	and %r27, %r0, %r14
-	xor %r27, %r27, %r31
-	and %r31, %r18, %r22
-	std %r18, 80(%r8)
-	and %r18, %r30, %r21
-	xor %r18, %r18, %r31
-	ld %r30, 24(%r8)
-	std %r0, 88(%r8)
-	and %r0, %r25, %r30
-	xor %r0, %r0, %r31
-	xor %r9, %r9, %r18
-	xor %r26, %r26, %r0
-	xor %r15, %r15, %r18
-	xor %r27, %r27, %r0
-	xor %r9, %r9, %r16
-	ld %r16, 16(%r8)
-	xor %r26, %r26, %r16
-	ld %r16, 32(%r8)
-	xor %r15, %r15, %r16
-	xor %r27, %r27, %r29
-	xor %r29, %r9, %r26
-	and %r9, %r9, %r15
-	xor %r16, %r27, %r9
-	and %r0, %r29, %r16
-	xor %r0, %r0, %r26
-	xor %r18, %r15, %r27
-	xor %r26, %r26, %r9
-	and %r26, %r26, %r18
-	xor %r26, %r26, %r27
-	xor %r15, %r15, %r26
-	xor %r18, %r16, %r26
-	and %r27, %r27, %r18
-	xor %r15, %r27, %r15
-	xor %r16, %r16, %r27
-	and %r16, %r0, %r16
-	xor %r29, %r29, %r16
-	xor %r16, %r29, %r15
-	xor %r27, %r0, %r26
-	xor %r18, %r0, %r29
-	xor %r9, %r26, %r15
-	xor %r31, %r27, %r16
-	and %r24, %r9, %r24
-	and %r17, %r15, %r17
-	and %r28, %r26, %r28
-	and %r23, %r18, %r23
-	and %r19, %r29, %r19
-	and %r14, %r0, %r14
-	and %r22, %r27, %r22
-	and %r21, %r31, %r21
-	and %r30, %r16, %r30
-	std %r28, 24(%r8)
-	ld %r28, 48(%r8)
-	and %r9, %r9, %r28
-	ld %r28, 56(%r8)
-	and %r15, %r15, %r28
-	and %r26, %r26, %r20
-	ld %r20, 64(%r8)
-	and %r18, %r18, %r20
-	ld %r20, 72(%r8)
-	and %r29, %r29, %r20
-	ld %r20, 88(%r8)
-	and %r0, %r0, %r20
-	ld %r20, 80(%r8)
-	and %r27, %r27, %r20
-	ld %r20, 8(%r8)
-	and %r31, %r31, %r20
-	and %r16, %r16, %r25
-	xor %r9, %r9, %r27
-	xor %r22, %r22, %r15
-	xor %r14, %r24, %r14
-	xor %r25, %r29, %r22
-	xor %r0, %r0, %r25
-	xor %r30, %r17, %r30
-	xor %r25, %r21, %r0
-	xor %r16, %r16, %r9
-	xor %r20, %r19, %r14
-	xor %r28, %r25, %r16
-	std %r19, 8(%r8)
-	xor %r19, %r26, %r20
-	std %r28, 80(%r8)
-	xor %r28, %r31, %r30
-	xor %r9, %r9, %r28
-	xor %r14, %r23, %r14
-	xor %r14, %r9, %r14
-	xor %r26, %r26, %r16
-	xor %r29, %r29, %r31
-	xor %r18, %r18, %r27
-	xor %r22, %r22, %r20
-	xor %r30, %r30, %r19
-	xor %r0, %r0, %r30
-	ld %r30, 40(%r8)
-	xor %r0, %r0, %r30
-	xor %r15, %r15, %r14
-	ld %r14, 24(%r8)
-	xor %r14, %r14, %r25
-	xor %r21, %r21, %r15
-	xor %r21, %r21, %r30
-	xor %r29, %r29, %r18
-	xor %r29, %r29, %r30
-	xor %r24, %r24, %r17
-	ld %r17, 80(%r8)
-	xor %r23, %r23, %r17
-	xor %r17, %r17, %r24
-	xor %r19, %r19, %r14
-	xor %r20, %r19, %r30
-	ld %r19, 8(%r8)
-	xor %r16, %r19, %r23
-	xor %r9, %r9, %r22
-	xor %r18, %r9, %r30
-	std %r21, 40(%r8)
-	or %r21, %r29, %r29
-	or %r19, %r17, %r17
-	or %r17, %r26, %r26
-	or %r15, %r0, %r0
-	ld %r14, 40(%r8)
-	rldicl %r24, %r20, 48, 0
-	rldicl %r23, %r24, 48, 0
-	xor %r22, %r24, %r23
-	rldicl %r23, %r24, 32, 0
-	xor %r22, %r22, %r23
-	xor %r22, %r22, %r14
-	rldicl %r23, %r14, 16, 0
-	xor %r22, %r22, %r23
-	ld %r23, 576(%r8)
-	xor %r22, %r22, %r23
-	std %r22, 576(%r8)
-	rldicl %r24, %r21, 48, 0
-	rldicl %r23, %r24, 48, 0
-	xor %r22, %r24, %r23
-	rldicl %r23, %r24, 32, 0
-	xor %r22, %r22, %r23
-	xor %r22, %r22, %r15
-	rldicl %r23, %r15, 16, 0
-	xor %r22, %r22, %r23
-	ld %r23, 584(%r8)
-	xor %r22, %r22, %r23
-	std %r22, 584(%r8)
-	rldicl %r23, %r14, 48, 0
-	xor %r22, %r14, %r23
-	rldicl %r23, %r14, 32, 0
-	xor %r22, %r22, %r23
-	xor %r22, %r22, %r16
-	rldicl %r23, %r16, 16, 0
-	xor %r22, %r22, %r23
-	ld %r23, 592(%r8)
-	xor %r22, %r22, %r23
-	std %r22, 592(%r8)
-	rldicl %r23, %r15, 48, 0
-	xor %r22, %r15, %r23
-	rldicl %r23, %r15, 32, 0
-	xor %r22, %r22, %r23
-	xor %r22, %r22, %r17
-	rldicl %r23, %r17, 16, 0
-	xor %r22, %r22, %r23
-	ld %r23, 600(%r8)
-	xor %r22, %r22, %r23
-	std %r22, 600(%r8)
-	rldicl %r23, %r16, 48, 0
-	xor %r22, %r16, %r23
-	rldicl %r23, %r16, 32, 0
-	xor %r22, %r22, %r23
-	xor %r22, %r22, %r18
-	rldicl %r23, %r18, 16, 0
-	xor %r22, %r22, %r23
-	ld %r23, 608(%r8)
-	xor %r22, %r22, %r23
-	std %r22, 608(%r8)
-	rldicl %r23, %r17, 48, 0
-	xor %r22, %r17, %r23
-	rldicl %r23, %r17, 32, 0
-	xor %r22, %r22, %r23
-	xor %r22, %r22, %r19
-	rldicl %r23, %r19, 16, 0
-	xor %r22, %r22, %r23
-	ld %r23, 616(%r8)
-	xor %r22, %r22, %r23
-	std %r22, 616(%r8)
-	rldicl %r23, %r18, 48, 0
-	xor %r22, %r18, %r23
-	rldicl %r23, %r18, 32, 0
-	xor %r22, %r22, %r23
-	xor %r22, %r22, %r20
-	rldicl %r23, %r20, 16, 0
-	xor %r22, %r22, %r23
-	ld %r23, 624(%r8)
-	xor %r22, %r22, %r23
-	std %r22, 624(%r8)
-	rldicl %r23, %r19, 48, 0
-	xor %r22, %r19, %r23
-	rldicl %r23, %r19, 32, 0
-	xor %r22, %r22, %r23
-	xor %r22, %r22, %r21
-	rldicl %r23, %r21, 16, 0
-	xor %r22, %r22, %r23
-	ld %r23, 632(%r8)
-	xor %r22, %r22, %r23
-	std %r22, 632(%r8)
-	ld %r14, 704(%r8)
-	ld %r22, 512(%r8)
-	xor %r14, %r14, %r22
-	ld %r22, 576(%r8)
-	xor %r14, %r14, %r22
-	ld %r22, 128(%r10)
-	xor %r14, %r14, %r22
-	ld %r15, 712(%r8)
-	ld %r22, 520(%r8)
-	xor %r15, %r15, %r22
-	ld %r22, 584(%r8)
-	xor %r15, %r15, %r22
-	ld %r22, 136(%r10)
-	xor %r15, %r15, %r22
-	ld %r16, 720(%r8)
-	ld %r22, 528(%r8)
-	xor %r16, %r16, %r22
-	ld %r22, 592(%r8)
-	xor %r16, %r16, %r22
-	ld %r22, 144(%r10)
-	xor %r16, %r16, %r22
-	ld %r17, 728(%r8)
-	ld %r22, 536(%r8)
-	xor %r17, %r17, %r22
-	ld %r22, 600(%r8)
-	xor %r17, %r17, %r22
-	ld %r22, 152(%r10)
-	xor %r17, %r17, %r22
-	ld %r18, 736(%r8)
-	ld %r22, 544(%r8)
-	xor %r18, %r18, %r22
-	ld %r22, 608(%r8)
-	xor %r18, %r18, %r22
-	ld %r22, 160(%r10)
-	xor %r18, %r18, %r22
-	ld %r19, 744(%r8)
-	ld %r22, 552(%r8)
-	xor %r19, %r19, %r22
-	ld %r22, 616(%r8)
-	xor %r19, %r19, %r22
-	ld %r22, 168(%r10)
-	xor %r19, %r19, %r22
-	ld %r20, 752(%r8)
-	ld %r22, 560(%r8)
-	xor %r20, %r20, %r22
-	ld %r22, 624(%r8)
-	xor %r20, %r20, %r22
-	ld %r22, 176(%r10)
-	xor %r20, %r20, %r22
-	ld %r21, 760(%r8)
-	ld %r22, 568(%r8)
-	xor %r21, %r21, %r22
-	ld %r22, 632(%r8)
-	xor %r21, %r21, %r22
-	ld %r22, 184(%r10)
-	xor %r21, %r21, %r22
-	li %r31, 0
-	addi %r31, %r31, -1
-	xor %r22, %r18, %r16
-	xor %r23, %r17, %r14
-	xor %r24, %r15, %r23
-	xor %r25, %r21, %r22
-	xor %r26, %r19, %r24
-	xor %r27, %r20, %r16
-	xor %r18, %r21, %r18
-	xor %r28, %r19, %r25
-	xor %r29, %r20, %r28
-	xor %r30, %r21, %r17
-	xor %r0, %r20, %r18
-	xor %r9, %r19, %r22
-	xor %r28, %r15, %r28
-	xor %r28, %r28, %r31
-	std %r28, 0(%r8)
-	xor %r28, %r23, %r25
-	std %r29, 8(%r8)
-	xor %r29, %r14, %r0
-	xor %r0, %r26, %r0
-	std %r0, 16(%r8)
-	xor %r0, %r15, %r27
-	xor %r20, %r20, %r28
-	xor %r14, %r14, %r25
-	xor %r14, %r14, %r31
-	xor %r28, %r15, %r30
-	xor %r17, %r17, %r9
-	xor %r17, %r17, %r31
-	xor %r18, %r24, %r18
-	std %r25, 24(%r8)
-	xor %r25, %r22, %r26
-	std %r25, 32(%r8)
-	xor %r25, %r26, %r27
-	xor %r16, %r21, %r16
-	xor %r16, %r16, %r31
-	xor %r29, %r15, %r29
-	xor %r29, %r29, %r31
-	xor %r23, %r23, %r9
-	xor %r19, %r19, %r30
-	xor %r19, %r19, %r31
-	ld %r30, 8(%r8)
-	xor %r9, %r15, %r30
-	xor %r22, %r22, %r24
-	xor %r22, %r22, %r31
-	xor %r21, %r21, %r24
-	xor %r21, %r21, %r31
-	ld %r24, 0(%r8)
-	std %r31, 40(%r8)
-	and %r31, %r9, %r24
-	std %r9, 48(%r8)
-	and %r9, %r26, %r17
-	xor %r9, %r9, %r31
-	std %r26, 56(%r8)
-	and %r26, %r20, %r28
-	xor %r26, %r26, %r31
-	and %r31, %r15, %r23
-	std %r15, 64(%r8)
-	and %r15, %r27, %r19
-	xor %r15, %r15, %r31
-	std %r27, 72(%r8)
-	and %r27, %r0, %r14
-	xor %r27, %r27, %r31
-	and %r31, %r18, %r22
-	std %r18, 80(%r8)
-	and %r18, %r30, %r21
-	xor %r18, %r18, %r31
-	ld %r30, 24(%r8)
-	std %r0, 88(%r8)
-	and %r0, %r25, %r30
-	xor %r0, %r0, %r31
-	xor %r9, %r9, %r18
-	xor %r26, %r26, %r0
-	xor %r15, %r15, %r18
-	xor %r27, %r27, %r0
-	xor %r9, %r9, %r16
-	ld %r16, 16(%r8)
-	xor %r26, %r26, %r16
-	ld %r16, 32(%r8)
-	xor %r15, %r15, %r16
-	xor %r27, %r27, %r29
-	xor %r29, %r9, %r26
-	and %r9, %r9, %r15
-	xor %r16, %r27, %r9
-	and %r0, %r29, %r16
-	xor %r0, %r0, %r26
-	xor %r18, %r15, %r27
-	xor %r26, %r26, %r9
-	and %r26, %r26, %r18
-	xor %r26, %r26, %r27
-	xor %r15, %r15, %r26
-	xor %r18, %r16, %r26
-	and %r27, %r27, %r18
-	xor %r15, %r27, %r15
-	xor %r16, %r16, %r27
-	and %r16, %r0, %r16
-	xor %r29, %r29, %r16
-	xor %r16, %r29, %r15
-	xor %r27, %r0, %r26
-	xor %r18, %r0, %r29
-	xor %r9, %r26, %r15
-	xor %r31, %r27, %r16
-	and %r24, %r9, %r24
-	and %r17, %r15, %r17
-	and %r28, %r26, %r28
-	and %r23, %r18, %r23
-	and %r19, %r29, %r19
-	and %r14, %r0, %r14
-	and %r22, %r27, %r22
-	and %r21, %r31, %r21
-	and %r30, %r16, %r30
-	std %r28, 24(%r8)
-	ld %r28, 48(%r8)
-	and %r9, %r9, %r28
-	ld %r28, 56(%r8)
-	and %r15, %r15, %r28
-	and %r26, %r26, %r20
-	ld %r20, 64(%r8)
-	and %r18, %r18, %r20
-	ld %r20, 72(%r8)
-	and %r29, %r29, %r20
-	ld %r20, 88(%r8)
-	and %r0, %r0, %r20
-	ld %r20, 80(%r8)
-	and %r27, %r27, %r20
-	ld %r20, 8(%r8)
-	and %r31, %r31, %r20
-	and %r16, %r16, %r25
-	xor %r9, %r9, %r27
-	xor %r22, %r22, %r15
-	xor %r14, %r24, %r14
-	xor %r25, %r29, %r22
-	xor %r0, %r0, %r25
-	xor %r30, %r17, %r30
-	xor %r25, %r21, %r0
-	xor %r16, %r16, %r9
-	xor %r20, %r19, %r14
-	xor %r28, %r25, %r16
-	std %r19, 8(%r8)
-	xor %r19, %r26, %r20
-	std %r28, 80(%r8)
-	xor %r28, %r31, %r30
-	xor %r9, %r9, %r28
-	xor %r14, %r23, %r14
-	xor %r14, %r9, %r14
-	xor %r26, %r26, %r16
-	xor %r29, %r29, %r31
-	xor %r18, %r18, %r27
-	xor %r22, %r22, %r20
-	xor %r30, %r30, %r19
-	xor %r0, %r0, %r30
-	ld %r30, 40(%r8)
-	xor %r0, %r0, %r30
-	xor %r15, %r15, %r14
-	ld %r14, 24(%r8)
-	xor %r14, %r14, %r25
-	xor %r21, %r21, %r15
-	xor %r21, %r21, %r30
-	xor %r29, %r29, %r18
-	xor %r29, %r29, %r30
-	xor %r24, %r24, %r17
-	ld %r17, 80(%r8)
-	xor %r23, %r23, %r17
-	xor %r17, %r17, %r24
-	xor %r19, %r19, %r14
-	xor %r20, %r19, %r30
-	ld %r19, 8(%r8)
-	xor %r16, %r19, %r23
-	xor %r9, %r9, %r22
-	xor %r18, %r9, %r30
-	std %r21, 40(%r8)
-	or %r21, %r29, %r29
-	or %r19, %r17, %r17
-	or %r17, %r26, %r26
-	or %r15, %r0, %r0
-	ld %r14, 40(%r8)
-	rldicl %r24, %r20, 48, 0
-	rldicl %r23, %r24, 48, 0
-	xor %r22, %r24, %r23
-	rldicl %r23, %r24, 32, 0
-	xor %r22, %r22, %r23
-	xor %r22, %r22, %r14
-	rldicl %r23, %r14, 16, 0
-	xor %r22, %r22, %r23
-	ld %r23, 640(%r8)
-	xor %r22, %r22, %r23
-	std %r22, 640(%r8)
-	rldicl %r24, %r21, 48, 0
-	rldicl %r23, %r24, 48, 0
-	xor %r22, %r24, %r23
-	rldicl %r23, %r24, 32, 0
-	xor %r22, %r22, %r23
-	xor %r22, %r22, %r15
-	rldicl %r23, %r15, 16, 0
-	xor %r22, %r22, %r23
-	ld %r23, 648(%r8)
-	xor %r22, %r22, %r23
-	std %r22, 648(%r8)
-	rldicl %r23, %r14, 48, 0
-	xor %r22, %r14, %r23
-	rldicl %r23, %r14, 32, 0
-	xor %r22, %r22, %r23
-	xor %r22, %r22, %r16
-	rldicl %r23, %r16, 16, 0
-	xor %r22, %r22, %r23
-	ld %r23, 656(%r8)
-	xor %r22, %r22, %r23
-	std %r22, 656(%r8)
-	rldicl %r23, %r15, 48, 0
-	xor %r22, %r15, %r23
-	rldicl %r23, %r15, 32, 0
-	xor %r22, %r22, %r23
-	xor %r22, %r22, %r17
-	rldicl %r23, %r17, 16, 0
-	xor %r22, %r22, %r23
-	ld %r23, 664(%r8)
-	xor %r22, %r22, %r23
-	std %r22, 664(%r8)
-	rldicl %r23, %r16, 48, 0
-	xor %r22, %r16, %r23
-	rldicl %r23, %r16, 32, 0
-	xor %r22, %r22, %r23
-	xor %r22, %r22, %r18
-	rldicl %r23, %r18, 16, 0
-	xor %r22, %r22, %r23
-	ld %r23, 672(%r8)
-	xor %r22, %r22, %r23
-	std %r22, 672(%r8)
-	rldicl %r23, %r17, 48, 0
-	xor %r22, %r17, %r23
-	rldicl %r23, %r17, 32, 0
-	xor %r22, %r22, %r23
-	xor %r22, %r22, %r19
-	rldicl %r23, %r19, 16, 0
-	xor %r22, %r22, %r23
-	ld %r23, 680(%r8)
-	xor %r22, %r22, %r23
-	std %r22, 680(%r8)
-	rldicl %r23, %r18, 48, 0
-	xor %r22, %r18, %r23
-	rldicl %r23, %r18, 32, 0
-	xor %r22, %r22, %r23
-	xor %r22, %r22, %r20
-	rldicl %r23, %r20, 16, 0
-	xor %r22, %r22, %r23
-	ld %r23, 688(%r8)
-	xor %r22, %r22, %r23
-	std %r22, 688(%r8)
-	rldicl %r23, %r19, 48, 0
-	xor %r22, %r19, %r23
-	rldicl %r23, %r19, 32, 0
-	xor %r22, %r22, %r23
-	xor %r22, %r22, %r21
-	rldicl %r23, %r21, 16, 0
-	xor %r22, %r22, %r23
-	ld %r23, 696(%r8)
-	xor %r22, %r22, %r23
-	std %r22, 696(%r8)
-	ld %r14, 512(%r8)
-	ld %r22, 576(%r8)
-	xor %r14, %r14, %r22
-	ld %r22, 640(%r8)
-	xor %r14, %r14, %r22
-	ld %r22, 192(%r10)
-	xor %r14, %r14, %r22
-	ld %r15, 520(%r8)
-	ld %r22, 584(%r8)
-	xor %r15, %r15, %r22
-	ld %r22, 648(%r8)
-	xor %r15, %r15, %r22
-	ld %r22, 200(%r10)
-	xor %r15, %r15, %r22
-	ld %r16, 528(%r8)
-	ld %r22, 592(%r8)
-	xor %r16, %r16, %r22
-	ld %r22, 656(%r8)
-	xor %r16, %r16, %r22
-	ld %r22, 208(%r10)
-	xor %r16, %r16, %r22
-	ld %r17, 536(%r8)
-	ld %r22, 600(%r8)
-	xor %r17, %r17, %r22
-	ld %r22, 664(%r8)
-	xor %r17, %r17, %r22
-	ld %r22, 216(%r10)
-	xor %r17, %r17, %r22
-	ld %r18, 544(%r8)
-	ld %r22, 608(%r8)
-	xor %r18, %r18, %r22
-	ld %r22, 672(%r8)
-	xor %r18, %r18, %r22
-	ld %r22, 224(%r10)
-	xor %r18, %r18, %r22
-	ld %r19, 552(%r8)
-	ld %r22, 616(%r8)
-	xor %r19, %r19, %r22
-	ld %r22, 680(%r8)
-	xor %r19, %r19, %r22
-	ld %r22, 232(%r10)
-	xor %r19, %r19, %r22
-	ld %r20, 560(%r8)
-	ld %r22, 624(%r8)
-	xor %r20, %r20, %r22
-	ld %r22, 688(%r8)
-	xor %r20, %r20, %r22
-	ld %r22, 240(%r10)
-	xor %r20, %r20, %r22
-	ld %r21, 568(%r8)
-	ld %r22, 632(%r8)
-	xor %r21, %r21, %r22
-	ld %r22, 696(%r8)
-	xor %r21, %r21, %r22
-	ld %r22, 248(%r10)
-	xor %r21, %r21, %r22
-	li %r31, 0
-	addi %r31, %r31, -1
-	xor %r22, %r18, %r16
-	xor %r23, %r17, %r14
-	xor %r24, %r15, %r23
-	xor %r25, %r21, %r22
-	xor %r26, %r19, %r24
-	xor %r27, %r20, %r16
-	xor %r18, %r21, %r18
-	xor %r28, %r19, %r25
-	xor %r29, %r20, %r28
-	xor %r30, %r21, %r17
-	xor %r0, %r20, %r18
-	xor %r9, %r19, %r22
-	xor %r28, %r15, %r28
-	xor %r28, %r28, %r31
-	std %r28, 0(%r8)
-	xor %r28, %r23, %r25
-	std %r29, 8(%r8)
-	xor %r29, %r14, %r0
-	xor %r0, %r26, %r0
-	std %r0, 16(%r8)
-	xor %r0, %r15, %r27
-	xor %r20, %r20, %r28
-	xor %r14, %r14, %r25
-	xor %r14, %r14, %r31
-	xor %r28, %r15, %r30
-	xor %r17, %r17, %r9
-	xor %r17, %r17, %r31
-	xor %r18, %r24, %r18
-	std %r25, 24(%r8)
-	xor %r25, %r22, %r26
-	std %r25, 32(%r8)
-	xor %r25, %r26, %r27
-	xor %r16, %r21, %r16
-	xor %r16, %r16, %r31
-	xor %r29, %r15, %r29
-	xor %r29, %r29, %r31
-	xor %r23, %r23, %r9
-	xor %r19, %r19, %r30
-	xor %r19, %r19, %r31
-	ld %r30, 8(%r8)
-	xor %r9, %r15, %r30
-	xor %r22, %r22, %r24
-	xor %r22, %r22, %r31
-	xor %r21, %r21, %r24
-	xor %r21, %r21, %r31
-	ld %r24, 0(%r8)
-	std %r31, 40(%r8)
-	and %r31, %r9, %r24
-	std %r9, 48(%r8)
-	and %r9, %r26, %r17
-	xor %r9, %r9, %r31
-	std %r26, 56(%r8)
-	and %r26, %r20, %r28
-	xor %r26, %r26, %r31
-	and %r31, %r15, %r23
-	std %r15, 64(%r8)
-	and %r15, %r27, %r19
-	xor %r15, %r15, %r31
-	std %r27, 72(%r8)
-	and %r27, %r0, %r14
-	xor %r27, %r27, %r31
-	and %r31, %r18, %r22
-	std %r18, 80(%r8)
-	and %r18, %r30, %r21
-	xor %r18, %r18, %r31
-	ld %r30, 24(%r8)
-	std %r0, 88(%r8)
-	and %r0, %r25, %r30
-	xor %r0, %r0, %r31
-	xor %r9, %r9, %r18
-	xor %r26, %r26, %r0
-	xor %r15, %r15, %r18
-	xor %r27, %r27, %r0
-	xor %r9, %r9, %r16
-	ld %r16, 16(%r8)
-	xor %r26, %r26, %r16
-	ld %r16, 32(%r8)
-	xor %r15, %r15, %r16
-	xor %r27, %r27, %r29
-	xor %r29, %r9, %r26
-	and %r9, %r9, %r15
-	xor %r16, %r27, %r9
-	and %r0, %r29, %r16
-	xor %r0, %r0, %r26
-	xor %r18, %r15, %r27
-	xor %r26, %r26, %r9
-	and %r26, %r26, %r18
-	xor %r26, %r26, %r27
-	xor %r15, %r15, %r26
-	xor %r18, %r16, %r26
-	and %r27, %r27, %r18
-	xor %r15, %r27, %r15
-	xor %r16, %r16, %r27
-	and %r16, %r0, %r16
-	xor %r29, %r29, %r16
-	xor %r16, %r29, %r15
-	xor %r27, %r0, %r26
-	xor %r18, %r0, %r29
-	xor %r9, %r26, %r15
-	xor %r31, %r27, %r16
-	and %r24, %r9, %r24
-	and %r17, %r15, %r17
-	and %r28, %r26, %r28
-	and %r23, %r18, %r23
-	and %r19, %r29, %r19
-	and %r14, %r0, %r14
-	and %r22, %r27, %r22
-	and %r21, %r31, %r21
-	and %r30, %r16, %r30
-	std %r28, 24(%r8)
-	ld %r28, 48(%r8)
-	and %r9, %r9, %r28
-	ld %r28, 56(%r8)
-	and %r15, %r15, %r28
-	and %r26, %r26, %r20
-	ld %r20, 64(%r8)
-	and %r18, %r18, %r20
-	ld %r20, 72(%r8)
-	and %r29, %r29, %r20
-	ld %r20, 88(%r8)
-	and %r0, %r0, %r20
-	ld %r20, 80(%r8)
-	and %r27, %r27, %r20
-	ld %r20, 8(%r8)
-	and %r31, %r31, %r20
-	and %r16, %r16, %r25
-	xor %r9, %r9, %r27
-	xor %r22, %r22, %r15
-	xor %r14, %r24, %r14
-	xor %r25, %r29, %r22
-	xor %r0, %r0, %r25
-	xor %r30, %r17, %r30
-	xor %r25, %r21, %r0
-	xor %r16, %r16, %r9
-	xor %r20, %r19, %r14
-	xor %r28, %r25, %r16
-	std %r19, 8(%r8)
-	xor %r19, %r26, %r20
-	std %r28, 80(%r8)
-	xor %r28, %r31, %r30
-	xor %r9, %r9, %r28
-	xor %r14, %r23, %r14
-	xor %r14, %r9, %r14
-	xor %r26, %r26, %r16
-	xor %r29, %r29, %r31
-	xor %r18, %r18, %r27
-	xor %r22, %r22, %r20
-	xor %r30, %r30, %r19
-	xor %r0, %r0, %r30
-	ld %r30, 40(%r8)
-	xor %r0, %r0, %r30
-	xor %r15, %r15, %r14
-	ld %r14, 24(%r8)
-	xor %r14, %r14, %r25
-	xor %r21, %r21, %r15
-	xor %r21, %r21, %r30
-	xor %r29, %r29, %r18
-	xor %r29, %r29, %r30
-	xor %r24, %r24, %r17
-	ld %r17, 80(%r8)
-	xor %r23, %r23, %r17
-	xor %r17, %r17, %r24
-	xor %r19, %r19, %r14
-	xor %r20, %r19, %r30
-	ld %r19, 8(%r8)
-	xor %r16, %r19, %r23
-	xor %r9, %r9, %r22
-	xor %r18, %r9, %r30
-	std %r21, 40(%r8)
-	or %r21, %r29, %r29
-	or %r19, %r17, %r17
-	or %r17, %r26, %r26
-	or %r15, %r0, %r0
-	ld %r14, 40(%r8)
-	rldicl %r24, %r20, 48, 0
-	rldicl %r23, %r24, 48, 0
-	xor %r22, %r24, %r23
-	rldicl %r23, %r24, 32, 0
-	xor %r22, %r22, %r23
-	xor %r22, %r22, %r14
-	rldicl %r23, %r14, 16, 0
-	xor %r22, %r22, %r23
-	ld %r23, 704(%r8)
-	xor %r22, %r22, %r23
-	std %r22, 704(%r8)
-	rldicl %r24, %r21, 48, 0
-	rldicl %r23, %r24, 48, 0
-	xor %r22, %r24, %r23
-	rldicl %r23, %r24, 32, 0
-	xor %r22, %r22, %r23
-	xor %r22, %r22, %r15
-	rldicl %r23, %r15, 16, 0
-	xor %r22, %r22, %r23
-	ld %r23, 712(%r8)
-	xor %r22, %r22, %r23
-	std %r22, 712(%r8)
-	rldicl %r23, %r14, 48, 0
-	xor %r22, %r14, %r23
-	rldicl %r23, %r14, 32, 0
-	xor %r22, %r22, %r23
-	xor %r22, %r22, %r16
-	rldicl %r23, %r16, 16, 0
-	xor %r22, %r22, %r23
-	ld %r23, 720(%r8)
-	xor %r22, %r22, %r23
-	std %r22, 720(%r8)
-	rldicl %r23, %r15, 48, 0
-	xor %r22, %r15, %r23
-	rldicl %r23, %r15, 32, 0
-	xor %r22, %r22, %r23
-	xor %r22, %r22, %r17
-	rldicl %r23, %r17, 16, 0
-	xor %r22, %r22, %r23
-	ld %r23, 728(%r8)
-	xor %r22, %r22, %r23
-	std %r22, 728(%r8)
-	rldicl %r23, %r16, 48, 0
-	xor %r22, %r16, %r23
-	rldicl %r23, %r16, 32, 0
-	xor %r22, %r22, %r23
-	xor %r22, %r22, %r18
-	rldicl %r23, %r18, 16, 0
-	xor %r22, %r22, %r23
-	ld %r23, 736(%r8)
-	xor %r22, %r22, %r23
-	std %r22, 736(%r8)
-	rldicl %r23, %r17, 48, 0
-	xor %r22, %r17, %r23
-	rldicl %r23, %r17, 32, 0
-	xor %r22, %r22, %r23
-	xor %r22, %r22, %r19
-	rldicl %r23, %r19, 16, 0
-	xor %r22, %r22, %r23
-	ld %r23, 744(%r8)
-	xor %r22, %r22, %r23
-	std %r22, 744(%r8)
-	rldicl %r23, %r18, 48, 0
-	xor %r22, %r18, %r23
-	rldicl %r23, %r18, 32, 0
-	xor %r22, %r22, %r23
-	xor %r22, %r22, %r20
-	rldicl %r23, %r20, 16, 0
-	xor %r22, %r22, %r23
-	ld %r23, 752(%r8)
-	xor %r22, %r22, %r23
-	std %r22, 752(%r8)
-	rldicl %r23, %r19, 48, 0
-	xor %r22, %r19, %r23
-	rldicl %r23, %r19, 32, 0
-	xor %r22, %r22, %r23
-	xor %r22, %r22, %r21
-	rldicl %r23, %r21, 16, 0
-	xor %r22, %r22, %r23
-	ld %r23, 760(%r8)
-	xor %r22, %r22, %r23
-	std %r22, 760(%r8)
-	addi %r10, %r10, 256
-	subf %r22, %r11, %r10
-	cmpldi %cr0, %r22, 0
+	lxvd2x 48, %r3, %r10
+	vspltw %v17, %v16, 1
+	xxlxor 32, 49, 1
+	xxlxor 32, 32, 2
+	xxlxor 32, 32, 3
+	vrlw %v1, %v0, %v7
+	vperm %v0, %v12, %v12, %v0
+	vperm %v1, %v13, %v13, %v1
+	xxlxor 32, 32, 33
+	vsbox %v0, %v0
+	vrlw %v1, %v0, %v7
+	vperm %v0, %v14, %v14, %v0
+	vperm %v1, %v15, %v15, %v1
+	xxlxor 32, 32, 33
+	vrlw %v1, %v0, %v8
+	vrlw %v2, %v0, %v9
+	xxlxor 33, 33, 34
+	vrlw %v2, %v0, %v10
+	xxlxor 34, 34, 0
+	xxlxor 33, 33, 34
+	vrlw %v2, %v0, %v11
+	xxlxor 32, 32, 34
+	xxlxor 0, 32, 33
+	xxlxor 32, 49, 5
+	xxlxor 32, 32, 6
+	xxlxor 32, 32, 7
+	vrlw %v1, %v0, %v7
+	vperm %v0, %v12, %v12, %v0
+	vperm %v1, %v13, %v13, %v1
+	xxlxor 32, 32, 33
+	vsbox %v0, %v0
+	vrlw %v1, %v0, %v7
+	vperm %v0, %v14, %v14, %v0
+	vperm %v1, %v15, %v15, %v1
+	xxlxor 32, 32, 33
+	vrlw %v1, %v0, %v8
+	vrlw %v2, %v0, %v9
+	xxlxor 33, 33, 34
+	vrlw %v2, %v0, %v10
+	xxlxor 34, 34, 4
+	xxlxor 33, 33, 34
+	vrlw %v2, %v0, %v11
+	xxlxor 32, 32, 34
+	xxlxor 4, 32, 33
+	xxlxor 32, 49, 9
+	xxlxor 32, 32, 10
+	xxlxor 32, 32, 11
+	vrlw %v1, %v0, %v7
+	vperm %v0, %v12, %v12, %v0
+	vperm %v1, %v13, %v13, %v1
+	xxlxor 32, 32, 33
+	vsbox %v0, %v0
+	vrlw %v1, %v0, %v7
+	vperm %v0, %v14, %v14, %v0
+	vperm %v1, %v15, %v15, %v1
+	xxlxor 32, 32, 33
+	vrlw %v1, %v0, %v8
+	vrlw %v2, %v0, %v9
+	xxlxor 33, 33, 34
+	vrlw %v2, %v0, %v10
+	xxlxor 34, 34, 8
+	xxlxor 33, 33, 34
+	vrlw %v2, %v0, %v11
+	xxlxor 32, 32, 34
+	xxlxor 8, 32, 33
+	xxlxor 32, 49, 13
+	xxlxor 32, 32, 50
+	xxlxor 32, 32, 51
+	vrlw %v1, %v0, %v7
+	vperm %v0, %v12, %v12, %v0
+	vperm %v1, %v13, %v13, %v1
+	xxlxor 32, 32, 33
+	vsbox %v0, %v0
+	vrlw %v1, %v0, %v7
+	vperm %v0, %v14, %v14, %v0
+	vperm %v1, %v15, %v15, %v1
+	xxlxor 32, 32, 33
+	vrlw %v1, %v0, %v8
+	vrlw %v2, %v0, %v9
+	xxlxor 33, 33, 34
+	vrlw %v2, %v0, %v10
+	xxlxor 34, 34, 12
+	xxlxor 33, 33, 34
+	vrlw %v2, %v0, %v11
+	xxlxor 32, 32, 34
+	xxlxor 12, 32, 33
+	vspltw %v17, %v16, 0
+	xxlxor 32, 49, 2
+	xxlxor 32, 32, 3
+	xxlxor 32, 32, 0
+	vrlw %v1, %v0, %v7
+	vperm %v0, %v12, %v12, %v0
+	vperm %v1, %v13, %v13, %v1
+	xxlxor 32, 32, 33
+	vsbox %v0, %v0
+	vrlw %v1, %v0, %v7
+	vperm %v0, %v14, %v14, %v0
+	vperm %v1, %v15, %v15, %v1
+	xxlxor 32, 32, 33
+	vrlw %v1, %v0, %v8
+	vrlw %v2, %v0, %v9
+	xxlxor 33, 33, 34
+	vrlw %v2, %v0, %v10
+	xxlxor 34, 34, 1
+	xxlxor 33, 33, 34
+	vrlw %v2, %v0, %v11
+	xxlxor 32, 32, 34
+	xxlxor 1, 32, 33
+	xxlxor 32, 49, 6
+	xxlxor 32, 32, 7
+	xxlxor 32, 32, 4
+	vrlw %v1, %v0, %v7
+	vperm %v0, %v12, %v12, %v0
+	vperm %v1, %v13, %v13, %v1
+	xxlxor 32, 32, 33
+	vsbox %v0, %v0
+	vrlw %v1, %v0, %v7
+	vperm %v0, %v14, %v14, %v0
+	vperm %v1, %v15, %v15, %v1
+	xxlxor 32, 32, 33
+	vrlw %v1, %v0, %v8
+	vrlw %v2, %v0, %v9
+	xxlxor 33, 33, 34
+	vrlw %v2, %v0, %v10
+	xxlxor 34, 34, 5
+	xxlxor 33, 33, 34
+	vrlw %v2, %v0, %v11
+	xxlxor 32, 32, 34
+	xxlxor 5, 32, 33
+	xxlxor 32, 49, 10
+	xxlxor 32, 32, 11
+	xxlxor 32, 32, 8
+	vrlw %v1, %v0, %v7
+	vperm %v0, %v12, %v12, %v0
+	vperm %v1, %v13, %v13, %v1
+	xxlxor 32, 32, 33
+	vsbox %v0, %v0
+	vrlw %v1, %v0, %v7
+	vperm %v0, %v14, %v14, %v0
+	vperm %v1, %v15, %v15, %v1
+	xxlxor 32, 32, 33
+	vrlw %v1, %v0, %v8
+	vrlw %v2, %v0, %v9
+	xxlxor 33, 33, 34
+	vrlw %v2, %v0, %v10
+	xxlxor 34, 34, 9
+	xxlxor 33, 33, 34
+	vrlw %v2, %v0, %v11
+	xxlxor 32, 32, 34
+	xxlxor 9, 32, 33
+	xxlxor 32, 49, 50
+	xxlxor 32, 32, 51
+	xxlxor 32, 32, 12
+	vrlw %v1, %v0, %v7
+	vperm %v0, %v12, %v12, %v0
+	vperm %v1, %v13, %v13, %v1
+	xxlxor 32, 32, 33
+	vsbox %v0, %v0
+	vrlw %v1, %v0, %v7
+	vperm %v0, %v14, %v14, %v0
+	vperm %v1, %v15, %v15, %v1
+	xxlxor 32, 32, 33
+	vrlw %v1, %v0, %v8
+	vrlw %v2, %v0, %v9
+	xxlxor 33, 33, 34
+	vrlw %v2, %v0, %v10
+	xxlxor 34, 34, 13
+	xxlxor 33, 33, 34
+	vrlw %v2, %v0, %v11
+	xxlxor 32, 32, 34
+	xxlxor 13, 32, 33
+	vspltw %v17, %v16, 3
+	xxlxor 32, 49, 3
+	xxlxor 32, 32, 0
+	xxlxor 32, 32, 1
+	vrlw %v1, %v0, %v7
+	vperm %v0, %v12, %v12, %v0
+	vperm %v1, %v13, %v13, %v1
+	xxlxor 32, 32, 33
+	vsbox %v0, %v0
+	vrlw %v1, %v0, %v7
+	vperm %v0, %v14, %v14, %v0
+	vperm %v1, %v15, %v15, %v1
+	xxlxor 32, 32, 33
+	vrlw %v1, %v0, %v8
+	vrlw %v2, %v0, %v9
+	xxlxor 33, 33, 34
+	vrlw %v2, %v0, %v10
+	xxlxor 34, 34, 2
+	xxlxor 33, 33, 34
+	vrlw %v2, %v0, %v11
+	xxlxor 32, 32, 34
+	xxlxor 2, 32, 33
+	xxlxor 32, 49, 7
+	xxlxor 32, 32, 4
+	xxlxor 32, 32, 5
+	vrlw %v1, %v0, %v7
+	vperm %v0, %v12, %v12, %v0
+	vperm %v1, %v13, %v13, %v1
+	xxlxor 32, 32, 33
+	vsbox %v0, %v0
+	vrlw %v1, %v0, %v7
+	vperm %v0, %v14, %v14, %v0
+	vperm %v1, %v15, %v15, %v1
+	xxlxor 32, 32, 33
+	vrlw %v1, %v0, %v8
+	vrlw %v2, %v0, %v9
+	xxlxor 33, 33, 34
+	vrlw %v2, %v0, %v10
+	xxlxor 34, 34, 6
+	xxlxor 33, 33, 34
+	vrlw %v2, %v0, %v11
+	xxlxor 32, 32, 34
+	xxlxor 6, 32, 33
+	xxlxor 32, 49, 11
+	xxlxor 32, 32, 8
+	xxlxor 32, 32, 9
+	vrlw %v1, %v0, %v7
+	vperm %v0, %v12, %v12, %v0
+	vperm %v1, %v13, %v13, %v1
+	xxlxor 32, 32, 33
+	vsbox %v0, %v0
+	vrlw %v1, %v0, %v7
+	vperm %v0, %v14, %v14, %v0
+	vperm %v1, %v15, %v15, %v1
+	xxlxor 32, 32, 33
+	vrlw %v1, %v0, %v8
+	vrlw %v2, %v0, %v9
+	xxlxor 33, 33, 34
+	vrlw %v2, %v0, %v10
+	xxlxor 34, 34, 10
+	xxlxor 33, 33, 34
+	vrlw %v2, %v0, %v11
+	xxlxor 32, 32, 34
+	xxlxor 10, 32, 33
+	xxlxor 32, 49, 51
+	xxlxor 32, 32, 12
+	xxlxor 32, 32, 13
+	vrlw %v1, %v0, %v7
+	vperm %v0, %v12, %v12, %v0
+	vperm %v1, %v13, %v13, %v1
+	xxlxor 32, 32, 33
+	vsbox %v0, %v0
+	vrlw %v1, %v0, %v7
+	vperm %v0, %v14, %v14, %v0
+	vperm %v1, %v15, %v15, %v1
+	xxlxor 32, 32, 33
+	vrlw %v1, %v0, %v8
+	vrlw %v2, %v0, %v9
+	xxlxor 33, 33, 34
+	vrlw %v2, %v0, %v10
+	xxlxor 34, 34, 50
+	xxlxor 33, 33, 34
+	vrlw %v2, %v0, %v11
+	xxlxor 32, 32, 34
+	xxlxor 50, 32, 33
+	vspltw %v17, %v16, 2
+	xxlxor 32, 49, 0
+	xxlxor 32, 32, 1
+	xxlxor 32, 32, 2
+	vrlw %v1, %v0, %v7
+	vperm %v0, %v12, %v12, %v0
+	vperm %v1, %v13, %v13, %v1
+	xxlxor 32, 32, 33
+	vsbox %v0, %v0
+	vrlw %v1, %v0, %v7
+	vperm %v0, %v14, %v14, %v0
+	vperm %v1, %v15, %v15, %v1
+	xxlxor 32, 32, 33
+	vrlw %v1, %v0, %v8
+	vrlw %v2, %v0, %v9
+	xxlxor 33, 33, 34
+	vrlw %v2, %v0, %v10
+	xxlxor 34, 34, 3
+	xxlxor 33, 33, 34
+	vrlw %v2, %v0, %v11
+	xxlxor 32, 32, 34
+	xxlxor 3, 32, 33
+	xxlxor 32, 49, 4
+	xxlxor 32, 32, 5
+	xxlxor 32, 32, 6
+	vrlw %v1, %v0, %v7
+	vperm %v0, %v12, %v12, %v0
+	vperm %v1, %v13, %v13, %v1
+	xxlxor 32, 32, 33
+	vsbox %v0, %v0
+	vrlw %v1, %v0, %v7
+	vperm %v0, %v14, %v14, %v0
+	vperm %v1, %v15, %v15, %v1
+	xxlxor 32, 32, 33
+	vrlw %v1, %v0, %v8
+	vrlw %v2, %v0, %v9
+	xxlxor 33, 33, 34
+	vrlw %v2, %v0, %v10
+	xxlxor 34, 34, 7
+	xxlxor 33, 33, 34
+	vrlw %v2, %v0, %v11
+	xxlxor 32, 32, 34
+	xxlxor 7, 32, 33
+	xxlxor 32, 49, 8
+	xxlxor 32, 32, 9
+	xxlxor 32, 32, 10
+	vrlw %v1, %v0, %v7
+	vperm %v0, %v12, %v12, %v0
+	vperm %v1, %v13, %v13, %v1
+	xxlxor 32, 32, 33
+	vsbox %v0, %v0
+	vrlw %v1, %v0, %v7
+	vperm %v0, %v14, %v14, %v0
+	vperm %v1, %v15, %v15, %v1
+	xxlxor 32, 32, 33
+	vrlw %v1, %v0, %v8
+	vrlw %v2, %v0, %v9
+	xxlxor 33, 33, 34
+	vrlw %v2, %v0, %v10
+	xxlxor 34, 34, 11
+	xxlxor 33, 33, 34
+	vrlw %v2, %v0, %v11
+	xxlxor 32, 32, 34
+	xxlxor 11, 32, 33
+	xxlxor 32, 49, 12
+	xxlxor 32, 32, 13
+	xxlxor 32, 32, 50
+	vrlw %v1, %v0, %v7
+	vperm %v0, %v12, %v12, %v0
+	vperm %v1, %v13, %v13, %v1
+	xxlxor 32, 32, 33
+	vsbox %v0, %v0
+	vrlw %v1, %v0, %v7
+	vperm %v0, %v14, %v14, %v0
+	vperm %v1, %v15, %v15, %v1
+	xxlxor 32, 32, 33
+	vrlw %v1, %v0, %v8
+	vrlw %v2, %v0, %v9
+	xxlxor 33, 33, 34
+	vrlw %v2, %v0, %v10
+	xxlxor 34, 34, 51
+	xxlxor 33, 33, 34
+	vrlw %v2, %v0, %v11
+	xxlxor 32, 32, 34
+	xxlxor 51, 32, 33
+	addi %r10, %r10, 16
+	addi %r11, %r11, -1
+	cmpldi %cr0, %r11, 0
 	bne %cr0, 20b
-	lis %r26, 0
-	ori %r26, %r26, 0
-	rldicr %r26, %r26, 32, 31
-	oris %r26, %r26, 65535
-	ori %r26, %r26, 0
-	lis %r27, 0
-	ori %r27, %r27, 65280
-	rldicr %r27, %r27, 32, 31
-	oris %r27, %r27, 0
-	ori %r27, %r27, 65280
-	lis %r28, 255
-	ori %r28, %r28, 255
-	rldicr %r28, %r28, 32, 31
-	oris %r28, %r28, 255
-	ori %r28, %r28, 255
-	lis %r29, 21845
-	ori %r29, %r29, 21845
-	rldicr %r29, %r29, 32, 31
-	oris %r29, %r29, 21845
-	ori %r29, %r29, 21845
-	lis %r30, 13107
-	ori %r30, %r30, 13107
-	rldicr %r30, %r30, 32, 31
-	oris %r30, %r30, 13107
-	ori %r30, %r30, 13107
-	lis %r31, 3855
-	ori %r31, %r31, 3855
-	rldicr %r31, %r31, 32, 31
-	oris %r31, %r31, 3855
-	ori %r31, %r31, 3855
-	ld %r14, 704(%r8)
-	ld %r15, 712(%r8)
-	ld %r16, 720(%r8)
-	ld %r17, 728(%r8)
-	ld %r18, 736(%r8)
-	ld %r19, 744(%r8)
-	ld %r20, 752(%r8)
-	ld %r21, 760(%r8)
-	rldicl %r22, %r14, 60, 0
-	xor %r22, %r22, %r18
-	and %r22, %r22, %r31
-	xor %r18, %r18, %r22
-	rldicl %r22, %r22, 4, 0
-	xor %r14, %r14, %r22
-	rldicl %r22, %r15, 60, 0
-	xor %r22, %r22, %r19
-	and %r22, %r22, %r31
-	xor %r19, %r19, %r22
-	rldicl %r22, %r22, 4, 0
-	xor %r15, %r15, %r22
-	rldicl %r22, %r16, 60, 0
-	xor %r22, %r22, %r20
-	and %r22, %r22, %r31
-	xor %r20, %r20, %r22
-	rldicl %r22, %r22, 4, 0
-	xor %r16, %r16, %r22
-	rldicl %r22, %r17, 60, 0
-	xor %r22, %r22, %r21
-	and %r22, %r22, %r31
-	xor %r21, %r21, %r22
-	rldicl %r22, %r22, 4, 0
-	xor %r17, %r17, %r22
-	rldicl %r22, %r14, 62, 0
-	xor %r22, %r22, %r16
-	and %r22, %r22, %r30
-	xor %r16, %r16, %r22
-	rldicl %r22, %r22, 2, 0
-	xor %r14, %r14, %r22
-	rldicl %r22, %r15, 62, 0
-	xor %r22, %r22, %r17
-	and %r22, %r22, %r30
-	xor %r17, %r17, %r22
-	rldicl %r22, %r22, 2, 0
-	xor %r15, %r15, %r22
-	rldicl %r22, %r18, 62, 0
-	xor %r22, %r22, %r20
-	and %r22, %r22, %r30
-	xor %r20, %r20, %r22
-	rldicl %r22, %r22, 2, 0
-	xor %r18, %r18, %r22
-	rldicl %r22, %r19, 62, 0
-	xor %r22, %r22, %r21
-	and %r22, %r22, %r30
-	xor %r21, %r21, %r22
-	rldicl %r22, %r22, 2, 0
-	xor %r19, %r19, %r22
-	rldicl %r22, %r14, 63, 0
-	xor %r22, %r22, %r15
-	and %r22, %r22, %r29
-	xor %r15, %r15, %r22
-	rldicl %r22, %r22, 1, 0
-	xor %r14, %r14, %r22
-	rldicl %r22, %r16, 63, 0
-	xor %r22, %r22, %r17
-	and %r22, %r22, %r29
-	xor %r17, %r17, %r22
-	rldicl %r22, %r22, 1, 0
-	xor %r16, %r16, %r22
-	rldicl %r22, %r18, 63, 0
-	xor %r22, %r22, %r19
-	and %r22, %r22, %r29
-	xor %r19, %r19, %r22
-	rldicl %r22, %r22, 1, 0
-	xor %r18, %r18, %r22
-	rldicl %r22, %r20, 63, 0
-	xor %r22, %r22, %r21
-	and %r22, %r22, %r29
-	xor %r21, %r21, %r22
-	rldicl %r22, %r22, 1, 0
-	xor %r20, %r20, %r22
-	std %r14, 768(%r8)
-	std %r15, 784(%r8)
-	std %r16, 800(%r8)
-	std %r17, 816(%r8)
-	std %r18, 832(%r8)
-	std %r19, 848(%r8)
-	std %r20, 864(%r8)
-	std %r21, 880(%r8)
-	ld %r14, 640(%r8)
-	ld %r15, 648(%r8)
-	ld %r16, 656(%r8)
-	ld %r17, 664(%r8)
-	ld %r18, 672(%r8)
-	ld %r19, 680(%r8)
-	ld %r20, 688(%r8)
-	ld %r21, 696(%r8)
-	rldicl %r22, %r14, 60, 0
-	xor %r22, %r22, %r18
-	and %r22, %r22, %r31
-	xor %r18, %r18, %r22
-	rldicl %r22, %r22, 4, 0
-	xor %r14, %r14, %r22
-	rldicl %r22, %r15, 60, 0
-	xor %r22, %r22, %r19
-	and %r22, %r22, %r31
-	xor %r19, %r19, %r22
-	rldicl %r22, %r22, 4, 0
-	xor %r15, %r15, %r22
-	rldicl %r22, %r16, 60, 0
-	xor %r22, %r22, %r20
-	and %r22, %r22, %r31
-	xor %r20, %r20, %r22
-	rldicl %r22, %r22, 4, 0
-	xor %r16, %r16, %r22
-	rldicl %r22, %r17, 60, 0
-	xor %r22, %r22, %r21
-	and %r22, %r22, %r31
-	xor %r21, %r21, %r22
-	rldicl %r22, %r22, 4, 0
-	xor %r17, %r17, %r22
-	rldicl %r22, %r14, 62, 0
-	xor %r22, %r22, %r16
-	and %r22, %r22, %r30
-	xor %r16, %r16, %r22
-	rldicl %r22, %r22, 2, 0
-	xor %r14, %r14, %r22
-	rldicl %r22, %r15, 62, 0
-	xor %r22, %r22, %r17
-	and %r22, %r22, %r30
-	xor %r17, %r17, %r22
-	rldicl %r22, %r22, 2, 0
-	xor %r15, %r15, %r22
-	rldicl %r22, %r18, 62, 0
-	xor %r22, %r22, %r20
-	and %r22, %r22, %r30
-	xor %r20, %r20, %r22
-	rldicl %r22, %r22, 2, 0
-	xor %r18, %r18, %r22
-	rldicl %r22, %r19, 62, 0
-	xor %r22, %r22, %r21
-	and %r22, %r22, %r30
-	xor %r21, %r21, %r22
-	rldicl %r22, %r22, 2, 0
-	xor %r19, %r19, %r22
-	rldicl %r22, %r14, 63, 0
-	xor %r22, %r22, %r15
-	and %r22, %r22, %r29
-	xor %r15, %r15, %r22
-	rldicl %r22, %r22, 1, 0
-	xor %r14, %r14, %r22
-	rldicl %r22, %r16, 63, 0
-	xor %r22, %r22, %r17
-	and %r22, %r22, %r29
-	xor %r17, %r17, %r22
-	rldicl %r22, %r22, 1, 0
-	xor %r16, %r16, %r22
-	rldicl %r22, %r18, 63, 0
-	xor %r22, %r22, %r19
-	and %r22, %r22, %r29
-	xor %r19, %r19, %r22
-	rldicl %r22, %r22, 1, 0
-	xor %r18, %r18, %r22
-	rldicl %r22, %r20, 63, 0
-	xor %r22, %r22, %r21
-	and %r22, %r22, %r29
-	xor %r21, %r21, %r22
-	rldicl %r22, %r22, 1, 0
-	xor %r20, %r20, %r22
-	std %r14, 896(%r8)
-	std %r15, 912(%r8)
-	std %r16, 928(%r8)
-	std %r17, 944(%r8)
-	std %r18, 960(%r8)
-	std %r19, 976(%r8)
-	std %r20, 992(%r8)
-	std %r21, 1008(%r8)
-	ld %r14, 576(%r8)
-	ld %r15, 584(%r8)
-	ld %r16, 592(%r8)
-	ld %r17, 600(%r8)
-	ld %r18, 608(%r8)
-	ld %r19, 616(%r8)
-	ld %r20, 624(%r8)
-	ld %r21, 632(%r8)
-	rldicl %r22, %r14, 60, 0
-	xor %r22, %r22, %r18
-	and %r22, %r22, %r31
-	xor %r18, %r18, %r22
-	rldicl %r22, %r22, 4, 0
-	xor %r14, %r14, %r22
-	rldicl %r22, %r15, 60, 0
-	xor %r22, %r22, %r19
-	and %r22, %r22, %r31
-	xor %r19, %r19, %r22
-	rldicl %r22, %r22, 4, 0
-	xor %r15, %r15, %r22
-	rldicl %r22, %r16, 60, 0
-	xor %r22, %r22, %r20
-	and %r22, %r22, %r31
-	xor %r20, %r20, %r22
-	rldicl %r22, %r22, 4, 0
-	xor %r16, %r16, %r22
-	rldicl %r22, %r17, 60, 0
-	xor %r22, %r22, %r21
-	and %r22, %r22, %r31
-	xor %r21, %r21, %r22
-	rldicl %r22, %r22, 4, 0
-	xor %r17, %r17, %r22
-	rldicl %r22, %r14, 62, 0
-	xor %r22, %r22, %r16
-	and %r22, %r22, %r30
-	xor %r16, %r16, %r22
-	rldicl %r22, %r22, 2, 0
-	xor %r14, %r14, %r22
-	rldicl %r22, %r15, 62, 0
-	xor %r22, %r22, %r17
-	and %r22, %r22, %r30
-	xor %r17, %r17, %r22
-	rldicl %r22, %r22, 2, 0
-	xor %r15, %r15, %r22
-	rldicl %r22, %r18, 62, 0
-	xor %r22, %r22, %r20
-	and %r22, %r22, %r30
-	xor %r20, %r20, %r22
-	rldicl %r22, %r22, 2, 0
-	xor %r18, %r18, %r22
-	rldicl %r22, %r19, 62, 0
-	xor %r22, %r22, %r21
-	and %r22, %r22, %r30
-	xor %r21, %r21, %r22
-	rldicl %r22, %r22, 2, 0
-	xor %r19, %r19, %r22
-	rldicl %r22, %r14, 63, 0
-	xor %r22, %r22, %r15
-	and %r22, %r22, %r29
-	xor %r15, %r15, %r22
-	rldicl %r22, %r22, 1, 0
-	xor %r14, %r14, %r22
-	rldicl %r22, %r16, 63, 0
-	xor %r22, %r22, %r17
-	and %r22, %r22, %r29
-	xor %r17, %r17, %r22
-	rldicl %r22, %r22, 1, 0
-	xor %r16, %r16, %r22
-	rldicl %r22, %r18, 63, 0
-	xor %r22, %r22, %r19
-	and %r22, %r22, %r29
-	xor %r19, %r19, %r22
-	rldicl %r22, %r22, 1, 0
-	xor %r18, %r18, %r22
-	rldicl %r22, %r20, 63, 0
-	xor %r22, %r22, %r21
-	and %r22, %r22, %r29
-	xor %r21, %r21, %r22
-	rldicl %r22, %r22, 1, 0
-	xor %r20, %r20, %r22
-	std %r14, 776(%r8)
-	std %r15, 792(%r8)
-	std %r16, 808(%r8)
-	std %r17, 824(%r8)
-	std %r18, 840(%r8)
-	std %r19, 856(%r8)
-	std %r20, 872(%r8)
-	std %r21, 888(%r8)
-	ld %r14, 512(%r8)
-	ld %r15, 520(%r8)
-	ld %r16, 528(%r8)
-	ld %r17, 536(%r8)
-	ld %r18, 544(%r8)
-	ld %r19, 552(%r8)
-	ld %r20, 560(%r8)
-	ld %r21, 568(%r8)
-	rldicl %r22, %r14, 60, 0
-	xor %r22, %r22, %r18
-	and %r22, %r22, %r31
-	xor %r18, %r18, %r22
-	rldicl %r22, %r22, 4, 0
-	xor %r14, %r14, %r22
-	rldicl %r22, %r15, 60, 0
-	xor %r22, %r22, %r19
-	and %r22, %r22, %r31
-	xor %r19, %r19, %r22
-	rldicl %r22, %r22, 4, 0
-	xor %r15, %r15, %r22
-	rldicl %r22, %r16, 60, 0
-	xor %r22, %r22, %r20
-	and %r22, %r22, %r31
-	xor %r20, %r20, %r22
-	rldicl %r22, %r22, 4, 0
-	xor %r16, %r16, %r22
-	rldicl %r22, %r17, 60, 0
-	xor %r22, %r22, %r21
-	and %r22, %r22, %r31
-	xor %r21, %r21, %r22
-	rldicl %r22, %r22, 4, 0
-	xor %r17, %r17, %r22
-	rldicl %r22, %r14, 62, 0
-	xor %r22, %r22, %r16
-	and %r22, %r22, %r30
-	xor %r16, %r16, %r22
-	rldicl %r22, %r22, 2, 0
-	xor %r14, %r14, %r22
-	rldicl %r22, %r15, 62, 0
-	xor %r22, %r22, %r17
-	and %r22, %r22, %r30
-	xor %r17, %r17, %r22
-	rldicl %r22, %r22, 2, 0
-	xor %r15, %r15, %r22
-	rldicl %r22, %r18, 62, 0
-	xor %r22, %r22, %r20
-	and %r22, %r22, %r30
-	xor %r20, %r20, %r22
-	rldicl %r22, %r22, 2, 0
-	xor %r18, %r18, %r22
-	rldicl %r22, %r19, 62, 0
-	xor %r22, %r22, %r21
-	and %r22, %r22, %r30
-	xor %r21, %r21, %r22
-	rldicl %r22, %r22, 2, 0
-	xor %r19, %r19, %r22
-	rldicl %r22, %r14, 63, 0
-	xor %r22, %r22, %r15
-	and %r22, %r22, %r29
-	xor %r15, %r15, %r22
-	rldicl %r22, %r22, 1, 0
-	xor %r14, %r14, %r22
-	rldicl %r22, %r16, 63, 0
-	xor %r22, %r22, %r17
-	and %r22, %r22, %r29
-	xor %r17, %r17, %r22
-	rldicl %r22, %r22, 1, 0
-	xor %r16, %r16, %r22
-	rldicl %r22, %r18, 63, 0
-	xor %r22, %r22, %r19
-	and %r22, %r22, %r29
-	xor %r19, %r19, %r22
-	rldicl %r22, %r22, 1, 0
-	xor %r18, %r18, %r22
-	rldicl %r22, %r20, 63, 0
-	xor %r22, %r22, %r21
-	and %r22, %r22, %r29
-	xor %r21, %r21, %r22
-	rldicl %r22, %r22, 1, 0
-	xor %r20, %r20, %r22
-	std %r14, 904(%r8)
-	std %r15, 920(%r8)
-	std %r16, 936(%r8)
-	std %r17, 952(%r8)
-	std %r18, 968(%r8)
-	std %r19, 984(%r8)
-	std %r20, 1000(%r8)
-	std %r21, 1016(%r8)
-	ld %r14, 768(%r8)
-	ld %r18, 896(%r8)
-	ld %r15, 784(%r8)
-	ld %r19, 912(%r8)
-	ld %r16, 800(%r8)
-	ld %r20, 928(%r8)
-	ld %r17, 816(%r8)
-	ld %r21, 944(%r8)
-	rldicl %r22, %r14, 56, 0
-	xor %r22, %r22, %r18
-	and %r22, %r22, %r28
-	xor %r18, %r18, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r14, %r14, %r22
-	rldicl %r22, %r15, 56, 0
-	xor %r22, %r22, %r19
-	and %r22, %r22, %r28
-	xor %r19, %r19, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r15, %r15, %r22
-	rldicl %r22, %r16, 56, 0
-	xor %r22, %r22, %r20
-	and %r22, %r22, %r28
-	xor %r20, %r20, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r16, %r16, %r22
-	rldicl %r22, %r17, 56, 0
-	xor %r22, %r22, %r21
-	and %r22, %r22, %r28
-	xor %r21, %r21, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r17, %r17, %r22
-	rldicl %r22, %r14, 56, 0
-	xor %r22, %r22, %r14
-	and %r22, %r22, %r27
-	xor %r14, %r14, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r14, %r14, %r22
-	rldicl %r22, %r15, 56, 0
-	xor %r22, %r22, %r15
-	and %r22, %r22, %r27
-	xor %r15, %r15, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r15, %r15, %r22
-	rldicl %r22, %r16, 56, 0
-	xor %r22, %r22, %r16
-	and %r22, %r22, %r27
-	xor %r16, %r16, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r16, %r16, %r22
-	rldicl %r22, %r17, 56, 0
-	xor %r22, %r22, %r17
-	and %r22, %r22, %r27
-	xor %r17, %r17, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r17, %r17, %r22
-	rldicl %r22, %r18, 56, 0
-	xor %r22, %r22, %r18
-	and %r22, %r22, %r27
-	xor %r18, %r18, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r18, %r18, %r22
-	rldicl %r22, %r19, 56, 0
-	xor %r22, %r22, %r19
-	and %r22, %r22, %r27
-	xor %r19, %r19, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r19, %r19, %r22
-	rldicl %r22, %r20, 56, 0
-	xor %r22, %r22, %r20
-	and %r22, %r22, %r27
-	xor %r20, %r20, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r20, %r20, %r22
-	rldicl %r22, %r21, 56, 0
-	xor %r22, %r22, %r21
-	and %r22, %r22, %r27
-	xor %r21, %r21, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r21, %r21, %r22
-	rldicl %r22, %r14, 48, 0
-	xor %r22, %r22, %r14
-	and %r22, %r22, %r26
-	xor %r14, %r14, %r22
-	rldicl %r22, %r22, 16, 0
-	xor %r14, %r14, %r22
-	rldicl %r22, %r15, 48, 0
-	xor %r22, %r22, %r15
-	and %r22, %r22, %r26
-	xor %r15, %r15, %r22
-	rldicl %r22, %r22, 16, 0
-	xor %r15, %r15, %r22
-	rldicl %r22, %r16, 48, 0
-	xor %r22, %r22, %r16
-	and %r22, %r22, %r26
-	xor %r16, %r16, %r22
-	rldicl %r22, %r22, 16, 0
-	xor %r16, %r16, %r22
-	rldicl %r22, %r17, 48, 0
-	xor %r22, %r22, %r17
-	and %r22, %r22, %r26
-	xor %r17, %r17, %r22
-	rldicl %r22, %r22, 16, 0
-	xor %r17, %r17, %r22
-	rldicl %r22, %r18, 48, 0
-	xor %r22, %r22, %r18
-	and %r22, %r22, %r26
-	xor %r18, %r18, %r22
-	rldicl %r22, %r22, 16, 0
-	xor %r18, %r18, %r22
-	rldicl %r22, %r19, 48, 0
-	xor %r22, %r22, %r19
-	and %r22, %r22, %r26
-	xor %r19, %r19, %r22
-	rldicl %r22, %r22, 16, 0
-	xor %r19, %r19, %r22
-	rldicl %r22, %r20, 48, 0
-	xor %r22, %r22, %r20
-	and %r22, %r22, %r26
-	xor %r20, %r20, %r22
-	rldicl %r22, %r22, 16, 0
-	xor %r20, %r20, %r22
-	rldicl %r22, %r21, 48, 0
-	xor %r22, %r22, %r21
-	and %r22, %r22, %r26
-	xor %r21, %r21, %r22
-	rldicl %r22, %r22, 16, 0
-	xor %r21, %r21, %r22
-	std %r14, 768(%r8)
-	std %r18, 896(%r8)
-	std %r15, 784(%r8)
-	std %r19, 912(%r8)
-	std %r16, 800(%r8)
-	std %r20, 928(%r8)
-	std %r17, 816(%r8)
-	std %r21, 944(%r8)
-	ld %r14, 832(%r8)
-	ld %r18, 960(%r8)
-	ld %r15, 848(%r8)
-	ld %r19, 976(%r8)
-	ld %r16, 864(%r8)
-	ld %r20, 992(%r8)
-	ld %r17, 880(%r8)
-	ld %r21, 1008(%r8)
-	rldicl %r22, %r14, 56, 0
-	xor %r22, %r22, %r18
-	and %r22, %r22, %r28
-	xor %r18, %r18, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r14, %r14, %r22
-	rldicl %r22, %r15, 56, 0
-	xor %r22, %r22, %r19
-	and %r22, %r22, %r28
-	xor %r19, %r19, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r15, %r15, %r22
-	rldicl %r22, %r16, 56, 0
-	xor %r22, %r22, %r20
-	and %r22, %r22, %r28
-	xor %r20, %r20, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r16, %r16, %r22
-	rldicl %r22, %r17, 56, 0
-	xor %r22, %r22, %r21
-	and %r22, %r22, %r28
-	xor %r21, %r21, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r17, %r17, %r22
-	rldicl %r22, %r14, 56, 0
-	xor %r22, %r22, %r14
-	and %r22, %r22, %r27
-	xor %r14, %r14, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r14, %r14, %r22
-	rldicl %r22, %r15, 56, 0
-	xor %r22, %r22, %r15
-	and %r22, %r22, %r27
-	xor %r15, %r15, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r15, %r15, %r22
-	rldicl %r22, %r16, 56, 0
-	xor %r22, %r22, %r16
-	and %r22, %r22, %r27
-	xor %r16, %r16, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r16, %r16, %r22
-	rldicl %r22, %r17, 56, 0
-	xor %r22, %r22, %r17
-	and %r22, %r22, %r27
-	xor %r17, %r17, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r17, %r17, %r22
-	rldicl %r22, %r18, 56, 0
-	xor %r22, %r22, %r18
-	and %r22, %r22, %r27
-	xor %r18, %r18, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r18, %r18, %r22
-	rldicl %r22, %r19, 56, 0
-	xor %r22, %r22, %r19
-	and %r22, %r22, %r27
-	xor %r19, %r19, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r19, %r19, %r22
-	rldicl %r22, %r20, 56, 0
-	xor %r22, %r22, %r20
-	and %r22, %r22, %r27
-	xor %r20, %r20, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r20, %r20, %r22
-	rldicl %r22, %r21, 56, 0
-	xor %r22, %r22, %r21
-	and %r22, %r22, %r27
-	xor %r21, %r21, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r21, %r21, %r22
-	rldicl %r22, %r14, 48, 0
-	xor %r22, %r22, %r14
-	and %r22, %r22, %r26
-	xor %r14, %r14, %r22
-	rldicl %r22, %r22, 16, 0
-	xor %r14, %r14, %r22
-	rldicl %r22, %r15, 48, 0
-	xor %r22, %r22, %r15
-	and %r22, %r22, %r26
-	xor %r15, %r15, %r22
-	rldicl %r22, %r22, 16, 0
-	xor %r15, %r15, %r22
-	rldicl %r22, %r16, 48, 0
-	xor %r22, %r22, %r16
-	and %r22, %r22, %r26
-	xor %r16, %r16, %r22
-	rldicl %r22, %r22, 16, 0
-	xor %r16, %r16, %r22
-	rldicl %r22, %r17, 48, 0
-	xor %r22, %r22, %r17
-	and %r22, %r22, %r26
-	xor %r17, %r17, %r22
-	rldicl %r22, %r22, 16, 0
-	xor %r17, %r17, %r22
-	rldicl %r22, %r18, 48, 0
-	xor %r22, %r22, %r18
-	and %r22, %r22, %r26
-	xor %r18, %r18, %r22
-	rldicl %r22, %r22, 16, 0
-	xor %r18, %r18, %r22
-	rldicl %r22, %r19, 48, 0
-	xor %r22, %r22, %r19
-	and %r22, %r22, %r26
-	xor %r19, %r19, %r22
-	rldicl %r22, %r22, 16, 0
-	xor %r19, %r19, %r22
-	rldicl %r22, %r20, 48, 0
-	xor %r22, %r22, %r20
-	and %r22, %r22, %r26
-	xor %r20, %r20, %r22
-	rldicl %r22, %r22, 16, 0
-	xor %r20, %r20, %r22
-	rldicl %r22, %r21, 48, 0
-	xor %r22, %r22, %r21
-	and %r22, %r22, %r26
-	xor %r21, %r21, %r22
-	rldicl %r22, %r22, 16, 0
-	xor %r21, %r21, %r22
-	std %r14, 832(%r8)
-	std %r18, 960(%r8)
-	std %r15, 848(%r8)
-	std %r19, 976(%r8)
-	std %r16, 864(%r8)
-	std %r20, 992(%r8)
-	std %r17, 880(%r8)
-	std %r21, 1008(%r8)
-	ld %r14, 776(%r8)
-	ld %r18, 904(%r8)
-	ld %r15, 792(%r8)
-	ld %r19, 920(%r8)
-	ld %r16, 808(%r8)
-	ld %r20, 936(%r8)
-	ld %r17, 824(%r8)
-	ld %r21, 952(%r8)
-	rldicl %r22, %r14, 56, 0
-	xor %r22, %r22, %r18
-	and %r22, %r22, %r28
-	xor %r18, %r18, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r14, %r14, %r22
-	rldicl %r22, %r15, 56, 0
-	xor %r22, %r22, %r19
-	and %r22, %r22, %r28
-	xor %r19, %r19, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r15, %r15, %r22
-	rldicl %r22, %r16, 56, 0
-	xor %r22, %r22, %r20
-	and %r22, %r22, %r28
-	xor %r20, %r20, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r16, %r16, %r22
-	rldicl %r22, %r17, 56, 0
-	xor %r22, %r22, %r21
-	and %r22, %r22, %r28
-	xor %r21, %r21, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r17, %r17, %r22
-	rldicl %r22, %r14, 56, 0
-	xor %r22, %r22, %r14
-	and %r22, %r22, %r27
-	xor %r14, %r14, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r14, %r14, %r22
-	rldicl %r22, %r15, 56, 0
-	xor %r22, %r22, %r15
-	and %r22, %r22, %r27
-	xor %r15, %r15, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r15, %r15, %r22
-	rldicl %r22, %r16, 56, 0
-	xor %r22, %r22, %r16
-	and %r22, %r22, %r27
-	xor %r16, %r16, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r16, %r16, %r22
-	rldicl %r22, %r17, 56, 0
-	xor %r22, %r22, %r17
-	and %r22, %r22, %r27
-	xor %r17, %r17, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r17, %r17, %r22
-	rldicl %r22, %r18, 56, 0
-	xor %r22, %r22, %r18
-	and %r22, %r22, %r27
-	xor %r18, %r18, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r18, %r18, %r22
-	rldicl %r22, %r19, 56, 0
-	xor %r22, %r22, %r19
-	and %r22, %r22, %r27
-	xor %r19, %r19, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r19, %r19, %r22
-	rldicl %r22, %r20, 56, 0
-	xor %r22, %r22, %r20
-	and %r22, %r22, %r27
-	xor %r20, %r20, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r20, %r20, %r22
-	rldicl %r22, %r21, 56, 0
-	xor %r22, %r22, %r21
-	and %r22, %r22, %r27
-	xor %r21, %r21, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r21, %r21, %r22
-	rldicl %r22, %r14, 48, 0
-	xor %r22, %r22, %r14
-	and %r22, %r22, %r26
-	xor %r14, %r14, %r22
-	rldicl %r22, %r22, 16, 0
-	xor %r14, %r14, %r22
-	rldicl %r22, %r15, 48, 0
-	xor %r22, %r22, %r15
-	and %r22, %r22, %r26
-	xor %r15, %r15, %r22
-	rldicl %r22, %r22, 16, 0
-	xor %r15, %r15, %r22
-	rldicl %r22, %r16, 48, 0
-	xor %r22, %r22, %r16
-	and %r22, %r22, %r26
-	xor %r16, %r16, %r22
-	rldicl %r22, %r22, 16, 0
-	xor %r16, %r16, %r22
-	rldicl %r22, %r17, 48, 0
-	xor %r22, %r22, %r17
-	and %r22, %r22, %r26
-	xor %r17, %r17, %r22
-	rldicl %r22, %r22, 16, 0
-	xor %r17, %r17, %r22
-	rldicl %r22, %r18, 48, 0
-	xor %r22, %r22, %r18
-	and %r22, %r22, %r26
-	xor %r18, %r18, %r22
-	rldicl %r22, %r22, 16, 0
-	xor %r18, %r18, %r22
-	rldicl %r22, %r19, 48, 0
-	xor %r22, %r22, %r19
-	and %r22, %r22, %r26
-	xor %r19, %r19, %r22
-	rldicl %r22, %r22, 16, 0
-	xor %r19, %r19, %r22
-	rldicl %r22, %r20, 48, 0
-	xor %r22, %r22, %r20
-	and %r22, %r22, %r26
-	xor %r20, %r20, %r22
-	rldicl %r22, %r22, 16, 0
-	xor %r20, %r20, %r22
-	rldicl %r22, %r21, 48, 0
-	xor %r22, %r22, %r21
-	and %r22, %r22, %r26
-	xor %r21, %r21, %r22
-	rldicl %r22, %r22, 16, 0
-	xor %r21, %r21, %r22
-	std %r14, 776(%r8)
-	std %r18, 904(%r8)
-	std %r15, 792(%r8)
-	std %r19, 920(%r8)
-	std %r16, 808(%r8)
-	std %r20, 936(%r8)
-	std %r17, 824(%r8)
-	std %r21, 952(%r8)
-	ld %r14, 840(%r8)
-	ld %r18, 968(%r8)
-	ld %r15, 856(%r8)
-	ld %r19, 984(%r8)
-	ld %r16, 872(%r8)
-	ld %r20, 1000(%r8)
-	ld %r17, 888(%r8)
-	ld %r21, 1016(%r8)
-	rldicl %r22, %r14, 56, 0
-	xor %r22, %r22, %r18
-	and %r22, %r22, %r28
-	xor %r18, %r18, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r14, %r14, %r22
-	rldicl %r22, %r15, 56, 0
-	xor %r22, %r22, %r19
-	and %r22, %r22, %r28
-	xor %r19, %r19, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r15, %r15, %r22
-	rldicl %r22, %r16, 56, 0
-	xor %r22, %r22, %r20
-	and %r22, %r22, %r28
-	xor %r20, %r20, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r16, %r16, %r22
-	rldicl %r22, %r17, 56, 0
-	xor %r22, %r22, %r21
-	and %r22, %r22, %r28
-	xor %r21, %r21, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r17, %r17, %r22
-	rldicl %r22, %r14, 56, 0
-	xor %r22, %r22, %r14
-	and %r22, %r22, %r27
-	xor %r14, %r14, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r14, %r14, %r22
-	rldicl %r22, %r15, 56, 0
-	xor %r22, %r22, %r15
-	and %r22, %r22, %r27
-	xor %r15, %r15, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r15, %r15, %r22
-	rldicl %r22, %r16, 56, 0
-	xor %r22, %r22, %r16
-	and %r22, %r22, %r27
-	xor %r16, %r16, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r16, %r16, %r22
-	rldicl %r22, %r17, 56, 0
-	xor %r22, %r22, %r17
-	and %r22, %r22, %r27
-	xor %r17, %r17, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r17, %r17, %r22
-	rldicl %r22, %r18, 56, 0
-	xor %r22, %r22, %r18
-	and %r22, %r22, %r27
-	xor %r18, %r18, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r18, %r18, %r22
-	rldicl %r22, %r19, 56, 0
-	xor %r22, %r22, %r19
-	and %r22, %r22, %r27
-	xor %r19, %r19, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r19, %r19, %r22
-	rldicl %r22, %r20, 56, 0
-	xor %r22, %r22, %r20
-	and %r22, %r22, %r27
-	xor %r20, %r20, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r20, %r20, %r22
-	rldicl %r22, %r21, 56, 0
-	xor %r22, %r22, %r21
-	and %r22, %r22, %r27
-	xor %r21, %r21, %r22
-	rldicl %r22, %r22, 8, 0
-	xor %r21, %r21, %r22
-	rldicl %r22, %r14, 48, 0
-	xor %r22, %r22, %r14
-	and %r22, %r22, %r26
-	xor %r14, %r14, %r22
-	rldicl %r22, %r22, 16, 0
-	xor %r14, %r14, %r22
-	rldicl %r22, %r15, 48, 0
-	xor %r22, %r22, %r15
-	and %r22, %r22, %r26
-	xor %r15, %r15, %r22
-	rldicl %r22, %r22, 16, 0
-	xor %r15, %r15, %r22
-	rldicl %r22, %r16, 48, 0
-	xor %r22, %r22, %r16
-	and %r22, %r22, %r26
-	xor %r16, %r16, %r22
-	rldicl %r22, %r22, 16, 0
-	xor %r16, %r16, %r22
-	rldicl %r22, %r17, 48, 0
-	xor %r22, %r22, %r17
-	and %r22, %r22, %r26
-	xor %r17, %r17, %r22
-	rldicl %r22, %r22, 16, 0
-	xor %r17, %r17, %r22
-	rldicl %r22, %r18, 48, 0
-	xor %r22, %r22, %r18
-	and %r22, %r22, %r26
-	xor %r18, %r18, %r22
-	rldicl %r22, %r22, 16, 0
-	xor %r18, %r18, %r22
-	rldicl %r22, %r19, 48, 0
-	xor %r22, %r22, %r19
-	and %r22, %r22, %r26
-	xor %r19, %r19, %r22
-	rldicl %r22, %r22, 16, 0
-	xor %r19, %r19, %r22
-	rldicl %r22, %r20, 48, 0
-	xor %r22, %r22, %r20
-	and %r22, %r22, %r26
-	xor %r20, %r20, %r22
-	rldicl %r22, %r22, 16, 0
-	xor %r20, %r20, %r22
-	rldicl %r22, %r21, 48, 0
-	xor %r22, %r22, %r21
-	and %r22, %r22, %r26
-	xor %r21, %r21, %r22
-	rldicl %r22, %r22, 16, 0
-	xor %r21, %r21, %r22
-	std %r14, 840(%r8)
-	std %r18, 968(%r8)
-	std %r15, 856(%r8)
-	std %r19, 984(%r8)
-	std %r16, 872(%r8)
-	std %r20, 1000(%r8)
-	std %r17, 888(%r8)
-	std %r21, 1016(%r8)
-	ld %r14, 3072(%r8)
-	ld %r15, 3080(%r8)
-	ld %r16, 3088(%r8)
-	ld %r17, 3096(%r8)
-	ld %r18, 3104(%r8)
-	ld %r19, 3112(%r8)
-	ld %r20, 3120(%r8)
-	ld %r21, 3128(%r8)
-	ld %r22, 3136(%r8)
-	ld %r23, 3144(%r8)
-	ld %r24, 3152(%r8)
-	ld %r25, 3160(%r8)
-	ld %r26, 3168(%r8)
-	ld %r27, 3176(%r8)
-	ld %r28, 3184(%r8)
-	ld %r29, 3192(%r8)
-	ld %r30, 3200(%r8)
-	ld %r31, 3208(%r8)
+	xxlor 32, 3, 3
+	xxlor 33, 2, 2
+	xxlor 34, 1, 1
+	xxlor 48, 0, 0
+	vperm %v17, %v0, %v2, %v5
+	vperm %v0, %v0, %v2, %v6
+	vperm %v2, %v1, %v16, %v5
+	vperm %v1, %v1, %v16, %v6
+	vperm %v16, %v2, %v17, %v3
+	li %r11, 0
+	stxvd2x 48, %r3, %r11
+	vperm %v16, %v2, %v17, %v4
+	li %r11, 16
+	stxvd2x 48, %r3, %r11
+	vperm %v16, %v1, %v0, %v3
+	li %r11, 32
+	stxvd2x 48, %r3, %r11
+	vperm %v16, %v1, %v0, %v4
+	li %r11, 48
+	stxvd2x 48, %r3, %r11
+	xxlor 32, 7, 7
+	xxlor 33, 6, 6
+	xxlor 34, 5, 5
+	xxlor 48, 4, 4
+	vperm %v17, %v0, %v2, %v5
+	vperm %v0, %v0, %v2, %v6
+	vperm %v2, %v1, %v16, %v5
+	vperm %v1, %v1, %v16, %v6
+	vperm %v16, %v2, %v17, %v3
+	li %r11, 64
+	stxvd2x 48, %r3, %r11
+	vperm %v16, %v2, %v17, %v4
+	li %r11, 80
+	stxvd2x 48, %r3, %r11
+	vperm %v16, %v1, %v0, %v3
+	li %r11, 96
+	stxvd2x 48, %r3, %r11
+	vperm %v16, %v1, %v0, %v4
+	li %r11, 112
+	stxvd2x 48, %r3, %r11
+	xxlor 32, 11, 11
+	xxlor 33, 10, 10
+	xxlor 34, 9, 9
+	xxlor 48, 8, 8
+	vperm %v17, %v0, %v2, %v5
+	vperm %v0, %v0, %v2, %v6
+	vperm %v2, %v1, %v16, %v5
+	vperm %v1, %v1, %v16, %v6
+	vperm %v16, %v2, %v17, %v3
+	li %r11, 128
+	stxvd2x 48, %r3, %r11
+	vperm %v16, %v2, %v17, %v4
+	li %r11, 144
+	stxvd2x 48, %r3, %r11
+	vperm %v16, %v1, %v0, %v3
+	li %r11, 160
+	stxvd2x 48, %r3, %r11
+	vperm %v16, %v1, %v0, %v4
+	li %r11, 176
+	stxvd2x 48, %r3, %r11
+	xxlor 32, 51, 51
+	xxlor 33, 50, 50
+	xxlor 34, 13, 13
+	xxlor 48, 12, 12
+	vperm %v17, %v0, %v2, %v5
+	vperm %v0, %v0, %v2, %v6
+	vperm %v2, %v1, %v16, %v5
+	vperm %v1, %v1, %v16, %v6
+	vperm %v16, %v2, %v17, %v3
+	li %r11, 192
+	stxvd2x 48, %r3, %r11
+	vperm %v16, %v2, %v17, %v4
+	li %r11, 208
+	stxvd2x 48, %r3, %r11
+	vperm %v16, %v1, %v0, %v3
+	li %r11, 224
+	stxvd2x 48, %r3, %r11
+	vperm %v16, %v1, %v0, %v4
+	li %r11, 240
+	stxvd2x 48, %r3, %r11
 	blr

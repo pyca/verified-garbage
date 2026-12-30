@@ -244,8 +244,6 @@ theorem tmp_ne : ∀ i < 25, ∀ j < 25, home j ≠ .v (tmp i) := by decide
 
 theorem base_ne : ∀ i < 25, (laneAt i).1 ≠ .r0 := by decide
 
-theorem writeV_eq (s : State) (r : VReg) (x : BitVec 128) : s.writeV r x = s.writeX (.v r) x := rfl
-
 theorem lres_or (s : State) (x : VSR) : lres s .or x x = s.readX x := BitVec.or_self
 
 theorem loadLane_run {t : State} {i : Nat} (hi : i < 25) {a : Addr}
@@ -324,11 +322,6 @@ theorem Addrs.lane {p : Addr} {t : State} (h : Addrs p t) {i : Nat} (hi : i < 25
         show 192 + 16 * (i - 12) = 16 * i by omega]
     · simp only [laneAt, h1, h2, ite_false]
       rw [h.r6, h.off 0 (by decide), BitVec.add_assoc, ← BitVec.ofNat_add, show i = 24 by omega]
-
-theorem OnlyX.gpr {s t : State} (o : OnlyX s t) : t.gpr = s.gpr := by obtain ⟨v, f, rfl⟩ := o; rfl
-theorem OnlyX.mem {s t : State} (o : OnlyX s t) : t.mem = s.mem := by obtain ⟨v, f, rfl⟩ := o; rfl
-theorem OnlyX.rd {s t : State} (o : OnlyX s t) : t.rd = s.rd := by obtain ⟨v, f, rfl⟩ := o; rfl
-theorem OnlyX.wr {s t : State} (o : OnlyX s t) : t.wr = s.wr := by obtain ⟨v, f, rfl⟩ := o; rfl
 
 theorem Addrs.gpr {p : Addr} {t t' : State} (h : Addrs p t) (e : t'.gpr = t.gpr) : Addrs p t' :=
   ⟨by rw [e, h.r3], by rw [e, h.r5], by rw [e, h.r6], fun k hk => by rw [e, h.off k hk]⟩
@@ -477,10 +470,6 @@ theorem OnlyG.facts {s t : State} (o : OnlyG s t) :
     t.mem = s.mem ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ t.sp = s.sp ∧ t.lr = s.lr ∧ t.syms = s.syms ∧
       ∀ x, t.readX x = s.readX x := by
   obtain ⟨g, rfl⟩ := o; exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, fun x => by cases x <;> rfl⟩
-
-theorem OnlyX.facts {s t : State} (o : OnlyX s t) :
-    t.gpr = s.gpr ∧ t.mem = s.mem ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ t.sp = s.sp ∧ t.lr = s.lr ∧ t.syms = s.syms := by
-  obtain ⟨v, f, rfl⟩ := o; exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 theorem bases_run (t : State) : runBlock isa bases t =
     some ((t.write .r5 (t.gpr .r3 + BitVec.ofNat 64 192)).write .r6 (t.gpr .r3 + BitVec.ofNat 64 384)) := by

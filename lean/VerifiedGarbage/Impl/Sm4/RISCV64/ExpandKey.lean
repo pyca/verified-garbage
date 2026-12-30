@@ -10,8 +10,7 @@ public import VerifiedGarbage.Impl.Words.RISCV64
 
 `expandKey(key = a0, schedule = a1, scratch = a2)`: `vg_sm4_expand_key`
 with its working space in the scratch buffer (`Layers.lean`, moved to
-`a5`), which the artifact allocates on the stack. As on PPC64LE
-(`Impl/Sm4/PPC64LE/ExpandKey.lean`): the bitsliced rounds of ECB, with `L'`
+`a5`), which the artifact allocates on the stack. The bitsliced rounds of ECB, with `L'`
 for `L` and a table of `CK`'s planes for the round keys, run the key
 schedule on sixteen copies of `MK ⊕ FK`; after every four rounds `fromBs0`
 puts the state's words of the first copy in the tail buffer as a block (as

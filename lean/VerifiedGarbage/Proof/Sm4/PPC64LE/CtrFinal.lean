@@ -77,11 +77,11 @@ meets `Spec.Sm4.ctrFinalContract`.
 The code is proven against `ctrFinalPPC64LE`, with the arguments
 `(schedule = r3, ctr = r4, data = r5, len = r6, save = r7)`, a fifth argument
 `save` (`r7`) of 80 bytes for its return address and its caller's registers
-and a block of its own, and 3296 bytes of stack for its calls
+and a block of its own, and 464 bytes of stack for its calls
 (`ctrFinal_implies`: the shared contract with it), as a caller of
 `vg_sm4_ctr` as emitted (`ctrFn`, whose clearing keeps the contract:
 `PPC64LE.Scrub.scrubAll_ok`), through a contract of its own, `ctrF`, which the callee's shared contract
-implies (`ctrF_implies`), with `WP.callAny` (the callee's frame is the 3296
+implies (`ctrF_implies`), with `WP.callAny` (the callee's frame is the 464
 bytes below the stack pointer, `ctr_sdepth`). It is AES-CTR's final
 function's proof (`Proof/AesCtr/PPC64LE/Final.lean`) with SM4's arguments:
 
@@ -123,16 +123,16 @@ open VG.Proof.AesCbc.PPC64LE (callEntry_gpr' taintRegs wp_sp)
 
 /-! ## The callee -/
 
-/-- `vg_sm4_ctr(schedule = r3, ctr = r4, data = r5, n = r6)` with its 3296
+/-- `vg_sm4_ctr(schedule = r3, ctr = r4, data = r5, n = r6)` with its 464
 bytes of stack. -/
 def ctrF : Contract isa where
   pre s :=
     let sched : Region := ⟨s.gpr .r3, 128⟩
     let ctr : Region := ⟨s.gpr .r4, 16⟩
     let data : Region := ⟨s.gpr .r5, 16 * (s.gpr .r6).toNat⟩
-    3296 ≤ s.sp.toNat ∧ s.rd = [sched] ∧ s.wr = [ctr, data] ∧ sched.Disjoint ctr ∧ sched.Disjoint data ∧
-      ctr.Disjoint data ∧ (below s.sp 3296).Disjoint sched ∧ (below s.sp 3296).Disjoint ctr ∧
-      (below s.sp 3296).Disjoint data ∧ (⟨s.sp + 16, 8⟩ : Region).Disjoint sched ∧
+    464 ≤ s.sp.toNat ∧ s.rd = [sched] ∧ s.wr = [ctr, data] ∧ sched.Disjoint ctr ∧ sched.Disjoint data ∧
+      ctr.Disjoint data ∧ (below s.sp 464).Disjoint sched ∧ (below s.sp 464).Disjoint ctr ∧
+      (below s.sp 464).Disjoint data ∧ (⟨s.sp + 16, 8⟩ : Region).Disjoint sched ∧
       (⟨s.sp + 16, 8⟩ : Region).Disjoint ctr ∧ (⟨s.sp + 16, 8⟩ : Region).Disjoint data ∧
       (s.gpr .r3).toNat + 128 ≤ 2 ^ 64 ∧ (s.gpr .r4).toNat + 16 ≤ 2 ^ 64 ∧
       (s.gpr .r5).toNat + 16 * (s.gpr .r6).toNat ≤ 2 ^ 64
@@ -145,7 +145,7 @@ def ctrF : Contract isa where
     s₁.sp = s₂.sp ∧ s₁.gpr .r3 = s₂.gpr .r3 ∧ s₁.gpr .r4 = s₂.gpr .r4 ∧ s₁.gpr .r5 = s₂.gpr .r5 ∧
       s₁.gpr .r6 = s₂.gpr .r6
 
-theorem ctrF_implies : (Spec.Sm4.ctrContract PPC64LE.abi 3296).Implies ctrF where
+theorem ctrF_implies : (Spec.Sm4.ctrContract PPC64LE.abi 464).Implies ctrF where
   pre s hs := by
     sig_pre [Spec.Sm4.ctrContract, Spec.Sm4.ctrSig, PPC64LE.abi, PPC64LE.argRegs]
     simp only [Nat.mul_comm (s.gpr .r6).toNat 16]
@@ -164,8 +164,8 @@ theorem ctrF_implies : (Spec.Sm4.ctrContract PPC64LE.abi 3296).Implies ctrF wher
       Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide),
       Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide), by decide, by decide, by decide⟩⟩
 
-/-- The callee's frame is the 3296 bytes below the stack pointer. -/
-theorem ctr_sdepth : sdepth ctrFn = 3296 := by lit_decide
+/-- The callee's frame is the 464 bytes below the stack pointer. -/
+theorem ctr_sdepth : sdepth ctrFn = 464 := by lit_decide
 
 theorem ctr_hd : sdepth ctrFn < 2 ^ 64 := by rw [ctr_sdepth]; decide
 
@@ -184,7 +184,7 @@ theorem ctr_ct : ConstantTime isa ctrF.pre ctrF.pub ctrFn :=
 /-! ## The contract -/
 
 /-- The code's contract, with the arguments `(schedule = r3, ctr = r4,
-data = r5, len = r6, save = r7)`, `save` of 80 bytes, and 3296 bytes of stack
+data = r5, len = r6, save = r7)`, `save` of 80 bytes, and 464 bytes of stack
 for the calls: the data and the counter block as `Spec.Ctr.CryptFinal` says,
 by SM4 with the schedule at `schedule`. -/
 def ctrFinalPPC64LE : Contract isa where
@@ -193,9 +193,9 @@ def ctrFinalPPC64LE : Contract isa where
     let ctr : Region := ⟨s.gpr .r4, 16⟩
     let data : Region := ⟨s.gpr .r5, (s.gpr .r6).toNat⟩
     let sv : Region := ⟨s.gpr .r7, 80⟩
-    let stack := below s.sp 3296
+    let stack := below s.sp 464
     let lr : Region := ⟨s.sp + 16, 8⟩
-    3296 ≤ s.sp.toNat ∧ s.rd = [sched] ∧ s.wr = [ctr, data, sv] ∧
+    464 ≤ s.sp.toNat ∧ s.rd = [sched] ∧ s.wr = [ctr, data, sv] ∧
       sched.Disjoint ctr ∧ sched.Disjoint data ∧ sched.Disjoint sv ∧ ctr.Disjoint data ∧ ctr.Disjoint sv ∧
       data.Disjoint sv ∧
       stack.Disjoint sched ∧ stack.Disjoint ctr ∧ stack.Disjoint data ∧ stack.Disjoint sv ∧
@@ -210,10 +210,10 @@ def ctrFinalPPC64LE : Contract isa where
       s₁.gpr .r6 = s₂.gpr .r6 ∧ s₁.gpr .r7 = s₂.gpr .r7 ∧ s₁.sp = s₂.sp
 
 /-- The contract the frame needs: the shared one, with `save`, 80 bytes, as a
-fifth argument, and 3296 bytes of stack (`vg_sm4_ctr`'s frame). -/
+fifth argument, and 464 bytes of stack (`vg_sm4_ctr`'s frame). -/
 abbrev ctrFinalScratchContract : Contract isa :=
   Sig.scratchContract PPC64LE.abi Spec.Sm4.ctrFinalSig "save" .u64 10 (Curry.const (fun _ => True) _)
-    (Proof.Sm4.ctrFinalPost PPC64LE.abi.ptrBits) true 3296
+    (Proof.Sm4.ctrFinalPost PPC64LE.abi.ptrBits) true 464
 
 /-- A state satisfying the precondition (no data). -/
 def ctrFinalSat : State where
@@ -261,7 +261,7 @@ abbrev kSv64 : Region := ⟨kV s₀, 64⟩
 abbrev kBk : Addr := kV s₀ + BitVec.ofNat 64 64
 abbrev kBlk : Region := ⟨kBk s₀, 16⟩
 /-- The stack the calls use. -/
-abbrev kStk : Region := below s₀.sp 3296
+abbrev kStk : Region := below s₀.sp 464
 /-- Where the function called may save its return address. -/
 abbrev kLr : Region := ⟨s₀.sp + 16, 8⟩
 /-- The values saved: `r0` holds the return address. -/
@@ -282,7 +282,7 @@ end
 
 /-- The precondition, by name. -/
 structure KPre (s₀ : State) : Prop where
-  sp : 3296 ≤ s₀.sp.toNat
+  sp : 464 ≤ s₀.sp.toNat
   rd : s₀.rd = [kSch s₀]
   wr : s₀.wr = [kIv s₀, fData s₀, kSv s₀]
   sch_iv : (kSch s₀).Disjoint (kIv s₀)
@@ -1006,21 +1006,21 @@ The final function has four argument words, so `save` is its fifth, in `r7`:
 it runs its code in a frame of 112 bytes on the stack
 (`withStackScratchWiped`), its 32-byte header and `save`'s 80 bytes (the
 registers, then the block that held the last output block), which it zeroes
-before returning. Its calls use 3296 bytes below it, so 3408 in all. -/
+before returning. Its calls use 464 bytes below it, so 576 in all. -/
 
 /-- A state satisfying the shared contract's precondition. -/
 def ctrFinalFrameSat : State := { ctrFinalSat with wr := [⟨0x2000, 16⟩, ⟨0x3000, 0⟩] }
 
-theorem ctrFinalFrameSat_pre : ∃ s, (Spec.Sm4.ctrFinalContract PPC64LE.abi (3296 + 112)).pre s := by
+theorem ctrFinalFrameSat_pre : ∃ s, (Spec.Sm4.ctrFinalContract PPC64LE.abi (464 + 112)).pre s := by
   implies_sat [Spec.Sm4.ctrFinalContract, Spec.Sm4.ctrFinalSig, PPC64LE.abi, PPC64LE.argRegs]
     [ctrFinalFrameSat, ctrFinalSat] using ctrFinalFrameSat
 
 theorem ctrFinal_framed :
     Verified PPC64LE.target (Impl.StackScratch.PPC64LE.withStackScratchWiped 112 .r7 10 ctrFinal)
-      (Spec.Sm4.ctrFinalContract PPC64LE.abi 3408) := by
+      (Spec.Sm4.ctrFinalContract PPC64LE.abi 576) := by
   rw [Proof.Sm4.ctrFinalContract_eq]
   exact PPC64LE.Verified.stackScratchWiped (sig := Spec.Sm4.ctrFinalSig) (nm := "save") (e := .u64) (n := 10)
-    (post := Proof.Sm4.ctrFinalPost PPC64LE.abi.ptrBits) (wa := true) (stack := 3296) (bytes := 112)
+    (post := Proof.Sm4.ctrFinalPost PPC64LE.abi.ptrBits) (wa := true) (stack := 464) (bytes := 112)
     (words := 10) ctrFinal_verified (by decide) (by decide) (by decide)
     (fun _ _ _ _ _ _ => by rw [Curry.apply_const]; trivial) (ctrFinalPost_local _)
     (Proof.Sm4.ctrFinalPostOut_local _) ctrFinalFrameSat_pre

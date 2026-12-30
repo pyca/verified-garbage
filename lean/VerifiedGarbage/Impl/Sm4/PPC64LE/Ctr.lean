@@ -11,7 +11,7 @@ counter mode of `Impl/Modes/PPC64LE/Wide.lean`, the counter block stepped
 before the block cipher, over SM4's core in the encryption direction
 (`Modes.lean`): sixteen blocks a step while sixteen are left, then one; a
 message of fewer than sixteen blocks one a step by the single-block core
-(`Serial.lean`), without the bitsliced key.
+(`Serial.lean`), without preparing the key.
 -/
 
 @[expose] public section

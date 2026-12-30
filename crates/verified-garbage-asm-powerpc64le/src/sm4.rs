@@ -14,13 +14,13 @@
 /// * `key` must be valid for reads of 16 bytes.
 /// * `schedule` must be valid for reads and writes of 128 bytes.
 /// * `schedule` must not overlap `key` (distinct Rust objects never do).
-/// * Neither `key` nor `schedule` may overlap the 3320 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
+/// * Neither `key` nor `schedule` may overlap the 488 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sm4_expand_key(key: *const [u8; 16], schedule: *mut [u8; 128]) {
     core::arch::naked_asm!(
-        r#".base64 "pgIIfBAAAfjh/yH4QfMh+CAAoTimAgh8kAwF+A=="
+        r#".base64 "pgIIfBAAAfjh/yH4Uf4h+CAAoTimAgh8gAEF+A=="
 bl {vg_sm4_expand_key_core}
-.base64 "kAwF6KYDCHwgAIE5AAAAOAAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHwAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gAAM+IgADPiQAAz4mAAM+MAMITgAAAA4AACAOAAAoDgAAAA5AAAgOQAAQDkAAGA5AACAOSAAITggAIBO""#,
+.base64 "gAEF6KYDCHwgAIE5AAAAOAAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAAz4iAAM+JAADPiYAAz4oAAM+KgADPiwAAz4uAAM+MAADPjIAAz40AAM+NgADPjgAAz46AAM+PAADPj4AAz4AAEM+AgBDPgQAQz4GAEM+CABDPgoAQz4MAEM+DgBDPhAAQz4SAEM+FABDPhYAQz4YAEM+GgBDPhwAQz4eAEM+IABDPiIAQz4sAEhOAAAADgAAIA4AACgOAAAIDkAAEA5AABgOQAAgDnEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxGSMEcRsrRHEdM4RxHzvEcSEEBLEjDES0AQA8NAMIfDQFELw0Bxj8CAAITggAIBO""#,
         vg_sm4_expand_key_core = sym super::sm4::vg_sm4_expand_key_core::vg_sm4_expand_key_core,
     )
 }
@@ -36,11 +36,11 @@ bl {vg_sm4_expand_key_core}
 /// * `schedule` must be valid for reads of 128 bytes.
 /// * `data` must be valid for reads and writes of `16 * n` bytes.
 /// * `data` must not overlap `schedule` (distinct Rust objects never do).
-/// * Neither `schedule` nor `data` may overlap the 3336 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
+/// * Neither `schedule` nor `data` may overlap the 504 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sm4_ecb_encrypt(schedule: *const [u8; 128], data: *mut [u8; 16], n: usize) {
     core::arch::naked_asm!(
-        r#".base64 "pgIIfBAAAfjh/yH4MfMh+CAAwTimAgh8oAwG+JAMxvuYDOb7eDPHfHgjn3x4K758AACAOHg75XySAcA4"
+        r#".base64 "pgIIfBAAAfjh/yH4Qf4h+CAAwTimAgh8kAEG+IABxvuIAeb7eDPHfHgjn3x4K758AACAOHg75XwwAMA4"
 bl {vg_sm4_prepare_keys}
 .base64 "ePPFf3g76HwAACUo"
 beq %cr0, 20f
@@ -52,11 +52,11 @@ b 23f
 22:
 .base64 "EACAOQ=="
 23:
-.base64 "ePvmfwADSDl4Y4N9"
+.base64 "ePvmfwAASDl4Y4N9"
 24:
 .base64 "AAAm6QAAKvkIACbpCAAq+RAAxjgQAEo5//9jOAAAIyg="
 bne %cr0, 24b
-.base64 "eDvjfJIBgDg="
+.base64 "eDvjfDAAgDg="
 bl {vg_sm4_crypt_prepared}
 .base64 "eDvofALhqXgAACko"
 bne %cr0, 25f
@@ -65,14 +65,14 @@ b 26f
 25:
 .base64 "EACAOQ=="
 26:
-.base64 "AAPIOHj76n94Y4N9"
+.base64 "AADIOHj76n94Y4N9"
 27:
 .base64 "AAAm6QAAKvkIACbpCAAq+RAAxjgQAEo5//9jOAAAIyg="
 bne %cr0, 27b
 .base64 "UCisfAAB/zsAACUo"
 bne %cr0, 21b
 20:
-.base64 "kAzH66AMB+imAwh8mAzn6yAAgTkAAAA4AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfAAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAAz4iAAM+JAADPiYAAz4oAAM+KgADPjQDCE4AAAAOAAAYDgAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDkgACE4IACATg==""#,
+.base64 "gAHH65ABB+imAwh8iAHn6yAAgTkAAAA4AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAADPiIAAz4kAAM+JgADPigAAz4qAAM+LAADPi4AAz4wAAM+MgADPjQAAz42AAM+OAADPjoAAz48AAM+PgADPgAAQz4CAEM+BABDPgYAQz4IAEM+CgBDPgwAQz4OAEM+EABDPhIAQz4UAEM+FgBDPhgAQz4aAEM+HABDPh4AQz4gAEM+IgBDPiQAQz4mAEM+MABITgAAAA4AABgOAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAOcQEABDEDCEQxBRCEMQcYxDEJIQQxCylEMQ0xhDEPOcQxEQIEcRMKRHEVEoRxFxrEcRkjBHEbK0RxHTOEcR87xHEhBASxIwxEsSUUhLEnHMS0AQA8NAMIfDQFELw0Bxj8NAkhPDQLKXw0DTG8NA85/DQRAjx0Ewp8dBUSvHQXGvx0GSM8dBsrfEgACE4IACATg==""#,
         vg_sm4_prepare_keys = sym super::sm4::vg_sm4_prepare_keys::vg_sm4_prepare_keys,
         vg_sm4_crypt_prepared = sym super::sm4::vg_sm4_crypt_prepared::vg_sm4_crypt_prepared,
     )
@@ -89,11 +89,11 @@ bne %cr0, 21b
 /// * `schedule` must be valid for reads of 128 bytes.
 /// * `data` must be valid for reads and writes of `16 * n` bytes.
 /// * `data` must not overlap `schedule` (distinct Rust objects never do).
-/// * Neither `schedule` nor `data` may overlap the 3336 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
+/// * Neither `schedule` nor `data` may overlap the 504 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sm4_ecb_decrypt(schedule: *const [u8; 128], data: *mut [u8; 16], n: usize) {
     core::arch::naked_asm!(
-        r#".base64 "pgIIfBAAAfjh/yH4MfMh+CAAwTimAgh8oAwG+JAMxvuYDOb7eDPHfHgjn3x4K758AQCAOHg75XySAcA4"
+        r#".base64 "pgIIfBAAAfjh/yH4Qf4h+CAAwTimAgh8kAEG+IABxvuIAeb7eDPHfHgjn3x4K758AQCAOHg75XwwAMA4"
 bl {vg_sm4_prepare_keys}
 .base64 "ePPFf3g76HwAACUo"
 beq %cr0, 20f
@@ -105,11 +105,11 @@ b 23f
 22:
 .base64 "EACAOQ=="
 23:
-.base64 "ePvmfwADSDl4Y4N9"
+.base64 "ePvmfwAASDl4Y4N9"
 24:
 .base64 "AAAm6QAAKvkIACbpCAAq+RAAxjgQAEo5//9jOAAAIyg="
 bne %cr0, 24b
-.base64 "eDvjfJIBgDg="
+.base64 "eDvjfDAAgDg="
 bl {vg_sm4_crypt_prepared}
 .base64 "eDvofALhqXgAACko"
 bne %cr0, 25f
@@ -118,14 +118,14 @@ b 26f
 25:
 .base64 "EACAOQ=="
 26:
-.base64 "AAPIOHj76n94Y4N9"
+.base64 "AADIOHj76n94Y4N9"
 27:
 .base64 "AAAm6QAAKvkIACbpCAAq+RAAxjgQAEo5//9jOAAAIyg="
 bne %cr0, 27b
 .base64 "UCisfAAB/zsAACUo"
 bne %cr0, 21b
 20:
-.base64 "kAzH66AMB+imAwh8mAzn6yAAgTkAAAA4AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfAAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAAz4iAAM+JAADPiYAAz4oAAM+KgADPjQDCE4AAAAOAAAYDgAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDkgACE4IACATg==""#,
+.base64 "gAHH65ABB+imAwh8iAHn6yAAgTkAAAA4AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAADPiIAAz4kAAM+JgADPigAAz4qAAM+LAADPi4AAz4wAAM+MgADPjQAAz42AAM+OAADPjoAAz48AAM+PgADPgAAQz4CAEM+BABDPgYAQz4IAEM+CgBDPgwAQz4OAEM+EABDPhIAQz4UAEM+FgBDPhgAQz4aAEM+HABDPh4AQz4gAEM+IgBDPiQAQz4mAEM+MABITgAAAA4AABgOAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAOcQEABDEDCEQxBRCEMQcYxDEJIQQxCylEMQ0xhDEPOcQxEQIEcRMKRHEVEoRxFxrEcRkjBHEbK0RxHTOEcR87xHEhBASxIwxEsSUUhLEnHMS0AQA8NAMIfDQFELw0Bxj8NAkhPDQLKXw0DTG8NA85/DQRAjx0Ewp8dBUSvHQXGvx0GSM8dBsrfEgACE4IACATg==""#,
         vg_sm4_prepare_keys = sym super::sm4::vg_sm4_prepare_keys::vg_sm4_prepare_keys,
         vg_sm4_crypt_prepared = sym super::sm4::vg_sm4_crypt_prepared::vg_sm4_crypt_prepared,
     )
@@ -138,14 +138,6 @@ pub(crate) mod vg_sm4_crypt_prepared;
 #[rustfmt::skip]
 #[path = "internal/vg_sm4_expand_key_core.rs"]
 pub(crate) mod vg_sm4_expand_key_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_sm4_key_pairs_dec.rs"]
-pub(crate) mod vg_sm4_key_pairs_dec;
-
-#[rustfmt::skip]
-#[path = "internal/vg_sm4_key_pairs_enc.rs"]
-pub(crate) mod vg_sm4_key_pairs_enc;
 
 #[rustfmt::skip]
 #[path = "internal/vg_sm4_prepare_keys.rs"]

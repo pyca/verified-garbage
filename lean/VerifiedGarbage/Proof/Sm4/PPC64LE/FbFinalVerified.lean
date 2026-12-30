@@ -128,12 +128,12 @@ abbrev finalSig : Sig := Proof.Modes.finalSig "schedule" .u8 128 16
 
 /-- The final encryption's contract with the working space as an argument. -/
 abbrev encScratch : Contract isa :=
-  Sig.scratchContract PPC64LE.abi finalSig "scratch" .u64 408 (Curry.const (fun _ => True) _)
+  Sig.scratchContract PPC64LE.abi finalSig "scratch" .u64 54 (Curry.const (fun _ => True) _)
     (Proof.Modes.encFinalPost ciphAt 16 PPC64LE.abi.ptrBits) true 0
 
 /-- The final decryption's contract with the working space as an argument. -/
 abbrev decScratch : Contract isa :=
-  Sig.scratchContract PPC64LE.abi finalSig "scratch" .u64 408 (Curry.const (fun _ => True) _)
+  Sig.scratchContract PPC64LE.abi finalSig "scratch" .u64 54 (Curry.const (fun _ => True) _)
     (Proof.Modes.decFinalPost ciphAt 16 PPC64LE.abi.ptrBits) true 0
 
 theorem cfbEncryptFinal_verified : Verified target cfbEncryptFinal encScratch := by
@@ -150,7 +150,7 @@ theorem cfbDecryptFinal_verified : Verified target cfbDecryptFinal decScratch :=
 
 theorem frameSat_pre (post : Spec.Sm4.cfbFinalSig.Post PPC64LE.abi.ptrBits) :
     ∃ s, (Spec.Sm4.cfbFinalSig.contract PPC64LE.abi (post := post) (writeArgs := true)
-      (stack := 0 + 3296)).pre s := by
+      (stack := 0 + 464)).pre s := by
   implies_sat [Spec.Sm4.cfbFinalSig, PPC64LE.abi, PPC64LE.argRegs] [modeFrameSat] using modeFrameSat
 
 theorem ciphAt_congr {m₁ m₂ : Mem} {k : Addr}
@@ -160,21 +160,21 @@ theorem ciphAt_congr {m₁ m₂ : Mem} {k : Addr}
 
 /-- The final CFB128 encryption with its working space on the stack. -/
 theorem cfbEncryptFinal_framed :
-    Verified PPC64LE.target (Impl.StackScratch.PPC64LE.withStackScratchWiped 3296 .r7 408 cfbEncryptFinal)
-      (Spec.Sm4.cfbEncryptFinalContract PPC64LE.abi 3296) :=
+    Verified PPC64LE.target (Impl.StackScratch.PPC64LE.withStackScratchWiped 464 .r7 54 cfbEncryptFinal)
+      (Spec.Sm4.cfbEncryptFinalContract PPC64LE.abi 464) :=
   PPC64LE.Verified.stackScratchWiped (sig := Spec.Sm4.cfbFinalSig) (nm := "scratch") (e := .u64)
-    (n := 408) (post := Proof.Modes.encFinalPost ciphAt 16 PPC64LE.abi.ptrBits) (wa := true) (stack := 0)
-    (bytes := 3296) (words := 408) cfbEncryptFinal_verified (by decide) (by decide) (by decide)
+    (n := 54) (post := Proof.Modes.encFinalPost ciphAt 16 PPC64LE.abi.ptrBits) (wa := true) (stack := 0)
+    (bytes := 464) (words := 54) cfbEncryptFinal_verified (by decide) (by decide) (by decide)
     (fun _ _ _ _ _ _ => by rw [Curry.apply_const]; trivial)
     (Proof.Modes.encFinalPostIn_local _ ciphAt_congr) (Proof.Modes.encFinalPost_local _) (frameSat_pre _)
 
 /-- The final CFB128 decryption with its working space on the stack. -/
 theorem cfbDecryptFinal_framed :
-    Verified PPC64LE.target (Impl.StackScratch.PPC64LE.withStackScratchWiped 3296 .r7 408 cfbDecryptFinal)
-      (Spec.Sm4.cfbDecryptFinalContract PPC64LE.abi 3296) :=
+    Verified PPC64LE.target (Impl.StackScratch.PPC64LE.withStackScratchWiped 464 .r7 54 cfbDecryptFinal)
+      (Spec.Sm4.cfbDecryptFinalContract PPC64LE.abi 464) :=
   PPC64LE.Verified.stackScratchWiped (sig := Spec.Sm4.cfbFinalSig) (nm := "scratch") (e := .u64)
-    (n := 408) (post := Proof.Modes.decFinalPost ciphAt 16 PPC64LE.abi.ptrBits) (wa := true) (stack := 0)
-    (bytes := 3296) (words := 408) cfbDecryptFinal_verified (by decide) (by decide) (by decide)
+    (n := 54) (post := Proof.Modes.decFinalPost ciphAt 16 PPC64LE.abi.ptrBits) (wa := true) (stack := 0)
+    (bytes := 464) (words := 54) cfbDecryptFinal_verified (by decide) (by decide) (by decide)
     (fun _ _ _ _ _ _ => by rw [Curry.apply_const]; trivial)
     (Proof.Modes.decFinalPostIn_local _ ciphAt_congr) (Proof.Modes.decFinalPost_local _) (frameSat_pre _)
 
@@ -196,7 +196,7 @@ theorem ofbFinal_constantTime {post : State → State → Prop} :
 
 /-- The final OFB function's contract with the working space as an argument. -/
 abbrev ofbScratch : Contract isa :=
-  Sig.scratchContract PPC64LE.abi finalSig "scratch" .u64 408 (Curry.const (fun _ => True) _)
+  Sig.scratchContract PPC64LE.abi finalSig "scratch" .u64 54 (Curry.const (fun _ => True) _)
     (Proof.Modes.ofbFinalPost ciphAt 16 PPC64LE.abi.ptrBits) true 0
 
 theorem ofbFinal_verified : Verified target ofbFinal ofbScratch := by
@@ -207,16 +207,16 @@ theorem ofbFinal_verified : Verified target ofbFinal ofbScratch := by
 
 theorem ofbFrameSat_pre (post : Spec.Sm4.ofbFinalSig.Post PPC64LE.abi.ptrBits) :
     ∃ s, (Spec.Sm4.ofbFinalSig.contract PPC64LE.abi (post := post) (writeArgs := true)
-      (stack := 0 + 3296)).pre s := by
+      (stack := 0 + 464)).pre s := by
   implies_sat [Spec.Sm4.ofbFinalSig, PPC64LE.abi, PPC64LE.argRegs] [modeFrameSat] using modeFrameSat
 
 /-- The final OFB function with its working space on the stack. -/
 theorem ofbFinal_framed :
-    Verified PPC64LE.target (Impl.StackScratch.PPC64LE.withStackScratchWiped 3296 .r7 408 ofbFinal)
-      (Spec.Sm4.ofbFinalContract PPC64LE.abi 3296) :=
+    Verified PPC64LE.target (Impl.StackScratch.PPC64LE.withStackScratchWiped 464 .r7 54 ofbFinal)
+      (Spec.Sm4.ofbFinalContract PPC64LE.abi 464) :=
   PPC64LE.Verified.stackScratchWiped (sig := Spec.Sm4.ofbFinalSig) (nm := "scratch") (e := .u64)
-    (n := 408) (post := Proof.Modes.ofbFinalPost ciphAt 16 PPC64LE.abi.ptrBits) (wa := true) (stack := 0)
-    (bytes := 3296) (words := 408) ofbFinal_verified (by decide) (by decide) (by decide)
+    (n := 54) (post := Proof.Modes.ofbFinalPost ciphAt 16 PPC64LE.abi.ptrBits) (wa := true) (stack := 0)
+    (bytes := 464) (words := 54) ofbFinal_verified (by decide) (by decide) (by decide)
     (fun _ _ _ _ _ _ => by rw [Curry.apply_const]; trivial)
     (Proof.Modes.ofbFinalPostIn_local _ ciphAt_congr) (Proof.Modes.ofbFinalPost_local _) (ofbFrameSat_pre _)
 

@@ -1,208 +1,183 @@
 module
 
-public import VerifiedGarbage.Impl.Sm4.PPC64LE.Sbox
+public import VerifiedGarbage.TCB.PPC64LE.Isa
 public import VerifiedGarbage.Impl.Sm4.Lin
-public import VerifiedGarbage.Impl.Aes.PPC64LE.Linear
 
 /-!
-# The layers of bitsliced SM4 on PPC64LE
+# SM4 on PPC64LE's vector registers
 
-As on x86-64 (`Impl/Sm4/X86_64/Layers.lean`, which describes the
-representation) and AArch64 (`Impl/Sm4/AArch64/Layers.lean`, which this
-follows): sixteen blocks at a time, each of the four 32-bit words
-`X₀ … X₃` of the blocks as eight 64-bit planes, the S-box as the circuit
-`Circuit.sbox`, and `L` and `L'` as XORs of rotations of the planes by
-multiples of 16 bits. PPC64LE has no memory operands for logic
-instructions, so each operand in memory (a plane of the state, a round
-key's plane, a mask) is loaded into a temporary first. The transposes and
-their masks (in `m 1 … m 6`) are AES's (`Impl/Aes/PPC64LE/Linear.lean`).
+Four blocks at a time: `X₀ … X₃`, the words of the state, are vectors, whose
+word `e` belongs to block `e`. SM4's S-box is affine-equivalent to the AES
+S-box (`Impl/Sm4/Circuit.lean`): `S(x) = A_out(S_AES(A_in(x)))` for affine
+maps `A_in` and `A_out` on bytes. An affine map on a byte is the XOR of a
+table of its low nibble and a table of its high nibble, each of sixteen
+bytes, which `vperm` looks up for every byte of a register at once (`inLo`,
+`inHi`, `outLo`, `outHi`, the constants folded into the low tables), and
+`vsbox` is the AES S-box on every byte. `vperm` reads the low five bits of an
+index byte, and with the same table as both its operands the fifth does
+nothing: the low nibbles need no mask, and the high ones only a rotation of
+the words by four bits (`tau`). No address or branch depends on the key or
+the data.
 
-The scratch buffer at `r8` holds, in 8-byte slots: the S-box's spills
-(0–47), the masks of the round keys' planes (48–50), the planes of the
-state's four words (64–95), the tail buffer (96–127, sixteen blocks), the
-table of the 32 bitsliced round keys (128–383), and the callee-saved
-registers `r14`–`r31` (384–401).
+Group `j` of four blocks has its state in the vector-scalar registers `xr (4
+j) … xr (4 j + 3)`, of which only `xxlogic` reads and writes: all sixteen
+words of four groups fit in `vs0`–`vs13`, `v18` and `v19`. A round replaces
+the oldest of its four words (`vround`), so that the words' registers turn in
+place, and `rounds1 n` runs a round of the first `n` groups:
+
+* `vg_sm4_crypt_prepared` (`Prepared.lean`) of four, sixteen blocks;
+* the single-block core (`Serial.lean`) and the key schedule
+  (`ExpandKey.lean`), which loads the one key into every word of group 0.
+
+The tables are in `v12`–`v15`, the `vperm` controls that transpose four
+blocks' words in `v3`–`v6` (`treg`), all loaded from the static `tableSym`,
+and the rotations' counts in `v7`–`v11` (`setRots`). A round's key is in
+`v17`, in every word; `v0`–`v2` are temporaries, and `v16` holds four round
+keys.
+
+The working space the callers give (`slots` 8-byte slots) holds the sixteen
+blocks of the tail buffer (`tailSlot`) and the round keys in the order the
+rounds use them (`tableSlot`).
 -/
 
 @[expose] public section
 
 namespace VG.Impl.Sm4.PPC64LE
 
-open VG.PPC64LE VG.Impl.Aes.PPC64LE
+open VG.PPC64LE
 open VG.Impl.Sm4 (Lin)
 
 /-! ## Slots -/
 
-/-- The masks of the round keys' planes. -/
-def evenSlot : Nat := 48
-def oddSlot : Nat := 49
-def grpSlot : Nat := 50
+/-- The tail buffer: sixteen blocks. -/
+def tailSlot : Nat := 0
 
-/-- Plane `j` of the state's word `w`. -/
-def stateSlot (w j : Nat) : Nat := 64 + 8 * w + j
-
-/-- Half `h` (bytes `8 h … 8 h + 7`) of block `b` of the tail buffer. -/
-def tailSlot : Nat := 96
-def tailAt (b h : Nat) : Nat := tailSlot + 2 * b + h
-
-/-- The table of round keys, and its end. -/
-def tableSlot : Nat := 128
-def tableEnd : Nat := tableSlot + 8 * 32
-
-def savedSlot : Nat := tableEnd
+/-- The table of the 32 round keys, a 32-bit word each. -/
+def tableSlot : Nat := 32
 
 /-- The number of slots. -/
-def slots : Nat := tableEnd + 18
+def slots : Nat := 48
 
-def keyMasks : List (Nat × BitVec 64) :=
-  [(evenSlot, 0x00FF00FF00FF00FF), (oddSlot, 0xFF00FF00FF00FF00), (grpSlot, 0x0000FFFF0000FFFF)]
+/-! ## The tables -/
 
-/-- Values to their slots, through `t0`. -/
-def setSlots (ms : List (Nat × BitVec 64)) : List Instr :=
-  ms.flatMap fun (k, v) => imm64 t0 v ++ [stS k t0]
+def inLo : Vector (BitVec 8) 16 :=
+  #v[0x3e, 0xb2, 0x0e, 0x82, 0xbb, 0x37, 0x8b, 0x07, 0xa1, 0x2d, 0x91, 0x1d, 0x24, 0xa8, 0x14, 0x98]
+def inHi : Vector (BitVec 8) 16 :=
+  #v[0x00, 0xdc, 0x2e, 0xf2, 0xc5, 0x19, 0xeb, 0x37, 0x08, 0xd4, 0x26, 0xfa, 0xcd, 0x11, 0xe3, 0x3f]
+def outLo : Vector (BitVec 8) 16 :=
+  #v[0x6c, 0xd4, 0xa6, 0x1e, 0x52, 0xea, 0x98, 0x20, 0x0b, 0xb3, 0xc1, 0x79, 0x35, 0x8d, 0xff, 0x47]
+def outHi : Vector (BitVec 8) 16 :=
+  #v[0x00, 0xe0, 0x50, 0xb0, 0x9d, 0x7d, 0xcd, 0x2d, 0xc0, 0x20, 0x90, 0x70, 0x5d, 0xbd, 0x0d, 0xed]
 
-/-- The callee-saved registers the code uses, and their slots. -/
-def savedRegs : List (Reg × Nat) :=
-  [(.r14, savedSlot), (.r15, savedSlot + 1), (.r16, savedSlot + 2), (.r17, savedSlot + 3),
-   (.r18, savedSlot + 4), (.r19, savedSlot + 5), (.r20, savedSlot + 6), (.r21, savedSlot + 7),
-   (.r22, savedSlot + 8), (.r23, savedSlot + 9), (.r24, savedSlot + 10), (.r25, savedSlot + 11),
-   (.r26, savedSlot + 12), (.r27, savedSlot + 13), (.r28, savedSlot + 14), (.r29, savedSlot + 15),
-   (.r30, savedSlot + 16), (.r31, savedSlot + 17)]
+/-- `vperm`'s controls, of its operands `a` and `b`: their words `a₀, b₀, a₂,
+b₂` with the bytes of each reversed (`ctl0`), `a₁, b₁, a₃, b₃` likewise
+(`ctl1`), `a₀, a₁, b₀, b₁` (`ctlHi`) and `a₂, a₃, b₂, b₃` (`ctlLo`). -/
+def ctl0 : Vector (BitVec 8) 16 := #v[3, 2, 1, 0, 19, 18, 17, 16, 11, 10, 9, 8, 27, 26, 25, 24]
+def ctl1 : Vector (BitVec 8) 16 := #v[7, 6, 5, 4, 23, 22, 21, 20, 15, 14, 13, 12, 31, 30, 29, 28]
+def ctlHi : Vector (BitVec 8) 16 := #v[0, 1, 2, 3, 4, 5, 6, 7, 16, 17, 18, 19, 20, 21, 22, 23]
+def ctlLo : Vector (BitVec 8) 16 := #v[8, 9, 10, 11, 12, 13, 14, 15, 24, 25, 26, 27, 28, 29, 30, 31]
 
-def saveRegs : List Instr := savedRegs.map fun (r, k) => stS k r
-def restoreRegs : List Instr := savedRegs.map fun (r, k) => ldS r k
+/-- The doubleword of bytes `t[8 h] … t[8 h + 7]`, the first the most
+significant, as `lxvd2xTbl` places a table's words in a register's
+doublewords (element 0, the most significant byte, first). -/
+def dword (t : Vector (BitVec 8) 16) (h : Nat) : BitVec 64 :=
+  BitVec.ofNat 64 ((List.range 8).foldl (fun a j => a + (t.getD (8 * h + j) 0).toNat * 2 ^ (8 * (7 - j))) 0)
 
-/-! ## Between blocks and planes -/
+/-- The tables and the controls, two doublewords each. -/
+def tableWords : List (BitVec 64) :=
+  [inLo, inHi, outLo, outHi, ctl0, ctl1, ctlHi, ctlLo].flatMap fun t => [dword t 0, dword t 1]
 
-/-- Load the halves `h` of blocks `4 g … 4 g + 3` (to `q 0 … q 3`) and
-`4 g + 8 … 4 g + 11` (to `q 4 … q 7`) from the tail buffer. -/
-def loadPairs (g h : Nat) : List Instr :=
-  (List.range 4).flatMap fun k => [ldS (q k) (tailAt (4 * g + k) h), ldS (q (k + 4)) (tailAt (4 * g + k + 8) h)]
+def tableSym : String := "VG_SM4_PPC64LE_AFFINE"
 
-/-- Store them back. -/
-def storePairs (g h : Nat) : List Instr :=
-  (List.range 4).flatMap fun k => [stS (tailAt (4 * g + k) h) (q k), stS (tailAt (4 * g + k + 8) h) (q (k + 4))]
+/-- The vector register of table `k`. -/
+def treg (k : Nat) : VReg := [VReg.v12, .v13, .v14, .v15, .v3, .v4, .v5, .v6].getD k .v12
 
-/-- The tail buffer's slot of the interleaved word `w` of blocks `k` and `k + 8`. -/
-def mixAt (w k : Nat) : Nat := tailAt (k + 8 * (w % 2)) (w / 2)
+/-- The tables' address into `r10`: `adrSym` writes the link register, which
+waits in `r0`. -/
+def tableAddr : List Instr := [.mflr .r0, .adrSym .r10 tableSym, .mtlr .r0]
 
-/-- In place in the tail buffer: the halves `h` of blocks `b` and `b + 8`,
-for the four `b` of group `g`, become their words `2 h` and `2 h + 1`, each
-with the bytes of the two blocks interleaved. -/
-def mixIn (g h : Nat) : List Instr := loadPairs g h ++ zip1 ++ zip2 ++ swap8 ++ storePairs g h
-
-/-- Back. -/
-def mixOut (g h : Nat) : List Instr := loadPairs g h ++ swap8 ++ zip2 ++ zip1 ++ storePairs g h
-
-/-- The interleaved words `w` of the eight pairs of blocks, transposed into
-the state's word `d`. -/
-def orthoIn (w d : Nat) : List Instr :=
-  (List.range 8).map (fun k => ldS (q k) (mixAt w k)) ++ ortho ++
-  (List.range 8).map (fun j => stS (stateSlot d j) (q j))
-
-/-- The state's word `d`, transposed back into the interleaved words `w`. -/
-def orthoOut (w d : Nat) : List Instr :=
-  (List.range 8).map (fun j => ldS (q j) (stateSlot d j)) ++ ortho ++
-  (List.range 8).map (fun k => stS (mixAt w k) (q k))
-
-def mixes : List (Nat × Nat) := [(0, 0), (1, 0), (0, 1), (1, 1)]
-
-/-- The sixteen blocks of the tail buffer to the planes of the state's
-words, word `w` of the blocks to word `w` of the state. The tail buffer is
-left holding the interleaved words. -/
-def toBs : List Instr :=
-  setMasks bsMasks ++ mixes.flatMap (fun (g, h) => mixIn g h) ++
-  (List.range 4).flatMap fun w => orthoIn w w
-
-/-- The planes back to the sixteen blocks in the tail buffer, the state's
-words in reverse order (SM4's final reversal `R`): word `w` of the blocks
-is word `3 - w` of the state, which is kept. -/
-def fromBs : List Instr :=
-  setMasks bsMasks ++ (List.range 4).flatMap (fun w => orthoOut w (3 - w)) ++
-  mixes.flatMap fun (g, h) => mixOut g h
+/-- The tables (at `r10`) to their registers. -/
+def loadTables : List Instr :=
+  (List.range 8).flatMap fun k => [.li .r11 (16 * k), .lxvd2xTbl (treg k) .r10 .r11 tableSym tableWords]
 
 /-! ## A round -/
 
-/-- The register of the round key's entry. -/
-def kr : Reg := .r10
+def vperm (d n m c : VReg) : Instr := .vop (.perm d n m c)
+def vrl (d n c : VReg) : Instr := .vop (.rlw d n c)
+/-- `d := n ⊕ m`, of any vector-scalar registers. -/
+def vxor (d n m : VSR) : Instr := .xxlogic .xor d n m
+def vmov (d n : VSR) : Instr := .xxlogic .or d n n
 
-/-- The S-box's input, `X_b ⊕ X_c ⊕ X_d ⊕ rk`, with the round key at
-entry `e` of `kr`. -/
-def preX (e b c d : Nat) : List Instr :=
-  (List.range 8).flatMap fun j =>
-    [ldS (q j) (stateSlot b j), ldS t0 (stateSlot c j), xorR (q j) (q j) t0, ldS t0 (stateSlot d j),
-     xorR (q j) (q j) t0, .load .d t0 kr (8 * (8 * e + j)), xorR (q j) (q j) t0]
+/-- The registers of the rotations' counts: 28 in `v7`, then those of `L`, 2,
+10, 18 and 24, or of `L'`, 13 and 23. -/
+def rots : Lin → List (VReg × Int)
+  | .enc => [(.v7, -4), (.v8, 2), (.v9, 10), (.v10, -14), (.v11, -8)]
+  | .key => [(.v7, -4), (.v8, 13), (.v9, -9)]
 
-/-- Plane `j` of `L(B)`, with `B`'s planes in the state registers, XORed into
-the state's word `a`: with `Qⱼ` the planes of `B ⋘ 2` (`Bⱼ₋₂`, or `Bⱼ₊₆`
-rotated a byte, in `t2`), `Bⱼ ⊕ (Bⱼ ⋘ 24) ⊕ Qⱼ ⊕ (Qⱼ ⋘ 8) ⊕ (Qⱼ ⋘ 16)`. -/
-def linStep (a j : Nat) : List Instr :=
-  let p := if 2 ≤ j then q (j - 2) else t2
-  (if 2 ≤ j then [] else [rorI t2 (q (j + 6)) 16]) ++
-  [rorI t1 p 16, xorR t0 p t1, rorI t1 p 32, xorR t0 t0 t1, xorR t0 t0 (q j), rorI t1 (q j) 48,
-   xorR t0 t0 t1, ldS t1 (stateSlot a j), xorR t0 t0 t1, stS (stateSlot a j) t0]
+/-- The counts, of which `vrlw` reads the low five bits. -/
+def setRots (l : Lin) : List Instr := (rots l).map fun (r, n) => .vop (.splatImm true r n)
 
-/-- `X_a ⊕= L(B)`. -/
-def linL (a : Nat) : List Instr := (List.range 8).flatMap (linStep a)
+/-- The affine map of the tables `lo` and `hi` on the bytes of `v0`. -/
+def affine (lo hi : VReg) : List Instr :=
+  [vrl .v1 .v0 .v7, vperm .v0 lo lo .v0, vperm .v1 hi hi .v1, vxor (.v .v0) (.v .v0) (.v .v1)]
 
-/-- Plane `j` of `L'(B) = B ⊕ (B ⋘ 13) ⊕ (B ⋘ 23)` XORed into the state's
-word `a`. -/
-def keyLinStep (a j : Nat) : List Instr :=
-  (if 5 ≤ j then [rorI t0 (q (j - 5)) 16] else [rorI t0 (q (j + 3)) 32]) ++
-  [xorR t0 t0 (q j)] ++
-  (if j = 7 then [rorI t1 (q 0) 32] else [rorI t1 (q (j + 1)) 48]) ++
-  [xorR t0 t0 t1, ldS t1 (stateSlot a j), xorR t0 t0 t1, stS (stateSlot a j) t0]
+/-- SM4's S-box on the bytes of `v0` (`τ`). -/
+def tau : List Instr := affine (treg 0) (treg 1) ++ [.vop (.sbox .v0 .v0)] ++ affine (treg 2) (treg 3)
 
-/-- `X_a ⊕= L'(B)`. -/
-def linK (a : Nat) : List Instr := (List.range 8).flatMap (keyLinStep a)
+/-- `a := a ⊕ L(v0)`, or `L'(v0)`. -/
+def lin : Lin → VSR → List Instr
+  | .enc, a =>
+    [vrl .v1 .v0 .v8, vrl .v2 .v0 .v9, vxor (.v .v1) (.v .v1) (.v .v2), vrl .v2 .v0 .v10,
+     vxor (.v .v2) (.v .v2) a, vxor (.v .v1) (.v .v1) (.v .v2), vrl .v2 .v0 .v11,
+     vxor (.v .v0) (.v .v0) (.v .v2), vxor a (.v .v0) (.v .v1)]
+  | .key, a =>
+    [vrl .v1 .v0 .v8, vrl .v2 .v0 .v9, vxor (.v .v1) (.v .v1) a, vxor (.v .v0) (.v .v0) (.v .v2),
+     vxor a (.v .v0) (.v .v1)]
 
-def lin : Lin → Nat → List Instr
-  | .enc => linL
-  | .key => linK
+/-- `a := a ⊕ T(b ⊕ c ⊕ d ⊕ v17)`, `d` the newest of the words. -/
+def vround (l : Lin) (a b c d : VSR) : List Instr :=
+  [vxor (.v .v0) (.v .v17) b, vxor (.v .v0) (.v .v0) c, vxor (.v .v0) (.v .v0) d] ++ tau ++ lin l a
 
-/-- A round: `X_a ⊕= T(X_b ⊕ X_c ⊕ X_d ⊕ rk)`, the round key at entry `e` of `kr`. -/
-def round (l : Lin) (e a b c d : Nat) : List Instr := preX e b c d ++ sboxCode ++ lin l a
+/-- The register of word `k mod 4` of group `k / 4`. -/
+def xr (k : Nat) : VSR :=
+  [VSR.f .vs0, .f .vs1, .f .vs2, .f .vs3, .f .vs4, .f .vs5, .f .vs6, .f .vs7, .f .vs8, .f .vs9,
+   .f .vs10, .f .vs11, .f .vs12, .f .vs13, .v .v18, .v .v19].getD k (.f .vs0)
 
-/-- Four rounds, whose new words replace `X₀ … X₃` in turn. -/
-def rounds4 (l : Lin) : List Instr :=
-  round l 0 0 1 2 3 ++ round l 1 1 2 3 0 ++ round l 2 2 3 0 1 ++ round l 3 3 0 1 2
+/-- Round `i` of group `j`. -/
+def groupRound (l : Lin) (i j : Nat) : List Instr :=
+  vround l (xr (4 * j + i % 4)) (xr (4 * j + (i + 1) % 4)) (xr (4 * j + (i + 2) % 4)) (xr (4 * j + (i + 3) % 4))
 
-/-! ## The round keys' planes -/
+/-- Round `i` of the first `n` groups. -/
+def rounds1 (n : Nat) (l : Lin) (i : Nat) : List Instr := (List.range n).flatMap (groupRound l i)
 
-/-- The round key `2 m + h`, half `h` of the 64-bit word at `r3`, in the
-low 32 bits of `t1` (the others zero). -/
-def keyWord (h : Nat) : List Instr :=
-  if h = 0 then [.load .d t1 .r3 0, .lis (m 5) 0xFFFF, .ori (m 5) (m 5) 0xFFFF, shrI (m 5) (m 5) 32,
-    andR t1 t1 (m 5)]
-  else [.load .d t1 .r3 0, shrI t1 t1 32]
+/-- Four rounds of the first `n` groups with the round keys in `v16`, round
+`i`'s in its word `e i`. -/
+def rounds4 (n : Nat) (l : Lin) (e : Nat → Nat) : List Instr :=
+  (List.range 4).flatMap fun i => [.vop (.splat true .v17 .v16 (e i))] ++ rounds1 n l i
 
-/-- Its bytes spread to the 16-bit groups, in reverse (the word is
-little-endian, the state's bytes big-endian): bits `16 i … 16 i + 7` of
-`t1` are its byte `3 - i`, the others zero. The halves first, to bits
-`0 … 15` and `32 … 47` (the group mask, in `m 1`), then each byte to its
-group, through the masks of bytes `0` and `4` (`m 3`) and `2` and `6`
-(`m 2`), made from the group mask and the even bytes' one. -/
-def keySpread : List Instr :=
-  [ldS (m 1) grpSlot, rorI t0 t1 48, xorR t1 t1 t0, andR t1 t1 (m 1),
-   ldS (m 2) evenSlot, andR (m 3) (m 2) (m 1), rorI t2 (m 1) 16, andR (m 2) (m 2) t2,
-   rorI t0 t1 16, andR t0 t0 (m 2), rorI t1 t1 40, andR t1 t1 (m 3), xorR t1 t1 t0]
+/-! ## Between blocks and words -/
 
-/-- Plane `j`: bit `j` of each group of the spread word (bits `16 i`, the
-mask in `m 4`), filled to its sixteen bits by doubling. -/
-def keyPlane (j : Nat) : List Instr :=
-  (if j = 0 then [andR (q 0) t1 (m 4)] else [rorI (q j) t1 j, andR (q j) (q j) (m 4)]) ++
-  [rorI t0 (q j) 63, xorR (q j) (q j) t0, rorI t0 (q j) 62, xorR (q j) (q j) t0,
-   rorI t0 (q j) 60, xorR (q j) (q j) t0, rorI t0 (q j) 56, xorR (q j) (q j) t0]
+/-- The blocks' registers in the transposes. -/
+def breg (k : Nat) : VReg := [VReg.v0, .v1, .v2, .v16].getD k .v0
 
-/-- The planes of round key `2 m + h`, from the word at `r3`, in `q 0 … q 7`. -/
-def keyLoad (h : Nat) : List Instr :=
-  keyWord h ++ keySpread ++
-  [.li (m 4) 1, rorI t0 (m 4) 48, xorR (m 4) (m 4) t0, rorI t0 (m 4) 32, xorR (m 4) (m 4) t0] ++
-  (List.range 8).flatMap keyPlane
+/-- The words of the four blocks at `base + off k` to group `j`. -/
+def loadGroup (base : Reg) (off : Nat → Nat) (j : Nat) : List Instr :=
+  (List.range 4).flatMap (fun k => [.li .r11 (off k), .lxvd2x (breg k) base .r11]) ++
+  [vperm .v17 .v0 .v1 .v4, vperm .v0 .v0 .v1 .v3, vperm .v1 .v2 .v16 .v4, vperm .v2 .v2 .v16 .v3,
+   vperm .v16 .v17 .v1 .v5, vmov (xr (4 * j)) (.v .v16), vperm .v16 .v0 .v2 .v5, vmov (xr (4 * j + 1)) (.v .v16),
+   vperm .v16 .v17 .v1 .v6, vmov (xr (4 * j + 2)) (.v .v16), vperm .v16 .v0 .v2 .v6, vmov (xr (4 * j + 3)) (.v .v16)]
 
-/-- Store the planes to the entry at `kr`. -/
-def keyStore : List Instr := (List.range 8).map fun j => .store .d (q j) kr (8 * j)
+/-- The words of group `j`, in reverse order (SM4's final reversal `R`),
+half transposed: into `v2, v17` for blocks 0 and 1, `v1, v0` for 2 and 3. -/
+def turnGroup (j : Nat) : List Instr :=
+  [vmov (.v .v0) (xr (4 * j + 3)), vmov (.v .v1) (xr (4 * j + 2)), vmov (.v .v2) (xr (4 * j + 1)),
+   vmov (.v .v16) (xr (4 * j)),
+   vperm .v17 .v0 .v2 .v5, vperm .v0 .v0 .v2 .v6, vperm .v2 .v1 .v16 .v5, vperm .v1 .v1 .v16 .v6]
 
-def keyOne (h : Nat) : List Instr := keyLoad h ++ keyStore
+/-- Block `k` of the group `turnGroup` turned, to `base + off`. -/
+def storeBlock (base : Reg) (off k : Nat) : List Instr :=
+  [if k < 2 then vperm .v16 .v2 .v17 (if k = 0 then .v3 else .v4)
+   else vperm .v16 .v1 .v0 (if k = 2 then .v3 else .v4),
+   .li .r11 off, .stxvd2x .v16 base .r11]
 
 end VG.Impl.Sm4.PPC64LE

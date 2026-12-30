@@ -28,74 +28,85 @@ namespace VG.Impl.Sm4.PPC64LE.Fn
 open VG.Impl.Frame.PPC64LE (framed)
 
 open VG.PPC64LE
-open VG.Impl.Scrub.PPC64LE (scrubAll)
+open VG.Impl.Scrub.PPC64LE (scrubAll Clear)
 open VG.Impl.CallLr.PPC64LE (callLr)
+
+/-- The volatile registers the key schedule writes. -/
+def keyClear : Clear :=
+  ⟨true, false, [.r4, .r5, .r9, .r10, .r11, .r12], false,
+    [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v12, .v13, .v14, .v15, .v16, .v17], [.vs0, .vs1, .vs2, .vs3]⟩
+
+/-- Those of the functions that call the single-block core alone. -/
+def oneClear : Clear :=
+  ⟨true, true, [.r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
+    [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17],
+    [.vs0, .vs1, .vs2, .vs3]⟩
 
 /-- `vg_sm4_expand_key`, as emitted. -/
 def expandKey : Prog isa :=
-  framed (scrubAll 0 0 ⟨true, false, [.r4, .r5, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
-    (Impl.StackScratch.PPC64LE.withStackScratchWiped 3264 .r5 404 Impl.Sm4.PPC64LE.expandKeyCall))
+  framed (scrubAll 0 0 keyClear
+    (Impl.StackScratch.PPC64LE.withStackScratchWiped 432 .r5 50 Impl.Sm4.PPC64LE.expandKeyCall))
 
 /-- `vg_sm4_ecb_encrypt`, as emitted. -/
 def ecbEncrypt : Prog isa :=
-  framed (scrubAll 0 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
-    (Impl.StackScratch.PPC64LE.withStackScratchWiped 3280 .r6 406 (Impl.Sm4.PPC64LE.ecb .encrypt)))
+  framed (scrubAll 0 0 wideClear
+    (Impl.StackScratch.PPC64LE.withStackScratchWiped 448 .r6 52 (Impl.Sm4.PPC64LE.ecb .encrypt)))
 
 /-- `vg_sm4_ecb_decrypt`, as emitted. -/
 def ecbDecrypt : Prog isa :=
-  framed (scrubAll 0 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
-    (Impl.StackScratch.PPC64LE.withStackScratchWiped 3280 .r6 406 (Impl.Sm4.PPC64LE.ecb .decrypt)))
+  framed (scrubAll 0 0 wideClear
+    (Impl.StackScratch.PPC64LE.withStackScratchWiped 448 .r6 52 (Impl.Sm4.PPC64LE.ecb .decrypt)))
 
 /-- `vg_sm4_cbc_encrypt_chained`, as emitted. -/
 def cbcEncrypt : Prog isa :=
-  framed (scrubAll 0 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v12, .v13, .v14, .v15], []⟩
-    (Impl.StackScratch.PPC64LE.withStackScratchWiped 3296 .r7 408 Impl.Sm4.PPC64LE.cbcEncryptChained))
+  framed (scrubAll 0 0 oneClear
+    (Impl.StackScratch.PPC64LE.withStackScratchWiped 464 .r7 54 Impl.Sm4.PPC64LE.cbcEncryptChained))
 
 /-- `vg_sm4_cbc_decrypt_chained`, as emitted. -/
 def cbcDecrypt : Prog isa :=
-  framed (scrubAll 0 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v12, .v13, .v14, .v15], []⟩
-    (Impl.StackScratch.PPC64LE.withStackScratchWiped 3296 .r7 408 Impl.Sm4.PPC64LE.cbcDecryptChained))
+  framed (scrubAll 0 0 wideClear
+    (Impl.StackScratch.PPC64LE.withStackScratchWiped 464 .r7 54 Impl.Sm4.PPC64LE.cbcDecryptChained))
 
 /-- `vg_sm4_cfb128_encrypt`, as emitted. -/
 def cfbEncrypt : Prog isa :=
-  framed (scrubAll 0 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v12, .v13, .v14, .v15], []⟩
-    (Impl.StackScratch.PPC64LE.withStackScratchWiped 3296 .r7 408 Impl.Sm4.PPC64LE.cfbEncrypt))
+  framed (scrubAll 0 0 oneClear
+    (Impl.StackScratch.PPC64LE.withStackScratchWiped 464 .r7 54 Impl.Sm4.PPC64LE.cfbEncrypt))
 
 /-- `vg_sm4_cfb128_decrypt`, as emitted. -/
 def cfbDecrypt : Prog isa :=
-  framed (scrubAll 0 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v12, .v13, .v14, .v15], []⟩
-    (Impl.StackScratch.PPC64LE.withStackScratchWiped 3296 .r7 408 Impl.Sm4.PPC64LE.cfbDecrypt))
+  framed (scrubAll 0 0 wideClear
+    (Impl.StackScratch.PPC64LE.withStackScratchWiped 464 .r7 54 Impl.Sm4.PPC64LE.cfbDecrypt))
 
 /-- `vg_sm4_cfb128_encrypt_final`, as emitted. -/
 def cfbEncryptFinal : Prog isa :=
-  framed (scrubAll 0 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v12, .v13, .v14, .v15], []⟩
-    (Impl.StackScratch.PPC64LE.withStackScratchWiped 3296 .r7 408 Impl.Sm4.PPC64LE.cfbEncryptFinal))
+  framed (scrubAll 0 0 oneClear
+    (Impl.StackScratch.PPC64LE.withStackScratchWiped 464 .r7 54 Impl.Sm4.PPC64LE.cfbEncryptFinal))
 
 /-- `vg_sm4_cfb128_decrypt_final`, as emitted. -/
 def cfbDecryptFinal : Prog isa :=
-  framed (scrubAll 0 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v12, .v13, .v14, .v15], []⟩
-    (Impl.StackScratch.PPC64LE.withStackScratchWiped 3296 .r7 408 Impl.Sm4.PPC64LE.cfbDecryptFinal))
+  framed (scrubAll 0 0 oneClear
+    (Impl.StackScratch.PPC64LE.withStackScratchWiped 464 .r7 54 Impl.Sm4.PPC64LE.cfbDecryptFinal))
 
 /-- `vg_sm4_ofb`, as emitted. -/
 def ofb : Prog isa :=
-  framed (scrubAll 0 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v12, .v13, .v14, .v15], []⟩
-    (Impl.StackScratch.PPC64LE.withStackScratchWiped 3296 .r7 408 Impl.Sm4.PPC64LE.ofb))
+  framed (scrubAll 0 0 oneClear
+    (Impl.StackScratch.PPC64LE.withStackScratchWiped 464 .r7 54 Impl.Sm4.PPC64LE.ofb))
 
 /-- `vg_sm4_ofb_final`, as emitted. -/
 def ofbFinal : Prog isa :=
-  framed (scrubAll 0 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v12, .v13, .v14, .v15], []⟩
-    (Impl.StackScratch.PPC64LE.withStackScratchWiped 3296 .r7 408 Impl.Sm4.PPC64LE.ofbFinal))
+  framed (scrubAll 0 0 oneClear
+    (Impl.StackScratch.PPC64LE.withStackScratchWiped 464 .r7 54 Impl.Sm4.PPC64LE.ofbFinal))
 
 /-- `vg_sm4_ctr`, as emitted: a call of its code, the internal function
 `vg_sm4_ctr_entry` that `vg_sm4_ctr_final` also calls, in a frame that keeps
 the link register (`callLr`). -/
 def ctr : Prog isa :=
-  framed (scrubAll 0 3344 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v12, .v13, .v14, .v15], []⟩
+  framed (scrubAll 0 512 wideClear
     (callLr "vg_sm4_ctr_entry" Impl.Sm4.PPC64LE.ctrFn))
 
 /-- `vg_sm4_ctr_final`, as emitted. -/
 def ctrFinal : Prog isa :=
-  framed (scrubAll 0 3408 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v12, .v13, .v14, .v15], []⟩
+  framed (scrubAll 0 576 wideClear
     (Impl.StackScratch.PPC64LE.withStackScratchWiped 112 .r7 10 Impl.Sm4.PPC64LE.ctrFinal))
 
 end VG.Impl.Sm4.PPC64LE.Fn

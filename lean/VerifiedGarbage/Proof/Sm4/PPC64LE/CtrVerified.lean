@@ -31,7 +31,7 @@ public import VerifiedGarbage.TCB.PPC64LE.Target
 
 `ctr_verified`: the counter mode of `Proof/Modes/PPC64LE/Wide.lean` over
 SM4's core (`dirCoreSpec .encrypt`), with the working space as the fifth
-argument (`modeContract`), meets the contract with a scratch buffer of 408
+argument (`modeContract`), meets the contract with a scratch buffer of 54
 words (`Proof.Sm4.ctrScratchContract`), and constant time as the other modes
 do (`ModesConstantTime.lean`). `ctr_framed`: in its frame, `vg_sm4_ctr`'s
 contract.
@@ -78,16 +78,16 @@ theorem ctr_verified : Verified target ctr (Proof.Sm4.ctrScratchContract abi (sl
 
 theorem ctrFrameSat_pre (post : Spec.Sm4.ctrSig.Post PPC64LE.abi.ptrBits) :
     ∃ s, (Spec.Sm4.ctrSig.contract PPC64LE.abi (post := post) (writeArgs := true)
-      (stack := 0 + 3296)).pre s := by
+      (stack := 0 + 464)).pre s := by
   implies_sat [Spec.Sm4.ctrSig, PPC64LE.abi, PPC64LE.argRegs] [modeFrameSat] using modeFrameSat
 
 /-- `vg_sm4_ctr` with its working space on the stack, wiped before returning. -/
 theorem ctr_framed :
-    Verified PPC64LE.target (Impl.StackScratch.PPC64LE.withStackScratchWiped 3296 .r7 408 ctr)
-      (Spec.Sm4.ctrContract PPC64LE.abi 3296) :=
+    Verified PPC64LE.target (Impl.StackScratch.PPC64LE.withStackScratchWiped 464 .r7 54 ctr)
+      (Spec.Sm4.ctrContract PPC64LE.abi 464) :=
   PPC64LE.Verified.stackScratchWiped (sig := Spec.Sm4.ctrSig) (nm := "scratch") (e := .u64)
-    (n := 408) (post := Proof.Sm4.ctrPost PPC64LE.abi.ptrBits) (wa := true) (stack := 0)
-    (bytes := 3296) (words := 408) ctr_verified (by decide) (by decide) (by decide)
+    (n := 54) (post := Proof.Sm4.ctrPost PPC64LE.abi.ptrBits) (wa := true) (stack := 0)
+    (bytes := 464) (words := 54) ctr_verified (by decide) (by decide) (by decide)
     (fun _ _ _ _ _ _ => by rw [Curry.apply_const]; trivial)
     (Proof.Sm4.ctrPost_local _) (Proof.Sm4.ctrPostOut_local _) (ctrFrameSat_pre _)
 
