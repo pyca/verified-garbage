@@ -1,26 +1,22 @@
 module
 
 public import VerifiedGarbage.Spec.Argon2
-public import VerifiedGarbage.Impl.Blake2.X86.CompressB
+public import VerifiedGarbage.Impl.Sha512.X86
 
 /-!
-# Argon2 compression G on x86 (32-bit)
+# Argon2 compression G on x86 (32-bit), with SSE2
 
 `vg_argon2_compress(x, y, out, scratch)`, cdecl: the arguments are at
 `[esp + 4]`, `[esp + 8]`, `[esp + 12]` and `[esp + 16]`.
 
-* `esi` holds `scratch` outside the permutation loops; the caller's `esi` is kept in
-  `scratch[2048..2052)`. `[0, 1024)` holds R = X XOR Y, and `[1024, 2048)`
-  the block P permutes (word `k` at `1024 + 8k`).
-* Each 64-bit word is a pair of 32-bit words, the low one first (as in
-  memory), as in `Impl/Blake2/X86/CompressB.lean`. Every step of GB reads its
-  operands from scratch and writes its result back to it, with `eax`, `ecx`
-  and `edx` as temporaries: `addMul` computes `a + b + 2 · lo(a) · lo(b)` with
-  one `mul` (`EDX:EAX := EAX · EDX`), and `xorRot` rotates `d ^ a` as in
-  BLAKE2b (`rorPair`: a rotation by 32 just swaps the halves).
-* The permutation advances `esi` by 128 bytes per row and 16 per column.
-  The loops compare that public cursor with the entry scratch pointer and
-  restore `esi` before finishing the output.
+* The caller's `esi` is kept in `scratch[2048..2052)`. `[0, 1024)` holds R =
+  X XOR Y, and `[1024, 2048)` the block P permutes (word `k` at `1024 + 8k`).
+* P works on eight pairs of words, `v[2i], v[2i + 1]` at `esi + i · stride`:
+  16 bytes apart in a row, 128 in a column. `gb` computes GB on both words of
+  its four pairs. The pairs of the columns of Figure 18 are those in memory;
+  those of its diagonals straddle them, and `cross` regroups them.
+* `pmuludq` runs only inside an MCDT frame (`TCB/X86/Isa.lean`), which holds
+  all the applications of P, and takes 12 bytes of stack.
 -/
 
 @[expose] public section
@@ -28,8 +24,7 @@ public import VerifiedGarbage.Impl.Blake2.X86.CompressB
 namespace VG.Impl.Argon2.X86
 
 open VG.X86
-open VG.Impl.Sha512.X86 (at_ sc ld st add64 add64m)
-open VG.Impl.Blake2.X86.CompressB (rorPair)
+open VG.Impl.Sha512.X86 (at_)
 
 /-- `++`, grouping to the right (see `Impl/Blake2/X86/CompressB.lean`). -/
 local infixr:65 " +++ " => HAppend.hAppend
@@ -37,80 +32,91 @@ local infixr:65 " +++ " => HAppend.hAppend
 /-- Where the caller's `esi` is kept. -/
 def savedOff : Nat := 2048
 
-/-- The word `k` of the permuted block. -/
-def wOff (k : Nat) : Nat := 1024 + 8 * k
+abbrev xb (op : XBinOp) (d s : XReg) : Instr := .xop (.bin op d s)
 
-/-- `[esi + a] := addMul([esi + a], [esi + b])`: `edx:eax` gets the product
-of the low halves (`mul edx`), doubled, then `b` and `a` are added. -/
-def addMul (a b : Nat) : List Instr :=
-  [.mov .edx (sc b), .mov .eax (sc a), .mul .edx] +++ add64 .eax .edx .eax .edx +++
-    add64m .eax .edx b +++ add64m .eax .edx a +++ st .eax .edx a
+/-- `a := addMul(a, b)` on both words: `a + b + 2 · lo(a) · lo(b)`. -/
+def addMul (a b : XReg) : List Instr :=
+  [xb .movdqa .xmm4 a, .pmuludq .xmm4 b, xb .paddq a b, xb .paddq .xmm4 .xmm4, xb .paddq a .xmm4]
 
-/-- `(l, h) := (l, h) ^` the word at `[esi + o]`. -/
-def xor64m (l h : Reg) (o : Nat) : List Instr := [.alu .xor l (sc o), .alu .xor h (sc (o + 4))]
+/-- GB (RFC 9106 §3.6) on both words of `a`, `xmm1`, `c` and `xmm3`. The
+rotations by 32 and 16 are shuffles, and those by 24 and 63 two shifts. -/
+def gb (a c : XReg) : List Instr :=
+  addMul a .xmm1 +++ [xb .pxor .xmm3 a, .xop (.pshufd .xmm3 .xmm3 0xb1)] +++
+  addMul c .xmm3 +++ [xb .pxor .xmm1 c, xb .movdqa .xmm5 .xmm1, .xop (.shift .psrlq .xmm1 24),
+    .xop (.shift .psllq .xmm5 40), xb .pxor .xmm1 .xmm5] +++
+  addMul a .xmm1 +++ [xb .pxor .xmm3 a, .xop (.pshuflw .xmm3 .xmm3 0x39), .xop (.pshufhw .xmm3 .xmm3 0x39)] +++
+  addMul c .xmm3 +++ [xb .pxor .xmm1 c, xb .movdqa .xmm5 .xmm1, .xop (.shift .psrlq .xmm1 63),
+    xb .paddq .xmm5 .xmm5, xb .pxor .xmm1 .xmm5]
 
-/-- `(eax, edx) := [esi + d] ^ [esi + a]`. -/
-def xorLd (d a : Nat) : List Instr := ld .eax .edx d +++ xor64m .eax .edx a
+/-- A step of P, on the registers and the pairs in memory. -/
+inductive Step where
+  /-- `r :=` pair `i` -/
+  | ld (r : XReg) (i : Nat)
+  /-- pair `i := r` -/
+  | st (i : Nat) (r : XReg)
+  /-- `r := q` -/
+  | mv (r q : XReg)
+  | gb (a c : XReg)
+  /-- `(p, q) := ((p₁, q₀), (q₁, p₀))` -/
+  | cross (p q : XReg)
 
-/-- `[esi + d] := ([esi + d] ^ [esi + a]) >>> 32`: the halves swapped. -/
-def xorRot32 (d a : Nat) : List Instr := xorLd d a +++ st .edx .eax d
+/-- The step's code, for pairs `stride` bytes apart. -/
+def Step.code (stride : Nat) : Step → List Instr
+  | .ld r i => [.movdquLoad r (at_ .esi (i * stride))]
+  | .st i r => [.movdquStore (at_ .esi (i * stride)) r]
+  | .mv r q => [xb .movdqa r q]
+  | .gb a c => Impl.Argon2.X86.gb a c
+  | .cross p q => [.xop (.pshufd p p 0x4e), xb .movdqa .xmm5 p, xb .punpcklqdq .xmm5 q, xb .punpckhqdq q p,
+      xb .movdqa p .xmm5]
 
-/-- `[esi + d] := ([esi + d] ^ [esi + a]) >>> n`, for `0 < n < 32`. -/
-def xorRot (d a n : Nat) : List Instr := xorLd d a +++ rorPair .eax .edx n .ecx +++ st .edx .eax d
+/-- P (Figure 18): GB on the columns, two at a time, then on the diagonals. -/
+def permuteSteps : List Step :=
+  [.ld .xmm0 0, .ld .xmm1 2, .ld .xmm2 4, .ld .xmm3 6, .gb .xmm0 .xmm2, .st 2 .xmm1, .st 6 .xmm3,
+   .ld .xmm6 1, .ld .xmm1 3, .ld .xmm7 5, .ld .xmm3 7, .gb .xmm6 .xmm7,
+   -- `v[5], v[6]` in `xmm1`, `v[7], v[4]` in pair 2; `v[15], v[12]` in `xmm3`, `v[13], v[14]` in pair 6.
+   .st 1 .xmm6, .ld .xmm6 2, .cross .xmm6 .xmm1, .st 2 .xmm1, .mv .xmm1 .xmm6,
+   .ld .xmm6 6, .cross .xmm6 .xmm3, .st 6 .xmm6,
+   .gb .xmm0 .xmm7, .st 0 .xmm0, .st 5 .xmm7, .mv .xmm0 .xmm1, .mv .xmm7 .xmm3,
+   .ld .xmm6 1, .ld .xmm1 2, .ld .xmm3 6, .gb .xmm6 .xmm2, .st 1 .xmm6, .st 4 .xmm2,
+   .cross .xmm1 .xmm0, .st 2 .xmm1, .st 3 .xmm0, .cross .xmm7 .xmm3, .st 6 .xmm7, .st 7 .xmm3]
 
-/-- `[esi + d] := ([esi + d] ^ [esi + a]) >>> 63`: a rotation by 31 of the
-swapped halves. -/
-def xorRot63 (d a : Nat) : List Instr := xorLd d a +++ rorPair .edx .eax 31 .ecx +++ st .eax .edx d
+/-- P on the pairs at `esi`, `stride` bytes apart. -/
+def permute (stride : Nat) : List Instr := permuteSteps.flatMap (Step.code stride)
 
-/-- GB (RFC 9106 §3.6) on the words at offsets `a, b, c, d` of scratch. -/
-def gb (a b c d : Nat) : List Instr :=
-  addMul a b +++ xorRot32 d a +++ addMul c d +++ xorRot b c 24 +++
-  addMul a b +++ xorRot d a 16 +++ addMul c d +++ xorRot63 b c
+/-- Eight applications of P, each `next` bytes after the last. -/
+def permutationLoop (stride next : Nat) : Prog isa :=
+  .seq (.block [.mov .eax (.imm 8)])
+    (.loop (.block (permute stride +++
+      [.alu .add .esi (.imm (BitVec.ofNat 32 next)), .alu .sub .eax (.imm 1)])) .ne)
 
-/-- GB on words `a, b, c, d` of the permuted block. -/
-def gbAt (a b c d : Nat) (offset : Nat := 0) : Prog isa :=
-  .block (gb (wOff a - offset) (wOff b - offset) (wOff c - offset) (wOff d - offset))
-
-/-- P over a row or column selected by `index`. -/
-def permuteAt (index : Fin 16 → Fin 128) (offset : Nat := 0) : Prog isa :=
-  let step (a b c d : Fin 16) := gbAt (index a).val (index b).val (index c).val (index d).val offset
-  .seq (step 0 4 8 12) <| .seq (step 1 5 9 13) <|
-  .seq (step 2 6 10 14) <| .seq (step 3 7 11 15) <|
-  .seq (step 0 5 10 15) <| .seq (step 1 6 11 12) <|
-  .seq (step 2 7 8 13) (step 3 4 9 14)
-
-/-- Eight applications of P, shifting the scratch cursor between them. -/
-def permutationLoop (stride : Nat) (index : Fin 16 → Fin 128) : Prog isa :=
-  .seq (.loop (.seq (permuteAt index) (.block [
-      .alu .add .esi (.imm (BitVec.ofNat 32 stride)),
-      .mov .eax (.reg .esi), .alu .sub .eax (.imm (BitVec.ofNat 32 (8 * stride))),
-      .mov .ecx (.mem (at_ .esp 16)), .alu .cmp .eax (.reg .ecx)])) .ne)
-    (.block [.alu .sub .esi (.imm (BitVec.ofNat 32 (8 * stride)))])
-
-/-- The rows, then the columns. -/
+/-- P on the rows, then on the columns, of the block at `esi`, which ends up
+128 bytes further on. -/
 def rounds : Prog isa :=
-  .seq (permutationLoop 128 (Spec.Argon2.rowIndex 0)) (permutationLoop 16 (Spec.Argon2.colIndex 0))
+  .seq (permutationLoop 16 128) (.seq (.block [.alu .sub .esi (.imm 1024)]) (permutationLoop 128 16))
 
 /-- Save `esi`, point it to scratch, and load `x` and `y` into `ecx` and `edx`. -/
 def prologue : List Instr :=
   [.mov .eax (.mem (at_ .esp 16)), .store (at_ .eax savedOff) .esi, .mov .esi (.reg .eax),
-    .mov .ecx (.mem (at_ .esp 4)), .mov .edx (.mem (at_ .esp 8))]
+    .mov .ecx (.mem (at_ .esp 4)), .mov .edx (.mem (at_ .esp 8)), .mov .eax (.imm 64)]
 
-/-- 32-bit word `i` of X XOR Y, to both halves of scratch. -/
-def initWord (i : Nat) : List Instr :=
-  [.mov .eax (.mem (at_ .ecx (4 * i))), .alu .xor .eax (.mem (at_ .edx (4 * i))),
-    .store (at_ .esi (4 * i)) .eax, .store (at_ .esi (1024 + 4 * i)) .eax]
+/-- Sixteen bytes of X XOR Y, to both halves of scratch. -/
+def initStep : List Instr :=
+  [.movdquLoad .xmm0 (at_ .ecx 0), .movdquLoad .xmm1 (at_ .edx 0), xb .pxor .xmm0 .xmm1,
+    .movdquStore (at_ .esi 0) .xmm0, .movdquStore (at_ .esi 1024) .xmm0,
+    .alu .add .ecx (.imm 16), .alu .add .edx (.imm 16), .alu .add .esi (.imm 16), .alu .sub .eax (.imm 1)]
 
-/-- 32-bit word `i` of the output: the permuted block XOR R, to `out` (`ecx`). -/
-def finishWord (i : Nat) : List Instr :=
-  [.mov .eax (sc (1024 + 4 * i)), .alu .xor .eax (sc (4 * i)), .store (at_ .ecx (4 * i)) .eax]
-
-/-- Load `out`, write the output, and restore `esi`. -/
-def epilogue : List Instr :=
-  .mov .ecx (.mem (at_ .esp 12)) :: (List.range 256).flatMap finishWord +++
-    [.mov .esi (sc savedOff)]
+/-- Sixteen bytes of the output: the permuted block XOR R, to `out` (`ecx`). -/
+def finishStep : List Instr :=
+  [.movdquLoad .xmm0 (at_ .esi 1024), .movdquLoad .xmm1 (at_ .esi 0), xb .pxor .xmm0 .xmm1,
+    .movdquStore (at_ .ecx 0) .xmm0, .alu .add .ecx (.imm 16), .alu .add .esi (.imm 16),
+    .alu .sub .eax (.imm 1)]
 
 def compress : Prog isa :=
-  .seq (.block (prologue +++ (List.range 256).flatMap initWord)) (.seq rounds (.block epilogue))
+  .seq (.block prologue)
+  (.seq (.loop (.block initStep) .ne)
+  (.seq (.frame (.mcdtEnter .eax) rounds .mcdtLeave)
+  (.seq (.block [.alu .sub .esi (.imm 1152), .mov .ecx (.mem (at_ .esp 12)), .mov .eax (.imm 64)])
+  (.seq (.loop (.block finishStep) .ne)
+    (.block [.mov .esi (.mem (at_ .esi 1024))])))))
 
 end VG.Impl.Argon2.X86
