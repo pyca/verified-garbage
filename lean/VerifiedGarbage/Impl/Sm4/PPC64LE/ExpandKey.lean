@@ -39,8 +39,21 @@ def loadHalf (h : Nat) : List Instr :=
 def ckEntries : List (Nat × BitVec 64) :=
   (List.range 32).flatMap fun i => (List.range 8).map fun j => (tableSlot + 8 * i + j, planeOf (Spec.Sm4.ck i) j)
 
-/-- The table of `CK`'s planes. -/
-def ckTable : List Instr := setSlots ckEntries
+/-- The values of `CK`'s planes, each in a register: a plane's halfwords are
+all zeros or all ones, and only these 14 occur. -/
+def ckPlanes : List (Reg × BitVec 64) :=
+  [(.r14, 0x0000000000000000), (.r15, 0x000000000000FFFF), (.r16, 0x0000FFFFFFFF0000), (.r17, 0x00000000FFFFFFFF),
+   (.r18, 0x0000FFFF00000000), (.r19, 0x0000FFFF0000FFFF), (.r20, 0x0000FFFFFFFFFFFF), (.r21, 0xFFFF000000000000),
+   (.r22, 0xFFFF00000000FFFF), (.r23, 0xFFFF0000FFFF0000), (.r24, 0xFFFF0000FFFFFFFF), (.r25, 0xFFFFFFFF00000000),
+   (.r26, 0xFFFFFFFFFFFF0000), (.r27, 0xFFFFFFFFFFFFFFFF)]
+
+/-- The register of `ckPlanes` that holds the plane `v`. -/
+def ckReg (v : BitVec 64) : Reg := (ckPlanes.find? (·.2 == v)).elim t0 (·.1)
+
+/-- The table of `CK`'s planes: their values to registers, once each, then
+one store for each slot. -/
+def ckTable : List Instr :=
+  ckPlanes.flatMap (fun (r, v) => imm64 r v) ++ ckEntries.map fun (k, v) => stS k (ckReg v)
 
 /-- The four new round keys, from the tail buffer's first block to the
 schedule at `r4`, each 64-bit word byte-reversed. -/

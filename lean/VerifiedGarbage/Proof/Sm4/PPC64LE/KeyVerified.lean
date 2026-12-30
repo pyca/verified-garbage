@@ -540,6 +540,76 @@ theorem ckEntries_nodup : (ckEntries.map (·.1)).Nodup := by
   rw [show ckEntries.map (·.1) = List.range' tableSlot 256 by decide +kernel]
   exact List.nodup_range'
 
+/-- Values to registers, one after another. -/
+theorem setRegs_ok : ∀ (ps : List (Reg × BitVec 64)) (s : State), (ps.map (·.1)).Nodup →
+    ∃ s', runBlock isa (ps.flatMap fun (r, v) => VG.Impl.Aes.PPC64LE.imm64 r v) s = some s' ∧ (∀ p ∈ ps, s'.gpr p.1 = p.2) ∧
+      (∀ r, r ∉ ps.map (·.1) → s'.gpr r = s.gpr r) ∧ s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr
+  | [], s, _ => ⟨s, rfl, by simp, fun _ _ => rfl, rfl, rfl, rfl⟩
+  | p :: ps, s, hnd => by
+    have hnd := List.nodup_cons.mp hnd
+    obtain ⟨s₁, e₁, v₁, o₁, m₁, rd₁, wr₁⟩ := imm_ok s p.1 p.2
+    obtain ⟨s', e', v', o', m', rd', wr'⟩ := setRegs_ok ps s₁ hnd.2
+    refine ⟨s', by rw [List.flatMap_cons, runBlock_app, e₁, Option.bind_some, e'], fun x hx => ?_, fun r hr => ?_,
+      by rw [m', m₁], by rw [rd', rd₁], by rw [wr', wr₁]⟩
+    · rcases List.mem_cons.mp hx with rfl | hx
+      · rw [o' _ hnd.1, v₁]
+      · exact v' x hx
+    · simp only [List.map_cons, List.mem_cons, not_or] at hr
+      rw [o' r hr.2, o₁ r hr.1]
+
+/-- `std R v, 8 k(sb)` for each `(k, v)` of `ms`, where `R v` holds `v`. -/
+theorem storeRegs_ok (R : BitVec 64 → Reg) : ∀ (ms : List (Nat × BitVec 64)) {s : State} {b : Addr}, s.gpr sb = b →
+    (⟨b, 8 * slots⟩ : Region) ∈ s.wr → (∀ kv ∈ ms, kv.1 < tableEnd) → (ms.map (·.1)).Nodup →
+    (∀ kv ∈ ms, s.gpr (R kv.2) = kv.2) →
+    ∃ s', runBlock isa (ms.map fun (k, v) => stS k (R v)) s = some s' ∧ (∀ kv ∈ ms, slotW s' kv.1 = kv.2) ∧
+      (∀ k < slots, k ∉ ms.map (·.1) → slotW s' k = slotW s k) ∧ s'.gpr = s.gpr ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
+      Frame [⟨b, 8 * tableEnd⟩] s.mem s'.mem
+  | [], s, _, _, _, _, _, _ => ⟨s, rfl, by simp, fun _ _ _ => rfl, rfl, rfl, rfl, Frame.refl _ _⟩
+  | (k, v) :: ms, s, b, hb, hw, hk, hnd, hv => by
+    have hnd := List.nodup_cons.mp hnd
+    have hkE : k < tableEnd := hk (k, v) List.mem_cons_self
+    have hk0 : k < slots := by rw [tableEnd_eq] at hkE; rw [slots_eq]; omega_using [hkE]
+    have hvk : s.gpr (R v) = v := hv (k, v) List.mem_cons_self
+    have e₁ := stS_ok s (R v) (k := k) (by rw [slots_eq] at hk0; omega_using [hk0]) ⟨_, hw, by
+      rw [hb]; exact VG.Offset.contains_base b (by omega_using [hk0]) (by rw [slots_eq] at hk0; omega_using [hk0])⟩
+    let s₁ : State := { s with mem := s.mem.writeW (wordAddr (s.gpr sb) k) (s.gpr (R v)) }
+    obtain ⟨s', e', v', o', g', rd', wr', f'⟩ := storeRegs_ok R ms (s := s₁) hb hw
+      (fun kv h => hk kv (List.mem_cons_of_mem _ h)) hnd.2 fun kv h => hv kv (List.mem_cons_of_mem _ h)
+    have hslot : ∀ j < slots, slotW s₁ j = if j = k then s.gpr (R v) else slotW s j := fun j hj => by
+      simp only [slotW, s₁]
+      exact readW_slot_write _ hj hk0
+    refine ⟨s', by rw [List.map_cons, show ∀ l : List Instr, (stS k (R v) :: l) = [stS k (R v)] ++ l from fun _ => rfl,
+        runBlock_app, e₁, Option.bind_some]; exact e', fun kv hkv => ?_, fun j hj hn => ?_,
+      by rw [g'], by rw [rd'], by rw [wr'], ?_⟩
+    · rcases List.mem_cons.mp hkv with rfl | hkv
+      · rw [o' k hk0 hnd.1, hslot k hk0, ite_eq_left rfl, hvk]
+      · exact v' kv hkv
+    · simp only [List.map_cons, List.mem_cons, not_or] at hn
+      rw [o' j hj hn.2, hslot j hj, ite_eq_right hn.1]
+    · refine Frame.trans (fun x hx => ?_) f'
+      simp only [s₁, Mem.writeW, Mem.write, wordAddr, hb]
+      exact ite_eq_right fun h => hx _ (List.mem_singleton_self _) (VG.Offset.sub_base b
+        (show 8 * k + 8 ≤ 8 * tableEnd by omega_using [hkE]) _ (by simp only [Region.Contains]; omega_using [h]))
+
+theorem ckPlanes_entries : ∀ kv ∈ ckEntries, (ckReg kv.2, kv.2) ∈ ckPlanes := by decide +kernel
+
+theorem ckPlanes_writes : ∀ r ∈ ckPlanes.map (·.1), r ∈ sboxWrites := by decide
+
+/-- The table of `CK`'s planes. -/
+theorem ckTable_ok {s : State} {b : Addr} (hb : s.gpr sb = b) (hw : (⟨b, 8 * slots⟩ : Region) ∈ s.wr) :
+    ∃ s', runBlock isa ckTable s = some s' ∧ (∀ kv ∈ ckEntries, slotW s' kv.1 = kv.2) ∧
+      (∀ k < slots, k ∉ ckEntries.map (·.1) → slotW s' k = slotW s k) ∧
+      (∀ r, r ∉ sboxWrites → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
+      Frame [⟨b, 8 * tableEnd⟩] s.mem s'.mem := by
+  obtain ⟨s₁, e₁, v₁, o₁, m₁, rd₁, wr₁⟩ := setRegs_ok ckPlanes s (by decide)
+  have g₁ : ∀ r, r ∉ sboxWrites → s₁.gpr r = s.gpr r := fun r hr => o₁ r fun h => hr (ckPlanes_writes r h)
+  have hb₁ : s₁.gpr sb = s.gpr sb := g₁ sb (by decide)
+  obtain ⟨s₂, e₂, v₂, o₂, g₂, rd₂, wr₂, f₂⟩ := storeRegs_ok ckReg ckEntries (s := s₁) (by rw [hb₁, hb])
+    (by rw [wr₁]; exact hw) ckEntries_lt ckEntries_nodup fun kv hkv => v₁ _ (ckPlanes_entries kv hkv)
+  exact ⟨s₂, by rw [ckTable, runBlock_app, e₁, Option.bind_some, e₂], v₂,
+    fun k hk hn => by rw [o₂ k hk hn]; simp only [slotW, m₁, hb₁],
+    fun r hr => by rw [g₂, g₁ r hr], by rw [rd₂, rd₁], by rw [wr₂, wr₁], by rw [← m₁]; exact f₂⟩
+
 theorem entryW_slot (s : State) (e j : Nat) : entryW s.mem (s.gpr sb) e j = slotW s (tableSlot + 8 * e + j) := by
   simp only [entryW, slotW, wordAddr]; rw [show 8 * (tableSlot + 8 * e + j) = 8 * tableSlot + 64 * e + 8 * j by omega_arith]
 
@@ -569,9 +639,8 @@ theorem ekHead_ok {s₀ : State} (hp : expandKeyPPC64LE.pre s₀) :
   obtain ⟨s₂, e₂, sv₂, g₂, rd₂, wr₂, f₂, -⟩ := save_ok (b := b) (by rw [wr₁']; exact hwB) hb₁
   obtain ⟨s₃, e₃, v₃, k₃, g₃, rd₃, wr₃, f₃⟩ := setSlots_ok (b := b) keyMasks (by rw [g₂, hb₁])
     (by rw [wr₂, wr₁']; exact hwB) (fun kv hkv => by have := mask_lt hkv; rw [tableSlot_eq]; omega_arith) (by decide)
-  obtain ⟨s₄, e₄, v₄, k₄, g₄, rd₄, wr₄, f₄⟩ := setSlotsN_ok tableEnd (by rw [tableEnd_eq, slots_eq]; omega_arith)
-    ckEntries (b := b) (by rw [g₃ _ (by decide), g₂, hb₁]) (by rw [wr₃, wr₂, wr₁']; exact hwB) ckEntries_lt
-    ckEntries_nodup
+  obtain ⟨s₄, e₄, v₄, k₄, g₄, rd₄, wr₄, f₄⟩ := ckTable_ok (b := b)
+    (by rw [g₃ _ (by decide), g₂, hb₁]) (by rw [wr₃, wr₂, wr₁']; exact hwB)
   obtain hb₄ : s₄.gpr sb = b := by rw [g₄ _ (by decide), g₃ _ (by decide), g₂, hb₁]
   obtain f₀₄ : Frame [⟨b, 8 * slots⟩] s₀.mem s₄.mem := by
     rw [← mem₁]
@@ -632,7 +701,7 @@ theorem ekHead_ok {s₀ : State} (hp : expandKeyPPC64LE.pre s₀) :
   obtain g₆' : ∀ r, r ∉ sboxWrites → r ≠ sb → s₆.gpr r = s₀.gpr r := fun r h1 h2 => by
     obtain ht0 : r ≠ t0 := fun h => h1 (by subst h; decide)
     obtain ht1 : r ≠ t1 := fun h => h1 (by subst h; decide)
-    rw [g₆ r ht0 ht1, g₅ r ht0 ht1, g₄ r ht0, g₃ r ht0, g₂, g₁ r h2]
+    rw [g₆ r ht0 ht1, g₅ r ht0 ht1, g₄ r h1, g₃ r ht0, g₂, g₁ r h2]
   obtain hK : ∀ h < 2, ∀ t < 8, ∀ j < 8, (s₀.mem.readW (Kp + BitVec.ofNat 64 (8 * h)) 64).getLsbD (8 * t + j) =
       ((Spec.Sm4.blockAt s₀.mem Kp).getD (8 * h + t) 0).getLsbD j := fun h hh t ht j hj => by
     rw [readW64_bit _ _ ht hj, VG.Proof.Sm4.blockAt_getD _ _ (by omega_arith), addr_add]
@@ -649,7 +718,7 @@ theorem ekHead_ok {s₀ : State} (hp : expandKeyPPC64LE.pre s₀) :
     by rw [rd₉, rd₈, c₇.rd, rd₆, rd₅, rd₄, rd₃, rd₂, rd₁'], by rw [wr₉, wr₈, c₇.wr, wr₆, wr₅, wr₄, wr₃, wr₂, wr₁']⟩⟩
   · rw [ekHead, runBlock_app, runBlock_app, runBlock_app, runBlock_app, runBlock_app, runBlock_app,
       runBlock_app, runBlock_app, e₁, Option.bind_some, e₂, Option.bind_some, e₃, Option.bind_some,
-      ckTable, e₄, Option.bind_some, e₅, Option.bind_some, e₆, Option.bind_some, e₇, Option.bind_some, e₈,
+      e₄, Option.bind_some, e₅, Option.bind_some, e₆, Option.bind_some, e₇, Option.bind_some, e₈,
       Option.bind_some, e₉]
   · rw [g₉ _ (by decide) (by decide) (by decide), g₆' _ (by decide) (by decide)]
     exact (BitVec.add_zero _).symm
