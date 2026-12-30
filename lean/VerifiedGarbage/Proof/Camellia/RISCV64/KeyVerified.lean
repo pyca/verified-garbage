@@ -41,7 +41,6 @@ section
 /-!
 # The Camellia key schedule on RISC-V: contract and constant time
 
-As on PPC64LE (`Proof/Camellia/PPC64LE/KeyContract.lean`):
 `expandKeyRISCV64`: `expandKey` with its working space at `a3`
 (`scratch`, aligned), as the frame calls it. `expandKey_ct`: it is
 constant time, by the taint analysis: the pointers, the key's length and
@@ -109,7 +108,7 @@ section
 /-!
 # The key schedule's evaluated facts on RISC-V
 
-As on PPC64LE (`Proof/Camellia/PPC64LE/KeyVerified.lean`): `spread d`, which
+`spread d`, which
 bitslices the word at `[a0 + d]` into all eight lanes as `toBs` bitslices
 eight words, keeping the masks and both halves' slots (`spread0_check`,
 `spread8_check`). The constants' planes (`sigmaOne`) are stored by
@@ -158,7 +157,7 @@ end
 /-!
 # A pair of rounds of the key schedule on RISCV64
 
-As on PPC64LE (`Proof/Camellia/PPC64LE/KeyVerified.lean`): `pairPlain_ok`: with the running value's halves as words at
+`pairPlain_ok`: with the running value's halves as words at
 `r3` (`wSlot`) and `kp` at entry `m` of a table of the subkeys `E`,
 `pairPlain` leaves `pair (E m) (E (m + 1))` of them there, and `kp` at entry
 `m + 2`. The rounds are ECB's (`round_step`), on eight copies of the value.
@@ -435,7 +434,7 @@ end
 /-!
 # `KA` and `KB` on RISCV64
 
-As on PPC64LE (`Proof/Camellia/PPC64LE/KaKb.lean`): `kaKb_wp`: from the halves of `KL` and `KR` as words in their
+`kaKb_wp`: from the halves of `KL` and `KR` as words in their
 slots, the loop of three pairs of rounds (`pairPlain_ok`), with the XORs and
 copies between them on the plain words (`xorWords_ok`, `copyWords_ok`),
 leaves the halves of `KA` and `KB` in theirs (`Spec.Camellia.kakb`, by
@@ -874,7 +873,7 @@ section
 /-!
 # Storing the subkeys on RISC-V
 
-As on PPC64LE (`Proof/Camellia/PPC64LE/KeyVerified.lean`). The key schedule
+The key schedule
 keeps the 64-bit halves of `KL`, `KR`, `KA` and `KB` as ECB loads them:
 little-endian words of their big-endian bytes (`WordOf`), whose bytes read
 big-endian (`loadBE64`) are the halves as numbers (`be64_of_wordOf`).
@@ -1091,7 +1090,7 @@ section
 /-!
 # The Camellia key schedule on RISC-V: its parts
 
-As on PPC64LE (`Proof/Camellia/PPC64LE/KeySetup.lean`): the prologue saves
+The prologue saves
 the callee-saved registers, sets the masks and stores the planes of
 `Sigma1 … Sigma6` as a table of subkeys (`ekPrologue_ok`; each plane built
 by `movImm64` and stored: `sigmaStores_ok`); `loadKey_wp` copies `KL` and
@@ -1666,7 +1665,7 @@ end
 /-!
 # The Camellia key schedule on RISCV64: the whole function
 
-As on PPC64LE (`Proof/Camellia/PPC64LE/ExpandKey.lean`). `expandKey_wp`:
+`expandKey_wp`:
 `expandKey` meets `expandKeyRISCV64`. After the prologue
 (`ekPrologue_ok`), `loadKey_wp` and `kaKb_wp` leave `KL`, `KR`, `KA` and
 `KB` in their slots; `loadValues_ok` reads them big-endian into registers, and
@@ -1864,7 +1863,6 @@ end
 /-!
 # The Camellia key schedule on RISC-V meets its contracts
 
-As on PPC64LE (`Proof/Camellia/PPC64LE/KeyVerified.lean`):
 `expandKey_verified`: `expandKey` is correct (`expandKey_wp`) and constant
 time (`expandKey_ct`). `expandKey_framed` runs it with its working space on
 the stack, zeroed on return: 3200 bytes, for the 400 words of the scratch

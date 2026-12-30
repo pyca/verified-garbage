@@ -27,7 +27,6 @@ the batches make every block of the data its encryption or decryption.
 namespace VG.Proof.Seed.PPC64LE
 
 open VG VG.PPC64LE VG.PPC64LE.RegUpd VG.Impl.Seed.PPC64LE VG.Proof.Seed
-open VG.Impl.Aes.PPC64LE (sb movR shrI)
 open VG.Impl.VBlocks.PPC64LE VG.Proof.VBlocks.PPC64LE
 
 theorem exec_movR (s : State) (d n : Reg) : exec (movR d n) s = some (s.write d (s.gpr n)) := exec_or_self
@@ -491,7 +490,7 @@ theorem blocks_ok (d : Spec.Seed.Direction) {s : State} (h : EcbPre s)
   refine WP.seq (WP.of_runBlock ⟨s₅, by
     rw [setup, runBlock_cons, exec_movR, runStep_some, runBlock_cons, exec_lsr_d (by decide), runStep_some, runBlock_cons,
       exec_lsl (by decide), runStep_some, runBlock_cons, exec_li (by decide), runStep_some, runBlock_cons, exec_sub,
-      runStep_some, runBlock_cons, exec_add, runStep_some, runBlock_nil]; rfl, ?_⟩)
+      runStep_some, runBlock_cons, exec_add, runStep_some, runBlock_nil], ?_⟩)
   have G₅ : ∀ r, r ≠ .r8 → r ≠ .r7 → r ≠ .r9 → r ≠ .r0 → s₅.gpr r = s.gpr r := fun r a b c e => by
     rw [gpr_write_of_ne _ _ b, gpr_write_of_ne _ _ e, gpr_write_of_ne _ _ e, gpr_write_of_ne _ _ c, gpr_write_of_ne _ _ c,
       gpr_write_of_ne _ _ a]

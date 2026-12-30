@@ -1,6 +1,6 @@
 module
 
-public import VerifiedGarbage.Impl.Aes.PPC64LE.Linear
+public import VerifiedGarbage.Impl.VBlocks.PPC64LE
 public import VerifiedGarbage.Impl.Sm4.PPC64LE.Ecb
 public import VerifiedGarbage.Proof.Framework.Block
 public import VerifiedGarbage.Proof.Framework.Mem
@@ -40,7 +40,6 @@ namespace VG.Proof.Sm4.PPC64LE
 open VG.Impl.VBlocks.PPC64LE VG.Proof.VBlocks.PPC64LE
 
 open VG VG.PPC64LE VG.Impl.Sm4.PPC64LE
-open VG.Impl.Aes.PPC64LE (sb movR shrI)
 open VG.Proof.Sm4 (specDirPPC64LE)
 
 theorem slots_eq : slots = 48 := rfl
@@ -51,13 +50,13 @@ theorem entry_beq (b : Addr) {x y : Nat} (hx : x < 2 ^ 64) (hy : y < 2 ^ 64) :
     (b + BitVec.ofNat 64 x - (b + BitVec.ofNat 64 y) == 0) = decide (x = y) := by
   rw [VG.Offset.add_sub_add_left, VG.Offset.ofNat_sub_ofNat_beq hx hy]
 
-/-- `addi r, sb, 8 k`. -/
+/-- `addi r, r8, 8 k`. -/
 theorem slotAddr_ok (s : State) (r : Reg) (k : Nat) (hk : 8 * k < 2 ^ 15) :
     ∃ s', runBlock isa (slotAddr r k) s = some s' ∧
-      s'.gpr r = s.gpr sb + BitVec.ofNat 64 (8 * k) ∧ (∀ r', r' ≠ r → s'.gpr r' = s.gpr r') ∧
+      s'.gpr r = s.gpr .r8 + BitVec.ofNat 64 (8 * k) ∧ (∀ r', r' ≠ r → s'.gpr r' = s.gpr r') ∧
       s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr :=
-  have u := Upd.write s r (s.gpr sb + BitVec.ofNat 64 (8 * k))
-  ⟨_, by simp only [slotAddr, runBlock_cons, exec_addi (show sb ≠ .r0 by decide) hk, runStep_some,
+  have u := Upd.write s r (s.gpr .r8 + BitVec.ofNat 64 (8 * k))
+  ⟨_, by simp only [slotAddr, runBlock_cons, exec_addi (show Reg.r8 ≠ .r0 by decide) hk, runStep_some,
       runBlock_nil], u.gpr, u.other, u.mem, u.rd, u.wr⟩
 
 /-- The direction `vg_sm4_prepare_keys`'s `decrypt` selects. -/

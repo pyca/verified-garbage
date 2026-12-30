@@ -12,9 +12,7 @@ public import VerifiedGarbage.Impl.Camellia.RISCV64.Ecb
 `inlineCore d R`: ECB's key setup and batch (`Ecb.lean`), inlined, as a core
 for the modes (`Impl/Modes/RISCV64/Seq.lean`), with `R` rounds and the
 subkeys in the order of the direction `d`: encryption's for CBC
-encryption, OFB, CFB and CTR, decryption's for CBC decryption, as on
-PPC64LE (`Impl/Camellia/PPC64LE/Modes.lean`), where they are the bodies of
-`vg_camellia_prepare_keys` and `vg_camellia_crypt_prepared`. ECB's scratch
+encryption, OFB, CFB and CTR, decryption's for CBC decryption. ECB's scratch
 buffer is the core's slots, from `coreSlot` (`ecbOff` bytes into the
 frame), and its tail buffer is the core's buffer: `prepare` runs ECB's
 prologue (`prologue`: the base to `a5`, the caller's `s0`–`s11` saved, the

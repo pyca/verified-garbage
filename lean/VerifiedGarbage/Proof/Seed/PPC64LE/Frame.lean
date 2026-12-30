@@ -79,7 +79,6 @@ rounds (`keyPair_run`), `G` of the four words that `keyInputs_run` computes.
 namespace VG.Proof.Seed.PPC64LE
 
 open VG VG.PPC64LE VG.PPC64LE.Bytes VG.PPC64LE.RegUpd VG.Impl.Seed.PPC64LE VG.Proof.Seed
-open VG.Impl.Aes.PPC64LE (shrI rorI)
 open VG.Impl.VBlocks.PPC64LE VG.Proof.VBlocks.PPC64LE
 
 theorem hi_append (a b : BitVec 32) : ((a ++ b) >>> 32).setWidth 32 = a := by

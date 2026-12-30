@@ -38,12 +38,6 @@ open VG.Proof.Seed.PPC64LE.Serial (s0_affine s1_affine)
 /-- Every word is `w`. -/
 def Const (w : BitVec 32) (x : BitVec 128) : Prop := ∀ i < 4, vword x i = w
 
-def selV (n m c : BitVec 128) : BitVec 128 := (n &&& ~~~c) ||| (m &&& c)
-
-theorem vword_and (x y : BitVec 128) (i : Nat) : vword (x &&& y) i = vword x i &&& vword y i := by
-  apply BitVec.eq_of_getLsbD_eq; intro j hj
-  simp only [vword, BitVec.getLsbD_extractLsb', BitVec.getLsbD_and, hj, decide_true, Bool.true_and]
-
 theorem idx_nat : ∀ k < 4, ∀ b < 256,
     ((BitVec.ofNat 8 b &&& ~~~(nibF.extractLsb' (8 * k) 8)) |||
       (maskA.extractLsb' (8 * k) 8 &&& nibF.extractLsb' (8 * k) 8)).toNat % 32 =
@@ -61,20 +55,6 @@ theorem idx_byte {m f : BitVec 128} (hm : Const maskA m) (hf : Const nibF f) (x 
   rw [e, vbyte_vword _ hi hk, vbyte_vword _ hi hk, vbyte_vword _ hi hk, hm i hi, hf i hi]
   have := idx_nat k hk _ ((vword x i).extractLsb' (8 * k) 8).isLt
   rwa [BitVec.ofNat_toNat, BitVec.setWidth_eq] at this
-
-/-- The two tables' lookup: `t1` on odd bytes, `t0` on even. -/
-theorem vbyte_look2 {T1 T0 c : BitVec 128} {t1 t0 : Vector Byte 16} (h1 : TabOk T1 t1) (h0 : TabOk T0 t0) {i k : Nat} {b : Byte}
-    (hi : i < 16) (hc : (vbyte c i).toNat % 32 = (b &&& 15#8).toNat + (if k % 2 = 0 then 16 else 0)) :
-    vbyte (permV T1 T0 c) i = (if k % 2 = 0 then t0 else t1).getD (b &&& 15#8).toNat 0 := by
-  have l : (b &&& 15#8).toNat < 16 := by
-    rw [BitVec.toNat_and]; exact Nat.lt_of_le_of_lt Nat.and_le_right (by decide)
-  rw [permV, vbyte_packed _ hi]
-  simp only [hc]
-  by_cases hk : k % 2 = 0
-  · simp only [hk, ite_true, show ¬ (b &&& 15#8).toNat + 16 < 16 by omega, ite_false, Nat.add_sub_cancel]
-    exact h0 _ l
-  · simp only [hk, ite_false, Nat.add_zero, l, ite_true]
-    exact h1 _ l
 
 /-- The rounds' constants in their registers. -/
 structure Regs (f : VSR → BitVec 128) : Prop where
@@ -174,9 +154,6 @@ theorem exec_vand {s : State} {d n m : VReg} :
 
 theorem exec_vadd {s : State} {d n m : VReg} :
     exec (vadd d n m) s = some (s.writeX (.v d) (addV (s.readX (.v n)) (s.readX (.v m)))) := rfl
-
-theorem exec_sel {s : State} {d n m c : VReg} :
-    exec (vsel d n m c) s = some (s.writeX (.v d) (selV (s.readX (.v n)) (s.readX (.v m)) (s.readX (.v c)))) := rfl
 
 theorem consts_tmps : ∀ x ∈ consts, x ∉ tmps := by decide
 
