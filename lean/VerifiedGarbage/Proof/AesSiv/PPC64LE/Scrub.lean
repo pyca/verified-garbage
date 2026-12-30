@@ -15,7 +15,8 @@ public import VerifiedGarbage.Proof.AesSiv.PPC64LE.S2v
 public import VerifiedGarbage.Proof.AesSiv.Scratch
 public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Proof.Framework.Covers
-public import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubProved
+public import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubShared
+import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubProved
 public import VerifiedGarbage.Proof.Framework.PPC64LE.StackScratch
 public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Proof.Gather.PPC64LE.LoopCT
@@ -786,7 +787,7 @@ end
 # AES-SIV on PPC64LE, without secret residue
 
 `vg_aes_siv_init`, `vg_aes_siv_encrypt` and `vg_aes_siv_decrypt`, each
-followed by `Impl.Scrub.PPC64LE.scrubTail` (`PPC64LE.Scrub.verifiedScrubbedAll`), which
+followed by `Impl.Scrub.PPC64LE.clearTail` (`PPC64LE.Scrub.sharedScrubbedAll`), which
 clears the volatile registers they may write and the whole frame
 (`withStackScratch`: 144 bytes for `init`, 480 for the others) that holds
 their working space, the key schedules and their callees' working space
@@ -847,12 +848,11 @@ theorem decryptOut (stack : Nat) :
 contract in constant time and returns without secret residue. -/
 theorem init_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.AesSiv.PPC64LE.Fn.init
-      (Spec.Siv.initContract PPC64LE.abi (144 + 56)) 0 :=
-  framedScrubbedAll (api := Spec.Siv.initApi) {
+      (Spec.Siv.initContract PPC64LE.abi (240 + 56)) 0 :=
+  sharedScrubbedAll (api := Spec.Siv.initApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratch 144 .r6 Impl.AesSiv.PPC64LE.init
       verified := Proof.AesSiv.PPC64LE.init_framed }
-    144 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v19], []⟩
+    240
     (initOut _)
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat [0, 32])
@@ -861,12 +861,11 @@ theorem init_scrubbed :
 contract in constant time and returns without secret residue. -/
 theorem encrypt_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.AesSiv.PPC64LE.Fn.encrypt
-      (Spec.Siv.encryptContract PPC64LE.abi (480 + 56)) 0 :=
-  framedScrubbedAll (api := Spec.Siv.encryptApi) {
+      (Spec.Siv.encryptContract PPC64LE.abi (672 + 56)) 0 :=
+  sharedScrubbedAll (api := Spec.Siv.encryptApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratch 480 .r10 Impl.AesSiv.PPC64LE.encrypt
       verified := Proof.AesSiv.encrypt_keyed Proof.AesSiv.PPC64LE.encrypt_framed }
-    480 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v19], []⟩
+    672
     (encryptOut _)
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat [0, 10])
@@ -875,12 +874,11 @@ theorem encrypt_scrubbed :
 contract in constant time and returns without secret residue. -/
 theorem decrypt_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.AesSiv.PPC64LE.Fn.decrypt
-      (Spec.Siv.decryptContract PPC64LE.abi (480 + 56)) 32 :=
-  framedScrubbedAll (api := Spec.Siv.decryptApi) {
+      (Spec.Siv.decryptContract PPC64LE.abi (672 + 56)) 32 :=
+  sharedScrubbedAll (api := Spec.Siv.decryptApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratch 480 .r10 Impl.AesSiv.PPC64LE.decrypt
       verified := Proof.AesSiv.decrypt_keyed Proof.AesSiv.PPC64LE.decrypt_framed }
-    480 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v19], []⟩
+    672
     (decryptOut _)
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat [0, 10])

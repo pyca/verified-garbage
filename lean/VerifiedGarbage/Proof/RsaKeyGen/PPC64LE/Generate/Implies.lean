@@ -220,9 +220,9 @@ theorem sat : (keySearchAskedContract (abi.withConsts tables) stackUse).pre satS
   rw [tables_eq'] at h₁ h₂
   exact pre_consts.mpr ⟨h₁, h₂⟩
 
-/-! The same state, with the 56 more bytes of stack of a frame record. -/
+/-! The same state, with the stack of the function as emitted. -/
 
-theorem sat_base56 : (keySearchAskedContract abi (stackUse + 56)).pre (stripConsts tables satState) := by
+theorem sat_base56 : (keySearchAskedContract abi (1632 + 56)).pre (stripConsts tables satState) := by
   have w0 : (stripConsts tables satState).mem.readW 0x4000 64 = 0 := sat_w0
   have w8 : (stripConsts tables satState).mem.readW (0x4000 + 8) 64 = 32 := sat_w8
   have w16 : (stripConsts tables satState).mem.readW (0x4000 + 16) 64 = BitVec.ofNat 64 (primeEntropy 32) :=
@@ -237,7 +237,7 @@ theorem sat_base56 : (keySearchAskedContract abi (stackUse + 56)).pre (stripCons
     | trivial
     | decide +kernel
 
-theorem sat_consts56 : ConstsOk tables (stackUse + 56) satState := by
+theorem sat_consts56 : ConstsOk tables (1632 + 56) satState := by
   have hl := packed_length'
   have held := satMem_held
   rw [tables_eq']
@@ -256,7 +256,7 @@ theorem sat_consts56 : ConstsOk tables (stackUse + 56) satState := by
     · change r ∈ [⟨0x1000, 288⟩, ⟨0x2000, 8⟩, ⟨0x10000, 1056 * 8⟩, ⟨0x4000, 56⟩] at hr
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl <;> exact Region.disjoint_of_sep (by decide)
-    · change r ∈ stackBelow 0x8000 (stackUse + 56) ++ [(⟨0x8000 + 16, 8⟩ : Region)] at hr
+    · change r ∈ stackBelow 0x8000 (1632 + 56) ++ [(⟨0x8000 + 16, 8⟩ : Region)] at hr
       simp only [stackBelow, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl <;> exact Region.disjoint_of_sep (by decide)
   · rw [constRegs, Abi.constRegions_cons, Abi.constRegions_nil, hl]
@@ -265,7 +265,7 @@ theorem sat_consts56 : ConstsOk tables (stackUse + 56) satState := by
     subst ht
     decide
 
-theorem sat56 : (keySearchAskedContract (abi.withConsts tables) (stackUse + 56)).pre satState := by
+theorem sat56 : (keySearchAskedContract (abi.withConsts tables) (1632 + 56)).pre satState := by
   unfold keySearchAskedContract
   rw [tables_eq']
   have h₁ := sat_base56

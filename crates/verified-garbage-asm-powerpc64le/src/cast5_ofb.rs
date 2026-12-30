@@ -55,8 +55,11 @@ bne %cr0, 25b
 24:
 .base64 "eOu/f6AABYEAAB+RpAAFgQQAH5GAAKXriADF65AA5euYAAXopgMIfA=="
 21:
-.base64 "IACBOQAAADgAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gAAM+IgADPiQAAz4mAAM+KAADPioAAz40AAhOAAAADgAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDnEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKEcRcaxHEZIwRxGytEcR0zhHEfO8RxIQQEiAAITggAIBO""#,
+.base64 "IACBOQAAADgAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gAAM+IgADPiQAAz4mAAM+KAADPioAAz40AAhOKYCiHw="
+bl {vg_clear_all_0}
+.base64 "pgOIfAAAgDgAAGA4IAAhOCAAgE4=""#,
         vg_cast5_modes_encrypt = sym super::cast5::vg_cast5_modes_encrypt::vg_cast5_modes_encrypt,
+        vg_clear_all_0 = sym super::aes_cfb::vg_clear_all_0::vg_clear_all_0,
         VG_CAST5_S1234 = sym super::consts::VG_CAST5_S1234,
     )
 }
@@ -133,8 +136,11 @@ bne %cr0, 28b
 27:
 .base64 "eOu/f6AABYEAAB+RpAAFgQQAH5GAAKXriADF65AA5euYAAXopgMIfA=="
 21:
-.base64 "IACBOQAAADgAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gAAM+IgADPiQAAz4mAAM+KAADPioAAz40AAhOAAAADgAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDnEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKEcRcaxHEZIwRxGytEcR0zhHEfO8RxIQQEiAAITggAIBO""#,
+.base64 "IACBOQAAADgAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gAAM+IgADPiQAAz4mAAM+KAADPioAAz40AAhOKYCiHw="
+bl {vg_clear_all_0}
+.base64 "pgOIfAAAgDgAAGA4IAAhOCAAgE4=""#,
         vg_cast5_modes_encrypt = sym super::cast5::vg_cast5_modes_encrypt::vg_cast5_modes_encrypt,
+        vg_clear_all_0 = sym super::aes_cfb::vg_clear_all_0::vg_clear_all_0,
         VG_CAST5_S1234 = sym super::consts::VG_CAST5_S1234,
     )
 }

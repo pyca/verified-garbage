@@ -1227,9 +1227,9 @@ theorem signFrameSatE_pre : ∃ s, (Spec.Ed25519.signExpandedContract (PPC64LE.a
        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
        rcases hr with rfl | rfl <;> exact Region.disjoint_of_sep (by decide))
 
-/-- `signFrameSatE_pre` with the 56 more bytes of a frame record (`framedScrubbedAll`). -/
+/-- `signFrameSatE_pre` with the stack of the function as emitted. -/
 theorem signFrameSatE_pre56 : ∃ s, (Spec.Ed25519.signExpandedContract (PPC64LE.abi.withConsts combConsts)
-    (48 + 320 + 56)).pre s := by
+    (384 + 56)).pre s := by
   refine ⟨signFrameSatE, ?_⟩
   have hl := combWords_length
   have held := satMemTE_held
