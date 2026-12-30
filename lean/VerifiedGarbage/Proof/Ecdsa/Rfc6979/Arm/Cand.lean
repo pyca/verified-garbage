@@ -242,7 +242,7 @@ theorem st_disj (hL : L.Ok) {d n : Nat} (hd : 24 ≤ d) (hn : d + n ≤ 536) :
     ∀ r ∈ [WK L, ⟨L.B, 24⟩], Region.Disjoint ⟨L.B + BitVec.ofNat 64 d, n⟩ r := fun r hr => by
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl
-  · exact (hL.kc.sub_left (Offset.sub_base _ hn)).sub_right (Region.sub_prefix (by omega_arith))
+  · exact (hL.stk_SCR hn).sub_right (Region.sub_prefix (by omega_arith))
   · exact Offset.disjoint_base _ hd (by omega_arith)
 
 theorem kv_disj {d : Nat} (hd : d = 0 ∨ d = 64) (hL : L.Ok) :
@@ -250,7 +250,7 @@ theorem kv_disj {d : Nat} (hd : d = 0 ∨ d = 64) (hL : L.Ok) :
       Region.Disjoint ⟨L.B + BitVec.ofNat 64 (24 + d), P.F.H.D⟩ r := fun r hr => by
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl
-  · exact (hL.kc.sub_left (Offset.sub_base _ (by rcases hd with rfl | rfl <;> anums))).sub_right
+  · exact (hL.stk_SCR (by rcases hd with rfl | rfl <;> anums)).sub_right
       (Region.sub_prefix (by omega_arith))
   · exact Offset.disjoint_base _ (by omega_arith) (by rcases hd with rfl | rfl <;> anums)
   · exact Offset.disjoint _ (by rcases hd with rfl | rfl <;> anums) (by rcases hd with rfl | rfl <;> anums)

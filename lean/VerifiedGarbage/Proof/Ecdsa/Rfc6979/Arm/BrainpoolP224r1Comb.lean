@@ -108,6 +108,8 @@ def brainpoolp224r1CombCurveWith (hL : Weierstrass.Law Spec.BrainpoolP224r1.curv
   coreN := if u then "vg_ecdsa_brainpoolp224r1_sign_k" ++ "_umaal" else "vg_ecdsa_brainpoolp224r1_sign_k"
   coreConsts := combSignK u
   coreC := Impl.Ecdsa.Arm.signBrainpoolP224r1CombWith u
+  coreFns := []
+  coreExtra := 0
   coreX := by
     intro s hs
     obtain ⟨tr,t,exec,keep,post⟩ := combSign_ok hL (u := u) (brainpoolp224r1_comb_core_pre hs)

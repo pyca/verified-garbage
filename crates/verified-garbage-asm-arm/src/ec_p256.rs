@@ -16,338 +16,50 @@
 /// * `scratch` must be valid for reads and writes of 8192 bytes.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `out` and `scratch` must not overlap each other or `d` (distinct Rust objects never do).
-/// * None of `out`, `d` and `scratch` may overlap the 8 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `d` and `scratch` may overlap the 32 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ec_p256_public_key(out: *mut [u8; 65], d: *const [u8; 32], scratch: *mut [u64; 1024]) -> u32 {
     core::arch::naked_asm!(
         r"push {{r11, lr}}
 add r11, sp, #0
-mov r12, r2
-str r4, [r12, #0]
-str r5, [r12, #4]
-str r6, [r12, #8]
-str r7, [r12, #12]
-str r8, [r12, #16]
-str r9, [r12, #20]
-str r10, [r12, #24]
-str lr, [r12, #32]
-str r0, [r12, #36]
-ldr r4, [r1, #28]
-rev r4, r4
-str r4, [r12, #1056]
-ldr r4, [r1, #24]
-rev r4, r4
-str r4, [r12, #1060]
-ldr r4, [r1, #20]
-rev r4, r4
-str r4, [r12, #1064]
-ldr r4, [r1, #16]
-rev r4, r4
-str r4, [r12, #1068]
-ldr r4, [r1, #12]
-rev r4, r4
-str r4, [r12, #1072]
-ldr r4, [r1, #8]
-rev r4, r4
-str r4, [r12, #1076]
-ldr r4, [r1, #4]
-rev r4, r4
-str r4, [r12, #1080]
-ldr r4, [r1, #0]
-rev r4, r4
-str r4, [r12, #1084]
-ldr r4, [r1, #28]
-rev r4, r4
-str r4, [r12, #1088]
-ldr r4, [r1, #24]
-rev r4, r4
-str r4, [r12, #1092]
-ldr r4, [r1, #20]
-rev r4, r4
-str r4, [r12, #1096]
-ldr r4, [r1, #16]
-rev r4, r4
-str r4, [r12, #1100]
-ldr r4, [r1, #12]
-rev r4, r4
-str r4, [r12, #1104]
-ldr r4, [r1, #8]
-rev r4, r4
-str r4, [r12, #1108]
-ldr r4, [r1, #4]
-rev r4, r4
-str r4, [r12, #1112]
-ldr r4, [r1, #0]
-rev r4, r4
-str r4, [r12, #1116]
-ldr r4, [r1, #28]
-rev r4, r4
-str r4, [r12, #1120]
-ldr r4, [r1, #24]
-rev r4, r4
-str r4, [r12, #1124]
-ldr r4, [r1, #20]
-rev r4, r4
-str r4, [r12, #1128]
-ldr r4, [r1, #16]
-rev r4, r4
-str r4, [r12, #1132]
-ldr r4, [r1, #12]
-rev r4, r4
-str r4, [r12, #1136]
-ldr r4, [r1, #8]
-rev r4, r4
-str r4, [r12, #1140]
-ldr r4, [r1, #4]
-rev r4, r4
-str r4, [r12, #1144]
-ldr r4, [r1, #0]
-rev r4, r4
-str r4, [r12, #1148]
-movw lr, #:lower16:({VG_P256_FRAME_CONSTS} - (2f + 2 * (3f - 2f)))
-movt lr, #:upper16:({VG_P256_FRAME_CONSTS} - (2f + 2 * (3f - 2f)))
+sub sp, sp, #24
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+str lr, [r12, #20]
+movw lr, #:lower16:({vg_p256_mul_mod_p} - (2f + 2 * (3f - 2f)))
+movt lr, #:upper16:({vg_p256_mul_mod_p} - (2f + 2 * (3f - 2f)))
 2:
 add lr, pc
 3:
-mov r9, r12
-mov r10, #17
-20:
-sub r10, r10, #1
-ldr r4, [lr, #0]
-ldr r5, [lr, #4]
-str r4, [r9, #64]
-str r5, [r9, #68]
-ldr r4, [lr, #8]
-ldr r5, [lr, #12]
-str r4, [r9, #72]
-str r5, [r9, #76]
-ldr r4, [lr, #16]
-ldr r5, [lr, #20]
-str r4, [r9, #80]
-str r5, [r9, #84]
-ldr r4, [lr, #24]
-ldr r5, [lr, #28]
-str r4, [r9, #88]
-str r5, [r9, #92]
-add lr, lr, #32
-add r9, r9, #32
-cmp r10, #0
-bne 20b
-mov r4, #0
-sub r4, r4, #1
-str r4, [r12, #1472]
-mov r8, r12
-bl {vg_ec256_bit_tables}
-mov r0, r12
-bl {vg_p256_mul_g}
-ldr r4, [r12, #224]
-str r4, [r12, #992]
-ldr r4, [r12, #228]
-str r4, [r12, #996]
-ldr r4, [r12, #232]
-str r4, [r12, #1000]
-ldr r4, [r12, #236]
-str r4, [r12, #1004]
-ldr r4, [r12, #240]
-str r4, [r12, #1008]
-ldr r4, [r12, #244]
-str r4, [r12, #1012]
-ldr r4, [r12, #248]
-str r4, [r12, #1016]
-ldr r4, [r12, #252]
-str r4, [r12, #1020]
-mov r10, #256
-21:
-sub r10, r10, #1
-mov r0, r12
-movw r1, #992
-movw r2, #992
-movw r3, #992
-bl {vg_p256_mul_mod_p}
-mov r0, r12
-movw r1, #1024
-movw r2, #992
-movw r3, #576
-bl {vg_p256_mul_mod_p}
-add r4, r12, r10
-add r4, r4, #4096
-ldrb r4, [r4, #256]
-mov r5, #0
-sub lr, r5, r4
-ldr r4, [r12, #992]
-ldr r5, [r12, #1024]
-eor r5, r5, r4
-and r5, r5, lr
-eor r4, r4, r5
-str r4, [r12, #992]
-ldr r4, [r12, #996]
-ldr r5, [r12, #1028]
-eor r5, r5, r4
-and r5, r5, lr
-eor r4, r4, r5
-str r4, [r12, #996]
-ldr r4, [r12, #1000]
-ldr r5, [r12, #1032]
-eor r5, r5, r4
-and r5, r5, lr
-eor r4, r4, r5
-str r4, [r12, #1000]
-ldr r4, [r12, #1004]
-ldr r5, [r12, #1036]
-eor r5, r5, r4
-and r5, r5, lr
-eor r4, r4, r5
-str r4, [r12, #1004]
-ldr r4, [r12, #1008]
-ldr r5, [r12, #1040]
-eor r5, r5, r4
-and r5, r5, lr
-eor r4, r4, r5
-str r4, [r12, #1008]
-ldr r4, [r12, #1012]
-ldr r5, [r12, #1044]
-eor r5, r5, r4
-and r5, r5, lr
-eor r4, r4, r5
-str r4, [r12, #1012]
-ldr r4, [r12, #1016]
-ldr r5, [r12, #1048]
-eor r5, r5, r4
-and r5, r5, lr
-eor r4, r4, r5
-str r4, [r12, #1016]
-ldr r4, [r12, #1020]
-ldr r5, [r12, #1052]
-eor r5, r5, r4
-and r5, r5, lr
-eor r4, r4, r5
-str r4, [r12, #1020]
-cmp r10, #0
-bne 21b
-mov r0, r12
-movw r1, #1152
-movw r2, #512
-movw r3, #992
-bl {vg_p256_mul_mod_p}
-mov r0, r12
-movw r1, #1184
-movw r2, #1152
-movw r3, #192
-bl {vg_p256_mul_mod_p}
-mov r0, r12
-movw r1, #1280
-movw r2, #544
-movw r3, #992
-bl {vg_p256_mul_mod_p}
-mov r0, r12
-movw r1, #1440
-movw r2, #1280
-movw r3, #192
-bl {vg_p256_mul_mod_p}
-mov r0, r12
-bl {vg_ec256_check_range_d}
-ldr r5, [r12, #576]
-ldr r4, [r12, #580]
-orr r5, r5, r4
-ldr r4, [r12, #584]
-orr r5, r5, r4
-ldr r4, [r12, #588]
-orr r5, r5, r4
-ldr r4, [r12, #592]
-orr r5, r5, r4
-ldr r4, [r12, #596]
-orr r5, r5, r4
-ldr r4, [r12, #600]
-orr r5, r5, r4
-ldr r4, [r12, #604]
-orr r5, r5, r4
-mov r4, #0
-sub r4, r4, r5
-orr r4, r4, r5
-lsr r4, r4, #31
-mov r5, #0
-sub r5, r5, r4
-ldr r4, [r12, #1472]
-and r4, r4, r5
-str r4, [r12, #1472]
-ldr lr, [r12, #36]
-ldr r10, [r12, #1472]
-mov r4, #4
-and r4, r4, r10
-strb r4, [lr, #0]
-ldr r4, [r12, #1184]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #29]
-ldr r4, [r12, #1188]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #25]
-ldr r4, [r12, #1192]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #21]
-ldr r4, [r12, #1196]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #17]
-ldr r4, [r12, #1200]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #13]
-ldr r4, [r12, #1204]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #9]
-ldr r4, [r12, #1208]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #5]
-ldr r4, [r12, #1212]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #1]
-ldr r4, [r12, #1440]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #61]
-ldr r4, [r12, #1444]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #57]
-ldr r4, [r12, #1448]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #53]
-ldr r4, [r12, #1452]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #49]
-ldr r4, [r12, #1456]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #45]
-ldr r4, [r12, #1460]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #41]
-ldr r4, [r12, #1464]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #37]
-ldr r4, [r12, #1468]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #33]
-and r0, r10, #1
-ldr r4, [r12, #0]
-ldr r5, [r12, #4]
-ldr r6, [r12, #8]
-ldr r7, [r12, #12]
-ldr r8, [r12, #16]
-ldr r9, [r12, #20]
-ldr r10, [r12, #24]
-ldr lr, [r12, #32]
+str lr, [r12, #8]
+movw lr, #:lower16:({vg_p256_add_mod_p} - (2f + 2 * (3f - 2f)))
+movt lr, #:upper16:({vg_p256_add_mod_p} - (2f + 2 * (3f - 2f)))
+2:
+add lr, pc
+3:
+str lr, [r12, #12]
+movw lr, #:lower16:({vg_p256_sub_mod_p} - (2f + 2 * (3f - 2f)))
+movt lr, #:upper16:({vg_p256_sub_mod_p} - (2f + 2 * (3f - 2f)))
+2:
+add lr, pc
+3:
+str lr, [r12, #16]
+bl {vg_ec_p256_public_key_core}
+ldr lr, [sp, #20]
+add sp, sp, #24
+sub sp, sp, #24
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+mov r2, #0
+str r2, [r12, #0]
+str r2, [r12, #4]
+str r2, [r12, #8]
+str r2, [r12, #12]
+str r2, [r12, #16]
+str r2, [r12, #20]
+add sp, sp, #24
 mov r1, #0
 mov r2, #0
 mov r3, #0
@@ -356,11 +68,10 @@ cmp r2, r2
 ldr r11, [sp], #8
 bx lr
 .p2align 6",
-        vg_ec256_bit_tables = sym super::ec_brainpoolp224r1::vg_ec256_bit_tables::vg_ec256_bit_tables,
-        vg_p256_mul_g = sym super::ec_p256::vg_p256_mul_g::vg_p256_mul_g,
+        vg_ec_p256_public_key_core = sym super::ec_p256::vg_ec_p256_public_key_core::vg_ec_p256_public_key_core,
         vg_p256_mul_mod_p = sym super::ec_p256::vg_p256_mul_mod_p::vg_p256_mul_mod_p,
-        vg_ec256_check_range_d = sym super::ec_brainpoolp224r1::vg_ec256_check_range_d::vg_ec256_check_range_d,
-        VG_P256_FRAME_CONSTS = sym super::consts::VG_P256_FRAME_CONSTS,
+        vg_p256_add_mod_p = sym super::ec_p256::vg_p256_add_mod_p::vg_p256_add_mod_p,
+        vg_p256_sub_mod_p = sym super::ec_p256::vg_p256_sub_mod_p::vg_p256_sub_mod_p,
     )
 }
 
@@ -381,7 +92,7 @@ pub const VG_EC_P256_PUBLIC_KEY_UMAAL_FEATURES: verified_garbage_cpu::Features =
 /// * `scratch` must be valid for reads and writes of 8192 bytes.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `out` and `scratch` must not overlap each other or `d` (distinct Rust objects never do).
-/// * None of `out`, `d` and `scratch` may overlap the 8 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `d` and `scratch` may overlap the 32 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `umaal` target feature.
 #[cfg(any(target_os = "linux", target_os = "android", target_os = "freebsd", target_os = "netbsd", target_os = "openbsd"))]
 #[unsafe(naked)]
@@ -389,332 +100,44 @@ pub(crate) unsafe extern "C" fn vg_ec_p256_public_key_umaal(out: *mut [u8; 65], 
     core::arch::naked_asm!(
         r"push {{r11, lr}}
 add r11, sp, #0
-mov r12, r2
-str r4, [r12, #0]
-str r5, [r12, #4]
-str r6, [r12, #8]
-str r7, [r12, #12]
-str r8, [r12, #16]
-str r9, [r12, #20]
-str r10, [r12, #24]
-str lr, [r12, #32]
-str r0, [r12, #36]
-ldr r4, [r1, #28]
-rev r4, r4
-str r4, [r12, #1056]
-ldr r4, [r1, #24]
-rev r4, r4
-str r4, [r12, #1060]
-ldr r4, [r1, #20]
-rev r4, r4
-str r4, [r12, #1064]
-ldr r4, [r1, #16]
-rev r4, r4
-str r4, [r12, #1068]
-ldr r4, [r1, #12]
-rev r4, r4
-str r4, [r12, #1072]
-ldr r4, [r1, #8]
-rev r4, r4
-str r4, [r12, #1076]
-ldr r4, [r1, #4]
-rev r4, r4
-str r4, [r12, #1080]
-ldr r4, [r1, #0]
-rev r4, r4
-str r4, [r12, #1084]
-ldr r4, [r1, #28]
-rev r4, r4
-str r4, [r12, #1088]
-ldr r4, [r1, #24]
-rev r4, r4
-str r4, [r12, #1092]
-ldr r4, [r1, #20]
-rev r4, r4
-str r4, [r12, #1096]
-ldr r4, [r1, #16]
-rev r4, r4
-str r4, [r12, #1100]
-ldr r4, [r1, #12]
-rev r4, r4
-str r4, [r12, #1104]
-ldr r4, [r1, #8]
-rev r4, r4
-str r4, [r12, #1108]
-ldr r4, [r1, #4]
-rev r4, r4
-str r4, [r12, #1112]
-ldr r4, [r1, #0]
-rev r4, r4
-str r4, [r12, #1116]
-ldr r4, [r1, #28]
-rev r4, r4
-str r4, [r12, #1120]
-ldr r4, [r1, #24]
-rev r4, r4
-str r4, [r12, #1124]
-ldr r4, [r1, #20]
-rev r4, r4
-str r4, [r12, #1128]
-ldr r4, [r1, #16]
-rev r4, r4
-str r4, [r12, #1132]
-ldr r4, [r1, #12]
-rev r4, r4
-str r4, [r12, #1136]
-ldr r4, [r1, #8]
-rev r4, r4
-str r4, [r12, #1140]
-ldr r4, [r1, #4]
-rev r4, r4
-str r4, [r12, #1144]
-ldr r4, [r1, #0]
-rev r4, r4
-str r4, [r12, #1148]
-movw lr, #:lower16:({VG_P256_FRAME_CONSTS} - (2f + 2 * (3f - 2f)))
-movt lr, #:upper16:({VG_P256_FRAME_CONSTS} - (2f + 2 * (3f - 2f)))
+sub sp, sp, #24
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+str lr, [r12, #20]
+movw lr, #:lower16:({vg_p256_mul_mod_p_umaal} - (2f + 2 * (3f - 2f)))
+movt lr, #:upper16:({vg_p256_mul_mod_p_umaal} - (2f + 2 * (3f - 2f)))
 2:
 add lr, pc
 3:
-mov r9, r12
-mov r10, #17
-20:
-sub r10, r10, #1
-ldr r4, [lr, #0]
-ldr r5, [lr, #4]
-str r4, [r9, #64]
-str r5, [r9, #68]
-ldr r4, [lr, #8]
-ldr r5, [lr, #12]
-str r4, [r9, #72]
-str r5, [r9, #76]
-ldr r4, [lr, #16]
-ldr r5, [lr, #20]
-str r4, [r9, #80]
-str r5, [r9, #84]
-ldr r4, [lr, #24]
-ldr r5, [lr, #28]
-str r4, [r9, #88]
-str r5, [r9, #92]
-add lr, lr, #32
-add r9, r9, #32
-cmp r10, #0
-bne 20b
-mov r4, #0
-sub r4, r4, #1
-str r4, [r12, #1472]
-mov r8, r12
-bl {vg_ec256_bit_tables}
-mov r0, r12
-bl {vg_p256_mul_g_umaal}
-ldr r4, [r12, #224]
-str r4, [r12, #992]
-ldr r4, [r12, #228]
-str r4, [r12, #996]
-ldr r4, [r12, #232]
-str r4, [r12, #1000]
-ldr r4, [r12, #236]
-str r4, [r12, #1004]
-ldr r4, [r12, #240]
-str r4, [r12, #1008]
-ldr r4, [r12, #244]
-str r4, [r12, #1012]
-ldr r4, [r12, #248]
-str r4, [r12, #1016]
-ldr r4, [r12, #252]
-str r4, [r12, #1020]
-mov r10, #256
-21:
-sub r10, r10, #1
-mov r0, r12
-movw r1, #992
-movw r2, #992
-movw r3, #992
-bl {vg_p256_mul_mod_p_umaal}
-mov r0, r12
-movw r1, #1024
-movw r2, #992
-movw r3, #576
-bl {vg_p256_mul_mod_p_umaal}
-add r4, r12, r10
-add r4, r4, #4096
-ldrb r4, [r4, #256]
-mov r5, #0
-sub lr, r5, r4
-ldr r4, [r12, #992]
-ldr r5, [r12, #1024]
-eor r5, r5, r4
-and r5, r5, lr
-eor r4, r4, r5
-str r4, [r12, #992]
-ldr r4, [r12, #996]
-ldr r5, [r12, #1028]
-eor r5, r5, r4
-and r5, r5, lr
-eor r4, r4, r5
-str r4, [r12, #996]
-ldr r4, [r12, #1000]
-ldr r5, [r12, #1032]
-eor r5, r5, r4
-and r5, r5, lr
-eor r4, r4, r5
-str r4, [r12, #1000]
-ldr r4, [r12, #1004]
-ldr r5, [r12, #1036]
-eor r5, r5, r4
-and r5, r5, lr
-eor r4, r4, r5
-str r4, [r12, #1004]
-ldr r4, [r12, #1008]
-ldr r5, [r12, #1040]
-eor r5, r5, r4
-and r5, r5, lr
-eor r4, r4, r5
-str r4, [r12, #1008]
-ldr r4, [r12, #1012]
-ldr r5, [r12, #1044]
-eor r5, r5, r4
-and r5, r5, lr
-eor r4, r4, r5
-str r4, [r12, #1012]
-ldr r4, [r12, #1016]
-ldr r5, [r12, #1048]
-eor r5, r5, r4
-and r5, r5, lr
-eor r4, r4, r5
-str r4, [r12, #1016]
-ldr r4, [r12, #1020]
-ldr r5, [r12, #1052]
-eor r5, r5, r4
-and r5, r5, lr
-eor r4, r4, r5
-str r4, [r12, #1020]
-cmp r10, #0
-bne 21b
-mov r0, r12
-movw r1, #1152
-movw r2, #512
-movw r3, #992
-bl {vg_p256_mul_mod_p_umaal}
-mov r0, r12
-movw r1, #1184
-movw r2, #1152
-movw r3, #192
-bl {vg_p256_mul_mod_p_umaal}
-mov r0, r12
-movw r1, #1280
-movw r2, #544
-movw r3, #992
-bl {vg_p256_mul_mod_p_umaal}
-mov r0, r12
-movw r1, #1440
-movw r2, #1280
-movw r3, #192
-bl {vg_p256_mul_mod_p_umaal}
-mov r0, r12
-bl {vg_ec256_check_range_d}
-ldr r5, [r12, #576]
-ldr r4, [r12, #580]
-orr r5, r5, r4
-ldr r4, [r12, #584]
-orr r5, r5, r4
-ldr r4, [r12, #588]
-orr r5, r5, r4
-ldr r4, [r12, #592]
-orr r5, r5, r4
-ldr r4, [r12, #596]
-orr r5, r5, r4
-ldr r4, [r12, #600]
-orr r5, r5, r4
-ldr r4, [r12, #604]
-orr r5, r5, r4
-mov r4, #0
-sub r4, r4, r5
-orr r4, r4, r5
-lsr r4, r4, #31
-mov r5, #0
-sub r5, r5, r4
-ldr r4, [r12, #1472]
-and r4, r4, r5
-str r4, [r12, #1472]
-ldr lr, [r12, #36]
-ldr r10, [r12, #1472]
-mov r4, #4
-and r4, r4, r10
-strb r4, [lr, #0]
-ldr r4, [r12, #1184]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #29]
-ldr r4, [r12, #1188]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #25]
-ldr r4, [r12, #1192]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #21]
-ldr r4, [r12, #1196]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #17]
-ldr r4, [r12, #1200]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #13]
-ldr r4, [r12, #1204]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #9]
-ldr r4, [r12, #1208]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #5]
-ldr r4, [r12, #1212]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #1]
-ldr r4, [r12, #1440]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #61]
-ldr r4, [r12, #1444]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #57]
-ldr r4, [r12, #1448]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #53]
-ldr r4, [r12, #1452]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #49]
-ldr r4, [r12, #1456]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #45]
-ldr r4, [r12, #1460]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #41]
-ldr r4, [r12, #1464]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #37]
-ldr r4, [r12, #1468]
-and r4, r4, r10
-rev r4, r4
-str r4, [lr, #33]
-and r0, r10, #1
-ldr r4, [r12, #0]
-ldr r5, [r12, #4]
-ldr r6, [r12, #8]
-ldr r7, [r12, #12]
-ldr r8, [r12, #16]
-ldr r9, [r12, #20]
-ldr r10, [r12, #24]
-ldr lr, [r12, #32]
+str lr, [r12, #8]
+movw lr, #:lower16:({vg_p256_add_mod_p_umaal} - (2f + 2 * (3f - 2f)))
+movt lr, #:upper16:({vg_p256_add_mod_p_umaal} - (2f + 2 * (3f - 2f)))
+2:
+add lr, pc
+3:
+str lr, [r12, #12]
+movw lr, #:lower16:({vg_p256_sub_mod_p_umaal} - (2f + 2 * (3f - 2f)))
+movt lr, #:upper16:({vg_p256_sub_mod_p_umaal} - (2f + 2 * (3f - 2f)))
+2:
+add lr, pc
+3:
+str lr, [r12, #16]
+bl {vg_ec_p256_public_key_core}
+ldr lr, [sp, #20]
+add sp, sp, #24
+sub sp, sp, #24
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+mov r2, #0
+str r2, [r12, #0]
+str r2, [r12, #4]
+str r2, [r12, #8]
+str r2, [r12, #12]
+str r2, [r12, #16]
+str r2, [r12, #20]
+add sp, sp, #24
 mov r1, #0
 mov r2, #0
 mov r3, #0
@@ -723,13 +146,24 @@ cmp r2, r2
 ldr r11, [sp], #8
 bx lr
 .p2align 6",
-        vg_ec256_bit_tables = sym super::ec_brainpoolp224r1::vg_ec256_bit_tables::vg_ec256_bit_tables,
-        vg_p256_mul_g_umaal = sym super::ec_p256::vg_p256_mul_g_umaal::vg_p256_mul_g_umaal,
+        vg_ec_p256_public_key_core = sym super::ec_p256::vg_ec_p256_public_key_core::vg_ec_p256_public_key_core,
         vg_p256_mul_mod_p_umaal = sym super::ec_p256::vg_p256_mul_mod_p_umaal::vg_p256_mul_mod_p_umaal,
-        vg_ec256_check_range_d = sym super::ec_brainpoolp224r1::vg_ec256_check_range_d::vg_ec256_check_range_d,
-        VG_P256_FRAME_CONSTS = sym super::consts::VG_P256_FRAME_CONSTS,
+        vg_p256_add_mod_p_umaal = sym super::ec_p256::vg_p256_add_mod_p_umaal::vg_p256_add_mod_p_umaal,
+        vg_p256_sub_mod_p_umaal = sym super::ec_p256::vg_p256_sub_mod_p_umaal::vg_p256_sub_mod_p_umaal,
     )
 }
+
+#[rustfmt::skip]
+#[path = "internal/vg_ec_p256_compress_public_key_core.rs"]
+pub(crate) mod vg_ec_p256_compress_public_key_core;
+
+#[rustfmt::skip]
+#[path = "internal/vg_ec_p256_decompress_public_key_core.rs"]
+pub(crate) mod vg_ec_p256_decompress_public_key_core;
+
+#[rustfmt::skip]
+#[path = "internal/vg_ec_p256_public_key_core.rs"]
+pub(crate) mod vg_ec_p256_public_key_core;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p256_add_mod_p.rs"]
@@ -744,10 +178,6 @@ pub(crate) mod vg_p256_add_mod_p_umaal;
 pub(crate) mod vg_p256_mul_g;
 
 #[rustfmt::skip]
-#[path = "internal/vg_p256_mul_g_umaal.rs"]
-pub(crate) mod vg_p256_mul_g_umaal;
-
-#[rustfmt::skip]
 #[path = "internal/vg_p256_mul_mod_p.rs"]
 pub(crate) mod vg_p256_mul_mod_p;
 
@@ -760,24 +190,12 @@ pub(crate) mod vg_p256_mul_mod_p_umaal;
 pub(crate) mod vg_p256_point_zdbl;
 
 #[rustfmt::skip]
-#[path = "internal/vg_p256_point_zdbl_umaal.rs"]
-pub(crate) mod vg_p256_point_zdbl_umaal;
-
-#[rustfmt::skip]
 #[path = "internal/vg_p256_point_zmadd.rs"]
 pub(crate) mod vg_p256_point_zmadd;
 
 #[rustfmt::skip]
-#[path = "internal/vg_p256_point_zmadd_umaal.rs"]
-pub(crate) mod vg_p256_point_zmadd_umaal;
-
-#[rustfmt::skip]
 #[path = "internal/vg_p256_point_ztoh.rs"]
 pub(crate) mod vg_p256_point_ztoh;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p256_point_ztoh_umaal.rs"]
-pub(crate) mod vg_p256_point_ztoh_umaal;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p256_sub_mod_p.rs"]

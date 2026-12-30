@@ -18,12 +18,12 @@ open VG.Proof.P256.Arm (hasLaw)
 
 public def artifacts : List (Artifact Arm.target) := [
   Spec.Ecdh.P256.exchangeApi.artifact Arm.target {
-    code := Impl.Ecdh.Arm.Fn.exchangeP256
-    verified := Proof.Ecdh.Arm.Fn.exchangeP256 hasLaw.law },
+    code := Impl.Ecdh.Arm.Fn.exchangeP256 false
+    verified := Proof.Ecdh.Arm.Fn.exchangeP256 hasLaw.law false },
   Spec.Ecdh.P256.exchangeApi.artifact Arm.target {
     suffix := "_umaal"
-    code := Impl.Ecdh.Arm.Fn.exchangeP256U
-    verified := Proof.Ecdh.Arm.Fn.exchangeP256U hasLaw.law }]
+    code := Impl.Ecdh.Arm.Fn.exchangeP256 true
+    verified := Proof.Ecdh.Arm.Fn.exchangeP256 hasLaw.law true }]
 
 spec_apis artifacts
 

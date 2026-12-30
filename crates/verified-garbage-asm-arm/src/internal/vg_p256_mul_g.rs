@@ -658,7 +658,8 @@ mov r0, r12
 movw r1, #992
 movw r2, #160
 movw r3, #3456
-bl {vg_p256_sub_mod_p}
+ldr r12, [sp, #16]
+blx r12
 mov r4, #20
 and lr, r10, #255
 mul r4, r4, lr
@@ -1370,7 +1371,6 @@ ldr r10, [r12, #1528]
 ldr lr, [r12, #1536]
 bx lr
 .p2align 6",
-        vg_p256_sub_mod_p = sym crate::ec_p256::vg_p256_sub_mod_p::vg_p256_sub_mod_p,
         vg_p256_point_zmadd = sym crate::ec_p256::vg_p256_point_zmadd::vg_p256_point_zmadd,
         vg_p256_point_zdbl = sym crate::ec_p256::vg_p256_point_zdbl::vg_p256_point_zdbl,
         vg_p256_point_ztoh = sym crate::ec_p256::vg_p256_point_ztoh::vg_p256_point_ztoh,

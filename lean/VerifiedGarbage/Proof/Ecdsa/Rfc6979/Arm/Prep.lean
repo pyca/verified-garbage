@@ -99,7 +99,7 @@ theorem Ctx.after (hL : L.Ok) {u u' : State} (hc : Ctx L g m₀ u) {ws : List Re
       · exact hs r hr
       · simp only [List.mem_singleton] at hr; subst hr
         rw [hc.stk_eq hL]
-        exact .inr (.inr (Region.sub_prefix (by omega_arith)))) sy
+        exact .inr (.inr (up_sub0 (by omega_using [])))) sy
 
 /-- The same, for `update`, which may use the 16 bytes below the stack pointer. -/
 theorem Ctx.afterU (hL : L.Ok) {u u' : State} (hc : Ctx L g m₀ u) {ws : List Region}
@@ -129,7 +129,7 @@ theorem fp_toNat (hL : L.Ok) {o : Nat} (ho : o ≤ 512) :
 /-- The stack below the frame and parts of it are apart from `scratch`. -/
 theorem low_scr (hL : L.Ok) {n e k : Nat} (hn : n ≤ 536) (h : e + k ≤ 8192) :
     Region.Disjoint ⟨L.B, n⟩ ⟨State.addr L.scr + BitVec.ofNat 64 e, k⟩ :=
-  (hL.kc.sub_left (Region.sub_prefix (by omega_arith))).sub_right (Offset.sub_base _ h)
+  (hL.kc.sub_left (Lay.Ok.stk_sub0 hn)).sub_right (Offset.sub_base _ h)
 
 /-- The part of `scratch` HMAC's functions use: its states and working space. -/
 abbrev WK {dn : Nat} (L : Lay dn) : Region := ⟨State.addr L.scr, 3792⟩
@@ -659,8 +659,8 @@ theorem fin_step (hL : L.Ok) (hT : TabL P L) {t u : State} {text : List Byte} {l
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr'
   rcases hr' with rfl | rfl | rfl
   · exact wk_safe hs
-  · exact .inr (.inr (sub_trans hs (Region.sub_prefix (by omega_arith))))
-  · exact .inr (.inr (sub_trans hs (Offset.sub_base _ (by anums))))
+  · exact .inr (.inr (sub_trans hs (up_sub0 (by omega_using []))))
+  · exact .inr (.inr (sub_trans hs (up_sub (by anums))))
 
 end VG.Proof.Ecdsa.Rfc6979.Arm
 

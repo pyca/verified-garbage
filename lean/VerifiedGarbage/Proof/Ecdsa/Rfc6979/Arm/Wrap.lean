@@ -44,8 +44,9 @@ open VG VG.Arm VG.Arm.FrameStack VG.Impl.Ecdsa.Rfc6979.Arm
 open VG.Proof.HmacTable.Arm (HVar fnsOf names tA)
 
 /-- The stack the function's contract reserves: the body's, and the 16
-bytes of the function's two frames. -/
-def stackW : Nat := 560
+bytes of the function's two frames, with the `x` bytes that `core` needs beyond
+what it gives every curve's (`RfcCurve.coreExtra`). -/
+def stackW (x : Nat) : Nat := 560 + x
 
 /-- `tabFacts`, but for `r3`, which the function sets. -/
 def tabFactsW (F : Impl.Pbkdf2.Whole.Arm.Fns) (f : Fns) (coN : String) (s : State) : Prop :=
@@ -56,7 +57,8 @@ variable {R : RfcCurve} {T : Spec.Ecdsa.Rfc6979.TableInstance} {vs : List HVar}
 /-- What the function's contract with the table of `w` says on entry. -/
 def PreWW (R : RfcCurve) (T : Spec.Ecdsa.Rfc6979.TableInstance) (vs : List HVar) (w : HVar) (s : State) :
     Prop :=
-  (rfcArm (instOf T w) stackW R.coreConsts (tabFactsW w.F (fnsOf vs) R.coreN) (R.coreN :: names vs)).pre s ∧
+  (rfcArm (instOf T w) (stackW R.coreExtra) R.coreConsts (tabFactsW w.F (fnsOf vs) R.coreN)
+      (R.coreN :: (R.coreFns ++ names vs))).pre s ∧
     s.mem.readW (tA (stackArg s 1) 12) 32 = BitVec.ofNat 32 (Spec.HashTable.index w.G)
 
 open Spec.Weierstrass Spec.Ecdsa in
@@ -70,7 +72,8 @@ def tabKW (R : RfcCurve) (T : Spec.Ecdsa.Rfc6979.TableInstance) (vs : List HVar)
     | none => BitVec.setWidth 32 (s'.gpr .r1 ++ s'.gpr .r0) = 0 ∧
         bytesAt s'.mem (State.addr (s.gpr .r0)) (2 * T.ecdsa.curve.len) = List.replicate (2 * T.ecdsa.curve.len) 0
   pub s₁ s₂ := ∃ w ∈ vs, WOk w ∧ PreWW R T vs w s₁ ∧ PreWW R T vs w s₂ ∧
-    (rfcArm (instOf T w) stackW R.coreConsts (tabFactsW w.F (fnsOf vs) R.coreN) (R.coreN :: names vs)).pub s₁ s₂
+    (rfcArm (instOf T w) (stackW R.coreExtra) R.coreConsts (tabFactsW w.F (fnsOf vs) R.coreN)
+      (R.coreN :: (R.coreFns ++ names vs))).pub s₁ s₂
 
 /-! ## The body's entry -/
 
@@ -182,12 +185,13 @@ theorem bodyIn_bytes (h : 16 ≤ s.sp.toNat) {a : Addr} {k : Nat} (hk : k ≤ 2 
 end Entry
 
 /-- The 16 bytes below `sp` are in the stack the contract reserves. -/
-theorem below16_sub {sp : BitVec 32} : Region.Sub ⟨State.addr sp - BitVec.ofNat 64 16, 16⟩ (stkR sp 560) :=
-  Offset.sub_below _ (by decide) (by decide)
+theorem below16_sub {sp : BitVec 32} {x : Nat} :
+    Region.Sub ⟨State.addr sp - BitVec.ofNat 64 16, 16⟩ (stkR sp (560 + x)) :=
+  Offset.sub_below _ (by omega_using []) (by omega_using [])
 
 /-- A word of the table, apart from the 16 bytes below `sp`. -/
-theorem tab_apart {sp p : BitVec 32} {o : Nat} (ho : o + 4 ≤ 24) (hp : p.toNat + 24 ≤ 2 ^ 32)
-    (hd : Region.Disjoint ⟨State.addr p, 24⟩ (stkR sp 560)) :
+theorem tab_apart {sp p : BitVec 32} {o x : Nat} (ho : o + 4 ≤ 24) (hp : p.toNat + 24 ≤ 2 ^ 32)
+    (hd : Region.Disjoint ⟨State.addr p, 24⟩ (stkR sp (560 + x))) :
     Region.Disjoint ⟨tA p o, 4⟩ ⟨State.addr sp - BitVec.ofNat 64 16, 16⟩ := by
   rw [tA, addr_add (by omega_using [ho, hp])]
   exact (hd.sub_right below16_sub).sub_left (Offset.sub_base _ ho)
@@ -197,7 +201,7 @@ theorem preW_body {w : HVar} {s : State} (h : PreWW R T vs w s) :
     PreW R T vs w (bodyIn R.coreN T.ecdsa.curve.len w.F.H.D R.coreConsts s) := by
   obtain ⟨⟨hrd, hwr, od, og, oc, dc, gc, ko, kd, kg, kc, no, nd, ng, nc, nN, na, ao, ac, nt, to, tc, tk, tables, tf⟩,
     hix⟩ := h
-  have hN : 560 ≤ s.sp.toNat := nN
+  have hN : 560 + R.coreExtra ≤ s.sp.toNat := nN
   have h16 : 16 ≤ s.sp.toNat := by omega_using [hN]
   generalize hb : bodyIn R.coreN T.ecdsa.curve.len w.F.H.D R.coreConsts s = b
   have e0 : b.gpr .r0 = s.gpr .r0 := hb ▸ bodyIn_gpr (by decide) (by decide) (by decide)
@@ -213,14 +217,14 @@ theorem preW_body {w : HVar} {s : State} (h : PreWW R T vs w s) :
   have rW : ∀ {a : Addr}, Region.Disjoint ⟨a, 4⟩ ⟨State.addr s.sp - BitVec.ofNat 64 16, 16⟩ →
       b.mem.readW a 32 = s.mem.readW a 32 := fun hd => hb ▸ bodyIn_readW h16 hd
   have hspA : State.addr (s.sp - BitVec.ofNat 32 16) = State.addr s.sp - BitVec.ofNat 64 16 := addr_sub' h16
-  have hS : Region.Sub (stkR (s.sp - BitVec.ofNat 32 16) 544) (stkR s.sp 560) := by
-    show Region.Sub ⟨State.addr (s.sp - BitVec.ofNat 32 16) - BitVec.ofNat 64 544, 544⟩
-      ⟨State.addr s.sp - BitVec.ofNat 64 560, 560⟩
-    rw [hspA, BitVec.sub_sub, show BitVec.ofNat 64 16 + BitVec.ofNat 64 544 = BitVec.ofNat 64 560 from rfl]
-    exact Offset.sub_below _ (Nat.le_refl 560) (by decide)
-  have hA : Region.Sub ⟨State.addr (s.sp - BitVec.ofNat 32 16), 8⟩ (stkR s.sp 560) := by
-    show Region.Sub _ ⟨State.addr s.sp - BitVec.ofNat 64 560, 560⟩
-    rw [hspA]; exact Offset.sub_below _ (by decide) (by decide)
+  have hS : Region.Sub (stkR (s.sp - BitVec.ofNat 32 16) (544 + R.coreExtra)) (stkR s.sp (560 + R.coreExtra)) := by
+    show Region.Sub ⟨State.addr (s.sp - BitVec.ofNat 32 16) - BitVec.ofNat 64 (544 + R.coreExtra), 544 + R.coreExtra⟩
+      ⟨State.addr s.sp - BitVec.ofNat 64 (560 + R.coreExtra), 560 + R.coreExtra⟩
+    rw [hspA, BitVec.sub_sub, ← BitVec.ofNat_add]
+    exact Offset.sub_below _ (by omega_using []) (by omega_using [])
+  have hA : Region.Sub ⟨State.addr (s.sp - BitVec.ofNat 32 16), 8⟩ (stkR s.sp (560 + R.coreExtra)) := by
+    show Region.Sub _ ⟨State.addr s.sp - BitVec.ofNat 64 (560 + R.coreExtra), 560 + R.coreExtra⟩
+    rw [hspA]; exact Offset.sub_below _ (by omega_using []) (by omega_using [])
   have tW : ∀ {o : Nat}, o + 4 ≤ 24 → b.mem.readW (tA (stackArg s 1) o) 32 = s.mem.readW (tA (stackArg s 1) o) 32 :=
     fun ho => rW (tab_apart ho nt (by exact tk))
   have spT : (s.sp - BitVec.ofNat 32 16).toNat = s.sp.toNat - 16 := sub_toNat' h16
@@ -241,14 +245,14 @@ theorem preW_body {w : HVar} {s : State} (h : PreWW R T vs w s) :
   · rw [e1]; exact nd
   · rw [e2]; exact ng
   · rw [a0]; exact nc
-  · rw [esp, spT]; exact (by omega_using [hN] : 544 ≤ s.sp.toNat - 16)
+  · rw [esp, spT]; exact (by omega_using [hN] : 544 + R.coreExtra ≤ s.sp.toNat - 16)
   · rw [esp, spT]; omega_using [na]
   · rw [esp, e0]; exact ko.sub_left hA
   · rw [esp, a0]; exact kc.sub_left hA
   · rw [a1]; exact nt
   · rw [a1, e0]; exact to
   · rw [a1, a0]; exact tc
-  · rw [a1, esp]; exact (by exact tk : Region.Disjoint _ (stkR s.sp 560)).sub_right hS
+  · rw [a1, esp]; exact (by exact tk : Region.Disjoint _ (stkR s.sp (560 + R.coreExtra))).sub_right hS
   · rw [esy, e0, a0, esp]
     intro c hc
     obtain ⟨th, tb, tw, tl⟩ := tables c hc
@@ -370,13 +374,15 @@ theorem tres_body {w : HVar} {s : State} {n : String} {q D : Nat} {cs : List (St
     T.result w.G w.ok.hH.SH.H (bodyIn n q D cs s).mem (State.addr (s.gpr .r1)) (State.addr (s.gpr .r2)) =
       T.result w.G w.ok.hH.SH.H s.mem (State.addr (s.gpr .r1)) (State.addr (s.gpr .r2)) := by
   obtain ⟨⟨-, -, -, -, -, -, -, -, kd, kg, -, -, nd, ng, -, nN, -⟩, -⟩ := h
-  have hN : 560 ≤ s.sp.toNat := nN
+  have hN : 560 + R.coreExtra ≤ s.sp.toNat := nN
   have h16 : 16 ≤ s.sp.toNat := by omega_using [hN]
   rw [← tresult_eq, ← tresult_eq]
   simp only [Proof.Ecdsa.Rfc6979.Instance.result]
-  rw [bodyIn_bytes h16 (by omega_using [nd]) ((by exact kd : Region.Disjoint (stkR s.sp 560) _).symm.sub_right
+  rw [bodyIn_bytes h16 (by omega_using [nd]) ((by exact kd : Region.Disjoint (stkR s.sp (560 + R.coreExtra))
+      _).symm.sub_right
       below16_sub),
-    bodyIn_bytes h16 (by omega_using [ng]) ((by exact kg : Region.Disjoint (stkR s.sp 560) _).symm.sub_right
+    bodyIn_bytes h16 (by omega_using [ng]) ((by exact kg : Region.Disjoint (stkR s.sp (560 + R.coreExtra))
+        _).symm.sub_right
       below16_sub)]
 
 /-- The function's result, from the body's. -/
@@ -399,7 +405,7 @@ theorem post_wrap {w : HVar} {s s₂ F : State} (hp₀ : PreWW R T vs w s)
 
 /-- What the function's precondition says of the stack pointer. -/
 theorem pre_sp {w : HVar} {s : State} (h : PreWW R T vs w s) :
-    560 ≤ s.sp.toNat ∧ s.sp.toNat + 8 ≤ 2 ^ 32 ∧ (⟨State.addr s.sp, 8⟩ : Region) ∈ s.rd := by
+    560 + R.coreExtra ≤ s.sp.toNat ∧ s.sp.toNat + 8 ≤ 2 ^ 32 ∧ (⟨State.addr s.sp, 8⟩ : Region) ∈ s.rd := by
   obtain ⟨⟨hrd, -, -, -, -, -, -, -, -, -, -, -, -, -, -, nN, na, -⟩, -⟩ := h
   exact ⟨nN, na, by rw [hrd]; exact List.mem_append_left _ (.tail _ (.tail _ (.tail _ (.head _))))⟩
 
@@ -424,22 +430,22 @@ theorem inner_exec (hC : CurveT R T) : ∀ t, (tabK R T vs).pre t → ∃ tr t',
 /-- The function: its body, called with its arguments in the registers and
 `core`'s address in `r3`, and the link register reloaded from the first
 frame. -/
-theorem signT_ok (hC : CurveT R T) (hst : armStack (innerCodeT R T.tries vs) ≤ 544) {s : State}
+theorem signT_ok (hC : CurveT R T) (hst : armStack (innerCodeT R T.tries vs) ≤ 544 + R.coreExtra) {s : State}
     (h : (tabKW R T vs).pre s) :
     WP isa (signCodeT R T.tries vs) s fun s' => ((∀ r ∈ preserved, s'.gpr r = s.gpr r) ∧ s'.sp = s.sp) ∧
       (tabKW R T vs).post s s' := by
   obtain ⟨w, hv, hw, hp⟩ := h
   have hp₀ := hp
   obtain ⟨⟨hrd, hwr, -, -, -, -, -, ko, -, -, kc, no, -, -, -, nN, na, -⟩, -⟩ := hp
-  have hN : 560 ≤ s.sp.toNat := nN
+  have hN : 560 + R.coreExtra ≤ s.sp.toNat := nN
   have h8 : 8 ≤ s.sp.toNat := by omega_using [hN]
   have h16 : 16 ≤ s.sp.toNat := by omega_using [hN]
   have hin : (⟨State.addr s.sp, 8⟩ : Region) ∈ s.rd := by
     rw [hrd]; exact List.mem_append_left _ (.tail _ (.tail _ (.tail _ (.head _))))
   have eW : bodyWr T.ecdsa.curve.len s = s.wr := by rw [hwr]; rfl
   -- The stack: the link register's word, the two frames, the body's.
-  have kS : Region.Disjoint (stkR s.sp 560) ⟨State.addr (s.gpr .r0), 2 * T.ecdsa.curve.len⟩ := by exact ko
-  have kC : Region.Disjoint (stkR s.sp 560) ⟨State.addr (stackArg s 0), 8192⟩ := by exact kc
+  have kS : Region.Disjoint (stkR s.sp (560 + R.coreExtra)) ⟨State.addr (s.gpr .r0), 2 * T.ecdsa.curve.len⟩ := by exact ko
+  have kC : Region.Disjoint (stkR s.sp (560 + R.coreExtra)) ⟨State.addr (stackArg s 0), 8192⟩ := by exact kc
   have eA : State.addr (s.sp - BitVec.ofNat 32 8 + 4) = State.addr s.sp - BitVec.ofNat 64 4 := by
     rw [show s.sp - BitVec.ofNat 32 8 + 4 = s.sp - BitVec.ofNat 32 4 by
       rw [BitVec.sub_eq_add_neg, BitVec.sub_eq_add_neg, BitVec.add_assoc]; exact congrArg (s.sp + ·) (by decide),
@@ -448,12 +454,13 @@ theorem signT_ok (hC : CurveT R T) (hst : armStack (innerCodeT R T.tries vs) ≤
     rw [BitVec.sub_sub, show BitVec.ofNat 32 8 + BitVec.ofNat 32 8 = BitVec.ofNat 32 16 from rfl, addr_sub' h16]
   have dF : Region.Disjoint ⟨State.addr s.sp - BitVec.ofNat 64 4, 4⟩ ⟨State.addr s.sp - BitVec.ofNat 64 16, 8⟩ :=
     Proof.Pbkdf2.Whole.Arm.bdisj _ 16 (by decide) (by decide) (by omega_using []) (by omega_using []) (by omega_using [])
-  have sL : Region.Sub ⟨State.addr s.sp - BitVec.ofNat 64 4, 4⟩ (stkR s.sp 560) :=
-    Offset.sub_below _ (by decide) (by decide)
-  have s8 : Region.Sub ⟨State.addr (s.sp - BitVec.ofNat 32 8), 8⟩ (stkR s.sp 560) := by
-    rw [addr_sub' h8]; exact Offset.sub_below _ (by decide) (by decide)
-  have s16 : Region.Sub ⟨State.addr (s.sp - BitVec.ofNat 32 8 - BitVec.ofNat 32 8), 8⟩ (stkR s.sp 560) := by
-    rw [e16]; exact Offset.sub_below _ (by decide) (by decide)
+  have sL : Region.Sub ⟨State.addr s.sp - BitVec.ofNat 64 4, 4⟩ (stkR s.sp (560 + R.coreExtra)) :=
+    Offset.sub_below _ (by omega_using []) (by omega_using [])
+  have s8 : Region.Sub ⟨State.addr (s.sp - BitVec.ofNat 32 8), 8⟩ (stkR s.sp (560 + R.coreExtra)) := by
+    rw [addr_sub' h8]; exact Offset.sub_below _ (by omega_using []) (by omega_using [])
+  have s16 : Region.Sub ⟨State.addr (s.sp - BitVec.ofNat 32 8 - BitVec.ofNat 32 8), 8⟩ (stkR s.sp (560 +
+      R.coreExtra)) := by
+    rw [e16]; exact Offset.sub_below _ (by omega_using []) (by omega_using [])
   rw [signCodeT_eq]
   refine WP.frame (rs := [.r12, .lr]) (r := .r12) (by decide)
     (by simp only [List.length_cons, List.length_nil]; omega_using [h8]) (by decide) ?_
@@ -468,7 +475,7 @@ theorem signT_ok (hC : CurveT R T) (hst : armStack (innerCodeT R T.tries vs) ≤
   intro m u hfm
   -- `lr`, which the first frame saved, is as it was.
   have vlr : m.readW (State.addr (s.sp - BitVec.ofNat 32 8 + 4)) 32 = s.gpr .lr := by
-    have hk : armStack (innerCodeT R T.tries vs) + 16 ≤ 560 := by omega_using [hst]
+    have hk : armStack (innerCodeT R T.tries vs) + 16 ≤ 560 + R.coreExtra := by omega_using [hst]
     rw [frame_readW hfm fun r hr => ?_, frame_readW hf₂ fun r hr => ?_,
       frame_readW (pushed_frameA (rs := [.r12, .lr]) (s := argsSt R.coreN s) (by
         simp only [List.length_cons, List.length_nil, argsSt_sp, sub_toNat' h8]; omega_using [hN])) fun r hr => ?_,
@@ -487,8 +494,9 @@ theorem signT_ok (hC : CurveT R T) (hst : armStack (innerCodeT R T.tries vs) ≤
       · show Region.Disjoint _ ⟨State.addr ((pushed [.r12, .lr] (argsSt R.coreN s)).sp -
           BitVec.ofNat 32 (armStack (innerCodeT R T.tries vs))), armStack (innerCodeT R T.tries vs)⟩
         rw [pa_sp, BitVec.sub_sub, ← BitVec.ofNat_add, addr_sub' (by omega_using [hk, hN])]
-        exact Proof.Pbkdf2.Whole.Arm.bdisj _ 560 (by decide) (by omega_using [hk]) (by omega_using [hk])
-          (by omega_using []) (by omega_using [hk])
+        have hx := R.coreExtra_le
+        exact Proof.Pbkdf2.Whole.Arm.bdisj _ (560 + R.coreExtra) (by omega_using []) (by omega_using [hk])
+          (by omega_using [hk]) (by omega_using [hx]) (by omega_using [hk, hx])
     · simp only [List.mem_singleton] at hr; subst hr
       show Region.Disjoint _ ⟨State.addr (s.sp - BitVec.ofNat 32 8 - BitVec.ofNat 32 8), 8⟩
       rw [eA, e16]; exact dF
@@ -541,7 +549,8 @@ theorem signT_ok (hC : CurveT R T) (hst : armStack (innerCodeT R T.tries vs) ≤
 def PubW (R : RfcCurve) (T : Spec.Ecdsa.Rfc6979.TableInstance) (vs : List HVar) (w : HVar) (s₁ s₂ : State) :
     Prop :=
   w ∈ vs ∧ WOk w ∧ PreWW R T vs w s₁ ∧ PreWW R T vs w s₂ ∧
-    (rfcArm (instOf T w) stackW R.coreConsts (tabFactsW w.F (fnsOf vs) R.coreN) (R.coreN :: names vs)).pub s₁ s₂
+    (rfcArm (instOf T w) (stackW R.coreExtra) R.coreConsts (tabFactsW w.F (fnsOf vs) R.coreN)
+      (R.coreN :: (R.coreFns ++ names vs))).pub s₁ s₂
 
 /-- The states `f` makes of two such entries. -/
 def RelW (R : RfcCurve) (T : Spec.Ecdsa.Rfc6979.TableInstance) (vs : List HVar) (f : State → State)

@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.Framework.MatchLen
+public import VerifiedGarbage.TCB.Registration
 public import VerifiedGarbage.Proof.Ecdsa.Verify.Contract
 meta import VerifiedGarbage.Proof.Ecdsa.Verify.Contract
 public import VerifiedGarbage.Impl.Ecdsa.Arm.VerifyHash
@@ -1243,12 +1244,14 @@ variable {sig : Sig} {nm : String} {e : Elem} {n : Nat} {c₀ : String × List (
   {post : sig.Post abi.ptrBits} {wa : Bool} {stack bytes m : Nat}
   {leak : Option (Curry (sig.words abi.ptrBits) (Mem → List Nat))}
 
-/-- `Verified.stackScratchL` under `abi.withConsts (c₀ :: cs)`, for a
-signature without lists of slices: as `Verified.stackScratchWipedC`, without
-the wipe, if the postcondition reads the memory on return only within the
-buffers (`hpostOut`): the frame's `free` loses its bytes. -/
-theorem Verified.stackScratchC {c : Prog isa}
-    (h : Verified target c (Sig.scratchContract (abi.withConsts (c₀ :: cs)) sig nm e n pre post wa stack leak))
+/-- `Verified.stackScratchC` for two runs that also agree on what `P` says, which does not change with the frame. -/
+theorem stackScratchP {c : Prog isa} {P : State → State → Prop}
+    (hcor : ∀ s, (Sig.scratchContract (abi.withConsts (c₀ :: cs)) sig nm e n pre post wa stack leak).pre s →
+      ∃ t s', Exec isa c s t s' ∧ abiPreserved s s' ∧
+        (Sig.scratchContract (abi.withConsts (c₀ :: cs)) sig nm e n pre post wa stack leak).post s s')
+    (hct : ConstantTime isa (Sig.scratchContract (abi.withConsts (c₀ :: cs)) sig nm e n pre post wa stack leak).pre
+      (fun a b => (Sig.scratchContract (abi.withConsts (c₀ :: cs)) sig nm e n pre post wa stack leak).pub a b ∧ P a b) c)
+    (hP : ∀ s₁ s₂, P s₁ s₂ → P (narrowC sig e n bytes m (c₀ :: cs) s₁) (narrowC sig e n bytes m (c₀ :: cs) s₂))
     (hcl : ScratchOnStack sig) (hN : nsaa sig = 4 * m)
     (hloc : (locs sig).all (Loc.ok (4 * m)) = true) (hb : Fits m bytes e n)
     (hpre : ∀ vs m₁ m₂, vs.length = (sig.words abi.ptrBits).length →
@@ -1264,12 +1267,14 @@ theorem Verified.stackScratchC {c : Prog isa}
       (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
       Curry.apply (sig.words abi.ptrBits) post vs mm m₁ r →
         Curry.apply (sig.words abi.ptrBits) post vs mm m₂ r)
-    (hsat : ∃ s, (sig.contract (abi.withConsts (c₀ :: cs)) pre post wa (stack + bytes)).pre s)
     (hl : Sig.noLists sig.params = true)
     (hleak : Sig.LeakLocalL abi.ptrBits sig leak) :
-    Verified target (Impl.StackScratch.Arm.withStackScratch bytes m c)
-      (sig.contract (abi.withConsts (c₀ :: cs)) pre post wa (stack + bytes) leak) := by
-  obtain ⟨hcor, hct, -⟩ := h
+    (∀ s, (sig.contract (abi.withConsts (c₀ :: cs)) pre post wa (stack + bytes) leak).pre s →
+      ∃ t s', Exec isa (Impl.StackScratch.Arm.withStackScratch bytes m c) s t s' ∧ abiPreserved s s' ∧
+        (sig.contract (abi.withConsts (c₀ :: cs)) pre post wa (stack + bytes) leak).post s s') ∧
+    ConstantTime isa (sig.contract (abi.withConsts (c₀ :: cs)) pre post wa (stack + bytes) leak).pre
+      (fun a b => (sig.contract (abi.withConsts (c₀ :: cs)) pre post wa (stack + bytes) leak).pub a b ∧ P a b)
+      (Impl.StackScratch.Arm.withStackScratch bytes m c) := by
   obtain hlen := armArgs_length sig
   obtain hrun : ∀ s, (sig.contract (abi.withConsts (c₀ :: cs)) pre post wa (stack + bytes) leak).pre s →
       ∃ t s₃, Exec isa c (narrowC sig e n bytes m (c₀ :: cs) s) t s₃ ∧
@@ -1283,7 +1288,7 @@ theorem Verified.stackScratchC {c : Prog isa}
     intro s hs
     obtain ⟨t, s₃, he, ha, hq⟩ := hcor _ (narrowC_pre hcl hN hloc hb hpre hs)
     exact ⟨t, s₃, he, hq, withStackScratchC_run hcl hN hloc hb hs he ha⟩
-  refine ⟨fun s hs => ?_, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp e₁ e₂ => ?_, hsat⟩
+  refine ⟨fun s hs => ?_, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ ⟨hp, hpP⟩ e₁ e₂ => ?_⟩
   · obtain ⟨t, s₃, -, hq, hex, ha, hm, hg⟩ := hrun s hs
     refine ⟨_, _, hex, ha, ?_⟩
     rw [post_consts, post_arm]
@@ -1322,7 +1327,90 @@ theorem Verified.stackScratchC {c : Prog isa}
       rw [symAddr_congr (narrowC_syms ..), symAddr_congr (narrowC_syms ..)]
       exact hsy
     rw [(Exec.det e₁ x₁).1, (Exec.det e₂ x₂).1, ((pubL_arm hl).mp (pub_consts.mp hp).1).1.1,
-      hct _ _ _ _ _ _ (narrowC_pre hcl hN hloc hb hpre h₁) (narrowC_pre hcl hN hloc hb hpre h₂) hpub f₁ f₂]
+      hct _ _ _ _ _ _ (narrowC_pre hcl hN hloc hb hpre h₁) (narrowC_pre hcl hN hloc hb hpre h₂) ⟨hpub, hP _ _ hpP⟩ f₁ f₂]
+
+/-- `Verified.stackScratchL` under `abi.withConsts (c₀ :: cs)`, for a
+signature without lists of slices: as `Verified.stackScratchWipedC`, without
+the wipe, if the postcondition reads the memory on return only within the
+buffers (`hpostOut`): the frame's `free` loses its bytes. -/
+theorem Verified.stackScratchC {c : Prog isa}
+    (h : Verified target c (Sig.scratchContract (abi.withConsts (c₀ :: cs)) sig nm e n pre post wa stack leak))
+    (hcl : ScratchOnStack sig) (hN : nsaa sig = 4 * m)
+    (hloc : (locs sig).all (Loc.ok (4 * m)) = true) (hb : Fits m bytes e n)
+    (hpre : ∀ vs m₁ m₂, vs.length = (sig.words abi.ptrBits).length →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      (∀ r ∈ Sig.lists abi.ptrBits m₁ sig.params vs, ∀ a, r.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words abi.ptrBits) pre vs m₁ → Curry.apply (sig.words abi.ptrBits) pre vs m₂)
+    (hpost : ∀ vs m₁ m₂ m' r, vs.length = (sig.words abi.ptrBits).length →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words abi.ptrBits) post vs m₁ m' r →
+        Curry.apply (sig.words abi.ptrBits) post vs m₂ m' r)
+    (hpostOut : ∀ vs mm m₁ m₂ r, vs.length = (sig.words abi.ptrBits).length →
+      Curry.apply (sig.words abi.ptrBits) pre vs mm →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words abi.ptrBits) post vs mm m₁ r →
+        Curry.apply (sig.words abi.ptrBits) post vs mm m₂ r)
+    (hsat : ∃ s, (sig.contract (abi.withConsts (c₀ :: cs)) pre post wa (stack + bytes)).pre s)
+    (hl : Sig.noLists sig.params = true)
+    (hleak : Sig.LeakLocalL abi.ptrBits sig leak) :
+    Verified target (Impl.StackScratch.Arm.withStackScratch bytes m c)
+      (sig.contract (abi.withConsts (c₀ :: cs)) pre post wa (stack + bytes) leak) := by
+  obtain ⟨h₁, h₂⟩ := stackScratchP (P := fun _ _ => True) h.1
+    (fun _ _ _ _ _ _ a b p => h.2.1 _ _ _ _ _ _ a b p.1) (fun _ _ _ => trivial) hcl hN hloc hb hpre hpost hpostOut hl
+        hleak
+  exact ⟨h₁, fun _ _ _ _ _ _ a b p => h₂ _ _ _ _ _ _ a b ⟨p, trivial⟩, hsat⟩
+
+/-- The public data with the addresses of functions public. -/
+theorem pub_fns {A : Abi isa} {sig : Sig} {pre : Curry (sig.words A.ptrBits) (Mem → Prop)} {post : sig.Post A.ptrBits}
+    {wa : Bool} {st : Nat} {leak : Option (Curry (sig.words A.ptrBits) (Mem → List Nat))} {f : String} {fs : List String}
+    {s₁ s₂ : State} : (sig.contract (A.withFns (f :: fs)) pre post wa st leak).pub s₁ s₂ ↔
+      (sig.contract A pre post wa st leak).pub s₁ s₂ ∧ ∀ g ∈ f :: fs, s₁.syms g = s₂.syms g := by
+  have e : (∀ g ∈ f :: fs, isa.fnAddr s₁ g = isa.fnAddr s₂ g) ↔ ∀ g ∈ f :: fs, s₁.syms g = s₂.syms g :=
+    forall₂_congr fun g _ => symAddr_eq_iff
+  rw [← e]
+  simp only [Sig.contract, Abi.withFns]
+  generalize A.args ((sig.words A.ptrBits).map (·.bits A.ptrBits)) = o
+  cases o with
+  | none => simp
+  | some vals =>
+    cases leak with
+    | none =>
+      constructor
+      · rintro ⟨⟨hp, hs⟩, h⟩; exact ⟨⟨hp, h⟩, hs⟩
+      · rintro ⟨⟨hp, h⟩, hs⟩; exact ⟨⟨hp, hs⟩, h⟩
+    | some g =>
+      constructor
+      · rintro ⟨⟨⟨hp, hs⟩, hl⟩, h⟩; exact ⟨⟨⟨hp, hl⟩, h⟩, hs⟩
+      · rintro ⟨⟨⟨hp, hl⟩, h⟩, hs⟩; exact ⟨⟨⟨hp, hs⟩, hl⟩, h⟩
+
+/-- `Verified.stackScratchC` with the addresses of the functions `f :: fs` public. -/
+theorem Verified.stackScratchFns {c : Prog isa} {f : String} {fs : List String}
+    (h : Verified target c (Sig.scratchContract ((abi.withConsts (c₀ :: cs)).withFns (f :: fs)) sig nm e n pre post wa
+      stack leak))
+    (hcl : ScratchOnStack sig) (hN : nsaa sig = 4 * m)
+    (hloc : (locs sig).all (Loc.ok (4 * m)) = true) (hb : Fits m bytes e n)
+    (hpre : ∀ vs m₁ m₂, vs.length = (sig.words abi.ptrBits).length →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      (∀ r ∈ Sig.lists abi.ptrBits m₁ sig.params vs, ∀ a, r.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words abi.ptrBits) pre vs m₁ → Curry.apply (sig.words abi.ptrBits) pre vs m₂)
+    (hpost : ∀ vs m₁ m₂ m' r, vs.length = (sig.words abi.ptrBits).length →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words abi.ptrBits) post vs m₁ m' r →
+        Curry.apply (sig.words abi.ptrBits) post vs m₂ m' r)
+    (hpostOut : ∀ vs mm m₁ m₂ r, vs.length = (sig.words abi.ptrBits).length →
+      Curry.apply (sig.words abi.ptrBits) pre vs mm →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words abi.ptrBits) post vs mm m₁ r →
+        Curry.apply (sig.words abi.ptrBits) post vs mm m₂ r)
+    (hsat : ∃ s, (sig.contract (abi.withConsts (c₀ :: cs)) pre post wa (stack + bytes)).pre s)
+    (hl : Sig.noLists sig.params = true)
+    (hleak : Sig.LeakLocalL abi.ptrBits sig leak) :
+    Verified target (Impl.StackScratch.Arm.withStackScratch bytes m c)
+      (sig.contract ((abi.withConsts (c₀ :: cs)).withFns (f :: fs)) pre post wa (stack + bytes) leak) := by
+  obtain ⟨h₁, h₂⟩ := stackScratchP (P := fun a b => ∀ g ∈ f :: fs, a.syms g = b.syms g) h.1
+    (fun _ _ _ _ _ _ a b p => h.2.1 _ _ _ _ _ _ a b (pub_fns.mpr p))
+    (fun _ _ hp g hg => by rw [narrowC_syms, narrowC_syms]; exact hp g hg) hcl hN hloc hb hpre hpost hpostOut hl hleak
+  exact ⟨h₁, fun _ _ _ _ _ _ a b p => h₂ _ _ _ _ _ _ a b (pub_fns.mp p), hsat⟩
 
 end
 
