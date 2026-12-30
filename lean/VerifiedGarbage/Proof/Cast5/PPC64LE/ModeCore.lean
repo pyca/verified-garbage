@@ -9,6 +9,9 @@ public import VerifiedGarbage.Proof.Framework.PPC64LE.Spill
 import VerifiedGarbage.Proof.Framework.PPC64LE.Syms
 import VerifiedGarbage.Proof.Framework.PPC64LE.Step
 import VerifiedGarbage.Proof.Framework.PPC64LE.Exec
+import VerifiedGarbage.Proof.Framework.PPC64LE.CallOf
+public import VerifiedGarbage.Proof.Framework.PPC64LE.RegUpd
+import VerifiedGarbage.Proof.Framework.PPC64LE.Call
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.RegionsSub
 public import VerifiedGarbage.Proof.Framework.PPC64LE.TaintSym
@@ -90,10 +93,10 @@ the key the subkeys, read in place through `r3`, and its cipher encryption
 and the table of S-boxes (where the static `VG_CAST5_S1234` puts it, holding
 the S-boxes) are readable and apart from the regions the mode writes
 (`KeyArgs`), and from the scratch buffer (`Ready`), so nothing the mode or
-the core writes changes them. The core runs ECB's block function on its
-buffer, slot 0 (`crypt_ok`), with the modes' `r29` and `r30` in `r6` and
+the core writes changes them. The core calls a function (`cryptBody_wp`)
+that runs ECB's block function on its buffer, slot 0 (`crypt_ok`), with the modes' `r29` and `r30` in `r6` and
 `r7`, our caller's `r14`–`r28` in slots 1 to 15, and the table's address,
-255, zero and `n` in the registers the block function reads.
+255 and zero in the registers the block function reads.
 -/
 
 @[expose] public section
@@ -189,7 +192,10 @@ theorem saved_ne : ∀ p ∈ modeSaved, p.1 ≠ .r6 ∧ p.1 ≠ .r7 := by decide
 
 /-- The others are none of the registers the core writes. -/
 theorem kept_rest : ∀ r ∈ kept, r ∉ modeSaved.map Prod.fst → r ≠ .r29 → r ≠ .r30 →
-    r ∉ roundRegs ∧ r ≠ tbl ∧ r ≠ c255 ∧ r ≠ .r0 ∧ r ≠ rnd ∧ r ≠ .r6 ∧ r ≠ .r7 := by decide
+    r ∉ roundRegs ∧ r ≠ tbl ∧ r ≠ c255 ∧ r ≠ .r0 ∧ r ≠ .r6 ∧ r ≠ .r7 := by decide
+
+/-- Nor of those that the call and its arguments change. -/
+theorem kept_call : ∀ r ∈ kept, r ∉ linkRegs ∧ r ≠ tblArg ∧ r ≠ rnd := by decide
 
 /-- The block cipher as the modes see it: the cipher of the block's bytes. -/
 theorem dirCipher_bytes (up : Bool) (k : Spec.Cast5.Schedule) (n : Nat) (m : Mem) (p : Addr) :
@@ -204,10 +210,12 @@ theorem bytesAt_frame {rs : List Region} {m m' : Mem} (hf : Frame rs m m') {p : 
   exact List.map_congr_left fun i hi =>
     hf.bytes (R := ⟨p, 8⟩) hd (by show (8 : Nat) ≤ 2 ^ 64; decide) (List.mem_range.mp hi)
 
-theorem crypt_wp (up : Bool) {n : Nat} (hn : n = 12 ∨ n = 16) {s : State} {B : Addr} {ws : List Region}
-    {k : Spec.Cast5.Schedule} (hB : s.gpr sb = B) (hS : ScrIn s B (dirCore up n).total)
-    (hR : Ready s B ws k) :
-    WP isa (dirCore up n).crypt s fun s' => s'.gpr sb = B ∧ (∀ r ∈ kept, s'.gpr r = s.gpr r) ∧
+/-- The function the core calls, from its arguments: the number of rounds and
+the table's address. -/
+theorem cryptBody_wp (up : Bool) {n : Nat} (hn : n = 12 ∨ n = 16) {s : State} {B : Addr} {ws : List Region}
+    {k : Spec.Cast5.Schedule} (h4 : s.gpr rnd = BitVec.ofNat 64 n) (h8 : s.gpr tblArg = s.syms s1234Sym)
+    (hB : s.gpr sb = B) (hS : ScrIn s B (dirCore up n).total) (hR : Ready s B ws k) :
+    WP isa (cryptBody up) s fun s' => s'.gpr sb = B ∧ (∀ r ∈ kept, s'.gpr r = s.gpr r) ∧
       Ready s' B ws k ∧ Frame [coreRegion (dirCore up n) B] s.mem s'.mem ∧
       (∀ j < (dirCore up n).G, Spec.Aes.bytesAt s'.mem (blkAddr (dirCore up n) B j) (4 * (dirCore up n).bw) =
         dirCipher up k n (Spec.Aes.bytesAt s.mem (blkAddr (dirCore up n) B j) (4 * (dirCore up n).bw))) ∧
@@ -215,9 +223,8 @@ theorem crypt_wp (up : Bool) {n : Nat} (hn : n = 12 ∨ n = 16) {s : State} {B :
   have hfit : B.toNat + 176 ≤ 2 ^ 64 := hS.fit
   have hW : (⟨B, 176⟩ : Region) ∈ s.wr := hS.wr
   obtain ⟨hk, hkB, htB⟩ := hR
-  obtain hn15 : n < 2 ^ 15 := by rcases hn with rfl | rfl <;> decide
   refine VG.PPC64LE.WP.of_syms ?_
-  simp only [dirCore, modeCrypt, List.cons_append, List.nil_append]
+  simp only [dirCore, cryptBody, List.cons_append, List.nil_append]
   -- `r29`, `r30` to `r6`, `r7`.
   refine WP.seq (WP.cons exec_logic (WP.cons exec_logic ?_))
   generalize hs₂ : ((s.write .r6 (s.gpr .r29 ||| s.gpr .r29)).write .r7
@@ -240,22 +247,23 @@ theorem crypt_wp (up : Bool) {n : Nat} (hn : n = 12 ∨ n = 16) {s : State} {B :
   obtain sv : Spill.Saved B s₂.gpr modeSaved M := by rw [← hM]; exact Spill.saveMem_saved modeSaved_fits _ _ _
   obtain fM : Frame [⟨B + BitVec.ofNat 64 8, 120⟩] s.mem M := by
     rw [← hM, mem₂]; exact Spill.saveMem_frame modeSaved_lt (by decide) _ _ _
-  -- The table's address, 255, zero and the rounds.
-  refine WP.cons (exec_adrSym (by decide)) ?_
-  refine wp_li (by decide) fun s₅ u₅ => wp_li (by decide) fun s₆ u₆ => wp_li hn15 fun s₇ u₇ => wp_nil ?_
-  obtain g₇ : ∀ r, r ≠ tbl → r ≠ c255 → r ≠ .r0 → r ≠ rnd → s₇.gpr r = s₂.gpr r := fun r h1 h2 h3 h4 => by
-    rw [u₇.other r h4, u₆.other r h3, u₅.other r h2]; simp [State.write, h1]
+  -- The table's address, 255 and zero.
+  refine wp_mr fun s₅ u₅ => wp_li (by decide) fun s₆ u₆ => wp_li (by decide) fun s₇ u₇ => wp_nil ?_
+  obtain g₇ : ∀ r, r ≠ tbl → r ≠ c255 → r ≠ .r0 → s₇.gpr r = s₂.gpr r := fun r h1 h2 h3 => by
+    rw [u₇.other r h3, u₆.other r h2, u₅.other r h1]
   obtain t₇ : s₇.gpr tbl = s.syms s1234Sym := by
-    rw [u₇.other _ (by decide), u₆.other _ (by decide), u₅.other _ (by decide), ← sy₂]; simp [State.write]
-  obtain c₇ : s₇.gpr c255 = 255#64 := by rw [u₇.other _ (by decide), u₆.other _ (by decide), u₅.gpr]
-  obtain z₇ : s₇.gpr .r0 = 0 := by rw [u₇.other _ (by decide), u₆.gpr]; rfl
-  have n₇ : s₇.gpr rnd = BitVec.ofNat 64 n := u₇.gpr
-  obtain m₇ : s₇.mem = M := by rw [u₇.mem, u₆.mem, u₅.mem]; rfl
+    rw [u₇.other _ (by decide), u₆.other _ (by decide), u₅.gpr]
+    exact (g₂ _ (by decide) (by decide)).trans h8
+  obtain c₇ : s₇.gpr c255 = 255#64 := by rw [u₇.other _ (by decide), u₆.gpr]
+  obtain z₇ : s₇.gpr .r0 = 0 := by rw [u₇.gpr]; rfl
+  have n₇ : s₇.gpr rnd = BitVec.ofNat 64 n := by
+    rw [g₇ _ (by decide) (by decide) (by decide), g₂ _ (by decide) (by decide), h4]
+  obtain m₇ : s₇.mem = M := by rw [u₇.mem, u₆.mem, u₅.mem]
   obtain rd₇ : s₇.rd = s.rd := by rw [u₇.rd, u₆.rd, u₅.rd]; exact rd₂
   obtain wr₇ : s₇.wr = s.wr := by rw [u₇.wr, u₆.wr, u₅.wr]; exact wr₂
-  obtain b₇ : s₇.gpr sb = B := by rw [g₇ _ (by decide) (by decide) (by decide) (by decide), b₂]
+  obtain b₇ : s₇.gpr sb = B := by rw [g₇ _ (by decide) (by decide) (by decide), b₂]
   obtain r3₇ : s₇.gpr .r3 = s.gpr .r3 := by
-    rw [g₇ _ (by decide) (by decide) (by decide) (by decide), g₂ _ (by decide) (by decide)]
+    rw [g₇ _ (by decide) (by decide) (by decide), g₂ _ (by decide) (by decide)]
   -- Nothing the saves wrote is the subkeys, the table or the block.
   obtain hkM : ∀ r ∈ [(⟨B + BitVec.ofNat 64 8, 120⟩ : Region)], (keyR s).Disjoint r := fun r hr => by
     simp only [List.mem_singleton] at hr; subst hr
@@ -319,17 +327,17 @@ theorem crypt_wp (up : Bool) {n : Nat} (hn : n = 12 ∨ n = 16) {s : State} {B :
     by_cases h29 : r = .r29
     · subst h29
       rw [e₂.other _ (by decide), e₁.gpr, R.other _ (by decide), gv _ (by decide),
-        g₇ _ (by decide) (by decide) (by decide) (by decide), r6₂]
+        g₇ _ (by decide) (by decide) (by decide), r6₂]
     by_cases h30 : r = .r30
     · subst h30
       rw [e₂.gpr, e₁.other _ (by decide), R.other _ (by decide), gv _ (by decide),
-        g₇ _ (by decide) (by decide) (by decide) (by decide), r7₂]
+        g₇ _ (by decide) (by decide) (by decide), r7₂]
     rw [gw r h29 h30]
     by_cases hs : r ∈ modeSaved.map Prod.fst
     · obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hs
       rw [R.gpr p hp, g₂ _ (saved_ne p hp).1 (saved_ne p hp).2]
-    · obtain ⟨hr1, hr2, hr3, hr4, hr5, hr6, hr7⟩ := kept_rest r hr hs h29 h30
-      rw [R.other r hs, gv r hr1, g₇ r hr2 hr3 hr4 hr5, g₂ r hr6 hr7]
+    · obtain ⟨hr1, hr2, hr3, hr4, hr6, hr7⟩ := kept_rest r hr hs h29 h30
+      rw [R.other r hs, gv r hr1, g₇ r hr2 hr3 hr4, g₂ r hr6 hr7]
   · -- The block.
     obtain rfl : j = 0 := by simpa using hj
     obtain ea : blkAddr (dirCore up n) B 0 = B := by simp [blkAddr, slotA, dirCore]
@@ -341,6 +349,43 @@ theorem crypt_wp (up : Bool) {n : Nat} (hn : n = 12 ∨ n = 16) {s : State} {B :
     obtain hkk : Spec.Cast5.scheduleAt M (s.gpr .r3) = k := by rw [scheduleAt_frame fM hkM, hk.sched]
     rw [ea, show 4 * 2 = 8 from rfl, memF, Proof.Cast5.bytesAt_eq, hv.blk, m₇, dirCipher_bytes, hkk,
       ← ofFn_bytesAt M B, hb, ofFn_bytesAt]
+
+theorem cryptBody_lrSafe (up : Bool) : lrSafe (cryptBody up) = true := by
+  cases up <;> decide
+
+theorem crypt_wp (up : Bool) {n : Nat} (hn : n = 12 ∨ n = 16) {s : State} {B : Addr} {ws : List Region}
+    {k : Spec.Cast5.Schedule} (hB : s.gpr sb = B) (hS : ScrIn s B (dirCore up n).total)
+    (hR : Ready s B ws k) :
+    WP isa (dirCore up n).crypt s fun s' => s'.gpr sb = B ∧ (∀ r ∈ kept, s'.gpr r = s.gpr r) ∧
+      Ready s' B ws k ∧ Frame [coreRegion (dirCore up n) B] s.mem s'.mem ∧
+      (∀ j < (dirCore up n).G, Spec.Aes.bytesAt s'.mem (blkAddr (dirCore up n) B j) (4 * (dirCore up n).bw) =
+        dirCipher up k n (Spec.Aes.bytesAt s.mem (blkAddr (dirCore up n) B j) (4 * (dirCore up n).bw))) ∧
+      s'.rd = s.rd ∧ s'.wr = s.wr := by
+  obtain hn15 : n < 2 ^ 15 := by rcases hn with rfl | rfl <;> decide
+  refine WP.seq (WP.cons (exec_adrSym (by decide)) (WP.cons (exec_li hn15) ?_))
+  generalize hs₁ : State.write _ rnd _ = s₁
+  have u₁ : Upd _ s₁ rnd (BitVec.ofNat 64 n) := hs₁ ▸ Upd.write _ _ _
+  have sy₁ : s₁.syms = s.syms := by rw [← hs₁]; rfl
+  refine wp_nil ?_
+  refine WP.callSafe (cryptBody_lrSafe up) ?_
+  obtain g : ∀ r, r ∉ linkRegs → r ≠ tblArg → r ≠ rnd → s₁.callEntry.gpr r = s.gpr r := fun r h1 h2 h3 => by
+    rw [State.callEntry_gpr _ h1, u₁.other r h3]; simp [State.write, h2]
+  obtain m : s₁.callEntry.mem = s.mem := u₁.mem
+  obtain rd : s₁.callEntry.rd = s.rd := u₁.rd
+  obtain wr : s₁.callEntry.wr = s.wr := u₁.wr
+  have sy : s₁.callEntry.syms = s.syms := sy₁
+  obtain b : s₁.callEntry.gpr sb = B := (g _ (by decide) (by decide) (by decide)).trans hB
+  obtain r3 : s₁.callEntry.gpr .r3 = s.gpr .r3 := g _ (by decide) (by decide) (by decide)
+  obtain R : Ready s₁.callEntry B ws k :=
+    ⟨hR.args.congr r3 rd wr sy (fs := []) (m ▸ Frame.refl _ _) (by simp) (by simp),
+      by rw [keyR, r3]; exact hR.keyScr, by rw [tblR, sy]; exact hR.tblScr⟩
+  refine WP.mono (cryptBody_wp up hn
+      (by rw [State.callEntry_gpr _ (by decide)]; exact u₁.gpr)
+      (by rw [State.callEntry_gpr _ (by decide), u₁.other _ (by decide), sy]; simp [State.write]) b
+      ⟨wr ▸ hS.wr, hS.fit⟩ R)
+    fun s' ⟨h1, h2, h3, h4, h5, h6, h7⟩ => ⟨h1, fun r hr => ?_, h3, m ▸ h4, m ▸ h5, h6.trans rd, h7.trans wr⟩
+  obtain ⟨a, c, d⟩ := kept_call r hr
+  exact (h2 r hr).trans (g r a c d)
 
 /-- CAST5's core with `n` rounds, in the direction `up`, meets what the modes need. -/
 def dirCoreSpec (up : Bool) (n : Nat) (hn : n = 12 ∨ n = 16) : CoreSpec (dirCore up n) where

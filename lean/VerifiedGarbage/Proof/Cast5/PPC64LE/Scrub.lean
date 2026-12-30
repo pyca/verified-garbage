@@ -20,6 +20,7 @@ import VerifiedGarbage.Proof.Aes.ScrubLocal
 import VerifiedGarbage.Proof.Cast5.ModeScratch
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.Framework.PPC64LE.FramedScrub
 
 /-!
 # CAST5 on PPC64LE, without secret residue
@@ -29,7 +30,8 @@ Key expansion and ECB, which have no frames, are followed by
 stack for them. The CBC, CFB64 and OFB functions zero their whole frame
 themselves before they release it (`withStackScratchWiped`), and have no
 frames of their own inside it, so they need only the clearing of the volatile
-registers they write after them (`PPC64LE.Scrub.verifiedScrubbedWiped`). Their
+registers they write after them, in a frame with a frame record, since they
+call the block function (`PPC64LE.Scrub.framedScrubbedWiped`). Their
 postconditions read the memory on return only within their buffers, as
 x86-64's proofs show (`Proof/Cast5/X86_64/Scrub.lean`).
 -/
@@ -252,99 +254,107 @@ theorem ecbDecrypt_scrubbed :
 time and returns without secret residue. -/
 theorem cbcEncryptChained_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Cast5.PPC64LE.Fn.cbcEncryptChained
-      (Spec.Cast5.cbcEncryptChainedContract (PPC64LE.abi.withConsts Impl.Cast5.ecbConsts) 208) 0 :=
-  verifiedScrubbedWiped (api := Spec.Cast5.cbcEncryptChainedApi) {
+      (Spec.Cast5.cbcEncryptChainedContract (PPC64LE.abi.withConsts Impl.Cast5.ecbConsts) (208 + 56)) 0 :=
+  framedScrubbedWiped (api := Spec.Cast5.cbcEncryptChainedApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 208 .r8 22 Impl.Cast5.PPC64LE.cbcEncryptChained
       verified := Proof.Cast5.cbcEncryptChained_keyed Proof.Cast5.PPC64LE.Modes.cbcEncryptChained_framed }
     208 .r8 22 Impl.Cast5.PPC64LE.cbcEncryptChained
     ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16], []⟩ rfl (cbcEncryptOut _) (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat [0, 16])
 
 /-- `vg_cast5_cbc_decrypt_chained` as emitted
 (`Impl.Cast5.PPC64LE.Fn.cbcDecryptChained`) meets its contract in constant
 time and returns without secret residue. -/
 theorem cbcDecryptChained_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Cast5.PPC64LE.Fn.cbcDecryptChained
-      (Spec.Cast5.cbcDecryptChainedContract (PPC64LE.abi.withConsts Impl.Cast5.ecbConsts) 208) 0 :=
-  verifiedScrubbedWiped (api := Spec.Cast5.cbcDecryptChainedApi) {
+      (Spec.Cast5.cbcDecryptChainedContract (PPC64LE.abi.withConsts Impl.Cast5.ecbConsts) (208 + 56)) 0 :=
+  framedScrubbedWiped (api := Spec.Cast5.cbcDecryptChainedApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 208 .r8 22 Impl.Cast5.PPC64LE.cbcDecryptChained
       verified := Proof.Cast5.cbcDecryptChained_keyed Proof.Cast5.PPC64LE.Modes.cbcDecryptChained_framed }
     208 .r8 22 Impl.Cast5.PPC64LE.cbcDecryptChained
     ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16], []⟩ rfl (cbcDecryptOut _) (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat [0, 16])
 
 /-- `vg_cast5_cfb64_encrypt` as emitted (`Impl.Cast5.PPC64LE.Fn.cfbEncrypt`) meets
 its contract in constant time and returns without secret residue. -/
 theorem cfbEncrypt_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Cast5.PPC64LE.Fn.cfbEncrypt
-      (Spec.Cast5.cfbEncryptContract (PPC64LE.abi.withConsts Impl.Cast5.ecbConsts) 208) 0 :=
-  verifiedScrubbedWiped (api := Spec.Cast5.cfbEncryptApi) {
+      (Spec.Cast5.cfbEncryptContract (PPC64LE.abi.withConsts Impl.Cast5.ecbConsts) (208 + 56)) 0 :=
+  framedScrubbedWiped (api := Spec.Cast5.cfbEncryptApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 208 .r8 22 Impl.Cast5.PPC64LE.cfbEncrypt
       verified := Proof.Cast5.cfbEncrypt_keyed Proof.Cast5.PPC64LE.Modes.cfbEncrypt_framed }
     208 .r8 22 Impl.Cast5.PPC64LE.cfbEncrypt
     ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16], []⟩ rfl (cfbEncryptOut _) (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat [0, 16])
 
 /-- `vg_cast5_cfb64_decrypt` as emitted (`Impl.Cast5.PPC64LE.Fn.cfbDecrypt`) meets
 its contract in constant time and returns without secret residue. -/
 theorem cfbDecrypt_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Cast5.PPC64LE.Fn.cfbDecrypt
-      (Spec.Cast5.cfbDecryptContract (PPC64LE.abi.withConsts Impl.Cast5.ecbConsts) 208) 0 :=
-  verifiedScrubbedWiped (api := Spec.Cast5.cfbDecryptApi) {
+      (Spec.Cast5.cfbDecryptContract (PPC64LE.abi.withConsts Impl.Cast5.ecbConsts) (208 + 56)) 0 :=
+  framedScrubbedWiped (api := Spec.Cast5.cfbDecryptApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 208 .r8 22 Impl.Cast5.PPC64LE.cfbDecrypt
       verified := Proof.Cast5.cfbDecrypt_keyed Proof.Cast5.PPC64LE.Modes.cfbDecrypt_framed }
     208 .r8 22 Impl.Cast5.PPC64LE.cfbDecrypt
     ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16], []⟩ rfl (cfbDecryptOut _) (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat [0, 16])
 
 /-- `vg_cast5_cfb64_encrypt_final` as emitted
 (`Impl.Cast5.PPC64LE.Fn.cfbEncryptFinal`) meets its contract in constant time
 and returns without secret residue. -/
 theorem cfbEncryptFinal_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Cast5.PPC64LE.Fn.cfbEncryptFinal
-      (Spec.Cast5.cfbEncryptFinalContract (PPC64LE.abi.withConsts Impl.Cast5.ecbConsts) 208) 0 :=
-  verifiedScrubbedWiped (api := Spec.Cast5.cfbEncryptFinalApi) {
+      (Spec.Cast5.cfbEncryptFinalContract (PPC64LE.abi.withConsts Impl.Cast5.ecbConsts) (208 + 56)) 0 :=
+  framedScrubbedWiped (api := Spec.Cast5.cfbEncryptFinalApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 208 .r8 22 Impl.Cast5.PPC64LE.cfbEncryptFinal
       verified := Proof.Cast5.cfbEncryptFinal_keyed Proof.Cast5.PPC64LE.FbFinal.cfbEncryptFinal_framed }
     208 .r8 22 Impl.Cast5.PPC64LE.cfbEncryptFinal
     ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16], []⟩ rfl (cfbEncryptFinalOut _) (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat [0, 16])
 
 /-- `vg_cast5_cfb64_decrypt_final` as emitted
 (`Impl.Cast5.PPC64LE.Fn.cfbDecryptFinal`) meets its contract in constant time
 and returns without secret residue. -/
 theorem cfbDecryptFinal_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Cast5.PPC64LE.Fn.cfbDecryptFinal
-      (Spec.Cast5.cfbDecryptFinalContract (PPC64LE.abi.withConsts Impl.Cast5.ecbConsts) 208) 0 :=
-  verifiedScrubbedWiped (api := Spec.Cast5.cfbDecryptFinalApi) {
+      (Spec.Cast5.cfbDecryptFinalContract (PPC64LE.abi.withConsts Impl.Cast5.ecbConsts) (208 + 56)) 0 :=
+  framedScrubbedWiped (api := Spec.Cast5.cfbDecryptFinalApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 208 .r8 22 Impl.Cast5.PPC64LE.cfbDecryptFinal
       verified := Proof.Cast5.cfbDecryptFinal_keyed Proof.Cast5.PPC64LE.FbFinal.cfbDecryptFinal_framed }
     208 .r8 22 Impl.Cast5.PPC64LE.cfbDecryptFinal
     ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16], []⟩ rfl (cfbDecryptFinalOut _) (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat [0, 16])
 
 /-- `vg_cast5_ofb` as emitted (`Impl.Cast5.PPC64LE.Fn.ofb`) meets its contract in
 constant time and returns without secret residue. -/
 theorem ofb_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Cast5.PPC64LE.Fn.ofb
-      (Spec.Cast5.ofbContract (PPC64LE.abi.withConsts Impl.Cast5.ecbConsts) 208) 0 :=
-  verifiedScrubbedWiped (api := Spec.Cast5.ofbApi) {
+      (Spec.Cast5.ofbContract (PPC64LE.abi.withConsts Impl.Cast5.ecbConsts) (208 + 56)) 0 :=
+  framedScrubbedWiped (api := Spec.Cast5.ofbApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 208 .r8 22 Impl.Cast5.PPC64LE.ofb
       verified := Proof.Cast5.ofb_keyed Proof.Cast5.PPC64LE.Modes.ofb_framed }
     208 .r8 22 Impl.Cast5.PPC64LE.ofb
     ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16], []⟩ rfl (ofbOut _) (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat [0, 16])
 
 /-- `vg_cast5_ofb_final` as emitted (`Impl.Cast5.PPC64LE.Fn.ofbFinal`) meets its
 contract in constant time and returns without secret residue. -/
 theorem ofbFinal_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Cast5.PPC64LE.Fn.ofbFinal
-      (Spec.Cast5.ofbFinalContract (PPC64LE.abi.withConsts Impl.Cast5.ecbConsts) 208) 0 :=
-  verifiedScrubbedWiped (api := Spec.Cast5.ofbFinalApi) {
+      (Spec.Cast5.ofbFinalContract (PPC64LE.abi.withConsts Impl.Cast5.ecbConsts) (208 + 56)) 0 :=
+  framedScrubbedWiped (api := Spec.Cast5.ofbFinalApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 208 .r8 22 Impl.Cast5.PPC64LE.ofbFinal
       verified := Proof.Cast5.ofbFinal_keyed Proof.Cast5.PPC64LE.FbFinal.ofbFinal_framed }
     208 .r8 22 Impl.Cast5.PPC64LE.ofbFinal
     ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16], []⟩ rfl (ofbFinalOut _) (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat [0, 16])
 
 end VG.Proof.Cast5.PPC64LE.Scrub
