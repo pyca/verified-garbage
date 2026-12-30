@@ -95,6 +95,54 @@ pub fn bench(c: &mut Criterion) {
         });
     }
     g.finish();
+    #[cfg(target_arch = "x86_64")]
+    proto(c);
+}
+
+#[cfg(target_arch = "x86_64")]
+core::arch::global_asm!(include_str!("scrypt_proto.s"));
+
+#[cfg(target_arch = "x86_64")]
+type F = unsafe extern "C" fn(*const u8, u64, *mut u8, u64, *mut u8);
+
+#[cfg(target_arch = "x86_64")]
+unsafe extern "C" {
+    fn vgps_sse2_old(b: *const u8, r: u64, y: *mut u8, ry: u64, s: *mut u8);
+    fn vgps_sse2_new(b: *const u8, r: u64, y: *mut u8, ry: u64, s: *mut u8);
+    fn vgps_sse2_two(b: *const u8, r: u64, y: *mut u8, ry: u64, s: *mut u8);
+    fn vgps_sse2_early(b: *const u8, r: u64, y: *mut u8, ry: u64, s: *mut u8);
+    fn vgps_sse2_align(b: *const u8, r: u64, y: *mut u8, ry: u64, s: *mut u8);
+    fn vgps_scalar_old(b: *const u8, r: u64, y: *mut u8, ry: u64, s: *mut u8);
+    fn vgps_scalar_new(b: *const u8, r: u64, y: *mut u8, ry: u64, s: *mut u8);
+    fn vgps_scalar_two(b: *const u8, r: u64, y: *mut u8, ry: u64, s: *mut u8);
+}
+
+#[cfg(target_arch = "x86_64")]
+fn proto(c: &mut Criterion) {
+    use criterion::BenchmarkId;
+    let fs: [(&str, F); 8] = [
+        ("sse2_old", vgps_sse2_old),
+        ("sse2_new", vgps_sse2_new),
+        ("sse2_two", vgps_sse2_two),
+        ("sse2_early", vgps_sse2_early),
+        ("sse2_align", vgps_sse2_align),
+        ("scalar_old", vgps_scalar_old),
+        ("scalar_new", vgps_scalar_new),
+        ("scalar_two", vgps_scalar_two),
+    ];
+    let mut a = [0x5a_u8; 1024];
+    let mut y = [0u8; 1024];
+    let mut s = [0u64; 32];
+    for (name, f) in fs {
+        let mut g = c.benchmark_group(format!("proto-{name}"));
+        g.bench_function(BenchmarkId::new("verified-garbage", 1024), |b| {
+            b.iter(|| unsafe {
+                f(a.as_ptr(), 8, y.as_mut_ptr(), 8, s.as_mut_ptr().cast());
+                f(y.as_ptr(), 8, a.as_mut_ptr(), 8, s.as_mut_ptr().cast());
+            })
+        });
+        g.finish();
+    }
 }
 
 #[cfg(not(any(
