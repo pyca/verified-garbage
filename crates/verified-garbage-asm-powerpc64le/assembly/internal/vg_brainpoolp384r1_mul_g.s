@@ -9,6 +9,176 @@ vg_brainpoolp384r1_mul_g:
 	mflr %r0
 	std %r0, 4104(%r3)
 	std %r30, 4112(%r3)
+	li %r11, 0
+	std %r11, 928(%r3)
+	addi %r4, %r3, 1504
+	addi %r7, %r3, 112
+	ld %r11, 880(%r3)
+	ld %r12, 0(%r7)
+	subfc %r11, %r12, %r11
+	std %r11, 160(%r3)
+	ld %r11, 888(%r3)
+	ld %r12, 8(%r7)
+	subfe %r11, %r12, %r11
+	std %r11, 168(%r3)
+	ld %r11, 896(%r3)
+	ld %r12, 16(%r7)
+	subfe %r11, %r12, %r11
+	std %r11, 176(%r3)
+	ld %r11, 904(%r3)
+	ld %r12, 24(%r7)
+	subfe %r11, %r12, %r11
+	std %r11, 184(%r3)
+	ld %r11, 912(%r3)
+	ld %r12, 32(%r7)
+	subfe %r11, %r12, %r11
+	std %r11, 192(%r3)
+	ld %r11, 920(%r3)
+	ld %r12, 40(%r7)
+	subfe %r11, %r12, %r11
+	std %r11, 200(%r3)
+	ld %r11, 928(%r3)
+	addze %r10, %r11
+	li %r11, 0
+	subf %r10, %r10, %r11
+	ld %r11, 880(%r3)
+	ld %r12, 160(%r3)
+	xor %r12, %r12, %r11
+	and %r12, %r12, %r10
+	xor %r11, %r11, %r12
+	std %r11, 0(%r4)
+	ld %r11, 888(%r3)
+	ld %r12, 168(%r3)
+	xor %r12, %r12, %r11
+	and %r12, %r12, %r10
+	xor %r11, %r11, %r12
+	std %r11, 8(%r4)
+	ld %r11, 896(%r3)
+	ld %r12, 176(%r3)
+	xor %r12, %r12, %r11
+	and %r12, %r12, %r10
+	xor %r11, %r11, %r12
+	std %r11, 16(%r4)
+	ld %r11, 904(%r3)
+	ld %r12, 184(%r3)
+	xor %r12, %r12, %r11
+	and %r12, %r12, %r10
+	xor %r11, %r11, %r12
+	std %r11, 24(%r4)
+	ld %r11, 912(%r3)
+	ld %r12, 192(%r3)
+	xor %r12, %r12, %r11
+	and %r12, %r12, %r10
+	xor %r11, %r11, %r12
+	std %r11, 32(%r4)
+	ld %r11, 920(%r3)
+	ld %r12, 200(%r3)
+	xor %r12, %r12, %r11
+	and %r12, %r12, %r10
+	xor %r11, %r11, %r12
+	std %r11, 40(%r4)
+	lis %r11, -29827
+	ori %r11, %r11, 52557
+	stw %r11, 880(%r3)
+	lis %r11, -7621
+	ori %r11, %r11, 59134
+	stw %r11, 884(%r3)
+	lis %r11, 19008
+	ori %r11, %r11, 7799
+	stw %r11, 888(%r3)
+	lis %r11, 6242
+	ori %r11, %r11, 42152
+	stw %r11, 892(%r3)
+	lis %r11, -22019
+	ori %r11, %r11, 60716
+	stw %r11, 896(%r3)
+	lis %r11, 28788
+	ori %r11, %r11, 51401
+	stw %r11, 900(%r3)
+	lis %r11, 2389
+	ori %r11, %r11, 54438
+	stw %r11, 904(%r3)
+	lis %r11, 30056
+	ori %r11, %r11, 18299
+	stw %r11, 908(%r3)
+	lis %r11, -10356
+	ori %r11, %r11, 57104
+	stw %r11, 912(%r3)
+	lis %r11, -1967
+	ori %r11, %r11, 18496
+	stw %r11, 916(%r3)
+	lis %r11, -20893
+	ori %r11, %r11, 51563
+	stw %r11, 920(%r3)
+	lis %r11, 14755
+	ori %r11, %r11, 28862
+	stw %r11, 924(%r3)
+	lis %r11, 0
+	ori %r11, %r11, 0
+	stw %r11, 928(%r3)
+	lis %r11, 0
+	ori %r11, %r11, 0
+	stw %r11, 932(%r3)
+	ld %r11, 1504(%r3)
+	ld %r12, 880(%r3)
+	addc %r11, %r11, %r12
+	std %r11, 1456(%r3)
+	ld %r11, 1512(%r3)
+	ld %r12, 888(%r3)
+	adde %r11, %r11, %r12
+	std %r11, 1464(%r3)
+	ld %r11, 1520(%r3)
+	ld %r12, 896(%r3)
+	adde %r11, %r11, %r12
+	std %r11, 1472(%r3)
+	ld %r11, 1528(%r3)
+	ld %r12, 904(%r3)
+	adde %r11, %r11, %r12
+	std %r11, 1480(%r3)
+	ld %r11, 1536(%r3)
+	ld %r12, 912(%r3)
+	adde %r11, %r11, %r12
+	std %r11, 1488(%r3)
+	ld %r11, 1544(%r3)
+	ld %r12, 920(%r3)
+	adde %r11, %r11, %r12
+	std %r11, 1496(%r3)
+	ld %r11, 928(%r3)
+	addze %r11, %r11
+	std %r11, 1504(%r3)
+	li %r31, 56
+20:
+	addi %r31, %r31, -1
+	add %r4, %r3, %r31
+	lbz %r4, 1456(%r4)
+	rldicr %r5, %r31, 3, 60
+	add %r5, %r3, %r5
+	li %r7, 1
+	and %r6, %r4, %r7
+	stb %r6, 880(%r5)
+	rldicl %r6, %r4, 63, 1
+	and %r6, %r6, %r7
+	stb %r6, 881(%r5)
+	rldicl %r6, %r4, 62, 2
+	and %r6, %r6, %r7
+	stb %r6, 882(%r5)
+	rldicl %r6, %r4, 61, 3
+	and %r6, %r6, %r7
+	stb %r6, 883(%r5)
+	rldicl %r6, %r4, 60, 4
+	and %r6, %r6, %r7
+	stb %r6, 884(%r5)
+	rldicl %r6, %r4, 59, 5
+	and %r6, %r6, %r7
+	stb %r6, 885(%r5)
+	rldicl %r6, %r4, 58, 6
+	and %r6, %r6, %r7
+	stb %r6, 886(%r5)
+	rldicl %r6, %r4, 57, 7
+	and %r6, %r6, %r7
+	stb %r6, 887(%r5)
+	cmpldi %cr0, %r31, 0
+	bne %cr0, 20b
 	ld %r4, 448(%r3)
 	std %r4, 3120(%r3)
 	ld %r4, 456(%r3)
@@ -69,36 +239,36 @@ vg_brainpoolp384r1_mul_g:
 	std %r4, 3344(%r3)
 	ld %r4, 440(%r3)
 	std %r4, 3352(%r3)
-	li %r30, 2
-20:
-	addi %r6, %r30, -2
-	cmpldi %cr0, %r6, 0
-	beq %cr0, 21f
-	bl {vg_brainpoolp384r1_point_zdbla}
+	li %r30, 4
 21:
+	addi %r6, %r30, -4
+	cmpldi %cr0, %r6, 0
+	beq %cr0, 22f
+	bl {vg_brainpoolp384r1_point_zdbla}
+22:
 	li %r31, 0
-	li %r12, 31
-	li %r4, 12
+	li %r12, 15
+	li %r4, 24
 	mulld %r4, %r4, %r31
 	add %r4, %r3, %r4
 	add %r4, %r4, %r30
 	li %r9, 0
 	add %r9, %r9, %r9
-	lbz %r5, 1259(%r4)
-	add %r9, %r9, %r5
-	add %r9, %r9, %r9
-	lbz %r5, 1257(%r4)
-	add %r9, %r9, %r5
-	add %r9, %r9, %r9
 	lbz %r5, 1255(%r4)
-	add %r9, %r9, %r5
-	add %r9, %r9, %r9
-	lbz %r5, 1253(%r4)
 	add %r9, %r9, %r5
 	add %r9, %r9, %r9
 	lbz %r5, 1251(%r4)
 	add %r9, %r9, %r5
-	lbz %r10, 1261(%r4)
+	add %r9, %r9, %r9
+	lbz %r5, 1247(%r4)
+	add %r9, %r9, %r5
+	add %r9, %r9, %r9
+	lbz %r5, 1243(%r4)
+	add %r9, %r9, %r5
+	add %r9, %r9, %r9
+	lbz %r5, 1239(%r4)
+	add %r9, %r9, %r5
+	lbz %r10, 1259(%r4)
 	addi %r10, %r10, -1
 	rldicl %r10, %r10, 5, 59
 	xor %r9, %r9, %r10
@@ -118,7 +288,7 @@ vg_brainpoolp384r1_mul_g:
 	vxor %v4, %v4, %v4
 	vxor %v5, %v5, %v5
 	li %r7, 1
-22:
+23:
 	xor %r10, %r9, %r7
 	addi %r10, %r10, -1
 	rldicl %r10, %r10, 1, 63
@@ -147,7 +317,7 @@ vg_brainpoolp384r1_mul_g:
 	addi %r7, %r7, 1
 	addi %r6, %r7, -33
 	cmpldi %cr0, %r6, 0
-	bne %cr0, 22b
+	bne %cr0, 23b
 	li %r4, 3120
 	stxvd2x 32, %r3, %r4
 	li %r4, 3136
@@ -278,11 +448,11 @@ vg_brainpoolp384r1_mul_g:
 	li %r5, 208
 	li %r6, 3168
 	bl {vg_brainpoolp384r1_sub_mod_p}
-	li %r4, 12
+	li %r4, 24
 	mulld %r4, %r4, %r31
 	add %r4, %r3, %r4
 	add %r4, %r4, %r30
-	lbz %r4, 1261(%r4)
+	lbz %r4, 1259(%r4)
 	addi %r10, %r4, -1
 	ld %r4, 3168(%r3)
 	ld %r5, 1456(%r3)
@@ -320,12 +490,12 @@ vg_brainpoolp384r1_mul_g:
 	and %r5, %r5, %r10
 	xor %r4, %r4, %r5
 	std %r4, 3208(%r3)
-	addi %r6, %r30, -2
+	addi %r6, %r30, -4
 	cmpldi %cr0, %r6, 0
-	beq %cr0, 23f
+	beq %cr0, 24f
 	bl {vg_brainpoolp384r1_point_zmadd}
-	b 24f
-23:
+	b 25f
+24:
 	ld %r4, 3120(%r3)
 	std %r4, 2976(%r3)
 	ld %r4, 3128(%r3)
@@ -374,31 +544,31 @@ vg_brainpoolp384r1_mul_g:
 	std %r4, 2960(%r3)
 	ld %r4, 3256(%r3)
 	std %r4, 2968(%r3)
-24:
-	li %r31, 31
 25:
+	li %r31, 15
+26:
 	addi %r31, %r31, -1
-	li %r4, 12
+	li %r4, 24
 	mulld %r4, %r4, %r31
 	add %r4, %r3, %r4
 	add %r4, %r4, %r30
 	li %r9, 0
 	add %r9, %r9, %r9
-	lbz %r5, 887(%r4)
+	lbz %r5, 895(%r4)
 	add %r9, %r9, %r5
 	add %r9, %r9, %r9
-	lbz %r5, 885(%r4)
+	lbz %r5, 891(%r4)
+	add %r9, %r9, %r5
+	add %r9, %r9, %r9
+	lbz %r5, 887(%r4)
 	add %r9, %r9, %r5
 	add %r9, %r9, %r9
 	lbz %r5, 883(%r4)
 	add %r9, %r9, %r5
 	add %r9, %r9, %r9
-	lbz %r5, 881(%r4)
-	add %r9, %r9, %r5
-	add %r9, %r9, %r9
 	lbz %r5, 879(%r4)
 	add %r9, %r9, %r5
-	lbz %r10, 889(%r4)
+	lbz %r10, 899(%r4)
 	addi %r10, %r10, -1
 	rldicl %r10, %r10, 5, 59
 	xor %r9, %r9, %r10
@@ -418,7 +588,7 @@ vg_brainpoolp384r1_mul_g:
 	vxor %v4, %v4, %v4
 	vxor %v5, %v5, %v5
 	li %r7, 1
-26:
+27:
 	xor %r10, %r9, %r7
 	addi %r10, %r10, -1
 	rldicl %r10, %r10, 1, 63
@@ -447,7 +617,7 @@ vg_brainpoolp384r1_mul_g:
 	addi %r7, %r7, 1
 	addi %r6, %r7, -33
 	cmpldi %cr0, %r6, 0
-	bne %cr0, 26b
+	bne %cr0, 27b
 	li %r4, 3120
 	stxvd2x 32, %r3, %r4
 	li %r4, 3136
@@ -578,11 +748,11 @@ vg_brainpoolp384r1_mul_g:
 	li %r5, 208
 	li %r6, 3168
 	bl {vg_brainpoolp384r1_sub_mod_p}
-	li %r4, 12
+	li %r4, 24
 	mulld %r4, %r4, %r31
 	add %r4, %r3, %r4
 	add %r4, %r4, %r30
-	lbz %r4, 889(%r4)
+	lbz %r4, 899(%r4)
 	addi %r10, %r4, -1
 	ld %r4, 3168(%r3)
 	ld %r5, 1456(%r3)
@@ -622,10 +792,10 @@ vg_brainpoolp384r1_mul_g:
 	std %r4, 3208(%r3)
 	bl {vg_brainpoolp384r1_point_zmadd}
 	cmpldi %cr0, %r31, 0
-	bne %cr0, 25b
+	bne %cr0, 26b
 	addi %r30, %r30, -1
 	cmpldi %cr0, %r30, 0
-	bne %cr0, 20b
+	bne %cr0, 21b
 	bl {vg_brainpoolp384r1_point_ztoh}
 	ld %r4, 2976(%r3)
 	std %r4, 736(%r3)

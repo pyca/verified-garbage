@@ -1,12 +1,12 @@
 module
 
-public import VerifiedGarbage.Proof.Weierstrass.PPC64LE.TCombS
-public import VerifiedGarbage.Proof.Ecdsa.PPC64LE.MulGS
+public import VerifiedGarbage.Proof.Weierstrass.PPC64LE.TCombT
+public import VerifiedGarbage.Proof.Ecdsa.PPC64LE.MulGT
 public import VerifiedGarbage.Impl.Ecdsa.BrainpoolP256r1.PPC64LEComb
 public import VerifiedGarbage.Proof.Ecdsa.PPC64LE.LadPow
 public import VerifiedGarbage.Proof.Ecdsa.PPC64LE.Stages
 import VerifiedGarbage.Proof.Ecdsa.PPC64LE.BrainpoolP256r1
-public import VerifiedGarbage.Proof.BrainpoolP256r1.HComb2
+public import VerifiedGarbage.Proof.BrainpoolP256r1.HCombT
 import VerifiedGarbage.Proof.BrainpoolP256r1.Prime
 import VerifiedGarbage.Proof.Weierstrass.TCombWords
 import VerifiedGarbage.Proof.Weierstrass.Env
@@ -14,7 +14,7 @@ import VerifiedGarbage.Proof.Weierstrass.BytesLen
 public import VerifiedGarbage.Proof.Framework.ConstMem
 
 /-!
-# brainpoolp256r1's Hamburg comb of one accumulator on PPC64LE
+# brainpoolp256r1's Hamburg comb with a top comb on PPC64LE
 
 The configuration the comb's proof takes (on the signature's layout: the
 ladder's `R`, `a` and `3b`, zero at `ZERO`, `-y` in `ACC`, the bits of `B` in
@@ -31,7 +31,7 @@ namespace VG.Proof.BrainpoolP256r1.PPC64LE
 open VG VG.PPC64LE VG.Impl.Weierstrass VG.Impl.Weierstrass.PPC64LE VG.Impl.Ecdsa.PPC64LE VG.Impl.BrainpoolP256r1
 open VG.Proof.Mont VG.Proof.Weierstrass VG.Proof.Weierstrass.PPC64LE VG.Proof.Weierstrass.PPC64LE.Point
   VG.Proof.Weierstrass.PPC64LE.TComb VG.Proof.Weierstrass.PPC64LE.TCombH VG.Proof.Ecdsa.PPC64LE
-  VG.Proof.Weierstrass.PPC64LE.Mont VG.Proof.Weierstrass.PPC64LE.TCombS
+  VG.Proof.Weierstrass.PPC64LE.Mont VG.Proof.Weierstrass.PPC64LE.TCombT
 open Spec.Weierstrass
 
 theorem comb_layout : Layout brainpoolp256r1Comb where
@@ -42,7 +42,7 @@ theorem comb_layout : Layout brainpoolp256r1Comb where
   zeroApart := by decide
   qAt := rfl
 
-theorem comb_layoutT : Layout (brainpoolp256r1Comb.topK 2) where
+theorem comb_layoutT : Layout (brainpoolp256r1Comb.topK 4) where
   point := ladPtLay brainpoolp256r1_ok (by decide) (by decide) (gx := GX) (gy := GY) (by decide) (by decide)
   low := by decide
   al := by decide
@@ -50,15 +50,14 @@ theorem comb_layoutT : Layout (brainpoolp256r1Comb.topK 2) where
   zeroApart := by decide
   qAt := rfl
 
-theorem comb_spec : Proof.BrainpoolP256r1.hcomb2Spec = sSpec 6 21 2 := by decide
-
 theorem comb_rows (hC : Law Spec.BrainpoolP256r1.curve) :
-    GRows Spec.BrainpoolP256r1.curve (ptN Spec.BrainpoolP256r1.curve Proof.BrainpoolP256r1.hcomb2P) (sSpec 6 21 2) hcomb2 := by
-  rw [← comb_spec]; exact Proof.BrainpoolP256r1.hcomb2Rows hC
+    HambOk Spec.BrainpoolP256r1.curve (ptN Spec.BrainpoolP256r1.curve Proof.BrainpoolP256r1.hcombP) 10 6 4 hcombT ∧
+      HRows Spec.BrainpoolP256r1.curve (zmul (2 ^ (10 * 6 * 4)) (ptN Spec.BrainpoolP256r1.curve Proof.BrainpoolP256r1.hcombP)) 1 4 4 [hcombTTop] :=
+  Proof.BrainpoolP256r1.hcombTRows hC
 
 theorem comb_top (hC : Law Spec.BrainpoolP256r1.curve) :
-    STop brainpoolp256r1Comb Spec.BrainpoolP256r1.curve (ptN Spec.BrainpoolP256r1.curve Proof.BrainpoolP256r1.hcomb2P) hcomb2
-      (brainpoolp256r1.sl DX) 2 where
+    STopT brainpoolp256r1Comb Spec.BrainpoolP256r1.curve (ptN Spec.BrainpoolP256r1.curve Proof.BrainpoolP256r1.hcombP) hcombT hcombTTop 4
+      (brainpoolp256r1.sl DX) 4 where
   cfg := {
     layout := comb_layout
     fieldK := rfl
@@ -66,7 +65,7 @@ theorem comb_top (hC : Law Spec.BrainpoolP256r1.curve) :
     modulus := modP brainpoolp256r1_ok
     odd := brainpoolp256r1_ok.p_odd
     unit := unitMod_pow_two brainpoolp256r1_ok.p_odd _
-    hamb := hambOk_of_gRowsS (comb_rows hC)
+    hamb := (comb_rows hC).1
     one_lt := Nat.mod_lt _ (by decide)
     one := toM_one (unitMod_pow_two brainpoolp256r1_ok.p_odd _)
     w2 := by decide
@@ -94,30 +93,25 @@ theorem comb_top (hC : Law Spec.BrainpoolP256r1.curve) :
     bitsApart := by decide
     row := by decide }
   lw := rfl
-  rows := comb_rows hC
-  w1 := by decide
-  ww := by decide
-  row15 := by decide
+  row := {
+    rows := (comb_rows hC).2
+    w1 := by decide
+    dvd := by decide
+    row15 := by decide }
 
-theorem comb_words_eq : tableWords brainpoolp256r1Comb Spec.BrainpoolP256r1.curve hcomb2 = brainpoolp256r1CombWords := by
+theorem comb_words_eq : tableWords brainpoolp256r1Comb Spec.BrainpoolP256r1.curve (hcombT ++ [hcombTTop]) = brainpoolp256r1CombWords := by
   unfold brainpoolp256r1CombWords
   rfl
 
-theorem comb_words_length : brainpoolp256r1CombWords.length = 5392 := by
-  have hl : hcomb2.length = 21 + 1 := by decide
-  rw [← comb_words_eq, take_getD_eq (d := []) hl, TCombC.tableWords_append, List.length_append, tableWords, tableWords,
-    tcombWords_length (H := 32) (J := 21) (by decide) (by decide),
-    tcombWords_length (H := 2) (J := 1) rfl (by decide)]
+theorem comb_words_length : brainpoolp256r1CombWords.length = 2624 := by
+  rw [← comb_words_eq, TCombC.tableWords_append, List.length_append, tableWords, tableWords,
+    tcombWords_length (H := 32) (J := 10) (by decide) (by decide),
+    tcombWords_length (H := 8) (J := 1) rfl (by decide +kernel)]
   rfl
 
-theorem comb_writes_cover : ∀ w ∈ hPrepWf brainpoolp256r1 ++ (brainpoolp256r1.gAt, 24) :: writes brainpoolp256r1Comb,
+theorem comb_writes_cover : ∀ w ∈ [(brainpoolp256r1.sl DX, 8 * brainpoolp256r1.n)] ++ (brainpoolp256r1.gAt, 24) ::
+    (hPrepWf brainpoolp256r1 ++ writes brainpoolp256r1Comb),
     ∃ v ∈ ladWp (ladderAt brainpoolp256r1 GX GY) ++ genX brainpoolp256r1, v.1 ≤ w.1 ∧ w.1 + w.2 ≤ v.1 + v.2 := by decide
-
-/-- No scalar below `n` makes the comb's last addition exceptional. -/
-theorem comb_last :
-    evCheck Spec.BrainpoolP256r1.curve.n ((2 ^ (2 * (6 * 21 + 2)) - 1 - Spec.BrainpoolP256r1.curve.n) / 2) 6
-      (fun e => 2 * evDig 6 0 e) ((Spec.BrainpoolP256r1.curve.n + 1) / 2 : Nat) = true := by
-  decide +kernel
 
 /-- The comb as a generator, from `k < 2^(8 len)` in the slot `src`, with the
 constants in place. -/
@@ -127,17 +121,14 @@ theorem comb_gen_ok (hC : Law Spec.BrainpoolP256r1.curve) {s : State} {base : Ad
     (hd : Region.Disjoint ⟨T, 8 * brainpoolp256r1CombWords.length⟩ ⟨base, 8192⟩)
     {src k : Nat} (hsrc1 : ACC < src) (hsrc2 : src < 45) (hk : sv brainpoolp256r1 base s src = k)
     (hkl : k < 2 ^ (8 * Spec.BrainpoolP256r1.curve.len)) :
-    WP isa (brainpoolp256r1.hGenSGL brainpoolp256r1Comb 2 src) s (GeneratorPost brainpoolp256r1 base k (G Spec.BrainpoolP256r1.curve) s) := by
+    WP isa (brainpoolp256r1.hGenTLFrom brainpoolp256r1Comb 4 4 0 src) s (GeneratorPost brainpoolp256r1 base k (G Spec.BrainpoolP256r1.curve) s) := by
   have eC : brainpoolp256r1.C = Spec.BrainpoolP256r1.curve := rfl
-  have ht' : TableMem s T (tableWords brainpoolp256r1Comb brainpoolp256r1.C hcomb2) := by
+  have ht' : TableMem s T (tableWords brainpoolp256r1Comb brainpoolp256r1.C (hcombT ++ [hcombTTop])) := by
     rw [eC, comb_words_eq]; exact ht
-  have hd' : Region.Disjoint ⟨T, 8 * (tableWords brainpoolp256r1Comb brainpoolp256r1.C hcomb2).length⟩ ⟨base, 8192⟩ := by
+  have hd' : Region.Disjoint ⟨T, 8 * (tableWords brainpoolp256r1Comb brainpoolp256r1.C (hcombT ++ [hcombTTop])).length⟩ ⟨base, 8192⟩ := by
     rw [eC, comb_words_eq]; exact hd
-  obtain hT := comb_top hC
-  exact hGenSGL_ok brainpoolp256r1_ok (by decide) hT hC
-    (SSafe.of_prime hC hT.rows.onP hT.rows.dbl hT.rows.ord Proof.BrainpoolP256r1.n_prime (by decide) (by decide))
-    (fun k' hk' => lastSafe_of_evCheck (by decide) (by decide) (by decide) (by decide) comb_last hk')
-    rfl rfl rfl rfl (by decide) comb_writes_cover (by decide) (by decide) (by decide) (by decide) (by decide)
+  exact hGenTLFrom_ok brainpoolp256r1_ok (by decide) (comb_top hC) hC Proof.BrainpoolP256r1.n_prime Proof.BrainpoolP256r1.hcombTSafe (by decide)
+    rfl rfl rfl rfl (by decide) comb_writes_cover (by decide) (by decide)
     hw ht' sym hd' F'.zero F'.ap F'.b3p hsrc1 hsrc2 hk F'.mn
     (Nat.lt_of_lt_of_le hkl (by decide))
 

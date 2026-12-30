@@ -540,176 +540,6 @@ vg_ecdsa_brainpoolp384r1_verify:
 	std %r4, 912(%r3)
 	ld %r4, 1736(%r3)
 	std %r4, 920(%r3)
-	li %r11, 0
-	std %r11, 928(%r3)
-	addi %r4, %r3, 1504
-	addi %r7, %r3, 112
-	ld %r11, 880(%r3)
-	ld %r12, 0(%r7)
-	subfc %r11, %r12, %r11
-	std %r11, 160(%r3)
-	ld %r11, 888(%r3)
-	ld %r12, 8(%r7)
-	subfe %r11, %r12, %r11
-	std %r11, 168(%r3)
-	ld %r11, 896(%r3)
-	ld %r12, 16(%r7)
-	subfe %r11, %r12, %r11
-	std %r11, 176(%r3)
-	ld %r11, 904(%r3)
-	ld %r12, 24(%r7)
-	subfe %r11, %r12, %r11
-	std %r11, 184(%r3)
-	ld %r11, 912(%r3)
-	ld %r12, 32(%r7)
-	subfe %r11, %r12, %r11
-	std %r11, 192(%r3)
-	ld %r11, 920(%r3)
-	ld %r12, 40(%r7)
-	subfe %r11, %r12, %r11
-	std %r11, 200(%r3)
-	ld %r11, 928(%r3)
-	addze %r10, %r11
-	li %r11, 0
-	subf %r10, %r10, %r11
-	ld %r11, 880(%r3)
-	ld %r12, 160(%r3)
-	xor %r12, %r12, %r11
-	and %r12, %r12, %r10
-	xor %r11, %r11, %r12
-	std %r11, 0(%r4)
-	ld %r11, 888(%r3)
-	ld %r12, 168(%r3)
-	xor %r12, %r12, %r11
-	and %r12, %r12, %r10
-	xor %r11, %r11, %r12
-	std %r11, 8(%r4)
-	ld %r11, 896(%r3)
-	ld %r12, 176(%r3)
-	xor %r12, %r12, %r11
-	and %r12, %r12, %r10
-	xor %r11, %r11, %r12
-	std %r11, 16(%r4)
-	ld %r11, 904(%r3)
-	ld %r12, 184(%r3)
-	xor %r12, %r12, %r11
-	and %r12, %r12, %r10
-	xor %r11, %r11, %r12
-	std %r11, 24(%r4)
-	ld %r11, 912(%r3)
-	ld %r12, 192(%r3)
-	xor %r12, %r12, %r11
-	and %r12, %r12, %r10
-	xor %r11, %r11, %r12
-	std %r11, 32(%r4)
-	ld %r11, 920(%r3)
-	ld %r12, 200(%r3)
-	xor %r12, %r12, %r11
-	and %r12, %r12, %r10
-	xor %r11, %r11, %r12
-	std %r11, 40(%r4)
-	lis %r11, -29827
-	ori %r11, %r11, 52557
-	stw %r11, 880(%r3)
-	lis %r11, -7621
-	ori %r11, %r11, 59134
-	stw %r11, 884(%r3)
-	lis %r11, 19008
-	ori %r11, %r11, 7799
-	stw %r11, 888(%r3)
-	lis %r11, 6242
-	ori %r11, %r11, 42152
-	stw %r11, 892(%r3)
-	lis %r11, -22019
-	ori %r11, %r11, 60716
-	stw %r11, 896(%r3)
-	lis %r11, 28788
-	ori %r11, %r11, 51401
-	stw %r11, 900(%r3)
-	lis %r11, 2389
-	ori %r11, %r11, 54438
-	stw %r11, 904(%r3)
-	lis %r11, 30056
-	ori %r11, %r11, 18299
-	stw %r11, 908(%r3)
-	lis %r11, -10356
-	ori %r11, %r11, 57104
-	stw %r11, 912(%r3)
-	lis %r11, -1967
-	ori %r11, %r11, 18496
-	stw %r11, 916(%r3)
-	lis %r11, -20893
-	ori %r11, %r11, 51563
-	stw %r11, 920(%r3)
-	lis %r11, 14755
-	ori %r11, %r11, 28862
-	stw %r11, 924(%r3)
-	lis %r11, 0
-	ori %r11, %r11, 0
-	stw %r11, 928(%r3)
-	lis %r11, 0
-	ori %r11, %r11, 0
-	stw %r11, 932(%r3)
-	ld %r11, 1504(%r3)
-	ld %r12, 880(%r3)
-	addc %r11, %r11, %r12
-	std %r11, 1456(%r3)
-	ld %r11, 1512(%r3)
-	ld %r12, 888(%r3)
-	adde %r11, %r11, %r12
-	std %r11, 1464(%r3)
-	ld %r11, 1520(%r3)
-	ld %r12, 896(%r3)
-	adde %r11, %r11, %r12
-	std %r11, 1472(%r3)
-	ld %r11, 1528(%r3)
-	ld %r12, 904(%r3)
-	adde %r11, %r11, %r12
-	std %r11, 1480(%r3)
-	ld %r11, 1536(%r3)
-	ld %r12, 912(%r3)
-	adde %r11, %r11, %r12
-	std %r11, 1488(%r3)
-	ld %r11, 1544(%r3)
-	ld %r12, 920(%r3)
-	adde %r11, %r11, %r12
-	std %r11, 1496(%r3)
-	ld %r11, 928(%r3)
-	addze %r11, %r11
-	std %r11, 1504(%r3)
-	li %r31, 56
-26:
-	addi %r31, %r31, -1
-	add %r4, %r3, %r31
-	lbz %r4, 1456(%r4)
-	rldicr %r5, %r31, 3, 60
-	add %r5, %r3, %r5
-	li %r7, 1
-	and %r6, %r4, %r7
-	stb %r6, 880(%r5)
-	rldicl %r6, %r4, 63, 1
-	and %r6, %r6, %r7
-	stb %r6, 881(%r5)
-	rldicl %r6, %r4, 62, 2
-	and %r6, %r6, %r7
-	stb %r6, 882(%r5)
-	rldicl %r6, %r4, 61, 3
-	and %r6, %r6, %r7
-	stb %r6, 883(%r5)
-	rldicl %r6, %r4, 60, 4
-	and %r6, %r6, %r7
-	stb %r6, 884(%r5)
-	rldicl %r6, %r4, 59, 5
-	and %r6, %r6, %r7
-	stb %r6, 885(%r5)
-	rldicl %r6, %r4, 58, 6
-	and %r6, %r6, %r7
-	stb %r6, 886(%r5)
-	rldicl %r6, %r4, 57, 7
-	and %r6, %r6, %r7
-	stb %r6, 887(%r5)
-	cmpldi %cr0, %r31, 0
-	bne %cr0, 26b
 	bl {vg_brainpoolp384r1_mul_g}
 	ld %r4, 736(%r3)
 	std %r4, 2032(%r3)
@@ -856,7 +686,7 @@ vg_ecdsa_brainpoolp384r1_verify:
 	ori %r11, %r11, 0
 	stw %r11, 876(%r3)
 	li %r31, 48
-27:
+26:
 	addi %r31, %r31, -1
 	add %r4, %r3, %r31
 	lbz %r4, 1744(%r4)
@@ -887,7 +717,7 @@ vg_ecdsa_brainpoolp384r1_verify:
 	and %r6, %r6, %r7
 	stb %r6, 4103(%r5)
 	cmpldi %cr0, %r31, 0
-	bne %cr0, 27b
+	bne %cr0, 26b
 	bl {vg_brainpoolp384r1_windows}
 	li %r4, 1168
 	li %r5, 2032

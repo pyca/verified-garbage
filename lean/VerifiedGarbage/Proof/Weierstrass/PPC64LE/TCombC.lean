@@ -44,25 +44,25 @@ open Spec.Weierstrass
 
 /-! ## The signed entry of the row in `r12` -/
 
-/-- `hentryI_ok` for the entry of row `j` of a table `F` (the row in `r12`),
+/-- `hentryER_ok` (round `i` from `r30 = i + 1`, `hb ≥ 1`) for the entry of row `j` of a table `F` (the row in `r12`),
 whose signed point is `[D]P` (`hE`). -/
 theorem hentryRI_ok (K : TCombCfg) {C : Curve} {P : Point C} {tbl F : List (List (Nat × Nat))} {st hb bAt : Nat}
     (h : HConfigIR K C st hb bAt) (hC : Law C) {s : State} {base T : Addr} {B i c j J' : Nat}
     (inp : HCurveInputsI K C tbl base T B hb st bAt s) (hi : i < st) (hc : c < K.J)
-    (gc : s.gpr .r31 = BitVec.ofNat 64 c)
+    (gc : s.gpr .r31 = BitVec.ofNat 64 c) (g30 : s.gpr .r30 = BitVec.ofNat 64 (i + 1)) (hb1 : 1 ≤ hb)
     (hd : Region.Disjoint ⟨T, 8 * (tableWords K C tbl).length⟩ ⟨base, 8192⟩)
     (htF : TableMem s T (tableWords K C F)) (hFl : F.length = J') (hFr : ∀ j < J', (F.getD j []).length = K.H)
     (hj : j < J') (hJ' : J' < 2 ^ 32) (hdF : Region.Disjoint ⟨T, 8 * (tableWords K C F).length⟩ ⟨base, 8192⟩)
     (gj : s.gpr .r12 = BitVec.ofNat 64 j)
     {D : Int} (hE : zmul D P = if hTop B K.w st c i then ptN C (combAt F j (hIdx B K.w st c i))
       else negPt (ptN C (combAt F j (hIdx B K.w st c i)))) :
-    WP isa (K.hentryR hb st i) s fun t =>
+    WP isa (K.hentryR30 hb st) s fun t =>
       Rk fnClob s t ∧ Unch base (ladWx K.L) s.mem t.mem ∧
       (∀ x ∈ [K.L.R.x, K.L.R.y, K.L.R.z], wordsVal t.mem base x K.L.M.n = wordsVal s.mem base x K.L.M.n) ∧
       (∀ x ∈ [K.Q.x, K.Q.y, K.Q.z], wordsVal t.mem base x K.L.M.n < C.p) ∧
       Rep C (tmv C K.L.M.n base t K.Q.x) (tmv C K.L.M.n base t K.Q.y) (tmv C K.L.M.n base t K.Q.z)
         (zmul D P) ∧ tmv C K.L.M.n base t K.Q.z = 1 := by
-  unfold TCombCfg.hentryR
+  unfold TCombCfg.hentryR30
   obtain hp : 0 < C.p := Nat.pos_of_ne_zero (NeZero.ne C.p)
   obtain hfit : C.p ≤ 2 ^ (64 * K.L.M.n) := Nat.le_of_lt h.modulus.m_lt
   obtain hn1 : 1 ≤ K.L.M.n := by
@@ -81,7 +81,7 @@ theorem hentryRI_ok (K : TCombCfg) {C : Curve} {P : Point C} {tbl F : List (List
     have := h.row
     have := Nat.le_mul_of_pos_left K.H (show 0 < 16 * K.L.M.n by omega_using [hn1])
     omega_arith
-  refine WP.seq (WP.mono_syms (hdigit_ok K inp.wsr.ws inp.wsr.at3 h.w2 h.w9 h.ws15 hi hc hbE gc inp.bits)
+  refine WP.seq (WP.mono_syms (hdigitR_ok K inp.wsr.ws inp.wsr.at3 h.w2 h.w9 h.ws15 hi hc hbE hb1 gc g30 inp.bits)
     fun u ⟨gu, ku, mu⟩ syu => ?_)
   obtain iu : HCurveInputsI K C tbl base T B hb st bAt u :=
     h.keep inp hd (ku.rk (rs' := fnClob)) (by decide) (by rw [mu]; exact Unch.refl _ _ _) syu
@@ -115,13 +115,13 @@ theorem hentryRI_ok (K : TCombCfg) {C : Curve} {P : Point C} {tbl F : List (List
   obtain ao := h.bitsApart _ mo
   dsimp only at an ao
   obtain mask : ∀ a, Rk fnClob v a → Unch base [(K.neg, 8 * K.L.M.n), (own K.L.M.n, 64 * K.L.M.n)] v.mem a.mem →
-      WP isa (.block (K.hsignMask hb st i)) a fun b =>
+      WP isa (.block (K.hsignMaskR hb st)) a fun b =>
         b.gpr .r10 = (if hTop B K.w st c i = true then 0 else BitVec.allOnes 64) ∧ Kp [.r4, .r6, .r10] a b ∧
           b.mem = a.mem := by
     intro a ka ma
     obtain wa := iv.wsr.of_rk ka
-    refine WP.mono (hsignMask_ok K wa.ws wa.at3 (by have := h.w2; omega_using [this]) h.ws15 hi hc
-      hbE (by rw [ka.g, kv.g, ku.g]; exact gc) fun q hq => ?_)
+    refine WP.mono (hsignMaskR_ok K wa.ws wa.at3 (by have := h.w2; omega_using [this]) h.ws15 hi hc
+      hbE hb1 (by rw [ka.g, kv.g, ku.g]; exact gc) (by rw [ka.g, kv.g, ku.g]; exact g30) fun q hq => ?_)
       fun t ⟨v', k', m'⟩ => ⟨v', k'.mono (by decide), m'⟩
     rw [ma.byte (fun w hw' => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hw'
