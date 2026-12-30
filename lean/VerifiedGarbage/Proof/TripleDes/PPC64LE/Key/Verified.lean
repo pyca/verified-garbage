@@ -111,7 +111,7 @@ theorem keyOffset_ok (s : State) (c : Nat) (hc : c < 4) (hp : At c s) :
 
 theorem readKey_ok (s : State) (c : Nat) (hc : c < 3) (hp : At c s)
     (hr : InRegions (s.rd ++ s.wr) (s.gpr .r3 + BitVec.ofNat 64 (8 * c)) 8) :
-    ∃ s', runBlock isa (Impl.TripleDes.PPC64LE.Key.keyOffset ++ [.loadRev .d .r8 .r3 .r8]) s = some s' ∧
+    ∃ s', runBlock isa (Impl.TripleDes.PPC64LE.Key.keyOffset ++ ([.loadRev .d .r8 .r3 .r8] : List Instr)) s = some s' ∧
       s'.gpr .r8 = Spec.TripleDes.decodeBlock
         (Spec.TripleDes.blockAt s.mem (s.gpr .r3 + BitVec.ofNat 64 (8 * c))) ∧
       s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
