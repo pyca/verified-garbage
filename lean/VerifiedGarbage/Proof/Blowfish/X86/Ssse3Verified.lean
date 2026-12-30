@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
+public import VerifiedGarbage.Proof.Blowfish.X86.KeyVerified
 public import VerifiedGarbage.Proof.Blowfish.X86.Local
 meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 public import VerifiedGarbage.Proof.Blowfish.X86.Ssse3Core
@@ -486,85 +487,11 @@ theorem ofbFinal_scrubbed :
 
 /-! ## Key expansion -/
 
-open VG.Spec.Blowfish (expandKeyPre expandKeyPost validKey scheduleAt)
-
-/-- `vg_blowfish_expand_key` with `scratch: *mut [u64; 48]`. -/
-def keySig : Sig where
-  params := [("key", .slice false .u8 "key_len"), ("schedule", .array true .u8 4168),
-    ("scratch", .array true .u64 48)]
-
-/-- `expandKeyContract`, whatever `scratch` is, for a working space of 384
-bytes and eight bytes of stack. -/
-def keyScratch : Contract isa :=
-  keySig.contract X86.abi
-    (pre := fun key keyLen schedule _scratch => expandKeyPre X86.abi.ptrBits key keyLen schedule)
-    (post := fun key keyLen schedule _scratch => expandKeyPost X86.abi.ptrBits key keyLen schedule)
-    (stack := 8)
-
-/-- `keyScratch` spelled out. -/
-def keyC8 : Contract isa where
-  pre s :=
-    let key : Region := ⟨(arg s 0).setWidth 64, (arg s 1).toNat⟩
-    let sch : Region := ⟨(arg s 2).setWidth 64, 4168⟩
-    let scratch : Region := ⟨(arg s 3).setWidth 64, 384⟩
-    let args : Region := ⟨argAddr s 0, 16⟩
-    let ret : Region := ⟨(s.gpr .esp).setWidth 64, 4⟩
-    let stack := below (s.gpr .esp) 8
-    s.rd = [key, args] ∧ s.wr = [sch, scratch] ∧ key.Disjoint sch ∧ key.Disjoint scratch ∧
-      sch.Disjoint scratch ∧ args.Disjoint sch ∧ args.Disjoint scratch ∧ ret.Disjoint sch ∧
-      ret.Disjoint scratch ∧ stack.Disjoint sch ∧ stack.Disjoint scratch ∧
-      (arg s 0).toNat + (arg s 1).toNat ≤ 2 ^ 32 ∧ (arg s 2).toNat + 4168 ≤ 2 ^ 32 ∧
-      (arg s 3).toNat + 384 ≤ 2 ^ 32 ∧ (s.gpr .esp).toNat + 20 ≤ 2 ^ 32 ∧ 8 ≤ (s.gpr .esp).toNat ∧
-      validKey (arg s 1).toNat
-  post s s' :=
-    scheduleAt s'.mem ((arg s 2).setWidth 64) =
-      Spec.Blowfish.expandKey (Spec.Blowfish.bytesAt s.mem ((arg s 0).setWidth 64) (arg s 1).toNat)
-  pub s₁ s₂ := s₁.gpr .esp = s₂.gpr .esp ∧ ∀ i < 4, arg s₁ i = arg s₂ i
-
-/-- `expand_key(0x1000, 4, 0x2000, 0x4000)`. -/
-def keySat8 : State where
-  gpr r := if r = .esp then 0x6000 else 0
-  cf := none
-  zf := none
-  sf := none
-  of := none
-  mem a := if a = 0x6005 then 0x10 else if a = 0x6008 then 4 else if a = 0x600d then 0x20 else
-    if a = 0x6011 then 0x40 else 0
-  rd := [⟨0x1000, 4⟩, ⟨0x6004, 16⟩]
-  wr := [⟨0x2000, 4168⟩, ⟨0x4000, 384⟩]
-
-theorem key_implies : keyC8.Implies keyScratch where
-  pre := by
-    intro s h
-    sig_pre [keyScratch, keySig, expandKeyPre, expandKeyPost, X86.abi, X86.argSlots, X86.argVal, X86.argBytes, keyC8,
-      validKey] at h
-    sig_split h
-    sig_reduce [keyScratch, keySig, expandKeyPre, expandKeyPost, X86.abi, X86.argSlots, X86.argVal, X86.argBytes,
-      keyC8, validKey]
-    sig_simp [keyScratch, keySig, expandKeyPre, expandKeyPost, X86.abi, X86.argSlots, X86.argVal, X86.argBytes,
-      keyC8, validKey] []
-    sig_and_intros
-    sig_close
-    all_goals first
-      | with_reducible assumption
-      | with_reducible exact Region.Disjoint.symm ‹_›
-      | omega
-      | (rw [below8 ‹8 ≤ (s.gpr Reg.esp).toNat›]; first | with_reducible assumption | with_reducible exact Region.Disjoint.symm ‹_›)
-  post := by
-    sig_implies_post [keyScratch, keySig, expandKeyPre, expandKeyPost, X86.abi, X86.argSlots, X86.argVal,
-      X86.argBytes, keyC8, validKey]
-  pub := by
-    sig_implies_pub [keyScratch, keySig, expandKeyPre, expandKeyPost, X86.abi, X86.argSlots, X86.argVal,
-      X86.argBytes, keyC8, validKey]
-  sat := by
-    sig_implies_sat [keyScratch, keySig, expandKeyPre, expandKeyPost, X86.abi, X86.argSlots, X86.argVal,
-      X86.argBytes, keyC8, validKey]
-      [keySat8, arg, argAddr, Mem.readW, Mem.read] using keySat8
-
 /-- Key expansion over the block function by `pshufb`. -/
-theorem expandKey_ok (s : State) (hs : keyC8.pre s) :
-    ∃ t s', Exec isa expandKey s t s' ∧ abiPreserved s s' ∧ keyC8.post s s' := by
-  obtain ⟨hrd, hwr, ks, kb, sb, as, ab, rs, rb, ss, sbf, fKey, fSch, fBuf, fsp, hlo, valid⟩ := hs
+theorem expandKey_ok (s : State) (hs : (keyX 48 8).pre s) :
+    ∃ t s', Exec isa expandKey s t s' ∧ abiPreserved s s' ∧ (keyX 48 8).post s s' := by
+  obtain ⟨hpre, hlo, sk, ss, sbf, st⟩ := hs
+  obtain ⟨-, hwr, -, -, sb, as, ab, rs, rb, -, fSch, fBuf, fsp, -⟩ := id hpre
   obtain wSub : Region.Sub (wR (arg s 3)) ⟨(arg s 3).setWidth 64, 384⟩ := Offset.sub_base _ (by decide)
   obtain rSub : Region.Sub (rR (arg s 3)) ⟨(arg s 3).setWidth 64, 384⟩ := Offset.sub_base _ (by decide)
   obtain e : (s.gpr .esp - BitVec.ofNat 32 8).setWidth 64 = (s.gpr .esp).setWidth 64 - BitVec.ofNat 64 8 :=
@@ -578,8 +505,8 @@ theorem expandKey_ok (s : State) (hs : keyC8.pre s) :
     have h := VG.Offset.disjoint_below_above ((s.gpr .esp).setWidth 64) (m := 8) (a := 0) (l := 4) (by omega)
     rw [BitVec.add_zero] at h
     rw [e]; exact h
-  obtain ⟨t, s', he, ha, hp⟩ := expandKeyWith_correct (W := 384) (X := [wR (arg s 3), below (s.gpr .esp) 8])
-    ⟨hrd, hwr, ks, kb, sb, as, ab, rs, rb, fKey, fSch, fBuf, fsp, valid, by decide⟩
+  obtain s4 : Region.Sub (stkR s) (below (s.gpr .esp) 8) := fun x hx => below_sub (by decide) hlo hx
+  obtain ⟨t, s', he, ha, hp⟩ := expandKeyWith_correct (W := 384) (X := [wR (arg s 3), below (s.gpr .esp) 8]) hpre
     (fun r hr => by
       rcases List.mem_cons.mp hr with rfl | hr
       · exact ⟨sb.sub_right wSub, Offset.base_disjoint _ (Nat.le_refl 64) (by decide), ab.sub_right wSub,
@@ -591,93 +518,32 @@ theorem expandKey_ok (s : State) (hs : keyC8.pre s) :
       fun o n h h' => ⟨_, by rw [hwr]; exact List.mem_cons_of_mem _ List.mem_cons_self,
         Offset.contains_base _ (by omega) (by omega)⟩,
       sb.sub_right wSub, hlo, ss.symm, (sbf.sub_right wSub).symm, sb.sub_right rSub, (sbf.sub_right rSub).symm⟩)
-    (expandKeyWith_noFp (by
+    (by
       unfold noFp
       simp only [blkKey, Code.all, show encryptBlock.all (fun i => !Taint.clobbers i .ebp) = true from
         Impl.Blowfish.X86.Ssse3.encryptBlock_noFp]
-      decide))
+      decide)
+    (by omega) (sk.sub_left s4) (st.sub_left s4)
   exact ⟨t, s', he, ha, hp⟩
 
-/-- The initial taint of key expansion: the stack pointer, and the schedule
-and the working space, the writable regions, at the arguments 12 and 16
-bytes up; eight bytes of stack. -/
-def τK8 : VG.X86.Taint.T :=
-  { regs := .ofList [.esp], flags := false, lens := [4168, 384], argLen := 20, argBases := [(12, 0), (16, 1)],
-    room := 8 }
+theorem expandKey_ct : ConstantTime isa (keyX 48 8).pre (keyX 48 8).pub expandKey :=
+  expandKeyWith_ct (by decide) <| VG.Taint.constantTime (A := VG.X86.sseTaint) (τK 48 8)
+    (fun _ _ h₁ h₂ hp => τK_agree h₁ h₂ hp) (by taint_decide)
 
-theorem τK8_wf {s : State} (hs : keyC8.pre s) : VG.X86.Taint.Wf τK8 s := by
-  obtain ⟨_, hwr, _, _, sb, as, ab, rs, rb, ss, sbf, _, fS, fB, fsp, hlo, _⟩ := hs
-  refine VG.X86.Taint.Wf.entryRoom rfl ⟨fun _ => ⟨?_, ?_, ?_⟩,
-    fun _ h => (List.not_mem_nil h).elim, fun _ h => (List.not_mem_nil h).elim,
-    fun _ => ⟨fsp, ?_⟩, ?_⟩ ?_
-  · rw [hwr]
-    exact .cons (Nat.le_refl _) (.cons (Nat.le_refl _) .nil)
-  · simp only [hwr, List.pairwise_cons, List.mem_cons, List.not_mem_nil, or_false,
-      forall_eq, List.Pairwise.nil, and_true]
-    exact ⟨sb, fun _ h => h.elim⟩
-  · simp only [hwr, List.mem_cons, List.not_mem_nil, or_false]
-    rintro r (rfl | rfl) <;> simp only [BitVec.toNat_setWidth] <;> omega
-  · simp only [hwr, List.mem_cons, List.not_mem_nil, or_false]
-    rintro r (rfl | rfl)
-    · exact VG.X86.Taint.frame_disjoint (n := 16) (by omega) rs as
-    · exact VG.X86.Taint.frame_disjoint (n := 16) (by omega) rb ab
-  · intro p hp
-    simp only [τK8, List.mem_cons, List.not_mem_nil, or_false] at hp
-    rcases hp with rfl | rfl <;> refine ⟨by decide, ?_⟩ <;>
-      simp [VG.X86.Taint.region, hwr, addr, arg, argAddr]
-  · intro _
-    refine ⟨hlo, fun r hr => ?_⟩
-    have e : (s.gpr .esp).setWidth 64 - BitVec.ofNat 64 8 = (s.gpr .esp - BitVec.ofNat 32 8).setWidth 64 :=
-      (VG.X86.Taint.sub_setWidth hlo).symm
-    change (⟨(s.gpr .esp).setWidth 64 - BitVec.ofNat 64 8, 8⟩ : Region).Disjoint r
-    rw [e]
-    simp only [hwr, List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl
-    exacts [ss, sbf]
-
-theorem expandKey_agree {s t : State} (hs : keyC8.pre s) (ht : keyC8.pre t) (hp : keyC8.pub s t) :
-    VG.X86.Taint.Agree τK8 s t := by
-  obtain ⟨sp, args⟩ := hp
-  have fit : ∀ s, keyC8.pre s → (s.gpr .esp).toNat + 20 ≤ 2 ^ 32 := by
-    intro s hs; obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, h, _⟩ := hs; exact h
-  refine ⟨⟨fun r hr => ?_, fun h => nomatch h⟩, fun _ => ?_, τK8_wf hs, τK8_wf ht,
-    VG.X86.Taint.slotsOk_empty, VG.X86.Taint.slotsAgree_empty, fun _ => sp, fun k h4 hk => ?_⟩
-  · simp only [τK8, RegSet.mem_ofList, List.mem_singleton] at hr
-    subst r; exact sp
-  · rw [hs.2.1, ht.2.1, args 2 (by decide), args 3 (by decide)]
-  · simp only [τK8] at hk
-    rw [show VG.X86.Taint.depth τK8.stk = 0 from rfl, Nat.zero_add]
-    rw [VG.X86.Taint.argByte_eq (fit _ hs) h4 hk, VG.X86.Taint.argByte_eq (fit _ ht) h4 hk,
-      Mem.readW_byte s.mem _ (Nat.mod_lt _ (by decide)),
-      Mem.readW_byte t.mem _ (Nat.mod_lt _ (by decide))]
-    exact congrArg _ (args ((k - 4) / 4) (by omega))
-
-theorem expandKey_ct : ConstantTime isa keyC8.pre keyC8.pub expandKey :=
-  VG.Taint.constantTime (A := VG.X86.sseTaint) τK8 (fun _ _ h₁ h₂ hp => expandKey_agree h₁ h₂ hp) (by taint_decide)
-
-theorem expandKey_verified : Verified X86.target expandKey keyScratch :=
-  Verified.of_correct expandKey_ok expandKey_ct key_implies
-
-theorem keyFrameSat_pre : ∃ s, (Spec.Blowfish.expandKeyContract X86.abi 424).pre s := by
-  implies_sat [Spec.Blowfish.expandKeyContract, Spec.Blowfish.expandKeySig, Spec.Blowfish.expandKeyPre,
-    Spec.Blowfish.expandKeyPost, Spec.Blowfish.validKey, X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
-    [expandKeyFrameSat, X86.arg, X86.argAddr, Mem.readW, Mem.read] using expandKeyFrameSat
+theorem expandKey_verified : Verified X86.target expandKey (keyScratch 48 8) :=
+  Verified.of_correct expandKey_ok expandKey_ct (key_implies (.inr ⟨rfl, rfl⟩))
 
 /-- Key expansion with its working space on the stack. -/
 theorem expandKey_framed :
     Verified X86.target (Impl.StackScratch.X86.withStackScratchWiped 416 3 96 expandKey)
-      (Spec.Blowfish.expandKeyContract X86.abi 424) :=
-  X86.Verified.stackScratchWiped (sig := Spec.Blowfish.expandKeySig) (nm := "scratch") (e := .u64) (n := 48)
-    (pre := Spec.Blowfish.expandKeyPre X86.abi.ptrBits) (post := Spec.Blowfish.expandKeyPost X86.abi.ptrBits)
-    (wa := false) (stack := 8) (bytes := 416)
-    expandKey_verified (by decide) (by lit_decide) (by lit_decide) (by decide)
-    (Proof.Blowfish.expandKeyPre_local _) (Proof.Blowfish.expandKeyPost_local _)
-    (Proof.Blowfish.expandKeyPostOut_local _) keyFrameSat_pre
+      (Spec.Blowfish.expandKeyContract (X86.abi.withConsts Impl.Blowfish.X86.initConsts) 424) :=
+  expandKey_framedOf expandKey_verified (by decide) (by lit_decide) (by lit_decide) (by decide) (.inr rfl)
 
 /-- `Spec.Blowfish.expandKeyApi` as emitted (`Impl.Blowfish.X86.Ssse3.Fn.expandKey`) meets its contract in
 constant time and returns without secret residue. -/
 theorem expandKey_scrubbed :
-    VerifiedScrubbed X86.target Fn.expandKey (Spec.Blowfish.expandKeyContract X86.abi (424 + 32)) 0 :=
+    VerifiedScrubbed X86.target Fn.expandKey
+      (Spec.Blowfish.expandKeyContract (X86.abi.withConsts Impl.Blowfish.X86.initConsts) (424 + 32)) 0 :=
   framedOf expandKey_local (by x86_frame_sat) <|
     verifiedScrubbedSel (api := Spec.Blowfish.expandKeyApi) (W := 424)
       { code := Impl.StackScratch.X86.withStackScratchWiped 416 3 96 expandKey

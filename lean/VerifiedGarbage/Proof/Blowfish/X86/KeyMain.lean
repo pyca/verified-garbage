@@ -5,6 +5,7 @@ import VerifiedGarbage.Proof.Blowfish.X86.Run
 import VerifiedGarbage.Proof.Blowfish.X86.Lit
 public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 import VerifiedGarbage.Proof.Rc4.Scan32
+public import VerifiedGarbage.Proof.Framework.X86.SymFrame
 public import VerifiedGarbage.Proof.Blowfish.KeyTable
 public import VerifiedGarbage.Impl.Blowfish.X86
 public import VerifiedGarbage.Proof.MlDsa.X86.Pack.Run
@@ -16,8 +17,8 @@ section
 /-!
 # Blowfish on x86 (32-bit): the initial schedule and the key into the P-array
 
-`initSchedule_steps`: the 1042 words of the initial schedule's image, from
-immediates, into the schedule at `ebx`. `keyP_run`: Pᵢ ^= the `i`-th 32 bits
+`initSchedule_run`: the initial schedule's image, from its table at `ecx`,
+into the schedule. `keyP_run`: Pᵢ ^= the `i`-th 32 bits
 of the key, cycling through its bytes, for the 18 entries.
 -/
 
@@ -30,58 +31,93 @@ open VG.Proof.MlDsa.X86.Pack (Keep WP.keep writesOnly addr_of_fit)
 
 /-! ## The initial schedule -/
 
-theorem initWord32_byte (i : Nat) {b : Nat} (hb : b < 4) :
-    (initWord32 i).extractLsb' (8 * b) 8 = initByte (4 * i + b) := by
-  have h := initWord_byte (i / 2) (b := 4 * (i % 2) + b) (by omega_arith)
-  rw [show 8 * (i / 2) + (4 * (i % 2) + b) = 4 * i + b by omega_arith] at h
-  rw [← h, initWord32]
-  apply BitVec.eq_of_getLsbD_eq; intro j hj
-  simp only [BitVec.getLsbD_extractLsb', hj, decide_true, Bool.true_and,
-    show 8 * b + j < 32 by omega_arith]
-  congr 1; omega_arith
+theorem copyStep_run (u : State) {K T : BitVec 32} {n N : Nat} (fK : K.toNat + 4168 ≤ 2 ^ 32)
+    (fT : T.toNat + 4168 ≤ 2 ^ 32) (hn : n < 521) (hb : u.gpr .ebx = K + BitVec.ofNat 32 (8 * n))
+    (hc : u.gpr .ecx = T + BitVec.ofNat 32 (8 * n)) (hd : u.gpr .edi = BitVec.ofNat 32 N)
+    (hw : InRegions u.wr (K.setWidth 64 + BitVec.ofNat 64 (8 * n)) 8)
+    (hr : InRegions (u.rd ++ u.wr) (T.setWidth 64 + BitVec.ofNat 64 (8 * n)) 8) :
+    WP isa (.block copyStep) u fun t =>
+      t.mem = u.mem.writeW (K.setWidth 64 + BitVec.ofNat 64 (8 * n))
+        (u.mem.readW (T.setWidth 64 + BitVec.ofNat 64 (8 * n)) 64) ∧
+      t.gpr .ebx = K + BitVec.ofNat 32 (8 * (n + 1)) ∧ t.gpr .ecx = T + BitVec.ofNat 32 (8 * (n + 1)) ∧
+      t.gpr .edi = BitVec.ofNat 32 N - BitVec.ofNat 32 1 ∧
+      t.zf = some (BitVec.ofNat 32 N - BitVec.ofNat 32 1 == 0) := by
+  have ea : ∀ P : BitVec 32, P.toNat + 4168 ≤ 2 ^ 32 →
+      addr (P + BitVec.ofNat 32 (8 * n)) 0 = P.setWidth 64 + BitVec.ofNat 64 (8 * n) := fun P h => by
+    unfold addr; rw [BitVec.add_zero, ← addr, addr_of_fit (by omega_arith)]
+  have lo : ∀ x : BitVec 64, ((0 : BitVec 64) ++ x).extractLsb' 0 64 = x := fun x => by
+    apply BitVec.eq_of_getLsbD_eq; intro j hj
+    rw [BitVec.getLsbD_extractLsb', BitVec.getLsbD_append (x := (0 : BitVec 64)) (y := x)]
+    simp [hj]
+  unfold copyStep
+  vrun [State.load64, hb, hc, hd, ea K fK, ea T fT, hw, hr]
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
+    simp only [RegUpd.gpr_setReg, RegUpd.mem_setReg, RegUpd.zf_setReg, RegUpd.gpr_arithFlags, RegUpd.mem_arithFlags,
+      RegUpd.zf_arithFlags, ↓reduceIte, reduceCtorEq, lo, ofs_add] <;> rfl
 
-theorem flatMap_succ {α : Type} (f : Nat → List α) (n : Nat) :
-    (List.range (n + 1)).flatMap f = (List.range n).flatMap f ++ f n := by
-  rw [List.range_succ, List.flatMap_append, List.flatMap_cons, List.flatMap_nil, List.append_nil]
-
-/-- One word of the initial schedule. -/
-theorem initStore_run (u : State) {i : Nat} (hi : i < 1042) {K : BitVec 32} (fit : K.toNat + 4168 ≤ 2 ^ 32)
-    (hb : u.gpr .ebx = K + BitVec.ofNat 32 0) (hw : InRegions u.wr (K.setWidth 64 + BitVec.ofNat 64 (4 * i)) 4) :
-    WP isa (.block (initStore i)) u fun t =>
-      t.mem = u.mem.writeW (K.setWidth 64 + BitVec.ofNat 64 (4 * i)) (initWord32 i) := by
-  have ea : addr (K + BitVec.ofNat 32 0) (4 * i) = K.setWidth 64 + BitVec.ofNat 64 (4 * i) := by
-    rw [BitVec.add_zero]; exact addr_of_fit (by omega_arith)
-  unfold initStore
-  brun [hb, ea, hw]
-
-/-- After the first `n` words, from `u₀`. -/
-structure InitInv (u₀ : State) (K : BitVec 32) (n : Nat) (t : State) : Prop where
-  bytes : ∀ o < 4 * n, t.mem (K.setWidth 64 + BitVec.ofNat 64 o) = initByte o
+/-- After the first `n` quadwords, from `u₀`. -/
+structure InitInv (u₀ : State) (K T : BitVec 32) (n : Nat) (t : State) : Prop where
+  bytes : ∀ o < 8 * n, t.mem (K.setWidth 64 + BitVec.ofNat 64 o) = initByte o
+  ebx : t.gpr .ebx = K + BitVec.ofNat 32 (8 * n)
+  ecx : t.gpr .ecx = T + BitVec.ofNat 32 (8 * n)
+  edi : t.gpr .edi = BitVec.ofNat 32 (521 - n)
   frame : Frame [⟨K.setWidth 64, 4168⟩] u₀.mem t.mem
-  keep : Keep [.ecx] u₀ t
+  keep : Keep [.ebx, .ecx, .edi] u₀ t
 
-theorem initSchedule_steps (u₀ : State) {K : BitVec 32} (fit : K.toNat + 4168 ≤ 2 ^ 32)
-    (hb : u₀.gpr .ebx = K + BitVec.ofNat 32 0) (hw : InRegions u₀.wr (K.setWidth 64) 4168) :
-    ∀ n ≤ 1042, WP isa (.block ((List.range n).flatMap initStore)) u₀ (InitInv u₀ K n) := by
-  intro n hn
-  induction n with
-  | zero => exact WP.block_nil ⟨fun o ho => absurd ho (by omega_arith), Frame.refl _ _, Keep.refl _ _⟩
-  | succ n ih =>
-    rw [flatMap_succ, WP.block_append_iff]
-    refine WP.mono (ih (by omega_arith)) fun t I => ?_
-    have hwt : InRegions t.wr (K.setWidth 64 + BitVec.ofNat 64 (4 * n)) 4 := by
-      rw [I.keep.2.2]; exact inRegions_off hw (by omega_arith)
-    refine WP.mono (WP.keep [.ecx] (initStore_run t (by omega_arith) fit (by rw [I.keep.gpr (by decide), hb]) hwt)
-      (by simp [writesOnly, initStore, Code.allInstrs, Taint.clobbers, Taint.dst,
-        VG.Proof.MlDsa.X86.Pack.allRegs]))
-      fun t' ⟨tm, tk⟩ => ⟨fun o ho => ?_, ?_, (I.keep.trans tk).mono (by decide)⟩
-    · rw [tm]
-      by_cases hl : o < 4 * n
-      · rw [writeW32_other _ (Offset.disjoint _ (by omega_arith) (by omega_arith) (by omega_arith)), I.bytes o hl]
-      · rw [show o = 4 * n + (o - 4 * n) by omega_arith, ← Offset.add_add, st_byte _ _ _ (by omega_arith),
-          initWord32_byte _ (by omega_arith)]
+/-- The table of the initial schedule at `T`, readable. -/
+structure InitTable (T : BitVec 32) (u : State) : Prop where
+  fit : T.toNat + 4168 ≤ 2 ^ 32
+  rd : InRegions (u.rd ++ u.wr) (T.setWidth 64) 4168
+  held : ∀ i < 521, u.mem.readW (T.setWidth 64 + BitVec.ofNat 64 (8 * i)) 64 = Impl.Blowfish.initWords.getD i 0
+
+theorem initSchedule_run (u₀ : State) {K T : BitVec 32} (E : InitTable T u₀) (fit : K.toNat + 4168 ≤ 2 ^ 32)
+    (hc : u₀.gpr .ecx = T) (r12 : InRegions (u₀.rd ++ u₀.wr) (addr (u₀.gpr .esp) 12) 4)
+    (hK : u₀.mem.readW (addr (u₀.gpr .esp) 12) 32 = K) (hw : InRegions u₀.wr (K.setWidth 64) 4168)
+    (hd : Region.Disjoint ⟨T.setWidth 64, 4168⟩ ⟨K.setWidth 64, 4168⟩) :
+    WP isa initSchedule u₀ (InitInv u₀ K T 521) := by
+  unfold initSchedule
+  apply WP.seq
+  refine WP.mono (WP.keep [.ebx, .edi] (Q := fun t => t.gpr .ebx = K + BitVec.ofNat 32 0 ∧
+      t.gpr .edi = BitVec.ofNat 32 521 ∧ t.mem = u₀.mem) (by brun [r12, hK]) (by decide))
+    fun u₁ ⟨⟨a12, a7, am⟩, ak⟩ => ?_
+  have I0 : InitInv u₀ K T 0 u₁ :=
+    ⟨fun o ho => absurd ho (by omega_arith), a12, by rw [ak.gpr (by decide), hc]; simp, a7,
+      by rw [am]; exact Frame.refl _ _, ak.mono (by decide)⟩
+  refine WP.loop (M := isa) (Q := InitInv u₀ K T 521)
+    (fun (m : Nat) (v : State) => ∃ n, n < 521 ∧ m = 521 - n ∧ InitInv u₀ K T n v) ?_ 521 u₁ ⟨0, by decide, rfl, I0⟩
+  intro m v ⟨n, hn, hm, I⟩
+  refine WP.mono (WP.keep [.ebx, .ecx, .edi] (copyStep_run v fit E.fit hn I.ebx I.ecx I.edi
+      (by rw [I.keep.2.2]; exact inRegions_off hw (by omega_arith))
+      (by rw [keep_reads I.keep]; exact inRegions_off E.rd (by omega_arith))) (by decide))
+    fun t ⟨⟨tm, tb, tc, td, tz⟩, tk⟩ => ?_
+  have h8 : BitVec.ofNat 32 (521 - n) - BitVec.ofNat 32 1 = BitVec.ofNat 32 (521 - (n + 1)) := by
+    apply BitVec.eq_of_toNat_eq; simp only [BitVec.toNat_sub, BitVec.toNat_ofNat]; omega_arith
+  have hv : v.mem.readW (T.setWidth 64 + BitVec.ofNat 64 (8 * n)) 64 = Impl.Blowfish.initWord n := by
+    rw [I.frame.readW (r := ⟨T.setWidth 64, 4168⟩) (Offset.contains_base _ (by omega_arith) (by omega_arith))
+      (fun r hr => by simp only [List.mem_singleton] at hr; subst hr; exact hd) (by decide), E.held n hn,
+      initWords_getD hn]
+  have J : InitInv u₀ K T (n + 1) t := by
+    refine ⟨fun o ho => ?_, tb, tc, by rw [td, h8], ?_, (I.keep.trans tk).mono (by decide)⟩
+    · rw [tm, hv]
+      by_cases hl : o < 8 * n
+      · have := Offset.disjoint (K.setWidth 64) (d := o) (n := 1) (e := 8 * n) (k := 8) (by omega_arith)
+          (by omega_arith) (by omega_arith)
+        rw [((Frame.refl [⟨K.setWidth 64 + BitVec.ofNat 64 (8 * n), 8⟩] v.mem).writeW List.mem_cons_self _
+          (Region.contains_self _ _)) _ fun r hr => ?_, I.bytes o hl]
+        simp only [List.mem_singleton] at hr; subst hr
+        exact this _ (Region.contains_self _ _)
+      · rw [show o = 8 * n + (o - 8 * n) by omega_arith, ← Offset.add_add, readW64_byte (v.mem.writeW _ _) _ (b := o - 8 * n) (by omega_arith),
+          Mem.readW_writeW_self64, initWord_byte _ (by omega_arith)]
     · rw [tm]
       exact I.frame.writeW List.mem_cons_self _ (Offset.contains_base _ (by omega_arith) (by omega_arith))
+  rw [eval_ne, tz, h8]
+  by_cases e : n + 1 = 521
+  · left
+    exact ⟨by rw [e]; rfl, e ▸ J⟩
+  · right
+    have nz : BitVec.ofNat 32 (521 - (n + 1)) ≠ 0 := by
+      intro h'; have := congrArg BitVec.toNat h'; simp at this; omega_arith
+    exact ⟨by rw [beq_eq_false_iff_ne.mpr nz]; rfl, _, by omega_arith, n + 1, by omega_arith, rfl, J⟩
 
 /-! ## The key into the P-array -/
 
@@ -985,13 +1021,15 @@ open VG.Proof.MlDsa.X86.Pack (Keep WP.keep writesOnly addr_of_fit)
 abbrev keyR (s : State) : Region := ⟨(arg s 0).setWidth 64, (arg s 1).toNat⟩
 abbrev kSchR (s : State) : Region := ⟨(arg s 2).setWidth 64, 4168⟩
 abbrev kBufR (s : State) (W : Nat := 64) : Region := ⟨(arg s 3).setWidth 64, W⟩
+/-- The table of the initial schedule. -/
+abbrev tblR (s : State) : Region := ⟨(s.syms initSym).setWidth 64, 4168⟩
 
 /-- What key expansion may assume: the key and the arguments readable, the
 schedule and the working space writable, apart, none wrapping around, and a
 valid key length. The working space is of `W` bytes, of which key expansion
 itself uses the first 64 (the rest is its block function's). -/
 structure KeyPre (s : State) (W : Nat := 64) : Prop where
-  rd : s.rd = [keyR s, argR s]
+  rd : s.rd = [keyR s, argR s, tblR s]
   wr : s.wr = [kSchR s, kBufR s W]
   ks : (keyR s).Disjoint (kSchR s)
   kb : (keyR s).Disjoint (kBufR s W)
@@ -1006,6 +1044,11 @@ structure KeyPre (s : State) (W : Nat := 64) : Prop where
   fsp : (s.gpr .esp).toNat + 20 ≤ 2 ^ 32
   valid : validKey (arg s 1).toNat
   hW : 64 ≤ W
+  fT : (s.syms initSym).toNat + 4168 ≤ 2 ^ 32
+  held : ∀ i < 521, s.mem.readW ((s.syms initSym).setWidth 64 + BitVec.ofNat 64 (8 * i)) 64 =
+    Impl.Blowfish.initWords.getD i 0
+  ts : (tblR s).Disjoint (kSchR s)
+  tb : (tblR s).Disjoint (kBufR s W)
 
 /-- What key expansion guarantees. -/
 def KeyPost (s t : State) : Prop :=
@@ -1028,6 +1071,15 @@ theorem save_run (s : State) {B : BitVec 32} (bfit : B.toNat + 40 ≤ 2 ^ 32)
   unfold save savedMem
   brun [addr_slot bfit, hA, hv, w 0 (by decide), w 4 (by decide), w 8 (by decide)]
 
+/-- `save`, once the table's address is in `ecx`. -/
+theorem saveC_run (s : State) {B : BitVec 32} (bfit : B.toNat + 40 ≤ 2 ^ 32)
+    (hA : InRegions (s.rd ++ s.wr) (addr (s.gpr .esp) 16) 4) (hv : s.mem.readW (addr (s.gpr .esp) 16) 32 = B)
+    (w : ∀ d, d + 4 ≤ 16 → InRegions s.wr (slot B d) 4) :
+    WP isa (.block (.mov .ecx (.reg .eax) :: save)) s fun t =>
+      t.mem = savedMem s.mem B (s.gpr .ebx) (s.gpr .esi) (s.gpr .edi) ∧ t.gpr .ecx = s.gpr .eax := by
+  unfold save savedMem
+  brun [addr_slot bfit, hA, hv, w 0 (by decide), w 4 (by decide), w 8 (by decide)]
+
 theorem argR_sub (s : State) (hsp : (s.gpr .esp).toNat + 20 ≤ 2 ^ 32) {i : Nat} (hi : i < 4) :
     Region.Sub ⟨addr (s.gpr .esp) (4 + 4 * i), 4⟩ (argR s) := by
   show Region.Sub ⟨addr (s.gpr .esp) (4 + 4 * i), 4⟩ ⟨addr (s.gpr .esp) 4, 16⟩
@@ -1036,31 +1088,26 @@ theorem argR_sub (s : State) (hsp : (s.gpr .esp).toNat + 20 ≤ 2 ^ 32) {i : Nat
 
 /-- Key expansion writes `ebp` only where its block function does. -/
 theorem expandKeyWith_noFp {blk : Prog isa} (hb : noFp blk = true) : noFp (expandKeyWith blk) = true := by
-  obtain hi : ((List.range 1042).flatMap initStore).all (fun i => !Taint.clobbers i .ebp) = true := by
-    simp only [List.all_eq_true, List.mem_flatMap]
-    rintro x ⟨i, -, hx⟩
-    simp only [initStore, List.mem_cons, List.not_mem_nil, or_false] at hx
-    rcases hx with rfl | rfl <;> rfl
   unfold noFp at hb ⊢
-  simp only [expandKeyWith, encryptPWith, encryptSWith, Code.all, initSchedule, List.all_append, hi, hb,
-    Bool.and_true, Bool.true_and]
+  simp only [expandKeyWith, expandKeyFrom, encryptPWith, encryptSWith, Code.all, hb]
   decide
 
 /-- Key expansion with any block function that fits (`BlkOk`), whose other
 writes `X` are apart from the schedule, the working space, the arguments and
-the return address. -/
-theorem expandKeyWith_correct {blk : Prog isa} {X : List Region} {s : State} {W : Nat} (h : KeyPre s W)
+the return address, from the table's address in `eax`. -/
+theorem expandKeyFrom_correct {blk : Prog isa} {X : List Region} {s : State} {W : Nat} (h : KeyPre s W)
     (hX : ∀ r ∈ X, (kSchR s).Disjoint r ∧ (kBufR s).Disjoint r ∧ (argR s).Disjoint r ∧ (retR s).Disjoint r)
-    (hb : BlkOk blk (arg s 2) (arg s 3) X s) (hfp : noFp (Impl.Blowfish.X86.expandKeyWith blk) = true) :
-    WP isa (Impl.Blowfish.X86.expandKeyWith blk) s (KeyPost s) := by
+    (hb : BlkOk blk (arg s 2) (arg s 3) X s) (hfp : noFp (Impl.Blowfish.X86.expandKeyFrom blk) = true)
+    (ha : s.gpr .eax = s.syms initSym) : WP isa (Impl.Blowfish.X86.expandKeyFrom blk) s (KeyPost s) := by
   refine WP.of_fp hfp ?_
-  obtain ⟨hrd, hwr, ks, kb, sb, as, ab, rs, rb, fKey, fSch, fBuf, fsp, valid, hW⟩ := h
+  obtain ⟨hrd, hwr, ks, kb, sb, as, ab, rs, rb, fKey, fSch, fBuf, fsp, valid, hW, fT, held, ts, tb⟩ := h
   -- key expansion's own 64 bytes of the working space
   obtain pre : Region.Sub (kBufR s) (kBufR s W) := Region.sub_prefix hW
   replace kb := kb.sub_right pre
   replace sb := sb.sub_right pre
   replace ab := ab.sub_right pre
   replace rb := rb.sub_right pre
+  replace tb := tb.sub_right pre
   replace fBuf : (arg s 3).toNat + 64 ≤ 2 ^ 32 := by omega_arith
   let K := arg s 2
   let B := arg s 3
@@ -1078,12 +1125,11 @@ theorem expandKeyWith_correct {blk : Prog isa} {X : List Region} {s : State} {W 
     hf.readW (r := argR s) (argR_contains s fsp hi) (fun r hr => (mem_two hr).elim (· ▸ as) (· ▸ ab))
       (by decide)
   let key := bytesAt s.mem ((arg s 0).setWidth 64) (arg s 1).toNat
-  unfold Impl.Blowfish.X86.expandKeyWith initSchedule
+  unfold Impl.Blowfish.X86.expandKeyFrom
   apply WP.seq
-  rw [WP.block_append_iff]
-  refine WP.mono (WP.keep [.eax] (save_run s bfit (rA 3 (by decide)) rfl (fun d hd =>
+  refine WP.mono (WP.keep [.eax, .ecx] (saveC_run s bfit (rA 3 (by decide)) rfl (fun d hd =>
     ⟨_, bR, Offset.contains_base _ (by omega_arith) (by omega_arith)⟩)) (by decide))
-    fun u₁ ⟨⟨m₁, _⟩, k₁⟩ => ?_
+    fun u₁ ⟨⟨m₁, c₁⟩, k₁⟩ => ?_
   obtain F₁ : Frame [kSchR s, kBufR s] s.mem u₁.mem := by
     rw [m₁]
     refine (savedMem_frame s.mem B _ _ _).sub fun r hr => ?_
@@ -1093,15 +1139,16 @@ theorem expandKeyWith_correct {blk : Prog isa} {X : List Region} {s : State} {W 
     rw [keep_reads k₁, k₁.gpr (by decide)]; exact rA 2 (by decide)
   obtain v12 : u₁.mem.readW (addr (u₁.gpr .esp) 12) 32 = K := by
     rw [k₁.gpr (by decide)]; exact argF F₁ 2 (by decide)
-  rw [WP.block_append_iff]
-  refine WP.mono (WP.keep [.ebx] (Q := fun t => t.gpr .ebx = K + BitVec.ofNat 32 0 ∧ t.mem = u₁.mem)
-    (by brun [r12, v12]) (by decide)) fun u₂ ⟨⟨b₂, m₂⟩, k₂⟩ => ?_
-  refine WP.mono (initSchedule_steps u₂ fSch b₂
-    (by rw [k₂.2.2, k₁.2.2]; exact ⟨_, sR, Region.contains_self _ _⟩) 1042 (by decide)) fun u₃ I₃ => ?_
-  obtain k₃ : Keep [.eax, .ebx, .ecx] s u₃ := (k₁.trans (k₂.trans I₃.keep)).mono (by decide)
-  obtain F₃ : Frame [kSchR s, kBufR s] s.mem u₃.mem := by
-    refine F₁.trans ?_
-    rw [← m₂]; exact I₃.frame.mono (by simp)
+  apply WP.seq
+  refine WP.mono (initSchedule_run u₁ (T := s.syms initSym) ⟨fT, ?_, fun i hi => ?_⟩ fSch (by rw [c₁, ha]) r12 v12
+    (by rw [k₁.2.2]; exact ⟨_, sR, Region.contains_self _ _⟩) ts) fun u₃ I₃ => ?_
+  · rw [keep_reads k₁, hrd]
+    exact ⟨tblR s, by simp, Region.contains_self _ _⟩
+  · rw [F₁.readW (r := tblR s) (Offset.contains_base _ (by omega_arith) (by omega_arith))
+      (fun r hr => (mem_two hr).elim (· ▸ ts) (· ▸ tb)) (by decide)]
+    exact held i hi
+  obtain k₃ : Keep [.eax, .ebx, .ecx, .edi] s u₃ := (k₁.trans I₃.keep).mono (by decide)
+  obtain F₃ : Frame [kSchR s, kBufR s] s.mem u₃.mem := F₁.trans (I₃.frame.mono (by simp))
   -- the key into the P-array
   obtain KE : KeyEnv (arg s 0) (arg s 1).toNat u₃ := by
     refine ⟨fun i hi => ?_, ?_, ?_, by omega_arith, hL', fKey, ?_, by rw [k₃.gpr (by decide)]; exact fsp⟩
@@ -1174,8 +1221,7 @@ theorem expandKeyWith_correct {blk : Prog isa} {X : List Region} {s : State} {W 
         Mem.readW_writeW_self32, Mem.readW_writeW_self32, ksIter_zero]; rfl
     · have S₁ : Saved u₁.mem B s := by rw [m₁]; exact saved_savedMem s.mem B s
       refine S₁.frame (rs := [kSchR s, ⟨slot B 16, 8⟩]) ?_ fun r hr => ?_
-      · rw [← m₂]
-        refine ((I₃.frame.mono (by simp)).trans (I₄.frame.sub fun r hr => ?_)).trans (F₄₅.mono (by simp))
+      · refine ((I₃.frame.mono (by simp)).trans (I₄.frame.sub fun r hr => ?_)).trans (F₄₅.mono (by simp))
         simp only [List.mem_singleton] at hr; subst hr; exact ⟨_, List.mem_cons_self, subP⟩
       · rcases mem_two hr with rfl | rfl
         · exact sb.symm.sub_left (Region.sub_prefix (by decide))
@@ -1199,14 +1245,84 @@ theorem expandKeyWith_correct {blk : Prog isa} {X : List Region} {s : State} {W 
       exacts [rs, rb.sub_right (Region.sub_prefix (by decide))]
     · exact (hX r hr).2.2.2
 
+theorem symArg {s u : State} (P : SymAddrPost initSym s u) (hlo : 4 ≤ (s.gpr .esp).toNat)
+    (fsp : (s.gpr .esp).toNat + 20 ≤ 2 ^ 32) : ∀ i < 4, arg u i = arg s i :=
+  fun i hi => P.arg hlo (by omega_arith)
+
+/-- The address of the table leaves key expansion's precondition as it was. -/
+theorem KeyPre.sym {s u : State} {W : Nat} (h : KeyPre s W) (P : SymAddrPost initSym s u)
+    (hlo : 4 ≤ (s.gpr .esp).toNat) (dT : (stkR s).Disjoint (tblR s)) : KeyPre u W := by
+  have ea := symArg P hlo h.fsp
+  have esp : u.gpr .esp = s.gpr .esp := P.gpr _ (by decide)
+  have eA : argR u = argR s := by simp only [argR, argAddr, esp]
+  have eR : retR u = retR s := by simp only [retR, esp]
+  have e0 := ea 0 (by decide)
+  have e1 := ea 1 (by decide)
+  have e2 := ea 2 (by decide)
+  have e3 := ea 3 (by decide)
+  have eK : keyR u = keyR s := by simp only [keyR, e0, e1]
+  have eS : kSchR u = kSchR s := by simp only [kSchR, e2]
+  have eB : ∀ W, kBufR u W = kBufR s W := fun W => by simp only [kBufR, e3]
+  have eT : tblR u = tblR s := by simp only [tblR, P.syms]
+  exact ⟨by rw [P.rd, eK, eA, eT, h.rd], by rw [P.wr, eS, eB, h.wr], by rw [eK, eS]; exact h.ks,
+    by rw [eK, eB]; exact h.kb, by rw [eS, eB]; exact h.sb, by rw [eA, eS]; exact h.as, by rw [eA, eB]; exact h.ab,
+    by rw [eR, eS]; exact h.rs, by rw [eR, eB]; exact h.rb, by rw [e0, e1]; exact h.fKey, by rw [e2]; exact h.fSch,
+    by rw [e3]; exact h.fBuf, by rw [esp]; exact h.fsp, by rw [e1]; exact h.valid, h.hW, by rw [P.syms]; exact h.fT,
+    fun i hi => by
+      rw [P.syms, P.frame.readW (r := tblR s) (Offset.contains_base _ (by omega_arith) (by omega_arith))
+        (fun r hr => by simp only [List.mem_singleton] at hr; subst hr; exact dT.symm) (by decide)]
+      exact h.held i hi,
+    by rw [eT, eS]; exact h.ts, by rw [eT, eB]; exact h.tb⟩
+
+/-- Key expansion with any block function that fits, which may write the four
+bytes below the stack pointer. -/
+theorem expandKeyWith_correct {blk : Prog isa} {X : List Region} {s : State} {W : Nat} (h : KeyPre s W)
+    (hX : ∀ r ∈ X, (kSchR s).Disjoint r ∧ (kBufR s).Disjoint r ∧ (argR s).Disjoint r ∧ (retR s).Disjoint r)
+    (hb : BlkOk blk (arg s 2) (arg s 3) X s) (hfp : noFp blk = true) (hlo : 4 ≤ (s.gpr .esp).toNat)
+    (dK : (stkR s).Disjoint (keyR s)) (dT : (stkR s).Disjoint (tblR s)) :
+    WP isa (Impl.Blowfish.X86.expandKeyWith blk) s (KeyPost s) := by
+  have hfp' := expandKeyWith_noFp hfp
+  have hfpF : noFp (expandKeyFrom blk) = true := by
+    unfold noFp at hfp' ⊢
+    simp only [expandKeyWith, Code.all, Bool.and_eq_true] at hfp'
+    exact hfp'.2
+  unfold expandKeyWith
+  refine WP.seq (WP.mono (symFrame_ok initSym s hlo) fun u P => ?_)
+  have fsp := h.fsp
+  have ea := symArg P hlo h.fsp
+  have esp : u.gpr .esp = s.gpr .esp := P.gpr _ (by decide)
+  have eA : argR u = argR s := by simp only [argR, argAddr, esp]
+  have eR : retR u = retR s := by simp only [retR, esp]
+  have e0 := ea 0 (by decide)
+  have e1 := ea 1 (by decide)
+  have e2 := ea 2 (by decide)
+  have e3 := ea 3 (by decide)
+  have eS : kSchR u = kSchR s := by simp only [kSchR, e2]
+  have eB : ∀ W, kBufR u W = kBufR s W := fun W => by simp only [kBufR, e3]
+  have key : bytesAt u.mem ((arg s 0).setWidth 64) (arg s 1).toNat = bytesAt s.mem ((arg s 0).setWidth 64) (arg s 1).toNat :=
+    bytesAt_frame P.frame fun c hc r hr => by
+      simp only [List.mem_singleton] at hr; subst hr
+      have := h.fKey
+      exact fun h' => dK _ h' (Offset.contains_base _ (by omega_arith) (by omega_arith))
+  refine WP.mono (expandKeyFrom_correct (s := u) (W := W) (X := X) (h.sym P hlo dT) ?_ ?_ hfpF (by rw [P.addr, P.syms]))
+    fun t ⟨⟨tr, tm⟩, tp⟩ => ⟨⟨fun r hr => ?_, ?_⟩, ?_⟩
+  · intro r hr; rw [eS, eB, eA, eR]; exact hX r hr
+  · intro v C hsp hrd hwr
+    rw [e2, e3] at C ⊢
+    exact hb v C (hsp.trans esp) (hrd.trans P.rd) (hwr.trans P.wr)
+  · rw [tr r hr]
+    exact P.gpr r (by revert r; decide)
+  · rw [← esp, tm, esp]; exact P.ret hlo (by omega_arith)
+  · rw [e0, e1, e2] at tp; rw [tp, key]
+
 /-- The baseline's key expansion, with four bytes of stack apart from the
 schedule and the working space. -/
 theorem expandKey_correct {s : State} (h : KeyPre s) (hlo : 4 ≤ (s.gpr .esp).toNat)
-    (dK : (kSchR s).Disjoint (stkR s)) (dB : (kBufR s).Disjoint (stkR s)) :
-    WP isa Impl.Blowfish.X86.expandKey s (KeyPost s) := by
+    (dK : (kSchR s).Disjoint (stkR s)) (dB : (kBufR s).Disjoint (stkR s)) (dY : (stkR s).Disjoint (keyR s))
+    (dT : (stkR s).Disjoint (tblR s)) : WP isa Impl.Blowfish.X86.expandKey s (KeyPost s) := by
   obtain ⟨sA, sR⟩ := stk_above h.fsp hlo
   exact expandKeyWith_correct h (X := [stkR s])
     (fun r hr => by rw [List.mem_singleton.mp hr]; exact ⟨dK, dB, sA.symm, sR.symm⟩)
-    (blkOk_call hlo dK dB (sA.sub_right (argR_sub s h.fsp (i := 2) (by decide))).symm) (expandKeyWith_noFp Impl.Blowfish.X86.keyEncrypt_noFp)
+    (blkOk_call hlo dK dB (sA.sub_right (argR_sub s h.fsp (i := 2) (by decide))).symm) Impl.Blowfish.X86.keyEncrypt_noFp hlo dY dT
 
 end VG.Proof.Blowfish.X86

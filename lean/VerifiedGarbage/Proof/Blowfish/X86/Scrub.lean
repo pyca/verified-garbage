@@ -85,8 +85,8 @@ theorem len_le1 (ln : BitVec 64) : ((ArgWord.int abi.ptrBits).ofRaw ln).toNat �
   simpa only [Nat.mul_one, Elem.size] using this
 
 theorem expandKeyOut (stack : Nat) :
-    PostOut (expandKeyContract X86.abi stack) (expandKeySig.retBits 32) :=
-  postOut_of_local (leak := none) ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
+    PostOut (expandKeyContract (X86.abi.withConsts Impl.Blowfish.X86.initConsts) stack) (expandKeySig.retBits 32) :=
+  postOut_of_local (leak := none) (ScrubAbi.consts _) fun vs m m₁ m₂ r hlen hb h => by
     obtain ⟨k, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one (n := 2) hlen
     replace hlen := Nat.succ.inj hlen
     obtain ⟨kl, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
@@ -246,7 +246,8 @@ theorem ofbFinalOut (stack : Nat) : PostOut (ofbFinalContract X86.abi stack) (of
 /-- `Spec.Blowfish.expandKeyApi` as emitted (`Impl.Blowfish.X86.Fn.expandKey`) meets its contract
 in constant time and returns without secret residue. -/
 theorem expandKey_scrubbed :
-    VerifiedScrubbed X86.target Impl.Blowfish.X86.Fn.expandKey (Spec.Blowfish.expandKeyContract X86.abi (88 + 32)) 0 :=
+    VerifiedScrubbed X86.target Impl.Blowfish.X86.Fn.expandKey
+      (Spec.Blowfish.expandKeyContract (X86.abi.withConsts Impl.Blowfish.X86.initConsts) (88 + 32)) 0 :=
   framedOf expandKey_local (by x86_frame_sat) <|
     verifiedScrubbedAll (api := Spec.Blowfish.expandKeyApi)
       { code := Impl.StackScratch.X86.withStackScratchWiped 84 3 10 Impl.Blowfish.X86.expandKey
