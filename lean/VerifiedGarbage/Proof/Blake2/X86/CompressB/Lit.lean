@@ -15,10 +15,9 @@ meta import VerifiedGarbage.Proof.Framework.X86.Lit
 /-!
 # BLAKE2b on x86 (32-bit): the code as literals
 
-The compression function is fully unrolled (about 6,500 instructions): its
-literal (`materialize_code`) spares the kernel building the instructions in
-every check that evaluates the code (constant time, `spSafe`), and the
-streaming functions call it.
+The literal of the compression function (`materialize_code`) spares the
+kernel building the instructions in every check that evaluates the code
+(constant time, `spSafe`), and the streaming functions call it.
 -/
 
 @[expose] public section
