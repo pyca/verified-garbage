@@ -59,13 +59,13 @@ theorem halfLoop_ok {s : State} {B : Addr} {Z dO n : Nat} (hs : Scr s B Z)
     WP isa (countLoop .r8 halfBody) s fun t =>
       2 * val32 t.mem B dO n + w32 s.mem B dO % 2 =
         val32 s.mem B dO n + 2 ^ (32 * n) * (w32 s.mem B (dO + 4 * n) % 2) ∧
-      Outside B dO (4 * n) s.mem t.mem ∧ Keep loopRegs s t := by
+      Outside B dO (4 * n) s.mem t.mem ∧ Keep halfRegs s t := by
   have hnw := hs.nowrap
   let Inv : Nat → State → Prop := fun i t =>
     t.gpr .r5 = off B (dO + 4 * i) ∧ Outside B dO (4 * i) s.mem t.mem ∧
       2 * val32 t.mem B dO i + w32 s.mem B dO % 2 =
         val32 s.mem B dO i + 2 ^ (32 * i) * (w32 s.mem B (dO + 4 * i) % 2) ∧
-      Keep loopRegs s t
+      Keep halfRegs s t
   refine WP.mono (wp_countdown (body := .block (halfBody ++ ([.subi .r8 .r8 1] : List Instr)))
     (cnt := .r8) (N := n) (by omega_arith) (by omega_arith) Inv
     (fun i hi t ⟨j5, jout, jeq, jk⟩ hc => ?_)
@@ -76,7 +76,7 @@ theorem halfLoop_ok {s : State} {B : Addr} {Z dO n : Nat} (hs : Scr s B Z)
         t'.mem = t.mem.writeW (off B (dO + 4 * i))
           ((((t.mem.readW (off B (dO + 4 * i)) 32).setWidth 64 >>> 1) |||
             ((t.mem.readW (off B (dO + 4 * i + 4)) 32).setWidth 64 <<< 31)).setWidth 32)) ∧
-      Keep loopRegs t t' := by
+      Keep halfRegs t t' := by
     refine WP.keep _ ?_ (by decide)
     prun [halfBody, j5, (hs.congr jk.wr).ld (show dO + 4 * i + 4 ≤ Z by omega_arith),
       (hs.congr jk.wr).ld (show dO + 4 * i + 4 + 4 ≤ Z by omega_arith),
