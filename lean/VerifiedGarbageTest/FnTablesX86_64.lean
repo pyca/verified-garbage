@@ -20,6 +20,8 @@ import VerifiedGarbage.Proof.Framework.Contract
 meta import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.X86_64.Call
 meta import VerifiedGarbage.Proof.Framework.X86_64.Call
+import VerifiedGarbage.Proof.Framework.X86_64.Framed
+meta import VerifiedGarbage.Proof.Framework.X86_64.Framed
 
 /-!
 # Tables of functions (`Artifact.tables`) on x86-64
@@ -27,10 +29,10 @@ meta import VerifiedGarbage.Proof.Framework.X86_64.Call
 A function `(t: &[usize; 2]) -> u64` that takes a table of the interface
 `TestFns` (`Abi.withTables`), of one function and one word of data, and calls
 the function through it: its code, `mov r11, [rdi]` then `call r11`
-(`Code.icall`, of `vg_test_fn_a` or else `vg_test_fn_b`), returns what the
-function returns. The table `VG_TEST_FNS_A` holds `vg_test_fn_a`, which
-returns 1, and the data 1, and `VG_TEST_FNS_B` holds `vg_test_fn_b`, which
-returns 2, and the data 2: the function is proven to return the table's word
+(`Code.icall`, of `vg_test_fn_a` or else `vg_test_fn_b`), in a frame that holds
+its frame record (`Artifact.callsInRecord`), returns what the function returns.
+The table `VG_TEST_FNS_A` holds `vg_test_fn_a`, which returns 1, and the data 1,
+and `VG_TEST_FNS_B` holds `vg_test_fn_b`, which returns 2, and the data 2: the function is proven to return the table's word
 of data, which needs the model to run the function the table holds. The
 emitter renders the indirect call as the instruction alone, and the tables as
 statics of the interface's type.
@@ -55,11 +57,17 @@ def tA : FnTable := { name := "VG_TEST_FNS_A", iface := "TestFns", fns := ["vg_t
 def tB : FnTable := { name := "VG_TEST_FNS_B", iface := "TestFns", fns := ["vg_test_fn_b"], data := [2] }
 def tables : List (String × List FnTable) := [("t", [tA, tB])]
 
-/-- The function returns the table's word of data. Its call stores a return
-address below the stack pointer: 8 bytes of stack. -/
-def contract : Contract isa :=
+/-- The function returns the table's word of data, for code that uses `n` bytes of stack. -/
+def contractOf (n : Nat) : Contract isa :=
   sig.contract (abi.withTables sig tables) (post := fun t m _ r => r = m.readW (t + 8) 64)
-    (stack := 8)
+    (stack := n)
+
+/-- The contract of the code in the frame, whose call stores a return address
+below the stack pointer: 8 bytes of stack. -/
+def bodyContract : Contract isa := contractOf 8
+
+/-- The function's contract: the frame takes 16 bytes more. -/
+def contract : Contract isa := contractOf 24
 
 def fnA : Prog isa := .block [.mov32 .rax (.imm 1)]
 def fnB : Prog isa := .block [.mov32 .rax (.imm 2)]
@@ -68,20 +76,21 @@ def fnB : Prog isa := .block [.mov32 .rax (.imm 2)]
 def calls : Prog isa :=
   .icall (.callr .r11) "vg_test_fn_a" fnA (.icall (.callr .r11) "vg_test_fn_b" fnB (.block []))
 
-def code : Prog isa := .seq (.block [.mov .r11 (.mem { base := .rdi })]) calls
+/-- The code in the frame. -/
+def body : Prog isa := .seq (.block [.mov .r11 (.mem { base := .rdi })]) calls
 
 /-- What the contract says of the entry state: the table is the only region,
 holding the words of `VG_TEST_FNS_A` or of `VG_TEST_FNS_B`, whose functions
 are at distinct addresses, and there is a quadword of stack. -/
-theorem pre_facts {s : State} (h : contract.pre s) :
+theorem pre_facts {s : State} (h : bodyContract.pre s) :
     s.rd = [⟨s.gpr .rdi, 16⟩] ∧ s.wr = [] ∧ 8 ≤ (s.gpr .rsp).toNat ∧
       s.syms "vg_test_fn_a" ≠ s.syms "vg_test_fn_b" ∧
       ((s.mem.readW (s.gpr .rdi) 64 = s.syms "vg_test_fn_a" ∧
           s.mem.readW (s.gpr .rdi + 8) 64 = 1) ∨
         (s.mem.readW (s.gpr .rdi) 64 = s.syms "vg_test_fn_b" ∧
           s.mem.readW (s.gpr .rdi + 8) 64 = 2)) := by
-  sig_pre [contract, sig, sigOf, iface, tables, Abi.withTables, abi, argRegs, stackBelow, tA, tB, FnTable.words,
-    Abi.tableHeld, Sig.wordIndex, Sig.lists, Sig.tableRegion, BitVec.setWidth_eq] at h
+  sig_pre [bodyContract, contractOf, sig, sigOf, iface, tables, Abi.withTables, abi, argRegs, stackBelow, tA, tB,
+    FnTable.words, Abi.tableHeld, Sig.wordIndex, Sig.lists, Sig.tableRegion, BitVec.setWidth_eq] at h
   obtain ⟨hsp, ⟨p, hp, T, hT, hh⟩, hd, hrd, hwr, -⟩ := h
   simp only [Option.map_some, List.getD_cons_zero, Option.some.injEq] at hp
   subst hp
@@ -109,7 +118,7 @@ def tr (s : State) : List Leak :=
   [.addr (s.gpr .rdi), .addr (s.mem.readW (s.gpr .rdi) 64), .addr (s.gpr .rsp - 8),
     .addr (s.gpr .rsp - 8)]
 
-theorem exec_load {s : State} (h : contract.pre s) :
+theorem exec_load {s : State} (h : bodyContract.pre s) :
     Exec isa (.block [.mov .r11 (.mem { base := .rdi })]) s [.addr (s.gpr .rdi)] (s₁ s) := by
   obtain ⟨hrd, hwr, -⟩ := pre_facts h
   have hea : s.ea { base := .rdi } = s.gpr .rdi := by simp [State.ea]
@@ -131,8 +140,8 @@ theorem ret_fn {s : State} (v : BitVec 32) :
     isa.ret (s₁ s).callEntry ((s₁ s).callEntry.setReg32 .rax v) = some (fin s v) := by
   simp only [isa, ret, fin, State.setReg32, State.setReg, reduceCtorEq, ite_false, and_self, ite_true]
 
-theorem run {s : State} (h : contract.pre s) :
-    ∃ v : BitVec 32, Exec isa code s (tr s) (fin s v) ∧
+theorem run {s : State} (h : bodyContract.pre s) :
+    ∃ v : BitVec 32, Exec isa body s (tr s) (fin s v) ∧
       v.setWidth 64 = s.mem.readW (s.gpr .rdi + 8) 64 := by
   obtain ⟨-, -, -, hd, hA | hB⟩ := pre_facts h
   · refine ⟨1, ?_, by rw [hA.2]; rfl⟩
@@ -161,10 +170,10 @@ theorem run {s : State} (h : contract.pre s) :
     rw [ht] at e; exact e
 
 /-- The address called, from the public data. -/
-theorem pub_tr {s₁ s₂ : State} (h₁ : contract.pre s₁) (_h₂ : contract.pre s₂) (hp : contract.pub s₁ s₂) :
-    tr s₁ = tr s₂ := by
-  sig_pub [contract, sig, sigOf, iface, tables, Abi.withTables, abi, argRegs, tA, tB, FnTable.words, Abi.tableHeld,
-    Sig.wordIndex] at hp
+theorem pub_tr {s₁ s₂ : State} (h₁ : bodyContract.pre s₁) (_h₂ : bodyContract.pre s₂)
+    (hp : bodyContract.pub s₁ s₂) : tr s₁ = tr s₂ := by
+  sig_pub [bodyContract, contractOf, sig, sigOf, iface, tables, Abi.withTables, abi, argRegs, tA, tB,
+    FnTable.words, Abi.tableHeld, Sig.wordIndex] at hp
   obtain ⟨hsp, ha, hb, ht, hdi⟩ := hp
   have ht := ht _ _ rfl rfl
   have w : s₁.mem.readW (s₁.gpr .rdi) 64 = s₂.mem.readW (s₂.gpr .rdi) 64 := by
@@ -198,7 +207,15 @@ def sat : State where
   wr := []
   syms n := if n = "vg_test_fn_a" then 0x100 else if n = "vg_test_fn_b" then 0x200 else 0
 
-theorem verified : Verified target code contract := by
+theorem sat_pre {n : Nat} (hn : n = 8 ∨ n = 24) : ∃ s, (contractOf n).pre s := by
+  refine ⟨sat, ?_⟩
+  rcases hn with rfl | rfl <;>
+  · sig_pre [contractOf, sig, sigOf, iface, tables, Abi.withTables, abi, argRegs, stackBelow, tA, tB, FnTable.words,
+      Abi.tableHeld, Sig.wordIndex, Sig.lists, Sig.tableRegion, BitVec.setWidth_eq, sat]
+    exact ⟨by decide, ⟨_, rfl, _, .inl rfl, by decide⟩, fun _ => by decide,
+      Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide), by decide⟩
+
+theorem bodyVerified : Verified target body bodyContract := by
   refine ⟨fun s h => ?_, .of_leakage tr (fun s t s' h e => ?_) (fun s₁ s₂ h₁ h₂ hp => pub_tr h₁ h₂ hp), ?_⟩
   · obtain ⟨v, e, hv⟩ := run h
     obtain ⟨-, -, hsp, -⟩ := pre_facts h
@@ -211,15 +228,20 @@ theorem verified : Verified target code contract := by
       refine Mem.readW_writeW_sep (fun x hx hx' => ?_) (by decide)
       simp only [Nat.reduceDiv] at hx hx'
       bv_omega
-    · sig_post [contract, sig, sigOf, iface, tables, Abi.withTables, abi, argRegs]
+    · sig_post [bodyContract, contractOf, sig, sigOf, iface, tables, Abi.withTables, abi, argRegs]
       exact hv
   · obtain ⟨v, e', -⟩ := run h
     exact (Exec.det e e').1
-  · refine ⟨sat, ?_⟩
-    sig_pre [contract, sig, sigOf, iface, tables, Abi.withTables, abi, argRegs, stackBelow, tA, tB, FnTable.words,
-      Abi.tableHeld, Sig.wordIndex, Sig.lists, Sig.tableRegion, BitVec.setWidth_eq, sat]
-    exact ⟨by decide, ⟨_, rfl, _, .inl rfl, by decide⟩, fun _ => by decide,
-      Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide), by decide⟩
+  · exact sat_pre (.inl rfl)
+
+/-- The function's code: `body` in a frame that holds its record. -/
+def code : Prog isa := Impl.Frame.X86_64.framed body
+
+theorem verified : Verified target code contract :=
+  Verified.framed (FrameAbi.plain.tables sig (by decide) tables) bodyVerified (by decide) (.of_all rfl) (by decide)
+    (Scrub.postOut_of_local (FrameAbi.plain.tables sig (by decide) tables).toScrubAbi
+      fun vs _ _ _ _ hl _ h => match vs, hl with | [_], _ => h)
+    (sat_pre (.inr rfl))
 
 /-- The artifact, for the signature whose table is of the interface `TestFns`
 with another name, number of functions or tables: its contract, which none of
@@ -233,8 +255,12 @@ def artifactOf (name : String) (fns : Nat) (ifaceTables : List (String × List (
   tables := tables
   code := code
   contract := contract
-  verified := renderOnly_verified verified
-  stack := 8
+  verified := renderOnly_verified verified (hf := fpSafe_of_verified verified (by
+    simp only [code, Impl.Frame.X86_64.framed, Code.fpSafe]
+    exact ⟨trivial, trivial, fun h => absurd h (by decide), ⟨by simp only [ite_true],
+      fun _ h => absurd h List.not_mem_nil⟩, trivial, trivial, fun _ => ⟨keepsFp_of rfl, keepsFp_of rfl⟩,
+      (fpSafe_of_noFp (c := body) (k := bodyContract) rfl).sets⟩))
+  stack := 24
   ofSig := ⟨fun _ _ => True, fun t m _ r => r = m.readW (t + 8) 64, none, rfl⟩
 
 def artifact : EmitArtifact := artifactOf iface.name iface.fns iface.tables
@@ -269,8 +295,8 @@ def checked (a : EmitArtifact) (l : Rust.Linked a.target) : Except String Unit :
   Rust.checkFnTables l (← Rust.checkAllFnTables a.target.name [a]) (.of a.toArtifact)
 
 /-- The rendering: the indirect call is its instruction alone (`call r11`,
-`41 FF D3`, after `mov r11, [rdi]`, `4C 8B 1F`), and the documentation says
-what `t` must be. -/
+`41 FF D3`, after `mov r11, [rdi]`, `4C 8B 1F`, in the frame), and the
+documentation says what `t` must be. -/
 def expected : String := "/// Returns the word of data of its table, which the table's function returns.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
@@ -278,7 +304,7 @@ def expected : String := "/// Returns the word of data of its table, which the t
 /// # Safety
 ///
 /// * `t` must be valid for reads of `2 * size_of::<usize>()` bytes.
-/// * `t` must not overlap the return address on the stack or the 8 bytes of stack below it, \
+/// * `t` must not overlap the return address on the stack or the 24 bytes of stack below it, \
 or wrap around the end of the address space (no Rust object does).
 /// * `t` must be the `as_ptr()` of one of the `TestFns` tables of functions of this crate \
 (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, \
@@ -286,7 +312,7 @@ if it has one.
 #[unsafe(naked)]
 pub unsafe extern \"sysv64\" fn vg_test_fn_tables(t: *const [usize; 2]) -> u64 {
     core::arch::naked_asm!(
-        r#\".base64 \"TIsfQf/Tww==\"
+        r#\".base64 \"VUiJ5VNMix9B/9NbXcM=\"
 .p2align 6\"#,
     )
 }

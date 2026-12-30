@@ -886,6 +886,10 @@ abbrev isa : ISA where
   -- LR save doubleword of its caller's frame, which only `pushLr` writes: so
   -- a frame of `pushLr` is the function's frame record.
   recordsCaller i := i matches .pushLr
+  -- So no register is a frame pointer that a profiler follows.
+  fp _ := 0
+  setsFp _ := false
+  savesFp _ := false
   -- Every modelled instruction is in Power ISA 2.07 (POWER8), the baseline of
   -- `powerpc64le-unknown-linux-gnu`.
   requires _ := []

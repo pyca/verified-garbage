@@ -1175,6 +1175,9 @@ abbrev strIsa : ISA where
   ret _ _ := none
   retAddrs _ := []
   writesSp _ := false
+  fp _ := 0
+  setsFp _ := false
+  savesFp _ := false
   push _ _ := none
   pop _ _ _ := none
   requires := req

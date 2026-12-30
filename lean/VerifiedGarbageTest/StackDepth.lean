@@ -34,6 +34,8 @@ import VerifiedGarbage.Proof.Framework.Semantics
 meta import VerifiedGarbage.Proof.Framework.Semantics
 import VerifiedGarbage.Proof.Framework.Sig
 meta import VerifiedGarbage.Proof.Framework.Sig
+import VerifiedGarbage.Proof.Framework.X86_64.Framed
+meta import VerifiedGarbage.Proof.Framework.X86_64.Framed
 
 /-!
 # The stack a function's calls and frames take (`Rust.checkStack`, #6397)
@@ -42,8 +44,9 @@ and how far apart they access it (`Rust.checkProbes`)
 A contract is for an implementation whose calls and frames take at most some
 bytes of stack (`Sig.contract`'s `stack`): no buffer overlaps those bytes, and
 the documentation says so. The proof does not see that they do: an x86-64
-function that calls another and is proven for no stack at all (`verified`) may
-store the return address over one of its buffers. The emitter refuses it.
+function that calls another and is proven for the stack of its frame alone
+(`verified`) may store the return address over one of its buffers. The emitter
+refuses it.
 
 Nor does it see a guard page below the stack: code whose frames together are
 larger, and that accesses none of them in between, may reach past it. The
@@ -399,8 +402,9 @@ def Nothing (_ : Addr) : Prop := True
 def contract (n : Nat) : Contract X86_64.isa :=
   sig.contract X86_64.abi (post := fun buf _ _ _ => Nothing buf) (stack := n)
 
-/-- A call of a function that does nothing, which stores a return address. -/
-def code : Prog X86_64.isa := .call "vg_test_nothing" (.block [])
+/-- A call of a function that does nothing, which stores a return address, in
+a frame that holds the function's frame record (`Artifact.callsInRecord`). -/
+def code : Prog X86_64.isa := Impl.Frame.X86_64.framedP (.call "vg_test_nothing" (.block []))
 
 /-- A state satisfying the precondition: `buf` at `0x1000`. -/
 def sat : X86_64.State where
@@ -413,78 +417,123 @@ def sat : X86_64.State where
   rd := [⟨0x1000, 8⟩]
   wr := []
 
-/-- It runs from any state, storing the return address below `rsp`. -/
-theorem runs (s : X86_64.State) : ∃ t s', Exec X86_64.isa code s t s' ∧
-    s'.mem = s.mem.writeW (s.gpr .rsp - 8) (s.unknowns 0) :=
-  ⟨_, _, .call rfl (.block rfl) (ite_eq_left ⟨rfl, rfl⟩), rfl⟩
+/-- The state after the call, in the frame. -/
+def called (s : X86_64.State) : X86_64.State :=
+  let s₁ := (X86_64.Framed.recTop s).callEntry
+  s₁.setReg .rsp (s₁.gpr .rsp + 8)
 
-/-- The proof is for any `n`: it does not see what the call takes. -/
-theorem verified (n : Nat) (hsat : ∃ s, (contract n).pre s) : Verified X86_64.target code (contract n) := by
-  refine ⟨fun s _ => ⟨_, _, .call rfl (.block rfl) (ite_eq_left ⟨rfl, rfl⟩), ?_, ?_⟩, ?_, ?_⟩
-  · refine ⟨fun r hr => ?_, ?_, rfl⟩
-    · by_cases h : r = .rsp
-      · subst h
-        show s.gpr .rsp - 8 + 8 = _
-        exact BitVec.sub_add_cancel ..
-      · show (if r = .rsp then _ else if r = .rsp then _ else s.gpr r) = _
-        rw [ite_eq_right h, ite_eq_right h]
-    · exact Mem.readW_writeW_sep (by
-        simp only [Mem.Sep]
-        bv_omega) (by decide)
+/-- The state it returns in. -/
+def fin (s : X86_64.State) : X86_64.State := X86_64.Framed.popOne .rbp (called s)
+
+/-- The addresses of the record and of the return address, each stored and loaded. -/
+def tr (s : X86_64.State) : List Leak :=
+  [.addr (s.gpr .rsp - 8), .addr (s.gpr .rsp - 8 - 8), .addr (s.gpr .rsp - 8 - 8), .addr (s.gpr .rsp - 8)]
+
+theorem called_rsp (s : X86_64.State) : (called s).gpr .rsp = s.gpr .rsp - 8 := by
+  show s.gpr .rsp - 8 - 8 + 8 = _
+  exact BitVec.sub_add_cancel ..
+
+theorem called_mem (s : X86_64.State) : (called s).mem =
+    (s.mem.writeW (s.gpr .rsp - 8) (s.gpr .rbp)).writeW (s.gpr .rsp - 8 - 8) (s.unknowns 0) := rfl
+
+/-- It runs from any state with room for its record, storing the return
+address below that. -/
+theorem runs {s : X86_64.State} (h : 8 ≤ (s.gpr .rsp).toNat) : Exec X86_64.isa code s (tr s) (fin s) := by
+  have e₁ : Exec X86_64.isa (.block [.mov .rbp (.reg .rsp)]) (X86_64.pushed [.rbp] s) []
+      (X86_64.Framed.recTop s) := .block rfl
+  have hr : X86_64.isa.ret (X86_64.Framed.recTop s).callEntry (X86_64.Framed.recTop s).callEntry =
+      some (called s) := ite_eq_left ⟨rfl, rfl⟩
+  have e₂ : Exec X86_64.isa (.call "vg_test_nothing" (.block [])) (X86_64.Framed.recTop s)
+      [.addr (s.gpr .rsp - 8 - 8), .addr (s.gpr .rsp - 8 - 8)] (called s) :=
+    .call (t := []) (X86_64.call_callEntry _) (.block rfl) hr
+  have e := Exec.frame (X86_64.push_pushed (rs := [.rbp]) (by simp) (by simp) h) (.seq e₁ e₂)
+    (X86_64.Framed.pop_popOne (r := .rbp) (s₂ := called s) (by decide) (by rw [called_rsp]; rfl) rfl rfl)
+  have ht : X86_64.isa.addrs (.pop .rbp 1) (called s) = [s.gpr .rsp - 8] := by
+    simp [X86_64.addrs, called_rsp]
+  rw [ht] at e
+  exact e
+
+theorem room {n : Nat} (hn : 8 ≤ n) {s : X86_64.State} (h : (contract n).pre s) : 8 ≤ (s.gpr .rsp).toNat := by
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' hn
+  have hw : n + 8 ≤ (s.gpr .rsp).toNat := h.1
+  omega
+
+/-- The proof is for any `n` of at least the frame's 8 bytes, without which its
+push may fault: it does not see what the call takes. -/
+theorem verified {n : Nat} (hn : 8 ≤ n) (hsat : ∃ s, (contract n).pre s) :
+    Verified X86_64.target code (contract n) := by
+  refine ⟨fun s h => ⟨_, _, runs (room hn h), ⟨fun r hr => ?_, ?_, rfl⟩, ?_⟩, ?_, hsat⟩
+  · show (fin s).gpr r = _
+    rw [fin, X86_64.Framed.popOne_gpr, called_rsp, called_mem]
+    by_cases h₁ : r = .rsp
+    · subst h₁; simp only [ite_true]; exact BitVec.sub_add_cancel ..
+    by_cases h₂ : r = .rbp
+    · subst h₂
+      simp only [reduceCtorEq, ite_false, ite_true]
+      rw [Mem.readW_writeW_sep (by simp only [Mem.Sep]; bv_omega) (by decide), Mem.readW_writeW_self64]
+    · simp only [h₁, h₂, ite_false]
+      simp [called, X86_64.State.callEntry, X86_64.State.setReg, X86_64.Framed.recTop_gpr, h₁, h₂]
+  · show (fin s).mem.readW _ 64 = _
+    refine Mem.readW_congr fun t ht => ?_
+    rw [fin, X86_64.Framed.popOne_mem, called_rsp, called_mem]
+    simp only [Nat.reduceDiv] at ht
+    rw [X86_64.lose_frame _ _ _ _ _ (fun r hr => by
+      simp only [List.mem_singleton] at hr; subst hr
+      simp only [Region.Contains]; bv_omega)]
+    simp only [Mem.writeW]
+    rw [Mem.write_apply (by bv_omega), Mem.write_apply (by bv_omega)]
   · sig_post [contract, sig, X86_64.abi, X86_64.argRegs]
     exact True.intro
-  · exact .of_leakage (fun s => [.addr (s.gpr .rsp - 8), .addr (s.gpr .rsp - 8)]) (fun s t s' _ e => by
-        cases e with | call h₁ e h₂ => cases h₁; cases e with | block e => cases e; rfl)
-      (fun _ _ _ _ h => by
-        have : X86_64.abi.pub _ _ := h.1
-        rw [this.1])
-  · exact hsat
-
-theorem sat0 : ∃ s, (contract 0).pre s := by
-  refine ⟨sat, ?_⟩
-  sig_pre [contract, sig, X86_64.abi, X86_64.argRegs, stackBelow, sat]
-  exact ⟨Region.disjoint_of_sep (by decide), by decide⟩
+  · exact .of_leakage tr (fun s t s' h e => (Exec.det e (runs (room hn h))).1) (fun _ _ _ _ h => by
+      have : X86_64.abi.pub _ _ := h.1
+      simp only [tr, this.1])
 
 theorem sat8 : ∃ s, (contract 8).pre s := by
   refine ⟨sat, ?_⟩
   sig_pre [contract, sig, X86_64.abi, X86_64.argRegs, stackBelow, sat]
   exact ⟨by decide, Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide), by decide⟩
 
-def artifact (n : Nat) (h : ∃ s, (contract n).pre s) : EmitArtifact where
+theorem sat16 : ∃ s, (contract 16).pre s := by
+  refine ⟨sat, ?_⟩
+  sig_pre [contract, sig, X86_64.abi, X86_64.argRegs, stackBelow, sat]
+  exact ⟨by decide, Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide), by decide⟩
+
+def artifact (n : Nat) (hn : 8 ≤ n) (h : ∃ s, (contract n).pre s) : EmitArtifact where
   target := .of (renderOnly X86_64.target) X86_64.emitter
   api := { module := "test", name := "vg_test_stack", sig := sig, safety := ["None."], summary := "Nothing." }
   code := code
   contract := contract n
-  verified := renderOnly_verified (verified n h)
+  verified := renderOnly_verified (verified hn h) (hf := X86_64.fpSafe_of_verified (verified hn h) (by
+    simp only [code, Impl.Frame.X86_64.framedP, Code.fpSafe]
+    exact ⟨trivial, trivial, fun h => absurd h (by decide), ⟨by simp only [ite_true],
+      fun _ h => absurd h List.not_mem_nil⟩, trivial, trivial⟩))
   stack := n
 
-def understated : EmitArtifact := artifact 0 sat0
-def stated : EmitArtifact := artifact 8 sat8
+def understated : EmitArtifact := artifact 8 (by decide) sat8
+def stated : EmitArtifact := artifact 16 (by decide) sat16
 
 #guard match Rust.checkStack [understated] with
-  | .error e => e == "x86_64: the calls and frames of vg_test_stack take 8 bytes of stack, but its contract is for 0"
+  | .error e => e == "x86_64: the calls and frames of vg_test_stack take 16 bytes of stack, but its contract is for 8"
   | .ok _ => false
 #guard (Rust.checkStack [stated]) matches .ok _
 #guard (Rust.checkProbes [stated]) matches .ok _
 -- Whatever the artifacts before it.
 #guard !(Rust.checkStack [stated, understated]) matches .ok _
 
-/-- What the contract for no stack lets the call do: the return address it
-stores is over a buffer that the function may only read. -/
+/-- What the contract for the frame's stack alone lets the call do: the return
+address it stores is over a buffer that the function may only read. -/
 def overlapping : X86_64.State :=
-  { sat with gpr := fun r => if r = .rdi then 0x1000 else if r = .rsp then 0x1008 else 0
+  { sat with gpr := fun r => if r = .rdi then 0x1000 else if r = .rsp then 0x1010 else 0
              unknowns := fun _ => 1 }
 
-example : (contract 0).pre overlapping ∧ overlapping.mem 0x1000 = 0 ∧
+example : (contract 8).pre overlapping ∧ overlapping.mem 0x1000 = 0 ∧
     ∃ t s', Exec X86_64.isa code overlapping t s' ∧ s'.mem 0x1000 = 1 := by
-  obtain ⟨t, s', e, hm⟩ := runs overlapping
-  refine ⟨?_, rfl, t, s', e, ?_⟩
-  · sig_pre [contract, sig, X86_64.abi, X86_64.argRegs, stackBelow, overlapping, sat]
-    exact ⟨Region.disjoint_of_sep (by decide), by decide⟩
-  · rw [hm]; decide
+  refine ⟨?_, rfl, _, _, runs (by decide), by decide⟩
+  sig_pre [contract, sig, X86_64.abi, X86_64.argRegs, stackBelow, overlapping, sat]
+  exact ⟨by decide, Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide), by decide⟩
 
 -- The contract for the bytes it takes does not.
-example : ¬ (contract 8).pre overlapping := by
+example : ¬ (contract 16).pre overlapping := by
   sig_pre [contract, sig, X86_64.abi, X86_64.argRegs, stackBelow, overlapping, sat]
   intro h
   exact h.2.2.1 0x1000 (by decide) (by decide)

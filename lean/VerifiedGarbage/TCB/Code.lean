@@ -112,18 +112,6 @@ inductive Code (I C : Type) where
   indirect call by `i` of another function (see the module docs). -/
   | icall (i : I) (name : String) (body : Code I C) (next : Code I C)
 
-/-- Which functions must make their calls inside a frame that saved a frame
-record (`Target.framesCalls`), so that a profiler that follows the frame pointer
-from a callee finds its caller's record before the caller's caller's. -/
-inductive FramedCalls where
-  /-- None. -/
-  | none
-  /-- Each exported function, in a record of its own (`Code.callsInRecord`):
-  the internal functions it calls are not asked, so a profiler finds every
-  exported function on the stack, but may miss an internal one. -/
-  | exported
-  deriving DecidableEq
-
 /-- The interface between an architecture model and the generic framework. -/
 structure ISA where
   State : Type
@@ -154,15 +142,15 @@ structure ISA where
   push or pop of a frame). -/
   writesSp : Instr → Bool
   /-- The frame pointer register, which a profiler follows to the frame
-  records of the callers. A constant on a target of which `Code.fpSafe` says
-  nothing yet. -/
-  fp : State → BitVec 64 := fun _ => 0
+  records of the callers. A constant on a target whose frames are linked by a
+  back chain at the stack pointer instead, of which `Code.fpSafe` says nothing. -/
+  fp : State → BitVec 64
   /-- Whether an instruction sets the frame pointer to the stack pointer. -/
-  setsFp : Instr → Bool := fun _ => false
+  setsFp : Instr → Bool
   /-- Whether the push of a frame stores a frame record at the stack pointer
   it leaves, the frame pointer and then the return address, or a pop loads
   both from there. -/
-  savesFp : Instr → Bool := fun _ => false
+  savesFp : Instr → Bool
   /-- Whether the push of a frame saves the function's frame record, by which
   a profiler finds the function's caller (`Code.callsInRecord`): the push of
   `savesFp`, on a target whose records the frame pointer links. On one whose
@@ -258,7 +246,8 @@ def Code.fpSafe {I C : Type} (keeps : I → Prop) (sets saves : I → Bool) (fir
 
 /-- Whether `c` makes its calls only inside a frame that saved a frame record
 (`saves`) of its own: the functions it calls are not asked, nor is anything
-inside the record. -/
+inside the record. Every artifact does, on every target
+(`Artifact.callsInRecord`). -/
 def Code.callsInRecord {I C : Type} (saves : I → Bool) : Code I C → Bool
   | .block _ => true
   | .seq a b => a.callsInRecord saves && b.callsInRecord saves
