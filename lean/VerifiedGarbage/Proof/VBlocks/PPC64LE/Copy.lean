@@ -24,7 +24,6 @@ namespace VG.Proof.VBlocks.PPC64LE
 
 open VG VG.PPC64LE
 open VG.Impl.VBlocks.PPC64LE
-open VG.Impl.Aes.PPC64LE (sb movR shrI)
 open VG.Proof.Modes (off_sub_toNat off_sub_not not_in_of_disjoint writeW_readW_apply)
 
 theorem addr_add (b : Addr) (x y : Nat) :

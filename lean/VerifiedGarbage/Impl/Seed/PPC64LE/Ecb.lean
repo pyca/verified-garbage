@@ -28,7 +28,7 @@ which `vg_seed_ecb_{en,de}crypt` and the modes call in either direction.
 
 namespace VG.Impl.Seed.PPC64LE
 
-open VG.PPC64LE VG.Impl.Aes.PPC64LE VG.Impl.VBlocks.PPC64LE
+open VG.PPC64LE VG.Impl.VBlocks.PPC64LE
 open VG.Spec.Seed (Direction)
 
 /-- The scratch buffer's size, in slots: sixteen blocks. -/
@@ -43,15 +43,15 @@ def keyStart : Direction → Nat
 
 /-- The batch's blocks to the scratch buffer. -/
 def copyIn : Prog isa :=
-  .seq groupCount (.seq (.block [movR .r6 .r4, movR .r10 sb, movR .r3 .r12]) copyBlocks)
+  .seq groupCount (.seq (.block [movR .r6 .r4, movR .r10 .r8, movR .r3 .r12]) copyBlocks)
 
 /-- The scratch buffer's sixteen blocks, with the first round's key at `r7`. -/
 def cryptBatch : Prog isa :=
-  .seq (.block [movR .r3 .r7]) (crypt .r0 4 (loadGroups sb 0 4) (storeGroups sb 0 outWord 4))
+  .seq (.block [movR .r3 .r7]) (crypt .r0 4 (loadGroups .r8 0 4) (storeGroups .r8 0 outWord 4))
 
 /-- The batch's blocks back, and on to the next. -/
 def copyOut : Prog isa :=
-  .seq (.block [movR .r6 sb, movR .r10 .r4, movR .r3 .r12])
+  .seq (.block [movR .r6 .r8, movR .r10 .r4, movR .r3 .r12])
     (.seq copyBlocks (.block [.sub .r5 .r5 .r12, .addi .r4 .r4 256]))
 
 def batch : Prog isa := .seq copyIn (.seq cryptBatch copyOut)
@@ -63,7 +63,7 @@ def batch : Prog isa := .seq copyIn (.seq cryptBatch copyOut)
 to `r0`; and the first round's key, `keyStart` (in `r7`) past the schedule,
 to `r7`. -/
 def setup : List Instr :=
-  [movR sb .r6, .lsr .d .r9 .r7 6, .lsl .r9 .r9 4, .li .r0 8, .sub .r0 .r0 .r9, .add .r7 .r3 .r7]
+  [movR .r8 .r6, .lsr .d .r9 .r7 6, .lsl .r9 .r9 4, .li .r0 8, .sub .r0 .r0 .r9, .add .r7 .r3 .r7]
 
 /-- ECB in either direction, with the first round's key at `r3 + r7`
 (`keyStart`). -/

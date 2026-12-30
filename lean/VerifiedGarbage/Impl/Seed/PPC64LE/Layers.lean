@@ -91,7 +91,6 @@ def loadConsts : List Instr :=
 
 def vand (d n m : VReg) : Instr := .xxlogic .and (.v d) (.v n) (.v m)
 def vadd (d n m : VReg) : Instr := .vop (.add false d n m)
-def vsel (d n m mask : VReg) : Instr := .vop (.sel d n m mask)
 
 /-- The S-boxes: `S1` on bytes `X0` and `X2` of every word of `v0`, `S2` on
 `X1` and `X3`. -/

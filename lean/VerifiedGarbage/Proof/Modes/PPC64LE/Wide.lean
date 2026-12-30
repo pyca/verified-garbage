@@ -20,7 +20,7 @@ import VerifiedGarbage.Proof.Framework.Block
 /-!
 # Block cipher modes on PPC64LE, a group of blocks at a time
 
-`wideSteps_ok`: the loops of `Core.seq2` (`Impl/Modes/PPC64LE/Wide.lean`)
+`wideStepsWith_ok`: the loops of `Core.seq2With` (`Impl/Modes/PPC64LE/Wide.lean`)
 take all the steps of the mode `Mn`, one block of `st` bytes each, as
 `Core.steps Mn` does (`LoopsOk`): the steps of `Mw`, each of a group of
 `g = 2 ^ lg` blocks, which compute `group st g F` (`loopWide_wp`), while
@@ -28,12 +28,9 @@ a group is left, then those of `Mn` (`loop_wp`) for the rest. The data
 splits at the first `g q` blocks (`q = n / g`): running `group st g F` on
 the groups is running `F` on their blocks (`run_group_blocks`), and `F`
 goes on from where the groups left the chaining value (`run_append`). As
-on RISC-V (`Proof/Modes/RISCV64/Wide.lean`).
-
-`wideStepsWith_ok`: the same, with the steps of `Mn` on the core
-`c.withOne one`, whose code `one` enciphers the buffer's first block
-(`OneOk`), and is a core of its own (`CoreSpec.withOne`): `seq2With`'s
-loops. `seq2`'s are those of `one = c.crypt` (`OneOk.self`), whose core
+on RISC-V (`Proof/Modes/RISCV64/Wide.lean`). The steps of `Mn` are on the
+core `c.withOne one`, whose code `one` enciphers the buffer's first block
+(`OneOk`), and is a core of its own (`CoreSpec.withOne`). `seq2`'s loops are those of `one = c.crypt` (`OneOk.self`), whose core
 takes the same steps as `c` (`withOne_steps`).
 
 `levels_ok`: the loops of `Core.levels`, a wide loop for each level in
@@ -47,9 +44,9 @@ do (`stepsOne_ok`). `wideStepsWith_ok` is the case of one level.
 function (`seq2_changes_wp`, as `seq_changes_wp`) over CBC and CFB
 decryption and the two counter modes, with the conclusions of
 `cbcDecChained_wp`, `cfbDec_wp`, `ctr_wp` and `ctr32_wp`;
-`cbcDecWideWith_wp` and `cfbDecWideWith_wp` the same of `seq2With`, and
-`cbcDecLevelsWith_wp` and `cfbDecLevelsWith_wp` of `seqLevelsWith`, whose
-levels fit the core (`LevelsFit`); `cfbDecSeq_wp`, `ctrSeq_wp` and
+`cbcDecWideWith_wp`, `cfbDecWideWith_wp` and `ctrWideWith_wp` the same of
+`seq2With`, and `cbcDecLevelsWith_wp` and `cfbDecLevelsWith_wp` of
+`seqLevelsWith`, whose levels fit the core (`LevelsFit`); `cfbDecSeq_wp`, `ctrSeq_wp` and
 `ctr32Seq_wp` those of CFB decryption and the counter modes, one block a
 step (`seq`), for the short messages of `pick`.
 
@@ -329,21 +326,6 @@ theorem wideStepsWith_ok (hone : OneOk cs one) (hlg : lg ≤ 15) (hG : 2 ^ lg �
       exact ⟨hlg, hG, hstw, hstle, hpreW, hpostW, ⟨ciphB, hcompW, hB⟩⟩)
     hFb hpre hpost hcomp
 
-/-- The loops of `seq2`: the groups, then the blocks left. -/
-theorem wideSteps_ok (hlg : lg ≤ 15) (hG : 2 ^ lg ≤ c.G) (hstw : Mw.step = 2 ^ lg * Mn.step)
-    (hstle : 2 ^ lg * Mn.step < 2 ^ 15)
-    (hpreW : ∀ o ∈ Mw.pre, o.InBounds (lens c Mw.step (4 * c.bw * 2 ^ lg)))
-    (hpostW : ∀ o ∈ Mw.post, o.InBounds (lens c Mw.step (4 * c.bw * 2 ^ lg)))
-    (hcompW : ComputesB Mw (4 * c.bw) (4 * c.bw * 2 ^ lg) ciphB (group Mn.step (2 ^ lg) F))
-    (hB : BufCipher c (cs.cipher k) ciphB (4 * c.bw * 2 ^ lg))
-    (hFb : Blockwise F Mn.step (4 * c.bw))
-    (hpre : ∀ o ∈ Mn.pre, o.InBounds (lens c Mn.step (4 * c.bw)))
-    (hpost : ∀ o ∈ Mn.post, o.InBounds (lens c Mn.step (4 * c.bw)))
-    (hcomp : Computes Mn (4 * c.bw) (cs.cipher k) F) :
-    LoopsOk cs Mn F s₀ k (.seq (c.loopWide Mw lg) (c.steps Mn)) := by
-  rw [← withOne_steps]
-  exact wideStepsWith_ok cs (OneOk.self cs) hlg hG hstw hstle hpreW hpostW hcompW hB hFb hpre hpost hcomp
-
 end
 
 /-- The core's block cipher on `g` blocks of its buffer. -/
@@ -493,14 +475,16 @@ theorem cfbDecLevelsWith_wp {one : Prog isa} {lgs : List Nat} (hone : OneOk cs o
 
 /-! ## Counter mode -/
 
-/-- The loops of `seq2` over counter mode with the counter block stepped by
-`o` before the block cipher. -/
-theorem ctrEarlyWide_loops {o : Op} {g : List Byte → List Byte} (hbw : c.bw = 4) (hg : IncOp o g)
+/-- The loops of `seq2With` over counter mode with the counter block stepped
+by `o` before the block cipher. -/
+theorem ctrEarlyWideWith_loops {one : Prog isa} (hone : OneOk cs one) {o : Op} {g : List Byte → List Byte}
+    (hbw : c.bw = 4) (hg : IncOp o g)
     (hsh : ∀ L st j, Op.shift L st j o = o) (hgl : ∀ c, c.length = 16 → (g c).length = 16)
     (ho : ∀ len : Loc → Nat, 16 ≤ len .chn → o.InBounds len)
     (hlg : lg ≤ 15) (hG : 2 ^ lg ≤ c.G) (hstle : 2 ^ lg * 16 < 2 ^ 15) :
     LoopsOk cs (Mode.ctrEarlyWith o) (ctrStep (cs.cipher k) g) s₀ k
-      (.seq (c.loopWide (Mode.widen (2 ^ lg) 16 (Mode.ctrEarlyWith o)) lg) (c.steps (Mode.ctrEarlyWith o))) := by
+      (.seq (c.loopWide (Mode.widen (2 ^ lg) 16 (Mode.ctrEarlyWith o)) lg)
+        ((c.withOne one).steps (Mode.ctrEarlyWith o))) := by
   obtain e4 : 4 * c.bw = 16 := by rw [hbw]
   obtain hc : ∀ x, (cs.cipher k x).length = 16 := fun x => by rw [cs.cipher_len, e4]
   obtain ⟨hw1, hw2⟩ := ctrWide_inBounds (len := lens c (2 ^ lg * 16) (4 * c.bw * 2 ^ lg)) hsh
@@ -511,8 +495,24 @@ theorem ctrEarlyWide_loops {o : Op} {g : List Byte → List Byte} (hbw : c.bw = 
   obtain hcw := ctrWide_computes hc hg hsh hgl (2 ^ lg)
   obtain hB := bufCipher_blocks (c := c) (ciph := cs.cipher k) hG
   rw [e4] at hB
-  exact wideSteps_ok cs hlg hG rfl hstle hw1 hw2 (by rw [e4]; exact hcw) (by rw [e4]; exact hB)
+  exact wideStepsWith_ok cs hone hlg hG rfl hstle hw1 hw2 (by rw [e4]; exact hcw) (by rw [e4]; exact hB)
     (by rw [e4]; exact ctrStep_blockwise hc hgl) hn1 hn2 (by rw [e4]; exact ctrEarly_computes hc hg hgl)
+
+/-- Counter mode, `2 ^ lg` blocks at a time, and the blocks left by `one`. -/
+theorem ctrWideWith_wp {one : Prog isa} (hone : OneOk cs one) (hbw : c.bw = 4) (hlg : lg ≤ 15)
+    (hG : 2 ^ lg ≤ c.G) (hstle : 2 ^ lg * 16 < 2 ^ 15)
+    (hp : SeqPre c Mode.ctrEarly s₀) (hk : cs.KeyArgs s₀ (wrs0 c Mode.ctrEarly s₀) k) :
+    WP isa (c.seq2With one (Mode.ctrWide (2 ^ lg)) Mode.ctrEarly lg) s₀ fun s' => abiPreserved s₀ s' ∧
+      chunksAt (4 * c.bw) s'.mem (Dp s₀) (N s₀) =
+        Spec.Ctr.crypt (cs.cipher k) (iv0 c s₀) (blocks0 (c := c) s₀) ∧
+      bytesAt s'.mem (P s₀) (4 * c.bw) = Spec.Ctr.next (iv0 c s₀) (N s₀) ∧
+      Changes c Mode.ctrEarly s₀ s' :=
+  WP.mono (seqWith_changes_wp cs hp (ctrEarlyWideWith_loops cs hone hbw incOp_ctr (fun _ _ _ => rfl) inc_length
+    (fun len h => ⟨by simpa [Op.width, Mode.ctrInc] using h, by simpa [Op.width, Mode.ctrInc] using h,
+      fun _ _ h => by cases h⟩) hlg hG hstle) hk) fun s' ⟨h1, h2, h3, h4⟩ =>
+    ⟨h1, by simpa [hbw, Mode.ctrEarly, Mode.ctrEarlyWith, xs0, blocks0, ← ctrF_eq] using
+        h2.trans (ctr_run _ _ _).1.symm,
+      by rw [h3 rfl, ← ctrF_eq, ← (ctr_run _ _ _).2, xs0, chunksAt_length], h4⟩
 
 /-- Counter mode, `2 ^ lg` blocks at a time. -/
 theorem ctrWide_wp (hbw : c.bw = 4) (hlg : lg ≤ 15) (hG : 2 ^ lg ≤ c.G) (hstle : 2 ^ lg * 16 < 2 ^ 15)
@@ -522,12 +522,7 @@ theorem ctrWide_wp (hbw : c.bw = 4) (hlg : lg ≤ 15) (hG : 2 ^ lg ≤ c.G) (hst
         Spec.Ctr.crypt (cs.cipher k) (iv0 c s₀) (blocks0 (c := c) s₀) ∧
       bytesAt s'.mem (P s₀) (4 * c.bw) = Spec.Ctr.next (iv0 c s₀) (N s₀) ∧
       Changes c Mode.ctrEarly s₀ s' :=
-  WP.mono (seq2_changes_wp cs hp (ctrEarlyWide_loops cs hbw incOp_ctr (fun _ _ _ => rfl) inc_length
-    (fun len h => ⟨by simpa [Op.width, Mode.ctrInc] using h, by simpa [Op.width, Mode.ctrInc] using h,
-      fun _ _ h => by cases h⟩) hlg hG hstle) hk) fun s' ⟨h1, h2, h3, h4⟩ =>
-    ⟨h1, by simpa [hbw, Mode.ctrEarly, Mode.ctrEarlyWith, xs0, blocks0, ← ctrF_eq] using
-        h2.trans (ctr_run _ _ _).1.symm,
-      by rw [h3 rfl, ← ctrF_eq, ← (ctr_run _ _ _).2, xs0, chunksAt_length], h4⟩
+  ctrWideWith_wp cs (OneOk.self cs) hbw hlg hG hstle hp hk
 
 /-- Counter mode with GCM's `inc₃₂`, `2 ^ lg` blocks at a time. -/
 theorem ctr32Wide_wp (hbw : c.bw = 4) (hlg : lg ≤ 15) (hG : 2 ^ lg ≤ c.G) (hstle : 2 ^ lg * 16 < 2 ^ 15)
@@ -550,7 +545,7 @@ theorem ctr32Wide_wp (hbw : c.bw = 4) (hlg : lg ≤ 15) (hG : 2 ^ lg ≤ c.G) (h
   obtain e : xs0 Mode.ctr32Early s₀ = blocks0 (c := c) s₀ := by
     simp [xs0, blocks0, Mode.ctr32Early, Mode.ctrEarlyWith, hbw]
   obtain es : Mode.ctr32Early.step = 4 * c.bw := by simp [Mode.ctr32Early, Mode.ctrEarlyWith, hbw]
-  refine WP.mono (seq2_changes_wp cs hp (ctrEarlyWide_loops cs hbw incOp_ctr32 (fun _ _ _ => rfl) inc32B_length
+  refine WP.mono (seq2_changes_wp cs hp (ctrEarlyWideWith_loops cs (OneOk.self cs) hbw incOp_ctr32 (fun _ _ _ => rfl) inc32B_length
     (fun len h => ⟨by simp [Op.width, Mode.ctr32Inc]; omega_using [h], by simp [Op.width, Mode.ctr32Inc]; omega_using [h],
       fun _ _ h => by cases h⟩) hlg hG hstle) hk)
     fun s' ⟨h1, h2, h3, h4⟩ => ⟨h1, ?_, ?_, h4⟩
@@ -569,22 +564,6 @@ theorem cfbDecSeq_wp (hp : SeqPre c (Mode.cfbDec c.bw) s₀) (hk : cs.KeyArgs s�
     (cfbDec_computes (cs.cipher_len k)) hk) fun s' ⟨h1, h2, h3, h4⟩ => ⟨h1, ?_, ?_, h4⟩
   · exact h2.trans (by rw [(cfbDec_run _ _ _).1]; rfl)
   · rw [h3 rfl, (cfbDec_run _ _ _).2]; rfl
-
-/-- CBC decryption, one block a step: `cbcDecChained_wp`'s conclusions and
-what it changes. -/
-theorem cbcDecSeq_wp (hp : SeqPre c (Mode.cbcDecChained c.bw) s₀)
-    (hk : cs.KeyArgs s₀ (wrs0 c (Mode.cbcDecChained c.bw) s₀) k) :
-    WP isa (c.seq (Mode.cbcDecChained c.bw)) s₀ fun s' => abiPreserved s₀ s' ∧
-      chunksAt (4 * c.bw) s'.mem (Dp s₀) (N s₀) = Spec.Cbc.decrypt (cs.cipher k) (iv0 c s₀) (blocks0 (c := c) s₀) ∧
-      bytesAt s'.mem (P s₀) (4 * c.bw) = Spec.Cbc.next (iv0 c s₀) (blocks0 (c := c) s₀) ∧
-      Changes c (Mode.cbcDecChained c.bw) s₀ s' := by
-  obtain b := blk_bounds (c := c) (st := (Mode.cbcDecChained c.bw).step) rfl
-  refine WP.mono (seq_changes_wp cs hp ((copyBlk_inBounds (b _) (b _)))
-    ((append_ok (append_ok (xorBlk_inBounds (b _) (b _) (b _)) (copyBlk_inBounds (b _) (b _)))
-        (copyBlk_inBounds (b _) (b _))))
-    (cbcDecChained_computes (cs.cipher_len k)) hk) fun s' ⟨h1, h2, h3, h4⟩ => ⟨h1, ?_, ?_, h4⟩
-  · exact h2.trans (by rw [decrypt_run]; rfl)
-  · rw [h3 rfl, decrypt_run_next]; rfl
 
 /-- The loop of `seq` over counter mode, one block a step. -/
 theorem ctrEarly_loops {o : Op} {g : List Byte → List Byte} (hbw : c.bw = 4) (hg : IncOp o g)
@@ -671,13 +650,6 @@ theorem Changes.write_r8 {M : Mode} {s s' : State} {v : BitVec 64} (h : Changes 
   obtain ⟨h1, h2⟩ := h
   refine ⟨by rw [h1, eS], ?_⟩
   simpa only [ivR, dataRegion, eS, eP, eD, eN, em] using h2
-
-/-- What a function changes depends on its core only through its slots and
-block, and on its mode through its step. -/
-theorem Changes.congr {c₂ : Core} {M₁ M₂ : Mode} {s s' : State} (h : Changes c M₁ s s')
-    (hsl : c.slots = c₂.slots) (hbw : c.bw = c₂.bw) (hst : M₁.step = M₂.step) : Changes c₂ M₂ s s' := by
-  obtain ⟨h1, h2⟩ := h
-  exact ⟨h1, by simpa only [coreRegion, modeR, ivR, dataRegion, hsl, hbw, hst] using h2⟩
 
 theorem pick_wp {lg : Nat} (hlg : lg < 64) {short long : Prog isa} {s : State} {Q : State → Prop}
     (hs : s.gpr .r6 >>> lg = 0 → WP isa short (s.write .r8 (s.gpr .r6 >>> lg)) Q)

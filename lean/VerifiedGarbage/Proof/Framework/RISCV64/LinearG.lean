@@ -7,8 +7,8 @@ public import VerifiedGarbage.Proof.Framework.RISCV64.Linear
 
 `linear_ok` (`Linear.lean`), with input words and known constants (masks) in
 the slots of the scratch buffer as well as in registers, output words in
-slots, and slots the block keeps: as PPC64LE's
-(`Proof/Framework/PPC64LE/LinearG.lean`).
+slots, and slots the block keeps: as AArch64's
+(`Proof/Camellia/AArch64/Linear.lean`).
 -/
 
 @[expose] public section

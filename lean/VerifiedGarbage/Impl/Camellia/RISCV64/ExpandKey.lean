@@ -11,7 +11,6 @@ public import VerifiedGarbage.Impl.Words.RISCV64.Word64
 `expandKey(key = a0, key_len = a1, schedule = a2, scratch = a3)`:
 `vg_camellia_expand_key` with its working space in the scratch buffer
 (`Layers.lean`, moved to `a5`), which the artifact allocates on the stack.
-As on PPC64LE (`Impl/Camellia/PPC64LE/ExpandKey.lean`):
 * `KA` and `KB` (RFC 3713 §2.2) take three pairs of rounds with the
   constants `Sigma1 … Sigma6` as subkeys (their planes stored as a table
   from immediates), which the bitsliced rounds of ECB run on eight copies
