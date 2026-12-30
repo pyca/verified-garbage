@@ -206,42 +206,24 @@ theorem vscan_ok {u : State} {F S : Addr} (L : Lay u F S) {V : Nat → Byte} {W 
     rw [acc1V_eq_zero, hff]
     simp only [Bool.false_eq_true, ite_false]
   unfold scanCheck
-  refine WP.seq (WP.mono (WP.keep [.rax] (Q := fun v =>
-    v.mem = u.mem ∧ v.zf = some (decide (W 35 = 0))) ?_ rfl) fun v ⟨⟨hm, hz⟩, kv⟩ => ?_)
-  · xrun [ea_sp, L.rsp, L.ld (d := sAny) (by decide), R.rd (d := sAny) 35 rfl (by decide)]
-    rw [BitVec.and_self]
-    rfl
-  obtain Lv := L.congr (kv.gpr (by decide)) kv.2.2 (by rw [hm])
-  obtain Rv : Rep v.mem F S V W := hm ▸ R
-  refine WP.ite (M := isa) _ (show isa.eval .e v = _ from hz) (fun hb => ?_) (fun hb => ?_)
-  · rw [decide_eq_true_eq, hany] at hb
-    obtain hfx : fixed = true := by cases fixed <;> simp_all
-    refine WP.seq (WP.mono (WP.keep [.rax] (Q := fun w =>
-      w.mem = v.mem ∧ w.cf = some (decide ((W 36).toNat < db))) ?_ rfl) fun w ⟨⟨hmw, hc⟩, kw⟩ => ?_)
-    · xrun [ea_sp, Lv.rsp, Lv.ld (d := sSlen) (by decide), Lv.ld (d := sDb) (by decide),
-        Rv.rd (d := sSlen) 36 rfl (by decide), Rv.rd (d := sDb) 24 rfl (by decide), hdb]
-      simp only [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (show db < 2 ^ 64 by omega_arith)]
-    obtain kuw : Keep [.rax] u w := (kv.trans kw).mono (by decide)
-    obtain hmu : w.mem = u.mem := hmw.trans hm
-    refine WP.ite (M := isa) _ (show isa.eval .b w = _ from hc) (fun hf => ?_) (fun hf => ?_)
-    · rw [decide_eq_true_eq] at hf
-      obtain hff : ff = true := by simp only [ff, hfx, hf, decide_true, Bool.and_self]
-      obtain hp : pos = db - (W 36).toNat - 1 := by simp only [pos, hff, ite_true]
-      obtain Lw := L.congr (kuw.gpr (by decide)) kuw.2.2 (by rw [hmu])
-      refine WP.mono (prefixCheck_ok hH Lw (hmu ▸ R) he hdb (show W 36 = BitVec.ofNat 64 (W 36).toNat by simp)
-        hf hfit hdb2) fun u' ⟨L', k', a, ha, R'⟩ => ⟨L', (kuw.trans k').mono (by decide), a, ?_, ?_⟩
-      · rw [ha, hff, hp]
-        simp only [ite_true, ZeroUpTo]
-        refine and_congr_right fun _ => and_congr (forall_congr' fun i => imp_congr_right fun hi => ?_) ?_
-        · rw [hV i (by omega_arith)]
-        · rw [hV _ (by omega_arith)]
-      · rw [hp, show db - (db - (W 36).toNat - 1) - 1 + (8 + H.D) = (W 36).toNat + (8 + H.D) by omega_arith]
-        exact R'
-    · rw [decide_eq_false_iff_not] at hf
-      exact generic w kuw hmu (by simp only [ff, hfx, hf, decide_false, Bool.and_false])
-  · rw [decide_eq_false_iff_not, hany] at hb
-    obtain hfx : fixed = false := by cases fixed <;> simp_all
-    exact generic v kv hm (by simp only [ff, hfx, Bool.false_and])
+  refine WP.seq (WP.mono (fixedTest_ok L R hdb (by omega_arith)) fun w ⟨hmu, _, kuw, hc⟩ => ?_)
+  obtain hff : (decide (W 35 = 0) && decide ((W 36).toNat < db)) = ff := by
+    simp only [ff, hany]; cases fixed <;> simp
+  rw [hff] at hc
+  refine WP.ite (M := isa) _ hc (fun hff => ?_) (fun hff => generic w kuw hmu hff)
+  obtain hf : (W 36).toNat < db := by
+    simp only [ff, Bool.and_eq_true, decide_eq_true_eq] at hff; exact hff.2
+  obtain hp : pos = db - (W 36).toNat - 1 := by simp only [pos, hff, ite_true]
+  obtain Lw := L.congr (kuw.gpr (by decide)) kuw.2.2 (by rw [hmu])
+  refine WP.mono (prefixCheck_ok hH Lw (hmu ▸ R) he hdb (show W 36 = BitVec.ofNat 64 (W 36).toNat by simp)
+    hf hfit hdb2) fun u' ⟨L', k', a, ha, R'⟩ => ⟨L', (kuw.trans k').mono (by decide), a, ?_, ?_⟩
+  · rw [ha, hff, hp]
+    simp only [ite_true, ZeroUpTo]
+    refine and_congr_right fun _ => and_congr (forall_congr' fun i => imp_congr_right fun hi => ?_) ?_
+    · rw [hV i (by omega_arith)]
+    · rw [hV _ (by omega_arith)]
+  · rw [hp, show db - (db - (W 36).toNat - 1) - 1 + (8 + H.D) = (W 36).toNat + (8 + H.D) by omega_arith]
+    exact R'
 
 include hH in
 theorem vmid_ok {G : Impl.Pbkdf2.Md.X86_64.Stream} (hG : Pbkdf2.Md.X86_64.Calls.StreamOK G) {Gs : Spec.Mgf1.Hash}
@@ -657,7 +639,7 @@ variable {H : Impl.Pbkdf2.Md.X86_64.Hash} (hH : Pbkdf2.Md.X86_64.HashOK H)
 
 include hH hf in
 theorem saltBack_safe : (saltBack f H).allInstrs safeI = true := by
-  simp only [saltBack, fixedSaltBack, fixedSaltPrefix, fixedHead, clearNb, padSalt, genericSaltBack, seqs, clearY,
+  simp only [saltBack, fixedTest, fixedSaltBack, fixedSaltPrefix, fixedHead, clearNb, padSalt, genericSaltBack, seqs, clearY,
     copyDigest, copyFixedSalt, copyDb, shift, shiftPass, cmpH, Code.allInstrs, ctHash_safe hH hf, fixedHash_safe hH hf,
     rec_all, List.all_append, byteLoop, step, Bool.and_true, Bool.true_and]
   rfl
@@ -666,7 +648,7 @@ include hf in
 theorem saltBack_xd : (saltBack f H).x86_64Depth ≤ 8 := by
   have := ctHash_xd (H := H) hf
   have := fixedHash_xd (H := H) hf
-  simp only [saltBack, fixedSaltBack, fixedSaltPrefix, fixedHead, clearNb, padSalt, genericSaltBack, seqs, clearY,
+  simp only [saltBack, fixedTest, fixedSaltBack, fixedSaltPrefix, fixedHead, clearNb, padSalt, genericSaltBack, seqs, clearY,
     copyDigest, copyFixedSalt, copyDb, shift, shiftPass, cmpH, byteLoop, Code.x86_64Depth, Nat.max_le]
   omega_arith
 
@@ -711,29 +693,15 @@ theorem saltBack_ok (lk : Pbkdf2.Md.X86_64.MgfLink H hH) {dn : String} (hdk : Di
     · rw [cs r hr, keep_cs kv (by decide) r hr]
     · simpa only [hm] using out
   unfold saltBack
-  refine WP.seq (X86_64.WP.mono_syms (WP.keep [.rax] (Q := fun v =>
-    v.mem = u.mem ∧ v.zf = some (decide (W 35 = 0))) ?_ rfl) fun v ⟨⟨hm, hz⟩, kv⟩ sv => ?_)
-  · xrun [ea_sp, L.rsp, L.ld (d := sAny) (by decide), R.rd (d := sAny) 35 rfl (by decide)]
-    rw [BitVec.and_self]
-    rfl
-  obtain Lv := L.congr (kv.gpr (by decide)) kv.2.2 (by rw [hm])
-  obtain Rv : Rep v.mem F S V W := hm ▸ R
-  refine WP.ite (M := isa) _ (show isa.eval .e v = _ from hz) (fun hb => ?_) (fun _ => generic kv hm sv)
-  rw [decide_eq_true_eq] at hb
-  refine WP.seq (X86_64.WP.mono_syms (WP.keep [.rax] (Q := fun w =>
-    w.mem = v.mem ∧ w.cf = some (decide ((W 36).toNat < db))) ?_ rfl) fun w ⟨⟨hmw, hc⟩, kw⟩ sw => ?_)
-  · xrun [ea_sp, Lv.rsp, Lv.ld (d := sSlen) (by decide), Lv.ld (d := sDb) (by decide),
-      Rv.rd (d := sSlen) 36 rfl (by decide), Rv.rd (d := sDb) 24 rfl (by decide), hdb]
-    simp only [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (show db < 2 ^ 64 by omega_using [hfit])]
-  obtain kuw : Keep [.rax] u w := (kv.trans kw).mono (by decide)
-  obtain hmu : w.mem = u.mem := hmw.trans hm
-  refine WP.ite (M := isa) _ (show isa.eval .b w = _ from hc) (fun hf => ?_) (fun _ => generic kuw hmu (sw.trans sv))
-  rw [decide_eq_true_eq] at hf
+  refine WP.seq (WP.mono (fixedTest_ok L R hdb (by omega_using [hfit])) fun w ⟨hmu, sw, kuw, hc⟩ => ?_)
+  refine WP.ite (M := isa) _ hc (fun hf => ?_) (fun _ => generic kuw hmu sw)
+  rw [Bool.and_eq_true, decide_eq_true_eq, decide_eq_true_eq] at hf
+  obtain ⟨hb, hf⟩ := hf
   obtain Lw := L.congr (kuw.gpr (by decide)) kuw.2.2 (by rw [hmu])
   refine WP.mono (fixedSaltBack_ok hH K lk Lw (hmu ▸ R) he hdb
     (show W 36 = BitVec.ofNat 64 (W 36).toNat by simp) hdg hlo hf hfit
     (fun i hi => by rw [kuw.2.1, kuw.2.2]; exact hdR i hi)
-    (fun i hi => by rw [kuw.2.2]; exact hdO i hi) (by rw [sw, sv]; exact hT) hdk)
+    (fun i hi => by rw [kuw.2.2]; exact hdO i hi) (by rw [sw]; exact hT) hdk)
     fun t ⟨Lt, rd, wr, cs, ⟨Vt, Wt, Rt, hw⟩, out⟩ => ?_
   refine ⟨Lt, rd.trans kuw.2.1, wr.trans kuw.2.2, fun r hr => ?_,
     ⟨Vt, Wt, Rt, fun j hj a b c d _ _ _ => hw j hj a b c d⟩, ?_⟩
@@ -855,14 +823,14 @@ variable {g : Impl.Mgf1.X86_64.Table.Fns} (hg : FnsSafe g)
 
 include hg in
 theorem vmid_safe : (seqs [.block acc0, mgfXor H g, .block clearTop, scanCheck H]).allInstrs safeI = true := by
-  simp only [seqs, scanCheck, prefixCheck, prefixWords, prefixBytes, posScan, posCheck, Code.allInstrs,
+  simp only [seqs, scanCheck, fixedTest, prefixCheck, prefixWords, prefixBytes, posScan, posCheck, Code.allInstrs,
     mgfXor_safe hg, rec_all, List.all_append, byteLoop, step, Bool.and_true, Bool.true_and]
   rfl
 
 include hg in
 theorem vmid_xd : (seqs [.block acc0, mgfXor H g, .block clearTop, scanCheck H]).x86_64Depth ≤ 16 := by
   have := mgfXor_xd (H := H) hg
-  simp only [seqs, scanCheck, prefixCheck, prefixWords, prefixBytes, posScan, posCheck, byteLoop, Code.x86_64Depth,
+  simp only [seqs, scanCheck, fixedTest, prefixCheck, prefixWords, prefixBytes, posScan, posCheck, byteLoop, Code.x86_64Depth,
     Nat.max_le]
   omega_using [this]
 

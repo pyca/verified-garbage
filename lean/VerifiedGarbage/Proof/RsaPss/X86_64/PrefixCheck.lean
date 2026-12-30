@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.X86_64.Syms
 import VerifiedGarbage.Proof.Bignum.X86_64.Loop
 import VerifiedGarbage.Proof.Framework.AddrArith
 import Mathlib.Tactic.Set
@@ -925,5 +926,29 @@ theorem prefixCheck_ok {u : State} {F S : Addr} (L : Lay u F S) {V : Nat → Byt
   refine ⟨L5, ((((k1.trans k2).trans k3).trans k4).trans k5).mono (by decide), _, ?_, R5⟩
   rw [or_eq_zero64, hax4, xor_eq_zero, show (1 : BitVec 64) = BitVec.setWidth 64 (1 : Byte) from rfl, zext_inj,
     and_assoc]
+
+/-- `fixedTest`: whether the salt's length is given and less than `db`. -/
+theorem fixedTest_ok {u : State} {F S : Addr} (L : Lay u F S) {V : Nat → Byte} {W : Nat → BitVec 64}
+    (R : Rep u.mem F S V W) {db : Nat} (hdb : W 24 = BitVec.ofNat 64 db) (hlt : db < 2 ^ 64) :
+    WP isa fixedTest u fun w => w.mem = u.mem ∧ w.syms = u.syms ∧ Keep [.rax] u w ∧
+      isa.eval .b w = some (decide (W 35 = 0) && decide ((W 36).toNat < db)) := by
+  unfold fixedTest
+  refine WP.seq (X86_64.WP.mono_syms (WP.keep [.rax] (Q := fun v =>
+    v.mem = u.mem ∧ v.zf = some (decide (W 35 = 0)) ∧ v.cf = some false) ?_ rfl) fun v ⟨⟨hm, hz, hc⟩, kv⟩ sv => ?_)
+  · xrun [ea_sp, L.rsp, L.ld (d := sAny) (by decide), R.rd (d := sAny) 35 rfl (by decide)]
+    rw [BitVec.and_self]
+    rfl
+  obtain Lv := L.congr (kv.gpr (by decide)) kv.2.2 (by rw [hm])
+  obtain Rv : Rep v.mem F S V W := hm ▸ R
+  refine WP.ite (M := isa) _ (show isa.eval .e v = _ from hz) (fun hb => ?_) (fun hb => ?_)
+  · refine X86_64.WP.mono_syms (WP.keep [.rax] (Q := fun w =>
+      w.mem = v.mem ∧ w.cf = some (decide ((W 36).toNat < db))) ?_ rfl) fun w ⟨⟨hmw, hcw⟩, kw⟩ sw => ?_
+    · xrun [ea_sp, Lv.rsp, Lv.ld (d := sSlen) (by decide), Lv.ld (d := sDb) (by decide),
+        Rv.rd (d := sSlen) 36 rfl (by decide), Rv.rd (d := sDb) 24 rfl (by decide), hdb]
+      simp only [BitVec.toNat_ofNat, Nat.mod_eq_of_lt hlt]
+    · refine ⟨hmw.trans hm, sw.trans sv, (kv.trans kw).mono (by decide), ?_⟩
+      rw [hb, Bool.true_and]; exact hcw
+  · refine WP.block_nil ⟨hm, sv, kv, ?_⟩
+    rw [hb, Bool.false_and]; exact hc
 
 end VG.Proof.RsaPss.X86_64

@@ -527,12 +527,16 @@ def prefixCheck : Prog isa :=
       .store (sp sPos) .rsi, .store (sp sAcc) .rax, .mov .rax (.mem (sp sSlen)),
       .alu .add .rax (.imm (BitVec.ofNat 32 (8 + H.D))), .store (sp sL) .rax]]
 
+/-- CF set if a salt length is given (`sAny` is 0) and it is less than
+`dbLen`: `test` clears it. -/
+def fixedTest : Prog isa :=
+  .seq (.block [.mov .rax (.mem (sp sAny)), .alu .test .rax (.reg .rax)])
+    (.ite .e (.block [.mov .rax (.mem (sp sSlen)), .alu .cmp .rax (.mem (sp sDb))]) (.block []))
+
 /-- The checks of `DB`'s padding: by `prefixCheck` for a given salt length less
 than `dbLen`, by `posScan` and `posCheck` otherwise. -/
 def scanCheck : Prog isa :=
-  .seq (.block [.mov .rax (.mem (sp sAny)), .alu .test .rax (.reg .rax)])
-    (.ite .e (.seq (.block [.mov .rax (.mem (sp sSlen)), .alu .cmp .rax (.mem (sp sDb))])
-      (.ite .b (prefixCheck H) (.seq posScan (posCheck H)))) (.seq posScan (posCheck H)))
+  .seq fixedTest (.ite .b (prefixCheck H) (.seq posScan (posCheck H)))
 
 /-- `DB` after `mHash` in `Y` (in `rcx`). -/
 def copyDb : Prog isa :=
@@ -634,9 +638,6 @@ def genericSaltBack : Prog isa := seqs [clearY, copyDigest H, copyDb H,
 
 /-- The fast path's length check also makes this tail safe independently
 of the outer verification entry checks. -/
-def saltBack : Prog isa :=
-  .seq (.block [.mov .rax (.mem (sp sAny)), .alu .test .rax (.reg .rax)])
-    (.ite .e (.seq (.block [.mov .rax (.mem (sp sSlen)), .alu .cmp .rax (.mem (sp sDb))])
-      (.ite .b (fixedSaltBack f H) (genericSaltBack f H))) (genericSaltBack f H))
+def saltBack : Prog isa := .seq fixedTest (.ite .b (fixedSaltBack f H) (genericSaltBack f H))
 
 end VG.Impl.RsaPss.X86_64
