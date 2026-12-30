@@ -28,6 +28,26 @@ pub fn bench(c: &mut Criterion) {
     };
 
     use crate::{BenchDyn, VG};
+    for passes in [1u32, 3, 9] {
+        let mut g = c.benchmark_group(format!("argon2-passes-{passes}"));
+        g.sample_size(20);
+        for memory in [64u32, 1024, 16384] {
+            let mut out = [0u8; 32];
+            g.bench(BenchmarkId::new(VG, memory), |b| {
+                b.iter(|| {
+                    derive(
+                        &Params { variant: Variant::Argon2d, iterations: passes, memory_kib: memory, lanes: 1 },
+                        black_box(b"password"),
+                        black_box(b"saltsalt"),
+                        usize::MAX,
+                        &mut out,
+                    )
+                    .unwrap()
+                })
+            });
+        }
+        g.finish();
+    }
     for (variant, name) in [
         (Variant::Argon2d, "argon2d"),
         (Variant::Argon2i, "argon2i"),
