@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.X448.PPC64LE
+public import VerifiedGarbage.Impl.Ed25519.PPC64LE.Scalar
 public import VerifiedGarbage.Spec.Ed448
 
 /-!
@@ -9,13 +10,14 @@ public import VerifiedGarbage.Spec.Ed448
 `vg_ed448_scalar_reduce(out = r3, wide = r4, scratch = r5)` and
 `vg_ed448_scalar_mul_add(out = r3, r = r4, k = r5, s = r6, scratch = r7)`.
 
-Ed25519's bit-serial reduction on this target (`Impl/Ed25519/PPC64LE/Scalar.lean`)
-in X448's fourteen 32-bit limbs (`Impl/X448/PPC64LE.lean`): a remainder
-below `L < 2⁴⁴⁶` at `o` is doubled, plus the next bit of the input, then
-`o + (2⁴⁴⁸ - 1 - L) + 1` computed at `SD`, whose carry out is 1 exactly
-when the doubled remainder is at least `L`, and selected with a mask. The
-input's bytes are read from the top, at `r14` (counted by `r15`, the byte in
-`r16`).
+The reduction folds the input into a remainder `r < L` a 64-bit word at a
+time, from the top, as Ed25519's does on this target
+(`Impl/Ed25519/PPC64LE/Scalar.lean`). With `L = 2⁴⁴⁶ - c`, `c < 2²²⁴`, the
+next word `w` gives `v = 2⁶⁴ r + w = h 2⁴⁴⁶ + l`, and `x = l + h c` is below
+`2L` and congruent to it. Then `x + c` reaches `2⁴⁴⁶` exactly when `x ≥ L`,
+and less `2⁴⁴⁶` it is `x - L`; if it does not, `c` is taken away again, under
+a mask. The remainder stays in registers and is stored at `SR` at the end.
+The bytes above the input's last whole word are its first remainder.
 
 Multiply-add reduces `k`, `s` and `r` modulo `L` into `SK`, `SS` and `SA`,
 multiplies the first two with X448's rows (its field multiplication without
@@ -24,8 +26,8 @@ of the sum, copied to `WIDE`.
 
 The working space's base is in `r6`. The nonvolatile registers the functions
 use are saved at `SAVE`; the pointers stay in nonvolatile registers (`r14`,
-`r17`–`r19`, `r26`, `r27`), which are never stored. The only branches are on
-the byte counter, and every address is a pointer plus a constant or the
+`r17`, `r26`, `r27`), which are never stored. The only branches are on the
+counter of bytes, and every address is a pointer plus a constant or that
 counter, so only the pointers can affect timing.
 -/
 
@@ -34,11 +36,13 @@ counter, so only the pointers can affect timing.
 namespace VG.Impl.Ed448.PPC64LE
 
 open VG.PPC64LE
-open VG.Impl.X448.PPC64LE (pass storeN cswap zeroAcc row addSrc ldSrc ACC)
+open VG.Impl.X448.PPC64LE (pass zeroAcc row addSrc ldSrc ACC)
+open VG.Impl.Ed25519.PPC64LE (movImm64)
 
 /-! ## The layout of the working space -/
 
-/-- The remainder of a reduction, and its candidate. -/
+/-- The remainder of a reduction, and the sum of verification's check that a
+scalar is below `L`. -/
 def SR : Nat := 0
 def SD : Nat := 56
 /-- The reduced `k`, `s` and `r` of multiply-add. -/
@@ -50,12 +54,10 @@ def WIDE : Nat := 280
 /-- Where the functions save the nonvolatile registers. -/
 def SAVE : Nat := 1064
 
-/-! ## One bit -/
+/-! ## A scalar below `L` -/
 
 /-- Word `k` of `2⁴⁴⁸ - 1 - L`. -/
 def scalarComplement (k : Nat) : Nat := 2 ^ 32 - 1 - Spec.Ed448.L / 2 ^ (32 * k) % 2 ^ 32
-
-def scalarDoubleSrc (o k : Nat) : List Instr := [.load .w .r7 .r6 (o + 4 * k), .add .r7 .r7 .r7]
 
 /-- Word `k` of the remainder at `o` plus that of the complement, which `lis`
 and `ori` build and `rlwinm` zero-extends. -/
@@ -63,27 +65,79 @@ def scalarSubtractSrc (o k : Nat) : List Instr :=
   [.load .w .r7 .r6 (o + 4 * k), .lis .r5 (BitVec.ofNat 16 (scalarComplement k / 2 ^ 16)),
     .ori .r5 .r5 (BitVec.ofNat 16 (scalarComplement k)), .rotr .w .r5 .r5 0, .add .r7 .r7 .r5]
 
-/-- Bit `j` of `r16` into the remainder at `o`: doubled with the bit as the
-carry in, then `L` subtracted if it is at least `L`. -/
-def scalarBit (o j : Nat) : List Instr :=
-  [.lsl .r8 .r16 (63 - j), .lsr .d .r8 .r8 63] ++ pass .r6 o (scalarDoubleSrc o) ++ [.li .r8 1] ++
-    pass .r6 SD (scalarSubtractSrc o) ++ [.li .r11 0, .sub .r11 .r11 .r8] ++ cswap o SD
+/-! ## One word -/
 
-/-- The next byte from the top, at `r14 + r15 - 1`, into `r16`. -/
-def scalarRead : List Instr := [.subi .r15 .r15 1, .add .r7 .r14 .r15, .lbz .r16 .r7 0]
+/-- The words of `c = 2⁴⁴⁶ - L`, which `r28`–`r31` hold. -/
+def cWord (k : Nat) : BitVec 64 := BitVec.ofNat 64 ((2 ^ 446 - Spec.Ed448.L) / 2 ^ (64 * k))
 
-def scalarByte (o : Nat) : List Instr := scalarRead ++ (List.range 8).reverse.flatMap (scalarBit o)
+/-- The next word from the top, at `r14 + r15 - 8`, into `r19`. -/
+def scalarLoad : List Instr := [.subi .r15 .r15 8, .add .r18 .r14 .r15, .load .d .r19 .r18 0]
 
-/-- The unrolled reduction writes its result at `o`. The caller sets the
-input pointer in `r14` and its byte count in `r15`. -/
-def scalarEngine (o : Nat) : Prog isa :=
-  .seq (.block (.li .r7 0 :: storeN .r7 o 14))
-    (.loop (.block (scalarByte o)) (.nonzero .d .r15))
+/-- From `r = (r₀, …, r₆)` in `r3`, `r4`, `r5`, `r7`, `r8`, `r10`, `r11` and
+`w` in `r19`: `h = r₆ 2² | r₅ >> 62` (`r12`), and
+`l = (w, r₀, …, r₄, r₅ mod 2⁶²)` in `r`'s registers. -/
+def foldPrep : List Instr :=
+  [.lsr .d .r12 .r10 62, .lsl .r11 .r11 2, .logic .or .r12 .r12 .r11,
+    .lsl .r11 .r10 2, .lsr .d .r11 .r11 2, .addi .r10 .r8 0, .addi .r8 .r7 0, .addi .r7 .r5 0,
+    .addi .r5 .r4 0, .addi .r4 .r3 0, .addi .r3 .r19 0]
 
-/-- Save the incoming link in `r9`, which the reduction keeps. -/
+/-- The low words of `h c` added. -/
+def foldLow : List Instr :=
+  [.mul .r18 .r12 .r28, .addc .r3 .r3 .r18, .mul .r18 .r12 .r29, .adde .r4 .r4 .r18,
+    .mul .r18 .r12 .r30, .adde .r5 .r5 .r18, .mul .r18 .r12 .r31, .adde .r7 .r7 .r18,
+    .addze .r8 .r8, .addze .r10 .r10, .addze .r11 .r11]
+
+/-- The high words of `h c` added. -/
+def foldHigh : List Instr :=
+  [.mulhu .r18 .r12 .r28, .addc .r4 .r4 .r18, .mulhu .r18 .r12 .r29, .adde .r5 .r5 .r18,
+    .mulhu .r18 .r12 .r30, .adde .r7 .r7 .r18, .mulhu .r18 .r12 .r31, .adde .r8 .r8 .r18,
+    .addze .r10 .r10, .addze .r11 .r11]
+
+/-- `x + c`. -/
+def foldAddC : List Instr :=
+  [.addc .r3 .r3 .r28, .adde .r4 .r4 .r29, .adde .r5 .r5 .r30, .adde .r7 .r7 .r31,
+    .addze .r8 .r8, .addze .r10 .r10, .addze .r11 .r11]
+
+/-- Bit 446 taken off, and the mask `r12`: zero if it was 1, else all ones. -/
+def foldMask : List Instr :=
+  [.lsr .d .r12 .r11 62, .subi .r12 .r12 1, .lsl .r11 .r11 2, .lsr .d .r11 .r11 2]
+
+/-- `c` taken away under the mask. -/
+def foldSubC : List Instr :=
+  [.logic .and .r18 .r28 .r12, .subc .r3 .r3 .r18, .logic .and .r18 .r29 .r12, .sube .r4 .r4 .r18,
+    .logic .and .r18 .r30 .r12, .sube .r5 .r5 .r18, .logic .and .r18 .r31 .r12, .sube .r7 .r7 .r18,
+    .li .r18 0, .sube .r8 .r8 .r18, .sube .r10 .r10 .r18, .sube .r11 .r11 .r18]
+
+/-- From the remainder `r < L` and the next word `w` in `r19`: `(2⁶⁴ r + w) mod L`. -/
+def wordFold : List Instr := foldPrep ++ foldLow ++ foldHigh ++ foldAddC ++ foldMask ++ foldSubC
+
+def scalarWord : List Instr := scalarLoad ++ wordFold
+
+/-- The other words of the first remainder, which is in `r3`, and `c`. -/
+def scalarInit : List Instr :=
+  [.li .r4 0, .li .r5 0, .li .r7 0, .li .r8 0, .li .r10 0, .li .r11 0] ++ movImm64 .r28 (cWord 0) ++
+    movImm64 .r29 (cWord 1) ++ movImm64 .r30 (cWord 2) ++ movImm64 .r31 (cWord 3)
+
+/-- The remainder, into `SR`. -/
+def scalarStore : List Instr :=
+  [.store .d .r3 .r6 SR, .store .d .r4 .r6 (SR + 8), .store .d .r5 .r6 (SR + 16), .store .d .r7 .r6 (SR + 24),
+    .store .d .r8 .r6 (SR + 32), .store .d .r10 .r6 (SR + 40), .store .d .r11 .r6 (SR + 48)]
+
+/-- The integer at `r14` modulo `L`, into `SR`: its `r15 > 0` low bytes, a
+multiple of eight, and those above them in `r3`. -/
+def scalarEngine : Prog isa :=
+  .seq (.block scalarInit) (.seq (.loop (.block scalarWord) (.nonzero .d .r15)) (.block scalarStore))
+
+/-- The `n mod 8` bytes above the last whole word of the `n` at `r14`, into `r3`. -/
+def scalarTop (n : Nat) : List Instr :=
+  .li .r3 0 :: (List.range (n % 8)).flatMap fun i =>
+    [.lsl .r3 .r3 8, .lbz .r4 .r14 (n - 1 - i), .add .r3 .r3 .r4]
+
+/-- The `n` bytes at `r14` modulo `L`, into `SR`. The incoming link waits in
+`r9`, which the reduction keeps. -/
 def scalarEngineCall (n : Nat) : Prog isa :=
-  .seq (.block [.mflr .r9, .li .r15 n]) <|
-    .seq (.call "vg_ed448_scalar_engine" (scalarEngine SR)) (.block [.mtlr .r9])
+  .seq (.block (scalarTop n ++ [.mflr .r9, .li .r15 (8 * (n / 8))])) <|
+    .seq (.call "vg_ed448_scalar_engine" scalarEngine) (.block [.mtlr .r9])
 
 /-! ## Saving the nonvolatile registers -/
 
