@@ -22,10 +22,8 @@ def memOp (base : Reg) (offset : Nat) : MemOp := { base, disp := Int.ofNat offse
 def rr (dst src : Reg) : Instr := .mov dst (.reg src)
 def imm (dst : Reg) (n : Nat) : Instr := .mov dst (.imm (BitVec.ofNat 32 n))
 
-/-- Load a little-endian 16-bit word at the public offset `2*i` of `rdi`
-into `r8`. Byte loads avoid reading past the last schedule word. -/
-def loadKey (i : Nat) : List Instr :=
-  [.movzx8 .r8 (memOp .rdi (2 * i)), .movzx8 .r9 (memOp .rdi (2 * i + 1)),
-   .shift .ror .r9 56, .alu .or .r8 (.reg .r9)]
+/-- Load the little-endian 16-bit word `i` of the round's row, which `rcx`
+points at, into `r8`. -/
+def loadKey (i : Nat) : List Instr := [.movzx16 .r8 (memOp .rcx (2 * i))]
 
 end VG.Impl.Rc2.X86_64

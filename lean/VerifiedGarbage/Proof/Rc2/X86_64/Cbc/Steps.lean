@@ -54,14 +54,13 @@ theorem cipher_rounds (d : Spec.Rc2.Direction) (k : Spec.Rc2.Schedule) (b : Spec
   cases d <;> rfl
 
 theorem block_correct (d : Spec.Rc2.Direction) (s : State) (hs : (blockContract d).pre s) :
-    WP isa (.block (blockCode d)) s (fun s' => gprPreserved s s' ∧ (blockContract d).post s s') := by
+    WP isa (blockCode d) s (fun s' => gprPreserved s s' ∧ (blockContract d).post s s') := by
   obtain ⟨hrd, hwr, keySep, dataSep, retData, retScratch⟩ := hs
   have writes : ∀ i < 4, InRegions s.wr (s.gpr .rdx + BitVec.ofNat 64 (8 * i)) 8 := by
     intro i hi
     rw [hwr]
     exact ⟨⟨s.gpr .rdx, 256⟩, by simp, Offset.contains_base _ (by omega_using [hi]) (by omega_using [hi])⟩
-  simp only [blockCode, List.append_assoc]
-  rw [WP.block_append_iff]
+  rw [blockCode, WP.seq_iff, List.append_assoc, WP.block_append_iff]
   apply WP.mono (saveCode_ok s .rdx wordReg 4 writes)
   intro s₁ h₁
   have scratchFrame : Frame [⟨s.gpr .rdx, 256⟩] s.mem s₁.mem := by
@@ -79,20 +78,23 @@ theorem block_correct (d : Spec.Rc2.Direction) (s : State) (hs : (blockContract 
     exact ⟨⟨s.gpr .rsi, 8⟩, by simp, Region.contains_self _ _⟩
   rw [WP.block_append_iff]
   apply WP.mono (blockLoad_ok s₁ dataRead₁)
-  intro s₂ h₂
-  have read₂ : ∀ i < 128, InRegions (s₂.rd ++ s₂.wr) (s₂.gpr .rdi + BitVec.ofNat 64 i) 1 := by
-    intro i hi
-    rw [h₂.2.rd, h₂.2.wr, h₂.2.reg .rdi (by decide), h₁.1, h₁.2.1, h₁.2.2.1, hrd, hwr]
-    exact ⟨⟨s.gpr .rdi, 128⟩, by simp, Offset.contains_base _ (by omega_using [hi]) (by omega_using [hi])⟩
+  intro s₂' h₂'
+  apply WP.mono (roundSetup_ok d s₂' _ h₂'.1)
+  rintro s₂ ⟨w₂, p₂, b₂, k₂⟩
+  have h₂ := And.intro w₂ ((h₂'.2.weaken (rs' := loopWrites)
+    fun _ h => List.mem_cons_of_mem _ (List.mem_cons_of_mem _ h)).trans (k₂.weaken (by decide)))
   have scans₂ : ScanMemory s₂ := by
-    refine ⟨read₂, ?_, ?_⟩
+    refine ⟨?_, ?_, ?_⟩
+    · intro i hi
+      rw [h₂.2.rd, h₂.2.wr, h₂.2.reg .rdi (by decide), h₁.1, h₁.2.1, h₁.2.2.1, hrd, hwr]
+      exact ⟨⟨s.gpr .rdi, 128⟩, by simp, Offset.contains_base _ (by omega_using [hi]) (by omega_using [hi])⟩
     · intro i hi
       rw [h₂.2.rd, h₂.2.wr, h₂.2.reg .rdi (by decide), h₁.1, h₁.2.1, h₁.2.2.1, hrd, hwr]
       exact ⟨⟨s.gpr .rdi, 128⟩, by simp, Offset.contains_base _ (by omega_using [hi]) (by omega_using [hi])⟩
     · rw [h₂.2.wr, h₂.2.reg .rdx (by decide), h₁.1, h₁.2.2.1, hwr]
       exact ⟨⟨s.gpr .rdx, 256⟩, by simp, Offset.contains_base _ (by decide) (by decide)⟩
-  rw [WP.block_append_iff]
-  apply WP.mono (rounds_ok d s₂ _ h₂.1 scans₂)
+  rw [WP.seq_iff]
+  apply WP.mono (rounds_ok d s₂ _ h₂.1 p₂ b₂ scans₂)
   intro s₃ h₃
   have keep₂₃ := h₂.2.trans h₃.2
   have ptr₃ : s₃.gpr .rsi = s.gpr .rsi := (keep₂₃.reg .rsi (by decide)).trans (congrFun h₁.1 .rsi)
@@ -110,7 +112,7 @@ theorem block_correct (d : Spec.Rc2.Direction) (s : State) (hs : (blockContract 
   have mem₄ : s₄.mem = s₁.mem.writeW (s.gpr .rsi) (pack v) := by rw [h₄.1, keep₂₃.mem, ptr₃]
   have rd₄ : s₄.rd = s.rd := h₄.2.2.1.trans (keep₂₃.rd.trans h₁.2.1)
   have wr₄ : s₄.wr = s.wr := h₄.2.2.2.trans (keep₂₃.wr.trans h₁.2.2.1)
-  have regs₄ (r : Reg) (hr : r ∉ roundWrites) : s₄.gpr r = s.gpr r := by
+  have regs₄ (r : Reg) (hr : r ∉ loopWrites) : s₄.gpr r = s.gpr r := by
     rw [h₄.2.1 r (by
       intro hm
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
@@ -140,7 +142,7 @@ theorem block_correct (d : Spec.Rc2.Direction) (s : State) (hs : (blockContract 
       · exact h₅.1 r hm
       · rw [h₅.2.reg _ hm]
         have covered : ∀ r ∈ calleeSaved,
-            r ∈ (List.range 4).map wordReg ∨ r ∉ roundWrites := by decide
+            r ∈ (List.range 4).map wordReg ∨ r ∉ loopWrites := by decide
         exact regs₄ r ((covered r hr).resolve_left hm)
     · have frame₄ : Frame [⟨s.gpr .rsi, 8⟩, ⟨s.gpr .rdx, 256⟩] s.mem s₅.mem := by
         rw [finalMem]
@@ -191,7 +193,7 @@ open VG VG.X86_64 VG.Impl.Rc2.X86_64
 def kept : List Reg := [.rdi, .rsi, .rdx, .rbx, .rsp]
 
 theorem block_keeps (d : Spec.Rc2.Direction) :
-    ((instrs (.block (blockCode d) : Prog isa)).all fun i => kept.all fun r => !Taint.clobbers i r) = true := by
+    ((instrs (blockCode d)).all fun i => kept.all fun r => !Taint.clobbers i r) = true := by
   cases d
   · change ((instrs encryptBlock).all _) = true
     rw [← Code.allInstrs_eq]; lit_decide
@@ -199,20 +201,20 @@ theorem block_keeps (d : Spec.Rc2.Direction) :
     rw [← Code.allInstrs_eq]; lit_decide
 
 theorem block_keeps_reg (d : Spec.Rc2.Direction) {r : Reg} (hr : r ∈ kept) :
-    ∀ i ∈ instrs (.block (blockCode d) : Prog isa), Taint.clobbers i r = false := by
+    ∀ i ∈ instrs (blockCode d), Taint.clobbers i r = false := by
   intro i hi
   have h := List.all_eq_true.mp (List.all_eq_true.mp (block_keeps d) i hi) r hr
   simpa using h
 
 theorem block_correct' (d : Spec.Rc2.Direction) (s : State) (hs : (blockContract d).pre s) :
-    ∃ t s', Exec isa (.block (blockCode d)) s t s' ∧ abiPreserved s s' ∧ (blockContract d).post s s' := by
+    ∃ t s', Exec isa (blockCode d) s t s' ∧ abiPreserved s s' ∧ (blockContract d).post s s' := by
   cases d
   · exact encrypt_correct s hs
   · exact decrypt_correct s hs
 
 theorem call_eq (d : Spec.Rc2.Direction) : Impl.Rc2.X86_64.Cbc.call d =
     .call (match d with | .encrypt => "vg_rc2_encrypt_block" | .decrypt => "vg_rc2_decrypt_block")
-      (.block (blockCode d)) := by cases d <;> rfl
+      (blockCode d) := by cases d <;> rfl
 
 structure CallPre (s : State) : Prop where
   reads : Covers [⟨s.gpr .rdi, 128⟩, ⟨s.gpr .rsi, 8⟩, ⟨s.gpr .rdx, 256⟩] (s.rd ++ s.wr)

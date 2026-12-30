@@ -1,6 +1,7 @@
 module
 
 import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.AddrArith
 public import VerifiedGarbage.Proof.Rc2.Memory
 public import VerifiedGarbage.Impl.Rc2.X86_64.Block
 import VerifiedGarbage.Proof.Rc2.Word
@@ -192,7 +193,7 @@ theorem keyLookup_ok (s : State)
     WP isa (.block Impl.Rc2.X86_64.Sse2.keyLookup) s (fun s' =>
       s'.gpr .rax = ((Spec.Rc2.scheduleAt s.mem (s.gpr .rdi)).getD
         ((s.gpr .rax).setWidth 6).toNat 0).setWidth 64 ∧
-      Keep [.rax, .rcx, .r8, .r9, .r10, .r11] s s') := by
+      Keep [.rax, .r10] s s') := by
   rw [Impl.Rc2.X86_64.Sse2.keyLookup, List.append_assoc, WP.block_append_iff]
   obtain ⟨s₁, run₁, input₁, zero₁, idx₁, ones₁, eights₁, keep₁⟩ := keyStart_ok s
   refine WP.of_runBlock ⟨s₁, run₁, ?_⟩
@@ -230,7 +231,7 @@ theorem keyLookup_ok (s : State)
     rw [out₄, reduced₃, h₂.1.acc, reduce_acc, ite_eq_left xb]
     dsimp only [f]
     rw [schedule_readWord _ _ _ xb, xe]
-  · exact (kept.trans (keep₄.weaken (by simp))).weaken (by simp)
+  · exact kept.trans (keep₄.weaken (by simp))
 
 end VG.Proof.Rc2.X86_64.Sse2
 
@@ -245,19 +246,15 @@ namespace VG.Proof.Rc2.X86_64
 open VG VG.X86_64
 
 structure ScanMemory (s : State) : Prop where
-  bytes : ∀ i < 128, InRegions (s.rd ++ s.wr) (s.gpr .rdi + BitVec.ofNat 64 i) 1
+  words : ∀ i < 64, InRegions (s.rd ++ s.wr) (s.gpr .rdi + BitVec.ofNat 64 (2 * i)) 2
   vectors : ∀ i < 8, InRegions (s.rd ++ s.wr) (s.gpr .rdi + BitVec.ofNat 64 (16 * i)) 16
   scratch : InRegions s.wr (s.gpr .rdx + BitVec.ofNat 64 64) 16
-
-instance (s : State) : CoeFun (ScanMemory s)
-    (fun _ => ∀ i, i < 128 → InRegions (s.rd ++ s.wr) (s.gpr .rdi + BitVec.ofNat 64 i) 1) where
-  coe := fun h => h.bytes
 
 theorem ScanMemory.keep {s s' : State} {rs : List Reg} (h : ScanMemory s)
     (keep : Keep rs s s') (hk : .rdi ∉ rs) (hs : .rdx ∉ rs) : ScanMemory s' := by
   constructor
   · rw [keep.rd, keep.wr, keep.reg .rdi hk]
-    exact h.bytes
+    exact h.words
   · rw [keep.rd, keep.wr, keep.reg .rdi hk]
     exact h.vectors
   · rw [keep.wr, keep.reg .rdx hs]
@@ -316,57 +313,68 @@ theorem rotate16_ok (s : State) (r : Reg) (hr : r ≠ .rax)
     · simp only [rd_setReg, rd_arithFlags, rd_setFlags]
     · simp only [wr_setReg, wr_arithFlags, wr_setFlags]
 
-theorem mixInputs_ok (s : State) (i j : Nat) (hj : j < 64)
-    (readable : ∀ k < 128,
-      InRegions (s.rd ++ s.wr) (s.gpr .rdi + BitVec.ofNat 64 k) 1) :
-    ∃ s', runBlock isa (mixInputs j i) s = some s' ∧
+theorem mixInputs_ok (s : State) (i r : Nat) (hi : i < 4) (hr : r < 16)
+    (ptr : s.gpr .rcx = s.gpr .rdi + BitVec.ofNat 64 (8 * r))
+    (readable : ∀ k < 64, InRegions (s.rd ++ s.wr) (s.gpr .rdi + BitVec.ofNat 64 (2 * k)) 2) :
+    ∃ s', runBlock isa (mixInputs i) s = some s' ∧
       s'.gpr .r10 = (s.gpr (wordReg (i + 3)) &&& s.gpr (wordReg (i + 2))) +
         (~~~(s.gpr (wordReg (i + 3))) &&& s.gpr (wordReg (i + 1))) ∧
-      s'.gpr .r8 = ((Spec.Rc2.scheduleAt s.mem (s.gpr .rdi)).getD j 0).setWidth 64 ∧
-      Keep [.r8, .r9, .r10, .r11] s s' := by
+      s'.gpr .r8 = ((Spec.Rc2.scheduleAt s.mem (s.gpr .rdi)).getD (4 * r + i) 0).setWidth 64 ∧
+      Keep [.r8, .r10, .r11] s s' := by
   have h₁ := wordReg_separate (i + 1)
   have h₂ := wordReg_separate (i + 2)
   have h₃ := wordReg_separate (i + 3)
-  have lo := readable (2 * j) (by omega_using [hj])
-  have hi := readable (2 * j + 1) (by omega_using [hj])
+  have hj : 4 * r + i < 64 := by omega_using [hi, hr]
+  have addr : s.gpr .rcx + BitVec.ofNat 64 (2 * i) = s.gpr .rdi + BitVec.ofNat 64 (2 * (4 * r + i)) := by
+    rw [ptr, Offset.add_add, show 8 * r + 2 * i = 2 * (4 * r + i) by omega_using []]
+  have lo := readable (4 * r + i) hj
+  rw [← addr] at lo
   refine ⟨_, by
-    simp only [reduceCtorEq, ↓reduceIte, Nat.reduceLeDiff, Nat.reduceEqDiff, Nat.reducePow, and_self, mixInputs, loadKey, rr, memOp,
+    simp only [reduceCtorEq, ↓reduceIte, mixInputs, loadKey, rr, memOp,
       List.cons_append, List.nil_append, runBlock_cons, runStep_some, runBlock_nil,
-      exec, execAlu, execShift, readSrc, State.load8, State.ea, offset_nat,
-      Option.bind_some, Option.map_some, gpr_setReg, gpr_arithFlags, gpr_setFlags,
+      exec, execAlu, readSrc, State.load16, State.ea, offset_nat,
+      Option.bind_some, Option.map_some, gpr_setReg, gpr_arithFlags,
       mem_setReg, mem_arithFlags, rd_setReg, rd_arithFlags,
-      wr_setReg, wr_arithFlags, lo, hi, 
+      wr_setReg, wr_arithFlags, lo,
       h₁.2.2.2.2.2.2.2.1, h₁.2.2.2.2.2.2.2.2,
       h₂.2.2.2.2.2.2.2.1, h₃.2.2.2.2.2.2.2.1]
     rfl, ?_⟩
   refine ⟨?_, ?_, ?_⟩
-  · simp only [gpr_setReg, gpr_arithFlags, gpr_setFlags, reduceCtorEq, ite_true,
+  · simp only [gpr_setReg, gpr_arithFlags, reduceCtorEq, ite_true,
       ite_false]
     change _ + ((_ ^^^ BitVec.allOnes 64) &&& _) = _
     rw [BitVec.xor_allOnes]
-  · simp only [gpr_setReg, gpr_arithFlags, gpr_setFlags, reduceCtorEq, ite_true, ite_false]
-    rw [joinBytes, scheduleAt_getD _ _ _ hj]
+  · simp only [gpr_setReg, ite_true]
+    rw [addr, Sse2.schedule_readWord _ _ _ hj]
   · constructor
     · intro r hr
       simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-      simp only [gpr_setReg, gpr_arithFlags, gpr_setFlags,
-        hr.1, hr.2.1, hr.2.2.1, hr.2.2.2, ite_false]
-    · simp only [mem_setReg, mem_arithFlags, mem_setFlags]
-    · simp only [rd_setReg, rd_arithFlags, rd_setFlags]
-    · simp only [wr_setReg, wr_arithFlags, wr_setFlags]
+      simp only [gpr_setReg, gpr_arithFlags,
+        hr.1, hr.2.1, hr.2.2, ite_false]
+    · simp only [mem_setReg, mem_arithFlags]
+    · simp only [rd_setReg, rd_arithFlags]
+    · simp only [wr_setReg, wr_arithFlags]
 
 /-- Current RC2 words in the four dedicated registers. -/
 def Words (s : State) (v : Spec.Rc2.State) : Prop :=
   ∀ i < 4, s.gpr (wordReg i) = (v.getD i 0).setWidth 64
 
-def temps : List Reg := [.rax, .rcx, .r8, .r9, .r10, .r11]
+/-- The caller-saved registers that the block function writes. -/
+def scratch : List Reg := [.rax, .rcx, .r8, .r9, .r10, .r11]
+/-- Those that a mixing or mashing step writes. -/
+def temps : List Reg := [.rax, .r8, .r10, .r11]
 def roundWrites : List Reg := temps ++ [.r12, .r13, .r14, .r15]
 
-theorem wordReg_not_temps (i : Nat) : wordReg i ∉ temps := by
+theorem temps_scratch : ∀ r ∈ temps, r ∈ scratch := by decide
+
+theorem wordReg_not_scratch (i : Nat) : wordReg i ∉ scratch := by
   have h := wordReg_separate i
-  simp only [temps, List.mem_cons, List.not_mem_nil, or_false, not_or]
+  simp only [scratch, List.mem_cons, List.not_mem_nil, or_false, not_or]
   exact ⟨h.1, h.2.1, h.2.2.2.2.2.1, h.2.2.2.2.2.2.1,
     h.2.2.2.2.2.2.2.1, h.2.2.2.2.2.2.2.2⟩
+
+theorem wordReg_not_temps (i : Nat) : wordReg i ∉ temps :=
+  fun h => wordReg_not_scratch i (temps_scratch _ h)
 
 theorem wordReg_mem_roundWrites (i : Nat) : wordReg i ∈ roundWrites := by
   have h : ∀ j < 4, wordReg j ∈ roundWrites := by decide
@@ -391,9 +399,9 @@ theorem Words.update {s s' : State} {v : Spec.Rc2.State} (h : Words s v)
     rw [vector_getD _ j hj, vector_getD _ j hj, Vector.getElem_set!_ne hj (Ne.symm he)]
 
 theorem Words.preserve {s s' : State} {v : Spec.Rc2.State} (h : Words s v)
-    (keep : Keep temps s s') : Words s' v := by
+    (keep : Keep scratch s s') : Words s' v := by
   intro i hi
-  exact (keep.reg _ (wordReg_not_temps i)).trans (h i hi)
+  exact (keep.reg _ (wordReg_not_scratch i)).trans (h i hi)
 
 theorem Keep.round {s s' : State} {i : Nat}
     (h : Keep (wordReg i :: temps) s s') : Keep roundWrites s s' :=
@@ -443,29 +451,28 @@ theorem subInputs_ok (s : State) (r : Reg) (h10 : r ≠ .r10) :
     · simp only [wr_setReg, wr_arithFlags]
 
 theorem mix_ok (s : State) (v : Spec.Rc2.State) (hv : Words s v)
-    (i j : Nat) (hi : i < 4) (hj : j < 64)
-    (readable : ∀ k < 128,
-      InRegions (s.rd ++ s.wr) (s.gpr .rdi + BitVec.ofNat 64 k) 1) :
-    WP isa (.block (mix j i)) s (fun s' =>
-      Words s' (Spec.Rc2.mix (Spec.Rc2.scheduleAt s.mem (s.gpr .rdi)) j i v) ∧
+    (i r : Nat) (hi : i < 4) (hr : r < 16)
+    (ptr : s.gpr .rcx = s.gpr .rdi + BitVec.ofNat 64 (8 * r))
+    (readable : ∀ k < 64, InRegions (s.rd ++ s.wr) (s.gpr .rdi + BitVec.ofNat 64 (2 * k)) 2) :
+    WP isa (.block (mix i)) s (fun s' =>
+      Words s' (Spec.Rc2.mix (Spec.Rc2.scheduleAt s.mem (s.gpr .rdi)) (4 * r + i) i v) ∧
       Keep (wordReg i :: temps) s s') := by
   rw [mix, List.append_assoc, WP.block_append_iff]
-  obtain ⟨s₁, run₁, composite₁, key₁, keep₁⟩ := mixInputs_ok s i j hj readable
+  obtain ⟨s₁, run₁, composite₁, key₁, keep₁⟩ := mixInputs_ok s i r hi hr ptr readable
   refine WP.of_runBlock ⟨s₁, run₁, ?_⟩
   rw [WP.block_append_iff]
   have sep := wordReg_separate i
   obtain ⟨s₂, run₂, out₂, keep₂⟩ := addInputs_ok s₁ (wordReg i)
     sep.2.2.2.2.2.2.2.1
   refine WP.of_runBlock ⟨s₂, run₂, ?_⟩
-  let x := v.getD i 0 + (Spec.Rc2.scheduleAt s.mem (s.gpr .rdi)).getD j 0 +
+  let x := v.getD i 0 + (Spec.Rc2.scheduleAt s.mem (s.gpr .rdi)).getD (4 * r + i) 0 +
     (v.getD ((i + 3) % 4) 0 &&& v.getD ((i + 2) % 4) 0) +
     (~~~(v.getD ((i + 3) % 4) 0) &&& v.getD ((i + 1) % 4) 0)
   have wordmod (j : Nat) : wordReg j = wordReg (j % 4) := by simp [wordReg]
   have value₂ : s₂.gpr (wordReg i) = x.setWidth 64 := by
     rw [out₂, key₁, composite₁, keep₁.reg (wordReg i) (by
       simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]
-      exact ⟨sep.2.2.2.2.2.1, sep.2.2.2.2.2.2.1,
-        sep.2.2.2.2.2.2.2.1, sep.2.2.2.2.2.2.2.2⟩), hv i hi,
+      exact ⟨sep.2.2.2.2.2.1, sep.2.2.2.2.2.2.2.1, sep.2.2.2.2.2.2.2.2⟩), hv i hi,
       wordmod (i + 3), wordmod (i + 2), wordmod (i + 1),
       hv _ (Nat.mod_lt _ (by decide)), hv _ (Nat.mod_lt _ (by decide)),
       hv _ (Nat.mod_lt _ (by decide))]
@@ -477,7 +484,7 @@ theorem mix_ok (s : State) (v : Spec.Rc2.State) (hv : Words s v)
     intro r hr
     apply List.mem_cons_of_mem
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with h | h | h | h <;> subst r <;> decide)
+    rcases hr with h | h | h <;> subst r <;> decide)
   have k₂ : Keep (wordReg i :: temps) s₁ s₂ := keep₂.weaken (by
     intro r hr
     simp only [List.mem_singleton] at hr
@@ -500,12 +507,12 @@ theorem wordReg_offset_ne (i : Nat) (hi : i < 4) (d : Nat) (hd : 1 ≤ d) (hd' :
   have := (wordReg_injective _ (Nat.mod_lt _ (by decide)) i hi).mp he
   omega_using [hd, hd', this]
 
-theorem keep_inputs {s s' : State} (h : Keep [.r8, .r9, .r10, .r11] s s') (i : Nat) :
+theorem keep_inputs {s s' : State} (h : Keep [.r8, .r10, .r11] s s') (i : Nat) :
     Keep (wordReg i :: temps) s s' := h.weaken (by
   intro r hr
   apply List.mem_cons_of_mem
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with h | h | h | h <;> subst r <;> decide)
+  rcases hr with h | h | h <;> subst r <;> decide)
 
 theorem keep_rotate {i : Nat} {s s' : State} (h : Keep [wordReg i, .rax] s s') :
     Keep (wordReg i :: temps) s s' := h.weaken (by
@@ -522,11 +529,11 @@ theorem keep_word {i : Nat} {s s' : State} (h : Keep [wordReg i] s s') :
   subst r; exact List.mem_cons_self)
 
 theorem reverseMix_ok (s : State) (v : Spec.Rc2.State) (hv : Words s v)
-    (i j : Nat) (hi : i < 4) (hj : j < 64)
-    (readable : ∀ k < 128,
-      InRegions (s.rd ++ s.wr) (s.gpr .rdi + BitVec.ofNat 64 k) 1) :
-    WP isa (.block (reverseMix j i)) s (fun s' =>
-      Words s' (Spec.Rc2.reverseMix (Spec.Rc2.scheduleAt s.mem (s.gpr .rdi)) j i v) ∧
+    (i r : Nat) (hi : i < 4) (hr : r < 16)
+    (ptr : s.gpr .rcx = s.gpr .rdi + BitVec.ofNat 64 (8 * r))
+    (readable : ∀ k < 64, InRegions (s.rd ++ s.wr) (s.gpr .rdi + BitVec.ofNat 64 (2 * k)) 2) :
+    WP isa (.block (reverseMix i)) s (fun s' =>
+      Words s' (Spec.Rc2.reverseMix (Spec.Rc2.scheduleAt s.mem (s.gpr .rdi)) (4 * r + i) i v) ∧
       Keep (wordReg i :: temps) s s') := by
   rw [reverseMix, List.append_assoc, WP.block_append_iff]
   have sep := wordReg_separate i
@@ -539,10 +546,14 @@ theorem reverseMix_ok (s : State) (v : Spec.Rc2.State) (hv : Words s v)
   have ptr₁ : s₁.gpr .rdi = s.gpr .rdi := keep₁.reg _ (by
     simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]
     exact ⟨Ne.symm sep.2.2.2.1, by decide⟩)
-  have read₁ : ∀ k < 128,
-      InRegions (s₁.rd ++ s₁.wr) (s₁.gpr .rdi + BitVec.ofNat 64 k) 1 := by
+  have row₁ : s₁.gpr .rcx = s₁.gpr .rdi + BitVec.ofNat 64 (8 * r) := by
+    rw [ptr₁, keep₁.reg _ (by
+      simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]
+      exact ⟨Ne.symm sep.2.1, by decide⟩), ptr]
+  have read₁ : ∀ k < 64,
+      InRegions (s₁.rd ++ s₁.wr) (s₁.gpr .rdi + BitVec.ofNat 64 (2 * k)) 2 := by
     rw [keep₁.rd, keep₁.wr, ptr₁]; exact readable
-  obtain ⟨s₂, run₂, composite₂, key₂, keep₂⟩ := mixInputs_ok s₁ i j hj read₁
+  obtain ⟨s₂, run₂, composite₂, key₂, keep₂⟩ := mixInputs_ok s₁ i r hi hr row₁ read₁
   refine WP.of_runBlock ⟨s₂, run₂, ?_⟩
   obtain ⟨s₃, run₃, out₃, keep₃⟩ := subInputs_ok s₂ (wordReg i) sep.2.2.2.2.2.2.2.1
   refine WP.of_runBlock ⟨s₃, run₃, ?_⟩
@@ -555,11 +566,10 @@ theorem reverseMix_ok (s : State) (v : Spec.Rc2.State) (hv : Words s v)
     exact hv _ (Nat.mod_lt _ (by decide))
   have keptWord := keep₂.reg (wordReg i) (by
     simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]
-    exact ⟨sep.2.2.2.2.2.1, sep.2.2.2.2.2.2.1,
-      sep.2.2.2.2.2.2.2.1, sep.2.2.2.2.2.2.2.2⟩)
+    exact ⟨sep.2.2.2.2.2.1, sep.2.2.2.2.2.2.2.1, sep.2.2.2.2.2.2.2.2⟩)
   have value₃ : s₃.gpr (wordReg i) =
       ((v.getD i 0).rotateRight (Spec.Rc2.rotation i) -
-        (Spec.Rc2.scheduleAt s.mem (s.gpr .rdi)).getD j 0 -
+        (Spec.Rc2.scheduleAt s.mem (s.gpr .rdi)).getD (4 * r + i) 0 -
         (v.getD ((i + 3) % 4) 0 &&& v.getD ((i + 2) % 4) 0) -
         (~~~(v.getD ((i + 3) % 4) 0) &&& v.getD ((i + 1) % 4) 0)).setWidth 64 := by
     rw [out₃, keptWord, out₁, key₂, composite₂, keep₁.mem, ptr₁,
@@ -632,8 +642,8 @@ theorem mash_ok (direction : Spec.Rc2.Direction) (s : State)
     rw [h₂.1, keep₁.mem, ptr₁]
     change (k.getD (((s.gpr (wordReg (i + 3))).setWidth 6).toNat) 0).setWidth 64 = _
     rw [wordReg_mod (i + 3), hv _ (Nat.mod_lt _ (by decide)), indexWord]
-  have keep₂ : Keep temps s₁ s₂ := h₂.2
-  have value₂ := ((hv.preserve keep₁).preserve keep₂) i hi
+  have keep₂ : Keep temps s₁ s₂ := h₂.2.weaken (by decide)
+  have value₂ := (hv.preserve ((keep₁.trans keep₂).weaken temps_scratch)) i hi
   obtain ⟨s₃, run₃, out₃, keep₃⟩ := adjust_ok s₂ (wordReg i) (direction == .decrypt)
   have code_eq : (if (direction == .decrypt) = true then AluOp.sub else .add) =
       (if direction = .encrypt then .add else .sub) := by cases direction <;> rfl
@@ -662,15 +672,18 @@ section
 
 namespace VG.Proof.Rc2.X86_64
 
-open VG VG.X86_64 VG.Impl.Rc2.X86_64
+open VG VG.X86_64 VG.X86_64.RegUpd VG.Impl.Rc2.X86_64
 
 theorem foldWords_ok (code : Nat → List Instr)
     (step : Spec.Rc2.Schedule → Nat → Spec.Rc2.State → Spec.Rc2.State) (is : List Nat)
+    {r : Nat}
     (correct : ∀ i ∈ is, ∀ (s : State) (v : Spec.Rc2.State), Words s v →
+      s.gpr .rcx = s.gpr .rdi + BitVec.ofNat 64 (8 * r) →
       (ScanMemory s) →
       WP isa (.block (code i)) s (fun s' =>
         Words s' (step (Spec.Rc2.scheduleAt s.mem (s.gpr .rdi)) i v) ∧ Keep roundWrites s s'))
     (s : State) (v : Spec.Rc2.State) (hv : Words s v)
+    (ptr : s.gpr .rcx = s.gpr .rdi + BitVec.ofNat 64 (8 * r))
     (readable : ScanMemory s) :
     WP isa (.block (is.flatMap code)) s (fun s' =>
       Words s' (is.foldl (fun v i => step (Spec.Rc2.scheduleAt s.mem (s.gpr .rdi)) i v) v) ∧
@@ -681,40 +694,43 @@ theorem foldWords_ok (code : Nat → List Instr)
     exact ⟨hv, ⟨fun _ _ => rfl, rfl, rfl, rfl⟩⟩
   | cons i is ih =>
     rw [List.flatMap_cons, WP.block_append_iff]
-    apply WP.mono (correct i (by simp) s v hv readable)
+    apply WP.mono (correct i (by simp) s v hv ptr readable)
     intro s₁ h₁
     have ptr₁ := h₁.2.reg .rdi (by decide)
     have read₁ : ScanMemory s₁ := readable.keep h₁.2 (by decide) (by decide)
-    apply WP.mono (ih (fun j hj => correct j (List.mem_cons_of_mem _ hj)) s₁ _ h₁.1 read₁)
+    apply WP.mono (ih (fun j hj => correct j (List.mem_cons_of_mem _ hj)) s₁ _ h₁.1
+      (by rw [ptr₁, h₁.2.reg .rcx (by decide), ptr]) read₁)
     intro s₂ h₂
     refine ⟨?_, h₁.2.trans h₂.2⟩
     rw [h₁.2.mem, ptr₁] at h₂
     exact h₂.1
 
 theorem mixRound_ok (s : State) (v : Spec.Rc2.State) (hv : Words s v)
-    (j : Nat) (hj : j < 16)
+    (j : Nat) (hj : j < 16) (ptr : s.gpr .rcx = s.gpr .rdi + BitVec.ofNat 64 (8 * j))
     (readable : ScanMemory s) :
-    WP isa (.block ((List.range 4).flatMap (fun i => mix (4 * j + i) i))) s (fun s' =>
+    WP isa (.block ([0, 1, 2, 3].flatMap mix)) s (fun s' =>
       Words s' (Spec.Rc2.mixRound (Spec.Rc2.scheduleAt s.mem (s.gpr .rdi)) j v) ∧
       Keep roundWrites s s') := by
-  apply foldWords_ok (step := fun k i v => Spec.Rc2.mix k (4 * j + i) i v) _ _ _ s v hv readable
-  intro i hi s v hv readable
-  have bound := List.mem_range.mp hi
-  apply WP.mono (mix_ok s v hv i (4 * j + i) bound (by omega_using [hj, bound]) readable.bytes)
-  exact fun _ h => ⟨h.1, h.2.round⟩
-
-theorem reverseMixRound_ok (s : State) (v : Spec.Rc2.State) (hv : Words s v)
-    (j : Nat) (hj : j < 16)
-    (readable : ScanMemory s) :
-    WP isa (.block ([3, 2, 1, 0].flatMap (fun i => reverseMix (4 * j + i) i))) s (fun s' =>
-      Words s' (Spec.Rc2.reverseMixRound (Spec.Rc2.scheduleAt s.mem (s.gpr .rdi)) j v) ∧
-      Keep roundWrites s s') := by
-  apply foldWords_ok (step := fun k i v => Spec.Rc2.reverseMix k (4 * j + i) i v) _ _ _ s v hv readable
-  intro i hi s v hv readable
+  apply foldWords_ok (step := fun k i v => Spec.Rc2.mix k (4 * j + i) i v) _ _ _ s v hv ptr readable
+  intro i hi s v hv ptr readable
   have bound : i < 4 := by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
     omega_using [hi]
-  apply WP.mono (reverseMix_ok s v hv i (4 * j + i) bound (by omega_using [hj, bound]) readable.bytes)
+  apply WP.mono (mix_ok s v hv i j bound hj ptr readable.words)
+  exact fun _ h => ⟨h.1, h.2.round⟩
+
+theorem reverseMixRound_ok (s : State) (v : Spec.Rc2.State) (hv : Words s v)
+    (j : Nat) (hj : j < 16) (ptr : s.gpr .rcx = s.gpr .rdi + BitVec.ofNat 64 (8 * j))
+    (readable : ScanMemory s) :
+    WP isa (.block ([3, 2, 1, 0].flatMap reverseMix)) s (fun s' =>
+      Words s' (Spec.Rc2.reverseMixRound (Spec.Rc2.scheduleAt s.mem (s.gpr .rdi)) j v) ∧
+      Keep roundWrites s s') := by
+  apply foldWords_ok (step := fun k i v => Spec.Rc2.reverseMix k (4 * j + i) i v) _ _ _ s v hv ptr readable
+  intro i hi s v hv ptr readable
+  have bound : i < 4 := by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
+    omega_using [hi]
+  apply WP.mono (reverseMix_ok s v hv i j bound hj ptr readable.words)
   exact fun _ h => ⟨h.1, h.2.round⟩
 
 def mashRoundSpec (d : Spec.Rc2.Direction) (k : Spec.Rc2.Schedule)
@@ -723,12 +739,8 @@ def mashRoundSpec (d : Spec.Rc2.Direction) (k : Spec.Rc2.Schedule)
   | .encrypt => Spec.Rc2.mashRound k v
   | .decrypt => Spec.Rc2.reverseMashRound k v
 
-def order (d : Spec.Rc2.Direction) : List Nat :=
-  match d with
-  | .encrypt => List.range 4
-  | .decrypt => [3, 2, 1, 0]
-
 theorem mashRound_ok (d : Spec.Rc2.Direction) (s : State) (v : Spec.Rc2.State) (hv : Words s v)
+    {r : Nat} (ptr : s.gpr .rcx = s.gpr .rdi + BitVec.ofNat 64 (8 * r))
     (readable : ScanMemory s) :
     WP isa (.block ((order d).flatMap (mash d))) s (fun s' =>
       Words s' (mashRoundSpec d (Spec.Rc2.scheduleAt s.mem (s.gpr .rdi)) v) ∧
@@ -736,13 +748,11 @@ theorem mashRound_ok (d : Spec.Rc2.Direction) (s : State) (v : Spec.Rc2.State) (
   have he (k : Spec.Rc2.Schedule) : mashRoundSpec d k v =
       (order d).foldl (fun v i => mashSpec d k i v) v := by cases d <;> rfl
   simp only [he]
-  apply foldWords_ok (step := fun k i v => mashSpec d k i v) _ _ _ s v hv readable
-  intro i hi s v hv readable
+  apply foldWords_ok (step := fun k i v => mashSpec d k i v) _ _ _ s v hv ptr readable
+  intro i hi s v hv ptr readable
   have bound : i < 4 := by
-    cases d with
-    | encrypt => exact List.mem_range.mp hi
-    | decrypt =>
-      simp only [order, List.mem_cons, List.not_mem_nil, or_false] at hi
+    cases d <;>
+    · simp only [order, List.mem_cons, List.not_mem_nil, or_false] at hi
       omega_using [hi]
   apply WP.mono (mash_ok d s v hv i bound readable)
   exact fun _ h => ⟨h.1, h.2.round⟩
@@ -754,47 +764,187 @@ def roundSpec (d : Spec.Rc2.Direction) (k : Spec.Rc2.Schedule) (j : Nat)
     | .decrypt => Spec.Rc2.reverseMixRound k (15 - j) v
   if j = 4 ∨ j = 10 then mashRoundSpec d k v else v
 
-theorem round_ok (d : Spec.Rc2.Direction) (s : State) (v : Spec.Rc2.State) (hv : Words s v)
-    (j : Nat) (hj : j < 16)
-    (readable : ScanMemory s) :
-    WP isa (.block (round d j)) s (fun s' =>
-      Words s' (roundSpec d (Spec.Rc2.scheduleAt s.mem (s.gpr .rdi)) j v) ∧
-      Keep roundWrites s s') := by
-  have finish (s₁ : State) (v₁ : Spec.Rc2.State) (h₁ : Words s₁ v₁ ∧ Keep roundWrites s s₁) :
-      WP isa (.block (if j = 4 ∨ j = 10 then (order d).flatMap (mash d) else [])) s₁ (fun s₂ =>
-        Words s₂ (if j = 4 ∨ j = 10 then mashRoundSpec d (Spec.Rc2.scheduleAt s.mem (s.gpr .rdi)) v₁
-          else v₁) ∧ Keep roundWrites s s₂) := by
-    by_cases h : j = 4 ∨ j = 10
-    · rw [ite_eq_left h]
-      have ptr₁ := h₁.2.reg .rdi (by decide)
-      have read₁ : ScanMemory s₁ := readable.keep h₁.2 (by decide) (by decide)
-      apply WP.mono (mashRound_ok d s₁ v₁ h₁.1 read₁)
-      intro s₂ h₂
-      rw [h₁.2.mem, ptr₁] at h₂
-      exact ⟨by simpa only [ite_eq_left h] using h₂.1, h₁.2.trans h₂.2⟩
-    · rw [ite_eq_right h]
-      apply WP.block_nil
-      exact ⟨by simpa only [ite_eq_right h] using h₁.1, h₁.2⟩
+/-- The key words' row of round `j`. -/
+def keyRow : Spec.Rc2.Direction → Nat → Nat
+  | .encrypt, j => j
+  | .decrypt, j => 15 - j
+
+/-- The registers the rounds write. -/
+def loopWrites : List Reg := .rcx :: .r9 :: roundWrites
+
+/-- The bits of the rounds from `j` on. -/
+def bitsFrom (j : Nat) : BitVec 64 := BitVec.ofNat 64 (mashBits / 2 ^ j)
+
+theorem bits_low : ∀ j < 16, (!(bitsFrom j &&& 1 == 0)) = decide (j = 4 ∨ j = 10) := by decide
+theorem bits_next : ∀ j < 16, bitsFrom j >>> 1 = bitsFrom (j + 1) := by decide
+theorem bits_end : ∀ j < 16, (!(bitsFrom (j + 1) - 1 == 0)) = decide (j + 1 < 16) := by decide
+
+/-- The end of a mixing round: the pointer moves, and a bit out of `r9`. -/
+theorem rowStep_ok (op : AluOp) (hop : op = .add ∨ op = .sub) (s : State) :
+    ∃ s', runBlock isa [.alu op .rcx (.imm 8), rr .rax .r9, .shift .shr .r9 1, .alu .and .rax (.imm 1)] s =
+        some s' ∧
+      s'.gpr .rcx = (if op = .add then s.gpr .rcx + 8 else s.gpr .rcx - 8) ∧
+      s'.gpr .r9 = s.gpr .r9 >>> 1 ∧ s'.zf = some (s.gpr .r9 &&& 1 == 0) ∧ Keep [.rax, .rcx, .r9] s s' := by
+  rcases hop with rfl | rfl <;>
+  · refine ⟨_, by
+      simp only [reduceCtorEq, ↓reduceIte, Nat.reduceLeDiff, and_self, rr, runBlock_cons, runStep_some,
+        runBlock_nil, exec, execAlu, execShift, readSrc, Option.bind_some, Option.map_some, gpr_setReg,
+        gpr_arithFlags, gpr_setFlags]
+      rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    · simp only [gpr_setReg, gpr_arithFlags, gpr_setFlags, reduceCtorEq, ite_true, ite_false]
+      rfl
+    · simp only [gpr_setReg, gpr_arithFlags, gpr_setFlags, reduceCtorEq, ite_true, ite_false]
+    · rw [zf_setReg, zf_arithFlags]
+      rfl
+    · intro r hr
+      simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+      simp only [gpr_setReg, gpr_arithFlags, gpr_setFlags, hr.1, hr.2.1, hr.2.2, ite_false]
+    · simp only [mem_setReg, mem_arithFlags, mem_setFlags]
+    · simp only [rd_setReg, rd_arithFlags, rd_setFlags]
+    · simp only [wr_setReg, wr_arithFlags, wr_setFlags]
+
+theorem mix_decomp (d : Spec.Rc2.Direction) (s : State) (v : Spec.Rc2.State) (hv : Words s v)
+    (j : Nat) (hj : j < 16) (ptr : s.gpr .rcx = s.gpr .rdi + BitVec.ofNat 64 (8 * keyRow d j))
+    (hb : s.gpr .r9 = bitsFrom j) (readable : ScanMemory s) :
+    WP isa (.block (mixRound d)) s fun s' =>
+      Words s' (match d with
+        | .encrypt => Spec.Rc2.mixRound (Spec.Rc2.scheduleAt s.mem (s.gpr .rdi)) j v
+        | .decrypt => Spec.Rc2.reverseMixRound (Spec.Rc2.scheduleAt s.mem (s.gpr .rdi)) (15 - j) v) ∧
+      (j + 1 < 16 → s'.gpr .rcx = s'.gpr .rdi + BitVec.ofNat 64 (8 * keyRow d (j + 1))) ∧
+      s'.gpr .r9 = bitsFrom (j + 1) ∧ isa.eval .ne s' = some (decide (j = 4 ∨ j = 10)) ∧
+      Keep loopWrites s s' := by
+  have tail (op : AluOp) (hop : op = .add ∨ op = .sub) (s₁ : State) (w : Spec.Rc2.State)
+      (hw : Words s₁ w) (hk : Keep roundWrites s s₁) :
+      WP isa (.block ([.alu op .rcx (.imm 8)] ++ [rr .rax .r9, .shift .shr .r9 1, .alu .and .rax (.imm 1)]))
+        s₁ fun s' =>
+        Words s' w ∧ s'.gpr .rcx = (if op = .add then s₁.gpr .rcx + 8 else s₁.gpr .rcx - 8) ∧
+        s'.gpr .rdi = s.gpr .rdi ∧ s'.gpr .r9 = bitsFrom (j + 1) ∧
+        isa.eval .ne s' = some (decide (j = 4 ∨ j = 10)) ∧ Keep loopWrites s s' := by
+    have b₁ : s₁.gpr .r9 = bitsFrom j := (hk.reg .r9 (by decide)).trans hb
+    obtain ⟨s₂, run, c₂, n₂, z₂, k₂⟩ := rowStep_ok op hop s₁
+    refine WP.of_runBlock ⟨s₂, run, hw.preserve (k₂.weaken (by decide)), c₂, ?_, ?_, ?_, ?_⟩
+    · exact (k₂.reg .rdi (by decide)).trans (hk.reg .rdi (by decide))
+    · rw [n₂, b₁, bits_next j hj]
+    · show s₂.zf.map (!·) = _
+      rw [z₂, b₁, Option.map_some, bits_low j hj]
+    · exact (hk.weaken fun _ h => List.mem_cons_of_mem _ (List.mem_cons_of_mem _ h)).trans
+        (k₂.weaken (by decide))
   cases d with
   | encrypt =>
-    rw [round, WP.block_append_iff]
-    apply WP.mono (mixRound_ok s v hv j hj readable)
-    intro s₁ h₁
-    exact finish s₁ _ h₁
+    rw [mixRound, List.append_assoc, WP.block_append_iff]
+    refine WP.mono (mixRound_ok s v hv j hj ptr readable) fun s₁ h₁ => ?_
+    refine WP.mono (tail .add (.inl rfl) s₁ _ h₁.1 h₁.2)
+      fun s₂ ⟨hw, h10, h0, h11, h4, hk⟩ => ⟨hw, fun _ => ?_, h11, h4, hk⟩
+    rw [h10, h0, h₁.2.reg .rcx (by decide), ptr, ite_eq_left rfl]
+    simp only [keyRow]
+    exact Offset.add_add_eq _ (by omega_using [])
   | decrypt =>
-    rw [round, WP.block_append_iff]
-    apply WP.mono (reverseMixRound_ok s v hv (15 - j) (by omega_using []) readable)
-    intro s₁ h₁
-    exact finish s₁ _ h₁
+    rw [mixRound, List.append_assoc, WP.block_append_iff]
+    refine WP.mono (reverseMixRound_ok s v hv (15 - j) (by omega_using []) ptr readable) fun s₁ h₁ => ?_
+    refine WP.mono (tail .sub (.inr rfl) s₁ _ h₁.1 h₁.2)
+      fun s₂ ⟨hw, h10, h0, h11, h4, hk⟩ => ⟨hw, fun hlt => ?_, h11, h4, hk⟩
+    rw [h10, h0, h₁.2.reg .rcx (by decide), ptr, ite_eq_right (by decide)]
+    simp only [keyRow]
+    refine (Offset.add_ofNat_sub _ (by omega_using [hlt])).trans ?_
+    congr 2
+    omega_using [hlt]
+
+theorem cmpLast_ok (s : State) :
+    ∃ s', runBlock isa [.alu .cmp .r9 (.imm 1)] s = some s' ∧ s'.zf = some (s.gpr .r9 - 1 == 0) ∧
+      Keep [] s s' := by
+  refine ⟨_, by
+    simp only [runBlock_cons, runStep_some, runBlock_nil, exec, execAlu, readSrc, Option.bind_some]
+    rfl, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [zf_arithFlags]; rfl
+  · exact fun r _ => congrFun (gpr_arithFlags ..) r
+  · exact mem_arithFlags ..
+  · exact rd_arithFlags ..
+  · exact wr_arithFlags ..
+
+theorem round_ok (d : Spec.Rc2.Direction) (s : State) (v : Spec.Rc2.State) (hv : Words s v)
+    (j : Nat) (hj : j < 16) (ptr : s.gpr .rcx = s.gpr .rdi + BitVec.ofNat 64 (8 * keyRow d j))
+    (hb : s.gpr .r9 = bitsFrom j) (readable : ScanMemory s) :
+    WP isa (round d) s fun s' =>
+      Words s' (roundSpec d (Spec.Rc2.scheduleAt s.mem (s.gpr .rdi)) j v) ∧
+      (j + 1 < 16 → s'.gpr .rcx = s'.gpr .rdi + BitVec.ofNat 64 (8 * keyRow d (j + 1))) ∧
+      s'.gpr .r9 = bitsFrom (j + 1) ∧ isa.eval .ne s' = some (decide (j + 1 < 16)) ∧
+      Keep loopWrites s s' := by
+  unfold round
+  refine WP.seq (WP.mono (mix_decomp d s v hv j hj ptr hb readable) fun s₁ ⟨w₁, p₁, b₁, he, k₁⟩ => ?_)
+  have ptr₁ : s₁.gpr .rdi = s.gpr .rdi := k₁.reg .rdi (by decide)
+  have read₁ : ScanMemory s₁ := readable.keep k₁ (by decide) (by decide)
+  refine WP.seq (WP.mono (Q := fun s₂ => Words s₂ (roundSpec d (Spec.Rc2.scheduleAt s.mem (s.gpr .rdi)) j v) ∧
+    Keep roundWrites s₁ s₂) (WP.ite _ he (fun h => ?_) (fun h => ?_)) fun s₂ ⟨w₂, k₂⟩ => ?_)
+  · have h := of_decide_eq_true h
+    obtain ⟨r, hr⟩ : ∃ r, s₁.gpr .rcx = s₁.gpr .rdi + BitVec.ofNat 64 (8 * r) :=
+      ⟨_, p₁ (by rcases h with h | h <;> omega_using [h])⟩
+    refine WP.mono (mashRound_ok d s₁ _ w₁ hr read₁) fun s₂ h₂ => ⟨?_, h₂.2⟩
+    have h₂ := h₂.1
+    rw [k₁.mem, ptr₁] at h₂
+    cases d <;> simpa only [roundSpec, ite_eq_left h] using h₂
+  · have h := of_decide_eq_false h
+    refine WP.block_nil ⟨?_, ⟨fun _ _ => rfl, rfl, rfl, rfl⟩⟩
+    cases d <;> simpa only [roundSpec, ite_eq_right h] using w₁
+  have b₂ : s₂.gpr .r9 = bitsFrom (j + 1) := (k₂.reg .r9 (by decide)).trans b₁
+  obtain ⟨s₃, run, z₃, k₃⟩ := cmpLast_ok s₂
+  have reg₃ (r : Reg) : s₃.gpr r = s₂.gpr r := k₃.reg r (by simp)
+  refine WP.of_runBlock ⟨s₃, run, w₂.preserve (k₃.weaken (by simp)), fun hlt => ?_, ?_, ?_, ?_⟩
+  · rw [reg₃, reg₃, k₂.reg .rcx (by decide), k₂.reg .rdi (by decide)]
+    exact p₁ hlt
+  · rw [reg₃, b₂]
+  · show s₃.zf.map (!·) = _
+    rw [z₃, b₂, Option.map_some, bits_end j hj]
+  · exact (k₁.trans (k₂.weaken fun _ h => List.mem_cons_of_mem _ (List.mem_cons_of_mem _ h))).trans
+      (k₃.weaken (by simp))
 
 theorem rounds_ok (d : Spec.Rc2.Direction) (s : State) (v : Spec.Rc2.State) (hv : Words s v)
+    (ptr : s.gpr .rcx = s.gpr .rdi + BitVec.ofNat 64 (8 * keyRow d 0)) (hb : s.gpr .r9 = bitsFrom 0)
     (readable : ScanMemory s) :
-    WP isa (.block ((List.range 16).flatMap (round d))) s (fun s' =>
+    WP isa (.loop (round d) .ne) s (fun s' =>
       Words s' ((List.range 16).foldl (fun v j => roundSpec d
-        (Spec.Rc2.scheduleAt s.mem (s.gpr .rdi)) j v) v) ∧ Keep roundWrites s s') := by
-  apply foldWords_ok (step := fun k j v => roundSpec d k j v) _ _ _ s v hv readable
-  intro j hj s v hv readable
-  exact round_ok d s v hv j (List.mem_range.mp hj) readable
+        (Spec.Rc2.scheduleAt s.mem (s.gpr .rdi)) j v) v) ∧ Keep loopWrites s s') := by
+  refine WP.loop (M := isa) (fun n u => ∃ j, n = 16 - j ∧ j < 16 ∧
+    Words u ((List.range j).foldl (fun v j => roundSpec d (Spec.Rc2.scheduleAt s.mem (s.gpr .rdi)) j v) v) ∧
+    u.gpr .rcx = u.gpr .rdi + BitVec.ofNat 64 (8 * keyRow d j) ∧ u.gpr .r9 = bitsFrom j ∧ Keep loopWrites s u)
+    (fun n u hu => ?_) 16 s ⟨0, rfl, by decide, hv, ptr, hb, ⟨fun _ _ => rfl, rfl, rfl, rfl⟩⟩
+  obtain ⟨j, rfl, hj, hw, hp, hb, hk⟩ := hu
+  have x0 : u.gpr .rdi = s.gpr .rdi := hk.reg .rdi (by decide)
+  refine WP.mono (round_ok d u _ hw j hj hp hb (readable.keep hk (by decide) (by decide))) ?_
+  rintro w ⟨w₁, p₁, b₁, he, k₁⟩
+  rw [hk.mem, x0] at w₁
+  have w₂ : Words w ((List.range (j + 1)).foldl
+      (fun v j => roundSpec d (Spec.Rc2.scheduleAt s.mem (s.gpr .rdi)) j v) v) := by
+    rw [List.range_succ, List.foldl_append]; exact w₁
+  by_cases h : j + 1 < 16
+  · exact .inr ⟨by rw [he, decide_eq_true h], 16 - (j + 1), by omega_using [h], j + 1, rfl, h, w₂, p₁ h, b₁, hk.trans k₁⟩
+  · refine .inl ⟨by rw [he, decide_eq_false h], ?_, hk.trans k₁⟩
+    rw [show 16 = j + 1 by omega_using [h, hj]]; exact w₂
+
+/-- The rounds' pointer and bits. -/
+theorem roundSetup_ok (d : Spec.Rc2.Direction) (s : State) (v : Spec.Rc2.State) (hv : Words s v) :
+    WP isa (.block (roundSetup d)) s fun u => Words u v ∧
+      u.gpr .rcx = u.gpr .rdi + BitVec.ofNat 64 (8 * keyRow d 0) ∧ u.gpr .r9 = bitsFrom 0 ∧
+      Keep [.rcx, .r9] s u := by
+  have run : ∃ u, runBlock isa (roundSetup d) s = some u ∧
+      u.gpr .rcx = s.gpr .rdi + BitVec.ofNat 64 (8 * keyRow d 0) ∧ u.gpr .r9 = bitsFrom 0 ∧
+      Keep [.rcx, .r9] s u := by
+    cases d <;>
+    · refine ⟨_, by
+        simp only [↓reduceIte, roundSetup, rr, imm, runBlock_cons, runStep_some, runBlock_nil,
+          exec, execAlu, readSrc, Option.bind_some, Option.map_some, gpr_setReg]
+        rfl, ?_, ?_, ?_, ?_, ?_, ?_⟩
+      · simp only [gpr_setReg, gpr_arithFlags, reduceCtorEq, ite_true, ite_false]
+        first | rfl | exact (BitVec.add_zero _).symm
+      · simp only [gpr_setReg, ite_true]
+        rfl
+      · intro r hr
+        simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+        simp only [gpr_setReg, gpr_arithFlags, hr.1, hr.2, ite_false]
+      · simp only [mem_setReg, mem_arithFlags]
+      · simp only [rd_setReg, rd_arithFlags]
+      · simp only [wr_setReg, wr_arithFlags]
+  obtain ⟨u, run, c, n, k⟩ := run
+  exact WP.of_runBlock ⟨u, run, hv.preserve (k.weaken (by decide)), by rw [c, k.reg .rdi (by decide)], n, k⟩
 
 end VG.Proof.Rc2.X86_64
 
@@ -944,7 +1094,7 @@ theorem packWords_ok (is : List Nat) (hi : ∀ i ∈ is, 1 ≤ i ∧ i < 4)
     have bound := hi i (by simp)
     obtain ⟨s₁, run₁, out₁, keep₁⟩ := packWord_ok s i bound.1 bound.2
     refine WP.of_runBlock ⟨s₁, run₁, ?_⟩
-    have keepTemps : Keep temps s s₁ := keep₁.weaken (by
+    have keepTemps : Keep scratch s s₁ := keep₁.weaken (by
       intro r hr
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with h | h <;> subst r <;> decide)
@@ -975,7 +1125,7 @@ theorem blockStore_ok (s : State) (v : Spec.Rc2.State) (hv : Words s v)
     · exact mem_setReg _ _ _
     · exact rd_setReg _ _ _
     · exact wr_setReg _ _ _
-  have keepTemps : Keep temps s s₁ := keep₁.weaken (by
+  have keepTemps : Keep scratch s s₁ := keep₁.weaken (by
     intro r hr
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with h | h <;> subst r <;> decide)
