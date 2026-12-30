@@ -2,6 +2,8 @@ module
 
 public import VerifiedGarbage.Impl.Sm4.PPC64LE.Layers
 meta import VerifiedGarbage.Impl.Sm4.PPC64LE.Layers
+public import VerifiedGarbage.Proof.VBlocks.PPC64LE.Affine
+meta import VerifiedGarbage.Proof.VBlocks.PPC64LE.Affine
 public import VerifiedGarbage.Proof.Aes.SboxSpec
 meta import VerifiedGarbage.Proof.Aes.SboxSpec
 public import VerifiedGarbage.Proof.Sm4.SboxTable
@@ -26,9 +28,7 @@ namespace VG.Proof.Sm4.PPC64LE.Serial
 
 open VG VG.Bitslice
 open VG.Impl.Sm4.PPC64LE
-
-/-- An affine map on bytes, by the tables of its low and high nibbles. -/
-def aff (lo hi : Vector Byte 16) (b : Byte) : Byte := lo.getD (b &&& 0x0f).toNat 0 ^^^ hi.getD (b >>> 4).toNat 0
+open VG.Proof.VBlocks.PPC64LE (aff)
 
 /-- `A_in` on the input `c`. -/
 def ainN (c : Nat) : Byte := aff inLo inHi (BitVec.ofNat 8 c)
@@ -51,6 +51,7 @@ namespace VG.Proof.Sm4.PPC64LE.Serial
 
 open VG VG.Bitslice
 open VG.Impl.Sm4.PPC64LE
+open VG.Proof.VBlocks.PPC64LE (aff)
 
 theorem ainT_length : ainT.length = 8 := by simp [ainT]
 

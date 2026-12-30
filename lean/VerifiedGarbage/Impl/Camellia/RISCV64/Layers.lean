@@ -7,8 +7,7 @@ public import VerifiedGarbage.Impl.Words64.RISCV64
 /-!
 # The layers of bitsliced Camellia on RISC-V
 
-As on PPC64LE (`Impl/Camellia/PPC64LE/Layers.lean`, and x86-64's, which
-describes the representation): eight blocks at a time, each 64-bit half as
+As on x86-64 (whose `Layers.lean` describes the representation): eight blocks at a time, each 64-bit half as
 eight planes in `q 0 … q 7` (`s0`–`s7`; plane `j` holds bit `j` of the
 half's eight bytes in each of the eight blocks), the S-boxes as the circuit
 `Circuit.sbox`, the P-function and the rotations of FL and FLINV as masked

@@ -20,27 +20,37 @@ def tableConsts : List (String × List (BitVec 64)) := [(tableSym, tableWords)]
 def entry : List Instr := [.mov .r9 (.reg .rcx),
   .store (at_ .r9 128) .rsi, .store (at_ .r9 136) .rdx]
 
-def header (g : Group) : List Instr := [.mov .rax (.mem (at_ .r9 136)),
-  .alu .cmp .rax (.imm (BitVec.ofNat 32 g.len)), .mov32 .rdx (.imm 1)]
+/-- `rsi` is at a record: `rdx` is 1, which `compare` replaces, and `ZF`
+says whether the record's modulus has the domain's length. -/
+def header : List Instr := [.mov32 .rax (.mem (at_ .rsi 0)), .mov32 .rdx (.imm 1),
+  .alu .cmp .rax (.mem (at_ .r9 136))]
 
-def compareArgs (offset : Nat) : List Instr := [.leaSym .rsi tableSym,
-  .alu .add .rsi (.imm (BitVec.ofNat 32 (offset + 8))),
-  .mov .rcx (.mem (at_ .r9 128))]
+def compareArgs : List Instr := [.alu .add .rsi (.imm 8), .mov .rcx (.mem (at_ .r9 128))]
 
-def record (g : Group) (offset : Nat) : Prog isa := .seq (.block (header g))
-  (.seq (.ite .e (.seq (.block (compareArgs offset)) VG.Impl.RsaPkcs1Sig.X86_64.compare) (.block []))
+/-- `ZF` is set if the record's group is the domain. -/
+def record : Prog isa := .seq (.block header)
+  (.seq (.ite .e (.seq (.seq (.block compareArgs) VG.Impl.RsaPkcs1Sig.X86_64.compare)
+    (.block [.alu .sub .rsi (.imm 8)])) (.block []))
     (.block [.alu .test .rdx (.reg .rdx)]))
 
-def scan : List Group → Nat → Prog isa
-  | [], _ => .block [.alu32 .xor .rax (.reg .rax)]
-  | g :: gs, offset => .seq (record g offset)
-    (.ite .e (.block [.mov32 .rax (.imm (BitVec.ofNat 32 g.bits))])
-      (scan gs (offset + 8 + 3 * g.len)))
+/-- The record's width into `rax`, leaving `ZF` set, which ends the loop. -/
+def found : List Instr := [.mov32 .rax (.mem (at_ .rsi 4))]
+
+/-- `rsi` past the record, `ZF` set if that is the table's end, and `rax` 0. -/
+def next : List Instr := [.mov32 .rax (.mem (at_ .rsi 0)), .mov .rcx (.reg .rax),
+  .alu .add .rcx (.reg .rax), .alu .add .rcx (.reg .rax), .alu .add .rsi (.reg .rcx),
+  .alu .add .rsi (.imm 8), .leaSym .rax tableSym, .alu .add .rax (.imm (BitVec.ofNat 32 17744)),
+  .alu .cmp .rax (.reg .rsi), .mov32 .rax (.imm 0)]
+
+def step : Prog isa := .seq record (.ite .e (.block found) (.block next))
+
+/-- `rax` is the width of the table's group that is the domain, or 0. -/
+def scan : Prog isa := .seq (.block [.leaSym .rsi tableSym]) (.loop step .ne)
 
 def restore : List Instr := [.mov .rsi (.mem (at_ .r9 128)),
   .mov .rdx (.mem (at_ .r9 136)), .mov .rcx (.reg .r9)]
 
-def code (fallback : Prog isa) : Prog isa := .seq (.seq (.block entry) (scan groups 0))
+def code (fallback : Prog isa) : Prog isa := .seq (.seq (.block entry) scan)
   (.seq (.block [.alu .test .rax (.reg .rax)])
     (.ite .ne (.block [.mov32 .rax (.imm 1)]) (.seq (.block restore) fallback)))
 

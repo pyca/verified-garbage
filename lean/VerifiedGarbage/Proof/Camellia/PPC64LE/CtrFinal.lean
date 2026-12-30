@@ -78,12 +78,12 @@ meets `Spec.Camellia.ctrFinalContract`, from `Proof.Camellia.ctrFinalContractSk`
 The code is proven against `ctrFinalPPC64LE`, with the arguments
 `(schedule = r3, rounds = r4, ctr = r5, data = r6, len = r7, save = r8)`, a
 sixth argument `save` (`r8`) of 80 bytes for its return address and its
-caller's registers and a block of its own, and 3408 bytes of stack for its
+caller's registers and a block of its own, and 224 bytes of stack for its
 calls (`ctrFinal_implies`: the shared contract with it), as a caller of
 `vg_camellia_ctr` as emitted (`ctrFn`, whose clearing keeps the contract:
 `PPC64LE.Scrub.scrubAll_ok`), through a contract of its own, `ctrF`, which the callee's
 shared contract implies (`ctrF_implies`), with `WP.callAny` (the callee's
-frame is the 3408 bytes below the stack pointer, `ctr_sdepth`). It is AES-CTR's
+frame is the 224 bytes below the stack pointer, `ctr_sdepth`). It is AES-CTR's
 final function's proof (`Proof/AesCtr/PPC64LE/Final.lean`) with Camellia's
 arguments:
 
@@ -127,15 +127,15 @@ open VG.Proof.AesCbc.PPC64LE (callEntry_gpr' taintRegs wp_sp)
 /-! ## The callee -/
 
 /-- `vg_camellia_ctr(schedule = r3, rounds = r4, ctr = r5, data = r6, n = r7)`
-with its 3408 bytes of stack. -/
+with its 224 bytes of stack. -/
 def ctrF : Contract isa where
   pre s :=
     let sched : Region := ⟨s.gpr .r3, 272⟩
     let ctr : Region := ⟨s.gpr .r5, 16⟩
     let data : Region := ⟨s.gpr .r6, 16 * (s.gpr .r7).toNat⟩
-    3408 ≤ s.sp.toNat ∧ s.rd = [sched] ∧ s.wr = [ctr, data] ∧ sched.Disjoint ctr ∧ sched.Disjoint data ∧
-      ctr.Disjoint data ∧ (below s.sp 3408).Disjoint sched ∧ (below s.sp 3408).Disjoint ctr ∧
-      (below s.sp 3408).Disjoint data ∧ (⟨s.sp + 16, 8⟩ : Region).Disjoint sched ∧
+    224 ≤ s.sp.toNat ∧ s.rd = [sched] ∧ s.wr = [ctr, data] ∧ sched.Disjoint ctr ∧ sched.Disjoint data ∧
+      ctr.Disjoint data ∧ (below s.sp 224).Disjoint sched ∧ (below s.sp 224).Disjoint ctr ∧
+      (below s.sp 224).Disjoint data ∧ (⟨s.sp + 16, 8⟩ : Region).Disjoint sched ∧
       (⟨s.sp + 16, 8⟩ : Region).Disjoint ctr ∧ (⟨s.sp + 16, 8⟩ : Region).Disjoint data ∧
       (s.gpr .r3).toNat + 272 ≤ 2 ^ 64 ∧ (s.gpr .r5).toNat + 16 ≤ 2 ^ 64 ∧
       (s.gpr .r6).toNat + 16 * (s.gpr .r7).toNat ≤ 2 ^ 64 ∧
@@ -150,16 +150,16 @@ def ctrF : Contract isa where
       s₁.gpr .r6 = s₂.gpr .r6 ∧ s₁.gpr .r7 = s₂.gpr .r7
 
 /-- `vg_camellia_ctr` meets its contract on the subkeys. -/
-theorem ctrFramed_sk : Verified PPC64LE.target ctrFramed (Proof.Camellia.ctrContractSk PPC64LE.abi 3408) :=
+theorem ctrFramed_sk : Verified PPC64LE.target ctrFramed (Proof.Camellia.ctrContractSk PPC64LE.abi 224) :=
   PPC64LE.Verified.stackScratchWiped (sig := Spec.Camellia.ctrSig) (nm := "scratch") (e := .u64)
-    (n := 422) (pre := Spec.Camellia.ctrPre PPC64LE.abi.ptrBits)
+    (n := 24) (pre := Spec.Camellia.ctrPre PPC64LE.abi.ptrBits)
     (post := Proof.Camellia.ctrPostSk PPC64LE.abi.ptrBits) (wa := true) (stack := 0)
-    (bytes := 3408) (words := 422)
+    (bytes := 224) (words := 24)
     (by rw [← Proof.Camellia.ctrScratchContract_eq]; exact Camellia.PPC64LE.Modes.ctr_verified)
     (by decide) (by decide) (by decide) (Proof.Camellia.ctrPre_local _)
     (Proof.Camellia.ctrPost_local _) (Proof.Camellia.ctrPostOut_local _) Camellia.PPC64LE.ctrFrameSat_pre
 
-theorem ctrF_implies : (Proof.Camellia.ctrContractSk PPC64LE.abi 3408).Implies ctrF where
+theorem ctrF_implies : (Proof.Camellia.ctrContractSk PPC64LE.abi 224).Implies ctrF where
   pre s hs := by
     sig_pre [Proof.Camellia.ctrContractSk, Spec.Camellia.ctrSig, Spec.Camellia.ctrPre, PPC64LE.abi,
       PPC64LE.argRegs]
@@ -180,8 +180,8 @@ theorem ctrF_implies : (Proof.Camellia.ctrContractSk PPC64LE.abi 3408).Implies c
       Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide),
       Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide), by decide, by decide, by decide, by decide⟩⟩
 
-/-- The callee's frame is the 3408 bytes below the stack pointer. -/
-theorem ctr_sdepth : sdepth ctrFn = 3408 := by lit_decide
+/-- The callee's frame is the 224 bytes below the stack pointer. -/
+theorem ctr_sdepth : sdepth ctrFn = 224 := by lit_decide
 
 theorem ctrFramed_ok : ∀ s, ctrF.pre s → ∃ t s', Exec isa ctrFramed s t s' ∧ abiPreserved s s' ∧ ctrF.post s s' :=
   (ctrFramed_sk.of_implies ctrF_implies).1
@@ -198,7 +198,7 @@ theorem ctr_ct : ConstantTime isa ctrF.pre ctrF.pub ctrFn :=
 /-! ## The contract -/
 
 /-- The code's contract, with the arguments `(schedule = r3, rounds = r4,
-ctr = r5, data = r6, len = r7, save = r8)`, `save` of 80 bytes, and 3408
+ctr = r5, data = r6, len = r7, save = r8)`, `save` of 80 bytes, and 224
 bytes of stack for the calls: the data and the counter block as
 `Spec.Ctr.CryptFinal` says, by Camellia with the subkeys at `schedule`. -/
 def ctrFinalPPC64LE : Contract isa where
@@ -207,9 +207,9 @@ def ctrFinalPPC64LE : Contract isa where
     let ctr : Region := ⟨s.gpr .r5, 16⟩
     let data : Region := ⟨s.gpr .r6, (s.gpr .r7).toNat⟩
     let sv : Region := ⟨s.gpr .r8, 80⟩
-    let stack := below s.sp 3408
+    let stack := below s.sp 224
     let lr : Region := ⟨s.sp + 16, 8⟩
-    3408 ≤ s.sp.toNat ∧ s.rd = [sched] ∧ s.wr = [ctr, data, sv] ∧
+    224 ≤ s.sp.toNat ∧ s.rd = [sched] ∧ s.wr = [ctr, data, sv] ∧
       sched.Disjoint ctr ∧ sched.Disjoint data ∧ sched.Disjoint sv ∧ ctr.Disjoint data ∧ ctr.Disjoint sv ∧
       data.Disjoint sv ∧
       stack.Disjoint sched ∧ stack.Disjoint ctr ∧ stack.Disjoint data ∧ stack.Disjoint sv ∧
@@ -225,11 +225,11 @@ def ctrFinalPPC64LE : Contract isa where
       s₁.gpr .r6 = s₂.gpr .r6 ∧ s₁.gpr .r7 = s₂.gpr .r7 ∧ s₁.gpr .r8 = s₂.gpr .r8 ∧ s₁.sp = s₂.sp
 
 /-- The contract the frame needs: the shared one on the subkeys, with `save`,
-80 bytes, as a sixth argument, and 3408 bytes of stack (`vg_camellia_ctr`'s
+80 bytes, as a sixth argument, and 224 bytes of stack (`vg_camellia_ctr`'s
 frame). -/
 abbrev ctrFinalScratchContract : Contract isa :=
   Sig.scratchContract PPC64LE.abi Spec.Camellia.ctrFinalSig "save" .u64 10
-    (Spec.Camellia.ctrFinalPre PPC64LE.abi.ptrBits) (Proof.Camellia.ctrFinalPostSk PPC64LE.abi.ptrBits) true 3408
+    (Spec.Camellia.ctrFinalPre PPC64LE.abi.ptrBits) (Proof.Camellia.ctrFinalPostSk PPC64LE.abi.ptrBits) true 224
 
 /-- A state satisfying the precondition (no data, 18 rounds). -/
 def ctrFinalSat : State where
@@ -261,7 +261,7 @@ abbrev kSv64 : Region := ⟨kV s₀, 64⟩
 abbrev kBk : Addr := kV s₀ + BitVec.ofNat 64 64
 abbrev kBlk : Region := ⟨kBk s₀, 16⟩
 /-- The stack the calls use. -/
-abbrev kStk : Region := below s₀.sp 3408
+abbrev kStk : Region := below s₀.sp 224
 /-- Where the function called may save its return address. -/
 abbrev kLr : Region := ⟨s₀.sp + 16, 8⟩
 /-- The values saved: `r0` holds the return address. -/
@@ -282,7 +282,7 @@ end
 
 /-- The precondition, by name. -/
 structure KPre (s₀ : State) : Prop where
-  sp : 3408 ≤ s₀.sp.toNat
+  sp : 224 ≤ s₀.sp.toNat
   rd : s₀.rd = [kSch s₀]
   wr : s₀.wr = [kIv s₀, fData s₀, kSv s₀]
   sch_iv : (kSch s₀).Disjoint (kIv s₀)
@@ -1012,24 +1012,24 @@ The final function has five argument words, so `save` is its sixth, in `r8`:
 it runs its code in a frame of 112 bytes on the stack
 (`withStackScratchWiped`), its 32-byte header and `save`'s 80 bytes (the
 registers, then the block that held the last output block), which it zeroes
-before returning. Its calls use 3408 bytes below it, so 3520 in all. -/
+before returning. Its calls use 224 bytes below it, so 336 in all. -/
 
 /-- A state satisfying the shared contract's precondition. -/
 def ctrFinalFrameSat : State := { ctrFinalSat with wr := [⟨0x2000, 16⟩, ⟨0x3000, 0⟩] }
 
-theorem ctrFinalFrameSat_pre : ∃ s, (Proof.Camellia.ctrFinalContractSk PPC64LE.abi (3408 + 112)).pre s := by
+theorem ctrFinalFrameSat_pre : ∃ s, (Proof.Camellia.ctrFinalContractSk PPC64LE.abi (224 + 112)).pre s := by
   implies_sat [Proof.Camellia.ctrFinalContractSk, Spec.Camellia.ctrFinalSig, Spec.Camellia.ctrFinalPre,
     Proof.Camellia.ctrFinalPostSk, PPC64LE.abi, PPC64LE.argRegs] [ctrFinalFrameSat, ctrFinalSat]
     using ctrFinalFrameSat
 
 theorem ctrFinal_framed :
     Verified PPC64LE.target (Impl.StackScratch.PPC64LE.withStackScratchWiped 112 .r8 10 ctrFinal)
-      (Spec.Camellia.ctrFinalContract PPC64LE.abi 3520) :=
+      (Spec.Camellia.ctrFinalContract PPC64LE.abi 336) :=
   Proof.Camellia.ctrFinal_of_sk <|
   PPC64LE.Verified.stackScratchWiped (sig := Spec.Camellia.ctrFinalSig) (nm := "save") (e := .u64) (n := 10)
     (pre := Spec.Camellia.ctrFinalPre PPC64LE.abi.ptrBits)
     (post := Proof.Camellia.ctrFinalPostSk PPC64LE.abi.ptrBits)
-    (wa := true) (stack := 3408) (bytes := 112) (words := 10) ctrFinal_verified (by decide) (by decide)
+    (wa := true) (stack := 224) (bytes := 112) (words := 10) ctrFinal_verified (by decide) (by decide)
     (by decide) (ctrFinalPre_local _) (ctrFinalPost_local _) (Proof.Camellia.ctrFinalPostOut_local _)
     ctrFinalFrameSat_pre
 

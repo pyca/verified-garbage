@@ -8,14 +8,17 @@ public import VerifiedGarbage.TCB.AArch64.Isa
 
 `vg_sm3_compress(state = x0, blocks = x1, n = x2, scratch = x3)`.
 
-The same structure as the x86-64 implementation:
 * The registers `A … H` live in `w4`–`w11`; the unrolled iterations rename
   them: `A … D` rotate through `group₁`, `E … H` through `group₂`, and in
   iteration `j`, register `k` is in `var j k`.
 * The message expansion is a 16-word window in `scratch[0..64)`: iteration
   `j` computes `W_{j+4}` (from the block while `j + 4 < 16`), then reads `W_j`
   and `W_{j+4}`.
-* Only caller-saved registers are used (`x0`–`x15`), so nothing is saved.
+* Sixteen iterations bring the registers and the window's slots back to where
+  they were, so iterations 16–63 are a loop of sixteen, counted in `x17`.
+* `w16` holds `T_j <<< (j mod 32)`: each iteration rotates it left by one, and
+  it is set before iterations 0 and 16.
+* Only caller-saved registers are used (`x0`–`x17`), so nothing is saved.
 * `x0`–`x3` (the pointers and the block count) are public; no address and
   no branch depends on anything else.
 -/
@@ -43,6 +46,12 @@ def T0 : Reg := .x12
 def T1 : Reg := .x13
 def T2 : Reg := .x14
 def T3 : Reg := .x15
+
+/-- `T_j <<< (j mod 32)` in iteration `j`. -/
+def K : Reg := .x16
+
+/-- The number of times left around the loop. -/
+def N : Reg := .x17
 
 /-- The offset of `W[i mod 16]` in the scratch buffer. -/
 def slot (i : Nat) : Nat := 4 * (i % 16)
@@ -79,16 +88,19 @@ def expand (i : Nat) : List Instr :=
 /-- `T_j <<< (j mod 32)`, an immediate. -/
 def tj (j : Nat) : BitVec 32 := (Spec.Sm3.T j).rotateLeft (j % 32)
 
-/-- Iteration `j`, with `W_j` and `W_{j+4}` in their slots. -/
+/-- Set the constant of iteration `j`. -/
+def setK (j : Nat) : List Instr :=
+  [.movz .w K ((tj j).extractLsb' 0 16) 0, .movk .w K ((tj j).extractLsb' 16 16) 1]
+
+/-- Iteration `j`, with `W_j` and `W_{j+4}` in their slots and its constant in `K`. -/
 def round (j : Nat) : List Instr :=
   let a := var j 0; let b := var j 1; let c := var j 2; let d := var j 3
   let e := var j 4; let f := var j 5; let g := var j 6; let h := var j 7
   [ -- T0 := A <<< 12; T1 := SS1 = ((A <<< 12) + E + (T_j <<< j)) <<< 7
     .ror .w T0 a 20,
     .add .w T1 T0 e,
-    .movz .w T2 ((tj j).extractLsb' 0 16) 0,
-    .movk .w T2 ((tj j).extractLsb' 16 16) 1,
-    .add .w T1 T1 T2,
+    .add .w T1 T1 K,
+    .ror .w K K 31,
     .ror .w T1 T1 25,
     -- h := H + SS1
     .add .w h h T1,
@@ -133,8 +145,21 @@ def round (j : Nat) : List Instr :=
 
 /-- `W_0 … W_3`, then iterations `0 … n-1`, each computing `W_{j+4}` first. -/
 def rounds : Nat → Prog isa
-  | 0 => .block (expand 0 ++ expand 1 ++ expand 2 ++ expand 3)
+  | 0 => .seq (.block (setK 0)) (.block (expand 0 ++ expand 1 ++ expand 2 ++ expand 3))
   | n + 1 => .seq (rounds n) (.block (expand (n + 4) ++ round n))
+
+/-- Iterations `0 … n-1` of the loop's body: iteration `16 + 16 j + n` in
+time `j`. -/
+def iter : Nat → Prog isa
+  | 0 => .block []
+  | n + 1 => .seq (iter n) (.block (expand (20 + n) ++ round (16 + n)))
+
+/-- Before the loop: its constant and its count. -/
+def toLoop : List Instr := setK 16 ++ [.movz .x N 3 0]
+
+/-- Iterations 16–63. -/
+def loop : Prog isa :=
+  .loop (.seq (iter 16) (.block [.subImm .x N N 1])) (.nonzero .x N)
 
 /-- Load the hash value (`64 % 4 = 0`, so the registers are in the same
 places after the 64 iterations). -/
@@ -153,7 +178,8 @@ def update : List Instr :=
 def advance : List Instr := [.addImm .x .x1 .x1 64, .subImm .x .x2 .x2 1]
 
 /-- One block. -/
-def body : Prog isa := .seq (.block load) (.seq (rounds 64) (.block (update ++ advance)))
+def body : Prog isa := 
+  .seq (.block load) (.seq (rounds 16) (.seq (.block toLoop) (.seq loop (.block (update ++ advance)))))
 
 def compress : Prog isa :=
   .ite (.zero .x .x2) (.block []) (.loop body (.nonzero .x .x2))

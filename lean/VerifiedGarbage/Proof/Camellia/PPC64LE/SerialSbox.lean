@@ -1,7 +1,9 @@
 module
 
-public import VerifiedGarbage.Impl.Camellia.PPC64LE.Serial
-meta import VerifiedGarbage.Impl.Camellia.PPC64LE.Serial
+public import VerifiedGarbage.Impl.Camellia.PPC64LE.Layers
+meta import VerifiedGarbage.Impl.Camellia.PPC64LE.Layers
+public import VerifiedGarbage.Proof.VBlocks.PPC64LE.Affine
+meta import VerifiedGarbage.Proof.VBlocks.PPC64LE.Affine
 public import VerifiedGarbage.Proof.Aes.SboxSpec
 meta import VerifiedGarbage.Proof.Aes.SboxSpec
 public import VerifiedGarbage.Proof.Camellia.SboxTable
@@ -12,7 +14,7 @@ meta import VerifiedGarbage.Proof.Framework.Lit
 /-!
 # Camellia's S-boxes through the AES S-box, on all 256 inputs
 
-The single-block core's S-boxes (`Impl/Camellia/PPC64LE/Serial.lean`) are
+The S-boxes of `Impl/Camellia/PPC64LE/Layers.lean` are
 an affine map of an input's nibbles (`aff`), the AES S-box, and an affine
 map of the output's: `A_in`'s tables (`inLo`, `inHi`) or those of
 `A_in ∘ rotl 1` (`in4Lo`, `in4Hi`), and `A_out`'s (`outLo`, `outHi`) or
@@ -29,10 +31,8 @@ tables (`Proof.Camellia.sbox1T`).
 namespace VG.Proof.Camellia.PPC64LE.Serial
 
 open VG VG.Bitslice
-open VG.Impl.Camellia.PPC64LE.Serial
-
-/-- An affine map on bytes, by the tables of its low and high nibbles. -/
-def aff (lo hi : Vector Byte 16) (b : Byte) : Byte := lo.getD (b &&& 0x0f).toNat 0 ^^^ hi.getD (b >>> 4).toNat 0
+open VG.Impl.Camellia.PPC64LE
+open VG.Proof.VBlocks.PPC64LE (aff)
 
 /-- The truth tables of an affine map. -/
 def affT (lo hi : Vector Byte 16) : List Nat :=
@@ -57,7 +57,8 @@ end VG
 namespace VG.Proof.Camellia.PPC64LE.Serial
 
 open VG VG.Bitslice
-open VG.Impl.Camellia.PPC64LE.Serial
+open VG.Impl.Camellia.PPC64LE
+open VG.Proof.VBlocks.PPC64LE (aff)
 
 theorem affT_length (lo hi : Vector Byte 16) : (affT lo hi).length = 8 := by simp [affT]
 

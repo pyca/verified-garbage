@@ -17,25 +17,20 @@ makes on one block.
 `core d g`: the core for the modes (`Impl/Modes/PPC64LE/Seq.lean`), with
 the round keys in the order of the direction `d` (encryption's for CBC
 encryption, OFB and CFB, decryption's for CBC decryption), on a buffer of `g`
-blocks. Its slots are the blocks function's working space (136, as
-`Proof.Seed.blocksSig` has it) and the buffer's `g` blocks (from `bufSlot`),
-then the modes' six. The blocks function computes the rounds of sixteen
-blocks whatever their number, so a call on one block costs about as much as
-on sixteen: CBC and CFB decryption take sixteen a step while sixteen are
-left with `wideCore d`, of sixteen (174 slots, `[u64; 174]`;
-`Impl/Modes/PPC64LE/Wide.lean`), then one a step by the single-block core
-(`Serial.lean`, `Core.seq2With`). The serial modes, CBC and CFB encryption
-and OFB, take one block a step by the single-block core, whose slots are
-those of `dirCore d`, of one block (144 slots in all, `[u64; 144]`).
+blocks. Its slots are the blocks function's working space (32) and the
+buffer's `g` blocks (from `bufSlot`), then the modes' six. The blocks function
+computes the rounds of sixteen blocks whatever their number, so a call on one
+block costs about as much as on sixteen: CBC and CFB decryption take sixteen
+a step while sixteen are left with `wideCore d`, of sixteen (70 slots,
+`[u64; 70]`; `Impl/Modes/PPC64LE/Wide.lean`), then one a step by the
+single-block core (`Serial.lean`, `Core.seq2With`). The serial modes, CBC and
+CFB encryption and OFB, take one block a step by the single-block core, whose
+slots are those of `dirCore d`, of one block (40 slots in all, `[u64; 40]`).
 
-The blocks function writes every general-purpose register but `r2`, and
-restores the callee-saved ones (`r14`–`r31`, the modes' state `r29`–`r31`
-among them, which it saves around each batch's rounds, so that the analysis
-of constant time finds them as public after the call as before). It leaves
-the working space's address in `r8`, from which the core takes `sb` back,
-which the analysis then knows to point at the scratch buffer, and the key
-pointer at the first round's key. The call leaves the link register
-unknown; the modes save the return address in their slot.
+The blocks function writes no callee-saved register, and leaves the working
+space's address in `r8`, from which the core takes `sb` back, and the key
+pointer at the first round's key. The call leaves the link register unknown;
+the modes save the return address in their slot.
 
 `cbcEncryptChained`, `cbcDecryptChained`, `ofb`, `cfbEncrypt` and
 `cfbDecrypt` (schedule = r3, iv = r4, data = r5, n = r6, scratch = r7) are
@@ -63,7 +58,7 @@ def ecbCall (d : Direction) : Prog isa :=
   .seq (.block [.mflr .r0]) (.seq (.frame (.push .r0) (blockCall d) (.pop .r0)) (.block [.mtlr .r0]))
 
 /-- Before the call, the arguments: the schedule (in `r3` already), the
-buffer, its `g` blocks, and the working space, the scratch buffer's first 136
+buffer, its `g` blocks, and the working space, the scratch buffer's first 32
 slots. -/
 def cryptHead (g : Nat) : List Instr :=
   [.addi .r4 Modes.PPC64LE.sb (8 * bufSlot), mov .r6 Modes.PPC64LE.sb, .li .r5 g]

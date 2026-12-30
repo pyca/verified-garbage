@@ -17,7 +17,8 @@ decryption subkeys, so one core serves every function.
 The core's slots: the buffer's one block, then a copy of the 104-byte
 schedule, which `prepare` makes so that nothing the modes write can reach
 it. `crypt` points `rdi` and `rsi` at the copy and the buffer and keeps the
-scratch buffer's address (`sb`, which the block code overwrites) in `rcx`.
+scratch buffer's address (`sb`, which the block code overwrites) in `rcx`,
+and `r14` counts the block's rounds.
 The block code keeps `r12` and `r13`, which carry the data's address and the
 blocks left.
 -/
@@ -36,8 +37,8 @@ def schedSlot : Nat := 1
 /-- IDEA's core for the modes. -/
 def modeCore : Impl.Modes.X86_64.Core where
   prepare := .block ((List.range 13).flatMap (copyW .rax sb .rdi (8 * schedSlot) 0))
-  crypt := .block (([movR .rcx sb, movR .rdi sb, .alu .add .rdi (.imm (BitVec.ofNat 32 (8 * schedSlot))),
-      movR .rsi sb] : List Instr) ++ cryptBlock ++ ([movR sb .rcx] : List Instr))
+  crypt := .seq (.block [movR .rcx sb, movR .rdi sb, .alu .add .rdi (.imm (BitVec.ofNat 32 (8 * schedSlot))),
+      movR .rsi sb, .mov32 .r14 (.imm 8)]) (.seq cryptBlock (.block [movR sb .rcx]))
   slots := schedSlot + 13
   total := schedSlot + 21
   buf := 0

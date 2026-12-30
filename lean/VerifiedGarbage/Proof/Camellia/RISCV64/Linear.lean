@@ -7,7 +7,7 @@ public import VerifiedGarbage.Proof.Framework.RISCV64.LinearG
 /-!
 # The linear layers of bitsliced Camellia on RISC-V, by evaluation
 
-As on PPC64LE (`Proof/Camellia/PPC64LE/Linear.lean`): each layer is checked
+Each layer is checked
 by evaluation over the lane domain (`Framework/RISCV64/LinearG.lean`): the
 kernel runs it on the input words as atoms (the state registers are words
 0–7, the subkey's planes at `kp` words 8–23) and compares every output bit

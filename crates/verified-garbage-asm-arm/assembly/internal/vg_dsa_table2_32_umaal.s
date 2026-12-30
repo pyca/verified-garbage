@@ -686,133 +686,19 @@ vg_dsa_table2_32_umaal:
 	add lr, lr, #4
 	cmp r10, r9
 	bne 247b
-	movw r10, #784
+	movw lr, #2632
+	add lr, r12, lr
+	movw r10, #3424
 	add r10, r12, r10
-	movw r9, #1304
+	movw r9, #3680
 	add r9, r12, r9
-	mov r7, #0
 248:
-	str r7, [r10, #0]
+	ldr r5, [r10, #0]
+	str r5, [lr, #0]
 	add r10, r10, #4
+	add lr, lr, #4
 	cmp r10, r9
 	bne 248b
-	movw r5, #256
-	add r5, r12, r5
-	ldr r5, [r5, #0]
-	ldr r4, [r12, #0]
-	mul r6, r5, r4
-	add r6, r6, #2
-	mul r6, r6, r4
-	mov r4, #0
-	movw r0, #784
-	add r0, r12, r0
-	movw r1, #2104
-	add r1, r12, r1
-249:
-	ldr r2, [r1, #0]
-	mov r3, #0
-	mov r10, r0
-	movw r8, #1840
-	add r8, r12, r8
-	movw r9, #2096
-	add r9, r12, r9
-250:
-	ldr r7, [r8, #0]
-	ldr r5, [r10, #0]
-	umaal r5, r3, r7, r2
-	str r5, [r10, #0]
-	ldr r7, [r8, #4]
-	ldr r5, [r10, #4]
-	umaal r5, r3, r7, r2
-	str r5, [r10, #4]
-	add r10, r10, #8
-	add r8, r8, #8
-	cmp r8, r9
-	bne 250b
-	ldr r5, [r10, #0]
-	umaal r5, r3, r4, r4
-	str r5, [r10, #0]
-	ldr r7, [r10, #4]
-	add r7, r7, r3
-	str r7, [r10, #4]
-	ldr r2, [r0, #0]
-	mul r2, r2, r6
-	mov r3, #0
-	mov r10, r0
-	movw r8, #256
-	add r8, r12, r8
-	movw r9, #512
-	add r9, r12, r9
-251:
-	ldr r7, [r8, #0]
-	ldr r5, [r10, #0]
-	umaal r5, r3, r7, r2
-	str r5, [r10, #0]
-	ldr r7, [r8, #4]
-	ldr r5, [r10, #4]
-	umaal r5, r3, r7, r2
-	str r5, [r10, #4]
-	add r10, r10, #8
-	add r8, r8, #8
-	cmp r8, r9
-	bne 251b
-	ldr r5, [r10, #0]
-	umaal r5, r3, r4, r4
-	str r5, [r10, #0]
-	ldr r7, [r10, #4]
-	add r7, r7, r3
-	str r7, [r10, #4]
-	add r0, r0, #4
-	add r1, r1, #4
-	movw r9, #2360
-	add r9, r12, r9
-	cmp r1, r9
-	bne 249b
-	mov r3, #1
-	mov r2, #1
-	movw r10, #1040
-	add r10, r12, r10
-	movw r1, #256
-	add r1, r12, r1
-	movw r8, #520
-	add r8, r12, r8
-	movw r9, #512
-	add r9, r12, r9
-252:
-	ldr r7, [r1, #0]
-	mvn r7, r7
-	ldr r5, [r10, #0]
-	umaal r5, r3, r7, r2
-	str r5, [r8, #0]
-	add r10, r10, #4
-	add r1, r1, #4
-	add r8, r8, #4
-	cmp r1, r9
-	bne 252b
-	ldr r5, [r10, #0]
-	add r3, r3, r5
-	mov r4, #0
-	sub r3, r4, r3
-	movw r10, #1040
-	add r10, r12, r10
-	movw r8, #520
-	add r8, r12, r8
-	movw r1, #2632
-	add r1, r12, r1
-	movw r9, #1296
-	add r9, r12, r9
-253:
-	ldr r5, [r10, #0]
-	ldr r7, [r8, #0]
-	eor r7, r7, r5
-	and r7, r7, r3
-	eor r5, r5, r7
-	str r5, [r1, #0]
-	add r10, r10, #4
-	add r8, r8, #4
-	add r1, r1, #4
-	cmp r10, r9
-	bne 253b
 	ldr r4, [r12, #8]
 	ldr r5, [r12, #12]
 	ldr r6, [r12, #16]

@@ -209,7 +209,7 @@ def fns3 (vs : List MVar) : Impl.RsaOaep.PPC64LE.Fns :=
 /-- The tables' functions for the variants `w` (of the table of `MdHash`) and
 `w'` (of the table of `MdHash`). -/
 def tabsOf (vs : List MVar) (gs : List MVar) (w : MVar) (w' : MVar) : Tabs :=
-  ⟨w'.H, fns3 gs, w.H, w.F.cn, w.F.cc, digName w, digest w.F.P, fnsOf vs⟩
+  ⟨w'.H, fns3 gs, w.H, w.F.cn, w.F.cc, digName w, digest w.F.P, fnsOf vs, idx w⟩
 
 
 /-! ## Tables of `MdHash` for RSAES-OAEP and MGF1 -/

@@ -48,8 +48,8 @@ namespace VG.Proof.Seed.PPC64LE
 
 open VG VG.PPC64LE
 
-/-- ECB with `n` bytes of working space at `r6` (1040, the 130 words the code
-uses, or 1088 for the blocks functions). -/
+/-- ECB with `n` bytes of working space at `r6`, of which the code uses the
+first 256. -/
 def contract (d : Spec.Seed.Direction) (n : Nat := 8 * Impl.Seed.PPC64LE.scratchSlots) : Contract isa where
   pre s :=
     let key : Region := ⟨s.gpr .r3, 128⟩
@@ -79,37 +79,7 @@ theorem ecbPre_of {s : State} {d : Spec.Seed.Direction} {n : Nat} (hn : 8 * Impl
           fit := by omega_using [fit] }
 
 /-- The registers ECB writes. -/
-def ecbWrites : List Reg :=
-  [.r0, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12, .r14, .r15, .r16, .r17, .r18, .r19, .r20,
-   .r21, .r22, .r23, .r24, .r25, .r26, .r27, .r28, .r29, .r30, .r31]
-
-/-- The callee-saved registers, from those the code saves and `r2`, which it never writes. -/
-theorem abi_of {c : Prog isa} {s s' : State} {t : List Leak} (he : Exec isa c s t s')
-    (hs : ∀ p ∈ Impl.Seed.PPC64LE.savedRegs, s'.gpr p.1 = s.gpr p.1) (h2 : s'.gpr .r2 = s.gpr .r2)
-    (hlr : s'.lr = s.lr) : abiPreserved s s' := by
-  refine ⟨fun r hr => ?_, Exec.sp he, hlr⟩
-  simp only [preserved, List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-    rfl | rfl | rfl | rfl
-  · exact h2
-  · exact hs (.r14, 112) (by decide)
-  · exact hs (.r15, 113) (by decide)
-  · exact hs (.r16, 114) (by decide)
-  · exact hs (.r17, 115) (by decide)
-  · exact hs (.r18, 116) (by decide)
-  · exact hs (.r19, 117) (by decide)
-  · exact hs (.r20, 118) (by decide)
-  · exact hs (.r21, 119) (by decide)
-  · exact hs (.r22, 120) (by decide)
-  · exact hs (.r23, 121) (by decide)
-  · exact hs (.r24, 122) (by decide)
-  · exact hs (.r25, 123) (by decide)
-  · exact hs (.r26, 124) (by decide)
-  · exact hs (.r27, 125) (by decide)
-  · exact hs (.r28, 126) (by decide)
-  · exact hs (.r29, 127) (by decide)
-  · exact hs (.r30, 128) (by decide)
-  · exact hs (.r31, 129) (by decide)
+def ecbWrites : List Reg := [.r0, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12]
 
 /-- ECB, with what its proof (`blocks_ok`) gives beyond the contract. -/
 theorem ecb_correct' (d : Spec.Seed.Direction) {n : Nat} (hn : 8 * Impl.Seed.PPC64LE.scratchSlots ≤ n)
@@ -119,7 +89,7 @@ theorem ecb_correct' (d : Spec.Seed.Direction) {n : Nat} (hn : 8 * Impl.Seed.PPC
   have hc : Impl.Seed.PPC64LE.blocks.noCalls = true := by lit_decide
   obtain ⟨t, s', he, hp, hk⟩ :=
     WP.keep ecbWrites (blocks_ok d (ecbPre_of hn hs) hs.2.2.2.2.2.2) (by lit_decide) hc
-  exact ⟨t, s', he, abi_of he hp.saved (hk.gpr (by decide)) (Exec.lr he hc (by lit_decide)),
+  exact ⟨t, s', he, ⟨fun r hr => hk.gpr ((by decide : ∀ r ∈ preserved, r ∉ ecbWrites) r hr), Exec.sp he, hp.lr⟩,
     ecb_blocks _ _ _ _ _ _ hp.done, hp⟩
 
 theorem ecb_correct (d : Spec.Seed.Direction) {n : Nat} (hn : 8 * Impl.Seed.PPC64LE.scratchSlots ≤ n)

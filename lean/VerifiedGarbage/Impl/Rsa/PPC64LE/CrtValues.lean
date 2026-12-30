@@ -22,8 +22,8 @@ so that the inverse's `⌈n / 2⌉ + 1` words fit in an array of `w + 2` digits)
   `p q ≡ n (mod 2^(32 w))` (`MontKey.mulLo`) and `n ≡ 0 (mod p)`, as
   Montgomery's `n 2^(-32 w) mod (p | 1)` (`MontKey.montMul`) is 0
   (`Proof/Rsa/MontCheckMath.lean`'s `pq_eq_iff`).
-* `qInv` is the inverse of `q` modulo `p | 1` (`InvBatch.lean`: inline for a
-  balanced key, else a call of `vg_rsa_inv_batch`), which exists
+* `qInv` is the inverse of `q` modulo `p | 1` (`InvBatch.lean`, by calls of
+  `vg_rsa_inv_batch` and, but for a balanced key, `vg_rsa_inv_batch_scale`), which exists
   if the gcd it computes is 1, at the primes' width: `⌈max(p_len, q_len) / 4⌉`
   digits.
 * `dP` and `dQ` are the remainders of `d` divided by `p` and by `q` with
@@ -64,8 +64,8 @@ def sMask : Nat := 152
 /-! ## The arrays
 
 0–14 are `inverse`'s; then `1`, `q`, `p`, the division's quotient,
-remainder, divisor and temporary, the remainders kept for `dP` and `dQ`, and
-`d`. -/
+remainder, divisor and temporary, `d`, and the remainders kept for `dP` and
+`dQ`. 18–22 are in the order `KeyDiv.divWCall` takes them. -/
 
 def aOne : Nat := 15
 def aQ : Nat := 16
@@ -74,9 +74,9 @@ def aDQ : Nat := 18
 def aDR : Nat := 19
 def aDD : Nat := 20
 def aDT : Nat := 21
-def aDR2 : Nat := 22
-def aDR3 : Nat := 23
-def aD : Nat := 24
+def aD : Nat := 22
+def aDR2 : Nat := 23
+def aDR3 : Nat := 24
 /-- The number of arrays. -/
 def nArr : Nat := 25
 
@@ -175,9 +175,9 @@ def shape : List Instr :=
 
 /-- For `K = 5 (3 ν + 2) = 64 Q + T` (`ν = w / 4`, the inverse's words for a
 balanced key): `r6 :=` `y`'s address (array 3), `r5 :=` that of word `Q` of
-`aDR`, `r7 := T`, `r8 := ν + 1`, `r9 := 0` and `r12 := 1`. -/
+`aD`, `r7 := T`, `r8 := ν + 1`, `r9 := 0` and `r12 := 1`. -/
 def tailSetup : List Instr :=
-  ptr .r6 InvBatch.aY ++ ptr .r5 aDR ++
+  ptr .r6 InvBatch.aY ++ ptr .r5 aD ++
   [.lsr .d .r3 .r29 2, .lsl .r4 .r3 4, .sub .r4 .r4 .r3, .addi .r4 .r4 10, .li .r0 63, .logic .and .r7 .r4 .r0,
     .lsr .d .r4 .r4 6, .lsl .r4 .r4 3, .add .r5 .r5 .r4, .addi .r8 .r3 1, .li .r9 0, .li .r12 1]
 
@@ -190,19 +190,31 @@ def shlBody : List Instr :=
   [.load .d .r0 .r6 0, .mulhu .r3 .r0 .r12, .mul .r0 .r0 .r12, .logic .or .r0 .r0 .r9, .store .d .r0 .r5 0,
     .addi .r9 .r3 0, .addi .r5 .r5 8, .addi .r6 .r6 8]
 
+/-- `[a]`, its top word made not zero (`KeyDiv.fixTop`), after `f`, as the
+divisor of a division of `aD` by words, by a call (`KeyDiv.divWCall`), the
+remainder copied to `[r]`. -/
+def divBy (f : List Instr) (a r : Nat) : List (Prog isa) :=
+  [copy aDD a, .block f, .block (KeyDiv.fixTop aDD), KeyDiv.divWCall aDQ, copy r aDR]
+
 /-- `y := y 2^K mod p`, for `y < p` of `ν` words in array 3: `y 2^K`, `y`'s
-`ν + 1` words times `2^T` into the zeroed `aDR` at word `Q`, divided by `p`
-(array 8, copied to array 4 with its top word made not zero) into the zeroed
-array 3, through array 5 and the save area `aDQ` (`KeyDiv.divW`). -/
-def tail : Prog isa := seqs [InvBatch.zeroW aDR, .block tailSetup, pow2T, countLoop .r8 shlBody,
-  InvBatch.zeroW InvBatch.aY, copy InvBatch.aF InvBatch.aMin, .block (KeyDiv.fixTop InvBatch.aF),
-  KeyDiv.divW aDR InvBatch.aY InvBatch.aF InvBatch.aG aDQ]
+`ν + 1` words times `2^T` into the zeroed `aD` at word `Q`, divided by `p`
+(array 8). It overwrites `d`, so it runs after `d`'s divisions. -/
+def tail : Prog isa :=
+  seqs ([InvBatch.zeroW aD, .block tailSetup, pow2T, countLoop .r8 shlBody] ++ divBy [] InvBatch.aMin InvBatch.aY)
 
 /-- `d` divided by `[a]` (`p` or `q`) with its low bit cleared, by words, the
-remainder in `[r]`: `[a]` copied to `aDD`, its top word made not zero
-(`KeyDiv.fixTop`), `aDQ` the save area (`KeyDiv.divW`). -/
-def divW (a r : Nat) : List (Prog isa) :=
-  [copy aDD a, .block (clrLow aDD), .block (KeyDiv.fixTop aDD), KeyDiv.divW aD r aDD aDT aDQ]
+remainder in `[r]`. -/
+def divW (a r : Nat) : List (Prog isa) := divBy (clrLow aDD) a r
+
+/-- `r24`, which `KeyDiv.divWCall` keeps the return address in, into the first
+doubleword of array `aNM`, which nothing reads after the inverse. -/
+def saveR24 : Prog isa := .block (ptr .r5 aNM ++ [.store .d .r24 .r5 0])
+
+/-- `r24` back. -/
+def loadR24 : Prog isa := .block (ptr .r5 aNM ++ [.load .d .r24 .r5 0])
+
+/-- The three divisions of a balanced key, by words. -/
+def divsW : Prog isa := seqs (saveR24 :: (divW aP aDR2 ++ (divW aQ aDR3 ++ [tail, loadR24])))
 
 /-- The same, bit-serial, `[a]`'s length in bytes in `len`: by the calls of
 `Div.divPCall` (the return address kept in `aDR3`), the remainder copied from
@@ -210,13 +222,21 @@ def divW (a r : Nat) : List (Prog isa) :=
 def divB (len : Reg) (a r : Nat) : List (Prog isa) :=
   [copy aDQ aD, copy aDD a, .block (clrLow aDD ++ [.addi .r12 len 0]), divPCall aDQ aDR3, copy r aDR]
 
-/-- A call of `vg_rsa_inv_batch` (`InvBatch.inverseFn`), `n` from `r11` in
-`r10`: the call writes the link register, which it keeps in the first
-doubleword of array `aNM`, which the inverse does not write. -/
-def invCall : Prog isa :=
-  seqs [.block (.mflr .r0 :: ptr .r5 aNM ++ [.store .d .r0 .r5 0, .addi .r10 .r11 0]),
-    .call "vg_rsa_inv_batch" VG.Impl.Rsa.PPC64LE.InvBatch.inverseFn,
+/-- `c`, which calls functions, with `n` from `r11` in `r10`: the calls write
+the link register, which is kept in the first doubleword of array `aNM`,
+which the inverse does not write. -/
+def keepLr (c : Prog isa) : Prog isa :=
+  seqs [.block (.mflr .r0 :: ptr .r5 aNM ++ [.store .d .r0 .r5 0, .addi .r10 .r11 0]), c,
     .block (ptr .r5 aNM ++ [.load .d .r0 .r5 0, .mtlr .r0])]
+
+/-- The call of `vg_rsa_inv_batch`. -/
+def batchCall : Prog isa := .call "vg_rsa_inv_batch" InvBatch.inverseFn
+
+/-- The inverse without its doublings, by a call. -/
+def invCallS : Prog isa := keepLr batchCall
+
+/-- The inverse, by two calls. -/
+def invCall : Prog isa := keepLr (.seq batchCall (.call "vg_rsa_inv_batch_scale" InvBatch.scaleFn))
 
 /-- `p` odd, `p q mod 2^(32 w)` compared with `n`, Montgomery's `n` modulo
 `p | 1` (with 1 in `aDR3`) compared with 0, the check of the inverse, `qInv`
@@ -232,9 +252,9 @@ def arith : Prog isa := seqs ([
   .ite (.zero .d .r0) (copy aDT aZero) (seqs [copy aDD aP, .block (orOne aDD ++ setOne aDR3),
     MontKey.montMul aDT aDQ aDR3 aDD aDR2 .r20 MontKey.cntW]),
   eqS sE2 aDT aZero] ++ invSetup ++ [
-  .block shape, .ite (.zero .d .r0) InvBatch.inverseS invCall, eqS sE3 1 aOne,
+  .block shape, .ite (.zero .d .r0) invCallS invCall, eqS sE3 1 aOne,
   .block (andS sMask sPodd sE1 ++ andS sMask sMask sE2 ++ andS sMask sMask sE3),
-  .block shape, .ite (.zero .d .r0) (seqs (tail :: (divW aP aDR2 ++ divW aQ aDR3)))
+  .block shape, .ite (.zero .d .r0) divsW
     (seqs (divB .r20 aP aDR2 ++ divB .r22 aQ aDR3))])
 
 /-- `[j]`'s low `r8` bytes to `r5`, most significant first, masked by `r9`. -/

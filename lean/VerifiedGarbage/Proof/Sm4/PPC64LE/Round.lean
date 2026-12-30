@@ -6,6 +6,7 @@ public import VerifiedGarbage.Proof.Framework.PPC64LE.VectorBytes
 public import VerifiedGarbage.Proof.Framework.PPC64LE.VWords
 public import VerifiedGarbage.Proof.Sm4.PPC64LE.SerialSbox
 public import VerifiedGarbage.Proof.Sm4.Rounds
+public import VerifiedGarbage.Proof.VBlocks.PPC64LE.Blocks
 import VerifiedGarbage.Proof.Framework.PPC64LE.Exec
 import VerifiedGarbage.Proof.Framework.PPC64LE.Vector
 import VerifiedGarbage.Proof.Aes.Vector
@@ -24,34 +25,11 @@ namespace VG.Proof.Sm4.PPC64LE
 
 open VG VG.PPC64LE VG.PPC64LE.Bytes
 open VG.Impl.Sm4.PPC64LE
+open VG.Impl.VBlocks.PPC64LE VG.Proof.VBlocks.PPC64LE
 open VG.Impl.Sm4 (Lin)
-open VG.Proof.Sm4.PPC64LE.Serial (aff sbox_affine)
+open VG.Proof.Sm4.PPC64LE.Serial (sbox_affine)
 
-/-! ## Bytes of words -/
-
-theorem vbyte_vword (x : BitVec 128) {i k : Nat} (hi : i < 4) (hk : k < 4) :
-    vbyte x (4 * i + (3 - k)) = (vword x i).extractLsb' (8 * k) 8 := by
-  apply BitVec.eq_of_getLsbD_eq
-  intro r hr
-  simp only [vbyte, vword, BitVec.getLsbD_extractLsb', hr, show 8 * k + r < 32 by omega, decide_true, Bool.true_and]
-  exact congrArg _ (by omega)
-
-theorem ext_bytes32 {x y : BitVec 32} (h : ∀ k < 4, x.extractLsb' (8 * k) 8 = y.extractLsb' (8 * k) 8) : x = y := by
-  apply BitVec.eq_of_getLsbD_eq; intro i hi
-  have e := congrArg (BitVec.getLsbD · (i % 8)) (h (i / 8) (by omega))
-  simp only [BitVec.getLsbD_extractLsb', show i % 8 < 8 by omega, decide_true, Bool.true_and,
-    show 8 * (i / 8) + i % 8 = i by omega] at e
-  exact e
-
-theorem bytes4 (a3 a2 a1 a0 : BitVec 8) :
-    (a3 ++ a2 ++ a1 ++ a0).extractLsb' 0 8 = a0 ∧ (a3 ++ a2 ++ a1 ++ a0).extractLsb' 8 8 = a1 ∧
-    (a3 ++ a2 ++ a1 ++ a0).extractLsb' 16 8 = a2 ∧ (a3 ++ a2 ++ a1 ++ a0).extractLsb' 24 8 = a3 := by
-  refine ⟨?_, ?_, ?_, ?_⟩ <;>
-  · apply BitVec.eq_of_getLsbD_eq
-    intro i hi
-    simp only [BitVec.getLsbD_extractLsb', BitVec.getLsbD_append, hi, decide_true, Bool.true_and]
-    repeat' split
-    all_goals first | omega | (congr 1; omega_using [])
+/-! ## The S-box -/
 
 /-- Byte `k` of `τ(w)`. -/
 theorem tau_byte (w : BitVec 32) {k : Nat} (hk : k < 4) :
@@ -71,60 +49,12 @@ theorem tau_byte (w : BitVec 32) {k : Nat} (hk : k < 4) :
   · exact h.2.2.2
   · omega
 
-/-! ## The instructions' values -/
-
-/-- Every word rotated left by `n`. -/
-def rotV (n : Nat) (x : BitVec 128) : BitVec 128 := ofVWords fun i => (vword x i).rotateLeft n
-
-theorem vword_rotV (n : Nat) (x : BitVec 128) {i : Nat} (hi : i < 4) : vword (rotV n x) i = (vword x i).rotateLeft n :=
-  vword_ofVWords _ hi
-
-theorem vword_xor (x y : BitVec 128) (i : Nat) : vword (x ^^^ y) i = vword x i ^^^ vword y i := by
-  apply BitVec.eq_of_getLsbD_eq; intro j hj
-  simp only [vword, BitVec.getLsbD_extractLsb', BitVec.getLsbD_xor, hj, decide_true, Bool.true_and]
-
-/-- The nibble below bit 4 of a rotation by 28 is the one above it. -/
-theorem rot28_nibble (w : BitVec 32) {k : Nat} (hk : k < 4) :
-    (w.rotateLeft 28).extractLsb' (8 * k) 8 &&& 15#8 = w.extractLsb' (8 * k) 8 >>> 4 := by
-  apply BitVec.eq_of_getLsbD_eq; intro r hr
-  have hm : ∀ r < 8, (15#8).getLsbD r = decide (r < 4) := by decide
-  simp only [BitVec.getLsbD_and, BitVec.getLsbD_extractLsb', BitVec.getLsbD_ushiftRight, hr, decide_true, Bool.true_and,
-    hm r hr, BitVec.getLsbD_rotateLeft]
-  by_cases h : r < 4
-  · simp only [h, decide_true, Bool.and_true, show 8 * k + r < 28 % 32 by omega, ite_true, show 4 + r < 8 by omega,
-      Bool.true_and]
-    exact congrArg _ (by omega)
-  · simp only [h, decide_false, Bool.and_false, show ¬ 4 + r < 8 by omega, Bool.false_and]
-
-/-- `vperm` of a table with itself looks up the low nibbles. -/
-theorem vbyte_look {T : BitVec 128} {t : Vector Byte 16} (hT : TabOk T t) (c : BitVec 128) {i : Nat} (hi : i < 16) :
-    vbyte (permV T T c) i = t.getD (vbyte c i &&& 15#8).toNat 0 := by
-  have e : (vbyte c i &&& 15#8).toNat = (vbyte c i).toNat % 16 := by
-    rw [BitVec.toNat_and]; exact Nat.and_two_pow_sub_one_eq_mod _ 4
-  rw [permV, vbyte_packed _ hi, e]
-  simp only
-  split
-  · rw [hT _ (by omega)]; congr 1; omega
-  · rw [hT _ (by omega)]; congr 1; omega
-
-/-- The affine map of the tables `T` and `U`. -/
-def affV (T U x : BitVec 128) : BitVec 128 := permV T T x ^^^ permV U U (rotV 28 x)
-
-theorem vbyte_affV {T U : BitVec 128} {t u : Vector Byte 16} (hT : TabOk T t) (hU : TabOk U u) (x : BitVec 128)
-    {i k : Nat} (hi : i < 4) (hk : k < 4) :
-    vbyte (affV T U x) (4 * i + (3 - k)) = aff t u ((vword x i).extractLsb' (8 * k) 8) := by
-  rw [affV, vbyte_xor', vbyte_look hT _ (by omega), vbyte_look hU _ (by omega), vbyte_vword _ hi hk, vbyte_vword _ hi hk,
-    vword_rotV _ _ hi, rot28_nibble _ hk]
-  rfl
-
 /-- The tables in their registers. -/
 structure Tabs (T U V W : BitVec 128) : Prop where
   inLo : TabOk T inLo
   inHi : TabOk U inHi
   outLo : TabOk V outLo
   outHi : TabOk W outHi
-
-def sboxV (x : BitVec 128) : BitVec 128 := ofVBytes fun i => VectorCrypto.aesSbox (vbyte x i)
 
 def tauV (T U V W x : BitVec 128) : BitVec 128 := affV V W (sboxV (affV T U x))
 
@@ -143,66 +73,6 @@ theorem vword_linV (l : Lin) (a b : BitVec 128) {i : Nat} (hi : i < 4) :
     vword (linV l a b) i = vword a i ^^^ l.fn (vword b i) := by
   cases l <;> simp only [linV, vword_xor, vword_rotV _ _ hi, Impl.Sm4.Lin.fn, Spec.Sm4.linear, Spec.Sm4.keyLinear] <;> ac_rfl
 
-/-! ## Code on vector registers -/
-
-/-- `is` runs from `s`, changes only the registers `ch`, and ends in `P`. -/
-def VRun (is : List Instr) (s : State) (ch : List VSR) (P : State → Prop) : Prop :=
-  ∃ t, runBlock isa is s = some t ∧ OnlyX s t ∧ (∀ x, x ∉ ch → t.readX x = s.readX x) ∧ P t
-
-theorem VRun.nil {s : State} {ch : List VSR} {P : State → Prop} (h : P s) : VRun [] s ch P :=
-  ⟨s, rfl, .refl s, fun _ _ => rfl, h⟩
-
-theorem VRun.imp {is : List Instr} {s : State} {ch ch' : List VSR} {P Q : State → Prop} (h : VRun is s ch P)
-    (hc : ∀ x ∈ ch, x ∈ ch') (hq : ∀ t, OnlyX s t → (∀ x, x ∉ ch → t.readX x = s.readX x) → P t → Q t) :
-    VRun is s ch' Q := by
-  obtain ⟨t, e, o, f, p⟩ := h
-  exact ⟨t, e, o, fun x hx => f x fun hm => hx (hc x hm), hq t o f p⟩
-
-theorem VRun.append {a b : List Instr} {s : State} {ch : List VSR} {P Q : State → Prop} (h : VRun a s ch P)
-    (k : ∀ t, OnlyX s t → (∀ x, x ∉ ch → t.readX x = s.readX x) → P t → VRun b t ch Q) : VRun (a ++ b) s ch Q := by
-  obtain ⟨t, e, o, f, p⟩ := h
-  obtain ⟨u, e', o', f', q⟩ := k t o f p
-  exact ⟨u, by rw [VG.Interleave.runBlock_append, e, Option.bind_some, e'], o.trans o',
-    fun x hx => (f' x hx).trans (f x hx), q⟩
-
-/-- One instruction that writes `v` to `d`. -/
-theorem VRun.one {i : Instr} {is : List Instr} {s : State} {ch : List VSR} {d : VSR} {v : BitVec 128} {P : State → Prop}
-    (e : exec i s = some (s.writeX d v)) (hd : d ∈ ch) (k : VRun is (s.writeX d v) ch P) : VRun (i :: is) s ch P := by
-  obtain ⟨u, e', o', f', q⟩ := k
-  exact ⟨u, by rw [runBlock_cons, e, runStep_some, e'], (OnlyX.writeX s d v).trans o',
-    fun x hx => (f' x hx).trans (readX_writeX_of_ne _ _ fun h => hx (h ▸ hd)), q⟩
-
-/-- `x` rotates every word by `n`. -/
-def Count (n : Nat) (x : BitVec 128) : Prop := ∀ i < 4, (vword x i).toNat % 32 = n
-
-theorem exec_vrl {s : State} {d n c : VReg} {k : Nat} (h : Count k (s.readX (.v c))) :
-    exec (vrl d n c) s = some (s.writeX (.v d) (rotV k (s.readX (.v n)))) := by
-  show some (s.writeV d (ofVWords fun i => (vword (s.vpr n) i).rotateLeft ((vword (s.vpr c) i).toNat % 32))) = _
-  refine congrArg (fun v => some (s.writeV d v)) (ext_vword fun i hi => ?_)
-  rw [vword_ofVWords _ hi, vword_rotV _ _ hi, show (vword (s.vpr c) i).toNat % 32 = k from h i hi]
-  rfl
-
-theorem exec_perm {s : State} {d n m c : VReg} :
-    exec (vperm d n m c) s = some (s.writeX (.v d) (permV (s.readX (.v n)) (s.readX (.v m)) (s.readX (.v c)))) := rfl
-
-theorem exec_sbox {s : State} {d n : VReg} :
-    exec (.vop (.sbox d n)) s = some (s.writeX (.v d) (sboxV (s.readX (.v n)))) := rfl
-
-theorem exec_xor {s : State} {d n m : VSR} : exec (vxor d n m) s = some (s.writeX d (s.readX n ^^^ s.readX m)) := rfl
-
-theorem exec_mov {s : State} {d n : VSR} : exec (vmov d n) s = some (s.writeX d (s.readX n)) := by
-  show some (s.writeX d (s.readX n ||| s.readX n)) = _
-  rw [BitVec.or_self]
-
-/-- Every word of the result is word `e`. -/
-def splatV (x : BitVec 128) (e : Nat) : BitVec 128 := ofVWords fun _ => vword x e
-
-theorem exec_splat {s : State} {d n : VReg} {e : Nat} (he : e < 4) :
-    exec (.vop (.splat true d n e)) s = some (s.writeX (.v d) (splatV (s.readX (.v n)) e)) := by
-  show (VOp.eval s.vpr (.splat true d n e)).map _ = _
-  simp only [VOp.eval, ite_true, he, Option.map_some]
-  rfl
-
 /-! ## A round -/
 
 /-- The rotations' counts, and their registers. -/
@@ -215,9 +85,6 @@ structure Regs (l : Lin) (f : VSR → BitVec 128) : Prop where
   tabs : Tabs (f (.v .v12)) (f (.v .v13)) (f (.v .v14)) (f (.v .v15))
   counts : ∀ p ∈ cnt l, Count p.2 (f (.v p.1))
 
-/-- The temporaries. -/
-def tmps : List VSR := [.v .v0, .v .v1, .v .v2]
-
 /-- The registers of `Regs`. -/
 def consts : List VSR :=
   [.v .v3, .v .v4, .v .v5, .v .v6, .v .v7, .v .v8, .v .v9, .v .v10, .v .v11, .v .v12, .v .v13, .v .v14, .v .v15]
@@ -229,14 +96,6 @@ theorem Regs.congr {l : Lin} {f g : VSR → BitVec 128} (h : Regs l f) (e : ∀ 
     · exact h.counts p hp
     · cases l <;> (simp only [cnt, List.mem_cons, List.not_mem_nil, or_false] at hp; rcases hp with rfl | rfl | rfl | rfl | rfl) <;>
         decide
-
-theorem affine_run {s : State} {lo hi : VReg} (hc : Count 28 (s.readX (.v .v7)))
-    (h0 : lo ≠ .v0 ∧ lo ≠ .v1) (h1 : hi ≠ .v0 ∧ hi ≠ .v1) :
-    VRun (affine lo hi) s tmps fun t =>
-      t.readX (.v .v0) = affV (s.readX (.v lo)) (s.readX (.v hi)) (s.readX (.v .v0)) := by
-  refine .one (exec_vrl hc) (by decide) (.one exec_perm (by decide) (.one exec_perm (by decide)
-    (.one exec_xor (by decide) (.nil ?_))))
-  simp only [readX_writeX, VSR.v.injEq, reduceCtorEq, ite_true, ite_false, h0, h1, affV]
 
 theorem tau_run {l : Lin} {s : State} (h : Regs l s.readX) :
     VRun tau s tmps fun t => ∀ i < 4, vword (t.readX (.v .v0)) i = Spec.Sm4.tau (vword (s.readX (.v .v0)) i) := by
@@ -304,13 +163,9 @@ theorem vround_run {l : Lin} {s : State} (h : Regs l s.readX) {a b c d : VSR} (h
 
 /-! ## Rounds of the groups -/
 
-/-- Word `w` of block `e` of group `j`. -/
-def lane (f : VSR → BitVec 128) (j e w : Nat) : BitVec 32 := vword (f (xr (4 * j + w))) e
-
 /-- The registers of the words of the first `n` groups. -/
 def xs (n : Nat) : List VSR := (List.range (4 * n)).map xr
 
-theorem xr_inj : ∀ a < 16, ∀ b < 16, xr a = xr b → a = b := by decide
 theorem xr_tmps : ∀ a < 16, xr a ∉ tmps ∧ xr a ∉ consts ∧ xr a ≠ .v .v16 ∧ xr a ≠ .v .v17 := by decide
 
 theorem groupRound_run {l : Lin} {s : State} (h : Regs l s.readX) (i : Nat) {j : Nat} (hj : j < 4) :

@@ -53,13 +53,13 @@ theorem absorb_ok {v : Vector Word 16} {s : State} {off : Nat} {p : Addr}
    (run_frame saveInput (run xorState (run (pack.map .xop) a)))))⟩
 
 theorem rounds_input {v x : Vector Word 16} {s : State}
- (hv : Holds v s) (hx : PackedValues savedInput x s) (n : Nat) :
- WP isa (rounds n) s fun t => Holds (Nat.repeat Spec.Scrypt.doubleRound n v) t ∧
-  PackedValues savedInput x t ∧ F s t :=
- WP.mono (rounds_ok hv n) fun t ⟨hv,ft,kt⟩ => ⟨hv,fun r hr q hq => by
+ (hv : Holds v s) (hx : PackedValues savedInput x s) :
+ WP isa rounds s fun t => Holds (Nat.repeat Spec.Scrypt.doubleRound 4 v) t ∧
+  PackedValues savedInput x t ∧ Kept s t :=
+ WP.mono (rounds_ok hv) fun t ⟨hv,ft⟩ => ⟨hv,fun r hr q hq => by
   have ke : t.xmm (savedInput r)=s.xmm (savedInput r) := by
    rcases cases4 hr with rfl|rfl|rfl|rfl
-   all_goals exact kt _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+   all_goals exact ft.xmm _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
   rw [dw,ke]
   exact hx r hr q hq,ft⟩
 
@@ -87,23 +87,23 @@ theorem store_ok {v : Vector Word 16} {s : State} {b : Reg} {p : Addr}
 
 theorem half_ok {v : Vector Word 16} {s : State} {off : Nat} {src dst : Addr} {b : Reg}
  (h : Holds v s) (hs : plus (s.gpr .rbx) off=src) (hi : InRegions (s.rd++s.wr) src 64)
- (hb : s.gpr b=dst) (hw : InRegions s.wr dst 64) :
+ (hb : s.gpr b=dst) (hr : b≠.rax) (hw : InRegions s.wr dst 64) :
  WP isa (half off b) s fun t =>
   Holds (Spec.Scrypt.core (v.zipWith (· ^^^ ·) (memWords s.mem src))) t ∧
   memWords t.mem dst=Spec.Scrypt.core (v.zipWith (· ^^^ ·) (memWords s.mem src)) ∧
   Frame [VG.Proof.Scrypt.X86_64.bR dst] s.mem t.mem ∧
-  t.gpr=s.gpr ∧ t.rd=s.rd ∧ t.wr=s.wr := by
+  (∀ r,r≠.rax → t.gpr r=s.gpr r) ∧ t.rd=s.rd ∧ t.wr=s.wr := by
  refine WP.seq (WP.mono (absorb_ok h hs hi) fun a ⟨ha,xa,fa⟩ => ?_)
- refine WP.seq (WP.mono (rounds_input ha xa 4) fun c ⟨hc,xc,fc⟩ => ?_)
+ refine WP.seq (WP.mono (rounds_input ha xa) fun c ⟨hc,xc,fc⟩ => ?_)
  rw [WP.block_append_iff]
  refine block_run (by decide) c ?_
  let d := run finish c
  have fd : F c d := run_frame _ _
  have hd : Holds (Spec.Scrypt.core (v.zipWith (· ^^^ ·) (memWords s.mem src))) d := finish_holds hc xc
- exact WP.mono (store_ok hd (by rw [fd.gpr,fc.gpr,fa.gpr,hb])
+ exact WP.mono (store_ok hd (by rw [fd.gpr,fc.gpr _ hr,fa.gpr,hb])
    (by rw [fd.wr,fc.wr,fa.wr]; exact hw)) fun t ht =>
   ⟨ht.1,ht.2.1,by rw [fd.mem,fc.mem,fa.mem] at ht; exact ht.2.2.1,
-   ht.2.2.2.1.trans (fd.gpr.trans (fc.gpr.trans fa.gpr)),
+   fun r hr => (congrFun (ht.2.2.2.1.trans fd.gpr) r).trans ((fc.gpr r hr).trans (congrFun fa.gpr r)),
    ht.2.2.2.2.1.trans (fd.rd.trans (fc.rd.trans fa.rd)),
    ht.2.2.2.2.2.trans (fd.wr.trans (fc.wr.trans fa.wr))⟩
 
