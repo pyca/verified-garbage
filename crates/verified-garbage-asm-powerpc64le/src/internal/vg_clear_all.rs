@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_clear_all() {
     core::arch::naked_asm!(
-        r#".base64 "AAAAOCAAgTlCuqZ4AAAmKA=="
+        r#".base64 "AAAAOCAAgTkAAMA4AAAmKA=="
 bne %cr0, 20f
 b 21f
 20:
