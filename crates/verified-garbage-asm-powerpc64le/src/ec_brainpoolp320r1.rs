@@ -89,3 +89,15 @@ pub(crate) mod vg_brainpoolp320r1_sub_mod_p;
 #[rustfmt::skip]
 #[path = "internal/vg_ec5_check_d.rs"]
 pub(crate) mod vg_ec5_check_d;
+
+#[rustfmt::skip]
+#[path = "internal/vg_ec5_inv.rs"]
+pub(crate) mod vg_ec5_inv;
+
+#[rustfmt::skip]
+#[path = "internal/vg_ec5_inv_lin.rs"]
+pub(crate) mod vg_ec5_inv_lin;
+
+#[rustfmt::skip]
+#[path = "internal/vg_ec5_inv_mred.rs"]
+pub(crate) mod vg_ec5_inv_mred;

@@ -61,7 +61,7 @@ theorem brainpoolp384r1_ok : CfgOk brainpoolp384r1 where
   fnm := rfl
   mulNf := fun _ h => nomatch h
   n2 := by decide
-  inv_p := ⟨brainpoolp384r1_pPrime, Weierstrass.PPC64LE.InvOk.ofMod (by decide +kernel) (by decide)⟩
-  inv_n := ⟨brainpoolp384r1_nPrime, Weierstrass.PPC64LE.InvOk.ofMod (by decide +kernel) (by decide)⟩
+  inv_p := ⟨brainpoolp384r1_pPrime, Weierstrass.PPC64LE.InvOk.ofMod (by decide)⟩
+  inv_n := ⟨brainpoolp384r1_nPrime, Weierstrass.PPC64LE.InvOk.ofMod (by decide)⟩
 
 end VG.Proof.Ecdsa.PPC64LE

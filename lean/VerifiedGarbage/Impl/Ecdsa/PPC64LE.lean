@@ -106,12 +106,6 @@ def FLAG := 44
 /-- The number of slots. -/
 def nslots := 45
 
-/-- The number of words, as a name's digit (`Nat.repr` would not reduce where
-the code is evaluated as a literal), for the functions every curve of `n`
-words shares. -/
-def wordsTag : Nat → String
-  | 3 => "3" | 4 => "4" | 5 => "5" | 6 => "6" | 7 => "7" | 8 => "8" | 9 => "9" | _ => "n"
-
 /-- Whether the curve of `n` words keeps its checks inline and the tables of
 bits other curves drop: brainpoolP512r1, the one curve of eight words, whose
 rows were measured more than 1% slower with them, at the same addresses of

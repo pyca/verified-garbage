@@ -89,3 +89,19 @@ pub(crate) mod vg_brainpoolp224r1_sub_mod_p;
 #[rustfmt::skip]
 #[path = "internal/vg_ec4_check_d.rs"]
 pub(crate) mod vg_ec4_check_d;
+
+#[rustfmt::skip]
+#[path = "internal/vg_ec4_inv.rs"]
+pub(crate) mod vg_ec4_inv;
+
+#[rustfmt::skip]
+#[path = "internal/vg_ec4_inv_lin.rs"]
+pub(crate) mod vg_ec4_inv_lin;
+
+#[rustfmt::skip]
+#[path = "internal/vg_ec4_inv_mred.rs"]
+pub(crate) mod vg_ec4_inv_mred;
+
+#[rustfmt::skip]
+#[path = "internal/vg_ec_inv_divsteps.rs"]
+pub(crate) mod vg_ec_inv_divsteps;

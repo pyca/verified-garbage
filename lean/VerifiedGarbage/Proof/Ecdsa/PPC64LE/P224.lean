@@ -65,7 +65,7 @@ theorem p224_ok : CfgOk p224 where
   fnm := rfl
   mulNf := fun _ _ => Impl.Ecdsa.PPC64LE.mulP224_noFrames
   n2 := by decide
-  inv_p := ⟨p224_pPrime, Weierstrass.PPC64LE.InvOk.ofMod (by decide +kernel) (by decide)⟩
-  inv_n := ⟨p224_nPrime, Weierstrass.PPC64LE.InvOk.ofMod (by decide +kernel) (by decide)⟩
+  inv_p := ⟨p224_pPrime, Weierstrass.PPC64LE.InvOk.ofMod (by decide)⟩
+  inv_n := ⟨p224_nPrime, Weierstrass.PPC64LE.InvOk.ofMod (by decide)⟩
 
 end VG.Proof.Ecdsa.PPC64LE

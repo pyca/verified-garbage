@@ -61,7 +61,7 @@ theorem secp256k1_ok : CfgOk secp256k1 where
   fnm := rfl
   mulNf := fun _ h => nomatch h
   n2 := by decide
-  inv_p := ⟨secp256k1_pPrime, Weierstrass.PPC64LE.InvOk.ofMod (by decide +kernel) (by decide)⟩
-  inv_n := ⟨secp256k1_nPrime, Weierstrass.PPC64LE.InvOk.ofMod (by decide +kernel) (by decide)⟩
+  inv_p := ⟨secp256k1_pPrime, Weierstrass.PPC64LE.InvOk.ofMod (by decide)⟩
+  inv_n := ⟨secp256k1_nPrime, Weierstrass.PPC64LE.InvOk.ofMod (by decide)⟩
 
 end VG.Proof.Ecdsa.PPC64LE

@@ -66,7 +66,7 @@ theorem p521_ok : CfgOk p521 where
   fnm := rfl
   mulNf := fun _ _ => Impl.Ecdsa.PPC64LE.mulP521_noFrames
   n2 := by decide
-  inv_p := ⟨p521_pPrime, Weierstrass.PPC64LE.InvOk.ofMod (by decide +kernel) (by decide +kernel)⟩
-  inv_n := ⟨p521_nPrime, Weierstrass.PPC64LE.InvOk.ofMod (by decide +kernel) (by decide +kernel)⟩
+  inv_p := ⟨p521_pPrime, Weierstrass.PPC64LE.InvOk.ofMod (by decide +kernel)⟩
+  inv_n := ⟨p521_nPrime, Weierstrass.PPC64LE.InvOk.ofMod (by decide +kernel)⟩
 
 end VG.Proof.Ecdsa.PPC64LE

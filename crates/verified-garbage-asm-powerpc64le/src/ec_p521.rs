@@ -56,6 +56,18 @@ bl {vg_ec9_check_d}
 pub(crate) mod vg_ec9_check_d;
 
 #[rustfmt::skip]
+#[path = "internal/vg_ec9_inv.rs"]
+pub(crate) mod vg_ec9_inv;
+
+#[rustfmt::skip]
+#[path = "internal/vg_ec9_inv_lin.rs"]
+pub(crate) mod vg_ec9_inv_lin;
+
+#[rustfmt::skip]
+#[path = "internal/vg_ec9_inv_mred.rs"]
+pub(crate) mod vg_ec9_inv_mred;
+
+#[rustfmt::skip]
 #[path = "internal/vg_p521_add_mod_p.rs"]
 pub(crate) mod vg_p521_add_mod_p;
 

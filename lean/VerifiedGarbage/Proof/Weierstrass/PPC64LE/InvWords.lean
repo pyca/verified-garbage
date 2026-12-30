@@ -73,19 +73,26 @@ theorem absW_toNat (x : BitVec 64) : (absW x).toNat = x.toInt.natAbs := by
     simp only [h, ↓reduceIte] at ht
     omega
 
-/-- `a = |[w]|` and `mk` the mask of its sign. -/
-theorem absMask_ok {s : State} {base : Addr} {size : Nat} (hs : Ws s base size) (h3 : s.gpr .r3 = off base 0)
-    {w : Nat} (hw4 : w % 4 = 0) (hw : w + 8 ≤ size) {a mk : Reg}
+/-- `ld t, d(r)`, with `r` at `Y` bytes into the working space, for `wsrun`. -/
+theorem ldwAt {base : Addr} {size : Nat} {s : State} {t r : Reg} {Y d : Nat} (hs : Ws s base size)
+    (hr : s.gpr r = off base Y) (hr0 : r ≠ .r0) (hd4 : d % 4 = 0) (hd : Y + d + 8 ≤ size) :
+    exec (.load .d t r d) s = some (s.write t (word s.mem base (Y + d))) :=
+  ld_ok hs hr hr0 hd4 hd
+
+/-- `a = |[w]|` and `mk` the mask of its sign, for `w` at `r11`, `W` bytes into the working space. -/
+theorem absMask_ok {s : State} {base : Addr} {size : Nat} (hs : Ws s base size) {W : Nat}
+    (h11 : s.gpr .r11 = off base W) {w : Nat} (hw4 : w % 4 = 0) (hw : W + w + 8 ≤ size) {a mk : Reg}
     (ham : a = .r5 ∧ mk = .r6 ∨ a = .r7 ∧ mk = .r8) :
-    WP isa (.block (absMask w a mk)) s fun t =>
-      (t.gpr a = absW (word s.mem base w) ∧ t.gpr mk = smask (word s.mem base w) ∧ t.mem = s.mem) ∧
+    WP isa (.block (absMask .r11 w a mk)) s fun t =>
+      (t.gpr a = absW (word s.mem base (W + w)) ∧ t.gpr mk = smask (word s.mem base (W + w)) ∧ t.mem = s.mem) ∧
         Keep [.r0, a, mk] s t := by
+  have n0 : Reg.r11 ≠ .r0 := by decide
   rcases ham with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
   · refine WP.keep [.r0, .r5, .r6] ?_ rfl
-    wsrun [absMask, ldw (base := base) (size := size), hs, h3, hw4, hw]
+    wsrun [absMask, ldwAt (base := base) (size := size) (Y := W), hs, h11, hw4, hw, n0]
     first | exact ⟨rfl, rfl⟩ | rfl | exact ⟨rfl, rfl, rfl⟩
   · refine WP.keep [.r0, .r7, .r8] ?_ rfl
-    wsrun [absMask, ldw (base := base) (size := size), hs, h3, hw4, hw]
+    wsrun [absMask, ldwAt (base := base) (size := size) (Y := W), hs, h11, hw4, hw, n0]
     first | exact ⟨rfl, rfl⟩ | rfl | exact ⟨rfl, rfl, rfl⟩
 
 /-! ## The accumulator -/
@@ -119,52 +126,30 @@ theorem acc_arith (lo hi a c : BitVec 64) {P : Nat} (hlo : lo.toNat = P % 2 ^ 64
 /-- `([x] ⊕ M)`, as a number. -/
 abbrev xorV (m : Mem) (base : Addr) (x : Nat) (M : BitVec 64) : Nat := (word m base x ^^^ M).toNat
 
-/-- `r9, r10 += a · ([x] ⊕ M)`. -/
-theorem linTerm_ok {s : State} {base : Addr} {size : Nat} (hs : Ws s base size) (h3 : s.gpr .r3 = off base 0)
-    {a mk : Reg} (ham : a = .r5 ∧ mk = .r6 ∨ a = .r7 ∧ mk = .r8) {x : Nat} (hx4 : x % 4 = 0) (hx : x + 8 ≤ size)
+/-- `r9, r10 += a · ([x] ⊕ M)`, for `x` at `r12`, `Y` bytes into the working space. -/
+theorem linTerm_ok {s : State} {base : Addr} {size : Nat} (hs : Ws s base size) {Y : Nat}
+    (h12 : s.gpr .r12 = off base Y)
+    {a mk : Reg} (ham : a = .r5 ∧ mk = .r6 ∨ a = .r7 ∧ mk = .r8) {x : Nat} (hx4 : x % 4 = 0) (hx : Y + x + 8 ≤ size)
     (hb : (s.gpr .r9).toNat + 2 ^ 64 * (s.gpr .r10).toNat + 2 ^ 64 * (s.gpr a).toNat ≤ 2 ^ 128) :
     WP isa (.block (linTerm a mk x)) s fun t =>
       ((t.gpr .r9).toNat + 2 ^ 64 * (t.gpr .r10).toNat =
-        (s.gpr .r9).toNat + 2 ^ 64 * (s.gpr .r10).toNat + (s.gpr a).toNat * xorV s.mem base x (s.gpr mk) ∧
+        (s.gpr .r9).toNat + 2 ^ 64 * (s.gpr .r10).toNat + (s.gpr a).toNat * xorV s.mem base (Y + x) (s.gpr mk) ∧
         t.mem = s.mem) ∧ Keep [.r0, .r4, .r9, .r10] s t := by
-  obtain hwl := (word s.mem base x ^^^ s.gpr mk).isLt
-  obtain hml : (s.gpr a).toNat * (word s.mem base x ^^^ s.gpr mk).toNat ≤ (s.gpr a).toNat * (2 ^ 64 - 1) :=
+  have n0 : Reg.r12 ≠ .r0 := by decide
+  obtain hwl := (word s.mem base (Y + x) ^^^ s.gpr mk).isLt
+  obtain hml : (s.gpr a).toNat * (word s.mem base (Y + x) ^^^ s.gpr mk).toNat ≤ (s.gpr a).toNat * (2 ^ 64 - 1) :=
     Nat.mul_le_mul_left _ (by omega)
   rw [Nat.mul_sub, Nat.mul_one] at hml
   obtain hp := Nat.mul_lt_mul'' (s.gpr a).isLt hwl
   rcases ham with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
   · refine WP.keep [.r0, .r4, .r9, .r10] ?_ rfl
-    wsrun [linTerm, ldw (base := base) (size := size), hs, h3, hx4, hx, RegUpd.gpr_writeCarry, RegUpd.ca_writeCarry,
+    wsrun [linTerm, ldwAt (base := base) (size := size) (Y := Y), hs, h12, hx4, hx, n0, RegUpd.gpr_writeCarry, RegUpd.ca_writeCarry,
       RegUpd.ca_write, RegUpd.mem_writeCarry, exec_mulhu, exec_addc, exec_adde, xorV]
     exact acc_arith _ _ _ _ (BitVec.toNat_mul _ _) (by rw [BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt (by omega))
       (by omega)
   · refine WP.keep [.r0, .r4, .r9, .r10] ?_ rfl
-    wsrun [linTerm, ldw (base := base) (size := size), hs, h3, hx4, hx, RegUpd.gpr_writeCarry, RegUpd.ca_writeCarry,
+    wsrun [linTerm, ldwAt (base := base) (size := size) (Y := Y), hs, h12, hx4, hx, n0, RegUpd.gpr_writeCarry, RegUpd.ca_writeCarry,
       RegUpd.ca_write, RegUpd.mem_writeCarry, exec_mulhu, exec_addc, exec_adde, xorV]
-    exact acc_arith _ _ _ _ (BitVec.toNat_mul _ _) (by rw [BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt (by omega))
-      (by omega)
-
-/-- `r9, r10 += a · M`. -/
-theorem linTermTop_ok (s : State) {a mk : Reg} (ham : a = .r5 ∧ mk = .r6 ∨ a = .r7 ∧ mk = .r8)
-    (hb : (s.gpr .r9).toNat + 2 ^ 64 * (s.gpr .r10).toNat + 2 ^ 64 * (s.gpr a).toNat ≤ 2 ^ 128) :
-    WP isa (.block (linTermTop a mk)) s fun t =>
-      ((t.gpr .r9).toNat + 2 ^ 64 * (t.gpr .r10).toNat =
-        (s.gpr .r9).toNat + 2 ^ 64 * (s.gpr .r10).toNat + (s.gpr a).toNat * (s.gpr mk).toNat ∧
-        t.mem = s.mem) ∧ Keep [.r0, .r4, .r9, .r10] s t := by
-  obtain hwl := (s.gpr mk).isLt
-  obtain hml : (s.gpr a).toNat * (s.gpr mk).toNat ≤ (s.gpr a).toNat * (2 ^ 64 - 1) :=
-    Nat.mul_le_mul_left _ (by omega)
-  rw [Nat.mul_sub, Nat.mul_one] at hml
-  obtain hp := Nat.mul_lt_mul'' (s.gpr a).isLt hwl
-  rcases ham with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-  · refine WP.keep [.r0, .r4, .r9, .r10] ?_ rfl
-    prun [linTermTop, RegUpd.gpr_writeCarry, RegUpd.ca_writeCarry, RegUpd.ca_write, RegUpd.mem_writeCarry,
-      exec_mulhu, exec_addc, exec_adde]
-    exact acc_arith _ _ _ _ (BitVec.toNat_mul _ _) (by rw [BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt (by omega))
-      (by omega)
-  · refine WP.keep [.r0, .r4, .r9, .r10] ?_ rfl
-    prun [linTermTop, RegUpd.gpr_writeCarry, RegUpd.ca_writeCarry, RegUpd.ca_write, RegUpd.mem_writeCarry,
-      exec_mulhu, exec_addc, exec_adde]
     exact acc_arith _ _ _ _ (BitVec.toNat_mul _ _) (by rw [BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt (by omega))
       (by omega)
 
@@ -183,67 +168,40 @@ theorem linOut_ok {s : State} {base : Addr} {size : Nat} (hs : Ws s base size) (
 /-- A column: `[T'] + 2^64 r9' = r9 + |w| X + |w'| Y` for `X`, `Y` the terms'
 words `⊕` the masks; `r10` stays zero. -/
 theorem linCol_ok {s : State} {base : Addr} {size : Nat} (hs : Ws s base size) (h3 : s.gpr .r3 = off base 0)
-    {T x y i : Nat} (hT4 : T % 4 = 0) (hx4 : x % 4 = 0) (hy4 : y % 4 = 0) (hx : x + 8 * i + 8 ≤ size)
-    (hy : y + 8 * i + 8 ≤ size) (hT : T + 8 * i + 8 ≤ size) (h10 : s.gpr .r10 = 0)
+    {Y : Nat} (h12 : s.gpr .r12 = off base Y)
+    {T x y i : Nat} (hT4 : T % 4 = 0) (hx4 : x % 4 = 0) (hy4 : y % 4 = 0) (hx : Y + (x + 8 * i) + 8 ≤ size)
+    (hy : Y + (y + 8 * i) + 8 ≤ size) (hT : T + 8 * i + 8 ≤ size) (h10 : s.gpr .r10 = 0)
     (ha : (s.gpr .r5).toNat ≤ 2 ^ 62) (hb : (s.gpr .r7).toNat ≤ 2 ^ 62) :
     WP isa (.block (linCol T x y i)) s fun t =>
       ((word t.mem base (T + 8 * i)).toNat + 2 ^ 64 * (t.gpr .r9).toNat =
-        (s.gpr .r9).toNat + (s.gpr .r5).toNat * xorV s.mem base (x + 8 * i) (s.gpr .r6) +
-          (s.gpr .r7).toNat * xorV s.mem base (y + 8 * i) (s.gpr .r8) ∧
+        (s.gpr .r9).toNat + (s.gpr .r5).toNat * xorV s.mem base (Y + (x + 8 * i)) (s.gpr .r6) +
+          (s.gpr .r7).toNat * xorV s.mem base (Y + (y + 8 * i)) (s.gpr .r8) ∧
         t.gpr .r10 = 0 ∧ Outside base (T + 8 * i) 8 s.mem t.mem) ∧ Keep [.r0, .r4, .r9, .r10] s t := by
   have hsm := hs.small
   rw [linCol, List.append_assoc, WP.block_append_iff]
   obtain hr9 := (s.gpr .r9).isLt
   obtain z : (s.gpr .r10).toNat = 0 := by rw [h10]; rfl
-  refine WP.mono (linTerm_ok hs h3 (Or.inl ⟨rfl, rfl⟩) (x := x + 8 * i) (by omega) hx (by rw [z]; omega))
+  refine WP.mono (linTerm_ok hs h12 (Or.inl ⟨rfl, rfl⟩) (x := x + 8 * i) (by omega) hx (by rw [z]; omega))
     fun s₁ ⟨⟨e₁, m₁⟩, k₁⟩ => ?_
   rw [z, Nat.mul_zero, Nat.add_zero] at e₁
-  obtain hXl : xorV s.mem base (x + 8 * i) (s.gpr .r6) < 2 ^ 64 := BitVec.isLt _
-  obtain hYl : xorV s.mem base (y + 8 * i) (s.gpr .r8) < 2 ^ 64 := BitVec.isLt _
-  obtain hmX : (s.gpr .r5).toNat * xorV s.mem base (x + 8 * i) (s.gpr .r6) ≤ 2 ^ 62 * (2 ^ 64 - 1) :=
+  obtain hXl : xorV s.mem base (Y + (x + 8 * i)) (s.gpr .r6) < 2 ^ 64 := BitVec.isLt _
+  obtain hYl : xorV s.mem base (Y + (y + 8 * i)) (s.gpr .r8) < 2 ^ 64 := BitVec.isLt _
+  obtain hmX : (s.gpr .r5).toNat * xorV s.mem base (Y + (x + 8 * i)) (s.gpr .r6) ≤ 2 ^ 62 * (2 ^ 64 - 1) :=
     Nat.mul_le_mul ha (by omega)
-  obtain hmY : (s.gpr .r7).toNat * xorV s.mem base (y + 8 * i) (s.gpr .r8) ≤ 2 ^ 62 * (2 ^ 64 - 1) :=
+  obtain hmY : (s.gpr .r7).toNat * xorV s.mem base (Y + (y + 8 * i)) (s.gpr .r8) ≤ 2 ^ 62 * (2 ^ 64 - 1) :=
     Nat.mul_le_mul hb (by omega)
   obtain g7 : s₁.gpr .r7 = s.gpr .r7 := k₁.gpr _ (by decide)
   obtain g8 : s₁.gpr .r8 = s.gpr .r8 := k₁.gpr _ (by decide)
   rw [WP.block_append_iff]
-  refine WP.mono (linTerm_ok (k₁.kp.ws hs) (by rw [k₁.gpr .r3 (by decide), h3]) (Or.inr ⟨rfl, rfl⟩)
+  refine WP.mono (linTerm_ok (k₁.kp.ws hs) (by rw [k₁.gpr .r12 (by decide), h12]) (Or.inr ⟨rfl, rfl⟩)
     (x := y + 8 * i) (by omega) hy (by rw [e₁, g7]; omega)) fun s₂ ⟨⟨e₂, m₂⟩, k₂⟩ => ?_
   refine WP.mono (linOut_ok ((k₁.kp.ws hs).of_wr k₂.wr) (by rw [k₂.gpr .r3 (by decide), k₁.gpr .r3 (by decide), h3])
     (T := T + 8 * i) (by omega) hT) fun t ⟨⟨mt, e9, e10⟩, kt⟩ => ⟨⟨?_, e10, ?_⟩, ?_⟩
   · have hsum : (s₂.gpr .r9).toNat + 2 ^ 64 * (s₂.gpr .r10).toNat =
-        (s.gpr .r9).toNat + (s.gpr .r5).toNat * xorV s.mem base (x + 8 * i) (s.gpr .r6) +
-          (s.gpr .r7).toNat * xorV s.mem base (y + 8 * i) (s.gpr .r8) := by
+        (s.gpr .r9).toNat + (s.gpr .r5).toNat * xorV s.mem base (Y + (x + 8 * i)) (s.gpr .r6) +
+          (s.gpr .r7).toNat * xorV s.mem base (Y + (y + 8 * i)) (s.gpr .r8) := by
       rw [e₂, e₁, g7, g8, m₁]
     rw [mt, Proof.Mont.word_writeW_self, e9, hsum]
-  · rw [mt, m₂, m₁]; exact Proof.Mont.writeW_outside _ _ _ (by omega)
-  · exact (k₁.trans' (k₂.mono (by decide))).trans' (kt.mono (by decide))
-
-/-- The column past the numbers' words: `[T'] + 2^64 r9' = r9 + |w| M + |w'| M'`. -/
-theorem linColTop_ok {s : State} {base : Addr} {size : Nat} (hs : Ws s base size) (h3 : s.gpr .r3 = off base 0)
-    {T k : Nat} (hT4 : T % 4 = 0) (hT : T + 8 * k + 8 ≤ size) (h10 : s.gpr .r10 = 0)
-    (ha : (s.gpr .r5).toNat ≤ 2 ^ 62) (hb : (s.gpr .r7).toNat ≤ 2 ^ 62) :
-    WP isa (.block (linColTop T k)) s fun t =>
-      ((word t.mem base (T + 8 * k)).toNat + 2 ^ 64 * (t.gpr .r9).toNat =
-        (s.gpr .r9).toNat + (s.gpr .r5).toNat * (s.gpr .r6).toNat + (s.gpr .r7).toNat * (s.gpr .r8).toNat ∧
-        t.gpr .r10 = 0 ∧ Outside base (T + 8 * k) 8 s.mem t.mem) ∧ Keep [.r0, .r4, .r9, .r10] s t := by
-  have hsm := hs.small
-  rw [linColTop, List.append_assoc, WP.block_append_iff]
-  obtain hr9 := (s.gpr .r9).isLt
-  obtain z : (s.gpr .r10).toNat = 0 := by rw [h10]; rfl
-  refine WP.mono (linTermTop_ok s (Or.inl ⟨rfl, rfl⟩) (by rw [z]; omega)) fun s₁ ⟨⟨e₁, m₁⟩, k₁⟩ => ?_
-  rw [z, Nat.mul_zero, Nat.add_zero] at e₁
-  obtain hXl := (s.gpr .r6).isLt
-  obtain hYl := (s.gpr .r8).isLt
-  obtain hmX : (s.gpr .r5).toNat * (s.gpr .r6).toNat ≤ 2 ^ 62 * (2 ^ 64 - 1) := Nat.mul_le_mul ha (by omega)
-  obtain hmY : (s.gpr .r7).toNat * (s.gpr .r8).toNat ≤ 2 ^ 62 * (2 ^ 64 - 1) := Nat.mul_le_mul hb (by omega)
-  obtain g7 : s₁.gpr .r7 = s.gpr .r7 := k₁.gpr _ (by decide)
-  obtain g8 : s₁.gpr .r8 = s.gpr .r8 := k₁.gpr _ (by decide)
-  rw [WP.block_append_iff]
-  refine WP.mono (linTermTop_ok s₁ (Or.inr ⟨rfl, rfl⟩) (by rw [e₁, g7]; omega)) fun s₂ ⟨⟨e₂, m₂⟩, k₂⟩ => ?_
-  refine WP.mono (linOut_ok ((k₁.kp.ws hs).of_wr k₂.wr) (by rw [k₂.gpr .r3 (by decide), k₁.gpr .r3 (by decide), h3])
-    (T := T + 8 * k) (by omega) hT) fun t ⟨⟨mt, e9, e10⟩, kt⟩ => ⟨⟨?_, e10, ?_⟩, ?_⟩
-  · rw [mt, Proof.Mont.word_writeW_self, e9, e₂, e₁, g7, g8]
   · rw [mt, m₂, m₁]; exact Proof.Mont.writeW_outside _ _ _ (by omega)
   · exact (k₁.trans' (k₂.mono (by decide))).trans' (kt.mono (by decide))
 
@@ -253,38 +211,40 @@ def xorSum (m : Mem) (base : Addr) (x : Nat) (M : BitVec 64) : Nat → Nat
   | i + 1 => xorSum m base x M i + 2 ^ (64 * i) * xorV m base (x + 8 * i) M
 
 /-- Columns `0 … i - 1`: `[T …] + 2^(64 i) r9' = r9 + |w| (X ⊕ M) + |w'| (Y ⊕ M')`. -/
-theorem linCols_ok {base : Addr} {size T x y : Nat} (hT4 : T % 4 = 0) (hx4 : x % 4 = 0) (hy4 : y % 4 = 0) :
-    ∀ (i : Nat) {s : State}, Ws s base size → s.gpr .r3 = off base 0 → x + 8 * i ≤ size → y + 8 * i ≤ size →
-      T + 8 * i ≤ size → (T + 8 * i ≤ x ∨ x + 8 * i ≤ T) → (T + 8 * i ≤ y ∨ y + 8 * i ≤ T) →
+theorem linCols_ok {base : Addr} {size Y T x y : Nat} (hT4 : T % 4 = 0) (hx4 : x % 4 = 0) (hy4 : y % 4 = 0) :
+    ∀ (i : Nat) {s : State}, Ws s base size → s.gpr .r3 = off base 0 → s.gpr .r12 = off base Y →
+      Y + x + 8 * i ≤ size → Y + y + 8 * i ≤ size →
+      T + 8 * i ≤ size → (T + 8 * i ≤ Y + x ∨ Y + x + 8 * i ≤ T) → (T + 8 * i ≤ Y + y ∨ Y + y + 8 * i ≤ T) →
       s.gpr .r10 = 0 → (s.gpr .r5).toNat ≤ 2 ^ 62 → (s.gpr .r7).toNat ≤ 2 ^ 62 →
       WP isa (.block (linCols T x y i)) s fun t =>
         (wordsVal t.mem base T i + 2 ^ (64 * i) * (t.gpr .r9).toNat =
-          (s.gpr .r9).toNat + (s.gpr .r5).toNat * xorSum s.mem base x (s.gpr .r6) i +
-            (s.gpr .r7).toNat * xorSum s.mem base y (s.gpr .r8) i ∧
+          (s.gpr .r9).toNat + (s.gpr .r5).toNat * xorSum s.mem base (Y + x) (s.gpr .r6) i +
+            (s.gpr .r7).toNat * xorSum s.mem base (Y + y) (s.gpr .r8) i ∧
           t.gpr .r10 = 0 ∧ Outside base T (8 * i) s.mem t.mem) ∧ Keep [.r0, .r4, .r9, .r10] s t
-  | 0, s, _, _, _, _, _, _, _, h10, _, _ => WP.block_nil ⟨⟨by simp [wordsVal, xorSum], h10,
+  | 0, s, _, _, _, _, _, _, _, _, h10, _, _ => WP.block_nil ⟨⟨by simp [wordsVal, xorSum], h10,
       Outside.refl _ _ _ _⟩, Keep.refl _ _⟩
-  | i + 1, s, hs, h3, hx, hy, hT, hTx, hTy, h10, ha, hb => by
+  | i + 1, s, hs, h3, h12, hx, hy, hT, hTx, hTy, h10, ha, hb => by
     have hsm := hs.small
     rw [linCols, WP.block_append_iff]
-    refine WP.mono (linCols_ok hT4 hx4 hy4 i hs h3 (by omega) (by omega) (by omega) (by omega) (by omega)
+    refine WP.mono (linCols_ok hT4 hx4 hy4 i hs h3 h12 (by omega) (by omega) (by omega) (by omega) (by omega)
       h10 ha hb) fun s₁ ⟨⟨e₁, z₁, O₁⟩, k₁⟩ => ?_
     obtain g5 : s₁.gpr .r5 = s.gpr .r5 := k₁.gpr _ (by decide)
     obtain g6 : s₁.gpr .r6 = s.gpr .r6 := k₁.gpr _ (by decide)
     obtain g7 : s₁.gpr .r7 = s.gpr .r7 := k₁.gpr _ (by decide)
     obtain g8 : s₁.gpr .r8 = s.gpr .r8 := k₁.gpr _ (by decide)
-    refine WP.mono (linCol_ok (k₁.kp.ws hs) (by rw [k₁.gpr .r3 (by decide), h3]) (T := T) (x := x) (y := y) (i := i)
+    refine WP.mono (linCol_ok (k₁.kp.ws hs) (by rw [k₁.gpr .r3 (by decide), h3])
+      (Y := Y) (by rw [k₁.gpr .r12 (by decide), h12]) (T := T) (x := x) (y := y) (i := i)
       hT4 hx4 hy4 (by omega) (by omega) (by omega) z₁ (by rw [g5]; exact ha) (by rw [g7]; exact hb))
       fun t ⟨⟨e₂, z₂, O₂⟩, k₂⟩ => ⟨⟨?_, z₂, fun a ha' => by
           rw [O₂ a (by omega), O₁ a (by omega)]⟩, k₁.trans' k₂⟩
-    obtain wx : xorV s₁.mem base (x + 8 * i) (s.gpr .r6) = xorV s.mem base (x + 8 * i) (s.gpr .r6) := by
+    obtain wx : xorV s₁.mem base (Y + (x + 8 * i)) (s.gpr .r6) = xorV s.mem base (Y + (x + 8 * i)) (s.gpr .r6) := by
       simp only [xorV]; rw [O₁.word (by omega) (by omega)]
-    obtain wy : xorV s₁.mem base (y + 8 * i) (s.gpr .r8) = xorV s.mem base (y + 8 * i) (s.gpr .r8) := by
+    obtain wy : xorV s₁.mem base (Y + (y + 8 * i)) (s.gpr .r8) = xorV s.mem base (Y + (y + 8 * i)) (s.gpr .r8) := by
       simp only [xorV]; rw [O₁.word (by omega) (by omega)]
     obtain wT : wordsVal t.mem base T i = wordsVal s₁.mem base T i := O₂.wordsVal (by omega) (by omega)
     rw [g5, g6, g7, g8, wx, wy] at e₂
     rw [Proof.Mont.wordsVal_succ_top, wT, Proof.Mont.pow64_succ]
-    simp only [xorSum]
+    simp only [xorSum, Nat.add_assoc Y]
     generalize 2 ^ (64 * i) = P at *
     generalize (word t.mem base (T + 8 * i)).toNat = W at *
     generalize (s.gpr .r5).toNat = A at *
@@ -351,117 +311,83 @@ theorem side_cong {w : BitVec 64} {X S Q : Nat} (h0 : smask w = 0 → S = X)
 
 /-! ## The combination -/
 
-/-- `[T] = [w] [x] + [w'] [y]` modulo `2^(64 K)` (`k ≤ K ≤ k + 1`), for `|[w]|`, `|[w']| ≤ 2^62`. -/
+/-- `[T] = [w] [x] + [w'] [y]` modulo `2^(64 k)`, for `|[w]|`, `|[w']| ≤ 2^62`, the
+coefficients at `r11` (`W` bytes into the working space) and the numbers at `r12` (`Y`). -/
 theorem linR_ok {s : State} {base : Addr} {size : Nat} (hs : Ws s base size) (h3 : s.gpr .r3 = off base 0)
-    {w w' T x y k K : Nat} (hkK : k ≤ K) (hk' : K ≤ k + 1) (hw4 : w % 4 = 0) (hw'4 : w' % 4 = 0)
-    (hT4 : T % 4 = 0) (hx4 : x % 4 = 0) (hy4 : y % 4 = 0) (hw : w + 8 ≤ size) (hw' : w' + 8 ≤ size)
-    (hx : x + 8 * k ≤ size) (hy : y + 8 * k ≤ size) (hT : T + 8 * K ≤ size)
-    (hTx : T + 8 * K ≤ x ∨ x + 8 * k ≤ T) (hTy : T + 8 * K ≤ y ∨ y + 8 * k ≤ T)
-    (hu : (word s.mem base w).toInt.natAbs ≤ 2 ^ 62) (hv : (word s.mem base w').toInt.natAbs ≤ 2 ^ 62) :
-    WP isa (.block (linR w w' T x y k K)) s fun t =>
-      ((wordsVal t.mem base T K : Int) % ((2 ^ (64 * K) : Nat) : Int) =
-        ((word s.mem base w).toInt * wordsVal s.mem base x k + (word s.mem base w').toInt * wordsVal s.mem base y k) %
-          ((2 ^ (64 * K) : Nat) : Int) ∧ Outside base T (8 * K) s.mem t.mem) ∧
+    {W Y : Nat} (h11 : s.gpr .r11 = off base W) (h12 : s.gpr .r12 = off base Y)
+    {w w' T x y k : Nat} (hw4 : w % 4 = 0) (hw'4 : w' % 4 = 0)
+    (hT4 : T % 4 = 0) (hx4 : x % 4 = 0) (hy4 : y % 4 = 0) (hw : W + w + 8 ≤ size) (hw' : W + w' + 8 ≤ size)
+    (hx : Y + x + 8 * k ≤ size) (hy : Y + y + 8 * k ≤ size) (hT : T + 8 * k ≤ size)
+    (hTx : T + 8 * k ≤ Y + x ∨ Y + x + 8 * k ≤ T) (hTy : T + 8 * k ≤ Y + y ∨ Y + y + 8 * k ≤ T)
+    (hu : (word s.mem base (W + w)).toInt.natAbs ≤ 2 ^ 62) (hv : (word s.mem base (W + w')).toInt.natAbs ≤ 2 ^ 62) :
+    WP isa (.block (linR w w' T x y k)) s fun t =>
+      ((wordsVal t.mem base T k : Int) % ((2 ^ (64 * k) : Nat) : Int) =
+        ((word s.mem base (W + w)).toInt * wordsVal s.mem base (Y + x) k + (word s.mem base (W + w')).toInt * wordsVal s.mem base (Y + y) k) %
+          ((2 ^ (64 * k) : Nat) : Int) ∧ Outside base T (8 * k) s.mem t.mem) ∧
         Keep [.r0, .r4, .r5, .r6, .r7, .r8, .r9, .r10] s t := by
   have hsm := hs.small
-  rw [linR, List.append_assoc, List.append_assoc, List.append_assoc, WP.block_append_iff]
-  refine WP.mono (absMask_ok hs h3 hw4 hw (Or.inl ⟨rfl, rfl⟩)) fun s₁ ⟨⟨a₁, m₁, me₁⟩, k₁⟩ => ?_
+  rw [linR, List.append_assoc, List.append_assoc, WP.block_append_iff]
+  refine WP.mono (absMask_ok hs h11 hw4 hw (Or.inl ⟨rfl, rfl⟩)) fun s₁ ⟨⟨a₁, m₁, me₁⟩, k₁⟩ => ?_
   rw [WP.block_append_iff]
-  refine WP.mono (absMask_ok (k₁.kp.ws hs) (by rw [k₁.gpr .r3 (by decide), h3]) hw'4 hw'
+  refine WP.mono (absMask_ok (k₁.kp.ws hs) (by rw [k₁.gpr .r11 (by decide), h11]) hw'4 hw'
     (Or.inr ⟨rfl, rfl⟩)) fun s₂ ⟨⟨a₂, m₂, me₂⟩, k₂⟩ => ?_
   rw [me₁] at a₂ m₂
-  obtain c₂ : s₂.gpr .r5 = absW (word s.mem base w) := by rw [k₂.gpr _ (by decide), a₁]
-  obtain d₂ : s₂.gpr .r6 = smask (word s.mem base w) := by rw [k₂.gpr _ (by decide), m₁]
+  obtain c₂ : s₂.gpr .r5 = absW (word s.mem base (W + w)) := by rw [k₂.gpr _ (by decide), a₁]
+  obtain d₂ : s₂.gpr .r6 = smask (word s.mem base (W + w)) := by rw [k₂.gpr _ (by decide), m₁]
   obtain mem₂ : s₂.mem = s.mem := by rw [me₂, me₁]
-  obtain bA : (absW (word s.mem base w)).toNat ≤ 2 ^ 62 := by rw [absW_toNat]; exact hu
-  obtain bB : (absW (word s.mem base w')).toNat ≤ 2 ^ 62 := by rw [absW_toNat]; exact hv
+  obtain bA : (absW (word s.mem base (W + w))).toNat ≤ 2 ^ 62 := by rw [absW_toNat]; exact hu
+  obtain bB : (absW (word s.mem base (W + w'))).toNat ≤ 2 ^ 62 := by rw [absW_toNat]; exact hv
   obtain hs₂ : Ws s₂ base size := k₂.kp.ws (k₁.kp.ws hs)
   obtain h3₂ : s₂.gpr .r3 = off base 0 := by rw [k₂.gpr .r3 (by decide), k₁.gpr .r3 (by decide), h3]
   rw [WP.block_append_iff]
   refine WP.mono (linInit_ok s₂ (by rw [d₂]; exact smask_isMask _) (by rw [m₂]; exact smask_isMask _)
     (by rw [c₂]; exact bA) (by rw [a₂]; exact bB)) fun s₃ ⟨⟨e₃, z₃, mem₃⟩, k₃⟩ => ?_
-  obtain c₃ : s₃.gpr .r5 = absW (word s.mem base w) := by rw [k₃.gpr _ (by decide), c₂]
-  obtain d₃ : s₃.gpr .r6 = smask (word s.mem base w) := by rw [k₃.gpr _ (by decide), d₂]
-  obtain b₃ : s₃.gpr .r7 = absW (word s.mem base w') := by rw [k₃.gpr _ (by decide), a₂]
-  obtain f₃ : s₃.gpr .r8 = smask (word s.mem base w') := by rw [k₃.gpr _ (by decide), m₂]
+  obtain c₃ : s₃.gpr .r5 = absW (word s.mem base (W + w)) := by rw [k₃.gpr _ (by decide), c₂]
+  obtain d₃ : s₃.gpr .r6 = smask (word s.mem base (W + w)) := by rw [k₃.gpr _ (by decide), d₂]
+  obtain b₃ : s₃.gpr .r7 = absW (word s.mem base (W + w')) := by rw [k₃.gpr _ (by decide), a₂]
+  obtain f₃ : s₃.gpr .r8 = smask (word s.mem base (W + w')) := by rw [k₃.gpr _ (by decide), m₂]
   rw [c₂, a₂, d₂, m₂] at e₃
-  rw [WP.block_append_iff]
   refine WP.mono (linCols_ok (T := T) (x := x) (y := y) hT4 hx4 hy4 k (k₃.kp.ws hs₂)
-    (by rw [k₃.gpr .r3 (by decide), h3₂]) hx hy (by omega) (by omega) (by omega) z₃ (by rw [c₃]; exact bA)
+    (by rw [k₃.gpr .r3 (by decide), h3₂])
+    (by rw [k₃.gpr .r12 (by decide), k₂.gpr .r12 (by decide), k₁.gpr .r12 (by decide), h12]) hx hy (by omega) (by omega) (by omega) z₃ (by rw [c₃]; exact bA)
     (by rw [b₃]; exact bB)) fun s₄ ⟨⟨e₄, z₄, O₄⟩, k₄⟩ => ?_
   rw [c₃, b₃, d₃, f₃, mem₃, mem₂, e₃] at e₄
-  have zx : smask (word s.mem base w) = 0 →
-      xorSum s.mem base x (smask (word s.mem base w)) k = wordsVal s.mem base x k := fun h => by
-    rw [h]; exact xorSum_zero s.mem base x k
-  have zy : smask (word s.mem base w') = 0 →
-      xorSum s.mem base y (smask (word s.mem base w')) k = wordsVal s.mem base y k := fun h => by
-    rw [h]; exact xorSum_zero s.mem base y k
+  have zx : smask (word s.mem base (W + w)) = 0 →
+      xorSum s.mem base (Y + x) (smask (word s.mem base (W + w))) k = wordsVal s.mem base (Y + x) k := fun h => by
+    rw [h]; exact xorSum_zero s.mem base (Y + x) k
+  have zy : smask (word s.mem base (W + w')) = 0 →
+      xorSum s.mem base (Y + y) (smask (word s.mem base (W + w'))) k = wordsVal s.mem base (Y + y) k := fun h => by
+    rw [h]; exact xorSum_zero s.mem base (Y + y) k
   obtain hallv : (BitVec.allOnes 64 : BitVec 64).toNat = 2 ^ 64 - 1 := BitVec.toNat_allOnes
   -- The result, from the sum and the carry out `R`.
   obtain fin : ∀ {t : State} {R : Nat} (Sx Sy : Nat),
-      wordsVal t.mem base T K + 2 ^ (64 * K) * R =
-        masked (smask (word s.mem base w)) (absW (word s.mem base w)).toNat +
-          masked (smask (word s.mem base w')) (absW (word s.mem base w')).toNat +
-          (absW (word s.mem base w)).toNat * Sx + (absW (word s.mem base w')).toNat * Sy →
-      (smask (word s.mem base w) = 0 → Sx = wordsVal s.mem base x k) →
-      (smask (word s.mem base w) = BitVec.allOnes 64 → Sx + wordsVal s.mem base x k + 1 = 2 ^ (64 * K)) →
-      (smask (word s.mem base w') = 0 → Sy = wordsVal s.mem base y k) →
-      (smask (word s.mem base w') = BitVec.allOnes 64 → Sy + wordsVal s.mem base y k + 1 = 2 ^ (64 * K)) →
-      (wordsVal t.mem base T K : Int) % ((2 ^ (64 * K) : Nat) : Int) =
-        ((word s.mem base w).toInt * wordsVal s.mem base x k + (word s.mem base w').toInt * wordsVal s.mem base y k) %
-          ((2 ^ (64 * K) : Nat) : Int) := by
+      wordsVal t.mem base T k + 2 ^ (64 * k) * R =
+        masked (smask (word s.mem base (W + w))) (absW (word s.mem base (W + w))).toNat +
+          masked (smask (word s.mem base (W + w'))) (absW (word s.mem base (W + w'))).toNat +
+          (absW (word s.mem base (W + w))).toNat * Sx + (absW (word s.mem base (W + w'))).toNat * Sy →
+      (smask (word s.mem base (W + w)) = 0 → Sx = wordsVal s.mem base (Y + x) k) →
+      (smask (word s.mem base (W + w)) = BitVec.allOnes 64 → Sx + wordsVal s.mem base (Y + x) k + 1 = 2 ^ (64 * k)) →
+      (smask (word s.mem base (W + w')) = 0 → Sy = wordsVal s.mem base (Y + y) k) →
+      (smask (word s.mem base (W + w')) = BitVec.allOnes 64 → Sy + wordsVal s.mem base (Y + y) k + 1 = 2 ^ (64 * k)) →
+      (wordsVal t.mem base T k : Int) % ((2 ^ (64 * k) : Nat) : Int) =
+        ((word s.mem base (W + w)).toInt * wordsVal s.mem base (Y + x) k + (word s.mem base (W + w')).toInt * wordsVal s.mem base (Y + y) k) %
+          ((2 ^ (64 * k) : Nat) : Int) := by
     intro t R Sx Sy hsum h0 h1 h0' h1'
     obtain ⟨j₁, e₁⟩ := side_cong h0 h1
     obtain ⟨j₂, e₂⟩ := side_cong h0' h1'
     obtain hI := congrArg (Nat.cast : Nat → Int) hsum
     push_cast at hI e₁ e₂
-    have : (wordsVal t.mem base T K : Int) = (word s.mem base w).toInt * wordsVal s.mem base x k +
-        (word s.mem base w').toInt * wordsVal s.mem base y k + (j₁ + j₂ - R) * ((2 ^ (64 * K) : Nat) : Int) := by
+    have : (wordsVal t.mem base T k : Int) = (word s.mem base (W + w)).toInt * wordsVal s.mem base (Y + x) k +
+        (word s.mem base (W + w')).toInt * wordsVal s.mem base (Y + y) k + (j₁ + j₂ - R) * ((2 ^ (64 * k) : Nat) : Int) := by
       push_cast; linear_combination hI + e₁ + e₂
     rw [this, Int.add_mul_emod_self_right]
   obtain kk : Keep [.r0, .r4, .r5, .r6, .r7, .r8, .r9, .r10] s s₄ :=
     (((k₁.mono (by decide)).trans' (k₂.mono (by decide))).trans' (k₃.mono (by decide))).trans' (k₄.mono (by decide))
-  by_cases hk : k < K
-  · obtain eK : K = k + 1 := by omega
-    simp only [hk, ↓reduceIte]
-    refine WP.mono (linColTop_ok (k₄.kp.ws (k₃.kp.ws hs₂)) (by rw [k₄.gpr .r3 (by decide), k₃.gpr .r3 (by decide), h3₂])
-      (T := T) (k := k) hT4 (by omega) z₄ (by rw [k₄.gpr _ (by decide), c₃]; exact bA)
-      (by rw [k₄.gpr _ (by decide), b₃]; exact bB)) fun t ⟨⟨e₅, _, O₅⟩, k₅⟩ => ⟨⟨?_, ?_⟩, kk.trans' (k₅.mono (by decide))⟩
-    · rw [k₄.gpr .r5 (by decide), k₄.gpr .r6 (by decide), k₄.gpr .r7 (by decide), k₄.gpr .r8 (by decide),
-        c₃, d₃, b₃, f₃] at e₅
-      obtain wT : wordsVal t.mem base T k = wordsVal s₄.mem base T k := O₅.wordsVal (by omega) (by omega)
-      refine fin (R := (t.gpr .r9).toNat)
-        (xorSum s.mem base x (smask (word s.mem base w)) k + 2 ^ (64 * k) * (smask (word s.mem base w)).toNat)
-        (xorSum s.mem base y (smask (word s.mem base w')) k + 2 ^ (64 * k) * (smask (word s.mem base w')).toNat)
-        ?_ ?_ ?_ ?_ ?_
-      · rw [eK, Proof.Mont.wordsVal_succ_top, wT, Proof.Mont.pow64_succ]
-        generalize 2 ^ (64 * k) = P at e₄ e₅ ⊢
-        grind
-      · intro h; rw [zx h, h]; simp
-      · intro h; rw [h, hallv, eK, Proof.Mont.pow64_succ]; have := xorSum_ones s.mem base x k
-        generalize 2 ^ (64 * k) = P at this ⊢
-        rw [Nat.mul_sub, Nat.mul_one]
-        obtain hP : P ≤ P * 2 ^ 64 := Nat.le_mul_of_pos_right _ (by decide)
-        have : 2 ^ 64 * P = P * 2 ^ 64 := Nat.mul_comm _ _
-        omega
-      · intro h; rw [zy h, h]; simp
-      · intro h; rw [h, hallv, eK, Proof.Mont.pow64_succ]; have := xorSum_ones s.mem base y k
-        generalize 2 ^ (64 * k) = P at this ⊢
-        rw [Nat.mul_sub, Nat.mul_one]
-        obtain hP : P ≤ P * 2 ^ 64 := Nat.le_mul_of_pos_right _ (by decide)
-        have : 2 ^ 64 * P = P * 2 ^ 64 := Nat.mul_comm _ _
-        omega
-    · rw [← mem₂, ← mem₃]
-      exact (O₄.mono (le_refl _) (by omega)).trans (O₅.mono (by omega) (by omega))
-  · have eK : K = k := by omega
-    simp only [hk, ↓reduceIte]
-    refine WP.block_nil ⟨⟨?_, ?_⟩, kk⟩
-    · subst eK
-      refine fin (R := (s₄.gpr .r9).toNat) (xorSum s.mem base x (smask (word s.mem base w)) K)
-        (xorSum s.mem base y (smask (word s.mem base w')) K) (by rw [e₄]) zx ?_ zy ?_
-      · intro h; rw [h]; exact xorSum_ones s.mem base x K
-      · intro h; rw [h]; exact xorSum_ones s.mem base y K
-    · rw [← mem₂, ← mem₃, eK]; exact O₄
+  refine ⟨⟨?_, by rw [← mem₂, ← mem₃]; exact O₄⟩, kk⟩
+  refine fin (R := (s₄.gpr .r9).toNat) (xorSum s.mem base (Y + x) (smask (word s.mem base (W + w))) k)
+    (xorSum s.mem base (Y + y) (smask (word s.mem base (W + w'))) k) (by rw [e₄]) zx ?_ zy ?_
+  · intro h; rw [h]; exact xorSum_ones s.mem base (Y + x) k
+  · intro h; rw [h]; exact xorSum_ones s.mem base (Y + y) k
 
 /-! ## The shift by 60 -/
 
@@ -631,16 +557,14 @@ theorem low_high_mod {L A y Q : Nat} (hL : L < A) (hQ : 0 < Q) : L + A * (y % Q)
   conv => rhs; rw [← Nat.mod_add_div y Q, Nat.mul_add, ← Nat.add_assoc, ← Nat.mul_assoc, Nat.add_mul_mod_self_left]
   exact (Nat.mod_eq_of_lt h1).symm
 
-/-- `r5 = k = t₀ m mod 2^64`. -/
+/-- `r5 = k = t₀ [mi] mod 2^64`. -/
 theorem kOf_ok {s : State} {base : Addr} {size : Nat} (hs : Ws s base size) (h3 : s.gpr .r3 = off base 0)
-    (M : Impl.Mont.Mod) {t : Nat} (ht4 : t % 4 = 0) (ht : t + 8 ≤ size) :
-    WP isa (.block (([.load .d .r4 wb t] : List Instr) ++ imm64 .r5 M.minv ++ ([.mul .r5 .r4 .r5] : List Instr))) s
-      fun u =>
-      ((u.gpr .r5).toNat = (word s.mem base t).toNat * M.minv.toNat % 2 ^ 64 ∧ u.mem = s.mem) ∧
+    {t mi : Nat} (ht4 : t % 4 = 0) (hi4 : mi % 4 = 0) (ht : t + 8 ≤ size) (hi : mi + 8 ≤ size) :
+    WP isa (.block [.load .d .r4 wb t, .load .d .r5 wb mi, .mul .r5 .r4 .r5]) s fun u =>
+      ((u.gpr .r5).toNat = (word s.mem base t).toNat * (word s.mem base mi).toNat % 2 ^ 64 ∧ u.mem = s.mem) ∧
         Keep [.r4, .r5] s u := by
   refine WP.keep [.r4, .r5] ?_ rfl
-  wsrun [imm64, ldw (base := base) (size := size), hs, h3, ht4, ht, exec_lis, exec_ori, exec_oris, movImm64_eq,
-    BitVec.toNat_mul]
+  wsrun [ldw (base := base) (size := size), hs, h3, ht4, ht, hi4, hi, BitVec.toNat_mul]
 
 /-- Word `n + 1` of `[t]`: word `n`'s sign; and `r7 = 0`. -/
 theorem sextTop_ok {s : State} {base : Addr} {size : Nat} (hs : Ws s base size) (h3 : s.gpr .r3 = off base 0)
@@ -692,32 +616,33 @@ theorem carry2_ok {s : State} {base : Addr} {size : Nat} (hs : Ws s base size) (
   · exact (O0.mono (le_refl _) (by omega)).trans ((Proof.Mont.writeW_outside (d := d + 8) _ _ _ (by omega)).mono
       (by omega) (by omega))
 
-/-- `[dst] = mredRaw p m T` (`n + 1` words, signed), for `[t]` (`n + 1` words) holding `T`,
-`|T| ≤ 2^63 p`. -/
+/-- `[t + 8] = mredRaw p m T` (`n + 1` words, signed), for `[t]` (`n + 1` words) holding `T`,
+`|T| ≤ 2^63 p`, and `[mi] = m`. -/
 theorem mredS_ok {s : State} {base : Addr} {size : Nat} (hs : Ws s base size) (h3 : s.gpr .r3 = off base 0)
-    {M : Impl.Mont.Mod} {p : Nat} (hM : Proof.Mont.ModOkW M size p s.mem base) {dst t : Nat}
-    (hd4 : dst % 4 = 0) (ht4 : t % 4 = 0) (hm4 : M.mo % 4 = 0)
-    (ht : t + 8 * (M.n + 2) ≤ size) (hd : dst + 8 * (M.n + 1) ≤ size)
+    {M : Impl.Mont.Mod} {p : Nat} (hM : Proof.Mont.ModOkW M size p s.mem base) {mi t : Nat}
+    (hmi : word s.mem base mi = M.minv)
+    (hi4 : mi % 4 = 0) (ht4 : t % 4 = 0) (hm4 : M.mo % 4 = 0)
+    (ht : t + 8 * (M.n + 2) ≤ size) (hi : mi + 8 ≤ size)
     (htm : t + 8 * (M.n + 2) ≤ M.mo ∨ M.mo + 8 * M.n ≤ t)
-    (hdt : dst + 8 * (M.n + 1) ≤ t ∨ t + 8 * (M.n + 2) ≤ dst)
     {T : Int} (hT : |T| ≤ 2 ^ 63 * p)
     (hW : (wordsVal s.mem base t (M.n + 1) : Int) % ((2 ^ (64 * (M.n + 1)) : Nat) : Int) =
       T % ((2 ^ (64 * (M.n + 1)) : Nat) : Int)) :
-    WP isa (.block (mredS M dst t)) s fun u =>
-      ((wordsVal u.mem base dst (M.n + 1) : Int) % ((2 ^ (64 * (M.n + 1)) : Nat) : Int) =
+    WP isa (.block (mredS M.n M.mo mi t)) s fun u =>
+      ((wordsVal u.mem base (t + 8) (M.n + 1) : Int) % ((2 ^ (64 * (M.n + 1)) : Nat) : Int) =
         Divstep.mredRaw p M.minv.toNat T % ((2 ^ (64 * (M.n + 1)) : Nat) : Int) ∧
-        VG.Proof.Weierstrass.Unch base [(t, 8 * (M.n + 2)), (dst, 8 * (M.n + 1))] s.mem u.mem) ∧
+        Outside base t (8 * (M.n + 2)) s.mem u.mem) ∧
         Keep [.r0, .r4, .r5, .r6, .r7] s u := by
   have hsm := hs.small
   have hP : wordsVal s.mem base M.mo M.n = p := hM.val
   have hmo := hM.mo
-  rw [show mredS M dst t = ([.load .d .r4 wb t] ++ imm64 .r5 M.minv ++ [.mul .r5 .r4 .r5]) ++
+  rw [show mredS M.n M.mo mi t = [.load .d .r4 wb t, .load .d .r5 wb mi, .mul .r5 .r4 .r5] ++
       (([.load .d .r4 wb (t + 8 * M.n)] ++ maskOf .r0 .r4 .r6 ++ [.store .d .r0 wb (t + 8 * (M.n + 1)), .li .r7 0]) ++
-      (memRowW t M.mo M.n ++ ([.load .d .r4 wb (t + 8 * M.n), .addc .r4 .r4 .r7, .store .d .r4 wb (t + 8 * M.n),
-        .load .d .r4 wb (t + 8 * M.n + 8), .addze .r4 .r4, .store .d .r4 wb (t + 8 * M.n + 8)] ++
-      copy (M.n + 1) dst (t + 8)))) by simp only [mredS, List.append_assoc]; rfl]
+      (memRowW t M.mo M.n ++ [.load .d .r4 wb (t + 8 * M.n), .addc .r4 .r4 .r7, .store .d .r4 wb (t + 8 * M.n),
+        .load .d .r4 wb (t + 8 * M.n + 8), .addze .r4 .r4, .store .d .r4 wb (t + 8 * M.n + 8)]))
+      by simp only [mredS, List.append_assoc]; rfl]
   rw [WP.block_append_iff]
-  refine WP.mono (kOf_ok hs h3 M (t := t) ht4 (by omega)) fun s₁ ⟨⟨x₁, mem₁⟩, k₁⟩ => ?_
+  refine WP.mono (kOf_ok hs h3 (t := t) (mi := mi) ht4 hi4 (by omega) hi) fun s₁ ⟨⟨x₁, mem₁⟩, k₁⟩ => ?_
+  rw [hmi] at x₁
   obtain hs₁ : Ws s₁ base size := k₁.kp.ws hs
   obtain h3₁ : s₁.gpr .r3 = off base 0 := by rw [k₁.gpr .r3 (by decide), h3]
   rw [WP.block_append_iff]
@@ -729,19 +654,13 @@ theorem mredS_ok {s : State} {base : Addr} {size : Nat} (hs : Ws s base size) (h
     fun s₃ ⟨⟨e₃, O₃⟩, k₃⟩ => ?_
   obtain hs₃ : Ws s₃ base size := k₃.kp.ws hs₂
   obtain h3₃ : s₃.gpr .r3 = off base 0 := by rw [k₃.gpr .r3 (by decide), h3₂]
-  rw [WP.block_append_iff]
-  refine WP.mono (carry2_ok hs₃ h3₃ (d := t + 8 * M.n) (by omega) (by omega)) fun s₄ ⟨⟨e₄, O₄⟩, k₄⟩ => ?_
-  obtain hs₄ : Ws s₄ base size := k₄.kp.ws hs₃
-  obtain h3₄ : s₄.gpr .r3 = off base 0 := by rw [k₄.gpr .r3 (by decide), h3₃]
-  refine WP.mono (copy_ok (M.n + 1) hs₄ h3₄ (o := dst) (a := t + 8) hd4 (by omega) hd (by omega) (by omega))
-    fun u ⟨eu, ku, Ou⟩ => ⟨⟨?_, ?_⟩, ?_⟩
+  refine WP.mono (carry2_ok hs₃ h3₃ (d := t + 8 * M.n) (by omega) (by omega)) fun s₄ ⟨⟨e₄, O₄⟩, k₄⟩ => ⟨⟨?_, ?_⟩, ?_⟩
   rotate_left
   · rw [mem₁] at O₂
     intro x hx
-    simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq] at hx
-    rw [Ou x (by omega), O₄ x (by omega), O₃ x (by omega), O₂ x (by omega)]
-  · exact ((((k₁.mono (by decide)).trans' (k₂.mono (by decide))).trans' (k₃.mono (by decide))).trans'
-      (k₄.mono (by decide))).trans' (ku.keep.mono (by decide))
+    rw [O₄ x (by omega), O₃ x (by omega), O₂ x (by omega)]
+  · exact ((k₁.mono (by decide)).trans' (k₂.mono (by decide))).trans' ((k₃.mono (by decide)).trans'
+      (k₄.mono (by decide)))
   -- The arithmetic.
   obtain hp0 : 0 < p := by
     have := hM.inv
@@ -785,7 +704,7 @@ theorem mredS_ok {s : State} {base : Addr} {size : Nat} (hs : Ws s base size) (h
     (t := T) (W := wordsVal s.mem base t (M.n + 1)) (k := (s₁.gpr .r5).toNat)
     (E := wordsVal s₄.mem base t (M.n + 2)) (R := wordsVal s₄.mem base (t + 8) (M.n + 1))
     rfl rfl (Nat.two_pow_pos _) hp0 hpA hM.inv hT hW1 (by rw [← pow64_succR]; exact hW) hk hE hR
-  rw [eu, pow64_succR]
+  rw [pow64_succR]
   exact key
 
 /-! ## Into `[0, m)`: carry chains under a mask -/
@@ -1107,6 +1026,109 @@ theorem normC_ok {s : State} {base : Addr} {size : Nat} (hs : Ws s base size) (h
       Nat.mod_eq_of_lt hR₃] at h
     exact h.symm
   rw [hlow, key]
+
+/-! ## The negation under a mask -/
+
+/-- `([mo] or [x]) - ([x] or 0)` over `i + 1` words, by the mask `r6`:
+`[x'] + 2^(64 (i+1)) CA + ([x] or 0) = ([mo] or [x]) + 2^(64 (i+1))`. -/
+theorem cnegW_ok {base : Addr} {size x mo : Nat} (hx4 : x % 4 = 0) (hm4 : mo % 4 = 0) :
+    ∀ (i : Nat) {s : State}, Ws s base size → s.gpr .r3 = off base 0 → x + 8 * (i + 1) ≤ size →
+      mo + 8 * (i + 1) ≤ size → (x + 8 * (i + 1) ≤ mo ∨ mo + 8 * (i + 1) ≤ x) → IsMask (s.gpr .r6) →
+      WP isa (.block (cneg x mo (i + 1))) s fun u =>
+        (wordsVal u.mem base x (i + 1) + 2 ^ (64 * (i + 1)) * u.ca.toNat +
+            (if s.gpr .r6 = BitVec.allOnes 64 then wordsVal s.mem base x (i + 1) else 0) =
+          (if s.gpr .r6 = BitVec.allOnes 64 then wordsVal s.mem base mo (i + 1) else wordsVal s.mem base x (i + 1)) +
+            2 ^ (64 * (i + 1)) ∧
+          Outside base x (8 * (i + 1)) s.mem u.mem) ∧ Keep [.r4, .r5] s u := by
+  have ca : ∀ v : Nat, v < 2 ^ 65 →
+      v % 18446744073709551616 + 18446744073709551616 * (decide (18446744073709551616 ≤ v)).toNat = v := by
+    intro v hv; have := (ca_split (v := v) hv).1; simpa only [Nat.reducePow] using this
+  -- A word, with the borrow in.
+  have step : ∀ (i : Nat) {s : State}, Ws s base size → s.gpr .r3 = off base 0 → x + 8 * i + 8 ≤ size →
+      mo + 8 * i + 8 ≤ size → IsMask (s.gpr .r6) →
+      WP isa (.block [.load .d .r4 wb (x + 8 * i), .load .d .r5 wb (mo + 8 * i),
+        .logic .xor .r5 .r5 .r4, .logic .and .r5 .r5 .r6, .logic .xor .r5 .r5 .r4, .logic .and .r4 .r4 .r6,
+        if i = 0 then .subc .r4 .r5 .r4 else .sube .r4 .r5 .r4, .store .d .r4 wb (x + 8 * i)]) s fun u =>
+        ((word u.mem base (x + 8 * i)).toNat + 2 ^ 64 * u.ca.toNat +
+            (if s.gpr .r6 = BitVec.allOnes 64 then (word s.mem base (x + 8 * i)).toNat else 0) + 1 =
+          (if s.gpr .r6 = BitVec.allOnes 64 then (word s.mem base (mo + 8 * i)).toNat
+            else (word s.mem base (x + 8 * i)).toNat) + 2 ^ 64 + (if i = 0 then 1 else s.ca.toNat) ∧
+          u.mem = s.mem.writeW (off base (x + 8 * i)) (u.gpr .r4)) ∧ Keep [.r4, .r5] s u := by
+    intro i s hs h3 hx hm hmask
+    have hc := Bool.toNat_le s.ca
+    -- The terms of the difference, by the mask.
+    obtain ⟨A, hA⟩ : ∃ A, ((word s.mem base (mo + 8 * i) ^^^ word s.mem base (x + 8 * i)) &&& s.gpr .r6) ^^^
+        word s.mem base (x + 8 * i) = A := ⟨_, rfl⟩
+    obtain ⟨B, hB⟩ : ∃ B, word s.mem base (x + 8 * i) &&& s.gpr .r6 = B := ⟨_, rfl⟩
+    have eA : A.toNat = if s.gpr .r6 = BitVec.allOnes 64 then (word s.mem base (mo + 8 * i)).toNat
+        else (word s.mem base (x + 8 * i)).toNat := by
+      rcases hmask with h6 | h6 <;> rw [← hA, h6]
+      · simp
+      · rw [BitVec.and_allOnes, BitVec.xor_assoc, BitVec.xor_self, BitVec.xor_zero]; rfl
+    have eB : B.toNat = if s.gpr .r6 = BitVec.allOnes 64 then (word s.mem base (x + 8 * i)).toNat else 0 := by
+      rcases hmask with h6 | h6 <;> rw [← hB, h6]
+      · simp
+      · rw [BitVec.and_allOnes]; rfl
+    rw [← eA, ← eB]
+    have lA := A.isLt
+    have lB := B.isLt
+    clear eA eB
+    refine WP.keep [.r4, .r5] ?_ (by by_cases h : i = 0 <;> simp [h] <;> rfl)
+    have a1 : (x + 8 * i) % 4 = 0 := by omega
+    have a2 : (mo + 8 * i) % 4 = 0 := by omega
+    by_cases hi : i = 0
+    · subst hi
+      simp only [↓reduceIte, Nat.mul_zero, Nat.add_zero] at hx hm hA hB ⊢
+      wsrun [ldw (base := base) (size := size), stw (base := base) (size := size), hs, h3, hx4, hm4, hx, hm, hA, hB,
+        RegUpd.gpr_writeCarry, RegUpd.ca_writeCarry, RegUpd.ca_write, RegUpd.mem_writeCarry, exec_subc,
+        exec_logic, Proof.Mont.word_writeW_self, BitVec.toNat_ofNat]
+      by_cases hq : 18446744073709551615 ≤ A.toNat + (18446744073709551616 - 1 - B.toNat) <;>
+        simp only [hq, decide_true, decide_false, Bool.toNat_true, Bool.toNat_false] <;> omega
+    · simp only [hi, ↓reduceIte]
+      wsrun [ldw (base := base) (size := size), stw (base := base) (size := size), hs, h3, a1, a2, hx, hm, hA, hB,
+        RegUpd.gpr_writeCarry, RegUpd.ca_writeCarry, RegUpd.ca_write, RegUpd.mem_writeCarry, exec_sube,
+        exec_logic, Proof.Mont.word_writeW_self, BitVec.toNat_ofNat]
+      have := ca (A.toNat + (18446744073709551616 - 1 - B.toNat) + s.ca.toNat) (by omega)
+      omega
+  intro i
+  induction i with
+  | zero =>
+    intro s hs h3 hx hm _ hmask
+    have hsm := hs.small
+    rw [cneg, cneg, List.nil_append]
+    refine WP.mono (step 0 hs h3 (by omega) (by omega) hmask) fun u ⟨⟨e, mu⟩, k⟩ => ⟨⟨?_, ?_⟩, k⟩
+    · simp only [Nat.mul_zero, Nat.add_zero, ↓reduceIte] at e
+      simp only [wordsVal, Nat.mul_zero, Nat.add_zero]
+      omega
+    · rw [mu]; exact Proof.Mont.writeW_outside _ _ _ (by omega)
+  | succ i ih =>
+    intro s hs h3 hx hm hsep hmask
+    have hsm := hs.small
+    rw [cneg, WP.block_append_iff]
+    refine WP.mono (ih hs h3 (by omega) (by omega) (by omega) hmask) fun s₁ ⟨⟨e₁, O₁⟩, k₁⟩ => ?_
+    obtain g6 : s₁.gpr .r6 = s.gpr .r6 := k₁.gpr _ (by decide)
+    refine WP.mono (step (i + 1) (k₁.kp.ws hs) (by rw [k₁.gpr .r3 (by decide), h3]) (by omega) (by omega)
+      (by rw [g6]; exact hmask)) fun u ⟨⟨e₂, m₂⟩, k₂⟩ => ⟨⟨?_, ?_⟩, k₁.trans' k₂⟩
+    · simp only [Nat.add_one_ne_zero, ↓reduceIte] at e₂
+      obtain w1 : word s₁.mem base (x + 8 * (i + 1)) = word s.mem base (x + 8 * (i + 1)) := O₁.word (by omega) (by omega)
+      obtain w2 : word s₁.mem base (mo + 8 * (i + 1)) = word s.mem base (mo + 8 * (i + 1)) :=
+        O₁.word (by omega) (by omega)
+      rw [w1, w2, g6] at e₂
+      have Ou : Outside base (x + 8 * (i + 1)) 8 s₁.mem u.mem := by
+        rw [m₂]; exact Proof.Mont.writeW_outside _ _ _ (by omega)
+      rw [Proof.Mont.wordsVal_succ_top, Ou.wordsVal (by omega) (by omega), Proof.Mont.wordsVal_succ_top s.mem base x,
+        Proof.Mont.wordsVal_succ_top s.mem base mo, Proof.Mont.pow64_succ]
+      generalize (word s.mem base (mo + 8 * (i + 1))).toNat = Mw at e₂ ⊢
+      generalize (word u.mem base (x + 8 * (i + 1))).toNat = Uw at e₂ ⊢
+      generalize s₁.ca.toNat = c at e₁ e₂ ⊢
+      generalize u.ca.toNat = c' at e₂ ⊢
+      generalize (word s.mem base (x + 8 * (i + 1))).toNat = Xw at e₂ ⊢
+      have h := congrArg (fun z => 2 ^ (64 * (i + 1)) * z) e₂
+      beta_reduce at h
+      split at e₁ <;> rename_i hq <;> simp only [hq, ↓reduceIte] at h ⊢ <;> ring_nf at h e₁ ⊢ <;> omega
+    · rw [m₂]
+      exact (O₁.mono (o' := x) (n' := 8 * (i + 1 + 1)) (le_refl _) (by omega)).trans
+        ((Proof.Mont.writeW_outside (d := x + 8 * (i + 1)) _ _ _ (by omega)).mono (by omega) (by omega))
 
 /-! ## Batches of `60` divsteps
 

@@ -72,3 +72,15 @@ pub(crate) mod vg_brainpoolp512r1_mul_mod_p;
 #[rustfmt::skip]
 #[path = "internal/vg_brainpoolp512r1_sub_mod_p.rs"]
 pub(crate) mod vg_brainpoolp512r1_sub_mod_p;
+
+#[rustfmt::skip]
+#[path = "internal/vg_ec8_inv.rs"]
+pub(crate) mod vg_ec8_inv;
+
+#[rustfmt::skip]
+#[path = "internal/vg_ec8_inv_lin.rs"]
+pub(crate) mod vg_ec8_inv_lin;
+
+#[rustfmt::skip]
+#[path = "internal/vg_ec8_inv_mred.rs"]
+pub(crate) mod vg_ec8_inv_mred;
