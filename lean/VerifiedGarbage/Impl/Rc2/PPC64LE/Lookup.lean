@@ -72,7 +72,7 @@ def vscan (base rp : Reg) (eight two : Bool) : List Instr :=
     .logic .or .r11 .r11 .r12] else [.lsr .d .r11 .r11 56])
 
 /-- `r11 := schedule[q / 2]`, the 16-bit entry at byte offset `q` of the
-schedule at `r3`, through the chunk pointer `r5`. -/
-def keyLookup : Prog isa := .block (vscan .r3 .r5 false true)
+schedule at `r3`, through the chunk pointer `r11`. -/
+def keyLookup : Prog isa := .block (vscan .r3 .r11 false true)
 
 end VG.Impl.Rc2.PPC64LE

@@ -60,15 +60,16 @@ open VG VG.PPC64LE VG.Impl.Rc2.PPC64LE
 def Holds (v : Spec.Rc2.State) (s : State) : Prop :=
   ∀ i < 4, s.gpr (wordReg i) = (v.getD i 0).setWidth 64
 
-/-- What the rounds need: the schedule at `r3`, `T`, readable a doubleword at
-a time. -/
-structure KeyEnv (T : Addr) (s : State) : Prop where
+/-- What a round needs: the schedule at `r3`, `T`, readable a doubleword at
+a time, and `r5` at its row `w`. -/
+structure KeyEnv (T : Addr) (w : Nat) (s : State) : Prop where
   r3 : s.gpr .r3 = T
+  r5 : s.gpr .r5 = T + BitVec.ofNat 64 (8 * w)
   rd : ∀ o n, o + n ≤ 128 → InRegions (s.rd ++ s.wr) (T + BitVec.ofNat 64 o) n
 
-theorem KeyEnv.keep {T : Addr} {s t : State} (E : KeyEnv T s) {rs : List Reg} (h : Keep rs s t)
-    (h3 : Reg.r3 ∉ rs) : KeyEnv T t :=
-  ⟨by rw [h.gpr h3]; exact E.r3, fun o n hn => by rw [h.2.1, h.2.2]; exact E.rd o n hn⟩
+theorem KeyEnv.keep {T : Addr} {w : Nat} {s t : State} (E : KeyEnv T w s) {rs : List Reg} (h : Keep rs s t)
+    (h3 : Reg.r3 ∉ rs) (h5 : Reg.r5 ∉ rs) : KeyEnv T w t :=
+  ⟨by rw [h.gpr h3]; exact E.r3, by rw [h.gpr h5]; exact E.r5, fun o n hn => by rw [h.2.1, h.2.2]; exact E.rd o n hn⟩
 
 /-! ## Words in 64-bit registers -/
 
@@ -141,25 +142,30 @@ theorem rot16 (y : BitVec 16) {s : Nat} (h1 : 1 ≤ s) (h2 : s < 16) :
 
 /-! ## The steps, for any registers -/
 
-theorem loadKey_run (u : State) {T : Addr} (E : KeyEnv T u) {j : Nat} (hj : j < 64) :
-    WP isa (.block (loadKey j)) u fun t =>
-      (t.gpr .r12).setWidth 16 = (Spec.Rc2.scheduleAt u.mem T).getD j 0 ∧ t.mem = u.mem ∧
+theorem loadKey_run (u : State) {T : Addr} {w : Nat} (E : KeyEnv T w u) {i : Nat} (hw : w < 16) (hi : i < 4) :
+    WP isa (.block (loadKey i)) u fun t =>
+      (t.gpr .r12).setWidth 16 = (Spec.Rc2.scheduleAt u.mem T).getD (4 * w + i) 0 ∧ t.mem = u.mem ∧
         Keep [.r12] u t := by
-  refine WP.mono (WP.keep (c := .block (loadKey j)) [.r12] (Q := fun t =>
-      (t.gpr .r12).setWidth 16 = (Spec.Rc2.scheduleAt u.mem T).getD j 0 ∧ t.mem = u.mem) ?_
+  refine WP.mono (WP.keep (c := .block (loadKey i)) [.r12] (Q := fun t =>
+      (t.gpr .r12).setWidth 16 = (Spec.Rc2.scheduleAt u.mem T).getD (4 * w + i) 0 ∧ t.mem = u.mem) ?_
     (by unfold loadKey; split <;> rfl) rfl)
     fun t ⟨⟨a, b⟩, c⟩ => ⟨a, b, c⟩
+  have hj : 4 * w + i < 64 := by omega_using [hw, hi]
   unfold loadKey
   split
-  · rrun [E.r3, E.rd (2 * j) 4 (by omega_arith), show 2 * j < 32768 by omega_using [hj]]
-    rw [BitVec.setWidth_setWidth_of_le _ (by decide)]
-    have := key_word u.mem T (o := 2 * j) (k := 0) (j := j) (by decide) hj (by omega_using [])
+  · have h := E.rd (8 * w + 2 * i) 4 (by omega_arith)
+    rw [← Offset.add_add] at h
+    rrun [E.r5, h, show 2 * i < 32768 by omega_using [hi]]
+    rw [BitVec.setWidth_setWidth_of_le _ (by decide), Offset.add_add]
+    have := key_word u.mem T (o := 8 * w + 2 * i) (k := 0) (j := 4 * w + i) (by decide) hj (by omega_using [])
     rwa [Nat.mul_zero, BitVec.ushiftRight_zero] at this
-  · have : j = 63 := by omega_arith
+  · have : i = 3 := by omega_arith
     subst this
-    rrun [E.r3, E.rd 124 4 (by decide)]
-    rw [BitVec.setWidth_setWidth_of_le _ (by decide), lo32_ext]
-    exact key_word u.mem T (o := 124) (k := 2) (j := 63) (by decide) (by decide) (by decide)
+    have h := E.rd (8 * w + 4) 4 (by omega_using [hw])
+    rw [← Offset.add_add] at h
+    rrun [E.r5, h]
+    rw [BitVec.setWidth_setWidth_of_le _ (by decide), lo32_ext, Offset.add_add]
+    exact key_word u.mem T (o := 8 * w + 4) (k := 2) (j := 4 * w + 3) (by decide) hj (by omega_using [])
 
 end VG.Proof.Rc2.PPC64LE
 
@@ -273,12 +279,12 @@ theorem keep_others {u t : State} {i : Nat} (hi : i < 4) (k : Keep [.r0, .r10, .
   simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at h1 ⊢
   exact ⟨h1.1, h1.2.2.2.2.1, h1.2.2.2.2.2.1, h1.2.2.2.2.2.2, h2⟩
 
-theorem mix_run {T : Addr} (u : State) (E : KeyEnv T u) {v : Spec.Rc2.State} (H : Holds v u) {j i : Nat}
-    (hj : j < 64) (hi : i < 4) :
-    WP isa (.block (mix j i)) u fun t =>
-      Holds (Spec.Rc2.mix (Spec.Rc2.scheduleAt u.mem T) j i v) t ∧ t.mem = u.mem ∧
+theorem mix_run {T : Addr} {w : Nat} (u : State) (E : KeyEnv T w u) {v : Spec.Rc2.State} (H : Holds v u) {i : Nat}
+    (hw : w < 16) (hi : i < 4) :
+    WP isa (.block (mix i)) u fun t =>
+      Holds (Spec.Rc2.mix (Spec.Rc2.scheduleAt u.mem T) (4 * w + i) i v) t ∧ t.mem = u.mem ∧
         Keep [.r0, .r10, .r11, .r12, wordReg i] u t := by
-  have e : mix j i = andInputs i ++ (loadKey j ++ (addInputs (wordReg i) ++
+  have e : mix i = andInputs i ++ (loadKey i ++ (addInputs (wordReg i) ++
       rotate16 (wordReg i) (Spec.Rc2.rotation i))) := by
     simp only [mix, mixInputs, andInputs, List.append_assoc, List.cons_append, List.nil_append]
   have o := wordReg_other i hi
@@ -286,14 +292,14 @@ theorem mix_run {T : Addr} (u : State) (E : KeyEnv T u) {v : Spec.Rc2.State} (H 
   rw [e, WP.block_append_iff]
   refine WP.mono (andInputs_run u hi) fun t₁ ⟨a₁, b₁, m₁, k₁⟩ => ?_
   rw [WP.block_append_iff]
-  refine WP.mono (loadKey_run t₁ (E.keep k₁ (by decide)) hj) fun t₂ ⟨a₂, m₂, k₂⟩ => ?_
+  refine WP.mono (loadKey_run t₁ (E.keep k₁ (by decide) (by decide)) hw hi) fun t₂ ⟨a₂, m₂, k₂⟩ => ?_
   have x2 : t₂.gpr (wordReg i) = u.gpr (wordReg i) := by
     rw [k₂.gpr (by simp; exact Ne.symm o.2.2.2.2.2.2 |> fun h => by simpa using o.2.2.2.2.2.2),
       k₁.gpr (by simp; exact ⟨o.2.2.2.2.1, o.2.2.2.2.2.1⟩)]
   have r10 : t₂.gpr .r10 = t₁.gpr .r10 := k₂.gpr (by decide)
   have r11 : t₂.gpr .r11 = t₁.gpr .r11 := k₂.gpr (by decide)
   have hs := rotation_bounds i hi
-  refine WP.mono (addRot_run t₂ hi hs (y := v.getD i 0 + (Spec.Rc2.scheduleAt u.mem T).getD j 0 +
+  refine WP.mono (addRot_run t₂ hi hs (y := v.getD i 0 + (Spec.Rc2.scheduleAt u.mem T).getD (4 * w + i) 0 +
     (v.getD ((i + 3) % 4) 0 &&& v.getD ((i + 2) % 4) 0) + (~~~(v.getD ((i + 3) % 4) 0) &&& v.getD ((i + 1) % 4) 0))
     (by rw [x2, r10, r11, a₁, b₁, H i hi, H.nb i 3, H.nb i 2, H.nb i 1]
         exact mix_val _ _ _ _ _ _ (by rw [a₂, m₁])))
@@ -328,13 +334,13 @@ theorem sub_run (u : State) {i : Nat} (hi : i < 4) {y : BitVec 16}
     rrun
     exact hy
 
-theorem reverseMix_run {T : Addr} (u : State) (E : KeyEnv T u) {v : Spec.Rc2.State} (H : Holds v u)
-    {j i : Nat} (hj : j < 64) (hi : i < 4) :
-    WP isa (.block (reverseMix j i)) u fun t =>
-      Holds (Spec.Rc2.reverseMix (Spec.Rc2.scheduleAt u.mem T) j i v) t ∧ t.mem = u.mem ∧
+theorem reverseMix_run {T : Addr} {w : Nat} (u : State) (E : KeyEnv T w u) {v : Spec.Rc2.State} (H : Holds v u)
+    {i : Nat} (hw : w < 16) (hi : i < 4) :
+    WP isa (.block (reverseMix i)) u fun t =>
+      Holds (Spec.Rc2.reverseMix (Spec.Rc2.scheduleAt u.mem T) (4 * w + i) i v) t ∧ t.mem = u.mem ∧
         Keep [.r0, .r10, .r11, .r12, wordReg i] u t := by
   have hs := rotation_bounds i hi
-  have e : reverseMix j i = rotate16 (wordReg i) (16 - Spec.Rc2.rotation i) ++ (andInputs i ++ (loadKey j ++
+  have e : reverseMix i = rotate16 (wordReg i) (16 - Spec.Rc2.rotation i) ++ (andInputs i ++ (loadKey i ++
       subInputs (wordReg i))) := by
     simp only [reverseMix, mixInputs, andInputs, List.append_assoc, List.cons_append, List.nil_append]
   rw [e, WP.block_append_iff]
@@ -355,13 +361,15 @@ theorem reverseMix_run {T : Addr} (u : State) (E : KeyEnv T u) {v : Spec.Rc2.Sta
   simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at o
   have n3 : Reg.r3 ∉ [Reg.r0, wordReg i] := by
     simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]; exact ⟨by decide, Ne.symm o.2.1⟩
-  refine WP.mono (loadKey_run t₁ ((E.keep k₀ n3).keep k₁ (by decide)) hj) fun t₂ ⟨a₂, m₂, k₂⟩ => ?_
+  have n5 : Reg.r5 ∉ [Reg.r0, wordReg i] := by
+    simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]; exact ⟨by decide, Ne.symm o.2.2.2.1⟩
+  refine WP.mono (loadKey_run t₁ ((E.keep k₀ n3 n5).keep k₁ (by decide) (by decide)) hw hi) fun t₂ ⟨a₂, m₂, k₂⟩ => ?_
   have x2 : t₂.gpr (wordReg i) = t₀.gpr (wordReg i) := by
     rw [k₂.gpr (by simpa using o.2.2.2.2.2.2), k₁.gpr (by simp; exact ⟨o.2.2.2.2.1, o.2.2.2.2.2.1⟩)]
   have r10 : t₂.gpr .r10 = t₁.gpr .r10 := k₂.gpr (by decide)
   have r11 : t₂.gpr .r11 = t₁.gpr .r11 := k₂.gpr (by decide)
   refine WP.mono (sub_run t₂ hi (y := (v.getD i 0).rotateRight (Spec.Rc2.rotation i) -
-    (Spec.Rc2.scheduleAt u.mem T).getD j 0 - (v.getD ((i + 3) % 4) 0 &&& v.getD ((i + 2) % 4) 0) -
+    (Spec.Rc2.scheduleAt u.mem T).getD (4 * w + i) 0 - (v.getD ((i + 3) % 4) 0 &&& v.getD ((i + 2) % 4) 0) -
     (~~~(v.getD ((i + 3) % 4) 0) &&& v.getD ((i + 1) % 4) 0))
     (by rw [x2, r10, r11, a₁, b₁, a₀, H₀ 3 (by omega_using []), H₀ 2 (by omega_using []),
           H₀ 1 (by omega_using []), rotateLeft_reverse _ _ hs.1 hs.2]
@@ -389,15 +397,6 @@ def mashSpec (d : Spec.Rc2.Direction) (k : Spec.Rc2.Schedule) (i : Nat) (v : Spe
   | .encrypt => Spec.Rc2.mash k i v
   | .decrypt => Spec.Rc2.reverseMash k i v
 
-theorem keep_others' {u t : State} {i : Nat} (hi : i < 4)
-    (k : Keep [.r0, .r5, .r10, .r11, .r12, wordReg i] u t) :
-    ∀ i' < 4, i' ≠ i → t.gpr (wordReg i') = u.gpr (wordReg i') := fun i' hi' hne => by
-  refine k.gpr ?_
-  have h1 := wordReg_other i' hi'
-  have h2 := wordReg_ne i' hi' i hi hne
-  simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at h1 ⊢
-  exact ⟨h1.1, h1.2.2.2.1, h1.2.2.2.2.1, h1.2.2.2.2.2.1, h1.2.2.2.2.2.2, h2⟩
-
 theorem mashIndex_run (u : State) {i : Nat} (hi : i < 4) :
     WP isa (.block (mashIndex i)) u fun t =>
       t.gpr .r10 = (u.gpr (wordReg (i + 3)) <<< 58) >>> 57 ∧ t.mem = u.mem ∧ Keep [.r10] u t := by
@@ -419,11 +418,11 @@ theorem adjust_run (u : State) (sub : Bool) {i : Nat} (hi : i < 4) :
   rcases (by omega_using [hi] : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3) with rfl | rfl | rfl | rfl <;> cases sub <;>
     (unfold adjust mask; rrun [wordReg_0, wordReg_1, wordReg_2, wordReg_3])
 
-theorem mash_run {T : Addr} (u : State) (E : KeyEnv T u) {v : Spec.Rc2.State} (H : Holds v u)
+theorem mash_run {T : Addr} {row : Nat} (u : State) (E : KeyEnv T row u) {v : Spec.Rc2.State} (H : Holds v u)
     (d : Spec.Rc2.Direction) {i : Nat} (hi : i < 4) :
     WP isa (mash d i) u fun t =>
       Holds (mashSpec d (Spec.Rc2.scheduleAt u.mem T) i v) t ∧ t.mem = u.mem ∧
-        Keep [.r0, .r5, .r10, .r11, .r12, wordReg i] u t := by
+        Keep [.r0, .r10, .r11, .r12, wordReg i] u t := by
   have o := wordReg_other i hi
   simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at o
   unfold mash
@@ -444,7 +443,7 @@ theorem mash_run {T : Addr} (u : State) (E : KeyEnv T u) {v : Spec.Rc2.State} (H
     rw [k₂.gpr (by simp [o]), k₁.gpr (by simp [o])]
     exact H i hi
   have K : (Spec.Rc2.scheduleAt t₁.mem T) = Spec.Rc2.scheduleAt u.mem T := by rw [m₁]
-  have hk := keep_others' hi (((k₁.trans k₂).trans k₃).mono (by simp))
+  have hk := keep_others hi (((k₁.trans k₂).trans k₃).mono (by simp))
   rw [K] at a₂
   cases d
   · show Holds (Spec.Rc2.mash _ i v) t₃
@@ -567,49 +566,50 @@ namespace VG.Proof.Rc2.PPC64LE
 
 open VG VG.PPC64LE VG.Impl.Rc2.PPC64LE
 
-/-- The registers the rounds write. -/
-abbrev roundRegs : List Reg := [.r0, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12]
+/-- The registers the rounds write, but for `r5`. -/
+abbrev roundRegs : List Reg := [.r0, .r6, .r7, .r8, .r9, .r10, .r11, .r12]
 
-/-- `c` maps the words to `g` of them, on memory `m` with the schedule at `T`. -/
-def RunsTo (T : Addr) (m : Mem) (c : Prog isa) (g : Spec.Rc2.State → Spec.Rc2.State) : Prop :=
-  ∀ u, KeyEnv T u → u.mem = m → ∀ v, Holds v u →
+/-- `c` maps the words to `g` of them, on memory `m` with the schedule at `T`,
+in the round of row `w`. -/
+def RunsTo (T : Addr) (m : Mem) (w : Nat) (c : Prog isa) (g : Spec.Rc2.State → Spec.Rc2.State) : Prop :=
+  ∀ u, KeyEnv T w u → u.mem = m → ∀ v, Holds v u →
     WP isa c u fun t => Holds (g v) t ∧ t.mem = m ∧ Keep roundRegs u t
 
 theorem roundRegs_append : ∀ r ∈ roundRegs ++ roundRegs, r ∈ roundRegs := fun r h => by
   rcases List.mem_append.1 h with h | h <;> exact h
 
-theorem RunsTo.of_eq {T : Addr} {m : Mem} {c : Prog isa} {g g' : Spec.Rc2.State → Spec.Rc2.State}
-    (h : RunsTo T m c g) (e : ∀ v, g v = g' v) : RunsTo T m c g' := fun u E hm v H =>
+theorem RunsTo.of_eq {T : Addr} {m : Mem} {w : Nat} {c : Prog isa} {g g' : Spec.Rc2.State → Spec.Rc2.State}
+    (h : RunsTo T m w c g) (e : ∀ v, g v = g' v) : RunsTo T m w c g' := fun u E hm v H =>
   WP.mono (h u E hm v H) fun _ ⟨a, b, c⟩ => ⟨e v ▸ a, b, c⟩
 
-theorem RunsTo.nil {T : Addr} {m : Mem} : RunsTo T m (.block []) id := fun _ _ hm _ H =>
+theorem RunsTo.nil {T : Addr} {m : Mem} {w : Nat} : RunsTo T m w (.block []) id := fun _ _ hm _ H =>
   WP.block_nil ⟨H, hm, Keep.refl _ _⟩
 
-theorem RunsTo.seq {T : Addr} {m : Mem} {c₁ c₂ : Prog isa} {g₁ g₂ : Spec.Rc2.State → Spec.Rc2.State}
-    (h₁ : RunsTo T m c₁ g₁) (h₂ : RunsTo T m c₂ g₂) : RunsTo T m (.seq c₁ c₂) (fun v => g₂ (g₁ v)) :=
+theorem RunsTo.seq {T : Addr} {m : Mem} {w : Nat} {c₁ c₂ : Prog isa} {g₁ g₂ : Spec.Rc2.State → Spec.Rc2.State}
+    (h₁ : RunsTo T m w c₁ g₁) (h₂ : RunsTo T m w c₂ g₂) : RunsTo T m w (.seq c₁ c₂) (fun v => g₂ (g₁ v)) :=
   fun u E hm v H => WP.seq <| WP.mono (h₁ u E hm v H) fun t ⟨a, b, k⟩ =>
-    WP.mono (h₂ t (E.keep k (by decide)) b _ a) fun t' ⟨a', b', k'⟩ =>
+    WP.mono (h₂ t (E.keep k (by decide) (by decide)) b _ a) fun t' ⟨a', b', k'⟩ =>
       ⟨a', b', (k.trans k').mono roundRegs_append⟩
 
-theorem RunsTo.append {T : Addr} {m : Mem} {l₁ l₂ : List Instr} {g₁ g₂ : Spec.Rc2.State → Spec.Rc2.State}
-    (h₁ : RunsTo T m (.block l₁) g₁) (h₂ : RunsTo T m (.block l₂) g₂) :
-    RunsTo T m (.block (l₁ ++ l₂)) (fun v => g₂ (g₁ v)) := fun u E hm v H => by
+theorem RunsTo.append {T : Addr} {m : Mem} {w : Nat} {l₁ l₂ : List Instr} {g₁ g₂ : Spec.Rc2.State → Spec.Rc2.State}
+    (h₁ : RunsTo T m w (.block l₁) g₁) (h₂ : RunsTo T m w (.block l₂) g₂) :
+    RunsTo T m w (.block (l₁ ++ l₂)) (fun v => g₂ (g₁ v)) := fun u E hm v H => by
   rw [WP.block_append_iff]
   exact WP.mono (h₁ u E hm v H) fun t ⟨a, b, k⟩ =>
-    WP.mono (h₂ t (E.keep k (by decide)) b _ a) fun t' ⟨a', b', k'⟩ =>
+    WP.mono (h₂ t (E.keep k (by decide) (by decide)) b _ a) fun t' ⟨a', b', k'⟩ =>
       ⟨a', b', (k.trans k').mono roundRegs_append⟩
 
-theorem RunsTo.foldr {T : Addr} {m : Mem} (f : Nat → Prog isa) (g : Nat → Spec.Rc2.State → Spec.Rc2.State)
-    (l : List Nat) (h : ∀ i ∈ l, RunsTo T m (f i) (g i)) :
-    RunsTo T m (l.foldr (fun i rest => .seq (f i) rest) (.block [])) (fun v => l.foldl (fun v i => g i v) v) := by
+theorem RunsTo.foldr {T : Addr} {m : Mem} {w : Nat} (f : Nat → Prog isa) (g : Nat → Spec.Rc2.State → Spec.Rc2.State)
+    (l : List Nat) (h : ∀ i ∈ l, RunsTo T m w (f i) (g i)) :
+    RunsTo T m w (l.foldr (fun i rest => .seq (f i) rest) (.block [])) (fun v => l.foldl (fun v i => g i v) v) := by
   induction l with
   | nil => exact RunsTo.nil
   | cons i l ih =>
     exact (RunsTo.seq (h i (by simp)) (ih fun j hj => h j (List.mem_cons_of_mem _ hj))).of_eq fun _ => rfl
 
-theorem RunsTo.flatMap {T : Addr} {m : Mem} (f : Nat → List Instr) (g : Nat → Spec.Rc2.State → Spec.Rc2.State)
-    (l : List Nat) (h : ∀ i ∈ l, RunsTo T m (.block (f i)) (g i)) :
-    RunsTo T m (.block (l.flatMap f)) (fun v => l.foldl (fun v i => g i v) v) := by
+theorem RunsTo.flatMap {T : Addr} {m : Mem} {w : Nat} (f : Nat → List Instr) (g : Nat → Spec.Rc2.State → Spec.Rc2.State)
+    (l : List Nat) (h : ∀ i ∈ l, RunsTo T m w (.block (f i)) (g i)) :
+    RunsTo T m w (.block (l.flatMap f)) (fun v => l.foldl (fun v i => g i v) v) := by
   induction l with
   | nil => exact RunsTo.nil
   | cons i l ih =>
@@ -617,19 +617,18 @@ theorem RunsTo.flatMap {T : Addr} {m : Mem} (f : Nat → List Instr) (g : Nat �
     exact (RunsTo.append (h i (by simp)) (ih fun j hj => h j (List.mem_cons_of_mem _ hj))).of_eq fun _ => rfl
 
 theorem mix_regs : ∀ i < 4, ∀ r ∈ [Reg.r0, .r10, .r11, .r12, wordReg i], r ∈ roundRegs := by decide
-theorem mash_regs : ∀ i < 4, ∀ r ∈ [Reg.r0, .r5, .r10, .r11, .r12, wordReg i], r ∈ roundRegs := by decide
 
-theorem mix_runsTo {T : Addr} {m : Mem} {j i : Nat} (hj : j < 64) (hi : i < 4) :
-    RunsTo T m (.block (mix j i)) (Spec.Rc2.mix (Spec.Rc2.scheduleAt m T) j i) := fun u E hm _ H =>
-  WP.mono (mix_run u E H hj hi) fun _ ⟨a, b, k⟩ => ⟨hm ▸ a, b.trans hm, k.mono (mix_regs i hi)⟩
+theorem mix_runsTo {T : Addr} {m : Mem} {w : Nat} {i : Nat} (hw : w < 16) (hi : i < 4) :
+    RunsTo T m w (.block (mix i)) (Spec.Rc2.mix (Spec.Rc2.scheduleAt m T) (4 * w + i) i) := fun u E hm _ H =>
+  WP.mono (mix_run u E H hw hi) fun _ ⟨a, b, k⟩ => ⟨hm ▸ a, b.trans hm, k.mono (mix_regs i hi)⟩
 
-theorem reverseMix_runsTo {T : Addr} {m : Mem} {j i : Nat} (hj : j < 64) (hi : i < 4) :
-    RunsTo T m (.block (reverseMix j i)) (Spec.Rc2.reverseMix (Spec.Rc2.scheduleAt m T) j i) := fun u E hm _ H =>
-  WP.mono (reverseMix_run u E H hj hi) fun _ ⟨a, b, k⟩ => ⟨hm ▸ a, b.trans hm, k.mono (mix_regs i hi)⟩
+theorem reverseMix_runsTo {T : Addr} {m : Mem} {w : Nat} {i : Nat} (hw : w < 16) (hi : i < 4) :
+    RunsTo T m w (.block (reverseMix i)) (Spec.Rc2.reverseMix (Spec.Rc2.scheduleAt m T) (4 * w + i) i) := fun u E hm _ H =>
+  WP.mono (reverseMix_run u E H hw hi) fun _ ⟨a, b, k⟩ => ⟨hm ▸ a, b.trans hm, k.mono (mix_regs i hi)⟩
 
-theorem mash_runsTo {T : Addr} {m : Mem} (d : Spec.Rc2.Direction) {i : Nat} (hi : i < 4) :
-    RunsTo T m (mash d i) (mashSpec d (Spec.Rc2.scheduleAt m T) i) := fun u E hm _ H =>
-  WP.mono (mash_run u E H d hi) fun _ ⟨a, b, k⟩ => ⟨hm ▸ a, b.trans hm, k.mono (mash_regs i hi)⟩
+theorem mash_runsTo {T : Addr} {m : Mem} {w : Nat} (d : Spec.Rc2.Direction) {i : Nat} (hi : i < 4) :
+    RunsTo T m w (mash d i) (mashSpec d (Spec.Rc2.scheduleAt m T) i) := fun u E hm _ H =>
+  WP.mono (mash_run u E H d hi) fun _ ⟨a, b, k⟩ => ⟨hm ▸ a, b.trans hm, k.mono (mix_regs i hi)⟩
 
 def mixRoundSpec (d : Spec.Rc2.Direction) (k : Spec.Rc2.Schedule) (j : Nat) (v : Spec.Rc2.State) :
     Spec.Rc2.State :=
@@ -646,41 +645,141 @@ def roundSpec (d : Spec.Rc2.Direction) (k : Spec.Rc2.Schedule) (j : Nat) (v : Sp
     Spec.Rc2.State :=
   if j = 4 ∨ j = 10 then mashRoundSpec d k (mixRoundSpec d k j v) else mixRoundSpec d k j v
 
+/-- The row of round `j`. -/
+def rowOf (d : Spec.Rc2.Direction) (j : Nat) : Nat :=
+  match d with
+  | .encrypt => j
+  | .decrypt => 15 - j
+
+theorem rowOf_lt (d : Spec.Rc2.Direction) {j : Nat} (hj : j < 16) : rowOf d j < 16 := by
+  cases d <;> simp only [rowOf] <;> omega_using [hj]
+
 theorem mixRound_runsTo {T : Addr} {m : Mem} (d : Spec.Rc2.Direction) {j : Nat} (hj : j < 16) :
-    RunsTo T m (.block (mixRound d j)) (mixRoundSpec d (Spec.Rc2.scheduleAt m T) j) := by
+    RunsTo T m (rowOf d j) (.block (mixRound d)) (mixRoundSpec d (Spec.Rc2.scheduleAt m T) j) := by
+  have hw := rowOf_lt d hj
   cases d with
   | encrypt =>
-    refine (RunsTo.flatMap (fun i => mix (4 * j + i) i)
+    refine (RunsTo.flatMap mix
       (fun i => Spec.Rc2.mix (Spec.Rc2.scheduleAt m T) (4 * j + i) i) (List.range 4) fun i hi => ?_).of_eq fun _ => rfl
-    have := List.mem_range.1 hi
-    exact mix_runsTo (by omega_using [hj, this]) this
+    exact mix_runsTo hw (List.mem_range.1 hi)
   | decrypt =>
-    refine (RunsTo.flatMap (fun i => reverseMix (4 * (15 - j) + i) i)
+    refine (RunsTo.flatMap reverseMix
       (fun i => Spec.Rc2.reverseMix (Spec.Rc2.scheduleAt m T) (4 * (15 - j) + i) i) [3, 2, 1, 0]
       fun i hi => ?_).of_eq fun _ => rfl
     have : i < 4 := by simp only [List.mem_cons, List.not_mem_nil, or_false] at hi; omega_using [hi]
-    exact reverseMix_runsTo (by omega_using [this]) this
+    exact reverseMix_runsTo hw this
 
 theorem order_lt (d : Spec.Rc2.Direction) : ∀ i ∈ order d, i < 4 := by cases d <;> decide
 
-theorem mashRound_runsTo {T : Addr} {m : Mem} (d : Spec.Rc2.Direction) :
-    RunsTo T m (mashRound d) (mashRoundSpec d (Spec.Rc2.scheduleAt m T)) :=
+theorem mashRound_runsTo {T : Addr} {m : Mem} {w : Nat} (d : Spec.Rc2.Direction) :
+    RunsTo T m w (mashRound d) (mashRoundSpec d (Spec.Rc2.scheduleAt m T)) :=
   (RunsTo.foldr _ _ _ fun i hi => mash_runsTo d (order_lt d i hi)).of_eq fun _ => by cases d <;> rfl
 
-theorem round_runsTo {T : Addr} {m : Mem} (d : Spec.Rc2.Direction) {j : Nat} (hj : j < 16) :
-    RunsTo T m (round d j) (roundSpec d (Spec.Rc2.scheduleAt m T) j) := by
-  unfold round
-  by_cases h : j = 4 ∨ j = 10
-  · rw [ite_eq_left h]
-    exact (RunsTo.seq (mixRound_runsTo d hj) (mashRound_runsTo d)).of_eq fun v => by
-      simp only [roundSpec, ite_eq_left h]
-  · rw [ite_eq_right h]
-    exact (RunsTo.seq (mixRound_runsTo d hj) RunsTo.nil).of_eq fun v => by
-      simp only [roundSpec, ite_eq_right h, id]
+/-- The test of the row's offset `x`. -/
+def mashVal (d : Spec.Rc2.Direction) (x : BitVec 64) : BitVec 64 :=
+  (x - BitVec.ofNat 64 (mashRows d).2) * (x - BitVec.ofNat 64 (mashRows d).1)
 
-theorem rounds_runsTo {T : Addr} {m : Mem} (d : Spec.Rc2.Direction) :
-    RunsTo T m (rounds d) (fun v => (List.range 16).foldl (fun v j => roundSpec d (Spec.Rc2.scheduleAt m T) j v) v) :=
-  RunsTo.foldr _ _ _ fun _ hj => round_runsTo d (List.mem_range.1 hj)
+theorem mashVal_zero (d : Spec.Rc2.Direction) :
+    ∀ j < 16, (mashVal d (BitVec.ofNat 64 (8 * rowOf d j)) == 0#64) = decide (j = 4 ∨ j = 10) := by
+  cases d <;> decide
+
+theorem offset_sub (T x : BitVec 64) : T + x - T = x := by
+  rw [BitVec.add_comm, BitVec.add_sub_cancel]
+
+theorem mashTest_run {T : Addr} {w : Nat} (d : Spec.Rc2.Direction) (u : State) (E : KeyEnv T w u) :
+    WP isa (.block (mashTest d)) u fun t =>
+      t.gpr .r11 = mashVal d (BitVec.ofNat 64 (8 * w)) ∧ t.mem = u.mem ∧ Keep [.r11, .r12] u t := by
+  refine WP.mono (WP.keep [.r11, .r12] (c := .block (mashTest d)) (Q := fun t =>
+      t.gpr .r11 = mashVal d (BitVec.ofNat 64 (8 * w)) ∧ t.mem = u.mem) ?_ (by cases d <;> rfl) rfl)
+    fun t ⟨⟨a, b⟩, c⟩ => ⟨a, b, c⟩
+  cases d <;> (unfold mashTest mashVal mashRows; rrun [E.r3, E.r5, offset_sub])
+
+/-- The last round's row, as `nextRow` subtracts it. -/
+def lastOff : Spec.Rc2.Direction → Nat
+  | .encrypt => 120
+  | .decrypt => 0
+
+theorem nextRow_val (d : Spec.Rc2.Direction) :
+    ∀ j < 16, (BitVec.ofNat 64 (8 * rowOf d j) - BitVec.ofNat 64 (lastOff d) != 0#64) = !decide (j + 1 = 16) := by
+  cases d <;> decide
+
+theorem nextRow_run {T : Addr} (d : Spec.Rc2.Direction) (u : State) {j : Nat} (E : KeyEnv T (rowOf d j) u) :
+    WP isa (.block (nextRow d)) u fun t =>
+      t.gpr .r11 = BitVec.ofNat 64 (8 * rowOf d j) - BitVec.ofNat 64 (lastOff d) ∧
+      (j + 1 < 16 → t.gpr .r5 = T + BitVec.ofNat 64 (8 * rowOf d (j + 1))) ∧ t.mem = u.mem ∧
+        Keep [.r11, .r5] u t := by
+  refine WP.mono (WP.keep [.r11, .r5] (c := .block (nextRow d)) (Q := fun t =>
+      t.gpr .r11 = BitVec.ofNat 64 (8 * rowOf d j) - BitVec.ofNat 64 (lastOff d) ∧
+      (j + 1 < 16 → t.gpr .r5 = T + BitVec.ofNat 64 (8 * rowOf d (j + 1))) ∧ t.mem = u.mem) ?_
+      (by cases d <;> rfl) rfl)
+    fun t ⟨⟨a, b, c⟩, k⟩ => ⟨a, b, c, k⟩
+  cases d with
+  | encrypt =>
+    unfold nextRow lastOff
+    rrun [E.r3, E.r5, offset_sub]
+    intro _
+    rw [show (8#64 : BitVec 64) = BitVec.ofNat 64 8 from rfl, Offset.add_add]
+    rfl
+  | decrypt =>
+    unfold nextRow lastOff
+    rrun [E.r3, E.r5, offset_sub]
+    refine ⟨(BitVec.sub_zero _).symm, fun hj => ?_⟩
+    rw [show 8 * rowOf .decrypt j = 8 * rowOf .decrypt (j + 1) + 8 by simp only [rowOf]; omega_using [hj],
+      ← Offset.add_add]
+    exact BitVec.add_sub_cancel _ _
+
+/-- Before round `j`, from the state `s₀` before the first. -/
+structure RoundsInv (d : Spec.Rc2.Direction) (T : Addr) (v : Spec.Rc2.State) (s₀ : State) (j : Nat) (t : State) :
+    Prop where
+  r3 : t.gpr .r3 = T
+  r5 : j < 16 → t.gpr .r5 = T + BitVec.ofNat 64 (8 * rowOf d j)
+  holds : Holds ((List.range j).foldl (fun v j => roundSpec d (Spec.Rc2.scheduleAt s₀.mem T) j v) v) t
+  mem : t.mem = s₀.mem
+  keep : Keep (.r5 :: roundRegs) s₀ t
+
+theorem holds_keep {v : Spec.Rc2.State} {u t : State} (H : Holds v u) {rs : List Reg} (k : Keep rs u t)
+    (h : ∀ i < 4, wordReg i ∉ rs) : Holds v t := fun i hi => by rw [k.gpr (h i hi)]; exact H i hi
+
+theorem rounds_run {T : Addr} (d : Spec.Rc2.Direction) (u : State) (E : KeyEnv T (rowOf d 0) u)
+    {v : Spec.Rc2.State} (H : Holds v u) :
+    WP isa (rounds d) u (RoundsInv d T v u 16) := by
+  refine countLoop (round d) .r11 (RoundsInv d T v u) 16 (fun j hj t I => ?_) 0 (by decide) u
+    ⟨E.r3, fun _ => E.r5, H, rfl, Keep.refl _ _⟩
+  have Et : KeyEnv T (rowOf d j) t := ⟨I.r3, I.r5 hj, fun o n h => by rw [I.keep.2.1, I.keep.2.2]; exact E.rd o n h⟩
+  have key : ∀ {m : Mem}, m = u.mem → Spec.Rc2.scheduleAt m T = Spec.Rc2.scheduleAt u.mem T := fun h => by rw [h]
+  unfold round
+  apply WP.seq
+  rw [WP.block_append_iff]
+  refine WP.mono (mixRound_runsTo d hj t Et rfl _ I.holds) fun t₁ ⟨H₁, m₁, k₁⟩ => ?_
+  have E₁ := Et.keep k₁ (by decide) (by decide)
+  refine WP.mono (mashTest_run d t₁ E₁) fun t₂ ⟨z₂, m₂, k₂⟩ => ?_
+  have E₂ := E₁.keep k₂ (by decide) (by decide)
+  have H₂ := holds_keep H₁ k₂ (by decide)
+  have k₀₂ := (I.keep.trans k₁).trans k₂
+  have hm₂ : t₂.mem = u.mem := m₂.trans (m₁.trans I.mem)
+  apply WP.seq
+  have hz : isa.eval (.zero .d .r11) t₂ = some (decide (j = 4 ∨ j = 10)) := by
+    rw [eval_zero, z₂, mashVal_zero d j hj]
+  have h3 : WP isa (.ite (.zero .d .r11) (mashRound d) (.block [])) t₂ fun t₃ =>
+      Holds ((List.range (j + 1)).foldl (fun v j => roundSpec d (Spec.Rc2.scheduleAt u.mem T) j v) v) t₃ ∧
+        t₃.mem = t₂.mem ∧ Keep roundRegs t₂ t₃ := by
+    simp only [List.range_succ, List.foldl_append, List.foldl_cons, List.foldl_nil]
+    refine WP.ite _ hz (fun h => ?_) (fun h => ?_)
+    · refine WP.mono (mashRound_runsTo d t₂ E₂ rfl _ H₂) fun t₃ ⟨a, b, c⟩ => ⟨?_, b, c⟩
+      rw [key I.mem, key hm₂] at a
+      rw [roundSpec, ite_eq_left (of_decide_eq_true h)]
+      exact a
+    · refine WP.block_nil ⟨?_, rfl, Keep.refl _ _⟩
+      rw [key I.mem] at H₂
+      rw [roundSpec, ite_eq_right (of_decide_eq_false h)]
+      exact H₂
+  refine WP.mono h3 fun t₃ ⟨H₃, m₃, k₃⟩ => ?_
+  have E₃ := E₂.keep k₃ (by decide) (by decide)
+  refine WP.mono (nextRow_run d t₃ E₃) fun t₄ ⟨z₄, r₄, m₄, k₄⟩ => ?_
+  refine ⟨⟨(E₃.r3 ▸ k₄.gpr (by decide)), r₄, holds_keep H₃ k₄ (by decide), m₄.trans (m₃.trans hm₂),
+    ((k₀₂.trans k₃).trans k₄).mono (by decide)⟩, ?_⟩
+  rw [z₄]
+  exact nextRow_val d j hj
 
 def cipher (d : Spec.Rc2.Direction) (k : Spec.Rc2.Schedule) (b : Spec.Rc2.Block) : Spec.Rc2.Block :=
   match d with
@@ -720,12 +819,22 @@ theorem block_wp (d : Spec.Rc2.Direction) (s : State) (hs : (blockC d).pre s) :
   obtain ⟨hrd, hwr⟩ := hs
   unfold blockCode
   apply WP.seq
+  rw [WP.block_append_iff]
   refine WP.mono (blockLoad_run s (by rw [hwr]; exact ⟨_, by simp, Region.contains_self _ _⟩))
-    fun t₁ ⟨H₁, m₁, k₁⟩ => ?_
+    fun t₀ ⟨H₀, m₀, k₀⟩ => ?_
+  have h1 : WP isa (.block (firstRow d)) t₀ fun t =>
+      (t.gpr .r5 = s.gpr .r3 + BitVec.ofNat 64 (8 * rowOf d 0) ∧ t.mem = t₀.mem) ∧ Keep [.r5] t₀ t :=
+    WP.keep [.r5] (by
+      have h3 : t₀.gpr .r3 = s.gpr .r3 := k₀.gpr (by decide)
+      cases d <;> (unfold firstRow; rrun [h3, rowOf])) (by cases d <;> rfl) rfl
+  refine WP.mono h1 fun t₁ ⟨⟨r₁, m₁'⟩, k₁'⟩ => ?_
+  have H₁ := holds_keep H₀ k₁' (by decide)
+  have m₁ : t₁.mem = s.mem := m₁'.trans m₀
+  have k₁ := k₀.trans k₁'
   apply WP.seq
-  have E : KeyEnv (s.gpr .r3) t₁ := ⟨k₁.gpr (by decide), fun o n hn => by
+  have E : KeyEnv (s.gpr .r3) (rowOf d 0) t₁ := ⟨k₁.gpr (by decide), r₁, fun o n hn => by
     rw [k₁.2.1, k₁.2.2, hrd]; exact ⟨_, by simp, Offset.contains_base _ hn (by omega_using [hn])⟩⟩
-  refine WP.mono (rounds_runsTo d t₁ E rfl _ H₁) fun t₂ ⟨H₂, m₂, k₂⟩ => ?_
+  refine WP.mono (rounds_run d t₁ E H₁) fun t₂ ⟨_, _, H₂, m₂, k₂⟩ => ?_
   have p4 : t₂.gpr .r4 = s.gpr .r4 := by rw [k₂.gpr (by decide), k₁.gpr (by decide)]
   refine WP.mono (blockStore_run t₂ H₂ (by rw [p4, k₂.2.2, k₁.2.2, hwr]; exact ⟨_, by simp, Region.contains_self _ _⟩))
     fun t₃ ⟨m₃, _⟩ => ?_
