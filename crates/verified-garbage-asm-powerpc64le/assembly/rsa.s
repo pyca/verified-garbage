@@ -27,12 +27,12 @@ vg_rsa_public_precompute:
 	add %r8, %r5, %r4
 	add %r9, %r8, %r4
 	rldicr %r11, %r11, 1, 62
-	addi %r14, %r10, 0
+	addi %r15, %r10, 0
 	rldicl %r17, %r11, 63, 1
 	li %r0, 0
 20:
-	std %r0, 0(%r14)
-	addi %r14, %r14, 8
+	std %r0, 0(%r15)
+	addi %r15, %r15, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
 	bne %cr0, 20b
@@ -419,27 +419,11 @@ vg_rsa_private_precompute:
 	ld %r6, 16(%r23)
 	addi %r10, %r10, 0
 	add %r10, %r10, %r29
-	addi %r14, %r10, 0
-	rldicl %r17, %r11, 63, 1
-	li %r0, 0
-22:
-	std %r0, 0(%r14)
-	addi %r14, %r14, 8
-	addi %r17, %r17, -1
-	cmpldi %cr0, %r17, 0
-	bne %cr0, 22b
-	add %r15, %r10, %r6
-	addi %r15, %r15, -1
+	mflr %r14
+	addi %r15, %r11, 0
 	addi %r16, %r12, 0
-	addi %r17, %r6, 0
-23:
-	lbz %r0, 0(%r16)
-	stb %r0, 0(%r15)
-	addi %r16, %r16, 1
-	addi %r15, %r15, -1
-	addi %r17, %r17, -1
-	cmpldi %cr0, %r17, 0
-	bne %cr0, 23b
+	bl {vg_bignum_load}
+	mtlr %r14
 	add %r14, %r10, %r29
 	addi %r14, %r14, -16
 	li %r0, 0
@@ -452,27 +436,11 @@ vg_rsa_private_precompute:
 	add %r10, %r10, %r29
 	add %r10, %r10, %r29
 	add %r10, %r10, %r29
-	addi %r14, %r10, 0
-	rldicl %r17, %r11, 63, 1
-	li %r0, 0
-24:
-	std %r0, 0(%r14)
-	addi %r14, %r14, 8
-	addi %r17, %r17, -1
-	cmpldi %cr0, %r17, 0
-	bne %cr0, 24b
-	add %r15, %r10, %r6
-	addi %r15, %r15, -1
+	mflr %r14
+	addi %r15, %r11, 0
 	addi %r16, %r12, 0
-	addi %r17, %r6, 0
-25:
-	lbz %r0, 0(%r16)
-	stb %r0, 0(%r15)
-	addi %r16, %r16, 1
-	addi %r15, %r15, -1
-	addi %r17, %r17, -1
-	cmpldi %cr0, %r17, 0
-	bne %cr0, 25b
+	bl {vg_bignum_load}
+	mtlr %r14
 	add %r14, %r10, %r29
 	addi %r14, %r14, -16
 	li %r0, 0
@@ -486,27 +454,11 @@ vg_rsa_private_precompute:
 	add %r10, %r10, %r29
 	add %r10, %r10, %r29
 	add %r10, %r10, %r29
-	addi %r14, %r10, 0
-	rldicl %r17, %r11, 63, 1
-	li %r0, 0
-26:
-	std %r0, 0(%r14)
-	addi %r14, %r14, 8
-	addi %r17, %r17, -1
-	cmpldi %cr0, %r17, 0
-	bne %cr0, 26b
-	add %r15, %r10, %r6
-	addi %r15, %r15, -1
+	mflr %r14
+	addi %r15, %r11, 0
 	addi %r16, %r12, 0
-	addi %r17, %r6, 0
-27:
-	lbz %r0, 0(%r16)
-	stb %r0, 0(%r15)
-	addi %r16, %r16, 1
-	addi %r15, %r15, -1
-	addi %r17, %r17, -1
-	cmpldi %cr0, %r17, 0
-	bne %cr0, 27b
+	bl {vg_bignum_load}
+	mtlr %r14
 	add %r14, %r10, %r29
 	addi %r14, %r14, -16
 	li %r0, 0
@@ -521,27 +473,11 @@ vg_rsa_private_precompute:
 	add %r10, %r10, %r29
 	add %r10, %r10, %r29
 	add %r10, %r10, %r29
-	addi %r14, %r10, 0
-	rldicl %r17, %r11, 63, 1
-	li %r0, 0
-28:
-	std %r0, 0(%r14)
-	addi %r14, %r14, 8
-	addi %r17, %r17, -1
-	cmpldi %cr0, %r17, 0
-	bne %cr0, 28b
-	add %r15, %r10, %r6
-	addi %r15, %r15, -1
+	mflr %r14
+	addi %r15, %r11, 0
 	addi %r16, %r12, 0
-	addi %r17, %r6, 0
-29:
-	lbz %r0, 0(%r16)
-	stb %r0, 0(%r15)
-	addi %r16, %r16, 1
-	addi %r15, %r15, -1
-	addi %r17, %r17, -1
-	cmpldi %cr0, %r17, 0
-	bne %cr0, 29b
+	bl {vg_bignum_load}
+	mtlr %r14
 	add %r14, %r10, %r29
 	addi %r14, %r14, -16
 	li %r0, 0
@@ -557,27 +493,11 @@ vg_rsa_private_precompute:
 	add %r10, %r10, %r29
 	add %r10, %r10, %r29
 	add %r10, %r10, %r29
-	addi %r14, %r10, 0
-	rldicl %r17, %r11, 63, 1
-	li %r0, 0
-210:
-	std %r0, 0(%r14)
-	addi %r14, %r14, 8
-	addi %r17, %r17, -1
-	cmpldi %cr0, %r17, 0
-	bne %cr0, 210b
-	add %r15, %r10, %r6
-	addi %r15, %r15, -1
+	mflr %r14
+	addi %r15, %r11, 0
 	addi %r16, %r12, 0
-	addi %r17, %r6, 0
-211:
-	lbz %r0, 0(%r16)
-	stb %r0, 0(%r15)
-	addi %r16, %r16, 1
-	addi %r15, %r15, -1
-	addi %r17, %r17, -1
-	cmpldi %cr0, %r17, 0
-	bne %cr0, 211b
+	bl {vg_bignum_load}
+	mtlr %r14
 	add %r14, %r10, %r29
 	addi %r14, %r14, -16
 	li %r0, 0
@@ -599,20 +519,20 @@ vg_rsa_private_precompute:
 	xor %r0, %r0, %r18
 	lbz %r15, 0(%r12)
 	cmpldi %cr0, %r15, 0
-	beq %cr0, 212f
-	b 213f
-212:
+	beq %cr0, 22f
+	b 23f
+22:
 	li %r0, 1
-213:
+23:
 	addi %r16, %r6, -64
 	cmpldi %cr0, %r16, 0
-	beq %cr0, 214f
-	b 215f
-214:
+	beq %cr0, 24f
+	b 25f
+24:
 	rldicl %r15, %r15, 57, 7
 	xor %r15, %r15, %r18
 	or %r0, %r0, %r15
-215:
+25:
 	rldicl %r3, %r0, 63, 1
 	li %r4, 1
 	and %r4, %r0, %r4
@@ -634,7 +554,7 @@ vg_rsa_private_precompute:
 	addi %r16, %r10, 0
 	addi %r17, %r11, 0
 	li %r20, 0
-216:
+26:
 	lwz %r0, 0(%r14)
 	lwz %r3, 0(%r16)
 	subf %r0, %r3, %r0
@@ -646,7 +566,7 @@ vg_rsa_private_precompute:
 	addi %r16, %r16, 4
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 216b
+	bne %cr0, 26b
 	lwz %r0, 0(%r14)
 	subf %r0, %r20, %r0
 	rldicl %r0, %r0, 1, 63
@@ -670,7 +590,7 @@ vg_rsa_private_precompute:
 	addi %r16, %r10, 0
 	addi %r17, %r11, 0
 	li %r20, 0
-217:
+27:
 	lwz %r0, 0(%r14)
 	lwz %r3, 0(%r16)
 	subf %r0, %r3, %r0
@@ -682,7 +602,7 @@ vg_rsa_private_precompute:
 	addi %r16, %r16, 4
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 217b
+	bne %cr0, 27b
 	lwz %r0, 0(%r14)
 	subf %r0, %r20, %r0
 	rldicl %r0, %r0, 1, 63
@@ -695,19 +615,19 @@ vg_rsa_private_precompute:
 	add %r14, %r10, %r14
 	rldicl %r17, %r11, 63, 1
 	li %r0, 0
-218:
+28:
 	std %r0, 0(%r14)
 	addi %r14, %r14, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 218b
+	bne %cr0, 28b
 	li %r8, 4
 	mulld %r8, %r8, %r29
 	add %r8, %r10, %r8
 	li %r9, 6
 	mulld %r9, %r9, %r29
 	add %r9, %r10, %r9
-219:
+29:
 	ld %r12, 0(%r8)
 	addi %r14, %r9, 0
 	li %r15, 5
@@ -715,7 +635,7 @@ vg_rsa_private_precompute:
 	add %r15, %r10, %r15
 	addi %r16, %r7, 0
 	li %r3, 0
-220:
+210:
 	ld %r0, 0(%r15)
 	mulld %r4, %r0, %r12
 	mulhdu %r0, %r0, %r12
@@ -729,13 +649,13 @@ vg_rsa_private_precompute:
 	addi %r15, %r15, 8
 	addi %r16, %r16, -1
 	cmpldi %cr0, %r16, 0
-	bne %cr0, 220b
+	bne %cr0, 210b
 	std %r3, 0(%r14)
 	addi %r8, %r8, 8
 	addi %r9, %r9, 8
 	addi %r5, %r5, -1
 	cmpldi %cr0, %r5, 0
-	bne %cr0, 219b
+	bne %cr0, 29b
 	li %r8, 6
 	mulld %r8, %r8, %r29
 	add %r8, %r10, %r8
@@ -749,7 +669,7 @@ vg_rsa_private_precompute:
 	addi %r16, %r10, 0
 	addi %r17, %r11, 0
 	li %r20, 0
-221:
+211:
 	lwz %r0, 0(%r14)
 	lwz %r3, 0(%r16)
 	subf %r0, %r3, %r0
@@ -761,7 +681,7 @@ vg_rsa_private_precompute:
 	addi %r16, %r16, 4
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 221b
+	bne %cr0, 211b
 	lwz %r0, 0(%r14)
 	subf %r0, %r20, %r0
 	rldicl %r0, %r0, 1, 63
@@ -786,7 +706,7 @@ vg_rsa_private_precompute:
 	addi %r16, %r10, 0
 	addi %r17, %r11, 0
 	li %r20, 0
-222:
+212:
 	lwz %r0, 0(%r14)
 	lwz %r3, 0(%r16)
 	subf %r0, %r3, %r0
@@ -798,7 +718,7 @@ vg_rsa_private_precompute:
 	addi %r16, %r16, 4
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 222b
+	bne %cr0, 212b
 	lwz %r0, 0(%r14)
 	subf %r0, %r20, %r0
 	rldicl %r0, %r0, 1, 63
@@ -814,14 +734,14 @@ vg_rsa_private_precompute:
 	mulld %r14, %r14, %r29
 	add %r14, %r10, %r14
 	rldicl %r17, %r11, 63, 1
-223:
+213:
 	ld %r0, 0(%r14)
 	and %r0, %r0, %r26
 	std %r0, 0(%r14)
 	addi %r14, %r14, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 223b
+	bne %cr0, 213b
 	li %r14, 4
 	mulld %r14, %r14, %r29
 	add %r14, %r10, %r14
@@ -837,14 +757,14 @@ vg_rsa_private_precompute:
 	mulld %r14, %r14, %r29
 	add %r14, %r10, %r14
 	rldicl %r17, %r11, 63, 1
-224:
+214:
 	ld %r0, 0(%r14)
 	and %r0, %r0, %r26
 	std %r0, 0(%r14)
 	addi %r14, %r14, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 224b
+	bne %cr0, 214b
 	li %r14, 5
 	mulld %r14, %r14, %r29
 	add %r14, %r10, %r14
@@ -860,14 +780,14 @@ vg_rsa_private_precompute:
 	mulld %r14, %r14, %r29
 	add %r14, %r10, %r14
 	rldicl %r17, %r11, 63, 1
-225:
+215:
 	ld %r0, 0(%r14)
 	and %r0, %r0, %r26
 	std %r0, 0(%r14)
 	addi %r14, %r14, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 225b
+	bne %cr0, 215b
 	ld %r19, 0(%r23)
 	ld %r12, 8(%r23)
 	ld %r6, 16(%r23)
@@ -881,27 +801,27 @@ vg_rsa_private_precompute:
 	add %r8, %r5, %r4
 	add %r9, %r8, %r4
 	rldicr %r11, %r11, 1, 62
-	addi %r14, %r10, 0
+	addi %r15, %r10, 0
 	rldicl %r17, %r11, 63, 1
 	li %r0, 0
-226:
-	std %r0, 0(%r14)
-	addi %r14, %r14, 8
+216:
+	std %r0, 0(%r15)
+	addi %r15, %r15, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 226b
+	bne %cr0, 216b
 	add %r15, %r10, %r6
 	addi %r15, %r15, -1
 	addi %r16, %r12, 0
 	addi %r17, %r6, 0
-227:
+217:
 	lbz %r0, 0(%r16)
 	stb %r0, 0(%r15)
 	addi %r16, %r16, 1
 	addi %r15, %r15, -1
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 227b
+	bne %cr0, 217b
 	add %r15, %r12, %r6
 	addi %r15, %r15, -1
 	lbz %r0, 0(%r15)
@@ -910,42 +830,42 @@ vg_rsa_private_precompute:
 	xor %r0, %r0, %r18
 	lbz %r15, 0(%r12)
 	cmpldi %cr0, %r15, 0
-	beq %cr0, 228f
-	b 229f
-228:
+	beq %cr0, 218f
+	b 219f
+218:
 	li %r0, 1
-229:
+219:
 	addi %r16, %r6, -64
 	cmpldi %cr0, %r16, 0
-	beq %cr0, 230f
-	b 231f
-230:
+	beq %cr0, 220f
+	b 221f
+220:
 	rldicl %r15, %r15, 57, 7
 	xor %r15, %r15, %r18
 	or %r0, %r0, %r15
-231:
+221:
 	cmpldi %cr0, %r0, 0
-	beq %cr0, 232f
+	beq %cr0, 222f
 	addi %r14, %r19, 0
 	rldicl %r17, %r11, 63, 1
 	li %r0, 0
-234:
+224:
 	std %r0, 0(%r14)
 	addi %r14, %r14, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 234b
+	bne %cr0, 224b
 	rldicl %r17, %r11, 63, 1
 	li %r0, 0
-235:
+225:
 	std %r0, 0(%r14)
 	addi %r14, %r14, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 235b
+	bne %cr0, 225b
 	li %r3, 0
-	b 233f
-232:
+	b 223f
+222:
 	rldicr %r14, %r11, 2, 61
 	add %r14, %r14, %r10
 	addi %r14, %r14, -16
@@ -955,7 +875,7 @@ vg_rsa_private_precompute:
 	li %r20, 0
 	li %r22, 1
 	li %r17, 63
-236:
+226:
 	rldicl %r3, %r15, 1, 63
 	xor %r3, %r3, %r22
 	subf %r3, %r3, %r20
@@ -965,7 +885,7 @@ vg_rsa_private_precompute:
 	add %r6, %r6, %r0
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 236b
+	bne %cr0, 226b
 	mulhdu %r0, %r16, %r6
 	add %r15, %r15, %r0
 	mulld %r16, %r16, %r6
@@ -982,7 +902,7 @@ vg_rsa_private_precompute:
 	subf %r15, %r7, %r16
 	li %r18, 0
 	li %r17, 64
-237:
+227:
 	rldicl %r3, %r15, 1, 63
 	add %r15, %r15, %r15
 	rldicl %r0, %r16, 1, 63
@@ -998,17 +918,17 @@ vg_rsa_private_precompute:
 	add %r18, %r18, %r3
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 237b
+	bne %cr0, 227b
 	std %r18, 16(%r9)
 	addi %r14, %r5, 0
 	rldicl %r17, %r11, 63, 1
 	li %r0, 0
-238:
+228:
 	std %r0, 0(%r14)
 	addi %r14, %r14, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 238b
+	bne %cr0, 228b
 	rldicr %r14, %r11, 2, 61
 	add %r14, %r14, %r5
 	addi %r14, %r14, -8
@@ -1016,7 +936,7 @@ vg_rsa_private_precompute:
 	std %r0, 0(%r14)
 	rldicl %r4, %r11, 63, 1
 	addi %r4, %r4, 1
-239:
+229:
 	rldicr %r14, %r11, 2, 61
 	add %r14, %r14, %r5
 	addi %r14, %r14, -24
@@ -1086,7 +1006,7 @@ vg_rsa_private_precompute:
 	li %r22, 1
 	li %r16, 0
 	addi %r6, %r20, -1
-240:
+230:
 	ld %r0, 0(%r15)
 	mulld %r12, %r0, %r18
 	mulhdu %r0, %r0, %r18
@@ -1102,7 +1022,7 @@ vg_rsa_private_precompute:
 	addi %r15, %r15, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 240b
+	bne %cr0, 230b
 	addc %r0, %r22, %r6
 	subfe %r12, %r3, %r16
 	std %r12, 0(%r14)
@@ -1115,7 +1035,7 @@ vg_rsa_private_precompute:
 	addi %r15, %r10, 0
 	rldicl %r17, %r11, 63, 1
 	addc %r0, %r20, %r20
-241:
+231:
 	ld %r0, 0(%r15)
 	and %r0, %r0, %r12
 	ld %r3, 0(%r14)
@@ -1125,36 +1045,36 @@ vg_rsa_private_precompute:
 	addi %r15, %r15, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 241b
+	bne %cr0, 231b
 	ld %r3, 0(%r14)
 	adde %r3, %r3, %r20
 	std %r3, 0(%r14)
 	addi %r4, %r4, -1
 	cmpldi %cr0, %r4, 0
-	bne %cr0, 239b
+	bne %cr0, 229b
 	addi %r14, %r19, 0
 	addi %r15, %r10, 0
 	rldicl %r17, %r11, 63, 1
-242:
+232:
 	ld %r0, 0(%r15)
 	std %r0, 0(%r14)
 	addi %r14, %r14, 8
 	addi %r15, %r15, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 242b
+	bne %cr0, 232b
 	addi %r15, %r5, 0
 	rldicl %r17, %r11, 63, 1
-243:
+233:
 	ld %r0, 0(%r15)
 	std %r0, 0(%r14)
 	addi %r14, %r14, 8
 	addi %r15, %r15, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 243b
+	bne %cr0, 233b
 	li %r3, 1
-233:
+223:
 	addi %r14, %r27, 0
 	add %r14, %r14, %r28
 	add %r14, %r14, %r28
@@ -1165,12 +1085,12 @@ vg_rsa_private_precompute:
 	rldicr %r11, %r11, 1, 62
 	rldicl %r17, %r11, 63, 1
 	li %r0, 0
-244:
+234:
 	std %r0, 0(%r14)
 	addi %r14, %r14, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 244b
+	bne %cr0, 234b
 	rldicl %r11, %r11, 63, 1
 	addi %r14, %r27, 0
 	add %r14, %r14, %r28
@@ -1182,14 +1102,14 @@ vg_rsa_private_precompute:
 	rldicr %r3, %r11, 2, 61
 	add %r15, %r19, %r3
 	rldicl %r17, %r11, 63, 1
-245:
+235:
 	ld %r0, 0(%r15)
 	std %r0, 0(%r14)
 	addi %r14, %r14, 8
 	addi %r15, %r15, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 245b
+	bne %cr0, 235b
 	ld %r30, 0(%r23)
 	ld %r3, 16(%r23)
 	addi %r3, %r3, 7
@@ -1215,14 +1135,14 @@ vg_rsa_private_precompute:
 	add %r15, %r15, %r28
 	add %r15, %r15, %r28
 	rldicl %r17, %r11, 63, 1
-246:
+236:
 	ld %r0, 0(%r15)
 	std %r0, 0(%r14)
 	addi %r14, %r14, 8
 	addi %r15, %r15, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 246b
+	bne %cr0, 236b
 	ld %r0, 0(%r10)
 	ld %r12, 0(%r10)
 	mulld %r3, %r0, %r12
@@ -1256,12 +1176,12 @@ vg_rsa_private_precompute:
 	addi %r14, %r5, 0
 	rldicl %r17, %r11, 63, 1
 	li %r0, 0
-247:
+237:
 	std %r0, 0(%r14)
 	addi %r14, %r14, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 247b
+	bne %cr0, 237b
 	li %r0, 1
 	stw %r0, 0(%r5)
 	li %r14, 4
@@ -1269,12 +1189,12 @@ vg_rsa_private_precompute:
 	add %r14, %r10, %r14
 	rldicl %r17, %r11, 63, 1
 	li %r0, 0
-248:
+238:
 	std %r0, 0(%r14)
 	addi %r14, %r14, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 248b
+	bne %cr0, 238b
 	addi %r25, %r27, 0
 	add %r25, %r25, %r28
 	add %r25, %r25, %r28
@@ -1284,20 +1204,20 @@ vg_rsa_private_precompute:
 	add %r25, %r25, %r28
 	rldicl %r31, %r28, 60, 4
 	addi %r31, %r31, -1
-249:
+239:
 	li %r14, 6
 	mulld %r14, %r14, %r29
 	add %r14, %r10, %r14
 	addi %r15, %r25, 0
 	rldicl %r17, %r11, 63, 1
-250:
+240:
 	ld %r0, 0(%r15)
 	std %r0, 0(%r14)
 	addi %r14, %r14, 8
 	addi %r15, %r15, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 250b
+	bne %cr0, 240b
 	addi %r25, %r15, 0
 	mflr %r14
 	addi %r3, %r12, 0
@@ -1341,7 +1261,7 @@ vg_rsa_private_precompute:
 	addi %r16, %r10, 0
 	addi %r17, %r11, 0
 	li %r20, 0
-251:
+241:
 	lwz %r0, 0(%r14)
 	lwz %r3, 0(%r16)
 	subf %r0, %r3, %r0
@@ -1353,7 +1273,7 @@ vg_rsa_private_precompute:
 	addi %r16, %r16, 4
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 251b
+	bne %cr0, 241b
 	lwz %r0, 0(%r14)
 	subf %r0, %r20, %r0
 	rldicl %r0, %r0, 1, 63
@@ -1366,7 +1286,7 @@ vg_rsa_private_precompute:
 	addi %r16, %r10, 0
 	addi %r17, %r11, 0
 	li %r24, 0
-252:
+242:
 	lwz %r0, 0(%r15)
 	lwz %r3, 0(%r16)
 	and %r3, %r3, %r20
@@ -1378,7 +1298,7 @@ vg_rsa_private_precompute:
 	addi %r16, %r16, 4
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 252b
+	bne %cr0, 242b
 	li %r14, 4
 	mulld %r14, %r14, %r29
 	add %r14, %r10, %r14
@@ -1386,14 +1306,14 @@ vg_rsa_private_precompute:
 	mulld %r15, %r15, %r29
 	add %r15, %r10, %r15
 	rldicl %r17, %r11, 63, 1
-253:
+243:
 	ld %r0, 0(%r15)
 	std %r0, 0(%r14)
 	addi %r14, %r14, 8
 	addi %r15, %r15, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 253b
+	bne %cr0, 243b
 	rldicl %r3, %r11, 63, 1
 	subf %r31, %r3, %r31
 	addi %r3, %r31, -1
@@ -1401,17 +1321,17 @@ vg_rsa_private_precompute:
 	li %r0, 1
 	xor %r3, %r3, %r0
 	cmpldi %cr0, %r3, 0
-	bne %cr0, 249b
+	bne %cr0, 239b
 	rldicl %r3, %r28, 60, 4
 	addi %r3, %r3, -1
 	add %r31, %r31, %r3
 	subf %r3, %r31, %r11
 	rldicl %r3, %r3, 1, 63
 	cmpldi %cr0, %r3, 0
-	bne %cr0, 254f
-	b 255f
-254:
-256:
+	bne %cr0, 244f
+	b 245f
+244:
+246:
 	mflr %r14
 	addi %r3, %r12, 0
 	li %r5, 4
@@ -1425,8 +1345,8 @@ vg_rsa_private_precompute:
 	subf %r3, %r31, %r11
 	rldicl %r3, %r3, 1, 63
 	cmpldi %cr0, %r3, 0
-	bne %cr0, 256b
-255:
+	bne %cr0, 246b
+245:
 	li %r14, 7
 	mulld %r14, %r14, %r29
 	add %r14, %r10, %r14
@@ -1434,25 +1354,25 @@ vg_rsa_private_precompute:
 	mulld %r15, %r15, %r29
 	add %r15, %r10, %r15
 	rldicl %r17, %r11, 63, 1
-257:
+247:
 	ld %r0, 0(%r15)
 	std %r0, 0(%r14)
 	addi %r14, %r14, 8
 	addi %r15, %r15, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 257b
+	bne %cr0, 247b
 	li %r14, 4
 	mulld %r14, %r14, %r29
 	add %r14, %r10, %r14
 	rldicl %r17, %r11, 63, 1
 	li %r0, 0
-258:
+248:
 	std %r0, 0(%r14)
 	addi %r14, %r14, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 258b
+	bne %cr0, 248b
 	li %r14, 4
 	mulld %r14, %r14, %r29
 	add %r14, %r10, %r14
@@ -1479,7 +1399,7 @@ vg_rsa_private_precompute:
 	addi %r16, %r10, 0
 	addi %r17, %r11, 0
 	li %r20, 0
-259:
+249:
 	lwz %r0, 0(%r14)
 	lwz %r3, 0(%r16)
 	subf %r0, %r3, %r0
@@ -1491,7 +1411,7 @@ vg_rsa_private_precompute:
 	addi %r16, %r16, 4
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 259b
+	bne %cr0, 249b
 	lwz %r0, 0(%r14)
 	subf %r0, %r20, %r0
 	rldicl %r0, %r0, 1, 63
@@ -1504,7 +1424,7 @@ vg_rsa_private_precompute:
 	addi %r16, %r10, 0
 	addi %r17, %r11, 0
 	li %r24, 0
-260:
+250:
 	lwz %r0, 0(%r15)
 	lwz %r3, 0(%r16)
 	and %r3, %r3, %r20
@@ -1516,7 +1436,7 @@ vg_rsa_private_precompute:
 	addi %r16, %r16, 4
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 260b
+	bne %cr0, 250b
 	li %r14, 4
 	mulld %r14, %r14, %r29
 	add %r14, %r10, %r14
@@ -1524,28 +1444,28 @@ vg_rsa_private_precompute:
 	mulld %r15, %r15, %r29
 	add %r15, %r10, %r15
 	rldicl %r17, %r11, 63, 1
-261:
+251:
 	ld %r0, 0(%r15)
 	std %r0, 0(%r14)
 	addi %r14, %r14, 8
 	addi %r15, %r15, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 261b
+	bne %cr0, 251b
 	addi %r14, %r10, 0
 	add %r14, %r14, %r29
 	li %r15, 4
 	mulld %r15, %r15, %r29
 	add %r15, %r10, %r15
 	rldicl %r17, %r11, 63, 1
-262:
+252:
 	ld %r0, 0(%r15)
 	std %r0, 0(%r14)
 	addi %r14, %r14, 8
 	addi %r15, %r15, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 262b
+	bne %cr0, 252b
 	addi %r5, %r10, 0
 	add %r5, %r5, %r29
 	addi %r8, %r10, 0
@@ -1558,17 +1478,17 @@ vg_rsa_private_precompute:
 	subf %r3, %r31, %r4
 	rldicl %r3, %r3, 1, 63
 	cmpldi %cr0, %r3, 0
-	bne %cr0, 263f
+	bne %cr0, 253f
 	rldicl %r4, %r11, 63, 1
 	subf %r3, %r31, %r4
 	rldicr %r3, %r3, 6, 57
 	add %r4, %r3, %r4
-265:
+255:
 	li %r20, 0
 	addi %r14, %r8, 0
 	addi %r15, %r5, 0
 	rldicl %r17, %r11, 63, 1
-266:
+256:
 	ld %r0, 0(%r15)
 	rldicr %r3, %r0, 1, 62
 	add %r3, %r3, %r20
@@ -1578,14 +1498,14 @@ vg_rsa_private_precompute:
 	addi %r15, %r15, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 266b
+	bne %cr0, 256b
 	std %r20, 0(%r14)
 	addi %r14, %r8, 0
 	addi %r15, %r9, 0
 	addi %r16, %r10, 0
 	rldicl %r17, %r11, 63, 1
 	subfc %r0, %r0, %r0
-267:
+257:
 	ld %r0, 0(%r14)
 	ld %r3, 0(%r16)
 	subfe %r0, %r3, %r0
@@ -1595,7 +1515,7 @@ vg_rsa_private_precompute:
 	addi %r16, %r16, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 267b
+	bne %cr0, 257b
 	ld %r0, 0(%r14)
 	li %r3, 0
 	subfe %r0, %r3, %r0
@@ -1604,7 +1524,7 @@ vg_rsa_private_precompute:
 	addi %r15, %r9, 0
 	addi %r16, %r5, 0
 	rldicl %r17, %r11, 63, 1
-268:
+258:
 	ld %r0, 0(%r15)
 	ld %r3, 0(%r14)
 	xor %r3, %r3, %r0
@@ -1616,12 +1536,12 @@ vg_rsa_private_precompute:
 	addi %r16, %r16, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 268b
+	bne %cr0, 258b
 	addi %r4, %r4, -1
 	cmpldi %cr0, %r4, 0
-	bne %cr0, 265b
+	bne %cr0, 255b
 	li %r24, 6
-269:
+259:
 	mflr %r14
 	addi %r3, %r12, 0
 	li %r5, 1
@@ -1632,21 +1552,21 @@ vg_rsa_private_precompute:
 	mtlr %r14
 	addi %r24, %r24, -1
 	cmpldi %cr0, %r24, 0
-	bne %cr0, 269b
-	b 264f
-263:
+	bne %cr0, 259b
+	b 254f
+253:
 	subf %r4, %r31, %r11
 	rldicr %r4, %r4, 6, 57
 	cmpldi %cr0, %r4, 0
-	bne %cr0, 270f
-	b 271f
-270:
-272:
+	bne %cr0, 260f
+	b 261f
+260:
+262:
 	li %r20, 0
 	addi %r14, %r8, 0
 	addi %r15, %r5, 0
 	rldicl %r17, %r11, 63, 1
-273:
+263:
 	ld %r0, 0(%r15)
 	rldicr %r3, %r0, 1, 62
 	add %r3, %r3, %r20
@@ -1656,14 +1576,14 @@ vg_rsa_private_precompute:
 	addi %r15, %r15, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 273b
+	bne %cr0, 263b
 	std %r20, 0(%r14)
 	addi %r14, %r8, 0
 	addi %r15, %r9, 0
 	addi %r16, %r10, 0
 	rldicl %r17, %r11, 63, 1
 	subfc %r0, %r0, %r0
-274:
+264:
 	ld %r0, 0(%r14)
 	ld %r3, 0(%r16)
 	subfe %r0, %r3, %r0
@@ -1673,7 +1593,7 @@ vg_rsa_private_precompute:
 	addi %r16, %r16, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 274b
+	bne %cr0, 264b
 	ld %r0, 0(%r14)
 	li %r3, 0
 	subfe %r0, %r3, %r0
@@ -1682,7 +1602,7 @@ vg_rsa_private_precompute:
 	addi %r15, %r9, 0
 	addi %r16, %r5, 0
 	rldicl %r17, %r11, 63, 1
-275:
+265:
 	ld %r0, 0(%r15)
 	ld %r3, 0(%r14)
 	xor %r3, %r3, %r0
@@ -1694,16 +1614,16 @@ vg_rsa_private_precompute:
 	addi %r16, %r16, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 275b
+	bne %cr0, 265b
 	addi %r4, %r4, -1
 	cmpldi %cr0, %r4, 0
-	bne %cr0, 272b
-271:
-264:
+	bne %cr0, 262b
+261:
+254:
 	addi %r15, %r10, 0
 	add %r15, %r15, %r29
 	rldicl %r17, %r11, 63, 1
-276:
+266:
 	ld %r0, 0(%r15)
 	and %r0, %r0, %r26
 	std %r0, 0(%r30)
@@ -1711,7 +1631,7 @@ vg_rsa_private_precompute:
 	addi %r30, %r30, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 276b
+	bne %cr0, 266b
 	ld %r3, 56(%r23)
 	addi %r4, %r3, 7
 	rldicl %r4, %r4, 61, 3
@@ -1732,14 +1652,14 @@ vg_rsa_private_precompute:
 	add %r15, %r15, %r28
 	add %r15, %r15, %r28
 	rldicl %r17, %r11, 63, 1
-277:
+267:
 	ld %r0, 0(%r15)
 	std %r0, 0(%r14)
 	addi %r14, %r14, 8
 	addi %r15, %r15, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 277b
+	bne %cr0, 267b
 	ld %r0, 0(%r10)
 	ld %r12, 0(%r10)
 	mulld %r3, %r0, %r12
@@ -1773,12 +1693,12 @@ vg_rsa_private_precompute:
 	addi %r14, %r5, 0
 	rldicl %r17, %r11, 63, 1
 	li %r0, 0
-278:
+268:
 	std %r0, 0(%r14)
 	addi %r14, %r14, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 278b
+	bne %cr0, 268b
 	li %r0, 1
 	stw %r0, 0(%r5)
 	li %r14, 4
@@ -1786,12 +1706,12 @@ vg_rsa_private_precompute:
 	add %r14, %r10, %r14
 	rldicl %r17, %r11, 63, 1
 	li %r0, 0
-279:
+269:
 	std %r0, 0(%r14)
 	addi %r14, %r14, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 279b
+	bne %cr0, 269b
 	addi %r25, %r27, 0
 	add %r25, %r25, %r28
 	add %r25, %r25, %r28
@@ -1801,20 +1721,20 @@ vg_rsa_private_precompute:
 	add %r25, %r25, %r28
 	rldicl %r31, %r28, 60, 4
 	addi %r31, %r31, -1
-280:
+270:
 	li %r14, 6
 	mulld %r14, %r14, %r29
 	add %r14, %r10, %r14
 	addi %r15, %r25, 0
 	rldicl %r17, %r11, 63, 1
-281:
+271:
 	ld %r0, 0(%r15)
 	std %r0, 0(%r14)
 	addi %r14, %r14, 8
 	addi %r15, %r15, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 281b
+	bne %cr0, 271b
 	addi %r25, %r15, 0
 	mflr %r14
 	addi %r3, %r12, 0
@@ -1858,7 +1778,7 @@ vg_rsa_private_precompute:
 	addi %r16, %r10, 0
 	addi %r17, %r11, 0
 	li %r20, 0
-282:
+272:
 	lwz %r0, 0(%r14)
 	lwz %r3, 0(%r16)
 	subf %r0, %r3, %r0
@@ -1870,7 +1790,7 @@ vg_rsa_private_precompute:
 	addi %r16, %r16, 4
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 282b
+	bne %cr0, 272b
 	lwz %r0, 0(%r14)
 	subf %r0, %r20, %r0
 	rldicl %r0, %r0, 1, 63
@@ -1883,7 +1803,7 @@ vg_rsa_private_precompute:
 	addi %r16, %r10, 0
 	addi %r17, %r11, 0
 	li %r24, 0
-283:
+273:
 	lwz %r0, 0(%r15)
 	lwz %r3, 0(%r16)
 	and %r3, %r3, %r20
@@ -1895,7 +1815,7 @@ vg_rsa_private_precompute:
 	addi %r16, %r16, 4
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 283b
+	bne %cr0, 273b
 	li %r14, 4
 	mulld %r14, %r14, %r29
 	add %r14, %r10, %r14
@@ -1903,14 +1823,14 @@ vg_rsa_private_precompute:
 	mulld %r15, %r15, %r29
 	add %r15, %r10, %r15
 	rldicl %r17, %r11, 63, 1
-284:
+274:
 	ld %r0, 0(%r15)
 	std %r0, 0(%r14)
 	addi %r14, %r14, 8
 	addi %r15, %r15, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 284b
+	bne %cr0, 274b
 	rldicl %r3, %r11, 63, 1
 	subf %r31, %r3, %r31
 	addi %r3, %r31, -1
@@ -1918,17 +1838,17 @@ vg_rsa_private_precompute:
 	li %r0, 1
 	xor %r3, %r3, %r0
 	cmpldi %cr0, %r3, 0
-	bne %cr0, 280b
+	bne %cr0, 270b
 	rldicl %r3, %r28, 60, 4
 	addi %r3, %r3, -1
 	add %r31, %r31, %r3
 	subf %r3, %r31, %r11
 	rldicl %r3, %r3, 1, 63
 	cmpldi %cr0, %r3, 0
-	bne %cr0, 285f
-	b 286f
-285:
-287:
+	bne %cr0, 275f
+	b 276f
+275:
+277:
 	mflr %r14
 	addi %r3, %r12, 0
 	li %r5, 4
@@ -1942,8 +1862,8 @@ vg_rsa_private_precompute:
 	subf %r3, %r31, %r11
 	rldicl %r3, %r3, 1, 63
 	cmpldi %cr0, %r3, 0
-	bne %cr0, 287b
-286:
+	bne %cr0, 277b
+276:
 	li %r14, 7
 	mulld %r14, %r14, %r29
 	add %r14, %r10, %r14
@@ -1951,25 +1871,25 @@ vg_rsa_private_precompute:
 	mulld %r15, %r15, %r29
 	add %r15, %r10, %r15
 	rldicl %r17, %r11, 63, 1
-288:
+278:
 	ld %r0, 0(%r15)
 	std %r0, 0(%r14)
 	addi %r14, %r14, 8
 	addi %r15, %r15, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 288b
+	bne %cr0, 278b
 	li %r14, 4
 	mulld %r14, %r14, %r29
 	add %r14, %r10, %r14
 	rldicl %r17, %r11, 63, 1
 	li %r0, 0
-289:
+279:
 	std %r0, 0(%r14)
 	addi %r14, %r14, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 289b
+	bne %cr0, 279b
 	li %r14, 4
 	mulld %r14, %r14, %r29
 	add %r14, %r10, %r14
@@ -1996,7 +1916,7 @@ vg_rsa_private_precompute:
 	addi %r16, %r10, 0
 	addi %r17, %r11, 0
 	li %r20, 0
-290:
+280:
 	lwz %r0, 0(%r14)
 	lwz %r3, 0(%r16)
 	subf %r0, %r3, %r0
@@ -2008,7 +1928,7 @@ vg_rsa_private_precompute:
 	addi %r16, %r16, 4
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 290b
+	bne %cr0, 280b
 	lwz %r0, 0(%r14)
 	subf %r0, %r20, %r0
 	rldicl %r0, %r0, 1, 63
@@ -2021,7 +1941,7 @@ vg_rsa_private_precompute:
 	addi %r16, %r10, 0
 	addi %r17, %r11, 0
 	li %r24, 0
-291:
+281:
 	lwz %r0, 0(%r15)
 	lwz %r3, 0(%r16)
 	and %r3, %r3, %r20
@@ -2033,7 +1953,7 @@ vg_rsa_private_precompute:
 	addi %r16, %r16, 4
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 291b
+	bne %cr0, 281b
 	li %r14, 4
 	mulld %r14, %r14, %r29
 	add %r14, %r10, %r14
@@ -2041,28 +1961,28 @@ vg_rsa_private_precompute:
 	mulld %r15, %r15, %r29
 	add %r15, %r10, %r15
 	rldicl %r17, %r11, 63, 1
-292:
+282:
 	ld %r0, 0(%r15)
 	std %r0, 0(%r14)
 	addi %r14, %r14, 8
 	addi %r15, %r15, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 292b
+	bne %cr0, 282b
 	addi %r14, %r10, 0
 	add %r14, %r14, %r29
 	li %r15, 4
 	mulld %r15, %r15, %r29
 	add %r15, %r10, %r15
 	rldicl %r17, %r11, 63, 1
-293:
+283:
 	ld %r0, 0(%r15)
 	std %r0, 0(%r14)
 	addi %r14, %r14, 8
 	addi %r15, %r15, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 293b
+	bne %cr0, 283b
 	addi %r5, %r10, 0
 	add %r5, %r5, %r29
 	addi %r8, %r10, 0
@@ -2075,17 +1995,17 @@ vg_rsa_private_precompute:
 	subf %r3, %r31, %r4
 	rldicl %r3, %r3, 1, 63
 	cmpldi %cr0, %r3, 0
-	bne %cr0, 294f
+	bne %cr0, 284f
 	rldicl %r4, %r11, 63, 1
 	subf %r3, %r31, %r4
 	rldicr %r3, %r3, 6, 57
 	add %r4, %r3, %r4
-296:
+286:
 	li %r20, 0
 	addi %r14, %r8, 0
 	addi %r15, %r5, 0
 	rldicl %r17, %r11, 63, 1
-297:
+287:
 	ld %r0, 0(%r15)
 	rldicr %r3, %r0, 1, 62
 	add %r3, %r3, %r20
@@ -2095,14 +2015,14 @@ vg_rsa_private_precompute:
 	addi %r15, %r15, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 297b
+	bne %cr0, 287b
 	std %r20, 0(%r14)
 	addi %r14, %r8, 0
 	addi %r15, %r9, 0
 	addi %r16, %r10, 0
 	rldicl %r17, %r11, 63, 1
 	subfc %r0, %r0, %r0
-298:
+288:
 	ld %r0, 0(%r14)
 	ld %r3, 0(%r16)
 	subfe %r0, %r3, %r0
@@ -2112,7 +2032,7 @@ vg_rsa_private_precompute:
 	addi %r16, %r16, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 298b
+	bne %cr0, 288b
 	ld %r0, 0(%r14)
 	li %r3, 0
 	subfe %r0, %r3, %r0
@@ -2121,7 +2041,7 @@ vg_rsa_private_precompute:
 	addi %r15, %r9, 0
 	addi %r16, %r5, 0
 	rldicl %r17, %r11, 63, 1
-299:
+289:
 	ld %r0, 0(%r15)
 	ld %r3, 0(%r14)
 	xor %r3, %r3, %r0
@@ -2133,12 +2053,12 @@ vg_rsa_private_precompute:
 	addi %r16, %r16, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 299b
+	bne %cr0, 289b
 	addi %r4, %r4, -1
 	cmpldi %cr0, %r4, 0
-	bne %cr0, 296b
+	bne %cr0, 286b
 	li %r24, 6
-2100:
+290:
 	mflr %r14
 	addi %r3, %r12, 0
 	li %r5, 1
@@ -2149,21 +2069,21 @@ vg_rsa_private_precompute:
 	mtlr %r14
 	addi %r24, %r24, -1
 	cmpldi %cr0, %r24, 0
-	bne %cr0, 2100b
-	b 295f
-294:
+	bne %cr0, 290b
+	b 285f
+284:
 	subf %r4, %r31, %r11
 	rldicr %r4, %r4, 6, 57
 	cmpldi %cr0, %r4, 0
-	bne %cr0, 2101f
-	b 2102f
-2101:
-2103:
+	bne %cr0, 291f
+	b 292f
+291:
+293:
 	li %r20, 0
 	addi %r14, %r8, 0
 	addi %r15, %r5, 0
 	rldicl %r17, %r11, 63, 1
-2104:
+294:
 	ld %r0, 0(%r15)
 	rldicr %r3, %r0, 1, 62
 	add %r3, %r3, %r20
@@ -2173,14 +2093,14 @@ vg_rsa_private_precompute:
 	addi %r15, %r15, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 2104b
+	bne %cr0, 294b
 	std %r20, 0(%r14)
 	addi %r14, %r8, 0
 	addi %r15, %r9, 0
 	addi %r16, %r10, 0
 	rldicl %r17, %r11, 63, 1
 	subfc %r0, %r0, %r0
-2105:
+295:
 	ld %r0, 0(%r14)
 	ld %r3, 0(%r16)
 	subfe %r0, %r3, %r0
@@ -2190,7 +2110,7 @@ vg_rsa_private_precompute:
 	addi %r16, %r16, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 2105b
+	bne %cr0, 295b
 	ld %r0, 0(%r14)
 	li %r3, 0
 	subfe %r0, %r3, %r0
@@ -2199,7 +2119,7 @@ vg_rsa_private_precompute:
 	addi %r15, %r9, 0
 	addi %r16, %r5, 0
 	rldicl %r17, %r11, 63, 1
-2106:
+296:
 	ld %r0, 0(%r15)
 	ld %r3, 0(%r14)
 	xor %r3, %r3, %r0
@@ -2211,16 +2131,16 @@ vg_rsa_private_precompute:
 	addi %r16, %r16, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 2106b
+	bne %cr0, 296b
 	addi %r4, %r4, -1
 	cmpldi %cr0, %r4, 0
-	bne %cr0, 2103b
-2102:
-295:
+	bne %cr0, 293b
+292:
+285:
 	addi %r15, %r10, 0
 	add %r15, %r15, %r29
 	rldicl %r17, %r11, 63, 1
-2107:
+297:
 	ld %r0, 0(%r15)
 	and %r0, %r0, %r26
 	std %r0, 0(%r30)
@@ -2228,20 +2148,20 @@ vg_rsa_private_precompute:
 	addi %r30, %r30, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 2107b
+	bne %cr0, 297b
 	ld %r14, 0(%r23)
 	ld %r17, 16(%r23)
 	addi %r17, %r17, 7
 	rldicl %r17, %r17, 61, 3
 	rldicr %r17, %r17, 1, 62
-2108:
+298:
 	ld %r0, 0(%r14)
 	and %r0, %r0, %r26
 	std %r0, 0(%r14)
 	addi %r14, %r14, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 2108b
+	bne %cr0, 298b
 	li %r3, 1
 	and %r3, %r3, %r26
 	ld %r14, 112(%r23)

@@ -54,27 +54,11 @@ vg_ffdh_generate_key_cached:
 	addi %r31, %r23, 0
 	addi %r12, %r21, 0
 	addi %r6, %r28, 0
-	addi %r14, %r10, 0
-	rldicl %r17, %r11, 63, 1
-	li %r0, 0
-20:
-	std %r0, 0(%r14)
-	addi %r14, %r14, 8
-	addi %r17, %r17, -1
-	cmpldi %cr0, %r17, 0
-	bne %cr0, 20b
-	add %r15, %r10, %r6
-	addi %r15, %r15, -1
+	mflr %r14
+	addi %r15, %r11, 0
 	addi %r16, %r12, 0
-	addi %r17, %r6, 0
-21:
-	lbz %r0, 0(%r16)
-	stb %r0, 0(%r15)
-	addi %r16, %r16, 1
-	addi %r15, %r15, -1
-	addi %r17, %r17, -1
-	cmpldi %cr0, %r17, 0
-	bne %cr0, 21b
+	bl {vg_bignum_load}
+	mtlr %r14
 	add %r15, %r12, %r6
 	addi %r15, %r15, -1
 	lbz %r0, 0(%r15)
@@ -83,45 +67,45 @@ vg_ffdh_generate_key_cached:
 	xor %r0, %r0, %r18
 	lbz %r15, 0(%r12)
 	cmpldi %cr0, %r15, 0
+	beq %cr0, 20f
+	b 21f
+20:
+	li %r0, 1
+21:
+	addi %r16, %r6, -64
+	cmpldi %cr0, %r16, 0
 	beq %cr0, 22f
 	b 23f
 22:
-	li %r0, 1
-23:
-	addi %r16, %r6, -64
-	cmpldi %cr0, %r16, 0
-	beq %cr0, 24f
-	b 25f
-24:
 	rldicl %r15, %r15, 57, 7
 	xor %r15, %r15, %r18
 	or %r0, %r0, %r15
-25:
+23:
 	cmpldi %cr0, %r0, 0
-	beq %cr0, 26f
+	beq %cr0, 24f
 	li %r3, 0
-	b 27f
-26:
+	b 25f
+24:
 	ld %r17, 16(%r23)
 	rldicr %r17, %r17, 3, 60
 	ld %r18, 8(%r23)
 	subf %r17, %r18, %r17
 	li %r14, 255
 	cmpldi %cr0, %r17, 0
-	beq %cr0, 28f
-29:
+	beq %cr0, 26f
+27:
 	rldicl %r14, %r14, 63, 1
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 29b
-28:
+	bne %cr0, 27b
+26:
 	ld %r22, 16(%r23)
 	subf %r22, %r22, %r28
 	ld %r24, 88(%r23)
 	ld %r25, 64(%r23)
 	addi %r6, %r28, 0
 	li %r4, 0
-210:
+28:
 	lbz %r16, 0(%r24)
 	li %r0, 0
 	subf %r17, %r22, %r4
@@ -144,7 +128,7 @@ vg_ffdh_generate_key_cached:
 	addi %r4, %r4, 1
 	addi %r6, %r6, -1
 	cmpldi %cr0, %r6, 0
-	bne %cr0, 210b
+	bne %cr0, 28b
 	addi %r10, %r10, 0
 	add %r10, %r10, %r29
 	add %r10, %r10, %r29
@@ -152,27 +136,11 @@ vg_ffdh_generate_key_cached:
 	add %r10, %r10, %r29
 	ld %r12, 64(%r23)
 	ld %r6, 72(%r23)
-	addi %r14, %r10, 0
-	rldicl %r17, %r11, 63, 1
-	li %r0, 0
-211:
-	std %r0, 0(%r14)
-	addi %r14, %r14, 8
-	addi %r17, %r17, -1
-	cmpldi %cr0, %r17, 0
-	bne %cr0, 211b
-	add %r15, %r10, %r6
-	addi %r15, %r15, -1
+	mflr %r14
+	addi %r15, %r11, 0
 	addi %r16, %r12, 0
-	addi %r17, %r6, 0
-212:
-	lbz %r0, 0(%r16)
-	stb %r0, 0(%r15)
-	addi %r16, %r16, 1
-	addi %r15, %r15, -1
-	addi %r17, %r17, -1
-	cmpldi %cr0, %r17, 0
-	bne %cr0, 212b
+	bl {vg_bignum_load}
+	mtlr %r14
 	add %r14, %r10, %r29
 	addi %r14, %r14, -16
 	li %r0, 0
@@ -183,12 +151,12 @@ vg_ffdh_generate_key_cached:
 	add %r14, %r10, %r14
 	rldicl %r17, %r11, 63, 1
 	li %r0, 0
-213:
+29:
 	std %r0, 0(%r14)
 	addi %r14, %r14, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 213b
+	bne %cr0, 29b
 	li %r14, 7
 	mulld %r14, %r14, %r29
 	add %r14, %r10, %r14
@@ -206,6 +174,72 @@ vg_ffdh_generate_key_cached:
 	add %r10, %r10, %r29
 	add %r10, %r10, %r29
 	add %r10, %r10, %r29
+	addi %r14, %r8, 0
+	addi %r15, %r9, 0
+	addi %r16, %r10, 0
+	addi %r17, %r11, 0
+	li %r20, 0
+210:
+	lwz %r0, 0(%r14)
+	lwz %r3, 0(%r16)
+	subf %r0, %r3, %r0
+	subf %r0, %r20, %r0
+	stw %r0, 0(%r15)
+	rldicl %r20, %r0, 1, 63
+	addi %r14, %r14, 4
+	addi %r15, %r15, 4
+	addi %r16, %r16, 4
+	addi %r17, %r17, -1
+	cmpldi %cr0, %r17, 0
+	bne %cr0, 210b
+	lwz %r0, 0(%r14)
+	subf %r0, %r20, %r0
+	rldicl %r0, %r0, 1, 63
+	li %r3, 0
+	subf %r20, %r0, %r3
+	addi %r10, %r23, 256
+	li %r14, 5
+	mulld %r14, %r14, %r29
+	add %r14, %r10, %r14
+	rldicl %r17, %r11, 63, 1
+	li %r0, 0
+211:
+	std %r0, 0(%r14)
+	addi %r14, %r14, 8
+	addi %r17, %r17, -1
+	cmpldi %cr0, %r17, 0
+	bne %cr0, 211b
+	li %r8, 4
+	mulld %r8, %r8, %r29
+	add %r8, %r10, %r8
+	li %r9, 3
+	mulld %r9, %r9, %r29
+	add %r9, %r10, %r9
+	rldicr %r0, %r28, 1, 62
+	add %r0, %r0, %r28
+	subf %r0, %r0, %r27
+	cmpldi %cr0, %r0, 0
+	beq %cr0, 212f
+	addi %r10, %r10, 0
+	add %r10, %r10, %r29
+	add %r10, %r10, %r29
+	add %r10, %r10, %r29
+	add %r10, %r10, %r29
+	add %r10, %r10, %r29
+	add %r10, %r10, %r29
+	b 213f
+212:
+	rldicr %r12, %r28, 1, 62
+	add %r12, %r12, %r21
+	addi %r6, %r28, 0
+	addi %r10, %r10, 0
+	add %r10, %r10, %r29
+	mflr %r14
+	addi %r15, %r11, 0
+	addi %r16, %r12, 0
+	bl {vg_bignum_load}
+	mtlr %r14
+213:
 	addi %r14, %r8, 0
 	addi %r15, %r9, 0
 	addi %r16, %r10, 0
@@ -229,88 +263,6 @@ vg_ffdh_generate_key_cached:
 	rldicl %r0, %r0, 1, 63
 	li %r3, 0
 	subf %r20, %r0, %r3
-	addi %r10, %r23, 256
-	li %r14, 5
-	mulld %r14, %r14, %r29
-	add %r14, %r10, %r14
-	rldicl %r17, %r11, 63, 1
-	li %r0, 0
-215:
-	std %r0, 0(%r14)
-	addi %r14, %r14, 8
-	addi %r17, %r17, -1
-	cmpldi %cr0, %r17, 0
-	bne %cr0, 215b
-	li %r8, 4
-	mulld %r8, %r8, %r29
-	add %r8, %r10, %r8
-	li %r9, 3
-	mulld %r9, %r9, %r29
-	add %r9, %r10, %r9
-	rldicr %r0, %r28, 1, 62
-	add %r0, %r0, %r28
-	subf %r0, %r0, %r27
-	cmpldi %cr0, %r0, 0
-	beq %cr0, 216f
-	addi %r10, %r10, 0
-	add %r10, %r10, %r29
-	add %r10, %r10, %r29
-	add %r10, %r10, %r29
-	add %r10, %r10, %r29
-	add %r10, %r10, %r29
-	add %r10, %r10, %r29
-	b 217f
-216:
-	rldicr %r12, %r28, 1, 62
-	add %r12, %r12, %r21
-	addi %r6, %r28, 0
-	addi %r10, %r10, 0
-	add %r10, %r10, %r29
-	addi %r14, %r10, 0
-	rldicl %r17, %r11, 63, 1
-	li %r0, 0
-218:
-	std %r0, 0(%r14)
-	addi %r14, %r14, 8
-	addi %r17, %r17, -1
-	cmpldi %cr0, %r17, 0
-	bne %cr0, 218b
-	add %r15, %r10, %r6
-	addi %r15, %r15, -1
-	addi %r16, %r12, 0
-	addi %r17, %r6, 0
-219:
-	lbz %r0, 0(%r16)
-	stb %r0, 0(%r15)
-	addi %r16, %r16, 1
-	addi %r15, %r15, -1
-	addi %r17, %r17, -1
-	cmpldi %cr0, %r17, 0
-	bne %cr0, 219b
-217:
-	addi %r14, %r8, 0
-	addi %r15, %r9, 0
-	addi %r16, %r10, 0
-	addi %r17, %r11, 0
-	li %r20, 0
-220:
-	lwz %r0, 0(%r14)
-	lwz %r3, 0(%r16)
-	subf %r0, %r3, %r0
-	subf %r0, %r20, %r0
-	stw %r0, 0(%r15)
-	rldicl %r20, %r0, 1, 63
-	addi %r14, %r14, 4
-	addi %r15, %r15, 4
-	addi %r16, %r16, 4
-	addi %r17, %r17, -1
-	cmpldi %cr0, %r17, 0
-	bne %cr0, 220b
-	lwz %r0, 0(%r14)
-	subf %r0, %r20, %r0
-	rldicl %r0, %r0, 1, 63
-	li %r3, 0
-	subf %r20, %r0, %r3
 	addi %r26, %r20, 0
 	addi %r10, %r23, 256
 	li %r14, 4
@@ -321,7 +273,7 @@ vg_ffdh_generate_key_cached:
 	add %r15, %r10, %r15
 	rldicl %r17, %r11, 63, 1
 	li %r3, 0
-221:
+215:
 	ld %r0, 0(%r14)
 	ld %r4, 0(%r15)
 	xor %r0, %r0, %r4
@@ -330,7 +282,7 @@ vg_ffdh_generate_key_cached:
 	addi %r15, %r15, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 221b
+	bne %cr0, 215b
 	li %r0, 0
 	subfc %r3, %r3, %r0
 	addze %r3, %r0
@@ -338,7 +290,7 @@ vg_ffdh_generate_key_cached:
 	or %r26, %r26, %r19
 	xor %r26, %r26, %r19
 	cmpldi %cr0, %r26, 0
-	beq %cr0, 222f
+	beq %cr0, 216f
 	ld %r30, 0(%r23)
 	ld %r27, 64(%r23)
 	ld %r21, 24(%r23)
@@ -352,14 +304,14 @@ vg_ffdh_generate_key_cached:
 	addi %r14, %r10, 0
 	add %r14, %r14, %r29
 	rldicl %r17, %r11, 63, 1
-224:
+218:
 	ld %r0, 0(%r15)
 	std %r0, 0(%r14)
 	addi %r14, %r14, 8
 	addi %r15, %r15, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 224b
+	bne %cr0, 218b
 	ld %r0, 0(%r10)
 	ld %r12, 0(%r10)
 	mulld %r3, %r0, %r12
@@ -387,12 +339,12 @@ vg_ffdh_generate_key_cached:
 	add %r14, %r10, %r14
 	rldicl %r17, %r11, 63, 1
 	li %r0, 0
-225:
+219:
 	std %r0, 0(%r14)
 	addi %r14, %r14, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 225b
+	bne %cr0, 219b
 	li %r14, 7
 	mulld %r14, %r14, %r29
 	add %r14, %r10, %r14
@@ -407,7 +359,7 @@ vg_ffdh_generate_key_cached:
 	bl {vg_rsa_mont_kernel}
 	mtlr %r14
 	addi %r24, %r21, 0
-226:
+220:
 	mflr %r14
 	addi %r3, %r12, 0
 	li %r5, 6
@@ -425,7 +377,7 @@ vg_ffdh_generate_key_cached:
 	subf %r18, %r18, %r19
 	rldicl %r18, %r18, 1, 63
 	cmpldi %cr0, %r18, 0
-	beq %cr0, 227f
+	beq %cr0, 221f
 	rldicl %r18, %r19, 61, 3
 	subf %r18, %r18, %r28
 	addi %r18, %r18, -1
@@ -434,19 +386,19 @@ vg_ffdh_generate_key_cached:
 	li %r0, 7
 	and %r18, %r19, %r0
 	cmpldi %cr0, %r18, 0
-	beq %cr0, 229f
-230:
+	beq %cr0, 223f
+224:
 	rldicl %r20, %r20, 63, 1
 	addi %r18, %r18, -1
 	cmpldi %cr0, %r18, 0
-	bne %cr0, 230b
-229:
+	bne %cr0, 224b
+223:
 	li %r0, 1
 	and %r20, %r20, %r0
-	b 228f
-227:
+	b 222f
+221:
 	li %r20, 0
-228:
+222:
 	or %r16, %r16, %r20
 	addi %r19, %r24, -1
 	li %r0, 1
@@ -456,7 +408,7 @@ vg_ffdh_generate_key_cached:
 	subf %r18, %r18, %r19
 	rldicl %r18, %r18, 1, 63
 	cmpldi %cr0, %r18, 0
-	beq %cr0, 231f
+	beq %cr0, 225f
 	rldicl %r18, %r19, 61, 3
 	subf %r18, %r18, %r28
 	addi %r18, %r18, -1
@@ -465,19 +417,19 @@ vg_ffdh_generate_key_cached:
 	li %r0, 7
 	and %r18, %r19, %r0
 	cmpldi %cr0, %r18, 0
-	beq %cr0, 233f
-234:
+	beq %cr0, 227f
+228:
 	rldicl %r20, %r20, 63, 1
 	addi %r18, %r18, -1
 	cmpldi %cr0, %r18, 0
-	bne %cr0, 234b
-233:
+	bne %cr0, 228b
+227:
 	li %r0, 1
 	and %r20, %r20, %r0
-	b 232f
-231:
+	b 226f
+225:
 	li %r20, 0
-232:
+226:
 	rldicr %r20, %r20, 1, 62
 	or %r16, %r16, %r20
 	addi %r19, %r24, -1
@@ -488,7 +440,7 @@ vg_ffdh_generate_key_cached:
 	subf %r18, %r18, %r19
 	rldicl %r18, %r18, 1, 63
 	cmpldi %cr0, %r18, 0
-	beq %cr0, 235f
+	beq %cr0, 229f
 	rldicl %r18, %r19, 61, 3
 	subf %r18, %r18, %r28
 	addi %r18, %r18, -1
@@ -497,19 +449,19 @@ vg_ffdh_generate_key_cached:
 	li %r0, 7
 	and %r18, %r19, %r0
 	cmpldi %cr0, %r18, 0
-	beq %cr0, 237f
-238:
+	beq %cr0, 231f
+232:
 	rldicl %r20, %r20, 63, 1
 	addi %r18, %r18, -1
 	cmpldi %cr0, %r18, 0
-	bne %cr0, 238b
-237:
+	bne %cr0, 232b
+231:
 	li %r0, 1
 	and %r20, %r20, %r0
-	b 236f
-235:
+	b 230f
+229:
 	li %r20, 0
-236:
+230:
 	rldicr %r20, %r20, 2, 61
 	or %r16, %r16, %r20
 	addi %r19, %r24, -1
@@ -520,7 +472,7 @@ vg_ffdh_generate_key_cached:
 	subf %r18, %r18, %r19
 	rldicl %r18, %r18, 1, 63
 	cmpldi %cr0, %r18, 0
-	beq %cr0, 239f
+	beq %cr0, 233f
 	rldicl %r18, %r19, 61, 3
 	subf %r18, %r18, %r28
 	addi %r18, %r18, -1
@@ -529,19 +481,19 @@ vg_ffdh_generate_key_cached:
 	li %r0, 7
 	and %r18, %r19, %r0
 	cmpldi %cr0, %r18, 0
-	beq %cr0, 241f
-242:
+	beq %cr0, 235f
+236:
 	rldicl %r20, %r20, 63, 1
 	addi %r18, %r18, -1
 	cmpldi %cr0, %r18, 0
-	bne %cr0, 242b
-241:
+	bne %cr0, 236b
+235:
 	li %r0, 1
 	and %r20, %r20, %r0
-	b 240f
-239:
+	b 234f
+233:
 	li %r20, 0
-240:
+234:
 	rldicr %r20, %r20, 3, 60
 	or %r16, %r16, %r20
 	addi %r19, %r24, -1
@@ -552,7 +504,7 @@ vg_ffdh_generate_key_cached:
 	subf %r18, %r18, %r19
 	rldicl %r18, %r18, 1, 63
 	cmpldi %cr0, %r18, 0
-	beq %cr0, 243f
+	beq %cr0, 237f
 	rldicl %r18, %r19, 61, 3
 	subf %r18, %r18, %r28
 	addi %r18, %r18, -1
@@ -561,19 +513,19 @@ vg_ffdh_generate_key_cached:
 	li %r0, 7
 	and %r18, %r19, %r0
 	cmpldi %cr0, %r18, 0
-	beq %cr0, 245f
-246:
+	beq %cr0, 239f
+240:
 	rldicl %r20, %r20, 63, 1
 	addi %r18, %r18, -1
 	cmpldi %cr0, %r18, 0
-	bne %cr0, 246b
-245:
+	bne %cr0, 240b
+239:
 	li %r0, 1
 	and %r20, %r20, %r0
-	b 244f
-243:
+	b 238f
+237:
 	li %r20, 0
-244:
+238:
 	rldicr %r20, %r20, 4, 59
 	or %r16, %r16, %r20
 	addi %r26, %r16, 0
@@ -582,14 +534,14 @@ vg_ffdh_generate_key_cached:
 	add %r14, %r10, %r14
 	rldicl %r17, %r11, 63, 1
 	li %r0, 0
-247:
+241:
 	std %r0, 0(%r14)
 	addi %r14, %r14, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 247b
+	bne %cr0, 241b
 	li %r25, 0
-248:
+242:
 	addi %r3, %r25, 2
 	rldicl %r9, %r11, 63, 1
 	mulld %r9, %r9, %r3
@@ -601,14 +553,14 @@ vg_ffdh_generate_key_cached:
 	mulld %r14, %r14, %r29
 	add %r14, %r10, %r14
 	rldicl %r17, %r11, 63, 1
-249:
+243:
 	ld %r0, 0(%r15)
 	std %r0, 0(%r14)
 	addi %r14, %r14, 8
 	addi %r15, %r15, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 249b
+	bne %cr0, 243b
 	xor %r4, %r25, %r26
 	addi %r4, %r4, -1
 	rldicl %r4, %r4, 1, 63
@@ -627,7 +579,7 @@ vg_ffdh_generate_key_cached:
 	addi %r15, %r9, 0
 	addi %r16, %r5, 0
 	rldicl %r17, %r11, 63, 1
-250:
+244:
 	ld %r0, 0(%r15)
 	ld %r3, 0(%r14)
 	xor %r3, %r3, %r0
@@ -639,7 +591,7 @@ vg_ffdh_generate_key_cached:
 	addi %r16, %r16, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 250b
+	bne %cr0, 244b
 	addi %r25, %r25, 1
 	addi %r3, %r25, 2
 	rldicl %r9, %r11, 63, 1
@@ -652,14 +604,14 @@ vg_ffdh_generate_key_cached:
 	mulld %r14, %r14, %r29
 	add %r14, %r10, %r14
 	rldicl %r17, %r11, 63, 1
-251:
+245:
 	ld %r0, 0(%r15)
 	std %r0, 0(%r14)
 	addi %r14, %r14, 8
 	addi %r15, %r15, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 251b
+	bne %cr0, 245b
 	xor %r4, %r25, %r26
 	addi %r4, %r4, -1
 	rldicl %r4, %r4, 1, 63
@@ -678,7 +630,7 @@ vg_ffdh_generate_key_cached:
 	addi %r15, %r9, 0
 	addi %r16, %r5, 0
 	rldicl %r17, %r11, 63, 1
-252:
+246:
 	ld %r0, 0(%r15)
 	ld %r3, 0(%r14)
 	xor %r3, %r3, %r0
@@ -690,11 +642,11 @@ vg_ffdh_generate_key_cached:
 	addi %r16, %r16, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 252b
+	bne %cr0, 246b
 	addi %r25, %r25, 1
 	addi %r3, %r25, -32
 	cmpldi %cr0, %r3, 0
-	bne %cr0, 248b
+	bne %cr0, 242b
 	mflr %r14
 	addi %r3, %r12, 0
 	li %r5, 6
@@ -705,7 +657,7 @@ vg_ffdh_generate_key_cached:
 	mtlr %r14
 	addi %r24, %r24, -1
 	cmpldi %cr0, %r24, 0
-	bne %cr0, 226b
+	bne %cr0, 220b
 	mflr %r14
 	addi %r3, %r12, 0
 	li %r5, 4
@@ -720,12 +672,12 @@ vg_ffdh_generate_key_cached:
 	add %r14, %r10, %r14
 	rldicl %r17, %r11, 63, 1
 	li %r0, 0
-253:
+247:
 	std %r0, 0(%r14)
 	addi %r14, %r14, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 253b
+	bne %cr0, 247b
 	li %r14, 7
 	mulld %r14, %r14, %r29
 	add %r14, %r10, %r14
@@ -748,7 +700,7 @@ vg_ffdh_generate_key_cached:
 	addi %r16, %r10, 0
 	addi %r17, %r11, 0
 	li %r20, 0
-254:
+248:
 	lwz %r0, 0(%r14)
 	lwz %r3, 0(%r16)
 	subf %r0, %r3, %r0
@@ -760,7 +712,7 @@ vg_ffdh_generate_key_cached:
 	addi %r16, %r16, 4
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 254b
+	bne %cr0, 248b
 	lwz %r0, 0(%r14)
 	subf %r0, %r20, %r0
 	rldicl %r0, %r0, 1, 63
@@ -772,12 +724,12 @@ vg_ffdh_generate_key_cached:
 	add %r14, %r10, %r14
 	rldicl %r17, %r11, 63, 1
 	li %r0, 0
-255:
+249:
 	std %r0, 0(%r14)
 	addi %r14, %r14, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 255b
+	bne %cr0, 249b
 	li %r26, 0
 	addi %r26, %r26, -1
 	li %r14, 4
@@ -788,7 +740,7 @@ vg_ffdh_generate_key_cached:
 	add %r15, %r10, %r15
 	rldicl %r17, %r11, 63, 1
 	li %r3, 0
-256:
+250:
 	ld %r0, 0(%r14)
 	ld %r4, 0(%r15)
 	xor %r0, %r0, %r4
@@ -797,7 +749,7 @@ vg_ffdh_generate_key_cached:
 	addi %r15, %r15, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 256b
+	bne %cr0, 250b
 	li %r0, 0
 	subfc %r3, %r3, %r0
 	addze %r3, %r0
@@ -812,7 +764,7 @@ vg_ffdh_generate_key_cached:
 	add %r15, %r10, %r15
 	rldicl %r17, %r11, 63, 1
 	li %r3, 0
-257:
+251:
 	ld %r0, 0(%r14)
 	ld %r4, 0(%r15)
 	xor %r0, %r0, %r4
@@ -821,7 +773,7 @@ vg_ffdh_generate_key_cached:
 	addi %r15, %r15, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 257b
+	bne %cr0, 251b
 	li %r0, 0
 	subfc %r3, %r3, %r0
 	addze %r3, %r0
@@ -836,7 +788,7 @@ vg_ffdh_generate_key_cached:
 	add %r15, %r10, %r15
 	rldicl %r17, %r11, 63, 1
 	li %r3, 0
-258:
+252:
 	ld %r0, 0(%r14)
 	ld %r4, 0(%r15)
 	xor %r0, %r0, %r4
@@ -845,7 +797,7 @@ vg_ffdh_generate_key_cached:
 	addi %r15, %r15, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 258b
+	bne %cr0, 252b
 	li %r0, 0
 	subfc %r3, %r3, %r0
 	addze %r3, %r0
@@ -860,7 +812,7 @@ vg_ffdh_generate_key_cached:
 	addi %r15, %r15, -1
 	addi %r16, %r27, 0
 	addi %r17, %r28, 0
-259:
+253:
 	lbz %r0, 0(%r15)
 	and %r0, %r0, %r26
 	stb %r0, 0(%r16)
@@ -868,14 +820,14 @@ vg_ffdh_generate_key_cached:
 	addi %r15, %r15, -1
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 259b
+	bne %cr0, 253b
 	li %r3, 1
 	and %r3, %r3, %r26
 	li %r0, 3
 	rldicr %r3, %r3, 1, 62
 	subf %r3, %r3, %r0
-	b 223f
-222:
+	b 217f
+216:
 	ld %r27, 80(%r23)
 	li %r15, 4
 	mulld %r15, %r15, %r29
@@ -884,7 +836,7 @@ vg_ffdh_generate_key_cached:
 	addi %r15, %r15, -1
 	addi %r16, %r27, 0
 	addi %r17, %r28, 0
-260:
+254:
 	lbz %r0, 0(%r15)
 	and %r0, %r0, %r26
 	stb %r0, 0(%r16)
@@ -892,11 +844,11 @@ vg_ffdh_generate_key_cached:
 	addi %r15, %r15, -1
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 260b
+	bne %cr0, 254b
 	li %r3, 1
 	and %r3, %r3, %r26
 	li %r3, 2
-223:
+217:
 	addi %r12, %r3, -1
 	li %r0, 0
 	subf %r17, %r12, %r0
@@ -905,15 +857,15 @@ vg_ffdh_generate_key_cached:
 	addi %r17, %r17, -1
 	ld %r25, 64(%r23)
 	addi %r6, %r28, 0
-261:
+255:
 	lbz %r16, 0(%r25)
 	and %r16, %r16, %r17
 	stb %r16, 0(%r25)
 	addi %r25, %r25, 1
 	addi %r6, %r6, -1
 	cmpldi %cr0, %r6, 0
-	bne %cr0, 261b
-27:
+	bne %cr0, 255b
+25:
 	ld %r14, 112(%r23)
 	ld %r15, 120(%r23)
 	ld %r16, 128(%r23)

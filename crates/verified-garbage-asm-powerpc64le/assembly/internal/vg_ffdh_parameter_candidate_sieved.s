@@ -111,27 +111,11 @@ vg_ffdh_parameter_candidate_sieved:
 	std %r5, 192(%r31)
 	ld %r12, 136(%r31)
 	ld %r6, 24(%r31)
-	addi %r14, %r10, 0
-	rldicl %r17, %r11, 63, 1
-	li %r0, 0
-24:
-	std %r0, 0(%r14)
-	addi %r14, %r14, 8
-	addi %r17, %r17, -1
-	cmpldi %cr0, %r17, 0
-	bne %cr0, 24b
-	add %r15, %r10, %r6
-	addi %r15, %r15, -1
+	mflr %r14
+	addi %r15, %r11, 0
 	addi %r16, %r12, 0
-	addi %r17, %r6, 0
-25:
-	lbz %r0, 0(%r16)
-	stb %r0, 0(%r15)
-	addi %r16, %r16, 1
-	addi %r15, %r15, -1
-	addi %r17, %r17, -1
-	cmpldi %cr0, %r17, 0
-	bne %cr0, 25b
+	bl {vg_bignum_load}
+	mtlr %r14
 	rldicr %r5, %r11, 2, 61
 	add %r5, %r10, %r5
 	addi %r5, %r5, -8
@@ -149,17 +133,17 @@ vg_ffdh_parameter_candidate_sieved:
 	ld %r3, 128(%r31)
 	addi %r3, %r3, -2
 	cmpldi %cr0, %r3, 0
-	beq %cr0, 26f
+	beq %cr0, 24f
 	addi %r5, %r10, 0
 	addi %r4, %r11, 0
 	li %r3, 0
-28:
+26:
 	lwz %r0, 0(%r5)
 	add %r3, %r3, %r0
 	addi %r5, %r5, 4
 	addi %r4, %r4, -1
 	cmpldi %cr0, %r4, 0
-	bne %cr0, 28b
+	bne %cr0, 26b
 	lwz %r4, 0(%r10)
 	lis %r6, -13108
 	ori %r6, %r6, 52428
@@ -179,18 +163,18 @@ vg_ffdh_parameter_candidate_sieved:
 	xor %r3, %r3, %r6
 	or %r3, %r3, %r4
 	std %r3, 200(%r31)
-	b 27f
-26:
+	b 25f
+24:
 	addi %r5, %r10, 0
 	addi %r4, %r11, 0
 	li %r3, 0
-29:
+27:
 	lwz %r0, 0(%r5)
 	add %r3, %r3, %r0
 	addi %r5, %r5, 4
 	addi %r4, %r4, -1
 	cmpldi %cr0, %r4, 0
-	bne %cr0, 29b
+	bne %cr0, 27b
 	lwz %r4, 0(%r10)
 	lis %r6, -21846
 	ori %r6, %r6, 43690
@@ -210,23 +194,23 @@ vg_ffdh_parameter_candidate_sieved:
 	xor %r3, %r3, %r6
 	or %r3, %r3, %r4
 	std %r3, 200(%r31)
-27:
+25:
 	ld %r5, 200(%r31)
 	cmpldi %cr0, %r5, 0
-	beq %cr0, 210f
+	beq %cr0, 28f
 	ld %r4, 32(%r31)
 	ld %r5, 152(%r31)
 	std %r5, 0(%r4)
 	li %r3, 2
-	b 211f
-210:
+	b 29f
+28:
 	bcl 20, 31, 2f
 2:
 	mflr %r23
 	addis %r23, %r23, ({VG_RSA_KEYGEN_TRIAL32}
 	addi %r23, %r23, ({VG_RSA_KEYGEN_TRIAL32}
 	li %r24, 16
-212:
+210:
 	lwz %r0, 0(%r23)
 	lwz %r9, 8(%r23)
 	mulld %r0, %r0, %r9
@@ -262,7 +246,7 @@ vg_ffdh_parameter_candidate_sieved:
 	rldicl %r6, %r11, 63, 1
 	li %r7, 0
 	li %r14, 0
-213:
+211:
 	ld %r0, 0(%r5)
 	addc %r0, %r7, %r0
 	addze %r9, %r14
@@ -274,10 +258,64 @@ vg_ffdh_parameter_candidate_sieved:
 	addi %r5, %r5, 8
 	addi %r6, %r6, -1
 	cmpldi %cr0, %r6, 0
-	bne %cr0, 213b
+	bne %cr0, 211b
 	std %r7, 208(%r31)
 	li %r25, 0
 	ld %r8, 0(%r23)
+	rldicl %r9, %r8, 32, 32
+	rldicr %r8, %r8, 32, 31
+	rldicl %r8, %r8, 32, 32
+	li %r3, 0
+	addi %r5, %r31, 208
+	li %r4, 2
+212:
+	lwz %r0, 0(%r5)
+	add %r0, %r0, %r3
+	mulld %r6, %r0, %r9
+	rldicr %r6, %r6, 32, 31
+	rldicl %r6, %r6, 32, 32
+	mulld %r6, %r6, %r8
+	add %r6, %r6, %r0
+	rldicl %r3, %r6, 32, 32
+	addi %r5, %r5, 4
+	addi %r4, %r4, -1
+	cmpldi %cr0, %r4, 0
+	bne %cr0, 212b
+	addi %r6, %r3, -1
+	rldicl %r6, %r6, 1, 63
+	xor %r7, %r3, %r8
+	addi %r7, %r7, -1
+	rldicl %r7, %r7, 1, 63
+	or %r6, %r6, %r7
+	or %r25, %r25, %r6
+	ld %r8, 8(%r23)
+	rldicl %r9, %r8, 32, 32
+	rldicr %r8, %r8, 32, 31
+	rldicl %r8, %r8, 32, 32
+	li %r3, 0
+	addi %r5, %r31, 208
+	li %r4, 2
+213:
+	lwz %r0, 0(%r5)
+	add %r0, %r0, %r3
+	mulld %r6, %r0, %r9
+	rldicr %r6, %r6, 32, 31
+	rldicl %r6, %r6, 32, 32
+	mulld %r6, %r6, %r8
+	add %r6, %r6, %r0
+	rldicl %r3, %r6, 32, 32
+	addi %r5, %r5, 4
+	addi %r4, %r4, -1
+	cmpldi %cr0, %r4, 0
+	bne %cr0, 213b
+	addi %r6, %r3, -1
+	rldicl %r6, %r6, 1, 63
+	xor %r7, %r3, %r8
+	addi %r7, %r7, -1
+	rldicl %r7, %r7, 1, 63
+	or %r6, %r6, %r7
+	or %r25, %r25, %r6
+	ld %r8, 16(%r23)
 	rldicl %r9, %r8, 32, 32
 	rldicr %r8, %r8, 32, 31
 	rldicl %r8, %r8, 32, 32
@@ -304,7 +342,7 @@ vg_ffdh_parameter_candidate_sieved:
 	rldicl %r7, %r7, 1, 63
 	or %r6, %r6, %r7
 	or %r25, %r25, %r6
-	ld %r8, 8(%r23)
+	ld %r8, 24(%r23)
 	rldicl %r9, %r8, 32, 32
 	rldicr %r8, %r8, 32, 31
 	rldicl %r8, %r8, 32, 32
@@ -331,83 +369,29 @@ vg_ffdh_parameter_candidate_sieved:
 	rldicl %r7, %r7, 1, 63
 	or %r6, %r6, %r7
 	or %r25, %r25, %r6
-	ld %r8, 16(%r23)
-	rldicl %r9, %r8, 32, 32
-	rldicr %r8, %r8, 32, 31
-	rldicl %r8, %r8, 32, 32
-	li %r3, 0
-	addi %r5, %r31, 208
-	li %r4, 2
-216:
-	lwz %r0, 0(%r5)
-	add %r0, %r0, %r3
-	mulld %r6, %r0, %r9
-	rldicr %r6, %r6, 32, 31
-	rldicl %r6, %r6, 32, 32
-	mulld %r6, %r6, %r8
-	add %r6, %r6, %r0
-	rldicl %r3, %r6, 32, 32
-	addi %r5, %r5, 4
-	addi %r4, %r4, -1
-	cmpldi %cr0, %r4, 0
-	bne %cr0, 216b
-	addi %r6, %r3, -1
-	rldicl %r6, %r6, 1, 63
-	xor %r7, %r3, %r8
-	addi %r7, %r7, -1
-	rldicl %r7, %r7, 1, 63
-	or %r6, %r6, %r7
-	or %r25, %r25, %r6
-	ld %r8, 24(%r23)
-	rldicl %r9, %r8, 32, 32
-	rldicr %r8, %r8, 32, 31
-	rldicl %r8, %r8, 32, 32
-	li %r3, 0
-	addi %r5, %r31, 208
-	li %r4, 2
-217:
-	lwz %r0, 0(%r5)
-	add %r0, %r0, %r3
-	mulld %r6, %r0, %r9
-	rldicr %r6, %r6, 32, 31
-	rldicl %r6, %r6, 32, 32
-	mulld %r6, %r6, %r8
-	add %r6, %r6, %r0
-	rldicl %r3, %r6, 32, 32
-	addi %r5, %r5, 4
-	addi %r4, %r4, -1
-	cmpldi %cr0, %r4, 0
-	bne %cr0, 217b
-	addi %r6, %r3, -1
-	rldicl %r6, %r6, 1, 63
-	xor %r7, %r3, %r8
-	addi %r7, %r7, -1
-	rldicl %r7, %r7, 1, 63
-	or %r6, %r6, %r7
-	or %r25, %r25, %r6
 	or %r22, %r25, %r25
 	addi %r23, %r23, 32
 	addi %r24, %r24, -4
 	addi %r6, %r22, -1
 	and %r24, %r24, %r6
 	cmpldi %cr0, %r24, 0
-	bne %cr0, 212b
+	bne %cr0, 210b
 	ld %r5, 200(%r31)
 	or %r5, %r5, %r22
 	std %r5, 200(%r31)
 	ld %r5, 200(%r31)
 	cmpldi %cr0, %r5, 0
-	beq %cr0, 218f
+	beq %cr0, 216f
 	ld %r4, 32(%r31)
 	ld %r5, 152(%r31)
 	std %r5, 0(%r4)
 	li %r3, 2
-	b 219f
-218:
+	b 217f
+216:
 	addi %r5, %r10, 0
 	rldicl %r6, %r11, 63, 1
 	addi %r6, %r6, -1
-220:
+218:
 	ld %r3, 0(%r5)
 	ld %r4, 8(%r5)
 	rldicl %r3, %r3, 63, 1
@@ -417,7 +401,7 @@ vg_ffdh_parameter_candidate_sieved:
 	addi %r5, %r5, 8
 	addi %r6, %r6, -1
 	cmpldi %cr0, %r6, 0
-	bne %cr0, 220b
+	bne %cr0, 218b
 	ld %r3, 0(%r5)
 	rldicl %r3, %r3, 63, 1
 	std %r3, 0(%r5)
@@ -439,7 +423,7 @@ vg_ffdh_parameter_candidate_sieved:
 	rldicr %r3, %r3, 9, 54
 	li %r4, 1024
 	subf %r24, %r3, %r4
-221:
+219:
 	lwz %r0, 0(%r23)
 	lwz %r9, 8(%r23)
 	mulld %r0, %r0, %r9
@@ -475,7 +459,7 @@ vg_ffdh_parameter_candidate_sieved:
 	rldicl %r6, %r11, 63, 1
 	li %r7, 0
 	li %r14, 0
-222:
+220:
 	ld %r0, 0(%r5)
 	addc %r0, %r7, %r0
 	addze %r9, %r14
@@ -487,10 +471,64 @@ vg_ffdh_parameter_candidate_sieved:
 	addi %r5, %r5, 8
 	addi %r6, %r6, -1
 	cmpldi %cr0, %r6, 0
-	bne %cr0, 222b
+	bne %cr0, 220b
 	std %r7, 208(%r31)
 	li %r25, 0
 	ld %r8, 0(%r23)
+	rldicl %r9, %r8, 32, 32
+	rldicr %r8, %r8, 32, 31
+	rldicl %r8, %r8, 32, 32
+	li %r3, 0
+	addi %r5, %r31, 208
+	li %r4, 2
+221:
+	lwz %r0, 0(%r5)
+	add %r0, %r0, %r3
+	mulld %r6, %r0, %r9
+	rldicr %r6, %r6, 32, 31
+	rldicl %r6, %r6, 32, 32
+	mulld %r6, %r6, %r8
+	add %r6, %r6, %r0
+	rldicl %r3, %r6, 32, 32
+	addi %r5, %r5, 4
+	addi %r4, %r4, -1
+	cmpldi %cr0, %r4, 0
+	bne %cr0, 221b
+	addi %r6, %r3, -1
+	rldicl %r6, %r6, 1, 63
+	xor %r7, %r3, %r8
+	addi %r7, %r7, -1
+	rldicl %r7, %r7, 1, 63
+	or %r6, %r6, %r7
+	or %r25, %r25, %r6
+	ld %r8, 8(%r23)
+	rldicl %r9, %r8, 32, 32
+	rldicr %r8, %r8, 32, 31
+	rldicl %r8, %r8, 32, 32
+	li %r3, 0
+	addi %r5, %r31, 208
+	li %r4, 2
+222:
+	lwz %r0, 0(%r5)
+	add %r0, %r0, %r3
+	mulld %r6, %r0, %r9
+	rldicr %r6, %r6, 32, 31
+	rldicl %r6, %r6, 32, 32
+	mulld %r6, %r6, %r8
+	add %r6, %r6, %r0
+	rldicl %r3, %r6, 32, 32
+	addi %r5, %r5, 4
+	addi %r4, %r4, -1
+	cmpldi %cr0, %r4, 0
+	bne %cr0, 222b
+	addi %r6, %r3, -1
+	rldicl %r6, %r6, 1, 63
+	xor %r7, %r3, %r8
+	addi %r7, %r7, -1
+	rldicl %r7, %r7, 1, 63
+	or %r6, %r6, %r7
+	or %r25, %r25, %r6
+	ld %r8, 16(%r23)
 	rldicl %r9, %r8, 32, 32
 	rldicr %r8, %r8, 32, 31
 	rldicl %r8, %r8, 32, 32
@@ -517,7 +555,7 @@ vg_ffdh_parameter_candidate_sieved:
 	rldicl %r7, %r7, 1, 63
 	or %r6, %r6, %r7
 	or %r25, %r25, %r6
-	ld %r8, 8(%r23)
+	ld %r8, 24(%r23)
 	rldicl %r9, %r8, 32, 32
 	rldicr %r8, %r8, 32, 31
 	rldicl %r8, %r8, 32, 32
@@ -544,102 +582,32 @@ vg_ffdh_parameter_candidate_sieved:
 	rldicl %r7, %r7, 1, 63
 	or %r6, %r6, %r7
 	or %r25, %r25, %r6
-	ld %r8, 16(%r23)
-	rldicl %r9, %r8, 32, 32
-	rldicr %r8, %r8, 32, 31
-	rldicl %r8, %r8, 32, 32
-	li %r3, 0
-	addi %r5, %r31, 208
-	li %r4, 2
-225:
-	lwz %r0, 0(%r5)
-	add %r0, %r0, %r3
-	mulld %r6, %r0, %r9
-	rldicr %r6, %r6, 32, 31
-	rldicl %r6, %r6, 32, 32
-	mulld %r6, %r6, %r8
-	add %r6, %r6, %r0
-	rldicl %r3, %r6, 32, 32
-	addi %r5, %r5, 4
-	addi %r4, %r4, -1
-	cmpldi %cr0, %r4, 0
-	bne %cr0, 225b
-	addi %r6, %r3, -1
-	rldicl %r6, %r6, 1, 63
-	xor %r7, %r3, %r8
-	addi %r7, %r7, -1
-	rldicl %r7, %r7, 1, 63
-	or %r6, %r6, %r7
-	or %r25, %r25, %r6
-	ld %r8, 24(%r23)
-	rldicl %r9, %r8, 32, 32
-	rldicr %r8, %r8, 32, 31
-	rldicl %r8, %r8, 32, 32
-	li %r3, 0
-	addi %r5, %r31, 208
-	li %r4, 2
-226:
-	lwz %r0, 0(%r5)
-	add %r0, %r0, %r3
-	mulld %r6, %r0, %r9
-	rldicr %r6, %r6, 32, 31
-	rldicl %r6, %r6, 32, 32
-	mulld %r6, %r6, %r8
-	add %r6, %r6, %r0
-	rldicl %r3, %r6, 32, 32
-	addi %r5, %r5, 4
-	addi %r4, %r4, -1
-	cmpldi %cr0, %r4, 0
-	bne %cr0, 226b
-	addi %r6, %r3, -1
-	rldicl %r6, %r6, 1, 63
-	xor %r7, %r3, %r8
-	addi %r7, %r7, -1
-	rldicl %r7, %r7, 1, 63
-	or %r6, %r6, %r7
-	or %r25, %r25, %r6
 	or %r22, %r25, %r25
 	addi %r23, %r23, 32
 	addi %r24, %r24, -4
 	addi %r6, %r22, -1
 	and %r24, %r24, %r6
 	cmpldi %cr0, %r24, 0
-	bne %cr0, 221b
+	bne %cr0, 219b
 	ld %r5, 200(%r31)
 	or %r5, %r5, %r22
 	std %r5, 200(%r31)
 	ld %r5, 200(%r31)
 	cmpldi %cr0, %r5, 0
-	beq %cr0, 227f
+	beq %cr0, 225f
 	ld %r4, 32(%r31)
 	ld %r5, 152(%r31)
 	std %r5, 0(%r4)
 	li %r3, 2
-	b 228f
-227:
+	b 226f
+225:
 	ld %r12, 136(%r31)
 	ld %r6, 24(%r31)
-	addi %r14, %r10, 0
-	rldicl %r17, %r11, 63, 1
-	li %r0, 0
-229:
-	std %r0, 0(%r14)
-	addi %r14, %r14, 8
-	addi %r17, %r17, -1
-	cmpldi %cr0, %r17, 0
-	bne %cr0, 229b
-	add %r15, %r10, %r6
-	addi %r15, %r15, -1
+	mflr %r14
+	addi %r15, %r11, 0
 	addi %r16, %r12, 0
-	addi %r17, %r6, 0
-230:
-	lbz %r0, 0(%r16)
-	stb %r0, 0(%r15)
-	addi %r16, %r16, 1
-	addi %r15, %r15, -1
-	addi %r17, %r17, -1
-	cmpldi %cr0, %r17, 0
-	bne %cr0, 230b
+	bl {vg_bignum_load}
+	mtlr %r14
 	rldicr %r5, %r11, 2, 61
 	add %r5, %r10, %r5
 	addi %r5, %r5, -8
@@ -665,7 +633,7 @@ vg_ffdh_parameter_candidate_sieved:
 	rldicr %r3, %r3, 9, 54
 	li %r4, 1024
 	subf %r24, %r3, %r4
-231:
+227:
 	lwz %r0, 0(%r23)
 	lwz %r9, 8(%r23)
 	mulld %r0, %r0, %r9
@@ -701,7 +669,7 @@ vg_ffdh_parameter_candidate_sieved:
 	rldicl %r6, %r11, 63, 1
 	li %r7, 0
 	li %r14, 0
-232:
+228:
 	ld %r0, 0(%r5)
 	addc %r0, %r7, %r0
 	addze %r9, %r14
@@ -713,7 +681,7 @@ vg_ffdh_parameter_candidate_sieved:
 	addi %r5, %r5, 8
 	addi %r6, %r6, -1
 	cmpldi %cr0, %r6, 0
-	bne %cr0, 232b
+	bne %cr0, 228b
 	std %r7, 208(%r31)
 	li %r25, 0
 	ld %r8, 0(%r23)
@@ -723,7 +691,7 @@ vg_ffdh_parameter_candidate_sieved:
 	li %r3, 0
 	addi %r5, %r31, 208
 	li %r4, 2
-233:
+229:
 	lwz %r0, 0(%r5)
 	add %r0, %r0, %r3
 	mulld %r6, %r0, %r9
@@ -735,7 +703,7 @@ vg_ffdh_parameter_candidate_sieved:
 	addi %r5, %r5, 4
 	addi %r4, %r4, -1
 	cmpldi %cr0, %r4, 0
-	bne %cr0, 233b
+	bne %cr0, 229b
 	addi %r6, %r3, -1
 	rldicl %r6, %r6, 1, 63
 	xor %r7, %r3, %r8
@@ -750,7 +718,7 @@ vg_ffdh_parameter_candidate_sieved:
 	li %r3, 0
 	addi %r5, %r31, 208
 	li %r4, 2
-234:
+230:
 	lwz %r0, 0(%r5)
 	add %r0, %r0, %r3
 	mulld %r6, %r0, %r9
@@ -762,7 +730,7 @@ vg_ffdh_parameter_candidate_sieved:
 	addi %r5, %r5, 4
 	addi %r4, %r4, -1
 	cmpldi %cr0, %r4, 0
-	bne %cr0, 234b
+	bne %cr0, 230b
 	addi %r6, %r3, -1
 	rldicl %r6, %r6, 1, 63
 	xor %r7, %r3, %r8
@@ -777,7 +745,7 @@ vg_ffdh_parameter_candidate_sieved:
 	li %r3, 0
 	addi %r5, %r31, 208
 	li %r4, 2
-235:
+231:
 	lwz %r0, 0(%r5)
 	add %r0, %r0, %r3
 	mulld %r6, %r0, %r9
@@ -789,7 +757,7 @@ vg_ffdh_parameter_candidate_sieved:
 	addi %r5, %r5, 4
 	addi %r4, %r4, -1
 	cmpldi %cr0, %r4, 0
-	bne %cr0, 235b
+	bne %cr0, 231b
 	addi %r6, %r3, -1
 	rldicl %r6, %r6, 1, 63
 	xor %r7, %r3, %r8
@@ -804,7 +772,7 @@ vg_ffdh_parameter_candidate_sieved:
 	li %r3, 0
 	addi %r5, %r31, 208
 	li %r4, 2
-236:
+232:
 	lwz %r0, 0(%r5)
 	add %r0, %r0, %r3
 	mulld %r6, %r0, %r9
@@ -816,7 +784,7 @@ vg_ffdh_parameter_candidate_sieved:
 	addi %r5, %r5, 4
 	addi %r4, %r4, -1
 	cmpldi %cr0, %r4, 0
-	bne %cr0, 236b
+	bne %cr0, 232b
 	addi %r6, %r3, -1
 	rldicl %r6, %r6, 1, 63
 	xor %r7, %r3, %r8
@@ -830,19 +798,19 @@ vg_ffdh_parameter_candidate_sieved:
 	addi %r6, %r22, -1
 	and %r24, %r24, %r6
 	cmpldi %cr0, %r24, 0
-	bne %cr0, 231b
+	bne %cr0, 227b
 	ld %r5, 200(%r31)
 	or %r5, %r5, %r22
 	std %r5, 200(%r31)
 	ld %r5, 200(%r31)
 	cmpldi %cr0, %r5, 0
-	beq %cr0, 237f
+	beq %cr0, 233f
 	ld %r4, 32(%r31)
 	ld %r5, 152(%r31)
 	std %r5, 0(%r4)
 	li %r3, 2
-	b 238f
-237:
+	b 234f
+233:
 	ld %r3, 40(%r31)
 	std %r3, 248(%r31)
 	addi %r4, %r3, 7
@@ -885,36 +853,20 @@ vg_ffdh_parameter_candidate_sieved:
 	subf %r3, %r4, %r3
 	addi %r3, %r3, 64
 	li %r5, 0
-239:
+235:
 	add %r5, %r5, %r5
 	addi %r5, %r5, 1
 	addi %r3, %r3, -1
 	cmpldi %cr0, %r3, 0
-	bne %cr0, 239b
+	bne %cr0, 235b
 	std %r5, 192(%r31)
 	ld %r12, 136(%r31)
 	ld %r6, 24(%r31)
-	addi %r14, %r10, 0
-	rldicl %r17, %r11, 63, 1
-	li %r0, 0
-240:
-	std %r0, 0(%r14)
-	addi %r14, %r14, 8
-	addi %r17, %r17, -1
-	cmpldi %cr0, %r17, 0
-	bne %cr0, 240b
-	add %r15, %r10, %r6
-	addi %r15, %r15, -1
+	mflr %r14
+	addi %r15, %r11, 0
 	addi %r16, %r12, 0
-	addi %r17, %r6, 0
-241:
-	lbz %r0, 0(%r16)
-	stb %r0, 0(%r15)
-	addi %r16, %r16, 1
-	addi %r15, %r15, -1
-	addi %r17, %r17, -1
-	cmpldi %cr0, %r17, 0
-	bne %cr0, 241b
+	bl {vg_bignum_load}
+	mtlr %r14
 	rldicr %r5, %r11, 2, 61
 	add %r5, %r10, %r5
 	addi %r5, %r5, -8
@@ -935,27 +887,27 @@ vg_ffdh_parameter_candidate_sieved:
 	ld %r3, 160(%r31)
 	addi %r3, %r3, -1
 	cmpldi %cr0, %r3, 0
-	beq %cr0, 242f
+	beq %cr0, 236f
 	ld %r3, 160(%r31)
 	cmpldi %cr0, %r3, 0
-	beq %cr0, 244f
+	beq %cr0, 238f
 	ld %r4, 32(%r31)
 	ld %r5, 152(%r31)
 	std %r5, 0(%r4)
 	li %r3, 2
-	b 245f
-244:
+	b 239f
+238:
 	ld %r4, 32(%r31)
 	li %r5, 0
 	std %r5, 0(%r4)
 	li %r3, 0
-245:
-	b 243f
-242:
+239:
+	b 237f
+236:
 	addi %r5, %r10, 0
 	rldicl %r6, %r11, 63, 1
 	addi %r6, %r6, -1
-246:
+240:
 	ld %r3, 0(%r5)
 	ld %r4, 8(%r5)
 	rldicl %r3, %r3, 63, 1
@@ -965,7 +917,7 @@ vg_ffdh_parameter_candidate_sieved:
 	addi %r5, %r5, 8
 	addi %r6, %r6, -1
 	cmpldi %cr0, %r6, 0
-	bne %cr0, 246b
+	bne %cr0, 240b
 	ld %r3, 0(%r5)
 	rldicl %r3, %r3, 63, 1
 	std %r3, 0(%r5)
@@ -1019,34 +971,34 @@ vg_ffdh_parameter_candidate_sieved:
 	subf %r3, %r4, %r3
 	addi %r3, %r3, 64
 	li %r5, 0
-247:
+241:
 	add %r5, %r5, %r5
 	addi %r5, %r5, 1
 	addi %r3, %r3, -1
 	cmpldi %cr0, %r3, 0
-	bne %cr0, 247b
+	bne %cr0, 241b
 	std %r5, 192(%r31)
 	bl {vg_ffdh_phase_run}
 	ld %r3, 160(%r31)
 	addi %r3, %r3, -1
 	cmpldi %cr0, %r3, 0
-	beq %cr0, 248f
+	beq %cr0, 242f
 	ld %r3, 160(%r31)
 	cmpldi %cr0, %r3, 0
-	beq %cr0, 250f
+	beq %cr0, 244f
 	ld %r4, 32(%r31)
 	ld %r5, 152(%r31)
 	std %r5, 0(%r4)
 	li %r3, 2
-	b 251f
-250:
+	b 245f
+244:
 	ld %r4, 32(%r31)
 	li %r5, 0
 	std %r5, 0(%r4)
 	li %r3, 0
-251:
-	b 249f
-248:
+245:
+	b 243f
+242:
 	ld %r3, 40(%r31)
 	std %r3, 248(%r31)
 	addi %r4, %r3, 7
@@ -1089,36 +1041,20 @@ vg_ffdh_parameter_candidate_sieved:
 	subf %r3, %r4, %r3
 	addi %r3, %r3, 64
 	li %r5, 0
-252:
+246:
 	add %r5, %r5, %r5
 	addi %r5, %r5, 1
 	addi %r3, %r3, -1
 	cmpldi %cr0, %r3, 0
-	bne %cr0, 252b
+	bne %cr0, 246b
 	std %r5, 192(%r31)
 	ld %r12, 136(%r31)
 	ld %r6, 24(%r31)
-	addi %r14, %r10, 0
-	rldicl %r17, %r11, 63, 1
-	li %r0, 0
-253:
-	std %r0, 0(%r14)
-	addi %r14, %r14, 8
-	addi %r17, %r17, -1
-	cmpldi %cr0, %r17, 0
-	bne %cr0, 253b
-	add %r15, %r10, %r6
-	addi %r15, %r15, -1
+	mflr %r14
+	addi %r15, %r11, 0
 	addi %r16, %r12, 0
-	addi %r17, %r6, 0
-254:
-	lbz %r0, 0(%r16)
-	stb %r0, 0(%r15)
-	addi %r16, %r16, 1
-	addi %r15, %r15, -1
-	addi %r17, %r17, -1
-	cmpldi %cr0, %r17, 0
-	bne %cr0, 254b
+	bl {vg_bignum_load}
+	mtlr %r14
 	rldicr %r5, %r11, 2, 61
 	add %r5, %r10, %r5
 	addi %r5, %r5, -8
@@ -1139,46 +1075,46 @@ vg_ffdh_parameter_candidate_sieved:
 	bl {vg_ffdh_phase_run}
 	ld %r3, 160(%r31)
 	cmpldi %cr0, %r3, 0
-	beq %cr0, 255f
+	beq %cr0, 247f
 	addi %r3, %r3, -1
 	cmpldi %cr0, %r3, 0
-	beq %cr0, 257f
+	beq %cr0, 249f
 	ld %r4, 32(%r31)
 	ld %r5, 152(%r31)
 	std %r5, 0(%r4)
 	li %r3, 2
-	b 258f
-257:
+	b 250f
+249:
 	ld %r4, 16(%r31)
 	ld %r5, 24(%r31)
 	add %r6, %r10, %r5
 	addi %r6, %r6, -1
-259:
+251:
 	lbz %r0, 0(%r6)
 	stb %r0, 0(%r4)
 	addi %r4, %r4, 1
 	addi %r6, %r6, -1
 	addi %r5, %r5, -1
 	cmpldi %cr0, %r5, 0
-	bne %cr0, 259b
+	bne %cr0, 251b
 	ld %r4, 32(%r31)
 	ld %r5, 152(%r31)
 	std %r5, 0(%r4)
 	li %r3, 1
-258:
-	b 256f
-255:
+250:
+	b 248f
+247:
 	ld %r4, 32(%r31)
 	li %r5, 0
 	std %r5, 0(%r4)
 	li %r3, 0
-256:
-249:
+248:
 243:
-238:
-228:
-219:
-211:
+237:
+234:
+226:
+217:
+29:
 	b 22f
 21:
 	ld %r4, 32(%r31)

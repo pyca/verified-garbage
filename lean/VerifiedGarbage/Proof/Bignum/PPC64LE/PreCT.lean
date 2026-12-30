@@ -41,7 +41,7 @@ theorem getD_of_lt {l : List Byte} {i : Nat} (h : i < l.length) : l.getD i 0 = l
 /-- On entry. -/
 def C0 (d : PD) (s : State) : Prop := fnContract.pre s ∧ dataOf s = d
 
-/-- After `loadN`. -/
+/-- After `loadNBody`. -/
 def C2 (d : PD) (s : State) : Prop :=
   Base d s ∧ Mont.val32 s.mem d.S (slot d.w 0) (2 * d.w) = Spec.Rsa.os2ip d.nb ∧
     (∀ i < d.k, InRegions (s.rd ++ s.wr) (off d.N i) 1) ∧
@@ -113,7 +113,7 @@ theorem T01 {d : PD} {s : State} (h : C0 d s) : WP isa (.block (Precompute.save 
   obtain ⟨hp, rfl⟩ := h
   exact WP.mono (front_ok hp) fun _ h => h.1
 
-theorem T12 {d : PD} {s : State} (h : C1 d s) : WP isa loadN s (C2 d) := by
+theorem T12 {d : PD} {s : State} (h : C1 d s) : WP isa loadNBody s (C2 d) := by
   have hb := h.base
   have hwd : d.w = (d.k + 7) / 8 := rfl
   have hw1 : 8 ≤ d.w := by have := hb.k64; omega_using [hwd, this]
@@ -121,7 +121,7 @@ theorem T12 {d : PD} {s : State} (h : C1 d s) : WP isa loadN s (C2 d) := by
   have e8 : slot d.w 8 = hdrBytes + 8 * (8 * (d.w + 2)) := rfl
   have hh : hdrBytes = 256 := rfl
   have hZ := hb.hZ
-  refine WP.mono (loadN_ok (dA := slot d.w 0) hb.scr hb.r10 (by rw [hb.r12]; simp) hb.r6 hb.r11
+  refine WP.mono (loadNBody_ok (dA := slot d.w 0) hb.scr hb.r10 (by rw [hb.r12]; simp) hb.r6 hb.r11
     (by have := hb.k64; omega_using [this]) (by omega_using [hwd]) (by have := hb.k1024; omega_using [hwd, this]) (by omega_using [e0, hh]) (by omega_using [e0, e8, hZ]) h.rd h.sep)
     fun t ⟨hv, out, k⟩ => ⟨hb.keep k, by rw [hv, h.bytesAt], by rw [k.rd, k.wr]; exact h.rd, fun i hi => ?_⟩
   rw [← h.bytes i hi]

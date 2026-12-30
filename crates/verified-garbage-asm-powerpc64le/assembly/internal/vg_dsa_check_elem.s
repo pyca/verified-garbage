@@ -24,27 +24,11 @@ vg_dsa_check_elem:
 	add %r10, %r10, %r29
 	add %r10, %r10, %r29
 	add %r10, %r10, %r29
-	addi %r14, %r10, 0
-	rldicl %r17, %r11, 63, 1
-	li %r0, 0
-20:
-	std %r0, 0(%r14)
-	addi %r14, %r14, 8
-	addi %r17, %r17, -1
-	cmpldi %cr0, %r17, 0
-	bne %cr0, 20b
-	add %r15, %r10, %r6
-	addi %r15, %r15, -1
+	mflr %r14
+	addi %r15, %r11, 0
 	addi %r16, %r12, 0
-	addi %r17, %r6, 0
-21:
-	lbz %r0, 0(%r16)
-	stb %r0, 0(%r15)
-	addi %r16, %r16, 1
-	addi %r15, %r15, -1
-	addi %r17, %r17, -1
-	cmpldi %cr0, %r17, 0
-	bne %cr0, 21b
+	bl {vg_bignum_load}
+	mtlr %r14
 	add %r14, %r10, %r29
 	addi %r14, %r14, -16
 	li %r0, 0
@@ -55,12 +39,12 @@ vg_dsa_check_elem:
 	add %r14, %r10, %r14
 	rldicl %r17, %r11, 63, 1
 	li %r0, 0
-22:
+20:
 	std %r0, 0(%r14)
 	addi %r14, %r14, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 22b
+	bne %cr0, 20b
 	li %r14, 7
 	mulld %r14, %r14, %r29
 	add %r14, %r10, %r14
@@ -72,12 +56,12 @@ vg_dsa_check_elem:
 	add %r14, %r10, %r14
 	rldicl %r17, %r11, 63, 1
 	li %r0, 0
-23:
+21:
 	std %r0, 0(%r14)
 	addi %r14, %r14, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 23b
+	bne %cr0, 21b
 	li %r8, 4
 	mulld %r8, %r8, %r29
 	add %r8, %r10, %r8
@@ -89,7 +73,7 @@ vg_dsa_check_elem:
 	addi %r16, %r10, 0
 	addi %r17, %r11, 0
 	li %r20, 0
-24:
+22:
 	lwz %r0, 0(%r14)
 	lwz %r3, 0(%r16)
 	subf %r0, %r3, %r0
@@ -101,7 +85,7 @@ vg_dsa_check_elem:
 	addi %r16, %r16, 4
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 24b
+	bne %cr0, 22b
 	lwz %r0, 0(%r14)
 	subf %r0, %r20, %r0
 	rldicl %r0, %r0, 1, 63
@@ -115,7 +99,7 @@ vg_dsa_check_elem:
 	add %r15, %r10, %r15
 	rldicl %r17, %r11, 63, 1
 	li %r3, 0
-25:
+23:
 	ld %r0, 0(%r14)
 	ld %r4, 0(%r15)
 	xor %r0, %r0, %r4
@@ -124,7 +108,7 @@ vg_dsa_check_elem:
 	addi %r15, %r15, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 25b
+	bne %cr0, 23b
 	li %r0, 0
 	subfc %r3, %r3, %r0
 	addze %r3, %r0
@@ -139,7 +123,7 @@ vg_dsa_check_elem:
 	add %r15, %r10, %r15
 	rldicl %r17, %r11, 63, 1
 	li %r3, 0
-26:
+24:
 	ld %r0, 0(%r14)
 	ld %r4, 0(%r15)
 	xor %r0, %r0, %r4
@@ -148,7 +132,7 @@ vg_dsa_check_elem:
 	addi %r15, %r15, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 26b
+	bne %cr0, 24b
 	li %r0, 0
 	subfc %r3, %r3, %r0
 	addze %r3, %r0
@@ -160,9 +144,9 @@ vg_dsa_check_elem:
 	and %r3, %r3, %r4
 	xor %r0, %r3, %r4
 	cmpldi %cr0, %r0, 0
-	beq %cr0, 27f
-	b 28f
-27:
+	beq %cr0, 25f
+	b 26f
+25:
 	li %r20, 0
 	addi %r20, %r20, -1
 	li %r8, 24
@@ -177,7 +161,7 @@ vg_dsa_check_elem:
 	addi %r15, %r9, 0
 	addi %r16, %r5, 0
 	rldicl %r17, %r11, 63, 1
-29:
+27:
 	ld %r0, 0(%r15)
 	ld %r3, 0(%r14)
 	xor %r3, %r3, %r0
@@ -189,7 +173,7 @@ vg_dsa_check_elem:
 	addi %r16, %r16, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 29b
+	bne %cr0, 27b
 	rldicr %r0, %r2, 48, 15
 	rldicl %r0, %r0, 16, 48
 	add %r12, %r27, %r0
@@ -206,12 +190,12 @@ vg_dsa_check_elem:
 	add %r14, %r10, %r14
 	rldicl %r17, %r11, 63, 1
 	li %r0, 0
-210:
+28:
 	std %r0, 0(%r14)
 	addi %r14, %r14, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 210b
+	bne %cr0, 28b
 	li %r14, 7
 	mulld %r14, %r14, %r29
 	add %r14, %r10, %r14
@@ -225,7 +209,7 @@ vg_dsa_check_elem:
 	add %r15, %r10, %r15
 	rldicl %r17, %r11, 63, 1
 	li %r3, 0
-211:
+29:
 	ld %r0, 0(%r14)
 	ld %r4, 0(%r15)
 	xor %r0, %r0, %r4
@@ -234,7 +218,7 @@ vg_dsa_check_elem:
 	addi %r15, %r15, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 211b
+	bne %cr0, 29b
 	li %r0, 0
 	subfc %r3, %r3, %r0
 	addze %r3, %r0
@@ -242,7 +226,7 @@ vg_dsa_check_elem:
 	li %r4, 1
 	and %r3, %r3, %r4
 	xor %r0, %r3, %r4
-28:
+26:
 	li %r3, 25
 	mulld %r3, %r3, %r29
 	add %r3, %r3, %r10

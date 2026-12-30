@@ -71,12 +71,27 @@ def zeroWords : Prog isa :=
   .seq (.block [.lsr .d .r17 .r11 1, .li .r0 0])
     (countLoop .r17 [.store .d .r0 .r14 0, .addi .r14 .r14 8])
 
+/-- The `w` words (`2 w` digits) at `r15` := 0, through `r17`. -/
+def zeroWords15 : Prog isa :=
+  .seq (.block [.lsr .d .r17 .r11 1, .li .r0 0])
+    (countLoop .r17 [.store .d .r0 .r15 0, .addi .r15 .r15 8])
+
 /-- `n`'s `k` bytes (at `r12`), most significant first, into array 0: byte
 `i` is byte `k - 1 - i` of the number, which is little-endian in memory. -/
-def loadN : Prog isa :=
-  .seq (.block [.addi .r14 .r10 0]) (.seq zeroWords
+def loadNBody : Prog isa :=
+  .seq (.block [.addi .r15 .r10 0]) (.seq zeroWords15
     (.seq (.block [.add .r15 .r10 .r6, .subi .r15 .r15 1, .addi .r16 .r12 0, .addi .r17 .r6 0])
       (countLoop .r17 [.lbz .r0 .r16 0, .stb .r0 .r15 0, .addi .r16 .r16 1, .subi .r15 .r15 1])))
+
+/-- `loadNBody` as a function: a call leaves unknowns in `r11` and `r12`, so
+it takes them in `r15` and `r16`. -/
+def loadNFn : Prog isa := .seq (.block [.addi .r11 .r15 0, .addi .r12 .r16 0]) loadNBody
+
+/-- `loadNBody` by a call of `vg_bignum_load`, the return address waiting in
+`r14`. -/
+def loadN : Prog isa :=
+  .seq (.block [.mflr .r14, .addi .r15 .r11 0, .addi .r16 .r12 0])
+    (.seq (.call "vg_bignum_load" loadNFn) (.block [.mtlr .r14]))
 
 /-- `n`'s last byte's low bit, inverted, into `r0`, its first byte into
 `r15`, and 1 into `r18`. -/
@@ -370,7 +385,7 @@ def zeroPre : Prog isa :=
 /-- Load and check `n`, then write `n` and `R² mod n` to `pre` and return 1,
 or zero `pre` and return 0. -/
 def core : Prog isa :=
-  .seq loadN (.seq check (.ite (.zero .d .r0) (.seq r2Fast (.seq write (.block [.li .r3 1])))
+  .seq loadNBody (.seq check (.ite (.zero .d .r0) (.seq r2Fast (.seq write (.block [.li .r3 1])))
     (.seq zeroPre (.block [.li .r3 0]))))
 
 /-- `vg_rsa_public_precompute(pre, pre_len, n, n_len, scratch, scratch_len)`. -/

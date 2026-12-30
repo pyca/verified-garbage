@@ -78,34 +78,18 @@ vg_dsa_probable_prime:
 	std %r29, 224(%r31)
 	addi %r12, %r3, 0
 	addi %r6, %r9, 0
-	addi %r14, %r10, 0
-	rldicl %r17, %r11, 63, 1
-	li %r0, 0
-20:
-	std %r0, 0(%r14)
-	addi %r14, %r14, 8
-	addi %r17, %r17, -1
-	cmpldi %cr0, %r17, 0
-	bne %cr0, 20b
-	add %r15, %r10, %r6
-	addi %r15, %r15, -1
+	mflr %r14
+	addi %r15, %r11, 0
 	addi %r16, %r12, 0
-	addi %r17, %r6, 0
-21:
-	lbz %r0, 0(%r16)
-	stb %r0, 0(%r15)
-	addi %r16, %r16, 1
-	addi %r15, %r15, -1
-	addi %r17, %r17, -1
-	cmpldi %cr0, %r17, 0
-	bne %cr0, 21b
+	bl {vg_bignum_load}
+	mtlr %r14
 	bcl 20, 31, 2f
 2:
 	mflr %r23
 	addis %r23, %r23, ({VG_RSA_KEYGEN_TRIAL32}
 	addi %r23, %r23, ({VG_RSA_KEYGEN_TRIAL32}
 	ld %r24, 40(%r31)
-22:
+20:
 	ld %r8, 0(%r23)
 	rldicl %r9, %r8, 32, 32
 	rldicr %r8, %r8, 32, 31
@@ -113,7 +97,7 @@ vg_dsa_probable_prime:
 	li %r3, 0
 	addi %r5, %r10, 0
 	addi %r4, %r11, 0
-23:
+21:
 	lwz %r0, 0(%r5)
 	add %r0, %r0, %r3
 	mulld %r6, %r0, %r9
@@ -125,7 +109,7 @@ vg_dsa_probable_prime:
 	addi %r5, %r5, 4
 	addi %r4, %r4, -1
 	cmpldi %cr0, %r4, 0
-	bne %cr0, 23b
+	bne %cr0, 21b
 	addi %r6, %r3, -1
 	rldicl %r6, %r6, 1, 63
 	xor %r7, %r3, %r8
@@ -137,13 +121,13 @@ vg_dsa_probable_prime:
 	addi %r6, %r22, -1
 	and %r24, %r24, %r6
 	cmpldi %cr0, %r24, 0
-	bne %cr0, 22b
+	bne %cr0, 20b
 	cmpldi %cr0, %r22, 0
-	beq %cr0, 24f
+	beq %cr0, 22f
 	li %r3, 2
 	std %r3, 160(%r31)
-	b 25f
-24:
+	b 23f
+22:
 	ld %r0, 0(%r10)
 	ld %r12, 0(%r10)
 	mulld %r3, %r0, %r12
@@ -182,21 +166,21 @@ vg_dsa_probable_prime:
 	addi %r14, %r5, 0
 	rldicl %r17, %r11, 63, 1
 	li %r0, 0
-26:
+24:
 	std %r0, 0(%r14)
 	addi %r14, %r14, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 26b
+	bne %cr0, 24b
 	li %r0, 1
 	stw %r0, 0(%r5)
 	rldicr %r4, %r11, 6, 57
-27:
+25:
 	addi %r14, %r8, 0
 	addi %r15, %r5, 0
 	addi %r17, %r11, 0
 	li %r20, 0
-28:
+26:
 	lwz %r0, 0(%r15)
 	add %r0, %r0, %r0
 	add %r0, %r0, %r20
@@ -206,14 +190,14 @@ vg_dsa_probable_prime:
 	addi %r15, %r15, 4
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 28b
+	bne %cr0, 26b
 	stw %r20, 0(%r14)
 	addi %r14, %r8, 0
 	addi %r15, %r9, 0
 	addi %r16, %r10, 0
 	addi %r17, %r11, 0
 	li %r20, 0
-29:
+27:
 	lwz %r0, 0(%r14)
 	lwz %r3, 0(%r16)
 	subf %r0, %r3, %r0
@@ -225,7 +209,7 @@ vg_dsa_probable_prime:
 	addi %r16, %r16, 4
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 29b
+	bne %cr0, 27b
 	lwz %r0, 0(%r14)
 	subf %r0, %r20, %r0
 	rldicl %r0, %r0, 1, 63
@@ -235,7 +219,7 @@ vg_dsa_probable_prime:
 	addi %r15, %r9, 0
 	addi %r16, %r5, 0
 	addi %r17, %r11, 0
-210:
+28:
 	lwz %r0, 0(%r15)
 	lwz %r3, 0(%r14)
 	xor %r3, %r3, %r0
@@ -247,17 +231,17 @@ vg_dsa_probable_prime:
 	addi %r16, %r16, 4
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 210b
+	bne %cr0, 28b
 	addi %r4, %r4, -1
 	cmpldi %cr0, %r4, 0
-	bne %cr0, 27b
+	bne %cr0, 25b
 	bl {vg_miller_rabin_mont_tail}
 	li %r3, 0
 	std %r3, 176(%r31)
 	std %r3, 32(%r31)
 	li %r3, 4
 	std %r3, 160(%r31)
-211:
+29:
 	ld %r3, 144(%r31)
 	ld %r4, 152(%r31)
 	subf %r3, %r4, %r3
@@ -269,7 +253,7 @@ vg_dsa_probable_prime:
 	rldicl %r0, %r3, 1, 63
 	or %r5, %r5, %r0
 	cmpldi %cr0, %r5, 0
-	beq %cr0, 212f
+	beq %cr0, 210f
 	ld %r12, 136(%r31)
 	ld %r3, 152(%r31)
 	add %r12, %r12, %r3
@@ -281,27 +265,11 @@ vg_dsa_probable_prime:
 	add %r10, %r10, %r29
 	add %r10, %r10, %r29
 	add %r10, %r10, %r29
-	addi %r14, %r10, 0
-	rldicl %r17, %r11, 63, 1
-	li %r0, 0
-214:
-	std %r0, 0(%r14)
-	addi %r14, %r14, 8
-	addi %r17, %r17, -1
-	cmpldi %cr0, %r17, 0
-	bne %cr0, 214b
-	add %r15, %r10, %r6
-	addi %r15, %r15, -1
+	mflr %r14
+	addi %r15, %r11, 0
 	addi %r16, %r12, 0
-	addi %r17, %r6, 0
-215:
-	lbz %r0, 0(%r16)
-	stb %r0, 0(%r15)
-	addi %r16, %r16, 1
-	addi %r15, %r15, -1
-	addi %r17, %r17, -1
-	cmpldi %cr0, %r17, 0
-	bne %cr0, 215b
+	bl {vg_bignum_load}
+	mtlr %r14
 	addi %r10, %r31, 256
 	li %r5, 4
 	mulld %r5, %r5, %r29
@@ -320,13 +288,13 @@ vg_dsa_probable_prime:
 	addi %r5, %r5, 8
 	rldicl %r6, %r11, 63, 1
 	addi %r6, %r6, -1
-216:
+212:
 	ld %r3, 0(%r5)
 	or %r24, %r24, %r3
 	addi %r5, %r5, 8
 	addi %r6, %r6, -1
 	cmpldi %cr0, %r6, 0
-	bne %cr0, 216b
+	bne %cr0, 212b
 	li %r14, 3
 	mulld %r14, %r14, %r29
 	add %r14, %r10, %r14
@@ -334,14 +302,14 @@ vg_dsa_probable_prime:
 	mulld %r15, %r15, %r29
 	add %r15, %r10, %r15
 	rldicl %r17, %r11, 63, 1
-217:
+213:
 	ld %r0, 0(%r15)
 	std %r0, 0(%r14)
 	addi %r14, %r14, 8
 	addi %r15, %r15, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 217b
+	bne %cr0, 213b
 	li %r5, 3
 	mulld %r5, %r5, %r29
 	add %r5, %r10, %r5
@@ -364,7 +332,7 @@ vg_dsa_probable_prime:
 	addi %r16, %r10, 0
 	addi %r17, %r11, 0
 	li %r20, 0
-218:
+214:
 	lwz %r0, 0(%r14)
 	lwz %r3, 0(%r16)
 	subf %r0, %r3, %r0
@@ -376,21 +344,21 @@ vg_dsa_probable_prime:
 	addi %r16, %r16, 4
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 218b
+	bne %cr0, 214b
 	lwz %r0, 0(%r14)
 	subf %r0, %r20, %r0
 	rldicl %r0, %r0, 1, 63
 	li %r3, 0
 	subf %r20, %r0, %r3
 	cmpldi %cr0, %r24, 0
-	beq %cr0, 219f
+	beq %cr0, 215f
 	cmpldi %cr0, %r20, 0
-	beq %cr0, 221f
+	beq %cr0, 217f
 	ld %r3, 32(%r31)
 	addi %r3, %r3, 1
 	std %r3, 32(%r31)
-	b 222f
-221:
+	b 218f
+217:
 	li %r5, 4
 	mulld %r5, %r5, %r29
 	add %r5, %r10, %r5
@@ -405,9 +373,9 @@ vg_dsa_probable_prime:
 	ld %r3, 0(%r5)
 	and %r3, %r3, %r4
 	std %r3, 0(%r5)
-222:
-	b 220f
-219:
+218:
+	b 216f
+215:
 	li %r5, 4
 	mulld %r5, %r5, %r29
 	add %r5, %r10, %r5
@@ -422,7 +390,7 @@ vg_dsa_probable_prime:
 	ld %r3, 0(%r5)
 	and %r3, %r3, %r4
 	std %r3, 0(%r5)
-220:
+216:
 	ld %r12, 56(%r31)
 	rldicr %r12, %r12, 32, 31
 	rldicl %r12, %r12, 32, 32
@@ -447,7 +415,7 @@ vg_dsa_probable_prime:
 	rldicr %r12, %r12, 32, 31
 	rldicl %r12, %r12, 32, 32
 	cmpldi %cr0, %r3, 0
-	beq %cr0, 223f
+	beq %cr0, 219f
 	ld %r3, 176(%r31)
 	addi %r3, %r3, 1
 	std %r3, 176(%r31)
@@ -473,21 +441,21 @@ vg_dsa_probable_prime:
 	li %r4, 4
 	subf %r5, %r5, %r4
 	std %r5, 160(%r31)
-	b 224f
-223:
+	b 220f
+219:
 	li %r3, 2
 	std %r3, 160(%r31)
-224:
-	b 213f
-212:
+220:
+	b 211f
+210:
 	li %r3, 0
 	std %r3, 160(%r31)
-213:
+211:
 	ld %r3, 160(%r31)
 	addi %r3, %r3, -4
 	cmpldi %cr0, %r3, 0
-	beq %cr0, 211b
-25:
+	beq %cr0, 29b
+23:
 	ld %r3, 160(%r31)
 	ld %r5, 152(%r31)
 	addi %r9, %r31, -552
@@ -514,7 +482,7 @@ vg_dsa_probable_prime:
 	ld %r7, 536(%r9)
 	ld %r2, 544(%r9)
 	cmpldi %cr0, %r3, 0
-	beq %cr0, 225f
+	beq %cr0, 221f
 	std %r5, 0(%r7)
-225:
+221:
 	blr

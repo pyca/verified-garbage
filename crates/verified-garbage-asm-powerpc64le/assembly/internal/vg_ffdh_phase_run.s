@@ -149,27 +149,11 @@ vg_ffdh_phase_run:
 	add %r10, %r10, %r29
 	add %r10, %r10, %r29
 	add %r10, %r10, %r29
-	addi %r14, %r10, 0
-	rldicl %r17, %r11, 63, 1
-	li %r0, 0
-28:
-	std %r0, 0(%r14)
-	addi %r14, %r14, 8
-	addi %r17, %r17, -1
-	cmpldi %cr0, %r17, 0
-	bne %cr0, 28b
-	add %r15, %r10, %r6
-	addi %r15, %r15, -1
+	mflr %r14
+	addi %r15, %r11, 0
 	addi %r16, %r12, 0
-	addi %r17, %r6, 0
-29:
-	lbz %r0, 0(%r16)
-	stb %r0, 0(%r15)
-	addi %r16, %r16, 1
-	addi %r15, %r15, -1
-	addi %r17, %r17, -1
-	cmpldi %cr0, %r17, 0
-	bne %cr0, 29b
+	bl {vg_bignum_load}
+	mtlr %r14
 	addi %r10, %r31, 256
 	li %r5, 4
 	mulld %r5, %r5, %r29
@@ -189,13 +173,13 @@ vg_ffdh_phase_run:
 	addi %r5, %r5, 8
 	rldicl %r6, %r11, 63, 1
 	addi %r6, %r6, -1
-210:
+28:
 	ld %r3, 0(%r5)
 	or %r24, %r24, %r3
 	addi %r5, %r5, 8
 	addi %r6, %r6, -1
 	cmpldi %cr0, %r6, 0
-	bne %cr0, 210b
+	bne %cr0, 28b
 	li %r14, 3
 	mulld %r14, %r14, %r29
 	add %r14, %r10, %r14
@@ -203,14 +187,14 @@ vg_ffdh_phase_run:
 	mulld %r15, %r15, %r29
 	add %r15, %r10, %r15
 	rldicl %r17, %r11, 63, 1
-211:
+29:
 	ld %r0, 0(%r15)
 	std %r0, 0(%r14)
 	addi %r14, %r14, 8
 	addi %r15, %r15, 8
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 211b
+	bne %cr0, 29b
 	li %r5, 3
 	mulld %r5, %r5, %r29
 	add %r5, %r10, %r5
@@ -233,7 +217,7 @@ vg_ffdh_phase_run:
 	addi %r16, %r10, 0
 	addi %r17, %r11, 0
 	li %r20, 0
-212:
+210:
 	lwz %r0, 0(%r14)
 	lwz %r3, 0(%r16)
 	subf %r0, %r3, %r0
@@ -245,16 +229,16 @@ vg_ffdh_phase_run:
 	addi %r16, %r16, 4
 	addi %r17, %r17, -1
 	cmpldi %cr0, %r17, 0
-	bne %cr0, 212b
+	bne %cr0, 210b
 	lwz %r0, 0(%r14)
 	subf %r0, %r20, %r0
 	rldicl %r0, %r0, 1, 63
 	li %r3, 0
 	subf %r20, %r0, %r3
 	cmpldi %cr0, %r24, 0
-	beq %cr0, 213f
+	beq %cr0, 211f
 	cmpldi %cr0, %r20, 0
-	beq %cr0, 214f
+	beq %cr0, 212f
 	ld %r12, 56(%r31)
 	rldicr %r12, %r12, 32, 31
 	rldicl %r12, %r12, 32, 32
@@ -279,7 +263,7 @@ vg_ffdh_phase_run:
 	rldicr %r12, %r12, 32, 31
 	rldicl %r12, %r12, 32, 32
 	cmpldi %cr0, %r3, 0
-	beq %cr0, 215f
+	beq %cr0, 213f
 	ld %r3, 176(%r31)
 	ld %r4, 168(%r31)
 	addi %r3, %r3, 1
@@ -292,13 +276,13 @@ vg_ffdh_phase_run:
 	li %r5, 4
 	subf %r4, %r4, %r5
 	std %r4, 160(%r31)
-	b 216f
-215:
+	b 214f
+213:
 	li %r3, 2
 	std %r3, 160(%r31)
-216:
 214:
-213:
+212:
+211:
 	b 27f
 26:
 	li %r3, 0

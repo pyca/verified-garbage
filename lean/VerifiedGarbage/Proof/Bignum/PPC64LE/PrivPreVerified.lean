@@ -41,7 +41,7 @@ section
 
 After the checks, the code is cut before `Precompute.core`, where the state
 satisfies `vg_rsa_public_precompute`'s `Pre.C1` for data that the public data
-fixes (`at_C1`), after it (`pins106`), and after each block that loads values
+fixes (`at_C1`), after it (`pins96`), and after each block that loads values
 of the header (`pins*`).
 -/
 
@@ -70,7 +70,7 @@ abbrev pVals (s₀ : State) (oA w : Nat) (o : Nat) : List (BitVec 64) :=
     off (cS s₀) (slot (cwX s₀) 0), BitVec.ofNat 64 (8 * (cwX s₀ + 2)), BitVec.ofNat 64 (8 * (w + 2)),
     off (s₀.gpr .r3) o]
 
-theorem pins113 : Pins (At C0 privF 113) [.r10, .r11, .r21, .r23, .r27, .r28, .r29, .r30] := by
+theorem pins103 : Pins (At C0 privF 103) [.r10, .r11, .r21, .r23, .r27, .r28, .r29, .r30] := by
   refine pins_at_list (fun s₀ => pVals s₀ (slot (cwX s₀) 8) (cwP s₀) (16 * cw s₀))
     (fun _ s₀ h => wp_seqL_nil (WP.of_flat (c := NA (.seq (.block B1blk) (.block []))) rfl
       (partA_ok h.1 fun _ hA0 => partN_ok (pre_facts h.1) hA0 fun t hA => partB1_ok (pre_facts h.1) hA fun v V => wp_skip ?_)))
@@ -80,7 +80,7 @@ theorem pins113 : Pins (At C0 privF 113) [.r10, .r11, .r21, .r23, .r27, .r28, .r
   · obtain ⟨eS, -, ek, ep, -, e3, -⟩ := data_vals h h'
     simp only [pVals, cwX, cw, cwP, eS, ek, ep, e3]
 
-theorem pins152 : Pins (At C0 privF 152) [.r10, .r11, .r21, .r23, .r27, .r28, .r29, .r30] := by
+theorem pins142 : Pins (At C0 privF 142) [.r10, .r11, .r21, .r23, .r27, .r28, .r29, .r30] := by
   refine pins_at_list (fun s₀ => pVals s₀ (slot (cwX s₀) 8 + slot (cwP s₀) 24) (cwQ s₀)
       (16 * cw s₀ + 8 * cwP s₀))
     (fun _ s₀ h => wp_seqL_nil (WP.of_flat (c := NA (.seq (.block B1blk) (.seq (PrivPre.prime 4)
@@ -135,14 +135,14 @@ theorem at_wp {α : Type} {Φ : α → State → Prop} {F : List (Prog isa)} {n 
   obtain ⟨-, rfl⟩ := Exec.det e x
   exact ⟨s₀, h₀, y⟩
 
-theorem at_C1 {d : PDat} {u : State} (h : At C0 privF 96 d u) : ∃ s₀, C0 d s₀ ∧ Pre.C1 (pdOf s₀) u :=
+theorem at_C1 {d : PDat} {u : State} (h : At C0 privF 86 d u) : ∃ s₀, C0 d s₀ ∧ Pre.C1 (pdOf s₀) u :=
   at_wp (P := fun s₀ => Pre.C1 (pdOf s₀))
     (fun _ _ h => wp_seqL_nil (WP.of_flat (c := NC (.seq (.block PrivPre.setupN) (.block []))) rfl
       (partA_ok h.1 fun _ hA =>
         WP.seq (WP.mono (setupN_C1 (pre_facts h.1) hA) fun _ h1 => wp_skip h1)))) h
 
 /-- The registers after `core`, for `xIn` and the factors' first block. -/
-theorem pins106 : Pins (At C0 privF 106) [.r11, .r19, .r23, .r27, .r28] := by
+theorem pins96 : Pins (At C0 privF 96) [.r11, .r19, .r23, .r27, .r28] := by
   refine pins_at_list (fun s₀ => [BitVec.ofNat 64 (2 * cw s₀), s₀.gpr .r3, cS s₀, off (cS s₀) (slot (cwX s₀) 0),
       BitVec.ofNat 64 (8 * (cwX s₀ + 2))])
     (fun _ s₀ h => wp_seqL_nil (WP.of_flat (c := NC (.seq (.block PrivPre.setupN) (.seq Precompute.core
@@ -163,7 +163,7 @@ theorem pins106 : Pins (At C0 privF 106) [.r11, .r19, .r23, .r27, .r28] := by
   · obtain ⟨eS, -, ek, -, -, e3, -⟩ := data_vals h h'
     simp only [cwX, cw, eS, ek, e3]
 
-theorem pins191 : Pins (At C0 privF 191) [.r14, .r17, .r23] := by
+theorem pins181 : Pins (At C0 privF 181) [.r14, .r17, .r23] := by
   refine pins_at_list (fun s₀ => [off (s₀.gpr .r3) 0, BitVec.ofNat 64 (2 * cw s₀), cS s₀])
     (fun _ s₀ h => WP.of_flat (c := NB (.block [.load .d .r14 .r23 oOut, .load .d .r17 .r23 oNLen, .addi .r17 .r17 7,
         .lsr .d .r17 .r17 3, .lsl .r17 .r17 1])) (by kernel_rfl)
@@ -217,8 +217,8 @@ theorem relCT_to_flat {P Q : State → State → Prop} {c : Prog isa} (h : RelCT
   fun _ _ _ _ _ _ hp e₁ e₂ => h _ _ _ _ _ _ hp (exec_flat.mpr e₁) (exec_flat.mpr e₂)
 
 /-- `Precompute.core`, as `vg_rsa_public_precompute`'s. -/
-theorem core_seg : RelCT isa (Two (At C0 privF 96)) (seg privF 96 106) fun _ _ => True := by
-  rw [show seg privF 96 106 = Code.seqL (Code.flat Precompute.core) from rfl]
+theorem core_seg : RelCT isa (Two (At C0 privF 86)) (seg privF 86 96) fun _ _ => True := by
+  rw [show seg privF 86 96 = Code.seqL (Code.flat Precompute.core) from rfl]
   refine RelCT.mono (relCT_to_flat Pre.core_rel) (fun s₁ s₂ ⟨d, h₁, h₂, hsp⟩ => ?_) fun _ _ _ => trivial
   obtain ⟨s₀, c0, c1⟩ := at_C1 h₁
   obtain ⟨s₀', c0', c1'⟩ := at_C1 h₂
@@ -230,18 +230,18 @@ theorem fn_rel : RelCT isa (Two C0) PrivPre.code fun _ _ => True := by
       (fun _ _ ⟨a, h₁, h₂, hsp⟩ => ⟨a, at_zero_inv h₁, at_zero_inv h₂, hsp⟩) fun _ _ h => h
   refine chain_cons priv_run (m := 5) (by decide) (two_taint _ pins1 (by taint_decide)) ?_
   refine chain_cons priv_run (m := 9) (by decide) (two_taint _ pins5 (by taint_decide)) ?_
-  refine chain_cons priv_run (m := 17) (by decide) (two_taint _ pins9 (by taint_decide)) ?_
-  refine chain_cons priv_run (m := 25) (by decide) (two_taint _ pins17 (by taint_decide)) ?_
-  refine chain_cons priv_run (m := 33) (by decide) (two_taint _ pins25 (by taint_decide)) ?_
-  refine chain_cons priv_run (m := 41) (by decide) (two_taint _ pins33 (by taint_decide)) ?_
-  refine chain_cons priv_run (m := 50) (by decide) (two_taint _ pins41 (by taint_decide)) ?_
-  refine chain_cons priv_run (m := 51) (by decide) (two_taint _ pins50 (by taint_decide)) ?_
-  refine chain_cons priv_run (m := 96) (by decide) (two_taintR _ pins51 (by taint_decide_rel)) ?_
-  refine chain_cons priv_run (m := 106) (by decide) core_seg ?_
-  refine chain_cons priv_run (m := 113) (by decide) (two_taint _ pins106 (by taint_decide)) ?_
-  refine chain_cons priv_run (m := 152) (by decide) (two_taintR _ pins113 (by taint_decide_rel)) ?_
-  refine chain_cons priv_run (m := 191) (by decide) (two_taintR _ pins152 (by taint_decide_rel)) ?_
-  exact two_taint _ pins191 (by taint_decide)
+  refine chain_cons priv_run (m := 15) (by decide) (two_taint _ pins9 (by taint_decide)) ?_
+  refine chain_cons priv_run (m := 21) (by decide) (two_taint _ pins15 (by taint_decide)) ?_
+  refine chain_cons priv_run (m := 27) (by decide) (two_taint _ pins21 (by taint_decide)) ?_
+  refine chain_cons priv_run (m := 33) (by decide) (two_taint _ pins27 (by taint_decide)) ?_
+  refine chain_cons priv_run (m := 40) (by decide) (two_taint _ pins33 (by taint_decide)) ?_
+  refine chain_cons priv_run (m := 41) (by decide) (two_taint _ pins40 (by taint_decide)) ?_
+  refine chain_cons priv_run (m := 86) (by decide) (two_taintR _ pins41 (by taint_decide_rel)) ?_
+  refine chain_cons priv_run (m := 96) (by decide) core_seg ?_
+  refine chain_cons priv_run (m := 103) (by decide) (two_taint _ pins96 (by taint_decide)) ?_
+  refine chain_cons priv_run (m := 142) (by decide) (two_taintR _ pins103 (by taint_decide_rel)) ?_
+  refine chain_cons priv_run (m := 181) (by decide) (two_taintR _ pins142 (by taint_decide_rel)) ?_
+  exact two_taint _ pins181 (by taint_decide)
 
 theorem fn_ct : ConstantTime isa fnContract.pre fnContract.pub PrivPre.code :=
   RelCT.constantTime (fn_rel.mono (fun s t ⟨hs, ht, ⟨hr, hsp, ha, hn⟩⟩ =>
