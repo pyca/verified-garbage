@@ -614,7 +614,17 @@ def kernelSave : List Instr := kernelSaved.map fun (v, r) => .mtvsrd v r
 def kernelRestore : List Instr := kernelSaved.map fun (v, r) => .mfvsrd r v
 
 /-- `tail8` between `kernelEntry` and `kernelExit`. -/
-def kernelBody : Prog isa := .seq (.block kernelEntry) (.seq tail8 (.block kernelExit))
+def kernelMain : Prog isa := .seq (.block kernelEntry) (.seq tail8 (.block kernelExit))
+
+/-- The bases of the arrays whose numbers are in `r5`, `r6` and `r7`, and of
+the arrays 2 and 3 into `r8` and `r9`, from array 0's in `r10` and the
+arrays' size in `r29`. -/
+def kernelBases : List Instr :=
+  [.mul .r5 .r5 .r29, .add .r5 .r10 .r5, .mul .r6 .r6 .r29, .add .r6 .r10 .r6, .mul .r7 .r7 .r29,
+    .add .r7 .r10 .r7, .add .r8 .r10 .r29, .add .r8 .r8 .r29, .add .r9 .r8 .r29]
+
+/-- `kernelMain` with the bases from the arrays' numbers. -/
+def kernelBody : Prog isa := .seq (.block kernelBases) kernelMain
 
 /-- The kernel: `kernelBody` between `kernelSave` and `kernelRestore`. -/
 def kernel : Prog isa := .seq (.block kernelSave) (.seq kernelBody (.block kernelRestore))

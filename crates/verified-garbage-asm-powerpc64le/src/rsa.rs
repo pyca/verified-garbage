@@ -311,9 +311,9 @@ bne %cr0, 248b
 250:
 .base64 "AAAP6AAADvgIAM45CADvOf//MToAADEo"
 bne %cr0, 250b
-.base64 "AAAvO6YCyH0AAGw4BwCgONLppXwUKqp8BgDAONLpxnwUMsp8AADqOBTq53wAAAo5FOoIfRTqCH0DACA50ukpfRRKKn0AAIs4"
+.base64 "AAAvO6YCyH0AAGw4BwCgOAYAwDgBAOA4AACLOA=="
 bl {vg_rsa_mont_kernel}
-.base64 "pgPIfaYCyH0AAGw4BACgONLppXwUKqp8BADAONLpxnwUMsp8AADqOBTq53wAAAo5FOoIfRTqCH0DACA50ukpfRRKKn0AAIs4"
+.base64 "pgPIfaYCyH0AAGw4BACgOAQAwDgBAOA4AACLOA=="
 bl {vg_rsa_mont_kernel}
 .base64 "pgPIfQQAwDnS6c59FHLKfRTqzn3w/845AAAAOAAADvgEAAA50ukIfRRCCn0DACA50ukpfRRKKn0AAEo5FOpKfRTqSn0U6kp9FOpKfRTqSn0U6kp9FOpKfQAAyDkAAOk5AAAKOgAAKzoAAIA6"
 251:
@@ -334,7 +334,7 @@ bne %cr0, 254f
 b 255f
 254:
 256:
-.base64 "pgLIfQAAbDgEAKA40umlfBQqqnwEAMA40unGfBQyynwAAOo4FOrnfAAACjkU6gh9FOoIfQMAIDnS6Sl9FEoqfQAAizg="
+.base64 "pgLIfQAAbDgEAKA4BADAOAEA4DgAAIs4"
 bl {vg_rsa_mont_kernel}
 .base64 "pgPIfUL4Y3lQ+ON/UFh/fOAPY3gAACMo"
 bne %cr0, 256b
@@ -383,7 +383,7 @@ bne %cr0, 268b
 bne %cr0, 265b
 .base64 "BgAAOw=="
 269:
-.base64 "pgLIfQAAbDgAAKo4FOqlfAAAyjgU6sZ8AADqOBTq53wAAAo5FOoIfRTqCH0DACA50ukpfRRKKn0AAIs4"
+.base64 "pgLIfQAAbDgBAKA4AQDAOAEA4DgAAIs4"
 bl {vg_rsa_mont_kernel}
 .base64 "pgPIff//GDsAADgo"
 bne %cr0, 269b
@@ -432,9 +432,9 @@ bne %cr0, 279b
 281:
 .base64 "AAAP6AAADvgIAM45CADvOf//MToAADEo"
 bne %cr0, 281b
-.base64 "AAAvO6YCyH0AAGw4BwCgONLppXwUKqp8BgDAONLpxnwUMsp8AADqOBTq53wAAAo5FOoIfRTqCH0DACA50ukpfRRKKn0AAIs4"
+.base64 "AAAvO6YCyH0AAGw4BwCgOAYAwDgBAOA4AACLOA=="
 bl {vg_rsa_mont_kernel}
-.base64 "pgPIfaYCyH0AAGw4BACgONLppXwUKqp8BADAONLpxnwUMsp8AADqOBTq53wAAAo5FOoIfRTqCH0DACA50ukpfRRKKn0AAIs4"
+.base64 "pgPIfaYCyH0AAGw4BACgOAQAwDgBAOA4AACLOA=="
 bl {vg_rsa_mont_kernel}
 .base64 "pgPIfQQAwDnS6c59FHLKfRTqzn3w/845AAAAOAAADvgEAAA50ukIfRRCCn0DACA50ukpfRRKKn0AAEo5FOpKfRTqSn0U6kp9FOpKfRTqSn0U6kp9FOpKfQAAyDkAAOk5AAAKOgAAKzoAAIA6"
 282:
@@ -455,7 +455,7 @@ bne %cr0, 285f
 b 286f
 285:
 287:
-.base64 "pgLIfQAAbDgEAKA40umlfBQqqnwEAMA40unGfBQyynwAAOo4FOrnfAAACjkU6gh9FOoIfQMAIDnS6Sl9FEoqfQAAizg="
+.base64 "pgLIfQAAbDgEAKA4BADAOAEA4DgAAIs4"
 bl {vg_rsa_mont_kernel}
 .base64 "pgPIfUL4Y3lQ+ON/UFh/fOAPY3gAACMo"
 bne %cr0, 287b
@@ -504,7 +504,7 @@ bne %cr0, 299b
 bne %cr0, 296b
 .base64 "BgAAOw=="
 2100:
-.base64 "pgLIfQAAbDgAAKo4FOqlfAAAyjgU6sZ8AADqOBTq53wAAAo5FOoIfRTqCH0DACA50ukpfRRKKn0AAIs4"
+.base64 "pgLIfQAAbDgBAKA4AQDAOAEA4DgAAIs4"
 bl {vg_rsa_mont_kernel}
 .base64 "pgPIff//GDsAADgo"
 bne %cr0, 2100b

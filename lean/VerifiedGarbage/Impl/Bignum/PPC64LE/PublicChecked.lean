@@ -138,11 +138,10 @@ def minv : List Instr :=
 def checkX : Prog isa :=
   .seq (.block (base .r8 4 ++ base .r9 3)) (.seq subMod (.block [.logic .and .r26 .r26 .r20]))
 
-/-- `[o] := [a] [b] R⁻¹ mod n`: a call of `MontMul.kernel`, with the bases,
-the return address kept in `r14` and `-n⁻¹ mod 2³²` passed in `r3`. -/
+/-- `[o] := [a] [b] R⁻¹ mod n`: a call of `MontMul.kernel`, which finds the
+arrays from their numbers, `r10` and `r29`, the return address kept in `r14` and `-n⁻¹ mod 2³²` passed in `r3`. -/
 def montOp (o a b : Nat) : Prog isa :=
-  .seq (.block ([.mflr .r14, .addi .r3 .r12 0] ++ base .r5 o ++ base .r6 a ++ base .r7 b ++ base .r8 2 ++
-      base .r9 3 ++ [.addi .r4 .r11 0]))
+  .seq (.block [.mflr .r14, .addi .r3 .r12 0, .li .r5 o, .li .r6 a, .li .r7 b, .addi .r4 .r11 0])
     (.seq (.call kernelName kernel) (.block [.mtlr .r14]))
 
 /-- Six Montgomery squares of `x` in array 1, each a call of the kernel

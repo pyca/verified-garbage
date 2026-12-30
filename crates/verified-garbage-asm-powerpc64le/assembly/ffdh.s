@@ -508,18 +508,9 @@ vg_ffdh_check_public:
 226:
 	mflr %r14
 	addi %r3, %r12, 0
-	addi %r5, %r10, 0
-	add %r5, %r5, %r29
-	addi %r6, %r10, 0
-	add %r6, %r6, %r29
-	addi %r7, %r10, 0
-	add %r7, %r7, %r29
-	addi %r8, %r10, 0
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	li %r9, 3
-	mulld %r9, %r9, %r29
-	add %r9, %r10, %r9
+	li %r5, 1
+	li %r6, 1
+	li %r7, 1
 	addi %r4, %r11, 0
 	bl {vg_rsa_mont_kernel}
 	mtlr %r14
@@ -1958,18 +1949,9 @@ vg_ffdh_check_domain:
 2112:
 	mflr %r14
 	addi %r3, %r12, 0
-	addi %r5, %r10, 0
-	add %r5, %r5, %r29
-	addi %r6, %r10, 0
-	add %r6, %r6, %r29
-	addi %r7, %r10, 0
-	add %r7, %r7, %r29
-	addi %r8, %r10, 0
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	li %r9, 3
-	mulld %r9, %r9, %r29
-	add %r9, %r10, %r9
+	li %r5, 1
+	li %r6, 1
+	li %r7, 1
 	addi %r4, %r11, 0
 	bl {vg_rsa_mont_kernel}
 	mtlr %r14
@@ -2337,18 +2319,9 @@ vg_ffdh_exchange:
 215:
 	mflr %r14
 	addi %r3, %r12, 0
-	addi %r5, %r10, 0
-	add %r5, %r5, %r29
-	addi %r6, %r10, 0
-	add %r6, %r6, %r29
-	addi %r7, %r10, 0
-	add %r7, %r7, %r29
-	addi %r8, %r10, 0
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	li %r9, 3
-	mulld %r9, %r9, %r29
-	add %r9, %r10, %r9
+	li %r5, 1
+	li %r6, 1
+	li %r7, 1
 	addi %r4, %r11, 0
 	bl {vg_rsa_mont_kernel}
 	mtlr %r14
@@ -2996,18 +2969,9 @@ vg_ffdh_derive_public:
 228:
 	mflr %r14
 	addi %r3, %r12, 0
-	addi %r5, %r10, 0
-	add %r5, %r5, %r29
-	addi %r6, %r10, 0
-	add %r6, %r6, %r29
-	addi %r7, %r10, 0
-	add %r7, %r7, %r29
-	addi %r8, %r10, 0
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	li %r9, 3
-	mulld %r9, %r9, %r29
-	add %r9, %r10, %r9
+	li %r5, 1
+	li %r6, 1
+	li %r7, 1
 	addi %r4, %r11, 0
 	bl {vg_rsa_mont_kernel}
 	mtlr %r14
@@ -3678,18 +3642,9 @@ vg_ffdh_check_private:
 228:
 	mflr %r14
 	addi %r3, %r12, 0
-	addi %r5, %r10, 0
-	add %r5, %r5, %r29
-	addi %r6, %r10, 0
-	add %r6, %r6, %r29
-	addi %r7, %r10, 0
-	add %r7, %r7, %r29
-	addi %r8, %r10, 0
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	li %r9, 3
-	mulld %r9, %r9, %r29
-	add %r9, %r10, %r9
+	li %r5, 1
+	li %r6, 1
+	li %r7, 1
 	addi %r4, %r11, 0
 	bl {vg_rsa_mont_kernel}
 	mtlr %r14
@@ -4589,19 +4544,8 @@ vg_ffdh_generate_key_precompute:
 	mflr %r14
 	addi %r3, %r12, 0
 	li %r5, 6
-	mulld %r5, %r5, %r29
-	add %r5, %r10, %r5
-	addi %r6, %r10, 0
-	add %r6, %r6, %r29
+	li %r6, 1
 	li %r7, 7
-	mulld %r7, %r7, %r29
-	add %r7, %r10, %r7
-	addi %r8, %r10, 0
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	li %r9, 3
-	mulld %r9, %r9, %r29
-	add %r9, %r10, %r9
 	addi %r4, %r11, 0
 	bl {vg_rsa_mont_kernel}
 	mtlr %r14
@@ -4678,19 +4622,8 @@ vg_ffdh_generate_key_precompute:
 	mflr %r14
 	addi %r3, %r12, 0
 	li %r5, 5
-	mulld %r5, %r5, %r29
-	add %r5, %r10, %r5
 	li %r6, 4
-	mulld %r6, %r6, %r29
-	add %r6, %r10, %r6
-	addi %r7, %r10, 0
-	add %r7, %r7, %r29
-	addi %r8, %r10, 0
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	li %r9, 3
-	mulld %r9, %r9, %r29
-	add %r9, %r10, %r9
+	li %r7, 1
 	addi %r4, %r11, 0
 	bl {vg_rsa_mont_kernel}
 	mtlr %r14
@@ -4748,20 +4681,8 @@ vg_ffdh_generate_key_precompute:
 	mflr %r14
 	addi %r3, %r12, 0
 	li %r5, 6
-	mulld %r5, %r5, %r29
-	add %r5, %r10, %r5
 	li %r6, 6
-	mulld %r6, %r6, %r29
-	add %r6, %r10, %r6
 	li %r7, 6
-	mulld %r7, %r7, %r29
-	add %r7, %r10, %r7
-	addi %r8, %r10, 0
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	li %r9, 3
-	mulld %r9, %r9, %r29
-	add %r9, %r10, %r9
 	addi %r4, %r11, 0
 	bl {vg_rsa_mont_kernel}
 	mtlr %r14
@@ -4811,20 +4732,8 @@ vg_ffdh_generate_key_precompute:
 	mflr %r14
 	addi %r3, %r12, 0
 	li %r5, 5
-	mulld %r5, %r5, %r29
-	add %r5, %r10, %r5
 	li %r6, 5
-	mulld %r6, %r6, %r29
-	add %r6, %r10, %r6
 	li %r7, 6
-	mulld %r7, %r7, %r29
-	add %r7, %r10, %r7
-	addi %r8, %r10, 0
-	add %r8, %r8, %r29
-	add %r8, %r8, %r29
-	li %r9, 3
-	mulld %r9, %r9, %r29
-	add %r9, %r10, %r9
 	addi %r4, %r11, 0
 	bl {vg_rsa_mont_kernel}
 	mtlr %r14

@@ -43,7 +43,7 @@ bne %cr0, 28b
 bne %cr0, 25b
 .base64 "BgAAOw=="
 29:
-.base64 "pgLIfQAAbDgAAKo4FOqlfAAAyjgU6sZ8AADqOBTq53wAAAo5FOoIfRTqCH0DACA50ukpfRRKKn0AAIs4"
+.base64 "pgLIfQAAbDgBAKA4AQDAOAEA4DgAAIs4"
 bl {vg_rsa_mont_kernel}
 .base64 "pgPIff//GDsAADgo"
 bne %cr0, 29b
@@ -75,7 +75,7 @@ bne %cr0, 215b
 bne %cr0, 212b
 .base64 "BgAAOw=="
 216:
-.base64 "pgLIfQAAbDgAAKo4FOqlfAAAyjgU6sZ8AADqOBTq53wAAAo5FOoIfRTqCH0DACA50ukpfRRKKn0AAIs4"
+.base64 "pgLIfQAAbDgBAKA4AQDAOAEA4DgAAIs4"
 bl {vg_rsa_mont_kernel}
 .base64 "pgPIff//GDsAADgo"
 bne %cr0, 216b

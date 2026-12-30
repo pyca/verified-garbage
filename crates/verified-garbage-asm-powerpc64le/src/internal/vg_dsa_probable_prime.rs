@@ -95,7 +95,7 @@ b 220f
 219:
 .base64 "BACgONLppXwUKqp8AABl6AIAgDh4I2N8AABl+IAA3+gUMqV8wACf6EL4hHgAAGXoOCBjfAAAZfg="
 220:
-.base64 "OACf6cYHjHkiAIx5pgLIfQAAbDgFAKA40umlfBQqqnwEAMA40unGfBQyynwAAOo4FOrnfAAACjkU6gh9FOoIfQMAIDnS6Sl9FEoqfQAAizg="
+.base64 "OACf6cYHjHkiAIx5pgLIfQAAbDgFAKA4BADAOAEA4DgAAIs4"
 bl {vg_rsa_mont_kernel}
 .base64 "pgPIfQAAfzgAAJ/o"
 bl {vg_miller_rabin_round}

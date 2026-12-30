@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_mont_kernel() {
     core::arch::naked_asm!(
-        r#".base64 "ZwEbfGcBPHxnAV18ZwF+fGcBn3xnAaJ8ZwHXfGcB+HxnARl9ZwE6fWcBSn0AAIM5AABkOWQXg3gUGml8CADD+QAAADhQMGd8xuBkeSAnhHh4I2N8UDCJfFAAxH9484R84A+EeAEAwDtQ8IR8eCNjfAAAIyg="
+        r#".base64 "ZwEbfGcBPHxnAV18ZwF+fGcBn3xnAaJ8ZwHXfGcB+HxnARl9ZwE6fWcBSn3S6aV8FCqqfNLpxnwUMsp80unnfBQ66nwU6gp9FOoIfRTqKH0AAIM5AABkOWQXg3gUGml8CADD+QAAADhQMGd8xuBkeSAnhHh4I2N8UDCJfFAAxH9484R84A+EeAEAwDtQ8IR8eCNjfAAAIyg="
 beq %cr0, 20f
 .base64 "AABq6NJhw34CANY60mHWfmQXbnkUQs59CADO+kL4ZHkAAMg5AQAkOgAAYDg="
 22:

@@ -584,11 +584,11 @@ theorem kernelRegs8_sub : ∀ r, r ∈ kernelRegs8 → r ∈ Reg.r11 :: .r12 :: 
 /-- The registers the kernel writes. -/
 def kernelRegs : List Reg := .r11 :: .r12 :: tailRegs
 
-/-- The kernel's body (`kernelBody`): `tail8W_ok`, with `2 w` in `r4` and
+/-- The kernel's arithmetic (`kernelMain`): `tail8W_ok`, with `2 w` in `r4` and
 `-m⁻¹ mod 2³²` in `r3` (`r11` and `r12` may hold anything), and `r14` kept
 through the temporary's word `w + 1`; `r11` and `r12` are left holding `2 w`
 and `-m⁻¹ mod 2³²`. -/
-theorem kernelBody_ok {s : State} {B : Addr} {Z w : Nat} (hs : Scr s B Z)
+theorem kernelMain_ok {s : State} {B : Addr} {Z w : Nat} (hs : Scr s B Z)
     {n o a b : Nat} (hn : 4 ≤ n) (ho : o < n) (ha : a < n) (hb : b < n) (ho2 : o ≠ 2) (ho3 : o ≠ 3) (ha2 : a ≠ 2)
     (hb2 : b ≠ 2) (hw2 : 2 ≤ w) (hw' : w < 2 ^ 31) (hZ : slot w n ≤ Z)
     (i5 : s.gpr .r5 = off B (slot w o)) (i6 : s.gpr .r6 = off B (slot w a))
@@ -597,7 +597,7 @@ theorem kernelBody_ok {s : State} {B : Addr} {Z w : Nat} (hs : Scr s B Z)
     (i4 : s.gpr .r4 = BitVec.ofNat 64 (2 * w)) (i3 : (s.gpr .r3).toNat < 2 ^ 32)
     (hinv : (w32 s.mem B (slot w 0) * (s.gpr .r3).toNat + 1) % 2 ^ 32 = 0)
     (hB : val32 s.mem B (slot w b) (2 * w) < val32 s.mem B (slot w 0) (2 * w)) :
-    WP isa kernelBody s fun t =>
+    WP isa kernelMain s fun t =>
       (val32 t.mem B (slot w o) (2 * w) < val32 s.mem B (slot w 0) (2 * w) ∧
         val32 t.mem B (slot w o) (2 * w) * 2 ^ (64 * w) % val32 s.mem B (slot w 0) (2 * w) =
           val32 s.mem B (slot w a) (2 * w) * val32 s.mem B (slot w b) (2 * w) %
@@ -617,7 +617,7 @@ theorem kernelBody_ok {s : State} {B : Addr} {Z w : Nat} (hs : Scr s B Z)
   obtain hd : slot w 3 + 8 * w + 8 + 8 ≤ Z := by omega_arith
   obtain ap : ∀ j, j < n → j ≠ 3 → slot w j + 8 * (w + 2) ≤ slot w 3 ∨ slot w 3 + 8 * (w + 2) ≤ slot w j :=
     fun j _ hj => sp hj
-  unfold kernelBody
+  unfold kernelMain
   refine WP.seq (WP.mono (WP.keep [.r3, .r11, .r12] (Q := fun u => u.gpr .r12 = s.gpr .r3 ∧
       u.gpr .r11 = BitVec.ofNat 64 (2 * w) ∧ u.mem = s.mem.writeW (off B (slot w 3 + 8 * w + 8)) (s.gpr .r14))
     (by
@@ -670,15 +670,63 @@ theorem kernelBody_ok {s : State} {B : Addr} {Z w : Nat} (hs : Scr s B Z)
   · rw [kt'.gpr .r12 (by decide), gt .r12 (by decide), u12]
   · exact ((ku.trans kt).trans kt').mono (by decide)
 
+/-- `kernelBases`: the arrays' bases from their numbers. -/
+theorem kernelBases_ok {s : State} {B : Addr} {w o a b : Nat}
+    (i5 : s.gpr .r5 = BitVec.ofNat 64 o) (i6 : s.gpr .r6 = BitVec.ofNat 64 a)
+    (i7 : s.gpr .r7 = BitVec.ofNat 64 b) (i29 : s.gpr .r29 = BitVec.ofNat 64 (8 * (w + 2)))
+    (i10 : s.gpr .r10 = off B (slot w 0))
+    : WP isa (.block kernelBases) s fun t =>
+      (t.gpr .r5 = off B (slot w o) ∧ t.gpr .r6 = off B (slot w a) ∧ t.gpr .r7 = off B (slot w b) ∧
+        t.gpr .r8 = off B (slot w 2) ∧ t.gpr .r9 = off B (slot w 3) ∧ t.mem = s.mem) ∧
+      Keep [.r5, .r6, .r7, .r8, .r9] s t := by
+  have e : ∀ j, off B (slot w 0) + BitVec.ofNat 64 j * BitVec.ofNat 64 (8 * (w + 2)) = off B (slot w j) := fun j => by
+    rw [← BitVec.ofNat_mul, off_add]
+    congr 2
+    unfold slot
+    omega_using []
+  have e2 : slot w 0 + 8 * (w + 2) + 8 * (w + 2) = slot w 2 := by unfold slot; omega_using []
+  have e3 : slot w 0 + 8 * (w + 2) + 8 * (w + 2) + 8 * (w + 2) = slot w 3 := by unfold slot; omega_using []
+  refine WP.keep [.r5, .r6, .r7, .r8, .r9] (by
+    unfold kernelBases
+    prun [i5, i6, i7, i29, i10, e, off_add]
+    exact ⟨congrArg (off B) e2, congrArg (off B) e3⟩) (by decide)
+
+/-- The kernel's body (`kernelBody`): `kernelMain_ok`, from the arrays' numbers. -/
+theorem kernelBody_ok {s : State} {B : Addr} {Z w : Nat} (hs : Scr s B Z)
+    {n o a b : Nat} (hn : 4 ≤ n) (ho : o < n) (ha : a < n) (hb : b < n) (ho2 : o ≠ 2) (ho3 : o ≠ 3) (ha2 : a ≠ 2)
+    (hb2 : b ≠ 2) (hw2 : 2 ≤ w) (hw' : w < 2 ^ 31) (hZ : slot w n ≤ Z)
+    (i5 : s.gpr .r5 = BitVec.ofNat 64 o) (i6 : s.gpr .r6 = BitVec.ofNat 64 a)
+    (i7 : s.gpr .r7 = BitVec.ofNat 64 b) (i29 : s.gpr .r29 = BitVec.ofNat 64 (8 * (w + 2)))
+    (i10 : s.gpr .r10 = off B (slot w 0))
+    (i4 : s.gpr .r4 = BitVec.ofNat 64 (2 * w)) (i3 : (s.gpr .r3).toNat < 2 ^ 32)
+    (hinv : (w32 s.mem B (slot w 0) * (s.gpr .r3).toNat + 1) % 2 ^ 32 = 0)
+    (hB : val32 s.mem B (slot w b) (2 * w) < val32 s.mem B (slot w 0) (2 * w)) :
+    WP isa kernelBody s fun t =>
+      (val32 t.mem B (slot w o) (2 * w) < val32 s.mem B (slot w 0) (2 * w) ∧
+        val32 t.mem B (slot w o) (2 * w) * 2 ^ (64 * w) % val32 s.mem B (slot w 0) (2 * w) =
+          val32 s.mem B (slot w a) (2 * w) * val32 s.mem B (slot w b) (2 * w) %
+            val32 s.mem B (slot w 0) (2 * w) ∧
+        Outs B [(slot w 2, 8 * (w + 2)), (slot w 3, 8 * (w + 2)), (slot w o, 8 * (w + 2))] s.mem t.mem ∧
+        t.gpr .r14 = s.gpr .r14 ∧ t.gpr .r11 = BitVec.ofNat 64 (2 * w) ∧ t.gpr .r12 = s.gpr .r3) ∧
+      Keep ([.r5, .r6, .r7, .r8, .r9] ++ kernelRegs8) s t := by
+  unfold kernelBody
+  refine WP.seq (WP.mono (kernelBases_ok i5 i6 i7 i29 i10) fun u ⟨⟨g5, g6, g7, g8, g9, um⟩, ku⟩ => ?_)
+  have g3 := ku.gpr .r3 (by decide)
+  rw [← um] at hinv hB ⊢
+  refine WP.mono (kernelMain_ok (hs.congr ku.wr) hn ho ha hb ho2 ho3 ha2 hb2 hw2 hw' hZ g5 g6 g7 g8 g9
+    ((ku.gpr .r10 (by decide)).trans i10) ((ku.gpr .r4 (by decide)).trans i4) (by rw [g3]; exact i3)
+    (by rw [g3]; exact hinv) hB) fun t ⟨⟨h1, h2, h3, h4, h5, h6⟩, kt⟩ =>
+      ⟨⟨h1, h2, h3, h4.trans (ku.gpr .r14 (by decide)), h5, h6.trans g3⟩, ku.trans kt⟩
+
 /-- The shared kernel (`kernel`), as `montOp` calls it: `kernelBody_ok`, and
 `r2` and `r23`–`r31`, which the body writes, restored from the vector
 registers that `kernelSave` kept them in. -/
 theorem kernel_ok {s : State} {B : Addr} {Z w : Nat} (hs : Scr s B Z)
     {n o a b : Nat} (hn : 4 ≤ n) (ho : o < n) (ha : a < n) (hb : b < n) (ho2 : o ≠ 2) (ho3 : o ≠ 3) (ha2 : a ≠ 2)
     (hb2 : b ≠ 2) (hw2 : 2 ≤ w) (hw' : w < 2 ^ 31) (hZ : slot w n ≤ Z)
-    (i5 : s.gpr .r5 = off B (slot w o)) (i6 : s.gpr .r6 = off B (slot w a))
-    (i7 : s.gpr .r7 = off B (slot w b)) (i8 : s.gpr .r8 = off B (slot w 2))
-    (i9 : s.gpr .r9 = off B (slot w 3)) (i10 : s.gpr .r10 = off B (slot w 0))
+    (i5 : s.gpr .r5 = BitVec.ofNat 64 o) (i6 : s.gpr .r6 = BitVec.ofNat 64 a)
+    (i7 : s.gpr .r7 = BitVec.ofNat 64 b) (i29 : s.gpr .r29 = BitVec.ofNat 64 (8 * (w + 2)))
+    (i10 : s.gpr .r10 = off B (slot w 0))
     (i4 : s.gpr .r4 = BitVec.ofNat 64 (2 * w)) (i3 : (s.gpr .r3).toNat < 2 ^ 32)
     (hinv : (w32 s.mem B (slot w 0) * (s.gpr .r3).toNat + 1) % 2 ^ 32 = 0)
     (hB : val32 s.mem B (slot w b) (2 * w) < val32 s.mem B (slot w 0) (2 * w)) :
@@ -689,16 +737,16 @@ theorem kernel_ok {s : State} {B : Addr} {Z w : Nat} (hs : Scr s B Z)
             val32 s.mem B (slot w 0) (2 * w) ∧
         Outs B [(slot w 2, 8 * (w + 2)), (slot w 3, 8 * (w + 2)), (slot w o, 8 * (w + 2))] s.mem t.mem ∧
         t.gpr .r14 = s.gpr .r14 ∧ t.gpr .r11 = BitVec.ofNat 64 (2 * w) ∧ t.gpr .r12 = s.gpr .r3) ∧
-      Keep kernelRegs s t := by
+      Keep ([.r5, .r6, .r7, .r8, .r9] ++ kernelRegs) s t := by
   unfold kernel
   refine WP.seq (WP.mono (kernelSave_ok s) fun u ⟨ku, um, uv⟩ => ?_)
   obtain gu : ∀ r, u.gpr r = s.gpr r := fun r => ku.gpr r (by simp)
   obtain hb := WP.vpr (kernelBody_ok (hs.congr ku.wr) hn ho ha hb ho2 ho3 ha2 hb2 hw2 hw' hZ
-      (by rw [gu]; exact i5) (by rw [gu]; exact i6) (by rw [gu]; exact i7) (by rw [gu]; exact i8)
-      (by rw [gu]; exact i9) (by rw [gu]; exact i10) (by rw [gu]; exact i4) (by rw [gu]; exact i3)
+      (by rw [gu]; exact i5) (by rw [gu]; exact i6) (by rw [gu]; exact i7) (by rw [gu]; exact i29)
+      (by rw [gu]; exact i10) (by rw [gu]; exact i4) (by rw [gu]; exact i3)
       (by rw [um, gu]; exact hinv) (by rw [um]; exact hB))
-    (by unfold kernelBody kernelEntry kernelExit tail8 zeroAcc roundsK subMod64M selectAcc64; decide +kernel)
-    (by unfold kernelBody kernelEntry kernelExit tail8 zeroAcc roundsK subMod64M selectAcc64; decide +kernel)
+    (by unfold kernelBody kernelBases kernelMain kernelEntry kernelExit tail8 zeroAcc roundsK subMod64M selectAcc64; decide +kernel)
+    (by unfold kernelBody kernelBases kernelMain kernelEntry kernelExit tail8 zeroAcc roundsK subMod64M selectAcc64; decide +kernel)
   refine WP.seq (WP.mono hb fun t ⟨⟨⟨tlt, teq, tout, t14, t11, t12⟩, kt⟩, tv⟩ => ?_)
   refine WP.mono (kernelRestore_ok t) fun t' ⟨kt', tm, tg⟩ => ?_
   rw [um] at tlt teq tout
@@ -710,7 +758,8 @@ theorem kernel_ok {s : State} {B : Addr} {Z w : Nat} (hs : Scr s B Z)
         rw [tg p hp, tv, uv p hp]
       obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hs'
       exact e p hp
-    · rw [kt'.gpr r hs', kt.gpr r (fun h => ((kernelRegs8_sub r h).elim hr hs')), gu]
+    · rw [kt'.gpr r hs', kt.gpr r (fun h => (List.mem_append.mp h).elim (fun h => hr (List.mem_append_left _ h))
+        fun h => (kernelRegs8_sub r h).elim (fun h => hr (List.mem_append_right _ h)) hs'), gu]
   · rw [kt'.rd, kt.rd, ku.rd]
   · rw [kt'.wr, kt.wr, ku.wr]
   · rw [kt'.sp, kt.sp, ku.sp]

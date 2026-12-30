@@ -60,7 +60,7 @@ bne %cr0, 212b
 beq %cr0, 213f
 .base64 "AAA0KA=="
 beq %cr0, 214f
-.base64 "OACf6cYHjHkiAIx5pgLIfQAAbDgFAKA40umlfBQqqnwEAMA40unGfBQyynwAAOo4FOrnfAAACjkU6gh9FOoIfQMAIDnS6Sl9FEoqfQAAizg="
+.base64 "OACf6cYHjHkiAIx5pgLIfQAAbDgFAKA4BADAOAEA4DgAAIs4"
 bl {vg_rsa_mont_kernel}
 .base64 "pgPIfQAAfzgAAJ/o"
 bl {vg_miller_rabin_round}
