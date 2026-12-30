@@ -11,9 +11,11 @@ and x1, output x2, scratch x3. Scratch holds R at offset 0 and its permuted
 copy at offset 1024; R and the output are computed two words at a time, in
 v0 and v1. Each row or column is loaded into sixteen registers
 (x0–x2, x4–x16), permuted there with x17 as the only temporary, and stored
-back; the output pointer waits in v16 meanwhile. Every address is a public
-pointer plus a fixed offset; there are no branches, calls, stack accesses,
-or writes to callee-saved registers.
+back; the output pointer waits in v16 meanwhile. The initialization, the
+rows, the columns and the output are each a loop of eight steps, which move
+the pointers on and count in x19; the caller's x19 waits in v17. Every
+address is a public pointer plus a fixed offset, and the only branches are on
+the count; there are no calls or stack accesses.
 -/
 
 @[expose] public section
@@ -101,16 +103,38 @@ def finishPair (i : Nat) : List Instr := [
   .ldrq .v0 .x3 (1024 + 16 * i), .ldrq .v1 .x3 (16 * i),
   .vop (.logic .eor .v0 .v0 .v1), .strq .v0 .x2 (16 * i)]
 
+/-- Load the count of a loop's steps. -/
+def count : Instr := .movz .x .x19 8 0
+
+/-- The end of a loop's step: move the pointers `rs` on by `n` bytes, and count. -/
+def endStep (rs : List Reg) (n : Nat) : List Instr :=
+  rs.map (fun r => .addImm .x r r n) ++ [.subImm .x .x19 .x19 1]
+
+/-- Run `body` until the count is zero. -/
+def steps (body : Prog isa) : Prog isa := .loop body (.nonzero .x .x19)
+
+/-- One step of the initialization: 128 bytes. -/
+def initStep : List Instr := (List.range 8).flatMap initPair ++ endStep [.x0, .x1, .x3] 128
+
+/-- P on the row or column selected by `index` at the scratch pointer, which
+moves on by `n` bytes. -/
+def permuteStep (index : Fin 16 → Fin 128) (n : Nat) : Prog isa :=
+  .seq (permuteAt index) (.block (endStep [.x3] n))
+
+/-- One step of the output: 128 bytes. -/
+def finishStep : List Instr := (List.range 8).flatMap finishPair ++ endStep [.x2, .x3] 128
+
 /-- The complete compression function. The input pointers are `x0,x1`,
 the output pointer is `x2`, and scratch is `x3`. -/
 def compress : Prog isa :=
-  .seq (.block ((List.range 64).flatMap initPair)) <|
-  .seq (.block [.vop (.dup .d2 .v16 .x2)]) <|
-  .seq ((List.finRange 8).foldr (fun row rest =>
-    .seq (permuteAt (Spec.Argon2.rowIndex row)) rest) (.block [])) <|
-  .seq ((List.finRange 8).foldr (fun col rest =>
-    .seq (permuteAt (Spec.Argon2.colIndex col)) rest) (.block [])) <|
-  .seq (.block [.umov .x .x2 .v16 0]) <|
-  .block ((List.range 64).flatMap finishPair)
+  .seq (.block [.vop (.dup .d2 .v17 .x19), count]) <|
+  .seq (steps (.block initStep)) <|
+  .seq (.block [.subImm .x .x3 .x3 1024, .vop (.dup .d2 .v16 .x2), count]) <|
+  .seq (steps (permuteStep (Spec.Argon2.rowIndex 0) 128)) <|
+  .seq (.block [.subImm .x .x3 .x3 1024, count]) <|
+  .seq (steps (permuteStep (Spec.Argon2.colIndex 0) 16)) <|
+  .seq (.block [.subImm .x .x3 .x3 128, .umov .x .x2 .v16 0, count]) <|
+  .seq (steps (.block finishStep)) <|
+  .block [.umov .x .x19 .v17 0]
 
 end VG.Impl.Argon2.AArch64

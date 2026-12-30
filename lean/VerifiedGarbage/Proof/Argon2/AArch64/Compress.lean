@@ -64,44 +64,47 @@ theorem scratch_unchanged {m m' : Mem} {out p : Addr} (hf : Frame [⟨out, 1024�
   hf.readW (r := ⟨p, 4096⟩) (Offset.contains_base p hd' (by omega_using [hd']))
     (by intro r hr; simp only [List.mem_singleton] at hr; subst r; exact hd) (by decide)
 
-/-- Finish an arbitrary prefix of pairs while preserving the complete scratch allocation. -/
-theorem finish_prefix (n : Nat) (hn : n ≤ 64) (s : State) {p out : Addr}
-    (hs : Scratch s p) (ho : s.gpr .x2 = out) (hw : (⟨out, 1024⟩ : Region) ∈ s.wr)
-    (hd : (⟨p, 4096⟩ : Region).Disjoint ⟨out, 1024⟩) :
+/-- The next `n` pairs of the output after `k`, from scratch as it was in `m`. -/
+theorem finish_prefix (n k : Nat) (hn : k + n ≤ 64) (s : State) {p out : Addr} {m : Mem}
+    (hs : Scratch s p (16 * k)) (ho : s.gpr .x2 = off out (16 * k))
+    (hw : (⟨out, 1024⟩ : Region) ∈ s.wr) (hd : (⟨p, 4096⟩ : Region).Disjoint ⟨out, 1024⟩)
+    (hm : Frame [⟨out, 1024⟩] m s.mem)
+    (h : Written s.mem out (xorBlock (working m p) (blockAt m p)) (2 * k)) :
     WP isa (.block ((List.range n).flatMap Impl.Argon2.AArch64.finishPair)) s fun t =>
-      Written t.mem out (xorBlock (working s.mem p) (blockAt s.mem p)) (2 * n) ∧
-      Frame [⟨out, 1024⟩] s.mem t.mem ∧ CopyKeeps s t := by
+      Written t.mem out (xorBlock (working m p) (blockAt m p)) (2 * (k + n)) ∧
+      Frame [⟨out, 1024⟩] m t.mem ∧ PairKeeps s t := by
   induction n with
-  | zero => exact WP.block_nil ⟨fun i hi => by omega, Frame.refl _ _, CopyKeeps.refl s⟩
+  | zero => exact WP.block_nil ⟨h, hm, PairKeeps.refl s⟩
   | succ n ih =>
     simp only [List.range_succ, List.flatMap_append, List.flatMap_cons,
       List.flatMap_nil, List.append_nil]
     apply WP.block_append
     refine (ih (by omega_using [hn])).mono ?_
     rintro t ⟨ht, hf, hk⟩
-    have hn' : n < 64 := by omega_using [hn]
-    have ho' : t.gpr .x2 = out := (hk.1 .x2 (by decide) (by decide)).trans ho
-    have hout : InRegions t.wr (off (t.gpr .x2) (16 * n)) 16 := by
-      rw [ho', hk.2.2]
+    have hn' : k + n < 64 := by omega_using [hn]
+    have hout : InRegions t.wr (off out (16 * (k + n))) 16 := by
+      rw [hk.2.2.1]
       exact ⟨_, hw, Offset.contains_base out (by omega_using [hn]) (by omega_using [hn])⟩
-    refine (finishPair_ok t (hs.of_copy hk) n hn' hout).mono ?_
-    rintro u ⟨hm, hreg, hr, hw'⟩
-    have hv (k : Nat) (hk : k < 128) (d : Nat) (hd : d = 8 * k) :
-        word t.mem p k ^^^ t.mem.readW (off p d) 64 =
-          (xorBlock (working s.mem p) (blockAt s.mem p))[k] := by
+    refine (finishPair_ok t (hs.of_copy hk) n hn' (by omega_using [hn])
+      (by rw [hk.1]; exact ho) hout).mono ?_
+    rintro u ⟨hm', hkeep⟩
+    have hv (i : Nat) (hi : i < 128) (d : Nat) (hd : d = 8 * i) :
+        word t.mem p i ^^^ t.mem.readW (off p d) 64 =
+          (xorBlock (working m p) (blockAt m p))[i] := by
       subst hd
-      rw [show (xorBlock (working s.mem p) (blockAt s.mem p))[k] =
-          (xorBlock (working s.mem p) (blockAt s.mem p))[(⟨k, hk⟩ : Fin 128)] from rfl,
+      rw [show (xorBlock (working m p) (blockAt m p))[i] =
+          (xorBlock (working m p) (blockAt m p))[(⟨i, hi⟩ : Fin 128)] from rfl,
         xorBlock_get, working_get, blockAt_get]
-      simp only [word, scratch_unchanged hf hd (d := 1024 + 8 * k) (by omega_using [hk]),
-        scratch_unchanged hf hd (d := 8 * k) (by omega_using [hk])]
-    refine ⟨?_, ?_, hk.trans ⟨fun r _ _ => congrFun hreg r, hr, hw'⟩⟩
-    · rw [hm, ho', hv (2 * n) (by omega_using [hn]) (16 * n) (by omega_using []),
-        hv (2 * n + 1) (by omega_using [hn]) (16 * n + 8) (by omega_using []),
-        show 2 * (n + 1) = 2 * n + 1 + 1 by omega_using [],
-        show 16 * n = 8 * (2 * n) by omega_using [], show 8 * (2 * n) + 8 = 8 * (2 * n + 1) by omega_using []]
+      simp only [word, scratch_unchanged hf hd (d := 1024 + 8 * i) (by omega_using [hi]),
+        scratch_unchanged hf hd (d := 8 * i) (by omega_using [hi])]
+    refine ⟨?_, ?_, hk.trans hkeep⟩
+    · rw [hm', hv (2 * (k + n)) (by omega_using [hn]) (16 * (k + n)) (by omega_using []),
+        hv (2 * (k + n) + 1) (by omega_using [hn]) (16 * (k + n) + 8) (by omega_using []),
+        show 2 * (k + (n + 1)) = 2 * (k + n) + 1 + 1 by omega_using [],
+        show 16 * (k + n) = 8 * (2 * (k + n)) by omega_using [],
+        show 8 * (2 * (k + n)) + 8 = 8 * (2 * (k + n) + 1) by omega_using []]
       exact written_step (by omega_using [hn]) (written_step (by omega_using [hn]) ht)
-    · rw [hm, ho']
+    · rw [hm']
       exact (hf.writeW (r := ⟨out, 1024⟩) (by simp) _
         (Offset.contains_base out (by omega_using [hn]) (by omega_using [hn]))).writeW (r := ⟨out, 1024⟩) (by simp) _
         (Offset.contains_base out (by omega_using [hn]) (by omega_using [hn]))
@@ -421,8 +424,8 @@ theorem Keeps.trans {s t u : State} (h : Keeps s t) (h' : Keeps t u) : Keeps s u
   ⟨fun r hl ht => (h'.1 r hl ht).trans (h.1 r hl ht),
     h'.2.1.trans h.2.1, h'.2.2.1.trans h.2.2.1, h'.2.2.2.trans h.2.2.2⟩
 
-theorem Scratch.of_keeps {s t : State} {p : Addr} (hs : Scratch s p)
-    (hk : Keeps s t) : Scratch t p :=
+theorem Scratch.of_keeps {s t : State} {p : Addr} {d : Nat} (hs : Scratch s p d)
+    (hk : Keeps s t) : Scratch t p d :=
   ⟨(hk.1 .x3 lane_ne_x3 (by decide)).trans hs.reg, hk.2.2.1 ▸ hs.wr⟩
 
 /-- One GB on registers advances the row or column. -/
@@ -544,13 +547,14 @@ theorem permute_ok (s : State) (v : Vector Word 16) (hv : InRegs s v) :
     WP.seq_iff (M := isa), WP.block_append_iff (M := isa)] using hnew
 
 /-- The row/column code meets the specification's gather, P, scatter definition. -/
-theorem permuteAt_ok (index : Fin 16 → Fin 128) (s : State) {p : Addr} (hs : Scratch s p) :
-    WP isa (Impl.Argon2.AArch64.permuteAt index) s fun t =>
+theorem permuteAt_ok {d : Nat} {base index : Fin 16 → Fin 128} (hi : Shifted d base index)
+    (s : State) {p : Addr} (hs : Scratch s p d) :
+    WP isa (Impl.Argon2.AArch64.permuteAt base) s fun t =>
       working t.mem p = Spec.Argon2.permuteAt index (working s.mem p) ∧
       Frame [⟨off p 1024, 1024⟩] s.mem t.mem ∧ Keeps s t := by
   unfold Impl.Argon2.AArch64.permuteAt
   apply WP.seq
-  refine (loads_ok index (List.finRange 16) (List.nodup_finRange 16) s hs).mono ?_
+  refine (loads_ok hi (List.finRange 16) (List.nodup_finRange 16) s hs).mono ?_
   rintro s1 ⟨hl, hk1, hm1, hr1, hw1, hv1⟩
   have k1 : Keeps s s1 := ⟨fun r hl' _ => hk1 r (fun j _ => hl' j), hr1, hw1, hv1⟩
   have in1 : InRegs s1 (gather index (working s.mem p)) := by
@@ -560,7 +564,7 @@ theorem permuteAt_ok (index : Fin 16 → Fin 128) (s : State) {p : Addr} (hs : S
   apply WP.seq
   refine (permute_ok s1 _ in1).mono ?_
   rintro s2 ⟨in2, k2, hm2⟩
-  refine (stores_ok index (List.finRange 16) s2 ((hs.of_keeps k1).of_keeps k2)).mono ?_
+  refine (stores_ok hi (List.finRange 16) s2 ((hs.of_keeps k1).of_keeps k2)).mono ?_
   rintro t ⟨hw, hf, hg, hr, hwr, hv⟩
   refine ⟨?_, ?_, (k1.trans k2).trans ⟨fun r _ _ => congrFun hg r, hr, hwr, hv⟩⟩
   · rw [hw, hm2, hm1]
@@ -569,23 +573,83 @@ theorem permuteAt_ok (index : Fin 16 → Fin 128) (s : State) {p : Addr} (hs : S
   · rw [hm2, hm1] at hf
     exact hf
 
-/-- Compose a list of row or column permutations without re-executing any GB proof. -/
-theorem rounds_ok (index : Fin 8 → Fin 16 → Fin 128) (is : List (Fin 8))
-    (s : State) {p : Addr} (hs : Scratch s p) :
-    WP isa (is.foldr (fun i rest => .seq (Impl.Argon2.AArch64.permuteAt (index i)) rest)
-      (.block [])) s fun t =>
-      working t.mem p = is.foldl (fun b i => Spec.Argon2.permuteAt (index i) b) (working s.mem p) ∧
-      Frame [⟨off p 1024, 1024⟩] s.mem t.mem ∧ Keeps s t := by
-  induction is generalizing s with
-  | nil => exact WP.block_nil ⟨rfl, Frame.refl _ _, Keeps.refl s⟩
-  | cons i is ih =>
-    apply WP.seq
-    refine (permuteAt_ok (index i) s hs).mono ?_
-    rintro t ⟨ht, hf, hk⟩
-    refine (ih t (hs.of_keeps hk)).mono ?_
-    rintro u ⟨hu, hf', hk'⟩
-    refine ⟨?_, hf.trans hf', hk.trans hk'⟩
-    simpa only [List.foldl_cons, ht] using hu
+/-- Everything a loop's step leaves alone but for the pointers `rs`. -/
+def StepKeeps (rs : List Reg) (s t : State) : Prop :=
+  (∀ r ∉ rs, r ≠ .x19 → t.gpr r = s.gpr r) ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ t.v = s.v ∧ t.mem = s.mem
+
+/-- The end of a step counts it. -/
+theorem advance_count (g : Nat) (hg : g < 8) :
+    BitVec.ofNat 64 (8 - g) - BitVec.ofNat 64 1 = BitVec.ofNat 64 (8 - (g + 1)) := by
+  revert g; decide
+
+/-- The eight steps of a loop. -/
+theorem steps_ok {I : Nat → State → Prop} {body : Prog isa}
+    (step : ∀ g < 8, ∀ t, I g t → t.gpr .x19 = BitVec.ofNat 64 (8 - g) →
+      WP isa body t fun u => I (g + 1) u ∧ u.gpr .x19 = BitVec.ofNat 64 (8 - (g + 1)))
+    (s : State) (hs : I 0 s) (hc : s.gpr .x19 = 8) :
+    WP isa (Impl.Argon2.AArch64.steps body) s (I 8) := by
+  refine VG.WP.loop (M := isa) (fun (m : Nat) (u : State) => ∃ g < 8, m = 8 - g ∧ I g u ∧
+    u.gpr .x19 = BitVec.ofNat 64 (8 - g)) ?_ 8 s ⟨0, by decide, rfl, hs, hc⟩
+  rintro m t ⟨g, hg, rfl, ht, hx⟩
+  refine (step g hg t ht hx).mono ?_
+  rintro u ⟨hu, hx'⟩
+  have he : isa.eval (.nonzero .x .x19) u = some (decide (g + 1 ≠ 8)) := by
+    show some ((u.gpr .x19).setWidth 64 != 0) = _
+    rw [hx', BitVec.setWidth_eq]
+    exact congrArg some ((by decide : ∀ g < 8, (BitVec.ofNat 64 (8 - (g + 1)) != 0) = decide (g + 1 ≠ 8)) g hg)
+  by_cases hz : g + 1 = 8
+  · rw [hz] at hu
+    exact .inl ⟨by rw [he, hz]; rfl, hu⟩
+  · exact .inr ⟨by rw [he]; simp only [ne_eq, hz, not_false_eq_true, decide_true],
+      8 - (g + 1), by omega_using [hg], g + 1, by omega_using [hg, hz], rfl, hu, hx'⟩
+
+/-- The end of a step of the permutation. -/
+theorem advance_x3 (n : Nat) (hn : n < 4096) (s : State) :
+    WP isa (.block (Impl.Argon2.AArch64.endStep [.x3] n)) s fun t =>
+      t.gpr .x3 = s.gpr .x3 + BitVec.ofNat 64 n ∧ t.gpr .x19 = s.gpr .x19 - BitVec.ofNat 64 1 ∧
+      StepKeeps [.x3] s t := by
+  refine WP.block_cons_iff.mpr ⟨_, exec_addImm_x hn, ?_⟩
+  refine WP.block_cons_iff.mpr ⟨_, exec_subImm_x (imm := 1) (by decide), WP.block_nil ⟨?_, ?_, ?_, rfl, rfl, rfl, rfl⟩⟩
+  · simp only [RegUpd.gpr_write, State.read, BitVec.setWidth_eq, reduceCtorEq, ite_false, ite_true]
+  · simp only [RegUpd.gpr_write, State.read, BitVec.setWidth_eq, reduceCtorEq, ite_false, ite_true]
+  · intro r hr hr'
+    simp only [List.mem_singleton] at hr
+    simp only [RegUpd.gpr_write, hr, hr', ite_false]
+
+/-- After `g` steps of the permutation's rows or columns, `d` bytes each. -/
+structure RoundInv (index : Fin 8 → Fin 16 → Fin 128) (d : Nat) (p : Addr) (s₀ : State)
+    (g : Nat) (t : State) : Prop where
+  scratch : Scratch t p (d * g)
+  value : working t.mem p =
+    ((List.finRange 8).take g).foldl (fun b i => Spec.Argon2.permuteAt (index i) b) (working s₀.mem p)
+  frame : Frame [⟨off p 1024, 1024⟩] s₀.mem t.mem
+  rd : t.rd = s₀.rd
+  wr : t.wr = s₀.wr
+  v : t.v = s₀.v
+
+/-- The rows or the columns. -/
+theorem rounds_ok (index : Fin 8 → Fin 16 → Fin 128) (d : Nat) (hd : d < 4096)
+    (hi : ∀ g : Fin 8, Shifted (d * g.val) (index 0) (index g)) (s : State) {p : Addr}
+    (hs : Scratch s p 0) (hc : s.gpr .x19 = 8) :
+    WP isa (Impl.Argon2.AArch64.steps (Impl.Argon2.AArch64.permuteStep (index 0) d)) s
+      (RoundInv index d p s 8) := by
+  refine steps_ok (I := RoundInv index d p s) ?_ s
+    ⟨hs, by rw [List.take_zero, List.foldl_nil], Frame.refl _ _, rfl, rfl, rfl⟩ hc
+  intro g hg t ht hx
+  apply WP.seq
+  refine (permuteAt_ok (hi ⟨g, hg⟩) t ht.scratch).mono ?_
+  rintro u ⟨hu, hf, hk⟩
+  have hsu := ht.scratch.of_keeps hk
+  refine (advance_x3 d hd u).mono ?_
+  rintro w ⟨h3, h19, -, hr, hw, hv, hm⟩
+  refine ⟨⟨⟨?_, by rw [hw]; exact hsu.wr⟩, ?_, by rw [hm]; exact ht.frame.trans hf,
+    hr.trans (hk.2.1.trans ht.rd), hw.trans (hk.2.2.1.trans ht.wr), hv.trans (hk.2.2.2.trans ht.v)⟩, ?_⟩
+  · rw [h3]; exact past hsu.reg (Nat.mul_succ d g).symm
+  · have ht8 : (List.finRange 8).take (g + 1) = (List.finRange 8).take g ++ [⟨g, hg⟩] := by
+      rw [List.take_succ_eq_append_getElem (by simpa using hg), List.getElem_finRange]
+      rfl
+    rw [hm, hu, ht.value, ht8, List.foldl_append, List.foldl_cons, List.foldl_nil]
+  · rw [h19, hk.1 .x19 (by decide) (by decide), hx, advance_count g hg]
 
 end VG.Proof.Argon2.AArch64
 end
@@ -608,77 +672,235 @@ theorem original_preserved {m m' : Mem} {p : Addr}
   rw [← blockAt_get m' p ⟨i, hi⟩, ← blockAt_get m p ⟨i, hi⟩] at he
   exact he
 
-/-- Keep the output pointer in v16 while x2 holds a word. -/
-theorem stash_ok (s : State) :
-    WP isa (.block [.vop (.dup .d2 .v16 .x2)]) s fun t =>
-      t.gpr = s.gpr ∧ t.mem = s.mem ∧ t.rd = s.rd ∧ t.wr = s.wr ∧
-      vdword (t.v .v16) 0 = s.gpr .x2 := by
-  apply WP.of_runBlock
-  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, VOp.eval, Option.map_some,
-    Option.some.injEq, exists_eq_left', RegUpd.gpr_setV, RegUpd.mem_setV, RegUpd.rd_setV,
-    RegUpd.wr_setV, RegUpd.v_setV_self, vdword_ofVDwords_0]
-  exact ⟨trivial, trivial, trivial, trivial, trivial⟩
+/-- The end of a step of the initialization. -/
+theorem advance_init (s : State) :
+    WP isa (.block (Impl.Argon2.AArch64.endStep [.x0, .x1, .x3] 128)) s fun t =>
+      t.gpr .x0 = s.gpr .x0 + BitVec.ofNat 64 128 ∧ t.gpr .x1 = s.gpr .x1 + BitVec.ofNat 64 128 ∧
+      t.gpr .x3 = s.gpr .x3 + BitVec.ofNat 64 128 ∧ t.gpr .x19 = s.gpr .x19 - BitVec.ofNat 64 1 ∧
+      StepKeeps [.x0, .x1, .x3] s t := by
+  refine WP.block_cons_iff.mpr ⟨_, exec_addImm_x (imm := 128) (by decide), ?_⟩
+  refine WP.block_cons_iff.mpr ⟨_, exec_addImm_x (imm := 128) (by decide), ?_⟩
+  refine WP.block_cons_iff.mpr ⟨_, exec_addImm_x (imm := 128) (by decide), ?_⟩
+  refine WP.block_cons_iff.mpr ⟨_, exec_subImm_x (imm := 1) (by decide), WP.block_nil ⟨?_, ?_, ?_, ?_, ?_, rfl, rfl, rfl, rfl⟩⟩
+  iterate 4 simp only [RegUpd.gpr_write, State.read, BitVec.setWidth_eq, reduceCtorEq, ite_false, ite_true]
+  intro r hr hr'
+  simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+  simp only [RegUpd.gpr_write, hr, hr', ite_false]
 
-/-- Restore the output pointer. -/
+/-- The end of a step of the output. -/
+theorem advance_finish (s : State) :
+    WP isa (.block (Impl.Argon2.AArch64.endStep [.x2, .x3] 128)) s fun t =>
+      t.gpr .x2 = s.gpr .x2 + BitVec.ofNat 64 128 ∧
+      t.gpr .x3 = s.gpr .x3 + BitVec.ofNat 64 128 ∧ t.gpr .x19 = s.gpr .x19 - BitVec.ofNat 64 1 ∧
+      StepKeeps [.x2, .x3] s t := by
+  refine WP.block_cons_iff.mpr ⟨_, exec_addImm_x (imm := 128) (by decide), ?_⟩
+  refine WP.block_cons_iff.mpr ⟨_, exec_addImm_x (imm := 128) (by decide), ?_⟩
+  refine WP.block_cons_iff.mpr ⟨_, exec_subImm_x (imm := 1) (by decide), WP.block_nil ⟨?_, ?_, ?_, ?_, rfl, rfl, rfl, rfl⟩⟩
+  iterate 3 simp only [RegUpd.gpr_write, State.read, BitVec.setWidth_eq, reduceCtorEq, ite_false, ite_true]
+  intro r hr hr'
+  simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+  simp only [RegUpd.gpr_write, hr, hr', ite_false]
+
+/-- After `g` steps of the initialization. -/
+structure InitInv (x y p : Addr) (s₀ : State) (g : Nat) (t : State) : Prop where
+  scratch : Scratch t p (16 * (8 * g))
+  inputs : Inputs t x y p (16 * (8 * g))
+  value : Initialized t.mem p (xorBlock (blockAt s₀.mem x) (blockAt s₀.mem y)) (2 * (8 * g))
+  frame : Frame [⟨p, 4096⟩] s₀.mem t.mem
+  x2 : t.gpr .x2 = s₀.gpr .x2
+  wr : t.wr = s₀.wr
+  v : Others s₀ t
+
+theorem init_ok (s : State) {x y p : Addr} (hs : Scratch s p 0) (hin : Inputs s x y p 0)
+    (hc : s.gpr .x19 = 8) :
+    WP isa (Impl.Argon2.AArch64.steps (.block Impl.Argon2.AArch64.initStep)) s (InitInv x y p s 8) := by
+  refine steps_ok (I := InitInv x y p s) ?_ s ⟨hs, hin, fun i hi => absurd hi (Nat.not_lt_zero _),
+    Frame.refl _ _, rfl, rfl, fun _ _ _ => rfl⟩ hc
+  intro g hg t ht hx
+  apply WP.block_append
+  refine (init_prefix 8 (8 * g) (by omega_using [hg]) t ht.scratch ht.inputs ht.frame ht.value).mono ?_
+  rintro u ⟨hv, hf, hk⟩
+  have hsu := ht.scratch.of_copy hk
+  have hiu := ht.inputs.of_copy hk
+  refine (advance_init u).mono ?_
+  rintro w ⟨h0, h1, h3, h19, hg', hr, hw, hv', hm⟩
+  have e : 16 * (8 * g) + 128 = 16 * (8 * (g + 1)) := by omega_using []
+  refine ⟨⟨⟨by rw [h3]; exact past hsu.reg e, by rw [hw]; exact hsu.wr⟩,
+    ⟨by rw [h0]; exact past hiu.xreg e, by rw [h1]; exact past hiu.yreg e,
+      by rw [hr, hw]; exact hiu.xread, by rw [hr, hw]; exact hiu.yread, hiu.xsep, hiu.ysep⟩,
+    by rw [hm]; exact hv, by rw [hm]; exact hf, ?_, hw.trans (hk.2.2.1.trans ht.wr), ?_⟩, ?_⟩
+  · rw [hg' .x2 (by decide) (by decide), hk.1, ht.x2]
+  · intro r h h'
+    rw [hv', hk.2.2.2 r h h', ht.v r h h']
+  · rw [h19, hk.1, hx, advance_count g hg]
+
+/-- After `g` steps of the output. -/
+structure FinishInv (p out : Addr) (s₀ : State) (g : Nat) (t : State) : Prop where
+  scratch : Scratch t p (16 * (8 * g))
+  x2 : t.gpr .x2 = off out (16 * (8 * g))
+  value : Written t.mem out (xorBlock (working s₀.mem p) (blockAt s₀.mem p)) (2 * (8 * g))
+  frame : Frame [⟨out, 1024⟩] s₀.mem t.mem
+  wr : t.wr = s₀.wr
+  v : Others s₀ t
+
+theorem finish_ok (s : State) {p out : Addr} (hs : Scratch s p 0) (ho : s.gpr .x2 = off out 0)
+    (hw : (⟨out, 1024⟩ : Region) ∈ s.wr) (hd : (⟨p, 4096⟩ : Region).Disjoint ⟨out, 1024⟩)
+    (hc : s.gpr .x19 = 8) :
+    WP isa (Impl.Argon2.AArch64.steps (.block Impl.Argon2.AArch64.finishStep)) s
+      (FinishInv p out s 8) := by
+  refine steps_ok (I := FinishInv p out s) ?_ s ⟨hs, ho, fun i hi => absurd hi (Nat.not_lt_zero _),
+    Frame.refl _ _, rfl, fun _ _ _ => rfl⟩ hc
+  intro g hg t ht hx
+  apply WP.block_append
+  refine (finish_prefix 8 (8 * g) (by omega_using [hg]) t ht.scratch ht.x2 (by rw [ht.wr]; exact hw) hd
+    ht.frame ht.value).mono ?_
+  rintro u ⟨hv, hf, hk⟩
+  have hsu := ht.scratch.of_copy hk
+  refine (advance_finish u).mono ?_
+  rintro w ⟨h2, h3, h19, -, -, hw', hv', hm⟩
+  have e : 16 * (8 * g) + 128 = 16 * (8 * (g + 1)) := by omega_using []
+  refine ⟨⟨⟨by rw [h3]; exact past hsu.reg e, by rw [hw']; exact hsu.wr⟩,
+    by rw [h2]; exact past ((congrFun hk.1 .x2).trans ht.x2) e,
+    by rw [hm]; exact hv, by rw [hm]; exact hf, hw'.trans (hk.2.2.1.trans ht.wr), ?_⟩, ?_⟩
+  · intro r h h'
+    rw [hv', hk.2.2.2 r h h', ht.v r h h']
+  · rw [h19, hk.1, hx, advance_count g hg]
+
+/-- The caller's x19 is in v17. -/
+theorem save_ok (s : State) :
+    WP isa (.block [.vop (.dup .d2 .v17 .x19), Impl.Argon2.AArch64.count]) s fun t =>
+      t.gpr .x19 = 8 ∧ (∀ r, r ≠ .x19 → t.gpr r = s.gpr r) ∧ t.mem = s.mem ∧ t.rd = s.rd ∧
+      t.wr = s.wr ∧ vdword (t.v .v17) 0 = s.gpr .x19 := by
+  refine WP.of_runBlock ⟨_, rfl, rfl, fun r hr => ?_, rfl, rfl, rfl, ?_⟩
+  · exact RegUpd.gpr_write_of_ne _ _ _ hr
+  · simp only [RegUpd.v_write, RegUpd.v_setV_self, vdword_ofVDwords_0]
+
+/-- Return to the block's start, and keep the output pointer in v16 while x2
+holds a word. -/
+theorem stash_ok (s : State) :
+    WP isa (.block [.subImm .x .x3 .x3 1024, .vop (.dup .d2 .v16 .x2), Impl.Argon2.AArch64.count]) s
+      fun t => t.gpr .x19 = 8 ∧ t.gpr .x3 = s.gpr .x3 - BitVec.ofNat 64 1024 ∧
+        t.mem = s.mem ∧ t.wr = s.wr ∧ vdword (t.v .v16) 0 = s.gpr .x2 ∧ t.v .v17 = s.v .v17 := by
+  refine WP.block_cons_iff.mpr ⟨_, exec_subImm_x (imm := 1024) (by decide), ?_⟩
+  refine WP.of_runBlock ⟨_, rfl, rfl, ?_, rfl, rfl, ?_, ?_⟩
+  · simp only [RegUpd.gpr_write, RegUpd.gpr_setV, State.read, BitVec.setWidth_eq, reduceCtorEq, ite_false, ite_true]
+  · simp only [RegUpd.v_write, RegUpd.v_setV_self, vdword_ofVDwords_0, RegUpd.gpr_write, reduceCtorEq, ite_false]
+  · simp only [RegUpd.v_write, RegUpd.v_setV_of_ne _ _ (by decide : VReg.v17 ≠ .v16)]
+
+/-- Return to the block's start between the rows and the columns. -/
+theorem back_ok (s : State) :
+    WP isa (.block [.subImm .x .x3 .x3 1024, Impl.Argon2.AArch64.count]) s
+      fun t => t.gpr .x19 = 8 ∧ t.gpr .x3 = s.gpr .x3 - BitVec.ofNat 64 1024 ∧
+        t.mem = s.mem ∧ t.wr = s.wr ∧ t.v = s.v := by
+  refine WP.block_cons_iff.mpr ⟨_, exec_subImm_x (imm := 1024) (by decide), ?_⟩
+  refine WP.of_runBlock ⟨_, rfl, rfl, ?_, rfl, rfl, rfl⟩
+  simp only [RegUpd.gpr_write, State.read, BitVec.setWidth_eq, reduceCtorEq, ite_false, ite_true]
+
+/-- Return to the block's start, and restore the output pointer. -/
 theorem unstash_ok (s : State) :
-    WP isa (.block [.umov .x .x2 .v16 0]) s fun t =>
-      t.gpr .x2 = vdword (s.v .v16) 0 ∧ (∀ r, r ≠ .x2 → t.gpr r = s.gpr r) ∧
-      t.mem = s.mem ∧ t.rd = s.rd ∧ t.wr = s.wr :=
-  WP.of_runBlock ⟨s.write .x .x2 (vdword (s.v .v16) 0), rfl,
-    by simp only [RegUpd.gpr_write_self, BitVec.setWidth_eq],
-    fun _ hr => RegUpd.gpr_write_of_ne _ _ _ hr, rfl, rfl, rfl⟩
+    WP isa (.block [.subImm .x .x3 .x3 128, .umov .x .x2 .v16 0, Impl.Argon2.AArch64.count]) s fun t =>
+      t.gpr .x19 = 8 ∧ t.gpr .x3 = s.gpr .x3 - BitVec.ofNat 64 128 ∧
+      t.gpr .x2 = vdword (s.v .v16) 0 ∧ t.mem = s.mem ∧ t.wr = s.wr ∧ t.v = s.v := by
+  refine WP.block_cons_iff.mpr ⟨_, exec_subImm_x (imm := 128) (by decide), ?_⟩
+  refine WP.of_runBlock ⟨_, rfl, rfl, ?_, ?_, rfl, rfl, rfl⟩
+  · simp only [RegUpd.gpr_write, State.read, BitVec.setWidth_eq, reduceCtorEq, ite_false, ite_true]
+  · simp only [RegUpd.gpr_write, RegUpd.v_write, BitVec.setWidth_eq, reduceCtorEq, ite_false, ite_true]
+    rfl
+
+/-- Restore the caller's x19. -/
+theorem restore_ok (s : State) :
+    WP isa (.block [.umov .x .x19 .v17 0]) s fun t =>
+      t.gpr .x19 = vdword (s.v .v17) 0 ∧ t.mem = s.mem :=
+  WP.of_runBlock ⟨s.write .x .x19 (vdword (s.v .v17) 0), rfl,
+    by simp only [RegUpd.gpr_write_self, BitVec.setWidth_eq], rfl⟩
+
+theorem off_zero (p : Addr) : p = off p 0 := (BitVec.add_zero p).symm
+
+/-- A pointer moved back to where it started. -/
+theorem back {r p : Addr} {d : Nat} (h : r = off p d) : r - BitVec.ofNat 64 d = off p 0 := by
+  rw [h, off, BitVec.add_sub_cancel]; exact off_zero p
+
+theorem row_shifted : ∀ g : Fin 8, Shifted (128 * g.val) (rowIndex 0) (rowIndex g) := by
+  intro g j; simp only [rowIndex]; omega_using []
+
+theorem col_shifted : ∀ g : Fin 8, Shifted (16 * g.val) (colIndex 0) (colIndex g) := by
+  intro g j; simp only [colIndex]; omega_using []
 
 theorem compress_wp (s : State) (hs : compressLocal.pre s) :
-    WP isa Impl.Argon2.AArch64.compress s fun t => compressLocal.post s t := by
+    WP isa Impl.Argon2.AArch64.compress s fun t =>
+      compressLocal.post s t ∧ t.gpr .x19 = s.gpr .x19 := by
   obtain ⟨hrd, hwr, hout, hx, hy⟩ := hs
-  have scr : Scratch s (s.gpr .x3) := ⟨rfl, by simp [hwr]⟩
-  have inputs : Inputs s (s.gpr .x0) (s.gpr .x1) (s.gpr .x3) :=
-    ⟨rfl, rfl, by simp [hrd], by simp [hrd], hx, hy⟩
   unfold Impl.Argon2.AArch64.compress
   apply WP.seq
-  refine (init_prefix 64 (by decide) s scr inputs).mono ?_
-  rintro s1 ⟨hinit, _hf1, hk1⟩
-  obtain ⟨horig, hwork⟩ := initialized_blocks hinit
-  have scr1 := scr.of_copy hk1
+  refine (save_ok s).mono ?_
+  rintro s0 ⟨c0, hg0, hm0, hr0, hw0, hv0⟩
+  have scr0 : Scratch s0 (s.gpr .x3) 0 :=
+    ⟨(hg0 _ (by decide)).trans (off_zero _), by simp [hw0, hwr]⟩
+  have inputs : Inputs s0 (s.gpr .x0) (s.gpr .x1) (s.gpr .x3) 0 :=
+    ⟨(hg0 _ (by decide)).trans (off_zero _), (hg0 _ (by decide)).trans (off_zero _),
+      by simp [hr0, hrd], by simp [hr0, hrd], hx, hy⟩
+  apply WP.seq
+  refine (init_ok s0 scr0 inputs c0).mono ?_
+  intro s1 h1
+  obtain ⟨horig, hwork⟩ := initialized_blocks h1.value
   apply WP.seq
   refine (stash_ok s1).mono ?_
-  rintro s2 ⟨hg2, hm2, -, hw2, hst⟩
-  have scr2 : Scratch s2 (s.gpr .x3) := ⟨by rw [hg2]; exact scr1.reg, by rw [hw2]; exact scr1.wr⟩
+  rintro s2 ⟨c2, h32, hm2, hw2, hst, hsv⟩
+  have scr2 : Scratch s2 (s.gpr .x3) 0 :=
+    ⟨by rw [h32]; exact back h1.scratch.reg, by rw [hw2]; exact h1.scratch.wr⟩
   apply WP.seq
-  refine (rounds_ok rowIndex (List.finRange 8) s2 scr2).mono ?_
-  rintro s3 ⟨hrow, hf3, hk3⟩
+  refine (rounds_ok rowIndex 128 (by decide) row_shifted s2 scr2 c2).mono ?_
+  intro s3 h3
   apply WP.seq
-  refine (rounds_ok colIndex (List.finRange 8) s3 (scr2.of_keeps hk3)).mono ?_
-  rintro s4 ⟨hcol, hf4, hk4⟩
-  have scr4 := (scr2.of_keeps hk3).of_keeps hk4
+  refine (back_ok s3).mono ?_
+  rintro s3' ⟨c3, h33, hm3, hw3, hv3⟩
+  have scr3 : Scratch s3' (s.gpr .x3) 0 :=
+    ⟨by rw [h33]; exact back h3.scratch.reg, by rw [hw3]; exact h3.scratch.wr⟩
+  apply WP.seq
+  refine (rounds_ok colIndex 16 (by decide) col_shifted s3' scr3 c3).mono ?_
+  intro s4 h4
   apply WP.seq
   refine (unstash_ok s4).mono ?_
-  rintro s5 ⟨h2, hk5, hm5, -, hw5⟩
-  have hout5 : s5.gpr .x2 = s.gpr .x2 := by
-    rw [h2, hk4.2.2.2, hk3.2.2.2, hst, hk1.1 .x2 (by decide) (by decide)]
-  have scr5 : Scratch s5 (s.gpr .x3) :=
-    ⟨by rw [hk5 .x3 (by decide)]; exact scr4.reg, by rw [hw5]; exact scr4.wr⟩
-  have hw5' : s5.wr = s.wr := hw5.trans (hk4.2.2.1.trans (hk3.2.2.1.trans (hw2.trans hk1.2.2)))
-  refine (finish_prefix 64 (by decide) s5 scr5 hout5
-    (by rw [hw5', hwr]; simp) hout.symm).mono ?_
-  rintro t ⟨hfinish, _hf, _hk⟩
-  have ho := original_preserved (hf3.trans hf4)
-  rw [hm2, horig] at ho
-  have he := written_block hfinish
-  rw [hm5, hcol, hrow, hm2, hwork, ho] at he
-  exact he
+  rintro s5 ⟨c5, h35, h25, hm5, hw5, hv5⟩
+  have hv4 : s4.v = s2.v := h4.v.trans (hv3.trans h3.v)
+  have hout5 : s5.gpr .x2 = off (s.gpr .x2) 0 := by
+    rw [h25, hv4, hst, h1.x2, hg0 _ (by decide)]; exact off_zero _
+  have scr5 : Scratch s5 (s.gpr .x3) 0 :=
+    ⟨by rw [h35]; exact back h4.scratch.reg, by rw [hw5]; exact h4.scratch.wr⟩
+  have hw5' : s5.wr = s.wr :=
+    hw5.trans (h4.wr.trans (hw3.trans (h3.wr.trans (hw2.trans (h1.wr.trans hw0)))))
+  apply WP.seq
+  refine (finish_ok s5 scr5 hout5 (by rw [hw5', hwr]; simp) hout.symm c5).mono ?_
+  intro s6 h6
+  refine (restore_ok s6).mono ?_
+  rintro t ⟨h19, hmt⟩
+  refine ⟨?_, ?_⟩
+  · have he := written_block h6.value
+    have ho := original_preserved h4.frame
+    rw [hm3, original_preserved h3.frame, hm2, horig] at ho
+    have hc := h4.value
+    rw [hm3, h3.value, hm2, hwork] at hc
+    rw [hm5, hc, ho, hm0] at he
+    show blockAt t.mem _ = _
+    rw [hmt]
+    exact he
+  · rw [h19, h6.v .v17 (by decide) (by decide), hv5, hv4, hsv, h1.v .v17 (by decide) (by decide), hv0]
 
 theorem compress_correct (s : State) (hs : compressLocal.pre s) :
     ∃ tr t, Exec isa Impl.Argon2.AArch64.compress s tr t ∧ abiPreserved s t ∧
       compressLocal.post s t := by
-  obtain ⟨tr, t, he, hp⟩ := compress_wp s hs
+  obtain ⟨tr, t, he, hp, h19⟩ := compress_wp s hs
   refine ⟨tr, t, he, ⟨?_, Exec.sp he, Exec.preservedV he (by lit_decide)⟩, hp⟩
   intro r hr
+  by_cases h : r = .x19
+  · subst r; exact h19
   apply Exec.gpr (c := Impl.Argon2.AArch64.compress) (hn := .inl (by decide +kernel)) _ he
-  have hk : Impl.Argon2.AArch64.compress.allInstrs (keeps (RegSet.ofList preserved)) = true := by
+  have hk : Impl.Argon2.AArch64.compress.allInstrs
+      (keeps (RegSet.ofList (preserved.filter (· ≠ .x19)))) = true := by
     lit_decide
   intro i hi
-  have h := List.all_eq_true.mp (List.all_eq_true.mp (instrs_keeps hk) i hi) r hr
+  have h := List.all_eq_true.mp (List.all_eq_true.mp (instrs_keeps hk) i hi) r
+    (List.mem_filter.mpr ⟨hr, by simpa using h⟩)
   simpa using h
 
 end VG.Proof.Argon2.AArch64
