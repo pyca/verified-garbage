@@ -723,7 +723,7 @@ def backend : Compress where
     (fun _ _ _ _ hp => MdStream.AArch64.Finalize.agree₀ hp) (by taint_decide))
   updateDepth := by lit_decide
   finalizeDepth := by lit_decide
-  clear := ⟨[.x1, .x2, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x15], [], []⟩
+  clear := ⟨[.x1, .x2, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17], [], []⟩
   scrub := by lit_decide
 
 end VG.Proof.Sm3.AArch64.Scalar
