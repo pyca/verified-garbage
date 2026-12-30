@@ -29,7 +29,7 @@ function writes `r3`, `r5` or a callee-saved register.
 
 namespace VG.Impl.Sm4.PPC64LE
 
-open VG.PPC64LE VG.Impl.Aes.PPC64LE
+open VG.PPC64LE VG.Impl.Aes.PPC64LE VG.Impl.VBlocks.PPC64LE
 
 /-- Round keys `2 m` and `2 m + 1` of the order `d` to the table. -/
 def keyPair : Dir → Nat → List Instr
@@ -41,12 +41,9 @@ def prepareKeys : Prog isa :=
   .ite (.zero .d .r4) (.block ((List.range 16).flatMap (keyPair .encrypt)))
     (.block ((List.range 16).flatMap (keyPair .decrypt)))
 
-/-- Block `4 j + k`'s offset in the working space. -/
-def blockOff (j k : Nat) : Nat := 8 * tailSlot + 16 * (4 * j + k)
-
 /-- The sixteen blocks' words, and the loop's offset and count. -/
 def cryptHead : List Instr :=
-  loadTables ++ setRots .enc ++ (List.range 4).flatMap (fun j => loadGroup .r3 (blockOff j) j) ++
+  loadTables ++ setRots .enc ++ loadGroups .r3 (8 * tailSlot) 4 ++
   [.li .r10 (8 * tableSlot), .li .r11 8]
 
 /-- Four rounds. `lxvd2x` puts the round keys of the pairs in each
@@ -55,8 +52,7 @@ def cryptBody : List Instr :=
   [.lxvd2x .v16 .r3 .r10] ++ rounds4 4 .enc (· ^^^ 1) ++ [.addi .r10 .r10 16, .subi .r11 .r11 1]
 
 /-- The words back to the sixteen blocks. -/
-def cryptTail : List Instr :=
-  (List.range 4).flatMap fun j => turnGroup j ++ (List.range 4).flatMap fun k => storeBlock .r3 (blockOff j k) k
+def cryptTail : List Instr := storeGroups .r3 (8 * tailSlot) (3 - ·) 4
 
 /-- `vg_sm4_crypt_prepared`: the sixteen blocks of the tail buffer. -/
 def cryptPrepared : Prog isa :=
