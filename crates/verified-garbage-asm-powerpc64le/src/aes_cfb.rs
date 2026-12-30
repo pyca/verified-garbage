@@ -30,8 +30,11 @@ bl {vg_aes_encrypt_blocks}
 .base64 "AAAx6QAAUOl4Uil9AAAx+QgAMekIAFDpeFIpfQgAMfkAADHpAAAw+QgAMekIADD5EAAxOv//UjoAADIo"
 bne %cr0, 21b
 20:
-.base64 "QAgT6BAI0+kYCPPpIAgT6igIM+owCFPqOAhz6qYDCHwAAAA4AABgOAAAgDgAAKA4AADAOAAA4DgAACA5AABAOQAAYDkAAIA5xAQAEMQMIRDEFEIQxBxjEMQkhBDELKUQxDTGEMQ85xDERAgRxJxzEiAAITggAIBO""#,
+.base64 "QAgT6BAI0+kYCPPpIAgT6igIM+owCFPqOAhz6qYDCHymAoh8"
+bl {vg_clear_all_0}
+.base64 "pgOIfAAAgDgAAGA4IAAhOCAAgE4=""#,
         vg_aes_encrypt_blocks = sym super::aes::vg_aes_encrypt_blocks::vg_aes_encrypt_blocks,
+        vg_clear_all_0 = sym super::aes_cfb::vg_clear_all_0::vg_clear_all_0,
     )
 }
 
@@ -73,8 +76,11 @@ bl {vg_aes_encrypt_blocks}
 bne %cr0, 24b
 23:
 20:
-.base64 "QAgT6BAI0+kYCPPpIAgT6igIM+owCFPqOAhz6qYDCHwAAAA4AABgOAAAgDgAAKA4AADAOAAA4DgAACA5AABAOQAAYDkAAIA5xAQAEMQMIRDEFEIQxBxjEMQkhBDELKUQxDTGEMQ85xDERAgRxJxzEiAAITggAIBO""#,
+.base64 "QAgT6BAI0+kYCPPpIAgT6igIM+owCFPqOAhz6qYDCHymAoh8"
+bl {vg_clear_all_0}
+.base64 "pgOIfAAAgDgAAGA4IAAhOCAAgE4=""#,
         vg_aes_encrypt_blocks = sym super::aes::vg_aes_encrypt_blocks::vg_aes_encrypt_blocks,
+        vg_clear_all_0 = sym super::aes_cfb::vg_clear_all_0::vg_clear_all_0,
     )
 }
 
@@ -108,9 +114,12 @@ bl {vg_aes_encrypt_blocks}
 .base64 "AAA/iQAASIl4Uil9AAA/mQEACDkBAP87///eOwAAPig="
 bne %cr0, 21b
 20:
-.base64 "AAAU6AgA1OkQAPTpGAAU6iAAdOooANTrMAD06zgAlOqmAwh8IACBOQAAADgAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+GAAITgAAAA4AABgOAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAOcQEABDEDCEQxBRCEMQcYxDEJIQQxCylEMQ0xhDEPOcQxEQIEcSccxIgACE4IACATg==""#,
+.base64 "AAAU6AgA1OkQAPTpGAAU6iAAdOooANTrMAD06zgAlOqmAwh8IACBOQAAADgAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+GAAITimAoh8"
+bl {vg_clear_all_0}
+.base64 "pgOIfAAAgDgAAGA4IAAhOCAAgE4=""#,
         vg_aes_cfb128_encrypt_core = sym super::aes::vg_aes_cfb128_encrypt_core::vg_aes_cfb128_encrypt_core,
         vg_aes_encrypt_blocks = sym super::aes::vg_aes_encrypt_blocks::vg_aes_encrypt_blocks,
+        vg_clear_all_0 = sym super::aes_cfb::vg_clear_all_0::vg_clear_all_0,
     )
 }
 
@@ -144,8 +153,15 @@ bl {vg_aes_encrypt_blocks}
 .base64 "AAA/iQAASIl4Uil9AAA/mQEACDkBAP87///eOwAAPig="
 bne %cr0, 21b
 20:
-.base64 "AAAU6AgA1OkQAPTpGAAU6iAAdOooANTrMAD06zgAlOqmAwh8IACBOQAAADgAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+GAAITgAAAA4AABgOAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAOcQEABDEDCEQxBRCEMQcYxDEJIQQxCylEMQ0xhDEPOcQxEQIEcSccxIgACE4IACATg==""#,
+.base64 "AAAU6AgA1OkQAPTpGAAU6iAAdOooANTrMAD06zgAlOqmAwh8IACBOQAAADgAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+GAAITimAoh8"
+bl {vg_clear_all_0}
+.base64 "pgOIfAAAgDgAAGA4IAAhOCAAgE4=""#,
         vg_aes_cfb128_decrypt_core = sym super::aes::vg_aes_cfb128_decrypt_core::vg_aes_cfb128_decrypt_core,
         vg_aes_encrypt_blocks = sym super::aes::vg_aes_encrypt_blocks::vg_aes_encrypt_blocks,
+        vg_clear_all_0 = sym super::aes_cfb::vg_clear_all_0::vg_clear_all_0,
     )
 }
+
+#[rustfmt::skip]
+#[path = "internal/vg_clear_all_0.rs"]
+pub(crate) mod vg_clear_all_0;

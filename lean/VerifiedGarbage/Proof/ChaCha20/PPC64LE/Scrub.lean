@@ -1,7 +1,8 @@
 module
 
 public import VerifiedGarbage.Impl.ChaCha20.PPC64LE.Fn
-public import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubProved
+public import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubShared
+import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubProved
 public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Proof.ChaCha20.PPC64LE.Stream.ApplyCT
 public import VerifiedGarbage.Spec.ChaCha20.Contract
@@ -15,7 +16,7 @@ import VerifiedGarbage.Proof.Framework.PPC64LE.FramedScrub
 # ChaCha20 on PPC64LE, without secret residue
 
 `vg_chacha20_init`, `vg_chacha20_set_nonce` and `vg_chacha20_apply`, each
-followed by `Impl.Scrub.PPC64LE.scrubTail` (`PPC64LE.Scrub.verifiedScrubbedAll`), which
+followed by `Impl.Scrub.PPC64LE.clearTail` or `scrubTail` (`PPC64LE.Scrub.sharedScrubbedAll`, `verifiedScrubbedAll`), which
 clears the volatile registers they write. None of them has a frame, so no
 stack is wiped. Their postconditions read the memory on return only within
 the streaming state and the data, by RISC-V's proofs
@@ -96,12 +97,10 @@ contract in constant time and returns without secret residue.
 theorem apply_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.ChaCha20.PPC64LE.Fn.apply
       (Spec.ChaCha20.applyContract PPC64LE.abi 56) 32 :=
-  framedScrubbedAll (api := Spec.ChaCha20.applyApi) {
+  sharedScrubbedAll (api := Spec.ChaCha20.applyApi) {
       code := Impl.ChaCha20.PPC64LE.Stream.apply
       verified := Proof.ChaCha20.PPC64LE.Stream.apply_verified }
-    0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9,
-       .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], []⟩
+    0
     (applyOut _)
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)

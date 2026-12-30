@@ -42,11 +42,14 @@ bl {vg_secp256k1_mul_mod_p}
 .base64 "oAWAOAAFoDjAAMA4"
 bl {vg_secp256k1_mul_mod_p}
 bl {vg_ec4_check_d}
-.base64 "QAKj6EgCg+h4I6V8UAKD6HgjpXxYAoPoeCOlfAAAgDhQIIV8eCuEfOAPhHgAAKA4UCikfMAFg+g4KIR8wAWD+MAFQ+kEAIA4OFCEfAAAjpigBIPoOFCEfBkAwDgoNY58qASD6DhQhHwRAMA4KDWOfLAEg+g4UIR8CQDAOCg1jny4BIPoOFCEfAEAwDgoNY58oAWD6DhQhHw5AMA4KDWOfKgFg+g4UIR8MQDAOCg1jnywBYPoOFCEfCkAwDgoNY58uAWD6DhQhHwhAMA4KDWOfAEAgDg4IER9EAAD6KYDCHwAAMPpCADj63gjg3wAAAA4xgdjeCIAY3gAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDkUAAB8xAQAEMQMIRDEFEIQxBxjEMSUUhLEnHMSIAAhOCAAgE4=""#,
+.base64 "QAKj6EgCg+h4I6V8UAKD6HgjpXxYAoPoeCOlfAAAgDhQIIV8eCuEfOAPhHgAAKA4UCikfMAFg+g4KIR8wAWD+MAFQ+kEAIA4OFCEfAAAjpigBIPoOFCEfBkAwDgoNY58qASD6DhQhHwRAMA4KDWOfLAEg+g4UIR8CQDAOCg1jny4BIPoOFCEfAEAwDgoNY58oAWD6DhQhHw5AMA4KDWOfKgFg+g4UIR8MQDAOCg1jnywBYPoOFCEfCkAwDgoNY58uAWD6DhQhHwhAMA4KDWOfAEAgDg4IER9EAAD6KYDCHwAAMPpCADj63gjg3ymAoh8"
+bl {vg_clear_all_0}
+.base64 "pgOIfAAAgDjGB2N4IgBjeCAAITggAIBO""#,
         vg_secp256k1_mul_g = sym super::ec_secp256k1::vg_secp256k1_mul_g::vg_secp256k1_mul_g,
         vg_secp256k1_inv_mod_p = sym super::ec_secp256k1::vg_secp256k1_inv_mod_p::vg_secp256k1_inv_mod_p,
         vg_secp256k1_mul_mod_p = sym super::ec_secp256k1::vg_secp256k1_mul_mod_p::vg_secp256k1_mul_mod_p,
         vg_ec4_check_d = sym super::ec_brainpoolp224r1::vg_ec4_check_d::vg_ec4_check_d,
+        vg_clear_all_0 = sym super::aes_cfb::vg_clear_all_0::vg_clear_all_0,
         VG_SECP256K1_FRAME_CONSTS = sym super::consts::VG_SECP256K1_FRAME_CONSTS,
     )
 }

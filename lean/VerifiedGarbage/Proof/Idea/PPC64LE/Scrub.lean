@@ -1,7 +1,8 @@
 module
 
 public import VerifiedGarbage.Impl.Idea.PPC64LE.Fn
-public import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubProved
+public import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubShared
+import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubProved
 public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Spec.Idea.Contract
 public import VerifiedGarbage.Spec.Idea.Cbc
@@ -32,7 +33,7 @@ their whole frame themselves before they release it
 (`withStackScratchWiped`), and have no frames of their own inside it, so they
 need only the clearing of the volatile registers after them. All but key
 expansion call internal functions, so they are in a frame with a frame record
-(`PPC64LE.Scrub.framedScrubbedAll`, `framedScrubbedWiped`). Their
+(`PPC64LE.Scrub.framedScrubbedAll`, `sharedScrubbedWiped`). Their
 postconditions read the memory on return only within their buffers, as on
 RISC-V (`Proof/Idea/RISCV64/Scrub.lean`).
 -/
@@ -241,9 +242,9 @@ theorem invertKey_scrubbed :
 constant time and returns without secret residue. -/
 theorem ecb_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Idea.PPC64LE.Fn.ecb
-      (Spec.Idea.ecbContract PPC64LE.abi (96 + 56)) 0 :=
-  framedScrubbedAll (api := Spec.Idea.ecbApi) { code := Impl.Idea.PPC64LE.ecb, verified := Proof.Idea.PPC64LE.ecb_verified }
-    96 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩ (ecbOut _)
+      (Spec.Idea.ecbContract PPC64LE.abi (112 + 56)) 0 :=
+  sharedScrubbedAll (api := Spec.Idea.ecbApi) { code := Impl.Idea.PPC64LE.ecb, verified := Proof.Idea.PPC64LE.ecb_verified }
+    112 (ecbOut _)
     (by dsimp only; lit_decide) (hsat := by ppc_frame_sat)
 
 /-- `vg_idea_cbc_encrypt_chained` as emitted
@@ -252,11 +253,10 @@ and returns without secret residue. -/
 theorem cbcEncryptChained_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Idea.PPC64LE.Fn.cbcEncryptChained
       (Spec.Idea.cbcEncryptChainedContract PPC64LE.abi (96 + 56)) 0 :=
-  framedScrubbedWiped (api := Spec.Idea.cbcEncryptChainedApi) {
+  sharedScrubbedWiped (api := Spec.Idea.cbcEncryptChainedApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 96 .r7 8 Impl.Idea.PPC64LE.cbcEncryptChained
       verified := Proof.Idea.PPC64LE.cbcEnc_framed Proof.Idea.PPC64LE.Modes.cbcEncryptChained_verified }
-    96 .r7 8 Impl.Idea.PPC64LE.cbcEncryptChained
-    ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩ rfl (cbcEncryptOut _) (by dsimp only; lit_decide)
+    96 .r7 8 Impl.Idea.PPC64LE.cbcEncryptChained rfl (cbcEncryptOut _) (by lit_decide)
     (hsat := by ppc_frame_sat)
 
 /-- `vg_idea_cbc_decrypt_chained` as emitted
@@ -265,11 +265,10 @@ and returns without secret residue. -/
 theorem cbcDecryptChained_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Idea.PPC64LE.Fn.cbcDecryptChained
       (Spec.Idea.cbcDecryptChainedContract PPC64LE.abi (96 + 56)) 0 :=
-  framedScrubbedWiped (api := Spec.Idea.cbcDecryptChainedApi) {
+  sharedScrubbedWiped (api := Spec.Idea.cbcDecryptChainedApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 96 .r7 8 Impl.Idea.PPC64LE.cbcDecryptChained
       verified := Proof.Idea.PPC64LE.cbcDec_framed Proof.Idea.PPC64LE.Modes.cbcDecryptChained_verified }
-    96 .r7 8 Impl.Idea.PPC64LE.cbcDecryptChained
-    ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩ rfl (cbcDecryptOut _) (by dsimp only; lit_decide)
+    96 .r7 8 Impl.Idea.PPC64LE.cbcDecryptChained rfl (cbcDecryptOut _) (by lit_decide)
     (hsat := by ppc_frame_sat)
 
 /-- `vg_idea_cfb64_encrypt` as emitted (`Impl.Idea.PPC64LE.Fn.cfbEncrypt`) meets
@@ -277,11 +276,10 @@ its contract in constant time and returns without secret residue. -/
 theorem cfbEncrypt_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Idea.PPC64LE.Fn.cfbEncrypt
       (Spec.Idea.cfbEncryptContract PPC64LE.abi (96 + 56)) 0 :=
-  framedScrubbedWiped (api := Spec.Idea.cfbEncryptApi) {
+  sharedScrubbedWiped (api := Spec.Idea.cfbEncryptApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 96 .r7 8 Impl.Idea.PPC64LE.cfbEncrypt
       verified := Proof.Idea.PPC64LE.cfbEnc_framed Proof.Idea.PPC64LE.Modes.cfbEncrypt_verified }
-    96 .r7 8 Impl.Idea.PPC64LE.cfbEncrypt
-    ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩ rfl (cfbEncryptOut _) (by dsimp only; lit_decide)
+    96 .r7 8 Impl.Idea.PPC64LE.cfbEncrypt rfl (cfbEncryptOut _) (by lit_decide)
     (hsat := by ppc_frame_sat)
 
 /-- `vg_idea_cfb64_decrypt` as emitted (`Impl.Idea.PPC64LE.Fn.cfbDecrypt`) meets
@@ -289,11 +287,10 @@ its contract in constant time and returns without secret residue. -/
 theorem cfbDecrypt_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Idea.PPC64LE.Fn.cfbDecrypt
       (Spec.Idea.cfbDecryptContract PPC64LE.abi (96 + 56)) 0 :=
-  framedScrubbedWiped (api := Spec.Idea.cfbDecryptApi) {
+  sharedScrubbedWiped (api := Spec.Idea.cfbDecryptApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 96 .r7 8 Impl.Idea.PPC64LE.cfbDecrypt
       verified := Proof.Idea.PPC64LE.cfbDec_framed Proof.Idea.PPC64LE.Modes.cfbDecrypt_verified }
-    96 .r7 8 Impl.Idea.PPC64LE.cfbDecrypt
-    ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩ rfl (cfbDecryptOut _) (by dsimp only; lit_decide)
+    96 .r7 8 Impl.Idea.PPC64LE.cfbDecrypt rfl (cfbDecryptOut _) (by lit_decide)
     (hsat := by ppc_frame_sat)
 
 /-- `vg_idea_cfb64_encrypt_final` as emitted
@@ -302,11 +299,10 @@ and returns without secret residue. -/
 theorem cfbEncryptFinal_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Idea.PPC64LE.Fn.cfbEncryptFinal
       (Spec.Idea.cfbEncryptFinalContract PPC64LE.abi (96 + 56)) 0 :=
-  framedScrubbedWiped (api := Spec.Idea.cfbEncryptFinalApi) {
+  sharedScrubbedWiped (api := Spec.Idea.cfbEncryptFinalApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 96 .r7 8 Impl.Idea.PPC64LE.cfbEncryptFinal
       verified := Proof.Idea.PPC64LE.FbFinal.cfbEncryptFinal_framed }
-    96 .r7 8 Impl.Idea.PPC64LE.cfbEncryptFinal
-    ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩ rfl (cfbEncryptFinalOut _) (by dsimp only; lit_decide)
+    96 .r7 8 Impl.Idea.PPC64LE.cfbEncryptFinal rfl (cfbEncryptFinalOut _) (by lit_decide)
     (hsat := by ppc_frame_sat)
 
 /-- `vg_idea_cfb64_decrypt_final` as emitted
@@ -315,11 +311,10 @@ and returns without secret residue. -/
 theorem cfbDecryptFinal_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Idea.PPC64LE.Fn.cfbDecryptFinal
       (Spec.Idea.cfbDecryptFinalContract PPC64LE.abi (96 + 56)) 0 :=
-  framedScrubbedWiped (api := Spec.Idea.cfbDecryptFinalApi) {
+  sharedScrubbedWiped (api := Spec.Idea.cfbDecryptFinalApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 96 .r7 8 Impl.Idea.PPC64LE.cfbDecryptFinal
       verified := Proof.Idea.PPC64LE.FbFinal.cfbDecryptFinal_framed }
-    96 .r7 8 Impl.Idea.PPC64LE.cfbDecryptFinal
-    ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩ rfl (cfbDecryptFinalOut _) (by dsimp only; lit_decide)
+    96 .r7 8 Impl.Idea.PPC64LE.cfbDecryptFinal rfl (cfbDecryptFinalOut _) (by lit_decide)
     (hsat := by ppc_frame_sat)
 
 /-- `vg_idea_ofb` as emitted (`Impl.Idea.PPC64LE.Fn.ofb`) meets its contract in
@@ -327,11 +322,10 @@ constant time and returns without secret residue. -/
 theorem ofb_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Idea.PPC64LE.Fn.ofb
       (Spec.Idea.ofbContract PPC64LE.abi (96 + 56)) 0 :=
-  framedScrubbedWiped (api := Spec.Idea.ofbApi) {
+  sharedScrubbedWiped (api := Spec.Idea.ofbApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 96 .r7 8 Impl.Idea.PPC64LE.ofb
       verified := Proof.Idea.PPC64LE.ofb_framed Proof.Idea.PPC64LE.Modes.ofb_verified }
-    96 .r7 8 Impl.Idea.PPC64LE.ofb
-    ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩ rfl (ofbOut _) (by dsimp only; lit_decide)
+    96 .r7 8 Impl.Idea.PPC64LE.ofb rfl (ofbOut _) (by lit_decide)
     (hsat := by ppc_frame_sat)
 
 /-- `vg_idea_ofb_final` as emitted (`Impl.Idea.PPC64LE.Fn.ofbFinal`) meets its
@@ -339,11 +333,10 @@ contract in constant time and returns without secret residue. -/
 theorem ofbFinal_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Idea.PPC64LE.Fn.ofbFinal
       (Spec.Idea.ofbFinalContract PPC64LE.abi (96 + 56)) 0 :=
-  framedScrubbedWiped (api := Spec.Idea.ofbFinalApi) {
+  sharedScrubbedWiped (api := Spec.Idea.ofbFinalApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 96 .r7 8 Impl.Idea.PPC64LE.ofbFinal
       verified := Proof.Idea.PPC64LE.FbFinal.ofbFinal_framed }
-    96 .r7 8 Impl.Idea.PPC64LE.ofbFinal
-    ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩ rfl (ofbFinalOut _) (by dsimp only; lit_decide)
+    96 .r7 8 Impl.Idea.PPC64LE.ofbFinal rfl (ofbFinalOut _) (by lit_decide)
     (hsat := by ppc_frame_sat)
 
 end VG.Proof.Idea.PPC64LE.Scrub

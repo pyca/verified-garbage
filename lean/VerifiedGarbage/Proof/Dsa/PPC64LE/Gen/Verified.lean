@@ -1673,9 +1673,9 @@ theorem search_satisfiable : ∃ s, genK.pre s := by
     subst ht
     decide
 
-/-- `search_satisfiable`, with the 56 more bytes of stack of a frame record. -/
+/-- `search_satisfiable`, with the stack of the function as emitted. -/
 theorem search_satisfiable56 :
-    ∃ s, (Proof.Dsa.parameterSearchAskedContract (abi.withConsts kT) (176 + 56)).pre s := by
+    ∃ s, (Proof.Dsa.parameterSearchAskedContract (abi.withConsts kT) (240 + 56)).pre s := by
   obtain e : constRegs [(Impl.RsaKeyGen.TrialTable32.symbol, Impl.RsaKeyGen.TrialTable32.packed)] searchSat = _ :=
     constRegs_kT searchSat
   refine ⟨searchSat, (pre_consts (c₀ := (Impl.RsaKeyGen.TrialTable32.symbol, Impl.RsaKeyGen.TrialTable32.packed))

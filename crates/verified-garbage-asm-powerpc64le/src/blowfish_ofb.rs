@@ -27,8 +27,11 @@ bl {vg_blowfish_encrypt_block}
 .base64 "LAWQfAQAkDksBax8CAAQOv//MTp4M8V8AADG6QgA5ukQAAbqGAAm6iAABYFIAAWRJAAFgUwABZEAAB+BIAAlgXhKCH0AAB+RBAAfgSQAJYF4Sgh9BAAfkQgA/zv//947AAA+KA=="
 bne %cr0, 21b
 20:
-.base64 "eOu/f0gABYEAAB+RTAAFgQQAH5EoAKXrMADF6zgA5etAAAXopgMIfCAAgTkAAAA4AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4gAAhOAAAADgAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDnEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKEcRcaxHEZIwRxGytEcR0zhHEfO8RxIQQEsSMMRIgACE4IACATg==""#,
+.base64 "eOu/f0gABYEAAB+RTAAFgQQAH5EoAKXrMADF6zgA5etAAAXopgMIfCAAgTkAAAA4AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4gAAhOKYCiHw="
+bl {vg_clear_all_0}
+.base64 "pgOIfAAAgDgAAGA4IAAhOCAAgE4=""#,
         vg_blowfish_encrypt_block = sym super::blowfish::vg_blowfish_encrypt_block::vg_blowfish_encrypt_block,
+        vg_clear_all_0 = sym super::aes_cfb::vg_clear_all_0::vg_clear_all_0,
     )
 }
 
@@ -66,7 +69,10 @@ bne %cr0, 24b
 .base64 "AAA+KA=="
 bne %cr0, 21b
 20:
-.base64 "eOu/f0gABYEAAB+RTAAFgQQAH5EoAKXrMADF6zgA5etAAAXopgMIfCAAgTkAAAA4AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4gAAhOAAAADgAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDnEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKEcRcaxHEZIwRxGytEcR0zhHEfO8RxIQQEsSMMRIgACE4IACATg==""#,
+.base64 "eOu/f0gABYEAAB+RTAAFgQQAH5EoAKXrMADF6zgA5etAAAXopgMIfCAAgTkAAAA4AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4gAAhOKYCiHw="
+bl {vg_clear_all_0}
+.base64 "pgOIfAAAgDgAAGA4IAAhOCAAgE4=""#,
         vg_blowfish_encrypt_block = sym super::blowfish::vg_blowfish_encrypt_block::vg_blowfish_encrypt_block,
+        vg_clear_all_0 = sym super::aes_cfb::vg_clear_all_0::vg_clear_all_0,
     )
 }

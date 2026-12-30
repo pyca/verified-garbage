@@ -452,27 +452,10 @@ vg_idea_ecb:
 	ld %r30, 32(%r1)
 	addi %r1, %r1, 48
 20:
-	li %r0, 0
-	stdu %r1, -96(%r1)
-	addi %r12, %r1, 32
-	std %r0, 0(%r12)
-	std %r0, 8(%r12)
-	std %r0, 16(%r12)
-	std %r0, 24(%r12)
-	std %r0, 32(%r12)
-	std %r0, 40(%r12)
-	std %r0, 48(%r12)
-	std %r0, 56(%r12)
-	addi %r1, %r1, 96
-	li %r3, 0
+	mflr %r4
+	bl {vg_clear_all_112}
+	mtlr %r4
 	li %r4, 0
-	li %r5, 0
-	li %r6, 0
-	li %r7, 0
-	li %r8, 0
-	li %r9, 0
-	li %r10, 0
-	li %r11, 0
-	li %r12, 0
+	li %r3, 0
 	addi %r1, %r1, 32
 	blr

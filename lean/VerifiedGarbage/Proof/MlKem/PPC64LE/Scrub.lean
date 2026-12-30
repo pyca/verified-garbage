@@ -1,7 +1,8 @@
 module
 
 public import VerifiedGarbage.Impl.MlKem.PPC64LE.Fn
-public import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubProved
+public import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubShared
+import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubProved
 public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Proof.MlKem.PPC64LE.CallWipe
 public import VerifiedGarbage.Proof.MlKem.PPC64LE.CheckEk
@@ -17,9 +18,9 @@ import VerifiedGarbage.Proof.Framework.PPC64LE.FramedScrub
 # ML-KEM-768 and ML-KEM-1024 on PPC64LE, without secret residue
 
 Key generation, encapsulation (with `H(ek)` given or not), decapsulation and
-the encapsulation key check, followed by `Impl.Scrub.PPC64LE.scrubTail`
-(`PPC64LE.Scrub.verifiedScrubbedAll`), which clears the volatile registers and the
-stack their frames used. Their postconditions read the memory on return only
+the encapsulation key check, followed by a cleanup
+(`PPC64LE.Scrub.sharedScrubbedAll`, `verifiedScrubbedAll`), which clears the
+volatile registers and the stack their frames used. Their postconditions read the memory on return only
 within their buffers: the outputs, and `scratch`, which each leaves scrubbed
 (`Proof/MlKem/Scrubbed.lean`). The proofs are x86-64's
 (`Proof/MlKem/X86_64/CallWipe.lean`), for this target's scrub.
@@ -114,16 +115,18 @@ theorem checkEk1024Out (stack : Nat) :
 /-- What the cleanups need of the code, in one declaration, so that the kernel walks what the functions
 share once. -/
 theorem sides :
-    scrubSide (Impl.MlKem.PPC64LE.Wipe.keyGen) 96 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩ = true ∧
-    scrubSide (Impl.MlKem.PPC64LE.Wipe.encaps) 96 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩ = true ∧
-    scrubSide (Impl.MlKem.PPC64LE.Wipe.encapsH) 96 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩ = true ∧
-    scrubSide (Impl.MlKem.PPC64LE.Wipe.decaps) 96 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩ = true ∧
+    sharedSide (Impl.MlKem.PPC64LE.Wipe.keyGen) 112 32 = true ∧
+    sharedSide (Impl.MlKem.PPC64LE.Wipe.encaps) 112 32 = true ∧
+    sharedSide (Impl.MlKem.PPC64LE.Wipe.encapsH) 112 32 = true ∧
+    sharedSide (Impl.MlKem.PPC64LE.Wipe.decaps) 112 32 = true ∧
     scrubSide (Impl.MlKem.PPC64LE.checkEk) 0 32 ⟨false, true, [.r4, .r5, .r6, .r7], false, [], []⟩ = true ∧
     scrubSide (Impl.MlKem1024.PPC64LE.checkEk1024) 0 32 ⟨false, true, [.r4, .r5, .r6, .r7], false, [], []⟩ = true ∧
-    scrubSide (Impl.MlKem.PPC64LE.Wipe.keyGen1024) 96 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩ = true ∧
-    scrubSide (Impl.MlKem.PPC64LE.Wipe.encaps1024) 96 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩ = true ∧
-    scrubSide (Impl.MlKem.PPC64LE.Wipe.encapsH1024) 96 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩ = true ∧
-    scrubSide (Impl.MlKem.PPC64LE.Wipe.decaps1024) 96 32 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩ = true := by
+    sharedSide (Impl.MlKem.PPC64LE.Wipe.keyGen1024) 112 32 = true ∧
+    sharedSide (Impl.MlKem.PPC64LE.Wipe.encaps1024) 112 32 = true ∧
+    sharedSide (Impl.MlKem.PPC64LE.Wipe.encapsH1024) 112 32 = true ∧
+    sharedSide (Impl.MlKem.PPC64LE.Wipe.decaps1024) 112 32 = true ∧
+    Nat.beq (depthK Impl.MlKem.PPC64LE.Wipe.keyGen) 96 = true ∧
+    Nat.beq (depthK Impl.MlKem.PPC64LE.Wipe.keyGen1024) 96 = true := by
   lit_decide
 
 /-! ## Keeping the matrix
@@ -226,7 +229,7 @@ theorem keyGenMatrix_sat : ∃ s, (Scrubbed.keyGenMatrixContract abi 96).pre s :
     sig_and_intros
     all_goals first | exact Scrubbed.flagZero_zeros _ _ _ rfl | trivial | decide +kernel
 
-theorem keyGenMatrix_sat56 : ∃ s, (Scrubbed.keyGenMatrixContract abi (96 + 56)).pre s := by
+theorem keyGenMatrix_sat56 : ∃ s, (Scrubbed.keyGenMatrixContract abi (112 + 56)).pre s := by
   refine ⟨keyGenMatrixSat 1184 7016 26624, ?_⟩
   sig_apply_check
   · decide +kernel
@@ -244,7 +247,7 @@ theorem keyGenMatrix1024_sat : ∃ s, (Scrubbed.keyGenMatrix1024Contract abi 96)
     sig_and_intros
     all_goals first | exact Scrubbed.flagZero_zeros _ _ _ rfl | trivial | decide +kernel
 
-theorem keyGenMatrix1024_sat56 : ∃ s, (Scrubbed.keyGenMatrix1024Contract abi (96 + 56)).pre s := by
+theorem keyGenMatrix1024_sat56 : ∃ s, (Scrubbed.keyGenMatrix1024Contract abi (112 + 56)).pre s := by
   refine ⟨keyGenMatrixSat 1568 11368 36352, ?_⟩
   sig_apply_check
   · decide +kernel
@@ -262,7 +265,7 @@ theorem decapsMatrix_sat : ∃ s, (Scrubbed.decapsMatrixContract abi 96).pre s :
     sig_and_intros
     all_goals first | exact .inl (Scrubbed.flagZero_zeros _ _ _ rfl) | trivial | decide +kernel
 
-theorem decapsMatrix_sat56 : ∃ s, (Scrubbed.decapsMatrixContract abi (96 + 56)).pre s := by
+theorem decapsMatrix_sat56 : ∃ s, (Scrubbed.decapsMatrixContract abi (112 + 56)).pre s := by
   refine ⟨decapsMatrixSat 7016 1088 26624, ?_⟩
   sig_apply_check
   · decide +kernel
@@ -280,7 +283,7 @@ theorem decapsMatrix1024_sat : ∃ s, (Scrubbed.decapsMatrix1024Contract abi 96)
     sig_and_intros
     all_goals first | exact .inl (Scrubbed.flagZero_zeros _ _ _ rfl) | trivial | decide +kernel
 
-theorem decapsMatrix1024_sat56 : ∃ s, (Scrubbed.decapsMatrix1024Contract abi (96 + 56)).pre s := by
+theorem decapsMatrix1024_sat56 : ∃ s, (Scrubbed.decapsMatrix1024Contract abi (112 + 56)).pre s := by
   refine ⟨decapsMatrixSat 11368 1568 36352, ?_⟩
   sig_apply_check
   · decide +kernel
@@ -289,7 +292,7 @@ theorem decapsMatrix1024_sat56 : ∃ s, (Scrubbed.decapsMatrix1024Contract abi (
     sig_and_intros
     all_goals first | exact .inl (Scrubbed.flagZero_zeros _ _ _ rfl) | trivial | decide +kernel
 
-theorem encapsH_sat56 : ∃ s, (Scrubbed.encapsHContract abi (96 + 56)).pre s := by
+theorem encapsH_sat56 : ∃ s, (Scrubbed.encapsHContract abi (112 + 56)).pre s := by
   refine ⟨Proof.MlKem.PPC64LE.Encaps.satStateH 1184 1088 26624, ?_⟩
   sig_apply_check
   · decide +kernel
@@ -300,7 +303,7 @@ theorem encapsH_sat56 : ∃ s, (Scrubbed.encapsHContract abi (96 + 56)).pre s :=
       | trivial
       | decide +kernel
 
-theorem encapsH1024_sat56 : ∃ s, (Scrubbed.encapsH1024Contract abi (96 + 56)).pre s := by
+theorem encapsH1024_sat56 : ∃ s, (Scrubbed.encapsH1024Contract abi (112 + 56)).pre s := by
   refine ⟨Proof.MlKem.PPC64LE.Encaps.satStateH 1568 1568 36352, ?_⟩
   sig_apply_check
   · decide +kernel
@@ -315,13 +318,13 @@ theorem keyGenMatrixW :
     Verified target Impl.MlKem.PPC64LE.Wipe.keyGen (Scrubbed.keyGenMatrixContract abi 96) :=
   Scrubbed.keyGenMatrix_verified argRegions Proof.MlKem.PPC64LE.Wipe.keyGen_scrubbed
     (fun _ h s => by rw [abi_args_length h (by decide) s]; decide)
-    (fun _ _ _ _ he => frame_reserved (Nat.le_of_eq (depth_of_scrubSide sides.1)) (by decide) he) keyGenMatrix_sat
+    (fun _ _ _ _ he => frame_reserved (Nat.le_of_eq ((depthK_eq _).symm.trans (Nat.eq_of_beq_eq_true sides.2.2.2.2.2.2.2.2.2.2.1))) (by decide) he) keyGenMatrix_sat
 
 theorem keyGenMatrix1024W :
     Verified target Impl.MlKem.PPC64LE.Wipe.keyGen1024 (Scrubbed.keyGenMatrix1024Contract abi 96) :=
   Scrubbed.keyGenMatrix1024_verified argRegions Proof.MlKem.PPC64LE.Wipe.keyGen1024_scrubbed
     (fun _ h s => by rw [abi_args_length h (by decide) s]; decide)
-    (fun _ _ _ _ he => frame_reserved (Nat.le_of_eq (depth_of_scrubSide sides.2.2.2.2.2.2.1)) (by decide) he) keyGenMatrix1024_sat
+    (fun _ _ _ _ he => frame_reserved (Nat.le_of_eq ((depthK_eq _).symm.trans (Nat.eq_of_beq_eq_true sides.2.2.2.2.2.2.2.2.2.2.2))) (by decide) he) keyGenMatrix1024_sat
 
 theorem decapsMatrixW :
     Verified target Impl.MlKem.PPC64LE.Wipe.decaps (Scrubbed.decapsMatrixContract abi 96) :=
@@ -334,10 +337,9 @@ theorem decapsMatrix1024W :
 /-- `encaps_scrubbed`, with the bytes of `scratch` it zeroes (`Scrubbed.encapsContract`). -/
 theorem encaps_wiped :
     VerifiedScrubbed PPC64LE.target Impl.MlKem.PPC64LE.Fn.encaps
-      (Scrubbed.encapsContract PPC64LE.abi (96 + 56)) 32 :=
-  framedScrubbedAll (api := Scrubbed.encapsApi) { code := Impl.MlKem.PPC64LE.Wipe.encaps, verified := Proof.MlKem.PPC64LE.Wipe.encaps_scrubbed }
-    96 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩
+      (Scrubbed.encapsContract PPC64LE.abi (112 + 56)) 32 :=
+  sharedScrubbedAll (api := Scrubbed.encapsApi) { code := Impl.MlKem.PPC64LE.Wipe.encaps, verified := Proof.MlKem.PPC64LE.Wipe.encaps_scrubbed }
+    112
     (by exact encapsOut _)
     (by exact sides.2.1)
     (hsat := by ppc_frame_sat)
@@ -346,22 +348,21 @@ theorem encaps_wiped :
 meets its contract in constant time and returns without secret residue. -/
 theorem encaps_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.MlKem.PPC64LE.Fn.encaps
-      (Spec.MlKem.encapsContract PPC64LE.abi (96 + 56)) 32 :=
+      (Spec.MlKem.encapsContract PPC64LE.abi (112 + 56)) 32 :=
   Scrubbed.encaps_spec encaps_wiped id
 
 /-- What it leaves in `scratch` is public. -/
 theorem encaps_public :
     Spec.MlKem.encapsOut.Of PPC64LE.abi Impl.MlKem.PPC64LE.Fn.encaps
-      (Spec.MlKem.encapsContract PPC64LE.abi (96 + 56)) :=
+      (Spec.MlKem.encapsContract PPC64LE.abi (112 + 56)) :=
   Scrubbed.encaps_public encaps_wiped
 
 /-- `encapsH_scrubbed`, with the bytes of `scratch` it zeroes (`Scrubbed.encapsHContract`). -/
 theorem encapsH_wiped :
     VerifiedScrubbed PPC64LE.target Impl.MlKem.PPC64LE.Fn.encapsH
-      (Scrubbed.encapsHContract PPC64LE.abi (96 + 56)) 32 :=
-  framedScrubbedAll (api := Scrubbed.encapsHApi) { code := Impl.MlKem.PPC64LE.Wipe.encapsH, verified := Proof.MlKem.PPC64LE.Wipe.encapsH_scrubbed }
-    96 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩
+      (Scrubbed.encapsHContract PPC64LE.abi (112 + 56)) 32 :=
+  sharedScrubbedAll (api := Scrubbed.encapsHApi) { code := Impl.MlKem.PPC64LE.Wipe.encapsH, verified := Proof.MlKem.PPC64LE.Wipe.encapsH_scrubbed }
+    112
     (by exact encapsHOut _)
     (by exact sides.2.2.1)
     (hsat := encapsH_sat56)
@@ -371,13 +372,13 @@ theorem encapsH_wiped :
 returns without secret residue. -/
 theorem encapsH_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.MlKem.PPC64LE.Fn.encapsH
-      (Spec.MlKem.encapsHContract PPC64LE.abi (96 + 56)) 32 :=
+      (Spec.MlKem.encapsHContract PPC64LE.abi (112 + 56)) 32 :=
   Scrubbed.encapsH_spec encapsH_wiped id
 
 /-- What it leaves in `scratch` is public. -/
 theorem encapsH_public :
     Spec.MlKem.encapsHOut.Of PPC64LE.abi Impl.MlKem.PPC64LE.Fn.encapsH
-      (Spec.MlKem.encapsHContract PPC64LE.abi (96 + 56)) :=
+      (Spec.MlKem.encapsHContract PPC64LE.abi (112 + 56)) :=
   Scrubbed.encapsH_public encapsH_wiped
 
 /-- `Spec.MlKem.checkEkApi`'s function as emitted
@@ -405,10 +406,9 @@ theorem checkEk1024_scrubbed :
 /-- `encaps1024_scrubbed`, with the bytes of `scratch` it zeroes (`Scrubbed.encaps1024Contract`). -/
 theorem encaps1024_wiped :
     VerifiedScrubbed PPC64LE.target Impl.MlKem.PPC64LE.Fn.encaps1024
-      (Scrubbed.encaps1024Contract PPC64LE.abi (96 + 56)) 32 :=
-  framedScrubbedAll (api := Scrubbed.encaps1024Api) { code := Impl.MlKem.PPC64LE.Wipe.encaps1024, verified := Proof.MlKem.PPC64LE.Wipe.encaps1024_scrubbed }
-    96 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩
+      (Scrubbed.encaps1024Contract PPC64LE.abi (112 + 56)) 32 :=
+  sharedScrubbedAll (api := Scrubbed.encaps1024Api) { code := Impl.MlKem.PPC64LE.Wipe.encaps1024, verified := Proof.MlKem.PPC64LE.Wipe.encaps1024_scrubbed }
+    112
     (by exact encaps1024Out _)
     (by exact sides.2.2.2.2.2.2.2.1)
     (hsat := by ppc_frame_sat)
@@ -418,22 +418,21 @@ theorem encaps1024_wiped :
 returns without secret residue. -/
 theorem encaps1024_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.MlKem.PPC64LE.Fn.encaps1024
-      (Spec.MlKem1024.encapsContract PPC64LE.abi (96 + 56)) 32 :=
+      (Spec.MlKem1024.encapsContract PPC64LE.abi (112 + 56)) 32 :=
   Scrubbed.encaps1024_spec encaps1024_wiped id
 
 /-- What it leaves in `scratch` is public. -/
 theorem encaps1024_public :
     Spec.MlKem1024.encapsOut.Of PPC64LE.abi Impl.MlKem.PPC64LE.Fn.encaps1024
-      (Spec.MlKem1024.encapsContract PPC64LE.abi (96 + 56)) :=
+      (Spec.MlKem1024.encapsContract PPC64LE.abi (112 + 56)) :=
   Scrubbed.encaps1024_public encaps1024_wiped
 
 /-- `encapsH1024_scrubbed`, with the bytes of `scratch` it zeroes (`Scrubbed.encapsH1024Contract`). -/
 theorem encapsH1024_wiped :
     VerifiedScrubbed PPC64LE.target Impl.MlKem.PPC64LE.Fn.encapsH1024
-      (Scrubbed.encapsH1024Contract PPC64LE.abi (96 + 56)) 32 :=
-  framedScrubbedAll (api := Scrubbed.encapsH1024Api) { code := Impl.MlKem.PPC64LE.Wipe.encapsH1024, verified := Proof.MlKem.PPC64LE.Wipe.encapsH1024_scrubbed }
-    96 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩
+      (Scrubbed.encapsH1024Contract PPC64LE.abi (112 + 56)) 32 :=
+  sharedScrubbedAll (api := Scrubbed.encapsH1024Api) { code := Impl.MlKem.PPC64LE.Wipe.encapsH1024, verified := Proof.MlKem.PPC64LE.Wipe.encapsH1024_scrubbed }
+    112
     (by exact encapsH1024Out _)
     (by exact sides.2.2.2.2.2.2.2.2.1)
     (hsat := encapsH1024_sat56)
@@ -443,22 +442,21 @@ theorem encapsH1024_wiped :
 returns without secret residue. -/
 theorem encapsH1024_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.MlKem.PPC64LE.Fn.encapsH1024
-      (Spec.MlKem1024.encapsHContract PPC64LE.abi (96 + 56)) 32 :=
+      (Spec.MlKem1024.encapsHContract PPC64LE.abi (112 + 56)) 32 :=
   Scrubbed.encapsH1024_spec encapsH1024_wiped id
 
 /-- What it leaves in `scratch` is public. -/
 theorem encapsH1024_public :
     Spec.MlKem1024.encapsHOut.Of PPC64LE.abi Impl.MlKem.PPC64LE.Fn.encapsH1024
-      (Spec.MlKem1024.encapsHContract PPC64LE.abi (96 + 56)) :=
+      (Spec.MlKem1024.encapsHContract PPC64LE.abi (112 + 56)) :=
   Scrubbed.encapsH1024_public encapsH1024_wiped
 
 /-- `keyGen` with `dk` followed by the matrix, with the bytes of `scratch` it zeroes. -/
 theorem keyGenMatrix_wiped :
     VerifiedScrubbed PPC64LE.target Impl.MlKem.PPC64LE.Fn.keyGen
-      (Scrubbed.keyGenMatrixContract PPC64LE.abi (96 + 56)) 32 :=
-  framedScrubbedAll (api := Scrubbed.keyGenMatrixApi) { code := Impl.MlKem.PPC64LE.Wipe.keyGen, verified := keyGenMatrixW }
-    96 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩
+      (Scrubbed.keyGenMatrixContract PPC64LE.abi (112 + 56)) 32 :=
+  sharedScrubbedAll (api := Scrubbed.keyGenMatrixApi) { code := Impl.MlKem.PPC64LE.Wipe.keyGen, verified := keyGenMatrixW }
+    112
     (by exact keyGenMatrixOut _)
     (by exact sides.1)
     (hsat := keyGenMatrix_sat56)
@@ -466,22 +464,21 @@ theorem keyGenMatrix_wiped :
 /-- `vg_mlkem768_keygen_matrix`. -/
 theorem keyGenMatrix_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.MlKem.PPC64LE.Fn.keyGen
-      (Spec.MlKem.keyGenMatrixContract PPC64LE.abi (96 + 56)) 32 :=
+      (Spec.MlKem.keyGenMatrixContract PPC64LE.abi (112 + 56)) 32 :=
   Scrubbed.keyGenMatrix_spec keyGenMatrix_wiped id
 
 /-- What it leaves in `scratch` is public. -/
 theorem keyGenMatrix_public :
     Spec.MlKem.keyGenMatrixOut.Of PPC64LE.abi Impl.MlKem.PPC64LE.Fn.keyGen
-      (Spec.MlKem.keyGenMatrixContract PPC64LE.abi (96 + 56)) :=
+      (Spec.MlKem.keyGenMatrixContract PPC64LE.abi (112 + 56)) :=
   Scrubbed.keyGenMatrix_public keyGenMatrix_wiped
 
 /-- `decaps` with `dk` followed by the matrix, with the bytes of `scratch` it zeroes. -/
 theorem decapsMatrix_wiped :
     VerifiedScrubbed PPC64LE.target Impl.MlKem.PPC64LE.Fn.decaps
-      (Scrubbed.decapsMatrixContract PPC64LE.abi (96 + 56)) 32 :=
-  framedScrubbedAll (api := Scrubbed.decapsMatrixApi) { code := Impl.MlKem.PPC64LE.Wipe.decaps, verified := decapsMatrixW }
-    96 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩
+      (Scrubbed.decapsMatrixContract PPC64LE.abi (112 + 56)) 32 :=
+  sharedScrubbedAll (api := Scrubbed.decapsMatrixApi) { code := Impl.MlKem.PPC64LE.Wipe.decaps, verified := decapsMatrixW }
+    112
     (by exact decapsMatrixOut _)
     (by exact sides.2.2.2.1)
     (hsat := decapsMatrix_sat56)
@@ -489,22 +486,21 @@ theorem decapsMatrix_wiped :
 /-- `vg_mlkem768_decaps_matrix`. -/
 theorem decapsMatrix_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.MlKem.PPC64LE.Fn.decaps
-      (Spec.MlKem.decapsMatrixContract PPC64LE.abi (96 + 56)) 32 :=
+      (Spec.MlKem.decapsMatrixContract PPC64LE.abi (112 + 56)) 32 :=
   Scrubbed.decapsMatrix_spec decapsMatrix_wiped id
 
 /-- What it leaves in `scratch` is public. -/
 theorem decapsMatrix_public :
     Spec.MlKem.decapsMatrixOut.Of PPC64LE.abi Impl.MlKem.PPC64LE.Fn.decaps
-      (Spec.MlKem.decapsMatrixContract PPC64LE.abi (96 + 56)) :=
+      (Spec.MlKem.decapsMatrixContract PPC64LE.abi (112 + 56)) :=
   Scrubbed.decapsMatrix_public decapsMatrix_wiped
 
 /-- `keyGen1024` with `dk` followed by the matrix, with the bytes of `scratch` it zeroes. -/
 theorem keyGenMatrix1024_wiped :
     VerifiedScrubbed PPC64LE.target Impl.MlKem.PPC64LE.Fn.keyGen1024
-      (Scrubbed.keyGenMatrix1024Contract PPC64LE.abi (96 + 56)) 32 :=
-  framedScrubbedAll (api := Scrubbed.keyGenMatrix1024Api) { code := Impl.MlKem.PPC64LE.Wipe.keyGen1024, verified := keyGenMatrix1024W }
-    96 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩
+      (Scrubbed.keyGenMatrix1024Contract PPC64LE.abi (112 + 56)) 32 :=
+  sharedScrubbedAll (api := Scrubbed.keyGenMatrix1024Api) { code := Impl.MlKem.PPC64LE.Wipe.keyGen1024, verified := keyGenMatrix1024W }
+    112
     (by exact keyGenMatrix1024Out _)
     (by exact sides.2.2.2.2.2.2.1)
     (hsat := keyGenMatrix1024_sat56)
@@ -512,36 +508,35 @@ theorem keyGenMatrix1024_wiped :
 /-- `vg_mlkem1024_keygen_matrix`. -/
 theorem keyGenMatrix1024_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.MlKem.PPC64LE.Fn.keyGen1024
-      (Spec.MlKem1024.keyGenMatrixContract PPC64LE.abi (96 + 56)) 32 :=
+      (Spec.MlKem1024.keyGenMatrixContract PPC64LE.abi (112 + 56)) 32 :=
   Scrubbed.keyGenMatrix1024_spec keyGenMatrix1024_wiped id
 
 /-- What it leaves in `scratch` is public. -/
 theorem keyGenMatrix1024_public :
     Spec.MlKem1024.keyGenMatrixOut.Of PPC64LE.abi Impl.MlKem.PPC64LE.Fn.keyGen1024
-      (Spec.MlKem1024.keyGenMatrixContract PPC64LE.abi (96 + 56)) :=
+      (Spec.MlKem1024.keyGenMatrixContract PPC64LE.abi (112 + 56)) :=
   Scrubbed.keyGenMatrix1024_public keyGenMatrix1024_wiped
 
 /-- `decaps1024` with `dk` followed by the matrix, with the bytes of `scratch` it zeroes. -/
 theorem decapsMatrix1024_wiped :
     VerifiedScrubbed PPC64LE.target Impl.MlKem.PPC64LE.Fn.decaps1024
-      (Scrubbed.decapsMatrix1024Contract PPC64LE.abi (96 + 56)) 32 :=
-  framedScrubbedAll (api := Scrubbed.decapsMatrix1024Api) { code := Impl.MlKem.PPC64LE.Wipe.decaps1024, verified := decapsMatrix1024W }
-    96 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
-      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩
+      (Scrubbed.decapsMatrix1024Contract PPC64LE.abi (112 + 56)) 32 :=
+  sharedScrubbedAll (api := Scrubbed.decapsMatrix1024Api) { code := Impl.MlKem.PPC64LE.Wipe.decaps1024, verified := decapsMatrix1024W }
+    112
     (by exact decapsMatrix1024Out _)
-    (by exact sides.2.2.2.2.2.2.2.2.2)
+    (by exact sides.2.2.2.2.2.2.2.2.2.1)
     (hsat := decapsMatrix1024_sat56)
 
 /-- `vg_mlkem1024_decaps_matrix`. -/
 theorem decapsMatrix1024_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.MlKem.PPC64LE.Fn.decaps1024
-      (Spec.MlKem1024.decapsMatrixContract PPC64LE.abi (96 + 56)) 32 :=
+      (Spec.MlKem1024.decapsMatrixContract PPC64LE.abi (112 + 56)) 32 :=
   Scrubbed.decapsMatrix1024_spec decapsMatrix1024_wiped id
 
 /-- What it leaves in `scratch` is public. -/
 theorem decapsMatrix1024_public :
     Spec.MlKem1024.decapsMatrixOut.Of PPC64LE.abi Impl.MlKem.PPC64LE.Fn.decaps1024
-      (Spec.MlKem1024.decapsMatrixContract PPC64LE.abi (96 + 56)) :=
+      (Spec.MlKem1024.decapsMatrixContract PPC64LE.abi (112 + 56)) :=
   Scrubbed.decapsMatrix1024_public decapsMatrix1024_wiped
 
 end VG.Proof.MlKem.PPC64LE.Scrub

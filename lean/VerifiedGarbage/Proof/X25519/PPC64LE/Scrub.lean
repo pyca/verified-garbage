@@ -2,7 +2,8 @@ module
 
 public import VerifiedGarbage.Impl.X25519.PPC64LE.Fn
 public import VerifiedGarbage.Spec.X25519.Contract
-public import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubProved
+public import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubShared
+import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubProved
 public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Proof.X25519.PPC64LE.Verified
 public import VerifiedGarbage.Proof.X25519.PPC64LE.BaseVerified
@@ -15,13 +16,13 @@ import VerifiedGarbage.Proof.Framework.PPC64LE.FramedScrub
 # X25519 on PPC64LE, without secret residue
 
 `vg_x25519_exchange` and `vg_x25519_base`, each followed by
-`Impl.Scrub.PPC64LE.scrubTail` (`PPC64LE.Scrub.verifiedScrubbedAll`), which clears the
+`Impl.Scrub.PPC64LE.clearTail` (`PPC64LE.Scrub.sharedScrubbedAll`), which clears the
 volatile registers they write and the stack their frames use (the 48 bytes
 of the exchange's frame; the base has none). Their postconditions read the
 memory on return only within `out` (`PPC64LE.Scrub.PostOut`), whatever
 tables of constants their code takes, by RISC-V's proofs
-(`Proof/X25519/RISCV64/Scrub.lean`). `verifiedScrubbedAll`'s side condition
-(`scrubSide`) is proved at each theorem, by the kernel's evaluation of
+(`Proof/X25519/RISCV64/Scrub.lean`). `sharedScrubbedAll`'s side condition
+(`sharedSide`) is proved at each theorem, by the kernel's evaluation of
 it when this module is built.
 -/
 
@@ -78,11 +79,11 @@ theorem exchangeOut (cs : List (String × List (BitVec 64))) (stack : Nat) :
 contract in constant time and returns without secret residue. -/
 theorem exchange_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.X25519.PPC64LE.Fn.exchange
-      (Spec.X25519.exchangeContract PPC64LE.abi (48 + 56)) 32 :=
-  framedScrubbedAll (api := Spec.X25519.exchangeApi) {
+      (Spec.X25519.exchangeContract PPC64LE.abi (112 + 56)) 32 :=
+  sharedScrubbedAll (api := Spec.X25519.exchangeApi) {
       code := Impl.Xdh.PPC64LE.exchange "vg_x25519" Impl.X25519.PPC64LE.Fe51.x25519 32
       verified := Proof.X25519.PPC64LE.Exchange.exchange_verified }
-    48 ⟨true, true, [.r4, .r5, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
+    112
     (exchangeOut [] _)
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)
@@ -92,10 +93,10 @@ in constant time and returns without secret residue. -/
 theorem base_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.X25519.PPC64LE.Fn.base
       (Spec.X25519.x25519BaseContract (PPC64LE.abi.withConsts Impl.Ed25519.PPC64LE.combConsts) 56) 0 :=
-  framedScrubbedAll (api := Spec.X25519.x25519BaseApi) {
+  sharedScrubbedAll (api := Spec.X25519.x25519BaseApi) {
       code := Impl.X25519.PPC64LE.Base.x25519Base
       verified := Proof.X25519.PPC64LE.Base.x25519Base_verified }
-    0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
+    0
     (baseOut Impl.Ed25519.PPC64LE.combConsts _)
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)

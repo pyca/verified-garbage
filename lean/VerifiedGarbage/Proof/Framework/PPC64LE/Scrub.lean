@@ -1455,8 +1455,9 @@ theorem out_below {sp x : Addr} {stack d : Nat} (hd : d ≤ stack) (hs : stack �
   omega_using [this]
 
 /-- Code `c` verified against a contract that `Sig.contract` derives,
-followed by the clearing of the volatile registers and of the stack below
-`r1` in the levels `cs` (`scrubTail`), within the contract's stack: verified
+followed by code `T` that clears the volatile registers and the stack below
+`r1` in the levels `cs` as `scrubTail` does, with `k` more unknowns
+(`hT`), within the contract's stack: verified
 against the same contract, and without secret residue, if the postcondition
 reads the memory on return only within the buffers (`hpost`) and two runs
 of `c` that may differ only in what the contract keeps secret leave the same
@@ -1464,10 +1465,12 @@ unknowns and memories that agree outside the buffers and the stack the
 clearing zeroes (`hag`). `Verified.scrubAll` gives `hag` for code whose frames
 the clearing wipes whole (`Exec.agree`); code that clears its own frames
 needs none wiped (`cs = []`). -/
-theorem Verified.scrubOf {A : Abi isa} {sig : Sig} {pre : Curry (sig.words A.ptrBits) (Mem → Prop)}
+theorem Verified.scrubOfTail {A : Abi isa} {sig : Sig} {pre : Curry (sig.words A.ptrBits) (Mem → Prop)}
     {post : sig.Post A.ptrBits} {wa : Bool} {stack : Nat}
     {leak : Option (Curry (sig.words A.ptrBits) (Mem → List Nat))} {c : Prog isa} {cs : List Nat}
-    {cl : Clear}
+    {cl : Clear} {T : Prog isa} {tr : Addr → List Leak} {k : Nat}
+    (hT : ∀ u : State, cs.sum ≤ u.sp.toNat → Exec isa T u (tr u.sp)
+      (finState (sig.retBits A.ptrBits) cs cl u.sp { u with unknowns := fun n => u.unknowns (n + k) }))
     (hA : ScrubAbi A) (h : Verified target c (sig.contract A pre post wa stack leak))
     (hv : ChunksOk cs) (hcs : cs.sum ≤ stack) (hwf : cl.WF cs) (hk : cl.Keeps c)
     (hrb : sig.retBits A.ptrBits ≤ 64)
@@ -1477,8 +1480,8 @@ theorem Verified.scrubOf {A : Abi isa} {sig : Sig} {pre : Curry (sig.words A.ptr
       Outside 0 s₁ s₂ → s₁.unknowns = s₂.unknowns → Exec isa c s₁ t₁ u₁ → Exec isa c s₂ t₂ u₂ →
       u₁.unknowns = u₂.unknowns ∧
         ∀ x, (∀ r ∈ s₁.rd ++ s₁.wr, ¬ r.Contains x 1) → ¬ Cover cs s₁.sp x → u₁.mem x = u₂.mem x) :
-    Verified target (.seq c (scrubTail (sig.retBits A.ptrBits) cs cl)) (sig.contract A pre post wa stack leak) ∧
-      NoResidue (.seq c (scrubTail (sig.retBits A.ptrBits) cs cl))
+    Verified target (.seq c T) (sig.contract A pre post wa stack leak) ∧
+      NoResidue (.seq c T)
         (sig.contract A pre post wa stack leak) (sig.retBits A.ptrBits) := by
   obtain ⟨hcor, hct, hsat⟩ := h
   -- The stack the clearing wipes does not wrap around.
@@ -1496,13 +1499,12 @@ theorem Verified.scrubOf {A : Abi isa} {sig : Sig} {pre : Curry (sig.words A.ptr
     exact ⟨ha, hp, ha.2.1⟩
   -- The clearing's run after it.
   have tail : ∀ s t u, (sig.contract A pre post wa stack leak).pre s → Exec isa c s t u →
-      Exec isa (scrubTail (sig.retBits A.ptrBits) cs cl) u (tailTr cs s.sp)
-        (finState (sig.retBits A.ptrBits) cs cl s.sp u) := by
+      Exec isa T u (tr s.sp)
+        (finState (sig.retBits A.ptrBits) cs cl s.sp { u with unknowns := fun n => u.unknowns (n + k) }) := by
     intro s t u hs he
     obtain ⟨-, -, hsp⟩ := run s t u hs he
-    have e := tail_run (rb := sig.retBits A.ptrBits) hv hwf u (by rw [hsp]; exact hD s hs)
-    rw [hsp] at e
-    exact e
+    rw [← hsp]
+    exact hT u (by rw [hsp]; exact hD s hs)
   -- The buffers are apart from the stack the clearing wipes.
   have outB : ∀ s, (sig.contract A pre post wa stack leak).pre s → ∀ x,
       (∃ r ∈ s.rd ++ s.wr, r.Contains x 1) →
@@ -1522,7 +1524,7 @@ theorem Verified.scrubOf {A : Abi isa} {sig : Sig} {pre : Curry (sig.words A.ptr
         (not_scratch_preserved r hr).2, false_and]
       exact ha.1 r hr
     · refine hpost s u _ hs hq (fun x hx => ?_) ?_
-      · show wipeM cs s.sp u.unknowns u.mem x = u.mem x
+      · show wipeM cs s.sp (fun n => u.unknowns (n + k)) u.mem x = u.mem x
         exact wipeM_out _ _ _ _ _ hv (hD s hs) (outB s hs x hx)
       · show (finG (sig.retBits A.ptrBits) cl u.gpr .r3).setWidth _ = _
         simp only [finG, Clear.not_zeroes hwf (.inr rfl), ite_false, true_and]
@@ -1585,7 +1587,8 @@ theorem Verified.scrubOf {A : Abi isa} {sig : Sig} {pre : Curry (sig.words A.ptr
       split
       · rfl
       · next hc => rw [hc₁ (by simpa using hc), hc₂ (by simpa using hc), hca]
-    · show wipeM cs s₁.sp u₁.unknowns u₁.mem x = wipeM cs s₂.sp u₂.unknowns u₂.mem x
+    · show wipeM cs s₁.sp (fun n => u₁.unknowns (n + k)) u₁.mem x =
+        wipeM cs s₂.sp (fun n => u₂.unknowns (n + k)) u₂.mem x
       rw [← hsp, hU]
       have hx' : ∀ r ∈ s₁.rd ++ s₁.wr, ¬ r.Contains x 1 := by
         have := hx; simp only [finState, rd₁, wr₁] at this; exact this
@@ -1593,6 +1596,25 @@ theorem Verified.scrubOf {A : Abi isa} {sig : Sig} {pre : Curry (sig.words A.ptr
       by_cases hz : Cover cs s₁.sp x
       · exact .inl hz
       · exact .inr (hA' x hx' hz)
+
+/-- `Verified.scrubOfTail` of `scrubTail` itself. -/
+theorem Verified.scrubOf {A : Abi isa} {sig : Sig} {pre : Curry (sig.words A.ptrBits) (Mem → Prop)}
+    {post : sig.Post A.ptrBits} {wa : Bool} {stack : Nat}
+    {leak : Option (Curry (sig.words A.ptrBits) (Mem → List Nat))} {c : Prog isa} {cs : List Nat}
+    {cl : Clear}
+    (hA : ScrubAbi A) (h : Verified target c (sig.contract A pre post wa stack leak))
+    (hv : ChunksOk cs) (hcs : cs.sum ≤ stack) (hwf : cl.WF cs) (hk : cl.Keeps c)
+    (hrb : sig.retBits A.ptrBits ≤ 64)
+    (hpost : PostOut (sig.contract A pre post wa stack leak) (sig.retBits A.ptrBits))
+    (hag : ∀ s₁ s₂ t₁ t₂ u₁ u₂, (sig.contract A pre post wa stack leak).pre s₁ →
+      (sig.contract A pre post wa stack leak).pre s₂ → (sig.contract A pre post wa stack leak).pub s₁ s₂ →
+      Outside 0 s₁ s₂ → s₁.unknowns = s₂.unknowns → Exec isa c s₁ t₁ u₁ → Exec isa c s₂ t₂ u₂ →
+      u₁.unknowns = u₂.unknowns ∧
+        ∀ x, (∀ r ∈ s₁.rd ++ s₁.wr, ¬ r.Contains x 1) → ¬ Cover cs s₁.sp x → u₁.mem x = u₂.mem x) :
+    Verified target (.seq c (scrubTail (sig.retBits A.ptrBits) cs cl)) (sig.contract A pre post wa stack leak) ∧
+      NoResidue (.seq c (scrubTail (sig.retBits A.ptrBits) cs cl))
+        (sig.contract A pre post wa stack leak) (sig.retBits A.ptrBits) :=
+  Verified.scrubOfTail (k := 0) (fun u hs => tail_run hv hwf u hs) hA h hv hcs hwf hk hrb hpost hag
 
 /-- Code verified against a contract that `Sig.contract` derives, whose
 frames use at most `stack` bytes, run by `scrubAll`, which clears the stack its

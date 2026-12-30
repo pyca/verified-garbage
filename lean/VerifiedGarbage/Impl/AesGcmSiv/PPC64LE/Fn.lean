@@ -2,17 +2,18 @@ module
 
 public import VerifiedGarbage.Impl.Frame.PPC64LE
 public import VerifiedGarbage.Impl.AesGcmSiv.PPC64LE
-public import VerifiedGarbage.Impl.Scrub.PPC64LE
+public import VerifiedGarbage.Impl.Scrub.PPC64LE.ClearAll
 public import VerifiedGarbage.Impl.StackScratch.PPC64LE.Args
 
 /-!
 # AesGcmSiv on PPC64LE: the functions as emitted
 
-Each function followed by its cleanup (`Impl.Scrub.PPC64LE.scrubAll`): the
-result's bits, the bytes of stack its frames use, which the cleanup zeroes
-(none for a function that wipes its own frame before it releases it), and the
-volatile registers it writes, which the cleanup clears, so that it returns
-without secret residue (`Proof/AesGcmSiv/PPC64LE/Scrub.lean`).
+Each function followed by its cleanup (`Impl.Scrub.PPC64LE.scrubAllShared`):
+the result's bits, and the bytes of stack its frames use or a few more, which
+the cleanup zeroes (none for a function that wipes its own frame before it
+releases it). The cleanup also clears the volatile registers, so that the
+function returns without secret residue
+(`Proof/AesGcmSiv/PPC64LE/Scrub.lean`).
 -/
 
 @[expose] public section
@@ -20,17 +21,17 @@ without secret residue (`Proof/AesGcmSiv/PPC64LE/Scrub.lean`).
 namespace VG.Impl.AesGcmSiv.PPC64LE.Fn
 
 open VG.PPC64LE
-open VG.Impl.Scrub.PPC64LE (scrubAll)
+open VG.Impl.Scrub.PPC64LE (scrubAllShared)
 open VG.Impl.Frame.PPC64LE (framed)
 
 /-- `vg_aes_gcm_siv_seal`, as emitted. -/
 def «seal» : Prog isa :=
-  framed (scrubAll 0 1632 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], []⟩
+  framed (scrubAllShared 0 1632
     (Impl.StackScratch.PPC64LE.withStackScratchArgs 1632 0 Impl.AesGcmSiv.PPC64LE.seal))
 
 /-- `vg_aes_gcm_siv_open`, as emitted. -/
 def «open» : Prog isa :=
-  framed (scrubAll 32 1632 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], []⟩
+  framed (scrubAllShared 32 1632
     (Impl.StackScratch.PPC64LE.withStackScratchArgs 1632 0 Impl.AesGcmSiv.PPC64LE.open))
 
 end VG.Impl.AesGcmSiv.PPC64LE.Fn

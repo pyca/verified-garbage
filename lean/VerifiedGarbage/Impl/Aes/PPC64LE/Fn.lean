@@ -11,17 +11,18 @@ public import VerifiedGarbage.Impl.AesCtr.PPC64LE
 public import VerifiedGarbage.Impl.AesCtr.PPC64LE.Final
 public import VerifiedGarbage.Impl.AesOfb.PPC64LE
 public import VerifiedGarbage.Impl.AesOfb.PPC64LE.Final
-public import VerifiedGarbage.Impl.Scrub.PPC64LE
+public import VerifiedGarbage.Impl.Scrub.PPC64LE.ClearAll
 public import VerifiedGarbage.Impl.StackScratch.PPC64LE
 
 /-!
 # Aes on PPC64LE: the functions as emitted
 
-Each function followed by its cleanup (`Impl.Scrub.PPC64LE.scrubAll`): the
-result's bits, the bytes of stack its frames use, which the cleanup zeroes
-(none for a function that wipes its own frame before it releases it), and the
-volatile registers it writes, which the cleanup clears, so that it returns
-without secret residue (`Proof/Aes/PPC64LE/Scrub.lean`).
+Each function followed by its cleanup (`Impl.Scrub.PPC64LE.scrubAllShared`, or
+`scrubAll` where a call would save little): the result's bits, and the bytes
+of stack its frames use or a few more, which the cleanup zeroes (none for a
+function that wipes its own frame before it releases it). The cleanup also
+clears the volatile registers, so that the function returns without secret
+residue (`Proof/Aes/PPC64LE/Scrub.lean`).
 -/
 
 @[expose] public section
@@ -31,7 +32,7 @@ namespace VG.Impl.Aes.PPC64LE.Fn
 open VG.Impl.Frame.PPC64LE (framed)
 
 open VG.PPC64LE
-open VG.Impl.Scrub.PPC64LE (scrubAll)
+open VG.Impl.Scrub.PPC64LE (scrubAll scrubAllShared)
 
 /-- `vg_aes_expand_key`, as emitted. -/
 def expandKey : Prog isa :=
@@ -60,52 +61,52 @@ def cbcDecrypt : Prog isa :=
 
 /-- `vg_aes_ctr`, as emitted. -/
 def ctr : Prog isa :=
-  framed (scrubAll 0 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v19], []⟩
+  framed (scrubAllShared 0 0
     (Impl.AesCtr.PPC64LE.crypt))
 
 /-- `vg_aes_ctr_final`, as emitted. -/
 def ctrFinal : Prog isa :=
-  framed (scrubAll 0 112 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v19], []⟩
+  framed (scrubAllShared 0 112
     (Impl.StackScratch.PPC64LE.withStackScratchWiped 112 PPC64LE.Reg.r9 10 Impl.AesCtr.PPC64LE.cryptFinal))
 
 /-- `vg_aes_cfb128_encrypt`, as emitted. -/
 def cfbEncrypt : Prog isa :=
-  framed (scrubAll 0 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v19], []⟩
+  framed (scrubAllShared 0 0
     (Impl.AesCfb.PPC64LE.encrypt))
 
 /-- `vg_aes_cfb128_decrypt`, as emitted. -/
 def cfbDecrypt : Prog isa :=
-  framed (scrubAll 0 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v19], []⟩
+  framed (scrubAllShared 0 0
     (Impl.AesCfb.PPC64LE.decrypt))
 
 /-- `vg_aes_cfb128_encrypt_final`, as emitted. -/
 def cfbEncryptFinal : Prog isa :=
-  framed (scrubAll 0 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v19], []⟩
+  framed (scrubAllShared 0 0
     (Impl.StackScratch.PPC64LE.withStackScratchWiped 96 PPC64LE.Reg.r9 8 Impl.AesCfb.PPC64LE.encryptFinal))
 
 /-- `vg_aes_cfb128_decrypt_final`, as emitted. -/
 def cfbDecryptFinal : Prog isa :=
-  framed (scrubAll 0 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v19], []⟩
+  framed (scrubAllShared 0 0
     (Impl.StackScratch.PPC64LE.withStackScratchWiped 96 PPC64LE.Reg.r9 8 Impl.AesCfb.PPC64LE.decryptFinal))
 
 /-- `vg_aes_cfb8_encrypt`, as emitted. -/
 def cfb8Encrypt : Prog isa :=
-  framed (scrubAll 0 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v19], []⟩
+  framed (scrubAllShared 0 0
     (Impl.AesCfb8.PPC64LE.encrypt))
 
 /-- `vg_aes_cfb8_decrypt`, as emitted. -/
 def cfb8Decrypt : Prog isa :=
-  framed (scrubAll 0 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v19], []⟩
+  framed (scrubAllShared 0 0
     (Impl.AesCfb8.PPC64LE.decrypt))
 
 /-- `vg_aes_ofb`, as emitted. -/
 def ofb : Prog isa :=
-  framed (scrubAll 0 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v19], []⟩
+  framed (scrubAllShared 0 0
     (Impl.AesOfb.PPC64LE.crypt))
 
 /-- `vg_aes_ofb_final`, as emitted. -/
 def ofbFinal : Prog isa :=
-  framed (scrubAll 0 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v19], []⟩
+  framed (scrubAllShared 0 0
     (Impl.StackScratch.PPC64LE.withStackScratchWiped 96 PPC64LE.Reg.r9 8 Impl.AesOfb.PPC64LE.cryptFinal))
 
 end VG.Impl.Aes.PPC64LE.Fn

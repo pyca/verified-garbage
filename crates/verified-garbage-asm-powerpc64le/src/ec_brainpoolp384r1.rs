@@ -42,11 +42,14 @@ bl {vg_brainpoolp384r1_mul_mod_p}
 .base64 "UAiAOGAHoDgAAcA4"
 bl {vg_brainpoolp384r1_mul_mod_p}
 bl {vg_ec6_check_d}
-.base64 "QAOj6EgDg+h4I6V8UAOD6HgjpXxYA4PoeCOlfGADg+h4I6V8aAOD6HgjpXwAAIA4UCCFfHgrhHzgD4R4AACgOFAopHyACIPoOCiEfIAIg/iACEPpBACAODhQhHwAAI6Y0AaD6DhQhHwpAMA4KDWOfNgGg+g4UIR8IQDAOCg1jnzgBoPoOFCEfBkAwDgoNY586AaD6DhQhHwRAMA4KDWOfPAGg+g4UIR8CQDAOCg1jnz4BoPoOFCEfAEAwDgoNY58UAiD6DhQhHxZAMA4KDWOfFgIg+g4UIR8UQDAOCg1jnxgCIPoOFCEfEkAwDgoNY58aAiD6DhQhHxBAMA4KDWOfHAIg+g4UIR8OQDAOCg1jnx4CIPoOFCEfDEAwDgoNY58AQCAODggRH0QAAPopgMIfAAAw+kIAOPreCODfAAAADjGB2N4IgBjeAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAORQAAHzEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDElFISxJxzEiAAITggAIBO""#,
+.base64 "QAOj6EgDg+h4I6V8UAOD6HgjpXxYA4PoeCOlfGADg+h4I6V8aAOD6HgjpXwAAIA4UCCFfHgrhHzgD4R4AACgOFAopHyACIPoOCiEfIAIg/iACEPpBACAODhQhHwAAI6Y0AaD6DhQhHwpAMA4KDWOfNgGg+g4UIR8IQDAOCg1jnzgBoPoOFCEfBkAwDgoNY586AaD6DhQhHwRAMA4KDWOfPAGg+g4UIR8CQDAOCg1jnz4BoPoOFCEfAEAwDgoNY58UAiD6DhQhHxZAMA4KDWOfFgIg+g4UIR8UQDAOCg1jnxgCIPoOFCEfEkAwDgoNY58aAiD6DhQhHxBAMA4KDWOfHAIg+g4UIR8OQDAOCg1jnx4CIPoOFCEfDEAwDgoNY58AQCAODggRH0QAAPopgMIfAAAw+kIAOPreCODfKYCiHw="
+bl {vg_clear_all_0}
+.base64 "pgOIfAAAgDjGB2N4IgBjeCAAITggAIBO""#,
         vg_brainpoolp384r1_mul_g = sym super::ec_brainpoolp384r1::vg_brainpoolp384r1_mul_g::vg_brainpoolp384r1_mul_g,
         vg_brainpoolp384r1_inv_mod_p = sym super::ec_brainpoolp384r1::vg_brainpoolp384r1_inv_mod_p::vg_brainpoolp384r1_inv_mod_p,
         vg_brainpoolp384r1_mul_mod_p = sym super::ec_brainpoolp384r1::vg_brainpoolp384r1_mul_mod_p::vg_brainpoolp384r1_mul_mod_p,
         vg_ec6_check_d = sym super::ec_brainpoolp384r1::vg_ec6_check_d::vg_ec6_check_d,
+        vg_clear_all_0 = sym super::aes_cfb::vg_clear_all_0::vg_clear_all_0,
         VG_BRAINPOOLP384R1_FRAME_CONSTS = sym super::consts::VG_BRAINPOOLP384R1_FRAME_CONSTS,
     )
 }

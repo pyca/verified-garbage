@@ -46,13 +46,16 @@ bl {vg_p192_mul_mod_p}
 .base64 "iAOAOHADoDigAMA4"
 bl {vg_p192_mul_mod_p}
 bl {vg_ec3_check_d}
-.base64 "wAGj6MgBg+h4I6V80AGD6HgjpXwAAIA4UCCFfHgrhHzgD4R4AACgOFAopHxgBIPoOCiEfGAEg/hgBEPpiAOD6DhQhHwQAMA4KDWOfJADg+g4UIR8CADAOCg1jnyYA4PoOFCEfAAAwDgoNY58AQCAODggRH0QAAPopgMIfAAAw+kIAOPreCODfAAAADjGB2N4IgBjeAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAORQAAHwgACE4IACATg==""#,
+.base64 "wAGj6MgBg+h4I6V80AGD6HgjpXwAAIA4UCCFfHgrhHzgD4R4AACgOFAopHxgBIPoOCiEfGAEg/hgBEPpiAOD6DhQhHwQAMA4KDWOfJADg+g4UIR8CADAOCg1jnyYA4PoOFCEfAAAwDgoNY58AQCAODggRH0QAAPopgMIfAAAw+kIAOPreCODfKYCiHw="
+bl {vg_clear_all_0}
+.base64 "pgOIfAAAgDjGB2N4IgBjeCAAITggAIBO""#,
         vg_ec3_check_peer = sym super::ec_p192_compressed::vg_ec3_check_peer::vg_ec3_check_peer,
         vg_p192_validate = sym super::ec_p192_compressed::vg_p192_validate::vg_p192_validate,
         vg_p192_windows = sym super::ec_p192::vg_p192_windows::vg_p192_windows,
         vg_p192_inv_mod_p = sym super::ec_p192::vg_p192_inv_mod_p::vg_p192_inv_mod_p,
         vg_p192_mul_mod_p = sym super::ec_p192::vg_p192_mul_mod_p::vg_p192_mul_mod_p,
         vg_ec3_check_d = sym super::ec_p192::vg_ec3_check_d::vg_ec3_check_d,
+        vg_clear_all_0 = sym super::aes_cfb::vg_clear_all_0::vg_clear_all_0,
         VG_P192_FRAME_CONSTS = sym super::consts::VG_P192_FRAME_CONSTS,
     )
 }
