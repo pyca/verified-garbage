@@ -151,8 +151,9 @@ theorem ctrFramed_sk : Verified X86_64.target ctrFramed (Proof.Camellia.ctrContr
   X86_64.Verified.stackScratchRecut (sig := Spec.Camellia.ctrSig) (nm := "scratch") (e := .u64)
     (n := 409) (pre := Spec.Camellia.ctrPre X86_64.abi.ptrBits)
     (post := Proof.Camellia.ctrPostSk X86_64.abi.ptrBits) (wa := true) (stack := 8)
-    (bytes := 3280) (old := Impl.Camellia.X86_64.ctr) (d := 1)
-    (by lit_decide) (by lit_decide) Shared.ctr_inlineAll (by rw [← Proof.Camellia.ctrScratchContract_eq]; exact ctr_verified)
+    (bytes := 3280) (old := Impl.Camellia.X86_64.Shared.ctr Impl.Camellia.X86_64.Shared.inline) (d := 1)
+    (by lit_decide) (by lit_decide) Shared.ctr_inlineAll
+    (by rw [← Proof.Camellia.ctrScratchContract_eq]; exact Verified.of_merge Shared.ctr_merge ctr_verified)
     (by decide) (by decide) (by decide) (by decide) (Code.all_of_spTest (by lit_decide))
     (by lit_decide) (Proof.Camellia.ctrPostOut_local _) ctrFrameSat_pre
 
