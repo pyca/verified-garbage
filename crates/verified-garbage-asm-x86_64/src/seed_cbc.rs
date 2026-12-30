@@ -15,7 +15,7 @@
 /// * `iv` must be valid for reads and writes of 16 bytes.
 /// * `data` must be valid for reads and writes of `16 * n` bytes.
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the return address on the stack or the 1576 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the return address on the stack or the 1584 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_seed_cbc_encrypt_chained(schedule: *const [u8; 128], iv: *mut [u8; 16], data: *mut [u8; 16], n: usize) {
     core::arch::naked_asm!(
@@ -36,11 +36,11 @@ je 23f
 jne 22b
 .base64 "ZkwPfvhNi5lABAAATIkYTYuZSAQAAEyJWAg="
 21:
-.base64 "SYuZwAUAAE2LocgFAABNi6nQBQAATYux2AUAAE2LueAFAABIgcQIBgAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIHsEAYAAPYEJAC5AAYAAA=="
+.base64 "SYuZwAUAAE2LocgFAABNi6nQBQAATYux2AUAAE2LueAFAABIgcQIBgAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIHsGAYAAPYEJAC5AAYAAA=="
 24:
-.base64 "8w9/BAzzD39EDPDzD39EDODzD39EDNCD6UA="
+.base64 "8w9/RAwI8w9/RAz48w9/RAzo8w9/RAzYg+lA"
 jne 24b
-.base64 "SIHEEAYAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSW13D"
+.base64 "SIHEGAYAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSW13D"
 .p2align 6"#,
         vg_seed_encrypt_blocks = sym super::seed::vg_seed_encrypt_blocks::vg_seed_encrypt_blocks,
     )
@@ -58,7 +58,7 @@ jne 24b
 /// * `iv` must be valid for reads and writes of 16 bytes.
 /// * `data` must be valid for reads and writes of `16 * n` bytes.
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the return address on the stack or the 1576 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the return address on the stack or the 1584 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_seed_cbc_decrypt_chained(schedule: *const [u8; 128], iv: *mut [u8; 16], data: *mut [u8; 16], n: usize) {
     core::arch::naked_asm!(
@@ -94,11 +94,11 @@ jne 28b
 .base64 "SYncTSnV"
 jne 22b
 21:
-.base64 "SYuZwAUAAE2LocgFAABNi6nQBQAATYux2AUAAE2LueAFAABIgcQIBgAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIHsEAYAAPYEJAC5AAYAAA=="
+.base64 "SYuZwAUAAE2LocgFAABNi6nQBQAATYux2AUAAE2LueAFAABIgcQIBgAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIHsGAYAAPYEJAC5AAYAAA=="
 29:
-.base64 "8w9/BAzzD39EDPDzD39EDODzD39EDNCD6UA="
+.base64 "8w9/RAwI8w9/RAz48w9/RAzo8w9/RAzYg+lA"
 jne 29b
-.base64 "SIHEEAYAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSW13D"
+.base64 "SIHEGAYAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSW13D"
 .p2align 6"#,
         vg_seed_decrypt_blocks = sym super::seed::vg_seed_decrypt_blocks::vg_seed_decrypt_blocks,
     )

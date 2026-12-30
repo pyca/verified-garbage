@@ -395,14 +395,14 @@ theorem ecbCall_verified (d : Spec.Seed.Direction) :
 
 /-- `vg_seed_ecb_encrypt` and `vg_seed_ecb_decrypt`: the call in a frame
 allocating the working space, 1096 bytes (the 1088 of the working space and 8
-to keep `rsp` aligned at the call), and the call's 8: 1112 bytes of stack in
+to keep `rsp` aligned at the call), and the call's 8: 1120 bytes of stack in
 all. -/
 theorem ecbCall_framed (d : Spec.Seed.Direction) :
-    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratch 1096 .rcx (Impl.Seed.X86_64.Shared.blockCall Impl.Seed.X86_64.Shared.roundCall d))
-      (Spec.Seed.ecbContract X86_64.abi d 1112) :=
+    Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratch 1096 .rcx (Impl.Seed.X86_64.Shared.blockCall Impl.Seed.X86_64.Shared.shared d))
+      (Spec.Seed.ecbContract X86_64.abi d 1120) :=
   X86_64.Verified.stackScratchRecut (sig := Spec.Seed.ecbSig) (nm := "scratch") (e := .u64)
     (n := 136) (post := Spec.Seed.ecbPost d X86_64.abi.ptrBits) (wa := true) (stack := 8)
-    (bytes := 1096) (old := Impl.Seed.X86_64.Shared.blockCall id d) (d := 1)
+    (bytes := 1096) (old := Impl.Seed.X86_64.Shared.blockCall Impl.Seed.X86_64.Shared.inlined d) (d := 2)
     (by family_decide (cases d) => lit_decide) (by family_decide (cases d) => lit_decide) (Shared.ecb_inlineAll d)
     (Verified.of_merge (Shared.ecb_merge d) (ecbCall_verified d)) (by decide) (by decide) (by decide) (by decide)
     (by cases d <;> exact Code.all_of_spTest (by lit_decide)) (by family_decide (cases d) => lit_decide)
