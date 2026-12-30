@@ -7,6 +7,7 @@ public import VerifiedGarbage.Impl.AesGcm.PPC64LE.DirectGather
 public import VerifiedGarbage.Impl.AesGcm.PPC64LE.OpenTo
 public import VerifiedGarbage.Impl.AesGcm.PPC64LE.SealFused
 public import VerifiedGarbage.Impl.Scrub.PPC64LE.ClearAll
+public import VerifiedGarbage.Impl.Scrub.PPC64LE.Inline
 public import VerifiedGarbage.Impl.StackScratch.PPC64LE
 public import VerifiedGarbage.Impl.StackScratch.PPC64LE.Args
 
@@ -14,9 +15,10 @@ public import VerifiedGarbage.Impl.StackScratch.PPC64LE.Args
 # AesGcm on PPC64LE: the functions as emitted
 
 Each function followed by its cleanup, so that it returns without secret
-residue (`Proof/AesGcm/PPC64LE/Scrub.lean`): a call of the shared one
-(`Impl.Scrub.PPC64LE.scrubAllShared`), which zeroes the stack the function used
-and every volatile register.
+residue (`Proof/AesGcm/PPC64LE/Scrub.lean`). The functions that seal or open a
+whole message have it written out (`Impl.Scrub.PPC64LE.scrubAllInline`), since
+short messages are fast enough for a call to show; the others call the shared
+one (`Impl.Scrub.PPC64LE.scrubAllShared`).
 -/
 
 @[expose] public section
@@ -26,7 +28,7 @@ namespace VG.Impl.AesGcm.PPC64LE.Fn
 open VG.Impl.Frame.PPC64LE (framed framedArgs)
 
 open VG.PPC64LE
-open VG.Impl.Scrub.PPC64LE (scrubAllShared)
+open VG.Impl.Scrub.PPC64LE (Clear scrubAllInline scrubAllShared)
 
 /-- `vg_aes_gcm_init`, as emitted. -/
 def init : Prog isa :=
@@ -65,17 +67,17 @@ def streamVerify : Prog isa :=
 
 /-- `vg_aes_gcm_open`, as emitted. -/
 def «open» : Prog isa :=
-  framedArgs 2 (scrubAllShared 32 1312
+  framedArgs 2 (scrubAllInline 32 1312 Clear.noVsx
     (Impl.StackScratch.PPC64LE.withStackScratchArgs 1280 2 Impl.AesGcm.PPC64LE.open))
 
 /-- `vg_aes_gcm_seal_gather`, as emitted. -/
 def sealGather : Prog isa :=
-  framedArgs 3 (scrubAllShared 0 1312
+  framedArgs 3 (scrubAllInline 0 1312 Clear.noVsx
     Impl.AesGcm.PPC64LE.DirectGather.code)
 
 /-- `vg_aes_gcm_open_to`, as emitted. -/
 def openTo : Prog isa :=
-  framedArgs 4 (scrubAllShared 32 1312
+  framedArgs 4 (scrubAllInline 32 1312 Clear.noVsx
     (Impl.AesGcm.PPC64LE.OpenTo.openTo))
 
 end VG.Impl.AesGcm.PPC64LE.Fn

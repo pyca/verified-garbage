@@ -176,11 +176,11 @@ theorem clearAll_run (k : Nat) (hk : 64 * (k + 1) < 2 ^ 15) (u : State)
 
 /-! ## The caller's part -/
 
-/-- The memory after `clearTail` of `n` bytes, from `r1 = p`, the unknowns `U`
-and the memory `m`: of the four unknowns the call takes, then the frame's. -/
+/-- The memory after a frame of `n` bytes whose region is zeroed, from
+`r1 = p`, the unknowns `U` and the memory `m`. -/
 def clearM (n : Nat) (p : Addr) (U : Nat → BitVec 64) (m : Mem) : Mem :=
   lose (zeroOn (p - BitVec.ofNat 64 n + 32) 0 (n - 32) (chainStores (frameSteps probeStep n) m p))
-    (p - BitVec.ofNat 64 n) n (fun i => U (i + 4))
+    (p - BitVec.ofNat 64 n) n U
 
 /-- What the cleanup can clear: the bytes of a frame of 32 more than a
 multiple of 64 bytes, not zero. -/
@@ -194,7 +194,7 @@ def clearTr (n : Nat) (p : Addr) : List Leak :=
 theorem clearTail_run {rb n : Nat} (hn : ClearOk n) (u : State) (hs : n ≤ u.sp.toNat) :
     Exec isa (clearTail rb n) u (clearTr n u.sp)
       { finState rb Clear.all u with
-        mem := clearM n u.sp u.unknowns u.mem, unknowns := fun i => u.unknowns (i + (4 + n / 4)) } := by
+        mem := clearM n u.sp (fun i => u.unknowns (i + 4)) u.mem, unknowns := fun i => u.unknowns (i + (4 + n / 4)) } := by
   obtain ⟨h64, h96, hmax⟩ := hn
   unfold frameMax at hmax
   have hp := u.sp.isLt
@@ -244,7 +244,7 @@ theorem clearTail_run {rb n : Nat} (hn : ClearOk n) (u : State) (hs : n ≤ u.sp
   have hl := retFix_run (rb := rb) (({ c with lr := c.gpr .r4 } : State).write .r4 0)
   have eb : execBlock isa (.mtlr .r4 :: zeroR .r4 :: retFix rb) c =
       some ({ finState rb Clear.all u with
-        mem := clearM n u.sp u.unknowns u.mem, unknowns := fun i => u.unknowns (i + (4 + n / 4)) }, []) := by
+        mem := clearM n u.sp (fun i => u.unknowns (i + 4)) u.mem, unknowns := fun i => u.unknowns (i + (4 + n / 4)) }, []) := by
     simp only [execBlock, zeroR, isa, exec_mtlr, exec_li (show 0 < 2 ^ 15 by decide)] at hl ⊢
     rw [show (BitVec.ofNat 64 0) = 0 from rfl, hl]
     simp only [Option.map_some, addrs, List.map_nil, List.append_nil, Option.some.injEq, Prod.mk.injEq, and_true]
@@ -259,7 +259,7 @@ theorem clearTail_run {rb n : Nat} (hn : ClearOk n) (u : State) (hs : n ≤ u.sp
       rw [hg, hg]
       cases r <;> simp [finG, Clear.Zeroes, Clear.all, scratchRegs, clearG, ga]
     have g4 : c.gpr .r4 = u.lr := by rw [hg]; simp [clearG, ga]
-    have hm : c.mem = clearM n u.sp u.unknowns u.mem := by
+    have hm : c.mem = clearM n u.sp (fun i => u.unknowns (i + 4)) u.mem := by
       rw [← hc, ← hb, ← ha', hf', hf, hu₁]
       simp only [clearM, State.write, ← hk]
     simp only [State.write, reduceCtorEq, ite_false, g4]
@@ -383,13 +383,34 @@ theorem keeps_all (c : Prog isa) : Clear.all.Keeps c := by
   · cases v <;> decide
   · cases f <;> decide
 
-/-- The result of code followed by `clearTail`, as ELFv2 requires it. -/
-theorem retAbi_shared {A : Abi isa} (hA : ScrubAbi A) {sig : Sig} {pre : Curry (sig.words A.ptrBits) (Mem → Prop)}
+/-- `T` cleans up `n` bytes of stack and the registers `cl`, the bits of `r3`
+above the result's `rb` among them, in a frame of `n` bytes. -/
+structure Cleanup (cl : Clear) (rb n : Nat) (T : Prog isa) : Prop where
+  run : ∃ (tr : Addr → List Leak) (j k : Nat), ∀ u : State, n ≤ u.sp.toNat → Exec isa T u (tr u.sp)
+    { finState rb cl u with
+      mem := clearM n u.sp (fun i => u.unknowns (i + j)) u.mem, unknowns := fun i => u.unknowns (i + k) }
+  wf : cl.WF
+  r3 : cl.r3 = true
+  depth : T.ppc64leDepth ≤ n
+  names : inames T = []
+
+/-- The shared cleanup is one, of every volatile register. -/
+theorem clearTail_cleanup {rb n : Nat} (hn : ClearOk n) : Cleanup Clear.all rb n (clearTail rb n) where
+  run := ⟨_, _, _, clearTail_run hn⟩
+  wf := clearAll_wf
+  r3 := rfl
+  depth := by
+    simp only [clearTail, clearAll, Code.ppc64leDepth, frameBytes]
+    omega_using []
+  names := by simp only [clearTail, clearAll, inames, List.append_nil]
+
+/-- The result of code followed by a cleanup, as ELFv2 requires it. -/
+theorem retAbi_cleanup {A : Abi isa} (hA : ScrubAbi A) {sig : Sig} {pre : Curry (sig.words A.ptrBits) (Mem → Prop)}
     {post : sig.Post A.ptrBits} {wa : Bool} {stack n : Nat}
-    {leak : Option (Curry (sig.words A.ptrBits) (Mem → List Nat))} {c : Prog isa}
-    (h : Verified target c (sig.contract A pre post wa stack leak)) (hv : ClearOk n)
+    {leak : Option (Curry (sig.words A.ptrBits) (Mem → List Nat))} {c T : Prog isa} {cl : Clear}
+    (h : Verified target c (sig.contract A pre post wa stack leak)) (hT : Cleanup cl (sig.retBits A.ptrBits) n T)
     (hn : n ≤ stack) :
-    RetAbi target (scrubAllShared (sig.retBits A.ptrBits) n c) (sig.contract A pre post wa stack leak) := by
+    RetAbi target (.seq c T) (sig.contract A pre post wa stack leak) := by
   refine retAbi_of_fixA (rb := sig.retBits A.ptrBits) (fun f hf => retBits_of_retExt hA hf)
     fun _ s t s' hs he => ?_
   cases he with | seq a b =>
@@ -401,17 +422,13 @@ theorem retAbi_shared {A : Abi isa} (hA : ScrubAbi A) {sig : Sig} {pre : Curry (
     rcases (contract_pre_scrub hA hs).1 with h0 | h0
     · omega_using [h0, hn]
     · omega_using [h0, hn]
-  rw [(Exec.det b (clearTail_run hv u hsp)).2]
-  exact ⟨u.gpr .r3, by simp [finState, finG, Clear.Zeroes, Clear.all, scratchRegs]⟩
-
-/-- The stack the shared cleanup uses, and the functions it calls. -/
-theorem depth_scrubAllShared {rb n : Nat} {c : Prog isa} :
-    (scrubAllShared rb n c).ppc64leDepth ≤ max c.ppc64leDepth n := by
-  simp only [scrubAllShared, clearTail, clearAll, Code.ppc64leDepth, frameBytes]
-  omega_using []
-
-theorem inames_scrubAllShared {rb n : Nat} {c : Prog isa} : inames (scrubAllShared rb n c) = inames c := by
-  simp only [scrubAllShared, clearTail, clearAll, inames, List.append_nil]
+  obtain ⟨tr, j, k, run⟩ := hT.run
+  rw [(Exec.det b (run u hsp)).2]
+  have h3 : ¬ cl.Zeroes .r3 := by
+    rintro (⟨h, -⟩ | h)
+    · cases h
+    · exact absurd (hT.wf.gs _ h) (by decide)
+  exact ⟨u.gpr .r3, by simp only [finState, finG, h3, hT.r3, ite_false, and_self, ite_true]⟩
 
 /-! ## A contract with more stack -/
 
@@ -474,30 +491,56 @@ theorem StackMono.verified (hA : StackMono A) (hn : n ≤ N) {c : Prog isa}
     Verified target c (sig.contract A pre post wa N leak) :=
   ⟨fun s hs => h.1 s (hA.contractPre hn hs), fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ => h.2.1 s₁ s₂ t₁ t₂ s₁' s₂' (hA.contractPre hn h₁) (hA.contractPre hn h₂), hsat⟩
 
-/-! ## Code followed by the shared cleanup -/
+/-! ## Code followed by a cleanup -/
 
-/-- Code `c` followed by the shared cleanup of `m` bytes of stack meets its
+/-- Code `c` followed by a cleanup `T` of `m` bytes of stack meets its
 contract, with `N ≥ n` bytes of stack, in constant time and returns without
 secret residue, if two runs of it leave memories that agree outside the
 buffers and what the cleanup wipes (`hag`). -/
-theorem VerifiedScrubbed.shared {c : Prog isa} {m : Nat} (hA : ScrubAbi A) (hM : StackMono A)
+theorem VerifiedScrubbed.cleanup {c T : Prog isa} {cl : Clear} {m : Nat} (hA : ScrubAbi A) (hM : StackMono A)
     (h : Verified target c (sig.contract A pre post wa n leak))
     (hsat : ∃ s, (sig.contract A pre post wa N leak).pre s) (hn : n ≤ N) (hm : m ≤ N)
-    (hc : ClearOk m) (hrb : sig.retBits A.ptrBits ≤ 64)
+    (hc : ClearOk m) (hT : Cleanup cl (sig.retBits A.ptrBits) m T) (hk : cl.Keeps c) (hrb : sig.retBits A.ptrBits ≤ 64)
     (hpost : PostOut (sig.contract A pre post wa n leak) (sig.retBits A.ptrBits))
     (hag : ∀ s₁ s₂ t₁ t₂ u₁ u₂, (sig.contract A pre post wa N leak).pre s₁ →
       (sig.contract A pre post wa N leak).pre s₂ → (sig.contract A pre post wa N leak).pub s₁ s₂ →
       Outside 0 s₁ s₂ → s₁.unknowns = s₂.unknowns → Exec isa c s₁ t₁ u₁ → Exec isa c s₂ t₂ u₂ →
       u₁.unknowns = u₂.unknowns ∧
         ∀ x, (∀ r ∈ s₁.rd ++ s₁.wr, ¬ r.Contains x 1) → ¬ (s₁.sp.toNat - m + 32 ≤ x.toNat ∧ x.toNat < s₁.sp.toNat) → u₁.mem x = u₂.mem x) :
-    VerifiedScrubbed target (scrubAllShared (sig.retBits A.ptrBits) m c) (sig.contract A pre post wa N leak)
+    VerifiedScrubbed target (.seq c T) (sig.contract A pre post wa N leak)
       (sig.retBits A.ptrBits) := by
   have hv := hM.verified hn h hsat
-  have h' := Verified.scrubOfRun (fun u hu => clearTail_run hc u hu) (clearM_congr hc) (clearM_out hc) hA hv hm clearAll_wf (keeps_all _) hrb
+  obtain ⟨tr, j, k, run⟩ := hT.run
+  have h' := Verified.scrubOfRun (M := fun p U m' => clearM m p (fun i => U (i + j)) m') run
+    (fun p _ => clearM_congr hc p _) (fun p _ => clearM_out hc p _) hA hv hm hT.wf hk hrb
     (fun s u u' hp => hpost s u u' (hM.contractPre hn hp)) hag
-  exact ⟨h'.1, h'.2, retAbi_shared hA hv hc hm, Code.fpSafe_of_forall (fun _ => rfl) _⟩
+  exact ⟨h'.1, h'.2, retAbi_cleanup hA hv hT hm, Code.fpSafe_of_forall (fun _ => rfl) _⟩
 
-/-- `VerifiedScrubbed.shared` of code that `sharedSide` holds of. -/
+/-- `VerifiedScrubbed.cleanup` of code that `sharedSide` holds of. -/
+theorem VerifiedScrubbed.cleanupAll {c T : Prog isa} {cl : Clear} {m : Nat} {ts : List (String × List FnTable)}
+    (hA : ScrubAbi A) (hM : StackMono A) (h : Verified target c (sig.contract A pre post wa n leak))
+    (hsat : ∃ s, (sig.contract A pre post wa N leak).pre s) (hn : n ≤ N) (hm : m ≤ N)
+    (hs : sharedSide c m (sig.retBits A.ptrBits) ts = true)
+    (hT : ClearOk m → Cleanup cl (sig.retBits A.ptrBits) m T) (hk : cl.Keeps c)
+    (hpost : PostOut (sig.contract A pre post wa n leak) (sig.retBits A.ptrBits))
+    (hsy : ∀ s₁ s₂, (sig.contract A pre post wa N leak).pub s₁ s₂ → ∀ f ∈ tableFns ts, s₁.syms f = s₂.syms f) :
+    VerifiedScrubbed target (.seq c T) (sig.contract A pre post wa N leak) (sig.retBits A.ptrBits) ∧
+      (Code.seq c T).ppc64leDepth ≤ N ∧
+      ∀ s₁ s₂, (sig.contract A pre post wa N leak).pub s₁ s₂ →
+        ∀ f ∈ inames (.seq c T), s₁.syms f = s₂.syms f := by
+  simp only [sharedSide, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq, depthK_eq] at hs
+  obtain ⟨⟨⟨⟨⟨hd, h64⟩, h96⟩, hmax⟩, hrb⟩, hnm⟩ := hs
+  have hsy' : ∀ s₁ s₂, (sig.contract A pre post wa N leak).pub s₁ s₂ → ∀ f ∈ inames c, s₁.syms f = s₂.syms f :=
+    fun s₁ s₂ hp f hf => hsy s₁ s₂ hp f (CodeWalk.namesIn_iff.mp hnm f (by rwa [inames_walk]))
+  replace hT := hT ⟨h64, h96, hmax⟩
+  refine ⟨VerifiedScrubbed.cleanup hA hM h hsat hn hm ⟨h64, h96, hmax⟩ hT hk hrb hpost
+    (Verified.agreeWithin hA (hM.verified hn h hsat) hd hm hsy'), ?_,
+    fun s₁ s₂ hp f hf => hsy' s₁ s₂ hp f (by rwa [inames, hT.names, List.append_nil] at hf)⟩
+  have := hT.depth
+  simp only [Code.ppc64leDepth]
+  omega_using [this, hd, hm]
+
+/-- `VerifiedScrubbed.cleanupAll` of the shared cleanup. -/
 theorem VerifiedScrubbed.sharedAll {c : Prog isa} {m : Nat} {ts : List (String × List FnTable)}
     (hA : ScrubAbi A) (hM : StackMono A) (h : Verified target c (sig.contract A pre post wa n leak))
     (hsat : ∃ s, (sig.contract A pre post wa N leak).pre s) (hn : n ≤ N) (hm : m ≤ N)
@@ -508,16 +551,8 @@ theorem VerifiedScrubbed.sharedAll {c : Prog isa} {m : Nat} {ts : List (String �
         (sig.retBits A.ptrBits) ∧
       (scrubAllShared (sig.retBits A.ptrBits) m c).ppc64leDepth ≤ N ∧
       ∀ s₁ s₂, (sig.contract A pre post wa N leak).pub s₁ s₂ →
-        ∀ f ∈ inames (scrubAllShared (sig.retBits A.ptrBits) m c), s₁.syms f = s₂.syms f := by
-  simp only [sharedSide, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq, depthK_eq] at hs
-  obtain ⟨⟨⟨⟨⟨hd, h64⟩, h96⟩, hmax⟩, hrb⟩, hnm⟩ := hs
-  have hsy' : ∀ s₁ s₂, (sig.contract A pre post wa N leak).pub s₁ s₂ → ∀ f ∈ inames c, s₁.syms f = s₂.syms f :=
-    fun s₁ s₂ hp f hf => hsy s₁ s₂ hp f (CodeWalk.namesIn_iff.mp hnm f (by rwa [inames_walk]))
-  refine ⟨VerifiedScrubbed.shared hA hM h hsat hn hm ⟨h64, h96, hmax⟩ hrb hpost
-    (Verified.agreeWithin hA (hM.verified hn h hsat) hd hm hsy'), ?_,
-    fun s₁ s₂ hp f hf => hsy' s₁ s₂ hp f (by rwa [inames_scrubAllShared] at hf)⟩
-  have := depth_scrubAllShared (rb := sig.retBits A.ptrBits) (c := c) (n := m)
-  omega_using [this, hd, hm]
+        ∀ f ∈ inames (scrubAllShared (sig.retBits A.ptrBits) m c), s₁.syms f = s₂.syms f :=
+  VerifiedScrubbed.cleanupAll hA hM h hsat hn hm hs clearTail_cleanup (keeps_all _) hpost hsy
 
 end
 
@@ -616,6 +651,31 @@ theorem Verified.unwiped {A : Abi isa} {sig : Sig} {pre : Curry (sig.words A.ptr
 
 /-! ## The theorems a registration binds -/
 
+/-- `r`'s code followed by a cleanup `T` of `m` bytes of stack, in a frame
+record (`framed`), meets its contract `k'`, the registration's with 56 more
+bytes of stack than `N ≥ m`, in constant time and returns without secret
+residue. -/
+theorem cleanupScrubbedAll {api : Api} (r : Unscrubbed api target) (m : Nat) {T : Prog isa} {cl : Clear} {W N rb : Nat} {k' : Contract isa}
+    (hpost : PostOut r.contract rb) (hs : sharedSide r.code m rb r.tables = true) (hsat : ∃ s, k'.pre s)
+    (hT : ClearOk m → Cleanup cl rb m T) (hkp : cl.Keeps r.code)
+    (hk' : ∃ pre post leak, r.contract = api.sig.contract (rabi r) pre post api.writeArgs W leak ∧
+      k' = api.sig.contract (rabi r) pre post api.writeArgs (N + 56) leak := by ppc_framed_sig)
+    (hW : W ≤ N := by first | decide | (dsimp only; decide))
+    (hm : m ≤ N := by first | decide | (dsimp only; decide)) (hb : retBitsOf r = rb := by rfl)
+    (hk : (api.sig.words 64).length ≤ 8 := by decide) :
+    VerifiedScrubbed target (Impl.Frame.PPC64LE.framed (.seq r.code T)) k' rb := by
+  obtain ⟨pre, post, leak, e, rfl⟩ := hk'
+  have hv := r.verified
+  have hF := frameAbiOf r hk
+  have hM := (StackMono.abi.consts r.consts).tables api.sig r.tables
+  replace hk := words_rabi r hk
+  subst hb
+  rw [e] at hv hpost
+  obtain ⟨h, hd, hsy⟩ := VerifiedScrubbed.cleanupAll (ScrubAbi.of r.consts api.sig r.tables) hM hv
+    (hF.stackMono hk (Nat.le_add_right _ _) hsat) hW hm hs hT hkp hpost
+    (fun s₁ s₂ hp => tables_pub_syms (contract_pub hp))
+  exact framed_keptS hF h hsy hk hd (hF.kept_of_scrubPost hk fun s u u' hp => hpost s u u' (hM.contractPre hW hp)) hsat
+
 /-- `r`'s code with the shared cleanup of `m` bytes of stack, in its frame
 (`framed`), meets its contract `k'`, the registration's with 56 more bytes of
 stack than `N ≥ m`, in constant time and returns without secret residue. -/
@@ -626,18 +686,8 @@ theorem sharedScrubbedAll {api : Api} (r : Unscrubbed api target) (m : Nat) {W N
     (hW : W ≤ N := by first | decide | (dsimp only; decide))
     (hm : m ≤ N := by first | decide | (dsimp only; decide)) (hb : retBitsOf r = rb := by rfl)
     (hk : (api.sig.words 64).length ≤ 8 := by decide) :
-    VerifiedScrubbed target (Impl.Frame.PPC64LE.framed (scrubAllShared rb m r.code)) k' rb := by
-  obtain ⟨pre, post, leak, e, rfl⟩ := hk'
-  have hv := r.verified
-  have hF := frameAbiOf r hk
-  have hM := (StackMono.abi.consts r.consts).tables api.sig r.tables
-  replace hk := words_rabi r hk
-  subst hb
-  rw [e] at hv hpost
-  obtain ⟨h, hd, hsy⟩ := VerifiedScrubbed.sharedAll (ScrubAbi.of r.consts api.sig r.tables) hM hv
-    (hF.stackMono hk (Nat.le_add_right _ _) hsat) hW hm hs hpost
-    (fun s₁ s₂ hp => tables_pub_syms (contract_pub hp))
-  exact framed_keptS hF h hsy hk hd (hF.kept_of_scrubPost hk fun s u u' hp => hpost s u u' (hM.contractPre hW hp)) hsat
+    VerifiedScrubbed target (Impl.Frame.PPC64LE.framed (scrubAllShared rb m r.code)) k' rb :=
+  cleanupScrubbedAll r m hpost hs hsat clearTail_cleanup (keeps_all _) hk' hW hm hb hk
 
 /-- `sharedScrubbedAll` of code verified with a wipe of its own frame
 (`withStackScratchWiped bytes reg words body`), as emitted without it: the
@@ -675,19 +725,20 @@ theorem sharedScrubbedUnwiped {api : Api} (r : Unscrubbed api target) (m bytes :
       writtenOk := fun _ _ _ _ _ => trivial } m
     hpost hs hsat ⟨pre, post, leak, e, e'⟩ hW hm rfl hk
 
-/-- `sharedScrubbedAll` of a function of which `k` arguments are on the stack,
-all public (`sharedArgsScrubbedAll`), with `argDrop k` more bytes of stack than
-the larger of `r`'s and `m`. -/
-theorem sharedArgsScrubbedAll {api : Api} {K : Nat → Contract isa} (r : Unscrubbed api target)
+/-- `cleanupScrubbedAll` of a function of which `k` arguments are on the stack,
+all public, with `argDrop k` more bytes of stack than the larger of `r`'s and
+`m`. -/
+theorem cleanupArgsScrubbedAll {api : Api} {K : Nat → Contract isa} {T : Prog isa} {cl : Clear} (r : Unscrubbed api target)
     (hl : LocalContract (abi.withTables api.sig r.tables) api.sig K) (m : Nat) {W rb N k : Nat}
     (hpost : PostOut r.contract rb) (hs : sharedSide r.code m rb r.tables = true) (hsat : ∃ s, (K N).pre s)
+    (hT : ClearOk m → Cleanup cl rb m T) (hkp : cl.Keeps r.code)
     (hr : r.contract = K W := by rfl)
     (hW : W + argDrop k ≤ N := by decide) (hm : m + argDrop k ≤ N := by decide)
     (hb : api.sig.retBits 64 = rb := by rfl)
     (hk : k = (api.sig.words abi.ptrBits).length - 8 := by decide) (h0 : 0 < k := by decide)
     (hk' : k < 120 := by decide) (hpub : stackPub api.sig = true := by decide)
     (ht : tablesFit api.sig.params r.tables = true := by first | decide | (dsimp only; decide)) :
-    VerifiedScrubbed target (Impl.Frame.PPC64LE.framedArgs k (scrubAllShared rb m r.code)) (K N) rb := by
+    VerifiedScrubbed target (Impl.Frame.PPC64LE.framedArgs k (.seq r.code T)) (K N) rb := by
   obtain ⟨M, rfl⟩ : ∃ M, N = M + argDrop k := ⟨N - argDrop k, by omega_using [hW]⟩
   have hW := Nat.le_of_add_le_add_right hW
   have hm := Nat.le_of_add_le_add_right hm
@@ -698,10 +749,25 @@ theorem sharedArgsScrubbedAll {api : Api} {K : Nat → Contract isa} (r : Unscru
   subst hb
   rw [hr, hK] at hv hpost
   rw [hK] at hsat ⊢
-  obtain ⟨h, hd, hsy⟩ := VerifiedScrubbed.sharedAll hA hM hv
+  obtain ⟨h, hd, hsy⟩ := VerifiedScrubbed.cleanupAll hA hM hv
     (hsat.elim fun s h => ⟨s, hM.contractPre (Nat.le_add_right _ _) h⟩) hW hm (by rw [hA.ptrBits]; exact hs)
-    (by rw [hA.ptrBits]; exact hpost) (fun s₁ s₂ hp => tables_pub_syms (contract_pub hp))
-  rw [hA.ptrBits] at h hd hsy
+    (by rw [hA.ptrBits]; exact hT) hkp (by rw [hA.ptrBits]; exact hpost) (fun s₁ s₂ hp => tables_pub_syms (contract_pub hp))
+  rw [hA.ptrBits] at h
   exact framedArgs_kept h hloc ht hsy hd hk h0 hk' hpub hsat
+
+/-- `sharedScrubbedAll` of a function of which `k` arguments are on the stack,
+all public (`cleanupArgsScrubbedAll`), with `argDrop k` more bytes of stack than
+the larger of `r`'s and `m`. -/
+theorem sharedArgsScrubbedAll {api : Api} {K : Nat → Contract isa} (r : Unscrubbed api target)
+    (hl : LocalContract (abi.withTables api.sig r.tables) api.sig K) (m : Nat) {W rb N k : Nat}
+    (hpost : PostOut r.contract rb) (hs : sharedSide r.code m rb r.tables = true) (hsat : ∃ s, (K N).pre s)
+    (hr : r.contract = K W := by rfl)
+    (hW : W + argDrop k ≤ N := by decide) (hm : m + argDrop k ≤ N := by decide)
+    (hb : api.sig.retBits 64 = rb := by rfl)
+    (hk : k = (api.sig.words abi.ptrBits).length - 8 := by decide) (h0 : 0 < k := by decide)
+    (hk' : k < 120 := by decide) (hpub : stackPub api.sig = true := by decide)
+    (ht : tablesFit api.sig.params r.tables = true := by first | decide | (dsimp only; decide)) :
+    VerifiedScrubbed target (Impl.Frame.PPC64LE.framedArgs k (scrubAllShared rb m r.code)) (K N) rb :=
+  cleanupArgsScrubbedAll r hl m hpost hs hsat clearTail_cleanup (keeps_all _) hr hW hm hb hk h0 hk' hpub ht
 
 end VG.PPC64LE.Scrub

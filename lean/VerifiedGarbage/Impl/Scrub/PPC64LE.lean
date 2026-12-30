@@ -11,7 +11,9 @@ registers (ELFv2 ABI §2.2.2.1, Table 2.21).
 
 * Code that uses the stack is followed by a call of the shared
   `vg_clear_all`, which zeroes as many bytes as its caller says and every
-  volatile register (`scrubAllShared`, `Impl/Scrub/PPC64LE/ClearAll.lean`).
+  volatile register (`scrubAllShared`, `Impl/Scrub/PPC64LE/ClearAll.lean`), or,
+  in a few functions whose time that shows in, by the same written out
+  (`scrubAllInline`, `Impl/Scrub/PPC64LE/Inline.lean`).
 * Code that leaves nothing on the stack is followed by the clearing of the
   registers `cl` names (`scrubAll retBits cl c`): `r0` and others of
   `r4`–`r12` with `li r, 0`, the bits of `r3`, the result, above its

@@ -2,7 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.AesGcm.PPC64LE.DirectGather
 public import VerifiedGarbage.Impl.Frame.PPC64LE.Args
-public import VerifiedGarbage.Impl.Scrub.PPC64LE.ClearAll
+public import VerifiedGarbage.Impl.Scrub.PPC64LE.Inline
 public import VerifiedGarbage.Impl.StackScratch.PPC64LE.Args
 
 /-! # Contiguous POWER AES-GCM seal for identical or disjoint buffers -/
@@ -68,7 +68,7 @@ def aadC : Prog isa := .seq (.block [.lsr .d .r11 .r22 4]) (.ite (.zero .d .r11)
 def body : Prog isa := .seq (.block entry)
   (.seq nonceC (.seq aadC (.seq payload (.seq (.block tagOut) (.block restore)))))
 def code : Prog isa :=
-  framedArgs 2 (scrubAllShared 0 1312
+  framedArgs 2 (scrubAllInline 0 1312 Clear.noVsx
     (.frame (.alloc 1280) (.seq (.block (setArgsAt 1280 2 128)) body) (.free 1280)))
 
 end VG.Impl.AesGcm.PPC64LE.Contiguous
