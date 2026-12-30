@@ -460,7 +460,7 @@ theorem DS.sel (h : DS s0 b A live V ls s) {o a c sl : Nat} (ho : o < vN b) (ha 
     (hc : (b, c) ∈ live) (hsl : sl ∈ ls) (bit : V sl ≤ 1)
     {live' : List (Bool × Nat)} (hl : ∀ e ∈ live', e ∈ live ∧ Sep (b, o) e) :
     WP isa (VG.Impl.Rsa.PPC64LE.Keys.sel o a c sl) s fun t =>
-      DS s0 b (upd A b o (if V sl = 0 then A b a else A b c)) ((b, o) :: live') V ls t ∧ Keep opRegs s t := by
+      DS s0 b (upd A b o (if V sl = 0 then A b a else A b c)) ((b, o) :: live') V ls t ∧ Keep subRegs s t := by
   have hs := h.sl sl hsl
   refine WP.mono (sel_gen_ok h.ws ho (h.ix ha) (h.ix hc) (vN_le b) (ahead_any _ _ _) (ahead_any _ _ _)
     (by have := h.ls_ok sl hsl; simp only [KeyWorkspace.hdr]; omega_using [this]) (by rw [hs]; exact bit))
@@ -470,7 +470,7 @@ theorem DS.sel (h : DS s0 b A live V ls s) {o a c sl : Nat} (ho : o < vN b) (ha 
 theorem DS.half (h : DS s0 b A live V ls s) {j : Nat} (hj : (b, j) ∈ live) (z9 : s.gpr .r9 = 0)
     {live' : List (Bool × Nat)} (hl : ∀ e ∈ live', e ∈ live ∧ Sep (b, j) e) :
     WP isa (VG.Impl.Rsa.PPC64LE.Keys.half j) s fun t =>
-      DS s0 b (upd A b j (A b j / 2)) ((b, j) :: live') V ls t ∧ Keep opRegs s t := by
+      DS s0 b (upd A b j (A b j / 2)) ((b, j) :: live') V ls t ∧ Keep subRegs s t := by
   refine WP.mono (half_ok h.ws (h.ix hj) (vN_le b) (by rw [z9]; decide)) fun t ⟨ws, k, e, kr⟩ =>
     ⟨h.wr ws (h.ix hj) k (by rw [e, z9, h.val hj]; simp) hl kr, kr⟩
 

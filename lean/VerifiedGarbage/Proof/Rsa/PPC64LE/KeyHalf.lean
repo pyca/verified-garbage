@@ -106,17 +106,16 @@ theorem half_ok {s : State} {B : Addr} {Z w N j : Nat} (h : Ws s B Z w N)
       num t.mem B w j = (num s.mem B w j + 2 ^ (32 * w) * (s.gpr .r9).toNat) / 2 ∧
       Keep subRegs s t := by
   rw [half]
-  refine WP.mono (callR_ok h (P := fun u => u.gpr .r5 = BitVec.ofNat 64 j ∧ u.gpr .r9 = s.gpr .r9)
+  refine WP.mono (callR_ok h (v5 := BitVec.ofNat 64 j) (v6 := s.gpr .r6) (v7 := s.gpr .r7) (v9 := s.gpr .r9)
     (R := fun m _ => KeyWorkspace.Keep B w [j] [] s.mem m ∧
-      num m B w j = (num s.mem B w j + 2 ^ (32 * w) * (s.gpr .r9).toNat) / 2) ?_ fun u hu ⟨u5, u9⟩ um => ?_)
+      num m B w j = (num s.mem B w j + 2 ^ (32 * w) * (s.gpr .r9).toNat) / 2) ?_ fun u hu um u5 _ _ u9 => ?_)
     fun t ⟨ht, ⟨k, v⟩, kt⟩ => ⟨ht, k, v, kt⟩
   · refine WP.keep _ ?_ (by rfl)
     prun [exec_mflr, exec_li (imm := j) (show j < 2 ^ 15 by omega_using [hj, hN]),
       exec_addi (n := .r11) (imm := 0) (by decide) (by decide), BitVec.add_zero]
-  · refine WP.mono (halfFn_ok (hu.callEntry) hj ((State.callEntry_gpr _ (by decide)).trans u5)
-      (by rw [State.callEntry_gpr _ (by decide), u9]; exact bit)) fun t ⟨_, k, v, kt⟩ => ⟨⟨?_, ?_⟩, kt⟩
-    · rw [State.callEntry_mem, um] at k; exact k
-    · rw [State.callEntry_mem, um, State.callEntry_gpr _ (by decide), u9] at v; exact v
+  · refine WP.mono (halfFn_ok hu hj u5 (by rw [u9]; exact bit)) fun t ⟨_, k, v, kt⟩ => ⟨⟨?_, ?_⟩, kt⟩
+    · rw [um] at k; exact k
+    · rw [um, u9] at v; exact v
 
 /-- The normalization of the comparison's accumulator to a bit: `r | -r` has its
 sign bit set exactly when `r` is not zero. -/

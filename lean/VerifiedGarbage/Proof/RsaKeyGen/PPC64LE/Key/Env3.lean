@@ -207,7 +207,7 @@ theorem sel_self_ok {s : State} {B : Addr} {Z w N o b sl : Nat} (h : Ws s B Z w 
     (hsl : sl + 4 ≤ KeyWorkspace.hdr) (bit : slot s.mem B sl ≤ 1) :
     WP isa (sel o o b sl) s fun t => Ws t B Z w N ∧ KeyWorkspace.Keep B w [o] [] s.mem t.mem ∧
       num t.mem B w o = (if slot s.mem B sl = 0 then num s.mem B w o else num s.mem B w b) ∧
-      Keep opRegs s t :=
+      Keep subRegs s t :=
   sel_gen_ok h ho ho hb hN (.inl (Nat.le_refl _)) (ahead_of_ne hob) hsl bit
 
 end VG.Proof.RsaKeyGen.PPC64LE.Key

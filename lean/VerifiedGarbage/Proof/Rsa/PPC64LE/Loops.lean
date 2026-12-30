@@ -178,13 +178,13 @@ theorem selLoop_ok {s : State} {B : Addr} {Z dO dA dB n : Nat} (hs : Scr s B Z) 
     (aA : Ahead dO dA n) (aB : Ahead dO dB n) (hx : x = .r3 ∨ x = .r12 := by decide) :
     WP isa (countLoop .r8 (selBody x)) s fun t =>
       val32 t.mem B dO n = (if b then val32 s.mem B dB n else val32 s.mem B dA n) ∧
-      Outside B dO (4 * n) s.mem t.mem ∧ Keep selRegs x s t := by
+      Outside B dO (4 * n) s.mem t.mem ∧ Keep (selRegs x) s t := by
   have hnw := hs.nowrap
   let Inv : Nat → State → Prop := fun i t =>
     t.gpr .r5 = off B (dO + 4 * i) ∧ t.gpr .r6 = off B (dA + 4 * i) ∧ t.gpr .r7 = off B (dB + 4 * i) ∧
       Outside B dO (4 * i) s.mem t.mem ∧
       val32 t.mem B dO i = (if b then val32 s.mem B dB i else val32 s.mem B dA i) ∧
-      Keep selRegs x s t
+      Keep (selRegs x) s t
   refine WP.mono (wp_countdown (body := .block (selBody x ++ ([.subi .r8 .r8 1] : List Instr)))
     (cnt := .r8) (N := n) (by omega_arith) (by omega_arith) Inv
     (fun i hi t ⟨j5, j6, j7, jout, jeq, jk⟩ hc => ?_)
@@ -197,7 +197,7 @@ theorem selLoop_ok {s : State} {B : Addr} {Z dO dA dB n : Nat} (hs : Scr s B Z) 
         t'.gpr .r7 = off B (dB + 4 * i + 4) ∧ t'.gpr .r8 = t.gpr .r8 - BitVec.ofNat 64 1 ∧
         t'.mem = t.mem.writeW (off B (dO + 4 * i))
           (if b then t.mem.readW (off B (dB + 4 * i)) 32 else t.mem.readW (off B (dA + 4 * i)) 32)) ∧
-      Keep selRegs x t t' := by
+      Keep (selRegs x) t t' := by
     rcases hx with rfl | rfl <;>
     (refine WP.keep _ ?_ (by decide)
      prun [selBody, j5, j6, j7, r9, h9, (hs.congr jk.wr).ld (show dA + 4 * i + 4 ≤ Z by omega_arith),
