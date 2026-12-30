@@ -1257,9 +1257,9 @@ epilogue writing the output and restoring the registers: `correct`.
 namespace VG.Proof.Argon2.Arm
 
 open VG VG.Arm VG.Spec.Argon2
-open VG.Impl.Argon2.Arm (prologue initWord finishWord epilogue saved spill outOff)
+open VG.Impl.Argon2.Arm (prologue initWord finishWord advance epilogue saved spill outOff)
 open VG.Proof.Sha512.Arm (A A_eq Reg64 rd64 mem_rd contains_A)
-open VG.Proof.MdStream.Arm (Upd Mupd wp_ldr wp_str op2_reg readW_writeW_save)
+open VG.Proof.MdStream.Arm (Upd Mupd wp_ldr wp_str wp_mov wp_add wp_sub wp_subs op2_reg op2_imm readW_writeW_save)
 open VG.Proof.Sha512.Arm (wp_eor)
 
 /-- A word of `B + d` after a store at `B + e`, separate from it. -/
@@ -1279,9 +1279,31 @@ theorem saved_restorable : Spill.Restorable .r3 saved := by decide
 def xy (s₀ : State) (i : Nat) : BitVec 32 :=
   s₀.mem.readW (A (xp s₀) (4 * i)) 32 ^^^ s₀.mem.readW (A (yp s₀) (4 * i)) 32
 
-/-- After the prologue and the first `n` words of the initialization. -/
-structure InitInv (s₀ s : State) (n : Nat) : Prop where
-  regs : ∀ r, r ≠ .r4 → r ≠ .r5 → s.gpr r = s₀.gpr r
+/-- Word `i` past `g` iterations' 16 words of 4 bytes. -/
+theorem A_iter (b : BitVec 32) (g o i : Nat) :
+    A (b + BitVec.ofNat 32 (64 * g)) (o + 4 * i) = A b (o + 4 * (16 * g + i)) := by
+  rw [A_shift]; congr 1; omega_arith
+
+/-- An iteration moves a pointer on by 64 bytes. -/
+theorem next_iter (b : BitVec 32) (g : Nat) :
+    b + BitVec.ofNat 32 (64 * g) + 64 = b + BitVec.ofNat 32 (64 * (g + 1)) := by
+  rw [BitVec.add_assoc, Nat.mul_succ, BitVec.ofNat_add]; rfl
+
+/-- All 16 iterations move it on by 1024 bytes. -/
+theorem iter_back (b : BitVec 32) : b + BitVec.ofNat 32 (64 * 16) - 1024 = b :=
+  BitVec.add_sub_cancel _ _
+
+theorem left_sub : ∀ g < 16, BitVec.ofNat 32 (16 - g) - 1 = BitVec.ofNat 32 (16 - (g + 1)) := by decide
+
+theorem left_ne : ∀ g < 16, (!(BitVec.ofNat 32 (16 - (g + 1)) == 0)) = decide (g + 1 ≠ 16) := by decide
+
+/-- After the prologue, `g` iterations' moves of the pointers and the first
+`n` words of the initialization. -/
+structure InitInv (s₀ s : State) (g n : Nat) : Prop where
+  r0 : s.gpr .r0 = xp s₀ + BitVec.ofNat 32 (64 * g)
+  r1 : s.gpr .r1 = yp s₀ + BitVec.ofNat 32 (64 * g)
+  r3 : s.gpr .r3 = scr s₀ + BitVec.ofNat 32 (64 * g)
+  r6 : s.gpr .r6 = BitVec.ofNat 32 (16 - g)
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
   sp : s.sp = s₀.sp
@@ -1290,40 +1312,58 @@ structure InitInv (s₀ s : State) (n : Nat) : Prop where
   low : Words s.mem (scr s₀) 0 (xy s₀) n
   high : Words s.mem (scr s₀) 1024 (xy s₀) n
 
+/-- After the initialization. -/
+structure Inited (s₀ s : State) : Prop where
+  r3 : s.gpr .r3 = scr s₀
+  rd : s.rd = s₀.rd
+  wr : s.wr = s₀.wr
+  sp : s.sp = s₀.sp
+  frame : Frame [scrR s₀] s₀.mem s.mem
+  saved : Spill.Saved s.mem (State.addr (scr s₀)) s₀.gpr spill
+  low : Words s.mem (scr s₀) 0 (xy s₀) 256
+  high : Words s.mem (scr s₀) 1024 (xy s₀) 256
+
 section
 variable {s₀ : State} (hp : Pre s₀)
 include hp
 
-theorem prologue_ok {rest : List Instr} {Q : State → Prop} (k : ∀ s, InitInv s₀ s 0 → WP isa (.block rest) s Q) :
+theorem prologue_ok {rest : List Instr} {Q : State → Prop} (k : ∀ s, (∀ r, s.gpr r = s₀.gpr r) → s.rd = s₀.rd → s.wr = s₀.wr → s.sp = s₀.sp →
+      Frame [scrR s₀] s₀.mem s.mem → Spill.Saved s.mem (State.addr (scr s₀)) s₀.gpr spill → WP isa (.block rest) s Q) :
     WP isa (.block (prologue ++ rest)) s₀ Q := by
   have fits := hp.scr_fits
   unfold prologue
-  refine Spill.save_slots_ok spill_slots (by show (scr s₀).toNat + 2088 ≤ _; omega_arith) (fun d h₁ h₂ => ?_) (k _ ⟨fun _ _ _ => rfl, rfl, rfl, rfl,
-    ?_, Spill.saveMem_saved _ _ _ _ spill_slots, fun i hi => absurd hi (Nat.not_lt_zero _),
-    fun i hi => absurd hi (Nat.not_lt_zero _)⟩)
+  refine Spill.save_slots_ok spill_slots (by show (scr s₀).toNat + 2088 ≤ _; omega_arith) (fun d h₁ h₂ => ?_) (k _ (fun _ => rfl) rfl rfl rfl
+    ?_ (Spill.saveMem_saved _ _ _ _ spill_slots))
   · exact ⟨scrR s₀, by simp [hp.wr], Offset.contains_base _ (by omega_arith) (by omega_arith)⟩
   · exact Spill.saveMem_frame_of _ _ (List.mem_singleton_self _) _ _ fun p hpm => by
       have := spill_slots.bound hpm
       exact Offset.contains_base _ (by omega_arith) (by omega_arith)
 
 /-- One word of the initialization. -/
-theorem initWord_ok {s : State} {n : Nat} (hn : n < 256) (h : InitInv s₀ s n) :
-    WP isa (.block (initWord n)) s (InitInv s₀ · (n + 1)) := by
+theorem initWord_ok {s : State} {g i n : Nat} (hi : i < 16) (hg : g < 16) (e : 16 * g + i = n)
+    (h : InitInv s₀ s g n) : WP isa (.block (initWord i)) s (InitInv s₀ · g (n + 1)) := by
+  have hn : n < 256 := by omega_arith
+  have a₀ (b : BitVec 32) : A (b + BitVec.ofNat 32 (64 * g)) (4 * i) = A b (4 * n) := by
+    have := A_iter b g 0 i
+    rwa [Nat.zero_add, Nat.zero_add, e] at this
+  have a₁ (b : BitVec 32) : A (b + BitVec.ofNat 32 (64 * g)) (1024 + 4 * i) = A b (1024 + 4 * n) := by
+    rw [A_iter, e]
   have hm : scrR s₀ ∈ [scrR s₀] := List.mem_singleton_self _
   have fits := hp.scr_fits
   unfold initWord
-  refine wp_ldr (by omega_arith) (by rw [h.regs _ (by decide) (by decide)]) (hp.in_x h.rd (by omega_arith)) fun s₁ u₁ => ?_
-  refine wp_ldr (by omega_arith) (by rw [u₁.other _ (by decide), h.regs _ (by decide) (by decide)])
+  refine wp_ldr (a := A (xp s₀) (4 * n)) (by omega_arith) (by rw [h.r0]; exact a₀ _) (hp.in_x h.rd (by omega_arith)) fun s₁ u₁ => ?_
+  refine wp_ldr (a := A (yp s₀) (4 * n)) (by omega_arith) (by rw [u₁.other _ (by decide), h.r1]; exact a₀ _)
     (by rw [u₁.rd, u₁.wr]; exact hp.in_y h.rd (by omega_arith)) fun s₂ u₂ => ?_
   refine wp_eor (op2_reg _ _) fun s₃ u₃ => ?_
   have v₃ : s₃.gpr .r4 = xy s₀ n := by
     rw [u₃.gpr, u₂.other _ (by decide), u₁.gpr, u₂.gpr, u₁.mem,
       hp.x_frame (h.frame.mono (by simp)) (by omega_arith), hp.y_frame (h.frame.mono (by simp)) (by omega_arith)]; rfl
-  have r3 : s₃.gpr .r3 = scr s₀ := by
-    rw [u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), h.regs _ (by decide) (by decide)]
-  refine wp_str (by omega_arith) (by rw [r3]) (by rw [u₃.wr, u₂.wr, u₁.wr, h.wr]; exact hp.scr_wr rfl (by omega_arith))
+  have keep (r : Reg) (h4 : r ≠ .r4) (h5 : r ≠ .r5) : s₃.gpr r = s.gpr r := by
+    rw [u₃.other _ h4, u₂.other _ h5, u₁.other _ h4]
+  have r3 := (keep .r3 (by decide) (by decide)).trans h.r3
+  refine wp_str (a := A (scr s₀) (4 * n)) (by omega_arith) (by rw [r3]; exact a₀ _) (by rw [u₃.wr, u₂.wr, u₁.wr, h.wr]; exact hp.scr_wr rfl (by omega_arith))
     fun s₄ u₄ => ?_
-  refine wp_str (by omega_arith) (by rw [u₄.gpr, r3])
+  refine wp_str (a := A (scr s₀) (1024 + 4 * n)) (by omega_arith) (by rw [u₄.gpr, r3]; exact a₁ _)
     (by rw [u₄.wr, u₃.wr, u₂.wr, u₁.wr, h.wr]; exact hp.scr_wr rfl (by omega_arith)) fun s₅ u₅ => WP.block_nil ?_
   have m₅ : s₅.mem = (s.mem.writeW (A (scr s₀) (4 * n)) (xy s₀ n)).writeW (A (scr s₀) (1024 + 4 * n)) (xy s₀ n) := by
     rw [u₅.mem, u₄.gpr, u₄.mem, u₃.mem, u₂.mem, u₁.mem, v₃]
@@ -1332,8 +1372,10 @@ theorem initWord_ok {s : State} {n : Nat} (hn : n < 256) (h : InitInv s₀ s n) 
       s₅.mem.readW (A (scr s₀) e) 32 = s.mem.readW (A (scr s₀) e) 32 := by
     intro e he h1 h2
     rw [m₅, readW_writeW_A _ _ (by omega_arith) (by omega_arith) h2, readW_writeW_A _ _ (by omega_arith) (by omega_arith) h1]
-  refine ⟨fun r h4 h5 => ?_, ?_, ?_, ?_, ?_, fun p hpm => ?_, fun i hi => ?_, fun i hi => ?_⟩
-  · rw [u₅.gpr, u₄.gpr, u₃.other _ h4, u₂.other _ h5, u₁.other _ h4, h.regs r h4 h5]
+  have regs (r : Reg) (h4 : r ≠ .r4) (h5 : r ≠ .r5) : s₅.gpr r = s.gpr r := by
+    rw [u₅.gpr, u₄.gpr, keep r h4 h5]
+  refine ⟨(regs _ (by decide) (by decide)).trans h.r0, (regs _ (by decide) (by decide)).trans h.r1,
+    (regs _ (by decide) (by decide)).trans h.r3, (regs _ (by decide) (by decide)).trans h.r6, ?_, ?_, ?_, ?_, fun p hpm => ?_, fun j hj => ?_, fun j hj => ?_⟩
   · rw [u₅.rd, u₄.rd, u₃.rd, u₂.rd, u₁.rd, h.rd]
   · rw [u₅.wr, u₄.wr, u₃.wr, u₂.wr, u₁.wr, h.wr]
   · rw [u₅.sp, u₄.sp, u₃.sp, u₂.sp, u₁.sp, h.sp]
@@ -1343,22 +1385,85 @@ theorem initWord_ok {s : State} {n : Nat} (hn : n < 256) (h : InitInv s₀ s n) 
     have e := r₅ p.2 (by omega_arith) (by omega_arith) (by omega_arith)
     rw [A_eq (by omega_arith)] at e
     rw [e]; exact h.saved p hpm
-  · by_cases e : i = n
+  · by_cases e : j = n
     · subst e
       rw [m₅, readW_writeW_A _ _ (by omega_arith) (by omega_arith) (by omega_arith), Nat.zero_add, Mem.readW_writeW_self32]
-    · rw [r₅ _ (by omega_arith) (by omega_arith) (by omega_arith)]; exact h.low i (by omega_arith)
-  · by_cases e : i = n
+    · rw [r₅ _ (by omega_arith) (by omega_arith) (by omega_arith)]; exact h.low j (by omega_arith)
+  · by_cases e : j = n
     · subst e; rw [m₅, Mem.readW_writeW_self32]
-    · rw [r₅ _ (by omega_arith) (by omega_arith) (by omega_arith)]; exact h.high i (by omega_arith)
+    · rw [r₅ _ (by omega_arith) (by omega_arith) (by omega_arith)]; exact h.high j (by omega_arith)
 
-theorem init_ok {s : State} (h : InitInv s₀ s 0) (n : Nat) (hn : n ≤ 256) :
-    WP isa (.block ((List.range n).flatMap initWord)) s (InitInv s₀ · n) := by
-  induction n with
+theorem initWords_ok {s : State} {g : Nat} (hg : g < 16) (h : InitInv s₀ s g (16 * g)) (i : Nat) (hi : i ≤ 16) :
+    WP isa (.block ((List.range i).flatMap initWord)) s (InitInv s₀ · g (16 * g + i)) := by
+  induction i with
   | zero => exact WP.block_nil h
-  | succ n ih =>
+  | succ i ih =>
     simp only [List.range_succ, List.flatMap_append, List.flatMap_cons, List.flatMap_nil,
       List.append_nil]
-    exact WP.block_append ((ih (by omega_arith)).mono fun t ht => initWord_ok hp (by omega_arith) ht)
+    exact WP.block_append ((ih (by omega_arith)).mono fun t ht => initWord_ok hp (by omega_arith) hg rfl ht)
+
+/-- One iteration of the initialization. -/
+theorem initIter_ok {s : State} {g : Nat} (hg : g < 16) (h : InitInv s₀ s g (16 * g)) :
+    WP isa (.block ((List.range 16).flatMap initWord ++ advance [.r0, .r1, .r3])) s fun t =>
+      InitInv s₀ t (g + 1) (16 * (g + 1)) ∧ isa.eval .ne t = some (decide (g + 1 ≠ 16)) := by
+  refine WP.block_append ((initWords_ok hp hg h 16 (Nat.le_refl _)).mono fun t ht => ?_)
+  refine wp_add (op2_imm (by decide)) fun t₁ u₁ => ?_
+  refine wp_add (op2_imm (by decide)) fun t₂ u₂ => ?_
+  refine wp_add (op2_imm (by decide)) fun t₃ u₃ => ?_
+  refine wp_subs (op2_imm (by decide)) fun t₄ u₄ hz => WP.block_nil ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩
+  · rw [u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), u₁.gpr, ht.r0, next_iter]
+  · rw [u₄.other _ (by decide), u₃.other _ (by decide), u₂.gpr, u₁.other _ (by decide), ht.r1, next_iter]
+  · rw [u₄.other _ (by decide), u₃.gpr, u₂.other _ (by decide), u₁.other _ (by decide), ht.r3, next_iter]
+  · rw [u₄.gpr, u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), ht.r6, left_sub g hg]
+  · rw [u₄.rd, u₃.rd, u₂.rd, u₁.rd, ht.rd]
+  · rw [u₄.wr, u₃.wr, u₂.wr, u₁.wr, ht.wr]
+  · rw [u₄.sp, u₃.sp, u₂.sp, u₁.sp, ht.sp]
+  · rw [u₄.mem, u₃.mem, u₂.mem, u₁.mem]; exact ht.frame
+  · rw [u₄.mem, u₃.mem, u₂.mem, u₁.mem]; exact ht.saved
+  · rw [u₄.mem, u₃.mem, u₂.mem, u₁.mem]; exact ht.low
+  · rw [u₄.mem, u₃.mem, u₂.mem, u₁.mem]; exact ht.high
+  · show some (!t₄.z) = _
+    rw [hz, u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), ht.r6, left_sub g hg,
+      left_ne g hg]
+
+/-- The initialization, and the pointer to scratch as it was. -/
+theorem init_ok {s : State} (h : InitInv s₀ s 0 0) :
+    WP isa Impl.Argon2.Arm.init s (Inited s₀) := by
+  refine WP.seq (WP.mono (VG.WP.loop (M := isa) (Q := fun u => InitInv s₀ u 16 256)
+    (fun (m : Nat) (u : State) => ∃ g < 16, m = 16 - g ∧ InitInv s₀ u g (16 * g)) (fun m u ⟨g, hg, hm, hu⟩ => ?_)
+    16 s ⟨0, by decide, rfl, h⟩) fun u hu => ?_)
+  · refine (initIter_ok hp hg hu).mono fun t ⟨ht, he⟩ => ?_
+    by_cases hz : g + 1 = 16
+    · simp only [hz, ne_eq, not_true_eq_false, decide_false] at he ht
+      exact .inl ⟨he, ht⟩
+    · simp only [hz, ne_eq, not_false_eq_true, decide_true] at he
+      exact .inr ⟨he, 16 - (g + 1), by omega_arith, g + 1, by omega_arith, rfl, ht⟩
+  · refine wp_sub (op2_imm (by decide)) fun t u₁ => WP.block_nil ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    · rw [u₁.gpr, hu.r3]; exact iter_back _
+    · rw [u₁.rd, hu.rd]
+    · rw [u₁.wr, hu.wr]
+    · rw [u₁.sp, hu.sp]
+    · rw [u₁.mem]; exact hu.frame
+    · rw [u₁.mem]; exact hu.saved
+    · rw [u₁.mem]; exact hu.low
+    · rw [u₁.mem]; exact hu.high
+
+/-- The prologue and the initialization. -/
+theorem init_all :
+    WP isa (.seq (.block (prologue ++ ([.mov .r6 (.imm 16)] : List Instr))) Impl.Argon2.Arm.init) s₀ (Inited s₀) := by
+  refine WP.seq (prologue_ok hp fun s g rd wr sp fr sv => wp_mov (op2_imm (by decide)) fun t u =>
+    WP.block_nil (init_ok hp ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩))
+  · rw [u.other _ (by decide), g]; exact (BitVec.add_zero _).symm
+  · rw [u.other _ (by decide), g]; exact (BitVec.add_zero _).symm
+  · rw [u.other _ (by decide), g]; exact (BitVec.add_zero _).symm
+  · rw [u.gpr]; rfl
+  · rw [u.rd, rd]
+  · rw [u.wr, wr]
+  · rw [u.sp, sp]
+  · rw [u.mem]; exact fr
+  · rw [u.mem]; exact sv
+  · exact fun i hi => absurd hi (Nat.not_lt_zero _)
+  · exact fun i hi => absurd hi (Nat.not_lt_zero _)
 
 end
 
@@ -1368,11 +1473,12 @@ end
 def outWord (B : BitVec 32) (m : Mem) (i : Nat) : BitVec 32 :=
   m.readW (A B (1024 + 4 * i)) 32 ^^^ m.readW (A B (4 * i)) 32
 
-/-- After the first `n` words of the output, from the state `s₄` after the rounds. -/
-structure FinInv (s₀ s₄ s : State) (n : Nat) : Prop where
-  r3 : s.gpr .r3 = scr s₀
-  r2 : s.gpr .r2 = op s₀
-  regs : ∀ r, r ≠ .r4 → r ≠ .r5 → r ≠ .r2 → s.gpr r = s₄.gpr r
+/-- After `g` iterations' moves of the pointers and the first `n` words of the
+output, from the state `s₄` after the rounds. -/
+structure FinInv (s₀ s₄ s : State) (g n : Nat) : Prop where
+  r3 : s.gpr .r3 = scr s₀ + BitVec.ofNat 32 (64 * g)
+  r2 : s.gpr .r2 = op s₀ + BitVec.ofNat 32 (64 * g)
+  r6 : s.gpr .r6 = BitVec.ofNat 32 (16 - g)
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
   sp : s.sp = s₀.sp
@@ -1383,45 +1489,94 @@ section
 variable {s₀ : State} (hp : Pre s₀)
 include hp
 
-theorem finishWord_ok {s₄ s : State} {n : Nat} (hn : n < 256) (h : FinInv s₀ s₄ s n) :
-    WP isa (.block (finishWord n)) s (FinInv s₀ s₄ · (n + 1)) := by
+theorem finishWord_ok {s₄ s : State} {g i n : Nat} (hi : i < 16) (hg : g < 16) (e : 16 * g + i = n)
+    (h : FinInv s₀ s₄ s g n) : WP isa (.block (finishWord i)) s (FinInv s₀ s₄ · g (n + 1)) := by
+  have hn : n < 256 := by omega_arith
+  have a₀ (b : BitVec 32) : A (b + BitVec.ofNat 32 (64 * g)) (4 * i) = A b (4 * n) := by
+    have := A_iter b g 0 i
+    rwa [Nat.zero_add, Nat.zero_add, e] at this
+  have a₁ (b : BitVec 32) : A (b + BitVec.ofNat 32 (64 * g)) (1024 + 4 * i) = A b (1024 + 4 * n) := by
+    rw [A_iter, e]
   have hm : outR s₀ ∈ [outR s₀] := List.mem_singleton_self _
   have fits := hp.out_fits
   have sfits := hp.scr_fits
   unfold finishWord
-  refine wp_ldr (by omega_arith) (by rw [h.r3]) (hp.in_scr h.wr (by omega_arith)) fun s₁ u₁ => ?_
-  refine wp_ldr (by omega_arith) (by rw [u₁.other .r3 (by decide), h.r3])
+  refine wp_ldr (a := A (scr s₀) (1024 + 4 * n)) (by omega_arith) (by rw [h.r3]; exact a₁ _) (hp.in_scr h.wr (by omega_arith)) fun s₁ u₁ => ?_
+  refine wp_ldr (a := A (scr s₀) (4 * n)) (by omega_arith) (by rw [u₁.other .r3 (by decide), h.r3]; exact a₀ _)
     (by rw [u₁.rd, u₁.wr]; exact hp.in_scr h.wr (by omega_arith)) fun s₂ u₂ => ?_
   refine wp_eor (op2_reg _ _) fun s₃ u₃ => ?_
   have v₃ : s₃.gpr .r4 = outWord (scr s₀) s₄.mem n := by
     rw [u₃.gpr, u₂.other _ (by decide), u₁.gpr, u₂.gpr, u₁.mem, hp.scr_frame h.frame (by omega_arith),
       hp.scr_frame h.frame (by omega_arith)]; rfl
-  refine wp_str (by omega_arith) (by rw [u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), h.r2])
+  refine wp_str (a := A (op s₀) (4 * n)) (by omega_arith) (by rw [u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), h.r2]; exact a₀ _)
     (by rw [u₃.wr, u₂.wr, u₁.wr]; exact hp.out_wr h.wr (by omega_arith)) fun s₄' u₄ => WP.block_nil ?_
   have m₄ : s₄'.mem = s.mem.writeW (A (op s₀) (4 * n)) (outWord (scr s₀) s₄.mem n) := by
     rw [u₄.mem, u₃.mem, u₂.mem, u₁.mem, v₃]
-  refine ⟨?_, ?_, fun r h4 h5 h2 => ?_, ?_, ?_, ?_, ?_, fun i hi => ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, fun j hj => ?_⟩
   · rw [u₄.gpr, u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), h.r3]
   · rw [u₄.gpr, u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), h.r2]
-  · rw [u₄.gpr, u₃.other _ h4, u₂.other _ h5, u₁.other _ h4, h.regs r h4 h5 h2]
+  · rw [u₄.gpr, u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), h.r6]
   · rw [u₄.rd, u₃.rd, u₂.rd, u₁.rd, h.rd]
   · rw [u₄.wr, u₃.wr, u₂.wr, u₁.wr, h.wr]
   · rw [u₄.sp, u₃.sp, u₂.sp, u₁.sp, h.sp]
   · rw [m₄]; exact h.frame.writeW hm _ (contains_A fits (by omega_arith))
   · rw [m₄]
-    by_cases e : i = n
+    by_cases e : j = n
     · subst e; rw [Nat.zero_add, Mem.readW_writeW_self32]
     · rw [readW_writeW_A _ _ (by omega_arith) (by omega_arith) (by omega_arith)]
-      exact h.out i (by omega_arith)
+      exact h.out j (by omega_arith)
 
-theorem finish_ok {s₄ s : State} (h : FinInv s₀ s₄ s 0) (n : Nat) (hn : n ≤ 256) :
-    WP isa (.block ((List.range n).flatMap finishWord)) s (FinInv s₀ s₄ · n) := by
-  induction n with
+theorem finishWords_ok {s₄ s : State} {g : Nat} (hg : g < 16) (h : FinInv s₀ s₄ s g (16 * g)) (i : Nat)
+    (hi : i ≤ 16) :
+    WP isa (.block ((List.range i).flatMap finishWord)) s (FinInv s₀ s₄ · g (16 * g + i)) := by
+  induction i with
   | zero => exact WP.block_nil h
-  | succ n ih =>
+  | succ i ih =>
     simp only [List.range_succ, List.flatMap_append, List.flatMap_cons, List.flatMap_nil,
       List.append_nil]
-    exact WP.block_append ((ih (by omega_arith)).mono fun t ht => finishWord_ok hp (by omega_arith) ht)
+    exact WP.block_append ((ih (by omega_arith)).mono fun t ht => finishWord_ok hp (by omega_arith) hg rfl ht)
+
+/-- One iteration of writing the output. -/
+theorem finishIter_ok {s₄ s : State} {g : Nat} (hg : g < 16) (h : FinInv s₀ s₄ s g (16 * g)) :
+    WP isa (.block ((List.range 16).flatMap finishWord ++ advance [.r2, .r3])) s fun t =>
+      FinInv s₀ s₄ t (g + 1) (16 * (g + 1)) ∧ isa.eval .ne t = some (decide (g + 1 ≠ 16)) := by
+  refine WP.block_append ((finishWords_ok hp hg h 16 (Nat.le_refl _)).mono fun t ht => ?_)
+  refine wp_add (op2_imm (by decide)) fun t₁ u₁ => ?_
+  refine wp_add (op2_imm (by decide)) fun t₂ u₂ => ?_
+  refine wp_subs (op2_imm (by decide)) fun t₃ u₃ hz => WP.block_nil ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩
+  · rw [u₃.other _ (by decide), u₂.gpr, u₁.other _ (by decide), ht.r3, next_iter]
+  · rw [u₃.other _ (by decide), u₂.other _ (by decide), u₁.gpr, ht.r2, next_iter]
+  · rw [u₃.gpr, u₂.other _ (by decide), u₁.other _ (by decide), ht.r6, left_sub g hg]
+  · rw [u₃.rd, u₂.rd, u₁.rd, ht.rd]
+  · rw [u₃.wr, u₂.wr, u₁.wr, ht.wr]
+  · rw [u₃.sp, u₂.sp, u₁.sp, ht.sp]
+  · rw [u₃.mem, u₂.mem, u₁.mem]; exact ht.frame
+  · rw [u₃.mem, u₂.mem, u₁.mem]; exact ht.out
+  · show some (!t₃.z) = _
+    rw [hz, u₂.other _ (by decide), u₁.other _ (by decide), ht.r6, left_sub g hg, left_ne g hg]
+
+/-- Writing the output, from the state `s` with its pointers. -/
+theorem finish_ok {s : State} (r3 : s.gpr .r3 = scr s₀) (r2 : s.gpr .r2 = op s₀) (rd : s.rd = s₀.rd)
+    (wr : s.wr = s₀.wr) (sp : s.sp = s₀.sp) :
+    WP isa Impl.Argon2.Arm.finish s (FinInv s₀ s · 16 256) := by
+  refine WP.seq (wp_mov (op2_imm (by decide)) fun v u => WP.block_nil
+    (VG.WP.loop (M := isa) (Q := fun u => FinInv s₀ s u 16 256)
+      (fun (m : Nat) (u : State) => ∃ g < 16, m = 16 - g ∧ FinInv s₀ s u g (16 * g)) (fun m u ⟨g, hg, hm, hu⟩ => ?_)
+      16 v ⟨0, by decide, rfl, ?_⟩))
+  · refine (finishIter_ok hp hg hu).mono fun t ⟨ht, he⟩ => ?_
+    by_cases hz : g + 1 = 16
+    · simp only [hz, ne_eq, not_true_eq_false, decide_false] at he ht
+      exact .inl ⟨he, ht⟩
+    · simp only [hz, ne_eq, not_false_eq_true, decide_true] at he
+      exact .inr ⟨he, 16 - (g + 1), by omega_arith, g + 1, by omega_arith, rfl, ht⟩
+  · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, fun i hi => absurd hi (Nat.not_lt_zero _)⟩
+    · rw [u.other _ (by decide), r3]; exact (BitVec.add_zero _).symm
+    · rw [u.other _ (by decide), r2]; exact (BitVec.add_zero _).symm
+    · rw [u.gpr]; rfl
+    · rw [u.rd, rd]
+    · rw [u.wr, wr]
+    · rw [u.sp, sp]
+    · rw [u.mem]; exact Frame.refl _ _
 
 end
 
@@ -1443,14 +1598,14 @@ theorem correct {s₀ : State} (hp : Pre s₀) :
   refine WP.of_fp (show noFp Impl.Argon2.Arm.compress = true by lit_decide) ?_
   have fits := hp.scr_fits
   unfold Impl.Argon2.Arm.compress
-  refine WP.seq (prologue_ok hp fun s₁ h₁ => (init_ok hp h₁ 256 (Nat.le_refl _)).mono fun s₂ h₂ => ?_)
+  refine WP.seq ((init_all hp).mono fun s₂ h₂ => ?_)
   have S₂ : Scr (s₂.gpr .r3) s₂.wr := by
-    rw [h₂.regs _ (by decide) (by decide), h₂.wr]
+    rw [h₂.r3, h₂.wr]
     exact ⟨fits, fun o ho => hp.scr_wr rfl ho⟩
   refine WP.seq ((rounds_ok S₂).mono fun s₄ st₄ => ?_)
-  rw [h₂.regs _ (by decide) (by decide)] at st₄
+  rw [h₂.r3] at st₄
   have pf := st₄.frame
-  have r3₄ : s₄.gpr .r3 = scr s₀ := by rw [st₄.r3, h₂.regs _ (by decide) (by decide)]
+  have r3₄ : s₄.gpr .r3 = scr s₀ := by rw [st₄.r3, h₂.r3]
   have sv₄ : Spill.Saved s₄.mem (State.addr (scr s₀)) s₀.gpr spill :=
     h₂.saved.frame spill_slots pf fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -1464,22 +1619,25 @@ theorem correct {s₀ : State} (hp : Pre s₀) :
     rw [u₅.gpr]
     have := sv₄ (.r2, outOff) (by decide)
     rw [A_eq (by simp only [outOff]; omega_arith)]; exact this
-  have h₅ : FinInv s₀ s₄ s₅ 0 :=
-    ⟨by rw [u₅.other _ (by decide), r3₄], e₅, fun r _ _ h2 => u₅.other r h2,
-      by rw [u₅.rd, st₄.rd, h₂.rd], by rw [u₅.wr, st₄.wr, h₂.wr], by rw [u₅.sp, st₄.sp, h₂.sp],
-      by rw [u₅.mem]; exact Frame.refl _ _, fun i hi => absurd hi (Nat.not_lt_zero _)⟩
+  refine WP.seq ((finish_ok hp (by rw [u₅.other _ (by decide), r3₄]) e₅ (by rw [u₅.rd, st₄.rd, h₂.rd])
+    (by rw [u₅.wr, st₄.wr, h₂.wr]) (by rw [u₅.sp, st₄.sp, h₂.sp])).mono fun s₅' h₅ => ?_)
+  have m₅ : s₅.mem = s₄.mem := u₅.mem
+  have fr₅ := h₅.frame
+  have o₅ := h₅.out
+  rw [m₅] at fr₅ o₅
   unfold Impl.Argon2.Arm.epilogue
-  refine WP.block_append ((finish_ok hp h₅ 256 (Nat.le_refl _)).mono fun s₆ h₆ => ?_)
-  have sv₆ : Spill.Saved s₆.mem (State.addr (scr s₀)) s₀.gpr saved := fun p hpm =>
-    h₆.frame.readW (r := ⟨State.addr (scr s₀) + BitVec.ofNat 64 p.2, 4⟩) (Region.contains_self _ _) (by
+  refine wp_sub (op2_imm (by decide)) fun s₆ u₆ => ?_
+  have r3₆ : s₆.gpr .r3 = scr s₀ := by rw [u₆.gpr, h₅.r3]; exact iter_back _
+  have sv₆ : Spill.Saved s₅'.mem (State.addr (scr s₀)) s₀.gpr saved := fun p hpm =>
+    fr₅.readW (r := ⟨State.addr (scr s₀) + BitVec.ofNat 64 p.2, 4⟩) (Region.contains_self _ _) (by
       have := saved_slots.bound hpm
       simp only [List.mem_singleton, forall_eq]
       exact (hp.out_scr.sub_right (Offset.sub_base _ (by omega_arith))).symm) (by decide) |>.trans
       (sv₄ p (List.mem_append_left _ hpm))
   rw [← List.append_nil (List.map _ saved)]
-  refine Spill.restore_slots_ok saved_slots saved_restorable (g := s₀.gpr) (by rw [h₆.r3]; omega_arith)
-    (fun d h₁ h₂ => by rw [h₆.r3, h₆.rd, h₆.wr, ← A_eq (by omega_arith)]; exact hp.in_scr rfl (by omega_arith))
-    (by rw [h₆.r3]; exact sv₆) fun t ht ho hm hrd hwr hsp => WP.block_nil fun hfp =>
+  refine Spill.restore_slots_ok saved_slots saved_restorable (g := s₀.gpr) (by rw [r3₆]; omega_arith)
+    (fun d h₁ h₂ => by rw [r3₆, u₆.rd, u₆.wr, h₅.rd, h₅.wr, ← A_eq (by omega_arith)]; exact hp.in_scr rfl (by omega_arith))
+    (by rw [r3₆, u₆.mem]; exact sv₆) fun t ht ho hm hrd hwr hsp => WP.block_nil fun hfp =>
       ⟨Spill.restored_fp ht hfp (by decide), ?_⟩
   · -- The output.
     have R₂ : blk s₂.mem (scr s₀) 0 = ofWords (xy s₀) := words_zero h₂.low
@@ -1494,7 +1652,7 @@ theorem correct {s₀ : State} (hp : Pre s₀) :
           (fun i _ => by rw [Nat.zero_add]), xor_words]
       rfl
     have O : blk t.mem (op s₀) 0 = xorBlock (working s₄.mem (scr s₀)) (blk s₄.mem (scr s₀) 0) := by
-      rw [hm, words_zero h₆.out, working_eq,
+      rw [hm, u₆.mem, words_zero o₅, working_eq,
         blk_of_words (f := fun i => s₄.mem.readW (A (scr s₀) (1024 + 4 * i)) 32) (fun _ _ => rfl),
         blk_of_words (f := fun i => s₄.mem.readW (A (scr s₀) (4 * i)) 32)
           (fun i _ => by rw [Nat.zero_add]), xor_words]
@@ -1540,7 +1698,7 @@ theorem agree₀ {s₁ s₂ : State} (hpub : compressArm.pub s₁ s₂) :
 def P₀ (s₁ s₂ : State) : Prop := compressArm.pre s₁ ∧ compressArm.pre s₂ ∧ compressArm.pub s₁ s₂
 
 /-- After the initialization, from states related by `P₀`. -/
-def R₁ (s₁ s₂ : State) : Prop := ∃ σ₁ σ₂, P₀ σ₁ σ₂ ∧ InitInv σ₁ s₁ 256 ∧ InitInv σ₂ s₂ 256
+def R₁ (s₁ s₂ : State) : Prop := ∃ σ₁ σ₂, P₀ σ₁ σ₂ ∧ Inited σ₁ s₁ ∧ Inited σ₂ s₂
 
 /-- What the rounds keep: `r3`, the regions, and the word holding `out`. -/
 def Kept (u t : State) : Prop :=
@@ -1557,37 +1715,29 @@ def Loaded (u t : State) : Prop := t.gpr .r2 = u.mem.readW (A (u.gpr .r3) outOff
 def R₃ (s₁ s₂ : State) : Prop := ∃ u₁ u₂, R₂ u₁ u₂ ∧ Loaded u₁ s₁ ∧ Loaded u₂ s₂
 
 section
-variable {σ s : State} (hp : Pre σ) (h : InitInv σ s 256)
+variable {σ s : State} (hp : Pre σ) (h : Inited σ s)
 include hp h
 
-omit hp in
-theorem InitInv.r3 : s.gpr .r3 = scr σ := h.regs _ (by decide) (by decide)
-
-theorem InitInv.scr : Scr (s.gpr .r3) s.wr := by
+theorem Inited.scr : Scr (s.gpr .r3) s.wr := by
   rw [h.r3, h.wr]; exact ⟨hp.scr_fits, fun o ho => hp.scr_wr rfl ho⟩
 
-theorem InitInv.out : s.mem.readW (A (s.gpr .r3) outOff) 32 = op σ := by
+theorem Inited.out : s.mem.readW (A (s.gpr .r3) outOff) 32 = op σ := by
   have := h.saved (.r2, outOff) (by decide)
   rw [h.r3, A_eq (by have := hp.scr_fits; simp only [outOff]; omega_using [this])]; exact this
 
 end
 
-theorem init_all {σ : State} (hp : Pre σ) :
-    WP isa (.block (Impl.Argon2.Arm.prologue ++ (List.range 256).flatMap Impl.Argon2.Arm.initWord)) σ
-      (InitInv σ · 256) :=
-  prologue_ok hp fun _ h₁ => init_ok hp h₁ 256 (Nat.le_refl _)
-
 theorem compress_ct : ConstantTime isa compressArm.pre compressArm.pub Impl.Argon2.Arm.compress := by
   apply RelCT.constantTime (Q := fun _ _ => True)
   unfold Impl.Argon2.Arm.compress
   -- The prologue and the initialization: the pointers are public.
-  have h₁ : RelCT isa P₀ (.block (Impl.Argon2.Arm.prologue ++
-      (List.range 256).flatMap Impl.Argon2.Arm.initWord)) R₁ := by
-    have ct : RelCT isa P₀ (.block (Impl.Argon2.Arm.prologue ++
-        (List.range 256).flatMap Impl.Argon2.Arm.initWord)) fun _ _ => True :=
+  have h₁ : RelCT isa P₀ (.seq (.block (Impl.Argon2.Arm.prologue ++ ([.mov .r6 (.imm 16)] : List Instr)))
+      Impl.Argon2.Arm.init) R₁ := by
+    have ct : RelCT isa P₀ (.seq (.block (Impl.Argon2.Arm.prologue ++ ([.mov .r6 (.imm 16)] : List Instr)))
+        Impl.Argon2.Arm.init) fun _ _ => True :=
       RelCT.taint (A := taint) (VG.Arm.Taint.ofRegs [.r0, .r1, .r2, .r3]) (fun _ _ h => agree₀ h.2.2)
         (by taint_decide)
-    refine (ct.wpDep (F := fun σ s => InitInv σ s 256)
+    refine (ct.wpDep (F := Inited)
       fun s₁ s₂ h => ⟨init_all (pre_of _ h.1), init_all (pre_of _ h.2.1)⟩).mono (fun _ _ h => h) ?_
     rintro s₁ s₂ ⟨-, h⟩
     exact h
@@ -1598,7 +1748,7 @@ theorem compress_ct : ConstantTime isa compressArm.pre compressArm.pub Impl.Argo
       rintro s₁ s₂ ⟨σ₁, σ₂, ⟨q₁, q₂, pub⟩, i₁, i₂⟩
       have hp₁ := pre_of _ q₁; have hp₂ := pre_of _ q₂
       exact ⟨by rw [i₁.r3, i₂.r3]; exact pub.2.2.2, i₁.scr hp₁, i₂.scr hp₂⟩
-    have kept {σ u : State} (hp : Pre σ) (i : InitInv σ u 256) : WP isa Impl.Argon2.Arm.rounds u (Kept u) :=
+    have kept {σ u : State} (hp : Pre σ) (i : Inited σ u) : WP isa Impl.Argon2.Arm.rounds u (Kept u) :=
       (rounds_ok (i.scr hp)).mono fun t ht => ⟨ht.r3, ht.rd, ht.wr,
         outside_pass (by rw [i.r3]; exact hp.scr_fits) ht.frame (.inr ⟨by decide, by decide⟩)⟩
     refine (ct.wpDep (F := Kept) fun s₁ s₂ h => ?_).mono (fun _ _ h => h) ?_
@@ -1614,7 +1764,7 @@ theorem compress_ct : ConstantTime isa compressArm.pre compressArm.pub Impl.Argo
       exact VG.Arm.Taint.agree_ofRegs fun r hr => by
         simp only [List.mem_singleton] at hr; subst hr
         rw [k₁.1, k₂.1, i₁.r3, i₂.r3]; exact pub.2.2.2
-    have load {σ u t : State} (hp : Pre σ) (i : InitInv σ u 256) (k : Kept u t) :
+    have load {σ u t : State} (hp : Pre σ) (i : Inited σ u) (k : Kept u t) :
         WP isa (.block [.ldr .r2 .r3 outOff]) t (Loaded t) :=
       wp_ldr (by decide) rfl (by
         rw [k.2.1, k.2.2.1, k.1, i.r3, i.rd, i.wr]; exact hp.in_scr rfl (by decide))
@@ -1625,7 +1775,7 @@ theorem compress_ct : ConstantTime isa compressArm.pre compressArm.pub Impl.Argo
     · rintro s₁ s₂ ⟨-, h⟩
       exact h
   -- The output and the epilogue: `out` and `scratch` are public.
-  have h₄ : RelCT isa R₃ (.block Impl.Argon2.Arm.epilogue) fun _ _ => True := by
+  have h₄ : RelCT isa R₃ (.seq Impl.Argon2.Arm.finish (.block Impl.Argon2.Arm.epilogue)) fun _ _ => True := by
     refine RelCT.taint (A := taint) (VG.Arm.Taint.ofRegs [.r2, .r3]) (fun s₁ s₂ h => ?_) (by taint_decide)
     obtain ⟨t₁, t₂, ⟨u₁, u₂, ⟨σ₁, σ₂, ⟨q₁, q₂, pub⟩, i₁, i₂⟩, k₁, k₂⟩, l₁, l₂⟩ := h
     have hp₁ := pre_of _ q₁; have hp₂ := pre_of _ q₂
