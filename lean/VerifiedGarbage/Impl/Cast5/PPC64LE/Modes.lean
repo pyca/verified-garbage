@@ -7,18 +7,21 @@ public import VerifiedGarbage.Impl.Cast5.PPC64LE
 /-!
 # CAST5's modes on PPC64LE
 
-`dirCore up n`: ECB's block function (`crypt`), inlined, as a core for the
-modes (`Impl/Modes/PPC64LE/Seq.lean`), encrypting (`up`) or decrypting the
-block in its buffer in place with `n` rounds. The buffer is slot 0 of the
-scratch buffer, so its address is `sb` (`r5`), which the block function
-keeps, as it keeps `r3` (the schedule), `r31` and `r6`/`r7`. Of the modes'
-state, it writes `r29` and `r30`, which the core keeps in `r6` and `r7`
-meanwhile, rather than in memory, so they stay public; our caller's
-`r14`–`r28`, which it writes too, are saved in slots 1 to 15. Each block,
-the core forms the table's address (`adrSym`, which writes the link
-register, which the mode saved), 255, zero and the count of rounds in the
-registers the block function reads them from. 16 slots, the modes' 6 after
-them: 22 in all (`[u64; 22]`).
+`dirCore up n`: ECB's block function (`crypt`) as a core for the modes
+(`Impl/Modes/PPC64LE/Seq.lean`), encrypting (`up`) or decrypting the block
+in its buffer in place with `n` rounds. Every mode calls it as one internal
+function per direction, `vg_cast5_modes_encrypt` and
+`vg_cast5_modes_decrypt` (`cryptBody`), with the schedule in `r3`, the
+number of rounds in `r4`, the scratch buffer in `sb` (`r5`) and the table's
+address in `r8`, which each block the core forms (`adrSym`, which writes the
+link register, which the mode saved).
+
+The buffer is slot 0 of the scratch buffer, so its address is `sb`, which
+the block function keeps, as it keeps `r3`, `r31` and `r6`/`r7`. Of the
+modes' state, it writes `r29` and `r30`, which `cryptBody` keeps in `r6` and
+`r7` meanwhile, rather than in memory, so they stay public; our caller's
+`r14`–`r28`, which it writes too, are saved in slots 1 to 15. 16 slots, the
+modes' 6 after them: 22 in all (`[u64; 22]`).
 
 The functions take the number of rounds as their second argument, which the
 modes' code does not: `modeFn m` moves `rounds` to `r10` and the others
@@ -40,15 +43,26 @@ def modeSaved : List (Reg × Nat) :=
   [.r14, .r15, .r16, .r17, .r18, .r19, .r20, .r21, .r22, .r23, .r24, .r25, .r26, .r27, .r28].zipIdx.map
     fun (r, i) => (r, 8 * (i + 1))
 
-/-- The block in slot 0 encrypted (`up`) or decrypted with `n` rounds:
-`r29`, `r30` to `r6`, `r7`, our caller's registers saved, the table's
-address, 255, zero and `n` set, the block function, and the registers
-back. -/
-def modeCrypt (up : Bool) (n : Nat) : Prog isa :=
+/-- The register the core passes the table's address in. -/
+def tblArg : Reg := .r8
+
+/-- The internal function that every mode calls for a block in the direction
+`up`: the block in slot 0 encrypted or decrypted with `rnd` rounds: `r29`,
+`r30` to `r6`, `r7`, our caller's registers saved, the table's address, 255
+and zero set, the block function, and the registers back. It calls nothing
+and forms no address, so the link register keeps the return address. -/
+def cryptBody (up : Bool) : Prog isa :=
   .seq (.block (([mov .r6 .r29, mov .r7 .r30] : List Instr) ++ modeSaved.map (fun (r, d) => .store .d r sb d) ++
-      ([.adrSym tbl s1234Sym, .li c255 255, .li zero 0, .li rnd n] : List Instr)))
+      ([mov tbl tblArg, .li c255 255, .li zero 0] : List Instr)))
     (.seq (crypt up sb)
       (.block (modeSaved.map (fun (r, d) => .load .d r sb d) ++ ([mov .r29 .r6, mov .r30 .r7] : List Instr))))
+
+/-- The internal function's name. -/
+def cryptName (up : Bool) : String := if up then "vg_cast5_modes_encrypt" else "vg_cast5_modes_decrypt"
+
+/-- The block in slot 0 encrypted (`up`) or decrypted with `n` rounds. -/
+def modeCrypt (up : Bool) (n : Nat) : Prog isa :=
+  .seq (.block [.adrSym tblArg s1234Sym, .li rnd n]) (.call (cryptName up) (cryptBody up))
 
 /-- CAST5's core for the modes, encrypting (`up`) or decrypting with `n` rounds. -/
 def dirCore (up : Bool) (n : Nat) : Modes.PPC64LE.Core where
