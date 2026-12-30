@@ -49,7 +49,7 @@ def dstOff (odd : Bool) : Nat := if odd then 40 else 32
 vector register. -/
 def fusedCore : Prog isa :=
   .seq (.block (fusedXor ++ [.xop (.movq .xmm0 .rdi), .mov32 .rdi (.mem (at_ .rsi (slotOff 7)))])) <|
-  .seq rounds <|
+  .seq (rounds 4) <|
   .block ([.store32 (at_ .rsi (slotOff 7)) .rdi, .movqR .rdi .xmm0] ++
     (List.range 16).flatMap fusedFinishWord)
 

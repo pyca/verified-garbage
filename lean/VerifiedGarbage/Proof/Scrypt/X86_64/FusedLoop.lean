@@ -633,7 +633,7 @@ theorem core_ok {p d src : Addr} {v x : Vector Word 16} {s : State} (h : Words p
     ⟨wa.regs, wa.slots, wa.rsi⟩
   refine WP.mono (WP.xKeep (x := .xmm0) (by decide) (wa'.enter (by exact wra ▸ hs)))
     fun e ⟨⟨re, me, rde, wre, spe⟩, xe⟩ => ?_
-  refine WP.seq (WP.mono (WP.xKeep (x := .xmm0) (by decide) (rounds_ok re (by rw [wre]; exact wra ▸ hs)))
+  refine WP.seq (WP.mono (WP.xKeep (x := .xmm0) (by decide) (rounds_ok re (by rw [wre]; exact wra ▸ hs) 4))
     fun b ⟨hr, xb⟩ => ?_)
   have sep : (bR d).Disjoint (slotR p) := hd.sub_right (Region.sub_prefix (by decide))
   have hxe : e.xmm .xmm0 = (0 : BitVec 64) ++ d := by
