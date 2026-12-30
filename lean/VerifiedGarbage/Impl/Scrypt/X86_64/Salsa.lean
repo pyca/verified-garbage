@@ -14,7 +14,7 @@ word `k` at `4 (k - 12)`, and `eax` is the temporary of every line
 `x[i] ^= R(x[j] + x[k], n)` (a rotation left by `n` is a rotation right by
 `32 - n`). A word in a slot is read as a memory operand; a line whose
 destination is in a slot xors the slot into `eax` and stores it back. The four
-double rounds are fully unrolled.
+double rounds are a loop, whose count is in `xmm1`.
 
 Outside the rounds `rdi` is a pointer, so word 7 lives in a slot too, at 16
 (`slotOff`): the words in registers there are those with `inReg`.
@@ -70,10 +70,14 @@ def lines : List (Nat × Nat × Nat × Nat) := [
 
 def doubleRound : Prog isa := .block (lines.flatMap fun (i, j, k, n) => line i j k n)
 
-/-- `n` double rounds. -/
-def rounds : Nat → Prog isa
-  | 0 => .block []
-  | n + 1 => .seq (rounds n) doubleRound
+/-- One double round fewer to go: the count is in `xmm1`. -/
+def countDown : List Instr :=
+  [.movqR .rax .xmm1, .alu .sub .rax (.imm 1), .xop (.movq .xmm1 .rax)]
+
+/-- The four double rounds. -/
+def rounds : Prog isa :=
+  .seq (.block [.mov32 .rax (.imm 4), .xop (.movq .xmm1 .rax)])
+    (.loop (.seq doubleRound (.block countDown)) .ne)
 
 /-- Load word `k` of `b` (`rdi`) into its register, or copy it to its slot. -/
 def loadWord (k : Nat) : List Instr :=

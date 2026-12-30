@@ -541,7 +541,7 @@ theorem body_ok {s₀ : State} (hp : Pre s₀) {k : Nat} (hk : k<rr s₀) {s : S
  have we : InRegions s.wr (yE s₀ k) 64 := by
   rw [h.wr,hp.wr]
   exact ⟨yR s₀,by simp,in_y hp (by omega_using [hk])⟩
- refine WP.seq (WP.mono (Packed.half_ok h.words (by rw [h.rbx]; exact plus_zero _) ie h.rdx we) fun a ha => ?_)
+ refine WP.seq (WP.mono (Packed.half_ok h.words (by rw [h.rbx]; exact plus_zero _) ie h.rdx (by decide) we) fun a ha => ?_)
  obtain ⟨wa,ma,fa,ga,ra,wra⟩ := ha
  have ba : Spec.Scrypt.bytesAt a.mem (yE s₀ k) 64 = Spec.Scrypt.salsa
    (Spec.Pbkdf2.xorBytes (Spec.Scrypt.bytesAt s.mem (xP s₀ k) 64) (Spec.Scrypt.bytesAt s.mem (bB s₀ k) 64)) :=
@@ -556,8 +556,8 @@ theorem body_ok {s₀ : State} (hp : Pre s₀) {k : Nat} (hk : k<rr s₀) {s : S
   rw [wra,h.wr,hp.wr]
   exact ⟨yR s₀,by simp,in_y hp (by omega_using [hk])⟩
  have wa' : Holds (memWords a.mem (yE s₀ k)) a := by rw [ma]; exact wa
- refine WP.seq (WP.mono (Packed.half_ok wa' (by rw [ga,h.rbx]; exact baddr) io
-  (by rw [ga,h.r12]) wo) fun b hb => ?_)
+ refine WP.seq (WP.mono (Packed.half_ok wa' (by rw [ga _ (by decide),h.rbx]; exact baddr) io
+  (by rw [ga _ (by decide),h.r12]) (by decide) wo) fun b hb => ?_)
  obtain ⟨wb,mb,fb,gb,rb,wrb⟩ := hb
  have bb : Spec.Scrypt.bytesAt b.mem (yO s₀ k) 64 = Spec.Scrypt.salsa
    (Spec.Pbkdf2.xorBytes (Spec.Scrypt.bytesAt a.mem (yE s₀ k) 64) (Spec.Scrypt.bytesAt a.mem src 64)) :=
@@ -585,16 +585,16 @@ theorem body_ok {s₀ : State} (hp : Pre s₀) {k : Nat} (hk : k<rr s₀) {s : S
     show (1 : BitVec 64).toNat=1 from rfl]
   omega_using [hk, this]
  have zf := ht.zf
- rw [gb,ga,h.r14] at zf
+ rw [gb _ (by decide),ga _ (by decide),h.r14] at zf
  refine ⟨⟨⟨by omega_using [hk],ht.rd.trans (rb.trans (ra.trans h.rd)),ht.wr.trans (wrb.trans (wra.trans h.wr)),
   ?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩,?_⟩,zf⟩
- · rw [ht.keep _ (by decide) (by decide) (by decide) (by decide) (by decide),gb,ga]; exact h.rsp
- · rw [ht.rbx,gb,ga,h.rbx,nextb]
- · rw [ht.rdx,gb,ga,h.rdx,nexte]
- · rw [ht.r12,gb,ga,h.r12,nexto]
- · rw [ht.keep _ (by decide) (by decide) (by decide) (by decide) (by decide),gb,ga]; exact h.r13
- · rw [ht.r14,gb,ga,h.r14,nextc]
- · rw [ht.r15,gb,ga,h.r12]; rfl
+ · rw [ht.keep _ (by decide) (by decide) (by decide) (by decide) (by decide),gb _ (by decide),ga _ (by decide)]; exact h.rsp
+ · rw [ht.rbx,gb _ (by decide),ga _ (by decide),h.rbx,nextb]
+ · rw [ht.rdx,gb _ (by decide),ga _ (by decide),h.rdx,nexte]
+ · rw [ht.r12,gb _ (by decide),ga _ (by decide),h.r12,nexto]
+ · rw [ht.keep _ (by decide) (by decide) (by decide) (by decide) (by decide),gb _ (by decide),ga _ (by decide)]; exact h.r13
+ · rw [ht.r14,gb _ (by decide),ga _ (by decide),h.r14,nextc]
+ · rw [ht.r15,gb _ (by decide),ga _ (by decide),h.r12]; rfl
  · rw [ht.mem]; exact ff
  · rw [ht.mem]; exact saved
  · rw [ht.mem]; exact done

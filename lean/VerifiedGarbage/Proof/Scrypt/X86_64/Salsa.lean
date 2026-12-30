@@ -19,6 +19,8 @@ meta import VerifiedGarbage.Proof.Framework.Offset
 meta import VerifiedGarbage.Proof.Framework.Contract
 meta import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.Framework.X86_64.Reduce
+import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
+import VerifiedGarbage.Proof.Framework.X86_64.XmmKeep
 
 /-!
 # The Salsa20/8 Core on x86-64: the rounds
@@ -356,11 +358,63 @@ theorem doubleRound_ok {p : Addr} {v : Vector Word 16} {s₀ s : State} (h : RI 
   rw [doubleRound_eq]
   exact lines_ok hw lines (by decide) v s h
 
-theorem rounds_ok {p : Addr} {v : Vector Word 16} {s₀ : State} (h : RI p v s₀ s₀)
-    (hw : scR p ∈ s₀.wr) :
-    ∀ n, WP isa (rounds n) s₀ (RI p (Nat.repeat Spec.Scrypt.doubleRound n v) s₀)
-  | 0 => WP.block_nil h
-  | n + 1 => WP.seq (WP.mono (rounds_ok h hw n) fun _ h' => doubleRound_ok h' hw)
+/-- Before double round `k`: `RI`, and the count of those left in `xmm1`. -/
+def Counted (p : Addr) (v : Vector Word 16) (s₀ : State) (k : Nat) (s : State) : Prop :=
+  RI p (Nat.repeat Spec.Scrypt.doubleRound k v) s₀ s ∧ (s.xmm .xmm1).extractLsb' 0 64 = BitVec.ofNat 64 (4 - k)
+
+theorem low_movq (x : BitVec 64) : ((0 : BitVec 64) ++ x : BitVec 128).extractLsb' 0 64 = x :=
+  BitVec.extractLsb'_append_eq_right
+
+theorem Counted.start {p : Addr} {v : Vector Word 16} {s₀ : State} (h : RI p v s₀ s₀) :
+    WP isa (.block [.mov32 .rax (.imm 4), .xop (.movq .xmm1 .rax)]) s₀ (Counted p v s₀ 0) := by
+  refine wp_cons (mov32_upd (d := .rax) (x := 4) rfl) fun s u => ?_
+  have h₁ := h.upd_rax u
+  refine WP.block_cons_iff.mpr ⟨_, rfl, WP.block_nil ⟨⟨h₁.regs, h₁.slots, h₁.frame, h₁.rd, h₁.wr, h₁.rsi, h₁.rsp⟩, ?_⟩⟩
+  exact (low_movq _).trans u.gpr
+
+theorem Counted.step {p : Addr} {v : Vector Word 16} {s₀ s : State} {k : Nat} (hk : k < 4)
+    (h : Counted p v s₀ k s) (hw : scR p ∈ s₀.wr) :
+    WP isa (.seq doubleRound (.block countDown)) s fun t => Counted p v s₀ (k + 1) t ∧
+      t.zf = some (BitVec.ofNat 64 (4 - (k + 1)) == 0) := by
+  refine WP.seq (WP.mono (WP.xKeep (x := .xmm1) (by decide) (doubleRound_ok h.1 hw)) fun a ⟨ha, xa⟩ => ?_)
+  have next : BitVec.ofNat 64 (4 - k) - 1 = BitVec.ofNat 64 (4 - (k + 1)) := by
+    match k, hk with
+    | 0, _ | 1, _ | 2, _ | 3, _ => rfl
+  have ca : (a.xmm .xmm1).extractLsb' 0 64 = BitVec.ofNat 64 (4 - k) := by rw [xa]; exact h.2
+  refine wp_cons (P := fun b => Upd .rax (BitVec.ofNat 64 (4 - k)) a b)
+    ⟨_, rfl, RegUpd.gpr_setReg_self _ _ _ |>.trans ca, fun r hr => RegUpd.gpr_setReg_of_ne _ _ hr, rfl, rfl, rfl⟩
+    fun b ub => ?_
+  refine wp_cons (P := fun c => Upd .rax (BitVec.ofNat 64 (4 - (k + 1))) b c ∧
+      c.zf = some (BitVec.ofNat 64 (4 - (k + 1)) == 0))
+    ⟨_, rfl, ⟨(RegUpd.gpr_setReg_self _ _ _).trans ?_, fun r hr => RegUpd.gpr_setReg_of_ne _ _ hr, rfl, rfl, rfl⟩, ?_⟩
+    fun c ⟨uc, zc⟩ => ?_
+  · show b.gpr .rax - 1 = _
+    rw [ub.gpr, next]
+  · show some (b.gpr .rax - 1 == 0) = _
+    rw [ub.gpr, next]
+  have hc := (ha.upd_rax ub).upd_rax uc
+  refine WP.block_cons_iff.mpr ⟨_, rfl, WP.block_nil
+    ⟨⟨⟨hc.regs, hc.slots, hc.frame, hc.rd, hc.wr, hc.rsi, hc.rsp⟩, ?_⟩, zc⟩⟩
+  exact (low_movq _).trans uc.gpr
+
+theorem rounds_ok {p : Addr} {v : Vector Word 16} {s₀ : State} (h : RI p v s₀ s₀) (hw : scR p ∈ s₀.wr) :
+    WP isa rounds s₀ (RI p (Nat.repeat Spec.Scrypt.doubleRound 4 v) s₀) := by
+  refine WP.seq (WP.mono (Counted.start h) fun s hs => ?_)
+  refine WP.loop (M := isa) (fun rem t => ∃ k, k < 4 ∧ rem = 4 - k ∧ Counted p v s₀ k t) ?_ 4 s
+    ⟨0, by decide, rfl, hs⟩
+  intro rem t ⟨k, hk, hrem, ht⟩
+  refine WP.mono (ht.step hk hw) fun u ⟨hu, hz⟩ => ?_
+  by_cases he : k + 1 = 4
+  · left
+    rw [he] at hu hz
+    exact ⟨by simp only [eval, hz]; rfl, hu.1⟩
+  · right
+    have hn : (BitVec.ofNat 64 (4 - (k + 1)) == 0) = false := by
+      have h3 : k < 3 := by omega_using [hk, he]
+      match k, h3 with
+      | 0, _ | 1, _ | 2, _ => rfl
+    exact ⟨by simp only [eval, hz, hn]; rfl, 4 - (k + 1), by omega_using [hk, hrem], k + 1,
+      by omega_using [hk, he], rfl, hu⟩
 
 end VG.Proof.Scrypt.X86_64
 
