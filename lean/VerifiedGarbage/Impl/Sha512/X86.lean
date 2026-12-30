@@ -156,19 +156,22 @@ def bigSig (acc L : XReg) (r₁ r₂ r₃ l₁ l₂ l₃ : BitVec 8) : List Inst
 
 /-! ## Rounds -/
 
+/-- The low half of `k` into `Y` and the high half into `H`. -/
+def constW (H : XReg) (k : BitVec 64) : List Instr :=
+  [.mov .eax (.imm (lo k)), .xop (.movd Y .eax), .mov .eax (.imm (hi k)), .xop (.movd H .eax)]
+
 /-- A round with the working variables `a`, `b`, `d`, `e`, `f`, `g`, `h` at
-`[esi + a]`, …, the message word at `[esi + w]` and the constant `k`; `a`,
-`e` and `b ⊕ c` in `A`, `E` and `BC`. It computes
-`U = h + Kₜ + Wₜ + Ch(e, f, g)` in `T` (`Kₜ` and `Wₜ` through `NE`, `Ch`
-through `AB`) and `d + U` in `NE`, then `Σ₁(e)`, so
+`[esi + a]`, …, the message word at `[esi + w]` and the halves of the
+constant `Kₜ` in `Y` and `NE` (`constW`); `a`, `e` and `b ⊕ c` in `A`, `E`
+and `BC`. It computes `U = h + Kₜ + Wₜ + Ch(e, f, g)` in `T` (`Wₜ` through
+`NE`, `Ch` through `AB`) and `d + U` in `NE`, then `Σ₁(e)`, so
 that `T₁ = U + Σ₁(e)` in `T` and the next `e = d + T₁` in `NE` are one
 addition each after it; then `a ⊕ b` in `AB` and the next
 `a = T₁ + Maj(a, b, c) + Σ₀(a)` in `T`. It stores `e` and `a` into their
 slots before shifting their registers (no load of the round reads those
 slots), and leaves `A`, `E` and `BC` clobbered. -/
-def roundW (a b d e f g h w : Nat) (k : BitVec 64) (A E BC T NE AB : XReg) : List Instr :=
-  [ldq T .esi h, .mov .eax (.imm (lo k)), .xop (.movd Y .eax), .mov .eax (.imm (hi k)),
-   .xop (.movd NE .eax), xb .punpckldq Y NE, xb .paddq T Y, ldq NE .esi w, xb .paddq T NE,
+def roundW (a b d e f g h w : Nat) (A E BC T NE AB : XReg) : List Instr :=
+  [ldq T .esi h, xb .punpckldq Y NE, xb .paddq T Y, ldq NE .esi w, xb .paddq T NE,
    -- Ch(e, f, g) = ((f ⊕ g) ∧ e) ⊕ g
    ldq AB .esi f, ldq X .esi g, xb .pxor AB X, xb .pand AB E, xb .pxor AB X, xb .paddq T AB,
    stq .esi e E, ldq NE .esi d, xb .paddq NE T] ++
@@ -182,9 +185,9 @@ def roundW (a b d e f g h w : Nat) (k : BitVec 64) (A E BC T NE AB : XReg) : Lis
   bigSig BC A 28 6 5 25 5 6 ++
   [xb .paddq T BC]
 
-/-- Round `t`. -/
+/-- Round `t`, after its constant. -/
 def round (t : Nat) : List Instr :=
-  roundW (vOff t 0) (vOff t 1) (vOff t 3) (vOff t 4) (vOff t 5) (vOff t 6) (vOff t 7) (wOff t) (K t)
+  roundW (vOff t 0) (vOff t 1) (vOff t 3) (vOff t 4) (vOff t 5) (vOff t 6) (vOff t 7) (wOff t)
     (xr t 0) (xr t 1) (xr t 2) (xr t 3) (xr t 4) (xr t 5)
 
 /-- `(Wₜ, Wₜ₊₁)`, `Wᵢ = σ₁(Wᵢ₋₂) + Wᵢ₋₇ + σ₀(Wᵢ₋₁₅) + Wᵢ₋₁₆`, for even
@@ -206,13 +209,30 @@ def schedule (t : Nat) : List Instr :=
   scheduleW (wOff (t + 14)) (wOff (t + 9)) (wOff (t + 1)) (wOff t) (xr t 3) (xr t 4) ++
     if t % 16 = 0 then [stq .esi mirOff X] else []
 
-/-- Round `t`, after computing `(Wₜ, Wₜ₊₁)` if `t ≥ 16` is even. -/
-def step (t : Nat) : List Instr := if t < 16 ∨ t % 2 = 1 then round t else schedule t ++ round t
+/-- Select round `t`'s constant in group `ecx`, one of `g, …, g + n`. -/
+def selectK (t g : Nat) : Nat → Prog isa
+  | 0 => .block (constW (xr t 4) (K (16 * g + t)))
+  | n + 1 => .seq (.block [.alu .cmp .ecx (.imm (BitVec.ofNat 32 g))])
+      (.ite .e (.block (constW (xr t 4) (K (16 * g + t)))) (selectK t (g + 1) n))
 
-/-- Rounds `0 … n-1`. -/
-def rounds : Nat → Prog isa
-  | 0 => .block []
-  | n + 1 => .seq (rounds n) (.block (step n))
+/-- Before round `t` of a group, for even `t`, make the words of rounds `t`
+and `t + 1`, except in group 0, whose words are the block's. -/
+def selectW (t : Nat) : Prog isa :=
+  if t % 2 = 0 then
+    .seq (.block [.alu .test .ecx (.reg .ecx)]) (.ite .e (.block []) (.block (schedule (16 + t))))
+  else .block []
+
+/-- Round `t` of every group: the offsets and registers repeat after 16 rounds. -/
+def step (t : Nat) : Prog isa := .seq (selectW t) (.seq (selectK t 0 4) (.block (round t)))
+
+/-- The remaining rounds of a group followed by its counter update. -/
+def groupRounds (t : Nat) : Nat → Prog isa
+  | 0 => .block [.alu .add .ecx (.imm 1), .alu .cmp .ecx (.imm 5)]
+  | n + 1 => .seq (step t) (groupRounds (t + 1) n)
+
+/-- The 80 rounds, in five groups of 16. -/
+def rounds : Prog isa :=
+  .seq (.block [.mov .ecx (.imm 0)]) (.loop (groupRounds 0 16) .ne)
 
 /-! ## One block -/
 
@@ -249,7 +269,7 @@ def advance : List Instr :=
 
 /-- One block. -/
 def body : Prog isa :=
-  .seq (.block (load ++ loadWs ++ enter)) (.seq (rounds 80) (.block (exit ++ update ++ advance)))
+  .seq (.block (load ++ loadWs ++ enter)) (.seq rounds (.block (exit ++ update ++ advance)))
 
 /-! ## The function -/
 
