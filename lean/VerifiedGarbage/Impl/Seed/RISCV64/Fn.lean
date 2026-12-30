@@ -28,18 +28,18 @@ open VG.Impl.Scrub.RISCV64 (scrubAll scrubSel)
 
 /-- `Spec.Seed.expandKeyApi`'s function as emitted. -/
 def expandKey : Prog isa :=
-  scrubSel 0 [(1040, [(129, 1)])]
-    (Impl.StackScratch.RISCV64.withStackScratchWiped 1040 .a2 129 Impl.Seed.RISCV64.expandKey)
+  framed (scrubSel 0 [(1040, [(129, 1)])]
+    (Impl.StackScratch.RISCV64.withStackScratchWiped 1040 .a2 129 Impl.Seed.RISCV64.expandKey))
 
 /-- `Spec.Seed.ecbEncryptApi`'s function as emitted. -/
 def ecbEncrypt : Prog isa :=
-  scrubSel 0 [(1040, [(129, 1)])]
-    (Impl.StackScratch.RISCV64.withStackScratchWiped 1040 .a3 129 (Impl.Seed.RISCV64.ecb .encrypt))
+  framed (scrubSel 0 [(1040, [(129, 1)])]
+    (Impl.StackScratch.RISCV64.withStackScratchWiped 1040 .a3 129 (Impl.Seed.RISCV64.ecb .encrypt)))
 
 /-- `Spec.Seed.ecbDecryptApi`'s function as emitted. -/
 def ecbDecrypt : Prog isa :=
-  scrubSel 0 [(1040, [(129, 1)])]
-    (Impl.StackScratch.RISCV64.withStackScratchWiped 1040 .a3 129 (Impl.Seed.RISCV64.ecb .decrypt))
+  framed (scrubSel 0 [(1040, [(129, 1)])]
+    (Impl.StackScratch.RISCV64.withStackScratchWiped 1040 .a3 129 (Impl.Seed.RISCV64.ecb .decrypt)))
 
 /-- `Spec.Seed.cbcEncryptChainedApi`'s function as emitted. -/
 def cbcEncryptChained : Prog isa :=

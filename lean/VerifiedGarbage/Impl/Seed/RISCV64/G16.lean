@@ -32,12 +32,11 @@ split between the two (`mixLo`, `mixHi`), which also drops the bits either
 shift brings in from the other half. RV64I builds 64-bit constants in
 several instructions, so the masks are built once in slots 104–116 of the
 scratch buffer (`gKs`, by the functions' setup) and loaded into registers
-where they are used, since the S-box overwrites every free register. They
-are read through `a3`, which points to slot 104 (`kb`), so that `g16`'s
-memory is the slots it writes (0–47, through `a5`) and the masks it only
-reads. Only bitwise instructions and shifts by constants touch the data:
+where they are used, since the S-box overwrites every free register. Only bitwise instructions and shifts by constants touch the data:
 no address and no branch depends on it. `g16` writes the S-box's registers
-(`q 0 … q 7`, `t0`–`t6`, `a6`, `a7`, `s8`–`s11`), and nothing else.
+(`q 0 … q 7`, `t0`–`t6`, `a6`, `a7`, `s8`–`s11`), and nothing else. It is an
+internal function (`g16Call`), one copy for ECB, the modes and the key
+expansion, whose callers keep nothing in `t0`–`t6` and save `ra`.
 -/
 
 @[expose] public section
@@ -78,18 +77,15 @@ def laneMask1 : BitVec 64 := 0xFF00FF00FF00FF00
 def orthoMasks : List (Nat × BitVec 64) :=
   [(4, 0x5555555555555555), (5, 0x3333333333333333), (6, 0x0F0F0F0F0F0F0F0F)]
 
-/-- The masks' first slot, and the register pointing to it. -/
+/-- The masks' first slot. -/
 def kSlot : Nat := 104
-def kb : Reg := .a3
 
-/-- The masks' words from `kb`: `ortho`'s (`m k` in `k - 4`), the lane
-masks, and the mixing's (`mixK + j`). -/
-def lane0K : Nat := 3
-def lane1K : Nat := 4
-def mixK : Nat := 5
-
-/-- `d :=` mask word `j`. -/
-def ldK (d : Reg) (j : Nat) : Instr := .load .d d kb (8 * j)
+/-- The masks' slots: `ortho`'s (`m k` in `orthoK k`), the lane masks', and the
+mixing's (from `mixK`). -/
+def orthoK (k : Nat) : Nat := kSlot + (k - 4)
+def lane0K : Nat := kSlot + 3
+def lane1K : Nat := kSlot + 4
+def mixK : Nat := kSlot + 5
 
 /-! ## Registers -/
 
@@ -119,17 +115,17 @@ def mixMasks : List (Reg × BitVec 64) :=
      (mixHi (k + 1), both (mixMask (k + 1) &&& ~~~loBits (k + 1)))]) ++
   [(cstR, gConst)]
 
-/-- Every mask and its word from `kb`. -/
+/-- Every mask and its slot. -/
 def gKs : List (Nat × BitVec 64) :=
-  orthoMasks.map (fun (k, v) => (k - 4, v)) ++ [(lane0K, laneMask0), (lane1K, laneMask1)] ++
+  orthoMasks.map (fun (k, v) => (orthoK k, v)) ++ [(lane0K, laneMask0), (lane1K, laneMask1)] ++
   (List.range mixMasks.length).map fun j => (mixK + j, (mixMasks.getD j (mix0, 0)).2)
 
 /-- Load `ortho`'s masks into `m 4`, `m 5`, `m 6`. -/
-def loadOrtho : List Instr := orthoMasks.map fun (k, _) => ldK (m k) (k - 4)
+def loadOrtho : List Instr := orthoMasks.map fun (k, _) => ldS (m k) (orthoK k)
 
 /-- Load the mixing's masks and constant into their registers. -/
 def loadMix : List Instr :=
-  (List.range mixMasks.length).map fun j => ldK (mixMasks.getD j (mix0, 0)).1 (mixK + j)
+  (List.range mixMasks.length).map fun j => ldS (mixMasks.getD j (mix0, 0)).1 (mixK + j)
 
 /-! ## The layers -/
 
@@ -168,7 +164,7 @@ def pWord (j : Nat) : List Instr :=
   | i :: is => pTerm j i true ++ is.flatMap fun i => pTerm j i false
 
 def pLayer : List Instr :=
-  copyQ ++ [ldK lane0 lane0K, ldK lane1 lane1K] ++ (List.range 8).flatMap pWord
+  copyQ ++ [ldS lane0 lane0K, ldS lane1 lane1K] ++ (List.range 8).flatMap pWord
 
 /-- `G`'s mixing of the S-box outputs in `x`, both 32-bit halves at once,
 plus `gConst`, stored to `tSlot i` (`t0` and `t1` are clobbered). -/
@@ -185,9 +181,12 @@ def g16In : List Instr :=
 
 /-- From the S-box's output to the words of `G`. -/
 def g16Out : List Instr :=
-  pLayer ++ loadOrtho ++ ortho ++ loadMix ++ (List.range 8).flatMap fun i => mixWord (q i) i
+  (pLayer ++ loadOrtho ++ ortho ++ loadMix) ++ (List.range 8).flatMap fun i => mixWord (q i) i
 
 /-- `G` of the sixteen words in `tSlot 0 … tSlot 7`, in place. -/
 def g16 : List Instr := g16In ++ sboxCode ++ g16Out
+
+/-- A call of `g16`. -/
+def g16Call : Prog isa := .call "vg_seed_g16" (.block g16)
 
 end VG.Impl.Seed.RISCV64

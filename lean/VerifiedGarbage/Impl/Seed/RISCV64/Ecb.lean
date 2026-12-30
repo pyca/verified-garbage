@@ -16,8 +16,8 @@ holds `g16`'s slots, the blocks' state as four arrays of sixteen 32-bit
 words, one per word of the block (`L0`, `L1`, `R0`, `R1`:
 `arrSlot 0 … arrSlot 3`), the intermediate arrays `a`, `c` and `d` of the
 round function, the masks of `g16`'s linear layers (from slot `kSlot`,
-built once by `buildMasks`, and pointed to by `a3`), and the callee-saved
-registers `s0`–`s11`, which `g16` uses.
+built once by `buildMasks`), the callee-saved registers `s1`–`s11`, which
+`g16` uses, and `ra`, which its calls (`g16Call`) write.
 
 * A batch copies its blocks' big-endian words, a byte at a time (the
   contract states no alignment for the data), into the arrays, and back the
@@ -33,8 +33,8 @@ registers `s0`–`s11`, which `g16` uses.
 * Encryption steps through the round keys from the first, decryption from
   the last (`keyStart`); the key pointer is moved back after the sixteen
   rounds.
-* The key pointer (`a0`), the data pointer (`a1`), the blocks left (`a2`),
-  the masks' pointer (`a3`) and the rounds left (`a4`) stay in registers that
+* The key pointer (`a0`), the data pointer (`a1`), the blocks left (`a2`)
+  and the rounds left (`a4`) stay in registers that
   `g16` does not write. Every address and branch depends only on them, the
   scratch base and the copy loops' cursors and counter (`t2`, `t3`, `t4`).
 -/
@@ -54,9 +54,9 @@ def cSlot : Nat := 56
 def dSlot : Nat := 64
 /-- The array of word `w` of the blocks: `L0`, `L1`, `R0`, `R1`. -/
 def arrSlot (w : Nat) : Nat := 72 + 8 * w
-/-- The callee-saved registers and their slots. -/
+/-- `ra` and the callee-saved registers, and their slots. -/
 def seedSaved : List (Reg × Nat) :=
-  [(.s1, 118), (.s2, 119), (.s3, 120), (.s4, 121), (.s5, 122), (.s6, 123),
+  [(.ra, 117), (.s1, 118), (.s2, 119), (.s3, 120), (.s4, 121), (.s5, 122), (.s6, 123),
    (.s7, 124), (.s8, 125), (.s9, 126), (.s10, 127), (.s11, 128)]
 
 /-- The scratch buffer's size, in slots. -/
@@ -119,15 +119,15 @@ def keyBack : Direction → Instr
   | .decrypt => .addi .a0 .a0 128
 
 /-- One round, with its key at `a0`; advances `a0` and counts down `a4`. -/
-def round (d : Direction) : List Instr :=
-  loadLE32 k0R t0 .a0 0 ++ loadLE32 k1R t0 .a0 4 ++
-  lanes16 step1 ++ g16 ++ lanes16 step2 ++ g16 ++ lanes16 step3 ++ g16 ++ lanes16 step4 ++
-  swapHalves ++ [keyNext d, .addi .a4 .a4 (-1)]
+def round (d : Direction) : Prog isa :=
+  .seq (.block (loadLE32 k0R t0 .a0 0 ++ loadLE32 k1R t0 .a0 4 ++ lanes16 step1)) (.seq g16Call
+    (.seq (.block (lanes16 step2)) (.seq g16Call (.seq (.block (lanes16 step3)) (.seq g16Call
+      (.block (lanes16 step4 ++ swapHalves ++ [keyNext d, .addi .a4 .a4 (-1)])))))))
 
 /-- Sixteen rounds, then the key pointer back to the first round's key. -/
 def rounds (d : Direction) : Prog isa :=
   .seq (.block [.li .a4 16])
-    (.seq (.loop (.block (round d)) (.nonzero .a4)) (.block [keyBack d]))
+    (.seq (.loop (round d) (.nonzero .a4)) (.block [keyBack d]))
 
 /-! ## Batches -/
 
@@ -169,12 +169,12 @@ def seedRestore : List Instr := seedSaved.map fun (r, k) => ldS r k
 
 /-- Build `g16`'s masks in their slots, through `t0` and `t1`. -/
 def buildMasks : List Instr :=
-  gKs.flatMap fun (j, v) => Words64.RISCV64.movImm64 t0 t1 v ++ [stS (kSlot + j) t0]
+  gKs.flatMap fun (j, v) => Words64.RISCV64.movImm64 t0 t1 v ++ [stS j t0]
 
-/-- The scratch buffer (passed in `r`) to `a5`, the callee-saved registers
-saved, and the masks built and pointed to by `a3`. -/
+/-- The scratch buffer (passed in `r`) to `a5`, `ra` and the callee-saved
+registers saved, and the masks built. -/
 def prologue (r : Reg) : List Instr :=
-  [movR sb r] ++ seedSave ++ buildMasks ++ [.addi kb sb ((8 * kSlot : Nat) : Int)]
+  [movR sb r] ++ seedSave ++ buildMasks
 
 def setup (d : Direction) : List Instr :=
   prologue .a3 ++ ([.addi .a0 .a0 (keyStart d)] : List Instr)
