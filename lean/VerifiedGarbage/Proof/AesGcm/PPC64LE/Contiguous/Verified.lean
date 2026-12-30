@@ -3,7 +3,7 @@ module
 public import VerifiedGarbage.Proof.AesGcm.PPC64LE.Contiguous.BoundCT
 public import VerifiedGarbage.Proof.AesGcm.PPC64LE.Scrub
 import VerifiedGarbage.Proof.AesGcm.Rounds
-import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubShared
+import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubInline
 import VerifiedGarbage.Proof.Framework.PPC64LE.FramedArgs
 import VerifiedGarbage.Proof.AesGcm.Local
 import VerifiedGarbage.Proof.AesGcm.Scratch
@@ -69,11 +69,11 @@ private theorem argsSat : ∃ s, (sealContiguousContract VG.PPC64LE.abi 1800).pr
   all_goals first | rfl | decide | exact Region.disjoint_of_sep (by decide)
 
 /-- The function in a frame that holds its frame record and copies of its stack arguments, 168
-bytes more (`sharedArgsScrubbedAll`). -/
+bytes more (`inlineArgsScrubbedAll`). -/
 theorem scrubbed [Proof.Gcm.PPC64LE.GhashLaw] [Proof.Gcm.PPC64LE.Vpmsum.FoldLaw] :
     VerifiedScrubbed target VG.Impl.AesGcm.PPC64LE.Contiguous.code (sealContiguousContract VG.PPC64LE.abi 1800) 0 :=
-  sharedArgsScrubbedAll (api := Spec.Gcm.sealContiguousApi) {code := framed,verified := correct}
-    (Proof.AesGcm.sealContiguous_local VG.PPC64LE.abi) 1312
+  inlineArgsScrubbedAll (api := Spec.Gcm.sealContiguousApi) {code := framed,verified := correct}
+    (Proof.AesGcm.sealContiguous_local VG.PPC64LE.abi) 1312 .noVsx
     post_out
     (by dsimp only;lit_decide) argsSat
 
