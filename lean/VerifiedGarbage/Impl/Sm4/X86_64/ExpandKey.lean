@@ -41,8 +41,18 @@ def loadHalf (h : Nat) : List Instr :=
 def ckEntries : List (Nat × BitVec 64) :=
   (List.range 32).flatMap fun i => (List.range 8).map fun j => (tableSlot + 8 * i + j, planeOf (Spec.Sm4.ck i) j)
 
+/-- The table's slots by their word: its 256 words have few values. -/
+def ckSorted : List (Nat × BitVec 64) :=
+  (ckEntries.map (·.2)).eraseDups.flatMap fun v => ckEntries.filter (·.2 == v)
+
+/-- `setMasks`, loading a word only if it is not the one before it, which
+`t0` holds: `last`, if it is known. -/
+def setRuns : Option (BitVec 64) → List (Nat × BitVec 64) → List Instr
+  | _, [] => []
+  | last, (k, v) :: ms => (if last = some v then [] else [imm t0 v]) ++ st k t0 :: setRuns (some v) ms
+
 /-- The table of `CK`'s planes. -/
-def ckTable : List Instr := setMasks ckEntries
+def ckTable : List Instr := setRuns none ckSorted
 
 /-- The four new round keys, from the tail buffer's first block to the
 schedule at `rdx`. -/
