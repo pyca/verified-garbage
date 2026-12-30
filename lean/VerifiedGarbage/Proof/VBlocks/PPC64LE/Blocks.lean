@@ -72,6 +72,13 @@ theorem vword_xor (x y : BitVec 128) (i : Nat) : vword (x ^^^ y) i = vword x i ^
   apply BitVec.eq_of_getLsbD_eq; intro j hj
   simp only [vword, BitVec.getLsbD_extractLsb', BitVec.getLsbD_xor, hj, decide_true, Bool.true_and]
 
+theorem vword_and (x y : BitVec 128) (i : Nat) : vword (x &&& y) i = vword x i &&& vword y i := by
+  apply BitVec.eq_of_getLsbD_eq; intro j hj
+  simp only [vword, BitVec.getLsbD_extractLsb', BitVec.getLsbD_and, hj, decide_true, Bool.true_and]
+
+/-- What `vsel` computes. -/
+def selV (n m c : BitVec 128) : BitVec 128 := (n &&& ~~~c) ||| (m &&& c)
+
 /-- The nibble below bit 4 of a rotation by 28 is the one above it. -/
 theorem rot28_nibble (w : BitVec 32) {k : Nat} (hk : k < 4) :
     (w.rotateLeft 28).extractLsb' (8 * k) 8 &&& 15#8 = w.extractLsb' (8 * k) 8 >>> 4 := by
@@ -95,6 +102,20 @@ theorem vbyte_look {T : BitVec 128} {t : Vector Byte 16} (hT : TabOk T t) (c : B
   split
   · rw [hT _ (by omega)]; congr 1; omega
   · rw [hT _ (by omega)]; congr 1; omega
+
+/-- A lookup in two tables: bit 4 of the index chooses `t0`. -/
+theorem vbyte_look2 {T1 T0 c : BitVec 128} {t1 t0 : Vector Byte 16} (h1 : TabOk T1 t1) (h0 : TabOk T0 t0) {i : Nat} {p : Prop}
+    [Decidable p] {b : Byte} (hi : i < 16) (hc : (vbyte c i).toNat % 32 = (b &&& 15#8).toNat + (if p then 16 else 0)) :
+    vbyte (permV T1 T0 c) i = (if p then t0 else t1).getD (b &&& 15#8).toNat 0 := by
+  have l : (b &&& 15#8).toNat < 16 := by
+    rw [BitVec.toNat_and]; exact Nat.lt_of_le_of_lt Nat.and_le_right (by decide)
+  rw [permV, vbyte_packed _ hi]
+  simp only [hc]
+  by_cases hk : p
+  · simp only [hk, ite_true, show ¬ (b &&& 15#8).toNat + 16 < 16 by omega, ite_false, Nat.add_sub_cancel]
+    exact h0 _ l
+  · simp only [hk, ite_false, Nat.add_zero, l, ite_true]
+    exact h1 _ l
 
 /-- The affine map of the tables `T` and `U`. -/
 def affV (T U x : BitVec 128) : BitVec 128 := permV T T x ^^^ permV U U (rotV 28 x)
@@ -152,6 +173,9 @@ theorem exec_perm {s : State} {d n m c : VReg} :
 
 theorem exec_sbox {s : State} {d n : VReg} :
     exec (.vop (.sbox d n)) s = some (s.writeX (.v d) (sboxV (s.readX (.v n)))) := rfl
+
+theorem exec_sel {s : State} {d n m c : VReg} :
+    exec (vsel d n m c) s = some (s.writeX (.v d) (selV (s.readX (.v n)) (s.readX (.v m)) (s.readX (.v c)))) := rfl
 
 theorem exec_xor {s : State} {d n m : VSR} : exec (vxor d n m) s = some (s.writeX d (s.readX n ^^^ s.readX m)) := rfl
 

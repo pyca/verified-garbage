@@ -1,192 +1,225 @@
 module
 
-public import VerifiedGarbage.Impl.Camellia.PPC64LE.Sbox
-public import VerifiedGarbage.Impl.Aes.PPC64LE.Linear
+public import VerifiedGarbage.Impl.Camellia.KeyOrder
+public import VerifiedGarbage.Impl.VBlocks.PPC64LE
 
 /-!
-# The layers of bitsliced Camellia on PPC64LE
+# Camellia on PPC64LE's vector registers
 
-As on AArch64 (`Impl/Camellia/AArch64/Layers.lean`) and x86-64
-(`Impl/Camellia/X86_64/Layers.lean`, which describes the representation):
-eight blocks at a time, each 64-bit half as eight planes in `q 0 … q 7`
-(`r14`–`r21`; plane `j` holds bit `j` of the half's eight bytes in each of
-the eight blocks), the S-boxes as the circuit `Circuit.sbox`, the P-function
-and the rotations of FL and FLINV as masked rotations of whole planes. Each
-operand in memory (a subkey's plane, a mask, the other half) is loaded into
-a temporary first; the masks of a layer are loaded once for the layer.
+Two blocks at a time: a vector holds the half `D1` of two blocks, a doubleword
+each, and another their `D2`. Pair `j` of blocks has its halves in `xr (2 j)`
+and `xr (2 j + 1)`, so eight blocks take `vs0`–`vs7`.
 
-The scratch buffer at `r8` holds, in 8-byte slots: the S-box's spills
-(0–47); the masks of the layers (48–52); the planes of `D1` (64–71) and
-`D2` (72–79): the rounds' working space, below slot 96; then the bitsliced
-subkeys, eight planes each, in the order the rounds use them (from slot
-96); the callee-saved registers `r14`–`r31` (368–385); and the tail buffer
-(386–401, eight blocks), through which every group is copied, and 12 slots
-after it. The key schedule (`ExpandKey.lean`) uses the same layout, with
-its 128-bit values in the tail buffer.
+`fV` is a round of a pair, `D2 ^= F(D1, k)`, and the halves change places:
+
+* Camellia's `SBOX1` is affine-equivalent to the AES S-box,
+  `SBOX1(x) = A_out(S_AES(A_in(x)))`, and so are `SBOX2`, `SBOX3` and
+  `SBOX4`, whose rotations compose with `A_out` or `A_in`. An affine map on a
+  byte is the XOR of a table of its low nibble and one of its high nibble, of
+  sixteen bytes each, which `vperm` looks up. `vperm` looks up thirty-two
+  bytes, so bit 4 of an index chooses between two tables: `vsel` puts it
+  there, from `selIn` for `A_in ∘ rotl 1` (`SBOX4`'s bytes `t4` and `t7`) and
+  from `selOut` for `rotl 1 ∘ A_out` (`SBOX2`'s `t2` and `t5`). The bytes of
+  `SBOX3` (`t3` and `t6`) take `rotl 7 ∘ A_out`, looked up apart (`mask36`).
+* The P-function of the bytes `z₁ … z₈`: with `a = z ⊕ (z <<< 8)` and
+  `b = z ⊕ (a <<< 16)` on the 32-bit words, `y₁ … y₄` are `b₁ … b₄` and
+  `y₅ … y₈` are `a₁ … a₄`, each XORed with `b₈, b₅, b₆, b₇`.
+
+A few constants do two things, as only some bits of each byte matter: the
+words of `nibF` rotate by 16 bits, those of `selOut` by 8, and `selIn` is
+also the control that picks `b₈, b₅, b₆, b₇`.
+
+`crypt` is the cipher in either direction (`r4`), on the eight blocks at `sb`
+or on one, which goes through the rounds twice, side by side. Decryption is
+encryption with the subkeys in reverse (RFC 3713 §2.3.3): `r7` points at the
+prewhitening's two, `r8` at the postwhitening's, and `r4` steps through the
+others by `r9`, 8 or -8. The number of rounds, in `r28`, gives the groups of
+six rounds: `r12` is 64 times those left. It writes only `r0`, `r4`,
+`r6`–`r12` and vector registers. Every address and branch depends only on
+the pointers, the direction and the number of rounds.
 -/
 
 @[expose] public section
 
 namespace VG.Impl.Camellia.PPC64LE
 
-open VG.PPC64LE VG.Impl.Aes.PPC64LE
+open VG.PPC64LE VG.Impl.Aes.PPC64LE VG.Impl.VBlocks.PPC64LE
 
-/-- `or d, n, m`. -/
-def orR (d n m : Reg) : Instr := .logic .or d n m
+/-! ## The tables -/
 
-/-! ## Slots -/
+def inLo : Vector (BitVec 8) 16 :=
+  #v[0x45, 0xe8, 0x40, 0xed, 0x2e, 0x83, 0x2b, 0x86, 0x4b, 0xe6, 0x4e, 0xe3, 0x20, 0x8d, 0x25, 0x88]
+def in4Lo : Vector (BitVec 8) 16 :=
+  #v[0x45, 0x40, 0x2e, 0x2b, 0x4b, 0x4e, 0x20, 0x25, 0x14, 0x11, 0x7f, 0x7a, 0x1a, 0x1f, 0x71, 0x74]
+def inHi : Vector (BitVec 8) 16 :=
+  #v[0x00, 0x51, 0xf1, 0xa0, 0x8a, 0xdb, 0x7b, 0x2a, 0x09, 0x58, 0xf8, 0xa9, 0x83, 0xd2, 0x72, 0x23]
+def in4Hi : Vector (BitVec 8) 16 :=
+  #v[0x00, 0xf1, 0x8a, 0x7b, 0x09, 0xf8, 0x83, 0x72, 0xad, 0x5c, 0x27, 0xd6, 0xa4, 0x55, 0x2e, 0xdf]
+def outLo : Vector (BitVec 8) 16 :=
+  #v[0x3c, 0xcc, 0xcf, 0x3f, 0x32, 0xc2, 0xc1, 0x31, 0xdc, 0x2c, 0x2f, 0xdf, 0xd2, 0x22, 0x21, 0xd1]
+def out2Lo : Vector (BitVec 8) 16 :=
+  #v[0x78, 0x99, 0x9f, 0x7e, 0x64, 0x85, 0x83, 0x62, 0xb9, 0x58, 0x5e, 0xbf, 0xa5, 0x44, 0x42, 0xa3]
+def outHi : Vector (BitVec 8) 16 :=
+  #v[0x00, 0xf9, 0x86, 0x7f, 0xd7, 0x2e, 0x51, 0xa8, 0xa4, 0x5d, 0x22, 0xdb, 0x73, 0x8a, 0xf5, 0x0c]
+def out2Hi : Vector (BitVec 8) 16 :=
+  #v[0x00, 0xf3, 0x0d, 0xfe, 0xaf, 0x5c, 0xa2, 0x51, 0x49, 0xba, 0x44, 0xb7, 0xe6, 0x15, 0xeb, 0x18]
+def out3Lo : Vector (BitVec 8) 16 :=
+  #v[0x1e, 0x66, 0xe7, 0x9f, 0x19, 0x61, 0xe0, 0x98, 0x6e, 0x16, 0x97, 0xef, 0x69, 0x11, 0x90, 0xe8]
+def out3Hi : Vector (BitVec 8) 16 :=
+  #v[0x00, 0xfc, 0x43, 0xbf, 0xeb, 0x17, 0xa8, 0x54, 0x52, 0xae, 0x11, 0xed, 0xb9, 0x45, 0xfa, 0x06]
 
-def evenSlot : Nat := 48
-def oddSlot : Nat := 49
-/-- The bytes of `SBOX4` (positions `t4`, `t7`). -/
-def m4Slot : Nat := 50
-/-- The bytes of `SBOX2` (positions `t2`, `t5`). -/
-def m2Slot : Nat := 51
-/-- The bytes of `SBOX3` (positions `t3`, `t6`). -/
-def m3Slot : Nat := 52
-def d1Slot : Nat := 64
-def d2Slot : Nat := 72
-def keySlot : Nat := 96
-/-- After the table of 34 subkeys. -/
-def endSlot : Nat := keySlot + 8 * 34
-def savedSlot : Nat := endSlot
-def tailSlot : Nat := savedSlot + 18
+/-- The high nibble of every byte. -/
+def nibF : Vector (BitVec 8) 16 := Vector.replicate 16 0xf0
+/-- Bit 4 of the index of `SBOX4`'s bytes (`t4`, `t7`); and with `b` as both
+operands, `b₈, b₅, b₆, b₇` twice. -/
+def selIn : Vector (BitVec 8) 16 := #v[7, 4, 5, 0x16, 7, 4, 0x15, 6, 15, 12, 13, 0x1e, 15, 12, 0x1d, 14]
+/-- Bit 4 of the index of `SBOX2`'s bytes (`t2`, `t5`); and every word's low
+five bits are 8. -/
+def selOut : Vector (BitVec 8) 16 := #v[0, 0x10, 0, 8, 0x10, 0, 0, 8, 0, 0x10, 0, 8, 0x10, 0, 0, 8]
+/-- The bytes of `SBOX3` (`t3`, `t6`). -/
+def mask36 : Vector (BitVec 8) 16 := #v[0, 0, 0xff, 0, 0, 0xff, 0, 0, 0, 0, 0xff, 0, 0, 0xff, 0, 0]
+/-- Of `b` and `a`: `b₁ … b₄, a₁ … a₄` of each doubleword. -/
+def permP : Vector (BitVec 8) 16 := #v[0, 1, 2, 3, 16, 17, 18, 19, 8, 9, 10, 11, 24, 25, 26, 27]
 
-/-- The number of slots: the tail buffer's 16, then 12 more. -/
-def slots : Nat := tailSlot + 28
+/-- Between two blocks, as `lxvd2x` loads them, and their halves: of the
+operands `a` and `b`, the first doublewords with their bytes reversed
+(`ctlA`), and the second ones (`ctlB`). -/
+def ctlA : Vector (BitVec 8) 16 := #v[7, 6, 5, 4, 3, 2, 1, 0, 23, 22, 21, 20, 19, 18, 17, 16]
+def ctlB : Vector (BitVec 8) 16 := #v[15, 14, 13, 12, 11, 10, 9, 8, 31, 30, 29, 28, 27, 26, 25, 24]
+/-- The low word of each doubleword. -/
+def lowW : Vector (BitVec 8) 16 := #v[0, 0, 0, 0, 0xff, 0xff, 0xff, 0xff, 0, 0, 0, 0, 0xff, 0xff, 0xff, 0xff]
 
-def layerMasks : List (Nat × BitVec 64) :=
-  [(evenSlot, 0x00FF00FF00FF00FF), (oddSlot, 0xFF00FF00FF00FF00),
-   (m4Slot, 0x00FFFF0000000000), (m2Slot, 0x0000000000FFFF00), (m3Slot, 0x000000FFFF000000)]
+/-- The tables, two doublewords each: the blocks' controls, `lowW`, the
+rounds' (`cregs`), and the key schedule's constants, twice each. -/
+def tableWords : List (BitVec 64) :=
+  [ctlA, ctlB, lowW, inLo, in4Lo, inHi, in4Hi, outLo, out2Lo, outHi, out2Hi, out3Lo, out3Hi, nibF, selIn, selOut,
+    mask36, permP].flatMap (fun t => [dword t 0, dword t 1]) ++ sigmas.flatMap fun k => [k, k]
 
-/-- The masks to their slots, through `t0`. -/
-def setSlots (ms : List (Nat × BitVec 64)) : List Instr :=
-  ms.flatMap fun (k, v) => imm64 t0 v ++ [stS k t0]
+def tableSym : String := "VG_CAMELLIA_PPC64LE_AFFINE"
 
-/-- The callee-saved registers, and their slots. -/
-def savedRegs : List (Reg × Nat) :=
-  [(.r14, savedSlot), (.r15, savedSlot + 1), (.r16, savedSlot + 2), (.r17, savedSlot + 3),
-   (.r18, savedSlot + 4), (.r19, savedSlot + 5), (.r20, savedSlot + 6), (.r21, savedSlot + 7),
-   (.r22, savedSlot + 8), (.r23, savedSlot + 9), (.r24, savedSlot + 10), (.r25, savedSlot + 11),
-   (.r26, savedSlot + 12), (.r27, savedSlot + 13), (.r28, savedSlot + 14), (.r29, savedSlot + 15),
-   (.r30, savedSlot + 16), (.r31, savedSlot + 17)]
+/-- The registers of `lowW`, on its way to `vs10`, and of the rounds' tables. -/
+def cregs : List VReg :=
+  [.v3, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19]
 
-def saveRegs : List Instr := savedRegs.map fun (r, k) => stS k r
-def restoreRegs : List Instr := savedRegs.map fun (r, k) => ldS r k
+/-- The tables' address into `r10`, through `r0`. -/
+def tableAddr : List Instr := symAddr .r0 .r10 tableSym
 
-/-! ## Between words and planes -/
+/-- The blocks' controls (from `r10`). -/
+def loadCtls : List Instr := loadTbls tableSym tableWords 0 [.v3, .v4]
 
-/-- The masks of the transposes, in `m 1`, `m 2` and `m 4`–`m 6`. -/
-def bsMasks : List (Nat × BitVec 64) :=
-  [(1, 0x00000000FFFF0000), (2, 0x0000FF000000FF00),
-   (4, 0x5555555555555555), (5, 0x3333333333333333), (6, 0x0F0F0F0F0F0F0F0F)]
-
-/-- From eight little-endian words of a half (block `b`'s in `q b`) to its
-planes (plane `j` in `q j`). Uses the mask registers and `t0`. -/
-def toBs : List Instr := setMasks bsMasks ++ zip1 ++ zip2 ++ ortho
-
-/-- From the planes back to the eight words. -/
-def fromBs : List Instr := setMasks bsMasks ++ ortho ++ zip2 ++ zip1
+/-- `lowW` to `vs10`, the rounds' tables (from `r10`), and the count 28 in `v4`. -/
+def loadConsts : List Instr :=
+  loadTbls tableSym tableWords 2 cregs ++ [vmov (.f .vs10) (.v .v3), .vop (.splatImm true .v4 (-4))]
 
 /-! ## A round -/
 
-/-- Load the mask in slot `k` into `r`. -/
-def ldMask (r : Reg) (k : Nat) : Instr := ldS r k
+/-- The S-boxes, on every byte of `v0`. -/
+def sboxes : List Instr :=
+  [vrl .v1 .v0 .v4, vsel .v0 .v0 .v16 .v15, vsel .v1 .v1 .v16 .v15, vperm .v0 .v5 .v6 .v0, vperm .v1 .v7 .v8 .v1,
+   vxor (.v .v0) (.v .v0) (.v .v1), .vop (.sbox .v0 .v0),
+   vrl .v3 .v0 .v4, vperm .v2 .v13 .v13 .v0, vperm .v1 .v14 .v14 .v3, vxor (.v .v2) (.v .v2) (.v .v1),
+   vsel .v0 .v0 .v17 .v15, vsel .v3 .v3 .v17 .v15, vperm .v0 .v9 .v10 .v0, vperm .v3 .v11 .v12 .v3,
+   vxor (.v .v0) (.v .v0) (.v .v3), vsel .v0 .v0 .v2 .v18]
 
-/-- XOR the subkey's planes, words `off … off + 7` at `kp`, into the state. -/
-def keyXor (off : Nat) : List Instr :=
-  (List.range 8).flatMap fun j => [.load .d t0 kp (8 * (off + j)), xorR (q j) (q j) t0]
+/-- The P-function on each doubleword of `v0`, as the XOR of `v0` and `v2`. -/
+def pV : List Instr :=
+  [vrl .v1 .v0 .v17, vxor (.v .v1) (.v .v1) (.v .v0), vrl .v2 .v1 .v15, vxor (.v .v2) (.v .v2) (.v .v0),
+   vperm .v0 .v2 .v1 .v19, vperm .v2 .v2 .v2 .v16]
 
-/-- In the bytes of the mask in slot `m`, plane `j` takes plane `j - 1`
-(cyclically): the bytes are rotated left by one bit. -/
-def rotUp (mk : Nat) : List Instr :=
-  [ldMask t2 mk, movR t1 (q 7)] ++
-  ((List.range 7).reverse.flatMap fun i =>
-    [xorR t0 (q (i + 1)) (q i), andR t0 t0 t2, xorR (q (i + 1)) (q (i + 1)) t0]) ++
-  [xorR t0 (q 0) t1, andR t0 t0 t2, xorR (q 0) (q 0) t0]
+/-- A round of the pair of halves `a` and `b`, with the subkey in both
+doublewords of `vs8`: `(a, b) := (b ⊕ F(a, k), a)`. -/
+def fV (a b : VSR) : List Instr :=
+  [vxor (.v .v0) a (.f .vs8)] ++ sboxes ++ pV ++
+  [vxor (.v .v0) (.v .v0) (.v .v2), vxor (.v .v0) (.v .v0) b, vmov b a, vmov a (.v .v0)]
 
-/-- In the bytes of the mask in slot `m`, plane `j` takes plane `j + 1`
-(cyclically): the bytes are rotated right by one bit. -/
-def rotDown (mk : Nat) : List Instr :=
-  [ldMask t2 mk, movR t1 (q 0)] ++
-  ((List.range 7).flatMap fun i =>
-    [xorR t0 (q i) (q (i + 1)), andR t0 t0 t2, xorR (q i) (q i) t0]) ++
-  [xorR t0 (q 7) t1, andR t0 t0 t2, xorR (q 7) (q 7) t0]
+/-- A round of the first `n` pairs. -/
+def rounds1 (n : Nat) : List Instr := (List.range n).flatMap fun j => fV (xr (2 * j)) (xr (2 * j + 1))
 
-/-- `SBOX4[x] = SBOX1[x <<< 1]`: rotate its input bytes. -/
-def inSel : List Instr := rotUp m4Slot
+/-! ## The subkeys -/
 
-/-- `SBOX2[x] = SBOX1[x] <<< 1` and `SBOX3[x] = SBOX1[x] <<< 7`: rotate
-their output bytes. -/
-def outSel : List Instr := rotUp m2Slot ++ rotDown m3Slot
+/-- `r11` to both doublewords of `x`. -/
+def dup (x : VSR) : List Instr :=
+  [.mtvsrd .v0 .r11, .vop (.sldoi .v1 .v0 .v0 8), .vop (.sldoi .v1 .v1 .v0 8), vmov x (.v .v1)]
 
-/-- One step of the P-function on plane `w`: `w ^= (w ⋙ s) & mk`. -/
-def pStep (w : Reg) (s : Nat) (mk : Reg) : List Instr := [rorI t0 w s, andR t0 t0 mk, xorR w w t0]
+/-- The subkey after the one at `r4`, in the order of the direction, to `x`. -/
+def nextKey (x : VSR) : List Instr := [.loadRev .d .r11 .r4 .r9, .add .r4 .r4 .r9] ++ dup x
 
-/-- The P-function on each plane, with the even bytes' mask in `t2` and the
-odd bytes' in `u7`. -/
-def pLayer : List Instr :=
-  [ldMask t2 evenSlot, ldMask u7 oddSlot] ++
-  (List.range 8).flatMap fun j =>
-    pStep (q j) 8 t2 ++ pStep (q j) 40 t2 ++ pStep (q j) 56 u7 ++ pStep (q j) 8 u7 ++
-      pStep (q j) 40 t2
-
-/-- XOR the F-function's output into the other half, at slots `d … d + 7`,
-and store it there; the state is left holding it. -/
-def feistel (d : Nat) : List Instr :=
-  (List.range 8).flatMap fun j => [ldS t0 (d + j), xorR (q j) (q j) t0, stS (d + j) (q j)]
-
-/-- A round: the half in the state through the F-function with the subkey
-at word `off` of `kp`, XORed into the other half at slot `d`. -/
-def round (off d : Nat) : List Instr :=
-  keyXor off ++ inSel ++ sboxCode ++ outSel ++ pLayer ++ feistel d
+/-- The two subkeys at `p` to `vs8` and `vs9`. -/
+def whiteKeys (p : Reg) : List Instr :=
+  [.li .r6 0, .loadRev .d .r11 p .r6] ++ dup (.f .vs8) ++ [.li .r6 8, .loadRev .d .r11 p .r6] ++ dup (.f .vs9)
 
 /-! ## FL and FLINV -/
 
-/-- One plane of `flRot`: `q j ^= ((x & k) ⋙ s) & odd`, `x` in `src`,
-`k` word `kw` at `kp`, the odd bytes' mask in `t2`. -/
-def flRotStep (j : Nat) (src : Reg) (kw s : Nat) : List Instr :=
-  [.load .d u7 kp (8 * kw), andR t0 src u7, rorI t0 t0 s, andR t0 t0 t2, xorR (q j) (q j) t0]
+def rotW (d n : VReg) (sh : Nat) : Instr := .vop (.sldoi d n n sh)
 
-/-- Planes `n` down to 1 of `flRot`, each from plane `j - 1` below it. -/
-def flRotDesc (off : Nat) : Nat → List Instr
-  | 0 => []
-  | n + 1 => flRotStep (n + 1) (q n) (off + n) 56 ++ flRotDesc off n
+/-- `x2 ⊕= (x1 & k1) <<< 1` on each doubleword `x1 ‖ x2` of `x`, with the
+subkey in `k` and the count 1 in `v3`. -/
+def flLo (x k : VSR) : List Instr :=
+  [.xxlogic .and (.v .v0) x k, vrl .v0 .v0 .v3, rotW .v0 .v0 12, .xxlogic .and (.v .v0) (.v .v0) (.f .vs10),
+   vxor x x (.v .v0)]
 
-/-- `x2 ^= (x1 & k1) <<< 1`, with the subkey's planes at word `off` of
-`kp`, as on x86-64. -/
-def flRot (off : Nat) : List Instr :=
-  [ldMask t2 oddSlot, movR t1 (q 7)] ++ flRotDesc off 7 ++ flRotStep 0 t1 (off + 7) 8
+/-- `x1 ⊕= x2 | k2` on each doubleword. -/
+def flHi (x k : VSR) : List Instr :=
+  [.xxlogic .or (.v .v0) x k, rotW .v0 .v0 4, .xxlogic .andc (.v .v0) (.v .v0) (.f .vs10), vxor x x (.v .v0)]
 
-/-- One plane of `flOr`: `q j ^= ((q j | k) ⋙ 8) & even`, `k` word `kw` at
-`kp`, the even bytes' mask in `t2`. -/
-def flOrStep (j kw : Nat) : List Instr :=
-  [.load .d u7 kp (8 * kw), orR t0 (q j) u7, rorI t0 t0 8, andR t0 t0 t2, xorR (q j) (q j) t0]
+/-- `D1 := FL(D1, ke)`, `D2 := FLINV(D2, ke')` of the first `n` pairs, with the
+next two subkeys. -/
+def flCode (n : Nat) : List Instr :=
+  nextKey (.f .vs8) ++ nextKey (.f .vs9) ++ [.vop (.splatImm true .v3 1)] ++
+  (List.range n).flatMap fun j =>
+    flLo (xr (2 * j)) (.f .vs8) ++ flHi (xr (2 * j)) (.f .vs8) ++
+      (flHi (xr (2 * j + 1)) (.f .vs9) ++ flLo (xr (2 * j + 1)) (.f .vs9))
 
-/-- Planes `n - 1` down to 0 of `flOr`. -/
-def flOrDesc (off : Nat) : Nat → List Instr
-  | 0 => []
-  | n + 1 => flOrStep n (off + n) ++ flOrDesc off n
+/-! ## The blocks -/
 
-/-- `x1 ^= x2 | k2`, with the subkey's planes at word `off` of `kp`. -/
-def flOr (off : Nat) : List Instr := ldMask t2 evenSlot :: flOrDesc off 8
+/-- The blocks at `base + o` and `base + o'` to the halves of pair `j`, with
+the prewhitening. -/
+def loadPair (base : Reg) (o o' j : Nat) : List Instr :=
+  [.li .r11 o, .lxvd2x .v0 base .r11, .li .r11 o', .lxvd2x .v1 base .r11,
+   vperm .v2 .v0 .v1 .v3, vxor (xr (2 * j)) (.v .v2) (.f .vs8),
+   vperm .v2 .v0 .v1 .v4, vxor (xr (2 * j + 1)) (.v .v2) (.f .vs9)]
 
-/-- FL on the state. -/
-def flCode (off : Nat) : List Instr := flRot off ++ flOr off
+/-- The postwhitening of pair `j`: `D2` to `v0` and `D1` to `v1`. -/
+def whitenPair (j : Nat) : List Instr :=
+  [vxor (.v .v0) (xr (2 * j + 1)) (.f .vs8), vxor (.v .v1) (xr (2 * j)) (.f .vs9)]
 
-/-- FLINV on the state. -/
-def flinvCode (off : Nat) : List Instr := flOr off ++ flRot off
+/-- A block of the pair, the first with the control `v3` and the second with
+`v4`, to `base + o`. -/
+def storeOne (base : Reg) (o : Nat) (c : VReg) : List Instr :=
+  [vperm .v2 .v0 .v1 c, .li .r11 o, .stxvd2x .v2 base .r11]
 
-/-- Load the planes at slots `d … d + 7` into the state. -/
-def loadHalf (d : Nat) : List Instr := (List.range 8).map fun j => ldS (q j) (d + j)
+/-! ## The cipher -/
 
-/-- Store the state to slots `d … d + 7`. -/
-def storeHalf (d : Nat) : List Instr := (List.range 8).map fun j => stS (d + j) (q j)
+/-- What `crypt8` and `crypt1` take in `r4` for the direction. -/
+def dirBit : Spec.Camellia.Direction → Nat
+  | .encrypt => 0
+  | .decrypt => 1
 
-/-- FLINV on `D2` with the subkey at word 8 of `kp`, then FL on `D1` with the
-one at word 0, and on to the next entries; the state is left holding `D1`. -/
-def flLayer : List Instr :=
-  loadHalf d2Slot ++ flinvCode 8 ++ storeHalf d2Slot ++
-  loadHalf d1Slot ++ flCode 0 ++ storeHalf d1Slot ++ ([.addi kp kp 128] : List Instr)
+/-- What the direction and the number of rounds give: the subkeys' pointers
+and step. -/
+def setup : Prog isa :=
+  .seq (.block (tableAddr ++ [shrI .r12 .r28 3, .addi .r12 .r12 1, .lsl .r12 .r12 6]))
+    (.ite (.zero .d .r4)
+      (.block [movR .r7 .r3, .add .r8 .r3 .r12, .addi .r4 .r3 8, .li .r9 8])
+      (.block [.add .r7 .r3 .r12, movR .r8 .r3, movR .r4 .r7, .li .r9 0, .subi .r9 .r9 8]))
+
+/-- Six rounds, then FL and FLINV unless they were the last. -/
+def group (n : Nat) : Prog isa :=
+  .seq (.block [.li .r6 6])
+    (.seq (.loop (.block (nextKey (.f .vs8) ++ rounds1 n ++ [.subi .r6 .r6 1])) (.nonzero .d .r6))
+      (.seq (.block [.subi .r12 .r12 64]) (.ite (.nonzero .d .r12) (.block (flCode n)) (.block []))))
+
+/-- The first `n` pairs, which `load` loads and `store` stores, enciphered. -/
+def cryptWith (n : Nat) (load store : List Instr) : Prog isa :=
+  .seq setup (.seq (.block (whiteKeys .r7 ++ loadCtls ++ load ++ loadConsts))
+    (.seq (.loop (group n) (.nonzero .d .r12)) (.block (whiteKeys .r8 ++ loadCtls ++ store))))
+
+/-- The eight blocks at `base`. -/
+def crypt8 (base : Reg) : Prog isa :=
+  cryptWith 4 ((List.range 4).flatMap fun j => loadPair base (32 * j) (32 * j + 16) j)
+    ((List.range 4).flatMap fun j => whitenPair j ++ storeOne base (32 * j) .v3 ++ storeOne base (32 * j + 16) .v4)
+
+/-- The block at `base`. -/
+def crypt1 (base : Reg) : Prog isa := cryptWith 1 (loadPair base 0 0 0) (whitenPair 0 ++ storeOne base 0 .v3)
 
 end VG.Impl.Camellia.PPC64LE

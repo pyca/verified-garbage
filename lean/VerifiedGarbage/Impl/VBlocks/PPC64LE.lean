@@ -39,6 +39,7 @@ open VG.PPC64LE VG.Impl.Aes.PPC64LE
 
 def vperm (d n m c : VReg) : Instr := .vop (.perm d n m c)
 def vrl (d n c : VReg) : Instr := .vop (.rlw d n c)
+def vsel (d n m mask : VReg) : Instr := .vop (.sel d n m mask)
 /-- `d := n ⊕ m`, of any vector-scalar registers. -/
 def vxor (d n m : VSR) : Instr := .xxlogic .xor d n m
 def vmov (d n : VSR) : Instr := .xxlogic .or d n n
