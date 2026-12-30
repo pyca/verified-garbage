@@ -1719,6 +1719,7 @@ vg_argon2:
 	movi v0.2d, #0
 	movi v1.2d, #0
 	movi v16.2d, #0
+	movi v17.2d, #0
 	tst x1, x1
 	movz x0, #0, lsl #0
 	sub sp, sp, #496
