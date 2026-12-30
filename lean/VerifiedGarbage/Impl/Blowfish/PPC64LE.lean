@@ -28,7 +28,8 @@ the index in `r9` (`q`), then the offset 272, the entry in `r10`, the
 offsets 16 and 256 in `r11` and `r14`, a temporary in `r12` and the row
 pointer in `r15`, with `v0`–`v17`. ECB keeps the data pointer in `r16` and
 the blocks left in `r17`; key expansion, the pointer to the next entries in
-`r16` and the encryptions left in `r17`. The caller's `r14`–`r17` are kept
+`r16` and the encryptions left in `r17`, after copying the initial schedule
+from a static (`initCopy`). The caller's `r14`–`r17` are kept
 in the working space, at `r6`.
 
 Every function calls the block function (`cipher`) as an internal function
@@ -238,16 +239,21 @@ def decrypt : Prog isa := ecb false
 `vg_blowfish_expand_key(key = r3, key_len = r4, schedule = r5,
 scratch = r6)`. -/
 
-/-- `d := v` for a 64-bit constant: the high word with `lis` and `ori`,
-shifted up by `sldi`, then the low word with `oris` and `ori`. -/
-def movImm64 (d : Reg) (v : BitVec 64) : List Instr :=
-  [.lis d (v.extractLsb' 48 16), .ori d d (v.extractLsb' 32 16), .lsl d d 32,
-   .oris d d (v.extractLsb' 16 16), .ori d d (v.extractLsb' 0 16)]
+/-- The name of the static holding the initial schedule (`Impl.Blowfish.initWords`). -/
+def initSym : String := "VG_BLOWFISH_INIT"
 
-/-- The initial schedule (`Impl.Blowfish.initWords`), a doubleword at a
-time, as immediates. -/
-def initSchedule : List Instr :=
-  (List.range 521).flatMap fun i => movImm64 tmp (Impl.Blowfish.initWord i) ++ [.store .d tmp .r5 (8 * i)]
+/-- The tables key expansion reads: the initial schedule. -/
+def initConsts : List (String × List (BitVec 64)) := [(initSym, Impl.Blowfish.initWords)]
+
+/-- The initial schedule's address in `r7`, the schedule's in `ptr` and the
+doublewords to copy in `cnt`. -/
+def initStart : List Instr := [.adrSym .r7 initSym, .logic .or ptr .r5 .r5, .li cnt 521]
+
+/-- The initial schedule, a doubleword at a time, from the table to the
+schedule. -/
+def initCopy : Prog isa :=
+  .loop (.block [.load .d tmp .r7 0, .store .d tmp ptr 0, .addi .r7 .r7 8, .addi ptr ptr 8, .subi cnt cnt 1])
+    (.nonzero .d cnt)
 
 /-- The next key byte into the low byte of `r10` (shifted up), cycling: the
 byte at `r3 + r9`, then `r9 := r9 + 1`, or 0 at `key_len` (`r4`). -/
@@ -296,8 +302,8 @@ def encryptS : Prog isa :=
   .seq (.block [.logic .or ptr sch sch, .li cnt 512]) (.loop (.seq (blockCall true) storeS) (.nonzero .d cnt))
 
 def expandKey : Prog isa :=
-  .seq (.block (save ++ saveLr ++ initSchedule)) (.seq keyP
+  .seq (.block (save ++ saveLr ++ initStart)) (.seq initCopy (.seq keyP
     (.seq (.block [.li zero 0, .logic .or sch .r5 .r5, .li xL 0, .li xR 0])
-      (.seq encryptP (.seq encryptS (.block (restoreLr ++ restore))))))
+      (.seq encryptP (.seq encryptS (.block (restoreLr ++ restore)))))))
 
 end VG.Impl.Blowfish.PPC64LE
