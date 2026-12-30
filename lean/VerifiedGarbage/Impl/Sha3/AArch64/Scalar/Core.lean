@@ -9,7 +9,8 @@ public import VerifiedGarbage.Impl.Sha3.AArch64.CallForm
 /-!
 # Keccak-f[1600] on AArch64, in general registers
 
-`core` (the internal function `vg_keccak_f1600_lanes`) is the 24 rounds on
+`core` (the internal function `vg_keccak_f1600_lanes`) is two rounds, which its
+callers run twelve times (`callCore`), on
 the lanes in their registers (`Round.lean`), with three free registers, `x16`,
 `x17` and `x30`, and the spilled lanes in a frame of 32 bytes on the stack,
 at `[sp, #8k]`. So it names no register but the lanes', `x16`, `x17` and
@@ -17,8 +18,12 @@ at `[sp, #8k]`. So it names no register but the lanes', `x16`, `x17` and
 instruction; spilling to memory rather than to vector registers keeps
 general-to-vector moves, which compete with the rotated logical operations for
 the same units, off the rounds, and addressing the frame by `sp` leaves `x30`
-free. Its return address is in `v27` while it runs, and the address of the
-table of round constants in `v28`.
+free. Its return address is in `v27` while it runs.
+
+Its two round constants are in `v26` and `v30`, which the loop loads: it needs
+them where a pointer, in `v28`, can advance through them. `prepare` copies them
+(`constants`) over the state in memory, whose lanes are in registers then, one in
+the place of each lane, so they need no memory of their own.
 
 The functions around it keep the callee-saved registers they write (`x19`–`x27`
 and `x30`, not `x28`, which nothing here writes) in `v16–v25` and their own
@@ -45,9 +50,8 @@ def conf : Conf where
   lazy := true
   sp := ⟨fun k r => .strSp r (8 * k), fun k r => .ldrSp r (8 * k)⟩
 
-/-- ι of round `r`. -/
-def iota (r : Nat) : List Instr :=
-  [.umov .x .x16 .v28 0, .ldrTbl .x .x16 .x16 (8 * r) sym rcs, .logic .eor .x .x0 .x0 .x16]
+/-- ι, with the round constant in `v`. -/
+def iota (v : VReg) : List Instr := [.umov .x .x16 v 0, .logic .eor .x .x0 .x0 .x16]
 
 /-- The order the instructions of an even round run in, but for ι's, found by timing many on Neoverse cores. -/
 def evenOrder : List Nat :=
@@ -71,20 +75,28 @@ def oddOrder : List Nat :=
 not at each of the 24 rounds. -/
 def round (r : Nat) : List Instr := if r = 0 then even else odd
 
-/-- Round `r`. -/
-def fullRound (r : Nat) : List Instr := round (r % 2) ++ iota r
-
-/-- The 24 rounds, as a function. -/
+/-- Two rounds, as a function: a block in a frame of its own, as `Impl.Frame.AArch64.leafOk` needs. -/
 def coreCode : List Instr :=
-  ([.vop (.dup .d2 .v27 .x30), .adrSym .x16 sym, .vop (.dup .d2 .v28 .x16)] : List Instr) ++
-  (List.range 24).flatMap fullRound ++ ([.umov .x .x30 .v27 0] : List Instr)
+  ([.vop (.dup .d2 .v27 .x30)] : List Instr) ++ (round 0 ++ iota .v26 ++ (round 1 ++ iota .v30)) ++
+  ([.umov .x .x30 .v27 0] : List Instr)
 
-/-- The rounds, in their frame. -/
+/-- Two rounds, in their frame. -/
 def core : Prog isa := .frame (.alloc 32) (.block coreCode) (.free 32)
 
 def coreName : String := "vg_keccak_f1600_lanes"
 
-def callCore : Prog isa := .call coreName core
+/-- The next two rounds' constants, `stride` bytes apart. -/
+def next (stride : Nat) : List Instr :=
+  [.umov .x .x16 .v28 0, .ldr .x .x17 .x16 0, .vop (.dup .d2 .v26 .x17), .ldr .x .x17 .x16 stride,
+    .vop (.dup .d2 .v30 .x17), .addImm .x .x16 .x16 (2 * stride), .vop (.dup .d2 .v28 .x16)]
+
+/-- `x17` is zero after the last round: the constants end `24 * stride + off` bytes from the address in `b`. -/
+def left (b : VReg) (stride off : Nat) : List Instr :=
+  [.umov .x .x16 .v28 0, .umov .x .x17 b 0, .addImm .x .x17 .x17 (24 * stride + off), .sub .x .x17 .x17 .x16]
+
+/-- The 24 rounds. -/
+def callCore (b : VReg) (stride off : Nat) : Prog isa :=
+  .loop (.seq (.block (next stride)) (.seq (.call coreName core) (.block (left b stride off)))) (.nonzero .x .x17)
 
 /-- The callee-saved registers the code writes: all but `x28` (`Hybrid.X3.saveG` saves them to memory). -/
 def keptReg (i : Nat) : Reg :=
@@ -111,10 +123,21 @@ def load (b : Reg) (stride off : Nat) : List Instr := (List.range 25).flatMap fu
 /-- Store it. -/
 def store (b : Reg) (stride off : Nat) : List Instr := (List.range 25).flatMap fun i => storeLane b i (stride * i + off)
 
+/-- The round constants, in the places of the first 24 lanes of the state at `b`. -/
+def constants (b : Reg) (stride off : Nat) : List Instr :=
+  ([.adrSym .x30 sym] : List Instr) ++
+  (List.range 24).flatMap fun i => [.ldrTbl .x .x17 .x30 (8 * i) sym rcs, .str .x .x17 b (stride * i + off)]
+
+/-- Where the first of them is. -/
+def cursor (b : Reg) (off : Nat) : List Instr := [.addImm .x .x17 b off, .vop (.dup .d2 .v28 .x17)]
+
+/-- Load the state at `b`, and put the round constants in its place. -/
+def prepare (b : Reg) (stride off : Nat) : List Instr := load b stride off ++ (constants b stride off ++ cursor b off)
+
 /-- The permutation, but for its frame record: `v29` holds `state`. -/
 def permuteMain : Prog isa :=
-  .seq (.block (save ++ [.vop (.dup .d2 .v29 .x0), .umov .x .x16 .v29 0] ++ load .x16 8 0))
-  (.seq callCore (.block (([.umov .x .x16 .v29 0] : List Instr) ++ store .x16 8 0 ++ restore)))
+  .seq (.block (save ++ [.vop (.dup .d2 .v29 .x0), .umov .x .x16 .v29 0] ++ prepare .x16 8 0))
+  (.seq (callCore .v29 8 0) (.block (([.umov .x .x16 .v29 0] : List Instr) ++ store .x16 8 0 ++ restore)))
 
 /-- The permutation. -/
 def permute : Prog isa := Impl.Frame.AArch64.framed permuteMain
@@ -142,15 +165,16 @@ then `x17` is zero if another whole block is left. -/
 def absorbStep : Prog isa :=
   .seq (.block [.umov .x .x16 .v1 0])
   (.seq xorBlock
-  (.seq (.block [.umov .x .x16 .v1 0, .umov .x .x17 .v0 0, .add .x .x16 .x16 .x17, .vop (.dup .d2 .v1 .x16)])
-  (.seq callCore
+  (.seq (.block [.umov .x .x16 .v1 0, .umov .x .x17 .v0 0, .add .x .x16 .x16 .x17, .vop (.dup .d2 .v1 .x16),
+    .umov .x .x17 .v29 0, .vop (.dup .d2 .v28 .x17)])
+  (.seq (callCore .v29 8 0)
     (.block [.umov .x .x16 .v2 0, .umov .x .x17 .v0 0, .sub .x .x16 .x16 .x17, .vop (.dup .d2 .v2 .x16),
       .sub .x .x17 .x16 .x17, .lsr .x .x17 .x17 63]))))
 
 /-- The absorption, but for its frame record. -/
 def absorbBlocksMain : Prog isa :=
   .seq (.block (save ++ [.vop (.dup .d2 .v29 .x0), .vop (.dup .d2 .v0 .x1),
-    .vop (.dup .d2 .v1 .x2), .vop (.dup .d2 .v2 .x3), .umov .x .x16 .v29 0] ++ load .x16 8 0))
+    .vop (.dup .d2 .v1 .x2), .vop (.dup .d2 .v2 .x3), .umov .x .x16 .v29 0] ++ prepare .x16 8 0))
   (.seq (.loop absorbStep (.zero .x .x17))
     (.block (([.umov .x .x16 .v29 0] : List Instr) ++ store .x16 8 0 ++ restore ++ ([.umov .x .x0 .v2 0] : List Instr))))
 

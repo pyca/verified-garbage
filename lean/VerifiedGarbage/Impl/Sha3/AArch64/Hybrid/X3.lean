@@ -114,18 +114,18 @@ def leave : List Instr :=
 def vector : Prog isa :=
   .seq (.block enter) (.seq (.loop (.seq (.block rounds) (.block next)) (.nonzero .x .x16)) (.block leave))
 
-open VG.Impl.Sha3.AArch64.Scalar (save restore load store callCore)
+open VG.Impl.Sha3.AArch64.Scalar (save restore prepare store callCore)
 
 /-- One state after another, but for the frame record: `v29` and `v31` hold `states` and `state`. -/
 def scalarMain : Prog isa :=
   .seq (.block (save ++ [.vop (.dup .d2 .v29 .x0), .vop (.dup .d2 .v31 .x1),
-    .umov .x .x16 .v29 0] ++ load .x16 16 0))
-  (.seq callCore
-  (.seq (.block (([.umov .x .x16 .v29 0] : List Instr) ++ store .x16 16 0 ++ load .x16 16 8))
-  (.seq callCore
+    .umov .x .x16 .v29 0] ++ prepare .x16 16 0))
+  (.seq (callCore .v29 16 0)
+  (.seq (.block (([.umov .x .x16 .v29 0] : List Instr) ++ store .x16 16 0 ++ prepare .x16 16 8))
+  (.seq (callCore .v29 16 8)
   (.seq (.block (([.umov .x .x16 .v29 0] : List Instr) ++ store .x16 16 8 ++ ([.umov .x .x16 .v31 0] : List Instr) ++
-    load .x16 8 0))
-  (.seq callCore (.block (([.umov .x .x16 .v31 0] : List Instr) ++ store .x16 8 0 ++ restore)))))))
+    prepare .x16 8 0))
+  (.seq (callCore .v31 8 0) (.block (([.umov .x .x16 .v31 0] : List Instr) ++ store .x16 8 0 ++ restore)))))))
 
 /-- One state after another. -/
 def scalar : Prog isa := Impl.Frame.AArch64.framed scalarMain

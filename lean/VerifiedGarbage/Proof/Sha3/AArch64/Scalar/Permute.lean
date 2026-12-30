@@ -2,6 +2,8 @@ module
 
 public import VerifiedGarbage.Proof.Sha3.AArch64.Scalar.Core
 import VerifiedGarbage.Proof.Framework.AArch64.Simd64
+import VerifiedGarbage.Proof.Framework.AArch64.Exec
+import VerifiedGarbage.Proof.Sha3.AArch64.RoundConstants
 import VerifiedGarbage.Proof.Sha3.AArch64.Link
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 import VerifiedGarbage.Proof.Framework.Offset
@@ -19,35 +21,6 @@ namespace VG.Proof.Sha3.AArch64.Scalar
 
 open VG VG.AArch64 VG.Impl.Sha3.AArch64.Scalar
 open VG.Proof.Sha3.AArch64
-
-/-- The permissions and the stack pointer are kept. -/
-structure Env (s t : State) : Prop where
-  rd : t.rd = s.rd
-  wr : t.wr = s.wr
-  sp : t.sp = s.sp
-
-theorem Env.refl (s : State) : Env s s := ⟨rfl, rfl, rfl⟩
-theorem Env.trans {s t u : State} (h : Env s t) (g : Env t u) : Env s u :=
-  ⟨g.rd.trans h.rd, g.wr.trans h.wr, g.sp.trans h.sp⟩
-theorem Env.upd {s t : State} {d : Reg} {v : BitVec 64} (u : Upd s t d v) : Env s t := ⟨u.rd, u.wr, u.sp⟩
-
-/-- `v` is `s` with the doublewords of `d` set to `x`. -/
-structure Dup (s t : State) (d : VReg) (x : BitVec 64) : Prop where
-  v : vdword (t.v d) 0 = x
-  other : ∀ r, r ≠ d → t.v r = s.v r
-  gpr : t.gpr = s.gpr
-  mem : t.mem = s.mem
-  env : Env s t
-
-theorem wp_dup {d : VReg} {n : Reg} {is : List Instr} {s : State} {Q : State → Prop}
-    (k : ∀ t, Dup s t d (s.gpr n) → WP isa (.block is) t Q) : WP isa (.block (.vop (.dup .d2 d n) :: is)) s Q := by
-  refine WP.cons (s' := s.setV d (ofVDwords (s.gpr n) (s.gpr n))) rfl (k _ ⟨?_, fun r hr => ?_, rfl, rfl, rfl, rfl, rfl⟩)
-  · rw [RegUpd.v_setV, ite_eq_left rfl, vdword_ofVDwords_0]
-  · rw [RegUpd.v_setV, ite_eq_right hr]
-
-theorem wp_umov {d : Reg} {n : VReg} {is : List Instr} {s : State} {Q : State → Prop}
-    (k : ∀ t, Upd s t d (vdword (s.v n) 0) → WP isa (.block is) t Q) : WP isa (.block (.umov .x d n 0 :: is)) s Q :=
-  WP.cons (s' := s.write .x d (vdword (s.v n) 0)) rfl (k _ (Upd.write64 _ _ _))
 
 /-! ## The callee-saved registers -/
 
@@ -263,9 +236,14 @@ theorem keptVec_ne : ∀ i < 10, keptVec i ≠ .v27 ∧ keptVec i ≠ .v28 ∧ k
     keptVec i ≠ .v31 ∧ keptVec i ≠ .v0 ∧ keptVec i ≠ .v1 ∧ keptVec i ≠ .v2 ∧ keptVec i ∉ preservedV := by decide
 
 /-- The vector registers that hold arguments. -/
-def argVec : List VReg := [.v0, .v1, .v2, .v29, .v30, .v31]
+def argVec : List VReg := [.v0, .v1, .v2, .v29, .v31]
 
-theorem argVec_ne : ∀ r ∈ argVec, r ∉ preservedV ∧ ∀ i < 10, keptVec i ≠ r := by decide
+theorem argVec_free : ∀ r ∈ argVec, r ∉ scratchVec := by decide
+
+/-- They, and the pointer to the round constants. -/
+def freeVec : List VReg := .v28 :: argVec
+
+theorem freeVec_ne : ∀ r ∈ freeVec, r ∉ preservedV ∧ ∀ i < 10, keptVec i ≠ r := by decide
 
 theorem Ctx.ofV {o s t : State} (h : Ctx o s) (hv : t.v = s.v) (he : Env s t) (hx : t.gpr .x28 = s.gpr .x28) :
     Ctx o t :=
@@ -275,14 +253,14 @@ theorem Ctx.upd {o s t : State} (h : Ctx o s) {d : Reg} {x : BitVec 64} (u : Upd
     (hd : d ≠ .x28 := by decide) : Ctx o t :=
   h.ofV u.vec (.upd u) (u.other _ (Ne.symm hd))
 
-theorem Ctx.dup {o s t : State} (h : Ctx o s) {d : VReg} (hd : d ∈ argVec) {x : BitVec 64} (u : Dup s t d x) : Ctx o t :=
-  ⟨h.saved.congr fun i hi => u.other _ ((argVec_ne d hd).2 i hi),
-    fun r hr => (u.other r fun e => (argVec_ne d hd).1 (e ▸ hr)).trans (h.vp r hr), h.env.trans u.env,
+theorem Ctx.dup {o s t : State} (h : Ctx o s) {d : VReg} (hd : d ∈ freeVec) {x : BitVec 64} (u : Dup s t d x) : Ctx o t :=
+  ⟨h.saved.congr fun i hi => u.other _ ((freeVec_ne d hd).2 i hi),
+    fun r hr => (u.other r fun e => (freeVec_ne d hd).1 (e ▸ hr)).trans (h.vp r hr), h.env.trans u.env,
     by rw [u.gpr]; exact h.x28⟩
 
 theorem Ctx.core {o s t : State} (h : Ctx o s) (k : CoreKeep s t) : Ctx o t :=
-  ⟨h.saved.congr fun i hi => k.v _ (keptVec_ne i hi).1 (keptVec_ne i hi).2.1,
-    fun r hr => (k.v r (by rintro rfl; exact absurd hr (by decide)) (by rintro rfl; exact absurd hr (by decide))).trans
+  ⟨h.saved.congr fun i hi => k.v _ (by revert i; decide),
+    fun r hr => (k.v r (by revert r; decide)).trans
       (h.vp r hr),
     h.env.trans ⟨k.rd, k.wr, k.sp⟩, k.x28.trans h.x28⟩
 
@@ -329,24 +307,150 @@ open VG VG.AArch64 VG.Impl.Sha3.AArch64.Scalar
 open VG.Proof.Sha3.AArch64
 open VG.Spec.Sha3 (keccakF stateAt)
 
-/-- Loading the state at the pointer in `x16`, then the 24 rounds, whose frame is the 32 bytes below
+open VG.Impl.Sha3.AArch64.RoundConstants (rcs sym)
+open VG.Spec.Sha3 (RC)
+
+theorem exec_rc {s : State} {n : Reg} (hn : s.gpr n = s.syms sym) (d : Reg) {k : Nat} (hk : k < 24) :
+    exec (.ldrTbl .x d n (8 * k) sym rcs) s = some (s.write .x d (RC k)) := by
+  simp only [exec]
+  rw [ite_eq_left ⟨hn, by simp only [Size.bytes]; omega, by simp only [Size.bytes]; omega,
+    by rw [VG.Proof.Sha3.AArch64.RoundConstants.rcs_length]; omega⟩]
+  rw [show 8 * k / 8 = k by omega, show 8 * (8 * k % 8) = 0 by omega, VG.Proof.Sha3.AArch64.RoundConstants.rcs_eq k hk]
+  have e : (RC k).extractLsb' 0 64 = RC k := by
+    apply BitVec.eq_of_getLsbD_eq
+    intro i hi
+    rw [BitVec.getLsbD_extractLsb', Nat.zero_add]
+    simp only [hi, decide_true, Bool.true_and]
+  show some (s.write .x d ((RC k).extractLsb' 0 64)) = _
+  rw [e]
+
+/-- Storing the round constants in the places of the lanes. -/
+theorem constants_ok {s : State} {b : Reg} (h17 : b ≠ .x17) (h30 : b ≠ .x30) {stride off : Nat} (hd : stride % 8 = 0)
+    (ho : off % 8 = 0) (hs : stride ≤ 16) (h8 : 8 ≤ stride) (hoff : off < 16)
+    (hin : ∀ i < 25, InRegions s.wr (s.gpr b + BitVec.ofNat 64 (stride * i + off)) 8) :
+    WP isa (.block (constants b stride off)) s fun t =>
+      (∀ i < 24, t.mem.readW (s.gpr b + BitVec.ofNat 64 (stride * i + off)) 64 = RC i) ∧
+      Frame (laneRs (s.gpr b) stride off) s.mem t.mem ∧
+      (∀ r, r ≠ .x17 → r ≠ .x30 → t.gpr r = s.gpr r) ∧ t.v = s.v ∧ Env s t := by
+  suffices h : ∀ k ≤ 24, WP isa (.block (([.adrSym .x30 sym] : List Instr) ++ (List.range k).flatMap fun i =>
+      [.ldrTbl .x .x17 .x30 (8 * i) sym rcs, .str .x .x17 b (stride * i + off)])) s fun t =>
+      (∀ i < k, t.mem.readW (s.gpr b + BitVec.ofNat 64 (stride * i + off)) 64 = RC i) ∧
+      Frame (laneRs (s.gpr b) stride off) s.mem t.mem ∧
+      (∀ r, r ≠ .x17 → r ≠ .x30 → t.gpr r = s.gpr r) ∧ t.v = s.v ∧ Env s t ∧ t.gpr .x30 = t.syms sym from
+    WP.mono (h 24 (Nat.le_refl _)) fun t ⟨h1, h2, h3, h4, h5, _⟩ => ⟨h1, h2, h3, h4, h5⟩
+  intro k hk
+  induction k with
+  | zero =>
+    refine WP.cons (s' := s.write .x .x30 (s.syms sym)) rfl (wp_nil ⟨fun r hr => absurd hr (Nat.not_lt_zero _),
+      Frame.refl _ _, fun r _ hr => ?_, rfl, ⟨rfl, rfl, rfl⟩, ?_⟩)
+    · rw [RegUpd.gpr_write, ite_eq_right hr]
+    · rw [RegUpd.gpr_write, ite_eq_left rfl, BitVec.setWidth_eq]; rfl
+  | succ k ih =>
+    rw [List.range_succ, List.flatMap_append, ← List.append_assoc, WP.block_append_iff]
+    refine WP.mono (ih (by omega)) fun t ⟨h1, h2, h3, h4, h5, h6⟩ => ?_
+    simp only [List.flatMap_cons, List.flatMap_nil, List.append_nil]
+    refine WP.cons (exec_rc h6 .x17 (by omega)) ?_
+    have u := Upd.write64 t .x17 (RC k)
+    have hy : (t.write .x .x17 (RC k)).syms = t.syms := rfl
+    generalize t.write .x .x17 (RC k) = w at u hy ⊢
+    have e8 : (stride * k + off) % 8 = 0 := by rw [Nat.add_mod, Nat.mul_mod, hd, ho]; simp
+    have eb : stride * k + off < 32768 := by
+      have := Nat.mul_le_mul hs (show k ≤ 24 by omega)
+      omega
+    have hx : exec (.str .x .x17 b (stride * k + off)) w =
+        some { w with mem := w.mem.writeW (s.gpr b + BitVec.ofNat 64 (stride * k + off)) (RC k) } := by
+      have hb : w.gpr b = s.gpr b := by rw [u.other _ h17, h3 _ h17 h30]
+      have hi : InRegions w.wr (s.gpr b + BitVec.ofNat 64 (stride * k + off)) 8 := by
+        rw [u.wr, h5.wr]; exact hin k (by omega)
+      rw [exec_str_x ⟨e8, eb⟩ (by rw [hb]; exact hi), hb, u.gpr]
+    refine WP.cons hx (wp_nil ⟨fun i hi => ?_, ?_, fun r h1' h2' => (u.other r h1').trans (h3 r h1' h2'), u.vec.trans h4,
+      h5.trans ⟨u.rd, u.wr, u.sp⟩, ?_⟩)
+    · show (w.mem.writeW _ _).readW _ 64 = _
+      rw [u.mem]
+      by_cases hik : i = k
+      · subst hik; exact Mem.readW_writeW_self64 _ _ _
+      · have hm : stride * i + off + 8 ≤ stride * k + off := by
+          have := Nat.mul_le_mul (Nat.le_refl stride) (show i + 1 ≤ k by omega)
+          rw [Nat.mul_add, Nat.mul_one] at this
+          omega
+        rw [Mem.readW_writeW_sep (Offset.sep _ (.inl hm) (by omega) (by omega)) (by decide)]
+        exact h1 i (by omega)
+    · show Frame _ _ (w.mem.writeW _ _)
+      rw [u.mem]
+      exact h2.writeW (r := ⟨s.gpr b + BitVec.ofNat 64 (stride * k + off), 8⟩)
+        (List.mem_map.mpr ⟨k, List.mem_range.mpr (by omega), rfl⟩) _ (Region.contains_self _ _)
+    · show w.gpr .x30 = w.syms sym
+      rw [u.other _ (by decide), h6, hy]
+
+theorem slot_eq (p : Addr) (stride off i : Nat) :
+    p + BitVec.ofNat 64 off + BitVec.ofNat 64 (stride * i) = p + BitVec.ofNat 64 (stride * i + off) := by
+  rw [BitVec.add_assoc, ← BitVec.ofNat_add, Nat.add_comm off]
+
+/-- Loading the state at the pointer in `x16`, and leaving the round constants in its place. -/
+theorem prepare_ok {o s : State} (hc : Ctx o s) {stride off : Nat} (hd : stride % 8 = 0) (ho : off % 8 = 0)
+    (hs : stride ≤ 16) (h8 : 8 ≤ stride) (hoff : off < 16)
+    (hin : ∀ i < 25, InRegions s.wr (s.gpr .x16 + BitVec.ofNat 64 (stride * i + off)) 8) :
+    WP isa (.block (prepare .x16 stride off)) s fun t => Ctx o t ∧
+      Lanes t (stateFrom s.mem (s.gpr .x16) stride off) ∧ (∀ r ∈ argVec, t.v r = s.v r) ∧ Env s t ∧
+      Frame (laneRs (s.gpr .x16) stride off) s.mem t.mem ∧
+      Consts (s.gpr .x16 + BitVec.ofNat 64 off) stride 0 t := by
+  have rd : ∀ {t : State} {a : Addr}, InRegions t.wr a 8 → InRegions (t.rd ++ t.wr) a 8 :=
+    fun ⟨R, hR, hc⟩ => ⟨R, List.mem_append_right _ hR, hc⟩
+  unfold prepare
+  rw [WP.block_append_iff]
+  refine WP.mono (load_ok (A := stateFrom s.mem (s.gpr .x16) stride off) b16 hd ho hs hoff (fun i hi => rd (hin i hi))
+    fun i hi => (stateFrom_get _ _ _ _ hi).symm) fun t ⟨hl, h⟩ => ?_
+  have x16 : t.gpr .x16 = s.gpr .x16 := h.other _ b16
+  rw [WP.block_append_iff]
+  refine WP.mono (constants_ok (s := t) (b := .x16) (by decide) (by decide) hd ho hs h8 hoff
+    (by rw [x16, h.env.wr]; exact hin)) fun u ⟨r, f, g, v, e⟩ => ?_
+  rw [x16, h.mem] at f
+  rw [x16] at r
+  have x16u : u.gpr .x16 = s.gpr .x16 := (g _ (by decide) (by decide)).trans x16
+  have cu : Ctx o u := (hc.ofV h.v h.env (h.other _ (by decide))).ofV v e (g _ (by decide) (by decide))
+  have lu : Lanes u (stateFrom s.mem (s.gpr .x16) stride off) := fun i hi => by
+    have hn := lreg_ne i hi
+    rw [reg0, g _ hn.2.1 hn.2.2.1]; exact hl i hi
+  unfold cursor
+  refine wp_addImm (by omega) fun t₁ u₁ => wp_dup fun t₂ u₂ => wp_nil ?_
+  have hm : t₂.mem = u.mem := by rw [u₂.mem, u₁.mem]
+  have en : Env s t₂ := ((h.env.trans e).trans (.upd u₁)).trans u₂.env
+  refine ⟨(cu.upd u₁).dup (by decide) u₂, fun i hi => ?_, fun r hr => ?_, en, by rw [hm]; exact f, ?_, fun r' hr => ?_,
+    fun r' hr => ?_⟩
+  · have hn := lreg_ne i hi
+    rw [reg0, u₂.gpr, u₁.other _ hn.2.1]
+    exact lu i hi
+  · have : r ≠ .v28 := by revert r; decide
+    rw [u₂.other r this, u₁.vec, v, h.v]
+  · rw [u₂.v, u₁.gpr, x16u, Nat.mul_zero]
+    exact (BitVec.add_zero _).symm
+  · rw [hm, slot_eq]; exact r r' hr
+  · rw [slot_eq]
+    refine rd ?_
+    rw [en.wr]; exact hin r' (by omega)
+
+/-- The state at the pointer in `x16` loaded, then the 24 rounds, whose frame is the 32 bytes below
 the stack pointer. -/
 theorem run_ok {o s : State} (hc : Ctx o s) {stride off : Nat} (hd : stride % 8 = 0) (ho : off % 8 = 0)
-    (hs : stride ≤ 16) (hoff : off < 16)
-    (hin : ∀ i < 25, InRegions (s.rd ++ s.wr) (s.gpr .x16 + BitVec.ofNat 64 (stride * i + off)) 8)
-    (hsp : 32 ≤ s.sp.toNat) {Q : State → Prop}
+    (hs : stride ≤ 16) (h8 : 8 ≤ stride) (hoff : off < 16)
+    (hin : ∀ i < 25, InRegions s.wr (s.gpr .x16 + BitVec.ofNat 64 (stride * i + off)) 8)
+    (hsp : 32 ≤ s.sp.toNat)
+    {b : VReg} (hb : b ∈ argVec) (hv : vdword (s.v b) 0 = s.gpr .x16)
+    (hap : ∀ i < 25, (⟨s.gpr .x16 + BitVec.ofNat 64 (stride * i + off), 8⟩ : Region).Disjoint ⟨s.sp - 32, 32⟩)
+    {Q : State → Prop}
     (hQ : ∀ t, Ctx o t → Lanes t (keccakF (stateFrom s.mem (s.gpr .x16) stride off)) →
-      (∀ r ∈ argVec, t.v r = s.v r) → Env s t → Frame [⟨s.sp - 32, 32⟩] s.mem t.mem → Q t) :
-    WP isa (.block (load .x16 stride off)) s fun t => WP isa callCore t Q := by
-  refine WP.mono (load_ok (A := stateFrom s.mem (s.gpr .x16) stride off) b16 hd ho hs hoff hin
-    fun i hi => (stateFrom_get _ _ _ _ hi).symm) fun t ⟨hl, h⟩ => ?_
-  refine callCore_ok hl (by rw [h.env.sp]; exact hsp) fun v hv k => ?_
-  refine hQ v ((hc.ofV h.v h.env (h.other _ (by decide))).core k) hv (fun r hr => ?_) (h.env.trans ⟨k.rd, k.wr, k.sp⟩) ?_
-  · have : r ≠ .v27 ∧ r ≠ .v28 := by revert r; decide
-    rw [k.v r this.1 this.2, h.v]
-  · have := k.frame
-    rw [h.env.sp, h.mem] at this
-    exact this
+      (∀ r ∈ argVec, t.v r = s.v r) → Env s t →
+      Frame (⟨s.sp - 32, 32⟩ :: laneRs (s.gpr .x16) stride off) s.mem t.mem → Q t) :
+    WP isa (.block (prepare .x16 stride off)) s fun t => WP isa (callCore b stride off) t Q := by
+  refine WP.mono (prepare_ok hc hd ho hs h8 hoff hin) fun t ⟨c, hl, ha, e, f, k⟩ => ?_
+  refine callCore_ok (by omega) hs hoff (argVec_free b hb) hd (by rw [ha b hb, hv]) hl (by rw [e.sp]; exact hsp) k
+    (fun r hr => by rw [slot_eq, e.sp]; exact hap r (by omega)) fun v hv kv => ?_
+  refine hQ v (c.core kv) hv (fun r hr => ?_) (e.trans ⟨kv.rd, kv.wr, kv.sp⟩) ?_
+  · rw [kv.v r (by revert r; decide), ha r hr]
+  · have := kv.frame
+    rw [e.sp] at this
+    exact (f.mono fun _ h => List.mem_cons_of_mem _ h).trans (this.mono fun _ h => by
+      rw [List.mem_singleton.mp h]; exact List.mem_cons_self ..)
 
 /-- Storing the lanes the rounds leave, at the pointer in the low doubleword of `n`. -/
 theorem put_ok {o t : State} (c : Ctx o t) {A : Spec.Sha3.State} (l : Lanes t A) {n : VReg} {p : Addr}
@@ -367,7 +471,8 @@ theorem put_ok {o t : State} (c : Ctx o t) {A : Spec.Sha3.State} (l : Lanes t A)
   refine h w (cu.ofV vw e (g _ (by decide))) (vw.trans d.vec) ?_ r (by rw [← d.mem]; exact f)
   rw [g _ b16]; exact hx
 
-theorem permuteMain_ok (s : State) (hw : (⟨s.gpr .x0, 200⟩ : Region) ∈ s.wr) (hsp : 32 ≤ s.sp.toNat) :
+theorem permuteMain_ok (s : State) (hw : (⟨s.gpr .x0, 200⟩ : Region) ∈ s.wr) (hsp : 32 ≤ s.sp.toNat)
+    (hk : (⟨s.gpr .x0, 200⟩ : Region).Disjoint ⟨s.sp - 32, 32⟩) :
     WP isa permuteMain s fun t => abiPreserved s t ∧ Proof.Sha3.permuteAArch64.post s t := by
   have inS : ∀ i < 25, InRegions s.wr (s.gpr .x0 + BitVec.ofNat 64 (8 * i + 0)) 8 := fun i hi =>
     ⟨⟨s.gpr .x0, 200⟩, hw, Offset.contains_base _ (by omega) (by omega)⟩
@@ -381,10 +486,10 @@ theorem permuteMain_ok (s : State) (hw : (⟨s.gpr .x0, 200⟩ : Region) ∈ s.w
   have v29 : vdword (t₄.v .v29) 0 = s.gpr .x0 := by rw [d₄.vec, d₂.v, g₁]
   have x16 : t₄.gpr .x16 = s.gpr .x0 := by rw [d₄.gpr, d₂.v, g₁]
   have m₄ : t₄.mem = s.mem := by rw [d₄.mem, d₂.mem, m₁]
-  have inr : ∀ a, InRegions s.wr a 8 → InRegions (t₄.rd ++ t₄.wr) a 8 := fun a ⟨R, hR, hc⟩ =>
-    ⟨R, List.mem_append_right _ (by rw [c₄.env.wr]; exact hR), hc⟩
-  refine WP.mono (run_ok c₄ (by decide) (by decide) (by decide) (by decide)
-    (fun i hi => by rw [x16]; exact inr _ (inS i hi)) (by rw [c₄.env.sp]; exact hsp)
+  refine WP.mono (run_ok c₄ (by decide) (by decide) (by decide) (by decide) (by decide)
+    (fun i hi => by rw [x16, c₄.env.wr]; exact inS i hi) (by rw [c₄.env.sp]; exact hsp) (b := .v29) (by decide)
+    (by rw [v29, x16])
+    (fun i hi => by rw [x16, c₄.env.sp]; exact hk.sub_left (Offset.sub_base _ (by omega)))
     fun t₅ c₅ l₅ a₅ e₅ f₅ => ?_) fun _ h => WP.seq h
   · rw [x16, m₄, stateFrom_stateAt] at l₅
     simp only [List.cons_append, List.nil_append]
@@ -412,6 +517,7 @@ theorem permute_state_ok (s : State) (hw : (⟨s.gpr .x0, 200⟩ : Region) ∈ s
     WP isa permute s fun t => abiPreserved s t ∧ Proof.Sha3.permuteAArch64.post s t := by
   refine framed_ok48 (R := fun m _ => stateAt m (s.gpr .x0) = keccakF (stateAt s.mem (s.gpr .x0))) hsp hd ?_
   have h := permuteMain_ok (inner s) (hw) (inner_sp hsp)
+    (inner_below (hd _ (List.mem_append_right _ hw)))
   refine h.mono fun u ⟨ha, hq⟩ => ⟨ha, fun m hm => ?_⟩
   simp only [Proof.Sha3.permuteAArch64, inner_mem, inner_gpr (s := s) (show Reg.x0 ≠ .x29 by decide)] at hq
   rw [← hq, ← stateFrom_stateAt, ← stateFrom_stateAt]

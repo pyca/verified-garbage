@@ -57,14 +57,14 @@ def vector : Prog isa := vectorWith body
 /-- On Apple cores use EOR3 and BCAX throughout, as in the one-state loop. -/
 def compact : Prog isa := vectorWith Sha3.Vector.body
 
-open VG.Impl.Sha3.AArch64.Scalar (save restore load store callCore)
+open VG.Impl.Sha3.AArch64.Scalar (save restore prepare store callCore)
 
 /-- One state after the other, but for the frame record: `v29` holds `states`. -/
 def scalarMain : Prog isa :=
-  .seq (.block (save ++ [.vop (.dup .d2 .v29 .x0), .umov .x .x16 .v29 0] ++ load .x16 16 0))
-  (.seq callCore
-  (.seq (.block (([.umov .x .x16 .v29 0] : List Instr) ++ store .x16 16 0 ++ load .x16 16 8))
-  (.seq callCore (.block (([.umov .x .x16 .v29 0] : List Instr) ++ store .x16 16 8 ++ restore)))))
+  .seq (.block (save ++ [.vop (.dup .d2 .v29 .x0), .umov .x .x16 .v29 0] ++ prepare .x16 16 0))
+  (.seq (callCore .v29 16 0)
+  (.seq (.block (([.umov .x .x16 .v29 0] : List Instr) ++ store .x16 16 0 ++ prepare .x16 16 8))
+  (.seq (callCore .v29 16 8) (.block (([.umov .x .x16 .v29 0] : List Instr) ++ store .x16 16 8 ++ restore)))))
 
 /-- One state after the other. -/
 def scalar : Prog isa := Impl.Frame.AArch64.framed scalarMain
