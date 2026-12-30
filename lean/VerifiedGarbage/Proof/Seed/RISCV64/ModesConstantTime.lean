@@ -20,7 +20,7 @@ meta import VerifiedGarbage.Proof.Seed.RISCV64.Lit
 
 Only the pointers and the count (`a0`–`a3`) and the stack pointer are
 public. The modes keep their state in `s1`–`s4`; around the block the core
-keeps `s1`–`s3` in `a1`, `a2` and `ra`, which the rounds never write, and
+keeps `s1`–`s3` in `a1`, `a2` and `a3`, which the rounds never write, and
 computes `s4` again from ECB's base, so none of them passes through memory.
 `ra` itself does, and comes back secret, but nothing addresses or branches on
 it.
@@ -44,11 +44,10 @@ theorem modes_ofRegs (s₁ s₂ : State) (h : modePub s₁ s₂) :
     taint.Agree (Taint.ofRegs [.a0, .a1, .a2, .a3]) s₁ s₂ :=
   ⟨h.1, fun r hr => h.2 r (Taint.mem_ofRegs.mp hr)⟩
 
-/-! The constant-time analysis of encryption's sixteen rounds, from the key pointer (`a0`), the
-masks' (`a3`), ECB's base (`a5`) and the modes' state where it waits (`a1`, `a2`, `ra`), all of
-which it leaves public, done once for every check of code that has them
+/-! The constant-time analysis of encryption's sixteen rounds, from the key pointer (`a0`),
+ECB's base (`a5`) and the modes' state where it waits (`a1`, `a2`, `a3`), all of which it leaves public, done once for every check of code that has them
 (`taint_decide_sum [roundsSum]`; its literal is `Lit.lean`'s). -/
-taint_summary roundsSum : taint (Taint.ofRegs [.a0, .a1, .a2, .a3, .a5, .ra]) (rounds .encrypt)
+taint_summary roundsSum : taint (Taint.ofRegs [.a0, .a1, .a2, .a3, .a5]) (rounds .encrypt)
 
 theorem cbcEncryptChained_constantTime (pre : State → Prop) :
     ConstantTime isa pre modePub cbcEncryptChained :=

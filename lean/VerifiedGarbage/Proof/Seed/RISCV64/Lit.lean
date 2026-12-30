@@ -23,7 +23,7 @@ constant-time analysis (`ModesConstantTime.lean`).
 
 namespace VG.Impl.Seed.RISCV64
 
-materialize_value g16
+materialize_code g16Call
 materialize_code roundsEncrypt := rounds .encrypt
 materialize_code roundsDecrypt := rounds .decrypt
 materialize_code encrypt

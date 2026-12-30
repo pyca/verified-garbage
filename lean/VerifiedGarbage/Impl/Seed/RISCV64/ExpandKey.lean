@@ -71,8 +71,8 @@ def keyMove : List Instr :=
 64 bytes, and the halves left in `a4` down; then, unless none is left, the
 second sixteen inputs to `g16`'s words. -/
 def keyHalf : Prog isa :=
-  .seq (.block (g16 ++ keyStore 0 ++ [.addi .a1 .a1 64, .addi .a4 .a4 (-1)]))
-    (.ite (.nonzero .a4) (.block keyMove) (.block []))
+  .seq g16Call (.seq (.block (keyStore 0 ++ [.addi .a1 .a1 64, .addi .a4 .a4 (-1)]))
+    (.ite (.nonzero .a4) (.block keyMove) (.block [])))
 
 def expandKey : Prog isa :=
   .seq (.block (prologue .a2 ++ keyLoad ++ (List.range 16).flatMap keyRound ++ [.li .a4 2]))
