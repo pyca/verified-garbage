@@ -22,12 +22,16 @@ which is public.
 buffer's first block), for a core whose code costs as much on one block as
 on its `G`.
 
-`seqLevelsWith one wide lgs narrow`: `seq2With` with a wide loop for each
-`lg` of `lgs` in turn, of the mode `wide (2 ^ lg)` (`levels`), before the
-narrow steps: each takes the groups of `2 ^ lg` of the blocks the ones
-before it left, all on the same core (`2 ^ lg ≤ G`), so that fewer blocks
-than the core's `G` still take one call of its code a group rather than
-one a block. `seq2With` is the case of one level.
+`seqGroupsWith one pre post lg small narrow`: `seq2With` with groups of any
+number of blocks, at most `2 ^ lg` (`2 ^ lg ≤ G`), for modes on blocks of 8
+bytes: while at least `2 ^ small` blocks are left (`groups`),
+the next `min (2 ^ lg) r30` of them take one call of the core's code
+(`groupBody`), and loops over the group's blocks (`pass`) run `pre` before it
+and `post` after it on each block of the data and of the buffer. So fewer
+blocks than the core's `G` still take one call rather than one a block, and
+the code does not grow with `G`. `Blk` has the code of `pre` and `post` for
+CBC and CFB decryption; their loops branch on the number of blocks, which is
+public.
 
 `pick lg short long`: `short` if fewer than `2 ^ lg` steps are to be taken
 (the count in `r6`, shifted right by `lg`, is zero), `long` otherwise: for a
@@ -71,17 +75,58 @@ def withOne (one : Prog isa) : Core := { c with crypt := one, G := 1 }
 def seq2With (one : Prog isa) (wide narrow : Mode) (lg : Nat) : Prog isa :=
   c.seqWith (.seq (c.loopWide wide lg) ((c.withOne one).steps narrow)) narrow.ivOut
 
-/-- The wide loops of the modes `wide (2 ^ lg)` for each `lg` of `lgs` in
-turn, then `rest`. -/
-def levels (wide : Nat → Mode) : List Nat → Prog isa → Prog isa
-  | [], rest => rest
-  | lg :: lgs, rest => .seq (c.loopWide (wide (2 ^ lg)) lg) (levels wide lgs rest)
+/-- `r9 := min (2 ^ lg) r30`: the next group's number of blocks. -/
+def groupCount (lg : Nat) : Prog isa :=
+  .seq (.block [groupsLeft lg]) (.ite (.zero .d .r8) (.block [mov .r9 .r30]) (.block [.li .r9 (2 ^ lg)]))
 
-/-- `seq2With`, with a wide loop for each of `lgs`. -/
-def seqLevelsWith (one : Prog isa) (wide : Nat → Mode) (lgs : List Nat) (narrow : Mode) : Prog isa :=
-  c.seqWith (c.levels wide lgs ((c.withOne one).steps narrow)) narrow.ivOut
+/-- `blk` on each block of the next group: with `r4` at the block of the data,
+`r6` at the buffer's, the chaining value in `r7`, and `r8` and `r10` scratch.
+`first` runs before the blocks, with their number in `r9`, and `last` after
+them, with `r4` past the last. -/
+def pass (lg : Nat) (first blk last : List Instr) : Prog isa :=
+  .seq (groupCount lg)
+    (.seq (.block (first ++ [.load .d .r7 sb (8 * c.chnSlot), mov .r4 .r31, .addi .r6 sb (8 * c.buf)]))
+      (.seq (.loop (.block (blk ++ [.addi .r4 .r4 8, .addi .r6 .r6 8, .subi .r9 .r9 1])) (.nonzero .d .r9))
+        (.block (.store .d .r7 sb (8 * c.chnSlot) :: last))))
+
+/-- One group: `pre` on its blocks, the core, `post`, on by the group, and
+whether `2 ^ small` blocks are left. -/
+def groupBody (pre post : List Instr) (lg small : Nat) : Prog isa :=
+  .seq (c.pass lg [] pre [])
+    (.seq c.crypt (c.pass lg [.sub .r30 .r30 .r9] post [mov .r31 .r4, groupsLeft small]))
+
+/-- The groups, while `2 ^ small` blocks are left. -/
+def groups (pre post : List Instr) (lg small : Nat) : Prog isa :=
+  .seq (.block [groupsLeft small])
+    (.ite (.zero .d .r8) (.block []) (.loop (c.groupBody pre post lg small) (.nonzero .d .r8)))
+
+/-- `seq2With`, with `groups` for the wide steps. -/
+def seqGroupsWith (one : Prog isa) (pre post : List Instr) (lg small : Nat) (narrow : Mode) : Prog isa :=
+  c.seqWith (.seq (c.groups pre post lg small) ((c.withOne one).steps narrow)) narrow.ivOut
 
 end Core
+
+/-! ## A block of 8 bytes of a group (`Core.pass`) -/
+
+namespace Blk
+
+/-- CBC decryption before the core: the block to the buffer. -/
+def cbcPre : List Instr := [.load .d .r8 .r4 0, .store .d .r8 .r6 0]
+
+/-- CBC decryption after the core: the buffer's block XORed with the chaining
+value to the data, whose block is the next chaining value. -/
+def cbcPost : List Instr :=
+  [.load .d .r8 .r6 0, .logic .xor .r8 .r8 .r7, .load .d .r7 .r4 0, .store .d .r8 .r4 0]
+
+/-- CFB decryption before the core: the chaining value to the buffer, the
+data's block the next chaining value. -/
+def cfbPre : List Instr := [.store .d .r7 .r6 0, .load .d .r7 .r4 0]
+
+/-- CFB decryption after the core: the buffer's block XORed into the data. -/
+def cfbPost : List Instr :=
+  [.load .d .r8 .r4 0, .load .d .r10 .r6 0, .logic .xor .r8 .r8 .r10, .store .d .r8 .r4 0]
+
+end Blk
 
 /-- `short` for fewer than `2 ^ lg` steps, `long` otherwise. -/
 def pick (lg : Nat) (short long : Prog isa) : Prog isa :=

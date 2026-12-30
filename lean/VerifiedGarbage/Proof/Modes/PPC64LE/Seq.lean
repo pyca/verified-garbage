@@ -1033,17 +1033,22 @@ section
 variable (cs : CoreSpec c) {M : Mode} {F : StepFn} {s₀ : State} {B D : Addr} {n st bl : Nat}
   {W : List Region} {n₀ d : Nat} {k : cs.Key} {c0 : List Byte} {xs : List (List Byte)}
 
-theorem post_wp (hF : Fixed c s₀ B D n st bl W n₀ d) (hM : M.step = st) {ciphB : Spec.Cbc.Cipher}
-    (hpost : ∀ o ∈ M.post, o.InBounds (lens c st bl)) (hcomp : ComputesB M (4 * c.bw) bl ciphB F)
-    {ex : List Instr} {X : State → Prop} (hex : ExOk ex X)
-    (hxs : xs.length = n) {j : Nat} (hj : j < n) {s s₃ : State} (hI : Inv cs s₀ B D n st W n₀ d k F c0 xs j s)
-    (hm : Mid cs s₀ B D st bl W j k s (cryptBuf bl ciphB
-      (applyOps M.pre (cont (areas c B D st j) s.mem))) s₃) :
-    WP isa (.block (c.opsCode M.post ++ (.addi .r31 .r31 M.step :: .subi .r30 .r30 d :: ex))) s₃
-      fun s' => Inv cs s₀ B D n st W n₀ d k F c0 xs (j + 1) s' ∧ X s' := by
+/-- The invariant after step `j`, from what the step leaves: the data and the
+chaining value `F`'s, the data pointer and the count moved on, and the rest
+kept since the block cipher (`s₃`), but for changes to the areas. -/
+theorem inv_next (hF : Fixed c s₀ B D n st bl W n₀ d) (hxs : xs.length = n) {j : Nat} (hj : j < n)
+    {s s₃ s₈ : State} {a : Areas} (hI : Inv cs s₀ B D n st W n₀ d k F c0 xs j s)
+    (hm : Mid cs s₀ B D st bl W j k s a s₃)
+    (g₈ : ∀ r ∈ kept, r ≠ .r30 → r ≠ .r31 → s₈.gpr r = s₃.gpr r) (b₈ : s₈.gpr sb = s₃.gpr sb)
+    (rd₈ : s₈.rd = s₃.rd) (wr₈ : s₈.wr = s₃.wr) (sy₈ : s₈.syms = s₃.syms)
+    (dp₈ : s₈.gpr .r31 = s₃.gpr .r31 + BitVec.ofNat 64 st) (np₈ : s₈.gpr .r30 = s₃.gpr .r30 - BitVec.ofNat 64 d)
+    (f₈ : Frame (areaRegions (lens c st bl) (areas c B D st j) allLocs) s₃.mem s₈.mem)
+    (hout : rd (cont (areas c B D st j) s₈.mem) .dat st =
+      (F (rd (cont (areas c B D st j) s.mem) .chn (4 * c.bw)) (rd (cont (areas c B D st j) s.mem) .dat st)).1)
+    (hchn : rd (cont (areas c B D st j) s₈.mem) .chn (4 * c.bw) =
+      (F (rd (cont (areas c B D st j) s.mem) .chn (4 * c.bw)) (rd (cont (areas c B D st j) s.mem) .dat st)).2) :
+    Inv cs s₀ B D n st W n₀ d k F c0 xs (j + 1) s₈ := by
   obtain hR := regs hF hj
-  have hL := hF.layout
-  have hst := hF.step
   have hDf := hF.dataFit
   obtain hcnt : d * j + d ≤ n₀ := by rw [← Nat.mul_succ]; exact Nat.le_trans (Nat.mul_le_mul_left _ hj) hF.cnt
   obtain hjn : st * j + st ≤ st * n := by rw [← Nat.mul_succ]; exact Nat.mul_le_mul_left _ hj
@@ -1051,47 +1056,25 @@ theorem post_wp (hF : Fixed c s₀ B D n st bl W n₀ d) (hM : M.step = st) {cip
     fun r hr => hm.kept r (mem_kept hr)
   obtain dp₃ : s₃.gpr .r31 = D + BitVec.ofNat 64 (st * j) := by rw [k₃ _ (by simp), hI.dp]
   obtain np₃ : s₃.gpr .r30 = BitVec.ofNat 64 (n₀ - d * j) := by rw [k₃ _ (by simp), hI.np]
-  obtain hA : AreasOk c s₃ (lens c st bl) (areas c B D st j) allLocs := areasOk hF hj hm.b dp₃ hm.wr
-  refine VG.PPC64LE.WP.of_syms (opsCode_wp c (ops_ok hpost) hA fun s₅ a₅ f₅ g₅ rd₅ wr₅ => ?_)
-  refine wp_addi (by decide) (by omega_using [hM, hst]) fun s₆ u₆ =>
-    wp_subi (by decide) hF.dec fun s₇ u₇ => WP.mono (hex s₇) fun s₈ ⟨g₈, m₈, rd₈, wr₈, sy₈', x₈⟩ sy₈ => ⟨?_, x₈⟩
-  obtain g₇ : ∀ r, r ≠ .r8 → r ≠ .r9 → r ≠ .r30 → r ≠ .r31 → s₈.gpr r = s₃.gpr r := fun r h1 h2 h3 h4 => by
-    rw [g₈ r h1, u₇.other r h3, u₆.other r h4, g₅ r h1 h2]
-  obtain m₇ : s₈.mem = s₅.mem := by rw [m₈, u₇.mem, u₆.mem]
-  obtain r31₅ : s₅.gpr .r31 = D + BitVec.ofNat 64 (st * j) := by rw [g₅ _ (by decide) (by decide), dp₃]
-  obtain r30₅ : s₅.gpr .r30 = BitVec.ofNat 64 (n₀ - d * j) := by rw [g₅ _ (by decide) (by decide), np₃]
-  have sy₇ : s₈.syms = s₃.syms := sy₈
-  -- The step's outputs.
-  let A := areas c B D st j
-  obtain hstep : Agree (lens c st bl) (cont A s₅.mem) (stepA M bl ciphB (cont A s.mem)) :=
-    Agree.trans a₅ (applyOps_agree hpost hm.agree)
-  obtain ⟨hc1, hc2⟩ := hcomp (cont A s.mem)
-  rw [hM] at hc1 hc2
-  obtain xj : rd (cont A s.mem) .dat st = xs[j]'(by omega_using [hxs, hj]) := hI.input hxs hj
-  have cj : rd (cont A s.mem) .chn (4 * c.bw) = (run F c0 (xs.take j)).2 := hI.chn
-  rw [xj, cj] at hc1 hc2
-  obtain out₅ : bytesAt s₅.mem (D + BitVec.ofNat 64 (st * j)) st =
-      (F (run F c0 (xs.take j)).2 (xs[j]'(by omega_using [hxs, hj]))).1 := by
-    rw [← hc1]; exact rd_agree hstep (l := .dat) (Nat.le_refl _)
-  obtain chn₅ : bytesAt s₅.mem (slotA B c.chnSlot) (4 * c.bw) =
-      (F (run F c0 (xs.take j)).2 (xs[j]'(by omega_using [hxs, hj]))).2 := by
-    rw [← hc2]; exact rd_agree hstep (l := .chn) (Nat.le_refl _)
-  obtain all : Frame (fine c B D st j) s.mem s₅.mem := hm.frame.trans (f₅.sub hR.areasFine)
+  obtain xj : rd (cont (areas c B D st j) s.mem) .dat st = xs[j]'(by omega_using [hxs, hj]) := hI.input hxs hj
+  have cj : rd (cont (areas c B D st j) s.mem) .chn (4 * c.bw) = (run F c0 (xs.take j)).2 := hI.chn
+  rw [xj, cj] at hout hchn
+  have out₈ : bytesAt s₈.mem (D + BitVec.ofNat 64 (st * j)) st =
+      (F (run F c0 (xs.take j)).2 (xs[j]'(by omega_using [hxs, hj]))).1 := hout
+  have chn₈ : bytesAt s₈.mem (slotA B c.chnSlot) (4 * c.bw) =
+      (F (run F c0 (xs.take j)).2 (xs[j]'(by omega_using [hxs, hj]))).2 := hchn
+  obtain all : Frame (fine c B D st j) s.mem s₈.mem := hm.frame.trans (f₈.sub hR.areasFine)
   obtain hrun : run F c0 (xs.take (j + 1)) = ((run F c0 (xs.take j)).1 ++
       [(F (run F c0 (xs.take j)).2 (xs[j]'(by omega_using [hxs, hj]))).1],
       (F (run F c0 (xs.take j)).2 (xs[j]'(by omega_using [hxs, hj]))).2) := by
     rw [List.take_add_one, List.getElem?_eq_getElem (by omega_using [hxs, hj]), Option.toList_some, run_snoc]
-  refine ⟨by rw [g₇ _ (by decide) (by decide) (by decide) (by decide)]; exact hm.b,
-    fun r hr h30 h31 => by
-      rw [g₇ r (kept_ne r hr).1 (kept_ne r hr).2 h30 h31, hm.kept r hr, hI.keep r hr h30 h31],
-    by rw [rd₈, u₇.rd, u₆.rd, rd₅, hm.rd], by rw [wr₈, u₇.wr, u₆.wr, wr₅, hm.wr], ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [g₈ _ (by decide), u₇.other _ (by decide), u₆.gpr, r31₅, VG.Offset.add_add, hM, Nat.mul_succ]
-  · rw [g₈ _ (by decide), u₇.gpr, u₆.other _ (by decide), r30₅, ofNat_sub64 (by omega_using [hcnt]), Nat.mul_succ]
+  refine ⟨by rw [b₈]; exact hm.b, fun r hr h30 h31 => by rw [g₈ r hr h30 h31, hm.kept r hr, hI.keep r hr h30 h31],
+    by rw [rd₈, hm.rd], by rw [wr₈, hm.wr], ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [dp₈, dp₃, VG.Offset.add_add, Nat.mul_succ]
+  · rw [np₈, np₃, ofNat_sub64 (by omega_using [hcnt]), Nat.mul_succ]
     congr 1; omega_using [hcnt]
-  · exact cs.ready_frame hm.ready (fun r hr _ h30 h31 => g₇ r (kept_ne r hr).1 (kept_ne r hr).2 h30 h31)
-      (by rw [rd₈, u₇.rd, u₆.rd, rd₅]) (by rw [wr₈, u₇.wr, u₆.wr, wr₅]) sy₇ (by rw [m₇]; exact f₅)
-      hR.areasW hR.areasCore
-  · rw [m₇, chunksAt_set (j := j) (fun i hi hout => ?_), hI.data, out₅, run_set F c0 (by omega_using [hxs, hj])]
+  · exact cs.ready_frame hm.ready (fun r hr _ h30 h31 => g₈ r hr h30 h31) rd₈ wr₈ sy₈ f₈ hR.areasW hR.areasCore
+  · rw [chunksAt_set (j := j) (fun i hi hout => ?_), hI.data, out₈, run_set F c0 (by omega_using [hxs, hj])]
     refine all _ fun r hr hcon => ?_
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl
@@ -1102,8 +1085,39 @@ theorem post_wp (hF : Fixed c s₀ B D n st bl W n₀ d) (hM : M.step = st) {cip
       omega_using [hout, e]
     · exact hR.dataCore _ (contains_area hi (by omega_using [hDf])) hcon
     · exact hR.dataChn _ (contains_area hi (by omega_using [hDf])) hcon
-  · rw [m₇, chn₅, hrun]
-  · rw [m₇]; exact hI.frame.trans (all.sub hR.toBig)
+  · rw [chn₈, hrun]
+  · exact hI.frame.trans (all.sub hR.toBig)
+
+theorem post_wp (hF : Fixed c s₀ B D n st bl W n₀ d) (hM : M.step = st) {ciphB : Spec.Cbc.Cipher}
+    (hpost : ∀ o ∈ M.post, o.InBounds (lens c st bl)) (hcomp : ComputesB M (4 * c.bw) bl ciphB F)
+    {ex : List Instr} {X : State → Prop} (hex : ExOk ex X)
+    (hxs : xs.length = n) {j : Nat} (hj : j < n) {s s₃ : State} (hI : Inv cs s₀ B D n st W n₀ d k F c0 xs j s)
+    (hm : Mid cs s₀ B D st bl W j k s (cryptBuf bl ciphB
+      (applyOps M.pre (cont (areas c B D st j) s.mem))) s₃) :
+    WP isa (.block (c.opsCode M.post ++ (.addi .r31 .r31 M.step :: .subi .r30 .r30 d :: ex))) s₃
+      fun s' => Inv cs s₀ B D n st W n₀ d k F c0 xs (j + 1) s' ∧ X s' := by
+  have hst := hF.step
+  obtain dp₃ : s₃.gpr .r31 = D + BitVec.ofNat 64 (st * j) := by rw [hm.kept _ (mem_kept (by simp)), hI.dp]
+  obtain hA : AreasOk c s₃ (lens c st bl) (areas c B D st j) allLocs := areasOk hF hj hm.b dp₃ hm.wr
+  refine VG.PPC64LE.WP.of_syms (opsCode_wp c (ops_ok hpost) hA fun s₅ a₅ f₅ g₅ rd₅ wr₅ => ?_)
+  refine wp_addi (by decide) (by omega_using [hM, hst]) fun s₆ u₆ =>
+    wp_subi (by decide) hF.dec fun s₇ u₇ => WP.mono (hex s₇) fun s₈ ⟨g₈, m₈, rd₈, wr₈, _, x₈⟩ sy₈ => ⟨?_, x₈⟩
+  obtain g₇ : ∀ r, r ≠ .r8 → r ≠ .r9 → r ≠ .r30 → r ≠ .r31 → s₈.gpr r = s₃.gpr r := fun r h1 h2 h3 h4 => by
+    rw [g₈ r h1, u₇.other r h3, u₆.other r h4, g₅ r h1 h2]
+  obtain m₇ : s₈.mem = s₅.mem := by rw [m₈, u₇.mem, u₆.mem]
+  -- The step's outputs.
+  let A := areas c B D st j
+  obtain hstep : Agree (lens c st bl) (cont A s₅.mem) (stepA M bl ciphB (cont A s.mem)) :=
+    Agree.trans a₅ (applyOps_agree hpost hm.agree)
+  obtain ⟨hc1, hc2⟩ := hcomp (cont A s.mem)
+  rw [hM] at hc1 hc2
+  refine inv_next cs hF hxs hj hI hm (fun r hr h30 h31 => g₇ r (kept_ne r hr).1 (kept_ne r hr).2 h30 h31)
+    (g₇ _ (by decide) (by decide) (by decide) (by decide))
+    (by rw [rd₈, u₇.rd, u₆.rd, rd₅]) (by rw [wr₈, u₇.wr, u₆.wr, wr₅]) sy₈ ?_ ?_ (by rw [m₇]; exact f₅) ?_ ?_
+  · rw [g₈ _ (by decide), u₇.other _ (by decide), u₆.gpr, g₅ _ (by decide) (by decide), hM]
+  · rw [g₈ _ (by decide), u₇.gpr, u₆.other _ (by decide), g₅ _ (by decide) (by decide)]
+  · rw [m₇, ← hc1]; exact rd_agree hstep (l := .dat) (Nat.le_refl _)
+  · rw [m₇, ← hc2]; exact rd_agree hstep (l := .chn) (Nat.le_refl _)
 
 /-! ## The step and the loop -/
 
