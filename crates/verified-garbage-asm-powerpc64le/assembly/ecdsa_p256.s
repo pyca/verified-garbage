@@ -834,6 +834,8 @@ vg_ecdsa_p256_verify:
 	vxor %v1, %v1, %v1
 	vxor %v2, %v2, %v2
 	vxor %v3, %v3, %v3
+	vxor %v4, %v4, %v4
+	vxor %v5, %v5, %v5
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
 	addi %r1, %r1, 32

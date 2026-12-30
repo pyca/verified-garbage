@@ -135,20 +135,20 @@ theorem mul_ok (hL : Law W) {base : Addr} {s : State} {Q : Point W} {k : Nat} (h
   have hn := hp.ws.nowrap
   obtain hkc : WAll.KC brainpoolp512r1 kit.bs kit.bK base s := ⟨hp.kc.ap, hp.kc.bp, hp.kc.zero, hp.kc.onep⟩
   obtain hg : WAll.PtOk brainpoolp512r1 base s (WAll.gPt brainpoolp512r1) Q := ⟨hp.g.rep, hp.g.x, hp.g.y, hp.g.z⟩
-  rw [WindowA.Cfg.mul3top, List.append_assoc, List.append_assoc]
+  rw [WindowA.Cfg.mul3top]
   refine WP.seq (WP.mono (WAll.build_ok kit hL ⟨hp.ws, hkc, hg, hp.on⟩) fun s₁ ⟨K₁, U₁, B₁, T₁⟩ => ?_)
   have hw₁ := B₁.ws
   obtain hB₁ : Bits base s₁ k := WAll.Bits.of_unch (c := brainpoolp512r1) (by decide) hp.bits U₁ (by decide)
   -- The top two bits, and their entry in `D`.
-  refine WP.seq (WP.block_append (WP.mono (top2_ok hw₁ hB₁ hp.lt) fun s₂ ⟨v₂, k₂, m₂⟩ => ?_))
+  refine WP.seq (WP.mono (top2_ok hw₁ hB₁ hp.lt) fun s₂ ⟨v₂, k₂, m₂⟩ => ?_)
   obtain hw₂ := hw₁.of_kp k₂
   obtain ha : k >>> 510 < 8 := by have := hp.lt; rw [Nat.shiftRight_eq_div_pow]; omega_using [this]
-  refine WP.block_append (WP.mono (WAll.scans_ok (c := brainpoolp512r1) (by decide) (E := 8) (by decide)
-    (by decide) ha 8 (Nat.le_refl _) hw₂ v₂) fun s₃ ⟨v₃, k₃, U₃⟩ => ?_)
+  refine WP.seq (WP.mono (WAll.scan_ok (c := brainpoolp512r1) (by decide) (by decide) (E := 8) (by decide)
+    (by decide) ha hw₂ v₂) fun s₃ ⟨v₃, k₃, U₃⟩ => ?_)
   obtain hw₃ := hw₂.of_kp k₃
   -- `R = D`.
-  refine WP.block_append (WP.mono (WAll.copyPt_ok hw₃ (o := Cfg.rPt brainpoolp512r1) (p := Cfg.dPt brainpoolp512r1)
-    (by decide) (by decide) (by decide) (by decide)) fun s₄ ⟨x₄, y₄, z₄, r₄, U₄⟩ => ?_)
+  refine WP.seq (WP.block_append (WP.mono (WAll.copyPt_ok hw₃ (o := Cfg.rPt brainpoolp512r1) (p := Cfg.dPt brainpoolp512r1)
+    (by decide) (by decide) (by decide) (by decide)) fun s₄ ⟨x₄, y₄, z₄, r₄, U₄⟩ => ?_))
   obtain hw₄ := hw₃.of_kp r₄
   refine wp_step (exec_li (imm := 170) (by decide)) (WP.block_nil ?_)
   generalize hs₅ : s₄.write .r31 (BitVec.ofNat 64 170) = s₅
@@ -156,9 +156,9 @@ theorem mul_ok (hL : Law W) {base : Addr} {s : State} {Q : Point W} {k : Nat} (h
   obtain m₅ : s₅.mem = s₄.mem := by rw [← hs₅]; rfl
   obtain c₅ : s₅.gpr .r31 = BitVec.ofNat 64 170 := by rw [← hs₅, write_gpr]; simp
   obtain hw₅ : WsReg s₅ base := hw₄.of_kp ku₅
-  obtain U₅ : Unch base [(960, 384)] s₁.mem s₅.mem := by
+  obtain U₅ : Unch base [(960, 392)] s₁.mem s₅.mem := by
     rw [m₅, ← m₂]; exact (U₃.trans U₄).cover (by decide)
-  obtain k₅ : ∀ d, d + 64 ≤ 960 ∨ 1344 ≤ d → d + 64 ≤ 8192 → wordsVal s₅.mem base d 8 = wordsVal s₁.mem base d 8 :=
+  obtain k₅ : ∀ d, d + 64 ≤ 960 ∨ 1352 ≤ d → d + 64 ≤ 8192 → wordsVal s₅.mem base d 8 = wordsVal s₁.mem base d 8 :=
     fun d h h' => U₅.wordsVal (by simp; omega_using [h]) (by omega_using [h'])
   obtain hP : WAll.WFix kit base s₅ Q k :=
     ⟨B₁.kc.of_eq fun d hd => by
@@ -172,13 +172,13 @@ theorem mul_ok (hL : Law W) {base : Addr} {s : State} {Q : Point W} {k : Nat} (h
   rw [m₂] at v₃
   obtain pR : WAll.PtOk brainpoolp512r1 base s₅ (Cfg.rPt brainpoolp512r1) (mul (k >>> 510) Q) := by
     refine pe.move ?_ ?_ ?_ <;> rw [m₅]
-    · rw [x₄]; exact v₃ ha 0 (by decide)
-    · rw [y₄]; exact v₃ ha 1 (by decide)
-    · rw [z₄]; exact v₃ ha 2 (by decide)
+    · rw [x₄]; exact v₃ 0 (by decide)
+    · rw [y₄]; exact v₃ 1 (by decide)
+    · rw [z₄]; exact v₃ 2 (by decide)
   obtain hI : WAll.WInv kit base s₅ s₅ Q k 170 := ⟨hw₅, c₅, Rk.refl _ _, Unch.refl _ _ _, pR⟩
   refine countLoop_ok (Inv := fun j s' => WAll.WInv kit base s₅ s' Q k j) (n := 170) (fun j s' hi => hi.ctr)
     (fun j s' h1 h2 hi => WAll.step_ok kit hL hP h1 h2 hi) (fun s' hi => ?_) (by decide) (by decide) hI
-  obtain k₂₅ : Kp [.r4, .r5, .r9, .r10, .r31] s₁ s₅ :=
+  obtain k₂₅ : Kp [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r31] s₁ s₅ :=
     (((k₂.mono (by decide)).trans (k₃.mono (by decide))).trans (r₄.mono (by decide))).trans (ku₅.mono (by decide))
   have hr := hi.rep
   exact ⟨((rk_mono K₁).trans (rk_of_kp k₂₅)).trans hi.keep, ((U₁.trans U₅).trans hi.unch).cover (by decide),

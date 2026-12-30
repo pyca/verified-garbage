@@ -12,8 +12,9 @@ nibbles, scan and loop (`Window.Cfg.entry`, `selectCall`, `copyPt`), with the
 complete addition for any `a` (`rcb`, which reads `a` at `AP` and `3 b` at
 the slot `b3`, `B3P` in the signature's layout) in place of `rcb3`, and
 the Jacobian doubling for any `a` (`dblJa`, dbl-2007-bl, `a` at `AP`) in
-place of `dblJ`. As there, the only branch is on the counter, and every
-address is `r3` plus a constant, plus `4 j` for the nibble's bits.
+place of `dblJ`. As there, the only branches are on counters, and every
+address is `r3` plus a constant, plus `4 j` for the nibble's bits or `24 n`
+times a counter for the table.
 -/
 
 @[expose] public section

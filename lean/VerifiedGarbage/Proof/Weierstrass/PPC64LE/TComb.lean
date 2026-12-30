@@ -578,31 +578,31 @@ theorem write16_byte (m : Mem) (A : Addr) (v : BitVec (8 * 16)) {c : Nat} (hc : 
     m.write A 16 v (A + BitVec.ofNat 64 c) = v.extractLsb' (8 * c) 8 := by
   simp only [Mem.write, Mem.sub_ofNat_toNat A (show c < 2 ^ 64 by omega_using [hc]), hc, ite_true]
 
-/-- The first `k` accumulators to `Q`'s `x` and `y`, through `r4`. -/
-theorem selectStore_ok (K : TCombCfg) {s : State} {base : Addr} (hw : WsReg s base)
-    (hq : K.Q.x + 16 * K.L.M.n ≤ 8192) (V : Nat → BitVec 128)
-    (hv : ∀ i < K.L.M.n, s.vpr (TCombCfg.accV i) = swapDwords (V i)) :
-    ∀ k, k ≤ K.L.M.n →
-    WP isa (.block ((List.range k).flatMap fun i =>
-      [.li .r4 (K.Q.x + 16 * i), .stxvd2x (TCombCfg.accV i) wb .r4])) s fun t =>
-      (∀ i < k, ∀ c < 16, t.mem (off base (K.Q.x + 16 * i) + BitVec.ofNat 64 c) = (V i).extractLsb' (8 * c) 8) ∧
-      Outside base K.Q.x (16 * k) s.mem t.mem ∧ Kp [.r4] s t ∧ t.vpr = s.vpr
+/-- The first `k` accumulators to memory at `o`, through `r4`. -/
+theorem accStore_ok {n o : Nat} {s : State} {base : Addr} (hw : WsReg s base)
+    (hq : o + 16 * n ≤ 8192) (V : Nat → BitVec 128)
+    (hv : ∀ i < n, s.vpr (TCombCfg.accV i) = swapDwords (V i)) :
+    ∀ k, k ≤ n →
+    WP isa (.block (TCombCfg.accStore k o)) s fun t =>
+      (∀ i < k, ∀ c < 16, t.mem (off base (o + 16 * i) + BitVec.ofNat 64 c) = (V i).extractLsb' (8 * c) 8) ∧
+      Outside base o (16 * k) s.mem t.mem ∧ Kp [.r4] s t ∧ t.vpr = s.vpr
   | 0, _ => WP.block_nil ⟨fun _ h => absurd h (Nat.not_lt_zero _), Outside.refl _ _ _ _, Kp.refl _ _, rfl⟩
   | k + 1, hk => by
     have hn' := hw.nowrap
+    unfold TCombCfg.accStore
     rw [List.range_succ, List.flatMap_append, List.flatMap_singleton]
-    refine wp_append (WP.mono (selectStore_ok K hw hq V hv k (by omega_using [hk])) fun s₁ ⟨b₁, O₁, k₁, vp₁⟩ => ?_)
+    refine wp_append (WP.mono (accStore_ok hw hq V hv k (by omega_using [hk])) fun s₁ ⟨b₁, O₁, k₁, vp₁⟩ => ?_)
     obtain w₁ := hw.of_kp k₁
-    obtain hin : InRegions (s₁.write .r4 (BitVec.ofNat 64 (K.Q.x + 16 * k))).wr
-        ((s₁.write .r4 (BitVec.ofNat 64 (K.Q.x + 16 * k))).gpr wb +
-          (s₁.write .r4 (BitVec.ofNat 64 (K.Q.x + 16 * k))).gpr .r4) 16 := by
+    obtain hin : InRegions (s₁.write .r4 (BitVec.ofNat 64 (o + 16 * k))).wr
+        ((s₁.write .r4 (BitVec.ofNat 64 (o + 16 * k))).gpr wb +
+          (s₁.write .r4 (BitVec.ofNat 64 (o + 16 * k))).gpr .r4) 16 := by
       simp only [write_wr, write_gpr, ite_true, reduceCtorEq, ite_false, w₁.r3]
-      exact w₁.ws.wrIn (d := K.Q.x + 16 * k) (n := 16) (by omega_using [hq, hk])
+      exact w₁.ws.wrIn (d := o + 16 * k) (n := 16) (by omega_using [hq, hk])
     refine wp_step (exec_li (by omega_using [hq, hk])) ?_
     refine wp_step (exec_stxvd2x _ _ _ _ (by decide) hin) (WP.block_nil ?_)
     simp only [write_gpr, ite_true, reduceCtorEq, ite_false, w₁.r3, write_mem, vpr_write]
     rw [vp₁, hv k (by omega_using [hk]), swapDwords_involutive]
-    obtain O₂ := write16_outside s₁.mem base (d := K.Q.x + 16 * k) (V k) (by omega_using [hq, hk])
+    obtain O₂ := write16_outside s₁.mem base (d := o + 16 * k) (V k) (by omega_using [hq, hk])
     refine ⟨fun i hi c hc => ?_, ?_, k₁.trans ⟨fun r hr => ?_, rfl, rfl, rfl, rfl⟩, ?_⟩
     · by_cases hik : i < k
       · rw [O₂ _ (.inl (by rw [ofs_off base (by omega_using [hq, hk, hi, hc])]; omega_using [hc, hik])), b₁ i hik c hc]
@@ -735,7 +735,7 @@ theorem selectRowR_ok (K : TCombCfg) {s : State} {base X : Addr} {a j : Nat} {ro
     · have yes : 1 ≤ a ∧ a < K.H + 1 := by omega_using [ha, zero]
       simp only [yes, and_self, ↓reduceIte, V, zero]
   unfold TCombCfg.selectStore
-  refine wp_append (WP.mono (selectStore_ok K w₂ (by omega_using [hq]) V hV K.L.M.n (Nat.le_refl _))
+  refine wp_append (WP.mono (accStore_ok w₂ (by omega_using [hq]) V hV K.L.M.n (Nat.le_refl _))
     fun s₃ ⟨b₃, O₃, k₃, _⟩ => ?_)
   obtain w₃ := w₂.of_kp k₃
   obtain raw : ∀ i < 2 * K.L.M.n, word s₃.mem base (K.Q.x + 8 * i) =

@@ -40,52 +40,52 @@ def p192Exchange : Prog isa :=
 
 /-- `Spec.Ecdh.P224.exchangeApi`'s function, as emitted. -/
 def p224Exchange : Prog isa :=
-  framed (scrubAll 32 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
+  framed (scrubAll 32 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v4, .v5, .v18, .v19], []⟩
     (Impl.Ecdh.PPC64LE.exchangeP224))
 
 /-- `Spec.Ecdh.P256.exchangeApi`'s function, as emitted. -/
 def p256Exchange : Prog isa :=
-  framed (scrubAll 32 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
+  framed (scrubAll 32 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v4, .v5, .v18, .v19], []⟩
     (Impl.Ecdh.PPC64LE.exchangeP256))
 
 /-- `Spec.Ecdh.P384.exchangeApi`'s function, as emitted. -/
 def p384Exchange : Prog isa :=
-  framed (scrubAll 32 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
+  framed (scrubAll 32 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v18, .v19], []⟩
     (Impl.Ecdh.PPC64LE.exchangeP384))
 
 /-- `Spec.Ecdh.P521.exchangeApi`'s function, as emitted. -/
 def p521Exchange : Prog isa :=
-  framed (scrubAll 32 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
+  framed (scrubAll 32 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v18, .v19], []⟩
     (Impl.Ecdh.PPC64LE.exchangeP521))
 
 /-- `Spec.Ecdh.Secp256k1.exchangeApi`'s function, as emitted. -/
 def secp256k1Exchange : Prog isa :=
-  framed (scrubAll 32 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
+  framed (scrubAll 32 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v4, .v5, .v18, .v19], []⟩
     (Impl.Ecdh.PPC64LE.exchangeSecp256k1))
 
 /-- `Spec.Ecdh.BrainpoolP224r1.exchangeApi`'s function, as emitted. -/
 def brainpoolp224r1Exchange : Prog isa :=
-  framed (scrubAll 32 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
+  framed (scrubAll 32 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v4, .v5, .v18, .v19], []⟩
     (Impl.Ecdh.PPC64LE.exchangeBrainpoolP224r1))
 
 /-- `Spec.Ecdh.BrainpoolP256r1.exchangeApi`'s function, as emitted. -/
 def brainpoolp256r1Exchange : Prog isa :=
-  framed (scrubAll 32 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
+  framed (scrubAll 32 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v4, .v5, .v18, .v19], []⟩
     (Impl.Ecdh.PPC64LE.exchangeBrainpoolP256r1))
 
 /-- `Spec.Ecdh.BrainpoolP320r1.exchangeApi`'s function, as emitted. -/
 def brainpoolp320r1Exchange : Prog isa :=
-  framed (scrubAll 32 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
+  framed (scrubAll 32 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v18, .v19], []⟩
     (Impl.Ecdh.PPC64LE.exchangeBrainpoolP320r1))
 
 /-- `Spec.Ecdh.BrainpoolP384r1.exchangeApi`'s function, as emitted. -/
 def brainpoolp384r1Exchange : Prog isa :=
-  framed (scrubAll 32 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
+  framed (scrubAll 32 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v18, .v19], []⟩
     (Impl.Ecdh.PPC64LE.exchangeBrainpoolP384r1))
 
 /-- `Spec.Ecdh.BrainpoolP512r1.exchangeApi`'s function, as emitted. -/
 def brainpoolp512r1Exchange : Prog isa :=
-  framed (scrubAll 32 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
+  framed (scrubAll 32 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v18, .v19], []⟩
     (Impl.Ecdh.PPC64LE.exchangeBrainpoolP512r1))
 
 end VG.Impl.Ecdh.PPC64LE.Fn

@@ -1,6 +1,6 @@
 module
 
-public import VerifiedGarbage.Impl.Weierstrass.PPC64LE.LadderP
+public import VerifiedGarbage.Impl.Weierstrass.PPC64LE.TComb
 public import VerifiedGarbage.Impl.Ecdsa.PPC64LE
 
 /-!
@@ -26,18 +26,20 @@ result in `R`.
      coordinates in `R` (`fromJ`), and `Y = 1` where `Z = 0` (the double of
      `O`);
    * the nibble into `r9` (`nibble`: its four bits from the table of bits,
-     at `4 j` from it, by Horner's rule), and every entry `e` scanned
-     (`scan`): `D = entry e` under the mask of `k_j = e` (`eqMask`), so that
-     `D` holds entry `k_j`; this selection is a function of its own
-     (`selectCall`), which every curve with as many words calls;
+     at `4 j` from it, by Horner's rule), and every entry `e` scanned, in a
+     loop over `r7 = e` (`scan`): its bytes, 16 at a time, selected into the
+     comb's vector registers (`TCombCfg.accV`) under the mask of `k_j = e`,
+     so that they hold entry `k_j`, stored to `D` after the loop; this
+     selection is a function of its own (`selectCall`), which every curve
+     with as many words calls;
    * `T = R + D` by the complete addition, copied to `R`.
 
 The field operations are calls of the functions of `p`
-(`Impl/Weierstrass/PPC64LE/Call.lean`). The only branch is on the counter,
+(`Impl/Weierstrass/PPC64LE/Call.lean`). The only branches are on counters,
 and every address is `r3` plus a constant, plus `4 j` for the nibble's bits
-or less `24 n` times the table's counter:
-only the pointer may affect timing. The registers written are `r31` and those
-the calls write (`r0`, `r4`–`r12`).
+or `24 n` times a counter for the table:
+only the pointer may affect timing. The registers written are `r31`, those
+the calls write (`r0`, `r4`–`r12`) and the scan's vector registers.
 -/
 
 @[expose] public section
@@ -138,16 +140,34 @@ def nibble : List Instr :=
     .add .r9 .r9 .r9, .lbz .r5 .r4 (bitsAt c.n 0 + 1), .add .r9 .r9 .r5,
     .add .r9 .r9 .r9, .lbz .r5 .r4 (bitsAt c.n 0), .add .r9 .r9 .r5]
 
-/-- The mask `r10` of `r9 = e`, through `r5`. -/
-def eqMask (e : Nat) : List Instr :=
-  [.li .r5 e, .logic .xor .r10 .r9 .r5, .subi .r10 .r10 1, .lsr .d .r10 .r10 63, .li .r5 0,
-    .sub .r10 .r5 .r10]
+/-- The 16-byte chunks that hold an entry: for an odd `n`, the last one
+reads 8 bytes past it. -/
+def chunks : Nat := (3 * c.n + 1) / 2
 
-/-- Entry `e` to `D` under the mask of `r9 = e`. -/
-def scanEntry (e : Nat) : List Instr := eqMask e ++ selPt c.n (dPt c) (dPt c) (entry c e)
+/-- The table's address in `r8`, the accumulators zero, and `r7 = 0`. -/
+def scanInit : List Instr :=
+  .addi .r8 wb (tblAt c) ::
+    (List.range (chunks c)).map (fun i => .vop (.logic .xor (TCombCfg.accV i) (TCombCfg.accV i) (TCombCfg.accV i))) ++
+    [.li .r7 0]
+
+/-- `r8` back by the 8 bytes read past an entry, for an odd `n`. -/
+def scanBack : List Instr := if c.n % 2 = 0 then [] else [.subi .r8 .r8 8]
+
+/-- Entry `r7` of a table of `E`, at `r8`: selected into the accumulators
+under the mask of `r9 = r7`, then `r8` at the next one, `r7 += 1` and
+`r6 = r7 - E`. -/
+def scanBody (E : Nat) : List Instr :=
+  TCombCfg.eqMask .r7 ++ TCombCfg.vMask ++ (List.range (chunks c)).flatMap TCombCfg.selectChunk ++
+    (scanBack c ++ [.addi .r7 .r7 1, .subi .r6 .r7 E])
+
+/-- Entry `r9` of a table of `E` entries to `D`, every entry read; for an odd
+`n`, the 8 bytes after it too (to `T`, which the addition overwrites). -/
+def scan (E : Nat) : Prog isa :=
+  .seq (.block (scanInit c)) (.seq (.loop (.block (scanBody c E)) (.nonzero .d .r6))
+    (.block (TCombCfg.accStore (chunks c) (dPt c).x)))
 
 /-- Entry `k_j` to `D`: the nibble, then the sixteen entries scanned. -/
-def select : List Instr := nibble c ++ (List.range 16).flatMap (scanEntry c)
+def select : Prog isa := .seq (.block (nibble c)) (scan c 16)
 
 /-- The name of `select` as a function of its own: its code depends only on
 the number of words `n` (the layout of the working space is every curve's),
@@ -163,7 +183,7 @@ def selectName : String :=
   | _ => "vg_ec_window_select"
 
 /-- `select`, called. -/
-def selectCall : Prog isa := .call (selectName c) (.block (select c))
+def selectCall : Prog isa := .call (selectName c) (select c)
 
 /-- One window: `r31 -= 1`, `R = 16 R`, the entry `D` of the nibble, and
 `R = R + D` (through `T`). -/

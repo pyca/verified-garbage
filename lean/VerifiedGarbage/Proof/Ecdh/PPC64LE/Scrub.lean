@@ -21,6 +21,7 @@ public import VerifiedGarbage.Proof.Framework.PPC64LE.Consts
 public import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubProved
 public import VerifiedGarbage.Proof.Framework.PPC64LE.Taint
 public import VerifiedGarbage.Proof.Framework.PPC64LE.TaintSym
+public import VerifiedGarbage.Proof.Framework.PPC64LE.VectorTaintSym
 public import VerifiedGarbage.Proof.Framework.PowLit
 public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Proof.Weierstrass.Law
@@ -125,6 +126,7 @@ meta import VerifiedGarbage.Proof.Framework.Contract
 meta import VerifiedGarbage.Proof.Framework.PPC64LE.Consts
 meta import VerifiedGarbage.Proof.Framework.PPC64LE.Taint
 meta import VerifiedGarbage.Proof.Framework.PPC64LE.TaintSym
+meta import VerifiedGarbage.Proof.Framework.PPC64LE.VectorTaintSym
 meta import VerifiedGarbage.Proof.Framework.PowLit
 meta import VerifiedGarbage.Spec.BrainpoolP224r1
 meta import VerifiedGarbage.Spec.BrainpoolP256r1
@@ -247,7 +249,7 @@ theorem ecdh_ppc (hL : Weierstrass.Law Spec.BrainpoolP384r1.curve) (hI : Weierst
   exact ⟨t, s', he, ⟨K.saved, K.sp, K.lr⟩, post_of hpost⟩
 
 theorem ecdh_ct : ConstantTime isa ecdhPC.pre ecdhPC.pub exchangeBrainpoolP384r1 :=
-  VG.Taint.constantTime (A := taintSym [brainpoolp384r1.constSym]) (Taint.ofRegs [.r3, .r4, .r5, .r6])
+  VG.Taint.constantTime (A := vectorTaintSym [brainpoolp384r1.constSym]) (Taint.ofRegs [.r3, .r4, .r5, .r6])
     (fun _ _ _ _ ⟨⟨hsp, h3, h4, h5, h6⟩, sy⟩ => ⟨⟨hsp, fun r hr => by
       simp only [Taint.mem_ofRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl
@@ -437,7 +439,7 @@ theorem ecdh_ppc (hL : Weierstrass.Law Spec.BrainpoolP224r1.curve) (hI : Weierst
   exact ⟨t, s', he, ⟨K.saved, K.sp, K.lr⟩, post_of hpost⟩
 
 theorem ecdh_ct : ConstantTime isa ecdhPC.pre ecdhPC.pub exchangeBrainpoolP224r1 :=
-  VG.Taint.constantTime (A := taintSym [brainpoolp224r1.constSym]) (Taint.ofRegs [.r3, .r4, .r5, .r6])
+  VG.Taint.constantTime (A := vectorTaintSym [brainpoolp224r1.constSym]) (Taint.ofRegs [.r3, .r4, .r5, .r6])
     (fun _ _ _ _ ⟨⟨hsp, h3, h4, h5, h6⟩, sy⟩ => ⟨⟨hsp, fun r hr => by
       simp only [Taint.mem_ofRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl
@@ -627,7 +629,7 @@ theorem ecdh_ppc (hL : Weierstrass.Law Spec.BrainpoolP256r1.curve) (hI : Weierst
   exact ⟨t, s', he, ⟨K.saved, K.sp, K.lr⟩, post_of hpost⟩
 
 theorem ecdh_ct : ConstantTime isa ecdhPC.pre ecdhPC.pub exchangeBrainpoolP256r1 :=
-  VG.Taint.constantTime (A := taintSym [brainpoolp256r1.constSym]) (Taint.ofRegs [.r3, .r4, .r5, .r6])
+  VG.Taint.constantTime (A := vectorTaintSym [brainpoolp256r1.constSym]) (Taint.ofRegs [.r3, .r4, .r5, .r6])
     (fun _ _ _ _ ⟨⟨hsp, h3, h4, h5, h6⟩, sy⟩ => ⟨⟨hsp, fun r hr => by
       simp only [Taint.mem_ofRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl
@@ -817,7 +819,7 @@ theorem ecdh_ppc (hL : Weierstrass.Law Spec.BrainpoolP320r1.curve) (hI : Weierst
   exact ⟨t, s', he, ⟨K.saved, K.sp, K.lr⟩, post_of hpost⟩
 
 theorem ecdh_ct : ConstantTime isa ecdhPC.pre ecdhPC.pub exchangeBrainpoolP320r1 :=
-  VG.Taint.constantTime (A := taintSym [brainpoolp320r1.constSym]) (Taint.ofRegs [.r3, .r4, .r5, .r6])
+  VG.Taint.constantTime (A := vectorTaintSym [brainpoolp320r1.constSym]) (Taint.ofRegs [.r3, .r4, .r5, .r6])
     (fun _ _ _ _ ⟨⟨hsp, h3, h4, h5, h6⟩, sy⟩ => ⟨⟨hsp, fun r hr => by
       simp only [Taint.mem_ofRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl
@@ -1007,7 +1009,7 @@ theorem ecdh_ppc (hL : Weierstrass.Law Spec.P224.curve) (hI : Weierstrass.PPC64L
   exact ⟨t, s', he, ⟨K.saved, K.sp, K.lr⟩, post_of hpost⟩
 
 theorem ecdh_ct : ConstantTime isa ecdhPC.pre ecdhPC.pub exchangeP224 :=
-  VG.Taint.constantTime (A := taintSym [p224.constSym]) (Taint.ofRegs [.r3, .r4, .r5, .r6])
+  VG.Taint.constantTime (A := vectorTaintSym [p224.constSym]) (Taint.ofRegs [.r3, .r4, .r5, .r6])
     (fun _ _ _ _ ⟨⟨hsp, h3, h4, h5, h6⟩, sy⟩ => ⟨⟨hsp, fun r hr => by
       simp only [Taint.mem_ofRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl
@@ -1378,7 +1380,7 @@ theorem ecdh_ppc (hL : Weierstrass.Law Spec.P384.curve) (hI : Weierstrass.PPC64L
   exact ⟨t, s', he, ⟨K.saved, K.sp, K.lr⟩, post_of hpost⟩
 
 theorem ecdh_ct : ConstantTime isa ecdhPC.pre ecdhPC.pub exchangeP384 :=
-  VG.Taint.constantTime (A := taintSym [p384.constSym]) (Taint.ofRegs [.r3, .r4, .r5, .r6])
+  VG.Taint.constantTime (A := vectorTaintSym [p384.constSym]) (Taint.ofRegs [.r3, .r4, .r5, .r6])
     (fun _ _ _ _ ⟨⟨hsp, h3, h4, h5, h6⟩, sy⟩ => ⟨⟨hsp, fun r hr => by
       simp only [Taint.mem_ofRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl
@@ -1568,7 +1570,7 @@ theorem ecdh_ppc (hL : Weierstrass.Law Spec.Secp256k1.curve) (hI : Weierstrass.P
   exact ⟨t, s', he, ⟨K.saved, K.sp, K.lr⟩, post_of hpost⟩
 
 theorem ecdh_ct : ConstantTime isa ecdhPC.pre ecdhPC.pub exchangeSecp256k1 :=
-  VG.Taint.constantTime (A := taintSym [secp256k1.constSym]) (Taint.ofRegs [.r3, .r4, .r5, .r6])
+  VG.Taint.constantTime (A := vectorTaintSym [secp256k1.constSym]) (Taint.ofRegs [.r3, .r4, .r5, .r6])
     (fun _ _ _ _ ⟨⟨hsp, h3, h4, h5, h6⟩, sy⟩ => ⟨⟨hsp, fun r hr => by
       simp only [Taint.mem_ofRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl
@@ -1757,7 +1759,7 @@ theorem ecdh_ppc (hL : Weierstrass.Law Spec.P256.curve) (hI : Weierstrass.PPC64L
   exact ⟨t, s', he, ⟨K.saved, K.sp, K.lr⟩, post_of hpost⟩
 
 theorem ecdh_ct : ConstantTime isa ecdhPC.pre ecdhPC.pub exchangeP256 :=
-  VG.Taint.constantTime (A := taintSym [p256.constSym]) (Taint.ofRegs [.r3, .r4, .r5, .r6])
+  VG.Taint.constantTime (A := vectorTaintSym [p256.constSym]) (Taint.ofRegs [.r3, .r4, .r5, .r6])
     (fun _ _ _ _ ⟨⟨hsp, h3, h4, h5, h6⟩, sy⟩ => ⟨⟨hsp, fun r hr => by
       simp only [Taint.mem_ofRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl
@@ -1894,7 +1896,8 @@ theorem p224Exchange_scrubbed (hL : Law Spec.P224.curve) (hI : Weierstrass.PPC64
   framedScrubbedAll (api := Spec.Ecdh.P224.exchangeApi) {
       code := Impl.Ecdh.PPC64LE.exchangeP224
       verified := Proof.Ecdh.PPC64LE.P224.ecdh_verified hL hI }
-    0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
+    0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
+      [.v0, .v1, .v2, .v3, .v4, .v5, .v18, .v19], []⟩
     (Proof.EcKey.PPC64LE.Scrub.exchangeOut _ _ (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.p224))
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)
@@ -1909,7 +1912,8 @@ theorem p256Exchange_scrubbed (hL : Law Spec.P256.curve) (hI : Weierstrass.PPC64
   framedScrubbedAll (api := Spec.Ecdh.P256.exchangeApi) {
       code := Impl.Ecdh.PPC64LE.exchangeP256
       verified := Proof.Ecdh.PPC64LE.ecdh_verified hL hI }
-    0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
+    0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
+      [.v0, .v1, .v2, .v3, .v4, .v5, .v18, .v19], []⟩
     (Proof.EcKey.PPC64LE.Scrub.exchangeOut _ _ (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.p256))
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)
@@ -1924,7 +1928,8 @@ theorem p384Exchange_scrubbed (hL : Law Spec.P384.curve) (hI : Weierstrass.PPC64
   framedScrubbedAll (api := Spec.Ecdh.P384.exchangeApi) {
       code := Impl.Ecdh.PPC64LE.exchangeP384
       verified := Proof.Ecdh.PPC64LE.P384.ecdh_verified hL hI }
-    0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
+    0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
+      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v18, .v19], []⟩
     (Proof.EcKey.PPC64LE.Scrub.exchangeOut _ _ (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.p384))
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)
@@ -1939,7 +1944,8 @@ theorem p521Exchange_scrubbed (hL : Law Spec.P521.curve) (hI : Weierstrass.PPC64
   framedScrubbedAll (api := Spec.Ecdh.P521.exchangeApi) {
       code := Impl.Ecdh.PPC64LE.exchangeP521
       verified := Proof.Ecdh.PPC64LE.P521.ecdh_verified hL hI }
-    0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
+    0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
+      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v18, .v19], []⟩
     (Proof.EcKey.PPC64LE.Scrub.exchangeOut _ _ (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.p521))
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)
@@ -1954,7 +1960,8 @@ theorem secp256k1Exchange_scrubbed (hL : Law Spec.Secp256k1.curve) (hI : Weierst
   framedScrubbedAll (api := Spec.Ecdh.Secp256k1.exchangeApi) {
       code := Impl.Ecdh.PPC64LE.exchangeSecp256k1
       verified := Proof.Ecdh.PPC64LE.Secp256k1.ecdh_verified hL hI }
-    0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
+    0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
+      [.v0, .v1, .v2, .v3, .v4, .v5, .v18, .v19], []⟩
     (Proof.EcKey.PPC64LE.Scrub.exchangeOut _ _ (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.secp256k1))
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)
@@ -1969,7 +1976,8 @@ theorem brainpoolp224r1Exchange_scrubbed (hL : Law Spec.BrainpoolP224r1.curve) (
   framedScrubbedAll (api := Spec.Ecdh.BrainpoolP224r1.exchangeApi) {
       code := Impl.Ecdh.PPC64LE.exchangeBrainpoolP224r1
       verified := Proof.Ecdh.PPC64LE.BrainpoolP224r1.ecdh_verified hL hI }
-    0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
+    0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
+      [.v0, .v1, .v2, .v3, .v4, .v5, .v18, .v19], []⟩
     (Proof.EcKey.PPC64LE.Scrub.exchangeOut _ _ (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.brainpoolp224r1))
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)
@@ -1984,7 +1992,8 @@ theorem brainpoolp256r1Exchange_scrubbed (hL : Law Spec.BrainpoolP256r1.curve) (
   framedScrubbedAll (api := Spec.Ecdh.BrainpoolP256r1.exchangeApi) {
       code := Impl.Ecdh.PPC64LE.exchangeBrainpoolP256r1
       verified := Proof.Ecdh.PPC64LE.BrainpoolP256r1.ecdh_verified hL hI }
-    0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
+    0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
+      [.v0, .v1, .v2, .v3, .v4, .v5, .v18, .v19], []⟩
     (Proof.EcKey.PPC64LE.Scrub.exchangeOut _ _ (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.brainpoolp256r1))
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)
@@ -1999,7 +2008,8 @@ theorem brainpoolp320r1Exchange_scrubbed (hL : Law Spec.BrainpoolP320r1.curve) (
   framedScrubbedAll (api := Spec.Ecdh.BrainpoolP320r1.exchangeApi) {
       code := Impl.Ecdh.PPC64LE.exchangeBrainpoolP320r1
       verified := Proof.Ecdh.PPC64LE.BrainpoolP320r1.ecdh_verified hL hI }
-    0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
+    0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
+      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v18, .v19], []⟩
     (Proof.EcKey.PPC64LE.Scrub.exchangeOut _ _ (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.brainpoolp320r1))
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)
@@ -2014,7 +2024,8 @@ theorem brainpoolp384r1Exchange_scrubbed (hL : Law Spec.BrainpoolP384r1.curve) (
   framedScrubbedAll (api := Spec.Ecdh.BrainpoolP384r1.exchangeApi) {
       code := Impl.Ecdh.PPC64LE.exchangeBrainpoolP384r1
       verified := Proof.Ecdh.PPC64LE.BrainpoolP384r1.ecdh_verified hL hI }
-    0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
+    0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
+      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v18, .v19], []⟩
     (Proof.EcKey.PPC64LE.Scrub.exchangeOut _ _ (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.brainpoolp384r1))
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)
@@ -2029,7 +2040,8 @@ theorem brainpoolp512r1Exchange_scrubbed (hL : Law Spec.BrainpoolP512r1.curve) (
   framedScrubbedAll (api := Spec.Ecdh.BrainpoolP512r1.exchangeApi) {
       code := Impl.Ecdh.PPC64LE.exchangeBrainpoolP512r1
       verified := Proof.Ecdh.PPC64LE.BrainpoolP512r1.ecdh_verified hL hI }
-    0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
+    0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
+      [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v18, .v19], []⟩
     (Proof.EcKey.PPC64LE.Scrub.exchangeOut _ _ (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.brainpoolp512r1))
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)

@@ -251,5 +251,13 @@ vg_ecdh_p256:
 	li %r11, 0
 	li %r12, 0
 	addc %r0, %r0, %r0
+	vxor %v0, %v0, %v0
+	vxor %v1, %v1, %v1
+	vxor %v2, %v2, %v2
+	vxor %v3, %v3, %v3
+	vxor %v4, %v4, %v4
+	vxor %v5, %v5, %v5
+	vxor %v18, %v18, %v18
+	vxor %v19, %v19, %v19
 	addi %r1, %r1, 32
 	blr

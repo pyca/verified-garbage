@@ -3,7 +3,7 @@ module
 public import VerifiedGarbage.Proof.Ecdh.PPC64LE.Main
 public import VerifiedGarbage.Impl.Ecdh.P521.PPC64LE
 public import VerifiedGarbage.Proof.Framework.PPC64LE.Taint
-public import VerifiedGarbage.Proof.Framework.PPC64LE.TaintSym
+public import VerifiedGarbage.Proof.Framework.PPC64LE.VectorTaintSym
 public import VerifiedGarbage.Proof.Framework.PPC64LE.Consts
 public import VerifiedGarbage.Proof.Framework.ConstMem
 public import VerifiedGarbage.Proof.Ecdsa.PPC64LE.Setup
@@ -17,7 +17,7 @@ import VerifiedGarbage.Proof.Ecdh.PPC64LE.VerifiedAll
 meta import VerifiedGarbage.Proof.Ecdh.PPC64LE.Main
 meta import VerifiedGarbage.Impl.Ecdh.P521.PPC64LE
 meta import VerifiedGarbage.Proof.Framework.PPC64LE.Taint
-meta import VerifiedGarbage.Proof.Framework.PPC64LE.TaintSym
+meta import VerifiedGarbage.Proof.Framework.PPC64LE.VectorTaintSym
 meta import VerifiedGarbage.Proof.Framework.PPC64LE.Consts
 meta import VerifiedGarbage.Proof.Framework.ConstMem
 meta import VerifiedGarbage.Proof.Ecdsa.PPC64LE.Setup
@@ -135,7 +135,7 @@ theorem ecdh_ppc (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.PPC64L
   exact ⟨t, s', he, ⟨K.saved, K.sp, K.lr⟩, post_of hpost⟩
 
 theorem ecdh_ct : ConstantTime isa ecdhPC.pre ecdhPC.pub exchangeP521 :=
-  VG.Taint.constantTime (A := taintSym [p521.constSym]) (Taint.ofRegs [.r3, .r4, .r5, .r6])
+  VG.Taint.constantTime (A := vectorTaintSym [p521.constSym]) (Taint.ofRegs [.r3, .r4, .r5, .r6])
     (fun _ _ _ _ ⟨⟨hsp, h3, h4, h5, h6⟩, sy⟩ => ⟨⟨hsp, fun r hr => by
       simp only [Taint.mem_ofRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl

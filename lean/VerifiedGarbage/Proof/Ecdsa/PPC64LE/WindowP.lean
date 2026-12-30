@@ -215,6 +215,9 @@ theorem selR_ok (b : Bool) : ∀ (k : Nat) {s : State} {base : Addr} {K q o : Na
       simp only [show BitVec.allOnes 64 ≠ 0 from by decide, ↓reduceIte]
 
 
+theorem eqm_eq : ∀ a < 16, ∀ e < 16, (0 : BitVec 64) - (((BitVec.ofNat 64 a ^^^ BitVec.ofNat 64 e) -
+    BitVec.ofNat 64 1) >>> 63) = if a = e then BitVec.allOnes 64 else 0 := by decide +kernel
+
 /-- The scan's head, for `r8 = m + 1` and `r9 = a`: `r8 = m`, the mask of
 `a = m` in `r10`, and `r5` at entry `m`. -/
 theorem scanHead_ok {s : State} {base : Addr} (hw : WsReg s base) {a m : Nat} (ha : a < 16) (hm : m < 16)
@@ -237,7 +240,7 @@ theorem scanHead_ok {s : State} {base : Addr} (hw : WsReg s base) {a m : Nat} (h
     exact ofNat_pred64 (by omega_arith)
   · simp only [write_gpr, reduceCtorEq, ite_false, ite_true, h8, h9, decide_eq_true_eq]
     rw [ofNat_pred64 (by omega_arith)]
-    exact Window.eqm_eq a ha m hm
+    exact eqm_eq a ha m hm
   · simp only [At, write_gpr, reduceCtorEq, ite_false, ite_true, h8, hw.r3]
     rw [ofNat_pred64 (by omega_arith), ← BitVec.ofNat_mul, BitVec.add_assoc, ← BitVec.ofNat_add]
     simp only [Nat.add_sub_cancel]
